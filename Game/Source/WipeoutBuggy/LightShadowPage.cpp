@@ -8,12 +8,14 @@
 #include "Crowd.h"
 #include "FlatPaint.h"
 #include "HAL/IConsoleManager.h"
+#include "LookOne.h"
 #include "Misc/CommandLine.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/DelayedAutoRegister.h"
 #include "Misc/Parse.h"
 #include "QualityShadows.h"
 #include "SceneryCasters.h"
+#include "SharedSettings.h"
 #include "SoftSpots.h"
 #include "SpeedSwitches.h"
 #include "SunShadows.h"
@@ -117,6 +119,10 @@ namespace LightShadows
 	{
 		UTunePanel* PanelPtr = &Panel;
 
+		P.Choice(TEXT("Look 1: nearly the same picture as before, faster"), "LightLookOne", [] { return FLookOne::Names(); },
+			[] { return int32(FLookOne::Way()); }, [](int32 ChoiceIdx) { FLookOne::Set(FLookOne::EWay(FMath::Clamp(ChoiceIdx, 0, 2))); }).Starts(0).EveryCar();
+		P.Action(TEXT("Look 1 right now"), [] {}, [] { return FLookOne::Summary(); }).OnlyShown();
+
 		P.Action(TEXT("Active shadow setup"), [] {}, [PanelPtr] { return FSunShadows::ActiveSummary(PanelPtr->World()); }).OnlyShown();
 
 		// Primary owner switch: OFF by default (Virtual shadow maps vs Sun shadows that keep what stands still).
@@ -199,7 +205,8 @@ namespace LightShadows
 			[](bool bOn) { FSunShadows::SetKeepMapFrozen(bOn); }).Starts(0).EveryCar();
 
 		P.Number(TEXT("Shadows of small things left out below"), TEXT("% of the screen"), "LightShadowSmall", 0.5, 0, 10, 1,
-			[] { return double(GetFloat(TEXT("r.Shadow.RadiusThreshold"), 0.03f)) * 100.0; }, [](double V) { Set(TEXT("r.Shadow.RadiusThreshold"), float(V / 100.0)); }).EveryCar();
+			[] { return FCString::Atod(*FSharedSettings::Own(TEXT("r.Shadow.RadiusThreshold"), TEXT("0.03"))) * 100.0; },
+			[](double V) { FSharedSettings::SetOwn(TEXT("r.Shadow.RadiusThreshold"), FString::SanitizeFloat(V / 100.0)); FSunShadows::RefreshAllWorlds(false); }).EveryCar();
 		P.Switch(TEXT("One simple mesh casts each kind of surfer's shadows"), "LightStandIns", [] { return ACrowd::bShadowStandIns; }, [](bool bOn) { SetStandIns(bOn); }).EveryCar();
 		P.Number(TEXT("Newest kind: size of the shadow picture"), TEXT("%"), "LightShadowLookup", 5, 25, 100, 0,
 			[] { return double(GetFloat(TEXT("r.Shadow.Virtual.ProjectionResolutionScale"), 1.f)) * 100.0; }, [](double V) { Set(TEXT("r.Shadow.Virtual.ProjectionResolutionScale"), float(V / 100.0)); }).EveryCar();

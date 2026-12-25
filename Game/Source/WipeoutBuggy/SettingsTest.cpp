@@ -1,10 +1,10 @@
-// -SettingsTest: do Fast mode, the speed switches, sun shadows, soft spots and the cascades for low quality give every engine setting back, in any order?
+// -SettingsTest: do Fast mode, the speed switches, sun shadows, soft spots, look 1 and the cascades for low quality give every engine setting back, in any order?
 //
 // They share settings (FSharedSettings). This switches them on and off in the orders that used to leave settings wrong, all in one
 // game and one after the other, so each order also starts from what the one before left. After each it compares every "r.", "wb.",
 // "foliage." and "grass." setting and every switch with the fresh start, and names what differs.
 //
-//   <level> -game -SettingsTest [-nullrhi]     "SettingsTest: all 32 checks clean" and exit code 0, or the settings that differ and exit code 1
+//   <level> -game -SettingsTest [-nullrhi]     "SettingsTest: all 87 checks clean" and exit code 0, or the settings that differ and exit code 1
 //
 // It needs no picture. To add an order, add a line to Orders below.
 //
@@ -16,6 +16,7 @@
 #include "Engine/World.h"
 #include "FastMode.h"
 #include "HAL/IConsoleManager.h"
+#include "LookOne.h"
 #include "Misc/CommandLine.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/DelayedAutoRegister.h"
@@ -67,7 +68,7 @@ namespace SettingsTestLocal
 		else { UE_LOG(LogTemp, Display, TEXT("SettingsTest: %s: clean"), What); }
 	}
 
-	static void Fast(bool bOn) { FFastMode::SetEnabled(bOn); }
+	static void Fast(bool bOn) { FFastMode::SetEnabled(bOn); FLookOne::Refresh(); }
 	static void All(bool bOn) { FSpeedSwitches::SetAllPerfOff(!bOn); }
 	static void Sun(bool bOn) { FSunShadows::SetKeepStill(bOn); }
 	static void Switch(FName Key, int32 Choice)
@@ -78,7 +79,28 @@ namespace SettingsTestLocal
 	static void OptAll(bool bOn) { Switch("AllOpts", bOn ? 0 : 1); }
 	static void Soft(bool bOn) { Switch("SoftSpots", bOn ? 1 : 0); }
 	/** The quality preset. 0 is the player's own, 3 is Low. The kind of shadow follows in the next picture, and here at once. */
-	static void Preset(int32 Choice) { Switch("Preset", Choice); FQualityShadows::Refresh(); }
+	static void Preset(int32 Choice) { Switch("Preset", Choice); FQualityShadows::Refresh(); FLookOne::Refresh(); }
+	static void Look(bool bOn) { Switch("LookOne", bOn ? 2 : 1); }
+	/** At Ultra, unless somebody says otherwise. */
+	static void LookAsItComes() { Switch("LookOne", 0); }
+	static void Is(const TCHAR* What, const TCHAR* Setting, int32 Should)
+	{
+		const IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(Setting);
+		const int32 Value = Var ? Var->GetInt() : -999;
+		++Checks;
+		if (Value != Should) { ++Failed; UE_LOG(LogTemp, Error, TEXT("SettingsTest: %s: %s is %d, should be %d"), What, Setting, Value, Should); }
+		else { UE_LOG(LogTemp, Display, TEXT("SettingsTest: %s, %s: clean"), What, Setting); }
+	}
+	/** Everything look 1 is made of, the way it was measured. */
+	static void IsLook(const TCHAR* What)
+	{
+		Is(What, TEXT("r.Shadow.Virtual.Enable"), 0);
+		Is(What, TEXT("r.Shadow.LODDistanceFactor"), 1); // finer far shadows
+		Is(What, TEXT("r.VRS.NaniteEmitGBuffer"), 1);
+		Is(What, TEXT("r.Nanite.Streaming.GPURequestsBufferMinSize"), 4096);
+		Is(What, TEXT("r.HZBOcclusion"), 1);
+		Is(What, TEXT("r.AmbientOcclusionLevels"), 1);
+	}
 	static void LowCascades(bool bOn) { Switch("LowCascades", bOn ? 1 : 0); }
 
 	/** Is it this kind of shadow now? 0 is cascades, 1 the virtual ones. */
@@ -95,8 +117,10 @@ namespace SettingsTestLocal
 	static void Run()
 	{
 		if (FFastMode::IsEnabled()) UE_LOG(LogTemp, Warning, TEXT("SettingsTest: Fast mode is on at the start, so the start isn't the player's own settings"));
-		if (const IConsoleVariable* Quality = IConsoleManager::Get().FindConsoleVariable(TEXT("sg.ShadowQuality")); Quality && Quality->GetInt() < 2)
-			UE_LOG(LogTemp, Warning, TEXT("SettingsTest: this computer's own shadow quality is Low or Medium, so the checks of the cascades fail. Set it to High or Ultra first"));
+		if (const IConsoleVariable* Quality = IConsoleManager::Get().FindConsoleVariable(TEXT("sg.ShadowQuality")); Quality && Quality->GetInt() < 3)
+			UE_LOG(LogTemp, Warning, TEXT("SettingsTest: this computer's own quality isn't Ultra, so the checks of look 1 and of the cascades fail. Set it to Ultra first"));
+		// Look 1 comes with Ultra. Everything else is compared without it.
+		Look(false);
 		const FSnap Start = Take();
 
 		// What each gives alone, for the orders that stop halfway.
@@ -104,6 +128,35 @@ namespace SettingsTestLocal
 		Check(TEXT("Fast on, Fast off"), Start);
 		All(false); const FSnap OffAlone = Take(); All(true);
 		Check(TEXT("all speed work off, all on"), Start);
+
+		Look(true); const FSnap LookAlone = Take(); IsLook(TEXT("look 1")); Look(false);
+		Check(TEXT("look 1 on, look 1 off"), Start);
+
+		LookAsItComes(); IsLook(TEXT("Ultra as the game comes"));
+		for (const int32 Lower : { 1, 2, 3 })
+		{
+			const FString Name = FString::Printf(TEXT("preset %d has no look 1"), Lower);
+			Look(false); Preset(Lower); const FSnap Without = Take();
+			LookAsItComes(); Check(*Name, Without, false); Preset(0);
+		}
+		IsLook(TEXT("back at Ultra")); Fast(true); Check(TEXT("Fast has no look 1"), FastAlone, false); Fast(false);
+
+		// What the player set by hand in F1 stays, and look 1 comes back once it's as it was.
+		for (const TPair<const TCHAR*, const TCHAR*>& Hand : { TPair<const TCHAR*, const TCHAR*>{ TEXT("r.AmbientOcclusionLevels"), TEXT("-1") }, { TEXT("r.Shadow.RadiusThreshold"), TEXT("0.05") } })
+		{
+			const FString Own = Start.FindRef(Hand.Key);
+			const auto Now = [&Hand] { return IConsoleManager::Get().FindConsoleVariable(Hand.Key)->GetFloat(); };
+			const auto Say = [&](const TCHAR* When, bool bGood) { ++Checks; if (bGood) { UE_LOG(LogTemp, Display, TEXT("SettingsTest: %s by hand, %s: clean"), Hand.Key, When); } else { ++Failed; UE_LOG(LogTemp, Error, TEXT("SettingsTest: %s by hand, %s: is %f"), Hand.Key, When, Now()); } };
+			const auto Set = [&Hand](const TCHAR* Value) { FSharedSettings::SetOwn(Hand.Key, Value); FLookOne::Refresh(); FSunShadows::RefreshAllWorlds(false); };
+			const float By = FCString::Atof(Hand.Value), With = Now();
+			Say(TEXT("shows the player's own"), FSharedSettings::Own(Hand.Key, TEXT("")) == Own);
+			Set(Hand.Value); Say(TEXT("counts at once"), FMath::IsNearlyEqual(Now(), By));
+			Look(false); Say(TEXT("look 1 off"), FMath::IsNearlyEqual(Now(), By));
+			LookAsItComes(); Say(TEXT("look 1 on"), FMath::IsNearlyEqual(Now(), By));
+			Fast(true); Fast(false); Say(TEXT("Fast on and off"), FMath::IsNearlyEqual(Now(), By));
+			Set(*Own); Say(TEXT("set back: look 1's again"), FMath::IsNearlyEqual(Now(), With));
+		}
+		Look(false); Check(TEXT("set by hand and back, look 1 off"), Start);
 
 		struct FOrder { const TCHAR* Name; TFunction<void()> Do; };
 		const FOrder Orders[] =
@@ -123,6 +176,18 @@ namespace SettingsTestLocal
 			{ TEXT("Fast on, soft spots on, Fast off, soft spots off"), [] { Fast(true); Soft(true); Fast(false); Soft(false); } },
 			{ TEXT("quality preset Low, back to the player's own"), [] { Switch("Preset", 3); Switch("Preset", 0); } },
 			{ TEXT("quality preset Low, Fast on, preset back, Fast off"), [] { Switch("Preset", 3); Fast(true); Switch("Preset", 0); Fast(false); } },
+			{ TEXT("look 1 on, Low, Medium, back, off"), [&]
+				{
+					Look(true);
+					Preset(3); Is(TEXT("look 1 at Low: no dark corners, as before"), TEXT("r.AmbientOcclusionLevels"), 0);
+					Is(TEXT("look 1 at Low"), TEXT("r.HZBOcclusion"), 1); Is(TEXT("look 1 at Low"), TEXT("r.Shadow.Virtual.Enable"), 0);
+					Preset(2); IsLook(TEXT("look 1 at Medium"));
+					Preset(0); Check(TEXT("look 1, Low, back: the same as look 1 alone"), LookAlone); Look(false);
+				} },
+			{ TEXT("look 1 on, Fast on, look 1 off, Fast off"), [&] { Look(true); Fast(true); Check(TEXT("look 1 on, Fast on: the same as Fast alone"), FastAlone, false); Look(false); Fast(false); } },
+			{ TEXT("Fast on, look 1 on, Fast off, look 1 off"), [&] { Fast(true); Look(true); Fast(false); Check(TEXT("Fast on, look 1 on, Fast off: the same as look 1 alone"), LookAlone); Look(false); } },
+			{ TEXT("sun shadows on, look 1 on, sun shadows off, look 1 off"), [&] { Sun(true); Look(true); Sun(false); Check(TEXT("sun shadows on, look 1 on, sun shadows off: the same as look 1 alone"), LookAlone); Look(false); } },
+			{ TEXT("look 1 on, all off, look 1 off, all on"), [&] { Look(true); All(false); Look(false); Check(TEXT("look 1 on, all off, look 1 off: the same as all off alone"), OffAlone); All(true); } },
 			{ TEXT("cascades for Low on, Low, Medium, High, Low, back to the player's own, off"), []
 				{
 					Preset(3); Kind(TEXT("Low without the switch: virtual shadows, as before"), 1);
