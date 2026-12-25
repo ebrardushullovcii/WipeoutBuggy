@@ -88,10 +88,11 @@ public:
 			{
 			case EStep::Out:
 			{
+				const FVector Prev = C.At;
 				const float A = FMath::Min(C.T / C.Flight, 1.f), Along = FMath::Sin(A * PI * 0.5f);
 				C.At = FMath::Lerp(C.From, C.Far, Along) + Side * (FMath::Sin(A * PI) * 250.f);
 				if (A < 0.85f) C.At.Z = FMath::Max(Floor(FVector2f(C.At.X, C.At.Y), C.At.Z) + 115.f, FMath::Lerp(float(C.From.Z), float(C.Far.Z), FMath::Square(Along)));
-				if (!Cut(k)) return;
+				if (!Cut(k, Prev)) return;
 				if (A >= 1.f) { Next(C, EStep::Unfold); Say("dizzy_unfold", C.At); }
 				break;
 			}
@@ -107,11 +108,12 @@ public:
 			case EStep::Sick: if (C.T >= 0.5f) { Next(C, EStep::Home); C.Done.Reset(); } break;
 			case EStep::Home:
 			{
+				const FVector Prev = C.At;
 				const FVector Home = Glove();
 				const float A = FMath::Min(C.T / (C.Flight * 1.3f), 1.f);
 				C.At = FMath::Lerp(C.Far, Home, A * A) + Side * (FMath::Sin(A * PI * 3.f) * 130.f * (1.f - A)); // not quite straight
 				C.At.Z = FMath::Max(float(C.At.Z), Floor(FVector2f(C.At.X, C.At.Y), C.At.Z) + 115.f);
-				if (!Cut(k)) return;
+				if (!Cut(k, Prev)) return;
 				if (A >= 1.f)
 				{
 					C.Step = EStep::Gone;
@@ -131,7 +133,7 @@ public:
 				C.Check -= Dt;
 				if (C.Check <= 0.f)
 				{
-					C.Check = 0.1f;
+					C.Check = FMath::Max(C.Check + 0.1f, 0.f);
 					if (!Blow(k)) return;
 				}
 			}
@@ -171,14 +173,22 @@ private:
 	FVector Ground(const FCopter& C) const { return FVector(C.At.X, C.At.Y, C.At.Z - Height); }
 
 	/** Whoever is in the way on the way out and back, like before. False if that ended the round. */
-	bool Cut(int32 k)
+	bool Cut(int32 k, const FVector& Prev)
 	{
 		FCopter& C = Copters[k];
 		const FShot W = C.W;
 		const FVector Go = (C.Step == EStep::Home ? CarAt() - C.At : C.Far - C.From).GetSafeNormal2D();
-		for (FSurfer* S : Near(C.At, W.Radius + 50.f, W))
+		const FVector2f A(float(Prev.X), float(Prev.Y)), B(float(C.At.X), float(C.At.Y)), Seg = B - A;
+		const float HitR = W.Radius + 50.f, LenSq = Seg.SizeSquared();
+		const TArray<FSurfer*> Hit = LenSq > 1.f ? Near(FVector((A.X + B.X) * 0.5f, (A.Y + B.Y) * 0.5f, C.At.Z), 0.5f * FMath::Sqrt(LenSq) + HitR, W) : Near(C.At, HitR, W);
+		for (FSurfer* S : Hit)
 		{
 			if (S->bDead || C.Done.Contains(S->Id)) continue;
+			if (LenSq > 1.f)
+			{
+				const float U = FMath::Clamp(FVector2f::DotProduct(S->Flat() - A, Seg) / LenSq, 0.f, 1.f);
+				if (FVector2f::DistSquared(S->Flat(), A + Seg * U) > HitR * HitR) continue;
+			}
 			C.Done.Add(S->Id);
 			const float Bite = FMath::Min(W.Damage, C.Power * 0.25f);
 			C.Power -= Bite;
