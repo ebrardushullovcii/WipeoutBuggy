@@ -71,6 +71,14 @@ for q in [(g.x, g.y) for g in groups] + [(x, y) for r, x, y, t, n in sites if no
 for _ in range(4): levels = [min([h] + [k + .42 * float(e[o <= 0].min()) for o, k in zip(regions, levels) if o is not e]) for e, h in zip(regions, levels)]
 for e, h in zip(regions, levels): Z = Z + ease(13, 1, e) * (h - Z)
 for e, h in zip(regions, levels): Z[e <= 1.45] = h
+# Levelling the nearby squares can pull the deck out from under a kicker.
+# Support its tilted lip, then taper back into the wave before the next square.
+for x, y, height, dx, dy in fits[:len(cones)]:
+    r = np.hypot(X - x, Y - y)
+    plane = height + dx * (X - x) + dy * (Y - y)
+    apron = plane - .52 * np.maximum(0, r - 11.8)
+    blend = ease(17., 16., r) * ease(1.45, 2.5, pad)
+    Z += blend * np.maximum(0, apron - Z - .015)
 deck = Z.copy()
 # ---- The net: down from the edge, level, and up again to its lip. A lap round the ship is 1.7 km
 prof = np.interp(D, [0, 1.5, 3, 7.5, 9.5, 11, 14, 15.5, 18, 21.5, 23, 25.5], [DECK, DECK - .35, DECK - 1.05, NET_LOW + 1., NET_LOW + .25, NET_LOW, NET_LOW, NET_LOW + .25, NET_LOW + 1.3, NET_LIP - 1.1, NET_LIP - .3, NET_LIP - .1])

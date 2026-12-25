@@ -25,6 +25,8 @@ The depth includes the guide rails at both garage mouths. The round building is 
 
 ## Garage
 
+[Both arches use the clean middle of the navy enamel](renders/liner.jpg), before on the left. The shared level tank is a copy in the coast file, so update that copy as well as the round model when rebuilding. Try either door with **Garage test drive** in F1.
+
 Drive in at the front (−Y) and out at the back (+Y). It works in both directions.
 
 | Marker | Position | Meaning |
