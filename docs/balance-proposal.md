@@ -361,6 +361,27 @@ Points exclude first-win bonuses. A finished tower is at tier 6 or merged. In al
 
 **All eight maps.** One medium round with riders per map built eight distinct tower kinds on each. Four won and four lost their tank. The ski round ended on wave 15, during the ramp up. A second ski round with all eight tower kinds reached wave 30 and averaged 21.7 nearby with 14.1% quiet from wave 16. These checks cover compatibility only.
 
+## A finale that drags on (25 December)
+
+**The question:** in one round on the ship the last fight took over 12 minutes, with fewer than ten surfers alive for most of it. Can that happen to a player?
+
+**That round was the robot's fault.** It stood wedged against a wall of the garage for a sixth of every round. Since pull request 309 it leaves through a door, and the longest last wave went from 1,878 to 631 seconds and then to 460. Every count before 25 December, 03:05 UTC, had the wedged robot: the 15 and 18 of 48 on medium, 0 of 9 on hard and 0 of 12 for the robot that drives into the crowd.
+
+**What a finale looks like now.** Good setup, medium, 48 rounds on coast, Redwater and ship, of which 22 reached wave 30. The last wave takes 80 to 460 seconds, 249 in the middle when it is won. Most of that is the boss: he is alive for 130 to 260 seconds on average, depending on the map. After he falls, the cleanup takes 20 to 40 seconds and 110 at most.
+
+**The long ones are one upgrade.** In 5 of the 22 the boss stayed more than 150 m from the tank for 250 to 450 seconds. All five had a Whirlpool with Royal Flush, the last upgrade of its Plughole path. It sends a boss 90 m back every 14 seconds, and a boss walks about 30 m in that time. So he stands at the start of his road until the towers out there and the car have worn him down. For a player that is a boss who never comes: the wave counter stands still for seven minutes while a few towers plink at him.
+
+**Two rules, both built and switched off:**
+
+| Rule | What a player notices | Measured |
+|---|---|---|
+| `RoyalFlushRest` 120: a flushed boss is safe from every Royal Flush for two minutes | The whirlpool throws the boss back once, and then he comes. The upgrade buys time once instead of for good | The four longest finales: 406 to 450 seconds before, 228 to 317 with it. One of the four is lost, because the boss reaches a tank that had 42 of 100 left |
+| `LastWaveGivesUp` 40: with no boss left, the last 40 of the last wave give up and leave | The round ends while the screen is still busy, not with a hunt for the last few. They give no XP | Last wave 210 seconds instead of 249 in the middle, the same 19 of 48 won |
+
+A rest of 45 seconds changes nothing: the boss walks about 95 m in that time, is still in the whirlpool's reach when it ends, and goes back to the start again.
+
+**Suggested:** `RoyalFlushRest` 120. It makes a finished whirlpool weaker, so it is the owner's call. `LastWaveGivesUp` is a matter of taste and can stay off.
+
 ## Still open
 
 - **The whirlpool is still a little behind the freezer,** 51 against 58 of 100. That can be luck.

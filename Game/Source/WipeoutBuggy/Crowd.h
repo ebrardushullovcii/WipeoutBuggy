@@ -178,6 +178,8 @@ struct FSurfer
 	double EscapeUntil = 0;
 	/** Seconds in a row at a place that no way leads away from. See ACrowd::BringBack. */
 	float OutOfReach = 0.f;
+	/** A boss the whirlpool flushed is safe from the next Royal Flush until then. */
+	double FlushRest = 0;
 	/** Turned to the car because it came near: how far away it may get before they give up, in m, and when they may turn to it again. 0 while they aren't. */
 	float CarLeash = 0.f;
 	double CarAgain = 0;

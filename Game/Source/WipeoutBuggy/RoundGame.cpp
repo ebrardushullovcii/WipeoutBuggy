@@ -605,6 +605,11 @@ void ARoundGame::CheckEnd()
 		SkipQueue();
 		for (FSurfer& S : Surfers->Surfers) if (!S.bDead) Surfers->Leave(S, .6f);
 	}
+	// LastWaveGivesUp in the rules table: once everybody of the last wave has landed and no boss is left, the last few give up and leave, for nobody's XP.
+	// Otherwise a round ends with a search for a handful of surfers that the towers keep away and can hardly hurt.
+	if (!Queue.Num() && !bEndless && WaveNow >= Waves.Num() && !Surfers->Boss())
+		if (const int32 Few = FMath::RoundToInt(FNonstop::Num("LastWaveGivesUp")); Few > 0 && Surfers->Alive() <= Few)
+			for (FSurfer& S : Surfers->Surfers) if (!S.bDead) Surfers->Leave(S, .6f);
 	if (Queue.Num()) return;
 	if ((Surfers->Alive() || Surfers->Special.KeepsWave()) && !FNonstop::IsNearlyOver(*this)) return;
 	News.WaveCleared = Surfers->Clock();

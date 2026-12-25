@@ -3,6 +3,7 @@
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "FxField.h"
+#include "Nonstop.h"
 #include "RoundGame.h"
 #include "TowerAct.h"
 #include "TowerActor.h"
@@ -72,9 +73,13 @@ public:
 		}
 		if (T.Stat("RoyalEvery") > 0.f && !bRoyal)
 		{
+			// RoyalFlushRest in the rules table: a boss who went down the drain is safe from every whirlpool for that long.
+			// Without it one Royal Flush keeps him from the tank for good, because it sends him further back than he walks until the next one.
+			const double RightNow = C->Clock();
+			const auto Rested = [RightNow](const FSurfer* S) { return !S->Info->bBoss || RightNow >= S->FlushRest; };
 			FSurfer* Guest = nullptr;
-			for (FSurfer* S : InRange) if (!S->bDead && S->Info->bBoss) Guest = S;
-			if (!Guest) Guest = T.Strongest(InRange);
+			for (FSurfer* S : InRange) if (!S->bDead && S->Info->bBoss && Rested(S)) Guest = S;
+			if (!Guest) Guest = T.Strongest(InRange.FilterByPredicate(Rested));
 			if (Guest && (T.Every("royal", T.Stat("RoyalEvery") / T.Rate) || bNow))
 			{
 				bRoyal = true; bGone = false; RoyalTime = 0.f; RoyalId = Guest->Id;
@@ -444,6 +449,7 @@ private:
 			const float Back = T.Stat("RoyalBack", 90.f);
 			const FVector2f To = C->BackFrom(*S, Back);
 			C->SetBack(*S, Back);
+			if (S->Info->bBoss) S->FlushRest = C->Clock() + FNonstop::Num("RoyalFlushRest");
 			S->CheckedTower = INDEX_NONE; S->AngryUntil = 0; S->bSwinging = false;
 			S->Mood = ESurferMood::GoHome; S->MoodTime = 0.f; // whoever had a place at the tank keeps it for the next visit
 			RoyalAt = FVector(To.X, To.Y, C->Ground(To, 1500.f));
