@@ -208,10 +208,11 @@ That's 40 rounds here against the 8 comparable rounds that exist from Unreal, on
 - The three cars whose code is in the game, all drivers' bonuses, garage levels
 - Starting at any wave, changing anything halfway
 - Both races with all rivals, items, shortcuts and falling bridges
+- **The ground of a map stops only from the side a face looks to,** as in Unreal. A car on the road drives up through a floor that hangs over it, and a ray from below goes through. Things with their own shape, like a tower or a rock, stop from every side. The mechanics test `ground_stops_from_its_face_only` holds this
 
 ## Not covered yet
 
-- **Races against the real game.** They run from start to finish, but no result from Unreal exists here to compare them with
+- **Races against the real game.** They run from start to finish, but no result from Unreal exists here to compare them race by race. One number exists, cars put back for being stuck, from 52 races in Unreal on 25 December against 160 in the harness on `FinalBoardingCall`, `PipeDream`, `BlackRun` and `DownTheDrain`. Unreal put back 0.46, 0.58, 0.50 and 0.12 cars a race, the harness 0.20, 0.23, 0.28 and 0.60. So the harness has about half as many on three tracks, and on `DownTheDrain` it has one place near 1125 m with 11 of its 24 that Unreal didn't show. The drivers weren't the same on both sides
 - **Players don't merge towers** on their own, so win rates leave out merged towers. A scenario can merge two with `merge`
 - **A whole playthrough** from the first round to the last map, with the garage growing on the way
 - **Sound, pictures and speed.** Nothing is drawn, so it can't say how something looks or how fast it runs

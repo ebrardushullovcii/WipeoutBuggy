@@ -66,7 +66,7 @@ bool FStage::LoadMap(const std::string& Folder, const FString& Map)
 	MapName = Map; const std::string Base = Folder + "/" + ToUtf8(*Map); std::string Text; if (!FHarnessFiles::Read(Base + ".json", Text)) return false; const TSharedRef<TJsonReader<>> R = TJsonReaderFactory<>::Create(FString(Text.c_str())); if (!FJsonSerializer::Deserialize(R, Info)) return false;
 	std::ifstream F(Base + ".bin", std::ios::binary); int32 N = 0; if (!F.read(reinterpret_cast<char*>(&N), 4)) return false; FTriMesh& M = Ground.Mesh; M.Tris.resize(N); M.Piece.resize(N); std::vector<int32> S(N); F.read(reinterpret_cast<char*>(M.Tris.data()), int64(N) * 36); F.read(reinterpret_cast<char*>(M.Piece.data()), int64(N) * 4); F.read(reinterpret_cast<char*>(S.data()), int64(N) * 4); M.Surface.assign(S.begin(), S.end());
 	PieceBox.assign(Info->GetArrayField(TEXT("pieces")).Num(), FBox(ForceInit));
-	for (int32 i = 0; i < N; ++i) { FTri& T = M.Tris[i]; for (FVector3f* V : { &T.A, &T.B, &T.C }) { V->X *= 100; V->Y *= -100; V->Z *= 100; PieceBox[M.Piece[i]] += FVector(*V); } std::swap(T.B, T.C); } M.Build(); return true;
+	for (int32 i = 0; i < N; ++i) { FTri& T = M.Tris[i]; for (FVector3f* V : { &T.A, &T.B, &T.C }) { V->X *= 100; V->Y *= -100; V->Z *= 100; PieceBox[M.Piece[i]] += FVector(*V); } std::swap(T.B, T.C); } M.bOneSide = true; M.Build(); return true;
 }
 
 bool FStage::Above(const std::string& File, double Metre)
@@ -99,7 +99,7 @@ UWorld* FStage::Open(const FString& Switches, uint64 Seed)
 		Place<AStaticMeshActor>(W, FTransform(At), [&](AStaticMeshActor& A)
 		{
 			UStaticMeshComponent* C = A.GetStaticMeshComponent(); UStaticMesh* M = NewObject<UStaticMesh>(nullptr, FName(*Name)); M->Box_ = PieceBox[i].IsValid ? PieceBox[i].ShiftBy(-At) : FBox(FVector(), FVector()); C->SetStaticMesh(M); C->SetMobility(Role == TEXT("gate") ? EComponentMobility::Movable : EComponentMobility::Static); C->Ground_ = i;
-			C->GroundShape_ = [i, At] { auto S = std::make_shared<FSolid>(); S->Mesh = std::make_shared<FTriMesh>(); const FTriMesh& G = Ground.Mesh; for (size_t k = 0; k < G.Tris.size(); ++k) if (G.Piece[k] == i) { FTri T = G.Tris[k]; for (FVector3f* V : { &T.A, &T.B, &T.C }) *V = FVector3f(FVector(*V) - At); S->Mesh->Tris.push_back(T); S->Mesh->Surface.push_back(G.Surface[k]); } return S; };
+			C->GroundShape_ = [i, At] { auto S = std::make_shared<FSolid>(); S->Mesh = std::make_shared<FTriMesh>(); const FTriMesh& G = Ground.Mesh; S->Mesh->bOneSide = G.bOneSide; for (size_t k = 0; k < G.Tris.size(); ++k) if (G.Piece[k] == i) { FTri T = G.Tris[k]; for (FVector3f* V : { &T.A, &T.B, &T.C }) *V = FVector3f(FVector(*V) - At); S->Mesh->Tris.push_back(T); S->Mesh->Surface.push_back(G.Surface[k]); } return S; };
 			if (Role == TEXT("trunk")) { C->SetCollisionObjectType(ECC_WorldDynamic); C->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore); C->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore); } W->GroundParts_.push_back(C);
 		});
 	}
