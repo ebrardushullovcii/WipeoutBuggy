@@ -46,7 +46,7 @@ If a file has moved on too far, these are the lines by hand. The exact text is i
 
 ### By hand, not in the patch
 
-- **`Ready` in `data/car_extras.csv`** is True for the motorcycle since 25 December. Its wheelie is tested with the other older cars' tricks, `-MenuTest=cartricks` in [how-to-run.md](how-to-run.md). It stays False for the tow truck and the ice cream truck.
+- **`Ready` in `data/car_extras.csv`** stays False for the three cars. Turn it on for the motorcycle when its trick is good. Its wheelie is tested with the other older cars' tricks, `-MenuTest=cartricks` in [how-to-run.md](how-to-run.md).
 - **The camera sits a fifth closer on the motorcycle,** because it's so much smaller than the cars. It multiplies whatever distance and height you have set, and F1, page Camera, has its line. The same place at 100% and at 80%:
 
   ![The motorcycle from the player's camera at 100% and at 80%](car-tricks/motorcycle-camera.jpg)
