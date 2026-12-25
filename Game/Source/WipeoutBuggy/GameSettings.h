@@ -66,8 +66,6 @@ public:
 	void Reset(const TCHAR* Page, UWorld* World);
 	/** Once when the game starts. */
 	void Start(UWorld* World);
-	/** Uses the quality that was picked for this computer, and "reset" leads back to it from now on. */
-	void TakePick(const FFirstStart::FPick& P, UWorld* World);
 	/** Again after anything that builds the world or the car anew. */
 	void Apply(UWorld* World);
 
@@ -102,8 +100,11 @@ private:
 	FGameSettings();
 	void Save();
 	void DefaultKeys();
-	void ApplyPicture();
-	void FirstQuality(UWorld* World);
+	/** Without the screen, only the quality and the render size count, and Unreal keeps its own window, resolution, V-Sync and frame limit. */
+	void ApplyPicture(bool bScreen = true);
+	void FirstQuality();
+	/** Uses the quality that was picked for this computer, and "reset" leads back to it from now on. */
+	void TakePick(const FFirstStart::FPick& P);
 	void ComesWith(FName Key, int32 To);
 	void Labels();
 

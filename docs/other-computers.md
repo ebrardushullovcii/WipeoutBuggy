@@ -17,13 +17,15 @@ With nothing in the save folder, the game measures the graphics card and the pro
 
 | This computer | Gets |
 |---|---|
-| At least 55% of an RTX 4060 for its screen, 55% of a Ryzen 5 5500, and 5.5 GB on the card | Ultra |
-| A card with at least 35% of an RTX 4060 | Fast |
+| At least 70% of an RTX 4060 for its screen, 70% of a Ryzen 5 5500, and 5.5 GB on the card | Ultra |
+| A card with at least 50% of an RTX 4060 | Fast |
 | Weaker | Fast, drawn smaller inside, down to 50% |
 | Couldn't be measured, or the game stopped while measuring | Fast, drawn at 75% |
 
+- **In doubt, the lower quality.** What Windows doesn't say counts as too little, and the limits stay high until the real marks are known. On the RTX 4060 the heaviest scenes take the card 6 to 7 ms on Ultra with look 1, so 70% of it would be about 10 ms.
+- **Only the quality and the render size change.** Window, resolution, V-Sync and frame limit stay as Unreal sets them, until the player changes something on Settings > Picture.
 - **More dots need a stronger card:** a 1440p screen has 1.8 times as many as a 1080p one, a 4K screen four times as many.
-- **Why only Ultra and Fast for now:** on the RTX 4060, look 1 took Ultra from 120 to 144 FPS, and High doesn't have it. Once the PC has measured all five, High can get a row, such as `+Step=(Quality=2,Card=45,Processor=55)` between the two. Low and Medium still draw the expensive shadows ([rules-and-traps.md](rules-and-traps.md)). Fast is the one built for speed.
+- **Why only Ultra and Fast for now:** on the RTX 4060, look 1 took Ultra from 120 to 144 FPS, and High doesn't have it. Once the PC has measured all five, High can get a row, such as `+Step=(Quality=2,Card=60,Processor=70)` between the two. Low and Medium still draw the expensive shadows ([rules-and-traps.md](rules-and-traps.md)). Fast is the one built for speed.
 - **Whoever has played before keeps everything.** One `.json` file in the save folder is enough, even a damaged one. So the owner's picture never changes.
 - **It only happens once.** "Reset" on Settings > Picture goes back to the picked quality.
 - `Settings.json` in the save folder keeps the marks under `firstQuality`. That's what to ask a friend for when the choice was wrong.

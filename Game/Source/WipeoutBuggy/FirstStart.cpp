@@ -94,8 +94,9 @@ FFirstStart::FPick FFirstStart::Pick(const FMeasured& M)
 	// The marks don't know the screen, but four times as many dots are four times the work.
 	const float Dots = float(M.Screen.X) * M.Screen.Y / (1920.f * 1080.f);
 	const float Card = M.Gpu / FMath::Max(L.Gpu, 1.f) * 100.f / FMath::Max(Dots, .25f), Processor = M.Cpu / FMath::Max(L.Cpu, 1.f) * 100.f;
+	// Something that Windows doesn't say counts as too little. A lower quality is easier to forgive than a first round that stutters.
 	for (const FStep& Step : L.Steps)
-		if (Card >= Step.Card && (M.Cpu <= 0.f || Processor >= Step.Processor) && (M.MemoryMB <= 0 || M.MemoryMB >= Step.MemoryMB) && (M.bFull || !Step.bFull)) return { Step.Quality, 100 };
+		if (Card >= Step.Card && Processor >= Step.Processor && M.MemoryMB >= Step.MemoryMB && (M.bFull || !Step.bFull)) return { Step.Quality, 100 };
 	if (L.Steps.IsEmpty()) return Careful();
 	// In steps of 5, like the setting. Half the width and height is a quarter of the dots.
 	const FStep& Least = L.Steps.Last();
@@ -122,12 +123,8 @@ namespace FirstStartLocal
 			const FFirstStart::FMeasured& M = *FFirstStart::Last;
 			return FString::Printf(TEXT("Card %.0f, processor %.0f, %.1f GB, %d x %d"), M.Gpu, M.Cpu, M.MemoryMB / 1024.f, M.Screen.X, M.Screen.Y);
 		});
-		P.Action(TEXT("What a new player gets here (Enter takes it)"), [Mine]
-		{
-			if (!FFirstStart::Last) FFirstStart::Measure();
-			FGameSettings::Get().TakePick(FFirstStart::Pick(*FFirstStart::Last), Mine->World());
-			Mine->Say(TEXT("Taken. Settings > Picture changes it again"));
-		}, [] { return FFirstStart::Last ? FFirstStart::Words(FFirstStart::Pick(*FFirstStart::Last)) : FString(TEXT("Measure first")); }).Careful();
+		// Only shown, because Enter here would change the owner's own picture. Settings > Picture has the same choices.
+		P.Action(TEXT("What a new player gets here"), [] {}, [] { return FFirstStart::Last ? FFirstStart::Words(FFirstStart::Pick(*FFirstStart::Last)) : FString(TEXT("Measure first")); }).OnlyShown();
 		const auto Mark = [&P](const TCHAR* Name, FName Key, float FFirstStart::FLimits::* Which)
 		{
 			P.Number(Name, TEXT(""), Key, 10, 50, 3000, 0, [Which] { return double(FFirstStart::Limits().*Which); }, [Which](double V) { FFirstStart::Limits().*Which = float(V); }).Starts(double(FFirstStart::UsualLimits().*Which)).EveryCar();
