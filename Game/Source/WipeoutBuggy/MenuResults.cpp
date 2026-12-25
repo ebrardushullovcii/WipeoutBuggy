@@ -86,6 +86,7 @@ void SMenuScreens::Pause(FPainter& P)
 	if (!Round->IsPicking()) Y = Plank(P, "Build", 58, Y, 430, bWasBuilding ? TEXT("Back to driving") : TEXT("Build towers"), [this] { const bool b = !bWasBuilding; Open(EMenu::None); Round->SetBuilding(b); }, false, EPlate::Teal, FString(), bWasBuilding ? nullptr : &Build);
 	Y = Plank(P, "Book", 58, Y, 430, TEXT("All upgrades"), [this] { OpenBook(); });
 	Y = Plank(P, "Settings", 58, Y, 430, TEXT("Settings"), [this] { OpenSettings(); });
+	Y = Plank(P, "Controls", 58, Y, 430, TEXT("Controls"), [this] { OpenSettings(2, "Controls"); }); // every button for both devices. A gamepad has no H
 	Y = Plank(P, "Restart", 58, Y, 430, TEXT("Start over"), [this, Lose, Stays]
 	{
 		FAsk Q;
@@ -139,7 +140,7 @@ void SMenuScreens::Result(FPainter& P)
 {
 	if (Round->IsEndless()) ResultEndless(P); else if (Last.bWon) ResultWon(P); else ResultLost(P);
 	// Not before "Try again" is there, or the duck would sit down here and Enter would lead away.
-	if (Now - PageAt < (Last.bWon ? .76 : .5)) return;
+	if (!ResultReady()) return;
 	const FVector2f At(Last.bWon && !Round->IsEndless() ? W - 326 : 30, 28);
 	Button(P, "Home", EPlate::Cream, At, { 296, 66 }, TEXT("Main menu"), 26, [this] { Sound(TEXT("ui_back"), 2); Open(EMenu::Title); }, &KeyHome, true, true);
 }

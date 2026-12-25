@@ -296,7 +296,7 @@ static void Contacts(UWorld* W, UPrimitiveComponent* C, FRigid& B, double Dt, st
 			for (; a < B.Here.size() && B.Here[a].Piece == K; ++a)
 			{
 				const FRigid::FHere& H = B.Here[a]; if (Ok == 0 || H.Lo.X > Hi.X || H.Hi.X < Lo.X || H.Lo.Y > Hi.Y || H.Hi.Y < Lo.Y || H.Lo.Z > Hi.Z || H.Hi.Z < Lo.Z) continue;
-				if (Ok < 0 && !(Ok = !W->GroundLoose_[K] && Blocks(O))) continue; Touch(Mesh.Tris[H.Tri], H.A, H.N, H.Lo, H.Hi, Mid, At, Mesh.bOneSide);
+				if (Ok < 0 && !(Ok = !W->GroundLoose_[K] && Blocks(O))) continue; Touch(Mesh.Tris[H.Tri], H.A, H.N, H.Lo, H.Hi, Mid, At, Mesh.OneSide(K));
 			}
 			if (Ok > 0) Keep(O, nullptr);
 		}

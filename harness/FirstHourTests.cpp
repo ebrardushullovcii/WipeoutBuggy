@@ -77,11 +77,22 @@ namespace
 
 	// ---------------------------------------------------------------- the tests
 
-	/** The table ships with the switch off. Then an empty save is what it always was. */
+	/** The table ships with the switch on, since the owner said so on 25 December: an empty save is a new start without anybody asking for it. */
+	void ShipsOn(const std::string& Repo)
+	{
+		Switch(-1); // what the table says
+		Expect(FFirstHour::On(), "FirstHour in data/rules.csv is on");
+		const std::string Dir = TempDir("ships");
+		const UProfile* P = Open(Repo, Dir);
+		Expect(P->IsNewStart() && P->IsGentle() && P->WantsShortRound("Coast") && !P->WantsShortRound("Redwater"), "as it ships: an empty save is a new start and gets the short round on the coast");
+		Switch(0);
+	}
+
+	/** With the switch off, an empty save is what it always was. */
 	void OffIsAsAlways(const std::string& Repo)
 	{
-		Switch(-1);
-		Expect(!FFirstHour::On(), "FirstHour in data/rules.csv is off");
+		Switch(0);
+		Expect(!FFirstHour::On(), "the switch is off");
 		const std::string Dir = TempDir("off");
 		UProfile* P = Open(Repo, Dir);
 		Expect(!P->IsNewStart() && !P->IsGentle() && !P->WantsShortRound("Coast"), "off: an empty save is no new start and gets no short round");
@@ -454,7 +465,7 @@ namespace
 	void SwitchedInF1(const std::string& Repo)
 	{
 		const std::string Dir = TempDir("f1");
-		Switch(-1);
+		Switch(0);
 		const UProfile* P = Open(Repo, Dir);
 		Expect(!P->IsNewStart() && !P->WantsShortRound("Coast"), "read with the switch off: an empty save like always");
 		FFirstHour::AskedOn = 1; // what the F1 line does
@@ -468,7 +479,7 @@ namespace
 		Expect(Won.Points == 180 && Won.Opened.Num() == 1 && Q->IsNewStart() && FileOf(Dir).find("firstHour") != std::string::npos, "and the short round it then plays is a new start's, written down");
 		// A save with anything in it still isn't one, whenever the switch comes.
 		const std::string Old = TempDir("f1-old");
-		Switch(-1);
+		Switch(0);
 		{ UProfile* O = Open(Repo, Old); O->FinishRound(Full("Medium", false, 12)); }
 		const UProfile* O = Open(Repo, Old);
 		FFirstHour::AskedOn = 1;
@@ -482,7 +493,7 @@ namespace
 		{
 			const std::string What = bStars ? "F1 set three stars" : "F1 won the coast on Easy";
 			const std::string Dir = TempDir(bStars ? "f1-stars" : "f1-win");
-			Switch(-1);
+			Switch(0);
 			UProfile* P = Open(Repo, Dir);
 			FFirstHour::AskedOn = 1; // what the F1 line does
 			Expect(P->IsNewStart() && FileOf(Dir).find("firstHour") == std::string::npos, "an empty save, switched on in F1 and nothing written yet");
@@ -496,7 +507,7 @@ namespace
 			Expect(Q->IsNewStart() && Q->IsGentle() && Q->Stars() == P->Stars(), What + ": the next start reads a new start with those stars");
 		}
 		// With the switch off, the same two leave a save that plays as always.
-		Switch(-1);
+		Switch(0);
 		const std::string Off = TempDir("f1-win-off");
 		UProfile* O = Open(Repo, Off);
 		O->WinMap("Coast", "Easy");
@@ -506,7 +517,7 @@ namespace
 	/** The short round itself, in a real round on the coast. */
 	void ShortRoundPlays(const std::string& Repo, bool bHaveMap)
 	{
-		Switch(-1);
+		Switch(0);
 		const FGameData& D = FGameData::Get();
 		const TArray<FWaveInfo> First = D.Waves(FFirstHour::Waves(), "Coast");
 		Expect(First.Num() == 5 && D.Waves(ARoundGame::WaveList("Coast", "Normal"), "Coast").Num() == 30, "the short round has 5 waves and the coast still has 30");
@@ -531,7 +542,7 @@ namespace
 		Switch(1);
 		{ const TGuardValue<FName> List(ARoundGame::Mode, FFirstHour::Waves()); R->Restart(); }
 		// The switch goes off in the middle of it: the round stays the short one to its end.
-		Switch(-1);
+		Switch(0);
 		Expect(ARoundGame::Mode == "Normal", "the list for the next round is the usual one again");
 		Expect(R->WaveCount() == 5 && R->PlayedList() == FFirstHour::Waves() && UProfile::Read(*R, "Coast").bShort, "the short round has 5 waves and says so");
 		R->NumbersChanged();
@@ -552,6 +563,7 @@ int TestFirstHour(const std::string& Repo, const std::string& Maps)
 	const bool bHaveMap = !Maps.empty() && FStage::LoadMap(Maps, TEXT("Coast"));
 	struct FCase { const char* Name; std::function<void()> Run; };
 	const std::vector<FCase> Cases = {
+		{ "ships_on", [&] { ShipsOn(Repo); } },
 		{ "off_is_as_always", [&] { OffIsAsAlways(Repo); } },
 		{ "old_save_never_changes", [&] { OldSaveNeverChanges(Repo); } },
 		{ "new_start", [&] { NewStart(Repo); } },
@@ -573,7 +585,7 @@ int TestFirstHour(const std::string& Repo, const std::string& Maps)
 		for (const std::string& F : Failures) std::printf("        - %s\n", F.c_str());
 		Failed += !Failures.empty();
 	}
-	Switch(-1);
+	Switch(0);
 	std::error_code Ec;
 	for (const auto& E : fs::directory_iterator("/tmp", Ec)) if (E.path().filename().string().rfind("wb-first-hour-" + std::to_string(getpid()) + "-", 0) == 0) fs::remove_all(E.path(), Ec);
 	std::printf("\nFirst hour tests: %d passed, %d failed\n", int32(Cases.size()) - Failed, Failed);

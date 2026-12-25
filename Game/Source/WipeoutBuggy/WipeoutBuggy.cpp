@@ -1,3 +1,4 @@
+#include "FirstStart.h"
 #include "FrameBlackBox.h"
 #include "FrameCost.h"
 #include "GameFirst.h"
@@ -13,6 +14,8 @@
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "Modules/ModuleManager.h"
+#include "OldCard.h"
+#include "PlayLog.h"
 #include "Problems.h"
 #include "SpeedSwitches.h"
 
@@ -118,6 +121,8 @@ class FWipeoutBuggyModule : public FDefaultGameModuleImpl
 public:
 	virtual void StartupModule() override
 	{
+		FOldCard::Check();
+		FFirstStart::Look();
 		FFrameBlackBox::RegisterDelegates();
 		FLoadBook::Begin();
 		FGameFirst::Begin();
@@ -126,8 +131,10 @@ public:
 			FFrameCost::NextFrame();
 			FSpeedLab::NextFrame();
 		});
-		// -CrashAfter=20 stops the game the hard way after that many seconds, in every kind of build. The only way to see what a crash leaves behind for a friend's problem report.
-		if (float After = 0.f; FParse::Value(FCommandLine::Get(), TEXT("CrashAfter="), After) && After > 0.f)
+		// -CrashAfter=20 stops the game the hard way after that many seconds, also in Shipping. The only way to see what a crash leaves behind for a friend's problem report.
+		// Never by accident: it needs a test's own -ProfileDir= as well, and the copy that make_zip.py packs for friends doesn't do it at all.
+		FString TestFolder;
+		if (float After = 0.f; FParse::Value(FCommandLine::Get(), TEXT("CrashAfter="), After) && After > 0.f && FParse::Value(FCommandLine::Get(), TEXT("ProfileDir="), TestFolder) && !UPlayLog::ForFriends())
 			CrashTest = FCoreDelegates::OnBeginFrame.AddLambda([After, Began = FPlatformTime::Seconds()]
 			{
 				if (FPlatformTime::Seconds() - Began < After) return;

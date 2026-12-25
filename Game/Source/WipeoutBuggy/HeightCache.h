@@ -19,14 +19,18 @@ class FRoadMap;
  *   decks, or overhangs create multiple surfaces (or outside the map box).
  * - Pre-seeded at round start from FWalkGrid::Fine.Z on proven flat/planar open cells
  *   with zero raytraces; the rest warms a few cells at a time on calm frames only.
- * - Can be switched off live in F1 ("SharedHeights") to revert to today's separate
- *   caches and per-splash traces for A/B testing in the same build.
+ * - Comes switched off. F1 ("SharedHeights") switches it on live, in place of the separate
+ *   caches and per-splash traces, for A/B testing in the same build.
  */
 class FHeightCache
 {
 public:
-	/** F1 "What costs speed": ON by default. OFF reverts Crowd, Arsenal and StripFx to the old paths. */
-	static inline bool bEnabled = true;
+	/**
+	 * F1 "What costs speed", "SharedHeights": OFF as the game comes. Crowd, Arsenal and StripFx then use their own caches and traces.
+	 * It was on before, and on Ski Lift new surfers then started inside the mountain: asked from far above the ground (Crowd's Ground(P, 1500)),
+	 * the shared map answers with a lower floor than the road they belong on. `-SpeedOn=SharedHeights=1` or the F1 line switch it on.
+	 */
+	static inline bool bEnabled = false;
 
 	struct FMissReasons
 	{

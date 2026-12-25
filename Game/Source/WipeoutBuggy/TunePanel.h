@@ -30,6 +30,8 @@ public:
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 	virtual void Deinitialize() override;
 
+	/** Whether F1 and F2 do anything. Not in the copy for friends, unless it starts with -F1. Saved values count either way. */
+	static bool& KeysOn();
 	/** Returns true when the key was for the panel. */
 	bool Key(const FKey& K, bool bRepeat = false);
 	/** For the search. Letter is what the key writes on the player's keyboard. While somebody types, every key of the keyboard ends here, except for the F keys. */
@@ -85,6 +87,8 @@ public:
 	int32 Version = 0;
 	/** Every line that differs from its default right now, for the records of rounds and problems. */
 	TArray<FTuneDifference> Differences() const;
+	/** For robots that play: puts one line, by its key, back to the game's own value until the game closes. Nothing is saved, because a test never writes the player's file. Returns the line as the reports name it if it was changed, or nothing. */
+	FString PutBack(FName Key);
 	/** Told whenever somebody changes a line or presses Enter on it, with the names of the page and the line. */
 	TFunction<void(const FString&, const FString&)> OnUsed;
 

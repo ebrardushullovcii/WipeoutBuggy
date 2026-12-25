@@ -6,9 +6,22 @@ What's decided about the game, and what's still open. Read this before you chang
 
 **When something new is decided,** add it here with its date, and replace the old line instead of keeping both. Keep the owner's decisions apart from the ones agents made.
 
-*Last updated: 25 December 2026, 01:11 UTC, with five small rules from the bug hunt. Before that: 24 December, 19:30, with more kinds of towers per map, and 03:55, after the owner played the version from 02:52. What he said about it comes first and beats everything older. Lines marked **new** are from 23 December.*
+*Last updated: 25 December 2026, about 17:00 UTC, with what we're working toward. Before that: 25 December, 01:11 UTC, with five small rules from the bug hunt, and 24 December, 19:30, with more kinds of towers per map, and 03:55, after the owner played the version from 02:52. What he said about it comes first and beats everything older. Lines marked **new** are from 23 December.*
 
 ## Decided by the owner
+
+### Medium · 25 December 2026, 20:10 UTC
+
+- **For average players: clearer upgrade paths and a better Searchlight,** and no difficulty between Easy and Medium. Every path says in one true line what it's for before you buy it. The Lighthouse's Searchlight path does about three times its own damage, so the Lighthouse can fight by itself. With a new car that lifts an average player on Medium from 10 to about 14 of 100 wins, and up to 20 if they take Lookout. A good setup never takes Searchlight, so its wins don't move. The numbers are agents' choices, in `data/tower_stats.csv`.
+- **For good players: Medium gets harder.** With an upgraded car a good setup wins 7 to 8 of 10 rounds on Medium, and the goal stays about half, rather a bit less. How much harder is still being counted, and nothing changes before the owner has seen those numbers.
+
+### New players · 25 December 2026, 18:42 UTC
+
+- **New players get the gentler start.** The first round has 5 waves with one boss, then two cards show the way. It only affects saves that start empty. `FirstHour` in `rules.csv` is 1. See [first-hour.md](first-hour.md).
+
+### What we're working toward · 25 December 2026, about 17:00 UTC
+
+- **Finish it, then friends play.** "No new content. Only fixes, balance and the first hour, until a version is good enough to hand to friends." The owner picked this on a card, and it beats every older plan for more maps, towers, enemies or weapons.
 
 ### The finale, the look and small things · 25 December 2026, about 14:00 UTC
 
@@ -274,8 +287,9 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 - **The game shows which towers hit flyers** (25 December, asked for by the lead agent after the balance tests, the owner hasn't seen it): a small kite on those towers in the menu and the building view, on the tier that brings it for the Whirlpool and Sublet, and a tip before a round's first flyers when no tower that stands reaches them. The facts are `data/tower_flyers.csv`, checked against the game for every tower and tier. No number of a tower or surfer changed. See [flyers.md](flyers.md).
 - **Each upgrade path says what it is for, before you buy it** (25 December, asked for by the lead agent after the balance tests, the owner hasn't seen it): one line under the path's name on the upgrade screen, for all fifteen towers. The Lighthouse's Lookout said "Help other towers", which sounds like the weaker choice, and it is the path that doubled the average player's wins. The lines say what a path does and never which one is better. They are `data/path_lines.csv`, and `harness/path_lines_check.py` fails when a line names an amount or a tier that `data/tower_stats.csv` no longer has. The short names stay. No number of a tower changed.
 - **The lullaby singer doesn't sing for a tower the car stands beside** (25 December, found in the harness check of all special enemies, agreed by the lead agent): that tower woke in the same moment, so the song was for nothing and two sounds played at once. A song that ends with the car there puts nobody to sleep. The distance is the one that wakes a tower, `WakeWithin`, now also on the F1 page of the special enemies. No number changed.
-- **A gentler first hour, built and switched off** (25 December, agent's choice, the owner hasn't seen it): a brand new save gets a short first round of five waves that pays and brings a tower but no star, something new after each of its first two rounds also when they're lost, at most two new towers or tower spots after one round with the rest after the next ones. Cars keep their prices: the motorcycle at 1,200 will be the first car within 90 minutes. Somebody who loses two whole rounds in a row on Medium or Hard without ever having won gets a tip on the results page that Easy is one click away, at most twice. Only a save that is empty while the switch is on ever changes. Every other save plays exactly as before, and nobody loses anything they have. `FirstHour` in `rules.csv` is 0, and the F1 page **First hour** has the switch and every number. See [first-hour.md](first-hour.md).
+- **How the gentler first hour works** (25 December, agent's choice. The owner switched it on, but hasn't seen the details): a brand new save gets a short first round of five waves that pays and brings a tower but no star, something new after each of its first two rounds also when they're lost, at most two new towers or tower spots after one round with the rest after the next ones. Cars keep their prices: the motorcycle at 1,200 will be the first car within 90 minutes. Somebody who loses two whole rounds in a row on Medium or Hard without ever having won gets a tip on the results page that Easy is one click away, at most twice. Only a save that is empty while the switch is on ever changes. Every other save plays exactly as before, and nobody loses anything they have. `FirstHour` in `rules.csv` is 1, and the F1 page **First hour** has the switch and every number. See [first-hour.md](first-hour.md).
 - **Friends get one zip, and F3 makes them one to send back** (25 December, asked for by the lead agent, the owner hasn't seen it): no user name, computer name or folder path is in it, and the game sends nothing by itself. In the owner's own version the zip is off, with a switch in F1, **Problems**. See [for-friends.md](for-friends.md).
+- **F1 and F2 do nothing in the friends' copy** (25 December, agents' choice, the owner gets asked): the start option `-F1` brings them back. F3 stays, and the owner's own version keeps all three.
 
 ## Still open
 
@@ -298,7 +312,6 @@ Don't treat a suggestion in another doc as the answer to any of these.
 **Difficulty and progress**
 - Which version of the first minute feels best: a personal wave every 3.5 seconds, or every 5 seconds but harder.
 - What a brand-new player's first round looks like. Our suggestion, with what to build, is in [first-round.md](first-round.md).
-- Whether the [gentler first hour](first-hour.md) is switched on. It's built and off (`FirstHour` 0).
 
 **Races**
 - Whether the rule for warnings also counts in races, where a sign says that a rival is about to ram you.

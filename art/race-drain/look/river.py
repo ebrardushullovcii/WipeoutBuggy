@@ -94,7 +94,7 @@ def bricks():
 # ---- The roofs of a village that is a lake now
 ROOFS=[]
 for p,u in R.roofs:
- q=on(p,u);c=lambda a,v:np.array([float(k) for k in R.cross(a,v)]);d=c(p+2,u)-c(p-2,u);n=float(R.surface(p+2,u)-R.surface(p-2,u));e=Euler((atan2(n,hypot(d[0],d[1])),-atan(float(R.surface(p,u+1)-R.surface(p,u-1))/2),yaw(p)),'ZXY');ROOFS.append(Matrix.Translation(q)@e.to_matrix().to_4x4())
+ q=on(p,u);c=lambda a,v:np.array([float(k) for k in R.cross(a,v)]);d=c(p+2,u)-c(p-2,u);n=float(R.surface(p+2,u)-R.surface(p-2,u));e=Euler((atan2(n,hypot(d[0],d[1])),-atan(float(R.surface(p,u+1)-R.surface(p,u-1))/2),yaw(p)),'YXZ');ROOFS.append(Matrix.Translation(q)@e.to_matrix().to_4x4())
 @piece('Floating roof • tiles',frames=ROOFS)
 def tiles():
  b,en=Batch(411),Batch(412);lo,wi,hi=R.ROOF;r=Random(2);T=['d8643c','c9532f','e27a4c','b9482b']

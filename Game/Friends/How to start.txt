@@ -17,6 +17,13 @@ The first time you start it, the game picks a picture quality for your computer.
 You can change it under Settings, Picture.
 
 
+HOW TO DRIVE
+
+The arrow keys drive the car on every keyboard, and so do W, A, S and D.
+If your keyboard has those letters in other places, like a French one, use the
+arrow keys, or pick your own keys under Settings, Buttons. A gamepad works too.
+
+
 WHAT YOU NEED
 
 Windows 10 or 11 and a graphics card with full DirectX 12.
@@ -49,6 +56,8 @@ IF IT DOESN'T START
 - It says that "VCRUNTIME140.dll" or a similar file is missing: open the folders
   "Engine", "Extras", "Redist" and "en-us", and start "vc_redist.x64".
   It comes from Microsoft. Then start the game again.
+- It says "Wipeout Buggy is already running": it is, from an earlier double-click.
+  Look for it in the taskbar at the bottom of the screen.
 - Nothing happens at all: check that you unpacked the whole zip, and that the
   folder isn't somewhere very deep. The desktop is a good place.
 

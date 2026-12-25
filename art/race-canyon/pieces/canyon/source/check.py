@@ -18,7 +18,8 @@ for f in FILES:
  with bpy.data.libraries.load(os.path.join(PIECES,f)) as (a,b):b.objects=a.objects
  for o in b.objects:bpy.context.scene.collection.objects.link(o);new[o.name]=o
 co=lambda m:np.array([v.co for v in m.vertices]);tree=lambda m:BVHTree.FromPolygons([v.co for v in m.vertices],[p.vertices for p in m.polygons])
-gone=[n for n in plain if n not in new];need(not gone,'every plain mesh has a finished one with the same name'+(' - missing: '+', '.join(gone) if gone else ''))
+OTHER={'Leak • curtain 1':'Leak • falls 1'}                                # finished under another name. pieces/place.py takes the plain one out, see GONE there
+gone=[n for n in plain if OTHER.get(n,n) not in new];need(not gone,'every plain mesh has a finished one with the same name'+(' - missing: '+', '.join(gone) if gone else ''))
 def far(points,t):return np.array([t.find_nearest(V(p))[3] for p in points])
 for n in ('Open Pipe • boardwalk','Open Pipe • quay','Kick 1 • deck','Kick 2 • deck','Kick 3 • deck','Pool Roofs • boardwalk'):                # both ways: nothing sticks out, nothing is missing
  A,B=new[n].data,plain[n];d=far(co(A),tree(B)).max();e=far(co(B),tree(A)).max();need(max(d,e)<.02,'%s: at most %.1f mm from the plain surface'%(n,1000*max(d,e)))

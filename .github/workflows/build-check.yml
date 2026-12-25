@@ -1,83 +1,96 @@
-# Compiles the game's C++ against the headless harness, plays two scenarios to the end, and checks the data tables.
-# Runs on GitHub's free standard Linux machines with read-only permissions and no secrets.
-#
-# One machine builds. Five more then test side by side with what it built: "tests", "smoke", "flyers" and the two
-# halves of "play". "check" at the end is green only when every one of them is, so that is still the one name to look at.
+# One portable build and Coast map for every test machine. Only "check" is required.
 name: Build and play check
 
 on:
   pull_request:
-    branches: [next]
+    branches: [next, main]
   push:
-    branches: [next]
+    branches: [next, main]
 
 permissions:
   contents: read
 
 concurrency:
-  group: build-check-${{ github.ref }}
-  cancel-in-progress: true
+  # Let every push finish warming the branch cache, even when pushes overlap.
+  group: build-check-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Use the same paths for sparse checkout and for deciding whether to run.
+  CODE: |
+    /.github/workflows/**
+    /.githooks/**
+    /art/privacy.py
+    /Game/Config/**
+    /Game/Source/**
+    /Game/Tools/**
+    /Game/Friends/**
+    /art/screens/fonts/OFL-*.txt
+    /data/**
+    /sim/**
+    /harness/**
+  ART: |
+    /art/map-coast/map-coast.blend
+    /art/plants/*.blend
 
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
-      map-key: ${{ steps.map-key.outputs.key }}
+      needed: ${{ steps.scope.outputs.needed }}
     steps:
-      # Sparse checkout with blob filtering: avoids downloading gigabytes of unrelated art.
-      - name: Fetch code, tables and Coast map
+      - &fetch
+        name: Fetch code and tables
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: &checkout
+          persist-credentials: false
+          fetch-depth: 2
+          sparse-checkout-cone-mode: false
+          sparse-checkout: ${{ env.CODE }}
+
+      - name: Compare the proposed merge with its first parent
+        id: scope
         run: |
-          git init -q
-          git remote add origin "https://github.com/$GITHUB_REPOSITORY"
-          git sparse-checkout init --no-cone
-          git sparse-checkout set \
-            '/Game/Config/**' \
-            '/Game/Source/**' \
-            '/Game/Tools/**' \
-            '/Game/Friends/**' \
-            '/art/screens/fonts/OFL-*.txt' \
-            '/data/**' \
-            '/sim/**' \
-            '/harness/**' \
-            '/art/map-coast/map-coast.blend' \
-            '/art/plants/*.blend'
-          git fetch --quiet --filter=blob:none --depth=1 origin "+$GITHUB_REF:refs/remotes/origin/ci"
-          git checkout --quiet origin/ci
+          needed=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            paths=()
+            while IFS= read -r p; do
+              if [ -n "$p" ]; then paths+=(":(glob)${p#/}"); fi
+            done <<< "$CODE"$'\n'"$ART"
+            # No rename detection or blob downloads. A missing parent or diff error runs the build.
+            if git rev-parse --quiet --verify HEAD^1 >/dev/null && git diff --quiet --no-renames HEAD^1 HEAD -- "${paths[@]}"; then
+              needed=false
+            fi
+          fi
+          echo "needed=$needed" >> "$GITHUB_OUTPUT"
 
-      - name: Check data tables
-        run: node sim/check-data.mjs
-
-      - name: Check that the line under each upgrade path still fits the tower table
-        run: python3 harness/path_lines_check.py
-
-      - name: Test the script that makes the zip for friends
-        run: python3 Game/Tools/test_make_zip.py
-
-      - name: Check that start files for the real game say which version they fit
-        run: python3 harness/test_real.py
-
-      - name: Install build tools
-        run: |
-          sudo apt-get update -qq
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
-            clang make ccache zlib1g-dev
-
-      # The machines that test fetch the map under this name, without the art it is made from.
-      - name: Name the Coast map cache
+      - name: Key Coast geometry by Git objects without downloading the models
         id: map-key
-        run: echo "key=coast-map-v1-${{ hashFiles('art/map-coast/map-coast.blend', 'art/plants/*.blend', 'sim/drive/export_world.py', 'Game/Tools/export_art.py', 'Game/Tools/map_settings.json') }}" >> "$GITHUB_OUTPUT"
+        if: steps.scope.outputs.needed == 'true'
+        shell: bash
+        run: |
+          # Match the entire raw path after the metadata tab, keeping the object ID in the hash.
+          inputs='art/map-coast/map-coast\.blend|art/plants/[^/]+\.blend'
+          inputs+='|sim/drive/export_world\.py|Game/Tools/export_art\.py|Game/Tools/map_(settings|shapes)\.json'
+          inputs+='|Game/Tools/maps/Coast\.json|data/race_tracks\.csv'
+          hash=$(git ls-tree -r -z HEAD |
+            LC_ALL=C grep -zE '^[0-7]+ blob [0-9a-f]+'$'\t'"($inputs)$" | sha256sum | cut -d' ' -f1)
+          echo "key=coast-map-v2-$hash" >> "$GITHUB_OUTPUT"
 
-      - name: Restore Coast map cache
-        id: map-cache
-        uses: actions/cache@v4
+      - name: Restore Coast map
+        if: steps.scope.outputs.needed == 'true'
+        id: map
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: harness/maps
           key: ${{ steps.map-key.outputs.key }}
 
-      - name: Export Coast map geometry
-        if: steps.map-cache.outputs.cache-hit != 'true'
+      - name: Fetch models and export Coast only on a miss
+        if: steps.scope.outputs.needed == 'true' && steps.map.outputs.cache-hit != 'true'
         run: |
+          printf '%s' "$ART" | git sparse-checkout add --stdin
+          sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
             libgl1 libx11-6 libxrender1 libxi6 libxxf86vm1 libxfixes3 libxkbcommon0 libsm6
           python3 -m pip install -q uv
@@ -86,19 +99,51 @@ jobs:
           /tmp/bpy-venv/bin/python -I sim/drive/export_world.py Coast harness/maps
           rm -rf harness/maps/exporter harness/maps/Coast-tank.npz /tmp/bpy-venv
 
+      - name: Save Coast map for future builds
+        if: github.event_name == 'push' && github.ref == 'refs/heads/next' && steps.map.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: harness/maps
+          key: ${{ steps.map-key.outputs.key }}
+
+      - name: Select runner tools and install missing packages
+        if: steps.scope.outputs.needed == 'true'
+        run: |
+          grep -m1 'model name' /proc/cpuinfo || true
+          packages=()
+          compiler=$(command -v clang++-21 || command -v clang++ || true)
+          if [ -z "$compiler" ]; then packages+=(clang); fi
+          command -v make || packages+=(make)
+          [ -f /usr/include/zlib.h ] || packages+=(zlib1g-dev)
+          command -v ccache || packages+=(ccache)
+          if (( ${#packages[@]} )); then
+            install_tools() { sudo apt-get install -y -qq --no-install-recommends "${packages[@]}"; }
+            install_tools || { sudo apt-get update -qq && install_tools; }
+          fi
+          compiler=${compiler:-$(command -v clang++)}
+          "$compiler" --version
+          echo "REAL_CXX=$compiler" >> "$GITHUB_ENV"
+          ccache --version
+
       - name: Restore compiler cache
-        uses: actions/cache@v4
+        if: steps.scope.outputs.needed == 'true'
+        id: objects
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ccache
-          key: harness-ccache-v1-${{ runner.os }}-${{ hashFiles('harness/Makefile', 'harness/engine/**', 'Game/Source/WipeoutBuggy/WipeoutBuggyPCH.h') }}-${{ github.sha }}
-          restore-keys: |
-            harness-ccache-v1-${{ runner.os }}-${{ hashFiles('harness/Makefile', 'harness/engine/**', 'Game/Source/WipeoutBuggy/WipeoutBuggyPCH.h') }}-
-            harness-ccache-v1-${{ runner.os }}-
+          key: harness-ccache-v2-${{ runner.os }}-${{ github.sha }}
+          restore-keys: harness-ccache-v2-${{ runner.os }}-
 
       - name: Build C++ harness with clang
+        if: steps.scope.outputs.needed == 'true'
         env:
+          MARCH: x86-64-v2
+          CCACHE_COMPILERCHECK: '%compiler% --version'
+          CCACHE_BASEDIR: ${{ github.workspace }}
+          CCACHE_NOHASHDIR: 'true'
+          CCACHE_COMPRESS: 'true'
+          CCACHE_MAXSIZE: 400M
           CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
-          CCACHE_MAXSIZE: 2G
         run: |
           export CCACHE_DIR="$HOME/.cache/ccache"
           mkdir -p "$CCACHE_DIR" /tmp/ccache-bin
@@ -106,10 +151,10 @@ jobs:
           #!/bin/sh
           case " $* " in
             *" -c "*|*" -x c++-header "*)
-              exec ccache /usr/bin/clang++ -Xclang -fno-pch-timestamp "$@" -march=x86-64-v2
+              exec ccache "$REAL_CXX" -Xclang -fno-pch-timestamp "$@"
               ;;
             *)
-              exec /usr/bin/clang++ "$@"
+              exec "$REAL_CXX" "$@"
               ;;
           esac
           SH
@@ -119,57 +164,82 @@ jobs:
           python3 harness/harness.py build
           ccache -s
 
-      # What the other machines test with. It is built for any x86-64 machine of the last years, so it runs on all of them.
-      - name: Hand the harness to the test machines
-        uses: actions/upload-artifact@v4
+      - name: Save compiler cache for pull requests
+        if: github.event_name == 'push' && github.ref == 'refs/heads/next' && steps.objects.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          name: play
-          path: harness/build/play
+          path: ~/.cache/ccache
+          key: ${{ steps.objects.outputs.cache-primary-key }}
+
+      # A cold PR can share its map within this run without writing a branch cache.
+      - name: Hand the game and map to the test machines
+        if: steps.scope.outputs.needed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: harness-build
+          path: |
+            harness/build/play
+            harness/maps/
           if-no-files-found: error
           retention-days: 1
           compression-level: 1
+          overwrite: true
 
   tests:
     needs: build
+    if: needs.build.outputs.needed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - &fetch
-        name: Fetch code and tables
-        run: |
-          git init -q
-          git remote add origin "https://github.com/$GITHUB_REPOSITORY"
-          git sparse-checkout init --no-cone
-          git sparse-checkout set \
-            '/Game/Config/**' \
-            '/Game/Source/**' \
-            '/Game/Tools/**' \
-            '/Game/Friends/**' \
-            '/art/screens/fonts/OFL-*.txt' \
-            '/data/**' \
-            '/sim/**' \
-            '/harness/**'
-          git fetch --quiet --filter=blob:none --depth=1 origin "+$GITHUB_REF:refs/remotes/origin/ci"
-          git checkout --quiet origin/ci
-
-      - &map
-        name: Fetch the Coast map the build machine made or found
-        uses: actions/cache/restore@v4
-        with:
-          path: harness/maps
-          key: ${{ needs.build.outputs.map-key }}
-          fail-on-cache-miss: true
-
+      - *fetch
       - &play
-        name: Fetch the harness the build machine made
-        uses: actions/download-artifact@v4
+        name: Fetch the game and map
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: play
-          path: harness/build
+          name: harness-build
+          path: harness
 
       - &runs
         name: Let the harness run
         run: chmod +x harness/build/play
+
+      - name: Check data tables
+        run: node sim/check-data.mjs
+
+      - name: Check that the line under each upgrade path still fits the tower table
+        run: python3 harness/path_lines_check.py
+
+      - name: Test the data and ground checkers
+        run: node --test sim/test/check-data.test.mjs sim/ground.test.mjs
+
+      - name: Test the harness, real game start files, simulation and game tools
+        run: |
+          python3 -m pip install -q numpy pyyaml
+          for suite in harness sim Game/Tools; do
+            python3 -m unittest discover -s "$suite" -p 'test_*.py'
+          done
+
+      - name: Parse every scenario against the current tables
+        run: |
+          python3 - <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, "harness")
+          import scenario
+
+          files = sorted(Path("harness/scenarios").glob("*.txt"))
+          if not files:
+              sys.exit("No scenarios found")
+          errors = 0
+          for file in files:
+              try:
+                  scenario.read(str(file))
+              except scenario.Wrong as exc:
+                  print(f"Invalid scenario {file!s}: {exc!r}")
+                  errors += 1
+          print(f"Read {len(files)} scenarios, {errors} failed")
+          sys.exit(1 if errors else 0)
+          PY
 
       - name: Load and save every save file, healthy and damaged
         run: python3 harness/harness.py saves
@@ -192,31 +262,25 @@ jobs:
       - name: A car without a weapon plays with its own, as in the real game
         run: python3 harness/test_no_weapon.py
 
-      - name: Play the first eight waves and verify no crashes or errors
-        run: |
-          python3 harness/harness.py run harness/scenarios/first-look.txt --json /tmp/first-look.json
-          python3 harness/check_rounds.py /tmp/first-look.json
-
   smoke:
     needs: build
+    if: needs.build.outputs.needed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - *fetch
-      - *map
       - *play
       - *runs
       - name: Verify every Ready tower, merged tower, weapon, super weapon, item, and boss works
         run: python3 harness/smoke_check.py
 
-  # About three minutes of rounds, on a machine of its own so that no other part waits for them.
   flyers:
     needs: build
+    if: needs.build.outputs.needed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - *fetch
-      - *map
       - *play
       - *runs
       - name: Set every tower on every path, and every car weapon, against kite surfers and compare with data/tower_flyers.csv
@@ -228,37 +292,68 @@ jobs:
           python3 harness/harness.py specials
           python3 harness/harness.py heights
 
-  # The longest scenario, half of its variants on each machine. Their seeds and rounds are the same as in one piece.
   play:
     needs: build
+    if: needs.build.outputs.needed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2]
+        part: [1, 2, 3, 4]
     steps:
       - *fetch
-      - *map
       - *play
       - *runs
-      - name: Play the rounds that also exist from the real game and verify no crashes or errors
-        run: |
-          python3 harness/harness.py run harness/scenarios/against-unreal.txt --part ${{ matrix.part }}/2 --json /tmp/against-unreal.json
-          python3 harness/check_rounds.py /tmp/against-unreal.json
+      - name: Play a quarter of the seeds for every variant of both scenarios
+        env:
+          PART: ${{ matrix.part }}
+        run: python3 harness/ci_rounds.py "$PART"
 
-  # Green only when every machine above was. A part that failed, was stopped or never ran makes this one red.
+      - name: Send the actual rounds to the final check
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rounds-${{ matrix.part }}
+          path: rounds-${{ matrix.part }}.json
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+
   check:
     needs: [build, tests, smoke, flyers, play]
     if: always()
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 5
+    env:
+      NEEDED: ${{ needs.build.outputs.needed }}
     steps:
-      - name: Every part passed
+      - name: Require a successful build and every expected test job
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          BUILD: ${{ needs.build.result }}
+          RESULTS: ${{ needs.tests.result }} ${{ needs.smoke.result }} ${{ needs.flyers.result }} ${{ needs.play.result }}
         run: |
-          echo "build, tests, smoke, flyers, play: $RESULTS"
-          for r in $RESULTS; do
-            if [ "$r" != success ]; then echo "A part of the check did not pass." >&2; exit 1; fi
-          done
+          [ "$BUILD" = success ] || exit 1
+          if [ "$NEEDED" = false ] && [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            [ "$RESULTS" = "skipped skipped skipped skipped" ] || exit 1
+            echo "No inputs changed."
+          else
+            [ "$NEEDED" = true ] && [ "$RESULTS" = "success success success success" ] || exit 1
+          fi
+
+      - name: Fetch the scenarios and result checkers
+        if: env.NEEDED == 'true'
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: *checkout
+
+      - name: Collect all four sets of rounds
+        if: env.NEEDED == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: rounds-*
+          merge-multiple: true
+
+      - name: Require every seed and check for crashes, stuck rounds and missing assets
+        if: env.NEEDED == 'true'
+        run: |
+          python3 harness/ci_rounds.py collect
+          python3 harness/check_rounds.py first-look.json against-unreal.json

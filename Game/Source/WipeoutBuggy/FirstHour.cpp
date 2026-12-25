@@ -1,6 +1,7 @@
 // A gentler first hour for somebody new, and its page in the F1 menu. What it changes is in Profile.cpp and where the menu starts a round.
 #include "FirstHour.h"
 #include "GameData.h"
+#include "MenuScreens.h"
 #include "Profile.h"
 #include "RoundController.h"
 #include "RoundGame.h"
@@ -58,5 +59,6 @@ namespace FirstHourPage
 				const UProfile* F = G();
 				return FString(FFirstHour::bTipNext ? TEXT("yes") : TEXT("no")) + (F && F->IsNewStart() ? FString::Printf(TEXT(", this save has seen it %d times"), F->EasyTipsSeen()) : FString());
 			});
+		P.Number(TEXT("The result takes a press after, also for everybody else"), TEXT("s"), "ResultWait", .05, .5, 3, 2, [] { return SMenuScreens::ResultWait; }, [](double V) { SMenuScreens::ResultWait = V; }).Starts(.95).EveryCar();
 	});
 }

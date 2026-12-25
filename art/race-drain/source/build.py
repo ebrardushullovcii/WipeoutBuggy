@@ -123,7 +123,7 @@ b=Shape();lo,wi,hi=ROOF;P=[(-wi/2,-lo/2,-.35),(wi/2,-lo/2,-.35),(wi/2,lo/2,-.35)
 for f_ in ((0,1,5,4),(2,3,4,5),(1,2,5),(3,0,4)):b.face([P[k] for k in f_],orange if len(f_)==4 else light)
 roof=b.mesh('Floating roof',enamel)
 for p,u in roofs:
- q_=at_(p,u);t=yaw(p);n_=V((float(cross(p+2,u)[0]-cross(p-2,u)[0]),float(cross(p+2,u)[1]-cross(p-2,u)[1]),float(surface(p+2,u)-surface(p-2,u))));o=obj('Floating roof',roof,4,q_,t);o.rotation_mode='ZXY';o.rotation_euler=(atan2(n_.z,hypot(n_.x,n_.y)),-atan(float(surface(p,u+1)-surface(p,u-1))/2),t)
+ q_=at_(p,u);t=yaw(p);n_=V((float(cross(p+2,u)[0]-cross(p-2,u)[0]),float(cross(p+2,u)[1]-cross(p-2,u)[1]),float(surface(p+2,u)-surface(p-2,u))));o=obj('Floating roof',roof,4,q_,t);o.rotation_mode='YXZ';o.rotation_euler=(atan2(n_.z,hypot(n_.x,n_.y)),-atan(float(surface(p,u+1)-surface(p,u-1))/2),t)
 def road_gap(i,l,half,reach=0):
  """Free metres between the road's kerb and something this wide under a shortcut."""
  a=np.arange(cuts[i][0]-5,cuts[i][1]+5,1.);x,y,_=line(a);return min(float((np.hypot(x-X,y-Y)-racing(a)).min()) for e in (-reach,reach) for u in (-half,half) for X,Y in [[float(k) for k in short(i,l+e,u)[:2]]])

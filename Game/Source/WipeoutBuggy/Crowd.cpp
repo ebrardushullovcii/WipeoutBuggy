@@ -592,6 +592,22 @@ FSurfer& ACrowd::Spawn(FName Enemy, int32 Road, float Along, float Off, float He
 	const FVector2f P = R.At(Along, S.Off), F = R.Forward(Along);
 	S.Yaw = S.WasYaw = FMath::RadiansToDegrees(FMath::Atan2(F.Y, F.X));
 	S.Pos = FVector(P.X, P.Y, Ground(P, 1500.f));
+	{
+		// Where the first new one of a wave really starts on each road, beside the height the road was measured at there. One line per road and wave:
+		// on a mountain, a height asked from 15 m can come out far below the road.
+		static TWeakObjectPtr<const ARoundGame> SaidIn;
+		static TArray<int32> SaidInWave;
+		if (SaidIn.Get() != Round || SaidInWave.Num() != Map->Roads.Num()) { SaidIn = Round; SaidInWave.Init(-1, Map->Roads.Num()); }
+		const int32 InWave = Round ? Round->Wave() : 0;
+		if (SaidInWave[S.Road] != InWave && Levels.IsValidIndex(S.Road) && Levels[S.Road].Num())
+		{
+			SaidInWave[S.Road] = InWave;
+			const TArray<float>& RoadHigh = Levels[S.Road];
+			const float RoadZ = RoadHigh[FMath::Clamp(FMath::RoundToInt(Along), 0, RoadHigh.Num() - 1)];
+			UE_LOG(LogTemp, Display, TEXT("Crowd: wave %d, road %d: the first new one (%s) starts %.0f m along at %.1f m high, the road was measured at %.1f m there, %.1f m apart. StartZ %.0f m, shared height map %s"),
+				InWave, S.Road + 1, *Enemy.ToString(), Along, S.Pos.Z / 100.0, RoadZ / 100.f, (S.Pos.Z - RoadZ) / 100.0, R.StartZ, FHeightCache::bEnabled ? TEXT("on") : TEXT("off"));
+		}
+	}
 	if (S.Info->bFlies) { S.Lift = FlyHeight(S); S.Pos.Z += S.Lift; }
 	S.Was = S.Pos;
 	S.Model = S.Info->bBoss && S.Kind ? 0 : PickLook(S);

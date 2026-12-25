@@ -66,6 +66,7 @@ void ARoundController::BeginPlay()
 	});
 	if (FApp::IsUnattended()) return;
 	// Nobody should lose a round to a doorbell: the game waits when its window or the gamepad is gone.
+	bWatchesWindow = true;
 	WindowFocus = FSlateApplication::Get().OnApplicationActivationStateChanged().AddWeakLambda(this, [this](const bool bActive) { if (!bActive && Menus) Menus->PauseGame(); });
 	Pads = IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().AddWeakLambda(this, [this](EInputDeviceConnectionState Now, FPlatformUserId, FInputDeviceId) { if (Now == EInputDeviceConnectionState::Disconnected && bPadNow && Menus) Menus->PauseGame(true); });
 }
@@ -165,7 +166,8 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 				if (K == EKeys::Two || K == EKeys::Gamepad_DPad_Right) { Round->SetStage(Round->Stage() + 1); Round->Restart(); Round->Noise2D("Click"); return true; }
 			}
 			if (K == EKeys::Escape || K == EKeys::Gamepad_Special_Right) { Round->SetPaused(true); return true; }
-			if (K == EKeys::H) { Panel->ToggleHelp(); return true; }
+			// H shows the controls, unless the player gave that key to something else: then it belongs to that.
+			if (K == EKeys::H && Set.Holder(EKeys::H, false) == EAct::Count) { Panel->ToggleHelp(); return true; }
 			if (K == Set.KeyOf(EAct::Camera, false) || K == Set.KeyOf(EAct::Camera, true)) { if (const ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) FDriveCamera::Next(*Car); return true; }
 		}
 	}
@@ -199,10 +201,16 @@ void ARoundController::PlayerTick(float Dt)
 		bWasPicking = Round->IsPicking();
 		if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->ForgetKeys();
 	}
-	const bool bMenu = Menus && Menus->IsOpen();
 	if (Menus)
 	{
 		Menus->Watch(Real);
+		// The window only tells when it goes away. Somebody who looked at something else while this level loaded was gone before anybody here could hear of it,
+		// and the waves come by themselves. So the round also waits when the window is away and nothing holds it yet.
+		if (bWatchesWindow && !Menus->IsOpen() && !Round->bSettling && FSlateApplication::IsInitialized() && !FSlateApplication::Get().IsActive()) Menus->PauseGame();
+	}
+	const bool bMenu = Menus && Menus->IsOpen();
+	if (Menus)
+	{
 		// Being hit shakes the gamepad, and the player's own game speed counts for the whole round.
 		if (Round->News.CarHit > SeenHit && bPadNow) PlayDynamicForceFeedback(.55f * FGameSettings::Live.Vibration, .12f, true, false, true, false);
 		SeenHit = Round->News.CarHit;
@@ -236,8 +244,9 @@ void ARoundController::PlayerTick(float Dt)
 	{
 		// The stick steps from choice to choice, faster while it is held.
 		const FVector2f L(GetInputAnalogKeyState(EKeys::Gamepad_LeftX), -GetInputAnalogKeyState(EKeys::Gamepad_LeftY));
-		if (L.Size() < 0.45f) StepWait = 0.f;
-		else { if (StepWait <= 0.f) { const FVector2f Way = FMath::Abs(L.X) > FMath::Abs(L.Y) ? FVector2f(FMath::Sign(L.X), 0) : FVector2f(0, FMath::Sign(L.Y)); if (bMenu) Menus->Step(Way); else Panel->Step(Way); StepWait = StepWait == 0.f ? 0.32f : 0.13f; } StepWait -= Real; if (StepWait == 0.f) StepWait = -0.001f; }
+		// What the stick still holds from driving must not walk the duck: it steps once it was let go.
+		if (L.Size() < 0.45f) { StepWait = 0.f; bStickFree = true; }
+		else if (bStickFree) { if (StepWait <= 0.f) { const FVector2f Way = FMath::Abs(L.X) > FMath::Abs(L.Y) ? FVector2f(FMath::Sign(L.X), 0) : FVector2f(0, FMath::Sign(L.Y)); if (bMenu) Menus->Step(Way); else Panel->Step(Way); StepWait = StepWait == 0.f ? 0.32f : 0.13f; } StepWait -= Real; if (StepWait == 0.f) StepWait = -0.001f; }
 		FVector2f Pan(GetInputAnalogKeyState(EKeys::Gamepad_RightX), -GetInputAnalogKeyState(EKeys::Gamepad_RightY));
 		if (Pan.Size() < 0.2f) Pan = FVector2f::ZeroVector;
 		if (!bMenu && Panel->IsMapOpen())
@@ -249,7 +258,7 @@ void ARoundController::PlayerTick(float Dt)
 		}
 		Panel->Pan(Pan);
 	}
-	else { StepWait = 0.f; bDrag = false; }
+	else { StepWait = 0.f; bDrag = false; bStickFree = false; }
 	MoveView(Real);
 }
 

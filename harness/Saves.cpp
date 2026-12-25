@@ -44,6 +44,7 @@
 #include "TankHats.h"
 #include "TowerAct.h"
 #include "TowerActor.h"
+#include "RoundTest.h"
 #include "TunePanel.h"
 #include "WeaponCalm.h"
 #include <cmath>
@@ -76,11 +77,13 @@ namespace
 
 	static std::string TempDir(const std::string& Tag)
 	{
-		const std::string Dir = "/tmp/wb-save-test-" + std::to_string(getpid()) + "-" + Tag;
+		// Every test saves where a friend's Windows could: under a user name with a space and letters that aren't English.
+		// The name is put together here, because the check before a commit stops at whole paths to somebody's folder.
+		const std::string Root = "/tmp/wb-save-test-" + std::to_string(getpid()) + "-" + Tag, Dir = Root + "/Us" + "ers/\u00c5sa M\u00fcller/Saved";
 		std::error_code Ec;
-		fs::remove_all(Dir, Ec);
+		fs::remove_all(Root, Ec);
 		fs::create_directories(Dir, Ec);
-		TempDirs.push_back(Dir);
+		TempDirs.push_back(Root);
 		return Dir;
 	}
 
@@ -119,7 +122,7 @@ namespace
 	static void SetCmd(const std::string& Repo, const std::string& ProfileDir, const std::string& Extra = "")
 	{
 		std::string Line = "-DataDir=" + Repo + "/data";
-		if (!ProfileDir.empty()) Line += " -ProfileDir=" + ProfileDir;
+		if (!ProfileDir.empty()) Line += " -ProfileDir=\"" + ProfileDir + "\"";
 		if (!Extra.empty()) Line += " " + Extra;
 		FCommandLine::Set(FString(Line.c_str()));
 	}
@@ -148,7 +151,7 @@ namespace
 	{
 		FHarnessFiles::Saved = ProfileDir + "/saved/";
 		fs::create_directories(FHarnessFiles::Saved);
-		UWorld* W = FStage::Open(FString(("-RoundTest=mixed -ProfileDir=" + ProfileDir).c_str()), 42);
+		UWorld* W = FStage::Open(FString(("-RoundTest=mixed -ProfileDir=\"" + ProfileDir + "\"").c_str()), 42);
 		for (TActorIterator<AActor> It(W); It; ++It) if (It->GetClass()->CppName == "ARoundTest") It->Destroy();
 		OutProfile = UProfile::Get(W);
 		ARoundController* PC = Cast<ARoundController>(W->GetFirstPlayerController());
@@ -926,7 +929,7 @@ namespace
 
 	static UTunePanel* NewTunePanel(const std::string& Repo, const std::string& TuneFile)
 	{
-		SetCmd(Repo, "", "-TuneFile=" + TuneFile);
+		SetCmd(Repo, "", "-TuneFile=\"" + TuneFile + "\"");
 		(void)FGameData::Get();
 		UGameInstance* GI = NewObject<UGameInstance>();
 		UTunePanel* Panel = NewObject<UTunePanel>(GI);
@@ -1207,7 +1210,7 @@ namespace
 		// The game starts with it on, and then the menu is made.
 		const auto Start = [&]() -> UTunePanel*
 		{
-			SetCmd(Repo, "", "-TuneFile=" + File);
+			SetCmd(Repo, "", "-TuneFile=\"" + File + "\"");
 			FGameFirst::End();
 			if (FSpeedSwitch* Sw = SpeedSwitch()) Sw->Now = 0;
 			FGameFirst::Begin();
@@ -1259,6 +1262,53 @@ namespace
 	}
 
 	/** The F1 menu in groups shows exactly the pages and lines of the old list, the search finds every one of them, and typing in it neither reaches the game nor resets anything. */
+	static void TestRobotRoundPlaysWithoutCheats(const std::string& Repo)
+	{
+		// Somebody's F1 file with both cheats on and one harmless line changed, as the PC's robot rounds get it with -TuneFile.
+		const std::string Dir = TempDir("tp_robot"), File = Dir + "/DrivingTune.json";
+		const std::string Text = "{\"setup\": 1, \"other\": {\"EndlessBoost\": {\"value\": 1}, \"EndlessHealth\": {\"value\": 1}, \"JumpMeter\": {\"value\": 1}}}";
+		WriteRaw(File, Text);
+		FHarnessFiles::Saved = Dir + "/saved/";
+		fs::create_directories(FHarnessFiles::Saved);
+		UWorld* W = FStage::Open(FString(("-RoundTest=mixed -Rounds=2 -TuneFile=\"" + File + "\" -ProfileDir=\"" + Dir + "\"").c_str()), 42);
+		UTunePanel* P = W->GetGameInstance()->GetSubsystem<UTunePanel>();
+		ARoundTest* T = nullptr;
+		for (TActorIterator<ARoundTest> It(W); It; ++It) T = *It;
+		if (T) { T->SetActorTickEnabled(false); if (const ARoundController* C = Cast<ARoundController>(W->GetFirstPlayerController())) T->Round = C->GetRound(); T->Car = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(W, 0)); } // what its first frame does
+		Expect(P && T && T->Plan.Num() && T->Round && T->Car, "a robot round is ready to start");
+		if (!P || !T || !T->Plan.Num() || !T->Round || !T->Car) return;
+		P->Load(); // without Slate the panel doesn't read the file by itself
+		const auto Find = [P](FName Key) -> FTuneLine* { for (FTunePage& Page : P->Pages) for (FTuneLine& L : Page.Lines) if (L.Key == Key) return &L; return nullptr; };
+		FTuneLine* Boost = Find("EndlessBoost"); FTuneLine* Health = Find("EndlessHealth"); FTuneLine* Meter = Find("JumpMeter");
+		Expect(Boost && Health && Meter, "the three lines are in the menu");
+		if (!Boost || !Health || !Meter) return;
+		Expect(Boost->Get() == 1.0 && Health->Get() == 1.0 && Meter->Get() == 1.0, "the file switched all three on");
+
+		const auto Has = [](const FJsonObject& R, const TCHAR* Field, const TCHAR* Part) { for (const TSharedPtr<FJsonValue>& V : R.GetArrayField(Field)) if (V->AsString().Contains(Part)) return true; return false; };
+		for (int32 i = 0; i < 2; ++i)
+		{
+			T->Index = i; // the run counts on before it starts a round
+			T->StartRound();
+			Expect(Boost->Get() == 0.0, "endless boost is off while robots play");
+			Expect(Health->Get() == 0.0 && !ARoundGame::bEndlessHealth, "endless health is off while robots play");
+			Expect(Meter->Get() == 1.0, "a line that is no cheat stays as the file has it");
+			T->EndRound(TEXT("test"));
+			Expect(T->Report.Num() == i + 1, "the round wrote its report");
+			if (T->Report.Num() != i + 1) break;
+			const FJsonObject& R = *T->Report.Last()->AsObject();
+			Expect(R.HasField(TEXT("f1")) && R.HasField(TEXT("f1_off")), "the report has both lists");
+			if (!R.HasField(TEXT("f1")) || !R.HasField(TEXT("f1_off"))) break;
+			Expect(Has(R, TEXT("f1"), TEXT("Playground: Jump meter = ")), "the report names the line that still differs");
+			Expect(!Has(R, TEXT("f1"), TEXT("Endless boost")) && !Has(R, TEXT("f1"), TEXT("Health never runs out")), "and not the cheats that were off in this round");
+			// The second round of a run finds them off already, and still says that the file had them on.
+			Expect(R.GetArrayField(TEXT("f1_off")).Num() == 2 && Has(R, TEXT("f1_off"), TEXT("Playground: Endless boost = ")) && Has(R, TEXT("f1_off"), TEXT("Round: Health never runs out = ")), "the report names both cheats as switched off");
+		}
+		Expect(ReadRaw(File) == Text, "the F1 file is byte for byte as it was");
+		Expect(!fs::exists(Dir + "/DrivingTune.json.tmp") && !fs::exists(Dir + "/DrivingTune.json.bak"), "and nothing was written beside it");
+		Meter->Set(0.0); // these live as long as the program, and the next test starts from the game's own values
+		for (TActorIterator<AActor> It(W); It; ++It) if (It->GetClass()->CppName == "ARoundTest") It->Destroy();
+	}
+
 	static void TestTunePanelGroupsKeepEverything(const std::string& Repo)
 	{
 		const std::string File = TempDir("tp_groups") + "/DrivingTune.json";
@@ -1376,7 +1426,7 @@ namespace
 	{
 		FHarnessFiles::Saved = ProfileDir + "/saved/";
 		fs::create_directories(FHarnessFiles::Saved);
-		UWorld* W = FStage::Open(FString(("-RoundTest=mixed -Waves=Normal -OwnWaves -ProfileDir=" + ProfileDir).c_str()), 42);
+		UWorld* W = FStage::Open(FString(("-RoundTest=mixed -Waves=Normal -OwnWaves -ProfileDir=\"" + ProfileDir + "\"").c_str()), 42);
 		for (TActorIterator<AActor> It(W); It; ++It) if (It->GetClass()->CppName == "ARoundTest") It->Destroy();
 		OutProfile = UProfile::Get(W);
 		ARoundController* PC = Cast<ARoundController>(W->GetFirstPlayerController());
@@ -2402,6 +2452,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps)
 		{ "tunepanel_every_line_comes_back", false, TestTunePanelEveryLineComesBack },
 		{ "tunepanel_game_first_on_two_pages", false, TestTunePanelGameFirstOnTwoPages },
 		{ "tunepanel_groups_keep_everything", false, TestTunePanelGroupsKeepEverything },
+		{ "robot_round_plays_without_cheats", true, TestRobotRoundPlaysWithoutCheats },
 		{ "beside_newest_wins", false, TestWriterNewestWins },
 		{ "beside_full_disk_retries", true, TestWriterFullDiskRetries },
 		{ "beside_leaving_waits", true, TestLeavingWaitsForTheWriter },

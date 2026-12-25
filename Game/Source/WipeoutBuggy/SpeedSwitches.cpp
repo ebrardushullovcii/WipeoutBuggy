@@ -1025,7 +1025,6 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			SetBuggyCleanNow(bOn);
 			FInstancePool::bPoolSleep = bOn;
 			AArsenal::bFloorCache = bOn;
-			FHeightCache::bEnabled = bOn;
 			for (TObjectIterator<UPuffField> It; It; ++It)
 				if (!It->HasAnyFlags(RF_ClassDefaultObject) && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SetComponentTickEnabled(true);
 			ApplyConsoleVars(OldEpicEngineVars, 1.f, bOn);
@@ -1080,7 +1079,6 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			SetBuggyCleanNow(bOn);
 			FInstancePool::bPoolSleep = bOn;
 			AArsenal::bFloorCache = bOn;
-			FHeightCache::bEnabled = bOn;
 			for (TObjectIterator<UPuffField> It; It; ++It)
 				if (!It->HasAnyFlags(RF_ClassDefaultObject) && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SetComponentTickEnabled(true);
 		});
@@ -1291,8 +1289,10 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		{ { TEXT("Cached levels + fast shadow slope"), 1.f }, { TEXT("Trace each level + 4x OnSlope, as before"), 0.f } },
 		[](float V) { AArsenal::bFloorCache = V > 0.5f; });
 
-	AddOpt("SharedHeights", TEXT("OPT: Shared round height cache (grid pre-seed, calm warm, zero-trace splashes)"),
-		{ { TEXT("Shared cache"), 1.f }, { TEXT("Separate caches + splash traces, as before"), 0.f } },
+	// Comes switched off, so it's no "optimization" line: "all on" and "all off" both leave it alone, and its first choice is off.
+	// On Ski Lift it let new surfers start inside the mountain, which made the map far harder.
+	AddOwn("SharedHeights", TEXT("Optimizations"), TEXT("Shared round height cache (grid pre-seed, calm warm, zero-trace splashes)"),
+		{ { TEXT("As the game comes: separate caches + splash traces"), 0.f }, { TEXT("Shared cache"), 1.f } },
 		[](float V) { FHeightCache::bEnabled = V > 0.5f; });
 
 	AddOpt("PooledBounds", TEXT("OPT: O(1) pooled mesh bounds and unchanged static skip"),
@@ -1996,12 +1996,16 @@ void FSpeedSwitches::ApplyCommandLine()
 			}
 			FString KeyStr = Item, ChoiceStr;
 			int32 WantChoice = DefaultChoice;
-			if (Item.Split(TEXT("="), &KeyStr, &ChoiceStr)) WantChoice = FCString::Atoi(*ChoiceStr);
+			const bool bChoiceSaid = Item.Split(TEXT("="), &KeyStr, &ChoiceStr);
+			if (bChoiceSaid) WantChoice = FCString::Atoi(*ChoiceStr);
 			bool bMatched = false;
 			for (FSpeedSwitch& Sw : All())
 			{
 				if (Sw.Key.ToString().Equals(KeyStr, ESearchCase::IgnoreCase))
 				{
+					// The shared height map comes switched off, so off is its first choice. Its bare name still means what the list says:
+					// -SpeedOff=SharedHeights is off, -SpeedOn=SharedHeights is on, and so is -SpeedOn=SharedHeights=1.
+					if (!bChoiceSaid && Sw.Key == "SharedHeights") WantChoice = 1 - DefaultChoice;
 					Set(Sw, WantChoice);
 					Applied.Add(FString::Printf(TEXT("%s=%d"), *Sw.Key.ToString(), Sw.Now));
 					bMatched = true;

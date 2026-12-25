@@ -30,17 +30,18 @@ function Start-Menu([string]$t) {
   if ($t -eq 'real') { $a += '-benchmark', '-UseFixedTimeStep', '-FPS=30' }
   if ($t -eq 'film') { $a += '-benchmark', '-UseFixedTimeStep', '-FPS=60', "-MenuVideo=$Video", "-FFmpeg=$FFmpeg" }
   $log = Join-Path $Game "Saved\Logs\menus-$Tag-$t.log"
-  if (Test-Path $log) { Remove-Item $log }
+  if (Test-Path -LiteralPath $log) { Remove-Item -LiteralPath $log }
   $job = if ($Exe) { Start-Tool $Exe ($a + "-abslog=$log") "menus-$t" }
   else { Start-Tool "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" (@($Project, '-game') + $a + "-abslog=$log") "menus-$t" }
   [pscustomobject]@{ Test = $t; Process = $job.Process; Log = $log; Until = (Get-Date).AddMinutes($(if ($t -in 'film', 'real') { 20 } else { 4 })); Tries = 1 }
 }
 
 function Test-Result($Job) {
-  if (-not $Job.Process.HasExited) { $Job.Process.Kill(); Write-Host "== $($Job.Test) did not finish." }
-  $lines = @(if (Test-Path $Job.Log) { Get-Content $Job.Log | Select-String 'MENU:|Screens: no picture|Error: |Ensure condition' | ForEach-Object { $_.Line -replace '^\[.*?\]\[.*?\]', '' } })
+  $finished = $Job.Process.HasExited
+  if (-not $finished) { $Job.Process.Kill(); $Job.Process.WaitForExit(); Write-Host "== $($Job.Test) did not finish." }
+  $lines = @(if (Test-Path -LiteralPath $Job.Log) { Get-Content -LiteralPath $Job.Log | Select-String 'MENU:|Screens: no picture|Error: |Ensure condition' | ForEach-Object { $_.Line -replace '^\[.*?\]\[.*?\]', '' } })
   Write-Host "== $($Job.Test)"; $lines | Where-Object { $_ -notmatch ' ok$' } | ForEach-Object { Write-Host $_ }
-  [bool]($lines -match 'ALL GOOD')
+  $finished -and ($lines -match 'MENU:.*ALL GOOD') -and -not ($lines -match 'Screens: no picture|Ensure condition')
 }
 
 # Only the tour can run alongside the others. Each saving test reads what the last one wrote.
@@ -63,22 +64,36 @@ if ($parallel) {
 }
 $todo = @($lanes | Where-Object { $_ } | ForEach-Object { $q = [Collections.Queue]::new(); $_ | ForEach-Object { $q.Enqueue($_) }; [pscustomobject]@{ Queue = $q; Job = $null } })
 $bad = @()
-while ($todo | Where-Object { $_.Job -or $_.Queue.Count }) {
-  foreach ($lane in $todo) {
-    # Now and then Unreal itself hangs before the game starts, while something else compiles. That says nothing about the menus.
-    if ($lane.Job -and $lane.Job.Tries -eq 1 -and -not $lane.Job.Process.HasExited -and (Get-Date) -gt $lane.Job.Until -and -not (Select-String -Path $lane.Job.Log -Pattern 'MENU:|LogInit: Display: Engine is initialized' -Quiet)) {
-      Write-Host "== $($lane.Job.Test): Unreal never got to the game. Once more."
-      $lane.Job.Process.Kill(); $lane.Job.Process.WaitForExit()
-      $lane.Job = Start-Menu $lane.Job.Test; $lane.Job.Tries = 2
-      continue
+try {
+  while ($todo | Where-Object { $_.Job -or $_.Queue.Count }) {
+    foreach ($lane in $todo) {
+      $job = $lane.Job
+      if ($job -and ($job.Process.HasExited -or (Get-Date) -gt $job.Until)) {
+        # Retry only a startup hang. The engine may not even have created a log.
+        if ($job.Tries -eq 1 -and -not $job.Process.HasExited -and
+            -not ((Test-Path -LiteralPath $job.Log) -and
+              (Select-String -LiteralPath $job.Log -Pattern 'MENU:|LogInit: Display: Engine is initialized|Ensure condition|Screens: no picture' -Quiet))) {
+          Write-Host "== $($job.Test): Unreal never got to the game. Once more."
+          $job.Process.Kill()
+          $job.Process.WaitForExit()
+          $lane.Job = Start-Menu $job.Test
+          $lane.Job.Tries = 2
+          continue
+        }
+        if (-not (Test-Result $job)) { $bad += $job.Test }
+        $lane.Job = $null
+      }
+      if (-not $lane.Job -and $lane.Queue.Count) { $lane.Job = Start-Menu $lane.Queue.Dequeue() }
     }
-    if ($lane.Job -and ($lane.Job.Process.HasExited -or (Get-Date) -gt $lane.Job.Until)) {
-      if (-not (Test-Result $lane.Job)) { $bad += $lane.Job.Test }
-      $lane.Job = $null
-    }
-    if (-not $lane.Job -and $lane.Queue.Count) { $lane.Job = Start-Menu $lane.Queue.Dequeue() }
+    Start-Sleep -Milliseconds 300
   }
-  Start-Sleep -Milliseconds 300
+} finally {
+  foreach ($lane in $todo) {
+    if ($lane.Job -and -not $lane.Job.Process.HasExited) {
+      try { $lane.Job.Process.Kill(); $lane.Job.Process.WaitForExit() }
+      catch { Write-Warning "Could not stop $($lane.Job.Test): $_" }
+    }
+  }
 }
 if ($bad) { throw "Failed: $($bad -join ', ')." }
 Write-Host "All menu tests passed. Pictures: $Game\Saved\MenuTests"

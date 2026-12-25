@@ -48,7 +48,7 @@ What's decided and what's a suggestion stands at the top of each one.
 | [nonstop-waves.md](nonstop-waves.md) | How waves come by themselves, and what happened to the break |
 | [endless.md](endless.md) | Endless mode and its silly reactions |
 | [first-round.md](first-round.md) | The first round for a new player |
-| [first-hour.md](first-hour.md) | A gentler first hour for new saves: a short first round and new towers a few at a time. Built and switched off |
+| [first-hour.md](first-hour.md) | A gentler first hour for new saves: a short first round and new towers a few at a time. On since 25 December |
 | [flyers.md](flyers.md) | Which towers hit flying surfers, the kite symbol that shows it, the tip before the first flyers, and the check that keeps the table true |
 | [car-upgrades.md](car-upgrades.md) | How weak a brand new car is, and what every garage level gives, for the buggy and the motorcycle |
 | [progression.md](progression.md) | What opens when in the first 10 hours |
@@ -145,6 +145,7 @@ How to put finished code into the game, and what was checked. Most of it was wri
 |---|---|
 | [testing-the-game.md](testing-the-game.md) | Which automatic tests the game has, and which are missing. Research, only partly built |
 | [promises.md](promises.md) | Audit of every Ready tower, upgrade path, merged tower, weapon, evolution and item against its player-facing text, with seeded harness scenarios |
+| [other-computers.md](other-computers.md) | What makes the game start and run on computers that aren't the owner's, and how to test it |
 | [version-check.md](version-check.md) | How `Build.ps1` stops a failed test from replacing the desktop version |
 | [random-mixes.md](random-mixes.md) | Ranking every weapon and effect at once in the simulation. It only measures |
 | [speed-test.md](speed-test.md) | The fixed speed test: five heavy moments, always the same |
@@ -170,8 +171,12 @@ How to put finished code into the game, and what was checked. Most of it was wri
 
 | Document | What it's for |
 |---|---|
+| [findings/before-friends-play.md](findings/before-friends-play.md) | A read of the game's C++ before version 7 goes to friends: what could crash, freeze, lose a save or leave somebody stuck in a Shipping build on an unknown Windows PC. One repaired finding (the window away during a load), the test with a user name like `Åsa Müller`, and the open decisions and guesses. |
+| [findings/gamepad-and-keyboard.md](findings/gamepad-and-keyboard.md) | Every page and moment of a new player's path read for gamepad-only and keyboard-only play: reach and leave, hints, getting stuck and double presses. Three repairs, nine smaller findings with file and line, and what only a real gamepad on the PC can show |
+| [findings/texts-and-truth.md](findings/texts-and-truth.md) | What a player reads against what the tables and the code do, after the four earlier text checks: six corrected texts, seven things left because a repair changes the balance, and what was checked and holds |
 | [findings/frame-rate.md](findings/frame-rate.md) | Frame-rate independence audit across 30, 60, 144 and 500 FPS: measured differences, files and lines, and seeded scenarios |
 | [findings/hitches.md](findings/hitches.md) | Mid-round hitches audit of `Game/Source/WipeoutBuggy`: safe fixes already sent as PRs and ranked report-only stalls (code-analysis estimates) with files, lines and repro steps |
+| [findings/inside-out.md](findings/inside-out.md) | Pieces whose closed shape is inside out stop nothing from outside and show their inner walls: the three that were, all repaired, and how to repair another one |
 | [findings/races.md](findings/races.md) | Races audit across all 7 tracks and 16 cars (769 harness races): win-rate tables, overhanging boardwalk traps, car balance, obstacles and repro commands |
 | [findings/endless-long.md](findings/endless-long.md) | Endless mode past 150 waves across all 8 maps: wave-start freezes, `int32`/`float` overflows (`+inf`/`-nan`), unbounded containers, and per-map measurements |
 | [findings/object-lifetime.md](findings/object-lifetime.md) | Object lifetime audit of `Game/Source/WipeoutBuggy`: raw `UObject*`, timers/lambdas, delegates, and cross-level cleanup (fixed, deferred, and doubtful findings) |

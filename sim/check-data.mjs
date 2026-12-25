@@ -120,12 +120,29 @@ try { load(); } catch (e) {
 
 // ---------------------------------------------------------------- what is in the game already
 
-// Maps have no Ready column. The game lists the finished ones in Profile.cpp.
-const inGame = (kind, all) => { const m = new RegExp(`Kind == K${kind}\\)\\s*return ([^;]+);`).exec(/bool UProfile::InGame[\s\S]*?\n}/.exec(code['Profile.cpp'] ?? '')?.[0] ?? ''); if (!m) { skipped.push(`which ${all} are in the game already, because UProfile::InGame in Profile.cpp looks different now`); return new Set(); } return m[1].trim() === 'true' ? new Set(names(all)) : new Set([...m[1].matchAll(/"(\w+)"/g)].map(x => x[1])); };
+// Maps have no Ready column. In a packaged game, Exists checks for a cooked level.
+function liveMaps() {
+  const body = /bool UProfile::InGame[\s\S]*?\n}/.exec(code['Profile.cpp'] ?? '')?.[0] ?? '';
+  const expr = /Kind\s*==\s*KMap\s*\)\s*return\s+([^;]+);/.exec(body)?.[1].trim();
+  if (expr === 'true') return new Set(names('maps'));
+  if (expr === 'false') return new Set();
+  if (/^ADriveMap::Exists\s*\(\s*Name\s*\)$/.test(expr)) {
+    const ini = text(path.join(ROOT, 'Game/Config/DefaultGame.ini'));
+    const cooked = new Set([...ini.matchAll(/^\s*\+MapsToCook\s*=\s*\(FilePath="\/Game\/Maps\/(\w+)"\)/gm)].map(m => m[1]));
+    const maps = new Set(names('maps').filter(name => cooked.has(name)));
+    if (!maps.size) skipped.push('which maps are in the game already, because no MapsToCook in Game/Config/DefaultGame.ini match maps.csv');
+    return maps;
+  }
+  // Older profiles explicitly listed each map.
+  if (expr && expr.split('||').every(part => /^\s*Name\s*==\s*"\w+"\s*$/.test(part)))
+    return new Set([...expr.matchAll(/"(\w+)"/g)].map(m => m[1]));
+  skipped.push('which maps are in the game already, because UProfile::InGame in Profile.cpp looks different now');
+  return new Set();
+}
 // Cars follow the Ready column of car_extras, and a driver is in as soon as Challenges.cpp knows the model.
 const drivers = [...(/const FFile Files\[\][\s\S]*?};/.exec(code['Challenges.cpp'] ?? '')?.[0] ?? '').matchAll(/\{ "(\w+)", TEXT/g)].map(m => m[1]);
 if (!drivers.length) skipped.push('which drivers are in the game already, because the list in Challenges.cpp looks different now');
-const live = {maps: inGame('Map', 'maps'), cars: new Set(['Buggy', ...table('car_extras').filter(r => r.Ready === true).map(r => r.Car)]), drivers: new Set(drivers)};
+const live = {maps: liveMaps(), cars: new Set(['Buggy', ...table('car_extras').filter(r => r.Ready === true).map(r => r.Car)]), drivers: new Set(drivers)};
 const modes = new Set(['Playtest', 'First', ...table('maps').filter(m => live.maps.has(m.Name)).map(m => m.WaveMode)]);
 live.enemies = new Set(table('waves').filter(w => modes.has(w.Mode)).map(w => w.Enemy).concat(table('maps').filter(m => live.maps.has(m.Name)).flatMap(m => [m.MidBoss, m.EndBoss])));
 for (const e of table('enemies')) if (live.enemies.has(e.Name)) live.enemies.add(e.BurstInto);

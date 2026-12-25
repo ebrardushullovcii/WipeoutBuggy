@@ -137,7 +137,7 @@ void SMenuScreens::Open(EMenu To)
 	const EMenu Was = Page;
 	// Somebody new goes first.
 	if ((To == EMenu::Result || To == EMenu::Map || To == EMenu::Ride || To == EMenu::Garage) && Me().NewDrivers().Num()) { AfterMeet = To; To = EMenu::Meet; }
-	Page = To; PageAt = Now;
+	Page = To; PageAt = Now; StepKey = FKey();
 	// The pages around a round are about a car the player has. A round that goes on from its file may have driven another one, switched in from the F1 menu,
 	// and the garage would sell upgrades for a car that isn't theirs.
 	if ((IsPrep() || To == EMenu::Result) && !Me().CanUse("Car", Pick.Car)) Pick.Car = Me().CanUse("Car", Me().Loadout().Car) ? Me().Loadout().Car : FName("Buggy");
@@ -166,11 +166,15 @@ bool SMenuScreens::Press(const FKey& K, bool bRepeat)
 	if (bListening) { if (K == EKeys::LeftMouseButton) Click(); else if (!bRepeat) Heard(K); return true; }
 	const FVector2f Way = K == EKeys::Up || K == EKeys::W || K == EKeys::Gamepad_DPad_Up ? FVector2f(0, -1) : K == EKeys::Down || K == EKeys::S || K == EKeys::Gamepad_DPad_Down ? FVector2f(0, 1)
 		: K == EKeys::Left || K == EKeys::A || K == EKeys::Gamepad_DPad_Left ? FVector2f(-1, 0) : K == EKeys::Right || K == EKeys::D || K == EKeys::Gamepad_DPad_Right ? FVector2f(1, 0) : FVector2f::ZeroVector;
-	if (!Way.IsZero()) { Step(Way); return true; }
+	// A key that is held repeats, and only walks the duck when it was pressed on this page. A steering key held since the round must not.
+	if (!Way.IsZero()) { if (!bRepeat) StepKey = K; if (!bRepeat || K == StepKey) Step(Way); return true; }
 	if (bRepeat || bGoing) return true;
+	// The result opens by itself. For a moment a press still belongs to the round, and nobody should skip a result they haven't seen.
+	if (Page == EMenu::Result && !bAsking && !ResultReady()) return true;
 	if (K == EKeys::LeftMouseButton) { Click(); return true; }
 	const bool bBack = K == EKeys::Escape || K == EKeys::Gamepad_FaceButton_Right || K == EKeys::RightMouseButton, bGo = K == EKeys::Enter || K == EKeys::SpaceBar || K == EKeys::Gamepad_FaceButton_Bottom;
-	if (bAsking) { if (bBack) Answer(false); else if (bGo) Spots.Act(); return true; }
+	// "Your gamepad is gone" says any button goes on, so every button of a gamepad does, not only A and B.
+	if (bAsking) { if (bBack || (Asked.bPad && K.IsGamepadKey())) Answer(false); else if (bGo) Spots.Act(); return true; }
 	if (bCredits) { if (bBack || bGo) { bCredits = false; Spots.Focus("Credits"); Sound(TEXT("ui_back"), 2); } return true; }
 
 	if (!ListOf.IsNone()) { if (bBack) { CloseList(); Sound(TEXT("ui_back"), 2); } else if (bGo) Spots.Act(); return true; }

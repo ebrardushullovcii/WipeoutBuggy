@@ -55,6 +55,13 @@ if ($Package) {
   # UAT translates -iterativecooking to -iterate. Pass -fullcook directly to the cooker to override local defaults.
   $more = @(if ($Iterative) { '-iterativecooking' } else { '-AdditionalCookerOptions=-fullcook' })
   if ($CrashReporter) { $more += '-CrashReporter' }
+  # Microsoft's runtime, for computers without it. It goes in twice: as single files beside the game, and as the installer, which WipeoutBuggy.exe only offers when it finds no good ones.
+  # Unreal would add both by itself only when packaging from the editor. The files are copied below, because RunUAT.bat stumbles over spaces and brackets in a path.
+  $redist = "$Engine\Engine\Extras\Redist\en-us"
+  $runtime = Get-Runtime $Engine
+  $installer = (Test-Path "$redist\vc_redist.x64.exe") -and (Test-Path "$redist\vc_redist.arm64.exe") # Unreal packs both or stops
+  if ($installer) { $more += '-prereqs' } else { Write-Warning "$redist lacks vc_redist.x64.exe or vc_redist.arm64.exe, so the package comes without the installer." }
+  if (-not $installer -and -not $runtime) { throw 'This Unreal has neither the files of the Visual C++ runtime nor its installer, so the game would not start on other computers. Verify the engine in the Epic launcher.' }
   & "$batch\RunUAT.bat" BuildCookRun "-project=$Project" -noP4 -platform=Win64 "-clientconfig=$config" -skipbuild -nocompileeditor -cook -stage -pak -iostore -archive "-archivedirectory=$new" -unattended -utf8output @more
   if ($LASTEXITCODE) { throw 'Packaging failed.' }
   # Much is loaded by name, so nothing warns when a folder was left out of the package. Compare what is there with what got cooked.
@@ -70,6 +77,9 @@ if ($Package) {
     if (-not $level -and -not (Get-ChildItem $here -Recurse -Filter *.uasset | Select-Object -First 1)) { continue }
     if ($listed -notmatch "/Content/$([regex]::Escape($what))$(if ($level) { '\.umap' } else { '/' })") { throw "$what did not get into the package, although it's in DefaultGame.ini." }
   }
+  # What the game needs on a computer that has never seen Unreal or Visual Studio.
+  Add-Runtime $runtime (Join-Path $new 'Windows')
+  if ($installer -and -not (Test-Path (Join-Path $new 'Windows\Engine\Extras\Redist\en-us\vc_redist.x64.exe'))) { throw "Microsoft's installer (vc_redist.x64.exe) did not get into the package." }
   # A crash file can only be read together with the debug file of exactly this build.
   $bin = Join-Path $new 'Windows\WipeoutBuggy\Binaries\Win64'
   $pdbName = if ($Shipping) { 'WipeoutBuggy-Win64-Shipping.pdb' } else { 'WipeoutBuggy.pdb' }
