@@ -74,6 +74,8 @@ public:
 	static inline int32 FreshMaskOverride = -2;
 	/** Per-cascade shadow map size: 1024, 2048, 3072, or 4096. */
 	static inline int32 Resolution = 2048;
+	/** 1 = things cast the shadow of the version the picture shows, with crisper edges. 2 = also at least 3072 dots per cascade. Without it, far shadows blur outwards and thin things like palms get wide. */
+	static inline int32 FarDetail = 0;
 	/** When on, adds 1 far shadow cascade for large static map landmarks (cliffs, houses, trees, dam, sea stacks). */
 	static inline bool bUseFarCascade = true;
 	/** Percentage multiplier on per-map cascade reach (50..150%). */
@@ -99,6 +101,7 @@ public:
 	static void SetBigProxies(bool bOn);
 	static void SetKeepMapFrozen(bool bOn);
 	static void SetResolution(int32 InResolution);
+	static void SetFarDetail(int32 InDetail);
 
 	/** The five values Fast mode sets while it's on. */
 	struct FLook
@@ -158,6 +161,7 @@ private:
 		float CascadeTransitionFraction = 0.1f;
 		float ShadowDistanceFadeoutFraction = 0.1f;
 		float ShadowBias = 0.5f;
+		float ShadowSharpen = 0.f;
 		float ShadowSlopeBias = 0.5f;
 		float ShadowCascadeBiasDistribution = 1.f;
 		int32 FarShadowCascadeCount = 0;

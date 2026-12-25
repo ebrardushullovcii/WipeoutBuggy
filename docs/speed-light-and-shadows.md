@@ -161,6 +161,24 @@ With `r.Shadow.CSMShadowDepthReuse=1`, only cars, surfers and other moving thing
 - **Checked in the cloud, with ordinary cascades and without Nanite:** with kept shadows and the switch on, Salt Rush's start and one view of Coast look the same as today's shadows there. On Salt Rush, none of the 175 kinds of scenery still casts by itself. Turning it off brings everything back.
 - **Not known yet:** what it costs on the PC. Only turn it on together with kept shadows. With today's virtual shadow maps it just adds work.
 
+### Why thin things far away get wide shadows, and `KeptDetail`
+
+On the PC, the shadow of a palm on the hillside after Salt Rush's start gets much wider with kept shadows. Two things in the source can do that:
+
+- **The edge is blurred by dots, not by cm.** One dot of the shadow is about 16 cm wide in the third cascade (61 to 146 m in a race) and about 35 cm in the fourth (up to 320 m). The blur reaches 2 to 3 dots, so a thin leaf grows by about half a metre to a metre on each side.
+- **Far cascades use lighter versions of things than the picture does.** `SunShadows.cpp` asks for the version from 2.45 times as far in the third cascade and 3.05 times in the fourth. A palm changes at about 66, 172 and 456 m, so one 70 m away casts the version meant for 172 m. Without the holes in its leaves, its outline stays within a fifth of the full one, so this is probably the smaller part.
+
+`KeptDetail` is off at first, and only does something with kept shadows. F1 > Light & shadows: "Kept shadows: thin things far away".
+
+| Choice | What it does | Cost |
+|---|---|---|
+| 1 | Edges about half as wide, and the version of each thing that the picture shows | The sharper edge is a step the shader does anyway. The fuller versions add triangles in the far cascades |
+| 2 | The same with 3072 instead of 2048 dots | 2.25 times as many dots to fill, and as much more memory |
+
+**Not measured, and no picture yet:** the cloud's software graphics card gives broken colours. In Salt Rush in the cloud, the drawing thread took as long with choice 2 as without (5.5 and 5.6 ms). Every test in `-SpeedCompare` starts by turning all switches off, kept shadows too, so this needs one run per choice:
+
+`-SpeedTest=race_saltrush+crowd_700 -SpeedOn=KeepShadows=1+SceneryCasters=1+KeptDetail=1` (then `=0` and `=2`)
+
 ### What no sun shadows at all would bring
 
 Ebrar said on 24 December that details may go when the gain is big. In light and shadows, the biggest gain left is having the sun cast none:
