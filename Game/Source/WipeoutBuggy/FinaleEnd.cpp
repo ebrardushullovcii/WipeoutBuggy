@@ -53,13 +53,13 @@ namespace
 void ADamFinale::WinRound(bool bStay)
 {
 	ACrowd* Crowd = Round->Crowd();
-	const ERoundPhase Was = Round->GetPhase();
-	if (Was != ERoundPhase::Fighting && Was != ERoundPhase::Won) return;
+	const ERoundPhase Phase = Round->GetPhase();
+	if (Phase != ERoundPhase::Fighting && Phase != ERoundPhase::Won) return;
 	// The round only ends when nobody is left. So everybody steps aside for a moment, and comes back to watch.
 	TArray<FSurfer> Rest = MoveTemp(Crowd->Surfers);
 	Round->SkipQueue();
 	RoundClock::SendHome(*Crowd); // the clock goes on: the round may, as an endless one
-	if (Was == ERoundPhase::Fighting) Round->CheckEnd();
+	if (Phase == ERoundPhase::Fighting) Round->CheckEnd();
 	if (!bStay) return;
 	Rest.RemoveAll([](const FSurfer& S) { return S.bDead || S.Info->Name == "SurferKing"; });
 	Crowd->RestoreSurfers(MoveTemp(Rest));
