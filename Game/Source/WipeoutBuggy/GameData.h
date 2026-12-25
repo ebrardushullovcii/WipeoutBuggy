@@ -122,6 +122,8 @@ public:
 	static bool Reload();
 	/** Play with the numbers from before the balancing, which are in data/balance_before.csv. */
 	static inline bool bOldNumbers = false;
+	/** From the F1 menu. Off: the upgrade that comes later in path A, then path B, counts, as it was before. */
+	static inline bool bBetterUpgradeWins = true;
 	/** Switches between the two while a round runs. Every number stays where it is in memory, because surfers and weapons point at theirs. */
 	static void UseOldNumbers(bool bOld);
 	static FString Folder();
@@ -129,7 +131,11 @@ public:
 	float Rule(FName Name) const;
 	const FEnemyInfo& Enemy(FName Name) const;
 	const FTowerInfo* Tower(FName Name) const { return Towers.Find(Name); }
-	/** A tower's numbers with these tiers owned: path A first, then path B, in tier order. */
+	/**
+	 * A tower's numbers with these tiers owned: path A first, then path B, in tier order.
+	 * An upgrade that sets a number gives way to an earlier one that took the same number further the same way,
+	 * so a later upgrade never makes the tower worse than the other path or a lower tier had it.
+	 */
 	TMap<FName, float> TowerStats(FName Tower, int32 TierA, int32 TierB) const;
 	/** XP the tower's own bar needs next, or 0 when it can't be upgraded any more. */
 	float TowerBar(int32 UpgradesOwned) const;

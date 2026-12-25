@@ -571,6 +571,49 @@ namespace
 	}
 
 	/** PR #417 finding 1: FRouteFinder's thread_local scratch must stay clean when a bigger grid follows a smaller one. */
+	/** One path's upgrade never undoes a better one of the other path or a lower tier, and a switch like the one huge bolt stays a switch. */
+	static void TestUpgradesBetterValueWins()
+	{
+		// A round reads the tables from the repository.
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car);
+		if (!Round) return;
+		const FGameData& D = FGameData::Get();
+		const auto Is = [&D](const char* Tower, int32 A, int32 B, const char* Stat, float Want)
+		{
+			const float Got = D.TowerStats(Tower, A, B).FindRef(Stat);
+			Expect(FMath::IsNearlyEqual(Got, Want, 0.0001f), std::string(Tower) + " " + std::to_string(A) + "/" + std::to_string(B) + " " + Stat + ": wanted " + std::to_string(Want) + ", got " + std::to_string(Got));
+		};
+		const TGuardValue<bool> On(FGameData::bBetterUpgradeWins, true);
+		// The one huge bolt is one bolt, whatever the storm path added.
+		for (int32 A = 0; A <= 6; ++A) for (int32 B = 3; B <= 6; ++B) Is("LightningTower", A, B, "Jumps", 1.f);
+		Is("LightningTower", 2, 0, "Jumps", 6.f);
+		Is("LightningTower", 2, 2, "Jumps", 6.f);
+		// The better value stays.
+		Is("MaxVolume", 0, 5, "TapeDamage", 0.75f);
+		Is("MaxVolume", 0, 6, "TapeDamage", 0.75f);
+		Is("ShirtCannon", 2, 3, "TeamMost", 5.f);
+		Is("ShirtCannon", 2, 6, "Interval", 2.2f);
+		Is("ShirtCannon", 6, 2, "TeamSeconds", 14.f);
+		Is("ShirtCannon", 6, 6, "TeamMost", 18.f);
+		Is("Whirlpool", 6, 4, "PoolCount", 4.f);
+		// With the switch off, the later one counts again.
+		{
+			const TGuardValue<bool> Off(FGameData::bBetterUpgradeWins, false);
+			Is("MaxVolume", 0, 6, "TapeDamage", 0.65f);
+			Is("ShirtCannon", 2, 6, "Interval", 2.5f);
+			Is("ShirtCannon", 6, 2, "TeamSeconds", 13.f);
+			Is("LightningTower", 2, 6, "Jumps", 1.f);
+		}
+		// No upgrade makes a number that only ever goes one way worse than the tier below had it.
+		for (const char* Tower : { "ShirtCannon", "MaxVolume" }) for (int32 A = 0; A <= 6; ++A) for (int32 B = 1; B <= 6; ++B)
+		{
+			const TMap<FName, float> Now = D.TowerStats(Tower, A, B), Below = D.TowerStats(Tower, A, B - 1);
+			for (const char* Stat : { "TeamMost", "TeamSeconds", "TapeDamage" })
+				Expect(Now.FindRef(Stat) >= Below.FindRef(Stat) - 0.0001f, std::string(Tower) + " " + std::to_string(A) + "/" + std::to_string(B) + " has less " + Stat + " than one tier below");
+		}
+	}
+
 	static void TestRouteFinderGridGrowth()
 	{
 		const auto MakeFlat = [](int32 W, int32 H)
@@ -768,6 +811,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps)
 		{ "item_goat_chase_and_butt", TestGoatChaseAndButt },
 		{ "endless_swaps_undo_towers", TestEndlessSwapsUndoAndTowers },
 		{ "routefinder_grid_growth", TestRouteFinderGridGrowth },
+		{ "upgrades_better_value_wins", TestUpgradesBetterValueWins },
 		{ "maxact_hear_cache_invalidation", TestMaxActHearCache },
 	};
 

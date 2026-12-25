@@ -63,6 +63,11 @@ namespace TowersPage
 			// The number from the table isn't kept, so later changes there still count.
 			ARoundGame::IceAgeApart = FMath::IsNearlyEqual(float(V), FGameData::Get().Rule("IceAgeRestSeconds"), 0.001f) ? -1.f : float(V);
 		}).Starts(FGameData::Get().Rule("IceAgeRestSeconds"));
+		P.Switch(TEXT("Upgrades never undo a better one of the other path or a lower tier"), "BetterUpgradeWins", [] { return FGameData::bBetterUpgradeWins; }, [G](bool b)
+		{
+			FGameData::bBetterUpgradeWins = b;
+			if (ARoundGame* R = G()) { for (ATowerActor* T : R->AllTowers()) if (T) T->TakeNumbers(); R->LinkTowers(); }
+		}).Starts(1);
 		P.Action(TEXT("Every tower earns 100 XP for its own bar"), [G] { if (ARoundGame* R = G()) for (ATowerActor* T : R->AllTowers()) T->Feed(100.f); },
 			[G] { const ARoundGame* R = G(); int32 Free = 0; if (R) for (const ATowerActor* T : R->AllTowers()) Free += T->bFree; return FString::Printf(TEXT("%d free upgrades wait"), Free); });
 	}, [](UWorld* W) { return Round(W) != nullptr; });

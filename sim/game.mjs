@@ -261,8 +261,18 @@ export class Round {
     this.beside = this.map.roads.map((_, i) => this.towers.filter(t => t.site.near[i].d < 20));
     this.statRows ??= Object.groupBy(this.d.tower_stats, r => r.Tower);
     for (const tw of this.towers) {
-      const info = this.d.tower[tw.type], s = {};
-      for (const r of this.statRows[tw.type]) if (r.Tier === 0 || r.Path === info.PathA && r.Tier <= tw.a || r.Path === info.PathB && r.Tier <= tw.b) s[r.Stat] = r.Op === 'Set' ? r.Value : r.Op === 'Add' ? (s[r.Stat] ?? 0) + r.Value : (s[r.Stat] ?? 1) * r.Value;
+      // Like FGameData::TowerStats: an upgrade that sets a number gives way to an earlier one that took it further the same way from the plain tower.
+      const info = this.d.tower[tw.type], s = {}, plain = {}, last = {};
+      for (const r of this.statRows[tw.type]) if (r.Tier === 0 || r.Path === info.PathA && r.Tier <= tw.a || r.Path === info.PathB && r.Tier <= tw.b) {
+        if (r.Op !== 'Set') s[r.Stat] = r.Op === 'Add' ? (s[r.Stat] ?? 0) + r.Value : (s[r.Stat] ?? 1) * r.Value;
+        else if (r.Tier === 0) s[r.Stat] = r.Value;
+        else {
+          const was = last[r.Stat], usual = plain[r.Stat], v = r.Value;
+          if (was !== undefined && usual !== undefined && (was > usual && v > usual && was > v || was < usual && v < usual && was < v)) continue;
+          last[r.Stat] = s[r.Stat] = v;
+        }
+        if (r.Tier === 0) plain[r.Stat] = s[r.Stat];
+      }
       tw.s = s;
     }
     for (const tw of this.towers) { tw.reach = 1; tw.rate = 1; tw.armor = 1; for (const h of this.towers) if (h !== tw && h.s.AllyRadius && dist(h, tw) <= h.s.AllyRadius) { if (h.s.AllyRange) tw.reach = Math.max(tw.reach, 1 + h.s.AllyRange); if (h.s.AllyFireRate) tw.rate = Math.max(tw.rate, 1 + h.s.AllyFireRate); if (h.s.AllyDamageTaken) tw.armor = Math.min(tw.armor, h.s.AllyDamageTaken); } }
