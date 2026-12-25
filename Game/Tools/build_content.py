@@ -515,6 +515,7 @@ def make_person(folder, file, dest, clip):
         if found[kind][0] != f'{dest}/{name}': EAL.rename_asset(found[kind][0], f'{dest}/{name}')
     mesh = EAL.load_asset(f'{dest}/{file}')
     if not mesh.get_editor_property('skeleton'): raise RuntimeError(f'the {folder} has no skeleton')
+    lighten_models.lighten_person(dest)
 
 
 def make_drivers():
@@ -530,6 +531,7 @@ def make_drivers():
         for p, name in wanted:
             if p != f'{dest}/{name}': EAL.rename_asset(p, f'{dest}/{name}')
         if not EAL.load_asset(f'{dest}/Driver').get_editor_property('skeleton'): raise RuntimeError(who + ' has no skeleton')
+        lighten_models.lighten_person(dest)
         say('driver', who, {k: len(v) for k, v in found.items()})
 
 

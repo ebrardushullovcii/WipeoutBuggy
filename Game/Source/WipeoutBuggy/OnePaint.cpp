@@ -3,6 +3,7 @@
 #include "AssetRegistry/IAssetRegistry.h"
 #include "BuggyPawn.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -266,7 +267,7 @@ void FOnePaint::Set(EWhat What, bool bOn)
 
 namespace
 {
-	/** The cars' own pieces, not the weapons and boards on them. */
+	/** The cars' own pieces and the drivers, not the weapons and boards on them. */
 	void WearOnly(int32 Which, UWorld* World)
 	{
 		for (TActorIterator<AActor> It(World); It; ++It)
@@ -281,6 +282,10 @@ namespace
 				if (!Path.StartsWith(TEXT("/Game/Art/Car/")) && !Path.StartsWith(TEXT("/Game/Art/One/car/")) && !Path.StartsWith(TEXT("/Game/Art/Cars/")) && !Path.StartsWith(TEXT("/Game/Art/Race/Rivals/"))) continue;
 				if (const int32 Lod = FMath::Min(Which, Model->GetNumLODs()); C->ForcedLodModel != Lod) C->SetForcedLodModel(Lod);
 			}
+			// Whoever sits in it
+			TInlineComponentArray<USkeletalMeshComponent*> People(*It);
+			for (USkeletalMeshComponent* C : People)
+				if (const int32 Num = C->GetNumLODs(); Num > 1 && C->GetForcedLOD() != FMath::Min(Which, Num)) C->SetForcedLOD(FMath::Min(Which, Num));
 		}
 	}
 }

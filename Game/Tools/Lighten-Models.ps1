@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Gives the weapons, bosses, finds, items and cars that are already imported their lighter versions for further away. Run it once, with the editor closed.
+  Gives the weapons, bosses, finds, items, cars, drivers and riders that are already imported their lighter versions for further away. Run it once, with the editor closed.
   New imports get theirs by themselves. It needs no Blender, and what has them already is left alone. See docs\speed-models.md.
 .EXAMPLE
   .\Lighten-Models.ps1

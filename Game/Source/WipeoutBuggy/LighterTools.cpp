@@ -2,11 +2,17 @@
 
 #if WITH_EDITOR
 #include "Algo/Sort.h"
+#include "Animation/AnimSequence.h"
+#include "Animation/Skeleton.h"
 #include "Async/ParallelFor.h"
+#include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInterface.h"
 #include "MeshDescription.h"
 #include "Misc/ScopeExit.h"
+#include "Rendering/SkeletalMeshLODModel.h"
+#include "Rendering/SkeletalMeshModel.h"
+#include "SkeletalMeshAttributes.h"
 #include "StaticMeshAttributes.h"
 
 namespace
@@ -130,7 +136,8 @@ namespace
 		TArray<FWall> Walls;
 		TUniquePtr<FBlockers> Tree;
 
-		FShape(const FMeshDescription& Mesh, const UStaticMesh& Model)
+		/** PaintOf says which material a slot wears. Where is empty for a model as it stands, or has the place of every point in the middle of a move. */
+		FShape(const FMeshDescription& Mesh, TFunctionRef<const UMaterialInterface*(FName)> PaintOf, const TArray<FVector3f>& Moved = {})
 		{
 			const FStaticMeshConstAttributes Attr(Mesh);
 			const auto Where = Attr.GetVertexPositions(); const auto Out = Attr.GetVertexInstanceNormals(); const auto Slots = Attr.GetPolygonGroupMaterialSlotNames();
@@ -140,14 +147,12 @@ namespace
 			{
 				FFlat& T = All[Id.GetValue()];
 				FVector3d Lit(0);
-				for (int32 k = 0; k < 3; ++k) { const FVertexInstanceID V = Mesh.GetTriangleVertexInstance(Id, k); T.P[k] = FVector3d(Where[Mesh.GetVertexInstanceVertex(V)]); Lit += FVector3d(Out[V]); }
+				for (int32 k = 0; k < 3; ++k) { const FVertexInstanceID V = Mesh.GetTriangleVertexInstance(Id, k); const FVertexID At = Mesh.GetVertexInstanceVertex(V); T.P[k] = FVector3d(Moved.IsEmpty() ? Where[At] : Moved[At.GetValue()]); Lit += FVector3d(Out[V]); }
 				T.Out = (T.P[1] - T.P[0]) ^ (T.P[2] - T.P[0]);
 				T.Size = T.Out.Size() * .5;
 				if (!T.Out.Normalize(1e-12)) continue;
 				Way += (T.Out | Lit) * T.Size;
-				const FName Slot = Slots[Mesh.GetTrianglePolygonGroup(Id)];
-				const FStaticMaterial* Look = Model.GetStaticMaterials().FindByPredicate([Slot](const FStaticMaterial& M) { return M.ImportedMaterialSlotName == Slot; });
-				const UMaterialInterface* Paint = Look ? Look->MaterialInterface.Get() : nullptr;
+				const UMaterialInterface* Paint = PaintOf(Slots[Mesh.GetTrianglePolygonGroup(Id)]);
 				T.bBoth = !Paint || Paint->IsTwoSided();
 				Real.Add(Id.GetValue());
 				if (Paint && Paint->GetBlendMode() == BLEND_Opaque) Walls.Add({ FVector3f(T.P[0]), FVector3f(T.P[1] - T.P[0]), FVector3f(T.P[2] - T.P[0]), FVector3f(T.Out), Id.GetValue(), T.bBoth });
@@ -157,22 +162,91 @@ namespace
 		}
 	};
 
+	/** Moments of everything a model with bones does, and where each of its points is then. */
+	struct FMoves
+	{
+		TArray<TArray<FVector3f>> At;
+		/** A number for the bones a point follows and how much. Points with the same one always move together. */
+		TArray<int32> Follows;
+
+		FMoves(const FMeshDescription& Mesh, const USkeletalMesh& Model, const TArray<UAnimSequence*>& Clips)
+		{
+			const FSkeletalMeshConstAttributes Attr(Mesh);
+			const auto Where = Attr.GetVertexPositions(); const auto Weights = Attr.GetVertexSkinWeights();
+			const FReferenceSkeleton& Bones = Model.GetRefSkeleton();
+			const int32 Num = Bones.GetRawBoneNum();
+			// The model's own list of bones can have another order.
+			TArray<int32> Real;
+			if (Attr.HasBones() && Attr.HasBoneNameAttribute()) for (const FBoneID B : Attr.Bones().GetElementIDs()) { if (Real.Num() <= B.GetValue()) Real.SetNumZeroed(B.GetValue() + 1); Real[B.GetValue()] = FMath::Max(Bones.FindRawBoneIndex(Attr.GetBoneNames()[B]), 0); }
+			const auto BoneOf = [&](int32 B) { return Real.IsValidIndex(B) ? Real[B] : B; };
+
+			Follows.SetNumZeroed(Mesh.Vertices().GetArraySize());
+			TMap<FString, int32> Known;
+			for (const FVertexID V : Mesh.Vertices().GetElementIDs())
+			{
+				TArray<TPair<int32, int32>> List;
+				for (const UE::AnimationCore::FBoneWeight W : Weights.Get(V)) if (W.GetRawWeight()) List.Emplace(W.GetBoneIndex(), W.GetRawWeight());
+				List.Sort([](const auto& A, const auto& B) { return A.Key < B.Key; });
+				FString Name;
+				for (const auto& L : List) Name += FString::Printf(TEXT("%d:%d "), L.Key, L.Value);
+				Follows[V.GetValue()] = Known.FindOrAdd(Name, Known.Num());
+			}
+
+			TArray<FMatrix44f> Start; Start.SetNum(Num);
+			TArray<FTransform> Whole; Whole.SetNum(Num);
+			const auto Pose = [&](TFunctionRef<FTransform(int32)> Bone)
+			{
+				for (int32 b = 0; b < Num; ++b) { const int32 Up = Bones.GetRawParentIndex(b); Whole[b] = Up == INDEX_NONE ? Bone(b) : Bone(b) * Whole[Up]; }
+			};
+			Pose([&](int32 b) { return Bones.GetRawRefBonePose()[b]; });
+			for (int32 b = 0; b < Num; ++b) Start[b] = FMatrix44f(Whole[b].ToMatrixWithScale().Inverse());
+			for (const UAnimSequence* Clip : Clips)
+			{
+				if (!Clip || !Clip->GetSkeleton()) continue;
+				const FReferenceSkeleton& Theirs = Clip->GetSkeleton()->GetReferenceSkeleton();
+				const int32 Steps = FMath::Clamp(FMath::CeilToInt32(Clip->GetPlayLength() / .1), 6, 24);
+				for (int32 n = 0; n < Steps; ++n)
+				{
+					const FAnimExtractContext When(Clip->GetPlayLength() * n / (Steps - 1));
+					Pose([&](int32 b)
+					{
+						FTransform T = Bones.GetRawRefBonePose()[b];
+						if (const int32 There = Theirs.FindRawBoneIndex(Bones.GetBoneName(b)); There != INDEX_NONE) Clip->GetBoneTransform(T, FSkeletonPoseBoneIndex(There), When, true);
+						return T;
+					});
+					TArray<FMatrix44f> Go; Go.SetNum(Num);
+					for (int32 b = 0; b < Num; ++b) Go[b] = Start[b] * FMatrix44f(Whole[b].ToMatrixWithScale());
+					TArray<FVector3f>& Out = At.AddDefaulted_GetRef(); Out.SetNumZeroed(Mesh.Vertices().GetArraySize());
+					for (const FVertexID V : Mesh.Vertices().GetElementIDs())
+					{
+						float All = 0;
+						for (const UE::AnimationCore::FBoneWeight W : Weights.Get(V)) if (const int32 b = BoneOf(W.GetBoneIndex()); b < Num) { Out[V.GetValue()] += FVector3f(Go[b].TransformPosition(Where[V])) * W.GetWeight(); All += W.GetWeight(); }
+						if (All > 0) Out[V.GetValue()] /= All; else Out[V.GetValue()] = Where[V];
+					}
+				}
+			}
+		}
+	};
+
 	/**
 	 * Which triangles nobody can see from outside the model, from any side, because the rest of it is always in the way: the inside of a body, the far end of a pipe, the ground plate of a bolt.
 	 * It looks out from many spots on every triangle in many directions, and one free look is enough to be seen.
+	 * Only: the ones worth asking about, all if it's empty. bQuick: from half as many spots in half as many directions, for another moment of the same model.
 	 * Deep: a triangle this many cm behind the surface still counts as seen, so no gap opens where the lighter surface moves a little.
 	 */
-	TBitArray<> Unseen(const FShape& Shape, float Deep)
+	TBitArray<> Unseen(const FShape& Shape, float Deep, const TBitArray<>& Only = {}, bool bQuick = false)
 	{
 		const TArray<FShape::FFlat>& All = Shape.All; const TArray<int32>& Real = Shape.Real;
-		constexpr int32 Ways = 384;
+		constexpr int32 Most = 384;
+		const int32 Ways = bQuick ? Most / 2 : Most;
 		TArray<uint8> Hidden; Hidden.SetNumZeroed(All.Num());
 		ParallelFor(Real.Num(), [&](int32 Index)
 		{
 			const int32 Me = Real[Index]; const FShape::FFlat& T = All[Me];
+			if (!Only.IsEmpty() && !Only[Me]) return;
 			// What was in the way last time is often in the way again.
-			TArray<int32, TInlineAllocator<Ways>> Last; Last.Init(INDEX_NONE, Ways);
-			const int32 Spots = FMath::Clamp(FMath::CeilToInt32(T.Size / 1.5), 6, 96);
+			TArray<int32, TInlineAllocator<Most>> Last; Last.Init(INDEX_NONE, Ways);
+			const int32 Spots = FMath::Clamp(FMath::CeilToInt32(T.Size / 1.5), 6, 96) / (bQuick ? 2 : 1);
 			for (int32 s = 0; s < Spots * 2; ++s)
 			{
 				double A = FMath::Frac(.5 + (s / 2) * .7548776662466927), B = FMath::Frac(.5 + (s / 2) * .5698402909980532);
@@ -206,7 +280,7 @@ namespace
 	struct FThinner
 	{
 		/** One point in space that moves with certain bones. Parts that touch but move apart are two. */
-		struct FPoint { FVector3f At; FVector2f AB, W, C; TArray<int32> Tris; float Edge = 0; int32 Turn = 0; bool bGone = false; };
+		struct FPoint { FVector3f At; FVector2f AB, W, C; TArray<int32> Tris; float Edge = 0; int32 Turn = 0; bool bGone = false; FVertexID Was; };
 		/** A point as one triangle paints and lights it. */
 		struct FCorner { int32 Point; FVector2f Paint; FVector3f Out; FVertexInstanceID Was; };
 		struct FTri { FIntVector3 C; int32 Id, Slot, Group; TArray<int32> Marks; bool bGone = false; };
@@ -227,14 +301,20 @@ namespace
 		float Most = 0;
 		/** From here on nobody sees any more whether a stripe is whole. */
 		static constexpr float Fine = 1.f;
-		float RoomShare(const FMark& M) const { return Most < Fine && M.Room < Most ? Most / M.Room : 1.f; }
+		/** And from here on whether a picture that lies flat on something, less than 2.5 mm above it, has sunk into it. */
+		float Flush = Fine;
+		bool bMatters(const FMark& M) const { return Most < Fine || (Most < Flush && M.Room < .1f); }
+		float RoomShare(const FMark& M) const { return M.Room < Most && bMatters(M) ? Most / M.Room : 1.f; }
+
+		/** Where every point is in each moment of the model's moves, one moment after the other. Empty for models without bones. */
+		TArray<TArray<FVector3f>> Moved;
 
 		int32 PointOf(int32 Corner) const { return Corners[Corner].Point; }
 		const FVector3f& At(int32 Corner) const { return Points[PointOf(Corner)].At; }
 		int32 SideOf(const FTri& T, int32 Point) const { for (int32 k = 0; k < 3; ++k) if (PointOf(T.C[k]) == Point) return k; return INDEX_NONE; }
 		FVector3f Facing(const FIntVector3& C) const { return (At(C[1]) - At(C[0])) ^ (At(C[2]) - At(C[0])); }
 
-		bool Read(const FMeshDescription& Mesh, bool bStiff, const TBitArray<>& Skip)
+		bool Read(const FMeshDescription& Mesh, bool bStiff, const TBitArray<>& Skip, const FMoves* Moves = nullptr)
 		{
 			const FStaticMeshConstAttributes Attr(Mesh);
 			const auto Where = Attr.GetVertexPositions();
@@ -253,11 +333,12 @@ namespace
 			const auto CornerOf = [&](FVertexInstanceID V)
 			{
 				const auto Map = [&](int32 k) { return k < Num && !bStiff ? Maps.Get(V, k) : FVector2f::ZeroVector; };
-				const FKey Key{ Where[Mesh.GetVertexInstanceVertex(V)], Map(1), Map(2), Map(3) };
+				const FVertexID Id = Mesh.GetVertexInstanceVertex(V);
+				const FKey Key{ Where[Id], Moves ? FVector2f(float(Moves->Follows[Id.GetValue()]), 0) : Map(1), Map(2), Map(3) };
 				const uint32 Hash = HashCombine(HashCombine(GetTypeHash(Key.P), GetTypeHash(Key.A)), HashCombine(GetTypeHash(Key.B), GetTypeHash(Key.C)));
 				int32 Point = INDEX_NONE;
 				for (auto It = KnownPoints.CreateConstKeyIterator(Hash); It && Point == INDEX_NONE; ++It) { const FPoint& P = Points[It.Value()]; if (FKey{ P.At, P.AB, P.W, P.C } == Key) Point = It.Value(); }
-				if (Point == INDEX_NONE) { Point = Points.Add({ Key.P, Key.A, Key.B, Key.C }); KnownPoints.Add(Hash, Point); }
+				if (Point == INDEX_NONE) { Point = Points.Add({ Key.P, Key.A, Key.B, Key.C }); KnownPoints.Add(Hash, Point); Points[Point].Was = Id; }
 				const FVector2f Paint = Num ? Maps.Get(V, 0) : FVector2f::ZeroVector; const FVector3f N = Out[V].GetSafeNormal();
 				const uint32 Again = HashCombine(GetTypeHash(Point), GetTypeHash(Paint));
 				for (auto It = KnownCorners.CreateConstKeyIterator(Again); It; ++It) { const FCorner& C = Corners[It.Value()]; if (C.Point == Point && C.Paint == Paint && (C.Out | N) > .9995f) return It.Value(); }
@@ -277,6 +358,7 @@ namespace
 				const int32 Index = Tris.Add(MoveTemp(T));
 				for (int32 k = 0; k < 3; ++k) Points[PointOf(Tris[Index].C[k])].Tris.Add(Index);
 			}
+			if (Moves) for (const TArray<FVector3f>& Then : Moves->At) { TArray<FVector3f>& M = Moved.AddDefaulted_GetRef(); M.Reserve(Points.Num()); for (const FPoint& P : Points) M.Add(Then[P.Was.GetValue()]); }
 			Left = Tris.Num();
 			TSet<int32> Marked;
 			for (FTri& T : Tris)
@@ -354,7 +436,7 @@ namespace
 		{
 			if (M.Corner == INDEX_NONE)
 			{
-				if (Most >= Fine && M.Wide == 0) return 0.f;
+				if (M.Wide == 0 && !bMatters(M)) return 0.f;
 				const FVector3f S = Closest(M.At, At(C[0]), At(C[1]), At(C[2]));
 				const float Away = FVector3f::Dist(M.At, At(C[0]) * S.X + At(C[1]) * S.Y + At(C[2]) * S.Z) * RoomShare(M);
 				if (M.Wide == 0) return Away;
@@ -367,6 +449,7 @@ namespace
 			const auto Mix = [&](auto Get) { return Get(C[0]) * S.X + Get(C[1]) * S.Y + Get(C[2]) * S.Z; };
 			float Off = FVector3f::Dist(P.At, Mix([&](int32 k) { return At(k); })) * RoomShare(M);
 			Off = FMath::Max(Off, FVector2f::Distance(Old.Paint, Mix([&](int32 k) { return Corners[k].Paint; })) * M.Stretch * .5f);
+			for (const TArray<FVector3f>& Then : Moved) Off = FMath::Max(Off, FVector3f::Dist(Then[Old.Point], Mix([&](int32 k) { return Then[PointOf(k)]; })));
 			const FVector3f N = Mix([&](int32 k) { return Corners[k].Out; }).GetSafeNormal();
 			Off = FMath::Max(Off, FMath::Acos(FMath::Clamp(N | Old.Out, -1.f, 1.f)) * Long * (bKeepOwn ? .25f : .1f)); // cars shine
 			const float Bones[] = { P.AB.X, P.AB.Y, P.C.X };
@@ -584,6 +667,42 @@ namespace
 				Out.CreateTriangle(Groups[T.Slot], Three);
 			}
 		}
+
+		/** The same for a model with bones. Out starts as the full model, so that bones and everything else a point carries stay as they are. */
+		void WriteBones(FMeshDescription& Out, float Stop) const
+		{
+			const TArray<FVector3f> Belly = Bellies(Stop < Fine ? 0.f : Stop * .5f);
+			TArray<FPolygonID> Before;
+			for (const FPolygonID P : Out.Polygons().GetElementIDs()) Before.Add(P);
+			FSkeletalMeshAttributes To(Out);
+			const int32 Maps = To.GetVertexInstanceUVs().GetNumChannels();
+			TMap<int32, FVertexInstanceID> NewCorners;
+			TSet<int32> Placed;
+			for (const FTri& T : Tris)
+			{
+				if (T.bGone) continue;
+				FVertexInstanceID Three[3];
+				for (int32 k = 0; k < 3; ++k)
+				{
+					if (const FVertexInstanceID* Known = NewCorners.Find(T.C[k])) { Three[k] = *Known; continue; }
+					const FCorner& C = Corners[T.C[k]];
+					const FVertexID V = Points[C.Point].Was;
+					bool bPlaced = false; Placed.Add(C.Point, &bPlaced);
+					if (!bPlaced) To.GetVertexPositions()[V] = Points[C.Point].At + Belly[C.Point];
+					const FVertexInstanceID N = Out.CreateVertexInstance(V);
+					To.GetVertexInstanceNormals()[N] = C.Out;
+					To.GetVertexInstanceTangents()[N] = To.GetVertexInstanceTangents()[C.Was];
+					To.GetVertexInstanceBinormalSigns()[N] = To.GetVertexInstanceBinormalSigns()[C.Was];
+					To.GetVertexInstanceColors()[N] = To.GetVertexInstanceColors()[C.Was];
+					for (int32 m = 0; m < Maps; ++m) To.GetVertexInstanceUVs().Set(N, m, m == 0 ? C.Paint : To.GetVertexInstanceUVs().Get(C.Was, m));
+					Three[k] = NewCorners.Add(T.C[k], N);
+				}
+				Out.CreateTriangle(FPolygonGroupID(T.Slot), Three);
+			}
+			Out.DeletePolygons(Before);
+			FElementIDRemappings Same;
+			Out.Compact(Same);
+		}
 	};
 }
 #endif
@@ -600,7 +719,11 @@ TArray<int32> ULighterTools::Lighten(UStaticMesh* Mesh, const TArray<float>& Off
 	TUniquePtr<FShape> Shape;
 	if (bStiff)
 	{
-		Shape = MakeUnique<FShape>(Full, *Mesh);
+		Shape = MakeUnique<FShape>(Full, [Mesh](FName Slot) -> const UMaterialInterface*
+		{
+			const FStaticMaterial* Look = Mesh->GetStaticMaterials().FindByPredicate([Slot](const FStaticMaterial& M) { return M.ImportedMaterialSlotName == Slot; });
+			return Look ? Look->MaterialInterface.Get() : nullptr;
+		});
 		Skip = Unseen(*Shape, .5f);
 		UE_LOG(LogTemp, Display, TEXT("WB: %s: nobody can see %d of %d triangles"), *Mesh->GetName(), Skip.CountSetBits(), Full.Triangles().Num());
 	}
@@ -649,6 +772,72 @@ TArray<int32> ULighterTools::Lighten(UStaticMesh* Mesh, const TArray<float>& Off
 	Mesh->GetOriginalSectionInfoMap().CopyFrom(Mesh->GetSectionInfoMap());
 	Mesh->Build(true);
 	Mesh->PostEditChange();
+	Mesh->MarkPackageDirty();
+#endif
+	return Out;
+}
+
+TArray<int32> ULighterTools::LightenPerson(USkeletalMesh* Mesh, const TArray<UAnimSequence*>& Clips, const TArray<float>& Off, float Dots)
+{
+	TArray<int32> Out;
+#if WITH_EDITOR
+	FMeshDescription Full;
+	if (!Mesh || !Mesh->CloneMeshDescription(0, Full) || Clips.IsEmpty()) return Out;
+	const FMoves Moves(Full, *Mesh, Clips);
+	if (Moves.At.IsEmpty()) return Out;
+	const auto PaintOf = [Mesh](FName Slot) -> const UMaterialInterface*
+	{
+		const TArray<FSkeletalMaterial>& Looks = Mesh->GetMaterials();
+		const FSkeletalMaterial* Look = Looks.FindByPredicate([Slot](const FSkeletalMaterial& M) { return M.ImportedMaterialSlotName == Slot || M.MaterialSlotName == Slot; });
+		return Look ? Look->MaterialInterface.Get() : Looks.Num() == 1 ? Looks[0].MaterialInterface.Get() : nullptr;
+	};
+	// Left out is only what is hidden all the time, whatever the arms and legs do.
+	TBitArray<> Skip;
+	constexpr int32 Looks = 10;
+	for (int32 n = 0; n < Looks; ++n)
+	{
+		// The first and the last moment of a loop are the same, so the middle comes early.
+		Skip = Unseen(FShape(Full, PaintOf, Moves.At[(n * 3 % Looks) * (Moves.At.Num() - 1) / (Looks - 1)]), .5f, Skip, n > 1);
+	}
+	UE_LOG(LogTemp, Display, TEXT("WB: %s: nobody can see %d of %d triangles in %d moments"), *Mesh->GetPathName(), Skip.CountSetBits(), Full.Triangles().Num(), Moves.At.Num());
+	FThinner Work;
+	Work.Flush = 2.5f; // a badge or a pair of glasses is most of what somebody looks like from 30 m away
+	if (!Work.Read(Full, true, Skip, &Moves)) return Out;
+	Work.Layers(FShape(Full, PaintOf));
+
+	FScopedSkeletalMeshPostEditChange Whole(Mesh);
+	Mesh->PreEditChange(nullptr);
+	Mesh->Modify();
+	FSkeletalMeshModel* Models = Mesh->GetImportedModel();
+	while (Models->LODModels.Num() > 1) Models->LODModels.RemoveAt(Models->LODModels.Num() - 1);
+	Mesh->SetNumSourceModels(1);
+	Out.Add(Full.Triangles().Num());
+	const float Radius = float(Mesh->GetBounds().SphereRadius);
+	const FSkeletalMeshBuildSettings Same = Mesh->GetLODInfo(0)->BuildSettings;
+	float Before = 8.f;
+	for (const float Cm : Off)
+	{
+		Work.Thin(Cm);
+		if (Work.Left < Few) break;
+		if (Work.Left > Out.Last() * (1.f - Worth)) continue;
+		FMeshDescription Lighter = Full;
+		Work.WriteBones(Lighter, Cm);
+		const int32 Count = Lighter.Triangles().Num();
+		const int32 Lod = Models->LODModels.Num();
+		FSkeletalMeshLODInfo& Info = Mesh->AddSourceModel(false);
+		Info.BuildSettings = Same;
+		Info.BuildSettings.bRecomputeNormals = false;
+		Info.ReductionSettings.NumOfTrianglesPercentage = Info.ReductionSettings.NumOfVertPercentage = 1.f;
+		Info.ReductionSettings.MaxDeviationPercentage = 0.f;
+		// On a screen 1440 dots high, so many cm are so many dots from where the whole model is this much of its height.
+		Before = FMath::Min(2.f * Radius * Dots / (Cm * 1440.f), Before * .95f);
+		Info.ScreenSize = Before;
+		Info.LODHysteresis = Before * .05f;
+		Models->LODModels.Add(new FSkeletalMeshLODModel);
+		Mesh->CreateMeshDescription(Lod, MoveTemp(Lighter));
+		Mesh->CommitMeshDescription(Lod);
+		Out.Add(Count);
+	}
 	Mesh->MarkPackageDirty();
 #endif
 	return Out;

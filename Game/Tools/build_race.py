@@ -185,6 +185,7 @@ def make_rivals():
     for r in riders:
         import_skinned('race_rivals', r, f'{RACE}/Riders/{r[:-6]}', 'Rider', ('Ride', 'Wipeout'))
         share(EAL.load_asset(f'{RACE}/Riders/{r[:-6]}/Rider'), look[r[:-6]], r)
+        lighten_models.lighten_person(f'{RACE}/Riders/{r[:-6]}')
     say('rivals', len(riders), 'riders', len(rest), 'vehicle parts', {k: list(v) for k, v in look.items()})
 
 
