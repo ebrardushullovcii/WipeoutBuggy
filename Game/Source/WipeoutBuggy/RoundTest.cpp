@@ -125,6 +125,15 @@ void ARoundTest::StartRound()
 	WaveTankWas = 1.f;
 	bGoal = bRepair = bCrowdOut = bDrifting = bBoosting = false;
 	WaveRows.Reset(); Frames.Reset();
+	// Cheats from somebody's F1 file make rounds that can't be compared with others, so robots play without them. The file stays as it is: a test never writes it.
+	F1Lines.Reset();
+	if (UTunePanel* F1 = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr)
+	{
+		for (const FName Key : { FName("EndlessHealth"), FName("EndlessBoost") })
+			if (const FString Was = F1->PutBack(Key); !Was.IsEmpty()) { CheatsOff.AddUnique(Was); UE_LOG(LogTemp, Display, TEXT("RoundTest: the F1 file has '%s'. Off while robots play, the file stays as it is"), *Was); }
+		for (const FTuneDifference& D : F1->Differences()) F1Lines.Add(D.Page + TEXT(": ") + D.Name + TEXT(" = ") + D.Text);
+		if (F1Lines.Num()) UE_LOG(LogTemp, Display, TEXT("RoundTest: %d lines of the F1 menu differ from the game's own: %s"), F1Lines.Num(), *FString::Join(F1Lines, TEXT("; ")));
+	}
 	Round->bEndlessHealth = false;
 	PhotoAt.Reset(); NextPhoto = Above = 0; Brought.Reset();
 	if (Files.IsValidIndex(Index)) { if (!Bring(Files[Index])) return; }
@@ -1074,6 +1083,9 @@ void ARoundTest::EndRound(const TCHAR* Why)
 	R->SetNumberField(TEXT("car"), R1(Round->CarHealth()));
 	R->SetNumberField(TEXT("kills"), N.Kills);
 	R->SetNumberField(TEXT("peak"), N.Peak);
+	// Every line of the F1 menu that differed from the game's own value while this round ran, and the cheats this run switched off before it.
+	const auto Texts = [](const TArray<FString>& L) { TArray<TSharedPtr<FJsonValue>> Out; for (const FString& S : L) Out.Add(MakeShared<FJsonValueString>(S)); return Out; };
+	R->SetArrayField(TEXT("f1"), Texts(F1Lines)); R->SetArrayField(TEXT("f1_off"), Texts(CheatsOff));
 	TArray<TSharedPtr<FJsonValue>> Crowded; // wave, seconds, surfers within 40 m, share of the time with fewer than 10 of them, everybody on the map, the biggest crowd in a square of 60 m, how far away it is, the most within 40 m at one moment and longest spell below 10 in seconds
 	for (const TPair<int32, FAround>& A : Around)
 	{

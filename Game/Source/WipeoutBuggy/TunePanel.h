@@ -87,6 +87,8 @@ public:
 	int32 Version = 0;
 	/** Every line that differs from its default right now, for the records of rounds and problems. */
 	TArray<FTuneDifference> Differences() const;
+	/** For robots that play: puts one line, by its key, back to the game's own value until the game closes. Nothing is saved, because a test never writes the player's file. Returns the line as the reports name it if it was changed, or nothing. */
+	FString PutBack(FName Key);
 	/** Told whenever somebody changes a line or presses Enter on it, with the names of the page and the line. */
 	TFunction<void(const FString&, const FString&)> OnUsed;
 

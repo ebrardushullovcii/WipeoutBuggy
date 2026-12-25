@@ -265,7 +265,9 @@ New and fully upgraded cars have fixed numbers from `data/cars.csv`. Only today'
 
 "What costs speed" also has two switches for effects: balls and beams with only as many triangles as their size on the screen needs (on), and tornadoes from towers in one spinning piece instead of 26 balls (on).
 
-Everything is saved by itself in `%LOCALAPPDATA%\WipeoutBuggy\Saved\DrivingTune.json`. That's outside the game's folder, so a new version never touches it. Test drives ignore the file.
+Everything is saved by itself in `%LOCALAPPDATA%\WipeoutBuggy\Saved\DrivingTune.json`. That's outside the game's folder, so a new version never touches it. Test drives ignore the file, unless they get a copy with `-TuneFile=`, and they never write it.
+
+Robot rounds (`-RoundTest=`) play without the two cheats even then: "Health never runs out" and "Endless boost" go off when a round starts, only in memory, so rounds of two versions can be compared. Each round's report in `Saved/RoundTests/<tag>.json` lists under `f1` every line that differed from the game's own value while it ran, and under `f1_off` the cheats that the file had on.
 
 **Adding a page or a line:** see the example at the top of `Game/Source/WipeoutBuggy/TuneMenu.h`. A page can live in any .cpp file.
 
