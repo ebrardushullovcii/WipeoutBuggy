@@ -1,0 +1,76 @@
+# Seeded reproducer cases from PR #389 (Every Tower Alone) for tower upgrade regressions fixed in code.
+# Run with: python3 harness/harness.py run harness/scenarios/fix-tower-upgrade-regressions.txt
+# All variants run at 120 FPS on Coast (Medium) with an idle car beside the tank (place: 32 96 0).
+name: Tower upgrade regressions (before/after)
+map: Coast
+difficulty: Medium
+fps: 120
+player: idle
+xp: 0
+drop: PersonalWave
+place: 32 96 0
+rounds: 1
+seed: 1
+
+# 1. WaterCannon 0/5 -> 0/6 (Boss Melter dropped T4 Boiling water burn against RubberSurfer)
+[WaterCannon_0_5_Rubber]
+waves: 6-6
+seconds: 42
+set: rules.NonstopFirstSeconds = 0.5
+wave 6: 1 Surfer in groups of 1 on road 1 from 99 over 1
+in wave 6 after 0.5: enemies 16 RubberSurfer on road 1 at 212 health 1.05
+in wave 6 after 6.5: enemies 16 RubberSurfer on road 1 at 212 health 1.05
+in wave 6 after 12.5: enemies 16 RubberSurfer on road 1 at 212 health 1.05
+in wave 6 after 18.5: enemies 16 RubberSurfer on road 1 at 212 health 1.05
+in wave 6 after 24.5: enemies 16 RubberSurfer on road 1 at 212 health 1.05
+in wave 6 after 30.5: enemies 16 RubberSurfer on road 1 at 212 health 1.05
+tower: WaterCannon 0/5 on square 11
+
+[WaterCannon_0_6_Rubber]
+waves: 6-6
+seconds: 42
+set: rules.NonstopFirstSeconds = 0.5
+wave 6: 1 Surfer in groups of 1 on road 1 from 99 over 1
+in wave 6 after 0.5: enemies 16 RubberSurfer on road 1 at 212 health 1.05
+in wave 6 after 6.5: enemies 16 RubberSurfer on road 1 at 212 health 1.05
+in wave 6 after 12.5: enemies 16 RubberSurfer on road 1 at 212 health 1.05
+in wave 6 after 18.5: enemies 16 RubberSurfer on road 1 at 212 health 1.05
+in wave 6 after 24.5: enemies 16 RubberSurfer on road 1 at 212 health 1.05
+in wave 6 after 30.5: enemies 16 RubberSurfer on road 1 at 212 health 1.05
+tower: WaterCannon 0/6 on square 11
+
+# 2. ShirtCannon 5/0 -> 6/0 (Home Game converted all foes in Wave 1, leaving nobody to fight)
+[ShirtCannon_5_0_Real]
+waves: all
+tower: ShirtCannon 5/0 on square 12
+
+[ShirtCannon_6_0_Real]
+waves: all
+tower: ShirtCannon 6/0 on square 12
+
+# 3. HermitCrab 0/5 -> 0/6 (Worldwide Shipping froze all 3 flatmates and abandoned landing crowd)
+[HermitCrab_0_5_Real]
+waves: all
+tower: HermitCrab 0/5 on square 12
+
+[HermitCrab_0_6_Real]
+waves: all
+tower: HermitCrab 0/6 on square 12
+
+# 4. HermitCrab 5/0 -> 6/0 (Grand Hotel froze movement and slams for 4.5 s every check-in)
+[HermitCrab_5_0_Real]
+waves: all
+tower: HermitCrab 5/0 on square 12
+
+[HermitCrab_6_0_Real]
+waves: all
+tower: HermitCrab 6/0 on square 12
+
+# 5. Signpost 5/0 -> 6/0 (Spaghetti Junction scattered each surfer on a random circle and broke clusters)
+[Signpost_5_0_Real]
+waves: all
+tower: Signpost 5/0 on square 12
+
+[Signpost_6_0_Real]
+waves: all
+tower: Signpost 6/0 on square 12

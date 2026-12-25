@@ -439,17 +439,20 @@ private:
 
 	void Knot()
 	{
-		const float Seconds = T.Stat("KnotSeconds"), Wide = Cm("LapRadius", 5.f);
+		const float Seconds = T.Stat("KnotSeconds");
 		TArray<FSurfer*> Who = C->Gather(Here(), Cm("KnotRadius"));
-		Who.RemoveAll([this](const FSurfer* S) { return !OnFoot(*S) || S->Info->bBoss || S->Info->bFlies || S->Info->bHuntsCar || S->Lure || !ACrowd::IsWalking(*S) || TripsOf(R).On.Contains(S->Id); });
+		Who.RemoveAll([this](const FSurfer* S) { return !OnFoot(*S) || S->Info->bBoss || S->Info->bFlies || S->Info->bHuntsCar || S->Lure || !ACrowd::IsWalking(*S) || TripsOf(R).On.Contains(S->Id) || DistTank(R, S->Flat()) <= NoTalk; });
 		if (Who.IsEmpty()) return;
-		const TSharedPtr<FGroup> G = Gathered(T.GetActorLocation(), FVector2f(1, 0), 0.f, Seconds, Who);
+		FVector2f Mid = FVector2f::ZeroVector;
+		for (const FSurfer* S : Who) Mid += S->Flat();
+		Mid /= float(Who.Num());
+		const FVector Mid3(Mid.X, Mid.Y, C->Ground(Mid, T.GetActorLocation().Z + 300.f));
+		FVector2f Dir(1, 0);
+		float Far = 0.f;
+		if (!Choose(Mid3, Cm("PointLength") * FNorbert::Length / 100.f, Dir, Far)) Far = 0.f;
+		const TSharedPtr<FGroup> G = Gathered(Mid3, Dir, Far, Seconds, Who);
 		G->Ends = Now(); // no sign for this one
-		for (FSurfer* S : Who)
-		{
-			const float Q = T.Dice.FRandRange(0.f, 2.f * PI);
-			Go(*S, G, S->Flat() - FVector2f(FMath::Cos(Q), FMath::Sin(Q)) * Wide, 0);
-		}
+		for (int32 i = 0; i < Who.Num(); ++i) Go(*Who[i], G, Mid, i);
 		Play("Explain"); R.Noise("NorbertKnot", T.GetActorLocation(), 1.4f);
 		R.Fx()->Ring(T.GetActorLocation(), Cm("KnotRadius"), Green, 0.8f);
 	}
