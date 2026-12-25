@@ -1,8 +1,8 @@
 # Compiles the game's C++ against the headless harness, plays two scenarios to the end, and checks the data tables.
 # Runs on GitHub's free standard Linux machines with read-only permissions and no secrets.
 #
-# One machine builds. Four more then test side by side with what it built: "tests", "smoke" and the two halves of
-# "play". "check" at the end is green only when every one of them is, so that is still the one name to look at.
+# One machine builds. Five more then test side by side with what it built: "tests", "smoke", "flyers" and the two
+# halves of "play". "check" at the end is green only when every one of them is, so that is still the one name to look at.
 name: Build and play check
 
 on:
@@ -167,6 +167,9 @@ jobs:
       - name: Test that the gentler first hour never changes a save that wasn't empty
         run: python3 harness/harness.py firsthour
 
+      - name: Test the tip before the first flyers and how the game reads which towers hit them
+        run: python3 harness/harness.py flyers
+
       - name: Test high-risk gameplay systems (rewards, saves, merges, bosses, tow, finds)
         run: python3 harness/harness.py risk
 
@@ -186,6 +189,19 @@ jobs:
       - *runs
       - name: Verify every Ready tower, merged tower, weapon, super weapon, item, and boss works
         run: python3 harness/smoke_check.py
+
+  # About two minutes of rounds, on a machine of its own so that no other part waits for them.
+  flyers:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - *fetch
+      - *map
+      - *play
+      - *runs
+      - name: Set every tower on every path, and every car weapon, against kite surfers and compare with data/tower_flyers.csv
+        run: python3 harness/flyer_check.py
 
   # The longest scenario, half of its variants on each machine. Their seeds and rounds are the same as in one piece.
   play:
@@ -208,7 +224,7 @@ jobs:
 
   # Green only when every machine above was. A part that failed, was stopped or never ran makes this one red.
   check:
-    needs: [build, tests, smoke, play]
+    needs: [build, tests, smoke, flyers, play]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 2
@@ -217,7 +233,7 @@ jobs:
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
-          echo "build, tests, smoke, play: $RESULTS"
+          echo "build, tests, smoke, flyers, play: $RESULTS"
           for r in $RESULTS; do
             if [ "$r" != success ]; then echo "A part of the check did not pass." >&2; exit 1; fi
           done

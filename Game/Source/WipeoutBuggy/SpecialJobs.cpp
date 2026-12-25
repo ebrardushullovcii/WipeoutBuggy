@@ -476,8 +476,8 @@ bool FSpecialEnemies::MoveSinger(FSurfer& S, FJob& J, float Dt, const FVector2f&
 		ATowerActor* Best = nullptr;
 		for (ATowerActor* T : Round->AllTowers())
 		{
-			if (T && MergedTowers::Whole(*Round, *T)) continue; // she sings to the whole tower
-			const double D = T ? FVector::DistSquared2D(T->GetActorLocation(), S.Pos) : 1e18;
+			if (!T || MergedTowers::Whole(*Round, *T)) continue; // she sings to the whole tower
+			const double D = FVector::DistSquared2D(T->GetActorLocation(), S.Pos);
 			if (D < Least && CanSleep(*T)) { Least = D; Best = T; }
 		}
 		if (!Best) return false;

@@ -166,7 +166,7 @@ def main():
         import random_player
         sys.exit(random_player.main(sys.argv[2:], sys.modules[__name__]))
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument("what", choices=["build", "run", "show", "draw", "real", "mixes", "names", "saves", "mechanics", "risk", "firsthour", "random"])
+    a.add_argument("what", choices=["build", "run", "show", "draw", "real", "mixes", "names", "saves", "mechanics", "risk", "firsthour", "flyers", "random"])
     a.add_argument("files", nargs="*")
     a.add_argument("-n", "--rounds", type=int, help="how many rounds for each variant, instead of what the file says")
     a.add_argument("-j", "--workers", type=int, default=os.cpu_count() or 2)
@@ -177,6 +177,7 @@ def main():
     a.add_argument("-w", "--waves", action="store_true", help="also wave by wave")
     a.add_argument("--json", metavar="FILE", help="the numbers as a file")
     a.add_argument("--results", nargs="+", metavar="FILE", help="real: reports from the real game to compare with")
+    a.add_argument("--together", action="store_true", help="real: one start of the game for all variants that share their tables, robot and time")
     m = a.add_argument_group("mixes")
     m.add_argument("--name", default="now", help="one name for each version of the numbers")
     m.add_argument("--data", type=Path, help="a folder with other tables than the ones in data/")
@@ -208,6 +209,9 @@ def main():
             sys.exit(r.returncode)
         if o.what == "mechanics":
             r = subprocess.run([str(BUILD / "play"), "mechanics", str(REPO), str(maps())])
+            sys.exit(r.returncode)
+        if o.what == "flyers":
+            r = subprocess.run([str(BUILD / "play"), "flyers", str(REPO), str(maps())])
             sys.exit(r.returncode)
         if o.what == "firsthour":
             r = subprocess.run([str(BUILD / "play"), "firsthour", str(REPO), str(maps())])

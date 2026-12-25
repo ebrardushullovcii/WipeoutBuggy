@@ -47,6 +47,7 @@ What's decided and what's a suggestion stands at the top of each one.
 | [endless.md](endless.md) | Endless mode and its silly reactions |
 | [first-round.md](first-round.md) | The first round for a new player |
 | [first-hour.md](first-hour.md) | A gentler first hour for new saves: a short first round and new towers a few at a time. Built and switched off |
+| [flyers.md](flyers.md) | Which towers hit flying surfers, the kite symbol that shows it, the tip before the first flyers, and the check that keeps the table true |
 | [car-upgrades.md](car-upgrades.md) | How weak a brand new car is, and what every garage level gives, for the buggy and the motorcycle |
 | [progression.md](progression.md) | What opens when in the first 10 hours |
 | [storm-tide.md](storm-tide.md) | The coast's big event |
@@ -89,6 +90,7 @@ What other games, players and tests show, with sources. **Nothing in here is dec
 | [balance-proposal.md](balance-proposal.md) | The balancing of 23 December: half a page in plain words, how it plays now, what changed and why, and what's still open |
 | [balance-goals.md](balance-goals.md) | Who should win how often and how a round should feel, as numbers the simulation checks. Suggested by agents, 23 December |
 | [harness.md](harness.md) | Playing hundreds of whole rounds of the real game's code without Unreal, from small scenario files. Built by agents on 23 December |
+| [real-game-scenes.md](real-game-scenes.md) | Scenes the real game and the harness play the same way, with the harness's numbers: ten weapons, all towers, a boss wave and a wave of special enemies. For the PC to play and compare |
 | [weapon-strength.md](weapon-strength.md) | Why the whale was too big and too strong, what changed, and which other weapons are too much |
 | [driving-cameras.md](driving-cameras.md) | The three cameras for driving in a round: how they work, what they never change, and how to test them |
 | [calm-screen.md](calm-screen.md) | Few signs while driving: which one comes when, in a round and in a race, and how to get all of them back |
@@ -182,3 +184,4 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | [findings/harness-missing-assets.md](findings/harness-missing-assets.md) | Audit of missing-asset traps in the headless harness (`crowd.json`, `wildlife.json`, `merged.json`, `items.json`, `DoesPackageExist`), harness-only fixes, runtime error reporting, CI smoke check, and PR #387/#389 verdicts and reruns on `d7909de9` |
 | [findings/static-check.md](findings/static-check.md) | Static analysis of all 347 harness TUs (`clang++`, `g++`, `cppcheck`, `clang-tidy` bugprone/performance/clang-analyzer): 0 provable gameplay bugs, ranked report-only defensive issues, stand-in noise breakdown, one-command runner/config (`harness/static_check.py`), and zero-flood CI recommendations |
 | [findings/threading.md](findings/threading.md) | Threading audit of `Game/Source/WipeoutBuggy` and `harness/`: complete off-thread inventory, 9 fixed threading/race/lock-order bugs with 2-thread ThreadSanitizer proofs, 4 report-only Unreal thread-affinity findings, and full-harness TSan coverage |
+| [findings/uneven-frames.md](findings/uneven-frames.md) | Uneven-frame audit (jitter, 50–250 ms loading spikes, 3 s pauses): complete `Dt`-clamp inventory, Unreal `0.4 s` clamp effects, PR #402/#411 fixes, remaining race/driving findings, and seeded scenarios |

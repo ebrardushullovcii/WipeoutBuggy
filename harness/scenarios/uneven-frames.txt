@@ -1,0 +1,55 @@
+name: Uneven frames - defense rounds
+map: Coast
+difficulty: Medium
+waves: 9-9
+player: idle
+loot: off
+rounds: 1
+seed: 1
+fps: 120
+set: rules.NonstopFirstSeconds = 1
+set: enemies.Surfer.CarDamage = 0
+sweep: frames = steady | jitter 8-25 | spike 100-250 every 1 | spike 250 every 0.5 | pause 3 at 10 | pause 3 at 10, unclamped
+
+[GiantFan_Tornado]
+tower: GiantFan 6/0 on square 6
+wave 9: 60 RubberSurfer in groups of 10 on road 1 from 0 over 15
+seconds: 35
+
+[WaterCannon_FastCD]
+tower: WaterCannon 6/0 on square 6
+wave 9: 80 SurferNoodles in groups of 10 on road 1 from 0 over 15
+seconds: 35
+
+[WaterCannon_3_0]
+tower: WaterCannon 3/0 on square 6
+wave 9: 80 SurferNoodles in groups of 10 on road 1 from 0 over 15
+seconds: 35
+
+[Freezer_Storm]
+tower: Freezer 0/6 on square 6
+wave 9: 80 RubberSurfer in groups of 10 on road 1 from 0 over 15
+seconds: 35
+
+[Popcorn_FastCD]
+place: 32 60 90
+effect: FasterFiring 5
+weapon: PopcornCannon 5
+enemies: 80 Surfer near 32 60 health 4000
+wave 9: 1 Surfer in groups of 1 on road 1 from 25 over 1
+seconds: 22
+
+[SawWheels_Evolved]
+place: 32 60 90
+effect: Snacks 1
+weapon: SawWheels 5
+enemies: 80 Surfer near 32 60 health 4000
+wave 9: 1 Surfer in groups of 1 on road 1 from 25 over 1
+seconds: 22
+
+[car_rammer]
+waves: 1-3
+player: rammer
+loot: on
+rounds: 2
+set: enemies.Surfer.CarDamage = 10

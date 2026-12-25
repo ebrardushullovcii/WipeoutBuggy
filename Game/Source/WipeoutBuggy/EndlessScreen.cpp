@@ -395,6 +395,7 @@ void SEndlessScreen::PaintCar(FPainter& P, FVector2f At, FVector2f Size)
 void SEndlessScreen::PaintChoices(FPainter& P, FVector2f At, FVector2f Size)
 {
 	const AEndless* E = Mine();
+	if (!E) return;
 	P.Plate(EPlate::Navy, At, Size);
 	if (Picked.IsNone()) { P.Text(TEXT("Nothing on the car yet"), At + FVector2f(30, 20), EFont::ExtraBold, 30); return; }
 	const TArray<FName> List = E->Choices(Round->Arms()->Load.Effect(Picked) != nullptr);

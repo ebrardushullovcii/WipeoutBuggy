@@ -643,7 +643,8 @@ private:
 
 	void LaunchTomato()
 	{
-		const FVector Target = (TomatoTargetId != INDEX_NONE && C->Find(TomatoTargetId)) ? C->Find(TomatoTargetId)->Pos : TomatoTargetPos;
+		const FSurfer* Aimed = TomatoTargetId != INDEX_NONE ? C->Find(TomatoTargetId) : nullptr;
+		const FVector Target = Aimed ? Aimed->Pos : TomatoTargetPos;
 		if (!TomatoMesh) TomatoMesh = Copy("X_Tomato");
 		bTomatoFlying = true;
 		TomatoFrom = Spot("BP_Hand_R");

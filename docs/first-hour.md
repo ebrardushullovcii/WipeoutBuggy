@@ -48,6 +48,7 @@ Later bursts get spread the same way. The win that brings four stars' worth toda
 ### Who is a new start
 
 - A save becomes a new start when it's empty while the switch is on: no round played, no points, nothing bought, opened or found. That's written into its file as `firstHour`.
+- That holds from the moment the switch is on, also when the F1 menu turns it on after the save was read. The PC found the map's card saying 30 waves before a short round that way, on 25 December, and a test holds it now (`switched_in_f1`).
 - A save that isn't empty never becomes one. Its file gets nothing new in it.
 - **Switched off again,** a new start plays as always: the stars open everything at once, and it keeps what it was given early. If it finishes a round that way, it's a save like any other from then on, also when the switch comes back.
 

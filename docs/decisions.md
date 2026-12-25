@@ -10,6 +10,13 @@ What's decided about the game, and what's still open. Read this before you chang
 
 ## Decided by the owner
 
+### The finale, the look and small things · 25 December 2026, about 14:00 UTC
+
+- **Three small rules are on:** a boss rests 120 seconds after a Royal Flush sent him back (`RoyalFlushRest`), the last 40 surfers of the last wave give up once no boss is left (`LastWaveGivesUp`), and whoever stands 8 seconds where no way leads to the tank comes back (`OutOfReachSeconds`). Each has its F1 line.
+- **Small things go in without asking,** as long as they don't change how the game is played. They get an F1 switch, and the owner judges them while playing. Bigger ones, like how hard Medium is, still need a yes first.
+- **"Look 1" is the look of Ultra:** shadows that keep what stands still, a simpler test for what is hidden, and one step less in the soft shading of corners. About a quarter more frames, with slightly softer shadow edges.
+- **Merged tornadoes without a model stay thin jets,** not the big clouds from before.
+
 ### The tank · 25 December 2026, 01:12 UTC
 
 - **A full tank lasts at least 60 seconds against a crowd.** However many surfers stand at it, together they need that long. Bosses aren't held back. Before, a crowd took half a tank in 16 seconds in the middle lost round, too quick to drive back. The robot wins as often with the rule (29 against 28 of 72 medium rounds), so it changes how a round is lost, not how hard it is. `TankLastsAtLeast` in `rules.csv`, and the F1 page Balance.
@@ -262,6 +269,7 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 - **Big things in front of the camera** (25 December, agent's choice, after the PC's pictures): a tower the camera sits in or looks through from close by shrinks to 35% and grows back when the camera is past, like weapons in the way. Towers still have no wall for the camera. Big map pieces without a wall, like a plane's tail or a line of pennants, turn see-through the way houses do and don't push the camera. Both have a switch on F1's **Camera** page.
 - **A long octopus arm is as thick as one of 9 m** (25 December, agent's choice): at 18 m it was twice as thick and lay across the picture like a pink road. F1, **Driver's view**, has the number.
 - **Balance numbers:** the lists called "My choices, not yours" in [balance.md](balance.md).
+- **The game shows which towers hit flyers** (25 December, asked for by the lead agent after the balance tests, the owner hasn't seen it): a small kite on those towers in the menu and the building view, on the tier that brings it for the Whirlpool and Sublet, and a tip before a round's first flyers when no tower that stands reaches them. The facts are `data/tower_flyers.csv`, checked against the game for every tower and tier. No number of a tower or surfer changed. See [flyers.md](flyers.md).
 - **A gentler first hour, built and switched off** (25 December, agent's choice, the owner hasn't seen it): a brand new save gets a short first round of five waves that pays and brings a tower but no star, something new after each of its first two rounds also when they're lost, at most two new towers or tower spots after one round with the rest after the next ones. Cars keep their prices: the motorcycle at 1,200 will be the first car within 90 minutes. Somebody who loses two whole rounds in a row on Medium or Hard without ever having won gets a tip on the results page that Easy is one click away, at most twice. Only a save that is empty while the switch is on ever changes. Every other save plays exactly as before, and nobody loses anything they have. `FirstHour` in `rules.csv` is 0, and the F1 page **First hour** has the switch and every number. See [first-hour.md](first-hour.md).
 
 ## Still open
@@ -279,11 +287,8 @@ Don't treat a suggestion in another doc as the answer to any of these.
 - Which two items come first, and what they cost. Suggested, and the [plan](road-items.md) is written that way: Grandpa's Nap and an angry goat, each free once per wave. Both can change after playing.
 
 **Surfers out of reach**
-- Whether the rule against surfers out of reach is switched on, and after how many seconds. It's built and off (`OutOfReachSeconds` 0). With it, whoever stands where no way leads to the tank, in the water behind a landing or behind a fence, climbs out at the closest place with a way after that many seconds, or is gone and counts as beaten when land is more than `OutOfReachClimbs` (40 m) away. Bosses always come back. Suggested: 8 seconds. See "Out of reach" in [data/README.md](../data/README.md).
 
 **A finale that ends**
-- Whether a boss gets a rest after the Whirlpool's Royal Flush. Without one, such a whirlpool sends him back to the start of his road every 14 seconds for as long as the round lasts, and the finale took 7 minutes in the robot's rounds. It's built and off (`RoyalFlushRest` 0). Suggested: 120 seconds. It makes that upgrade weaker, so it needs a yes.
-- Whether the last surfers of the last wave give up once no boss is left. Built and off (`LastWaveGivesUp` 0). At 40 the finale is about 40 seconds shorter and no round is won or lost by it. See "A finale that ends" in [data/README.md](../data/README.md).
 
 **Difficulty and progress**
 - Which version of the first minute feels best: a personal wave every 3.5 seconds, or every 5 seconds but harder.

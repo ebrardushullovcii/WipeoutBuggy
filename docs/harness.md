@@ -13,6 +13,8 @@ python3 harness/harness.py run harness/scenarios/first-look.txt
 
 **The save files** have their own tests: `python3 harness/harness.py saves` loads and saves the profile, the round, the settings, the F1 file, the hats and the race times, healthy, damaged, cut short and with a full disk. Each test runs in its own process, so one crash doesn't stop the rest. GitHub's check runs them too. A fix for damaged files must leave a healthy one alone, and three of the tests hold a large healthy save against that.
 
+**Which towers hit flyers** is checked twice: `python3 harness/flyer_check.py` plays every tower and tier against kite surfers and compares with `data/tower_flyers.csv`, and `python3 harness/harness.py flyers` tests the tip. See [flyers.md](flyers.md).
+
 **The gentler first hour** has its own: `python3 harness/harness.py firsthour` checks that a save which wasn't empty never changes (down to the bytes of its file), that the switch can be flipped in the middle of a first round, and what a new start gets. See [first-hour.md](first-hour.md).
 
 **GitHub's check** builds the harness once and then tests on four machines side by side: `tests` (the save tests, the mechanics, the first hour, the risky systems and `first-look`), `smoke` (every tower, weapon, item and boss), and the two halves of `against-unreal` as `play (1)` and `play (2)`. `check` at the end is green only when all of them are, so it stays the one name to look at. A new test goes where it fits, or gets a job of its own in [build-check.yml](../.github/workflows/build-check.yml) when it takes more than a minute. `python3 harness/check_rounds.py out.json` is what fails a scenario there: a round that broke, got stuck or missed a piece of art.
@@ -24,7 +26,7 @@ The first start compiles the game, about two minutes. After that, four cores pla
 | `run file.txt` | Plays it and prints the results. `-n 100` sets the rounds, `-w` adds every wave, `--json out.json` writes the numbers, `--part 2/4` plays only the second quarter of the variants, with the seeds they have in one piece |
 | `show file.txt` | The same results again, without playing |
 | `draw file.txt` | Pictures from above of the key moments, and a film page you can scrub through |
-| `real file.txt` | The same starts as files for the real game, and later the comparison |
+| `real file.txt` | The same starts as files for the real game, and later the comparison. `--together` plays all variants that share their tables in one start of the game |
 | `random` | Plays seeded random rounds across maps and difficulties looking for crashes, stalls and impossible states |
 | `names enemies` | What enemies, towers, weapons, cars and so on are called |
 
@@ -187,6 +189,8 @@ Drives, brakes, pauses, builds (on squares and free spots), upgrades, repairs, m
 That's 40 rounds here against the 8 comparable rounds that exist from Unreal, on an earlier version of 23 December. **Eight are few,** so win rates aren't proven to be equal yet. The two sides can't match shot by shot, because Unreal's physics rounds differently.
 
 **To compare again** on the Mac, or on the PC while the owner isn't playing: `harness.py real harness/scenarios/against-unreal.txt` writes the starts and prints the Unreal command for each variant. Put the reports next to it and run the same line with `--results report-1.json report-2.json ...`.
+
+**Scenes made for this comparison** are in [real-game-scenes.md](real-game-scenes.md): ten weapons and every tower by itself, a boss wave and a wave of special enemies, with the harness's numbers. A start file carries towers, weapons and, with a `place:` line, the car's place. `seconds:` becomes `-RoundSeconds=`. Enemies only reach the real game as a `wave` line, not as `enemies:` or anything in the middle of a round, and the tool says so.
 
 ## Covered
 
