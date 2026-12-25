@@ -84,9 +84,11 @@ public:
 	FString Where() const;
 
 private:
+	friend class FRoundSave;
 	void Decide();
 	void HoldSurfers();
 	void Publish();
+	void ApplyRestored(ARoundGame& InRound);
 	void FindFloaters();
 	void MoveFloaters();
 	int32 NextWave() const;

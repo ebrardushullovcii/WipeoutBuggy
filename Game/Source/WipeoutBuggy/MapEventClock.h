@@ -87,6 +87,7 @@ struct FMapEventClock
 	}
 
 private:
+	friend class FRoundSave;
 	/** Seconds until it begins, counted up, or below zero while nothing is planned. The last wave it was planned for. */
 	float Wait = -1.f;
 	int32 Served = -1;
