@@ -155,7 +155,13 @@ private:
 	/** Writes the old numbers over the new ones, before anything reads them. */
 	void PutBack(const FString& From);
 	void TakeOver(const FGameData& Fresh);
+	struct FTowerStatRows
+	{
+		TArray<int32> Base;
+		TArray<int32> Path[2][6];
+	};
 	TMap<FName, FDataTableFile> Files;
 	TMap<FName, float> Rules;
 	TMap<FName, TArray<FWeaponLevelInfo>> WeaponLevels;
+	TMap<FName, FTowerStatRows> TowerStatRows;
 };

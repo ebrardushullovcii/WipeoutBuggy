@@ -125,6 +125,7 @@ void FGameData::TakeOver(const FGameData& Fresh)
 	for (TPair<FName, TArray<FWeaponLevelInfo>>& W : WeaponLevels)
 		if (const TArray<FWeaponLevelInfo>* N = Fresh.WeaponLevels.Find(W.Key); N && N->Num() == W.Value.Num())
 			for (int32 i = 0; i < N->Num(); ++i) W.Value[i] = (*N)[i];
+	TowerStatRows = Fresh.TowerStatRows;
 }
 
 bool FGameData::Load(const FString& From)
@@ -202,6 +203,25 @@ bool FGameData::Load(const FString& From)
 	TankLooks.Sort([](const auto& A, const auto& B) { return A.Value > B.Value; });
 	MergedTowers::AddTo(Files["merged_towers"], Towers); // after the towers they are made of
 	AFinds::AddData(Files, Towers);
+	TowerStatRows.Reset();
+	const FDataTableFile& StatTable = Table("tower_stats");
+	const FName BaseName("Base");
+	for (int32 i = 0; i < StatTable.Rows.Num(); ++i)
+	{
+		const FDataRow& R = StatTable.Rows[i];
+		const FName TowerName = R.Name("Tower");
+		const FTowerInfo* Info = Towers.Find(TowerName);
+		if (!Info) continue;
+		const FName Path = R.Name("Path");
+		const int32 Tier = R.Int("Tier");
+		FTowerStatRows& Bucket = TowerStatRows.FindOrAdd(TowerName);
+		if (Path == BaseName && Tier == 0) Bucket.Base.Add(i);
+		else if (Tier >= 1 && Tier <= 6)
+		{
+			if (Path == Info->Paths[0]) Bucket.Path[0][Tier - 1].Add(i);
+			if (Path == Info->Paths[1]) Bucket.Path[1][Tier - 1].Add(i);
+		}
+	}
 	return Enemies.Num() && Towers.Num() && Difficulties.Num() && Files["cars"].Rows.Num() && WeaponLevels.Num();
 }
 
@@ -243,14 +263,14 @@ float FGameData::TowerBar(int32 Owned) const
 TMap<FName, float> FGameData::TowerStats(FName Tower, int32 TierA, int32 TierB) const
 {
 	TMap<FName, float> Out;
-	const FTowerInfo* Info = Towers.Find(Tower);
-	if (!Info) return Out;
-	const FName Base("Base");
-	const auto Apply = [&](FName Path, int32 Tier)
+	const FTowerStatRows* Bucket = TowerStatRows.Find(Tower);
+	if (!Bucket) return Out;
+	const TArray<FDataRow>& Rows = Table("tower_stats").Rows;
+	const auto Apply = [&](const TArray<int32>& Indices)
 	{
-		for (const FDataRow& R : Table("tower_stats").Rows)
+		for (const int32 Idx : Indices)
 		{
-			if (R.Name("Tower") != Tower || R.Name("Path") != Path || R.Int("Tier") != Tier) continue;
+			const FDataRow& R = Rows[Idx];
 			const FName Stat = R.Name("Stat");
 			const float V = R.Num("Value");
 			const FString& Op = R.Text("Op");
@@ -259,9 +279,11 @@ TMap<FName, float> FGameData::TowerStats(FName Tower, int32 TierA, int32 TierB) 
 			else Out.FindOrAdd(Stat, 1.f) *= V;
 		}
 	};
-	Apply(Base, 0);
-	for (int32 t = 1; t <= TierA; ++t) Apply(Info->Paths[0], t);
-	for (int32 t = 1; t <= TierB; ++t) Apply(Info->Paths[1], t);
+	Apply(Bucket->Base);
+	const int32 MaxA = FMath::Min(TierA, 6);
+	const int32 MaxB = FMath::Min(TierB, 6);
+	for (int32 t = 0; t < MaxA; ++t) Apply(Bucket->Path[0][t]);
+	for (int32 t = 0; t < MaxB; ++t) Apply(Bucket->Path[1][t]);
 	return Out;
 }
 
