@@ -1,5 +1,6 @@
 // Plays the rounds of one job: opens the map once, then one child process per seed plays from there. Every child writes one file with everything about its round.
 // This file is compiled without access control, because a harness has to reach what the game keeps to itself: the robot player's taste, the clock of a wave, a tower's numbers.
+#include "FrameClock.h"
 #include "Stage.h"
 #include "Arsenal.h"
 #include "BuildRules.h"
@@ -487,13 +488,20 @@ namespace
 			FString Broke; double Frozen = 0; bFast = Yes(Job, TEXT("fast")); const int32 Steps = FMath::Clamp(int32(Num(Job, TEXT("steps"), bFast ? 4 : 2)), 1, 6); if (bBegan && bFast) Blind();
 			const char* EnvFps = std::getenv("HARNESS_FPS");
 			const double Fps = Num(Job, TEXT("fps"), EnvFps ? std::atof(EnvFps) : 0.0);
-			const float Dt = Fps > 0 ? float(1.0 / Fps) : Steps * 0.008333f;
+			const double BaseDt = Fps > 0 ? 1.0 / Fps : Steps * 0.008333;
+			const char* EnvFrames = std::getenv("HARNESS_FRAMES");
+			const FString JobFrames = Text(Job, TEXT("frames"));
+			const std::string FrameSpec = !JobFrames.IsEmpty() ? ToUtf8(*JobFrames) : (EnvFrames ? std::string(EnvFrames) : std::string());
+			FFrameClock FrameClock;
+			FrameClock.Setup(BaseDt, FrameSpec, uint64_t(Seed));
+			if (FrameClock.bUnclamped && W->GetWorldSettings()) W->GetWorldSettings()->MaxUndilatedFrameTime = 1e6f;
 			while (bBegan && !FStage::bQuit)
 			{
-				const double Was = W->TimeSeconds; W->Step(Dt); if (FStage::bQuit) break; Watch(Dt);
+				const float Dt = FrameClock.Next(W->TimeSeconds);
+				const double Was = W->TimeSeconds; W->Step(Dt); if (FStage::bQuit) break; Watch(W->DeltaTimeSeconds);
 				if (bEndless && Game->Phase == ERoundPhase::Won) { Game->KeepGoing(); }
 				if (!bStopped) if (const FString Why = Over(); !Why.IsEmpty()) { bStopped = true; if (Player->bPlaying) Player->EndRound(*Why); }
-				Frozen = W->TimeSeconds > Was ? 0 : Frozen + Dt; if (Frozen > 120) { Broke = TEXT("the world stands still for good"); break; } if (RealClock() - Start > Limit) { Broke = TEXT("took too long to work out"); break; }
+				Frozen = W->TimeSeconds > Was ? 0 : Frozen + W->DeltaTimeSeconds; if (Frozen > 120) { Broke = TEXT("the world stands still for good"); break; } if (RealClock() - Start > Limit) { Broke = TEXT("took too long to work out"); break; }
 			}
 			const TSharedRef<FJsonObject> All = MakeShared<FJsonObject>(); All->SetNumberField(TEXT("seed"), Seed); All->SetStringField(TEXT("variant"), Text(Job, TEXT("name")));
 			if (!Broke.IsEmpty() && Player->bPlaying) Player->EndRound(*Broke);

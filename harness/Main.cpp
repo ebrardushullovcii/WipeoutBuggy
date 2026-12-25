@@ -1,3 +1,4 @@
+#include "FrameClock.h"
 #include "Stage.h"
 #include <chrono>
 #include <cstdio>
@@ -20,12 +21,22 @@ namespace
 		FStage::Wake(A[1]);
 		if (!FStage::LoadMap(A[2], A[3])) { std::puts("no such map"); return 1; }
 		std::string Switches;
-		for (int i = 4; i < N; ++i) Switches += std::string(" ") + A[i];
+		uint64_t Seed = 1;
+		for (int i = 4; i < N; ++i)
+		{
+			Switches += std::string(" ") + A[i];
+			const std::string Arg = A[i];
+			if (Arg.rfind("-RaceSeed=", 0) == 0) Seed = uint64_t(std::strtoull(Arg.c_str() + 10, nullptr, 10));
+			else if (Arg.rfind("-Seed=", 0) == 0) Seed = uint64_t(std::strtoull(Arg.c_str() + 6, nullptr, 10));
+		}
 		const double T1 = Clock();
 		UWorld* W = FStage::Open(FString(Switches.c_str()), 1);
 		const double T2 = Clock(), Last = std::atof(Setting("HARNESS_SECONDS", "100000").c_str()), Fps = std::atof(Setting("HARNESS_FPS", "0").c_str());
-		const float Dt = Fps > 0 ? float(1.0 / Fps) : 2 * 0.008333f;
-		while (!FStage::bQuit && W->TimeSeconds < Last && W->RealTimeSeconds < Last * 2) W->Step(Dt);
+		const double BaseDt = Fps > 0 ? 1.0 / Fps : 2.0 * 0.008333;
+		FFrameClock Frames;
+		Frames.Setup(BaseDt, Setting("HARNESS_FRAMES", ""), Seed);
+		if (Frames.bUnclamped && W->GetWorldSettings()) W->GetWorldSettings()->MaxUndilatedFrameTime = 1e6f;
+		while (!FStage::bQuit && W->TimeSeconds < Last && W->RealTimeSeconds < Last * 2) W->Step(Frames.Next(W->TimeSeconds));
 		std::printf("map %.2f s, level %.2f s, then %.1f s of the game in %.2f s\n", T1 - T0, T2 - T1, W->TimeSeconds, Clock() - T2);
 		return FStage::QuitCode;
 	}
