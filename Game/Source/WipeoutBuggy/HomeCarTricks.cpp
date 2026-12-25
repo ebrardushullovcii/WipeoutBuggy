@@ -322,7 +322,7 @@ public:
 			for (const int32 Id : Buried)
 				if (FSurfer* S = C.Find(Id); S && Free(C, *S))
 				{
-					const float A = FMath::FRand() * 2.f * PI;
+					const float A = Round.Luck().FRand() * 2.f * PI;
 					Hit(C, *S, Hits(*S), FVector(FMath::Cos(A) * 300.f, FMath::Sin(A) * 300.f, 380.f));
 					Round.Fx()->Burst(S->Pos + FVector(0, 0, 120), 5, .6f, Clothes[Id % 6], Clothes[(Id + 2) % 6]);
 				}
@@ -414,7 +414,7 @@ public:
 				{
 					if (S->Info->bBoss || !Free(C, *S) || FMath::Abs(S->Pos.Z - P.At.Z) > 250.) continue;
 					C.Chill(*S, Num(TEXT("TrickValue")), .5f);
-					if (S->TrickUse != P.Use) { S->TrickUse = P.Use; Hit(C, *S, Hits(*S), FVector(FMath::FRandRange(-160.f, 160.f), FMath::FRandRange(-160.f, 160.f), 520.f)); Round.Noise("SaucerHot", S->Pos); }
+					if (S->TrickUse != P.Use) { S->TrickUse = P.Use; Hit(C, *S, Hits(*S), FVector(Round.Luck().FRandRange(-160.f, 160.f), Round.Luck().FRandRange(-160.f, 160.f), 520.f)); Round.Noise("SaucerHot", S->Pos); }
 				}
 		}
 		for (const FPool& P : Pools)

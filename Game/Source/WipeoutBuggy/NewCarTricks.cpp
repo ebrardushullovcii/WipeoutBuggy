@@ -607,8 +607,8 @@ public:
 				FSurfer* S = Find(C, Id);
 				if (!S || S->Mood != ESurferMood::Held) continue;
 				S->FlatUntil = 0;
-				const float Off = FMath::DegreesToRadians(YawOf(Way) + FMath::FRandRange(-50.f, 50.f)), Fast = FMath::FRandRange(350.f, 800.f);
-				const FVector Out = bCut ? FVector::ZeroVector : FVector(FMath::Cos(Off) * Fast, FMath::Sin(Off) * Fast, FMath::FRandRange(480.f, 720.f));
+				const float Off = FMath::DegreesToRadians(YawOf(Way) + Round.Luck().FRandRange(-50.f, 50.f)), Fast = Round.Luck().FRandRange(350.f, 800.f);
+				const FVector Out = bCut ? FVector::ZeroVector : FVector(FMath::Cos(Off) * Fast, FMath::Sin(Off) * Fast, Round.Luck().FRandRange(480.f, 720.f));
 				if (!bCut) { S->Kick = Out; C.Hurt(*S, Hits(*S), ByTrick); S->Kick = FVector::ZeroVector; }
 				if (!S->bDead) C.LetGo(*S, Out);
 			}
