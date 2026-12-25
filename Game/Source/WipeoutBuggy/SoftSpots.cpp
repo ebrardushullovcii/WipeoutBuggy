@@ -16,6 +16,7 @@
 #include "RaceRival.h"
 #include "RoundGame.h"
 #include "SceneryCasters.h"
+#include "SharedSettings.h"
 #include "SpeedSwitches.h"
 #include "TankActor.h"
 #include "TowerActor.h"
@@ -24,7 +25,6 @@ namespace SoftSpotsLocal
 {
 	// The spot's model is a soft disc, 4 m from its middle to its edge
 	static constexpr float DiscRadius = 400.f;
-	static FString QualityWas;
 
 	static void AddSwitch()
 	{
@@ -41,10 +41,9 @@ void USoftSpots::Set(bool bWant)
 	using namespace SoftSpotsLocal;
 	if (bOn == bWant) return;
 	bOn = bWant;
-	IConsoleVariable* Quality = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ShadowQuality"));
-	if (!Quality) return;
-	if (bOn) { QualityWas = Quality->GetString(); Quality->SetWithCurrentPriority(TEXT("0")); }
-	else if (!QualityWas.IsEmpty()) Quality->SetWithCurrentPriority(*QualityWas);
+	// The spots stand in for the shadows. The setting belongs to FSharedSettings, because Fast mode and the speed switches want it too.
+	if (bOn) FSharedSettings::Want(FSharedSettings::EOwner::SoftSpots, TEXT("r.ShadowQuality"), TEXT("0"));
+	else FSharedSettings::Drop(FSharedSettings::EOwner::SoftSpots, TEXT("r.ShadowQuality"));
 }
 
 bool USoftSpots::ShouldCreateSubsystem(UObject* Outer) const

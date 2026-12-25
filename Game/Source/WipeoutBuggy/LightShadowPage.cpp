@@ -140,7 +140,7 @@ namespace LightShadows
 		P.Choice(TEXT("Kept shadows: cascade size"), "LightShadowRes",
 			[] { return TArray<FString>{ TEXT("1024"), TEXT("2048"), TEXT("3072"), TEXT("4096") }; },
 			[] { return Place(CascadeSizes, FSunShadows::Resolution, 1); },
-			[](int32 ChoiceIdx) { FSunShadows::Resolution = CascadeSizes[FMath::Clamp(ChoiceIdx, 0, 3)]; FSunShadows::RefreshAllWorlds(true); }).Starts(1).EveryCar();
+			[](int32 ChoiceIdx) { FSunShadows::SetResolution(CascadeSizes[FMath::Clamp(ChoiceIdx, 0, 3)]); }).Starts(1).EveryCar();
 
 		P.Switch(TEXT("Kept shadows: far map shadow cascade"), "LightShadowFarCasc",
 			[] { return FSunShadows::bUseFarCascade; },

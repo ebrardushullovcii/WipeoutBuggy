@@ -19,6 +19,7 @@
 #include "Misc/Paths.h"
 #include "RoundGame.h"
 #include "Sea.h"
+#include "SharedSettings.h"
 #include "SpeedSwitches.h"
 #include "TankActor.h"
 #include "TowerActor.h"
@@ -27,26 +28,14 @@
 
 namespace SunShadowsLocal
 {
-	struct FSavedCVar
-	{
-		FString OrigValue;
-		EConsoleVariableFlags OrigFlags = ECVF_SetByCode;
-	};
+	/** What the player set while Fast mode held the five values, and whether it holds them. */
+	static FSunShadows::FLook OwnLook;
+	static bool bFastHolds = false;
 
-	static TMap<FString, FSavedCVar> SavedCVars;
-
+	// The settings belong to FSharedSettings, because Fast mode, the speed switches and soft spots want some of the same ones.
 	static void SetShadowCVar(const TCHAR* VarName, const FString& ValueStr)
 	{
-		IConsoleVariable* CVar = IConsoleManager::Get().FindConsoleVariable(VarName);
-		if (!CVar) return;
-		const FString KeyStr(VarName);
-		const EConsoleVariableFlags CurFlags = EConsoleVariableFlags(CVar->GetFlags() & ECVF_SetByMask);
-		if (!SavedCVars.Contains(KeyStr))
-		{
-			SavedCVars.Add(KeyStr, { CVar->GetString(), CurFlags });
-		}
-		const EConsoleVariableFlags ApplyFlags = CurFlags > ECVF_SetByCode ? CurFlags : ECVF_SetByCode;
-		CVar->Set(*ValueStr, ApplyFlags, "WipeoutSunShadows");
+		FSharedSettings::Want(FSharedSettings::EOwner::SunShadows, VarName, ValueStr);
 	}
 
 	static void SetShadowCVarInt(const TCHAR* VarName, int32 Val)
@@ -61,19 +50,7 @@ namespace SunShadowsLocal
 
 	static void RestoreAllShadowCVars()
 	{
-		for (const TPair<FString, FSavedCVar>& Pair : SavedCVars)
-		{
-			IConsoleVariable* CVar = IConsoleManager::Get().FindConsoleVariable(*Pair.Key);
-			if (!CVar) continue;
-			CVar->Unset(ECVF_SetByConsole, "WipeoutSunShadows");
-			CVar->Unset(ECVF_SetByCode, "WipeoutSunShadows");
-			if (CVar->GetString() != Pair.Value.OrigValue)
-			{
-				const EConsoleVariableFlags RestoreFlags = Pair.Value.OrigFlags > ECVF_SetByCode ? Pair.Value.OrigFlags : ECVF_SetByCode;
-				CVar->Set(*Pair.Value.OrigValue, RestoreFlags, "WipeoutSunShadows");
-			}
-		}
-		SavedCVars.Reset();
+		FSharedSettings::DropAll(FSharedSettings::EOwner::SunShadows);
 	}
 
 	static FName DetectLevelKey(const UWorld* WorldPtr)
@@ -190,6 +167,10 @@ namespace SunShadowsLocal
 		const bool bWantKeep = FSunShadows::bKeepStill;
 		const bool bWantNear = FSunShadows::NearOnlyMode != EShadowNearMode::Full;
 		const bool bWantFrozen = FSunShadows::bKeepMapFrozen;
+
+		// Every wish is made again from here on, so one that only another method needed doesn't stay behind.
+		const FSharedSettings::FHold Hold;
+		RestoreAllShadowCVars();
 
 		if (!bWantKeep && !bWantNear && !bWantFrozen)
 		{
@@ -468,6 +449,7 @@ FSunShadowMapProfile FSunShadows::ProfileFor(const UWorld* World, float SunEleva
 
 void FSunShadows::SetKeepStill(bool bOn)
 {
+	if (SunShadowsLocal::bFastHolds) SunShadowsLocal::OwnLook.bKeepStill = bOn;
 	if (bKeepStill == bOn) return;
 	bKeepStill = bOn;
 	RefreshAllWorlds(true);
@@ -482,6 +464,7 @@ void FSunShadows::SetMethod(EKeptShadowMethod InMethod)
 
 void FSunShadows::SetNearOnly(EShadowNearMode InMode)
 {
+	if (SunShadowsLocal::bFastHolds) SunShadowsLocal::OwnLook.NearOnlyMode = InMode;
 	if (NearOnlyMode == InMode) return;
 	NearOnlyMode = InMode;
 	RefreshAllWorlds(true);
@@ -489,6 +472,7 @@ void FSunShadows::SetNearOnly(EShadowNearMode InMode)
 
 void FSunShadows::SetBigProxies(bool bOn)
 {
+	if (SunShadowsLocal::bFastHolds) SunShadowsLocal::OwnLook.bBigProxies = bOn;
 	if (bBigProxies == bOn) return;
 	bBigProxies = bOn;
 	RefreshAllWorlds(false);
@@ -496,8 +480,38 @@ void FSunShadows::SetBigProxies(bool bOn)
 
 void FSunShadows::SetKeepMapFrozen(bool bOn)
 {
+	if (SunShadowsLocal::bFastHolds) SunShadowsLocal::OwnLook.bKeepMapFrozen = bOn;
 	if (bKeepMapFrozen == bOn) return;
 	bKeepMapFrozen = bOn;
+	RefreshAllWorlds(true);
+}
+
+void FSunShadows::SetResolution(int32 InResolution)
+{
+	if (SunShadowsLocal::bFastHolds) SunShadowsLocal::OwnLook.Resolution = InResolution;
+	if (Resolution == InResolution) return;
+	Resolution = InResolution;
+	RefreshAllWorlds(true);
+}
+
+void FSunShadows::HoldForFastMode(const FLook& Wish)
+{
+	using namespace SunShadowsLocal;
+	if (!bFastHolds)
+	{
+		OwnLook = { bKeepStill, NearOnlyMode, bKeepMapFrozen, bBigProxies, Resolution };
+		bFastHolds = true;
+	}
+	bKeepStill = Wish.bKeepStill; NearOnlyMode = Wish.NearOnlyMode; bKeepMapFrozen = Wish.bKeepMapFrozen; bBigProxies = Wish.bBigProxies; Resolution = Wish.Resolution;
+	RefreshAllWorlds(true);
+}
+
+void FSunShadows::LetGoForFastMode()
+{
+	using namespace SunShadowsLocal;
+	if (!bFastHolds) return;
+	bFastHolds = false;
+	bKeepStill = OwnLook.bKeepStill; NearOnlyMode = OwnLook.NearOnlyMode; bKeepMapFrozen = OwnLook.bKeepMapFrozen; bBigProxies = OwnLook.bBigProxies; Resolution = OwnLook.Resolution;
 	RefreshAllWorlds(true);
 }
 

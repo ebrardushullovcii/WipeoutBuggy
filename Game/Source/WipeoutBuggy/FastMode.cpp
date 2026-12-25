@@ -7,6 +7,7 @@
 #include "Misc/Parse.h"
 #include "PuffField.h"
 #include "SafeFile.h"
+#include "SharedSettings.h"
 #include "SpeedSwitches.h"
 #include "SunShadows.h"
 #include "TunePanel.h"
@@ -14,27 +15,12 @@
 
 namespace FastModeLocal
 {
-	static const FName FastCvarTag(TEXT("WipeoutFastMode"));
-
-	struct FSavedVar
-	{
-		FString OrigValue;
-		EConsoleVariableFlags OrigSetBy = ECVF_SetByConstructor;
-	};
-
 	static bool bFastActive = false;
 	static int32 ActiveScaleOverride = 100;
 	static int32 SavedNonFastQual = 3;
-	static TMap<FString, FSavedVar> SavedVars;
 	static bool bSavedCpp = false;
 	static int32 SavedPuffFadeCut = 0;
 	static float SavedSkipBelow = 0.f;
-	static bool bSavedSunShadows = false;
-	static bool bOrigKeepStill = false;
-	static bool bOrigKeepFrozen = false;
-	static bool bOrigBigProxies = false;
-	static EShadowNearMode OrigNearMode = EShadowNearMode::Full;
-	static int32 OrigSunRes = 2048;
 	static bool bSavedSmartOcc = false;
 	static int32 OrigSmartOccChoice = 0;
 
@@ -55,25 +41,10 @@ namespace FastModeLocal
 		}
 	}
 
+	// The settings belong to FSharedSettings, because the speed switches, sun shadows and soft spots want some of the same ones.
 	static void SetVar(const TCHAR* VarName, const TCHAR* ValStr)
 	{
-		IConsoleVariable* CVar = IConsoleManager::Get().FindConsoleVariable(VarName);
-		if (!CVar)
-		{
-			UE_LOG(LogTemp, Warning, TEXT("FastMode: CVar not found: %s"), VarName);
-			return;
-		}
-		const FString KeyStr(VarName);
-		const EConsoleVariableFlags CurSetBy = EConsoleVariableFlags(CVar->GetFlags() & ECVF_SetByMask);
-		if (!SavedVars.Contains(KeyStr))
-		{
-			FSavedVar Entry;
-			Entry.OrigValue = CVar->GetString();
-			Entry.OrigSetBy = CurSetBy;
-			SavedVars.Add(KeyStr, MoveTemp(Entry));
-		}
-		const EConsoleVariableFlags UseFlag = CurSetBy > ECVF_SetByCode ? CurSetBy : ECVF_SetByCode;
-		CVar->Set(ValStr, UseFlag, FastCvarTag);
+		FSharedSettings::Want(FSharedSettings::EOwner::FastMode, VarName, ValStr);
 	}
 
 	static void SetVarInt(const TCHAR* VarName, int32 IntVal)
@@ -88,25 +59,8 @@ namespace FastModeLocal
 
 	static void RestoreAll()
 	{
-		// 1. Unset FastMode's own CVar overrides first so SunShadows restores onto clean underlying values.
-		IConsoleManager::Get().UnsetAllConsoleVariablesWithTag(FastCvarTag);
-		for (const TPair<FString, FSavedVar>& SavedPair : SavedVars)
-		{
-			if (IConsoleVariable* CVar = IConsoleManager::Get().FindConsoleVariable(*SavedPair.Key))
-			{
-				CVar->Unset(ECVF_SetByConsole, FastCvarTag);
-				CVar->Unset(ECVF_SetByCode, FastCvarTag);
-				CVar->Unset(ECVF_SetByScalability, FastCvarTag);
-				if (CVar->GetString() != SavedPair.Value.OrigValue)
-				{
-					const EConsoleVariableFlags RestoreFlag = SavedPair.Value.OrigSetBy != ECVF_SetByConstructor
-						? SavedPair.Value.OrigSetBy
-						: ECVF_SetByScalability;
-					CVar->Set(*SavedPair.Value.OrigValue, RestoreFlag);
-				}
-			}
-		}
-		SavedVars.Reset();
+		// 1. Fast mode wants nothing any more. What the others still want stays, and the rest goes back to the player's own.
+		FSharedSettings::DropAll(FSharedSettings::EOwner::FastMode);
 
 		// 2. Restore SmartOcc & perf-shadows's SunShadows state cleanly.
 		if (bSavedSmartOcc)
@@ -121,16 +75,7 @@ namespace FastModeLocal
 			}
 			bSavedSmartOcc = false;
 		}
-		if (bSavedSunShadows)
-		{
-			FSunShadows::bKeepStill = bOrigKeepStill;
-			FSunShadows::NearOnlyMode = OrigNearMode;
-			FSunShadows::bKeepMapFrozen = bOrigKeepFrozen;
-			FSunShadows::bBigProxies = bOrigBigProxies;
-			FSunShadows::Resolution = OrigSunRes;
-			FSunShadows::RefreshAllWorlds(true);
-			bSavedSunShadows = false;
-		}
+		FSunShadows::LetGoForFastMode();
 
 		// 3. Restore C++ gameplay/effect switches.
 		if (bSavedCpp)
@@ -143,24 +88,15 @@ namespace FastModeLocal
 
 	static void ApplyShadows(int32 ShadowPresetIdx, bool bUseBigProxies)
 	{
-		if (!bSavedSunShadows)
-		{
-			bOrigKeepStill = FSunShadows::bKeepStill;
-			OrigNearMode = FSunShadows::NearOnlyMode;
-			bOrigKeepFrozen = FSunShadows::bKeepMapFrozen;
-			bOrigBigProxies = FSunShadows::bBigProxies;
-			OrigSunRes = FSunShadows::Resolution;
-			bSavedSunShadows = true;
-		}
+		// The player's own sun shadows stay with FSunShadows and come back from there.
+		FSunShadows::FLook Wish;
+		Wish.Resolution = FSunShadows::Resolution;
 
 		if (ShadowPresetIdx == 4)
 		{
 			// Keep VSM (normal tuned density) without contact shadows
-			FSunShadows::bKeepStill = false;
-			FSunShadows::NearOnlyMode = EShadowNearMode::Full;
-			FSunShadows::bKeepMapFrozen = false;
-			FSunShadows::bBigProxies = bUseBigProxies;
-			FSunShadows::RefreshAllWorlds(true);
+			Wish.bBigProxies = bUseBigProxies;
+			FSunShadows::HoldForFastMode(Wish);
 			SetVarInt(TEXT("r.ContactShadows"), 0);
 			SetVarFloat(TEXT("r.Shadow.PreShadowResolutionFactor"), 0.5f);
 			SetVarInt(TEXT("wb.CrowdShadowLod"), 1);
@@ -168,11 +104,7 @@ namespace FastModeLocal
 		}
 		if (ShadowPresetIdx == 5)
 		{
-			FSunShadows::bKeepStill = false;
-			FSunShadows::NearOnlyMode = EShadowNearMode::Full;
-			FSunShadows::bKeepMapFrozen = false;
-			FSunShadows::bBigProxies = false;
-			FSunShadows::RefreshAllWorlds(true);
+			FSunShadows::HoldForFastMode(Wish);
 			SetVarInt(TEXT("r.ShadowQuality"), 0);
 			SetVarInt(TEXT("r.Shadow.Virtual.Enable"), 0);
 			SetVarInt(TEXT("r.ContactShadows"), 0);
@@ -181,14 +113,14 @@ namespace FastModeLocal
 		}
 
 		// Delegate shadow system to perf-shadows's per-map/per-race tuned SunShadows ("sun shadows that keep what stands still").
-		FSunShadows::bKeepStill = true;
-		FSunShadows::NearOnlyMode = (ShadowPresetIdx == 0) ? EShadowNearMode::Near180
+		Wish.bKeepStill = true;
+		Wish.NearOnlyMode = (ShadowPresetIdx == 0) ? EShadowNearMode::Near180
 			: (ShadowPresetIdx == 2) ? EShadowNearMode::Close110
 			: EShadowNearMode::Full;
-		FSunShadows::bKeepMapFrozen = (ShadowPresetIdx == 3);
-		FSunShadows::bBigProxies = bUseBigProxies;
-		FSunShadows::Resolution = (ShadowPresetIdx == 1 || ShadowPresetIdx == 3) ? 2048 : 1536;
-		FSunShadows::RefreshAllWorlds(true);
+		Wish.bKeepMapFrozen = (ShadowPresetIdx == 3);
+		Wish.bBigProxies = bUseBigProxies;
+		Wish.Resolution = (ShadowPresetIdx == 1 || ShadowPresetIdx == 3) ? 2048 : 1536;
+		FSunShadows::HoldForFastMode(Wish);
 
 		SetVarInt(TEXT("r.ShadowQuality"), 3);
 		SetVarInt(TEXT("r.ContactShadows"), 0);
@@ -525,6 +457,9 @@ namespace FastModeLocal
 		FastPage.Number(TEXT("Fast render size override"), TEXT("%"), "FastScalePct", 5, 65, 100, 0,
 			[] { return double(FFastMode::FastScalePct); },
 			[](double PctVal) { FFastMode::FastScalePct = FMath::Clamp(FMath::RoundToInt(PctVal), 65, 100); FFastMode::Refresh(); }).Starts(100).EveryCar();
+
+		FastPage.Action(TEXT("Engine settings held for Fast mode, switches, sun shadows and soft spots (Enter writes them to the log)"),
+			[] { FSharedSettings::Tell(); }, [] { return FSharedSettings::Summary(); });
 	});
 }
 
@@ -547,6 +482,8 @@ void FFastMode::SetEnabledWithScale(bool bEnable, int32 OverrideScalePct)
 	using namespace FastModeLocal;
 	const int32 ClampedScale = FMath::Clamp(OverrideScalePct, 50, 100);
 	if (bFastActive == bEnable && ActiveScaleOverride == ClampedScale) return;
+	// One working-out for all of it, so no setting goes back to the player's own and out again on the way.
+	const FSharedSettings::FHold Hold;
 	RestoreAll();
 	bFastActive = bEnable;
 	ActiveScaleOverride = ClampedScale;
@@ -557,6 +494,7 @@ void FFastMode::Refresh()
 {
 	using namespace FastModeLocal;
 	if (!bFastActive) return;
+	const FSharedSettings::FHold Hold;
 	RestoreAll();
 	ApplyAllActive();
 }
