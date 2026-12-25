@@ -35,6 +35,7 @@
 #include "RoundGame.h"
 #include "RoundSave.h"
 #include "SafeFile.h"
+#include "SaveWriter.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
 #include "SpeedSwitches.h"
@@ -53,6 +54,7 @@
 #include <tuple>
 #include <functional>
 #include <string>
+#include <signal.h>
 #include <sys/wait.h>
 #include <unistd.h>
 #include <vector>
@@ -134,6 +136,13 @@ namespace
 	}
 
 	/** Opens a real Coast round with ProfileDir backed on disk. */
+	/** The files are written on another thread, so a test that looks at them waits first, like somebody who leaves the round. */
+	static void KeepNow(ARoundGame& R, UProfile& P)
+	{
+		FRoundSave::Get().Keep(R, P);
+		FRoundSave::Get().Finish();
+	}
+
 	static ARoundGame* OpenCoast(const std::string& ProfileDir, UProfile*& OutProfile)
 	{
 		FHarnessFiles::Saved = ProfileDir + "/saved/";
@@ -596,7 +605,7 @@ namespace
 		Expect(R && P, "opened Coast round");
 		if (!R || !P) return;
 		FRoundSave::Example(*R);
-		FRoundSave::Get().Keep(*R, *P);
+		KeepNow(*R, *P);
 		Expect(!FRoundSave::Get().bUnsaved, "Round.json saved");
 		Expect(FRoundSave::Get().Has(*P), "Has(Me) is true");
 		const FString Diff = FRoundSave::Get().Compare(*R, *P);
@@ -624,7 +633,7 @@ namespace
 			ARoundGame* R = OpenCoast(Stage, P);
 			if (!R || !P) { Expect(false, "failed to open Coast for stage"); return; }
 			FRoundSave::Example(*R);
-			FRoundSave::Get().Keep(*R, *P);
+			KeepNow(*R, *P);
 		}
 		// Put truncated main + complete .new (with 777 XP) + empty/older .copy.
 		WriteRaw(Dir + "/Round.json", "{\"version\": 1, \"rounds\": 0, \"rou");
@@ -1047,7 +1056,7 @@ namespace
 			ARoundGame* R = OpenCoast(Stage, P);
 			if (!R || !P) { Expect(false, "opened Coast for the example"); return; }
 			FRoundSave::Example(*R);
-			FRoundSave::Get().Keep(*R, *P);
+			KeepNow(*R, *P);
 			Usual = R->UsualWaves;
 		}
 		const TSharedPtr<FJsonObject> Root = ParseJson(ReadRaw(Stage + "/Round.json"));
@@ -1436,7 +1445,7 @@ namespace
 		const int32 WantChestDice = Sup ? Sup->Chest.Dice.GetCurrentSeed() : 0;
 		const int32 WantTowerDice = T ? T->Dice.GetCurrentSeed() : 0;
 
-		FRoundSave::Get().Keep(*R, *P);
+		KeepNow(*R, *P);
 		ResetRoundSaveSingleton();
 		Expect(FRoundSave::Get().Load(*R, *P), "reloaded save from disk");
 
@@ -1473,7 +1482,7 @@ namespace
 		R->Weapons->SetBornIn("StormGrid", 18);
 		R->Weapons->SetBornIn("SharkPack", 12);
 
-		FRoundSave::Get().Keep(*R, *P);
+		KeepNow(*R, *P);
 		ResetRoundSaveSingleton();
 		Expect(FRoundSave::Get().Load(*R, *P), "reloaded wave 18 save");
 
@@ -1499,7 +1508,7 @@ namespace
 		const float RestTotal = R->IceAgeRest();
 		Expect(!R->IceAgeCanCome(), "IceAge on cooldown before save");
 
-		FRoundSave::Get().Keep(*R, *P);
+		KeepNow(*R, *P);
 		ResetRoundSaveSingleton();
 		Expect(FRoundSave::Get().Load(*R, *P), "reloaded save");
 
@@ -1542,7 +1551,7 @@ namespace
 		R->CheckEnd();
 		Expect(R->GetPhase() == ERoundPhase::Ready && R->Wave() == 1, "wave 1 cleared");
 
-		FRoundSave::Get().Keep(*R, *P);
+		KeepNow(*R, *P);
 		ResetRoundSaveSingleton();
 		Expect(FRoundSave::Get().Load(*R, *P), "reloaded wave 1 save");
 
@@ -1708,7 +1717,7 @@ namespace
 				}
 				if (bSaveEveryWave && Wave < 13)
 				{
-					FRoundSave::Get().Keep(*R, *P);
+					KeepNow(*R, *P);
 					ResetRoundSaveSingleton();
 					if (!FRoundSave::Get().Load(*R, *P)) return 3;
 				}
@@ -1838,7 +1847,7 @@ namespace
 				for (int i = 0; i < 6 && T0->CanUpgrade(0); ++i) T0->Upgrade(0);
 				for (int i = 0; i < 6 && T1->CanUpgrade(0); ++i) T1->Upgrade(0);
 			}
-			FRoundSave::Get().Keep(*R, *P);
+			KeepNow(*R, *P);
 		}
 		const TSharedPtr<FJsonObject> Root = ParseJson(ReadRaw(Stage + "/Round.json"));
 		const TSharedPtr<FJsonObject>* RoundObj = nullptr;
@@ -1920,9 +1929,155 @@ namespace
 			"Boost reassigned to non-colliding key instead of colliding on LeftShift (got " + ToUtf8(*S.KeyOf(EAct::Boost, false).ToString()) + ")");
 	}
 
+	// ================================================================
+	// Written beside the game: a real thread, a disk that is slow on purpose, and a game that is closed in the middle
+	// ================================================================
+
+	/** Every step of a save rests this long. A whole one has six rests. */
+	static constexpr float SlowStep = 0.03f;
+
+	static void SlowDisk(float Step)
+	{
+		FHarnessThreads::bReal = true;
+		FSafeFile::PretendSlow() = Step;
+	}
+
+	static double Clock() { timespec T; clock_gettime(CLOCK_MONOTONIC, &T); return double(T.tv_sec) + double(T.tv_nsec) * 1e-9; }
+
+	static void TestWriterNewestWins(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("wr_newest");
+		SetCmd(Repo, Dir);
+		SlowDisk(SlowStep);
+		FSafeFile F(TEXT("Round"), false);
+		FSaveWriter W(F);
+		const double From = Clock();
+		for (int32 i = 1; i <= 5; ++i) W.Give(FSafeFile::MakeText(MakeProfileJson(1, i * 100)));
+		Expect(Clock() - From < SlowStep, "giving five texts doesn't wait for the disk");
+		Expect(W.IsBusy(), "still writing");
+		W.Wait();
+		Expect(!W.IsBusy(), "done after Wait");
+		FSaveWriter::FDone Done;
+		Expect(W.Take(Done) && Done.bGood && Done.Characters > 0, "says that it went well"); // time stands still here, so Ms says nothing
+		Expect(!W.Take(Done), "says it only once");
+		FSafeFile F2(TEXT("Round"), false);
+		FSafeFile::EFound Found = FSafeFile::EFound::Nothing;
+		Expect(F2.Load(Found)->GetIntegerField(TEXT("points")) == 500 && Found == FSafeFile::EFound::Good, "the newest one is in the file");
+		Expect(!fs::exists(Dir + "/Round.new.json"), "no .new stays behind");
+	}
+
+	static void TestWriterFullDiskRetries(const std::string&)
+	{
+		const std::string Dir = TempDir("wr_full");
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoast(Dir, P);
+		if (!R || !P) { Expect(false, "opened Coast round"); return; }
+		FRoundSave& S = FRoundSave::Get();
+		SlowDisk(SlowStep);
+		FRoundSave::Example(*R);
+		KeepNow(*R, *P);
+		const std::string Before = ReadRaw(Dir + "/Round.json");
+		FSafeFile::bPretendFull = true;
+		R->Xp = 888;
+		KeepNow(*R, *P);
+		Expect(S.bUnsaved, "says that it can't be saved");
+		Expect(ReadRaw(Dir + "/Round.json") == Before, "the old file stays");
+		FSafeFile::bPretendFull = false;
+		S.bStood = R->IsPaused() || R->IsBuilding() || R->IsPicking();
+		for (int32 i = 0; i < 50; ++i) S.Watch(*R, *P, 0.09f);
+		Expect(S.bUnsaved, "not tried again before five seconds");
+		for (int32 i = 0; i < 10; ++i) S.Watch(*R, *P, 0.09f);
+		Expect(S.Writer.IsBusy(), "tried again, beside the game");
+		S.Writer.Wait();
+		S.Watch(*R, *P, 0.01f);
+		Expect(!S.bUnsaved, "and heard that it went well");
+		Expect(ReadRaw(Dir + "/Round.json").find("888") != std::string::npos, "with the newest round in it");
+	}
+
+	static void TestLeavingWaitsForTheWriter(const std::string&)
+	{
+		const std::string Dir = TempDir("wr_leave");
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoast(Dir, P);
+		if (!R || !P) { Expect(false, "opened Coast round"); return; }
+		FRoundSave& S = FRoundSave::Get();
+		SlowDisk(SlowStep);
+		FRoundSave::Example(*R);
+		const auto Written = [&] { FSafeFile F(TEXT("Round"), false); FSafeFile::EFound Found = FSafeFile::EFound::Nothing; const TSharedRef<FJsonObject> O = F.Load(Found); const TSharedPtr<FJsonObject>* Round = nullptr; return Found == FSafeFile::EFound::Good && O->TryGetObjectField(TEXT("round"), Round) ? (*Round)->GetIntegerField(TEXT("xp")) : -1; };
+		const auto Quick = [&](int32 Xp) { R->Xp = Xp; S.Keep(*R, *P); Expect(S.Writer.IsBusy(), "keeping comes back while the files are still being written"); };
+		Quick(1001); S.Finish(); Expect(Written() == 1001, "Finish waits");
+		Quick(1002); FCoreDelegates::OnPreExit.Broadcast(); Expect(Written() == 1002, "closing the game waits");
+		Quick(1003); FCoreDelegates::OnHandleSystemError.Broadcast(); Expect(Written() == 1003, "a crash waits");
+		Quick(1004); FCoreDelegates::GetApplicationWillTerminateDelegate().Broadcast(); Expect(Written() == 1004, "being told to end waits");
+		FRoundSave::bBeside = false;
+		R->Xp = 1005; S.Keep(*R, *P); Expect(!S.Writer.IsBusy() && Written() == 1005, "switched off, it writes right away");
+		FRoundSave::bBeside = true;
+		Quick(1006); S.Forget(); Expect(Written() == -1 && !S.Has(*P), "a round that ended is gone from the file, whatever was still on its way");
+		// A crash inside the writer itself must not wait for itself.
+		SlowDisk(5.f);
+		R->Xp = 1007; S.Keep(*R, *P);
+		const double From = Clock();
+		S.Writer.WaitAtMost(0.1);
+		Expect(Clock() - From < 1.0, "a crash doesn't wait forever");
+		FSafeFile::PretendSlow() = 0.f;
+		_exit(Failures.empty() ? 0 : 1);
+	}
+
+	/** The game is gone from one moment to the next, at every step of a save. What was there before or the new one must come back, never nothing. */
+	static void TestClosedInTheMiddleOfWriting(const std::string&)
+	{
+		const std::string Dir = TempDir("wr_killed");
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoast(Dir, P);
+		if (!R || !P) { Expect(false, "opened Coast round"); return; }
+		FRoundSave& S = FRoundSave::Get();
+		FHarnessThreads::bReal = true;
+		FRoundSave::Example(*R);
+		KeepNow(*R, *P);
+		int32 Old = 0, New = 0, FromNew = 0, HalfNew = 0;
+		constexpr int32 Tries = 40;
+		for (int32 i = 0; i < Tries; ++i)
+		{
+			// Once more in good order, with 777 in it. Only then does somebody else write 888 and get closed.
+			FSafeFile::PretendSlow() = 0.f;
+			R->Xp = 777; KeepNow(*R, *P);
+			std::fflush(nullptr);
+			int Ready[2];
+			if (pipe(Ready) != 0) return;
+			const pid_t Game = fork();
+			if (Game == 0)
+			{
+				SlowDisk(SlowStep);
+				R->Xp = 888; S.Keep(*R, *P);
+				const char One = 1; const ssize_t Ign = write(Ready[1], &One, 1); (void)Ign;
+				for (;;) pause();
+			}
+			char One; const ssize_t Ign = read(Ready[0], &One, 1); (void)Ign;
+			usleep(useconds_t(SlowStep * 1e6f * 7.5f * float(i) / float(Tries)));
+			kill(Game, SIGKILL);
+			waitpid(Game, nullptr, 0);
+			close(Ready[0]); close(Ready[1]);
+			const std::string At = "closed after " + std::to_string(int(SlowStep * 7500.f * float(i) / float(Tries))) + " ms: ";
+			const std::string NewFile = ReadRaw(Dir + "/Round.new.json");
+			const bool bMain = fs::exists(Dir + "/Round.json");
+			if (!NewFile.empty() && NewFile.back() != '}') ++HalfNew;
+			// The next start reads the files afresh.
+			S.bRead = false; S.Held.Reset(); S.File.bMainGood = false;
+			Expect(S.Has(*P), At + "the round is still there");
+			const int32 Xp = S.Held ? S.Held->GetIntegerField(TEXT("xp")) : -1;
+			Expect(Xp == 777 || Xp == 888, At + "it's the old one or the new one, got " + std::to_string(Xp));
+			if (!bMain) { ++FromNew; Expect(Xp == 888, At + "without the main file, the new one counts"); }
+			Expect(Xp == 777 || New > 0 || Old > 0, At + "an early end keeps the old one");
+			Expect(Xp == 888 || New == 0, At + "later never means older");
+			(Xp == 888 ? New : Old)++;
+			Expect(S.Load(*R, *P) && R->Xp == Xp && FRoundSave::CanKeep(*R), At + "and it can be played");
+		}
+		Expect(Old > 0 && New > 0 && FromNew > 0 && HalfNew > 0, "all kinds of moments were hit: " + std::to_string(Old) + " old, " + std::to_string(New) + " new, " + std::to_string(FromNew) + " without the main file, " + std::to_string(HalfNew) + " with half a .new");
+	}
+
 	struct FCase { const char* Name; bool bNeedsMap; void (*Fn)(const std::string&); };
 
-	static bool RunForked(const FCase& C, const std::string& Repo)
+	static bool RunForked(const FCase& C, const std::string& Repo, bool bSlow)
 	{
 		int Pipe[2];
 		if (pipe(Pipe) != 0) return false;
@@ -1934,7 +2089,10 @@ namespace
 			close(Pipe[0]);
 			GLogLevel = ELogVerbosity::Error;
 			Failures.clear();
+			// The second time around with a real thread and a slow disk
+			if (bSlow) SlowDisk(0.004f);
 			C.Fn(Repo);
+			if (bSlow) FRoundSave::Get().Finish();
 			CleanTempDirs();
 			std::string Msg;
 			for (const std::string& F : Failures) Msg += F + "\n";
@@ -1951,13 +2109,13 @@ namespace
 		waitpid(Pid, &Status, 0);
 		if (WIFEXITED(Status) && WEXITSTATUS(Status) == 0)
 		{
-			std::printf("  PASS  %s\n", C.Name);
+			std::printf("  PASS  %s%s\n", C.Name, bSlow ? ", slow disk" : "");
 			return true;
 		}
 		if (WIFSIGNALED(Status))
-			std::printf("  CRASH %s (signal %d)\n", C.Name, WTERMSIG(Status));
+			std::printf("  CRASH %s%s (signal %d)\n", C.Name, bSlow ? ", slow disk" : "", WTERMSIG(Status));
 		else
-			std::printf("  FAIL  %s\n", C.Name);
+			std::printf("  FAIL  %s%s\n", C.Name, bSlow ? ", slow disk" : "");
 		if (!Out.empty())
 		{
 			size_t Pos = 0;
@@ -2023,6 +2181,10 @@ int TestSaves(const std::string& Repo, const std::string& Maps)
 		{ "tunepanel_every_line_comes_back", false, TestTunePanelEveryLineComesBack },
 		{ "tunepanel_game_first_on_two_pages", false, TestTunePanelGameFirstOnTwoPages },
 		{ "tunepanel_groups_keep_everything", false, TestTunePanelGroupsKeepEverything },
+		{ "beside_newest_wins", false, TestWriterNewestWins },
+		{ "beside_full_disk_retries", true, TestWriterFullDiskRetries },
+		{ "beside_leaving_waits", true, TestLeavingWaitsForTheWriter },
+		{ "beside_closed_in_the_middle", true, TestClosedInTheMiddleOfWriting },
 		{ "continue_rng_and_mainroad_preserved", true, TestContinueRngAndMainRoadPreserved },
 		{ "continue_weapon_bornwave_and_finds", true, TestContinueWeaponBornWaveAndFinds },
 		{ "continue_rested_merges_and_iceage", true, TestContinueRestedMergesAndIceAge },
@@ -2041,7 +2203,11 @@ int TestSaves(const std::string& Repo, const std::string& Maps)
 			++Skipped;
 			continue;
 		}
-		if (RunForked(C, Repo)) ++Passed; else ++Failed;
+		for (const bool bSlow : { false, true })
+		{
+			if (bSlow && std::string(C.Name).rfind("beside_", 0) == 0) continue; // slow already
+			if (RunForked(C, Repo, bSlow)) ++Passed; else ++Failed;
+		}
 	}
 	std::printf("\nSave tests: %d passed, %d failed%s\n", Passed, Failed, Skipped ? (", " + std::to_string(Skipped) + " skipped").c_str() : "");
 	return Failed == 0 && Skipped == 0 ? 0 : 1;
