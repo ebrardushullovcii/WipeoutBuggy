@@ -13,13 +13,20 @@
 #include "Problems.h"
 #include "RoundGame.h"
 
+static int32 CountZips(const FString& In)
+{
+	TArray<FString> Zips;
+	if (!In.IsEmpty()) IFileManager::Get().FindFiles(Zips, *(In / TEXT("*.zip")), true, false);
+	return Zips.Num();
+}
+
 void AMenuTest::FillFriends()
 {
 	// Real keys, as in -MenuTest=kept.
 	const auto Tap = [](const FKey& K, uint32 Letter = 0) { const FKeyEvent E(K, FModifierKeysState(), 0, false, Letter, 0); FSlateApplication::Get().ProcessKeyDownEvent(E); FSlateApplication::Get().ProcessKeyUpEvent(E); };
 	FString ZipTo;
 	if (FParse::Value(FCommandLine::Get(), TEXT("ReportTo="), ZipTo)) FProblemZip::On() = true;
-	const TSharedRef<int32> Before = MakeShared<int32>(0);
+	const TSharedRef<int32> Before = MakeShared<int32>(0), ZipsWere = MakeShared<int32>(0);
 	Stops = {
 		{ TEXT("start"), 1.5f, [this] { Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); Round->bEndlessHealth = true; }, [this] { return !Menu->IsOpen(); }, false },
 		{ TEXT("playing"), 3.f, [this] { Round->StartWave(); Round->SkipQueue(); Round->LandSurfers(25); }, [this] { return Round->Crowd()->Alive() > 15; }, false },
@@ -37,6 +44,14 @@ void AMenuTest::FillFriends()
 			for (const FString& Zip : Zips) bWhole &= IFileManager::Get().FileSize(*(ZipTo / Zip)) > 50000;
 			UE_LOG(LogTemp, Display, TEXT("MENU: after the answer the world stands still: %d, and there are %d zips"), GetWorld()->IsPaused(), Zips.Num());
 			return !GetWorld()->IsPaused() && bWhole && (ZipTo.IsEmpty() || Zips.Num() >= 1);
+		} },
+		// Without the question a second F3 comes while the first zip still waits for its picture. Both have to be there in the end.
+		{ TEXT("quick"), .15f, [Tap, ZipTo, ZipsWere] { FProblems::bAsks = false; *ZipsWere = CountZips(ZipTo); Tap(EKeys::F3); }, nullptr, false },
+		{ TEXT("quicker"), 6.f, [Tap] { Tap(EKeys::F3); }, [ZipTo, ZipsWere]
+		{
+			FProblems::bAsks = true;
+			UE_LOG(LogTemp, Display, TEXT("MENU: two quick ones made %d zips"), CountZips(ZipTo) - *ZipsWere);
+			return ZipTo.IsEmpty() || CountZips(ZipTo) == *ZipsWere + 2;
 		} },
 		{ TEXT("goes_on"), 3.f, [] {}, [this] { return !GetWorld()->IsPaused() && Round->Crowd()->Alive() > 0; }, false } };
 }

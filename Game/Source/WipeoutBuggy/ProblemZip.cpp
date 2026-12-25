@@ -19,6 +19,7 @@
 #include "Misc/Paths.h"
 #include "PlayLog.h"
 #include "Policies/CondensedJsonPrintPolicy.h"
+#include "Problems.h"
 #include "RHI.h"
 #include "SafeFile.h"
 #include "Serialization/JsonSerializer.h"
@@ -238,6 +239,7 @@ namespace ProblemZipParts
 		{
 			const FString File = Folder / One / TEXT("CrashContext.runtime-xml");
 			if (!FPaths::FileExists(File) || !Fresh(File, When) || !Read(File, Text)) continue;
+			if (Tag(Text, TEXT("CrashType")) == TEXT("Ensure")) continue; // only a complaint, the game went on
 			FString Told;
 			for (const TCHAR* Name : { TEXT("CrashType"), TEXT("ErrorMessage"), TEXT("CallStack"), TEXT("PCallStack"), TEXT("SecondsSinceStart"), TEXT("EngineVersion"), TEXT("BuildConfiguration") })
 				if (const FString Is = Tag(Text, Name); !Is.IsEmpty()) Told += FString(Name) + TEXT(": ") + Is + TEXT("\n\n");
@@ -257,7 +259,7 @@ namespace ProblemZipParts
 
 bool& FProblemZip::On()
 {
-	static bool bOn = [] { bool bFriends = false; if (const TSharedPtr<FJsonObject> Stamp = UPlayLog::Stamp()) Stamp->TryGetBoolField(TEXT("for_friends"), bFriends); return bFriends; }();
+	static bool bOn = UPlayLog::ForFriends();
 	return bOn;
 }
 
@@ -366,6 +368,7 @@ FString FProblemZip::Facts()
 	for (const TCHAR* Name : { TEXT("sg.ResolutionQuality"), TEXT("sg.ViewDistanceQuality"), TEXT("sg.AntiAliasingQuality"), TEXT("sg.ShadowQuality"), TEXT("sg.GlobalIlluminationQuality"), TEXT("sg.ReflectionQuality"), TEXT("sg.PostProcessQuality"), TEXT("sg.TextureQuality"), TEXT("sg.EffectsQuality"), TEXT("sg.FoliageQuality"), TEXT("sg.ShadingQuality"), TEXT("r.ScreenPercentage"), TEXT("r.VSync"), TEXT("t.MaxFPS") })
 		Quality += (Quality.IsEmpty() ? TEXT("") : TEXT(", ")) + FString(Name) + TEXT(" ") + Setting(Name);
 	Say(TEXT("Quality"), Quality);
+	Say(TEXT("Last minute of driving"), FProblems::LastMinute());
 	Say(TEXT("Running for"), FString::Printf(TEXT("%.0f minutes"), (FPlatformTime::Seconds() - GStartTime) / 60.0));
 	return Out;
 }

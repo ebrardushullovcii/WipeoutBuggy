@@ -28,6 +28,8 @@ public:
 	static const TArray<TPair<FString, FString>>& Moments();
 	static void LookAgain() { bOld = true; }
 
+	/** How smoothly the last minute ran, in words. */
+	static FString LastMinute();
 	/** Version, map, wave and so on, as they were at most a second ago. For the crash file. */
 	static inline TCHAR Where[512] = {};
 

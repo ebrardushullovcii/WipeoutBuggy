@@ -77,6 +77,13 @@ TSharedPtr<FJsonObject> UPlayLog::Stamp()
 	return nullptr;
 }
 
+bool UPlayLog::ForFriends()
+{
+	bool bYes = false;
+	if (const TSharedPtr<FJsonObject> O = Stamp()) O->TryGetBoolField(TEXT("for_friends"), bYes);
+	return bYes;
+}
+
 FString UPlayLog::GameVersion()
 {
 	using namespace PlayLines;

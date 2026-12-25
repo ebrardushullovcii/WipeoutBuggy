@@ -46,9 +46,11 @@ None of this has to be done before friends play (the lead agent's choice, 25 Dec
 
 ## What the PC checks
 
+**A test with a Shipping build needs its own folder twice:** `-UserDir=<test folder>` and `-ProfileDir=<another one>`. A Shipping build keeps settings, logs, reports and crashes in the same place as the save, `%LOCALAPPDATA%\WipeoutBuggy\Saved`, and `-ProfileDir=` only moves the save. Without `-UserDir=` the test writes into the player's real folder. Zips go where `-ReportTo=` says, instead of the desktop.
+
 1. Compile it with Visual Studio. `ProblemZip.cpp` includes `ShlObj.h` for the desktop's real place.
 2. Make the real zip, unpack it somewhere else and start the game from there.
 3. F3 in that copy: is the zip on the desktop, also when OneDrive keeps the desktop? Search it for the user name.
-4. Crash it once, start it again, press F3: is `crash-1.txt` in the zip?
+4. Crash the Shipping build once with `-CrashAfter=20 -ProfileDir=<test folder>`, start it again, press F3: is `crash-1.txt` in the zip? The copy for friends ignores that switch.
 5. Look at the credits page.
 6. Best on a second PC that never had Unreal: the warning from Windows, a missing `VCRUNTIME140.dll`, and whether the steps in "How to start" match what's on the screen.

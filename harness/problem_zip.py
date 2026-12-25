@@ -45,6 +45,7 @@ def fill(at):
     put("Crashes/ShippingCrash_old.txt", "too old")
     os.utime(at / "Crashes/ShippingCrash_old.txt", (time.time() - 30 * 86400,) * 2)
     put("Crashes/UECC-Windows-1/CrashContext.runtime-xml", f"<X><MachineId>0123456789abcdef</MachineId><UserName>JoMiller</UserName><ErrorMessage>No {PATH}\\q.txt</ErrorMessage><CallStack>one\ntwo</CallStack></X>")
+    put("Crashes/UECC-Windows-Old/CrashContext.runtime-xml", "<X><CrashType>Ensure</CrashType><ErrorMessage>went on</ErrorMessage></X>")
     (at / "Crashes/UECC-Windows-1/UEMinidump.dmp").write_bytes(b"Jo Miller" * 100)
     put("lines.txt", "\n".join(l[0] for l in LINES))
 
@@ -83,7 +84,7 @@ def test(play):
         log = all_["log.txt"].decode().splitlines()
         expect(log[-1] == "LogInit: last line for [name]" and re.fullmatch(r"LogTemp: \d+ opened \[folder\]/\d+\.json", log[0]) and len(log) > 5000, f"log.txt starts or ends wrong: {log[0]!r}, {log[-1]!r}, {len(log)} lines")
         crashes = all_["crash-1.txt"].decode() + all_["crash-2.txt"].decode()
-        expect("0x7ff6" in crashes and "one\ntwo" in crashes and "too old" not in crashes, "the crash files are wrong")
+        expect("0x7ff6" in crashes and "one\ntwo" in crashes and "too old" not in crashes and "went on" not in crashes, "the crash files are wrong")
         got = (at / "out/lines.txt").read_text(encoding="utf-8").splitlines()
         expect(len(got) == 2 * len(LINES), "some lines are missing")
         for i, (line, text, data) in enumerate(LINES):
