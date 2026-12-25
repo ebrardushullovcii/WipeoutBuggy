@@ -1742,6 +1742,20 @@ namespace
 		}
 	}
 
+	static void TestSettingsOversizedKeybindNoCollision(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("gs_collide");
+		const std::string Huge = HugeStr(1500);
+		// Boost default is LeftShift; Drift is explicitly bound to LeftShift while Boost has an oversized/invalid value.
+		WriteRaw(Dir + "/Settings.json",
+			"{\"version\": 1, \"buttons\": {\"Boost, keyboard\": \"" + Huge + "\", \"Drift, keyboard\": \"LeftShift\"}}");
+		SetCmd(Repo, Dir);
+		FGameSettings& S = FGameSettings::Get();
+		Expect(S.KeyOf(EAct::Drift, false) == EKeys::LeftShift, "Drift kept LeftShift");
+		Expect(S.KeyOf(EAct::Boost, false) != EKeys::LeftShift && S.KeyOf(EAct::Boost, false).IsValid(),
+			"Boost reassigned to non-colliding key instead of colliding on LeftShift (got " + ToUtf8(*S.KeyOf(EAct::Boost, false).ToString()) + ")");
+	}
+
 	struct FCase { const char* Name; bool bNeedsMap; void (*Fn)(const std::string&); };
 
 	static bool RunForked(const FCase& C, const std::string& Repo)
@@ -1832,6 +1846,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps)
 		{ "settings_corrupt_and_huge", false, TestSettingsCorruptAndHuge },
 		{ "settings_older_version_and_conflict", false, TestSettingsOlderVersionAndConflict },
 		{ "settings_interrupted_recovery", false, TestSettingsInterruptedRecovery },
+		{ "settings_oversized_keybind_no_collision", false, TestSettingsOversizedKeybindNoCollision },
 		{ "tunepanel_legacy_and_roundtrip", false, TestTunePanelLegacyAndRoundtrip },
 		{ "tunepanel_interrupted_recovery", false, TestTunePanelInterruptedRecovery },
 		{ "tunepanel_wrong_and_huge_values", false, TestTunePanelWrongAndHugeValues },

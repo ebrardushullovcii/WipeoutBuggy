@@ -113,11 +113,16 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 	if (Raw->TryGetObjectField(TEXT("buttons"), Is))
 		for (int32 a = 0; a < (int32)EAct::Count; ++a) for (int32 p = 0; p < 2; ++p)
 		{
+			if (IsFixed((EAct)a, p == 1)) continue;
 			FString S;
-			if (IsFixed((EAct)a, p == 1) || !(*Is)->TryGetStringField(FString::Printf(TEXT("%s, %s"), IdOf((EAct)a), p ? TEXT("gamepad") : TEXT("keyboard")), S)) { if (!IsFixed((EAct)a, p == 1)) Unknown.Add({ a, p }); continue; }
-			if (S.IsEmpty() || S.Len() >= NAME_SIZE) continue;
+			if (!(*Is)->TryGetStringField(FString::Printf(TEXT("%s, %s"), IdOf((EAct)a), p ? TEXT("gamepad") : TEXT("keyboard")), S) || S.IsEmpty() || S.Len() >= NAME_SIZE)
+			{
+				Unknown.Add({ a, p });
+				continue;
+			}
 			const FKey K{ FName(*S) };
 			if (K.IsValid() && !IsStick(K) && K.IsGamepadKey() == (p == 1)) Keys[a][p] = K;
+			else Unknown.Add({ a, p });
 		}
 	// An action that is newer than the file may find its key taken. Then it gets one that nobody uses.
 	for (const TPair<int32, int32>& U : Unknown)
