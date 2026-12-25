@@ -233,7 +233,8 @@ void AMenuTest::FillTricks()
 				if (!bWheelie) return true;
 				// On the back wheel: the nose is up, and the car under it drives as always.
 				UE_LOG(LogTemp, Display, TEXT("MENU: %s in the wheelie: nose %.0f degrees up, weapons fire %.0f%% faster, %d wheels of the car itself on the road"), *N, Car->StuntNose(), (Round->CarCharge() - Seen->PlainCharge) * 100.f, Wheels());
-				return Car->StuntNose() > 25.f && Round->CarCharge() > Seen->PlainCharge + .2f && Wheels() > 2;
+				// Upright, and not a count of wheels: at this speed the road's bumps lift one or two of them all the time.
+				return Car->StuntNose() > 25.f && Round->CarCharge() > Seen->PlainCharge + .2f && Car->GetActorUpVector().Z > .9;
 			});
 		Add(N + TEXT("_end"), true, [] {}, [this, &S, Done] { return !Round->Trick.IsOn() || Done() >= S.Shots[2]; }, [this] { return Round->Trick.IsOn(); });
 		if (bWheelie)
@@ -267,9 +268,9 @@ void AMenuTest::FillTricks()
 			[this, Seen, Wheels, N]
 			{
 				UE_LOG(LogTemp, Display, TEXT("MENU: %s fell over: nose %.0f degrees up, weapons fire %.0f%% faster than before, %d wheels of the car itself on the road"), *N, Round->Car()->StuntNose(), (Round->CarCharge() - Seen->PlainCharge) * 100.f, Wheels());
-				return !Round->Trick.IsOn() && Round->Car()->StuntNose() > 80.f && Round->CarCharge() < Seen->PlainCharge + .01f && Wheels() > 2;
+				return !Round->Trick.IsOn() && Round->Car()->StuntNose() > 80.f && Round->CarCharge() < Seen->PlainCharge + .01f && Round->Car()->GetActorUpVector().Z > .9;
 			});
-		Add(N + TEXT("_up_again"), true, [] {}, [this, Seen, Clock] { return !Round->Trick.IsOn() && Clock() - Seen->OffAt >= 1.8; }, [OnWheels] { return OnWheels(); });
+		Add(N + TEXT("_up_again"), true, [] {}, [this, Seen, Clock] { return !Round->Trick.IsOn() && Clock() - Seen->OffAt >= 1.8; }, [this] { return !Round->Car()->IsStunting() && Round->Car()->GetActorUpVector().Z > .9; });
 		DrivesOn(N + TEXT("_drives_on_2"));
 	}
 }
