@@ -243,6 +243,7 @@ private:
 			Say("sitter_rises", Where);
 			return;
 		}
+		if (Round().IsOver() || !EffectOn()) { Big = FSitter(); NextRise = -1.0; FSecondPlace::Now.Reset(); Track.Reset(); return; }
 		const float A = float(T - Big.Rose), Stands = FMath::Max(Effect(TEXT("StandSeconds")), Rises), Falls = A - Stands;
 		if (Falls >= Cries + Bursts)
 		{

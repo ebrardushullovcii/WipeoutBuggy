@@ -1,0 +1,57 @@
+# Seeded reproducers for merged-weapon round effects that stay active
+# after the weapon is swapped out (dropped) or disabled in the F1 menu.
+name: Swap-out and toggle-off merge effect cleanup
+map: Coast
+difficulty: Medium
+waves: 6-6
+player: idle
+xp: 0
+seconds: 25
+rounds: 1
+seed: 1
+set: rules.NonstopFirstSeconds = 0.5
+drop: PersonalWave
+
+# 1. GhostArmy Babysitter stays up and keeps firing after GhostArmy is dropped at 9 s
+[GhostArmy_SwapOut]
+set: enemies.SurferNoodles.Health = 1500
+wave 6: 40 SurferNoodles in groups of 8 on road 1 from 0 over 15
+place: 140 120 0
+weapon: GhostArmy 1
+after 9: drop GhostArmy
+
+# 2. NuclearDucks foam puddles stay on the road and chain-detonate after NuclearDucks is dropped at 7 s
+[NuclearDucks_SwapOut]
+seconds: 30
+wave 6: 6 Surfer in groups of 3 on road 1 from 0 over 2
+wave 6: 4 CrowdCarrier in groups of 2 on road 1 from 10 over 4
+place: -115 -33 0
+weapon: NuclearDucks 1
+after 7: drop NuclearDucks
+
+# 3. DriveIn film screening stays active and blasts seated guests after DriveIn is dropped at 7.5 s
+[DriveIn_SwapOut]
+seconds: 20
+set: enemies.SurferNoodles.Health = 1500
+wave 6: 25 SurferNoodles in groups of 5 on road 1 from 0 over 5
+place: -115 -33 0
+weapon: DriveIn 1
+after 7.5: drop DriveIn
+
+# 4. MeteorShower Moon Gravity keeps slowing surfers after MeteorShower is dropped at 9.5 s
+[MeteorShower_SwapOut]
+seconds: 35
+enemies: 20 SmallSurfer on road 1 at 170
+place: 140 120 0
+weapon: MeteorShower 1
+after 9.5: drop MeteorShower
+
+# 5. DanceFloor The Drop build-up still casts after merge effects are toggled off in F1 at 10 s
+[DanceFloor_F1ToggleOff]
+seconds: 16
+set: enemies.SurferNoodles.Health = 1500
+wave 6: 25 SurferNoodles in groups of 5 on road 1 from 0 over 10
+place: -115 -33 0
+tower: WaterCannon 0/0 on square 7
+weapon: DanceFloor 1
+after 10: f1 Merge effects / All merge effects = 0

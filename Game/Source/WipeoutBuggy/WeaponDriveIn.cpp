@@ -1,4 +1,5 @@
 #include "FxField.h"
+#include "RoundGame.h"
 #include "WeaponStage.h"
 #include "WeaponSteady.h"
 
@@ -201,6 +202,12 @@ private:
 			const bool bAsked = AskedFor();
 			if (!bAsked && (T < NextFilm || !Fighting())) return;
 			NextFilm = T + (Open(bAsked) ? FMath::Max(Effect(TEXT("Every")), 3.f) : 1.f);
+			return;
+		}
+		if (Round().IsOver() || !EffectOn())
+		{
+			for (const int32 Id : Film.Guests) if (FSurfer* S = Who(Id); S && S->Mood == ESurferMood::Held) Release(*S, FVector::ZeroVector);
+			Film = FFilm(); NextFilm = 0;
 			return;
 		}
 		Film.T += Dt;
