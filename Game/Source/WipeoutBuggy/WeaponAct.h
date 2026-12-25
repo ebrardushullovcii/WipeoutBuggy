@@ -75,6 +75,8 @@ public:
 
 	FName Weapon;
 	AArsenal* Arms = nullptr;
+	/** F1: Flamingo uses Faster firing; Fire trail and Sunscreen follow Interval and Faster firing. Off is the old hardcoded cadence. */
+	static inline bool bFasterTrails = true;
 
 protected:
 	// ---- the weapon itself
@@ -83,6 +85,8 @@ protected:
 	bool IsEvolved() const;
 	/** The shot it would fire right now, for things that don't come from Fire(). */
 	FShot Shot() const;
+	/** How fast weapons fire right now: Faster firing, tower charges and the F1 rate slider. */
+	float RateNow() const;
 	/** A number from data/weapon_evolution_stats.csv. */
 	float Trick(FName Stat, float Otherwise) const;
 	/** Counts a shot for weapons that don't use Fire(), for the test rounds. */

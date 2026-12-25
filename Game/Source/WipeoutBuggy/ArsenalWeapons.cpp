@@ -781,12 +781,15 @@ void AArsenal::MoveFire(float Dt)
 		}
 	}
 	float Close = 1e9f; FVector Loudest = C;
+	const float FireBase = FMath::Max(FGameData::Get().Weapon("FireTrail", 1).Interval, 0.1f);
+	const float FireRate = FMath::Max(RateNow(), 0.1f);
 	for (int32 k = 0; k < Fires.Num(); ++k)
 	{
 		FFire& F = Fires[k];
 		if (const float D = FVector::DistSquared(F.At, C); D < Close) { Close = D; Loudest = F.At; }
 		if (T < F.Next || T >= F.Until) continue;
-		F.Next = T + 0.25;
+		const float Step = FWeaponAct::bFasterTrails ? FMath::Max(0.5f * (F.W.L->Interval / FireBase) / FireRate, 0.08f) : 0.5f;
+		F.Next = T + FMath::Min(0.25f, Step * 0.5f);
 		const FShot W = F.W; const FVector At = F.At;
 		for (FSurfer* S : Near(FVector2f(At.X, At.Y), F.Radius, W))
 		{
@@ -794,7 +797,7 @@ void AArsenal::MoveFire(float Dt)
 			S->HotUntil = T + 0.7;
 			double& Rest = BurnRest.FindOrAdd(S->Id);
 			if (T < Rest) continue; // tiles overlap, but nobody burns twice
-			Rest = T + 0.5;
+			Rest = T + Step;
 			FBlow Blow; Blow.End = ESurferClip::HotFeet; Blow.Kick = FVector(Dice.FRandRange(-350.f, 350.f), Dice.FRandRange(-350.f, 350.f), Dice.FRandRange(900.f, 1300.f));
 			Strike(*S, W.Damage * 0.5f, W, Blow);
 			if (!Fires.IsValidIndex(k)) return;
@@ -1144,8 +1147,11 @@ void AArsenal::MoveBirds(float Dt)
 	const int32 Want = FMath::Clamp(W.Count, 1, 6);
 	while (Birds.Num() > Want) Birds.Pop();
 	while (Birds.Num() < Want) Birds.AddDefaulted();
-	// Once around in a bit over two seconds. On a rope this long he stays clear of the car, and you swing him through the crowd by driving past it.
-	constexpr float Pace = 160.f;
+	// Once around in a bit over two seconds at base rate; FasterFiring speeds up the orbit and hit cadence without changing base speed across levels.
+	const float Pace = FWeaponAct::bFasterTrails
+		? FMath::Clamp(160.f * FMath::Max(RateNow(), 0.1f), 60.f, 600.f)
+		: 160.f;
+	const double RestFor = FWeaponAct::bFasterTrails ? FMath::Clamp(192.0 / Pace, 0.12, 1.8) : 1.2;
 	BirdTurn = FMath::Fmod(BirdTurn + Pace * Dt, 360.f);
 	const float Wide = 175.f * (1.f + Load.Power.Area);
 	for (int32 i = 0; i < Birds.Num(); ++i)
@@ -1180,7 +1186,7 @@ void AArsenal::MoveBirds(float Dt)
 			}
 			double& Rest = B.Rest.FindOrAdd(S->Id);
 			if (T < Rest) continue;
-			Rest = T + 1.2; // once on every way around
+			Rest = T + RestFor; // once on every way around
 			++Shots.FindOrAdd("InflatableFlamingo");
 			B.Hop = 1.f;
 			FBlow Blow; Blow.End = ESurferClip::Swatted;

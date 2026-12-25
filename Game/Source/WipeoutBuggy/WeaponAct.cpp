@@ -2,11 +2,13 @@
 #include "BuggyPawn.h"
 #include "FxField.h"
 #include "RoundGame.h"
+#include "TunePanel.h"
 #include "WeaponTrick.h"
 
 int32 FWeaponAct::Level() const { return Arms->Load.WeaponLevel(Weapon); }
 bool FWeaponAct::IsEvolved() const { return Arms->Load.IsEvolved(Weapon); }
 FShot FWeaponAct::Shot() const { return Arms->MakeShot(Weapon); }
+float FWeaponAct::RateNow() const { return Arms->RateNow(); }
 float FWeaponAct::Trick(FName Stat, float Otherwise) const { return FTricks::Table(Weapon, Stat, Otherwise); }
 void FWeaponAct::CountShot() const { ++Arms->Shots.FindOrAdd(Weapon); }
 
@@ -66,3 +68,8 @@ void FWeaponAct::Shake(const FVector& From, float Power) const { Arms->Shake(Fro
 void FWeaponAct::Say(FName Sound, const FVector& At, float Volume, float Pitch) const { Arms->Say(Sound, At, Volume, Pitch); }
 void FWeaponAct::Hum(FName Loop, const FVector& At, float Volume) const { Arms->Hum(Loop, At, Volume); }
 void FWeaponAct::After(float Seconds, TFunction<void()> Do) const { Arms->After(Seconds, MoveTemp(Do)); }
+
+static FTunePageMaker FasterTrailLines(TEXT("Weapon habits"), 44, [](FTunePage& P, UTunePanel&)
+{
+	P.Switch(TEXT("Flamingo uses Faster firing; Fire trail and Sunscreen use Interval and Faster firing"), "FasterTrails", [] { return FWeaponAct::bFasterTrails; }, [](bool b) { FWeaponAct::bFasterTrails = b; }).Starts(1);
+}, FTricks::Shown);
