@@ -1311,8 +1311,8 @@ namespace
 		// Run full accuracy check on Coast (4,000 random spots + roads/landings/bridges/ramps/edges/tank/sites + 500 splashes).
 		const FHeightCache::FTestReport Rep = FHeightCache::RunAccuracyTest(World, Round, 4000, 1);
 		const double MemMb = double(Rep.CacheStats.Bytes) / (1024.0 * 1024.0);
-		std::printf("  HEIGHT TEST [Coast]: spots=%d seeded_hits=%d (%.1f%%) over5cm=%d max=%.2fcm p99=%.2fcm | vs_oldcrowd over5cm=%d max=%.2fcm | splash=%d over5cm=%d max=%.2fcm | mem=%.2fMB (base=%d seeded=%d multi=%d sparse=%d)\n",
-			Rep.TotalSpots, Rep.SeededHits,
+		std::printf("  HEIGHT TEST [Coast]: spots=%d skipped_cliffs=%d seeded_hits=%d (%.1f%%) over5cm=%d max=%.2fcm p99=%.2fcm | vs_oldcrowd over5cm=%d max=%.2fcm | splash=%d over5cm=%d max=%.2fcm | mem=%.2fMB (base=%d seeded=%d multi=%d sparse=%d)\n",
+			Rep.TotalSpots, Rep.SkippedSteepCliffs, Rep.SeededHits,
 			Rep.TotalSpots > 0 ? 100.0 * double(Rep.SeededHits) / double(Rep.TotalSpots) : 0.0,
 			Rep.Over5Cm, Rep.MaxDiffCm, Rep.P99DiffCm,
 			Rep.CrowdOver5Cm, Rep.CrowdMaxDiffCm,

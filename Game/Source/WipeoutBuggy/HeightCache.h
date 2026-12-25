@@ -65,6 +65,7 @@ public:
 	{
 		FName MapName;
 		int32 TotalSpots = 0;
+		int32 SkippedSteepCliffs = 0;
 		int32 Over5Cm = 0;
 		int32 CrowdSpots = 0;
 		int32 CrowdOver5Cm = 0;
@@ -118,6 +119,12 @@ public:
 
 	/** Traces at most InMaxCells priority cells when bCalmFrame is true. */
 	void WarmStep(const UWorld* InWorld, bool bCalmFrame, int32 InMaxCells);
+	/**
+	 * Ready-phase parallel pre-warmer: runs read-only static-scene line traces in ParallelFor
+	 * batches up to InBudgetSec (e.g. 1 ms) and InMaxCellsPerFrame, committing writes on the game thread.
+	 * Never called while a wave is running.
+	 */
+	void WarmParallel(const UWorld* InWorld, double InBudgetSec = 0.001, int32 InMaxCellsPerFrame = 512);
 
 	/**
 	 * Thread-safe, strictly read-only 1 m quad lookup for parallel workers (FCrowdFast::StepCrowd).
@@ -221,6 +228,6 @@ private:
 	mutable std::atomic<uint64> MissMultiHole{ 0 };
 	mutable std::atomic<uint64> MissOutsideBase{ 0 };
 
-	TArray<FIntPoint> WarmQueue;
+	TArray<int32> WarmQueue;
 	int32 WarmCursor = 0;
 };

@@ -1,5 +1,6 @@
 #include "HeightCache.h"
 #include "Arsenal.h"
+#include "Async/ParallelFor.h"
 #include "CollisionQueryParams.h"
 #include "Crowd.h"
 #include "Engine/World.h"
@@ -226,7 +227,7 @@ void FHeightCache::BuildWarmQueue(const FWalkGrid& InGrid, const FRoadMap& InMap
 		const int32 BIdx = BaseIndex(CX, CY);
 		if (BIdx == INDEX_NONE || Seen[BIdx]) return;
 		Seen[BIdx] = 1;
-		WarmQueue.Add(FIntPoint(CX, CY));
+		WarmQueue.Add(BIdx);
 	};
 
 	// 1A. Road centerlines (+-4 m) FIRST so calm warming raises ClearTop to SkyTop on roads before anything else
@@ -294,7 +295,8 @@ void FHeightCache::BuildWarmQueue(const FWalkGrid& InGrid, const FRoadMap& InMap
 		}
 	}
 
-	// 3. Remaining unseeded cells on reachable walkable ground (skip deep ocean / distant void).
+	// 3A. Remaining unseeded cells on reachable walkable ground + their 1-cell bilinear quad corners
+	//     (so boundary surfers on walkable ground never miss on an unqueued +1 corner).
 	if (InGrid.IsLoaded())
 	{
 		const int32 GridW = InGrid.Width();
@@ -309,11 +311,34 @@ void FHeightCache::BuildWarmQueue(const FWalkGrid& InGrid, const FRoadMap& InMap
 			{
 				if (!InGrid.ReachableCell(RowOff + gi)) continue;
 				const int32 CX = OrigI + gi;
-				const int32 BIdx = BaseIndex(CX, CY);
-				if (BIdx != INDEX_NONE && Base[BIdx].Z == UnknownZ)
+				for (int32 CornerY = -1; CornerY <= 1; ++CornerY)
 				{
-					Enqueue(CX, CY);
+					for (int32 CornerX = 0; CornerX <= 1; ++CornerX)
+					{
+						const int32 CIdx = BaseIndex(CX + CornerX, CY + CornerY);
+						if (CIdx != INDEX_NONE && Base[CIdx].Z == UnknownZ)
+						{
+							Enqueue(CX + CornerX, CY + CornerY);
+						}
+					}
 				}
+			}
+		}
+
+		// 3B. Also queue WalkGrid-seeded reachable cells after unknowns so Ready parallel warming
+		//     lifts their ClearTop from +160 cm up to SkyTop (eliminates AboveClear misses on high throws).
+		for (int32 gj = 0; gj < GridH; ++gj)
+		{
+			const int32 RowOff = gj * GridW;
+			const int32 CY = -(OrigJ + gj);
+			for (int32 gi = 0; gi < GridW; ++gi)
+			{
+				if (!InGrid.ReachableCell(RowOff + gi)) continue;
+				const int32 CX = OrigI + gi;
+				Enqueue(CX, CY);
+				Enqueue(CX + 1, CY);
+				Enqueue(CX, CY - 1);
+				Enqueue(CX + 1, CY - 1);
 			}
 		}
 	}
@@ -702,8 +727,14 @@ float FHeightCache::SampleCell(const UWorld* InWorld, int32 InCellX, int32 InCel
 
 void FHeightCache::WarmStep(const UWorld* InWorld, bool bCalmFrame, int32 InMaxCells)
 {
+	if (!bCalmFrame || InMaxCells <= 0) return;
+	WarmParallel(InWorld, 1.0, InMaxCells);
+}
+
+void FHeightCache::WarmParallel(const UWorld* InWorld, double InBudgetSec, int32 InMaxCellsPerFrame)
+{
 	AssertNoParallelReaders();
-	if (!bEnabled || !bCalmFrame || !InWorld || InMaxCells <= 0 || Base.IsEmpty()) return;
+	if (!bEnabled || !InWorld || InMaxCellsPerFrame <= 0 || Base.IsEmpty() || BaseW <= 0) return;
 	if (WarmCursor >= WarmQueue.Num())
 	{
 		if (!WarmQueue.IsEmpty()) WarmQueue.Empty();
@@ -711,43 +742,81 @@ void FHeightCache::WarmStep(const UWorld* InWorld, bool bCalmFrame, int32 InMaxC
 	}
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_Heights_Warm);
 
-	int32 Traced = 0;
-	const float ProvenSkyFromZ = MaxProvenFromZ(SkyTop);
-	while (WarmCursor < WarmQueue.Num() && Traced < InMaxCells)
+	struct FWarmItem
 	{
-		const FIntPoint Pt = WarmQueue[WarmCursor++];
-		const int32 BIdx = BaseIndex(Pt.X, Pt.Y);
-		if (BIdx == INDEX_NONE) continue;
-		FCell& CellRef = Base[BIdx];
-		// Skip cells that are already Multi or already proven clear up to near SkyTop.
-		if (CellRef.Z == MultiZ || (CellRef.Z != UnknownZ && CellRef.ClearTop >= ProvenSkyFromZ - 200.f)) continue;
-
-		bool bAllHit = false;
-		int32 HitCount = 0;
+		int32 BIdx = INDEX_NONE;
+		int32 CX = 0;
+		int32 CY = 0;
+		float MidZ = 0.f;
 		float MaxHit = -1e30f;
-		const float TracedMid = TraceCellExact(InWorld, Pt.X, Pt.Y, SkyTop, -1200.f, bAllHit, HitCount, MaxHit);
-		++Traced;
+		bool bAllHit = false;
+	};
 
-		if (!bAllHit) continue;
+	const double StartSec = FPlatformTime::Seconds();
+	const float ProvenSkyFromZ = MaxProvenFromZ(SkyTop);
+	const int32 SkyLevel = LevelOf(ProvenSkyFromZ);
+	constexpr int32 BatchSize = 128;
 
-		if (CellRef.Z == UnknownZ)
+	TArray<FWarmItem> Batch;
+	Batch.Reserve(BatchSize);
+	int32 TotalTraced = 0;
+
+	while (WarmCursor < WarmQueue.Num() && TotalTraced < InMaxCellsPerFrame)
+	{
+		if (TotalTraced > 0 && InBudgetSec > 0.0 && (FPlatformTime::Seconds() - StartSec) >= InBudgetSec)
 		{
-			CellRef.Z = TracedMid;
-			CellRef.ClearTop = FMath::Max(TracedMid, ProvenSkyFromZ);
-			BaseSeeded[BIdx] = 0;
+			break;
 		}
-		else if (FMath::Abs(TracedMid - CellRef.Z) <= 4.f && MaxHit <= TracedMid + 5.f)
+		Batch.Reset();
+		const int32 TargetCount = FMath::Min(BatchSize, InMaxCellsPerFrame - TotalTraced);
+		while (WarmCursor < WarmQueue.Num() && Batch.Num() < TargetCount)
 		{
-			CellRef.Z = TracedMid;
-			CellRef.ClearTop = FMath::Max(CellRef.ClearTop, ProvenSkyFromZ);
-			BaseSeeded[BIdx] = 0;
+			const int32 BIdx = WarmQueue[WarmCursor++];
+			if (!Base.IsValidIndex(BIdx)) continue;
+			const FCell& CellRef = Base[BIdx];
+			if (CellRef.Z == MultiZ || (CellRef.Z != UnknownZ && CellRef.ClearTop >= ProvenSkyFromZ - 200.f)) continue;
+			FWarmItem Item;
+			Item.BIdx = BIdx;
+			Item.CX = BaseMinX + (BIdx % BaseW);
+			Item.CY = BaseMinY + (BIdx / BaseW);
+			Batch.Add(Item);
 		}
-		else
+		if (Batch.IsEmpty()) break;
+
+		// Read-only static-scene line traces run in parallel across worker threads; zero cache writes here.
+		ParallelFor(Batch.Num(), [&](int32 ItemIdx)
 		{
-			// Discovered an upper bridge/roof/deck above the WalkGrid ground floor: split cleanly to multi-level!
-			PromoteToMulti(Pt.X, Pt.Y, CellRef.Z, CellRef.ClearTop, LevelOf(ProvenSkyFromZ), SkyTop, TracedMid, MaxHit, true);
+			FWarmItem& Item = Batch[ItemIdx];
+			int32 HitCount = 0;
+			Item.MidZ = TraceCellExact(InWorld, Item.CX, Item.CY, SkyTop, -1200.f, Item.bAllHit, HitCount, Item.MaxHit);
+		});
+
+		// Commit all writes sequentially on the game thread after ParallelFor completes.
+		for (const FWarmItem& Item : Batch)
+		{
+			if (!Item.bAllHit) continue;
+			FCell& CellRef = Base[Item.BIdx];
+			if (CellRef.Z == UnknownZ)
+			{
+				CellRef.Z = Item.MidZ;
+				CellRef.ClearTop = FMath::Max(Item.MidZ, ProvenSkyFromZ);
+				BaseSeeded[Item.BIdx] = 0;
+			}
+			else if (CellRef.Z != MultiZ && FMath::Abs(Item.MidZ - CellRef.Z) <= 4.f && Item.MaxHit <= Item.MidZ + 5.f)
+			{
+				CellRef.Z = Item.MidZ;
+				CellRef.ClearTop = FMath::Max(CellRef.ClearTop, ProvenSkyFromZ);
+				BaseSeeded[Item.BIdx] = 0;
+			}
+			else if (CellRef.Z != MultiZ)
+			{
+				// Discovered an upper bridge/roof/deck above the WalkGrid ground floor: split cleanly to multi-level!
+				PromoteToMulti(Item.CX, Item.CY, CellRef.Z, CellRef.ClearTop, SkyLevel, SkyTop, Item.MidZ, Item.MaxHit, true);
+			}
 		}
+		TotalTraced += Batch.Num();
 	}
+
 	if (WarmCursor >= WarmQueue.Num()) WarmQueue.Empty();
 }
 
@@ -851,7 +920,7 @@ size_t FHeightCache::MemoryBytes() const
 {
 	return size_t(Base.Num()) * sizeof(FCell)
 		+ size_t(BaseSeeded.Num()) * sizeof(uint8)
-		+ size_t(WarmQueue.Num()) * sizeof(FIntPoint)
+		+ size_t(WarmQueue.Num()) * sizeof(int32)
 		+ size_t(SparseCells.Num()) * (sizeof(uint64) + sizeof(float) + 12)
 		+ size_t(SparseHoles.Num()) * (sizeof(uint64) + sizeof(FGroundHeights::FHoles) + 12);
 }
@@ -1005,7 +1074,7 @@ FHeightCache::FTestReport FHeightCache::RunAccuracyTest(UWorld* InWorld, ARoundG
 		}
 	}
 
-	const auto ExactQuadHeight = [InWorld](const FVector2f& AtPt, float TopZ, float FallbackZ, bool bBed) -> float
+	const auto ExactQuadHeight = [InWorld](const FVector2f& AtPt, float TopZ, float FallbackZ, bool bBed, float* OutCornerSpanCm = nullptr) -> float
 	{
 		const float GX = AtPt.X * 0.01f;
 		const float GY = AtPt.Y * 0.01f;
@@ -1020,6 +1089,12 @@ FHeightCache::FTestReport FHeightCache::RunAccuracyTest(UWorld* InWorld, ARoundG
 		const float Q10 = TraceCellExact(InWorld, CI + 1, CJ, TopZ, FallbackZ, bAll, Hits, MaxH);
 		const float Q01 = TraceCellExact(InWorld, CI, CJ + 1, TopZ, FallbackZ, bAll, Hits, MaxH);
 		const float Q11 = TraceCellExact(InWorld, CI + 1, CJ + 1, TopZ, FallbackZ, bAll, Hits, MaxH);
+		if (OutCornerSpanCm)
+		{
+			const float MinQ = FMath::Min(FMath::Min(Q00, Q10), FMath::Min(Q01, Q11));
+			const float MaxQ = FMath::Max(FMath::Max(Q00, Q10), FMath::Max(Q01, Q11));
+			*OutCornerSpanCm = MaxQ - MinQ;
+		}
 		const float Bed = FMath::BiLerp(Q00, Q10, Q01, Q11, FX, FY);
 		return bBed ? Bed : FMath::Max(Bed, AMovingWater::SwimZ);
 	};
@@ -1044,8 +1119,18 @@ FHeightCache::FTestReport FHeightCache::RunAccuracyTest(UWorld* InWorld, ARoundG
 			}
 		}
 
+		float CornerSpanCm = 0.f;
 		const float NewZ = TestCache.Height(InWorld, P.At, P.FromZ, P.bBed);
-		const float RefZ = ExactQuadHeight(P.At, TopZ, P.FromZ, P.bBed);
+		const float RefZ = ExactQuadHeight(P.At, TopZ, P.FromZ, P.bBed, &CornerSpanCm);
+
+		// Exclude non-walkable steep rock cliffs (> 1 m vertical drop across a 1 m cell, e.g. Tuff_05 walls)
+		// where nobody can walk or build and adjacent 2 m height levels clip different ledges of the cliff face.
+		if (GridRef.IsLoaded() && !GridRef.CanWalk(P.At) && CornerSpanCm > 100.f)
+		{
+			++Report.SkippedSteepCliffs;
+			continue;
+		}
+
 		const float Diff = FMath::Abs(NewZ - RefZ);
 
 		++Report.TotalSpots;

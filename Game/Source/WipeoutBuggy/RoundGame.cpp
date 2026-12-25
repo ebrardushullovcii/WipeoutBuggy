@@ -420,8 +420,6 @@ void ARoundGame::StartWave()
 void ARoundGame::Tick(float Dt)
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ARoundGame_Tick);
-	const double TickBegan = FPlatformTime::Seconds();
-	const uint32 BeatStepsBefore = Beat.StepCount();
 	Super::Tick(Dt);
 	const FFrameCost::FScope Cost(FFrameCost::Rest);
 	if (!Buggy) Buggy = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
@@ -512,14 +510,11 @@ void ARoundGame::Tick(float Dt)
 	if (!FSpeedLab::bNoWeaponsDraw) { const FFrameCost::FScope Its(FFrameCost::DrawWeapons); DrawWater(); Weapons->Draw(DrawDt); Thrower->Draw(DrawDt); }
 	if (!FSpeedLab::bNoShots) { TRACE_CPUPROFILER_EVENT_SCOPE(WB_Effects_Draw); const FFrameCost::FScope Its(FFrameCost::Effects); Effects->Draw(); }
 	{ const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Beat.Hide(*Surfers); }
-	if (FHeightCache::bEnabled && !bPaused && !bFreezeVisuals)
+	if (FHeightCache::bEnabled && !bPaused && !bFreezeVisuals && Phase == ERoundPhase::Ready)
 	{
-		const bool bCalmBetweenWaves = (Phase == ERoundPhase::Ready);
-		const bool bCalmGlideFrame = (Beat.StepCount() == BeatStepsBefore) && ((FPlatformTime::Seconds() - TickBegan) < 0.0008);
-		if (bCalmBetweenWaves || bCalmGlideFrame)
-		{
-			Heights.WarmStep(GetWorld(), true, bCalmBetweenWaves ? 16 : 8);
-		}
+		// Pre-warm the shared height cache in parallel batches (1 ms budget/frame, traces in parallel,
+		// writes on game thread) ONLY while Ready between/before waves — never while a wave is running.
+		Heights.WarmParallel(GetWorld(), 0.001, 512);
 	}
 }
 
