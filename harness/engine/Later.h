@@ -48,3 +48,8 @@ struct FAutoConsoleCommand { template <class D> FAutoConsoleCommand(const TCHAR*
 struct FAutoConsoleCommandWithWorld { template <class D> FAutoConsoleCommandWithWorld(const TCHAR*, const TCHAR*, D&&, uint32 = 0) {} };
 struct FAutoConsoleCommandWithWorldAndArgs { template <class D> FAutoConsoleCommandWithWorldAndArgs(const TCHAR*, const TCHAR*, D&&, uint32 = 0) {} };
 class UBlueprintFunctionLibrary : public UObject { ENGINE_CLASS(UBlueprintFunctionLibrary, UObject) };
+// The game marks numbers for Unreal's CSV profiler. Nobody records one here.
+enum class ECsvCustomStatOp : uint8 { Set, Min, Max, Accumulate };
+#define CSV_CUSTOM_STAT_GLOBAL(Name, Value, Op)
+#define CSV_DEFINE_STAT_GLOBAL(Name)
+#define CSV_DECLARE_STAT_GLOBAL(Name)

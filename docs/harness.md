@@ -197,6 +197,7 @@ New game code sometimes uses a part of Unreal for the first time. `harness.py bu
 | `engine/Physics.h` | Rigid bodies, rays and sweeps against the map's triangles |
 | `engine/Slate.h` | Screens, which do nothing |
 | `engine/Early.h`, `Later.h` | What the speed and look code asks of Unreal: drawing, loading, the console, the list of the game's files. None of it does anything, because the harness draws and loads nothing. `Early.h` holds what classes in `Engine.h` mention, `Later.h` the rest |
+| `Plants.cpp`, `Films.cpp` | Stand in for the game's `PlantDraw.cpp` and `FilmTape.cpp`, which only talk to the graphics card. The `Makefile` leaves those two out. A new file of that kind is quicker to leave out the same way than to teach the engine everything it asks for |
 | `Stage.cpp` | Puts a map together like the level in the game |
 | `Rounds.cpp` | Plays one job and writes what happened |
 | `scenario.py`, `results.py`, `draw.py`, `real.py` | Scenario files, statistics, pictures, the comparison |
