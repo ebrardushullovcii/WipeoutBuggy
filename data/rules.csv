@@ -155,3 +155,4 @@ FirstHourGiftRounds,2,rounds,"With FirstHour: the first so many rounds always br
 FirstRoundTries,2,rounds,"With FirstHour: the short first round, the First rows of waves, comes until it's won, but at most so many times"
 FirstHourEasyTipAfter,2,rounds,"With FirstHour: after so many whole rounds lost in a row on Medium or Hard, a new start that never won is offered the same map on Easy. 0 never offers it"
 FirstHourEasyTips,2,times,With FirstHour: that offer comes at most so many times in one save
+FinishTip,1,switch,"1 tells a save that has never won, once and after a lost round, to finish one weapon first. Only if the car had three or more and none near its last level"
