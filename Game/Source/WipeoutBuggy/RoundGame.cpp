@@ -390,7 +390,7 @@ void ARoundGame::StartWave()
 	// Kraken's bouncer closes the emptiest landing place, and everybody goes to the best defended one.
 	if (int32 Shut, To; FBouncer::Pick(*this, W.RoadsOpen, Shut, To))
 		for (FGroup& G : Queue) if (G.Road == Shut && !FGameData::Get().Enemy(G.Enemy).bBoss) { G.Road = To; G.At += FBouncer::Late(); }
-	Queue.Sort([](const FGroup& A, const FGroup& B) { return A.At < B.At; });
+	Queue.Sort([](const FGroup& A, const FGroup& B) { return A.At > B.At; });
 	// In a version without loot the first weapon levels up by itself.
 	if (W.StartingWeaponLevel > WeaponLevel() && WeaponLevel() > 0) SetWeaponLevel(W.StartingWeaponLevel);
 	Chests->PlanWave(W.Chests);
@@ -503,7 +503,7 @@ void ARoundGame::ReleaseEscort()
 	// Restore the planned times if the boss falls early or F1 stops the riders. Keep any delay from the Bouncer.
 	if (!Queue.ContainsByPredicate([](const FGroup& Group) { return Group.EscortDelay > 0.f; })) return;
 	for (FGroup& Pending : Queue) { Pending.At -= Pending.EscortDelay; Pending.EscortDelay = 0.f; }
-	Queue.Sort([](const FGroup& A, const FGroup& B) { return A.At < B.At; });
+	Queue.Sort([](const FGroup& A, const FGroup& B) { return A.At > B.At; });
 }
 
 void ARoundGame::Fight(float Dt)
@@ -517,10 +517,9 @@ void ARoundGame::Fight(float Dt)
 		News.WaveSeconds = Now - WaveClock;
 		if (RushAt > 0.0 && Now >= RushAt) { RushAt = 0.0; Noise2D("LastRush"); }
 		const int32 Most = ACrowd::MostAtOnce();
-		while (Queue.Num() && Queue[0].At <= Now && Surfers->Alive() < Most)
+		while (Queue.Num() && Queue.Last().At <= Now && Surfers->Alive() < Most)
 		{
-			const FGroup G = Queue[0];
-			Queue.RemoveAt(0);
+			const FGroup G = Queue.Pop(EAllowShrinking::No);
 			const FWaveInfo& W = Waves[WaveNow - 1];
 			const bool bBoss = FGameData::Get().Enemy(G.Enemy).bBoss;
 			const FVector2f Ship = Roads.Roads[G.Road].At(4.f);

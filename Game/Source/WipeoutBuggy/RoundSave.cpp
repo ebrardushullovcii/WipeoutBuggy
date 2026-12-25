@@ -601,8 +601,9 @@ TSharedRef<FJsonObject> FRoundSave::Snap(const ARoundGame& R, const UProfile& Me
 	{
 		Put(M, TEXT("seconds"), Now - R.WaveClock);
 		Put(M, TEXT("rush"), R.RushAt > 0.0 ? R.RushAt - Now : 0.0);
-		for (const ARoundGame::FGroup& G : R.Queue)
+		for (int32 i = R.Queue.Num() - 1; i >= 0; --i)
 		{
+			const ARoundGame::FGroup& G = R.Queue[i];
 			const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
 			Put(One, TEXT("in"), G.At - Now); Put(One, TEXT("kind"), G.Enemy); One->SetNumberField(TEXT("count"), G.Count); One->SetNumberField(TEXT("road"), G.Road);
 			Next.Add(MakeShared<FJsonValueObject>(One));
@@ -659,7 +660,7 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 			R.Queue.Reset();
 			for (const TSharedPtr<FJsonObject>& One : Parts(M, TEXT("queue")))
 				if (const FName Kind = RoundFile::Word(One, TEXT("kind")); D.Table("enemies").Find(Kind)) R.Queue.Add({ Now + Num(One, TEXT("in"), 0.0, 10000.0), Kind, Whole(One, TEXT("count"), 200, 1), Whole(One, TEXT("road"), R.Roads.Roads.Num() - 1) });
-			R.Queue.Sort([](const ARoundGame::FGroup& A, const ARoundGame::FGroup& B) { return A.At < B.At; });
+			R.Queue.Sort([](const ARoundGame::FGroup& A, const ARoundGame::FGroup& B) { return A.At > B.At; });
 		}
 		else
 		{
