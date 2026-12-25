@@ -10,7 +10,7 @@ bash Game/Tools/pc-runs/1-first-start.sh
 
 | Script | What it answers | Needs | About |
 |---|---|---|---|
-| `1-first-start.sh` | What a first start measures on this PC and which quality it picks. A second start changes nothing. A pretend weak and a pretend strong computer get what the table says | Development build, PR 499 | 5 minutes |
+| `1-first-start.sh` | What a first start measures on this PC and which quality it picks. A second start changes nothing. Three pretend computers, a weak one, one in the middle and a strong one, get what the table says | Development build, PR 499 | 6 minutes |
 | `2-weak-pcs.sh` | Frames a second, drawing thread and card for each of the five qualities, for Ultra drawn at 80% and Fast at 75%, and what cheaper shadows would bring Low and Medium. Says plainly when High is slower than Ultra | Development build | 8 minutes |
 | `4-long-pictures.sh` | Abandon Ship, Final Boarding Call and the dam's finale, as they are and with the game stopping for a quarter of a second every second. The race may take 5% longer at most | Development build, PR 500 | 16 minutes |
 | `5-tank-topps.sh` | Tank Topps' six start files once more, with what his team did in each round | Development build, PR 502, the start files | 7 minutes |
@@ -53,7 +53,7 @@ Every start has `-unattended`, so the line doesn't take a test for somebody play
 
 ## What each one counts as passed
 
-**1, first start.** Its "FirstStart:" line came, with marks for the card and the processor. The choice is in `Settings.json` of the test's save folder. A second start with that folder wrote no such line and kept the choice. Card 60 and processor 120 gave "Fast, drawn at 50%", card 2000 and processor 400 gave Ultra. What this PC itself gets is written down and not judged: an RTX 4060 should get Ultra, and its two marks are what `Gpu` and `Cpu` in `DefaultGame.ini` should become. The line also says which screen size the choice counted with.
+**1, first start.** Its "FirstStart:" line came, with marks for the card and the processor. The choice is in `Settings.json` of the test's save folder. A second start with that folder wrote no such line and kept the choice. Card 60 and processor 120 gave "Fast, drawn at 50%", a card with 60% of an RTX 4060 for the screen gave "Ultra, drawn at 80%", and card 2000 with processor 400 gave Ultra at full size. What this PC itself gets is written down and not judged: an RTX 4060 should get Ultra at 1920 x 1080, Ultra drawn at 80% at 2560 x 1440 and Fast drawn smaller at 3840 x 2160, and its two marks are what `Gpu` and `Cpu` in `DefaultGame.ini` should become. The line also says which screen size the choice counted with.
 
 **2, weak PCs.** Both comparisons are complete and were drawn at 100%, and the two plain runs of Fast were drawn at 100% and 75%. The numbers are for reading. The quality the game starts with has to be Ultra, and the first line of the table shows it. Ultra at 80% is measured against Ultra back and forth, like the qualities. Fast is no single setting, so Fast at 75% and at 100% are two plain runs: averages over 20 seconds, not the same kind of number as the others.
 
