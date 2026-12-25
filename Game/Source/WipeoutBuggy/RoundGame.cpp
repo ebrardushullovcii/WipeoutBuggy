@@ -635,6 +635,7 @@ void ARoundGame::CheckEnd()
 		return;
 	}
 	Phase = ERoundPhase::Ready;
+	for (ATowerActor* T : Towers) if (T && !T->IsKnockedOut() && !T->IsHidden() && T->Character()) T->Character()->WaveCleared();
 	Nonstop.Wait(false);
 	Noise2D("WaveClear");
 	static double Cleaned = 0.;
