@@ -715,7 +715,7 @@ namespace
 			const int32 CapId = Cap.Id;
 			const int32 StartRoad = Cap.Road;
 			Expect(Round->Crowd()->StartMove(Cap, EBossAct::Switch), "KiteCaptain: StartMove(Switch) failed");
-			StepWorld(World, 12.0f);
+			StepWorld(World, 24.0f); // the flight across takes 18.5 s
 			FSurfer* C = Round->Crowd()->Find(CapId);
 			Expect(C != nullptr && C->Road != StartRoad, "KiteCaptain: Switch did not change road");
 		}
@@ -767,13 +767,13 @@ namespace
 			++Round->WaveSize;
 			const int32 KingId = King.Id;
 			King.Health = King.MaxHealth * 0.50f; // below 66% Step1 threshold
-			StepWorld(World, 2.0f);
+			StepWorld(World, 8.0f); // with the real clips his entrance takes 4 s and the tantrum 2 s
 			FSurfer* K = Round->Crowd()->Find(KingId);
 			Expect(K != nullptr, "SurferKing: missing after Tantrum");
 			if (K)
 			{
 				Expect(K->Model >= 1, "SurferKing: Tantrum stuck with S.Model=" + std::to_string(K->Model) + " (ClipSeconds(Tantrum)==0 infinite loop!)");
-				Expect(K->Boss.Act != EBossAct::Tantrum, "SurferKing: still locked in EBossAct::Tantrum after 2s");
+				Expect(K->Boss.Act != EBossAct::Tantrum, "SurferKing: still locked in EBossAct::Tantrum after 8s");
 			}
 		}
 
@@ -1207,14 +1207,12 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "merged_towers_effect", TestMergedTowerCombatEffect },
 		{ "tow_truck_hook_and_move", TestTowTruckHookAndMove },
 		{ "finds_wheel_cart_gnorman", TestFindsWheelCartGnorman },
+		// The classic bosses were known failures while the harness had no model data. Since it plays with the real crowd.json
+		// (pull request 434) they have their kinds and clip lengths, and both cases pass.
+		{ "boss_classic_core_moves", TestClassicBossesCoreMoves },
+		{ "boss_classic_clip_timed_attacks", TestClassicBossClipTimedAttacks },
 	};
-	if (bIncludeKnownBugs)
-	{
-		// Classic bosses require Crowd.cpp to keep non-Surfer FKind entries without crowd.json/meshes
-		// and BossMoves.cpp clip-length guards when ClipSeconds()==0 (fixed in separate game-fix PR).
-		Cases.push_back({ "boss_classic_core_moves", TestClassicBossesCoreMoves });
-		Cases.push_back({ "boss_classic_clip_timed_attacks", TestClassicBossClipTimedAttacks });
-	}
+	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 
 	int Ran = 0, Passed = 0;
 	for (const FCase& C : Cases)

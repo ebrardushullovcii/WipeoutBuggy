@@ -171,6 +171,8 @@ python3 harness/static_check.py --full
 
 ## Recommendations for `.github/workflows/build-check.yml`
 
+**Since 25 December the flags of point 1 are in `harness/Makefile`, and the four null checks and lookups of the first section are fixed.**
+
 Shadowing (`-Werror=shadow`, `-Werror=shadow-field-in-constructor`, `-Werror=shadow-uncaptured-local`) is already enforced in `harness/Makefile` (PR #423). On top of that, two additions give high bug-catching value without flooding PRs:
 
 1. **Zero-cost compiler checks in `harness/Makefile` `GAME_FLAGS` (recommended first; ~0 s extra CI time, 0 warnings on `next`):**
