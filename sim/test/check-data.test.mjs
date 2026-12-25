@@ -114,3 +114,21 @@ Data.Rule("TurnMostt");
 ${skipped}
 11 to fix.${summary}`);
 });
+
+test('cooked maps need grids and an unfamiliar InGame rule warns', t => {
+  const { write, check } = fixture(t);
+  write('art/sound/effects/ramp_ooh_02.wav');
+  write('art/sound/effects/ramp_ooh_03.wav');
+  const profile = expr => write('Game/Source/WipeoutBuggy/Profile.cpp',
+    'bool UProfile::InGame(FName Kind, FName Name)\n{\nif (Kind == KMap) return ' + expr + ';\n}');
+  profile('ADriveMap::Exists(Name)');
+  write('data/maps.csv', 'Name,DisplayName\nCoast,Coast\nFuture,Future\n');
+  write('Game/Config/DefaultGame.ini', '+MapsToCook=(FilePath="/Game/Maps/Coast")\n;+MapsToCook=(FilePath="/Game/Maps/Future")\n');
+  const result = check(1);
+  assert.match(result, /ground-coast\.bin\.gz\. It's in the game already/);
+  assert.doesNotMatch(result, /ground-future/);
+  write('Game/Config/DefaultGame.ini', '');
+  assert.match(check(0), /no MapsToCook/);
+  profile('Available(Name)');
+  assert.match(check(0), /UProfile::InGame in Profile.cpp looks different/);
+});
