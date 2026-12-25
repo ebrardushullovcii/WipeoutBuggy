@@ -123,6 +123,8 @@ CarDrawSeconds,8,seconds,How long they stay with the car before they walk on to 
 CarDrawRestSeconds,12,seconds,After that they leave the car alone for this long
 CarDrawPace,1.4,x,They run this much faster than usual while they come for the car
 CarDrawFromWave,11,wave,Before this wave nobody turns to the car by themselves
+OutOfReachSeconds,0,seconds,Whoever stands this long where no way leads to the tank (in the water behind a landing or behind a fence) climbs out at the closest place with a way. Bosses always come back. 0 switches it off
+OutOfReachClimbs,40,m,Out of reach: land this close is climbed. Further away the surfer is gone and counts as beaten. Bosses come back from any distance
 SurfOn,1,switch,Ride from the landings towards the car. Off sends current riders back to the tank on foot
 SurfFromWave,14,wave,Start sending small groups on their boards to cut across the car's path
 SurfPerSecond,8,surfers,Most plain or noodle surfers to send each second. Zero stops new rides

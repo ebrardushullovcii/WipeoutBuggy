@@ -41,6 +41,8 @@ public:
 	FVector2f Way(int32 Gate, const FVector2f& At) const;
 	/** For whoever is stuck: towards the middle of the lowest square next to this one. That one can always be reached. */
 	FVector2f Escape(int32 Gate, const FVector2f& At) const;
+	/** The closest place from which a way leads to the tank, at most Reach cm away. For whoever ended up in the water or behind a fence. */
+	bool Nearest(const FVector2f& At, float Reach, FVector2f& Out) const;
 	FVector2f GateAt(int32 Gate) const { return Ways ? Ways->At[Gate] : Tank; }
 	/** How long the longest way on the map is, in metres. */
 	float Longest() const { return Farthest; }

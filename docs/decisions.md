@@ -273,6 +273,9 @@ Don't treat a suggestion in another doc as the answer to any of these.
 - How much stronger each merged weapon gets, in numbers.
 - Which two items come first, and what they cost. Suggested, and the [plan](road-items.md) is written that way: Grandpa's Nap and an angry goat, each free once per wave. Both can change after playing.
 
+**Surfers out of reach**
+- Whether the rule against surfers out of reach is switched on, and after how many seconds. It's built and off (`OutOfReachSeconds` 0). With it, whoever stands where no way leads to the tank, in the water behind a landing or behind a fence, climbs out at the closest place with a way after that many seconds, or is gone and counts as beaten when land is more than `OutOfReachClimbs` (40 m) away. Bosses always come back. Suggested: 8 seconds. See "Out of reach" in [data/README.md](../data/README.md).
+
 **Difficulty and progress**
 - Which version of the first minute feels best: a personal wave every 3.5 seconds, or every 5 seconds but harder.
 - What a brand-new player's first round looks like. Our suggestion, with what to build, is in [first-round.md](first-round.md).
