@@ -121,6 +121,7 @@ namespace RacePage
 		P.Switch(TEXT("Rivals back out when stuck"), "RaceBackOut", [] { return ARaceDirector::bRivalBackOut; }, [](bool b) { ARaceDirector::bRivalBackOut = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("Seconds rivals back up"), TEXT(" s"), "RaceBackSeconds", 0.1, 0.3, 2.0, 1, [] { return (double)ARaceDirector::BackOutSeconds; }, [](double V) { ARaceDirector::BackOutSeconds = V; }).Starts(0.7).EveryCar();
 		P.Number(TEXT("Seconds before a stuck car is rescued"), TEXT(" s"), "RaceStuckWait", 0.5, 1.5, 10.0, 1, [] { return (double)ARaceDirector::StuckSeconds; }, [](double V) { ARaceDirector::StuckSeconds = V; }).Starts(3.0).EveryCar();
+		P.Number(TEXT("A car that moved this far, or will within a second, isn't stuck"), TEXT(" m"), "RaceStuckRoom", 0.5, 1.0, 10.0, 1, [] { return (double)ARaceDirector::StuckRoom; }, [](double V) { ARaceDirector::StuckRoom = V; }).Starts(3.0).EveryCar();
 		P.Number(TEXT("Rivals, from the next race on"), TEXT(""), "RaceRivals", 1, 0, 7, 0, [] { return (double)ARaceDirector::RivalCount; }, [](double V) { ARaceDirector::RivalCount = FMath::RoundToInt(V); }).Starts(7).EveryCar();
 	}, [](UWorld* W) { return Race(W) != nullptr; });
 

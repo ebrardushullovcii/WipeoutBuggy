@@ -26,6 +26,7 @@
 #include "Misc/Paths.h"
 #include "Profile.h"
 #include "PuffField.h"
+#include "RaceBelts.h"
 #include "RaceController.h"
 #include "RacePlane.h"
 #include "CarStart.h"
@@ -184,7 +185,7 @@ void ARaceDirector::Begin(FRacer& X)
 	X.MostHealth = X.Type.Toughness;
 	X.Health = X.MostHealth;
 	X.Item = ERaceItem::None;
-	X.Mercy = X.Down = X.Fall = X.Ghost = X.Stuck = X.Away = X.Time = X.MarkAge = 0.f;
+	X.Mercy = X.Down = X.Fall = X.Ghost = X.Stuck = X.Away = X.Time = X.MarkAge = X.RoamAge = 0.f; X.Roam = FVector::ZeroVector;
 	X.HitBy = X.WasCut = X.OffCut = -1; X.HitAge = 100.f;
 	X.bFinished = false;
 	X.Overtakes = X.Falls = X.StuckCount = X.Wipeouts = X.Hits = X.HitsTaken = X.Rammed = X.Cuts = 0;
@@ -511,6 +512,7 @@ void ARaceDirector::Drive(float Dt)
 void ARaceDirector::Watch(float Dt)
 {
 	const float Water2 = R("FallSeconds");
+	const ARaceBelts* Belts = ARaceBelts::Of(GetWorld());
 	for (FRacer& X : Racers)
 	{
 		X.Mercy -= Dt; X.HitAge += Dt; X.ItemAge += Dt;
@@ -549,10 +551,21 @@ void ARaceDirector::Watch(float Dt)
 		}
 
 		// ---- Going nowhere
-		if (P.S > X.Mark + 3.f) { X.Mark = P.S; X.MarkAge = 0.f; }
+		// One rule: a car is stuck when it wants to drive and gets nowhere. What counts is the way it makes by itself.
+		// A belt that runs against the race takes way back, so its share is put on top: driving against it is making way.
+		const float Back = Belts ? Belts->TakesBack(X) : 0.f;
+		X.Mark -= Back * Dt;
+		if (P.S > X.Mark + StuckRoom) { X.Mark = P.S; X.MarkAge = 0.f; }
 		else if (!X.State().bSpinning) X.MarkAge += Dt;
 		if (P.S < X.Mark - 20.f) X.Mark = P.S;
-		if ((!X.bPlayer || bBot) && X.MarkAge > StuckSeconds && ((X.Vel | P.Dir) < 600.f || X.MarkAge > StuckSeconds + 3.f))
+		// From the spot, in any direction: turning round after a hit or backing out of a corner moves a car, hanging somewhere doesn't.
+		const FVector Own = X.Vel * 0.01f + P.Dir * Back;
+		X.Roam += Own * Dt;
+		if (X.Roam.SizeSquared() > FMath::Square(StuckRoom)) { X.Roam = FVector::ZeroVector; X.RoamAge = 0.f; }
+		else if (!X.State().bSpinning) X.RoamAge += Dt;
+		// On the spot for StuckSeconds and not under way is stuck: under way means it will be that far on within a second.
+		// So is no way along the road for three seconds more, whatever the car does there.
+		if ((!X.bPlayer || bBot) && ((X.RoamAge > StuckSeconds && Own.SizeSquared() < FMath::Square(StuckRoom)) || X.MarkAge > StuckSeconds + 3.f))
 		{
 			++X.StuckCount;
 			StartFall(X, P.Cut >= 0 ? P.CutS : P.S, 0.f, P.Cut, TEXT("stuck"));
@@ -616,7 +629,7 @@ void ARaceDirector::PutBack(FRacer& X, float Speed)
 	X.Spot.CutS = X.BackCut >= 0 ? S : 0.f;
 	Track->Follow(At + FVector(0, 0, 80), X.Spot);
 	X.Mercy = FMath::Max(X.Mercy, 1.2f);
-	X.MarkAge = 0.f; X.Mark = X.Spot.S;
+	X.MarkAge = X.RoamAge = 0.f; X.Mark = X.Spot.S; X.Roam = FVector::ZeroVector;
 	X.Brain.Lane = U; X.Brain.DriftSide = 0.f; X.Brain.Slip = FRaceBrain::ESlip::None; X.Brain.bTakeCut = X.BackCut >= 0;
 	X.Brain.BlockTime = X.Brain.BackTime = X.Brain.BackRest = X.Brain.BackStall = 0.f; X.Brain.BackTries = 0; X.Brain.BlockFrom = FVector::ZeroVector;
 	if (X.BackCut >= 0) X.Brain.CutAsked = X.BackCut;

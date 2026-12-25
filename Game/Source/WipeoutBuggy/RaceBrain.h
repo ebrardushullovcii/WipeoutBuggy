@@ -72,6 +72,9 @@ struct FRacer
 	float Time = 0.f;
 	/** Furthest point reached and when, to notice someone going nowhere. */
 	float Mark = 0.f, MarkAge = 0.f;
+	/** The way it made by itself since it last got anywhere, in metres, and how long ago that was. */
+	FVector Roam = FVector::ZeroVector;
+	float RoamAge = 0.f;
 	/** Its vehicle's own top speeds next to this player's car, and what it may do right now, all in m/s. Keeps is how much of a top speed is left on average on this road. */
 	float CarTop = 21.f, CarBoost = 26.f, Want = 0.f, Top = 21.f, BoostTop = 26.f, Keeps = 0.93f;
 	int32 WasCut = -1;

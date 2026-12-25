@@ -403,12 +403,12 @@ void AMenuTest::Fill()
 	}
 	if (Name == TEXT("newcars"))
 	{
-		// The garage and the driver page of every car from the table that can be driven, as if they were all owned.
+		// Every car from the table: its garage as its owner sees it, and the page that picks it as somebody sees it who hasn't bought it yet.
 		for (const FDataRow& R : FGameData::Get().Table("cars").Rows)
 		{
 			const FName Car(*R.Cells[0]);
-			Stops.Add({ Car.ToString() + TEXT("_garage"), 1.4f, [this, Car] { for (const FDataRow& C : FGameData::Get().Table("cars").Rows) UProfile::Pretend.Add(FName(*C.Cells[0])); Me().SetPoints(5000); Menu->Pick.Car = Car; Menu->Open(EMenu::Garage); }, Is(EMenu::Garage) });
-			Stops.Add({ Car.ToString() + TEXT("_ride"), 1.4f, [this, Car, At = &R - FGameData::Get().Table("cars").Rows.GetData()] { Menu->Pick.Car = Car; Menu->Open(EMenu::Ride); Then([this, At] { Point(*FString::Printf(TEXT("Car%d"), int32(At))); }); }, Is(EMenu::Ride) });
+			Stops.Add({ Car.ToString() + TEXT("_garage"), 1.4f, [this, Car] { for (const FDataRow& C : FGameData::Get().Table("cars").Rows) UProfile::Pretend.Add(FName(*C.Cells[0])); Me().SetPoints(5000); Me().Unlock("Car", Car); Menu->Pick.Car = Car; Menu->Open(EMenu::Garage); }, [this, Car] { return Menu->Current() == EMenu::Garage && Menu->Pick.Car == Car; } });
+			Stops.Add({ Car.ToString() + TEXT("_ride"), 1.4f, [this, Car, At = &R - FGameData::Get().Table("cars").Rows.GetData()] { Me().ReturnCars(); Menu->Pick.Car = Car; Menu->Open(EMenu::Ride); Then([this, At] { Point(*FString::Printf(TEXT("Car%d"), int32(At))); }); }, [this, Car] { return Menu->Current() == EMenu::Ride && (Car == "Buggy" || !Me().Owns("Car", Car)) && Menu->Pick.Car == "Buggy"; } });
 		}
 		return;
 	}
@@ -921,7 +921,9 @@ void AMenuTest::Fill()
 		};
 		const auto Watch = [this, Say](const TCHAR* What, int32 Count, float Every, TFunction<bool(ADamFinale&)> Good) { for (int32 i = 1; i <= Count; ++i) Stops.Add({ FString::Printf(TEXT("%s_%02d"), What, i), Every, nullptr, Say(What, Good) }); };
 		const auto Any = [](ADamFinale&) { return true; };
-		Stops.Add({ TEXT("start"), 3.f, [this] { Me().Unlock("Map", "Dam"); Menu->Pick.Map = "Dam"; Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this, Dam] { return Dam() && !Menu->IsOpen() && Round->HasSetup() && Round->MapName() == "Dam"; } });
+		// A driver won on the way would come first on every screen after the round, so they count as met.
+		const auto Known = [this] { while (Me().NewDrivers().Num()) Me().Met(Me().NewDrivers()[0]); };
+		Stops.Add({ TEXT("start"), 3.f, [this] { ARoundGame::Mode = "Normal"; /* the short test list has no king in its last wave */ Me().Unlock("Map", "Dam"); Menu->Pick.Map = "Dam"; Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this, Dam] { return Dam() && !Menu->IsOpen() && Round->HasSetup() && Round->MapName() == "Dam"; } });
 		Stops.Add({ TEXT("fall"), 1.f, [this, Dam] { Round->bEndlessHealth = true; if (Dam()) Dam()->TryFall(3); }, nullptr, false });
 		Watch(TEXT("fall"), 4, 4.f, Any);
 		Stops.Add({ TEXT("last"), 1.f, [Dam] { if (Dam()) Dam()->TryLastWave(); }, nullptr, false });
@@ -937,11 +939,11 @@ void AMenuTest::Fill()
 		Watch(TEXT("win"), 15, 3.f, Any);
 		Stops.Add({ TEXT("card"), 60.f, nullptr, Say(TEXT("the postcard"), [](ADamFinale& F) { return F.ShowsCard(); }), true, true });
 		Stops.Add({ TEXT("results"), 30.f, nullptr, [Dam] { return Dam() && Dam()->ResultSeconds() > 2.f; }, true, true });
-		Stops.Add({ TEXT("garage"), 2.f, [Dam] { if (Dam()) Dam()->Press(1); }, Is(EMenu::Garage) });
+		Stops.Add({ TEXT("garage"), 2.f, [Dam, Known] { Known(); if (Dam()) Dam()->Press(1); }, Is(EMenu::Garage) });
 		Stops.Add({ TEXT("again"), 3.f, [this] { Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false });
 		Stops.Add({ TEXT("lose"), .5f, [Dam] { if (Dam()) Dam()->TryLose(0.f); }, Say(TEXT("he wins"), [](ADamFinale& F) { return F.Act() == EFinaleAct::Lose; }) });
-		Watch(TEXT("lose"), 7, 2.f, Any);
-		Stops.Add({ TEXT("his_card"), 40.f, nullptr, Say(TEXT("his postcard"), [](ADamFinale& F) { return F.ShowsCard(); }), true, true });
+		Watch(TEXT("lose"), 4, 2.f, Any); // his postcard is there from second 9 to 15, so the next step has to be waiting by then
+		Stops.Add({ TEXT("his_card"), 40.f, Known, Say(TEXT("his postcard"), [](ADamFinale& F) { return F.ShowsCard(); }), true, true });
 		Stops.Add({ TEXT("lost"), 40.f, nullptr, Is(EMenu::Result), true, true });
 		if (bHard)
 		{
