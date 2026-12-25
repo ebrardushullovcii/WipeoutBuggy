@@ -173,7 +173,10 @@ static void run(const Level& L, const Plan& P, const Job& J, std::vector<Seen>& 
 
 int main(int n, char** v) {
 	Level L; if (n < 4 || !read(L, v[1], v[2])) { fprintf(stderr, "drive level.txt level.bin out < jobs\n"); return 1; }
-	const int cores = std::max(1u, std::thread::hardware_concurrency()); 
+	const int available = std::max(1u, std::thread::hardware_concurrency());
+	const char* setting = std::getenv("DRIVE_WORKERS");
+	const long requested = setting ? std::strtol(setting, nullptr, 10) : 0;
+	const int cores = requested > 0 ? int(std::min<long>(requested, available)) : std::clamp(available / 2, 1, 4);
 	const bool race = !L.road.empty(); const Ways G(L); Plan P{G}; std::vector<int> goals; Dice R(7);
 	const auto add = [&](const FVector& p) { const int i = G.nearOpen(p); if (i >= 0) goals.push_back(i); };
 	for (auto& s : L.spots) { if (s.kind == "Recovery" || s.kind == "Loot" || s.kind == "Spawn" || s.kind == "TowerSquare" || s.kind == "Shrine") add(s.at); if (s.kind == "Fun") P.fun.push_back(s.at); if (s.kind == "Loot" || s.kind == "TowerSquare" || s.kind == "Shrine" || s.kind == "Fun" || s.kind == "Jet" || s.kind == "Path") P.look.push_back(s.at); }

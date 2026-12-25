@@ -14,7 +14,6 @@ Full four-tool audit (clang++, g++, cppcheck, full bugprone/performance/clang-an
 import argparse
 import concurrent.futures
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -22,6 +21,8 @@ import sys
 import time
 from collections import Counter
 from pathlib import Path
+
+from worker_limits import default_workers
 
 REPO = Path(__file__).resolve().parent.parent
 HARNESS = REPO / "harness"
@@ -325,7 +326,7 @@ def main() -> int:
     ap.add_argument("--cppcheck", action="store_true", help="Run cppcheck")
     ap.add_argument("--full", action="store_true", help="Run full 4-tool audit (clang++, g++, cppcheck, full clang-tidy)")
     ap.add_argument("--audit-warnings", action="store_true", help="Use unfiltered -Wall -Wextra + extra flags instead of zero-flood curated flags")
-    ap.add_argument("-j", "--jobs", type=int, default=os.cpu_count() or 4, help="Parallel worker count")
+    ap.add_argument("-j", "--jobs", type=int, default=default_workers(), help="Parallel worker count")
     args = ap.parse_args()
 
     all_files = all_game_files()
