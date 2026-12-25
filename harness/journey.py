@@ -1,7 +1,8 @@
 """One save from zero to the end: every map, every race and the last map's end, in a row, on one save folder.
 
-    python3 harness/journey.py                 the game as it ships
-    python3 harness/journey.py --first-hour    with the gentler first hour switched on
+    python3 harness/journey.py                    the game as its tables are, whatever FirstHour in data/rules.csv says
+    python3 harness/journey.py --first-hour       with the gentler first hour switched on
+    python3 harness/journey.py --no-first-hour    with it switched off
     python3 harness/journey.py --out work/journey --tries 4
 
 Every round and every race is a start of its own, so the save is read from its files each time, the way it is after the game was closed.
@@ -11,7 +12,7 @@ A race is driven by the game's robot and counts as the player's own, like in the
 import argparse, csv, json, os, re, shutil, subprocess, sys, time
 from pathlib import Path
 
-import harness, scenario
+import harness, mixes, scenario
 
 REPO = harness.REPO
 ORDER = [r["Name"] for r in csv.DictReader(open(REPO / "data" / "maps.csv", encoding="utf-8-sig"))]
@@ -21,18 +22,27 @@ CARRIES = ["points", "stars", "rounds", "spots", "stickers", "stars_on", "maps",
 
 
 class Trip:
-    def __init__(self, out, first_hour, tries, who="average", shop="upgrades"):
+    def __init__(self, out, first_hour, tries, who="average", shop="upgrades", start=None, medium=1, seed=0):
         self.out, self.first_hour, self.tries, self.who, self.shop = Path(out).resolve(), first_hour, tries, who, shop
         self.hours = 0.0
         shutil.rmtree(self.out, ignore_errors=True)
         self.save = self.out / "save"
         self.save.mkdir(parents=True)
-        self.steps, self.wrong, self.notes, self.last, self.no = [], [], [], None, 0
+        self.start, self.medium = start, medium
+        if start:
+            shutil.copy(Path(start) / "Profile.json", self.save / "Profile.json")
+        self.steps, self.wrong, self.notes, self.last, self.no = [], [], [], None, seed
         self.files = {}
-        if first_hour:
-            rules = (REPO / "data" / "rules.csv").read_text(encoding="utf-8-sig")
-            assert "\nFirstHour,0," in rules, "the FirstHour row of data/rules.csv isn't what this expects"
-            self.files = {"rules.csv": rules.replace("\nFirstHour,0,", "\nFirstHour,1,")}
+        # The switch is set either way, so both trips do what they say whatever the table ships with. None leaves the table alone.
+        rules = (REPO / "data" / "rules.csv").read_text(encoding="utf-8-sig")
+        row = re.search(r"\nFirstHour,([01]),", rules)
+        assert row, "data/rules.csv has no FirstHour row with 0 or 1"
+        ships = row.group(1) == "1"
+        if first_hour is None:
+            self.first_hour = first_hour = ships
+        elif first_hour != ships:
+            self.files = {"rules.csv": rules.replace(row.group(0), f"\nFirstHour,{int(first_hour)},")}
+        self.ships = ships
         self.data = REPO / "data"
         if self.files:
             self.data = self.out / "data"
@@ -40,6 +50,7 @@ class Trip:
             for f, text in self.files.items():
                 (self.data / f).write_text(text, encoding="utf-8")
         self.player = scenario.parse(f"name: x\nmap: Coast\nrounds: 1\n\n[a]\ndifficulty: Easy\nplayer: {'planner' if who == 'good' else 'average'}\n", "x")["jobs"][0]
+        self.things = mixes.Things(scenario.Tables()) if who == "good" else None
 
     # ---- what went wrong, and what is only worth knowing
     def bad(self, text):
@@ -79,6 +90,10 @@ class Trip:
         folder.mkdir()
         job = {"name": "journey", "journey": True, "shop": self.shop, "difficulty": difficulty, "map": where, "switches": f"-Waves=Normal -ProfileDir={self.save}", "last_wave": 0, "garage": 1,
                "fast": True, "style": self.player["style"], "player": self.player["player"], "first": [], "then": [], "files": self.files, "seeds": [self.no], "workers": 1, **more}
+        if self.things:
+            # A good player chooses: the four towers and the way to play of the big count's good setup (mixes.py), as far as the save has them.
+            mx = mixes.mix("good", self.no, self.things)
+            job.update(player=mixes.orders(mx, self.no)["player"], towers=mx["kinds"])
         (folder / "job.json").write_text(json.dumps(job), encoding="utf-8")
         start = time.time()
         r = subprocess.run([str(harness.BUILD / "play"), "job", str(REPO), str(harness.maps()), str(folder / "job.json"), str(folder)], capture_output=True, text=True, env={**os.environ, "HARNESS_LOG": "0"})
@@ -192,7 +207,7 @@ class Trip:
         self.ready = {r["Name"] for r in csv.DictReader(open(REPO / "data" / "towers.csv", encoding="utf-8-sig")) if r.get("Ready", "True").strip().lower() in ("true", "1", "yes")}
         self.cars_ready = {r["Name"] for r in csv.DictReader(open(REPO / "data" / "car_extras.csv", encoding="utf-8-sig")) if r.get("Ready", "").strip().lower() == "true"}
         reached = []
-        for i, where in enumerate(ORDER):
+        for i, where in enumerate([] if self.start else ORDER):
             won = False
             for n in range(self.tries):
                 # Once, in the middle of the trip, the game is closed between two waves and the round goes on from its file.
@@ -223,11 +238,17 @@ class Trip:
                 self.bad(f"the race to {nxt} wasn't won in {self.tries * 4} tries, so the trip ends here")
                 break
         self.reached = reached
-        if len(reached) == len(ORDER):
+        self.stars = {}
+        if len(reached) == len(ORDER) or self.start:
             # The way goes on after the last map: the other stars, which open the last towers and tower spots.
-            self.round("Coast", "Easy", endless=True, last_wave=35)
+            if not self.start:
+                self.round("Coast", "Easy", endless=True, last_wave=35)
             for where in ORDER:
-                self.round(where, "Medium")
+                for n in range(self.medium):
+                    s = self.round(where, "Medium")
+                    if s["result"] == "won":
+                        break
+                self.stars[where] = n + 1 if s["result"] == "won" else None
             if self.last:
                 self.owed(self.last, at_end=True)
         return self
@@ -254,32 +275,37 @@ class Trip:
         earned = max([s.get("earned") or 0 for s in self.steps] or [0])
         self.summary = {"player": self.who, "shop": self.shop, "first_hour": self.first_hour, "reached": len(self.reached), "rounds": rounds, "rounds_lost": lost, "races": races, "races_lost": raced_lost, "hours": round(clock / 3600, 2),
                         "quiet_minutes": round(most / 60), "quiet_steps": at, "earned": earned, "per_hour": round(earned / max(clock / 3600, 0.01)), "first_car_price": prices[0] if prices else None, "first_car_step": first_car, "all_cars": sum(prices), "cars": len(prices)}
-        lines = [f"One save from zero, {'with the gentler first hour' if self.first_hour else 'as the game ships'}", "",
+        lines = [f"One save from zero, {'with the gentler first hour' if self.first_hour else 'without the gentler first hour'}{', as the tables are' if self.first_hour == self.ships else ', against the tables'}", "",
                  f"Maps reached and won on Easy: {', '.join(self.reached) or 'none'} ({len(self.reached)} of {len(ORDER)})",
                  f"At the end: {last.get('points')} garage points, {last.get('stars')} stars, {last.get('rounds')} rounds, {last.get('spots')} tower spots, {len(last.get('towers', []))} towers, garage {last.get('garage')}",
                  f"Player: {self.who}, spends on {self.shop}. {rounds} rounds ({lost} lost) and {races} races ({raced_lost} lost) in {clock / 3600:.1f} hours of play",
                  f"Longest stretch with nothing new: {most / 60:.0f} minutes, steps {at}",
                  f"Earned {earned} garage points, {self.summary['per_hour']} an hour. The cheapest car costs {prices[0] if prices else '-'} and was in reach at step {first_car}. All {len(prices)} cars cost {sum(prices)}",
+                 "Tries until the star on Medium (- is not won in " + str(self.medium) + "): " + ", ".join(f"{m} {t or '-'}" for m, t in self.stars.items()),
                  f"Steps: {len(self.steps)}, in {sum(s['took'] for s in self.steps)} s", "", f"Wrong: {len(self.wrong)}"] + ["  " + w for w in self.wrong] + ["", "Worth knowing:"] + ["  " + n for n in self.notes]
         text = "\n".join(lines) + "\n"
         (self.out / "report.txt").write_text(text, encoding="utf-8")
-        (self.out / "steps.json").write_text(json.dumps({"summary": self.summary, "first_hour": self.first_hour, "reached": self.reached, "wrong": self.wrong, "steps": self.steps}, indent=1), encoding="utf-8")
+        (self.out / "steps.json").write_text(json.dumps({"summary": self.summary, "medium_tries": self.stars, "first_hour": self.first_hour, "reached": self.reached, "wrong": self.wrong, "steps": self.steps}, indent=1), encoding="utf-8")
         return text
 
 
 def main():
     a = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    a.add_argument("--first-hour", action="store_true", help="with FirstHour switched on in data/rules.csv")
+    a.add_argument("--first-hour", dest="first_hour", action="store_true", default=None, help="with FirstHour switched on, whatever data/rules.csv says")
+    a.add_argument("--no-first-hour", dest="first_hour", action="store_false", help="with FirstHour switched off, whatever data/rules.csv says")
     a.add_argument("--out", default=None, help="where the save and the steps go")
-    a.add_argument("--player", default="average", choices=["average", "good"], help="average: the average robot in rounds and races. good: the planner in rounds and the good driver in races")
+    a.add_argument("--player", default="average", choices=["average", "good"], help="average: the average robot in rounds and races, with every tower there is room for. good: the big count's good setup in rounds, which chooses four towers, and the good driver in races")
     a.add_argument("--shop", default="upgrades", choices=["upgrades", "cars", "nothing"], help="what the garage points go to before every round: the cheapest upgrade, the cheapest car, or nothing")
+    a.add_argument("--from", dest="start", default=None, help="a folder with a Profile.json: the trip starts from a copy of that save and plays only what comes after the last map, every map on Medium")
+    a.add_argument("--medium", type=int, default=1, help="how often each map is tried on Medium until it's won")
+    a.add_argument("--seed", type=int, default=0, help="another number gives other rounds")
     a.add_argument("--tries", type=int, default=3, help="how often a map is tried before the trip gives up. A race is tried four times as often")
     args = a.parse_args()
     harness.build(quiet=True)
     missing = [m for m in ORDER + list(RACE_TO.values()) if not (harness.maps() / f"{m}.bin").exists()]
     if missing:
         sys.exit(f"The solid ground of {', '.join(missing)} is missing in {harness.maps()}. Export it with sim/drive/export_world.py, see docs/harness.md")
-    trip = Trip(args.out or harness.RUNS / ("journey-first-hour" if args.first_hour else "journey"), args.first_hour, args.tries, args.player, args.shop).play()
+    trip = Trip(args.out or harness.RUNS / ("journey" if args.first_hour is None else "journey-first-hour" if args.first_hour else "journey-no-first-hour"), args.first_hour, args.tries, args.player, args.shop, args.start, args.medium, args.seed).play()
     print()
     print(trip.report())
     sys.exit(1 if trip.wrong else 0)
