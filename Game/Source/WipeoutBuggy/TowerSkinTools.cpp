@@ -202,47 +202,80 @@ namespace
 		}
 	}
 
-	/** Which triangles hang together. Up answers for a point with one point that stands for its whole piece. */
-	TMap<FVertexID, FVertexID> PiecesOf(const FMeshDescription& Mesh)
+	/** Which triangles hang together: the same number for each of a piece. Copies that lie in the same place but hang on other bones, like the snowmen in the fridge, are pieces of their own. */
+	TMap<FTriangleID, int32> PiecesOf(const FMeshDescription& Mesh)
 	{
-		TMap<FVertexID, FVertexID> Up;
-		const auto Root = [&Up](FVertexID V) { while (Up[V] != V) V = Up[V] = Up[Up[V]]; return V; };
-		for (const FVertexID V : Mesh.Vertices().GetElementIDs()) Up.Add(V, V);
+		const auto Uv = FStaticMeshConstAttributes(Mesh).GetVertexInstanceUVs();
+		TArray<int32> Up;
+		TMap<TTuple<FVertexID, FVector2f, FVector2f>, int32> Points;
+		TMap<FTriangleID, int32> Out;
+		const auto Root = [&Up](int32 At) { while (Up[At] != At) At = Up[At] = Up[Up[At]]; return At; };
 		for (const FTriangleID Tri : Mesh.Triangles().GetElementIDs())
-		{
-			const TArrayView<const FVertexID> Three = Mesh.GetTriangleVertices(Tri);
-			const FVertexID A = Root(Three[0]); Up[Root(Three[1])] = A; Up[Root(Three[2])] = A;
-		}
-		for (const FVertexID V : Mesh.Vertices().GetElementIDs()) Up[V] = Root(V);
-		return Up;
+			for (const FVertexInstanceID Corner : Mesh.GetTriangleVertexInstances(Tri))
+			{
+				int32& Point = Points.FindOrAdd(MakeTuple(Mesh.GetVertexInstanceVertex(Corner), Uv.Get(Corner, 1), Uv.Get(Corner, 2)), INDEX_NONE);
+				if (Point == INDEX_NONE) Point = Up.Add(Up.Num());
+				int32& Has = Out.FindOrAdd(Tri, Point);
+				if (Has != Point) Up[Root(Point)] = Root(Has);
+			}
+		for (auto& Piece : Out) Piece.Value = Root(Piece.Value);
+		return Out;
 	}
 
 	/** The bones of a point, in the three channels after its picture. See bake_merged.py: two bones, how much of each, then the third bone and how much of that. */
 	struct FHold { FVector2f Bones, Much, Third; };
 
-	/** Thins a merged tower. Every bone's rigid pieces are thinned by themselves, so nothing sticks to a neighbour that moves away. What bends keeps the hold of the nearest old point. Pieces under Small cm are left out. */
+	/** How much surface all its triangles have together. */
+	double SurfaceOf(const FMeshDescription& Mesh)
+	{
+		const auto At = Mesh.GetVertexPositions();
+		double Sum = 0;
+		for (const FTriangleID Tri : Mesh.Triangles().GetElementIDs())
+		{
+			const TArrayView<const FVertexID> Three = Mesh.GetTriangleVertices(Tri);
+			Sum += FVector3f::CrossProduct(At[Three[1]] - At[Three[0]], At[Three[2]] - At[Three[0]]).Size() * .5;
+		}
+		return Sum;
+	}
+
+	/** Thins a merged tower. Every bone's rigid pieces are thinned by themselves, so nothing sticks to a neighbour that moves away. What bends is thinned together with what hangs on the same bones, and keeps the hold of the nearest old point. Pieces under Small cm are left out. */
 	TArray<FMeshDescription> ThinMerged(FMeshDescription& Mesh, float Keep, float Small, float Lift, int32 Simple)
 	{
 		constexpr int32 Bends = -1;
+		constexpr double LeastSurface = .8;
 		FStaticMeshAttributes Attr(Mesh);
 		const auto Uv = Attr.GetVertexInstanceUVs();
 		const auto Where = Attr.GetVertexPositions();
-		const TMap<FVertexID, FVertexID> Piece = PiecesOf(Mesh);
-		TMap<FVertexID, int32> BoneOf;
-		TMap<FVertexID, FBox3f> BoxOf;
+		const TMap<FTriangleID, int32> Piece = PiecesOf(Mesh);
+		TMap<int32, int32> BoneOf;
+		TMap<int32, FBox3f> BoxOf;
+		TMap<int32, TSet<int32>> AllBones;
 		for (const FTriangleID Tri : Mesh.Triangles().GetElementIDs())
 			for (const FVertexInstanceID Corner : Mesh.GetTriangleVertexInstances(Tri))
 			{
-				const FVertexID V = Mesh.GetVertexInstanceVertex(Corner), Root = Piece[V];
+				const int32 Root = Piece[Tri];
 				const int32 Bone = Uv.Get(Corner, 2).X > .999f ? FMath::RoundToInt(Uv.Get(Corner, 1).X) : Bends;
 				int32& Has = BoneOf.FindOrAdd(Root, Bone);
 				if (Has != Bone) Has = Bends;
-				BoxOf.FindOrAdd(Root, FBox3f(ForceInit)) += Where[V];
+				BoxOf.FindOrAdd(Root, FBox3f(ForceInit)) += Where[Mesh.GetVertexInstanceVertex(Corner)];
+				TSet<int32>& Bones = AllBones.FindOrAdd(Root);
+				const float Much[] = { Uv.Get(Corner, 2).X, Uv.Get(Corner, 2).Y, Uv.Get(Corner, 3).Y };
+				const float Which[] = { Uv.Get(Corner, 1).X, Uv.Get(Corner, 1).Y, Uv.Get(Corner, 3).X };
+				for (int32 k = 0; k < 3; ++k) if (Much[k] > .001f) Bones.Add(FMath::RoundToInt(Which[k]));
+			}
+		// Bending pieces on the same bones share a number under zero.
+		TMap<FString, int32> Sets;
+		for (auto& Has : BoneOf)
+			if (Has.Value == Bends)
+			{
+				TArray<int32> Bones = AllBones[Has.Key].Array();
+				Bones.Sort();
+				Has.Value = Sets.FindOrAdd(FString::JoinBy(Bones, TEXT(" "), [](int32 Bone) { return FString::FromInt(Bone); }), Bends - Sets.Num());
 			}
 		TMap<int32, TArray<FTriangleID>> Groups;
 		for (const FTriangleID Tri : Mesh.Triangles().GetElementIDs())
 		{
-			const FVertexID Root = Piece[Mesh.GetTriangleVertices(Tri)[0]];
+			const int32 Root = Piece[Tri];
 			if (BoxOf[Root].GetSize().Size() >= Small) Groups.FindOrAdd(BoneOf[Root]).Add(Tri);
 		}
 		TArray<FMeshDescription> Out;
@@ -250,7 +283,7 @@ namespace
 		{
 			FMeshDescription Part = Only(Mesh, Group.Value);
 			TMap<FName, TArray<TPair<FVector3f, FHold>>> Olds;
-			if (Group.Key == Bends)
+			if (Group.Key < 0)
 			{
 				FStaticMeshAttributes Was(Part);
 				for (const FTriangleID Tri : Part.Triangles().GetElementIDs())
@@ -260,8 +293,17 @@ namespace
 			}
 			else Out.Add(TakeSimple(Part, Lift, Simple, Simple * 3));
 			const int32 Was = Part.Triangles().Num();
+			// Thin planks and coils can vanish as a whole and show what's behind them. Then more triangles stay.
+			const double Surface = SurfaceOf(Part);
+			const FMeshDescription Full = Part;
 			Thin(Part, Keep, 12.f);
-			UE_LOG(LogTemp, Verbose, TEXT("Merged towers: bone %d, %d simple, %d thinned to %d"), Group.Key, Out.Num() && Group.Key != Bends ? Out.Last().Triangles().Num() : 0, Was, Part.Triangles().Num());
+			for (float More = Keep * 1.6f; SurfaceOf(Part) < Surface * LeastSurface; More *= 1.6f)
+			{
+				Part = Full;
+				if (More >= 1.f) break;
+				Thin(Part, More, 12.f);
+			}
+			UE_LOG(LogTemp, Verbose, TEXT("Merged towers: bone %d, %d simple, %d thinned to %d"), Group.Key, Out.Num() && Group.Key >= 0 ? Out.Last().Triangles().Num() : 0, Was, Part.Triangles().Num());
 			FStaticMeshAttributes Now(Part);
 			auto To = Now.GetVertexInstanceUVs();
 			if (To.GetNumChannels() < 4) To.SetNumChannels(4);
@@ -270,7 +312,7 @@ namespace
 			for (const FTriangleID Tri : Part.Triangles().GetElementIDs())
 				for (const FVertexInstanceID Corner : Part.GetTriangleVertexInstances(Tri))
 					Points.Add({ Corner, Olds.Find(Now.GetPolygonGroupMaterialSlotNames()[Part.GetTrianglePolygonGroup(Tri)]), Now.GetVertexPositions()[Part.GetVertexInstanceVertex(Corner)], { FVector2f(float(Group.Key), float(Group.Key)), FVector2f(1, 0), FVector2f(float(Group.Key), 0) } });
-			if (Group.Key == Bends) ParallelFor(Points.Num(), [&Points](int32 Idx)
+			if (Group.Key < 0) ParallelFor(Points.Num(), [&Points](int32 Idx)
 			{
 				FPoint& Point = Points[Idx];
 				float Best = UE_BIG_NUMBER;
