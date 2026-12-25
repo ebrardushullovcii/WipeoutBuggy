@@ -9,8 +9,17 @@ static FVector3f F3(const FVector& V) { return FVector3f(float(V.X), float(V.Y),
 void FTriMesh::Build()
 {
 	Nodes.clear(); const int32 N = int32(Tris.size()); if (!N) return;
-	std::vector<int32> Order(N); std::iota(Order.begin(), Order.end(), 0); std::vector<FVector3f> Mid(N), Lo(N), Hi(N);
-	for (int32 i = 0; i < N; ++i) { const FTri& T = Tris[i]; Lo[i] = FVector3f(FMath::Min3(T.A.X, T.B.X, T.C.X), FMath::Min3(T.A.Y, T.B.Y, T.C.Y), FMath::Min3(T.A.Z, T.B.Z, T.C.Z)); Hi[i] = FVector3f(FMath::Max3(T.A.X, T.B.X, T.C.X), FMath::Max3(T.A.Y, T.B.Y, T.C.Y), FMath::Max3(T.A.Z, T.B.Z, T.C.Z)); Mid[i] = FVector3f((Lo[i].X + Hi[i].X) / 2, (Lo[i].Y + Hi[i].Y) / 2, (Lo[i].Z + Hi[i].Z) / 2); }
+	struct FItem { FVector3f Lo, Hi, Mid; int32 Index; };
+	std::vector<FItem> Items(N);
+	for (int32 i = 0; i < N; ++i)
+	{
+		const FTri& T = Tris[i];
+		FItem& It = Items[i];
+		It.Lo = FVector3f(FMath::Min3(T.A.X, T.B.X, T.C.X), FMath::Min3(T.A.Y, T.B.Y, T.C.Y), FMath::Min3(T.A.Z, T.B.Z, T.C.Z));
+		It.Hi = FVector3f(FMath::Max3(T.A.X, T.B.X, T.C.X), FMath::Max3(T.A.Y, T.B.Y, T.C.Y), FMath::Max3(T.A.Z, T.B.Z, T.C.Z));
+		It.Mid = FVector3f((It.Lo.X + It.Hi.X) / 2, (It.Lo.Y + It.Hi.Y) / 2, (It.Lo.Z + It.Hi.Z) / 2);
+		It.Index = i;
+	}
 	const auto Axis = [](const FVector3f& V, int k) { return k == 0 ? V.X : k == 1 ? V.Y : V.Z; };
 	const auto Grow = [](FVector3f& A, FVector3f& B, const FVector3f& L, const FVector3f& H) { A.X = std::min(A.X, L.X); A.Y = std::min(A.Y, L.Y); A.Z = std::min(A.Z, L.Z); B.X = std::max(B.X, H.X); B.Y = std::max(B.Y, H.Y); B.Z = std::max(B.Z, H.Z); };
 	const auto Area = [](const FVector3f& A, const FVector3f& B) { const double x = B.X - A.X, y = B.Y - A.Y, z = B.Z - A.Z; return x < 0 ? 0. : x * y + y * z + z * x; };
@@ -19,23 +28,40 @@ void FTriMesh::Build()
 	while (!Jobs.empty())
 	{
 		const FJob J = Jobs.back(); Jobs.pop_back(); FVector3f A = Far, B = Deep, CA = Far, CB = Deep;
-		for (int32 i = J.From; i < J.To; ++i) { Grow(A, B, Lo[Order[i]], Hi[Order[i]]); Grow(CA, CB, Mid[Order[i]], Mid[Order[i]]); }
+		for (int32 i = J.From; i < J.To; ++i) { const FItem& It = Items[i]; Grow(A, B, It.Lo, It.Hi); Grow(CA, CB, It.Mid, It.Mid); }
 		Nodes[J.Node].Min = A; Nodes[J.Node].Max = B; const int32 Count = J.To - J.From;
 		int BestAxis = -1, BestBin = 0; double Best = 1e300; constexpr int Bins = 16;
-		if (Count > 3) for (int k = 0; k < 3; ++k)
+		if (Count > 3)
 		{
-			const float L = Axis(CA, k), Size = Axis(CB, k) - L; if (Size <= 0) continue;
-			FVector3f BA[Bins], BB[Bins]; int C[Bins] = {}; for (int b = 0; b < Bins; ++b) { BA[b] = Far; BB[b] = Deep; }
-			for (int32 i = J.From; i < J.To; ++i) { const int b = std::min(Bins - 1, int((Axis(Mid[Order[i]], k) - L) / Size * Bins)); ++C[b]; Grow(BA[b], BB[b], Lo[Order[i]], Hi[Order[i]]); }
-			double Right[Bins]; int RC[Bins]; FVector3f RA = Far, RB = Deep; int c = 0; for (int b = Bins - 1; b > 0; --b) { Grow(RA, RB, BA[b], BB[b]); c += C[b]; Right[b] = Area(RA, RB); RC[b] = c; }
-			FVector3f LA = Far, LB = Deep; c = 0; for (int b = 1; b < Bins; ++b) { Grow(LA, LB, BA[b - 1], BB[b - 1]); c += C[b - 1]; if (!c || !RC[b]) continue; const double Cost = Area(LA, LB) * c + Right[b] * RC[b]; if (Cost < Best) { Best = Cost; BestAxis = k; BestBin = b; } }
+			const float L[3] = { CA.X, CA.Y, CA.Z }, Size[3] = { CB.X - CA.X, CB.Y - CA.Y, CB.Z - CA.Z };
+			const bool bUse[3] = { Size[0] > 0, Size[1] > 0, Size[2] > 0 };
+			if (bUse[0] || bUse[1] || bUse[2])
+			{
+				FVector3f BA[3][Bins], BB[3][Bins]; int C[3][Bins] = {};
+				for (int k = 0; k < 3; ++k) if (bUse[k]) for (int b = 0; b < Bins; ++b) { BA[k][b] = Far; BB[k][b] = Deep; }
+				for (int32 i = J.From; i < J.To; ++i)
+				{
+					const FItem& It = Items[i];
+					if (bUse[0]) { const int b = std::min(Bins - 1, int((It.Mid.X - L[0]) / Size[0] * Bins)); ++C[0][b]; Grow(BA[0][b], BB[0][b], It.Lo, It.Hi); }
+					if (bUse[1]) { const int b = std::min(Bins - 1, int((It.Mid.Y - L[1]) / Size[1] * Bins)); ++C[1][b]; Grow(BA[1][b], BB[1][b], It.Lo, It.Hi); }
+					if (bUse[2]) { const int b = std::min(Bins - 1, int((It.Mid.Z - L[2]) / Size[2] * Bins)); ++C[2][b]; Grow(BA[2][b], BB[2][b], It.Lo, It.Hi); }
+				}
+				for (int k = 0; k < 3; ++k)
+				{
+					if (!bUse[k]) continue;
+					double Right[Bins]; int RC[Bins]; FVector3f RA = Far, RB = Deep; int c = 0;
+					for (int b = Bins - 1; b > 0; --b) { Grow(RA, RB, BA[k][b], BB[k][b]); c += C[k][b]; Right[b] = Area(RA, RB); RC[b] = c; }
+					FVector3f LA = Far, LB = Deep; c = 0;
+					for (int b = 1; b < Bins; ++b) { Grow(LA, LB, BA[k][b - 1], BB[k][b - 1]); c += C[k][b - 1]; if (!c || !RC[b]) continue; const double Cost = Area(LA, LB) * c + Right[b] * RC[b]; if (Cost < Best) { Best = Cost; BestAxis = k; BestBin = b; } }
+				}
+			}
 		}
 		if (BestAxis < 0 || (Count <= 8 && Best >= Area(A, B) * Count)) { Nodes[J.Node].Left = J.From; Nodes[J.Node].Count = Count; continue; }
 		const float L = Axis(CA, BestAxis), Size = Axis(CB, BestAxis) - L;
-		const int32 Cut = int32(std::partition(Order.begin() + J.From, Order.begin() + J.To, [&](int32 i) { return std::min(Bins - 1, int((Axis(Mid[i], BestAxis) - L) / Size * Bins)) < BestBin; }) - Order.begin());
+		const int32 Cut = int32(std::partition(Items.begin() + J.From, Items.begin() + J.To, [&](const FItem& It) { return std::min(Bins - 1, int((Axis(It.Mid, BestAxis) - L) / Size * Bins)) < BestBin; }) - Items.begin());
 		const int32 Kid = int32(Nodes.size()); Nodes[J.Node].Left = Kid; Nodes[J.Node].Count = 0; Nodes.push_back({}); Nodes.push_back({}); Jobs.push_back({ Kid, J.From, Cut }); Jobs.push_back({ Kid + 1, Cut, J.To });
 	}
-	const auto Sort = [&](auto& V) { if (V.empty()) return; auto S = V; for (int32 i = 0; i < N; ++i) S[i] = V[Order[i]]; V.swap(S); }; Sort(Tris); Sort(Piece); Sort(Surface);
+	const auto Sort = [&](auto& V) { if (V.empty()) return; auto S = V; for (int32 i = 0; i < N; ++i) S[i] = V[Items[i].Index]; V.swap(S); }; Sort(Tris); Sort(Piece); Sort(Surface);
 }
 FBox FTriMesh::Bounds() const { return Nodes.empty() ? FBox(ForceInit) : FBox(D3(Nodes[0].Min), D3(Nodes[0].Max)); }
 

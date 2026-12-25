@@ -7,13 +7,86 @@
 #include "RaceTrack.h"
 #include "Sea.h"
 #include <cstdio>
+#include <cstring>
+#include <filesystem>
 #include <fstream>
+#include <sys/stat.h>
+#include <unistd.h>
 
 void AllGameClasses();
 UWorld* FStage::World = nullptr; bool FStage::bQuit = false; int32 FStage::QuitCode = 0;
 namespace
 {
 	std::string RepoDir; FString MapName; FGround Ground; TSharedPtr<FJsonObject> Info; std::vector<FBox> PieceBox;
+
+	struct FBvhHead { char Magic[8]; uint64 BinSize; int64 BinMtimeNs; uint64 SampleHash; uint32 NumPieces, NumTris, NumNodes, Reserved; };
+	struct FSavedBox { double Min[3], Max[3]; uint8 IsValid; };
+	static constexpr char BvhMagic[8] = { 'W','B','B','V','H','0','0','1' };
+	static constexpr char BvhEnd[8]   = { 'W','B','B','V','H','E','N','D' };
+
+	bool BinFingerprint(const std::string& BinPath, uint64& Size, int64& MtimeNs, uint64& Hash)
+	{
+		struct stat St{}; if (stat(BinPath.c_str(), &St) != 0) return false;
+		Size = uint64(St.st_size); MtimeNs = int64(St.st_mtim.tv_sec) * 1000000000LL + int64(St.st_mtim.tv_nsec);
+		std::ifstream F(BinPath, std::ios::binary); if (!F) return false;
+		uint64 H = 14695981039346656037ULL;
+		const uint64 Offs[3] = { 0, Size / 2, Size > 4096 ? Size - 4096 : 0 };
+		char Buf[4096];
+		for (uint64 Off : Offs)
+		{
+			F.clear(); F.seekg(std::streamoff(Off), std::ios::beg);
+			F.read(Buf, sizeof(Buf)); const std::streamsize Got = F.gcount();
+			for (std::streamsize i = 0; i < Got; ++i) { H ^= uint8(Buf[i]); H *= 1099511628211ULL; }
+		}
+		Hash = H; return true;
+	}
+
+	std::string BvhCachePath(const std::string& Folder, const std::string& Map)
+	{
+		const char* Env = std::getenv("HARNESS_BVH_CACHE");
+		if (Env) { if (!Env[0] || std::strcmp(Env, "0") == 0 || std::strcmp(Env, "off") == 0) return {}; return std::string(Env) + "/" + Map + ".bvh"; }
+		return Folder + "/.bvh/" + Map + ".bvh";
+	}
+
+	bool LoadBvhCache(const std::string& Path, uint64 BinSize, int64 BinMtimeNs, uint64 SampleHash, uint32 NumPieces, FTriMesh& M, std::vector<FBox>& Boxes)
+	{
+		if (Path.empty()) return false;
+		std::ifstream F(Path, std::ios::binary); if (!F) return false;
+		FBvhHead H{}; if (!F.read(reinterpret_cast<char*>(&H), sizeof(H))) return false;
+		if (std::memcmp(H.Magic, BvhMagic, 8) != 0 || H.BinSize != BinSize || H.BinMtimeNs != BinMtimeNs || H.SampleHash != SampleHash || H.NumPieces != NumPieces) return false;
+		std::vector<FSavedBox> RawBoxes(H.NumPieces);
+		if (H.NumPieces && !F.read(reinterpret_cast<char*>(RawBoxes.data()), std::streamsize(RawBoxes.size() * sizeof(FSavedBox)))) return false;
+		M.Tris.resize(H.NumTris); M.Piece.resize(H.NumTris); M.Surface.resize(H.NumTris); M.Nodes.resize(H.NumNodes);
+		if (H.NumTris && !F.read(reinterpret_cast<char*>(M.Tris.data()), std::streamsize(M.Tris.size() * sizeof(FTri)))) return false;
+		if (H.NumTris && !F.read(reinterpret_cast<char*>(M.Piece.data()), std::streamsize(M.Piece.size() * sizeof(int32)))) return false;
+		if (H.NumTris && !F.read(reinterpret_cast<char*>(M.Surface.data()), std::streamsize(M.Surface.size()))) return false;
+		if (H.NumNodes && !F.read(reinterpret_cast<char*>(M.Nodes.data()), std::streamsize(M.Nodes.size() * sizeof(FTriMesh::FNode)))) return false;
+		char Tail[8]{}; if (!F.read(Tail, 8) || std::memcmp(Tail, BvhEnd, 8) != 0) return false;
+		Boxes.assign(H.NumPieces, FBox(ForceInit));
+		for (uint32 i = 0; i < H.NumPieces; ++i) { Boxes[i].Min = FVector(RawBoxes[i].Min[0], RawBoxes[i].Min[1], RawBoxes[i].Min[2]); Boxes[i].Max = FVector(RawBoxes[i].Max[0], RawBoxes[i].Max[1], RawBoxes[i].Max[2]); Boxes[i].IsValid = RawBoxes[i].IsValid; }
+		return true;
+	}
+
+	void SaveBvhCache(const std::string& Path, uint64 BinSize, int64 BinMtimeNs, uint64 SampleHash, const FTriMesh& M, const std::vector<FBox>& Boxes)
+	{
+		if (Path.empty()) return;
+		std::error_code E; std::filesystem::create_directories(std::filesystem::path(Path).parent_path(), E); if (E) return;
+		const std::string Tmp = Path + "." + std::to_string(getpid()) + ".tmp";
+		std::ofstream F(Tmp, std::ios::binary | std::ios::trunc); if (!F) return;
+		FBvhHead H{}; std::memcpy(H.Magic, BvhMagic, 8); H.BinSize = BinSize; H.BinMtimeNs = BinMtimeNs; H.SampleHash = SampleHash;
+		H.NumPieces = uint32(Boxes.size()); H.NumTris = uint32(M.Tris.size()); H.NumNodes = uint32(M.Nodes.size());
+		std::vector<FSavedBox> RawBoxes(Boxes.size());
+		for (size_t i = 0; i < Boxes.size(); ++i) { RawBoxes[i].Min[0] = Boxes[i].Min.X; RawBoxes[i].Min[1] = Boxes[i].Min.Y; RawBoxes[i].Min[2] = Boxes[i].Min.Z; RawBoxes[i].Max[0] = Boxes[i].Max.X; RawBoxes[i].Max[1] = Boxes[i].Max.Y; RawBoxes[i].Max[2] = Boxes[i].Max.Z; RawBoxes[i].IsValid = Boxes[i].IsValid; }
+		F.write(reinterpret_cast<const char*>(&H), sizeof(H));
+		if (!RawBoxes.empty()) F.write(reinterpret_cast<const char*>(RawBoxes.data()), std::streamsize(RawBoxes.size() * sizeof(FSavedBox)));
+		if (!M.Tris.empty()) F.write(reinterpret_cast<const char*>(M.Tris.data()), std::streamsize(M.Tris.size() * sizeof(FTri)));
+		if (!M.Piece.empty()) F.write(reinterpret_cast<const char*>(M.Piece.data()), std::streamsize(M.Piece.size() * sizeof(int32)));
+		if (!M.Surface.empty()) F.write(reinterpret_cast<const char*>(M.Surface.data()), std::streamsize(M.Surface.size()));
+		if (!M.Nodes.empty()) F.write(reinterpret_cast<const char*>(M.Nodes.data()), std::streamsize(M.Nodes.size() * sizeof(FTriMesh::FNode)));
+		F.write(BvhEnd, 8); F.close();
+		if (F) { std::filesystem::rename(Tmp, Path, E); if (E) std::filesystem::remove(Tmp, E); } else std::filesystem::remove(Tmp, E);
+	}
+
 	FVector Cm(const TArray<TSharedPtr<FJsonValue>>& V) { return FVector(V[0]->AsNumber() * 100, -V[1]->AsNumber() * 100, V[2]->AsNumber() * 100); }
 	/** A named place. Travel is along its +Y in Blender, which becomes forward in Unreal. */
 	FTransform Heading(const FJsonObject& M)
@@ -57,10 +130,17 @@ void FStage::Wake(const std::string& Repo)
 
 bool FStage::LoadMap(const std::string& Folder, const FString& Map)
 {
-	MapName = Map; const std::string Base = Folder + "/" + ToUtf8(*Map); std::string Text; if (!FHarnessFiles::Read(Base + ".json", Text)) return false; const TSharedRef<TJsonReader<>> R = TJsonReaderFactory<>::Create(FString(Text.c_str())); if (!FJsonSerializer::Deserialize(R, Info)) return false;
-	std::ifstream F(Base + ".bin", std::ios::binary); int32 N = 0; if (!F.read(reinterpret_cast<char*>(&N), 4)) return false; FTriMesh& M = Ground.Mesh; M.Tris.resize(N); M.Piece.resize(N); std::vector<int32> S(N); F.read(reinterpret_cast<char*>(M.Tris.data()), int64(N) * 36); F.read(reinterpret_cast<char*>(M.Piece.data()), int64(N) * 4); F.read(reinterpret_cast<char*>(S.data()), int64(N) * 4); M.Surface.assign(S.begin(), S.end());
-	PieceBox.assign(Info->GetArrayField(TEXT("pieces")).Num(), FBox(ForceInit));
-	for (int32 i = 0; i < N; ++i) { FTri& T = M.Tris[i]; for (FVector3f* V : { &T.A, &T.B, &T.C }) { V->X *= 100; V->Y *= -100; V->Z *= 100; PieceBox[M.Piece[i]] += FVector(*V); } std::swap(T.B, T.C); } M.Build(); return true;
+	MapName = Map; const std::string MapUtf8 = ToUtf8(*Map), Base = Folder + "/" + MapUtf8; std::string Text; if (!FHarnessFiles::Read(Base + ".json", Text)) return false; const TSharedRef<TJsonReader<>> R = TJsonReaderFactory<>::Create(FString(Text.c_str())); if (!FJsonSerializer::Deserialize(R, Info)) return false;
+	const uint32 NumPieces = uint32(Info->GetArrayField(TEXT("pieces")).Num());
+	const std::string BinPath = Base + ".bin", CachePath = BvhCachePath(Folder, MapUtf8);
+	uint64 BinSize = 0, SampleHash = 0; int64 BinMtimeNs = 0; const bool bHaveFp = BinFingerprint(BinPath, BinSize, BinMtimeNs, SampleHash);
+	FTriMesh& M = Ground.Mesh;
+	if (bHaveFp && LoadBvhCache(CachePath, BinSize, BinMtimeNs, SampleHash, NumPieces, M, PieceBox)) return true;
+	std::ifstream F(BinPath, std::ios::binary); int32 N = 0; if (!F.read(reinterpret_cast<char*>(&N), 4)) return false; M.Tris.resize(N); M.Piece.resize(N); std::vector<int32> S(N); F.read(reinterpret_cast<char*>(M.Tris.data()), int64(N) * 36); F.read(reinterpret_cast<char*>(M.Piece.data()), int64(N) * 4); F.read(reinterpret_cast<char*>(S.data()), int64(N) * 4); M.Surface.assign(S.begin(), S.end());
+	PieceBox.assign(NumPieces, FBox(ForceInit));
+	for (int32 i = 0; i < N; ++i) { FTri& T = M.Tris[i]; for (FVector3f* V : { &T.A, &T.B, &T.C }) { V->X *= 100; V->Y *= -100; V->Z *= 100; PieceBox[M.Piece[i]] += FVector(*V); } std::swap(T.B, T.C); } M.Build();
+	if (bHaveFp) SaveBvhCache(CachePath, BinSize, BinMtimeNs, SampleHash, M, PieceBox);
+	return true;
 }
 
 bool FStage::Above(const std::string& File, double Metre)
