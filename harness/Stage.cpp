@@ -31,11 +31,13 @@ namespace
 		Place<ARaceTrack>(W, FTransform(), [&](ARaceTrack& T)
 		{
 			T.TrackName = FName(*MapName); T.Step = float(R.GetNumberField(TEXT("step"))); T.First = float(R.GetNumberField(TEXT("first"))); T.Length = float(R.GetNumberField(TEXT("length")));
+			double Lap = 0., LapFrom = 0.; if (R.TryGetNumberField(TEXT("lap"), Lap)) T.Lap = float(Lap); if (R.TryGetNumberField(TEXT("lap_from"), LapFrom)) T.LapFrom = float(LapFrom);
 			T.Points = Spots(R); T.Half = Row(R, TEXT("half")); T.Bank = Row(R, TEXT("bank")); T.Shoulder = Row(R, TEXT("shoulder")); T.Bridges = Row(R, TEXT("bridges"));
 			for (const auto& X : R.GetArrayField(TEXT("cuts"))) { const FJsonObject& O = *X->AsObject(); FRaceCut C; C.Start = float(O.GetNumberField(TEXT("start"))); C.End = float(O.GetNumberField(TEXT("end"))); C.Length = float(O.GetNumberField(TEXT("length"))); C.Points = Spots(O); C.Half = Row(O, TEXT("half")); T.Cuts.Add(C); }
 			for (const auto& X : R.GetArrayField(TEXT("jumps"))) { T.Lips.Add(float(X->AsObject()->GetNumberField(TEXT("lip")))); T.Gaps.Add(float(X->AsObject()->GetNumberField(TEXT("gap")))); }
 			UStaticMesh* Span = NewObject<UStaticMesh>(nullptr, TEXT("Breakaway_cargo_span")); Span->Box_ = FBox(FVector(-724, -270, 0), FVector(724, 270, 240)); // as in art/race-coast/source/crossings.py
 			for (int32 i = 0; i < T.Bridges.Num(); ++i) T.Spans.Add(Place<AStaticMeshActor>(W, Heading(*Marks.GetObjectField(FString::Printf(TEXT("Pivot %d"), i + 1))), [Span](AStaticMeshActor& A) { A.GetStaticMeshComponent()->SetStaticMesh(Span); A.GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable); A.GetStaticMeshComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision); }));
+			if (const TSharedPtr<FJsonObject>* Plane; Marks.TryGetObjectField(TEXT("Plane \u2022 parked"), Plane)) T.Spans.Add(Place<AStaticMeshActor>(W, Heading(**Plane), [](AStaticMeshActor& A) { A.GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable); A.GetStaticMeshComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision); }));
 			TArray<FString> Names; for (const auto& M : Marks.Values) Names.Add(M.Key); Names.Sort();
 			for (const FString& N : Names) { const FJsonObject& M = *Marks.GetObjectField(N); if (N.StartsWith(TEXT("Grid"))) T.Grid.Add(Heading(M)); if (N.StartsWith(TEXT("Item"))) T.Boxes.Add(Heading(M).GetLocation()); }
 		});
