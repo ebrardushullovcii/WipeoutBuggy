@@ -607,8 +607,8 @@ private:
 		// How far the camera is from the wave between two places along it, on the map. 0 while the wave is over it.
 		const auto Away = [&](float FromSide, float ToSide)
 		{
-			const float Across = FMath::Max3(FromSide - EyeSide, EyeSide - ToSide, 0.f), Along = FMath::Max3(EyeAhead - 1.1f * Unit, -0.7f * Unit - EyeAhead, 0.f);
-			return FMath::Sqrt(Across * Across + Along * Along);
+			const float Across = FMath::Max3(FromSide - EyeSide, EyeSide - ToSide, 0.f), Forth = FMath::Max3(EyeAhead - 1.1f * Unit, -0.7f * Unit - EyeAhead, 0.f);
+			return FMath::Sqrt(Across * Across + Forth * Forth);
 		};
 		// 1 is all of the foam, 0 none: right in front of the camera it is only big white blocks.
 		const auto Foams = [&](float FromSide, float ToSide) { return FoamAway <= 0.f ? 1.f : FMath::SmoothStep(FoamAway * 100.f, FoamAway * 220.f, Away(FromSide, ToSide)); };
