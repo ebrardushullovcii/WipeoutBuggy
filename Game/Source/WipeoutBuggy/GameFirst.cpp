@@ -41,7 +41,8 @@ namespace GameFirst
 bool FGameFirst::ComesOn()
 {
 	FString Scenes;
-	return !FParse::Value(FCommandLine::Get(), TEXT("SpeedTest="), Scenes) && !FParse::Param(FCommandLine::Get(), TEXT("SpeedTest"));
+	// Unreal says a game with -benchmark is always in front, even without a window, so films and test tours would raise themselves.
+	return !FParse::Value(FCommandLine::Get(), TEXT("SpeedTest="), Scenes) && !FParse::Param(FCommandLine::Get(), TEXT("SpeedTest")) && !FParse::Param(FCommandLine::Get(), TEXT("benchmark"));
 }
 
 void FGameFirst::Begin()
