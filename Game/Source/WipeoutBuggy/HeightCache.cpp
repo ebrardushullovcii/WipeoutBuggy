@@ -327,21 +327,38 @@ bool FHeightCache::TryCellReadOnly(int32 InCellX, int32 InCellY, float InFromZ, 
 		const FCell& CellRef = Base[BIdx];
 		if (CellRef.Z != UnknownZ && CellRef.Z != MultiZ)
 		{
-			if (InFromZ >= CellRef.Z - MinBelowBaseCm && InFromZ <= CellRef.ClearTop)
+			if (InFromZ >= CellRef.Z - MinBelowBaseCm && InFromZ < CellRef.ClearTop)
 			{
 				OutZ = CellRef.Z;
 				return true;
 			}
+			if (InFromZ >= CellRef.ClearTop) MissAboveClear.fetch_add(1, std::memory_order_relaxed);
+			else MissBelowBase.fetch_add(1, std::memory_order_relaxed);
 			return false;
 		}
-		if (CellRef.Z == UnknownZ) return false;
+		if (CellRef.Z == UnknownZ)
+		{
+			MissUnknown.fetch_add(1, std::memory_order_relaxed);
+			return false;
+		}
+		// Multi-level cell: purely const lookup in SparseCells.
+		const uint64 Key = PackSparseKey(InCellX, InCellY, InLevel);
+		if (const float* FoundH = SparseCells.Find(Key))
+		{
+			OutZ = *FoundH;
+			return true;
+		}
+		if (SparseHoles.Contains(Key)) MissMultiHole.fetch_add(1, std::memory_order_relaxed);
+		else MissMultiNoLevel.fetch_add(1, std::memory_order_relaxed);
+		return false;
 	}
-	// Multi-level cell or outside Base bounds: purely const lookup in SparseCells.
+	// Outside Base bounds: purely const lookup in SparseCells.
 	if (const float* FoundH = SparseCells.Find(PackSparseKey(InCellX, InCellY, InLevel)))
 	{
 		OutZ = *FoundH;
 		return true;
 	}
+	MissOutsideBase.fetch_add(1, std::memory_order_relaxed);
 	return false;
 }
 
@@ -360,7 +377,7 @@ bool FHeightCache::TryQuad(int32 InCellI, int32 InCellJ, float InFromZ,
 		const FCell& C11 = Row1[1];
 		const auto FastOk = [InFromZ](const FCell& C)
 		{
-			return C.Z != UnknownZ && C.Z != MultiZ && InFromZ >= C.Z - MinBelowBaseCm && InFromZ <= C.ClearTop;
+			return C.Z != UnknownZ && C.Z != MultiZ && InFromZ >= C.Z - MinBelowBaseCm && InFromZ < C.ClearTop;
 		};
 		if (FastOk(C00) && FastOk(C10) && FastOk(C01) && FastOk(C11))
 		{
@@ -525,11 +542,11 @@ void FHeightCache::PromoteToMulti(int32 InCellX, int32 InCellY, float InOldZ, fl
 		Base[BIdx].ClearTop = -1e30f;
 		BaseSeeded[BIdx] = 0;
 	}
-	// Preserve the previously known surface at its own level (only when it wasn't Unknown/Multi).
+	// Preserve the previously known surface strictly within its proven exclusive ClearTop bound (never bleeding into the level above!).
 	if (InOldZ != UnknownZ && InOldZ != MultiZ)
 	{
 		const int32 OldLvl = LevelOf(InOldZ);
-		const int32 OldMaxLvl = FMath::Min(FMath::Max(OldLvl, LevelOf(InOldClearTop)), OldLvl + 8);
+		const int32 OldMaxLvl = FMath::Min(FMath::Max(OldLvl, LevelOf(InOldClearTop - 0.1f)), OldLvl + 8);
 		for (int32 L = OldLvl; L <= OldMaxLvl; ++L)
 		{
 			const uint64 Key = PackSparseKey(InCellX, InCellY, L);
@@ -631,7 +648,7 @@ float FHeightCache::SampleCell(const UWorld* InWorld, int32 InCellX, int32 InCel
 		// Fast O(1) hit on a single-surface cell (covers ~98%+ of all queries).
 		if (CellRef.Z != UnknownZ && CellRef.Z != MultiZ)
 		{
-			if (InFromZ >= CellRef.Z - MinBelowBaseCm && InFromZ <= CellRef.ClearTop)
+			if (InFromZ >= CellRef.Z - MinBelowBaseCm && InFromZ < CellRef.ClearTop)
 			{
 				if (bOutHit) *bOutHit = true;
 				if (bOutSeeded) *bOutSeeded = (BaseSeeded[BIdx] != 0);
@@ -756,7 +773,7 @@ void FHeightCache::SampleQuad(const UWorld* InWorld, const FVector2f& InAt, floa
 		const FCell& C11 = Row1[1];
 		const auto FastOk = [InFromZ](const FCell& C)
 		{
-			return C.Z != UnknownZ && C.Z != MultiZ && InFromZ >= C.Z - MinBelowBaseCm && InFromZ <= C.ClearTop;
+			return C.Z != UnknownZ && C.Z != MultiZ && InFromZ >= C.Z - MinBelowBaseCm && InFromZ < C.ClearTop;
 		};
 		if (FastOk(C00) && FastOk(C10) && FastOk(C01) && FastOk(C11))
 		{
@@ -857,6 +874,28 @@ FHeightCache::FStats FHeightCache::Stats() const
 	}
 	Out.Bytes = MemoryBytes();
 	return Out;
+}
+
+FHeightCache::FMissReasons FHeightCache::MissReasons() const
+{
+	FMissReasons Out;
+	Out.Unknown = MissUnknown.load(std::memory_order_relaxed);
+	Out.AboveClear = MissAboveClear.load(std::memory_order_relaxed);
+	Out.BelowBase = MissBelowBase.load(std::memory_order_relaxed);
+	Out.MultiNoLevel = MissMultiNoLevel.load(std::memory_order_relaxed);
+	Out.MultiHole = MissMultiHole.load(std::memory_order_relaxed);
+	Out.OutsideBase = MissOutsideBase.load(std::memory_order_relaxed);
+	return Out;
+}
+
+void FHeightCache::ResetMissReasons() const
+{
+	MissUnknown.store(0, std::memory_order_relaxed);
+	MissAboveClear.store(0, std::memory_order_relaxed);
+	MissBelowBase.store(0, std::memory_order_relaxed);
+	MissMultiNoLevel.store(0, std::memory_order_relaxed);
+	MissMultiHole.store(0, std::memory_order_relaxed);
+	MissOutsideBase.store(0, std::memory_order_relaxed);
 }
 
 FHeightCache::FTestReport FHeightCache::RunAccuracyTest(UWorld* InWorld, ARoundGame* InRound, int32 InNumRandom, int32 InSeed)

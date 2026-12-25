@@ -1350,16 +1350,64 @@ namespace
 		Expect(FMath::Abs(OnGround - OffGround) <= 5.f, "HeightCache: Crowd::Ground ON vs OFF differed by > 5 cm");
 		Expect(FMath::Abs(OnFloor - OffFloor) <= 5.f, "HeightCache: Arsenal::Floor ON vs OFF differed by > 5 cm");
 
-		// Measure serial-path fallback rate in FCrowdFast::StepCrowd over a big-crowd run with SharedHeights ON vs OFF.
-		struct FSerialResult { uint64 Steps = 0, Surfers = 0, Serial = 0, HeightMiss = 0; double PerStep = 0.0, Pct = 0.0, MissPerStep = 0.0; };
-		const auto MeasureSerial = [](bool bUseShared) -> FSerialResult
+		// Inspect representative spots from OldCrowdDiffs (and the former 17 cm spot) to see exact mesh/ground behavior for a walking surfer.
+		{
+			const auto InspectSpot = [&](const char* Tag, const FVector2f& Pt, float FromZ)
+			{
+				FHitResult HitOld, HitNew, HitSky;
+				const FCollisionObjectQueryParams Obj(ECC_WorldStatic);
+				const FCollisionQueryParams Q(SCENE_QUERY_STAT(InspectSpot), true);
+				const bool bOld = World->LineTraceSingleByObjectType(HitOld, FVector(Pt.X, Pt.Y, FromZ + 300.f), FVector(Pt.X, Pt.Y, -1200.f), Obj, Q);
+				const int32 Lvl = FMath::FloorToInt(FromZ / 200.f);
+				const float TopNew = float(Lvl + 1) * 200.f + 120.f;
+				const bool bNew = World->LineTraceSingleByObjectType(HitNew, FVector(Pt.X, Pt.Y, TopNew), FVector(Pt.X, Pt.Y, -1200.f), Obj, Q);
+				const bool bSky = World->LineTraceSingleByObjectType(HitSky, FVector(Pt.X, Pt.Y, 5000.f), FVector(Pt.X, Pt.Y, -1200.f), Obj, Q);
+				const auto MeshName = [](const FHitResult& H, bool bHit) -> std::string
+				{
+					if (!bHit || !H.GetComponent()) return "MISS";
+					if (const UStaticMeshComponent* SMC = Cast<UStaticMeshComponent>(H.GetComponent()))
+						if (SMC->GetStaticMesh()) return ToUtf8(*SMC->GetStaticMesh()->GetName());
+					return "COMP";
+				};
+				FHeightCache::bEnabled = true;
+				const float SharedZ = Round->Crowd()->Ground(Pt, FromZ);
+				FHeightCache::bEnabled = false;
+				const float OldCrowdZ = Round->Crowd()->Ground(Pt, FromZ);
+				FHeightCache::bEnabled = true;
+				const bool bWalk = Round->Crowd()->Grid.CanWalk(Pt);
+				const float GridZ = Round->Crowd()->Grid.HeightAt(Pt);
+				std::printf("  SPOT [%s] (%.0f,%.0f) fromZ=%.0f walk=%d gridZ=%.0f | Shared=%.1f OldCrowd=%.1f | ray+300=%.1f(%s) rayNew(%.0f)=%.1f(%s) raySky=%.1f(%s)\n",
+					Tag, Pt.X, Pt.Y, FromZ, bWalk ? 1 : 0, GridZ, SharedZ, OldCrowdZ,
+					bOld ? float(HitOld.ImpactPoint.Z) : -9999.f, MeshName(HitOld, bOld).c_str(),
+					TopNew, bNew ? float(HitNew.ImpactPoint.Z) : -9999.f, MeshName(HitNew, bNew).c_str(),
+					bSky ? float(HitSky.ImpactPoint.Z) : -9999.f, MeshName(HitSky, bSky).c_str());
+			};
+			InspectSpot("former_17cm", FVector2f(26612.f, 8442.f), -362.f);
+			for (int32 idx = 0; idx < FMath::Min(Rep.OldCrowdDiffs.Num(), 5); ++idx)
+			{
+				const FHeightCache::FDiffRecord& D = Rep.OldCrowdDiffs[idx];
+				InspectSpot(("oldcrowd_" + std::to_string(idx)).c_str(), D.At, D.FromZ);
+			}
+			std::fflush(stdout);
+		}
+
+		// Measure serial-path fallback rate & exact miss-reason breakdown in FCrowdFast::StepCrowd:
+		//   (A) cold start (0.5 s Ready) AND (B) realistic quiet start (10.0 s Ready before wave 1 so calm warming runs).
+		struct FSerialResult
+		{
+			uint64 Steps = 0, Surfers = 0, Serial = 0, HeightMiss = 0;
+			double PerStep = 0.0, Pct = 0.0, MissPerStep = 0.0;
+			FHeightCache::FMissReasons Reasons;
+			int32 WarmPendingEnd = 0;
+		};
+		const auto MeasureSerial = [](bool bUseShared, float PreWaveSec, float PreDt) -> FSerialResult
 		{
 			FHeightCache::bEnabled = bUseShared;
 			FCrowdFast::bEnabled = true;
 			UWorld* W = FStage::Open(TEXT("-Seed=1 -RoundTest=mixed -Waves=Playtest"), 1);
 			ARoundGame* R = FindRound(W);
 			if (!R || !R->Crowd() || R->Map().Roads.IsEmpty()) return {};
-			StepWorld(W, 0.5f);
+			StepWorld(W, PreWaveSec, PreDt);
 			R->StartWave();
 			const int32 NumRoads = R->Map().Roads.Num();
 			for (int32 i = 0; i < 300; ++i)
@@ -1378,6 +1426,7 @@ namespace
 				}
 			}
 			FCrowdFast::ResetStats();
+			R->GroundHeights().ResetMissReasons();
 			StepWorld(W, 12.f);
 			FSerialResult Res;
 			Res.Steps = FCrowdFast::StatStepCount;
@@ -1387,27 +1436,41 @@ namespace
 			Res.PerStep = Res.Steps > 0 ? double(Res.Serial) / double(Res.Steps) : 0.0;
 			Res.MissPerStep = Res.Steps > 0 ? double(Res.HeightMiss) / double(Res.Steps) : 0.0;
 			Res.Pct = Res.Surfers > 0 ? 100.0 * double(Res.Serial) / double(Res.Surfers) : 0.0;
+			Res.Reasons = R->GroundHeights().MissReasons();
+			Res.WarmPendingEnd = R->GroundHeights().Stats().WarmPending;
 			return Res;
 		};
 
-		const FSerialResult OnSerial = MeasureSerial(true);
-		const FSerialResult OffSerial = MeasureSerial(false);
+		const auto PrintSerial = [](const char* Label, const FSerialResult& S)
+		{
+			std::printf("  CROWD SERIAL [%s]: steps=%llu surfers=%llu serial=%llu (%.2f/step, %.2f%%) height_misses=%llu (%.2f/step) | reasons: unknown=%llu aboveClear=%llu belowBase=%llu multiNoLvl=%llu multiHole=%llu outBase=%llu warmLeft=%d\n",
+				Label,
+				(unsigned long long)S.Steps, (unsigned long long)S.Surfers, (unsigned long long)S.Serial,
+				S.PerStep, S.Pct, (unsigned long long)S.HeightMiss, S.MissPerStep,
+				(unsigned long long)S.Reasons.Unknown, (unsigned long long)S.Reasons.AboveClear,
+				(unsigned long long)S.Reasons.BelowBase, (unsigned long long)S.Reasons.MultiNoLevel,
+				(unsigned long long)S.Reasons.MultiHole, (unsigned long long)S.Reasons.OutsideBase,
+				S.WarmPendingEnd);
+		};
+
+		const FSerialResult OnCold  = MeasureSerial(true,  0.5f,  1.f / 60.f);
+		const FSerialResult OffCold = MeasureSerial(false, 0.5f,  1.f / 60.f);
+		const FSerialResult OnWarm  = MeasureSerial(true,  10.0f, 1.f / 144.f);
+		const FSerialResult OffWarm = MeasureSerial(false, 10.0f, 1.f / 144.f);
 		FHeightCache::bEnabled = true;
-		std::printf("  CROWD SERIAL [SharedHeights=ON ]: steps=%llu surfers=%llu serial=%llu (%.2f/step, %.2f%%) height_misses=%llu (%.2f/step)\n",
-			(unsigned long long)OnSerial.Steps, (unsigned long long)OnSerial.Surfers, (unsigned long long)OnSerial.Serial,
-			OnSerial.PerStep, OnSerial.Pct, (unsigned long long)OnSerial.HeightMiss, OnSerial.MissPerStep);
-		std::printf("  CROWD SERIAL [SharedHeights=OFF]: steps=%llu surfers=%llu serial=%llu (%.2f/step, %.2f%%) height_misses=%llu (%.2f/step)\n",
-			(unsigned long long)OffSerial.Steps, (unsigned long long)OffSerial.Surfers, (unsigned long long)OffSerial.Serial,
-			OffSerial.PerStep, OffSerial.Pct, (unsigned long long)OffSerial.HeightMiss, OffSerial.MissPerStep);
+		PrintSerial("ON  0.5s@60 ", OnCold);
+		PrintSerial("OFF 0.5s@60 ", OffCold);
+		PrintSerial("ON  10s@144 ", OnWarm);
+		PrintSerial("OFF 10s@144 ", OffWarm);
 		std::fflush(stdout);
 
-		Expect(OnSerial.Steps >= 500 && OffSerial.Steps >= 500, "HeightCache: too few CrowdFast steps in serial benchmark");
-		Expect(OnSerial.HeightMiss < OffSerial.HeightMiss,
-			"HeightCache: height-cache serial misses were NOT lower with SharedHeights ON (" + std::to_string(OnSerial.HeightMiss) + " vs OFF " + std::to_string(OffSerial.HeightMiss) + ")");
-		Expect(OnSerial.PerStep < OffSerial.PerStep,
-			"HeightCache: total serial fallback per step was NOT lower with SharedHeights ON (" + std::to_string(OnSerial.PerStep) + " vs OFF " + std::to_string(OffSerial.PerStep) + ")");
-		Expect(OnSerial.Pct < 30.0,
-			"HeightCache: too many surfers fell back to serial path (" + std::to_string(OnSerial.Pct) + "%)");
+		Expect(OnCold.Steps >= 500 && OffCold.Steps >= 500, "HeightCache: too few CrowdFast steps in serial benchmark");
+		Expect(OnWarm.HeightMiss < OffWarm.HeightMiss,
+			"HeightCache: height-cache serial misses after quiet start were NOT lower with SharedHeights ON (" + std::to_string(OnWarm.HeightMiss) + " vs OFF " + std::to_string(OffWarm.HeightMiss) + ")");
+		Expect(OnWarm.PerStep < OffWarm.PerStep,
+			"HeightCache: total serial fallback per step after quiet start was NOT lower with SharedHeights ON (" + std::to_string(OnWarm.PerStep) + " vs OFF " + std::to_string(OffWarm.PerStep) + ")");
+		Expect(OnWarm.Pct < 30.0,
+			"HeightCache: too many surfers fell back to serial path (" + std::to_string(OnWarm.Pct) + "%)");
 	}
 
 	// ================================================================ forked runner

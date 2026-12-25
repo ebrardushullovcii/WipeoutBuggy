@@ -28,6 +28,16 @@ public:
 	/** F1 "What costs speed": ON by default. OFF reverts Crowd, Arsenal and StripFx to the old paths. */
 	static inline bool bEnabled = true;
 
+	struct FMissReasons
+	{
+		uint64 Unknown = 0;
+		uint64 AboveClear = 0;
+		uint64 BelowBase = 0;
+		uint64 MultiNoLevel = 0;
+		uint64 MultiHole = 0;
+		uint64 OutsideBase = 0;
+	};
+
 	struct FStats
 	{
 		int32 BaseCells = 0;
@@ -131,6 +141,8 @@ public:
 
 	size_t MemoryBytes() const;
 	FStats Stats() const;
+	FMissReasons MissReasons() const;
+	void ResetMissReasons() const;
 	bool HasBase() const { return !Base.IsEmpty(); }
 
 	/** Low-level 3-point median trace for one integer-metre cell (shared with accuracy tests). */
@@ -154,7 +166,7 @@ private:
 
 	static int32 LevelOf(float InZ) { return FMath::FloorToInt(InZ / LevelStepCm); }
 	static float TopOfLevel(int32 InLevel) { return float(InLevel + 1) * LevelStepCm + LevelMarginCm; }
-	/** Highest FromZ guaranteed to have TopOfLevel(LevelOf(FromZ)) <= InTopZ (zero boundary dead zone). */
+	/** Exclusive upper bound on FromZ guaranteed to have TopOfLevel(LevelOf(FromZ)) <= InTopZ (zero dead zone, zero next-level bleed). */
 	static float MaxProvenFromZ(float InTopZ) { return InTopZ - LevelMarginCm; }
 
 	static uint64 PackSparseKey(int32 InCellX, int32 InCellY, int32 InLevel)
@@ -202,6 +214,12 @@ private:
 	mutable TMap<uint64, float> SparseCells;
 	mutable TMap<uint64, FGroundHeights::FHoles> SparseHoles;
 	mutable std::atomic<int32> ParallelReaders{ 0 };
+	mutable std::atomic<uint64> MissUnknown{ 0 };
+	mutable std::atomic<uint64> MissAboveClear{ 0 };
+	mutable std::atomic<uint64> MissBelowBase{ 0 };
+	mutable std::atomic<uint64> MissMultiNoLevel{ 0 };
+	mutable std::atomic<uint64> MissMultiHole{ 0 };
+	mutable std::atomic<uint64> MissOutsideBase{ 0 };
 
 	TArray<FIntPoint> WarmQueue;
 	int32 WarmCursor = 0;
