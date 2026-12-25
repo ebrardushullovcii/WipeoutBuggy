@@ -1232,7 +1232,7 @@ void ARaceDirector::MoveBridges(float Dt)
 		{
 			const float Shake = FMath::Sin(B.Time * 90.f) * 6.f;
 			Span->SetActorLocation(B.Home.GetLocation() + FVector(Shake, -Shake, Shake * 0.5f));
-			if (B.Time > Creak) { B.Stage = FRaceBridge::EStage::Fall; B.Time = 0.f; Sound->Hush("bridge_creak", 0.15f); Noise("bridge_fall", B.Home.GetLocation()); }
+			if (B.Time > Creak) { B.Stage = FRaceBridge::EStage::Fall; B.Time -= Creak; Sound->Hush("bridge_creak", 0.15f); Noise("bridge_fall", B.Home.GetLocation()); }
 		}
 		else if (B.Stage == FRaceBridge::EStage::Fall)
 		{
@@ -1243,7 +1243,7 @@ void ARaceDirector::MoveBridges(float Dt)
 			if (K >= 1.f)
 			{
 				B.Stage = FRaceBridge::EStage::Gone;
-				B.Time = 0.f;
+				B.Time -= FallS;
 				Sound->Hush("bridge_fall", 0.05f);
 				Noise("bridge_crash", B.Home.GetLocation());
 				for (int32 k = -3; k <= 3; ++k)
