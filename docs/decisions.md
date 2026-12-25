@@ -6,13 +6,17 @@ What's decided about the game, and what's still open. Read this before you chang
 
 **When something new is decided,** add it here with its date, and replace the old line instead of keeping both. Keep the owner's decisions apart from the ones agents made.
 
-*Last updated: 25 December 2026, 01:11 UTC, with five small rules from the bug hunt. Before that: 24 December, 19:30, with more kinds of towers per map, and 03:55, after the owner played the version from 02:52. What he said about it comes first and beats everything older. Lines marked **new** are from 23 December.*
+*Last updated: 25 December 2026, about 17:00 UTC, with what we're working toward. Before that: 25 December, 01:11 UTC, with five small rules from the bug hunt, and 24 December, 19:30, with more kinds of towers per map, and 03:55, after the owner played the version from 02:52. What he said about it comes first and beats everything older. Lines marked **new** are from 23 December.*
 
 ## Decided by the owner
 
 ### New players · 25 December 2026, 18:42 UTC
 
 - **New players get the gentler start.** The first round has 5 waves with one boss, then two cards show the way. It only affects saves that start empty. `FirstHour` in `rules.csv` is 1. See [first-hour.md](first-hour.md).
+
+### What we're working toward · 25 December 2026, about 17:00 UTC
+
+- **Finish it, then friends play.** "No new content. Only fixes, balance and the first hour, until a version is good enough to hand to friends." The owner picked this on a card, and it beats every older plan for more maps, towers, enemies or weapons.
 
 ### The finale, the look and small things · 25 December 2026, about 14:00 UTC
 
