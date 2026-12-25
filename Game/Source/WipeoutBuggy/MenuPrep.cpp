@@ -92,22 +92,32 @@ namespace
 	/** Where the lines from the four signs end on each car, in the order of PartCards. */
 	struct FCarView { FName Name; const TCHAR* Side; const TCHAR* Photo; FVector2f Dot[4], Bend[4]; };
 	const FCarView Views[] = {
-		{ "Buggy", TEXT("buggy-side"), nullptr, { { 640, 600 }, { 1396, 590 }, { 612, 742 }, { 1395, 790 } }, { { 546, 300 }, { 1408, 300 }, { 532, 700 }, { 1432, 700 } } },
-		{ "Motorcycle", TEXT("side-motorcycle"), TEXT("photo-motorcycle"), { { 520, 345 }, { 1175, 595 }, { 745, 527 }, { 1395, 790 } }, { { 486, 300 }, { 1390, 300 }, { 560, 700 }, { 1432, 700 } } },
-		{ "MonsterTruck", TEXT("side-monster-truck"), TEXT("photo-monster-truck"), { { 560, 392 }, { 1290, 240 }, { 640, 570 }, { 1378, 753 } }, { { 510, 300 }, { 1390, 300 }, { 520, 700 }, { 1432, 700 } } },
+		// Seven of the side views leave room for the four signs since 25 December: buggy, motorcycle, monster truck, lawnmower, dragster, stretch limo and Snow Cat.
+		// Their points are the ones in art/screens/cars/points.json, and only fit those pictures.
+		{ "Buggy", TEXT("side-buggy"), TEXT("photo-buggy"), { { 640, 650 }, { 1330, 600 }, { 683, 682 }, { 1345, 835 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
+		{ "Motorcycle", TEXT("side-motorcycle"), TEXT("photo-motorcycle"), { { 640, 545 }, { 1065, 710 }, { 822, 655 }, { 1395, 860 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
+		{ "MonsterTruck", TEXT("side-monster-truck"), TEXT("photo-monster-truck"), { { 580, 545 }, { 1166, 490 }, { 720, 585 }, { 1365, 815 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
 		{ "TowTruck", TEXT("side-tow-truck"), TEXT("photo-tow-truck"), { { 540, 516 }, { 1296, 512 }, { 588, 749 }, { 1373, 749 } }, { { 500, 300 }, { 1390, 300 }, { 500, 700 }, { 1432, 700 } } },
 		{ "IceCreamTruck", TEXT("side-ice-cream-truck"), TEXT("photo-ice-cream-truck"), { { 564, 528 }, { 1212, 578 }, { 600, 756 }, { 1368, 756 } }, { { 500, 300 }, { 1390, 300 }, { 500, 700 }, { 1432, 700 } } },
-		{ "Lawnmower", TEXT("side-lawnmower"), TEXT("photo-lawnmower"), { { 732, 372 }, { 1344, 569 }, { 720, 732 }, { 1392, 800 } }, { { 520, 300 }, { 1390, 300 }, { 540, 700 }, { 1432, 700 } } },
+		{ "Lawnmower", TEXT("side-lawnmower"), TEXT("photo-lawnmower"), { { 560, 660 }, { 1270, 628 }, { 730, 636 }, { 1330, 858 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
 		{ "BumperCar", TEXT("side-bumper-car"), TEXT("photo-bumper-car"), { { 576, 732 }, { 1200, 672 }, { 684, 919 }, { 1212, 919 } }, { { 500, 300 }, { 1390, 300 }, { 510, 700 }, { 1410, 740 } } },
 		{ "SwanBoat", TEXT("side-swan-boat"), TEXT("photo-swan-boat"), { { 580, 560 }, { 981, 628 }, { 395, 872 }, { 1165, 905 } }, { { 500, 300 }, { 1380, 300 }, { 490, 700 }, { 1420, 700 } } },
-		{ "Dragster", TEXT("side-dragster"), TEXT("photo-dragster"), { { 804, 456 }, { 890, 570 }, { 561, 825 }, { 1500, 885 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } },
-		{ "StretchLimo", TEXT("side-stretch-limo"), TEXT("photo-stretch-limo"), { { 705, 636 }, { 1410, 705 }, { 570, 840 }, { 1386, 830 } }, { { 520, 300 }, { 1400, 300 }, { 500, 700 }, { 1432, 700 } } },
-		{ "SnowCat", TEXT("side-snow-cat"), TEXT("photo-snow-cat"), { { 648, 540 }, { 1344, 540 }, { 636, 792 }, { 1327, 792 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } },
+		// The dragster's armor sits low at the back, so the suspension's line goes around under it.
+		{ "Dragster", TEXT("side-dragster"), TEXT("photo-dragster"), { { 550, 722 }, { 935, 663 }, { 712, 812 }, { 1411, 872 } }, { { 600, 300 }, { 1390, 300 }, { 470, 790 }, { 1420, 700 } } },
+		{ "StretchLimo", TEXT("side-stretch-limo"), TEXT("photo-stretch-limo"), { { 806, 702 }, { 1225, 765 }, { 634, 788 }, { 1335, 885 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
+		{ "SnowCat", TEXT("side-snow-cat"), TEXT("photo-snow-cat"), { { 760, 650 }, { 1200, 640 }, { 700, 716 }, { 1195, 840 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
 		{ "PopcornHarvester", TEXT("side-popcorn-harvester"), TEXT("photo-popcorn-harvester"), { { 588, 636 }, { 1056, 636 }, { 576, 816 }, { 1253, 768 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } },
 		{ "RunawayPiano", TEXT("side-runaway-piano"), TEXT("photo-runaway-piano"), { { 792, 384 }, { 1296, 624 }, { 629, 833 }, { 1358, 833 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } },
 		{ "LostLuggage", TEXT("side-lost-luggage"), TEXT("photo-lost-luggage"), { { 720, 564 }, { 1416, 588 }, { 629, 835 }, { 1351, 835 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } },
 		{ "FlyingSaucer", TEXT("side-flying-saucer"), TEXT("photo-flying-saucer"), { { 840, 564 }, { 1176, 655 }, { 672, 821 }, { 1313, 821 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } } };
 	const FCarView& ViewOf(FName Car) { for (const FCarView& V : Views) if (V.Name == Car) return V; return Views[0]; }
+	/** Whether a picture has been imported. The buggy's two are new, and a folder without them still has its old side view and shows the driver instead of a photo. */
+	bool ScreenIsThere(const TCHAR* Picture)
+	{
+		static TMap<FString, bool> Known;
+		if (const bool* Had = Known.Find(Picture)) return *Had;
+		return Known.Add(Picture, FPackageName::DoesPackageExist(FString(TEXT("/Game/Art/Screens/")) + Picture));
+	}
 
 	/**
 	 * Where a car's photo lies on the page that picks it, so the whole car stands in the free corner top left: above the driver's sign and left of the car's own.
@@ -490,6 +500,7 @@ void SMenuScreens::Ride(FPainter& P)
 	for (const int32 i : Tiles) if (On(SpotId(TEXT("Car"), i))) { ShownCar = i; bCarInfo = true; }
 	const FName Seen = bCarInfo ? Pick.Driver : Drivers[ShownDriver].Name;
 	const TCHAR* CarPhoto = bCarInfo && UProfile::InGame("Car", Cars[ShownCar].Name) ? ViewOf(Cars[ShownCar].Name).Photo : nullptr;
+	if (CarPhoto && !ScreenIsThere(CarPhoto)) CarPhoto = nullptr;
 	const FPhotoPlace* Place = nullptr;
 	if (CarPhoto && bPlacePhotos) for (const FPhotoPlace& X : PhotoPlaces) if (X.Name == Cars[ShownCar].Name) Place = &X;
 	if (Place)
@@ -727,7 +738,7 @@ void SMenuScreens::BuyCar(int32 Which)
 void SMenuScreens::GaragePage(FPainter& P)
 {
 	const FCarView& View = ViewOf(Pick.Car);
-	Backdrop(P, View.Side);
+	Backdrop(P, ScreenIsThere(View.Side) ? View.Side : TEXT("buggy-side"));
 	const FVector2f Off((W - 1920) * .5f, (H - 1080) * .5f);
 	for (int32 i = 0; i < 4; ++i)
 	{
