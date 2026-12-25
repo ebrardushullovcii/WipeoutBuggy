@@ -1293,7 +1293,15 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	// On Ski Lift it let new surfers start inside the mountain, which made the map far harder.
 	AddOwn("SharedHeights", TEXT("Optimizations"), TEXT("Shared round height cache (grid pre-seed, calm warm, zero-trace splashes)"),
 		{ { TEXT("As the game comes: separate caches + splash traces"), 0.f }, { TEXT("Shared cache"), 1.f } },
-		[](float V) { FHeightCache::bEnabled = V > 0.5f; });
+		[](float V)
+		{
+			const bool bWas = FHeightCache::bEnabled;
+			FHeightCache::bEnabled = V > 0.5f;
+			if (bWas == FHeightCache::bEnabled) return;
+			// The command line comes after the round has measured its roads. Without measuring again, "off" would keep what the shared map found.
+			for (TObjectIterator<ACrowd> It; It; ++It)
+				if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->MeasureAgain();
+		});
 
 	AddOpt("PooledBounds", TEXT("OPT: O(1) pooled mesh bounds and unchanged static skip"),
 		{ { TEXT("O(1) bounds & skip"), 1.f }, { TEXT("O(N) engine bounds, as before"), 0.f } },

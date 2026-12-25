@@ -1491,6 +1491,8 @@ namespace
 
 	static void TestSharedHeightCacheAccuracy()
 	{
+		// The shared map ships switched off, and a round only builds it when it is on. This test is about it.
+		const TGuardValue<bool> Shared(FHeightCache::bEnabled, true);
 		UWorld* World = FStage::Open(TEXT("-Seed=1 -RoundTest=mixed -Waves=Playtest"), 1);
 		ARoundGame* Round = FindRound(World);
 		Expect(Round != nullptr && Round->Crowd() != nullptr && Round->Arms() != nullptr, "HeightCache: round actors missing");

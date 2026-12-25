@@ -819,7 +819,7 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 	{
 		// In the air it starts on the ground below, because nobody knows how it got there.
 		FVector At = Place(Car);
-		if (!Has(Car, TEXT("z"))) At.Z = R.Surfers->Ground(FVector2f(At.X, At.Y), 1500.f);
+		if (!Has(Car, TEXT("z"))) At.Z = R.Surfers->GroundHere(FVector2f(At.X, At.Y));
 		R.Buggy->PlaceAt(At, FRotator(0, Num(Car, TEXT("yaw"), -360.0, 360.0), 0).Vector(), (float)Num(Car, TEXT("speed"), 0.0, 120.0));
 		if (Has(Car, TEXT("boost"))) { R.Buggy->AddBoost(-1.f); R.Buggy->AddBoost((float)Num(Car, TEXT("boost"), 0.0, 1.0)); }
 	}
@@ -920,7 +920,7 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 		FSurfer& S = R.Surfers->Spawn(Kind, Road, Along, (float)Num(One, TEXT("off"), -5000.0, 5000.0), 1.f, 1.f);
 		S.MaxHealth = (float)Num(One, TEXT("most"), 0.01, 1e9, S.MaxHealth); S.Health = (float)Num(One, TEXT("health"), 0.01, S.MaxHealth, S.MaxHealth); S.Hits = (float)Num(One, TEXT("hits"), 0.0, 1000.0, 1.0);
 		if (Has(One, TEXT("free")) || bPlace) { S.bFree = Yes(One, TEXT("free")); S.LeaveAt = (float)Num(One, TEXT("leaveAt"), 0.0, Long); S.Gate = FMath::RoundToInt32(Num(One, TEXT("gate"), -1.0, FWalkGrid::Gates - 1.0, -1.0)); }
-		if (bPlace) { S.Pos = S.Was = Has(One, TEXT("z")) ? At : FVector(At.X, At.Y, R.Surfers->Ground(FVector2f(At.X, At.Y), 1500.f) + S.Lift); }
+		if (bPlace) { S.Pos = S.Was = Has(One, TEXT("z")) ? At : FVector(At.X, At.Y, R.Surfers->GroundHere(FVector2f(At.X, At.Y)) + S.Lift); }
 		if (const double RestLeft = Num(One, TEXT("fooledRest"), 0.0, 1000.0); RestLeft > 0.0) S.FooledRest = Now + RestLeft;
 		S.Turns = Whole(One, TEXT("turns"), 10);
 		if (S.Info->bBoss) { S.Boss.Act = EBossAct::None; S.Boss.Wait[0] = 5.f; S.Boss.Wait[1] = 6.f; S.Boss.Wait[2] = 7.f; if (const float Share = S.Health / S.MaxHealth; S.Kind) S.Model = Share > FBossMoves::Of(S, TEXT("Step1"), .66f) ? 0 : Share > FBossMoves::Of(S, TEXT("Step2"), .33f) ? 1 : 2; if (FFreshBosses::Knows(S)) R.Surfers->Fresh.LoadBoss(S, Part(One, TEXT("fresh")).Get()); } // it's been here for a while, and looks like it

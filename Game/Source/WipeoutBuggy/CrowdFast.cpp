@@ -406,6 +406,7 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRi
 		SerialPtr[Idx] = 0;
 	}, Count < 64);
 
+	if (!bCounts) return;
 	uint64 SerialInStep = 0;
 	uint64 HeightMissInStep = 0;
 	for (int32 i = 0; i < Count; ++i)

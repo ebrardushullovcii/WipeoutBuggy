@@ -230,7 +230,7 @@ void AMenuTest::Fill()
 		{
 			const FRoad& R = Round->Map().Roads[0]; const float From = R.Length() * .55f; const FVector2f P = R.At(From), F = -R.Forward(From);
 			Round->Crowd()->Clear();
-			Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(F.X, F.Y, 0));
+			Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->GroundHere(P) + 90.f), FVector(F.X, F.Y, 0));
 			for (int32 i = 0; i < 40; ++i) Round->Crowd()->Spawn("Surfer", 0, From - 12.f - i / 5 * 1.6f, (i % 5 - 2) * 95.f, 1.f, 0.f);
 		};
 		// They are held there. A walking surfer is pulled back to its place on the road, and would be gone before the car comes down.
@@ -289,7 +289,7 @@ void AMenuTest::Fill()
 			const FRoad& R = Round->Map().Roads[0]; const float From = R.Length() * .55f;
 			const FVector2f P = R.At(From), F = -R.Forward(From);
 			Round->Crowd()->Clear();
-			Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(F.X, F.Y, 0));
+			Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->GroundHere(P) + 90.f), FVector(F.X, F.Y, 0));
 			for (int32 i = 0; i < People; ++i) Round->Crowd()->Spawn("Surfer", 0, From - Ahead - i % 6 * .9f, (i / 6 - People / 12) * 110.f, 1.f, 0.f);
 		};
 		Stops = {
@@ -315,7 +315,7 @@ void AMenuTest::Fill()
 			{ TEXT("dpad_throws"), .6f, [Send] { Send(EKeys::Gamepad_RightShoulder, false); Send(EKeys::Gamepad_DPad_Right, true); }, [this] { return Round->Items()->IsAiming() && Round->Items()->HeldSlot() == 1; }, false },
 			{ TEXT("rb_again"), .5f, [Send] { Send(EKeys::Gamepad_DPad_Right, false); FGameSettings::Get().Bind(EAct::Item2, true, EKeys::Gamepad_RightShoulder); }, [] { return FGameSettings::Get().KeyOf(EAct::Item2, true) == EKeys::Gamepad_RightShoulder; }, false },
 			// At the landing place, looking out to the sea: the ring turns red and stays where something can stand.
-			{ TEXT("sea"), 1.f, [this, Send] { Round->Items()->Fill(); const FRoad& R = Round->Map().Roads[0]; const FVector2f P = R.At(12.f), F = -R.Forward(12.f); Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(F.X, F.Y, 0)); FTimerHandle T; GetWorld()->GetTimerManager().SetTimer(T, [Send] { Send(EKeys::RightMouseButton, true); }, .3f, false); }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: at the sea, blocked %d, height %.0f"), Round->Items()->IsBlocked(), Round->Items()->Spot().Z); return Round->Items()->IsAiming(); } },
+			{ TEXT("sea"), 1.f, [this, Send] { Round->Items()->Fill(); const FRoad& R = Round->Map().Roads[0]; const FVector2f P = R.At(12.f), F = -R.Forward(12.f); Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->GroundHere(P) + 90.f), FVector(F.X, F.Y, 0)); FTimerHandle T; GetWorld()->GetTimerManager().SetTimer(T, [Send] { Send(EKeys::RightMouseButton, true); }, .3f, false); }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: at the sea, blocked %d, height %.0f"), Round->Items()->IsBlocked(), Round->Items()->Spot().Z); return Round->Items()->IsAiming(); } },
 			// Grandpa in the middle of forty: they fly back and sit there, and nobody blames the car.
 			{ TEXT("grandpa"), 3.4f, [this, Send, Place, Drive] { Send(EKeys::RightMouseButton, false); Drive(0.f); AItemThrower::bReal = true; if (Round->GetPhase() == ERoundPhase::Ready) { Round->StartWave(); Round->SkipQueue(); } Round->Items()->Reset(); Place(15.f, 40); Send(EKeys::LeftMouseButton, true); FTimerHandle T; GetWorld()->GetTimerManager().SetTimer(T, [Send] { Send(EKeys::LeftMouseButton, false); }, .5f, false); }, [this]
 			{
@@ -346,7 +346,7 @@ void AMenuTest::Fill()
 			const FVector2f P = R.At(From), F = R.Forward(From);
 			Drive(0.f, 0.f);
 			Round->Crowd()->Clear();
-			Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(F.X, F.Y, 0).RotateAngleAxis(Degrees, FVector::UpVector));
+			Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->GroundHere(P) + 90.f), FVector(F.X, F.Y, 0).RotateAngleAxis(Degrees, FVector::UpVector));
 			for (int32 i = 0; i < 40; ++i) Round->Crowd()->Spawn("Surfer", 0, From - Metres - i / 5 * 1.6f, (i % 5 - 2) * 95.f, 1.f, 0.f);
 		};
 		const auto Seen = [this](const FVector2f& P, const TCHAR* What)
@@ -390,7 +390,7 @@ void AMenuTest::Fill()
 			const FRoad& R = Round->Map().Roads[0]; const float From = R.Length() * .45f;
 			const FVector2f P = R.At(From), F = R.Forward(From);
 			Round->Crowd()->Clear();
-			Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(-F.X, -F.Y, 0));
+			Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->GroundHere(P) + 90.f), FVector(-F.X, -F.Y, 0));
 			for (int32 i = 0; i < 90; ++i) Round->Crowd()->Spawn("Surfer", 0, From - 14.f - i / 6 * 2.f, (i % 6 - 2.5f) * 130.f, 30.f, 0.f);
 			if (!Boss.IsNone()) Round->Crowd()->Spawn(Boss, 0, From - 26.f, 0.f, 30.f, 0.f);
 			Round->Car()->bAutoDrive = true; Round->Car()->AutoInput = FBuggyInput(); Round->Car()->AutoInput.Throttle = .35f;
@@ -453,7 +453,7 @@ void AMenuTest::Fill()
 		{
 			const FRoad& R = Round->Map().Roads[0]; const float From = R.Length() * .55f; const FVector2f P = R.At(From), F = -R.Forward(From);
 			Round->Crowd()->Clear();
-			if (bPlace) Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(F.X, F.Y, 0));
+			if (bPlace) Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->GroundHere(P) + 90.f), FVector(F.X, F.Y, 0));
 			for (int32 i = 0; i < 30; ++i) Round->Crowd()->Spawn("Surfer", 0, From - Ahead - i / 5 * 1.3f, (i % 5 - 2) * 95.f, 1.f, 0.f);
 		};
 		const TArray<TPair<FName, FName>> Pairs = Name == TEXT("trucks") ? TArray<TPair<FName, FName>>{ { "TowTruck", "TinaTorque" }, { "IceCreamTruck", "DJCoconut" } } : TArray<TPair<FName, FName>>{ { "SnowCat", "Brrnard" }, { "PopcornHarvester", "ScaredyCrow" }, { "RunawayPiano", "BellaForte" }, { "LostLuggage", "CaptainJetlag" }, { "FlyingSaucer", "AuntieGravity" } };
@@ -628,7 +628,7 @@ void AMenuTest::Fill()
 		const auto Crowded = [this](bool bCarToo)
 		{
 			const FRoad& R = Round->Map().Roads[0]; const float From = R.Length() * .55f; const FVector2f P = R.At(From), F = -R.Forward(From);
-			if (bCarToo) Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(F.X, F.Y, 0));
+			if (bCarToo) Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->GroundHere(P) + 90.f), FVector(F.X, F.Y, 0));
 			// With the car, the crowd is new as well: whoever was beaten or went on to the tank in the one before is missing in this one.
 			if (bCarToo) Round->Crowd()->Clear();
 			if (Round->SurfersLeft() >= 15) return;
@@ -869,7 +869,7 @@ void AMenuTest::Fill()
 					Round->SkipTo(Wave); Round->StartWave();
 					// The car stands on the first road and looks up or down it, with a crowd of its own on both sides of it, so the film doesn't depend on who has landed yet.
 					const FRoad& R = Round->Map().Roads[0]; const float At = R.Length() * FMath::Clamp(Along, .05f, .95f); const FVector2f P = R.At(At), F = R.Forward(At) * (Looks == TEXT("beach") ? -1.f : 1.f);
-					Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(F.X, F.Y, 0));
+					Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->GroundHere(P) + 90.f), FVector(F.X, F.Y, 0));
 					Round->Car()->bAutoDrive = true; Round->Car()->AutoInput = FBuggyInput();
 					for (int32 i = 0; i < 150; ++i) Round->Crowd()->Spawn("Surfer", 0, FMath::Clamp(At - 55.f + i / 6 * 4.2f, 4.f, R.Length() - 4.f), (i % 6 - 2.5f) * 110.f, 1.f, 0.f);
 					if (!Boss.IsEmpty()) Round->Crowd()->Spawn(FName(*Boss), 0, FMath::Clamp(At + (Looks == TEXT("beach") ? -22.f : 22.f), 4.f, R.Length() - 4.f), 0.f, 1.f, 0.f);
@@ -1024,7 +1024,7 @@ void AMenuTest::Fill()
 					Eye->GetCameraComponent()->SetFieldOfView(Player->PlayerCameraManager ? Player->PlayerCameraManager->GetFOVAngle() : 90.f);
 					Eye->SetActorLocationAndRotation(From, (Seen - From).Rotation());
 					Player->SetViewTarget(Eye); Player->Watch = Eye->GetActorTransform();
-					Round->Car()->PlaceAt(FVector(Stand.X, Stand.Y, Round->Crowd()->Ground(FVector2f(float(Stand.X), float(Stand.Y)), 3000.f) + 90.f), Across);
+					Round->Car()->PlaceAt(FVector(Stand.X, Stand.Y, Round->Crowd()->GroundHere(FVector2f(float(Stand.X), float(Stand.Y))) + 90.f), Across);
 					Round->Car()->bAutoDrive = true; Round->Car()->AutoInput = FBuggyInput();
 				}, [Tells] { return Tells(TEXT("built")); } },
 			{ TEXT("wave"), 90.f, [this] { Round->SkipTo(12); Round->StartWave(); }, [Near] { return Near() >= 3; }, false, true } };
@@ -1405,7 +1405,7 @@ void AMenuTest::Fill()
 				for (float Part = .5f; Part > .3f; Part -= .01f)
 				{
 					const FVector2f P = R.At(R.Length() * Part), F = R.Forward(R.Length() * Part);
-					Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(F.X, F.Y, 0));
+					Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->GroundHere(P) + 90.f), FVector(F.X, F.Y, 0));
 					if (Round->Car()->GetActorUpVector().Z > .97) break;
 				}
 			}, [this] { return Round->Crowd()->Alive() > 15; }, false },
