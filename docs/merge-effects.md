@@ -478,7 +478,7 @@ Names as they are on `main`. Keep each effect in its own part of its weapon's fi
 |---|---|
 | **Storm grid** | `ATowerActor::Think`. If `Gather(Me, Range())` is empty, look again from the other towers. The shot also has to start at that tower, so `Muzzle()` needs the same switch |
 | **Kraken** | `ARoundGame::StartWave`, where `Queue.Add` gets its road. Change the road and add the seconds, then sort again |
-| **Tsunami** | `ACrowd::BlowToSea` sends surfers to the start of their road already. Set the new road first. It leaves out flyers and bosses: use `Ground` for flyers and `Push` for bosses |
+| **Tsunami** | Built, in `WeaponTsunami.cpp`. A siren for 3 s, then the wave takes 5 s from behind the tank to the beach of the road with the most towers. `ACrowd::Hold` carries everybody on its crest, `Ground` is for flyers, and bosses go back with `FSendBackAct::GoBack` |
 | **Ghost army** | `AArsenal::CarAt()` and `CarFlat()`. Run `Advance` a second time with another place and its own timers. That's the biggest job of them all, because 68 places ask where the car is |
 | **Alien abduction** | `FSurfer`: change what kind he is, lower his health, stop drawing the gear |
 | **Crab bombers** | `ACrowd::Push` moves a boss back along his road. Parts go on as extra meshes |
@@ -489,7 +489,7 @@ Names as they are on `main`. Keep each effect in its own part of its weapon's fi
 | **Meteor shower** | `Chill` for everyone and `AirGravity` in `BuggySim` for the car. Put it back to its old value, not to 1 |
 | **Dance floor** | Set the timers of all weapons and working towers to zero |
 | **Fire tornado** | `ABuggyPawn::LaunchFrom`, as the geyser does it |
-| **Pinball** | `ALootField::Drop` in front of the car |
+| **Pinball** | Built, in `WeaponPinball.cpp`. The machine goes wild for 2.4 s, as long as in its sound, then `ALootField::Drop` puts the chest in front of the car. A jackpot that is full after the wave's two chests waits for the next wave |
 | **Drive-in** | Built, in `WeaponDriveIn.cpp` |
 | **Fire Brigade** | Built, in `WeaponFireBrigade.cpp`. The tank gets its water from `ARoundGame::FillTank` |
 

@@ -233,7 +233,7 @@ private:
 	/** Where a place is along the wave's way and to its left, in cm from the heap, and back. */
 	float AlongOf(const FVector2f& P) const { return FVector2f::DotProduct(P - Big.Heap, Big.Way); }
 	float SideOf(const FVector2f& P) const { return FVector2f::DotProduct(P - Big.Heap, Big.Left); }
-	FVector2f OnWay(float Along, float Side) const { return Big.Heap + Big.Way * Along + Big.Left * Side; }
+	FVector2f OnWay(float Forth, float Side) const { return Big.Heap + Big.Way * Forth + Big.Left * Side; }
 	/** The ends of the ten Flos, from the right to the left. */
 	float EndSide(int32 i) const { return Big.Middle + (i - Flos * 0.5f) * Big.Wide; }
 	float Tall() const { return FMath::Min(Big.Wide / FloWide, TallestFlo); }
