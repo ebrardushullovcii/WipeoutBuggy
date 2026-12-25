@@ -36,6 +36,8 @@ The UFO finally lets go of the cow. Drive through the lit circle as she comes do
 
 ### Hot Buttered · 16 s · Drop first
 
+[Models and timing](hot-buttered/README.md)
+
 Three sizzling cobs poke out of the rows. Clip one with a tyre. It pops under nearby surfers and knocks them flat.
 
 ![Hot Buttered](04-hot-buttered.jpg)
@@ -51,6 +53,8 @@ A runway goose waves five surfers into formation on cardboard wings. Drive under
 ![Goose Control](05-goose-control.jpg)
 
 ### Boarding Denied · 12 s · Drop first
+
+[Models and timing](boarding-denied/README.md)
 
 Three surfboards jam sideways in a security gate. Ram the stack. The boards shoot out the other side and flatten a lane of surfers.
 
@@ -68,6 +72,8 @@ Three mice in space suits nibble holes in the moon. Tap a helmet before its owne
 
 ### Mint Condition · 10 s · Drop first
 
+[Models and timing](mint-condition/README.md)
+
 The Big Cheese flosses five surfers into a neat row between his teeth. Drive through the taut strand. It twangs all five back up the road.
 
 ![Mint Condition](08-mint-condition.jpg)
@@ -83,6 +89,8 @@ The valley’s rescue dog skis by, already licking your soup. Pull alongside his
 ![Soup to Go](09-soup-to-go.jpg)
 
 ### Loose Change · 12 s · Drop first
+
+[Models and timing](loose-change/README.md)
 
 Three surfers board the chairlift upside down. Drive beneath the chair. Their pockets empty into your car for 10 XP apiece.
 
