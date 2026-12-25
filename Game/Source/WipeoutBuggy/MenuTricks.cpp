@@ -10,6 +10,7 @@
 #include "InputCoreTypes.h"
 #include "Loadout.h"
 #include "MenuScreens.h"
+#include "NewCars.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "RoadMap.h"
@@ -40,15 +41,18 @@ namespace TrickTest
 	};
 
 	const FTrickScene TrickScenes[] = {
-		// From the side, so the rear wheel and the road under it are in the picture. Its crowd stands beside the road, because the weapons need somebody to fire at.
-		{ "Motorcycle", TEXT("Wheelie"), "Surfer", 60, 2, 6.f, 4.f, 110.f, 330.f, 10.f, 2.7f, { .12f, .5f, .65f }, FVector(1., 6., 1.1), 0.f, false, 0 },
-		{ "Lawnmower", TEXT("Fresh cut"), "SmallSurfer", 30, 5, 9.f, 1.4f, 80.f, 0.f, 6.f, .8f, { .12f, .5f, .92f }, FVector(6.5, 5., 3.2), 1.f, false, 8 },
-		{ "BumperCar", TEXT("Ding ding"), "Surfer", 30, 5, 8.f, 1.6f, 95.f, 0.f, 7.f, .8f, { .12f, .5f, .92f }, FVector(6.5, 5., 3.2), 1.f, false, 8 },
-		{ "SwanBoat", TEXT("Ugly takeoff"), "Surfer", 30, 5, 12.f, 1.6f, 95.f, 0.f, 9.f, .8f, { .12f, .5f, .92f }, FVector(8., 6.5, 3.), 0.f, false, 8 },
+		// From the side, so the rear wheel and the road under it are in the picture. Its crowd stands well beside the road, on the far side and from behind the start on,
+		// because the weapons need somebody to fire at all the way, and what they do there shouldn't hide the motorcycle.
+		{ "Motorcycle", TEXT("Wheelie"), "Surfer", 60, 2, -12.f, 4.f, 110.f, 650.f, 10.f, 2.7f, { .12f, .5f, .65f }, FVector(1., 6., 1.1), 0.f, false, 0 },
+		// These two drive into their crowd, so they are looked at from beside the road and from above the heads.
+		{ "Lawnmower", TEXT("Fresh cut"), "SmallSurfer", 30, 5, 9.f, 1.4f, 80.f, 0.f, 6.f, .8f, { .12f, .5f, .92f }, FVector(2.5, 8., 4.5), 1.5f, false, 8 },
+		{ "BumperCar", TEXT("Ding ding"), "Surfer", 30, 5, 8.f, 1.6f, 95.f, 0.f, 7.f, .8f, { .12f, .5f, .92f }, FVector(2.5, 8., 4.5), 1.5f, false, 8 },
 		// It stops, turns and is gone within a second and a half, so the camera stays with the crowd.
 		{ "Dragster", TEXT("Parasol brake"), "Surfer", 30, 5, 9.f, 1.4f, 95.f, 0.f, 14.f, .8f, { .1f, .33f, .9f }, FVector(5., 9., 3.5), 0.f, true, 8 },
 		// The carpet is 25 m long, and the people have to fit on its 3 m.
-		{ "StretchLimo", TEXT("Red carpet"), "Surfer", 30, 5, 8.f, 1.6f, 65.f, 0.f, 0.f, .8f, { .1f, .5f, .9f }, FVector(8., 15., 7.), 6.f, true, 8 } };
+		{ "StretchLimo", TEXT("Red carpet"), "Surfer", 30, 5, 8.f, 1.6f, 65.f, 0.f, 0.f, .8f, { .1f, .5f, .9f }, FVector(5., 18., 8.), 5.f, true, 8 },
+		// The last one, because its flight counts as a jump, and the sign for that would still be in the next car's pictures. From far enough to see it and the people under it.
+		{ "SwanBoat", TEXT("Ugly takeoff"), "Surfer", 30, 5, 12.f, 1.6f, 95.f, 0.f, 9.f, .8f, { .12f, .5f, .92f }, FVector(3., 12., 4.), 2.f, false, 8 } };
 
 	/** What the test remembers from one stop to the next. */
 	struct FTrickSeen
@@ -164,7 +168,8 @@ void AMenuTest::FillTricks()
 		const float Road = Seen->bStaysNow ? C->Ground(FlatPart(From), float(From.Z)) : Floor;
 		// Never under a slope beside the road.
 		const FVector Lens(Flat.X, Flat.Y, FMath::Max(Road + float(S.Eye.Z) * 100.f, C->Ground(Flat, float(From.Z) + 1000.f) + 100.f));
-		const FVector Look = P + FVector(Way.X, Way.Y, 0.) * S.LookAhead * 100. + FVector(0., 0., 60.);
+		// At the middle between the car and the road, so a car in the air and the people under it are both in the picture.
+		const FVector Look = FVector(P.X, P.Y, (P.Z + Floor) * .5) + FVector(Way.X, Way.Y, 0.) * S.LookAhead * 100. + FVector(0., 0., 60.);
 		Player->Watch = FTransform((Look - Lens).Rotation(), Lens);
 	};
 
@@ -204,7 +209,7 @@ void AMenuTest::FillTricks()
 				Round->ResetTrick();
 				Round->Crowd()->Clear();
 				// Nothing but the trick may hit the crowd. The wheelie hits nobody, and makes these fire faster.
-				Arm(bWheelie ? TArray<FName>{ "SquirtGun", "PopcornCannon", "SharkPack", "CoconutMortar" } : TArray<FName>{});
+				Arm(bWheelie ? TArray<FName>{ "SharkPack", "CoconutMortar" } : TArray<FName>{});
 				Place(0.f, 0.f);
 			},
 			[Seen, Clock, Wheels] { return Clock() - Seen->Mark > 1.5 && Wheels() > 2; },
@@ -246,7 +251,8 @@ void AMenuTest::FillTricks()
 				const bool bTurned = FVector2f::DotProduct(FlatPart(Round->Car()->GetActorForwardVector()).GetSafeNormal(), Seen->Went) < -.7f;
 				UE_LOG(LogTemp, Display, TEXT("MENU: %s's %s hit %d of %d, %d are beaten. Between %.0f and %.0f km/h, at most %.1f m above where it stood, %s"), *N, S.Title, Seen->Hit.Num(), S.People, Round->News.Kills - Seen->Kills, Seen->Slowest, Seen->Fastest, Seen->Highest, bTurned ? TEXT("turned around") : TEXT("facing the same way"));
 				if (Round->Trick.IsOn() || Round->Trick.Used != Seen->Used + 1 || Seen->Hit.Num() < S.Least) return false;
-				if (S.Car == "SwanBoat") return Seen->Highest > 1.5f;
+				// Low over the crowd, also where the road goes downhill.
+				if (S.Car == "SwanBoat") return Seen->Highest > 1.5f && Seen->Highest < FNewCars::FlyHigh * 1.5f;
 				// Down to walking pace, around, and away.
 				if (S.Car == "Dragster") return bTurned && Seen->Slowest < 18.f;
 				return true;

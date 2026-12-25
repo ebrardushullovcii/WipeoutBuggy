@@ -55,6 +55,8 @@ struct FNewCars
 	/** Speed the bumper car keeps, the slowest bump that still bounces in m/s, and how far it turns towards its new way. */
 	static inline float BounceKeep = .9f, BounceFrom = 2.5f, BounceTurn = 1.f;
 	static inline float FlyHigh = 3.f, ParasolStop = .4f, SweepPower = 1.f;
+	/** How much of the way the swan follows a road that drops away under it. 0 is as it was: it stayed behind by what the road drops in two thirds of a second. */
+	static inline float FlyDownhill = 1.f;
 	static inline bool bSweep = true, bNormalOnesToo = true;
 	/** Favorite grounds also count for the cars that were there before. Off, because their driving is right as it is. */
 	static inline bool bOlderCars = false;

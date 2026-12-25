@@ -67,6 +67,7 @@ namespace NewCarPages
 		Line(P, Car, TEXT("TrickSeconds"), TEXT("Ugly takeoff: how long it glides"), TEXT("s"), 0.5, 0.5, 15, 1);
 		Line(P, Car, TEXT("TrickRadius"), TEXT("Ugly takeoff: how far its wings blow them away"), TEXT("m"), 1, 1, 30, 0);
 		Line(P, FNewCars::FlyHigh, "SwanHigh", TEXT("Ugly takeoff: how high it flies"), TEXT("m"), 0.5, 1, 15, 1);
+		Line(P, FNewCars::FlyDownhill, "SwanDownhill", TEXT("Ugly takeoff: how closely it follows a road that goes downhill"), TEXT("%"), 10, 0, 150, 0);
 		Line(P, Car, TEXT("TowerBonusValue"), TEXT("Long neck: extra reach for towers"), TEXT("%"), 5, 0, 200, 0);
 		Line(P, Car, TEXT("TowerBonusRadius"), TEXT("Long neck: how close they have to be"), TEXT("m"), 5, 0, 200, 0);
 		Rest(P, Me, Car);

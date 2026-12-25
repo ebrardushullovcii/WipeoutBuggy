@@ -380,7 +380,7 @@ public:
 
 	virtual void Start(ARoundGame& Round) override
 	{
-		bFlew = true; Slides = Falls = 0.f; NextFlap = 0.f;
+		bFlew = true; Slides = Falls = 0.f; NextFlap = 0.f; Lower = 0.f;
 		const FVector At = Round.Car()->GetActorLocation();
 		Round.Noise("SwanTakeoff", At);
 		for (int32 i = 0; i < 10; ++i) Round.Fx()->Puff(At + FMath::VRand() * 150., FMath::FRandRange(20.f, 45.f), NewCarTricks::White, 1.f, .9f, .2f, FMath::VRand() * 260. + FVector(0, 0, 200));
@@ -392,9 +392,15 @@ public:
 		ABuggyPawn& Car = *Round.Car();
 		ACrowd& C = *Round.Crowd();
 		FNewCarMoves::Get().Wings = 1.f;
-		// The round sets this every step, before the tricks. So it falls by itself as soon as the trick is over.
-		Car.SetAir(1.f, true, FNewCars::FlyHigh * 100.f + Car.Model().HullHeight);
 		const FVector At = Car.GetActorLocation();
+		// The flight holds its height softly: on a road that drops away it stays behind by what the road drops in 0.64 s (BuggySim.cpp, 3.2 / 5).
+		// At flying speed down the coast's hill that was 3 m more. So it aims that much lower, and never below 40% of its height.
+		const FVector2f Going = FlatOf(Car.GetState().Velocity);
+		const float High = FNewCars::FlyHigh * 100.f, Fast = Going.Size();
+		const float Drops = Fast > 300.f ? FMath::Min((C.Ground(FlatOf(At) + Going / Fast * 600.f, float(At.Z)) - C.Ground(FlatOf(At), float(At.Z))) / 600.f * Fast, 0.f) : 0.f;
+		Lower = FMath::FInterpTo(Lower, FMath::Max(Drops * .64f * FNewCars::FlyDownhill, -High * .6f), Dt, 5.f);
+		// The round sets this every step, before the tricks. So it falls by itself as soon as the trick is over.
+		Car.SetAir(1.f, true, High + Lower + Car.Model().HullHeight);
 		const FVector2f Nose = NoseOf(Car), Right(-Nose.Y, Nose.X);
 		const float Reach = Num(TEXT("TrickRadius")) * 100.f;
 		for (FSurfer* S : C.Gather(FlatOf(At), Reach))
@@ -448,6 +454,8 @@ private:
 	bool bFlew = false;
 	/** Seconds left on its bum, seconds since the wings gave up, and seconds until they beat again. */
 	float Slides = 0.f, Falls = 0.f, NextFlap = 0.f;
+	/** How many cm lower it aims right now, because the road drops away. Never above 0. */
+	float Lower = 0.f;
 };
 
 // ---------------------------------------------------------------- the dragster: Parasol Brake. Stops, turns, and leaves the way it came
