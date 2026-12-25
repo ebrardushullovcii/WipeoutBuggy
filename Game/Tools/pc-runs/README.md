@@ -15,8 +15,12 @@ bash Game/Tools/pc-runs/1-first-start.sh
 | `4-long-pictures.sh` | Abandon Ship, Final Boarding Call and the dam's finale, as they are and with the game stopping for a quarter of a second every second. The race may take 5% longer at most | Development build, PR 500 | 16 minutes |
 | `5-tank-topps.sh` | Tank Topps' six start files once more, with what his team did in each round | Development build, PR 502, the start files | 7 minutes |
 | `6-problem-report.sh` | The zip a friend sends: F3, a crash, F3 after the crash, F3 twice quickly. No name and no folder path in it | Shipping build, the owner's word about the firewall window | 8 minutes |
+| `9-special-letters.sh` | Saving, loading, going on with a round and F3, with everything the game writes in a folder called "Åsa Müller" | Development or Shipping build | 8 minutes |
+| `11-memory.sh` | Three maps and a race opened ten times over: is anything left in memory by a change of level? | Development build | 15 minutes |
 
-The numbers are the ones in `PC-RUNS.md`. 3 and 7 belong to somebody else.
+The numbers are the ones in `PC-RUNS.md`. 3 and 7 belong to somebody else, and 8, 10 and 12 need a person, see the end.
+
+`chain.sh` runs several of them one after the other in a slot that somebody else opens: it waits for a file that names the build, starts a script only when its minutes still fit, stops whatever is still running when the slot ends, and always writes a file with one line for each script.
 
 ## The owner's own files
 
@@ -28,8 +32,9 @@ Every script looks at three things before it starts anything and again at the en
 
 Nothing is ever written there. Every start of the game gets a save folder of its own, and:
 
-- **A Development build** keeps its settings inside its own folder. The first start also gets `-GameUserSettingsINI=` with a file of its own.
-- **A Shipping build keeps its settings, logs and crashes in the same folder as the owner's save.** So `6-problem-report.sh` gives every start `-UserDir=` and `-ProfileDir=` into the test's folder, and `-ReportTo=` instead of the desktop.
+- **Every start gets `-UserDir=` into the test's own folder.** A Shipping build would otherwise keep its settings, logs and crashes in the same folder as the owner's save, and a Development build inside the package that is tested. So results land in `<name>/user/Saved`, and every start begins with the settings a new computer has.
+- **The first start** also gets `-GameUserSettingsINI=` with a file of its own, and `6-problem-report.sh` sends the zip to `-ReportTo=` instead of the desktop.
+- **A test never reads anybody's F1 file,** so the frame rates and rounds are the game's own values.
 - **No script runs from the copy the owner plays.** `WB_OWNER_GAME` names it, and a script that is pointed at it stops.
 - **No script starts while a game runs that it didn't start itself.**
 
@@ -63,16 +68,21 @@ Every start has `-unattended`, so the line doesn't take a test for somebody play
 
 **6, problem report.** The zip opens and has its list, the problem, the picture and the computer's facts. No text in any zip has the Windows user's name, the computer's name or a folder path. After the crash the game wrote what happened and the next zip has `crash-1.txt`. F3 twice leaves the game running.
 
-## Two switches the last one needs
+**9, special letters.** Four tests of the menus end with every stop good: `save`, then `load` on the same folder, `kept` with its zip, and `continue`. The save, the settings and the zip lie in the folder with the special letters, and nothing lies beside it under a mangled name.
 
-A Shipping build has no way to crash on purpose and no test that presses F3 twice. This branch adds both, **not compiled yet**:
+**11, memory.** All forty visits are in the report. For each map the counts of objects and components are no higher on the last lap than on the second, and the memory in use climbs by less than 20 MB a lap. The 20 MB are the first guess from [before-friends-play.md](../../../docs/findings/before-friends-play.md). It opens levels and plays nothing.
 
-- `-CrashAfter=20` in `WipeoutBuggy.cpp` stops the game the hard way after that many seconds, in every kind of build.
-- `-MenuTest=f3twice` in `MenuFriends.cpp` presses F3 twice within one picture, answers, and checks that the game goes on.
+## Two switches the problem report needs
 
-A build without them still does the first step of `6-problem-report.sh`. The script looks into the program for the two names, says which steps it left out, and doesn't pass.
+`-CrashAfter=20` stops the game the hard way after that many seconds, and `-MenuTest=f3twice` presses F3 twice within one picture. Both came with PR 512. The crash only happens with a test's own `-ProfileDir=`, and never in the copy that `make_zip.py` packs for friends, so `6-problem-report.sh` needs the plain Shipping build.
+
+A build from before still does the first step. The script looks into the program for the two names, says which steps it left out, and doesn't pass.
 
 ## Not covered
+
+- **8, Alt+Tab while a map or race loads:** the game only notices that its window lost the front when it has a real window, and these scripts never open one. Nothing in the log says that the pause page came, so a script couldn't tell either.
+- **10, started twice:** the second game only says "already running" when a person started it. With `-unattended`, a test or `-ProfileDir=` it is let through on purpose, and its message is a window that waits for a click. Both starts would also use the owner's real save.
+- **12, the gamepad:** the owner's hands.
 
 - **The message for a graphics card that is too old** and **DirectX 11**: a window somebody has to read and click.
 - **The zip on the real desktop,** also where OneDrive keeps it: the scripts send it elsewhere on purpose. Once, by hand, with the owner's yes.

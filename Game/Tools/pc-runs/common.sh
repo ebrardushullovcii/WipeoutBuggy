@@ -52,6 +52,7 @@ game_exe() {
 # and never, as a Shipping build would, into the owner's save folder. USER_DIR names another folder for it.
 start_game() {
   local log=$1 exe=$2; shift 2
+  [ -n "${WB_STOP_FILE:-}" ] && [ -e "$WB_STOP_FILE" ] && finish 1 "stopped, the time for it was over"
   mkdir -p "${USER_DIR:-$OUT/user}"
   pushd "$(dirname "$exe")" > /dev/null
   "$exe" -unattended -nosplash -nosound -RenderOffscreen -windowed -ResX=${RES_X:-1920} -ResY=${RES_Y:-1080} "-UserDir=$(win "${USER_DIR:-$OUT/user}")/" "$@" "-abslog=$(win "$log")" > /dev/null 2>&1 &

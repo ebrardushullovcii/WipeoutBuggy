@@ -1,0 +1,59 @@
+#!/bin/bash
+# Runs several of these scripts one after the other, in a slot somebody else opens and closes.
+#
+#   bash chain.sh <signal file> <done file> <give up at HH:MM> <minutes of the slot> <script:minutes[:spare]>...
+#
+# It waits until the signal file is there, or gives up at that time of day. The file names the build to test with, as a line "path=<folder Windows>"
+# or as its first line. From the moment that file was written the slot counts: a script only starts when its minutes still fit, and one that is still
+# running when the slot ends is stopped, together with every game from that build. A script marked ":spare" only runs if there's time left.
+# 4-long-pictures.sh leaves its finale out when only the races fit.
+# The done file is always written at the end, also when something failed or nothing fitted: one line for each script.
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+[ -f "$HERE/notes/local.sh" ] && . "$HERE/notes/local.sh"
+SIGNAL=$1; DONE=$2; UNTIL=$3; SLOT=$4; shift 4
+OUTDIR=${WB_OUT:-$HERE/../../Saved/PcRuns}; mkdir -p "$OUTDIR"; LOG=$OUTDIR/chain.txt
+note() { echo "$(date '+%d %H:%M:%S') $*" | tee -a "$LOG"; }
+end=$(date -d "today $UNTIL" +%s); [ "$end" -gt "$(date +%s)" ] || end=$(date -d "tomorrow $UNTIL" +%s)
+rm -f "$DONE"
+note "waiting for $(basename "$SIGNAL") until $(date -d "@$end" '+%d %H:%M'), then: $*"
+while [ ! -s "$SIGNAL" ]; do [ "$(date +%s)" -ge "$end" ] && { note "gave up: the signal never came. Nothing was started, and no done file is written"; exit 2; }; sleep 15; done
+sleep 3 # whoever writes it may still be writing
+began=$(stat -c %Y "$SIGNAL"); stop=$((began + SLOT * 60))
+game=$(grep -m1 '^path=' "$SIGNAL" | cut -d= -f2- | tr -d '\r'); [ -n "$game" ] || game=$(head -1 "$SIGNAL" | tr -d '\r')
+export WB_GAME=$(cygpath -u "$game")
+note "the build: $WB_GAME ($(grep -m1 '^version=' "$SIGNAL" | cut -d= -f2- | tr -d '\r')). The slot ends at $(date -d "@$stop" +%H:%M)"
+left() { echo $(( (stop - $(date +%s)) / 60 )); }
+lines=()
+finish_chain() {
+  { echo "pc-runs, $(date '+%d %B %H:%M'), build $(grep -m1 '^version=' "$SIGNAL" 2>/dev/null | cut -d= -f2- | tr -d '\r')"; printf '%s\n' "${lines[@]}"; echo "results: one folder for each script, each with a result.txt"; } > "$DONE.part"
+  mv -f "$DONE.part" "$DONE"; note "done file written"; trap - EXIT
+}
+trap finish_chain EXIT
+# Every game that runs from the build this slot is for. Only this chain uses it meanwhile.
+stop_games() { powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { \$_.Name -like 'WipeoutBuggy*.exe' -and \$_.ExecutablePath -and \$_.ExecutablePath.Replace('\\','/').StartsWith('$(cygpath -m "$WB_GAME")', 'OrdinalIgnoreCase') } | ForEach-Object { Stop-Process -Id \$_.ProcessId -Force -ErrorAction SilentlyContinue }" > /dev/null 2>&1; }
+
+# The script and everything under it: the wait in the PC's line, the script itself and what it started. Children first would let a parent start new ones, so parents go first.
+stop_tree() { local kids; kids=$(ps -e | awk -v p="$1" '$2 == p { print $1 }'); kill -9 "$1" 2>/dev/null; for k in $kids; do stop_tree "$k"; done; }
+# A script that is still alive after that starts no further game once this file is there.
+export WB_STOP_FILE=$OUTDIR/chain-stop; rm -f "$WB_STOP_FILE"
+
+for job in "$@"; do
+  IFS=: read -r script minutes spare <<< "$job"; name=$(basename "${script%.sh}"); extra=
+  if [ "$(left)" -lt "$minutes" ]; then
+    # The races alone take about ten minutes.
+    if [ "$script" = 4-long-pictures.sh ] && [ "$(left)" -ge 11 ]; then extra=WB_SKIP_FINALE=1; note "$name: only the races fit"
+    else lines+=("$name: NOT RUN, $(left) minutes were left and it needs $minutes"); note "${lines[-1]}"; continue; fi
+  fi
+  note "$name starts, $(left) minutes left"
+  env $extra bash "$HERE/$script" > "$OUTDIR/chain-$name.txt" 2>&1 &
+  pid=$!; cut=
+  while kill -0 $pid 2>/dev/null; do
+    if [ "$(date +%s)" -ge "$stop" ]; then cut=1; touch "$WB_STOP_FILE"; stop_tree $pid; stop_games; break; fi
+    sleep 5
+  done
+  wait $pid 2>/dev/null
+  if [ -n "$cut" ]; then lines+=("$name: STOPPED, the slot was over. $(grep -c 'waiting' "$OUTDIR/chain-$name.txt" 2>/dev/null) lines of waiting in the PC's line")
+  else lines+=("$name: $(tail -1 "$OUTDIR/chain-$name.txt" | tr -d '\r' | cut -c1-220)"); fi
+  note "${lines[-1]}"
+done
+stop_games
