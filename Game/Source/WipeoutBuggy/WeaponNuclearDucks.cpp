@@ -150,6 +150,7 @@ private:
 			const int32 N = FMath::RoundToInt(Effect(TEXT("FoamCount")));
 			for (int32 i = 1; i <= N * 2; ++i) { const FVector P = CarAt() + Toward(i * 137.5f) * (Far(TEXT("FoamApart")) * 0.95f * FMath::Sqrt(float(i))); Leave(OnFloor(FVector2f(P.X, P.Y), CarAt().Z)); }
 		}
+		if (!EffectOn()) { Foams.Reset(); bWading = false; return; }
 		if (Foams.IsEmpty()) return;
 		const double T = Now();
 		const float Radius = Far(TEXT("FoamRadius"));
