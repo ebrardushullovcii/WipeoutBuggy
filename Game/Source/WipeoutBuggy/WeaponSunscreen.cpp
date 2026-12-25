@@ -78,6 +78,7 @@ public:
 			}
 		}
 		if (Patches.IsEmpty() && Rested.Num() > 200) Rested.Reset();
+		if (Rested.Num() > 500) for (auto It = Rested.CreateIterator(); It; ++It) if (It.Value() <= T) It.RemoveCurrent();
 		Patches.RemoveAll([T](const FPatch& P) { return T >= P.Until + DryTime; });
 	}
 
