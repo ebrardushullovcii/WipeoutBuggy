@@ -6,7 +6,7 @@ The speed that's been won on `next` is easy to lose again: one more part per tow
 
 | Part | Where it runs | How long | What it says |
 |---|---|---|---|
-| `speed_check.py count` | Anywhere Unreal is, also without a graphics card | About 2 minutes for the 91 scenes of the tower game, half a minute more for the races, 7 minutes more for the eight late rounds, 20 seconds for one tower | Counts what every scene asks of the processor and compares that with limits |
+| `speed_check.py count` | Anywhere Unreal is, also without a graphics card | About 2 minutes for the 91 scenes of the tower game, half a minute more for the races, 3 minutes more for the eight late rounds, 20 seconds for one tower | Counts what every scene asks of the processor and compares that with limits |
 | `speed_check.py time` | On the PC | About 6 minutes | Real frame times in the three fixed scenes, compared with the last saved run on that computer |
 | `speed_check.py lint` | On GitHub for every pull request, at no cost, without Unreal | About 15 seconds | A limit that was raised says why, and what the change adds to the code |
 
@@ -143,56 +143,75 @@ What's in `late_<map>`:
 - **The map's big event,** started again whenever it ends: the Ice Cube on the ship with its 12 degrees of lean, the Harvest in the corn, Flight 9 at the airport, the Snowman's head in the ski valley, WHY on the moon, the storm tide on the coast and the drop at Redwater. The dam has none.
 - **The car drives a loop** around three quarters of the way down the first road, 18 m back and forth, and **the picture is the driving camera,** not a fixed one. So the towers come into view and leave it again, as they do when you play.
 
-Like a race it's **counted for longer, 30 seconds (`--late`), and limited by its heavy places:** the value that only one sample in twenty goes over. The eight late rounds play in a game start of their own and take 7 minutes together.
+Like a race it's **counted for longer, 30 seconds (`--late`), and limited by its heavy places:** the value that only one sample in twenty goes over. The eight late rounds play in a game start of their own and take 3 minutes together. With the towers drawn piece by piece it was 7.
 
 **A late round doesn't go the same way twice,** less so than a race, because 600 surfers, 35 towers and six weapons fight for half a minute. Five counts of the same code differed like this:
 
 | What | Differed by | Room in the limit | So the check notices |
 |---|---|---|---|
-| Parts drawn, parts in use, groups, actors | 0 to 2% | 3%, none for actors | One more part per tower, or per kind of surfer |
+| Parts drawn, parts in use, groups, actors | 1 to 4%, nothing for actors | 3%, none for actors | One more part per tower, or per kind of surfer |
 | Bodies, lights, actors that tick, files waited for | Nothing | None | Any new one, at once |
-| Parts that tick | One came and went on three maps | 2 parts | Three more |
-| Parts that may move | 1 to 7% | 5% | A tenth more |
-| Draw orders, also for shadows | 3 to 18% | 8% | About a fifth more, in the heaviest places |
-| Instances, pictures in view | 3 to 22% | 20% and 8% | A third more |
-| Instances sent per picture | 8 to 49% | 30% | Half as many again |
-| Triangles | 13 to 140% | 40% | Only what doubles them |
+| Parts that tick | One or two came and went on two maps | 2 parts | Three more |
+| Parts that may move | 1 to 6% | 5% | A tenth more |
+| Draw orders, also for shadows | 2 to 12% | 8% | About a fifth more, in the heaviest places |
+| Instances, pictures in view | 2 to 17% and 1 to 15% | 20% and 8% | A third more |
+| Instances sent per picture | 4 to 34% | 30% | Half as many again |
+| Triangles | 2 to 216% | 40% | Only what doubles them, and on some maps not even that |
+
+That's from the five counts with every tower as one mesh. With the towers drawn piece by piece the same table read much the same, because their 1,200 parts never changed. **Redwater goes two ways** and isn't in the table's first, fourth and sixth lines: two of its five counts had 13% more parts drawn, 20% more groups and 37% more instances than the other three. Its limits are made from the heavier ones.
 
 The limits are the highest of five counts plus that room, which is wider than a tower scene's where a late round differs more (`LATE_ROOM` in the tool). Each of the five counts stays within limits made from the other four. **So a late round guards parts, groups, ticking things, bodies, lights and waits well, draw orders roughly, and triangles hardly.** A change of a few draw orders shows in the tower and weapon scenes, which hold still.
 
-What the first count found, on `next` (c1f4ba8f) with the maps' finished looks, on Linux without pictures. The highest of five counts, in the heavy places:
+What the counts found on `next` (407a335d, with PR 291's fix) with the maps' finished looks and every tower as one mesh, on Linux without pictures. The highest of five counts, in the heavy places:
 
 | Late round | Draw orders | For shadows | Parts drawn | That may move | Bodies | Groups | Instances | Things that tick | Triangles | Pictures in view |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `late_coast` | 1,415 | 1,250 | 1,664 | 1,107 | 4 | 1,485 | 9,359 | 24 | 3,419,000 | 1,101 MB |
-| `late_redwater` | 1,192 | 1,152 | 1,688 | 1,173 | 46 | 1,503 | 6,186 | 19 | 7,475,000 | 1,099 MB |
-| `late_dam` | 1,382 | 1,294 | 1,947 | 1,333 | 143 | 1,635 | 14,483 | 20 | 9,829,000 | 1,058 MB |
-| `late_ship` | 1,368 | 1,251 | 1,638 | 1,308 | 45 | 1,429 | 6,900 | 22 | 7,816,000 | 1,077 MB |
-| `late_corn` | 1,348 | 1,083 | 2,082 | 1,556 | 40 | 1,927 | 32,218 | 19 | 7,684,000 | 1,054 MB |
-| `late_airport` | 1,280 | 1,158 | 1,594 | 1,064 | 0 | 1,460 | 8,041 | 19 | 4,945,000 | 1,037 MB |
-| `late_ski` | 1,207 | 1,106 | 1,588 | 1,156 | 0 | 1,469 | 7,379 | 19 | 6,144,000 | 1,025 MB |
-| `late_moon` | 1,084 | 1,014 | 1,534 | 984 | 0 | 1,423 | 5,374 | 17 | 4,965,000 | 958 MB |
+| `late_coast` | 513 | 317 | 519 | 327 | 4 | 344 | 8,229 | 24 | 4,946,000 | 934 MB |
+| `late_redwater` | 437 | 303 | 541 | 423 | 46 | 344 | 5,184 | 19 | 7,895,000 | 927 MB |
+| `late_dam` | 437 | 313 | 804 | 478 | 143 | 493 | 13,398 | 20 | 10,248,000 | 899 MB |
+| `late_ship` | 453 | 311 | 476 | 397 | 45 | 264 | 5,608 | 21 | 7,360,000 | 884 MB |
+| `late_corn` | 585 | 255 | 908 | 822 | 40 | 746 | 29,989 | 19 | 6,112,000 | 884 MB |
+| `late_airport` | 407 | 262 | 422 | 300 | 0 | 300 | 7,226 | 19 | 4,657,000 | 835 MB |
+| `late_ski` | 384 | 284 | 416 | 303 | 0 | 305 | 6,154 | 19 | 5,718,000 | 828 MB |
+| `late_moon` | 358 | 254 | 368 | 301 | 0 | 256 | 4,464 | 17 | 4,429,000 | 802 MB |
+
+**The first limits were made a day earlier with the towers drawn piece by piece,** on c1f4ba8f: 1,084 to 1,415 draw orders and 1,534 to 2,082 parts drawn. PR 241's joined meshes took 1,150 parts out of every late round, so those limits guarded nothing any more and were lowered to these counts. One limit went up with a reason: the coast's triangles, which two of ten counts of the same code went 3% over.
 
 No late round stopped and waited for a file. [map-speed.md](map-speed.md) says which map is heaviest and why.
 
 **The same night gave first limits to everything else that had none,** from five counts on `next` (three for the weapons): the plain scenes of the five new maps, the five races whose levels weren't in the cloud's content before, and five weapons that came with `after` (Popcorn Cannon, Squirt Gun, Flip-Flop Launcher, Drive-In and Fire Brigade). 116 scenes have limits now.
 
-**The check found something on `next` on its first run there:** `merged_crowd` sends 916 to 930 instances per picture in four counts, and its limit is 838. It was 748 when the limits were made on `perf-all`. Nothing in this work touches that scene, so it came with the branches that were joined. The limit wasn't raised: whoever knows why decides whether it's worth it.
+**The other scenes' limits went down with the towers too.** Every scene with towers in it was mostly their pieces: the dam's plain scene had 448 of its 548 draw orders from them, and has 22 now. Five counts of the tower, weapon and map scenes on the same state lowered 98 limits, and each count stays within limits made from the other four:
+
+| Scenes | Draw orders they may ask, before | Now | Parts drawn, before | Now |
+|---|---:|---:|---:|---:|
+| The 8 plain map scenes | 483 to 749 | 130 to 424 | 537 to 1,120 | 178 to 777 |
+| `crowd_700` | 831 | 278 | 1,209 | 312 |
+| `redwater_wave` | 462 | 242 | 561 | 286 |
+| What one tower adds (30 scenes) | 31 to 80 | 11 to 37 | 20 to 75 | 9 to 33 |
+
+The merged towers' and the races' limits stayed as they were, and the weapons' hardly moved. **The Inflatable Flamingo's limit went up, with its reason.** It was over in two of seven counts (216 instances where 207 were allowed, 66 MB of pictures in view where 59 were). Its merge, Gulp, got stronger numbers on purpose in d15d03c: a burp of 24 by 18 m instead of 7 by 5, twice the damage, a bite every 1.2 seconds instead of 2.9. It beats many more surfers in the scene, and every one leaves an XP gem, which is an instance of the effects: 160 where there were 34. With Gulp's old numbers the scene counts 92 instances and 46 MB again. Joyride (the UFO's) and Wobbly Tower (the crabs') grew the same way, from 127 and 71 instances to 170 to 220 and 150 to 180, and are still within their limits of 277 and 221. So a weapon scene also counts how much a weapon beats, not only what it draws.
+
+**The check found something on `next` on its first run there:** `merged_crowd` sends 913 to 930 instances per picture, and its limit is 838. It's the tornado jets, about 200 instances more per picture in one pool: [map-speed.md](map-speed.md#why-merged_crowd-sends-more-than-its-limit-the-tornado-jets) has how that was found. The limit wasn't raised, because the owner is choosing between the jets and the clouds from before.
+
+**A count that's over for a known reason says so.** While a decision like that is open, a line under "known" in `speed-limits.json` names the scene, the count and the reason, written by hand. `count` prints it next to the count that's over, so nobody hunts for it a second time, and `lint` checks that it names a scene and a count and gives a real sentence. Take the line out when it's decided.
+
+**A count needs `CutWithoutPicture.cpp`.** Between 684d3f38 and PR 291 every count without pictures was about twice too heavy, because a game that draws nothing never took its first camera cut back and drew everything from then on. [rules-and-traps.md](rules-and-traps.md) has the trap.
 
 ## Running it
 
 In the cloud, with Unreal [set up](cloud-guide.md):
 
 ```
-python3 Game/Tools/speed_check.py count                                  everything, about 10 minutes, of which the late rounds take 7
+python3 Game/Tools/speed_check.py count                                  everything, about 6 minutes, of which the late rounds take 3
 python3 Game/Tools/speed_check.py count --only towers,merged_towers      only these parts: scenes, maps, towers, merged_towers, weapons, late, races
 python3 Game/Tools/speed_check.py count --only races                     the seven races, 150 seconds of driving each (--lap)
-python3 Game/Tools/speed_check.py count --only late                      the late round of every map, 30 seconds each (--late), about 7 minutes
+python3 Game/Tools/speed_check.py count --only late                      the late round of every map, 30 seconds each (--late), about 3 minutes
 python3 Game/Tools/speed_check.py count --scenes tower_Freezer_a         only these scenes, about 20 seconds
 python3 Game/Tools/speed_check.py count --table                          also prints a table for the pull request
 ```
 
-On the PC it's the same command with `python`. It finds Unreal in the usual folders, or takes `--engine` or `UE_ROOT`. It starts the editor's game without a window and without pictures, so it doesn't need the graphics card. It still needs the processor for ten minutes, or two with `--only scenes,maps,towers,merged_towers,weapons`, so run it while the owner isn't playing.
+On the PC it's the same command with `python`. It finds Unreal in the usual folders, or takes `--engine` or `UE_ROOT`. It starts the editor's game without a window and without pictures, so it doesn't need the graphics card. It still needs the processor for six minutes, or two with `--only scenes,maps,towers,merged_towers,weapons`, so run it while the owner isn't playing.
 
 Exit code 0 means fine, 1 means over a limit, 2 means it couldn't run.
 
