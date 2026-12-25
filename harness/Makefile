@@ -25,9 +25,11 @@ $(OUT)/engine/%.o: engine/%.cpp $(wildcard engine/*.h)
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -Wall -c $< -o $@
 $(OUT)/own/%.o: %.cpp $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -DHARNESS_DIR='"$(CURDIR)"' -MMD -include-pch $(OUT)/game.pch -c $< -o $@
-# This one reaches into the game's private parts, so it's compiled without the shared header file, which would refuse that.
+# These reach into the game's private parts, so they're compiled without the shared header file, which would refuse that.
 $(OUT)/own/Rounds.o: Rounds.cpp $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 $(OUT)/own/Saves.o: Saves.cpp $(OUT)/game.pch
+	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
+$(OUT)/own/RandomPlayer.o: RandomPlayer.cpp $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 -include $(wildcard $(OUT)/game/*.d) $(wildcard $(OUT)/own/*.d)
