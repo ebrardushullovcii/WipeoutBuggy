@@ -26,6 +26,7 @@ float AFxStrips::MostCover = 1.5f;
 namespace
 {
 	constexpr float TooFar = 14000.f; // cm. A splash is a few pixels there
+	const FViewCull* Picture = nullptr; // this picture's view while the strips are drawn, when what's off to the side is left out
 	constexpr int32 Numbers = 12;     // main color, glow, solid, frame, bright color, shade
 
 	/** These tables have no quotes in them, so this is all it takes. */
@@ -159,7 +160,10 @@ void AFxStrips::Play(const UObject* Where, const FStrip& Strip)
 	if (FSpeedLab::bNoSplashes) return;
 	AFxStrips* Me = Get(Where);
 	if (!Me || !Me->bArt || Most < 1) return;
-	if (!Strip.bAnySize && (Me->Covered > MostCover || FVector::DistSquared(Strip.At, Me->Seen.At) > FMath::Square(TooFar) || !FViewCull::Current(Me->GetWorld()).CanSpawnFx(Strip.At, 400.f))) return;
+	const FViewCull& View = FViewCull::Current(Me->GetWorld());
+	if (!Strip.bAnySize && (Me->Covered > MostCover || FVector::DistSquared(Strip.At, Me->Seen.At) > FMath::Square(TooFar) || !View.CanSpawnUnseenFx(Strip.At, 400.f))) return;
+	// One that starts off screen waits there for the camera, but only while there is room: it never pushes out one in the picture.
+	if (!Strip.bAnySize && Me->Live.Num() * 2 >= Most && !View.CanSpawnFx(Strip.At, 400.f)) return;
 	FLive L;
 	if (!Me->Make(Strip, L)) return;
 	L.Size *= FWeaponShow::Part(0.5f);
@@ -319,6 +323,8 @@ void AFxStrips::Show(const FLive& L, float Solid, const FStripEye& Eye)
 
 	const float Deep = float((L.At - Eye.At) | Eye.Forward), W = S.Cell.X * Scale, H = S.Cell.Y * Scale;
 	if (Deep < -FMath::Max(W, H)) return; // behind the camera
+	// Off to the side it waits for the camera: not drawn, and it doesn't count as covering the picture.
+	if (Picture && !L.bAnySize && !Picture->InFrustum(L.At, FMath::Max(W, H))) return;
 	if (Deep > 250.f) Covered += FMath::Min(W * H / (4.f * Eye.Wide * Eye.Tall * Deep * Deep), 1.f) * (S.Facing == EStripFacing::Ground ? 0.3f : 1.f);
 
 	FQuad& Q = Quads.AddDefaulted_GetRef();
@@ -337,6 +343,8 @@ void AFxStrips::Tick(float Dt)
 	if (FSpeedLab::bNoSplashes || !bArt) return;
 	const double Began = FPlatformTime::Seconds();
 	Look(Seen);
+	const FViewCull& View = FViewCull::Current(GetWorld());
+	Picture = FViewCull::bFxCull && FViewCull::bKeepUnseenFx && View.bValid ? &View : nullptr;
 	Quads.Reset();
 	Covered = 0.f;
 	for (int32 i = Live.Num() - 1; i >= 0; --i)
@@ -358,6 +366,7 @@ void AFxStrips::Tick(float Dt)
 	}
 	for (const FLive& L : Now) Show(L, L.Solid, Seen);
 	Now.Reset();
+	Picture = nullptr;
 
 	// Unreal doesn't sort the pieces of one mesh. The far ones go first.
 	Quads.Sort([](const FQuad& A, const FQuad& B) { return A.Far > B.Far; });

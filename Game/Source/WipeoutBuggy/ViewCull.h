@@ -20,6 +20,8 @@ struct FViewCull
 	static inline bool bMinimapCache = true;
 	static inline bool bWorldFast = true;
 	static inline bool bCutSafe = true;
+	/** Off for the comparison in F1: a puff, drop or splash that starts off screen is dropped for good, as before. */
+	static inline bool bKeepUnseenFx = true;
 	static inline int32 MaxGlobalPuffs = 480;
 	static inline float FxMaxDistM = 120.f;
 
@@ -79,5 +81,13 @@ struct FViewCull
 	{
 		if (!bFxCull || !bValid) return true;
 		return InFrustum(Pos, Radius, FxMaxDistM * 100.f);
+	}
+
+	/** Like CanSpawnFx, for puffs, drops and splashes, which are only drawn while they're in the picture: also made when they start off screen but close, because the camera can turn to them before they're gone. */
+	FORCEINLINE bool CanSpawnUnseenFx(const FVector& Pos, float Radius = 300.f) const
+	{
+		if (!bFxCull || !bValid) return true;
+		if (!bKeepUnseenFx) return InFrustum(Pos, Radius, FxMaxDistM * 100.f);
+		return FVector::DistSquared(Pos, Eye) <= FMath::Square(double(FxMaxDistM) * 100.0);
 	}
 };

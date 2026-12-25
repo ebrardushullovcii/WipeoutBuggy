@@ -92,7 +92,7 @@ void AFxField::Splash(const FVector& At, float Power, EFxLook Look, const FVecto
 	Power *= FWeaponShow::Part(0.4f);
 	if (Look != EFxLook::Heat) { Recent += 1.f; Power *= FClearFight::Splash(Recent); }
 	if (FWeaponShow::bMeter) FWeaponShow::Meter(At, FMath::Square(260. * FMath::Clamp(0.28f + 0.42f * Power, 0.3f, 1.7f)), 0.6);
-	if (!FViewCull::Current(GetWorld()).CanSpawnFx(At, 350.f)) return;
+	if (!FViewCull::Current(GetWorld()).CanSpawnUnseenFx(At, 350.f)) return;
 	{
 		const FWeaponShow::FScope Done(FWeaponShow::Of, 1.f); // the strips are smaller already
 		if (StripFx::Splash(this, At, Power, Look, Drift)) return;
@@ -121,7 +121,7 @@ void AFxField::Foam(const FVector& At, float Power)
 	Power *= FWeaponShow::Part(0.35f) * FClearFight::Splash(Recent);
 	const int32 N = FMath::Clamp(FMath::RoundToInt(9 * Power), 2, 16);
 	MeterBits(At, N, 29.f * (0.6f + 0.5f * Power), 0.5f);
-	if (!FViewCull::Current(GetWorld()).CanSpawnFx(At, 300.f)) return;
+	if (!FViewCull::Current(GetWorld()).CanSpawnUnseenFx(At, 300.f)) return;
 	for (int32 i = 0; i < N; ++i)
 	{
 		FPuff P;
@@ -154,7 +154,7 @@ void AFxField::Burst(const FVector& At, int32 Count, float Power, const FLinearC
 {
 	Count = Fewer(Count); Power *= FWeaponShow::Part(0.55f);
 	MeterBits(At, Count, 29.f * (0.6f + 0.5f * Power), 0.55f);
-	if (!FViewCull::Current(GetWorld()).CanSpawnFx(At, 350.f)) return;
+	if (!FViewCull::Current(GetWorld()).CanSpawnUnseenFx(At, 350.f)) return;
 	for (int32 i = 0; i < Count; ++i)
 	{
 		FPuff P;
@@ -174,7 +174,7 @@ void AFxField::Puff(const FVector& At, float Size, const FLinearColor& Color, fl
 	if (FMath::FRand() > FWeaponShow::Part(0.2f)) return;
 	Size *= FWeaponShow::Part(0.65f);
 	MeterBits(At, 1, Size * 1.4f, Life);
-	if (!FViewCull::Current(GetWorld()).CanSpawnFx(At, FMath::Max(Size * 2.f, 200.f))) return;
+	if (!FViewCull::Current(GetWorld()).CanSpawnUnseenFx(At, FMath::Max(Size * 2.f, 200.f))) return;
 	FPuff P;
 	P.Pos = At; P.Vel = Vel; P.Size = Size; P.Grow = Solid < 1.f ? 2.2f : 0.4f; P.Life = Life; P.Drag = 1.5f; P.Solid = Solid; P.Color = Color; P.Glow = Glow;
 	P.Rot = FRotator(FMath::FRandRange(0.f, 360.f), FMath::FRandRange(0.f, 360.f), 0);
@@ -279,7 +279,7 @@ void AFxField::Bolt(const FVector& From, const FVector& To, float Width, const F
 
 void AFxField::Cloud(const FVector& At)
 {
-	if (!FViewCull::Current(GetWorld()).CanSpawnFx(At, 400.f)) return;
+	if (!FViewCull::Current(GetWorld()).CanSpawnUnseenFx(At, 400.f)) return;
 	for (int32 i = 0; i < 7; ++i)
 	{
 		FPuff P;

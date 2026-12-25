@@ -49,7 +49,9 @@ private:
 	TArray<FTransform> Where;
 	TArray<float> Looks;
 	FBoxSphereBounds PuffBounds = FBoxSphereBounds(FVector(0.0, 0.0, -100000.0), FVector::ZeroVector, 0.0f);
-	int32 Next = 0, Shown = 0, IdleFrames = 240;
+	int32 Next = 0, Shown = 0;
+	/** When it last showed a puff, in the app's seconds. It hides after FInstancePool::IdleSeconds without one. */
+	double LastUsed = -1.e9;
 	bool bMoved = false;
 	bool bUsePuffBounds = false;
 };
