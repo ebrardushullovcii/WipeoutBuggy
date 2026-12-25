@@ -209,6 +209,32 @@ Unreal asks the card which things were hidden and, by default, reads the answer 
 | O2 | `r.NumBufferedOcclusionQueries 3` | same | waiting, and things that appear late | Uses answers that are two pictures older. Compare with the 2 you're running |
 | O3 | `r.Visibility.TaskSchedule 0` | same | waiting | The drawing thread sorts out what's visible itself, instead of waiting for helpers |
 
+## What gets redrawn in every picture: the towers
+
+**Counted in the cloud on 25 December, with joined towers and the tuned shadow size.** Unreal keeps the shadow of what stands still and draws the rest again in every picture. Nearly all of that rest is towers. Surfers, weapons, plants and the tank together are 2,000 to 11,000 triangles, and in `towers_35` another 47,000 come from 36 gulls.
+
+| Shadow triangles in every picture | `merged_crowd` | `crowd_700` | `towers_35` |
+|---|---:|---:|---:|
+| Before the lighter towers (PR 319) | 336,000 | 1,816,000 | 899,000 |
+| Today, with the lighter towers | 265,000 | 1,323,000 | 293,000 |
+| Far shadows stand still (`TowerFarShadows`) | 265,000 | 649,000 | 78,000 |
+| Shadow of at least the third version (`TowerShadowVersion`) | 146,000 | 1,052,000 | 293,000 |
+| **Both** | **147,000** | **378,000** | **78,000** |
+
+- **Why towers:** a joined tower is one mesh of up to 90,000 triangles. A single turning wheel on it has all of them drawn again, once for every ring of the shadow map that the tower and its shadow reach, up to six. Unreal then counts it as moving for another 100 pictures. In `merged_crowd`, nearly all of it is a single water cannon.
+- **Twins aren't the reason.** Unreal keeps a shadow only for a whole group. But giving each tower a group of its own saved just 1 to 6%, because nearly every tower has something that turns.
+- **Fewer updates a second save nothing here.** Because of those 100 pictures, a shadow that's updated 30 or 60 times a second (`TowerShadowRate`) is still drawn in every picture. Only a tower that isn't updated for that long gets its shadow kept.
+- **Far shadows stand still:** the switch is new and off at first, F1 > What costs speed > Towers, "One-mesh towers: shadows far away", from 65 or 120 m on. The shadow is drawn again when the tower is upgraded, changes its version, walks or comes closer. Look at a cannon far away that has turned: its shadow may still point the old way.
+- **What the PC says:** in `merged_crowd`, shadows took 1.28 ms before the lighter towers. Drawing the triangles was only 0.35 ms of that, 0.28 of it for ordinary models such as towers. The lookup per pixel took 0.36, marking pages 0.21, and page work and culling the rest. So lighter shadows can save about 0.1 ms there. In `crowd_700` it's five times as many triangles, so there should be more to win, but that isn't measured yet.
+
+One line for the PC, every choice against today, off, on, on, off within the same run. Blocks of 5 seconds, because Unreal needs up to a second before it keeps a shadow:
+
+```
+.\WipeoutBuggy.exe -SpeedTest=merged_crowd+crowd_700+towers_35 -SpeedTag=towershadows -SpeedCompare=TowerFarShadows+TowerShadowVersion -SpeedCompareSeconds=5 "-ExecCmds=t.MaxFPS 0, r.VSync 0, r.ScreenPercentage 100"
+```
+
+**To count again,** in the editor build and without a graphics card: `-SpeedTest=<scene> -ShadowPages`. It writes two tables to `Saved/SpeedTests`: `<tag>-pages.csv` with everything that's drawn again, by model and reason, and `<tag>-resting.csv` with the casters whose shadow is kept. Triangles count once for every ring, worked out from size and distance, so they are an estimate.
+
 ## More picture steps
 
 | # | Settings to add | Scenes | Look at | What it changes |

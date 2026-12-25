@@ -252,6 +252,7 @@ int32 FTowerSkin::Show(int32 Index, int32 Part, const FTransform& At)
 	FRow& Row = Rows[Index];
 	Touch(Row);
 	Row.Before[Part] = Row.Now[Part] = From(At);
+	Row.bOther = true;
 	return SkinBase + Index * MaxParts + Part;
 }
 
@@ -273,11 +274,32 @@ void FTowerSkin::Hide(int32 Handle)
 	FRow& Row = Rows[Index];
 	Touch(Row);
 	Row.Before[Part] = Row.Now[Part] = FPlace();
+	Row.bOther = true;
 }
 
-bool FTowerSkin::MovedSince(const FRow& Row)
+void FTowerSkin::RefreshShadows()
+{
+	for (FRow& Row : Rows) if (Row.Look) Row.bStale = Row.bOther = true;
+}
+
+bool FTowerSkin::MovedSince(const FRow& Row, bool bFar)
 {
 	if (Row.Shade.Num() != Row.Now.Num()) return true;
+	if (bFar)
+	{
+		// Turning and swinging don't count, only a tower that walks off and parts that grow or shrink.
+		const auto Size = [](const FPlace& P) { return P.X.SizeSquared() + P.Y.SizeSquared() + P.Z.SizeSquared(); };
+		bool bFirst = true;
+		for (int32 Idx = 0; Idx < Row.Now.Num(); ++Idx)
+		{
+			const FPlace& A = Row.Now[Idx]; const FPlace& B = Row.Shade[Idx];
+			const float Is = Size(A), Was = Size(B);
+			if (FMath::Abs(Is - Was) > .1f * FMath::Max(Is, Was)) return true;
+			if (bFirst && Is > 0 && FVector::DistSquared(A.At, B.At) > FMath::Square(FarStep)) return true;
+			bFirst &= Is <= 0;
+		}
+		return false;
+	}
 	// Turning moves what is 2 m from a part's middle by that much.
 	const float Turn = FMath::Square(ShadowStep / 200.f);
 	const double Step = FMath::Square(double(ShadowStep));
@@ -316,11 +338,11 @@ void FTowerSkin::EndFrame()
 		if (!Row.Look) continue;
 		if (ShadowStep >= 0 && (Row.bSend || Row.bStale))
 		{
-			Row.bStale = MovedSince(Row);
+			Row.bStale = Row.bOther || MovedSince(Row, Row.Lod >= StillFrom);
 			if (Row.bStale && Row.Clock.Due(Index))
 			{
 				// The engine doesn't see what the material moves. Saying that the tower moved, even to where it already is, redraws its shadow.
-				Row.bStale = false;
+				Row.bStale = Row.bOther = false;
 				Row.Shade = Row.Now;
 				const bool bShade = Row.ShadeComp != INDEX_NONE;
 				const int32 In = bShade ? Row.ShadeComp : Row.Comp;
