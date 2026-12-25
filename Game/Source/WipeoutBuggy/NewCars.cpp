@@ -160,7 +160,7 @@ void FNewCars::Advance(ARoundGame& Round, float Dt)
 	// ---- the favorite ground, while it slides. Counted together, so the boost bar isn't asked every frame
 	if (B.bDrifting)
 	{
-		if (const float More = NewCars::GroundBonus(*Car, true); More > 0.f) M.Drifted += More * Car->Tuning().DriftBoostPerSecond * FMath::Clamp((FMath::Abs(B.SlipAngle) - 10.f) / 16.f, 0.f, 1.f) * Dt;
+		if (const float More = NewCars::GroundBonus(*Car, true); More > 0.f) M.Drifted += More * Car->Tuning().DriftBoostPerSecond * Car->GetBoostGain() * FMath::Clamp((FMath::Abs(B.SlipAngle) - 10.f) / 16.f, 0.f, 1.f) * Dt;
 		if (M.Drifted > .01f) { Car->AddBoost(M.Drifted); M.Drifted = 0.f; }
 	}
 	// ---- the good neighbor. Towers ask at every hit, so the numbers are only looked up here

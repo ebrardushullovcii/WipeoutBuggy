@@ -1,0 +1,25 @@
+# Seeded check for Bella Forte's BoostRefill (+12%) bonus with RunawayPiano drifting on its
+# favourite ground (Dirt, FavoriteFor=Drifts, FavoriteBoost=1.6) on Coast.
+# For races, run:
+#   ./harness/build/play . harness/maps SaltRush -RaceTest=1 -RaceSeed=1 -RaceGarage=Buggy:new -RaceDriver=BigTuna
+#   ./harness/build/play . harness/maps SaltRush -RaceTest=1 -RaceSeed=1 -RaceGarage=Buggy:new -RaceDriver=BellaForte
+name: Bella Forte favourite-ground drift refill
+map: Coast
+difficulty: Medium
+waves: 6-6
+player: driver
+car: RunawayPiano
+driver: BellaForte
+xp: 0
+seconds: 40
+rounds: 3
+seed: 1
+set: rules.NonstopFirstSeconds = 0.5
+drop: PersonalWave
+wave 6: 30 SurferNoodles on road 1 from 0 over 15
+
+[BellaForte_FavDrift_Off]
+f1: Drivers' bonuses = off
+
+[BellaForte_FavDrift_On]
+f1: Drivers' bonuses = on

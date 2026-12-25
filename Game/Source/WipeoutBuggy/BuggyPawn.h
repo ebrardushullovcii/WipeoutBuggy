@@ -123,6 +123,7 @@ public:
 	float GetSize() const { return Size; }
 	/** The big tank: more seconds of boost, and every reward fills more of it. */
 	void SetBoostTank(float ExtraSeconds, float ExtraRefill) { FScopeLock Lock(&Guard); Sim.ExtraBoostSeconds = ExtraSeconds; Sim.BoostGain = 1.f + ExtraRefill; }
+	float GetBoostGain() const { FScopeLock Lock(&Guard); return Sim.BoostGain; }
 	/** Something thick to drive through, like corn: the share of speed and push it leaves. 1 is nothing in the way. */
 	void SetThrough(float Share);
 	UEngineSound* GetSound() const { return Sound; }
@@ -241,7 +242,7 @@ private:
 	UPROPERTY() TObjectPtr<UInputAction> HelpAction;
 
 	// Shared with the physics thread
-	FCriticalSection Guard;
+	mutable FCriticalSection Guard;
 	FBuggySim Sim;
 	FBuggyInput SharedInput;
 	bool bReady = false;

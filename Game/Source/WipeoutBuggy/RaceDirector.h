@@ -114,6 +114,8 @@ public:
 	float PlateLane(int32 Bridge) const { return Bridge % 2 ? -4.2f : 4.2f; }
 	/** Who sits in the player's car. */
 	FName GetDriver() const { return Driver; }
+	/** Switches who sits in the player's car and re-applies their race bonus right away. */
+	void SetDriver(FName Who);
 	/** What the tables say about this course: name, texts, places. */
 	const FRaceTrackRow& Course() const;
 	int32 CountBehind(const FRacer& Me, float Near, float Far, bool& bPlayer) const;
@@ -170,6 +172,8 @@ public:
 	/** For tests: the simulated player gets this car from the garage, 0 brand new or 2 fully upgraded. None for the usual one. */
 	FName TestCar;
 	int32 TestStage = 0;
+	/** For tests: the simulated player gets this driver's race bonus. None for the usual one. */
+	FName TestDriver;
 	/** Leaves the player out, for races between rivals only. */
 	void BenchPlayer();
 	int32 Seed = 0;

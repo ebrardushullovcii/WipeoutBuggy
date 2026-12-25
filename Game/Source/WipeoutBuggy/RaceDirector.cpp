@@ -202,18 +202,40 @@ void ARaceDirector::Begin(FRacer& X)
 	X.Brain.ItemWait = X.Row.ItemWait;
 }
 
+void ARaceDirector::SetDriver(FName Who)
+{
+	if (Who.IsNone()) return;
+	Driver = Who;
+	bDressed = true;
+	if (PlayerId >= 0 && Racers[PlayerId].Car) Racers[PlayerId].Car->SetDriver(Who);
+	DressPlayer();
+}
+
 void ARaceDirector::DressPlayer()
 {
 	// The car from the garage, with everything the player bought for it. Tests and the F1 menu's own cars stay as they are.
 	if (PlayerId < 0) return;
 	FRacer& Me = Racers[PlayerId];
+	const auto RefillFor = [](const FDataRow* DriverRow)
+	{
+		return DriverRow && DriverRow->Name("Stat") == "BoostRefill" && DriverRow->Text("Op") == TEXT("Add") ? DriverRow->Num("Value") : 0.f;
+	};
 	if (IsTest())
 	{
-		if (TestCar.IsNone()) return;
-		const FCarInfo Car = FGameData::Get().Car(TestCar, FCarModel::Levels(TestStage));
-		Me.Car->DriveThis(TestCar);
-		Me.Car->SetTuning([&Car](UBuggyTuning& T) { Car.Drive(T); });
-		Me.Type.Toughness = Car.Health;
+		if (TestCar.IsNone() && TestDriver.IsNone()) return;
+		const FName CarName = TestCar.IsNone() ? Me.Car->Model().Name : TestCar;
+		FCarInfo CarInfo = FGameData::Get().Car(CarName, FCarModel::Levels(TestStage));
+		const FDataRow* DriverRow = TestDriver.IsNone() ? nullptr : FGameData::Get().Table("drivers").Find(TestDriver);
+		if (DriverRow)
+		{
+			Driver = TestDriver;
+			Me.Car->SetDriver(Driver);
+			if (float* StatVal = CarInfo.Stats.Find(DriverRow->Name("Stat")); StatVal && DriverRow->Text("Op") == TEXT("Multiply")) *StatVal *= DriverRow->Num("Value");
+		}
+		if (!TestCar.IsNone()) Me.Car->DriveThis(TestCar);
+		Me.Car->SetTuning([&CarInfo](UBuggyTuning& T) { CarInfo.Drive(T); });
+		Me.Car->SetBoostTank(0.f, RefillFor(DriverRow));
+		Me.Type.Toughness = CarInfo.Health;
 		return;
 	}
 	const UProfile* Mine = UProfile::Get(this);
@@ -235,6 +257,7 @@ void ARaceDirector::DressPlayer()
 	const FDataRow& Good = FGameData::Get().Table("drivers").Get(Driver);
 	if (float* V = Info.Stats.Find(Good.Name("Stat")); V && Good.Text("Op") == TEXT("Multiply")) *V *= Good.Num("Value");
 	Me.Car->SetTuning([&Info, Panel, bGarage](UBuggyTuning& T) { Info.Drive(T); if (Panel && bGarage) Panel->AddChanges(T); });
+	Me.Car->SetBoostTank(0.f, RefillFor(&Good));
 	Me.Type.Toughness = Info.Health;
 }
 
