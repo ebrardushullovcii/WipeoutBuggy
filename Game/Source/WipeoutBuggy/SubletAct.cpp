@@ -24,8 +24,8 @@ namespace
 	constexpr float PotLeaves = 0.4f, PotLies = 3.f;
 	/** Metres per second at which his feet don't slide, for each kind of move, and where walking turns into running. */
 	constexpr float WalkFits = 5.f, RunFits = 10.f, DriveFits = 13.823f, RunsFrom = 7.f;
-	/** The hotel: the door takes them in, and he sits there until all of it is over. */
-	constexpr float DoorOpens = 0.5f, HotelEnds = 4.5f;
+	/** The hotel: the door takes them in, and then he can move and slam again while they ride inside. */
+	constexpr float DoorOpens = 0.5f;
 	/** A flatmate's claw closes so long after the move began, and their legs can't go faster than so many times the clip. */
 	constexpr float Pinches = 0.23f, MatePinch = 0.6f, MateLegs = 3.5f;
 
@@ -521,7 +521,7 @@ private:
 			G.Out = Now() + DoorOpens + Stay + 0.03 * Guests.Num(); // one after the other, before he gets up again
 			++FSublet::Guests;
 		}
-		Play("check_in"); StandsUntil = Now() + HotelEnds; R.Noise("SubletHotel", T.GetActorLocation(), 1.2f);
+		Play("check_in"); StandsUntil = Now() + DoorOpens; R.Noise("SubletHotel", T.GetActorLocation(), 1.2f);
 	}
 
 	/** Guests on their way in, inside, and out through the laundry chute at the top. */
