@@ -129,8 +129,8 @@ for v in xs:
     for u in (w - 2.5, 5, -5, 2.5 - w): x, y, z = cross(a, u); o.append((x, y, float(grade(a)) - 2.6 - 5. * k ** 4))
     R.append(o)
 for i, (p, q_) in enumerate(zip(R, R[1:])):
-    for j in range(11): k = (j + 1) % 11; b.face([p[j], q_[j], q_[k], p[k]], ICE if j in (6, 10) else '94a3ad')
-b.face(R[0], ICE); b.face(R[-1][::-1], ICE); b.save('Ice bridge', 4, snow)
+    for j in range(11): k = (j + 1) % 11; b.face([p[k], q_[k], q_[j], p[j]], ICE if j in (6, 10) else '94a3ad')
+b.face(R[0][::-1], ICE); b.face(R[-1], ICE); b.save('Ice bridge', 4, snow)
 # ================================================================ 07 landmarks
 b = Shape(); n = 6; t = yaw(cuts[0][0])                                   # six chalets under the roofs. You drive over them, so they never stop a car
 for k in range(n):

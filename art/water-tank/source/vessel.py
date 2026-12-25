@@ -6,7 +6,7 @@ def rib(a,pts,q=1,m=orange):
  d=rd(a);u=tn(a);rows=[]
  for i,(r,z) in enumerate(pts):
   p,n=pts[max(0,i-1)],pts[min(len(pts)-1,i+1)];w=V((n[0]-p[0],n[1]-p[1])).normalized();c=d*r+Z*z;o=d*w.y-Z*w.x
-  rows.append([c+u*x*.29+o*y*.2 for x,y in[(-1,-1),(-.8,.8),(-.55,1),(.55,1),(.8,.8),(1,-1)]][::-1])
+  rows.append([c+u*x*.29+o*y*.2 for x,y in[(-1,-1),(-.8,.8),(-.55,1),(.55,1),(.8,.8),(1,-1)]])
  join(rows,m,6,False)
 def collar(a0,a1,n):
  arcs([(10.7,21.2),(11.2,21.25),(11.25,21.35),(11.25,21.85),(11.1,21.95)],a0,a1,n,blue,max(1,n//8))
@@ -26,7 +26,7 @@ def buoy(mode):
   if mode==2: # punctured front-right: sags and creases
    s=max(0,1-abs(((a-52+180)%360)-180)/40);s=s*s*(3-2*s);r=1.55*(1-.42*s)*(1+.07*s*sin(a*1.1));dz=-.75*s;R=11-.05*s
   rows.append([P(a,R+r*cos(tau*j/k)*(1.0),23.1+dz+r*sin(tau*j/k)*(1 if mode<2 else 1-.18*(dz<-.1))) for j in range(k)])
- join(rows,red,k,True,False,True,lambda i,j:ivory if (j+3)%18<6 else red)
+ join(rows,red,k,True,False,True,lambda i,j:ivory if (j+3)%18<6 else red,True)
  # rope looped along the outside
  L=[]
  for i in range(73):

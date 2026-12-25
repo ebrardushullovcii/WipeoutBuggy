@@ -89,7 +89,7 @@ From `art/race-drain`, with Blender's Python module:
 ```sh
 python look/build.py                   # drain-look.blend and ground-paint.npz, about two minutes
 python look/build.py water ship        # only these parts
-python look/photo.py start drain       # pictures, see the file for all places
+python look/photo.py start drain       # pictures, see the file for all places. plug is look-the-drain.jpg. They need water.png: python ../../Game/Tools/make_water.py ../../Game/ArtCache
 python look/check.py                   # is everything that touches a car still the same?
 ```
 

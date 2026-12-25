@@ -128,8 +128,8 @@ def rib(v):
  return o
 R=[rib(v) for v in xs]
 for i,(p,q_) in enumerate(zip(R,R[1:])):
- for j in range(9):k=(j+1)%9;b.face([p[j],q_[j],q_[k],p[k]],'e08a50' if j<6 else 'a8402c' if j==7 else 'c8573a' if i%3 else 'f0a468')
-b.face(R[0],rust);b.face(R[-1][::-1],rust);b.save('Rock arch • bridge',4,soil)
+ for j in range(9):k=(j+1)%9;b.face([p[k],q_[k],q_[j],p[j]],'e08a50' if j<6 else 'a8402c' if j==7 else 'c8573a' if i%3 else 'f0a468')
+b.face(R[0][::-1],rust);b.face(R[-1],rust);b.save('Rock arch • bridge',4,soil)
 b=Shape();av=np.linspace(over-ARCH,over+ARCH,60)                        # its raised rim, painted
 for a0,a1 in zip(av,av[1:]):
  for k in (-1,1):
