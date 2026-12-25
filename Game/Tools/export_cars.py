@@ -8,7 +8,7 @@ import bpy, json, os, re, sys
 import numpy as np
 from mathutils import Matrix, Vector
 
-# Which meshes belong to the car, and which of them move on their own. more: a second file with parts, like racks. lighter: a second file with the versions for the distance.
+# Which meshes belong to the car, and which of them move on their own. more: a second file with parts, like racks.
 # onto: small parts that move so little on what carries them that they become one mesh with it. digits: a flat digit that the game swaps for another one, with ten in a row in its picture.
 CARS = {
     'MonsterTruck': dict(collection='MONSTER TRUCK', moving=r'Wheel_|Caliper_|Axle_|Spring_|ShockTop_|ShockRod_|Link_|Shaft_|TenTon$|Jaw$|Flap_'),
@@ -28,9 +28,9 @@ CARS = {
     'LostLuggage': dict(collection='LOST LUGGAGE', moving=r'Wheel_|Lid$|Tag$'),
     'FlyingSaucer': dict(collection='FLYING SAUCER', moving=r'Wheel_|Spoon$|TeaTag$'),
     'TowTruck': dict(collection='TOW TRUCK', moving=r'Wheel_|Caliper_F|Axle_|Spring_|ShockTop_|ShockRod_|Link_|Shaft_|Slew$|Boom$|Winch$|Slack$|Hang_|Hook$|Shorts$|Beacon_|Ear_|Tongue$|Tag$',
-                     onto=dict(Caliper_RL='Axle_R', Caliper_RR='Axle_R', RamTop='Slew', RamRod='Boom', Sheave='Boom'), digits=('Count_10', 'Count_1'), lighter='tow-truck-lighter.blend'),
+                     onto=dict(Caliper_RL='Axle_R', Caliper_RR='Axle_R', RamTop='Slew', RamRod='Boom', Sheave='Boom'), digits=('Count_10', 'Count_1')),
     'IceCreamTruck': dict(collection='ICE CREAM TRUCK', moving=r'Wheel_|Caliper_F|Axle_|Spring_|ShockTop_|ShockRod_|Link_|Shaft_|Scoop_|Drum$|Reel_|Tomorrow$|Banana$',
-                          onto=dict(Caliper_RL='Axle_R', Caliper_RR='Axle_R'), lighter='ice-cream-truck-lighter.blend'),
+                          onto=dict(Caliper_RL='Axle_R', Caliper_RR='Axle_R')),
 }
 name, cache = sys.argv[sys.argv.index('--') + 1:][:2]
 car = CARS[name]; out = os.path.join(os.path.abspath(cache), 'cars', name); os.makedirs(out, exist_ok=True)
@@ -45,12 +45,6 @@ def top(o):
 if 'more' in car:  # parts that wait in a second file beside the car's own
     with bpy.data.libraries.load(os.path.join(os.path.dirname(bpy.data.filepath), car['more'])) as (have, want): want.objects = [o for o in have.objects if re.match(car['moving'], o)]
     for o in want.objects: bpy.data.collections[car['collection']].objects.link(o); o.parent = None
-if 'lighter' in car:  # made by art/tow-truck/source/lighter.py
-    with bpy.data.libraries.load(os.path.join(os.path.dirname(bpy.data.filepath), car['lighter'])) as (have, want): want.objects = [o for o in have.objects if re.search(r'_LOD[12]$', o)]
-    far = bpy.data.collections.new(car['collection'] + ' LOD'); bpy.context.scene.collection.children.link(far)
-    for o in want.objects:
-        far.objects.link(o)
-        for i, m in enumerate(o.data.materials): o.data.materials[i] = bpy.data.materials[re.sub(r'\.\d+$', '', m.name)]  # they came with empty ones of the same names
 for o in bpy.data.objects: o.hide_viewport = False  # racks are hidden, and hidden parts don't know where they stand
 bpy.context.view_layer.update()
 everything = list(bpy.data.collections[car['collection']].all_objects) if 'collection' in car else [o for o in bpy.data.objects if top(o).name == car['root']]
