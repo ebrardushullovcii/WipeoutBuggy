@@ -243,6 +243,20 @@ The log gets every light with it. `"-ShadowReportThen=r.MeshDrawCommands.LogDyna
 
 A second list, `<tag>-<scene>-drawn.csv`, has everything that was in the picture, with a shadow or not. **MotionOrdersThoughStill** counts what Unreal draws as moving although it stands still, like plants in the wind.
 
+### Which thread really held up the slow pictures
+
+Add `-ThreadWork` to measure how long the game, drawing and RHI threads really worked in each picture, by the processor's own clock per thread:
+
+```
+.\WipeoutBuggy.exe -SpeedTest=merged_crowd+towers_35+crowd_700 -SpeedTag=threads -ThreadWork "-ExecCmds=t.MaxFPS 0, r.VSync 0, r.ScreenPercentage 100"
+```
+
+The log gets a few lines per scene, starting with `ThreadWork`: median and slowest 1% of each thread, the ten slowest pictures, who held up the slowest 1%, and how much of the processor other programs used. `Saved/SpeedTests/<tag>-<scene>-threads.csv` has every picture.
+
+- **Why not Unreal's own draw time (`draw_ms`)?** It's the whole picture minus the waiting that Unreal knows of. Waiting it doesn't know of, such as for helper tasks, or time in which another program had the core, counts as drawing. And if the known waiting adds up to more than the picture, it reports the whole picture. So a draw time as long as the picture proves nothing.
+- **A thread held up a picture** if it worked for at least four fifths of it. If no thread did, they waited for the card, the driver, helper tasks or a free core.
+- The three numbers of a picture belong to the same picture, but the game thread works on it a little earlier than the drawing thread.
+
 ### In `Build.ps1` / `Version.ps1` (automatic version comparison)
 
 `Game/Tools/Version.ps1` now uses `-SpeedTest=all` in place of `-RoundTest=crowd`:

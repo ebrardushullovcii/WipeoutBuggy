@@ -173,13 +173,13 @@ void AFinds::DrawGnorman(FPropArt& Art)
 	if (Spots.IsValidIndex(GnormanSpot) && (!HasGnorman() || Since(GnormanFoundAt) < 1.5f)) Standing(FTransform(FPropArt::Facing(Spots[GnormanSpot].Yaw), Spots[GnormanSpot].At), 10);
 
 	// The tower has no meshes of its own, so this also shows where he would go while you build.
-	const auto DrawTower = [&](ATowerActor* T)
+	const auto DrawTower = [&](ATowerActor* Tower)
 	{
-		if (!T || !T->Info || T->Info->Name != Gnorman || T->IsHidden()) return;
-		const FTransform At = GnormanPlace(*T);
-		if (Fisher.Get() != T) { Standing(At, T->Index == INDEX_NONE ? 11 : 100 + T->Index); return; }
+		if (!Tower || !Tower->Info || Tower->Info->Name != Gnorman || Tower->IsHidden()) return;
+		const FTransform At = GnormanPlace(*Tower);
+		if (Fisher.Get() != Tower) { Standing(At, Tower->Index == INDEX_NONE ? 11 : 100 + Tower->Index); return; }
 		const float Time = Since(FishingSince);
-		if (Time < Whole) Put(Art, Piece, At, Moment, Time, 100 + T->Index, false, 600.f); else Standing(At, 100 + T->Index);
+		if (Time < Whole) Put(Art, Piece, At, Moment, Time, 100 + Tower->Index, false, 600.f); else Standing(At, 100 + Tower->Index);
 		// The clip's line ends 16 m ahead. This one goes to the boss, wherever he is.
 		const FSurfer* Boss = Hooked();
 		if (!Boss || Time < Throws || Time > LetGo) return;
@@ -194,6 +194,6 @@ void AFinds::DrawGnorman(FPropArt& Art)
 	}
 	else
 	{
-		for (ATowerActor* T : Round->AllTowers()) DrawTower(T);
+		for (ATowerActor* Tower : Round->AllTowers()) DrawTower(Tower);
 	}
 }

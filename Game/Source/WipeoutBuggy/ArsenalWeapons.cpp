@@ -273,11 +273,11 @@ void AArsenal::MoveBalls(float Dt)
 		FSurfer* Next = B.Hits < W.Bounces ? Choose(Near(P, 1200.f, W), 10, [&](const FSurfer& O) { return float(Around(O.Flat(), Radius + 100.f)) - (FVector2f::Distance(O.Flat(), P) < Radius ? 100.f : 0.f); }) : nullptr;
 		B.From = B.To + Skyward(B.Radius * 0.9f);
 		if (!Next) { B.Out = 0.f; B.Zip = Skyward(1000.f) + FMath::VRand() * 700.f; continue; }
-		const float Extra = FMath::Max((B.T - 1.f) * B.Flight, 0.f);
+		const float Late = FMath::Max((B.T - 1.f) * B.Flight, 0.f);
 		B.Target = Next->Id; B.To = Next->Pos;
 		const float Far = FVector::Dist2D(B.From, B.To);
 		B.Flight = FMath::Clamp(Far / 2600.f, 0.24f, 0.46f); B.Arch = 170.f + Far * 0.18f + B.Radius * 0.6f;
-		B.T = FMath::Min(Extra / B.Flight, 0.99f);
+		B.T = FMath::Min(Late / B.Flight, 0.99f);
 	}
 	Balls.RemoveAll([](const FBall& B) { return B.Out > 0.55f; });
 }

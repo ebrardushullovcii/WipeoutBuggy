@@ -49,6 +49,7 @@
 #include "SpeedCam.h"
 #include "SpeedMaterials.h"
 #include "SpeedPieces.h"
+#include "ThreadWork.h"
 #include "SpeedSwitches.h"
 #include "SunShadows.h"
 #include "Surprises.h"
@@ -1082,6 +1083,7 @@ void ASpeedTest::Tick(float Dt)
 		const int32 CurTris = GNumPrimitivesDrawnRHI[0];
 
 		FrameMs.Add(CurFrameMs);
+		if (FThreadWork::Wanted()) FThreadWork::Sample(CurFrameMs);
 		GameMs.Add(CurGameMs);
 		RenderMs.Add(CurDrawMs);
 		GpuMs.Add(CurGpuMs);
@@ -2135,6 +2137,7 @@ void ASpeedTest::RecordScene(const FSceneInfo& Scene)
 
 	Session.Results.Add(Res);
 	if (FSpeedPieces::Wanted()) FSpeedPieces::End(Session.Tag, Scene.Name.ToString());
+	if (FThreadWork::Wanted()) FThreadWork::End(Session.Tag, Scene.Name.ToString());
 	if (FSpeedCount::Wanted()) FSpeedCount::End(GetWorld(), Session.Tag, Scene);
 	Session.ByScene.Add(Scene.Name, Res);
 	Session.Banner = Res.BannerText();
