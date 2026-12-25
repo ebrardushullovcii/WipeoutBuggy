@@ -2,6 +2,7 @@
 .SYNOPSIS
   Compiles the game code. Add -Package to also make the playable build and the desktop shortcut.
   Add -Shipping to build and package the fast Shipping configuration (Development stays the default for tests and logs).
+  Packaging defaults to -FullCook. Use -Iterative only with -Package for local Development builds.
   With -NoSwap the new build waits in PackagedNew and the desktop version stays as it is.
   -Swap only puts that waiting build behind the shortcut, after you have tried it.
   Every new version has to drive and play by itself first. If that fails, the desktop version stays, and you read why. -Anyway takes it all the same.
@@ -9,8 +10,11 @@
   -CrashReporter packs Unreal's crash tool too. Not tried yet, so it's off by default.
   On a shared PC, packaging can be split into a step that only compiles and one that never does: -GameOnly, then -Package -SkipCompile.
 #>
-param([switch]$Package, [switch]$Shipping, [switch]$NoSwap, [switch]$Swap, [switch]$GameOnly, [switch]$SkipCompile, [switch]$Check, [switch]$Anyway, [switch]$NoSpeed, [switch]$CrashReporter, [int]$Jobs = 3, [string]$Engine = $env:UE_ROOT)
+param([switch]$Package, [switch]$Shipping, [switch]$Iterative, [switch]$FullCook, [switch]$NoSwap, [switch]$Swap, [switch]$GameOnly, [switch]$SkipCompile, [switch]$Check, [switch]$Anyway, [switch]$NoSpeed, [switch]$CrashReporter, [int]$Jobs = 3, [string]$Engine = $env:UE_ROOT)
 $ErrorActionPreference = 'Stop'
+if ($Iterative -and ($FullCook -or $Shipping -or -not $Package)) {
+  throw 'Use -Iterative with -Package for Development only. Leave out -FullCook and -Shipping.'
+}
 . (Join-Path $PSScriptRoot 'Common.ps1')
 . (Join-Path $PSScriptRoot 'Version.ps1')
 $Engine = Find-Engine $Engine
@@ -34,7 +38,9 @@ if ($Package) {
   Copy-Item (Join-Path $Game '..\data\*.csv') (Join-Path $Game 'Content\Data') -Force
   Copy-Item (Join-Path $Game '..\data\*.bin.gz') (Join-Path $Game 'Content\Data') -Force # where surfers can walk, and the corn field
   if (Test-Path $new) { Save-Version $new; Remove-Item $new -Recurse -Force }
-  $more = @(if ($CrashReporter) { '-CrashReporter' })
+  # UAT translates -iterativecooking to -iterate. Pass -fullcook directly to the cooker to override local defaults.
+  $more = @(if ($Iterative) { '-iterativecooking' } else { '-AdditionalCookerOptions=-fullcook' })
+  if ($CrashReporter) { $more += '-CrashReporter' }
   & "$batch\RunUAT.bat" BuildCookRun "-project=$Project" -noP4 -platform=Win64 "-clientconfig=$config" -skipbuild -nocompileeditor -cook -stage -pak -iostore -archive "-archivedirectory=$new" -unattended -utf8output @more
   if ($LASTEXITCODE) { throw 'Packaging failed.' }
   # Much is loaded by name, so nothing warns when a folder was left out of the package. Compare what is there with what got cooked.
