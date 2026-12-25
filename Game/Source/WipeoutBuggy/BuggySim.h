@@ -115,6 +115,8 @@ public:
 	float Pace = 1.f;
 	/** From the map: a ship that leans, belts, the moon. Does nothing on all other maps. */
 	FMapForces Place;
+	/** Metres above whatever is below. Measured a few times a second while the car is in the air. */
+	float MetresUp() const { return HighUp; }
 
 private:
 	void Air(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBuggyInput& In, const UBuggyTuning& T);

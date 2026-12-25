@@ -8,7 +8,7 @@
   .\Test-Menus.ps1 -Tests film -Video D:\menus.mp4   # films the way from the title into a round, and back to the garage
   .\Test-Menus.ps1 -Tests save,load,damaged    # saving, a second start, and a broken file
 #>
-param([string[]]$Tests = @('tour', 'mouse', 'book', 'drivers', 'stars', 'races', 'tricks', 'items', 'danger', 'anywhere', 'slopes', 'kept', 'continue', 'hurry', 'pad', 'save', 'load', 'damaged'), [string]$Size = '1920x1080', [string]$Tag = 'menu', [string]$Exe, [string]$Engine = $env:UE_ROOT, [switch]$OneByOne, [string]$Video, [string]$FFmpeg = $(if ($env:FFMPEG) { $env:FFMPEG } else { 'ffmpeg' }))
+param([string[]]$Tests = @('tour', 'mouse', 'book', 'drivers', 'stars', 'races', 'tricks', 'lying', 'items', 'danger', 'anywhere', 'slopes', 'kept', 'continue', 'hurry', 'pad', 'save', 'load', 'damaged'), [string]$Size = '1920x1080', [string]$Tag = 'menu', [string]$Exe, [string]$Engine = $env:UE_ROOT, [switch]$OneByOne, [string]$Video, [string]$FFmpeg = $(if ($env:FFMPEG) { $env:FFMPEG } else { 'ffmpeg' }))
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Common.ps1')
 $Tests = @($Tests | ForEach-Object { $_ -split ',' })
@@ -25,6 +25,8 @@ function Start-Menu([string]$t) {
     if ($t -eq 'damaged') { $f = "$dir\Profile.json"; $text = Get-Content $f -Raw; Set-Content $f $text.Substring(0, [int]($text.Length / 2)) -NoNewline }
     $a += "-ProfileDir=$dir"
   }
+  # F3's question and its pause come from the play log's clock, and that only runs in a test that asks for it.
+  if ($t -eq 'kept') { $a += '-PlayLog' }
   if ($t -eq 'real') { $a += '-benchmark', '-UseFixedTimeStep', '-FPS=30' }
   if ($t -eq 'film') { $a += '-benchmark', '-UseFixedTimeStep', '-FPS=60', "-MenuVideo=$Video", "-FFmpeg=$FFmpeg" }
   $log = Join-Path $Game "Saved\Logs\menus-$Tag-$t.log"

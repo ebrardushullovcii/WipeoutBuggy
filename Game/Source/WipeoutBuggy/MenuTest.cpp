@@ -3,6 +3,7 @@
 #include "TimerManager.h"
 #include "BuggyPawn.h"
 #include "BuildRules.h"
+#include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Challenges.h"
 #include "Crowd.h"
@@ -121,6 +122,80 @@ void AMenuTest::Fill()
 		for (const FName Who : FChallenges::Everyone()) Stops.Add({ TEXT("seat_") + Who.ToString(), .5f, [this, Who] { Round->SwapDriver(Who); }, [this, Who] { return Round->DriverName() == Who && UProfile::InGame("Driver", Who); } });
 		return;
 	}
+	if (Name == TEXT("lying"))
+	{
+		// The hop for a car on its roof or side, see ABuggyPawn::WatchForTrouble. A car that lies or hangs gets it at once.
+		// A car at the top of a jump gets none, and keeps the air time its tricks are paid for.
+		struct FSeen { double Since = 0, Hop = -1, Flown = 0; float Air = 0.f, Before = 0.f; int32 Kicks = 0; FVector Start = FVector::ZeroVector; FQuat Turn = FQuat::Identity; TArray<UBoxComponent*> Walls; };
+		const TSharedRef<FSeen> Seen = MakeShared<FSeen>();
+		const auto Begin = [this, Seen] { ABuggyPawn* Car = Round->Car(); Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); Seen->Since = GetWorld()->GetTimeSeconds(); Seen->Hop = -1; Seen->Flown = 0; Seen->Air = 0.f; Seen->Kicks = 0; Seen->Before = Car->GetState().Velocity.Z; };
+		// A hop is a kick upwards from one frame to the next, with no ground to push off from. Landing on the roof is a kick too, but a small one, and too early.
+		const auto Kicked = [this, Seen]
+		{
+			const FBuggyState& B = Round->Car()->GetState();
+			const bool bKick = B.Velocity.Z - Seen->Before > 350.f && B.Velocity.Z > 250.f && B.GroundedWheels < 2 && GetWorld()->GetTimeSeconds() - Seen->Since > .45;
+			Seen->Before = B.Velocity.Z;
+			return bKick;
+		};
+		const auto Below = [this]
+		{
+			FCollisionQueryParams Q(SCENE_QUERY_STAT(MenuTestLying), true, Round->Car());
+			FHitResult Hit;
+			const FVector At = Round->Car()->GetActorLocation();
+			return GetWorld()->LineTraceSingleByChannel(Hit, At, At - FVector(0, 0, 10000), ECC_Vehicle, Q) ? Hit.Distance / 100.f : 100.f;
+		};
+		const auto Hops = [this, Seen, Kicked, Below](const TCHAR* How)
+		{
+			return [this, Seen, Kicked, Below, How]
+			{
+				if (Seen->Hop < 0 && Kicked()) { Seen->Hop = GetWorld()->GetTimeSeconds() - Seen->Since; UE_LOG(LogTemp, Display, TEXT("MENU: %s, %d wheels down, %.1f m of air below its middle: the hop came after %.2f s"), How, Round->Car()->GetState().GroundedWheels, Below(), Seen->Hop); }
+				return Seen->Hop >= 0;
+			};
+		};
+		Stops = {
+			{ TEXT("start"), 2.f, [this] { Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this, Seen] { if (!Round->Car()) return false; Seen->Start = Round->Car()->GetActorLocation(); Seen->Turn = Round->Car()->GetActorQuat(); return !Menu->IsOpen(); } },
+			{ TEXT("roof"), 3.f, [this, Seen, Begin] { Round->bEndlessHealth = true; Round->Car()->SetActorLocationAndRotation(Seen->Start + FVector(0, 0, 90), Seen->Turn * FQuat(FVector::ForwardVector, PI), false, nullptr, ETeleportType::ResetPhysics); Begin(); }, [this, Seen]
+			{
+				const double Now = GetWorld()->GetTimeSeconds() - Seen->Since;
+				if (Seen->Hop < 0 && Now > .2 && Round->Car()->GetState().GroundedWheels > 2 && Round->Car()->GetActorUpVector().Z > .8) { Seen->Hop = Now; UE_LOG(LogTemp, Display, TEXT("MENU: on its roof: back on its wheels after %.2f s"), Now); }
+				return Seen->Hop >= 0;
+			}, true, true },
+			// Two rails along the car, under its belly and between its wheels. No wheel reaches anything, and under the middle of the car it goes down four metres.
+			{ TEXT("edge"), 3.f, [this, Seen, Begin]
+			{
+				const FVector F = Seen->Turn.GetForwardVector().GetSafeNormal2D(), Right(-F.Y, F.X, 0);
+				const FVector Ground(Seen->Start.X, Seen->Start.Y, Round->Crowd()->Ground(FVector2f(Seen->Start.X, Seen->Start.Y), Seen->Start.Z));
+				for (const double Side : { -40., 40. })
+				{
+					UBoxComponent* Rail = NewObject<UBoxComponent>(this);
+					Rail->SetBoxExtent(FVector(170, 10, 200));
+					Rail->SetWorldLocationAndRotation(Ground + Right * Side + FVector(0, 0, 200), F.Rotation());
+					Rail->SetCollisionObjectType(ECC_WorldStatic);
+					Rail->SetCollisionResponseToAllChannels(ECR_Ignore);
+					Rail->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Block);
+					Rail->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+					Rail->RegisterComponent();
+					Seen->Walls.Add(Rail);
+				}
+				Round->Car()->SetActorLocationAndRotation(Ground + FVector(0, 0, 445), Seen->Turn, false, nullptr, ETeleportType::ResetPhysics);
+				Begin();
+			}, Hops(TEXT("hanging on two rails")), true, true },
+			// Straight up, three seconds in the air, and slower than a lying car for most of a second at the top.
+			{ TEXT("jump"), 7.f, [this, Seen, Begin] { for (UBoxComponent* Wall : Seen->Walls) Wall->DestroyComponent(); Seen->Walls.Reset(); Round->Car()->BackToStart(); Begin(); Round->Car()->Toss(FVector(0, 0, 1500)); Seen->Before = 1500.f; }, [this, Seen, Kicked]
+			{
+				const FBuggyState& B = Round->Car()->GetState();
+				const double Now = GetWorld()->GetTimeSeconds() - Seen->Since;
+				if (Seen->Flown > 0) return true;
+				Seen->Air = FMath::Max(Seen->Air, B.AirTime);
+				Seen->Kicks += Kicked();
+				if (B.GroundedWheels < 3 || Now < 1.) return false;
+				Seen->Flown = Now;
+				UE_LOG(LogTemp, Display, TEXT("MENU: a jump straight up: %.2f s in the air, %.2f s of them counted, %d kicks on the way"), Seen->Flown, Seen->Air, Seen->Kicks);
+				return true;
+			}, true, true },
+			{ TEXT("counted"), .3f, [] {}, [Seen] { return Seen->Flown > 2. && Seen->Air > Seen->Flown - .5 && Seen->Kicks == 0; }, false } };
+		return;
+	}
 	if (Name == TEXT("tricks"))
 	{
 		const auto Go = [this](float Throttle) { ABuggyPawn* Car = Round->Car(); Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); Car->AutoInput.Throttle = Throttle; };
@@ -133,7 +208,8 @@ void AMenuTest::Fill()
 			Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(F.X, F.Y, 0));
 			for (int32 i = 0; i < 40; ++i) Round->Crowd()->Spawn("Surfer", 0, From - 12.f - i / 5 * 1.6f, (i % 5 - 2) * 95.f, 1.f, 0.f);
 		};
-		const auto Crowd = [this] { const FVector C = Round->Car()->GetActorLocation(), F = Round->Car()->GetActorForwardVector(); int32 i = 0; for (FSurfer& S : Round->Crowd()->Surfers) { const FVector To = C + F * (900. + 110. * (i / 5)) + FVector(-F.Y, F.X, 0) * (i % 5 - 2) * 95.; S.Pos = FVector(To.X, To.Y, Round->Crowd()->Ground(FVector2f(To.X, To.Y), C.Z)); S.HoldUntil = 0; ++i; } };
+		// They are held there. A walking surfer is pulled back to its place on the road, and would be gone before the car comes down.
+		const auto Crowd = [this] { const FVector C = Round->Car()->GetActorLocation(), F = Round->Car()->GetActorForwardVector(); int32 i = 0; for (FSurfer& S : Round->Crowd()->Surfers) { const FVector To = C + F * (900. + 110. * (i / 5)) + FVector(-F.Y, F.X, 0) * (i % 5 - 2) * 95.; S.Pos = FVector(To.X, To.Y, Round->Crowd()->Ground(FVector2f(To.X, To.Y), C.Z)); Round->Crowd()->Stop(S, 4.f, false, INDEX_NONE, true); ++i; } };
 		Stops = {
 			{ TEXT("start"), 1.5f, [this] { Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen() && Round->Trick.Exists() && Round->Trick.Charge() >= 1.f; } },
 			{ TEXT("on_the_road"), .5f, [this, Go, OnRoad] { Round->bEndlessHealth = true; Round->StartWave(); Round->SkipQueue(); OnRoad(); Go(0.f); }, [this] { return Round->SurfersLeft() >= 40; }, false },
@@ -147,7 +223,8 @@ void AMenuTest::Fill()
 			{ TEXT("flop_ground"), .4f, [this] { FCarTrick::Forced = "BellyFlop"; Round->ResetTrick(); KillsWas = Round->Trick.Refused; Press(EKeys::F); }, [this] { return !Round->Trick.IsOn() && Round->Trick.Refused == KillsWas + 1; }, false },
 			{ TEXT("flop_air"), .75f, [this, Crowd] { Round->SkipQueue(); Round->DropSurfers(40); Crowd(); const FVector F = Round->Car()->GetActorForwardVector(); KillsWas = Round->News.Kills; Round->Car()->Toss(FVector(F.X * 1100., F.Y * 1100., 1250.)); }, [this] { return Round->Car()->GetState().GroundedWheels == 0; }, false },
 			{ TEXT("flop"), .45f, [this] { Press(EKeys::F); }, [this] { return Round->Trick.Used > 0 && !Round->Trick.IsOn(); } },
-			{ TEXT("flop_done"), 2.4f, [Go] { Go(0.f); }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: %d beaten by the flop"), Round->News.Kills - KillsWas); return Round->Car()->GetState().GroundedWheels > 2; } },
+			// The truck bounces after a flop, for two seconds and more. So this waits for the wheels instead of looking at a fixed moment.
+			{ TEXT("flop_done"), 6.f, [Go] { Go(0.f); }, [this, bSaid = false]() mutable { const bool bDown = Round->Car()->GetState().GroundedWheels > 2; if (bDown && !bSaid) { bSaid = true; UE_LOG(LogTemp, Display, TEXT("MENU: %d beaten by the flop"), Round->News.Kills - KillsWas); } return bDown && Round->News.Kills > KillsWas; }, true, true },
 			{ TEXT("own_again"), .3f, [this] { FCarTrick::Forced = NAME_None; Round->ResetTrick(); }, [this] { return FString(Round->Trick.Title()) == TEXT("Crowd surf"); }, false } };
 		return;
 	}
@@ -192,8 +269,9 @@ void AMenuTest::Fill()
 		};
 		Stops = {
 			{ TEXT("start"), 1.5f, [this] { AItemThrower::bReal = false; AItemThrower::Again = -1.f; Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen() && Round->Items()->Left(0) == 1 && Round->Items()->Left(1) == 1; } },
-			{ TEXT("tap"), .15f, [this, Send, Place, Drive] { Round->bEndlessHealth = true; Round->StartWave(); Round->SkipQueue(); Place(14.f, 30); Send(EKeys::LeftMouseButton, true); }, [this] { return Round->Items()->IsHeld() && !Round->Items()->IsAiming(); }, false },
-			{ TEXT("dropped"), 1.f, [Send] { Send(EKeys::LeftMouseButton, false); }, [this] { const auto& H = Round->Items()->Hits; const FVector To = H.Num() ? H[0].At - Round->Car()->GetActorLocation() : FVector::ZeroVector; return Round->Items()->Thrown == 1 && Round->Items()->Left(0) == 0 && H.Num() == 1 && (To | Round->Car()->GetActorForwardVector()) < 0. && To.Size2D() < 900.; } },
+			// A tap is shorter than ItemTapSeconds, and two stops are at least 0.27 s apart. So the finger lets go here, a few frames after it pressed.
+			{ TEXT("tap"), .15f, [this, Send, Place, Drive] { Round->bEndlessHealth = true; Round->StartWave(); Round->SkipQueue(); Place(14.f, 30); Send(EKeys::LeftMouseButton, true); Then([Send] { Send(EKeys::LeftMouseButton, false); }); }, [this] { return !Round->Items()->IsHeld() && Round->Items()->Thrown == 1; }, false },
+			{ TEXT("dropped"), 1.f, [] {}, [this] { const auto& H = Round->Items()->Hits; const FVector To = H.Num() ? H[0].At - Round->Car()->GetActorLocation() : FVector::ZeroVector; return Round->Items()->Thrown == 1 && Round->Items()->Left(0) == 0 && H.Num() == 1 && (To | Round->Car()->GetActorForwardVector()) < 0. && To.Size2D() < 900.; } },
 			{ TEXT("empty"), .2f, [this, Send] { KillsWas = Round->Items()->Refused; Send(EKeys::Q, true); Send(EKeys::Q, false); }, [this] { return Round->Items()->Refused == KillsWas + 1 && Round->Items()->Thrown == 1; } },
 			{ TEXT("aim_wide"), .8f, [this, Send, Place] { Round->Items()->Fill(); Place(17.f, 40); Send(EKeys::LeftMouseButton, true); }, [this, Far] { return Round->Items()->IsAiming() && Far() <= 20.1 && Far() > 10.; } },
 			// The plan says: holding and letting go, without moving the ring, is already a good throw.
@@ -566,8 +644,14 @@ void AMenuTest::Fill()
 				Round->Xp = 5000;
 				for (float R = 40.f; R < 120.f; R += 6.f) if (const FBuildSpot S = FBuildRules::Check(*Round, Round->Map().Tank + FVector2f(R, R) * 70.f, "Freezer"); S.bOk) { Round->BuildAt(S, "Freezer"); break; }
 				Round->StartWave(); Round->SkipQueue(); Round->LandSurfers(25);
-				const FRoad& R = Round->Map().Roads[0]; const FVector2f P = R.At(R.Length() * .5f), F = R.Forward(R.Length() * .5f);
-				Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(F.X, F.Y, 0));
+				// PlaceAt leans the car the way the ground leans. The middle of the coast's road is on the causeway, whose kerb leans 45 degrees, and a car set down on that is thrown off. So: the first place where it stands straight.
+				const FRoad& R = Round->Map().Roads[0];
+				for (float Part = .5f; Part > .3f; Part -= .01f)
+				{
+					const FVector2f P = R.At(R.Length() * Part), F = R.Forward(R.Length() * Part);
+					Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(F.X, F.Y, 0));
+					if (Round->Car()->GetActorUpVector().Z > .97) break;
+				}
 			}, [this] { return Round->Crowd()->Alive() > 15; }, false },
 			{ TEXT("f3"), 1.2f, [this, Tap, Was]
 			{
@@ -612,6 +696,8 @@ void AMenuTest::Fill()
 					if (*Next >= Was->Chests.Num()) { GetWorld()->GetTimerManager().ClearTimer(*T); return; }
 					const FVector To = Was->Chests[(*Next)++];
 					Round->Car()->PlaceAt(To + FVector(150, 0, 80), FVector::ForwardVector);
+					// PlaceAt sets the car on the ground. A chest over a jump hangs up to 13 m above it, so the car goes up beside it, where a jump would take it.
+					if (To.Z - Round->Car()->GetActorLocation().Z > 300.) Round->Car()->SetActorLocation(To + FVector(150, 0, 80), false, nullptr, ETeleportType::ResetPhysics);
 				}, .2f, true);
 			}, [this, Was] { UE_LOG(LogTemp, Display, TEXT("MENU: %d opened, %d stayed shut, %d still there"), Round->Loot()->Opened, KillsWas, Round->Loot()->Chests().Num()); return KillsWas == 0 && Round->Loot()->Opened >= Was->Chests.Num(); }, false },
 			{ TEXT("three"), 2.6f, [this] { Round->Loot()->Clear(); Round->Car()->BackToStart(); Then([this] { Round->Loot()->DropTogether(); }); }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: %d on one spot, the closest two are %.1f m apart"), Round->Loot()->Chests().Num(), Round->Loot()->Closest()); return Round->Loot()->Chests().Num() == 3 && Round->Loot()->Closest() >= 3.f; } },

@@ -161,6 +161,8 @@ public:
 	FBuggyInput AutoInput;
 	/** Disable unused overlap checks on buggy components and throttle Driver skeletal anim to 30 Hz (OPT: BuggyClean). */
 	static inline bool bCleanBuggy = true;
+	/** Metres. A car higher above the ground than this is in a jump, not lying on its roof or side, so it gets no hop. F1, page Driving. */
+	static inline float LyingHigh = 2.5f;
 	void SyncCleanBuggy();
 
 	DECLARE_MULTICAST_DELEGATE_TwoParams(FOnBuggyLanded, const FBuggyLanding&, float /*Boost earned*/);
