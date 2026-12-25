@@ -10,6 +10,7 @@
 #include "MapActors.h"
 #include "RoundController.h"
 #include "RoundSave.h"
+#include "SaveWriter.h"
 #include "TunePanel.h"
 
 using namespace Sign;
@@ -152,7 +153,7 @@ namespace SavePage
 			FRoundSave::Get().Finish();
 			Me->Say(FRoundSave::Get().bUnsaved ? TEXT("The file can't be written") : TEXT("Saved"));
 		}, [G] { const UProfile* F = G(); return F ? FRoundSave::Get().Told(*F) : FString(); });
-		P.Switch(TEXT("The files are written beside the game"), "SaveBeside", [] { return FRoundSave::bBeside; }, [](bool b) { FRoundSave::bBeside = b; });
+		P.Switch(TEXT("The files are written beside the game"), "SaveBeside", [] { return FSaveWriter::bBeside; }, [](bool b) { FSaveWriter::bBeside = b; });
 		P.Number(TEXT("Pretend the disk is slow: rests before every step"), TEXT("s"), NAME_None, .1, 0, 2, 1, [] { return FSafeFile::PretendSlow().load(); }, [](double V) { FSafeFile::PretendSlow() = float(V); }).Starts(0);
 		P.Action(TEXT("Something to save: wave 4 with towers, weapons and damage"), [Driving] { if (ARoundGame* R = Driving()) FRoundSave::Example(*R); });
 		P.Action(TEXT("The same with a merged tower on a slope, a ramp, and long paths in endless"), [Driving, Me] { if (ARoundGame* R = Driving()) { const FString Got = FRoundSave::Tricky(*R); Me->Say(Got.IsEmpty() ? FString(TEXT("Only between waves")) : Got, 4.f); } });

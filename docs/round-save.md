@@ -14,10 +14,10 @@ The part about towers below was written after the first real build of `next`, so
 - **When:** as soon as a wave is cleared, whenever the world stops or goes on between waves (building, pausing, picking), and right before the next wave. The first save comes after wave 1. With [nonstop waves](nonstop-waves.md) a wave can be cleared while a few surfers are left. They aren't saved.
 - **In the middle of a wave** nothing is saved. Whoever leaves there starts that wave again, and the question before leaving says so. This also means that quitting right before a loss replays the wave. Closing that hole would mean throwing away the round of everybody whose game crashes.
 - **One round.** A new round asks first if another one waits, and then pays the garage points for the waves it cleared.
-- **Gone** when the round is won or lost, with "Start over", with a restart from F1 and with a fresh start. A copy of an old file that turns up again doesn't count, because the number of finished rounds doesn't fit any more.
+- **Gone** when the round is won or lost, with "Start over", with a restart from F1 and with a fresh start. A copy of an old file that turns up again doesn't count, because the number of rounds that were paid doesn't fit any more. Ends of endless rounds are in that number too (`endlessPaid` in the profile), but not in the rounds played.
 - **Points:** "Save and leave" pays nothing yet. The round pays once, when it ends or when another one takes its place.
 - **The file** is `Round.json` beside `Profile.json`, with the same copies and the same care for broken files. Writing it happens a few times per wave, never while you fight.
-- **The picture doesn't wait for the disk.** The round becomes text in the picture where it's saved, and a thread of its own writes the files (`SaveWriter.h`), one text at a time and always the newest. Leaving the round, closing the game and a round that ends wait until it's written. A crash waits up to three seconds. If the game is gone in the middle of writing, the round from before or the new one comes back. The log says what each part took: `Round saved: 0.31 ms to look at it, 0.52 ms for the text …`.
+- **The picture doesn't wait for the disk.** The round becomes text in the picture where it's saved, and a thread of its own writes the files (`SaveWriter.h`), one text at a time. **The profile goes the same way during a round:** challenges, stickers and what you find there. Both files are in one row, so they're written in the order they came in and neither gets ahead of the other. In the garage, at the end of a round and when leaving, the game waits for the profile too. Leaving the round, closing the game and a round that ends wait until it's written. A crash waits up to three seconds. If the game is gone in the middle of writing, the round from before or the new one comes back. The log says what each part took: `Round saved: 0.31 ms to look at it, 0.52 ms for the text …`, and the same for `Profile saved:`.
 - **After an update** that no longer has the round's map, car or waves, the title says so and pays its points. A tower whose square is gone gives its XP back. So do upgrades that aren't allowed any more. A tower whose kind is gone is lost, because nobody knows what it cost.
 
 **For reports and pictures** the same format can also hold the middle of a wave, see [moments.md](moments.md). Those files never touch the player's own round.
@@ -46,7 +46,7 @@ A map's own list of waves comes back too: the save has the name of the list, and
 | File | What's in it |
 |---|---|
 | `Game/Source/WipeoutBuggy/RoundSave.h`, `RoundSave.cpp` | What's saved, when, and putting it back |
-| `Game/Source/WipeoutBuggy/SaveWriter.h`, `SaveWriter.cpp` | Writes the files beside the game |
+| `Game/Source/WipeoutBuggy/SaveWriter.h`, `SaveWriter.cpp` | Writes the files of the round and the profile beside the game |
 | `Game/Source/WipeoutBuggy/MenuContinue.cpp` | "Continue", "New round", "Save and leave", and the F1 page "Saved round" |
 | `docs/round-save/hooks.patch` | The lines in existing files. They're in `next`, so this is only for looking them up |
 
@@ -56,7 +56,7 @@ A map's own list of waves comes back too: the save has the name of the list, and
 
 ## What to test
 
-`.\Test-Menus.ps1 -Tests continue,tour` goes through most of it by itself. `continue` also runs when you start it without `-Tests`. `python3 harness/harness.py saves` plays every save test twice, the second time with a slow disk, and closes the game at 40 moments of one save.
+`.\Test-Menus.ps1 -Tests continue,tour` goes through most of it by itself. `continue` also runs when you start it without `-Tests`. `python3 harness/harness.py saves` plays every save test twice, the second time with a slow disk, and closes the game at 40 moments of one save and at 60 moments of six saves in a row.
 
 By hand, with F1, page "Saved round":
 
@@ -76,7 +76,7 @@ By hand, with F1, page "Saved round":
 |---|---|
 | Rounds can wait | On from the start. Off: leaving and closing pay right away, as before |
 | Save now | Shows what's saved, what the last one took of the picture, and what the files took |
-| The files are written beside the game | On from the start. Off: the picture waits for the files, as before |
+| The files are written beside the game | On from the start. Off: the picture waits for the files, as before. Counts for the round and the profile |
 | Pretend the disk is slow | Rests that many seconds before every step of a save, up to 2. Play on, or leave, or close the game meanwhile. `-SlowSaves=0.5` does the same from the start |
 | Something to save | Wave 4 with towers, weapons, a chest and damage |
 | The same with a merged tower on a slope, a ramp, and long paths in endless | Builds them wherever there's room around the tank, and says what it built |

@@ -3,14 +3,26 @@
 #include "Async/Async.h"
 #include "HAL/PlatformTLS.h"
 #include "HAL/PlatformTime.h"
+#include "Misc/CoreDelegates.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 
-void FSaveWriter::Give(FString Text)
+FSaveWriter& FSaveWriter::Get() { static FSaveWriter One; return One; }
+
+FSaveWriter::FSaveWriter()
+{
+	// Whoever closes the game loses nothing that was on its way to the disk. A crash waits only a moment, because the writer may be a part of it.
+	FCoreDelegates::OnPreExit.AddLambda([this] { Wait(); });
+	FCoreDelegates::GetApplicationWillTerminateDelegate().AddLambda([this] { WaitAtMost(5.0); });
+	FCoreDelegates::OnHandleSystemError.AddLambda([this] { WaitAtMost(3.0); });
+}
+
+void FSaveWriter::Give(FSafeFile& File, FString Text)
 {
 	{
 		const FScopeLock Only(&Lock);
-		Next = MoveTemp(Text);
-		bNext = true;
+		// Only the last one in the row may be replaced. Anywhere else, a file would overtake the other one.
+		if (Row.Num() && Row.Last().File == &File) Row.Last().Text = MoveTemp(Text);
+		else Row.Add({ &File, MoveTemp(Text) });
 		if (bWorks) return; // it looks once more before it stops
 		bWorks = true;
 	}
@@ -23,22 +35,21 @@ void FSaveWriter::Work()
 	Worker = FPlatformTLS::GetCurrentThreadId();
 	for (;;)
 	{
-		FString Text;
+		FJob Job;
 		{
 			const FScopeLock Only(&Lock);
-			if (!bNext) { bWorks = false; Worker = 0; return; }
-			Text = MoveTemp(Next);
-			bNext = false;
+			if (Row.IsEmpty()) { bWorks = false; Worker = 0; return; }
+			Job = MoveTemp(Row[0]);
+			Row.RemoveAt(0);
 		}
 		TRACE_CPUPROFILER_EVENT_SCOPE(WB_SaveWriter);
 		const double From = FPlatformTime::Seconds();
 		FDone Now;
-		Now.bGood = File.SaveText(Text);
+		Now.bGood = Job.File->SaveText(Job.Text);
 		Now.Ms = float((FPlatformTime::Seconds() - From) * 1000.0);
-		Now.Characters = Text.Len();
+		Now.Characters = Job.Text.Len();
 		const FScopeLock Only(&Lock);
-		Last = Now;
-		bNews = true;
+		News.Add(Job.File, Now);
 	}
 }
 
@@ -51,11 +62,8 @@ void FSaveWriter::WaitAtMost(double Seconds)
 
 bool FSaveWriter::IsBusy() { const FScopeLock Only(&Lock); return bWorks; }
 
-bool FSaveWriter::Take(FDone& Out)
+bool FSaveWriter::Take(const FSafeFile& File, FDone& Out)
 {
 	const FScopeLock Only(&Lock);
-	if (!bNews) return false;
-	bNews = false;
-	Out = Last;
-	return true;
+	return News.RemoveAndCopyValue(&File, Out);
 }

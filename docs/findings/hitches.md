@@ -50,7 +50,7 @@ These were not changed because they either affect visible/audible player behavio
   - `Game/Source/WipeoutBuggy/PlayLog.cpp:523`: synchronous `FFileHelper::SaveStringToFile(..., FILEWRITE_Append)` on flush.
 - **Estimated stall & frequency:** ~5-50+ ms spike (estimate, not measured in Unreal) 2-3 times per wave (wave start, wave end, pause), amplified on Windows by NTFS metadata flushes and real-time antivirus scanning of newly written files.
 - **How to see it:** Play several consecutive waves on Windows while recording frame spikes on wave start and wave clear.
-- **Since 25 December** the round's files are written on a thread of their own, see [round-save.md](../round-save.md). Making the text stays in the picture. `PlayLog::Flush` and the profile still write right away.
+- **Since 25 December** the files of the round and the profile are written on a thread of their own during a round, see [round-save.md](../round-save.md). Making the text stays in the picture. `PlayLog::Flush`, the settings and the tank's hats still write right away.
 
 ### 4. Full-map shadow rebuilds on every tower build, sell, or merge
 

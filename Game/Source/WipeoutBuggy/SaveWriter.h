@@ -5,37 +5,44 @@
 #include "SafeFile.h"
 
 /**
- * Writes one FSafeFile on a thread of its own, so the picture never waits for the disk. The text is made before, on the game's own thread.
- * Only one text is written at a time. When newer ones come in meanwhile, only the newest is written next.
- * While something is being written, nobody else may touch the file: Wait() before loading it or setting it aside.
+ * Writes the profile and the round on one thread of its own, so the picture never waits for the disk. The text is made before, on the game's own thread.
+ * One text is written at a time, in the order they came in. When the last one in the row gets a newer text for the same file, only the newer one is written.
+ * While something is on its way, nobody else may touch those files: Wait() before loading one or setting it aside, and before its FSafeFile goes away.
+ * Closing the game waits for everything, a crash only for a moment.
  */
 class FSaveWriter
 {
 public:
 	struct FDone { bool bGood = false; float Ms = 0.f; int32 Characters = 0; };
 
-	explicit FSaveWriter(FSafeFile& InFile) : File(InFile) {}
-	FSaveWriter(const FSaveWriter&) = delete;
-	FSaveWriter& operator=(const FSaveWriter&) = delete;
+	static FSaveWriter& Get();
+	/** From the F1 menu. Off writes every file right away, in the middle of the picture, as it was before. */
+	static inline bool bBeside = true;
 
-	void Give(FString Text);
+	void Give(FSafeFile& File, FString Text);
 	/** Until all of it is written. */
 	void Wait();
 	/** The same, but not for longer than that. For a crash, where the writer itself may be what's broken. */
 	void WaitAtMost(double Seconds);
 	bool IsBusy();
-	/** How the last write went. True only once for each. */
-	bool Take(FDone& Out);
+	/** How the last write of this file went. True only once for each. */
+	bool Take(const FSafeFile& File, FDone& Out);
 
 private:
+	FSaveWriter();
+	FSaveWriter(const FSaveWriter&) = delete;
+	FSaveWriter& operator=(const FSaveWriter&) = delete;
 	void Work();
 
-	FSafeFile& File;
+	struct FJob { FSafeFile* File = nullptr; FString Text; };
+
 	FCriticalSection Lock;
-	/** Everything below belongs to the lock, except that only the game's own thread touches Running. */
-	FString Next;
-	bool bNext = false, bWorks = false, bNews = false;
-	FDone Last;
+	/** These belong to the lock. */
+	TArray<FJob> Row;
+	TMap<const FSafeFile*, FDone> News;
+	bool bWorks = false;
+
 	std::atomic<uint32> Worker{ 0 };
+	/** Only the game's own thread touches it. */
 	TFuture<void> Running;
 };

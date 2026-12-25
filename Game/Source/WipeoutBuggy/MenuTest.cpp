@@ -1671,9 +1671,9 @@ void AMenuTest::Fill()
 			{ TEXT("left_again"), 1.f, Leave(), [Saved] { return Saved(); }, false },
 			{ TEXT("new_asks"), 1.f, [this] { Menu->Open(EMenu::Towers); Press(EKeys::Enter); }, [this] { return Menu->bAsking; } },
 			{ TEXT("new_starts"), 1.f, [this] { KillsWas = Me().Points() + FRoundSave::Get().Worth(Me()); Menu->Answer(true); }, [this, Saved] { return !Menu->IsOpen() && !Saved() && Round->Wave() == 0 && Me().Points() == KillsWas && Me().Rounds() == 1; } },
-			// A lost round stays lost.
+			// A lost round stays lost. Three saves in a row are waited for here, so with -SlowSaves it takes longer.
 			{ TEXT("saved"), 1.f, [this] { FRoundSave::Example(*Round); }, [Saved] { return Saved(); }, false },
-			{ TEXT("lost"), 4.f, [this] { Round->StartWave(); Round->HurtTank(1000000.f, FVector::ZeroVector); }, [this, Saved] { return Menu->Current() == EMenu::Result && !Saved() && Me().Rounds() == 2; } },
+			{ TEXT("lost"), 4.f + 16.f * FSafeFile::PretendSlow(), [this] { Round->StartWave(); Round->HurtTank(1000000.f, FVector::ZeroVector); }, [this, Saved] { return Menu->Current() == EMenu::Result && !Saved() && Me().Rounds() == 2; } },
 			{ TEXT("title"), 1.f, [this] { Menu->Open(EMenu::Title); }, [this] { return Menu->Spots.Is("Play"); } },
 			// Merged on a slope, a ramp, and in endless both paths to the end
 			{ TEXT("tricky_start"), 1.5f, [this] { Menu->StartRound(); }, [this] { return !Menu->IsOpen() && Round->Wave() == 0; }, false },
