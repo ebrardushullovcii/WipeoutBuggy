@@ -158,6 +158,7 @@ private:
 	/** Weapons in their own files, see WeaponAct.h. Made when they are first needed. */
 	friend class FWeaponAct;
 	friend class FCarEffects;
+	friend class FRoundSave;
 	TSharedPtr<class FCarEffects> Extra;
 	TMap<FName, TSharedPtr<FWeaponAct>> Acts;
 	FWeaponAct* Act(FName Weapon);

@@ -246,6 +246,7 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 	O->SetNumberField(TEXT("wave"), R.WaveNow);
 	O->SetBoolField(TEXT("endless"), R.bEndless); O->SetNumberField(TEXT("extra"), R.ExtraCleared());
 	O->SetNumberField(TEXT("seed"), R.RoundSeed); O->SetNumberField(TEXT("dice"), R.Dice.GetCurrentSeed()); O->SetNumberField(TEXT("lootDice"), R.Chests->Dice.GetCurrentSeed());
+	O->SetNumberField(TEXT("crowdDice"), R.Surfers->Dice.GetCurrentSeed()); O->SetNumberField(TEXT("arsenalDice"), R.Weapons->Dice.GetCurrentSeed());
 	O->SetNumberField(TEXT("xp"), R.Xp); Put(O, TEXT("xpBank"), R.XpBank);
 	Put(O, TEXT("tank"), R.TankHealth); Put(O, TEXT("tankMax"), R.TankMax);
 	Put(O, TEXT("carHealth"), R.Health); Put(O, TEXT("repairWait"), R.RepairWait());
@@ -282,6 +283,7 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 		Put(One, TEXT("earned"), T->Earned); Put(One, TEXT("earnedAtStart"), T->EarnedAtWaveStart); Put(One, TEXT("earnedLast"), T->EarnedLastWave);
 		Put(One, TEXT("health"), T->Health); One->SetBoolField(TEXT("out"), T->IsBroken());
 		Put(One, TEXT("saved"), T->Character() ? T->Character()->Savings() : 0.f); // what lies in Clamantha's bank, or when Whistler rescues again
+		One->SetNumberField(TEXT("dice"), T->Dice.GetCurrentSeed());
 		if (const AEndless* E = AEndless::Of(&R)) One->SetNumberField(TEXT("worth"), E->AddedWorth(*T)); // what a merge cost, less what coupons saved
 		All.Add(MakeShared<FJsonValueObject>(One));
 	}
@@ -296,6 +298,7 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 		if (!One || !Two) continue;
 		const TSharedRef<FJsonObject> Pair = MakeShared<FJsonObject>();
 		Pair->SetNumberField(TEXT("one"), *One); Pair->SetNumberField(TEXT("two"), *Two);
+		Pair->SetNumberField(TEXT("dice"), T->Dice.GetCurrentSeed());
 		BagTowers.Add(T, All.Num() + Merges.Num());
 		Merges.Add(MakeShared<FJsonValueObject>(Pair));
 	}
@@ -411,6 +414,7 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 
 	R.RoundSeed = Whole(O, TEXT("seed"), MAX_int32, MIN_int32, R.RoundSeed);
 	R.Dice.Initialize(Whole(O, TEXT("dice"), MAX_int32, MIN_int32, R.RoundSeed)); R.Chests->Dice.Initialize(Whole(O, TEXT("lootDice"), MAX_int32, MIN_int32, (int32)((uint32)R.RoundSeed * 13u + 5u)));
+	R.Surfers->Dice.Initialize(Whole(O, TEXT("crowdDice"), MAX_int32, MIN_int32, R.RoundSeed));
 	if (TArray<FName> Kinds = Names(O, TEXT("kinds")); Kinds.Num()) { Kinds.RemoveAll([&D](FName K) { return !D.Tower(K) || !D.Tower(K)->bReady; }); if (Kinds.Num()) R.Kinds = Kinds; }
 	else if (bEndless) AEndless::AddKinds(&R, R.Kinds); // a save from before the kinds were kept. Endless brings every kind, like when this round went on after its win
 
@@ -422,6 +426,7 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 	FLoadout& Load = R.Weapons->Load;
 	if (const FName First = Word(TEXT("cameWith")); Load.Weapon(First)) R.CarInfo.StartingWeapon = First;
 	R.Weapons->Start(R.CarInfo.StartingWeapon);
+	R.Weapons->Dice.Initialize(Whole(O, TEXT("arsenalDice"), MAX_int32, MIN_int32, (int32)((uint32)R.RoundSeed * 31u + 7u)));
 	const auto Carried = [&O](const TCHAR* Field, int32 Places, TFunctionRef<int32(FName)> Most)
 	{
 		TArray<FCarried> Out;
@@ -469,6 +474,7 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 		ATowerActor* T = R.GetWorld()->SpawnActor<ATowerActor>(ATowerActor::StaticClass(), bAsBefore ? FTransform(FRotator(0, Turn, 0), FVector(Square.Where.X, Square.Where.Y, Num(One, TEXT("foot"), -1000000.0, 1000000.0, Square.Where.Z))) : R.Stand(Site, I->Name));
 		if (!T) { Back += (int64)CostOf(*I, Want[0], Want[1]) + Worth; continue; }
 		T->Build(&R, I->Name, &Square, R.Towers.Num());
+		T->Dice.Initialize(Whole(One, TEXT("dice"), MAX_int32, MIN_int32, T->Dice.GetCurrentSeed()));
 		R.Towers.Add(T);
 		Here.Last() = T;
 		// The shorter path first, or the longer one would close it.
@@ -489,7 +495,9 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 	{
 		if (Joined.Num() >= MostTowersRead / 2) break;
 		const int32 One = Whole(Pair, TEXT("one"), Here.Num()), Two = Whole(Pair, TEXT("two"), Here.Num());
-		Joined.Add(One != Two && Here.IsValidIndex(One) && Here.IsValidIndex(Two) && Here[One] && Here[Two] ? MergedTowers::Merge(R, *Here[One], *Here[Two]) : nullptr);
+		ATowerActor* Made = One != Two && Here.IsValidIndex(One) && Here.IsValidIndex(Two) && Here[One] && Here[Two] ? MergedTowers::Merge(R, *Here[One], *Here[Two]) : nullptr;
+		if (Made) Made->Dice.Initialize(Whole(Pair, TEXT("dice"), MAX_int32, MIN_int32, Made->Dice.GetCurrentSeed()));
+		Joined.Add(Made);
 	}
 	R.LinkTowers();
 	{
