@@ -160,3 +160,4 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | Document | What it's for |
 |---|---|
 | [findings/frame-rate.md](findings/frame-rate.md) | Frame-rate independence audit across 30, 60, 144 and 500 FPS: measured differences, files and lines, and seeded scenarios |
+| [findings/hitches.md](findings/hitches.md) | Mid-round hitches audit of `Game/Source/WipeoutBuggy`: safe fixes already sent as PRs and ranked report-only stalls (code-analysis estimates) with files, lines and repro steps |

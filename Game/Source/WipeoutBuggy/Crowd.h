@@ -725,7 +725,7 @@ private:
 	UPROPERTY() TObjectPtr<ARoundGame> Round;
 	const FRoadMap* Map = nullptr;
 	FCrowdCells<300> Cells;
-	FCrowdCells<1200> WideCells;
+	FCrowdCells<1200, 256, 4> WideCells;
 	mutable FRoadBuckets RoadSurfers;
 	mutable bool bRoadDirty = true;
 	TMap<int32, int32> IdIndex;

@@ -92,6 +92,7 @@ public:
 	virtual void Think(float Dt, TArray<FSurfer*>& InRange) override
 	{
 		Team.RemoveAll([this](const FMate& M) { return !Find(M.Id); });
+		if (TSet<int32>& Used = Worn(R); Used.Num() > 512) for (auto It = Used.CreateIterator(); It; ++It) if (!C->Find(*It, true)) It.RemoveCurrent();
 		// The whistle blows when nobody is left to play against.
 		if (Team.Num() && !R.QueueLeft() && C->Alive() <= Everybody() && !Team.ContainsByPredicate([](const FMate& M) { return M.bAsked; })) Final(true);
 		Drill(Dt);

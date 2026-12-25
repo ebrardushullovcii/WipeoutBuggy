@@ -55,7 +55,10 @@ AWildlife::AWildlife()
 
 AWildlife* AWildlife::Get(const UWorld* World)
 {
-	if (World) if (TActorIterator<AWildlife> It(World); It) return *It;
+	if (!World) return nullptr;
+	static TWeakObjectPtr<AWildlife> Cached;
+	if (AWildlife* W = Cached.Get(); W && W->GetWorld() == World) return W;
+	if (TActorIterator<AWildlife> It(World); It) { Cached = *It; return *It; }
 	return nullptr;
 }
 
@@ -766,7 +769,21 @@ void AWildlife::Tick(float Dt)
 	}
 	else if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0)) { Eye = Cam->GetCameraLocation(); Look = Cam->GetCameraRotation().Vector(); }
 	Cars.Reset();
-	for (TActorIterator<APawn> It(GetWorld()); It; ++It) Cars.Add({ It->GetActorLocation(), It->GetVelocity() });
+	if (FViewCull::bWorldFast)
+	{
+		if (Time >= PawnRefreshAt)
+		{
+			PawnRefreshAt = Time + 0.5f;
+			CachedPawns.Reset();
+			for (TActorIterator<APawn> It(GetWorld()); It; ++It) CachedPawns.Add(*It);
+		}
+		for (const TWeakObjectPtr<APawn>& PawnPtr : CachedPawns)
+			if (const APawn* PawnRef = PawnPtr.Get()) Cars.Add({ PawnRef->GetActorLocation(), PawnRef->GetVelocity() });
+	}
+	else
+	{
+		for (TActorIterator<APawn> It(GetWorld()); It; ++It) Cars.Add({ It->GetActorLocation(), It->GetVelocity() });
+	}
 	if (!Round.IsValid() && Time > NextRound)
 	{
 		NextRound = Time + 1.f;

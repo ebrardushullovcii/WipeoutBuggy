@@ -28,4 +28,6 @@ $(OUT)/own/%.o: %.cpp $(OUT)/game.pch
 # This one reaches into the game's private parts, so it's compiled without the shared header file, which would refuse that.
 $(OUT)/own/Rounds.o: Rounds.cpp $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
+$(OUT)/own/Saves.o: Saves.cpp $(OUT)/game.pch
+	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 -include $(wildcard $(OUT)/game/*.d) $(wildcard $(OUT)/own/*.d)

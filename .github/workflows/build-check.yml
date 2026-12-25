@@ -98,6 +98,9 @@ jobs:
           python3 harness/harness.py build
           ccache -s
 
+      - name: Load and save every save file, healthy and damaged
+        run: python3 harness/harness.py saves
+
       - name: Play scenarios and verify no crashes or errors
         run: |
           python3 harness/harness.py run harness/scenarios/first-look.txt --json /tmp/first-look.json

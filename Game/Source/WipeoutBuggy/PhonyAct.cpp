@@ -186,6 +186,7 @@ class FPhonyAct : public FTowerAct
 {
 public:
 	using FTowerAct::FTowerAct;
+	virtual ~FPhonyAct() override { AllPhonies.Remove(this); }
 
 	virtual void Begin() override
 	{
@@ -1361,7 +1362,8 @@ namespace
 void FPhony::MergedStop(FMergedAct& Merged, bool bRemoveBags)
 {
 	MergedBags.Remove(&Merged);
-	FHandbags::ForgetOwner(Merged.OwnerRound(), &Merged.OwnerTower(), bRemoveBags);
+	const UWorld* World = Merged.OwnerTower().GetWorld();
+	if (World && !World->bIsTearingDown) FHandbags::ForgetOwner(Merged.OwnerRound(), &Merged.OwnerTower(), bRemoveBags);
 }
 
 void FPhony::MergedTick(FMergedAct& Merged, float Dt)

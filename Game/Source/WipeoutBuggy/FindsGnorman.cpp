@@ -55,7 +55,10 @@ void AFinds::FishNow()
 	if (!Best) return;
 	// Somebody has to walk past.
 	if (!Round->Crowd()->Boss()) Round->DropSurfers(1, "SurferKing");
-	FSurfer* Boss = Round->Crowd()->Surfers.FindByPredicate([](const FSurfer& S) { return S.Info->bBoss && !S.bDead; });
+	FSurfer* Boss = nullptr;
+	// The first one in the crowd, like before. The list of bosses isn't kept in that order.
+	for (const int32 Idx : Round->Crowd()->BossIndices())
+		if (Round->Crowd()->Surfers.IsValidIndex(Idx) && !Round->Crowd()->Surfers[Idx].bDead && (!Boss || &Round->Crowd()->Surfers[Idx] < Boss)) Boss = &Round->Crowd()->Surfers[Idx];
 	if (Boss) StartFishing(*Best, *Boss);
 }
 
@@ -67,10 +70,14 @@ void AFinds::MoveGnorman(float Dt)
 		// He is one metre tall. Nobody should bump into the body of a fifteen metre tower.
 		if (T->GetActorEnableCollision()) T->SetActorEnableCollision(false);
 		if (bFished || Fisher.IsValid() || T->IsKnockedOut() || !Round->Crowd()->Boss()) continue; // without a boss nobody has to look through the whole crowd
-		FSurfer* Boss = Round->Crowd()->Surfers.FindByPredicate([&](const FSurfer& S)
+		FSurfer* Boss = nullptr;
+		const float Reach = Num("GnormanReach") * 100.f;
+		for (const int32 Idx : Round->Crowd()->BossIndices())
 		{
-			return S.Info->bBoss && !S.bDead && !S.bUnder && S.Boss.Act != EBossAct::Arrive && FVector::Dist2D(S.Pos, T->GetActorLocation()) < Num("GnormanReach") * 100.f;
-		});
+			if (!Round->Crowd()->Surfers.IsValidIndex(Idx)) continue;
+			FSurfer& S = Round->Crowd()->Surfers[Idx];
+			if (!S.bDead && !S.bUnder && S.Boss.Act != EBossAct::Arrive && FVector::Dist2D(S.Pos, T->GetActorLocation()) < Reach && (!Boss || &S < Boss)) Boss = &S; // the first one in the crowd, like before
+		}
 		if (Boss) StartFishing(*T, *Boss);
 	}
 
@@ -166,19 +173,27 @@ void AFinds::DrawGnorman(FPropArt& Art)
 	if (Spots.IsValidIndex(GnormanSpot) && (!HasGnorman() || Since(GnormanFoundAt) < 1.5f)) Standing(FTransform(FPropArt::Facing(Spots[GnormanSpot].Yaw), Spots[GnormanSpot].At), 10);
 
 	// The tower has no meshes of its own, so this also shows where he would go while you build.
-	for (TActorIterator<ATowerActor> It(GetWorld()); It; ++It)
+	const auto DrawTower = [&](ATowerActor* T)
 	{
-		if (!It->Info || It->Info->Name != Gnorman || It->IsHidden()) continue;
-		const FTransform At = GnormanPlace(**It);
-		if (Fisher.Get() != *It) { Standing(At, It->Index == INDEX_NONE ? 11 : 100 + It->Index); continue; }
+		if (!T || !T->Info || T->Info->Name != Gnorman || T->IsHidden()) return;
+		const FTransform At = GnormanPlace(*T);
+		if (Fisher.Get() != T) { Standing(At, T->Index == INDEX_NONE ? 11 : 100 + T->Index); return; }
 		const float Time = Since(FishingSince);
-		if (Time < Whole) Put(Art, Piece, At, Moment, Time, 100 + It->Index, false, 600.f); else Standing(At, 100 + It->Index);
+		if (Time < Whole) Put(Art, Piece, At, Moment, Time, 100 + T->Index, false, 600.f); else Standing(At, 100 + T->Index);
 		// The clip's line ends 16 m ahead. This one goes to the boss, wherever he is.
 		const FSurfer* Boss = Hooked();
-		if (!Boss || Time < Throws || Time > LetGo) continue;
+		if (!Boss || Time < Throws || Time > LetGo) return;
 		const FTransform Rod = (Art.Has(Piece) ? Art.Spot(Piece, "Line", Moment, Time) : FTransform(FVector(0, 1300, 2500))) * At;
 		const FVector End = Boss->Pos + (Time < Pull ? FVector(0, 0, IsVan(*Boss) ? 120 : 500) : IsVan(*Boss) ? FVector(0, 0, VanHalf) : FVector::ZeroVector);
 		const float Out = FMath::Clamp((Time - Throws) / (Caught - Throws), 0.f, 1.f);
 		Round->Fx()->Beam(Rod.GetLocation(), FMath::Lerp(Rod.GetLocation(), End, Out), 5.f, FLinearColor(0.9f, 0.95f, 1.f), 0.3f);
+	};
+	if (Round->IsBuilding())
+	{
+		for (TActorIterator<ATowerActor> It(GetWorld()); It; ++It) DrawTower(*It);
+	}
+	else
+	{
+		for (ATowerActor* T : Round->AllTowers()) DrawTower(T);
 	}
 }
