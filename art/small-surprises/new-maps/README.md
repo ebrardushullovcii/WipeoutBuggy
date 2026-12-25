@@ -72,6 +72,8 @@ Three mice in space suits nibble holes in the moon. Tap a helmet before its owne
 
 ### Mint Condition · 10 s · Drop first
 
+[Models and timing](mint-condition/README.md)
+
 The Big Cheese flosses five surfers into a neat row between his teeth. Drive through the taut strand. It twangs all five back up the road.
 
 ![Mint Condition](08-mint-condition.jpg)
