@@ -161,3 +161,4 @@ How to put finished code into the game, and what was checked. Most of it was wri
 |---|---|
 | [findings/frame-rate.md](findings/frame-rate.md) | Frame-rate independence audit across 30, 60, 144 and 500 FPS: measured differences, files and lines, and seeded scenarios |
 | [findings/hitches.md](findings/hitches.md) | Mid-round hitches audit of `Game/Source/WipeoutBuggy`: safe fixes already sent as PRs and ranked report-only stalls (code-analysis estimates) with files, lines and repro steps |
+| [findings/sanitizers.md](findings/sanitizers.md) | AddressSanitizer and UndefinedBehaviorSanitizer audit across all 8 maps, 7 races, scenarios and 30 endless waves: three signed-overflow fixes (PR #369), stand-in leaks, coverage and exact repeat commands |
