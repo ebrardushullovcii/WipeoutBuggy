@@ -134,8 +134,13 @@ void ARoundTest::StartRound()
 		if (StartXp > 0) Round->Xp = StartXp;
 	}
 	Taste.Reset(); Missed.Reset(); Headed.Reset(); Judged.Reset(); Misses = LostJump = LostTime = LostNever = 0; Supers.Reset(); CardLog.Reset(); GoalChest = -1;
-	Round->Loot()->Decide = [this](const TArray<FOffer>& Offers) { return PickLoot(Offers); };
-	Round->Loot()->DecideMerge = [this](const TArray<FName>& Asks) { Supers.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%s in wave %d"), *Asks[0].ToString(), Round->Wave()))); return Asks[0]; };
+	TWeakObjectPtr<ARoundTest> Self(this);
+	Round->Loot()->Decide = [Self](const TArray<FOffer>& Offers) { return Self.IsValid() ? Self->PickLoot(Offers) : 0; };
+	Round->Loot()->DecideMerge = [Self](const TArray<FName>& Asks)
+	{
+		if (ARoundTest* Me = Self.Get(); Me && Me->Round) Me->Supers.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%s in wave %d"), *Asks[0].ToString(), Me->Round->Wave())));
+		return Asks[0];
+	};
 	if (!Finder.IsReady()) for (TActorIterator<ADriveMap> It(GetWorld()); It; ++It) Finder.Measure(GetWorld(), It->PlayMin, It->PlayMax, It->WaterLevel, It->MaxWaterDepth);
 	Route.Reset(); NextRoute = 0.f; FilmStop = 0;
 	Car->bAutoDrive = true;
