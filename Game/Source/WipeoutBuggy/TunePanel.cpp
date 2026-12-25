@@ -47,6 +47,7 @@ private:
 namespace
 {
 	const TCHAR* CarNames[3] = { TEXT("New, no upgrades"), TEXT("Today's"), TEXT("Fully upgraded") };
+	TMap<FName, TPair<double, double>> TuningBounds;
 
 	const FFloatProperty* FloatField(FName Name) { return CastField<FFloatProperty>(UBuggyTuning::StaticClass()->FindPropertyByName(Name)); }
 	FString AsText(double V, int32 Digits, const FString& Unit) { return FString::Printf(TEXT("%.*f %s"), Digits, V, *Unit).TrimEnd(); }
@@ -59,10 +60,12 @@ FTuneLine& FTunePage::Tuning(const TCHAR* LineName, const TCHAR* Unit, FName Fie
 	UTunePanel* P = Panel;
 	if (!FloatField(FieldName)) UE_LOG(LogTemp, Error, TEXT("F1 menu: BuggyTuning has no number called %s"), *FieldName.ToString());
 	if (!Show) { Show = [](double V) { return V; }; Hide = Show; }
+	const double A = Hide(Least), B = Hide(Most);
+	if (FMath::IsFinite(A) && FMath::IsFinite(B)) TuningBounds.Add(FieldName, { FMath::Min(A, B), FMath::Max(A, B) });
 	const int32 At = Lines.Num();
 	FTuneLine& L = Number(LineName, Unit, FieldName, Step, Least, Most, Digits, [P, FieldName, Show] { return Show(P->Field(FieldName)); }, {});
 	// The page keeps its lines in place once it is filled, so the line itself says whether every car shares it.
-	L.Set = [this, P, FieldName, Hide, At](double V) { P->SetField(FieldName, Hide(V), Lines[At].bAnyCar); };
+	L.Set = [this, P, FieldName, Hide, Least, Most, At](double V) { if (FMath::IsFinite(V)) P->SetField(FieldName, Hide(FMath::Clamp(V, Least, Most)), Lines[At].bAnyCar); };
 	L.bSetup = true;
 	return L;
 }
@@ -71,7 +74,8 @@ FTuneLine& FTunePage::Number(const TCHAR* LineName, const TCHAR* Unit, FName Key
 {
 	const int32 At = Lines.AddDefaulted();
 	FTuneLine& L = Lines[At];
-	L.Name = LineName; L.Key = Key; L.Get = Get; L.Set = MoveTemp(Set); L.Tiny = Step * 0.05;
+	L.Name = LineName; L.Key = Key; L.Get = Get; L.Tiny = Step * 0.05;
+	if (Set) L.Set = [Set = MoveTemp(Set), Least, Most](double V) { if (FMath::IsFinite(V)) Set(FMath::Clamp(V, Least, Most)); };
 	L.Text = [Get, Digits, U = FString(Unit)] { return AsText(Get(), Digits, U); };
 	L.Change = [this, At, Step, Least, Most](int32 Way)
 	{
@@ -95,7 +99,13 @@ FTuneLine& FTunePage::Choice(const TCHAR* LineName, FName Key, TFunction<TArray<
 {
 	FTuneLine& L = Lines.AddDefaulted_GetRef();
 	L.Name = LineName; L.Key = Key;
-	L.Get = [Get] { return (double)Get(); }; L.Set = [Set](double V) { Set(FMath::RoundToInt(V)); };
+	L.Get = [Get] { return (double)Get(); };
+	if (Set) L.Set = [Options, Set = MoveTemp(Set)](double V)
+	{
+		if (!FMath::IsFinite(V)) return;
+		const int32 N = Options().Num();
+		if (N > 0) Set(FMath::Clamp(FMath::RoundToInt(FMath::Clamp(V, 0.0, double(N - 1))), 0, N - 1));
+	};
 	L.Text = [Options, Get] { const TArray<FString> All = Options(); const int32 I = Get(); return All.IsValidIndex(I) ? All[I] : FString(TEXT("-")); };
 	L.Change = [Options, Get, Set](int32 Way) { if (const int32 N = Options().Num()) Set((Get() + Way + N) % N); };
 	return L;
@@ -105,7 +115,8 @@ FTuneLine& FTunePage::Switch(const TCHAR* LineName, FName Key, TFunction<bool()>
 {
 	FTuneLine& L = Lines.AddDefaulted_GetRef();
 	L.Name = LineName; L.Key = Key; L.bSwitch = true;
-	L.Get = [Get] { return Get() ? 1.0 : 0.0; }; L.Set = [Set](double V) { Set(V > 0.5); };
+	L.Get = [Get] { return Get() ? 1.0 : 0.0; };
+	if (Set) L.Set = [Set = MoveTemp(Set)](double V) { if (FMath::IsFinite(V)) Set(V > 0.5); };
 	L.Text = [Get] { return FString(Get() ? TEXT("On") : TEXT("Off")); };
 	L.Change = [Get, Set](int32) { Set(!Get()); };
 	return L;
@@ -493,28 +504,50 @@ bool UTunePanel::CheckMouse(FString& Said)
 
 void UTunePanel::Load()
 {
-	FString Text;
+	const FString Main = File();
 	TSharedPtr<FJsonObject> Root;
-	if (!FFileHelper::LoadFileToString(Text, *File()) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root) return;
-	const auto Read = [](const TSharedPtr<FJsonObject>& From, TMap<FName, double>& To)
+	for (const FString& Candidate : { Main, Main + TEXT(".new"), Main + TEXT(".copy") })
 	{
-		for (const auto& V : From->Values) { const TSharedPtr<FJsonObject>* One; double N; if (V.Value->TryGetObject(One) && (*One)->TryGetNumberField(TEXT("value"), N)) To.Add(FName(*FString(V.Key)), N); }
+		FString Text;
+		TSharedPtr<FJsonObject> Parsed;
+		if (FFileHelper::LoadFileToString(Text, *Candidate) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Parsed) && Parsed) { Root = Parsed; break; }
+	}
+	if (!Root) return;
+	const auto Read = [](const TSharedPtr<FJsonObject>& From, TMap<FName, double>& To, bool bClampTuning)
+	{
+		for (const auto& V : From->Values)
+		{
+			if (V.Key.IsEmpty() || V.Key.Len() >= NAME_SIZE || !V.Value) continue;
+			const TSharedPtr<FJsonObject>* One = nullptr;
+			double N = 0.0;
+			if (!V.Value->TryGetObject(One) || !One || !(*One) || !(*One)->TryGetNumberField(TEXT("value"), N) || !FMath::IsFinite(N)) continue;
+			const FName Key(*FString(V.Key));
+			if (bClampTuning)
+			{
+				if (const TPair<double, double>* Bounds = TuningBounds.Find(Key)) N = FMath::Clamp(N, Bounds->Key, Bounds->Value);
+				else N = FMath::Clamp(N, -1e6, 1e6);
+			}
+			To.Add(Key, N);
+		}
 	};
 	const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
 	const TSharedPtr<FJsonObject>* One = nullptr;
 	// The first version of this file only knew one setup, called "changed".
-	if (Root->TryGetArrayField(TEXT("setups"), List)) { for (int32 i = 0; i < FMath::Min(List->Num(), 3); ++i) if ((*List)[i]->TryGetObject(One)) Read(*One, Cars.FindOrAdd("Buggy").Of[i]); }
-	else if (Root->TryGetObjectField(TEXT("changed"), One)) Read(*One, Cars.FindOrAdd("Buggy").Of[0]);
-	double Which = 1;
-	Root->TryGetNumberField(TEXT("setup"), Which);
-	Setup = FMath::Clamp(FMath::RoundToInt(Which) - 1, 0, 2);
-	if (Root->TryGetObjectField(TEXT("cars"), One))
+	if (Root->TryGetArrayField(TEXT("setups"), List)) { for (int32 i = 0; i < FMath::Min(List->Num(), 3); ++i) if ((*List)[i] && (*List)[i]->TryGetObject(One) && One && *One) Read(*One, Cars.FindOrAdd("Buggy").Of[i], true); }
+	else if (Root->TryGetObjectField(TEXT("changed"), One) && One && *One) Read(*One, Cars.FindOrAdd("Buggy").Of[0], true);
+	double Which = 1.0;
+	if (!Root->TryGetNumberField(TEXT("setup"), Which) || !FMath::IsFinite(Which)) Which = 1.0;
+	Setup = FMath::Clamp(FMath::RoundToInt(FMath::Clamp(Which, 1.0, 3.0)) - 1, 0, 2);
+	if (Root->TryGetObjectField(TEXT("cars"), One) && One && *One)
 		for (const auto& Pair : (*One)->Values)
+		{
+			if (Pair.Key.IsEmpty() || Pair.Key.Len() >= NAME_SIZE || !Pair.Value) continue;
 			if (const TArray<TSharedPtr<FJsonValue>>* Three = nullptr; Pair.Value->TryGetArray(Three))
-				for (int32 i = 0; i < FMath::Min(Three->Num(), 3); ++i) if (const TSharedPtr<FJsonObject>* Values = nullptr; (*Three)[i]->TryGetObject(Values)) Read(*Values, Cars.FindOrAdd(FName(*FString(Pair.Key))).Of[i]);
+				for (int32 i = 0; i < FMath::Min(Three->Num(), 3); ++i) if (const TSharedPtr<FJsonObject>* Values = nullptr; (*Three)[i] && (*Three)[i]->TryGetObject(Values) && Values && *Values) Read(*Values, Cars.FindOrAdd(FName(*FString(Pair.Key))).Of[i], true);
+		}
 	UseNumbers();
 	TMap<FName, double> Others;
-	if (Root->TryGetObjectField(TEXT("other"), One)) Read(*One, Others);
+	if (Root->TryGetObjectField(TEXT("other"), One) && One && *One) Read(*One, Others, false);
 	for (FTunePage& P : Pages) for (FTuneLine& L : P.Lines) if (!L.bSetup && !L.Key.IsNone() && L.Set) if (const double* V = Others.Find(L.Key)) L.Set(*V);
 }
 
@@ -554,11 +587,19 @@ void UTunePanel::Save()
 	const TSharedRef<FJsonObject> Others = MakeShared<FJsonObject>();
 	for (const FTunePage& P : Pages) for (const FTuneLine& L : P.Lines) if (!L.bSetup && !L.Key.IsNone() && Changed(L)) Others->SetObjectField(L.Key.ToString(), Entry(L, L.Get(), L.Text()));
 	Root->SetObjectField(TEXT("other"), Others);
-	FString Json;
+	FString Json, Back;
 	FJsonSerializer::Serialize(Root, TJsonWriterFactory<>::Create(&Json));
-	// Written beside it first, so a crash in the middle never leaves half a file, which would lose every value.
-	const FString New = File() + TEXT(".new");
-	if (!FFileHelper::SaveStringToFile(Json, *New, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM) || !IFileManager::Get().Move(*File(), *New)) UE_LOG(LogTemp, Error, TEXT("Cannot save %s"), *File());
+	// Written beside it first and read back, so a crash in the middle never leaves half a file, which would lose every value.
+	IFileManager& Files = IFileManager::Get();
+	const FString Main = File(), New = Main + TEXT(".new");
+	if (!FFileHelper::SaveStringToFile(Json, *New, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM) || !FFileHelper::LoadFileToString(Back, *New) || Back != Json)
+	{
+		Files.Delete(*New);
+		UE_LOG(LogTemp, Error, TEXT("Cannot save %s"), *Main);
+		return;
+	}
+	if (!Files.Move(*Main, *New)) { UE_LOG(LogTemp, Error, TEXT("Cannot save %s"), *Main); return; }
+	Files.Copy(*(Main + TEXT(".copy")), *Main);
 }
 
 // ---------------------------------------------------------------- looks
