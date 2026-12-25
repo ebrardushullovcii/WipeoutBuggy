@@ -250,6 +250,18 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 	O->SetNumberField(TEXT("xp"), R.Xp); Put(O, TEXT("xpBank"), R.XpBank);
 	Put(O, TEXT("tank"), R.TankHealth); Put(O, TEXT("tankMax"), R.TankMax);
 	Put(O, TEXT("carHealth"), R.Health); Put(O, TEXT("repairWait"), R.RepairWait());
+	if (!R.MainRoads.IsEmpty())
+	{
+		const TSharedRef<FJsonObject> Mains = MakeShared<FJsonObject>();
+		for (const TPair<int32, int32>& M : R.MainRoads) Mains->SetNumberField(FString::FromInt(M.Key), M.Value);
+		O->SetObjectField(TEXT("mainRoads"), Mains);
+	}
+	if (R.bHaunted)
+	{
+		const TSharedRef<FJsonObject> Where = MakeShared<FJsonObject>();
+		Put(Where, TEXT("x"), R.Haunt.X); Put(Where, TEXT("y"), R.Haunt.Y);
+		O->SetObjectField(TEXT("haunt"), Where);
+	}
 
 	// ---- towers
 	const AFinds* Finds = AFinds::Of(&R);
@@ -428,6 +440,22 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 	R.bEndless = bEndless; // weapons, towers, and finds all look at the wave and whether this is endless
 	R.WaveNow = bEndless ? R.UsualWaves + Whole(O, TEXT("extra"), MostExtra) : Wave;
 	if (bEndless) R.AddExtraWave();
+	if (const TSharedPtr<FJsonObject> Mains = Part(O, TEXT("mainRoads")); Mains && !R.Roads.Roads.IsEmpty())
+	{
+		for (const auto& M : Mains->Values)
+		{
+			if (R.MainRoads.Num() >= 256) break;
+			double V = 0.0;
+			if (!M.Key.IsNumeric() || !M.Value || !M.Value->TryGetNumber(V) || !FMath::IsFinite(V)) continue;
+			const int32 W = FCString::Atoi(*M.Key);
+			if (W >= 1 && W <= 100000) R.MainRoads.Add(W, (int32)FMath::Clamp(FMath::RoundToInt64(V), (int64)0, (int64)(R.Roads.Roads.Num() - 1)));
+		}
+	}
+	if (const TSharedPtr<FJsonObject> Where = Part(O, TEXT("haunt")); Where && Where->HasField(TEXT("x")) && Where->HasField(TEXT("y")))
+	{
+		R.Haunt = FVector2f((float)Num(Where, TEXT("x"), -1000000.0, 1000000.0), (float)Num(Where, TEXT("y"), -1000000.0, 1000000.0));
+		R.bHaunted = true;
+	}
 
 	// ---- the driver, and Kevin's driver of the day
 	if (const FName Who = Word(TEXT("acting")); S.Driver == "Kevin" && Who != "Kevin" && D.Table("drivers").Find(Who)) R.Acting = Who;
