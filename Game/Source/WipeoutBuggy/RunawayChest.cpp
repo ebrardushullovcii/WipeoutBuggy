@@ -66,7 +66,7 @@ void FRunawayChest::ReadBounds(const ARoundGame& Game)
 {
 	bHasBounds = false;
 	if (const UWorld* W = Game.GetWorld())
-		for (TActorIterator<ADriveMap> It(W); It; ++It) { PlayMin = It->PlayMin; PlayMax = It->PlayMax; bHasBounds = true; break; }
+		if (TActorIterator<ADriveMap> It(W); It) { PlayMin = It->PlayMin; PlayMax = It->PlayMax; bHasBounds = true; }
 }
 
 void FRunawayChest::Reset(ARoundGame& Game, FRandomStream& Luck)
