@@ -70,3 +70,5 @@ Found by reading the code at `e6bdd6e` on 23 December 2026. Nobody ran the game 
 - **Freezer, Absolute Zero:** no C++ reads `BossFreezeSeconds`, `BossFreezeEvery` and `BossSmashDamage`, so bosses don't seem to freeze.
 - **Snowmen:** the code loads `/Game/Art/Items/Snowman`, but no import script makes that model, so they're probably invisible.
 - **Favorite grounds:** nothing in the game reads them until the patch in [new-car-code.md](new-car-code.md) is in.
+
+- **What a tower or weapon does must not depend on its model.** The ramp tower threw its coconuts and stunt buggies away when their model wasn't loaded. The harness loads no models, so the tower did no damage in any count until 25 December, and rounds with it were won half as often. Move and show a model only if it is there, and let the hit happen either way. `harness/scenarios/ramp-tower-hits.txt` checks it.
