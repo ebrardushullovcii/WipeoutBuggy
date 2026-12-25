@@ -131,7 +131,7 @@ private:
 		const bool bAsked = AskedFor();
 		if (FMoonTime::On(T))
 		{
-			if (Round().IsOver()) { FMoonTime::Clear(); return; }
+			if (Round().IsOver() || !EffectOn()) { FMoonTime::Clear(); NextMoon = -1.0; return; }
 			Hum("moon_loop", CarAt());
 			if (!bEnding && T >= FMoonTime::Until - EndsEarly) { bEnding = true; Say("moon_ends", CarAt()); }
 			if (T < NextSlow) return;
