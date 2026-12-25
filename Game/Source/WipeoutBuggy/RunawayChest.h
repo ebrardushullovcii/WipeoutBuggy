@@ -96,7 +96,9 @@ private:
 	float Steps = 0.f;
 	int32 Shown = 0;
 	double Drawn = 0.;
-	bool bArt = false;
+	bool bArt = false, bHasBounds = false;
+	FVector PlayMin = FVector::ZeroVector, PlayMax = FVector::ZeroVector;
+	void ReadBounds(const ARoundGame& Game);
 	FRandomStream Dice;
 	FPropMemo BodyMemo, SpillMemo, SandMemo;
 };

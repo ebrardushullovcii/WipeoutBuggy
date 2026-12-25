@@ -3,6 +3,7 @@
 #include "BuggyPawn.h"
 #include "Crowd.h"
 #include "Dom/JsonObject.h"
+#include "EngineUtils.h"
 #include "FxField.h"
 #include "LootField.h"
 #include "MapActors.h"
@@ -61,11 +62,19 @@ namespace RunawayFacts
 }
 using namespace RunawayFacts;
 
+void FRunawayChest::ReadBounds(const ARoundGame& Game)
+{
+	bHasBounds = false;
+	if (const UWorld* W = Game.GetWorld())
+		for (TActorIterator<ADriveMap> It(W); It; ++It) { PlayMin = It->PlayMin; PlayMax = It->PlayMax; bHasBounds = true; break; }
+}
+
 void FRunawayChest::Reset(ARoundGame& Game, FRandomStream& Luck)
 {
 	const bool bHadArt = bArt;
 	*this = FRunawayChest();
 	bArt = bHadArt;
+	ReadBounds(Game);
 	Dice.Initialize(Luck.RandRange(1, 1000000));
 	Later = Dice.RandRange(0, FMath::Max(FMath::RoundToInt(Num(TEXT("RunawayWaves"))) - 1, 0));
 	Skip = Dice.RandRange(0, 1);
@@ -144,6 +153,8 @@ void FRunawayChest::Watch(ARoundGame& Game, TArray<FChest>& Boxes)
 
 bool FRunawayChest::CanStand(ARoundGame& Game, const FVector2f& At, float& Z, float Step) const
 {
+	// Keep 5 m inside the car's playable bounds (same margin as Wildlife, and wider than DigIn's 2.6 m star ring).
+	if (bHasBounds && (At.X < PlayMin.X + 500.f || At.Y < PlayMin.Y + 500.f || At.X > PlayMax.X - 500.f || At.Y > PlayMax.Y - 500.f)) return false;
 	const FWalkGrid& Grid = Game.Crowd()->Grid;
 	float H;
 	if (Grid.IsLoaded())
@@ -442,6 +453,7 @@ void FRunawayChest::Save(FJsonObject& Into) const
 
 void FRunawayChest::Load(ARoundGame& Game, const FJsonObject& O)
 {
+	if (!bHasBounds) ReadBounds(Game);
 	constexpr double Far = 1000000.0;
 	O.TryGetBoolField(TEXT("used"), bUsed);
 	Later = FMath::RoundToInt32(Read(O, TEXT("later"), 0., 1000.)); Skip = FMath::RoundToInt32(Read(O, TEXT("skip"), 0., 10.));
