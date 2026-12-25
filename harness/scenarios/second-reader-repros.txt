@@ -1,0 +1,31 @@
+# Seeded reproducer for the DanceFloor 0.5 s post-cast window bug (PR #364, now live on next):
+# Dropping DanceFloor or toggling Merge effects off during [11.5 s, 12.0 s) still lands the already-pushed
+# bBig fish and triggers The Drop (matching DanceFloor_Kept_On instead of DanceFloor_Drop_At_10s).
+name: Second reader reproducers (DanceFloor 0.5 s post-cast window)
+map: Coast
+difficulty: Medium
+waves: 6-6
+player: idle
+xp: 0
+seconds: 15
+rounds: 1
+seed: 1
+set: rules.NonstopFirstSeconds = 0.5
+set: rules.ChestFirstSecond = 999
+drop: PersonalWave
+place: -115 -33 0
+set: enemies.SurferNoodles.Health = 50000
+wave 6: 35 SurferNoodles in groups of 7 on road 1 from 0 over 10
+weapon: DanceFloor 1
+tower: WaterCannon 0/0 on square 7
+
+[DanceFloor_Drop_At_10s]
+after 10: drop DanceFloor
+
+[DanceFloor_Drop_At_11_7s]
+after 11.7: drop DanceFloor
+
+[DanceFloor_F1Off_At_11_7s]
+after 11.7: f1 Merge effects / All merge effects = 0
+
+[DanceFloor_Kept_On]
