@@ -135,6 +135,27 @@ In the order of how long a friend spends in it. Each part is added here when it'
 3. A rival whose kind isn't in `race_types.csv` would crash the start of a race. The table is the game's own and every rival in it has its kind.
 4. A track without a start grid or with a length of zero would crash. Every imported track has both.
 
+### 5. Menus and signs: read, nothing certain
+
+**Read:** the menus (`MenuScreens`, `MenuContinue`, `MenuRaces`, `MenuSettings`, `MenuPrep`, `MenuResults`, `MenuHats`, `MenuDrivers`, `MenuBook`, `CalmScreen`), the signs while playing (`SignKit`, `RoundScreens`, `RoundController`'s keys, `LootScreen` with `LootField`'s chest, `EndlessScreen`, `DriveHud`) and `BoardingLook`. Left out as agreed: `MenuTest`, `MenuFriends`, `MenuTune`, `MenuTricks` and every F1 page, which are tools.
+
+**Why a menu can't crash, freeze or leave a friend stuck:**
+
+- **Every screen can be left with Esc or B**, and every question has an answer that changes nothing. "Can you see this?" after a picture change puts the old picture back after 10 seconds, and waiting for a key to bind ends after 5.
+- **A button that changes the screen is safe to press.** The list of buttons is built anew on every picture, and a button's action is copied before it runs, so an action that closes its own screen doesn't pull the ground from under itself.
+- **Lists that are counted into are never empty.** A setting without choices is a slider. A PC that names no screen sizes gets 1280×720 and 1920×1080. The five setting tabs are counted into four pages by a fixed rule.
+- **A chest never opens empty.** If there's nothing to deal, the chest gives its full reward and doesn't open. After a merge with nothing more to offer, the screen leaves by itself. "Keep both for now" is always there.
+- **Starting over clears what the signs hold.** Build mode, the pause and the chest are switched off before the round is rebuilt, and a chest step that's left over is thrown away the next frame. A chosen tower is held so that it reads as "none" once the tower is gone.
+- **Upgrades are counted into fixed tables** of two paths and six tiers, and the tier asked for is checked against the tower before it's paid.
+- **The swap screen of endless mode** closes by itself when swapping ends, checks a move or a sale again in the game before it happens, and looks the tower up again afterwards.
+- **A missing font or picture doesn't crash.** The fonts are shipped as loose files and a missing one falls back to the engine's. A missing picture is drawn as a grey box.
+- **The shipped tables fit the code** (checked with a script, not by eye): every super weapon names a weapon and effects that exist, every map has its 35 or 43 squares and 4 roads, and no wave names a fifth road.
+
+**Noticed, harmless** (guesses, none of them changed):
+
+1. A few menu actions use the running round without asking whether there is one. They're only offered while a round runs.
+2. The driving sign with the speed and the boost bar uses the engine's own font, not the game's. It works, it only looks different from the rest.
+
 ## The shortest run that shows memory growth
 
 Only the PC can show it, because the harness never gives memory back. The game already has the tool (`-LoadTest`, see [loading](../loading.md)): it opens a list of levels one after the other, waits on each until everything has arrived, collects garbage, notes the memory and quits. The list just has to go round more than once. Three maps and one race, ten laps, about fifteen minutes:
