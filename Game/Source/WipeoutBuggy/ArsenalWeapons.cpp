@@ -561,7 +561,7 @@ void AArsenal::MoveBoards(float Dt)
 		const FShot W = B.W;
 		const float HitR = W.Radius + 50.f;
 		const FVector2f Seg = Now2 - Prev;
-		const float LenSq = Seg.SizeSquared();
+		const float LenSq = Seg.SizeSquared() < FMath::Square(1500.f) ? Seg.SizeSquared() : 0.f; // further than 15 m in one step is a jump with a rescued car, not a flight
 		TArray<FSurfer*> Hit = LenSq > 1.f ? Near((Prev + Now2) * 0.5f, 0.5f * FMath::Sqrt(LenSq) + HitR, W) : Near(Now2, HitR, W);
 		for (FSurfer* S : Hit)
 		{
@@ -1168,7 +1168,7 @@ void AArsenal::MoveBirds(float Dt)
 		B.Yaw = A + 90.f;
 		const FVector Go = Toward(B.Yaw);
 		const FVector2f Seg = P - Prev;
-		const float LenSq = bHad ? Seg.SizeSquared() : 0.f;
+		const float LenSq = bHad && Seg.SizeSquared() < FMath::Square(1500.f) ? Seg.SizeSquared() : 0.f; // further than 15 m in one step is a jump with a rescued car, not a flight
 		const TArray<FSurfer*> Hit = LenSq > 1.f ? Near((Prev + P) * 0.5f, 0.5f * FMath::Sqrt(LenSq) + Wide, W) : Near(P, Wide, W);
 		for (FSurfer* S : Hit)
 		{

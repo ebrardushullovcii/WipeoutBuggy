@@ -179,7 +179,7 @@ private:
 		const FShot W = C.W;
 		const FVector Go = (C.Step == EStep::Home ? CarAt() - C.At : C.Far - C.From).GetSafeNormal2D();
 		const FVector2f A(float(Prev.X), float(Prev.Y)), B(float(C.At.X), float(C.At.Y)), Seg = B - A;
-		const float HitR = W.Radius + 50.f, LenSq = Seg.SizeSquared();
+		const float HitR = W.Radius + 50.f, LenSq = Seg.SizeSquared() < FMath::Square(1500.f) ? Seg.SizeSquared() : 0.f; // further than 15 m in one step is a jump with a rescued car, not a flight
 		const TArray<FSurfer*> Hit = LenSq > 1.f ? Near(FVector((A.X + B.X) * 0.5f, (A.Y + B.Y) * 0.5f, C.At.Z), 0.5f * FMath::Sqrt(LenSq) + HitR, W) : Near(C.At, HitR, W);
 		for (FSurfer* S : Hit)
 		{
