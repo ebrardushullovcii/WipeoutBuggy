@@ -175,6 +175,22 @@ A game without any shadows looks as if everything floats. So the switch **`SoftS
 - **Not measured yet.** The table is what leaving out the shadows brings. The spots cost a bit of that, the PC has to say how much: `-SpeedTest=crowd_700+merged_crowd+towers_35 -SpeedCompare=SoftSpots`.
 - **To look at it moving:** `.\Compare-Looks.ps1 -Scenes race_saltrush,crowd_700 -Looks 'Ultra; Soft spots: Ultra, SoftSpots=1; Fast + spots: Fast, SoftSpots=1'`
 
+### Cascades for Low and Medium
+
+`DefaultScalability.ini` asks for cascades at Low and Medium shadow quality, but both still get the dearer virtual shadow maps, because `DefaultEngine.ini` is stronger. So the numbers for Low and Medium so far are with virtual ones.
+
+**The switch `LowCascades`** (F1 > Light & shadows, "Low and Medium: cheaper cascaded shadows", off at first) gives them what the file asks for: one cascade of 512 at Low and two of 1024 at Medium, which reach half as far and 70% as far as usual. High and Ultra get the virtual ones back, and Fast mode keeps its own choice. The change comes one picture after the quality changes. Unreal builds the drawing data of everything anew for it, as it does when Fast mode is switched, so that one picture is long.
+
+**Not measured yet,** and nobody has seen it on a screen. On the PC:
+
+```
+-SpeedTest=crowd_700+merged_crowd+towers_35 -SpeedCompare=Try "-SpeedTry=LowNow:sg.ShadowQuality=0;LowCascaded:sg.ShadowQuality=0|r.Shadow.Virtual.Enable=0;MediumNow:sg.ShadowQuality=1;MediumCascaded:sg.ShadowQuality=1|r.Shadow.Virtual.Enable=0"
+```
+
+Each one is compared with the quality the game has. What the switch saves is the difference between `LowNow` and `LowCascaded`, and the same for Medium. `-SpeedOn=Preset=3` doesn't work together with a comparison, because every comparison first puts all switches back. Don't set `sg.ShadowQuality` with `-ExecCmds` either: Unreal saves it, and every later test then runs at Low.
+
+Look at how sharp the shadows under the car and the surfers are, and at where far shadows end.
+
 ## The drawing thread waits for the card
 
 Unreal asks the card which things were hidden and, by default, reads the answer in the very next picture. If the card is behind, the thread stands still. What the engine's source and others say:

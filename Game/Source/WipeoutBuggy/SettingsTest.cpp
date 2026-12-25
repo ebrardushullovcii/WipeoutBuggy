@@ -1,10 +1,10 @@
-// -SettingsTest: do Fast mode, the speed switches, sun shadows and soft spots give every engine setting back, in any order?
+// -SettingsTest: do Fast mode, the speed switches, sun shadows, soft spots and the cascades for low quality give every engine setting back, in any order?
 //
 // They share settings (FSharedSettings). This switches them on and off in the orders that used to leave settings wrong, all in one
 // game and one after the other, so each order also starts from what the one before left. After each it compares every "r.", "wb.",
 // "foliage." and "grass." setting and every switch with the fresh start, and names what differs.
 //
-//   <level> -game -SettingsTest [-nullrhi]     "SettingsTest: all 19 checks clean" and exit code 0, or the settings that differ and exit code 1
+//   <level> -game -SettingsTest [-nullrhi]     "SettingsTest: all 32 checks clean" and exit code 0, or the settings that differ and exit code 1
 //
 // It needs no picture. To add an order, add a line to Orders below.
 #include "CoreMinimal.h"
@@ -16,6 +16,7 @@
 #include "Misc/CoreDelegates.h"
 #include "Misc/DelayedAutoRegister.h"
 #include "Misc/Parse.h"
+#include "QualityShadows.h"
 #include "SharedSettings.h"
 #include "SpeedSwitches.h"
 #include "SunShadows.h"
@@ -72,10 +73,26 @@ namespace SettingsTestLocal
 	/** F1's "OPT ALL". */
 	static void OptAll(bool bOn) { Switch("AllOpts", bOn ? 0 : 1); }
 	static void Soft(bool bOn) { Switch("SoftSpots", bOn ? 1 : 0); }
+	/** The quality preset. 0 is the player's own, 3 is Low. The kind of shadow follows in the next picture, and here at once. */
+	static void Preset(int32 Choice) { Switch("Preset", Choice); FQualityShadows::Refresh(); }
+	static void LowCascades(bool bOn) { Switch("LowCascades", bOn ? 1 : 0); }
+
+	/** Is it this kind of shadow now? 0 is cascades, 1 the virtual ones. */
+	static void Kind(const TCHAR* What, int32 Should)
+	{
+		FQualityShadows::Refresh();
+		const IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Shadow.Virtual.Enable"));
+		const int32 Is = Var ? Var->GetInt() : -1;
+		++Checks;
+		if (Is != Should) { ++Failed; UE_LOG(LogTemp, Error, TEXT("SettingsTest: %s: r.Shadow.Virtual.Enable is %d, should be %d"), What, Is, Should); }
+		else { UE_LOG(LogTemp, Display, TEXT("SettingsTest: %s: clean"), What); }
+	}
 
 	static void Run()
 	{
 		if (FFastMode::IsEnabled()) UE_LOG(LogTemp, Warning, TEXT("SettingsTest: Fast mode is on at the start, so the start isn't the player's own settings"));
+		if (const IConsoleVariable* Quality = IConsoleManager::Get().FindConsoleVariable(TEXT("sg.ShadowQuality")); Quality && Quality->GetInt() < 2)
+			UE_LOG(LogTemp, Warning, TEXT("SettingsTest: this computer's own shadow quality is Low or Medium, so the checks of the cascades fail. Set it to High or Ultra first"));
 		const FSnap Start = Take();
 
 		// What each gives alone, for the orders that stop halfway.
@@ -102,6 +119,31 @@ namespace SettingsTestLocal
 			{ TEXT("Fast on, soft spots on, Fast off, soft spots off"), [] { Fast(true); Soft(true); Fast(false); Soft(false); } },
 			{ TEXT("quality preset Low, back to the player's own"), [] { Switch("Preset", 3); Switch("Preset", 0); } },
 			{ TEXT("quality preset Low, Fast on, preset back, Fast off"), [] { Switch("Preset", 3); Fast(true); Switch("Preset", 0); Fast(false); } },
+			{ TEXT("cascades for Low on, Low, Medium, High, Low, back to the player's own, off"), []
+				{
+					Preset(3); Kind(TEXT("Low without the switch: virtual shadows, as before"), 1);
+					LowCascades(true); Kind(TEXT("Low with the switch: cascades"), 0);
+					Preset(2); Kind(TEXT("Medium with the switch: cascades"), 0);
+					Preset(1); Kind(TEXT("High with the switch: virtual shadows are back"), 1);
+					Preset(3); Kind(TEXT("Low again: cascades"), 0);
+					Preset(0); LowCascades(false);
+				} },
+			{ TEXT("cascades for Low on, Low, Fast on, Fast off, back, off"), []
+				{
+					const int32 Own = FFastMode::ShadowPreset;
+					Preset(3); LowCascades(true);
+					FFastMode::ShadowPreset = 4; Fast(true); Kind(TEXT("Fast mode with virtual shadows at Low: they stay virtual"), 1);
+					Fast(false); Kind(TEXT("Fast mode off at Low: cascades again"), 0);
+					FFastMode::ShadowPreset = Own;
+					LowCascades(false); Kind(TEXT("the switch off at Low: virtual shadows are back"), 1);
+					Preset(0);
+				} },
+			{ TEXT("cascades for Low on, Low, sun shadows on, sun shadows off, back, off"), []
+				{
+					Preset(3); LowCascades(true); Sun(true); Preset(0); Kind(TEXT("sun shadows keep their cascades at the player's own quality"), 0);
+					Sun(false); Kind(TEXT("sun shadows off: virtual shadows are back"), 1);
+					LowCascades(false);
+				} },
 		};
 		for (const FOrder& Order : Orders)
 		{

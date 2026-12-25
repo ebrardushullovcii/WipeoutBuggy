@@ -11,6 +11,7 @@
 #include "Misc/CoreDelegates.h"
 #include "Misc/DelayedAutoRegister.h"
 #include "Misc/Parse.h"
+#include "QualityShadows.h"
 #include "SceneryCasters.h"
 #include "SoftSpots.h"
 #include "SpeedSwitches.h"
@@ -122,6 +123,9 @@ namespace LightShadows
 			[] { return TArray<FString>{ TEXT("Off (virtual shadow maps)"), TEXT("On (keep what stands still)") }; },
 			[] { return FSunShadows::bKeepStill ? 1 : 0; },
 			[](int32 ChoiceIdx) { FSunShadows::SetKeepStill(ChoiceIdx == 1); }).Starts(0).EveryCar();
+
+		P.Switch(TEXT("Low and Medium: cheaper cascaded shadows"), "LightLowCascades",
+			[] { return FQualityShadows::bOn; }, [](bool bOn) { FQualityShadows::Set(bOn); }).Starts(0).EveryCar();
 
 		P.Choice(TEXT("Kept shadows: method"), "LightShadowMethod",
 			[] { return TArray<FString>{ TEXT("Auto (in turns)"), TEXT("In turns (split dynamic)"), TEXT("In turns (combined, water-safe)"), TEXT("Keep static (CSMCaching)"), TEXT("Plain cascades") }; },
