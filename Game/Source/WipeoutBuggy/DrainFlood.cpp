@@ -17,6 +17,7 @@ double FDrainFlood::Strength = 100, FDrainFlood::ForTheLast = 30, FDrainFlood::L
 bool FDrainFlood::bFloats = true;
 FCriticalSection FDrainFlood::Guard;
 TMap<const AActor*, FDrainFlood::FCurrent> FDrainFlood::Currents;
+double FDrainFlood::PushLimit = 104;
 TWeakObjectPtr<AStaticMeshActor> FDrainFlood::Arch;
 FTransform FDrainFlood::Home;
 double FDrainFlood::Moored = 0, FDrainFlood::At = 0, FDrainFlood::Shown = 0;
@@ -36,11 +37,18 @@ namespace DrainShape
 	}
 }
 
+void FDrainFlood::SetLimit(double To)
+{
+	Limit = To;
+	FScopeLock Lock(&Guard);
+	PushLimit = To;
+}
+
 FVector FDrainFlood::Push(const AActor* Car, const FVector& Velocity)
 {
 	FScopeLock Lock(&Guard);
 	const FCurrent* C = Currents.Find(Car);
-	return C ? C->Way * (DrainRules::Push(C->Extra, (Velocity | C->Way) * 0.01, Limit / 3.6) * 100.0) : FVector::ZeroVector;
+	return C ? C->Way * (DrainRules::Push(C->Extra, (Velocity | C->Way) * 0.01, PushLimit / 3.6) * 100.0) : FVector::ZeroVector;
 }
 
 bool FDrainFlood::Wets(const AActor* Car)
@@ -181,6 +189,7 @@ void FDrainFlood::Tick(UWorld* World, float Dt)
 		}
 		FScopeLock Lock(&Guard);
 		Currents = MoveTemp(Next);
+		PushLimit = Limit;
 	}
 
 	// ---- The finish line. It's the fourth thing in the drop collection, after the three loads
@@ -226,7 +235,7 @@ static FTunePageMaker DrainPage(TEXT("Down the Drain"), 39, [](FTunePage& P, UTu
 	};
 	Line(TEXT("How hard the flood pushes"), TEXT("%"), "DrainPush", 10, 0, 200, FDrainFlood::Strength);
 	Line(TEXT("Extra push for whoever is last"), TEXT("%"), "DrainLast", 10, 0, 150, FDrainFlood::ForTheLast);
-	Line(TEXT("The flood stops pushing at"), TEXT("km/h"), "DrainLimit", 2, 60, 130, FDrainFlood::Limit);
+	P.Number(TEXT("The flood stops pushing at"), TEXT("km/h"), "DrainLimit", 2, 60, 130, 0, [] { return FDrainFlood::Limit; }, [](double New) { FDrainFlood::SetLimit(New); }).Starts(FDrainFlood::Limit).EveryCar();
 	P.Switch(TEXT("The finish line floats away"), "DrainFloats", [] { return FDrainFlood::bFloats; }, [](bool b) { FDrainFlood::bFloats = b; });
 	Line(TEXT("How far ahead of you it stays"), TEXT("m"), "DrainLead", 5, 20, 200, FDrainFlood::Lead);
 	P.Action(TEXT("Let the finish go now"), [] { FDrainFlood::LetGo(); }, [] { return FDrainFlood::FinishText(); });

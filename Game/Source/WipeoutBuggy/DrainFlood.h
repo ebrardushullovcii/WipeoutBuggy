@@ -20,6 +20,8 @@ public:
 	/** In percent, except the limit (km/h) and the lead (m). */
 	static double Strength, ForTheLast, Limit, Lead;
 	static bool bFloats;
+	/** Updates Limit and the physics-thread copy under Guard. */
+	static void SetLimit(double To);
 
 	/** How the water looks, in percent: how fast it runs, how white and how rough it is, and how fast the drain's toys go round. */
 	static double Speed, Whites, Ripple, Spin;
@@ -42,6 +44,7 @@ private:
 	struct FCurrent { FVector Way = FVector::ZeroVector; float Extra = 0.f; };
 	static FCriticalSection Guard;
 	static TMap<const AActor*, FCurrent> Currents;
+	static double PushLimit;
 	static TWeakObjectPtr<AStaticMeshActor> Arch;
 	static FTransform Home;
 	static double Moored, At, Shown;
