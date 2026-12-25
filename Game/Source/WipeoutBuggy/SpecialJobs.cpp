@@ -180,16 +180,16 @@ float FSpecialEnemies::Armour(const FSurfer& S) const { return Dress->Outfits.Fi
 void FSpecialEnemies::TakeOffWashed()
 {
 	if (Dress->Outfits.IsEmpty()) return;
-	TSet<int32> Keep;
-	for (FSurfer& S : Crowd->Surfers)
+	for (auto It = Dress->Outfits.CreateIterator(); It; ++It)
 	{
-		if (!Dress->Outfits.Contains(S.Id)) continue;
-		if (!S.bWashed) { Keep.Add(S.Id); continue; }
+		FSurfer* S = Crowd->Find(It->Key, true);
+		if (!S) { It.RemoveCurrent(); continue; }
+		if (!S->bWashed) continue;
 		// It floats away, and what it was good for goes with it.
-		S.Health = FMath::Min(S.Health, S.MaxHealth);
-		Round->FoamPuff(S.Pos + FVector(0, 0, 120), 0.8f);
+		S->Health = FMath::Min(S->Health, S->MaxHealth);
+		Round->FoamPuff(S->Pos + FVector(0, 0, 120), 0.8f);
+		It.RemoveCurrent();
 	}
-	for (auto It = Dress->Outfits.CreateIterator(); It; ++It) if (!Keep.Contains(It->Key)) It.RemoveCurrent();
 }
 
 bool FSpecialEnemies::MoveHelper(FSurfer& S, FJob& J, float Dt, const FVector2f& Away)
