@@ -1,4 +1,5 @@
 // The "Loading & memory" page of the F1 menu: how long this level took, what came for the round and what lies in memory now.
+#include "FreshShadows.h"
 #include "HAL/PlatformMemory.h"
 #include "LoadBook.h"
 #include "RoundArt.h"
@@ -30,6 +31,7 @@ namespace LoadPage
 		P.Switch(TEXT("The loading screen stays until the pictures run smoothly"), "SettleOn", [] { return FSettle::bOn; }, [](bool b) { FSettle::bOn = b; }).EveryCar();
 		P.Number(TEXT("So long without a picture over 33 ms"), TEXT(" s"), "SettleSmooth", .05, 0, 2, 2, [] { return double(FSettle::SmoothFor); }, [](double V) { FSettle::SmoothFor = float(V); }).EveryCar();
 		P.Number(TEXT("But never longer than"), TEXT(" s"), "SettleMost", .25, 0, 5, 2, [] { return double(FSettle::Most); }, [](double V) { FSettle::Most = float(V); }).EveryCar();
+		P.Switch(TEXT("Behind it, shadows are drawn afresh once the level has swapped its pieces"), "FreshShadowsAtStart", [] { return FFreshShadows::bAtStart; }, [](bool b) { FFreshShadows::bAtStart = b; }).EveryCar();
 
 		const auto Show = [&P](const TCHAR* Name, const TCHAR* Unit, int32 Digits, TFunction<double()> Get) { P.Number(Name, Unit, NAME_None, 1, 0, 1e6, Digits, MoveTemp(Get), [](double) {}).OnlyShown(); };
 		Show(TEXT("This level opened in"), TEXT(" s"), 1, [] { return FLoadBook::Now().Open / 1000.0; });
