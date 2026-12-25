@@ -22,4 +22,10 @@ public:
 	static bool ComesOn();
 	/** For F1: what Windows is told right now. */
 	static FString Summary();
+
+	/** Keep shader precompile and background pools at lowest priority while Windows runs the game above normal (never touches loading/IO). Off at first. */
+	static void SetCalmPools(bool bOn);
+	static bool IsCalmPoolsOn();
+	/** For F1: how many background pool threads are currently held at lowest priority. */
+	static FString PoolsSummary();
 };

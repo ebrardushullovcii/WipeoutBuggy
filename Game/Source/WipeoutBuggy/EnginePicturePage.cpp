@@ -164,6 +164,16 @@ namespace EnginePicture
 				for (FSpeedSwitch& Sw : FSpeedSwitches::All()) if (Sw.Key == "GameFirst") Sw.Now = bOn == FGameFirst::ComesOn() ? 0 : bOn ? 1 : 2;
 			}).EveryCar();
 		P.Action(TEXT("The game's priority in Windows right now"), nullptr, [] { return FGameFirst::Summary(); });
+		P.Switch(TEXT("Keep shader and background pools at lowest priority while game goes first"), "EngCalmPools",
+			[] { return FGameFirst::IsCalmPoolsOn(); },
+			[](bool bOn)
+			{
+				if (bOn == FGameFirst::IsCalmPoolsOn()) return;
+				FGameFirst::SetCalmPools(bOn);
+				// Keep the matching line on "What costs speed" in sync so both pages, saved values, and ResetAll agree.
+				for (FSpeedSwitch& Sw : FSpeedSwitches::All()) if (Sw.Key == "CalmPools") Sw.Now = bOn ? 1 : 0;
+			}).EveryCar();
+		P.Action(TEXT("Shader and background pools held at lowest right now"), nullptr, [] { return FGameFirst::PoolsSummary(); });
 
 		P.Choice(TEXT("HZB occlusion culling"), "EngHzbOcc",
 			[] { return TArray<FString>{ TEXT("Hardware queries (0)"), TEXT("HZB (1)") }; },
