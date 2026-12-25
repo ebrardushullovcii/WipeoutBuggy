@@ -29,13 +29,13 @@ const FSettingRow* SMenuScreens::RowHere() const
 	return Id.StartsWith(TEXT("Row_")) ? FGameSettings::Get().Row(FName(*Id.RightChop(4))) : nullptr;
 }
 
-void SMenuScreens::OpenSettings()
+void SMenuScreens::OpenSettings(int32 Tab, FName By)
 {
 	Sound(TEXT("ui_click"), 3);
 	const EMenu Was = Page;
 	Open(EMenu::Settings);
 	From = Was;
-	Tabs = 0;
+	Tabs = Tab; SettingsBy = By;
 	Spots.Focus(NAME_None);
 }
 
@@ -43,7 +43,7 @@ void SMenuScreens::LeaveSettings()
 {
 	Sound(TEXT("ui_back"), 2);
 	Open(From);
-	Spots.Focus("Settings");
+	Spots.Focus(SettingsBy);
 }
 
 namespace

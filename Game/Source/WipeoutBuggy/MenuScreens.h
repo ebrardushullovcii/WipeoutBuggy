@@ -42,6 +42,8 @@ public:
 	static inline EMenu FirstPage = EMenu::Title;
 	/** The race somebody just came from, so its card is up when the map page opens. */
 	static inline FName LastRace;
+	/** How long the result is up before it takes a press, as long as a chest: somebody still boosting must not skip it. F1, First hour. */
+	static inline float ResultWait = .95f;
 
 	SLATE_BEGIN_ARGS(SMenuScreens) {}
 	SLATE_END_ARGS()
@@ -174,7 +176,8 @@ private:
 	void Preview(Sign::FPainter& P, const FSettingRow* Row);
 	void PadPicture(const Sign::FPainter& P, FVector2f At, float Width, const TCHAR* Lit) const;
 	void Keyboard(const Sign::FPainter& P, FVector2f At, const FString& Lit) const;
-	void OpenSettings();
+	/** Which page of the settings, and the button that opened them: the duck sits there again afterwards. */
+	void OpenSettings(int32 Tab = 0, FName By = "Settings");
 	void LeaveSettings();
 	void Change(const FSettingRow& Row, int32 Way);
 	void Put(const FSettingRow& Row, int32 To);
@@ -230,7 +233,8 @@ private:
 	float W = 1920, H = 1080, Fit = 1, Dt = 0;
 	double Now = 0, PageAt = 0;
 	FKey StepKey; // the direction key pressed on this page: only that one may repeat
-	bool ResultReady() const { return Now - PageAt >= (Last.bWon ? .76 : .5); }
+	/** Not before the buttons are there (0.5 or 0.76 s), and not before ResultWait. */
+	bool ResultReady() const { return Now - PageAt >= FMath::Max(ResultWait, Last.bWon ? .76f : .5f); }
 	EMenu Page = EMenu::None, From = EMenu::Title;
 	/** A question is open: what lies under it can be seen but not pressed. */
 	bool bUnder = false;
@@ -293,6 +297,7 @@ private:
 
 	// settings
 	int32 Tabs = 0;
+	FName SettingsBy = "Settings";
 	bool bDragging = false, bListening = false, bListenPad = false;
 	EAct ListenFor = EAct::Boost;
 	double ListenAt = 0;

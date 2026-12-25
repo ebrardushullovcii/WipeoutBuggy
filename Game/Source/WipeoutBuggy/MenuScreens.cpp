@@ -169,6 +169,8 @@ bool SMenuScreens::Press(const FKey& K, bool bRepeat)
 	// A key that is held repeats, and only walks the duck when it was pressed on this page. A steering key held since the round must not.
 	if (!Way.IsZero()) { if (!bRepeat) StepKey = K; if (!bRepeat || K == StepKey) Step(Way); return true; }
 	if (bRepeat || bGoing) return true;
+	// The result opens by itself. For a moment a press still belongs to the round, and nobody should skip a result they haven't seen.
+	if (Page == EMenu::Result && !bAsking && !ResultReady()) return true;
 	if (K == EKeys::LeftMouseButton) { Click(); return true; }
 	const bool bBack = K == EKeys::Escape || K == EKeys::Gamepad_FaceButton_Right || K == EKeys::RightMouseButton, bGo = K == EKeys::Enter || K == EKeys::SpaceBar || K == EKeys::Gamepad_FaceButton_Bottom;
 	// "Your gamepad is gone" says any button goes on, so every button of a gamepad does, not only A and B.
@@ -207,8 +209,6 @@ bool SMenuScreens::Press(const FKey& K, bool bRepeat)
 		if (bBack) { Spots.Focus("Later"); if (Spots.Is("Later")) Spots.Act(); return true; }
 		break;
 	case EMenu::Result:
-		// It opens by itself. Until its buttons are there, a press still belongs to the round: B is drifting and would lead to the main menu.
-		if (!ResultReady()) return true;
 		if (bBack) { Open(EMenu::Title); return true; }
 		if (K == EKeys::One) { Spots.Focus("First"); Spots.Act(); return true; }
 		if (K == EKeys::Two || K == EKeys::Gamepad_FaceButton_Left) { Spots.Focus("Second"); Spots.Act(); return true; }
