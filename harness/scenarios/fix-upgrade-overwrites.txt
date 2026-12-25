@@ -1,0 +1,57 @@
+# Every tower build whose numbers change when "Upgrades never undo a better one" is on, each one with the F1 switch off and on.
+# From pull request 428. Run with: python3 harness/harness.py run harness/scenarios/fix-upgrade-overwrites.txt
+# Coast on Medium at 120 pictures a second, an idle car beside the tank, four crowds of 16 walking past square 11.
+name: Upgrades that undid a better one, before and after
+map: Coast
+difficulty: Medium
+fps: 120
+player: idle
+xp: 0
+drop: PersonalWave
+place: 32 96 0
+rounds: 12
+seed: 1
+waves: 6-6
+seconds: 42
+set: rules.NonstopFirstSeconds = 0.5
+wave 6: 1 Surfer in groups of 1 on road 1 from 99 over 1
+in wave 6 after 0.5: enemies 16 SurferNoodles on road 1 at 212 health 2.0
+in wave 6 after 10.5: enemies 16 SurferNoodles on road 1 at 212 health 2.0
+in wave 6 after 20.5: enemies 16 SurferNoodles on road 1 at 212 health 2.0
+in wave 6 after 30.5: enemies 16 SurferNoodles on road 1 at 212 health 2.0
+
+# Max Volume: tier 6 of the second path set the tapes' damage back from 0.75 to 0.65.
+[MaxVolume 0/6, off]
+f1: Round / Upgrades never undo a better one of the other path or a lower tier = off
+tower: WaterCannon 0/0 on square 11
+tower: MaxVolume 0/6 on square 12
+[MaxVolume 0/6, on]
+tower: WaterCannon 0/0 on square 11
+tower: MaxVolume 0/6 on square 12
+
+# Tank Topps: the second path set the squad's size, its time and the time between shots back to what the first path had already bettered.
+[ShirtCannon 2/3, off]
+f1: Round / Upgrades never undo a better one of the other path or a lower tier = off
+tower: ShirtCannon 2/3 on square 11
+[ShirtCannon 2/3, on]
+tower: ShirtCannon 2/3 on square 11
+[ShirtCannon 6/2, off]
+f1: Round / Upgrades never undo a better one of the other path or a lower tier = off
+tower: ShirtCannon 6/2 on square 11
+[ShirtCannon 6/2, on]
+tower: ShirtCannon 6/2 on square 11
+[ShirtCannon 2/6, off]
+f1: Round / Upgrades never undo a better one of the other path or a lower tier = off
+tower: ShirtCannon 2/6 on square 11
+[ShirtCannon 2/6, on]
+tower: ShirtCannon 2/6 on square 11
+
+# The Lightning Tower's one huge bolt is a switch, not a worse number: it stays one bolt with the switch on too.
+[LightningTower 2/6, off]
+f1: Round / Upgrades never undo a better one of the other path or a lower tier = off
+tower: LightningTower 2/6 on square 11
+[LightningTower 2/6, on]
+tower: LightningTower 2/6 on square 11
+
+# The builds that only endless allows (Tank Topps and Whirlpool with both paths past tier 2) are in the mechanics test
+# "upgrades_better_value_wins" with their numbers. A scenario caps a tower at what a normal round allows.
