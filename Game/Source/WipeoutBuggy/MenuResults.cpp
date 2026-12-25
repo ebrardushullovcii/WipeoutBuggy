@@ -396,12 +396,17 @@ void SMenuScreens::ResultLost(FPainter& P)
 	L += 84;
 	// What the points are good for, so the next round starts in your head right here.
 	S.Fill({ 50, L }, { 760, 116 }, Ink, 12);
+	// A new start that keeps losing above Easy is told, as one of the choices, that Easy is one click away. See FirstHour.h.
+	const bool bEasy = Me().OffersEasy() && Last.Difficulty != "Easy";
+	const float EasyAt = L;
+	if (bEasy) Me().SawEasyTip();
 	const bool bTip = !Offer.Level || Pay.Points == 0;
 	S.Image(bTip ? (bCar ? TEXT("driver-tina-torque") : TEXT("enemy-surfer")) : *(FString(TEXT("part-")) + Offer.Part.ToString().ToLower()), { 66, L + 16 }, { 84, 84 });
 	const FString Tip = !bTip && Can > 0 ? FString::Printf(TEXT("You can afford %s %d in the garage."), *Offer.Part.ToString(), Offer.Level)
 		: !bTip ? FString::Printf(TEXT("%s more points buy %s %d in the garage."), *Number(Offer.Cost - Me().Points()), *Offer.Part.ToString(), Offer.Level)
 		: bCar ? FString(TEXT("Drive through the tank's garage to fix your car, even mid-wave.")) : FString(TEXT("When a new road opens, keep some XP for a tower there."));
-	S.Wrapped(Tip, { 170, L + 22 }, 620, EFont::Bold, 28);
+	if (bEasy) S.Wrapped(FFirstHour::TipText(), { 170, L + 24 }, 356, EFont::Bold, 24);
+	else S.Wrapped(Tip, { 170, L + 22 }, 620, EFont::Bold, 28);
 	L += 182; // room for the duck
 	const struct { FName Id; FString Text; EPlate Kind; float X, Wide; TFunction<void()> Act; } Row[3] = {
 		{ "First", TEXT("Try again"), EPlate::Mustard, 50, 262, [this] { StartRound(); } },
@@ -412,4 +417,6 @@ void SMenuScreens::ResultLost(FPainter& P)
 	const FPainter Small = P.Group({ 0, 0 }, { W, H }, More ? .85f : 1.f, 0.f, { 1, 1 });
 	{ FPainter G = Small; Found(G, { W - 576, 884 }, false); P.Layer = G.Layer; }
 	for (const auto& B : Row) Button(P, B.Id, B.Kind, At + FVector2f(B.X, L), { B.Wide, 92 }, B.Text, 27, B.Act);
+	// One click starts the same round on Easy. "Try again" stays the button Enter presses, and the difficulty stays as picked for anybody who doesn't take it.
+	if (bEasy) Button(P, "Easy", EPlate::Teal, At + FVector2f(546, EasyAt + 14), { 252, 88 }, TEXT("Try it on Easy"), 27, [this] { Pick.Difficulty = "Easy"; StartRound(); });
 }

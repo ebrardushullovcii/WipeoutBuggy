@@ -9,6 +9,7 @@ Somebody new gets almost nothing in their first hour today. With this switched o
 1. **A short first round.** Five waves on the coast that end with the surf van, about four minutes of fighting. It pays garage points and brings the first new tower.
 2. **Something new after each of the first two rounds,** also when they're lost.
 3. **New towers a few at a time.** At most two towers or tower spots after one round, and the rest after the next rounds, instead of four to seven things on one screen.
+4. **A tip that Easy is one click away,** for somebody who keeps losing on Medium or Hard.
 
 **It's one switch, and it's off:** `FirstHour` in `data/rules.csv`, or the first line of the F1 page **First hour**.
 
@@ -82,6 +83,17 @@ Later bursts get spread the same way. The win that brings four stars' worth toda
 - **Drivers aren't touched.** They come from what a player does, and have their own screen.
 - On the map's card, "2 more for the ramp tower" becomes "Next round: the ramp tower" when it's earned and waiting. The locked tiles still say how many stars a tower takes.
 
+### The tip that Easy is one click away
+
+Added on the lead agent's word after the first hour was played before and after ([the numbers](#what-a-new-player-notices) are older): on Medium, a new buggy didn't win the coast once in 8 rounds, and after the two rounds that always bring something every loss was empty again.
+
+- **Who gets it:** a new start that has just lost its second whole round in a row on Medium or Hard, and has never won a whole round. The short first round doesn't count either way. A round on Easy starts the count again.
+- **What it is:** on the page after the lost round, the box above the buttons says "Same map, far fewer and weaker surfers. Come back any time." and has a button, **Try it on Easy**. One click starts the same map on Easy.
+- **What it isn't:** nothing changes for somebody who doesn't take it. "Try again" is still the button Enter presses, and Medium stays picked.
+- **How often:** at most twice in one save (`FirstHourEasyTips`), the second time after two more losses, and never after a first win. It only counts once the page has shown it, so a round that was left doesn't use one up.
+- **Is the text true?** `data/difficulties.csv`: Easy has half the surfers of Medium (0.5 against 1), and each has about a ninth of the health and a seventh of the damage. The map and its 30 waves are the same. The difficulty page is always there. Against Hard it's 42% of the surfers (0.5 against 1.2), which is why the text says "far fewer" and not "half as many". The words are the lead agent's, and a test holds them against the table for Medium and for Hard. **What the text leaves out:** Easy pays a third fewer garage points than Medium (×1 against ×1.5), and a win on Easy is one star where Medium gives two.
+- In the file it's `easyTips` and `lostInRow` inside `firstHour`, so only a new start's file ever has them.
+
 ### The first car keeps its price
 
 The first version of this gave a new start its first car at half price. That rule is gone, on the lead agent's word: the motorcycle comes into the garage soon at 1,200 points (the lawnmower at 1,500, the bumper car at 2,100), and with it a new start has a first car within 90 minutes anyway. One rule less, and the garage's prices stay honest.
@@ -110,6 +122,9 @@ A test holds the first and the third line (`first_car_in_time`). **Until the mot
 | A race that opens is one of them | Off |
 | First rounds that always bring something, also lost ones | 2 |
 | The short first round comes until it's won, at most | 2 times |
+| The tip about Easy comes after rounds lost in a row | 2 rounds. 0 is never |
+| The tip about Easy comes in one save, at most | 2 times |
+| The next lost round shows the tip about Easy | Shows it once after the next lost round on Medium or Hard, on any save, without counting it. Also says how often this save has seen it |
 
 **To try all of it** without touching your own save, start the game with `-ProfileDir=` and an empty folder, and switch it on there.
 
@@ -124,3 +139,4 @@ A test holds the first and the third line (`first_car_in_time`). **Until the mot
 
 1. Whether to switch it on.
 2. Whether the short round should also skip the menus, like [first-round.md](first-round.md) suggests.
+3. Whether the tip about Easy should say that Easy pays fewer points.

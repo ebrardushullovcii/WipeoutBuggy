@@ -108,6 +108,7 @@ void UProfile::ReadAll()
 	{
 		const TSharedPtr<FJsonObject> Start = Look(Raw, TEXT("firstHour"));
 		bGentle = Start.IsValid(); bShortDone = false; ShortPlayed = Whole(Start, TEXT("shortRounds"), 1000); GivenNow = 0;
+		LostInRow = Whole(Start, TEXT("lostInRow"), 1000); TipsSeen = Whole(Start, TEXT("easyTips"), 1000); bTipNow = bTipOwed = false;
 		if (Start) Start->TryGetBoolField(TEXT("shortRoundDone"), bShortDone);
 	}
 	Adopt();
@@ -175,7 +176,7 @@ void UProfile::Save()
 	L->SetStringField(TEXT("map"), Choice.Map.ToString()); L->SetStringField(TEXT("difficulty"), Choice.Difficulty.ToString()); L->SetStringField(TEXT("driver"), Choice.Driver.ToString()); L->SetStringField(TEXT("car"), Choice.Car.ToString());
 	List(L, TEXT("towers"), Choice.Towers, false); // their order is their number key
 	// Only a new start has this. Every other file stays as it always was.
-	if (bGentle) { const TSharedRef<FJsonObject> Start = Child(Root, TEXT("firstHour")); Start->SetBoolField(TEXT("shortRoundDone"), bShortDone); Start->SetNumberField(TEXT("shortRounds"), ShortPlayed); }
+	if (bGentle) { const TSharedRef<FJsonObject> Start = Child(Root, TEXT("firstHour")); Start->SetBoolField(TEXT("shortRoundDone"), bShortDone); Start->SetNumberField(TEXT("shortRounds"), ShortPlayed); if (LostInRow) Start->SetNumberField(TEXT("lostInRow"), LostInRow); else Start->RemoveField(TEXT("lostInRow")); if (TipsSeen) Start->SetNumberField(TEXT("easyTips"), TipsSeen); else Start->RemoveField(TEXT("easyTips")); }
 	else Root->RemoveField(TEXT("firstHour"));
 	bUnsaved = !File->Save(Root);
 	SinceTry = 0.f;
@@ -388,7 +389,7 @@ int32 UProfile::PointsFor(const FRoundResult& R, bool bFirstWin)
 FPay UProfile::FinishRound(const FRoundResult& R)
 {
 	Adopt(); Settle();
-	GivenNow = 0;
+	GivenNow = 0; bTipNow = bTipOwed = false;
 	if (R.bShort) return FinishShort(R);
 	FPay Pay;
 	const int32 Had = Stars();
@@ -408,6 +409,7 @@ FPay UProfile::FinishRound(const FRoundResult& R)
 	++Played; Wins += R.bWon; Kills += R.Kills; Flips += R.Flips; Seconds += R.Seconds;
 	// Somebody who has played a whole round is past the short one, however that came about.
 	bShortDone |= bGentle;
+	WeighTip(R);
 	if (IsGentle()) HandOut(Pay, R.Map, FFirstHour::MostPerRound()); else Compare(Pay, R.Map, Had);
 	Save();
 	return Pay;
@@ -445,7 +447,30 @@ bool UProfile::IsFresh() const
 
 void UProfile::Adopt() { if (!bGentle && FFirstHour::On() && IsFresh()) bGentle = true; }
 
-void UProfile::Settle() { if (bGentle && !FFirstHour::On()) { bGentle = false; GivenNow = 0; } }
+void UProfile::Settle() { if (bGentle && !FFirstHour::On()) { bGentle = false; GivenNow = 0; LostInRow = 0; TipsSeen = 0; } }
+
+void UProfile::WeighTip(const FRoundResult& R)
+{
+	// F1 asked to see it. That one isn't counted, and no save hears of it.
+	bTipNow = FFirstHour::bTipNext && !R.bWon && R.Difficulty != "Easy";
+	if (bTipNow) FFirstHour::bTipNext = false;
+	if (!IsGentle()) return;
+	// Whole rounds lost in a row above Easy. A win or a round on Easy starts the count again, and after a first win the tip never comes.
+	if (R.bWon || R.Difficulty == "Easy" || Wins > 0) { LostInRow = 0; return; }
+	++LostInRow;
+	const int32 After = FFirstHour::TipAfter();
+	if (After <= 0 || LostInRow < After || TipsSeen >= FFirstHour::MostTips()) return;
+	bTipNow = bTipOwed = true;
+}
+
+void UProfile::SawEasyTip()
+{
+	if (!bTipOwed) return;
+	bTipOwed = false;
+	++TipsSeen;
+	LostInRow = 0;
+	Save();
+}
 
 void UProfile::HandOut(FPay& Pay, FName Map, int32 Most)
 {

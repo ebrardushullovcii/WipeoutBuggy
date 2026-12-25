@@ -153,3 +153,5 @@ FirstHourMostPerRound,2,things,With FirstHour: at most so many new towers and to
 FirstHourRaceCounts,0,switch,"With FirstHour: 1 makes a race that opens one of those things. It never waits either way, because it's the way to the next map"
 FirstHourGiftRounds,2,rounds,"With FirstHour: the first so many rounds always bring something new, also lost ones. It's the next tower in line"
 FirstRoundTries,2,rounds,"With FirstHour: the short first round, the First rows of waves, comes until it's won, but at most so many times"
+FirstHourEasyTipAfter,2,rounds,"With FirstHour: after so many whole rounds lost in a row on Medium or Hard, a new start that never won is offered the same map on Easy. 0 never offers it"
+FirstHourEasyTips,2,times,With FirstHour: that offer comes at most so many times in one save
