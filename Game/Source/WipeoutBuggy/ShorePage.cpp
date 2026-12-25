@@ -34,7 +34,7 @@ namespace ShorePage
 			}
 		});
 		P.Action(TEXT("Knock the closest one out"), [Me] { if (ATowerActor* T = Closest(TowerTry::Round(Me->World()))) T->HurtTower(1000000.f); else Me->Say(None); });
-		P.Action(TEXT("Repair the closest one"), [Me] { ARoundGame* R = TowerTry::Round(Me->World()); if (ATowerActor* T = Closest(R)) { if (T->IsKnockedOut()) { T->Repair(); R->LinkTowers(); } } else Me->Say(None); });
+		P.Action(TEXT("Repair the closest one"), [Me] { ARoundGame* R = TowerTry::Round(Me->World()); if (ATowerActor* T = Closest(R)) { if (T->IsBroken()) { T->Repair(); R->LinkTowers(); } } else Me->Say(None); });
 		ShoreTry::Percent(P, TEXT("How hard all five hit"), "ShoreHits", FShore::Hits, 500);
 		ShoreTry::Percent(P, TEXT("How often they do things"), "ShoreOften", FShore::Often, 500, 10);
 		ShoreTry::Percent(P, TEXT("How far they reach"), "ShoreFar", FShore::Far, 300, 10);

@@ -314,10 +314,10 @@ private:
 	void Rain()
 	{
 		ATowerActor* O = Wet.Get();
-		if (!O || !O->IsKnockedOut())
+		if (!O || !O->IsBroken())
 		{
 			Wet = nullptr;
-			for (const TObjectPtr<ATowerActor>& X : R.AllTowers()) if (X && X->IsKnockedOut() && FVector::Dist2D(X->GetActorLocation(), T.GetActorLocation()) < Cm("RainyRadius")) { Wet = X.Get(); WetSince = Now(); break; }
+			for (const TObjectPtr<ATowerActor>& X : R.AllTowers()) if (X && X->IsBroken() && FVector::Dist2D(X->GetActorLocation(), T.GetActorLocation()) < Cm("RainyRadius")) { Wet = X.Get(); WetSince = Now(); break; }
 			return;
 		}
 		if (Now() - WetSince < RainWait) return;

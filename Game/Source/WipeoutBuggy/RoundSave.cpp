@@ -263,7 +263,7 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 		const bool bGift = Finds && Finds->IsGift(*T); // the crown's upgrade is kept with the finds, or every tower would get one
 		Put(One, TEXT("bar"), T->Bar); One->SetBoolField(TEXT("free"), T->bFree && !bGift);
 		Put(One, TEXT("earned"), T->Earned); Put(One, TEXT("earnedAtStart"), T->EarnedAtWaveStart); Put(One, TEXT("earnedLast"), T->EarnedLastWave);
-		Put(One, TEXT("health"), T->Health); One->SetBoolField(TEXT("out"), T->IsKnockedOut());
+		Put(One, TEXT("health"), T->Health); One->SetBoolField(TEXT("out"), T->IsBroken());
 		Put(One, TEXT("saved"), T->Character() ? T->Character()->Savings() : 0.f); // what lies in Clamantha's bank, or when Whistler rescues again
 		if (const AEndless* E = AEndless::Of(&R)) One->SetNumberField(TEXT("worth"), E->AddedWorth(*T)); // what a merge cost, less what coupons saved
 		All.Add(MakeShared<FJsonValueObject>(One));
@@ -722,7 +722,7 @@ namespace
 		for (const ATowerActor* T : R.AllTowers()) if (T && T->Info && T->Site)
 		{
 			const bool bWalks = T->Info->Name == "HermitCrab"; // Sublet goes for walks, so only his place counts
-			Out.Add({ T->Info->Name, bWalks ? T->Site->Where : T->GetActorLocation(), bWalks ? 0.f : (float)T->GetActorRotation().Yaw, T->Site->Base, FIntPoint(T->Tier[0], T->Tier[1]), AEndless::LookOf(&R, *T), T->IsKnockedOut() });
+			Out.Add({ T->Info->Name, bWalks ? T->Site->Where : T->GetActorLocation(), bWalks ? 0.f : (float)T->GetActorRotation().Yaw, T->Site->Base, FIntPoint(T->Tier[0], T->Tier[1]), AEndless::LookOf(&R, *T), T->IsBroken() });
 		}
 		return Out;
 	}

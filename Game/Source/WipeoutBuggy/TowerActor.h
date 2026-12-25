@@ -46,7 +46,13 @@ public:
 	void Zap(const FVector& From, const FVector& To, float Width, const FLinearColor& Color, float Seconds);
 	void HurtTower(float Damage);
 	void Repair();
-	bool IsKnockedOut() const { return bOut; }
+	/** It does nothing and nobody attacks it: knocked out, or on the tow truck's hook. */
+	bool IsKnockedOut() const { return bOut || bTowed; }
+	/** Really knocked out, so somebody can repair it. */
+	bool IsBroken() const { return bOut; }
+	/** On the tow truck's hook, see TowTower.h. Its square is still its own, but nothing of it stands there. For good: FTow puts a new one in its place. */
+	bool bTowed = false;
+	void Tow();
 	/** Loaded right away. After that shot it reloads as usual. */
 	void FireNow() { Cooldown = 0.f; }
 	/** Where its shots come from: the tower itself, or another one while the Storm grid lets it shoot from there. */

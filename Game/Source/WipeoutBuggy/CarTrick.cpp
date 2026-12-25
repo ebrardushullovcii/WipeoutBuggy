@@ -6,6 +6,7 @@
 #include "NewCars.h"
 #include "RoundController.h"
 #include "RoundGame.h"
+#include "TowTower.h"
 #include "TunePanel.h"
 
 namespace
@@ -43,6 +44,7 @@ float FCarTrick::Share(const FSurfer& S) const { return S.MaxHealth * (S.Info->b
 
 bool FCarTrick::Press(ARoundGame& Round)
 {
+	if (FTow::Press(Round)) return true;
 	ABuggyPawn* Buggy = Round.Car();
 	if (bOn && Kind == Wheelie) { if (Charge() < .93f) Stop(Round); return true; } // again: down he comes, before he falls over
 	if (!Exists() || bOn || !Buggy || Round.IsOver()) return false;

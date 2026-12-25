@@ -46,6 +46,7 @@
 #include "SpeedTest.h"
 #include "Surprises.h"
 #include "TankActor.h"
+#include "TowTower.h"
 #include "TowerActor.h"
 #include "TowerAct.h"
 #include "TowerArt.h"
@@ -666,6 +667,7 @@ void ARoundGame::FreeCar()
 	ChargedUntil = FlyUntil = 0; LaunchedBy = INDEX_NONE;
 	if (WaterTank) WaterTank->SetGarageBusy(false);
 	Trick.Drop(*this);
+	FTow::PutBack(*this);
 	if (!Buggy) return;
 	Buggy->LetGo();
 	Buggy->SetAir(1.f, false);
@@ -1053,7 +1055,7 @@ void ARoundGame::ParkAtTowers(float Dt)
 	const float Speed = Buggy->GetState().Velocity.Size() / 100.f;
 	for (ATowerActor* T : Towers)
 	{
-		if (!T->IsKnockedOut()) continue;
+		if (!T->IsBroken()) continue;
 		const bool bNear = FVector::Dist2D(T->GetActorLocation(), Buggy->GetActorLocation()) < 950.f && Speed < 6.f;
 		if (bNear && T->ParkTime <= 0.f) Noise("TowerPark", T->GetActorLocation());
 		T->ParkTime = bNear ? T->ParkTime + Dt : FMath::Max(T->ParkTime - Dt, 0.f);
@@ -1483,7 +1485,7 @@ int32 ARoundGame::RepairPrice(const ATowerActor& T) const { return FMath::RoundT
 
 bool ARoundGame::PayRepair(ATowerActor& T)
 {
-	if (!T.IsKnockedOut() || FClam::Purse(*this) < RepairPrice(T)) return false;
+	if (!T.IsBroken() || FClam::Purse(*this) < RepairPrice(T)) return false;
 	Xp -= RepairPrice(T);
 	if (ATowerActor* Whole = MergedTowers::Whole(*this, T)) Whole->Repair(); else T.Repair();
 	LinkTowers();
@@ -1497,7 +1499,7 @@ bool ARoundGame::HasAffordable() const
 	ATowerActor* Mate = nullptr; FMergeInfo MergeOut;
 	for (const ATowerActor* T : Towers)
 	{
-		if (T->IsKnockedOut()) { if (Have >= RepairPrice(*T)) return true; continue; }
+		if (T->IsKnockedOut()) { if (T->IsBroken() && Have >= RepairPrice(*T)) return true; continue; }
 		if (MergedTowers::Offered(*this, *T, Mate, MergeOut) && Have >= MergedTowers::Price(*this)) return true;
 		for (int32 p = 0; p < 2; ++p) if (T->CanUpgrade(p) && (T->bFree || Have >= T->Price(p))) return true;
 	}

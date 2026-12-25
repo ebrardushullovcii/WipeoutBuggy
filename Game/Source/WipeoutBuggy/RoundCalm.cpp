@@ -12,6 +12,7 @@
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "Surprises.h"
+#include "TowTower.h"
 #include "TowerActor.h"
 
 using namespace Sign;
@@ -40,7 +41,7 @@ void SRoundScreens::Watch(float Pace)
 
 	// The build key and the XP belong together: when something new can be had, and in the rest between two waves.
 	uint32 CanBuild = Round->HasAffordable();
-	for (const ATowerActor* T : Round->AllTowers()) if (T && !MergedTowers::IsMerged(*T)) CanBuild += (T->bFree ? 0x100 : 0) + (T->IsKnockedOut() ? 0x10000 : 0);
+	for (const ATowerActor* T : Round->AllTowers()) if (T && !MergedTowers::IsMerged(*T)) CanBuild += (T->bFree ? 0x100 : 0) + (T->IsBroken() ? 0x10000 : 0);
 	Signs.Watch(ESign::Build, CanBuild);
 	Signs.Want(ESign::Build, bWaits);
 	Signs.Watch(ESign::Xp, CanBuild);
@@ -62,7 +63,8 @@ void SRoundScreens::Watch(float Pace)
 	}
 	const FCarTrick& Trick = Round->Trick;
 	Signs.Watch(ESign::Trick, HashCombine(bButtons && Trick.Charge() >= 1.f ? 1u : 0u, uint32(Trick.Refused)));
-	Signs.Want(ESign::Trick, Trick.IsOn());
+	bool bTowNow;
+	Signs.Want(ESign::Trick, Trick.IsOn() || !FTow::Sign(*Round, bTowNow).IsEmpty());
 
 	// The map: a wave from several sides, a new road, a chest, and Dustin
 	if (InWave >= FCalmScreen::MapFrom)
