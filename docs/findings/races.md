@@ -182,6 +182,24 @@ HARNESS_SAVED=/tmp/stuck_pd HARNESS_SECONDS=1200 ./harness/build/play . harness/
 
 ---
 
+### 7. Cars that were driving again got put back as "stuck" *(fixed with the rule below)*
+
+- **Code:** `ARaceDirector::Watch` in `Game/Source/WipeoutBuggy/RaceDirector.cpp`, the part "Going nowhere".
+- **What went wrong:** The rule asked for 3 m beyond the furthest point a car had reached, within 3 s, or 6 m/s along the road. A car that was hit loses a few metres, turns round and drives on. After 3 s it was often driving again at 4 to 5 m/s and was put back anyway. The same happened on a belt that runs against the race, where a car drives and the belt takes most of the way back.
+- **Where it showed:** before the baggage sorter of `FinalBoardingCall` (570 to 715 m, a 21 to 26 % climb right after the hits of the first half), on its belts (985 to 1288 m), and at the first pipe drop of `PipeDream` (572 m). Nothing solid stands at any of these places and no face there is steep.
+- **The rule now:** a car is stuck when it wants to drive and gets nowhere. It gets somewhere when it is 3 m on, by itself, from the spot in any direction, or when it is under way at more than 3 m/s. A belt's share is taken out, so driving against one is making way. Without way along the road for 6 s it is put back whatever it does, as before.
+- **Checked in Unreal, 52 races with `Buggy:new`, the same seeds before and after:**
+
+| Track | Races | Put back before | Put back after | Time of everybody, after against before |
+| --- | --- | --- | --- | --- |
+| `FinalBoardingCall` | 24 | 40 | 11 | +0.2 % (give or take 1.0 %) |
+| `PipeDream` | 12 | 14 | 7 | +0.3 % (give or take 1.4 %) |
+| `BlackRun` | 8 | 8 | 4 | +2.6 % (give or take 2.1 %) |
+| `DownTheDrain` | 8 | 6 | 1 | -0.6 % (give or take 2.4 %) |
+
+- **A car that really hangs** is put back as fast as before: a rival held in place on `BlackRun` at 400 m was put back after 3.00 s with the old rule and after 2.90 s with the new one.
+- **The cars still put back** had moved less than 3 m in 3 s: most went back and forth in the same place.
+
 ## Laps, shortcuts & finish-order checks
 
 - **0 lap-count or shortcut-skip anomalies** across all 769 races (every racer's 100 m `splits` array stayed strictly monotonic with no teleport jumps).

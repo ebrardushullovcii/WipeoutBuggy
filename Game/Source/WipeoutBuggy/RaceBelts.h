@@ -46,9 +46,17 @@ public:
 	FVector Under(const FRacer& X) const;
 	/** Where a rival who wants to be at Lane goes instead, once a belt is right ahead: off one that runs against it, onto one that helps. */
 	float LaneFor(const FRacer& X, float Lane, float Edge) const;
+	/**
+	 * How fast a belt takes this racer back, in m/s: above zero only on a belt that runs against the race, and only while the racer moves.
+	 * Whoever drives there makes way on the belt while the belt takes most of it back, and is slow for a while without being stuck.
+	 * A car that stands still although the belt runs under it hangs on something, so for that one this is zero.
+	 */
+	float TakesBack(const FRacer& X) const;
 
 	// ---- for the F1 menu
 	static inline bool bOn = true, bRivalsKnow = true;
+	/** A car that drives against a belt doesn't count as stuck or blocked. */
+	static inline bool bNotStuck = true;
 	/** 1 is the speed from the table. */
 	static inline float Share = 1.f;
 	/** Belts that run against the race are slower while the player drives a slow car. */
