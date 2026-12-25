@@ -94,14 +94,36 @@ TSharedRef<FJsonObject> FSafeFile::Load(EFound& Found)
 	return MakeShared<FJsonObject>();
 }
 
-bool FSafeFile::Save(const TSharedRef<FJsonObject>& Root)
+std::atomic<float>& FSafeFile::PretendSlow()
 {
+	static std::atomic<float> Seconds{ [] { float Given = 0.f; FParse::Value(FCommandLine::Get(), TEXT("SlowSaves="), Given); return FMath::Clamp(Given, 0.f, 10.f); }() };
+	return Seconds;
+}
+
+/** Rests when a test wants that, and says whether it does. */
+bool FSafeFile::Slowly()
+{
+	const float Rest = PretendSlow();
+	if (Rest > 0.f) FPlatformProcess::Sleep(Rest);
+	return Rest > 0.f;
+}
+
+FString FSafeFile::MakeText(const TSharedRef<FJsonObject>& Root)
+{
+	FString Out;
+	FJsonSerializer::Serialize(Root, TJsonWriterFactory<>::Create(&Out));
+	return Out;
+}
+
+bool FSafeFile::SaveText(const FString& Text)
+{
+	const bool bSlow = Slowly();
 	if (bPretendFull) return false;
 	if (bMemory) return true;
-	FString Text, Back;
-	FJsonSerializer::Serialize(Root, TJsonWriterFactory<>::Create(&Text));
+	FString Back;
 	IFileManager& Files = IFileManager::Get();
 	const FString New = Path(TEXT(".new"));
+	if (bSlow) { FFileHelper::SaveStringToFile(Text.Left(Text.Len() / 2), *New, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM); Slowly(); }
 	if (!FFileHelper::SaveStringToFile(Text, *New, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM) || !FFileHelper::LoadFileToString(Back, *New) || Back != Text)
 	{
 		Files.Delete(*New);
@@ -110,8 +132,11 @@ bool FSafeFile::Save(const TSharedRef<FJsonObject>& Root)
 	}
 	// A broken file must not replace the good one before it.
 	if (bMainGood) Files.Copy(*Path(TEXT(".previous")), *Path());
+	// A move over another file takes that one away first. Usually nobody sees the moment without it.
+	if (Slowly()) { Files.Delete(*Path()); Slowly(); }
 	if (!Files.Move(*Path(), *New)) { Files.Delete(*New); UE_LOG(LogTemp, Error, TEXT("Cannot replace %s"), *Path()); return false; }
 	bMainGood = true;
+	Slowly();
 	// Right after that a second copy of the same, so one broken file costs nothing at all.
 	Files.Copy(*Path(TEXT(".copy")), *Path());
 	return true;

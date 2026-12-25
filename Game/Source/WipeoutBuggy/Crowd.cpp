@@ -343,8 +343,9 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 	ExtraShadowPools.Reset();
 	Dice.Initialize(Round->Seed());
 	LoadClips();
-	MeasureRoads();
 	Grid.Load(Map->Name, Map->Tank);
+	if (Round) Round->GroundHeights().Setup(Grid, *Map);
+	MeasureRoads();
 	const auto LoadCrowdMesh = [](const FString& AssetName) -> UStaticMesh*
 	{
 		const FString Pkg = TEXT("/Game/Art/Crowd/") + AssetName;
@@ -515,7 +516,7 @@ void ACrowd::Clear()
 	Attractions.Reset(); NextAttraction = 1;
 	Guesses.Reset(); GuessedFor = 0;
 	Widest = 1.f;
-	Now = 0.0; NextId = 1; AliveCount = 0; Swinging = 0; RiderWait = 0.0; BringBackWait = 0.0;
+	Now = 0.0; NextId = 1; AliveCount = 0; Swinging = 0; RiderWait = 0.0; BringBackWait = 0.5;
 	if (Round) Dice.Initialize(Round->Seed());
 	Waves.Reset(); Pieces.Reset();
 	for (TPair<FName, float>& H : Hums) H.Value = 0.f;
@@ -621,6 +622,10 @@ float ACrowd::Nearest(const FSurfer& S, float Window) const
 
 float ACrowd::Ground(const FVector2f& At, float FromZ)
 {
+	if (FHeightCache::bEnabled && Round)
+	{
+		return Round->GroundHeights().Height(GetWorld(), At, FromZ, false);
+	}
 	// Heights are traced once per metre and remembered. The first surfer over a spot pays, the rest are free.
 	const auto Middle = [](const float (&F)[3]) { return FMath::Max(FMath::Min(F[0], F[1]), FMath::Min(FMath::Max(F[0], F[1]), F[2])); };
 	const auto Cell = [&](int32 X, int32 Y)
@@ -805,7 +810,13 @@ void ACrowd::Advance(float Dt)
 		if (bRides && Round && Round->GetPhase() == ERoundPhase::Fighting)
 		{
 			RiderWait = FMath::Min(RiderWait + double(Dt), 2.0);
-			if (RiderWait >= 1.0 - 1e-6) { RiderWait = FMath::Max(RiderWait - 1.0, 0.0); TRACE_CPUPROFILER_EVENT_SCOPE(WB_Crowd_SendRiders); SendRiders(); }
+			if (RiderWait >= 1.0 - 1e-6)
+			{
+				RiderWait = FMath::Max(RiderWait - 1.0, 0.0);
+				TRACE_CPUPROFILER_EVENT_SCOPE(WB_Crowd_SendRiders);
+				SendRiders();
+				BringBackWait = RiderWait + 0.5 - double(Dt); // half a second apart, so both never fall into the same picture, whatever put one of the clocks back
+			}
 		}
 		else RiderWait = 0.0;
 

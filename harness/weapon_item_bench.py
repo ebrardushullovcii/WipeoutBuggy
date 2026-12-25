@@ -14,11 +14,12 @@ import argparse
 import csv
 import json
 import math
-import os
 import statistics
 import subprocess
 import sys
 from pathlib import Path
+
+from worker_limits import default_workers
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
@@ -226,7 +227,7 @@ def main():
     p.add_argument("-n", "--rounds", type=int, default=8, help="seeds per variant (default: 8)")
     p.add_argument("--seed", type=int, default=1, help="first seed (default: 1)")
     p.add_argument("--fps", type=float, default=120.0, help="frame rate (default: 120)")
-    p.add_argument("-j", "--workers", type=int, default=os.cpu_count() or 2, help="parallel workers")
+    p.add_argument("-j", "--workers", type=int, default=default_workers(), help="parallel workers")
     p.add_argument("--show", action="store_true", help="only summarize existing cached runs")
     p.add_argument("--only", help="comma-separated prefixes or exact variant names to run/show")
     p.add_argument("--json", metavar="FILE", help="write full machine-readable summary JSON")

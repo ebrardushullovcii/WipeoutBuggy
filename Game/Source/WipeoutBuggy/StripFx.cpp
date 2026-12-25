@@ -4,6 +4,7 @@
 #include "Engine/World.h"
 #include "FxField.h"
 #include "FxStrips.h"
+#include "HeightCache.h"
 #include "MapActors.h"
 #include "Sea.h"
 #if __has_include("SnowLook.h")
@@ -27,13 +28,45 @@ namespace
 	}
 
 	/** What is under it: the ground, or the sea where that is higher. False when it is high up in the air. */
-	bool Standing(const UObject* Where, const FVector& At, FVector& Foot)
+	bool Standing(const UObject* Where, const FVector& At, FVector& Foot, TOptional<float> KnownGroundZ = {})
 	{
 		const UWorld* W = Where->GetWorld();
-		FHitResult Hit;
 		Foot = At;
-		bool bFound = W->LineTraceSingleByObjectType(Hit, At + Up(100.f), At - Up(250.f), FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(StripFoot), false));
-		if (bFound) Foot = Hit.ImpactPoint;
+		bool bFound = false;
+		if (KnownGroundZ.IsSet())
+		{
+			const double KnownZ = double(*KnownGroundZ);
+			if (KnownZ >= At.Z - 250.0 && KnownZ <= At.Z + 100.0)
+			{
+				Foot.Z = KnownZ;
+				bFound = true;
+			}
+		}
+		else if (FHeightCache::bEnabled)
+		{
+			if (const FHeightCache* Cache = FHeightCache::For(W))
+			{
+				float CachedZ = 0.f;
+				if (Cache->TrySurface(W, FVector2f(float(At.X), float(At.Y)), float(At.Z), CachedZ)
+					&& double(CachedZ) >= At.Z - 250.0 && double(CachedZ) <= At.Z + 100.0)
+				{
+					Foot.Z = double(CachedZ);
+					bFound = true;
+				}
+			}
+			else
+			{
+				FHitResult Hit;
+				bFound = W->LineTraceSingleByObjectType(Hit, At + Up(100.f), At - Up(250.f), FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(StripFoot), false));
+				if (bFound) Foot = Hit.ImpactPoint;
+			}
+		}
+		else
+		{
+			FHitResult Hit;
+			bFound = W->LineTraceSingleByObjectType(Hit, At + Up(100.f), At - Up(250.f), FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(StripFoot), false));
+			if (bFound) Foot = Hit.ImpactPoint;
+		}
 		const ASea* Sea = ASea::Get(W);
 		const double Level = Sea ? Sea->GetActorLocation().Z : 0.0;
 		if (Sea && FMath::Abs(At.Z - Level) < 250.0 && (!bFound || Level > Foot.Z)) { Foot.Z = Level; bFound = true; }
@@ -52,14 +85,14 @@ namespace
 	}
 }
 
-bool StripFx::Splash(const UObject* Where, const FVector& At, float Power, EFxLook Look, const FVector& Drift)
+bool StripFx::Splash(const UObject* Where, const FVector& At, float Power, EFxLook Look, const FVector& Drift, TOptional<float> KnownGroundZ)
 {
 	if (Look == EFxLook::Heat || !AFxStrips::On(Where)) return false;
 	// Finding the ground takes a trace, so first whether anybody would see it. The foot is at most 2.5 m from At, and drops start a little beside it.
 	if (!AFxStrips::Shows(Where, At, 350.f)) return AFxStrips::Instead(Where);
 	// Callers aim at the middle of a surfer or higher. The picture stands on the ground.
 	FVector Foot;
-	const bool bStands = Standing(Where, At, Foot);
+	const bool bStands = Standing(Where, At, Foot, KnownGroundZ);
 	const float Size = FMath::Clamp(0.28f + 0.42f * Power, 0.3f, 1.7f);
 	if (Look != EFxLook::Water)
 	{

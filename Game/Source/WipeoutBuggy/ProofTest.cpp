@@ -9,9 +9,11 @@
 #include "Engine/World.h"
 #include "GameData.h"
 #include "HAL/FileManager.h"
+#include "HeightCache.h"
 #include "ImageUtils.h"
 #include "Kismet/GameplayStatics.h"
 #include "LootField.h"
+#include "MapActors.h"
 #include "MergedTowers.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
@@ -51,6 +53,21 @@ namespace
 		{
 			ViewTarget->SetActorTransform(InCam);
 		}
+	}
+
+	struct FHeightSession
+	{
+		bool bInitialized = false;
+		TArray<FName> Maps;
+		int32 MapIndex = 0;
+		int32 RandomPerMap = 4000;
+		TArray<FHeightCache::FTestReport> Reports;
+	};
+
+	FHeightSession& HeightSession()
+	{
+		static FHeightSession Session;
+		return Session;
 	}
 }
 
@@ -135,9 +152,40 @@ void AProofTest::Begin(const FString& InMode)
 		}
 		UE_LOG(LogTemp, Display, TEXT("ProofTest %s: tag=%s switch=%s seed=%d"), *Mode, *Tag, *SwitchFilter, TestSeed);
 	}
+	else if (Mode == TEXT("heights"))
+	{
+		FHeightSession& HS = HeightSession();
+		if (!HS.bInitialized)
+		{
+			HS.bInitialized = true;
+			HS.Maps.Reset();
+			HS.MapIndex = 0;
+			HS.Reports.Reset();
+			FParse::Value(Cmd, TEXT("ProofRandom="), HS.RandomPerMap);
+			HS.RandomPerMap = FMath::Clamp(HS.RandomPerMap, 200, 20000);
+			FString MapsArg;
+			if (FParse::Value(Cmd, TEXT("ProofMaps="), MapsArg) && !MapsArg.IsEmpty())
+			{
+				TArray<FString> Parts;
+				MapsArg.ParseIntoArray(Parts, TEXT("+"));
+				for (const FString& Part : Parts)
+				{
+					const FString Clean = Part.TrimStartAndEnd();
+					if (!Clean.IsEmpty()) HS.Maps.Add(FName(*Clean));
+				}
+			}
+			if (HS.Maps.IsEmpty())
+			{
+				HS.Maps = { "Coast", "Redwater", "Dam", "Ship", "Corn", "Airport", "Ski", "Moon" };
+			}
+		}
+		HeightWaitFrames = 0;
+		UE_LOG(LogTemp, Display, TEXT("ProofTest heights: map %d/%d (%s, random=%d, seed=%d)"),
+			HS.MapIndex + 1, HS.Maps.Num(), *ADriveMap::NameOf(GetWorld()).ToString(), HS.RandomPerMap, TestSeed);
+	}
 	else
 	{
-		UE_LOG(LogTemp, Error, TEXT("ProofTest: unknown mode '%s' (expected 'play', 'look', or 'skins')"), *Mode);
+		UE_LOG(LogTemp, Error, TEXT("ProofTest: unknown mode '%s' (expected 'play', 'look', 'skins', or 'heights')"), *Mode);
 		FinishAndExit();
 	}
 }
@@ -240,6 +288,10 @@ void AProofTest::Tick(float Dt)
 			StartLookJob();
 		}
 		else TickLook(Dt);
+	}
+	else if (Mode == TEXT("heights"))
+	{
+		TickHeights();
 	}
 }
 
@@ -1757,5 +1809,133 @@ void AProofTest::FinishLook()
 		UE_LOG(LogTemp, Display, TEXT("  #%2d %-30s | tower>12=%.3f%% mae=%.3f max=%d | full_mae=%.3f %s"),
 			Idx + 1, *M.Id, M.TowerPctOver12, M.TowerMae, M.TowerMaxDiff, M.FullMae, *M.Note);
 	}
+	FinishAndExit();
+}
+
+void AProofTest::TickHeights()
+{
+	if (++HeightWaitFrames < 3) return;
+	FHeightSession& HS = HeightSession();
+	if (!HS.Maps.IsValidIndex(HS.MapIndex))
+	{
+		FinishHeights();
+		return;
+	}
+	const FName WantMap = HS.Maps[HS.MapIndex];
+	const FName CurMap = ADriveMap::NameOf(GetWorld());
+	if (CurMap != WantMap)
+	{
+		if (ADriveMap::Exists(WantMap) && ADriveMap::Travel(GetWorld(), WantMap, true))
+		{
+			SetActorTickEnabled(false);
+			return;
+		}
+		UE_LOG(LogTemp, Warning, TEXT("ProofTest heights: map '%s' not found, skipping"), *WantMap.ToString());
+		++HS.MapIndex;
+		return;
+	}
+
+	const FHeightCache::FTestReport Rep = FHeightCache::RunAccuracyTest(GetWorld(), Round, HS.RandomPerMap, TestSeed + HS.MapIndex);
+	UE_LOG(LogTemp, Display, TEXT("ProofTest heights [%s]: spots=%d seeded=%d (%.1f%%) over5cm=%d max=%.2fcm p99=%.2fcm | vs_oldcrowd over5cm=%d max=%.2fcm | splash=%d over5cm=%d max=%.2fcm | mem=%.2fMB (multi=%d sparse=%d)"),
+		*Rep.MapName.ToString(), Rep.TotalSpots, Rep.SeededHits,
+		Rep.TotalSpots > 0 ? 100.0 * double(Rep.SeededHits) / double(Rep.TotalSpots) : 0.0,
+		Rep.Over5Cm, Rep.MaxDiffCm, Rep.P99DiffCm,
+		Rep.CrowdOver5Cm, Rep.CrowdMaxDiffCm,
+		Rep.SplashSpots, Rep.SplashOver5Cm, Rep.SplashMaxDiffCm,
+		double(Rep.CacheStats.Bytes) / (1024.0 * 1024.0), Rep.CacheStats.MultiCells, Rep.CacheStats.SparseCellCount);
+	for (const FHeightCache::FDiffRecord& D : Rep.WorstDiffs)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("  DIFF>5cm [%s] %-18s at (%.0f, %.0f) fromZ=%.0f: old=%.1f new=%.1f diff=%.1fcm seeded=%d"),
+			*Rep.MapName.ToString(), *D.Category, D.At.X, D.At.Y, D.FromZ, D.OldZ, D.NewZ, D.DiffCm, D.bSeeded ? 1 : 0);
+	}
+	HS.Reports.Add(Rep);
+
+	++HS.MapIndex;
+	if (HS.MapIndex < HS.Maps.Num())
+	{
+		const FName NextMap = HS.Maps[HS.MapIndex];
+		if (ADriveMap::Exists(NextMap) && ADriveMap::Travel(GetWorld(), NextMap, true))
+		{
+			SetActorTickEnabled(false);
+			return;
+		}
+	}
+	FinishHeights();
+}
+
+void AProofTest::FinishHeights()
+{
+	FHeightSession& HS = HeightSession();
+	TArray<FString> TxtLines;
+	TxtLines.Add(FString::Printf(TEXT("ProofTest heights (tag=%s, maps=%d, seed=%d)"), *Tag, HS.Reports.Num(), TestSeed));
+	TxtLines.Add(TEXT("map        | spots | seeded% | over5cm | max_cm | p99_cm | oldcrowd>5 | splash>5 | mem_MB | multi | sparse"));
+	TxtLines.Add(TEXT("-----------+-------+---------+---------+--------+--------+------------+----------+--------+-------+-------"));
+
+	const TSharedPtr<FJsonObject> Root = MakeShared<FJsonObject>();
+	Root->SetStringField(TEXT("tag"), Tag);
+	Root->SetNumberField(TEXT("seed"), TestSeed);
+	TArray<TSharedPtr<FJsonValue>> MapArr;
+	int32 TotalOver5 = 0;
+
+	for (const FHeightCache::FTestReport& Rep : HS.Reports)
+	{
+		TotalOver5 += Rep.Over5Cm;
+		const double SeedPct = Rep.TotalSpots > 0 ? 100.0 * double(Rep.SeededHits) / double(Rep.TotalSpots) : 0.0;
+		const double MemMb = double(Rep.CacheStats.Bytes) / (1024.0 * 1024.0);
+		TxtLines.Add(FString::Printf(TEXT("%-10s | %5d | %6.1f%% | %7d | %6.2f | %6.2f | %10d | %8d | %6.2f | %5d | %6d"),
+			*Rep.MapName.ToString(), Rep.TotalSpots, SeedPct, Rep.Over5Cm, Rep.MaxDiffCm, Rep.P99DiffCm,
+			Rep.CrowdOver5Cm, Rep.SplashOver5Cm, MemMb, Rep.CacheStats.MultiCells, Rep.CacheStats.SparseCellCount));
+		for (const FHeightCache::FDiffRecord& D : Rep.WorstDiffs)
+		{
+			TxtLines.Add(FString::Printf(TEXT("   >5cm %-18s (%.0f, %.0f) fromZ=%.0f old=%.1f new=%.1f diff=%.1fcm seeded=%d"),
+				*D.Category, D.At.X, D.At.Y, D.FromZ, D.OldZ, D.NewZ, D.DiffCm, D.bSeeded ? 1 : 0));
+		}
+
+		const TSharedPtr<FJsonObject> Obj = MakeShared<FJsonObject>();
+		Obj->SetStringField(TEXT("map"), Rep.MapName.ToString());
+		Obj->SetNumberField(TEXT("total_spots"), Rep.TotalSpots);
+		Obj->SetNumberField(TEXT("seeded_hits"), Rep.SeededHits);
+		Obj->SetNumberField(TEXT("over_5cm"), Rep.Over5Cm);
+		Obj->SetNumberField(TEXT("max_diff_cm"), Round2(Rep.MaxDiffCm));
+		Obj->SetNumberField(TEXT("p99_diff_cm"), Round2(Rep.P99DiffCm));
+		Obj->SetNumberField(TEXT("crowd_spots"), Rep.CrowdSpots);
+		Obj->SetNumberField(TEXT("crowd_over_5cm"), Rep.CrowdOver5Cm);
+		Obj->SetNumberField(TEXT("crowd_max_diff_cm"), Round2(Rep.CrowdMaxDiffCm));
+		Obj->SetNumberField(TEXT("splash_spots"), Rep.SplashSpots);
+		Obj->SetNumberField(TEXT("splash_over_5cm"), Rep.SplashOver5Cm);
+		Obj->SetNumberField(TEXT("splash_max_diff_cm"), Round2(Rep.SplashMaxDiffCm));
+		Obj->SetNumberField(TEXT("memory_mb"), Round3(MemMb));
+		Obj->SetNumberField(TEXT("base_cells"), Rep.CacheStats.BaseCells);
+		Obj->SetNumberField(TEXT("seeded_cells"), Rep.CacheStats.SeededCells);
+		Obj->SetNumberField(TEXT("multi_cells"), Rep.CacheStats.MultiCells);
+		Obj->SetNumberField(TEXT("sparse_cells"), Rep.CacheStats.SparseCellCount);
+		TArray<TSharedPtr<FJsonValue>> DiffArr;
+		for (const FHeightCache::FDiffRecord& D : Rep.WorstDiffs)
+		{
+			const TSharedPtr<FJsonObject> DO = MakeShared<FJsonObject>();
+			DO->SetStringField(TEXT("category"), D.Category);
+			DO->SetNumberField(TEXT("x"), Round2(D.At.X));
+			DO->SetNumberField(TEXT("y"), Round2(D.At.Y));
+			DO->SetNumberField(TEXT("from_z"), Round2(D.FromZ));
+			DO->SetNumberField(TEXT("old_z"), Round2(D.OldZ));
+			DO->SetNumberField(TEXT("new_z"), Round2(D.NewZ));
+			DO->SetNumberField(TEXT("diff_cm"), Round2(D.DiffCm));
+			DO->SetBoolField(TEXT("seeded"), D.bSeeded);
+			DiffArr.Add(MakeShared<FJsonValueObject>(DO));
+		}
+		Obj->SetArrayField(TEXT("diffs_over_5cm"), DiffArr);
+		MapArr.Add(MakeShared<FJsonValueObject>(Obj));
+	}
+
+	Root->SetNumberField(TEXT("total_over_5cm"), TotalOver5);
+	Root->SetArrayField(TEXT("maps"), MapArr);
+	FFileHelper::SaveStringArrayToFile(TxtLines, *(OutDir / TEXT("heights-summary.txt")));
+	FString JsonStr;
+	FJsonSerializer::Serialize(Root.ToSharedRef(), TJsonWriterFactory<>::Create(&JsonStr));
+	FFileHelper::SaveStringToFile(JsonStr, *(OutDir / TEXT("heights-summary.json")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+
+	UE_LOG(LogTemp, Display, TEXT("ProofTest heights: DONE (%d maps, total_over_5cm=%d). Report: %s"),
+		HS.Reports.Num(), TotalOver5, *(OutDir / TEXT("heights-summary.txt")));
+	HS.bInitialized = false;
 	FinishAndExit();
 }

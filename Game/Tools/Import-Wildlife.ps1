@@ -30,7 +30,7 @@ if ($Step -in 'all', 'import') {
   $env:WB_ART = $Art
   $log = Join-Path $Game 'Saved\Logs\ImportWildlife.log'
   if (Test-Path $log) { Remove-Item $log }
-  $p = Start-Tool "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" @($Project, "-ExecutePythonScript=$(Join-Path $PSScriptRoot 'build_wildlife.py')", '-unattended', '-nosplash', '-RenderOffscreen', '-nosound', "-abslog=$log") 'ImportWildlife-content'
+  $p = Start-Tool "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" @($Project, "-ExecutePythonScript=$(Join-Path $PSScriptRoot 'build_wildlife.py')", '-ini:Engine:[/Script/EngineSettings.GameMapsSettings]:EditorStartupMap=/Engine/Maps/Entry', '-unattended', '-nosplash', '-RenderOffscreen', '-nosound', "-abslog=$log") 'ImportWildlife-content'
   $p.Process.WaitForExit()
   if (-not (Test-Path $log)) { throw "Unreal didn't start. See $($p.Log)" }
   $lines = @(Get-Content $log | Select-String 'WB:|LogPython: Error' | ForEach-Object { $_.Line })
