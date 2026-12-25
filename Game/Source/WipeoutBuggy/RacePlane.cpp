@@ -97,8 +97,8 @@ float ARacePlane::LineFor(const ARaceDirector& Asks, const FRacer& X, float Trac
 {
 #if defined(WB_RACE_PLANE)
 	if (!bHere || Asks.GetRuns() != Run) return Track;
-	// With the door shut, the rivals who missed it drive on to the last line. A player who missed it has nothing left to reach.
-	if (Now.IsShut()) return X.bPlayer ? 1e9f : Track;
+	// Once the door is shut, nobody else can finish; missed rivals still roll out past the line in RaceBrain.
+	if (Now.IsShut()) return 1e9f;
 	return Now.Tail;
 #else
 	return Track;
@@ -167,11 +167,14 @@ void ARacePlane::Tick(float Dt)
 	Now.Step(Dt, Numbers);
 #if defined(WB_RACE_PLANE)
 	const FRacer* Me = Race->GetPlayer();
-	if (Phase == ERacePhase::Race && Me && !Me->bFinished)
+	if (Phase == ERacePhase::Race && (!Me || !Me->bFinished))
 	{
-		if (!bWasRolling && Now.IsRolling()) Race->Shout(TEXT("FINAL BOARDING CALL!"), TEXT("Your plane is rolling. Catch it"));
-		if (!bWarned && Now.IsRolling() && !Now.IsShut() && Numbers.Door - Now.Rolling < RacePlaneFacts::LastCall) { bWarned = true; Race->Shout(TEXT("LAST CALL!"), TEXT("The door closes")); }
-		if (!bWasShut && Now.IsShut()) Race->Shout(TEXT("TOO LATE!"), TEXT("There goes your plane"));
+		if (Me)
+		{
+			if (!bWasRolling && Now.IsRolling()) Race->Shout(TEXT("FINAL BOARDING CALL!"), TEXT("Your plane is rolling. Catch it"));
+			if (!bWarned && Now.IsRolling() && !Now.IsShut() && Numbers.Door - Now.Rolling < RacePlaneFacts::LastCall) { bWarned = true; Race->Shout(TEXT("LAST CALL!"), TEXT("The door closes")); }
+			if (!bWasShut && Now.IsShut()) Race->Shout(TEXT("TOO LATE!"), TEXT("There goes your plane"));
+		}
 		if (Now.Away > RacePlaneFacts::OverAfter) Race->EndMissed();
 	}
 #endif
