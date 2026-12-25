@@ -281,6 +281,22 @@ def wave_line(text, wave, mode, tables, fresh):
 SHORT = {"test": "Playtest"}
 
 
+def check_frames(spec):
+    """Validates a 'frames:' spec: steady, jitter <lo>-<hi> (ms), spike <lo>-<hi> every <sec>, pause <sec> at <when>, unclamped."""
+    for raw in re.split(r"[,+;]", spec):
+        part = raw.strip().lower()
+        if not part or part in ("steady", "unclamped"):
+            continue
+        if re.fullmatch(r"jitter\s+\d+(?:\.\d+)?(?:-\d+(?:\.\d+)?)?", part):
+            continue
+        if re.fullmatch(r"spike\s+\d+(?:\.\d+)?(?:-\d+(?:\.\d+)?)?\s+every\s+\d+(?:\.\d+)?", part):
+            continue
+        if re.fullmatch(r"pause\s+\d+(?:\.\d+)?\s+at\s+\d+(?:\.\d+)?", part):
+            continue
+        raise Wrong(f"frames doesn't know '{raw.strip()}'. Use steady, jitter 8-25, spike 50-250 every 4, pause 3 at 15, or unclamped")
+    return spec.strip()
+
+
 def build(lines, name, beside=Path()):
     """The lines of one variant, turned into a job for the C++ side."""
     other = next((v for _, k, v in reversed(lines) if k == "data"), None)
@@ -288,7 +304,7 @@ def build(lines, name, beside=Path()):
     state, one, seen_waves, plain = {}, {}, set(), False
     # First everything that other lines depend on.
     for no, key, value in lines:
-        if key in ("map", "difficulty", "waves", "car", "driver", "garage", "bring", "film", "moments", "seconds", "rounds", "seed", "fps", "loot", "like the game's robot"):
+        if key in ("map", "difficulty", "waves", "car", "driver", "garage", "bring", "film", "moments", "seconds", "rounds", "seed", "fps", "frames", "loot", "like the game's robot"):
             one[key] = value
     race_ = {k: v for _, k, v in lines}
     if "race" in race_:
@@ -373,6 +389,8 @@ def build(lines, name, beside=Path()):
         if fps <= 0:
             raise Wrong("fps must be above 0")
         job["fps"] = fps
+    if "frames" in one:
+        job["frames"] = check_frames(one["frames"])
     if "loot" in one:
         lv = one["loot"].lower()
         if lv in ("off", "no", "none", "0"):

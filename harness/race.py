@@ -24,14 +24,16 @@ def build(one, lines, name, tables):
     for no, key, value in lines:
         if key == "set":
             tables.set(*scenario.split(value))
-        elif key not in ("race", "player", "speed", "rivals", "name", "data", "rounds", "seed", "fps"):
-            raise scenario.Wrong(f"line {no}: a race doesn't know '{key}'. It knows player, speed, rivals, set, data, rounds, seed and fps")
+        elif key not in ("race", "player", "speed", "rivals", "name", "data", "rounds", "seed", "fps", "frames"):
+            raise scenario.Wrong(f"line {no}: a race doesn't know '{key}'. It knows player, speed, rivals, set, data, rounds, seed, fps and frames")
     job = {"name": name, "race": track, "switches": switches, "files": tables.files()}
     if "fps" in one:
         fps = float(one["fps"])
         if fps <= 0:
             raise scenario.Wrong("fps must be above 0")
         job["fps"] = fps
+    if "frames" in one:
+        job["frames"] = scenario.check_frames(one["frames"])
     return job
 
 
@@ -43,7 +45,11 @@ def play(job, out, seeds, workers, tool, done):
         for f, text in job["files"].items():
             (data / f).write_text(text, encoding="utf-8")
     more = [f"-DataDir={data}"] if job["files"] else []
-    extra_env = {"HARNESS_FPS": str(job["fps"])} if "fps" in job else {}
+    extra_env = {}
+    if "fps" in job:
+        extra_env["HARNESS_FPS"] = str(job["fps"])
+    if "frames" in job:
+        extra_env["HARNESS_FRAMES"] = str(job["frames"])
 
     def one(seed):
         saved = out / f"work-{seed}"

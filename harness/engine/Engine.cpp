@@ -309,7 +309,7 @@ static void Contacts(UWorld* W, UPrimitiveComponent* C, FRigid& B, double Dt, st
 }
 void UWorld::Physics_(double Dt)
 {
-	constexpr double Step = 0.008333; PhysicsLeft_ += Dt; struct FBump { UPrimitiveComponent* C, * O; FVector J; FHitResult H; }; std::vector<FBump> Bumps; std::vector<UPrimitiveComponent*> Bodies; for (UPrimitiveComponent* C : Solids_) if (C->Rigid) { Bodies.push_back(C); if (C->BodyInstance.bStale_) C->Weigh_(); FRigid& B = *C->Rigid; B.Linear = C->BodyInstance.LinearDamping; B.Angular = C->BodyInstance.AngularDamping; B.MaxSpin = C->BodyInstance.MaxSpin_; if (C->Phys_) { B.Friction = C->Phys_->Friction; B.Bounce = C->Phys_->Restitution; } }
+	constexpr double Step = 0.008333; PhysicsLeft_ += FMath::Min(Dt, 0.05); struct FBump { UPrimitiveComponent* C, * O; FVector J; FHitResult H; }; std::vector<FBump> Bumps; std::vector<UPrimitiveComponent*> Bodies; for (UPrimitiveComponent* C : Solids_) if (C->Rigid) { Bodies.push_back(C); if (C->BodyInstance.bStale_) C->Weigh_(); FRigid& B = *C->Rigid; B.Linear = C->BodyInstance.LinearDamping; B.Angular = C->BodyInstance.AngularDamping; B.MaxSpin = C->BodyInstance.MaxSpin_; if (C->Phys_) { B.Friction = C->Phys_->Friction; B.Bounce = C->Phys_->Restitution; } }
 	while (PhysicsLeft_ >= Step - 1e-6)
 	{
 		PhysicsLeft_ -= Step; PhysicsTime_ += Step; for (size_t i = 0; i < Actors_.size(); ++i) if (Actors_[i]->bAsyncPhysicsTickEnabled && !Actors_[i]->bGoing_ && Actors_[i]->bBegun_) Actors_[i]->AsyncPhysicsTickActor(float(Step), float(PhysicsTime_));
