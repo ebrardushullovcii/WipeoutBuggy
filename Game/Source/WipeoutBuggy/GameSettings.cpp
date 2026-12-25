@@ -99,6 +99,13 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 			if (R.Options.ContainsByPredicate([N](const auto& O) { return O.Key == N; })) R.Default = Values[R.Key] = N;
 		}
 	}
+	{
+		// What the first start picked for this computer is how the game came here. Whoever played before that existed has none of it.
+		const TSharedPtr<FJsonObject>* First = nullptr;
+		double V = 0.;
+		if (Raw->TryGetObjectField(TEXT("firstQuality"), First))
+			for (const FName Key : { FName("qual"), FName("rend") }) if ((*First)->TryGetNumberField(Key.ToString(), V) && FMath::IsFinite(V)) { ComesWith(Key, FMath::RoundToInt32(FMath::Clamp(V, 0., 100.))); Values[Key] = Row(Key)->Default; }
+	}
 	const TSharedPtr<FJsonObject>* Is = nullptr;
 	if (Raw->TryGetObjectField(TEXT("values"), Is))
 		for (const FSettingPage& P : All) for (const FSettingRow& R : P.Rows)
@@ -192,8 +199,55 @@ void FGameSettings::Reset(const TCHAR* Page, UWorld* World)
 	Save();
 }
 
+void FGameSettings::ComesWith(FName Key, int32 To)
+{
+	for (FSettingPage& P : All) for (FSettingRow& R : P.Rows)
+		if (R.Key == Key && (R.IsSlider() ? To >= R.Least && To <= R.Most : R.Options.ContainsByPredicate([To](const auto& O) { return O.Key == To; }))) R.Default = To;
+}
+
+void FGameSettings::TakePick(const FFirstStart::FPick& P, UWorld* World)
+{
+	const TSharedRef<FJsonObject> F = MakeShared<FJsonObject>();
+	F->SetNumberField(TEXT("qual"), P.Quality);
+	F->SetNumberField(TEXT("rend"), P.RenderSize);
+	if (FFirstStart::Last)
+	{
+		// For whoever asks a friend why the game picked this.
+		const FFirstStart::FMeasured& M = *FFirstStart::Last;
+		F->SetNumberField(TEXT("card"), M.Gpu);
+		F->SetNumberField(TEXT("processor"), M.Cpu);
+		F->SetNumberField(TEXT("cardMemoryMB"), M.MemoryMB);
+		F->SetStringField(TEXT("screen"), FString::Printf(TEXT("%dx%d"), M.Screen.X, M.Screen.Y));
+		F->SetBoolField(TEXT("allOfDirectX12"), M.bFull);
+	}
+	Raw->SetObjectField(TEXT("firstQuality"), F);
+	ComesWith("qual", P.Quality);
+	ComesWith("rend", P.RenderSize);
+	SetAll({ { "qual", P.Quality }, { "rend", P.RenderSize } }, World, true);
+}
+
+void FGameSettings::FirstQuality(UWorld* World)
+{
+	const TCHAR* const Mark = TEXT("measuring");
+	const bool bStuck = Raw->HasField(Mark);
+	if ((!FFirstStart::IsNew() && !bStuck) || !FFirstStart::IsAllowed()) return;
+	FFirstStart::Done();
+	FFirstStart::FPick P = FFirstStart::Careful();
+	if (!bStuck)
+	{
+		// Should measuring stop the game, the next start finds this and picks a careful quality without measuring.
+		Raw->SetBoolField(Mark, true);
+		Save();
+		P = FFirstStart::Pick(FFirstStart::Measure());
+	}
+	Raw->RemoveField(Mark);
+	TakePick(P, World);
+	UE_LOG(LogTemp, Display, TEXT("FirstStart: %s. Card %.0f, processor %.0f, %d MB%s"), *FFirstStart::Words(P), FFirstStart::Last ? FFirstStart::Last->Gpu : 0.f, FFirstStart::Last ? FFirstStart::Last->Cpu : 0.f, FFirstStart::Last ? FFirstStart::Last->MemoryMB : 0, bStuck ? TEXT(", the last start never finished measuring") : TEXT(""));
+}
+
 void FGameSettings::Start(UWorld* World)
 {
+	FirstQuality(World);
 	if (bPicture && !FSafeFile::IsTest() && !FApp::IsUnattended()) ApplyPicture();
 	Apply(World);
 }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "FirstStart.h"
 #include "InputCoreTypes.h"
 #include "SafeFile.h"
 #include "SignKit.h"
@@ -65,6 +66,8 @@ public:
 	void Reset(const TCHAR* Page, UWorld* World);
 	/** Once when the game starts. */
 	void Start(UWorld* World);
+	/** Uses the quality that was picked for this computer, and "reset" leads back to it from now on. */
+	void TakePick(const FFirstStart::FPick& P, UWorld* World);
 	/** Again after anything that builds the world or the car anew. */
 	void Apply(UWorld* World);
 
@@ -100,6 +103,8 @@ private:
 	void Save();
 	void DefaultKeys();
 	void ApplyPicture();
+	void FirstQuality(UWorld* World);
+	void ComesWith(FName Key, int32 To);
 	void Labels();
 
 	TArray<FSettingPage> All;

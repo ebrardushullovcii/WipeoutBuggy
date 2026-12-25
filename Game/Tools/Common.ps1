@@ -7,6 +7,26 @@ function Find-Engine([string]$Hint) {
   throw 'Unreal Engine 5.9 not found. Set the UE_ROOT environment variable to its folder.'
 }
 
+# The files of the Visual C++ runtime that Unreal brings along for games, 64 bit only.
+function Get-Runtime([string]$Engine) {
+  $from = "$Engine\Engine\Binaries\ThirdParty\AppLocalDependencies\Win64"
+  if (Test-Path "$from\x64") { $from = "$from\x64" }
+  if (-not (Test-Path $from)) { return }
+  Get-ChildItem $from -Recurse -Filter *.dll | Where-Object { $_.FullName -notmatch '\\arm64(ec)?\\' }
+}
+
+# Puts them beside every program of a packaged game, where Windows looks first, and checks that the three every Unreal game needs are there.
+function Add-Runtime($Files, [string]$Windows) {
+  if (-not $Files) { Write-Warning "This Unreal has no AppLocalDependencies, so the game relies on Microsoft's installer on other computers."; return }
+  foreach ($folder in 'WipeoutBuggy\Binaries\Win64', 'Engine\Binaries\Win64') {
+    $to = Join-Path $Windows $folder
+    if (Test-Path $to) { $Files | ForEach-Object { Copy-Item $_.FullName $to -Force } }
+  }
+  foreach ($name in 'vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll') {
+    if (-not (Test-Path (Join-Path $Windows "WipeoutBuggy\Binaries\Win64\$name"))) { throw "$name did not get beside the game, so it would not start on a computer without Visual C++." }
+  }
+}
+
 function Start-Tool([string]$Exe, [string[]]$Arguments, [string]$Name) {
   $logs = Join-Path $Game 'Saved\Logs'
   New-Item -ItemType Directory -Force $logs | Out-Null
