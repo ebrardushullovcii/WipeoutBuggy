@@ -24,9 +24,15 @@ def build(one, lines, name, tables):
     for no, key, value in lines:
         if key == "set":
             tables.set(*scenario.split(value))
-        elif key not in ("race", "player", "speed", "rivals", "name", "data", "rounds", "seed"):
-            raise scenario.Wrong(f"line {no}: a race doesn't know '{key}'. It knows player, speed, rivals, set, data, rounds and seed")
-    return {"name": name, "race": track, "switches": switches, "files": tables.files()}
+        elif key not in ("race", "player", "speed", "rivals", "name", "data", "rounds", "seed", "fps"):
+            raise scenario.Wrong(f"line {no}: a race doesn't know '{key}'. It knows player, speed, rivals, set, data, rounds, seed and fps")
+    job = {"name": name, "race": track, "switches": switches, "files": tables.files()}
+    if "fps" in one:
+        fps = float(one["fps"])
+        if fps <= 0:
+            raise scenario.Wrong("fps must be above 0")
+        job["fps"] = fps
+    return job
 
 
 def play(job, out, seeds, workers, tool, done):
@@ -37,12 +43,13 @@ def play(job, out, seeds, workers, tool, done):
         for f, text in job["files"].items():
             (data / f).write_text(text, encoding="utf-8")
     more = [f"-DataDir={data}"] if job["files"] else []
+    extra_env = {"HARNESS_FPS": str(job["fps"])} if "fps" in job else {}
 
     def one(seed):
         saved = out / f"work-{seed}"
         shutil.rmtree(saved, ignore_errors=True)
         r = subprocess.run([str(tool.BUILD / "play"), str(tool.REPO), str(tool.maps()), job["race"], *job["switches"].split(), f"-RaceSeed={seed}", "-RaceTag=race", *more],
-                           env={**os.environ, "HARNESS_SAVED": str(saved), "HARNESS_SECONDS": "900", "HARNESS_LOG": "1"}, capture_output=True, text=True)
+                           env={**os.environ, "HARNESS_SAVED": str(saved), "HARNESS_SECONDS": "900", "HARNESS_LOG": "1", **extra_env}, capture_output=True, text=True)
         f = saved / "RaceTests" / "race.json"
         row = {"seed": seed, "result": "crashed", "why": r.stderr[-300:]}
         if f.exists() and (races := json.loads(f.read_text(encoding="utf-8"))["races"]):

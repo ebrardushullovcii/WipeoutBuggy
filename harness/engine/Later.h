@@ -53,3 +53,7 @@ enum class ECsvCustomStatOp : uint8 { Set, Min, Max, Accumulate };
 #define CSV_CUSTOM_STAT_GLOBAL(Name, Value, Op)
 #define CSV_DEFINE_STAT_GLOBAL(Name)
 #define CSV_DECLARE_STAT_GLOBAL(Name)
+// ContentStreaming.h: nothing is streamed without pictures.
+struct IRenderAssetStreamingManager { void UpdateIndividualRenderAsset(UStreamableRenderAsset*) {} };
+struct IStreamingManager { static IStreamingManager& Get() { static IStreamingManager Only; return Only; } bool IsStreamingEnabled() const { return false; } int32 StreamAllResources(float = 0.f) { return 0; } IRenderAssetStreamingManager& GetRenderAssetStreamingManager() { static IRenderAssetStreamingManager Assets; return Assets; } };
+inline int GetCurrentMaterialQualityLevelChecked() { return 0; }

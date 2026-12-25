@@ -285,7 +285,7 @@ def build(lines, name, beside=Path()):
     state, one, seen_waves, plain = {}, {}, set(), False
     # First everything that other lines depend on.
     for no, key, value in lines:
-        if key in ("map", "difficulty", "waves", "car", "driver", "garage", "bring", "film", "moments", "seconds", "rounds", "seed", "like the game's robot"):
+        if key in ("map", "difficulty", "waves", "car", "driver", "garage", "bring", "film", "moments", "seconds", "rounds", "seed", "fps", "like the game's robot"):
             one[key] = value
     race_ = {k: v for _, k, v in lines}
     if "race" in race_:
@@ -364,6 +364,11 @@ def build(lines, name, beside=Path()):
         job["moments"] = True
     if "seconds" in one:
         job["seconds"] = float(one["seconds"])
+    if "fps" in one:
+        fps = float(one["fps"])
+        if fps <= 0:
+            raise Wrong("fps must be above 0")
+        job["fps"] = fps
     return job
 
 

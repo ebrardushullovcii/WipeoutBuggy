@@ -1,4 +1,5 @@
 #include "RaceFlight.h"
+#include "InTheWay.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "BuggyPawn.h"
 #include "Camera/CameraActor.h"
@@ -204,6 +205,7 @@ FVector ARaceFlight::Free(const FVector& Eye, const FVector& Look) const
 {
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(RaceFlight), true);
 	for (const FRacer& X : Race->GetRacers()) Q.AddIgnoredActor(X.Actor());
+	UInTheWay::LookPast(GetWorld(), Q);
 	FVector To = Eye;
 	FHitResult Hit;
 	if (GetWorld()->SweepSingleByChannel(Hit, Look, Eye, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(25.f), Q) && !Hit.bStartPenetrating) To = Hit.Location;

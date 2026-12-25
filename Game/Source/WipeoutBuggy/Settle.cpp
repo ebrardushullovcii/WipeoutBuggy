@@ -1,4 +1,5 @@
 #include "Settle.h"
+#include "FirstLook.h"
 #include "HAL/PlatformTime.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
@@ -23,12 +24,14 @@ void FSettle::Begin()
 	static const bool bAsked = FParse::Value(FCommandLine::Get(), TEXT("SettleMost="), Most);
 	(void)bAsked;
 	Began = Last = SmoothSince = FPlatformTime::Seconds();
-	Slow = 0; Longest = 0.0;
+	Slow = 0; Longest = 0.0; Seen = 0;
 }
 
 bool FSettle::Step(const FString& Where)
 {
 	if (!bUp) return false;
+	// The level has shown its first picture, so Unreal knows what the camera sees. That wait is this screen's job and no slow picture, and it doesn't count towards Most.
+	if (++Seen == 2) { const double Waited = FFirstLook::Behind(Where); Began += Waited; Last += Waited; SmoothSince += Waited; }
 	const double Now = FPlatformTime::Seconds(), Took = (Now - Last) * 1000.0;
 	Last = Now;
 	Longest = FMath::Max(Longest, Took);

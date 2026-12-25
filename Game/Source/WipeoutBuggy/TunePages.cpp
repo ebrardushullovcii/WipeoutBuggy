@@ -5,6 +5,7 @@
 #include "CarModels.h"
 #include "GameData.h"
 #include "GameSettings.h"
+#include "InTheWay.h"
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/TargetPoint.h"
@@ -114,6 +115,11 @@ namespace TunePages
 		P.Tuning(TEXT("Shake"), TEXT("%"), "CamShake", 10, 0, 400, 0, Percent, Share).EveryCar();
 		P.Tuning(TEXT("Houses in the way stay visible"), TEXT("%"), "CamWallSeen", 10, 0, 100, 0, Percent, Share).EveryCar();
 		P.Tuning(TEXT("Houses push the camera in to"), TEXT("%"), "CamNearest", 5, 20, 100, 0, Percent, Share).EveryCar();
+		P.Switch(TEXT("A tower right in front of the camera gets small until the camera is past"), "CamTowersSmall", [] { return UInTheWay::bTowers; }, [](bool b) { UInTheWay::bTowers = b; }).EveryCar();
+		P.Number(TEXT("So much of its size it keeps then"), TEXT("%"), "CamTowerSize", 5, 10, 100, 0, [] { return UInTheWay::TowerSize * 100.0; }, [](double V) { UInTheWay::TowerSize = float(V / 100.0); }).EveryCar();
+		P.Switch(TEXT("Big map pieces without a wall, like a plane's tail or a line of pennants, turn see-through in the way like houses"), "CamLooksPast", [] { return UInTheWay::bPieces; }, [](bool b) { UInTheWay::bPieces = b; UInTheWay::Apply(); }).EveryCar();
+		P.Number(TEXT("Towers that are small right now"), TEXT(""), NAME_None, 1, 0, 100, 0, [] { return double(UInTheWay::SmallNow); }, [](double) {}).OnlyShown();
+		P.Number(TEXT("Pieces of this map the camera looks through"), TEXT(""), NAME_None, 1, 0, 100, 0, [] { return double(UInTheWay::PiecesHere); }, [](double) {}).OnlyShown();
 	});
 
 	/** Everything the playground page remembers. */
