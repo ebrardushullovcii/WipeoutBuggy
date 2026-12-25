@@ -271,7 +271,7 @@ for (const r of table('rules').filter(r => r.Name === 'StarsForRace')) need(r.Va
 
 // ---------------------------------------------------------------- words that the game or the simulation has to know
 
-for (const [t, cols] of Object.entries({tower_stats: ['Stat'], effects: ['Stat', 'Stat2'], drivers: ['Stat'], boss_moves: ['Stat'], unlocks: ['Needs'], car_extras: ['FavoriteGround', 'TowerBonus', 'Trick'], rules: ['Name'], garage_points: ['Name']})) for (const c of cols) for (const r of table(t)) {
+for (const [t, cols] of Object.entries({tower_stats: ['Stat'], effects: ['Stat', 'Stat2'], drivers: ['Stat'], unlocks: ['Needs'], car_extras: ['FavoriteGround', 'TowerBonus', 'Trick'], rules: ['Name'], garage_points: ['Name']})) for (const c of cols) for (const r of table(t)) {
   if (words.has(r[c]) || r[c] === 'None' || !r[c]) continue; const known = [...new Set([...table(t).map(x => x[c]).filter(x => words.has(x)), ...explained])], close = misspelled(r[c], known);
   if (close !== undefined) need(false, at(t, r), `Nothing knows the ${c === 'Name' ? 'name' : c} "${r[c]}".`, `Did you mean "${close}"?`); else say(todo, at(t, r), `Nothing uses ${r[c]} yet, neither the game nor the simulation.`, 'Build it in and explain it in data/README.md. If it only looks new, check the spelling.');
 }
@@ -289,7 +289,8 @@ for (const t of Object.keys(d)) need(!listedFiles.length || listedFiles.includes
 const stripCpp = s => s.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\/|'(?:\\.|[^'\\\n]){1,4}'|"(?:\\.|[^"\\\n])*"/g, m => m.startsWith('//') ? '' : m.startsWith('/*') ? m.replace(/[^\n]/g, '') : m);
 const cppStringsOf = s => { const out = new Set(); for (const m of s.matchAll(/'(?:\\.|[^'\\\n]){1,4}'|"([^"\\\n]*(?:\\.[^"\\\n]*)*)"/g)) if (m[1] !== undefined) out.add(m[1]); return out; };
 const cleanCode = Object.fromEntries(Object.entries(code).map(([f, s]) => [f, stripCpp(s)]));
-const cppStrings = new Set(Object.values(cleanCode).flatMap(s => [...cppStringsOf(s)]));
+const fileStrings = Object.fromEntries(Object.entries(cleanCode).map(([f, s]) => [f, cppStringsOf(s)]));
+const cppStrings = new Set(Object.values(fileStrings).flatMap(st => [...st]));
 if (allCode) {
   const rowSet = t => new Set(names(t)), ruleSet = rowSet('rules'), raceRuleSet = rowSet('race_rules'), finaleSet = rowSet('finale');
   const mergePairSet = new Set(table('merge_effect_stats').map(r => `${r.Weapon}|${r.Stat}`)), mergeRowSet = rowSet('merge_effect_stats');
@@ -326,6 +327,63 @@ if (allCode) {
         if (freshBoss[who]) need(bossMoveSet.has(`${freshBoss[who]}_${st}`), loc, `It reads boss move "${freshBoss[who]}_${st}", which isn't in data/boss_moves.csv.`, didYouMean(`${freshBoss[who]}_${st}`, bossMoveSet));
     });
   }
+
+  // ---------------------------------------------------------------- columns and rows nobody reads in C++
+  // Pre-existing gaps documented in docs/findings/tables-against-code.md stay in todo so CI stays green while any new drift fails immediately.
+  const docOrSimColumns = new Set(['balance_before.Now', 'balance_before.Why', 'find_spots.Where', 'garage_points.PerWhat', 'map_roads.BuggyDriveM', 'strips.Columns', 'strips.Rows', 'towers.Squares']);
+  const knownUnreadColumns = new Set(['car_extras.TowerBonus', 'items.PerWave', 'items.Uses', 'items.WakeCount', 'items.Seconds', 'items.Speed', 'items.Ready']);
+  for (const [t, rows] of Object.entries(d)) for (const c of Object.keys(rows[0] ?? {})) {
+    if (t === 'items' || c === 'Name' || docOrSimColumns.has(`${t}.${c}`) || cppStrings.has(c)) continue;
+    const key = `${t}.${c}`;
+    say(knownUnreadColumns.has(key) ? todo : mistakes, `data/${t}.csv`, `No C++ code in Game/Source/WipeoutBuggy reads the column "${c}".`, 'Read it in C++, or document/remove it if it is only for sim or tools.');
+  }
+  const itemStrings = new Set(['Items.cpp', 'ItemActs.cpp', 'Items.h'].flatMap(f => [...(fileStrings[f] ?? [])]));
+  for (const c of Object.keys(table('items')[0] ?? {})) {
+    if (['Name', 'DisplayName', 'What'].includes(c) || itemStrings.has(c)) continue;
+    const key = `items.${c}`;
+    say(knownUnreadColumns.has(key) ? todo : mistakes, 'data/items.csv', `Items C++ never reads column "${c}" from data/items.csv (it is hardcoded in Items.h / Items.cpp).`, 'Read it via InData() instead of hardcoding it.');
+  }
+
+  const knownUnreadRows = new Set([
+    'rules.DragDamageShare', 'rules.EndlessBossEvery',
+    'strips.Water_Mist', 'strips.Puddle', 'strips.Slush_Bits', 'strips.Foam_Pop', 'strips.Foam_Front',
+    'strips.Spark_Spray', 'strips.Twinkle', 'strips.Fog_Creep', 'strips.Cold_Breath', 'strips.Smoke_Column',
+    'strip_paints.River', 'strip_paints.DamLake', 'strip_paints.Bubblegum', 'strip_paints.Steam',
+  ]);
+  for (const t of ['rules', 'race_rules', 'finale', 'endless', 'finds', 'surprises']) for (const r of table(t)) {
+    if (cppStrings.has(r.Name)) continue;
+    say(knownUnreadRows.has(`${t}.${r.Name}`) ? todo : mistakes, at(t, r), `No C++ code reads "${r.Name}" from data/${t}.csv.`, 'Read it in C++, or remove the dead row.');
+  }
+  for (const s of table('weapon_evolution_stats')) need(cppStrings.has(s.Stat), at('weapon_evolution_stats', s), `No C++ code reads evolution stat "${s.Stat}".`, 'Add an FTrickNumber or Trick() lookup for it, or remove the row.');
+  for (const e of table('enemy_moves')) need(cppStrings.has(e.Name) || cppStrings.has(e.Stat), at('enemy_moves', e), `No C++ code reads enemy move "${e.Name}" (Stat "${e.Stat}").`, 'Read it in SpecialEnemies.cpp / NewerEnemies.cpp, or remove the row.');
+  const bossStrings = new Set(Object.entries(fileStrings).filter(([f]) => /Boss|Fresh|RoundSave|Crowd/.test(f)).flatMap(([, st]) => [...st]));
+  for (const b of table('boss_moves')) {
+    const suffix = b.Name.startsWith(`${b.Boss}_`) ? b.Name.slice(b.Boss.length + 1) : b.Name;
+    need(bossStrings.has(b.Name) || bossStrings.has(suffix), at('boss_moves', b), `No boss C++ code reads "${b.Name}" (suffix "${suffix}").`, 'Read it via FBossMoves::Of / FFreshBosses::Num, or remove the row.');
+  }
+  const knownUnreadMerges = new Set(['Tsunami', 'Pinball']);
+  const mergeByWeapon = new Map();
+  for (const s of table('merge_effect_stats')) mergeByWeapon.set(s.Weapon, [...(mergeByWeapon.get(s.Weapon) ?? []), s]);
+  for (const [w, rows] of mergeByWeapon) {
+    const mFiles = Object.keys(cleanCode).filter(f => f !== 'WeaponMerge.cpp' && fileStrings[f].has(w) && /FMerge(?:Act|Effect|Numbers)/.test(cleanCode[f]));
+    if (!mFiles.length) {
+      say(knownUnreadMerges.has(w) ? todo : mistakes, at('merge_effect_stats', rows[0]), `${w} has ${rows.length} rows in data/merge_effect_stats.csv, but no FMergeEffect / FMergeAct reads them in C++.`, 'Implement its merge effect in C++, or remove the unused rows.');
+      continue;
+    }
+    const mStrings = new Set(mFiles.flatMap(f => [...fileStrings[f], ...(fileStrings[f.replace(/\.cpp$/, '.h')] ?? [])]));
+    for (const r of rows) if (r.Stat !== 'On') need(mStrings.has(r.Stat) || mStrings.has(r.Name), at('merge_effect_stats', r), `${w}'s C++ (${mFiles.join(', ')}) never reads merge stat "${r.Stat}".`, 'Read it via Effect(TEXT("' + r.Stat + '")), or remove the dead row.');
+  }
+  const actTowerFiles = {Decoy: 'PhonyAct.cpp', Whirlpool: 'GurgleAct.cpp', RampTower: 'KickerAct.cpp', Lighthouse: 'GlareAct.cpp', LifeguardPost: 'WhistlerAct.cpp', MaxVolume: 'MaxAct.cpp', UrchinNursery: 'OuchAct.cpp', HermitCrab: 'SubletAct.cpp', ShirtCannon: 'ToppsAct.cpp', Signpost: 'NorbertAct.cpp', Bank: 'ClamAct.cpp'};
+  const knownUnusedInterval = new Set(['Lighthouse', 'LifeguardPost']);
+  for (const [tw, f] of Object.entries(actTowerFiles)) {
+    const tRow = row('towers', tw); if (!tRow?.Ready || !cleanCode[f]) continue;
+    const intRows = table('tower_stats').filter(s => s.Tower === tw && s.Stat === 'Interval');
+    if (intRows.length && !fileStrings[f].has('Interval') && !/\bRest\s*\(/.test(cleanCode[f]))
+      say(knownUnusedInterval.has(tw) ? todo : mistakes, at('tower_stats', intRows[0]), `${tw} sets Interval in data/tower_stats.csv, but ${f} never reads Interval or calls Rest().`, 'Use Interval in the tower code, or remove the unused row.');
+  }
+  for (const s of table('strips')) if (!cppStrings.has(s.Name)) say(knownUnreadRows.has(`strips.${s.Name}`) ? todo : mistakes, at('strips', s), `No C++ code spawns strip "${s.Name}".`, 'Spawn it in FxStrips / FxField, or remove the unused strip.');
+  const usedPaints = new Set(table('strips').map(s => s.Paint));
+  for (const p of table('strip_paints')) if (!usedPaints.has(p.Name) && !cppStrings.has(p.Name)) say(knownUnreadRows.has(`strip_paints.${p.Name}`) ? todo : mistakes, at('strip_paints', p), `Neither data/strips.csv nor C++ uses strip paint "${p.Name}".`, 'Use it in data/strips.csv or C++, or remove the unused row.');
 }
 
 // ---------------------------------------------------------------- pictures
