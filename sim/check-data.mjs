@@ -175,8 +175,40 @@ for (const r of table('map_road_points')) need(table('map_roads').some(x => x.Ma
 for (const r of [...table('wave_scaling')]) points('wave_scaling', r, 'Mode', allModes, 'the WaveMode column of maps');
 for (const m of table('maps')) for (const c of ['MidBoss', 'EndBoss']) if (row('enemies', m[c])) points('maps', m, c, bosses, 'the bosses of enemies');
 for (const b of table('boss_moves')) if (row('enemies', b.Boss)) points('boss_moves', b, 'Boss', bosses, 'the bosses of enemies');
-for (const w of table('weapons')) if (w.LongerLastingStat !== 'None') points('weapons', w, 'LongerLastingStat', Object.keys(table('weapon_levels')[0] ?? {}).filter(k => typeof table('weapon_levels')[0][k] === 'number'), 'the columns of weapon_levels');
+for (const w of table('weapons')) {
+  if (w.LongerLastingStat !== 'None') points('weapons', w, 'LongerLastingStat', ['Reach', 'Damage', 'Seconds', 'Bounces'], 'the stats Arsenal::MakeShot scales with LongerLastingStat');
+  need((w.LongerLastingStat === 'None') === (w.LongerLastingShare === 0), at('weapons', w), `LongerLastingStat is "${w.LongerLastingStat}" while LongerLastingShare is ${w.LongerLastingShare}.`, 'Set LongerLastingShare to 0 when LongerLastingStat is None, and above 0 otherwise.');
+}
 for (const u of table('unlocks')) { const to = {Race: 'maps', Tower: 'towers'}[u.Kind]; if (to) points('unlocks', u, 'Unlocks', names(to), to); points('unlocks', u, 'OpensWith', names('maps'), 'maps'); }
+// Cross-table references in the remaining tables.
+const mapNames = names('maps'), trackNames = names('race_tracks'), carAndSecretNames = [...names('cars'), ...names('secret_cars')];
+for (const s of table('merge_effect_stats')) {
+  points('merge_effect_stats', s, 'Weapon', names('super_weapons'), 'super_weapons');
+  need(s.Name === `${s.Weapon}_${s.Stat}`, at('merge_effect_stats', s), `By its columns this row should be called ${s.Weapon}_${s.Stat}.`, 'Correct Name, Weapon or Stat.');
+}
+for (const l of table('merged_looks')) points('merged_looks', l, 'Name', names('merged_towers'), 'merged_towers');
+for (const m of table('merged_towers')) need(!table('merged_looks').length || row('merged_looks', m.Name), at('merged_towers', m), 'It has no row in merged_looks.', `Add ${m.Name} to data/merged_looks.csv.`);
+for (const e of table('enemy_moves')) if (e.Enemy !== 'All') points('enemy_moves', e, 'Enemy', names('enemies'), 'enemies');
+for (const b of table('boss_tips')) points('boss_tips', b, 'Name', bosses, 'the bosses of enemies');
+for (const t of ['map_events', 'map_tricks', 'map_zones', 'wildlife', 'floating_things']) for (const r of table(t)) points(t, r, 'Map', mapNames, 'maps');
+for (const g of table('map_guards')) points('map_guards', g, 'Map', [...mapNames, ...trackNames], 'maps or race_tracks');
+// Known pre-existing gap (docs/findings/tables-against-code.md): SaltRush_Cart sits on a race track, where AFinds never runs.
+const knownFindSpotMaps = new Set(['SaltRush_Cart']);
+for (const f of table('find_spots')) {
+  if (knownFindSpotMaps.has(f.Name) && !mapNames.includes(f.Map)) say(todo, at('find_spots', f), `Map "${f.Map}" isn't in maps (AFinds only runs on round maps, so this spot can never spawn).`, 'Move it to a round map in maps.csv, or load find_spots in races.');
+  else points('find_spots', f, 'Map', mapNames, 'maps');
+}
+for (const b of table('finale_bosses')) points('finale_bosses', b, 'Enemy', names('enemies'), 'enemies');
+for (const t of ['finale_cars', 'duck_places']) for (const r of table(t)) points(t, r, 'Name', carAndSecretNames, 'cars or secret_cars');
+for (const t of ['race_belts', 'race_places']) for (const r of table(t)) points(t, r, 'Track', trackNames, 'race_tracks');
+for (const r of table('race_rivals')) points('race_rivals', r, 'Type', names('race_types'), 'race_types');
+for (const r of table('race_tracks')) points('race_tracks', r, 'OpensMap', mapNames, 'maps');
+for (const c of table('secret_cars')) points('secret_cars', c, 'Like', names('cars'), 'cars');
+for (const s of table('strips')) points('strips', s, 'Paint', names('strip_paints'), 'strip_paints');
+for (const h of table('tank_hats')) {
+  if (h.Map !== 'Any') points('tank_hats', h, 'Map', mapNames, 'maps');
+  if (h.Foe) points('tank_hats', h, 'Foe', names('enemies'), 'enemies');
+}
 
 // ---------------------------------------------------------------- levels, tiers, waves and roads without gaps
 
@@ -239,7 +271,7 @@ for (const r of table('rules').filter(r => r.Name === 'StarsForRace')) need(r.Va
 
 // ---------------------------------------------------------------- words that the game or the simulation has to know
 
-for (const [t, cols] of Object.entries({tower_stats: ['Stat'], effects: ['Stat', 'Stat2'], drivers: ['Stat'], boss_moves: ['Stat'], unlocks: ['Needs'], car_extras: ['FavoriteGround', 'TowerBonus', 'Trick'], rules: ['Name'], garage_points: ['Name']})) for (const c of cols) for (const r of table(t)) {
+for (const [t, cols] of Object.entries({tower_stats: ['Stat'], effects: ['Stat', 'Stat2'], drivers: ['Stat'], unlocks: ['Needs'], car_extras: ['FavoriteGround', 'TowerBonus', 'Trick'], rules: ['Name'], garage_points: ['Name']})) for (const c of cols) for (const r of table(t)) {
   if (words.has(r[c]) || r[c] === 'None' || !r[c]) continue; const known = [...new Set([...table(t).map(x => x[c]).filter(x => words.has(x)), ...explained])], close = misspelled(r[c], known);
   if (close !== undefined) need(false, at(t, r), `Nothing knows the ${c === 'Name' ? 'name' : c} "${r[c]}".`, `Did you mean "${close}"?`); else say(todo, at(t, r), `Nothing uses ${r[c]} yet, neither the game nor the simulation.`, 'Build it in and explain it in data/README.md. If it only looks new, check the spelling.');
 }
@@ -251,6 +283,130 @@ for (const t of table('towers')) {
   else for (const u of ups) { const l = unused.filter(s => upgradeOf(s) === u), up = row('tower_upgrades', u); need(false, up ? at('tower_upgrades', up) : at('tower_stats', l[0]), `${t.Name} is Ready, but the game never uses ${stats(l)}${up ? `, so this part of "${up.DisplayName}" does nothing` : ''}.`, fix); }
 }
 for (const t of Object.keys(d)) need(!listedFiles.length || listedFiles.includes(t), `data/${t}.csv`, 'The list of files in data/README.md doesn\'t have this table.', 'Add a line to the list.');
+
+// ---------------------------------------------------------------- code -> table lookups that point to nothing
+
+const stripCpp = s => s.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\/|'(?:\\.|[^'\\\n]){1,4}'|"(?:\\.|[^"\\\n])*"/g, m => m.startsWith('//') ? '' : m.startsWith('/*') ? m.replace(/[^\n]/g, '') : m);
+const cppStringsOf = s => { const out = new Set(); for (const m of s.matchAll(/'(?:\\.|[^'\\\n]){1,4}'|"([^"\\\n]*(?:\\.[^"\\\n]*)*)"/g)) if (m[1] !== undefined) out.add(m[1]); return out; };
+const cleanCode = Object.fromEntries(Object.entries(code).map(([f, s]) => [f, stripCpp(s)]));
+const fileStrings = Object.fromEntries(Object.entries(cleanCode).map(([f, s]) => [f, cppStringsOf(s)]));
+const cppStrings = new Set(Object.values(fileStrings).flatMap(st => [...st]));
+if (allCode) {
+  const rowSet = t => new Set(names(t)), ruleSet = rowSet('rules'), raceRuleSet = rowSet('race_rules'), finaleSet = rowSet('finale');
+  const mergePairSet = new Set(table('merge_effect_stats').map(r => `${r.Weapon}|${r.Stat}`)), mergeRowSet = rowSet('merge_effect_stats');
+  const mapTrickSet = new Set(table('map_tricks').map(r => `${r.Map}|${r.Number}`)), mapZoneSet = new Set(table('map_zones').map(r => `${r.Map}|${r.Kind}`));
+  const bossMoveSet = rowSet('boss_moves'), freshBoss = {Lobster: 'LordThermidor', Hen: 'BigBrenda', Baggage: 'ExcessBaggage', Clock: 'CuckooKlaus', Mouse: 'PlanetGouda'};
+  for (const [f, s] of Object.entries(cleanCode)) {
+    const placeOf = idx => `Game/Source/WipeoutBuggy/${f} line ${idx + 1}`;
+    s.split('\n').forEach((l, i) => {
+      const loc = placeOf(i);
+      for (const [, t] of l.matchAll(/\bTable\(\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*\)/g))
+        need(Boolean(d[t]), loc, `It reads Table("${t}"), but data/${t}.csv doesn't exist.`, didYouMean(t, Object.keys(d)));
+      for (const [, t, rn] of l.matchAll(/\bTable\(\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*\)\.(?:Find|Get)\(\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*\)/g))
+        if (d[t]) need(Boolean(row(t, rn)), loc, `It asks data/${t}.csv for row "${rn}", which isn't there.`, didYouMean(rn, names(t)));
+      for (const [, pre, rn] of l.matchAll(/(FGameData::Get\(\)\.|Round->|(?<!Race)Data\.)Rule\(\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*\)/g))
+        if (!(f.includes('Race') && pre === 'Data.')) need(ruleSet.has(rn), loc, `It reads Rule("${rn}"), which isn't in data/rules.csv.`, didYouMean(rn, ruleSet));
+      for (const [, rn] of l.matchAll(/\bFRaceData::Get\(\)\.(?:Rule|PlainRule|TryRule)\(\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?/g))
+        need(raceRuleSet.has(rn), loc, `It reads race rule "${rn}", which isn't in data/race_rules.csv.`, didYouMean(rn, raceRuleSet));
+      for (const [, rn] of l.matchAll(/\bFFinalePlan::Get\(\)\.Rule\(\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*\)/g))
+        need(finaleSet.has(rn), loc, `It reads finale rule "${rn}", which isn't in data/finale.csv.`, didYouMean(rn, finaleSet));
+      for (const [, w, st] of l.matchAll(/\bFMergeNumbers::Get\(\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*,\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*\)/g))
+        need(mergePairSet.has(`${w}|${st}`), loc, `It reads merge stat ${w}_${st}, which isn't in data/merge_effect_stats.csv.`, `Add ${w}_${st} to data/merge_effect_stats.csv, or correct the name.`);
+      for (const [, rn] of l.matchAll(/\bFMergeNumbers::Value\(\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*\)/g))
+        need(mergeRowSet.has(rn), loc, `It reads merge row "${rn}", which isn't in data/merge_effect_stats.csv.`, didYouMean(rn, mergeRowSet));
+      for (const [, mp, nm] of l.matchAll(/\b(?:FMapValue\s+\w+\s*\(|FMapTables::Number\()\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*,\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*\)/g))
+        need(mapTrickSet.has(`${mp}|${nm}`), loc, `It reads map trick ${mp}/${nm}, which isn't in data/map_tricks.csv.`, `Add ${mp}/${nm} to data/map_tricks.csv, or correct the name.`);
+      for (const [, mp, list] of l.matchAll(/\bFMapTables::Lines\([^,]+,\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*,\s*\{([^}]+)\}/g))
+        for (const [, nm] of list.matchAll(/TEXT\("([A-Za-z0-9_]+)"\)/g))
+          need(mapTrickSet.has(`${mp}|${nm}`), loc, `It puts map trick ${mp}/${nm} on F1, which isn't in data/map_tricks.csv.`, `Add ${mp}/${nm} to data/map_tricks.csv, or correct the name.`);
+      for (const [, mp, kind] of l.matchAll(/\bFMapTables::Zones?\(\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*,\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?\s*\)/g))
+        need(mapZoneSet.has(`${mp}|${kind}`), loc, `It asks data/map_zones.csv for ${mp}/${kind}, which isn't there.`, `Add a ${kind} row for ${mp} to data/map_zones.csv.`);
+      for (const [, rn] of l.matchAll(/\bFBossMoves::(?:Num|Usual)\(\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?/g))
+        need(bossMoveSet.has(rn), loc, `It reads boss move "${rn}", which isn't in data/boss_moves.csv.`, didYouMean(rn, bossMoveSet));
+      for (const [, who, st] of l.matchAll(/\bFFreshBosses::Num\(\s*EFreshBoss::(\w+)\s*,\s*(?:TEXT\()?"([A-Za-z0-9_]+)"\)?/g))
+        if (freshBoss[who]) need(bossMoveSet.has(`${freshBoss[who]}_${st}`), loc, `It reads boss move "${freshBoss[who]}_${st}", which isn't in data/boss_moves.csv.`, didYouMean(`${freshBoss[who]}_${st}`, bossMoveSet));
+    });
+  }
+
+  // ---------------------------------------------------------------- columns and rows nobody reads in C++
+  // Pre-existing gaps documented in docs/findings/tables-against-code.md stay in todo so CI stays green while any new drift fails immediately.
+  const docOrSimColumns = new Set(['balance_before.Now', 'balance_before.Why', 'find_spots.Where', 'garage_points.PerWhat', 'map_roads.BuggyDriveM', 'strips.Columns', 'strips.Rows', 'towers.Squares']);
+  const knownUnreadColumns = new Set(['car_extras.TowerBonus', 'items.PerWave', 'items.Uses', 'items.WakeCount', 'items.Seconds', 'items.Speed', 'items.Ready']);
+  for (const [t, rows] of Object.entries(d)) for (const c of Object.keys(rows[0] ?? {})) {
+    if (t === 'items' || c === 'Name' || docOrSimColumns.has(`${t}.${c}`) || cppStrings.has(c)) continue;
+    const key = `${t}.${c}`;
+    say(knownUnreadColumns.has(key) ? todo : mistakes, `data/${t}.csv`, `No C++ code in Game/Source/WipeoutBuggy reads the column "${c}".`, 'Read it in C++, or document/remove it if it is only for sim or tools.');
+  }
+  const itemStrings = new Set(['Items.cpp', 'ItemActs.cpp', 'Items.h'].flatMap(f => [...(fileStrings[f] ?? [])]));
+  for (const c of Object.keys(table('items')[0] ?? {})) {
+    if (['Name', 'DisplayName', 'What'].includes(c) || itemStrings.has(c)) continue;
+    const key = `items.${c}`;
+    say(knownUnreadColumns.has(key) ? todo : mistakes, 'data/items.csv', `Items C++ never reads column "${c}" from data/items.csv (it is hardcoded in Items.h / Items.cpp).`, 'Read it via InData() instead of hardcoding it.');
+  }
+
+  const knownUnreadRows = new Set([
+    'rules.DragDamageShare', 'rules.EndlessBossEvery',
+    'strips.Water_Mist', 'strips.Puddle', 'strips.Slush_Bits', 'strips.Foam_Pop', 'strips.Foam_Front',
+    'strips.Spark_Spray', 'strips.Twinkle', 'strips.Fog_Creep', 'strips.Cold_Breath', 'strips.Smoke_Column',
+    'strip_paints.River', 'strip_paints.DamLake', 'strip_paints.Bubblegum', 'strip_paints.Steam',
+  ]);
+  for (const t of ['rules', 'race_rules', 'finale', 'endless', 'finds', 'surprises']) for (const r of table(t)) {
+    if (cppStrings.has(r.Name)) continue;
+    say(knownUnreadRows.has(`${t}.${r.Name}`) ? todo : mistakes, at(t, r), `No C++ code reads "${r.Name}" from data/${t}.csv.`, 'Read it in C++, or remove the dead row.');
+  }
+  for (const s of table('weapon_evolution_stats')) need(cppStrings.has(s.Stat), at('weapon_evolution_stats', s), `No C++ code reads evolution stat "${s.Stat}".`, 'Add an FTrickNumber or Trick() lookup for it, or remove the row.');
+  for (const e of table('enemy_moves')) need(cppStrings.has(e.Name) || cppStrings.has(e.Stat), at('enemy_moves', e), `No C++ code reads enemy move "${e.Name}" (Stat "${e.Stat}").`, 'Read it in SpecialEnemies.cpp / NewerEnemies.cpp, or remove the row.');
+  const bossStrings = new Set(Object.entries(fileStrings).filter(([f]) => /Boss|Fresh|RoundSave|Crowd/.test(f)).flatMap(([, st]) => [...st]));
+  for (const b of table('boss_moves')) {
+    const suffix = b.Name.startsWith(`${b.Boss}_`) ? b.Name.slice(b.Boss.length + 1) : b.Name;
+    need(bossStrings.has(b.Name) || bossStrings.has(suffix), at('boss_moves', b), `No boss C++ code reads "${b.Name}" (suffix "${suffix}").`, 'Read it via FBossMoves::Of / FFreshBosses::Num, or remove the row.');
+  }
+  const knownUnreadMerges = new Set(['Tsunami', 'Pinball']);
+  const mergeByWeapon = new Map();
+  for (const s of table('merge_effect_stats')) mergeByWeapon.set(s.Weapon, [...(mergeByWeapon.get(s.Weapon) ?? []), s]);
+  for (const [w, rows] of mergeByWeapon) {
+    const mFiles = Object.keys(cleanCode).filter(f => f !== 'WeaponMerge.cpp' && fileStrings[f].has(w) && /FMerge(?:Act|Effect|Numbers)/.test(cleanCode[f]));
+    if (!mFiles.length) {
+      say(knownUnreadMerges.has(w) ? todo : mistakes, at('merge_effect_stats', rows[0]), `${w} has ${rows.length} rows in data/merge_effect_stats.csv, but no FMergeEffect / FMergeAct reads them in C++.`, 'Implement its merge effect in C++, or remove the unused rows.');
+      continue;
+    }
+    const mStrings = new Set(mFiles.flatMap(f => [...fileStrings[f], ...(fileStrings[f.replace(/\.cpp$/, '.h')] ?? [])]));
+    for (const r of rows) if (r.Stat !== 'On') need(mStrings.has(r.Stat) || mStrings.has(r.Name), at('merge_effect_stats', r), `${w}'s C++ (${mFiles.join(', ')}) never reads merge stat "${r.Stat}".`, 'Read it via Effect(TEXT("' + r.Stat + '")), or remove the dead row.');
+  }
+  const actTowerFiles = {Decoy: 'PhonyAct.cpp', Whirlpool: 'GurgleAct.cpp', RampTower: 'KickerAct.cpp', Lighthouse: 'GlareAct.cpp', LifeguardPost: 'WhistlerAct.cpp', MaxVolume: 'MaxAct.cpp', UrchinNursery: 'OuchAct.cpp', HermitCrab: 'SubletAct.cpp', ShirtCannon: 'ToppsAct.cpp', Signpost: 'NorbertAct.cpp', Bank: 'ClamAct.cpp'};
+  const knownUnusedInterval = new Set(['Lighthouse', 'LifeguardPost']);
+  for (const [tw, f] of Object.entries(actTowerFiles)) {
+    const tRow = row('towers', tw); if (!tRow?.Ready || !cleanCode[f]) continue;
+    const intRows = table('tower_stats').filter(s => s.Tower === tw && s.Stat === 'Interval');
+    if (intRows.length && !fileStrings[f].has('Interval') && !/\bRest\s*\(/.test(cleanCode[f]))
+      say(knownUnusedInterval.has(tw) ? todo : mistakes, at('tower_stats', intRows[0]), `${tw} sets Interval in data/tower_stats.csv, but ${f} never reads Interval or calls Rest().`, 'Use Interval in the tower code, or remove the unused row.');
+  }
+  for (const s of table('strips')) if (!cppStrings.has(s.Name)) say(knownUnreadRows.has(`strips.${s.Name}`) ? todo : mistakes, at('strips', s), `No C++ code spawns strip "${s.Name}".`, 'Spawn it in FxStrips / FxField, or remove the unused strip.');
+  const usedPaints = new Set(table('strips').map(s => s.Paint));
+  for (const p of table('strip_paints')) if (!usedPaints.has(p.Name) && !cppStrings.has(p.Name)) say(knownUnreadRows.has(`strip_paints.${p.Name}`) ? todo : mistakes, at('strip_paints', p), `Neither data/strips.csv nor C++ uses strip paint "${p.Name}".`, 'Use it in data/strips.csv or C++, or remove the unused row.');
+
+  // ---------------------------------------------------------------- values the code silently replaces and rows that can never come up
+  const mostSlow = rule('MostSlow');
+  if (typeof mostSlow === 'number') {
+    const knownSlowOver = new Set(['BlackHoleDrain_3', 'BlackHoleDrain_4', 'BlackHoleDrain_5', 'AlienAbduction_1', 'SlipAndSlide_1', 'Whirlpool_Base_0_BigSlow']);
+    for (const l of table('weapon_levels')) if (l.Slow > mostSlow) say(knownSlowOver.has(l.Name) ? todo : mistakes, at('weapon_levels', l), `Slow is ${l.Slow}, but ACrowd::Chill clamps it to rules.MostSlow (${mostSlow}) on normal surfers.`, `Keep Slow at or below ${mostSlow}, or raise MostSlow in data/rules.csv.`);
+    for (const s of table('tower_stats')) if (['Slow', 'IceRoadSlow', 'BigSlow', 'LimpSlow'].includes(s.Stat) && s.Op === 'Set' && s.Value > mostSlow) say(knownSlowOver.has(s.Name) ? todo : mistakes, at('tower_stats', s), `${s.Stat} is ${s.Value}, but ACrowd::Chill clamps it to rules.MostSlow (${mostSlow}) on normal surfers.`, `Keep ${s.Stat} at or below ${mostSlow}, or raise MostSlow in data/rules.csv.`);
+  }
+  const mudTop = Number(/^Mud=\([^)]*TopSpeed=([0-9.]+)/m.exec(text(path.join(ROOT, 'Game/Config/DefaultBuggy.ini')))?.[1]);
+  if (Number.isFinite(mudTop) && mudTop < 1) {
+    const mudClamp = 0.5 / (1 - mudTop), knownSoftClamp = new Set(['Motorcycle', 'Dragster', 'RunawayPiano', 'LostLuggage', 'FlyingSaucer']);
+    for (const g of table('garage_stats')) if (g.Stat === 'SoftGroundSlowdown' && g.Value > mudClamp) say(knownSoftClamp.has(g.Car) ? todo : mistakes, at('garage_stats', g), `SoftGroundSlowdown is ${g.Value} (> ${mudClamp.toFixed(2)}), so FCarInfo::Drive still clamps Mud TopSpeed to 0.5 after this upgrade.`, `Lower SoftGroundSlowdown below ${mudClamp.toFixed(2)}, or adjust the 0.5 floor in GameData.cpp.`);
+  }
+  for (const r of table('race_tracks')) need(r.RivalWait > 0, at('race_tracks', r), `RivalWait is ${r.RivalWait}, which RaceData.cpp silently replaces with 1.`, 'Use a number above 0, or change the fallback in RaceData.cpp.');
+  for (const l of table('weapon_levels')) need(l.Size > 0, at('weapon_levels', l), `Size is ${l.Size}, which GameData.cpp silently replaces with 1.`, 'Use a number above 0.');
+  for (const w of table('wave_scaling')) need(w.XpMultiplier > 0, at('wave_scaling', w), `XpMultiplier is ${w.XpMultiplier}, which GameData.cpp silently replaces with 1.`, 'Use a number above 0.');
+  for (const m of table('map_tricks')) need(m.Value >= m.Least && m.Value <= m.Most, at('map_tricks', m), `Value ${m.Value} is outside [${m.Least}, ${m.Most}].`, 'Put Value inside Least..Most, or widen the range.');
+  const maxBar = 6 + (rule('OffPathTiers') ?? 2);
+  for (const b of table('tower_bars')) need(b.UpgradesOwned < maxBar, at('tower_bars', b), `UpgradesOwned ${b.UpgradesOwned} can never be reached (at most ${maxBar - 1} with OffPathTiers = ${rule('OffPathTiers') ?? 2}).`, 'Remove the unreachable row, or raise OffPathTiers.');
+  const validWaveModes = new Set([...allModes, 'Off']), offWaves = table('waves').filter(w => w.Mode === 'Off');
+  for (const w of table('waves')) need(validWaveModes.has(w.Mode), at('waves', w), `Mode "${w.Mode}" isn't used by any map (or Playtest/Off), so this row can never spawn.`, didYouMean(w.Mode, validWaveModes));
+  if (offWaves.length) say(todo, 'data/waves.csv', `${offWaves.length} rows have Mode "Off" and can never spawn in play.`, 'Remove shelved rows once they are no longer needed.');
+}
 
 // ---------------------------------------------------------------- pictures
 
