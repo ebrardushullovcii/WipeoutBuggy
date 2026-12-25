@@ -115,7 +115,13 @@ def clean(b, folder):
     c.close(); return out.getvalue()
 
 
+def private_path(path):
+    # Delimit the name like a path stored in a model, including partial home paths.
+    return leaks(b'\0' + path.encode('utf8', 'surrogateescape') + b'\0')
+
+
 def problems(path, b):
+    if private_path(path): return ['private path: [redacted]']
     out = []
     if is_note(path): out.append(f'working note: {path}')
     if len(b) > LIMIT: out.append(f'too big, GitHub stops at 100 MB: {path} ({len(b) >> 20} MB)')
@@ -133,17 +139,24 @@ def problems(path, b):
 def main(mode, files):
     if mode == 'clean':
         for f in files:
-            b = open(f, 'rb').read(); rel = os.path.abspath(f).replace('\\', '/').rpartition('/art/')[2]
-            try: new = clean(b, os.path.dirname(rel))
-            except Exception as e: sys.exit(f'Cannot clean {f}: {e}')
-            if new != b and leaks(b):
-                with tempfile.NamedTemporaryFile(delete=False, dir=os.path.dirname(os.path.abspath(f))) as t: t.write(new)
-                os.replace(t.name, f); print('cleaned', f)
+            label = '[redacted]' if private_path(f) else f
+            try:
+                with open(f, 'rb') as source: b = source.read()
+                rel = os.path.abspath(f).replace('\\', '/').rpartition('/art/')[2]
+                new = clean(b, os.path.dirname(rel))
+                if new != b and leaks(b):
+                    with tempfile.NamedTemporaryFile(delete=False, dir=os.path.dirname(os.path.abspath(f))) as t: t.write(new)
+                    os.replace(t.name, f); print('cleaned', label)
+            except OSError as e: sys.exit(f'Cannot clean {label}: {e.strerror}')
+            except Exception as e: sys.exit(f'Cannot clean {label}: {e}')
         return 0
     names = subprocess.run(['git', 'diff', '--cached', '--name-only', '--diff-filter=ACMRT', '-z'], check=True, stdout=subprocess.PIPE).stdout.split(b'\0')
     bad = []
     for n in filter(None, names):
-        p = n.decode(); bad += problems(p, subprocess.run(['git', 'cat-file', 'blob', ':' + p], check=True, stdout=subprocess.PIPE).stdout)
+        p = n.decode('utf8', 'surrogateescape')
+        blob = subprocess.run(['git', 'cat-file', 'blob', ':' + p], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        if blob.returncode: sys.exit('Cannot read a staged blob')
+        bad += problems(p, blob.stdout)
     if bad: print('This repo is public. Not committed:\n  ' + '\n  '.join(bad) + '\nFor paths in .blend and .png files run: privacy.py clean <files>, then add them again.')
     return 1 if bad else 0
 

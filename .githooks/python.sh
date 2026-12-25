@@ -14,7 +14,7 @@ if [ -n "$PROGRAMFILES" ]; then
     try_python "$p" "$@"
   done
 elif [ "$(uname -s)" = Darwin ]; then
-  apps=$(osascript -e 'POSIX path of (path to applications folder from local domain)' </dev/null)
+  apps=$(osascript -e 'POSIX path of (path to applications folder from local domain)' </dev/null 2>/dev/null)
   if [ -n "$apps" ]; then
     for p in "$apps"/Blender*.app/Contents/Resources/*/python/bin/python3*; do
       try_python "$p" "$@"

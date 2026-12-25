@@ -1,13 +1,10 @@
 #!/bin/sh
 # Enable both hooks once per clone with git config core.hooksPath .githooks
-if [ -f art/privacy.py ]; then
-  exec .githooks/python.sh art/privacy.py staged
-fi
-# A sparse checkout may omit the art folder. A missing index entry must fail too.
-exec .githooks/python.sh -c '
+# Use the staged rules even when a sparse checkout omits art or an untracked copy remains.
+exec "$(dirname "$0")/python.sh" -c '
 import subprocess, sys
 try:
-    rules = subprocess.check_output(["git", "cat-file", "blob", ":art/privacy.py"])
+    rules = subprocess.check_output(["git", "cat-file", "blob", ":art/privacy.py"], stderr=subprocess.DEVNULL)
 except subprocess.CalledProcessError:
     sys.exit("Cannot check staged files without art/privacy.py")
 exec(compile(rules, "art/privacy.py", "exec"))

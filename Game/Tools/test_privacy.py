@@ -94,6 +94,35 @@ class Hooks(unittest.TestCase):
         self.git('rm', 'art/privacy.py')
         self.assertIn('art/privacy.py', self.git('commit', '-qm', 'missing', reject=True))
 
+    def test_untracked_rules_cannot_cover_a_deletion(self):
+        self.git('rm', '--cached', 'art/privacy.py')
+        self.assertTrue((self.repo / 'art/privacy.py').is_file())
+        self.assertIn('art/privacy.py', self.git('-c', 'core.hooksPath=.githooks',
+                                                'commit', '-qm', 'missing', reject=True))
+        self.git('commit', '-qm', 'missing')
+        self.enable()
+        self.assertIn('art/privacy.py', self.git('push', 'origin', 'main', reject=True))
+        self.git('add', 'art/privacy.py')
+        self.git('commit', '-qm', 'restore')
+        self.assertIn('art/privacy.py', self.git('push', 'origin', 'main', reject=True))
+
+    def test_private_filename_is_redacted_by_both_hooks(self):
+        self.stage('public/' + ADDRESS + '.txt', b'clean')
+        commit = self.git('-c', 'core.hooksPath=.githooks', 'commit', '-qm', 'name', reject=True)
+        self.git('commit', '-qm', 'name')
+        self.enable()
+        push = self.git('push', 'origin', 'main', reject=True)
+        for out in (commit, push):
+            self.assertIn('private path', out)
+            self.assertNotIn(ADDRESS, out)
+
+    def test_truncated_model_block(self):
+        self.enable()
+        block = b'DATA' + (2048).to_bytes(4, 'little') + bytes(16)
+        self.stage('short.blend', b'BLENDER-v300' + block + bytes(1100))
+        out = self.git('commit', '-qm', 'short', reject=True)
+        self.assertIn('damaged .blend', out)
+
     def test_plain_model_and_unreadable_models(self):
         self.enable()
         self.stage('good.blend', b'BLENDER-v300ENDB' + bytes(20))
@@ -123,6 +152,53 @@ class Hooks(unittest.TestCase):
         self.enable()
         out = self.git('push', 'origin', 'HEAD:refs/heads/topic', reject=True)
         self.assertIn('nested/privacy.py', out)
+        self.assertNotIn(PRIVATE, out)
+
+    def test_stale_tracking_ref_does_not_hide_unpublished_commits(self):
+        self.stage('unpublished', PRIVATE.encode())
+        self.git('commit', '-qm', 'first')
+        # Both the tracking ref and the fetch URL know the commit, the push URL doesn't.
+        self.git('init', '-q', '--bare', '../other')
+        self.git('push', '../other', 'main')
+        self.git('remote', 'set-url', 'origin', '../other')
+        self.git('remote', 'set-url', '--push', 'origin', '../remote')
+        self.git('update-ref', 'refs/remotes/origin/old', 'HEAD')
+        self.git('rm', 'unpublished')
+        self.git('commit', '-qm', 'removed')
+        self.enable()
+        out = self.git('push', 'origin', 'HEAD:refs/heads/topic', reject=True)
+        self.assertIn('unpublished', out)
+        self.assertNotIn(PRIVATE, out)
+
+    def test_back_merge_skips_published_compressed_model(self):
+        self.git('branch', 'topic')
+        # A single raw block in a Zstandard frame.
+        self.stage('packed.blend', b'\x28\xb5\x2f\xfd\x20\x24\x21\x01\x00BLENDER-v300ENDB' + bytes(20))
+        self.git('commit', '-qm', 'model')
+        self.git('push', 'origin', 'main')
+        self.git('checkout', '-q', 'topic')
+        self.git('commit', '--allow-empty', '-qm', 'local')
+        self.git('merge', '-qm', 'back merge', 'origin/main')
+        self.enable()
+        out = self.git('push', 'origin', 'topic')
+        self.assertIn('Commits checked: 2, file versions: 0, problems: 0', out)
+
+    def test_merge_checks_resolutions_and_new_paths(self):
+        self.git('branch', 'topic')
+        self.stage('conflict', b'upstream')
+        self.git('commit', '-qm', 'upstream')
+        self.git('push', 'origin', 'main')
+        self.git('checkout', '-q', 'topic')
+        self.stage('conflict', b'local')
+        self.git('commit', '-qm', 'local')
+        self.assertIn('CONFLICT', self.git('merge', 'origin/main', reject=True))
+        self.stage('conflict', PRIVATE.encode())
+        self.stage('notes/plan', b'plan')
+        self.git('commit', '-qm', 'resolve')
+        self.enable()
+        out = self.git('push', 'origin', 'topic', reject=True)
+        self.assertIn('private data: conflict', out)
+        self.assertIn('working note: notes/plan', out)
         self.assertNotIn(PRIVATE, out)
 
     def test_force_push_checks_replacement_and_deletion_skips_it(self):
