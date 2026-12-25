@@ -1,6 +1,7 @@
 // The speed test page of the F1 menu: start any scene or all five, and read average, worst 1%, longest frame and game/draw/GPU times on screen.
 #include "FightBeat.h"
 #include "FrameCost.h"
+#include "LongPictures.h"
 #include "MapActors.h"
 #include "MergedArt.h"
 #include "RoundController.h"
@@ -74,6 +75,10 @@ namespace SpeedTestPage
 
 		P.Switch(TEXT("Show where the time goes"), "SpeedCost", [] { return bShowCost; }, [](bool b) { bShowCost = b; }).EveryCar();
 		Panel.EveryFrame([Me](float Dt) { ShowCost(*Me, Dt); });
+		P.Choice(TEXT("Try long pictures: the game stops for a quarter of a second"), FName(),
+			[] { return TArray<FString>{ TEXT("Never"), TEXT("Every 5 seconds"), TEXT("Every second") }; },
+			[] { return LongPictures::Practice(); },
+			[](int32 New) { LongPictures::SetPractice(New); }).Starts(0).EveryCar();
 		P.Switch(TEXT("Same tower parts are drawn as one group"), FName(),
 			[] { return FTowerArt::bEnabled; },
 			[](bool b)
