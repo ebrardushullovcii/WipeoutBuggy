@@ -70,7 +70,7 @@ public:
 		const float Sticks = FMath::Max(Num(TEXT("MirageStuckSeconds")), 0.5f);
 		Long = DiveSeconds + Sticks + OutSeconds;
 		// Somebody with a body of a different kind can't dive, so they find out on the way that there is no lake.
-		for (const int32 Who : Refused) if (FSurfer* S = Find(Game, Who); S && !S->bDead && S->Lure == Id) S->LureUntil = 0;
+		for (const int32 Who : Refused) if (FSurfer* S = Find(Game, Who); S && !S->bDead && S->Lure == Id) { S->Lure = 0; S->LureUntil = 0; }
 		Refused.Reset();
 		for (const int32 Who : Arrived)
 		{
@@ -216,7 +216,10 @@ public:
 				// The golden one starts near the middle, so it can be seen in the crowd and reached.
 				const FVector2f P = Middle - Wind * FMath::FRandRange(6500.f, 11000.f) + Side * (B.bGold ? FMath::FRandRange(-2000.f, 2000.f) : FMath::FRandRange(-7500.f, 7500.f));
 				if (!CanRoll(Game, P)) continue;
-				B.Pos = Put(Game, P, 6000.f) + FVector(0, 0, Radius(B));
+				const float R = Radius(B);
+				const FVector Ground = Put(Game, P, 6000.f);
+				B.Pos = Ground + FVector(0, 0, R);
+				B.Floor = (float)Ground.Z;
 				bFound = true;
 			}
 			if (!bFound) continue;
