@@ -53,18 +53,72 @@ def build(quiet=False):
         print(f"Ready: {BUILD / 'play'}")
 
 
+CACHE_ENV = ("HARNESS_FPS", "HARNESS_FRAMES", "HARNESS_SWITCHES", "HARNESS_CHECKSUM")
+_BIG_DIGESTS = {}
+
+
+def _file_digest(p):
+    st = p.stat()
+    if st.st_size >= 2 * 1024 * 1024:
+        sig = (str(p), st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
+        hit = _BIG_DIGESTS.get(sig)
+        if hit is not None:
+            return hit
+        with p.open("rb") as f:
+            d = hashlib.file_digest(f, "sha256").digest()
+        _BIG_DIGESTS[sig] = d
+        return d
+    with p.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").digest()
+
+
+def _hash_file(h, tag, p):
+    h.update(f"\0{tag}\0".encode())
+    if p.is_file():
+        h.update(b"1")
+        h.update(_file_digest(p))
+    else:
+        h.update(b"0")
+
+
+def _map_dir():
+    for p in (os.environ.get("HARNESS_MAPS"), HERE / "maps"):
+        if p and Path(p).exists():
+            return Path(p)
+    return None
+
+
 def folder(path, job):
-    """Rounds are kept as long as neither the scenario, the tables nor the game's code changes. So asking for more rounds only plays the new ones."""
+    """Rounds are kept as long as neither the scenario, env settings, tables, config, art, map geometry nor the game's code changes. So asking for more rounds only plays the new ones."""
     h = hashlib.sha256(json.dumps(job, sort_keys=True).encode())
+    for var in CACHE_ENV:
+        h.update(f"\0env:{var}={os.environ.get(var, '')}\0".encode())
     for f in sorted((REPO / "data").glob("*.csv")):
-        h.update(f.read_bytes())
-    if (BUILD / "play").exists():
-        h.update((BUILD / "play").read_bytes())
+        _hash_file(h, f"data/{f.name}", f)
+    config_dir = REPO / "Game" / "Config"
+    if config_dir.is_dir():
+        for f in sorted(config_dir.glob("Default*.ini")):
+            _hash_file(h, f"config/{f.name}", f)
+    content_data = REPO / "Game" / "Content" / "Data"
+    if content_data.is_dir():
+        for f in sorted(content_data.glob("*.json")):
+            _hash_file(h, f"content-data/{f.name}", f)
+    art_dir = HERE / "art"
+    if art_dir.is_dir():
+        for f in sorted(art_dir.glob("*.json")):
+            _hash_file(h, f"art/{f.name}", f)
+    map_name = job.get("race") or job.get("map")
+    md = _map_dir()
+    if map_name and md is not None:
+        for ext in (".bin", ".json"):
+            _hash_file(h, f"map/{map_name}{ext}", md / f"{map_name}{ext}")
+    _hash_file(h, "bin/play", BUILD / "play")
     safe = "".join(c if c.isalnum() else "-" for c in job["name"])[:50].strip("-") or "x"
     return RUNS / Path(path).stem / f"{safe}-{h.hexdigest()[:10]}"
 
 
 def play(path, s, rounds, first, workers, quiet=False):
+    maps()
     todo = []
     for job in s["jobs"]:
         out = folder(path, job)
