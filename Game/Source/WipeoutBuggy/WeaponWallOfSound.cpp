@@ -1,3 +1,4 @@
+#include "RoundGame.h"
 #include "WeaponStage.h"
 #include "WeaponTrick.h"
 
@@ -50,19 +51,20 @@ public:
 	{
 		const TArray<FSurfer*> List = Near(CarFlat(), W.Reach, W);
 		if (List.IsEmpty() && !Always()) return false;
-		Last = W; Gap = FMath::Max(W.L->Interval, 0.5f);
+		Last = W; Gap = ShotGap(W);
+		const float Wide = Reach(W);
 		int32 Up = 0;
 		for (const FStack& B : Stacks) Up += B.Step != EStep::Sink;
 		for (; Up < FMath::RoundToInt(Tuned(Most)); ++Up)
 		{
 			// Every tower takes its own crowd
-			const FSurfer* S = Choose(List, 16, [this](const FSurfer& O)
+			const FSurfer* S = Choose(List, 16, [this, Wide](const FSurfer& O)
 			{
 				float Taken = 0.f;
-				for (const FStack& B : Stacks) if (FVector::DistSquared2D(B.At, O.Pos) < FMath::Square(Reach() * 1.4f)) Taken = 1000.f;
-				return (float)Around(O.Flat(), Reach()) - Taken;
+				for (const FStack& B : Stacks) if (FVector::DistSquared2D(B.At, O.Pos) < FMath::Square(Wide * 1.4f)) Taken = 1000.f;
+				return (float)Around(O.Flat(), Wide) - Taken;
 			});
-			if (S) for (const FStack& B : Stacks) if (FVector::DistSquared2D(B.At, S->Pos) < FMath::Square(Reach() * 1.4f)) return true; // no room for another one
+			if (S) for (const FStack& B : Stacks) if (FVector::DistSquared2D(B.At, S->Pos) < FMath::Square(Wide * 1.4f)) return true; // no room for another one
 			FStack B;
 			B.W = W; B.bHorn = Up % 4 == 1 || Up % 4 == 2;
 			B.At = S ? Lead(*S, 0.6f) : CarAt() + Toward(YawAlong(Ahead()) + 50.f - 100.f * (Up % 2)) * (900. + 500. * (Up / 2));
@@ -142,7 +144,7 @@ public:
 			const int32 i = B.Step == EStep::Rise ? Rises : B.Step == EStep::Beat ? Beats : B.Step == EStep::Duck ? Ducks : B.Step == EStep::Low ? Lows : B.Step == EStep::Up ? Ups : Sinks;
 			const float Time = i == Beats || i == Lows ? FMath::Fmod(Song, Long(B, i)) : B.T;
 			// The bars stand where the beat ends, and get small together with a tower that lets you see the road.
-			if (Plays(B)) FWeaponStage::Equalizer(Fx(), B.At, Reach(), Song, B.Step == EStep::Beat || B.Step == EStep::Up ? 1.f : 0.3f, [this](const FVector2f& At, float Z) { return Floor(At, Z); });
+			if (Plays(B)) FWeaponStage::Equalizer(Fx(), B.At, Reach(B.W), Song, B.Step == EStep::Beat || B.Step == EStep::Up ? 1.f : 0.3f, [this](const FVector2f& At, float Z) { return Floor(At, Z); });
 			Put(B.bHorn ? "SpeakerTower_B" : "SpeakerTower_A", FTransform(OnSlope(B.At, B.Yaw), B.At, FVector(Big(B))), Clip(B, i), Time, &B.Memo);
 		}
 	}
@@ -158,7 +160,10 @@ private:
 	}
 	float Long(const FStack& B, int32 i) const { return ClipSeconds(B.bHorn ? "SpeakerTower_B" : "SpeakerTower_A", Clip(B, i)); }
 	float Big(const FStack& B) const { return FMath::Max(B.W.Look, 0.6f) * Tuned(Size); }
-	float Reach() const { return Tuned(HopWide) * 100.f; }
+	float AreaScale(const FShot& W) const { return W.L && W.L->Reach > 0.f ? W.Reach / (W.L->Reach * 100.f) : 1.f + Arms->Power().Area; }
+	float Reach(const FShot& W) const { return Tuned(HopWide) * 100.f * AreaScale(W); }
+	float FireRate() const { return FMath::Max((1.f + Arms->Power().FireRate + Round().CarCharge()) * AArsenal::RateScale, 0.1f); }
+	float ShotGap(const FShot& W) const { return W.L ? FMath::Max(W.L->Interval / FireRate(), 0.08f) : Gap; }
 
 	/** Between the driver and the road ahead, or right in front of the camera. */
 	bool InWay(const FStack& B) const
@@ -175,9 +180,10 @@ private:
 	{
 		FStack& B = Stacks[k];
 		const FShot W = B.W; const FVector At = B.At;
-		const float Bite = W.Damage * Tuned(BeatHit) / FMath::Max(Gap * Tuned(Tempo), 1.f), Left = Tuned(StayFor) - B.Age;
-		Fx().Ring(At, Reach(), Pinky, 0.3f);
-		for (FSurfer* S : Near(At, Reach(), W))
+		const float Wide = Reach(W);
+		const float Bite = W.Damage * Tuned(BeatHit) / FMath::Max(ShotGap(W) * Tuned(Tempo), 0.1f), Left = Tuned(StayFor) - B.Age;
+		Fx().Ring(At, Wide, Pinky, 0.3f);
+		for (FSurfer* S : Near(At, Wide, W))
 		{
 			if (S->bDead) continue;
 			FBlow Blow; Blow.Kick = (S->Pos - At).GetSafeNormal2D() * 500. + Skyward(900);
