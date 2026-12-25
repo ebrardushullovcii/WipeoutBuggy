@@ -64,6 +64,39 @@
 #include "WeaponStage.h"
 #include "Wildlife.h"
 
+#if PLATFORM_WINDOWS
+#include "RenderingThread.h"
+#include "Windows/AllowWindowsPlatformTypes.h"
+#include "Windows/WindowsHWrapper.h"
+
+namespace SpeedParts
+{
+	// Change just the dedicated render thread. Windows gives UE's game, render and RHI threads the same priority.
+	static void SetDrawFirst(float Value)
+	{
+		ENQUEUE_RENDER_COMMAND(WBSetDrawFirst)([bEnable = Value > 0.5f](FRHICommandListImmediate&)
+		{
+			if (!IsInActualRenderingThread() || IsInGameThread()) return;
+			static thread_local int32 SavedDrawPriority = THREAD_PRIORITY_ERROR_RETURN;
+			const HANDLE DrawThread = ::GetCurrentThread();
+			const int32 BeforeDrawPriority = ::GetThreadPriority(DrawThread);
+			if (BeforeDrawPriority == THREAD_PRIORITY_ERROR_RETURN || BeforeDrawPriority == THREAD_PRIORITY_IDLE) return;
+			if (bEnable && (SavedDrawPriority != THREAD_PRIORITY_ERROR_RETURN || BeforeDrawPriority >= THREAD_PRIORITY_HIGHEST)) return;
+			if (!bEnable && SavedDrawPriority == THREAD_PRIORITY_ERROR_RETURN) return;
+			const int32 WantedDrawPriority = bEnable ? BeforeDrawPriority + 1 : SavedDrawPriority;
+			if (!::SetThreadPriority(DrawThread, WantedDrawPriority))
+			{
+				UE_LOG(LogTemp, Warning, TEXT("DrawFirst: could not change render thread priority (%u)"), uint32(::GetLastError()));
+				return;
+			}
+			SavedDrawPriority = bEnable ? BeforeDrawPriority : THREAD_PRIORITY_ERROR_RETURN;
+			UE_LOG(LogTemp, Display, TEXT("DrawFirst: render thread priority %d -> %d"), BeforeDrawPriority, ::GetThreadPriority(DrawThread));
+		});
+	}
+}
+#include "Windows/HideWindowsPlatformTypes.h"
+#endif
+
 namespace SpeedParts
 {
 	enum EVisualGroup : int32
@@ -1083,6 +1116,11 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOpt("TowerThrottle", TEXT("OPT: Far & off-screen tower updates throttled"),
 		{ { TEXT("Slow down and sleep"), 1.f }, { TEXT("Every frame, as before"), 0.f } },
 		[](float V) { FTowerArt::bThrottleFar = V > 0.5f; });
+
+#if PLATFORM_WINDOWS
+	AddOwn("DrawFirst", TEXT("Optimizations"), TEXT("Give the render thread priority on a busy PC"),
+		{ { TEXT("Usual priority"), 0.f }, { TEXT("One step higher"), 1.f } }, SetDrawFirst);
+#endif
 
 	AddOwn("TowerSpread", TEXT("Optimizations"), TEXT("Spread distant tower poses across frames"),
 		{ { TEXT("All together"), 0.f }, { TEXT("Stagger by tower site"), 1.f } },
