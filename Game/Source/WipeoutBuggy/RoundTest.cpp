@@ -68,7 +68,7 @@ void ARoundTest::Begin(const FString& Names)
 	FParse::Value(FCommandLine::Get(), TEXT("Skill="), Skill);
 	int32 Seed = 1;
 	FParse::Value(FCommandLine::Get(), TEXT("Seed="), Seed);
-	Dice.Initialize(Seed * 7919);
+	Dice.Initialize(int32(uint32(Seed) * 7919u));
 	FParse::Value(FCommandLine::Get(), TEXT("FromWave="), FromWave);
 	FParse::Value(FCommandLine::Get(), TEXT("Xp="), StartXp);
 	FParse::Value(FCommandLine::Get(), TEXT("RoundSeconds="), MostSeconds);

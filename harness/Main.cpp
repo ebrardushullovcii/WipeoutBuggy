@@ -6,6 +6,7 @@
 int PlayJob(const std::string& Repo, const std::string& Maps, const std::string& JobFile, const std::string& Out);
 int TestSaves(const std::string& Repo, const std::string& Maps);
 int TestClockReset(const std::string& Repo, const std::string& Maps, bool bDisable367);
+int TestMechanics(const std::string& Repo, const std::string& Maps);
 int PlayRandom(const std::string& Repo, const std::string& Maps, const std::string& JobFile, const std::string& Out);
 
 namespace
@@ -49,8 +50,9 @@ int main(int N, char** A)
 	if (N == 6 && std::string(A[1]) == "random") return PlayRandom(A[2], A[3], A[4], A[5]);
 	if (N == 6 && std::string(A[1]) == "above") { FStage::Wake(A[2]); return FStage::LoadMap(A[3], A[4]) && FStage::Above(A[5], 4) ? 0 : 1; }
 	if (N == 4 && std::string(A[1]) == "saves") return TestSaves(A[2], A[3]);
+	if (N == 4 && std::string(A[1]) == "mechanics") return TestMechanics(A[2], A[3]);
 	if ((N == 4 || N == 5) && std::string(A[1]) == "clock-reset") return TestClockReset(A[2], A[3], N == 5 && std::string(A[4]) == "--no-367");
 	if (N >= 4) return PlayGame(N, A);
-	std::puts("play job <repo> <maps folder> <job file> <out folder>       what harness.py uses\nplay random <repo> <maps folder> <job file> <out folder>    seeded random player\nplay above <repo> <maps folder> <map> <file>                 the map from above, for pictures\nplay saves <repo> <maps folder>                              run save-file tests\nplay <repo> <maps folder> <map> [the game's own switches]   for example -RoundTest=mixed -Seed=3");
+	std::puts("play job <repo> <maps folder> <job file> <out folder>       what harness.py uses\nplay random <repo> <maps folder> <job file> <out folder>    seeded random player\nplay above <repo> <maps folder> <map> <file>                 the map from above, for pictures\nplay saves <repo> <maps folder>                              run save-file tests\nplay mechanics <repo> <maps folder>                          run car-trick, item and endless tests\nplay <repo> <maps folder> <map> [the game's own switches]   for example -RoundTest=mixed -Seed=3");
 	return 1;
 }

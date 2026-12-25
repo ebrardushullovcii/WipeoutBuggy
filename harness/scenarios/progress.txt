@@ -1,0 +1,62 @@
+# Progression measurements: empty-save start (Buggy, 4 starting towers) for average, weak (beginner) and good (expert) players across Coast, Redwater and Dam.
+name: Progress rounds
+map: Coast
+waves: all
+car: Buggy
+driver: NanaNitro
+bring: WaterCannon Freezer GiantFan LightningTower
+rounds: 4
+seed: 1
+
+[Coast Medium, average, new buggy]
+difficulty: Medium
+player: average
+garage: 0
+
+[Coast Medium, average, upgraded buggy]
+difficulty: Medium
+player: average
+garage: 1
+
+[Coast Easy, average, new buggy]
+difficulty: Easy
+player: average
+garage: 0
+
+[Coast Easy, beginner, new buggy]
+difficulty: Easy
+player: beginner
+garage: 0
+
+[Coast Medium, beginner, new buggy]
+difficulty: Medium
+player: beginner
+garage: 0
+
+[Coast Medium, beginner, upgraded buggy]
+difficulty: Medium
+player: beginner
+garage: 1
+
+[Coast Hard, expert, new buggy]
+difficulty: Hard
+player: expert
+garage: 0
+
+[Coast Hard+Endless5, expert, upgraded buggy]
+difficulty: Hard
+waves: endless 20
+player: expert
+garage: 1
+
+[Redwater Medium, average, upgraded buggy]
+map: Redwater
+difficulty: Medium
+player: average
+garage: 1
+
+[Dam Medium, average, upgraded buggy]
+map: Dam
+difficulty: Medium
+player: average
+garage: 1

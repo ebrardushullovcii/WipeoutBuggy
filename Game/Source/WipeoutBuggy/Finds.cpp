@@ -215,7 +215,7 @@ void AFinds::NewRound()
 {
 	if (Serial == Round->Serial) return;
 	Serial = Round->Serial;
-	Dice.Initialize(Round->Seed() * 17 + 3);
+	Dice.Initialize(int32(uint32(Round->Seed()) * 17u + 3u));
 	ReadFields();
 	Memos.Reset(); Due.Reset(); Gift.Reset(); GiftAt = 0; Hinted = -100;
 	Duck = EDuck::Nest; DuckSince = 0; Offended = Beamed = Greeted = Called = -100; bDuckPaid = false; CarDamage = 0;
