@@ -2156,12 +2156,12 @@ void SRoundScreens::Lost(FPainter& P)
 	S.Rope(130, 0); S.Rope(712, 0); S.Plate(EPlate::Navy, { 0, 0 }, { 860, 730 });
 	for (const FVector2f& O : { FVector2f(-6, 0), FVector2f(6, 0), FVector2f(0, -6), FVector2f(0, 6), FVector2f(-4, -4), FVector2f(4, 4), FVector2f(-4, 4), FVector2f(4, -4) }) S.Text(TEXT("WIPEOUT!"), FVector2f(50, 30) + O, EFont::Sign, 108, Cream);
 	S.Text(TEXT("WIPEOUT!"), { 50, 30 }, EFont::Sign, 108, Red);
-	float L = 168 + S.Wrapped(bCar ? FString::Printf(TEXT("Your buggy got wrecked on wave %d of %d."), Round->Wave(), Round->WaveCount()) : FString::Printf(TEXT("The tank burst on wave %d of %d."), Round->Wave(), Round->WaveCount()), { 50, 168 }, 760, EFont::Sign, 36) + 14;
+	float L = 168 + S.Wrapped(bCar ? FString::Printf(TEXT("Your car got wrecked on wave %d of %d."), Round->Wave(), Round->WaveCount()) : FString::Printf(TEXT("The tank burst on wave %d of %d."), Round->Wave(), Round->WaveCount()), { 50, 168 }, 760, EFont::Sign, 36) + 14;
 	L += Line(S, { 50, L }, 760, TEXT("Surfers wiped out"), Number(Round->News.Kills));
 	L += Line(S, { 50, L }, 760, TEXT("Waves cleared"), FString::FromInt(FMath::Max(Round->Wave() - 1, 0)));
 	L += Line(S, { 50, L }, 760, TEXT("Water left"), FString::Printf(TEXT("%d%%"), FMath::RoundToInt(Round->TankShare() * 100)));
 	S.Fill({ 50, L + 14 }, { 760, 116 }, Ink, 12); S.Image(bCar ? TEXT("driver-tina-torque") : TEXT("enemy-surfer"), { 66, L + 30 }, { 84, 84 });
-	S.Wrapped(bCar ? TEXT("Drive through the tank's garage to fix your car. It takes a few seconds, even mid-wave.") : TEXT("Wave 4 opens a third road and wave 5 the last one. Keep some XP for a tower there."), { 170, L + 34 }, 620, EFont::Bold, 28);
+	S.Wrapped(bCar ? TEXT("Drive through the tank's garage to fix your car. It takes a few seconds, even mid-wave.") : TEXT("When a new road opens, keep some XP for a tower there."), { 170, L + 34 }, 620, EFont::Bold, 28);
 	const FVector2f Bt(50, L + 168);
 	const TPair<FName, FString> Buttons[2] = { { "First", TEXT("Try again") }, { "Second", TEXT("Difficulty: ") + Round->DifficultyInfo().DisplayName } };
 	for (int32 i = 0; i < 2; ++i)

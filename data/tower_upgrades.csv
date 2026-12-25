@@ -104,7 +104,7 @@ LifeguardPost_BeachPatrol_6,LifeguardPost,BeachPatrol,6,The Big Hunk,600,One gig
 LifeguardPost_Rescue_1,LifeguardPost,Rescue,1,First aid kit,30,Repairs faster and keeps nearby towers healthy
 LifeguardPost_Rescue_2,LifeguardPost,Rescue,2,Taxi!,50,Drive past and two lifeguards hop on. They jump off at the next crowd
 LifeguardPost_Rescue_3,LifeguardPost,Rescue,3,Pit stop,90,Drive past and it patches up your car. Throws much bigger rescue rings
-LifeguardPost_Rescue_4,LifeguardPost,Rescue,4,Life jackets,200,Nearby towers take half the damage
+LifeguardPost_Rescue_4,LifeguardPost,Rescue,4,Life jackets,200,Nearby towers take 35% less damage
 LifeguardPost_Rescue_5,LifeguardPost,Rescue,5,Rescue helicopter,350,Drops rings and repairs towers anywhere on the map
 LifeguardPost_Rescue_6,LifeguardPost,Rescue,6,Nobody Gets Left Behind,600,Wrecked? The helicopter brings you back once every few waves
 MaxVolume_BigTalk_1,MaxVolume,BigTalk,1,Deep breath,30,Nearby towers hit harder

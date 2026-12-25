@@ -129,8 +129,8 @@ WhaleDrop_2,WhaleDrop,2,38,8.7,1,5.9,45,0,0,0,0,0,0,0.6,0.58,A heavier whale
 WhaleDrop_3,WhaleDrop,3,111,7.4,1,6.9,46,0,0,0,0,0,0,0.8,0.63,Lands much harder
 WhaleDrop_4,WhaleDrop,4,142,6.3,1,8.3,52,0,0,0,0,0,0,0.8,0.69,A bigger splash
 WhaleDrop_5,WhaleDrop,5,161,4.5,2,9.8,60,0,0,0,0,0,0,1,0.76,She brings her calf
-InflatableFlamingo_1,InflatableFlamingo,1,32,3.2,1,0,7,0,0,0,0,0,0,0,0.45,Pecks one surfer at a time
-InflatableFlamingo_2,InflatableFlamingo,2,192,1,1,0,8.6,0,0,0,0,0,0,0,0.58,Pecks faster
+InflatableFlamingo_1,InflatableFlamingo,1,32,3.2,1,0,7,0,0,0,0,0,0,0,0.45,Circles the car on a long rope
+InflatableFlamingo_2,InflatableFlamingo,2,192,1,1,0,8.6,0,0,0,0,0,0,0,0.58,Longer rope and harder hits
 InflatableFlamingo_3,InflatableFlamingo,3,340,0.69,2,0,10.3,0,0,0,0,0,0,0,0.72,A second flamingo
 InflatableFlamingo_4,InflatableFlamingo,4,410,0.44,2,0,12.2,0,0,0,0,0,0,0,0.86,Sharper beaks
 InflatableFlamingo_5,InflatableFlamingo,5,525,0.25,3,0,15.6,0,0,0,0,0,0,0,1,Three flamingos

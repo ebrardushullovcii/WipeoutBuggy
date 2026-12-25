@@ -31,9 +31,9 @@ N29,Normal,29,4,93.02,2.149,0.12,2,0,Nobody stayed at home
 N30,Normal,30,4,106,2.08,0.12,2,0,Final boss
 P01,Playtest,1,1,0.2,0.333,0.4,2,0,One road and one tower
 P02,Playtest,2,1,0.34,0.3,0.4,2,0,Bigger groups
-P03,Playtest,3,2,0.75,0.45,0.5,3,0,A second road opens
-P04,Playtest,4,3,2.25,0.75,1,4,0,A third road opens
-P05,Playtest,5,4,3.12,0.7,1,4,0,All four roads and a last rush for the tank
+P03,Playtest,3,2,0.75,0.45,0.5,3,0,Pool noodles join the wave
+P04,Playtest,4,3,2.25,0.75,1,4,0,Kitchen armor arrives
+P05,Playtest,5,4,3.12,0.7,1,4,0,A last rush for the tank
 R01,Redwater,1,1,0.513,0.216,1.73,1,0,Warm-up on the salt flats
 R02,Redwater,2,1,0.513,0.216,1.73,0,0,They brought friends
 R03,Redwater,3,1,0.5626,0.216,1.87,0,0,More of the same
@@ -42,7 +42,7 @@ R05,Redwater,5,1,0.8294,0.2902,2.41,0,0,A windy day. The first kites already
 R06,Redwater,6,1,1.115,0.39,2.41,1,0,More of everybody
 R07,Redwater,7,2,1.243,0.5131,2.40,0,0,A second road and the first tower breakers
 R08,Redwater,8,2,1.386,0.675,2.40,1,0,Busy roads
-R09,Redwater,9,2,1.726,0.8962,1.79,0,0,First kite surfers
+R09,Redwater,9,2,1.726,0.8962,1.79,0,0,More kite surfers
 R10,Redwater,10,2,2.149,1.19,1.79,1,0,"Same wind, more people"
 R11,Redwater,11,2,3.089,1.318,0.98,0,0,First car hunters
 R12,Redwater,12,2,4.404,1.46,0.98,1,0,The hunters know your car now
@@ -72,9 +72,9 @@ D05,Dam,5,1,0.5857,0.3052,1.63,0,0,Kites over the lake
 D06,Dam,6,1,0.785,0.414,1.63,1,0,More of everybody
 D07,Dam,7,2,0.8728,0.5422,1.47,0,0,The water drops. A second road opens
 D08,Dam,8,2,0.9704,0.71,1.47,1,0,Busy roads
-D09,Dam,9,2,1.111,0.8877,1.40,0,0,First kite surfers
+D09,Dam,9,2,1.111,0.8877,1.40,0,0,More kite surfers
 D10,Dam,10,2,1.273,1.11,1.40,1,0,"Same wind, more people"
-D11,Dam,11,2,1.837,1.224,0.75,0,0,First car hunters
+D11,Dam,11,2,1.837,1.224,0.75,0,0,More car hunters
 D12,Dam,12,2,2.631,1.35,0.75,1,0,The hunters know your car now
 D13,Dam,13,3,3.042,1.38,1.08,0,0,Crowd carriers and the first chain
 D14,Dam,14,3,3.498,1.41,1.08,1,0,Nobody wants to miss this
@@ -124,17 +124,17 @@ S27,Ship,27,4,16.02,1.891,0.2001,1,0,Everybody on deck
 S28,Ship,28,4,28.95,2.22,0.2,1,0,The deck is full. They keep coming
 S29,Ship,29,4,32.97,2.149,0.2021,2,0,The band plays on
 S30,Ship,30,4,37.56,2.08,0.2023,2,0,Dinner is served. It bites back
-M01,Moon,1,1,0.363,0.225,1.5,1,0,The lake is still full. One road along the shore
+M01,Moon,1,1,0.363,0.225,1.5,1,0,Low gravity on the craters. One road open
 M02,Moon,2,1,0.363,0.225,1.484,0,0,They brought friends
 M03,Moon,3,1,0.3983,0.225,1.573,0,0,More of the same and the first breaker
 M04,Moon,4,1,0.437,0.225,1.638,1,0,Word gets around
-M05,Moon,5,1,0.5857,0.3052,2.321,0,0,Kites over the lake
+M05,Moon,5,1,0.5857,0.3052,2.321,0,0,Kites over the craters
 M06,Moon,6,1,0.785,0.414,2.311,1,0,More of everybody
-M07,Moon,7,2,0.8728,0.5422,2.04,0,0,The water drops. A second road opens
+M07,Moon,7,2,0.8728,0.5422,2.04,0,0,A second crater road opens
 M08,Moon,8,2,0.9704,0.71,1.472,1,0,Busy roads
-M09,Moon,9,2,1.111,0.8877,1.393,0,0,First kite surfers
+M09,Moon,9,2,1.111,0.8877,1.393,0,0,More kite surfers
 M10,Moon,10,2,1.273,1.11,1.394,1,0,"Same wind, more people"
-M11,Moon,11,2,1.795,1.224,0.7429,0,0,First car hunters
+M11,Moon,11,2,1.795,1.224,0.7429,0,0,More car hunters
 M12,Moon,12,2,2.521,1.35,0.745,1,0,The hunters know your car now
 M13,Moon,13,3,2.866,1.38,1.077,0,0,Crowd carriers and the first chain
 M14,Moon,14,3,3.249,1.41,1.07,1,0,Nobody wants to miss this

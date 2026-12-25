@@ -626,7 +626,7 @@ void SMenuScreens::BuyCar(int32 Which)
 	if (Me().Points() < Cost) { Shake("Info"); return; }
 	FAsk Q;
 	Q.Title = FString(TEXT("Buy the ")) + FString(K.Title).ToLower() + TEXT("?");
-	Q.Text = FString::Printf(TEXT("It costs %s of your %s garage points. It has its own upgrades, and the buggy stays yours."), *Number(Cost), *Number(Me().Points()));
+	Q.Text = FString::Printf(TEXT("It costs %s of your %s garage points. It has its own upgrades, and your other cars stay yours."), *Number(Cost), *Number(Me().Points()));
 	Q.Yes = TEXT("Buy it"); Q.No = TEXT("Not yet"); Q.YesKind = EPlate::Teal;
 	Q.OnYes = [this, Which]
 	{
