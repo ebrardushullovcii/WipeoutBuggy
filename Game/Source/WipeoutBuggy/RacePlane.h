@@ -45,6 +45,8 @@ public:
 	float HurryFor(const FRacer& X, float Spare, float From);
 	/** It crossed the line in time and belongs to the plane now. */
 	bool Carries(const FRacer& X) const;
+	/** The plane door has closed and nobody else can board. */
+	bool IsShut() const { return bHere && Now.IsShut(); }
 	/** Braking against the plane, on the way to the seat. */
 	FBuggyInput Settle(const FRacer& X) const;
 

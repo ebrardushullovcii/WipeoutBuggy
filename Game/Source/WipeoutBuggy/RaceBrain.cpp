@@ -62,7 +62,7 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
 
 	// ---- After the finish: roll out and stop before the tank
 	const ARacePlane* Plane = ARacePlane::Of(Race.GetWorld());
-	if (Me.bFinished || (Me.bPlayer && Race.IsMissed()))
+	if (Me.bFinished || Race.IsMissed() || (Plane && Plane->IsShut() && P.S >= T.Length))
 	{
 		if (Plane && Plane->Carries(Me)) return Plane->Settle(Me); // or on the way to their seat
 		const float Off = FMath::FindDeltaAngleDegrees(Me.Actor()->GetActorRotation().Yaw, (T.At(P.S + 12.f, Me.Id * 1.6f - 6.f) - Me.Pos).Rotation().Yaw);
