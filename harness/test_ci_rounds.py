@@ -30,3 +30,10 @@ class RoundTests(unittest.TestCase):
         s = {"title": "Test", "jobs": [{"name": "A"}], "seed": 1, "rounds": 4}
         with self.assertRaises(KeyError):
             list(ci.combine(s, [{}]))
+
+    def test_missing_asset_with_or_without_wave_prefix(self):
+        s = {"title": "Test", "jobs": [{"name": "A"}], "seed": 1, "rounds": 1}
+        for prefix in ("", "wave 1, 3 s: "):
+            row = {"seed": 1, "notes": [prefix + "missing-asset: test"]}
+            with self.assertRaisesRegex(ValueError, "missing-asset"):
+                list(ci.combine(s, [{"A": [row]}]))

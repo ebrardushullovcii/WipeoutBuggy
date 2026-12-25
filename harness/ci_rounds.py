@@ -38,6 +38,12 @@ def combine(s, parts):
         rows = [row for part in parts for row in part[name]]
         if [row["seed"] for row in rows] != expected:
             raise ValueError(f"{s['title']} / {name}: expected seeds {expected}, got {[r['seed'] for r in rows]}")
+        # The summary drops the text before the first colon. Before a wave starts
+        # that can be the warning itself, so check the original messages too.
+        for row in rows:
+            for note in row.get("notes", []):
+                if "missing-asset:" in note:
+                    raise ValueError(f"{s['title']} / {name}, seed {row['seed']}: {note}")
         yield job, rows
 
 
