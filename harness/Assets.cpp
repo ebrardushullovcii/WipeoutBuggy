@@ -32,9 +32,23 @@ UObject* FindAsset_(const FString& Path, UClass* Want)
 	static std::map<std::string, UObject*> Known; const std::string P = ToUtf8(*Path); if (const auto It = Known.find(P); It != Known.end()) return It->second;
 	UObject*& Out = Known[P];
 	if (Path.StartsWith(TEXT("/Game/Art/Towers/"))) { UStaticMesh* M = NewObject<UStaticMesh>(nullptr, FName(*FPaths::GetExtension(Path))); Bump(Path, M); return Out = M; }
+	if (Path.StartsWith(TEXT("/Game/Art/Crowd/")) && Path.EndsWith(TEXT("_0"))) { UStaticMesh* M = NewObject<UStaticMesh>(nullptr, FName(*FPaths::GetExtension(Path))); return Out = M; }
 	if (!Path.StartsWith(TEXT("/Engine/BasicShapes/")) || Path.Contains(TEXT("Material"))) return nullptr;
 	UStaticMesh* M = NewObject<UStaticMesh>(nullptr, FName(*FPaths::GetExtension(Path))); M->Solid_ = std::make_shared<FSolid>();
 	if (Path.Contains(TEXT("Sphere"))) M->Solid_->AddCapsule(FVector(), FVector(), 50); else if (Path.Contains(TEXT("Cylinder")) || Path.Contains(TEXT("Cone"))) { TArray<FVector> L; for (int32 i = 0; i < 16; ++i) { const double A = i * UE_DOUBLE_PI / 8; L.Add(FVector(50 * std::cos(A), 50 * std::sin(A), -50)); if (Path.Contains(TEXT("Cylinder"))) L.Add(FVector(50 * std::cos(A), 50 * std::sin(A), 50)); } if (Path.Contains(TEXT("Cone"))) L.Add(FVector(0, 0, 50)); M->Solid_->AddHull(L); }
 	else if (Path.Contains(TEXT("Plane"))) { M->Box_ = FBox(FVector(-50, -50, 0), FVector(50, 50, 0)); M->Solid_ = nullptr; } else M->Solid_->AddBox(FVector(), FVector(50, 50, 50));
 	return Out = M;
 }
+
+bool HasAsset_(const FString& Path)
+{
+	// Cars, drivers, maps, tower parts, and crowd LOD0 meshes exist in the harness even without imported .uasset files so
+	// FCarModel::Ready(), UProfile::InGame("Driver", ...), ADriveMap::Exists(), Bump() solids, FTowerAct::Copy(), and ACrowd::Setup() (Kinds) match the real game.
+	if (Path.StartsWith(TEXT("/Game/Art/Towers/")) && !Path.StartsWith(TEXT("/Game/Art/Towers/Bases/"))) return true;
+	if (Path.StartsWith(TEXT("/Game/Art/Crowd/")) && Path.EndsWith(TEXT("_0"))) return true;
+	if (Path.StartsWith(TEXT("/Game/Maps/"))) return true;
+	if (Path == TEXT("/Game/Art/Driver/Driver") || (Path.StartsWith(TEXT("/Game/Art/Drivers/")) && Path.EndsWith(TEXT("/Driver")))) return true;
+	if (Path == TEXT("/Game/Art/Buggy/Body") || (Path.StartsWith(TEXT("/Game/Art/Cars/")) && Path.EndsWith(TEXT("/Body")))) return true;
+	return false;
+}
+
