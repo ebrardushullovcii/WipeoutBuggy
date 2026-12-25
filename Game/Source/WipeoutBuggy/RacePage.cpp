@@ -1,4 +1,6 @@
 // The race's two pages of the F1 menu, and the way to the race from the coast.
+#include "Challenges.h"
+#include "GameData.h"
 #include "Kismet/GameplayStatics.h"
 #include "MenuScreens.h"
 #include "Misc/PackageName.h"
@@ -52,10 +54,13 @@ namespace RacePage
 			.Starts(FRaceData::Get().PlainRule(Which) * Times).EveryCar();
 	}
 
+	static TArray<FString> DriverNames() { TArray<FString> List; for (const FName Who : FChallenges::Everyone()) List.Add(FGameData::Get().Table("drivers").Get(Who).Text("DisplayName")); return List; }
+
 	static FTunePageMaker Page(TEXT("Race"), 38, [](FTunePage& P, UTunePanel& Panel)
 	{
 		UTunePanel* Me = &Panel;
 		const auto G = [Me] { return Race(Me->World()); };
+		P.Choice(TEXT("Driver behind the wheel"), NAME_None, [] { return DriverNames(); }, [G] { const ARaceDirector* R = G(); return R ? FMath::Max(FChallenges::Everyone().Find(R->GetDriver()), 0) : 0; }, [G](int32 I) { if (ARaceDirector* R = G(); R && FChallenges::Everyone().IsValidIndex(I)) R->SetDriver(FChallenges::Everyone()[I]); });
 		P.Choice(TEXT("Start from (Enter)"), NAME_None, [G] { TArray<FString> L; for (const auto& X : Places(G())) L.Add(X.Key); return L; }, [] { return From; }, [](int32 I) { From = I; })
 			.OnEnter([G] { if (ARaceDirector* R = G(); R && Places(R).IsValidIndex(From)) R->StartFrom(Places(R)[From].Value); });
 		P.Choice(TEXT("Take an item (Enter)"), NAME_None, [] { TArray<FString> L; for (const TCHAR* X : Items) L.Add(X); return L; }, [] { return Item; }, [](int32 I) { Item = I; })

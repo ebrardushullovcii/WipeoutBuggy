@@ -58,6 +58,7 @@ void ARaceTest::Prepare(ARaceDirector& InRace, int32 Races)
 	}
 	// -RaceGarage=Buggy:new races with that car as it stands in the garage, brand new or full, with its own grip, steering and health.
 	if (FString Text; FParse::Value(Line, TEXT("RaceGarage="), Text)) { FString Name, Stage; if (!Text.Split(TEXT(":"), &Name, &Stage)) Name = Text; InRace.TestCar = *Name; InRace.TestStage = Stage == TEXT("full") ? 2 : 0; }
+	if (FString DriverText; FParse::Value(Line, TEXT("RaceDriver="), DriverText)) InRace.TestDriver = *DriverText;
 	FParse::Value(Line, TEXT("RaceRivals="), ARaceDirector::RivalCount);
 	ARaceDirector::bBrakes = !FParse::Param(Line, TEXT("RaceNoBrakes"));
 	// -RaceFullBoost never lets the player's boost run out. -RaceStand=40-60 makes the player stand still from second 40 to 60.
