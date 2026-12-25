@@ -334,9 +334,9 @@ void AArsenal::DrawParts(float Dt)
 		// Pops up out of nothing when it is new, and jumps a little with every shot.
 		const float Age = float(T - G->Born), Shot = float(T - G->Fired);
 		float Grow = 1.f;
-		if (Age < 0.45f) { const float U = Age / 0.45f - 1.f; Grow = FMath::Max(1.f + 2.9f * U * U * U + 1.9f * U * U, 0.02f); }
+		if (Age >= 0.f && Age < 0.45f) { const float U = Age / 0.45f - 1.f; Grow = FMath::Max(1.f + 2.9f * U * U * U + 1.9f * U * U, 0.02f); }
 		const FName Fire = M ? M->Fire : NAME_None, Idle = M ? M->Idle : NAME_None;
-		if (Fire.IsNone()) Grow *= 1.f + 0.16f * FMath::Exp(-Shot * 9.f) * FMath::Cos(Shot * 30.f);
+		if (Fire.IsNone() && Shot >= 0.f) Grow *= 1.f + 0.16f * FMath::Exp(-Shot * 9.f) * FMath::Cos(Shot * 30.f);
 		Grow *= BasePartSize * FMath::Lerp(0.7f, 1.f, FMath::Min(LookOf(C.Name), 1.f)); // the part on the car grows along
 		At.SetScale3D(At.GetScale3D() * Grow);
 

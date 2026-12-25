@@ -355,7 +355,7 @@ private:
 			{
 			case EDo::Climbs:
 			{
-				const float U = FMath::Min(Ago / Climbing, 1.f);
+				const float U = FMath::Clamp(Ago / Climbing, 0.f, 1.f);
 				D.At = FMath::Lerp(D.From, D.To, (double)Eased(U)) + Skyward(60.f * 4.f * U * (1.f - U));
 				D.Size = FMath::Lerp(D.Small, Tall, U);
 				if (U >= 1.f) { D.At = D.To; Begin(D, EDo::Hops, T); Say("dayout_lands", D.At); }

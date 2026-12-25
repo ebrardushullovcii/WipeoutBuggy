@@ -124,7 +124,7 @@ void FLootScreen::Slots(const FPainter& P, const ARoundGame& Round, float InW, f
 					if (i != Glow) { EmptyOuter.Emplace(Mid.X, Mid.Y, Size * .5f); EmptyInner.Emplace(Mid.X, Mid.Y, Size * .5f - 3.f); }
 					continue;
 				}
-				const float Shot = Row ? 9.f : float(Clock - Round.Arms()->FiredAt(In[i].Name)), Kick = 1.f + .2f * FMath::Exp(-Shot * 9.f), S = Size * Kick;
+				const float Shot = Row ? 9.f : float(Clock - Round.Arms()->FiredAt(In[i].Name)), Kick = Shot >= 0.f ? 1.f + .2f * FMath::Exp(-Shot * 9.f) : 1.f, S = Size * Kick;
 				if (!Row && i != Glow && Load.IsEvolved(In[i].Name)) TrickRing(P, Mid, S * .5f);
 				P.Image(Icon(In[i].Name), Mid - FVector2f(S, S) * .5f, { S, S });
 				const FWeaponInfo* Info = Row ? nullptr : Load.Weapon(In[i].Name);
@@ -167,7 +167,7 @@ void FLootScreen::Slots(const FPainter& P, const ARoundGame& Round, float InW, f
 				continue;
 			}
 			// A slot jumps when its weapon fires.
-			const float Shot = Row ? 9.f : float(Clock - Round.Arms()->FiredAt(In[i].Name)), Kick = 1.f + .2f * FMath::Exp(-Shot * 9.f), S = Size * Kick;
+			const float Shot = Row ? 9.f : float(Clock - Round.Arms()->FiredAt(In[i].Name)), Kick = Shot >= 0.f ? 1.f + .2f * FMath::Exp(-Shot * 9.f) : 1.f, S = Size * Kick;
 			if (!Row && i != Glow && Load.IsEvolved(In[i].Name)) TrickRing(P, Mid, S * .5f);
 			P.Image(Icon(In[i].Name), Mid - FVector2f(S, S) * .5f, { S, S });
 			const FWeaponInfo* Info = Row ? nullptr : Load.Weapon(In[i].Name);

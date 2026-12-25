@@ -339,10 +339,10 @@ protected:
 	{
 		const double Now = C->Clock();
 		const float Age = Now - WaveBegan;
-		if (Age < WaveFor)
+		if (Age >= 0.f && Age < WaveFor)
 		{
 			// The ring of the model is 10 m from the middle to the crest.
-			const float Far = Age / FMath::Max(WaveFor, 0.1f), Wide = FMath::Max(Far * WaveFor * Merge.Speed * FMerged::Speed / 100.f / 1000.f, 0.3f);
+			const float Far = FMath::Clamp(Age / FMath::Max(WaveFor, 0.1f), 0.f, 1.f), Wide = FMath::Max(Far * WaveFor * Merge.Speed * FMerged::Speed / 100.f / 1000.f, 0.3f);
 			Art.Put("DunkWave", FTransform(T.GetActorQuat(), Tank(), FVector(Wide, Wide, FMath::Lerp(1.25f, 0.35f, Far))), 1.f - FMath::SmoothStep(0.8f, 1.f, Far));
 		}
 		for (const FPuddle& Spill : Puddles) Art.Put("DunkPuddle", FTransform(Spill.Where.GetRotation(), Spill.Where.GetLocation() + FVector(0, 0, 4), Spill.Where.GetScale3D() * FMath::Max(Rise(Now - Spill.Began, 0.3f, 3.5f, 0.8f), 0.02f)));

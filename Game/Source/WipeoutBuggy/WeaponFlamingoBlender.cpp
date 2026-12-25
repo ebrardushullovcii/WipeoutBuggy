@@ -210,7 +210,7 @@ private:
 	{
 		FTransform At = PartNow();
 		const float Since = float(Now() - Struck);
-		At.SetScale3D(At.GetScale3D() * double(1.f + 0.16f * FMath::Exp(-Since * 9.f) * FMath::Cos(Since * 30.f)));
+		if (Since >= 0.f) At.SetScale3D(At.GetScale3D() * double(1.f + 0.16f * FMath::Exp(-Since * 9.f) * FMath::Cos(Since * 30.f)));
 		return At;
 	}
 	FVector Lid() const { return Car() && Level() > 0 ? PartNow().TransformPosition(FVector(0, 0, 70)) : CarAt() + Skyward(200); }
