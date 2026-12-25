@@ -21,9 +21,12 @@ bool FOneGame::Claim(const TCHAR* Name)
 {
 #if PLATFORM_WINDOWS
 	// Windows gives it back by itself when the process ends, also after a crash. "Local" means this person's session: two people on one PC have two saves.
-	const HANDLE Mine = ::CreateMutexW(nullptr, 0, *(FString(TEXT("Local\\")) + Name));
+	// The name is built first and the answer read at once: freeing memory in between could change the last error, and a second game would slip through.
+	const FString Whole = FString(TEXT("Local\\")) + Name;
+	const HANDLE Mine = ::CreateMutexW(nullptr, 0, *Whole);
+	const DWORD Answer = ::GetLastError();
 	if (!Mine) return true; // nobody can tell, and then nobody is kept out
-	if (::GetLastError() != ERROR_ALREADY_EXISTS) return true; // kept open on purpose, for as long as the game runs
+	if (Answer != ERROR_ALREADY_EXISTS) return true; // kept open on purpose, for as long as the game runs
 	::CloseHandle(Mine);
 	return false;
 #else
