@@ -1054,7 +1054,12 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 		const float D = Damage * (bMain ? Strong : 1.f);
 		if (Slide > 0.f) K->Stop(S, Slide, false, Index);
 		K->Push(S, PushBy, Dir, Index);
-		if (Burn > 0.f) { S.Burn = D * Burn; S.BurnUntil = K->Clock() + BurnSec; S.BurnBy = Index; }
+		if (Burn > 0.f)
+		{
+			const float Hot = D * Burn;
+			const double BurnNow = K->Clock();
+			if (BurnNow >= S.BurnUntil || Hot >= S.Burn) { S.Burn = Hot; S.BurnUntil = BurnNow + BurnSec; S.BurnBy = Index; }
+		}
 		K->Hurt(S, D, Me);
 	};
 	TArray<FVector2f> Used;
