@@ -45,6 +45,8 @@ private:
 	TSharedPtr<SMenuScreens> Menus;
 	TSharedPtr<SWidget> Holder, MenuHolder;
 	FDelegateHandle WindowFocus, Pads;
+	/** A person plays, so the round waits while the window is away. Never in tests, which run unattended. */
+	bool bWatchesWindow = false;
 	double SeenHit = -100;
 	float SeenSpeed = -1.f; // so a saved speed counts from the first frame
 	/** The mouse belongs to a menu right now, and not to the driving. */

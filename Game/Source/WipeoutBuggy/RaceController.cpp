@@ -35,6 +35,7 @@ void ARaceController::BeginPlay()
 	SetInputMode(FInputModeGameOnly());
 	if (FApp::IsUnattended()) return;
 	// Nobody should lose a race to a doorbell: it waits when its window or the gamepad is gone.
+	bWatchesWindow = true;
 	WindowFocus = FSlateApplication::Get().OnApplicationActivationStateChanged().AddWeakLambda(this, [this](const bool bActive) { if (!bActive) Stop(true); });
 	Pads = IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().AddWeakLambda(this, [this](EInputDeviceConnectionState Now, FPlatformUserId, FInputDeviceId) { if (Now == EInputDeviceConnectionState::Disconnected && bPadNow) Stop(true); });
 }
@@ -134,6 +135,8 @@ void ARaceController::PlayerTick(float Dt)
 	Super::PlayerTick(Dt);
 	if (!Panel) return;
 	const float Real = FMath::Min(FApp::GetDeltaTime(), 0.05f);
+	// The window only tells when it goes away. Somebody who looked at something else while the race loaded was gone before that, so the race waits for them too.
+	if (bWatchesWindow && !bStopped && FSlateApplication::IsInitialized() && !FSlateApplication::Get().IsActive()) Stop(true);
 	if (Resume > 0.f) { Resume -= Real; if (Resume <= 0.f) { Resume = 0.f; SetPause(false); if (GetRace() && GetRace()->GetSound()) GetRace()->GetSound()->Hold(false); } }
 	const bool bModal = Panel->IsModal();
 	// The duck marks the choice, and the mouse keeps its normal pointer wherever it can do something. Only driving and gamepads go without.

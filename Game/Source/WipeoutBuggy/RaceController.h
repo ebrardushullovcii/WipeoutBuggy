@@ -40,6 +40,8 @@ private:
 	TSharedPtr<SRaceScreens> Panel;
 	TSharedPtr<SWidget> Holder;
 	FDelegateHandle WindowFocus, Pads;
+	/** A person plays, so the race waits while the window is away. Never in tests, which run unattended. */
+	bool bWatchesWindow = false;
 	bool bPadNow = false, bStopped = false;
 	/** The mouse belongs to a menu right now, and not to the driving. */
 	bool bMouseInMenus = false;
