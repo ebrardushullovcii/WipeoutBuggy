@@ -264,6 +264,35 @@ void FOnePaint::Set(EWhat What, bool bOn)
 	UE_LOG(LogTemp, Display, TEXT("One paint %d: %d pieces changed"), int32(What), Wore[What].Num());
 }
 
+namespace
+{
+	/** The cars' own pieces, not the weapons and boards on them. */
+	void WearOnly(int32 Which, UWorld* World)
+	{
+		for (TActorIterator<AActor> It(World); It; ++It)
+		{
+			if (!It->IsA<ABuggyPawn>() && !It->IsA<ARaceRival>()) continue;
+			TInlineComponentArray<UStaticMeshComponent*> All(*It);
+			for (UStaticMeshComponent* C : All)
+			{
+				const UStaticMesh* Model = C->GetStaticMesh();
+				if (!Model || Model->GetNumLODs() < 2) continue;
+				const FString Path = Model->GetPathName();
+				if (!Path.StartsWith(TEXT("/Game/Art/Car/")) && !Path.StartsWith(TEXT("/Game/Art/One/car/")) && !Path.StartsWith(TEXT("/Game/Art/Cars/")) && !Path.StartsWith(TEXT("/Game/Art/Race/Rivals/"))) continue;
+				if (const int32 Lod = FMath::Min(Which, Model->GetNumLODs()); C->ForcedLodModel != Lod) C->SetForcedLodModel(Lod);
+			}
+		}
+	}
+}
+
+void FOnePaint::SetOnlyCar(int32 Which)
+{
+	if (OnlyCar == Which) return;
+	OnlyCar = Which;
+	for (const FWorldContext& Context : GEngine->GetWorldContexts())
+		if (Context.World() && Context.World()->IsGameWorld()) WearOnly(Which, Context.World());
+}
+
 void FOnePaint::Swapped(const UStaticMeshComponent* Old, UStaticMeshComponent* New)
 {
 	for (auto& Group : Wore)
@@ -285,6 +314,7 @@ void FOnePaint::Refresh(UWorld* World)
 {
 	if (!World || !World->IsGameWorld()) return;
 	for (uint8 i = 0; i < Count; ++i) if (bIsOn[i]) PutOn(EWhat(i), World);
+	if (OnlyCar) WearOnly(OnlyCar, World);
 	SeeFar(World);
 }
 

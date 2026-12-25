@@ -1172,6 +1172,10 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		{ { TEXT("From where nobody can tell"), 1.f }, { TEXT("Always the full models, as before"), 0.f }, { TEXT("Always the lightest, also up close"), 2.f } },
 		[](float V) { FInstancePool::SetOnlyModel(V > 1.5f ? 99 : V > 0.5f ? 0 : 1); });
 
+	AddOpt("LightCars", TEXT("OPT: Lighter cars, without what nobody can see"),
+		{ { TEXT("From where nobody can tell"), 1.f }, { TEXT("Always the full cars"), 0.f }, { TEXT("Always the lightest, also up close"), 2.f } },
+		[](float V) { FOnePaint::SetOnlyCar(V > 1.5f ? 99 : V > 0.5f ? 0 : 1); });
+
 	AddOpt("VsmTune", TEXT("OPT: Normal VSM shadow density (bias 0), 4x2 SMRT & no coarse non-Nanite"),
 		{ { TEXT("Tuned VSM (bias 0, 4x2 SMRT)"), 1.f }, { TEXT("Old Ultra VSM (-1.5 bias, 8x4 SMRT, coarse)"), 0.f } },
 		[](float V) { ApplyConsoleVars(OldVsmShadowVars, 1.f, V > 0.5f); });

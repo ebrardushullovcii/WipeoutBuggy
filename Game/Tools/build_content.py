@@ -8,7 +8,7 @@ import hashlib, json, math, os, re, shutil, sys, traceback
 import unreal as ue
 
 ROOT = ue.Paths.convert_relative_path_to_full(ue.Paths.project_dir())
-sys.path.insert(0, os.path.join(ROOT, 'Tools')); import extra_places  # Tools isn't on Unreal's list
+sys.path.insert(0, os.path.join(ROOT, 'Tools')); import extra_places, lighten_models  # Tools isn't on Unreal's list
 CACHE = os.path.join(ROOT, 'ArtCache')
 STAGES = os.environ.get('WB_STAGES', 'materials,plants,car,driver,meshes,map').split(',')
 SETTINGS = json.load(open(os.path.join(ROOT, 'Tools', 'map_settings.json'), encoding='utf8'))
@@ -460,7 +460,7 @@ def nanite(mesh, on, keep_shape):
 
 
 def make_car():
-    for name, mesh in import_meshes('car', CAR).items(): nanite(mesh, False, True)
+    for name, mesh in import_meshes('car', CAR).items(): nanite(mesh, False, True); lighten_models.lighten_car(mesh)
     say('car', len(EAL.list_assets(CAR)))
 
 
@@ -492,6 +492,7 @@ def make_cars():
         light = [n for n in made if re.search('_LOD[12]$', n)]
         for name in light: EAL.delete_asset(f'{dest}/{name}'); EAL.delete_directory(f'/Game/Art/Parts/cars/{car}/{name}')  # with its copy of the paint
         made = {n: m for n, m in made.items() if n not in light}
+        for mesh in made.values(): lighten_models.lighten_car(mesh)
         say('cars', car, len(made), 'meshes', list(looks))
 
 
