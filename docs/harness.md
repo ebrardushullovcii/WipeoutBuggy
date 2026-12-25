@@ -23,6 +23,8 @@ python3 harness/harness.py run harness/scenarios/first-look.txt
 
 **The gentler first hour** has its own: `python3 harness/harness.py firsthour` checks that a save which wasn't empty never changes (down to the bytes of its file), that the switch can be flipped in the middle of a first round, and what a new start gets. See [first-hour.md](first-hour.md).
 
+**The zip a friend sends after F3** has its own too: `python3 harness/harness.py problemzip` lets the game pack logs, crashes and saves full of names and folder paths, and looks for them in the zip. It needs no map.
+
 **GitHub's check** builds the harness once and then tests on four machines side by side: `tests` (the save tests, the mechanics, the first hour, the risky systems and `first-look`), `smoke` (every tower, weapon, item and boss), and the two halves of `against-unreal` as `play (1)` and `play (2)`. `check` at the end is green only when all of them are, so it stays the one name to look at. A new test goes where it fits, or gets a job of its own in [build-check.yml](../.github/workflows/build-check.yml) when it takes more than a minute. `python3 harness/check_rounds.py out.json` is what fails a scenario there: a round that broke, got stuck or missed a piece of art.
 
 The harness defaults to half the logical processors locally, with at least one worker and at most four. In CI (`CI=true` or `CI=1`), it defaults to all logical processors. Set `HARNESS_BUILD_JOBS` for compilation and `WORKERS` or `-j` for rounds. The separate driving simulation uses the same default and reads `DRIVE_WORKERS`.

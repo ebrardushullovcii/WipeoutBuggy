@@ -14,6 +14,7 @@ from pathlib import Path
 
 from worker_limits import default_workers
 
+import problem_zip
 import results
 import scenario
 
@@ -182,7 +183,7 @@ def main():
         import random_player
         sys.exit(random_player.main(sys.argv[2:], sys.modules[__name__]))
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument("what", choices=["build", "run", "show", "draw", "real", "mixes", "names", "saves", "mechanics", "risk", "firsthour", "flyers", "specials", "heights", "surprises", "random"])
+    a.add_argument("what", choices=["build", "run", "show", "draw", "real", "mixes", "names", "saves", "mechanics", "risk", "firsthour", "problemzip", "flyers", "specials", "heights", "surprises", "random"])
     a.add_argument("files", nargs="*")
     a.add_argument("-n", "--rounds", type=int, help="how many rounds for each variant, instead of what the file says")
     a.add_argument("-j", "--workers", type=int, default=default_workers())
@@ -238,6 +239,8 @@ def main():
         if o.what == "surprises":
             r = subprocess.run([str(BUILD / "play"), "surprises", str(REPO), str(maps())])
             sys.exit(r.returncode)
+        if o.what == "problemzip":
+            sys.exit(problem_zip.test(BUILD / "play"))
         if o.what == "firsthour":
             r = subprocess.run([str(BUILD / "play"), "firsthour", str(REPO), str(maps())])
             sys.exit(r.returncode)
