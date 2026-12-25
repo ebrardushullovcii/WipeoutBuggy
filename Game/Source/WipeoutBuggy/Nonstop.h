@@ -36,10 +36,10 @@ public:
 	void Wait(bool bLong);
 	/** True when the next wave should start now. */
 	bool Advance(ARoundGame& Round, float Dt);
-	float Left() const { return Seconds; }
+	float Left() const { return float(Seconds); }
 	/** From 1 down to 0. */
-	float Share() const { return Seconds / FMath::Max(Whole, 0.1f); }
+	float Share() const { return float(Seconds / FMath::Max(Whole, 0.1)); }
 
 private:
-	float Seconds = 0.f, Whole = 1.f;
+	double Seconds = 0.0, Whole = 1.0;
 };

@@ -515,7 +515,7 @@ void ACrowd::Clear()
 	Attractions.Reset(); NextAttraction = 1;
 	Guesses.Reset(); GuessedFor = 0;
 	Widest = 1.f;
-	Now = 0.0; NextId = 1; AliveCount = 0; Swinging = 0;
+	Now = 0.0; NextId = 1; AliveCount = 0; Swinging = 0; RiderWait = 0.0; BringBackWait = 0.0;
 	if (Round) Dice.Initialize(Round->Seed());
 	Waves.Reset(); Pieces.Reset();
 	for (TPair<FName, float>& H : Hums) H.Value = 0.f;
@@ -778,8 +778,18 @@ void ACrowd::Advance(float Dt)
 	SurfSpeed = FNonstop::Num("SurfSpeed") * 100.f; SurfLead = FNonstop::Num("SurfLead"); SurfBrake = FMath::Max(1.f, FNonstop::Num("SurfBrake") * 100.f);
 	SurfLand = FNonstop::Num("SurfLand") * 100.f; SurfSeconds = FNonstop::Num("SurfSeconds"); SurfGuard = FNonstop::Num("SurfGuard");
 	const bool bRides = FNonstop::Num("SurfOn") > 0.f;
-	if (bRides && bThink && FMath::FloorToInt(Now) != FMath::FloorToInt(Now - Dt)) SendRiders();
-	if (bThink && FMath::FloorToInt(Now) != FMath::FloorToInt(Now - Dt)) BringBack();
+	if (bThink)
+	{
+		if (bRides && Round && Round->GetPhase() == ERoundPhase::Fighting)
+		{
+			RiderWait += double(Dt);
+			while (RiderWait >= 1.0 - 1e-6) { RiderWait = FMath::Max(RiderWait - 1.0, 0.0); SendRiders(); }
+		}
+		else RiderWait = 0.0;
+
+		BringBackWait += double(Dt);
+		while (BringBackWait >= 1.0 - 1e-6) { BringBackWait = FMath::Max(BringBackWait - 1.0, 0.0); BringBack(); }
+	}
 	for (int32 i = 0; i < Surfers.Num(); ++i)
 	{
 		FSurfer& S = Surfers[i];
