@@ -12,6 +12,7 @@
 #include "HAL/FileManager.h"
 #include "HeightCache.h"
 #include "ImageUtils.h"
+#include "InTheWay.h"
 #include "Kismet/GameplayStatics.h"
 #include "LootField.h"
 #include "MapActors.h"
@@ -65,6 +66,8 @@ namespace
 		TArray<FHeightCache::FTestReport> Reports;
 		/** On the airport: pictures still to wait until Flight 9 stands. -1 when nobody waits. */
 		int32 PlaneWait = -1;
+		/** Pieces the camera looks through that a look for the ground would find. Must be 0. */
+		int32 LooseGround = 0;
 	};
 
 	FHeightSession& HeightSession()
@@ -164,6 +167,7 @@ void AProofTest::Begin(const FString& InMode)
 			HS.Maps.Reset();
 			HS.MapIndex = 0;
 			HS.Reports.Reset();
+			HS.LooseGround = 0;
 			FParse::Value(Cmd, TEXT("ProofRandom="), HS.RandomPerMap);
 			HS.RandomPerMap = FMath::Clamp(HS.RandomPerMap, 200, 20000);
 			FString MapsArg;
@@ -1864,6 +1868,13 @@ void AProofTest::TickHeights()
 		Rep.CrowdOver5Cm, Rep.CrowdMaxDiffCm,
 		Rep.SplashSpots, Rep.SplashOver5Cm, Rep.SplashMaxDiffCm,
 		double(Rep.CacheStats.Bytes) / (1024.0 * 1024.0), Rep.CacheStats.MultiCells, Rep.CacheStats.SparseCellCount);
+	// The camera looks through big decoration without a wall. Whoever looks for the ground must not find it: the Dam's landing pads once stood 18 cm above the road that way.
+	for (TObjectIterator<UPrimitiveComponent> It; It; ++It)
+	{
+		if (It->GetWorld() != GetWorld() || !UInTheWay::IsLight(*It) || It->GetCollisionObjectType() != ECC_WorldStatic) continue;
+		++HS.LooseGround;
+		UE_LOG(LogTemp, Warning, TEXT("ProofTest heights [%s]: %s has no wall, but counts as ground"), *Rep.MapName.ToString(), *(Cast<UStaticMeshComponent>(*It) ? GetNameSafe(Cast<UStaticMeshComponent>(*It)->GetStaticMesh()) : It->GetName()));
+	}
 	for (const FHeightCache::FDiffRecord& D : Rep.WorstDiffs)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("  DIFF>5cm [%s] %-18s at (%.0f, %.0f) fromZ=%.0f: old=%.1f new=%.1f diff=%.1fcm seeded=%d"),
@@ -1976,15 +1987,16 @@ void AProofTest::FinishHeights()
 	Root->SetNumberField(TEXT("total_seeds_near_tank"), TotalNearTank);
 	Root->SetNumberField(TEXT("total_seeds_over_5cm_on_roads"), TotalSeedRoads);
 	Root->SetNumberField(TEXT("total_plane_raised_cells"), TotalPlane);
-	TxtLines.Add(FString::Printf(TEXT("Must all be 0: cells from the grid within the tank's ring %d, cells from the grid over 5 cm on roads %d, cells that took Flight 9 for ground %d"), TotalNearTank, TotalSeedRoads, TotalPlane));
+	Root->SetNumberField(TEXT("total_decoration_as_ground"), HS.LooseGround);
+	TxtLines.Add(FString::Printf(TEXT("Must all be 0: cells from the grid within the tank's ring %d, cells from the grid over 5 cm on roads %d, cells that took Flight 9 for ground %d, decoration without a wall that counts as ground %d"), TotalNearTank, TotalSeedRoads, TotalPlane, HS.LooseGround));
 	Root->SetArrayField(TEXT("maps"), MapArr);
 	FFileHelper::SaveStringArrayToFile(TxtLines, *(OutDir / TEXT("heights-summary.txt")));
 	FString JsonStr;
 	FJsonSerializer::Serialize(Root.ToSharedRef(), TJsonWriterFactory<>::Create(&JsonStr));
 	FFileHelper::SaveStringToFile(JsonStr, *(OutDir / TEXT("heights-summary.json")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
 
-	UE_LOG(LogTemp, Display, TEXT("ProofTest heights: DONE (%d maps, total_over_5cm=%d, near_tank=%d, grid_over_5cm_on_roads=%d, plane=%d). Report: %s"),
-		HS.Reports.Num(), TotalOver5, TotalNearTank, TotalSeedRoads, TotalPlane, *(OutDir / TEXT("heights-summary.txt")));
+	UE_LOG(LogTemp, Display, TEXT("ProofTest heights: DONE (%d maps, total_over_5cm=%d, near_tank=%d, grid_over_5cm_on_roads=%d, plane=%d, decoration_as_ground=%d). Report: %s"),
+		HS.Reports.Num(), TotalOver5, TotalNearTank, TotalSeedRoads, TotalPlane, HS.LooseGround, *(OutDir / TEXT("heights-summary.txt")));
 	HS.bInitialized = false;
 	FinishAndExit();
 }

@@ -587,6 +587,15 @@ public:
 	inline static int32 MostHere = 0;
 	double Clock() const { return Now; }
 	float Ground(const FVector2f& At, float FromZ);
+	/**
+	 * For whoever knows the place but not how high it is. Never ask Ground from a height that merely sounds high enough: Ski Lift's roads start 40 m up,
+	 * and somebody who asks from below the ground gets put inside the mountain.
+	 * RoadGround asks from the height MeasureRoads found there. GroundHere does the same beside a road, and asks from above the walking grid everywhere else.
+	 */
+	float RoadGround(int32 Road, float Along, float SideCm = 0.f);
+	float GroundHere(const FVector2f& At);
+	/** After the F1 switch between the round's shared height map and the crowd's own one: the roads as the way that's in use now sees them. */
+	void MeasureAgain();
 
 private:
 	friend struct FCrowdFast;

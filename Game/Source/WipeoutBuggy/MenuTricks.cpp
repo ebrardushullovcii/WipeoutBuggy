@@ -103,7 +103,7 @@ void AMenuTest::FillTricks()
 		const float From = R.Length() * .55f;
 		const FVector2f P = R.At(From), F = -R.Forward(From), Right(-F.Y, F.X);
 		ABuggyPawn* Car = Round->Car();
-		Car->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(F.X, F.Y, 0), Fast);
+		Car->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->GroundHere(P) + 90.f), FVector(F.X, F.Y, 0), Fast);
 		Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); Car->AutoInput.Throttle = Gas;
 		Seen->Along = From; Seen->bSteer = true; Seen->bStaysNow = false;
 		// The camera stands on the side where nobody is.

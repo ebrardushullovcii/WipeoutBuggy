@@ -344,7 +344,7 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 	Dice.Initialize(Round->Seed());
 	LoadClips();
 	Grid.Load(Map->Name, Map->Tank);
-	if (Round) Round->GroundHeights().Setup(Grid, *Map);
+	if (Round && FHeightCache::bEnabled) Round->GroundHeights().Setup(Grid, *Map);
 	MeasureRoads();
 	const auto LoadCrowdMesh = [](const FString& AssetName) -> UStaticMesh*
 	{
@@ -510,6 +510,16 @@ void ACrowd::MeasureRoads()
 	}
 }
 
+void ACrowd::MeasureAgain()
+{
+	// Not before Setup, which measures them itself.
+	if (!Map || Rooms.IsEmpty()) return;
+	Heights.Reset();
+	// Switched on for the first time in this round. By now the grid can hold things that aren't ground, like Flight 9, so nothing is taken from it.
+	if (Round && FHeightCache::bEnabled && !Round->GroundHeights().HasBase()) Round->GroundHeights().Setup(Grid, *Map, 7000.f, false);
+	MeasureRoads();
+}
+
 void ACrowd::Clear()
 {
 	Surfers.Reset(); Bosses.Reset(); bHasDyingBoss = false; IdIndex.Reset(); Cells.Reset(); WideCells.Reset(); RoadSurfers.Reset(); bRoadDirty = true; TowerSnaps.Reset(); TowerCells.Reset(); RoadTowers.Reset(); BuiltForTowers = -1; bTowersDirty = true; TakenSlots.Reset(); Births.Reset(); Plans.Reset();
@@ -591,7 +601,7 @@ FSurfer& ACrowd::Spawn(FName Enemy, int32 Road, float Along, float Off, float He
 	const FRoad& R = Map->Roads[S.Road];
 	const FVector2f P = R.At(Along, S.Off), F = R.Forward(Along);
 	S.Yaw = S.WasYaw = FMath::RadiansToDegrees(FMath::Atan2(F.Y, F.X));
-	S.Pos = FVector(P.X, P.Y, Ground(P, 1500.f));
+	S.Pos = FVector(P.X, P.Y, RoadGround(S.Road, Along, S.Off));
 	{
 		// Where the first new one of a wave really starts on each road, beside the height the road was measured at there. One line per road and wave:
 		// on a mountain, a height asked from 15 m can come out far below the road.
@@ -640,7 +650,7 @@ float ACrowd::Ground(const FVector2f& At, float FromZ)
 {
 	if (FHeightCache::bEnabled && Round)
 	{
-		return Round->GroundHeights().Height(GetWorld(), At, FromZ, false);
+		return Round->GroundHeights().Height(GetWorld(), At, FromZ, false, true);
 	}
 	// Heights are traced once per metre and remembered. The first surfer over a spot pays, the rest are free.
 	const auto Middle = [](const float (&F)[3]) { return FMath::Max(FMath::Min(F[0], F[1]), FMath::Min(FMath::Max(F[0], F[1]), F[2])); };
@@ -681,6 +691,26 @@ float ACrowd::Ground(const FVector2f& At, float FromZ)
 	const int32 i = FMath::FloorToInt(X), j = FMath::FloorToInt(Y);
 	// Where the water is too deep to wade, they swim.
 	return FMath::Max(FMath::BiLerp(Cell(i, j), Cell(i + 1, j), Cell(i, j + 1), Cell(i + 1, j + 1), X - i, Y - j), AMovingWater::SwimZ);
+}
+
+float ACrowd::RoadGround(int32 Road, float Along, float SideCm)
+{
+	const TArray<float>& High = Levels[Road];
+	// A little higher than the middle of the road, because the ground can rise towards its sides.
+	return Ground(Map->Roads[Road].At(Along, SideCm), High[FMath::Clamp(FMath::RoundToInt(Along), 0, High.Num() - 1)] + 100.f);
+}
+
+float ACrowd::GroundHere(const FVector2f& At)
+{
+	int32 Road = INDEX_NONE;
+	float Along = 0.f, Best = FMath::Square(LaneHalf + 100.f);
+	for (int32 i = 0; i < Map->Roads.Num(); ++i)
+	{
+		const float A = Map->Roads[i].Closest(At);
+		if (const float D = FVector2f::DistSquared(Map->Roads[i].At(A), At); D < Best) { Best = D; Road = i; Along = A; }
+	}
+	if (Road != INDEX_NONE) return Ground(At, Levels[Road][FMath::Clamp(FMath::RoundToInt(Along), 0, Levels[Road].Num() - 1)] + 100.f);
+	return Ground(At, FMath::Max(1500.f, Grid.HeightAt(At) + 100.f));
 }
 
 void ACrowd::FillCells()
@@ -983,7 +1013,7 @@ void ACrowd::BringBack()
 		if (FVector2f To; Grid.Nearest(S.Flat(), S.Info->bBoss ? 1e7f : Climbs, To))
 		{
 			if (S.TankSlot != INDEX_NONE) { TakenSlots.Remove(S.TankSlot); S.TankSlot = INDEX_NONE; }
-			S.Pos = FVector(To.X, To.Y, Ground(To, S.Pos.Z + 2000.f) + S.Lift); S.Was = S.Pos; S.Vel = FVector::ZeroVector;
+			S.Pos = FVector(To.X, To.Y, GroundHere(To) + S.Lift); S.Was = S.Pos; S.Vel = FVector::ZeroVector;
 			S.Tower = INDEX_NONE; S.bSwinging = false; bRoadDirty = true;
 			SetMood(S, ESurferMood::GetUp);
 			Play(S, ESurferClip::GetUp, 1.6f, true);
@@ -1506,7 +1536,7 @@ void ACrowd::BlowToSea(FSurfer& S, float Along)
 	const FRoad& R = Map->Roads[S.Road];
 	S.Along = Along; bRoadDirty = true; S.Tower = INDEX_NONE; S.Lure = 0; S.bLureThere = false; S.AngryUntil = 0; S.bSwinging = false;
 	const FVector2f P = R.At(Along, S.Off);
-	S.Pos = FVector(P.X, P.Y, Ground(P, 1500.f) + 700.f);
+	S.Pos = FVector(P.X, P.Y, RoadGround(S.Road, Along, S.Off) + 700.f);
 	S.Was = S.Pos; S.Vel = FVector(0, 0, -200.f);
 	SetMood(S, ESurferMood::Fly);
 	Play(S, ESurferClip::WipeoutA, 1.f, true);

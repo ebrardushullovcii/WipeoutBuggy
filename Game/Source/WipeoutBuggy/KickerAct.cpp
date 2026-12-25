@@ -454,7 +454,7 @@ private:
 				if (!S.bDead) { S.Kick = FVector::ZeroVector; if (Light(S)) C->KnockDown(S, Fall); }
 			});
 			const FVector2f P = Road.At(FMath::Max(W.At, 0.f), W.Off);
-			const FVector At(P.X, P.Y, C->Ground(P, 1500.f) + 110.f);
+			const FVector At(P.X, P.Y, C->RoadGround(W.Road, FMath::Max(W.At, 0.f), W.Off) + 110.f);
 			for (int32 k = 0; k < (W.bGold ? 4 : 1); ++k) R.Fx()->Puff(At + FMath::VRand() * (W.bGold ? 130. : 50.), W.bGold ? 95.f : 48.f, W.bGold ? Sun : Milk, 0.5f, W.bGold ? 1.f : 0.7f, W.bGold ? 1.3f : 0.2f, FVector(0, 0, 120));
 		}
 		Bowls.RemoveAll([](const FBowl& W) { return W.Time >= W.Flight; });
