@@ -333,9 +333,8 @@ private:
 			Taken.Add(To);
 			UStaticMeshComponent*& M = StuntMesh[i];
 			if (!M) M = Copy(Buggies[i]);
-			if (!M) break;
 			if (!i) R.Noise("KickerTeam", Car.GetActorLocation());
-			M->SetVisibility(true);
+			if (M) M->SetVisibility(true);
 			// One on each side and one ahead, so none of them starts in front of the camera.
 			const FVector Beside = i < 2 ? Car.GetActorRightVector() * (i ? 520. : -520.) + Car.GetActorForwardVector() * 250. : Car.GetActorForwardVector() * 1100.;
 			Stunts.Add({ M, Car.GetActorLocation() + FVector(Beside.X, Beside.Y, 60), To, 0.f, 1.7f + 0.3f * i, 1 + i % 2 });
@@ -351,10 +350,10 @@ private:
 			const FVector D = S.To - S.From;
 			const FVector At = FMath::Lerp(S.From, S.To, Q) + FVector(0, 0, FMath::Sin(Q * PI) * FMath::Clamp(D.Size2D() * 0.35, 700., 1700.));
 			// The model faces +Y.
-			S.Mesh->SetWorldTransform(FTransform(FQuat(FVector::UpVector, FMath::Atan2(D.Y, D.X) - HALF_PI) * FQuat(FVector::ForwardVector, FMath::Lerp(0.5f, -0.5f, Q) - Q * S.Flips * 2.f * PI), At, FVector(1.15f * FMath::Clamp(S.Time * 5.f, 0.2f, 1.f))));
+			if (S.Mesh) S.Mesh->SetWorldTransform(FTransform(FQuat(FVector::UpVector, FMath::Atan2(D.Y, D.X) - HALF_PI) * FQuat(FVector::ForwardVector, FMath::Lerp(0.5f, -0.5f, Q) - Q * S.Flips * 2.f * PI), At, FVector(1.15f * FMath::Clamp(S.Time * 5.f, 0.2f, 1.f))));
 			if (FMath::FRand() < Dt * 40.f) R.Fx()->Puff(At, 40.f, Flame, 0.45f, 1.f, 1.1f);
 			if (Q < 1.f) continue;
-			S.Mesh->SetVisibility(false);
+			if (S.Mesh) S.Mesh->SetVisibility(false);
 			Blast(S.To, T.Stat("LandRadius", 9.f) * 100.f, T.Stat("LandDamage") * Times() * 0.7f);
 			R.Noise("KickerLand", S.To);
 		}
@@ -369,11 +368,11 @@ private:
 		const FName Part = B >= 2 ? "K2_Coconut" : "KK_Coconut";
 		FNut* N = Nuts.FindByPredicate([](const FNut& X) { return !X.bOn; });
 		if (!N) { N = &Nuts.AddDefaulted_GetRef(); N->Mesh = Copy(Part); }
-		if (!N->Mesh) { Nuts.Pop(); return; }
-		if (const int32 PieceIdx = Piece(Part); PieceIdx != INDEX_NONE && T.Pieces[PieceIdx].Mesh) N->Mesh->SetStaticMesh(T.Pieces[PieceIdx].Mesh.Get());
+		// A coconut without its model still flies and hits. It used to be dropped, and with it all of the tower's damage wherever the art isn't loaded.
+		if (const int32 PieceIdx = Piece(Part); N->Mesh && PieceIdx != INDEX_NONE && T.Pieces[PieceIdx].Mesh) N->Mesh->SetStaticMesh(T.Pieces[PieceIdx].Mesh.Get());
 		N->From = Spot(Part); N->To = ShotTo; N->Time = 0.f; N->Id = ShotAt; N->bOn = true;
 		N->Flight = FMath::Clamp(FVector::Dist(T.GetActorLocation() + FVector(0, 0, 900.f), N->To) / 5200.f, 0.18f, 0.8f);
-		N->Mesh->SetVisibility(true);
+		if (N->Mesh) N->Mesh->SetVisibility(true);
 	}
 
 	void MoveNuts(float Dt)
@@ -385,9 +384,9 @@ private:
 			N.Time += Dt;
 			if (const FSurfer* S = Find(N.Id)) N.To = S->Pos + FVector(0, 0, 60);
 			const float Q = FMath::Min(N.Time / N.Flight, 1.f);
-			N.Mesh->SetWorldLocationAndRotation(FMath::Lerp(N.From, N.To, Q) + FVector(0, 0, FMath::Sin(Q * PI) * 170.f), FQuat(FVector(0.8, 0.6, 0), N.Time * 17.f));
+			if (N.Mesh) N.Mesh->SetWorldLocationAndRotation(FMath::Lerp(N.From, N.To, Q) + FVector(0, 0, FMath::Sin(Q * PI) * 170.f), FQuat(FVector(0.8, 0.6, 0), N.Time * 17.f));
 			if (Q < 1.f) continue;
-			N.bOn = false; N.Mesh->SetVisibility(false);
+			N.bOn = false; if (N.Mesh) N.Mesh->SetVisibility(false);
 			const FVector At = N.To;
 			for (FSurfer* S : C->Gather(FVector2f(At.X, At.Y), T.Stat("SplashRadius", 3.5f) * 100.f)) C->Hurt(*S, T.Stat("Damage"), Me());
 			R.Fx()->Burst(At, B >= 2 ? 18 : 11, B >= 2 ? 0.8f : 0.55f, Shell, Milk, 0.2f);
