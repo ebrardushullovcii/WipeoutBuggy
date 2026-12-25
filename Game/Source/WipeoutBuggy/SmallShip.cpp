@@ -44,12 +44,20 @@ public:
 		// From the menu it looks three times as far, so it can be seen in a wave that has only begun.
 		Crowd.Gather(Flat(From), FMath::Max(Num(TEXT("ReservedCallMetres")), 5.f) * (bForced ? 300.f : 100.f), Found);
 		Found.Sort([From](const FSurfer& A, const FSurfer& B) { return FVector::DistSquared2D(A.Pos, From) < FVector::DistSquared2D(B.Pos, From); });
+		TArray<FSurfer*> Picked;
 		Chairs.Reset();
 		for (FSurfer* S : Found)
 		{
-			if (Chairs.Num() >= Most) break;
-			if (!IsNormal(*S) || !IsFree(*S) || !Crowd.CanFool(*S) || FMath::Abs(S->Pos.Z - From.Z) > 600. || FVector::DistSquared2D(S->Pos, From) < FMath::Square(700.)) continue;
-			if (Chairs.ContainsByPredicate([S](const FChair& Other) { return FVector::DistSquared2D(Other.At, S->Pos) < FMath::Square(Apart); }) || !SmallNew::IsOpen(Game, S->Flat(), 180.f)) continue;
+			if (Picked.Num() >= Most) break;
+			if (!IsNormal(*S) || !IsFree(*S) || S->Info->PushTaken < 0.2f || !Crowd.CanFool(*S) || FMath::Abs(S->Pos.Z - From.Z) > 600. || FVector::DistSquared2D(S->Pos, From) < FMath::Square(700.)) continue;
+			if (Picked.ContainsByPredicate([S](const FSurfer* Other) { return FVector::DistSquared2D(Other->Pos, S->Pos) < FMath::Square(Apart); }) || !SmallNew::IsOpen(Game, S->Flat(), 180.f)) continue;
+			Picked.Add(S);
+		}
+		Found.Reset();
+		// One lounger alone is no pack to bowl into.
+		if (Picked.Num() < (bForced ? 1 : 2)) return false;
+		for (FSurfer* S : Picked)
+		{
 			if (!Crowd.Hold(*S, Long + 3.f, ESurferClip::Idle, true)) continue;
 			Crowd.Fool(*S, Long + 3.f);
 			FChair& C = Chairs.AddDefaulted_GetRef();
@@ -59,8 +67,6 @@ public:
 			C.Yaw = SmallNew::YawOf(S->Flat() - Flat(From));
 			C.Paint = (Chairs.Num() - 1) % 4;
 		}
-		Found.Reset();
-		// One lounger alone is no pack to bowl into.
 		if (Chairs.Num() < (bForced ? 1 : 2)) { Free(Game); return false; }
 		Age = 0.f;
 		FVector Centre = FVector::ZeroVector;
@@ -84,7 +90,7 @@ public:
 			if (C.State == EState::Empty) continue;
 			FSurfer* S = Find(Game, C.Id);
 			// Beaten in his towel: the lounger is free again.
-			if (!S || S->bDead || S->Mood != ESurferMood::Held) { C.State = EState::Empty; C.Since = 0.f; continue; }
+			if (!S || S->bDead || S->Mood != ESurferMood::Held) { if (S) S->Tilt = 0.f; C.State = EState::Empty; C.Since = 0.f; continue; }
 			C.Since += Dt;
 			if (C.State == EState::Sits)
 			{
@@ -245,7 +251,11 @@ private:
 	void Free(ARoundGame& Game)
 	{
 		for (FChair& C : Chairs)
-			if (FSurfer* S = C.State == EState::Empty ? nullptr : Find(Game, C.Id); S && !S->bDead && S->Mood == ESurferMood::Held) Release(Game, C, *S, FVector(0, 0, 220));
+			if (FSurfer* S = C.State == EState::Empty ? nullptr : Find(Game, C.Id))
+			{
+				if (!S->bDead && S->Mood == ESurferMood::Held) Release(Game, C, *S, FVector(0, 0, 220));
+				else S->Tilt = 0.f;
+			}
 		Chairs.Reset();
 	}
 
@@ -361,7 +371,11 @@ public:
 		}
 	}
 
-	virtual void Stop(ARoundGame&) override { Over(); }
+	virtual void Stop(ARoundGame& Game) override
+	{
+		if (Hopped >= 0.f && !bPaid && !Game.IsOver()) { bPaid = true; SmallNew::Pay(Game, Num(TEXT("PoolXp"))); }
+		Over();
+	}
 
 	virtual bool Points(FVector& Where) const override { Where = Centre + FVector(0, 0, 300); return Hopped < 0.f; }
 	virtual const TCHAR* PointsText() const override { return TEXT("Nudge it"); }

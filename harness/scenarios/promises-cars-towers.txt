@@ -1,0 +1,271 @@
+# Checks every car's TowerBonus in data/car_extras.csv (with vs without) on Coast.
+# Motorcycle Delivery fails (identical off vs on) on next prior to PR #376.
+name: Car tower bonus promises
+map: Coast
+difficulty: Medium
+waves: 6-6
+player: idle
+xp: 0
+seconds: 25
+rounds: 1
+seed: 1
+set: rules.NonstopFirstSeconds = 0.5
+drop: PersonalWave
+
+# 1. Buggy: BarSpeed (+25% tower bar fill within 40m)
+[Buggy_BarSpeed_Off]
+car: Buggy
+set: car_extras.Buggy.TowerBonusValue = 0
+tower: WaterCannon 0/0 on square 7
+place: -107 -18 0
+enemies: 40 SurferNoodles near -107 -30 health 1000
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+[Buggy_BarSpeed_On]
+car: Buggy
+tower: WaterCannon 0/0 on square 7
+place: -107 -18 0
+enemies: 40 SurferNoodles near -107 -30 health 1000
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+# 2. Motorcycle: Delivery (+35% tower fire rate for 6s when racing past within 20m)
+[Motorcycle_Delivery_Off]
+car: Motorcycle
+set: car_extras.Motorcycle.TowerBonusValue = 0
+player: driver
+seconds: 12
+tower: WaterCannon 0/0 on square 7
+place: -115 -13 0 18
+enemies: 40 SurferNoodles near -107 -30 health 1000
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+[Motorcycle_Delivery_On]
+car: Motorcycle
+player: driver
+seconds: 12
+tower: WaterCannon 0/0 on square 7
+place: -115 -13 0 18
+enemies: 40 SurferNoodles near -107 -30 health 1000
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+# 3. MonsterTruck: Bodyguard (-50% tower damage within 40m)
+[MonsterTruck_Bodyguard_Off]
+car: MonsterTruck
+set: car_extras.MonsterTruck.TowerBonusValue = 0
+tower: WaterCannon 0/0 on square 6
+place: -59 -23 0
+enemies: 6 TowerBreaker on road 1 at 100
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+in wave 6 after 10: photo end
+
+[MonsterTruck_Bodyguard_On]
+car: MonsterTruck
+tower: WaterCannon 0/0 on square 6
+place: -59 -23 0
+enemies: 6 TowerBreaker on road 1 at 100
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+in wave 6 after 10: photo end
+
+# 4. TowTruck: MoveTower (tows a tower with upgrades to another square)
+[TowTruck_MoveTower]
+car: TowTruck
+tower: WaterCannon 3/0 on square 7
+place: -107.7 -12.7 0
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+in wave 6 after 1: f1 Tow Truck / Towers: hook up the closest one, or set it down on the closest free square
+in wave 6 after 2: place -90.3 -17.3 0
+in wave 6 after 3: f1 Tow Truck / Towers: hook up the closest one, or set it down on the closest free square
+in wave 6 after 4: photo moved
+seconds: 6
+
+# 5. IceCreamTruck: Queue (+25% tower damage to queuing surfers)
+[IceCreamTruck_Queue_Off]
+car: IceCreamTruck
+set: car_extras.IceCreamTruck.TowerBonusValue = 0
+tower: WaterCannon 0/0 on square 7
+place: -107 -25 0
+enemies: 30 SurferNoodles near -107 -25 health 500
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+[IceCreamTruck_Queue_On]
+car: IceCreamTruck
+tower: WaterCannon 0/0 on square 7
+place: -107 -25 0
+enemies: 30 SurferNoodles near -107 -25 health 500
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+# 6. Lawnmower: Compost (hay bale rolling into a tower repairs 3% max HP)
+[Lawnmower_Compost_Off]
+car: Lawnmower
+set: car_extras.Lawnmower.TowerBonusValue = 0
+tower: WaterCannon 0/0 on square 6
+place: -59 -29 0
+enemies: 4 TowerBreaker on road 1 at 100
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+in wave 6 after 7: photo before_bale
+in wave 6 after 7.1: f1 Lawnmower / One hay bale to the right. It needs its trick on the button
+in wave 6 after 7.5: f1 Lawnmower / One hay bale to the right. It needs its trick on the button
+in wave 6 after 8.5: photo after_bale
+seconds: 12
+
+[Lawnmower_Compost_On]
+car: Lawnmower
+tower: WaterCannon 0/0 on square 6
+place: -59 -29 0
+enemies: 4 TowerBreaker on road 1 at 100
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+in wave 6 after 7: photo before_bale
+in wave 6 after 7.1: f1 Lawnmower / One hay bale to the right. It needs its trick on the button
+in wave 6 after 7.5: f1 Lawnmower / One hay bale to the right. It needs its trick on the button
+in wave 6 after 8.5: photo after_bale
+seconds: 12
+
+# 7. BumperCar: BouncyCastle (touch tower to bounce surfers away for 8s)
+[BumperCar_BouncyCastle_Off]
+car: BumperCar
+set: car_extras.BumperCar.TowerBonusValue = 0
+tower: WaterCannon 0/0 on square 7
+place: -107.7 -14.5 0
+enemies: 5 TowerBreaker near -107.7 -15
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+[BumperCar_BouncyCastle_On]
+car: BumperCar
+tower: WaterCannon 0/0 on square 7
+place: -107.7 -14.5 0
+enemies: 5 TowerBreaker near -107.7 -15
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+# 8. SwanBoat: LongNeck (+20% tower reach within 35m)
+[SwanBoat_LongNeck_Off]
+car: SwanBoat
+set: car_extras.SwanBoat.TowerBonusValue = 0
+tower: WaterCannon 0/0 on square 7
+place: -107 -18 0
+enemies: 20 SurferNoodles near -87 -32 health 500
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+[SwanBoat_LongNeck_On]
+car: SwanBoat
+tower: WaterCannon 0/0 on square 7
+place: -107 -18 0
+enemies: 20 SurferNoodles near -87 -32 health 500
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+# 9. Dragster: BurntRubber (tire marks near towers slow surfers by 30%)
+[Dragster_BurntRubber_Off]
+car: Dragster
+set: car_extras.Dragster.TowerBonusValue = 0
+player: driver
+tower: WaterCannon 0/0 on square 7
+place: -115 -18 0 15
+enemies: 30 SurferNoodles on road 1 at 45 health 500
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+[Dragster_BurntRubber_On]
+car: Dragster
+player: driver
+tower: WaterCannon 0/0 on square 7
+place: -115 -18 0 15
+enemies: 30 SurferNoodles on road 1 at 45 health 500
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+# 10. StretchLimo: VIP (+50% kill XP from closest tower within 40m)
+[StretchLimo_VIP_Off]
+car: StretchLimo
+set: car_extras.StretchLimo.TowerBonusValue = 0
+tower: WaterCannon 0/0 on square 7
+place: -107 -18 0
+enemies: 15 Surfer near -107 -28 health 1
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+[StretchLimo_VIP_On]
+car: StretchLimo
+tower: WaterCannon 0/0 on square 7
+place: -107 -18 0
+enemies: 15 Surfer near -107 -28 health 1
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+# 11. SnowCat: Purr (+0.8%/s tower repair within 35m)
+[SnowCat_Purr_Off]
+car: SnowCat
+set: car_extras.SnowCat.TowerBonusValue = 0
+tower: WaterCannon 0/0 on square 6
+place: -59 -23 0
+enemies: 4 TowerBreaker on road 1 at 100 health 12
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+in wave 6 after 7: photo before_heal
+
+[SnowCat_Purr_On]
+car: SnowCat
+tower: WaterCannon 0/0 on square 6
+place: -59 -23 0
+enemies: 4 TowerBreaker on road 1 at 100 health 12
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+in wave 6 after 7: photo before_heal
+
+# 12. PopcornHarvester: FreeSamples (surfers near tower stop for 1.2s every 6s)
+[PopcornHarvester_FreeSamples_Off]
+car: PopcornHarvester
+set: car_extras.PopcornHarvester.TowerBonusValue = 0
+tower: WaterCannon 0/0 on square 7
+place: -107.7 -16 0
+enemies: 5 TowerBreaker near -107.7 -15
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+[PopcornHarvester_FreeSamples_On]
+car: PopcornHarvester
+tower: WaterCannon 0/0 on square 7
+place: -107.7 -16 0
+enemies: 5 TowerBreaker near -107.7 -15
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+# 13. RunawayPiano: Encore (extra tower shot every 5s within 30m)
+[RunawayPiano_Encore_Off]
+car: RunawayPiano
+set: car_extras.RunawayPiano.TowerBonusRadius = 0
+tower: WaterCannon 0/0 on square 7
+place: -107 -18 0
+enemies: 20 SurferNoodles near -107 -28 health 500
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+[RunawayPiano_Encore_On]
+car: RunawayPiano
+tower: WaterCannon 0/0 on square 7
+place: -107 -18 0
+enemies: 20 SurferNoodles near -107 -28 health 500
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+# 14. LostLuggage: LostAndFound (+6% tower bar when racing past within 12m)
+[LostLuggage_LostAndFound_Off]
+car: LostLuggage
+set: car_extras.LostLuggage.TowerBonusValue = 0
+player: driver
+tower: WaterCannon 0/0 on square 7
+place: -115 -13 0 16
+enemies: 20 SurferNoodles near -107 -28 health 500
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+[LostLuggage_LostAndFound_On]
+car: LostLuggage
+player: driver
+tower: WaterCannon 0/0 on square 7
+place: -115 -13 0 16
+enemies: 20 SurferNoodles near -107 -28 health 500
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+# 15. FlyingSaucer: TractorBeam (lifts surfers away from nearby towers every 4s)
+[FlyingSaucer_TractorBeam_Off]
+car: FlyingSaucer
+set: car_extras.FlyingSaucer.TowerBonusRadius = 0
+tower: WaterCannon 0/0 on square 7
+place: -107.7 -16 0
+enemies: 5 TowerBreaker near -107.7 -15
+wave 6: 1 SurferNoodles on road 2 from 25 over 1
+
+[FlyingSaucer_TractorBeam_On]
+car: FlyingSaucer
+tower: WaterCannon 0/0 on square 7
+place: -107.7 -16 0
+enemies: 5 TowerBreaker near -107.7 -15
+wave 6: 1 SurferNoodles on road 2 from 25 over 1

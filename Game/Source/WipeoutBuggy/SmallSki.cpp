@@ -179,6 +179,7 @@ public:
 	virtual const TCHAR* Title() const override { return TEXT("Loose Change"); }
 	virtual bool HasArt(const FPropArt& Art, const FWildArt&) const override { return Art.Has("LiftSnag", "Snag_Idle") && Art.Has("LiftSnag", "Snag_Shake"); }
 	virtual void Need(FPropArt& Art, FWildArt&) const override { Art.Need("LiftSnag"); }
+	virtual bool NeedsShapes() const override { return true; }
 
 	virtual bool Start(ARoundGame& Game, bool bForced) override
 	{
@@ -240,7 +241,7 @@ public:
 			FRider& R = Riders[i];
 			FSurfer* S = R.bGone ? nullptr : Find(Game, R.Id);
 			// Beaten up there, or somebody else's now.
-			if (!S || S->bDead || S->Mood != ESurferMood::Held) { if (!R.bGone && !R.bPaid) --Left; R.bGone = true; continue; }
+			if (!S || S->bDead || S->Mood != ESurferMood::Held) { if (S) S->Tilt = 0.f; if (!R.bGone && !R.bPaid) --Left; R.bGone = true; continue; }
 			const FVector Hangs = ClaspAt(T, R) - FVector(0, 0, 20);
 			// He swings a little with the chair, and a lot when he is shaken.
 			if (R.Shaken >= 0.f) R.Shaken += Dt;
@@ -306,8 +307,9 @@ public:
 			for (FRider& R : Riders)
 			{
 				FSurfer* S = R.bGone ? nullptr : Find(Game, R.Id);
-				if (!S || S->bDead || S->Mood != ESurferMood::Held) continue;
+				if (!S) continue;
 				S->Tilt = 0.f;
+				if (S->bDead || S->Mood != ESurferMood::Held) continue;
 				S->Pos = R.From;
 				Crowd->LetGo(*S, FVector::ZeroVector);
 				Crowd->Fool(*S, 0.f);

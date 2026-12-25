@@ -336,8 +336,8 @@ void AMenuTest::Fill()
 		};
 		const auto Seen = [this](const FVector2f& P, const TCHAR* What)
 		{
-			const ABuggyPawn* Car = Round->Car(); const FTransform Eye = Car->CameraPlace();
-			const float Half = Car->CameraFov() * .5f, Off = FMath::FindDeltaAngleDegrees(float(Eye.Rotator().Yaw), float((FVector(P.X, P.Y, 0) - Eye.GetLocation()).Rotation().Yaw));
+			const ABuggyPawn* Car = Round->Car(); const FTransform Lens = Car->CameraPlace();
+			const float Half = Car->CameraFov() * .5f, Off = FMath::FindDeltaAngleDegrees(float(Lens.Rotator().Yaw), float((FVector(P.X, P.Y, 0) - Lens.GetLocation()).Rotation().Yaw));
 			UE_LOG(LogTemp, Display, TEXT("MENU: %s is %.0f degrees from the middle, the edge is at %.0f, turned %.0f, %d watched"), What, Off, Half, Car->View.Turned(), Car->View.Watched());
 			return FMath::Abs(Off) < Half * .9f;
 		};
@@ -979,8 +979,8 @@ void AMenuTest::Fill()
 			} },
 			{ TEXT("merged_side"), 1.5f, [this, Merged] { if (const ATowerActor* T = Merged()) { const FVector Side = T->GetActorForwardVector().GetSafeNormal2D(), P = T->GetActorLocation() + Side * 3800.; Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Grid.HeightAt(FVector2f(P.X, P.Y)) + 90.), -Side); } } },
 			// All of it, without the signs in front: from below and from the hill.
-			{ TEXT("merged_whole"), 1.5f, [this, Merged] { if (const ATowerActor* T = Merged()) { Player->Screens()->SetVisibility(EVisibility::Hidden); const FVector Mid = T->GetActorLocation() + FVector(0, 0, 500), Eye = T->GetActorLocation() + FRotator(0, T->GetActorRotation().Yaw + 60.f, 0).Vector() * 5200. + FVector(0, 0, 900); Player->Watch = FTransform((Mid - Eye).Rotation(), Eye); } }, [Merged] { return Merged() != nullptr; } },
-			{ TEXT("merged_behind"), 1.5f, [this, Merged] { if (const ATowerActor* T = Merged()) { const FVector Mid = T->GetActorLocation() + FVector(0, 0, 500), Eye = T->GetActorLocation() + FRotator(0, T->GetActorRotation().Yaw - 120.f, 0).Vector() * 5200. + FVector(0, 0, 900); Player->Watch = FTransform((Mid - Eye).Rotation(), Eye); } }, [Merged] { return Merged() != nullptr; } },
+			{ TEXT("merged_whole"), 1.5f, [this, Merged] { if (const ATowerActor* T = Merged()) { Player->Screens()->SetVisibility(EVisibility::Hidden); const FVector Mid = T->GetActorLocation() + FVector(0, 0, 500), From = T->GetActorLocation() + FRotator(0, T->GetActorRotation().Yaw + 60.f, 0).Vector() * 5200. + FVector(0, 0, 900); Player->Watch = FTransform((Mid - From).Rotation(), From); } }, [Merged] { return Merged() != nullptr; } },
+			{ TEXT("merged_behind"), 1.5f, [this, Merged] { if (const ATowerActor* T = Merged()) { const FVector Mid = T->GetActorLocation() + FVector(0, 0, 500), From = T->GetActorLocation() + FRotator(0, T->GetActorRotation().Yaw - 120.f, 0).Vector() * 5200. + FVector(0, 0, 900); Player->Watch = FTransform((Mid - From).Rotation(), From); } }, [Merged] { return Merged() != nullptr; } },
 			{ TEXT("signs_back"), .3f, [this] { Player->Watch.Reset(); Player->Screens()->SetVisibility(EVisibility::HitTestInvisible); }, nullptr, false },
 			// A ring of towers that do nothing, and people who have to get past it. First around them, then straight through as before.
 			{ TEXT("walk_around"), 17.5f, [this, Walk]

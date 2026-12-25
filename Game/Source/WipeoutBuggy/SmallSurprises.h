@@ -179,8 +179,9 @@ private:
 	/** Null on a map that needs none. */
 	TUniquePtr<FSmallShapes> Shapes;
 	ESmall Running = ESmall::Num;
-	/** How many of the two are done, and the wave of the last one. */
-	int32 Done = 0, LastWave = 0;
+	/** How many of the two are done, the wave of the last one, and the wave the running one began in. */
+	int32 Done = 0, LastWave = 0, RunningWave = 0;
+	double RunningWaveStarted = -1000.0;
 	bool bSwapped = false;
 	float AskIn = 0.f;
 	FWildArt Wild;

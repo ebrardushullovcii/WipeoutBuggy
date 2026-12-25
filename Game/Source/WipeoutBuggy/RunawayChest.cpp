@@ -66,7 +66,7 @@ void FRunawayChest::ReadBounds(const ARoundGame& Game)
 {
 	bHasBounds = false;
 	if (const UWorld* W = Game.GetWorld())
-		for (TActorIterator<ADriveMap> It(W); It; ++It) { PlayMin = It->PlayMin; PlayMax = It->PlayMax; bHasBounds = true; break; }
+		if (TActorIterator<ADriveMap> It(W); It) { PlayMin = It->PlayMin; PlayMax = It->PlayMax; bHasBounds = true; }
 }
 
 void FRunawayChest::Reset(ARoundGame& Game, FRandomStream& Luck)
@@ -113,7 +113,8 @@ void FRunawayChest::Mark(const FVector& At, bool bForced)
 
 void FRunawayChest::Watch(ARoundGame& Game, TArray<FChest>& Boxes)
 {
-	if (!bArt || !bOn) { if (State == EState::Sits) Set(EState::Away); return; }
+	if (!bOn) { if (State == EState::Sits) Set(EState::Away); return; }
+	if (!bArt) return;
 	// The wave's own chests that started falling in this very step. Those of bosses, of the F1 menu and golden ones stay what they are.
 	const double Clock = Game.Crowd()->Clock();
 	if (State == EState::Away && !bUsed && FitsWave(Game))
@@ -313,7 +314,7 @@ void FRunawayChest::Advance(ARoundGame& Game, float Dt)
 		// Without its line in ALootField::Close, or after loading, the next pick opens here.
 		if (Game.Loot()->IsPicking()) return;
 		if (Owed > 0) OpenNext(Game);
-		else if (Age > TripEnds / Fps) Vanish(Game);
+		else { Age += Dt; if (Age > TripEnds / Fps) Vanish(Game); }
 		return;
 	}
 	Age += Dt;

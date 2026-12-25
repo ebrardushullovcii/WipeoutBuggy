@@ -287,6 +287,7 @@ void FDustin::Advance(ARoundGame& Game, float Dt)
 	switch (State)
 	{
 	case EState::Falls:
+		if (Game.IsOver()) { Set(EState::Away); break; }
 		if (Age < FallSeconds) break;
 		Set(EState::Sits);
 		Game.Noise("DustinLands", Pos);
@@ -305,6 +306,7 @@ void FDustin::Advance(ARoundGame& Game, float Dt)
 		break;
 	case EState::Hops:
 	case EState::Sucks:
+		if (Game.IsOver()) { Game.Arms()->Loops.FindOrAdd("mother_vacuum_loop") = 0.f; Flow.Reset(); FlyOff(Game, false); break; }
 		FlowAge += Dt;
 		if (State == EState::Hops && Age >= HopSeconds) Set(EState::Sucks);
 		// Whoever falls right now pays into the hose too.
@@ -327,6 +329,7 @@ void FDustin::Advance(ARoundGame& Game, float Dt)
 		}
 		break;
 	case EState::Burps:
+		if (Game.IsOver()) { FlyOff(Game, false); break; }
 		if (Age - Dt < 0.45f && Age >= 0.45f) Game.Fx()->Puff(Hose(Game), 160.f, Gold, 0.7f, 0.5f, 0.3f, FVector(0, 0, 500));
 		if (Age >= BurpSeconds) FlyOff(Game, true);
 		break;
@@ -417,7 +420,7 @@ void FDustin::Draw(ARoundGame& Game, FPropArt& Art)
 		// The car drives on below him, so the camera may come close. There he gets see-through.
 		const float Off = Game.Car() ? float(FVector::Dist(Game.Car()->CameraSpot(), At)) : 1.e6f;
 		Show("Dustin_Fly", Age, FTransform(Spin, At, FMath::Lerp(Got > 0.f ? FlewAt : FVector(OnGround * Big), FVector(0.45f * Big), A)), 0.f, bLow ? FMath::GetMappedRangeValueClamped(FVector2f(350.f, 1000.f), FVector2f(0.1f, 1.f), Off) : 1.f);
-		Fx->Puff(At, 70.f * (1.f - A), Air, 0.45f, 0.5f);
+		if (!Game.GetWorld()->IsPaused()) Fx->Puff(At, 70.f * (1.f - A), Air, 0.45f, 0.5f);
 		break;
 	}
 	case EState::Shows:
@@ -470,7 +473,7 @@ void FDustin::Load(ARoundGame& Game, const FJsonObject& From)
 	const FJsonObject& O = **Found;
 	constexpr double Far = 1000000.0;
 	LastWave = FMath::RoundToInt32(Read(O, TEXT("lastWave"), 0., 100000.)); Rolled = FMath::RoundToInt32(Read(O, TEXT("rolled"), 0., 100000.));
-	ComesIn = float(Read(O, TEXT("comesIn"), -1., 60.));
+	ComesIn = O.HasField(TEXT("comesIn")) ? float(Read(O, TEXT("comesIn"), -1., 60.)) : -1.f;
 	if (const float Owed = float(Read(O, TEXT("owed"), 0., 100000.)); Owed > 0.f) Game.TakeStars(Owed, 0);
 	const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
 	if (O.TryGetArrayField(TEXT("faded"), List)) for (const TSharedPtr<FJsonValue>& V : *List)
