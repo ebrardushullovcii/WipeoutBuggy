@@ -66,7 +66,7 @@ namespace
 		FJson Job; std::string Data; int32 Seed = 1;
 		ARoundGame* Game = nullptr; ABuggyPawn* Car = nullptr; ARoundTest* Player = nullptr;
 		struct FDo { FJson What; bool bDone = false; }; std::vector<FDo> Plan;
-		FList Notes, Frames, Moments; double NextFrame = 0, Every = 0; int32 Cleared = 0;
+		FList Notes, Frames, Moments; double NextFrame = 0, Every = 0, NextFall = 0, NextSeen = 0; int32 Cleared = 0;
 		/** Who came close to the tank, by where they landed and by kind, for each wave. */
 		std::map<int32, std::map<std::string, int32>> Reached; TSet<int32> Near; struct FWalker { int32 Road; float Left; int32 Seen; }; std::map<int32, FWalker> Walkers; std::map<int32, float> Longest; std::map<int32, std::array<int32, 10>> Fell; int32 Look = 0; float LeastCar = 1e9f, Careless = 0; int32 SiteWas = INDEX_NONE;
 		/** What a player who plans wants by the end: this many towers finished and the others half, and this many weapons with their mini evolution. 0 weapons: no plan at all, the robot decides. */
@@ -372,8 +372,8 @@ namespace
 				const bool bNow = !Wave ? Game->News.RoundSeconds >= Sec : Sec < 0 || Yes(D.What, TEXT("before")) ? bReady && Game->Wave() == Wave - 1 : (bFights && Game->Wave() == Wave && WaveSeconds() >= Sec) || Game->Wave() > Wave;
 				if (bNow) { D.bDone = true; Do(D.What); }
 			}
-			if (++Look % 4 == 0) SeeWhoFell();
-			if (Place == TEXT("smart") && bFights && Look % 120 == 0) for (const FSurfer& S : Game->Surfers->Surfers) if (!S.bDead && !S.bOurs && !S.Info->bFlies) { SeenAt.FindOrAdd(FIntPoint(FMath::RoundToInt(S.Pos.X / 600), FMath::RoundToInt(S.Pos.Y / 600))) += FMath::Pow(1.5f - FMath::Min(S.Left, 300.f) / 300.f, 4.f); ++SeenSum; }
+			if (Game->News.RoundSeconds >= NextFall) { NextFall = Game->News.RoundSeconds + 1.0 / 15.0; ++Look; SeeWhoFell(); }
+			if (Place == TEXT("smart") && bFights && Game->News.RoundSeconds >= NextSeen) { NextSeen = Game->News.RoundSeconds + 2.0; for (const FSurfer& S : Game->Surfers->Surfers) if (!S.bDead && !S.bOurs && !S.Info->bFlies) { SeenAt.FindOrAdd(FIntPoint(FMath::RoundToInt(S.Pos.X / 600), FMath::RoundToInt(S.Pos.Y / 600))) += FMath::Pow(1.5f - FMath::Min(S.Left, 300.f) / 300.f, 4.f); ++SeenSum; } }
 			if (bFights) for (const FSurfer& S : Game->Surfers->Surfers) if (!S.bDead && !S.bOurs && S.Left < 18.f && !Near.Contains(S.Id)) { Near.Add(S.Id); ++Reached[Game->Wave()][ToUtf8(*FString::Printf(TEXT("road %d %s"), S.Road + 1, *S.Info->Name.ToString()))]; }
 			if (Every > 0 && Game->News.RoundSeconds >= NextFrame) { NextFrame = Game->News.RoundSeconds + Every; Film(); }
 		}
@@ -419,12 +419,15 @@ namespace
 			const double Start = RealClock(); UWorld* W = FStage::World; const bool bBegan = Begin(); const FString Saved = FString(FHarnessFiles::Saved.c_str()); bool bEndless = Yes(Job, TEXT("endless")), bStopped = false; const double Limit = Num(Job, TEXT("real_seconds"), 300);
 			if (bBegan && Yes(Job, TEXT("moments"))) Photo(TEXT("start"));
 			FString Broke; double Frozen = 0; bFast = Yes(Job, TEXT("fast")); const int32 Steps = FMath::Clamp(int32(Num(Job, TEXT("steps"), bFast ? 4 : 2)), 1, 6); if (bBegan && bFast) Blind();
+			const char* EnvFps = std::getenv("HARNESS_FPS");
+			const double Fps = Num(Job, TEXT("fps"), EnvFps ? std::atof(EnvFps) : 0.0);
+			const float Dt = Fps > 0 ? float(1.0 / Fps) : Steps * 0.008333f;
 			while (bBegan && !FStage::bQuit)
 			{
-				const double Was = W->TimeSeconds; W->Step(Steps * 0.008333f); if (FStage::bQuit) break; Watch();
+				const double Was = W->TimeSeconds; W->Step(Dt); if (FStage::bQuit) break; Watch();
 				if (bEndless && Game->Phase == ERoundPhase::Won) { Game->KeepGoing(); }
 				if (!bStopped) if (const FString Why = Over(); !Why.IsEmpty()) { bStopped = true; if (Player->bPlaying) Player->EndRound(*Why); }
-				Frozen = W->TimeSeconds > Was ? 0 : Frozen + 1; if (Frozen > 60 * 120) { Broke = TEXT("the world stands still for good"); break; } if (RealClock() - Start > Limit) { Broke = TEXT("took too long to work out"); break; }
+				Frozen = W->TimeSeconds > Was ? 0 : Frozen + Dt; if (Frozen > 120) { Broke = TEXT("the world stands still for good"); break; } if (RealClock() - Start > Limit) { Broke = TEXT("took too long to work out"); break; }
 			}
 			const TSharedRef<FJsonObject> All = MakeShared<FJsonObject>(); All->SetNumberField(TEXT("seed"), Seed); All->SetStringField(TEXT("variant"), Text(Job, TEXT("name")));
 			if (!Broke.IsEmpty() && Player->bPlaying) Player->EndRound(*Broke);

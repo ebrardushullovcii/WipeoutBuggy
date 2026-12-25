@@ -20,8 +20,9 @@ namespace
 		for (int i = 4; i < N; ++i) Switches += std::string(" ") + A[i];
 		const double T1 = Clock();
 		UWorld* W = FStage::Open(FString(Switches.c_str()), 1);
-		const double T2 = Clock(), Last = std::atof(Setting("HARNESS_SECONDS", "100000").c_str());
-		while (!FStage::bQuit && W->TimeSeconds < Last && W->RealTimeSeconds < Last * 2) W->Step(2 * 0.008333f);
+		const double T2 = Clock(), Last = std::atof(Setting("HARNESS_SECONDS", "100000").c_str()), Fps = std::atof(Setting("HARNESS_FPS", "0").c_str());
+		const float Dt = Fps > 0 ? float(1.0 / Fps) : 2 * 0.008333f;
+		while (!FStage::bQuit && W->TimeSeconds < Last && W->RealTimeSeconds < Last * 2) W->Step(Dt);
 		std::printf("map %.2f s, level %.2f s, then %.1f s of the game in %.2f s\n", T1 - T0, T2 - T1, W->TimeSeconds, Clock() - T2);
 		return FStage::QuitCode;
 	}
