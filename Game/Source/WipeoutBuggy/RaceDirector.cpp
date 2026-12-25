@@ -142,11 +142,13 @@ void ARaceDirector::BeginPlay()
 		X.Row.Grid = 8;
 		X.Type.Name = "Buggy"; X.Type.Mass = 900; X.Type.RamPower = 1.f; X.Type.RamDamage = 10.f; X.Type.Toughness = Data.Rule("CarHealth");
 		Car->OnLanded.AddWeakLambda(this, [this](const FBuggyLanding& L, float) { if (PlayerId >= 0) Landed(Racers[PlayerId], L); });
-		Car->OnRecover = [this](const TCHAR* Why)
+		Car->OnRecover = [Self = TWeakObjectPtr<ARaceDirector>(this)](const TCHAR* Why)
 		{
-			FRacer& P = Racers[PlayerId];
-			if (Phase == ERacePhase::Count) return true;
-			if (P.Fall <= 0.f && P.Down <= 0.f) StartFall(P, P.Spot.Cut >= 0 ? P.Spot.CutS : P.Spot.S, 0.f, P.Spot.Cut, Why);
+			ARaceDirector* Me = Self.Get();
+			if (!Me || !Me->Racers.IsValidIndex(Me->PlayerId)) return false;
+			FRacer& P = Me->Racers[Me->PlayerId];
+			if (Me->Phase == ERacePhase::Count) return true;
+			if (P.Fall <= 0.f && P.Down <= 0.f) Me->StartFall(P, P.Spot.Cut >= 0 ? P.Spot.CutS : P.Spot.S, 0.f, P.Spot.Cut, Why);
 			return true;
 		};
 	}
