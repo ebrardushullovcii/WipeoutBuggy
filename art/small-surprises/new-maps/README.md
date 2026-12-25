@@ -10,6 +10,8 @@ Use the [same timing as the first six](../../../docs/more-surprises.md#six-small
 
 ### Reserved · 10 s · ★ Favourite
 
+[Models and timing](reserved/README.md)
+
 Four deck towels roll up the surfers who try to take their loungers. Clip a chair to send its passenger rolling down the deck. Each bundle bowls over the next pack.
 
 ![Reserved](02-reserved.jpg)
