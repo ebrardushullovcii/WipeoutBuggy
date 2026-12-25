@@ -384,6 +384,28 @@ if (allCode) {
   for (const s of table('strips')) if (!cppStrings.has(s.Name)) say(knownUnreadRows.has(`strips.${s.Name}`) ? todo : mistakes, at('strips', s), `No C++ code spawns strip "${s.Name}".`, 'Spawn it in FxStrips / FxField, or remove the unused strip.');
   const usedPaints = new Set(table('strips').map(s => s.Paint));
   for (const p of table('strip_paints')) if (!usedPaints.has(p.Name) && !cppStrings.has(p.Name)) say(knownUnreadRows.has(`strip_paints.${p.Name}`) ? todo : mistakes, at('strip_paints', p), `Neither data/strips.csv nor C++ uses strip paint "${p.Name}".`, 'Use it in data/strips.csv or C++, or remove the unused row.');
+
+  // ---------------------------------------------------------------- values the code silently replaces and rows that can never come up
+  const mostSlow = rule('MostSlow');
+  if (typeof mostSlow === 'number') {
+    const knownSlowOver = new Set(['BlackHoleDrain_3', 'BlackHoleDrain_4', 'BlackHoleDrain_5', 'AlienAbduction_1', 'SlipAndSlide_1', 'Whirlpool_Base_0_BigSlow']);
+    for (const l of table('weapon_levels')) if (l.Slow > mostSlow) say(knownSlowOver.has(l.Name) ? todo : mistakes, at('weapon_levels', l), `Slow is ${l.Slow}, but ACrowd::Chill clamps it to rules.MostSlow (${mostSlow}) on normal surfers.`, `Keep Slow at or below ${mostSlow}, or raise MostSlow in data/rules.csv.`);
+    for (const s of table('tower_stats')) if (['Slow', 'IceRoadSlow', 'BigSlow', 'LimpSlow'].includes(s.Stat) && s.Op === 'Set' && s.Value > mostSlow) say(knownSlowOver.has(s.Name) ? todo : mistakes, at('tower_stats', s), `${s.Stat} is ${s.Value}, but ACrowd::Chill clamps it to rules.MostSlow (${mostSlow}) on normal surfers.`, `Keep ${s.Stat} at or below ${mostSlow}, or raise MostSlow in data/rules.csv.`);
+  }
+  const mudTop = Number(/^Mud=\([^)]*TopSpeed=([0-9.]+)/m.exec(text(path.join(ROOT, 'Game/Config/DefaultBuggy.ini')))?.[1]);
+  if (Number.isFinite(mudTop) && mudTop < 1) {
+    const mudClamp = 0.5 / (1 - mudTop), knownSoftClamp = new Set(['Motorcycle', 'Dragster', 'RunawayPiano', 'LostLuggage', 'FlyingSaucer']);
+    for (const g of table('garage_stats')) if (g.Stat === 'SoftGroundSlowdown' && g.Value > mudClamp) say(knownSoftClamp.has(g.Car) ? todo : mistakes, at('garage_stats', g), `SoftGroundSlowdown is ${g.Value} (> ${mudClamp.toFixed(2)}), so FCarInfo::Drive still clamps Mud TopSpeed to 0.5 after this upgrade.`, `Lower SoftGroundSlowdown below ${mudClamp.toFixed(2)}, or adjust the 0.5 floor in GameData.cpp.`);
+  }
+  for (const r of table('race_tracks')) need(r.RivalWait > 0, at('race_tracks', r), `RivalWait is ${r.RivalWait}, which RaceData.cpp silently replaces with 1.`, 'Use a number above 0, or change the fallback in RaceData.cpp.');
+  for (const l of table('weapon_levels')) need(l.Size > 0, at('weapon_levels', l), `Size is ${l.Size}, which GameData.cpp silently replaces with 1.`, 'Use a number above 0.');
+  for (const w of table('wave_scaling')) need(w.XpMultiplier > 0, at('wave_scaling', w), `XpMultiplier is ${w.XpMultiplier}, which GameData.cpp silently replaces with 1.`, 'Use a number above 0.');
+  for (const m of table('map_tricks')) need(m.Value >= m.Least && m.Value <= m.Most, at('map_tricks', m), `Value ${m.Value} is outside [${m.Least}, ${m.Most}].`, 'Put Value inside Least..Most, or widen the range.');
+  const maxBar = 6 + (rule('OffPathTiers') ?? 2);
+  for (const b of table('tower_bars')) need(b.UpgradesOwned < maxBar, at('tower_bars', b), `UpgradesOwned ${b.UpgradesOwned} can never be reached (at most ${maxBar - 1} with OffPathTiers = ${rule('OffPathTiers') ?? 2}).`, 'Remove the unreachable row, or raise OffPathTiers.');
+  const validWaveModes = new Set([...allModes, 'Off']), offWaves = table('waves').filter(w => w.Mode === 'Off');
+  for (const w of table('waves')) need(validWaveModes.has(w.Mode), at('waves', w), `Mode "${w.Mode}" isn't used by any map (or Playtest/Off), so this row can never spawn.`, didYouMean(w.Mode, validWaveModes));
+  if (offWaves.length) say(todo, 'data/waves.csv', `${offWaves.length} rows have Mode "Off" and can never spawn in play.`, 'Remove shelved rows once they are no longer needed.');
 }
 
 // ---------------------------------------------------------------- pictures
