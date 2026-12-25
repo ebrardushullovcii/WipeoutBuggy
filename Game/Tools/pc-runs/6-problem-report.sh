@@ -16,6 +16,9 @@
 #   - the owner's save folder, picture settings and desktop are the same afterwards
 # The crash and the double F3 need two switches that a build only has with their code in it. Without them those two steps say so and count as not done.
 . "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+# Before it waits in the line: is there anything to test with?
+game_exe "$WB_GAME_SHIPPING" > /dev/null || { echo "FAILED: no Shipping build to test with: set WB_GAME_SHIPPING"; exit 1; }
+[ "${WB_SHIPPING_OK:-}" = 1 ] || { echo "FAILED: not started. A Shipping build makes Windows' firewall ask: set WB_SHIPPING_OK=1 once the owner has said what to do with that window"; exit 1; }
 through_line unreal 3300 "$0" "$@"
 begin problem-report
 EXE=$(game_exe "$WB_GAME_SHIPPING") || finish 1 "no Shipping build to test with: set WB_GAME_SHIPPING"

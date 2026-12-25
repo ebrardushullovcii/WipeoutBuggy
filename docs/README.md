@@ -16,6 +16,7 @@
 | [moments.md](moments.md) | Open any moment of a round in the real game and photograph it. Built by agents on 23 December, not compiled yet |
 | [play-log.md](play-log.md) | The F3 key for problems, the record of every round you play, and how agents read both |
 | [for-friends.md](for-friends.md) | The zip for friends: how to make it, licenses and what is unclear about them, and what the PC checks |
+| [pc-runs](../Game/Tools/pc-runs/README.md) | Runs that only a real Windows PC can do before a version goes to friends: one script each for the first start, the five qualities, long pictures, Tank Topps and the problem report, and the guard that keeps the owner's own files untouched. Written by an agent on 25 December 2026, not run yet |
 | [studio-tools.md](studio-tools.md) | Which studio tools we have, and which are ideas for later |
 | [cloud-guide.md](cloud-guide.md) | Who works on which computer, how work gets handed over, rules for models, Blender in the cloud |
 

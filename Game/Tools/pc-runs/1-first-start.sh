@@ -9,6 +9,8 @@
 #   - the owner's own save folder, picture settings and desktop are the same afterwards, byte for byte
 # What this PC gets (the doc expects Ultra for an RTX 4060) and its two marks are written down, not judged: the marks are what the table's Gpu and Cpu should become.
 . "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+# Before it waits in the line: is there anything to test with?
+game_exe "$WB_GAME" > /dev/null || { echo "FAILED: no Development build to test with: set WB_GAME"; exit 1; }
 through_line unreal 3300 "$0" "$@"
 begin first-start
 EXE=$(game_exe "$WB_GAME") || finish 1 "no Development build to test with: set WB_GAME"

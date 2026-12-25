@@ -8,6 +8,9 @@
 # The damage is written beside what the same start files gave on 25 December. The same start file played the same round then, to the last digit.
 # The report for the simulation's side is topps-2.json:  python3 harness/harness.py real <scenario> --results topps-2.json
 . "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+# Before it waits in the line: is there anything to test with?
+game_exe "$WB_GAME" > /dev/null || { echo "FAILED: no Development build to test with: set WB_GAME"; exit 1; }
+[ -d "$WB_START_FILES/moments" ] && [ -d "$WB_START_FILES/data" ] || { echo "FAILED: no start files: WB_START_FILES needs a folder with moments and data"; exit 1; }
 through_line unreal 3300 "$0" "$@"
 begin tank-topps
 EXE=$(game_exe "$WB_GAME") || finish 1 "no Development build to test with: set WB_GAME"

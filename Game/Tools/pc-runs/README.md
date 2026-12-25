@@ -1,0 +1,79 @@
+# Runs that only a real Windows PC can do
+
+Written by an agent on 25 December 2026 for the version that goes to friends. **None of these scripts has run yet.** The small programs that read their results are tried on real files from earlier runs.
+
+One script for each thing the cloud can't try. Each starts everything by itself, writes into `Game/Saved/PcRuns/<name>/` and ends with one line: `PASSED` or `FAILED` and why. That line is also the last one of `result.txt` there.
+
+```
+bash Game/Tools/pc-runs/1-first-start.sh
+```
+
+| Script | What it answers | Needs | About |
+|---|---|---|---|
+| `1-first-start.sh` | What a first start measures on this PC and which quality it picks. A second start changes nothing. A pretend weak and a pretend strong computer get what the table says | Development build, PR 499 | 5 minutes |
+| `2-weak-pcs.sh` | Frames a second, drawing thread and card for each of the five qualities, for Ultra drawn at 80% and Fast at 75%, and what cheaper shadows would bring Low and Medium. Says plainly when High is slower than Ultra | Development build | 8 minutes |
+| `4-long-pictures.sh` | Abandon Ship, Final Boarding Call and the dam's finale, as they are and with the game stopping for a quarter of a second every second. The race may take 5% longer at most | Development build, PR 500 | 16 minutes |
+| `5-tank-topps.sh` | Tank Topps' six start files once more, with what his team did in each round | Development build, PR 502, the start files | 7 minutes |
+| `6-problem-report.sh` | The zip a friend sends: F3, a crash, F3 after the crash, F3 twice quickly. No name and no folder path in it | Shipping build, the owner's word about the firewall window | 8 minutes |
+
+The numbers are the ones in `PC-RUNS.md`. 3 and 7 belong to somebody else.
+
+## The owner's own files
+
+Every script looks at three things before it starts anything and again at the end, and fails when one of them differs:
+
+- **his save folder,** `%LOCALAPPDATA%\WipeoutBuggy`, every file, byte for byte
+- **the picture settings of the copy he plays**
+- **his desktop,** by the names of what lies on it
+
+Nothing is ever written there. Every start of the game gets a save folder of its own, and:
+
+- **A Development build** keeps its settings inside its own folder. The first start also gets `-GameUserSettingsINI=` with a file of its own.
+- **A Shipping build keeps its settings, logs and crashes in the same folder as the owner's save.** So `6-problem-report.sh` gives every start `-UserDir=` and `-ProfileDir=` into the test's folder, and `-ReportTo=` instead of the desktop.
+- **No script runs from the copy the owner plays.** `WB_OWNER_GAME` names it, and a script that is pointed at it stops.
+- **No script starts while a game runs that it didn't start itself.**
+
+If he starts playing in the middle, the guard reports his own save as changed. It says so when a game is running at that moment.
+
+## Where things are on a PC
+
+From the environment, or from `notes/local.sh` beside the scripts, which Git ignores:
+
+| | |
+|---|---|
+| `WB_GAME` | the folder `Windows` of a packaged Development build to test with |
+| `WB_GAME_SHIPPING` | the same of a Shipping build |
+| `WB_OWNER_GAME` | the folder `Windows` of the copy the owner plays. Only looked at |
+| `WB_LINE` | the PC's line for heavy jobs. With it, a whole script is one job in the line: it waits its turn and starts nothing while he plays. If the line stops it, it starts over from the beginning |
+| `WB_START_FILES` | for `5-tank-topps.sh`: the folder with `moments` and `data` |
+| `WB_SHIPPING_OK=1` | for `6-problem-report.sh`: only once the owner has said what to do with the firewall's window |
+| `WB_OUT` | another place for the results |
+
+Every start has `-unattended`, so the line doesn't take a test for somebody playing.
+
+## What each one counts as passed
+
+**1, first start.** Its "FirstStart:" line came, with marks for the card and the processor. The choice is in `Settings.json` of the test's save folder. A second start with that folder wrote no such line and kept the choice. Card 60 and processor 120 gave "Fast, drawn at 50%", card 2000 and processor 400 gave Ultra. What this PC itself gets is written down and not judged: an RTX 4060 should get Ultra, and its two marks are what `Gpu` and `Cpu` in `DefaultGame.ini` should become. The line also says which screen size the choice counted with.
+
+**2, weak PCs.** Both comparisons are complete and were drawn at 100%, and the two plain runs of Fast were drawn at 100% and 75%. The numbers are for reading. The quality the game starts with has to be Ultra, and the first line of the table shows it. Ultra at 80% is measured against Ultra back and forth, like the qualities. Fast is no single setting, so Fast at 75% and at 100% are two plain runs: averages over 20 seconds, not the same kind of number as the others.
+
+**4, long pictures.** Both races finished both ways, the robot at most 5% slower with long pictures and in trouble at most twice more often. The finale's test fails no more steps with them than without. The simulation had 12 to 15% without the repair and about 1% with it.
+
+**5, Tank Topps.** Six rounds, all "time is up", no error, the car did nothing, and each round's report has the team's numbers. The damage stands beside 25 December's and the simulation's.
+
+**6, problem report.** The zip opens and has its list, the problem, the picture and the computer's facts. No text in any zip has the Windows user's name, the computer's name or a folder path. After the crash the game wrote what happened and the next zip has `crash-1.txt`. F3 twice leaves the game running.
+
+## Two switches the last one needs
+
+A Shipping build has no way to crash on purpose and no test that presses F3 twice. This branch adds both, **not compiled yet**:
+
+- `-CrashAfter=20` in `WipeoutBuggy.cpp` stops the game the hard way after that many seconds, in every kind of build.
+- `-MenuTest=f3twice` in `MenuFriends.cpp` presses F3 twice within one picture, answers, and checks that the game goes on.
+
+A build without them still does the first step of `6-problem-report.sh`. The script looks into the program for the two names, says which steps it left out, and doesn't pass.
+
+## Not covered
+
+- **The message for a graphics card that is too old** and **DirectX 11**: a window somebody has to read and click.
+- **The zip on the real desktop,** also where OneDrive keeps it: the scripts send it elsewhere on purpose. Once, by hand, with the owner's yes.
+- **A PC that never had Unreal or Visual Studio.** That's a friend's computer or Windows Sandbox.

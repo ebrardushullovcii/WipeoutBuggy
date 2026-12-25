@@ -62,17 +62,41 @@ else:
 s = load('pcruns_shadows')
 if not s:
     bad = 1
-    print('the shadows of Low and Medium: no comparison file')
+    print('the shadows of Low and Medium, and Ultra at 80%: no comparison file')
 else:
-    full_size(s, 'the shadows of Low and Medium')
-    rows = {str(r.get('choice', r.get('key', '?'))): r for r in s.get('compared', [])}
+    full_size(s, 'the shadows of Low and Medium, and Ultra at 80%')
+    # A tried setting is named by its key. Its choice is only "On".
+    rows = {str(r.get('key', '?')): r for r in s.get('compared', [])}
     for name, r in rows.items():
         print(row(name, r['frame_med_ms_changed'], r['draw_med_ms_changed'], r['gpu_med_ms_changed']))
     for q_name in ('Low', 'Medium'):
-        now, cheap = (next((r for n, r in rows.items() if q_name + w in n), None) for w in ('Now', 'Cascaded'))
+        now, cheap = rows.get(q_name + 'Now'), rows.get(q_name + 'Cascaded')
         if now and cheap:
             print(f"{q_name}: the cheaper shadows bring {1000 / cheap['frame_med_ms_changed'] - 1000 / now['frame_med_ms_changed']:+.0f} FPS, the card {now['gpu_med_ms_changed'] - cheap['gpu_med_ms_changed']:+.2f} ms less")
         else:
             bad = 1
-            print(f"{q_name}: the pair {q_name}Now and {q_name}Cascaded isn't both in the comparison. Its choices were: " + ', '.join(rows))
+            print(f"{q_name}: the pair {q_name}Now and {q_name}Cascaded isn't both in the comparison. It has: " + ', '.join(rows))
+    small = rows.get('Ultra80')
+    if small:
+        print(row('Ultra at 100%', small['frame_med_ms_usual'], small['draw_med_ms_usual'], small['gpu_med_ms_usual']))
+        print(f"Ultra at 80% brings {1000 / small['frame_med_ms_changed'] - 1000 / small['frame_med_ms_usual']:+.0f} FPS, the card {small['gpu_med_ms_usual'] - small['gpu_med_ms_changed']:+.2f} ms less")
+    else:
+        bad = 1
+        print('Ultra at 80% is not in the comparison')
+
+# Fast at 100% and at 75%, from two plain runs: averages over the scene's 20 seconds, so not the same kind of number as the medians above.
+fast = {}
+for size in (100, 75):
+    try:
+        d = json.load(open(os.path.join(folder, f'pcruns_fast{size}.json'), encoding='utf-8-sig'))
+        sc = d['scenes'][0]
+        fast[size] = sc
+        drawn = d.get('screen_percentage')
+        print(f"{'Fast at ' + str(size) + '%, plain run':26}{sc['avg_fps']:6.0f} FPS   drawing thread {sc['draw_avg_ms']:5.2f} ms   card {sc['gpu_avg_ms']:5.2f} ms   slowest 1% {sc['low_1_fps']:.0f} FPS" + ('' if drawn == size else f"   BUT DRAWN AT {drawn}%"))
+        bad |= drawn != size
+    except Exception as e:
+        bad = 1
+        print(f'Fast at {size}%: no result, {type(e).__name__}')
+if len(fast) == 2:
+    print(f"Fast at 75% brings {fast[75]['avg_fps'] - fast[100]['avg_fps']:+.0f} FPS, the card {fast[100]['gpu_avg_ms'] - fast[75]['gpu_avg_ms']:+.2f} ms less")
 sys.exit(bad)

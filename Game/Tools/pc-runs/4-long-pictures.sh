@@ -10,6 +10,8 @@
 #   - the dam's finale test says the same with long pictures as without
 #   - the owner's files are the same afterwards
 . "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+# Before it waits in the line: is there anything to test with?
+game_exe "$WB_GAME" > /dev/null || { echo "FAILED: no Development build to test with: set WB_GAME"; exit 1; }
 [ -n "$WB_LINE" ] && [ -z "${WB_INSIDE:-}" ] && export PRIO=0
 through_line unreal 4000 "$0" "$@"
 begin long-pictures
