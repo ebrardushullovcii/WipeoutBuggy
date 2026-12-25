@@ -44,7 +44,8 @@ All clips run at 30 fps, stay in place and loop on a copy of frame 1, unless the
 | `BallKid` | The approved surfer stuffed into a beach ball | 5,073 / 1,723 / 811 | 7 | `BallKid_Bounce`, 16 |
 | `PinballMachine` | Car part | 8,752 / 2,799 / 785 | 10 | `Machine_Fire`, 32, once |
 | `FloWave` | One tenth of the ring: `FloWave_Water` and `FloWave_Flo` | 6,926 / 2,281 / 727 | 13 | `Flo_StadiumWave`, 24 |
-| `BigWave` | The Big One: a straight piece of the same wave, 20 m long and open at both ends, in `big-one.blend` | 2,774, the same for near and far, so the ends keep fitting | 1 | none |
+| `BigWave` | The Big One: a straight piece of the same wave, 20 m long and open at both ends, in `big-one.blend`. Its foam is in the next row | 752, the same for near and far, so the ends keep fitting | 1 | none |
+| `BigWaveFoam_1` to `BigWaveFoam_4` | The foam of that piece in four quarters of 5 m, each around its own middle, so the game can take away the ones right in front of the camera | 486 to 544 each | 1 | none |
 | `BigWaveEnd_L`, `BigWaveEnd_R` | The two outer ends of the whole wave, 9 m, running out into foam. L is the one at +X | 1,140 each | 1 | none |
 | `BigFoam` | The foam around a Flo where she breaks through, in her own space | 1,084 / 650 / 324 | 1 | none |
 | `WaveKid` | The approved surfer carried off on his board | 6,072 / 2,063 / 910 | 5 | `WaveKid_Ride`, 24 |
@@ -126,6 +127,7 @@ The picture is a mock-up from Blender with posts for surfers and boxes for the t
 
 - `bake_props.py` makes `BigFlo` from `tsunami.blend`: Flo without her tenth of the ring.
 - Lay `BigWave` end to end across the whole width, twelve times. It rolls towards its +Y, the same way round as `FloWave`. Scale Y and Z by the size, and X by the length a piece has to cover divided by 20 m. Lean each piece about the rolling direction so both ends are on the ground. What happens at one end of the model happens at the other, so neighbours close up, and the skirt reaches 1.1 times its height below the ground. Make every piece 3 % longer than its place and every second one 0.6 % bigger, so neighbours are tucked into each other. The model has a streak of foam down both ends that lies over the seam.
+- Each piece gets its foam from `BigWaveFoam_1` to `_4`, with the piece's turn and size, at -7.5, -2.5, 2.5 and 7.5 m along the piece's X. `BigWave` itself only carries the streaks over its seams.
 - Put `BigWaveEnd_L` and `BigWaveEnd_R` at the two outer ends, at the same size.
 - `BigFlo` and `BigFoam` share one place and size: on the line of the wave, on the ground, scaled evenly. As many as fit side by side.
 - At size 1 the crest is 0.86 m ahead of the middle and 3.37 m up. Whoever rides stands there.

@@ -46,6 +46,8 @@ $(OUT)/own/Mechanics.o: Mechanics.cpp $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 $(OUT)/own/SpecialTests.o: SpecialTests.cpp $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
+$(OUT)/own/HeightTests.o: HeightTests.cpp $(OUT)/game.pch
+	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 $(OUT)/own/SurpriseTests.o: SurpriseTests.cpp $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 $(OUT)/own/RiskTests.o: RiskTests.cpp $(OUT)/game.pch

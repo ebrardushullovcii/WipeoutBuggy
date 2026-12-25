@@ -122,8 +122,9 @@ bool FHeightCache::TrySeedCell(const FWalkGrid& InGrid, int32 InCellX, int32 InC
 {
 	if (!InGrid.IsLoaded() || FMath::Abs(InGrid.CellSize() - 100.f) > 0.5f) return false;
 	const FVector2f WorldPt(float(InCellX) * 100.f, float(InCellY) * 100.f);
-	// grid.py forces terrain height under the water tank; keep tank ring exact via traces.
-	if (FVector2f::DistSquared(WorldPt, InTank) <= FMath::Square(1500.f)) return false;
+	// grid.py forces terrain height under the water tank, and it doesn't know the low hump over the garage's logs, which reaches 22 m out
+	// (map_shapes.json). Keep the whole ring exact via traces.
+	if (FVector2f::DistSquared(WorldPt, InTank) <= FMath::Square(TankRingCm)) return false;
 
 	const int32 GridW = InGrid.Width();
 	const int32 GridH = InGrid.Height();
@@ -270,15 +271,16 @@ void FHeightCache::BuildWarmQueue(const FWalkGrid& InGrid, const FRoadMap& InMap
 		}
 	}
 
-	// 2. Water tank ring (+-18 m) and every tower site (+-12 m).
+	// 2. Water tank ring (everything TrySeedCell leaves to the traces) and every tower site (+-12 m).
 	{
 		const int32 TankX = FMath::FloorToInt(InMap.Tank.X * 0.01f);
 		const int32 TankY = FMath::FloorToInt(InMap.Tank.Y * 0.01f);
-		for (int32 dy = -18; dy <= 18; ++dy)
+		const int32 Ring = FMath::CeilToInt(TankRingCm * 0.01f) + 1;
+		for (int32 dy = -Ring; dy <= Ring; ++dy)
 		{
-			for (int32 dx = -18; dx <= 18; ++dx)
+			for (int32 dx = -Ring; dx <= Ring; ++dx)
 			{
-				if (dx * dx + dy * dy <= 18 * 18) Enqueue(TankX + dx, TankY + dy);
+				if (dx * dx + dy * dy <= Ring * Ring) Enqueue(TankX + dx, TankY + dy);
 			}
 		}
 	}
@@ -557,18 +559,43 @@ void FHeightCache::StoreSparseLevels(int32 InCellX, int32 InCellY, int32 InLevel
 	}
 }
 
-void FHeightCache::PromoteToMulti(int32 InCellX, int32 InCellY, float InOldZ, float InOldClearTop, int32 InNewLevel, float InNewTopZ, float InNewMidZ, float InNewMaxHit, bool bNewAllHit) const
+void FHeightCache::PromoteToMulti(const UWorld* InWorld, int32 InCellX, int32 InCellY, float InOldZ, float InOldClearTop, bool bOldSeeded, int32 InNewLevel, float InNewTopZ, float InNewMidZ, float InNewMaxHit, bool bNewAllHit) const
 {
 	AssertNoParallelReaders();
 	const int32 BIdx = BaseIndex(InCellX, InCellY);
+	const bool bOldKnown = InOldZ != UnknownZ && InOldZ != MultiZ;
+	// A value from the walking grid was never measured, and a ray has just contradicted it. Either something is above that ground (a deck, a roof),
+	// or the grid is simply wrong there (a low solid shape it doesn't know). So the old value is measured from its own height before anything is kept.
+	bool bOldAllHit = false;
+	float OldMidZ = InOldZ, OldMaxHit = -1e30f;
+	const int32 SeedLevel = bOldKnown ? LevelOf(InOldZ) : 0;
+	const bool bMeasured = bOldSeeded && bOldKnown && InWorld != nullptr;
+	if (bMeasured)
+	{
+		int32 OldHits = 0;
+		OldMidZ = TraceCellExact(InWorld, InCellX, InCellY, TopOfLevel(SeedLevel), InOldZ, bOldAllHit, OldHits, OldMaxHit);
+		// The same single surface from both heights: the grid was a little off and the sky is open. It stays an ordinary cell, now with the real height.
+		if (BIdx != INDEX_NONE && bOldAllHit && bNewAllHit && InNewTopZ >= TopOfLevel(SeedLevel) && FMath::Abs(OldMidZ - InNewMidZ) <= 4.f && InNewMaxHit <= InNewMidZ + 5.f)
+		{
+			Base[BIdx].Z = InNewMidZ;
+			Base[BIdx].ClearTop = FMath::Max(InNewMidZ, MaxProvenFromZ(InNewTopZ));
+			BaseSeeded[BIdx] = 0;
+			return;
+		}
+	}
 	if (BIdx != INDEX_NONE)
 	{
 		Base[BIdx].Z = MultiZ;
 		Base[BIdx].ClearTop = -1e30f;
 		BaseSeeded[BIdx] = 0;
 	}
+	if (bMeasured)
+	{
+		// Where a ray didn't hit, whoever asks from that height measures for himself (SampleSparse).
+		if (bOldAllHit) StoreSparseLevels(InCellX, InCellY, SeedLevel, TopOfLevel(SeedLevel), OldMidZ, OldMaxHit);
+	}
 	// Preserve the previously known surface strictly within its proven exclusive ClearTop bound (never bleeding into the level above!).
-	if (InOldZ != UnknownZ && InOldZ != MultiZ)
+	else if (bOldKnown)
 	{
 		const int32 OldLvl = LevelOf(InOldZ);
 		const int32 OldMaxLvl = FMath::Min(FMath::Max(OldLvl, LevelOf(InOldClearTop - 0.1f)), OldLvl + 8);
@@ -696,7 +723,7 @@ float FHeightCache::SampleCell(const UWorld* InWorld, int32 InCellX, int32 InCel
 				return TracedMid;
 			}
 			// Genuine second surface (bridge/roof/overhang) or void below an overhang -> promote this cell to multi-level!
-			PromoteToMulti(InCellX, InCellY, CellRef.Z, CellRef.ClearTop, Level, TopZ, TracedMid, MaxHit, bAllHit);
+			PromoteToMulti(InWorld, InCellX, InCellY, CellRef.Z, CellRef.ClearTop, BaseSeeded[BIdx] != 0, Level, TopZ, TracedMid, MaxHit, bAllHit);
 			return TracedMid;
 		}
 		if (CellRef.Z == UnknownZ)
@@ -811,7 +838,7 @@ void FHeightCache::WarmParallel(const UWorld* InWorld, double InBudgetSec, int32
 			else if (CellRef.Z != MultiZ)
 			{
 				// Discovered an upper bridge/roof/deck above the WalkGrid ground floor: split cleanly to multi-level!
-				PromoteToMulti(Item.CX, Item.CY, CellRef.Z, CellRef.ClearTop, SkyLevel, SkyTop, Item.MidZ, Item.MaxHit, true);
+				PromoteToMulti(InWorld, Item.CX, Item.CY, CellRef.Z, CellRef.ClearTop, BaseSeeded[Item.BIdx] != 0, SkyLevel, SkyTop, Item.MidZ, Item.MaxHit, true);
 			}
 		}
 		TotalTraced += Batch.Num();
@@ -895,7 +922,7 @@ float FHeightCache::HeightAndSlope(const UWorld* InWorld, const FVector2f& InAt,
 	return Ground;
 }
 
-bool FHeightCache::TrySurface(const UWorld* InWorld, const FVector2f& InAt, float InFromZ, float& OutZ) const
+bool FHeightCache::TrySurface(const UWorld* InWorld, const FVector2f& InAt, float InFromZ, float& OutZ, bool* bOutUneven) const
 {
 	// Compensate the (+10, +22) cm centroid of SampleOffsets[3] so point splashes sit flush on sloped ground.
 	const FVector2f CompAt = InAt - HeightCacheLocal::SurfaceOffsetComp;
@@ -913,7 +940,77 @@ bool FHeightCache::TrySurface(const UWorld* InWorld, const FVector2f& InAt, floa
 	const float H11 = SampleCell(InWorld, CellI + 1, CellJ + 1, InFromZ, &bH11);
 	if (!bH00 && !bH10 && !bH01 && !bH11) return false;
 	OutZ = FMath::BiLerp(H00, H10, H01, H11, FracX, FracY);
+	if (bOutUneven) *bOutUneven = FMath::Max(FMath::Max(H00, H10), FMath::Max(H01, H11)) - FMath::Min(FMath::Min(H00, H10), FMath::Min(H01, H11)) > UnevenCm;
 	return true;
+}
+
+FHeightCache::FSeedCheck FHeightCache::CheckSeeds(const UWorld* InWorld, const FRoadMap& InMap) const
+{
+	FSeedCheck Out;
+	if (!InWorld || Base.IsEmpty()) return Out;
+	TArray<uint8> NearRoad;
+	NearRoad.Init(0, Base.Num());
+	for (const FRoad& Road : InMap.Roads)
+	{
+		for (const FVector2f& P : Road.Points)
+		{
+			const int32 MidX = FMath::FloorToInt(P.X * 0.01f);
+			const int32 MidY = FMath::FloorToInt(P.Y * 0.01f);
+			for (int32 dy = -3; dy <= 3; ++dy)
+			{
+				for (int32 dx = -3; dx <= 3; ++dx)
+				{
+					const int32 RoadIdx = BaseIndex(MidX + dx, MidY + dy);
+					if (RoadIdx != INDEX_NONE) NearRoad[RoadIdx] = 1;
+				}
+			}
+		}
+	}
+	for (int32 BIdx = 0; BIdx < Base.Num(); ++BIdx)
+	{
+		if (!BaseSeeded[BIdx]) continue;
+		const int32 CX = BaseMinX + (BIdx % BaseW);
+		const int32 CY = BaseMinY + (BIdx / BaseW);
+		const float SeedZ = Base[BIdx].Z;
+		if (FVector2f::DistSquared(FVector2f(float(CX) * 100.f, float(CY) * 100.f), InMap.Tank) <= FMath::Square(TankRingCm - 100.f)) ++Out.NearTank;
+		bool bAllHit = false;
+		int32 HitCount = 0;
+		float MaxHit = -1e30f;
+		const float RealZ = TraceCellExact(InWorld, CX, CY, TopOfLevel(LevelOf(SeedZ)), SeedZ, bAllHit, HitCount, MaxHit);
+		if (!bAllHit) continue;
+		++Out.Checked;
+		const float Diff = FMath::Abs(RealZ - SeedZ);
+		if (Diff > Out.WorstCm) Out.WorstCm = Diff;
+		if (Diff > 5.f)
+		{
+			++Out.Over5Cm;
+			if (NearRoad[BIdx]) ++Out.Over5CmOnRoads;
+		}
+	}
+	return Out;
+}
+
+int32 FHeightCache::CountRaised(const UWorld* InWorld, const FVector2f& InCenter, float InRadiusCm, float InMoreThanCm, float& OutMostCm) const
+{
+	OutMostCm = 0.f;
+	int32 Raised = 0;
+	if (!InWorld) return 0;
+	for (int32 BIdx = 0; BIdx < Base.Num(); ++BIdx)
+	{
+		const FCell& CellRef = Base[BIdx];
+		if (CellRef.Z == UnknownZ || CellRef.Z == MultiZ) continue;
+		const int32 CX = BaseMinX + (BIdx % BaseW);
+		const int32 CY = BaseMinY + (BIdx / BaseW);
+		if (FVector2f::DistSquared(FVector2f(float(CX) * 100.f, float(CY) * 100.f), InCenter) > FMath::Square(InRadiusCm)) continue;
+		bool bAllHit = false;
+		int32 HitCount = 0;
+		float MaxHit = -1e30f;
+		const float SkyZ = TraceCellExact(InWorld, CX, CY, SkyTop, -1200.f, bAllHit, HitCount, MaxHit);
+		if (!bAllHit || CellRef.Z - SkyZ <= InMoreThanCm) continue;
+		++Raised;
+		if (CellRef.Z - SkyZ > OutMostCm) OutMostCm = CellRef.Z - SkyZ;
+	}
+	return Raised;
 }
 
 size_t FHeightCache::MemoryBytes() const
@@ -980,6 +1077,14 @@ FHeightCache::FTestReport FHeightCache::RunAccuracyTest(UWorld* InWorld, ARoundG
 	// Build an isolated fresh cache seeded from the walking grid, then run a realistic batch of calm-frame warms.
 	FHeightCache TestCache;
 	TestCache.Setup(GridRef, MapRef);
+	{
+		const FSeedCheck Seeds = TestCache.CheckSeeds(InWorld, MapRef);
+		Report.SeedsChecked = Seeds.Checked;
+		Report.SeedsOver5Cm = Seeds.Over5Cm;
+		Report.SeedsOver5CmOnRoads = Seeds.Over5CmOnRoads;
+		Report.SeedsNearTank = Seeds.NearTank;
+		Report.SeedWorstCm = Seeds.WorstCm;
+	}
 	TestCache.WarmStep(InWorld, true, 512);
 
 	struct FProbe
@@ -1172,12 +1277,19 @@ FHeightCache::FTestReport FHeightCache::RunAccuracyTest(UWorld* InWorld, ARoundG
 		FHitResult RawHit;
 		bool bRawFound = InWorld->LineTraceSingleByObjectType(RawHit, At + FVector(0, 0, 100), At - FVector(0, 0, 250),
 			FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(StripFoot), false));
+		const bool bRawHit = bRawFound;
 		double RawFootZ = bRawFound ? RawHit.ImpactPoint.Z : At.Z;
 		if (Sea && FMath::Abs(At.Z - SeaZ) < 250.0 && (!bRawFound || SeaZ > RawFootZ)) { RawFootZ = SeaZ; bRawFound = true; }
 
+		// The same as StripFx::Standing: the map where the ground is even, a ray where it isn't.
 		float CacheSurfZ = 0.f;
-		bool bCacheFound = TestCache.TrySurface(InWorld, Pt, float(At.Z), CacheSurfZ)
-			&& CacheSurfZ >= float(At.Z) - 250.f && CacheSurfZ <= float(At.Z) + 100.f;
+		bool bUneven = false;
+		bool bCacheFound = TestCache.TrySurface(InWorld, Pt, float(At.Z), CacheSurfZ, &bUneven);
+		if (bCacheFound ? (bUneven || CacheSurfZ < float(At.Z) - 250.f || CacheSurfZ > float(At.Z) + 100.f) : float(At.Z) - 250.f < DeepestCm)
+		{
+			bCacheFound = bRawHit;
+			CacheSurfZ = bRawHit ? float(RawHit.ImpactPoint.Z) : 0.f;
+		}
 		double CacheFootZ = bCacheFound ? double(CacheSurfZ) : At.Z;
 		if (Sea && FMath::Abs(At.Z - SeaZ) < 250.0 && (!bCacheFound || SeaZ > CacheFootZ)) { CacheFootZ = SeaZ; bCacheFound = true; }
 

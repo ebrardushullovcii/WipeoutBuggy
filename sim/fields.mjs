@@ -8,19 +8,23 @@ const cache = new Map();
 // ground-<map>.bin.gz, made by the game's own tool, wins over heights-<map>.bin.gz. Everything little-endian: the letters WBGR, then int32 version 1, width, height, cell in cm, x0 and y0 in cm (the outer corner of cell 0, same axes as data/map_*.csv),
 // the number of water stages. Then width*height heights as int16 in cm, width*height bytes (1 = something solid stands here or nothing at all), and for each water stage int32 first wave, int32 water height in cm and the walking distance to the tank as uint16 in 10 cm, 65535 = no way.
 // Cell (column, row) is number row*width + column. Columns go along +X, rows along +Y.
-function ground(name) {
-  const f = path.join(DIR, `ground-${name.toLowerCase()}.bin.gz`); if (!fs.existsSync(f)) return null; const b = zlib.gunzipSync(fs.readFileSync(f)); if (b.toString('latin1', 0, 4) !== 'WBGR' || b.readInt32LE(4) !== 1) throw new Error(f + ' is not a ground file this version can read');
+export function groundFile(name) {
+  const file = `ground-${name.toLowerCase()}.bin.gz`;
+  const local = path.join(DIR, file);
+  return fs.existsSync(local) ? local : path.join(DIR, '..', 'data', file);
+}
+function ground(f) {
+  if (!f || !fs.existsSync(f)) return null; const b = zlib.gunzipSync(fs.readFileSync(f)); if (b.toString('latin1', 0, 4) !== 'WBGR' || b.readInt32LE(4) !== 1) throw new Error(f + ' is not a ground file this version can read');
   const [w, h, cell, x0, y0, stages] = [8, 12, 16, 20, 24, 28].map(i => b.readInt32LE(i)), n = w*h, z = new Float32Array(n), out = {w, h, cell: cell/100, x0: x0/100, y0: y0/100, z, stages: []}; for (let i = 0; i < n; i++) z[i] = b[32 + 2*n + i] ? NaN : b.readInt16LE(32 + 2*i)/100;
   for (let s = 0, p = 32 + 3*n; s < stages; s++, p += 8 + 2*n) out.stages.push({from: b.readInt32LE(p), water: b.readInt32LE(p + 4)/100, at: p + 8, buffer: b}); return out;
 }
 function heights(name) {
-  const own = ground(name); if (own) return own;
   const b = zlib.gunzipSync(fs.readFileSync(path.join(DIR, `heights-${name.toLowerCase()}.bin.gz`))), a = new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
   return {w: a[0], h: a[1], cell: a[2], x0: a[3], y0: a[4], z: Float32Array.from(a.subarray(5), v => v < -30000 ? NaN : v/100)};
 }
 export class Fields {
-  constructor(name, map, wave, ring) {
-    Object.assign(this, heights(name)); this.map = map; const stage = this.stages?.filter(q => q.from <= wave).at(-1); this.level = (stage ? stage.water : LAKE[name](wave)) - WADE; this.ringR = ring; const n = this.w*this.h;
+  constructor(name, map, wave, ring, file = groundFile(name)) {
+    Object.assign(this, ground(file) ?? heights(name)); this.map = map; const stage = this.stages?.filter(q => q.from <= wave).at(-1); this.level = (stage ? stage.water : LAKE[name](wave)) - WADE; this.ringR = ring; const n = this.w*this.h;
     this.dry = new Uint8Array(n); for (let i = 0; i < n; i++) this.dry[i] = this.z[i] > this.level ? 1 : 0;
     this.tank = this.spread(this.cellsAround(map.tank.x, map.tank.y, 12));
     // The ground they can really use: connected to the tank

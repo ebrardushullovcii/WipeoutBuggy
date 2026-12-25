@@ -26,6 +26,24 @@ def numbers(car, stage):
     return out
 
 
+def extract_cars_new(text):
+    """Keep guards inside the car definitions, stripping only guards open at the namespace."""
+    start = re.search(r'^namespace\s*\{', text, re.M)
+    if not start: raise ValueError('CarsNew.cpp needs an anonymous namespace')
+    guard = re.compile(r'^[ \t]*#[ \t]*(if|ifdef|ifndef|endif|else|elif)\b', re.M)
+    def change(match):
+        return {'endif': -1, 'else': 0, 'elif': 0}.get(match[1], 1)
+
+    outer = sum(change(m) for m in guard.finditer(text, 0, start.start()))
+    if not outer: return text[start.start():]
+    depth = outer
+    for directive in guard.finditer(text, start.end()):
+        if depth == outer and directive[1] in ('endif', 'else', 'elif'):
+            return text[start.start():directive.start()]
+        depth += change(directive)
+    raise ValueError('Missing #endif around the namespace in CarsNew.cpp')
+
+
 def build(work, program='drive'):
     """Copies the driving code next to small stand-ins for Unreal's headers, cuts the cars out of the game's code and compiles it all."""
     inc = work + '/code'; os.makedirs(inc, exist_ok=True); binary = f'{work}/{program}'
@@ -35,7 +53,7 @@ def build(work, program='drive'):
     put(inc + '/DrainFlood.h', '#pragma once\n#include "unreal.h"\nstruct FDrainFlood { template <class C> static FVector Push(const C*, const FVector&) { return FVector(); } };  // the flood of one race, which the test has not\n')
     block = lambda s, start, end='\n}\n': s[s.index(start):s.index(end, s.index(start)) + len(end)]
     models = read(CODE + '/CarModels.cpp'); models = block(models, 'namespace\n{'); models = models[:models.index('\tconst TArray<FCarModel>& All()')] + '}\n'
-    new = read(CODE + '/CarsNew.cpp'); new = new[new.index('namespace\n{'):new.rindex('#endif')]; cart = read(CODE + '/CarCart.cpp'); cart = cart[cart.index('FCarModel MakeShoppingCart'):]
+    new = extract_cars_new(read(CODE + '/CarsNew.cpp')); cart = read(CODE + '/CarCart.cpp'); cart = cart[cart.index('FCarModel MakeShoppingCart'):]
     drive = block(read(CODE + '/GameData.cpp'), 'void FCarInfo::Drive'); names = re.findall(r'FCarModel (Make\w+)\(\)', models + new + cart)
     ini = [l for l in read(REPO + '/Game/Config/DefaultBuggy.ini').splitlines() if re.match(r'\w+=', l)]
     plain = ''.join('T.%s.%s = %sf; ' % (l.split('=', 1)[0], *q.split('=')) for l in ini if '(' in l for q in l.split('=', 1)[1].strip().strip('()').split(',')) + ''.join('T.%s = %s; ' % tuple(l.strip().split('=', 1)) for l in ini if '(' not in l)

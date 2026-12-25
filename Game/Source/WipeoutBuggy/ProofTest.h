@@ -225,6 +225,7 @@ private:
 
 	// ---- height cache accuracy proof (-ProofTest=heights)
 	void TickHeights();
+	void NextHeightMap();
 	void FinishHeights();
 	int32 HeightWaitFrames = 0;
 
