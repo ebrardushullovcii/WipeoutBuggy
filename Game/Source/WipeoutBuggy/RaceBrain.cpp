@@ -301,6 +301,19 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
 	if (!bOnCut && !bToCut && ARaceDirector::bBrakes && B.BackTime <= 0.f)
 		for (float D = 0.f; D < 56.f; D += 2.f) Limit = FMath::Min(Limit, FMath::Sqrt(FMath::Square(T.SafeAt(P.S + D) * (0.94f + 0.12f * Who.Brave)) + 2.f * 11.f * FMath::Max(D - 3.f, 0.f)));
 	// Bends count too once it goes faster than the road was made for: only so much holds a car on its line.
+#if defined(WB_HARNESS)
+	// In the harness, slow the test player down to what this car's own grip allows in the next bend so every car is judged fairly.
+	if (Me.bPlayer && Race.IsTest() && Me.Car && !bOnCut && B.BackTime <= 0.f)
+	{
+		const UBuggyTuning& CT = Me.Car->Tuning();
+		const float Surf = S.Ground == EBuggyGround::Sand ? CT.Sand.Grip : S.Ground == EBuggyGround::Mud ? CT.Mud.Grip : S.Ground == EBuggyGround::Grass ? CT.Grass.Grip : S.Ground == EBuggyGround::Water ? CT.Water.Grip : S.Ground == EBuggyGround::Wood ? CT.Wood.Grip : CT.Dirt.Grip;
+		const float Grip = CT.SideGrip * Surf, Decel = FMath::Max(CT.BrakeAccel * Surf * 0.6f, 4.f);
+		for (float D = 4.f; D < 96.f; D += 4.f)
+			if (const float Round = FMath::Abs(T.BendAt(P.S + D)); Round > 0.004f)
+				Limit = FMath::Min(Limit, FMath::Sqrt(0.35f * Grip / Round + 2.f * Decel * FMath::Max(D - 8.f, 0.f)));
+	}
+	else
+#endif
 	if (!Me.bPlayer && !bOnCut && B.BackTime <= 0.f && Speed > 22.f)
 		for (float D = 4.f; D < 72.f; D += 4.f) if (const float Round = FMath::Abs(T.BendAt(P.S + D)); Round > 0.004f) Limit = FMath::Min(Limit, FMath::Sqrt(0.45f * Me.Type.SideGrip / Round + 2.f * 8.f * FMath::Max(D - 8.f, 0.f)));
 	if (B.BackTime <= 0.f && Speed > Limit && S.GroundedWheels && B.Slip == FRaceBrain::ESlip::None) In.Throttle = FMath::Min(In.Throttle, Speed > Limit + 1.f ? -0.7f : 0.f);
@@ -314,7 +327,12 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
 
 	// ---- Drifting through bends fills the boost, for them as for the player
 	B.DriftRest -= Dt;
-	if (B.BackTime <= 0.f && !S.bSpinning && OffRoad < 1.f && FMath::Abs(NoseOff) < 45.f && S.GroundedWheels >= 3 && !bToCut && !bOnCut && ToLip > 30.f && Speed > 13.f && B.Slip == FRaceBrain::ESlip::None && !bCharge)
+#if defined(WB_HARNESS)
+	const bool bBendBrake = Me.bPlayer && Race.IsTest() && Speed > Limit;
+#else
+	constexpr bool bBendBrake = false;
+#endif
+	if (!bBendBrake && B.BackTime <= 0.f && !S.bSpinning && OffRoad < 1.f && FMath::Abs(NoseOff) < 45.f && S.GroundedWheels >= 3 && !bToCut && !bOnCut && ToLip > 30.f && Speed > 13.f && B.Slip == FRaceBrain::ESlip::None && !bCharge)
 	{
 		const FVector Far = T.At(P.S + 21.f, B.Lane);
 		const float Turn = FMath::FindDeltaAngleDegrees(S.Velocity.Rotation().Yaw, (Far - Me.Pos).Rotation().Yaw);
