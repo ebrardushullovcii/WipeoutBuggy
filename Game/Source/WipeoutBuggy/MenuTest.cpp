@@ -130,11 +130,11 @@ void AMenuTest::Fill()
 		struct FSeen { double Since = 0, Hop = -1, Flown = 0; float Air = 0.f, Before = 0.f; int32 Kicks = 0; FVector Start = FVector::ZeroVector; FQuat Turn = FQuat::Identity; TArray<UBoxComponent*> Walls; };
 		const TSharedRef<FSeen> Seen = MakeShared<FSeen>();
 		const auto Begin = [this, Seen] { ABuggyPawn* Car = Round->Car(); Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); Seen->Since = GetWorld()->GetTimeSeconds(); Seen->Hop = -1; Seen->Flown = 0; Seen->Air = 0.f; Seen->Kicks = 0; Seen->Before = Car->GetState().Velocity.Z; };
-		// A hop is a kick upwards from one frame to the next, with no ground to push off from. Landing on the roof is a kick too, but a small one, and too early.
+		// A hop is a kick upwards from one frame to the next, with no ground to push off from.
 		const auto Kicked = [this, Seen]
 		{
 			const FBuggyState& B = Round->Car()->GetState();
-			const bool bKick = B.Velocity.Z - Seen->Before > 350.f && B.Velocity.Z > 250.f && B.GroundedWheels < 2 && GetWorld()->GetTimeSeconds() - Seen->Since > .45;
+			const bool bKick = B.Velocity.Z - Seen->Before > 350.f && B.Velocity.Z > 250.f && B.GroundedWheels < 2;
 			Seen->Before = B.Velocity.Z;
 			return bKick;
 		};
@@ -188,7 +188,9 @@ void AMenuTest::Fill()
 				const double Now = GetWorld()->GetTimeSeconds() - Seen->Since;
 				if (Seen->Flown > 0) return true;
 				Seen->Air = FMath::Max(Seen->Air, B.AirTime);
-				Seen->Kicks += Kicked();
+				// The toss itself is a kick, and takes a frame to show.
+				const bool bKick = Kicked();
+				Seen->Kicks += bKick && Now > .3;
 				if (B.GroundedWheels < 3 || Now < 1.) return false;
 				Seen->Flown = Now;
 				UE_LOG(LogTemp, Display, TEXT("MENU: a jump straight up: %.2f s in the air, %.2f s of them counted, %d kicks on the way"), Seen->Flown, Seen->Air, Seen->Kicks);
