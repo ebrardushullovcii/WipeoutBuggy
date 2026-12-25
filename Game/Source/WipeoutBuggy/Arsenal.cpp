@@ -894,7 +894,10 @@ void AArsenal::FireElsewhere()
 		const bool bFired = Fire(C.Name, W);
 		Elsewhere.Reset();
 		if (Round->IsOver()) return;
-		NextElsewhere.FindOrAdd(C.Name) = T + (bFired ? FMath::Max(W.L->Interval / FMath::Max(RateNow(), 0.1f), 0.08f) : 0.25f);
+		const double Every = FMath::Max(W.L->Interval / FMath::Max(RateNow(), 0.1f), 0.08f);
+		double& Slot = NextElsewhere.FindOrAdd(C.Name);
+		const double Late = T - Slot;
+		Slot = (bFired && Slot > 0.0 && Late >= 0.0 && Late < FMath::Min(Every * 0.5, 0.1)) ? Slot + Every : T + (bFired ? Every : 0.25);
 	}
 }
 
@@ -937,7 +940,8 @@ void AArsenal::Advance(float Dt)
 			const bool bFired = Fire(C.Name, W);
 			G = Guns.Find(C.Name);
 			if (!G) break;
-			G->Next = T + (bFired ? G->Every : 0.25f);
+			const bool bChain = bFired && G->Fired > 0.0 && T - G->Fired <= G->Every + Dt * 1.5 && T - G->Next < Dt;
+			G->Next = bChain ? FMath::Max(G->Next + G->Every, T) : T + (bFired ? G->Every : 0.25f);
 			if (bFired) { G->Fired = T; Round->News.WeaponFired = T; ++Shots.FindOrAdd(C.Name); }
 		}
 		bDrop = false;
