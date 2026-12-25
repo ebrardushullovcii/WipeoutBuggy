@@ -1,0 +1,62 @@
+# Fast seeded reproducer for the worst findings in docs/findings/every-weapon-and-item.md.
+# Run with: python3 harness/harness.py run harness/scenarios/every-weapon-outliers.txt --fps 120 -n 1
+name: Every weapon and item — worst outliers
+map: Coast
+difficulty: Medium
+waves: all
+car: Buggy
+driver: NanaNitro
+garage: 1
+fps: 120
+loot: off
+player: driver, towers 0, chests 0, stars 0
+drop: PersonalWave
+rounds: 1
+seed: 1
+
+[None_RamOnly]
+[FireTrail_L5]
+weapon: FireTrail 5
+[LightningLink_L5_NoTowers]
+weapon: LightningLink 5
+[LightningLink_L5_WithPylons]
+tower: MaxVolume 0/0 on square 1
+tower: MaxVolume 0/0 on square 2
+tower: MaxVolume 0/0 on square 3
+tower: MaxVolume 0/0 on square 5
+weapon: LightningLink 5
+[UFO_L5]
+weapon: UFO 5
+[UFO_Evo]
+weapon: UFO 5
+effect: Magnet 1
+[LoudSpeakers_L5]
+weapon: LoudSpeakers 5
+[LoudSpeakers_Evo]
+weapon: LoudSpeakers 5
+effect: BiggerArea 1
+[SharkPack_L5]
+weapon: SharkPack 5
+[SharkPack_Evo]
+weapon: SharkPack 5
+effect: MoreAtOnce 1
+[RoofTower_L5]
+weapon: RoofTower 5
+[GhostArmy_Super]
+weapon: GhostArmy 1
+effect: LongerLasting 1
+[PopcornCannon_Evo]
+weapon: PopcornCannon 5
+effect: ChainReaction 1
+[DriveIn_Super]
+weapon: DriveIn 1
+effect: ChainReaction 1
+[Sharknado_Super]
+weapon: Sharknado 1
+effect: MoreAtOnce 1
+[Grandpa_WithStart]
+weapon: PersonalWave 1
+item: Grandpa
+[Goat_WithStart]
+weapon: PersonalWave 1
+item: Goat

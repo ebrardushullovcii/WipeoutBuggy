@@ -1,0 +1,460 @@
+# Every weapon (L1, L5, mini-evolution), every super weapon, every passive effect (L1, L3),
+# and every thrown road item from the exact same start at 120 FPS.
+# Run directly with: python3 harness/weapon_item_bench.py --fps 120 -n 8
+# (or raw harness:   python3 harness/harness.py run harness/scenarios/every-weapon-and-item.txt --fps 120 -n 8)
+name: Every weapon and item
+map: Coast
+difficulty: Medium
+waves: all
+car: Buggy
+driver: NanaNitro
+garage: 1
+fps: 120
+loot: off
+player: driver, towers 0, chests 0, stars 0
+drop: PersonalWave
+rounds: 8
+seed: 1
+
+# ---- Baseline (bare car, ramming only)
+[None_RamOnly]
+
+# ---- Base weapons: Level 1 (alone), Level 5 (upgraded), Mini-Evolution (L5 + primary key effect L1)
+[W_PersonalWave_L1]
+weapon: PersonalWave 1
+[W_PersonalWave_L5]
+weapon: PersonalWave 5
+[W_PersonalWave_Evo]
+weapon: PersonalWave 5
+effect: BiggerArea 1
+[W_SharkPack_L1]
+weapon: SharkPack 1
+[W_SharkPack_L5]
+weapon: SharkPack 5
+[W_SharkPack_Evo]
+weapon: SharkPack 5
+effect: MoreAtOnce 1
+[W_BeachBall_L1]
+weapon: BeachBall 1
+[W_BeachBall_L5]
+weapon: BeachBall 5
+[W_BeachBall_Evo]
+weapon: BeachBall 5
+effect: Bounce 1
+[W_CoconutMortar_L1]
+weapon: CoconutMortar 1
+[W_CoconutMortar_L5]
+weapon: CoconutMortar 5
+[W_CoconutMortar_Evo]
+weapon: CoconutMortar 5
+effect: AirTime 1
+[W_RubberDuckArmy_L1]
+weapon: RubberDuckArmy 1
+[W_RubberDuckArmy_L5]
+weapon: RubberDuckArmy 5
+[W_RubberDuckArmy_Evo]
+weapon: RubberDuckArmy 5
+effect: ChainReaction 1
+[W_BoomerangSurfboard_L1]
+weapon: BoomerangSurfboard 1
+[W_BoomerangSurfboard_L5]
+weapon: BoomerangSurfboard 5
+[W_BoomerangSurfboard_Evo]
+weapon: BoomerangSurfboard 5
+effect: Bounce 1
+[W_FireTrail_L1]
+weapon: FireTrail 1
+[W_FireTrail_L5]
+weapon: FireTrail 5
+[W_FireTrail_Evo]
+weapon: FireTrail 5
+effect: LongerLasting 1
+[W_MeteorLanding_L1]
+weapon: MeteorLanding 1
+[W_MeteorLanding_L5]
+weapon: MeteorLanding 5
+[W_MeteorLanding_Evo]
+weapon: MeteorLanding 5
+effect: AirTime 1
+[W_GhostCars_L1]
+weapon: GhostCars 1
+[W_GhostCars_L5]
+weapon: GhostCars 5
+[W_GhostCars_Evo]
+weapon: GhostCars 5
+effect: LongerLasting 1
+[W_RoofTower_L1]
+weapon: RoofTower 1
+[W_RoofTower_L5]
+weapon: RoofTower 5
+[W_RoofTower_Evo]
+weapon: RoofTower 5
+effect: LongerLasting 1
+[W_LoudSpeakers_L1]
+weapon: LoudSpeakers 1
+[W_LoudSpeakers_L5]
+weapon: LoudSpeakers 5
+[W_LoudSpeakers_Evo]
+weapon: LoudSpeakers 5
+effect: BiggerArea 1
+[W_TornadoDrift_L1]
+weapon: TornadoDrift 1
+[W_TornadoDrift_L5]
+weapon: TornadoDrift 5
+[W_TornadoDrift_Evo]
+weapon: TornadoDrift 5
+effect: LongerLasting 1
+[W_HarpoonChain_L1]
+weapon: HarpoonChain 1
+[W_HarpoonChain_L5]
+weapon: HarpoonChain 5
+[W_HarpoonChain_Evo]
+weapon: HarpoonChain 5
+effect: GiantMode 1
+[W_LightningLink_L1]
+weapon: LightningLink 1
+[W_LightningLink_L5]
+weapon: LightningLink 5
+[W_LightningLink_Evo]
+weapon: LightningLink 5
+effect: Bounce 1
+[W_SawWheels_L1]
+weapon: SawWheels 1
+[W_SawWheels_L5]
+weapon: SawWheels 5
+[W_SawWheels_Evo]
+weapon: SawWheels 5
+effect: CriticalHits 1
+[W_FrostExhaust_L1]
+weapon: FrostExhaust 1
+[W_FrostExhaust_L5]
+weapon: FrostExhaust 5
+[W_FrostExhaust_Evo]
+weapon: FrostExhaust 5
+effect: SpeedIsPower 1
+[W_LaserHeadlights_L1]
+weapon: LaserHeadlights 1
+[W_LaserHeadlights_L5]
+weapon: LaserHeadlights 5
+[W_LaserHeadlights_Evo]
+weapon: LaserHeadlights 5
+effect: Bounce 1
+[W_SeagullSwarm_L1]
+weapon: SeagullSwarm 1
+[W_SeagullSwarm_L5]
+weapon: SeagullSwarm 5
+[W_SeagullSwarm_Evo]
+weapon: SeagullSwarm 5
+effect: FasterFiring 1
+[W_GiantOctopus_L1]
+weapon: GiantOctopus 1
+[W_GiantOctopus_L5]
+weapon: GiantOctopus 5
+[W_GiantOctopus_Evo]
+weapon: GiantOctopus 5
+effect: GiantMode 1
+[W_BlackHoleDrain_L1]
+weapon: BlackHoleDrain 1
+[W_BlackHoleDrain_L5]
+weapon: BlackHoleDrain 5
+[W_BlackHoleDrain_Evo]
+weapon: BlackHoleDrain 5
+effect: Magnet 1
+[W_UFO_L1]
+weapon: UFO 1
+[W_UFO_L5]
+weapon: UFO 5
+[W_UFO_Evo]
+weapon: UFO 5
+effect: Magnet 1
+[W_CrabCrew_L1]
+weapon: CrabCrew 1
+[W_CrabCrew_L5]
+weapon: CrabCrew 5
+[W_CrabCrew_Evo]
+weapon: CrabCrew 5
+effect: FasterFiring 1
+[W_DiscoBall_L1]
+weapon: DiscoBall 1
+[W_DiscoBall_L5]
+weapon: DiscoBall 5
+[W_DiscoBall_Evo]
+weapon: DiscoBall 5
+effect: BiggerArea 1
+[W_SunscreenSlick_L1]
+weapon: SunscreenSlick 1
+[W_SunscreenSlick_L5]
+weapon: SunscreenSlick 5
+[W_SunscreenSlick_Evo]
+weapon: SunscreenSlick 5
+effect: SpeedIsPower 1
+[W_BubbleBlower_L1]
+weapon: BubbleBlower 1
+[W_BubbleBlower_L5]
+weapon: BubbleBlower 5
+[W_BubbleBlower_Evo]
+weapon: BubbleBlower 5
+effect: ChainReaction 1
+[W_WhaleDrop_L1]
+weapon: WhaleDrop 1
+[W_WhaleDrop_L5]
+weapon: WhaleDrop 5
+[W_WhaleDrop_Evo]
+weapon: WhaleDrop 5
+effect: BiggerArea 1
+[W_InflatableFlamingo_L1]
+weapon: InflatableFlamingo 1
+[W_InflatableFlamingo_L5]
+weapon: InflatableFlamingo 5
+[W_InflatableFlamingo_Evo]
+weapon: InflatableFlamingo 5
+effect: CriticalHits 1
+[W_PopcornCannon_L1]
+weapon: PopcornCannon 1
+[W_PopcornCannon_L5]
+weapon: PopcornCannon 5
+[W_PopcornCannon_Evo]
+weapon: PopcornCannon 5
+effect: ChainReaction 1
+[W_SquirtGun_L1]
+weapon: SquirtGun 1
+[W_SquirtGun_L5]
+weapon: SquirtGun 5
+[W_SquirtGun_Evo]
+weapon: SquirtGun 5
+effect: Grudge 1
+[W_FlipFlopLauncher_L1]
+weapon: FlipFlopLauncher 1
+[W_FlipFlopLauncher_L5]
+weapon: FlipFlopLauncher 5
+[W_FlipFlopLauncher_Evo]
+weapon: FlipFlopLauncher 5
+effect: ChainReaction 1
+
+# ---- Super weapons (merged weapon + primary key effect L1, matching minimum legal in-game state)
+[S_FireTornado]
+weapon: FireTornado 1
+effect: LongerLasting 1
+[S_Sharknado]
+weapon: Sharknado 1
+effect: MoreAtOnce 1
+[S_MeteorShower]
+weapon: MeteorShower 1
+effect: AirTime 1
+[S_GhostArmy]
+weapon: GhostArmy 1
+effect: LongerLasting 1
+[S_Tsunami]
+weapon: Tsunami 1
+effect: BiggerArea 1
+[S_Kraken]
+weapon: Kraken 1
+effect: GiantMode 1
+[S_DanceFloor]
+weapon: DanceFloor 1
+effect: BiggerArea 1
+[S_StormGrid]
+weapon: StormGrid 1
+effect: Bounce 1
+[S_AlienAbduction]
+weapon: AlienAbduction 1
+effect: Magnet 1
+[S_NuclearDucks]
+weapon: NuclearDucks 1
+effect: ChainReaction 1
+[S_Pinball]
+weapon: Pinball 1
+effect: Bounce 1
+[S_CrabBombers]
+weapon: CrabBombers 1
+effect: FasterFiring 1
+[S_SlipAndSlide]
+weapon: SlipAndSlide 1
+effect: SpeedIsPower 1
+[S_FlamingoBlender]
+weapon: FlamingoBlender 1
+effect: CriticalHits 1
+[S_DriveIn]
+weapon: DriveIn 1
+effect: ChainReaction 1
+[S_FireBrigade]
+weapon: FireBrigade 1
+effect: Grudge 1
+
+# ---- Passive effects (data/effects.csv) on the Buggy's standard starting weapon (PersonalWave 1)
+[E_MoreAtOnce_L1]
+weapon: PersonalWave 1
+effect: MoreAtOnce 1
+[E_MoreAtOnce_L3]
+weapon: PersonalWave 1
+effect: MoreAtOnce 3
+[E_BiggerArea_L1]
+weapon: PersonalWave 1
+effect: BiggerArea 1
+[E_BiggerArea_L3]
+weapon: PersonalWave 1
+effect: BiggerArea 3
+[E_FasterFiring_L1]
+weapon: PersonalWave 1
+effect: FasterFiring 1
+[E_FasterFiring_L3]
+weapon: PersonalWave 1
+effect: FasterFiring 3
+[E_LongerLasting_L1]
+weapon: PersonalWave 1
+effect: LongerLasting 1
+[E_LongerLasting_L3]
+weapon: PersonalWave 1
+effect: LongerLasting 3
+[E_Bounce_L1]
+weapon: PersonalWave 1
+effect: Bounce 1
+[E_Bounce_L3]
+weapon: PersonalWave 1
+effect: Bounce 3
+[E_CriticalHits_L1]
+weapon: PersonalWave 1
+effect: CriticalHits 1
+[E_CriticalHits_L3]
+weapon: PersonalWave 1
+effect: CriticalHits 3
+[E_SpeedIsPower_L1]
+weapon: PersonalWave 1
+effect: SpeedIsPower 1
+[E_SpeedIsPower_L3]
+weapon: PersonalWave 1
+effect: SpeedIsPower 3
+[E_AirTime_L1]
+weapon: PersonalWave 1
+effect: AirTime 1
+[E_AirTime_L3]
+weapon: PersonalWave 1
+effect: AirTime 3
+[E_GiantMode_L1]
+weapon: PersonalWave 1
+effect: GiantMode 1
+[E_GiantMode_L3]
+weapon: PersonalWave 1
+effect: GiantMode 3
+[E_Lucky_L1]
+weapon: PersonalWave 1
+effect: Lucky 1
+[E_Lucky_L3]
+weapon: PersonalWave 1
+effect: Lucky 3
+[E_Magnet_L1]
+weapon: PersonalWave 1
+effect: Magnet 1
+[E_Magnet_L3]
+weapon: PersonalWave 1
+effect: Magnet 3
+[E_BigTank_L1]
+weapon: PersonalWave 1
+effect: BigTank 1
+[E_BigTank_L3]
+weapon: PersonalWave 1
+effect: BigTank 3
+[E_Armor_L1]
+weapon: PersonalWave 1
+effect: Armor 1
+[E_Armor_L3]
+weapon: PersonalWave 1
+effect: Armor 3
+[E_ChainReaction_L1]
+weapon: PersonalWave 1
+effect: ChainReaction 1
+[E_ChainReaction_L3]
+weapon: PersonalWave 1
+effect: ChainReaction 3
+[E_LastStand_L1]
+weapon: PersonalWave 1
+effect: LastStand 1
+[E_LastStand_L3]
+weapon: PersonalWave 1
+effect: LastStand 3
+[E_WetSocks_L1]
+weapon: PersonalWave 1
+effect: WetSocks 1
+[E_WetSocks_L3]
+weapon: PersonalWave 1
+effect: WetSocks 3
+[E_Grudge_L1]
+weapon: PersonalWave 1
+effect: Grudge 1
+[E_Grudge_L3]
+weapon: PersonalWave 1
+effect: Grudge 3
+[E_ShowOff_L1]
+weapon: PersonalWave 1
+effect: ShowOff 1
+[E_ShowOff_L3]
+weapon: PersonalWave 1
+effect: ShowOff 3
+[E_Snacks_L1]
+weapon: PersonalWave 1
+effect: Snacks 1
+[E_Snacks_L3]
+weapon: PersonalWave 1
+effect: Snacks 3
+[E_CactusHug_L1]
+weapon: PersonalWave 1
+effect: CactusHug 1
+[E_CactusHug_L3]
+weapon: PersonalWave 1
+effect: CactusHug 3
+
+# ---- Duration-weapon control for LongerLasting (PersonalWave has LongerLastingStat=None)
+[E_LongerLasting_Shark_L1]
+weapon: SharkPack 1
+effect: LongerLasting 1
+[E_LongerLasting_Shark_L3]
+weapon: SharkPack 1
+effect: LongerLasting 3
+
+# ---- Thrown road items (data/items.csv): free, 1 per wave
+[I_Grandpa_Alone]
+item: Grandpa
+[I_Goat_Alone]
+item: Goat
+[I_Both_Alone]
+item: Grandpa
+item: Goat
+[I_Grandpa_WithStart]
+weapon: PersonalWave 1
+item: Grandpa
+[I_Goat_WithStart]
+weapon: PersonalWave 1
+item: Goat
+
+# ---- Tower-anchor controls (4x non-shooting MaxVolume 0/0 = 0 tower dmg) for LightningLink and StormGrid
+[T_MaxVolume_Control]
+tower: MaxVolume 0/0 on square 1
+tower: MaxVolume 0/0 on square 2
+tower: MaxVolume 0/0 on square 3
+tower: MaxVolume 0/0 on square 5
+[T_LightningLink_L1]
+tower: MaxVolume 0/0 on square 1
+tower: MaxVolume 0/0 on square 2
+tower: MaxVolume 0/0 on square 3
+tower: MaxVolume 0/0 on square 5
+weapon: LightningLink 1
+[T_LightningLink_L5]
+tower: MaxVolume 0/0 on square 1
+tower: MaxVolume 0/0 on square 2
+tower: MaxVolume 0/0 on square 3
+tower: MaxVolume 0/0 on square 5
+weapon: LightningLink 5
+[T_LightningLink_Evo]
+tower: MaxVolume 0/0 on square 1
+tower: MaxVolume 0/0 on square 2
+tower: MaxVolume 0/0 on square 3
+tower: MaxVolume 0/0 on square 5
+weapon: LightningLink 5
+effect: Bounce 1
+[T_StormGrid]
+tower: MaxVolume 0/0 on square 1
+tower: MaxVolume 0/0 on square 2
+tower: MaxVolume 0/0 on square 3
+tower: MaxVolume 0/0 on square 5
+weapon: StormGrid 1
+effect: Bounce 1

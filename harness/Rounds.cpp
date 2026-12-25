@@ -10,6 +10,7 @@
 #include "Endless.h"
 #include "EngineUtils.h"
 #include "GameData.h"
+#include "Items.h"
 #include "LootField.h"
 #include "MapActors.h"
 #include "MergedTowers.h"
@@ -75,6 +76,7 @@ namespace
 		FString Place = TEXT("robot"), Next = TEXT("even"), Order = TEXT("half"), Cards = TEXT("plan"), HoldAt, HoldNear; /** Where each kind goes: start, middle, end, or behind the ones that have another place. */ TMap<FName, FString> Spots; /** At most so many of a kind. */ TMap<FName, int32> AtMost; /** Before this wave: only three towers, and all XP into finishing one of them. */ int32 Lean = 0; /** The second tower of the round, for example the one that invests. */ FName Second; TArray<FName> Wants; /** Kinds that don't fit anywhere right now. */ TSet<FName> NoRoom; /** Where they walked, in squares of 6 m, for whoever plans with it. */ TMap<FIntPoint, float> SeenAt; int32 SeenSum = 0;
 		/** Who beat how many, by wave and road. Towers by their number from 0, -1 for the car's weapons, -2 for ramming, -3 for things thrown. */
 		std::map<std::pair<int32, int32>, std::map<int32, int32>> Beat; TMap<FName, int32> CarBeat;
+		bool bNoLoot = false; bool UseItem[AItemThrower::Slots] = { false, false }; float ItemHold = 0.f;
 
 		void Note(const FString& S) { Notes.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("wave %d, %.0f s: %s"), Game->Wave(), Game->News.RoundSeconds, *S))); }
 		double WaveSeconds() const { return Game->Crowd()->Clock() - Game->WaveClock; }
@@ -164,6 +166,7 @@ namespace
 			else if (What == TEXT("merge")) { ATowerActor* T = Tower(A, TEXT("tower")), * U = Tower(A, TEXT("with")); if (!T || !U) Note(TEXT("no such towers to merge")); else if (!MergedTowers::Merge(*Game, *T, *U)) Note(TEXT("these two can't merge: ") + T->Info->Name.ToString() + TEXT(" and ") + U->Info->Name.ToString()); }
 			else if (What == TEXT("weapon") || What == TEXT("effect")) { const FName N(*Text(A, TEXT("name"))); Load.Give(N, int32(Num(A, TEXT("level"), 1))); Game->Weapons->Refresh(); if (!(What == TEXT("weapon") ? Load.WeaponLevel(N) : Load.EffectLevel(N))) Note(TEXT("the car can't carry ") + N.ToString()); }
 			else if (What == TEXT("drop")) { const FName N(*Text(A, TEXT("name"))); Load.Weapons.RemoveAll([N](const FCarried& C) { return C.Name == N; }); Load.Effects.RemoveAll([N](const FCarried& C) { return C.Name == N; }); Load.AddUp(); Game->Weapons->Refresh(); }
+			else if (What == TEXT("item")) { const FName N(*Text(A, TEXT("name"))); if (N == "Grandpa") UseItem[0] = true; else if (N == "Goat") UseItem[1] = true; else Note(TEXT("unknown thrown item ") + N.ToString()); }
 			else if (What == TEXT("xp")) Game->Xp = int32(Yes(A, TEXT("add")) ? Game->Xp + Num(A, TEXT("to"), 0) : Num(A, TEXT("to"), 0));
 			else if (What == TEXT("tank")) Game->TankHealth = FMath::Clamp(float((Yes(A, TEXT("add")) ? Game->TankShare() * 100 : 0) + Num(A, TEXT("to"), 100)), 0.1f, 100.f) * Game->TankMax / 100.f;
 			else if (What == TEXT("health")) Game->Health = FMath::Clamp(float((Yes(A, TEXT("add")) ? Game->Health / Game->MaxHealth * 100 : 0) + Num(A, TEXT("to"), 100)), 0.1f, 100.f) * Game->MaxHealth / 100.f;
@@ -352,12 +355,75 @@ namespace
 			if (const FString Name = Text(Part(Job, TEXT("state")), TEXT("car")); !Name.IsEmpty() && Car->Model().Name != FName(*Name)) Note(Name + TEXT(" isn't in the game's code yet, so this was the ") + Car->Model().Name.ToString());
 			Player = W->SpawnActor<ARoundTest>(); Player->Begin(Text(Job, TEXT("style")).IsEmpty() ? FString(TEXT("mixed")) : Text(Job, TEXT("style"))); Player->Round = Game; Player->Car = Car;
 			Player->Index = 0; Player->StartRound(); Become(Part(Job, TEXT("player"))); Game->Loot()->Decide = [this](const TArray<FOffer>& Offers) { return Pick(Offers); };
+			bNoLoot = Yes(Job, TEXT("no_loot"));
+			if (bNoLoot) Game->Loot()->Clear();
 			for (const auto& X : Parts(Job, TEXT("first"))) Do(X->AsObject());
 			for (const auto& X : Parts(Job, TEXT("then"))) Plan.push_back({ X->AsObject() });
 			Every = Num(Job, TEXT("film"), 0); Cleared = Game->Wave(); return true;
 		}
-		void Watch()
+		/** Throws Grandpa (slot 0) or Goat (slot 1) through the game's own AItemThrower once per wave when crowds are in range. */
+		void ThrowItems(float Dt)
 		{
+			AItemThrower* T = Game->Items();
+			if (!T || (!UseItem[0] && !UseItem[1])) return;
+			static const FKey Keys[AItemThrower::Slots] = { EKeys::Q, EKeys::E };
+			if (T->IsHeld())
+			{
+				const int32 Slot = T->HeldSlot();
+				if (!UseItem[Slot] || Game->Phase != ERoundPhase::Fighting || !T->MayThrow()) { T->Cancel(); ItemHold = 0.f; return; }
+				ItemHold += Dt;
+				T->Aim(FVector2f::ZeroVector, Dt);
+				if (!T->IsAiming()) return;
+				if (Slot == 0)
+				{
+					const bool bCrowd = T->PeopleNear(T->Spot(), AItemThrower::RingOf(0)) >= AItemThrower::SleepsBelow;
+					if (!bCrowd && ItemHold < 1.5f) return;
+					if (!bCrowd)
+					{
+						bool bUrgent = false;
+						for (const FSurfer& S : Game->Surfers->Surfers) if (!S.bDead && !S.bOurs && S.Left < 28.f) { bUrgent = true; break; }
+						if (!bUrgent) { T->Cancel(); ItemHold = 0.f; return; }
+					}
+				}
+				T->Release(Slot, Keys[Slot]);
+				ItemHold = 0.f;
+				return;
+			}
+			if (Game->Phase != ERoundPhase::Fighting || !T->MayThrow()) return;
+			const FVector C = Car->GetActorLocation();
+			const FVector2f CarFlat(C.X, C.Y);
+			for (int32 Slot = 0; Slot < AItemThrower::Slots; ++Slot)
+			{
+				if (!UseItem[Slot] || T->Left(Slot) <= 0) continue;
+				bool bWant = false;
+				if (Slot == 0)
+				{
+					int32 NearCar = 0, Urgent = 0;
+					for (const FSurfer& S : Game->Surfers->Surfers)
+					{
+						if (S.bDead || S.bOurs) continue;
+						if (FVector2f::DistSquared(S.Flat(), CarFlat) < FMath::Square(2800.f)) ++NearCar;
+						if (S.Left < 40.f) ++Urgent;
+					}
+					bWant = NearCar >= AItemThrower::SleepsBelow || (Urgent > 0 && Game->Surfers->Alive() >= AItemThrower::SleepsBelow);
+				}
+				else
+				{
+					int32 Ground = 0; float Closest = MAX_flt;
+					for (const FSurfer& S : Game->Surfers->Surfers)
+					{
+						if (S.bDead || S.bOurs || S.bUnder || S.Info->bHuntsCar || S.Info->bFlies) continue;
+						++Ground; Closest = FMath::Min(Closest, S.Left);
+					}
+					bWant = Ground >= 4 && Closest < 180.f;
+				}
+				if (bWant) { T->Press(Slot, Keys[Slot]); ItemHold = 0.f; break; }
+			}
+		}
+		void Watch(float Dt)
+		{
+			if (bNoLoot) { Game->Loot()->Plan.Reset(); Game->Loot()->Boxes.Reset(); }
+			ThrowItems(Dt);
 			const bool bFights = Game->Phase == ERoundPhase::Fighting, bReady = Game->Phase == ERoundPhase::Ready; LeastCar = FMath::Min(LeastCar, Game->Health / FMath::Max(Game->MaxHealth, 1.f));
 			Shop(); if (Game->Wave() > 0) Stood[Game->Wave()] = Count();
 			if (!PlanWeapons && Player->SavedSite != SiteWas)
@@ -424,7 +490,7 @@ namespace
 			const float Dt = Fps > 0 ? float(1.0 / Fps) : Steps * 0.008333f;
 			while (bBegan && !FStage::bQuit)
 			{
-				const double Was = W->TimeSeconds; W->Step(Dt); if (FStage::bQuit) break; Watch();
+				const double Was = W->TimeSeconds; W->Step(Dt); if (FStage::bQuit) break; Watch(Dt);
 				if (bEndless && Game->Phase == ERoundPhase::Won) { Game->KeepGoing(); }
 				if (!bStopped) if (const FString Why = Over(); !Why.IsEmpty()) { bStopped = true; if (Player->bPlaying) Player->EndRound(*Why); }
 				Frozen = W->TimeSeconds > Was ? 0 : Frozen + Dt; if (Frozen > 120) { Broke = TEXT("the world stands still for good"); break; } if (RealClock() - Start > Limit) { Broke = TEXT("took too long to work out"); break; }
@@ -440,6 +506,7 @@ namespace
 				{ const FJson By = MakeShared<FJsonObject>(); for (const auto& X : CarBeat) By->SetNumberField(X.Key.ToString(), X.Value); All->SetObjectField(TEXT("car_beat"), By); }
 				{ FList L; for (const ATowerActor* X : Game->Towers) { const FJson O = MakeShared<FJsonObject>(); O->SetStringField(TEXT("kind"), X->Info->Name.ToString()); O->SetNumberField(TEXT("square"), X->Site->Id); O->SetNumberField(TEXT("earned"), R1(X->Earned)); L.Add(MakeShared<FJsonValueObject>(O)); } All->SetArrayField(TEXT("stands"), L); }
 				All->SetNumberField(TEXT("least_car"), R1(LeastCar * 100)); All->SetNumberField(TEXT("xp_left"), Game->Xp); All->SetNumberField(TEXT("extra_waves"), Game->ExtraCleared());
+				if (Game->Items()) { All->SetNumberField(TEXT("items_thrown"), Game->Items()->Thrown); All->SetNumberField(TEXT("item_hits"), Game->News.ItemHits); }
 				// What the game's own log wrote about every wave, and what happened in it.
 				if (UPlayLog* L = UPlayLog::Get(Game)) { if (L->bInWave) L->EndWave(); L->Flush(); FString S; FList Waves, Events; if (FFileHelper::LoadFileToString(S, *L->File)) { TArray<FString> Lines; S.ParseIntoArrayLines(Lines); for (const FString& X : Lines) if (const FJson O = Parsed(X)) { const FString Kind = Text(O, TEXT("line")); if (Kind == TEXT("event")) Events.Add(MakeShared<FJsonValueObject>(O)); if (Kind == TEXT("wave")) { FJson By = MakeShared<FJsonObject>(); for (const auto& R : Reached[int32(Num(O, TEXT("wave"), 0))]) By->SetNumberField(FString(R.first.c_str()), R.second); O->SetObjectField(TEXT("reached_tank"), By); FList At; for (const int32 N : Fell[int32(Num(O, TEXT("wave"), 0))]) At.Add(MakeShared<FJsonValueNumber>(N)); O->SetArrayField(TEXT("fell_at"), At); Waves.Add(MakeShared<FJsonValueObject>(O)); } } } All->SetArrayField(TEXT("waves"), Waves); All->SetArrayField(TEXT("events"), Events); }
 				if (Yes(Job, TEXT("moments")) || Moments.Num()) { TArray<FString> Files; IFileManager::Get().FindFiles(Files, *(Saved / TEXT("RoundTests/shots/*.json")), true, false); Files.Sort(); for (const FString& F : Files) if (const FJson M = FMoments::Read(Saved / TEXT("RoundTests/shots") / F)) Moments.Add(MakeShared<FJsonValueObject>(M)); All->SetArrayField(TEXT("moments"), Moments); }
