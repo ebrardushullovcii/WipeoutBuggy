@@ -1,0 +1,40 @@
+# Small seeded scenarios showing the main stuck-surfer, flooded-road and unreachable-drop findings.
+# See docs/findings/stuck-places.md and PR #390.
+name: Places where things get stuck
+difficulty: Medium
+rounds: 1
+seed: 1
+
+[Coast_FloodWave_Slide_OOR]
+map: Coast
+waves: 9-9
+player: idle
+seconds: 45
+wave 9: 30 SurferKitchen in groups of 10 on road 2 from 0 over 10
+tower: WaterCannon 6/0 on square 18
+
+[Coast_Roaming_WalkGrid]
+map: Coast
+waves: 9-9
+player: idle
+seconds: 45
+set: rules.LeaveRoadShare = 1
+wave 9: 60 Surfer in groups of 15 on road 1 from 0 over 10
+
+[Dam_Road4_Flooded_Wave19]
+map: Dam
+waves: 19-20
+player: mixed, skill 0.9
+seconds: 45
+
+[Moon_WHY_Airborne_Stars]
+map: Moon
+waves: 17-17
+player: mixed, skill 0.9
+seconds: 45
+
+[Redwater_RunawayChest_Bounds]
+map: Redwater
+waves: 13-13
+player: mixed, skill 0.9
+seconds: 50
