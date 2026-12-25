@@ -11,6 +11,8 @@ sudo apt-get install -y clang make xz-utils          only if clang is missing
 python3 harness/harness.py run harness/scenarios/first-look.txt
 ```
 
+**The save files** have their own tests: `python3 harness/harness.py saves` loads and saves the profile, the round, the settings, the F1 file, the hats and the race times, healthy, damaged, cut short and with a full disk. Each test runs in its own process, so one crash doesn't stop the rest. GitHub's check runs them too. A fix for damaged files must leave a healthy one alone, and three of the tests hold a large healthy save against that.
+
 The first start compiles the game, about two minutes. After that, four cores play 30 to 40 rounds of five to eight waves a minute, and 6 to 10 full rounds of 30 waves.
 
 | Command | What you get |
