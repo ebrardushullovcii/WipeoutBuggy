@@ -96,7 +96,7 @@ bool FSpecialEnemies::MoveThrower(FSurfer& S, FJob& J, float Dt, const FVector2f
 		if (J.Shown == Take && Now >= J.ShownAt + Seconds(S, Take, 0.f)) Show(J, Aim);
 		if (Now < J.Next || IsRobbed(J)) return Wait(S, ToTank, Away, Dt);
 		J.Next = Now + S.Info->AttackSeconds;
-		J.bAtCar = Car && Round->GapToCar(S.Pos) < Num("MelonCarRange") * 100.f && FMath::FRand() < Num("MelonCarChance");
+		J.bAtCar = Car && Round->GapToCar(S.Pos) < Num("MelonCarRange") * 100.f && Crowd->Dice.FRand() < Num("MelonCarChance");
 		J.Timer = 0.f;
 		Enter(J, 2, ThrowName);
 	}
@@ -108,7 +108,7 @@ bool FSpecialEnemies::MoveThrower(FSurfer& S, FJob& J, float Dt, const FVector2f
 	{
 		// Now and then he dances instead of taking aim. Both take about as long.
 		const float Dance = Seconds(S, Cheer, 0.f);
-		if (!J.bAtCar && Dance > 0.f && FMath::FRand() < 0.25f && Now + Dance < J.Next + 0.4) { Enter(J, 3, Cheer); Round->Noise("MelonCheer", S.Pos); } else Enter(J, 1, Aim);
+		if (!J.bAtCar && Dance > 0.f && Crowd->Dice.FRand() < 0.25f && Now + Dance < J.Next + 0.4) { Enter(J, 3, Cheer); Round->Noise("MelonCheer", S.Pos); } else Enter(J, 1, Aim);
 	}
 	else if (J.Phase == 3 && Now >= J.Since + Seconds(S, Cheer, 0.f)) Enter(J, 1, Aim);
 	return true;
@@ -213,7 +213,7 @@ bool FSpecialEnemies::MoveHelper(FSurfer& S, FJob& J, float Dt, const FVector2f&
 			else J.Next = Now + 0.5;
 		}
 		// Everybody gets a clean face too, whether they want it or not.
-		else if (bAtTank && S.Clip == ESurferClip::Idle && Dress->Move(S.Info->Name, Spit) && S.Kind && FMath::FRand() < Dt * 0.15f) { Enter(J, 2, Spit); Round->Noise("MumSpit", S.Pos); }
+		else if (bAtTank && S.Clip == ESurferClip::Idle && Dress->Move(S.Info->Name, Spit) && S.Kind && Crowd->Dice.FRand() < Dt * 0.15f) { Enter(J, 2, Spit); Round->Noise("MumSpit", S.Pos); }
 		if (!J.Phase) return false;
 	}
 	if (J.Phase == 1)
