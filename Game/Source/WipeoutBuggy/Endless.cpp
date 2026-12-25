@@ -237,6 +237,7 @@ bool AEndless::Place(ATowerActor& T, int32 Site, bool bQuiet)
 	if (const int32* Paid = Worth.Find(&T)) { const int32 Same = *Paid; Worth.Add(New, Same); }
 	Worth.Remove(&T); Looks.Remove(&T);
 	New->Bar = T.Bar; New->bFree = T.bFree;
+	New->KeepClocks(T);
 	New->Earned = T.Earned; New->EarnedAtWaveStart = T.EarnedAtWaveStart; New->EarnedLastWave = T.EarnedLastWave;
 	if (T.IsBroken()) { New->Health = 0.f; New->HurtTower(1.f); Round->News.KnockedOut = Out; } // it already counted
 	else New->Health = FMath::Min(T.Health, New->MaxHealth);

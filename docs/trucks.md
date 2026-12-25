@@ -25,7 +25,7 @@ The chain and the music were in the simulation and in the garage's upgrades from
 2. **Drive.** A small copy of the tower swings on the hook. Light shows the free squares, and the sign says how far the closest one is.
 3. **Set it down.** Close to a free square, press the button again. If the truck stands on the square, the tower comes down as soon as it has left. The old square counts as free too.
 
-- **It keeps everything:** upgrades, its bar, a waiting free upgrade, health, and what it's worth in endless mode.
+- **It keeps everything:** upgrades, its bar, a waiting free upgrade, health, how long until its big attacks come again, and what it's worth in endless mode.
 - **It's switched off on the hook.** It doesn't shoot or help other towers. Nobody can hurt, upgrade, merge or sell it by accident. That's the price: there is no XP to pay and no wait.
 - **Its old square stays taken until it's set down.** So the round always knows where it belongs. A saved round has it there, and it goes home by itself when the round ends or you change cars. The end of a wave changes nothing.
 - **Merged towers are too heavy,** and a knocked out one has to be fixed first.

@@ -406,7 +406,7 @@ void AMenuTest::Fill()
 					for (int32 i = 0; i < Round->Map().OwnSites && At->Num() < 4; ++i) if (Round->CanBuild(i, "LightningTower")) At->Add(i);
 					ATowerActor* T = Round->Build((*At)[0], "LightningTower");
 					for (int32 i = 0; i < 4; ++i) { if (i < 2) T->Upgrade(1); T->Upgrade(0); }
-					T->Bar = 123.f; T->Health = T->MaxHealth * .5f;
+					T->Bar = 123.f; T->Health = T->MaxHealth * .5f; T->Every("towed", 1000.f);
 					Round->Build((*At)[2], "Freezer");
 				}, [this, Same, Here, At] { return At->Num() == 4 && Same(Here((*At)[0])) && Here((*At)[2]); }, false },
 			{ TEXT("sign"), 1.f, [Beside, At] { Beside((*At)[0], 9.f); }, [Sign] { return Sign(TEXT("Hook up")); } },
@@ -432,9 +432,18 @@ void AMenuTest::Fill()
 			{ TEXT("down"), 1.5f, [Beside, At] { Beside((*At)[1], 12.f); }, [this, Here, Same, At]
 				{
 					ATowerActor* T = Here((*At)[1]);
-					return !FTow::Load() && !Here((*At)[0]) && Same(T) && !T->IsKnockedOut() && !T->IsHidden() && T->GetActorEnableCollision() && Round->AllTowers().Num() == 2 && Round->Tower(T->Index) == T;
+					return !FTow::Load() && !Here((*At)[0]) && Same(T) && !T->Every("towed", 1000.f) && !T->IsKnockedOut() && !T->IsHidden() && T->GetActorEnableCollision() && Round->AllTowers().Num() == 2 && Round->Tower(T->Index) == T;
 				} },
-			{ TEXT("shoots"), 8.f, [this, At] { Round->Tower(0)->Earned = 0.f; Round->StartWave(); Round->SkipQueue(); const FVector P = Round->Map().Sites[(*At)[1]].Where; for (int32 i = 0; i < 12; ++i) Round->Crowd()->Spawn("Surfer", 0, 100.f, 0.f, 1.f, 0.f).Pos = P + FVector(900 + i * 60, 900, 100); }, [this] { return Round->Tower(0)->Earned > 0.f; }, false, true },
+			{ TEXT("shoots"), 8.f, [this, At]
+				{
+					Round->Tower(0)->Earned = 0.f; Round->StartWave(); Round->SkipQueue();
+					// A surfer's place always follows from the road, so they start where a road comes closest to the tower.
+					const FVector P = Round->Map().Sites[(*At)[1]].Where;
+					int32 Road = 0; float Along = 0.f, Least = 1e9f;
+					for (int32 r = 0; r < Round->Map().Roads.Num(); ++r) for (int32 a = 0; a < Round->Map().Roads[r].Points.Num(); ++a)
+						if (const float Far = FVector2f::Distance(Round->Map().Roads[r].At(a, 0.f), FVector2f(P.X, P.Y)); Far < Least) { Least = Far; Road = r; Along = a; }
+					for (int32 i = 0; i < 12; ++i) Round->Crowd()->Spawn("Surfer", Road, FMath::Max(Along - i, 0.f), 0.f, 1.f, 0.f);
+				}, [this] { return Round->Tower(0)->Earned > 0.f; }, false, true },
 			// Another car can't tow, so the tower goes home.
 			{ TEXT("again"), 1.f, [this, Beside, At] { Round->Crowd()->Clear(); Round->SkipQueue(); Beside((*At)[1], 9.f); Press(EKeys::F); }, [this] { return FTow::Load() != nullptr; }, false },
 			{ TEXT("other_car"), 1.f, [this] { Round->Car()->DriveThis("Buggy"); Round->TakeCar(); }, [this, Here, At] { const ATowerActor* T = Here((*At)[1]); return !FTow::Load() && T && !T->IsKnockedOut() && !T->IsHidden(); }, false },

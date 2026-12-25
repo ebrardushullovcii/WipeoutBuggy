@@ -40,6 +40,8 @@ public:
 	void FillBar();
 	float BarSize() const;
 	bool Every(FName Key, float Seconds);
+	/** When it may do everything next, from the tower whose place it takes. So nothing is ready sooner because a tower was moved. */
+	void KeepClocks(const ATowerActor& From) { Timers = From.Timers; Cooldown = From.Cooldown; Charge = From.Charge; bReleased = From.bReleased; }
 	/** The foghorn: shoots again at once, and everything it does now and then comes so much earlier. */
 	void Hurry(float Seconds) { Cooldown = 0.f; for (TPair<FName, double>& K : Timers) K.Value -= Seconds; }
 	/** A bolt of lightning that lasts a moment. */
