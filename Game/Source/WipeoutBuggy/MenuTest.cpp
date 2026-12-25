@@ -1132,7 +1132,7 @@ void AMenuTest::Fill()
 			UE_LOG(LogTemp, Display, TEXT("MENU: %s: %d garage points, %d rounds played, a round waits: %s, %s at %s"), When, Me().Points(), Me().Rounds(), FRoundSave::Get().Has(Me()) ? TEXT("yes") : TEXT("no"), *Car.ToString(), *Levels);
 		};
 		// Long enough for a slow disk to finish everything that is waiting, before the test ends and the game closes.
-		const FStop Rest{ TEXT("rest"), 14.f, nullptr, nullptr, false };
+		const FStop Lasts{ TEXT("rest"), 14.f, nullptr, nullptr, false };
 		if (Name == TEXT("paidcheck")) { Stops = { { TEXT("title"), 2.f, nullptr, [Says] { Says(TEXT("after the new start")); return true; }, false } }; return; }
 		Stops = { { TEXT("before"), 1.f, nullptr, [Says] { Says(TEXT("before")); return true; }, false } };
 		if (Name == TEXT("bought"))
@@ -1144,7 +1144,7 @@ void AMenuTest::Fill()
 					UE_LOG(LogTemp, Display, TEXT("MENU: bought for the %s: %s"), *Car.ToString(), Got.IsNone() ? TEXT("nothing, no part it has the points for") : *Got.ToString());
 					Says(TEXT("it is paid"));
 				}, nullptr, false });
-			Stops.Add(Rest);
+			Stops.Add(Lasts);
 			return;
 		}
 		Stops.Add({ TEXT("start"), 3.f, [this] { const FName Map = Round->MapName(); Me().Unlock("Map", Map); Menu->Pick.Map = Map; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false });
@@ -1156,7 +1156,7 @@ void AMenuTest::Fill()
 		Stops.Add({ TEXT("wave"), 4.f, [this] { Round->bEndlessHealth = false; Round->StartWave(); }, [this] { return Round->GetPhase() == ERoundPhase::Fighting; }, false });
 		Stops.Add({ TEXT("tank_falls"), .2f, [this] { Round->HurtTank(1000000.f, FVector::ZeroVector); }, [this] { return Round->GetPhase() == ERoundPhase::Lost; }, false });
 		Stops.Add({ TEXT("paid"), 60.f, nullptr, [this, Says] { if (Menu->Current() != EMenu::Result && Menu->Current() != EMenu::Meet) return false; Says(TEXT("it is paid")); return true; }, false, true });
-		Stops.Add(Rest);
+		Stops.Add(Lasts);
 		return;
 	}
 	if (Name == TEXT("carlook"))
