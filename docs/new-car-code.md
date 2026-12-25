@@ -2,9 +2,7 @@
 
 The lawnmower, bumper car, swan pedal boat, dragster and stretch limo from [new-cars.md](new-cars.md), with their driving, tricks, tower bonuses, favorite grounds and an F1 page each. The monster truck and the tow truck also get a ground that the maps really have.
 
-**This code has never been compiled in Unreal.** A normal compiler read all of it with the game's real headers and hand-written stand-ins for the engine, with the patch below in place. The new files have no errors or warnings, and the patch adds no errors to the changed files. The five tricks and tower bonuses also ran in a small test world with the real numbers. Nobody has seen any of it move yet, and Unreal may still complain in the first build.
-
-**Where it stands:** the first three patches are already in `next`. What's left is the small [fourth patch](#fourth-patch-sounds-and-garage-pictures) below, and importing the new sounds and pictures.
+The driving code, models, sounds and garage picture support are in `next`.
 
 **All five cars are on for players since 25 December,** after each was seen driving on the PC with its paint and its weapons, and its trick passed `-MenuTest=cartricks`: `Ready` is True in `data/car_extras.csv`, so the garage sells them. The driving of the older cars doesn't change.
 
@@ -17,23 +15,11 @@ The lawnmower, bumper car, swan pedal boat, dragster and stretch limo from [new-
 | `NewCars.h`, `.cpp` | Tower bonuses, favorite grounds, and what is always on: the bumper car's bounce, the limo's sweep, the swan's glide |
 | `NewCarTricks.cpp` | The five tricks |
 | `NewCarPages.cpp` | The five F1 pages |
-| `docs/new-car-code/hooks.patch` | Every line for existing files, already in |
-| `docs/new-car-code/baled-and-afloat.patch` | The second patch, already in |
-| `docs/new-car-code/dragster.patch` | The third patch, already in |
-| `docs/new-car-code/sounds-and-pictures.patch` | The fourth patch, see below |
 | `data` and `sim` | The numbers, already in the tables. The simulation knows the new tricks and bonuses |
 
-The code files are in `Game/Source/WipeoutBuggy`. Until the patch is in, they're empty for the compiler. So merging this alone changes nothing you can feel.
+## How the game uses the five cars
 
-## Hook it in
-
-1. `git -c core.autocrlf=false apply --3way --ignore-whitespace docs/new-car-code/hooks.patch`. It fits `next` at `48379817`.
-2. Run `node sim/check-data.mjs`. Without the patch it misses 25 sounds, with it everything fits.
-3. Build. All five cars drive from their F1 pages now, as plain shapes.
-4. Import the four finished models. Their export lines, surfboards, ghosts, hay bale and racks are in the import scripts already.
-5. When a car is good, set `Ready` to True in `cars.csv` and `car_extras.csv`.
-
-If a file has moved on too far, these are the lines by hand. The exact text is in the patch.
+The code files are in `Game/Source/WipeoutBuggy`. Run `node sim/check-data.mjs` to check the tables and sounds.
 
 | File | Where | What |
 |---|---|---|
@@ -53,11 +39,7 @@ If a file has moved on too far, these are the lines by hand. The exact text is i
 | `SoundBoard.cpp` | `Cues` | sounds borrowed from other things |
 | `how-to-run.md` | the F1 table | the five pages |
 
-## Second patch: the finished swan and limo
-
-`git -c core.autocrlf=false apply --3way --ignore-whitespace docs/new-car-code/baled-and-afloat.patch`
-
-The new files work with and without it. With it:
+## The finished swan and limo
 
 | File | What changes |
 |---|---|
@@ -71,11 +53,7 @@ The swan and the limo now have the sizes, wheels, springs, seats and moving part
 
 The red carpet itself is still made of flat pieces, because they bend with the ground and the model `Carpet` is stiff. The roll with everybody in it is the real `CarpetBurrito`.
 
-## Third patch: the finished dragster
-
-`git -c core.autocrlf=false apply --3way --ignore-whitespace docs/new-car-code/dragster.patch`
-
-The new files work with and without it. With it:
+## The finished dragster
 
 | File | What changes |
 |---|---|
@@ -101,13 +79,9 @@ If they're missing, the umbrella stays closed and everything else works.
 
 **Checked:** each moving part agrees with `pose()` in `art/dragster/source/place.py`, and all springs and links hang at the right points. In 120,000 random frames the engine, mouth and hat stayed inside their limits. **The wheels have little room:** at 12 cm up, the back axle touches the engine. So the springs stop at 7 cm, and with the 4 cm the game adds on hard landings nothing touches.
 
-## Fourth patch: sounds and garage pictures
+## Sounds and garage pictures
 
-1. `git -c core.autocrlf=false apply --3way --ignore-whitespace docs/new-car-code/sounds-and-pictures.patch`
-2. Build.
-3. `.\Import-Art.ps1 -Only screens` brings the new sounds and pictures in.
-
-Do both together: with only the patch, the garage of these five cars has no picture and nine sounds are missing. Nothing changes for the older cars either way.
+After building, run `.\Import-Art.ps1 -Only screens` to bring in the garage pictures and nine sounds.
 
 | File | What changes |
 |---|---|

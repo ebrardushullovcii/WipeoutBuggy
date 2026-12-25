@@ -1,5 +1,5 @@
 """Pictures from above and a film to scrub through, out of what the rounds wrote down."""
-import base64, colorsys, io, json, subprocess, sys
+import base64, colorsys, io, json, subprocess
 from pathlib import Path
 
 import numpy as np

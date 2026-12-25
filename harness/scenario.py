@@ -1,5 +1,5 @@
 """Reads scenario files. What can stand in one is described in docs/harness.md."""
-import csv, io, itertools, json, os, re
+import csv, io, itertools, os, re
 from pathlib import Path
 
 REPO = Path(os.environ.get("HARNESS_REPO") or Path(__file__).resolve().parent.parent)  # another checkout, to compare two versions of the game
