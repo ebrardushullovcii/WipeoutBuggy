@@ -234,6 +234,8 @@ New game code sometimes uses a part of Unreal for the first time. `harness.py bu
 
 **Give the stand-in the same behaviour as Unreal, or let it fail loudly.** A quiet wrong answer costs more than a missing function.
 
+**Stand-ins must offer nothing that Unreal 5.9 lacks.** Match Unreal's types, signatures and explicitness (for example `UE::FSharedString` for `FJsonObject::Values` keys, no `operator bool` on `TWeakObjectPtr`, no extra members or implicit conversions) and keep harness-only helpers private so code that would fail in Unreal fails in the harness too.
+
 **After a big merge, check all files at once.** On 24 December `next` took in the speed and look work, and 258 of 308 files stopped compiling, most of them over a handful of missing names. `clang++ -fsyntax-only -ferror-limit=40` with the build's own options and its `game.pch` goes through every file in under two minutes on four cores, where a real build stops at the first few. Fix the names that show up most often first, because they hide the others.
 
 **Then play a round before trusting it.** A file that compiles can still stop the first round: the new shadow code asked every object for its package, and the stand-in gave it nothing. `gdb -batch -ex run -ex bt --args build/play job ...` with the line `harness.py` prints names the place.

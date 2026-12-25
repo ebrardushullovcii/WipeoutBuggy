@@ -65,7 +65,7 @@ namespace DeckPage
 		P.Switch(TEXT("Sharp icing and sprinkles on the cake"), "DeckCake", [] { return Cake > 0; }, [Me](bool b) { Cake = b; if (IsHere(Me->World())) Apply(Me->World()); }).Starts(1).EveryCar();
 		Line(TEXT("Pattern in the pool tiles"), "DeckTiles", 10, 300, Tiles);
 		Line(TEXT("Thickness of the net's ropes"), "DeckRopes", 10, 300, Ropes);
-		Line(TEXT("How deep the colours are"), "DeckDepth", 5, 200, Depth);
+		Line(TEXT("How deep the colors are"), "DeckDepth", 5, 200, Depth);
 		Line(TEXT("Words and lines on the deck, 0 is off"), "DeckWriting", 100, 100, Writing);
 		Line(TEXT("Wrecks and clouds, 0 is off"), "DeckFar", 100, 100, Far);
 		Line(TEXT("Sunlight"), "DeckSun", 10, 200, Sun);

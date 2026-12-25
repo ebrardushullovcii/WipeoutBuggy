@@ -200,8 +200,8 @@ static TWeaponAct<TLateAct<FSynchronisedSharksAct>> SynchronisedSharks(TEXT("Sha
 
 static FTunePageMaker SynchronisedSharksLines(TEXT("Mini evolutions"), 46, [](FTunePage& P, UTunePanel&)
 {
-	FTricks::Line(P, TEXT("Sharks, Synchronised: they circle for"), TEXT("s"), TEXT("SharkPack"), FSynchronisedSharksAct::CircleFor, 0.2, 0, 3.4, 1);
-	FTricks::Line(P, TEXT("Sharks, Synchronised: sharks in the team"), TEXT(""), TEXT("SharkPack"), FSynchronisedSharksAct::Team, 1, 1, 6, 0);
-	FTricks::Line(P, TEXT("Sharks, Synchronised: surfers in the pool"), TEXT(""), TEXT("SharkPack"), FSynchronisedSharksAct::Room, 1, 1, 20, 0);
-	FTricks::Line(P, TEXT("Sharks, Synchronised: size of the pool"), TEXT("times"), TEXT("SharkPack"), FSynchronisedSharksAct::Size, 0.05, 0.6, 1.6, 2);
+	FTricks::Line(P, TEXT("Sharks, Synchronized: they circle for"), TEXT("s"), TEXT("SharkPack"), FSynchronisedSharksAct::CircleFor, 0.2, 0, 3.4, 1);
+	FTricks::Line(P, TEXT("Sharks, Synchronized: sharks in the team"), TEXT(""), TEXT("SharkPack"), FSynchronisedSharksAct::Team, 1, 1, 6, 0);
+	FTricks::Line(P, TEXT("Sharks, Synchronized: surfers in the pool"), TEXT(""), TEXT("SharkPack"), FSynchronisedSharksAct::Room, 1, 1, 20, 0);
+	FTricks::Line(P, TEXT("Sharks, Synchronized: size of the pool"), TEXT("times"), TEXT("SharkPack"), FSynchronisedSharksAct::Size, 0.05, 0.6, 1.6, 2);
 }, FTricks::Shown);

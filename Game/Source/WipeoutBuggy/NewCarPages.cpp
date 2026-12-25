@@ -59,7 +59,7 @@ namespace NewCarPages
 		Flag(P, FNewCarTry::bGhost, "NewCarsGhost", TEXT("Look: its ghost 7 m behind it, on all new cars"));
 	}, Works);
 
-	static FTunePageMaker SwanBoat(TEXT("Swan boat"), 46, [](FTunePage& P, UTunePanel& Panel)
+	static FTunePageMaker SwanBoat(TEXT("Swan pedal boat"), 46, [](FTunePage& P, UTunePanel& Panel)
 	{
 		UTunePanel* Me = &Panel;
 		const FName Car("SwanBoat");

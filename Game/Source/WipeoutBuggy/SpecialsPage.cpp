@@ -23,11 +23,11 @@ namespace SpecialsPage
 		P.Action(TEXT("The closest one shows its next move"), [Me] { FSpecialEnemies* E = FSpecialEnemies::Get(); const FString Said = E ? E->ShowOff() : FString(); Me->Say(Said.IsEmpty() ? FString(TEXT("Nobody here who has a model of their own")) : Said); }, [] { const FSpecialEnemies* E = FSpecialEnemies::Get(); return E ? E->Say() : FString(); });
 		P.Action(TEXT("Somebody takes the closest one's things"), [Me] { FSpecialEnemies* E = FSpecialEnemies::Get(); if (!E || !E->RobClosest()) Me->Say(TEXT("Nobody here who still has something")); });
 
-		Line(P, TEXT("Worried mum: how big she is"), TEXT("x"), TEXT("MumSize"), 0.05, 0.5, 3, 2);
-		Line(P, TEXT("Worried mum: dresses the others every"), TEXT("s"), TEXT("DressEvery"), 0.5, 1.5, 20, 1);
-		Line(P, TEXT("Worried mum: how far"), TEXT("m"), TEXT("DressReach"), 1, 2, 40, 0);
-		Line(P, TEXT("Worried mum: how many at a time"), TEXT(""), TEXT("DressCount"), 1, 0, 20, 0);
-		Line(P, TEXT("Worried mum: extra health for each piece"), TEXT("%"), TEXT("GearHealth"), 10, 0, 300, 0, 100);
+		Line(P, TEXT("Worried mom: how big she is"), TEXT("x"), TEXT("MumSize"), 0.05, 0.5, 3, 2);
+		Line(P, TEXT("Worried mom: dresses the others every"), TEXT("s"), TEXT("DressEvery"), 0.5, 1.5, 20, 1);
+		Line(P, TEXT("Worried mom: how far"), TEXT("m"), TEXT("DressReach"), 1, 2, 40, 0);
+		Line(P, TEXT("Worried mom: how many at a time"), TEXT(""), TEXT("DressCount"), 1, 0, 20, 0);
+		Line(P, TEXT("Worried mom: extra health for each piece"), TEXT("%"), TEXT("GearHealth"), 10, 0, 300, 0, 100);
 		Line(P, TEXT("Beachcomber: XP in his sack"), TEXT(""), TEXT("SackXp"), 5, 5, 300, 0);
 		Line(P, TEXT("Melon dad: stops this far away"), TEXT("m"), TEXT("ThrowFrom"), 5, 20, 200, 0);
 		Line(P, TEXT("Melon dad: how often at the car"), TEXT("%"), TEXT("MelonCarChance"), 5, 0, 100, 0, 100);
