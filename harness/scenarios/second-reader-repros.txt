@@ -1,6 +1,7 @@
-# Seeded reproducer for the DanceFloor 0.5 s post-cast window bug (PR #364, now live on next):
-# Dropping DanceFloor or toggling Merge effects off during [11.5 s, 12.0 s) still lands the already-pushed
-# bBig fish and triggers The Drop (matching DanceFloor_Kept_On instead of DanceFloor_Drop_At_10s).
+# The Dance Floor's big fish starts to fall half a second before the Drop (PR #364). Dropping the weapon or switching
+# merge effects off in that half second, [11.5 s, 12.0 s), used to let everything fire anyway, so both looked like
+# DanceFloor_Kept_On. Since the fix the fish goes too: the drop at 11.7 s plays like the drop at 10 s, and with the
+# effect off the weapon fires its plain fish again at once. The risk test dance_floor_drop_called_off checks the same.
 name: Second reader reproducers (DanceFloor 0.5 s post-cast window)
 map: Coast
 difficulty: Medium
