@@ -24,6 +24,8 @@ A duck captain evacuates the pool and leaves one duckling behind. Nudge the stra
 
 ### Return to Sender · 12 s · ★ Favourite
 
+[Models and timing](return-to-sender/README.md)
+
 The UFO finally lets go of the cow. Drive through the lit circle as she comes down. She bounces off your roof back into the saucer for 40 XP.
 
 ![Return to Sender](03-return-to-sender.jpg)
