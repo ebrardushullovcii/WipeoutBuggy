@@ -1111,6 +1111,21 @@ void AMenuTest::Fill()
 		Stops.Add({ TEXT("lines_back"), .3f, [] { FPathLines::bOn = true; }, nullptr, false });
 		return;
 	}
+	if (Name == TEXT("paidonce") || Name == TEXT("paidcheck"))
+	{
+		// The end of a round and its garage points, for a game that is killed right after. -MenuTest=paidonce loses a round in its first wave and says what there was before and after it was paid.
+		// -MenuTest=paidcheck, on the same save folder in a new start, says how many points there are and whether a round waits to be continued. Both need -ProfileDir.
+		const auto Says = [this](const TCHAR* When) { UE_LOG(LogTemp, Display, TEXT("MENU: %s: %d garage points, %d rounds played, a round waits: %s"), When, Me().Points(), Me().Rounds(), FRoundSave::Get().Has(Me()) ? TEXT("yes") : TEXT("no")); };
+		if (Name == TEXT("paidcheck")) { Stops = { { TEXT("title"), 2.f, nullptr, [Says] { Says(TEXT("after the new start")); return true; }, false } }; return; }
+		Stops = {
+			{ TEXT("before"), 1.f, nullptr, [Says] { Says(TEXT("before the round")); return true; }, false },
+			{ TEXT("start"), 3.f, [this] { const FName Map = Round->MapName(); Me().Unlock("Map", Map); Menu->Pick.Map = Map; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
+			{ TEXT("wave"), 4.f, [this] { Round->bEndlessHealth = false; Round->StartWave(); }, [this] { return Round->GetPhase() == ERoundPhase::Fighting; }, false },
+			{ TEXT("tank_falls"), .2f, [this] { Round->HurtTank(1000000.f, FVector::ZeroVector); }, [this] { return Round->GetPhase() == ERoundPhase::Lost; }, false },
+			{ TEXT("paid"), 60.f, nullptr, [this, Says] { if (Menu->Current() != EMenu::Result && Menu->Current() != EMenu::Meet) return false; Says(TEXT("the round is over and paid")); return true; }, false, true },
+			{ TEXT("rest"), 5.f, nullptr, nullptr, false } };
+		return;
+	}
 	if (Name == TEXT("carlook"))
 	{
 		// Each car from behind with its full model and with the lighter one: as the player's own camera sees it, and from 15 and 30 m, where a rival is. -LookCars=Buggy+StretchLimo
