@@ -1,5 +1,6 @@
 // The music and the background of every map. All files come from art/sound. The import only takes sounds whose full name stands in the code in quotes, so every name is written out here.
 #include "MapMusic.h"
+#include "Misc/PackageName.h"
 #include "TunePanel.h"
 
 namespace
@@ -72,6 +73,18 @@ int32 FMapMusic::Instead(FName Map, int32 Piece)
 
 FName FMapMusic::Layer(int32 Piece, int32 Which) { return Music[FMath::Clamp(Piece, 0, Pieces - 1)][FMath::Clamp(Which, 0, Layers - 1)]; }
 
+const TArray<FName>& FMapMusic::Titles()
+{
+	static const TArray<FName> All = { "music_title", "music_title_new" };
+	return All;
+}
+
+FName FMapMusic::Title()
+{
+	static const bool bThere = FPackageName::DoesPackageExist(TEXT("/Game/Art/Sound/") + Titles()[1].ToString());
+	return Titles()[bThere && !bEarlierTitle];
+}
+
 FName FMapMusic::Surroundings(FName Map) { return OnlySurroundings > 0 && AllSurroundings().IsValidIndex(OnlySurroundings - 1) ? AllSurroundings()[OnlySurroundings - 1] : PlaceOf(Map).Around; }
 
 const TArray<FName>& FMapMusic::AllSurroundings()
@@ -94,6 +107,7 @@ bool FMapMusic::IsFor(FName Sound, FName Map)
 		const FPlace& P = PlaceOf(Map);
 		return *I == Now(P, P.First) || *I == Now(P, P.Second);
 	}
+	if (Titles().Contains(Sound)) return Sound == Title();
 	return !AllSurroundings().Contains(Sound) || Sound == PlaceOf(Map).Around;
 }
 
@@ -106,6 +120,7 @@ namespace
 			[] { return FMapMusic::OnlyPiece; }, [](int32 I) { FMapMusic::OnlyPiece = I; }).Starts(0);
 		P.Switch(TEXT("Another piece of music in every second wave"), "MapMusicSecond", [] { return FMapMusic::bSecondPiece; }, [](bool b) { FMapMusic::bSecondPiece = b; }).Starts(1);
 		P.Choice(TEXT("The ship's music"), "MapMusicSongShip", [] { return TArray<FString>{ TEXT("New"), TEXT("The ones before") }; }, [] { return int32(FMapMusic::bEarlier[3]); }, [](int32 I) { FMapMusic::bEarlier[3] = I == 1; }).Starts(0);
+		P.Choice(TEXT("The menus' music"), "MapMusicSongTitle", [] { return TArray<FString>{ TEXT("New"), TEXT("The one before") }; }, [] { return int32(FMapMusic::bEarlierTitle); }, [](int32 I) { FMapMusic::bEarlierTitle = I == 1; }).Starts(0);
 		P.Switch(TEXT("Newer maps: all play the music they borrowed before"), "MapMusicBorrowAll", [] { return FMapMusic::bBorrowAll; }, [](bool b) { FMapMusic::bBorrowAll = b; }).Starts(0);
 		P.Switch(TEXT("The ship: borrowed music"), "MapMusicBorrowShip", [] { return FMapMusic::bBorrow[0]; }, [](bool b) { FMapMusic::bBorrow[0] = b; }).Starts(0);
 		P.Switch(TEXT("Corn field: borrowed music"), "MapMusicBorrowCorn", [] { return FMapMusic::bBorrow[1]; }, [](bool b) { FMapMusic::bBorrow[1] = b; }).Starts(0);

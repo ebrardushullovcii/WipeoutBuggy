@@ -254,6 +254,7 @@ namespace
 		Is(ToUtf8(*M::Layer(Old, 0).ToString()), "music_ship_1_groove", "without the new files the earlier piece plays");
 		Is(ToUtf8(*M::Layer(Older, 0).ToString()), "music_battle_b_1_groove", "without those the borrowed one");
 		Is(ToUtf8(*M::Layer(M::Instead("Ship", M::PieceFor("Ship", 2, false)), 0).ToString()), "music_ship_b_1_groove", "the same for the second one");
+		Expect(M::Title() == "music_title" && M::IsFor("music_title", "Ship") && !M::IsFor("music_title_new", "Ship"), "the menus keep their music while the new song isn't imported");
 	}
 }
 
