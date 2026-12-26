@@ -110,6 +110,7 @@ void UWaterStarter::OnWorldBeginPlay(UWorld& World)
 	ASea* Sea = World.SpawnActorDeferred<ASea>(ASea::StaticClass(), At);
 	if (!Sea) return;
 	if (Mesh) Sea->Sheet->SetStaticMesh(Mesh);
+	Sea->bFlood = true;
 	const FVector More(9000, 9000, 0);
 	Sea->AreaMin = Map->PlayMin - More;
 	Sea->AreaMax = Map->PlayMax + More;
@@ -400,6 +401,7 @@ static FTunePageMaker Page(TEXT("Moving water"), 37, [](FTunePage& P, UTunePanel
 			P.Number(M.Key, TEXT("m"), FName(*(TEXT("WaterHigh") + M.Value.ToString())), .1, 0, 8, 1, [R] { return (double)R->High; }, [Map = M.Value](double V) { if (FWaterRise* To = AMovingWater::RiseOf(Map)) To->High = V; }).Starts(R->High).EveryCar();
 	P.Number(TEXT("How fast it rises and falls"), TEXT("x"), "WaterSpeed", .1, .2, 5, 1, [] { return AMovingWater::Wish.Speed; }, [](double V) { AMovingWater::Wish.Speed = V; }).Starts(1).EveryCar();
 	P.Number(TEXT("Surfers swim from this depth on"), TEXT("m"), "WaterWade", .1, 0, 3, 1, [] { return AMovingWater::Wish.Wade; }, [](double V) { AMovingWater::Wish.Wade = V; }).Starts(.9).EveryCar();
+	P.Number(TEXT("Soft foam at the edge of Redwater's flood"), TEXT("x"), "FloodFoam", .1, 0, 3, 1, [] { return ASea::Softness; }, [Me](double V) { ASea::Softness = V; if (ASea* Sea = ASea::Get(Me->World())) Sea->Refresh(); }).Starts(1).EveryCar();
 	P.Switch(TEXT("Ships, boats and buckets float"), "WaterFloats", [] { return AMovingWater::Wish.bFloat; }, [](bool b) { AMovingWater::Wish.bFloat = b; }).Starts(1).EveryCar();
 	P.Switch(TEXT("A hole in the water ahead of you"), NAME_None, [Here] { const AMovingWater* W = Here(); return W && W->bTryHole; }, [Here](bool b) { if (AMovingWater* W = Here()) W->bTryHole = b; });
 	P.Number(TEXT("Size of that hole and the Plughole's"), TEXT("m"), "WaterHole", 1, 5, 60, 0, [] { return AMovingWater::Wish.HoleSize; }, [](double V) { AMovingWater::Wish.HoleSize = V; }).Starts(21).EveryCar();

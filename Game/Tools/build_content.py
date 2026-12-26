@@ -152,7 +152,7 @@ def make_water_materials():
     shared = dict(Pos=small(g, place(g)), T=g.node('Time'), Eye=small(g, g.node('CameraPositionWS')), Floor=picture(g, 'Floor'), Box=rgba(g, 'Box', (0, 0, 0, 0)),
                   Ripples=picture(g, 'Ripples'), Wake=rgba(g, 'Wake', (0, 0, 0, 0)), Open=g.scalar('Open', 0), Tall=g.scalar('Tall', 1), Hole=rgba(g, 'Hole', (0, 0, 0, 0)))
     g.out(code(g, ('sea_shared.hlsl', 'sea_move.hlsl'), shared, 3), 'WORLD_POSITION_OFFSET')
-    n = code(g, ('sea_shared.hlsl', 'sea_look.hlsl'), dict(shared, Murk=g.scalar('Murk', 1), Waves=picture(g, 'Waves'), SceneZ=g.node('SceneDepthWithoutWater'), PixelZ=g.node('PixelDepth'), ToEye=g.node('CameraVectorWS'),
+    n = code(g, ('sea_shared.hlsl', 'sea_look.hlsl'), dict(shared, Murk=g.scalar('Murk', 1), Soft=g.scalar('Soft', 0), Waves=picture(g, 'Waves'), SceneZ=g.node('SceneDepthWithoutWater'), PixelZ=g.node('PixelDepth'), ToEye=g.node('CameraVectorWS'),
              Sun=g.vector('Sun', (.5, .5, .7, 0)), Sun1=g.vector('SunColor', (1, .9, .7, 0)), Stream=g.vector('Stream', (0, 0, 0, 0)), Look=rgba(g, 'Look', look['color_depth_sparkle_sky'])), 3,
              (('Normal', 3), ('Cover', 1), ('Glow', 3), ('Scatter', 3), ('Absorb', 3), ('Behind', 1), ('Rough', 1)))
     g.out((n, 'return'), 'BASE_COLOR'); g.out((n, 'Normal'), 'NORMAL'); g.out((n, 'Cover'), 'OPACITY'); g.out((n, 'Glow'), 'EMISSIVE_COLOR'); g.out((n, 'Rough'), 'ROUGHNESS')
