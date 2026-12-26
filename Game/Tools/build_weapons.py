@@ -11,7 +11,7 @@ def prop_materials(bones, name='M_Prop', near=(170, 230)):
     out, todo = {}, {}
     for kind in PROP_KINDS:
         full = MATS + '/' + kind.replace('M_Prop', name); made = paint_recipe.fingerprint(prop_looks, kind, name, tuple(near), bones.get_path_name())
-        if not ANEW and memory().get(full) == made and EAL.does_asset_exist(full): out[kind] = EAL.load_asset(full)
+        if kept(full, made): out[kind] = EAL.load_asset(full)
         else: todo[kind] = full, made
     if todo:
         out.update(prop_looks(bones, name, near, tuple(todo)))
