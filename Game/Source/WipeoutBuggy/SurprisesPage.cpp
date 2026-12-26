@@ -64,7 +64,7 @@ namespace SurprisesPage
 
 		// ---- the tank's hats
 		P.Switch(TEXT("Tank hats: in the game"), "HatsOn", [] { return FTankHats::bShow; }, [](bool b) { FTankHats::bShow = b; }).Starts(1);
-		P.Choice(TEXT("Tank hats: try one on"), NAME_None, [] { return HatNames(TEXT("The one from the garage"), TEXT("None")); }, [] { return FTankHats::TryOn; }, [](int32 i) { FTankHats::TryOn = i; });
+		P.Choice(TEXT("Tank hats: try one on"), NAME_None, [] { return HatNames(TEXT("The one from the garage"), TEXT("None")); }, [] { return FTankHats::TryOn; }, [G](int32 i) { FTankHats::TryOn = i; if (ARoundGame* R = G()) if (ASurprises* S = ASurprises::Of(R)) S->Hats.Prepare(*R); });
 		P.Action(TEXT("Tank hats: bounce"), Do([](ASurprises& S, ARoundGame&) { S.Hats.Bounce(); }));
 		P.Choice(TEXT("Tank hats: how bad the tank looks (Enter)"), NAME_None, [] { return TArray<FString>{ TEXT("Healthy"), TEXT("Worried"), TEXT("Crying"), TEXT("Burst") }; }, [] { return Tank; }, [](int32 i) { Tank = i; })
 			.OnEnter([G] { if (const ARoundGame* R = G(); R && R->Tank()) R->Tank()->SetLook(Tank); });
@@ -81,6 +81,7 @@ namespace SurprisesPage
 				FTankHats::KeepCopy();
 				FTankHats::SetOwned(H.Name, !bHas);
 				if (!bHas) FTankHats::Wear(H.Name);
+				if (ARoundGame* R = Game(Me->World())) if (ASurprises* S = ASurprises::Of(R)) S->Hats.Prepare(*R);
 				Me->Say(H.DisplayName + (bHas ? TEXT(": given back") : TEXT(": yours, and on the tank")));
 			});
 		P.Action(TEXT("Tank hats: how far you are with that one"), [Me] { if (FTankHats::All().IsValidIndex(Hat)) Me->Say(FTankHats::All()[Hat].What, 4.f); },

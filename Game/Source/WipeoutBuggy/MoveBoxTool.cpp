@@ -95,7 +95,7 @@ namespace MoveBoxToolLocal
 			}
 		FString Mesh;
 		int32 Levels = 0;
-		if ((*Object)->TryGetStringField(TEXT("mesh"), Mesh)) { if (Around.Num()) Moves.FindOrAdd(FName(*FPaths::GetExtension(Mesh))).Append(Around); }
+		if ((*Object)->TryGetStringField(TEXT("mesh"), Mesh)) { if (Around.Num()) Moves.FindOrAdd(FMoveBoxes::ModelKey(Mesh, FName(*FPaths::GetExtension(Mesh)))).Append(Around); }
 		else if ((*Object)->TryGetNumberField(TEXT("levels"), Levels)) for (int32 L = 0; L < Levels; ++L) Moves.FindOrAdd(FName(*FString::Printf(TEXT("Wild_%s_%d"), *Key, L))).Append(Around);
 		for (const auto& Pair : (*Object)->Values) if (FString(*Pair.Key) != TEXT("clips")) Walk(FString(*Pair.Key), Pair.Value, Around);
 	}
@@ -239,13 +239,14 @@ namespace MoveBoxToolLocal
 			if (!Bones || !ReadPoints(Mesh, Points)) { Unclear.Add(Mesh->GetName()); continue; }
 			FMeasured M;
 			M.Rest = Mesh->GetBoundingBox();
-			const TArray<FMove>* Its = Moves.Find(Mesh->GetFName());
+			const FName Model = FMoveBoxes::ModelKey(Mesh->GetPathName(), Mesh->GetFName());
+			const TArray<FMove>* Its = Moves.Find(Model);
 			// Enemies have a picture of bones for each kind, so all of it is theirs.
 			Measure(Points, *Bones, Its ? *Its : TArray<FMove>{ { TEXT("all"), 0, Bones->Frames } }, M);
 			if (!M.Moving.IsValid) { Unclear.Add(Mesh->GetName()); continue; }
 			// Nothing in here is larger than the model, but its lighter versions and the card's own counting may be off by a little.
 			M.Moving += M.Rest;
-			All.Add(Mesh->GetFName(), M);
+			All.Add(Model, M);
 		}
 
 		TMap<FName, FMoveBoxes::FRow>& Rows = FMoveBoxes::Rows();

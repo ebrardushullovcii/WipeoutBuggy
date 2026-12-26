@@ -157,7 +157,7 @@ def import_shape(path, dest, mats, full_uvs=False, use_nanite=False):
             mesh.set_material(i, m); assigned.append(m)
         can_nanite = use_nanite and '_Col_' not in name and all(m.get_base_material().get_name() != 'M_AtlasGlass' for m in assigned)
         if can_nanite != bool(SM.get_nanite_settings(mesh).get_editor_property('enabled')): nanite(mesh, can_nanite, False)
-        if dest in lighten_models.PLACES and not lighten_models.leave(full, lambda other: os.path.exists(os.path.join(os.path.dirname(path), other.rsplit('/', 1)[-1] + '.glb'))): lighten_models.lighten(mesh, name)
+        if (dest in lighten_models.PLACES or dest.startswith(lighten_models.PIECES + '/')) and not lighten_models.leave(full, lambda other: os.path.exists(os.path.join(os.path.dirname(path), other.rsplit('/', 1)[-1] + '.glb'))): lighten_models.lighten(mesh, name)
         EAL.delete_directory(tmp)
         return full, stamp(path, recipe)
 
@@ -540,6 +540,7 @@ exec(compile(open(os.path.join(ROOT, 'Tools', 'build_weapons.py'), encoding='utf
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_finds.py'), encoding='utf8').read(), 'build_finds.py', 'exec'))
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_tricks.py'), encoding='utf8').read(), 'build_tricks.py', 'exec'))
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_items.py'), encoding='utf8').read(), 'build_items.py', 'exec'))
+exec(compile(open(os.path.join(ROOT, 'Tools', 'build_pieces.py'), encoding='utf8').read(), 'build_pieces.py', 'exec'))
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_bosses.py'), encoding='utf8').read(), 'build_bosses.py', 'exec'))
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_enemies.py'), encoding='utf8').read(), 'build_enemies.py', 'exec'))
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_clothes.py'), encoding='utf8').read(), 'build_clothes.py', 'exec'))

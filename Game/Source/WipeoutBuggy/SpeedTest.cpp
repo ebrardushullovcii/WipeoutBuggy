@@ -1872,6 +1872,7 @@ void ASpeedTest::DumpSceneDraws(const FSceneInfo& InScene)
 		if (InPath.StartsWith(TEXT("/Game/Art/Towers/"))) return TEXT("Towers");
 		if (InName.StartsWith(TEXT("Find_"))) return TEXT("MapFinds");
 		if (InPath.StartsWith(TEXT("/Game/Art/Props/")) || InPath.StartsWith(TEXT("/Game/Art/Items/"))) return TEXT("Weapons");
+		if (InPath.StartsWith(TEXT("/Game/Art/Pieces/"))) return TEXT("MapTrick");
 		if (InName.Contains(TEXT("SkySphere")) || InPath.Contains(TEXT("SM_SkySphere"))) return TEXT("Sky");
 
 		const UMaterialInterface* MatIface = InComp.GetMaterial(0);

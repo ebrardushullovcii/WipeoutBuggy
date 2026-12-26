@@ -5,6 +5,7 @@
 #include "InstancePool.h"
 #include "MapForces.h"
 #include "MapTables.h"
+#include "PropArt.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "MapTrick.generated.h"
 
@@ -117,6 +118,10 @@ protected:
 	/** Chests from a big event, on the ground around a place. */
 	void Chests(const FVector2f& At, int32 Count, float Ring, bool bGold = false);
 	void Put(EToyShape Shape, const FVector& Middle, const FVector& Size, const FLinearColor& Color, const FQuat& Turn = FQuat::Identity, float Glow = 0.f, TOptional<bool> bShadow = {});
+	/** The map's own models, from Content/Data/pieces-<Map>.json. Put them from Draw(). docs/map-pieces.md says how a map gets some. */
+	FPropArt& Art() const;
+	/** The model is there and the map's F1 page doesn't ask for plain shapes. */
+	bool Shows(FName Piece) const;
 	/** Something invisible that stops only cars, and that they can drive on. Size in cm. It moves with SetWorldLocationAndRotation. */
 	UStaticMeshComponent* Wall(EToyShape Shape, const FVector& Size);
 	/** The same in the shape of a mesh, in its own size. What stops cars are the mesh's own collision settings. */
@@ -173,6 +178,10 @@ public:
 	/** F1 "What costs speed": 0 all shapes cast shadows, 1 big 3D shapes only (default), 2 no trick shadows. */
 	static inline int32 ShadowMode = 1;
 
+	/** F1, on the map's own page: the map's own models, or the plain shapes that stood in for them. */
+	bool bModels = true;
+	static inline TSet<FName> PlainMaps;
+
 	/** Keeps a component alive that a trick made itself. */
 	void Keep(UInstancedStaticMeshComponent* Mesh) { Meshes.Add(Mesh); }
 
@@ -195,6 +204,7 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Meshes;
 	FInstancePool Shapes[(int32)EToyShape::Num];
 	FInstancePool PlainShapes[(int32)EToyShape::Num];
+	FPropArt Pieces;
 	int32 Serial = -1, SeenWave = -1;
 	double Seen = -1.;
 	bool bBegun = false, bFought = false, bByHand = false;

@@ -129,10 +129,11 @@ It ends early when its wave is over. In a round that is picked up later, what it
 
 `X` and `Y` are 0 where a kind doesn't use them.
 
-## Add a trick or a number
+## Add a trick, a number or a model
 
 - **A number:** a row in `map_tricks.csv`, an `FMapValue` in the map's file, and its name in the list at the end of that file. That also makes its F1 line.
 - **Another map:** a new file with a class made from `FMapTrick` and an `FMapTrickMaker` with the level's name.
+- **A model:** a line in the map's own list. [map-pieces.md](map-pieces.md) says how.
 
 ## What was checked
 

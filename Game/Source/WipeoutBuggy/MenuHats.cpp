@@ -1,6 +1,8 @@
 // The sign in the garage that picks the water tank's hat. See TankHats.h.
 #include "MenuScreens.h"
 #include "TankHats.h"
+#include "Surprises.h"
+#include "RoundGame.h"
 
 // Empty until docs/surprises/hooks.patch is in, because the sign has to be a part of the menus.
 #if defined(WB_HAT_SIGN)
@@ -18,6 +20,8 @@ void SMenuScreens::HatSign(FPainter& P, FVector2f At)
 	ShownHat = FMath::Clamp(ShownHat, 0, List.Num());
 	const FHatInfo* Hat = ShownHat ? List[ShownHat - 1] : nullptr;
 	const bool bHas = !Hat || FTankHats::Owns(Hat->Name);
+	const ASurprises* Extras = Hat && bHas ? ASurprises::Of(Round) : nullptr;
+	const bool bMissing = Extras && !Extras->Hats.Available(*Round, *Hat);
 
 	const FVector2f Size(424, 186);
 	const FName Id("TankHat");
@@ -29,7 +33,7 @@ void SMenuScreens::HatSign(FPainter& P, FVector2f At)
 	const float Px = FMath::Min(30.f, 30.f * 258.f / FMath::Max(Measure(Name, Font(EFont::Sign, 30)).X, 1.f));
 	P.Text(TEXT("The tank's hat"), At + FVector2f(146, 16), EFont::ExtraBold, 24, Mustard);
 	P.Text(Name, At + FVector2f(146, 46), EFont::Sign, Px);
-	P.Wrapped(!Hat ? FString::Printf(TEXT("You have %d of %d"), FTankHats::Owned(), List.Num()) : bHas ? FString(TEXT("The tank wears it")) : Hat->What, At + FVector2f(146, 88), 258, EFont::Bold, 24, Cream, 1.1f);
+	P.Wrapped(!Hat ? FString::Printf(TEXT("You have %d of %d"), FTankHats::Owned(), List.Num()) : bMissing ? FString(TEXT("Yours. The model is missing.")) : bHas ? FString(TEXT("The tank wears it")) : Hat->What, At + FVector2f(146, 88), 258, EFont::Bold, 24, Cream, 1.1f);
 	Add(Id, At, Size, [this, Many = List.Num() + 1]
 	{
 		ShownHat = (ShownHat + 1) % Many;
@@ -41,6 +45,7 @@ void SMenuScreens::HatSign(FPainter& P, FVector2f At)
 			if (One.bReady || FTankHats::Owns(One.Name))
 				if (++i == ShownHat && FTankHats::Owns(One.Name)) { FTankHats::Wear(One.Name); Sound(TEXT("ui_hop"), 6); }
 		HatSeen = FTankHats::Worn();
+		if (ASurprises* S = ASurprises::Of(Round)) S->Hats.Prepare(*Round);
 	});
 }
 
