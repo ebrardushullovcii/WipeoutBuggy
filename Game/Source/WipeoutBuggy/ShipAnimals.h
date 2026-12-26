@@ -29,18 +29,23 @@ protected:
 	/** Test drives and robots win no hats. */
 	bool CanEarn() const { return !Round().bQuiet && !Round().IsOver() && (FTankHats::bAlways || (Round().HasSetup() && Buggy() && !Buggy()->bAutoDrive)); }
 
+	inline static const FMapValue PenguinCount{ TEXT("Ship"), TEXT("Penguins") }, PelicanCount{ TEXT("Ship"), TEXT("Pelicans") }, ShowDolphins{ TEXT("Ship"), TEXT("Dolphins") }, AnimalsShy{ TEXT("Ship"), TEXT("AnimalsShy") };
+	static int32 HowMany(const FMapValue& N, int32 Most) { return FMath::Clamp(FMath::RoundToInt(N.Get()), 0, Most); }
+
 	void NewAnimals()
 	{
 		Penguins.Reset(); Pelicans.Reset(); bStartle = false; DolphinClock = 0.f;
+		WantPenguins = HowMany(PenguinCount, 24); WantPelicans = HowMany(PelicanCount, 5);
+		for (FPropMemo& M : DolphinMemo) M = FPropMemo();
 		const TArray<const FMapZone*> Groups = FMapTables::Zones("Ship", "Penguins"), Perches = FMapTables::Zones("Ship", "Pelican");
-		const int32 Birds = Groups.Num() ? FMath::Clamp(FMath::RoundToInt(Number(TEXT("Penguins"))), 0, 24) : 0;
+		const int32 Birds = Groups.Num() ? WantPenguins : 0;
 		for (int32 i = 0; i < Birds; ++i)
 		{
 			FPenguin& P = Penguins.AddDefaulted_GetRef();
 			const FMapZone& Z = *Groups[i % Groups.Num()];
 			P.Home = Z.At; P.Reach = Z.Width * .5f; P.At = P.To = Around(P); P.Yaw = Dice.FRandRange(-180.f, 180.f); P.Clock = Dice.FRandRange(0.f, 6.f); P.Left = Dice.FRandRange(1.f, 7.f);
 		}
-		for (int32 i = 0; i < FMath::Min(Perches.Num(), FMath::RoundToInt(Number(TEXT("Pelicans")))); ++i)
+		for (int32 i = 0; i < FMath::Min(Perches.Num(), WantPelicans); ++i)
 		{
 			FPelican& P = Pelicans.AddDefaulted_GetRef();
 			P.At = Perches[i]->At; P.Yaw = Dice.FRandRange(-180.f, 180.f); P.Clock = Dice.FRandRange(0.f, 7.f); P.Rest = Dice.FRandRange(20.f, 60.f);
@@ -51,11 +56,11 @@ protected:
 	{
 		if (Dt <= 0.f) return;
 		// The numbers can change in F1 at any time.
-		if (Penguins.Num() != FMath::Clamp(FMath::RoundToInt(Number(TEXT("Penguins"))), 0, 24) || Pelicans.Num() != FMath::Clamp(FMath::RoundToInt(Number(TEXT("Pelicans"))), 0, FMapTables::Zones("Ship", "Pelican").Num())) NewAnimals();
+		if (WantPenguins != HowMany(PenguinCount, 24) || WantPelicans != HowMany(PelicanCount, 5)) NewAnimals();
 		const ABuggyPawn* C = Buggy();
 		const FVector Car_ = C ? C->GetActorLocation() : FVector(1e7);
 		const FVector2f CarAt(Car_.X, Car_.Y);
-		const float Shy = Number(TEXT("AnimalsShy")) * 100.f;
+		const float Shy = AnimalsShy.Get() * 100.f;
 		const bool bAll = bStartle;
 		bStartle = false;
 		for (FPenguin& P : Penguins)
@@ -116,7 +121,7 @@ protected:
 			}
 		}
 		DolphinClock += Dt;
-		if (Number(TEXT("Dolphins")) < .5f || !Shows("Dolphin")) return;
+		if (!ShowDolphins.On() || !Shows("Dolphin")) return;
 		for (int32 i = 0; i < Dolphins; ++i)
 		{
 			const float Was = Leap(i, DolphinClock - Dt), Is = Leap(i, DolphinClock);
@@ -145,7 +150,7 @@ protected:
 			const bool bBeats = P.Air < .35f || P.Air > .9f;
 			Art().Put(Pelican, FTransform(FRotator(FMath::Clamp(R.Pitch, -30., 30.), R.Yaw, 18.f * P.Turn).Quaternion() * FPropArt::Facing(0.f), Now_, FVector(1.5)), bBeats ? "Pelican_Fly" : "Pelican_Glide", P.Clock, &P.Memo);
 		}
-		if (Number(TEXT("Dolphins")) > .5f && Shows(Dolphin)) for (int32 i = 0; i < Dolphins; ++i)
+		if (ShowDolphins.On() && Shows(Dolphin)) for (int32 i = 0; i < Dolphins; ++i)
 		{
 			const float K = Leap(i, DolphinClock);
 			if (K < 0.f) continue;
@@ -206,5 +211,6 @@ private:
 	TArray<FPelican> Pelicans;
 	FPropMemo DolphinMemo[Dolphins];
 	float DolphinClock = 0.f;
+	int32 WantPenguins = 0, WantPelicans = 0;
 	bool bStartle = false;
 };

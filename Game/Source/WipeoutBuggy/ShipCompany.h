@@ -32,8 +32,9 @@ public:
 		const int32 i = Said++ % UE_ARRAY_COUNT(Lines);
 		Speak(Lines[i][0], Lines[i][1]);
 	}
-	/** The horn, and the ship says sorry for its captain. */
+	/** How often the ship has said sorry. */
 	int32 Sorries = 0;
+	/** The horn, and the ship says sorry for its captain. */
 	void SaySorry() { ++Sorries; Round().Noise2D("LunchHorn"); Speak(TEXT("WE APOLOGISE FOR THE CAPTAIN"), TEXT("He was not our captain")); }
 	int32 GuestsShown() const { return Shown; }
 	bool SteppedAside() const { return Aside.ContainsByPredicate([](const FGuest& G) { return G.Off.SizeSquared() > 100. * 100.; }); }
