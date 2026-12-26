@@ -145,7 +145,8 @@ public:
 			const FVector There = King.Where();
 			switch (King.Step(Dt, Eyes ? Eyes->GetCameraLocation() : P, P, [&] { return IsFree(FVector2f(There.X, There.Y), 0.f); }))
 			{
-			case FAirportKing::ESound::Beep: Round().Noise("BumperDing", There, .5f, 1.7f); break;
+			// Not the pinball's bell: that one climbs a note with every ring until the Pinball fires again.
+			case FAirportKing::ESound::Beep: Round().Noise("NorbertBell", There, .45f, 1.7f); break;
 			case FAirportKing::ESound::Bonk: Round().Noise("MiceBonk", There); break;
 			default: break;
 			}
@@ -633,6 +634,7 @@ static FTunePageMaker AirportPage(TEXT("Airport"), 6, [](FTunePage& P, UTunePane
 	P.Number(TEXT("How near they let the car come"), TEXT("m"), "AirportAnimalsShy", 1, 5, 60, 0, [] { return FAirportAnimals::Shy; }, [](double V) { FAirportAnimals::Shy = float(V); }).Starts(20);
 	P.Action(TEXT("Startle all pigeons and moles now"), AMapTricks::Do<FAirportTrick>(Me, [](FAirportTrick& T) { T.Startle(); }));
 	P.Switch(TEXT("King Kelvin in the security line"), "AirportKing", [] { return FAirportKing::bOn; }, [](bool b) { FAirportKing::bOn = b; }).Starts(1);
+	P.Number(TEXT("How near the car has to be to hear his gate beep"), TEXT("m"), "AirportKingHear", 5, 0, 170, 0, [] { return FAirportKing::Hear; }, [](double V) { FAirportKing::Hear = V; }).Starts(30);
 	P.Action(TEXT("Knock King Kelvin over now"), AMapTricks::Do<FAirportTrick>(Me, [](FAirportTrick& T) { T.KnockKing(); }));
 	P.Switch(TEXT("They really sit down on a belt that runs backward"), "AirportSeats", [] { return FAirportTrick::bRealSeats; }, [](bool b) { FAirportTrick::bRealSeats = b; }).Starts(1);
 	P.Switch(TEXT("Nobody builds on the runway"), "AirportKeepRunway", [] { return FAirportTrick::bKeepRunway; }, [](bool b) { FAirportTrick::bKeepRunway = b; }).Starts(1);
