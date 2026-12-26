@@ -96,7 +96,7 @@ private:
 	int32 Serial = -1;
 	double Seen = -1.;
 	TSet<FName> Hums;
-	bool bPrepared = false;
+	bool bPrepared = false, bHasArt = false;
 	/** The water is taken as it is, without anybody noticing that it turned. */
 	bool bAdopts = false;
 };

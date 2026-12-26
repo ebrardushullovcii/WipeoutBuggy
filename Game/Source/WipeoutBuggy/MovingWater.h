@@ -64,6 +64,7 @@ public:
 	bool HasRise() const { return Rise != nullptr; }
 	const FWaterRise* GetRise() const { return Rise; }
 	/** Coming or there. Turns false when its wave is beaten. */
+	bool InRound(int32 Number) const { return Serial == Number; }
 	bool IsUp() const { return Water.bUp; }
 	bool IsMoving() const { return Rise && Water.IsMoving(*Rise); }
 	/** Since the last wave ended and it began to come, or since its own wave was beaten. On the round's clock, so a pause stops it. */

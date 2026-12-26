@@ -10,6 +10,7 @@
 #include "FrameCost.h"
 #include "GameData.h"
 #include "MapActors.h"
+#include "Misc/PackageName.h"
 #include "MovingWater.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "RaceTrack.h"
@@ -60,7 +61,16 @@ AWaterShow* AWaterShow::Get(const UWorld* World)
 void AWaterShow::BeginPlay()
 {
 	Super::BeginPlay();
-	Art.Setup(this, ArtFile); // so its models come along with the round's
+	Art.Setup(this, ArtFile);
+	const bool bStorm = PathFile == "storm_lanes";
+	bHasArt = bStorm ? Art.Has("StormWave") && Art.Has("BigCheese") : Art.Has("BoatRamp") && Art.Has("Rower");
+	if (!bStorm) for (int32 i = 1; i <= 8; ++i) bHasArt &= Art.Has(FName(*FString::Printf(TEXT("Boat%d"), i)));
+	#if !defined(WB_HARNESS)
+	Art.Each([this](FName, const FString& Mesh)
+	{
+		if (!FPackageName::DoesPackageExist(FPackageName::ObjectPathToPackageName(Mesh))) bHasArt = false;
+	});
+#endif
 }
 
 void AWaterShow::EndPlay(const EEndPlayReason::Type Reason)
@@ -74,6 +84,7 @@ ACrowd& AWaterShow::Crowd() const { return *Round->Crowd(); }
 
 bool AWaterShow::Find()
 {
+	if (!bHasArt) return false;
 	if (!Round) if (TActorIterator<ARoundGame> It(GetWorld()); It) { Round = *It; Round->AddTickPrerequisiteActor(this); }
 	if (!Round || !Round->Crowd() || !Round->Crowd()->Grid.IsLoaded()) return false;
 	if (!Water) Water = AMovingWater::Get(GetWorld());
@@ -98,6 +109,7 @@ void AWaterShow::Tick(float Dt)
 		NewRound();
 		bAdopts = true;
 	}
+	if (!Water->InRound(Serial)) return;
 	if (bAdopts) { bAdopts = false; bUp = Water->IsUp(); T = Water->Seconds(); }
 	Before = T;
 	T = Water->Seconds();

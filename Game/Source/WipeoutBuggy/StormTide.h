@@ -97,6 +97,7 @@ private:
 	TArray<FPop> Pops;
 	/** They have come ashore on the road of the next wave and wait for it. Nobody sees them. */
 	TArray<int32> Waiting;
+	double CheckAt = 0.;
 	int32 NextLane = 0, WaitsFor = 0;
 	float Since = 0.f, Waited = 0.f;
 	/** The car is carried right now. */

@@ -109,7 +109,7 @@ private:
 	TMap<int32, double> Bumped;
 	TSet<int32> Wet;
 	int32 LookAt = 0;
-	bool bGave = false, bWasOnRamp = false;
+	bool bTossing = false, bGave = false, bWasOnRamp = false;
 	/** For the log: surfers knocked over, and chests caught. */
 	int32 Knocked = 0, Caught = 0;
 	double JumpRest = 0., SplashRest = 0., KnockRest = 0.;
