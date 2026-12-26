@@ -2144,9 +2144,20 @@ bool FSpeedSwitches::StartCompare(const FString& Scene)
 		}
 	}
 	ResetAll();
+	ApplyCommandLine();
 	SceneName = Scene;
-	UE_LOG(LogTemp, Display, TEXT("SpeedCompare %s: queued %d ABBA tests (%.1f s/block, %.0f s total)"),
-		*SceneName, Steps.Num(), BlockSeconds, CompareSeconds());
+	TSet<int32> ComparedIdx;
+	for (const FStep& QueuedStep : Steps) ComparedIdx.Add(QueuedStep.Switch);
+	TArray<FString> HeldBoth;
+	for (int32 HeldIdx = 0; HeldIdx < Switches.Num(); ++HeldIdx)
+	{
+		const FSpeedSwitch& HeldSw = Switches[HeldIdx];
+		if (HeldSw.Now != 0 && !ComparedIdx.Contains(HeldIdx) && HeldSw.Choices.IsValidIndex(HeldSw.Now))
+			HeldBoth.Add(FString::Printf(TEXT("%s=%d (%s)"), *HeldSw.Key.ToString(), HeldSw.Now, *HeldSw.Choices[HeldSw.Now].Text));
+	}
+	UE_LOG(LogTemp, Display, TEXT("SpeedCompare %s: queued %d ABBA tests (%.1f s/block, %.0f s total); held in both halves: %s"),
+		*SceneName, Steps.Num(), BlockSeconds, CompareSeconds(),
+		HeldBoth.Num() ? *FString::Join(HeldBoth, TEXT(", ")) : TEXT("none (all defaults)"));
 	return Steps.Num() > 0;
 }
 
@@ -2226,6 +2237,7 @@ void FSpeedSwitches::EndCompare(const FString& Tag)
 {
 	if (!IsComparing()) return;
 	ResetAll();
+	ApplyCommandLine();
 
 	static const TCHAR* const MetricNames[MNum] = { TEXT("frame"), TEXT("game"), TEXT("draw"), TEXT("gpu"), TEXT("rhi"), TEXT("unnamed"), TEXT("draw_calls"), TEXT("tris") };
 	const auto Round2 = [](double Val) { return FMath::RoundToDouble(Val * 100.0) / 100.0; };
