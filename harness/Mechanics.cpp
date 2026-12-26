@@ -655,6 +655,62 @@ namespace
 		CheckAllFinite(*Round, "Endless");
 	}
 
+	/** A normal round lets finished neighbours merge only when MergeChance says so, and only one pair. Endless lets every pair. */
+	static void TestMergeInNormalRounds()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 31);
+		if (!Round || !Car) return;
+		const TGuardValue<float> Chance(FMerged::RoundChance, 0.f);
+
+		TArray<ATowerActor*> Firsts, Seconds;
+		const auto& Sites = Round->Map().Sites;
+		for (int32 i = 0; i < Sites.Num() && Firsts.Num() < 2; ++i)
+			for (int32 j = i + 1; j < Sites.Num(); ++j)
+			{
+				if (!Sites[i].Group || Sites[i].Group != Sites[j].Group || FVector::Dist2D(Sites[i].Where, Sites[j].Where) > 2236. || Round->TowerAt(i) || Round->TowerAt(j)) continue;
+				if (!TowerFit::Fits(*Round, Sites[i], "WaterCannon") || !TowerFit::Fits(*Round, Sites[j], "Freezer")) continue;
+				if (Firsts.ContainsByPredicate([&](const ATowerActor* T) { return T->Site->Group == Sites[i].Group; })) continue;
+				Round->Xp = 100000;
+				ATowerActor* A = Round->Build(i, "WaterCannon");
+				ATowerActor* B = Round->Build(j, "Freezer");
+				if (A && B) { Firsts.Add(A); Seconds.Add(B); break; }
+			}
+		Expect(Firsts.Num() == 2, "Merge in normal rounds: found no two pairs of linked squares on the Coast");
+		if (Firsts.Num() < 2) return;
+		ATowerActor* Other = nullptr;
+		FMergeInfo Becomes;
+		FMerged::RoundChance = 100.f;
+		Expect(!MergedTowers::Offered(*Round, *Firsts[0], Other, Becomes), "Merge in normal rounds: offered before the towers are finished");
+		for (const TArray<ATowerActor*>* All : { &Firsts, &Seconds }) for (ATowerActor* T : *All) while (T->Tier[0] < 6 && T->CanUpgrade(0)) T->Upgrade(0);
+
+		FMerged::RoundChance = 0.f;
+		Expect(!MergedTowers::Offered(*Round, *Firsts[0], Other, Becomes), "Merge in normal rounds: offered although MergeChance is 0");
+		FMerged::RoundChance = 100.f;
+		Expect(MergedTowers::Offered(*Round, *Firsts[0], Other, Becomes) && Becomes.Name == "SlushieMachine", "Merge in normal rounds: not offered although MergeChance is 100");
+
+		// In about as many rounds as it says, and always the same answer for the same round.
+		FMerged::RoundChance = 25.f;
+		const int32 SeedWas = Round->RoundSeed;
+		int32 Lucky = 0;
+		for (int32 i = 0; i < 4000; ++i) { Round->RoundSeed = i * 7919 + 13; const bool bNow = MergedTowers::IsLucky(*Round); Lucky += bNow; Expect(bNow == MergedTowers::IsLucky(*Round), "Merge in normal rounds: the same round answers differently"); }
+		Expect(Lucky > 880 && Lucky < 1120, "Merge in normal rounds: 25 of 100 came out as " + std::to_string(Lucky) + " of 4000");
+		Round->RoundSeed = SeedWas;
+
+		FMerged::RoundChance = 100.f;
+		const int32 Price = MergedTowers::Price(*Round);
+		Expect(Price == FMath::RoundToInt(Round->Rule("MergeRoundXp")), "Merge in normal rounds: not the price for normal rounds");
+		Round->Xp = Price - 1;
+		Expect(!MergedTowers::Buy(*Round, *Firsts[0]), "Merge in normal rounds: merged without enough XP");
+		Round->Xp = Price;
+		Expect(MergedTowers::Buy(*Round, *Firsts[0]) && Round->Xp == 0, "Merge in normal rounds: Buy() failed or took the wrong price");
+		Round->Xp = 100000;
+		Expect(!MergedTowers::Offered(*Round, *Firsts[1], Other, Becomes) && !MergedTowers::Buy(*Round, *Firsts[1]), "Merge in normal rounds: a second pair could merge");
+		Round->bEndless = true;
+		Expect(MergedTowers::Offered(*Round, *Firsts[1], Other, Becomes), "Merge in normal rounds: endless doesn't offer the second pair");
+	}
+
 	std::string MapsFolder;
 	static void ExpectText(bool bCond, const FString& Msg) { Expect(bCond, std::string(TCHAR_TO_UTF8(*Msg))); }
 
@@ -1937,6 +1993,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "item_goat_chase_and_butt", TestGoatChaseAndButt },
 		{ "SubletShipping", TestSubletShipping },
 		{ "endless_swaps_undo_towers", TestEndlessSwapsUndoAndTowers },
+		{ "merge_in_normal_rounds", TestMergeInNormalRounds },
 		{ "LateTowerPowers", TestLateTowerPowers },
 		{ "LateWeaponPowers", TestLateWeaponPowers },
 		{ "tow_truck_counts_everybody", TestTowedCount },

@@ -66,6 +66,11 @@ VERSIONS = {
     "no-riders": ("Without the riders between the big crowds", "good", "Medium", 0, [rule("SurfOn", 0)]),
     "armor-later": ("Kitchen armor comes two waves later, from wave 17 on", "good", "Medium", 0, [armor(lambda m, w, had: had[(m, w - 2)] / had[(m, w)] if w >= 17 and had[(m, w)] else 1)]),
     "armor-fewer": ("Six of ten surfers in kitchen armor in waves 17 to 22", "good", "Medium", 0, [armor(lambda m, w, had: 0.6 if 17 <= w <= 22 else 1)]),
+    "merge": ("The good setup, and every round lets one pair of finished towers merge", "good", "Medium", 0, [rule("MergeChance", 100)]),
+    "pairs-off": ("The good setup that builds for a merged tower on purpose, but can never merge", "good", "Medium", 0, [rule("MergeChance", 0)]),
+    "pairs-on": ("The same, and every round lets one pair merge", "good", "Medium", 0, [rule("MergeChance", 100)]),
+    "pairs-off-hard": ("Builds for a merged tower on hard, but can never merge", "good", "Hard", 0, [rule("MergeChance", 0)]),
+    "pairs-on-hard": ("The same on hard, and every round lets one pair merge", "good", "Hard", 0, [rule("MergeChance", 100)]),
     "reroll": ("The good setup that also rolls for new cards and throws one thing out", "good", "Medium", 0, []),
     "average-reroll": ("An average player who also rolls for new cards and throws one thing out", "average", "Medium", 0, []),
     "armor-softer": ("Twice as much gets through kitchen armor without upgrades (ArmorLeast 0.4)", "good", "Medium", 0, [rule("ArmorLeast", 0.4)]),
@@ -73,6 +78,8 @@ VERSIONS = {
 
 # These use the two buttons on the chest's screen. The others never do, so they can be compared with counts from before there were any.
 REROLLS = ("reroll", "average-reroll")
+# These build two towers that fit side by side and finish both first.
+PAIRS = ("pairs-off", "pairs-on", "pairs-off-hard", "pairs-on-hard")
 
 
 def play(name, rounds, fresh=False):
@@ -88,7 +95,7 @@ def play(name, rounds, fresh=False):
     if not (harness.BUILD / "play").exists():
         harness.build(True)
     harness.maps()
-    env = {**os.environ, "MIX_MAPS": MAPS, "MIX_STEPS": "1", "MIX_CROWD": str(crowd), "MIX_REROLL": "1" if name in REROLLS else "0"}
+    env = {**os.environ, "MIX_MAPS": MAPS, "MIX_STEPS": "1", "MIX_CROWD": str(crowd), "MIX_REROLL": "1" if name in REROLLS else "0", "MIX_PAIRS": "1" if name in PAIRS else "0"}
     folder = runs / "mixes" / f"count-{name}"
     fp, parts = run_guard.exact_fingerprint(harness, scenario.Tables(folder=data), maps=MAPS.split(), steps=1, crowd=crowd, garage=0, data_dir=data, env=env)
     print(f"{name}: {what}. {rounds} rounds, {level}", flush=True)
@@ -108,7 +115,7 @@ def play(name, rounds, fresh=False):
         sys.exit(f"Fingerprint check failed for {name}: {e}")
     OUT.mkdir(exist_ok=True)
     # Only what the count reads: with every mix and every tower a version would be two megabytes.
-    keep = ("fingerprint", "map", "seed", "n", "difficulty", "result", "won", "wave", "seconds", "tank", "kills", "repairs", "car_share", "tank_lost_by", "car_lost_by", "tank_half_seconds", "lost")
+    keep = ("fingerprint", "map", "seed", "n", "difficulty", "result", "won", "wave", "seconds", "tank", "kills", "repairs", "car_share", "tank_lost_by", "car_lost_by", "tank_half_seconds", "lost", "pair_from", "merged_in", "merged_into")
     with (OUT / f"{name}.jsonl").open("w", encoding="utf-8") as to:
         for l in done.read_text(encoding="utf-8").splitlines():
             if l.strip():
