@@ -75,6 +75,7 @@ namespace RoundPage
 		P.Switch(TEXT("Roads under the pictures before a wave"), "RoadsShown", [] { return SRoundScreens::bRoadsShown; }, [](bool b) { SRoundScreens::bRoadsShown = b; });
 		P.Switch(TEXT("Wave sign shrinks while you drive"), "SlimSign", [] { return SRoundScreens::bSlimSign; }, [](bool b) { SRoundScreens::bSlimSign = b; });
 		P.Number(TEXT("Calls stay longer for each letter past 20"), TEXT("s"), "CallPerLetter", .01, 0, .2, 2, [] { return SRoundScreens::CallPerLetter; }, [](double V) { SRoundScreens::CallPerLetter = V; }).Starts(.05);
+		P.Number(TEXT("The waiting sign breaks a long wave line in two below this letter size"), TEXT("px"), "WaveLineTwo", 1, 0, 26, 0, [] { return SRoundScreens::WaveLineTwo; }, [](double V) { SRoundScreens::WaveLineTwo = V; }).Starts(20);
 		P.Switch(TEXT("3, 2, 1 after a pause"), NAME_None, [] { return ARoundGame::bCountDown; }, [G](bool b) { ARoundGame::bCountDown = b; if (ARoundGame* R = G()) FGameSettings::Get().Set("count", b, R->GetWorld()); }); // the same as in the settings
 		P.Action(TEXT("Start the round over"), [G] { if (ARoundGame* R = G()) R->Restart(); });
 	}, [](UWorld* W) { return Round(W) != nullptr; });
