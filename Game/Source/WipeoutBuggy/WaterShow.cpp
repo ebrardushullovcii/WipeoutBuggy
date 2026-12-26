@@ -10,6 +10,8 @@
 #include "FrameCost.h"
 #include "GameData.h"
 #include "MapActors.h"
+#include "LootField.h"
+#include "TankHats.h"
 #include "Misc/PackageName.h"
 #include "MovingWater.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -106,6 +108,7 @@ void AWaterShow::Tick(float Dt)
 	if (Serial != Round->Serial)
 	{
 		Serial = Round->Serial;
+		bOwes = bUp = false;
 		NewRound();
 		bAdopts = true;
 	}
@@ -208,18 +211,48 @@ TSharedRef<FJsonObject> AWaterShow::Picture(const ARoundGame& Game)
 	{
 		S->Keep(*O);
 		// The round is kept as soon as a wave is beaten, a moment before the show sees that. What it still has to give comes when the round goes on.
-		if (S->bUp && Game.GetPhase() == ERoundPhase::Ready && !S->Water->GetRise()->IsUp(Game.Wave() + 1, Game.WaveCount(), Game.IsEndless())) O->SetBoolField(TEXT("owes"), true);
+		const bool bJustEnded = S->bUp && Game.GetPhase() == ERoundPhase::Ready && !S->Water->GetRise()->IsUp(Game.Wave() + 1, Game.WaveCount(), Game.IsEndless());
+		if (S->bAdopts ? S->bOwes : bJustEnded)
+			O->SetBoolField(TEXT("owes"), true);
 	}
 	return O;
 }
 
-void AWaterShow::Load(const ARoundGame& Game, const TSharedPtr<FJsonObject>& From)
+void AWaterShow::Load(ARoundGame& Game, const TSharedPtr<FJsonObject>& From)
 {
 	AWaterShow* S = Get(Game.GetWorld());
-	if (!S || !S->Find() || S->Round != &Game) return;
+	if (!S || !S->Find() || S->Round != &Game)
+	{
+		// A save from a complete install may owe loot even when the show cannot run here.
+		if (!From) return;
+		const auto Count = [&From](const TCHAR* Field, double Limit)
+		{
+			double V = 0.;
+			return From->TryGetNumberField(Field, V) && FMath::IsFinite(V) ? FMath::RoundToInt32(FMath::Clamp(V, 0., Limit)) : 0;
+		};
+		if (Game.MapName() == "Redwater" && Game.Loot())
+		{
+			for (int32 N = Count(TEXT("chests"), 8.); N > 0; --N) Game.Loot()->DropAhead();
+		}
+		else if (Game.MapName() == "Coast")
+		{
+			const FStormWishes& W = AStormTide::Wish;
+			bool bDue = false;
+			int32 Pieces = Count(TEXT("popDue"), 100.);
+			if (From->TryGetBoolField(TEXT("owes"), bDue) && bDue)
+			{
+				const int32 Score = AStormTide::PointsFor(Count(TEXT("swept"), 1e6));
+				FTankHats::Cheese = FMath::Max(FTankHats::Cheese, Score);
+				if (W.bPopcorn) Pieces += FMath::RoundToInt32(Score * W.PerPoint);
+			}
+			if (Pieces > 0 && Game.Car()) Game.DropXp(Game.Car()->GetActorLocation(), Pieces * W.Worth);
+		}
+		return;
+	}
 	if (!S->bPrepared) { S->bPrepared = true; S->Prepare(); }
 	S->Serial = Game.Serial;
 	S->Now = S->Seen = Game.Crowd()->Clock();
+	S->bUp = false;
 	S->NewRound();
 	S->bAdopts = true; // the water gets its own saved state after this
 	// A round from an older version knows nothing of the shows, and that is fine.

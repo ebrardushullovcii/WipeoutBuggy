@@ -31,6 +31,7 @@
 #include "LootField.h"
 #include "MapActors.h"
 #include "MergedTowers.h"
+#include "MoveBoxes.h"
 #include "Misc/CommandLine.h"
 #include "Problems.h"
 #include "OneGame.h"
@@ -1906,6 +1907,66 @@ namespace
 		Compare("0.4 s later");
 		StepWorld(World, 1.5f);
 		Compare("1.9 s later");
+
+		// Agreement alone would let both paths paint eyes on the shirt. Isolate one frozen
+		// teammate and inspect the numbers copied into the body and accessory meshes.
+		Crowd->Clear();
+		FSurfer& Team = Crowd->Spawn("Surfer", Road, Along, 0.f, 1.f, 1.f);
+		const FViewCull& Camera = FViewCull::Current(World);
+		Team.Pos = Team.Was = Camera.Eye + Camera.Forward * 800.;
+		Team.Kit = 1;
+		Team.FrozenUntil = Crowd->Clock() + 3.;
+		Team.Clip = ESurferClip::Stuffed;
+		const auto& Basic = Crowd->Kinds[0];
+		if (!Basic.Looks.IsValidIndex(Team.Model)) { Expect(false, "the frozen teammate has no model"); return; }
+		const auto& Body = Basic.Looks[Team.Model].Pools;
+		bool SawBody[2] = {}, SawShirt[2] = {};
+		Crowd->DrawBothWays(1.f / 60.f, [&](bool bFast, int32, const FInstancePool& Pool)
+		{
+			if (!Pool.Mesh || Pool.Mesh->NumCustomDataFloats != 9) return;
+			const auto& Mesh = *Pool.Mesh;
+			for (int32 j = 0; j < Mesh.Where_.Num(); ++j)
+			{
+				if (Mesh.Where_[j].GetLocation().Z < -90000.) continue;
+				const bool bBody = &Pool == &Body[0] || &Pool == &Body[1];
+				const int32 Slot = j * 9 + 7;
+				Expect(Mesh.PerInstanceSMCustomData.IsValidIndex(Slot) && Mesh.PerInstanceSMCustomData[Slot] == (bBody ? 1.f : 0.f),
+					std::string(bFast ? "fast" : "slow") + (bBody ? " frozen body needs face 1" : " gear must receive face 0"));
+				SawBody[bFast] |= bBody;
+				if (&Pool == &Basic.Kit[0] || &Pool == &Basic.Kit[1]) SawShirt[bFast] = true;
+			}
+		});
+		Expect(SawBody[0] && SawBody[1] && SawShirt[0] && SawShirt[1], "both draws must include the frozen body and its team shirt");
+	}
+
+	static void TestMovingPropAtEdge()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 78, "moving_prop_edge");
+		if (!Round) { Expect(false, "opened Coast for the moving prop"); return; }
+		const TGuardValue<bool> Cull(FViewCull::bPropCull, true), Fast(FPropArt::bFastPath, true);
+		const TGuardValue<bool> Boxes(FMoveBoxes::bOn, false);
+		UStaticMesh* Model = NewObject<UStaticMesh>(nullptr, FName("TestFallingProp"));
+		FMoveBoxes::Rows().Add(Model->GetFName(), FMoveBoxes::FRow{ Model->GetBoundingBox(), FBox(FVector(-50.), FVector(50., 50., 4500.)) });
+		FViewCull View;
+		View.bValid = true;
+		FPropArt Art;
+		Art.Owner = Round;
+		Art.FrameView = &View;
+		auto& Piece = Art.Pieces.FindOrAdd("Falling");
+		Piece.bAsked = true;
+		Piece.Pool.Mesh = FInstancePool::Make(Round, Model, 4, false);
+		Piece.Pool.Begin();
+		// The landing point is 40 metres below the camera. The falling model crosses its view.
+		const FTransform At(FVector(1000., 0., -4000.));
+		Art.Put("Falling", At);
+		Expect(Piece.Pool.Num() == 0, "the resting model is outside the picture");
+		FMoveBoxes::bOn = true;
+		Art.Put("Falling", At);
+		Expect(Piece.Pool.Num() == 1, "the animated prop reaches the renderer even with its pivot off screen");
+		FMoveBoxes::Rows().Remove(Model->GetFName());
+		Art.End();
 	}
 
 	// ================================================================ "Your gamepad is gone": any button
@@ -2486,6 +2547,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "dance_floor_drop_called_off", TestDanceFloorDropCalledOff },
 		{ "tow_truck_gnorman_is_drawn", TestTowedGnormanIsDrawn },
 		{ "crowd_draws_the_same_both_ways", TestCrowdDrawsTheSameBothWays },
+		{ "moving_prop_at_edge", TestMovingPropAtEdge },
 		{ "no_sun_is_looked_for_once_a_second", TestNoSunIsLookedForOnceASecond },
 		{ "garage_lamps_only_on_the_moon", TestGarageLampsOnlyOnTheMoon },
 		{ "held_from_driving_leaves_the_duck", TestHeldFromDrivingLeavesTheDuck },

@@ -478,7 +478,10 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 	PutSums<FName>(News, TEXT("doneBy"), R.News.DoneBy, [](const FName& N) { return N.ToString(); });
 	O->SetObjectField(TEXT("news"), News);
 	O->SetObjectField(TEXT("surprises"), ASurprises::Picture(R));
-	O->SetObjectField(TEXT("waterShow"), AWaterShow::Picture(R));
+	const TSharedRef<FJsonObject> Show = AWaterShow::Picture(R);
+	// A second save while picking must keep the catches still waiting for the screen.
+	if (R.Chests->Incoming) Show->SetNumberField(TEXT("incoming"), R.Chests->Incoming + Whole(Show, TEXT("incoming"), 8));
+	O->SetObjectField(TEXT("waterShow"), Show);
 
 	// ---- what it pays if nobody ever comes back to it
 	const FRoundResult Pays = UProfile::Read(R, R.MapName());
@@ -698,6 +701,8 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 		}
 	}
 	R.Chests->RolledIn = Whole(O, TEXT("rolledIn"), 100000, -1, -1); R.Chests->Rolled = Whole(O, TEXT("rolled"), 1000); R.Chests->ThrownOuts = Whole(O, TEXT("thrownOuts"), 1000);
+	R.Chests->Incoming = Whole(Part(O, TEXT("waterShow")), TEXT("incoming"), 8);
+	R.Chests->Seen += R.Chests->Incoming;
 	for (const TSharedPtr<FJsonObject>& One : Parts(O, TEXT("chests")))
 	{
 		if (R.Chests->Boxes.Num() >= MostChestsRead) break;
@@ -726,6 +731,13 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 		F.To = Whole(One, TEXT("to"), Top, 1, 1); F.From = Whole(One, TEXT("from"), F.To); F.Rarity = Whole(One, TEXT("rarity"), 2);
 		R.Chests->Signs.Add(F);
 	}
+	// Older checkpoints could keep all three cards after the chosen one had landed.
+	// A live offer always starts at the carried level. Its target is strictly higher.
+	const bool bAlreadyTaken = R.Chests->Signs.ContainsByPredicate([&Load](const FOffer& F)
+	{
+		return F.To > F.From && (F.bEffect ? Load.EffectLevel(F.Name) : Load.WeaponLevel(F.Name)) == F.To;
+	});
+	if (bAlreadyTaken) R.Chests->Signs.Reset();
 	R.Chests->OpenLuck = float(Num(O, TEXT("openLuck"), -1.0, 10000.0, -1.0));
 	if (Yes(O, TEXT("asks"))) R.Chests->Open(Yes(O, TEXT("goldSigns")), R.Chests->OpenLuck); // asks again, or shows its signs
 	else if (R.Chests->Signs.Num())
@@ -737,7 +749,7 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 		R.Noise2D("LootOpen");
 	}
 	ASurprises::Load(R, Part(O, TEXT("surprises")));
-	if (Yes(O, TEXT("took"))) ASurprises::PickDone(&R); // the chest that ran away may owe another one
+	if (bAlreadyTaken || Yes(O, TEXT("took"))) ASurprises::PickDone(&R); // the chest that ran away may owe another one
 	AWaterShow::Load(R, Part(O, TEXT("waterShow")));
 	Of = &R; Serial = R.Serial; bLeft = bTravels = false;
 	return true;
