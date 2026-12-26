@@ -161,6 +161,7 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | [speed-models.md](speed-models.md) | What every model costs the graphics card, heaviest first |
 | [race-speed.md](race-speed.md) | What a race holds and costs, the switches that price each thing in it, and lighter spectators |
 | [speed-light-and-shadows.md](speed-light-and-shadows.md) | Cheaper light, shadows and picture steps: tests for the PC, one line each. Suggestions from the cloud, 24 December |
+| [move-boxes.md](move-boxes.md) | Why bosses and weapons could vanish while they jump, the boxes that keep them there, and how to measure and check them |
 | [speed-materials.md](speed-materials.md) | Which materials cost the graphics card the most in the heaviest moment: counted steps and screen shares, the one cheaper twin that's built, and the PC's runs that prove the rest |
 | [speed-nanite.md](speed-nanite.md) | What Nanite draws and what it doesn't in the two heaviest coast moments, why, and what could switch without a visible change |
 | [speed-old-maps.md](speed-old-maps.md) | What Redwater and the dam draw, counted |
