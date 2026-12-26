@@ -9,9 +9,11 @@ ON = ('Desert', 'Dam', 'Ship', 'Corn', 'Airport', 'Ski', 'Moon')
 FILES = {'surfer-desert': 'surfers/crowd-desert/surfer-desert', 'surfer-dam': 'surfers/crowd-dam/surfer-dam',
          **{f'{who}-{on}': f'more-enemies-{on}/{who}-{on}' for who in ('tower-breaker', 'small-surfer', 'kite-surfer', 'crowd-carrier') for on in ('desert', 'dam')},
          **{f'car-hunter-{on}': f'car-hunters/car-hunter-{on}' for on in ('desert', 'dam')},
-         'tough-desert': 'new-enemies/tough-desert', 'tough-dam': 'new-enemies-dam/tough-dam', 'rubber-desert': 'new-enemies/rubber', 'rubber-dam': 'new-enemies-dam/rubber-dam', 'leader-dam': 'new-enemies-dam/leader-dam',
+         'surfer-ship': 'surfers/crowd-ship/surfer-ship',
          'surfer-ski': 'surfers/crowd-ski/surfer-ski', **{f'{who}-ski': f'more-enemies-ski/{who}-ski' for who in ('tower-breaker', 'small-surfer', 'kite-surfer', 'crowd-carrier', 'car-hunter')},
-         'surfer-moon': 'map-moon/clothes/crowd/surfer-moon'}
+         'tough-desert': 'new-enemies/tough-desert', 'tough-dam': 'new-enemies-dam/tough-dam', 'rubber-desert': 'new-enemies/rubber', 'rubber-dam': 'new-enemies-dam/rubber-dam', 'leader-dam': 'new-enemies-dam/leader-dam',
+         'surfer-moon': 'map-moon/clothes/crowd/surfer-moon',
+         **{f'{who}-moon': f'map-moon/clothes/others/{who}-moon' for who in ('tower-breaker', 'small-surfer', 'kite-surfer', 'crowd-carrier', 'car-hunter')}}
 CROWD = ('Kip', 'Coco', 'Finn', 'Luna', 'Bo', 'June')
 # Kind whose bones it has: file without its place, then every look with the start of its mesh names
 KINDS = dict(Surfer=('surfer', {n: 'surfer-' + n.lower() for n in CROWD}), TowerBreaker=('tower-breaker', dict(Breaker='tower-breaker')), CarHunter=('car-hunter', dict(Hunter='car-hunter')),
