@@ -45,6 +45,8 @@ Then bring in the models with `Game\Tools\Import-Enemies.ps1`. Without them, a n
 | `EnemyDress` | The gear, and movements that only one enemy has |
 | `EnemiesPage` | The F1 page "Newer enemies" |
 | `export_enemies.py`, `bake_enemies.py`, `build_enemies.py`, `Import-Enemies.ps1` | From Blender into the game |
+| `CrowdClothes` | Which clothes the surfers, breakers, hunters, kites, carriers, small ones and these here wear on which map. A model called like the coast's with `Desert` or `Dam` behind it takes its place |
+| `clothes.py`, `export_clothes.py`, `bake_clothes.py`, `build_clothes.py`, `Import-Clothes.ps1` | The clothes, from Blender into the game |
 
 **All four** still want the tank. When the car is within their reach they hit it like everybody else, each with its own `CarDamage`.
 

@@ -1,4 +1,5 @@
 #include "Crowd.h"
+#include "CrowdClothes.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "BossMoves.h"
 #include "Endless.h"
@@ -352,6 +353,9 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 		if (!FPackageName::DoesPackageExist(Pkg)) return nullptr;
 		return Cast<UStaticMesh>(FSoftObjectPath(Pkg + TEXT(".") + AssetName).TryLoad());
 	};
+	TArray<FString> AllLooks;
+	for (const FKind& K : Kinds) AllLooks.Append(K.LookNames);
+	FCrowdClothes::Begin(Map->Name, AllLooks);
 	FRoundArt::FetchCrowd(Map->Name);
 	const bool bOnlyHere = RoundPreload::How == RoundPreload::EHow::Round;
 	for (FKind& K : Kinds) for (const FString& Name : K.LookNames)
@@ -359,9 +363,10 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 		// Some have a look for each kind of map. Those for the others keep their place in the list, but nobody loads them.
 		if (bOnlyHere && FRoundArt::IsNeverHere(Name, Map->Name, [&K](const FString& N) { return K.LookNames.Contains(N); })) { K.Looks.AddDefaulted(); continue; }
 		bool bAnyLook = false;
+		const FString Dressed = FCrowdClothes::For(Name);
 		for (int32 L = 0; L < 4; ++L)
 		{
-			UStaticMesh* M = LoadCrowdMesh(FString::Printf(TEXT("%s_%d"), *Name, L));
+			UStaticMesh* M = LoadCrowdMesh(FString::Printf(TEXT("%s_%d"), *Dressed, L));
 			if (L == 0 && !M) break;
 			if (L == 0) { K.Looks.AddDefaulted(); bAnyLook = true; }
 			if (!M) continue;
@@ -370,6 +375,7 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 			C->SetWorldPositionOffsetDisableDistance(0);
 			C->BoundsScale = 2.5f;
 			Meshes.Add(C);
+			FCrowdClothes::Keep(C, Name, L);
 			K.Looks.Last().Pools[L].Mesh = C;
 		}
 		if (bAnyLook && !FGameData::Get().Enemy(K.Name).bBoss && !K.Looks.Last().Pools[3].Mesh)
@@ -384,6 +390,7 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 				C->BoundsScale = 2.5f;
 				Meshes.Add(C);
 				ExtraShadowPools.Add(C);
+				FCrowdClothes::Keep(C, Name, 3);
 				K.Looks.Last().Pools[3].Mesh = C;
 			}
 		}
@@ -431,6 +438,7 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 		C->SetHiddenInGame(true);
 		C->SetCastHiddenShadow(true);
 		Meshes.Add(C);
+		if (!K.LookNames.IsEmpty()) FCrowdClothes::Keep(C, K.LookNames[0], L);
 		K.Shade.Mesh = C;
 	}
 	if (bShadowStandIns) SyncShadowStandIns();
