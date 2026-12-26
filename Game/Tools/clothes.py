@@ -8,6 +8,7 @@ ON = ('Desert', 'Dam', 'Ship', 'Corn', 'Airport', 'Ski', 'Moon')
 # Written file: where it is in art, without .blend
 FILES = {'surfer-desert': 'surfers/crowd-desert/surfer-desert', 'surfer-dam': 'surfers/crowd-dam/surfer-dam',
          'surfer-airport': 'surfers/crowd-airport/surfer-airport',
+         **{f'{who}-airport': f'more-enemies-airport/{who}-airport' for who in ('tower-breaker', 'small-surfer', 'kite-surfer', 'crowd-carrier', 'car-hunter')},
          **{f'{who}-{on}': f'more-enemies-{on}/{who}-{on}' for who in ('tower-breaker', 'small-surfer', 'kite-surfer', 'crowd-carrier') for on in ('desert', 'dam')},
          **{f'car-hunter-{on}': f'car-hunters/car-hunter-{on}' for on in ('desert', 'dam')},
          'surfer-ship': 'surfers/crowd-ship/surfer-ship',
