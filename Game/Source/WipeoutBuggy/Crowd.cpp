@@ -1490,6 +1490,9 @@ void ACrowd::Swing(FSurfer& S, float Dt, bool bAtCar)
 		if (bAtCar) ++Swinging;
 		static const TMap<FName, FName> Shouts = { { "SmallSurfer", "SmallAttack" }, { "TowerBreaker", "BreakerAttack" }, { "CarHunter", "GooseAttack" }, { "KiteSurfer", "KiteAttack" }, { "CrowdCarrier", "CarrierAttack" }, { "WorriedMum", "MumAttack" }, { "TireRoller", "TireTank" }, { "SurfVan", "VanRam" }, { "BoardGiant", "TinySmash" }, { "KiteCaptain", "CaptainSwoop" }, { "SharkRider", "SharkRiderBite" }, { "SurferKing", "KingAttack" } };
 		if (const FName* Shout = Shouts.Find(S.Info->Name)) Round->Noise(*Shout, S.Pos);
+		else if (S.Info->Name == "Lullaby") Round->Detail("lullaby_bonk", S.Pos, 1.f);
+		else if (S.Info->Name == "Twins") Round->Detail("twins_attack", S.Pos, 2.f, true);
+		else if (S.Info->Name == "Builder") Round->Detail("builder_swats", S.Pos, 1.f);
 		Play(S, ESurferClip::Attack, 1.f, true);
 	}
 	const float Was = S.SwingTime;

@@ -206,6 +206,7 @@ private:
 	float BounceRest = 0.f;
 	/** The parts that only one of the five newest cars has. Empty for all others. */
 	TSharedPtr<struct FNewCarLooks> NewLooks;
+	bool bFlopSound = false;
 	bool bSurfing = false;
 	/** How far the board is under the wheels, from 0 to 1, how long it has been swaying, and how high that lifts the car in cm. */
 	float Surfed = 0.f, Swing = 0.f, SurfLift = 0.f;

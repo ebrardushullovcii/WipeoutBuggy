@@ -57,7 +57,11 @@ bool FCarTrick::Press(ARoundGame& Round)
 	Left = Kind == Flop ? 3.f : Seconds * LengthScale;
 	Beat = 0.f;
 	if (New) { New->Since = 0.f; New->Whole = Left = New->Long(Left); }
-	if (Kind == Surf) { Buggy->SetSurfing(true); Round.Noise("BoardThrow", Buggy->GetActorLocation(), 1.2f); Round.Noise2D("TsunamiCheer", .5f); }
+	if (Kind == Surf)
+	{
+		Buggy->SetSurfing(true);
+		if (!Round.Detail2D("crowdsurf_up", 1.f)) { Round.Noise("BoardThrow", Buggy->GetActorLocation(), 1.2f); Round.Noise2D("TsunamiCheer", .5f); }
+	}
 	else if (Kind == Wheelie) StartWheelie(Round);
 	else if (Kind == Hammer) StartHammerThrow(Round);
 	else if (Kind == Scoop) StartDroppedScoop(Round);
@@ -66,7 +70,7 @@ bool FCarTrick::Press(ARoundGame& Round)
 	{
 		// Down, now. A little of the way forward stays.
 		Buggy->Toss(FVector(B.Velocity.X * .55, B.Velocity.Y * .55, -3400.));
-		Round.Noise("WhaleFall", Buggy->GetActorLocation(), .8f, 1.5f);
+		if (!Round.Detail2D("flop_falls", 1.f)) Round.Noise("WhaleFall", Buggy->GetActorLocation(), .8f, 1.5f);
 	}
 	return true;
 }
@@ -81,13 +85,13 @@ void FCarTrick::Stop(ARoundGame& Round)
 	else if (Kind == Scoop) StopDroppedScoop(Round);
 	else if (New) New->Stop(Round, Left > 0.f);
 	Left = 0.f;
-	if (Kind == Surf && Round.Car()) { Round.Car()->SetSurfing(false); Round.Noise("BoardCatch", Round.Car()->GetActorLocation(), 1.2f); }
+	if (Kind == Surf && Round.Car()) { Round.Car()->SetSurfing(false); if (!Round.Detail2D("crowdsurf_down", 1.f)) Round.Noise("BoardCatch", Round.Car()->GetActorLocation(), 1.2f); }
 }
 
 void FCarTrick::Advance(ARoundGame& Round, float Dt)
 {
 	if (Kind == Flop) { if (!Crater) Crater = MakeShared<FFlopCrater>(); Crater->Ask(Round); }
-	if (Crater) Crater->Advance(Dt);
+	if (Crater) Crater->Advance(Round, Dt);
 	if (!Exists()) return;
 	AdvanceLeftovers(Round, Dt);
 	if (New)
@@ -96,7 +100,12 @@ void FCarTrick::Advance(ARoundGame& Round, float Dt)
 		Every = New->Num(TEXT("TrickEvery")); Seconds = New->Num(TEXT("TrickSeconds"));
 		New->Always(Round, Dt);
 	}
-	if (!bOn) { Rest = FMath::Max(Rest - Dt, 0.f); return; }
+	if (!bOn)
+	{
+		if (Rest > 0.f && Rest <= Dt) Round.Detail2D("trick_ready", 2.f);
+		Rest = FMath::Max(Rest - Dt, 0.f);
+		return;
+	}
 	Left -= Dt;
 	ABuggyPawn* Buggy = Round.Car();
 	if (Left <= 0.f || !Buggy) { Stop(Round); return; }
@@ -150,7 +159,7 @@ void FCarTrick::Landed(ARoundGame& Round, const FBuggyLanding& L)
 	Round.Fx()->Ring(At - FVector(0, 0, 60), Reach, FLinearColor(1.f, .72f, .35f), .5f);
 	Round.Fx()->Splash(At - FVector(0, 0, 60), 2.2f);
 	Round.Car()->Shake(.9f);
-	Round.Noise("WhaleFlop", At, .9f);
+	if (!Round.Detail("flop_lands", At, .8f)) Round.Noise("WhaleFlop", At, .9f);
 	if (!Crater) Crater = MakeShared<FFlopCrater>();
 	Crater->Land(Round, At, Round.Car()->GetActorRotation().Yaw, Round.Car()->GetSize());
 }

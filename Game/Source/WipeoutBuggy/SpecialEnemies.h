@@ -86,6 +86,8 @@ public:
 	float FliesAt(const FSurfer& S, float Usual) const;
 	/** The car drives into this one with this speed in cm/s. True if that is all that happens: no damage to the car, and no slowing down. */
 	bool Rammed(FSurfer& S, const FVector2f& Speed);
+	FName NearbyLoop(const FSurfer& S, float& Tone) const;
+	bool Snores(const ATowerActor& T) const;
 	/** Sleeping towers do nothing. */
 	bool Sleeps(const ATowerActor& T) const;
 	/** False while there is no table for them, so everybody stays an ordinary surfer. */
