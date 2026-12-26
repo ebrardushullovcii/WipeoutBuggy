@@ -1,7 +1,7 @@
 import struct, tempfile, unittest, zlib
 from pathlib import Path
 
-from picture_size import add_dots, missing
+from picture_size import add_dots, missing, save_sizes
 
 
 def png(w, h, rows=None, colours=6, laced=0):
@@ -39,10 +39,18 @@ class Sizes(unittest.TestCase):
         rows = b''.join(bytes([r % 5]) + bytes((r * 7 + i * i * 3 + i) % 256 for i in range(w * 4)) for r in range(h))
         before = dots(self.of(png(w, h, rows)).read_bytes()); add_dots(self.file, self.to); after = dots(self.to.read_bytes())
         self.assertEqual((len(after[0]), len(after)), (304, 304))
-        self.assertEqual([row[1:1 + w] for row in after[1:1 + h]], before)
-        self.assertEqual(set(after[0]) | {row[0] for row in after[:-1]}, {(0, 0, 0, 0)})
-        self.assertEqual(after[-1], after[-2])
+        self.assertEqual([row[3:] for row in after[2:]], before)
+        self.assertEqual(set(after[0] + after[1]) | {dot for row in after for dot in row[:3]}, {(0, 0, 0, 0)})
         self.assertIsNone(missing(self.to))
+
+
+    def test_partial_import_keeps_other_sizes(self):
+        table = str(self.file)
+        save_sizes(table, {'boost': (816, 254), 'old': (401, 403)})
+        save_sizes(table, {'other': (301, 302), 'old': None})
+        self.assertEqual(self.file.read_text(), 'boost,816,254\nother,301,302\n')
+        save_sizes(table, {'other': (301, 302)})
+        self.assertFalse(Path(table + '.new').exists())
 
 
 if __name__ == '__main__': unittest.main()

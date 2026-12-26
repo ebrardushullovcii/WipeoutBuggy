@@ -347,6 +347,7 @@ for stage, fn in (('rivals', make_rivals), ('items', make_items), ('boxes', pain
     try:
         fn()
         EAL.save_directory('/Game/Art', only_if_is_dirty=True, recursive=True)
+        if stage == 'screens': settle()
         say('OK', stage)
     except Exception:
         ue.log_error('WB: FAILED ' + stage + '\n' + traceback.format_exc())

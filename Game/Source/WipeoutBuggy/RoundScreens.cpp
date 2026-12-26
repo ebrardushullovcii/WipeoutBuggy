@@ -691,7 +691,8 @@ void SRoundScreens::BoostBoard(const FPainter& P) const
 		const float K = 356.f / (Whole.X - 104.f), Cut = FMath::Clamp((52.f + (Whole.X - 104.f) * ShownBoost) / Whole.X, 0.f, 1.f);
 		static TSharedPtr<FSlateBrush> Part;
 		if (!Part) Part = MakeShared<FSlateBrush>(PictureToKeep(TEXT("boost-full")));
-		Part->SetUVRegion(FBox2f(FVector2f(0, 0), FVector2f(Cut, 1)));
+		static const FVector2f StartUV = PictureStart(TEXT("boost-full"));
+		Part->SetUVRegion(FBox2f(StartUV, FVector2f(FMath::Lerp(StartUV.X, 1.f, Cut), 1.f)));
 		FSlateDrawElement::MakeBox(B.Out, ++B.Layer, B.Geo.ToPaintGeometry(FVector2f(Whole.X * K * Cut, Whole.Y * K), FSlateLayoutTransform(FVector2f(-52 * K, -52 * K))), Part.Get(), ESlateDrawEffect::None, FLinearColor(1.f, 1.f, 1.f, B.Fade));
 		P.Layer = B.Layer;
 	}

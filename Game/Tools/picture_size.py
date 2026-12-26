@@ -2,9 +2,9 @@
 
 Graphics cards keep compressed pictures in blocks of 4 x 4 dots. Unreal doesn't compress a picture whose width or height isn't a multiple of 4,
 and says nothing: a gamepad of 1040 x 722 takes four times the memory because of two rows. So such a picture gets one to three rows and columns more,
-half of them on each side. Its own dots stay exactly as they are. Letting Unreal stretch it instead draws thin dark lines along every edge.
+all on the left and top. Slate draws just the original rectangle. Its own dots stay exactly as they are. Letting Unreal stretch it instead draws thin dark lines along every edge.
 """
-import struct, zlib
+import csv, os, struct, zlib
 
 MOST = .01  # A picture that would grow by more than this is small, and a small picture saves nothing worth its shift.
 
@@ -28,22 +28,17 @@ def missing(path):
 
 
 def add_dots(path, to):
-    """Writes the picture with its missing columns and rows to another file. What comes before the first dot is empty, what comes after the last one repeats it.
-
-    A PNG keeps each dot as the difference to its neighbours on the left and above, which count as 0 outside the picture. Empty dots there change nothing,
-    so none of the picture's own has to be worked out again. And a difference of 0 after the last one repeats its neighbours.
+    """Leading zeroes leave every PNG filter's neighbours unchanged, including on the first row.
+    Trailing zeroes would copy a predictor, which can smear an opaque edge into the next row.
     """
     with open(path, 'rb') as f: data = f.read()
     x, y = missing(path); parts = list(_chunks(data)); head = parts[0][1]
     w, h = struct.unpack('>II', head[:8]); dot = 4 if head[9] == 6 else 3
     raw = zlib.decompress(b''.join(d for k, d in parts if k == b'IDAT')); step = 1 + w * dot
-    left, top = x // 2, y // 2; right = x - left
-    rows = [bytes(1 + (w + x) * dot)] * top
+    rows = [bytes(1 + (w + x) * dot)] * y
     for r in range(h):
         row = raw[r * step:(r + 1) * step]
-        last = row[-dot:] if row[0] == 0 else bytes(dot)  # only this kind of row has the dots themselves
-        rows.append(row[:1] + bytes(left * dot) + row[1:] + last * right)
-    rows += [b'\x02' + bytes((w + x) * dot)] * (y - top)
+        rows.append(row[:1] + bytes(x * dot) + row[1:])
     new = lambda kind, d: struct.pack('>I', len(d)) + kind + d + struct.pack('>I', zlib.crc32(kind + d))
     out, done = [data[:8]], False
     for kind, d in parts:
@@ -53,3 +48,21 @@ def add_dots(path, to):
             d, done = zlib.compress(b''.join(rows), 6), True
         out.append(new(kind, d))
     with open(to, 'wb') as f: f.write(b''.join(out))
+
+
+def save_sizes(path, updates):
+    """Each import knows only its own pictures. Keep the other stages' sizes intact."""
+    if not updates: return
+    old = {}
+    if os.path.isfile(path):
+        with open(path, encoding='utf8', newline='') as f:
+            for name, w, h in csv.reader(f): old[name] = (int(w), int(h))
+    sizes = dict(old)
+    for name, size in updates.items():
+        if size: sizes[name] = size
+        else: sizes.pop(name, None)
+    if sizes == old: return
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path + '.new', 'w', encoding='utf8', newline='') as f:
+        csv.writer(f, lineterminator='\n').writerows((name, *sizes[name]) for name in sorted(sizes))
+    os.replace(path + '.new', path)

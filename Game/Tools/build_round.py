@@ -15,6 +15,7 @@ TEX = ue.TextureCompressionSettings
 
 ANEW = os.environ.get('WB_ANEW') == '1'
 _memo = {}
+_screen_sizes = {}
 _seen, _fresh = {}, set()  # files looked at for the first time, and what this run imported itself. settle() writes both down
 
 
@@ -58,6 +59,8 @@ def kept(key, mark):
 def settle(last=False):
     """Writes down what the imported files look like, once they are saved: those of this run, and those it saw for the first time. Runs after every stage and when the editor closes.
     last: nothing gets saved after this. What this run imported and never saved is forgotten again, so the next run imports it. Before, a stage that failed halfway left such files remembered as imported."""
+    picture_size.save_sizes(os.path.join(DATA, 'screen-sizes.csv'), _screen_sizes)
+    _screen_sizes.clear()
     new = import_memory.settle(MEMO, os.path.join(ROOT, 'Content'), _seen); _seen.clear(); _memo.clear()
     _fresh.difference_update(k[len(import_memory.MARK):] for k in new)
     if last and _fresh:
@@ -82,8 +85,10 @@ def done(key, path, recipe): remember({key: stamp(path, recipe)})
 def texture(path, dest, kind='color', max_size=0):
     name = clean_file(path); full = f'{dest}/{name}'
     recipe = ['texture 5' if kind == 'ui' else 'texture 4', kind] + ([max_size] if max_size else [])
-    more = picture_size.missing(path) if kind != 'data' else None  # numbers aren't compressed anyway
-    if more: recipe.append('whole blocks 1')
+    # Only Slate knows how to crop the padding. Materials and their UVs stay untouched.
+    screen = dest == '/Game/Art/Screens' and kind in ('ui', 'photo')
+    more = picture_size.missing(path) if screen else None
+    if more: recipe.append('whole blocks 2')
     if changed(full, path, recipe):
         file = path
         if more:
@@ -102,6 +107,10 @@ def texture(path, dest, kind='color', max_size=0):
             t.set_editor_property('never_stream', True); t.set_editor_property('filter', ue.TextureFilter.TF_NEAREST)
             t.set_editor_property('mip_gen_settings', ue.TextureMipGenSettings.TMGS_NO_MIPMAPS)
         done(full, path, recipe)
+    if screen:
+        if more:
+            with open(path, 'rb') as source: _screen_sizes[name] = struct.unpack('>II', source.read(24)[16:24])
+        else: _screen_sizes[name] = None
     return EAL.load_asset(full)
 
 
