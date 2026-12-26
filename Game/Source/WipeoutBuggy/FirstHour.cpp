@@ -2,6 +2,7 @@
 #include "FirstHour.h"
 #include "GameData.h"
 #include "MenuScreens.h"
+#include "Newcomers.h"
 #include "Profile.h"
 #include "RoundController.h"
 #include "RoundGame.h"
@@ -65,6 +66,12 @@ namespace FirstHourPage
 		P.Switch(TEXT("After a loss with several weak weapons: finish one first, once in a save that never won"), "FinishTip", [] { return FFirstHour::FinishTip(); }, [](bool b) { FFirstHour::AskedFinish = b ? 1 : 0; }).Starts(Said(TEXT("FinishTip")) > .5f ? 1 : 0).EveryCar();
 		P.Action(TEXT("The next loss like that shows it, on any save (Enter)"), [Me] { FFirstHour::bFinishNext = !FFirstHour::bFinishNext; Me->Say(FFirstHour::bFinishNext ? TEXT("Lose a round with three or more weapons and none near the top, and the page after it says so") : TEXT("The tip comes by its own rules"), 3.f); },
 			[G] { const UProfile* F = G(); return FString(FFirstHour::bFinishNext ? TEXT("yes") : TEXT("no")) + (F && F->HasSeenFinishTip() ? TEXT(", this save has seen it") : TEXT("")); });
+		// What the save has seen is kept, so a switched off line comes back where it was. These count for every save.
+		P.Switch(TEXT("A line about each enemy the first time he comes"), "NewEnemyLines", [] { return FNewcomers::bLines; }, [](bool b) { FNewcomers::bLines = b; }).Starts(1).EveryCar();
+		P.Action(TEXT("Show the next of those lines now (Enter)"), [] { FNewcomers::ShowNext(); }, [] { return FString::Printf(TEXT("this save has met %d"), FNewcomers::HowManyMet()); });
+		P.Switch(TEXT("The first chests' arrows say \"Chest\""), "ChestWord", [] { return FNewcomers::bChests; }, [](bool b) { FNewcomers::bChests = b; }).Starts(1).EveryCar();
+		P.Switch(TEXT("Without a hat, the garage says how to win one"), "HatHint", [] { return FNewcomers::bHats; }, [](bool b) { FNewcomers::bHats = b; }).Starts(1).EveryCar();
+		P.Action(TEXT("Start over with the enemies and chests this save has seen (Enter)"), [Me] { FNewcomers::ForgetAll(); Me->Say(TEXT("Every line comes once more"), 3.f); });
 		P.Number(TEXT("The result takes a press after, also for everybody else"), TEXT("s"), "ResultWait", .05, .5, 3, 2, [] { return SMenuScreens::ResultWait; }, [](double V) { SMenuScreens::ResultWait = V; }).Starts(.95).EveryCar();
 	});
 }

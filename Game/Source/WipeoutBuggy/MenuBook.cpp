@@ -1,4 +1,4 @@
-// "All upgrades": one page for everything that can be merged, leveled, built or bought, from the title and from the pause menu, and the F1 page about it.
+// "All upgrades": one page for everything that can be merged, leveled, built or bought, and for who comes, from the title and from the pause menu, and the F1 page about it.
 // Every name, number and text comes from the data, so it's right as soon as the numbers change. The marks for "you have this" come from the round that is running.
 #include "MenuScreens.h"
 
@@ -14,8 +14,10 @@
 #include "MenuTest.h"
 #include "MergedTowers.h"
 #include "NewCars.h"
+#include "Newcomers.h"
 #include "RoundController.h"
 #include "RoundGame.h"
+#include "RoundScreens.h"
 #include "TowerActor.h"
 #include "TunePanel.h"
 
@@ -23,8 +25,8 @@ using namespace Sign;
 
 namespace UpgradeBook
 {
-	enum EPart { WeaponMerges, TowerMerges, WeaponList, EffectList, TowerList, CarList, Parts };
-	const TCHAR* const PartNames[Parts] = { TEXT("Weapon merges"), TEXT("Tower merges"), TEXT("Weapons"), TEXT("Effects"), TEXT("Towers"), TEXT("Cars") };
+	enum EPart { WeaponMerges, TowerMerges, WeaponList, EffectList, TowerList, CarList, EnemyList, Parts };
+	const TCHAR* const PartNames[Parts] = { TEXT("Weapon merges"), TEXT("Tower merges"), TEXT("Weapons"), TEXT("Effects"), TEXT("Towers"), TEXT("Cars"), TEXT("Enemies") };
 
 	// What the F1 page changes
 	static bool bUnfinished = false, bMarks = true, bStartedFirst = true;
@@ -186,6 +188,7 @@ struct FUpgradeBook
 			for (const FDataRow& R : Data().Table("cars").Rows) if (const FName N(*R.Cells[0]); bUnfinished ? Data().Table("car_extras").Find(N) != nullptr : UProfile::InGame("Car", N) && !Menu.Me().IsSecret(N)) Out.Add(N);
 			Out.Append(UProfile::Parts());
 		}
+		if (Part == EnemyList) for (const bool bBoss : { false, true }) for (const FDataRow& R : Data().Table("enemies").Rows) if (const FName N(*R.Cells[0]); Data().Enemy(N).bBoss == bBoss) Out.Add(N);
 		return Out;
 	}
 	bool HasPage(int32 Part) const { return Part != TowerMerges || Merged().Num() > 0; }
@@ -648,6 +651,56 @@ struct FUpgradeBook
 		}
 	}
 
+	// ---------------------------------------------------------------- who comes
+
+	/** On every map you can play, the first wave of a normal round with this enemy. */
+	TArray<TPair<FString, int32>> ComesOn(FName Enemy) const
+	{
+		TArray<TPair<FString, int32>> Out;
+		for (const FDataRow& M : Data().Table("maps").Rows)
+		{
+			const FName Map(*M.Cells[0]);
+			if (!Menu.Me().Owns("Map", Map)) continue;
+			for (const FWaveInfo& W : Data().Waves(ARoundGame::WaveList(Map, "Normal"), Map))
+				if (W.Groups.ContainsByPredicate([Enemy](const FWaveGroup& G) { return G.Enemy == Enemy && G.Count > 0; })) { Out.Add({ M.Text("DisplayName"), W.Number }); break; }
+		}
+		return Out;
+	}
+	FName ComesFor;
+	int32 ComesAt = -1;
+	TArray<TPair<FString, int32>> Comes;
+
+	void PaintEnemies(FPainter& P)
+	{
+		const TArray<FName> All = Names(Tab);
+		constexpr int32 Across = 7;
+		const int32 Rows = FMath::DivideAndRoundUp(All.Num(), Across);
+		const float Width = (Wide - SignWide - 26.f - (Across - 1) * Gap) / Across, StepY = FMath::Min((Bottom - Top + Gap) / FMath::Max(Rows, 1), 216.f), High = StepY - Gap, Pic = FMath::Min(High - 74.f, 112.f);
+		for (int32 i = 0; i < All.Num(); ++i)
+		{
+			const FVector2f At(X0 + i % Across * (Width + Gap), Top + i / Across * StepY);
+			const FEnemyInfo& E = Data().Enemy(All[i]);
+			Tile(P, All[i], At, { Width, High }, E.bBoss ? EPlate::Red : EPlate::Navy);
+			P.Image(SRoundScreens::EnemyIcon(All[i]), At + FVector2f((Width - Pic) * .5f, 12), { Pic, Pic });
+			const bool bTwo = Measure(E.DisplayName, Font(EFont::ExtraBold, 23)).X > Width - 26.f;
+			P.Wrapped(E.DisplayName, At + FVector2f(13, Pic + (bTwo ? 13 : 25)), Width - 26.f, EFont::ExtraBold, 23, Cream, 1.f, EAlign::Center);
+		}
+		const FName N = Picked[Tab];
+		if (N.IsNone()) return;
+		const FEnemyInfo& E = Data().Enemy(N);
+		const FVector2f In = BigSign(P);
+		float Y = Header(P, In, SRoundScreens::EnemyIcon(N), E.DisplayName, FNewcomers::Tip(N), 196);
+		if (ComesFor != N || ComesAt != Menu.Me().Changes) { ComesFor = N; ComesAt = Menu.Me().Changes; Comes = ComesOn(N); }
+		if (Comes.IsEmpty()) return;
+		Y = Caption(P, { In.X, Y + 6 }, E.bBoss ? TEXT("Where and when") : TEXT("Comes from this wave on"));
+		for (const TPair<FString, int32>& One : Comes)
+		{
+			const float RightWide = P.Text(FString::Printf(TEXT("Wave %d"), One.Value), { In.X + SignWide - 60.f, Y }, EFont::Black, 28, Mustard, EAlign::Right) + 14.f;
+			Fitted(P, One.Key, { In.X, Y + 1 }, SignWide - 60.f - RightWide, EFont::Bold, 28);
+			Y += 44;
+		}
+	}
+
 	// ---------------------------------------------------------------- the page
 
 	void Paint(FPainter& P)
@@ -660,7 +713,7 @@ struct FUpgradeBook
 		const TCHAR* const Hints[Parts] = {
 			TEXT("Max both weapons and get the matching effect. A chest offers the merge."), FMerged::bAnyRound || MergedTowers::Chance() > 0.f ? TEXT("Merge two finished towers side by side.") : TEXT("In Endless, merge two finished towers side by side."),
 			TEXT("A max-level weapon learns a trick with its matching effect. No merge needed."), TEXT("Effects come from chests and make all your weapons or your car better."),
-			AEndless::SideTiers(Menu.CoversWorld() ? nullptr : Menu.Round, 2) == 6 ? TEXT("In Endless you can take both paths to 6.") : TEXT("Take one path to 6 and the other to 2."), TEXT("Garage upgrades stay forever. You buy them with garage points.") };
+			AEndless::SideTiers(Menu.CoversWorld() ? nullptr : Menu.Round, 2) == 6 ? TEXT("In Endless you can take both paths to 6.") : TEXT("Take one path to 6 and the other to 2."), TEXT("Garage upgrades stay forever. You buy them with garage points."), TEXT("Who comes for your tank, and what helps.") };
 		P.Text(Hints[Tab], { X0 + 4, 122 }, EFont::ExtraBold, 29, Cream, EAlign::Left, 4);
 
 		switch (Tab)
@@ -670,7 +723,8 @@ struct FUpgradeBook
 		case WeaponList: PaintWeapons(P); break;
 		case EffectList: PaintEffects(P); break;
 		case TowerList: PaintTowers(P); break;
-		default: PaintCars(P); break;
+		case CarList: PaintCars(P); break;
+		default: PaintEnemies(P); break;
 		}
 
 		// The same tabs as before a round
@@ -767,6 +821,8 @@ void AMenuTest::FillBook()
 		{ TEXT("tower_last"), 1.f, Pick(TowerList, TEXT("Bank")), Here(TowerList) },
 		{ TEXT("car"), 1.f, Pick(CarList, TEXT("Buggy")), Here(CarList) },
 		{ TEXT("part"), 1.f, Pick(CarList, TEXT("Tires")), Here(CarList) },
+		{ TEXT("enemy"), 1.f, Pick(EnemyList, TEXT("TowerBreaker")), Here(EnemyList) },
+		{ TEXT("enemy_boss"), 1.f, Pick(EnemyList, TEXT("SurfVan")), Here(EnemyList) },
 		{ TEXT("round_trip"), .6f, [this] { Press(EKeys::E); Press(EKeys::Q); Press(EKeys::Gamepad_RightShoulder); }, Here(WeaponMerges), false },
 		{ TEXT("all_of_it"), 1.f, [this] { bUnfinished = true; Menu->UpgradeSigns->Show(TowerMerges); }, Here(TowerMerges) },
 		{ TEXT("all_merges"), 1.f, [] {}, [this] { Menu->UpgradeSigns->Show(WeaponMerges); return Menu->UpgradeSigns->Names(WeaponMerges).Num() == FGameData::Get().Table("super_weapons").Rows.Num(); }, false },

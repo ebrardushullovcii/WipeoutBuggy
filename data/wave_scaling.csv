@@ -5,7 +5,7 @@ N03,Normal,3,1,0.4745,0.216,1.74,0,0,More of the same
 N04,Normal,4,1,0.52,0.216,1.74,1,0,Word gets around
 N05,Normal,5,1,0.6576,0.2902,1.85,0,0,First tower breakers
 N06,Normal,6,1,0.8316,0.39,1.85,1,0,More of everybody
-N07,Normal,7,2,0.9286,0.5035,1.85,0,0,A second road opens
+N07,Normal,7,2,0.9286,0.5035,1.85,0,0,None
 N08,Normal,8,2,1.037,0.65,1.85,1,0,Busy roads
 N09,Normal,9,2,1.374,0.8683,1.70,0,0,First kite surfers
 N10,Normal,10,2,1.82,1.16,1.70,1,0,"Same wind, more people"
@@ -40,7 +40,7 @@ R03,Redwater,3,1,0.5626,0.216,1.87,0,0,More of the same
 R04,Redwater,4,1,0.617,0.216,1.87,1,0,Word gets around
 R05,Redwater,5,1,0.8294,0.2902,2.41,0,0,A windy day. The first kites already
 R06,Redwater,6,1,1.115,0.39,2.41,1,0,More of everybody
-R07,Redwater,7,2,1.243,0.5131,2.40,0,0,A second road and the first tower breakers
+R07,Redwater,7,2,1.243,0.5131,2.40,0,0,The first tower breakers
 R08,Redwater,8,2,1.386,0.675,2.40,1,0,Busy roads
 R09,Redwater,9,2,1.726,0.8962,1.79,0,0,More kite surfers
 R10,Redwater,10,2,2.149,1.19,1.79,1,0,"Same wind, more people"
@@ -70,7 +70,7 @@ D03,Dam,3,1,0.3983,0.225,1.19,0,0,More of the same and the first breaker
 D04,Dam,4,1,0.437,0.225,1.19,1,0,Word gets around
 D05,Dam,5,1,0.5857,0.3052,1.63,0,0,Kites over the lake
 D06,Dam,6,1,0.785,0.414,1.63,1,0,More of everybody
-D07,Dam,7,2,0.8728,0.5422,1.47,0,0,The water drops. A second road opens
+D07,Dam,7,2,0.8728,0.5422,1.47,0,0,The water drops
 D08,Dam,8,2,0.9704,0.71,1.47,1,0,Busy roads
 D09,Dam,9,2,1.111,0.8877,1.40,0,0,More kite surfers
 D10,Dam,10,2,1.273,1.11,1.40,1,0,"Same wind, more people"
@@ -100,13 +100,13 @@ S03,Ship,3,1,0.4745,0.216,1.74,0,0,More passengers without a ticket
 S04,Ship,4,1,0.52,0.216,1.74,1,0,The gangway bends a little
 S05,Ship,5,1,0.6576,0.2902,1.85,0,0,First tower breakers
 S06,Ship,6,1,0.8316,0.39,1.85,1,0,The captain asks for tickets. Nobody has one
-S07,Ship,7,2,0.9286,0.5035,1.85,0,0,A second gangway. Nobody checks tickets there either
+S07,Ship,7,2,0.9286,0.5035,1.85,0,0,Nobody checks tickets there either
 S08,Ship,8,2,1.037,0.65,1.85,1,0,"Two gangways, twice the noise"
 S09,Ship,9,2,1.374,0.8683,1.7,0,0,Nine kids in one captain's coat
 S10,Ship,10,2,1.82,1.16,1.7,1,0,And ten more under the coat
 S11,Ship,11,2,2.296,1.288,0.89,0,0,First kite surfers
 S12,Ship,12,2,2.891,1.43,1.097,1,0,The wind is on their side
-S13,Ship,13,3,2.23,1.46,1.449,0,0,A third gangway and the first car hunters
+S13,Ship,13,3,2.23,1.46,1.449,0,0,The first car hunters
 S14,Ship,14,3,2.291,1.49,1.446,1,0,They found your car
 S15,Ship,15,3,2.363,1.525,1.218,1,0,Passengers make room on the gangway
 S16,Ship,16,3,2.434,1.56,1.668,0,0,The kite captain finally has a ship
@@ -114,7 +114,7 @@ S17,Ship,17,3,2.779,1.514,1.157,1,0,Something white on the horizon. It gets bigg
 S18,Ship,18,3,3.174,1.47,1.153,1,0,It is really close now
 S19,Ship,19,3,3.313,1.455,0.9964,1,0,The Ice Cube. We are unsinkable
 S20,Ship,20,3,3.456,1.44,0.9979,1,0,"The ice cube, from close up"
-S21,Ship,21,4,4.386,1.508,0.7651,1,0,A calmer moment and the fourth gangway
+S21,Ship,21,4,4.386,1.508,0.7651,1,0,A calmer moment
 S22,Ship,22,4,5.566,1.58,0.7641,1,0,No more calm moment
 S23,Ship,23,4,7.894,1.764,0.4409,1,0,The buffet is open
 S24,Ship,24,4,11.2,1.97,0.4406,1,0,They went back for seconds
@@ -130,7 +130,7 @@ M03,Moon,3,1,0.3983,0.225,1.573,0,0,More of the same and the first breaker
 M04,Moon,4,1,0.437,0.225,1.638,1,0,Word gets around
 M05,Moon,5,1,0.5857,0.3052,2.321,0,0,Kites over the craters
 M06,Moon,6,1,0.785,0.414,2.311,1,0,More of everybody
-M07,Moon,7,2,0.8728,0.5422,2.04,0,0,A second crater road opens
+M07,Moon,7,2,0.8728,0.5422,2.04,0,0,None
 M08,Moon,8,2,0.9704,0.71,1.472,1,0,Busy roads
 M09,Moon,9,2,1.111,0.8877,1.393,0,0,More kite surfers
 M10,Moon,10,2,1.273,1.11,1.394,1,0,"Same wind, more people"
@@ -160,7 +160,7 @@ C03,Corn,3,1,0.4745,0.216,1.74,0,0,More of the same
 C04,Corn,4,1,0.52,0.216,1.74,1,0,Word gets around
 C05,Corn,5,1,0.6576,0.2902,1.85,0,0,First tower breakers
 C06,Corn,6,1,0.8316,0.39,2.111,1,0,More of everybody
-C07,Corn,7,2,0.9286,0.5035,2.379,0,0,A second road opens
+C07,Corn,7,2,0.9286,0.5035,2.379,0,0,None
 C08,Corn,8,2,1.037,0.65,2.595,1,0,Busy roads
 C09,Corn,9,2,1.374,0.8683,3.092,0,0,First kite surfers
 C10,Corn,10,2,1.82,1.16,3.053,1,0,"Same wind, more people"
@@ -190,7 +190,7 @@ A03,Airport,3,1,0.4745,0.216,1.74,0,0,More of the same
 A04,Airport,4,1,0.52,0.216,1.74,1,0,Word gets around
 A05,Airport,5,1,0.6576,0.2902,1.85,0,0,First tower breakers
 A06,Airport,6,1,0.807,0.39,1.995,1,0,More of everybody
-A07,Airport,7,2,0.876,0.5035,2.102,0,0,A second road opens
+A07,Airport,7,2,0.876,0.5035,2.102,0,0,None
 A08,Airport,8,2,0.951,0.65,2.16,1,0,Busy roads
 A09,Airport,9,2,1.227,0.8683,2.001,0,0,First kite surfers
 A10,Airport,10,2,1.583,1.16,1.995,1,0,"Same wind, more people"
@@ -220,7 +220,7 @@ K03,Ski,3,1,0.4745,0.216,1.74,0,0,More of the same
 K04,Ski,4,1,0.52,0.216,1.74,1,0,Word gets around
 K05,Ski,5,1,0.6576,0.2902,1.85,0,0,First tower breakers
 K06,Ski,6,1,0.8316,0.39,2.088,1,0,More of everybody
-K07,Ski,7,2,0.9286,0.5035,2.297,0,0,A second road opens
+K07,Ski,7,2,0.9286,0.5035,2.297,0,0,None
 K08,Ski,8,2,1.037,0.65,2.432,1,0,Busy roads
 K09,Ski,9,2,1.374,0.8683,2.255,0,0,First kite surfers
 K10,Ski,10,2,1.82,1.16,2.255,1,0,"Same wind, more people"
@@ -246,6 +246,6 @@ K29,Ski,29,4,58.05,2.149,0.1561,2,0,Nobody stayed at home
 K30,Ski,30,4,66.13,2.08,0.1561,2,0,Final boss
 F01,First,1,1,0.433,0.216,1.53,0,0,Just drive at them
 F02,First,2,1,0.433,0.216,1.53,1,0,They brought friends
-F03,First,3,2,0.52,0.25,1.7,1,0,A second road opens
+F03,First,3,2,0.52,0.25,1.7,1,0,None
 F04,First,4,2,0.66,0.3,1.8,2,0,Kite surfers
 F05,First,5,2,1.8,0.39,1.85,2,0,The boss comes early

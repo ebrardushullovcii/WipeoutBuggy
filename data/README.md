@@ -28,6 +28,7 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `wave_scaling` | One wave: open roads, enemy health and damage, `XpMultiplier`, chests on the map |
 | `enemies`, `boss_moves`, `enemy_moves` | One enemy, one number of a boss's special move, and one number of what an enemy does besides walking and hitting. Without `enemy_moves` they all just walk and hit |
 | `boss_tips` | One boss and the line about what helps, for the screens |
+| `enemy_tips` | One enemy who is no boss, and the line for the first time he comes and for the page "Enemies". At most 80 letters, so it fits in two lines |
 | `water_tank` | One look of the tank, used from that share of health down |
 | `cars` | One car as you get it, before any upgrades |
 | `car_extras` | One car's favorite ground, tower bonus and unique trick |

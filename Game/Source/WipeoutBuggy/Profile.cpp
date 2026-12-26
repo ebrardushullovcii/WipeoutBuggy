@@ -15,6 +15,7 @@
 #include "RoundSave.h"
 #include "SaveWriter.h"
 #include "TankHats.h"
+#include "Newcomers.h"
 
 namespace
 {
@@ -683,6 +684,7 @@ void UProfile::StartFresh()
 	File->SetAside(TEXT("before-fresh-start"));
 	FRoundSave::Get().Forget();
 	FTankHats::ForgetAll();
+	FNewcomers::ForgetAll();
 	Raw = MakeShared<FJsonObject>();
 	ReadAll();
 	Save();
