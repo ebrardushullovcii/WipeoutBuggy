@@ -1,4 +1,5 @@
 #include "CarTrick.h"
+#include "FlopCrater.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
 #include "FxField.h"
@@ -85,6 +86,8 @@ void FCarTrick::Stop(ARoundGame& Round)
 
 void FCarTrick::Advance(ARoundGame& Round, float Dt)
 {
+	if (Kind == Flop && !Crater) { Crater = MakeShared<FFlopCrater>(); Crater->Ask(Round); }
+	if (Crater) Crater->Advance(Dt);
 	if (!Exists()) return;
 	AdvanceLeftovers(Round, Dt);
 	if (New)
@@ -148,7 +151,11 @@ void FCarTrick::Landed(ARoundGame& Round, const FBuggyLanding& L)
 	Round.Fx()->Splash(At - FVector(0, 0, 60), 2.2f);
 	Round.Car()->Shake(.9f);
 	Round.Noise("WhaleFlop", At, .9f);
+	if (!Crater) Crater = MakeShared<FFlopCrater>();
+	Crater->Land(Round, At, Round.Car()->GetActorRotation().Yaw, Round.Car()->GetSize());
 }
+
+bool FCarTrick::FlopLandsNow() const { return FFlopCrater::bOn && Crater && Crater->HasModel() && (Crater->IsFresh() || (bOn && Kind == Flop)); }
 
 // ---------------------------------------------------------------- the F1 menu
 

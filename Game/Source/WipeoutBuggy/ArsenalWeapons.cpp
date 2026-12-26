@@ -375,7 +375,8 @@ void AArsenal::CarLanded(float AirTime)
 	}
 	if (AirTime < 0.45f) return;
 	const float Show2 = FMath::Clamp(0.6f + High * 0.4f, 0.6f, 1.6f), Yaw = Round->Car()->GetActorRotation().Yaw;
-	Show("Footprint", "Footprint_Stomp", FTransform(OnSlope(At, Yaw), At + Skyward(6), FVector(W.Radius / 600.f)), 4.f, 1.f);
+	// A belly flop's crater lies in the same spot.
+	if (!Round->Trick.FlopLandsNow()) Show("Footprint", "Footprint_Stomp", FTransform(OnSlope(At, Yaw), At + Skyward(6), FVector(W.Radius / 600.f)), 4.f, 1.f);
 	Round->Fx()->Burst(At, 26, Show2, Dirt, Fiery, 0.6f);
 	Round->Fx()->Ring(At, W.Radius, Fiery, 0.4f);
 	Say("MeteorLand", At, FMath::Clamp(0.7f + 0.3f * High, 0.7f, 1.4f));
