@@ -226,6 +226,8 @@ struct FSurfer
 	FVector Kick = FVector::ZeroVector;
 	/** Small things they wear for a moment, by bit: see OnSurfer in CarEffects.h. */
 	uint8 Wears = 0;
+	/** The flavour of the giant ice pop he is frozen into, 0 to 2. Endless picks it, so two pops side by side differ. */
+	uint8 Pop = 0;
 	/** Sandwiches and hard hats, by bit: see SmallCrowd in SmallSurprises.h. */
 	uint8 Props = 0;
 	bool bSwinging = false;
@@ -406,9 +408,9 @@ public:
 	/** F1: the real ice pop, or the bar of ice from before it. And its flavour: 0 for each surfer's own, or 1 to 3. */
 	static inline bool bIcePop = true;
 	static inline int32 PopFlavor = 0;
-	bool HasIcePop(int32 Id) const { return bIcePop && PopSuits[FlavorOf(Id)][0].Mesh != nullptr; }
+	bool HasIcePop() const { return bIcePop && PopSuits[0][0].Mesh && PopSuits[1][0].Mesh && PopSuits[2][0].Mesh; }
 	static bool PopPose(ESurferClip Clip) { return Clip >= ESurferClip::IcePopFreeze && Clip <= ESurferClip::IcePopBump; }
-	static int32 FlavorOf(int32 Id) { return PopFlavor > 0 ? (PopFlavor - 1) % 3 : FMath::Abs(Id) % 3; }
+	static int32 FlavorOf(int32 Own) { return PopFlavor > 0 ? (PopFlavor - 1) % 3 : FMath::Abs(Own) % 3; }
 	static bool InIcePop(const FSurfer& S) { return S.Clip >= ESurferClip::IcePopFreeze && S.Clip <= ESurferClip::IcePopBump && S.Kind == 0; }
 	bool Has(const FSurfer& S, ESurferClip Clip) const { return Kind(S).Clips[(int32)Clip].bReal; }
 	/** For the merged towers, from art/big-enemy-moves/moves.json: how big a small snow globe has to be to fit around this one, and how far it stands from a small cone and from Big Phony, in metres. */

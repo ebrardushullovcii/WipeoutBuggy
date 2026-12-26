@@ -73,9 +73,10 @@ One material, `M_IcePop`, with one 2048 colour map and one 2048 roughness/metal 
 `export_weapons.py` writes `surfer-ice-pop.glb`, and `bake_reactions.py` adds the three clips after all other reactions and bakes `Pop_Tropical`, `Pop_Melon` and `Pop_Lagoon`, each with a `_Far` version from `_LOD1`. They become `/Game/Art/Crowd/Pop_*` with the paint `MI_Pop`. The game uses `_Far` from 12 m, and only the near ones cast a shadow.
 
 - **Clips:** `Freeze`, then the loop, and `Bump` once when somebody runs into him after freezing. The pop stands for 1 second, so the loop is short. F1 makes it longer.
-- **Flavour:** by the surfer, so the pop and its pieces match. Not yet: different from the nearest one.
+- **Flavour:** one of three at random, but not the one of the nearest pop that still stands. The pieces have the pop's flavour.
+- **He turns towards the camera** by up to 30° when he freezes.
 - **F1, page Endless:** the real pop or the bar of ice, the flavour, how long it stands.
-- **Not yet:** the frozen face, turning him towards the camera, and a size of its own. The paint has the colour map only, because the crowd's material has no roughness map.
+- **Not yet:** the frozen face and a size of its own. The three faces of [`surfers/faces`](../../surfers/faces) aren't in the game at all: they need a new node in the crowd's material, which every surfer and enemy uses, so they are a job of their own. The paint has the colour map only, because the crowd's material has no roughness map.
 
 **Not done:** Nobody has seen it on a real graphics card, and there are no collision shapes. In the first frames of `Freeze` the surfer is squashed flat with the ice, so start the splash effect at the same time. When a big piece rolls over on the ground, a corner can go up to 0.2 m into it. The hands move a little inside their frost cuffs.
 

@@ -18,7 +18,7 @@ namespace
 	const FName FlavorBits[3] = { "IcePopBits_Tropical", "IcePopBits_Melon", "IcePopBits_Lagoon" };
 	const ESurferClip Dances[3] = { ESurferClip::DancePoint, ESurferClip::DanceSwim, ESurferClip::DanceTwist };
 	/** The ice pop stands this long, and its bits start flying on the fifth frame of their clip. */
-	constexpr float PopFreezes = 15.f / 30.f, PopBumps = 25.f / 30.f, BitsBreak = 5.f / 30.f, BitsLast = 46.f / 30.f;
+	constexpr float PopTurns = 30.f, PopFreezes = 15.f / 30.f, PopBumps = 25.f / 30.f, BitsBreak = 5.f / 30.f, BitsLast = 46.f / 30.f;
 
 	/** Where the gold crown sits on each tower, for the path that was finished first: the part it hangs on, its place and turn inside that part in metres and the art's axes, its size, and whether the legs stay away and it hovers. Copied from art/endless/gold-crown/places.json. */
 	struct FCrownPlace { FName Tower; int32 First; FName Part; FVector At; FQuat Turn; float Size; bool bNoLegs, bHovers; };
@@ -47,9 +47,9 @@ namespace
 
 	FVector2f Flat(const FVector& V) { return FVector2f(V.X, V.Y); }
 	/** True for a surfer who gets the real ice pop from art/endless/ice-pop. Everybody else gets the bar of ice made of simple shapes. */
-	bool InRealPop(const ACrowd& C, const FSurfer& S) { return C.HasIcePop(S.Id) && S.Kind == 0 && C.Has(S, ESurferClip::IcePopFreeze) && C.Has(S, ESurferClip::IcePop); }
+	bool InRealPop(const ACrowd& C, const FSurfer& S) { return C.HasIcePop() && S.Kind == 0 && C.Has(S, ESurferClip::IcePopFreeze) && C.Has(S, ESurferClip::IcePop); }
 	/** The flavour of a show's pop and of its bits: the one the crowd draws around this surfer. */
-	int32 Flavor(int32 Who, int32 Seed) { return Who > 0 ? ACrowd::FlavorOf(Who) : ACrowd::PopFlavor > 0 ? ACrowd::PopFlavor - 1 : Seed % 3; }
+	int32 Flavor(int32 Who, int32 Seed) { return ACrowd::FlavorOf(Seed % 3); }
 	FVector Way(const FVector& From, const FVector& To) { return FVector(To.X - From.X, To.Y - From.Y, 0).GetSafeNormal(); }
 	float Eased(float T) { T = FMath::Clamp(T, 0.f, 1.f); return T * T * (3.f - 2.f * T); }
 
@@ -319,8 +319,21 @@ void AEndless::Begin(const FSpark& K)
 		Fx->Splash(A.At + FVector(0, 0, 80), 0.6f, EFxLook::Ice);
 		A.Life = bLoose ? AEndless::PopStands : 0.f;
 		A.Next = -1.f; // nobody has bumped into him yet
+		{
+			// One of three flavours, but not the one of the nearest pop that still stands.
+			const FShow* Nearest = nullptr;
+			for (const FShow& O : Shows) if (O.Kind == EReaction::Popsicle && O.Step == 0 && (!Nearest || FVector::DistSquared(O.At, A.At) < FVector::DistSquared(Nearest->At, A.At))) Nearest = &O;
+			if (Nearest && Nearest->Seed % 3 == A.Seed % 3) A.Seed += 1 + Dice.RandRange(0, 1);
+		}
 		if (bLoose)
 		{
+			S->Pop = uint8(A.Seed % 3);
+			if (InRealPop(*C, *S))
+			{
+				// From behind you see no face, so he turns towards the camera, by 30 degrees at most.
+				const APlayerController* PC = Round->GetWorld()->GetFirstPlayerController();
+				if (PC && PC->PlayerCameraManager) { const FVector To = PC->PlayerCameraManager->GetCameraLocation() - S->Pos; S->Yaw += FMath::Clamp(FMath::FindDeltaAngleDegrees(S->Yaw, FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X))), -PopTurns, PopTurns); }
+			}
 			// Not with the frozen flag: that one stops the clip and paints him blue. In the real ice pop he shivers and waves, and the crowd draws the pop around him.
 			C->Stop(*S, AEndless::PopStands + 0.3f, false, INDEX_NONE, true);
 			S->StopClip = InRealPop(*C, *S) ? ESurferClip::IcePopFreeze : ESurferClip::Idle;
