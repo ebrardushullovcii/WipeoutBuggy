@@ -207,6 +207,7 @@ def main():
     m.add_argument("--level", choices=("Easy", "Medium", "Hard"), help="only this difficulty")
     m.add_argument("--garage", type=int, default=0, help="how far the garage is in exact rounds: 0 for a new car, 1 for about 60%% of the upgrades")
     m.add_argument("--report", action="store_true", help="only counts what's there")
+    m.add_argument("--fresh", action="store_true", help="move aside old rounds from another build/fingerprint and start fresh")
     o = a.parse_args()
     try:
         if o.what == "build":
