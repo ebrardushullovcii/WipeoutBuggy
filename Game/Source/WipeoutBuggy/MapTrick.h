@@ -171,6 +171,7 @@ public:
 
 	/** From the F1 menu. */
 	void StartEvent() { Clock.StartNow(); }
+	bool EventByHand() const { return bByHand; }
 	FString EventText() const;
 	/** The first and the last lines of every map's page: start the event now, and in which wave it comes by itself. */
 	static void EventLines(FTunePage& P, UTunePanel& Panel, const TCHAR* Map);
