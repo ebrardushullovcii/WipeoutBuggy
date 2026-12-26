@@ -71,6 +71,11 @@ def test(play):
         r = subprocess.run([str(play), "problemzip", str(at)])
         if r.returncode:
             return r.returncode
+        quick = []
+        for report in (at / "Reports").glob("*.zip"):
+            with zipfile.ZipFile(report) as z:
+                quick.append(json.loads(z.read("problem.json"))["words"])
+        expect(sorted(quick) == ["1", "2", "3", "4"], f"quick reports lost or duplicated: {quick}")
         out = sorted(p.name for p in (at / "out").iterdir())
         expect(out == ["All of it.zip", "lines.txt"], f"there are other files than expected: {out}")
         with zipfile.ZipFile(at / "out/All of it.zip") as z:

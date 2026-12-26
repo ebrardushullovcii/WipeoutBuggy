@@ -4,6 +4,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "ProblemZip.h"
+#include "Problems.h"
 #include <cstdio>
 #include <string>
 
@@ -26,6 +27,15 @@ int TestProblemZip(const std::string& Place)
 	// A zip of nothing, and one that can't be written.
 	if (FProblemZip::Make(FProblemZip::FParts(), In / TEXT("out/Nothing.zip"))) { std::puts("There's a zip of nothing"); return 1; }
 	if (FProblemZip::Make(P, In / TEXT("game.log/Nowhere.zip"))) { std::puts("It says it wrote a zip where none can be"); return 1; }
+	// A regular file in place of the desktop forces every quick report into Saved/Reports.
+	FCommandLine::Set(*(FString(TEXT("-ProfileDir=\"")) + In + TEXT("\" -ReportTo=\"") + In + TEXT("/game.log\"")));
+	TArray<FString> Folders;
+	for (int32 i = 1; i <= 4; ++i) Folders.Add(FProblems::Report(nullptr, TEXT("Problem"), FString::FromInt(i)));
+	for (const FString& Folder : Folders)
+	{
+		bool bElsewhere = false;
+		if (FProblemZip::ForFriend(Folder, bElsewhere).IsEmpty() || !bElsewhere) { std::puts("A quick report did not reach the fallback folder"); return 1; }
+	}
 	// Line by line, so the script can say which one went wrong.
 	FString Lines;
 	FFileHelper::LoadFileToString(Lines, *(In / TEXT("lines.txt")));

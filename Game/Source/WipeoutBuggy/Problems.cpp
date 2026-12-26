@@ -166,8 +166,9 @@ FString FProblems::Report(UWorld* W, const FString& What, const FString& Said)
 	const ARoundGame* R = Round(W);
 	const UPlayLog* Log = UPlayLog::Get(W);
 	const FDateTime Time = FDateTime::Now();
-	FString To = UPlayLog::Folder(TEXT("Problems")) / Time.ToString(TEXT("%Y-%m-%d_%H%M%S"));
-	if (IFileManager::Get().DirectoryExists(*To)) To += TEXT("b");
+	const FString Base = UPlayLog::Folder(TEXT("Problems")) / Time.ToString(TEXT("%Y-%m-%d_%H%M%S"));
+	FString To = Base;
+	for (int32 i = 2; IFileManager::Get().DirectoryExists(*To); ++i) To = FString::Printf(TEXT("%sb%06d"), *Base, i);
 
 	const TSharedRef<FJsonObject> O = MakeShared<FJsonObject>();
 	O->SetNumberField(TEXT("format"), 1); O->SetStringField(TEXT("when"), Time.ToString(TEXT("%Y-%m-%d %H:%M:%S"))); O->SetStringField(TEXT("version"), UPlayLog::GameVersion());
