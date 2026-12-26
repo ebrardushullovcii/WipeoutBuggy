@@ -298,6 +298,9 @@ public:
 	void TowerOut(ATowerActor& T);
 	FVector2f SourceOf(const FDamageFrom& From) const;
 	void Noise(FName Sound, const FVector& At, float Volume = 1.f, float Pitch = 1.f);
+	/** Nearby effects share a pause across the wave. A false result lets a borrowed sound take over on older installs. */
+	bool Detail(FName Family, const FVector& At, float Gap, bool bVoice = false, float Pitch = 1.f);
+	bool Detail2D(FName Family, float Gap);
 	void Noise2D(FName Sound, float Volume = 1.f);
 	class USoundBoard* GetSounds() const;
 
@@ -339,6 +342,7 @@ public:
 	ATowerActor* TowerAt(int32 Site) const;
 	int32 TowerBeside(int32 Road, float Along) const;
 	int32 Seed() const { return RoundSeed; }
+	const FRandomStream& Luck() const { return Dice; }
 	ERoundPhase GetPhase() const { return Phase; }
 	bool IsBuilding() const { return bBuilding; }
 	bool IsOver() const { return Phase == ERoundPhase::Won || Phase == ERoundPhase::Lost; }
@@ -398,7 +402,7 @@ private:
 	friend class FDustin; // sucks in all stars at once
 	/** The list of waves this round uses, however the switch in F1 stands now. */
 	FName PlayedMode = Mode;
-	struct FGroup { double At; FName Enemy; int32 Count; int32 Road; float EscortDelay = 0.f; };
+	struct FGroup { double At; FName Enemy; int32 Count; int32 Road; float EscortDelay = 0.f; int32 TurnedFrom = INDEX_NONE; };
 	void Fight(float Dt);
 	void ReleaseEscort();
 	void DriveIntoSurfers(float Dt);
@@ -409,6 +413,7 @@ private:
 	void TowersHelpCar(float Dt);
 	void MoveTornadoes(float Dt);
 	TArray<FName> Kinds;
+	bool bFanGrounded = false;
 	double ChargedUntil = 0, FlyUntil = 0, FlyReady = 0;
 	float ChargeRate = 0, FlyDamage = 1;
 	int32 LaunchedBy = INDEX_NONE;

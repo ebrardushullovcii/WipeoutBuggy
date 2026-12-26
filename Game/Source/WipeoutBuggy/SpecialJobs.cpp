@@ -93,10 +93,14 @@ bool FSpecialEnemies::MoveThrower(FSurfer& S, FJob& J, float Dt, const FVector2f
 	if (J.Phase == 1)
 	{
 		if (CarBeside(S)) return false;
-		if (J.Shown == Take && Now >= J.ShownAt + Seconds(S, Take, 0.f)) Show(J, Aim);
+		if (J.Shown == Take && Now >= J.ShownAt + Seconds(S, Take, 0.f))
+		{
+			Show(J, Aim);
+			Round->Detail("melon_aims", S.Pos, 6.f, true);
+		}
 		if (Now < J.Next || IsRobbed(J)) return Wait(S, ToTank, Away, Dt);
 		J.Next = Now + S.Info->AttackSeconds;
-		J.bAtCar = Car && Round->GapToCar(S.Pos) < Num("MelonCarRange") * 100.f && FMath::FRand() < Num("MelonCarChance");
+		J.bAtCar = Car && Round->GapToCar(S.Pos) < Num("MelonCarRange") * 100.f && Crowd->Luck().FRand() < Num("MelonCarChance");
 		J.Timer = 0.f;
 		Enter(J, 2, ThrowName);
 	}
@@ -108,7 +112,7 @@ bool FSpecialEnemies::MoveThrower(FSurfer& S, FJob& J, float Dt, const FVector2f
 	{
 		// Now and then he dances instead of taking aim. Both take about as long.
 		const float Dance = Seconds(S, Cheer, 0.f);
-		if (!J.bAtCar && Dance > 0.f && FMath::FRand() < 0.25f && Now + Dance < J.Next + 0.4) { Enter(J, 3, Cheer); Round->Noise("MelonCheer", S.Pos); } else Enter(J, 1, Aim);
+		if (!J.bAtCar && Dance > 0.f && Crowd->Luck().FRand() < 0.25f && Now + Dance < J.Next + 0.4) { Enter(J, 3, Cheer); Round->Noise("MelonCheer", S.Pos); } else Enter(J, 1, Aim);
 	}
 	else if (J.Phase == 3 && Now >= J.Since + Seconds(S, Cheer, 0.f)) Enter(J, 1, Aim);
 	return true;
@@ -185,6 +189,7 @@ void FSpecialEnemies::TakeOffWashed()
 		FSurfer* S = Crowd->Find(It->Key, true);
 		if (!S) { It.RemoveCurrent(); continue; }
 		if (!S->bWashed) continue;
+		if (It->Value == 1) Round->Detail("tough_off_small", S->Pos, .5f);
 		// It floats away, and what it was good for goes with it.
 		S->Health = FMath::Min(S->Health, S->MaxHealth);
 		Round->FoamPuff(S->Pos + FVector(0, 0, 120), 0.8f);
@@ -213,7 +218,7 @@ bool FSpecialEnemies::MoveHelper(FSurfer& S, FJob& J, float Dt, const FVector2f&
 			else J.Next = Now + 0.5;
 		}
 		// Everybody gets a clean face too, whether they want it or not.
-		else if (bAtTank && S.Clip == ESurferClip::Idle && Dress->Move(S.Info->Name, Spit) && S.Kind && FMath::FRand() < Dt * 0.15f) { Enter(J, 2, Spit); Round->Noise("MumSpit", S.Pos); }
+		else if (bAtTank && S.Clip == ESurferClip::Idle && Dress->Move(S.Info->Name, Spit) && S.Kind && Crowd->Luck().FRand() < Dt * 0.15f) { Enter(J, 2, Spit); Round->Noise("MumSpit", S.Pos); }
 		if (!J.Phase) return false;
 	}
 	if (J.Phase == 1)
@@ -461,6 +466,11 @@ bool FSpecialEnemies::CanSleep(const ATowerActor& T) const
 bool FSpecialEnemies::Sleeps(const ATowerActor& T) const
 {
 	if (Crowd && Crowd->Fresh.Quiets(T)) return true; // packed into a suitcase, or its ears still ring
+	return Snores(T);
+}
+
+bool FSpecialEnemies::Snores(const ATowerActor& T) const
+{
 	const double Now = Crowd ? Crowd->Clock() : 0;
 	const ATowerActor* Whole = Round ? MergedTowers::Whole(*Round, T) : nullptr;
 	return Naps.ContainsByPredicate([&](const FNap& N) { return (N.Who.Get() == &T || (Whole && N.Who.Get() == Whole)) && Now < N.Until; });

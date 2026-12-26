@@ -12,6 +12,7 @@
 #include "Framework/Application/SlateApplication.h"
 #include "GameSettings.h"
 #include "HAL/FileManager.h"
+#include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 #include "Modules/ModuleManager.h"
@@ -66,11 +67,40 @@ namespace Sign
 		TSharedPtr<FSlateBrush> Brush = MakeShared<FSlateBrush>();
 		TSharedPtr<FStreamableHandle> Coming;
 		FSoftObjectPath Path;
-		FVector2f Size = FVector2f(64, 64);
+		FVector2f Size = FVector2f(64, 64), FirstUV = FVector2f::ZeroVector;
 		bool bExists = false, bSized = false, bKeep = false;
 	};
 	static TMap<FString, FLoaded> Pictures;
 	static bool bPreloadedAll = false;
+
+	/** The importer adds up to three columns on the left and rows at the top for BC7.
+	 * Layout, nine-slice cuts and map coordinates all refer to the original picture. */
+	static void SetPictureSize(FLoaded& L, const FString& Name, int32 Width, int32 Height)
+	{
+		static const TMap<FString, FIntPoint> Originals = []
+		{
+			TMap<FString, FIntPoint> Sizes;
+			const FString File = FPaths::ProjectContentDir() / TEXT("Data/screen-sizes.csv");
+			TArray<FString> Rows;
+			if (FPaths::FileExists(File) && FFileHelper::LoadFileToStringArray(Rows, *File))
+				for (const FString& Row : Rows)
+				{
+					TArray<FString> Fields;
+					if (Row.ParseIntoArray(Fields, TEXT(","), false) == 3)
+						Sizes.Add(Fields[0], FIntPoint(FCString::Atoi(*Fields[1]), FCString::Atoi(*Fields[2])));
+				}
+			return Sizes;
+		}();
+		L.bSized = true;
+		L.Size = FVector2f(Width, Height);
+		L.FirstUV = FVector2f::ZeroVector;
+		const FIntPoint* Src = Originals.Find(Name);
+		if (!Src || Src->X <= 0 || Src->Y <= 0 || Width % 4 || Height % 4) return;
+		const int32 Left = Width - Src->X, Top = Height - Src->Y;
+		if (Left < 0 || Left > 3 || Top < 0 || Top > 3) return; // older or replaced texture
+		L.Size = FVector2f(Src->X, Src->Y);
+		L.FirstUV = FVector2f(float(Left) / Width, float(Top) / Height);
+	}
 
 	static FLoaded& Entry(const FString& Name, bool bQuiet)
 	{
@@ -104,9 +134,9 @@ namespace Sign
 		L.Texture.Reset(T); L.Coming.Reset();
 		// The size of the file. The texture itself may still be getting ready and say something else.
 		const FIntPoint Real = T->GetImportedSize();
-		L.Size = Real.X > 0 ? FVector2f(Real.X, Real.Y) : FVector2f(T->GetSizeX(), T->GetSizeY());
-		L.bSized = true;
+		SetPictureSize(L, Name, Real.X > 0 ? Real.X : T->GetSizeX(), Real.Y > 0 ? Real.Y : T->GetSizeY());
 		*L.Brush = FSlateImageBrush(T, FVector2f(L.Size));
+		if (L.FirstUV != FVector2f::ZeroVector) L.Brush->SetUVRegion(FBox2f(L.FirstUV, FVector2f(1, 1)));
 		return L;
 	}
 
@@ -167,6 +197,7 @@ namespace Sign
 	bool HasPicture(const FString& Name) { return !Name.IsEmpty() && Entry(Name, true).bExists; }
 	const FSlateBrush* Picture(const FString& Name) { return Find(Name).Brush.Get(); }
 	const FSlateBrush& PictureToKeep(const FString& Name) { FLoaded& L = Find(Name, false, true); L.bKeep = true; return *L.Brush; }
+	FVector2f PictureStart(const FString& Name) { return Find(Name, false, true).FirstUV; }
 	FVector2f PictureSize(const FString& Name)
 	{
 		FLoaded& L = Find(Name);
@@ -177,7 +208,7 @@ namespace Sign
 		if (const IAssetRegistry* Registry = IAssetRegistry::Get())
 			if (Registry->GetAssetByObjectPath(L.Path).GetTagValue(TEXT("Dimensions"), Text) && Text.Split(TEXT("x"), &X, &Y) && FCString::Atoi(*X) > 0 && FCString::Atoi(*Y) > 0)
 			{
-				L.Size = FVector2f(FCString::Atoi(*X), FCString::Atoi(*Y)); L.bSized = true;
+				SetPictureSize(L, Name, FCString::Atoi(*X), FCString::Atoi(*Y));
 				return L.Size;
 			}
 		return Find(Name, false, true).Size;
@@ -321,6 +352,7 @@ namespace Sign
 		constexpr float Cut = 0.26f;
 		if (!P[0])
 		{
+			const FVector2f Origin = PictureStart(Names[(int32)Kind]), Span = FVector2f(1, 1) - Origin;
 			const float U[4] = { 0.f, Cut, 1.f - Cut, 1.f };
 			for (int32 i = 0; i < 9; ++i)
 			{
@@ -329,7 +361,7 @@ namespace Sign
 				FVector2f A(U[i % 3], U[i / 3]), B(U[i % 3 + 1], U[i / 3 + 1]);
 				if (bSlim && i % 3 == 1) { A.X = 0.495f; B.X = 0.505f; }
 				if (bLow && i / 3 == 1) { A.Y = 0.495f; B.Y = 0.505f; }
-				P[i]->SetUVRegion(FBox2f(A, B));
+				P[i]->SetUVRegion(FBox2f(Origin + A * Span, Origin + B * Span));
 			}
 		}
 		const FVector2f Whole = PictureSize(Names[(int32)Kind]) * 0.5f, Corner = Whole * Cut;

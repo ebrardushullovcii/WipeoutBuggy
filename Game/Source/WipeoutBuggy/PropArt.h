@@ -32,7 +32,11 @@ public:
 	FPropArt& operator=(const FPropArt&) = delete;
 	~FPropArt();
 	/** Reads the list. The models then load in the background, so nothing has to stop the game when it shows up for the first time. */
-	void Setup(AActor* InOwner, const TCHAR* File = TEXT("props.json"));
+	void Setup(AActor* InOwner, const TCHAR* File = TEXT("props.json"), bool bInWhenAsked = false);
+	/** Whether there is such a list. A new map can bring one of its own, pieces-<Map>.json, and one for its hats, hats-<Map>.json. See docs/map-pieces.md. */
+	static bool Exists(const FString& File);
+	/** A prepared model. Put() can draw it without loading anything. */
+	bool IsHere(FName Piece) const { const FPiece* P = FindPiece(Piece); return P && P->Pool.Mesh != nullptr; }
 	bool Has(FName Piece) const { return FindPiece(Piece) != nullptr; }
 	/** Optional replacements need their package as well as their entry in the list. */
 	bool HasModel(FName Piece) const
@@ -94,6 +98,8 @@ private:
 		FBox CachedBox = FBox(ForceInit);
 		FVector CachedCenter = FVector::ZeroVector;
 		FVector CachedExtent = FVector::ZeroVector;
+		bool bMeasured = false;
+		void CacheBounds(const UStaticMesh* Model);
 		bool bShadow = true, bPackaged = false, bAsked = false, bActive = false, bBlends = false, bAllClipsStatic = false, bEverMoved = false;
 	};
 	FPiece* FindPiece(FName Piece);
@@ -112,6 +118,8 @@ private:
 	TWeakObjectPtr<AActor> OwnerAlive;
 	TSharedPtr<struct FStreamableHandle> Loading;
 	bool bRegistered = false;
+	/** Nothing comes by itself, only the pieces that somebody Needs. For the hats, where one of many is worn. */
+	bool bWhenAsked = false;
 	bool bAllowShadows = true;
 	bool bLastHideEmpty = true;
 };

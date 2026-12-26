@@ -54,6 +54,7 @@ What's decided and what's a suggestion stands at the top of each one.
 | [storm-tide.md](storm-tide.md) | The coast's big event |
 | [the-drop.md](the-drop.md) | Redwater's big event |
 | [more-surprises.md](more-surprises.md) | Small jokes and places for the maps we have, with [models](more-surprises/models.md) |
+| [map-pieces.md](map-pieces.md) | How each new map brings its own models and tank hats, without touching what the maps share |
 | [surprises-code.md](surprises-code.md) | How the runaway chest, the tank's hats and Dustin the XP vacuum work |
 | [small-surprises-code.md](small-surprises-code.md) | How to put the six small surprises of waves 5 and 13 into the game. Never compiled yet |
 | [small-surprises-new-maps.md](small-surprises-new-maps.md) | The ten small surprises of the five new maps: how each plays in the code, what was tried, their numbers, how to import their models |
@@ -145,7 +146,7 @@ How to put finished code into the game, and what was checked. Most of it was wri
 |---|---|
 | [testing-the-game.md](testing-the-game.md) | Which automatic tests the game has, and which are missing. Research, only partly built |
 | [promises.md](promises.md) | Audit of every Ready tower, upgrade path, merged tower, weapon, evolution and item against its player-facing text, with seeded harness scenarios |
-| [other-computers.md](other-computers.md) | What makes the game start and run on computers that aren't the owner's, and how to test it |
+| [other-computers.md](other-computers.md) | What makes the game start and run on computers that aren't the owner's, how to test it, and the commands that find late shaders and measure graphics memory |
 | [version-check.md](version-check.md) | How `Build.ps1` stops a failed test from replacing the desktop version |
 | [random-mixes.md](random-mixes.md) | Ranking every weapon and effect at once in the simulation. It only measures |
 | [speed-test.md](speed-test.md) | The fixed speed test: five heavy moments, always the same |

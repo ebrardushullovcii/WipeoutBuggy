@@ -7,7 +7,8 @@ class UStaticMesh;
 
 /**
  * The basic surfers, breakers, hunters, kites, carriers, small ones, the rubber surfer, the leader and the tough ones' gear dress for the map: desert clothes in Redwater,
- * dam clothes at the Dam, and the coast's everywhere else. The clothes from Tools/build_clothes.py are the coast's model names with Desert or Dam behind them.
+ * dam clothes at the Dam, and so on: the coast's model names with Desert, Dam, Ship, Corn, Airport, Ski or Moon behind them. A map whose clothes aren't imported wears the coast's.
+ * A boss who comes back halfway in new clothes works the same way: King0Moon is King0 on the moon. He has a switch of his own.
  *
  * Each of them sits on the same bones and takes the place of the coast's model in the same group, so no map draws more groups than before. Without the art everybody wears the coast's, and so does whoever has only half an outfit.
  */
@@ -17,9 +18,12 @@ public:
 	/** Works live (F1 > Newer enemies). */
 	static inline bool bOn = true;
 	static void Set(bool bDress);
+	/** The same for the bosses who come back in new clothes (F1 > Newer enemies). */
+	static inline bool bBosses = true;
+	static void SetBosses(bool bDress);
 
-	/** Forgets the last map. Before anybody is loaded, with the names of all looks the crowd's list knows. */
-	static void Begin(FName Map, const TArray<FString>& Looks);
+	/** Forgets the last map. Before anybody is loaded, with the names of all looks the crowd's list knows, and which of them are bosses. */
+	static void Begin(FName Map, const TArray<FString>& Looks, const TArray<FString>& Bosses);
 	/** The model somebody shows on this map, for the coast's name without the _0 to _3 for how far away it is. */
 	static FString For(const FString& Name);
 	/** These are clothes from here, and not a look with a place of its own in the crowd's list. */
@@ -32,8 +36,10 @@ public:
 private:
 	/** The coast's name for clothes from here. Empty for everything else. */
 	static FString OwnerOf(const FString& Name);
+	/** Puts what counts now on everybody who is there. */
+	static void Change();
 	struct FWorn { TWeakObjectPtr<UInstancedStaticMeshComponent> Group; FString Name; int32 Level = 0; };
 	static inline TArray<FWorn> Worn;
-	static inline TSet<FString> Known;
+	static inline TSet<FString> Known, BossLooks;
 	static inline FString Ending;
 };

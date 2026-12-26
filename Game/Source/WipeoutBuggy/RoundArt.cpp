@@ -20,6 +20,7 @@
 #include "RaceGameMode.h"
 #include "RoundGame.h"
 #include "RoundPreload.h"
+#include "ShaderPrep.h"
 #include "SignKit.h"
 #include "SolidPaint.h"
 #include "SpeedSwitches.h"
@@ -45,6 +46,8 @@ namespace
 	TWeakObjectPtr<UWorld> RoundWorld; // not "In": Visual Studio stops when a name out here hides an engine function's own
 	FTSTicker::FDelegateHandle Ticking;
 	double Began = 0.0;
+	/** So many of Mine have told FShaderPrep what they brought. */
+	int32 Told = 0;
 	/**
 	 * What is listed and not asked for yet, the more urgent list first. Unreal can't take back a file that it has been asked for,
 	 * and a level that opens has to finish all of them before it starts. A race that opened a second after the coast finished
@@ -58,6 +61,9 @@ namespace
 	int32 WaitHow = 0;
 	/** Whether the merged towers have been asked for. Without endless mode there are none, and they are heavy. */
 	bool bMerges = false;
+	/** In a normal round one pair can merge at most, so only that one is asked for, as soon as both are finished. */
+	bool bOneMerge = false;
+	double NextMergeLook = 0.0;
 	/** The same for the big cards at the end of a round. */
 	bool bCards = false;
 
@@ -110,6 +116,14 @@ namespace
 		}
 	}
 
+	/** What has arrived since the last time can show up from now on, so its shaders are wanted. */
+	void WantShaders()
+	{
+		TArray<UObject*> Loaded, Some;
+		for (; Told < Mine.Num() && Mine[Told]->HasLoadCompleted(); ++Told) { Some.Reset(); Mine[Told]->GetLoadedAssets(Some); Loaded.Append(Some); }
+		if (Loaded.Num()) FShaderPrep::Want(Loaded);
+	}
+
 	bool AreHere() { return Sooner.IsEmpty() && Later.IsEmpty() && !Mine.ContainsByPredicate([](const FHandle& H) { return !H->HasLoadCompleted(); }); }
 
 	void ForgetSounds() { Heard.Reset(); Unasked.Reset(); HeardOf = 0; }
@@ -143,6 +157,7 @@ namespace
 		// By place in the list, because a file that arrives can ask for more.
 		for (TArray<FHandle>* List : { &Mine, &Heard }) for (int32 i = 0; i < List->Num(); ++i) if (const FHandle H = (*List)[i]; !H->HasLoadCompleted()) H->WaitUntilComplete();
 		if (WaitHow == 1) Later.Insert(MoveTemp(Screens), 0);
+		WantShaders();
 		if (Files) UE_LOG(LogTemp, Display, TEXT("Round art: waited %.0f ms for %d files before the round"), (FPlatformTime::Seconds() - From) * 1000.0, Files);
 	}
 
@@ -181,6 +196,24 @@ namespace
 		Ask(List, FStreamableManager::DefaultAsyncLoadPriority);
 	}
 
+	void AskOneMerge(const ARoundGame& Round)
+	{
+		const double Now = FPlatformTime::Seconds();
+		if (Now < NextMergeLook) return;
+		NextMergeLook = Now + 0.5;
+		ATowerActor* Other = nullptr;
+		FMergeInfo Becomes;
+		const TObjectPtr<ATowerActor>* One = Round.AllTowers().FindByPredicate([&](const ATowerActor* T) { return T && MergedTowers::Offered(Round, *T, Other, Becomes); });
+		if (!One) return;
+		bOneMerge = true;
+		TArray<FString> Parts;
+		FMergedArt::ArtOf({ Becomes.Name }, Parts);
+		FList List;
+		for (const FString& P : Parts) List.Add(P);
+		List.Add(TEXT("Art/Towers/Bases"), TEXT("TowerBase_") + Round.MapName().ToString() + TEXT("Wide"));
+		Ask(List, FStreamableManager::DefaultAsyncLoadPriority);
+	}
+
 	bool Tick(float)
 	{
 		if (!For.IsValid())
@@ -188,16 +221,19 @@ namespace
 			// The level is gone, and its pools with it. What it held stays until the next round has its own. A race lets go of all of it.
 			Pools.Reset(); Sooner.Reset(); Later.Reset();
 			const UWorld* World = GWorld;
-			if ((Mine.Num() || Last.Num()) && World && World->IsGameWorld() && World->HasBegunPlay() && World->GetAuthGameMode<ARaceGameMode>()) { Mine.Reset(); Last.Reset(); Crowd.Reset(); ForgetSounds(); Sign::LetGo(); }
+			if ((Mine.Num() || Last.Num()) && World && World->IsGameWorld() && World->HasBegunPlay() && World->GetAuthGameMode<ARaceGameMode>()) { Mine.Reset(); Told = 0; Last.Reset(); Crowd.Reset(); ForgetSounds(); Sign::LetGo(); }
 			return true;
 		}
 		AskSounds(FPlatformTime::Seconds() + FRoundArt::PoolMs / 1000.0);
 		Feed();
 		if (!bMerges && (For->IsEndless() || FMerged::bAnyRound)) AskMerges(*For);
+		else if (!bMerges && !bOneMerge && MergedTowers::IsLucky(*For)) AskOneMerge(*For);
 		if (!bCards && For->IsOver()) { bCards = true; AskScreens(&IsCard); }
+		WantShaders();
 		if (!AreHere()) return true;
 		if (Last.Num()) Last.Reset();
-		const double Until = FPlatformTime::Seconds() + FRoundArt::PoolMs / 1000.0;
+		// While the loading screen is up nobody sees a long picture, and the pools ask for their shaders.
+		const double Until = FPlatformTime::Seconds() + (FShaderPrep::Waits() ? 0.02 : FRoundArt::PoolMs / 1000.0);
 		while (Pools.Num() && FPlatformTime::Seconds() < Until)
 		{
 			const FPoolLeft P = Pools.Pop(EAllowShrinking::No);
@@ -308,6 +344,8 @@ bool FRoundArt::Soon(FPropArt& Art, FName Piece, const FString& Mesh, const UWor
 	return true;
 }
 
+int32 FRoundArt::PoolsLeft() { return For.IsValid() && AreHere() ? Pools.Num() : 0; }
+
 int32 FRoundArt::Left()
 {
 	int32 N = Pools.Num() + Unasked.Num() + Sooner.Num() + Later.Num();
@@ -337,7 +375,7 @@ void FRoundArt::FetchCrowd(FName Map)
 		if (Name.Len() < 3 || Name.StartsWith(TEXT("T_")) || Name.StartsWith(TEXT("M_")) || Name.StartsWith(TEXT("MI_")) || Name[Name.Len() - 2] != '_' || !FChar::IsDigit(Name[Name.Len() - 1])) continue;
 		const FString Level = Name.Right(2), Who = Name.LeftChop(2);
 		// Who wears the coast's clothes doesn't need the map's own, and the other way round.
-		if (FCrowdClothes::IsLeftOut(Who)) continue;
+		if (FCrowdClothes::IsLeftOut(Who) || FCrowdClothes::For(Who) != Who) continue;
 		if (!IsNeverHere(Who, Map, [&](const FString& N) { return Known.Contains(N + Level) && !FCrowdClothes::IsLeftOut(N); })) List.Add(TEXT("Art/Crowd"), Name);
 	}
 	if (List.Paths.IsEmpty()) return;
@@ -359,11 +397,11 @@ void FRoundArt::Merging(const ARoundGame& Round, FName Merged)
 
 void FRoundArt::Start(ARoundGame& Round)
 {
-	if (RoundPreload::How != RoundPreload::EHow::Round) { Mine.Reset(); Last.Reset(); Crowd.Reset(); Pools.Reset(); Sooner.Reset(); Later.Reset(); ForgetSounds(); return; }
+	if (RoundPreload::How != RoundPreload::EHow::Round) { Mine.Reset(); Told = 0; Last.Reset(); Crowd.Reset(); Pools.Reset(); Sooner.Reset(); Later.Reset(); ForgetSounds(); return; }
 	if (!Ticking.IsValid()) Ticking = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateStatic(&Tick));
 	// Again on the same level: keep what is here until the new list is complete, because most of it is the same.
-	Last.Append(MoveTemp(Mine)); Mine.Reset(); Pools.Reset(); Sooner.Reset(); Later.Reset();
-	bMerges = bCards = false;
+	Last.Append(MoveTemp(Mine)); Mine.Reset(); Told = 0; Pools.Reset(); Sooner.Reset(); Later.Reset();
+	bMerges = bOneMerge = bCards = false; NextMergeLook = 0.0;
 	For = &Round; Began = FPlatformTime::Seconds(); LastCount = 0;
 	if (RoundWorld.Get() != Round.GetWorld()) { Sign::LetGo(); RoundWorld = Round.GetWorld(); } // those that this round shows too are still held by the last one's list
 	const FString Map = Round.MapName().ToString();

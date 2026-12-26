@@ -16,7 +16,7 @@ namespace
 	{
 		if (FInstancePool::OnlyModel == 0 || !Model || Model->GetNumLODs() < 2) return 0;
 		const FString Path = Model->GetPathName();
-		return Path.StartsWith(TEXT("/Game/Art/Props/")) || Path.StartsWith(TEXT("/Game/Art/Crowd/")) || Path.StartsWith(TEXT("/Game/Art/Items/")) ? FMath::Min(FInstancePool::OnlyModel, Model->GetNumLODs()) : 0;
+		return Path.StartsWith(TEXT("/Game/Art/Props/")) || Path.StartsWith(TEXT("/Game/Art/Crowd/")) || Path.StartsWith(TEXT("/Game/Art/Items/")) || Path.StartsWith(TEXT("/Game/Art/Pieces/")) ? FMath::Min(FInstancePool::OnlyModel, Model->GetNumLODs()) : 0;
 	}
 }
 

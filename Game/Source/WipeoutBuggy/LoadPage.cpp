@@ -7,6 +7,7 @@
 #include "RoundGame.h"
 #include "RoundPreload.h"
 #include "Settle.h"
+#include "ShaderPrep.h"
 #include "SoundBoard.h"
 #include "SpeedSwitches.h"
 #include "TuneMenu.h"
@@ -36,9 +37,16 @@ namespace LoadPage
 		P.Switch(TEXT("The car, its weapons and the view get their sharp pictures behind the loading screen, not after it"), "FirstLookOn", [] { return FFirstLook::bOn; }, [](bool b) { FFirstLook::bOn = b; }).EveryCar();
 		P.Number(TEXT("The loading screen waits for them at most"), TEXT(" s"), "FirstLookMost", .25, 0, 5, 2, [] { return double(FFirstLook::MostSeconds); }, [](double V) { FFirstLook::MostSeconds = float(V); }).EveryCar();
 
+		P.Switch(TEXT("The loading screen stays until the graphics card has all shaders, and a race waits for them too"), "ShaderPrepOn", [] { return FShaderPrep::bOn; }, [](bool b) { FShaderPrep::bOn = b; }).EveryCar();
+		P.Number(TEXT("But never longer than"), TEXT(" s"), "ShaderPrepMost", 5, 0, 120, 0, [] { return double(FShaderPrep::MostSeconds); }, [](double V) { FShaderPrep::MostSeconds = float(V); }).EveryCar();
+
 		const auto Show = [&P](const TCHAR* Name, const TCHAR* Unit, int32 Digits, TFunction<double()> Get) { P.Number(Name, Unit, NAME_None, 1, 0, 1e6, Digits, MoveTemp(Get), [](double) {}).OnlyShown(); };
 		Show(TEXT("This level opened in"), TEXT(" s"), 1, [] { return FLoadBook::Now().Open / 1000.0; });
 		Show(TEXT("The loading screen stayed for so long after that"), TEXT(" s"), 2, [] { return double(FSettle::LastSeconds); });
+		Show(TEXT("Before that it waited for shaders for"), TEXT(" s"), 2, [] { return double(FShaderPrep::LastSeconds); });
+		Show(TEXT("The most shaders on their way at once"), TEXT(""), 0, [] { return double(FShaderPrep::LastMost); });
+		Show(TEXT("Shaders on their way now"), TEXT(""), 0, [] { return double(FShaderPrep::Left()); });
+		Show(TEXT("Shaders that held up a picture by over 20 ms since then"), TEXT(""), 0, [] { return double(FShaderPrep::Late()); });
 		Show(TEXT("The longest picture behind it"), TEXT(" ms"), 0, [] { return double(FSettle::LastLongest); });
 		Show(TEXT("The sharp pictures took so long behind it"), TEXT(" ms"), 0, [] { return double(FFirstLook::LastMs); });
 		Show(TEXT("Pictures that were still on their way when it stopped waiting"), TEXT(""), 0, [] { return double(FFirstLook::LastLeft); });

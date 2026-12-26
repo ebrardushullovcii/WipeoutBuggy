@@ -5,6 +5,8 @@
 #include "GameSettings.h"
 #include "RaceController.h"
 #include "RoundController.h"
+#include "RoundGame.h"
+#include "SoundBoard.h"
 #include "Animation/AnimSequence.h"
 #include "Camera/CameraComponent.h"
 #include "Components/BoxComponent.h"
@@ -481,6 +483,7 @@ void ABuggyPawn::ResetState()
 	Touched.Reset(); CamBlock.Reset(); Troubles.Reset(); Caught = PutBack::FTroubles();
 	CamKick = CamDuck = 0.f; CamCeiling = 1e9f;
 	Size = WantSize;
+	bFlopSound = false;
 	bSurfing = false; Surfed = Swing = SurfLift = 0.f;
 	WantNose = NoseUp = StuntTurn = Rears = 0.f;
 	SmokeDebt = DustDebt = FlameDebt = 0.f;
@@ -534,7 +537,13 @@ void ABuggyPawn::HandleLanding(const FBuggyLanding& L)
 		const float Power = FMath::Clamp(L.Impact / 14.f, 0.f, 1.f);
 		CamKick = FMath::Max(CamKick, Power);
 		if (L.Impact > 6.f) JawSpeed = 60.f + 260.f * Power; // the truck's bumper drops open
-		if (Sound->HasVoice()) Sound->Cue(FCarVoice::Land, 0.25f + Power * 0.75f); else Sound->Thump = 0.25f + Power * 0.75f;
+		const ARoundController* Player = Cast<ARoundController>(GetController());
+		const ARoundGame* Match = Player ? Player->GetRound() : nullptr;
+		bFlopSound = USoundBoard::bDetails && Match && Match->Trick.Flopping() && Match->GetSounds() && Match->GetSounds()->IsThere("flop_lands");
+		if (!bFlopSound)
+		{
+			if (Sound->HasVoice()) Sound->Cue(FCarVoice::Land, 0.25f + Power * 0.75f); else Sound->Thump = 0.25f + Power * 0.75f;
+		}
 		for (const FBuggyWheelState& W : State.Wheels) if (W.bGrounded) Burst(W.Contact, W.Ground, 5 + Power * 14, Power);
 	}
 
@@ -983,7 +992,19 @@ void ABuggyPawn::MoveParts(float Dt)
 	else if (WeightUp > 0.f)
 	{
 		WeightSpeed += 1100.f * Dt; WeightUp -= WeightSpeed * Dt;
-		if (WeightUp <= 0.f) { WeightUp = 0.f; if (WeightSpeed > 90.f && State.AirTime <= 0.f) { if (Sound->HasVoice()) Sound->Cue(FCarVoice::Weight, FMath::Clamp(WeightSpeed / 160.f, 0.25f, 1.f)); else Sound->Thump = 0.55f; CamKick = FMath::Max(CamKick, 0.35f); } }
+		if (WeightUp <= 0.f)
+		{
+			WeightUp = 0.f;
+			if (WeightSpeed > 90.f && State.AirTime <= 0.f)
+			{
+				if (!bFlopSound)
+				{
+					if (Sound->HasVoice()) Sound->Cue(FCarVoice::Weight, FMath::Clamp(WeightSpeed / 160.f, 0.25f, 1.f)); else Sound->Thump = 0.55f;
+				}
+				CamKick = FMath::Max(CamKick, 0.35f);
+			}
+			bFlopSound = false;
+		}
 	}
 	JawSpeed += (-JawOpen * 190.f - JawSpeed * 9.f) * Dt;
 	JawOpen = FMath::Clamp(JawOpen + JawSpeed * Dt, 0.f, 16.f);

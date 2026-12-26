@@ -1,4 +1,4 @@
-"""Writes the crowd's clothes for the desert and the dam as GLB: blender -b --factory-startup -P export_clothes.py -- <art folder> <output folder> [only these files]
+"""Writes the crowd's clothes for every map that has some as GLB: blender -b --factory-startup -P export_clothes.py -- <art folder> <output folder> [only these files]
 
 Everybody keeps the bones and the clips of the coast, so only the meshes and their picture come along. bake_clothes.py turns them into the crowd's plain meshes.
 """
@@ -12,7 +12,9 @@ os.makedirs(out, exist_ok=True)
 sys.argv = sys.argv[:sys.argv.index('--')]
 for name, file in FILES.items():
     if only and name not in only: continue
-    path = os.path.join(art, file + '.blend'); dst = os.path.join(out, name + '.glb'); chest = os.path.join(art, 'new-enemies', 'leader-chest.blend')
+    path = os.path.join(art, file + '.blend')
+    if not os.path.exists(path): print('CLOTHES missing', name); continue
+    dst = os.path.join(out, name + '.glb'); chest = os.path.join(art, 'new-enemies', 'leader-chest.blend')
     if os.path.exists(dst) and os.path.getmtime(dst) > max(os.path.getmtime(p) for p in (path, os.path.abspath(__file__), chest)): continue
     bpy.ops.wm.open_mainfile(filepath=path, load_ui=False)
     if name == 'leader-dam':

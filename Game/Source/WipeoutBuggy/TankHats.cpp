@@ -58,6 +58,7 @@ namespace HatBox
 			H.Name = R.Name("Name"); H.Map = R.Name("Map"); H.Goal = R.Name("Goal"); H.Foe = R.Name("Foe");
 			H.DisplayName = R.Text("DisplayName"); H.What = R.Text("What"); H.Icon = R.Text("Icon");
 			H.Amount = R.Int("Amount"); H.bReady = R.Flag("Ready");
+			H.Piece = FName(*(TEXT("Hat_") + H.Name.ToString()));
 			Kinds.Add(H);
 		}
 	}
@@ -134,8 +135,11 @@ FName FTankHats::Shown()
 
 void FTankHats::Reset()
 {
+	// The models stay from round to round, or each one would leave its pools behind.
+	TMap<FName, TSharedPtr<FPropArt>> Kept = MoveTemp(OwnArt);
 	*this = FTankHats();
-	Fresh.Reset(); Bumped = Queued = Cheese = 0;
+	OwnArt = MoveTemp(Kept);
+	Fresh.Reset(); More.Reset(); Bumped = Queued = Cheese = 0;
 	RescuesWas = FWhistler::Rescues;
 	HatBox::Read(); // so an edited table counts from the next round on
 }
@@ -164,13 +168,14 @@ int32 FTankHats::Count(const ARoundGame& Game, const FHatInfo& H) const
 	if (H.Goal == "Queue") return Queued;
 	if (H.Goal == "CheesePoints") return Cheese;
 	if (H.Goal == "CactusHug") return Game.Arms()->Load.EffectLevel("CactusHug");
-	return 0;
+	return More.FindRef(H.Goal);
 }
 
 bool FTankHats::IsDone(const ARoundGame& Game, const FHatInfo& H) const
 {
 	const bool bWon = Game.GetPhase() == ERoundPhase::Won;
-	if (H.Goal == "Flips" || H.Goal == "Tumbleweeds" || H.Goal == "Plughole" || H.Goal == "Queue" || H.Goal == "CheesePoints") return Count(Game, H) >= H.Amount;
+	const bool bNeedsWin = H.Goal == "CleanTank" || H.Goal == "CactusHug" || H.Goal == "Boss" || H.Goal == "BossInOneCar";
+	if (!bNeedsWin) return H.Amount > 0 && Count(Game, H) >= H.Amount;
 	if (!bWon || Game.WaveCount() < HatBox::RealRound) return false;
 	if (H.Goal == "CleanTank") return !bEarlyHit;
 	if (H.Goal == "CactusHug") return Count(Game, H) >= H.Amount;
@@ -230,6 +235,9 @@ void FTankHats::Save(FJsonObject& Into) const
 	Into.SetNumberField(TEXT("queued"), Queued);
 	Into.SetNumberField(TEXT("cheese"), Cheese);
 	Into.SetBoolField(TEXT("earlyHit"), bEarlyHit);
+	const TSharedRef<FJsonObject> Counts = MakeShared<FJsonObject>();
+	for (const TPair<FName, int32>& M : More) Counts->SetNumberField(M.Key.ToString(), M.Value);
+	Into.SetObjectField(TEXT("more"), Counts);
 	Into.SetBoolField(TEXT("rescued"), bRescued);
 }
 
@@ -240,6 +248,9 @@ void FTankHats::Load(const FJsonObject& O)
 	if (O.TryGetNumberField(TEXT("spat"), V) && FMath::IsFinite(V)) Spat = FMath::RoundToInt32(FMath::Clamp(V, 0.0, 1e6));
 	if (O.TryGetNumberField(TEXT("queued"), V) && FMath::IsFinite(V)) Queued = FMath::RoundToInt32(FMath::Clamp(V, 0.0, 1e6));
 	if (O.TryGetNumberField(TEXT("cheese"), V) && FMath::IsFinite(V)) Cheese = FMath::RoundToInt32(FMath::Clamp(V, 0.0, 10.0));
+	const TSharedPtr<FJsonObject>* Counts = nullptr;
+	if (O.TryGetObjectField(TEXT("more"), Counts))
+		for (const FHatInfo& H : All()) if (!H.Goal.IsNone() && (*Counts)->TryGetNumberField(H.Goal.ToString(), V) && FMath::IsFinite(V)) More.Add(H.Goal, FMath::RoundToInt32(FMath::Clamp(V, 0.0, 1e6)));
 	O.TryGetBoolField(TEXT("earlyHit"), bEarlyHit);
 	O.TryGetBoolField(TEXT("rescued"), bRescued);
 }
@@ -263,13 +274,58 @@ FTransform FTankHats::Rest(ARoundGame& Game, EPlace At) const
 	return Out;
 }
 
+void FTankHats::Prepare(ARoundGame& Game, bool bOpening)
+{
+	if (!Game.Arms()) return;
+	const FName Wanted = Shown(), Equipped = Worn(), Map = Game.MapName();
+	for (const FHatInfo& H : All())
+	{
+		if (H.Name != Wanted && H.Name != Equipped && !(bOpening && H.Map == Map && H.bReady)) continue;
+		if (Game.Arms()->Art().Has(H.Piece)) continue;
+		TSharedPtr<FPropArt>& Own = OwnArt.FindOrAdd(H.Map);
+		if (!Own)
+		{
+			Own = MakeShared<FPropArt>();
+			const FString File = FString::Printf(TEXT("hats-%s.json"), *H.Map.ToString());
+			if (FPropArt::Exists(File)) Own->Setup(&Game, *File, true);
+		}
+		if (Own->HasModel(H.Piece) && !Own->IsHere(H.Piece)) Own->Prewarm(H.Piece);
+	}
+	LastHat = NAME_None;
+	LastArt = nullptr;
+}
+
+FPropArt* FTankHats::ArtFor(FPropArt& Weapons, const FHatInfo& H) const
+{
+	if (Weapons.Has(H.Piece)) return &Weapons;
+	const TSharedPtr<FPropArt>* Own = OwnArt.Find(H.Map);
+	return Own && (*Own)->IsHere(H.Piece) ? Own->Get() : nullptr;
+}
+
+bool FTankHats::Available(ARoundGame& Game, const FHatInfo& H) const
+{
+	return Game.Arms() && ArtFor(Game.Arms()->Art(), H);
+}
+
 void FTankHats::Draw(ARoundGame& Game, FPropArt& Art)
 {
-	const ATankActor* Tank = Game.Tank();
 	const FName Hat = Shown();
-	const FName Piece(*(TEXT("Hat_") + Hat.ToString()));
-	if (!bShow || !Tank || Hat.IsNone() || !Art.Has(Piece)) { bNew = true; return; }
+	if (LastHat != Hat)
+	{
+		LastHat = Hat;
+		const FHatInfo* H = Hat.IsNone() ? nullptr : Find(Hat);
+		LastPiece = H ? H->Piece : NAME_None;
+		LastArt = H ? ArtFor(Art, *H) : nullptr;
+	}
+	// Empty the previous hat's pool too, including on a restart or when switching to no hat.
+	for (const TPair<FName, TSharedPtr<FPropArt>>& O : OwnArt) O.Value->Begin();
+	if (bShow && Game.Tank() && LastArt) Wear(Game, *LastArt, LastPiece); else bNew = true;
+	for (const TPair<FName, TSharedPtr<FPropArt>>& O : OwnArt) O.Value->End();
+}
 
+void FTankHats::Wear(ARoundGame& Game, FPropArt& Art, FName Piece)
+{
+	const ATankActor* Tank = Game.Tank();
 	const double Clock = Game.Crowd()->Clock();
 	const float Dt = FMath::Clamp(float(Clock - Seen), 0.f, 0.1f);
 	Seen = Clock;

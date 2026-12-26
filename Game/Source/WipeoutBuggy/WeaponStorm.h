@@ -81,7 +81,7 @@ public:
 				if (S.bBye) continue;
 				S.bBye = true;
 				Say(Style().End, S.At);
-				for (int32& Id : S.Caught) { if (FSurfer* V = Id ? Who(Id) : nullptr) Release(*V, FMath::VRand().GetSafeNormal2D() * 700. + Skyward(600)); Id = 0; }
+				for (int32& Id : S.Caught) { if (FSurfer* V = Id ? Who(Id) : nullptr) Release(*V, Dice().VRand().GetSafeNormal2D() * 700. + Skyward(600)); Id = 0; }
 				continue;
 			}
 			Hunt(k, Dt);

@@ -1,7 +1,9 @@
 #include "CrowdFast.h"
 #include "Async/ParallelFor.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Crowd.h"
+#include "CrowdWorkers.h"
 #include "DamFinale.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
@@ -14,7 +16,185 @@
 #include "WeaponClear.h"
 #include "WeaponMapShow.h"
 
-void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRing, bool bHasCar, const FVector& CarAt, bool bHasChains, bool bHasNorbert, TArray<FSepItem>& Scratch, TArray<FVector2f>& OutAway, TArray<uint8>& OutSerial)
+namespace CrowdSpacing
+{
+	using FItem = FCrowdFast::FSepItem;
+	constexpr uint8 Active = 1, Flying = 2, Boss = 4, NeedsPush = 8, Dead = 16, GridChanged = 32;
+
+	static FItem Read(const FSurfer& S, float HalfRoom)
+	{
+		uint8 Flags = 0;
+		if (ACrowd::IsFoe(S)) Flags |= Active;
+		if (S.Info->bFlies) Flags |= Flying;
+		if (S.Info->bBoss) Flags |= Boss;
+		if (S.bDead) Flags |= Dead;
+		return { float(S.Pos.X), float(S.Pos.Y), HalfRoom, S.Id, Flags };
+	}
+
+	static void AddPush(const FItem& Me, const FItem& Other, float& SumX, float& SumY)
+	{
+		const float MeX = Me.X, MeY = Me.Y;
+		const int32 MeId = Me.Id;
+		const float DX = MeX - Other.X;
+		const float DY = MeY - Other.Y;
+		const float Room = Me.HalfRoom + Other.HalfRoom;
+		const float D2 = DX * DX + DY * DY;
+		if (D2 >= Room * Room) return;
+		if (D2 < 1.f)
+		{
+			const float FX = float((int64(MeId) * 7919) % 13 - 6);
+			const float FY = float((int64(MeId) * 104729) % 13 - 6);
+			const float F2 = FX * FX + FY * FY;
+			if (F2 > UE_SMALL_NUMBER)
+			{
+				const float Scale = (1.f - FMath::Sqrt(D2) / Room) * FMath::InvSqrt(F2);
+				SumX += FX * Scale;
+				SumY += FY * Scale;
+			}
+			return;
+		}
+		const float L = FMath::Sqrt(D2);
+		const float Scale = (1.f - L / Room) / L;
+		SumX += DX * Scale;
+		SumY += DY * Scale;
+	}
+
+	// The grid always visits neighbours in the same order. Leave the sum unclamped until bosses join in.
+	static FVector2f SumNearby(const FItem& Me, const FItem* ItemsPtr, int32 Count, float MaxHalfRoom, const FCrowdCells<300>& CellGrid)
+	{
+		const float QueryR = Me.HalfRoom + MaxHalfRoom;
+		const float R2Pad = (QueryR + 1.f) * (QueryR + 1.f);
+		const float MeX = Me.X, MeY = Me.Y;
+		const int32 MeId = Me.Id;
+		const uint8 MeFlyBit = Me.Flags & Flying;
+		float SumX = 0.f, SumY = 0.f;
+		const int32 X0 = FCrowdCells<300>::Of(MeX - QueryR);
+		const int32 X1 = FCrowdCells<300>::Of(MeX + QueryR);
+		const int32 Y0 = FCrowdCells<300>::Of(MeY - QueryR);
+		const int32 Y1 = FCrowdCells<300>::Of(MeY + QueryR);
+		constexpr float CellStep = FCrowdCells<300>::Step;
+		for (int32 cx = X0; cx <= X1; ++cx)
+		{
+			const float EdgeX = FMath::Max(cx * CellStep - MeX, FMath::Max(MeX - (cx + 1) * CellStep, 0.f));
+			const float Rem = R2Pad - EdgeX * EdgeX;
+			if (Rem < 0.f) continue;
+			for (int32 cy = Y0; cy <= Y1; ++cy)
+			{
+				const float EdgeY = FMath::Max(cy * CellStep - MeY, FMath::Max(MeY - (cy + 1) * CellStep, 0.f));
+				if (EdgeY * EdgeY > Rem) continue;
+				CellGrid.In(cx, cy, [&](int32 OtherIdx)
+				{
+					if (OtherIdx >= Count) return;
+					const FItem& Other = ItemsPtr[OtherIdx];
+					if ((Other.Flags & (Active | Boss)) != Active || Other.Id == MeId || (Other.Flags & Flying) != MeFlyBit) return;
+					AddPush(Me, Other, SumX, SumY);
+				});
+			}
+		}
+
+		return FVector2f(SumX, SumY);
+	}
+}
+
+void FCrowdFast::PrepareSpacing(ACrowd& Crowd, float Personal)
+{
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_Crowd_Snapshot);
+	++StatJobs;
+	FSpacing Copy;
+	Copy.MaxHalfRoom = Personal * 0.5f;
+	Copy.Items.Reserve(Crowd.Surfers.Num());
+	for (const FSurfer& S : Crowd.Surfers)
+	{
+		const float HalfRoom = Personal * 0.5f * Crowd.Kind(S).Wide;
+		Copy.Items.Add(CrowdSpacing::Read(S, HalfRoom));
+		if (!S.bDead && !S.Info->bBoss) Copy.MaxHalfRoom = FMath::Max(Copy.MaxHalfRoom, HalfRoom);
+	}
+	Crowd.SpacingWork = UE::Tasks::Launch(TEXT("Prepare crowd spacing"), [Data = MoveTemp(Copy)]() mutable
+	{
+		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Crowd_PrepareSpacing);
+		Data.Calculate();
+		return MoveTemp(Data);
+	});
+}
+
+void FCrowdFast::FSpacing::Calculate()
+{
+	const auto Take = [this](int32 i, FVector2f& At)
+	{
+		At = FVector2f(Items[i].X, Items[i].Y);
+		return !(Items[i].Flags & CrowdSpacing::Dead);
+	};
+	Cells.Fill(Items.Num(), Take);
+	WideCells.Fill(Items.Num(), Take);
+	Redo.SetNumZeroed(Items.Num());
+	Sums.SetNumUninitialized(Items.Num());
+	for (int32 i = 0; i < Items.Num(); ++i)
+	{
+		const FSepItem& Me = Items[i];
+		if (Me.Flags & (CrowdSpacing::Dead | CrowdSpacing::Boss)) Redo[i] = 1;
+		else Sums[i] = CrowdSpacing::SumNearby(Me, Items.GetData(), Items.Num(), MaxHalfRoom, Cells);
+	}
+}
+
+bool FCrowdFast::FSpacing::TakeGrids(ACrowd& Crowd)
+{
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_Crowd_CheckGrids);
+	bUsedGrids = Items.Num() == Crowd.Surfers.Num();
+	const int32 Common = FMath::Min(Items.Num(), Crowd.Surfers.Num());
+	for (int32 i = 0; i < Common; ++i)
+	{
+		FSepItem& Was = Items[i];
+		const FSurfer& S = Crowd.Surfers[i];
+		if (S.bDead == bool(Was.Flags & CrowdSpacing::Dead) &&
+			(S.bDead || (Was.X == float(S.Pos.X) && Was.Y == float(S.Pos.Y)))) continue;
+		// Special enemies can move again between the grid fill and the separation snapshot.
+		Was.Flags |= CrowdSpacing::GridChanged;
+		bUsedGrids = false;
+	}
+	for (int32 i = Common; i < Items.Num(); ++i) Items[i].Flags |= CrowdSpacing::GridChanged;
+	if (bUsedGrids)
+	{
+		Swap(Cells, Crowd.Cells);
+		Swap(WideCells, Crowd.WideCells);
+	}
+	return bUsedGrids;
+}
+
+bool FCrowdFast::FSpacing::CheckNeighbours(const ACrowd& Crowd, const TArray<FSepItem>& Live)
+{
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_Crowd_CheckNeighbours);
+	using namespace CrowdSpacing;
+	// An unchanged ordinary surfer can only lose or gain a push within the sum of the two radii.
+	// Look in the original grid at BOTH locations, so a teleport also wakes the neighbours left behind.
+	const auto& Original = bUsedGrids ? Crowd.Cells : Cells;
+	// Bound the repair work even if a whole packed group got pushed at once.
+	int32 VisitsLeft = Items.Num();
+	const auto Invalidate = [&](const FSepItem& Changed)
+	{
+		if ((Changed.Flags & (Active | Boss)) != Active) return;
+		const float R = Changed.HalfRoom + MaxHalfRoom + 1.f;
+		const int32 X1 = Original.Of(Changed.X + R), Y1 = Original.Of(Changed.Y + R);
+		for (int32 x = Original.Of(Changed.X - R); x <= X1; ++x)
+			for (int32 y = Original.Of(Changed.Y - R); y <= Y1; ++y)
+				Original.In(x, y, [this, &VisitsLeft](int32 Other) { Redo[Other] = 1; --VisitsLeft; });
+	};
+	for (int32 i = 0; i < FMath::Max(Items.Num(), Live.Num()); ++i)
+	{
+		if (VisitsLeft <= 0) return false;
+		if (!Items.IsValidIndex(i)) { Invalidate(Live[i]); continue; }
+		const FSepItem& Was = Items[i];
+		if (!Live.IsValidIndex(i)) { Invalidate(Was); continue; }
+		const FSepItem& Now = Live[i];
+		if (Was.Id == Now.Id && Was.X == Now.X && Was.Y == Now.Y && Was.HalfRoom == Now.HalfRoom
+			&& Was.Flags == (Now.Flags & ~NeedsPush)) continue;
+		Redo[i] = 1;
+		Invalidate(Was);
+		Invalidate(Now);
+	}
+	return true;
+}
+
+void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRing, bool bHasCar, const FVector& CarAt, bool bHasChains, bool bHasNorbert, TArray<FSepItem>& Scratch, TArray<FVector2f>& OutAway, TArray<uint8>& OutSerial, FSpacing* Prepared)
 {
 	const int32 Count = Crowd.Surfers.Num();
 	Scratch.SetNumUninitialized(Count, EAllowShrinking::No);
@@ -31,25 +211,18 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRi
 	{
 		const FSurfer& S = SurferPtr[Idx];
 		FSepItem& Item = Scratch[Idx];
-		Item.X = (float)S.Pos.X;
-		Item.Y = (float)S.Pos.Y;
-		Item.HalfRoom = HalfPersonal * KindPtr[S.Kind].Wide;
-		Item.Id = S.Id;
-		uint8 Flags = 0;
-		if (!S.bDead && !S.bOurs && !S.bUnder) Flags |= 1;
-		if (S.Info->bFlies) Flags |= 2;
-		if (S.Info->bBoss) Flags |= 4;
+		Item = CrowdSpacing::Read(S, HalfPersonal * KindPtr[S.Kind].Wide);
 		if (!S.bDead
 			&& S.Mood != ESurferMood::Fly && S.Mood != ESurferMood::Cheer && S.Mood != ESurferMood::Held
 			&& S.Mood != ESurferMood::Ride && S.Mood != ESurferMood::Slide && S.Mood != ESurferMood::GetUp
 			&& CrowdNow >= S.StopUntil && !(S.Info->bBoss && CrowdNow < S.StaggerUntil))
 		{
-			Flags |= 8;
+			Item.Flags |= CrowdSpacing::NeedsPush;
 		}
-		Item.Flags = Flags;
 	}
 
 	const float MaxHalfRoom = HalfPersonal * Crowd.Widest;
+	if (Prepared && (Prepared->MaxHalfRoom != MaxHalfRoom || !Prepared->CheckNeighbours(Crowd, Scratch))) Prepared = nullptr;
 	const FCrowdCells<300>& CellGrid = Crowd.Cells;
 	const TArray<int32>& BossList = Crowd.Bosses;
 	const FSepItem* ItemsPtr = Scratch.GetData();
@@ -89,79 +262,22 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRi
 	const FFightBeat* BeatPtr = Crowd.Round ? &Crowd.Round->Beat : nullptr;
 	static const FName ChainSurferName("ChainSurfer");
 
-	ParallelFor(Count, [&](int32 Idx)
+	Crowd.Workers.Run(TEXT("WB_Crowd_StepWorkers"), Count, FCrowdWorkers::Step, [&](int32 Idx)
 	{
-		// Step 1: separation push computed solely from the pre-move snapshot ItemsPtr.
 		const FSepItem& Me = ItemsPtr[Idx];
 		FVector2f AwayVec = FVector2f::ZeroVector;
-		if (Me.Flags & 8)
+		if (Me.Flags & CrowdSpacing::NeedsPush)
 		{
-			const float QueryR = Me.HalfRoom + MaxHalfRoom;
-			const float R2Pad = (QueryR + 1.f) * (QueryR + 1.f);
-			const float MeX = Me.X, MeY = Me.Y;
-			const int32 MeId = Me.Id;
-			const uint8 MeFlyBit = Me.Flags & 2;
-			float SumX = 0.f, SumY = 0.f;
-
-			const auto ApplyOther = [&](const FSepItem& Other)
-			{
-				const float DX = MeX - Other.X;
-				const float DY = MeY - Other.Y;
-				const float Room = Me.HalfRoom + Other.HalfRoom;
-				const float D2 = DX * DX + DY * DY;
-				if (D2 >= Room * Room) return;
-				if (D2 < 1.f)
-				{
-					const float FX = float((int64(MeId) * 7919) % 13 - 6);
-					const float FY = float((int64(MeId) * 104729) % 13 - 6);
-					const float F2 = FX * FX + FY * FY;
-					if (F2 > UE_SMALL_NUMBER)
-					{
-						const float Scale = (1.f - FMath::Sqrt(D2) / Room) * FMath::InvSqrt(F2);
-						SumX += FX * Scale;
-						SumY += FY * Scale;
-					}
-					return;
-				}
-				const float L = FMath::Sqrt(D2);
-				const float Scale = (1.f - L / Room) / L;
-				SumX += DX * Scale;
-				SumY += DY * Scale;
-			};
-
-			const int32 X0 = FCrowdCells<300>::Of(MeX - QueryR);
-			const int32 X1 = FCrowdCells<300>::Of(MeX + QueryR);
-			const int32 Y0 = FCrowdCells<300>::Of(MeY - QueryR);
-			const int32 Y1 = FCrowdCells<300>::Of(MeY + QueryR);
-			constexpr float CellStep = FCrowdCells<300>::Step;
-			for (int32 cx = X0; cx <= X1; ++cx)
-			{
-				const float EdgeX = FMath::Max(cx * CellStep - MeX, FMath::Max(MeX - (cx + 1) * CellStep, 0.f));
-				const float Rem = R2Pad - EdgeX * EdgeX;
-				if (Rem < 0.f) continue;
-				for (int32 cy = Y0; cy <= Y1; ++cy)
-				{
-					const float EdgeY = FMath::Max(cy * CellStep - MeY, FMath::Max(MeY - (cy + 1) * CellStep, 0.f));
-					if (EdgeY * EdgeY > Rem) continue;
-					CellGrid.In(cx, cy, [Count, ItemsPtr, MeId, MeFlyBit, &ApplyOther](int32 OtherIdx)
-					{
-						if (OtherIdx >= Count) return;
-						const FSepItem& Other = ItemsPtr[OtherIdx];
-						if ((Other.Flags & 5) != 1 || Other.Id == MeId || (Other.Flags & 2) != MeFlyBit) return;
-						ApplyOther(Other);
-					});
-				}
-			}
-
+			FVector2f Sum = Prepared && Prepared->Redo.IsValidIndex(Idx) && !Prepared->Redo[Idx]
+				? Prepared->Sums[Idx] : CrowdSpacing::SumNearby(Me, ItemsPtr, Count, MaxHalfRoom, CellGrid);
 			for (const int32 BossIdx : BossList)
 			{
 				if (BossIdx < 0 || BossIdx >= Count) continue;
 				const FSepItem& Boss = ItemsPtr[BossIdx];
-				if (!(Boss.Flags & 1) || Boss.Id == MeId || (Boss.Flags & 2) != MeFlyBit) continue;
-				ApplyOther(Boss);
+				if (!(Boss.Flags & CrowdSpacing::Active) || Boss.Id == Me.Id || ((Boss.Flags ^ Me.Flags) & CrowdSpacing::Flying)) continue;
+				CrowdSpacing::AddPush(Me, Boss, Sum.X, Sum.Y);
 			}
-
-			AwayVec = FVector2f(SumX, SumY).GetClampedToMaxSize(1.6f) * 210.f;
+			AwayVec = Sum.GetClampedToMaxSize(1.6f) * 210.f;
 		}
 		AwayPtr[Idx] = AwayVec;
 		SerialPtr[Idx] = 1;
@@ -404,13 +520,15 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRi
 		const float OnGrid = GridRef.Left(NewFlat);
 		S.Left = OnGrid >= 0.f ? OnGrid : RoadRef.Length() - NewAlong;
 		SerialPtr[Idx] = 0;
-	}, Count < 64);
+	});
 
+	if (Prepared) ++StatPreparedSteps;
 	if (!bCounts) return;
 	uint64 SerialInStep = 0;
 	uint64 HeightMissInStep = 0;
 	for (int32 i = 0; i < Count; ++i)
 	{
+		if (Prepared && Prepared->Redo.IsValidIndex(i) && !Prepared->Redo[i] && (ItemsPtr[i].Flags & CrowdSpacing::NeedsPush)) ++StatReusedPushes;
 		if (SerialPtr[i])
 		{
 			++SerialInStep;
@@ -489,7 +607,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 	const ACrowd::FKind* KindPtr = Crowd.Kinds.GetData();
 	FDrawPrep* PrepPtr = Scratch.GetData();
 
-	ParallelFor(Count, [&](int32 Idx)
+	Crowd.Workers.Run(TEXT("WB_Crowd_DrawWorkers"), Count, bStill ? INDEX_NONE : FCrowdWorkers::Draw, [&](int32 Idx)
 	{
 		FSurfer& S = SurferPtr[Idx];
 		FDrawPrep& P = PrepPtr[Idx];
@@ -598,10 +716,10 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		P.Data[4] = S.Flash;
 		P.Data[5] = Ice;
 		P.Data[6] = CrowdNow < S.WetUntil ? 1.f : 0.f;
-		P.Data[7] = Crowd.FaceOf(S); // the same number as in ACrowd::Draw
+		P.Data[7] = Lod < 2 || bNeedsSpecialPos ? Crowd.FaceOf(S) : 0.f;
 		P.Data[8] = Fade;
 		P.bFixup = bHasMapTrick || bNeedsSpecialPos || (!bNoAnim && ((bHasFresh && S.Info->bBoss) || bHasChains || (bHasBoings && S.Kind != 0)));
-	}, Count < 64);
+	});
 
 	const bool bShrinks = FClearFight::Shrinks();
 	for (int32 Idx = 0; Idx < Count; ++Idx)
@@ -665,6 +783,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 				const FInstancePool* Pools = K.Looks[P.Model].Pools;
 				while (Lod > 0 && !Pools[Lod].Mesh) --Lod;
 				P.Lod = Lod;
+				if (Lod >= 2) P.Data[7] = 0.f;
 
 				if (!bNoAnim) Crowd.Special.Pose(S, P.Data[0], P.Data[1], P.Data[2]);
 			}
@@ -709,9 +828,11 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 			S.WasFrame = P.Data[1];
 			continue;
 		}
+		K.Looks[P.Model].Pools[P.Lod].Add(P.Tf, P.Was, Nums);
+		// Add copies the data. Gear can borrow the body's material, but has its own UVs.
+		P.Data[7] = 0.f;
 		if (!bNoGear && S.Kind == 0 && FEnemyDress::bGear) Crowd.Newer.Dress.Add(S, P.Lod, P.Tf, P.Was, Nums);
 		if (!bNoGear && P.bSpecialJob) Crowd.Special.Carry(S, P.Lod, P.Tf, P.Was, Nums);
-		K.Looks[P.Model].Pools[P.Lod].Add(P.Tf, P.Was, Nums);
 		if (ACrowd::bShadowStandIns && P.Lod < 3 && K.Shade.Mesh) K.Shade.Add(P.Tf, P.Tf, Nums);
 
 		if (!bNoGear && S.Clip == ESurferClip::Stuffed && S.Kind == 0)
@@ -759,4 +880,16 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 
 	if (!bNoBoss) Crowd.Fresh.Draw();
 	Crowd.EndCrowdDrawPools();
+}
+
+void FCrowdWorkers::Run(const TCHAR* Name, int32 Count, int32 Helpers, TFunctionRef<void(int32)> Body) const
+{
+	const int32 MinBatch = Minimum(Count, Helpers);
+	if (MinBatch <= 1)
+	{
+		// Preserve the original overload for the default and for small crowds.
+		ParallelFor(Count, Body, MinBatch == 0);
+		return;
+	}
+	ParallelFor(Name, Count, MinBatch, Body, EParallelForFlags::None);
 }

@@ -68,6 +68,8 @@ The places come from the walking grids: flat enough, reachable, and away from ro
 
 ## What needs the owner
 
+**Decided on 26 December:** 3, 4 and 5 get built, see [decisions.md](decisions.md). 1 and 2 have been built since. 6 is still open.
+
 These need an idea first, and only then work.
 
 1. **Drivers for the new maps.** The first three maps open three each, the new ones none, so winning there gives stars and the next race.

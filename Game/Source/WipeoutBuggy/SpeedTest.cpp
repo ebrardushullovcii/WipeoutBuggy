@@ -555,6 +555,8 @@ void ASpeedTest::Tick(float Dt)
 				if (!Round) if (const ARoundController* PC = Player()) Round = PC->GetRound();
 				if (!Car) Car = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
 				if (!Round || !Car || !Round->Crowd() || !Round->Arms()) return;
+				if (!bShadersAsked) { bShadersAsked = true; Shaders.Begin(); }
+				if (Shaders.Step(HereLevel.ToString())) return;
 			}
 		}
 		if (Rest <= 0.f) Rest = 1.2f;
@@ -1870,6 +1872,7 @@ void ASpeedTest::DumpSceneDraws(const FSceneInfo& InScene)
 		if (InPath.StartsWith(TEXT("/Game/Art/Towers/"))) return TEXT("Towers");
 		if (InName.StartsWith(TEXT("Find_"))) return TEXT("MapFinds");
 		if (InPath.StartsWith(TEXT("/Game/Art/Props/")) || InPath.StartsWith(TEXT("/Game/Art/Items/"))) return TEXT("Weapons");
+		if (InPath.StartsWith(TEXT("/Game/Art/Pieces/"))) return TEXT("MapTrick");
 		if (InName.Contains(TEXT("SkySphere")) || InPath.Contains(TEXT("SM_SkySphere"))) return TEXT("Sky");
 
 		const UMaterialInterface* MatIface = InComp.GetMaterial(0);

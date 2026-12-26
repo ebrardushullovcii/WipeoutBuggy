@@ -33,6 +33,8 @@ template <class F> TFuture<void> AsyncThread(F&& f, uint32 = 0, EThreadPriority 
 	return X;
 }
 template <class F> auto Async(EAsyncExecution, F&& f) { using R = std::invoke_result_t<F&>; if constexpr (std::is_void_v<R>) { f(); return TFuture<void>(); } else { TFuture<R> X; X.V = MakeShared<R>(f()); return X; } }
+struct FPSORuntimeCreationStats { uint32 TotalPSOCreations = 0, ComputePSOHitches = 0, GraphicsPSOHitches = 0; };
+namespace PipelineStateCache { inline uint32 NumActivePrecacheRequests() { return 0; } inline void PrecachePSOsBoostToHighestPriority(bool) {} inline FPSORuntimeCreationStats GetPSORuntimeCreationStats() { return {}; } }
 struct FShaderPipelineCache { static uint32 NumPrecompilesRemaining() { return 0; } static bool IsPrecompiling() { return false; } };
 inline uint32 GSwapBufferTime = 0; inline int32 GNumDrawCallsRHI[4] = {}; inline int32 GNumPrimitivesDrawnRHI[4] = {}; inline TCHAR GErrorHist[16] = {};
 inline bool IsAsyncLoading() { return false; } inline int32 GetNumAsyncPackages() { return 0; } inline void FlushAsyncLoading() {}

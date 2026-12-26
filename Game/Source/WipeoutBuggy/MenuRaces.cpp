@@ -107,7 +107,7 @@ void SMenuScreens::RaceInfo(FPainter& P)
 	FString Closed;
 	if (!bThere) Closed = TEXT("This race is coming soon.");
 	else if (!bOpen && !Me().Owns("Map", Start)) Closed = FString::Printf(TEXT("Open %s first, then win there."), *MapInWords(Start));
-	else if (!bOpen) Closed = UProfile::StarsForRace() == 1 ? FString::Printf(TEXT("Win on %s to open it."), *MapInWords(Start)) : FString::Printf(TEXT("Get %d stars on %s to open this race."), UProfile::StarsForRace(), *MapInWords(Start));
+	else if (!bOpen) Closed = UProfile::StarsForRace() == 1 ? FString::Printf(TEXT("Win the full round on %s to open it."), *MapInWords(Start)) : FString::Printf(TEXT("Get %d stars on %s to open this race."), UProfile::StarsForRace(), *MapInWords(Start));
 
 	const float WordsHigh = P.Faded(0.f).Wrapped(Words, { 0, 0 }, 492, EFont::Bold, 29, Cream, 1.2f), ClosedHigh = bOpen ? 0.f : P.Faded(0.f).Wrapped(Closed, { 0, 0 }, 424, EFont::ExtraBold, 29, Mustard, 1.2f);
 	float* Best = RaceTimes.Find(ShownRace);
@@ -128,8 +128,9 @@ void SMenuScreens::RaceInfo(FPainter& P)
 	}
 	Lock(P, L + FVector2f(27, 24), 54);
 	P.Wrapped(Closed, L + FVector2f(68, 4), 424, EFont::ExtraBold, 29, Mustard, 1.2f);
-	// Straight to what opens it.
-	if (bThere && Me().CanUse("Map", Start)) Button(P, "Go", EPlate::Mustard, { W - 510, H - 134 }, { 480, 104 }, TEXT("Play ") + MapTitle(Start), 36, [this, Start] { ShownRace = NAME_None; ShowMap(Start); Next(); }, &KeyOn);
+	// On a locked tile, Enter and Menu try the race. Only the focused button plays its map.
+	const FKeyName PlayMap{ TEXT("Enter"), TEXT("A") };
+	if (bThere && Me().CanUse("Map", Start)) Button(P, "Go", EPlate::Mustard, { W - 510, H - 134 }, { 480, 104 }, TEXT("Play ") + MapTitle(Start), 36, [this, Start] { ShownRace = NAME_None; ShowMap(Start); Next(); }, On("Go") ? &PlayMap : nullptr);
 }
 
 /** Left and right stay in their row, also where a card is still beyond the edge. False at the end of a row. */

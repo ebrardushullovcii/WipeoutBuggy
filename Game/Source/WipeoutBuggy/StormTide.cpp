@@ -1,5 +1,6 @@
 // The storm tide on the coast: the moon who judges the surfing, waves with surfers on them, his popcorn, and Barry the barometer. The guide is docs/water-shows.md.
 #include "StormTide.h"
+#include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "CarModels.h"
 #include "Components/ExponentialHeightFogComponent.h"
@@ -61,6 +62,8 @@ void AStormTide::Prepare()
 		L.Way = L.Way.GetSafeNormal();
 		L.Yaw = FMath::RadiansToDegrees(FMath::Atan2(L.Way.Y, L.Way.X));
 	}
+	BarrySpot = Spot(BarryAt.X, BarryAt.Y, 0.);
+	BarrySpot.Z = Crowd().GroundHere(FVector2f(BarrySpot.X, BarrySpot.Y));
 	// Four of the map's clouds hang right in front of him while he sits here.
 	for (UStaticMeshComponent* C : MapPieces([](const FString& N) { return N == TEXT("Cumulus_004") || N == TEXT("Cumulus_005") || N == TEXT("Cumulus_006") || N == TEXT("Cumulus_007"); })) Clouds.Add(C);
 	if (TActorIterator<AExponentialHeightFog> It(GetWorld()); It) { Haze = *It; HazeWas = Haze->GetComponent()->FogInscatteringLuminance; }
@@ -80,7 +83,7 @@ void AStormTide::NewRound()
 	Stage = 0; PopAt = -1.f;
 }
 
-int32 AStormTide::Points() const { return FMath::Clamp(3 + FMath::FloorToInt32(Swept / FMath::Max(Wish.ForPoint, 1.f)), 3, 10); }
+int32 AStormTide::PointsFor(int32 SweptCount) { return FMath::Clamp(3 + FMath::FloorToInt32(SweptCount / FMath::Max(Wish.ForPoint, 1.f)), 3, 10); }
 
 void AStormTide::Turned(bool bNowUp)
 {
@@ -190,8 +193,7 @@ void AStormTide::Sky(float Share)
 void AStormTide::Barry(float Dt)
 {
 	const float Step = 30.f / 30.f; // a second for each of his steps
-	const FVector Flat = Spot(BarryAt.X, BarryAt.Y, 0.);
-	const FVector Where(Flat.X, Flat.Y, Crowd().GroundHere(FVector2f(Flat.X, Flat.Y)));
+	const FVector& Where = BarrySpot;
 	if (!bUp && Card >= 0 && Passes(LeaveTo)) { PopAt = 0.f; SoundAt("barry_deflates", Where); }
 	if (PopAt >= 0.f && (PopAt += Dt) > Art.Seconds("Barry", "Barry_Pop")) { PopAt = -1.f; Stage = 0; BarryTime = 0.f; }
 	const int32 Left = WavesToGo();
@@ -449,8 +451,9 @@ void AStormTide::Throw(int32 Count)
 			P.To = FVector(To.X, To.Y, 0);
 			if (Crowd().Grid.CanWalk(To)) break;
 		}
-		// Looked up once. In every picture it would cost a walk along all the roads for each piece.
-		P.Ground = Crowd().GroundHere(FVector2f(P.To.X, P.To.Y));
+		// Save the bed, not the height of a swimmer when the popcorn was thrown.
+		const FVector2f XY(P.To.X, P.To.Y);
+		P.Ground = Round->Arms()->Floor(XY, Crowd().Grid.HeightAt(XY), true);
 		P.To.Z = FMath::Max(WaterZ(), P.Ground);
 		P.Fly = FMath::FRandRange(2.2f, 4.4f);
 		P.Turn = FMath::FRandRange(-1.f, 1.f);

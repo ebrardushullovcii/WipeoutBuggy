@@ -133,7 +133,7 @@ namespace Trucks
 				FSurfer* S = Who(Id);
 				if (!S || S->bDead || !Car()) continue;
 				const FShot W = Shot();
-				FBlow Blow; Blow.Kick = Car()->GetState().Velocity * .6 + FVector(FMath::FRandRange(-250., 250.), FMath::FRandRange(-250., 250.), 800.);
+				FBlow Blow; Blow.Kick = Car()->GetState().Velocity * .6 + FVector(Dice().FRandRange(-250.f, 250.f), Dice().FRandRange(-250.f, 250.f), 800.);
 				Release(*S, Blow.Kick * .6);
 				Wound(*S, W.Damage, W, Blow);
 			}
@@ -262,6 +262,7 @@ void FTrucks::Advance(ARoundGame& Round, ABuggyPawn& Car, float Dt)
 	{
 		FAttraction A;
 		A.Kind = "IceCream";
+		A.Falls = [&Round](FSurfer& S) { if (S.Id % 3 == 0) Round.Detail("surfer_voice_icecream", S.Pos, 5.f, true); };
 		A.Where = [] { return Trucks::Memory().At; };
 		A.Ring = 1.f; A.Holds = 60; A.Rest = Round.Rule("LureRestSeconds");
 		A.bGroundOnly = true;

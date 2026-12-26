@@ -23,7 +23,7 @@ GullCount,12,gulls,Gull Heist: how many gulls come
 GullSpeed,22,m/s,Gull Heist: how fast they fly
 GullSeconds,25,seconds,Gull Heist: how long the nest can be rammed
 GullBack,2,times,Gull Heist: what the nest gives back for each XP
-GullKeep,0.25,times,Gull Heist: and what still comes back when it was never rammed
+GullKeep,0.25,share,Gull Heist: the share the gulls keep when the nest was never rammed. The rest comes back
 MirageMetres,30,metres,Mirage: surfers this close see the lake
 MirageCount,25,surfers,Mirage: so many of them run to it
 MirageSeconds,10,seconds,Mirage: how long the lake stays

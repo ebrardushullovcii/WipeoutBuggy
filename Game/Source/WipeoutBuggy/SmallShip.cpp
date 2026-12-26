@@ -297,8 +297,8 @@ public:
 		// They march in a circle, so the whole parade stays on the free deck that was found for it.
 		if (!SmallNew::OpenGround(Game, Away * 0.8f + Ring, Away * 1.3f + Ring, Ring + 300.f, Centre)) return false;
 		Age = 0.f; Hopped = -1.f; bPaid = false;
-		Turned = FMath::FRandRange(0.f, 2.f * PI);
-		Spin = FMath::FRand() < 0.5f ? 1.f : -1.f;
+		Turned = Luck(Game).FRandRange(0.f, 2.f * PI);
+		Spin = Luck(Game).FRand() < 0.5f ? 1.f : -1.f;
 		Runs(Game, Centre);
 		Game.Noise("PoolMarch", Centre);
 		Shout(Game, TEXT("ABANDON POOL!"), TEXT("Nudge the lost duckling back into line"));

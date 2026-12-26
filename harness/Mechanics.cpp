@@ -8,6 +8,10 @@
 #include <map>
 #include <array>
 #include "Stage.h"
+#include "Checksum.h"
+#include "SpeedSwitches.h"
+#include "LootField.h"
+#include "RoundTest.h"
 #include "TowerAct.h"
 #include "ShoreKit.h"
 #include "Arsenal.h"
@@ -651,6 +655,62 @@ namespace
 		CheckAllFinite(*Round, "Endless");
 	}
 
+	/** A normal round lets finished neighbours merge only when MergeChance says so, and only one pair. Endless lets every pair. */
+	static void TestMergeInNormalRounds()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 31);
+		if (!Round || !Car) return;
+		const TGuardValue<float> Chance(FMerged::RoundChance, 0.f);
+
+		TArray<ATowerActor*> Firsts, Seconds;
+		const auto& Sites = Round->Map().Sites;
+		for (int32 i = 0; i < Sites.Num() && Firsts.Num() < 2; ++i)
+			for (int32 j = i + 1; j < Sites.Num(); ++j)
+			{
+				if (!Sites[i].Group || Sites[i].Group != Sites[j].Group || FVector::Dist2D(Sites[i].Where, Sites[j].Where) > 2236. || Round->TowerAt(i) || Round->TowerAt(j)) continue;
+				if (!TowerFit::Fits(*Round, Sites[i], "WaterCannon") || !TowerFit::Fits(*Round, Sites[j], "Freezer")) continue;
+				if (Firsts.ContainsByPredicate([&](const ATowerActor* T) { return T->Site->Group == Sites[i].Group; })) continue;
+				Round->Xp = 100000;
+				ATowerActor* A = Round->Build(i, "WaterCannon");
+				ATowerActor* B = Round->Build(j, "Freezer");
+				if (A && B) { Firsts.Add(A); Seconds.Add(B); break; }
+			}
+		Expect(Firsts.Num() == 2, "Merge in normal rounds: found no two pairs of linked squares on the Coast");
+		if (Firsts.Num() < 2) return;
+		ATowerActor* Other = nullptr;
+		FMergeInfo Becomes;
+		FMerged::RoundChance = 100.f;
+		Expect(!MergedTowers::Offered(*Round, *Firsts[0], Other, Becomes), "Merge in normal rounds: offered before the towers are finished");
+		for (const TArray<ATowerActor*>* All : { &Firsts, &Seconds }) for (ATowerActor* T : *All) while (T->Tier[0] < 6 && T->CanUpgrade(0)) T->Upgrade(0);
+
+		FMerged::RoundChance = 0.f;
+		Expect(!MergedTowers::Offered(*Round, *Firsts[0], Other, Becomes), "Merge in normal rounds: offered although MergeChance is 0");
+		FMerged::RoundChance = 100.f;
+		Expect(MergedTowers::Offered(*Round, *Firsts[0], Other, Becomes) && Becomes.Name == "SlushieMachine", "Merge in normal rounds: not offered although MergeChance is 100");
+
+		// In about as many rounds as it says, and always the same answer for the same round.
+		FMerged::RoundChance = 25.f;
+		const int32 SeedWas = Round->RoundSeed;
+		int32 Lucky = 0;
+		for (int32 i = 0; i < 4000; ++i) { Round->RoundSeed = i * 7919 + 13; const bool bNow = MergedTowers::IsLucky(*Round); Lucky += bNow; Expect(bNow == MergedTowers::IsLucky(*Round), "Merge in normal rounds: the same round answers differently"); }
+		Expect(Lucky > 880 && Lucky < 1120, "Merge in normal rounds: 25 of 100 came out as " + std::to_string(Lucky) + " of 4000");
+		Round->RoundSeed = SeedWas;
+
+		FMerged::RoundChance = 100.f;
+		const int32 Price = MergedTowers::Price(*Round);
+		Expect(Price == FMath::RoundToInt(Round->Rule("MergeRoundXp")), "Merge in normal rounds: not the price for normal rounds");
+		Round->Xp = Price - 1;
+		Expect(!MergedTowers::Buy(*Round, *Firsts[0]), "Merge in normal rounds: merged without enough XP");
+		Round->Xp = Price;
+		Expect(MergedTowers::Buy(*Round, *Firsts[0]) && Round->Xp == 0, "Merge in normal rounds: Buy() failed or took the wrong price");
+		Round->Xp = 100000;
+		Expect(!MergedTowers::Offered(*Round, *Firsts[1], Other, Becomes) && !MergedTowers::Buy(*Round, *Firsts[1]), "Merge in normal rounds: a second pair could merge");
+		Round->bEndless = true;
+		Expect(MergedTowers::Offered(*Round, *Firsts[1], Other, Becomes), "Merge in normal rounds: endless doesn't offer the second pair");
+	}
+
 	std::string MapsFolder;
 	static void ExpectText(bool bCond, const FString& Msg) { Expect(bCond, std::string(TCHAR_TO_UTF8(*Msg))); }
 
@@ -1069,6 +1129,123 @@ namespace
 		if (HugeFirst.Num() > 0)
 			Expect(HugeFirst.Last().Equals(FVector(150.0, 150.0, 0.0), 1.0), "RouteFinder: huge grid first call stopped off-target");
 		Expect(SamePath(HugeFirst, HugeSecond), "RouteFinder: huge grid first call differed from repeat call");
+	}
+
+	// Fork from the same loaded fight so both runs inherit identical clocks, random streams and towers.
+	struct FStepResult
+	{
+		uint64 Pictures = 0;
+		int32 Kills = 0, Wave = 0;
+		float Damage = 0.f;
+	};
+
+	static FStepResult PlayCrowdSteps(UWorld* W, ARoundGame& R, FSpeedSwitch& Switch, bool bOn)
+	{
+		ACrowd& C = *R.Crowd();
+		FSpeedSwitches::Set(Switch, bOn ? 1 : 0);
+		FCrowdFast::ResetStats();
+		FStateHash Hash;
+		for (int32 Frame = 0; Frame < 360; ++Frame)
+		{
+			if (Frame == 55 || Frame == 58) R.SetPaused(Frame == 55);
+			if (Frame == 95 || Frame == 98) R.SetBuilding(Frame == 95);
+			if (Frame == 135 || Frame == 138) R.Freeze(Frame == 135); // a chest
+			if (Frame == 180 || Frame == 190) FSpeedSwitches::Set(Switch, bOn && Frame == 190 ? 1 : 0);
+			if (Frame == 210) C.Spawn("KiteSurfer", 0, 35.f, 0.f, 1.f, 1.f);
+			if (Frame == 220 && C.Surfers.Num() > 20) C.Surfers[20].Pos.X += 2300.;
+			const bool bStopped = W->IsPaused();
+			const bool bSlow = Frame >= 280;
+			const bool bHitch = Frame == 250;
+			const uint32 Before = R.Beat.StepCount();
+			const uint64 Reused = FCrowdFast::StatPreparedSteps;
+			W->Step(bHitch ? .05f : bSlow ? 1.f / 60.f : 1.f / 144.f);
+			if (bStopped) Expect(R.Beat.StepCount() == Before, "fight advanced during pause, building or chest");
+			if (!FCrowdFast::bPrepareSpacing || bStopped || bSlow || bHitch)
+				Expect(!C.SpacingWork.IsValid() && FCrowdFast::StatPreparedSteps == Reused, "used work across a break");
+			if (Frame == 251) Expect(FCrowdFast::StatPreparedSteps == Reused, "pre-hitch spacing survived");
+			Hash.Add(R.Beat.StepCount()); Hash.Add(FInstancePool::Thinks.Count);
+			Hash.Add(R.News.Kills); Hash.Add(R.News.TowerDamage); Hash.Add(R.Wave());
+			for (const ATowerActor* T : R.AllTowers()) { Hash.Add(T->Cooldown); Hash.Add(T->LockId); }
+			for (const FSurfer& S : C.Surfers)
+			{
+				Hash.Add(S.Id); Hash.Add(S.Pos); Hash.Add(S.Health); Hash.Add(S.bDead);
+				Hash.Add(S.bSwinging); Hash.Add(S.SwingTime); Hash.Add(S.NextAttack);
+				Hash.Add(int32(S.Boss.Act)); Hash.Add(S.Boss.Time); Hash.Add(S.Boss.Aim);
+			}
+		}
+		Expect((FCrowdFast::StatReusedPushes > 0) == bOn, "wrong spacing path or no cached pushes used");
+		FSpeedSwitches::Set(Switch, 0);
+		Expect(!FCrowdFast::bPrepareSpacing, "F1 reset did not release crowd preparation");
+		return { Hash.H, R.News.Kills, R.Wave(), R.News.TowerDamage };
+	}
+
+	static void TestPreparedCrowd()
+	{
+		FSpeedSwitch* Switch = nullptr;
+		for (FSpeedSwitch& Item : FSpeedSwitches::All()) if (Item.Key == "PrepareCrowd") Switch = &Item;
+		Expect(Switch && !Switch->Now && !Switch->bPrice && Switch->bOffFirst && !FCrowdFast::bPrepareSpacing,
+			"PrepareCrowd must be saved, resettable and initially off");
+		if (!Switch) return;
+		ARoundGame::bCountDown = false;
+		for (int32 Seed : { 29, 71 })
+		{
+			ARoundGame* R = nullptr; ABuggyPawn* Car = nullptr;
+			UWorld* W = OpenCleanCoast(R, Car, Seed);
+			if (!R || !Car) return;
+			for (TActorIterator<ARoundTest> It(W); It; ++It) It->SetActorTickEnabled(false);
+			R->bEndlessHealth = true;
+			R->Loot()->Decide = [](const TArray<FOffer>&) { return 0; };
+			R->StartWave(); R->SkipQueue();
+			for (int32 i = 0; i < R->Map().Sites.Num() && R->AllTowers().Num() < 6; ++i) R->Build(i, "WaterCannon");
+			if (R->AllTowers().IsEmpty()) { Expect(false, "no towers in test"); return; }
+			ACrowd& C = *R->Crowd();
+			for (int32 i = 0; i < 700; ++i)
+			{
+				const int32 Road = i % R->Map().Roads.Num();
+				const float Along = R->Map().Roads[Road].Length() * (.2f + .006f * (i % 100));
+				FSurfer& S = C.Spawn(i % 13 ? "Surfer" : "KiteSurfer", Road, Along, float(i % 7 - 3) * 70.f, 3.f, .1f);
+				if (i < 12)
+				{
+					S.Pos = S.Was = R->Tower(0)->GetActorLocation() + FVector(600., 30. * i, 0.);
+					S.Health = 1.f; S.StopUntil = C.Clock() + 2.;
+				}
+			}
+			C.Spawn("SharkRider", 0, 100.f, 0.f, 10.f, .1f);
+			// A job queued before loading a crowd must not follow the restored actors.
+			C.PrepareStep();
+			Expect(C.SpacingWork.IsValid(), "no job to discard on restore");
+			auto Restored = C.Surfers;
+			C.RestoreSurfers(MoveTemp(Restored));
+			Expect(!C.SpacingWork.IsValid(), "job survived restoring the crowd");
+			int Channel[2];
+			if (pipe(Channel) != 0) { Expect(false, "could not compare the two fights"); return; }
+			std::fflush(nullptr);
+			const pid_t Child = fork();
+			if (Child == 0)
+			{
+				close(Channel[0]);
+				Failures.clear();
+				const FStepResult Usual = PlayCrowdSteps(W, *R, *Switch, false);
+				for (const auto& Failure : Failures) std::fprintf(stderr, "%s\n", Failure.c_str());
+				const bool bSent = write(Channel[1], &Usual, sizeof(Usual)) == sizeof(Usual);
+				_exit(bSent && Failures.empty() ? 0 : 1);
+			}
+			close(Channel[1]);
+			FStepResult Usual;
+			const bool bRead = read(Channel[0], &Usual, sizeof(Usual)) == sizeof(Usual);
+			close(Channel[0]);
+			int Status = 0;
+			if (Child < 0 || waitpid(Child, &Status, 0) != Child || !WIFEXITED(Status) || WEXITSTATUS(Status) || !bRead)
+			{ Expect(false, "control fight failed"); return; }
+			// One seed with only spacing, the other also with fewer helpers on the two foreground loops.
+			const TGuardValue<int32> MoveHelpers(FCrowdWorkers::Step, Seed == 71 ? 3 : INDEX_NONE);
+			const TGuardValue<int32> DrawHelpers(FCrowdWorkers::Draw, Seed == 71 ? 0 : INDEX_NONE);
+			const FStepResult Early = PlayCrowdSteps(W, *R, *Switch, true);
+			Expect(Usual.Damage > 0 && Usual.Kills > 0, "control fight had no tower hits or kills");
+			Expect(Early.Wave == Usual.Wave && Early.Damage == Usual.Damage && Early.Kills == Usual.Kills,
+				"wave, tower damage or kills changed for seed " + std::to_string(Seed));
+			Expect(Early.Pictures == Usual.Pictures, "positions, attack timing or picture count changed for seed " + std::to_string(Seed));
+		}
 	}
 
 	/** Sending riders to the car and bringing back whoever is stuck each happen once a second, and never in the same picture. */
@@ -1900,6 +2077,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "item_goat_chase_and_butt", TestGoatChaseAndButt },
 		{ "SubletShipping", TestSubletShipping },
 		{ "endless_swaps_undo_towers", TestEndlessSwapsUndoAndTowers },
+		{ "merge_in_normal_rounds", TestMergeInNormalRounds },
 		{ "LateTowerPowers", TestLateTowerPowers },
 		{ "LateWeaponPowers", TestLateWeaponPowers },
 		{ "tow_truck_counts_everybody", TestTowedCount },
@@ -1919,6 +2097,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "put_back_never_lands_behind_the_tanks_walls", TestPutBackNeverLandsBehindTheTanksWalls },
 			{ "put_back_never_lands_inside_a_town_house", TestPutBackNeverLandsInsideATownHouse },
 		{ "crowd_second_jobs_apart", TestCrowdSecondJobsApart },
+		{ "prepare_crowd", TestPreparedCrowd },
 	};
 
 	// With --case=<name> only that one runs, for the time while it is being repaired.

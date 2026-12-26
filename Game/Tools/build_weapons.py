@@ -5,11 +5,11 @@ PROP_KINDS = ('M_Prop', 'M_PropGlass', 'M_PropWater', 'M_PropShade')
 PAINTED = []  # the paints this run made or changed, for the line it ends with
 
 
-def prop_materials(bones, name='M_Prop', near=(170, 230)):
+def prop_materials(bones, name='M_Prop', near=(170, 230), kinds=PROP_KINDS):
     """The four looks of prop_looks(). One whose recipe is still the last import's is left alone, because Unreal saves every paint again that a script touched, also when nothing about it changed.
     The recipe is everything prop_looks() does and uses, see paint_recipe.py, with the names, the distances and the picture of movements. WB_ANEW=1 makes all four again."""
     out, todo = {}, {}
-    for kind in PROP_KINDS:
+    for kind in kinds:
         full = MATS + '/' + kind.replace('M_Prop', name); made = paint_recipe.fingerprint(prop_looks, kind, name, tuple(near), bones.get_path_name())
         if kept(full, made): out[kind] = EAL.load_asset(full)
         else: todo[kind] = full, made
@@ -154,7 +154,7 @@ def make_weapons():
         plain_meshes(sorted(glob.glob(os.path.join(more, pieces))), crowd, dict(Crowd=mi))
     charms = os.path.join(ART, 'effect-charms', 'places.json')
     if os.path.exists(charms): shutil.copy(charms, os.path.join(DATA, 'aerial_places.json'))
-    big = os.path.join(CACHE, 'weapons', 'chest-big.png'); shutil.copy(os.path.join(ART, 'screens', 'img', 'props', 'chest.png'), big); texture(big, '/Game/Art/Screens', 'ui')
+    make_big_chest()
     shutil.copy(os.path.join(src, 'props.json'), DATA)
     # Two lists of places on the car, and the weapons that came later, see extra_places.py.
     places = extra_places.buggy(ART)

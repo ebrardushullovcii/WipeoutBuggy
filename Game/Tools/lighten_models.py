@@ -14,6 +14,7 @@ import unreal as ue
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import import_memory  # Tools isn't on Unreal's list
 
 PLACES = ('/Game/Art/Props', '/Game/Art/Crowd', '/Game/Art/Items')
+PIECES = '/Game/Art/Pieces'  # a folder in there for each map's own models
 OFF = (.5, 2., 5., 12., 30.)  # by how many cm a lighter version may differ
 DOTS = 2.  # on a 1440p screen. With those cm, that's from 3, 13, 32, 77 and 190 m away
 CARS = ('/Game/Art/Car', '/Game/Art/One/car', '/Game/Art/Cars', '/Game/Art/Race/Rivals')
@@ -71,10 +72,10 @@ def main():
     library = ue.EditorAssetLibrary
     only = [n for n in os.environ.get('WB_MODELS', '').split(',') if n]
     before = after = done = 0
-    for place in PLACES + CARS:
+    for place in PLACES + (PIECES,) + CARS:
         if not library.does_directory_exist(place): continue
         car = place in CARS
-        for path in sorted(p.split('.')[0] for p in library.list_assets(place, recursive=car)):
+        for path in sorted(p.split('.')[0] for p in library.list_assets(place, recursive=car or place == PIECES)):
             if only and not {path.rsplit('/', 1)[-1], path.rsplit('/', 2)[-2], path[10:]} & set(only): continue
             if str(library.find_asset_data(path).asset_class_path.asset_name) != 'StaticMesh' or leave(path, library.does_asset_exist): continue
             mesh = library.load_asset(path)

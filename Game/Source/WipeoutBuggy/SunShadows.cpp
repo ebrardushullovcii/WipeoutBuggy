@@ -112,7 +112,7 @@ namespace SunShadowsLocal
 		FMeshKind Kind;
 		// Never include crowd, weapon props, puffs, strips, sky, or tiny ground cover in the far shadow cascade.
 		Kind.bNever = MeshPath.StartsWith(TEXT("/Game/Art/Crowd/")) || MeshPath.StartsWith(TEXT("/Game/Art/Props/"))
-			|| MeshPath.StartsWith(TEXT("/Game/Art/Items/")) || MeshPath.StartsWith(TEXT("/Game/Art/Effects/"))
+			|| MeshPath.StartsWith(TEXT("/Game/Art/Items/")) || MeshPath.StartsWith(TEXT("/Game/Art/Pieces/")) || MeshPath.StartsWith(TEXT("/Game/Art/Effects/"))
 			|| MeshName.Contains(TEXT("SkySphere")) || IsSmallPlantAssetName(MeshName);
 		Kind.bTower = MeshPath.StartsWith(TEXT("/Game/Art/Towers/")) || MeshPath.StartsWith(TEXT("/Game/Art/Merged/"));
 		Kind.bTree = IsTreeAssetName(MeshName);

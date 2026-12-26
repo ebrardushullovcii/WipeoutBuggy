@@ -5,7 +5,7 @@ It also remembers what each imported file looked like, and imports again what is
 """
 import csv, glob, shutil, struct, sys
 sys.path.insert(0, os.path.join(ROOT, 'Tools'))
-import import_memory, lighten_models, sound_names
+import import_memory, lighten_models, picture_size, sound_names
 
 ART = os.environ.get('WB_ART') or os.path.normpath(os.path.join(ROOT, '..', 'art'))
 DATA = os.path.join(ROOT, 'Content', 'Data')
@@ -15,6 +15,7 @@ TEX = ue.TextureCompressionSettings
 
 ANEW = os.environ.get('WB_ANEW') == '1'
 _memo = {}
+_screen_sizes = {}
 _seen, _fresh = {}, set()  # files looked at for the first time, and what this run imported itself. settle() writes both down
 
 
@@ -58,6 +59,8 @@ def kept(key, mark):
 def settle(last=False):
     """Writes down what the imported files look like, once they are saved: those of this run, and those it saw for the first time. Runs after every stage and when the editor closes.
     last: nothing gets saved after this. What this run imported and never saved is forgotten again, so the next run imports it. Before, a stage that failed halfway left such files remembered as imported."""
+    picture_size.save_sizes(os.path.join(DATA, 'screen-sizes.csv'), _screen_sizes)
+    _screen_sizes.clear()
     new = import_memory.settle(MEMO, os.path.join(ROOT, 'Content'), _seen); _seen.clear(); _memo.clear()
     _fresh.difference_update(k[len(import_memory.MARK):] for k in new)
     if last and _fresh:
@@ -82,8 +85,15 @@ def done(key, path, recipe): remember({key: stamp(path, recipe)})
 def texture(path, dest, kind='color', max_size=0):
     name = clean_file(path); full = f'{dest}/{name}'
     recipe = ['texture 5' if kind == 'ui' else 'texture 4', kind] + ([max_size] if max_size else [])
+    # Only Slate knows how to crop the padding. Materials and their UVs stay untouched.
+    screen = dest == '/Game/Art/Screens' and kind in ('ui', 'photo')
+    more = picture_size.missing(path) if screen else None
+    if more: recipe.append('whole blocks 2')
     if changed(full, path, recipe):
-        import_files([path], dest)
+        file = path
+        if more:
+            file = os.path.join(CACHE, 'whole_blocks', name + '.png'); os.makedirs(os.path.dirname(file), exist_ok=True); picture_size.add_dots(path, file)
+        import_files([file], dest)
         t = EAL.load_asset(full)
         if not t: raise RuntimeError('no texture from ' + path)
         t.set_editor_property('srgb', kind in ('color', 'ui', 'photo', 'crowd'))
@@ -97,6 +107,10 @@ def texture(path, dest, kind='color', max_size=0):
             t.set_editor_property('never_stream', True); t.set_editor_property('filter', ue.TextureFilter.TF_NEAREST)
             t.set_editor_property('mip_gen_settings', ue.TextureMipGenSettings.TMGS_NO_MIPMAPS)
         done(full, path, recipe)
+    if screen:
+        if more:
+            with open(path, 'rb') as source: _screen_sizes[name] = struct.unpack('>II', source.read(24)[16:24])
+        else: _screen_sizes[name] = None
     return EAL.load_asset(full)
 
 
@@ -157,7 +171,7 @@ def import_shape(path, dest, mats, full_uvs=False, use_nanite=False):
             mesh.set_material(i, m); assigned.append(m)
         can_nanite = use_nanite and '_Col_' not in name and all(m.get_base_material().get_name() != 'M_AtlasGlass' for m in assigned)
         if can_nanite != bool(SM.get_nanite_settings(mesh).get_editor_property('enabled')): nanite(mesh, can_nanite, False)
-        if dest in lighten_models.PLACES and not lighten_models.leave(full, lambda other: os.path.exists(os.path.join(os.path.dirname(path), other.rsplit('/', 1)[-1] + '.glb'))): lighten_models.lighten(mesh, name)
+        if (dest in lighten_models.PLACES or dest.startswith(lighten_models.PIECES + '/')) and not lighten_models.leave(full, lambda other: os.path.exists(os.path.join(os.path.dirname(path), other.rsplit('/', 1)[-1] + '.glb'))): lighten_models.lighten(mesh, name)
         EAL.delete_directory(tmp)
         return full, stamp(path, recipe)
 
@@ -264,10 +278,11 @@ return mul(M, float4(Pos * 0.01, 1)) * 100 - Pos;
 FACES = os.path.join(ART, 'surfers', 'faces')  # frozen, screaming and dizzy for the six basic looks
 
 
-def crowd_material(bones, water=False, opaque=False, faces=None):
+def crowd_material(bones, water=False, opaque=False, faces=None, glass=False):
     """Moves every point with its bones, on the graphics card. Nine numbers per surfer say which frame, and how wet, icy or hurt it is.
-    water: the one for the surfer king's wave. faces: the picture of art/surfers/faces. Only the near one paints them, and only on paints whose number Faces is 1. opaque: LOD2+ meshes >30 m away skip masked near-fade to restore Early-Z and fast shadow depth."""
-    m = fresh('M_CrowdWater' if water else 'M_CrowdFar' if opaque else 'M_Crowd', MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
+    water: the one for the surfer king's wave. faces: the picture of art/surfers/faces. Only the near one paints them, and only on paints whose number Faces is 1. opaque: LOD2+ meshes >30 m away skip masked near-fade to restore Early-Z and fast shadow depth.
+    glass: see-through, like the bowl on the king's head on the moon. Its colour and how solid it is are in the points."""
+    m = fresh('M_CrowdGlass' if glass else 'M_CrowdWater' if water else 'M_CrowdFar' if opaque else 'M_Crowd', MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
     m.set_editor_property('used_with_instanced_static_meshes', True); m.set_editor_property('tangent_space_normal', False)
     per = lambda i: g.node('PerInstanceCustomData', data_index=i)
     tex = g.node('TextureObjectParameter', parameter_name='Bones', texture=bones, sampler_type=ue.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
@@ -285,7 +300,7 @@ def crowd_material(bones, water=False, opaque=False, faces=None):
     base = g.node('TextureSampleParameter2D', parameter_name='Base', texture=EAL.load_asset('/Engine/EngineResources/WhiteSquareTexture'))
     if water: pan = g.node('Panner', speed_x=0.0, speed_y=1.0); g.link(g.mul(g.node('Time'), g.num(.35)), pan, 'Time'); g.link(pan, base, 'UVs')
     flash, ice, wet, fade = per(4), per(5), per(6), per(8)
-    skin, thin = g.mul((base, 'RGB'), dye(g)) if water else (base, 'RGB'), g.num(.72)
+    skin, thin = dye(g) if glass else g.mul((base, 'RGB'), dye(g)) if water else (base, 'RGB'), g.num(.72)
     if faces and not water and not opaque:
         # Number 8 of each surfer says which face. The ice stays thin there, or the teeth disappear under it.
         face = custom(g, open(os.path.join(FACES, 'source', 'faces.hlsl'), encoding='utf8').read(),
@@ -295,9 +310,12 @@ def crowd_material(bones, water=False, opaque=False, faces=None):
     col = g.lerp(skin, g.node('Constant3Vector', constant=ue.LinearColor(.35, .78, 1)), g.mul(ice, thin))
     col = g.lerp(col, g.node('Constant3Vector', constant=ue.LinearColor(1, 1, 1)), g.mul(flash, g.num(.75)))
     g.out(col, 'BASE_COLOR')
-    g.out(g.op('Saturate', g.op('Subtract', g.num(.2 if water else .62), g.mul(g.add(wet, ice), g.num(.4)))), 'ROUGHNESS'); g.out(g.num(.35), 'SPECULAR')
+    g.out(g.op('Saturate', g.op('Subtract', g.num(.12 if glass else .2 if water else .62), g.mul(g.add(wet, ice), g.num(.4)))), 'ROUGHNESS'); g.out(g.num(.35), 'SPECULAR')
     g.out(g.mul(col, g.add(g.mul(flash, g.num(.9)), g.mul(ice, g.num(.12))) if not water else g.add(g.mul(flash, g.num(.9)), g.num(.16))), 'EMISSIVE_COLOR')
-    if not opaque:
+    if glass:
+        m.set_editor_property('two_sided', True); m.set_editor_property('blend_mode', ue.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('translucency_lighting_mode', ue.TranslucencyLightingMode.TLM_SURFACE)
+        g.out(g.mul(g.op('Saturate', g.add((g.node('VertexColor'), 'A'), g.mul(ice, g.num(.4)))), fade), 'OPACITY')
+    elif not opaque:
         m.set_editor_property('blend_mode', ue.BlendMode.BLEND_MASKED)
         g.out(near_fade(g, 90, 160, fade), 'OPACITY_MASK')
     MEL.recompile_material(m)
@@ -474,10 +492,33 @@ def make_round():
 def data(name, what): os.makedirs(DATA, exist_ok=True); json.dump(what, open(os.path.join(DATA, name), 'w', encoding='utf8'))
 
 
+def make_cards():
+    """The parts of the finale's postcards get a name of their own, because all pictures of the screens share one folder."""
+    into = os.path.join(CACHE, 'finale', 'cards'); os.makedirs(into, exist_ok=True); n = 0
+    for f in sorted(glob.glob(os.path.join(ART, 'map-dam', 'postcards', 'parts', '*.*'))):
+        if clean_file(f) in ('king', 'king-photo', 'ring') or clean_file(f).startswith('lift-'): continue
+        to = os.path.join(into, 'card-' + os.path.basename(f).replace('card-', '')); shutil.copy2(f, to); texture(to, '/Game/Art/Screens', 'ui'); n += 1
+    say('cards', n)
+
+
+def named_picture(folder, name, art):
+    """A picture from anywhere in the art folder, under a name of its own."""
+    into = os.path.join(CACHE, folder); os.makedirs(into, exist_ok=True)
+    to = os.path.join(into, name + os.path.splitext(art)[1]); shutil.copy2(os.path.join(ART, art), to); texture(to, '/Game/Art/Screens', 'ui')
+
+
+def make_item_pictures():
+    """The two round pictures at the bottom of the screen."""
+    for name, f in (('item-grandpa', 'road-items/icons/grandpas-nap.png'), ('item-goat', 'angry-goat/icons/angry-goat.png')): named_picture('items', name, f)
+
+
+def make_big_chest(): named_picture('weapons', 'chest-big', 'screens/img/props/chest.png')
+
+
 def make_screens():
     dest = '/Game/Art/Screens'; n = 0
     img = os.path.join(ART, 'screens')
-    # The menus' full pictures. Photos are packed, everything with sharp edges isn't.
+    # The menus' full pictures.
     for f in ['title', 'overview', 'race-finish', 'race-map', 'race-start', 'attack', 'nana', 'drive-jump', 'drive-open', 'buggy-side', 'garage', 'build-clean-5', 'late']:
         texture(os.path.normpath(f'{img}/img/bg/{f}.jpg'), dest, 'photo'); n += 1
     texture(os.path.normpath(img + '/img/props/title-car.png'), dest, 'ui'); n += 1
@@ -512,6 +553,10 @@ def make_screens():
         texture(os.path.normpath(f), dest, 'ui'); n += 1
     fonts = os.path.join(ROOT, 'Content', 'UI', 'Fonts'); os.makedirs(fonts, exist_ok=True)
     for f in glob.glob(img + '/fonts/*'): shutil.copy(f, fonts)
+    # These belong to other imports too. Here they get new settings along with all other pictures, without their models.
+    make_cards(); make_item_pictures(); make_big_chest()
+    loose = [p.split('.')[-1] for p in EAL.list_assets(dest) if (t := EAL.load_asset(p)) and isinstance(t, ue.Texture2D) and t.get_editor_property('compression_settings') == TEX.TC_EDITOR_ICON]
+    if loose: say('still not compressed, because this import no longer makes them:', ' '.join(sorted(loose)))
     say('screens', n)
 
 
@@ -540,7 +585,9 @@ exec(compile(open(os.path.join(ROOT, 'Tools', 'build_weapons.py'), encoding='utf
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_finds.py'), encoding='utf8').read(), 'build_finds.py', 'exec'))
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_tricks.py'), encoding='utf8').read(), 'build_tricks.py', 'exec'))
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_items.py'), encoding='utf8').read(), 'build_items.py', 'exec'))
+exec(compile(open(os.path.join(ROOT, 'Tools', 'build_pieces.py'), encoding='utf8').read(), 'build_pieces.py', 'exec'))
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_bosses.py'), encoding='utf8').read(), 'build_bosses.py', 'exec'))
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_enemies.py'), encoding='utf8').read(), 'build_enemies.py', 'exec'))
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_clothes.py'), encoding='utf8').read(), 'build_clothes.py', 'exec'))
+exec(compile(open(os.path.join(ROOT, 'Tools', 'build_boss_clothes.py'), encoding='utf8').read(), 'build_boss_clothes.py', 'exec'))
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_haze.py'), encoding='utf8').read(), 'build_haze.py', 'exec'))

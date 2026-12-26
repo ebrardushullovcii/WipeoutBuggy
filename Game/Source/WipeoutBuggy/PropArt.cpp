@@ -15,6 +15,7 @@
 #include "WeaponClear.h"
 #include "RoundArt.h"
 #include "ViewCull.h"
+#include "MoveBoxes.h"
 
 namespace
 {
@@ -75,8 +76,11 @@ void FPropArt::SyncLazyVelocity()
 	}
 }
 
-void FPropArt::Setup(AActor* InOwner, const TCHAR* File)
+bool FPropArt::Exists(const FString& File) { return FPaths::FileExists(FPaths::ProjectContentDir() / TEXT("Data") / File); }
+
+void FPropArt::Setup(AActor* InOwner, const TCHAR* File, bool bInWhenAsked)
 {
+	bWhenAsked = bInWhenAsked;
 	Owner = InOwner;
 	OwnerAlive = InOwner;
 	if (!bRegistered)
@@ -131,7 +135,7 @@ void FPropArt::Setup(AActor* InOwner, const TCHAR* File)
 		if (!Entry.Value.Mesh.Split(TEXT("."), &Pkg, nullptr)) Pkg = Entry.Value.Mesh;
 		// A race gets only the pieces that a race can show. See RaceArt.h.
 		Entry.Value.bPackaged = FPackageName::DoesPackageExist(Pkg);
-		if (Entry.Value.bPackaged && RaceArt::Brings(Owner->GetWorld(), File, Entry.Key)) Paths.Add(FSoftObjectPath(Entry.Value.Mesh));
+		if (!bWhenAsked && Entry.Value.bPackaged && RaceArt::Brings(Owner->GetWorld(), File, Entry.Key)) Paths.Add(FSoftObjectPath(Entry.Value.Mesh));
 	}
 	// A round asks for the pieces that it can show, once it knows its map and car. See RoundArt.h.
 	if (Paths.IsEmpty()) return;
@@ -179,13 +183,19 @@ void FPropArt::Make(FName Name)
 	P->Pool.Mesh->BoundsScale = 3.f;
 	// Only the ring's waves move by a memo, so only they need to know where they were.
 	P->Foot.Mesh = FWaveFoot::Make(Owner, Name, M, !bLazyVelocity || Name == "FloWave");
-	P->CachedMesh = P->Pool.Mesh->GetStaticMesh();
-	if (P->CachedMesh)
-	{
-		P->CachedBox = P->CachedMesh->GetBoundingBox();
-		P->CachedCenter = P->CachedBox.GetCenter();
-		P->CachedExtent = P->CachedBox.GetExtent();
-	}
+	P->CacheBounds(P->Pool.Mesh->GetStaticMesh());
+}
+
+void FPropArt::FPiece::CacheBounds(const UStaticMesh* Model)
+{
+	CachedMesh = Model;
+	if (!Model) return;
+	CachedBox = Model->GetBoundingBox(); // camera fade still uses the original box
+	FBox Moving(ForceInit);
+	bMeasured = !bAllClipsStatic && FMoveBoxes::Find(Model, Moving);
+	const FBox& Visible = bMeasured ? Moving : CachedBox;
+	CachedCenter = Visible.GetCenter();
+	CachedExtent = Visible.GetExtent();
 }
 
 void FPropArt::SetShadows(bool bAllow)
@@ -198,6 +208,7 @@ void FPropArt::SetShadows(bool bAllow)
 
 void FPropArt::PrewarmAll()
 {
+	if (bWhenAsked) return;
 	for (TPair<FName, FPiece>& Entry : Pieces)
 	{
 		Make(Entry.Key);
@@ -219,7 +230,7 @@ void FPropArt::Each(TFunctionRef<void(FName Piece, const FString& Mesh)> Do) con
 
 TArray<FPropArt*> FPropArt::LiveIn(const UWorld* World)
 {
-	return LivePropArts().FilterByPredicate([World](const FPropArt* Art) { return Art->OwnerAlive.IsValid() && Art->Owner->GetWorld() == World; });
+	return LivePropArts().FilterByPredicate([World](const FPropArt* Art) { return !Art->bWhenAsked && Art->OwnerAlive.IsValid() && Art->Owner->GetWorld() == World; });
 }
 
 bool FPropArt::IsLive(const FPropArt* Art) { return LivePropArts().Contains(Art) && Art->OwnerAlive.IsValid(); }
@@ -337,22 +348,19 @@ void FPropArt::Put(FName Name, const FTransform& At, FName Clip, float Time, FPr
 	if (!P->bAsked) Make(Name);
 	if (!P->Pool.Mesh) return;
 	const UStaticMesh* ModelMesh = P->Pool.Mesh->GetStaticMesh();
-	if (bFastPath && ModelMesh && P->CachedMesh != ModelMesh)
-	{
-		P->CachedMesh = ModelMesh;
-		P->CachedBox = ModelMesh->GetBoundingBox();
-		P->CachedCenter = P->CachedBox.GetCenter();
-		P->CachedExtent = P->CachedBox.GetExtent();
-	}
-	if (FViewCull::bPropCull && Owner)
+	if (ModelMesh && P->CachedMesh != ModelMesh) P->CacheBounds(ModelMesh);
+	const bool bMoving = FMoveBoxes::bOn && !P->bAllClipsStatic;
+	// If the animated extent is unknown, let the renderer decide.
+	if (FViewCull::bPropCull && Owner && (!bMoving || P->bMeasured))
 	{
 		// Around the middle of the model, not around its pivot. The big wheel's disc and the flags have theirs far from the middle, and went missing while still in the picture.
 		float BoundR = 250.f;
 		FVector Middle = At.GetLocation();
 		if (ModelMesh)
 		{
-			const FVector Ext = bFastPath ? P->CachedExtent : ModelMesh->GetBoundingBox().GetExtent();
-			const FVector Cen = bFastPath ? P->CachedCenter : ModelMesh->GetBoundingBox().GetCenter();
+			const bool bUseCache = bMoving || (bFastPath && !P->bMeasured);
+			const FVector Ext = bUseCache ? P->CachedExtent : ModelMesh->GetBoundingBox().GetExtent();
+			const FVector Cen = bUseCache ? P->CachedCenter : ModelMesh->GetBoundingBox().GetCenter();
 			BoundR = FMath::Max(float((Ext * At.GetScale3D().GetAbs()).Size()), 180.f);
 			Middle = At.TransformPosition(Cen);
 		}

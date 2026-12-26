@@ -921,6 +921,11 @@ void ATowerActor::AimAt(const FVector& P) { AimPoint = P; }
 
 void ATowerActor::Think(float Dt)
 {
+	if (bBeamOn && (bTowed || bOut || Round->Crowd()->Special.Sleeps(*this)))
+	{
+		bBeamOn = false;
+		Round->Detail("cannon_beam_end", GetActorLocation(), .7f);
+	}
 	if (bTowed) return;
 	if (bOut)
 	{
@@ -969,7 +974,13 @@ void ATowerActor::Think(float Dt)
 		else Lump = -1.f; // the Storm grid only knows the four towers from the start
 	}
 	if (Act) Act->Think(Dt, Targets);
-	else if (Info->Name == WaterCannon) ThinkCannon(Dt, Targets);
+	else if (Info->Name == WaterCannon)
+	{
+		const bool bWasOn = bBeamOn;
+		bBeamOn = false;
+		ThinkCannon(Dt, Targets);
+		if (bWasOn != bBeamOn) Round->Detail(bBeamOn ? "cannon_beam_start" : "cannon_beam_end", Stand(), .7f);
+	}
 	else if (Info->Name == Freezer) ThinkFreezer(Dt, Targets);
 	else if (Info->Name == GiantFan) ThinkFan(Dt, Targets);
 	else ThinkLightning(Dt, Targets);
@@ -1024,6 +1035,7 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 		FSurfer* T = Locked();
 		if (!T) { T = Strongest(InRange); if (!T) return; LockId = T->Id; Ramp = 1.f; }
 		AimAt(T->Pos + FVector(0, 0, 80));
+		bBeamOn = true;
 		Ramp = FMath::Min(Stat(N_BeamMostRamp), Ramp + BeamRamp * Dt);
 		const float D = Damage / Stat(N_Interval, 1.5f) * Rate * Ramp * Dt;
 		const FVector End = T->Pos + FVector(0, 0, 70);

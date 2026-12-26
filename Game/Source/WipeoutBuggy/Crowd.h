@@ -2,7 +2,9 @@
 
 #include "CoreMinimal.h"
 #include "CrowdFast.h"
+#include "Tasks/Task.h"
 #include "CrowdLookups.h"
+#include "CrowdWorkers.h"
 #include "FightBeat.h"
 #include "FreshBosses.h"
 #include "GameData.h"
@@ -284,10 +286,19 @@ public:
 	FSurfer& Spawn(FName Enemy, int32 Road, float Along, float Off, float HealthScale, float HitScale);
 	/** The clock runs in every picture, also when nobody moves in it. */
 	void PassTime(float Dt) { Now += Dt; }
+	FCrowdWorkers Workers;
 	/** Moves everyone. Called by the round, so pausing stops them. Dt may be more than one picture, see FightBeat.h. */
 	void Advance(float Dt);
+	/** On a glide, after gameplay and before temporary display positions are installed. */
+	void PrepareStep();
+	void ForgetStep() { SpacingWork = {}; }
 	/** Fills the instanced meshes. Runs while paused too, so the camera can fly around. */
 	void Draw(float Dt);
+	/**
+	 * For tests: draws the same crowd the slow way (ACrowd::Draw) and the fast way (CrowdFast.cpp), and shows every pool after each one. The surfers are put back as they were in between,
+	 * so both start from the same crowd, and the fast switch is left as it was. Pools are counted in the order of ForEachCrowdPool. See harness/CrowdBothWays.cpp.
+	 */
+	void DrawBothWays(float Dt, TFunctionRef<void(bool bFast, int32 PoolIndex, const FInstancePool& Pool)> Show);
 
 	// ---- things that happen to surfers. All take an index from Near or Alive.
 	float Hurt(FSurfer& S, float Damage, const FDamageFrom& From);
@@ -601,6 +612,8 @@ public:
 	/** What moving and drawing everyone cost in the last frame, for the speed test. */
 	double MoveMs = 0, DrawMs = 0;
 	int32 Alive() const { return AliveCount + Births.Num() + Fresh.Pending(); }
+	/** The crowd's own seeded dice, for whatever decides something in play. Looks and sound use FMath's. */
+	FRandomStream& Luck() { return Dice; }
 	/** Later groups wait on the ship while this many are alive. From the F1 menu, and 0 there means the number in rules.csv. */
 	static int32 MostAtOnce();
 	inline static int32 MostHere = 0;
@@ -773,6 +786,7 @@ private:
 	mutable bool bTowersDirty = true;
 	FGroundHeights Heights;
 	TSet<int32> TakenSlots;
+	UE::Tasks::TTask<FCrowdFast::FSpacing> SpacingWork;
 	TArray<FCrowdFast::FSepItem> SepScratch;
 	TArray<FVector2f> AwayScratch;
 	TArray<uint8> SerialScratch;

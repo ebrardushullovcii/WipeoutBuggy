@@ -38,6 +38,20 @@ Without all of DirectX 12, Unreal quietly starts with DirectX 11. There the grou
 
 Unreal itself already covers two other cases: a driver with known problems gets a message with a link to the new one, and a card without DirectX 11 gets a message before the game closes.
 
+## What the PC measures
+
+Two commands from the repo root play the packaged game by themselves, without a window, and end with a short table. They need a **Development** build and Python. They take a turn in the shared queue like every heavy job. Save folder and settings are their own, so the owner's stay as they are. Everything lands in `Game/Saved/NewPc`.
+
+| Command | Says | Takes (a guess) |
+|---|---|---|
+| `python Game/Tools/new_pc.py shaders` | Every shader that was still missing or not ready after the loading screen: on which map, race, tower or weapon, for which material, and how many seconds in. Also what held up pictures, and how long each loading screen waited | Half an hour |
+| `python Game/Tools/new_pc.py memory` | The most graphics memory at Low, Medium, High, Ultra and Fast, at 1080p and 1440p, and whether 4, 6 and 8 GB are enough. Then Fast once more with only 500 MB for textures, to see what that saves | Half an hour |
+
+- **`shaders` fails when one of the game's own came late.** Unreal's own steps, such as blurring a picture, are listed apart. Each map and race is a start of its own, because what one map made ready would hide that the next one never asks for it. `--scenes map_dam,race_blackrun` takes only these.
+- **The list is right on a PC that knows the game, the waiting time isn't.** The driver keeps finished shaders, so the owner's PC hardly waits. `--clear-driver-cache` shows the real first time, but **it empties the driver's shader cache of every game on that computer**, and each of them stutters again for a while. Only with the owner's yes, or on another computer.
+- **`memory` can't pretend to be a small card**, because Unreal asks Windows how much there is. It compares what the game used with the size of the card, minus what Windows and other programs keep. Whether a card that is a little short only blurs or really stutters, only such a card can tell. `--scenes maps` measures all eight maps.
+- **Tried in the cloud** from start to finish with the editor's game. Real numbers only come from the PC.
+
 ## To test on the PC
 
 The game must be a packaged one. **Keep both paths outside the real save folder**, or the test changes the owner's own picture. `-GameUserSettingsINI=` doesn't exist in Shipping, so use a Development build for the first two. **A test with a Shipping build needs `-UserDir=<test folder>` besides `-ProfileDir=`**, because its settings, logs and crashes otherwise go into the real folder ([more](for-friends.md#what-the-pc-checks)).

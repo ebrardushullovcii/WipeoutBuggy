@@ -19,6 +19,10 @@ You can change it under Settings, Picture.
 
 HOW TO DRIVE
 
+Keep the surfers away from the tank. Ram them and drive through chests for
+upgrades. The buggy's wave fires on its own. Purple stars give you XP to spend
+on towers. Press B on the keyboard or Y on a gamepad to pause and build.
+
 The arrow keys drive the car on every keyboard, and so do W, A, S and D.
 If your keyboard has those letters in other places, like a French one, use the
 arrow keys, or pick your own keys under Settings, Buttons. A gamepad works too.

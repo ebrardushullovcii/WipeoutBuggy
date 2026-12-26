@@ -1,0 +1,28 @@
+"""The bosses who come back halfway in new clothes, baked by bake_boss_clothes.py. Part of build_content.py, run by build_round.py with its helpers. The bosses themselves have to be in the crowd already: their paints and moves are used as they are."""
+
+
+def make_boss_clothes():
+    src = os.path.join(CACHE, 'boss-clothes'); dest = '/Game/Art/Crowd'; new, glass = 0, None
+    for kind in sorted(k for k in (os.listdir(src) if os.path.isdir(src) else ()) if os.path.exists(os.path.join(src, k, 'wears.json'))):
+        at = os.path.join(src, kind); bones = EAL.load_asset(f'{dest}/bones_{kind}')
+        if not bones: raise RuntimeError(f'no movements for {kind} yet')
+        for look in json.load(open(os.path.join(at, 'wears.json'))):
+            files = sorted(glob.glob(os.path.join(at, look['name'] + '_[0-3].glb')))
+            for far in (False, True):
+                those = [p for p in files if (p[-5] in '23') == far]
+                if not those: continue
+                mats = {}
+                for slot, picture in look['paints'].items():
+                    paint = next((m for m in ([f'{dest}/MI_{picture}_Far'] if far else []) + [f'{dest}/MI_{picture}'] if EAL.does_asset_exist(m)), None)
+                    if not paint: raise RuntimeError(f'{kind} has no paint MI_{picture} yet')
+                    mats[slot] = EAL.load_asset(paint)
+                # One glass for all of them, and an instance for each boss, because every boss has his own bones
+                if not glass: glass = EAL.load_asset(f'{MATS}/M_CrowdGlass') if EAL.does_asset_exist(f'{MATS}/M_CrowdGlass') and not ANEW else crowd_material(bones, glass=True)
+                mi = mats['Crowd_glass'] = fresh('MI_Glass_' + kind, dest, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
+                MEL.set_material_instance_parent(mi, glass); MEL.set_material_instance_texture_parameter_value(mi, 'Bones', bones); MEL.update_material_instance(mi)
+                new += plain_meshes(those, dest, mats)
+    if glass: EAL.save_loaded_asset(glass, False)
+    say('boss clothes', new, 'new meshes')
+
+
+ROUND_STAGES += (('boss_clothes', make_boss_clothes),)

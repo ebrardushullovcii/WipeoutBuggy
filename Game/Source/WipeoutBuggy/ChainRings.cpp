@@ -84,7 +84,8 @@ bool FChainRings::Begin(FChain& C, const TArray<FSurfer*>& All, bool bAnyway)
 	// Everybody takes the place on their own side, so nobody runs through the others.
 	Come.Sort([&](const FSurfer& A, const FSurfer& B) { return Turn(A) < Turn(B); });
 	// The weak one is ahead, a bit to the side: you see him, and you have to steer.
-	const float Aside = FMath::DegreesToRadians(FMath::FRandRange(35.f, 75.f)) * (FMath::FRand() < 0.5f ? -1.f : 1.f);
+	FRandomStream& RingDice = Round->Crowd()->Luck();
+	const float Aside = FMath::DegreesToRadians(RingDice.FRandRange(35.f, 75.f)) * (RingDice.FRand() < 0.5f ? -1.f : 1.f);
 	const int32 WeakSlot = FMath::Clamp(FMath::RoundToInt(Aside / Step + (Slots - 1) * 0.5f), 0, Slots - 1);
 	for (int32 i = 0; i < Slots; ++i)
 	{
@@ -177,6 +178,7 @@ void FChainRings::Advance(float Dt)
 		{
 			// From here on the ring stays where it is.
 			Enter(EPhase::Link);
+			Round->Detail("chain_link", At, .6f);
 			Middle = Flat(At) + (Speed * (Whole * (1.f - RunShare))).GetClampedToMaxSize(700.f);
 			for (FSurfer* S : All) if (Ready(*S)) Show(*S, "Chain_Link", Since, 0.6f / FMath::Max(Whole * LinkShare, 0.1f));
 			if (Weakest) Round->Fx()->Ring(Weakest->Pos + FVector(0, 0, 20), 160.f, FLinearColor(1.f, 0.85f, 0.2f), 0.8f);
@@ -186,6 +188,8 @@ void FChainRings::Advance(float Dt)
 		if (Time >= Whole * LinkShare)
 		{
 			Enter(EPhase::Close);
+			Round->Detail("chain_close", At, 1.f);
+			if (Weakest) Round->Detail("chain_weak", Weakest->Pos, 3.f);
 			for (FSurfer* S : All) if (Ready(*S)) Show(*S, S->Id == Weak ? FName("Chain_Weak") : FName("Chain_Close"), Since, 1.6f / CloseSeconds);
 		}
 		break;
@@ -246,7 +250,7 @@ void FChainRings::Advance(float Dt)
 		if (bInside && Airborne(*Car))
 		{
 			Round->News.Trick = Now; Round->News.TrickText = TEXT("Over the chain"); Round->News.TrickWorth = TEXT("Nobody let go. Nobody caught you either");
-			Round->Noise("Trick", At);
+			if (!Round->Detail("chain_look_up", At, 1.5f)) Round->Noise("Trick", At);
 		}
 	}
 }
@@ -276,7 +280,7 @@ void FChainRings::Break(const TArray<FSurfer*>& All)
 	const FMember* Hole = Members.Find(Weak);
 	const int32 Gap = Hole ? Hole->Slot : 0;
 	Car->Bump(0.6f, 4.f);
-	Round->Noise("Trick", Car->GetActorLocation());
+	if (!Round->Detail("chain_torn", Car->GetActorLocation(), .5f)) Round->Noise("Trick", Car->GetActorLocation());
 	for (FSurfer* S : All)
 	{
 		FMember* M = Members.Find(S->Id);

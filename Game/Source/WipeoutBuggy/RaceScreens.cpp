@@ -13,6 +13,7 @@
 #include "RaceFlight.h"
 #include "RaceSound.h"
 #include "RaceTrack.h"
+#include "ShaderPrep.h"
 
 using namespace Sign;
 
@@ -100,6 +101,13 @@ int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 		}
 	}
 	else if (Race->GetDoneAge() > 1.2f) Result(P);
+	if (FShaderPrep::HoldsRace())
+	{
+		// Behind this the graphics card gets ready for the race.
+		P.Fill({ 0, 0 }, { W, H }, Water);
+		P.Text(TEXT("The race is about to start"), { W * .5f, H * .5f - 80 }, EFont::Sign, 84, Mustard, EAlign::Center, 9, 7);
+		FShaderPrep::Paint(P, { W * .5f, H * .5f + 80 });
+	}
 	if (Settings.IsOpen()) Settings.Paint(P, W, H, Dt);
 	else if (Owner.IsValid() && Owner->IsStopped()) Pause(P);
 	Spots.End();
@@ -341,7 +349,8 @@ void SRaceScreens::BoostBoard(const FPainter& P) const
 		const float K = 356.f / (Whole.X - 104.f), Cut = FMath::Clamp((52.f + (Whole.X - 104.f) * ShownBoost) / Whole.X, 0.f, 1.f);
 		static TSharedPtr<FSlateBrush> Part;
 		if (!Part) Part = MakeShared<FSlateBrush>(PictureToKeep(TEXT("boost-full")));
-		Part->SetUVRegion(FBox2f(FVector2f(0, 0), FVector2f(Cut, 1)));
+		static const FVector2f StartUV = PictureStart(TEXT("boost-full"));
+		Part->SetUVRegion(FBox2f(StartUV, FVector2f(FMath::Lerp(StartUV.X, 1.f, Cut), 1.f)));
 		FSlateDrawElement::MakeBox(B.Out, ++B.Layer, B.Geo.ToPaintGeometry(FVector2f(Whole.X * K * Cut, Whole.Y * K), FSlateLayoutTransform(FVector2f(-52 * K, -52 * K))), Part.Get(), ESlateDrawEffect::None, FLinearColor(1.f, 1.f, 1.f, B.Fade));
 	}
 	B.Text(TEXT("BOOST"), { 50, 19 }, EFont::Black, 30, Cream, EAlign::Left, 4);

@@ -58,6 +58,8 @@ public:
 	bool Saves(FSurfer& S);
 	/** Towers can't aim at this one. Whatever they fire at others can still hit him. */
 	bool Hides(const FSurfer& S) const;
+	/** In the middle of a job of their own, such as throwing, building or singing. Then they stand where they are on purpose. */
+	bool AtWork(const FSurfer& S) const;
 	/** What the gear that somebody handed out adds on top of a surfer's health, as a share of it. */
 	float Armour(const FSurfer& S) const;
 
@@ -86,6 +88,8 @@ public:
 	float FliesAt(const FSurfer& S, float Usual) const;
 	/** The car drives into this one with this speed in cm/s. True if that is all that happens: no damage to the car, and no slowing down. */
 	bool Rammed(FSurfer& S, const FVector2f& Speed);
+	FName NearbyLoop(const FSurfer& S, float& Tone) const;
+	bool Snores(const ATowerActor& T) const;
 	/** Sleeping towers do nothing. */
 	bool Sleeps(const ATowerActor& T) const;
 	/** False while there is no table for them, so everybody stays an ordinary surfer. */

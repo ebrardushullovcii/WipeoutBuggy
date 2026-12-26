@@ -1,4 +1,4 @@
-"""Turns the clothes for the desert and the dam into plain meshes for the crowd: python bake_clothes.py <ArtCache> <art folder>
+"""Turns the clothes for every map that has some into plain meshes for the crowd: python bake_clothes.py <ArtCache> <art folder>
 
 Reads ArtCache/clothes/glb from export_clothes.py and writes ArtCache/clothes/<Kind>. They move with the coast's pictures of movements, so nothing the crowd already has is written again:
 crowd.json only says in which order the bones are. Each point carries its three strongest bones, as bake_crowd.py explains.
@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bake_props as b
-from clothes import FILES, KINDS, PICTURES
+from clothes import FILES, KINDS, ON, PICTURES
 
 cache, art = sys.argv[1:3]
 out = os.path.join(cache, 'clothes'); about = next(p for p in (os.path.join(cache, 'crowd', 'crowd.json'), os.path.join(cache, '..', 'Content', 'Data', 'crowd.json')) if os.path.exists(p)); kinds = json.load(open(about))['kinds']
@@ -46,13 +46,23 @@ def mesh(g, node, order, places, path):
 
 for kind, (file, looks) in KINDS.items():
     folder = os.path.join(out, kind); shutil.rmtree(folder, ignore_errors=True); os.makedirs(folder); order = kinds['Surfer' if kind == 'Gear' else kind]['bones']; wears = []
-    for on in ('Desert', 'Dam'):
-        if f'{file}-{on.lower()}' not in FILES: continue
-        g = b.Glb(os.path.join(out, 'glb', f'{file}-{on.lower()}.glb')); shared = {}
+    for on in ON:
+        name = f'{file}-{on.lower()}'
+        if name not in FILES or not os.path.exists(os.path.join(out, 'glb', name + '.glb')): continue
+        near = lambda c: os.path.join(os.path.dirname(FILES[name]), f'{name}-color-{c}.png').replace(os.sep, '/')
+        PICTURES.update({f'Small{c.upper()}{on}': near(c) for c in 'bc' if file == 'small-surfer' and f'Small{c.upper()}{on}' not in PICTURES and os.path.exists(os.path.join(art, near(c)))})
+        g = b.Glb(os.path.join(out, 'glb', name + '.glb')); shared = {}
         for look, start in looks.items():
             found = sorted((n for n in g.nodes if 'mesh' in n and n['name'].startswith(start + '_LOD')), key=lambda n: n['name'])
-            if len(found) not in (3, 4): raise SystemExit(f'{look}{on}: {len(found)} versions of {start}')
-            whole, places = sheet(g, found); own = PICTURES.get(look + on); key = own or whole.tobytes()
+            # A work in progress may have just one look. Never renumber a distant mesh into a gap.
+            if len(found) not in (3, 4) or any(not node['name'].startswith(f'{start}_LOD{i}') for i, node in enumerate(found)):
+                print(f'{look}{on}: incomplete set of meshes, keeping the coast look')
+                continue
+            own = PICTURES.get(look + on)
+            if (look in ('SmallB', 'SmallC') and not own) or (own and not os.path.isfile(os.path.join(art, own))):
+                print(f'{look}{on}: missing picture, keeping the coast look')
+                continue
+            whole, places = sheet(g, found); key = own or whole.tobytes()
             if key not in shared:
                 shared[key] = look + on; to = os.path.join(folder, f'T_{look}{on}_Base.png')
                 if own: shutil.copy(os.path.join(art, own), to)

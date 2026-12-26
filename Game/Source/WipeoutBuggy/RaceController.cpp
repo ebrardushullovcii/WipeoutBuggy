@@ -13,6 +13,7 @@
 #include "Misc/App.h"
 #include "RaceData.h"
 #include "RaceDirector.h"
+#include "ShaderPrep.h"
 #include "RaceGameMode.h"
 #include "RaceScreens.h"
 #include "RaceSound.h"
@@ -101,8 +102,7 @@ void ARaceController::GoOn()
 	SetPause(false);
 	if (UProfile* Mine = UProfile::Get(this); Mine && Mine->CanUse("Map", To))
 	{
-		// The map's sign is already on the right place the next time the menus open too.
-		FMenuPick Pick = Mine->Loadout(); Pick.Map = To; Mine->Choose(Pick);
+		// Arrival picks this map. Only remember it once the player accepts replacing any waiting round.
 		if (ADriveMap::Travel(GetWorld(), To, true)) return;
 	}
 	Leave();
@@ -148,6 +148,7 @@ bool ARaceController::InputKey(const FInputKeyEventArgs& Args)
 void ARaceController::PlayerTick(float Dt)
 {
 	Super::PlayerTick(Dt);
+	if (GetRace()) FShaderPrep::StepRace(GetWorld()); // before anybody else in this picture asks
 	if (!Panel) return;
 	const float Real = FMath::Min(FApp::GetDeltaTime(), 0.05f);
 	// The window only tells when it goes away. Somebody who looked at something else while the race loaded was gone before that, so the race waits for them too.
