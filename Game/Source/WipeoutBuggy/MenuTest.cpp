@@ -1,6 +1,7 @@
 #include "MenuTest.h"
 #include "Items.h"
 #include "TimerManager.h"
+#include "CardSigns.h"
 #include "BuggyPawn.h"
 #include "BuildRules.h"
 #include "Components/BoxComponent.h"
@@ -1070,6 +1071,50 @@ void AMenuTest::Fill()
 			{ TEXT("building"), 2.f, [this] { Round->bEndlessHealth = true; Round->Xp += 100000; Press(EKeys::B); }, [this] { return Round->IsBuilding(); } },
 			{ TEXT("tip"), 1.5f, [this] { Round->SetBuilding(false); FFlyerFacts::bShowNow = true; }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: the tip says: %s"), *FFlyerFacts::TipText(*Round)); return !Round->IsBuilding(); } },
 			{ TEXT("tip_later"), 2.f, nullptr, nullptr } };
+		return;
+	}
+	if (Name == TEXT("cards"))
+	{
+		// The chest's screen with its two buttons and the small signs, with the keyboard, the mouse and a gamepad: new cards once per wave, one thing out per round,
+		// and what both look like once they're used. Then twelve full slots, the longest texts, and the signs switched off.
+		const auto Names = [this] { FString Out; for (const FOffer& O : Round->Loot()->Offers()) Out += O.Name.ToString() + TEXT(" "); return Out; };
+		const TSharedRef<FString> Was = MakeShared<FString>();
+		const auto Click = [this](FName Id) { return TFunction<void()>([this, Id] { Then([this, Id]
+		{
+			Player->Screens()->MouseMoved(Player->Screens()->TestSpot(Id) * Player->ViewScale());
+			for (const EInputEvent E : { IE_Pressed, IE_Released }) Player->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::LeftMouseButton, E, E == IE_Pressed ? 1.f : 0.f));
+		}); }); };
+		const auto Changed = [Was, Names] { UE_LOG(LogTemp, Display, TEXT("MENU: cards were %sand are %s"), **Was, *Names()); return *Was != Names(); };
+		const auto Loot = [this] { return Round->Loot(); };
+		Stops = {
+			{ TEXT("start"), 3.f, [this] { Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
+			{ TEXT("open"), 2.2f, [this, Loot] { Round->bEndlessHealth = true; Round->SkipTo(6); Round->StartWave(); FLoadout& L = Round->Arms()->Load; L.Give("SharkPack", 4); L.Give("TornadoDrift", 2); L.Give("MoreAtOnce", 1); Round->Arms()->Refresh(); Loot()->Open(); }, [this, Loot] { return Round->IsPicking() && Loot()->CanRoll() && Loot()->CanThrow(0); } },
+			{ TEXT("rolling"), .25f, [this, Was, Names] { *Was = Names(); Press(EKeys::R); }, Changed },
+			{ TEXT("rolled"), 1.8f, nullptr, [Loot] { return Loot()->RollsLeft() == 0 && Loot()->Offers().Num() == 3; } },
+			{ TEXT("rolled_twice"), .6f, [this, Was, Names] { *Was = Names(); Press(EKeys::R); }, [Changed] { return !Changed(); }, false },
+			{ TEXT("which_one"), .7f, Keys({ EKeys::X }), [Loot] { return Loot()->ThrowsLeft() == 1; } },
+			{ TEXT("never_mind"), .7f, Keys({ EKeys::RightMouseButton }), [this, Loot, Changed] { return Round->IsPicking() && Loot()->ThrowsLeft() == 1 && !Changed(); } },
+			{ TEXT("which_one_mouse"), .7f, Click("LootThrow"), [Loot] { return Loot()->ThrowsLeft() == 1; } },
+			{ TEXT("flying"), .3f, Click("Loot0"), [Loot, Changed] { return Loot()->ThrowsLeft() == 0 && Changed(); } },
+			{ TEXT("thrown"), 1.5f, nullptr, [Loot] { return Loot()->Offers().Num() == 3; } },
+			{ TEXT("taken"), 1.8f, Keys({ EKeys::Two }), [this] { return !Round->IsPicking() && !GetWorld()->IsPaused(); }, false },
+			{ TEXT("next_chest"), 2.2f, [Loot] { Loot()->Open(true); }, [Loot] { return !Loot()->CanRoll() && !Loot()->CanThrow(0); } },
+			{ TEXT("next_taken"), 1.8f, Click("Loot2"), [this] { return !Round->IsPicking(); }, false },
+			{ TEXT("next_wave"), 2.2f, [this, Loot] { Round->SkipTo(8); Round->StartWave(); Loot()->Open(); }, [Loot] { return Loot()->RollsLeft() == 1 && Loot()->ThrowsLeft() == 0; }, false },
+			// The same with a gamepad. F1 gives the one for the round back.
+			{ TEXT("pad"), .6f, [this, Loot] { Loot()->GiveBack(); Press(EKeys::Gamepad_DPad_Right); }, [Loot] { return Loot()->CanThrow(0); } },
+			{ TEXT("pad_rolled"), 2.f, [this, Was, Names] { *Was = Names(); Press(EKeys::Gamepad_FaceButton_Left); }, [Loot, Changed] { return Loot()->RollsLeft() == 0 && Changed(); } },
+			{ TEXT("pad_which"), .7f, Keys({ EKeys::Gamepad_FaceButton_Top }), [Loot] { return Loot()->ThrowsLeft() == 1; } },
+			{ TEXT("pad_no"), .5f, Keys({ EKeys::Gamepad_FaceButton_Right }), [this, Loot] { return Round->IsPicking() && Loot()->ThrowsLeft() == 1; }, false },
+			// Down from the cards to the buttons, and A on one of them.
+			{ TEXT("pad_button"), .7f, [this] { Player->Screens()->TestFocus("Loot0"); Press(EKeys::Gamepad_DPad_Down); }, nullptr },
+			{ TEXT("pad_asks"), .7f, Keys({ EKeys::Gamepad_FaceButton_Bottom }), nullptr },
+			{ TEXT("pad_thrown"), 1.6f, [this, Was, Names] { *Was = Names(); Player->Screens()->TestFocus("Loot1"); Press(EKeys::Gamepad_FaceButton_Bottom); }, [this, Loot, Changed] { return Round->IsPicking() && Loot()->ThrowsLeft() == 0 && Changed(); } },
+			{ TEXT("pad_taken"), 1.8f, Keys({ EKeys::Gamepad_FaceButton_Bottom }), [this] { return !Round->IsPicking(); }, false },
+			{ TEXT("full"), 2.4f, [this, Loot] { FLoadout& L = Round->Arms()->Load; L.Clear(); for (const TCHAR* W : { TEXT("InflatableFlamingo"), TEXT("LightningLink"), TEXT("CoconutMortar"), TEXT("MeteorLanding"), TEXT("SunscreenSlick"), TEXT("FrostExhaust") }) L.Give(W, 4); for (const TCHAR* E : { TEXT("ShowOff"), TEXT("AirTime"), TEXT("GiantMode"), TEXT("BigTank"), TEXT("ChainReaction"), TEXT("SpeedIsPower") }) L.Give(E, 2); Round->Arms()->Refresh(); Loot()->GiveBack(); Loot()->Open(); }, [this] { return Round->IsPicking() && Round->Arms()->Load.IsFull(); } },
+			{ TEXT("full_rolled"), 2.f, Keys({ EKeys::R }), [Loot] { return Loot()->RollsLeft() == 0; } },
+			{ TEXT("no_signs"), .4f, [] { FCardSigns::bShow = false; }, nullptr },
+			{ TEXT("end"), 1.8f, [this] { FCardSigns::bShow = true; Press(EKeys::One); }, [this] { return !Round->IsPicking(); }, false } };
 		return;
 	}
 	if (Name == TEXT("forsale"))

@@ -5,7 +5,7 @@
 void FLoadout::Reset(FName Starting)
 {
 	const FGameData& D = FGameData::Get();
-	Kinds.Reset(); EffectKinds.Reset(); WeaponOrder.Reset(); EffectOrder.Reset(); Recipes.Reset(); Merged.Reset(); News.Reset(); Evolutions.Reset();
+	Kinds.Reset(); EffectKinds.Reset(); WeaponOrder.Reset(); EffectOrder.Reset(); Recipes.Reset(); Merged.Reset(); ThrownOut.Reset(); News.Reset(); Evolutions.Reset();
 	for (const FDataRow& R : D.Table("weapons").Rows)
 	{
 		FWeaponInfo W;
@@ -203,17 +203,45 @@ int32 FLoadout::WeaponsBy(int32 Wave)
 	return Every < 1 ? All : FMath::Min(All, 2 + (Wave - Second) / Every);
 }
 
-TArray<FOffer> FLoadout::Roll(FRandomStream& Dice, float ExtraLuck, bool bRareForSure, int32 MostWeapons) const
+bool FLoadout::IsOpen(const FRecipe& R) const
+{
+	const int32 Max = FMath::RoundToInt(FGameData::Get().Rule("WeaponMaxLevel"));
+	return !IsOut(R.Weapon1, Max) && !IsOut(R.Weapon2, Max) && (!IsOut(R.Effect, R.EffectLevel) || (R.HasTwoKeys() && !IsOut(R.Effect2, R.EffectLevel)));
+}
+
+TArray<FOffer> FLoadout::Possible(int32 MostWeapons) const
+{
+	const FGameData& D = FGameData::Get();
+	const int32 MostWeapon = FMath::RoundToInt(D.Rule("WeaponMaxLevel")), MostEffect = FMath::RoundToInt(D.Rule("EffectMaxLevel"));
+	TArray<FOffer> Out;
+	const auto Add = [&Out](FName N, bool bEffect, int32 Level) { FOffer O; O.Name = N; O.bEffect = bEffect; O.From = Level; Out.Add(O); };
+	for (const FName N : WeaponOrder)
+	{
+		const FWeaponInfo& W = Kinds[N];
+		if (W.bSuper || Merged.Contains(N) || ThrownOut.Contains(N) || (!W.bReady && N != First)) continue;
+		const int32 L = WeaponLevel(N);
+		if (L ? L < MostWeapon : Weapons.Num() < FMath::Min(float(MostWeapons), D.Rule("WeaponSlots"))) Add(N, false, L);
+	}
+	for (const FName N : EffectOrder)
+	{
+		if (ThrownOut.Contains(N)) continue;
+		const int32 L = EffectLevel(N);
+		if (L ? L < MostEffect : Effects.Num() < D.Rule("EffectSlots")) Add(N, true, L);
+	}
+	return Out;
+}
+
+TArray<FOffer> FLoadout::Roll(FRandomStream& Dice, float ExtraLuck, bool bRareForSure, int32 MostWeapons, TConstArrayView<FName> NotThese, int32 Count) const
 {
 	const FGameData& D = FGameData::Get();
 	struct FChance { FOffer Offer; float Weight = 1.f; };
-	TArray<FChance> Pool;
+	TArray<FChance> Pool, Spare;
 
 	// The missing part of a super weapon you have one weapon of comes more often. Those that need the starting weapon count less, or everyone would end up with the same one.
 	TSet<FName> Parts, OtherParts, Pairs;
 	for (const FRecipe& R : Recipes)
 	{
-		if (!R.bReady || WeaponLevel(R.Name)) continue;
+		if (!R.bReady || WeaponLevel(R.Name) || !IsOpen(R)) continue;
 		const bool b1 = WeaponLevel(R.Weapon1) > 0, b2 = WeaponLevel(R.Weapon2) > 0;
 		if (!b1 && !b2) continue;
 		const bool bOther = R.Weapon1 != First && R.Weapon2 != First;
@@ -225,25 +253,15 @@ TArray<FOffer> FLoadout::Roll(FRandomStream& Dice, float ExtraLuck, bool bRareFo
 		if (Level) return D.Rule("OwnedOfferWeight") * (Pairs.Contains(N) ? D.Rule("PairOfferWeight") : 1.f);
 		return !Parts.Contains(N) ? 1.f : D.Rule(OtherParts.Contains(N) ? "OtherRecipeOfferWeight" : "RecipeOfferWeight");
 	};
-	const auto Offer = [&](FName N, bool bEffect, int32 Level) { FChance C; C.Offer.Name = N; C.Offer.bEffect = bEffect; C.Offer.From = Level; C.Weight = Weight(N, Level); Pool.Add(C); };
 	const int32 MostWeapon = FMath::RoundToInt(D.Rule("WeaponMaxLevel")), MostEffect = FMath::RoundToInt(D.Rule("EffectMaxLevel"));
-	for (const FName N : WeaponOrder)
-	{
-		const FWeaponInfo& W = Kinds[N];
-		if (W.bSuper || Merged.Contains(N) || (!W.bReady && N != First)) continue;
-		const int32 L = WeaponLevel(N);
-		if (L ? L < MostWeapon : Weapons.Num() < FMath::Min(float(MostWeapons), D.Rule("WeaponSlots"))) Offer(N, false, L);
-	}
-	for (const FName N : EffectOrder)
-	{
-		const int32 L = EffectLevel(N);
-		if (L ? L < MostEffect : Effects.Num() < D.Rule("EffectSlots")) Offer(N, true, L);
-	}
+	for (const FOffer& O : Possible(MostWeapons)) (NotThese.Contains(O.Name) ? Spare : Pool).Add({ O, Weight(O.Name, O.From) });
 
 	const TArray<FDataRow>& Rarity = D.Table("loot").Rows;
 	TArray<FOffer> Out;
-	for (int32 i = 0; i < FMath::RoundToInt(D.Rule("LootChoices")) && Pool.Num(); ++i)
+	for (int32 i = 0; i < (Count > 0 ? Count : FMath::RoundToInt(D.Rule("LootChoices"))); ++i)
 	{
+		if (Pool.IsEmpty()) Swap(Pool, Spare);
+		if (Pool.IsEmpty()) break;
 		float Sum = 0.f; for (const FChance& C : Pool) Sum += C.Weight;
 		float X = Dice.FRand() * Sum;
 		int32 k = 0;
@@ -259,13 +277,19 @@ TArray<FOffer> FLoadout::Roll(FRandomStream& Dice, float ExtraLuck, bool bRareFo
 			if (Luck < 0.f || (bRareForSure && i == 0 && r == 1)) { O.Rarity = r; Levels = Rarity[r].Int("LevelsGiven"); break; }
 		}
 		O.To = FMath::Min(O.From + Levels, O.bEffect ? MostEffect : MostWeapon);
-		O.LeadsTo = LeadsTo(O, O.bCompletes);
-		LeadsToTrick(O);
+		Describe(O);
 		Out.Add(O);
 	}
 	// The sure one shouldn't always hang on the left.
 	if (bRareForSure && Out.Num() > 1) Out.Swap(0, Dice.RandRange(0, Out.Num() - 1));
 	return Out;
+}
+
+void FLoadout::Describe(FOffer& O) const
+{
+	O.Evolves = O.Key = NAME_None; O.bEvolves = false;
+	O.LeadsTo = LeadsTo(O, O.bCompletes);
+	LeadsToTrick(O);
 }
 
 FName FLoadout::LeadsTo(const FOffer& O, bool& bCompletes) const
@@ -276,7 +300,7 @@ FName FLoadout::LeadsTo(const FOffer& O, bool& bCompletes) const
 	bCompletes = false;
 	for (const FRecipe& R : Recipes)
 	{
-		if (!R.bReady || WeaponLevel(R.Name) || !R.Has(O.Name) || Merged.Contains(R.Weapon1) || Merged.Contains(R.Weapon2)) continue;
+		if (!R.bReady || WeaponLevel(R.Name) || !R.Has(O.Name) || Merged.Contains(R.Weapon1) || Merged.Contains(R.Weapon2) || !IsOpen(R)) continue;
 		const int32 L1 = O.Name == R.Weapon1 ? O.To : WeaponLevel(R.Weapon1), L2 = O.Name == R.Weapon2 ? O.To : WeaponLevel(R.Weapon2), E = FMath::Max(KeyLevel(R), R.IsKey(O.Name) ? O.To : 0);
 		const bool bDone = L1 >= Max && L2 >= Max && E >= R.EffectLevel;
 		const int32 Score = L1 + L2 + (L1 && L2 ? 3 : 0) + (E ? 2 : 0) + (bDone ? 100 : 0);
@@ -290,10 +314,11 @@ void FLoadout::LeadsToTrick(FOffer& O) const
 {
 	if (!bEvolutions) return;
 	const int32 Max = FMath::RoundToInt(FGameData::Get().Rule("WeaponMaxLevel")), Need = FMath::Max(FMath::RoundToInt(FGameData::Get().Rule("EvolutionEffectLevel")), 1);
-	const auto CanLearn = [this](FName N) { const FEvolution* E = Evolution(N); return E && E->bReady && !IsEvolved(N); };
+	const auto CanLearn = [this, Max](FName N) { const FEvolution* E = Evolution(N); return E && E->bReady && !IsEvolved(N) && !IsOut(N, Max); };
 	if (!O.bEffect)
 	{
-		const TArray<FName> Keys = KeysOf(O.Name);
+		TArray<FName> Keys = KeysOf(O.Name);
+		Keys.RemoveAll([this, Need](FName K) { return IsOut(K, Need); });
 		if (!CanLearn(O.Name) || Keys.IsEmpty()) return;
 		const FName Has = KeyFor(O.Name);
 		O.Evolves = O.Name; O.Key = Has.IsNone() ? Keys[0] : Has;

@@ -76,6 +76,8 @@ public:
 	void TestPick(FName Type, FVector2f At) { Pick = Type; Pad = INDEX_NONE; bHeld = false; Chosen = nullptr; LookAt = FVector(At.X, At.Y, LookAt.Z); }
 	const FBuildSpot& TestAim() const { return Aim; }
 	void TestFocus(FName Spot) { Spots.Focus(Spot); }
+	/** Where it is, in the units things are painted in, for a test that clicks. */
+	FVector2f TestSpot(FName Spot) const { return Spots.MiddleOf(Spot); }
 
 private:
 	void Drive(Sign::FPainter& P);

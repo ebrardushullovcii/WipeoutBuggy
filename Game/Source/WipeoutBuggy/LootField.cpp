@@ -77,6 +77,7 @@ void ALootField::Clear()
 	bPicking = false;
 	TimeBefore = 0;
 	Opened = Missed = Seen = 0;
+	RolledIn = -1; Rolled = ThrownOuts = 0;
 }
 
 void ALootField::PlanWave(int32 Count)
@@ -258,7 +259,12 @@ void ALootField::Open(bool bGold, float Luck)
 	Merges.RemoveAll([this, Now = Round->Arms()->Load.Clock, Rest = FLoadout::AskAgainAfter()](FName N) { const double* At = Rested.Find(N); return At && Now >= *At && Now - *At < Rest; });
 	if (Decide)
 	{
-		if (Merges.IsEmpty() ? Deal() : Answer(DecideMerge ? DecideMerge(Merges) : Merges[0])) Take(FMath::Clamp(Decide(Signs), 0, Signs.Num() - 1));
+		if (Merges.IsEmpty() ? Deal() : Answer(DecideMerge ? DecideMerge(Merges) : Merges[0]))
+		{
+			if (DecideThrow) while (ThrowOut(DecideThrow(Signs))) {}
+			if (DecideRoll) while (CanRoll() && DecideRoll(Signs) && Roll()) {}
+			Take(FMath::Clamp(Decide(Signs), 0, Signs.Num() - 1));
+		}
 		Signs.Reset();
 		return;
 	}
@@ -269,10 +275,23 @@ void ALootField::Open(bool bGold, float Luck)
 	Round->Noise2D("LootOpen");
 }
 
+int32 ALootField::WaveNow() const { return Round ? Round->Wave() : 0; }
+int32 ALootField::MostWeapons() const { return Round->IsEndless() ? MAX_int32 : FLoadout::WeaponsBy(FMath::Max(Round->Wave(), 1)); }
+
+TArray<FOffer> ALootField::DrawSigns(bool bRareForSure, TConstArrayView<FName> NotThese, int32 Count)
+{
+	return Round->Arms()->Load.Roll(Dice, bOpenGold ? (OpenLuck >= 0.f ? OpenLuck : GoldLuck) : 0.f, bRareForSure, MostWeapons(), NotThese, Count);
+}
+
+void ALootField::PreloadSigns()
+{
+	if (!Decide) for (const FOffer& O : Signs) for (const FName N : { O.Name, O.LeadsTo }) if (!N.IsNone()) PendingPreloads.AddUnique(N);
+}
+
 /** Three signs for what the car carries right now. */
 bool ALootField::Deal()
 {
-	Signs = Round->Arms()->Load.Roll(Dice, bOpenGold ? (OpenLuck >= 0.f ? OpenLuck : GoldLuck) : 0.f, bOpenGold, Round->IsEndless() ? MAX_int32 : FLoadout::WeaponsBy(FMath::Max(Round->Wave(), 1)));
+	Signs = DrawSigns(bOpenGold);
 	if (Signs.IsEmpty())
 	{
 		// Nothing left to improve: the chest fixes the car instead.
@@ -280,8 +299,70 @@ bool ALootField::Deal()
 		Round->Noise2D("RepairDone");
 		return false;
 	}
-	if (!Decide) for (const FOffer& O : Signs) for (const FName N : { O.Name, O.LeadsTo }) if (!N.IsNone()) PendingPreloads.AddUnique(N);
+	PreloadSigns();
 	return true;
+}
+
+namespace
+{
+	TArray<FName> NamesOf(const TArray<FOffer>& Signs) { TArray<FName> Out; for (const FOffer& O : Signs) Out.Add(O.Name); return Out; }
+	/** For the round's report: what hangs there now. */
+	FString Listed(const TArray<FOffer>& Signs) { FString Out; for (const FOffer& O : Signs) Out += (Out.IsEmpty() ? TEXT("") : TEXT(", ")) + O.Name.ToString(); return Out; }
+}
+
+bool ALootField::CanRoll() const
+{
+	if (!Round || Signs.IsEmpty() || RollsLeft() <= 0) return false;
+	const TArray<FName> Here = NamesOf(Signs);
+	return Round->Arms()->Load.Possible(MostWeapons()).ContainsByPredicate([&Here](const FOffer& O) { return !Here.Contains(O.Name); });
+}
+
+bool ALootField::Roll()
+{
+	if (!CanRoll()) return false;
+	const int32 Wave = WaveNow();
+	if (RolledIn != Wave) { RolledIn = Wave; Rolled = 0; }
+	++Rolled; ++SignsChanged;
+	Signs = DrawSigns(bOpenGold, NamesOf(Signs));
+	Picks.Add(FString::Printf(TEXT("%d rolled again: %s"), Wave, *Listed(Signs)));
+	PreloadSigns();
+	return true;
+}
+
+bool ALootField::CanThrow(int32 Sign) const
+{
+	if (!Round || !Signs.IsValidIndex(Sign) || ThrowsLeft() <= 0) return false;
+	// A chest never ends up empty: somebody else hangs beside it, or something can take its place.
+	const FName Goes = Signs[Sign].Name;
+	return Signs.Num() > 1 || Round->Arms()->Load.Possible(MostWeapons()).ContainsByPredicate([Goes](const FOffer& O) { return O.Name != Goes; });
+}
+
+bool ALootField::ThrowOut(int32 Sign)
+{
+	if (!CanThrow(Sign)) return false;
+	FLoadout& Load = Round->Arms()->Load;
+	const TArray<FName> Here = NamesOf(Signs);
+	const FName Goes = Signs[Sign].Name;
+	++ThrownOuts; ++SignsChanged;
+	Load.ThrownOut.Add(Goes);
+	// The two that stay keep hanging, so the new one must be something else. A golden chest still has its rare one.
+	bool bRare = false;
+	for (int32 i = 0; i < Signs.Num(); ++i) bRare |= i != Sign && Signs[i].Rarity > 0;
+	const bool bElse = Load.Possible(MostWeapons()).ContainsByPredicate([&Here](const FOffer& O) { return !Here.Contains(O.Name); });
+	TArray<FOffer> New;
+	if (bElse) New = DrawSigns(bOpenGold && !bRare, Here, 1);
+	if (New.Num()) Signs[Sign] = New[0]; else Signs.RemoveAt(Sign);
+	// The others may have led to something that needs what is gone.
+	for (FOffer& O : Signs) Load.Describe(O);
+	Picks.Add(FString::Printf(TEXT("%d threw out %s"), WaveNow(), *Goes.ToString()));
+	PreloadSigns();
+	return true;
+}
+
+void ALootField::GiveBack()
+{
+	RolledIn = -1; Rolled = ThrownOuts = 0; ++SignsChanged;
+	if (Round && Round->Arms()) { Round->Arms()->Load.ThrownOut.Reset(); for (FOffer& O : Signs) Round->Arms()->Load.Describe(O); }
 }
 
 bool ALootField::Answer(FName Super)

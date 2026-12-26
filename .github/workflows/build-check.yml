@@ -256,6 +256,9 @@ jobs:
       - name: Test the tip before the first flyers and how the game reads which towers hit them
         run: python3 harness/harness.py flyers
 
+      - name: Test the chest's second roll, throwing one thing out, their save, and the small signs on the cards
+        run: python3 harness/harness.py loot
+
       - name: Test high-risk gameplay systems (rewards, saves, merges, bosses, tow, finds)
         run: python3 harness/harness.py risk
 

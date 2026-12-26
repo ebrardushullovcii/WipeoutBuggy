@@ -156,3 +156,5 @@ FirstRoundTries,2,rounds,"With FirstHour: the short first round, the First rows 
 FirstHourEasyTipAfter,2,rounds,"With FirstHour: after so many whole rounds lost in a row on Medium or Hard, a new start that never won is offered the same map on Easy. 0 never offers it"
 FirstHourEasyTips,2,times,With FirstHour: that offer comes at most so many times in one save
 FinishTip,1,switch,"1 tells a save that has never won, once and after a lost round, to finish one weapon first. Only if the car had three or more and none near its last level"
+LootRerolls,1,per wave,New signs instead of the ones that hang there: so often in one wave for all of its chests together. 0 switches it off
+LootThrowOuts,1,per round,Something thrown out of a chest is never offered again until the round starts over: so many things. 0 switches it off
