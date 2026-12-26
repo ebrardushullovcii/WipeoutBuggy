@@ -373,7 +373,11 @@ private:
 
 	// ---- the surfers in the chairlifts
 
-	bool CanEarn() const { return !Round().bQuiet && (Round().HasSetup() || FTankHats::bAlways) && !Round().IsOver(); }
+	bool CanEarn() const
+	{
+		// A robot can load a player's saved setup too. Keep the existing F1 override for deliberate hat tests.
+		return !Round().bQuiet && !Round().IsOver() && (FTankHats::bAlways || (Round().HasSetup() && Buggy() && !Buggy()->bAutoDrive));
+	}
 	bool ChairsReady() const { return IsValid(Chairs) && !ChairSpots.IsEmpty() && Chairs->GetInstanceCount() == ChairSpots.Num(); }
 	bool RidersThere() const { return !Hang.IsEmpty() && ChairsReady() && Shows("Lift_Rider_A") && Shows("Lift_Rider_B") && Shows("Lift_Rider_C"); }
 	static FName RiderOf(int32 Chair, int32 Seat)
