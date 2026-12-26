@@ -1,9 +1,10 @@
-// The cruise ship leans, its rail bounces you back, its net throws you back, and in wave 10 an ice cube slides over the deck. The numbers come from art/map-ship.
+// The cruise ship leans, its rail bounces you back, its net throws you back, and in wave 19 an ice cube slides over the deck. The numbers come from art/map-ship.
 // The ship itself never moves. Only gravity leans, and the picture with it.
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Components/StaticMeshComponent.h"
 #include "Crowd.h"
+#include "CarModels.h"
 #include "FxField.h"
 #include "MapTrick.h"
 #include "MenuScreens.h"
@@ -31,7 +32,9 @@ namespace ShipTrick
 	TArray<FIcePart> IceParts()
 	{
 		TArray<FIcePart> Out;
-		constexpr double Thick = .6;
+		// Extend the four sloping faces through the deck so the groove has no hollow
+		// underneath and a car cannot get under a ramp from the side.
+		constexpr double Thick = 7.2;
 		// A plank whose upper side runs from one point to another, seen from the side.
 		const auto Plank = [&](double X0, double Z0, double X1, double Z1, double Wide)
 		{
@@ -39,13 +42,10 @@ namespace ShipTrick
 			Out.Add({ FVector((X0 + X1) * .5 + FMath::Sin(Tip) * Thick * .5, 0., (Z0 + Z1) * .5 - FMath::Cos(Tip) * Thick * .5), FVector(Long, Wide, Thick), FMath::RadiansToDegrees(Tip) });
 		};
 		Plank(-RampFoot, 0., -5.6, GrooveFloor, 11.4); Plank(5.6, GrooveFloor, RampFoot, 0., 11.4);
-		Plank(-5.65, GrooveFloor, 0., 7.05, 7.4); Plank(0., 7.05, 5.65, GrooveFloor, 7.4);
+		Plank(-5.6, GrooveFloor, 0., 7.05, 7.4); Plank(0., 7.05, 5.6, GrooveFloor, 7.4);
 		for (const double Side : { -1., 1. })
 		{
 			Out.Add({ FVector(0., Side * (6. + GrooveHalf) * .5, 6.), FVector(12., 6. - GrooveHalf, 12.), 0. });
-			// Below the worn sides, so that nobody drives in under them.
-			Out.Add({ FVector(Side * 9.1, 0., 1.6), FVector(6.4, 11.2, 3.2), 0. });
-			Out.Add({ FVector(Side * 14., 0., .65), FVector(4.4, 11.2, 1.3), 0. });
 		}
 		return Out;
 	}
@@ -202,6 +202,8 @@ public:
 	{
 		using namespace ShipTrick;
 		// They are drawn where they were until you could see that they moved, see ShipRest.h.
+		static const FName BallPiece("Loose_Ball"), Aqua("Lounger_Aqua"), Coral("Lounger_Coral");
+		const bool bBallModel = Shows(BallPiece), bAqua = Shows(Aqua), bCoral = Shows(Coral);
 		FShipRest Resting(Home->GetWorld());
 		for (const FThing& T : Bits) Resting.Look(T.Drawn, T.At, T.Turn, T.bBall);
 		Resting.Done();
@@ -209,10 +211,11 @@ public:
 		{
 			if (Resting.Follows(T.bBall)) T.Drawn = { T.At, T.Turn, float(High(T.At)), true };
 			const FShipRest::FShown& D = T.Drawn;
-			if (T.bBall && Shows("Loose_Ball")) { Art().Put("Loose_Ball", FTransform(FRotator(D.Turn, 0, D.Turn * .6f), FVector(D.At.X, D.At.Y, D.High + 60.f)), NAME_None, 0.f, &T.Memo); continue; }
+			if (T.bBall && bBallModel) { Art().Put(BallPiece, FTransform(FRotator(D.Turn, 0, D.Turn * .6f), FVector(D.At.X, D.At.Y, D.High + 60.f)), NAME_None, 0.f, &T.Memo); continue; }
 			if (T.bBall) { Put(EToyShape::Sphere, FVector(D.At.X, D.At.Y, D.High + 60.f), FVector(120), T.Tint, FQuat(FRotator(D.Turn, 0, D.Turn * .6f))); continue; }
 			const FQuat Q(FRotator(0, D.Turn, 0));
-			if (const FName Lounger = T.Tint == Stripe || T.Tint == White ? "Lounger_Aqua" : "Lounger_Coral"; Shows(Lounger)) { Art().Put(Lounger, FTransform(Q, FVector(D.At.X, D.At.Y, D.High)), NAME_None, 0.f, &T.Memo); continue; }
+			const bool bWhite = T.Tint == Stripe || T.Tint == White;
+			if (bWhite ? bAqua : bCoral) { Art().Put(bWhite ? Aqua : Coral, FTransform(Q, FVector(D.At.X, D.At.Y, D.High)), NAME_None, 0.f, &T.Memo); continue; }
 			const FVector P(D.At.X, D.At.Y, D.High + 40.f);
 			Put(EToyShape::Cube, P, FVector(190, 70, 12), T.Tint, Q);
 			Put(EToyShape::Cube, P + Q.RotateVector(FVector(-105, 0, 32)), FVector(80, 70, 10), T.Tint, Q * FQuat(FRotator(-50, 0, 0)));
@@ -231,11 +234,12 @@ public:
 		}
 		const bool bReal = IsReal(), bThere = bCube && Landing <= 0.f && !bReal;
 		const FVector Foot = OnGround(CubeAt, Landing * Landing * 9000.f);
+		if (bCube && Landing <= 0.f) AboveIce(Foot, Size, bReal);
 		if (bCube && bReal) PutIce(FTransform(FQuat::Identity, Foot, FVector(Size / 1200.)), Bumps);
 		for (int32 i = 0; i < IceWalls.Num(); ++i)
 		{
 			Place(IceWalls[i], FTransform(FRotator(Parts[i].Tip, 0, 0), Foot + Parts[i].At * (Size / 12.)), bCube && Landing <= 0.f && bReal);
-			if (bCube && IceWalls[i]) IceWalls[i]->SetWorldScale3D(Parts[i].Size * (Size / 1200.));
+			if (bCube && bReal && Landing <= 0.f && IceWalls[i]) IceWalls[i]->SetWorldScale3D(Parts[i].Size * (Size / 1200.));
 		}
 		const FVector Mid = OnGround(CubeAt, Size * .5f + Landing * Landing * 9000.f);
 		Place(Cube, FTransform(Mid), bThere);
@@ -266,6 +270,30 @@ public:
 
 private:
 	struct FThing { FVector2f At, Vel; FLinearColor Tint; float Turn; bool bBall; FShipRest::FShown Drawn; FPropMemo Memo; };
+
+	// Landing, changing models in F1 or a fast sideways slide can put a wall around
+	// the car between physics steps. Lift a buried car clear, keeping its velocity.
+	void AboveIce(const FVector& Foot, double Size, bool bReal) const
+	{
+		ABuggyPawn* C = Buggy();
+		if (!C || !C->IsFree()) return;
+		const FVector Local = (C->GetActorLocation() - Foot) * (12. / Size); // metres on the 12 m model
+		const double X = FMath::Abs(Local.X), Y = FMath::Abs(Local.Y);
+		if (Y >= 6. || X >= ShipTrick::RampFoot || Local.Z >= 12. || Local.Z < -1.) return;
+		double Top = 12.;
+		if (bReal)
+		{
+			if (X > 6. && Y >= 5.7) return;
+			if (X > 6. || Y < ShipTrick::GrooveHalf)
+				Top = X <= 5.6 ? 7.05 - .5 * X / 5.6 : ShipTrick::GrooveFloor * (ShipTrick::RampFoot - X) / (ShipTrick::RampFoot - 5.6);
+		}
+		else if (X > 6.) return;
+		if (Local.Z >= Top) return;
+		// A sideways car can straddle a shoulder of the groove.
+		const double Radius = C->Model().Box.Size() * C->GetSize() * 12. / Size;
+		if (X < 6. + Radius && Y + Radius > ShipTrick::GrooveHalf) Top = 12.;
+		C->Shift(FVector(0., 0., (Top - Local.Z) * Size / 12. + C->Model().HullHeight * C->GetSize() + 50.));
+	}
 
 	/** The ice cube's own model is there. Then it has a groove to drive through, and other walls. */
 	bool IsReal() const { return Shows("Ice_Cube_0") && Shows("Ice_Inside"); }
@@ -418,7 +446,14 @@ void AMenuTest::FillIceCube()
 	Stops = { { TEXT("start"), 1.5f, [this] { Menu->Pick.Map = Round->MapName(); Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
 		{ TEXT("wave"), .5f, [this] { Round->bEndlessHealth = true; Round->Arms()->Load.Clear(); Round->Arms()->Refresh(); Round->StartWave(); Round->SkipQueue(); }, nullptr, false },
 		{ TEXT("deck"), 12.f, [this] { Round->Crowd()->Clear(); Player->Watch = FTransform(FRotator(-24, 0, 0), FVector(-2600, 0, 2600)); }, [this] { return AMapTricks::Get(GetWorld()) != nullptr; } },
-		{ TEXT("event"), 6.f, [this] { AMapTricks::Get(GetWorld())->StartEvent(); }, [Trick] { return Trick()->HasCube(); }, false } };
+		// Park under the falling cube. The first frame with walls must bring the car above the ice.
+		{ TEXT("landing"), 4.f, [this]
+		{
+			if (const FMapZone* Z = FMapTables::Zone(FName(ShipTrick::Ship), "IceCube"))
+				Round->Car()->PlaceAt(FVector(Z->At.X, Z->At.Y, Round->Crowd()->GroundHere(Z->At) + 90.f), FVector(1, 0, 0));
+			AMapTricks::Get(GetWorld())->StartEvent();
+		}, [this, Trick] { return Trick()->HasCube() && Round->Car()->GetActorLocation().Z > Trick()->CubeFoot().Z + 650.; }, false, true },
+		{ TEXT("event"), 4.75f, nullptr, [Trick] { return Trick()->HasCube(); }, false } };
 	Stops.Add({ TEXT("window"), .5f, [Look] { Look(FVector(14, -26, 10), FVector(0, 0, 4.6)); }, nullptr });
 	Stops.Add({ TEXT("ramp"), .5f, [Look] { Look(FVector(-36, 9, 11), FVector(0, 0, 4)); }, nullptr });
 
