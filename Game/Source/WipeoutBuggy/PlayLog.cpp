@@ -18,6 +18,8 @@
 #include "Misc/Paths.h"
 #include "Policies/CondensedJsonPrintPolicy.h"
 #include "Problems.h"
+#include "RaceDirector.h"
+#include "RaceGameMode.h"
 #include "RenderTimer.h"
 #include "RoundController.h"
 #include "RoundSave.h"
@@ -148,10 +150,12 @@ bool UPlayLog::Tick(float)
 	if (Car && !W->IsPaused() && T >= NextSpot)
 	{
 		NextSpot = T + 0.25;
+		const ARaceGameMode* RaceMode = R ? nullptr : W->GetAuthGameMode<ARaceGameMode>();
+		const ARaceDirector* Race = RaceMode ? RaceMode->GetDirector() : nullptr;
 		FSpot S;
 		const FBuggyState& State = Car->GetState();
-		S.T = R ? R->News.RoundSeconds : W->GetTimeSeconds(); S.At = Car->GetActorLocation(); S.Speed = State.Velocity.Size() / 100.f;
-		S.Car = R ? R->CarHealth() : 0.f; S.Tank = R ? R->TankShare() * 100.f : 0.f;
+		S.T = R ? R->News.RoundSeconds : Race ? Race->GetClock() : W->GetTimeSeconds(); S.At = Car->GetActorLocation(); S.Speed = State.Velocity.Size() / 100.f;
+		S.Car = R ? R->CarHealth() : Race && Race->GetPlayer() ? Race->GetPlayer()->Health : 0.f; S.Tank = R ? R->TankShare() * 100.f : 0.f;
 		if (Car->GetInput().Throttle > 0.1f) S.Does += TEXT("G");
 		if (State.bBoosting) S.Does += TEXT("B");
 		if (State.bDrifting) S.Does += TEXT("D");

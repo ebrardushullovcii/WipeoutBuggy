@@ -395,8 +395,8 @@ void SRoundScreens::Record(const FPainter& P) const
 	const int32 Best = Me->BestExtra(Round->MapName()), Extra = Round->ExtraCleared(), Star = UProfile::EndlessForStar;
 	const FVector2f At(W - 30 - 246, 336);
 	P.Plate(EPlate::Navy, At, { 246, 212 });
-	P.Text(Best ? TEXT("YOUR RECORD") : TEXT("FOR THE STAR"), At + FVector2f(30, 22), EFont::ExtraBold, 25);
-	P.Text(FString::Printf(TEXT("Wave %d"), Round->WaveCount() + (Best ? Best : Star)), At + FVector2f(30, 46), EFont::Black, 42);
+	P.Text(Best >= Star ? TEXT("YOUR RECORD") : Extra >= Star ? TEXT("STAR EARNED") : TEXT("FOR THE STAR"), At + FVector2f(30, 22), EFont::ExtraBold, 25);
+	P.Text(FString::Printf(TEXT("Wave %d"), Round->WaveCount() + (Best >= Star ? Best : Star)), At + FVector2f(30, 46), EFont::Black, 42);
 	P.Text(TEXT("EARNED SO FAR"), At + FVector2f(30, 112), EFont::ExtraBold, 25);
 	P.Piece(TEXT("garage-bolt"), At + FVector2f(30, 142), { 48, 48 });
 	P.Text(Number(UProfile::PointsForExtra(Extra, Round->DifficultyName())), At + FVector2f(90, 138), EFont::Black, 46, Mustard);
@@ -409,12 +409,13 @@ void SRoundScreens::ToGo(const FPainter& P) const
 	const int32 Best = Me->BestExtra(Round->MapName()), Extra = Round->ExtraCleared(), Star = UProfile::EndlessForStar;
 	// A few seconds after every wave: what is still missing.
 	const float T = Round->Crowd()->Clock() - Round->News.WaveCleared;
-	const int32 Next = Extra < Star && !(Me->StarsOn(Round->MapName()) & 8) ? Star : Best > Extra ? Best : 0;
+	const bool bForStar = Extra < Star && Best < Star;
+	const int32 Next = UProfile::EndlessGoal(Best, Extra);
 	if (Next && T > .3f && T < 5.f)
 	{
 		const FPainter G = P.Group({ 24, 560 }, { 600, 160 }, 1.f, -5.f);
 		G.Text(FString::Printf(TEXT("%d TO GO!"), Next - Extra), { 0, 0 }, EFont::Sign, 74, Mustard, EAlign::Left, 8, 5);
-		G.Text(Next == Star ? FString(TEXT("Then the endless star is yours")) : FString::Printf(TEXT("Beat your record at wave %d"), Round->WaveCount() + Best), { 14, 96 }, EFont::ExtraBold, 36, Cream, EAlign::Left, 5);
+		G.Text(bForStar ? FString(TEXT("Then the endless star is yours")) : FString::Printf(TEXT("New record at wave %d"), Round->WaveCount() + Next), { 14, 96 }, EFont::ExtraBold, 36, Cream, EAlign::Left, 5);
 		P.Layer = G.Layer;
 	}
 }

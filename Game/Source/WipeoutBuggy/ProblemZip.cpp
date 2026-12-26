@@ -406,7 +406,7 @@ FString FProblemZip::ForFriend(const FString& Problem, bool& bElsewhere)
 	FString Text, Name;
 	TSharedPtr<FJsonObject> O;
 	if (Read(Problem / TEXT("problem.json"), Text) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), O) && O && O->TryGetStringField(TEXT("round"), Name)) P.Round = Runs / FPaths::GetCleanFilename(Name);
-	else
+	else if (!O || !O->HasField(TEXT("race")))
 	{
 		TArray<FString> All;
 		Files.FindFiles(All, *(Runs / TEXT("*.jsonl")), true, false);

@@ -103,6 +103,7 @@ struct FRoundNews
 	int32 Repairs = 0, Paid = 0, Free = 0, KnockedOut = 0, Peak = 0;
 	// For the drivers' challenges, see Challenges.h
 	int32 DropsTaken = 0, KnightsBeaten = 0, Landings = 0;
+	TSet<int32> VisitedChestSites; // Lucky Lou counts distinct sites over the whole defense, including Continue.
 	/** Surfers the car beat by driving into them. */
 	int32 Rammed = 0;
 	float LastAir = 0;
