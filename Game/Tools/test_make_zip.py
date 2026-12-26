@@ -15,7 +15,7 @@ class MakeZip(unittest.TestCase):
         for name, data in {
             "Windows/WipeoutBuggy.exe": b"MZ" * 500, EXE: b"MZ" * 900, EXE.replace(".exe", ".pdb"): b"x" * 5000, "Windows/Manifest_UFSFiles_Win64.txt": b"list",
             "Windows/WipeoutBuggy/Content/Paks/WipeoutBuggy-Windows.ucas": bytes(range(256)) * 40, "Windows/WipeoutBuggy/Saved/Logs/a.log": b"played", "Windows/Engine/Extras/Redist/en-us/vc_redist.x64.exe": b"MZ",
-            "version.json": json.dumps({"version": "2026-12-26_101500_abc1234", "commit": "abc1234", "config": "Shipping", "uncommitted_changes": False}).encode(), "check.json": b'\xef\xbb\xbf{"passed": true}',
+            "version.json": json.dumps({"version": "2026-12-26_101500_abc1234", "commit": "abc1234", "config": "Shipping", "separate_friends": True, "uncommitted_changes": False}).encode(), "check.json": b'\xef\xbb\xbf{"passed": true}',
         }.items(): self.put("build/" + name, data)
         for i in range(120): self.put(f"Engine/Source/ThirdParty/Licenses/Part{i}_License.txt", f"License {i}\nfree".encode("utf-16" if i % 2 else "utf-8"))
         self.put("Engine/Source/ThirdParty/Licenses/More/One.pdf", b"%PDF")
@@ -40,6 +40,8 @@ class MakeZip(unittest.TestCase):
             for n in ("WipeoutBuggy.exe", "How to start.txt", "Credits.txt", "Licenses/Bowlby One.txt", "Licenses/Barlow.txt", "Licenses/Animation Compression Library.txt", "Licenses/Parts of Unreal Engine/More/One.pdf", "Engine/Extras/Redist/en-us/vc_redist.x64.exe"): read(n)
             self.assertFalse([n for n in names if n.endswith((".pdb", ".log")) or "Manifest_" in n or "Saved" in n or "check.json" in n])
             self.assertEqual(json.loads(read("version.json")), {"version": "2026-12-26_101500_abc1234", "commit": "abc1234", "config": "Shipping", "for_friends": True})
+            self.assertTrue(read("WipeoutBuggy/Binaries/Win64/WipeoutBuggy.friends"))
+            self.assertIn(b"WipeoutBuggyFriends", read("How to start.txt"))
             parts = read("Licenses/Parts of Unreal Engine.txt").decode("utf-8")
             self.assertTrue(all(f"License {i}\r\nfree" in parts for i in range(120)))
             self.assertEqual(read("WipeoutBuggy/Content/Paks/WipeoutBuggy-Windows.ucas"), bytes(range(256)) * 40)
@@ -59,7 +61,7 @@ class MakeZip(unittest.TestCase):
         self.put("build/check.json", b'{"passed": false}'); self.refuses("failed its check")
         (self.at / "build/check.json").unlink(); self.refuses("never checked")
         self.put("build/version.json", b'{"version": "2026-12-26_101500_abc", "config": "Development"}'); self.refuses("Development build")
-        (self.at / "build" / EXE).unlink(); self.put("build/version.json", b'{"version": "2026-12-26_101500_abc", "config": "Shipping"}'); self.refuses("Shipping.exe isn't in the build")
+        (self.at / "build" / EXE).unlink(); self.put("build/version.json", b'{"version": "2026-12-26_101500_abc", "config": "Shipping", "separate_friends": true}'); self.refuses("Shipping.exe isn't in the build")
 
     def test_sentence_that_waits(self):
         self.put("Friends/a.txt", b"One.\n\n[needs data/new.csv] Two\nlines.\n\nThree.\n")
@@ -67,6 +69,10 @@ class MakeZip(unittest.TestCase):
             self.assertEqual(make_zip.friends_text("a.txt", self.at), "One.\n\nThree.\n")
             self.put("data/new.csv", b"")
             self.assertEqual(make_zip.friends_text("a.txt", self.at), "One.\n\nTwo\nlines.\n\nThree.\n")
+
+    def test_legacy_cannot_share_desktop_saves(self):
+        self.put("build/version.json", b'{"version":"old","config":"Shipping"}')
+        self.refuses("separate saves", anyway=True)
 
     def test_missing_license(self):
         (self.at / "Engine" / make_zip.ACL / "LICENSE").unlink(); self.refuses("LICENSE is missing")

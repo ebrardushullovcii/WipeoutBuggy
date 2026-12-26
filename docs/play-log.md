@@ -2,7 +2,7 @@
 
 **Built by agents, 23 December 2026. Checked with a stand-in compiler, but not compiled in Unreal yet, and nobody has seen it run.**
 
-Both live only on the computer the game runs on, in `%LOCALAPPDATA%\WipeoutBuggy\Saved`. **Nothing is ever sent anywhere.**
+Both desktop configurations use `%LOCALAPPDATA%\WipeoutBuggy\Saved`. A new friends' zip uses `%LOCALAPPDATA%\WipeoutBuggyFriends\Saved`. To read that copy locally, pass its `Problems` folder to `problems.py --folder` and its `Runs` folder to `play_report.py --runs`. Both tools read game files directly and work without an engine log. See [the desktop checks](version-check.md#shipping-on-the-desktop) for the screenshot, saved moment and round link. **Nothing is ever sent anywhere.**
 
 ## F3: something is wrong, annoying or great
 

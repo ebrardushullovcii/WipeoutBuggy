@@ -9,6 +9,7 @@
 #include "FxField.h"
 #include "FxStrips.h"
 #include "HAL/FileManager.h"
+#include "HAL/PlatformProcess.h"
 #include "LootField.h"
 #include "MapActors.h"
 #include "Misc/App.h"
@@ -79,9 +80,17 @@ TSharedPtr<FJsonObject> UPlayLog::Stamp()
 
 bool UPlayLog::ForFriends()
 {
-	bool bYes = false;
-	if (const TSharedPtr<FJsonObject> O = Stamp()) O->TryGetBoolField(TEXT("for_friends"), bYes);
-	return bYes;
+	static const bool bFriends = []
+	{
+#if PLATFORM_WINDOWS
+		// The marker travels beside the real executable, including when it is launched directly.
+		if (FPaths::FileExists(FPaths::Combine(FPlatformProcess::BaseDir(), TEXT("WipeoutBuggy.friends")))) return true;
+#endif
+		bool bYes = false;
+		if (const TSharedPtr<FJsonObject> O = Stamp()) O->TryGetBoolField(TEXT("for_friends"), bYes);
+		return bYes;
+	}();
+	return bFriends;
 }
 
 FString UPlayLog::GameVersion()

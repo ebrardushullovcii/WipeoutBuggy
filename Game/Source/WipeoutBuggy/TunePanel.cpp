@@ -14,6 +14,7 @@
 #include "HAL/PlatformProcess.h"
 #include "InputCoreTypes.h"
 #include "Misc/CommandLine.h"
+#include "SafeFile.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
@@ -271,7 +272,7 @@ FString UTunePanel::PutBack(FName Key)
 
 // ---------------------------------------------------------------- start and end
 
-FString UTunePanel::File() { FString Copy; if (FParse::Value(FCommandLine::Get(), TEXT("TuneFile="), Copy)) return Copy; return FPaths::Combine(FPlatformProcess::UserSettingsDir(), TEXT("WipeoutBuggy"), TEXT("Saved"), TEXT("DrivingTune.json")); }
+FString UTunePanel::File() { FString Copy; if (FParse::Value(FCommandLine::Get(), TEXT("TuneFile="), Copy)) return Copy; return FSafeFile::Folder() / TEXT("DrivingTune.json"); }
 
 UWorld* UTunePanel::World() const { return GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr; }
 ABuggyPawn* UTunePanel::Buggy() const { const UWorld* W = World(); const APlayerController* C = W ? W->GetFirstPlayerController() : nullptr; return C ? Cast<ABuggyPawn>(C->GetPawn()) : nullptr; }

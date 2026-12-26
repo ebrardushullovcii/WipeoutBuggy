@@ -3,6 +3,8 @@
 #include "HAL/PlatformMemory.h"
 #include "FirstLook.h"
 #include "LoadBook.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #include "RoundArt.h"
 #include "RoundGame.h"
 #include "RoundPreload.h"
@@ -63,9 +65,12 @@ namespace LoadPage
 		{
 			FLoadBook::Count(Counted);
 			Counted.Folders.ValueSort([](const FLoadBook::FFolder& A, const FLoadBook::FFolder& B) { return A.Mb > B.Mb; });
-			Me->Say(FString::Printf(TEXT("%.0f MB of art, %d parts in the world. The biggest folders are in the log"), Counted.Total(), Counted.Components));
-			for (const TPair<FString, FLoadBook::FFolder>& F : Counted.Folders) UE_LOG(LogTemp, Display, TEXT("Memory: %7.1f MB in %4d %s"), F.Value.Mb, F.Value.Count, *F.Key);
-			for (int32 i = 0; i < FMath::Min(40, Counted.Biggest.Num()); ++i) UE_LOG(LogTemp, Display, TEXT("Memory: %7.1f MB %s"), Counted.Biggest[i].Value, *Counted.Biggest[i].Key);
+			TArray<FString> Lines;
+			for (const TPair<FString, FLoadBook::FFolder>& F : Counted.Folders) Lines.Add(FString::Printf(TEXT("%7.1f MB in %4d %s"), F.Value.Mb, F.Value.Count, *F.Key));
+			for (int32 i = 0; i < FMath::Min(40, Counted.Biggest.Num()); ++i) Lines.Add(FString::Printf(TEXT("%7.1f MB %s"), Counted.Biggest[i].Value, *Counted.Biggest[i].Key));
+			for (const FString& Line : Lines) UE_LOG(LogTemp, Display, TEXT("Memory: %s"), *Line);
+			const bool bSaved = FFileHelper::SaveStringArrayToFile(Lines, *(FPaths::ProjectSavedDir() / TEXT("Logs/Memory.txt")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+			Me->Say(FString::Printf(TEXT("%.0f MB of art, %d parts. %s"), Counted.Total(), Counted.Components, bSaved ? TEXT("See Saved/Logs/Memory.txt") : TEXT("Could not save the list.")));
 		}, [] { return Counted.Folders.Num() ? FString::Printf(TEXT("%.0f MB"), Counted.Total()) : FString(); });
 	});
 }
