@@ -357,9 +357,9 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 		if (!FPackageName::DoesPackageExist(Pkg)) return nullptr;
 		return Cast<UStaticMesh>(FSoftObjectPath(Pkg + TEXT(".") + AssetName).TryLoad());
 	};
-	TArray<FString> AllLooks;
-	for (const FKind& K : Kinds) AllLooks.Append(K.LookNames);
-	FCrowdClothes::Begin(Map->Name, AllLooks);
+	TArray<FString> AllLooks, BossLooks;
+	for (const FKind& K : Kinds) { AllLooks.Append(K.LookNames); if (FGameData::Get().Enemy(K.Name).bBoss) BossLooks.Append(K.LookNames); }
+	FCrowdClothes::Begin(Map->Name, AllLooks, BossLooks);
 	FRoundArt::FetchCrowd(Map->Name);
 	const bool bOnlyHere = RoundPreload::How == RoundPreload::EHow::Round;
 	for (FKind& K : Kinds) for (const FString& Name : K.LookNames)
@@ -545,6 +545,7 @@ void ACrowd::MeasureAgain()
 
 void ACrowd::Clear()
 {
+	ForgetStep();
 	Surfers.Reset(); Bosses.Reset(); bHasDyingBoss = false; IdIndex.Reset(); Cells.Reset(); WideCells.Reset(); RoadSurfers.Reset(); bRoadDirty = true; TowerSnaps.Reset(); TowerCells.Reset(); RoadTowers.Reset(); BuiltForTowers = -1; bTowersDirty = true; TakenSlots.Reset(); Births.Reset(); Plans.Reset();
 	Attractions.Reset(); NextAttraction = 1;
 	Guesses.Reset(); GuessedFor = 0;
@@ -560,6 +561,7 @@ void ACrowd::Clear()
 
 void ACrowd::RestoreSurfers(TArray<FSurfer>&& Kept)
 {
+	ForgetStep();
 	Surfers = MoveTemp(Kept);
 	AliveCount = 0;
 	IdIndex.Reset();
@@ -830,6 +832,12 @@ void ACrowd::Along(const FVector2f& From, const FVector2f& Dir, float Length, fl
 
 // ---------------------------------------------------------------- moving
 
+void ACrowd::PrepareStep()
+{
+	if (!SpacingWork.IsValid() && Surfers.Num() >= 200)
+		FCrowdFast::PrepareSpacing(*this, Personal);
+}
+
 void ACrowd::Advance(float Dt)
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ACrowd_Advance);
@@ -859,7 +867,12 @@ void ACrowd::Advance(float Dt)
 		Grid.UseWave(ADamFinale::GridWave(*Round));
 		Grid.Update();
 	}
-	FillCells();
+	// Take at most one job. If it missed this step, the worker can finish on its own copy.
+	auto Work = MoveTemp(SpacingWork);
+	FCrowdFast::FSpacing* Prepared = FCrowdFast::bPrepareSpacing && FCrowdFast::bEnabled && bThink
+		&& Work.IsValid() && Work.IsCompleted() ? &Work.GetResult() : nullptr;
+	if (Prepared && Prepared->TakeGrids(*this)) bRoadDirty = true;
+	else FillCells();
 	if (bThink)
 	{
 		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Crowd_Special_Kinds);
@@ -913,7 +926,7 @@ void ACrowd::Advance(float Dt)
 		if (bTowersDirty || BuiltForTowers != Round->AllTowers().Num()) { TRACE_CPUPROFILER_EVENT_SCOPE(WB_Crowd_RebuildTowers); RebuildTowers(); }
 		const ABuggyPawn* CarNow = Round->Car();
 		const FVector CarLoc = CarNow ? CarNow->GetActorLocation() : FVector::ZeroVector;
-		{ TRACE_CPUPROFILER_EVENT_SCOPE(WB_Crowd_Step_Parallel); FCrowdFast::StepCrowd(*this, Dt, Personal, TankRing, CarNow != nullptr, CarLoc, Newer.Chains.HasActive(), FNorbert::HasActive(*Round), SepScratch, AwayScratch, SerialScratch); }
+		{ TRACE_CPUPROFILER_EVENT_SCOPE(WB_Crowd_Step_Parallel); FCrowdFast::StepCrowd(*this, Dt, Personal, TankRing, CarNow != nullptr, CarLoc, Newer.Chains.HasActive(), FNorbert::HasActive(*Round), SepScratch, AwayScratch, SerialScratch, Prepared); }
 		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Crowd_Step_Serial); // everybody the helpers leave to this thread
 		for (int32 i = 0; i < Count; ++i)
 		{

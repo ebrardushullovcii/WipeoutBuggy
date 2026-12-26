@@ -640,6 +640,11 @@ namespace
 		Expect(FRoundSave::Get().Has(*P), "Has(Me) is true");
 		const FString Diff = FRoundSave::Get().Compare(*R, *P);
 		Expect(Diff.IsEmpty(), "Compare round-trip empty, got: " + ToUtf8(*Diff));
+		// The worker only owns temporary positions, never a part of a saved game.
+		FCrowdFast::bPrepareSpacing = true;
+		FCrowdFast::PrepareSpacing(*R->Crowd(), 95.f);
+		const FString PreparedDiff = FRoundSave::Get().Compare(*R, *P);
+		Expect(PreparedDiff.IsEmpty() && !R->Crowd()->SpacingWork.IsValid(), "crowd preparation crossed a round save");
 	}
 
 	static void TestRoundSaveEmptyAndTruncated(const std::string&)
@@ -2238,6 +2243,67 @@ namespace
 		Expect(S.Load(*R, *P) && R->Chests->Boxes.IsEmpty(), "a save without any chests loads too");
 	}
 
+	/** The car stands in the river, drives at a boat, comes from behind, crosses its way, keeps beside it and falls on it. The two are never at the same place. */
+	static void TestBoatsHopOverTheCar(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenInWater(TempDir("boats_hop"), P, "Redwater", 17, 22.f);
+		ADropShow* D = R ? ADropShow::Here(R->GetWorld()) : nullptr;
+		Expect(D && D->bUp && D->Pace > .9f, "the regatta is on");
+		if (!D || !D->bUp) return;
+		ABuggyPawn* Car = D->Car;
+		const float Half = Car->Model().Box.X * Car->GetSize();
+		struct FMeeting { const char* Name; float From, Aside, Up, Along, Across, Falls; };
+		// Metres ahead of the boat along the river, to its side and over the water. Then m/s along the river, to the side and down.
+		const FMeeting All[] = {
+			{ "standing", 25.f, 0.f, 0.f, 0.f, 0.f, 0.f }, { "standing beside its way", 25.f, 1.5f, 0.f, 0.f, 0.f, 0.f }, { "head-on", 45.f, 0.f, 0.f, -30.f, 0.f, 0.f },
+			{ "head-on with boost", 80.f, 0.f, 0.f, -55.f, 0.f, 0.f }, { "from behind", -30.f, 0.f, 0.f, 28.f, 0.f, 0.f }, { "across", 11.f, -25.f, 0.f, 0.f, 25.f, 0.f },
+			{ "beside it", 0.f, 9.f, 0.f, 11.3f, -2.f, 0.f }, { "from above", 11.f, 0.f, 14.f, 0.f, 0.f, 14.f } };
+		for (const FMeeting& M : All)
+			for (const float Fps : { 60.f, 25.f })
+			{
+				Car->SetActorLocation(FVector(0, 0, 9000));
+				for (int i = 0; i < 90; ++i) { Car->SetActorLocation(FVector(0, 0, 9000)); D->Show(1.f / 60.f); }
+				// One with a straight and wet way ahead.
+				int32 Which = 0; for (int32 i = 1; i < D->Many; ++i) if (D->Fleet[i].Wave > D->Fleet[Which].Wave) Which = i;
+				ADropShow::FBoat& B = D->Fleet[Which];
+				Expect(FMath::Abs(B.Hop) < 1.f, std::string(M.Name) + ": without a car it stays on the water");
+				const double Low = B.Rides.GetLocation().Z + Car->Model().HullHeight * Car->GetSize(), Began = B.Way;
+				double High = Low + M.Up * 100.;
+				float Most = 0.f, Least = 0.f, Jump = 0.f, Was = B.Hop, Inside = 0.f; int32 Met = 0;
+				for (int i = 0; i < int(5.f * Fps); ++i)
+				{
+					const float Dt = 1.f / Fps;
+					const bool bFalls = M.Falls > 0.f && High > Low;
+					High = FMath::Max(High - M.Falls * 100. * Dt, Low);
+					float Yaw = 0.f;
+					const FVector2f Mid = D->River(FMath::Fmod(Began + M.From + M.Along * i * Dt + D->Whole, D->Whole), &Yaw);
+					const FVector Way = FRotator(0, Yaw, 0).Vector(), Side(-Way.Y, Way.X, 0), Go = Way * (M.Along * 100.) + Side * (M.Across * 100.);
+					const FVector At = FVector(Mid.X, Mid.Y, High) + Side * ((M.Aside + M.Across * i * Dt) * 100.);
+					Car->SetActorLocationAndRotation(At, (Go.IsNearlyZero() ? Way : Go).Rotation());
+					Car->State.Velocity = Go - FVector(0, 0, bFalls ? M.Falls * 100. : 0.);
+					Car->State.GroundedWheels = bFalls ? 0 : 4;
+					D->Show(Dt);
+					Most = FMath::Max(Most, B.Hop); Least = FMath::Min(Least, B.Hop); Jump = FMath::Max(Jump, FMath::Abs(B.Hop - Was) / Dt); Was = B.Hop;
+					const FVector L = B.Rides.InverseTransformPositionNoScale(At);
+					if (FMath::Abs(L.X) > 250. + Half * .6 || FMath::Abs(L.Y) > 125. + 60.) continue;
+					++Met;
+					const double Keel = B.At.GetLocation().Z, Top = Keel + 430., Wheels = At.Z - Car->Model().HullHeight * Car->GetSize(), Roof = At.Z + (Car->Model().Roof.Z + Car->Model().RoofSize.X) * Car->GetSize();
+					Inside = FMath::Max(Inside, float(FMath::Min(Roof - Keel, Top - Wheels)));
+				}
+				Expect(Met > 0, std::string(M.Name) + ": they met");
+				Expect(Inside <= 0.f, std::string(M.Name) + ": the boat was " + std::to_string(int(Inside)) + " cm deep in the car");
+				Expect(Jump < 2500.f, std::string(M.Name) + ": it jumps and isn't put there (" + std::to_string(int(Jump / 100.f)) + " m/s)");
+				Expect(M.Falls > 0.f ? Least < -100.f : Most > 100.f && Least > -1.f, std::string(M.Name) + ": over the car, or under one that falls");
+			}
+		// Switched off, it goes through again.
+		ADropShow::Wish.bHop = false;
+		ADropShow::FBoat& B = D->Fleet[0];
+		for (int i = 0; i < 90; ++i) { Car->SetActorLocation(B.Rides.GetLocation() + FVector(0, 0, 80)); D->Show(1.f / 60.f); }
+		Expect(B.Hop == 0.f, "no hop with the switch off");
+		ADropShow::Wish.bHop = true;
+	}
+
 	static void TestRestartInStormTide(const std::string&)
 	{
 		UProfile* P = nullptr;
@@ -3018,6 +3084,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "continue_chests_in_the_air_and_due", true, TestContinueChestsInTheAirAndDue },
 		{ "continue_chests_after_high_water", true, TestContinueChestsAfterHighWater },
 		{ "continue_chests_from_an_old_save", true, TestContinueChestsFromAnOldSave },
+		{ "boats_hop_over_the_car", true, TestBoatsHopOverTheCar, "Redwater" },
 		{ "restart_in_storm_tide", true, TestRestartInStormTide },
 		{ "continue_towers_multiwave_exact_match", true, TestContinueTowersMultiWaveExactMatch },
 	};

@@ -11,6 +11,9 @@ struct FDropWishes
 	bool bOn = true;
 	// ---- what changes how the wave is played
 	bool bKnock = true, bSplash = true, bChests = true, bRamps = true;
+	/** Boats hop over the car, or dive when it comes from above. Off, they go through it. And metres between its roof and the boat. */
+	bool bHop = true;
+	float HopOver = .9f;
 	/** Chests on top of the ones the wave has anyway. */
 	float MoreChests = 1.f;
 	/** M/s, share of a surfer's whole health, metres to the bank, and seconds of splashing. */
@@ -43,6 +46,7 @@ public:
 	// ---- for the F1 menu
 	void TryMove();
 	void TryChest();
+	void TryHop();
 	bool TryCatch();
 	FString Told() const;
 
@@ -64,6 +68,11 @@ private:
 		/** Metres along the river. */
 		double Way = 0.;
 		FTransform At;
+		/** Where it would be without a hop, how far over that it is (below 0 it dives), and how fast that changes. In cm. */
+		FTransform Rides;
+		float Hop = 0.f, HopSpeed = 0.f, HopTilt = 0.f;
+		/** -1 it goes under the car, 1 over it, 0 there is no car. It keeps to that until they have passed. */
+		int32 Passes = 0;
 		float Wave = 0.f;
 		bool bAshore = false, bChest = false;
 		/** What the rower does on top of rowing, and for how long. */
@@ -87,6 +96,7 @@ private:
 	void Signs();
 	void Boats(float Dt);
 	void Steer(FBoat& B, float Dt);
+	void HopCar(FBoat& B, float Dt);
 	void Knock(int32 Which);
 	void Splashing();
 	void MeetCar(int32 Which, float Dt);

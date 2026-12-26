@@ -1,4 +1,4 @@
-// Which clothes the basic enemies wear on this map, and the switch that brings the coast's back.
+// Which clothes the basic enemies and the halfway boss wear on this map, and the switches that bring the coast's back.
 #include "CrowdClothes.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -6,20 +6,24 @@
 
 namespace
 {
-	const TCHAR* const Endings[] = { TEXT("Desert"), TEXT("Dam") };
+	/** What stands behind the coast's name of a model, for every map with clothes of its own. */
+	struct FMapClothes { const TCHAR* Map; const TCHAR* Ending; };
+	const FMapClothes Maps[] = { { TEXT("Redwater"), TEXT("Desert") }, { TEXT("Dam"), TEXT("Dam") }, { TEXT("Ship"), TEXT("Ship") }, { TEXT("Corn"), TEXT("Corn") }, { TEXT("Airport"), TEXT("Airport") }, { TEXT("Ski"), TEXT("Ski") }, { TEXT("Moon"), TEXT("Moon") } };
 	FString PackageOf(const FString& Name, int32 Level) { return FString::Printf(TEXT("/Game/Art/Crowd/%s_%d"), *Name, Level); }
 }
 
-void FCrowdClothes::Begin(FName Map, const TArray<FString>& Looks)
+void FCrowdClothes::Begin(FName Map, const TArray<FString>& Looks, const TArray<FString>& Bosses)
 {
 	Worn.Reset();
 	Known = TSet<FString>(Looks);
-	Ending = Map == "Redwater" ? Endings[0] : Map == "Dam" ? Endings[1] : TEXT("");
+	BossLooks = TSet<FString>(Bosses);
+	Ending.Reset();
+	for (const FMapClothes& M : Maps) if (Map == M.Map) Ending = M.Ending;
 }
 
 FString FCrowdClothes::For(const FString& Name)
 {
-	if (!bOn || Ending.IsEmpty() || Known.Contains(Name + Ending)) return Name;
+	if (!(BossLooks.Contains(Name) ? bBosses : bOn) || Ending.IsEmpty() || Known.Contains(Name + Ending)) return Name;
 	const FString Dressed = Name + Ending;
 	if (!FPackageName::DoesPackageExist(PackageOf(Dressed, 0))) return Name;
 	// Half an outfit isn't worn: a finer model would stand in for the missing one, for everybody far away.
@@ -30,10 +34,10 @@ FString FCrowdClothes::For(const FString& Name)
 FString FCrowdClothes::OwnerOf(const FString& Name)
 {
 	if (Known.Contains(Name)) return FString();
-	for (const TCHAR* End : Endings)
+	for (const FMapClothes& M : Maps)
 	{
-		if (!Name.EndsWith(End)) continue;
-		const FString Plain = Name.LeftChop(FCString::Strlen(End));
+		if (!Name.EndsWith(M.Ending)) continue;
+		const FString Plain = Name.LeftChop(FCString::Strlen(M.Ending));
 		return Known.Contains(Plain) || Plain.StartsWith(TEXT("Gear")) ? Plain : FString();
 	}
 	return FString();
@@ -56,6 +60,18 @@ void FCrowdClothes::Set(bool bDress)
 {
 	if (bOn == bDress) return;
 	bOn = bDress;
+	Change();
+}
+
+void FCrowdClothes::SetBosses(bool bDress)
+{
+	if (bBosses == bDress) return;
+	bBosses = bDress;
+	Change();
+}
+
+void FCrowdClothes::Change()
+{
 	for (const FWorn& W : Worn)
 	{
 		UInstancedStaticMeshComponent* Group = W.Group.Get();
