@@ -1,11 +1,12 @@
 // -HiddenTest: may the graphics card decide by itself what is hidden (F1, "Who skips hidden things"), without a big model vanishing?
 //
-//   <any map> -game -HiddenTest      exit code 0, or 1 when something vanished, or 2 when the card never hid anything or a model is missing
+//   <any map> -game -HiddenTest      exit code 0 when all nine are proven, 1 when something vanished, 2 when a model isn't proven or is missing
 //
 // Whales, the mothership, a boss in the air: each stands behind a wall that covers all of its box at rest, in the frame of its move that lifts it
-// furthest, so only the lifted body shows above the wall. Three pictures of each, next to each other in Saved/HiddenTest: Unreal asks the card, the
-// card alone, and the card alone with the old box. When the model is gone in the last one, the card did hide that box, and the middle one counts for
-// sure. docs/move-boxes.md says what the boxes are for and how to read the result.
+// furthest, so only the lifted body shows above the wall. Four pictures of each, next to each other in Saved/HiddenTest: Unreal asks the card, the
+// card alone, the card alone with the old box, and the old box again with only the card's check for hidden things switched off. When the model is gone
+// in the third and there in the fourth, that check hid it and nothing else did, so the second picture counts. Each model has to prove that for itself.
+// docs/move-boxes.md says what the boxes are for and how to read the result.
 #include "CoreMinimal.h"
 
 #if !defined(WB_HARNESS) && !UE_BUILD_SHIPPING
@@ -60,7 +61,8 @@ namespace HiddenTestLocal
 		{ TEXT("Shark0_0"), TEXT("Entrance"), 32, 1, 17., true },
 	};
 
-	enum EShot : int32 { Empty, Asked, CardAlone, OldBox, Shots };
+	/** OldBoxOpen is the control: the same as OldBox, but the card doesn't check what is hidden. */
+	enum EShot : int32 { Empty, Asked, CardAlone, OldBox, OldBoxOpen, Shots };
 	/** From just above the old box to just below the top of the lifted body. */
 	static const double WallHeights[] = { .15, .35, .6 };
 	/** The card judges by what it drew in the pictures before, and the smoothing of edges settles over a few. */
@@ -162,7 +164,7 @@ namespace HiddenTestLocal
 		void Show()
 		{
 			const FRow& Row = Rows[At];
-			FMoveBoxes::Set(Shot != OldBox);
+			FMoveBoxes::Set(Shot != OldBox && Shot != OldBoxOpen);
 			// A new pool for every picture: one that nothing moves in keeps the box it was made with.
 			if (InShot == 0)
 			{
@@ -180,7 +182,7 @@ namespace HiddenTestLocal
 			Wall->SetActorLocation(Eye + FVector(Near, 0., Over - 20000.));
 			Set(TEXT("r.AllowOcclusionQueries"), Shot == Empty || Shot == Asked);
 			Set(TEXT("r.InstanceCulling.OcclusionCull"), Shot == CardAlone || Shot == OldBox);
-			Set(TEXT("r.GTSyncType"), Shot == CardAlone || Shot == OldBox);
+			Set(TEXT("r.GTSyncType"), Shot != Empty && Shot != Asked);
 			const float Boss[9] = { Frame, Frame, 1, Frame, 0, 0, 0, 0, 1 }, Weapon[4] = { Frame, Frame, 1, 0 };
 			Pool.Begin();
 			for (int32 i = 0; Shot != Empty && i < Row.Count; ++i)
@@ -215,9 +217,10 @@ namespace HiddenTestLocal
 			Since = InShot = 0;
 			if (++Shot < Shots) return;
 			const FRow& Row = Rows[At];
-			const int32 Whole = Seen(Asked), Alone = Seen(CardAlone), Old = Seen(OldBox), Least = Size.X * Size.Y / 5000;
-			const bool bShows = Whole > Least, bCatches = bShows && Old < Whole / 10;
-			const bool bGood = Alone > Whole * 9 / 10 && Alone < Whole * 11 / 10;
+			const int32 Whole = Seen(Asked), Alone = Seen(CardAlone), Old = Seen(OldBox), Open = Seen(OldBoxOpen), Least = Size.X * Size.Y / 5000;
+			const auto Same = [Whole](int32 Dots) { return Dots > Whole * 9 / 10 && Dots < Whole * 11 / 10; };
+			const bool bShows = Whole > Least, bGood = Same(Alone), bControl = Same(Open);
+			const bool bCatches = bShows && bControl && Old < Whole / 10;
 			if (!bCatches && bGood && Height + 1 < int32(UE_ARRAY_COUNT(WallHeights)))
 			{
 				++Height;
@@ -226,31 +229,32 @@ namespace HiddenTestLocal
 				return;
 			}
 			Save();
-			Lines.Add(FString::Printf(TEXT("%-10s %d x %-12s asked %6d dots, card alone %6d, with the old box %6d"), !bShows ? TEXT("NOT SEEN") : !bGood ? TEXT("VANISHES") : bCatches ? TEXT("ok") : TEXT("not hidden"), Row.Count, Row.Model, Whole, Alone, Old));
+			Lines.Add(FString::Printf(TEXT("%-10s %d x %-12s asked %6d dots, card alone %6d, old box %6d, old box without the check %6d, wall %d, %d_%s_x%d.png"),
+				!bShows ? TEXT("NOT SEEN") : !bGood ? TEXT("VANISHES") : bCatches ? TEXT("ok") : !bControl ? TEXT("NO CONTROL") : TEXT("not hidden"),
+				Row.Count, Row.Model, Whole, Alone, Old, Open, Height + 1, At + 1, Row.Model, Row.Count));
 			UE_LOG(LogTemp, Display, TEXT("HiddenTest: %s"), *Lines.Last());
 			bVanished |= bShows && !bGood;
-			bMissing |= !bShows;
-			bHides |= bCatches;
-			if (++At >= int32(UE_ARRAY_COUNT(Rows))) { Finish(bVanished ? 1 : bHides && !bMissing ? 0 : 2); return; }
+			if (bCatches && bGood) ++Proven;
+			if (++At >= int32(UE_ARRAY_COUNT(Rows))) { Finish(bVanished ? 1 : Proven == int32(UE_ARRAY_COUNT(Rows)) ? 0 : 2); return; }
 			if (!StartRow()) Finish(2);
 		}
 
-		/** The middle of all three, next to each other. */
+		/** The middle of all four, next to each other. */
 		void Save() const
 		{
 			const FRow& Row = Rows[At];
-			const int32 Edge = FMath::Min(Size.X, Size.Y), Left = (Size.X - Edge) / 2, Gap = 8;
+			const int32 Edge = FMath::Min(Size.X, Size.Y), Left = (Size.X - Edge) / 2, Gap = 8, Many = Shots - Asked, Across = Edge * Many + Gap * (Many - 1);
 			TArray<FColor> Out;
-			Out.Init(FColor::White, (Edge * 3 + Gap * 2) * Edge);
-			for (int32 n = 0; n < 3; ++n)
+			Out.Init(FColor::White, Across * Edge);
+			for (int32 n = 0; n < Many; ++n)
 				for (int32 y = 0; y < Edge; ++y)
 					for (int32 x = 0; x < Edge; ++x)
 					{
 						FColor Dot = Pictures[Asked + n][y * Size.X + Left + x];
 						Dot.A = 255;
-						Out[y * (Edge * 3 + Gap * 2) + n * (Edge + Gap) + x] = Dot;
+						Out[y * Across + n * (Edge + Gap) + x] = Dot;
 					}
-			FImageUtils::SaveImageByExtension(*(Folder() / FString::Printf(TEXT("%d_%s_x%d.png"), At + 1, Row.Model, Row.Count)), FImageView(Out.GetData(), Edge * 3 + Gap * 2, Edge));
+			FImageUtils::SaveImageByExtension(*(Folder() / FString::Printf(TEXT("%d_%s_x%d.png"), At + 1, Row.Model, Row.Count)), FImageView(Out.GetData(), Across, Edge));
 		}
 
 		void Problem(const TCHAR* What)
@@ -264,10 +268,11 @@ namespace HiddenTestLocal
 			bDone = true;
 			FMoveBoxes::Set(bBoxes);
 			UGameViewportClient::OnScreenshotCaptured().RemoveAll(this);
-			const TCHAR* Verdict = Code == 0 ? TEXT("nothing vanishes when the card decides alone") : Code == 1 ? TEXT("SOMETHING VANISHES when the card decides alone") : TEXT("no answer: the card never hid anything, or a model is missing");
+			const FString Verdict = Code == 1 ? FString(TEXT("SOMETHING VANISHES when the card decides alone")) : Code == 0 ? FString(TEXT("nothing vanishes when the card decides alone, and all nine are proven"))
+				: FString::Printf(TEXT("no answer yet: only %d of %d are proven, see each line"), Proven, int32(UE_ARRAY_COUNT(Rows)));
 			Lines.Add(Verdict);
 			FFileHelper::SaveStringArrayToFile(Lines, *(Folder() / TEXT("result.txt")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
-			UE_LOG(LogTemp, Display, TEXT("HiddenTest: %s. Pictures in %s, from left to right: asked, card alone, card alone with the old box"), Verdict, *FPaths::ConvertRelativePathToFull(Folder()));
+			UE_LOG(LogTemp, Display, TEXT("HiddenTest: %s. Pictures in %s, from left to right: asked, card alone, card alone with the old box, the same without the card's check"), *Verdict, *FPaths::ConvertRelativePathToFull(Folder()));
 			FPlatformMisc::RequestExitWithStatus(false, uint8(Code));
 		}
 
@@ -282,8 +287,8 @@ namespace HiddenTestLocal
 		FVector Eye = FVector::ZeroVector;
 		double Reach = 0., Far = 0., RestTop = 0.;
 		float Frame = 0.f;
-		int32 At = 0, Height = 0, Shot = 0, Since = 0, InShot = 0, Waited = 0;
-		bool bDone = false, bBoxes = true, bVanished = false, bMissing = false, bHides = false;
+		int32 At = 0, Height = 0, Shot = 0, Since = 0, InShot = 0, Waited = 0, Proven = 0;
+		bool bDone = false, bBoxes = true, bVanished = false;
 	};
 
 	static FDelayedAutoRegisterHelper Start(EDelayedRegisterRunPhase::EndOfEngineInit, []

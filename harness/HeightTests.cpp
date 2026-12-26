@@ -2,6 +2,7 @@
 // Run with: python3 harness/harness.py heights
 #include "Stage.h"
 #include "Arsenal.h"
+#include "BuggyPawn.h"
 #include "Crowd.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -378,6 +379,133 @@ Expect(Landed.Num() == From.Num(), Str(Map) + ": everybody who was thrown comes 
 	}
 }
 
+	/**
+	 * Below a bridge, what the car carries stands on the ground and not on the deck above. The escort sharks swam in the air below Redwater's bridge,
+	 * because a level is looked at from its top. Every square metre with room for a car below a deck is asked from the ground and from the deck.
+	 */
+	void BelowBridges(const std::string& Maps)
+	{
+		const TGuardValue<bool> Shared(FHeightCache::bEnabled, false);
+		int32 All = 0;
+		for (const TCHAR* Map : { TEXT("Coast"), TEXT("Redwater"), TEXT("Dam"), TEXT("Ship"), TEXT("Corn"), TEXT("Airport"), TEXT("Ski"), TEXT("Moon") })
+		{
+			if (Maps.empty() || !FStage::LoadMap(Maps, Map)) continue;
+			for (const bool bShared : { false, true })
+			{
+				FHeightCache::bEnabled = bShared;
+				FRoundHere H = Open(Map, 0, 3);
+				if (!H.R || !H.R->Arms()) { Expect(false, "a round on " + Str(Map)); continue; }
+				H.Step(0.5f);
+				const AArsenal& Arms = *H.R->Arms();
+				FBox2f Box(ForceInit);
+				for (const FRoad& Road : H.R->Map().Roads) for (float A = 0.f; A < Road.Length(); A += 10.f) Box += FVector2f(Road.At(A));
+				const FCollisionObjectQueryParams Solid(ECC_WorldStatic);
+				const FCollisionQueryParams Exact(NAME_None, true);
+				int32 Below = 0, OnDeck = 0, Wrong = 0, Lost = 0; std::string First;
+				// A square metre counts where all three of its points have a deck above, the ground below and room for a car between the two.
+				struct FBelow { bool bRoom = false; float Ground = 0.f, Deck = 0.f; };
+				std::map<std::pair<int32, int32>, FBelow> Seen;
+				const auto Look = [&](int32 CX, int32 CY) -> const FBelow&
+				{
+					const auto Key = std::make_pair(CX, CY);
+					if (const auto It = Seen.find(Key); It != Seen.end()) return It->second;
+					FBelow B; B.bRoom = true; float Low = 1e30f, High = -1e30f;
+					for (const FVector2f& Off : { FVector2f(11.f, 7.f), FVector2f(31.f, 23.f), FVector2f(-17.f, 37.f) })
+					{
+						const double PX = CX * 100. + Off.X, PY = CY * 100. + Off.Y;
+						FHitResult Deck, Ground, Ceiling;
+						if (!H.W->LineTraceSingleByObjectType(Deck, FVector(PX, PY, 7000.), FVector(PX, PY, -1200.), Solid, Exact)
+							|| !H.W->LineTraceSingleByObjectType(Ground, FVector(PX, PY, Deck.ImpactPoint.Z - 150.), FVector(PX, PY, -1200.), Solid, Exact)
+							// From inside a rock there is no ceiling.
+							|| !H.W->LineTraceSingleByObjectType(Ceiling, FVector(PX, PY, Ground.ImpactPoint.Z + 20.), FVector(PX, PY, Deck.ImpactPoint.Z + 5.), Solid, Exact)
+							|| Ceiling.ImpactPoint.Z - Ground.ImpactPoint.Z < 250.f) { B.bRoom = false; break; }
+						Low = FMath::Min(Low, float(Ground.ImpactPoint.Z)); High = FMath::Max(High, float(Ground.ImpactPoint.Z)); B.Deck = FMath::Max(B.Deck, float(Deck.ImpactPoint.Z));
+					}
+					B.Ground = High;
+					if (High - Low > 60.f) B.bRoom = false;
+					return Seen.emplace(Key, B).first->second;
+				};
+				for (int32 X = FMath::FloorToInt(Box.Min.X / 100.f) - 30; X <= FMath::FloorToInt(Box.Max.X / 100.f) + 30; ++X) for (int32 Y = FMath::FloorToInt(Box.Min.Y / 100.f) - 30; Y <= FMath::FloorToInt(Box.Max.Y / 100.f) + 30; ++Y)
+				{
+					if (!Look(X, Y).bRoom) continue;
+					const FBelow* C[4] = { &Look(X, Y), &Look(X + 1, Y), &Look(X, Y + 1), &Look(X + 1, Y + 1) };
+					if (!C[1]->bRoom || !C[2]->bRoom || !C[3]->bRoom) continue;
+					const float G = FMath::Max(FMath::Max(C[0]->Ground, C[1]->Ground), FMath::Max(C[2]->Ground, C[3]->Ground));
+					const float D = FMath::Max(FMath::Max(C[0]->Deck, C[1]->Deck), FMath::Max(C[2]->Deck, C[3]->Deck));
+					if (G - FMath::Min(FMath::Min(C[0]->Ground, C[1]->Ground), FMath::Min(C[2]->Ground, C[3]->Ground)) > 150.f) continue;
+					const FVector2f P(X * 100.f + 37.f, Y * 100.f + 41.f);
+					++Below;
+					const float Says = Arms.Floor(P, G + 60.f, true);
+					if (Says > G + 5.f)
+					{
+						++Wrong;
+						if (First.size() < 300) { char L[160]; std::snprintf(L, sizeof L, " [%.0f, %.0f: ground %.0f, deck %.0f, the floor is %.0f]", P.X, P.Y, G, D, Says); First += L; }
+					}
+					// Whoever stands on the deck keeps the deck.
+					float H00, H10, H01, H11, Fx, Fy;
+					Arms.SampleLevelQuad(P, D + 60.f, H00, H10, H01, H11, Fx, Fy);
+					if (FMath::Max(FMath::Max(H00, H10), FMath::Max(H01, H11)) > D + 150.f) continue; // something higher still stands on this deck
+					++OnDeck;
+					if (FMath::Abs(Arms.Floor(P, D + 60.f, true) - FMath::BiLerp(H00, H10, H01, H11, Fx, Fy)) > 0.5f) ++Lost;
+				}
+				// And the escort sharks themselves, with the car in the middle of a place that has a deck over it for 7 m around.
+				if (!bShared)
+				{
+					// The place where a level's first look down finds the deck most often: there the sharks swam in the air.
+					const std::pair<int32, int32>* Spot = nullptr; int32 Most = 0;
+					for (const auto& [Key, B] : Seen)
+					{
+						if (!B.bRoom) continue;
+						int32 Decks = 0;
+						for (int32 DX = -6; DX <= 6; ++DX) for (int32 DY = -6; DY <= 6; ++DY)
+						{
+							const auto It = Seen.find({ Key.first + DX, Key.second + DY });
+							if (It == Seen.end() || !It->second.bRoom || FMath::Abs(It->second.Ground - B.Ground) > 80.f) continue;
+							float H00, H10, H01, H11, Fx, Fy;
+							Arms.SampleLevelQuad(FVector2f((Key.first + DX) * 100.f + 1.f, (Key.second + DY) * 100.f + 1.f), B.Ground + 60.f, H00, H10, H01, H11, Fx, Fy);
+							Decks += H00 > B.Ground + 150.f;
+						}
+						if (Decks > Most) { Spot = &Key; Most = Decks; }
+					}
+					if (Spot && Most >= 12)
+					{
+						const FVector Mid(Spot->first * 100. + 50., Spot->second * 100. + 50., Seen[*Spot].Ground);
+						FRoundHere Wave = Open(Map, 1, 3);
+						ABuggyPawn* Car = Wave.R ? Wave.R->Car() : nullptr;
+						if (!Car || !Wave.R->Arms()) { Expect(false, "a wave on " + Str(Map)); continue; }
+						AArsenal& A = *Wave.R->Arms();
+						A.Load.Give("SharkPack", 5);
+						A.Welcome("SharkPack");
+						A.Refresh();
+						// Each shark is held against the ground of its own square metre, wherever that has a deck over it and lies as high as the car's.
+						float Highest = -1e30f; int32 Asked = 0;
+						for (int32 i = 0; i < 90; ++i)
+						{
+							Car->SetActorLocation(Mid + FVector(0, 0, 60));
+							Wave.W->Step(Dt);
+							if (i < 45) continue; // they swim to their places first
+							for (const AArsenal::FShark& K : A.Sharks)
+							{
+								const auto It = Seen.find({ FMath::FloorToInt(float(K.At.X) / 100.f), FMath::FloorToInt(float(K.At.Y) / 100.f) });
+								if (K.T >= 0.f || It == Seen.end() || !It->second.bRoom || FMath::Abs(It->second.Ground - float(Mid.Z)) > 80.f) continue;
+								++Asked;
+								Highest = FMath::Max(Highest, float(K.At.Z) - It->second.Ground);
+							}
+						}
+						std::printf("        %s: %d escort sharks around the car at %.0f, %.0f below a deck, asked %d times, the highest %.0f cm over its ground\n", TCHAR_TO_UTF8(Map), A.Sharks.Num(), Mid.X, Mid.Y, Asked, Highest);
+						Expect(Asked > 0, Str(Map) + ": no escort shark swam below the deck");
+						Expect(Highest < 100.f, Str(Map) + ": an escort shark swims " + std::to_string(int32(Highest)) + " cm over the ground below the deck");
+					}
+				}
+				All += Below;
+				std::printf("        %s, %s heights: %d square metres below a deck, %d with the wrong floor, %d of %d decks lost\n", TCHAR_TO_UTF8(Map), bShared ? "shared" : "own", Below, Wrong, Lost, OnDeck);
+				Expect(Wrong == 0, Str(Map) + (bShared ? ", shared heights: " : ", own heights: ") + std::to_string(Wrong) + " of " + std::to_string(Below) + " square metres below a deck have the deck as their floor:" + First);
+				Expect(Lost == 0, Str(Map) + ": " + std::to_string(Lost) + " square metres of deck lost their floor to the ground below");
+			}
+		}
+		Expect(All > 0, "no map here has room below a deck, so nothing was tried");
+	}
+
 int TestHeights(const std::string& Repo, const std::string& Maps)
 {
 	FCommandLine::Set(FString(("-DataDir=" + Repo + "/data").c_str()));
@@ -385,7 +513,7 @@ int TestHeights(const std::string& Repo, const std::string& Maps)
 	FGameData::Reload();
 	FHeightCache::bEnabled = true; // the shared map ships switched off, and these tests are about it
 	struct FCase { const char* Name; std::function<void()> Run; };
-	const std::vector<FCase> Cases = { { "prefilled_heights_are_the_real_ground", [&] { Prefilled(Maps); } }, { "new_surfers_start_on_the_ground", [&] { Starts(Maps); } }, { "thrown_surfers_come_out_of_the_mountain", [&] { Thrown(Maps); } }, { "the_plane_leaves_the_ground_alone", [&] { Plane(Maps); } } };
+	const std::vector<FCase> Cases = { { "prefilled_heights_are_the_real_ground", [&] { Prefilled(Maps); } }, { "new_surfers_start_on_the_ground", [&] { Starts(Maps); } }, { "thrown_surfers_come_out_of_the_mountain", [&] { Thrown(Maps); } }, { "the_plane_leaves_the_ground_alone", [&] { Plane(Maps); } }, { "weapons_below_a_bridge_stand_on_the_ground", [&] { BelowBridges(Maps); } } };
 	int32 Bad = 0;
 	for (const FCase& C : Cases)
 	{

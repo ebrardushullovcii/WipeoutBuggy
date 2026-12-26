@@ -12,7 +12,7 @@
 | `Avalanche_Lump` | Hops along in front of the wall. Casts no shadow | 1.8 m | 620 |
 | `Avalanche_Catch` | Every sixth lump took something along: a fir, skis, half a sledge and somebody's legs | 4 m | 1,310 |
 | `Slope_Crack` | The blue crack across the top of a full slope. Casts no shadow | 4.2 m wide | 564 |
-| `Slope_Pennant` | Four stand at each crack and tremble while the car is within 90 m. The sign says "SHH!" | 4.9 m high | 1,029 |
+| `Slope_Pennant` | Ten stand around a full slope, twice as big as here, so that it can be told from far away: four at the crack and three down each side. They tremble while the car is within 90 m. The sign says "SHH!" | 4.9 m high | 1,029 |
 | `Head_Groove` | The trail of the snowman's head, rolled flat, with raised edges. It gets wider as the head grows | 7.4 × 9.2 m | 396 |
 
 The snowman's own head already rolls as a model: the game takes it off the level's snowman.
