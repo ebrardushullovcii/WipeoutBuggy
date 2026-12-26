@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-1246 effects in 4075 files and 36 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+1246 effects in 4075 files and 86 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -129,6 +129,22 @@ These numbers are proposals, tested in the demo mix but not in the game.
 - `redwater_loop` replaces `beach_loop`. The later maps have `dam_loop`, `place_corn_loop`, `place_airport_loop`, `place_ski_loop` and `place_moon_loop`.
 - `music_build` and the ice cream truck's jingle work on both maps. They share the beat and most notes.
 - The shark rider and the kite captain are made from their moves in `data/boss_moves.csv`. Their models were not finished, so check the timing once they are in.
+
+## The five newer maps
+
+Each has two pieces of its own: `music_ship_…` and `music_ship_b_…`, and the same with `corn`, `airport`, `ski` and `moon`. Same length, tempo, bars, layers, loudness and rules as `music_battle_…`, and only notes that fit the weapons. Before, these maps borrowed pieces from the first three, and F1 → Sound still brings those back.
+
+| Map | First piece | Second piece | Its boss brings |
+|---|---|---|---|
+| Ship | Calypso with steel pans and the ship's horn | A mambo with a plunger trumpet and the bosun's pipe | The kitchen crew with its pots |
+| Corn | A barn dance: banjo, jug, fiddle and a cow | A slow stomp with a harmonica | The hen house |
+| Airport | A bossa nova with a flute and the gate chime | A samba with two elegant singers | A sighing queue and a trolley |
+| Ski | An accordion, cow bells, a yodel and an alphorn | A gallop with sleigh bells and a glockenspiel | A clock and its cuckoo |
+| Moon | A theremin, satellites and long jumps, at half speed | Low-gravity disco | A growling stomach |
+
+**In the breaks** (bars 26 and 28, about 38 seconds in) the band stops and the place answers: the horn, the cow, an announcement, the yodel, a satellite. They're part of layer 1, so they come even in a quiet wave.
+
+The WAVs of these ten pieces aren't in Git, because they'd make it 0.7 GB bigger for good. They're in five zips, `new-map-music-ship.zip` and so on, which travel outside the repo: unpack them into `art/sound/music`, and Git ignores them there. Or make them again, which gives the same sound: `ship.py`, `corn.py`, `airport.py`, `ski.py` and `moon.py` in `source`, about a minute each. Without them the import still works, and each map plays what it borrowed before. To hear the layers together, run `source/demo_places.py` with the names of the maps.
 
 ## Engines
 
@@ -1989,6 +2005,56 @@ The speeds and distances are proposals.
 | `music_dam_b_3_tune` | The giant dam's second piece, layer 3: two recorders and a guitar. | yes | 72.0 s | -23.5 | 160, E minor | Same rules as music_dam_3_tune |
 | `music_dam_b_4_wild` | The giant dam's second piece, layer 4: the harpsichord goes wild, organ, rolling toms. | yes | 72.0 s | -25.5 | 160, E minor | Same rules as music_dam_4_wild |
 | `music_dam_b_5_boss` | The giant dam's second piece, extra layer while a boss is there: shell horns, big kettle drums and the grumpy choir. | yes | 72.0 s | -24.0 | 160, E minor | Same rules as music_dam_5_boss |
+| `music_ship_1_groove` | The cruise ship, layer 1: a calypso bass, steel pans, hand drums and the ship's horn. | yes | 72.0 s | -25.0 | 160, G major | Same rules as music_battle_1_groove, only on this map |
+| `music_ship_2_drive` | The cruise ship, layer 2: a surf beat with four on the floor, a cowbell, claps. | yes | 72.0 s | -23.0 | 160, G major | Like music_battle_2_drive |
+| `music_ship_3_tune` | The cruise ship, layer 3: the tune on a steel pan, its long notes rolled. | yes | 72.0 s | -23.5 | 160, G major | Like music_battle_3_tune |
+| `music_ship_4_wild` | The cruise ship, layer 4: fast steel pans, trumpets, rolling toms. | yes | 72.0 s | -25.5 | 160, G major | Like music_battle_4_wild |
+| `music_ship_5_boss` | The cruise ship, extra layer while a boss is there: ship's horns, giant drums, pots from the kitchen and its crew. | yes | 72.0 s | -24.0 | 160, G major | Like music_battle_5_boss |
+| `music_ship_b_1_groove` | The cruise ship's second piece, layer 1: a mambo: marimba, hand drums, a gourd and the bosun's pipe. | yes | 72.0 s | -25.0 | 160, E minor | Same rules as music_battle_1_groove. For every second wave |
+| `music_ship_b_2_drive` | The cruise ship's second piece, layer 2: timbales, a cowbell, short trumpets. | yes | 72.0 s | -23.0 | 160, E minor | Like music_battle_2_drive |
+| `music_ship_b_3_tune` | The cruise ship's second piece, layer 3: a trumpet behind a plunger, open in the chorus. | yes | 72.0 s | -23.5 | 160, E minor | Like music_battle_3_tune |
+| `music_ship_b_4_wild` | The cruise ship's second piece, layer 4: a fast marimba, trumpets, timbales. | yes | 72.0 s | -25.5 | 160, E minor | Like music_battle_4_wild |
+| `music_ship_b_5_boss` | The cruise ship's second piece, extra layer while a boss is there: ship's horns, low trumpets, giant drums and the ship's bell. | yes | 72.0 s | -24.0 | 160, E minor | Like music_battle_5_boss |
+| `music_corn_1_groove` | The corn field, layer 1: a banjo, a jug, a washboard, and a cow who answers in the breaks. | yes | 72.0 s | -25.0 | 160, G major | Same rules as music_battle_1_groove, only on this map |
+| `music_corn_2_drive` | The corn field, layer 2: brushes like a late train, claps, a fiddle on the offbeat. | yes | 72.0 s | -23.0 | 160, G major | Like music_battle_2_drive |
+| `music_corn_3_tune` | The corn field, layer 3: the tune on a fiddle, with the banjo below and a harmonica in the chorus. | yes | 72.0 s | -23.5 | 160, G major | Like music_battle_3_tune |
+| `music_corn_4_wild` | The corn field, layer 4: a banjo at full speed, two fiddles, a cowbell and one yee-haw. | yes | 72.0 s | -25.5 | 160, G major | Like music_battle_4_wild |
+| `music_corn_5_boss` | The corn field, extra layer while a boss is there: shell horns, giant drums, a fiddle drone, and the whole hen house. | yes | 72.0 s | -24.0 | 160, G major | Like music_battle_5_boss |
+| `music_corn_b_1_groove` | The corn field's second piece, layer 1: a slow stomp: banjo answers, a jug, a washboard. | yes | 72.0 s | -25.0 | 160, E minor, with a C sharp | Same rules as music_battle_1_groove. For every second wave |
+| `music_corn_b_2_drive` | The corn field's second piece, layer 2: half as fast, although the clock says otherwise, with boots and claps. | yes | 72.0 s | -23.0 | 160, E minor, with a C sharp | Like music_battle_2_drive |
+| `music_corn_b_3_tune` | The corn field's second piece, layer 3: a harmonica that bends its notes, with a fiddle in the chorus. | yes | 72.0 s | -23.5 | 160, E minor, with a C sharp | Like music_battle_3_tune |
+| `music_corn_b_4_wild` | The corn field's second piece, layer 4: a banjo at full speed, fiddles, rolling toms. | yes | 72.0 s | -25.5 | 160, E minor, with a C sharp | Like music_battle_4_wild |
+| `music_corn_b_5_boss` | The corn field's second piece, extra layer while a boss is there: shell horns, giant drums, a jug, a fiddle drone and hens. | yes | 72.0 s | -24.0 | 160, E minor, with a C sharp | Like music_battle_5_boss |
+| `music_airport_1_groove` | The airport, layer 1: a bossa nova: nylon guitar, vibraphone, the gate chime, and an announcement nobody understands. | yes | 72.0 s | -25.0 | 160, G major | Same rules as music_battle_1_groove, only on this map |
+| `music_airport_2_drive` | The airport, layer 2: a light beat on the ride cymbal, hand drums, and a jet behind the window. | yes | 72.0 s | -23.0 | 160, G major | Like music_battle_2_drive |
+| `music_airport_3_tune` | The airport, layer 3: the tune on a flute, with a voice going doo in the chorus. | yes | 72.0 s | -23.5 | 160, G major | Like music_battle_3_tune |
+| `music_airport_4_wild` | The airport, layer 4: a fast vibraphone, organ, passport stamps. | yes | 72.0 s | -25.5 | 160, G major | Like music_battle_4_wild |
+| `music_airport_5_boss` | The airport, extra layer while a boss is there: low trumpets, kettle drums, a sighing queue, the chime in a bad mood, and a trolley. | yes | 72.0 s | -24.0 | 160, G major | Like music_battle_5_boss |
+| `music_airport_b_1_groove` | The airport's second piece, layer 1: a samba: nylon guitar, shaker, two voices going ba, passport stamps. | yes | 72.0 s | -25.0 | 160, E minor | Same rules as music_battle_1_groove. For every second wave |
+| `music_airport_b_2_drive` | The airport's second piece, layer 2: a samba on the snare, two bells, a whistle in the breaks. | yes | 72.0 s | -23.0 | 160, E minor | Like music_battle_2_drive |
+| `music_airport_b_3_tune` | The airport's second piece, layer 3: two elegant singers and a flute. | yes | 72.0 s | -23.5 | 160, E minor | Like music_battle_3_tune |
+| `music_airport_b_4_wild` | The airport's second piece, layer 4: fast organ, trumpets, timbales. | yes | 72.0 s | -25.5 | 160, E minor | Like music_battle_4_wild |
+| `music_airport_b_5_boss` | The airport's second piece, extra layer while a boss is there: low trumpets, kettle drums, a sighing queue, the chime in a bad mood. | yes | 72.0 s | -24.0 | 160, E minor | Like music_battle_5_boss |
+| `music_ski_1_groove` | The ski valley, layer 1: an accordion, cow bells, slapped leather trousers, an alphorn and a yodel with its echo. | yes | 72.0 s | -25.0 | 160, G major | Same rules as music_battle_1_groove, only on this map |
+| `music_ski_2_drive` | The ski valley, layer 2: stamping drums, clapping and slapping, a jug. | yes | 72.0 s | -23.0 | 160, G major | Like music_battle_2_drive |
+| `music_ski_3_tune` | The ski valley, layer 3: the tune on an accordion, a yodel in the chorus, an alphorn in the break. | yes | 72.0 s | -23.5 | 160, G major | Like music_battle_3_tune |
+| `music_ski_4_wild` | The ski valley, layer 4: a fast accordion, a glockenspiel, sleigh bells and a cheer. | yes | 72.0 s | -25.5 | 160, G major | Like music_battle_4_wild |
+| `music_ski_5_boss` | The ski valley, extra layer while a boss is there: alphorns, kettle drums, a trumpet, and a clock whose cuckoo comes out on time. | yes | 72.0 s | -24.0 | 160, G major | Like music_battle_5_boss |
+| `music_ski_b_1_groove` | The ski valley's second piece, layer 1: a galloping bass, sleigh bells, a glockenspiel, cow bells and wind. | yes | 72.0 s | -25.0 | 160, E minor | Same rules as music_battle_1_groove. For every second wave |
+| `music_ski_b_2_drive` | The ski valley's second piece, layer 2: a gallop on the snare, trumpets, claps. | yes | 72.0 s | -23.0 | 160, E minor | Like music_battle_2_drive |
+| `music_ski_b_3_tune` | The ski valley's second piece, layer 3: an accordion with a glockenspiel, trumpets and a yodel in the chorus. | yes | 72.0 s | -23.5 | 160, E minor | Like music_battle_3_tune |
+| `music_ski_b_4_wild` | The ski valley's second piece, layer 4: a fast glockenspiel and accordion, and somebody who can't stop. | yes | 72.0 s | -25.5 | 160, E minor | Like music_battle_4_wild |
+| `music_ski_b_5_boss` | The ski valley's second piece, extra layer while a boss is there: alphorns with trumpets, kettle drums, a clock and its cuckoo. | yes | 72.0 s | -24.0 | 160, E minor | Like music_battle_5_boss |
+| `music_moon_1_groove` | The moon, layer 1: half as fast: a rubber bass, satellites, a vibraphone, long jumps and breathing in a helmet. | yes | 72.0 s | -25.0 | 160, E minor, with a C sharp | Same rules as music_battle_1_groove, only on this map |
+| `music_moon_2_drive` | The moon, layer 2: a slow beat that hangs in the air, ringing chords, a soft choir. | yes | 72.0 s | -23.0 | 160, E minor, with a C sharp | Like music_battle_2_drive |
+| `music_moon_3_tune` | The moon, layer 3: the tune on a theremin, with a guitar below. | yes | 72.0 s | -23.5 | 160, E minor, with a C sharp | Like music_battle_3_tune |
+| `music_moon_4_wild` | The moon, layer 4: fast bleeps, organ, toy lasers, rolling toms. | yes | 72.0 s | -25.5 | 160, E minor, with a C sharp | Like music_battle_4_wild |
+| `music_moon_5_boss` | The moon, extra layer while a boss is there: a growling bass, giant drums, a theremin, and the stomach of a planet. | yes | 72.0 s | -24.0 | 160, E minor, with a C sharp | Like music_battle_5_boss |
+| `music_moon_b_1_groove` | The moon's second piece, layer 1: low-gravity disco: a bass in octaves, soft bleeps, long jumps. | yes | 72.0 s | -25.0 | 160, E minor, with a C sharp | Same rules as music_battle_1_groove. For every second wave |
+| `music_moon_b_2_drive` | The moon's second piece, layer 2: four on the floor, a small funk guitar, claps, a choir. | yes | 72.0 s | -23.0 | 160, E minor, with a C sharp | Like music_battle_2_drive |
+| `music_moon_b_3_tune` | The moon's second piece, layer 3: the tune on a bleeping keyboard, a theremin in the chorus. | yes | 72.0 s | -23.5 | 160, E minor, with a C sharp | Like music_battle_3_tune |
+| `music_moon_b_4_wild` | The moon's second piece, layer 4: fast bleeps, organ, rolling toms. | yes | 72.0 s | -25.5 | 160, E minor, with a C sharp | Like music_battle_4_wild |
+| `music_moon_b_5_boss` | The moon's second piece, extra layer while a boss is there: a growling bass, giant drums, an alarm, a theremin and the stomach. | yes | 72.0 s | -24.0 | 160, E minor, with a C sharp | Like music_battle_5_boss |
 | `music_build` | The building view and the time between waves. | yes | 72.0 s | -25.0 | 80, G major | 24 slow bars, exactly as long as the battle layers, on the same beat and scale |
 | `music_title` | The title screen, the garage and picking a map. | yes | 60.0 s | -19.0 | 128, G major | 32 bars. Starts light and grows, so it can begin at any time |
 | `music_race` | Races. | yes | 64.0 s | -18.5 | 180, A minor | 48 bars. Start it 3.0 s into race_countdown, on the same sample as GO. With race_final_loop raise the pitch of both to 1.03 over 2 s |
@@ -2007,6 +2073,7 @@ python3 -m venv ../work/venv
 ../work/venv/bin/python music.py             # all music, or: music.py build
 ../work/venv/bin/python redwater.py          # the second map's battle music
 ../work/venv/bin/python second.py            # the second piece for each map
+../work/venv/bin/python ship.py              # the newer maps' battle music, also corn.py, airport.py, ski.py and moon.py
 ../work/venv/bin/python ride.py              # the last ride
 ../work/venv/bin/python check.py             # measures every effect and lists problems
 ../work/venv/bin/python check.py music
@@ -2028,6 +2095,6 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `drivers2.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py`, `merged2.py`, `merged3.py`, `evolutions3.py`, `mergefx.py`, `maxvolume.py`, `merged4.py`, `crowd10.py`, `events.py`, `careffects.py`, `newcars.py`, `homecars.py`, `steady.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
-| `music.py`, `redwater.py`, `dam.py`, `second.py`, `ride.py`, `music_table.py` | All music and its facts |
+| `music.py`, `redwater.py`, `dam.py`, `second.py`, `places_band.py`, `ship.py`, `corn.py`, `airport.py`, `ski.py`, `moon.py`, `ride.py`, `music_table.py` | All music and its facts |
 | `check.py` | Compares every sound with real-life ranges |
 | `demo.py`, `demo_late.py`, `demo_race.py`, `demo_cars.py`, `demo_redwater.py`, `demo_new.py`, `demo_finale.py`, `demo_evolutions.py`, `demo_drivers.py`, `demo_newcomers.py`, `demo_storm.py`, `demo_second.py`, `page.py` | Demo mixes, page and tables |

@@ -1011,7 +1011,7 @@ namespace
 		Expect(std::isfinite(P->Field("TopSpeed")) && P->Field("TopSpeed") > 0.0 && P->Field("TopSpeed") < 1e6, "TopSpeed finite and reasonable (not Inf)");
 		Expect(std::isfinite(P->Field("Gravity")) && std::fabs(P->Field("Gravity")) < 1e6, "Gravity finite and clamped");
 		Expect(std::isfinite(FMapMusic::Volume) && FMapMusic::Volume >= 0.f && FMapMusic::Volume <= 4.f, "MapSurroundingsVolume finite & clamped to [0, 4]");
-		Expect(FMapMusic::OnlyPiece >= 0 && FMapMusic::OnlyPiece <= 6, "MapMusic choice clamped to valid options");
+		Expect(FMapMusic::OnlyPiece >= 0 && FMapMusic::OnlyPiece <= FMapMusic::Pieces, "MapMusic choice clamped to valid options");
 		Expect(std::isfinite(FCalmView::Pretend) && FCalmView::Pretend >= -1.f && FCalmView::Pretend <= 1.f, "ViewPretend choice clamped to valid options");
 	}
 
