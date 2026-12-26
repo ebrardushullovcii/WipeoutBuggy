@@ -261,9 +261,12 @@ return mul(M, float4(Pos * 0.01, 1)) * 100 - Pos;
 '''
 
 
-def crowd_material(bones, water=False, opaque=False):
+FACES = os.path.join(ART, 'surfers', 'faces')  # frozen, screaming and dizzy for the six basic looks
+
+
+def crowd_material(bones, water=False, opaque=False, faces=None):
     """Moves every point with its bones, on the graphics card. Nine numbers per surfer say which frame, and how wet, icy or hurt it is.
-    water: the one for the surfer king's wave. opaque: LOD2+ meshes >30 m away skip masked near-fade to restore Early-Z and fast shadow depth."""
+    water: the one for the surfer king's wave. faces: the picture of art/surfers/faces. Only the near one paints them, and only on paints whose number Faces is 1. opaque: LOD2+ meshes >30 m away skip masked near-fade to restore Early-Z and fast shadow depth."""
     m = fresh('M_CrowdWater' if water else 'M_CrowdFar' if opaque else 'M_Crowd', MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
     m.set_editor_property('used_with_instanced_static_meshes', True); m.set_editor_property('tangent_space_normal', False)
     per = lambda i: g.node('PerInstanceCustomData', data_index=i)
@@ -282,7 +285,14 @@ def crowd_material(bones, water=False, opaque=False):
     base = g.node('TextureSampleParameter2D', parameter_name='Base', texture=EAL.load_asset('/Engine/EngineResources/WhiteSquareTexture'))
     if water: pan = g.node('Panner', speed_x=0.0, speed_y=1.0); g.link(g.mul(g.node('Time'), g.num(.35)), pan, 'Time'); g.link(pan, base, 'UVs')
     flash, ice, wet, fade = per(4), per(5), per(6), per(8)
-    col = g.lerp(g.mul((base, 'RGB'), dye(g)) if water else (base, 'RGB'), g.node('Constant3Vector', constant=ue.LinearColor(.35, .78, 1)), g.mul(ice, g.num(.72)))
+    skin, thin = g.mul((base, 'RGB'), dye(g)) if water else (base, 'RGB'), g.num(.72)
+    if faces and not water and not opaque:
+        # Number 8 of each surfer says which face. The ice stays thin there, or the teeth disappear under it.
+        face = custom(g, open(os.path.join(FACES, 'source', 'faces.hlsl'), encoding='utf8').read(),
+                      [('Base', (base, 'RGB')), ('UV', g.node('TextureCoordinate', coordinate_index=0)), ('Faces', g.node('TextureObjectParameter', parameter_name='FacesPicture', texture=faces)),
+                       ('Face', g.mul(per(7), g.node('ScalarParameter', parameter_name='Faces', default_value=0.0))), ('Time', g.node('Time'))], 4, 'Faces')
+        skin, thin = g.mask(face, 'rgb'), g.lerp(g.num(.72), g.num(.36), g.mask(face, 'a'))
+    col = g.lerp(skin, g.node('Constant3Vector', constant=ue.LinearColor(.35, .78, 1)), g.mul(ice, thin))
     col = g.lerp(col, g.node('Constant3Vector', constant=ue.LinearColor(1, 1, 1)), g.mul(flash, g.num(.75)))
     g.out(col, 'BASE_COLOR')
     g.out(g.op('Saturate', g.op('Subtract', g.num(.2 if water else .62), g.mul(g.add(wet, ice), g.num(.4)))), 'ROUGHNESS'); g.out(g.num(.35), 'SPECULAR')
@@ -298,7 +308,7 @@ def make_crowd():
     src = os.path.join(CACHE, 'crowd'); dest = '/Game/Art/Crowd'; about = json.load(open(os.path.join(src, 'crowd.json'))); parent = far_parent = water = None
     for kind, k in sorted(about['kinds'].items(), key=lambda x: x[0] != 'Surfer'):
         at = os.path.join(src, kind); bones = texture(os.path.join(at, f'bones_{kind}.exr'), dest, 'data')
-        parent = parent or crowd_material(bones)
+        parent = parent or crowd_material(bones, faces=texture(os.path.join(FACES, 'maps', 'surfer-faces.png'), dest, 'crowd') if os.path.exists(os.path.join(FACES, 'maps', 'surfer-faces.png')) else None)
         far_parent = far_parent or crowd_material(bones, False, True)
         for look in k['looks']:
             mats, far_mats = {}, {}
@@ -307,6 +317,7 @@ def make_crowd():
                 tex = texture(os.path.join(at, f'T_{picture}_Base.png'), dest, 'crowd')
                 mi = mats[slot] = fresh('MI_' + picture, dest, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(mi, water if slot == 'Crowd_water' else parent)
                 MEL.set_material_instance_texture_parameter_value(mi, 'Base', tex)
+                if kind == 'Surfer' and slot == 'Crowd': MEL.set_material_instance_scalar_parameter_value(mi, 'Faces', 1.0)  # the six basic looks, see art/surfers/faces
                 MEL.set_material_instance_texture_parameter_value(mi, 'Bones', bones); MEL.update_material_instance(mi)
                 if slot == 'Crowd_water': far_mats[slot] = mi
                 else:

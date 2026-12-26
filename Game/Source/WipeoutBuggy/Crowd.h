@@ -409,6 +409,10 @@ public:
 	/** Whether this one's model knows a move, without anything standing in for it. */
 	/** F1: the real ice pop, or the bar of ice from before it. And its flavour: 0 for each surfer's own, or 1 to 3. */
 	static inline bool bIcePop = true;
+	/** The six basic looks freeze, scream and get dizzy in the face. F1 > Newer enemies. 0 by what happens to them, 1 to 4 gives everybody one face. See art/surfers/faces. */
+	static inline bool bFaces = true;
+	static inline int32 FaceAll = 0;
+	float FaceOf(const FSurfer& S) const;
 	static inline int32 PopFlavor = 0;
 	bool HasIcePop() const { return bIcePop && PopSuits[0][0].Mesh && PopSuits[1][0].Mesh && PopSuits[2][0].Mesh; }
 	static bool PopPose(ESurferClip Clip) { return Clip >= ESurferClip::IcePopFreeze && Clip <= ESurferClip::IcePopBump; }
