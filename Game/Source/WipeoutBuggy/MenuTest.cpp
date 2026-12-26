@@ -31,6 +31,7 @@
 #include "Arsenal.h"
 #include "LookOne.h"
 #include "LootField.h"
+#include "MovingWater.h"
 #include "MergedTowers.h"
 #include "RoundSave.h"
 #include "TimerManager.h"
@@ -773,10 +774,25 @@ void AMenuTest::Fill()
 		FParse::Value(FCommandLine::Get(), TEXT("RideWave="), Wave); FParse::Value(FCommandLine::Get(), TEXT("RideSeconds="), Seconds); FParse::Value(FCommandLine::Get(), TEXT("RideThrottle="), Throttle);
 		const TSharedRef<int32> Next = MakeShared<int32>(1);
 		const TSharedRef<double> Told = MakeShared<double>(-1.);
-		const auto Follow = [this, Path, Next, Told, Throttle]
+		// -RideWaterUp=5 lets the map's water come that many seconds into the ride and -RideWaterDown=60 lets it go, like "Storm tide now" and "It's over" on the F1 pages of the water shows.
+		// A ride never beats its wave, so without this the end of a show (the moon's card, the slurp) never comes.
+		float WaterUp = -1.f, WaterDown = -1.f;
+		FParse::Value(FCommandLine::Get(), TEXT("RideWaterUp="), WaterUp); FParse::Value(FCommandLine::Get(), TEXT("RideWaterDown="), WaterDown);
+		const TSharedRef<double> RideBegan = MakeShared<double>(-1.);
+		const TSharedRef<int32> WaterSteps = MakeShared<int32>(0);
+		const auto Follow = [this, Path, Next, Told, Throttle, WaterUp, WaterDown, RideBegan, WaterSteps]
 		{
-			// A chest or a new level stops the world until somebody picks a card. Nobody is there, so the first one is taken and the ride goes on.
-			if (Round->IsPicking()) { ALootField* Cards = Round->Loot(); if (Cards && (Cards->Asks().IsEmpty() || Cards->Answer(Cards->Asks()[0]))) Cards->Take(0); }
+			if (WaterUp >= 0.f || WaterDown >= 0.f)
+			{
+				const double RideNow = GetWorld()->GetTimeSeconds();
+				if (*RideBegan < 0.) *RideBegan = RideNow;
+				AMovingWater* Water = AMovingWater::Get(GetWorld());
+				if (Water && WaterUp >= 0.f && !(*WaterSteps & 1) && RideNow - *RideBegan >= WaterUp) { *WaterSteps |= 1; Water->Try(true); UE_LOG(LogTemp, Display, TEXT("MENU: the water comes, %.0f s into the ride"), RideNow - *RideBegan); }
+				if (Water && WaterDown >= 0.f && !(*WaterSteps & 2) && RideNow - *RideBegan >= WaterDown) { *WaterSteps |= 2; Water->Try(false); UE_LOG(LogTemp, Display, TEXT("MENU: the water goes, %.0f s into the ride"), RideNow - *RideBegan); }
+			}
+			// A chest or a new level stops the world until somebody picks a card. Nobody is there, so after a look at the three the test presses Enter, as the film's own driving does.
+			// With a film that driving runs anyway and presses it itself.
+			if (!Tape.IsOn()) { Picking = Round->IsPicking() ? Picking + FApp::GetDeltaTime() : 0.; if (Picking > 2.2) { Picking = 0.; Press(EKeys::Enter); } }
 			ABuggyPawn* Car = Round->Car();
 			if (!Car) return;
 			Car->bAutoDrive = true; Car->AutoInput = FBuggyInput();
