@@ -1498,6 +1498,21 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddVar("TsrExtra", TEXT("Picture"), TEXT("TSR reprojection & resurrection"), TEXT("r.TSR.ReprojectionField|r.TSR.Resurrection"), { { TEXT("Off"), 0.f } });
 	AddVar("TsrFlicker", TEXT("Picture"), TEXT("TSR flicker luma prepass"), TEXT("r.TSR.ShadingRejection.Flickering"), { { TEXT("Off (0)"), 0.f } }, false, true);
 	AddVar("TsrRejectAA", TEXT("Picture"), TEXT("TSR spatial rejection AA pass"), TEXT("r.TSR.RejectionAntiAliasingQuality"), { { TEXT("Off (0)"), 0.f } }, false, true);
+	// Give this experiment its own settings so resetting Lean TSR or Fast mode cannot undo it.
+	AddOwn("TsrPair", TEXT("Picture"), TEXT("TSR: skip flicker detection and older frames"),
+		{ { TEXT("Off"), 0.f }, { TEXT("On"), 1.f } },
+		[](float Value)
+		{
+			constexpr auto Pair = FSharedSettings::EOwner::TsrPair;
+			const FSharedSettings::FHold Hold;
+			if (Value > 0.5f)
+			{
+				FSharedSettings::Want(Pair, TEXT("r.TSR.ShadingRejection.Flickering"), TEXT("0"));
+				FSharedSettings::Want(Pair, TEXT("r.TSR.Resurrection"), TEXT("0"));
+			}
+			else FSharedSettings::DropAll(Pair);
+		});
+	List.Last().bOffFirst = true;
 	AddVar("TsrLean", TEXT("Picture"), TEXT("TSR lean at 100% (Med update, no flicker/AA/reproj/resurrect)"),
 		TEXT("r.TSR.History.UpdateQuality=1|r.TSR.ShadingRejection.Flickering=0|r.TSR.RejectionAntiAliasingQuality=0|r.TSR.ReprojectionField=0|r.TSR.Resurrection=0|r.TSR.LensDistortion=0"),
 		{ { TEXT("Lean TSR"), 1.f } }, false, true);
