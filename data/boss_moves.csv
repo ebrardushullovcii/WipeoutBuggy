@@ -51,9 +51,9 @@ LordThermidor_BellySeconds,LordThermidor,BellySeconds,6,Seconds on his back
 LordThermidor_TipRest,LordThermidor,TipRest,12,Seconds until he can tip over again
 LordThermidor_RollFrom,LordThermidor,RollFrom,10,The car has to hit his side at least this fast (m/s)
 LordThermidor_RollCar,LordThermidor,RollCar,18,How far the car makes him roll (m)
-LordThermidor_RollWater,LordThermidor,RollWater,6,How far water and wind make him roll (m)
+LordThermidor_RollWater,LordThermidor,RollWater,3,How far water and wind make him roll (m)
 LordThermidor_RollRest,LordThermidor,RollRest,10,Seconds until water and wind can roll him again
-LordThermidor_RollLean,LordThermidor,RollLean,14,How far he rolls for every 6 degrees the deck leans (m)
+LordThermidor_RollLean,LordThermidor,RollLean,6,How far he rolls for every 6 degrees the deck leans (m)
 LordThermidor_RollButter,LordThermidor,RollButter,2,Times the distance he rolls on butter
 LordThermidor_RollBroken,LordThermidor,RollBroken,1.5,Times the distance he rolls below a third of his health
 LordThermidor_RollDamage,LordThermidor,RollDamage,60,Damage to every surfer he rolls over

@@ -63,6 +63,10 @@ namespace TowersPage
 			// The number from the table isn't kept, so later changes there still count.
 			ARoundGame::IceAgeApart = FMath::IsNearlyEqual(float(V), FGameData::Get().Rule("IceAgeRestSeconds"), 0.001f) ? -1.f : float(V);
 		}).Starts(FGameData::Get().Rule("IceAgeRestSeconds"));
+		P.Number(TEXT("Freezers: so long a surfer is safe from the other freezers' snowmen and Ice Ages after one held them (0 = no rest)"), TEXT("s"), "IceHoldRest", 1, 0, 60, 0, [G] { const ARoundGame* R = G(); return R ? R->IceHoldRest() : 0.f; }, [](double V)
+		{
+			ARoundGame::IceHoldTry = FMath::IsNearlyEqual(float(V), FGameData::Get().Rule("IceHoldRestSeconds"), 0.001f) ? -1.f : float(V);
+		}).Starts(FGameData::Get().Rule("IceHoldRestSeconds"));
 		P.Switch(TEXT("One huge bolt stops at the first surfer"), "OverchargeSingle", [] { return FGameData::bSingleBolt; }, [](bool b) { FGameData::bSingleBolt = b; }).Starts(1);
 		P.Switch(TEXT("Upgrades never undo a better one of the other path or a lower tier"), "BetterUpgradeWins", [] { return FGameData::bBetterUpgradeWins; }, [G](bool b)
 		{

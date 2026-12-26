@@ -296,9 +296,11 @@ public:
 	/** The whole map can only freeze again a while after the last time, whichever freezer does it. */
 	bool IceAgeCanCome() const;
 	float IceAgeRest() const;
+	/** Whoever one freezer's snowmen or Ice Age held is safe from those of the other freezers for this many seconds. 0 is no rest. */
+	float IceHoldRest() const;
 	double LastIceAge = -1000.;
 	/** From the F1 menu, in seconds. Below 0 it's the number from rules.csv. */
-	static inline float IceAgeApart = -1.f;
+	static inline float IceAgeApart = -1.f, IceHoldTry = -1.f;
 	/** From the F1 menu. Off: the round's time is a float that adds up every frame, as it was, and runs seconds wrong in a long round. */
 	static inline bool bExactTime = true;
 	void BossSmashed(const FVector& At);

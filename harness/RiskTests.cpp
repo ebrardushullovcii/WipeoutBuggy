@@ -1412,6 +1412,30 @@ namespace
 		Expect(FDifficultyInfo::GrowShare(5, 6, 10) == 0.f && Near(FDifficultyInfo::GrowShare(6, 6, 10), 0.2f) && Near(FDifficultyInfo::GrowShare(9, 6, 10), 0.8f) && FDifficultyInfo::GrowShare(10, 6, 10) == 1.f && FDifficultyInfo::GrowShare(30, 6, 10) == 1.f && FDifficultyInfo::GrowShare(30, 0, 10) == 0.f, "Early rise: the steps aren't 0.2, 0.4, 0.6, 0.8 and 1");
 	}
 
+	// ================================================================ Several freezers take turns with the same surfer (Crowd.h, TowerActor.cpp)
+
+	static void TestFreezersTakeTurns()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 140, "freezers_take_turns");
+		if (!Round || !Car) return;
+		Round->StartWave(); StepWorld(World, 0.1f); Round->Crowd()->Clear(); Round->SkipQueue();
+		ACrowd* C = Round->Crowd();
+		const TGuardValue<float> Mine(ARoundGame::IceHoldTry, 10.f);
+		FSurfer& S = C->Spawn("Surfer", 0, 60.f, 0.f, 1.f, 0.1f);
+		const double Now = C->Clock();
+		Expect(C->CanIce(S, 3), "Freezers take turns: a surfer nobody held yet is already safe");
+		C->Iced(S, 4.f, 3);
+		Expect(C->CanIce(S, 3), "Freezers take turns: the freezer that held a surfer may not hold it again");
+		Expect(!C->CanIce(S, 4), "Freezers take turns: another freezer may hold the same surfer right away");
+		Expect(FMath::Abs(S.IceRest - (Now + 14.0)) < 0.01, "Freezers take turns: 4 seconds held and 10 of rest end after " + std::to_string(S.IceRest - Now));
+		S.IceRest = Now - 0.1;
+		Expect(C->CanIce(S, 4), "Freezers take turns: the rest never ends");
+		ARoundGame::IceHoldTry = 0.f;
+		C->Iced(S, 4.f, 3);
+		Expect(C->CanIce(S, 4), "Freezers take turns: 0 doesn't switch the rest off");
+	}
+
 	// ================================================================ The giant's back-kick never shortens a longer stop, and never replays an old wrestle (Bosses.cpp)
 
 	static void TestGiantKickKeepsLongerStop()
@@ -2591,6 +2615,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "hitchhiker_gets_on_a_drifting_car", TestHitchhikerGetsOnADriftingCar },
 		{ "play_has_its_own_dice", TestPlayHasItsOwnDice },
 		{ "giant_kick_keeps_longer_stop", TestGiantKickKeepsLongerStop },
+		{ "freezers_take_turns", TestFreezersTakeTurns },
 		{ "early_rise_grows_in", TestEarlyRiseGrowsIn },
 		{ "second_start_is_told", TestSecondStartIsTold },
 		{ "any_button_after_the_gamepad_was_gone", TestAnyButtonAfterTheGamepadWasGone },
