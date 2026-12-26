@@ -15,7 +15,7 @@ class URaceSound : public USoundBoard
 public:
 	void Begin(ARaceDirector* InRace);
 	/** A sound by its name in sounds.csv. With a place it comes from there. */
-	void Say(FName Name, const FVector* At = nullptr, float Volume = 1.f, float Pitch = 1.f) { Start(Name, At, Volume, Pitch); }
+	void Say(FName Name, const FVector* At = nullptr, float Volume = 1.f, float Pitch = 1.f);
 	void Hush(FName Name, float Seconds);
 	/** Stops everything mid-note while the race is paused, and lets it go on from there. The menu's own clicks still sound. */
 	void Hold(bool bOn);
@@ -24,6 +24,8 @@ public:
 	/** Back to silence for the next start. */
 	void Rewind();
 	void Finish(bool bWon);
+	/** Sounds of the rounds that this race plays as well. Open leaves out every other one. */
+	static bool Borrows(FName Track, FName Name);
 	/** "dart", "float" or "tug", as the files are named. */
 	static const TCHAR* Kind(FName Type);
 	/** For films: what loops are playing right now. */

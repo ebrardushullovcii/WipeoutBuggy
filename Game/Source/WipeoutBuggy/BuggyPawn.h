@@ -7,6 +7,7 @@
 #include "CarModels.h"
 #include "DriveCamera.h"
 #include "StripFx.h"
+#include "PutBack.h"
 #include "BuggyPawn.generated.h"
 
 /** The maps' tricks are hooked into the game: docs/map-tricks.md. */
@@ -266,6 +267,8 @@ private:
 
 	struct FSafeSpot { FVector Where; FVector Heading; float Time; };
 	TArray<FSafeSpot> Safe;
+	/** Where it was put back from for being stuck, so the next time at the same place it lands farther away. */
+	PutBack::FTroubles Caught;
 	float SafeTimer = 0.f, StuckTime = 0.f, LyingTime = 0.f, HardTime = 0.f, LastRecovery = -100.f, HopRest = 0.f;
 	int32 Hops = 0;
 

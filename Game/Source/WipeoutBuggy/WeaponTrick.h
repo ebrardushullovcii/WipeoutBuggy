@@ -32,6 +32,11 @@ struct FTricks
 {
 	/** F1: every weapon on the car that has a mini evolution uses it right away, on any level. */
 	static inline bool bTry = false;
+	static inline bool bCongaSolo = true, bWalkaboutAir = true, bWalkBehind = true, bMirrorExtras = true;
+	/** Two headlights share the first zigzag. Each extra shot adds a complete one. */
+	static int32 MirrorShots(int32 Count) { return FMath::Max(bMirrorExtras ? Count - 1 : Count / 2, 1); }
+	static float LeadAngle(float Heading, float Offset) { return Heading + (bWalkBehind ? 180.f : 0.f) + Offset; }
+
 	/** F1: how long an evolution may hold somebody, and how long nobody may catch them after that. Below 0 is what rules.csv says. */
 	static inline float HoldFor = -1.f, RestFor = -1.f;
 	static float HoldSeconds() { return HoldFor >= 0.f ? HoldFor : FGameData::Get().Rule("EvolutionHoldSeconds"); }

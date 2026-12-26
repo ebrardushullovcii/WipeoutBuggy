@@ -149,7 +149,7 @@ LightningTower_Overcharge_1_Interval,LightningTower,Overcharge,1,Interval,Multip
 LightningTower_Overcharge_2_StunSeconds,LightningTower,Overcharge,2,StunSeconds,Set,0.6
 LightningTower_Overcharge_2_Damage,LightningTower,Overcharge,2,Damage,Multiply,1.3
 LightningTower_Overcharge_3_Damage,LightningTower,Overcharge,3,Damage,Multiply,10
-LightningTower_Overcharge_3_Jumps,LightningTower,Overcharge,3,Jumps,Set,1
+LightningTower_Overcharge_3_Jumps,LightningTower,Overcharge,3,Jumps,Set,0
 LightningTower_Overcharge_4_AllyFireRate,LightningTower,Overcharge,4,AllyFireRate,Set,0.5
 LightningTower_Overcharge_4_AllyRadius,LightningTower,Overcharge,4,AllyRadius,Set,45
 LightningTower_Overcharge_4_Damage,LightningTower,Overcharge,4,Damage,Multiply,2
@@ -469,7 +469,7 @@ MaxVolume_Audiobook_5_PodcastEvery,MaxVolume,Audiobook,5,PodcastEvery,Set,10
 MaxVolume_Audiobook_5_TapeDamage,MaxVolume,Audiobook,5,TapeDamage,Set,0.75
 MaxVolume_Audiobook_6_LiveEvery,MaxVolume,Audiobook,6,LiveEvery,Set,25
 MaxVolume_Audiobook_6_LiveSeconds,MaxVolume,Audiobook,6,LiveSeconds,Set,8
-MaxVolume_Audiobook_6_TapeDamage,MaxVolume,Audiobook,6,TapeDamage,Set,0.65
+MaxVolume_Audiobook_6_TapeDamage,MaxVolume,Audiobook,6,TapeDamage,Set,0.75
 UrchinNursery_Base_0_Range,UrchinNursery,Base,0,Range,Set,36
 UrchinNursery_Base_0_NapEvery,UrchinNursery,Base,0,NapEvery,Set,1.5
 UrchinNursery_Base_0_NapCount,UrchinNursery,Base,0,NapCount,Set,1

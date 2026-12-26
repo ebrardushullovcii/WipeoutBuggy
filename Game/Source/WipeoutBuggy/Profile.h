@@ -75,6 +75,8 @@ public:
 	bool Buy(FName Car, FName Part);
 	/** What a car costs, from data/cars.csv. */
 	static int32 PriceOf(FName Car);
+	/** A car from data/secret_cars.csv that this player hasn't found yet. The menus don't mention it. */
+	bool IsSecret(FName Car) const;
 
 	/** False when it's too expensive, already yours, or not in the game yet. */
 	bool BuyCar(FName Car);

@@ -8,10 +8,11 @@
 int PlayJob(const std::string& Repo, const std::string& Maps, const std::string& JobFile, const std::string& Out);
 int TestSaves(const std::string& Repo, const std::string& Maps);
 int TestClockReset(const std::string& Repo, const std::string& Maps, bool bDisable367);
-int TestMechanics(const std::string& Repo, const std::string& Maps);
+int TestMechanics(const std::string& Repo, const std::string& Maps, const std::string& OnlyCase);
 int TestFirstHour(const std::string& Repo, const std::string& Maps);
 int TestProblemZip(const std::string& Place);
 int TestFlyers(const std::string& Repo, const std::string& Maps);
+int TestLoot(const std::string& Repo, const std::string& Maps);
 int TestSpecials(const std::string& Repo, const std::string& Maps);
 int TestHeights(const std::string& Repo, const std::string& Maps);
 int TestSurprises(const std::string& Repo, const std::string& Maps);
@@ -84,8 +85,9 @@ int main(int N, char** A)
 	if (N == 6 && std::string(A[1]) == "random") return PlayRandom(A[2], A[3], A[4], A[5]);
 	if (N == 6 && std::string(A[1]) == "above") { FStage::Wake(A[2]); return FStage::LoadMap(A[3], A[4]) && FStage::Above(A[5], 4) ? 0 : 1; }
 	if (N == 4 && std::string(A[1]) == "saves") return TestSaves(A[2], A[3]);
-	if (N == 4 && std::string(A[1]) == "mechanics") return TestMechanics(A[2], A[3]);
+	if ((N == 4 || (N == 5 && std::string(A[4]).rfind("--case=", 0) == 0)) && std::string(A[1]) == "mechanics") return TestMechanics(A[2], A[3], N == 5 ? std::string(A[4]).substr(7) : std::string());
 	if (N == 4 && std::string(A[1]) == "flyers") return TestFlyers(A[2], A[3]);
+	if (N == 4 && std::string(A[1]) == "loot") return TestLoot(A[2], A[3]);
 	if (N == 4 && std::string(A[1]) == "specials") return TestSpecials(A[2], A[3]);
 	if (N == 4 && std::string(A[1]) == "heights") return TestHeights(A[2], A[3]);
 	if (N == 4 && std::string(A[1]) == "surprises") return TestSurprises(A[2], A[3]);
@@ -105,6 +107,6 @@ int main(int N, char** A)
 	}
 	if ((N == 4 || N == 5) && std::string(A[1]) == "clock-reset") return TestClockReset(A[2], A[3], N == 5 && std::string(A[4]) == "--no-367");
 	if (N >= 4) return PlayGame(N, A);
-	std::puts("play job <repo> <maps folder> <job file> <out folder>       what harness.py uses\nplay random <repo> <maps folder> <job file> <out folder>    seeded random player\nplay above <repo> <maps folder> <map> <file>                 the map from above, for pictures\nplay saves <repo> <maps folder>                              run save-file tests\nplay mechanics <repo> <maps folder>                          run car-trick, item and endless tests\nplay firsthour <repo> <maps folder>                          run the gentler first hour's tests\nplay risk <repo> <maps folder> [--all] [--case=<name>]       run high-risk gameplay tests\nplay <repo> <maps folder> <map> [the game's own switches]   for example -RoundTest=mixed -Seed=3");
+	std::puts("play job <repo> <maps folder> <job file> <out folder>       what harness.py uses\nplay random <repo> <maps folder> <job file> <out folder>    seeded random player\nplay above <repo> <maps folder> <map> <file>                 the map from above, for pictures\nplay saves <repo> <maps folder>                              run save-file tests\nplay mechanics <repo> <maps folder> [--case=<name>]          run car-trick, item, map and endless tests\nplay firsthour <repo> <maps folder>                          run the gentler first hour's tests\nplay risk <repo> <maps folder> [--all] [--case=<name>]       run high-risk gameplay tests\nplay <repo> <maps folder> <map> [the game's own switches]   for example -RoundTest=mixed -Seed=3");
 	return 1;
 }

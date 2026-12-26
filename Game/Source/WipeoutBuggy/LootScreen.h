@@ -14,12 +14,14 @@ public:
 	void Paint(Sign::FPainter& P, ARoundGame& Round, Sign::FSpots& Spots, float W, float H, double Now, float Dt);
 	/** Returns true when the key was used. */
 	bool Press(const FKey& Key, ARoundGame& Round, Sign::FSpots& Spots);
+	/** The next card that's chosen goes out instead of coming along. */
+	bool IsThrowing() const { return bThrowing; }
 	/** The signs or the question about a merge are up, so a click has to hit one of them. */
 	bool IsChoosing() const { return Step == EStep::Signs || Step == EStep::Ask; }
 	/** Mouse, Enter and gamepad A. */
 	void Act(ARoundGame& Round, Sign::FSpots& Spots);
 	/** Nobody is picking. Also when a round was left in the middle of it, so the next chest starts from the beginning. */
-	void Reset() { Step = EStep::Closed; }
+	void Reset() { Step = EStep::Closed; bThrowing = bAgain = false; Newest = INDEX_NONE; NewestSince = 0; Gone.Reset(); }
 
 	/** Six weapons and six effects, bottom right. The slot a sign would fill glows. */
 	static void Slots(const Sign::FPainter& P, const ARoundGame& Round, float W, float H, double Now, const FOffer* Hot = nullptr);
@@ -39,6 +41,16 @@ private:
 	/** The world behind it goes soft, light comes from below, and the chest looks up. Returns the painter for what fades with it. */
 	Sign::FPainter Behind(const Sign::FPainter& P, ARoundGame& Round, float Soft, float Lid) const;
 	void Leave(ARoundGame& Round);
+	/** New signs from the same chest: the old ones tumble off and it jumps once more. */
+	void RollAgain(ARoundGame& Round);
+	/** Asks which one goes, or never mind. */
+	void Throwing(bool bOn, ARoundGame& Round, Sign::FSpots& Spots);
+	void ThrowOut(int32 Sign, ARoundGame& Round);
+	/** The two buttons beside the chest, and the line about full slots over them. */
+	void Buttons(const Sign::FPainter& P, ARoundGame& Round, Sign::FSpots& Spots, bool bReady);
+	/** How tall the cards are, and how much smaller they get so that all of them fit into a narrow window. */
+	static float CardHigh();
+	float Fit(int32 Cards) const;
 	void Card(const Sign::FPainter& P, const ARoundGame& Round, const FOffer& O, int32 Number, bool bFocus, bool bIcon) const;
 	void Merge(Sign::FPainter& P, const ARoundGame& Round);
 	void Confetti(FVector2f At, int32 Count);
@@ -52,6 +64,16 @@ private:
 	double Since = 0;
 	int32 Chosen = INDEX_NONE;
 	bool bTaken = false, bTold = false;
+	/** Choosing what goes instead of what comes along. */
+	bool bThrowing = false;
+	/** The signs hang a second time, so the chest is already up. */
+	bool bAgain = false;
+	/** Cards on their way out: the ones before a new roll, or the one that was thrown out. */
+	struct FGone { FOffer Offer; int32 Place = 0, Of = 3; double Since = 0; bool bThrown = false; };
+	TArray<FGone> Gone;
+	/** The card that came for one that was thrown out, and when. Nobody can choose until it hangs. */
+	int32 Newest = INDEX_NONE;
+	double NewestSince = 0;
 	FName Made;
 	float W = 1920, H = 1080;
 	double Now = 0;

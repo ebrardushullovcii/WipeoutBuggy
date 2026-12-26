@@ -111,6 +111,8 @@ struct FDifficultyInfo
 {
 	FString DisplayName;
 	float EnemyHealth = 1, BossHealth = 1, EnemyDamage = 1, EnemyCount = 1, StartXp = 140, GaragePoints = 1;
+	/** A harder end: from wave LateFromWave on, everyone's health times LateHealth, bosses too, on top of the wave's own number. 1 or wave 0: nothing changes. */
+	float LateHealth = 1; int32 LateFromWave = 0;
 };
 
 /** Everything in the CSV files of data, read when a round starts. Edit a CSV and restart the round: no import, no compile. */
@@ -124,6 +126,7 @@ public:
 	static inline bool bOldNumbers = false;
 	/** From the F1 menu. Off: the upgrade that comes later in path A, then path B, counts, as it was before. */
 	static inline bool bBetterUpgradeWins = true;
+	static inline bool bSingleBolt = true;
 	/** Switches between the two while a round runs. Every number stays where it is in memory, because surfers and weapons point at theirs. */
 	static void UseOldNumbers(bool bOld);
 	static FString Folder();

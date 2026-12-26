@@ -137,7 +137,10 @@ namespace RaceArt
 
 	bool Brings(const UWorld* World, const TCHAR* File, FName Piece)
 	{
-		if (bAllArt || !World || !World->GetAuthGameMode<ARaceGameMode>() || FCString::Stricmp(File, TEXT("finale.json")) != 0) return true;
+		if (bAllArt || !World || !World->GetAuthGameMode<ARaceGameMode>()) return true;
+		// The rounds' weapons and finds. A race only has the shopping cart's lost wheel and its receipt, see RaceCartWheel.h.
+		if (FCString::Stricmp(File, TEXT("props.json")) == 0) return Piece == "Find_Lost_wheel" || Piece == "Find_Receipt";
+		if (FCString::Stricmp(File, TEXT("finale.json")) != 0) return true;
 		// What only the tower game's finale shows: the surfer king and his board, the riders, the foam of the big wave, what the flood lifts, the dam and the plughole.
 		// Anything new in the set comes along until somebody adds it here, because a piece that is missing makes the game stop and wait when it's first shown.
 		const FString Name = Piece.ToString();

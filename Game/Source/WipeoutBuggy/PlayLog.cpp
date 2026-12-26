@@ -396,9 +396,10 @@ void UPlayLog::WatchChests(const ARoundGame& R)
 {
 	using namespace PlayLines;
 	const ALootField& Loot = *R.Loot();
-	if (Loot.IsPicking() && Loot.Asks().IsEmpty() && !bPicking)
+	if (Loot.IsPicking() && Loot.Asks().IsEmpty() && (!bPicking || SignsOf != Loot.SignsChanged))
 	{
-		bPicking = true; PickSince = Last;
+		if (!bPicking) PickSince = Last;
+		bPicking = true; SignsOf = Loot.SignsChanged;
 		Signs.Reset();
 		for (const FOffer& X : Loot.Offers()) Signs.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%s %d"), *X.Name.ToString(), X.To)));
 	}
@@ -407,8 +408,8 @@ void UPlayLog::WatchChests(const ARoundGame& R)
 	{
 		const FJson O = MakeShared<FJsonObject>();
 		O->SetStringField(TEXT("took"), Loot.Picks[PicksSeen]);
-		if (bPicking) { O->SetArrayField(TEXT("offered"), Signs); O->SetNumberField(TEXT("thought"), R1(Last - PickSince)); }
-		bPicking = false;
+		// A merge, a new roll and something thrown out have lines too. What was offered belongs to the last one, the card that was taken.
+		if (bPicking && PicksSeen == Loot.Picks.Num() - 1) { O->SetArrayField(TEXT("offered"), Signs); O->SetNumberField(TEXT("thought"), R1(Last - PickSince)); }
 		Tell(TEXT("chest"), O);
 	}
 	bPicking = false;

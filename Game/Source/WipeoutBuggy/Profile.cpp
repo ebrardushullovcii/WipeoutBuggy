@@ -42,6 +42,11 @@ namespace
 	}
 	float Rate(FName Difficulty) { const FDifficultyInfo* D = FGameData::Get().Difficulties.Find(Difficulty); return D ? D->GaragePoints : 1.f; }
 	float PointsOf(const TCHAR* Row) { return FGameData::Get().Table("garage_points").Get(Row).Num("Points"); }
+	/** The fourth lost wheel and the shopping cart go into the same save. Only wheels in the save count, the ones from F1 are gone when the game closes. */
+	void CompleteShoppingCart(TSet<FName>& Cars)
+	{
+		if (Cars.Contains("CartWheel_01") && Cars.Contains("CartWheel_02") && Cars.Contains("CartWheel_03") && Cars.Contains("CartWheel_04")) Cars.Add("ShoppingCart");
+	}
 	/** Rows without a Ready column count as ready. */
 	bool Ready(FName Table, FName Name)
 	{
@@ -85,6 +90,7 @@ void UProfile::ReadAll()
 	};
 	const TSharedPtr<FJsonObject> Owned = Look(Raw, TEXT("unlocked"));
 	for (const FName Kind : { KCar, KDriver, KTower, KMap, KSpot }) Names(Owned, FieldOf(Kind), Open.Add(Kind));
+	CompleteShoppingCart(Open.FindOrAdd(KCar)); // for a save from before both went in together, if the PC went off between the two
 	if (const TSharedPtr<FJsonObject> Cars = Look(Raw, TEXT("garage")))
 		for (const FDataRow& Car : FGameData::Get().Table("cars").Rows)
 			if (const TSharedPtr<FJsonObject> One = Look(Cars, *Car.Cells[0]))
@@ -271,6 +277,8 @@ bool UProfile::Buy(FName Car, FName Part)
 
 int32 UProfile::PriceOf(FName Car) { const FDataRow* R = FGameData::Get().Table("cars").Find(Car); return R ? R->Int("UnlockCost") : 0; }
 
+bool UProfile::IsSecret(FName Car) const { return FGameData::Get().Table("secret_cars").Find(Car) && !Owns(KCar, Car); }
+
 bool UProfile::BuyCar(FName Car)
 {
 	const int32 Cost = PriceOf(Car);
@@ -311,7 +319,9 @@ bool UProfile::Owns(FName Kind, FName Name) const
 void UProfile::Unlock(FName Kind, FName Name)
 {
 	if (Owns(Kind, Name)) return;
-	Open.FindOrAdd(Kind).Add(Name);
+	TSet<FName>& Owned = Open.FindOrAdd(Kind);
+	Owned.Add(Name);
+	if (Kind == KCar) CompleteShoppingCart(Owned);
 	Save(true);
 }
 

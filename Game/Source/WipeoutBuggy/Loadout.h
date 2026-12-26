@@ -139,12 +139,27 @@ public:
 	/** Level of the effect that opens a merge. With two on the car the higher one counts. */
 	int32 KeyLevel(const FRecipe& R) const { return FMath::Max(EffectLevel(R.Effect), R.HasTwoKeys() ? EffectLevel(R.Effect2) : 0); }
 	/** Which of the two to show: the one that is offered, or the one with the higher level. */
-	FName KeyOf(const FRecipe& R, FName Offered = NAME_None) const { return R.IsKey(Offered) ? Offered : R.HasTwoKeys() && EffectLevel(R.Effect2) > EffectLevel(R.Effect) ? R.Effect2 : R.Effect; }
+	FName KeyOf(const FRecipe& R, FName Offered = NAME_None) const { return R.IsKey(Offered) ? Offered : R.HasTwoKeys() && (EffectLevel(R.Effect2) > EffectLevel(R.Effect) || IsOut(R.Effect, R.EffectLevel)) ? R.Effect2 : R.Effect; }
+	/** Either of two effects would still do, so a card shows both. */
+	bool EitherKey(const FRecipe& R) const { return R.HasTwoKeys() && !IsOut(R.Effect, R.EffectLevel) && !IsOut(R.Effect2, R.EffectLevel); }
+
+	// ---- throwing one thing out for the rest of the round
+	/** Never offered again until the round starts over. What the car already has of it stays on the car, at its level. */
+	TSet<FName> ThrownOut;
+	/** It won't get to this level any more, because it was thrown out before it did. */
+	bool IsOut(FName Name, int32 Needed = 1) const { return ThrownOut.Contains(Name) && FMath::Max(WeaponLevel(Name), EffectLevel(Name)) < Needed; }
+	/** Everything for this merge can still be found. */
+	bool IsOpen(const FRecipe& R) const;
 
 	/** So many different weapons the car can have in this wave. They open one after the other, so the first ones count and the round grows. */
 	static int32 WeaponsBy(int32 Wave);
-	/** Three things to choose from, or fewer when nearly everything is full. No new weapon when the car already has MostWeapons. */
-	TArray<FOffer> Roll(FRandomStream& Dice, float ExtraLuck = 0.f, bool bRareForSure = false, int32 MostWeapons = MAX_int32) const;
+	/** Three things to choose from, or fewer when nearly everything is full. No new weapon when the car already has MostWeapons.
+	 *  NotThese only come when there is nothing else left, for a second roll that should bring something new. Count: so many, or 0 for the usual three. */
+	TArray<FOffer> Roll(FRandomStream& Dice, float ExtraLuck = 0.f, bool bRareForSure = false, int32 MostWeapons = MAX_int32, TConstArrayView<FName> NotThese = {}, int32 Count = 0) const;
+	/** What this offer leads to: its merge and its trick. After something was thrown out, that can be something else. */
+	void Describe(FOffer& O) const;
+	/** Everything a chest could offer now, without a level or a rarity yet. */
+	TArray<FOffer> Possible(int32 MostWeapons = MAX_int32) const;
 	/** Takes an offer. A weapon that has everything for its trick now is in News. */
 	void Take(const FOffer& O);
 	/** For the F1 menu and tests. Level 0 takes it away, and one more than the last level of a weapon is its mini evolution, with or without the effect. */

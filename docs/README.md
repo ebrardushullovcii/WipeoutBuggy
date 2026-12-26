@@ -170,6 +170,7 @@ How to put finished code into the game, and what was checked. Most of it was wri
 
 | Document | What it's for |
 |---|---|
+| [findings/plan-against-the-game.md](findings/plan-against-the-game.md) | What was planned and isn't there for a player: the loot reroll, silent drivers and sounds, bonuses without an effect, late upgrades that do less than their card says. With files and lines, by agents on 26 December |
 | [findings/before-friends-play.md](findings/before-friends-play.md) | A read of the game's C++ before version 7 goes to friends: what could crash, freeze, lose a save or leave somebody stuck in a Shipping build on an unknown Windows PC. One repaired finding (the window away during a load), the test with a user name like `Åsa Müller`, and the open decisions and guesses. |
 | [findings/gamepad-and-keyboard.md](findings/gamepad-and-keyboard.md) | Every page and moment of a new player's path read for gamepad-only and keyboard-only play: reach and leave, hints, getting stuck and double presses. Three repairs, nine smaller findings with file and line, and what only a real gamepad on the PC can show |
 | [findings/texts-and-truth.md](findings/texts-and-truth.md) | What a player reads against what the tables and the code do, after the four earlier text checks: six corrected texts, seven things left because a repair changes the balance, and what was checked and holds |

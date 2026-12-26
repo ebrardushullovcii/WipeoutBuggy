@@ -2,7 +2,7 @@
 
 /**
  * Walkies, the mini evolution of the tornado drift. The tornado is called Fluffy, he bites, and so he's on a lead.
- * He strains ahead of the car and to one side. Steer, and he swings across to the other side, late and too far, through everybody in between.
+ * He trails behind the car and to one side. Steer, and he swings across to the other side, late and too far, through everybody in between.
  */
 class FWalkiesAct : public FTrickAct
 {
@@ -24,7 +24,7 @@ class FWalkiesAct : public FTrickAct
 
 public:
 	static inline FTrickNumber LeadLong = FTrickNumber(TEXT("LeadLong"), 11.f);
-	/** Degrees beside the way ahead. */
+	/** Degrees to the side of the lead. */
 	static inline FTrickNumber Aside = FTrickNumber(TEXT("Aside"), 40.f);
 	/** How strongly the lead pulls him over. More swings faster, and further past. */
 	static inline FTrickNumber Pull = FTrickNumber(TEXT("Pull"), 16.f);
@@ -46,7 +46,7 @@ public:
 		if (Step == EStep::Appear || Step == EStep::Loop) return true;
 		CarWas = YawAlong(Ahead());
 		Side = FVector::DotProduct(Car()->GetState().Velocity, FVector(-Ahead().Y, Ahead().X, 0)) >= 0. ? 1.f : -1.f; // where the drift goes
-		Way = CarWas + Side * Tuned(Aside); Swing = 0.f; Turning = 0.f; Check = 0.f;
+		Way = FTricks::LeadAngle(CarWas, Side * Tuned(Aside)); Swing = 0.f; Turning = 0.f; Check = 0.f;
 		Follow(0.f);
 		Next(EStep::Appear);
 		Say("fluffy_appear", At);
@@ -119,7 +119,7 @@ private:
 		return FTransform(FQuat::FindBetweenNormals(FVector::UpVector, Up) * FPropArt::Facing(Way + 180.f), At, FVector(Big()));
 	}
 
-	/** A weight on a rope: he wants to be ahead and to one side, and gets there late. */
+	/** A weight on a rope: he wants to be behind and to one side, and gets there late. */
 	void Follow(float Dt)
 	{
 		const float Head = YawAlong(Ahead());
@@ -128,7 +128,7 @@ private:
 			Turning = FMath::FInterpTo(Turning, FMath::FindDeltaAngleDegrees(CarWas, Head) / Dt, Dt, 6.f);
 			// Turning right throws him to the left, and the other way round
 			if (FMath::Abs(Turning) > 35.f && Side * Turning > 0.f) { Side = -Side; Say("fluffy_lead", CarAt()); }
-			const float Off = FMath::FindDeltaAngleDegrees(Way, Head + Side * Tuned(Aside)), Step2 = FMath::Min(Dt, 0.05f);
+			const float Off = FMath::FindDeltaAngleDegrees(Way, FTricks::LeadAngle(Head, Side * Tuned(Aside))), Step2 = FMath::Min(Dt, 0.05f);
 			Swing += (Off * Tuned(Pull) - Swing * 3.6f) * Step2;
 			Way += Swing * Step2;
 		}

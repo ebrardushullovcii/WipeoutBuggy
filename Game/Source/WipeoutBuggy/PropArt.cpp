@@ -11,6 +11,7 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "RaceArt.h"
+#include "WaveFoot.h"
 #include "WeaponClear.h"
 #include "RoundArt.h"
 #include "ViewCull.h"
@@ -175,6 +176,8 @@ void FPropArt::Make(FName Name)
 	P->Pool.Mesh->SetWorldPositionOffsetDisableDistance(0);
 	if (bLazyVelocity && P->bAllClipsStatic) P->Pool.Mesh->SetEvaluateWorldPositionOffset(false);
 	P->Pool.Mesh->BoundsScale = 3.f;
+	// Only the ring's waves move by a memo, so only they need to know where they were.
+	P->Foot.Mesh = FWaveFoot::Make(Owner, Name, M, !bLazyVelocity || Name == "FloWave");
 	P->CachedMesh = P->Pool.Mesh->GetStaticMesh();
 	if (P->CachedMesh)
 	{
@@ -198,13 +201,14 @@ void FPropArt::PrewarmAll()
 	{
 		Make(Entry.Key);
 		Entry.Value.Pool.End();
+		Entry.Value.Foot.End();
 	}
 }
 
 void FPropArt::Prewarm(FName Piece)
 {
 	Make(Piece);
-	if (FPiece* P = FindPiece(Piece); P && !P->bActive) P->Pool.End();
+	if (FPiece* P = FindPiece(Piece); P && !P->bActive) { P->Pool.End(); P->Foot.End(); }
 }
 
 void FPropArt::Each(TFunctionRef<void(FName Piece, const FString& Mesh)> Do) const
@@ -222,7 +226,7 @@ bool FPropArt::IsLive(const FPropArt* Art) { return LivePropArts().Contains(Art)
 void FPropArt::Begin()
 {
 	FrameView = (bFastPath && Owner) ? &FViewCull::Current(Owner->GetWorld()) : nullptr;
-	for (FPiece* P : ActivePieces) P->Pool.Begin();
+	for (FPiece* P : ActivePieces) { P->Pool.Begin(); P->Foot.Begin(); }
 }
 void FPropArt::End()
 {
@@ -233,14 +237,15 @@ void FPropArt::End()
 		bLastHideEmpty = bHideNow;
 		for (TPair<FName, FPiece>& Entry : Pieces)
 		{
-			if (!Entry.Value.bActive && Entry.Value.Pool.Mesh) Entry.Value.Pool.End();
+			if (!Entry.Value.bActive && Entry.Value.Pool.Mesh) { Entry.Value.Pool.End(); Entry.Value.Foot.End(); }
 		}
 	}
 	for (int32 i = ActivePieces.Num() - 1; i >= 0; --i)
 	{
 		FPiece* P = ActivePieces[i];
 		P->Pool.End();
-		if (P->Pool.IsDormant())
+		P->Foot.End();
+		if (P->Pool.IsDormant() && P->Foot.IsDormant())
 		{
 			P->bActive = false;
 			ActivePieces.RemoveAtSwap(i, EAllowShrinking::No);
@@ -379,5 +384,6 @@ void FPropArt::Put(FName Name, const FTransform& At, FName Clip, float Time, FPr
 		if (bLazyVelocity && !P->Pool.TracksPrevTransforms()) P->Pool.EnablePrevTransforms();
 	}
 	P->Pool.Add(Shown, WasTf, { F, bKnown ? Memo->Frame : F, Fade, Flash });
+	if (P->Foot.Mesh && FWaveFoot::bOn) P->Foot.Add(Shown, WasTf);
 	if (Memo) { Memo->At = Shown; Memo->Frame = F; Memo->Seen = GFrameCounter; }
 }

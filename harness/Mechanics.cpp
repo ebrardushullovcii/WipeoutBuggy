@@ -8,6 +8,8 @@
 #include <map>
 #include <array>
 #include "Stage.h"
+#include "TowerAct.h"
+#include "ShoreKit.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "CarTrick.h"
@@ -27,7 +29,21 @@
 #include "RoundGame.h"
 #include "RoundSave.h"
 #include "RouteFinder.h"
+#include "TankGuards.h"
+#include "ShutIn.h"
+#include "MapActors.h"
+#include "MapGuards.h"
+#include "TownGuards.h"
+#include "CreekGuards.h"
 #include "TowerActor.h"
+#include "WhistlerAct.h"
+#include "WeaponWalkabout.h"
+#include "RaceBonuses.h"
+#include "RaceData.h"
+#include "CarModels.h"
+#include "RaceController.h"
+#include "RaceSettings.h"
+#include "InputKeyEventArgs.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -257,6 +273,35 @@ namespace
 		CheckAllFinite(*Round, Tag);
 	}
 
+	static void TestOriginalGrounds()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 817);
+		if (!Round || !Car) return;
+		struct FCase { FName Model, Ground; float Drift, Jump; };
+		const FCase Cases[] = {
+			{ "Buggy", "Grass", .4f, .4f }, { "Motorcycle", "Dirt", .4f, .4f },
+			{ "MonsterTruck", "Sand", 0.f, .6f }, { "TowTruck", "Dirt", .6f, 0.f },
+			{ "IceCreamTruck", "Sand", .4f, .4f }
+		};
+		for (const FCase& Entry : Cases)
+		{
+			Expect(FMath::IsNearlyEqual(FNewCars::GroundBonus(Entry.Model, Entry.Ground, true), Entry.Drift, .001f), "Favorite ground: wrong drift bonus");
+			Expect(FMath::IsNearlyEqual(FNewCars::GroundBonus(Entry.Model, Entry.Ground, false), Entry.Jump, .001f), "Favorite ground: wrong landing bonus");
+			Expect(FNewCars::GroundBonus(Entry.Model, "Mud", true) == 0.f, "Favorite ground: rewarded wrong terrain");
+			Expect(!FNewCars::GroundText(Entry.Model).IsEmpty(), "Favorite ground: menu line missing");
+		}
+		Car->State.Ground = EBuggyGround::Grass;
+		FBuggyLanding L;
+		L.bClean = true;
+		Expect(FMath::IsNearlyEqual(FNewCars::Landed(*Round, L, .5f), .2f, .001f), "Favorite ground: actual buggy landing");
+		const TGuardValue<bool> Off(FNewCars::bOlderCars, false);
+		for (const FCase& Entry : Cases)
+			Expect(FNewCars::GroundText(Entry.Model).IsEmpty() && FNewCars::GroundBonus(Entry.Model, Entry.Ground, true) == 0.f, "Favorite ground: older cars switch ignored");
+		Expect(FNewCars::Landed(*Round, L, .5f) == 0.f, "Favorite ground: buggy kept landing bonus");
+		Expect(FNewCars::GroundBonus("Lawnmower", "Grass", true) > 0.f, "Favorite ground: new cars lost their bonus");
+	}
+
 	static void TestAllCarTricksGroup1()
 	{
 		TestCarTrick("Buggy", false, 12.f, true);
@@ -405,6 +450,34 @@ namespace
 	}
 
 	// ================================================================ 3. Endless rules (Endless.cpp)
+
+	static void TestSubletShipping()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 812);
+		if (!Round || !Car) return;
+		Round->bEndless = true;
+		Round->Phase = ERoundPhase::Ready;
+		ATowerActor* Crab = Round->FreeTower("HermitCrab", 6, 6);
+		Expect(Crab && Crab->Tier[1] == 6 && AEndless::LookOf(Round, *Crab).X == 6, "Shipping: need a hotel with both paths bought");
+		if (!Crab || !Crab->Act) { Expect(false, "Shipping: no tower act"); return; }
+		// Pick a valid landing spot, far enough that walking cannot pass the check.
+		for (const FTowerSite& Site : Round->Map().Sites)
+		{
+			if (FVector::Dist2D(Site.Where, Crab->GetActorLocation()) < 5000.f) continue;
+			Car->PlaceAt(Site.Where - FVector(2500, 0, 0), FVector::ForwardVector, 0.f);
+			const FVector To = Car->GetActorLocation() + Car->GetActorForwardVector() * 2500.f;
+			float Z = 0;
+			if (!FShore::CanStand(*Round, FVector2f(To.X, To.Y), To.Z + 60.f, Z)) continue;
+			Expect(FShore::Ask(Round, "HermitCrab", "ShipMe"), "Shipping: request failed");
+			TArray<FSurfer*> Empty;
+			for (int i = 0; i < 105; ++i) Crab->Act->Think(1.f / 60.f, Empty);
+			Expect(FVector::Dist2D(Crab->GetActorLocation(), To) < 10.f, "Shipping: hotel never emerged at the delivery point");
+			return;
+		}
+		Expect(false, "Shipping: no free destination");
+	}
 
 	static void TestEndlessSwapsUndoAndTowers()
 	{
@@ -753,7 +826,7 @@ namespace
 		};
 		const TGuardValue<bool> On(FGameData::bBetterUpgradeWins, true);
 		// The one huge bolt is one bolt, whatever the storm path added.
-		for (int32 A = 0; A <= 6; ++A) for (int32 B = 3; B <= 6; ++B) Is("LightningTower", A, B, "Jumps", 1.f);
+		for (int32 A = 0; A <= 6; ++A) for (int32 B = 3; B <= 6; ++B) Is("LightningTower", A, B, "Jumps", 0.f);
 		Is("LightningTower", 2, 0, "Jumps", 6.f);
 		Is("LightningTower", 2, 2, "Jumps", 6.f);
 		// The better value stays.
@@ -767,10 +840,10 @@ namespace
 		// With the switch off, the later one counts again.
 		{
 			const TGuardValue<bool> Off(FGameData::bBetterUpgradeWins, false);
-			Is("MaxVolume", 0, 6, "TapeDamage", 0.65f);
+			Is("MaxVolume", 0, 6, "TapeDamage", 0.75f);
 			Is("ShirtCannon", 2, 6, "Interval", 2.5f);
 			Is("ShirtCannon", 6, 2, "TeamSeconds", 13.f);
-			Is("LightningTower", 2, 6, "Jumps", 1.f);
+			Is("LightningTower", 2, 6, "Jumps", 0.f);
 		}
 		// No upgrade makes a number that only ever goes one way worse than the tier below had it.
 		for (const char* Tower : { "ShirtCannon", "MaxVolume" }) for (int32 A = 0; A <= 6; ++A) for (int32 B = 1; B <= 6; ++B)
@@ -778,6 +851,115 @@ namespace
 			const TMap<FName, float> Now = D.TowerStats(Tower, A, B), Below = D.TowerStats(Tower, A, B - 1);
 			for (const char* Stat : { "TeamMost", "TeamSeconds", "TapeDamage" })
 				Expect(Now.FindRef(Stat) >= Below.FindRef(Stat) - 0.0001f, std::string(Tower) + " " + std::to_string(A) + "/" + std::to_string(B) + " has less " + Stat + " than one tier below");
+		}
+	}
+
+	static void TestLateTowerPowers()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 813);
+		if (!Round || !Car) return;
+		ACrowd* C = Round->Crowd();
+		Round->Phase = ERoundPhase::Fighting;
+		C->Clear();
+		ATowerActor* Post = Round->FreeTower("LifeguardPost", 0, 5);
+		Expect(Post != nullptr, "Rescue: cannot build post");
+		if (!Post) return;
+		FSurfer& Far = C->Spawn("SurferNoodles", 0, 30.f, 0.f, 1.f, 1.f);
+		Far.Pos = Post->GetActorLocation() + FVector(Post->Range() + 3000.f, 0, 0);
+		C->FillCells();
+		const int32 BeforeRings = FWhistler::Rings;
+		Post->Think(1.f / 60.f);
+		Expect(FWhistler::Rings > BeforeRings, "Rescue: no ring from a quiet side");
+
+		C->Clear();
+		ATowerActor* Decoy = Round->FreeTower("Decoy", 6, 0);
+		Expect(Decoy != nullptr, "Premiere: cannot build decoy");
+		if (!Decoy) return;
+		const FVector Center = Decoy->GetActorLocation() + FVector(500, 0, 0);
+		for (int32 i = 0; i < 5; ++i) C->Spawn("SurferNoodles", 0, 50.f, 0.f, 1.f, 1.f).Pos = Center;
+		const FVector Beyond = Center + FVector(18000, 0, 0);
+		C->Spawn("SurferNoodles", 0, 230.f, 0.f, 1.f, 1.f).Pos = Beyond;
+		C->Spawn("SurferNoodles", 1, 230.f, 0.f, 1.f, 1.f).Pos = Beyond;
+		C->FillCells();
+		Decoy->Think(1.f / 60.f);
+		Expect(C->Surfers[5].Health < C->Surfers[5].MaxHealth, "Premiere: missed distant surfer on the chosen road");
+		Expect(C->Surfers[6].Health == C->Surfers[6].MaxHealth, "Premiere: hit another road");
+
+		C->Clear();
+		ATowerActor* Drain = Round->FreeTower("Whirlpool", 0, 3);
+		Expect(Drain != nullptr, "Plughole: cannot build whirlpool");
+		if (!Drain) return;
+		FSurfer& Rubber = C->Spawn("RubberSurfer", 0, 100.f, 0.f, 1.f, 1.f);
+		Rubber.Pos = Drain->GetActorLocation() + FVector(800, 0, 0);
+		Rubber.Health = Rubber.MaxHealth * 0.25f;
+		C->FillCells();
+		Drain->Cooldown = 0.f;
+		for (int i = 0; i < 45 && !Rubber.bDead; ++i) Drain->Think(1.f / 60.f);
+		Expect(Rubber.bDead, "Plughole: a weakened rubber surfer survived the flush");
+
+		C->Clear();
+		ATowerActor* Bolt = Round->FreeTower("LightningTower", 2, 3);
+		Expect(Bolt != nullptr, "Overcharge: cannot build tower");
+		if (!Bolt) return;
+		for (int32 i = 0; i < 2; ++i)
+			C->Spawn("SurferNoodles", 0, 100.f + i, 0.f, 1.f, 1.f).Pos = Bolt->GetActorLocation() + FVector(800, i * 100, 0);
+		C->FillCells();
+		Bolt->Cooldown = 0.f;
+		Bolt->Think(1.f / 60.f);
+		int32 Hits = 0;
+		for (const FSurfer& S : C->Surfers) if (S.Health < S.MaxHealth) ++Hits;
+		Expect(Hits == 1, "Overcharge: a single huge bolt should hit exactly one dry target");
+	}
+
+	static void TestLateWeaponPowers()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 814);
+		if (!Round || !Car) return;
+		ACrowd* C = Round->Crowd();
+		AArsenal* Arms = Round->Arms();
+		Arms->Load.Give("DiscoBall", 5);
+		Arms->Load.Give("BiggerArea", 1);
+		Arms->Refresh();
+		const FShot Dance = Arms->MakeShot("DiscoBall");
+		Expect(Dance.bEvolved, "Conga Line did not evolve");
+		for (const FName Kind : { FName("SurfVan"), FName("KiteSurfer") })
+		{
+			C->Clear();
+			FSurfer& Solo = C->Spawn(Kind, 0, 90.f, 0.f, 1.f, 1.f);
+			Solo.Pos = Car->GetActorLocation() + FVector(500, 0, Solo.Lift);
+			C->FillCells();
+			Expect(Arms->Fire("DiscoBall", Dance) && Solo.Health < Solo.MaxHealth, "Conga Line: no damage without dancers");
+			Expect(Solo.Mood != ESurferMood::Held, "Conga Line: recruited a boss or flyer");
+		}
+
+		C->Clear();
+		Arms->Load.Give("BlackHoleDrain", 5);
+		Arms->Load.Give("Magnet", 1);
+		Arms->Refresh();
+		FWalkaboutAct Walker;
+		Walker.Arms = Arms;
+		Walker.Weapon = "BlackHoleDrain";
+		auto& Hole = Walker.Walkers.AddDefaulted_GetRef();
+		Hole.W = Arms->MakeShot("BlackHoleDrain");
+		Hole.Do = FWalkaboutAct::EDo::Roams;
+		Hole.At = Car->GetActorLocation();
+		FSurfer& Kite = C->Spawn("KiteSurfer", 0, 90.f, 0.f, 1.f, 1.f);
+		Kite.Pos = Hole.At + FVector(100, 0, 450);
+		C->FillCells();
+		Walker.Pool(0, 0.51f);
+		Expect(Kite.Health < Kite.MaxHealth && C->InAir(Kite), "Walkabout: pool should hurt a flyer without swallowing it");
+
+		for (float Side : { -40.f, 40.f })
+			Expect(FMath::Cos(FMath::DegreesToRadians(FTricks::LeadAngle(0.f, Side))) < 0.f, "Walkies: lead points forward");
+		Arms->Load.Give("LaserHeadlights", 5);
+		Arms->Load.Give("Bounce", 1);
+		for (int32 Extra = 0; Extra <= 3; ++Extra)
+		{
+			Arms->Load.Give("MoreAtOnce", Extra);
+			const FShot Beam = Arms->MakeShot("LaserHeadlights");
+			Expect(Beam.bEvolved && FTricks::MirrorShots(Beam.Count) == 1 + Extra, "Hall of Mirrors: missing extra beam");
 		}
 	}
 
@@ -946,6 +1128,580 @@ namespace
 
 	// ================================================================ forked runner (same pattern as Saves.cpp)
 
+	// ================================================================ The water tank's smooth walls (TankGuards.cpp)
+
+	/** One map's part of the test below. The map is loaded. */
+	static void TankWallsOn(const char* Name)
+	{
+		const std::string Dir = "/tmp/wb-mech-" + std::to_string(getpid()) + "-tank";
+		FHarnessFiles::Saved = Dir + "/saved/";
+		UWorld* W = FStage::Open(FString::Printf(TEXT("-RoundTest=idle -Waves=Normal -Difficulty=Medium -Seed=7 -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str())), 7);
+		ARoundGame* Round = FindRound(W); ABuggyPawn* Car = Round ? Round->Car() : nullptr;
+		ExpectText(Car != nullptr, FString::Printf(TEXT("Tank: %hs: no round or no car"), Name));
+		if (!Car) return;
+		Round->bEndlessHealth = true; // nobody plays this round, and it must not end while the car is tried
+
+		// 1. Where the tank really is, from its own triangles, and what the game is told about it.
+		const FTriMesh& M = FStage::MapMesh(); const auto& Pieces = FStage::MapInfo().GetArrayField(TEXT("pieces")); FBox Tank(ForceInit);
+		for (size_t i = 0; i < M.Tris.size(); ++i) if (Pieces[M.Piece[i]]->AsObject()->GetStringField(TEXT("role")) == TEXT("tank")) for (const FVector3f& V : { M.Tris[i].A, M.Tris[i].B, M.Tris[i].C }) Tank += FVector(V);
+		if (!Tank.IsValid) return; // a map without one
+		const FVector Foot(Tank.GetCenter().X, Tank.GetCenter().Y, Tank.Min.Z);
+		for (TActorIterator<AStaticMeshActor> It(W); It; ++It)
+		{
+			const UStaticMeshComponent* C = It->GetStaticMeshComponent();
+			if (!C || !C->GetStaticMesh() || C->GetStaticMesh()->GetName() != TEXT("Water_tank")) continue;
+			const FBox Told = C->Bounds.GetBox();
+			ExpectText(Told.Min.Equals(Tank.Min, 1.) && Told.Max.Equals(Tank.Max, 1.), FString::Printf(TEXT("Tank: %hs: the tank's Bounds say %s to %s, and its triangles reach from %s to %s"), Name, *Told.Min.ToString(), *Told.Max.ToString(), *Tank.Min.ToString(), *Tank.Max.ToString()));
+		}
+		int32 Guards = 0;
+		for (TActorIterator<ATankGuards> It(W); It; ++It) { ++Guards; ExpectText(It->GetActorLocation().Equals(Foot, 1.), FString::Printf(TEXT("Tank: %hs: the smooth walls stand at %s, and the tank's foot is at %s"), Name, *It->GetActorLocation().ToString(), *Foot.ToString())); }
+		ExpectText(Guards == 1, FString::Printf(TEXT("Tank: %hs: %d sets of smooth walls instead of one"), Name, Guards));
+
+		// 2. Into the gate's edges, the door posts, the side rooms and the walls outside, from every quarter. Metres from the tank's middle, for the quarter where x and y count up.
+		struct FRun { const TCHAR* What; FVector2D From, To; float Speed; bool bBoost; };
+		static const FRun Runs[] = {
+			{ TEXT("straight at the column beside the entrance"), { 4.4, 24. }, { 4.4, 13. }, 12.f, false },
+			{ TEXT("across the entrance into its edge, with boost"), { -4., 24. }, { 3.6, 12.5 }, 20.f, true },
+			{ TEXT("from inside into the entrance's edge"), { 0., 1. }, { 3.7, 11. }, 12.f, false },
+			{ TEXT("from inside into the side room's door post"), { -2.5, -1. }, { 4.3, 5.6 }, 12.f, false },
+			{ TEXT("into the side room, with boost"), { -3., 2. }, { 6., 3.4 }, 20.f, true },
+			{ TEXT("from inside along the wall of the entrance, with boost"), { -3.5, 1. }, { 3.9, 8.5 }, 20.f, true },
+			{ TEXT("from inside at the column beside the entrance"), { 2., 4. }, { 4.4, 13. }, 12.f, false },
+			{ TEXT("from outside between two columns"), { 15., 21. }, { 8., 11.5 }, 12.f, false },
+			{ TEXT("straight at the wall outside, with boost"), { 26., 2. }, { 13.5, 2. }, 20.f, true },
+			{ TEXT("along the wall outside"), { 17., 16. }, { 12., 7. }, 12.f, false },
+		};
+		// The keys a player tries, three seconds each: gas, back, gas with the wheel turned, back with it turned the other way.
+		static const FBuggyInput Tries[] = { { 1.f, 0.f }, { -1.f, 0.f }, { 1.f, 1.f }, { -1.f, -1.f } };
+		constexpr float Dt = 1.f / 120.f;
+		const auto Drive = [&](const FBuggyInput& In, float Seconds, bool& bInRoom)
+		{
+			for (int32 i = 0; i < int32(Seconds / Dt) && !FStage::bQuit; ++i)
+			{
+				Car->bAutoDrive = true; Car->AutoInput = In; W->Step(Dt);
+				// The side rooms are closed for cars: 2.5 m deep behind the wall at 4.05 m, 6 m to each side.
+				const FVector Rel = (Car->GetActorLocation() - Foot) / 100.;
+				if (FMath::Abs(Rel.X) > 4.7 && FMath::Abs(Rel.X) < 6.5 && FMath::Abs(Rel.Y) < 5. && Rel.Z < 4.) bInRoom = true;
+			}
+		};
+		int32 Caught = 0, InRoom = 0; FString First, FirstRoom;
+		for (const double X : { 1., -1. }) for (const double Y : { 1., -1. }) for (const FRun& R : Runs)
+		{
+			const FVector From = Foot + FVector(R.From.X * X, R.From.Y * Y, 1.5) * 100., To = Foot + FVector(R.To.X * X, R.To.Y * Y, 1.5) * 100.;
+			Round->Crowd()->Clear(); // surfers would push the car about
+			Car->PlaceAt(From, (To - From).GetSafeNormal2D(), R.Speed); Car->AddBoost(1.f);
+			bool bInRoom = false; FBuggyInput Gas; Gas.Throttle = 1.f; Gas.bBoost = R.bBoost;
+			Drive(Gas, 3.f, bInRoom);
+			const FVector Stood = Car->GetActorLocation(); bool bFree = false;
+			for (const FBuggyInput& Try : Tries) { Drive(Try, 3.f, bInRoom); if (FVector::Dist2D(Car->GetActorLocation(), Stood) >= 200.) { bFree = true; break; } }
+			const FString Where = FString::Printf(TEXT("%s, quarter %+.0f %+.0f: at %.1f, %.1f m from the tank's middle, %.1f m above its foot, touching %s"), R.What, X, Y, (Stood.X - Foot.X) / 100., (Stood.Y - Foot.Y) / 100., (Stood.Z - Foot.Z) / 100., *Car->Touched);
+			if (!bFree && !Caught++) First = Where;
+			if (bInRoom && !InRoom++) FirstRoom = Where;
+		}
+		ExpectText(Caught == 0, FString::Printf(TEXT("Tank: %hs: in %d of 40 runs the car wasn't 2 m away after gas, back and steering. The first: %s"), Name, Caught, *First));
+		ExpectText(InRoom == 0, FString::Printf(TEXT("Tank: %hs: in %d of 40 runs the car got into a side room, through the smooth wall. The first: %s"), Name, InRoom, *FirstRoom));
+	}
+
+	/**
+	 * At the water tank no car stays caught, on any of the eight maps that are there. The game's smooth walls (TankGuards.cpp) do that, so they have to stand at the tank and the car has to
+	 * feel them: on 25 December the harness had them at height zero in the map's middle, and its car drove through shapes that are PhysicsOnly.
+	 * Each map plays in a process of its own, because a process opens one world.
+	 */
+	static void TestTankWallsHoldCars()
+	{
+		int32 Maps = 0;
+		for (const char* Name : { "Coast", "Redwater", "Dam", "Airport", "Corn", "Moon", "Ship", "Ski" })
+		{
+			if (!FStage::LoadMap(MapsFolder, Name)) continue;
+			++Maps; std::fflush(stdout); std::fflush(stderr);
+			const pid_t Pid = fork();
+			if (Pid == 0)
+			{
+				Failures.clear(); TankWallsOn(Name);
+				for (const std::string& F : Failures) std::fprintf(stderr, "  FAIL [tank_walls_hold_cars]: %s\n", F.c_str());
+				std::error_code Ec; std::filesystem::remove_all("/tmp/wb-mech-" + std::to_string(getpid()) + "-tank", Ec);
+				std::fflush(stderr); _exit(Failures.empty() ? 0 : 1);
+			}
+			int Status = 0; waitpid(Pid, &Status, 0);
+			if (WIFSIGNALED(Status)) Failures.push_back(std::string("Tank: ") + Name + ": crashed with signal " + std::to_string(WTERMSIG(Status)));
+			else if (!WIFEXITED(Status) || WEXITSTATUS(Status) != 0) Failures.push_back(std::string("Tank: ") + Name + ": see the lines above");
+		}
+		Expect(Maps > 0, "Tank: no map found");
+	}
+
+	// ================================================================ Stuck at the same place again (PutBack.h, ABuggyPawn::Recover)
+
+	/**
+	 * A car that is put back for being stuck lands on the good spot from a moment ago. That spot is a few metres from the trouble and often leads straight back into it:
+	 * on 24 December a robot's car on the Dam stood still 48 times in one gap during a single wave. So the second time at the same place the car lands farther away,
+	 * by 25 m for each time before and by 75 m at most, on an older good spot or on the closest marked one that is far enough. The test sets 15 m, which fits its short drive. Water and the R key don't count as stuck, and another place starts anew.
+	 */
+	static void TestStuckAgainLandsFartherAway()
+	{
+		if (!FStage::LoadMap(MapsFolder, "Coast")) { Expect(false, "Stuck again: no Coast map"); return; }
+		const std::string Dir = "/tmp/wb-mech-" + std::to_string(getpid()) + "-stuck";
+		FHarnessFiles::Saved = Dir + "/saved/";
+		UWorld* W = FStage::Open(FString::Printf(TEXT("-RoundTest=idle -Waves=Normal -Difficulty=Medium -Seed=7 -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str())), 7);
+		ARoundGame* Round = FindRound(W); ABuggyPawn* Car = Round ? Round->Car() : nullptr;
+		const TActorIterator<ADriveMap> MapIt(W); const ADriveMap* Map = MapIt ? *MapIt : nullptr;
+		Expect(Car && Map, "Stuck again: no round, no car or no map");
+		if (!Car || !Map) return;
+		Round->bEndlessHealth = true; // nobody plays this round, and it must not end while the car is tried
+		const float FurtherWas = PutBack::Further, SameWas = PutBack::SamePlace;
+		PutBack::Further = 15.f; PutBack::SamePlace = 6.f;
+
+		constexpr float Dt = 1.f / 120.f;
+		const FVector Begin = Map->Start.GetLocation(), Ahead = Map->Start.GetRotation().GetForwardVector().GetSafeNormal2D();
+		int32 OwnTroubles = 0;
+		// Drives the same stretch from the start at 7 m/s, which leaves a good spot every 3 m, and is then put back from its end for this reason. Returns how far from there it landed, in metres.
+		const auto Visit = [&](const TCHAR* Why, float Seconds, FVector& Here, FVector& Landed)
+		{
+			Round->Crowd()->Clear(); // surfers would push the car about
+			for (int32 i = 0; i < int32(3.5f / Dt) && !FStage::bQuit; ++i) { Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); W->Step(Dt); } // put back twice within 5 seconds is a rule of its own
+			Car->PlaceAt(Begin, Ahead, 6.f);
+			const int32 Before = Car->Recoveries;
+			for (int32 i = 0; i < int32(Seconds / Dt) && !FStage::bQuit; ++i) { FBuggyInput Gas; Gas.Throttle = Car->GetState().Velocity.Size() < 700.f ? 0.6f : 0.f; Car->bAutoDrive = true; Car->AutoInput = Gas; W->Step(Dt); }
+			OwnTroubles += Car->Recoveries - Before; // the stretch has to be free, or the game's own put-backs would count as visits
+			Here = Car->GetActorLocation();
+			Car->Recover(Why);
+			Landed = Car->GetActorLocation();
+			return float(FVector::Dist(Here, Landed) / 100.);
+		};
+		// The closest marked spot that is this far from a place, or the farthest when none is.
+		const auto Marked = [&](const FVector& Here, double Away)
+		{
+			const FTransform* Best = nullptr; const FTransform* Farthest = nullptr; double Near = TNumericLimits<double>::Max(), Far = -1.;
+			for (const FTransform& T : Map->Recovery)
+			{
+				const double D = FVector::Dist(T.GetLocation(), Here);
+				if (D > Far) { Far = D; Farthest = &T; }
+				if (D < Near && D >= Away) { Near = D; Best = &T; }
+			}
+			return Best ? Best->GetLocation() : Farthest ? Farthest->GetLocation() : Map->Start.GetLocation();
+		};
+
+		FVector Here, Landed, First;
+		const float D1 = Visit(TEXT("stuck"), 4.f, First, Landed);
+		ExpectText(D1 > 2.f && D1 < 15.f, FString::Printf(TEXT("Stuck again: the first time the car should land on the good spot from a moment ago, and it landed %.1f m away"), D1));
+		const float D2 = Visit(TEXT("stuck"), 4.f, Here, Landed);
+		ExpectText(FVector::Dist(Here, First) < 500., FString::Printf(TEXT("Stuck again: the same drive ended %.1f m from where it ended before"), FVector::Dist(Here, First) / 100.));
+		ExpectText(D2 >= 14.f, FString::Printf(TEXT("Stuck again: the second time at the same place the car has to land 15 m away, and it landed %.1f m away (the first time %.1f m)"), D2, D1));
+		const float D3 = Visit(TEXT("stuck"), 4.f, Here, Landed);
+		ExpectText(D3 >= 29.f, FString::Printf(TEXT("Stuck again: the third time at the same place the car has to land 30 m away, and it landed %.1f m away"), D3));
+		const float D4 = Visit(TEXT("on its roof"), 4.f, Here, Landed);
+		ExpectText(D4 >= 44.f, FString::Printf(TEXT("Stuck again: the fourth time at the same place the car has to land 45 m away, and it landed %.1f m away"), D4));
+		// The drive is 28 m long and leaves no good spot 45 m back, so this is the closest marked spot that is far enough, and not a closer one.
+		const FVector Spot = Marked(Here, 4500.);
+		ExpectText(FVector::Dist2D(Landed, Spot) < 300., FString::Printf(TEXT("Stuck again: the fourth time the car should land on the marked spot at %s, and it landed at %s"), *Spot.ToString(), *Landed.ToString()));
+		const float D5 = Visit(TEXT("stuck"), 4.f, Here, Landed);
+		ExpectText(D5 >= 44.f && D5 < D4 + 1.f, FString::Printf(TEXT("Stuck again: three times the distance is the most. The fifth time the car landed %.1f m away, and the fourth time %.1f m"), D5, D4));
+
+		// Water and the R key are no trap: the car lands on the good spot from a moment ago, however often.
+		for (const TCHAR* Why : { TEXT("deep water"), TEXT("asked"), TEXT("deep water") })
+		{
+			const float D = Visit(Why, 4.f, Here, Landed);
+			ExpectText(D > 2.f && D < 15.f, FString::Printf(TEXT("Stuck again: put back for '%s' the car should land on the good spot from a moment ago, and it landed %.1f m away"), Why, D));
+		}
+		// Another place, here 2 seconds up the same stretch, starts anew.
+		const float Other = Visit(TEXT("stuck"), 2.f, Here, Landed);
+		ExpectText(FVector::Dist(Here, First) > PutBack::SamePlace * 100., FString::Printf(TEXT("Stuck again: the short drive ended only %.1f m from the long one's end, so it's no other place"), FVector::Dist(Here, First) / 100.));
+		ExpectText(Other > 2.f && Other < 15.f, FString::Printf(TEXT("Stuck again: the first time at another place the car should land on the good spot from a moment ago, and it landed %.1f m away"), Other));
+		// With the F1 line at zero it is as it was before 26 December.
+		PutBack::Further = 0.f;
+		const float Off = Visit(TEXT("stuck"), 4.f, Here, Landed);
+		ExpectText(Off > 2.f && Off < 15.f, FString::Printf(TEXT("Stuck again: with 0 m on the F1 line the car should land on the good spot from a moment ago, and it landed %.1f m away"), Off));
+		ExpectText(OwnTroubles == 0, FString::Printf(TEXT("Stuck again: the game itself put the car back %d times on the stretch from the start, so the visits don't count what they should"), OwnTroubles));
+		PutBack::Further = FurtherWas; PutBack::SamePlace = SameWas;
+	}
+
+	// ================================================================ Invisible walls for cars (TankGuards, TownGuards, CreekGuards, MapGuards)
+
+	/** One map's part of the test below. The map is loaded. */
+	static void InvisibleWallsOn(const char* Name)
+	{
+		const std::string Dir = "/tmp/wb-mech-" + std::to_string(getpid()) + "-walls";
+		FHarnessFiles::Saved = Dir + "/saved/";
+		UWorld* W = FStage::Open(FString::Printf(TEXT("-RoundTest=idle -Waves=Normal -Difficulty=Medium -Seed=7 -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str())), 7);
+		for (int32 i = 0; i < 10; ++i) W->Step(1.f / 120.f);
+		// Every shape of one kind, and how many of them push a car's body.
+		const auto Count = [&](AActor* A, const TCHAR* Kind, TArray<UShapeComponent*>& All)
+		{
+			TInlineComponentArray<UShapeComponent*> Shapes(A); int32 Solid = 0;
+			for (UShapeComponent* S : Shapes) { All.Add(S); Solid += S->Bumps_(); }
+			ExpectText(Solid == Shapes.Num(), FString::Printf(TEXT("Walls: %hs: only %d of the %d shapes of %s push a car's body"), Name, Solid, Shapes.Num(), Kind));
+		};
+		TArray<UShapeComponent*> Tank, Town, Creek, Table;
+		for (TActorIterator<ATankGuards> It(W); It; ++It) Count(*It, TEXT("TankGuards"), Tank);
+		for (TActorIterator<ATownGuards> It(W); It; ++It) Count(*It, TEXT("TownGuards"), Town);
+		for (TActorIterator<ACreekGuards> It(W); It; ++It) Count(*It, TEXT("CreekGuards"), Creek);
+		for (TActorIterator<AMapGuards> It(W); It; ++It) Count(*It, TEXT("MapGuards"), Table);
+
+		// What the map has of the things the walls belong to.
+		const auto& Pieces = FStage::MapInfo().GetArrayField(TEXT("pieces")); TArray<FVector> Houses, Bridges; bool bTank = false, bCauseway = false;
+		for (const auto& P : Pieces)
+		{
+			const FJsonObject& O = *P->AsObject(); const FString Piece = O.GetStringField(TEXT("name")); const auto& At = O.GetArrayField(TEXT("at"));
+			const FVector Where(At[0]->AsNumber() * 100., -At[1]->AsNumber() * 100., At[2]->AsNumber() * 100.); // north is -Y in the game
+			if (Piece.StartsWith(TEXT("Lake_house_"))) Houses.Add(Where);
+			else if (Piece.StartsWith(TEXT("Roof_bridge"))) Bridges.Add(Where);
+			bTank |= O.GetStringField(TEXT("role")) == TEXT("tank"); bCauseway |= Piece == TEXT("The_stitch_causeway");
+		}
+		ExpectText(!bTank || Tank.Num() > 0, FString::Printf(TEXT("Walls: %hs: the map has a tank and no smooth walls at it"), Name));
+		ExpectText(!bCauseway || Creek.Num() > 0, FString::Printf(TEXT("Walls: %hs: the map has the creek's bridge and no walls in the creek"), Name));
+
+		// The dam's town: a box for each house, where the house is, and three shapes that close the gap under each roof bridge.
+		ExpectText(Town.Num() == (Houses.Num() ? Houses.Num() + 3 * Bridges.Num() : 0), FString::Printf(TEXT("Walls: %hs: %d shapes in the town, with %d houses and %d roof bridges"), Name, Town.Num(), Houses.Num(), Bridges.Num()));
+		int32 Bare = 0;
+		for (const FVector& H : Houses) Bare += !Town.ContainsByPredicate([&](const UShapeComponent* S) { return FVector::Dist2D(S->GetComponentLocation(), H) < 1. && S->GetComponentLocation().Z < H.Z; });
+		ExpectText(Bare == 0, FString::Printf(TEXT("Walls: %hs: %d of %d lake houses have no box at their place"), Name, Bare, Houses.Num()));
+		if (Houses.Num()) for (const FVector& B : Bridges) // the game closes the gap only in the town; a roof bridge elsewhere stands differently
+		{
+			const FVector Gap = B - FVector(0, 0, 300.); // 3 m under the boards, where the car hung on 24 December
+			ExpectText(Town.ContainsByPredicate([&](const UShapeComponent* S) { return S->Bounds.GetBox().IsInside(Gap); }), FString::Printf(TEXT("Walls: %hs: nothing closes the gap under the roof bridge at %s"), Name, *B.ToString()));
+		}
+
+		// The walls from the table: one for each of this map's rows.
+		FString Text; int32 Rows = 0;
+		ExpectText(FFileHelper::LoadFileToString(Text, *(FGameData::Folder() / TEXT("map_guards.csv"))), FString::Printf(TEXT("Walls: %hs: map_guards.csv can't be read"), Name));
+		TArray<FString> Lines; Text.ParseIntoArrayLines(Lines);
+		for (int32 i = 1; i < Lines.Num(); ++i) { TArray<FString> Cells; Lines[i].ParseIntoArray(Cells, TEXT(","), false); Rows += Cells.Num() > 1 && Cells[1].TrimStartAndEnd() == FString(Name); }
+		ExpectText(Table.Num() == Rows, FString::Printf(TEXT("Walls: %hs: %d walls from map_guards.csv, which has %d rows for this map"), Name, Table.Num(), Rows));
+	}
+
+	/**
+	 * The game keeps cars out of traps with invisible shapes that only a car's body feels: at the tank, between the houses of the dam's town, in the coast's creek and wherever
+	 * data/map_guards.csv says. Until 25 December the harness's cars drove through all of them. Here each map has to have them where the game puts them, and each has to push a car's body.
+	 * That a car really stops at such a shape is what tank_walls_hold_cars drives. Each map plays in a process of its own, because a process opens one world.
+	 */
+	static void TestEveryInvisibleWallStands()
+	{
+		int32 Maps = 0;
+		for (const char* Name : { "Coast", "Redwater", "Dam", "Airport", "Corn", "Moon", "Ship", "Ski" })
+		{
+			if (!FStage::LoadMap(MapsFolder, Name)) continue;
+			++Maps; std::fflush(stdout); std::fflush(stderr);
+			const pid_t Pid = fork();
+			if (Pid == 0)
+			{
+				Failures.clear(); InvisibleWallsOn(Name);
+				for (const std::string& F : Failures) std::fprintf(stderr, "  FAIL [every_invisible_wall_stands]: %s\n", F.c_str());
+				std::error_code Ec; std::filesystem::remove_all("/tmp/wb-mech-" + std::to_string(getpid()) + "-walls", Ec);
+				std::fflush(stderr); _exit(Failures.empty() ? 0 : 1);
+			}
+			int Status = 0; waitpid(Pid, &Status, 0);
+			if (WIFSIGNALED(Status)) Failures.push_back(std::string("Walls: ") + Name + ": crashed with signal " + std::to_string(WTERMSIG(Status)));
+			else if (!WIFEXITED(Status) || WEXITSTATUS(Status) != 0) Failures.push_back(std::string("Walls: ") + Name + ": see the lines above");
+		}
+		Expect(Maps > 0, "Walls: no map found");
+	}
+
+	// ================================================================ Running along a tower while steering at it
+
+	/** Drives past one tower on every side, close enough to touch, and steers at its middle from then on, the way a driver does whose goal lies behind it.
+	 *  Returns for how many seconds of all runs together the car was slower than 2 m/s. */
+	static float SlowAtTower(UWorld* W, ARoundGame* Round, ABuggyPawn* Car, const FVector& Mid, int32& Runs)
+	{
+		constexpr float Dt = 1.f / 120.f;
+		float Slow = 0.f; Runs = 0;
+		for (int32 d = 0; d < 16; ++d) for (const double Side : { 260., -260., 320., -320. })
+		{
+			const double A = d * UE_PI / 8.; const FVector Dir(FMath::Cos(A), FMath::Sin(A), 0), Across(-Dir.Y, Dir.X, 0);
+			Round->Crowd()->Clear();
+			Car->PlaceAt(Mid - Dir * 1700. + Across * Side + FVector(0, 0, 150.), Dir, 8.f);
+			if (FMath::Abs(Car->GetActorLocation().Z - Mid.Z) > 900.) continue; // the start is on a cliff or in a hole
+			++Runs; bool bMet = false;
+			for (int32 i = 0; i < int32(7.f / Dt) && !FStage::bQuit; ++i)
+			{
+				const FVector To = Mid - Car->GetActorLocation();
+				bMet |= To.Size2D() < 480.;
+				FBuggyInput In; In.Throttle = 1.f;
+				if (bMet) In.Steer = (To | Car->GetActorRightVector()) >= 0 ? 1.f : -1.f;
+				Car->bAutoDrive = true; Car->AutoInput = In; W->Step(Dt);
+				if (bMet && Car->GetState().Velocity.Size() < 200.f) Slow += Dt;
+			}
+		}
+		return Slow;
+	}
+
+	static void TestRaceGarageAndDrivers()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 815);
+		if (!Round || !Car) return;
+		FRandomStream Draw(735);
+		FName Pick;
+		const auto Setup = [&](FName Who, int32 Stage = 0)
+		{
+			FCarInfo Info = FGameData::Get().Car("Buggy", FCarModel::Levels(Stage));
+			return FRaceBonuses::Apply(Info, Who, Pick, Draw);
+		};
+		const FRaceBonuses Fresh = Setup(NAME_None), Full = Setup(NAME_None, 2);
+		Expect(FMath::IsNearlyEqual(Fresh.RamHit(true, false, 10), 8.26073f, .001f) && FMath::IsNearlyEqual(Full.RamHit(true, false, 10), 13.43779f, .001f), "Race: outgoing ram scale");
+		Expect(FMath::IsNearlyEqual(Fresh.RamHit(false, true, 8), 8.94427f, .001f) && Full.RamHit(false, true, 8) == 8.f, "Race: incoming ram scale");
+		{
+			const TGuardValue<float> Half(FRaceBonuses::RamDifference, .5f);
+			Expect(FMath::IsNearlyEqual(Setup(NAME_None).Ram, 9.13036f, .001f) && FMath::IsNearlyEqual(Setup(NAME_None).RamTaken, 1.05902f, .001f), "Race: halfway ram scale");
+		}
+		const FGameData& Tables = FGameData::Get();
+		const FRaceType* Boat = FRaceData::Get().Types.Find("Boat");
+		Expect(Boat && Boat->Toughness == 95.f, "Race: expected a full 95-health shark boat");
+		if (!Boat) return;
+		for (const FDataRow& Row : Tables.Table("cars").Rows)
+		{
+			const FName Model(*Row.Cells[0]);
+			const std::string Tag = TCHAR_TO_UTF8(*Model.ToString());
+			const FRaceBonuses NewCar = FRaceBonuses::ForCar(Tables.Car(Model, FCarModel::Levels(0)));
+			const FRaceBonuses Finished = FRaceBonuses::ForCar(Tables.Car(Model, FCarModel::Levels(2)));
+			// Ordinary contact has a force multiplier of one. A high-speed impact may still wipe out a boat.
+			Expect(NewCar.RamHit(true, false, 10) < Boat->Toughness && Finished.RamHit(true, false, 10) < Boat->Toughness, Tag + ": ordinary ram wipes out the boat");
+			float Previous = NewCar.Ram, PreviousTaken = NewCar.RamTaken;
+			bool SellsRam = false;
+			for (const FDataRow& Upgrade : Tables.Table("garage_stats").Rows)
+			{
+				const FName Stat = Upgrade.Name("Stat");
+				if (Upgrade.Name("Car") != Model || (Stat != "RamDamage" && Stat != "RamDamageTaken")) continue;
+				TMap<FName, int32> Levels;
+				Levels.Add(Upgrade.Name("Part"), Upgrade.Int("Level"));
+				const FRaceBonuses Next = FRaceBonuses::ForCar(Tables.Car(Model, Levels));
+				if (Stat == "RamDamage")
+				{
+					SellsRam = true;
+					Expect(FMath::RoundToInt(10.f * Next.Ram) > FMath::RoundToInt(10.f * Previous), Tag + ": ram upgrade invisible on the race card");
+					Previous = Next.Ram;
+				}
+				else
+				{
+					Expect(FMath::RoundToInt(100.f * Next.RamTaken) < FMath::RoundToInt(100.f * PreviousTaken), Tag + ": armor upgrade invisible on the race card");
+					PreviousTaken = Next.RamTaken;
+				}
+			}
+			Expect(!SellsRam || Finished.Ram > NewCar.Ram, Tag + ": no gain from garage ram upgrades");
+			const TGuardValue<float> Equal(FRaceBonuses::RamDifference, 0.f);
+			const FRaceBonuses Old = FRaceBonuses::ForCar(Tables.Car(Model, FCarModel::Levels(2)));
+			Expect(Old.Ram == 10.f && Old.RamTaken == 1.f, Tag + ": zero ram differences should restore old values");
+		}
+		Expect(Fresh.RamHit(false, false, 8) == 8.f, "Race: player armor affected two rivals");
+		{
+			const TGuardValue<bool> Off(FRaceBonuses::bGarageRam, false);
+			const FRaceBonuses Legacy = Setup(NAME_None, 2);
+			Expect(Legacy.RamHit(true, false, 18) == 10.f && Setup(NAME_None).RamHit(false, true, 8) == 8.f, "Race: legacy ram switch failed");
+		}
+		const FRaceBonuses Tina = Setup("TinaTorque");
+		float Damage = Tina.RamHit(false, true, 8);
+		bool Spent = false;
+		Expect(Tina.TakeHit(Damage, Spent) && FMath::IsNearlyEqual(Damage, 8.04984f, .001f), "Race: Tina should stack with armor");
+		Damage = 20.f;
+		Expect(Tina.TakeHit(Damage, Spent) && FMath::IsNearlyEqual(Damage, 18.f), "Race: non-ram hit used ram armor or ignored Tina");
+		Spent = false;
+		Expect(!Setup("SirFloats").TakeHit(Damage, Spent) && Setup("SirFloats").TakeHit(Damage, Spent), "Race: first hit should be ignored only once");
+		Expect(FMath::IsNearlyEqual(Setup("CaptainCrumbs").BoxReach, 273.f, .01f), "Race: Crumbs item reach");
+		Expect(FMath::IsNearlyEqual(Setup("BellaForte").Refill, .12f), "Race: Bella boost");
+		FCarInfo Buggy = FGameData::Get().Car("Buggy", {});
+		const float BaseSeconds = Buggy.Stats.FindRef("BoostSeconds");
+		FRaceBonuses::Apply(Buggy, "NanaNitro", Pick, Draw);
+		Expect(FMath::IsNearlyEqual(Buggy.Stats.FindRef("BoostSeconds"), 1.15f * BaseSeconds), "Race: Nana boost duration");
+		Setup("Kevin");
+		const FName Once = Pick;
+		Setup("Kevin", 2);
+		Expect(!Once.IsNone() && Pick == Once, "Race: Kevin must keep one bonus across tuning changes");
+		Expect(FRaceBonuses::DriverText("DJCoconut") == TEXT("No race bonus"), "Race picker promises weapon bonuses");
+		Expect(FRaceBonuses::DriverText("CaptainCrumbs").Contains(TEXT("item boxes")), "Race picker promises XP");
+	}
+
+	static void TestRaceControls()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 816);
+		if (!Round || !Car) return;
+		FGameSettings& S = FGameSettings::Get();
+		S.DefaultKeys();
+		Expect(!FGameSettings::InRace(EAct::Item1) && !FGameSettings::InRace(EAct::Item2), "Race: defense item rows");
+		S.Bind(EAct::Boost, false, EKeys::E);
+		Expect(S.KeyOf(EAct::Boost, false) == EKeys::LeftShift, "Race: boost took item key");
+		S.Bind(EAct::Item2, false, EKeys::LeftShift);
+		Expect(S.KeyOf(EAct::Boost, false) == EKeys::LeftShift, "Race: item key reached boost by swap");
+		S.Bind(EAct::Item1, true, EKeys::Gamepad_FaceButton_Bottom);
+		Expect(S.KeyOf(EAct::Boost, true) == EKeys::Gamepad_FaceButton_Bottom, "Race: LB reached boost by swap");
+		FRaceSettings Menu;
+		Menu.ListenFor = EAct::Item2;
+		Menu.bListening = true;
+		Menu.Heard(EKeys::LeftShift);
+		Expect(Menu.bListening && !Menu.bAsking, "Race: menu offered a forbidden reverse swap");
+		ARaceController* PC = W->SpawnActor<ARaceController>();
+		W->Player_ = PC;
+		PC->PauseForPad();
+		Expect(PC->IsStopped() && PC->LostPad(), "Race: no disconnect notice");
+		PC->bPadNow = true;
+		PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::LeftMouseButton, IE_DoubleClick, 1.f));
+		Expect(!PC->UsingGamepad(), "Race: second mouse click ignored");
+		PC->Stop(false);
+		Expect(!PC->LostPad(), "Race: notice stuck after resuming");
+	}
+
+	static void TestCarsGetRoundTowers()
+	{
+		if (!FStage::LoadMap(MapsFolder, "Coast")) { Failures.push_back("Towers: can't load the Coast"); return; }
+		const std::string Dir = "/tmp/wb-mech-" + std::to_string(getpid()) + "-towers";
+		FHarnessFiles::Saved = Dir + "/saved/";
+		UWorld* W = FStage::Open(FString::Printf(TEXT("-RoundTest=idle -Waves=Normal -Difficulty=Medium -Seed=7 -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str())), 7);
+		ARoundGame* Round = FindRound(W); ABuggyPawn* Car = Round ? Round->Car() : nullptr;
+		ExpectText(Car != nullptr, TEXT("Towers: no round or no car"));
+		if (!Car) return;
+		Round->bEndlessHealth = true; Round->Xp = 500000;
+		ATowerActor* T = Round->Build(0, TEXT("WaterCannon"));
+		ExpectText(T != nullptr, TEXT("Towers: can't build a tower on the first square"));
+		if (!T) return;
+		for (int32 i = 0; i < 30; ++i) W->Step(1.f / 120.f);
+		const float Usual = FBuggySim::HeadOn; const bool bUsual = FBuggySim::bWallFreesWheels; int32 Runs = 0;
+		// The way the game drives until the owner has tried the two lines: the steering always chooses the way round, and front wheels brake at a wall.
+		ExpectText(Usual == 90.f && !bUsual, TEXT("Towers: the two F1 lines for sliding round things no longer start the way the game drove before them"));
+		const FVector Mid = T->GetActorLocation();
+		FBuggySim::HeadOn = 90.f; FBuggySim::bWallFreesWheels = false;
+		const float Old = SlowAtTower(W, Round, Car, Mid, Runs);
+		FBuggySim::HeadOn = 15.f;
+		const float Way = SlowAtTower(W, Round, Car, Mid, Runs);
+		FBuggySim::bWallFreesWheels = true;
+		const float Both = SlowAtTower(W, Round, Car, Mid, Runs);
+		FBuggySim::HeadOn = Usual; FBuggySim::bWallFreesWheels = bUsual;
+		std::fprintf(stderr, "Towers: %d runs along a tower while steering at it. Slower than 2 m/s for %.1f s of them as the game drives today, %.1f s when the steering chooses the way only within 15 degrees of head-on, and %.1f s when the front wheels don't brake either.\n", Runs, Old, Way, Both);
+		ExpectText(Runs >= 48, FString::Printf(TEXT("Towers: only %d of the 64 runs found a start on the ground"), Runs));
+		ExpectText(Old >= 1.5f * Runs, FString::Printf(TEXT("Towers: as the game drives today, the car was slow for only %.1f s in %d runs, so this test no longer shows the trap"), Old, Runs));
+		ExpectText(Way <= Old * 0.4f, FString::Printf(TEXT("Towers: with the steering choosing the way only within 15 degrees of head-on, the car was slower than 2 m/s for %.1f s in %d runs. That is more than four tenths of the %.1f s it takes today"), Way, Runs, Old));
+		ExpectText(Both <= Old * 0.4f, FString::Printf(TEXT("Towers: with both lines on, the car was slower than 2 m/s for %.1f s in %d runs. That is more than four tenths of the %.1f s it takes today"), Both, Runs, Old));
+	}
+
+	// ================================================================ Behind the tank's invisible walls
+
+	/** One map: a part of the test below. The map is loaded. */
+	static void BehindTankWallsOn(const char* Name)
+	{
+		const std::string Dir = "/tmp/wb-mech-" + std::to_string(getpid()) + "-behind";
+		FHarnessFiles::Saved = Dir + "/saved/";
+		UWorld* W = FStage::Open(FString::Printf(TEXT("-RoundTest=idle -Waves=Normal -Difficulty=Medium -Seed=7 -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str())), 7);
+		ARoundGame* Round = FindRound(W); ABuggyPawn* Car = Round ? Round->Car() : nullptr;
+		ExpectText(Car != nullptr, FString::Printf(TEXT("Behind the tank's walls: %hs: no round or no car"), Name));
+		if (!Car) return;
+		Round->bEndlessHealth = true;
+		const ATankGuards* Guards = nullptr; for (TActorIterator<ATankGuards> It(W); It; ++It) Guards = *It;
+		ExpectText(Guards != nullptr, FString::Printf(TEXT("Behind the tank's walls: %hs has no walls at its tank"), Name));
+		if (!Guards) return;
+		const FVector Mid = Guards->GetActorLocation();
+		constexpr float Dt = 1.f / 120.f;
+		// Both sides of the tank, under its belly. The car drives up and down in there, which is fast enough for the game to call the place good.
+		for (const double Side : { 1., -1. })
+		{
+			Car->PlaceAt(Mid + FVector(Side * 920., -350., 250.), FVector(0, 1, 0), 0.f);
+			ExpectText(ATankGuards::Behind(W, Car->GetActorLocation()), FString::Printf(TEXT("Behind the tank's walls: %hs: a car set down under the tank's belly doesn't count as behind the walls"), Name));
+			const int32 Before = Car->Recoveries; int32 Seen = Before; float Fastest = 0.f, Inside = 0.f, Since = -1.f; FVector First = FVector::ZeroVector;
+			for (int32 i = 0; i < int32(30.f / Dt) && !FStage::bQuit; ++i)
+			{
+				FBuggyInput In; In.Throttle = 1.f;
+				Car->bAutoDrive = true; Car->AutoInput = In; W->Step(Dt);
+				const bool bBehind = ATankGuards::Behind(W, Car->GetActorLocation());
+				if (Seen == Before && bBehind) Fastest = FMath::Max(Fastest, float(Car->GetState().Velocity.Size()));
+				if (Car->Recoveries > Seen) { if (Seen == Before) { First = Car->GetActorLocation(); Since = 0.f; } Seen = Car->Recoveries; }
+				if (Since >= 0.f) { Since += Dt; if (bBehind) Inside += Dt; }
+			}
+			std::fprintf(stderr, "Behind the tank's walls: %s, side %+.0f: fastest in there %.1f m/s, put back %d times, the first time to %.1f, %.1f m from the tank's middle, and %.1f s behind the walls after that\n", Name, Side, Fastest / 100, Seen - Before, (First.X - Mid.X) / 100, (First.Y - Mid.Y) / 100, Inside);
+			ExpectText(Fastest > 300.f, FString::Printf(TEXT("Behind the tank's walls: %hs: the car only reached %.1f m/s in there, so the game had no good spot to keep and this test shows nothing"), Name, Fastest / 100));
+			ExpectText(Seen > Before, FString::Printf(TEXT("Behind the tank's walls: %hs: the car was never put back in 30 s"), Name));
+			ExpectText(Seen == Before || !ATankGuards::Behind(W, First), FString::Printf(TEXT("Behind the tank's walls: %hs: the first put-back set the car down behind the walls again, %.1f, %.1f m from the tank's middle"), Name, (First.X - Mid.X) / 100, (First.Y - Mid.Y) / 100));
+			ExpectText(Inside < 0.5f, FString::Printf(TEXT("Behind the tank's walls: %hs: after the first put-back the car was behind the walls for another %.1f s"), Name, Inside));
+		}
+	}
+
+	static void TestPutBackNeverLandsBehindTheTanksWalls()
+	{
+		int32 Maps = 0;
+		for (const char* Name : { "Coast", "Redwater", "Airport", "Corn", "Dam", "Moon", "Ship", "Ski" })
+		{
+			if (!FStage::LoadMap(MapsFolder, Name)) continue;
+			++Maps;
+			std::fflush(stdout); std::fflush(stderr);
+			const pid_t Pid = fork();
+			if (Pid == 0)
+			{
+				Failures.clear(); BehindTankWallsOn(Name);
+				for (const std::string& M : Failures) std::fprintf(stderr, "  FAIL [put_back_never_lands_behind_the_tanks_walls]: %s\n", M.c_str());
+				std::fflush(stderr); _exit(Failures.empty() ? 0 : 1);
+			}
+			int Status = 0; waitpid(Pid, &Status, 0);
+			if (WIFSIGNALED(Status)) Failures.push_back(std::string("Behind the tank's walls: ") + Name + ": crashed with signal " + std::to_string(WTERMSIG(Status)));
+			else if (!WIFEXITED(Status) || WEXITSTATUS(Status) != 0) Failures.push_back(std::string("Behind the tank's walls: ") + Name + ": see the lines above");
+		}
+		Expect(Maps > 0, "Behind the tank's walls: no map found");
+	}
+
+	// ================================================================ Inside a town house
+
+	/** Sets the car down inside a house, drives it a few metres across the room, and puts it back as if it had been stuck there. In the harness a house's walls only stop from outside, so it brakes before the far wall. */
+	static FVector PutBackFromInside(UWorld* W, ABuggyPawn* Car, const FBox& House, float& Fastest, bool& bStayed)
+	{
+		constexpr float Dt = 1.f / 120.f;
+		const FVector Mid = House.GetCenter();
+		// A second put-back within 5 seconds goes to a marked spot whatever happened, so wait for longer than that.
+		for (int32 i = 0; i < int32(5.5f / Dt) && !FStage::bQuit; ++i) { Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); W->Step(Dt); }
+		// The house's own floor lies below the ground, so the room's floor is the first height from which the car comes to stand under the roof.
+		const bool bLine = ShutIn::bOn; ShutIn::bOn = true;
+		for (double Z = House.Min.Z + 100.; Z < House.Max.Z - 300.; Z += 50.)
+		{
+			Car->PlaceAt(FVector(Mid.X - 380., Mid.Y, Z), FVector(1, 0, 0), 0.f);
+			if (ShutIn::At(W, Car->GetActorLocation())) break;
+		}
+		ShutIn::bOn = bLine;
+		Fastest = 0.f; bStayed = true; bool bBrake = false;
+		for (int32 i = 0; i < int32(4.f / Dt) && !FStage::bQuit; ++i)
+		{
+			const FVector Speed = Car->GetState().Velocity;
+			bBrake |= Speed.Size() > 450.f;
+			FBuggyInput In; In.Throttle = !bBrake ? 1.f : Speed.X > 30. ? -1.f : 0.f;
+			Car->bAutoDrive = true; Car->AutoInput = In; W->Step(Dt);
+			const FVector At = Car->GetActorLocation();
+			bStayed &= FMath::Abs(At.X - Mid.X) < 575. && FMath::Abs(At.Y - Mid.Y) < 575. && At.Z < House.Max.Z - 100.;
+			Fastest = FMath::Max(Fastest, float(Car->GetState().Velocity.Size()));
+		}
+		Car->Recover(TEXT("stuck"));
+		return Car->GetActorLocation();
+	}
+
+	static void TestPutBackNeverLandsInsideATownHouse()
+	{
+		if (!FStage::LoadMap(MapsFolder, "Coast")) { Failures.push_back("In a town house: can't load the Coast"); return; }
+		const std::string Dir = "/tmp/wb-mech-" + std::to_string(getpid()) + "-house";
+		FHarnessFiles::Saved = Dir + "/saved/";
+		UWorld* W = FStage::Open(FString::Printf(TEXT("-RoundTest=idle -Waves=Normal -Difficulty=Medium -Seed=7 -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str())), 7);
+		ARoundGame* Round = FindRound(W); ABuggyPawn* Car = Round ? Round->Car() : nullptr;
+		ExpectText(Car != nullptr, TEXT("In a town house: no round or no car"));
+		if (!Car) return;
+		Round->bEndlessHealth = true;
+		ExpectText(ShutIn::bOn, TEXT("In a town house: the F1 line for it no longer starts switched on"));
+		// One house of each kind.
+		TArray<FString> Kinds; TArray<FBox> Houses;
+		for (TActorIterator<AStaticMeshActor> It(W); It; ++It)
+		{
+			const UStaticMeshComponent* C = It->GetStaticMeshComponent(); const FString Kind = C && C->GetStaticMesh() ? C->GetStaticMesh()->GetName() : FString();
+			if (Kind.StartsWith(TEXT("Town_house_")) && !Kinds.Contains(Kind)) { Kinds.Add(Kind); Houses.Add(C->Bounds.GetBox()); }
+		}
+		ExpectText(Houses.Num() > 0, TEXT("In a town house: the Coast has no town house"));
+		for (int32 i = 0; i < Houses.Num(); ++i)
+		{
+			const FBox& House = Houses[i]; const FVector Mid = House.GetCenter(); float Fastest = 0.f; bool bStayed = true;
+			// With the line off the car is put back into the house, as it used to be. That shows that this test would notice.
+			ShutIn::bOn = false;
+			FVector To = PutBackFromInside(W, Car, House, Fastest, bStayed);
+			ShutIn::bOn = true;
+			std::fprintf(stderr, "In a town house: %s at %.0f, %.0f: fastest in there %.1f m/s. With the F1 line off it is put back to %.1f, %.1f m from the house's middle,", TCHAR_TO_UTF8(*Kinds[i]), Mid.X / 100, -Mid.Y / 100, Fastest / 100, (To.X - Mid.X) / 100, (To.Y - Mid.Y) / 100);
+			ExpectText(bStayed, FString::Printf(TEXT("In a town house: a car set down in %s got out by driving, so this test shows nothing"), *Kinds[i]));
+			ExpectText(Fastest > 300.f, FString::Printf(TEXT("In a town house: the car only reached %.1f m/s in %s, so the game had no good spot to keep and this test shows nothing"), Fastest / 100, *Kinds[i]));
+			ExpectText(ShutIn::At(W, To), FString::Printf(TEXT("In a town house: with the F1 line off the car wasn't put back into %s, so this test shows nothing"), *Kinds[i]));
+			// Forget the spots from that drive, as a marked spot does.
+			Car->Recover(TEXT("stuck"));
+			To = PutBackFromInside(W, Car, House, Fastest, bStayed);
+			std::fprintf(stderr, " with it on to %.1f, %.1f m\n", (To.X - Mid.X) / 100, (To.Y - Mid.Y) / 100);
+			ExpectText(!ShutIn::At(W, To), FString::Printf(TEXT("In a town house: the car was put back into %s, %.1f, %.1f m from its middle"), *Kinds[i], (To.X - Mid.X) / 100, (To.Y - Mid.Y) / 100));
+		}
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -991,7 +1747,7 @@ namespace
 	}
 }
 
-int TestMechanics(const std::string& Repo, const std::string& Maps)
+int TestMechanics(const std::string& Repo, const std::string& Maps, const std::string& OnlyCase)
 {
 	MapsFolder = Maps;
 	GLogLevel = ELogVerbosity::Error;
@@ -1003,26 +1759,44 @@ int TestMechanics(const std::string& Repo, const std::string& Maps)
 	}
 
 	const std::vector<FCase> Cases = {
+		{ "OriginalGrounds", TestOriginalGrounds },
 		{ "car_tricks_base_5", TestAllCarTricksGroup1 },
 		{ "car_tricks_new_5", TestAllCarTricksGroup2 },
 		{ "car_tricks_home_5", TestAllCarTricksGroup3 },
 		{ "shopping_cart_drive", TestShoppingCartDrivesCleanly },
 		{ "item_grandpa_sleep_and_wake", TestGrandpaSleepAndWake },
 		{ "item_goat_chase_and_butt", TestGoatChaseAndButt },
+		{ "SubletShipping", TestSubletShipping },
 		{ "endless_swaps_undo_towers", TestEndlessSwapsUndoAndTowers },
+		{ "LateTowerPowers", TestLateTowerPowers },
+		{ "LateWeaponPowers", TestLateWeaponPowers },
 		{ "routefinder_grid_growth", TestRouteFinderGridGrowth },
 		{ "upgrades_better_value_wins", TestUpgradesBetterValueWins },
 		{ "maxact_hear_cache_invalidation", TestMaxActHearCache },
 		{ "round_time_keeps_step", TestRoundTimeKeepsStep },
 		{ "ground_stops_from_its_face_only", TestGroundStopsFromItsFaceOnly },
 		{ "every_map_stops_the_right_way", TestEveryMapStopsTheRightWay },
+		{ "tank_walls_hold_cars", TestTankWallsHoldCars },
+		{ "stuck_again_lands_farther_away", TestStuckAgainLandsFartherAway },
+		{ "every_invisible_wall_stands", TestEveryInvisibleWallStands },
+		{ "RaceGarageAndDrivers", TestRaceGarageAndDrivers },
+		{ "RaceControls", TestRaceControls },
+		{ "cars_get_round_towers", TestCarsGetRoundTowers },
+		{ "put_back_never_lands_behind_the_tanks_walls", TestPutBackNeverLandsBehindTheTanksWalls },
+			{ "put_back_never_lands_inside_a_town_house", TestPutBackNeverLandsInsideATownHouse },
 		{ "crowd_second_jobs_apart", TestCrowdSecondJobsApart },
 	};
 
-	int Passed = 0;
+	// With --case=<name> only that one runs, for the time while it is being repaired.
+	int Passed = 0, Ran = 0;
 	for (const FCase& C : Cases)
+	{
+		if (!OnlyCase.empty() && OnlyCase != C.Name) continue;
+		++Ran;
 		if (RunInChild(C)) ++Passed;
+	}
+	if (!Ran) { std::fprintf(stderr, "mechanics: no test is called %s\n", OnlyCase.c_str()); return 1; }
 
-	std::printf("\nMechanics tests: %d/%zu passed\n", Passed, Cases.size());
-	return Passed == int(Cases.size()) ? 0 : 1;
+	std::printf("\nMechanics tests: %d/%d passed\n", Passed, Ran);
+	return Passed == Ran ? 0 : 1;
 }

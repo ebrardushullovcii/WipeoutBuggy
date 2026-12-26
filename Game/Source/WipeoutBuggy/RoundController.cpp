@@ -67,8 +67,16 @@ void ARoundController::BeginPlay()
 	if (FApp::IsUnattended()) return;
 	// Nobody should lose a round to a doorbell: the game waits when its window or the gamepad is gone.
 	bWatchesWindow = true;
-	WindowFocus = FSlateApplication::Get().OnApplicationActivationStateChanged().AddWeakLambda(this, [this](const bool bActive) { if (!bActive && Menus) Menus->PauseGame(); });
+	WindowFocus = FSlateApplication::Get().OnApplicationActivationStateChanged().AddWeakLambda(this, [this](const bool bActive) { if (!bActive) PauseForWindow(TEXT("lost the front")); });
 	Pads = IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().AddWeakLambda(this, [this](EInputDeviceConnectionState Now, FPlatformUserId, FInputDeviceId) { if (Now == EInputDeviceConnectionState::Disconnected && bPadNow && Menus) Menus->PauseGame(true); });
+}
+
+void ARoundController::PauseForWindow(const TCHAR* Why)
+{
+	if (!Menus || Menus->IsOpen()) return;
+	Menus->PauseGame();
+	// The PC's tests of Alt+Tab look for this line.
+	if (Menus->IsOpen()) UE_LOG(LogTemp, Display, TEXT("Round paused: the window %s"), Why);
 }
 
 void ARoundController::EndPlay(const EEndPlayReason::Type Reason)
@@ -122,6 +130,8 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 		}
 		if (Round->CountDown() > 0.f || Round->bSettling) return Super::InputKey(Args);
 		const bool bEsc = Args.Key == EKeys::Escape, bMenuKey = Args.Key == EKeys::Gamepad_Special_Right;
+		// Esc means "never mind" first, and opens the menu when it's pressed again.
+		if (bDown && bEsc && Round->IsPicking() && Panel && Panel->IsThrowingLoot()) return Panel->Press(Args.Key);
 		if (bDown && (bEsc || bMenuKey) && !Round->IsOver() && !(bEsc && Round->IsBuilding() && Panel && Panel->HasSomethingOpen())) { Menus->PauseGame(); return true; }
 	}
 	if (Round && Panel && Round->Items() && !Panel->IsModal() && !Round->IsOver() && (bDown || Args.Event == IE_Released))
@@ -206,7 +216,7 @@ void ARoundController::PlayerTick(float Dt)
 		Menus->Watch(Real);
 		// The window only tells when it goes away. Somebody who looked at something else while this level loaded was gone before anybody here could hear of it,
 		// and the waves come by themselves. So the round also waits when the window is away and nothing holds it yet.
-		if (bWatchesWindow && !Menus->IsOpen() && !Round->bSettling && FSlateApplication::IsInitialized() && !FSlateApplication::Get().IsActive()) Menus->PauseGame();
+		if (bWatchesWindow && !Menus->IsOpen() && !Round->bSettling && FSlateApplication::IsInitialized() && !FSlateApplication::Get().IsActive()) PauseForWindow(TEXT("was away while loading"));
 	}
 	const bool bMenu = Menus && Menus->IsOpen();
 	if (Menus)

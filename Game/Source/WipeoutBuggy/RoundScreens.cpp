@@ -6,6 +6,7 @@
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Arsenal.h"
 #include "Endless.h"
+#include "Finds.h"
 #include "BuggyPawn.h"
 #include "Challenges.h"
 #include "Engine/GameViewportClient.h"
@@ -739,12 +740,12 @@ void SRoundScreens::TrickButton(const FPainter& P) const
 void SRoundScreens::TrickCall(const FPainter& P) const
 {
 	// Trick call, by the boost bar it fills
-	const float T = Round->Crowd()->Clock() - Round->News.Trick;
-	if (T < 1.6f)
+	const float T = Round->Crowd()->Clock() - Round->News.Trick, Stay = Round->News.TrickText == AFinds::CartWords ? 6.f : 1.6f;
+	if (T < Stay)
 	{
 		float Angle; const float Sc = Slam(T / .32f, Angle);
 		// Above the signs for building and the trick, so nothing covers anything
-		const FPainter C = P.Group({ 34, H - 446 - 110 }, { 900, 110 }, Sc, Angle - 4.f, { 0, 1 }).Faded(FMath::Clamp((1.6f - T) * 5.f, 0.f, 1.f));
+		const FPainter C = P.Group({ 34, H - 446 - 110 }, { 900, 110 }, Sc, Angle - 4.f, { 0, 1 }).Faded(FMath::Clamp((Stay - T) * 5.f, 0.f, 1.f));
 		C.Text(Round->News.TrickText.ToUpper() + TEXT("!"), { 0, -6 }, EFont::Sign, 68, Mustard, EAlign::Left, 7, 6);
 		if (T > .18f) C.Text(Round->News.TrickWorth, { 8, 76 }, EFont::Black, 40, Cream, EAlign::Left, 5);
 		P.Layer = C.Layer;
@@ -1712,6 +1713,47 @@ void SRoundScreens::ChooseCard(FName Type)
 
 void SRoundScreens::Select(ATowerActor* T, int32 Path) { Chosen = T; SubPath = Path; SubTier = T ? FMath::Max(NextTier(*T, Path), 1) : 1; }
 
+namespace
+{
+	/**
+	 * The upgrade page of a tower, 1126 x 1036 design pixels, from the top. Its texts come from tables, so each one gets a box and never leaves it:
+	 * it breaks into as many lines as fit, and only gets smaller when that isn't enough.
+	 * A tile's white frame reaches 16 px beyond the tile, so everything around the tiles keeps at least that far away.
+	 */
+	namespace PageRoom
+	{
+		constexpr float Rows[2] = { 130.f, 392.f }, Detail = 654.f, Choice = 846.f;
+		/** Inside a row: what the path is for, then its six tiles. */
+		constexpr float Says = 68.f, Tiles = 88.f, TileHigh = 152.f, Strip = 96.f;
+	}
+
+	/** Does it fit into so many lines, when it only breaks at spaces like FPainter::Wrapped? */
+	bool FitsIn(const FString& S, float Width, int32 Lines, EFont Face, float Px)
+	{
+		TArray<FString> Words;
+		S.ParseIntoArray(Words, TEXT(" "));
+		const FSlateFontInfo F = Font(Face, Px);
+		FString Row;
+		int32 Used = 1;
+		for (const FString& Word : Words)
+		{
+			const FString Try = Row.IsEmpty() ? Word : Row + TEXT(" ") + Word;
+			if (Measure(Try, F).X <= Width) { Row = Try; continue; }
+			if (Row.IsEmpty() || ++Used > Lines || Measure(Word, F).X > Width) return false;
+			Row = Word;
+		}
+		return true;
+	}
+
+	/** The largest size, from Big down, at which it fits into so many lines. */
+	float FitPx(const FString& S, float Width, int32 Lines, EFont Face, float Big, float Least = 12.f)
+	{
+		float Px = Big;
+		while (Px > Least && !FitsIn(S, Width, Lines, Face, Px)) Px -= 1.f;
+		return FMath::Max(Px, Least);
+	}
+}
+
 void SRoundScreens::Board(FPainter& P)
 {
 	ATowerActor& T = *Chosen;
@@ -1721,44 +1763,47 @@ void SRoundScreens::Board(FPainter& P)
 	P.Plate(EPlate::Navy, At, { 1126, 1036 });
 	P.Outlined(At + FVector2f(34, 34), { 86, 68 }, Teal, 9, 4, Cream);
 	P.Text(TowerNumber(I.Name), At + FVector2f(77, 41), EFont::Sign, 40, Cream, EAlign::Center);
-	P.Text(I.DisplayName, At + FVector2f(142, 26), EFont::Sign, 46);
-	P.Text(I.What, At + FVector2f(142, 82), EFont::Bold, 28);
 	const float CW = Measure(TEXT("Close"), Font(EFont::Sign, 26)).X, KW = FPainter::KeyWidth(KeyBack, P.bPad), BW = CW + KW + 54;
 	const FVector2f C(At.X + 1096 - BW, At.Y + 38);
+	// The name and the sentence end before the Close button and its frame. A sentence that is too long for one line gets two, and the name moves up for it.
+	const float HeadWide = C.X - 24.f - (At.X + 142.f), OnePx = FitPx(I.What, HeadWide, 1, EFont::Bold, 28.f, 25.f);
+	const bool bOneLine = FitsIn(I.What, HeadWide, 1, EFont::Bold, OnePx);
+	P.Text(I.DisplayName, At + FVector2f(142, bOneLine ? 26.f : 12.f), EFont::Sign, FitPx(I.DisplayName, HeadWide, 1, EFont::Sign, bOneLine ? 46.f : 42.f));
+	if (bOneLine) P.Text(I.What, At + FVector2f(142, 82), EFont::Bold, OnePx);
+	else P.Wrapped(I.What, At + FVector2f(142, 62), HeadWide, EFont::Bold, FitPx(I.What, HeadWide, 2, EFont::Bold, 25.f), Cream, 1.1f);
 	if (Spots.Is("Close")) P.FocusRing(C, { BW, 66 });
 	P.Plate(EPlate::Cream, C, { BW, 66 }); P.Key(KeyBack, C + FVector2f(16, 11)); P.Text(TEXT("Close"), C + FVector2f(32 + KW, 14), EFont::Sign, 26, Ink);
 	Spots.Add({ "Close", C, { BW, 66 }, [this] { Close(); } });
 	Wallet(P, bLeftSide ? 1180.f : 30.f);
 
-	// With a line under each path's name the rows are that much taller, and the gaps between them a little smaller. See PathLines.h.
-	const float Line = FPathLines::Room(), Tight = Line > 0.f ? 1.f : 0.f;
-	PathRow(P, T, 0, At + FVector2f(30, 120));
-	PathRow(P, T, 1, At + FVector2f(30, 354 + Line - 10 * Tight));
+	for (const int32 Path : { 0, 1 }) PathRow(P, T, Path, At + FVector2f(30, PageRoom::Rows[Path]));
 
 	// What the chosen tier does
 	const FUpgradeInfo& U = I.Upgrades[SubPath][SubTier - 1];
-	const FVector2f D = At + FVector2f(30, 600 + 2 * Line - 28 * Tight);
-	P.Outlined(D, { 226, 226 }, Hex(0xA9D3EE), 14); P.Fill(D + FVector2f(0, 149), { 226, 77 }, Hex(0xEBD9AE), 12); P.Fill(D + FVector2f(0, 149), { 226, 30 }, Hex(0xEBD9AE));
-	P.Standing(TowerPicture(I.Name, SubPath, SubTier), D + FVector2f(8, 8), { 210, 212 });
-	const FVector2f R = D + FVector2f(250, 0);
-	P.Text(U.DisplayName, R + FVector2f(0, -8), EFont::Sign, 37);
-	const float Th = P.Wrapped(U.What, R + FVector2f(0, 44), 790, EFont::Bold, 29);
+	const FVector2f D = At + FVector2f(30, PageRoom::Detail);
+	P.Outlined(D, { 176, 176 }, Hex(0xA9D3EE), 14); P.Fill(D + FVector2f(0, 116), { 176, 60 }, Hex(0xEBD9AE), 12); P.Fill(D + FVector2f(0, 116), { 176, 24 }, Hex(0xEBD9AE));
+	P.Standing(TowerPicture(I.Name, SubPath, SubTier), D + FVector2f(6, 6), { 164, 165 });
+	// Its name across the top, then what it does on the left and the bars on the right.
+	const FVector2f R = D + FVector2f(200, 0);
+	P.Text(U.DisplayName, R + FVector2f(0, -8), EFont::Sign, FitPx(U.DisplayName, 866.f, 1, EFont::Sign, 37.f));
+	P.Wrapped(U.What, R + FVector2f(0, 44), 344, EFont::Bold, FitPx(U.What, 344.f, 3, EFont::Bold, 28.f), Cream, 1.12f);
 	const FTowerLook& M = LookOf(I.Name);
 	for (int32 i = 0; i < 3; ++i)
 	{
 		const auto Of = [&](int32 a, int32 b) { return FMath::Max(a ? M.Path[0].Tier[a - 1][i] : M.Base[i], b ? M.Path[1].Tier[b - 1][i] : M.Base[i]); };
 		const int32 Was = Of(T.Tier[0], T.Tier[1]), Then = FMath::Max(Was, M.Path[SubPath].Tier[SubTier - 1][i]);
-		const FVector2f L = R + FVector2f(0, 52 + Th + i * 32);
+		const FVector2f L = R + FVector2f(366, 48.f + i * 31.f);
 		P.Text(M.Meters[i], L + FVector2f(0, -4), EFont::ExtraBold, 26);
 		for (int32 k = 0; k < 10; ++k) { FLinearColor Col = k < Was ? Cream : k < Then ? Mustard : Ink; if (k >= Was && k < Then) Col.A = .65f + .35f * Beat(Now * 7.0); P.Fill(L + FVector2f(154 + k * 29.4f, 3), { 25.4f, 21 }, Col, 4); }
 		if (Then > Was) P.Text(FString::Printf(TEXT("+%d"), Then - Was), L + FVector2f(460, -4), EFont::ExtraBold, 26, Mustard);
 	}
 	if (SubTier == 3 && NextTier(T, SubPath) == 3 && !AEndless::BothPaths(Round))
 	{
-		P.Piece(TEXT("lock"), R + FVector2f(0, 196), { 32, 32 });
-		P.Text(FString::Printf(TEXT("Makes %s the main path. %s then stops at tier 2."), *PathName(I, SubPath), *PathName(I, 1 - SubPath)), R + FVector2f(44, 196), EFont::ExtraBold, 26, Mustard);
+		const FString Locks = FString::Printf(TEXT("Makes %s the main path. %s then stops at tier 2."), *PathName(I, SubPath), *PathName(I, 1 - SubPath));
+		P.Piece(TEXT("lock"), R + FVector2f(0, 146), { 30, 30 });
+		P.Text(Locks, R + FVector2f(42, 145), EFont::ExtraBold, FitPx(Locks, 824.f, 1, EFont::ExtraBold, 26.f), Mustard);
 	}
-	Choice(P, T, At + FVector2f(30, 846 + 2 * Line - 40 * Tight));
+	Choice(P, T, At + FVector2f(30, PageRoom::Choice));
 }
 
 void SRoundScreens::PathRow(FPainter& P, ATowerActor& T, int32 Path, FVector2f At)
@@ -1767,48 +1812,47 @@ void SRoundScreens::PathRow(FPainter& P, ATowerActor& T, int32 Path, FVector2f A
 	const FLinearColor Col = PathColor(I.Name, Path);
 	const FString Name = PathName(I, Path);
 	const float NW = Measure(Name, Font(EFont::Sign, 29)).X + 32;
-	P.Outlined(At, { NW, 44 }, Col, 9, 3); P.Text(Name, At + FVector2f(16, 2), EFont::Sign, 29);
-	P.Text(LookOf(I.Name).Path[Path].What, At + FVector2f(NW + 14, 5), EFont::Bold, 27);
-	// What the path is for, in one line, before anything is bought. Smaller when somebody wrote a longer one than fits.
-	const float Room = FPathLines::Room();
-	if (const FString Says = Room > 0.f ? FPathLines::Of(I.Name, I.Paths[Path]) : FString(); !Says.IsEmpty())
-	{
-		const float Wide = Measure(Says, Font(EFont::Bold, 22)).X;
-		P.Text(Says, At + FVector2f(4, 42), EFont::Bold, Wide > 1056.f ? FMath::FloorToFloat(22.f * 1056.f / Wide) : 22.f);
-	}
-	At.Y += Room;
-	P.Fill(At + FVector2f(10, 112), { 1036, 30 }, Ink, 8);
-	if (T.Tier[Path]) P.Fill(At + FVector2f(14, 116), { FMath::Min(1.f, (T.Tier[Path] - .5f) / 6.f + .08f) * 1028.f, 22 }, Col, 5);
+	using namespace PageRoom;
+	const FVector2f Badge = At + FVector2f(0, (Says - 44.f) * .5f);
+	P.Outlined(Badge, { NW, 44 }, Col, 9, 3); P.Text(Name, Badge + FVector2f(16, 2), EFont::Sign, 29);
+	// What the path is for, beside its name and before anything is bought: up to two lines in the middle of the row. Without a line in the table, the few words from before.
+	const FString Line = FPathLines::bOn ? FPathLines::Of(I.Name, I.Paths[Path]) : FString(), For = Line.IsEmpty() ? FString(LookOf(I.Name).Path[Path].What) : Line;
+	const float ForWide = 1062.f - NW - 18.f, ForPx = FitPx(For, ForWide, 2, EFont::Bold, FPathLines::Size), Leading = 1.1f;
+	const float ForHigh = ForPx * Leading * (FitsIn(For, ForWide, 1, EFont::Bold, ForPx) ? 1.f : 2.f);
+	P.Wrapped(For, At + FVector2f(NW + 18.f, (Says - ForHigh) * .5f - 2.f), ForWide, EFont::Bold, ForPx, Cream, Leading);
+	const float Half = Tiles + TileHigh * .5f;
+	P.Fill(At + FVector2f(10, Half - 15.f), { 1036, 30 }, Ink, 8);
+	if (T.Tier[Path]) P.Fill(At + FVector2f(14, Half - 11.f), { FMath::Min(1.f, (T.Tier[Path] - .5f) / 6.f + .08f) * 1028.f, 22 }, Col, 5);
 	const bool bShut = T.Tier[1 - Path] > 2 && !AEndless::BothPaths(Round);
 	for (int32 i = 0; i < 6; ++i)
 	{
 		const int32 N = i + 1;
 		const bool bOwn = N <= T.Tier[Path], bNext = N == NextTier(T, Path), bClosed = bShut && N > 2 && !bOwn, bBig = N % 3 == 0;
 		const FName Id = SpotId(TEXT("Tier"), Path * 10 + N);
-		const FVector2f A = At + FVector2f(i * 180.f, 52), Size(168, 166);
+		const FVector2f A = At + FVector2f(i * 180.f, Tiles), Size(168, TileHigh);
 		const bool bOn = Spots.Is(Id) || (SubPath == Path && SubTier == N);
 		if (bNext && !bOn) { P.Fill(A - FVector2f(12, 12), Size + FVector2f(24, 24), Ink, 26); P.Fill(A - FVector2f(9, 9), Size + FVector2f(18, 18), Mustard, 23); }
 		if (bOn) P.FocusRing(A, Size, 14, Cream);
 		const FLinearColor Dim = bClosed ? FLinearColor(.45f, .45f, .45f) : !bOwn && !bNext ? FLinearColor(.78f, .78f, .78f) : FLinearColor::White;
-		P.Outlined(A, Size, Hex(0xA9D3EE) * Dim, 14); P.Fill(A + FVector2f(0, 69), { 168, 45 }, Hex(0xEBD9AE) * Dim);
-		P.Standing(TowerPicture(I.Name, Path, N), A + FVector2f(4, 2), { 160, bBig ? 112.f : 108.f }, Dim);
-		const FLinearColor Strip = bOwn ? Col : bNext ? Mustard : bClosed ? Hex(0x33424F) : NavyLight;
-		P.Fill(A + FVector2f(0, 110), { 168, 56 }, Strip, 14); P.Fill(A + FVector2f(0, 110), { 168, 22 }, Strip);
+		P.Outlined(A, Size, Hex(0xA9D3EE) * Dim, 14); P.Fill(A + FVector2f(0, Strip - 38.f), { 168, 42 }, Hex(0xEBD9AE) * Dim);
+		P.Standing(TowerPicture(I.Name, Path, N), A + FVector2f(4, 2), { 160, Strip - (bBig ? 0.f : 4.f) }, Dim);
+		const FLinearColor Band = bOwn ? Col : bNext ? Mustard : bClosed ? Hex(0x33424F) : NavyLight;
+		P.Fill(A + FVector2f(0, Strip), { 168, TileHigh - Strip }, Band, 14); P.Fill(A + FVector2f(0, Strip), { 168, 22 }, Band);
 		const FString& Dn = I.Upgrades[Path][i].DisplayName;
 		const FLinearColor Tx = bNext && !bOwn ? Ink : bClosed ? Hex(0xA9B6BF) : Cream;
-		if (Measure(Dn, Font(EFont::ExtraBold, 24)).X > 158) P.Wrapped(Dn, A + FVector2f(5, 111), 158, EFont::ExtraBold, 24, Tx, 1.f, EAlign::Center); else P.Text(Dn, A + FVector2f(84, 122), EFont::ExtraBold, 24, Tx, EAlign::Center);
+		if (Measure(Dn, Font(EFont::ExtraBold, 24)).X > 158) P.Wrapped(Dn, A + FVector2f(5, Strip + 1.f), 158, EFont::ExtraBold, 24, Tx, 1.f, EAlign::Center); else P.Text(Dn, A + FVector2f(84, Strip + 12.f), EFont::ExtraBold, 24, Tx, EAlign::Center);
 		const float Nr = bBig ? 24.f : 20.f; const FVector2f Nc = A + FVector2f(-7 + Nr, -9 + Nr);
 		P.Circle(Nc, Nr + 3, Ink); P.Circle(Nc, Nr, Cream); P.Circle(Nc, Nr - 3, bBig ? Col : Navy);
 		P.Text(FString::FromInt(N), Nc - FVector2f(0, bBig ? 19 : 16), EFont::Black, bBig ? 31 : 26, Cream, EAlign::Center);
 		if (bOwn) P.Piece(TEXT("check"), A + FVector2f(132, -8), { 42, 42 });
 		// The tier from which this tower hits flyers, on the path that brings it. Gone when that path is closed.
-		if (FFlyerFacts::bSymbol && !bClosed && FFlyerFacts::TierOnPath(I.Name, Path) == N) FFlyerFacts::Kite(P, A + FVector2f(144, 82), 24);
+		if (FFlyerFacts::bSymbol && !bClosed && FFlyerFacts::TierOnPath(I.Name, Path) == N) FFlyerFacts::Kite(P, A + FVector2f(144, Strip - 28.f), 24);
 		Spots.Add({ Id, A, Size, [this] { Buy(); } });
 		if (Spots.Is(Id)) { SubPath = Path; SubTier = N; }
 	}
 	if (bShut)
 	{
-		const FPainter Q = P.Group(At + FVector2f(350, 102), { 716, 40 }, 1.f, -1.2f);
+		const FPainter Q = P.Group(At + FVector2f(350, Half - 20.f), { 716, 40 }, 1.f, -1.2f);
 		Q.Fill({ -4, -4 }, { 724, 48 }, Ink); Q.Hazard({ 0, 0 }, { 716, 40 });
 		const FString S = FString::Printf(TEXT("Closed. %s is this tower's main path"), *PathName(I, 1 - Path));
 		const float SW = Measure(S, Font(EFont::ExtraBold, 27)).X;
@@ -2216,7 +2260,24 @@ void SRoundScreens::MouseMoved(FVector2f Pixels)
 
 void SRoundScreens::Click()
 {
-	if (Round && Round->IsPicking()) { if (!bMouse || bOver || !Loot.IsChoosing()) Loot.Act(*Round, Spots); return; }
+	if (Round && Round->IsPicking())
+	{
+		if (Loot.IsChoosing())
+		{
+			// What is under the pointer now, not what was there when it last moved: the click before may have hung up something else.
+			if (!Owner.IsValid()) return;
+			FVector2f Point = MousePx;
+			if (!bMouse)
+			{
+				double X, Y;
+				if (!Owner->GetMousePosition(X, Y)) return;
+				Point = FVector2f(float(X), float(Y));
+			}
+			if (!Spots.Hover(Point / FMath::Max(Owner->ViewScale(), .01f))) return;
+		}
+		Loot.Act(*Round, Spots);
+		return;
+	}
 	if (Now - SixAt < 60.0) { if (Now - SixAt > 1.0) SixAt = -100; return; }
 	if (OnGround()) { ChooseGround(); return; }
 	// Another place, while the card still waits for the last one

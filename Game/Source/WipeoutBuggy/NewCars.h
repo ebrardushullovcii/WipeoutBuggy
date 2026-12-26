@@ -58,8 +58,11 @@ struct FNewCars
 	/** How much of the way the swan follows a road that drops away under it. 0 is as it was: it stayed behind by what the road drops in two thirds of a second. */
 	static inline float FlyDownhill = 1.f;
 	static inline bool bSweep = true, bNormalOnesToo = true;
-	/** Favorite grounds also count for the cars that were there before. Off, because their driving is right as it is. */
-	static inline bool bOlderCars = false;
+	/** The five original cars get their terrain bonuses by default, too. */
+	static inline bool bOlderCars = true;
+	static bool UsesGround(FName Car) { return bOlderCars || Is(Car); }
+	static float GroundBonus(FName Car, FName Ground, bool bDrift);
+	static FString GroundText(FName Car);
 	/** For the F1 menu's lines: who has the rope, and what the ground is worth now. */
 	static FString Say(const ARoundGame* Round);
 	/** Beats the bag full, one bale rolls off to the right, and somebody bumps into the car from this side. */

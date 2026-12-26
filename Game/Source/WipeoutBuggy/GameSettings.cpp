@@ -75,6 +75,8 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 			{ "all", TEXT("Everything"), TEXT("All sound in the game."), 0, 100, 10, 100, TEXT("%") },
 			{ "music", TEXT("Music"), TEXT("The tunes, in the menus and in battle."), 0, 100, 10, 100, TEXT("%") },
 			{ "sfx", TEXT("Effects"), TEXT("Splashes, engines, quacks and wipeouts."), 0, 100, 10, 100, TEXT("%") },
+			{ "talk", TEXT("Your driver talks"), TEXT("A short shout at a boost, a big jump, a hard hit and the end. No words, but everybody has their own voice."), 0, 1, 1, 1, TEXT(""), OnOff },
+			{ "voice", TEXT("Your driver's voice"), TEXT("How loud your driver is. Effects turns it down as well."), 0, 100, 10, 100, TEXT("%") },
 			{ "bgs", TEXT("Sound in the background"), TEXT("Keep playing sound when you switch to another program."), 0, 1, 1, 0, TEXT(""), OnOff } } } };
 
 	for (const FSettingPage& P : All) for (const FSettingRow& R : P.Rows) Values.Add(R.Key, R.Default);
@@ -128,7 +130,7 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 				continue;
 			}
 			const FKey K{ FName(*S) };
-			if (K.IsValid() && !IsStick(K) && K.IsGamepadKey() == (p == 1)) Keys[a][p] = K;
+			if (K.IsValid() && !IsStick(K) && K.IsGamepadKey() == (p == 1) && !(InRace((EAct)a) && RaceButton(K))) Keys[a][p] = K;
 			else Unknown.Add({ a, p });
 		}
 	// An action that is newer than the file may find its key taken. Then it gets one that nobody uses.
@@ -306,6 +308,8 @@ void FGameSettings::Apply(UWorld* World)
 	Live.bLookFlipped = Num("camflip") != 0;
 	Live.Music = Num("music") / 100.f;
 	Live.Effects = Num("sfx") / 100.f;
+	Live.bTalk = Num("talk") != 0;
+	Live.Voice = Num("voice") / 100.f;
 	if (FSafeFile::IsTest()) return;
 	if (GEngine) GEngine->DisplayGamma = 2.2f * Num("bright") / 100.f;
 	FApp::SetUnfocusedVolumeMultiplier(Num("bgs") ? 1.f : 0.f);
@@ -355,6 +359,9 @@ EAct FGameSettings::Holder(const FKey& K, bool bPad) const
 void FGameSettings::Bind(EAct A, bool bPad, const FKey& K)
 {
 	const EAct Had = Holder(K, bPad);
+	// A swap must also leave the displaced action on a usable key.
+	if (A == EAct::Count) return;
+	if ((InRace(A) && RaceButton(K)) || (InRace(Had) && RaceButton(KeyOf(A, bPad)))) return;
 	const int32 p = bPad ? 1 : 0;
 	if (Had != EAct::Count && Had != A) Keys[(int32)Had][p] = Keys[(int32)A][p];
 	Keys[(int32)A][p] = K;

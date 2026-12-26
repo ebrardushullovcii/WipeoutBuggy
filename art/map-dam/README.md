@@ -128,6 +128,7 @@ Tested at 47, 60, 75, 76 and 95 km/h on the empty lake. 02, 03 and 06 are island
 
 - **The raised gates** are the landmark. They hang from posts on the bridges, high above every car.
 - **What is solid stays simple.** The plain shapes from the layout are still there, 2 to 10 cm under the painted ones. So the car drives exactly as tested.
+- **The boards of the four landing stages follow the ground** and show 4 cm of themselves, because surfers and cars stand on the ground below them ([before and after](renders/landing-stages-before-after.jpg)). Keep puddles and other flat things away from them, or the two flicker.
 - **Everything whose mesh is called `Drum • …`** (signs and lost things) stands on its own foot and flies away when the car hits it.
 - **Signs about the missing lake stand low,** so they're under water until it is missing.
 - **The old water line** is at Z 20.4 on every wall and post. Above it colors are clean, below it there are algae, mussels and starfish.

@@ -321,7 +321,7 @@ def build(lines, name, beside=Path()):
     state, one, seen_waves, plain = {}, {}, set(), False
     # First everything that other lines depend on.
     for no, key, value in lines:
-        if key in ("map", "difficulty", "waves", "car", "driver", "garage", "bring", "film", "moments", "seconds", "rounds", "seed", "fps", "frames", "loot", "checksum", "like the game's robot"):
+        if key in ("map", "difficulty", "waves", "car", "driver", "garage", "bring", "film", "moments", "seconds", "rounds", "seed", "fps", "frames", "loot", "reroll", "checksum", "like the game's robot"):
             one[key] = value
     race_ = {k: v for _, k, v in lines}
     if "race" in race_:
@@ -414,6 +414,10 @@ def build(lines, name, beside=Path()):
             raise Wrong("checksum must be 0 or above")
         if ck > 0:
             job["checksum"] = ck
+    if "reroll" in one:
+        if one["reroll"].lower() not in ("on", "off"):
+            raise Wrong(f"reroll can be on or off, not '{one['reroll']}'")
+        job["player"]["reroll"] = one["reroll"].lower() == "on"
     if "loot" in one:
         lv = one["loot"].lower()
         if lv in ("off", "no", "none", "0"):

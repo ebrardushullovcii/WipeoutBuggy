@@ -32,8 +32,11 @@
 #include "MapActors.h"
 #include "MergedTowers.h"
 #include "Misc/CommandLine.h"
+#include "Problems.h"
 #include "OneGame.h"
 #include "Profile.h"
+#include "Problems.h"
+#include "RaceController.h"
 #include "PropArt.h"
 #include "MenuScreens.h"
 #include "RoundController.h"
@@ -128,6 +131,28 @@ namespace
 		OutRound->TankHealth = OutRound->TankMax = 5000.f;
 		StepWorld(World, 0.1f);
 		return World;
+	}
+
+	static void TestDrivingMinute()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 1, "driving_minute");
+		if (!Round || !Car) return;
+		const auto Frame = [World](float Seconds) { FApp::Now_ += Seconds; FProblems::Tick(World, Seconds); };
+		Round->Mood = 0;
+		Round->bSettling = true;
+		const FString Before = FProblems::LastMinute();
+		Frame(.5f); Frame(.5f);
+		Round->bSettling = false;
+		Frame(.5f);
+		Expect(FProblems::LastMinute() == Before, "F3 counted loading time or the first frame after it");
+		Frame(.02f); Frame(.02f);
+		const FString Played = FProblems::LastMinute();
+		Expect(Played != Before, "F3 did not count frames while driving");
+		Round->Lose(false);
+		for (int32 i = 0; i < 65; ++i) Frame(1.f);
+		Expect(FProblems::LastMinute() == Played, "reading the result replaced the last minute of driving");
 	}
 
 	static std::string RepoRoot;
@@ -1297,18 +1322,15 @@ namespace
 		Expect(Sun->GetWorld() == World && Sun->FindSunComponent() == nullptr, "no sun: the test needs a level without a directional light");
 		const bool bKeptWas = FSunShadows::bKeepStill;
 		FSunShadows::bKeepStill = true;
-		// Applying goes over everything that casts a shadow and starts the wait for the next look-through at 0.75 s.
-		// A frame that applied leaves that wait one frame below 0.75 s, whatever it was before. The usual look-through leaves it at 0.75 s,
-		// and every other frame takes one frame off.
+		// Applying starts the wait for the next look for a sun at one second. Every other frame takes one frame off.
 		const float Frame = 1.f / 60.f;
 		const auto AppliesIn = [Sun, Frame](int32 Frames)
 		{
 			int32 N = 0;
 			for (int32 f = 0; f < Frames; ++f)
 			{
-				const float Was = Sun->RescanTimer;
 				Sun->Tick(Frame);
-				N += FMath::IsNearlyEqual(Sun->RescanTimer, 0.75f - Frame, 0.001f) && !FMath::IsNearlyEqual(Was, 0.75f, 0.001f);
+				N += FMath::IsNearlyEqual(Sun->SunLookWait, 1.f, 0.001f);
 			}
 			return N;
 		};
@@ -1477,6 +1499,15 @@ namespace
 		// X is neither yes nor back, and it is a button.
 		Menus->Press(EKeys::Gamepad_FaceButton_Left, false);
 		Expect(!Menus->bAsking && !Menus->IsOpen(), "gamepad gone: the message says any button, and X did nothing");
+
+		for (const FKey& Direction : { EKeys::Gamepad_DPad_Up, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_DPad_Left, EKeys::Gamepad_DPad_Right })
+		{
+			Menus->PauseGame(true);
+			Menus->Press(Direction, true);
+			Expect(Menus->bAsking, "gamepad gone: a held direction resumed play");
+			Menus->Press(Direction, false);
+			Expect(!Menus->bAsking && !Menus->IsOpen(), "gamepad gone: a D-pad press did not resume play");
+		}
 
 		// Every other question still wants a real answer.
 		Menus->PauseGame();
@@ -1763,6 +1794,44 @@ namespace
 
 	// ================================================================ forked runner
 
+	static void TestReportDuringRacePause()
+	{
+		const std::string Dir = FreshDir("race_report");
+		FHarnessFiles::Saved = Dir + "/saved/";
+		UWorld* World = FStage::Open(FString::Printf(TEXT("-RoundTest=idle -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str())), 1);
+		// Only the race controller and a viewport are needed. The risk tests share Coast, so supply the countdown directly.
+		ARaceController* PC = World->SpawnActor<ARaceController>();
+		World->Player_ = PC;
+		World->GameViewport_ = NewObject<UGameViewportClient>(World);
+		PC->SetPause(false);
+		const auto Report = [World]
+		{
+			FProblems::Press(World);
+			FProblems::Tick(World, .3f);
+			Expect(World->IsPaused(), "race report: F3 did not pause play");
+		};
+
+		Report();
+		PC->PauseForWindow(TEXT("lost the front"));
+		FProblems::Finish(World, false);
+		Expect(PC->IsStopped() && World->IsPaused(), "race report: the race ran behind its pause menu");
+		PC->Stop(false);
+
+		PC->Resume = 1.f;
+		PC->SetPause(true);
+		Report();
+		FProblems::Finish(World, false);
+		Expect(World->IsPaused(), "race report: finishing the report skipped the countdown");
+
+		Report();
+		PC->Resume = 0.f;
+		PC->SetPause(false);
+		FProblems::Tick(World, .1f);
+		Expect(World->IsPaused(), "race report: the countdown let the race run while typing");
+		FProblems::Finish(World, false);
+		Expect(!World->IsPaused(), "race report: the race stayed frozen after the countdown and report ended");
+	}
+
 	// ================================================================ a window that was away before the level began
 
 	/**
@@ -1771,6 +1840,25 @@ namespace
 	 */
 	static void TestWindowAwayBeforeTheLevel()
 	{
+		// What the game writes into its log while something runs. The PC's tests of Alt+Tab only have that.
+		const auto LogOf = [](const std::function<void()>& Do)
+		{
+			std::FILE* Into = std::tmpfile();
+			std::fflush(stderr);
+			const int Was = dup(2);
+			dup2(fileno(Into), 2);
+			const ELogVerbosity::Type Level = GLogLevel;
+			GLogLevel = ELogVerbosity::Display;
+			Do();
+			GLogLevel = Level;
+			std::fflush(stderr);
+			dup2(Was, 2); close(Was);
+			std::rewind(Into);
+			std::string Text; char Part[4096];
+			for (size_t N; (N = std::fread(Part, 1, sizeof Part, Into)) > 0;) Text.append(Part, N);
+			std::fclose(Into);
+			return Text;
+		};
 		const std::string Dir = FreshDir("window_away");
 		FHarnessFiles::Saved = Dir + "/saved/";
 		UWorld* World = FStage::Open(FString::Printf(TEXT("-RoundTest=idle -Waves=Normal -Seed=1 -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str())), 1);
@@ -1806,8 +1894,9 @@ namespace
 
 		// The window was gone before this round began, and no message about it ever comes.
 		FSlateApplication::bActive_ = false;
-		Start();
-		StepWorld(World, 0.5f);
+		const std::string Loading = LogOf([&] { Start(); StepWorld(World, 0.5f); });
+		const size_t Told = Loading.find("Round paused: the window was away while loading");
+		Expect(Told != std::string::npos && Loading.find("Round paused", Told + 1) == std::string::npos, "window away: the log has to say once why the round paused");
 		Expect(Menus->Current() == EMenu::Pause, "window away: the round started without anybody looking, and nothing paused it");
 		Expect(World->IsPaused(), "window away: the world keeps running behind the pause page");
 		const int32 WaveThen = Round->Wave();
@@ -1821,6 +1910,11 @@ namespace
 		Menus->Resume();
 		StepWorld(World, 0.5f);
 		Expect(!Menus->IsOpen() && !World->IsPaused(), "window away: the round doesn't go on after Keep driving");
+
+		// The window goes away in the middle of the round, which the game hears of. A second message on the pause page isn't another pause.
+		const std::string Front = LogOf([&] { PC->PauseForWindow(TEXT("lost the front")); PC->PauseForWindow(TEXT("lost the front")); });
+		const size_t Once = Front.find("Round paused: the window lost the front");
+		Expect(Menus->Current() == EMenu::Pause && Once != std::string::npos && Front.find("Round paused", Once + 1) == std::string::npos, "window away: the log has to say once that the window lost the front");
 	}
 
 
@@ -1917,6 +2011,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 	}
 
 	std::vector<FCase> Cases = {
+		{ "driving_minute", TestDrivingMinute },
 		{ "second_start_is_told", TestSecondStartIsTold },
 		{ "any_button_after_the_gamepad_was_gone", TestAnyButtonAfterTheGamepadWasGone },
 		{ "profile_rewards_and_unlocks", TestProfileRewardsAndUnlocks },
@@ -1943,6 +2038,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "boss_classic_clip_timed_attacks", TestClassicBossClipTimedAttacks },
 		{ "shared_height_cache_accuracy", TestSharedHeightCacheAccuracy },
 		{ "window_away_before_the_level", TestWindowAwayBeforeTheLevel },
+		{ "report_during_race_pause", TestReportDuringRacePause },
 		{ "key_moved_to_h_still_drives", TestKeyMovedToHStillDrives },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.

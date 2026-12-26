@@ -59,6 +59,8 @@ namespace BalancePage
 		Share(P, TEXT("How many surfers come, from the next wave on"), "MoreSurfers", ARoundGame::MoreSurfers);
 		Share(P, TEXT("Health of everyone who lands from now on"), "TougherSurfers", ARoundGame::TougherSurfers);
 		Share(P, TEXT("Health of the next boss"), "TougherBosses", ARoundGame::TougherBosses);
+		P.Number(TEXT("A harder end: everyone's health times this from the wave below on, bosses too (0: the difficulty's own number)"), TEXT("x"), "LateHealthTry", 0.25, 0, 10, 2, [] { return double(ARoundGame::LateHealthTry); }, [Me](double V) { ARoundGame::LateHealthTry = float(V); if (ARoundGame* R = Round(Me->World())) R->NumbersChanged(); }).Starts(0);
+		P.Number(TEXT("A harder end: from this wave on (0: the difficulty's own number)"), TEXT(""), "LateFromTry", 1, 0, 60, 0, [] { return double(ARoundGame::LateFromTry); }, [Me](double V) { ARoundGame::LateFromTry = FMath::RoundToInt(V); if (ARoundGame* R = Round(Me->World())) R->NumbersChanged(); }).Starts(0);
 		Share(P, TEXT("How hard towers hit"), "TowerPower", ARoundGame::TowerPower);
 		P.Number(TEXT("A full tank lasts at least this long, however many surfers are at it (0: no limit, bosses never wait)"), TEXT("s"), "TankLasts", 5, 0, 300, 0, [] { return double(ARoundGame::TankLasts()); }, [](double V) { ARoundGame::TankLastsFor = float(V); }).Starts(FGameData::Get().Rule("TankLastsAtLeast"));
 		P.Action(TEXT("Try the end of a map: 30 towers, 4 finished weapons and the last wave"), [Me] { EndOfMap(Round(Me->World())); }, [Me] { const ARoundGame* R = Round(Me->World()); return FString::Printf(TEXT("%d towers"), R ? R->AllTowers().Num() : 0); });

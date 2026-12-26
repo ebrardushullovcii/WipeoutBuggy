@@ -36,7 +36,7 @@ public:
 	static inline bool bTubOn = true, bFirsOn = true, bTollOn = true, bBoothSolid = true;
 	/** Off: they start for the first car, as planned. On: they wait for the player. */
 	static inline bool bWaitForPlayer = false;
-	static inline float TubSize = 1.f, FirSize = 1.f;
+	static inline float TubSize = 1.f, FirSize = 1.f, Loud = 1.f;
 	static inline int32 FirCount = 5;
 	/** A number from data/race_rules.csv, or what the menu made of it. */
 	static float Num(FName Name);

@@ -88,10 +88,10 @@ namespace NewCarLooks
 					{ "Flag_R", NAME_None, FVector(-1.0, -2.62, 1.19), { { Tube, Gold, FVector(0, 0, 20), FVector(3, 3, 40) }, { Cube, Violet, FVector(0, -15, 32), FVector(2, 30, 18) } } },
 					{ "Plant", NAME_None, FVector(.50, 2.80, 1.29), { { Tube, Orange, FVector(0, 0, 14), FVector(30, 30, 28) }, { Ball, Green, FVector(0, 0, 56), FVector(56, 56, 66) } } } }, Gold } } };
 		static const FPlain None{};
-		// The five that are at home somewhere and the two trucks came with their models, so one plain box is enough for whoever has no art at all.
+		// The five that are at home somewhere, the two trucks and the shopping cart came with their models, so one plain box is enough for whoever has no art at all.
 		static const FPlain Box{ { { Cube, Yellow, FVector(0, 0, 80), FVector(170, 320, 60) } }, {}, Steel };
 		const FPlain* P = All.Find(Car);
-		return P ? *P : FHomeCars::Is(Car) || FTrucks::Is(Car) ? Box : None;
+		return P ? *P : FHomeCars::Is(Car) || FTrucks::Is(Car) || Car == "ShoppingCart" ? Box : None;
 	}
 
 	static UStaticMesh* Load(const TCHAR* Folder, const FString& Name)
@@ -166,8 +166,10 @@ void FNewCarLooks::Wear(TSharedPtr<FNewCarLooks>& Mine, ABuggyPawn& Car)
 		for (const auto& R : (*Rests)->Values)
 		{
 			const FString Name(*R.Key);
-			// The pawn moves the wheels itself, and the axles, springs and links in the car's own list.
-			if (Name.StartsWith(TEXT("Wheel_")) || Name.StartsWith(TEXT("Caliper_")) || Model.Parts.ContainsByPredicate([&Name](const FCarPart& X) { return Name == X.Mesh; })) continue;
+			bool bHolder = false;
+			for (const TCHAR* X : Model.CaliperMesh) bHolder |= X && Name == X;
+			// The pawn moves the wheels itself, what holds them, and the axles, springs and links in the car's own list.
+			if (Name.StartsWith(TEXT("Wheel_")) || Name.StartsWith(TEXT("Caliper_")) || bHolder || Model.Parts.ContainsByPredicate([&Name](const FCarPart& X) { return Name == X.Mesh; })) continue;
 			const TSharedPtr<FJsonObject>& J = R.Value->AsObject();
 			const TArray<TSharedPtr<FJsonValue>>& At = J->GetArrayField(TEXT("at"));
 			FPart* P = L.Find(FName(*Name));

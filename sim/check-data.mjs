@@ -215,12 +215,8 @@ for (const b of table('boss_tips')) points('boss_tips', b, 'Name', bosses, 'the 
 for (const t of ['map_events', 'map_tricks', 'map_zones', 'wildlife', 'floating_things']) for (const r of table(t)) points(t, r, 'Map', mapNames, 'maps');
 const guardMaps = [...mapNames, ...trackNames];
 for (const g of table('map_guards')) points('map_guards', g, 'Map', guardMaps, 'maps or race_tracks');
-// Known pre-existing gap (docs/findings/tables-against-code.md): SaltRush_Cart sits on a race track, where AFinds never runs.
-const knownFindSpotMaps = new Set(['SaltRush_Cart']);
-for (const f of table('find_spots')) {
-  if (knownFindSpotMaps.has(f.Name) && !mapNames.includes(f.Map)) say(todo, at('find_spots', f), `Map "${f.Map}" isn't in maps (AFinds only runs on round maps, so this spot can never spawn).`, 'Move it to a round map in maps.csv, or load find_spots in races.');
-  else points('find_spots', f, 'Map', mapNames, 'maps');
-}
+// Races only know the shopping cart's wheel (RaceCartWheel.cpp). All other finds are in rounds.
+for (const f of table('find_spots')) points('find_spots', f, 'Map', f.Kind === 'CartWheel' ? guardMaps : mapNames, f.Kind === 'CartWheel' ? 'maps or race_tracks' : 'maps');
 for (const b of table('finale_bosses')) points('finale_bosses', b, 'Enemy', names('enemies'), 'enemies');
 for (const t of ['finale_cars', 'duck_places']) for (const r of table(t)) points(t, r, 'Name', carAndSecretNames, 'cars or secret_cars');
 for (const t of ['race_belts', 'race_places']) for (const r of table(t)) points(t, r, 'Track', trackNames, 'race_tracks');
@@ -492,12 +488,15 @@ else {
 // ---------------------------------------------------------------- sounds
 
 const soundFile = path.join(ART, 'sound/sounds.csv'), soundRows = text(soundFile).trim().split('\n').slice(1).map((l, i) => { const c = [...l.replace('\r', '').matchAll(/("(?:[^"]|"")*"|[^,]*)(?:,|$)/g)].map(m => m[1].replace(/^"|"$/g, '').replaceAll('""', '"')); return {Name: c[0], Folder: c[1], Versions: Number(c[2]), Group: c[10], Use: c[11] ?? '', VersionPer: c[13] ?? '', place: `art/sound/sounds.csv line ${i + 2}, ${c[0]}`}; }), sound = new Map(soundRows.map(s => [s.Name, s]));
+// GitHub's check has the table without the 3,900 WAV files.
+const hasSounds = fs.existsSync(path.join(ART, 'sound/effects'));
+if (soundRows.length && !hasSounds) skipped.push('the sound files, because art/sound/effects isn\'t there');
 if (!soundRows.length) skipped.push('sounds, because art/sound/sounds.csv isn\'t there');
 else {
   const listed = new Set();
-  for (const s of soundRows) { const all = Array.from({length: Math.max(1, s.Versions || 1)}, (_, i) => `${s.Name}${s.Versions > 1 ? `_${two(i + 1)}` : ''}.wav`), gone = all.filter(f => !fs.existsSync(path.join(ART, 'sound', s.Folder, f))); all.forEach(f => listed.add(`${s.Folder}/${f}`));
+  for (const s of soundRows) if (hasSounds) { const all = Array.from({length: Math.max(1, s.Versions || 1)}, (_, i) => `${s.Name}${s.Versions > 1 ? `_${two(i + 1)}` : ''}.wav`), gone = all.filter(f => !fs.existsSync(path.join(ART, 'sound', s.Folder, f))); all.forEach(f => listed.add(`${s.Folder}/${f}`));
     need(!gone.length, s.place, `Files missing in art/sound/${s.Folder}: ${some(gone)}.`, 'Make them, or correct Versions.'); }
-  for (const folder of new Set(soundRows.map(s => s.Folder))) for (const f of files(path.join(ART, 'sound', folder), '.wav')) need(listed.has(`${folder}/${f}`), `art/sound/${folder}/${f}`, 'sounds.csv doesn\'t list this file, so the game never plays it.', 'Add it to sounds.csv, or raise Versions.');
+  if (hasSounds) for (const folder of new Set(soundRows.map(s => s.Folder))) for (const f of files(path.join(ART, 'sound', folder), '.wav')) need(listed.has(`${folder}/${f}`), `art/sound/${folder}/${f}`, 'sounds.csv doesn\'t list this file, so the game never plays it.', 'Add it to sounds.csv, or raise Versions.');
   // Sounds with one version per driver, car and so on need exactly as many versions as there are rows.
   for (const s of soundRows) for (const [per, n, t] of [['by driver', table('drivers').length, 'drivers'], ['by car', table('cars').length, 'cars'], ['by difficulty', table('difficulties').length, 'difficulties'], ['by part', 4, 'parts']]) if (s.VersionPer === per && s.Versions !== n) say(s.Versions > n ? mistakes : todo, s.place, `It has ${s.Versions} versions, but there are ${n} ${t}.`, 'It needs one for each.');
   // "Shark pack: one shark jumps" belongs to the weapon Shark pack. A short form like "Duck army" counts for Rubber duck army.

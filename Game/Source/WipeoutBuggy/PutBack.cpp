@@ -32,11 +32,34 @@ bool PutBack::Floor(const UWorld& World, const FVector& Where, float Deep, float
 	return true;
 }
 
+float PutBack::FTroubles::Away(const FVector& Here, float Now)
+{
+	if (Further <= 0.f) return 0.f;
+	int32 Oldest = 0;
+	for (int32 i = 0; i < Num; ++i)
+	{
+		FOne& P = Places[i];
+		if (Now - P.Time < 600.f && FVector::Dist(P.Where, Here) < SamePlace * 100.f)
+		{
+			// The place stays where it was first seen, so a car that gets stuck a little farther on each time doesn't walk away with it.
+			P.Time = Now;
+			++P.Times;
+			return FMath::Min(P.Times, 3) * Further * 100.f;
+		}
+		if (P.Time < Places[Oldest].Time) Oldest = i;
+	}
+	FOne& New = Num < UE_ARRAY_COUNT(Places) ? Places[Num++] : Places[Oldest];
+	New = { Here, Now, 0 };
+	return 0.f;
+}
+
 namespace PutBackLines
 {
 	// On the page about driving, after its own lines.
 	static FTunePageMaker Page(TEXT("Driving"), 16, [](FTunePage& P, UTunePanel&)
 	{
 		P.Number(TEXT("Put back under a bridge only with this much room above the roof"), TEXT("cm"), "PutBackRoom", 10, 0, 200, 0, [] { return double(PutBack::Room); }, [](double V) { PutBack::Room = float(V); }).Starts(30).EveryCar();
+		P.Number(TEXT("Stuck at the same place again: put the car back this much farther away each time, 0 for never"), TEXT("m"), "PutBackFurther", 5, 0, 100, 0, [] { return double(PutBack::Further); }, [](double V) { PutBack::Further = float(V); }).Starts(25).EveryCar();
+		P.Number(TEXT("How near to the last time counts as stuck at the same place"), TEXT("m"), "PutBackSamePlace", 1, 2, 40, 0, [] { return double(PutBack::SamePlace); }, [](double V) { PutBack::SamePlace = float(V); }).Starts(10).EveryCar();
 	});
 }
