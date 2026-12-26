@@ -19,4 +19,25 @@ namespace PutBack
 	 * the highest one, or a lower one that is nearer to Where's height and has room above it for a car CarHigh cm tall.
 	 */
 	bool Floor(const UWorld& World, const FVector& Where, float Deep, float CarHigh, const FCollisionQueryParams& Q, FVector& Point, FVector& Up);
+
+	/** Metres. A car that is put back for being stuck or lying around this near to a place where that happened before is at the same place again. A line on the F1 page about driving. */
+	inline float SamePlace = 10.f;
+	/** Metres further away for each time it happened there before, three times at most. Zero puts the car back as if it were the first time. A line on the F1 page about driving. */
+	inline float Further = 25.f;
+
+	/**
+	 * The places one car was put back from because it was stuck or lay around. The good spot from a moment ago is only a few metres from such a place
+	 * and often leads straight back into it, so the next time there the car has to land farther away.
+	 */
+	struct FTroubles
+	{
+		/** Notes that the car is put back from Here, at Now seconds. Returns how far from Here it has to land, in cm: zero the first time at this place. */
+		float Away(const FVector& Here, float Now);
+
+	private:
+		struct FOne { FVector Where = FVector::ZeroVector; float Time = 0.f; int32 Times = 0; };
+		/** The newest eight. A place counts for ten minutes after the last time there. */
+		FOne Places[8];
+		int32 Num = 0;
+	};
 }

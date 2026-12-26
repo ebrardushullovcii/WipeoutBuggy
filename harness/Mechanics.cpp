@@ -28,6 +28,7 @@
 #include "RoundSave.h"
 #include "RouteFinder.h"
 #include "TankGuards.h"
+#include "MapActors.h"
 #include "TowerActor.h"
 #include <cmath>
 #include <cstdio>
@@ -1048,6 +1049,91 @@ namespace
 		Expect(Maps > 0, "Tank: no map found");
 	}
 
+	// ================================================================ Stuck at the same place again (PutBack.h, ABuggyPawn::Recover)
+
+	/**
+	 * A car that is put back for being stuck lands on the good spot from a moment ago. That spot is a few metres from the trouble and often leads straight back into it:
+	 * on 24 December a robot's car on the Dam stood still 48 times in one gap during a single wave. So the second time at the same place the car lands farther away,
+	 * by 25 m for each time before and by 75 m at most, on an older good spot or on the closest marked one that is far enough. The test sets 15 m, which fits its short drive. Water and the R key don't count as stuck, and another place starts anew.
+	 */
+	static void TestStuckAgainLandsFartherAway()
+	{
+		if (!FStage::LoadMap(MapsFolder, "Coast")) { Expect(false, "Stuck again: no Coast map"); return; }
+		const std::string Dir = "/tmp/wb-mech-" + std::to_string(getpid()) + "-stuck";
+		FHarnessFiles::Saved = Dir + "/saved/";
+		UWorld* W = FStage::Open(FString::Printf(TEXT("-RoundTest=idle -Waves=Normal -Difficulty=Medium -Seed=7 -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str())), 7);
+		ARoundGame* Round = FindRound(W); ABuggyPawn* Car = Round ? Round->Car() : nullptr;
+		const TActorIterator<ADriveMap> MapIt(W); const ADriveMap* Map = MapIt ? *MapIt : nullptr;
+		Expect(Car && Map, "Stuck again: no round, no car or no map");
+		if (!Car || !Map) return;
+		Round->bEndlessHealth = true; // nobody plays this round, and it must not end while the car is tried
+		const float FurtherWas = PutBack::Further, SameWas = PutBack::SamePlace;
+		PutBack::Further = 15.f; PutBack::SamePlace = 6.f;
+
+		constexpr float Dt = 1.f / 120.f;
+		const FVector Begin = Map->Start.GetLocation(), Ahead = Map->Start.GetRotation().GetForwardVector().GetSafeNormal2D();
+		int32 OwnTroubles = 0;
+		// Drives the same stretch from the start at 7 m/s, which leaves a good spot every 3 m, and is then put back from its end for this reason. Returns how far from there it landed, in metres.
+		const auto Visit = [&](const TCHAR* Why, float Seconds, FVector& Here, FVector& Landed)
+		{
+			Round->Crowd()->Clear(); // surfers would push the car about
+			for (int32 i = 0; i < int32(3.5f / Dt) && !FStage::bQuit; ++i) { Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); W->Step(Dt); } // put back twice within 5 seconds is a rule of its own
+			Car->PlaceAt(Begin, Ahead, 6.f);
+			const int32 Before = Car->Recoveries;
+			for (int32 i = 0; i < int32(Seconds / Dt) && !FStage::bQuit; ++i) { FBuggyInput Gas; Gas.Throttle = Car->GetState().Velocity.Size() < 700.f ? 0.6f : 0.f; Car->bAutoDrive = true; Car->AutoInput = Gas; W->Step(Dt); }
+			OwnTroubles += Car->Recoveries - Before; // the stretch has to be free, or the game's own put-backs would count as visits
+			Here = Car->GetActorLocation();
+			Car->Recover(Why);
+			Landed = Car->GetActorLocation();
+			return float(FVector::Dist(Here, Landed) / 100.);
+		};
+		// The closest marked spot that is this far from a place, or the farthest when none is.
+		const auto Marked = [&](const FVector& Here, double Away)
+		{
+			const FTransform* Best = nullptr; const FTransform* Farthest = nullptr; double Near = TNumericLimits<double>::Max(), Far = -1.;
+			for (const FTransform& T : Map->Recovery)
+			{
+				const double D = FVector::Dist(T.GetLocation(), Here);
+				if (D > Far) { Far = D; Farthest = &T; }
+				if (D < Near && D >= Away) { Near = D; Best = &T; }
+			}
+			return Best ? Best->GetLocation() : Farthest ? Farthest->GetLocation() : Map->Start.GetLocation();
+		};
+
+		FVector Here, Landed, First;
+		const float D1 = Visit(TEXT("stuck"), 4.f, First, Landed);
+		ExpectText(D1 > 2.f && D1 < 15.f, FString::Printf(TEXT("Stuck again: the first time the car should land on the good spot from a moment ago, and it landed %.1f m away"), D1));
+		const float D2 = Visit(TEXT("stuck"), 4.f, Here, Landed);
+		ExpectText(FVector::Dist(Here, First) < 500., FString::Printf(TEXT("Stuck again: the same drive ended %.1f m from where it ended before"), FVector::Dist(Here, First) / 100.));
+		ExpectText(D2 >= 14.f, FString::Printf(TEXT("Stuck again: the second time at the same place the car has to land 15 m away, and it landed %.1f m away (the first time %.1f m)"), D2, D1));
+		const float D3 = Visit(TEXT("stuck"), 4.f, Here, Landed);
+		ExpectText(D3 >= 29.f, FString::Printf(TEXT("Stuck again: the third time at the same place the car has to land 30 m away, and it landed %.1f m away"), D3));
+		const float D4 = Visit(TEXT("on its roof"), 4.f, Here, Landed);
+		ExpectText(D4 >= 44.f, FString::Printf(TEXT("Stuck again: the fourth time at the same place the car has to land 45 m away, and it landed %.1f m away"), D4));
+		// The drive is 28 m long and leaves no good spot 45 m back, so this is the closest marked spot that is far enough, and not a closer one.
+		const FVector Spot = Marked(Here, 4500.);
+		ExpectText(FVector::Dist2D(Landed, Spot) < 300., FString::Printf(TEXT("Stuck again: the fourth time the car should land on the marked spot at %s, and it landed at %s"), *Spot.ToString(), *Landed.ToString()));
+		const float D5 = Visit(TEXT("stuck"), 4.f, Here, Landed);
+		ExpectText(D5 >= 44.f && D5 < D4 + 1.f, FString::Printf(TEXT("Stuck again: three times the distance is the most. The fifth time the car landed %.1f m away, and the fourth time %.1f m"), D5, D4));
+
+		// Water and the R key are no trap: the car lands on the good spot from a moment ago, however often.
+		for (const TCHAR* Why : { TEXT("deep water"), TEXT("asked"), TEXT("deep water") })
+		{
+			const float D = Visit(Why, 4.f, Here, Landed);
+			ExpectText(D > 2.f && D < 15.f, FString::Printf(TEXT("Stuck again: put back for '%s' the car should land on the good spot from a moment ago, and it landed %.1f m away"), Why, D));
+		}
+		// Another place, here 2 seconds up the same stretch, starts anew.
+		const float Other = Visit(TEXT("stuck"), 2.f, Here, Landed);
+		ExpectText(FVector::Dist(Here, First) > PutBack::SamePlace * 100., FString::Printf(TEXT("Stuck again: the short drive ended only %.1f m from the long one's end, so it's no other place"), FVector::Dist(Here, First) / 100.));
+		ExpectText(Other > 2.f && Other < 15.f, FString::Printf(TEXT("Stuck again: the first time at another place the car should land on the good spot from a moment ago, and it landed %.1f m away"), Other));
+		// With the F1 line at zero it is as it was before 26 December.
+		PutBack::Further = 0.f;
+		const float Off = Visit(TEXT("stuck"), 4.f, Here, Landed);
+		ExpectText(Off > 2.f && Off < 15.f, FString::Printf(TEXT("Stuck again: with 0 m on the F1 line the car should land on the good spot from a moment ago, and it landed %.1f m away"), Off));
+		ExpectText(OwnTroubles == 0, FString::Printf(TEXT("Stuck again: the game itself put the car back %d times on the stretch from the start, so the visits don't count what they should"), OwnTroubles));
+		PutBack::Further = FurtherWas; PutBack::SamePlace = SameWas;
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -1119,6 +1205,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "ground_stops_from_its_face_only", TestGroundStopsFromItsFaceOnly },
 		{ "every_map_stops_the_right_way", TestEveryMapStopsTheRightWay },
 		{ "tank_walls_hold_cars", TestTankWallsHoldCars },
+		{ "stuck_again_lands_farther_away", TestStuckAgainLandsFartherAway },
 		{ "crowd_second_jobs_apart", TestCrowdSecondJobsApart },
 	};
 

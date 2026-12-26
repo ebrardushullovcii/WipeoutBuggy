@@ -623,6 +623,10 @@ void ABuggyPawn::Recover(const TCHAR* Why)
 	const bool bAgain = Now - LastRecovery < 5.f;
 	LastRecovery = Now;
 	Safe.RemoveAll([this](const FSafeSpot& S) { return S.Where.Z - Shape->HullHeight < AMovingWater::DryZ; }); // the water may have come up since
+	// Stuck at the same place again: the good spot from a moment ago leads straight back into it, so the car lands farther away each time.
+	const bool bCaught = !FCString::Strcmp(Why, TEXT("stuck")) || !FCString::Strcmp(Why, TEXT("on its roof"));
+	const double Away = bCaught ? Caught.Away(GetActorLocation(), Now) : 0.;
+	if (Away > 0.) Safe.RemoveAll([&](const FSafeSpot& S) { return FVector::Dist(S.Where, GetActorLocation()) < Away; });
 	if (Safe.Num() && !bAgain)
 	{
 		const FSafeSpot Spot = Safe.Pop();
@@ -630,11 +634,17 @@ void ABuggyPawn::Recover(const TCHAR* Why)
 	}
 	else if (Map)
 	{
-		// Nothing good nearby, or that spot didn't help: use the closest marked one.
+		// Nothing good nearby, or that spot didn't help: use the closest marked one. After being stuck here before, the closest that is far enough away, or else the farthest there is.
 		const FTransform* Best = &Map->Start;
-		double Near = Map->Recovery.IsEmpty() ? 0 : TNumericLimits<double>::Max();
+		const FTransform* Farthest = nullptr;
+		double Near = Map->Recovery.IsEmpty() ? 0 : TNumericLimits<double>::Max(), Far = -1.;
 		for (const FTransform& T : Map->Recovery)
-			if (const double D = FVector::DistSquared(T.GetLocation(), GetActorLocation()); D < Near) { Near = D; Best = &T; }
+		{
+			const double D = FVector::DistSquared(T.GetLocation(), GetActorLocation());
+			if (D > Far) { Far = D; Farthest = &T; }
+			if (D < Near && D >= Away * Away) { Near = D; Best = &T; }
+		}
+		if (Farthest && Near == TNumericLimits<double>::Max()) Best = Farthest;
 		Safe.Reset();
 		PlaceAt(Best->GetLocation(), Best->GetRotation().GetForwardVector());
 	}
