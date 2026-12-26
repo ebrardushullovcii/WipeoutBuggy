@@ -1,5 +1,6 @@
 // The pages before a round: map, driver and car, towers, and the garage. See MenuScreens.h.
 #include "MenuScreens.h"
+#include "NewCars.h"
 #include "BuildRules.h"
 #include "FirstHour.h"
 #include "FlyerFacts.h"
@@ -86,15 +87,14 @@ namespace
 		const FDataRow* R = FGameData::Get().Table("car_extras").Find(Car);
 		if (!R || R->Name("Trick").IsNone()) return Out;
 		for (const TCHAR C : R->Name("Trick").ToString()) { if (Out.Trick.Len() && FChar::IsUpper(C)) { Out.Trick += TEXT(' '); Out.Trick += FChar::ToLower(C); } else Out.Trick += C; }
-		Out.What = R->Text("TrickWhat"); Out.Ground = R->Text("GroundWhat"); Out.Towers = R->Text("TowerWhat");
+		Out.What = R->Text("TrickWhat"); Out.Ground = FNewCars::GroundText(Car); Out.Towers = R->Text("TowerWhat");
 		return Out;
 	}
 
-	/** "Tricks and drifts on grass fill more boost" is a lot to read on a small line, so the picking page says "More boost on grass". The book has the whole sentence. */
+	/** Keep the action in the short line too. Some cars only earn extra boost on landings or drifts. */
 	FString GroundInShort(const FString& Sentence)
 	{
-		const int32 To = Sentence.Find(TEXT(" fill"), ESearchCase::CaseSensitive), From = To > 0 ? Sentence.Left(To).Find(TEXT(" on "), ESearchCase::CaseSensitive, ESearchDir::FromEnd) : INDEX_NONE;
-		return From > 0 ? TEXT("More boost") + Sentence.Mid(From, To - From) : Sentence;
+		return Sentence.Replace(TEXT(" fill a lot more boost"), TEXT(" give extra boost"));
 	}
 
 	/** Where the lines from the four signs end on each car, in the order of PartCards. */
@@ -815,8 +815,9 @@ void SMenuScreens::GaragePage(FPainter& P)
 		const float Room = PartCards[1].At.X - PartCards[0].At.X - 424 - 60;
 		const float Px = FMath::Min(56.f, 56.f * Room / FMath::Max(Measure(K.Title, Font(EFont::Sign, 56)).X, 1.f));
 		P.Text(K.Title, { W * .5f, 104 }, EFont::Sign, Px, Mustard, EAlign::Center, 6, 5);
-		const FString Trick = WordsOfCar(K.Name).Trick;
-		if (!Trick.IsEmpty()) P.Text(TEXT("Trick: ") + Trick, { W * .5f, 192 }, EFont::ExtraBold, 30, Cream, EAlign::Center, 4);
+		const FCarWords Details = WordsOfCar(K.Name);
+		if (!Details.Trick.IsEmpty()) P.Text(TEXT("Trick: ") + Details.Trick, { W * .5f, 192 }, EFont::ExtraBold, 30, Cream, EAlign::Center, 4);
+		if (!Details.Ground.IsEmpty()) Fitted(P, Details.Ground, { W * .5f, 234 }, Room, EFont::ExtraBold, 26, Mustard, EAlign::Center);
 	}
 	for (const FPartCard& C : PartCards)
 	{
