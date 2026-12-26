@@ -57,7 +57,9 @@ enum class ESurferClip : uint8 { Run, Idle, Attack, Hit, Slide, GetUp, Ride, Wip
 	// Fighting over Nana's Handbag, from art/road-items
 	Tug,
 	// What the other merged towers do to everybody with a surfer's body. Speed Trap, Snow Globe, Car Wash and Free Samples use the moves from Caught to LickFree for them too
-	SlushCaught, SlushStuck, Hugged, Charged, Clinging, LightWalk, LightFly, LightZap, BallThrow, Dunked, FlumeRide, FlumeOut, LookUp, Copycat, Jackpot, Num };
+	SlushCaught, SlushStuck, Hugged, Charged, Clinging, LightWalk, LightFly, LightZap, BallThrow, Dunked, FlumeRide, FlumeOut, LookUp, Copycat, Jackpot,
+	// Popsicle in endless: frozen into a giant ice pop, from art/endless/ice-pop. The crowd draws the pop around him while one of these plays
+	IcePopFreeze, IcePop, IcePopBump, Num };
 /** In Show a boss stands still and plays one move for the player. Smash is everybody's hit at the car, whatever the move looks like. */
 enum class EBossAct : uint8 { Arrive, None, DoorsOpen, Unload, DoorsClose, Warn, Charge, Shield, Smash, Show,
 	// The kite captain: to another road, and down to the ground and up again. FBossMoves::IsDown counts on this order.
@@ -226,6 +228,8 @@ struct FSurfer
 	FVector Kick = FVector::ZeroVector;
 	/** Small things they wear for a moment, by bit: see OnSurfer in CarEffects.h. */
 	uint8 Wears = 0;
+	/** The flavour of the giant ice pop he is frozen into, 0 to 2. Endless picks it, so two pops side by side differ. */
+	uint8 Pop = 0;
 	/** Sandwiches and hard hats, by bit: see SmallCrowd in SmallSurprises.h. */
 	uint8 Props = 0;
 	bool bSwinging = false;
@@ -403,6 +407,13 @@ public:
 	/** Where a hat sits on this one right now, in the space of its model. The scale is how big the hat has to be. False if it has no place for one. */
 	bool Hat(const FSurfer& S, FTransform& Out) const;
 	/** Whether this one's model knows a move, without anything standing in for it. */
+	/** F1: the real ice pop, or the bar of ice from before it. And its flavour: 0 for each surfer's own, or 1 to 3. */
+	static inline bool bIcePop = true;
+	static inline int32 PopFlavor = 0;
+	bool HasIcePop() const { return bIcePop && PopSuits[0][0].Mesh && PopSuits[1][0].Mesh && PopSuits[2][0].Mesh; }
+	static bool PopPose(ESurferClip Clip) { return Clip >= ESurferClip::IcePopFreeze && Clip <= ESurferClip::IcePopBump; }
+	static int32 FlavorOf(int32 Own) { return PopFlavor > 0 ? (PopFlavor - 1) % 3 : FMath::Abs(Own) % 3; }
+	static bool InIcePop(const FSurfer& S) { return S.Clip >= ESurferClip::IcePopFreeze && S.Clip <= ESurferClip::IcePopBump && S.Kind == 0; }
 	bool Has(const FSurfer& S, ESurferClip Clip) const { return Kind(S).Clips[(int32)Clip].bReal; }
 	/** For the merged towers, from art/big-enemy-moves/moves.json: how big a small snow globe has to be to fit around this one, and how far it stands from a small cone and from Big Phony, in metres. */
 	struct FAtTowers { float Globe = 1.f, Cone = 0.f, Phony = 0.f, /** From The Big Hunk while they wrestle. 0 for whoever can't. */ Wrestle = 0.f; };
@@ -693,6 +704,8 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> ExtraShadowPools;
 	/** The beach ball that surfers get stuffed into. It follows the same bones. */
 	FInstancePool Suit;
+	/** The giant ice pop of Popsicle in its three flavours, near and far. On the same bones too. */
+	FInstancePool PopSuits[3][2];
 	/** Wet socks, notes and spines from the car's effects, on the same bones as well. */
 	FInstancePool WornBits[5];
 	/** A sandwich, a bitten one and a hard hat, each in three levels of detail. */

@@ -62,7 +62,8 @@ namespace
 		TEXT("Dash"), TEXT("Crash"), TEXT("Take_Off"), TEXT("Dive"), TEXT("Pop"), TEXT("Big_Wave"), TEXT("Drop"), TEXT("Tantrum"),
 		TEXT("Surfer_Tug|Attack|Idle"),
 		TEXT("Surfer_SlushCaught"), TEXT("Surfer_SlushStuck"), TEXT("Surfer_Hugged"), TEXT("Surfer_Charged"), TEXT("Surfer_Cling"), TEXT("Surfer_LightWalk"), TEXT("Surfer_LightFly"), TEXT("Surfer_LightZap"),
-		TEXT("Surfer_BallThrow"), TEXT("Surfer_Dunked"), TEXT("Surfer_FlumeRide"), TEXT("Surfer_FlumeOut"), TEXT("Surfer_Look"), TEXT("Surfer_Copycat"), TEXT("Surfer_Jackpot") };
+		TEXT("Surfer_BallThrow"), TEXT("Surfer_Dunked"), TEXT("Surfer_FlumeRide"), TEXT("Surfer_FlumeOut"), TEXT("Surfer_Look"), TEXT("Surfer_Copycat"), TEXT("Surfer_Jackpot"),
+		TEXT("Surfer_IcePop_Freeze"), TEXT("Surfer_IcePop"), TEXT("Surfer_IcePop_Bump") };
 	static_assert(UE_ARRAY_COUNT(ClipNames) == (int32)ESurferClip::Num, "Every ESurferClip needs its names in the art here, in the same order.");
 	struct FWays { const TCHAR* Kind; float Lands, Wide, Kick, Lasts, Stride = 0.f, Breaks = 0.f, Stand = 0.f; };
 	const FWays Ways[] = { { TEXT("SmallSurfer"), 0.4f, 0.75f, 1.f, 1.5f }, { TEXT("TowerBreaker"), 0.8f, 1.6f, 0.6f, 1.25f }, { TEXT("CarHunter"), 0.4f, 2.4f, 0.45f, 2.2f }, { TEXT("KiteSurfer"), 0.533f, 2.8f, 0.4f, 2.1f }, { TEXT("CrowdCarrier"), 0.667f, 2.6f, 0.f, 2.1f },
@@ -102,6 +103,7 @@ void ACrowd::ForEachCrowdPool(TFunctionRef<void(FInstancePool&)> Fn)
 	for (FKind& KindItem : Kinds) for (FInstancePool& KitPool : KindItem.Kit) Fn(KitPool);
 	for (FKind& KindItem : Kinds) Fn(KindItem.Shade);
 	Fn(Suit);
+	for (auto& Flavor : PopSuits) for (FInstancePool& P : Flavor) Fn(P);
 	for (FInstancePool& WornPool : WornBits) Fn(WornPool);
 	for (auto& Three : PropBits) for (FInstancePool& PropPool : Three) Fn(PropPool);
 	Newer.Dress.ForEachPool(Fn);
@@ -162,6 +164,7 @@ void ACrowd::BeginCrowdDrawPools()
 		for (FKind& K : Kinds) for (FInstancePool& P : K.Kit) P.Begin();
 		for (FKind& K : Kinds) K.Shade.Begin();
 		Suit.Begin();
+		for (auto& Flavor : PopSuits) for (FInstancePool& P : Flavor) P.Begin();
 		for (FInstancePool& P : WornBits) P.Begin();
 		for (auto& Three : PropBits) for (FInstancePool& P : Three) P.Begin();
 		Newer.Dress.Begin();
@@ -197,6 +200,7 @@ void ACrowd::EndCrowdDrawPools()
 		for (FKind& K : Kinds) for (FInstancePool& P : K.Kit) P.End();
 		for (FKind& K : Kinds) K.Shade.End();
 		Suit.End();
+		for (auto& Flavor : PopSuits) for (FInstancePool& P : Flavor) P.End();
 		for (FInstancePool& P : WornBits) P.End();
 		for (auto& Three : PropBits) for (FInstancePool& P : Three) P.End();
 		Newer.Dress.End();
@@ -402,6 +406,17 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 		Suit.Mesh->BoundsScale = 2.5f;
 		Meshes.Add(Suit.Mesh);
 	}
+	// The giant ice pop. Without its files Popsicle shows the bar of ice from before.
+	const TCHAR* PopNames[] = { TEXT("Tropical"), TEXT("Melon"), TEXT("Lagoon") };
+	for (int32 i = 0; i < 3; ++i) for (int32 Far = 0; Far < 2; ++Far)
+		if (UStaticMesh* M = LoadCrowdMesh(FString::Printf(TEXT("Pop_%s%s"), PopNames[i], Far ? TEXT("_Far") : TEXT(""))))
+		{
+			PopSuits[i][Far].Mesh = FInstancePool::Make(this, M, 9, !Far && !bTrimExtraShadows, !Far);
+			if (!Far) TrackExtraShadow(PopSuits[i][Far].Mesh);
+			PopSuits[i][Far].Mesh->SetWorldPositionOffsetDisableDistance(0);
+			PopSuits[i][Far].Mesh->BoundsScale = 2.5f;
+			Meshes.Add(PopSuits[i][Far].Mesh);
+		}
 	const TCHAR* WornNames[] = { TEXT("Socks"), TEXT("Note1"), TEXT("Note2"), TEXT("Note3"), TEXT("Spines") };
 	for (int32 i = 0; i < UE_ARRAY_COUNT(WornNames); ++i)
 		if (UStaticMesh* M = LoadCrowdMesh(FString::Printf(TEXT("Worn_%s"), WornNames[i])))
@@ -1164,7 +1179,7 @@ void ACrowd::Move(FSurfer& S, float Dt, const FVector2f* PrecomputedAway)
 	if (S.Info->bBoss && Now < S.StaggerUntil) { S.ClipRate = 0.f; return; }
 	if (Fresh.Knows(S)) { if (Fresh.Move(S, Dt)) return; }
 	else if (S.Info->bBoss && S.Kind && MoveBoss(S, Dt)) return;
-	if (Now < S.StopUntil) { if (!Stiff(S)) Play(S, S.StopClip); else S.ClipRate = 0.f; return; }
+	if (Now < S.StopUntil) { if (!Stiff(S) || PopPose(S.StopClip)) Play(S, S.StopClip); else S.ClipRate = 0.f; return; }
 
 	const bool bLow = S.Info->bFlies && !InAir(S);
 	if (S.Info->bFlies) S.Lift = FMath::FInterpTo(S.Lift, bLow ? 0.f : Special.FliesAt(S, FlyHeight(S)) + 35.f * FMath::Sin(Now * 1.3 + S.Look * 20.f), Dt, bLow ? 7.f : 1.8f);
@@ -1940,7 +1955,7 @@ void ACrowd::Draw(float Dt)
 		if (bNoBoss && S.Info->bBoss) continue;
 		if (!bStill)
 		{
-			S.ClipTime += Dt * (Stiff(S) ? 0.f : S.ClipRate);
+			S.ClipTime += Dt * (Stiff(S) && !InIcePop(S) ? 0.f : S.ClipRate);
 			S.LastClipTime += Dt;
 			S.ClipBlend = FMath::Min(S.ClipBlend + Dt * 7.f, 1.f);
 		}
@@ -2034,6 +2049,7 @@ void ACrowd::Draw(float Dt)
 		Pools[L].Add(Tf, Was, { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
 		if (bShadowStandIns && L < 3) K.Shade.Add(Tf, { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
 		if (!bNoGear && S.Clip == ESurferClip::Stuffed && S.Kind == 0) Suit.Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
+		if (!bNoGear && bIcePop && InIcePop(S)) { FInstancePool& Pop = PopSuits[FlavorOf(S.Pop)][L > 0 && PopSuits[FlavorOf(S.Pop)][1].Mesh ? 1 : 0]; if (Pop.Mesh) Pop.Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, S.Flash, 0.f, 0.f, S.Look, Fade }); }
 		if (!bNoGear && S.Wears && S.Kind == 0) for (int32 i = 0; i < UE_ARRAY_COUNT(WornBits); ++i) if (S.Wears & 1 << i) WornBits[i].Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, 0.f, 0.f, 0.f, S.Look, Fade });
 		if (!bNoGear && S.Props && S.Kind == 0) for (int32 i = 0; i < 3; ++i) if (S.Props & SmallCrowd::Sandwich << i)
 		{

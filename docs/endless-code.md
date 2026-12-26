@@ -49,7 +49,7 @@ The swap screen hears its keys by itself, before the game does, so `InputKey` st
 ### By hand, not in the patch
 
 - **Once it runs,** take "Not hooked in yet" out of the line "Endless" in [how-to-run.md](how-to-run.md).
-- **The real ice pop.** Until its model is in the game, Popsicle shows a round bar of colored ice on a stick, made of simple shapes. When the suit and its clips from [art/endless/ice-pop](../art/endless/ice-pop/README.md) are baked in, add its clip to `ESurferClip`, put it where `Begin` in `EndlessReactions.cpp` says `S->StopClip = ESurferClip::Idle;`, and take the three `Beam` lines for Popsicle out of `DrawShow`. The flying pieces already show up by themselves once `IcePopBits_Tropical`, `_Melon` and `_Lagoon` are in `props.json`.
+- **The real ice pop.** It's in since 26 December: `bake_reactions.py` bakes the suit and its three clips from [art/endless/ice-pop](../art/endless/ice-pop/README.md), `ACrowd` draws the pop around every surfer who plays one of them, and `EndlessReactions.cpp` picks the clip. Without the baked files, and for every enemy without a surfer's skeleton, Popsicle still shows the round bar of ice made of simple shapes. The flying pieces show up by themselves once `IcePopBits_Tropical`, `_Melon` and `_Lagoon` are in `props.json`.
 - **Merged towers.** Merging adds its 1,500 XP to one of the two halves with `AddWorth`. Selling that half gives them back. Each half still counts what it cost itself.
 - **Building anywhere.** Moving a tower only offers the empty squares, because that's all the game knows today. When towers can stand nearly anywhere, let `AEndless::Move` and the page "Towers" use the same check as building.
 - **New weapons and towers** need a line in `data/leaves.csv`. Without one they work as usual and just never start a reaction.
@@ -60,7 +60,7 @@ The swap screen hears its keys by itself, before the game does, so `InputKey` st
 
 **Reactions.** Every hit leaves its state on the surfer for 4 seconds. When a different one arrives, `Touched` plans the reaction, and `Advance` plays it once everybody has moved and fired. A reaction's own damage leaves no state, so one can't start the next forever. Each kind works once per surfer. Bosses take the smaller damage and everybody around them still gets the splash, but the boss just walks on.
 
-**Two long paths.** The tower shows the shape of the path that finished first, with a gold crown. The crown grows and turns once both are at tier 6.
+**Two long paths.** The tower shows the shape of the path that finished first, with a gold crown. The crown grows and turns once both are at tier 6. Since 26 December it's the model from [art/endless/gold-crown](../art/endless/gold-crown/README.md), at the place its `places.json` gives for that tower and path, copied into `EndlessReactions.cpp`. It lands when the tower gets it, and it's smaller until both paths are at tier 6. Without the baked model the crown of light stays.
 
 ## Test it
 

@@ -130,7 +130,8 @@ void FPropArt::Setup(AActor* InOwner, const TCHAR* File)
 		FString Pkg;
 		if (!Entry.Value.Mesh.Split(TEXT("."), &Pkg, nullptr)) Pkg = Entry.Value.Mesh;
 		// A race gets only the pieces that a race can show. See RaceArt.h.
-		if (FPackageName::DoesPackageExist(Pkg) && RaceArt::Brings(Owner->GetWorld(), File, Entry.Key)) Paths.Add(FSoftObjectPath(Entry.Value.Mesh));
+		Entry.Value.bPackaged = FPackageName::DoesPackageExist(Pkg);
+		if (Entry.Value.bPackaged && RaceArt::Brings(Owner->GetWorld(), File, Entry.Key)) Paths.Add(FSoftObjectPath(Entry.Value.Mesh));
 	}
 	// A round asks for the pieces that it can show, once it knows its map and car. See RoundArt.h.
 	if (Paths.IsEmpty()) return;
