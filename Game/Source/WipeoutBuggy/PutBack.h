@@ -3,6 +3,8 @@
 #include "CoreMinimal.h"
 
 class UWorld;
+class UPrimitiveComponent;
+struct FCarModel;
 struct FCollisionQueryParams;
 
 /**
@@ -18,10 +20,10 @@ namespace PutBack
 	 * Looks down from 2.5 m above Where to Deep cm below it. False when nothing is there. Otherwise Point and Up are the floor to stand on:
 	 * the highest one, or a lower one that is nearer to Where's height and has room above it for a car CarHigh cm tall.
 	 */
-	bool Floor(const UWorld& World, const FVector& Where, float Deep, float CarHigh, const FCollisionQueryParams& Q, FVector& Point, FVector& Up);
+	bool Floor(const UWorld& World, const FVector& Where, float Deep, float CarHigh, const FCollisionQueryParams& Q, FVector& Point, FVector& Up, int32* QueriesLeft = nullptr);
 
 	/**
-	 * Metres of open ground a car needs before it where it is put back after being stuck or lying around. The last good spot is often 2 to 6 m before the rail
+	 * Metres of open ground a car needs before it where it is put back after first getting stuck. The last good spot is often 2 to 6 m before the rail
 	 * or the rocks that caught the car, and the car faces them, so it drove straight back in. Zero takes the last good spot whatever stands before it.
 	 * A line on the F1 page about driving.
 	 */
@@ -29,27 +31,24 @@ namespace PutBack
 	/** How far back along the way the car came the game looks for such a spot, in metres. */
 	inline constexpr float Back = 24.f;
 
-	/** The part of a car that bumps into things, in cm: half of its box, and how high the box's middle floats over the ground. */
-	struct FBody
+	enum class ERoom { Unsafe, Short, Open };
+
+	/** One budget shared by the latest spot, its way back and all older spots. */
+	struct FSearch
 	{
-		FVector Half = FVector::ZeroVector;
-		float High = 0.f;
+		FSearch(const UWorld& InWorld, const FCarModel& InCar, const FCollisionQueryParams& Params);
+
+		/** Check Where, then up to Far metres behind it. Changes Where only on success. A short spot is safe to land on as a last resort. */
+		ERoom Find(FVector& Where, const FVector& Heading, float Metres, float Far, TFunctionRef<bool(const FVector&)> Good);
+
+		int32 Left = 192;
+
+	private:
+		const UWorld& World;
+		const FCarModel& Car;
+		const FCollisionQueryParams& Q;
+		TArray<const UPrimitiveComponent*> Walls;
 	};
-
-	/**
-	 * Whether a car that stands at Where and faces Heading has Metres of open ground before it: the floor doesn't rise like a wall, and nothing stands there
-	 * that the car's body would bump into, such as a rail, a rock or a house. A drop counts as open, since cars drive off ledges all the time.
-	 * Where is the car's own place, so its body's middle. Invisible walls for cars aren't seen: they are smooth and catch nobody.
-	 */
-	bool Open(const UWorld& World, const FVector& Where, const FVector& Heading, float Metres, const FBody& Car, const FCollisionQueryParams& Q);
-
-	/**
-	 * Goes back from Where against Heading, the way the car came, in steps of 2 m and at most Far metres, and stops at the first place where a car can stand
-	 * with Metres of open ground before it. Spot is the car's place there. False when the way back ends at a wall or a ledge first, or no place has that much room.
-	 * Good says whether a place may be used at all, for what only the car knows, like water and the map's edge.
-	 */
-	bool Behind(const UWorld& World, const FVector& Where, const FVector& Heading, float Metres, float Far, const FBody& Car, const FCollisionQueryParams& Q,
-		TFunctionRef<bool(const FVector&)> Good, FVector& Spot);
 
 	/** Metres. A car that is put back for being stuck or lying around this near to a place where that happened before is at the same place again. A line on the F1 page about driving. */
 	inline float SamePlace = 10.f;

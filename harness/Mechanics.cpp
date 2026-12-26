@@ -1945,8 +1945,12 @@ namespace
 		Round->bEndlessHealth = true;
 		ExpectText(PutBack::Ahead > 0.f, TEXT("Open ground: the F1 line for it no longer starts above zero"));
 		constexpr float Dt = 1.f / 120.f;
-		const PutBack::FBody Body{ Car->Model().Hull, Car->Model().HullHeight };
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(OpenGroundTest), true, Car);
+		const auto Open = [&](FVector At, const FVector& Heading, float Metres)
+		{
+			PutBack::FSearch Search(*W, Car->Model(), Q);
+			return Search.Find(At, Heading, Metres, 0.f, [](const FVector&) { return true; }) == PutBack::ERoom::Open;
+		};
 		// A side of a town house with a free run of 20 m up to its wall: open for 12 m from the start, and not for 22.
 		FVector Begin = FVector::ZeroVector, Way = FVector::ZeroVector; FString Kind;
 		for (TActorIterator<AStaticMeshActor> It(W); It && Way.IsZero(); ++It)
@@ -1959,12 +1963,22 @@ namespace
 				const double Half = FMath::Abs(Dir.X) > 0.5 ? House.GetExtent().X : House.GetExtent().Y;
 				FVector From = Mid - Dir * (Half + 2000.), Ground, Up;
 				if (!PutBack::Floor(*W, FVector(From.X, From.Y, House.Min.Z + 400.), 1500.f, 200.f, Q, Ground, Up) || Up.Z < .95) continue;
-				From = Ground + FVector(0, 0, Body.High);
-				if (PutBack::Open(*W, From, Dir, 12.f, Body, Q) && !PutBack::Open(*W, From, Dir, 22.f, Body, Q)) { Begin = From; Way = Dir; Kind = Name; break; }
+				From = Ground + FVector(0, 0, Car->Model().HullHeight);
+				if (Open(From, Dir, 12.f) && !Open(From, Dir, 22.f)) { Begin = From; Way = Dir; Kind = Name; break; }
 			}
 		}
 		ExpectText(!Way.IsZero(), TEXT("Open ground: no town house on the Coast has a free run of 20 m up to one of its walls, so this test shows nothing"));
 		if (Way.IsZero()) return;
+		// No skipping an unsafe metre to get to a clear spot beyond it. A missing floor is no landing either.
+		PutBack::FSearch Search(*W, Car->Model(), Q);
+		FVector Check = Begin;
+		const auto Strip = [&](const FVector& P) { return FMath::Abs(FVector::Dist2D(P, Begin) - 100.) > 20.; };
+		ExpectText(Search.Find(Check, Way, 7.f, 24.f, Strip) == PutBack::ERoom::Short && Check == Begin, TEXT("Open ground: crossed a blocked metre"));
+		Check = Begin + FVector(0, 0, 100000);
+		ExpectText(Search.Find(Check, Way, 7.f, 24.f, Strip) == PutBack::ERoom::Unsafe, TEXT("Open ground: no floor counted as safe"));
+		Search.Left = 1;
+		Check = Begin;
+		ExpectText(Search.Find(Check, Way, 7.f, 24.f, Strip) == PutBack::ERoom::Unsafe && Search.Left == 0, TEXT("Open ground: used an incomplete floor search or exceeded the budget"));
 		const float FurtherWas = PutBack::Further, AheadWas = PutBack::Ahead;
 		PutBack::Further = 0.f; // each visit counts as the first at this place
 		int32 OwnTroubles = 0;
@@ -1996,18 +2010,32 @@ namespace
 		const bool bWall = Visit(Stuck, Landed, Faces);
 		const float Short = FVector::Dist2D(Stuck, Landed) / 100.;
 		ExpectText(bWall, FString::Printf(TEXT("Open ground: the car never came to stand at the wall of %s, so this test shows nothing"), *Kind));
-		ExpectText(Short > 1.5f && Short < 7.f && !PutBack::Open(*W, Landed, Faces, AheadWas, Body, Q),
-			FString::Printf(TEXT("Open ground: with 0 m on the F1 line the car should land on the good spot from a moment ago with the wall of %s before it, and it landed %.1f m away, open ground ahead: %s"), *Kind, Short, PutBack::Open(*W, Landed, Faces, AheadWas, Body, Q) ? TEXT("yes") : TEXT("no")));
+		ExpectText(Short > 1.5f && Short < 7.f && !Open(Landed, Faces, AheadWas),
+			FString::Printf(TEXT("Open ground: with 0 m on the F1 line the car should land on the good spot from a moment ago with the wall of %s before it, and it landed %.1f m away, open ground ahead: %s"), *Kind, Short, Open(Landed, Faces, AheadWas) ? TEXT("yes") : TEXT("no")));
 		PutBack::Ahead = AheadWas;
+		const FVector Close = Landed, Forward = Faces;
 		FVector Again;
 		const bool bWallAgain = Visit(Again, Landed, Faces);
 		const float Long = FVector::Dist2D(Again, Landed) / 100.;
 		std::fprintf(stderr, "Open ground: at the wall of %s the car lands %.1f m back as it was, and %.1f m back with %.0f m of open ground ahead\n", TCHAR_TO_UTF8(*Kind), Short, Long, AheadWas);
 		ExpectText(bWallAgain && FVector::Dist2D(Again, Stuck) < 300., FString::Printf(TEXT("Open ground: the same drive ended %.1f m from where it ended before"), FVector::Dist2D(Again, Stuck) / 100.));
-		ExpectText(PutBack::Open(*W, Landed, Faces, AheadWas, Body, Q), FString::Printf(TEXT("Open ground: the car landed %.1f m from the wall of %s and still has no %.0f m of open ground before it"), Long, *Kind, AheadWas));
+		ExpectText(Open(Landed, Faces, AheadWas), FString::Printf(TEXT("Open ground: the car landed %.1f m from the wall of %s and still has no %.0f m of open ground before it"), Long, *Kind, AheadWas));
 		ExpectText(Long > Short && Long < Short + AheadWas + 3.f, FString::Printf(TEXT("Open ground: the car should land only as much farther back as it needs, and it landed %.1f m back against %.1f m before"), Long, Short));
 		ExpectText(FVector::DotProduct(Faces.GetSafeNormal2D(), Way) > .9, TEXT("Open ground: the car no longer faces the way it drove"));
 		ExpectText(OwnTroubles == 0, FString::Printf(TEXT("Open ground: the game itself put the car back %d times on the way to the wall, so the visits don't show what they should"), OwnTroubles));
+		// All of these must take the short spot, even with a wall directly ahead and the F1 line on.
+		for (const TCHAR* Why : { TEXT("asked"), TEXT("deep water"), TEXT("on its roof"), TEXT("stuck") })
+		{
+			Car->PlaceAt(Begin, Way, 0.f);
+			Car->Safe.Reset();
+			Car->Safe.Add({ Close, Forward, -100.f });
+			Car->LastRecovery = -100.f;
+			Car->Caught = PutBack::FTroubles();
+			PutBack::Further = 1.f;
+			if (!FCString::Strcmp(Why, TEXT("stuck"))) Car->Caught.Away(Car->GetActorLocation(), W->GetTimeSeconds());
+			Car->Recover(Why);
+			ExpectText(FVector::Dist2D(Car->GetActorLocation(), Close) < 80., FString::Printf(TEXT("Open ground: the search changed a '%s' recovery"), Why));
+		}
 		PutBack::Further = FurtherWas;
 	}
 

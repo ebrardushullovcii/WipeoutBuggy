@@ -63,6 +63,9 @@ public:
 	/** Degrees the picture leans in a race through a leaning ship, see RaceLean.h. A race has no map trick. */
 	static inline float RaceLeans = 0.f;
 
+	/** Hazards the car's collision queries cannot see when looking for open ground. Positions and radius in cm. */
+	virtual bool CanPutBack(const FVector& At, float Radius) const { return true; }
+
 	// ---- what a map fills in
 	/** Once, when the level opens. The round and its crowd are there. */
 	virtual void Begin() {}

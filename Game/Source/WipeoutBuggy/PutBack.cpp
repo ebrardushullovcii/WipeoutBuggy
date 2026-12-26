@@ -1,9 +1,16 @@
 #include "PutBack.h"
+#include "CarModels.h"
+#include "Components/PrimitiveComponent.h"
+#include "CreekGuards.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
+#include "MapGuards.h"
+#include "TankGuards.h"
+#include "TownGuards.h"
 #include "TuneMenu.h"
 #include "TunePanel.h"
 
-bool PutBack::Floor(const UWorld& World, const FVector& Where, float Deep, float CarHigh, const FCollisionQueryParams& Q, FVector& Point, FVector& Up)
+bool PutBack::Floor(const UWorld& World, const FVector& Where, float Deep, float CarHigh, const FCollisionQueryParams& Q, FVector& Point, FVector& Up, int32* QueriesLeft)
 {
 	// Every floor on the way down. The game's ground stops a ray only from above, so the next ray can start just below the last floor.
 	struct FOne { FVector Point, Up; };
@@ -13,6 +20,11 @@ bool PutBack::Floor(const UWorld& World, const FVector& Where, float Deep, float
 	FVector From = Where + FVector(0, 0, 250);
 	for (int32 Try = 0; Try < 8 && Num < 6 && From.Z > End.Z + 1.; ++Try)
 	{
+		if (QueriesLeft)
+		{
+			if (*QueriesLeft <= 0) return false; // never choose between floors on an incomplete trace
+			--*QueriesLeft;
+		}
 		FHitResult Hit;
 		if (!World.LineTraceSingleByChannel(Hit, From, End, ECC_Vehicle, Q)) break;
 		if (Hit.bStartPenetrating) { From.Z -= 50.; continue; } // inside a solid block: look again farther down
@@ -32,64 +44,107 @@ bool PutBack::Floor(const UWorld& World, const FVector& Where, float Deep, float
 	return true;
 }
 
+#if !defined(WB_HARNESS)
 namespace
 {
-	// Rises of the floor in cm per metre that count as a wall, and how far under a car the floor is still looked for.
-	constexpr float Step = 80.f, Under = 300.f;
-	// What the body bumps into is looked for from this far above the ground, in cm, so a kerb or a bump of the ground itself is no wall.
+	// Like the trap test, check physics-only walls directly. Limit the lookup to the four guard classes.
+	template<class T>
+	void GuardWalls(const UWorld& World, TArray<const UPrimitiveComponent*>& Walls)
+	{
+		for (TActorIterator<T> It(&World); It; ++It)
+			for (UActorComponent* Part : It->GetComponents())
+				if (const UPrimitiveComponent* C = Cast<UPrimitiveComponent>(Part))
+					if (C->GetCollisionEnabled() == ECollisionEnabled::PhysicsOnly && C->GetCollisionResponseToChannel(ECC_Vehicle) == ECR_Block) Walls.Add(C);
+	}
+}
+#endif
+
+PutBack::FSearch::FSearch(const UWorld& InWorld, const FCarModel& InCar, const FCollisionQueryParams& Params)
+	: World(InWorld), Car(InCar), Q(Params)
+{
+#if !defined(WB_HARNESS)
+	GuardWalls<AMapGuards>(World, Walls);
+	GuardWalls<ATownGuards>(World, Walls);
+	GuardWalls<ACreekGuards>(World, Walls);
+	GuardWalls<ATankGuards>(World, Walls);
+#endif
+}
+
+PutBack::ERoom PutBack::FSearch::Find(FVector& Where, const FVector& Heading, float Metres, float Far, TFunctionRef<bool(const FVector&)> Good)
+{
+	const FVector Flat = Heading.GetSafeNormal2D(), Lift(0, 0, Car.HullHeight);
+	if (Flat.IsZero() || Left <= 0) return ERoom::Unsafe;
+	// Use PlaceAt's floor choice and cover the whole car above kerb height, including the roof.
+	const float Height = Car.HullHeight + Car.Roof.Z + Car.RoofSize.X;
 	constexpr float Kerb = 40.f;
-
-	/** The floor under a car at Where, and whether the car's body has room over it. Ground is the floor's point. */
-	bool Stands(const UWorld& World, const FVector& Where, const FVector& Flat, const PutBack::FBody& Car, const FCollisionQueryParams& Q, FVector& Ground, FVector& Up, bool& bFloor)
+	const float Top = Height + 14.f;
+	const FVector Half(Car.Hull.X, Car.Hull.Y, (Top - Kerb) * .5);
+	const auto Clear = [&](const FVector& At, FVector& Ground, FVector& Up)
 	{
-		bFloor = PutBack::Floor(World, Where, Under + Car.High, Car.High + Car.Half.Z, Q, Ground, Up);
-		if (!bFloor) return false;
-		if (Up.Z < .5) return false; // a face, not a floor
-		// A box as wide as the body and a little shorter, from above the kerbs to the body's top. The places looked at are a metre apart, so nothing between them is left out.
-		const float Top = Car.High + Car.Half.Z + 14.f;
-		const FVector Half(Car.Half.X * .6, Car.Half.Y, (Top - Kerb) * .5);
+		if (!Floor(World, At, 20000.f, Height, Q, Ground, Up, &Left)) return false;
+		if (Up.Z < .5 || FMath::Abs(Ground.Z + Car.HullHeight - At.Z) > 80. || !Good(Ground + Lift)) return false;
+		const FVector Mid = Ground + Up * ((Top + Kerb) * .5);
 		const FQuat Turn = FRotationMatrix::MakeFromZX(Up, Flat).ToQuat();
-		return !World.OverlapBlockingTestByChannel(Ground + Up * ((Top + Kerb) * .5), Turn, ECC_Vehicle, FCollisionShape::MakeBox(Half), Q);
-	}
-}
-
-bool PutBack::Open(const UWorld& World, const FVector& Where, const FVector& Heading, float Metres, const FBody& Car, const FCollisionQueryParams& Q)
-{
-	const FVector Flat = Heading.GetSafeNormal2D();
-	FVector Last, Up;
-	bool bFloor = false;
-	if (!Stands(World, Where, Flat, Car, Q, Last, Up, bFloor)) return false;
-	for (float Done = 0.f; Done < Metres; Done += 1.f)
+		const FCollisionShape Box = FCollisionShape::MakeBox(Half);
+		if (Left <= 0) return false;
+		--Left;
+		if (World.OverlapBlockingTestByChannel(Mid, Turn, ECC_Vehicle, Box, Q)) return false;
+#if !defined(WB_HARNESS)
+		for (const UPrimitiveComponent* Wall : Walls)
+			if (Wall->Bounds.GetBox().ComputeSquaredDistanceToPoint(Mid) <= Half.SizeSquared())
+			{
+				if (Left <= 0) return false;
+				--Left;
+				if (Wall->OverlapComponent(Mid, Turn, Box)) return false;
+			}
+#endif
+		return true;
+	};
+	// A centre ray can stand on the last inch of a cliff. Check the wheels on the same plane before landing.
+	const auto Supported = [&](const FVector& Ground, const FVector& Up)
 	{
-		FVector Ground;
-		if (!Stands(World, Last + Flat * 100. + FVector(0, 0, Car.High), Flat, Car, Q, Ground, Up, bFloor)) return !bFloor; // no floor is a drop, and that is open
-		if (Ground.Z - Last.Z > Step) return false;
-		Last = Ground;
-	}
-	return true;
-}
-
-bool PutBack::Behind(const UWorld& World, const FVector& Where, const FVector& Heading, float Metres, float Far, const FBody& Car, const FCollisionQueryParams& Q,
-	TFunctionRef<bool(const FVector&)> Good, FVector& Spot)
-{
-	const FVector Flat = Heading.GetSafeNormal2D(), Lift(0, 0, Car.High);
-	FVector Last, Up;
-	if (!Floor(World, Where, Under + Car.High, Car.High + Car.Half.Z, Q, Last, Up)) return false;
-	for (float Gone = 2.f; Gone <= Far; Gone += 2.f)
-	{
-		FVector Ground;
-		if (!Floor(World, Last - Flat * 200. + Lift, Under + Car.High, Car.High + Car.Half.Z, Q, Ground, Up)) return false;
-		// The car didn't come up a ledge or through a wall. Past either, a place can be open and still be the wrong side of a house.
-		FHitResult Hit;
-		if (FMath::Abs(Ground.Z - Last.Z) > 2. * Step || World.LineTraceSingleByChannel(Hit, Last + Lift, Ground + Lift, ECC_Vehicle, Q)) return false;
-		Last = Ground;
-		if (Up.Z > .88 && Good(Ground + Lift) && Open(World, Ground + Lift, Heading, Metres, Car, Q))
+		if (Up.Z <= .88) return false;
+		const FQuat Turn = FRotationMatrix::MakeFromZX(Up, Flat).ToQuat();
+		for (const FVector& Wheel : Car.Wheels)
 		{
-			Spot = Ground + Lift;
-			return true;
+			if (Left <= 0) return false;
+			--Left;
+			const FVector Foot = Ground + Turn.RotateVector(FVector(Wheel.X, Wheel.Y, 0));
+			FHitResult Hit;
+			if (!World.LineTraceSingleByChannel(Hit, Foot + Up * 40., Foot - Up * 60., ECC_Vehicle, Q) || Hit.bStartPenetrating || Hit.ImpactNormal.Z < .5) return false;
+		}
+		return true;
+	};
+
+	FVector Start, Up;
+	if (!Clear(Where, Start, Up)) return ERoom::Unsafe;
+	const bool bSafe = Supported(Start, Up);
+	FVector Last = Start;
+	int32 AheadFree = 0;
+	while (AheadFree < Metres)
+	{
+		FVector Ground;
+		if (!Clear(Last + Flat * 100. + Lift, Ground, Up)) break;
+		Last = Ground;
+		++AheadFree;
+	}
+	if (bSafe && AheadFree >= Metres) return ERoom::Open;
+
+	// Each clear metre behind extends the same uninterrupted run. Never cross a blocked or missing metre.
+	Last = Start;
+	for (int32 Gone = 1; Gone <= Far && Left > 0; ++Gone)
+	{
+		FVector Ground;
+		const FVector At = Last - Flat * 100. + Lift;
+		if (!Clear(At, Ground, Up)) break;
+		Last = Ground;
+		if (Gone % 2 == 0 && Gone + AheadFree >= Metres && Supported(Ground, Up))
+		{
+			Where = At; // PlaceAt must repeat this exact floor query
+			return ERoom::Open;
 		}
 	}
-	return false;
+	return bSafe ? ERoom::Short : ERoom::Unsafe;
 }
 
 float PutBack::FTroubles::Away(const FVector& Here, float Now)

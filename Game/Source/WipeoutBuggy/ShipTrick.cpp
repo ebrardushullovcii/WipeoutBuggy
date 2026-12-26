@@ -35,6 +35,15 @@ public:
 	/** Degrees right now. Above zero port is the low side, which is -Y in the game. */
 	float Angle = 0.f;
 
+	virtual bool CanPutBack(const FVector& At, float Radius) const override
+	{
+		// The deck stays level in world space. Keep the entire car inside the bounce rail, including at gaps.
+		const double X = At.X * .01, Margin = (260. + Radius) * .01;
+		if (FMath::Abs(At.Y) * .01 + Margin >= FMath::Min(ShipTrick::HalfWidth(X - Margin), ShipTrick::HalfWidth(X + Margin))) return false;
+		const float IceReach = ShipTrick::CubeSize * 50.f + Radius;
+		return !bCube || FMath::Abs(At.X - CubeAt.X) > IceReach || FMath::Abs(At.Y - CubeAt.Y) > IceReach;
+	}
+
 	virtual void Begin() override
 	{
 		// More points towards bow and stern, where the outline turns.
