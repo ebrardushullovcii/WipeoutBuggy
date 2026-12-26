@@ -19,6 +19,11 @@ public:
 
 	/** The next three dolphins jump at once. */
 	void JumpNow() { DolphinClock = (FMath::FloorToInt(DolphinClock / LeapEvery) + 1) * LeapEvery; }
+	/** Where pelican i really is right now, on its place or in the air. */
+	FVector PelicanAt(int32 i) const { return !Pelicans.IsValidIndex(i) ? FVector::ZeroVector : Pelicans[i].Air < 0.f ? OnGround(Pelicans[i].At) : Flight(Pelicans[i], Pelicans[i].Air); }
+	bool IsPelicanFree(int32 i) const { return Pelicans.IsValidIndex(i) && IsFree(Pelicans[i].At, 0.f); }
+	/** All of the ship's company and animals are loaded. The game fetches them over many pictures. */
+	bool IsLoaded() const { for (const FName N : { FName("Penguin"), FName("Pelican"), FName("Dolphin"), FName("Quartet"), FName("Buffet") }) if (!Shows(N)) return false; return true; }
 	FVector DolphinAt() const { return Swims(1, .5f); }
 	int32 Jumping() const { int32 N = 0; for (int32 i = 0; i < Dolphins; ++i) N += Leap(i, DolphinClock) >= 0.f; return N; }
 
@@ -144,11 +149,11 @@ protected:
 		if (Shows(Pelican)) for (FPelican& P : Pelicans)
 		{
 			if (!Near(P.At, 24000.f)) continue;
-			if (P.Air < 0.f) { Art().Put(Pelican, FTransform(FPropArt::Facing(P.Yaw), OnGround(P.At), FVector(1.5)), "Pelican_Idle", P.Clock, &P.Memo); continue; }
+			if (P.Air < 0.f) { Art().Put(Pelican, FTransform(FPropArt::Facing(P.Yaw), OnGround(P.At), FVector(PelicanSize)), "Pelican_Idle", P.Clock, &P.Memo); continue; }
 			const FVector Now_ = Flight(P, P.Air), Soon = Flight(P, FMath::Min(P.Air + .01f, 1.f)), Way = P.Air < .985f ? Soon - Now_ : Now_ - Flight(P, P.Air - .01f);
 			const FRotator R = Way.Rotation();
 			const bool bBeats = P.Air < .35f || P.Air > .9f;
-			Art().Put(Pelican, FTransform(FRotator(FMath::Clamp(R.Pitch, -30., 30.), R.Yaw, 18.f * P.Turn).Quaternion() * FPropArt::Facing(0.f), Now_, FVector(1.5)), bBeats ? "Pelican_Fly" : "Pelican_Glide", P.Clock, &P.Memo);
+			Art().Put(Pelican, FTransform(FRotator(FMath::Clamp(R.Pitch, -30., 30.), R.Yaw, 18.f * P.Turn).Quaternion() * FPropArt::Facing(0.f), Now_, FVector(PelicanSize)), bBeats ? "Pelican_Fly" : "Pelican_Glide", P.Clock, &P.Memo);
 		}
 		if (ShowDolphins.On() && Shows(Dolphin)) for (int32 i = 0; i < Dolphins; ++i)
 		{
@@ -166,6 +171,8 @@ private:
 	struct FPenguin { FVector2f Home, At, To, Vel = FVector2f::ZeroVector; float Reach = 0.f, Yaw = 0.f, Clock = 0.f, Left = 0.f; EMood Mood = EMood::Stands; FPropMemo Memo; };
 	/** Air: 0 to 1 on a round trip, below 0 on its place. Way: where it flies first. */
 	struct FPelican { FVector2f At; float Yaw = 0.f, Clock = 0.f, Rest = 0.f, Air = -1.f, Turn = 1.f, Way = 0.f; FPropMemo Memo; };
+	/** Big enough to be seen from the car on the road beside them. */
+	static constexpr float PelicanSize = 2.2f;
 	static constexpr float FlightSeconds = 16.f, LeapSeconds = 3.4f, LeapEvery = 12.f;
 	static constexpr int32 Dolphins = 6;
 
@@ -189,7 +196,7 @@ private:
 		const FVector2D Out(FMath::Cos(W), FMath::Sin(W));
 		const FVector2D Off = Out * 3800. - Out.GetRotated(FMath::RadiansToDegrees(A)) * 3800.;
 		const double Up = FMath::SmoothStep(0., .3, (double)K) * FMath::SmoothStep(0., .3, 1. - K);
-		return FVector(P.At.X + Off.X, P.At.Y + Off.Y, High(P.At) + 1900. * Up);
+		return FVector(P.At.X + Off.X, P.At.Y + Off.Y, High(P.At) + 1300. * Up);
 	}
 
 	/** How far dolphin i is on its leap, or below 0 while it's under water. Three on each side, one shortly after the other. */

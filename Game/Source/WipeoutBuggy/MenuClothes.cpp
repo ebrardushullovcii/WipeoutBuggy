@@ -8,6 +8,7 @@
 #include "MenuTest.h"
 #include "RoundController.h"
 #include "RoundGame.h"
+#include "MapTables.h"
 
 void AMenuTest::FillClothes()
 {
@@ -64,8 +65,9 @@ void AMenuTest::FillClothes()
 		} });
 		Stops.Add({ N + TEXT("_coast"), 2.f, [] { FCrowdClothes::Set(false); }, nullptr });
 	};
+	// A leaning deck would slide whoever stands still out of the picture, so the cruise ship stays level here.
 	Stops = { { TEXT("start"), 1.5f, [this] { Menu->Pick.Map = Round->MapName(); Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
-		{ TEXT("wave"), .5f, [this] { Round->bEndlessHealth = true; Round->Arms()->Load.Clear(); Round->Arms()->Refresh(); Round->StartWave(); Round->SkipQueue(); }, nullptr, false } };
+		{ TEXT("wave"), .5f, [this] { if (FMapNumber* Lean = FMapTables::Number("Ship", "Lean")) Lean->Value = 0.; Round->bEndlessHealth = true; Round->Arms()->Load.Clear(); Round->Arms()->Refresh(); Round->StartWave(); Round->SkipQueue(); }, nullptr, false } };
 	// The first picture has to wait until the engine has made its materials.
 	Stops.Add({ TEXT("warm_up"), 12.f, Row({ { "Surfer", 0 } }, 150.f, 800.f, 110.f), nullptr, false });
 	Both(TEXT("surfers"), Row({ { "Surfer", 0 }, { "Surfer", 1 }, { "Surfer", 2 }, { "Surfer", 3 }, { "Surfer", 4 }, { "Surfer", 5 } }, 150.f, 800.f, 110.f));
