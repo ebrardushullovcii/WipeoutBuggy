@@ -69,10 +69,19 @@ const TArray<FName>& FMapMusic::AllSurroundings()
 
 bool FMapMusic::IsFor(FName Sound, FName Map)
 {
-	const FPlace& P = PlaceOf(Map);
-	if (AllSurroundings().Contains(Sound)) return Sound == P.Around;
-	for (int32 i = 0; i < Pieces; ++i) for (const FName& L : Music[i]) if (L == Sound) return i == P.First || i == P.Second;
-	return true;
+	// Called for every row of the sound catalogue, most of which have no map restriction.
+	static const TMap<FName, int32> ByLayer = []
+	{
+		TMap<FName, int32> Out;
+		for (int32 i = 0; i < Pieces; ++i) for (const FName& L : Music[i]) Out.Add(L, i);
+		return Out;
+	}();
+	if (const int32* I = ByLayer.Find(Sound))
+	{
+		const FPlace& P = PlaceOf(Map);
+		return *I == P.First || *I == P.Second;
+	}
+	return !AllSurroundings().Contains(Sound) || Sound == PlaceOf(Map).Around;
 }
 
 namespace

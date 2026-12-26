@@ -2051,6 +2051,15 @@ namespace
 		for (int32 i = 0; i < 10 && !FMapTrick::Get(); ++i) W->Step(1.f / 60.f);
 		const FMapZone* Z = FMapTables::Zone("Airport", "Runway");
 		if (!Z || !FMapTrick::Get()) { Expect(false, "Airport runway rule is missing"); return; }
+		// Exercise the same two exchanges as landing and removing Flight 9, even without the optional second grid.
+		FWalkGrid& Active = Round->Crowd()->Grid;
+		FWalkGrid Spare;
+		const int16* Heights = Active.HeightCells().GetData();
+		const void* Routes = Active.Version();
+		Active.SwapWith(Spare);
+		Expect(!Active.IsLoaded() && Spare.IsLoaded() && Spare.HeightCells().GetData() == Heights && Spare.Version() == Routes, "Airport must transfer cells and paths together");
+		Active.SwapWith(Spare);
+		Expect(Active.IsLoaded() && !Spare.IsLoaded() && Active.HeightCells().GetData() == Heights && Active.Version() == Routes, "Airport must restore the original layout without copying cells");
 		const FVector2f Mid = (Z->At + Z->To) * .5f, Across(-Z->Way().Y, Z->Way().X);
 		const FVector2f Edge = Mid + Across * (Z->Width * .5f + 500.f);
 		FTowerSite Old;

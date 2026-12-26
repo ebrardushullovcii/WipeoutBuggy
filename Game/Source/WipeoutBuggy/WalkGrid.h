@@ -18,6 +18,8 @@ public:
 
 	~FWalkGrid() { Wait(); }
 	bool Load(FName Map, const FVector2f& InTank);
+	/** Switch layouts without reallocating cells. The gate worker owns copies of its inputs, so its handle follows its grid. */
+	void SwapWith(FWalkGrid& Other);
 	bool IsLoaded() const { return Fine.W > 0 && Stages.Num() > 0; }
 	/** On some maps the water falls with the waves. Works out the ways to the gates again when it does, on another thread. */
 	void UseWave(int32 Wave);
