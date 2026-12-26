@@ -37,7 +37,7 @@ One unit is one metre. The bow points to +X, port is +Y. The ground covers X -40
 
 Who walks here has clothes of the map's own: [the six surfers](../surfers/crowd-ship/README.md), [the other five](../more-enemies-ship/README.md) and [the kite captain](clothes/captain/README.md), who believes that this is his ship.
 
-The Ice Cube, the loungers that slide and what else only this map shows are in [pieces](pieces/ice-cube/README.md). The band, the buffet queue and the others who are only there to look at have [a page of their own](pieces/company/README.md).
+The Ice Cube, the loungers that slide and what else only this map shows are in [pieces](pieces/ice-cube/README.md). The band, the buffet queue and the others who are only there to look at have [a page of their own](pieces/company/README.md). So do [the penguins, pelicans and dolphins](animals/README.md), and [the three hats](ship-hats/README.md) the tank can win here.
 
 For the races: `source/ship_kit.py` makes the pieces (flags, letters, loungers, parasols, signs, cabins, wrecks) and knows nothing about this layout. `source/dress_ship.py` and `source/dress_things.py` place them.
 

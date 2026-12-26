@@ -184,16 +184,15 @@ FVector2f FWalkGrid::FLayer::Lowest(const TArray<uint16>& Far, const FVector2f& 
 
 bool FWalkGrid::Load(FName Map, const FVector2f& InTank)
 {
-	Wait();
-	Fine = FLayer(); Solid.Reset(); Stages.Reset(); Ways.Reset(); Work = {}; Now = INDEX_NONE; Farthest = 0.f;
-	Tank = InTank;
+	// A second grid can replace the runway in mid-round. Keep the live one
+	// until the replacement has been read and validated, including its cell size.
 	const FString File = FGameData::Folder() / FString::Printf(TEXT("ground-%s.bin.gz"), *Map.ToString().ToLower());
 	TArray<uint8> Packed, Raw;
 	if (!FFileHelper::LoadFileToArray(Packed, *File) || Packed.Num() < 18) { UE_LOG(LogTemp, Warning, TEXT("Walking grid: %s is missing, everybody stays on the roads"), *File); return false; }
 	// A gzip file ends with its unpacked size.
 	int32 Size = 0;
 	FMemory::Memcpy(&Size, Packed.GetData() + Packed.Num() - 4, 4);
-	const auto Bad = [&](const TCHAR* Why) { UE_LOG(LogTemp, Error, TEXT("Walking grid: %s %s"), *File, Why); Fine = FLayer(); Stages.Reset(); return false; };
+	const auto Bad = [&](const TCHAR* Why) { UE_LOG(LogTemp, Error, TEXT("Walking grid: %s %s"), *File, Why); return false; };
 	if (Size < 32 || Size > 256 * 1024 * 1024) return Bad(TEXT("has a strange size"));
 	Raw.SetNumUninitialized(Size);
 	if (!FCompression::UncompressMemory(NAME_Gzip, Raw.GetData(), Size, Packed.GetData(), Packed.Num())) return Bad(TEXT("can't be unpacked"));
@@ -201,7 +200,10 @@ bool FWalkGrid::Load(FName Map, const FVector2f& InTank)
 	FMemory::Memcpy(Head, Raw.GetData() + 4, sizeof(Head));
 	if (FMemory::Memcmp(Raw.GetData(), "WBGR", 4) != 0 || Head[0] != 1) return Bad(TEXT("isn't a file this version can read"));
 	const int64 Cells = (int64)Head[1] * Head[2];
-	if (Head[1] < 3 || Head[2] < 3 || Head[6] < 1 || 32 + Cells * 3 + Head[6] * (8 + Cells * 2) != Size) return Bad(TEXT("is cut short"));
+	if (Head[1] < 3 || Head[2] < 3 || Head[3] <= 0 || Head[6] < 1 || Cells > Size / 3 || 32 + Cells * 3 + Head[6] * (8 + Cells * 2) != Size) return Bad(TEXT("has invalid dimensions or is cut short"));
+	Wait();
+	Fine = FLayer(); Solid.Reset(); Stages.Reset(); Ways.Reset(); Work = {}; Now = INDEX_NONE; Farthest = 0.f;
+	Tank = InTank;
 	Fine.W = Head[1]; Fine.H = Head[2]; Fine.Cell = Head[3]; Fine.X0 = Head[4]; Fine.Y0 = Head[5];
 	const uint8* At = Raw.GetData() + 32;
 	Fine.Z.SetNumUninitialized(Cells); FMemory::Memcpy(Fine.Z.GetData(), At, Cells * 2); At += Cells * 2;

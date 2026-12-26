@@ -1934,6 +1934,116 @@ namespace
 	 * back in. The trap test of 26 December found 16 places where only the second put-back helped, most at a rail or between rocks. Now the first one takes
 	 * the nearest spot that has open ground ahead. The wall here is a town house on the coast, which stands in every copy of the map.
 	 */
+	// A car that rocks against a wall is faster than 0.9 m/s every moment or two, so the game never called it stuck. PutBack::FNowhere looks at where it got to.
+	static void TestRockingCarCountsAsStuck()
+	{
+		constexpr float Dt = 1.f / 60.f, Seconds = 20.f;
+		const float Was = PutBack::NowhereSeconds;
+		ExpectText(Was > 0.f, TEXT("Rocking car: the F1 line for it no longer starts above zero"));
+		// How often it says stuck in 20 seconds, and when first. Rocking: 25 cm to each side once a second, which is up to 1.6 m/s. Otherwise straight on.
+		const auto Count = [&](bool bRocks, float Pace, bool bGas, float SaysFast, float& First)
+		{
+			PutBack::FNowhere N; int32 Times = 0; First = -1.f;
+			for (float T = 0.f; T < Seconds; T += Dt)
+			{
+				const float Turn = 2.f * PI * T;
+				const FVector At = bRocks ? FVector(25.f * FMath::Sin(Turn), 0.f, 0.f) : FVector(Pace * T, 0.f, 0.f);
+				const float Speed = SaysFast > 0.f ? SaysFast : bRocks ? FMath::Abs(25.f * 2.f * PI * FMath::Cos(Turn)) : Pace;
+				if (N.Tick(At, Dt, bGas, Speed)) { ++Times; if (First < 0.f) First = T; }
+			}
+			return Times;
+		};
+		float First = 0.f;
+		const int32 Rocking = Count(true, 0.f, true, 0.f, First);
+		UE_LOG(LogTemp, Display, TEXT("Rocking car: with the gas pressed it counts as stuck %d times in %.0f s, first after %.1f s"), Rocking, Seconds, First);
+		ExpectText(Rocking >= 1 && First > Was - .1f && First < Was + .2f, TEXT("Rocking car: a car that rocks 25 cm to each side with the gas pressed doesn't count as stuck after the seconds of the F1 line"));
+		ExpectText(Rocking >= FMath::FloorToInt32(Seconds / Was) - 1, TEXT("Rocking car: it counts once and then never again, so the hop comes but the put-back after it doesn't"));
+		ExpectText(Count(true, 0.f, false, 0.f, First) == 0, TEXT("Rocking car: a car without the gas pressed counts as stuck"));
+		ExpectText(Count(false, 70.f, true, 0.f, First) == 0, TEXT("Rocking car: a car that drives straight on at 0.7 m/s counts as stuck"));
+		ExpectText(Count(false, 0.f, true, 0.f, First) >= 1, TEXT("Rocking car: a car that stands with the gas pressed doesn't count"));
+		ExpectText(Count(true, 0.f, true, 500.f, First) == 0, TEXT("Rocking car: a car faster than 4 m/s counts as stuck, which would hop a car that spins on the spot"));
+		PutBack::NowhereSeconds = 0.f;
+		ExpectText(Count(true, 0.f, true, 0.f, First) == 0, TEXT("Rocking car: with the F1 line at 0 it still counts"));
+		PutBack::NowhereSeconds = Was;
+	}
+
+	// The game only called a car stuck from half the gas on. A test's driver with a quarter of it leaned on a rock of the Coast for three minutes.
+	static void TestLightGasCountsAsStuck()
+	{
+		if (!FStage::LoadMap(MapsFolder, "Coast")) { Failures.push_back("Light gas: can't load the Coast"); return; }
+		const std::string Dir = "/tmp/wb-mech-" + std::to_string(getpid()) + "-lightgas";
+		FHarnessFiles::Saved = Dir + "/saved/";
+		UWorld* W = FStage::Open(FString::Printf(TEXT("-RoundTest=idle -Waves=Normal -Difficulty=Medium -Seed=7 -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str())), 7);
+		ARoundGame* Round = FindRound(W); ABuggyPawn* Car = Round ? Round->Car() : nullptr;
+		ExpectText(Car != nullptr, TEXT("Light gas: no round or no car"));
+		if (!Car) return;
+		Round->bEndlessHealth = true;
+		const float GasWas = PutBack::Gas;
+		ExpectText(GasWas < .25f, TEXT("Light gas: the F1 line starts at a quarter of the gas or more, so a quarter no longer counts"));
+		constexpr float Dt = 1.f / 120.f;
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(LightGasTest), true, Car);
+		const auto Open = [&](FVector At, const FVector& Heading, float Metres)
+		{
+			PutBack::FSearch Search(*W, Car->Model(), Q);
+			return Search.Find(At, Heading, Metres, 0.f, [](const FVector&) { return true; }) == PutBack::ERoom::Open;
+		};
+		// The same kind of place as in the test below: a side of a town house with a free run of 20 m up to its wall.
+		FVector Begin = FVector::ZeroVector, Way = FVector::ZeroVector;
+		for (TActorIterator<AStaticMeshActor> It(W); It && Way.IsZero(); ++It)
+		{
+			const UStaticMeshComponent* C = It->GetStaticMeshComponent();
+			if (!C || !C->GetStaticMesh() || !C->GetStaticMesh()->GetName().StartsWith(TEXT("Town_house_"))) continue;
+			const FBox House = C->Bounds.GetBox(); const FVector Mid = House.GetCenter();
+			for (const FVector& Side : { FVector(1, 0, 0), FVector(-1, 0, 0), FVector(0, 1, 0), FVector(0, -1, 0) })
+			{
+				const double Half = FMath::Abs(Side.X) > 0.5 ? House.GetExtent().X : House.GetExtent().Y;
+				FVector From = Mid - Side * (Half + 2000.), Ground, Up;
+				if (!PutBack::Floor(*W, FVector(From.X, From.Y, House.Min.Z + 400.), 1500.f, 200.f, Q, Ground, Up) || Up.Z < .95) continue;
+				From = Ground + FVector(0, 0, Car->Model().HullHeight);
+				if (Open(From, Side, 12.f) && !Open(From, Side, 22.f)) { Begin = From; Way = Side; break; }
+			}
+		}
+		ExpectText(!Way.IsZero(), TEXT("Light gas: no town house on the Coast has a free run of 20 m up to one of its walls, so this test shows nothing"));
+		if (Way.IsZero()) return;
+		// Drives up to the wall, then leans on it with a quarter of the gas for 8 seconds. Helped: the game hopped the car away or put it back.
+		const auto Leans = [&](bool& bWall, float& Moved)
+		{
+			Round->Crowd()->Clear();
+			for (int32 i = 0; i < int32(5.5f / Dt) && !FStage::bQuit; ++i) { Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); W->Step(Dt); }
+			Car->PlaceAt(Begin, Way, 3.4f);
+			bool bMoved = false; bWall = false;
+			for (int32 i = 0; i < int32(14.f / Dt) && !bWall && !FStage::bQuit; ++i)
+			{
+				const float Speed = Car->GetState().Velocity.Size();
+				FBuggyInput Gas; Gas.Throttle = Speed < 350.f ? 0.25f : 0.f;
+				Car->bAutoDrive = true; Car->AutoInput = Gas; W->Step(Dt);
+				bMoved |= FVector::Dist2D(Car->GetActorLocation(), Begin) > 1200.;
+				bWall = bMoved && Speed < 60.f;
+			}
+			const FVector There = Car->GetActorLocation(); const int32 Before = Car->Recoveries;
+			Moved = 0.f;
+			for (int32 i = 0; i < int32(8.f / Dt) && !FStage::bQuit; ++i)
+			{
+				FBuggyInput Gas; Gas.Throttle = 0.25f;
+				Car->bAutoDrive = true; Car->AutoInput = Gas; W->Step(Dt);
+				Moved = FMath::Max(Moved, float(FVector::Dist(Car->GetActorLocation(), There) / 100.));
+			}
+			return Car->Recoveries - Before;
+		};
+		bool bWall = false; float Moved = 0.f;
+		// With the line at a half it is as it was: the car leans there and nothing happens. That shows that this test would notice.
+		PutBack::Gas = .5f;
+		const int32 Old = Leans(bWall, Moved);
+		ExpectText(bWall, TEXT("Light gas: with a quarter of the gas the car never came to stand at the wall, so this test shows nothing"));
+		ExpectText(Old == 0 && Moved < 1.f, FString::Printf(TEXT("Light gas: with 50 %% on the F1 line a car that leans on a wall with a quarter of the gas should stay there as it did, and it was put back %d times and moved %.1f m"), Old, Moved));
+		const float Stayed = Moved;
+		PutBack::Gas = GasWas;
+		const int32 New = Leans(bWall, Moved);
+		std::fprintf(stderr, "Light gas: leaning on a wall with a quarter of the gas for 8 s, the car moved %.1f m and was put back %d times as it was, and moved %.1f m and was put back %d times now\n", Stayed, Old, Moved, New);
+		ExpectText(bWall, TEXT("Light gas: the car never came to stand at the wall the second time"));
+		ExpectText(New > 0 || Moved > 1.f, FString::Printf(TEXT("Light gas: a car that leans on a wall with a quarter of the gas for 8 seconds was neither hopped away nor put back, it moved %.1f m"), Moved));
+	}
+
 	static void TestFirstPutBackHasOpenGround()
 	{
 		if (!FStage::LoadMap(MapsFolder, "Coast")) { Failures.push_back("Open ground: can't load the Coast"); return; }
@@ -2152,6 +2262,8 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "tank_walls_hold_cars", TestTankWallsHoldCars },
 		{ "stuck_again_lands_farther_away", TestStuckAgainLandsFartherAway },
 		{ "first_put_back_has_open_ground", TestFirstPutBackHasOpenGround },
+		{ "rocking_car_counts_as_stuck", TestRockingCarCountsAsStuck },
+		{ "light_gas_counts_as_stuck", TestLightGasCountsAsStuck },
 		{ "airport_runway", TestAirportRunway },
 		{ "every_invisible_wall_stands", TestEveryInvisibleWallStands },
 		{ "RaceGarageAndDrivers", TestRaceGarageAndDrivers },

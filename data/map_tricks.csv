@@ -24,6 +24,10 @@ Ship_Sweepers,Ship,Sweepers,1,switch,1,0,1,0,Two sweep the deck in front of the 
 Ship_Quartet,Ship,Quartet,1,switch,1,0,1,0,A string quartet plays in the pool
 Ship_Queue,Ship,Queue,8,None,1,0,12,0,Guests who queue for the buffet
 Ship_Speaker,Ship,Speaker,150,s,10,0,600,0,The loudspeaker says something every (0: never)
+Ship_Penguins,Ship,Penguins,12,None,1,0,24,0,Penguins on holiday
+Ship_Pelicans,Ship,Pelicans,5,None,1,0,5,0,Pelicans on the deck
+Ship_Dolphins,Ship,Dolphins,1,switch,1,0,1,0,Dolphins jump beside the ship
+Ship_AnimalsShy,Ship,AnimalsShy,14,m,1,3,60,0,How near the animals let the car come
 Corn_Height,Corn,Height,1.5,m,0.1,0.3,3,1,Corn height
 Corn_LaneWidth,Corn,LaneWidth,6,m,1,2,14,0,Lane width
 Corn_LaneWaves,Corn,LaneWaves,2,waves,1,1,10,0,Lanes stay flat for
