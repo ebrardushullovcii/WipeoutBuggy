@@ -555,6 +555,8 @@ void ASpeedTest::Tick(float Dt)
 				if (!Round) if (const ARoundController* PC = Player()) Round = PC->GetRound();
 				if (!Car) Car = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
 				if (!Round || !Car || !Round->Crowd() || !Round->Arms()) return;
+				if (!bShadersAsked) { bShadersAsked = true; Shaders.Begin(); }
+				if (Shaders.Step(HereLevel.ToString())) return;
 			}
 		}
 		if (Rest <= 0.f) Rest = 1.2f;

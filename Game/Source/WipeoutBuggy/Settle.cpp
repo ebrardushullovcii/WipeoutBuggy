@@ -7,18 +7,14 @@
 #include "Misc/CString.h"
 #include "Misc/Parse.h"
 
-namespace
+bool FSettle::HasPlayer()
 {
-	/** Tests start exactly when they always did, and without pictures there is nothing to hide. */
-	bool HasPlayer()
-	{
-		static const bool bForced = FParse::Param(FCommandLine::Get(), TEXT("Settle"));
-		static const bool bTest = IsRunningCommandlet() || FApp::IsUnattended() || FApp::IsBenchmarking() || FCString::Stristr(FCommandLine::Get(), TEXT("Test=")) != nullptr;
-		return bForced || (!bTest && FApp::CanEverRender());
-	}
+	static const bool bForced = FParse::Param(FCommandLine::Get(), TEXT("Settle"));
+	static const bool bTest = IsRunningCommandlet() || FApp::IsUnattended() || FApp::IsBenchmarking() || FCString::Stristr(FCommandLine::Get(), TEXT("Test=")) != nullptr;
+	return bForced || (!bTest && FApp::CanEverRender());
 }
 
-void FSettle::Begin()
+void FSettle::Begin(bool bWorld)
 {
 	bUp = bOn && Most > 0.f && HasPlayer();
 	// For tests: a slow computer needs more than two seconds for its first picture alone.
@@ -26,6 +22,9 @@ void FSettle::Begin()
 	(void)bAsked;
 	Began = Last = SmoothSince = FPlatformTime::Seconds();
 	Slow = 0; Longest = 0.0; Seen = 0;
+	FShaderPrep::Drop();
+	Shaders = FShaderPrep();
+	if (bUp && bWorld) Shaders.Begin();
 }
 
 bool FSettle::Step(const FString& Where)
@@ -33,6 +32,8 @@ bool FSettle::Step(const FString& Where)
 	if (!bUp) return false;
 	// The level has shown its first picture, so Unreal knows what the camera sees. That wait is this screen's job and no slow picture, and it doesn't count towards Most.
 	if (++Seen == 2) { const double Waited = FFirstLook::Behind(Where); Began += Waited; Last += Waited; SmoothSince += Waited; }
+	// The shaders come first, and how long that takes is up to the computer. Only then the pictures can run smoothly.
+	if (Seen >= 2 && Shaders.Step(Where)) { Began = Last = SmoothSince = FPlatformTime::Seconds(); return false; }
 	const double Now = FPlatformTime::Seconds(), Took = (Now - Last) * 1000.0;
 	Last = Now;
 	Longest = FMath::Max(Longest, Took);

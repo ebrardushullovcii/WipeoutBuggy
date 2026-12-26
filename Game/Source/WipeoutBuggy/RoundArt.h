@@ -22,6 +22,8 @@ public:
 	static void Sounds(TArray<FSoftObjectPath>&& Files, int32 First);
 	/** How many things and pools are still to come. */
 	static int32 Left();
+	/** Pools that can be made now, because everything for them is here. */
+	static int32 PoolsLeft();
 
 	/** True when Start brings the pieces of this world's props, so they don't have to load all of them by themselves. */
 	static bool Brings(const UWorld* World);
