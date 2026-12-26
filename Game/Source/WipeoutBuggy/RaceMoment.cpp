@@ -289,6 +289,8 @@ void FRaceMoment::State(ARaceDirector& D, FJsonObject& Data, bool bRead)
 			F.Vec(TEXT("riderAxis"), X.Rival->FlyAxis, 1.); F.Num(TEXT("riderSpin"), X.Rival->FlySpin);
 		}
 		if (!bRead) return;
+		// A newer course may have removed the ramp this rival was heading for.
+		if (!D.Track->Lips.IsValidIndex(X.Brain.LipAsked)) X.Brain.LipAsked = -1;
 		if (!D.Track->Cuts.IsValidIndex(X.Brain.CutAsked)) { X.Brain.bTakeCut = X.Brain.bWantCut = false; X.Brain.CutAsked = -1; }
 		X.Pos = At.GetLocation(); X.Vel = S.Velocity;
 		// PlaceAt snaps to the ground. An airborne car needs the actual pitch, roll and vertical speed.
@@ -528,12 +530,12 @@ bool FRaceMoment::Arrive(ARaceDirector& Race)
 	const auto From = RaceReport::Pending.ToSharedRef();
 	RaceReport::Pending.Reset();
 	FString Why;
-	if (Restore(Race, From, Why))
+	if (!Restore(Race, From, Why))
 	{
-		// Don't let the first frames of loading carry the car past the reported spot.
-		if (ARaceController* C = Cast<ARaceController>(Race.GetWorld()->GetFirstPlayerController())) C->Stop(true);
-		return true;
+		// The grid already came from the file. A failed restore must never turn it into a paying race.
+		Race.bFromMoment = true;
+		if (UTunePanel* Panel = Race.GetGameInstance() ? Race.GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr) Panel->Say(Why + TEXT(" Practice only."), 5.f);
 	}
-	if (UTunePanel* Panel = Race.GetGameInstance() ? Race.GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr) Panel->Say(Why, 5.f);
-	return false;
+	if (ARaceController* C = Cast<ARaceController>(Race.GetWorld()->GetFirstPlayerController())) C->Stop(true);
+	return true;
 }

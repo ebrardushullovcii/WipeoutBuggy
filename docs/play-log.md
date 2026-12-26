@@ -20,7 +20,7 @@ python problems.py done 2026-12-23_191405 "fixed in abc1234"
 
 ### Reopening a race
 
-Select a race report in F1 → Problems → Go back to a kept moment. The course loads and pauses so you can get ready. Choose Keep racing to drive on. A report from the results opens at the finish. This is practice. It cannot pay, set a best time, collect a wheel or open another map. Race again starts a normal race with your own car.
+Select a race report in F1 → Problems → Go back to a kept moment. The course loads and pauses so you can get ready. Choose Keep racing to drive on. A report from the results opens at the finish. This is practice. It cannot pay, set a best time, collect a wheel or open another map. Race again uses your own car. A course you haven't opened or a grid that differs from your race settings stays in practice. If a report no longer fits the course, its starting grid stays in practice too.
 
 The summary names the course, driver, health, maximum health, elapsed time, place, distance and style points. Each row in the driving history uses the race clock and actual car health. The history starts fresh for each race. A race zip leaves out the log from the last defense.
 

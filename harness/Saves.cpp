@@ -32,6 +32,7 @@
 #include "MovingWater.h"
 #include "Nonstop.h"
 #include "Profile.h"
+#include "RaceCartWheel.h"
 #include "RaceDirector.h"
 #include "RaceGameMode.h"
 #include "RaceMoment.h"
@@ -1646,6 +1647,7 @@ namespace
 		FRacer& Me = D->Racers[D->PlayerId];
 		Me.Health = 43.25f;
 		D->Racers[0].Health = 17.f;
+		D->Racers[0].Brain.LipAsked = 25; // a jump that no longer exists on this version of the course
 		D->Racers[0].Brain.Hunt.Move = EHuntMove::Ram;
 		D->GiveItem(ERaceItem::Banana);
 		D->UseItem(Me);
@@ -1671,6 +1673,11 @@ namespace
 		D->Restart();
 		Expect(FRaceMoment::Restore(*D, Report.ToSharedRef(), Why), "restore the report from disk");
 		Expect(D->FromMoment() && D->IsTest() && FMath::IsNearlyEqual(D->GetClock(), Clock), "replay clock and practice status");
+		Expect(D->Racers[0].Brain.LipAsked == -1, "no airborne lookup of a removed ramp");
+		ARaceCartWheel* Wheel = W->SpawnActor<ARaceCartWheel>();
+		Wheel->Race = D; Wheel->Number = 1;
+		Wheel->PickUp();
+		Expect(!Wheel->IsFound(), "practice cannot hide a lost wheel for the rest of the session");
 		Expect(Me.Health == 43.25f && Me.Item == ERaceItem::Wave && D->Things.Num() == 1 && D->Things[0].Kind == ERaceItem::Banana, "health, carried item and dropped banana");
 		Expect(D->Racers[0].Health == 17.f && D->Racers[0].Brain.Hunt.Move == EHuntMove::Ram, "rival health and intended attack");
 		Expect(FVector::Dist(At, Me.Car->GetActorLocation()) < .1f && FVector::Dist(RivalAt, D->Racers[0].Actor()->GetActorLocation()) < .1f, "both racers are back in place");
@@ -1679,7 +1686,22 @@ namespace
 		Expect(P->Points() == Points && !P->HasWonRace("SaltRush") && !P->Owns("Map", "Redwater") && D->GetGaragePoints() == 0, "no points or unlocks for a replay");
 		Expect(FRoundSave::Get().Has(*P) && ReadRaw(Dir + "/Round.json") == Before, "a race report leaves Continue alone");
 		D->Restart();
-		Expect(!D->FromMoment(), "a new race leaves practice");
+		Expect(D->FromMoment() && !P->CanRace("Redwater"), "a report cannot start a paying race on a locked course");
+		const TGuardValue<bool> OpenRaces(UProfile::bAllRaces, true);
+		{
+			const TGuardValue<int32> DifferentGrid(ARaceDirector::RivalCount, 0);
+			D->Restart();
+			Expect(D->FromMoment(), "a report cannot set the rival count for a paying race");
+		}
+		D->Restart();
+		Expect(!D->FromMoment(), "a new race on an open course with the ordinary grid leaves practice");
+		const auto First = Report->GetArrayField(TEXT("racers"))[0]->AsObject();
+		First->SetStringField(TEXT("name"), TEXT("RetiredRival"));
+		Expect(FRaceMoment::Travel(W, Report.ToSharedRef(), Why) && FRaceMoment::Arrive(*D) && D->FromMoment(), "a different grid never falls through to a paying race");
+		Me.bFinished = true; Me.Time = 1.f;
+		D->EndRace();
+		Expect(P->Points() == Points && !P->HasWonRace("SaltRush") && D->GetGaragePoints() == 0 && ReadRaw(Dir + "/Round.json") == Before, "incompatible report leaves garage and Continue alone");
+		D->Restart();
 		Report->SetStringField(TEXT("race"), TEXT("UnknownRace"));
 		Expect(!FRaceMoment::Restore(*D, Report.ToSharedRef(), Why) && !D->FromMoment(), "wrong course refused before changing the grid");
 	}

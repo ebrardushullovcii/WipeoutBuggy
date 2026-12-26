@@ -66,6 +66,7 @@ class ARaceDirector : public AActor
 public:
 	ARaceDirector();
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	virtual void Tick(float Dt) override;
 
 	/** Puts everyone back on the grid and starts the lights. Takes no loading. */

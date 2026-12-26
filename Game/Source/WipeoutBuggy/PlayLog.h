@@ -9,7 +9,6 @@
 #include "PlayLog.generated.h"
 
 class ABuggyPawn;
-class ARaceDirector;
 class FJsonObject;
 class FJsonValue;
 class UTunePanel;
@@ -41,6 +40,7 @@ public:
 	static void Standing(const ARoundGame& Round, FJsonObject& Into);
 	/** The last 15 seconds of driving, also in a race: seconds, x, y, height, speed in m/s, the car's health and the tank in percent, and G gas, B boost, D drift, A in the air. */
 	TArray<TSharedPtr<FJsonValue>> LastSeconds() const;
+	void ResetTrail() { Spots.Reset(); NextSpot = 0; }
 	/** The file of the round that is on, or nothing. */
 	FString FileNow() const { return bOpen ? File : FString(); }
 	/** What happened so far goes into the file now, and not only when the wave is over. */
@@ -102,8 +102,6 @@ private:
 	/** Which roll Signs is, see ALootField::SignsChanged. */
 	int32 SignsOf = 0;
 	TArray<FSpot> Spots;
-	TWeakObjectPtr<const ARaceDirector> TrailRace;
-	int32 TrailRun = -1;
 	TArray<FStands> Towers;
 	TSet<FString> UsedLines;
 	int32 PicksSeen = 0, PutBack = 0;

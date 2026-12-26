@@ -91,7 +91,7 @@ namespace RacePage
 		{
 			// Another number of rivals needs a fresh level. Everything else starts at once.
 			ARaceDirector* R = G();
-			if (R && R->GetRacers().Num() != ARaceDirector::RivalCount + 1) UGameplayStatics::OpenLevel(Me->World(), FName(*R->Course().Level()));
+			if (R && !R->FromMoment() && R->GetRacers().Num() != ARaceDirector::RivalCount + 1) UGameplayStatics::OpenLevel(Me->World(), FName(*R->Course().Level()));
 			else if (R) R->Restart();
 		});
 		P.Action(TEXT("Back to the coast"), [Me] { UGameplayStatics::OpenLevel(Me->World(), TEXT("/Game/Maps/Coast")); });

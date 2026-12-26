@@ -25,6 +25,7 @@
 #include "Materials/MaterialInterface.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "PlayLog.h"
 #include "Profile.h"
 #include "PuffField.h"
 #include "RaceBelts.h"
@@ -269,11 +270,15 @@ void ARaceDirector::Restart()
 {
 	FRaceData::Get().Load();
 	++Runs;
+	if (UPlayLog* Trail = UPlayLog::Get(this)) Trail->ResetTrail();
+	bool bKeepPractice = bFromMoment;
 	if (bFromMoment && PlayerId >= 0)
 	{
 		// A fresh race uses the owner's car again. The report never changes the garage.
 		if (const UProfile* Mine = UProfile::Get(this))
 		{
+			// Only a course and grid available through the player's own race menu can start paying.
+			bKeepPractice = !Mine->CanRace(Course().OpensMap) || Racers.Num() != 1 + FMath::Min(RivalCount, FRaceData::Get().Rivals.Num());
 			Driver = Mine->Loadout().Driver;
 			Racers[PlayerId].Car->DriveThis(Mine->Loadout().Car);
 			Racers[PlayerId].Car->SetDriver(Driver);
@@ -332,6 +337,13 @@ void ARaceDirector::Restart()
 		}
 		Begin(X);
 	}
+	bFromMoment = bKeepPractice;
+}
+
+void ARaceDirector::EndPlay(const EEndPlayReason::Type Reason)
+{
+	if (UPlayLog* Trail = UPlayLog::Get(this)) Trail->ResetTrail();
+	Super::EndPlay(Reason);
 }
 
 // ---------------------------------------------------------------- the frame

@@ -138,17 +138,11 @@ bool UPlayLog::Tick(float)
 
 	// Settings and the like cover the world for a while, and the round is still there afterwards. A new one has another number.
 	if (bOpen && (!bOn || !R || Game != R || Serial != R->Serial)) End(TEXT("left"));
-	const ARaceGameMode* RaceMode = W ? W->GetAuthGameMode<ARaceGameMode>() : nullptr;
-	const ARaceDirector* Race = RaceMode ? RaceMode->GetDirector() : nullptr;
-	const int32 Run = Race ? Race->GetRuns() : -1;
-	if (TrailRace.Get() != Race || TrailRun != Run)
-	{
-		Spots.Reset(); NextSpot = 0;
-		TrailRace = Race; TrailRun = Run;
-	}
 	if (Car && !W->IsPaused() && T >= NextSpot)
 	{
 		NextSpot = T + 0.25;
+		const ARaceGameMode* RaceMode = R ? nullptr : W->GetAuthGameMode<ARaceGameMode>();
+		const ARaceDirector* Race = RaceMode ? RaceMode->GetDirector() : nullptr;
 		FSpot S;
 		const FBuggyState& State = Car->GetState();
 		S.T = R ? R->News.RoundSeconds : Race ? Race->GetClock() : W->GetTimeSeconds(); S.At = Car->GetActorLocation(); S.Speed = State.Velocity.Size() / 100.f;
