@@ -373,7 +373,7 @@ public:
 
 	virtual void Stop(ARoundGame& Game) override
 	{
-		if (Hopped >= 0.f && !bPaid && !Game.IsOver()) { bPaid = true; SmallNew::Pay(Game, Num(TEXT("PoolXp"))); }
+		if (Hopped >= 0.f && !bPaid && !Game.IsOver() && !bRoundGone) { bPaid = true; SmallNew::Pay(Game, Num(TEXT("PoolXp"))); }
 		Over();
 	}
 

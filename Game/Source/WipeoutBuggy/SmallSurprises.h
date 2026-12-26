@@ -65,6 +65,8 @@ public:
 	virtual void Draw(ARoundGame& Game, FPropArt& Art, FWildArt& Wild) = 0;
 	/** Puts everything back, whatever it was in the middle of. */
 	virtual void Stop(ARoundGame& Game) = 0;
+	/** True while Stop() is called because another round has begun: started again, or loaded. What it still owed belongs to the round that is gone, so nothing is paid. */
+	static inline bool bRoundGone = false;
 	/** Something the player should find while it runs. False without one. */
 	virtual bool Points(FVector& At) const { return false; }
 	/** For the ones with a fixed place: where to put the car to watch it, and which way it looks. */
@@ -136,6 +138,8 @@ public:
 	FSmallSurprises();
 	~FSmallSurprises();
 	void Reset(ARoundGame& Game, FRandomStream& Luck);
+	/** The wave is over, and with it whatever is running. The round calls it in that very moment, so what a surprise still owes is there before the round is saved. */
+	void WaveOver(ARoundGame& Game) { End(Game); }
 	void Advance(ARoundGame& Game, float Dt);
 	/** Asks for the models of this map's surprises, so nothing is missing when one starts. Once a round, however often it's called. */
 	void Prepare(ARoundGame& Game, FPropArt& Art);

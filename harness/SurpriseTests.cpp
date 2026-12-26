@@ -13,6 +13,7 @@
 #include "RoundGame.h"
 #include "SmallSurprises.h"
 #include "Surprises.h"
+#include "LootField.h"
 #include <cstdio>
 #include <map>
 #include <string>
@@ -239,6 +240,71 @@ namespace
 	}
 }
 
+namespace
+{
+	/** A round that is started again in the middle of a surprise gets nothing of what the surprise still owed. And the gulls really carry stars off. */
+	void NextRound(const std::string& Maps)
+	{
+		struct FTry { ESmall Which; const TCHAR* Map; const char* Name; };
+		for (const FTry& T : { FTry{ ESmall::Gulls, TEXT("Coast"), "Gull Heist" }, FTry{ ESmall::Burps, TEXT("Dam"), "Plughole burps" } })
+		{
+			if (!FStage::LoadMap(Maps, T.Map)) { std::printf("        (no map %s here)\n", Str(T.Map).c_str()); continue; }
+			// The burps' chest is in the air from about 5 to 9 seconds, and the gulls have their first stars after 4.
+			for (const float After : { 6.f, 8.f })
+			{
+				FRoundHere H = Open(T.Map, 9, 3);
+				if (!H.R || !H.S) return;
+				H.Step(15.f);
+				Begin(H, T.Which);
+				Expect(H.Runs(), std::string(T.Name) + ": it starts");
+				if (!H.Runs()) continue;
+				const int32 Lay = H.R->Stars().Num();
+				H.Step(After);
+				if (T.Which == ESmall::Gulls)
+				{
+					Expect(H.Runs(), "Gull Heist: it is over after " + std::to_string(int32(After)) + " seconds, before the nest could be rammed");
+					Expect(H.R->Stars().Num() < Lay, "Gull Heist: after " + std::to_string(int32(After)) + " seconds the gulls have taken none of " + std::to_string(Lay) + " stars");
+				}
+				H.R->Restart();
+				const int32 Xp = H.R->Xp;
+				H.Step(1.f);
+				const std::string When = std::string(T.Name) + ", started again after " + std::to_string(int32(After)) + " seconds: ";
+				Expect(H.R->Xp == Xp, When + std::to_string(H.R->Xp - Xp) + " XP of the old round came into the new one");
+				Expect(!H.R->Stars().Num(), When + std::to_string(H.R->Stars().Num()) + " stars of the old round lie in the new one");
+				Expect(!H.R->Loot()->Boxes.Num(), When + std::to_string(H.R->Loot()->Boxes.Num()) + " chest of the old round lies in the new one");
+			}
+		}
+	}
+
+	/** The safety inspection's queue goes back along the road from its sign. Close to the start of the road it is shorter, and nobody stands inside somebody else. */
+	void Queue(const std::string& Maps)
+	{
+		if (!FStage::LoadMap(Maps, TEXT("Dam"))) { std::puts("        (no map Dam here)"); return; }
+		for (const float From : { 0.5f, 120.f })
+		{
+			FRoundHere H = Open("Dam", 9, 3);
+			if (!H.R || !H.S) return;
+			H.Step(15.f);
+			// 34 surfers in the 19 metres from here on, and nobody else.
+			H.R->Crowd()->Clear(); H.R->SkipQueue();
+			for (int32 i = 0; i < 34; ++i) H.R->Crowd()->Spawn("Surfer", 0, From + i * 0.55f, (i % 3 - 1) * 60.f, 50.f, 0.f);
+			H.R->WaveSize = 34;
+			H.Step(0.1f);
+			const FString Said = H.S->Small.StartNow(*H.R, ESmall::Inspection);
+			Expect(H.Runs(), "the inspection starts with 34 surfers " + std::to_string(int32(From)) + " m along the road: " + Str(Said));
+			if (!H.Runs()) continue;
+			H.Step(8.f);
+			TArray<const FSurfer*> In;
+			for (const FSurfer& S : H.R->Crowd()->Surfers) if (!S.bDead && S.Mood == ESurferMood::Held) In.Add(&S);
+			int32 Close = 0;
+			for (int32 a = 0; a < In.Num(); ++a) for (int32 b = a + 1; b < In.Num(); ++b) Close += FVector::Dist2D(In[a]->Pos, In[b]->Pos) < 30.;
+			std::printf("        from %3.0f m along the road %d queue\n", From, In.Num());
+			Expect(In.Num() >= 15, "only " + std::to_string(In.Num()) + " queue " + std::to_string(int32(From)) + " m along the road, so this checks little");
+			Expect(!Close, std::to_string(Close) + " pairs of the " + std::to_string(In.Num()) + " in the queue stand inside each other, " + std::to_string(int32(From)) + " m along the road");
+		}
+	}
+}
+
 int TestSurprises(const std::string& Repo, const std::string& Maps)
 {
 	FCommandLine::Set(FString(("-DataDir=" + Repo + "/data").c_str()));
@@ -258,7 +324,7 @@ int TestSurprises(const std::string& Repo, const std::string& Maps)
 		Bad += !Failed.empty();
 	}
 	struct FCase { const char* Name; void (*Run)(const std::string&); };
-	for (const FCase& C : { FCase{ "Runaway chest", &Chest }, FCase{ "Dustin the vacuum", &Dustin }, FCase{ "Tank hats", &Hats } })
+	for (const FCase& C : { FCase{ "Runaway chest", &Chest }, FCase{ "Dustin the vacuum", &Dustin }, FCase{ "Tank hats", &Hats }, FCase{ "Nothing of a surprise for the next round", &NextRound }, FCase{ "The inspection's queue", &Queue } })
 	{
 		Failed.clear();
 		C.Run(Maps);
@@ -267,6 +333,6 @@ int TestSurprises(const std::string& Repo, const std::string& Maps)
 		Bad += !Failed.empty();
 	}
 	FSmallSurprises::bOn = true;
-	std::printf("\nSurprise tests: %d passed, %d failed\n", int32(ESmall::Num) + 3 - Bad, Bad);
+	std::printf("\nSurprise tests: %d passed, %d failed\n", int32(ESmall::Num) + 5 - Bad, Bad);
 	return Bad ? 1 : 0;
 }

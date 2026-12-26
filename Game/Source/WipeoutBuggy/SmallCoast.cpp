@@ -185,7 +185,8 @@ public:
 		if (State == EState::Bursts && Over >= CoastFacts::At(5)) DropSolid();
 		if (State == EState::Keeps && Over > 0.6f) DropSolid();
 		// What they kept comes back when the wave is over, so until then this isn't.
-		return State == EState::Bursts ? Over < 2.6f : Taken > 0.f || Over < 3.f;
+		// While they steal, only the lines above end it: the first gull needs longer to its star than three seconds.
+		return State == EState::Bursts ? Over < 2.6f : State == EState::Steals || Taken > 0.f || Over < 3.f;
 	}
 
 	virtual void Draw(ARoundGame& Game, FPropArt& Art, FWildArt&) override
@@ -208,7 +209,7 @@ public:
 		DropSolid();
 		Birds.Reset();
 		const ABuggyPawn* Car = Game.Car();
-		if (Car && Taken > 0.f && State != EState::Bursts && !Game.IsOver())
+		if (Car && Taken > 0.f && State != EState::Bursts && !Game.IsOver() && !bRoundGone)
 		{
 			const float Back = Taken * (1.f - FMath::Clamp(Num(TEXT("GullKeep")), 0.f, 1.f));
 			Pay(Game, Car->GetActorLocation() - FVector(0, 0, 80), Back, 300.f);

@@ -668,6 +668,8 @@ void ARoundGame::CheckEnd()
 		return;
 	}
 	Phase = ERoundPhase::Ready;
+	// A small surprise ends with its wave, here and not a frame later: what it still owes lies on the ground before the round is saved, so a round that is continued from here has it too.
+	if (ASurprises* Odd = ASurprises::Of(this)) Odd->Small.WaveOver(*this);
 	for (ATowerActor* T : Towers) if (T && !T->IsKnockedOut() && !T->IsHidden() && T->Character()) T->Character()->WaveCleared();
 	Nonstop.Wait(false);
 	Noise2D("WaveClear");
