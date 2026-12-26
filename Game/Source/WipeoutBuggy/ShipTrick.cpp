@@ -614,6 +614,8 @@ void AMenuTest::FillShipCompany()
 	FTankHats::bAlways = true;
 	Stops = { { TEXT("start"), 1.5f, [this] { Menu->Pick.Map = Round->MapName(); Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
 		{ TEXT("wave"), .5f, [this] { Round->bEndlessHealth = true; Round->Arms()->Load.Clear(); Round->Arms()->Refresh(); Round->StartWave(); Round->SkipQueue(); }, nullptr, false },
+		// The game fetches a map's models over many pictures. Goes on as soon as all are here.
+		{ TEXT("loaded"), 90.f, [this] { Round->Crowd()->Clear(); }, [Trick] { return Trick() && Trick()->IsLoaded(); }, false, true },
 		{ TEXT("band"), 4.f, [this, Trick, Look, Park] { Round->Crowd()->Clear(); Park(Trick()->BandAt() + FVector(0, 6000, 300)); Look(Trick()->BandAt() + FVector(0, 0, 150), FVector(3, 12, 5)); }, [this] { return AMapTricks::Get(GetWorld()) != nullptr; } } };
 	const TSharedRef<FVector> Was = MakeShared<FVector>();
 	Stops.Add({ TEXT("band_pushed"), 3.f, [Trick, Park, Was] { *Was = Trick()->BandAt(); Park(*Was + FVector(300, 0, 60)); }, [this, Trick, Was]
@@ -627,8 +629,32 @@ void AMenuTest::FillShipCompany()
 	Stops.Add({ TEXT("penguins"), 2.f, [Trick, Look, Park] { const FVector At = Trick()->PenguinAt(); Park(At + FVector(6000, 0, 300)); Look(At + FVector(0, 0, 120), FVector(5, 9, 4)); }, [Trick] { return !Trick()->PenguinAt().IsZero(); } });
 	Stops.Add({ TEXT("penguins_slide"), 1.2f, [Trick, Park] { Park(Trick()->PenguinAt() + FVector(300, 0, 150)); }, [Trick] { UE_LOG(LogTemp, Display, TEXT("MENU: %d penguins slide"), Trick()->Sliding()); return Trick()->Sliding() > 0; } });
 	Stops.Add({ TEXT("penguins_hat"), .5f, [] { FTankHats::Add("PenguinsSlid", 30); }, [] { return FTankHats::Owns("SleepyPenguin"); } });
-	Stops.Add({ TEXT("pelicans_fly"), 3.f, [Trick] { Trick()->Startle(); }, [Trick] { UE_LOG(LogTemp, Display, TEXT("MENU: %d pelicans fly"), Trick()->Flying()); return Trick()->Flying() == 5; } });
-	Stops.Add({ TEXT("dolphins"), 1.9f, [this, Trick, Look, Park] { Trick()->JumpNow(); const FVector At = Trick()->DolphinAt(); const FVector2f Deck(At.X, FMath::Sign(At.Y) * 13500.f); Park(FVector(Deck.X, Deck.Y, Round->Crowd()->GroundHere(Deck) + 200.)); Player->Watch = FTransform((At - FVector(Deck.X, Deck.Y, 3000.)).Rotation(), FVector(Deck.X, Deck.Y, 3000.)); }, [Trick] { return Trick()->Jumping() == 3; } });
+	// Counting them isn't enough: one has to be drawn where it says it is.
+	const auto IsDrawn = [this](const FVector& At)
+	{
+		TInlineComponentArray<UInstancedStaticMeshComponent*> All(AMapTricks::Get(GetWorld()));
+		for (const UInstancedStaticMeshComponent* C : All)
+		{
+			if (!C->GetStaticMesh() || C->GetStaticMesh()->GetName() != TEXT("Pelican") || !C->IsVisible()) continue;
+			FTransform T;
+			for (int32 i = 0; i < C->GetInstanceCount(); ++i) if (C->GetInstanceTransform(i, T, true) && T.GetScale3D().X > .5 && FVector::Dist(T.GetLocation(), At) < 300.) return true;
+		}
+		return false;
+	};
+	Stops.Add({ TEXT("pelican"), 2.f, [Trick, Look, Park] { const FVector At = Trick()->PelicanAt(0); Park(At + FVector(4000, 0, 300)); Look(At + FVector(0, 0, 230), FVector(8, 12, 5)); }, [Trick, IsDrawn]
+	{
+		bool bFree = true;
+		for (int32 i = 0; i < 5; ++i) if (!Trick()->IsPelicanFree(i)) { UE_LOG(LogTemp, Display, TEXT("MENU: pelican %d stands where nobody can"), i + 1); bFree = false; }
+		return bFree && !Trick()->Flying() && IsDrawn(Trick()->PelicanAt(0));
+	} });
+	// From the road beside it, as high as the driver's camera, and it turns with the bird.
+	Stops.Add({ TEXT("pelicans_fly"), 3.f, [this, Trick]
+	{
+		const FVector From = Trick()->PelicanAt(0) + FVector(1500, 1800, 600);
+		Trick()->Startle();
+		Always = [this, Trick, From] { Player->Watch = FTransform((Trick()->PelicanAt(0) + FVector(0, 0, 200) - From).Rotation(), From); };
+	}, [Trick, IsDrawn] { UE_LOG(LogTemp, Display, TEXT("MENU: %d pelicans fly"), Trick()->Flying()); return Trick()->Flying() == 5 && IsDrawn(Trick()->PelicanAt(0)); } });
+	Stops.Add({ TEXT("dolphins"), 1.9f, [this, Trick, Look, Park] { Always = nullptr; Trick()->JumpNow(); const FVector At = Trick()->DolphinAt(); const FVector2f Deck(At.X, FMath::Sign(At.Y) * 13500.f); Park(FVector(Deck.X, Deck.Y, Round->Crowd()->GroundHere(Deck) + 200.)); Player->Watch = FTransform((At - FVector(Deck.X, Deck.Y, 3000.)).Rotation(), FVector(Deck.X, Deck.Y, 3000.)); }, [Trick] { return Trick()->Jumping() == 3; } });
 	Stops.Add({ TEXT("captain"), 3.f, [this, Look, Park]
 	{
 		ACrowd* Crowd = Round->Crowd(); const FRoad& Way = Round->Map().Roads[0]; const float Along = Way.Length() * .5f;
