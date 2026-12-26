@@ -37,6 +37,8 @@ struct FBlow
 	bool bFlat = false;
 	/** Doesn't jump to others with the Bounce effect. */
 	bool bAlone = false;
+	/** The most health this blow takes, after speed, effects and a critical hit. 0 is no limit. */
+	float Most = 0.f;
 };
 
 /**

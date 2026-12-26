@@ -216,7 +216,7 @@ Don't weaken the ones above three. A merge takes a lot to get, so it should feel
 *24 December, agents' choices.* The UFO, the crabs and the flamingo were switched off, because they were weaker than level 5. More damage alone didn't help, because they reached too few surfers at a time. The fire trail had never been checked. All four are on now, and all of it can be changed in F1 or in `weapon_evolution_stats`.
 
 - **Joyride:** up to six saucers instead of three. They fly faster, and where somebody lands it hits more than twice as wide.
-- **Wobbly Tower:** up to six towers, almost twice as tall. They stand up ahead of the car and out of its way, so you see them fall. Before, they mostly stood between the camera and the car, and faded.
+- **Wobbly Tower:** up to six towers, almost twice as tall. One fall takes at most 15 % of a boss's full health, and what he doesn't take stays for the next tower. They stand up ahead of the car and out of its way, so you see them fall. Before, they mostly stood between the camera and the car, and faded.
 - **Gulp:** his bite also pecks everybody next to it, two heads keep eating while the third one burps, and the burp reaches three times as far.
 - **Frying Pan:** a pan stays for 10 seconds instead of 6.
 

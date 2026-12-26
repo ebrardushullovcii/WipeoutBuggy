@@ -737,6 +737,7 @@ void AArsenal::Wound(FSurfer& S, float Damage, const FShot& W, const FBlow& Blow
 	Extras().HitByCar(S);
 	const bool bCrit = Dice.FRand() < P.CritChance;
 	if (bCrit) D *= P.CritDamage;
+	if (Blow.Most > 0.f) D = FMath::Min(D, Blow.Most);
 	const FVector At = S.Pos;
 	const int32 Id = S.Id;
 	if (bCrit) { Round->Fx()->Burst(At + FVector(0, 0, 130), 5, 0.7f, FLinearColor(1.f, 0.75f, 0.08f), FLinearColor(1.f, 0.95f, 0.6f), 3.f, 300.f); }
