@@ -20,6 +20,31 @@ namespace
 	/** The ice pop stands this long, and its bits start flying on the fifth frame of their clip. */
 	constexpr float PopFreezes = 15.f / 30.f, PopBumps = 25.f / 30.f, BitsBreak = 5.f / 30.f, BitsLast = 46.f / 30.f;
 
+	/** Where the gold crown sits on each tower, for the path that was finished first: the part it hangs on, its place and turn inside that part in metres and the art's axes, its size, and whether the legs stay away and it hovers. Copied from art/endless/gold-crown/places.json. */
+	struct FCrownPlace { FName Tower; int32 First; FName Part; FVector At; FQuat Turn; float Size; bool bNoLegs, bHovers; };
+	const FCrownPlace CrownPlaces[] = {
+		{ "WaterCannon", 0, "RT_Tilt_X", FVector(0, 0.25, 11.48), FQuat(0.0262, -0.0436, 0.0011, 0.9987), 1.35f, false, false }, // Flood
+		{ "WaterCannon", 1, "RT_Tilt_X", FVector(0, 0.04, 11.38), FQuat(0.0348, 0.061, -0.0021, 0.9975), 1.15f, false, true }, // Pressure
+		{ "Freezer", 0, "Core_Penguin_Yaw", FVector(0, -1.25, 14.09), FQuat(0.0435, 0.0784, -0.0034, 0.996), 1.f, false, false }, // Blizzard
+		{ "Freezer", 1, "Core_Penguin_Yaw", FVector(0, -0.2, 8.09), FQuat(0.0349, -0.0436, 0.0015, 0.9984), 1.f, false, false }, // Ice Beam
+		{ "GiantFan", 0, "GF_H6_Hurricane", FVector(0, 0, 1.57), FQuat(0.0349, 0.0523, -0.0018, 0.998), 1.2f, false, false }, // Hurricane
+		{ "GiantFan", 1, "GF_T6_Carousel", FVector(0, 0, 1.42), FQuat(0, 0, 0, 1), 1.f, true, false }, // Tailwind
+		{ "LightningTower", 0, "LW_Head", FVector(0, 0, 15.35), FQuat(0.0348, -0.061, 0.0021, 0.9975), 1.05f, false, true }, // Storm
+		{ "LightningTower", 1, "LW_Head", FVector(0.85, 0, 10.85), FQuat(0.0261, 0.0871, -0.0023, 0.9959), 0.95f, false, false }, // Overcharge
+		{ "Decoy", 0, "A6_Statue", FVector(0, -0.05, 10.6), FQuat(0.0261, -0.061, 0.0016, 0.9978), 1.1f, false, false }, // Superstar
+		{ "Decoy", 1, "BP_Body", FVector(0, -0.1, 13.7), FQuat(0.0349, 0.0523, -0.0018, 0.998), 1.15f, false, false }, // Stuntman
+		{ "RampTower", 0, "KK_Head", FVector(0, -0.2, 2.95), FQuat(0.061, 0, 0, 0.9981), 0.66f, false, false }, // Stunt show
+		{ "RampTower", 1, "KK_Head", FVector(0, -0.2, 2.95), FQuat(0.061, 0, 0, 0.9981), 0.66f, false, false }, // Kickboxer
+		{ "Lighthouse", 0, "S6_SmallHat", FVector(0, 0, 1.37), FQuat(0.0348, 0.0784, -0.0027, 0.9963), 0.85f, false, false }, // Searchlight
+		{ "Lighthouse", 1, "GL_Yaw", FVector(0, 0.35, 8.1), FQuat(0.0261, 0.0523, -0.0014, 0.9983), 1.05f, false, true }, // Lookout
+		{ "Whirlpool", 0, "GU_Body", FVector(0, 0.2, 17.9), FQuat(0.0697, 0.0435, -0.003, 0.9966), 1.1f, false, true }, // Spin cycle
+		{ "Whirlpool", 1, "GU_Lid", FVector(0, -4.287, 8.55), FQuat(0.2244, -0.0696, -0.0049, 0.972), 0.85f, false, false }, // Plughole
+		{ "LifeguardPost", 0, "R2_TaxiSign", FVector(0, 0, 0.55), FQuat(0.0261, -0.061, 0.0016, 0.9978), 1.1f, false, false }, // Beach patrol
+		{ "LifeguardPost", 1, "R6_Heli", FVector(0, 0.07, 3.07), FQuat(0, 0, 0, 1), 1.f, false, false }, // Rescue
+	};
+	/** The landing: 51 frames, and it hits on frame 13. */
+	constexpr float CrownLands = 51.f / 30.f, CrownHits = 13.f / 30.f;
+
 	FVector2f Flat(const FVector& V) { return FVector2f(V.X, V.Y); }
 	/** True for a surfer who gets the real ice pop from art/endless/ice-pop. Everybody else gets the bar of ice made of simple shapes. */
 	bool InRealPop(const ACrowd& C, const FSurfer& S) { return C.HasIcePop() && S.Kind == 0 && C.Has(S, ESurferClip::IcePopFreeze) && C.Has(S, ESurferClip::IcePop); }
@@ -720,7 +745,9 @@ bool AEndless::Step(FShow& A, float Dt)
 void AEndless::Draw(FPropArt& Art, float Dt)
 {
 	if (!Round) return;
-	for (const ATowerActor* T : Round->AllTowers()) if (T && T->Tier[0] > 2 && T->Tier[1] > 2 && !MergedTowers::Whole(*Round, *T)) DrawCrown(*T);
+	for (const ATowerActor* T : Round->AllTowers()) if (T && ((T->Tier[0] > 2 && T->Tier[1] > 2) || bCrownAll) && !MergedTowers::Whole(*Round, *T)) DrawCrown(*T, Art, Dt);
+	else if (T) Crowns.Remove(T); // lost it, so the next one lands again
+	bCrownLandNow = false;
 	if (Shows.IsEmpty()) return;
 	Places.Reset();
 	const TArray<FSurfer>& L = Round->Crowd()->Surfers;
@@ -782,8 +809,64 @@ void AEndless::DrawShow(FShow& A, FPropArt& Art)
 	}
 }
 
-void AEndless::DrawCrown(const ATowerActor& T)
+bool AEndless::DrawRealCrown(const ATowerActor& T, FPropArt& Art, float Dt)
 {
+	if (!bRealCrown || !Art.Has("GoldCrown") || T.IsVisualHidden()) return false;
+	const bool bBoth = T.Tier[0] >= 6 && T.Tier[1] >= 6;
+	const FIntPoint Look = LookOf(Round, T);
+	const FCrownPlace* Place = nullptr;
+	int32 Part = INDEX_NONE;
+	for (const FCrownPlace& P : CrownPlaces)
+	{
+		if (P.Tower != T.Info->Name || P.First != (Look.Y > Look.X ? 1 : 0)) continue;
+		Part = T.Pieces.IndexOfByPredicate([&P](const ATowerActor::FPiece& X) { return X.Name == P.Part; });
+		if (Part != INDEX_NONE && T.IsPieceVisible(Part)) Place = &P;
+	}
+	FCrown& C = Crowns.FindOrAdd(&T);
+	if (C.T < 0.f || bCrownLandNow) { C.T = 0.f; C.bHit = false; } else C.T += Dt;
+	// Smaller until both paths are finished, as the crown of light was.
+	const float Size = CrownSize * (bBoth ? 1.f : 0.65f) * T.ViewSize;
+	FTransform At;
+	if (Place)
+	{
+		// The art has its front at -Y, like the towers' own parts.
+		At = FTransform(FQuat(-Place->Turn.X, Place->Turn.Y, -Place->Turn.Z, Place->Turn.W), FVector(Place->At.X, -Place->At.Y, Place->At.Z) * 100., FVector(Place->Size * Size)) * T.PieceWorldTransform(Part);
+	}
+	else
+	{
+		// A tower without a place of its own, or one that doesn't show its finished shape: on top of whatever it shows.
+		const float Top = float(T.VisibleTopZ());
+		At = FTransform(T.GetActorQuat(), FVector(T.GetActorLocation().X, T.GetActorLocation().Y, Top > 0.f ? Top : T.GetActorLocation().Z + 1300.f), FVector(Size));
+	}
+	const bool bLands = C.T < CrownLands;
+	if (!bLands && (!Place || Place->bHovers))
+	{
+		const float H = float(Now()) + T.GetActorLocation().X * 0.01f;
+		At.AddToTranslation(FVector(0, 0, (Place ? 25.f : 60.f) + 18.f * FMath::Sin(H * 1.7f)) * Size);
+		At.SetRotation(At.GetRotation() * FQuat(FVector::ForwardVector, 0.05f * FMath::Sin(H * 1.1f)));
+	}
+	if (bLands && !C.bHit && C.T >= CrownHits)
+	{
+		C.bHit = true;
+		Round->Noise("Ram", At.GetLocation(), 0.8f, 0.6f);
+		Round->Fx()->Burst(At.GetLocation(), 14, 0.9f, Gold, FLinearColor(0.93f, 0.85f, 0.62f));
+	}
+	// From far away the lighter ones, and the legs keep still.
+	const APlayerController* PC = Round->GetWorld()->GetFirstPlayerController();
+	const float Far = PC && PC->PlayerCameraManager ? float(FVector::Dist(PC->PlayerCameraManager->GetCameraLocation(), At.GetLocation())) : 0.f;
+	const bool bLegs = !(Place && Place->bNoLegs);
+	if (!bLands && Far > 15000.f && Art.Has("GoldCrown_Tiny")) Art.Put("GoldCrown_Tiny", At);
+	else if (!bLands && Far > 6000.f && Art.Has("GoldCrown_Far")) Art.Put("GoldCrown_Far", At);
+	else if (!bLegs && Art.Has("GoldCrown_NoLegs")) Art.Put("GoldCrown_NoLegs", At, "GC_Land", FMath::Min(C.T, CrownLands), &C.Memo); // its only clip ends at rest
+	else if (bLands) Art.Put("GoldCrown", At, "GC_Land", C.T, &C.Memo);
+	else if (bCrownKicks) Art.Put("GoldCrown", At, "GC_Kick", C.T - CrownLands, &C.Memo);
+	else Art.Put("GoldCrown", At, "GC_Land", CrownLands, &C.Memo); // at rest, with the legs still
+	return true;
+}
+
+void AEndless::DrawCrown(const ATowerActor& T, FPropArt& Art, float Dt)
+{
+	if (DrawRealCrown(T, Art, Dt)) return;
 	// On top of whatever the tower shows right now.
 	const float Top = float(T.VisibleTopZ());
 	const bool bBoth = T.Tier[0] >= 6 && T.Tier[1] >= 6;

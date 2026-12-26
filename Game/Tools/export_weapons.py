@@ -44,6 +44,8 @@ FILES['more-ghost-cars'] = 'more-ghost-cars/more-ghost-cars'
 # Endless: the ice pop that bursts, and the one that stands, a suit on the surfer's own bones
 FILES['ice-pop'] = 'endless/ice-pop/ice-pop'
 FILES['surfer-ice-pop'] = 'endless/ice-pop/surfer-ice-pop'
+# Endless: the gold crown of a tower with two long paths
+FILES['gold-crown'] = 'endless/gold-crown/gold-crown'
 # Tank Topps: what enemies wear and do, and the shirt that flies, the only piece his own file gives
 FILES.update({'team-shirts': 'shirt-tower/team-shirts', 'shirt-roll': 'shirt-tower/shirt-tower'})
 # Clamantha's sack, coupon, contract and star, and Mr. Please on his feet

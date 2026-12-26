@@ -114,6 +114,9 @@ public:
 	static void SetNum(FName Name, float To);
 
 	// ---- from the F1 menu
+	/** F1: the real gold crown or the crown of light, a crown on every tower to look at them, its size, kicking legs, and the landing once more. */
+	static inline bool bRealCrown = true, bCrownAll = false, bCrownKicks = true, bCrownLandNow = false;
+	static inline float CrownSize = 1.f;
 	/** F1: the ice pop of Popsicle stands this long before it bursts. */
 	static inline float PopStands = 1.f;
 	static inline bool bReact = true, bInNormalWaves = false, bBothPaths = true;
@@ -174,7 +177,11 @@ private:
 	FVector Thickest(const FVector& At, float Metres, int32 But);
 	void Tell(EReaction Kind, const FVector& At, int32 Crowd);
 	void DrawShow(FShow& A, FPropArt& Art);
-	void DrawCrown(const ATowerActor& T);
+	void DrawCrown(const ATowerActor& T, FPropArt& Art, float Dt);
+	/** The gold crown from art/endless/gold-crown. False without its model, and then the crown of light stays. */
+	bool DrawRealCrown(const ATowerActor& T, FPropArt& Art, float Dt);
+	struct FCrown { float T = -1.f; bool bHit = false; FPropMemo Memo; };
+	TMap<TWeakObjectPtr<const ATowerActor>, FCrown> Crowns;
 
 	UPROPERTY() TObjectPtr<ARoundGame> Round;
 	int32 Serial = -1;

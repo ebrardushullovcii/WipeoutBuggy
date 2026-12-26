@@ -23,6 +23,7 @@ class ARoundGame;
  * -TowerTornadoes=3                   so many tornadoes from towers stand on the road ahead, and the car drives close past them. They do no damage
  * -TowerJets=1                         with it: how strong their clear jets are, as ViewTowerTwisters in rules.csv. 0 is the single spinning piece
  * -React=Popsicle                     sets off this reaction of endless near the car every four seconds. Names as in EndlessReactions.cpp
+ * -GoldCrown=Freezer                  builds this tower ahead of the car, finishes its paths as far as the round allows, and puts the gold crown on every tower
  * -GhostSheet=TowTruck                the ghost cars wear this car's sheet, whatever car drives. Names as in car_extras.csv, and Buggy, Motorcycle, Monster
  * -Each=9  seconds per weapon (Seconds= belongs to the engine)   -Shots=1  seconds between pictures   -Crowd=90   -Effects=MoreAtOnce3+Bounce1   -WeaponTag=name   -WeaponVideo=file.mp4 -FFmpeg=...
  */

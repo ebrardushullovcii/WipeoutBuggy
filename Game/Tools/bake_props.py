@@ -160,6 +160,9 @@ PIECES['stretch-limo-ghost']['Ghost_StretchLimo_Picnic']['paint'] = dict(M_Weapo
 PIECES['red-carpet'] = dict(Carpet={}, CarpetBurrito={})
 # Endless, the Popsicle reaction: the three flavours share their bones and the one clip, IcePopBits_Burst
 PIECES['ice-pop'] = {'IcePopBits_' + n: dict(root='IcePopBits', only=['IcePopBits_' + n]) for n in ('Tropical', 'Melon', 'Lagoon')}
+# Endless: the gold crown of a tower with two long paths. The game does the hovering itself, so the landing and the kicking legs are enough. The lighter ones stand still
+PIECES['gold-crown'] = dict(GoldCrown=dict(root='^GC_Crown', clips=['GC_Land', 'GC_Kick']), GoldCrown_NoLegs=dict(root='^GC_Crown', but=['GC_Leg'], clips=['GC_Land']), GoldCrown_Far=dict(root='^GC_Crown_LOD1', lod=1, clips=0, shadow=0), GoldCrown_Tiny=dict(root='^GC_Crown_LOD2', lod=2, clips=0, shadow=0))
+LOOPS = re.compile(LOOPS.pattern + r'|^GC_Kick$')
 # Tank Topps's loose shirts. The ones on the enemies' skeletons are in bake_worn.py.
 PIECES['shirt-roll'] = dict(Shirt_Roll=dict(root='X_Shirt_Roll'))
 PIECES['team-shirts'] = dict(Shirt_Shrunk=dict(clips=0), Shirt_Boss=dict(clips=0))

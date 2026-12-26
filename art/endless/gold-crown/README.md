@@ -109,7 +109,19 @@ One material, `M_GoldCrown`, with one 2048 colour map and one 2048 occlusion/rou
 - **The surfer** only shows well from above or close up. From the road you mostly see his feet.
 - **The words** are for close-ups. From the road you see gold, red and green. In the lighter versions the letters bend a little.
 
-**Not done:** Unreal is not tested, there are no collision shapes and no sounds. Merged towers have no place, because the design only talks about single towers. The sweatband of Max Volume was not tried together with the crown.
+### In the game since 26 December
+
+`export_weapons.py` and `bake_props.py` make four pieces: `GoldCrown`, `GoldCrown_NoLegs` for the Flying Circus fan, `GoldCrown_Far` and `GoldCrown_Tiny`. `AEndless::DrawRealCrown` in `EndlessReactions.cpp` draws them, with the 18 places copied from `places.json`.
+
+- **When:** as the code did before, on a tower with two long paths. It is 65 % of its size until both are at tier 6.
+- **Clips:** `GC_Land` once, with a clang and a puff on frame 13, then `GC_Kick`. The game does the hovering itself, because a piece plays one clip at a time.
+- **Far away:** `_Far` from 60 m and `_Tiny` from 150 m, both without kicking and without a shadow.
+- **A tower without a place** (the five newer ones, or one that doesn't show its finished shape) gets the crown hovering over its top.
+- **F1, page Endless:** the real one or the crown of light, on every tower, size, kicking legs, play the landing now.
+- **For films:** `-GoldCrown=Freezer` builds that tower ahead of the car and crowns it.
+- **Not yet:** the tower's nod on landing, a sound of its own (it uses the ram's clang), and the crown lands again when a tower moves.
+
+**Not done:** Nobody has seen it on a real graphics card, so the 18 places are untested in the game. There are no collision shapes and no sounds. Merged towers have no place, because the design only talks about single towers. The sweatband of Max Volume was not tried together with the crown.
 
 **Made up here:** the surfboards, the waves, the foam, the words, the stuck surfer and the landing. The design only says "a gold crown".
 

@@ -60,7 +60,7 @@ The swap screen hears its keys by itself, before the game does, so `InputKey` st
 
 **Reactions.** Every hit leaves its state on the surfer for 4 seconds. When a different one arrives, `Touched` plans the reaction, and `Advance` plays it once everybody has moved and fired. A reaction's own damage leaves no state, so one can't start the next forever. Each kind works once per surfer. Bosses take the smaller damage and everybody around them still gets the splash, but the boss just walks on.
 
-**Two long paths.** The tower shows the shape of the path that finished first, with a gold crown. The crown grows and turns once both are at tier 6.
+**Two long paths.** The tower shows the shape of the path that finished first, with a gold crown. The crown grows and turns once both are at tier 6. Since 26 December it's the model from [art/endless/gold-crown](../art/endless/gold-crown/README.md), at the place its `places.json` gives for that tower and path, copied into `EndlessReactions.cpp`. It lands when the tower gets it, and it's smaller until both paths are at tier 6. Without the baked model the crown of light stays.
 
 ## Test it
 
