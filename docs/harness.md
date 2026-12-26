@@ -15,6 +15,8 @@ python3 harness/harness.py run harness/scenarios/first-look.txt
 
 **Which towers hit flyers** is checked twice: `python3 harness/flyer_check.py` plays every tower and tier against kite surfers and compares with `data/tower_flyers.csv`, and `python3 harness/harness.py flyers` tests the tip. See [flyers.md](flyers.md).
 
+**The small signs on a chest's cards** are checked by `python3 harness/card_signs_check.py`: every weapon on a parked car, once against surfers on the ground and once against kite surfers, and every effect against kite surfers. A weapon that works by itself has to hurt somebody then. `--strength` plays every weapon alone and says which ones are strong from the start. `python3 harness/harness.py loot` tests the new roll, throwing out, and both through the save file.
+
 **The line beside each upgrade path** is checked by `python3 harness/path_lines_check.py`, which needs no build: every tower has a line for both paths, and a line that names an amount ("a third more") or a tier has the stat behind it in its row of `data/path_lines.csv`, which must still fit `data/tower_stats.csv`.
 
 **Bosses, special enemies and surprises** have three blocks in a round's results, written only when there was something: `bosses` (for each boss his wave, how long he lived, how he ended, how close he came to the tank, what the tank, the car and the towers lost while he lived, and each move with how often and how long), `specials` (how many of each kind came and what was true at each step of their job) and `surprises` (which small ones ran, and how often the chest ran and Dustin came). They only read, so a round plays the same with them. `harness/mixes.py` keeps `bosses`. `python3 harness/harness.py surprises` plays every surprise through four endings, and `python3 harness/harness.py specials` tests the lullaby singer beside the car and Excess Baggage's bite. What they found first is in [findings/bosses-specials-surprises-in-the-harness.md](findings/bosses-specials-surprises-in-the-harness.md).
@@ -108,6 +110,8 @@ It's the game's own test robot, and you can bend it.
 | `rammer`, `driver`, `builder` | Only rams, only drives and fights, only builds |
 | `random`, `average`, `planner` | Everything by chance, the plan below, and somebody who looks at what comes next, builds where most enemies walk and takes cards that belong together |
 | `beginner`, `expert` | Less and more skill. The beginner also builds and chooses carelessly |
+
+**New cards from a chest** are off for all of them, so older counts stay comparable. `reroll: on` in a scenario, or `MIX_REROLL=1` in front of `mixes.py`, lets them roll once per wave when nothing fits their plan, and throw out one thing they don't want per round. `python3 harness/count.py play reroll` and `average-reroll` are the count's own versions with it.
 
 **They play towards the owner's target** for the end of a map: about 30 towers, half of them fully upgraded and the rest about half, and on the car about 4 evolved weapons or 1 or 2 merged ones. `mixed` builds up to 30 towers over the round, brings all of them to half first and then finishes 15. It saves up for expensive upgrades, puts its cards into 4 weapons and takes the effects that evolve them. `tower` and `expert` do the same with 35 towers. `towers 24, towers per wave 1.5, full towers 8, weapons 3` changes the plan, and `weapons 0` leaves the shopping to the game's own robot. `car` and `beginner` have no plan and stop at 12 and 18 towers. `like the game's robot: yes` plays exactly like the robot in Unreal, which stops at 9.
 

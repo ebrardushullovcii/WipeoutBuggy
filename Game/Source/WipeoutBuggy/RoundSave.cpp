@@ -193,8 +193,12 @@ void FRoundSave::Watch(const ARoundGame& Round, const UProfile& Me, float RealDt
 	const bool bStands = Round.IsPaused() || Round.IsBuilding() || Round.IsPicking(), bTurned = bStands != bStood;
 	bStood = bStands;
 	if (!bOn || !CanKeep(Round)) return;
+	// New signs from the same chest: kept at once, or closing the game would bring the old ones and the roll back.
+	const int32 Signs = Round.IsPicking() ? Round.Loot()->SignsChanged : 0;
+	const bool bNewSigns = Signs != SignsSeen && Round.IsPicking();
+	SignsSeen = Signs;
 	// Writing takes a moment, so it happens when a wave is done and whenever the world stops or goes on between waves.
-	if (bTurned || !IsOf(Round) || Whole(Held, TEXT("wave")) != Round.Wave()) Keep(Round, Me);
+	if (bTurned || bNewSigns || !IsOf(Round) || Whole(Held, TEXT("wave")) != Round.Wave()) Keep(Round, Me);
 }
 
 void FRoundSave::Forget()
@@ -419,6 +423,11 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 	}
 	O->SetArrayField(TEXT("chests"), Boxes); O->SetArrayField(TEXT("stars"), Stars); O->SetArrayField(TEXT("signs"), Signs);
 	O->SetBoolField(TEXT("goldSigns"), R.Chests->bPicking && R.Chests->bOpenGold);
+	if (R.Chests->bPicking && R.Chests->OpenLuck >= 0.f) O->SetNumberField(TEXT("openLuck"), R.Chests->OpenLuck);
+	// The new rolls of this wave, and what was thrown out for the round. Without them, whoever leaves and continues would have both again.
+	if (R.Chests->Rolled > 0) { O->SetNumberField(TEXT("rolledIn"), R.Chests->RolledIn); O->SetNumberField(TEXT("rolled"), R.Chests->Rolled); }
+	if (R.Chests->ThrownOuts > 0) O->SetNumberField(TEXT("thrownOuts"), R.Chests->ThrownOuts);
+	if (!Load.ThrownOut.IsEmpty()) PutNames(O, TEXT("thrownOut"), Load.ThrownOut.Array());
 	// A chest that still waits for an answer about a merge has no signs yet.
 	O->SetBoolField(TEXT("asks"), R.Chests->bPicking && R.Chests->Merges.Num() > 0);
 	if (!R.Chests->Rested.IsEmpty())
@@ -527,6 +536,7 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 	Load.Effects = Carried(TEXT("effects"), FMath::RoundToInt(D.Rule("EffectSlots")), [&Load, &D](FName N) { return Load.Effect(N) ? FMath::RoundToInt(D.Rule("EffectMaxLevel")) : 0; });
 	if (Load.Weapons.IsEmpty()) Load.Weapons = { { R.CarInfo.StartingWeapon, 1 } };
 	Load.Merged.Append(Names(O, TEXT("merged")));
+	for (const FName N : Names(O, TEXT("thrownOut"))) if (Load.Weapon(N) || Load.Effect(N)) Load.ThrownOut.Add(N);
 	R.Weapons->BallHits = Whole(O, TEXT("ballHits"));
 	EachSum(O, TEXT("dealt"), [&R](const FString& N, float V) { R.Weapons->Dealt.Add(FName(*N), V); });
 	Load.Clock = R.Surfers->Clock();
@@ -642,6 +652,7 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 				R.Chests->Rested.Add(FName(*M.Key), Load.Clock - FMath::Clamp(Ago, 0.0, 100000.0));
 		}
 	}
+	R.Chests->RolledIn = Whole(O, TEXT("rolledIn"), 100000, -1, -1); R.Chests->Rolled = Whole(O, TEXT("rolled"), 1000); R.Chests->ThrownOuts = Whole(O, TEXT("thrownOuts"), 1000);
 	for (const TSharedPtr<FJsonObject>& One : Parts(O, TEXT("chests")))
 	{
 		if (R.Chests->Boxes.Num() >= MostChestsRead) break;
@@ -665,7 +676,8 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 		F.To = Whole(One, TEXT("to"), Top, 1, 1); F.From = Whole(One, TEXT("from"), F.To); F.Rarity = Whole(One, TEXT("rarity"), 2);
 		R.Chests->Signs.Add(F);
 	}
-	if (Yes(O, TEXT("asks"))) R.Chests->Open(Yes(O, TEXT("goldSigns"))); // asks again, or shows its signs
+	R.Chests->OpenLuck = float(Num(O, TEXT("openLuck"), -1.0, 10000.0, -1.0));
+	if (Yes(O, TEXT("asks"))) R.Chests->Open(Yes(O, TEXT("goldSigns")), R.Chests->OpenLuck); // asks again, or shows its signs
 	else if (R.Chests->Signs.Num())
 	{
 		// The same three signs as before, so nobody leaves to roll them again.

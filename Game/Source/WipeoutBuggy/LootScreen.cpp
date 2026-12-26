@@ -1,6 +1,7 @@
 #include "LootScreen.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
+#include "CardSigns.h"
 #include "Crowd.h"
 #include "LootField.h"
 #include "RoundGame.h"
@@ -14,6 +15,9 @@ namespace
 	constexpr float BurstAt = 0.48f;  // the lid flies open and the signs come out
 	constexpr float ReadyAt = 0.95f;  // earliest moment to choose, so a pressed boost button can't do it by accident
 	constexpr float CardW = 462.f, CardH = 556.f, CardGap = 52.f, CardTop = 186.f;
+
+	/** From one new sign to the next choice, for the same reason as ReadyAt. */
+	constexpr float NewestReady = 0.6f;
 
 	/** What a weapon has more of, in words people use. */
 	FString Many(FName Weapon)
@@ -183,14 +187,16 @@ void FLootScreen::Slots(const FPainter& P, const ARoundGame& Round, float InW, f
 
 // ---------------------------------------------------------------- one sign
 
+namespace { void Ropes(const FPainter& P) { P.Rope(70, 10); P.Rope(CardW - 88, 10); } }
+
 void FLootScreen::Card(const FPainter& P, const ARoundGame& Round, const FOffer& O, int32 Number, bool bFocus, bool bIcon) const
 {
 	const FLoadout& Load = Round.Arms()->Load;
 	const FWeaponInfo* W1 = O.bEffect ? nullptr : Load.Weapon(O.Name);
 	const FEffectInfo* E1 = O.bEffect ? Load.Effect(O.Name) : nullptr;
-	const FVector2f Size(CardW, CardH);
-	P.Rope(70, 10); P.Rope(CardW - 88, 10);
-	if (bFocus) P.FocusRing({ 0, 0 }, Size, 18);
+	const float High = CardHigh();
+	const FVector2f Size(CardW, High);
+	if (bFocus) P.FocusRing({ 0, 0 }, Size, 18, bThrowing ? Red : Mustard);
 	P.Plate(O.bEffect ? EPlate::Teal : EPlate::Red, { 0, 0 }, Size);
 	P.Text(O.bEffect ? TEXT("EFFECT") : TEXT("WEAPON"), { 26, 24 }, EFont::ExtraBold, 25);
 	if (!O.From)
@@ -223,18 +229,26 @@ void FLootScreen::Card(const FPainter& P, const ARoundGame& Round, const FOffer&
 	const FString From = FString::Printf(TEXT("Level %d"), O.From), To = FString::FromInt(O.To), Slot = O.From ? FString() : O.To > 1 ? FString::Printf(TEXT("Starts at level %d"), O.To) : FString(TEXT("Fills an empty slot"));
 	const float Left = O.From ? Bold(From) + 50.f + Bold(To) : bChange && O.To == 1 ? 0.f : Bold(Slot), Right = bChange ? Bold(What) + 10.f + Measure(By, Font(EFont::Black, 28)).X : 0.f, Bar = Left > 0.f && Right > 0.f ? 28.f : 0.f;
 	const float Wide = Left + Bar + Right + 36.f, ChipY = 208.f + FMath::Max(Th, 68.f) + 10.f;
-	float X = CardW * .5f - Wide * .5f;
-	P.Fill({ X, ChipY }, { Wide, 50 }, Ink, 10);
-	X += 18.f;
-	if (O.From)
+	if (!bThrowing) // then something bigger hangs here
 	{
-		P.Text(From, { X, ChipY + 7 }, EFont::ExtraBold, 28); X += Bold(From) + 12.f;
-		P.Line(TArray<FVector2f>{ { X, ChipY + 26 }, { X + 24, ChipY + 26 } }, Cream, 3.f); P.Line(TArray<FVector2f>{ { X + 16, ChipY + 18 }, { X + 25, ChipY + 26 }, { X + 16, ChipY + 34 } }, Cream, 3.f); X += 38.f;
-		P.Text(To, { X, ChipY + 7 }, EFont::ExtraBold, 28); X += Bold(To);
+		// The longest ones get a little smaller, so they stay on the card.
+		const FPainter Q = P.Group({ CardW * .5f - Wide * .5f, ChipY }, { Wide, 50 }, FMath::Min(1.f, (CardW - 36.f) / Wide));
+		float X = 18.f;
+		Q.Fill({ 0, 0 }, { Wide, 50 }, Ink, 10);
+		if (O.From)
+		{
+			Q.Text(From, { X, 7 }, EFont::ExtraBold, 28); X += Bold(From) + 12.f;
+			Q.Line(TArray<FVector2f>{ { X, 26 }, { X + 24, 26 } }, Cream, 3.f); Q.Line(TArray<FVector2f>{ { X + 16, 18 }, { X + 25, 26 }, { X + 16, 34 } }, Cream, 3.f); X += 38.f;
+			Q.Text(To, { X, 7 }, EFont::ExtraBold, 28); X += Bold(To);
+		}
+		else if (Left > 0.f) { Q.Text(Slot, { X, 7 }, EFont::ExtraBold, 28); X += Left; }
+		if (Bar > 0.f) { Q.Fill({ X + 12, 12 }, { 4, 26 }, Hex(0xFBF0D0, .35f)); X += Bar; }
+		if (bChange) { Q.Text(What, { X, 7 }, EFont::ExtraBold, 28); Q.Text(By, { X + Bold(What) + 10.f, 7 }, EFont::Black, 28, Mustard); }
+		P.Layer = Q.Layer;
 	}
-	else if (Left > 0.f) { P.Text(Slot, { X, ChipY + 7 }, EFont::ExtraBold, 28); X += Left; }
-	if (Bar > 0.f) { P.Fill({ X + 12, ChipY + 12 }, { 4, 26 }, Hex(0xFBF0D0, .35f)); X += Bar; }
-	if (bChange) { P.Text(What, { X, ChipY + 7 }, EFont::ExtraBold, 28); P.Text(By, { X + Bold(What) + 10.f, ChipY + 7 }, EFont::Black, 28, Mustard); }
+
+	// How it works, in small signs that hang at the same height on every card
+	if (FCardSigns::bShow) FCardSigns::Paint(P, Load, O, { 18, High - 20 - 158 - 10 - FCardSigns::High }, CardW - 36);
 
 	// Leads to a super weapon
 	const FString Trick = TrickLine(Load, O);
@@ -243,14 +257,14 @@ void FLootScreen::Card(const FPainter& P, const ARoundGame& Round, const FOffer&
 	const FRecipe* R = O.LeadsTo.IsNone() ? nullptr : Load.Recipe(O.LeadsTo);
 	if (!R && Trick.Len())
 	{
-		const FVector2f At(18, CardH - 20 - 74), Box(CardW - 36, 60);
+		const FVector2f At(18, High - 20 - 74), Box(CardW - 36, 60);
 		if (O.bEvolves) { const float G = 5.f + 2.f * FMath::Sin(Now * 7.8); P.Fill(At - FVector2f(G, G), Box + FVector2f(G, G) * 2.f, Purple, 12 + G); }
 		P.Fill(At, Box, Ink, 12);
 		TrickText(At + FVector2f(Box.X * .5f, 15), Box.X - 24.f);
 	}
 	if (R)
 	{
-		const FVector2f At(18, CardH - 20 - 158), Box(CardW - 36, 158);
+		const FVector2f At(18, High - 20 - 158), Box(CardW - 36, 158);
 		if (O.bEvolves) { const float G = 5.f + 2.f * FMath::Sin(Now * 7.8); P.Fill(At - FVector2f(G, G), Box + FVector2f(G, G) * 2.f, Purple, 12 + G); }
 		else if (O.bCompletes) { const float G = 5.f + 2.f * FMath::Sin(Now * 7.8); P.Fill(At - FVector2f(G, G), Box + FVector2f(G, G) * 2.f, Mustard, 12 + G); }
 		P.Fill(At, Box, Ink, 12);
@@ -270,7 +284,7 @@ void FLootScreen::Card(const FPainter& P, const ARoundGame& Round, const FOffer&
 			const bool bEffect = i == 2;
 			const int32 Level = O.Name == Parts[i] ? O.To : bEffect ? Load.KeyLevel(*R) : Load.WeaponLevel(Parts[i]), Need = bEffect ? R->EffectLevel : Max;
 			if (!Level) { P.Circle({ Px + Cell * .5f, Py + Cell * .5f }, Cell * .5f, Hex(0xFBF0D0, .45f)); P.Circle({ Px + Cell * .5f, Py + Cell * .5f }, Cell * .5f - 4.f, Ink); }
-			if (bEffect && !Level && R->HasTwoKeys())
+			if (bEffect && !Level && Load.EitherKey(*R))
 			{
 				// Either of the two will do.
 				const float Half = Cell * .54f;
@@ -290,12 +304,127 @@ void FLootScreen::Card(const FPainter& P, const ARoundGame& Round, const FOffer&
 		}
 		P.Image(Icon(R->Name), { Px, Py - 4 }, { Cell + 8, Cell + 8 });
 	}
+	if (bThrowing)
+	{
+		// What it means for something the car already has, right where the levels are.
+		const FString Stays = !Round.Loot()->CanThrow(Number - 1) ? FString(TEXT("Only rare card left")) : O.From ? FString::Printf(TEXT("Stays at level %d for good"), O.From) : FString(TEXT("Never again this round"));
+		const float Wd = Bold(Stays) + 44.f;
+		P.Outlined({ CardW * .5f - Wd * .5f, ChipY - 3 }, { Wd, 56 }, DarkRed, 10, 4, Cream);
+		P.Text(Stays, { CardW * .5f, ChipY + 7 }, EFont::ExtraBold, 28, Cream, EAlign::Center);
+		if (bFocus) for (const float D : { -1.f, 1.f }) { P.Line({ FVector2f(CardW * .5f - 78.f * D, -70.f), FVector2f(CardW * .5f + 78.f * D, 86.f) }, Ink, 28.f); P.Line({ FVector2f(CardW * .5f - 74.f * D, -66.f), FVector2f(CardW * .5f + 74.f * D, 82.f) }, Red, 18.f); }
+	}
 	if (!P.bPad || bFocus)
 	{
 		const FString N = FString::FromInt(Number);
 		const FKeyName K{ *N, TEXT("A") };
-		P.Key(K, { CardW * .5f - FPainter::KeyWidth(K, P.bPad, 1.24f) * .5f, CardH - 25 }, 1.24f);
+		P.Key(K, { CardW * .5f - FPainter::KeyWidth(K, P.bPad, 1.24f) * .5f, High - 25 }, 1.24f);
 	}
+}
+
+float FLootScreen::CardHigh() { return CardH + (FCardSigns::bShow ? FCardSigns::High + 8.f : 0.f); }
+
+float FLootScreen::Fit(int32 Cards) const { return FMath::Min(1.f, (W - 48.f) / FMath::Max(Cards * CardW + (Cards - 1) * CardGap, 1.f)); }
+
+// ---------------------------------------------------------------- new signs, and throwing one out
+
+void FLootScreen::Buttons(const FPainter& P, ARoundGame& Round, FSpots& Spots, bool bReady)
+{
+	const ALootField& Loot = *Round.Loot();
+	struct FButton { FName Id; const TCHAR* Key; const TCHAR* Pad; FString Text, More; bool bOn; TFunction<void()> Act; };
+	TArray<FButton, TInlineAllocator<2>> All;
+	if (bThrowing) All.Add({ "LootThrow", TEXT("X"), TEXT("B"), TEXT("Never mind"), TEXT("Keep them all"), true, [this, &Round, &Spots] { Throwing(false, Round, Spots); } });
+	else
+	{
+		// Somebody who switched one of them off never sees its button.
+		if (ALootField::MostRolls() > 0)
+		{
+			const int32 Left = Loot.RollsLeft();
+			const bool bCan = Loot.CanRoll();
+			All.Add({ "LootRoll", TEXT("R"), TEXT("X"), TEXT("New cards"), Left <= 0 ? FString(TEXT("Again next wave")) : !bCan ? FString(TEXT("Nothing else left")) : Left > 1 ? FString::Printf(TEXT("%d left this wave"), Left) : FString(TEXT("Once per wave")), bCan, [this, &Round] { RollAgain(Round); } });
+		}
+		if (ALootField::MostThrows() > 0)
+		{
+			const int32 Left = Loot.ThrowsLeft();
+			// What went last is worth more than "no": it says what the chests won't bring.
+			FString Out = TEXT("Done for this round");
+			for (const FName N : Round.Arms()->Load.ThrownOut) { const FWeaponInfo* A = Round.Arms()->Load.Weapon(N); const FEffectInfo* B = Round.Arms()->Load.Effect(N); if (A || B) Out = TEXT("Gone: ") + (A ? A->DisplayName : B->DisplayName); }
+			bool bAny = false; for (int32 i = 0; i < Loot.Offers().Num(); ++i) bAny |= Loot.CanThrow(i);
+			All.Add({ "LootThrow", TEXT("X"), TEXT("Y"), TEXT("Throw one out"), Left <= 0 ? Out : Left > 1 ? FString::Printf(TEXT("%d left this round"), Left) : FString(TEXT("Once per round")), bAny, [this, &Round, &Spots] { Throwing(true, Round, Spots); } });
+		}
+	}
+	// Side by side left of the chest, or one over the other when the window is too narrow for that.
+	constexpr float Wide = 344.f, Gap = 14.f;
+	const bool bRow = 30.f + 2 * Wide + Gap < W * .5f - 215.f;
+	const float High = bRow ? 92.f : 84.f, Low = H - 30.f;
+	float Top = Low;
+	for (int32 i = 0; i < All.Num(); ++i)
+	{
+		const FButton& B = All[i];
+		const FVector2f At = bRow ? FVector2f(30.f + i * (Wide + Gap), Low - High) : FVector2f(30.f, Low - High - (All.Num() - 1 - i) * (High + 10.f)), Size(Wide, High);
+		Top = FMath::Min(Top, At.Y);
+		const bool bFocus = B.bOn && bReady && Spots.Is(B.Id);
+		if (bFocus) P.FocusRing(At, Size, 18);
+		P.Plate(!B.bOn ? EPlate::Off : bThrowing ? EPlate::Navy : EPlate::Teal, At, Size);
+		const FPainter Q = B.bOn ? P : P.Faded(.6f);
+		const FKeyName K{ B.Key, B.Pad };
+		const float KW = FPainter::KeyWidth(K, P.bPad), X = At.X + 22.f + KW + 16.f, Room = At.X + Wide - 32.f - X;
+		Q.Layer = P.Layer;
+		Q.Key(K, { At.X + 22.f, At.Y + High * .5f - 21.f });
+		const auto Fits = [Room](const FString& S, EFont Face, float Px) { return Px * FMath::Min(1.f, Room / FMath::Max(Measure(S, Font(Face, Px)).X, 1.f)); };
+		Q.Text(B.Text, { X, At.Y + High * .5f - (bRow ? 37.f : 36.f) }, EFont::Sign, Fits(B.Text, EFont::Sign, 31), Cream);
+		Q.Text(B.More, { X, At.Y + High * .5f + (bRow ? 3.f : 1.f) }, EFont::Bold, Fits(B.More, EFont::Bold, 25), Cream);
+		P.Layer = Q.Layer;
+		if (B.bOn && bReady) Spots.Add({ B.Id, At, Size, B.Act, true });
+	}
+	if (Round.Arms()->Load.IsFull() && !bThrowing)
+	{
+		const FVector2f Size(bRow ? 2 * Wide + Gap : 560.f, 76.f), At(30, Top - 12.f - Size.Y);
+		P.Plate(EPlate::Navy, At, Size);
+		P.Text(TEXT("All 12 slots are full. Only upgrades come now,"), At + FVector2f(24, 9), EFont::ExtraBold, 24, Mustard);
+		P.Text(TEXT("until a super weapon frees a slot."), At + FVector2f(24, 38), EFont::Bold, 24);
+	}
+}
+
+void FLootScreen::RollAgain(ARoundGame& Round)
+{
+	ALootField& Loot = *Round.Loot();
+	if (Step != EStep::Signs || bThrowing || Now - Since < ReadyAt || Now - NewestSince < NewestReady) return;
+	const TArray<FOffer> Old = Loot.Offers();
+	if (!Loot.Roll()) { Round.Noise2D("Click", .5f); return; }
+	Gone.Reset();
+	for (int32 i = 0; i < Old.Num(); ++i) Gone.Add({ Old[i], i, Old.Num(), Now, false });
+	// The chest closes, rattles and opens once more, a little quicker than the first time.
+	Step = EStep::Closed; bAgain = true;
+	Round.Noise2D("LootOpen");
+}
+
+void FLootScreen::Throwing(bool bOn, ARoundGame& Round, FSpots& Spots)
+{
+	if (Step != EStep::Signs || bThrowing == bOn || Now - Since < ReadyAt || Now - NewestSince < NewestReady) return;
+	const int32 N = Round.Loot()->Offers().Num();
+	bool bAny = false;
+	for (int32 i = 0; i < N && !bAny; ++i) bAny = Round.Loot()->CanThrow(i);
+	if (bOn && !bAny) { Round.Noise2D("Click", .5f); return; }
+	bThrowing = bOn;
+	bool bCard = false; for (int32 i = 0; i < N; ++i) bCard |= Spots.Is(FName(*FString::Printf(TEXT("Loot%d"), i)));
+	// Whoever got here through the button stays on it: it says "Never mind" now, and a second click or A must not cost a card.
+	if (!bCard && !(bOn && Spots.Is("LootThrow"))) Spots.Focus(N > 1 ? "Loot1" : "Loot0");
+	Round.Noise2D("Click");
+}
+
+void FLootScreen::ThrowOut(int32 Sign, ARoundGame& Round)
+{
+	ALootField& Loot = *Round.Loot();
+	if (Step != EStep::Signs || !bThrowing) return;
+	if (!Loot.CanThrow(Sign)) { Round.Noise2D("Click", .5f); return; }
+	const FOffer Old = Loot.Offers()[Sign];
+	const int32 Were = Loot.Offers().Num();
+	if (!Loot.ThrowOut(Sign)) return;
+	bThrowing = false;
+	Gone.Reset();
+	Gone.Add({ Old, Sign, Were, Now, true });
+	Newest = Loot.Offers().Num() == Were ? Sign : INDEX_NONE; NewestSince = Now;
+	Round.Noise2D("ChestGone");
 }
 
 // ---------------------------------------------------------------- the whole screen
@@ -308,7 +437,8 @@ void FLootScreen::Paint(FPainter& P, ARoundGame& Round, FSpots& Spots, float InW
 	if (Step == EStep::Closed)
 	{
 		Step = Loot->Asks().Num() ? EStep::Ask : EStep::Signs;
-		Since = Now; Chosen = INDEX_NONE; bTaken = bTold = false; Bits.Reset();
+		Since = Now; Chosen = Newest = INDEX_NONE; NewestSince = 0; bTaken = bTold = bThrowing = false; Bits.Reset();
+		if (bAgain) Since -= BurstAt - .3f; else Gone.Reset();
 		if (Step == EStep::Ask) { Made = NAME_None; Spots.Focus("Merge0"); }
 		else
 		{
@@ -321,7 +451,7 @@ void FLootScreen::Paint(FPainter& P, ARoundGame& Round, FSpots& Spots, float InW
 	if (Step == EStep::Ask) { Ask(P, Round, Spots); DrawConfetti(P, Dt); return; }
 
 	// The world behind it goes soft.
-	const float In = Step == EStep::Signs ? FMath::Clamp(T / .18f, 0.f, 1.f) : 1.f, Out = Step == EStep::Chosen ? FMath::Clamp((T - .8f) / .22f, 0.f, 1.f) : 0.f, Soft = In * (1.f - Out);
+	const float In = Step == EStep::Signs && !bAgain ? FMath::Clamp(T / .18f, 0.f, 1.f) : 1.f, Out = Step == EStep::Chosen ? FMath::Clamp((T - .8f) / .22f, 0.f, 1.f) : 0.f, Soft = In * (1.f - Out);
 	const TCHAR* Caught = ASurprises::Header(Round);
 	const FPainter S = Behind(P, Round, Soft, Step == EStep::Signs ? FMath::Clamp((T - BurstAt) / .25f, 0.f, 1.f) : 1.f);
 	if (!bTold && Step == EStep::Signs && T >= BurstAt)
@@ -331,31 +461,48 @@ void FLootScreen::Paint(FPainter& P, ARoundGame& Round, FSpots& Spots, float InW
 		int32 Best = 0; for (const FOffer& O : Offers) Best = FMath::Max(Best, O.Rarity);
 		if (Best == 2) Round.Noise2D("LootEpic"); else if (Best == 1) Round.Noise2D("LootRare");
 	}
-	const TCHAR* Head = Caught ? Caught : Loot->IsGold() ? TEXT("WHAT A JUMP! PICK ONE!") : TEXT("PICK ONE!");
-	const float HeadW = Measure(Head, Font(EFont::Sign, 50)).X + 108.f;
-	S.Plate(EPlate::Navy, { W * .5f - HeadW * .5f, -26.f - 120.f * (1.f - In) }, { HeadW, 122 });
-	S.Text(Head, { W * .5f, 12.f - 120.f * (1.f - In) }, EFont::Sign, 50, Mustard, EAlign::Center);
+	const TCHAR* Head = bThrowing ? TEXT("THROW WHICH ONE OUT?") : Caught ? Caught : Loot->IsGold() ? TEXT("WHAT A JUMP! PICK ONE!") : TEXT("PICK ONE!");
 
 	const int32 N = Offers.Num();
-	const float X0 = W * .5f - (N * CardW + (N - 1) * CardGap) * .5f;
+	const float Small = Fit(N), High = CardHigh(), CW = CardW * Small, CG = CardGap * Small;
+	const float X0 = W * .5f - (N * CW + (N - 1) * CG) * .5f;
 	const FOffer* Hot = nullptr;
 	int32 Last = S.Layer;
+	for (const FGone& G : Gone)
+	{
+		// Straight down behind the new ones, or over the shoulder when it was thrown out.
+		const float U = float(Now - G.Since) / (G.bThrown ? .7f : .5f), OldFit = Fit(G.Of), Way = G.Place == 0 ? -1.f : 1.f;
+		if (U >= 1.f) continue;
+		FVector2f At(W * .5f - (G.Of * CardW + (G.Of - 1) * CardGap) * .5f * OldFit + G.Place * (CardW + CardGap) * OldFit, CardTop);
+		if (G.bThrown) { At.Y += -260.f * FMath::Sin(U * PI) + 900.f * U * U * U; At.X += Way * 900.f * U; }
+		else At.Y += 1000.f * U * U;
+		FPainter C = P.Group(At, { CardW, High }, OldFit * (G.bThrown ? 1.f - .45f * U : 1.f), G.bThrown ? Way * 300.f * U : (G.Place - 1) * 26.f * U, G.bThrown ? FVector2f(.5f, .5f) : FVector2f(0.f, 0.f));
+		C.Layer = Last;
+		Ropes(C);
+		Card(C, Round, G.Offer, G.Place + 1, false, true);
+		Last = C.Layer;
+	}
+	struct FHung { int32 i; FPainter C; bool bFocus; };
+	TArray<FHung, TInlineAllocator<3>> Hung;
+	const bool bReady = T > ReadyAt - .25f && Now - NewestSince > NewestReady - .25f;
 	for (int32 i = 0; i < N; ++i)
 	{
 		const FName Id(*FString::Printf(TEXT("Loot%d"), i));
-		FVector2f At(X0 + i * (CardW + CardGap), CardTop);
+		const FVector2f Home(X0 + i * (CW + CG), CardTop);
+		FVector2f At = Home;
 		float Size = 1.f, Turn = i == 0 && N == 3 ? -1.2f : i == 2 ? 1.2f : 0.f, Fade = 1.f;
-		const bool bFocus = Spots.Is(Id) && Step == EStep::Signs && T > ReadyAt - .2f;
+		const bool bFocus = Spots.Is(Id) && Step == EStep::Signs && T > ReadyAt - .2f && (i != Newest || Now - NewestSince > NewestReady - .2f);
 		if (Step == EStep::Signs)
 		{
-			const float U = (T - BurstAt - .08f * i) / .5f;
+			const float U = i == Newest ? (float(Now - NewestSince) - .15f) / .45f : (T - BurstAt - .08f * i) / .5f;
 			if (U <= 0.f) continue;
 			const float A = Pop(U);
-			At = FMath::Lerp(FVector2f(W * .5f - CardW * .5f, CardTop + 620.f), At, A);
+			At = FMath::Lerp(FVector2f(W * .5f - CW * .5f, CardTop + 620.f), At, A);
 			Size = FMath::Lerp(.15f, 1.f, A); Turn = FMath::Lerp(20.f, Turn, A); Fade = FMath::Clamp(U * 4.f, 0.f, 1.f);
 			if (bFocus) { At.Y -= 8.f; Size *= 1.035f; Turn = 0.f; }
-			if (T > ReadyAt - .25f) Spots.Add({ Id, { X0 + i * (CardW + CardGap), CardTop }, { CardW, CardH }, [this, i, &Round] { Choose(i, Round); }, true });
-			if (bFocus) Hot = &Offers[i];
+			if (bThrowing && !bFocus) Turn += .8f * FMath::Sin(Now * 11.0 + i * 2.f); // nobody wants to go
+			if (bReady) Spots.Add({ Id, Home, { CW, High * Small }, [this, i, &Round] { Choose(i, Round); }, true });
+			if (bFocus && !bThrowing) Hot = &Offers[i];
 		}
 		else if (i == Chosen)
 		{
@@ -369,20 +516,27 @@ void FLootScreen::Paint(FPainter& P, ARoundGame& Round, FSpots& Spots, float InW
 			if (U >= 1.f) continue;
 			At.Y += U < .25f ? 40.f * U * 4.f : 40.f + 1060.f * FMath::Square((U - .25f) / .75f); Turn = Way * (U < .25f ? 56.f * U : 14.f + 46.f * (U - .25f) / .75f);
 		}
-		FPainter C = P.Group(At, { CardW, CardH }, Size, Turn, { .5f, .2f }).Faded(Fade);
-		C.Layer = Last;
-		Card(C, Round, Offers[i], i + 1, bFocus, !(Step == EStep::Chosen && i == Chosen));
-		Last = C.Layer;
+		// A small card shrinks towards its own corner first, so it still hangs from the same height.
+		FPainter C = P.Group(At, { CW, High * Small }, Size, Turn, { .5f, .2f }).Group({ 0, 0 }, { CardW, High }, Small, 0.f, { 0.f, 0.f }).Faded(Fade);
+		Hung.Add({ i, C, bFocus });
+	}
+	// The ropes go behind the header, however wide it is, and the cards hang in front of it.
+	for (const FHung& One : Hung) { One.C.Layer = Last; Ropes(One.C); Last = One.C.Layer; }
+	S.Layer = FMath::Max(Last, S.Layer);
+	const float HeadW = Measure(Head, Font(EFont::Sign, 50)).X + 108.f;
+	S.Plate(EPlate::Navy, { W * .5f - HeadW * .5f, -26.f - 120.f * (1.f - In) }, { HeadW, 122 });
+	S.Text(Head, { W * .5f, 12.f - 120.f * (1.f - In) }, EFont::Sign, 50, Mustard, EAlign::Center);
+	Last = S.Layer;
+	for (const FHung& One : Hung)
+	{
+		One.C.Layer = Last;
+		Card(One.C, Round, Offers[One.i], One.i + 1, One.bFocus, !(Step == EStep::Chosen && One.i == Chosen));
+		Last = One.C.Layer;
 	}
 	P.Layer = FMath::Max(Last, S.Layer);
 	if (Step == EStep::Chosen && !bTaken && Offers.IsValidIndex(Chosen)) Hot = &Offers[Chosen];
 	const FLoadout& Load = Round.Arms()->Load;
-	if (Load.IsFull() && Step == EStep::Signs && T > ReadyAt)
-	{
-		P.Plate(EPlate::Navy, { 30, H - 30 - 172 }, { 430, 172 });
-		P.Text(TEXT("All 12 slots are full."), { 56, H - 30 - 154 }, EFont::ExtraBold, 28, Mustard);
-		P.Wrapped(TEXT("You will only find upgrades until a super weapon frees a slot."), { 56, H - 30 - 118 }, 378, EFont::Bold, 28);
-	}
+	if (Step == EStep::Signs && (T > ReadyAt - .25f || bAgain)) Buttons(P, Round, Spots, bReady);
 	Slots(P, Round, W, H, Now, Hot);
 
 	if (Step == EStep::Chosen && Offers.IsValidIndex(Chosen))
@@ -391,7 +545,7 @@ void FLootScreen::Paint(FPainter& P, ARoundGame& Round, FSpots& Spots, float InW
 		if (T < .78f)
 		{
 			// The sticker grows, then dives into its slot.
-			float SlotSize; const FVector2f To = SlotMiddle(Load, O, W, H, SlotSize), From(X0 + Chosen * (CardW + CardGap) + CardW * .5f, CardTop + 8.f);
+			float SlotSize; const FVector2f To = SlotMiddle(Load, O, W, H, SlotSize), From(X0 + Chosen * (CW + CG) + CW * .5f, CardTop + 8.f);
 			const float U = T / .78f, D = FMath::Clamp((U - .45f) / .55f, 0.f, 1.f), A = D * D * D;
 			const float Px = FMath::Lerp(U < .45f ? FMath::Lerp(212.f, 286.f, EaseOut(U / .45f)) : 286.f, SlotSize, A);
 			const FVector2f C = FMath::Lerp(From, To, A);
@@ -425,7 +579,7 @@ FPainter FLootScreen::Behind(const FPainter& P, ARoundGame& Round, float Soft, f
 		S.Fan(C, 1150.f * Lid, 14, Now * 7.0, Step == EStep::Ask ? FLinearColor(.66f, .36f, .95f, .6f * Lid) : FLinearColor(1.f, .75f, .3f, .55f * Lid), 0.f);
 	}
 	// The chest looks up from below: rises, shakes, and jumps when the lid opens.
-	const float Rise = bComes ? Pop(T / .3f) : 1.f, Rattle = T > .2f && T < BurstAt && bComes ? FMath::Sin(Now * 75.0) * 5.f : 0.f;
+	const float Rise = bComes && !bAgain ? Pop(T / .3f) : 1.f, Rattle = T > .2f && T < BurstAt && bComes ? FMath::Sin(Now * 75.0) * 5.f : 0.f;
 	const float Jump = bComes && T > BurstAt ? FMath::Exp(-(T - BurstAt) * 9.f) : 0.f, Breath = .015f * FMath::Sin(Now * 3.9);
 	const FVector2f Pic = PictureSize(TEXT("chest-big"));
 	const float Wd = 430.f, Ht = Wd * Pic.Y / FMath::Max(Pic.X, 1.f);
@@ -437,7 +591,7 @@ FPainter FLootScreen::Behind(const FPainter& P, ARoundGame& Round, float Soft, f
 
 void FLootScreen::Leave(ARoundGame& Round)
 {
-	Step = EStep::Closed;
+	Step = EStep::Closed; bAgain = false; Gone.Reset();
 	if (Round.Car()) Round.Car()->SetBlur(0.f);
 	Round.Loot()->Close();
 }
@@ -477,7 +631,9 @@ void FLootScreen::Ask(FPainter& P, ARoundGame& Round, FSpots& Spots)
 	if (bReady)
 	{
 		// Nothing is lost by waiting, and the button says so.
-		const FString Text = TEXT("Keep both for now"), More = TEXT("The next chest asks again");
+		// How long that no holds is a rule: the next chest, or the first one after so many seconds.
+		const int32 Rest = FMath::RoundToInt(FLoadout::AskAgainAfter());
+		const FString Text = TEXT("Keep both for now"), More = Rest <= 0 ? FString(TEXT("The next chest asks again")) : Rest % 60 ? FString::Printf(TEXT("A chest asks again in %d seconds"), Rest) : Rest == 60 ? FString(TEXT("A chest asks again in a minute")) : FString::Printf(TEXT("A chest asks again in %d minutes"), Rest / 60);
 		const FString Digit = FString::FromInt(N + 1);
 		const FKeyName K{ *Digit, TEXT("A") };
 		const bool bFocus = Spots.Is("MergeKeep"), bKey = !P.bPad || bFocus;
@@ -541,7 +697,8 @@ void FLootScreen::Answer(FName Super, ARoundGame& Round)
 
 void FLootScreen::Choose(int32 Sign, ARoundGame& Round)
 {
-	if (Step != EStep::Signs || Now - Since < ReadyAt || !Round.Loot()->Offers().IsValidIndex(Sign)) return;
+	if (Step != EStep::Signs || Now - Since < ReadyAt || Now - NewestSince < NewestReady || !Round.Loot()->Offers().IsValidIndex(Sign)) return;
+	if (bThrowing) { ThrowOut(Sign, Round); return; }
 	Step = EStep::Chosen; Since = Now; Chosen = Sign; bTaken = false;
 	Round.Noise2D("LootChoose");
 }
@@ -572,6 +729,15 @@ bool FLootScreen::Press(const FKey& K, ARoundGame& Round, FSpots& Spots)
 	}
 	if (i != INDEX_NONE) { Choose(i, Round); return true; }
 	if (K == EKeys::Enter || K == EKeys::SpaceBar || K == EKeys::Gamepad_FaceButton_Bottom) { Act(Round, Spots); return true; }
+	if (Step == EStep::Signs)
+	{
+		if (bThrowing)
+		{
+			if (K == EKeys::X || K == EKeys::Escape || K == EKeys::RightMouseButton || K == EKeys::Gamepad_FaceButton_Right || K == EKeys::Gamepad_FaceButton_Top) { Throwing(false, Round, Spots); return true; }
+		}
+		else if (K == EKeys::R || K == EKeys::Gamepad_FaceButton_Left) { RollAgain(Round); return true; }
+		else if (K == EKeys::X || K == EKeys::Gamepad_FaceButton_Top) { Throwing(true, Round, Spots); return true; }
+	}
 	return K == EKeys::Escape; // a chest can't be left alone, but Esc shouldn't do anything else either
 }
 

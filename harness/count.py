@@ -66,8 +66,13 @@ VERSIONS = {
     "no-riders": ("Without the riders between the big crowds", "good", "Medium", 0, [rule("SurfOn", 0)]),
     "armor-later": ("Kitchen armor comes two waves later, from wave 17 on", "good", "Medium", 0, [armor(lambda m, w, had: had[(m, w - 2)] / had[(m, w)] if w >= 17 and had[(m, w)] else 1)]),
     "armor-fewer": ("Six of ten surfers in kitchen armor in waves 17 to 22", "good", "Medium", 0, [armor(lambda m, w, had: 0.6 if 17 <= w <= 22 else 1)]),
+    "reroll": ("The good setup that also rolls for new cards and throws one thing out", "good", "Medium", 0, []),
+    "average-reroll": ("An average player who also rolls for new cards and throws one thing out", "average", "Medium", 0, []),
     "armor-softer": ("Twice as much gets through kitchen armor without upgrades (ArmorLeast 0.4)", "good", "Medium", 0, [rule("ArmorLeast", 0.4)]),
 }
+
+# These use the two buttons on the chest's screen. The others never do, so they can be compared with counts from before there were any.
+REROLLS = ("reroll", "average-reroll")
 
 
 def play(name, rounds):
@@ -78,7 +83,7 @@ def play(name, rounds):
     shutil.copytree(REPO / "data", data, ignore=shutil.ignore_patterns("*.gz", "*.md"))
     for change in changes:
         change(data)
-    env = {**os.environ, "MIX_MAPS": MAPS, "MIX_STEPS": "1", "MIX_CROWD": str(crowd)}
+    env = {**os.environ, "MIX_MAPS": MAPS, "MIX_STEPS": "1", "MIX_CROWD": str(crowd), "MIX_REROLL": "1" if name in REROLLS else "0"}
     print(f"{name}: {what}. {rounds} rounds, {level}", flush=True)
     r = subprocess.run([sys.executable, str(HERE / "harness.py"), "mixes", "--name", f"count-{name}", "--data", str(data), "--only", players, "--level", level, "--minutes", "600", "--check", str(rounds)], env=env)
     done = runs / "mixes" / f"count-{name}" / "exact.jsonl"

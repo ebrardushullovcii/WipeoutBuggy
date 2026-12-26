@@ -537,6 +537,14 @@ namespace
 					Loot->Close();
 				}
 			}
+			else if (Op == TEXT("card_roll"))
+			{
+				if (ALootField* Loot = Game->Loot(); Loot && Loot->IsPicking() && Loot->Asks().IsEmpty()) Loot->Roll();
+			}
+			else if (Op == TEXT("card_throw"))
+			{
+				if (ALootField* Loot = Game->Loot(); Loot && Loot->IsPicking() && Loot->Asks().IsEmpty()) Loot->ThrowOut(int32(Num(A, TEXT("index"), 0)));
+			}
 			else if (Op == TEXT("replace"))
 			{
 				if (Endless) Endless->Replace(FName(*Text(A, TEXT("old"))), FName(*Text(A, TEXT("new"))));
@@ -722,6 +730,13 @@ namespace
 						A->SetStringField(TEXT("name"), Loot->Asks()[RandInt(0, N - 1)].ToString());
 					else
 						A->SetStringField(TEXT("name"), TEXT(""));
+					Emit(A);
+				}
+				else if (Loot->CanRoll() && Chance(0.35f)) Emit(MakeOp(TEXT("card_roll")));
+				else if (Loot->CanThrow(0) && Chance(0.25f))
+				{
+					TSharedRef<FJsonObject> A = MakeOp(TEXT("card_throw"));
+					A->SetNumberField(TEXT("index"), RandInt(0, Loot->Offers().Num() - 1));
 					Emit(A);
 				}
 				else if (Loot->Offers().Num() > 0)

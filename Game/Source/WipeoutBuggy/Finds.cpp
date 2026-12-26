@@ -403,7 +403,7 @@ void AFinds::PayOut()
 	{
 		FLoadout& Load = Round->Arms()->Load;
 		TArray<FName> Lower;
-		for (const FCarried& C : Load.Weapons) if (C.Level < FLoadout::MostWeaponLevel(C.Name)) Lower.Add(C.Name);
+		for (const FCarried& C : Load.Weapons) if (!Load.ThrownOut.Contains(C.Name) && C.Level < FLoadout::MostWeaponLevel(C.Name)) Lower.Add(C.Name);
 		if (Lower.IsEmpty()) { Round->Loot()->Open(true); return; }
 		const FName Name = Lower[Dice.RandRange(0, Lower.Num() - 1)];
 		Load.Give(Name, FLoadout::MostWeaponLevel(Name));

@@ -1,6 +1,7 @@
 // The weapon, effect and loot pages of the F1 menu. Left and Right change a level, and it is on the car right away.
 #include "Arsenal.h"
 #include "BuggyPawn.h"
+#include "CardSigns.h"
 #include "LootField.h"
 #include "RoundController.h"
 #include "RoundGame.h"
@@ -123,6 +124,19 @@ namespace ArsenalPage
 		P.Number(TEXT("Wait before a chest offers a merge"), TEXT("s"), "MergeWait", 5, 0, 300, 0, [] { return FLoadout::WaitForMerge(); }, [Waits](double V) { FLoadout::MergeWait = FMath::IsNearlyEqual(float(V), Waits) ? -1.f : float(V); }).Starts(Waits);
 		const float Rests = FGameData::Get().Rule("MergeAskAgainSeconds");
 		P.Number(TEXT("After \"keep both\", a chest asks again after"), TEXT("s"), "MergeRest", 10, 0, 600, 0, [] { return FLoadout::AskAgainAfter(); }, [Rests](double V) { FLoadout::MergeRest = FMath::IsNearlyEqual(float(V), Rests) ? -1.f : float(V); }).Starts(Rests);
+		// ---- the two buttons on the chest's screen, and the small signs on its cards
+		P.Number(TEXT("New cards per wave, 0 takes the button away"), TEXT(""), "LootRerolls", 1, 0, 20, 0, [] { return ALootField::MostRolls(); }, [](double V) { const int32 N = FMath::RoundToInt(V); ALootField::RollsPerWave = N == ALootField::UsualRolls() ? -1 : N; }).Starts(ALootField::UsualRolls()).EveryCar();
+		P.Number(TEXT("Things to throw out per round, 0 takes the button away"), TEXT(""), "LootThrowOuts", 1, 0, 20, 0, [] { return ALootField::MostThrows(); }, [](double V) { const int32 N = FMath::RoundToInt(V); ALootField::ThrowsPerRound = N == ALootField::UsualThrows() ? -1 : N; }).Starts(ALootField::UsualThrows()).EveryCar();
+		P.Action(TEXT("Have both again, and take back what was thrown out (Enter)"), [G] { if (ARoundGame* R = G()) R->Loot()->GiveBack(); }, [G]
+			{
+				const ARoundGame* R = G();
+				if (!R) return FString(TEXT("Only in a round"));
+				const FLoadout& L = R->Arms()->Load;
+				FString Out;
+				for (const FName N : L.ThrownOut) { const FWeaponInfo* W = L.Weapon(N); const FEffectInfo* E = L.Effect(N); Out += (Out.IsEmpty() ? TEXT("") : TEXT(", ")) + (W ? W->DisplayName : E ? E->DisplayName : N.ToString()); }
+				return FString::Printf(TEXT("%d and %d left, out: %s"), R->Loot()->RollsLeft(), R->Loot()->ThrowsLeft(), Out.IsEmpty() ? TEXT("nothing") : *Out);
+			});
+		P.Switch(TEXT("Small signs on the cards"), "CardSigns", [] { return FCardSigns::bShow; }, [](bool b) { FCardSigns::bShow = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("Chests per wave"), TEXT("%"), "ChestCount", 50, 0, 600, 0, [] { return ALootField::ChestScale * 100.0; }, [](double V) { ALootField::ChestScale = V / 100.0; }).Starts(100);
 		P.Number(TEXT("Chests stay for, 0 is the usual time"), TEXT("s"), "ChestStay", 15, 0, 300, 0, [] { return ALootField::StaySeconds; }, [](double V) { ALootField::StaySeconds = V; }).Starts(0);
 		P.Number(TEXT("Extra luck in golden chests"), TEXT("%"), "GoldLuck", 20, 0, 400, 0, [] { return ALootField::GoldLuck * 100.0; }, [](double V) { ALootField::GoldLuck = V / 100.0; }).Starts(120);

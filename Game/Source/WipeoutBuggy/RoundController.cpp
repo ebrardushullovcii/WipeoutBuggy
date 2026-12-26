@@ -130,6 +130,8 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 		}
 		if (Round->CountDown() > 0.f || Round->bSettling) return Super::InputKey(Args);
 		const bool bEsc = Args.Key == EKeys::Escape, bMenuKey = Args.Key == EKeys::Gamepad_Special_Right;
+		// Esc means "never mind" first, and opens the menu when it's pressed again.
+		if (bDown && bEsc && Round->IsPicking() && Panel && Panel->IsThrowingLoot()) return Panel->Press(Args.Key);
 		if (bDown && (bEsc || bMenuKey) && !Round->IsOver() && !(bEsc && Round->IsBuilding() && Panel && Panel->HasSomethingOpen())) { Menus->PauseGame(); return true; }
 	}
 	if (Round && Panel && Round->Items() && !Panel->IsModal() && !Round->IsOver() && (bDown || Args.Event == IE_Released))
