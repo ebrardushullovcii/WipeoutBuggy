@@ -96,6 +96,9 @@ public:
 	float Floor(const FVector2f& At, float FromZ, bool bBed = false) const;
 	/** Same height as Floor(), plus the local ground slope from the same 1 m cell without four extra Floor() queries. */
 	float FloorAndSlope(const FVector2f& At, float FromZ, FQuat& OutSlope, bool bBed = false) const;
+	/** Visual only. Rotate a whole flat-ground pose around its foot, including any offset from that foot. */
+	static inline bool bRestOnSlopes = true;
+	bool RestOnSlope(FTransform& Pose, const FVector& Foot, float MaxGap) const;
 	/** The parts on the car with the numbers of their places, written like in the lists of places: "Cat 4". */
 	TArray<FString> PartLabels() const;
 

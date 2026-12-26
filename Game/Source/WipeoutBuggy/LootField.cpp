@@ -458,7 +458,10 @@ void ALootField::Draw(FPropArt& Art, float Dt)
 			}
 		}
 		const float Size = B.bGold ? 2.2f : 1.7f;
-		Art.Put("LootBox", FTransform(FPropArt::Facing(B.Yaw), B.At + FVector(0, 0, Z), FVector(Wide, Wide, High) * Size), Clip, Time, &B.Memo, 1.f, Left < 4.f && !B.bLeaving && FMath::Frac(T * 4.) > 0.5 ? 0.35f : 0.f);
+		FTransform Pose(FPropArt::Facing(B.Yaw), B.At, FVector(Wide, Wide, High) * Size);
+		if (B.bLanded && !B.bLeaving) Round->Arms()->RestOnSlope(Pose, B.At, 5.f);
+		Pose.AddToTranslation(FVector(0, 0, Z));
+		Art.Put("LootBox", Pose, Clip, Time, &B.Memo, 1.f, Left < 4.f && !B.bLeaving && FMath::Frac(T * 4.) > 0.5 ? 0.35f : 0.f);
 		if (!Art.Has("LootBox")) Fx->Star(B.At + FVector(0, 0, 120.f + Z), float(T) * 90.f, 3.f, true);
 		if (B.bLeaving) continue;
 		// A column of light, so you find it from across the gorge. Thin enough not to hide anything.

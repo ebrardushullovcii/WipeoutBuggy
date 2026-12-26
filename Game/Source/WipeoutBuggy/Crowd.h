@@ -664,6 +664,7 @@ private:
 	/** Back to whatever they were doing before something got in the way. */
 	ESurferMood OnTheWay(const FSurfer& S) const { return S.bFree && S.Along >= S.LeaveAt ? ESurferMood::Roam : ESurferMood::GoHome; }
 	void MoveFlying(FSurfer& S, float Dt);
+	void RestWipeout(const FSurfer& S, FTransform& BodyPose, FTransform& Was) const;
 	void Swing(FSurfer& S, float Dt, bool bAtCar);
 	void Beat(FSurfer& S, const FDamageFrom& From);
 	void SetMood(FSurfer& S, ESurferMood Mood);

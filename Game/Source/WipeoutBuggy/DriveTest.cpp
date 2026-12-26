@@ -1,6 +1,7 @@
 #include "DriveTest.h"
 #include "InTheWay.h"
 #include "BuggyPawn.h"
+#include "PutBack.h"
 #include "EngineSound.h"
 #include "EngineUtils.h"
 #include "MapActors.h"
@@ -464,7 +465,7 @@ void ADriveTest::Tick(float Dt)
 		SwapNote->SetStringField(TEXT("from"), SwapBack.ToString()); SwapNote->SetStringField(TEXT("to"), To);
 		SwapNote->SetNumberField(TEXT("at"), R2(Clock));
 		SwapNote->SetNumberField(TEXT("speed_before"), R2(Speed)); SwapNote->SetNumberField(TEXT("slip_before"), R2(S.SlipAngle)); SwapNote->SetNumberField(TEXT("slide_before"), R2(SwapOff));
-		SwapSpeed = SwapSlowest = SwapFastest = Speed; SwapSlip = SwapLeastSlip = SwapMostSlip = SwapOff; SwapSlid = SwapRise = 0.f; SwapSince = 0.f; SwapFrames = 0;
+		SwapSpeed = SwapSlowest = SwapFastest = Speed; SwapSlip = SwapLeastSlip = SwapMostSlip = SwapOff; SwapSlid = SwapRise = SwapWorldRise = 0.f; bSwapSawRoad = true; SwapSince = 0.f; SwapFrames = 0;
 		SwapNote->SetBoolField(TEXT("sliding_before"), S.bDrifting);
 		Car->DriveThis(FName(*To));
 	}
@@ -474,23 +475,32 @@ void ADriveTest::Tick(float Dt)
 		{
 			SwapNote->SetStringField(TEXT("car_after"), Car->Model().Name.ToString());
 			SwapNote->SetNumberField(TEXT("speed_next"), R2(Speed)); SwapNote->SetNumberField(TEXT("slip_next"), R2(S.SlipAngle)); SwapNote->SetNumberField(TEXT("slide_next"), R2(SwapOff)); SwapNote->SetBoolField(TEXT("sliding_next"), S.bDrifting);
-			SwapFloor = float(At.Z); // the new car is put a hand above where it will rest, so it may sink from here and should not rise
+			SwapFloor = float(At.Z); // Keep the old world-space reading alongside the clearance above the road.
 		}
 		SwapSince += Dt; SwapSlowest = FMath::Min(SwapSlowest, Speed); SwapFastest = FMath::Max(SwapFastest, Speed);
-		SwapLeastSlip = FMath::Min(SwapLeastSlip, SwapOff); SwapMostSlip = FMath::Max(SwapMostSlip, SwapOff); SwapRise = FMath::Max(SwapRise, float(At.Z) - SwapFloor);
+		SwapLeastSlip = FMath::Min(SwapLeastSlip, SwapOff); SwapMostSlip = FMath::Max(SwapMostSlip, SwapOff); SwapWorldRise = FMath::Max(SwapWorldRise, float(At.Z) - SwapFloor);
+		// The drift test climbs the beach during this second. A car following the road has not hopped.
+		FVector Road, Up;
+		const FCarModel& Model = Car->Model();
+		const FCollisionQueryParams Query(SCENE_QUERY_STAT(SwapGround), true, Car.Get());
+		if (PutBack::Floor(*GetWorld(), At, 20000.f, Model.HullHeight + Model.Roof.Z + Model.RoofSize.X, Query, Road, Up))
+			SwapRise = FMath::Max(SwapRise, PutBack::AboveRest(At, Road, Up, Model.HullHeight));
+		else bSwapSawRoad = false;
 		if (S.bDrifting) SwapSlid += Dt;
 		if (SwapSince >= 1.f)
 		{
 			SwapNote->SetNumberField(TEXT("slowest_in_1s"), R2(SwapSlowest)); SwapNote->SetNumberField(TEXT("fastest_in_1s"), R2(SwapFastest)); SwapNote->SetNumberField(TEXT("least_slide_in_1s"), R2(SwapLeastSlip)); SwapNote->SetNumberField(TEXT("most_slide_in_1s"), R2(SwapMostSlip)); SwapNote->SetNumberField(TEXT("rose_cm"), R2(SwapRise)); SwapNote->SetNumberField(TEXT("slid_in_1s"), R2(SwapSlid)); SwapNote->SetNumberField(TEXT("speed_after_1s"), R2(Speed));
+			SwapNote->SetNumberField(TEXT("world_rise_cm"), R2(SwapWorldRise));
+			SwapNote->SetBoolField(TEXT("road_found"), bSwapSawRoad);
 			const bool bChanged = SwapNote->GetStringField(TEXT("car_after")) == SwapNote->GetStringField(TEXT("to"));
 			// Keeps sliding: in the second after, the car never points less than half as far off its way as before. Doesn't brake: it never loses more than a tenth of its speed.
 			// A change that turns the car's speed into the way its nose points fails both: the slide is gone for a moment, and the sideways part of the speed with it.
-			// A car that wasn't sliding doesn't begin to: under 10 degrees. One that stood still stays there. And none hops: it never rises more than a hand above where it was put.
-			const bool bCalm = SwapSlip >= 5.f || SwapMostSlip < 10.f, bStays = SwapSpeed >= 0.5f || SwapFastest < 1.f, bDown = SwapRise < 25.f;
+			// A car that wasn't sliding doesn't begin to: under 10 degrees. One that stood still stays there. And none hops: it never rises more than a hand above its ride height.
+			const bool bCalm = SwapSlip >= 5.f || SwapMostSlip < 10.f, bStays = SwapSpeed >= 0.5f || SwapFastest < 1.f, bDown = bSwapSawRoad && SwapRise < 25.f;
 			const bool bSlidesOn = SwapSlip < 5.f || SwapLeastSlip >= SwapSlip * 0.5f;
 			const bool bGood = bChanged && bSlidesOn && SwapSlowest >= SwapSpeed * 0.9f && bCalm && bStays && bDown;
 			SwapNote->SetBoolField(TEXT("ok"), bGood);
-			UE_LOG(LogTemp, Display, TEXT("DriveTest: car change %s (%s): %s to %s after %.1f s. Speed %.1f m/s, then %.1f to %.1f in the second after. Slide %.0f degrees, then %.0f to %.0f. Rose %.0f cm"),
+			UE_LOG(LogTemp, Display, TEXT("DriveTest: car change %s (%s): %s to %s after %.1f s. Speed %.1f m/s, then %.1f to %.1f in the second after. Slide %.0f degrees, then %.0f to %.0f. Rose %.0f cm above ride height"),
 				bGood ? TEXT("ok") : TEXT("FAILED"), *Runs[Index]->GetStringField(TEXT("name")), *SwapNote->GetStringField(TEXT("from")), *SwapNote->GetStringField(TEXT("car_after")), SwapNote->GetNumberField(TEXT("at")), SwapSpeed, SwapSlowest, SwapFastest, SwapSlip, SwapLeastSlip, SwapMostSlip, SwapRise);
 		}
 	}

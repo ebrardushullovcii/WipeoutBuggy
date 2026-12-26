@@ -1,5 +1,6 @@
 // The ten enemies with a job of their own: their numbers, what all of them share, and how they are drawn. The jobs are in SpecialJobs.cpp and SpecialStunts.cpp.
 #include "SpecialEnemies.h"
+#include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
 #include "EnemyDress.h"
@@ -742,7 +743,9 @@ void FSpecialEnemies::Shapes(const FSurfer& S, const FJob& J, const FVector& At)
 
 void FSpecialEnemies::ShowOnce(FName Piece, FName Clip, const FVector& At, float Yaw, float Lasts, float Size, float Later)
 {
-	if (Props.Has(Piece)) Shows.Add({ Piece, Clip, FTransform(FPropArt::Facing(Yaw), At, FVector(Size)), Crowd->Clock() + Later, Lasts });
+	if (!Props.Has(Piece)) return;
+	Shows.Add({ Piece, Clip, FTransform(FPropArt::Facing(Yaw), At, FVector(Size)), Crowd->Clock() + Later, Lasts });
+	Shows.Last().RestHeight = 0.f;
 }
 
 FName FSpecialEnemies::Local(const TCHAR* Piece) const
@@ -784,6 +787,9 @@ void FSpecialEnemies::DrawProps()
 			At.SetLocation(At.GetLocation() + X.Speed * Flies - FVector(0, 0, 750. * Flies * Flies));
 			At.SetRotation(At.GetRotation() * FQuat(FVector::XAxisVector, -2.5f * PI * Flies / X.Lands));
 		}
+		// A loose board or tire can land uphill of where it took off. Sample its final position.
+		if (X.RestHeight >= 0.f && T >= X.Lands)
+			Round->Arms()->RestOnSlope(At, At.GetLocation() - FVector(0, 0, X.RestHeight), 150.f);
 		if (X.bGrows)
 		{
 			// The frames of Tent_Open.

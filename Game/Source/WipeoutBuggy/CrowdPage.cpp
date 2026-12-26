@@ -1,5 +1,6 @@
 // The crowd's page of the F1 menu: who leaves the roads, and how they walk.
 #include "Crowd.h"
+#include "Arsenal.h"
 #include "GameData.h"
 #include "Nonstop.h"
 #include "RoundController.h"
@@ -17,6 +18,7 @@ namespace CrowdPage
 	static FTunePageMaker Page(TEXT("Crowd"), 42, [](FTunePage& P, UTunePanel& Panel)
 	{
 		UTunePanel* Me = &Panel;
+		P.Switch(TEXT("Beaten surfers and things on the ground follow slopes"), "RestOnSlopes", [] { return AArsenal::bRestOnSlopes; }, [](bool b) { AArsenal::bRestOnSlopes = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("Most surfers at once"), TEXT(""), "CrowdMost", 50, 50, 1500, 0, [] { return ACrowd::MostAtOnce(); }, [](double V) { ACrowd::MostHere = FMath::RoundToInt(V); }).Starts(FGameData::Get().Rule("MostEnemiesAlive"));
 		// These count for everybody who lands from now on.
 		P.Number(TEXT("Who leaves the road"), TEXT("%"), "CrowdFree", 5, 0, 100, 0, [] { return ACrowd::Leaving() * 100.0; }, [](double V) { ACrowd::FreeShare = V / 100.0; }).Starts(FGameData::Get().Rule("LeaveRoadShare") * 100.0);

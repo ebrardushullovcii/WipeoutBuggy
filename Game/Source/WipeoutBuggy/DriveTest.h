@@ -82,6 +82,8 @@ private:
 	TSharedPtr<FJsonObject> SwapNote;
 	FName SwapBack;
 	float SwapAt = -1.f, SwapSince = -1.f, SwapSpeed = 0.f, SwapSlip = 0.f, SwapSlowest = 0.f, SwapFastest = 0.f, SwapLeastSlip = 0.f, SwapMostSlip = 0.f, SwapSlid = 0.f, SwapFloor = 0.f, SwapRise = 0.f;
+	float SwapWorldRise = 0.f;
+	bool bSwapSawRoad = true;
 	int32 SwapFrames = 0;
 
 	UPROPERTY() TObjectPtr<ABuggyPawn> Car;

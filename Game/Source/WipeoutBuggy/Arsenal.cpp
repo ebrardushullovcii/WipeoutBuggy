@@ -517,6 +517,18 @@ float AArsenal::FloorAndSlope(const FVector2f& At, float FromZ, FQuat& OutSlope,
 	return Ground;
 }
 
+bool AArsenal::RestOnSlope(FTransform& Pose, const FVector& Foot, float MaxGap) const
+{
+	if (!bRestOnSlopes) return false;
+	FQuat Tilt;
+	const float FloorZ = FloorAndSlope(FVector2f(Foot.X, Foot.Y), Foot.Z, Tilt);
+	// Keep airborne and deliberately raised props where they are. Don't lean into walls.
+	if (FMath::Abs(FloorZ - Foot.Z) > MaxGap || Tilt.GetUpVector().Z < .8) return false;
+	Pose.SetLocation(FVector(Foot.X, Foot.Y, FloorZ) + Tilt.RotateVector(Pose.GetLocation() - Foot));
+	Pose.SetRotation(Tilt * Pose.GetRotation());
+	return true;
+}
+
 FQuat AArsenal::SlopeQuat(const FVector& At) const
 {
 	const FVector2f P(At.X, At.Y);

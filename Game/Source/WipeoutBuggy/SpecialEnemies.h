@@ -233,6 +233,8 @@ private:
 		float Lands = 0.f;
 		/** Pops up from nothing, like her tent. */
 		bool bGrows = false;
+		/** Height of the pivot above flat ground after landing. Negative keeps a wall or airborne pose. */
+		float RestHeight = -1.f;
 	};
 	/** A place on the car for a hitchhiker, from art/hitchhiker/places.json. In the car's own space, like the places for weapon parts. */
 	struct FSeat { FTransform At; bool bSits = false, bInTheWay = false; TArray<FString> Blocked; TArray<int32> NotWith; };
