@@ -484,12 +484,13 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 	const FName ModeWas = ARoundGame::Mode;
 	ARoundGame::Mode = Mode;
 	R.UseSetup(S);
-	R.Restart();
+	const bool bHasSeed = O->HasField(TEXT("seed"));
+	if (bHasSeed) R.RoundSeed = Whole(O, TEXT("seed"), MAX_int32, MIN_int32, R.RoundSeed);
+	R.Restart(bHasSeed);
 	ARoundGame::Mode = ModeWas; // F1 decides about the next round, not this one
 	const FGameData& D = FGameData::Get(); // not earlier: a restart reads the tables again
 	const double Now = R.Surfers->Clock();
 
-	R.RoundSeed = Whole(O, TEXT("seed"), MAX_int32, MIN_int32, R.RoundSeed);
 	R.Dice.Initialize(Whole(O, TEXT("dice"), MAX_int32, MIN_int32, R.RoundSeed)); R.Chests->Dice.Initialize(Whole(O, TEXT("lootDice"), MAX_int32, MIN_int32, (int32)((uint32)R.RoundSeed * 13u + 5u)));
 	R.Surfers->Dice.Initialize(Whole(O, TEXT("crowdDice"), MAX_int32, MIN_int32, R.RoundSeed));
 	if (TArray<FName> Kinds = Names(O, TEXT("kinds")); Kinds.Num()) { Kinds.RemoveAll([&D](FName K) { return !D.Tower(K) || !D.Tower(K)->bReady; }); if (Kinds.Num()) R.Kinds = Kinds; }
@@ -832,8 +833,8 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 		// In the air it starts on the ground below, because nobody knows how it got there.
 		FVector At = Place(Car);
 		if (!Has(Car, TEXT("z"))) At.Z = R.Surfers->GroundHere(FVector2f(At.X, At.Y));
-		R.Buggy->PlaceAt(At, FRotator(0, Num(Car, TEXT("yaw"), -360.0, 360.0), 0).Vector(), (float)Num(Car, TEXT("speed"), 0.0, 120.0));
 		if (Has(Car, TEXT("boost"))) { R.Buggy->AddBoost(-1.f); R.Buggy->AddBoost((float)Num(Car, TEXT("boost"), 0.0, 1.0)); }
+		R.Buggy->PlaceAt(At, FRotator(0, Num(Car, TEXT("yaw"), -360.0, 360.0), 0).Vector(), (float)Num(Car, TEXT("speed"), 0.0, 120.0));
 	}
 	double Now = R.Surfers->Clock();
 	if (Yes(M, TEXT("fights")))

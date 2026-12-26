@@ -42,7 +42,7 @@ void AEndless::Setup(ARoundGame* InRound)
 	Round = InRound;
 	Everyone.RemoveAll([](const TWeakObjectPtr<AEndless>& E) { return !E.IsValid(); });
 	Everyone.Add(this);
-	Dice.Initialize(InRound->Seed() + 977);
+	Dice.Initialize(int32(uint32(InRound->Seed()) + 977u));
 }
 
 void AEndless::EndPlay(const EEndPlayReason::Type Reason)
@@ -79,6 +79,8 @@ void AEndless::SetNum(FName Name, float To)
 void AEndless::NewRound()
 {
 	Serial = Round->Serial;
+	Dice.Initialize(int32(uint32(Round->Seed()) + 977u));
+	SwapWave = INDEX_NONE;
 	Marks.Reset(); Sparks.Reset(); Shows.Reset(); Places.Reset(); Swaps.Reset();
 	// A saved round brings its towers, their worth and their looks before this. Only those of the last round go.
 	for (auto It = Worth.CreateIterator(); It; ++It) if (!It.Key().IsValid()) It.RemoveCurrent();

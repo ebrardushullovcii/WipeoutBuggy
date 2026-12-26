@@ -95,6 +95,7 @@ void FChallenges::Watch(ARoundGame& Round, UProfile& Me, float Dt)
 	if (Serial != Round.Serial)
 	{
 		Serial = Round.Serial;
+		Dips = 0;
 		Wave = Drops = Knights = Landings = Beat = Rammed = 0; bIdle = bFighting = bOver = bWet = false; Dry = 0.f; SinceLanding = 100.f;
 		Places.Reset(); Notes.Reset();
 		if (Round.DriverName() == "Kevin") Say("Kevin", TEXT("Today: ") + FGameData::Get().Table("drivers").Get(Round.ActingDriver()).Text("What"));

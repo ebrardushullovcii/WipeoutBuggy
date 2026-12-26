@@ -113,8 +113,9 @@ void ARoundTest::StartRound()
 	if (Allowed.IsEmpty() && FParse::Value(FCommandLine::Get(), TEXT("Build="), Given)) { TArray<FString> L; Given.ParseIntoArray(L, TEXT("+")); for (const FString& S : L) Allowed.Add(FName(*S)); }
 	if (Allowed.Num() && FParse::Value(FCommandLine::Get(), TEXT("Path="), Given)) MainPath[KindOf(Allowed[0])] = Given == TEXT("b");
 	if (Allowed.Num()) Like[KindOf(Allowed[0])] = 2.f;
-	NextRamp = 0.f; RampSide = 0; FKicker::Jumps = 0; FTopps::Told = FToppsTold();
+	NextRamp = 0.f; RampTower = INDEX_NONE; RampSide = 0; RampLeg = 0; RampTime = 0.f; FKicker::Jumps = 0; FTopps::Told = FToppsTold();
 	Clock = NextShop = NextDecision = NextShot = StandTime = 0.f;
+	Goal = RouteTo = FVector2f::ZeroVector; Angle = Orbit = HealthWas = StageAt = 0.f;
 	SavedSite = INDEX_NONE; SavedType = NAME_None;
 	SeenWave = Stands = KillsWas = WavePeak = ChestsWas = 0; Around.Reset(); AroundRest = 0.f; ToCrowd = FVector2f::ZeroVector;
 	MiddleAt = BossAt = NextLeak = NextStuck = LeakSince = 0.f; LeakFrom = 1.f;
