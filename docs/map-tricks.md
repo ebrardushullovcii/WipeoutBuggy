@@ -104,6 +104,7 @@ It ends early when its wave is over. In a round that is picked up later, what it
 - **Land on a full slope** after 1.3 seconds in the air and its snow comes down. It buries surfers for 5 seconds and takes half their health. Bosses only stumble. You can surf on it. The slope is full again two waves later.
 - **The avalanches, the cracks and pennants of a full slope and the head's trail have models of their own,** from [art/map-ski/events](../art/map-ski/events/README.md). The snowman's head is the one from the level.
 - **The halfway boss is the Shark Rider in winter clothes,** and she swims under snow, not sand: [art/bosses/shark-rider-ski](../art/bosses/shark-rider-ski/README.md). `FMapTrick::Instead` swaps a boss's own pieces for the map's.
+- **Everybody wears what the ski hotel had:** the [six surfers](../art/surfers/crowd-ski/README.md) and [the breaker, small surfers, kite surfer, carrier and goose knight](../art/more-enemies-ski/README.md). `Import-Clothes.ps1` brings them in.
 - **Live lines for the avalanches:** how wide they are, how much health they take, how long they bury, after how many waves a slope is full again, how fast they are, and how long a jump it takes.
 - **Surfers sled** at 6 m/s wherever it goes down, and the rink is slippery.
 - **The two chairlifts run** at 3 m/s, down on one side and back up on the other. Nobody rides on them yet, and they stop nothing.
