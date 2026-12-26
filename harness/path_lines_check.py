@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks data/path_lines.csv, the one line under each upgrade path's name: every Ready tower has a line for both
+"""Checks data/path_lines.csv, the one line beside each upgrade path's name: every Ready tower has a line for both
 of its paths, and a line that names an amount ("a third more", "double") or a tier ("from tier 4") has the stat
 behind it in its row, which must still fit data/tower_stats.csv. So nobody can change a number in the table and
 leave a line that is no longer true.   python3 harness/path_lines_check.py"""
@@ -9,7 +9,7 @@ import re
 import sys
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
-LONGEST = 110  # letters. The longest today has 93 and is 833 of the row's 1056 pixels at 1920x1080. The screen shrinks one that is wider
+LONGEST = 110  # letters. The longest today has 93 and takes two rows beside the path's name. The screen shrinks one that needs more
 AMOUNT = re.compile(r"\b(third|half|double|twice|triple|quarter|times)\b|%|\d", re.I)
 NOT_SAID = ("crowd", "strong ones", "small ones", "big ones", "enemies", "enemy")
 
@@ -39,7 +39,7 @@ def main():
         if at != f"{r['Tower']}_{r['Path']}":
             wrong.append(f"{at}: the name must be {r['Tower']}_{r['Path']}, the game looks it up by that")
         if not line or len(line) > LONGEST:
-            wrong.append(f"{at}: the line has {len(line)} letters, and it needs 1 to {LONGEST} to fit under the path's name")
+            wrong.append(f"{at}: the line has {len(line)} letters, and it needs 1 to {LONGEST} to fit beside the path's name")
         for word in NOT_SAID:
             if re.search(rf"\b{word}\b", line, re.I):
                 wrong.append(f"{at}: says \"{word}\". They are surfers, strong surfers and big surfers everywhere else")

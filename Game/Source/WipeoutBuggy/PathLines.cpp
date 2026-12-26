@@ -13,7 +13,8 @@ namespace PathLinesPage
 {
 	static FTunePageMaker Page(TEXT("Path lines"), 46, [](FTunePage& P, UTunePanel&)
 	{
-		P.Switch(TEXT("A line under each upgrade path that says what it is for"), "PathLines", [] { return FPathLines::bOn; }, [](bool b) { FPathLines::bOn = b; }).Starts(1).EveryCar();
+		P.Switch(TEXT("A line beside each upgrade path that says what it is for"), "PathLines", [] { return FPathLines::bOn; }, [](bool b) { FPathLines::bOn = b; }).Starts(1).EveryCar();
+		P.Number(TEXT("How large these lines are"), TEXT("px"), "PathLinesSize", 1, 20, 30, 0, [] { return double(FPathLines::Size); }, [](double V) { FPathLines::Size = float(V); }).Starts(28).EveryCar();
 		// The table, one tower at a time, so the words can be read here without opening a tower.
 		static int32 Shown = 0;
 		P.Action(TEXT("What the table says, next path (Enter)"), [] { ++Shown; }, []
