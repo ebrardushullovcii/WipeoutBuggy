@@ -121,7 +121,7 @@ The docs left these open. All are easy to change.
 | Whirlpool, Lighthouse, Water cannon, Decoy | 14 and 9 of 40 | 12 and 13 of 40 |
 
 - **Neither difference is certain.** A count of 112 rounds is good to about 9 points either way.
-- **On Hard the merge comes earlier,** because more surfers bring more XP. Early merges seem to help, late ones don't.
+- **On Hard the merge comes earlier,** because more surfers bring more XP. Early merges seem to help, late ones don't. If a bigger count confirms that, lower `MergeChance` first, not the price: Hard is only a little harder than Medium already.
 - **The Decoy setup on Medium** is the one sign that a merge can cost a round. It becomes the Dunk Tank.
 - **At 3,500 XP** Medium went from 17 to 10 of 42 rounds. Only 42 rounds were played, so that number is rough.
 

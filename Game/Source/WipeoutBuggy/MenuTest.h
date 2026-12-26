@@ -34,6 +34,7 @@ class UProfile;
  * -MenuTest=f3twice  F3 twice within one picture: the game goes on and every problem zip is whole. With -ReportTo=<empty folder> for the zips
  * -MenuTest=presses  the result takes no press in its first 0.95 seconds, and the pause page leads to the controls and back with every device
  * -MenuTest=finishtip the tip after a lost round to finish one weapon first: only when it's true, once, and again when F1 asks for it
+ * -MenuTest=mergeonce merged towers in normal rounds: the offer, the key, the price, no second pair, Save and Continue, and rounds with and without luck
  * -MenuTest=clothes  the basic enemies in the clothes of the map it is started on and in the coast's, from close by and as a full wave, and what both draw
  * -MenuTest=icecube  on the ship: the Ice Cube from both sides, the car over it through the groove, and the bumps until it breaks
  * -MenuTest=shipcompany  on the ship: the band in the pool and a car that pushes it, the buffet queue that steps aside, the captain in his uniform and the ship's apology, the counter
@@ -74,6 +75,8 @@ private:
 	void FillPresses();
 	/** In MenuFinishTip.cpp. */
 	void FillFinishTip();
+	/** In MenuMergeOnce.cpp. */
+	void FillMergeOnce();
 	/** In MenuClothes.cpp. */
 	void FillClothes();
 	/** In ShipTrick.cpp. */
