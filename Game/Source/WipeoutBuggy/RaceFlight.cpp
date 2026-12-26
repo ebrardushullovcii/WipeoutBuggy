@@ -15,6 +15,7 @@
 #include "RaceSettings.h"
 #include "RaceSound.h"
 #include "RaceTrack.h"
+#include "ShaderPrep.h"
 #include "SignKit.h"
 #include "TunePanel.h"
 #include "ViewCull.h"
@@ -64,6 +65,7 @@ void ARaceFlight::Tick(float Dt)
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ARaceFlight_Tick);
 	Super::Tick(Dt);
 	if (!Race || !Race->GetPlayer() || !Player()) return;
+	if (FShaderPrep::HoldsRace()) return; // nobody sees it yet
 	Dt = FMath::Min(Dt, 0.05f); // the first frames of a level take long, and nobody should miss half the flight
 	Age += Dt;
 	const ERacePhase Phase = Race->GetPhase();

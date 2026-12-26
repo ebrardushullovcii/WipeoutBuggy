@@ -13,6 +13,7 @@
 #include "RaceFlight.h"
 #include "RaceSound.h"
 #include "RaceTrack.h"
+#include "ShaderPrep.h"
 
 using namespace Sign;
 
@@ -100,6 +101,13 @@ int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 		}
 	}
 	else if (Race->GetDoneAge() > 1.2f) Result(P);
+	if (FShaderPrep::HoldsRace())
+	{
+		// Behind this the graphics card gets ready for the race.
+		P.Fill({ 0, 0 }, { W, H }, Water);
+		P.Text(TEXT("The race is about to start"), { W * .5f, H * .5f - 80 }, EFont::Sign, 84, Mustard, EAlign::Center, 9, 7);
+		FShaderPrep::Paint(P, { W * .5f, H * .5f + 80 });
+	}
 	if (Settings.IsOpen()) Settings.Paint(P, W, H, Dt);
 	else if (Owner.IsValid() && Owner->IsStopped()) Pause(P);
 	Spots.End();

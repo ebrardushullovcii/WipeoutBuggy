@@ -4,6 +4,7 @@
 #include "FilmTape.h"
 #include "FrameCost.h"
 #include "GameFramework/Actor.h"
+#include "ShaderPrep.h"
 #include "SpeedTest.generated.h"
 
 class ABuggyPawn;
@@ -134,6 +135,9 @@ private:
 	float SavedLootStay = 0.f;
 	bool bSavedEndless = false, bSceneReady = false, bSavedState = false, bCsvStarted = false, bWaitingExit = false, bDustinReady = false, bDrawsDumped = false;
 	FName SavedMode = "Normal";
+	/** With -Settle a scene on a map starts only after the wait for its shaders, as a player's round does. A race waits by itself. */
+	FShaderPrep Shaders;
+	bool bShadersAsked = false;
 	int32 LoopDir = 1, SpawnCounter = 0;
 	double CrowdMoveSum = 0.0, CrowdDrawSum = 0.0;
 	double SwapSum = 0.0, DrawCallsSum = 0.0, TrisSum = 0.0;
