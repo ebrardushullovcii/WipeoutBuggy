@@ -56,6 +56,14 @@ That also builds the map's level again. Until then the game runs, but the water 
 - **Losing or starting over** puts everything back at once.
 - **Resets:** while the water is high, only reset points above it count. They're all back afterwards.
 
+## The flood's edge
+
+Where the sea meets a beach, a thin line of solid foam closes it off. On Redwater's slopes that line was as straight and hard as chalk, so the flood ends differently: the foam reaches farther out, turns into lace and thins away before the dry ground, with a ragged outline.
+
+- **Only seas with `bFlood` do this**, which is Redwater's. The coast, its storm tide, the dam and the races look as before.
+- **F1, "Soft foam at the edge of Redwater's flood"** makes it wider or narrower. 0 brings the old line back.
+- **It's in the water material** (`Soft` in `sea_look.hlsl`), so `M_Sea` has to be built again with `-Only look`. Until then the old line stays, and nothing else breaks.
+
 ## What the new ground says
 
 Measured on the walking grids that are on `main` since 23 December. "Can be walked" means at most 0.9 m of water and a way to the tank.

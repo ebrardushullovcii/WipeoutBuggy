@@ -3,6 +3,7 @@
 #include "Crowd.h"
 #if defined(WB_FRESH_BOSSES) // from Crowd.h, once docs/new-bosses/hooks.patch is in
 #include "FreshBosses.h"
+#include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -1073,7 +1074,12 @@ void FFreshBosses::DrawFights()
 		Show(Tired > 0.f ? "Brenda_Egg_Cracked" : "Brenda_Egg", E.At + FVector(0, 0, 90), Turn, 1.f, 85.f, EggWhite);
 	}
 	for (const FLitter& L : Litter)
-		Show(L.Piece, L.At + FVector(0, 0, 3), FPropArt::Facing(L.Yaw), FMath::Clamp((float)(L.Until - T) * 2.f, .01f, 1.f), L.Radius, L.Color, true);
+	{
+		FTransform Debris(FPropArt::Facing(L.Yaw), L.At);
+		// The suitcase shells are driveable ramps with matching collision. Only tilt loose debris.
+		if (L.Piece != "Baggage_Shell_Big" && L.Piece != "Baggage_Shell_Middle") Round->Arms()->RestOnSlope(Debris, L.At, 5.f);
+		Show(L.Piece, Debris.GetLocation() + FVector(0, 0, 3), Debris.GetRotation(), FMath::Clamp((float)(L.Until - T) * 2.f, .01f, 1.f), L.Radius, L.Color, true);
+	}
 	for (const FQuiet& Q : Hushed)
 	{
 		const ATowerActor* W = Q.Who.Get();

@@ -183,6 +183,7 @@ void ASea::Refresh()
 	if (!Look) return;
 	Look->SetScalarParameterValue("Tall", FMath::Max(Waves, 0.f));
 	Look->SetScalarParameterValue("Murk", 1.f / FMath::Max(Clear, .05f));
+	Look->SetScalarParameterValue("Soft", bFlood ? FMath::Max(Softness, 0.f) : 0.f);
 	if (TActorIterator<ADirectionalLight> It(GetWorld()); It)
 	{
 		const FVector Sun = -It->GetActorForwardVector();

@@ -24,7 +24,7 @@ namespace QualityShadowsLocal
 	static void Start()
 	{
 		FSpeedSwitch& Sw = FSpeedSwitches::All().AddDefaulted_GetRef();
-		Sw.Key = "LowCascades"; Sw.Category = TEXT("SunShadows"); Sw.Title = TEXT("Low and Medium: cheaper cascaded shadows");
+		Sw.Key = "LowCascades"; Sw.Category = TEXT("SunShadows"); Sw.Title = TEXT("Low and Medium without look 1: cheaper cascaded shadows");
 		Sw.Choices = { { TEXT("Off (as before)"), 0.f }, { TEXT("On"), 1.f } };
 		Sw.Apply = [](float Val) { FQualityShadows::Set(Val > 0.5f); };
 		// Nobody has compared the pictures yet, so -SpeedOff=all and -SpeedCompare=switches leave it alone.

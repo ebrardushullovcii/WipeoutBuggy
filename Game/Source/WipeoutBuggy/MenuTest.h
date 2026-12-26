@@ -36,6 +36,7 @@ class UProfile;
  * -MenuTest=finishtip the tip after a lost round to finish one weapon first: only when it's true, once, and again when F1 asks for it
  * -MenuTest=clothes  the basic enemies in the clothes of the map it is started on and in the coast's, from close by and as a full wave, and what both draw
  * -MenuTest=icecube  on the ship: the Ice Cube from both sides, the car over it through the groove, and the bumps until it breaks
+ * -MenuTest=shipcompany  on the ship: the band in the pool and a car that pushes it, the buffet queue that steps aside, the captain in his uniform and the ship's apology, the counter
  * -MenuTest=cartricks the tricks of the six older cars, each in a crowd: as it starts, in the middle and at the end, and whether the car drives on. -TrickCars=Motorcycle+Dragster picks them
  * -MenuTest=smallnew the two small surprises of a new map: as each comes, from close by, and with the car driving to it. -Small=Mice+Cow picks them, -SmallBoth adds the plain shapes, -SmallPlain shows only those, -SmallSaucer checks the corn map's own saucer
  * -MenuTest=savepoint a round from the menu with the player's own choices, won to its first saved point. With -ProfileDir on a copy of a real save and -Waves=Normal
@@ -77,6 +78,7 @@ private:
 	void FillClothes();
 	/** In ShipTrick.cpp. */
 	void FillIceCube();
+	void FillShipCompany();
 	/** In MenuTune.cpp. */
 	void FillTune();
 	/** In MenuMapPage.cpp. */

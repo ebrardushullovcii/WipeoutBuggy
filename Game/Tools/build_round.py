@@ -151,6 +151,7 @@ def let_go(paths):
 def import_shape(path, dest, mats, full_uvs=False, use_nanite=False):
     """Imports one shape if it's new. Returns its place and its stamp for remember(), or None if it was there already."""
     name = clean_file(path); full = f'{dest}/{name}'; recipe = mesh_recipe(path, mats, full_uvs, use_nanite)
+    if dest == '/Game/Art/Props' and name in lighten_models.ROOF_BABIES: recipe.append(lighten_models.BABY_OFF)
     if changed(full, path, recipe):
         tmp = f'/Game/Art/Parts/round/{dest.split("/")[-1]}/{name}'
         without_nanite([path], tmp)

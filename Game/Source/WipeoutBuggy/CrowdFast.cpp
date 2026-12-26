@@ -803,6 +803,8 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 			++FSpeedLab::CurSurfersSeen;
 		}
 
+		// Floor sampling can fill the height cache. Keep it on the game thread, after the workers.
+		if (S.bDead) Crowd.RestWipeout(S, P.Tf, P.Was);
 		const float Left = P.Data[8];
 		if (Left < 1.f && bShrinks) FClearFight::Shrink(P.Data[8], P.Tf, &P.Was);
 		const TConstArrayView<float> Nums(P.Data, 9);

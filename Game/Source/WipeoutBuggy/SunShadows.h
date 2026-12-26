@@ -97,11 +97,16 @@ public:
 
 	/** Look 1 is on (LookOne.h). It keeps shadows too, with FarDetail 1 or what the player set above it, and casters for the scenery. */
 	static inline bool bLookOne = false;
+	/** The shadow quality look 1 draws them for, from 0, Low, to 3, Ultra. Below Ultra they reach less far, in fewer and smaller maps. Only look 1's: "sun shadows that keep what stands still" are the same at every quality. */
+	static inline int32 LookLevel = 3;
 	/** What counts, from the player's own lines, Fast mode and look 1. */
 	static bool Keeps() { return bKeepStill || bLookOne; }
 	static int32 Detail() { return bLookOne ? FMath::Max(FarDetail, 1) : FarDetail; }
 
-	static void SetLookOne(bool bOn);
+	/** How many dots wide each shadow map is. A size chosen in F1 counts at every quality. */
+	static int32 Dots();
+
+	static void SetLookOne(bool bOn, int32 Level);
 	static void SetKeepStill(bool bOn);
 	static void SetMethod(EKeptShadowMethod InMethod);
 	static void SetNearOnly(EShadowNearMode InMode);

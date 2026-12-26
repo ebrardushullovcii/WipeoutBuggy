@@ -17,6 +17,8 @@
 #include "Misc/CommandLine.h"
 #include "RoundController.h"
 #include "RoundGame.h"
+#include "RoundScreens.h"
+#include "PutBack.h"
 #include "SpecialEnemies.h"
 #include "TowerActor.h"
 #include "TowerAct.h"
@@ -65,6 +67,54 @@ namespace
 		const float Long = S.R->Map().Roads[0].Length();
 		for (float Along = 30.f; Along < Long - 30.f; Along += 25.f) S.R->Crowd()->Spawn("Lullaby", 0, Along, 0.f, 200.f, 0.f);
 		return S;
+	}
+
+	void Plurals()
+	{
+		Expect(SRoundScreens::Many("SurferKitchen") == TEXT("Surfers in kitchen armor"), "plural goes before in");
+		Expect(SRoundScreens::Many("SurferNoodles") == TEXT("Surfers with pool noodles"), "noodles are already plural, the surfer isn't");
+		Expect(SRoundScreens::Many("SurferLeader") == TEXT("Surfer leaders"), "plural goes after leader");
+		Expect(SRoundScreens::Many("Twins") == TEXT("Get-along twins"), "the twins are already plural");
+		Expect(SRoundScreens::Many("SurferKing") == TEXT("Surfer king"), "one boss");
+	}
+
+	void GroundContact(bool bHaveMap)
+	{
+		const float Height = FCarModel::Of("BumperCar").HullHeight;
+		Expect(PutBack::PlacementHeight(Height, true) == Height && PutBack::PlacementHeight(Height, false) == Height + 14.f, "only grounded swaps start at rest");
+		const FVector Normal = FVector(-.1, 0., 1.).GetSafeNormal();
+		const FVector Uphill(610, 0, 61);
+		Expect(FMath::Abs(PutBack::AboveRest(Uphill + Normal * Height, Uphill, Normal, Height)) < .01f, "61 cm of road rise is not a hop");
+		Expect(PutBack::AboveRest(Uphill + Normal * (Height + 26.f), Uphill, Normal, Height) > 25.f, "a real hop on the same slope still fails");
+		if (!bHaveMap) return;
+		FSong Scene = Open(0);
+		if (!Scene.R || !Scene.R->Arms()) { Expect(false, "coast and ground available"); return; }
+		AArsenal& Arms = *Scene.R->Arms();
+		// On the beach, the two halves have one metre between their origins and a shared seam.
+		const FVector2f XY(-19600.f, -4000.f);
+		FQuat Tilt;
+		const FVector Foot(XY.X, XY.Y, Arms.FloorAndSlope(XY, 300.f, Tilt));
+		FTransform Left(Foot - FVector(50, 0, 0)), Right(Foot + FVector(50, 0, 0));
+		Expect(Arms.RestOnSlope(Left, Foot, 5.f) && Arms.RestOnSlope(Right, Foot, 5.f), "both halves on the ground");
+		Expect(FVector::Dist(Left.TransformPosition(FVector(50, 0, 0)), Right.TransformPosition(FVector(-50, 0, 0))) < .01, "shirt stays joined on a slope");
+		Expect(FMath::Abs(Left.GetLocation().Z - Right.GetLocation().Z) > 1., "the uphill half rises");
+		ABuggyPawn* Car = Scene.R->Car();
+		if (!Car) { Expect(false, "the starting buggy"); return; }
+		Car->PlaceAt(Foot, FVector::ForwardVector, 14.f);
+		Car->State.GroundedWheels = 4;
+		Car->State.bDrifting = Car->Sim.State.bDrifting = true;
+		Car->State.SlipAngle = -40.f;
+		const FVector Before = Car->GetActorLocation();
+		const FCarModel& Low = FCarModel::Of("BumperCar");
+		FVector Road, Up;
+		const bool bHit = PutBack::Floor(*Scene.W, Before, 20000.f, Low.HullHeight + Low.Roof.Z + Low.RoofSize.X, FCollisionQueryParams(NAME_None, true, Car), Road, Up);
+		Car->DriveThis(Low.Name);
+		Expect(bHit && FMath::Abs(PutBack::AboveRest(Car->GetActorLocation(), Road, Up, Height)) < .1f, "the live swap puts the bumper car at its ride height");
+		Expect(Car->GetState().bDrifting && Car->GetState().SlipAngle == -40.f, "the swap keeps drift and slip");
+		Car->DriveThis("Buggy");
+		FTransform Flying(Foot + FVector(0, 0, 200));
+		const FVector High = Flying.GetLocation();
+		Expect(!Arms.RestOnSlope(Flying, High, 5.f) && FVector::Dist(Flying.GetLocation(), High) < .01, "a raised chest stays above the ground");
 	}
 
 	void Singer(bool bHaveMap)
@@ -186,7 +236,7 @@ int TestSpecials(const std::string& Repo, const std::string& Maps)
 	FGameData::Reload();
 	const bool bHaveMap = !Maps.empty() && FStage::LoadMap(Maps, TEXT("Coast"));
 	struct FCase { const char* Name; std::function<void()> Run; };
-	const std::vector<FCase> Cases = { { "gameplay_sounds", [&] { GameplaySounds(bHaveMap); } }, { "lullaby_singer_and_the_car", [&] { Singer(bHaveMap); } }, { "excess_baggage_bites_and_hangs", [&] { Baggage(Maps); } } };
+	const std::vector<FCase> Cases = { { "enemy_plurals", Plurals }, { "ground_contact", [&] { GroundContact(bHaveMap); } }, { "gameplay_sounds", [&] { GameplaySounds(bHaveMap); } }, { "lullaby_singer_and_the_car", [&] { Singer(bHaveMap); } }, { "excess_baggage_bites_and_hangs", [&] { Baggage(Maps); } } };
 	int32 Bad = 0;
 	for (const FCase& C : Cases)
 	{

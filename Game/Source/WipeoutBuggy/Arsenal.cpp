@@ -517,6 +517,18 @@ float AArsenal::FloorAndSlope(const FVector2f& At, float FromZ, FQuat& OutSlope,
 	return Ground;
 }
 
+bool AArsenal::RestOnSlope(FTransform& Pose, const FVector& Foot, float MaxGap) const
+{
+	if (!bRestOnSlopes) return false;
+	FQuat Tilt;
+	const float FloorZ = FloorAndSlope(FVector2f(Foot.X, Foot.Y), Foot.Z, Tilt);
+	// Keep airborne and deliberately raised props where they are. Don't lean into walls.
+	if (FMath::Abs(FloorZ - Foot.Z) > MaxGap || Tilt.GetUpVector().Z < .8) return false;
+	Pose.SetLocation(FVector(Foot.X, Foot.Y, FloorZ) + Tilt.RotateVector(Pose.GetLocation() - Foot));
+	Pose.SetRotation(Tilt * Pose.GetRotation());
+	return true;
+}
+
 FQuat AArsenal::SlopeQuat(const FVector& At) const
 {
 	const FVector2f P(At.X, At.Y);
@@ -725,6 +737,7 @@ void AArsenal::Wound(FSurfer& S, float Damage, const FShot& W, const FBlow& Blow
 	Extras().HitByCar(S);
 	const bool bCrit = Dice.FRand() < P.CritChance;
 	if (bCrit) D *= P.CritDamage;
+	if (Blow.Most > 0.f) D = FMath::Min(D, Blow.Most);
 	const FVector At = S.Pos;
 	const int32 Id = S.Id;
 	if (bCrit) { Round->Fx()->Burst(At + FVector(0, 0, 130), 5, 0.7f, FLinearColor(1.f, 0.75f, 0.08f), FLinearColor(1.f, 0.95f, 0.6f), 3.f, 300.f); }

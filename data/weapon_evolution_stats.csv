@@ -140,6 +140,7 @@ CrabCrew_Wide,CrabCrew,Wide,12
 CrabCrew_Height,CrabCrew,Height,17
 CrabCrew_KingBite,CrabCrew,KingBite,3
 CrabCrew_MostOfIt,CrabCrew,MostOfIt,0.25
+CrabCrew_BossFall,CrabCrew,BossFall,0.15
 CrabCrew_Queue,CrabCrew,Queue,6
 CrabCrew_Apart,CrabCrew,Apart,4
 DiscoBall_LineSeconds,DiscoBall,LineSeconds,10
