@@ -823,7 +823,7 @@ void SMenuScreens::BuyCar(int32 Which)
 		const FCarInfo Info = FGameData::Get().Car(Car, FCarStart::Levels(Me().Levels(Car)));
 		return FString::Printf(TEXT("%s: %.0f km/h, %.0f health."), *FGameData::Get().Table("cars").Get(Car).Text("DisplayName"), Info.Stats.FindRef("TopSpeed") * 3.6f, Info.Health);
 	};
-	Q.Text = FString::Printf(TEXT("%s of your %s garage points. You keep both cars. Upgrades do not transfer.\n%s\n%s"), *Number(Cost), *Number(Me().Points()), *Specs(Pick.Car), *Specs(K.Name));
+	Q.Text = FString::Printf(TEXT("%s of your %s garage points. You keep both cars. Upgrades don't move over.\n%s\n%s"), *Number(Cost), *Number(Me().Points()), *Specs(Pick.Car), *Specs(K.Name));
 	Q.Yes = TEXT("Buy it"); Q.No = TEXT("Not yet"); Q.YesKind = EPlate::Teal;
 	Q.OnYes = [this, Which]
 	{
