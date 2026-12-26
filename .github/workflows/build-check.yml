@@ -266,6 +266,9 @@ jobs:
       - name: A car without a weapon plays with its own, as in the real game
         run: python3 harness/test_no_weapon.py
 
+      - name: The robot changes how it plays in the middle of a round
+        run: python3 harness/test_player_change.py
+
   smoke:
     needs: build
     if: needs.build.outputs.needed == 'true'
