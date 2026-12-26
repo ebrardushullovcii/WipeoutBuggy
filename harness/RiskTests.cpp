@@ -1253,6 +1253,35 @@ namespace
 		}
 	}
 
+	// ================================================================ The harder end grows over some waves and is all there from its wave on (RoundGame.cpp)
+
+	static void TestHarderEndGrows()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 133, "harder_end");
+		if (!Round || !Car) return;
+		const int32 OverWas = ARoundGame::LateOver;
+		const auto Healths = [&](float Times, int32 Over)
+		{
+			ARoundGame::LateHealthTry = Times; ARoundGame::LateFromTry = 22; ARoundGame::LateOver = Over;
+			Round->NumbersChanged();
+			std::vector<float> Out;
+			for (const FWaveInfo& W : Round->AllWaves()) Out.push_back(W.HealthMultiplier);
+			return Out;
+		};
+		const std::vector<float> Plain = Healths(1.f, 4), Grown = Healths(4.f, 4), AtOnce = Healths(4.f, 1);
+		ARoundGame::LateHealthTry = 0.f; ARoundGame::LateFromTry = 0; ARoundGame::LateOver = OverWas;
+		Round->NumbersChanged();
+		Expect(Plain.size() >= 23 && Grown.size() == Plain.size() && AtOnce.size() == Plain.size(), "Harder end: " + std::to_string(Plain.size()) + " waves on Coast, so this test checks nothing");
+		if (Plain.size() < 23 || Grown.size() != Plain.size() || AtOnce.size() != Plain.size()) return;
+		const auto Share = [&](const std::vector<float>& Of, size_t Wave) { return Of[Wave - 1] / FMath::Max(Plain[Wave - 1], 0.0001f); };
+		Expect(FMath::Abs(Share(Grown, 18) - 1.f) < 0.01f, "Harder end: wave 18 already has " + std::to_string(Share(Grown, 18)) + " times the health");
+		Expect(Share(Grown, 19) > 1.2f && Share(Grown, 20) > Share(Grown, 19) + 0.2f && Share(Grown, 21) > Share(Grown, 20) + 0.2f && Share(Grown, 21) < 3.8f, "Harder end: waves 19 to 21 don't lead up to it: " + std::to_string(Share(Grown, 19)) + ", " + std::to_string(Share(Grown, 20)) + ", " + std::to_string(Share(Grown, 21)));
+		Expect(FMath::Abs(Share(Grown, 22) - 4.f) < 0.01f && FMath::Abs(Share(Grown, Plain.size()) - 4.f) < 0.01f, "Harder end: it isn't all there from wave 22 to the last one");
+		Expect(FMath::Abs(Share(AtOnce, 21) - 1.f) < 0.01f && FMath::Abs(Share(AtOnce, 22) - 4.f) < 0.01f, "Harder end: over one wave it doesn't come all at once");
+	}
+
 	// ================================================================ 20. Dance floor: no Drop once its effect is off (WeaponDanceFloor.cpp)
 
 	static void TestDanceFloorDropCalledOff()
@@ -2012,6 +2041,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 
 	std::vector<FCase> Cases = {
 		{ "driving_minute", TestDrivingMinute },
+		{ "harder_end_grows", TestHarderEndGrows },
 		{ "second_start_is_told", TestSecondStartIsTold },
 		{ "any_button_after_the_gamepad_was_gone", TestAnyButtonAfterTheGamepadWasGone },
 		{ "profile_rewards_and_unlocks", TestProfileRewardsAndUnlocks },
