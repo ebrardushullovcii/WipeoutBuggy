@@ -63,15 +63,19 @@ It puts the first six rows of the table above behind a wall that covers the whol
 1. Unreal asks the card, as without "Card alone".
 2. The card alone, with the boxes of today. **This one has to look like the first.**
 3. The card alone, with the box at rest.
+4. The control: the same as the third, box at rest included, but the card doesn't check what is hidden. **The model has to be back.** Otherwise something else took it away in the third picture, such as its other box or a lighter version.
 
 | In `result.txt` | |
 |---|---|
-| `ok` | The model is gone in the third picture, so the card did hide its old box, and it's there in the second |
-| `not hidden` | It's there in all three. Nothing vanishes, but the row doesn't prove the new box, because the card didn't hide the old one either |
+| `ok` | Proven: the model is there in the second picture, gone in the third and back in the fourth. So the card's check hides its old box and leaves the new one alone |
+| `not hidden` | It's there in all four. Nothing vanishes, but the row doesn't prove the new box, because the card didn't hide the old one either |
+| `NO CONTROL` | It isn't back in the fourth picture, so the third says nothing about the card's check |
 | `VANISHES` | It's missing in the second picture. "Card alone" has to stay off |
 | `NOT SEEN` | It isn't in the first picture either, so the row says nothing |
 
-Exit code 0: nothing vanished and at least one row is `ok`. 1: something vanished. 2: no answer, because the card never hid anything, or a model is missing.
+Each line also has the dots that show the model in all four pictures, which of the three wall heights it was, and the name of its picture. **Every row counts for its own model only.**
+
+Exit code 0: all nine rows are `ok`. 1: something vanished. 2: at least one row isn't proven, or a model is missing. The last line then says how many are.
 
 On the cloud's software card, at 480 x 270 in Redwater, both whales are `ok` and the other seven rows are `not hidden`. Why the card spares those isn't clear: their boxes, their places and the depth picture it compares with were all read out and are right. A real card may hide them.
 

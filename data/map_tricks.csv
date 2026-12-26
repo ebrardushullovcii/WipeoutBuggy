@@ -87,3 +87,9 @@ Ski_HeadLaps,Ski,HeadLaps,1.5,None,0.25,0.25,5,2,Laps until it bursts
 Ski_HeadRams,Ski,HeadRams,8,None,1,1,30,0,Or bumps until it bursts
 Ski_HeadHurts,Ski,HeadHurts,40,%,5,0,100,0,Health that costs whoever stuck to it
 Ski_LiftSpeed,Ski,LiftSpeed,3,m/s,0.5,0,15,1,How fast the chairlifts run
+Ski_LiftRiders,Ski,LiftRiders,60,%,10,0,100,0,Chairs with surfers in them
+Ski_LiftBack,Ski,LiftBack,40,s,5,5,200,0,Seconds until others sit there
+Ski_SchoolRest,Ski,SchoolRest,45,s,5,0,300,0,Rest between two ski classes
+Ski_SchoolPupils,Ski,SchoolPupils,9,None,1,0,12,0,Beginners in the ski school
+Ski_SchoolSpeed,Ski,SchoolSpeed,8,m/s,1,3,20,0,How fast the ski school slides
+Ski_SkiAnimals,Ski,SkiAnimals,1,switch,1,0,1,0,Marmots and other animals
