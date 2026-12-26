@@ -82,7 +82,7 @@ Later bursts get spread the same way. The win that brings four stars' worth toda
 - Extra waves after a win share the round's two with that win, even after closing the game and continuing later.
 - The stars and the F1 actions "Stars" and "Win Sunbreak Cay" hand over everything at once, so trying things out doesn't wait.
 - **Drivers aren't touched.** They come from what a player does, and have their own screen.
-- On the map's card, "2 more for the Ramp tower" becomes "Win or lose, you get the Ramp tower" when it's earned and waiting. The locked tiles still say how many stars a tower takes.
+- On the map's card, "2 more for the Ramp tower" becomes "Next round: the Ramp tower" when it's earned and waiting. The locked tiles still say how many stars a tower takes.
 
 ### The tip that Easy is one click away
 

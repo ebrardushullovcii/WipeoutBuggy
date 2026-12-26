@@ -20,7 +20,7 @@
 			"Enabled": true
 		},
 		{
-			"Name": "XInputDevice",
+			"Name": "XInputDevice", "SupportedTargetPlatforms": ["Win64"],
 			"Enabled": true
 		},
 		{
