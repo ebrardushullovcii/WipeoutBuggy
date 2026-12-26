@@ -292,6 +292,7 @@ public:
 	FVector2f SourceOf(const FDamageFrom& From) const;
 	void Noise(FName Sound, const FVector& At, float Volume = 1.f, float Pitch = 1.f);
 	void Noise2D(FName Sound, float Volume = 1.f);
+	class USoundBoard* GetSounds() const;
 
 	// ---- for weapons and loot
 	/** The car's trick button. */
