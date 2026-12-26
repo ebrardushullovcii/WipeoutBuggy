@@ -69,6 +69,8 @@ struct FRoundSetup
 	/** Garage levels by part. */
 	TMap<FName, int32> Levels;
 	TArray<FName> Towers;
+	/** Set by the report loader, never by the file. F1 restarts reuse this setup. */
+	bool bFromMoment = false;
 };
 
 /** Things the screens react to. */
@@ -143,6 +145,8 @@ public:
 	/** Counts from the next Restart() on. */
 	void UseSetup(const FRoundSetup& S) { Setup = S; bSetup = bNewSetup = true; Difficulty = S.Difficulty; }
 	bool HasSetup() const { return bSetup; }
+	/** A defense opened from a report can use its own XP and loot, but cannot change the player's collection. */
+	bool FromMoment() const { return Setup.bFromMoment; }
 	/** Goes up with every new round. */
 	int32 Serial = 0;
 	FName MapName() const;

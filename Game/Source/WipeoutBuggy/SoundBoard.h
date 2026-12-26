@@ -149,6 +149,8 @@ protected:
 	/** The piece of battle music that is playing, the one the map asked for last, and the wave it was chosen for. */
 	int32 Piece = -1, PieceAsked = -1;
 	double PieceSince = -1.0;
+	/** Only layers of previous pieces that have not finished fading yet. */
+	TArray<FName> FadingLayers;
 	/** Everything that Start has started and that may still be playing, so nobody has to go through all sounds for it. */
 	struct FVoice { TWeakObjectPtr<UAudioComponent> Sound; FName Group; };
 	TArray<FVoice> Voices;

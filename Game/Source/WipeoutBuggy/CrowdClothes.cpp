@@ -9,12 +9,15 @@ namespace
 	/** What stands behind the coast's name of a model, for every map with clothes of its own. */
 	struct FMapClothes { const TCHAR* Map; const TCHAR* Ending; };
 	const FMapClothes Maps[] = { { TEXT("Redwater"), TEXT("Desert") }, { TEXT("Dam"), TEXT("Dam") }, { TEXT("Ship"), TEXT("Ship") }, { TEXT("Corn"), TEXT("Corn") }, { TEXT("Airport"), TEXT("Airport") }, { TEXT("Ski"), TEXT("Ski") }, { TEXT("Moon"), TEXT("Moon") } };
+	// Multiple levels, other maps' variants and the pool setup all ask about the same outfit.
+	TMap<FString, bool> CompleteOutfits;
 	FString PackageOf(const FString& Name, int32 Level) { return FString::Printf(TEXT("/Game/Art/Crowd/%s_%d"), *Name, Level); }
 }
 
 void FCrowdClothes::Begin(FName Map, const TArray<FString>& Looks, const TArray<FString>& Bosses)
 {
 	Worn.Reset();
+	CompleteOutfits.Reset();
 	Known = TSet<FString>(Looks);
 	BossLooks = TSet<FString>(Bosses);
 	Ending.Reset();
@@ -25,10 +28,12 @@ FString FCrowdClothes::For(const FString& Name)
 {
 	if (!(BossLooks.Contains(Name) ? bBosses : bOn) || Ending.IsEmpty() || Known.Contains(Name + Ending)) return Name;
 	const FString Dressed = Name + Ending;
-	if (!FPackageName::DoesPackageExist(PackageOf(Dressed, 0))) return Name;
+	if (const bool* Ready = CompleteOutfits.Find(Name)) return *Ready ? Dressed : Name;
+	bool bReady = FPackageName::DoesPackageExist(PackageOf(Dressed, 0));
 	// Half an outfit isn't worn: a finer model would stand in for the missing one, for everybody far away.
-	for (int32 L = 1; L < 4; ++L) if (!FPackageName::DoesPackageExist(PackageOf(Dressed, L)) && FPackageName::DoesPackageExist(PackageOf(Name, L))) return Name;
-	return Dressed;
+	for (int32 L = 1; bReady && L < 4; ++L) if (!FPackageName::DoesPackageExist(PackageOf(Dressed, L)) && FPackageName::DoesPackageExist(PackageOf(Name, L))) bReady = false;
+	CompleteOutfits.Add(Name, bReady);
+	return bReady ? Dressed : Name;
 }
 
 FString FCrowdClothes::OwnerOf(const FString& Name)
@@ -72,6 +77,7 @@ void FCrowdClothes::SetBosses(bool bDress)
 
 void FCrowdClothes::Change()
 {
+	CompleteOutfits.Reset();
 	for (const FWorn& W : Worn)
 	{
 		UInstancedStaticMeshComponent* Group = W.Group.Get();

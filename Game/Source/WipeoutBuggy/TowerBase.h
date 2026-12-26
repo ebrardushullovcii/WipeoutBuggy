@@ -16,6 +16,8 @@ public:
 	static void Settle(UStaticMeshComponent& Base, const ATowerActor& Tower, const FTransform& Foot, float Drop, bool bMerged = false);
 	/** Whether this merged tower needs a wide one here, because the ground isn't level. Then Top is how high it stands, and Drop how far below that the lowest ground is. */
 	static bool Needs(const ARoundGame& Round, FName Merged, const FVector2f& At, float Yaw, float& Top, float& Drop);
+	/** Half extents about the centre of a pair, including any offset of the merged base. */
+	static FVector2f MergedHalf(FName Merged);
 	/** Whether this map's own model has been imported. */
 	static bool IsHere(const UWorld* World);
 	/** All standing towers get theirs again, after a change in the F1 menu. */

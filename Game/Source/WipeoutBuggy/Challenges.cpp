@@ -90,7 +90,7 @@ void FChallenges::Watch(ARoundGame& Round, UProfile& Me, float Dt)
 	for (FNote& N : Notes) N.Age += Dt;
 	Notes.RemoveAll([](const FNote& N) { return N.Age > (N.bNew ? 5.f : 2.6f); });
 	const ABuggyPawn* Car = Round.Car();
-	if (!Round.HasSetup() || Round.bQuiet || !Car) return;
+	if (!Round.HasSetup() || Round.bQuiet || !Car || Round.FromMoment()) return;
 	const FRoundNews& N = Round.News;
 	if (Serial != Round.Serial)
 	{

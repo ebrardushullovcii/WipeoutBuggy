@@ -275,6 +275,25 @@ public:
 			}
 			else Put(EToyShape::Cube, Far, FVector(S), Ice, Tilted, .1f);
 		}
+		if (bWet) if (const FMapZone* Z = FMapTables::Zone(FName(Ship), "Pool"))
+		{
+			const FVector2f M = (Z->At + Z->To) * .5f;
+			if (Shows("Pool_Melt")) Art().Put("Pool_Melt", FTransform(FRotator(0, 0, Angle * .5f), OnGround(M, 70.f), FVector(Z->Length() * .8f / 4800.f, Z->Width * .8f / 2400.f, 1.)));
+			else Put(EToyShape::Cylinder, OnGround(M, 70.f), FVector(Z->Length() * .8f, Z->Width * .8f, 8), Stripe, FQuat(FRotator(0, 0, Angle * .5f)), .1f);
+		}
+		// The preview and melted pool draw independently of the nine collision pieces.
+		if (!bCube)
+		{
+			if (bHadCube)
+			{
+				for (UStaticMeshComponent* Part : IceWalls) Place(Part, FTransform::Identity, false);
+				for (UStaticMeshComponent* Part : Ramps) Place(Part, FTransform::Identity, false);
+				Place(Cube, FTransform::Identity, false);
+				bHadCube = false;
+			}
+			return;
+		}
+		bHadCube = true;
 		const bool bReal = IsReal(), bThere = bCube && Landing <= 0.f && !bReal;
 		const FVector Foot = OnGround(CubeAt, Drop());
 		if (bCube && Landing <= 0.f) AboveIce(Foot, Size, bReal);
@@ -295,12 +314,17 @@ public:
 		}
 		const FVector Mid = OnGround(CubeAt, Size * .5f + Drop());
 		Place(Cube, FTransform(Mid), bThere);
-		if (Cube) Cube->SetWorldScale3D(FVector(Size / 100.f));
+		if (bThere && Cube) Cube->SetWorldScale3D(FVector(Size / 100.f));
 		if (bCube && !bReal)
 		{
 			Put(EToyShape::Cube, Mid, FVector(Size), Ice, FQuat::Identity, .12f);
 			Put(EToyShape::Cube, Mid, FVector(260, 180, 180), FLinearColor(.95f, .72f, .1f), FQuat::Identity, .6f);
 			for (int32 i = 0; i < Bumps; ++i) Put(EToyShape::Cube, Mid + FVector(0, 0, Size * (.5f - .18f * i)), FVector(Size * 1.01f, Size * 1.01f, 14), White, FQuat(FRotator(9 * i - 18, 0, 12 - 7 * i)));
+		}
+		if (bReal)
+		{
+			for (UStaticMeshComponent* Part : Ramps) Place(Part, FTransform::Identity, false);
+			return;
 		}
 		// Two sides are worn down, so a car can drive up. Fore and aft, because it slides from side to side.
 		for (int32 i = 0; i < 2; ++i)
@@ -309,14 +333,8 @@ public:
 			const FQuat Q(FRotator(-Steep * Side, 0, 0));
 			const FVector At = OnGround(CubeAt, Size * .27f) + FVector(Side * (Size * .5f + Long * .5f * FMath::Cos(FMath::DegreesToRadians(Steep)) - 40.f), 0, Drop());
 			Place(Ramps[i], FTransform(Q, At), bThere);
-			if (Ramps[i]) Ramps[i]->SetWorldScale3D(FVector(Long, Size, 60.f) / 100.f);
+			if (bThere && Ramps[i]) Ramps[i]->SetWorldScale3D(FVector(Long, Size, 60.f) / 100.f);
 			if (bCube && !bReal) Put(EToyShape::Cube, At, FVector(Long, Size, 60.f), Ice, Q, .1f);
-		}
-		if (bWet) if (const FMapZone* Z = FMapTables::Zone(FName(Ship), "Pool"))
-		{
-			const FVector2f M = (Z->At + Z->To) * .5f;
-			if (Shows("Pool_Melt")) Art().Put("Pool_Melt", FTransform(FRotator(0, 0, Angle * .5f), OnGround(M, 70.f), FVector(Z->Length() * .8f / 4800.f, Z->Width * .8f / 2400.f, 1.)));
-			else Put(EToyShape::Cylinder, OnGround(M, 70.f), FVector(Z->Length() * .8f, Z->Width * .8f, 8), Stripe, FQuat(FRotator(0, 0, Angle * .5f)), .1f);
 		}
 	}
 
@@ -473,7 +491,7 @@ private:
 
 	float Cycle = 0.f, NetPause = 0.f, RailPause = 0.f, CubeRest = 0.f, Landing = 0.f, Falls = 1.f, Closer = 0.f;
 	int32 Low = 1, Bumps = 0;
-	bool bCube = false, bWet = false;
+	bool bCube = false, bWet = false, bHadCube = false;
 	FVector2f Pull = FVector2f::ZeroVector, CubeAt = FVector2f::ZeroVector, CubeVel = FVector2f::ZeroVector;
 	FMapZone Trough;
 	TArray<FThing> Bits;

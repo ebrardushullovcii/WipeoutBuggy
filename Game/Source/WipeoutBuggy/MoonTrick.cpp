@@ -276,7 +276,8 @@ private:
 	{
 		using namespace MoonTrick;
 		const ABuggyPawn* C = Buggy();
-		if (!C || !Shows("MoonMouse")) return;
+		static const FName Mouse("MoonMouse"), Duck("Duck"), Peek("Peek"), Nibble("Nibble");
+		if (!C || !Shows(Mouse)) return;
 		if (!bMiceFound)
 		{
 			bMiceFound = true;
@@ -298,7 +299,7 @@ private:
 			if (!M.bGone && Far2 < FMath::Square(Fright)) { M.bGone = true; M.bBack = false; M.Since = Clock; }
 			else if (M.bGone && T > 3.f && Far2 > FMath::Square(Fright * 1.3f)) { M.bGone = false; M.bBack = true; M.Since = Clock; }
 			else if (M.bBack && T >= 1.5f) { M.bBack = false; M.Since = Clock; }
-			Art().Put("MoonMouse", M.At, M.bGone ? FName("Duck") : M.bBack ? FName("Peek") : FName("Nibble"), FMath::Max(float(Clock - M.Since), 0.f), &M.Memo);
+			Art().Put(Mouse, M.At, M.bGone ? Duck : M.bBack ? Peek : Nibble, FMath::Max(float(Clock - M.Since), 0.f), &M.Memo);
 		}
 	}
 
@@ -307,7 +308,8 @@ private:
 	{
 		using namespace MoonTrick;
 		const ABuggyPawn* C = Buggy();
-		if (!C || !Shows("Moon_popcorn")) return;
+		static const FName Popcorn("Moon_popcorn");
+		if (!C || !Shows(Popcorn)) return;
 		const FVector P = C->GetActorLocation();
 		const double Clock = Now();
 		const float Down = CornFrom / CornFall, Lives = Down + CornHop + CornRests;
@@ -325,7 +327,7 @@ private:
 			const float Up = T < Down ? CornFrom - CornFall * T : 500.f * Hops * (1.f - Hops);
 			// It turns until it lies still, and shrinks away in the last half second.
 			const float Turn = FMath::Min(T, Down + CornHop) * K.Spin, Size = K.Size * FMath::Clamp((Lives - T) * 2.f, 0.f, 1.f);
-			if (Size > .01f) Art().Put("Moon_popcorn", FTransform(FRotator(Turn, K.Spin * 7.f, Turn * .6f), K.At + FVector(0, 0, Up + 45.f * K.Size), FVector(Size)));
+			if (Size > .01f) Art().Put(Popcorn, FTransform(FRotator(Turn, K.Spin * 7.f, Turn * .6f), K.At + FVector(0, 0, Up + 45.f * K.Size), FVector(Size)));
 		}
 	}
 

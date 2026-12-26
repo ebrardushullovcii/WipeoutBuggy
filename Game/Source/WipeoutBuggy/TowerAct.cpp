@@ -1,4 +1,5 @@
 #include "TowerAct.h"
+#include "MapTrick.h"
 #include "Camera/PlayerCameraManager.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
@@ -321,6 +322,8 @@ namespace TowerFit
 
 	bool Fits(const ARoundGame& Round, const FTowerSite& S, FName Type)
 	{
+		// This also covers robots, towed towers and free sites vacated after loading an old round.
+		if (FMapTrick::NoBuildFor(FVector2f(S.Where.X, S.Where.Y), Type, S.Yaw)) return false;
 		if (Type != "RampTower") return true;
 		float Low;
 		for (int32 i = 0; i < 2; ++i) if (Level(Round.GetWorld(), S.Where, S.Yaw + 90.f * i, Low) && Clear(Round, S, S.Yaw + 90.f * i)) return true;

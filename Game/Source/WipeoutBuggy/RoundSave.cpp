@@ -169,7 +169,7 @@ bool FRoundSave::CanWait(const ARoundGame& Round, const UProfile& Me) { return b
 
 void FRoundSave::Keep(const ARoundGame& Round, const UProfile& Me)
 {
-	if (!bOn || !CanKeep(Round) || HasGuest()) return;
+	if (!bOn || !CanKeep(Round) || Round.FromMoment()) return;
 	Open();
 	const double From = FPlatformTime::Seconds();
 	Held = Picture(Round, Me);
@@ -187,7 +187,7 @@ void FRoundSave::Watch(const ARoundGame& Round, const UProfile& Me, float RealDt
 	if (bUnsaved && (SinceTry += RealDt) >= 5.f && !FSaveWriter::Get().IsBusy()) Write(false);
 	// Somebody else's round ended or was left. That counted as one more round, and the player's own one still has to fit.
 	if (bOwnWaits && Held && Rounds != Me.Payouts()) { Rounds = Me.Payouts(); Write(true); }
-	if (HasGuest()) return;
+	if (Round.FromMoment()) return;
 	bOwnWaits = false;
 	// Won, lost, or started over from the F1 menu.
 	if (Held && !bLeft && Of.Get() == &Round && (Round.IsOver() || Serial != Round.Serial)) Forget();
@@ -537,6 +537,7 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 	for (const FName P : UProfile::Parts()) S.Levels.Add(P, Whole(Levels, *P.ToString(), UProfile::MostLevels));
 	const FName ModeWas = ARoundGame::Mode;
 	ARoundGame::Mode = Mode;
+	S.bFromMoment = bLoadsOther;
 	R.UseSetup(S);
 	const bool bHasSeed = O->HasField(TEXT("seed"));
 	if (bHasSeed) R.RoundSeed = Whole(O, TEXT("seed"), MAX_int32, MIN_int32, R.RoundSeed);
@@ -651,7 +652,7 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 	{
 		if (Joined.Num() >= MostTowersRead / 2) break;
 		const int32 One = Whole(Pair, TEXT("one"), Here.Num() - 1, -1, -1), Two = Whole(Pair, TEXT("two"), Here.Num() - 1, -1, -1);
-		ATowerActor* Made = One != Two && Here.IsValidIndex(One) && Here.IsValidIndex(Two) && Here[One] && Here[Two] ? MergedTowers::Merge(R, *Here[One], *Here[Two]) : nullptr;
+		ATowerActor* Made = One != Two && Here.IsValidIndex(One) && Here.IsValidIndex(Two) && Here[One] && Here[Two] ? MergedTowers::Merge(R, *Here[One], *Here[Two], true) : nullptr;
 		if (Made) Made->Dice.Initialize(Whole(Pair, TEXT("dice"), MAX_int32, MIN_int32, Made->Dice.GetCurrentSeed()));
 		Joined.Add(Made);
 	}
@@ -774,7 +775,7 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 
 // ---------------------------------------------------------------- any moment, for reports, pictures and tests
 
-bool FRoundSave::HasGuest() const { return Guest.IsValid() && Guest->Serial == GuestSerial; }
+bool FRoundSave::HasGuest() const { return Guest.IsValid() && Guest->FromMoment(); }
 
 TSharedRef<FJsonObject> FRoundSave::Snap(const ARoundGame& R, const UProfile& Me)
 {
@@ -899,7 +900,7 @@ bool FRoundSave::LoadOther(ARoundGame& R, const UProfile& Me, const TSharedRef<F
 	if (!bGood) { Of = WasOf; Serial = WasSerial; bLeft = bWasLeft; return false; }
 	// If the player was in the middle of a round, that one now waits on the title.
 	Of.Reset(); Serial = -1; bLeft = bWaits; bOwnWaits = bWaits;
-	Guest = &R; GuestSerial = R.Serial;
+	Guest = &R;
 	PutMoment(R, Part(Given, TEXT("moment")));
 	return true;
 }
