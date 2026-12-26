@@ -15,6 +15,7 @@
 #include "MapActors.h"
 #include "RaceDirector.h"
 #include "RaceGameMode.h"
+#include "RaceMoment.h"
 #include "MenuScreens.h"
 #include "Misc/App.h"
 #include "Misc/CoreDelegates.h"
@@ -208,10 +209,27 @@ FString FProblems::Report(UWorld* W, const FString& What, const FString& Said)
 		UPlayLog::Standing(*R, *O);
 		if (const TSharedPtr<FJsonObject> All = FMoments::Take(*R, What); All && (R->HasSetup() || FSafeFile::IsTest()) && FMoments::Write(To / TEXT("moment.json"), All.ToSharedRef())) O->SetStringField(TEXT("moment"), TEXT("moment.json"));
 	}
+	else if (const ARaceGameMode* Mode = W ? W->GetAuthGameMode<ARaceGameMode>() : nullptr)
+	{
+		ARaceDirector* Race = Mode->GetDirector();
+		if (const FRacer* Me = Race ? Race->GetPlayer() : nullptr)
+		{
+			O->SetStringField(TEXT("race"), Race->Course().Name.ToString());
+			O->SetStringField(TEXT("driver"), Race->GetDriver().ToString());
+			O->SetNumberField(TEXT("car_health"), Me->Health);
+			O->SetNumberField(TEXT("car_max_health"), Me->MostHealth);
+			O->SetNumberField(TEXT("seconds"), Race->GetClock());
+			O->SetNumberField(TEXT("place"), Me->Place);
+			O->SetNumberField(TEXT("metres"), Me->Spot.S);
+			O->SetNumberField(TEXT("style_points"), Race->GetScore());
+			if (const auto Shot = FRaceMoment::Take(*Race, What); Shot && FMoments::Write(To / TEXT("moment.json"), Shot.ToSharedRef()))
+				O->SetStringField(TEXT("moment"), TEXT("moment.json"));
+		}
+	}
 	if (Log)
 	{
 		O->SetArrayField(TEXT("last_seconds"), Log->LastSeconds());
-		if (!Log->FileNow().IsEmpty()) O->SetStringField(TEXT("round"), FPaths::GetCleanFilename(Log->FileNow()));
+		if (R && !Log->FileNow().IsEmpty()) O->SetStringField(TEXT("round"), FPaths::GetCleanFilename(Log->FileNow()));
 	}
 	TArray<TSharedPtr<FJsonValue>> F1;
 	if (const UTunePanel* P = Panel(W)) for (const FTuneDifference& D : P->Differences()) F1.Add(MakeShared<FJsonValueString>(D.Page + TEXT(": ") + D.Name + TEXT(" = ") + D.Text));
@@ -333,6 +351,7 @@ bool FProblems::GoTo(UWorld* W, const FString& File, FString& Why)
 	GoesTo.Reset();
 	const TSharedPtr<FJsonObject> Is = FMoments::Read(File);
 	if (!Is) { Why = TEXT("the file is missing or broken"); return false; }
+	if (Is->HasField(TEXT("race"))) return FRaceMoment::Travel(W, Is.ToSharedRef(), Why);
 	ARoundGame* R = Round(W);
 	const FName Map = FMoments::MapOf(*Is);
 	if (!R || R->MapName() != Map)

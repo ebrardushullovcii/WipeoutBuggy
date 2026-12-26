@@ -145,7 +145,7 @@ Blue lines differ from the default.
 
 | Page | What's on it |
 |---|---|
-| Problems | Write something down (F3), whether it asks for words, whether F3 also puts a zip on the desktop, a zip of the last one, go back to any kept moment, open the folder. See [play-log.md](play-log.md) |
+| Problems | Write something down (F3), whether it asks for words, whether F3 also puts a zip on the desktop, a zip of the last one, go back to a saved defense or race moment, open the folder. A race opens paused for practice and leaves Continue intact. See [play-log.md](play-log.md) |
 | Your rounds | Whether your rounds are written down on this PC, the 10-second slow-moment black box (on/off, adaptive spike ratio, live status), from how many milliseconds on a picture counts as slow, open the folder |
 | F1 menu | Pages in groups with a search, or the old list. Forget which pages were used last |
 | Maps | Go to any map right away. A map whose level isn't built yet says so |

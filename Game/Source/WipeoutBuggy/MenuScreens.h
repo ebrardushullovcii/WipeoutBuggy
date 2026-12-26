@@ -85,6 +85,7 @@ public:
 	static bool IsRaceThere(FName Race);
 	/** The race that starts on this map, if this player may drive it already. */
 	static FName NextRace(const UProfile& Who, FName Map);
+	static const TCHAR* RaceTip(FName Destination);
 	/** The saved round, see MenuContinue.cpp. */
 	void Continue();
 	void SaveAndLeave();
