@@ -10,6 +10,7 @@ import re
 BOSSES = {
     'king-moon': dict(boss='surfer-king/surfer-king', parts='map-moon/boss/king-moon', kind='SurferKing', look='King', on='Moon', off='KK_S[0-3]_Wig|KK_S0_Crown|KK_S13_Crown|KK_S23_Three_Hairs',
                       again=[('KK_S0_Crown', 'KK_S0_Moon_Crown', (0, 0, .92)), ('KK_S13_Crown', 'KK_S1_Moon_Crown', (0, 0, .92)), ('KK_S13_Crown', 'KK_S3_Moon_Crown', (0, 0, 0)), ('KK_S23_Three_Hairs', 'KK_S0123_Moon_Hairs', (0, 0, 0))]),
+    'van-corn': dict(boss='surf-van', parts='map-corn/boss/van-corn', kind='SurfVan', look='Van', on='Corn'),
 }
 
 
