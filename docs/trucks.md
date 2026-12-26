@@ -1,6 +1,6 @@
 # The tow truck and the ice cream truck in the game
 
-Fetch and Sundae Driver were the last two of the first ten cars without a model in the game. Now they have one, with everything the other cars have: import, seats for all drivers, weapon places, lighter versions further away, sounds, garage pictures and an F1 page each. Both stay **switched off**: `Ready` is False in `data/car_extras.csv` until somebody has driven them on the PC. Until then you try them from their F1 pages.
+Fetch and Sundae Driver were the last two of the first ten cars without a model in the game. Now they have one, with everything the other cars have: import, seats for all drivers, weapon places, lighter versions further away, sounds, garage pictures and an F1 page each. Both are **for sale since 26 December**: the owner decided that friends can buy them, so `Ready` is True in `data/car_extras.csv`. The tow truck costs 2,400 garage points and the ice cream truck 3,000. Their F1 pages still let you drive them at once.
 
 ![Both trucks with six weapons](trucks/trucks.jpg)
 
@@ -65,4 +65,4 @@ All of it on 25 December, on a computer without a graphics card. So the driving 
 
 **The ice cream truck itself isn't too strong, its first weapon is good.** Whoever starts with the Loud Speakers won 166 of 180 rounds in the harness, and whoever starts with the buggy's Personal Wave 99 of 120. The car makes no clear difference, and neither does the music. So the truck's numbers stay, and the Loud Speakers are something for the next balancing of the weapons.
 
-**Try it:** open F1, page "Tow Truck" or "Ice Cream Truck", and press Enter on "Drive it now". For the picture above: `art/five-more-cars/source/armed.py tow-truck,ice-cream-truck`.
+**Try it:** buy one on the page that picks a car, or open F1, page "Tow Truck" or "Ice Cream Truck", and press Enter on "Drive it now". For the picture above: `art/five-more-cars/source/armed.py tow-truck,ice-cream-truck`.

@@ -437,7 +437,8 @@ void AMenuTest::Fill()
 			{ TEXT("state_yours"), 1.f, [this] { Me().Unlock("Car", "PopcornHarvester"); Me().Unlock("Car", "Motorcycle"); Point("Car11"); }, [this] { return Menu->Pick.Car == "Buggy" && Menu->ShownCar == 11; } },
 			{ TEXT("state_taken"), .8f, Keys({ EKeys::Enter }), [this] { return Menu->Pick.Car == "PopcornHarvester" && Me().Points() == 5000; } },
 			{ TEXT("state_driver"), 1.f, [this] { Point("Driver0"); }, [this] { return !Menu->bCarInfo && Menu->ShownDriver == 0; } },
-			{ TEXT("state_soon"), 1.f, [this] { UProfile::Pretend.Reset(); Point("Car3"); }, [this] { return Menu->ShownCar == 3 && !UProfile::InGame("Car", "TowTruck"); } },
+			// The tow truck as the tables have it: for sale since 26 December. "Coming soon" is on the F1 page Car pages, for any car.
+			{ TEXT("state_truck"), 1.f, [this] { UProfile::Pretend.Reset(); Point("Car3"); }, [this] { return Menu->ShownCar == 3 && UProfile::InGame("Car", "TowTruck") && !Me().Owns("Car", "TowTruck"); } },
 			// From the first tile: right, down, down, left. The tiles stand by price, and the pad goes by where they stand.
 			{ TEXT("state_pad"), 1.2f, [this] { Point("Car0"); for (const FKey& K : { EKeys::Gamepad_DPad_Right, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_DPad_Left }) Press(K); }, [this] { return Menu->bCarInfo && Menu->ShownCar == 4; } },
 			{ TEXT("state_pad_buy"), .8f, [this] { Point("Car9"); Press(EKeys::Gamepad_DPad_Up); Press(EKeys::Gamepad_DPad_Up); }, [this] { return Menu->Spots.Is("Car6"); } },

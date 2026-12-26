@@ -1,6 +1,7 @@
 {
  "buggy": {"armor": [600, 640], "engine": [1330, 600], "suspension": [705, 690], "tire": [1345, 835], "car": [504, 1416, 251, 940]},
  "dragster": {"armor": [550, 722], "engine": [935, 663], "suspension": [712, 812], "tire": [1411, 872], "car": [481, 1439, 562, 940]},
+ "ice-cream-truck": {"armor": [692, 660], "engine": [1100, 702], "suspension": [596, 760], "tire": [1318, 878], "car": [481, 1439, 465, 940]},
  "lawnmower": {"armor": [600, 540], "engine": [1270, 628], "suspension": [730, 636], "tire": [1330, 858], "car": [481, 1439, 293, 940]},
  "lost-luggage": {"armor": [700, 580], "engine": [1290, 610], "suspension": [655, 838], "tire": [1372, 872], "car": [481, 1439, 346, 940]},
  "monster-truck": {"armor": [580, 545], "engine": [1166, 490], "suspension": [720, 585], "tire": [1365, 815], "car": [481, 1439, 396, 940]},
@@ -9,5 +10,6 @@
  "runaway-piano": {"armor": [820, 540], "engine": [1325, 670], "suspension": [735, 752], "tire": [1384, 872], "car": [481, 1439, 412, 940]},
  "snow-cat": {"armor": [760, 650], "engine": [1200, 640], "suspension": [700, 716], "tire": [1195, 840], "car": [481, 1439, 453, 940]},
  "stretch-limo": {"armor": [806, 702], "engine": [1225, 765], "suspension": [634, 788], "tire": [1335, 885], "car": [481, 1439, 660, 940]},
- "swan-boat": {"armor": [640, 705], "engine": [1125, 690], "suspension": [755, 850], "tire": [1290, 912], "car": [481, 1439, 372, 940]}
+ "swan-boat": {"armor": [640, 705], "engine": [1125, 690], "suspension": [755, 850], "tire": [1290, 912], "car": [481, 1439, 372, 940]},
+ "tow-truck": {"armor": [876, 692], "engine": [1185, 672], "suspension": [596, 772], "tire": [1318, 800], "car": [481, 1439, 444, 940]}
 }

@@ -20,7 +20,7 @@ W, H = 1920, 1080
 # The free part of each page in pixels: left, right, top, and the line the wheels stand on.
 FREE = {'side': (480, 1440, 250, 940), 'photo': (40, 1180, 130, 690)}
 # The old side pictures: camera, target, lens. None: garage.py works them out from the car's size.
-SIDE = {'buggy': ((8.6, 0, 1.9), None, 60), 'motorcycle': ((-5.24, -.06, 1.32), (0, .03, .77), 58), 'monster-truck': ((12.4, 0, 2.2), (0, 0, 1.55), 60), **dict.fromkeys(('snow-cat', 'popcorn-harvester', 'runaway-piano', 'lost-luggage'), ((-9.2, .1, 1.45), (0, .1, 1.25), 50))}
+SIDE = {'buggy': ((8.6, 0, 1.9), None, 60), 'motorcycle': ((-5.24, -.06, 1.32), (0, .03, .77), 58), 'monster-truck': ((12.4, 0, 2.2), (0, 0, 1.55), 60), 'tow-truck': ((-11.8, .2, 1.9), (0, .2, 1.40), 58), 'ice-cream-truck': ((-12.0, 0, 2.2), (0, .1, 1.35), 62), **dict.fromkeys(('snow-cat', 'popcorn-harvester', 'runaway-piano', 'lost-luggage'), ((-9.2, .1, 1.45), (0, .1, 1.25), 50))}
 # The old photos: driver, pose, where the car stands, camera, target, lens. The last one is where the buggy waits: this far to the right and this far behind, and its turn.
 PHOTO = {'buggy': (None, {}, Matrix(), (4.7, -7.3, 2.55), None, 59, None), 'lawnmower': ('nana-nitro', dict(steer=-16, blades=20), Matrix(), (4.4, -8.4, 2.6), (-1.15, 0, 1.02), 48, (4.7, 4.4, 0)),
          'monster-truck': ('nana-nitro', dict(steer=-16, rear=5), Matrix(), (4.9, -9.6, 3.0), (-.95, 0, 1.40), 46, (4.9, 3.4, 0))}
@@ -28,7 +28,11 @@ PHOTO = {'buggy': (None, {}, Matrix(), (4.7, -7.3, 2.55), None, 59, None), 'lawn
 FIVE = {'snow-cat': 'brrnard', 'popcorn-harvester': 'scaredy-crow', 'runaway-piano': 'bella-forte', 'lost-luggage': 'captain-jetlag', 'flying-saucer': 'auntie-gravity'}
 for n, who in FIVE.items(): PHOTO[n] = (who, {}, T((-1.5, -.9, 0)) @ RZ(math.degrees(.5)), (-3.65, -7.6, 2.0), (-.35, -.4, .95), 43, (1330, 145))
 PHOTO['motorcycle'] = (None, {}, T((-3.52, -1.32, 0)) @ RZ(math.degrees(.43)), (-4.82, -8.13, 2.17), (-1.90, -.65, .89), 45, (1340, 165))
-TURN = {'bumper-car': -16, 'swan-boat': -14, 'stretch-limo': -8, 'dragster': -12}
+# The two trucks, with the driver, pose and camera of their own shots.py and stage.py. TRUCKS: where their shots.py stops being helpers.
+TRUCKS = {'tow-truck': "if NAME != 'chain':", 'ice-cream-truck': 'import time\nexec(open('}
+PHOTO['tow-truck'] = ('nana-nitro', dict(steer=14, swing=(8, 6), curl=(3, 3), ears=(16, 10), tag=8, tongue=(18, 6)), Matrix(), (-7.6, -7.4, 2.9), (.35, .15, 1.35), 47, (1330, 130))
+PHOTO['ice-cream-truck'] = ('dj-coconut', dict(steer=-16, number=37), Matrix(), (5.2, -8.3, 3.0), (.05, .1, 1.30), 57, (4.9, 3.6, 0))
+TURN = {'tow-truck': -14, 'bumper-car': -16, 'swan-boat': -14, 'stretch-limo': -8, 'dragster': -12}
 STAGE = {**dict.fromkeys(FIVE, (1.72, -8.54, 1.28)), 'motorcycle': (1.5, -7.36, 1)}      # the photo's palms and islands, moved as in the older pictures
 # Where the lines from the garage's four signs end on the finished side pictures, in pixels: armor, engine, suspension and one tire. Set by hand, so look again when a car, its pose or the free part changes.
 POINTS = {'motorcycle': ((640, 545), (1065, 710), (822, 655), (1395, 860)),
@@ -41,7 +45,9 @@ POINTS = {'motorcycle': ((640, 545), (1065, 710), (822, 655), (1395, 860)),
           'swan-boat': ((640, 705), (1125, 690), (755, 850), (1290, 912)),
           'popcorn-harvester': ((542, 600), (935, 682), (640, 798), (1112, 830)),
           'lost-luggage': ((700, 580), (1290, 610), (655, 838), (1372, 872)),
-          'runaway-piano': ((820, 540), (1325, 670), (735, 752), (1384, 872))}
+          'runaway-piano': ((820, 540), (1325, 670), (735, 752), (1384, 872)),
+          'tow-truck': ((876, 692), (1185, 672), (596, 772), (1318, 800)),
+          'ice-cream-truck': ((692, 660), (1100, 702), (596, 760), (1318, 878))}
 
 
 def helpers(car, stop, args):
@@ -77,6 +83,7 @@ def build(car, who, pose, M):
             for o in y.objects: bpy.context.scene.collection.objects.link(o); o.hide_render = False
             rig = next(o for o in y.objects if o.type == 'ARMATURE'); rig.animation_data_create(); rig.animation_data.use_nla = False; rig.animation_data.action = y.actions[0]; rig.animation_data.action_slot = y.actions[0].slots[0]; rig.parent = next(o for o in made if o.name.startswith('Spot_Driver')); rig.location = (0, 0, 0)
         bpy.context.scene.frame_set(9)
+    elif car in TRUCKS: G = helpers(car, TRUCKS[car], ['side', '100', '8']); before = set(D.objects); G['truck'](M, who, 10, **pose)
     elif car == 'monster-truck': G = helpers(car, 'import time\nexec(open(', ['side', '100', '8']); before = set(D.objects); G['truck'](M, who or 'nana-nitro', 10, **pose)
     else:
         K = garage(car); G = helpers(car, K['stop'], ['hero', '100', '8']); before = set(D.objects); G[K['make']](M, who, 10, **(pose or K['side']))
@@ -101,9 +108,9 @@ def seen(P, p, R, lens, wide=W, tall=H):
 
 
 def shoot(car):
-    if VIEW == 'photo' and car in TURN: who, pose, M, _, p, t, lens = garage(car)['hero'][:7]; PHOTO[car] = (who, pose, M, p, t, lens, (1330, 145 if car in ('dragster', 'stretch-limo') else 130))
+    if VIEW == 'photo' and car in TURN and car not in TRUCKS: who, pose, M, _, p, t, lens = garage(car)['hero'][:7]; PHOTO[car] = (who, pose, M, p, t, lens, (1330, 145 if car in ('dragster', 'stretch-limo') else 130))
     who, pose, M, p, t, lens, wait = PHOTO[car] if VIEW == 'photo' else (None, {}, Matrix(), *(SIDE.get(car) or (None, None, 62)), None)
-    obs = build(car, who, pose, M); S = bpy.context.scene; P = corners(obs); k = 1.35 if VIEW == 'photo' and car not in ('buggy', *STAGE) or car in ('monster-truck', 'lawnmower', 'dragster', 'stretch-limo') else 1
+    obs = build(car, who, pose, M); S = bpy.context.scene; P = corners(obs); k = 1.35 if VIEW == 'photo' and car not in ('buggy', *STAGE) or car in ('monster-truck', 'lawnmower', 'dragster', 'stretch-limo', *TRUCKS) else 1
     if p is None:       # garage.py's rule for the older pictures
         lo, hi = P.min(0), P.max(0); far = max((hi[1] - lo[1]) / .84 * lens / 36, hi[2] / .82 * lens / 22.5) - lo[0] * .8; mid = (lo[1] + hi[1]) / 2; p, t = (-far, mid, .16 * far), (0, mid, far * 22.5 / lens * .37); k = 1.35 * max(1, far / 12.4)
     if t is None: c = next(o for o in D.objects if o.type == 'CAMERA' and o.name == ('view side' if VIEW == 'side' else 'view hero')); R = c.matrix_world.to_3x3().normalized(); d = -R.col[2]; t = V(p) + d * V(p).xy.length / d.xy.length
