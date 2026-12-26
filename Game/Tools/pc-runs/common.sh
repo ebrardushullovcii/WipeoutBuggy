@@ -18,13 +18,30 @@ PY=$(command -v python || command -v python3)
 win() { cygpath -m "$1"; }
 say() { echo "$*" | tee -a "$OUT/result.txt"; }
 # The last line of result.txt is the answer.
-finish() { [ -n "${WATCH_PID:-}" ] && kill "$WATCH_PID" 2>/dev/null; if [ "$1" = 0 ]; then say "PASSED: $2"; else say "FAILED: $2"; fi; exit "$1"; }
+finish() {
+  [ -n "${WATCH_PID:-}" ] && kill "$WATCH_PID" 2>/dev/null
+  if [ -n "${WB_NEED_QUIET:-}" ] && [ -n "${BEGAN:-}" ] && [ "$(idle_seconds)" -lt $((SECONDS - BEGAN)) ]; then
+    say "NOT QUIET: somebody used the PC while this ran, so its numbers don't count"; exit 7
+  fi
+  if [ "$1" = 0 ]; then say "PASSED: $2"; else say "FAILED: $2"; fi; exit "$1"
+}
+
+# Seconds since anybody touched keyboard or mouse. 999999 when Windows doesn't say, so a run isn't held up by that.
+idle_seconds() { local n; n=$(powershell -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$HERE/idle.ps1")" 2>/dev/null | tr -d '\r' | tail -1); case $n in ''|*[!0-9]*) echo 999999;; *) echo "$n";; esac; }
 
 # begin <name> <minutes>: a fresh folder for this run's results, and a hard limit. It counts from here, so not the wait in the PC's line.
 # When the minutes are over, the game and the script are stopped whatever they were doing, so the line can never stand still behind one of these.
 begin() {
   NAME=$1; OUT=$WB_OUT/$NAME; rm -rf "${OUT:?}"; mkdir -p "$OUT"; SAVED=$OUT/user/Saved
   echo "$NAME, $(date '+%d %B %H:%M:%S'), scripts at $(git -C "$REPO" log --oneline -1 2>/dev/null | cut -c1-9), at most ${2:?begin needs a limit in minutes} minutes" > "$OUT/result.txt"
+  # WB_NEED_QUIET=600: a run whose numbers only count on a PC that nobody uses. It leaves at once when somebody touched keyboard or mouse
+  # in the last so many seconds, so it doesn't hold its place in the line, and it says at the end when somebody did meanwhile.
+  BEGAN=$SECONDS
+  if [ -n "${WB_NEED_QUIET:-}" ]; then
+    local idle; idle=$(idle_seconds)
+    [ "$idle" -ge "$WB_NEED_QUIET" ] || { echo "NOT QUIET: somebody used the PC $idle s ago, and this run needs $WB_NEED_QUIET s of quiet. Nothing was started" | tee -a "$OUT/result.txt"; exit 7; }
+    echo "the PC was untouched for $idle s when this began" >> "$OUT/result.txt"
+  fi
   local me=$$ limit=$2 secs=${WB_LIMIT_SECONDS:-$(($2 * 60))}
   ( t=0; while [ $t -lt $secs ]; do sleep 5; t=$((t + 5)); done
     # The script first, so it can't go on to its next step when its game disappears. Then the game.

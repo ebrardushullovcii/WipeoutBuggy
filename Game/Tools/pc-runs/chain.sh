@@ -9,6 +9,8 @@
 # or as its first line. From the moment that file was written the slot counts: a script only starts when its minutes still fit, and one that is still
 # running when the slot ends is stopped, together with every game from that build. A script marked ":spare" only runs if there's time left.
 # 4-long-pictures.sh leaves its finale out when only the races fit.
+# A script marked ":quiet" (script:minutes:quiet) measures something that only counts on a PC nobody uses. It runs when keyboard and mouse were
+# untouched for WB_QUIET_SECONDS (600), the others run meanwhile, and it leaves the line at once if somebody came back before its turn.
 # The done file is always written at the end, also when something failed or nothing fitted: one line for each script.
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 [ -f "$HERE/notes/local.sh" ] && . "$HERE/notes/local.sh"
@@ -50,28 +52,50 @@ stop_tree() { local kids; kids=$(ps -e | awk -v p="$1" '$2 == p { print $1 }'); 
 # A script that is still alive after that starts no further game once this file is there.
 export WB_STOP_FILE=$OUTDIR/chain-stop; rm -f "$WB_STOP_FILE"
 
-for job in "$@"; do
-  IFS=: read -r script minutes spare <<< "$job"; name=$(basename "${script%.sh}"); extra=
+# run_job <script> <minutes> [quiet]: 0 done, 7 it wasn't quiet, so it wants another go later.
+run_job() {
+  local script=$1 minutes=$2 quiet=$3 name extra= last pid cut=
+  name=$(basename "${script%.sh}")
   if [ "$(left)" -lt "$minutes" ]; then
     # The races alone take about ten minutes.
     if [ "$script" = 4-long-pictures.sh ] && [ "$(left)" -ge 11 ]; then extra=WB_SKIP_FINALE=1; note "$name: only the races fit"
-    else lines+=("$name: NOT RUN, $(left) minutes were left and it needs $minutes"); note "${lines[-1]}"; continue; fi
+    else lines+=("$name: NOT RUN, $(left) minutes were left and it needs $minutes"); note "${lines[-1]}"; return 0; fi
   fi
+  [ -n "$quiet" ] && extra="$extra WB_NEED_QUIET=$QUIET"
   note "$name starts, $(left) minutes left"
   env $extra bash "$HERE/$script" > "$OUTDIR/chain-$name.txt" 2>&1 &
-  pid=$!; cut=
+  pid=$!
   while kill -0 $pid 2>/dev/null; do
     if [ "$(date +%s)" -ge "$stop" ]; then cut=1; touch "$WB_STOP_FILE"; stop_tree $pid; stop_games; break; fi
     sleep 5
   done
   wait $pid 2>/dev/null
-  if [ -n "$cut" ]; then lines+=("$name: STOPPED, the slot was over. $(grep -c 'waiting' "$OUTDIR/chain-$name.txt" 2>/dev/null) lines of waiting in the PC's line")
+  last=$(tail -1 "$OUTDIR/chain-$name.txt" | tr -d '\r' | cut -c1-220)
+  if [ -n "$cut" ]; then last="STOPPED, the slot was over. $(grep -c 'waiting' "$OUTDIR/chain-$name.txt" 2>/dev/null) lines of waiting in the PC's line"; fi
+  case $last in "NOT QUIET"*) note "$name: $last"; return 7;; esac
+  # A script that ends without its last line was stopped from outside or broke.
+  case $last in PASSED:*|FAILED:*|STOPPED*) ;; *) last="FAILED: ended without a result. Its last line: $last";; esac
+  lines+=("$name: $last"); note "${lines[-1]}"; return 0
+}
+idle_now() { local n; n=$(powershell -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$HERE/idle.ps1")" 2>/dev/null | tr -d '\r' | tail -1); case $n in ''|*[!0-9]*) echo 999999;; *) echo "$n";; esac; }
+
+# Jobs marked ":quiet" measure, and only count on a PC nobody uses: they run when keyboard and mouse were untouched for QUIET seconds.
+# The others run meanwhile. Waiting for quiet happens here, not in the PC's line. After the others are through it waits WB_QUIET_WAIT_MIN minutes more.
+QUIET=${WB_QUIET_SECONDS:-600}; plain=(); calm=(); waited=
+for job in "$@"; do case $job in *:quiet) calm+=("${job%:quiet}");; *) plain+=("$job");; esac; done
+while [ ${#plain[@]} -gt 0 ] || [ ${#calm[@]} -gt 0 ]; do
+  [ "$(date +%s)" -ge "$stop" ] && break
+  if [ ${#calm[@]} -gt 0 ] && [ "$(idle_now)" -ge "$QUIET" ]; then
+    IFS=: read -r script minutes <<< "${calm[0]}"
+    if run_job "$script" "$minutes" quiet; then calm=("${calm[@]:1}"); fi
+  elif [ ${#plain[@]} -gt 0 ]; then
+    IFS=: read -r script minutes <<< "${plain[0]}"; plain=("${plain[@]:1}")
+    run_job "$script" "$minutes" ""
   else
-    last=$(tail -1 "$OUTDIR/chain-$name.txt" | tr -d '\r' | cut -c1-220)
-    # A script that ends without its last line was stopped from outside or broke.
-    case $last in PASSED:*|FAILED:*) ;; *) last="FAILED: ended without a result. Its last line: $last";; esac
-    lines+=("$name: $last")
+    [ -z "$waited" ] && { waited=$(date +%s); note "waiting for a quiet PC for: ${calm[*]}. Keyboard or mouse were touched $(idle_now) s ago"; }
+    [ $(( $(date +%s) - waited )) -ge $(( ${WB_QUIET_WAIT_MIN:-60} * 60 )) ] && break
+    sleep 30
   fi
-  note "${lines[-1]}"
 done
+for job in "${calm[@]}" "${plain[@]}"; do [ -n "$job" ] && { lines+=("$(basename "${job%%.sh*}"): NOT RUN, $([ "$(date +%s)" -ge "$stop" ] && echo "the slot was over" || echo "the PC never was untouched for $((QUIET / 60)) minutes")"); note "${lines[-1]}"; }; done
 stop_games
