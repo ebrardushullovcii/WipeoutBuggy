@@ -934,7 +934,24 @@ void ARoundTest::Tour(float Dt)
 		};
 		struct FLook { const TCHAR* Name; FName Enemy; int32 Count; float Back, Height; };
 		static const FLook Kinds[] = { { TEXT("small"), "SmallSurfer", 9, 650, 70 }, { TEXT("breaker"), "TowerBreaker", 3, 850, 130 }, { TEXT("hunter"), "CarHunter", 3, 900, 150 }, { TEXT("kite"), "KiteSurfer", 3, 1350, 190 }, { TEXT("carrier"), "CrowdCarrier", 2, 1100, 190 } };
-		for (const FLook& K : Kinds)
+		// -RoundKinds=WorriedMum+Sneak+Twins:1:2500:700 looks at these kinds instead: three of each, or the number after the name, then how far back and how high the camera is, in cm.
+		// For a look at enemies whose models or movements changed. The older bosses' moves and the chase are left out then.
+		static TArray<FString> KindNames; static TArray<FLook> KindsAsked;
+		if (FString KindsText; KindsAsked.IsEmpty() && FParse::Value(FCommandLine::Get(), TEXT("RoundKinds="), KindsText))
+		{
+			TArray<FString> KindParts; KindsText.ParseIntoArray(KindParts, TEXT("+"));
+			KindNames.Reserve(KindParts.Num()); // the looks point into these names, so they must never move
+			for (const FString& KindPart : KindParts)
+			{
+				TArray<FString> KindBits; KindPart.ParseIntoArray(KindBits, TEXT(":"));
+				if (KindBits.IsEmpty()) continue;
+				const FString& KindName = KindNames.Add_GetRef(KindBits[0]);
+				KindsAsked.Add({ *KindName, FName(*KindName), KindBits.Num() > 1 ? FCString::Atoi(*KindBits[1]) : 3, KindBits.Num() > 2 ? FCString::Atof(*KindBits[2]) : 900.f, KindBits.Num() > 3 ? FCString::Atof(*KindBits[3]) : 150.f });
+			}
+		}
+		const FLook* KindsFirst = KindsAsked.Num() ? KindsAsked.GetData() : Kinds;
+		const int32 KindsCount = KindsAsked.Num() ? KindsAsked.Num() : int32(UE_ARRAY_COUNT(Kinds));
+		for (const FLook& K : MakeArrayView(KindsFirst, KindsCount))
 		{
 			Stops.Add({ K.Name, 1.3f, [this, K] { Round->bEndlessHealth = true; Round->Crowd()->Clear(); Round->DropSurfers(K.Count, K.Enemy); } });
 			Stops.Add({ TEXT("close"), 0.35f, [Look, K] { Look(K.Back, K.Height); } });
@@ -951,7 +968,7 @@ void ARoundTest::Tour(float Dt)
 			{ { TEXT("captain_arrives"), TEXT("captain_flies"), TEXT("captain_down"), TEXT("captain_swoop"), TEXT("captain_worn"), TEXT("captain_beaten"), TEXT("captain_after") }, "KiteCaptain", 2500, 800, EBossAct::Fall, EBossAct::Smash, 3.4f, 1.45f },
 			{ { TEXT("shark_arrives"), TEXT("shark_swims"), TEXT("shark_dives"), TEXT("shark_bites"), TEXT("shark_worn"), TEXT("shark_beaten"), TEXT("shark_after") }, "SharkRider", 2500, 720, EBossAct::Dive, EBossAct::Smash, 1.9f, 1.05f },
 			{ { TEXT("king_arrives"), TEXT("king_rides"), TEXT("king_wave"), TEXT("king_hits"), TEXT("king_worn"), TEXT("king_beaten"), TEXT("king_after") }, "SurferKing", 3400, 1100, EBossAct::BigWave, EBossAct::Smash, 2.7f, 0.9f } };
-		for (const FBossLook& B : All)
+		if (KindsAsked.IsEmpty()) for (const FBossLook& B : All)
 		{
 			Stops.Add({ B.Names[0], 0.7f, [this, B] { const_cast<ARoundController*>(Cast<ARoundController>(GetWorld()->GetFirstPlayerController()))->Watch.Reset(); Round->bEndlessHealth = true; Round->Crowd()->Clear(); Round->DropSurfers(1, B.Enemy); } });
 			Stops.Add({ B.Names[1], 0.5f, [Move, B] { Move(EBossAct::None, B.Back, B.Height); } });
@@ -961,8 +978,8 @@ void ARoundTest::Tour(float Dt)
 			Stops.Add({ B.Names[5], 1.6f, [this, Look, B] { Look(B.Back, B.Height); for (FSurfer& E : Round->Crowd()->Surfers) if (E.Info->bBoss) Round->Crowd()->Hurt(E, 1e7f, FDamageFrom()); } });
 			Stops.Add({ B.Names[6], 1.8f, [] {} });
 		}
-		Stops.Add({ TEXT("chase"), 3.2f, [this, C] { const_cast<ARoundController*>(C)->Watch.Reset(); Round->Crowd()->Clear(); Round->DropSurfers(6, "CarHunter"); Round->DropSurfers(8, "KiteSurfer"); Round->DropSurfers(3, "TowerBreaker"); Round->DropSurfers(3, "CrowdCarrier"); Round->DropSurfers(40); } });
-		Stops.Add({ TEXT("chase_later"), 2.5f, [] {} });
+		if (KindsAsked.IsEmpty()) Stops.Add({ TEXT("chase"), 3.2f, [this, C] { const_cast<ARoundController*>(C)->Watch.Reset(); Round->Crowd()->Clear(); Round->DropSurfers(6, "CarHunter"); Round->DropSurfers(8, "KiteSurfer"); Round->DropSurfers(3, "TowerBreaker"); Round->DropSurfers(3, "CrowdCarrier"); Round->DropSurfers(40); } });
+		if (KindsAsked.IsEmpty()) Stops.Add({ TEXT("chase_later"), 2.5f, [] {} });
 	}
 #if defined(WB_FRESH_BOSSES)
 	if (Now == TEXT("newbosses"))

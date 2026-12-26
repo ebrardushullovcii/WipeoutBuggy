@@ -226,6 +226,8 @@ void ADriveTest::StartRun()
 	WeaveSide = 1.f; WeaveClock = Num(Run, TEXT("weave"), 0) * 0.5f; WeaveWorst = WeaveSum = 0.f; SlowestWeave = 1000.f; Weaves = 0; bWeaveDone = bWeaveStraight = true; WeaveStraight = 0.f;
 	Leg = 1; DriftHold = 0.f; Clock = 0.f; NextShot = 0.4f; bAir = false; TrickClock = -1.f; bBoostNow = false;
 	Limit = Num(Run, TEXT("time"), 20);
+	SwapNote.Reset(); SwapSince = -1.f; SwapFrames = 0; SwapAt = -1.f;
+	if (const TSharedPtr<FJsonObject>* Change; Run->TryGetObjectField(TEXT("swap"), Change)) SwapAt = Num(*Change, TEXT("at"), 3);
 	MaxSpeed = MaxSlip = DriftTime = BoostTime = SlowTime = Travelled = MaxDepth = MaxSide = 0.f; MinUp = 1.f;
 	FVector Start = Path[0];
 	Start.Z = Num(Run, TEXT("z"), 30) * 100;
@@ -450,6 +452,39 @@ void ADriveTest::Tick(float Dt)
 	MaxSide = FMath::Max(MaxSide, OnSide);
 	MinUp = FMath::Min(MinUp, (float)Car->GetActorUpVector().Z);
 	MaxDepth = FMath::Max(MaxDepth, S.WaterDepth);
+	// A car change in the middle of a slide, the way the F1 menu does it: the slide goes on and the car doesn't brake.
+	if (SwapAt >= 0.f && SwapSince < 0.f && Clock >= SwapAt && S.bDrifting && S.GroundedWheels > 0)
+	{
+		const FString To = Runs[Index]->GetObjectField(TEXT("swap"))->GetStringField(TEXT("car"));
+		SwapBack = Car->Model().Name;
+		SwapNote = MakeShared<FJsonObject>();
+		SwapNote->SetStringField(TEXT("from"), SwapBack.ToString()); SwapNote->SetStringField(TEXT("to"), To);
+		SwapNote->SetNumberField(TEXT("at"), R2(Clock));
+		SwapNote->SetNumberField(TEXT("speed_before"), R2(Speed)); SwapNote->SetNumberField(TEXT("slip_before"), R2(S.SlipAngle));
+		SwapSpeed = SwapSlowest = Speed; SwapSlid = 0.f; SwapSince = 0.f; SwapFrames = 0;
+		Car->DriveThis(FName(*To));
+	}
+	else if (SwapNote && SwapSince >= 0.f && SwapSince < 1.f)
+	{
+		if (SwapFrames++ == 0)
+		{
+			SwapNote->SetStringField(TEXT("car_after"), Car->Model().Name.ToString());
+			SwapNote->SetNumberField(TEXT("speed_next"), R2(Speed)); SwapNote->SetNumberField(TEXT("slip_next"), R2(S.SlipAngle)); SwapNote->SetBoolField(TEXT("sliding_next"), S.bDrifting);
+		}
+		SwapSince += Dt; SwapSlowest = FMath::Min(SwapSlowest, Speed);
+		if (S.bDrifting) SwapSlid += Dt;
+		if (SwapSince >= 1.f)
+		{
+			SwapNote->SetNumberField(TEXT("slowest_in_1s"), R2(SwapSlowest)); SwapNote->SetNumberField(TEXT("slid_in_1s"), R2(SwapSlid)); SwapNote->SetNumberField(TEXT("speed_after_1s"), R2(Speed));
+			bool bNext = false; SwapNote->TryGetBoolField(TEXT("sliding_next"), bNext);
+			const bool bChanged = SwapNote->GetStringField(TEXT("car_after")) == SwapNote->GetStringField(TEXT("to"));
+			// Keeps sliding: on the very next picture and for most of the second after. Doesn't brake: never under three quarters of the speed it had.
+			const bool bGood = bChanged && bNext && SwapSlid >= 0.6f && SwapSlowest >= SwapSpeed * 0.75f;
+			SwapNote->SetBoolField(TEXT("ok"), bGood);
+			UE_LOG(LogTemp, Display, TEXT("DriveTest: car change in a slide %s: %s to %s after %.1f s, speed %.1f, then %.1f on the next picture, slowest %.1f in the second after, slid %.2f s of it"),
+				bGood ? TEXT("ok") : TEXT("FAILED"), *SwapNote->GetStringField(TEXT("from")), *SwapNote->GetStringField(TEXT("car_after")), SwapNote->GetNumberField(TEXT("at")), SwapSpeed, SwapNote->GetNumberField(TEXT("speed_next")), SwapSlowest, SwapSlid);
+		}
+	}
 	Travelled += FVector::Dist2D(At, LastPos) / 100;
 	LastPos = At;
 	if (Pending)
@@ -522,6 +557,15 @@ void ADriveTest::EndRun(const TCHAR* Why)
 	R->SetNumberField(TEXT("most_tilted"), R2(MinUp));
 	R->SetNumberField(TEXT("water_depth"), R2(MaxDepth / 100));
 	R->SetArrayField(TEXT("jumps"), Jumps);
+	if (SwapAt >= 0.f)
+	{
+		if (!SwapNote) { SwapNote = MakeShared<FJsonObject>(); SwapNote->SetBoolField(TEXT("ok"), false); SwapNote->SetStringField(TEXT("why"), TEXT("the car never slid after the time given, so nothing was changed")); UE_LOG(LogTemp, Display, TEXT("DriveTest: car change in a slide FAILED: the car never slid after %.1f s"), SwapAt); }
+		else if (!SwapNote->HasField(TEXT("ok"))) { SwapNote->SetBoolField(TEXT("ok"), false); SwapNote->SetStringField(TEXT("why"), TEXT("the run ended less than a second after the change")); UE_LOG(LogTemp, Display, TEXT("DriveTest: car change in a slide FAILED: the run ended less than a second after it")); }
+		R->SetObjectField(TEXT("swap"), SwapNote);
+		// The next run gets the car this one started with.
+		if (!SwapBack.IsNone()) { Car->DriveThis(SwapBack); SwapBack = NAME_None; }
+		SwapNote.Reset(); SwapAt = -1.f; SwapSince = -1.f;
+	}
 	Report.Add(MakeShared<FJsonValueObject>(R));
 	bRunning = false;
 	Wait = Video.IsEmpty() ? 0.1f : 0.f;
