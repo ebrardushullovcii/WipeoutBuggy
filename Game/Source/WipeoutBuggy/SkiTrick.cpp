@@ -17,6 +17,8 @@
 namespace SkiTrick
 {
 	const TCHAR* Ski = TEXT("Ski");
+	static const FName FrontA("Avalanche_Front_A"), FrontB("Avalanche_Front_B"), Hops("Avalanche_Lump"), Debris("Avalanche_Catch");
+	static const FName CrackPiece("Slope_Crack"), Pennant("Slope_Pennant"), GroovePiece("Head_Groove");
 	const FMapValue Sled(Ski, TEXT("SledSpeed")), SledSlopes(Ski, TEXT("SledOnSlopes")), AirTime(Ski, TEXT("AirTime")), Wide(Ski, TEXT("SnowWidth")), Hurts(Ski, TEXT("SnowHurts")), Buried(Ski, TEXT("BuriedSeconds")),
 		Refill(Ski, TEXT("RefillWaves")), SnowSpeed(Ski, TEXT("SnowSpeed")), Surf(Ski, TEXT("SurfTheSnow")), Slippery(Ski, TEXT("RinkSlippery")),
 		HeadSize(Ski, TEXT("HeadSize")), HeadSpeed(Ski, TEXT("HeadSpeed")), HeadHolds(Ski, TEXT("HeadHolds")), HeadLaps(Ski, TEXT("HeadLaps")), HeadRams(Ski, TEXT("HeadRams")), HeadHurts(Ski, TEXT("HeadHurts")),
@@ -226,8 +228,8 @@ public:
 	{
 		static const TMap<FName, FName> Snowy = { { "SharkFin", "Snow_Fin" }, { "SandBulge", "Snow_Bulge" }, { "SandWake", "Snow_Wake" } };
 		const FName* Mine = Snowy.Find(Piece);
-		if (!Mine || !Shows(*Mine)) return false;
-		if (UnderBoss.Num() < 12) UnderBoss.Add({ *Mine, At, Clip, Time, Id });
+		if (!Mine || !Shows(*Mine) || UnderBoss.Num() >= 12) return false;
+		UnderBoss.Add({ *Mine, At, Clip, Time, Id });
 		return true;
 	}
 
@@ -237,7 +239,8 @@ public:
 		const float T = (float)Now();
 		for (const FUnderBoss& U : UnderBoss) Art().Put(U.Piece, U.At, U.Clip, U.Time, &BossWas.FindOrAdd({ U.Id, U.Piece }));
 		UnderBoss.Reset();
-		const bool bModels = Shows("Avalanche_Front_A") && Shows("Slope_Crack");
+		// Keep the whole warning and wall visible while a partial import is still missing pieces.
+		const bool bModels = Shows(FrontA) && Shows(FrontB) && Shows(Hops) && Shows(Debris) && Shows(CrackPiece) && Shows(Pennant);
 		if (bModels) DrawModels(T);
 		else for (const FSlope& S : Slopes)
 		{
@@ -265,7 +268,7 @@ public:
 				Put(EToyShape::Sphere, OnGround(S.At + Downhill * U + Side * V, Big * .25f), FVector(Big * 1.1f, Big * 1.2f, Big), Row == 1 ? Shade : Snow, FQuat(FRotator(T * -300.f + i * 40.f, Yaw, 0)));
 			}
 		}
-		if (Shows("Head_Groove")) for (const FTransform& G : Trail) Art().Put("Head_Groove", G);
+		if (Shows(GroovePiece)) for (const FTransform& G : Trail) Art().Put(GroovePiece, G);
 		else for (const FVector2f& G : Groove) Put(EToyShape::Cylinder, OnGround(G, 3.f), FVector(820, 820, 6), Shade);
 
 		const FMapZone* Man = FMapTables::Zone(FName(Ski), "SnowHead");
@@ -314,7 +317,6 @@ private:
 	void DrawModels(float T)
 	{
 		using namespace SkiTrick;
-		static const FName Front_A("Avalanche_Front_A"), Front_B("Avalanche_Front_B"), Lump("Avalanche_Lump"), Catch("Avalanche_Catch");
 		const ABuggyPawn* C = Buggy();
 		const FVector2f CarAt = C ? FVector2f(C->GetActorLocation().X, C->GetActorLocation().Y) : FVector2f(1e9f, 1e9f);
 		for (FSlope& S : Slopes)
@@ -331,14 +333,14 @@ private:
 					for (float V = -Half + 190.f; V < Half; V += 380.f) S.Cracks.Add(Lies(S.At + Side * V, Yaw, 4.f));
 					for (const float V : { -1.f, -.33f, .33f, 1.f }) S.Pennants.Add(FTransform(FRotator(0, Yaw, 0), OnGround(S.At + Side * V * Half)));
 				}
-				for (const FTransform& Is : S.Cracks) Art().Put("Slope_Crack", Is);
+				for (const FTransform& Is : S.Cracks) Art().Put(CrackPiece, Is);
 				// They tremble while somebody is near enough to see it, and stand still for everybody else.
 				const bool bNear = FVector2f::DistSquared(CarAt, S.At) < FMath::Square(9000.f);
 				for (int32 i = 0; i < S.Pennants.Num(); ++i)
 				{
 					FTransform Is = S.Pennants[i];
 					if (bNear) Is.SetRotation(FQuat(FRotator(2.f * FMath::Sin(T * 23.f + i), Yaw + 9.f * FMath::Sin(T * 3.f + i * 1.9f), 2.f * FMath::Sin(T * 19.f + i * 2.f))));
-					Art().Put("Slope_Pennant", Is);
+					Art().Put(Pennant, Is);
 				}
 			}
 			if (S.Front < 0.f) continue;
@@ -355,7 +357,7 @@ private:
 				FTransform Is = Lies(At, Yaw, -10.f);
 				Is.SetRotation(Is.GetRotation() * FQuat(FRotator(4.f * FMath::Sin(T * 5.f + i * 1.7f), 0, 0)));
 				Is.SetScale3D(FVector(FMath::Max(Low, .45f), FMath::Max(Half * 2.f / N / 780.f, .8f), Low * Room * (1.f + .08f * Wild)));
-				Art().Put(i & 1 ? Front_B : Front_A, Is, NAME_None, 0.f, &S.FrontWas[i]);
+				Art().Put(i & 1 ? FrontB : FrontA, Is, NAME_None, 0.f, &S.FrontWas[i]);
 			}
 			// Lumps that hop along in front of it, and every sixth with something it took along.
 			const int32 Lumps = FMath::Clamp(FMath::CeilToInt(Half * 2.f / 420.f), 4, 44);
@@ -365,7 +367,7 @@ private:
 				if (U > Long + 200.f) continue;
 				const bool bCatch = i % 6 == 2;
 				const float Big = (bCatch ? 1.25f : .55f + .8f * Luck) * Low;
-				Art().Put(bCatch ? Catch : Lump, FTransform(FQuat(FRotator(0, Yaw, 0)) * FQuat(FRotator(-FMath::Fmod(T * (260.f + 90.f * Luck) + i * 40.f, 360.f), 0, 0)) * FQuat(FRotator(0, i * 71.f, 0)),
+				Art().Put(bCatch ? Debris : Hops, FTransform(FQuat(FRotator(0, Yaw, 0)) * FQuat(FRotator(-FMath::Fmod(T * (260.f + 90.f * Luck) + i * 40.f, 360.f), 0, 0)) * FQuat(FRotator(0, i * 71.f, 0)),
 					OnGround(S.At + Downhill * U + Side * V, 75.f * Big + 260.f * Hop * Low), FVector(Big)), NAME_None, 0.f, &S.LumpWas[i]);
 			}
 		}
