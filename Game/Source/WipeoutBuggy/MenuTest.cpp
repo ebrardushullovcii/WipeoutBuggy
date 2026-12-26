@@ -12,6 +12,7 @@
 #include "Challenges.h"
 #include "Components/AudioComponent.h"
 #include "Crowd.h"
+#include "RoundClock.h"
 #include "FirstHour.h"
 #include "FlyerFacts.h"
 #include "Sound/SoundBase.h"
@@ -101,6 +102,7 @@ void AMenuTest::Fill()
 	if (Name == TEXT("f3twice")) { FillFriends(); return; }
 	if (Name == TEXT("presses")) { FillPresses(); return; }
 	if (Name == TEXT("finishtip")) { FillFinishTip(); return; }
+	if (Name == TEXT("clothes")) { FillClothes(); return; }
 	if (Name == TEXT("f1")) { FillTune(); return; }
 	if (Name == TEXT("drivers"))
 	{
@@ -458,7 +460,7 @@ void AMenuTest::Fill()
 		const auto OnRoad = [this](float Ahead, bool bPlace = true)
 		{
 			const FRoad& R = Round->Map().Roads[0]; const float From = R.Length() * .55f; const FVector2f P = R.At(From), F = -R.Forward(From);
-			Round->Crowd()->Clear();
+			RoundClock::SendHome(*Round->Crowd()); FTrucks::Reset(); // not Clear() alone: the weapons would wait until the surfers' clock has caught up
 			if (bPlace) Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->GroundHere(P) + 90.f), FVector(F.X, F.Y, 0));
 			for (int32 i = 0; i < 30; ++i) Round->Crowd()->Spawn("Surfer", 0, From - Ahead - i / 5 * 1.3f, (i % 5 - 2) * 95.f, 1.f, 0.f);
 		};
@@ -491,13 +493,13 @@ void AMenuTest::Fill()
 			for (int32 Level = 4; Level <= 5 && Car == FTrucks::Tow; ++Level)
 				Stops.Add({ N + (Level == 4 ? TEXT("_chain") : TEXT("_parcel")), 14.f, [this, OnRoad, Level] { Round->Car()->AutoInput = FBuggyInput(); Round->Car()->AutoInput.Throttle = .35f; FTruckMoves::Get().Towed = 0; FTrucks::ChainMost = 3.f; FTrucks::ChainGrab = 1.5f; OnRoad(9.f);
 						// Two long rows with a gap the truck fits through, or it runs all of them over before anybody can grab hold.
-						Round->Crowd()->Clear();
+						RoundClock::SendHome(*Round->Crowd());
 						const float From = Round->Map().Roads[0].Length() * .55f;
 						for (int32 i = 0; i < 40; ++i) Round->Crowd()->Spawn("Surfer", 0, From - 4.f - i / 2 * 1.5f, i % 2 ? 230.f : -230.f, 1.f, 0.f);
-						FLoadout& L = Round->Arms()->Load; L.Clear(); L.Give("HarpoonChain", Level); Round->Arms()->Refresh(); }, [this, Level]
+						FLoadout& L = Round->Arms()->Load; L.Clear(); L.Give("HarpoonChain", Level); if (Level == 5) L.Give("Grudge", 1); /* without it the dog ties no parcels */ Round->Arms()->Refresh(); }, [this, Level]
 					{
-						// Three times as many as without upgrades, and from as far as the best chain in the garage: about what a full one does. The four dogs alone never have more than four.
-						if (FTruckMoves::Get().Towed < (Level == 4 ? 8 : 5)) return false;
+						// Everybody on the chain or in a parcel counts. Three times as many as without upgrades, and from as far as the best chain in the garage: about what a full one does. The four dogs alone never have more than four.
+						if (FTruckMoves::Get().Towed < 8) return false;
 						UE_LOG(LogTemp, Display, TEXT("MENU: on the chain: %s, %d so far"), *FTrucks::SayChain(Round), FTruckMoves::Get().Towed);
 						return true;
 					}, true, true });

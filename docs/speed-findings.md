@@ -17,7 +17,7 @@ Where the time goes: [speed-numbers.md](speed-numbers.md). Ideas and who has the
 10. **Chain reaction isn't worth making cheaper.** Six robot rounds in waves 24 and 25 (618 surfers, Chain reaction at level 3, 60 pictures a second): at most 8 explosions in one picture, together under 0.4 ms in the cloud. Spreading them over a few pictures gave no gain, 427 and 441 fps, so it was left out. Beaten surfers are gone after about 1.2 seconds, and at most 128 were there at once. An earlier test showed over 2,000 only because it sent new ones at once.
 
 ## Findings of 26 December 2026
-11. **Not asking the card what's hidden makes the slow moments faster,** and is on since then. `r.AllowOcclusionQueries 0`, `r.InstanceCulling.OcclusionCull 1` and `r.GTSyncType 1` together: the card skips hidden groups by itself, and the drawing thread no longer waits about 3 ms in every picture for an answer. Measured in the real window, slowest 1%, before and after:
+11. **Not asking the card what's hidden makes the slow moments faster,** but it isn't on yet. `r.AllowOcclusionQueries 0`, `r.InstanceCulling.OcclusionCull 1` and `r.GTSyncType 1` together: the card skips hidden models by itself, and the drawing thread no longer waits about 3 ms in every picture for an answer. The card checks each model's box at rest, though, and doesn't know `BoundsScale`. Models that move in their paint can be far outside it (the Shark Rider 28 m in his entrance), so they could vanish while that box is behind a hill. They need bigger boxes first. Measured in the real window, slowest 1%, before and after:
 
 | Scene | No limit | 144 Hz |
 |---|---:|---:|

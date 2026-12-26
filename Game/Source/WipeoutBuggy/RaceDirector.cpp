@@ -179,9 +179,9 @@ void ARaceDirector::Begin(FRacer& X)
 	const FTransform& At = Track->Grid[FMath::Clamp(X.Row.Grid - 1, 0, Track->Grid.Num() - 1)];
 	if (X.Rival) { X.Rival->ClimbBackOn(); X.Rival->ResetState(); X.Rival->TuneTo(X.Type, PlayerTuning()); X.Rival->SetGhost(false); TellTop(X); X.Want = 0.f; X.Keeps = 0.93f; X.Rival->SetSpeed(X.CarTop, X.CarBoost); X.Rival->Input = FBuggyInput(); X.Rival->bHold = true; X.Rival->bManualLatch = true; X.Rival->LatchInput(); }
 	else { X.Car->ForgetKeys(); X.Car->ResetState(); X.Car->bHold = true; X.Car->bAutoDrive = bBot; X.Car->bRaceAutoLatch = true; X.Car->AutoInput = FBuggyInput(); if (X.Car->bAutoDrive) X.Car->LatchAutoInput(); X.Row = BotRow; X.Row.Title = TEXT("You"); X.Row.Grid = 8; }
-	X.PutAt(At.GetLocation(), At.GetRotation().GetForwardVector(), 0.f);
 	X.AddBoost(-1.f);
 	X.AddBoost(X.bPlayer ? 0.35f : 0.3f);
+	X.PutAt(At.GetLocation(), At.GetRotation().GetForwardVector(), 0.f);
 	X.MostHealth = X.Type.Toughness;
 	X.Health = X.MostHealth;
 	X.Item = ERaceItem::None; X.ItemAge = 0.f;
@@ -621,6 +621,7 @@ void ARaceDirector::PutBack(FRacer& X, float Speed)
 	FVector Dir;
 	const FVector At = Track->At(S, U, X.BackCut, &Dir);
 	X.PutAt(At + FVector(0, 0, 20), Dir, Speed);
+	X.Vel = X.State().Velocity;
 	X.Pos = At;
 	X.Spot.S = X.BackCut >= 0 ? FMath::Lerp(Track->Cuts[X.BackCut].Start, Track->Cuts[X.BackCut].End, S / Track->Cuts[X.BackCut].Length) : S;
 	X.Spot.Cut = X.BackCut;

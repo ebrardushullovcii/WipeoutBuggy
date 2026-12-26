@@ -86,7 +86,7 @@ public:
 	void AddBoost(float Amount) { State.Boost = FMath::Clamp(State.Boost + Amount, 0.f, 1.f); }
 	void ClearAir();
 	/** Clears transient motion, suspension, drift, spin and wall state on teleport/place, keeping boost and round modifiers. */
-	void ResetMotion(const FVector& Vel = FVector::ZeroVector);
+	void ResetMotion(const FVector& Vel, float SignedForward, bool bKeepSteering = false);
 	/** Full reset for a fresh round or race start in the same process. */
 	void ResetAll();
 	/** Hit by something: whole turns on the spot while it keeps sliding forward, with no control until it ends. */

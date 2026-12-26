@@ -137,6 +137,8 @@ void ARoundGame::BeginPlay()
 	}
 	if (Buggy) Buggy->OnCarChanged.AddWeakLambda(this, [this]
 	{
+		// Release the old trick's passengers on live swaps, before TakeCar forgets their IDs.
+		if (!bNewSetup && Buggy && Trick.CarName() != Buggy->Model().Name) Trick.Drop(*this);
 		// In the middle of a round the weapons stay. The new car's own one comes with the next round.
 		const FName Had = CarInfo.StartingWeapon;
 		TakeCar();
@@ -247,7 +249,7 @@ void ARoundGame::Restart(bool bKeepSeed)
 	RepairReady = 0; RepairTime = 0; WaveClock = 0; LastIceAge = -1000.;
 	FreeCar();
 	if (WaterTank) WaterTank->Reset();
-	if (Buggy) { Buggy->SoundScale = 0.4f; Buggy->SetWrecked(false); Buggy->BackToStart(); }
+	if (Buggy) { Buggy->SoundScale = 0.4f; Buggy->SetWrecked(false); Buggy->ResetState(); Buggy->BackToStart(); }
 	if (Mood < 2) { Noise2D("RoundStart"); News.Began = GetWorld()->GetRealTimeSeconds(); }
 	FRoundArt::Start(*this);
 }

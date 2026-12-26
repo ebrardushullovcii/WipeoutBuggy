@@ -36,6 +36,8 @@
 #include "TownGuards.h"
 #include "CreekGuards.h"
 #include "TowerActor.h"
+#include "RoundClock.h"
+#include "Trucks.h"
 #include "WhistlerAct.h"
 #include "WeaponWalkabout.h"
 #include "RaceBonuses.h"
@@ -659,11 +661,12 @@ namespace
 	{
 		// Closed parts that may stay inside out: none since 25 December, when the last three were turned round. docs/findings/inside-out.md has how. A new one goes in here as { "Its_name", how many }.
 		const std::map<std::string, int32> Known;
-		int32 Maps = 0;
+		// A map whose file isn't in the folder isn't checked, and the test says so: GitHub's check has the Coast only.
+		int32 Maps = 0; std::string Checked, Skipped;
 		for (const char* Name : { "Coast", "Redwater", "Dam", "Airport", "Corn", "Moon", "Ship", "Ski", "SaltRush", "PipeDream", "DownTheDrain", "BlackRun", "FinalBoardingCall", "AbandonShip", "ShortCut" })
 		{
-			if (!FStage::LoadMap(MapsFolder, Name)) continue;
-			++Maps;
+			if (!FStage::LoadMap(MapsFolder, Name)) { Skipped += (Skipped.empty() ? "" : ", ") + std::string(Name); continue; }
+			++Maps; Checked += (Checked.empty() ? "" : ", ") + std::string(Name);
 			FTriMesh& M = const_cast<FTriMesh&>(FStage::MapMesh()); const FJsonObject& Info = FStage::MapInfo();
 			const auto& Pieces = Info.GetArrayField(TEXT("pieces")); const int32 N = Pieces.Num();
 			std::vector<FString> Role(N), Called(N);
@@ -738,6 +741,7 @@ namespace
 				ExpectText(K != Known.end() && Count <= K->second, FString::Printf(TEXT("Maps: %hs: %d closed parts of %hs are inside out, so they stop nothing that comes from outside. The first is at %.0f, %.0f, %.0f m"), Name, Count, Who.c_str(), At.X / 100, At.Y / -100, At.Z / 100));
 			}
 		}
+		std::fprintf(stderr, "Which side stops: checked on %d of 15 maps and races: %s.%s\n", Maps, Checked.empty() ? "none" : Checked.c_str(), Skipped.empty() ? "" : (" Not checked, because the folder has no file of them: " + Skipped + ".").c_str());
 		Expect(Maps > 0, "Maps: no map file found");
 	}
 
@@ -960,6 +964,50 @@ namespace
 			Arms->Load.Give("MoreAtOnce", Extra);
 			const FShot Beam = Arms->MakeShot("LaserHeadlights");
 			Expect(Beam.bEvolved && FTricks::MirrorShots(Beam.Count) == 1 + Extra, "Hall of Mirrors: missing extra beam");
+		}
+	}
+
+	/** The tow truck's number at the back: everybody who came along behind it counts once, on the chain or tied into a parcel. The same scene as the menu test's TowTruck_chain and TowTruck_parcel. */
+	static void TestTowedCount()
+	{
+		for (const float Fps : { 20.f, 60.f }) for (int32 Seed = 0; Seed < 3; ++Seed)
+		{
+			ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+			UWorld* W = OpenCleanCoast(Round, Car, 900 + Seed);
+			if (!Round || !Car) return;
+			Round->bEndlessHealth = true;
+			Round->StartWave(); Round->SkipQueue();
+			Car->DriveThis("TowTruck");
+			ACrowd* C = Round->Crowd();
+			FTrucks::ChainMost = 3.f; FTrucks::ChainGrab = 1.5f;
+			// Three harpoons, four, and four with the effect that makes the dog tie parcels.
+			for (int32 Step = 0; Step < 3; ++Step)
+			{
+				const int32 Level = Step ? 5 : 4;
+				const FRoad& R = Round->Map().Roads[0]; const float From = R.Length() * .55f; const FVector2f P = R.At(From), F = -R.Forward(From);
+				RoundClock::SendHome(*C); FTrucks::Reset(); // Clear() alone would restart the clock the weapon goes by, and the chain would still hold the old crowd's ids
+				Car->PlaceAt(FVector(P.X, P.Y, C->GroundHere(P) + 90.f), FVector(F.X, F.Y, 0));
+				for (int32 i = 0; i < 40; ++i) C->Spawn("Surfer", 0, From - 4.f - i / 2 * 1.5f, i % 2 ? 230.f : -230.f, 1.f, 0.f);
+				FLoadout& L = Round->Arms()->Load; L.Clear(); L.Give("HarpoonChain", Level); if (Step == 2) L.Give("Grudge", 1); Round->Arms()->Refresh();
+				Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); Car->AutoInput.Throttle = .35f;
+				TSet<int32> Chain, Parcel, Behind;
+				const int32 Stop = int32(14 * Fps);
+				for (int32 i = 0; i < Stop; ++i)
+				{
+					W->Step(1.f / Fps);
+					for (const FSurfer& S : C->Surfers) if (!S.bDead && S.Mood == ESurferMood::Held)
+					{
+						if (S.HoldClip == ESurferClip::Dragged) { Chain.Add(S.Id); Behind.Add(S.Id); }
+						else if (S.HoldClip == ESurferClip::Wrapped) { Parcel.Add(S.Id); Behind.Add(S.Id); }
+					}
+				}
+				const int32 Towed = FTruckMoves::Get().Towed, Seen = Behind.Num();
+				std::fprintf(stderr, "Tow truck: %.0f fps, seed %d, step %d: %d counted, chain %d, parcel %d.\n", Fps, Seed, Step, Towed, Chain.Num(), Parcel.Num());
+				Expect(Towed >= Seen, "Tow truck: somebody behind the truck wasn't counted: " + std::to_string(Towed) + " of " + std::to_string(Seen));
+				Expect(Towed >= 8, "Tow truck: only " + std::to_string(Towed) + " towed in step " + std::to_string(Step));
+				Expect((Parcel.Num() > 0) == (Step == 2), "Tow truck: parcels are for the last level with its effect, and for nothing else");
+			}
+			FTrucks::ChainMost = FTrucks::ChainGrab = 1.f;
 		}
 	}
 
@@ -1770,6 +1818,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "endless_swaps_undo_towers", TestEndlessSwapsUndoAndTowers },
 		{ "LateTowerPowers", TestLateTowerPowers },
 		{ "LateWeaponPowers", TestLateWeaponPowers },
+		{ "tow_truck_counts_everybody", TestTowedCount },
 		{ "routefinder_grid_growth", TestRouteFinderGridGrowth },
 		{ "upgrades_better_value_wins", TestUpgradesBetterValueWins },
 		{ "maxact_hear_cache_invalidation", TestMaxActHearCache },

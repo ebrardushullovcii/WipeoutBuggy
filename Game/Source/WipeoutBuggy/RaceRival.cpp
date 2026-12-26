@@ -233,7 +233,7 @@ void ARaceRival::PlaceAt(const FVector& Where, const FVector& Heading, float Spe
 	Hull->SetPhysicsAngularVelocityInRadians(FVector::ZeroVector);
 	{
 		FScopeLock Lock(&Guard);
-		Sim.ResetMotion(Vel);
+		Sim.ResetMotion(Vel, Speed * 100.f);
 		State = Sim.State;
 	}
 	LyingTime = 0.f;

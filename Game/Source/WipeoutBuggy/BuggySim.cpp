@@ -55,8 +55,11 @@ void FBuggySim::ClearAir()
 	Landings.Reset();
 }
 
-void FBuggySim::ResetMotion(const FVector& Vel)
+void FBuggySim::ResetMotion(const FVector& Vel, float SignedForward, bool bKeepSteering)
 {
+	// A live car swap is still the same turn. A rescue or a new start is not.
+	const bool bKeepDrift = bKeepSteering && State.bDrifting;
+	const float Steer = bKeepSteering ? State.SteerAngle : 0.f;
 	const float KeptBoost = State.Boost;
 	const float KeptPace = State.GroundPace;
 	const bool bKeptBoosting = State.bBoosting;
@@ -67,7 +70,9 @@ void FBuggySim::ResetMotion(const FVector& Vel)
 	State.bBoosting = bKeptBoosting;
 	State.Steps = KeptSteps;
 	State.Velocity = Vel;
-	State.ForwardSpeed = float(Vel.Size() / Metre);
+	State.ForwardSpeed = SignedForward;
+	State.SteerAngle = Steer;
+	State.bDrifting = bKeepDrift;
 	for (float& L : PrevLift) L = 0.f;
 	ClimbSpeed = 0.f;
 	LandGrace = 0.f;
@@ -75,9 +80,8 @@ void FBuggySim::ResetMotion(const FVector& Vel)
 	EtaNormal = FVector::UpVector;
 	EtaCountdown = 0;
 	bAirborne = bTrickHeld = bHurry = bScraped = bBailed = false;
-	DriftSide = 1.f; DriftExit = 0.f;
+	if (!bKeepSteering) { DriftSide = 1.f; DriftExit = 0.f; OtherWay = 0.f; DriftLean = 1.f; }
 	SpinTime = 0.f; SpinLength = 1.f; SpinTurn = 0.f;
-	OtherWay = 0.f; DriftLean = 1.f;
 	WallNormal = FVector::ZeroVector; WallTime = 0.f; WallSide = 0.f;
 	SpeedScale = 1.f; SpeedFloor = 0.f;
 	Landings.Reset();
@@ -85,7 +89,7 @@ void FBuggySim::ResetMotion(const FVector& Vel)
 
 void FBuggySim::ResetAll()
 {
-	ResetMotion();
+	ResetMotion(FVector::ZeroVector, 0.f);
 	State.Boost = 0.f;
 	State.GroundPace = 1.f;
 	State.bBoosting = false;

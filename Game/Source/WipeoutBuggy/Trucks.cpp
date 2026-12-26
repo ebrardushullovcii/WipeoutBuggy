@@ -54,8 +54,9 @@ namespace Trucks
 	public:
 		FLeash() { Weapon = "HarpoonChain"; }
 		virtual bool Fire(const FShot& W) override { return false; }
-		virtual void Clear() override { Row.Reset(); Dogs.Reset(); }
+		virtual void Clear() override { Row.Reset(); Dogs.Reset(); Tied.Reset(); }
 		int32 Num() const { return Row.Num() + Dogs.Num(); }
+		int32 InParcels() const { return Tied.Num(); }
 
 		/** Everybody lets go right now, unhurt. */
 		void Drop()
@@ -77,8 +78,11 @@ namespace Trucks
 					if (S.HoldClip == ESurferClip::Dragged) Now.Add(S.Id);
 					else if (bWraps && S.HoldClip == ESurferClip::Wrapped) Parcel.Add(S.Id);
 				}
-			for (int32 Id : Now) if (!Dogs.Contains(Id)) ++FTruckMoves::Get().Towed;
+			// Whoever is tied into a parcel comes along behind the truck as well, so the number at the back counts them once, too. They just don't take a place on the chain.
+			for (int32 Id : Now) if (!Dogs.Contains(Id) && !Tied.Contains(Id)) ++FTruckMoves::Get().Towed;
+			for (int32 Id : Parcel) if (!Tied.Contains(Id) && !Dogs.Contains(Id)) ++FTruckMoves::Get().Towed;
 			Dogs = MoveTemp(Now);
+			Tied = Parcel;
 
 			const bool bMoving = Car()->GetState().Velocity.Size2D() > 500.;
 			if (bMoving && (Num() || Parcel.Num())) FTruckMoves::Get().bRattle = true;
@@ -138,7 +142,7 @@ namespace Trucks
 	private:
 		struct FHand { int32 Id = 0, Behind = 0; float Left = 0.f; };
 		TArray<FHand> Row;
-		TArray<int32> Dogs;
+		TArray<int32> Dogs, Tied;
 	};
 	static FLeash& Leash() { static FLeash Is; return Is; }
 }
@@ -295,7 +299,8 @@ FString FTrucks::SayChain(ARoundGame* Round)
 {
 	if (!Round || !Round->Car() || Round->Car()->Model().Name != Tow || !Round->Crowd()) return TEXT("only with the tow truck");
 	const TMap<FName, float>& Mine = Round->CarStats().Stats;
-	return FString::Printf(TEXT("%d of %d, and whoever comes within %.1f m"), Trucks::Leash().Num(), FMath::RoundToInt(Mine.FindRef("DragMost") * ChainMost), Mine.FindRef("DragGrab") * ChainGrab);
+	const int32 Tied = Trucks::Leash().InParcels();
+	return FString::Printf(TEXT("%d of %d%s, and whoever comes within %.1f m"), Trucks::Leash().Num(), FMath::RoundToInt(Mine.FindRef("DragMost") * ChainMost), Tied ? *FString::Printf(TEXT(", %d in parcels"), Tied) : TEXT(""), Mine.FindRef("DragGrab") * ChainGrab);
 }
 
 FString FTrucks::Say(ARoundGame* Round)

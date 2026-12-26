@@ -479,6 +479,8 @@ void ABuggyPawn::ResetState()
 	Hops = 0;
 	Recoveries = Dips = TotalHops = 0;
 	Touched.Reset(); CamBlock.Reset(); Troubles.Reset(); Caught = PutBack::FTroubles();
+	CamKick = CamDuck = 0.f; CamCeiling = 1e9f;
+	Size = WantSize;
 	bSurfing = false; Surfed = Swing = SurfLift = 0.f;
 	WantNose = NoseUp = StuntTurn = Rears = 0.f;
 	SmokeDebt = DustDebt = FlameDebt = 0.f;
@@ -496,11 +498,13 @@ void ABuggyPawn::ResetState()
 
 void ABuggyPawn::BackToStart()
 {
-	ResetState();
+	// The Dam also returns here when the player stays for endless.
+	bHeld = false; bHasDriven = false; bBoostOn = bBoostHeld = false;
+	Safe.Reset();
 	const FTransform At = Map ? Map->Start : GetActorTransform();
-	PlaceAt(At.GetLocation(), At.GetRotation().GetForwardVector());
 	AddBoost(-1.f);
 	AddBoost(Tuning().StartBoost);
+	PlaceAt(At.GetLocation(), At.GetRotation().GetForwardVector());
 }
 
 void ABuggyPawn::AddBoost(float Amount)
@@ -551,7 +555,7 @@ void ABuggyPawn::HandleLanding(const FBuggyLanding& L)
 	OnLanded.Broadcast(L, Earned);
 }
 
-void ABuggyPawn::PlaceAt(const FVector& Where, const FVector& Heading, float Speed, bool bCut)
+void ABuggyPawn::PlaceAt(const FVector& Where, const FVector& Heading, float Speed, bool bCut, bool bKeepSteering)
 {
 	const FVector Flat = Heading.GetSafeNormal2D();
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(BuggyPlace), true, this);
@@ -565,7 +569,7 @@ void ABuggyPawn::PlaceAt(const FVector& Where, const FVector& Heading, float Spe
 	Hull->SetPhysicsAngularVelocityInRadians(FVector::ZeroVector);
 	{
 		FScopeLock Lock(&Guard);
-		Sim.ResetMotion(Vel);
+		Sim.ResetMotion(Vel, Speed * 100.f, bKeepSteering);
 		State = Sim.State;
 	}
 	if (bCut)
@@ -746,7 +750,7 @@ void ABuggyPawn::DriveThis(FName Car)
 		const float Speed = State.ForwardSpeed / 100.f, Taller = To.HullHeight - Shape->HullHeight;
 		Shape = &To;
 		WearShape();
-		if (State.GroundedWheels > 0) PlaceAt(At, Nose, Speed, false);
+		if (State.GroundedWheels > 0) PlaceAt(At, Nose, Speed, false, true);
 		else
 		{
 			// In the middle of a jump the new car simply flies on.
