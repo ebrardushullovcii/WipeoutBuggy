@@ -59,11 +59,15 @@ The rest of the patch is for the import scripts: `Import-Art.ps1`, `Import-Weapo
 
 ### By hand, not in the patch
 
-- **Once it runs,** take "Not hooked in yet" out of the line "Finds" in [how-to-run.md](how-to-run.md).
 - **A fifth card while building.** Gnorman joins the four towers you brought, and each card in `RoundScreens.cpp` is 422 px wide, so five don't fit on a 1920 screen. The easy way: give each card `min(422, room / number of cards)`.
 - **Gnorman's look on that card:** a row in `TowerLooks.inl` and the picture `art/finds/icons/tower-gnorman.png`. His panel shouldn't offer the two upgrade paths, because he has none.
-- **The cart in the garage:** the garage draws exactly five cars. A sixth card can use `art/finds/icons/car-shopping-cart.png` and should only show once `Owns("Car", "ShoppingCart")`. Until then you drive the cart from the F1 menu.
-- **The fourth cart wheel** lies on the race track. When a racer picks it up, the race calls `AFinds::FoundWheel(GetWorld(), 4);`. Its place is the row `SaltRush_Cart` in `find_spots.csv`.
+
+### The cart, done since 26 December
+
+- **Its tile** stands beside the buggy on the page where you pick your car, and in the book. Both show it only to somebody who owns it (`UProfile::IsSecret`), so nobody learns about it too early. With this sixteenth car the page has six tiles in a row.
+- **The fourth wheel** lies in the Salt Rush, on the shortcut Flume Nine. `RaceCartWheel.cpp` draws it and gives it to the player, never to a rival. Its place is the row `SaltRush_Cart` in `find_spots.csv`, and a row for another race works the same way.
+- **The moment you get the cart:** big words say that it's unlocked and where it stands, for six seconds instead of two, and the race's result says it again. It's saved right away, also if you leave the race.
+- **A save can own the cart without any wheels,** for example after "unlock everything" in the F1 menu. The wheels still lie there then, and the counter starts at 0.
 
 ## How they work
 

@@ -21,6 +21,7 @@ env:
     /.github/workflows/**
     /.githooks/**
     /art/privacy.py
+    /art/sound/sounds.csv
     /Game/Config/**
     /Game/Source/**
     /Game/Tools/**

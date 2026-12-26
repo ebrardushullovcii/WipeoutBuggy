@@ -71,12 +71,16 @@ public:
 	void Restart();
 	/** For trying things out: everyone is on the move around this station already. */
 	void StartFrom(float S);
+	/** The same, with the player on a shortcut, so many metres after its fork. Without a shortcut it's the station closest to Near. */
+	void StartOnCut(int32 Cut, float CutS, const FVector& Near);
+	/** The player picked up something hidden: confetti, and the sound that climbs with every one. */
+	void CheerFind(const FVector& At, bool bLast);
 	void GiveItem(ERaceItem Item);
 	void WipeOutPlayer();
 	/** Goes up with every start, so others notice a new one. */
 	int32 GetRuns() const { return Runs; }
 	/** Big words on the left of the screen, with a smaller line below. */
-	void Shout(const FString& Words, const FString& Sub) { Call = Words; CallSub = Sub; CallAge = 0.f; }
+	void Shout(const FString& Words, const FString& Sub, bool bLong = false) { Call = Words; CallSub = Sub; CallAge = 0.f; if (bLong) LongCall = Words; }
 	/** The finish left without the player: they get their place and the pay for taking part, but no time. */
 	void EndMissed() { if (Phase == ERacePhase::Race) { bMissed = true; EndRace(); } }
 	bool IsMissed() const { return bMissed; }
@@ -151,6 +155,8 @@ public:
 	const FString& GetCall() const { return Call; }
 	const FString& GetCallSub() const { return CallSub; }
 	float GetCallAge() const { return CallAge; }
+	/** How long the big words stay, in seconds. Something you unlocked takes longer to read than a hit. */
+	float GetCallStay() const { return !LongCall.IsEmpty() && Call == LongCall ? 6.f : 1.9f; }
 	/** Screen wipe while the player is being put back, 0 to 1. */
 	float GetWipe() const { return Wipe; }
 	bool IsWrongWay() const { return WrongWay > 1.1f; }
@@ -249,6 +255,9 @@ private:
 	TArray<FRaceFeed> Feed;
 	TArray<FRaceWarning> Warnings;
 	TArray<FRaceResultLine> ResultLines;
+	FString LongCall;
+	/** The shopping cart got its last wheel in this race. */
+	bool bFoundCart = false;
 	TMap<uint32, float> Bumped;
 	FRandomStream Dice;
 	FRaceHunt Hunt;
