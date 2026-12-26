@@ -1870,7 +1870,15 @@ void ACrowd::Allure()
 void ACrowd::Celebrate()
 {
 	Fresh.Celebrate();
-	for (FSurfer& S : Surfers) if (!S.bDead) { S.bUnder = false; if (S.Mood != ESurferMood::Fly) S.Vel = FVector::ZeroVector; SetMood(S, ESurferMood::Cheer); }
+	for (FSurfer& S : Surfers)
+	{
+		if (S.bDead) continue;
+		// Whatever move a boss was in is over. Otherwise it stays as it is for as long as he cheers, and the shark rider's fin swims on beside him.
+		if (S.Info->bBoss && S.Kind && S.Boss.Act != EBossAct::None) EndAct(S);
+		S.bUnder = false;
+		if (S.Mood != ESurferMood::Fly) S.Vel = FVector::ZeroVector;
+		SetMood(S, ESurferMood::Cheer);
+	}
 }
 
 // ---------------------------------------------------------------- drawing
