@@ -11,3 +11,6 @@ Crown,Surfer king's crown,Dam,Boss,SurferKing,0,True,crown,Beat the Surfer king 
 FonduePot,Fondue pot,Ski,LiftKnocks,,5,True,ski-fondue-pot,Knock 5 surfers out of the chairlift in one round in the ski valley
 SnowmanHead,Snowman's head,Ski,StuckToHead,,30,True,ski-snowman-head,Let 30 surfers stick to the snowman's head in the ski valley
 SnowyPeak,Snowy mountain,Ski,SnowBuried,,80,True,ski-snowy-peak,Bury 80 surfers under avalanches in one round in the ski valley
+CaptainCap,Captain's cap,Airport,Suitcases,,12,True,captain-cap,Burst 12 of Flight 9's suitcases in one round at the airport
+Windsock,Windsock,Airport,Pigeons,,40,True,windsock,Startle 40 pigeons in one round at the airport
+ControlTower,Control tower,Airport,SentBack,,150,True,control-tower,Send 150 surfers back on the belts in one round at the airport

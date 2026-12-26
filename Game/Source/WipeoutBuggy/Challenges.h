@@ -47,5 +47,4 @@ private:
 	int32 Drops = 0, Knights = 0, Landings = 0, Beat = 0, Rammed = 0;
 	float SinceLanding = 100.f;
 	int32 Dips = 0;
-	TSet<int32> Places;
 };

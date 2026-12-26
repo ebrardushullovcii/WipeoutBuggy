@@ -115,6 +115,8 @@ def make(build, engine, out, extra_words=(), anyway=False):
     try: stamp = json.loads(text_of(build / "version.json"))
     except (OSError, ValueError): raise Wrong(f"{build / 'version.json'} is missing, so nobody could say later which version a friend has.")
     if stamp.get("config") != "Shipping": raise Wrong(f"This is a {stamp.get('config')} build. Friends get a Shipping build: .\\Build.ps1 -Package -Shipping")
+    if stamp.get("separate_friends") is not True:
+        raise Wrong("This package predates separate saves for friends. Rebuild it before making a zip.")
     doubts = []
     if stamp.get("uncommitted_changes"): doubts.append("The build has changes that aren't committed, so nobody could rebuild it.")
     check = build / "check.json"
@@ -132,6 +134,8 @@ def make(build, engine, out, extra_words=(), anyway=False):
         if must not in files: raise Wrong(f"{must} isn't in the build.")
     if not any(f.startswith("WipeoutBuggy/Content/Paks/") for f in files): raise Wrong("The build has no Content/Paks, so it's only half a game.")
     for text in TEXTS: files[text] = windows_text(friends_text(text))
+    # The engine chooses its config folder before the game opens its profile.
+    files["WipeoutBuggy/Binaries/Win64/WipeoutBuggy.friends"] = b"Separate friends profile\r\n"
     # for_friends makes F3 put its zip on the desktop.
     files["version.json"] = windows_text(json.dumps({**{k: stamp.get(k) for k in ("version", "commit", "config")}, "for_friends": True}, indent=2) + "\n")
     for name, data in licenses(engine).items(): files["Licenses/" + name] = data

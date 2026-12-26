@@ -68,4 +68,6 @@ FTankHats::Add("PigeonsUp");           // one more
 FTankHats::Best("BeltRide", Metres);   // only the best try counts
 ```
 
+Its icon is `icons/<Icon>.png` beside the art file, 512 × 512, with the name from the `Icon` column. The same import puts it into `/Game/Art/Screens`. [art/map-airport/airport-hats](../art/map-airport/airport-hats/README.md) shows how to draw icons and test the fit with the tools of the first nine hats.
+
 The hat is won as soon as the number in `Amount` is reached. The count belongs to one round, is saved with it, and shows on the F1 page "Surprises".

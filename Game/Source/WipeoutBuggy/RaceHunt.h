@@ -53,6 +53,7 @@ public:
 	int32 TookOut = 0;
 
 private:
+	friend struct FRaceMoment;
 	void FollowPlayer(const FRacer* Me, float Clock, float Dt);
 	void SetSpeed(FRacer& X, const FRacer* Me, const ARaceTrack& Road, float Middle, float Level, float Dt) const;
 	/** How well this move fits right now, 0 for not at all. */
