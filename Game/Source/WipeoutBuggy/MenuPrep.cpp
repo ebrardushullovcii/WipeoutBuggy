@@ -103,13 +103,14 @@ namespace
 	/** Where the lines from the four signs end on each car, in the order of PartCards. */
 	struct FCarView { FName Name; const TCHAR* Side; const TCHAR* Photo; FVector2f Dot[4], Bend[4]; };
 	const FCarView Views[] = {
-		// Eleven side views leave room for the four signs. The bumper car's and the Flying Saucer's are older and fit as they are. The two trucks' still end behind the signs, so they need new ones before they can be bought.
-		// The points of the eleven are the ones in art/screens/cars/points.json, and only fit those pictures.
+		// Thirteen side views leave room for the four signs. The bumper car's and the Flying Saucer's are older and fit as they are.
+		// The points of the thirteen are the ones in art/screens/cars/points.json, and only fit those pictures.
 		{ "Buggy", TEXT("side-buggy"), TEXT("photo-buggy"), { { 600, 640 }, { 1330, 600 }, { 705, 690 }, { 1345, 835 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
 		{ "Motorcycle", TEXT("side-motorcycle"), TEXT("photo-motorcycle"), { { 640, 545 }, { 1065, 710 }, { 822, 655 }, { 1395, 860 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
 		{ "MonsterTruck", TEXT("side-monster-truck"), TEXT("photo-monster-truck"), { { 580, 545 }, { 1166, 490 }, { 720, 585 }, { 1365, 815 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
-		{ "TowTruck", TEXT("side-tow-truck"), TEXT("photo-tow-truck"), { { 540, 516 }, { 1296, 512 }, { 588, 749 }, { 1373, 749 } }, { { 500, 300 }, { 1390, 300 }, { 500, 700 }, { 1432, 700 } } },
-		{ "IceCreamTruck", TEXT("side-ice-cream-truck"), TEXT("photo-ice-cream-truck"), { { 564, 528 }, { 1212, 578 }, { 600, 756 }, { 1368, 756 } }, { { 500, 300 }, { 1390, 300 }, { 500, 700 }, { 1432, 700 } } },
+		// The tow truck's armor line comes down behind the crane, and its suspension line passes under the hook. The ice cream truck's go around the cones, the scoop at the back and the banana.
+		{ "TowTruck", TEXT("side-tow-truck"), TEXT("photo-tow-truck"), { { 876, 692 }, { 1185, 672 }, { 596, 772 }, { 1318, 800 } }, { { 876, 300 }, { 1410, 300 }, { 468, 778 }, { 1410, 700 } } },
+		{ "IceCreamTruck", TEXT("side-ice-cream-truck"), TEXT("photo-ice-cream-truck"), { { 692, 660 }, { 1100, 702 }, { 596, 760 }, { 1318, 878 } }, { { 720, 300 }, { 1410, 300 }, { 468, 770 }, { 1442, 868 } } },
 		{ "Lawnmower", TEXT("side-lawnmower"), TEXT("photo-lawnmower"), { { 600, 540 }, { 1270, 628 }, { 730, 636 }, { 1330, 858 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
 		{ "BumperCar", TEXT("side-bumper-car"), TEXT("photo-bumper-car"), { { 576, 732 }, { 1200, 672 }, { 684, 919 }, { 1212, 919 } }, { { 500, 300 }, { 1390, 300 }, { 510, 700 }, { 1410, 740 } } },
 		// The swan's engine is its pedals. The line comes down behind the crown, clear of head and beak.

@@ -20,7 +20,7 @@ The same build always gives the same zip, byte for byte. It changes nothing in t
 
 ## F1 and F2 are off
 
-In a copy for friends the F1 menu doesn't open and F2 doesn't change the setup, so nobody ends up in it by accident. Agents chose that on 25 December, and the owner gets asked about it. **Start `WipeoutBuggy.exe` with `-F1` to bring both back.** F3 always works, and so do the values the game was built with. Every other build keeps F1 and F2.
+In a copy for friends the F1 menu doesn't open and F2 doesn't change the setup, so nobody ends up in it by accident. Agents chose that on 25 December, and the owner said on 26 December that it stays. **Start `WipeoutBuggy.exe` with `-F1` to bring both back.** F3 always works, and so do the values the game was built with. Every other build keeps F1 and F2.
 
 ## The report a friend sends
 

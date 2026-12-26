@@ -353,7 +353,7 @@ Every line below goes to Unreal Editor after `Game/WipeoutBuggy.uproject` and th
 | Everything somebody new sees: title to the first won round, then every map and race, first locked and then open | `/Game/Maps/Coast -MenuTest=first -MenuTag=name -benchmark -UseFixedTimeStep -FPS=20`. This one has its own clock, so it can run faster than real time |
 | The shopping cart in somebody's save: its tile, its garage, the book and a round with it | `/Game/Maps/Coast -MenuTest=cart -MenuTag=name -ProfileDir=<folder with a Profile.json that has 777 points> -CartWheels=4`, with `-NoCart` for a save that doesn't own it |
 | The shopping cart's fourth wheel: the race starts right before it | `/Game/Maps/SaltRush -RaceTest=1 -RacePlayer=steady -RaceCartWheel` |
-| Every car's garage and driver page, and what the page says when a car is yours, too expensive or coming soon | `-MenuTest=newcars` |
+| Every car's garage and driver page, and what the page says when a car is yours, for sale or too expensive | `-MenuTest=newcars` |
 | The result takes no press in its first 0.95 seconds, and the pause page leads to the controls and back with a gamepad, the keyboard and the mouse | `/Game/Maps/Coast -MenuTest=presses -MenuTag=name` |
 | The tip after a lost round to finish one weapon first: only when it's true, once, and again when F1 asks for it | `/Game/Maps/Coast -MenuTest=finishtip -MenuTag=name`, with an empty `-ProfileDir=` |
 | The F1 menu: the old list, every group and page clicked with the mouse, and the search with real keys | `/Game/Maps/Coast -MenuTest=f1 -MenuTag=name` |
