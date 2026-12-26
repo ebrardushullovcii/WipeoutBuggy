@@ -601,6 +601,8 @@ public:
 	/** What moving and drawing everyone cost in the last frame, for the speed test. */
 	double MoveMs = 0, DrawMs = 0;
 	int32 Alive() const { return AliveCount + Births.Num() + Fresh.Pending(); }
+	/** The crowd's own seeded dice, for whatever decides something in play. Looks and sound use FMath's. */
+	FRandomStream& Luck() { return Dice; }
 	/** Later groups wait on the ship while this many are alive. From the F1 menu, and 0 there means the number in rules.csv. */
 	static int32 MostAtOnce();
 	inline static int32 MostHere = 0;

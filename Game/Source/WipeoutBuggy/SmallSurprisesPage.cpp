@@ -66,7 +66,7 @@ namespace SmallSurprisesPage
 		Line(P, TEXT("Gull Heist: they fly"), TEXT("m/s"), "GullSpeed", 1, 5, 60, 0);
 		Line(P, TEXT("Gull Heist: time to ram the nest"), TEXT("s"), "GullSeconds", 1, 5, 90, 0);
 		Line(P, TEXT("Gull Heist: the nest gives back"), TEXT("times"), "GullBack", 0.25, 0, 10, 2);
-		Line(P, TEXT("Gull Heist: without ramming it"), TEXT("times"), "GullKeep", 0.05, 0, 2, 2);
+		Line(P, TEXT("Gull Heist: never rammed, the gulls keep"), TEXT("share"), "GullKeep", 0.05, 0, 1, 2);
 
 		Line(P, TEXT("Mirage: surfers see it from"), TEXT("m"), "MirageMetres", 2, 10, 100, 0);
 		Line(P, TEXT("Mirage: so many run to it"), TEXT(""), "MirageCount", 1, 1, 80, 0);

@@ -193,7 +193,7 @@ public:
 		// The wind comes from somewhere with room, and they come past the car. Whoever is far away would miss it.
 		const FVector C = Car->GetActorLocation();
 		const FVector2f Middle = Flat(C);
-		const float Base = FMath::FRandRange(0.f, 360.f);
+		const float Base = Luck(Game).FRandRange(0.f, 360.f);
 		const int32 Count = FMath::Clamp(FMath::RoundToInt(Num(TEXT("DerbyCount"))), 1, 120);
 		Age = 0.f; Bumped = 0;
 		Rested.Reset(); Balls.Reset();
@@ -214,7 +214,7 @@ public:
 			for (int32 Try = 0; Try < 30 && !bFound; ++Try)
 			{
 				// The golden one starts near the middle, so it can be seen in the crowd and reached.
-				const FVector2f P = Middle - Wind * FMath::FRandRange(6500.f, 11000.f) + Side * (B.bGold ? FMath::FRandRange(-2000.f, 2000.f) : FMath::FRandRange(-7500.f, 7500.f));
+				const FVector2f P = Middle - Wind * Luck(Game).FRandRange(6500.f, 11000.f) + Side * (B.bGold ? Luck(Game).FRandRange(-2000.f, 2000.f) : Luck(Game).FRandRange(-7500.f, 7500.f));
 				if (!CanRoll(Game, P)) continue;
 				const float R = Radius(B);
 				const FVector Ground = Put(Game, P, 6000.f);
@@ -223,8 +223,8 @@ public:
 				bFound = true;
 			}
 			if (!bFound) continue;
-			B.Speed = Num(TEXT("DerbySpeed")) * 100.f * (B.bGold ? 1.08f : FMath::FRandRange(0.8f, 1.2f));
-			B.Sway = FMath::FRandRange(0.f, 100.f);
+			B.Speed = Num(TEXT("DerbySpeed")) * 100.f * (B.bGold ? 1.08f : Luck(Game).FRandRange(0.8f, 1.2f));
+			B.Sway = Luck(Game).FRandRange(0.f, 100.f);
 			B.Vel = Raise(Wind * B.Speed, 0.);
 			B.Yaw = (float)B.Vel.Rotation().Yaw;
 			if (B.bGold) B.Body.Set({ "GoldenTumbleweed", "ChestInside" }, "DashLoop"); else B.Body.Set({ "Tumbleweed", "Gopher", Number(i % Numbers) }, "DashLoop");
@@ -309,7 +309,7 @@ private:
 		{
 			B.Pos.Z = FMath::FInterpTo(B.Pos.Z, (double)(B.Floor + High), Dt, 25.f);
 			// Little hops, because a ball of twigs never rolls flat.
-			B.Vel.Z = B.Vel.Z < -250. ? B.Vel.Z * -0.45 : FMath::FRand() < Dt * 1.5f ? 260. : FMath::Max(B.Vel.Z, 0.);
+			B.Vel.Z = B.Vel.Z < -250. ? B.Vel.Z * -0.45 : Luck(Game).FRand() < Dt * 1.5f ? 260. : FMath::Max(B.Vel.Z, 0.);
 		}
 		const float Now = (float)B.Vel.Size2D();
 		if (Now > 60.f) B.Yaw += FMath::Clamp(FMath::FindDeltaAngleDegrees(B.Yaw, (float)B.Vel.Rotation().Yaw), -400.f * Dt, 400.f * Dt);
