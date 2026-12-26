@@ -158,10 +158,10 @@ namespace
 	const FLinearColor Shadow(0, 0, 0, .42f);
 	/** "Top speed 62 to 67 km/h" reads as "top speed..." after "Next: ". */
 	FString Small(const FString& S) { return S.IsEmpty() ? S : S.Left(1).ToLower() + S.Mid(1); }
-	void Fitted(const FPainter& P, const FString& S, FVector2f At, float Room, EFont Face, float Px, const FLinearColor& C, EAlign Align = EAlign::Left)
+	void Fitted(const FPainter& P, const FString& S, FVector2f At, float Room, EFont Face, float Px, const FLinearColor& C, EAlign Align = EAlign::Left, int32 Outline = 0)
 	{
 		const float K = FMath::Min(1.f, Room / FMath::Max(Measure(S, Font(Face, Px)).X, 1.f));
-		P.Text(S, At + FVector2f(0, Px * (1.f - K) * .7f), Face, Px * K, C, Align);
+		P.Text(S, At + FVector2f(0, Px * (1.f - K) * .7f), Face, Px * K, C, Align, Outline);
 	}
 	/** One line, or two of about the same length, so no single word is left over. Letters only shrink when two lines aren't enough. */
 	void OneOrTwoLines(const FPainter& P, const FString& S, FVector2f At, float Room, EFont Face, float Px, const FLinearColor& C)
@@ -839,7 +839,7 @@ void SMenuScreens::GaragePage(FPainter& P)
 		P.Text(K.Title, { W * .5f, 104 }, EFont::Sign, Px, Mustard, EAlign::Center, 6, 5);
 		const FCarWords Details = WordsOfCar(K.Name);
 		if (!Details.Trick.IsEmpty()) P.Text(TEXT("Trick: ") + Details.Trick, { W * .5f, 192 }, EFont::ExtraBold, 30, Cream, EAlign::Center, 4);
-		if (!Details.Ground.IsEmpty()) Fitted(P, Details.Ground, { W * .5f, 234 }, Room, EFont::ExtraBold, 26, Mustard, EAlign::Center);
+		if (!Details.Ground.IsEmpty()) Fitted(P, Details.Ground, { W * .5f, 234 }, Room, EFont::ExtraBold, 26, Mustard, EAlign::Center, 4); // outlined like the line above, because the sky behind it is light
 	}
 	for (const FPartCard& C : PartCards)
 	{

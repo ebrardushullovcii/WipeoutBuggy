@@ -1,5 +1,6 @@
 // The page of the F1 menu for the newer enemies: the rubber surfer, the leader, the chain and the tough ones. The ten with a job of their own add theirs in SpecialsPage.cpp.
 #include "Crowd.h"
+#include "CrowdClothes.h"
 #include "GameData.h"
 #include "NewerEnemies.h"
 #include "RoundController.h"
@@ -50,6 +51,7 @@ namespace EnemiesPage
 			FNewerEnemies::ArmorShare = FMath::IsNearlyEqual(float(V / 100.0), FGameData::Get().Rule("ArmorLeast"), 0.001f) ? -1.f : float(V / 100.0);
 		}).Starts(FGameData::Get().Rule("ArmorLeast") * 100.0);
 		P.Switch(TEXT("Kitchen armor comes off when washed or carried away (Heavy duty, Repo men, Mom tidies up)"), "ArmorWashOff", [] { return FEnemyDress::bWashOff; }, [](bool b) { FEnemyDress::bWashOff = b; });
+		P.Switch(TEXT("Surfers dress for the map (Redwater and the Dam; off: the coast's clothes)"), "CrowdClothes", [] { return FCrowdClothes::bOn; }, [](bool b) { FCrowdClothes::Set(b); });
 		P.Switch(TEXT("Tough surfers wear their gear"), "ToughGear", [] { return FEnemyDress::bGear; }, [](bool b) { FEnemyDress::bGear = b; });
 	}, [](UWorld* W) { return Round(W) != nullptr && FNewerEnemies::Get() != nullptr; });
 }

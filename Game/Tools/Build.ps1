@@ -77,6 +77,10 @@ if ($Package) {
     if (-not $level -and -not (Get-ChildItem $here -Recurse -Filter *.uasset | Select-Object -First 1)) { continue }
     if ($listed -notmatch "/Content/$([regex]::Escape($what))$(if ($level) { '\.umap' } else { '/' })") { throw "$what did not get into the package, although it's in DefaultGame.ini." }
   }
+  # Every table of data\ has to be in the package, whole: the packed game reads only that copy, and a table that is missing there shows up as an empty screen much later.
+  $packedData = Join-Path $new 'Windows\WipeoutBuggy\Content\Data'
+  $lostTables = @(Get-ChildItem (Join-Path $Game '..\data\*.csv') | Where-Object { $there = Join-Path $packedData $_.Name; -not (Test-Path $there) -or (Get-Item $there).Length -ne $_.Length } | ForEach-Object { $_.Name })
+  if ($lostTables) { throw "These tables did not get into the package, or not whole: $($lostTables -join ', ')." }
   # What the game needs on a computer that has never seen Unreal or Visual Studio.
   Add-Runtime $runtime (Join-Path $new 'Windows')
   if ($installer -and -not (Test-Path (Join-Path $new 'Windows\Engine\Extras\Redist\en-us\vc_redist.x64.exe'))) { throw "Microsoft's installer (vc_redist.x64.exe) did not get into the package." }

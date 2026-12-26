@@ -157,7 +157,9 @@ public:
 	static inline float MoreSurfers = 1.f, TougherSurfers = 1.f, TougherBosses = 1.f, TowerPower = 1.f;
 	/** F1: a harder end to try, in place of the difficulty's own numbers. 0: the difficulty's own. */
 	static inline float LateHealthTry = 0.f; static inline int32 LateFromTry = 0;
-	/** The difficulty's harder end, put into a list of waves: health times LateHealth from wave LateFromWave on. */
+	/** So many waves lead up to it, each by the same share, or surfers would take four times as much from one wave to the next. 1 is all at once. */
+	static inline int32 LateOver = 4;
+	/** The difficulty's harder end, put into a list of waves: health times LateHealth from wave LateFromWave on, and a growing part of it in the waves right before. */
 	void HarderEnd(TArray<FWaveInfo>& List) const;
 	/** However many surfers stand at the tank, a full one lasts at least this many seconds, so there's time to come and help. Bosses aren't held back. Below 0 it's TankLastsAtLeast in rules.csv, and 0 is no limit. */
 	static inline float TankLastsFor = -1.f;
