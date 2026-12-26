@@ -333,8 +333,13 @@ bool ALootField::CanThrow(int32 Sign) const
 {
 	if (!Round || !Signs.IsValidIndex(Sign) || ThrowsLeft() <= 0) return false;
 	// A chest never ends up empty: somebody else hangs beside it, or something can take its place.
-	const FName Goes = Signs[Sign].Name;
-	return Signs.Num() > 1 || Round->Arms()->Load.Possible(MostWeapons()).ContainsByPredicate([Goes](const FOffer& O) { return O.Name != Goes; });
+	if (Signs.Num() > 1)
+	{
+		if (!bOpenGold || Signs[Sign].Rarity == 0) return true;
+		for (int32 i = 0; i < Signs.Num(); ++i) if (i != Sign && Signs[i].Rarity > 0) return true;
+	}
+	const TArray<FName> Here = NamesOf(Signs);
+	return Round->Arms()->Load.Possible(MostWeapons()).ContainsByPredicate([&Here](const FOffer& O) { return !Here.Contains(O.Name); });
 }
 
 bool ALootField::ThrowOut(int32 Sign)

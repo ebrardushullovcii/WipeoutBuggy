@@ -14,6 +14,8 @@ public:
 	void Paint(Sign::FPainter& P, ARoundGame& Round, Sign::FSpots& Spots, float W, float H, double Now, float Dt);
 	/** Returns true when the key was used. */
 	bool Press(const FKey& Key, ARoundGame& Round, Sign::FSpots& Spots);
+	/** The next card that's chosen goes out instead of coming along. */
+	bool IsThrowing() const { return bThrowing; }
 	/** The signs or the question about a merge are up, so a click has to hit one of them. */
 	bool IsChoosing() const { return Step == EStep::Signs || Step == EStep::Ask; }
 	/** Mouse, Enter and gamepad A. */
