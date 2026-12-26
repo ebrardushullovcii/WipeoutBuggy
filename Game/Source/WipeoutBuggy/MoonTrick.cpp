@@ -45,13 +45,19 @@ public:
 		ABuggyPawn* C = Buggy();
 		if (!C) return;
 		// Right onto the hole, so it flies the way it always does.
-		if (TActorIterator<AGeyser> It(Home->GetWorld()); It) C->PlaceAt(It->GetActorLocation(), It->Launch, 0.f);
+		if (TActorIterator<AGeyser> It(Home->GetWorld()); It)
+		{
+			C->PlaceAt(It->GetActorLocation(), It->Launch, 0.f);
+			TestHole = It->GetActorLocation();
+			bTestFlight = true;
+		}
 	}
 
 	virtual void NewRound() override
 	{
 		if (GroupId) Crowd().StopAttracting(GroupId);
-		CowAt = Now() + 25.; Mice.Reset(); Corn.Reset();
+		CowAt = Now() + 25.; CowTurn = CornTurn = 0; CowMemo = FPropMemo();
+		Mice.Reset(); Corn.Reset(); bMiceFound = bTestFlight = bEarnFloaters = false;
 		Floating.Reset(); Falling.Reset(); GroupId = 0; BossId = INDEX_NONE; BossPart = 0; Far = 0.f; EdgeRest = 0.f;
 	}
 
@@ -69,7 +75,6 @@ public:
 		if (C) Edge(*C, P, Dt);
 		PullLever(Dt);
 		WatchBoss();
-		CountFloaters();
 		for (auto It = Falling.CreateIterator(); It; ++It) if (Now() > It->Value) It.RemoveCurrent();
 	}
 
@@ -128,6 +133,8 @@ public:
 
 	virtual void EventBegins() override
 	{
+		// The game also starts WHY during the boss fight, inside Step after the menu request was sampled.
+		bEarnFloaters = !Home->EventByHand();
 		if (GroupId) Crowd().StopAttracting(GroupId);
 		GroupId = 0;
 		Floating.Reset(); Falling.Reset();
@@ -164,10 +171,10 @@ public:
 		// LOW, HIGH and WHY. The lamp of the setting it's on is lit, on the rim of the dial.
 		const EMapEvent Stage = Home->Clock.Stage;
 		const int32 Is = Stage == EMapEvent::Now ? 2 : Stage == EMapEvent::Soon ? 1 : 0;
-		const bool bDial = IsValid(Arm);
+		const bool bDial = IsValid(Arm) && Arm->GetInstanceCount() == 1;
 		// The three lamps with their faces are one model, in the space of the lever's arm. The one that counts gets its lit twin over it.
 		static const FName LampsLit[] = { "Lever_lit_low", "Lever_lit_high", "Lever_lit_why" };
-		if (bDial && Shows("Lever_lamps") && Shows(LampsLit[Is]))
+		if (bDial && Shows("Lever_lamps") && Shows(LampsLit[0]) && Shows(LampsLit[1]) && Shows(LampsLit[2]))
 		{
 			const float Blinks = Is == 0 ? 0.f : .15f + .15f * FMath::Sin((float)Now() * (Is == 2 ? 14.f : 7.f));
 			Art().Put("Lever_lamps", ArmRest);
@@ -206,6 +213,7 @@ private:
 		using namespace MoonTrick;
 		EdgeRest -= Dt;
 		const FMapZone* Z = FMapTables::Zone(FName(Moon), "Edge");
+		if (bTestFlight && C.GetState().GroundedWheels > 0 && FVector::DistSquared2D(P, TestHole) > FMath::Square(1000.)) bTestFlight = false;
 		if (!Z || EdgeRest > 0.f || !C.IsFree()) return;
 		const FVector2f Mid = (Z->At + Z->To) * .5f, Half = (Z->To - Z->At).GetAbs() * .5f, D = FVector2f(P.X, P.Y) - Mid;
 		const float Over = FMath::Sqrt(FMath::Square(D.X / Half.X) + FMath::Square(D.Y / Half.Y));
@@ -222,7 +230,7 @@ private:
 			C.Shift(FVector(To.X, To.Y, High(To) + Above) - P);
 			Round().Fx()->Foam(FVector(To.X, To.Y, High(To) + Above), 1.f);
 			Round().Noise2D("BoardAway");
-			FTankHats::Add("RoundTheMoon");
+			if (!bTestFlight && CanEarn()) FTankHats::Add("RoundTheMoon");
 			return;
 		}
 #endif
@@ -233,11 +241,17 @@ private:
 		Round().Noise("CastleBoing", P);
 	}
 
-	/** For the tinfoil hat: whoever is beaten while they float. */
-	void CountFloaters()
+	bool CanEarn() const
 	{
-		if (Floating.IsEmpty() || !IsEventOn()) return;
-		for (const FSurfer& S : Crowd().Surfers) if (S.bDead && Floating.Remove(S.Id)) FTankHats::Add("Floaters");
+		return !Round().bQuiet && !Round().IsOver() && (FTankHats::bAlways || (Round().HasSetup() && Buggy() && !Buggy()->bAutoDrive));
+	}
+
+	/** Count actual defeats before the pose changes. A surfer who went home or stopped floating earns nothing. */
+	virtual void Beaten(const FSurfer& S) override
+	{
+		if (!CanEarn() || Round().GetPhase() != ERoundPhase::Fighting) return;
+		if (S.Info->Name == "SurferKing") FTankHats::Best("Boss", 1);
+		if (bEarnFloaters && IsEventOn() && S.Mood == ESurferMood::Held && Floating.Remove(S.Id)) FTankHats::Add("Floaters");
 	}
 
 	/** The cow jumps over the moon, from one side to the other, each time from somewhere else. */
@@ -263,8 +277,9 @@ private:
 		using namespace MoonTrick;
 		const ABuggyPawn* C = Buggy();
 		if (!C || !Shows("MoonMouse")) return;
-		if (Mice.IsEmpty())
+		if (!bMiceFound)
 		{
+			bMiceFound = true;
 			for (const FMapZone* Z : FMapTables::Zones(FName(Moon), "MouseHole"))
 			{
 				FMouse& M = Mice.AddDefaulted_GetRef();
@@ -297,7 +312,11 @@ private:
 		const double Clock = Now();
 		const float Down = CornFrom / CornFall, Lives = Down + CornHop + CornRests;
 		while (Corn.Num() > CornMany) Corn.Pop();
-		while (Corn.Num() < CornMany) DropCorn(Corn.AddDefaulted_GetRef(), P, Clock - Lives * Corn.Num() / CornMany);
+		while (Corn.Num() < CornMany)
+		{
+			const double Since = Clock - Lives * Corn.Num() / CornMany;
+			DropCorn(Corn.AddDefaulted_GetRef(), P, Since);
+		}
 		for (FCorn& K : Corn)
 		{
 			float T = float(Clock - K.Since);
@@ -335,7 +354,7 @@ private:
 			}
 			if (Arm) { Arm->SetMobility(EComponentMobility::Movable); Arm->SetCastShadow(false); }  // shadows of moving things cost the most
 		}
-		if (!IsValid(Arm)) return;
+		if (!IsValid(Arm) || Arm->GetInstanceCount() != 1) return;
 		const EMapEvent Stage = Home->Clock.Stage;
 		const float Shaky = Stage == EMapEvent::Soon ? 3.f * FMath::Sin((float)Now() * 11.f) : 0.f;
 		ArmAngle = FMath::FInterpTo(ArmAngle, Settings[Stage == EMapEvent::Now ? 2 : Stage == EMapEvent::Soon ? 1 : 0], Dt, Stage == EMapEvent::Now ? 9.f : 2.5f);
@@ -366,6 +385,8 @@ private:
 		bool bGone = false, bBack = false;
 	};
 	TArray<FMouse> Mice;
+	bool bMiceFound = false, bTestFlight = false, bEarnFloaters = false;
+	FVector TestHole = FVector::ZeroVector;
 	struct FCorn
 	{
 		/** Where it comes down. */

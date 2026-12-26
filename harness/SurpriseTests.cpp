@@ -5,6 +5,7 @@
 #include "Stage.h"
 #include "Arsenal.h"
 #include "Crowd.h"
+#include "Dom/JsonObject.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameData.h"
@@ -227,11 +228,21 @@ namespace
 		FRoundHere H = Open("Coast", 12, 5);
 		if (!H.R || !H.S) return;
 		H.Step(3.f);
+		// The king can fall many waves before the end. Reloading his wave must neither lose nor multiply its credit.
+		FTankHats::Add("RoundTheMoon", 4); FTankHats::Add("Floaters", 6); FTankHats::Best("Boss", 1);
+		const TSharedRef<FJsonObject> Saved = MakeShared<FJsonObject>();
+		H.S->Hats.Save(*Saved);
+		H.S->Hats.Reset();
+		H.S->Hats.Load(*Saved);
+		FTankHats::Add("Floaters", 2);
+		H.S->Hats.Load(*Saved);
+		Expect(FTankHats::More.FindRef("RoundTheMoon") == 4 && FTankHats::More.FindRef("Floaters") == 6 && FTankHats::More.FindRef("Boss") == 1, "two loads must restore the same moon hat progress");
 		FTankHats::Bumped = 7; FTankHats::Queued = 9;
 		H.S->Hats.Bounce();
 		H.Step(2.f);
 		H.R->Restart();
 		H.Step(0.1f); // the surprises notice the new round in its first step
+		Expect(FTankHats::More.IsEmpty(), "a new round cannot inherit the moon hats counts");
 		Expect(!FTankHats::Bumped && !FTankHats::Queued, "a new round counts tumbleweeds and queuers from zero");
 		H.R->SkipTo(12); H.R->StartWave(); H.Step(2.f);
 		H.R->Lose(false);
