@@ -106,6 +106,7 @@ void AMenuTest::Fill()
 	if (Name == TEXT("clothes")) { FillClothes(); return; }
 	if (Name == TEXT("icecube")) { FillIceCube(); return; }
 	if (Name == TEXT("f1")) { FillTune(); return; }
+	if (Name == TEXT("mappage")) { FillMapPage(); return; }
 	if (Name == TEXT("drivers"))
 	{
 		const auto Mine = [this](FName Who) { return TFunction<bool()>([this, Who] { return Me().Owns("Driver", Who); }); };

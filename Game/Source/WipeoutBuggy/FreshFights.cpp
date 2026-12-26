@@ -8,6 +8,7 @@
 #include "Engine/StaticMesh.h"
 #include "FxField.h"
 #include "GameData.h"
+#include "MapTrick.h"
 #include "MergedTowers.h"
 #include "RoundGame.h"
 #include "ShoreKit.h"
@@ -450,6 +451,7 @@ bool FFreshBosses::Hen(FSurfer& S, FMind& M, float Dt)
 		if (Frame(M, 37.f))
 		{
 			Round->Noise("BrendaFlap", S.Pos);
+			if (FMapTrick* Is = FMapTrick::Get()) Is->Flatten(S.Flat() + F * 300.f, S.Flat() + F * Reach, 700.f);
 			for (FSurfer* O : Crowd->Gather(S.Flat() + F * Reach * .5f, Reach * .5f))
 				if (!O->Info->bBoss && !Crowd->InAir(*O) && O->Mood != ESurferMood::Fly) Crowd->KnockDown(*O, FVector(F.X * 1100.f, F.Y * 1100.f, 420.f));
 		}
