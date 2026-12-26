@@ -71,6 +71,30 @@ One row in `data/map_events.csv` for each. The storm tide and The Drop are the f
 
 It ends early when its wave is over. In a round that is picked up later, what it left behind is there: the combine's two lanes, for example.
 
+### What a save keeps of it
+
+A round that is saved in the middle of an event comes back in the middle of it, from an F3 moment as well as from somebody's problem report. Continue's own save is made between two waves, when no event runs, and keeps what the event left.
+
+| Map | What comes back |
+|---|---|
+| Ship | The lean, and the ice cube where it was with its speed and bumps, also in the middle of its fall. Afterwards the wet deck |
+| Corn | The combine on its way with everything behind it mown, everybody in a bale, the car's own bale, and in which wave the critics were called |
+| Airport | Flight 9 on the runway or at its gate with its queue, every suitcase in the air or on the ground, and which belts run backwards. The suitcases also lie there after the wave |
+| Moon | Who floats and since when, who still falls, and how far the boss's fight has come, so WHY doesn't start again for health that is long gone |
+| Ski valley | The snowman's head with its size, laps and rams, its groove, everybody who sticks to it, which slopes are empty until when, and who lies under the snow |
+
+Every map also keeps its own dice, so a round that is picked up rolls on as it would have.
+
+**How a map does it.** `FMapTrick::Keep(FMapKeep& K)` names each thing once, and the same list writes the save and reads it (`MapKeep.h`). A save without a name leaves that thing as `NewRound()` set it, so older saves load. Numbers get borders, because a moment can come from anybody. Three rules:
+
+- **Somebody in the crowd goes through `K.Who()`.** A loaded moment gives everybody a new number, and nobody is held. So `Restored()` takes hold of them again.
+- **A time on the round's clock is kept as seconds from now.** The clock starts somewhere else after loading.
+- **`Restored()` puts the rest in order:** what only exists while the event runs goes away when it doesn't (`IsEventOn()`), and what follows from the kept things is worked out again, like the mown corn behind the combine.
+
+`EventResumes()` is called instead of `EventBegins()` when a round is picked up in the middle of the event. It sets up what the event needs without starting it over, and without its sound.
+
+An event from a report is practice like the rest of that round (`Round.FromMoment()`): it pays nothing and wins no hat, and it never touches the player's own waiting round. An event that was called from F1 stays one after loading.
+
 ## The five tricks
 
 **The first line of every page is "Start the big event now".** All numbers are live and can be reset. Starting one of these five events by hand gives its XP and chests in the current round, so you see all of it. Tank-hat progress belongs to the events that start in play. The separate controls for giving or taking away a hat still work.
@@ -164,6 +188,7 @@ It ends early when its wave is over. In a round that is picked up later, what it
 
 - **A number:** a row in `map_tricks.csv`, an `FMapValue` in the map's file, and its name in the list at the end of that file. That also makes its F1 line.
 - **Another map:** a new file with a class made from `FMapTrick` and an `FMapTrickMaker` with the level's name.
+- **Something new that moves or is counted:** also a line in the map's `Keep()`, or a loaded round starts without it. "What a save keeps of it" above has the rules.
 - **A model:** a line in the map's own list. [map-pieces.md](map-pieces.md) says how.
 
 ## What was checked
@@ -174,8 +199,10 @@ It ends early when its wave is over. In a round that is picked up later, what it
 - **Today's maps drive exactly as before.** The game's own `BuggySim.cpp`, with and without the patch, drove the same 200 random drives of 40 seconds in the test world from PR 165. Every number came out the same, down to the last bit.
 - **The new forces work in that test world:** a belt at 5 m/s takes a parked car along at 5 m/s, driving with it is 5 m/s faster and against it 5 m/s slower. At WHY the car rises to 7.8 m and can be steered. With the moon's gravity the longest jump grows from 58 to 114 m, with 3 bad landings in 273 jumps, the same as with normal gravity.
 - **The belts match the airport's own crowd test:** a press catches 82% of the surfers, takes them 24 m back and costs everybody 11.8 seconds on average.
+- **A save in the middle of each event** (26 December): the harness plays into the event on all five maps, takes a moment, plays on, loads it and compares everything the map keeps. It's back as it was, whoever was held is held again (213 floating on the moon, 6 on the snowman's head, 1 in a bale), and the event runs on. The same moment without the map's part still loads. After the wave, Continue brings back the plane at its gate with its suitcases, the wet deck and the groove.
 - **Not checked:** everything you can see, hear or feel, how fast it runs with thousands of surfers, and whether it's fun.
 
 ## Not built yet
 
+- A save doesn't keep the corn that the car or Big Brenda flattened, or the lanes through it. A round that is picked up starts with the field standing, apart from what the combine mowed. The ship's sliding things, the animals and the other decoration start anew as well
 - A real model for the plane. It's made of plain shapes

@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "CropCircle.h"
+#include "MapKeep.h"
 #include "PropArt.h"
 
 class ARoundGame;
@@ -38,6 +39,8 @@ public:
 	/** The best score of this round, for the farm's sign. */
 	int32 BestToday() const { return bHere && bCalled ? Loop.Score : Best; }
 	bool AreHere() const { return bHere; }
+	/** For the round's save: in which wave they were called, so a round that is picked up in it can't call and pay them twice, and the best score for the farm's sign. */
+	void Keep(FMapKeep& K) { K(TEXT("criticsSeen"), Seen, INDEX_NONE, 100000); K(TEXT("criticsBest"), Best, 0, 10); }
 
 private:
 	struct FGuest { int32 Id = 0; float Starts = 0.f, Size = 1.f; FVector From = FVector::ZeroVector; bool bUp = false; };
