@@ -5,7 +5,7 @@
 Every map has a list of its own, Tools/pieces/<Map>.py, and gets sets of its own: a picture of movements, a .json and a folder in the game that no other map shares.
 So a new model on one map never bakes or imports anything of another one. See docs/map-pieces.md.
 """
-import json, os, shutil, sys
+import glob, json, os, shutil, sys
 import numpy as np
 import bake_props as B
 import map_pieces
@@ -27,6 +27,7 @@ def bake_set(art, cache, name, set_, sheet, list_):
             pieces[piece] = dict(mesh=f'/Game/Art/Pieces/{set_}/{piece}.{piece}', shadow=bool(spec.get('shadow', 1)), first=spec.get('first') or next((c for c in clips if B.LOOPS.search(c)), next(iter(clips))), clips=clips, spots=places)
             if pieces[piece]['first'] not in clips: raise SystemExit(f'{piece} has no clip {pieces[piece]["first"]}, only {list(clips)}')
             print(f'{piece:22} {sum(sum(len(t) for t in p["tris"]) for p in prims.values()):6} triangles {m.shape[1]:3} bones {size:5.1f} m  {" ".join(f"{k}:{v[1]}{"~" if v[3] else ""}" for k, v in clips.items())}  {"/".join(prims)}')
+        for icon in glob.glob(os.path.join(art, os.path.dirname(file), 'icons', '*.png')): os.makedirs(os.path.join(out, 'icons'), exist_ok=True); shutil.copy(icon, os.path.join(out, 'icons'))
         B.materials(g, used, os.path.join(out, 'pictures'), pictures, notes)
     where, moves, _ = B.pack(frames, {})
     for piece, prims in shapes.items():

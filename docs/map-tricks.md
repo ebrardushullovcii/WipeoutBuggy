@@ -15,6 +15,7 @@
 | `MapEventClock.h` | When a big event is seen coming, runs and is over. Only arithmetic, no engine |
 | `MapTables.h`, `.cpp` | Reads the three tables below, and makes F1 lines out of them |
 | `ShipTrick.cpp`, `CornTrick.cpp`, `AirportTrick.cpp`, `MoonTrick.cpp`, `SkiTrick.cpp` | One map each, with its F1 page at the end |
+| `AirportAnimals.h`, `.cpp` | The airport's pigeons and moles |
 | `CornField.h`, `.cpp`, `CornLanes.h` | Corn that stands or lies flat, and the ways surfers take through it. A race can use it without a round |
 | `data/map_tricks.csv` | Every number, with its line in the F1 menu |
 | `data/map_zones.csv` | The places on each map |
@@ -92,6 +93,9 @@ It ends early when its wave is over. In a round that is picked up later, what it
 - **Belts carry everybody to the tank.** Drive over a button and that belt runs backward for 10 seconds. Surfers sit down and ride back. Then the button rests for 40 seconds. Surfers off the road never fight a belt: if their way leads against it, they turn straight to the tank.
 - **Flight 9,** wave 11: a plane lands on the runway, stops across the road and stays. Surfers queue at it for a while, and suitcases fall out. With `ground-airport-flight9.bin.gz` from PR 168 surfers walk around it from then on. You can drive up on it from every side once its solid shape from PR 168 is imported (`Flight_9_Solid`, and `Flight_9_float` to look at). Until then it is made of plain slabs, and a car can get stuck on their open sides.
 
+- **Pigeons with neck pillows and moles on a coffee break,** five flocks of five and 14 hills. They only are there to look at: nobody bumps into them, and where you build they stay away. When the car comes within 20 m the pigeons fly up and land again nearby, and the moles duck. Beyond 170 m they neither move nor get drawn.
+- **Three hats for the tank:** the captain's cap for 12 burst suitcases of Flight 9, the windsock for 40 startled pigeons, and the control tower for 150 surfers sent back on the belts. Each surfer counts once in a round.
+
 ### Moon
 
 - **40% gravity in the air** for the car, normal gravity on the ground, so driving there stays the same. Flips only start on jumps of 4 seconds or longer, and the camera goes back.
@@ -124,6 +128,7 @@ It ends early when its wave is over. In a round that is picked up later, what it
 | `Belt` | On road `Road`, from `FromM` to `ToM` metres after its start |
 | `BeltButton` | Belongs to the belt with the same `Label` |
 | `Runway`, `PlaneStop` | Where the plane lands and where it stops |
+| `Pigeons`, `MoleHill` | Where a flock walks about, as wide as `Width`, and where a mole looks out |
 | `Slope` | From the crack at the top to the foot, with its width |
 | `Ice` | The rink, along its middle |
 | `SnowHead`, `SnowRing` | Where the snowman stands, and the middle of the head's round with its radius in `Width` |
