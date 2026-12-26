@@ -1,9 +1,16 @@
 #include "PutBack.h"
+#include "CarModels.h"
+#include "Components/PrimitiveComponent.h"
+#include "CreekGuards.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
+#include "MapGuards.h"
+#include "TankGuards.h"
+#include "TownGuards.h"
 #include "TuneMenu.h"
 #include "TunePanel.h"
 
-bool PutBack::Floor(const UWorld& World, const FVector& Where, float Deep, float CarHigh, const FCollisionQueryParams& Q, FVector& Point, FVector& Up)
+bool PutBack::Floor(const UWorld& World, const FVector& Where, float Deep, float CarHigh, const FCollisionQueryParams& Q, FVector& Point, FVector& Up, int32* QueriesLeft)
 {
 	// Every floor on the way down. The game's ground stops a ray only from above, so the next ray can start just below the last floor.
 	struct FOne { FVector Point, Up; };
@@ -13,6 +20,11 @@ bool PutBack::Floor(const UWorld& World, const FVector& Where, float Deep, float
 	FVector From = Where + FVector(0, 0, 250);
 	for (int32 Try = 0; Try < 8 && Num < 6 && From.Z > End.Z + 1.; ++Try)
 	{
+		if (QueriesLeft)
+		{
+			if (*QueriesLeft <= 0) return false; // never choose between floors on an incomplete trace
+			--*QueriesLeft;
+		}
 		FHitResult Hit;
 		if (!World.LineTraceSingleByChannel(Hit, From, End, ECC_Vehicle, Q)) break;
 		if (Hit.bStartPenetrating) { From.Z -= 50.; continue; } // inside a solid block: look again farther down
@@ -30,6 +42,109 @@ bool PutBack::Floor(const UWorld& World, const FVector& Where, float Deep, float
 	Point = Floors[Best].Point;
 	Up = Floors[Best].Up;
 	return true;
+}
+
+#if !defined(WB_HARNESS)
+namespace
+{
+	// Like the trap test, check physics-only walls directly. Limit the lookup to the four guard classes.
+	template<class T>
+	void GuardWalls(const UWorld& World, TArray<const UPrimitiveComponent*>& Walls)
+	{
+		for (TActorIterator<T> It(&World); It; ++It)
+			for (UActorComponent* Part : It->GetComponents())
+				if (const UPrimitiveComponent* C = Cast<UPrimitiveComponent>(Part))
+					if (C->GetCollisionEnabled() == ECollisionEnabled::PhysicsOnly && C->GetCollisionResponseToChannel(ECC_Vehicle) == ECR_Block) Walls.Add(C);
+	}
+}
+#endif
+
+PutBack::FSearch::FSearch(const UWorld& InWorld, const FCarModel& InCar, const FCollisionQueryParams& Params)
+	: World(InWorld), Car(InCar), Q(Params)
+{
+#if !defined(WB_HARNESS)
+	GuardWalls<AMapGuards>(World, Walls);
+	GuardWalls<ATownGuards>(World, Walls);
+	GuardWalls<ACreekGuards>(World, Walls);
+	GuardWalls<ATankGuards>(World, Walls);
+#endif
+}
+
+PutBack::ERoom PutBack::FSearch::Find(FVector& Where, const FVector& Heading, float Metres, float Far, TFunctionRef<bool(const FVector&)> Good)
+{
+	const FVector Flat = Heading.GetSafeNormal2D(), Lift(0, 0, Car.HullHeight);
+	if (Flat.IsZero() || Left <= 0) return ERoom::Unsafe;
+	// Use PlaceAt's floor choice and cover the whole car above kerb height, including the roof.
+	const float Height = Car.HullHeight + Car.Roof.Z + Car.RoofSize.X;
+	constexpr float Kerb = 40.f;
+	const float Top = Height + 14.f;
+	const FVector Half(Car.Hull.X, Car.Hull.Y, (Top - Kerb) * .5);
+	const auto Clear = [&](const FVector& At, FVector& Ground, FVector& Up)
+	{
+		if (!Floor(World, At, 20000.f, Height, Q, Ground, Up, &Left)) return false;
+		if (Up.Z < .5 || FMath::Abs(Ground.Z + Car.HullHeight - At.Z) > 80. || !Good(Ground + Lift)) return false;
+		const FVector Mid = Ground + Up * ((Top + Kerb) * .5);
+		const FQuat Turn = FRotationMatrix::MakeFromZX(Up, Flat).ToQuat();
+		const FCollisionShape Box = FCollisionShape::MakeBox(Half);
+		if (Left <= 0) return false;
+		--Left;
+		if (World.OverlapBlockingTestByChannel(Mid, Turn, ECC_Vehicle, Box, Q)) return false;
+#if !defined(WB_HARNESS)
+		for (const UPrimitiveComponent* Wall : Walls)
+			if (Wall->Bounds.GetBox().ComputeSquaredDistanceToPoint(Mid) <= Half.SizeSquared())
+			{
+				if (Left <= 0) return false;
+				--Left;
+				if (Wall->OverlapComponent(Mid, Turn, Box)) return false;
+			}
+#endif
+		return true;
+	};
+	// A centre ray can stand on the last inch of a cliff. Check the wheels on the same plane before landing.
+	const auto Supported = [&](const FVector& Ground, const FVector& Up)
+	{
+		if (Up.Z <= .88) return false;
+		const FQuat Turn = FRotationMatrix::MakeFromZX(Up, Flat).ToQuat();
+		for (const FVector& Wheel : Car.Wheels)
+		{
+			if (Left <= 0) return false;
+			--Left;
+			const FVector Foot = Ground + Turn.RotateVector(FVector(Wheel.X, Wheel.Y, 0));
+			FHitResult Hit;
+			if (!World.LineTraceSingleByChannel(Hit, Foot + Up * 40., Foot - Up * 60., ECC_Vehicle, Q) || Hit.bStartPenetrating || Hit.ImpactNormal.Z < .5) return false;
+		}
+		return true;
+	};
+
+	FVector Start, Up;
+	if (!Clear(Where, Start, Up)) return ERoom::Unsafe;
+	const bool bSafe = Supported(Start, Up);
+	FVector Last = Start;
+	int32 AheadFree = 0;
+	while (AheadFree < Metres)
+	{
+		FVector Ground;
+		if (!Clear(Last + Flat * 100. + Lift, Ground, Up)) break;
+		Last = Ground;
+		++AheadFree;
+	}
+	if (bSafe && AheadFree >= Metres) return ERoom::Open;
+
+	// Each clear metre behind extends the same uninterrupted run. Never cross a blocked or missing metre.
+	Last = Start;
+	for (int32 Gone = 1; Gone <= Far && Left > 0; ++Gone)
+	{
+		FVector Ground;
+		const FVector At = Last - Flat * 100. + Lift;
+		if (!Clear(At, Ground, Up)) break;
+		Last = Ground;
+		if (Gone % 2 == 0 && Gone + AheadFree >= Metres && Supported(Ground, Up))
+		{
+			Where = At; // PlaceAt must repeat this exact floor query
+			return ERoom::Open;
+		}
+	}
+	return bSafe ? ERoom::Short : ERoom::Unsafe;
 }
 
 float PutBack::FTroubles::Away(const FVector& Here, float Now)
@@ -60,6 +175,7 @@ namespace PutBackLines
 	{
 		P.Number(TEXT("Put back under a bridge only with this much room above the roof"), TEXT("cm"), "PutBackRoom", 10, 0, 200, 0, [] { return double(PutBack::Room); }, [](double V) { PutBack::Room = float(V); }).Starts(30).EveryCar();
 		P.Number(TEXT("Stuck at the same place again: put the car back this much farther away each time, 0 for never"), TEXT("m"), "PutBackFurther", 5, 0, 100, 0, [] { return double(PutBack::Further); }, [](double V) { PutBack::Further = float(V); }).Starts(25).EveryCar();
+		P.Number(TEXT("Stuck at a rail or a rock: put the car back where it has this much open ground ahead, 0 for the last good spot whatever is ahead"), TEXT("m"), "PutBackAhead", 1, 0, 20, 0, [] { return double(PutBack::Ahead); }, [](double V) { PutBack::Ahead = float(V); }).Starts(7).EveryCar();
 		P.Number(TEXT("How near to the last time counts as stuck at the same place"), TEXT("m"), "PutBackSamePlace", 1, 2, 40, 0, [] { return double(PutBack::SamePlace); }, [](double V) { PutBack::SamePlace = float(V); }).Starts(10).EveryCar();
 	});
 }

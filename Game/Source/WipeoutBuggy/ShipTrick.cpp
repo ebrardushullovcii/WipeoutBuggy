@@ -72,6 +72,16 @@ public:
 	FVector2f CubeSpeed() const { return CubeVel; }
 	int32 CubeHits() const { return Bumps; }
 
+	virtual bool CanPutBack(const FVector& At, float Radius) const override
+	{
+		// The deck stays level in world space. Keep the entire car inside the bounce rail, including at gaps.
+		const double X = At.X * .01, Margin = (260. + Radius) * .01;
+		if (FMath::Abs(At.Y) * .01 + Margin >= FMath::Min(ShipTrick::HalfWidth(X - Margin), ShipTrick::HalfWidth(X + Margin))) return false;
+		// Along the ship the ice's two worn sides reach farther than the cube itself.
+		const float IceReach = ShipTrick::CubeSize * 50.f + Radius, RampReach = ShipTrick::CubeSize * float(ShipTrick::RampFoot / .12) + Radius;
+		return !bCube || FMath::Abs(At.X - CubeAt.X) > RampReach || FMath::Abs(At.Y - CubeAt.Y) > IceReach;
+	}
+
 	virtual void Begin() override
 	{
 		// More points towards bow and stern, where the outline turns.
