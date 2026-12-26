@@ -91,7 +91,7 @@ That's enough for a tower that hits, holds, pushes, wets or lures. If it should 
 The docs left these open. All are easy to change.
 
 - **Merging has two prices in the rules:** `MergeXp` in endless mode, where every pair can merge, and `MergeRoundXp` in a normal round. At the endless price of 3,500 XP the simulated player won fewer normal rounds with a merge than without: 10 of 42 against 17 of 42 on the same rounds on Medium. It saved about 3.5 waves for it.
-- **In a normal round it's something special.** `MergeChance` in `rules.csv` says in how many of 100 normal rounds it's possible, and then only one pair can. It's 0 until the balance count is in, so today it's endless only. The round's own seed decides, so a saved round stays what it was, and no other dice change. Without a finished pair side by side, a player never notices.
+- **In a normal round it's something special.** `MergeChance` in `rules.csv` says in how many of 100 normal rounds it's possible, and then only one pair can. It's 20, see [the count](#counted-in-normal-rounds). The round's own seed decides, so a saved round stays what it was, and no other dice change. Without a finished pair side by side, a player never notices.
 - **F1, page Merged towers:** the same number and the price live, a line that says whether this round is one of them, and the old switch for merging in every round as often as you like.
 - **Two towers fit** when both have a finished main path, stand on linked squares and are at most 22 m apart. When towers can stand anywhere, change `Partner()` in `MergedTowers.cpp`: it goes by the group of the squares.
 - **Attacks on a whole road** pick the busiest one and need somebody within 60 m. When enemies walk off the road, it should become the thickest crowd, see [enemies-off-road.md](enemies-off-road.md).
@@ -104,6 +104,26 @@ The docs left these open. All are easy to change.
 - **Twice as many get the full show** in the two with Max, because one whirlpool and one crash hold more people. It follows the same number in the F1 menu.
 - **Max reaches as far as before the merge.** His half still counts from the place where he stood.
 - **The coaches' heads don't stop the car.** Only their legs do, so nobody bumps into them during the jump.
+
+## Counted in normal rounds
+
+26 December, in the harness, with the min-maxing player on all eight maps. Both sides played the same 112 rounds and built for a pair on purpose. "With" means a merge for 1,500 XP was on offer in **every** round, so the real effect at 20 of 100 is about a fifth of this.
+
+| | Won without | Won with | Only with | Only without | Merged in |
+|---|---:|---:|---:|---:|---:|
+| Medium | 39 of 112 | 34 of 112 | 7 | 12 | 85 rounds |
+| Hard | 30 of 112 | 38 of 112 | 19 | 11 | 104 rounds |
+
+| Towers | Medium, without and with | Hard, without and with |
+|---|---:|---:|
+| Freezer, Lighthouse, Water cannon, Giant fan | 16 and 14 of 32 | 13 and 14 of 32 |
+| Whirlpool, Lighthouse, Water cannon, Lightning tower | 9 and 11 of 40 | 5 and 11 of 40 |
+| Whirlpool, Lighthouse, Water cannon, Decoy | 14 and 9 of 40 | 12 and 13 of 40 |
+
+- **Neither difference is certain.** A count of 112 rounds is good to about 9 points either way.
+- **On Hard the merge comes earlier,** because more surfers bring more XP. Early merges seem to help, late ones don't.
+- **The Decoy setup on Medium** is the one sign that a merge can cost a round. It becomes the Dunk Tank.
+- **At 3,500 XP** Medium went from 17 to 10 of 42 rounds. Only 42 rounds were played, so that number is rough.
 
 ## Big enemies and bosses
 
