@@ -9,6 +9,7 @@
 #include "FxField.h"
 #include "FxStrips.h"
 #include "HAL/FileManager.h"
+#include "HAL/PlatformProcess.h"
 #include "LootField.h"
 #include "MapActors.h"
 #include "Misc/App.h"
@@ -17,6 +18,8 @@
 #include "Misc/Paths.h"
 #include "Policies/CondensedJsonPrintPolicy.h"
 #include "Problems.h"
+#include "RaceDirector.h"
+#include "RaceGameMode.h"
 #include "RenderTimer.h"
 #include "RoundController.h"
 #include "RoundSave.h"
@@ -79,9 +82,17 @@ TSharedPtr<FJsonObject> UPlayLog::Stamp()
 
 bool UPlayLog::ForFriends()
 {
-	bool bYes = false;
-	if (const TSharedPtr<FJsonObject> O = Stamp()) O->TryGetBoolField(TEXT("for_friends"), bYes);
-	return bYes;
+	static const bool bFriends = []
+	{
+#if PLATFORM_WINDOWS
+		// The marker travels beside the real executable, including when it is launched directly.
+		if (FPaths::FileExists(FPaths::Combine(FPlatformProcess::BaseDir(), TEXT("WipeoutBuggy.friends")))) return true;
+#endif
+		bool bYes = false;
+		if (const TSharedPtr<FJsonObject> O = Stamp()) O->TryGetBoolField(TEXT("for_friends"), bYes);
+		return bYes;
+	}();
+	return bFriends;
 }
 
 FString UPlayLog::GameVersion()
@@ -139,10 +150,12 @@ bool UPlayLog::Tick(float)
 	if (Car && !W->IsPaused() && T >= NextSpot)
 	{
 		NextSpot = T + 0.25;
+		const ARaceGameMode* RaceMode = R ? nullptr : W->GetAuthGameMode<ARaceGameMode>();
+		const ARaceDirector* Race = RaceMode ? RaceMode->GetDirector() : nullptr;
 		FSpot S;
 		const FBuggyState& State = Car->GetState();
-		S.T = R ? R->News.RoundSeconds : W->GetTimeSeconds(); S.At = Car->GetActorLocation(); S.Speed = State.Velocity.Size() / 100.f;
-		S.Car = R ? R->CarHealth() : 0.f; S.Tank = R ? R->TankShare() * 100.f : 0.f;
+		S.T = R ? R->News.RoundSeconds : Race ? Race->GetClock() : W->GetTimeSeconds(); S.At = Car->GetActorLocation(); S.Speed = State.Velocity.Size() / 100.f;
+		S.Car = R ? R->CarHealth() : Race && Race->GetPlayer() ? Race->GetPlayer()->Health : 0.f; S.Tank = R ? R->TankShare() * 100.f : 0.f;
 		if (Car->GetInput().Throttle > 0.1f) S.Does += TEXT("G");
 		if (State.bBoosting) S.Does += TEXT("B");
 		if (State.bDrifting) S.Does += TEXT("D");

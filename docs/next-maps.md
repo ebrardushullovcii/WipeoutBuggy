@@ -95,7 +95,7 @@ This makes the fight on the moon the real end of the game. The one at the dam st
 
 ## The surfers get dressed again
 
-The game already swaps clothes for each map: same bodies, same skeletons, same moves, only a new mesh and picture. So each map needs one set, made like [the dam's crowd](../art/surfers/crowd-dam/README.md), [the dam's four others](../art/more-enemies-dam/README.md) and [the dam's goose](../art/car-hunters/README.md).
+The game already swaps clothes for each map: same bodies, same skeletons, same moves, only a new mesh and picture. So each map needs one set, made like [the dam's crowd](../art/surfers/crowd-dam/README.md) and [the airport's](../art/surfers/crowd-airport/README.md), [the dam's four others](../art/more-enemies-dam/README.md) and [the dam's goose](../art/car-hunters/README.md).
 
 | Set | What it has | How many |
 |---|---|---:|

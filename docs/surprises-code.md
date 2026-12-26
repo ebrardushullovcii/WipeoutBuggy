@@ -15,7 +15,7 @@ The chest with legs and the nine hats, as planned in [more-surprises.md](more-su
 | `SurprisesPage.cpp` | The F1 page "Surprises" |
 | `SurprisesCues.inl` | Their sounds |
 | `data/surprises.csv` | Every number |
-| `data/tank_hats.csv` | The nine hats and what each one wants from you |
+| `data/tank_hats.csv` | The nine hats, the newer maps' hats and what each one wants from you |
 
 ## Hook it in
 

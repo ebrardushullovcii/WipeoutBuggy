@@ -2,6 +2,7 @@
 .SYNOPSIS
   Compiles the game code. Add -Package to also make the playable build and the desktop shortcut.
   Add -Shipping to build and package the fast Shipping configuration (Development stays the default for tests and logs).
+  -Package -DesktopShipping checks a Development build first, then checks and promotes Shipping from the same commit.
   Packaging defaults to -FullCook. Use -Iterative only with -Package for local Development builds.
   With -NoSwap the new build waits in PackagedNew and the desktop version stays as it is.
   -Swap only puts that waiting build behind the shortcut, after you have tried it.
@@ -12,7 +13,7 @@
   -FailFast asks Unreal to stop compiling after an error. Leave it off to see errors across files.
   -SingleFile <path.cpp> checks one source file on the first target before the usual full build.
 #>
-param([switch]$Package, [switch]$Shipping, [switch]$Iterative, [switch]$FullCook, [switch]$NoSwap, [switch]$Swap, [switch]$GameOnly, [switch]$SkipCompile, [switch]$Check, [switch]$Anyway, [switch]$NoSpeed, [switch]$CrashReporter, [int]$Jobs = 3, [string]$Engine = $env:UE_ROOT, [switch]$FailFast, [string]$SingleFile)
+param([switch]$Package, [switch]$DesktopShipping, [switch]$Shipping, [switch]$Iterative, [switch]$FullCook, [switch]$NoSwap, [switch]$Swap, [switch]$GameOnly, [switch]$SkipCompile, [switch]$Check, [switch]$Anyway, [switch]$NoSpeed, [switch]$CrashReporter, [int]$Jobs = 3, [string]$Engine = $env:UE_ROOT, [switch]$FailFast, [string]$SingleFile)
 $ErrorActionPreference = 'Stop'
 if ($Iterative -and ($FullCook -or $Shipping -or -not $Package)) {
   throw 'Use -Iterative with -Package for Development only. Leave out -FullCook and -Shipping.'
@@ -20,6 +21,20 @@ if ($Iterative -and ($FullCook -or $Shipping -or -not $Package)) {
 . (Join-Path $PSScriptRoot 'Common.ps1')
 . (Join-Path $PSScriptRoot 'Version.ps1')
 $Engine = Find-Engine $Engine
+$out = Join-Path $Game 'Packaged'
+$new = Join-Path $Game 'PackagedNew'
+$dev = Join-Path $Game 'PackagedDev'
+if ($DesktopShipping) {
+  if (-not $Package -or $GameOnly -or $SkipCompile -or $Iterative -or $SingleFile -or $Check -or $Swap) {
+    throw 'Use -Package -DesktopShipping for two full builds, with optional -NoSwap or -NoSpeed.'
+  }
+  $revision = Get-CleanRevision
+  # The first invocation ends before any swap. Keep its binaries for diagnostic tools that need the engine log.
+  & $PSCommandPath -Package -NoSwap -NoSpeed:$NoSpeed -Engine $Engine -Jobs $Jobs -FailFast:$FailFast -CrashReporter:$CrashReporter
+  if ((Get-CleanRevision) -ne $revision) { throw 'The source changed during Development packaging.' }
+  Keep-Development $new $dev
+  $Shipping = $true
+}
 $batch = "$Engine\Engine\Build\BatchFiles"
 $config = if ($Shipping) { 'Shipping' } else { 'Development' }
 # On 25 December, 29 compiler processes used 0.6 to 1.4 GB of RAM each, with about 1.6 to 2.2 GB committed per process.
@@ -43,8 +58,6 @@ foreach ($target in $targets) {
   & "$batch\Build.bat" $target Win64 $targetConfig @compile
   if ($LASTEXITCODE) { throw "Compiling $target ($targetConfig) failed." }
 }
-$out = Join-Path $Game 'Packaged'
-$new = Join-Path $Game 'PackagedNew'
 if ($Package) {
   # Build next to the playable version, drive the new one for a few seconds, and only then swap them. There is always a working game.
   # The numbers travel with the game, and it only reads that copy. Start it with -DataDir=<folder> to try others.
@@ -92,11 +105,17 @@ if ($Package) {
   $pdbName = if ($Shipping) { 'WipeoutBuggy-Win64-Shipping.pdb' } else { 'WipeoutBuggy.pdb' }
   $pdb = Join-Path $Game "Binaries\Win64\$pdbName"
   if ((Test-Path $pdb) -and -not (Test-Path (Join-Path $bin $pdbName))) { Copy-Item $pdb $bin }
-  Set-Version $new $config
+  if ($DesktopShipping -and (Get-CleanRevision) -ne $revision) { throw 'The source changed during Shipping packaging.' }
+  Set-Version $new $config -DesktopShipping:$DesktopShipping
+  if ($Shipping) { Save-ShippingSymbols $new }
 }
 if ($Package -or $Check) {
   if (-not (Test-Path (Join-Path $new 'Windows\WipeoutBuggy.exe'))) { throw 'There is no new version waiting in PackagedNew.' }
-  Test-Version $new $out -NoSpeed:$NoSpeed
+  $waiting = Read-Json (Join-Path $new 'version.json')
+  $baseline = $out
+  if ($waiting.config -eq 'Development' -and (Read-Json (Join-Path $out 'version.json')).config -eq 'Shipping' -and
+      (Read-Json (Join-Path $dev 'version.json')).config -eq 'Development') { $baseline = $dev }
+  Test-Version $new $baseline -NoSpeed:($NoSpeed -or $waiting.desktop_shipping)
   $problems = @(Get-Problems $new)
   if ($problems -and -not $Anyway) { throw "The new version failed its check, so the desktop version stays as it was. $($problems -join ' ')" }
   if ($NoSwap) { Write-Host "Ready beside the current version: $new\Windows\WipeoutBuggy.exe"; return }
@@ -109,19 +128,31 @@ if ($Package -or $Swap) {
     if (-not $Anyway) { Show-Problems $new; throw "This version may not replace the desktop version. $($problems -join ' ')" }
     Write-Warning "Taken although it failed its check: $($problems -join ' ')"
   }
+  $waiting = Read-Json (Join-Path $new 'version.json')
+  if ($waiting.for_friends -or (Test-Path -LiteralPath "$new\Windows\WipeoutBuggy\Binaries\Win64\WipeoutBuggy.friends")) { throw 'A friends copy cannot replace the desktop.' }
+  if ($waiting.desktop_shipping) {
+    $proof = Read-Json (Join-Path $new 'check.json')
+    if (!$proof.passed -or !$proof.desktop_verified -or $proof.version -ne $waiting.version) { throw 'This Shipping build needs its matching desktop check.' }
+    Save-ShippingSymbols $new
+  }
+  Copy-DisplaySettings $out $new
   $old = Join-Path $Game 'PackagedOld'
   # Logs and crash files live inside the game's folder, so they have to be saved before it goes.
   Save-Version $old -WithProgram
   Save-Version $out -WithProgram
   if (Test-Path $old) { Remove-Item $old -Recurse -Force }
   if (Test-Path $out) { Rename-Item $out 'PackagedOld' }
-  Rename-Item $new 'Packaged'
+  try { Rename-Item -LiteralPath $new -NewName 'Packaged' }
+  catch {
+    if ((Test-Path -LiteralPath $old) -and !(Test-Path -LiteralPath $out)) { Rename-Item -LiteralPath $old -NewName 'Packaged' }
+    throw
+  }
   Add-KnownErrors $out
   $exe = Join-Path $out 'Windows\WipeoutBuggy.exe'
   $link = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Wipeout Buggy.lnk'))
   $link.TargetPath = $exe
   $link.WorkingDirectory = Split-Path $exe
-  $link.Arguments = ''
+  $link.Arguments = if ($waiting.config -eq 'Shipping') { '-NotInstalled' } else { '' }
   $link.Save()
   Write-Host "Ready: $exe"
 }

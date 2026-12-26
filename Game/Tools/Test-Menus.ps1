@@ -31,6 +31,9 @@ function Start-Menu([string]$t) {
   if ($t -eq 'film') { $a += '-benchmark', '-UseFixedTimeStep', '-FPS=60', "-MenuVideo=$Video", "-FFmpeg=$FFmpeg" }
   $log = Join-Path $Game "Saved\Logs\menus-$Tag-$t.log"
   if (Test-Path -LiteralPath $log) { Remove-Item -LiteralPath $log }
+  $result = "$log.json"
+  if (Test-Path -LiteralPath $result) { Remove-Item -LiteralPath $result }
+  $a += "-MenuResult=$result"
   $job = if ($Exe) { Start-Tool $Exe ($a + "-abslog=$log") "menus-$t" }
   else { Start-Tool "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" (@($Project, '-game') + $a + "-abslog=$log") "menus-$t" }
   [pscustomobject]@{ Test = $t; Process = $job.Process; Log = $log; Until = (Get-Date).AddMinutes($(if ($t -in 'film', 'real') { 20 } else { 4 })); Tries = 1 }
@@ -41,7 +44,10 @@ function Test-Result($Job) {
   if (-not $finished) { $Job.Process.Kill(); $Job.Process.WaitForExit(); Write-Host "== $($Job.Test) did not finish." }
   $lines = @(if (Test-Path -LiteralPath $Job.Log) { Get-Content -LiteralPath $Job.Log | Select-String 'MENU:|Screens: no picture|Error: |Ensure condition' | ForEach-Object { $_.Line -replace '^\[.*?\]\[.*?\]', '' } })
   Write-Host "== $($Job.Test)"; $lines | Where-Object { $_ -notmatch ' ok$' } | ForEach-Object { Write-Host $_ }
-  $finished -and ($lines -match 'MENU:.*ALL GOOD') -and -not ($lines -match 'Screens: no picture|Ensure condition')
+  $result = "$($Job.Log).json"
+  $summary = if (Test-Path -LiteralPath $result) { Get-Content -Raw -LiteralPath $result | ConvertFrom-Json }
+  $passed = if ($summary) { $summary.stops -gt 0 -and $summary.failed -eq 0 } else { $lines -match 'MENU:.*ALL GOOD' }
+  $finished -and $Job.Process.ExitCode -eq 0 -and $passed -and -not ($lines -match 'Screens: no picture|Ensure condition')
 }
 
 # Only the tour can run alongside the others. Each saving test reads what the last one wrote.

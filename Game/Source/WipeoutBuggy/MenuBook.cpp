@@ -6,6 +6,7 @@
 #if defined(WB_UPGRADE_BOOK)
 
 #include "Arsenal.h"
+#include "Endless.h"
 #include "Engine/World.h"
 #include "GameData.h"
 #include "Loadout.h"
@@ -656,10 +657,10 @@ struct FUpgradeBook
 		else P.Fill({ 0, 0 }, { Menu.W, Menu.H }, Hex(0x0E1B28, .72f));
 		if (!HasPage(Tab)) Show(WeaponMerges);
 
-		static const TCHAR* const Hints[Parts] = {
-			TEXT("Two weapons and the right effect become one huge weapon."), TEXT("Two finished towers side by side become one giant tower."),
-			TEXT("Weapons come from chests. Finding the same one again makes it stronger."), TEXT("Effects come from chests and make all your weapons or your car better."),
-			TEXT("Take one path all the way to 6. On the other one you can go up to 2."), TEXT("Garage upgrades stay forever. You buy them with garage points.") };
+		const TCHAR* const Hints[Parts] = {
+			TEXT("Max both weapons and get the matching effect. A chest offers the merge."), FMerged::bAnyRound || MergedTowers::Chance() > 0.f ? TEXT("Merge two finished towers side by side.") : TEXT("In Endless, merge two finished towers side by side."),
+			TEXT("A max-level weapon learns a trick with its matching effect. No merge needed."), TEXT("Effects come from chests and make all your weapons or your car better."),
+			AEndless::SideTiers(Menu.CoversWorld() ? nullptr : Menu.Round, 2) == 6 ? TEXT("In Endless you can take both paths to 6.") : TEXT("Take one path to 6 and the other to 2."), TEXT("Garage upgrades stay forever. You buy them with garage points.") };
 		P.Text(Hints[Tab], { X0 + 4, 122 }, EFont::ExtraBold, 29, Cream, EAlign::Left, 4);
 
 		switch (Tab)

@@ -94,6 +94,18 @@ void SMenuScreens::RaceCard(FPainter& P, FName Race, FVector2f At, float Turn)
 	Add(Id, At, Size, [this, Race] { PickRace(Race); }, false, .78f);
 }
 
+// The result shortcut skips the picker. Give both routes the same advice.
+const TCHAR* SMenuScreens::RaceTip(FName Destination)
+{
+	if (Destination == "Dam") return TEXT("Steer around the toll booth. It stops your car.");
+	if (Destination == "Ship") return TEXT("The flood pushes you. Aim for the moving finish.");
+	if (Destination == "Corn") return TEXT("Steer uphill when the deck tips.");
+	if (Destination == "Airport") return TEXT("Flatten the corn to open shortcuts.");
+	if (Destination == "Ski") return TEXT("Boost to the plane before the door shuts.");
+	if (Destination == "Moon") return TEXT("Gravity fades. Line up before each jump.");
+	return TEXT("Hit the gas just before GO for boost.");
+}
+
 void SMenuScreens::RaceInfo(FPainter& P)
 {
 	const FRaceTrackRow* T = CourseOf(ShownRace);
@@ -104,6 +116,7 @@ void SMenuScreens::RaceInfo(FPainter& P)
 	if (!To.IsNone()) Words += TEXT(" to ") + MapInWords(To);
 	Words += TEXT(".");
 	if (bOpen && !To.IsNone() && !Me().Owns("Map", To)) Words += TEXT(" Win it to open that map.");
+	if (bOpen) Words += FString(TEXT(" ")) + RaceTip(To);
 	FString Closed;
 	if (!bThere) Closed = TEXT("This race is coming soon.");
 	else if (!bOpen && !Me().Owns("Map", Start)) Closed = FString::Printf(TEXT("Open %s first, then win there."), *MapInWords(Start));

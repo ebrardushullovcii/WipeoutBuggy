@@ -105,6 +105,12 @@ public:
 	/** All the stars there are, on every map together. */
 	static int32 MostStars();
 	static constexpr int32 EndlessForStar = 5;
+	/** The next milestone in this run, in extra waves. Zero once it has been reached. */
+	static int32 EndlessGoal(int32 Best, int32 Cleared)
+	{
+		const int32 Goal = Best < EndlessForStar ? EndlessForStar : Best + 1;
+		return Cleared < Goal ? Goal : 0;
+	}
 	int32 BestExtra(FName Map) const { return Extras.FindRef(Map); }
 	/** The race to this map opens with enough stars on the map before it. One rule for all of them, from data/rules.csv or the F1 menu. */
 	bool IsRaceOpen(FName Map) const;

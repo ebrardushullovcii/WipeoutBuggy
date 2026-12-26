@@ -1,4 +1,5 @@
 #include "RaceGameMode.h"
+#include "RaceMoment.h"
 #include "Engine/World.h"
 #include "GameSettings.h"
 #include "Misc/CommandLine.h"
@@ -51,6 +52,6 @@ void ARaceGameMode::StartPlay()
 	}
 	if (Races) return;
 	FGameSettings::Get().Start(GetWorld()); // the player's volume, view and buttons
-	ARaceFlight::Begin(Director);
+	if (!FRaceMoment::Arrive(*Director)) ARaceFlight::Begin(Director);
 	if (FParse::Param(FCommandLine::Get(), TEXT("RaceLook"))) ARaceTest::Look(GetWorld());
 }

@@ -56,6 +56,8 @@ public:
 	static float LiftFor(const FSurfer& S, double Clock) { return Live ? Live->Lift(S, Clock) : 0.f; }
 	/** Loose things that lie on the ground: XP and chests. Moves them along the ground and returns how much higher or lower they lie now, in cm. */
 	static float Carry(FVector& At, const FWalkGrid& Grid, float Dt);
+	/** A boss's own piece, such as the sand that the shark rider throws up. True if the map shows one of its own there, so the usual one stays away. Id tells one boss from another. */
+	static bool ShowsInstead(FName Piece, const FTransform& At, FName Clip, float Time, int32 Id) { return Live && Live->Instead(Piece, At, Clip, Time, Id); }
 	/** Metres the camera goes farther back on a long flight. */
 	static float BackFor() { return Live ? Live->Back() : 0.f; }
 	/** Degrees the picture leans for a camera that looks this way. */
@@ -91,6 +93,8 @@ public:
 	virtual float Back() const { return 0.f; }
 	/** Something heavy went or blew over the ground from one place to the other, Half cm to each side: Big Brenda's wings, for example. */
 	virtual void Flatten(const FVector2f& From, const FVector2f& To, float Half) {}
+	/** Called before or after this frame's Draw(), so keep it for the next one. */
+	virtual bool Instead(FName Piece, const FTransform& At, FName Clip, float Time, int32 Id) { return false; }
 	/** What the minimap shows below everybody else. */
 	virtual void Lines(TArray<FMapLine>& Out) {}
 

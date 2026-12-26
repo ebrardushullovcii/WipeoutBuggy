@@ -307,7 +307,7 @@ void FLootScreen::Card(const FPainter& P, const ARoundGame& Round, const FOffer&
 	if (bThrowing)
 	{
 		// What it means for something the car already has, right where the levels are.
-		const FString Stays = !Round.Loot()->CanThrow(Number - 1) ? FString(TEXT("Only rare card left")) : O.From ? FString::Printf(TEXT("Stays at level %d for good"), O.From) : FString(TEXT("Never again this round"));
+		const FString Stays = !Round.Loot()->CanThrow(Number - 1) ? FString(TEXT("Only rare card left")) : O.From ? FString::Printf(TEXT("Level %d for this round"), O.From) : FString(TEXT("Never again this round"));
 		const float Wd = Bold(Stays) + 44.f;
 		P.Outlined({ CardW * .5f - Wd * .5f, ChipY - 3 }, { Wd, 56 }, DarkRed, 10, 4, Cream);
 		P.Text(Stays, { CardW * .5f, ChipY + 7 }, EFont::ExtraBold, 28, Cream, EAlign::Center);
@@ -340,7 +340,7 @@ void FLootScreen::Buttons(const FPainter& P, ARoundGame& Round, FSpots& Spots, b
 		{
 			const int32 Left = Loot.RollsLeft();
 			const bool bCan = Loot.CanRoll();
-			All.Add({ "LootRoll", TEXT("R"), TEXT("X"), TEXT("New cards"), Left <= 0 ? FString(TEXT("Again next wave")) : !bCan ? FString(TEXT("Nothing else left")) : Left > 1 ? FString::Printf(TEXT("%d left this wave"), Left) : FString(TEXT("Once per wave")), bCan, [this, &Round] { RollAgain(Round); } });
+			All.Add({ "LootRoll", TEXT("R"), TEXT("X"), TEXT("New cards"), Left <= 0 ? FString(TEXT("Again next wave")) : !bCan ? FString(TEXT("Nothing else left")) : Left > 1 ? FString::Printf(TEXT("%d left this wave"), Left) : FString(TEXT("One roll per wave")), bCan, [this, &Round] { RollAgain(Round); } });
 		}
 		if (ALootField::MostThrows() > 0)
 		{
@@ -349,7 +349,7 @@ void FLootScreen::Buttons(const FPainter& P, ARoundGame& Round, FSpots& Spots, b
 			FString Out = TEXT("Done for this round");
 			for (const FName N : Round.Arms()->Load.ThrownOut) { const FWeaponInfo* A = Round.Arms()->Load.Weapon(N); const FEffectInfo* B = Round.Arms()->Load.Effect(N); if (A || B) Out = TEXT("Gone: ") + (A ? A->DisplayName : B->DisplayName); }
 			bool bAny = false; for (int32 i = 0; i < Loot.Offers().Num(); ++i) bAny |= Loot.CanThrow(i);
-			All.Add({ "LootThrow", TEXT("X"), TEXT("Y"), TEXT("Throw one out"), Left <= 0 ? Out : Left > 1 ? FString::Printf(TEXT("%d left this round"), Left) : FString(TEXT("Once per round")), bAny, [this, &Round, &Spots] { Throwing(true, Round, Spots); } });
+			All.Add({ "LootThrow", TEXT("X"), TEXT("Y"), TEXT("Throw one out"), Left <= 0 ? Out : Left > 1 ? FString::Printf(TEXT("%d left this round"), Left) : FString(TEXT("Once this round")), bAny, [this, &Round, &Spots] { Throwing(true, Round, Spots); } });
 		}
 	}
 	// Side by side left of the chest, or one over the other when the window is too narrow for that.

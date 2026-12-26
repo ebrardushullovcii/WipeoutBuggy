@@ -206,6 +206,9 @@ namespace
 
 		// The endless star shares the round's two with the win before it.
 		const FPay Win = P->FinishRound(Full("Hard", true));
+		Expect(UProfile::EndlessGoal(2, 1) == 5 && UProfile::EndlessGoal(2, 5) == 0, "a partial record leaves the star as the goal");
+		Expect(UProfile::EndlessGoal(5, 4) == 6 && UProfile::EndlessGoal(5, 5) == 6, "tying a five-wave record cannot beat it or earn the same star");
+		Expect(UProfile::EndlessGoal(8, 8) == 9 && UProfile::EndlessGoal(8, 9) == 0, "one more wave than the record");
 		const FPay Extra = P->FinishEndless("Coast", "Hard", 5);
 		Expect(P->Stars() == 4 && Win.Opened.Num() + Extra.Opened.Num() <= 2, "a win and its endless waves bring two things together at most, got " + Names(Win.Opened) + " and " + Names(Extra.Opened));
 

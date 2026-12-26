@@ -11,3 +11,6 @@ Crown,Surfer king's crown,Dam,Boss,SurferKing,0,True,crown,Beat the Surfer king 
 TinFoil,Tin foil hat,Corn,CircleScore,,8,True,tin-foil,Get 8 out of 10 or more for a crop circle in Crop Circle County
 HensNest,Hen's nest,Corn,Boss,BigBrenda,0,True,hens-nest,Beat Big Brenda in Crop Circle County
 HayBale,Hay bale,Corn,Baled,,25,True,hay-bale,Let the combine bale 25 surfers in one round in Crop Circle County
+CaptainCap,Captain's cap,Airport,Suitcases,,12,True,captain-cap,Burst 12 of Flight 9's suitcases in one round at the airport
+Windsock,Windsock,Airport,Pigeons,,40,True,windsock,Startle 40 pigeons in one round at the airport
+ControlTower,Control tower,Airport,SentBack,,150,True,control-tower,Send 150 surfers back on the belts in one round at the airport

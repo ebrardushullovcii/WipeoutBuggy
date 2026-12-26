@@ -1,5 +1,7 @@
 # Moments: photograph any point of a round in the real game
 
+For a race captured with F3, use [the Problems page in F1](play-log.md#reopening-a-race). The instructions below cover defense rounds.
+
 **Built by agents, 23 December 2026. Checked with a stand-in compiler, but not compiled in Unreal yet, and nobody has seen it run.**
 
 A moment is a saved round that also knows where the car and every surfer are. A simulation, a robot round or the game itself writes it as a small `.json` file. The game can open that file, play a few seconds and take a picture.

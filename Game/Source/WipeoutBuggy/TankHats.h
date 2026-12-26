@@ -20,7 +20,7 @@ struct FHatInfo
 };
 
 /**
- * Nine hats for High Tide, the water tank. You win each one for one silly thing, and pick in the garage which one it wears. They do nothing else.
+ * Hats for High Tide, the water tank: nine on the first three maps, and more on the newer ones. You win each one for one silly thing, and pick in the garage which one it wears. They do nothing else.
  * The hats you have are the player's, in Hats.json beside the profile. The rest here belongs to one round: how far you are, and where the hat sits right now.
  * The art and the three places for it are in art/tank-hats/README.md.
  */

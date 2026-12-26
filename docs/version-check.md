@@ -2,6 +2,49 @@
 
 `Build.ps1` uses `Game/Tools/Version.ps1` to check a build before it replaces the desktop version. See [What was tried](#what-was-tried).
 
+## Shipping on the desktop
+
+From a clean checkout with the imported content ready, run this in `Game\Tools`.
+
+```powershell
+.\Build.ps1 -Package -DesktopShipping -NoSwap
+```
+
+It builds one configuration at a time. Development runs the normal checks, including the engine log checks, and stays in `Game\PackagedDev` for tools. Shipping gets its own drive, round and ghost checks in `Game\PackagedNew`. Both builds must come from the same clean commit. The script checks the revision before and after packaging. A different commit, failed check, missing result or mismatched symbol file stops the handoff. Keep both packages for `-Check`. The paired check writes its result into the Shipping package, so a verified copy can be swapped on the desktop without copying the Development package there.
+
+Leave out `-NoSwap` to include the desktop swap in that command. With it, run `.\Build.ps1 -Swap` when the game is closed. The desktop remains in `Packaged` and the previous game remains in `PackagedOld`. A failed paired recheck invalidates the prior pass. The paired desktop check is required even with `-Anyway`. Plain `-Package` still makes Development. Plain `-Shipping` builds a single package and does not certify a pair.
+
+### What must match
+
+* Both packages run a short check with 700 surfers and 35 towers in separate fresh user folders at 1920×1080, Ultra, native input and TSR history, Fast mode off, no frame limit or V-Sync. `-NoSpeed` skips the long benchmark. The short check still runs because it verifies settings. It makes no claim about FPS.
+* Every speed report now includes `picture`, `requested`, `look_one` and `fast_mode` on each completed scene. The snapshot reads the live console variables after measurement. It includes the shared settings that won, so two builds ignoring the same requested value cannot both pass. The check also requires the expected Look 1 values for occlusion, Nanite, ambient occlusion and reused shadow cascades. Compare the scene before comparing FPS. These are game-thread values, not a GPU capture.
+* Shipping opens and closes F1 and changes setup with F2. The existing menu test presses F3, types a note, checks the pause and picture, and returns to the saved moment. The package check reads the report and PNG, parses the moment, matches the round file through `play_report.py` and checks the fields used by `problems.py`. See the fresh `Desktop-*` folder inside that version's `Checks`. Recheck those files with `python check_package.py --desktop <Development> <Shipping> <Desktop-folder>`. The normal content and tar checks are unchanged.
+
+### Files through a swap
+
+The player files already live in `%LOCALAPPDATA%\WipeoutBuggy\Saved` in Development. The same folder serves Shipping, including Profile, Round, Hats, Settings, DrivingTune, race records, Runs, Problems and Moments. No first-run copy, synchronization or cleanup happens there. Starting the earlier desktop version sees the same files. An earlier game may still lack support for newer gameplay features.
+
+The engine's display settings are separate. The swap copies and verifies the latest `Windows\WipeoutBuggy\Saved\Config\Windows\GameUserSettings.ini` immediately before replacing the game. The shortcut passes `-NotInstalled` for Shipping. The Windows Shipping game also selects this layout early for direct starts, before engine configuration loads. That keeps engine logs and crashes in the package. A [friends' zip](for-friends.md) selects a separate location. Explicit `-UserDir=` remains available to the lab for engine files. Use `-ProfileDir=` for a private copy of the player files. The F1 file follows that folder unless `-TuneFile=` names a separate file.
+
+### Start options and logs
+
+UE 5.9 Shipping omits the interactive console, the native `-ExecCmds` and `-dpcvars` overrides and the engine CSV profiler. The game handles `-SpeedTest=`, `-SpeedOn=`, `-SpeedCompare=`, `-ThreadWork`, `-vsync`, `-novsync` and simple console variable assignments such as `-ExecCmds="t.MaxFPS 0,r.VSync 0,r.ScreenPercentage 100"` itself. Use a single quoted list. Console queries, arbitrary commands and `-csvExecCmds` need Development. Speed tests skip the normal player menu settings. Use matching engine settings in separate test folders.
+
+Look 1 and the shared shadow settings use game code. A render-thread-safe variable can be set on the game thread. The visibility, Nanite, ambient occlusion and synchronization variables used here are writable in Shipping. The Shipping command parser skips cheat and read-only variables. Project features such as Nanite support, static lighting, DBuffer, virtual textures, shader support and some PSO precache choices belong in the engine configuration and cook. A live command cannot replace those build choices.
+
+| Tool | Evidence to use |
+|---|---|
+| `Version.ps1` | Development log for paint warnings, ensures and new errors. Both builds write drive, round and weapon results. Shipping also writes crash text, a startup line and speed summary when given `-abslog`. |
+| `Test-Menus.ps1` | A fresh menu result file and exit status. Development also reports individual stops in its log. |
+| `speed_check.py`, `compare_looks.py` | Speed JSON and the speed summary. Use Development for extra engine diagnostics, console echoes and profiling. |
+| `new_pc.py`, `xray.py`, `Test-Pointer.ps1`, `Test-Tour.ps1` | Shader and CSV evidence, live pointer coordinates and tour messages need Development or the editor. `new_pc.py` finds `PackagedDev` automatically. Supply that executable to tools that take `-Exe`. |
+| F1 lists | The held settings and memory lists also write `Saved/Logs/SharedSettings.txt` and `Saved/Logs/Memory.txt` on demand. |
+| Player reports | F3 and play logs use the [game's own files](play-log.md). Shipping never puts a leftover Development log into an F3 zip. |
+
+### Crash symbols
+
+Before releasing Shipping, `python check_package.py --symbols <package>` checks the Windows executable's CodeView GUID and age against the PDB's information stream. The script copies the program, PDB and version stamp to `%LOCALAPPDATA%\WipeoutBuggy\Versions\Symbols\<version>` (or `WB_VERSIONS\Symbols\<version>`) and verifies each copy. That archive is outside the rolling cleanup. Keep it for as long as that version might report a crash. Match the version in the crash text to this folder. The friends' zip excludes symbols.
+
 ## Why
 
 Previously `Build.ps1` only looked whether three drives and a round **exist**. A car that got stuck, a drive that never arrived or a round in which nothing happened still replaced the desktop version. Windows PowerShell also often returns no exit code the way `Build.ps1` starts the game, so even a crash may have gone unnoticed.
@@ -54,7 +97,8 @@ They're in `%LOCALAPPDATA%\WipeoutBuggy\Versions`, which no new version deletes.
 | What | How long |
 |---|---|
 | Logs, crash files and test results, one folder for each version | The last 20 versions |
-| The program with its debug file, only if that desktop version crashed | The last 2. They can be large |
+| Extra program copies kept with recent crashes | The last 2. They can be large |
+| Shipping executable, PDB and stamp under `Symbols` | Kept separately for each Shipping build |
 | `speed.csv` and `known-errors.txt` | Always |
 
 - Each version's folder has the date, the commit, and `-changed` if something wasn't committed.

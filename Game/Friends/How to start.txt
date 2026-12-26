@@ -72,7 +72,7 @@ New version: unpack it into its own folder and delete the old one.
 What you've unlocked stays, because it isn't kept in the game's folder.
 
 To remove everything: delete the game's folder. What you've unlocked is in
-%LOCALAPPDATA%\WipeoutBuggy
+%LOCALAPPDATA%\WipeoutBuggyFriends
 Copy that line into the address bar of a folder window to get there, and delete
 that folder too.
 
