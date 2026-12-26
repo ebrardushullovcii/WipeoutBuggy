@@ -49,6 +49,22 @@ a = Art('cow-face', 512, 512, SNOW); blob(a, .80, .34, .20, BLACK, 1.35, 3); a.o
 a = Art('tag', 256, 192, SUN); words(a, .5, .52, .62, '9', NAVY, 1); a.save()
 
 
+# ---------------------------------------------------------------- goose knight. The blanket: u from the chest to the tail, v from the hem up to the spine, the same for both flanks. y counts down
+a = Art('blanket-corn', 768, 384, WHITE)
+for i in range(16):
+    for j in range(8): a.rect(i / 16, j / 8, (i + 1) / 16, (j + 1) / 8, {0: '#e5262f', 1: '#f39aa0', 2: WHITE}[i % 2 + j % 2])
+a.rect(0, .93, 1, 1, NAVY); a.rect(.18, .34, .98, .80, NAVY); a.rect(.19, .36, .97, .78, SNOW); words(a, .58, .57, .32, 'SO CLOSE', '#e5262f', .74); a.save()
+a = Art('rosette', 256, 256, SNOW); words(a, .5, .37, .44, '2ND', '#2459c9', .82); words(a, .5, .72, .20, 'PLACE', NAVY, .74); a.save()
+a = Art('skep', 512, 256, '#f0b93a')
+for j in range(8): a.rect(0, j / 8 + .098, 1, j / 8 + .125, '#a86a14'); [a.line([((i + .5 * (j % 2)) / 26, j / 8), ((i + .5 * (j % 2) + .5) / 26, j / 8 + .10)], '#d1922a', 4) for i in range(27)]
+a.save()
+a = Art('bale-corn', 256, 256, '#f2c04a'); random.seed(9)
+for _ in range(260): x, y = random.random(), random.random(); a.line([(x, y), (x + random.uniform(.03, .10), y + random.uniform(-.02, .02))], random.choice(['#ffdf86', '#d49a2a', '#b87c1c']), 3)
+[a.rect(x, 0, x + .05, 1, '#e5262f') for x in (.22, .73)]; a.save()
+a = Art('shirt-corn', 256, 256, BLUE); a.rect(0, 0, 1, .34, '#d23a34'); [a.rect(i / 8, 0, i / 8 + .05, .34, '#8e1c24') for i in range(8)]; a.rect(0, .12, 1, .18, SUN); [a.rect(x - .03, 0, x + .03, .40, '#1c3f80') for x in (.36, .64)]; a.rect(.40, .46, .60, .66, '#4a86e0'); a.save()
+a = Art('egg-corn', 256, 256, '#ffc21f'); words(a, .5, .50, .30, 'GOLD-ISH', '#8a4a08', .90); a.save()
+
+
 # ---------------------------------------------------------------- tower breaker: the coast's own picture, where only his clothes change. Everything else keeps its place, pixel for pixel
 def plaid(a, n, m):
     for i in range(n): a.rect(i / n, 0, (i + .42) / n, 1, '#8e1c24'); a.rect((i + .68) / n, 0, (i + .74) / n, 1, SUN)
