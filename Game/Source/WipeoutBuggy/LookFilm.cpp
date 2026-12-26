@@ -1,4 +1,5 @@
 #include "LookFilm.h"
+#include "FrameCost.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Engine/World.h"
@@ -41,6 +42,7 @@ void ULookFilm::Fly(float Along)
 
 void ULookFilm::Tick(float Dt)
 {
+	const FFrameCost::FScope FrameTimer(FFrameCost::WorldSystems);
 	UWorld* World = GetWorld();
 	if (!World || !World->IsGameWorld()) return;
 	TActorIterator<ARoundGame> Found(World);

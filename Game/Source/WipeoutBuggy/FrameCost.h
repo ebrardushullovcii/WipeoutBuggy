@@ -9,11 +9,14 @@
  */
 struct FFrameCost
 {
-	enum EPart : uint8 { Walk, DrawCrowd, Towers, TowerParts, Car, Weapons, DrawWeapons, Shots, Effects, Splashes, Sounds, Rest, Buggy, Minimap, Screens, Water, Nature, MapExtras, Race, Telemetry, Num };
+	enum EPart : uint8 { Walk, DrawCrowd, Towers, TowerParts, Car, Weapons, DrawWeapons, Shots, Effects, Splashes, Sounds, Rest, Buggy, Minimap, Screens, Water, Nature, MapExtras, Race, Telemetry,
+		Controller, Benchmark, WorldSystems, InputAndEngine, World, ActorGroups, Viewport, SceneSubmit, AfterDraw, Slate, Num };
 	static const TCHAR* Name(int32 Part)
 	{
 		static const TCHAR* Names[] = { TEXT("surfers_walk"), TEXT("surfers_draw"), TEXT("towers_aim"), TEXT("towers_move_parts"), TEXT("car_in_crowd"), TEXT("weapons"), TEXT("weapons_draw"), TEXT("shots"), TEXT("shots_draw"),
-			TEXT("splashes_and_dust"), TEXT("sounds"), TEXT("rest_of_round"), TEXT("buggy"), TEXT("minimap"), TEXT("screens"), TEXT("water"), TEXT("animals_and_leaves"), TEXT("map_extras"), TEXT("race"), TEXT("playlog_and_f1") };
+			TEXT("splashes_and_dust"), TEXT("sounds"), TEXT("rest_of_round"), TEXT("buggy"), TEXT("minimap"), TEXT("screens"), TEXT("water"), TEXT("animals_and_leaves"), TEXT("map_extras"), TEXT("race"), TEXT("playlog_and_f1"),
+			TEXT("controller"), TEXT("speed_test"), TEXT("world_systems"), TEXT("input_and_engine"), TEXT("world_other"), TEXT("tick_groups_other"), TEXT("viewport"),
+			TEXT("component_updates_and_submit"), TEXT("after_draw"), TEXT("slate_other") };
 		static_assert(UE_ARRAY_COUNT(Names) == Num, "Every part needs a name.");
 		return Names[Part];
 	}
@@ -24,12 +27,15 @@ struct FFrameCost
 	/** Which frame it was when Last was filled. */
 	inline static uint64 At = 0;
 
-	/** Runs at the start of every frame via FCoreDelegates::OnBeginFrame, before any actor ticks. */
-	static void NextFrame() { At = GFrameCounter; if (Running != INDEX_NONE) Since = FPlatformTime::Seconds(); for (int32 i = 0; i < Num; ++i) { Last[i] = Ms[i]; Ms[i] = 0.0; } }
+	// In a measured game, publish at viewport draw, like GGameThreadTime.
+	// With no viewport or outside the test, keep the original frame-start fallback.
+	static void NextFrame();
+	static void Shutdown();
+	inline static bool bShow = false;
 
 	struct FScope
 	{
-		explicit FScope(EPart Part) : bCounts(IsInGameThread())
+		explicit FScope(EPart Part) : bCounts(IsInGameThread() && (Part < Controller || bDetailed))
 		{
 			if (!bCounts) return;
 			Before = Running;
@@ -44,12 +50,14 @@ struct FFrameCost
 	};
 
 private:
-	static void Switch(int32 Part)
-	{
-		const double Now = FPlatformTime::Seconds();
-		if (Running != INDEX_NONE) Ms[Running] += (Now - Since) * 1000.0;
-		Running = Part; Since = Now;
-	}
-	inline static double Ms[Num] = {}, Since = 0.0;
-	inline static int32 Running = INDEX_NONE;
+	static void Charge(uint32 Now, uint32 Idle);
+	static void Switch(int32 Part);
+	static void SetPhase(int32 NewPhase);
+	static void BeginDraw();
+	static void Publish();
+	static void Start();
+	inline static bool bDetailed = false;
+	inline static double Ms[Num] = {};
+	inline static int32 Running = INDEX_NONE, Phase = INDEX_NONE;
+	inline static uint32 Since = 0, Waits = 0;
 };

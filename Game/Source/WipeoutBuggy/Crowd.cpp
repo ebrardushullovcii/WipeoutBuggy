@@ -1882,6 +1882,24 @@ void ACrowd::EnsureStandInPools()
 	}
 }
 
+void ACrowd::HoldArt(float Dt)
+{
+	if (Kinds.IsEmpty() || Kinds[0].Looks.IsEmpty()) return;
+	// The clip clock also drives things like footsteps. Keep the same exclusions as DrawCrowd.
+	if (!FSpeedLab::bNoSurferAnim && !GetWorld()->IsPaused())
+	{
+		for (FSurfer& S : Surfers)
+		{
+			if (Now < S.FlatUntil || (S.bUnder && S.Boss.Act == EBossAct::Under) || (FSpeedLab::bNoBosses && S.Info->bBoss)) continue;
+			S.ClipTime += Dt * (Stiff(S) ? 0.f : S.ClipRate);
+			S.LastClipTime += Dt;
+			S.ClipBlend = FMath::Min(S.ClipBlend + Dt * 7.f, 1.f);
+		}
+	}
+	if (!FSpeedLab::bNoBosses) Fresh.Draw();
+	FSpeedLab::CurSurfersSeen = FSpeedLab::LastSurfersSeen;
+}
+
 void ACrowd::Draw(float Dt)
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ACrowd_Draw);

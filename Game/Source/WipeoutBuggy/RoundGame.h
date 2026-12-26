@@ -434,6 +434,8 @@ private:
 	FTowerView CachedTowerView;
 	double TowerClock = 0.0;
 	int64 LastTowerMidTick = -1, LastTowerFarTick = -1;
+	uint64 LastArtFrame = MAX_uint64;
+	bool bKeepWeaponArtNext = false;
 	TArray<TWeakObjectPtr<ABirds>> CachedBirds;
 	TArray<TWeakObjectPtr<AWildlife>> CachedWildlife;
 	bool bAmbientCached = false;

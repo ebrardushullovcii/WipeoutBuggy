@@ -1,4 +1,5 @@
 #include "LooseThings.h"
+#include "FrameCost.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
@@ -60,6 +61,7 @@ void ULooseThings::OnWorldBeginPlay(UWorld& World)
 
 void ULooseThings::Tick(float Dt)
 {
+	const FFrameCost::FScope FrameTimer(FFrameCost::WorldSystems);
 	Super::Tick(Dt);
 	Clock += Dt;
 	if (!bRest || Clock < LookEvery) return;

@@ -1,4 +1,5 @@
 #include "InTheWay.h"
+#include "FrameCost.h"
 #include "BuggyPawn.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -111,6 +112,7 @@ void UInTheWay::LookPast(const UWorld* World, FCollisionQueryParams& Q)
 
 void UInTheWay::Tick(float Dt)
 {
+	const FFrameCost::FScope FrameTimer(FFrameCost::WorldSystems);
 	// In every picture only the towers that are small or growing back, and mostly there are none.
 	for (int32 i = Small.Num() - 1; i >= 0; --i)
 	{

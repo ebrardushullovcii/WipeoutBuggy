@@ -506,8 +506,35 @@ void ARoundGame::Tick(float Dt)
 	}
 	const float DrawDt = bFreezeVisuals ? 0.f : SafeDt;
 	if (Sounds && !FSpeedLab::bNoSounds) { const FFrameCost::FScope Its(FFrameCost::Sounds); Sounds->Follow(bFreezeVisuals ? 0.f : (bPaused ? FMath::Min(float(FApp::GetDeltaTime()), 0.05f) : SafeDt)); }
-	if (!FSpeedLab::bNoSurferDraw) { const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Surfers->Draw(DrawDt); }
-	if (!FSpeedLab::bNoWeaponsDraw) { const FFrameCost::FScope Its(FFrameCost::DrawWeapons); DrawWater(); Weapons->Draw(DrawDt); Thrower->Draw(DrawDt); }
+	// One mesh set per picture in a busy fight. Seed both before reusing either, including after a cut or hitch.
+	const bool bAlternate = FSpeedLab::bAlternateArt && !bPaused && !bSettling && !bBuilding && !bLooting
+		&& Phase == ERoundPhase::Fighting && Surfers->Alive() >= 200 && Weapons->FirstLookIn == 0
+		&& !FSpeedLab::bNoSurferDraw && !FSpeedLab::bNoWeaponsDraw && !FSpeedLab::bNoShots
+		&& DrawDt > 0.f && FApp::GetDeltaTime() < 0.010 && !FViewCull::Current(GetWorld()).bCameraCut;
+	const bool bReady = bAlternate && LastArtFrame != MAX_uint64 && LastArtFrame + 1 == GFrameCounter;
+	const bool bHoldWeapons = bReady && bKeepWeaponArtNext;
+	const bool bHoldCrowd = bReady && !bKeepWeaponArtNext;
+	FSpeedLab::bArtHeld = bReady;
+	LastArtFrame = bAlternate ? GFrameCounter : MAX_uint64;
+	bKeepWeaponArtNext = bAlternate && !bHoldWeapons;
+	if (!FSpeedLab::bNoSurferDraw)
+	{
+		const FFrameCost::FScope Its(FFrameCost::DrawCrowd);
+		if (bHoldCrowd) Surfers->HoldArt(DrawDt); else Surfers->Draw(DrawDt);
+	}
+	if (!FSpeedLab::bNoWeaponsDraw)
+	{
+		const FFrameCost::FScope Its(FFrameCost::DrawWeapons);
+		DrawWater();
+		if (bHoldWeapons) Weapons->HoldArt(DrawDt);
+		else
+		{
+			if (bKeepWeaponArtNext) Effects->BeginWeaponArt();
+			Weapons->Draw(DrawDt);
+			if (bKeepWeaponArtNext) Effects->SaveWeaponArt();
+		}
+		Thrower->Draw(DrawDt);
+	}
 	if (!FSpeedLab::bNoShots) { TRACE_CPUPROFILER_EVENT_SCOPE(WB_Effects_Draw); const FFrameCost::FScope Its(FFrameCost::Effects); Effects->Draw(); }
 	{ const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Beat.Hide(*Surfers); }
 	if (FHeightCache::bEnabled && !bPaused && !bFreezeVisuals && Phase == ERoundPhase::Ready)

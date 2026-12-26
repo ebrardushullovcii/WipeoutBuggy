@@ -64,6 +64,7 @@ struct FInstancePool
 	static constexpr double IdleSeconds = 4.0;
 
 private:
+	friend class AFxField; // capture only the transient instances added by the arsenal
 	void SyncMesh();
 	FORCEINLINE void TrackBounds(const FTransform& At)
 	{
