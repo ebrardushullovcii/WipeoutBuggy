@@ -32,7 +32,7 @@ namespace
 		{ "Ship", TEXT("Unsinkable 7"), TEXT("A cruise ship that leans, and everything on deck slides along."), TEXT("map-ship"), TEXT("map-ship") },
 		{ "Corn", TEXT("Crop Circle County"), TEXT("Drive the tall corn flat, and the surfers follow your lanes."), TEXT("map-corn"), TEXT("map-corn") },
 		{ "Airport", TEXT("Lost Luggage International"), TEXT("Turn the luggage belts around, and stay off the runway for Flight 9."), TEXT("map-airport"), TEXT("map-airport") },
-		{ "Ski", TEXT("Off-Piste"), TEXT("A snowy valley where avalanches bury whole groups of surfers."), TEXT("map-ski"), TEXT("map-ski") },
+		{ "Ski", TEXT("Off-Piste"), TEXT("Land a long jump on a snowy slope to start an avalanche."), TEXT("map-ski"), TEXT("map-ski") },
 		{ "Moon", TEXT("Moon Beach"), TEXT("Hardly any gravity and very long jumps. Mind the edge."), TEXT("map-moon"), TEXT("map-moon") } };
 	/** The first three are always there, also while they are locked. The others show up once their level is in the game. */
 	TArray<int32> MapTiles()
@@ -746,8 +746,9 @@ void SMenuScreens::Towers(FPainter& P)
 			else Lock(P, Corner + Frame * .5f, bSmall ? 46 : 56);
 		}
 		P.Plate(EPlate::Navy, At + FVector2f(0, 416), { Wide, 124 });
-		const FString Head = T ? FString(T->Title) : bOpen ? FString(TEXT("Empty spot")) : FString::Printf(TEXT("%d %s"), Stars, Stars == 1 ? TEXT("star") : TEXT("stars"));
-		const FString Role = T ? FString(T->Role) : bOpen ? FString(TEXT("Pick a tower below")) : FString(TEXT("One more kind of tower"));
+		const bool bEarned = !bOpen && Stars > 0 && Me().Stars() >= Stars;
+		const FString Head = T ? FString(T->Title) : bOpen ? FString(TEXT("Empty spot")) : bEarned ? FString(TEXT("Earned")) : FString::Printf(TEXT("%d %s"), Stars, Stars == 1 ? TEXT("star") : TEXT("stars"));
+		const FString Role = T ? FString(T->Role) : bOpen ? FString(TEXT("Pick a tower below")) : bEarned ? FString(TEXT("Opens after a round")) : FString(TEXT("One more kind of tower"));
 		Fitted(P, Head, At + FVector2f(Mid, bSmall ? 426 : 430), Wide - (bSmall ? 44 : 30), EFont::Sign, bSmall ? 27 : 31, T || bOpen ? Cream : Mustard, EAlign::Center);
 		if (bSmall) P.Wrapped(Role, At + FVector2f(20, 464), Wide - 40, EFont::Bold, 21, Cream, 1.05f, EAlign::Center);
 		else Fitted(P, Role, At + FVector2f(Mid, 480), Wide - 30, EFont::Bold, 25, Cream, EAlign::Center);
@@ -778,7 +779,13 @@ void SMenuScreens::Towers(FPainter& P)
 		if (!bUse) Lock(P, At + FVector2f(72, 66), 56);
 		else if (FFlyerFacts::bSymbol && FFlyerFacts::Always(T.Name)) FFlyerFacts::Kite(P, At + FVector2f(24, 30), 24); // hits flyers, see FlyerFacts.h
 		if (bUse) P.Wrapped(T.Title, At + FVector2f(10, 121), 124, EFont::ExtraBold, 24, Cream, 1.02f, EAlign::Center);
-		else { Fitted(P, T.Title, At + FVector2f(72, 119), 124, EFont::ExtraBold, 24, Cream, EAlign::Center); P.Text(*(UProfile::InGame("Tower", T.Name) ? FString::Printf(TEXT("%d %s"), UProfile::StarsForTower(T.Name), UProfile::StarsForTower(T.Name) == 1 ? TEXT("star") : TEXT("stars")) : FString(TEXT("Soon"))), At + FVector2f(72, 144), EFont::ExtraBold, 24, Mustard, EAlign::Center); }
+		else
+		{
+			Fitted(P, T.Title, At + FVector2f(72, 119), 124, EFont::ExtraBold, 24, Cream, EAlign::Center);
+			const int32 Need = UProfile::StarsForTower(T.Name);
+			const FString When = !UProfile::InGame("Tower", T.Name) ? FString(TEXT("Soon")) : Need <= Me().Stars() ? FString(TEXT("Earned")) : FString::Printf(TEXT("%d %s"), Need, Need == 1 ? TEXT("star") : TEXT("stars"));
+			Fitted(P, When, At + FVector2f(72, 144), 124, EFont::ExtraBold, 24, Mustard, EAlign::Center);
+		}
 		if (bIn) P.Piece(TEXT("check"), At + FVector2f(106, -10), { 46, 46 });
 		Add(Id, { At.X - ShakeOf(Id), At.Y }, Size, [this, Id, bUse, Room, Name = T.Name]
 		{
@@ -811,7 +818,12 @@ void SMenuScreens::BuyCar(int32 Which)
 	if (Me().Points() < Cost) { Shake("Info"); return; }
 	FAsk Q;
 	Q.Title = FString(TEXT("Buy the ")) + FString(K.Title).ToLower() + TEXT("?");
-	Q.Text = FString::Printf(TEXT("It costs %s of your %s garage points. It has its own upgrades, and your other cars stay yours."), *Number(Cost), *Number(Me().Points()));
+	const auto Specs = [this](FName Car)
+	{
+		const FCarInfo Info = FGameData::Get().Car(Car, FCarStart::Levels(Me().Levels(Car)));
+		return FString::Printf(TEXT("%s: %.0f km/h, %.0f health."), *FGameData::Get().Table("cars").Get(Car).Text("DisplayName"), Info.Stats.FindRef("TopSpeed") * 3.6f, Info.Health);
+	};
+	Q.Text = FString::Printf(TEXT("%s of your %s garage points. You keep both cars. Upgrades don't move over.\n%s\n%s"), *Number(Cost), *Number(Me().Points()), *Specs(Pick.Car), *Specs(K.Name));
 	Q.Yes = TEXT("Buy it"); Q.No = TEXT("Not yet"); Q.YesKind = EPlate::Teal;
 	Q.OnYes = [this, Which]
 	{

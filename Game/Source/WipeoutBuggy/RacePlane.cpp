@@ -1,4 +1,5 @@
 #include "RacePlane.h"
+#include "RaceMoment.h"
 #include "BuggyPawn.h"
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -151,7 +152,7 @@ void ARacePlane::Tick(float Dt)
 	if (!T || !Race->GetRacers().Num()) return;
 	Dt = FMath::Min(Dt, .05f); // as the race itself
 #if defined(WB_RACE_PLANE)
-	if (Run != Race->GetRuns()) Rewind();
+	if (Run != Race->GetRuns()) { Rewind(); FRaceMoment::RestorePlane(*this); }
 #else
 	if (Run < 0) Rewind();
 #endif

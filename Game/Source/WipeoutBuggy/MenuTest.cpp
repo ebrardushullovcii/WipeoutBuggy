@@ -1601,6 +1601,14 @@ void AMenuTest::Fill()
 			{ TEXT("three"), 2.6f, [this] { Round->Loot()->Clear(); Round->Car()->BackToStart(); Then([this] { Round->Loot()->DropTogether(); }); }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: %d on one spot, the closest two are %.1f m apart"), Round->Loot()->Chests().Num(), Round->Loot()->Closest()); return Round->Loot()->Chests().Num() == 3 && Round->Loot()->Closest() >= 3.f; } },
 			{ TEXT("drive_in"), 3.5f, [this] { ABuggyPawn* Car = Round->Car(); Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); Car->AutoInput.Throttle = .6f; }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: driving straight at them opened %d"), Round->Loot()->Opened); return Round->Loot()->Opened >= 1; } },
 			{ TEXT("over"), .5f, [this] { Round->Car()->AutoInput = FBuggyInput(); Round->Car()->bAutoDrive = false; Round->Loot()->Decide = nullptr; Round->Restart(); }, nullptr, false } };
+		if (FParse::Param(FCommandLine::Get(), TEXT("DesktopCheck")))
+		{
+			UTunePanel* Tune = GetGameInstance()->GetSubsystem<UTunePanel>();
+			const int32 SetupBefore = Tune ? Tune->PickedSetup() : -1;
+			Stops.Add({ TEXT("open_f1"), .3f, [Tap] { Tap(EKeys::F1); }, [Tune] { return Tune && Tune->IsOpen(); }, false });
+			Stops.Add({ TEXT("close_f1"), .3f, [Tap] { Tap(EKeys::F1); }, [Tune] { return Tune && !Tune->IsOpen(); }, false });
+			Stops.Add({ TEXT("change_f2"), .3f, [Tap] { Tap(EKeys::F2); }, [Tune, SetupBefore] { return Tune && Tune->PickedSetup() == (SetupBefore + 1) % 3; }, false });
+		}
 		return;
 	}
 	if (Name == TEXT("anywhere"))
@@ -2278,6 +2286,13 @@ void AMenuTest::Tick(float)
 	if (++NowAt >= Stops.Num())
 	{
 		UE_LOG(LogTemp, Display, TEXT("MENU: %s, %d of %d stops ok"), Failed ? TEXT("FAILED") : TEXT("ALL GOOD"), Stops.Num() - Failed, Stops.Num());
+		// A caller can check the exact run even when Shipping has no engine log.
+		FString ResultFile;
+		if (FParse::Value(FCommandLine::Get(), TEXT("MenuResult="), ResultFile) && !ResultFile.IsEmpty())
+		{
+			const FString Result = FString::Printf(TEXT("{\"stops\":%d,\"failed\":%d}\n"), Stops.Num(), Failed);
+			if (!FFileHelper::SaveStringToFile(Result, *ResultFile, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM)) ++Failed;
+		}
 		Tape.Stop();
 		FPlatformMisc::RequestExitWithStatus(false, Failed ? 1 : 0);
 		SetActorTickEnabled(false);

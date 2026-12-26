@@ -251,13 +251,17 @@ void SMenuScreens::ResultWon(FPainter& P)
 	for (const FDataRow& R : FGameData::Get().Table("unlocks").Rows)
 		if (const FName To = R.Name("Unlocks"); Onward.IsNone() && R.Name("Kind") == "Race" && R.Name("OpensWith") == Round->MapName() && FMenuHooks::Races(To) && Me().IsRaceOpen(To) && !Me().Owns("Map", To)) Onward = To;
 	const bool bRace = !Onward.IsNone();
+	const bool bReplay = !Harder || bHardest || (Pay.Stars & (1 << (I + 1)));
+	const FString Goal = bReplay
+		? FString::Printf(TEXT("%d of %d stars. Can you save more water or finish faster?"), Me().Stars(), UProfile::MostStars())
+		: FString::Printf(TEXT("%d of %d stars. Win here on %s for another star."), Me().Stars(), UProfile::MostStars(), *Harder->DisplayName);
 	// After a new player's short first round there is no race and no endless yet: the whole map is next, and the garage has its first points.
 	const FCard Cards[2] = {
 		bShort
 			? FCard{ EPlate::Red, TEXT("late"), TEXT("Now all of Sunbreak Cay"), FString::Printf(TEXT("30 waves on %s with the same towers. Two bosses this time."), *D.DisplayName), TEXT("Start full round"), { TEXT("1"), TEXT("A") }, [this] { StartRound(); } }
 		: bRace
-			? FCard{ EPlate::Red, TEXT("race-start"), TEXT("Race to ") + MapInWords(Onward), TEXT("Finish first to open the map. Hit the gas just before GO for boost."), TEXT("Race now"), { TEXT("1"), TEXT("A") }, [this, Onward] { Open(EMenu::None); FMenuHooks::Race(Round->GetWorld(), Onward); } }
-			: FCard{ EPlate::Red, TEXT("late"), bHardest ? FString(TEXT("Hard, once more")) : TEXT("Now try ") + (Harder ? Harder->DisplayName : FString()), bHardest ? TEXT("Can you save more water, or be faster?") : TEXT("More surfers who hit harder, for the next star."), TEXT("Bring it on"), { TEXT("1"), TEXT("A") },
+			? FCard{ EPlate::Red, TEXT("race-start"), TEXT("Race to ") + MapInWords(Onward), FString(TEXT("Finish first to open the map. ")) + RaceTip(Onward), TEXT("Race now"), { TEXT("1"), TEXT("A") }, [this, Onward] { Open(EMenu::None); FMenuHooks::Race(Round->GetWorld(), Onward); } }
+			: FCard{ EPlate::Red, TEXT("late"), bHardest ? FString(TEXT("Hard, once more")) : (bReplay ? TEXT("Replay ") : TEXT("Now try ")) + (Harder ? Harder->DisplayName : FString()), Goal, TEXT("Bring it on"), { TEXT("1"), TEXT("A") },
 				[this, To = Order[FMath::Min(I + 1, 2)]] { Pick.Difficulty = To; StartRound(); } },
 		bShort
 			? FCard{ EPlate::Teal, TEXT("buggy-side"), TEXT("Upgrade your car"), TEXT("Spend points on your car. Pick Towers above the car to swap towers."), TEXT("To the garage"), { TEXT("2"), TEXT("X") }, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Garage); } }
@@ -369,7 +373,8 @@ void SMenuScreens::ResultEndless(FPainter& P)
 	S.Text(TEXT("On top of your win"), { 50, L + 18 }, EFont::Sign, 30);
 	S.Text(TEXT("+") + Number(FMath::RoundToInt(Pay.Points * FMath::Clamp((T - .7f) / .7f, 0.f, 1.f))), { 750, L + 4 }, EFont::Black, 54, Mustard, EAlign::Right); Bolt(S, { 760, L + 12 }, 50);
 	StarRow(S, { 430, L + 140 }, 62, Pay.Stars, Pay.StarsBefore, T - 1.1f);
-	if (Pay.Opened.Num() && T > 1.8f) S.Text(OpensText(Pay.Opened[0]), { 430, L + 216 }, EFont::Sign, 28, Mustard, EAlign::Center);
+	for (int32 i = 0; i < Pay.Opened.Num(); ++i)
+		P.Text(OpensText(Pay.Opened[i]), { 52, 124.f + i * 54.f }, EFont::Sign, 32, Mustard, EAlign::Left, 5);
 	P.Layer = S.Layer;
 	if (T < .5f) return;
 	Found(P, { W - 576, 884 }, false);
@@ -447,7 +452,7 @@ void SMenuScreens::ResultLost(FPainter& P)
 	L += 182; // room for the duck
 	const struct { FName Id; FString Text; EPlate Kind; float X, Wide; TFunction<void()> Act; } Row[3] = {
 		{ "First", Last.bShort && ShownList(Last.Map) != FFirstHour::Waves() ? TEXT("Full round") : TEXT("Try again"), EPlate::Mustard, 50, 246, [this] { StartRound(); } },
-		{ "Second", TEXT("Change towers"), EPlate::Cream, 330, 270, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Towers); } },
+		{ "Second", Last.Difficulty == "Easy" ? TEXT("Change towers") : TEXT("Towers / difficulty"), EPlate::Cream, 330, 270, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Towers); } },
 		{ "Third", TEXT("Garage"), Can > 0 ? EPlate::Teal : EPlate::Cream, 618, 192, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Garage); } } };
 	P.Layer = S.Layer;
 	if (T < .5f) return;

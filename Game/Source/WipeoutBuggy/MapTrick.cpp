@@ -284,7 +284,22 @@ void AMapTricks::Run(float Dt)
 {
 	const bool bFighting = Round->GetPhase() == ERoundPhase::Fighting, bAsked = Clock.IsAsked();
 	const int32 N = Round->GetPhase() == ERoundPhase::Ready ? Round->Wave() + 1 : Round->Wave();
-	if (N != SeenWave) { SeenWave = N; Trick->NewWave(N); }
+	if (N != SeenWave)
+	{
+		SeenWave = N; Trick->NewWave(N);
+		// The race's Defend button skips the map picker.
+		if (N == 1 && !Round->Wave() && Round->HasSetup() && Plan)
+		{
+			Round->News.Trick = Round->Crowd()->Clock();
+			Round->News.TrickText = MapName == "Ship" ? TEXT("Tilting deck") : MapName == "Corn" ? TEXT("Corn lanes")
+				: MapName == "Airport" ? TEXT("Luggage belts") : MapName == "Ski" ? TEXT("Avalanches") : TEXT("Low gravity");
+			Round->News.TrickWorth = MapName == "Ship" ? TEXT("Steer uphill as it tips")
+				: MapName == "Corn" ? TEXT("Surfers follow your tracks")
+				: MapName == "Airport" ? TEXT("Hit the buttons to reverse them")
+				: MapName == "Ski" ? TEXT("Land a long jump on a full slope")
+				: TEXT("Leave room to land");
+		}
+	}
 	// Whoever runs in a wave is over with it. One that was started by hand between two waves has its full time.
 	if (bFought && !bFighting && !bByHand) Clock.StopNow();
 	bFought = bFighting;
@@ -293,7 +308,17 @@ void AMapTricks::Run(float Dt)
 	if (bAsked && Clock.Stage == EMapEvent::Now) Trick->EventEnds();
 	switch (Clock.Move(*Plan, N, Round->WaveCount(), Round->IsEndless(), bFighting, Dt))
 	{
-	case EMapEventNews::Soon: Trick->EventSoon(); break;
+	case EMapEventNews::Soon:
+		Trick->EventSoon();
+		// Race winners can arrive without seeing the map card. Use the existing short callout.
+		Round->News.Trick = Round->Crowd()->Clock();
+		Round->News.TrickText = Plan->Title;
+		Round->News.TrickWorth = MapName == "Ship" ? TEXT("Watch the bow for sliding ice")
+			: MapName == "Corn" ? TEXT("Dodge the combine's front")
+			: MapName == "Airport" ? TEXT("Clear the runway")
+			: MapName == "Ski" ? TEXT("Watch for the rolling head")
+			: TEXT("Get ready to float");
+		break;
 	case EMapEventNews::Began: bByHand = bAsked; Trick->EventBegins(); break;
 	case EMapEventNews::Ended: Trick->EventEnds(); break;
 	case EMapEventNews::Past: Trick->EventPast(); break;

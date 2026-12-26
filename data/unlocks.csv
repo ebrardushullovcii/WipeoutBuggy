@@ -15,8 +15,8 @@ Driver_ProfessorPuddle,Driver,ProfessorPuddle,SeaDives,10,Coast,Drive into the s
 Driver_Kevin,Driver,Kevin,IdleWave,6,Coast,From wave 6 on do nothing for a whole wave and survive it
 Driver_Pinchy,Driver,Pinchy,DriftSeconds,600,Coast,Drift for 10 minutes in total
 Driver_SirFloats,Driver,SirFloats,KnightsRammed,50,Redwater,Knock 50 knights off their geese with your car. Its weapons count too
-Driver_DJCoconut,Driver,DJCoconut,JumpsInARow,6,Redwater,6 jumps in a row with less than 4 seconds between them
-Driver_LuckyLou,Driver,LuckyLou,PlacesInOneRound,8,Redwater,Visit 8 hidden places in one round
+Driver_DJCoconut,Driver,DJCoconut,JumpsInARow,6,Redwater,6 proper jumps in a row with under 4 seconds on the ground between
+Driver_LuckyLou,Driver,LuckyLou,PlacesInOneRound,8,Redwater,Drive past 8 different chest spots in one round
 Driver_CaptainCrumbs,Driver,CaptainCrumbs,DropsInOneRound,500,Dam,Pick up 500 XP drops in one round
 Driver_BigTuna,Driver,BigTuna,BossLandings,1,Dam,Land on a boss
 Driver_TinaTorque,Driver,TinaTorque,WinWithRepairs,1,Dam,Win a map with at most one visit to the garage
@@ -32,6 +32,6 @@ TowerSpot_7,TowerSpot,7,Stars,10,Coast,A seventh kind of tower in every round
 TowerSpot_8,TowerSpot,8,Stars,14,Coast,An eighth kind of tower in every round
 Driver_ScaredyCrow,Driver,ScaredyCrow,RammedOnMap,200,Corn,Beat 200 surfers in Crop Circle County by ramming them
 Driver_BellaForte,Driver,BellaForte,DriftSecondsOnMap,120,Ship,Drift for 2 minutes in total on Unsinkable 7
-Driver_CaptainJetlag,Driver,CaptainJetlag,AirSecondsOnMap,60,Airport,Spend 60 seconds in the air in total at Lost Luggage International
-Driver_Brrnard,Driver,Brrnard,MetersOnMap,5000,Ski,Drive 5 km in Off-Piste
-Driver_AuntieGravity,Driver,AuntieGravity,JumpSecondsOnMap,4,Moon,Stay in the air for 4 seconds in one jump on Moon Beach
+Driver_CaptainJetlag,Driver,CaptainJetlag,AirSecondsOnMap,60,Airport,60 seconds in the air in total at the airport. Tiny hops don't count
+Driver_Brrnard,Driver,Brrnard,MetersOnMap,5000,Ski,Drive 5 km on the ground in Off-Piste
+Driver_AuntieGravity,Driver,AuntieGravity,JumpSecondsOnMap,4,Moon,Stay in the air for 4 seconds on Moon Beach and land it

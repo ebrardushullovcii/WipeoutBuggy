@@ -18,6 +18,7 @@ def make_pieces():
         files = sorted(glob.glob(os.path.join(src, 'pieces', '*.glb'))); new = plain_meshes(files, dest, mats, True)
         for f in glob.glob(os.path.join(src, '*.json')):
             if not f.endswith('materials.json'): shutil.copy(f, DATA)
+        for f in glob.glob(os.path.join(src, 'icons', '*.png')): texture(f, '/Game/Art/Screens', 'ui')  # what the garage shows for a hat
         counts.append(f'{set_} {len(files)} pieces, {new} new, {len(mats)} paints.')
     say('pieces', *counts or ['none baked'])
 

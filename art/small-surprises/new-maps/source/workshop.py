@@ -281,7 +281,7 @@ def pose(t=(0, 0, 0), r=(0, 0, 0), s=1):
     return t, r, s
 
 
-def build(slug, pieces):
+def build(slug, pieces, levels=3):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     out = HOME / slug
     out.mkdir(exist_ok=True)
@@ -292,7 +292,7 @@ def build(slug, pieces):
     models = {}
     for name, (draw, clips) in pieces.items():
         models[name] = []
-        for lod in range(3):
+        for lod in range(levels):
             shape = Shape(lod)
             draw(shape)
             models[name].append(shape)
@@ -338,7 +338,7 @@ def build(slug, pieces):
             obj.hide_set(i != 0)
             obj.hide_render = i != 0
         print("TRIANGLES", name, counts, flush=True)
-        assert counts[0] > counts[1] > counts[2], counts
+        assert all(a > b for a, b in zip(counts, counts[1:])), counts
     s.frame_set(1)
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(out / (slug + ".blend")), compress=True)

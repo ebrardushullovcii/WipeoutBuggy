@@ -124,6 +124,8 @@ void ADropShow::Prepare()
 		const FString N = C->GetStaticMesh()->GetName();
 		if (N == TEXT("The_Drip_drop"))
 		{
+			C->SetVisibility(false);
+			if (Drip) continue;
 			// It moves, so a copy hangs there instead.
 			DripAt = Where(C);
 			Drip = NewObject<UStaticMeshComponent>(this);
@@ -136,7 +138,6 @@ void ADropShow::Prepare()
 			Drip->SetupAttachment(GetRootComponent());
 			Drip->RegisterComponent();
 			Drip->SetWorldTransform(DripAt);
-			C->SetVisibility(false);
 		}
 		else if (N == TEXT("Sign_next_drop")) { SignAt = Where(C); bSign = true; OldSign.Add(C); }
 		else if (N == TEXT("Regatta_start")) { StartAt = Where(C); bStart = true; }

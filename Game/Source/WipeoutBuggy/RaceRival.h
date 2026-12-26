@@ -80,6 +80,7 @@ private:
 	UPROPERTY() TObjectPtr<UBuggyTuning> Tuning;
 
 	FCriticalSection Guard;
+	friend struct FRaceMoment;
 	FBuggySim Sim;
 	FBuggyInput Shared;
 	bool bReady = false;
