@@ -293,6 +293,14 @@ New game code sometimes uses a part of Unreal for the first time. `harness.py bu
 
 **Stand-ins must offer nothing that Unreal 5.9 lacks.** Match Unreal's types, signatures and explicitness (for example `UE::FSharedString` for `FJsonObject::Values` keys, no `operator bool` on `TWeakObjectPtr`, no extra members or implicit conversions) and keep harness-only helpers private so code that would fail in Unreal fails in the harness too.
 
+**Stand-ins give the types Unreal gives, and the build checks it.** On 26 December `next` didn't compile on the PC: a line put a random stream's `FRandRange` into a float's braces. In Unreal that function gives a double, which MSVC refuses there (C2397). The harness's stand-in gave a float, so nothing here saw it, and Unreal's own clang build lets such a line pass too. Since then:
+
+- `engine/UnrealTypeRows.h` lists 1,712 expressions with the type the real Unreal 5.9 gives for each, or that Unreal doesn't compile it: maths with every mix of float, double and whole numbers, random streams, vectors, rotators, transforms, colours, boxes, times, JSON, and what the world, actors, components and Slate give back.
+- `engine/UnrealTypes.cpp` holds the small engine against that list at every build. A stand-in with another type than Unreal's stops the build with the row, and so does a stand-in that accepts what Unreal refuses. Rows the small engine has nothing for wait until it has, so a new stand-in is checked from its first build.
+- The game's code is then built with `-Werror=c++11-narrowing`, which finds what MSVC's C2397 finds.
+
+When you add a stand-in that isn't in the list, add its rows and let the real Unreal fill in the letters: `python3 harness/unreal_types.py probe` writes a file into the game's source folder, one build of the game with clang and `-ferror-limit=0` fails on purpose with one error for each row, and `python3 harness/unreal_types.py read <what the build printed>` writes the letters and takes the file away again. Until then the harness doesn't build either, because it compiles everything in that folder. Don't type a letter from memory: 73 of the first 1,712 rows were wrong in the small engine, and each had looked right to whoever wrote it.
+
 **After a big merge, check all files at once.** On 24 December `next` took in the speed and look work, and 258 of 308 files stopped compiling, most of them over a handful of missing names. `clang++ -fsyntax-only -ferror-limit=40` with the build's own options and its `game.pch` goes through every file in under two minutes on four cores, where a real build stops at the first few. Fix the names that show up most often first, because they hide the others.
 
 **Then play a round before trusting it.** A file that compiles can still stop the first round: the new shadow code asked every object for its package, and the stand-in gave it nothing. `gdb -batch -ex run -ex bt --args build/play job ...` with the line `harness.py` prints names the place.
