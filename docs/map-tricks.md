@@ -73,7 +73,7 @@ It ends early when its wave is over. In a round that is picked up later, what it
 
 ## The five tricks
 
-**The first line of every page is "Start the big event now".** All numbers are live and can be reset. Starting one of these five events by hand can give XP in the current round. Its chests and tank-hat progress belong to the events that start in play. The separate controls for giving or taking away a hat still work.
+**The first line of every page is "Start the big event now".** All numbers are live and can be reset. Starting one of these five events by hand gives its XP and chests in the current round, so you see all of it. Tank-hat progress belongs to the events that start in play. The separate controls for giving or taking away a hat still work.
 
 ### Ship
 
