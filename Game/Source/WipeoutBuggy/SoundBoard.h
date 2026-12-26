@@ -73,6 +73,8 @@ protected:
 	void Start(FName Name, const FVector* At, float Volume, float Pitch = 1.f, float Delay = 0.f, float From = 0.f);
 	void Loop(FName Name, float Want, float Dt, float Rate = 3.f);
 	void Music(float Dt);
+	/** The map, or the race while one runs. */
+	FName PlaceName() const;
 	/** What the place itself sounds like. */
 	void Surroundings(float Level, float Dt);
 	/** Loads a loop that Open left out because it belongs to another map. False when it isn't imported. */

@@ -76,6 +76,15 @@ class RaceSounds(unittest.TestCase):
         self.assertLessEqual(set(borrowed), races)
         self.assertEqual({(r, n) for r, names in borrowed.items() for n in names} - used, set())
 
+    def test_every_race_has_its_own_background(self):
+        with open(ROOT / 'data/race_tracks.csv', encoding='utf-8-sig', newline='') as f:
+            races = [r['Name'] for r in csv.DictReader(f)]
+        places = dict(re.findall(r'\{ "(\w+)", \d, \d, "(\w+)" \}', read('MapMusic.cpp')))
+        for race in races:
+            self.assertIn(places.get(race), sounds(), f'{race} has no background in MapMusic.cpp')
+        # A race's level has no map name, so the map says Coast there and every race gets the beach.
+        self.assertEqual(read('SoundBoard.cpp').count('ADriveMap::NameOf('), 1, 'ask PlaceName() which map or race it is')
+
 
 if __name__ == '__main__':
     unittest.main()
