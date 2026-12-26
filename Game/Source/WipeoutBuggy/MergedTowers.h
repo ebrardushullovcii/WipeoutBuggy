@@ -44,8 +44,10 @@ struct FMerged
 	static inline int32 Least = 5;
 	/** How many get the full show: a ride, a snowman, a cone. Everybody else is hit just as hard. */
 	static inline int32 Show = 10;
-	/** Merging in normal rounds too, and without paying. Usually it's only for endless mode. */
+	/** Merging in every round and as often as you like, and without paying. Usually that's only for endless mode. */
 	static inline bool bAnyRound = false, bFree = false;
+	/** In how many of 100 normal rounds one pair can merge. Below 0 the rule MergeChance counts. */
+	static inline float RoundChance = -1.f;
 	/** No fast flashing: lamps glow evenly and there are fewer bolts. */
 	static inline bool bCalm = false;
 	/** Go With the Flow: how big the whirlpool is and how fast they drift to the middle, in percent, and whether they get rubber rings and cucumber. */
@@ -78,7 +80,11 @@ namespace MergedTowers
 	/** The finished neighbour this one can merge with right now. Nothing about XP. */
 	ATowerActor* Partner(const ARoundGame& Round, const ATowerActor& Tower, FMergeInfo* Becomes = nullptr);
 	int32 Price(const ARoundGame& Round);
-	/** Whether the build screen should offer it: in endless mode, and once the merge is Ready in the data. */
+	/** In how many of 100 normal rounds one pair can merge: the F1 menu's number, or the rule's. */
+	float Chance();
+	/** This normal round is one of those. It goes by the round's own seed, so it stays the same when the round is saved, and nobody else's dice change. */
+	bool IsLucky(const ARoundGame& Round);
+	/** Whether the build screen should offer it: in endless mode, or once in a lucky normal round, and only when the merge is Ready in the data. */
 	bool Offered(const ARoundGame& Round, const ATowerActor& Tower, ATowerActor*& Other, FMergeInfo& Becomes);
 	/** The player pays for it. */
 	bool Buy(ARoundGame& Round, ATowerActor& Tower);

@@ -160,7 +160,13 @@ namespace MergedPage
 		P.Number(TEXT("How many get the full show"), TEXT(""), "MergedShow", 1, 0, 30, 0, [] { return FMerged::Show; }, [](double V) { FMerged::Show = FMath::RoundToInt(V); }).Starts(10);
 		P.Number(TEXT("Surfers it waits for"), TEXT(""), "MergedLeast", 1, 1, 30, 0, [] { return FMerged::Least; }, [](double V) { FMerged::Least = FMath::RoundToInt(V); }).Starts(5);
 		P.Switch(TEXT("Calm: no fast flashing"), "MergedCalm", [] { return FMerged::bCalm; }, [](bool b) { FMerged::bCalm = b; });
-		P.Switch(TEXT("Merge in normal rounds too"), "MergedAnyRound", [] { return FMerged::bAnyRound; }, [](bool b) { FMerged::bAnyRound = b; });
+		P.Number(TEXT("Normal rounds in which one pair can merge"), TEXT("%"), "MergedChance", 5, 0, 100, 0, [] { return MergedTowers::Chance(); }, [](double V) { FMerged::RoundChance = V; }).Starts(FGameData::Get().Rule("MergeChance"));
+		P.Action(TEXT("Can a pair merge in this round?"), [G, Me]
+		{
+			const ARoundGame* R = G();
+			Me->Say(R->IsEndless() || FMerged::bAnyRound ? TEXT("Yes, every pair") : MergedTowers::IsLucky(*R) ? TEXT("Yes, one pair") : TEXT("No, not in this round"));
+		}, [G] { const ARoundGame* R = G(); return !R ? FString() : R->IsEndless() || FMerged::bAnyRound ? FString(TEXT("every pair")) : MergedTowers::IsLucky(*R) ? FString(TEXT("one pair")) : FString(TEXT("no")); });
+		P.Switch(TEXT("Merge in every normal round, as often as you like"), "MergedAnyRound", [] { return FMerged::bAnyRound; }, [](bool b) { FMerged::bAnyRound = b; });
 		P.Switch(TEXT("Merging costs nothing"), "MergedFree", [] { return FMerged::bFree; }, [](bool b) { FMerged::bFree = b; });
 		// ---- Go With the Flow and Good Coach, Bad Coach
 		P.Action(TEXT("Whirlpool or arrows, 25 m in front of me"), [G, Me]

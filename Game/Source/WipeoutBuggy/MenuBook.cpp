@@ -385,7 +385,7 @@ struct FUpgradeBook
 			Y += 98;
 		}
 		const FString Price = FMerged::bFree ? FString(TEXT("It's free.")) : FString::Printf(TEXT("It costs %s XP."), *Number(FMath::RoundToInt(Data().Rule("MergeXp"))));
-		P.Wrapped((FMerged::bAnyRound ? FString(TEXT("Build them side by side, then open one of them. ")) : FString(TEXT("Build them side by side. In endless mode, open one of them and merge. "))) + Price, { In.X, Y + 6 }, Width, EFont::Bold, 27, Cream, 1.17f);
+		P.Wrapped((FMerged::bAnyRound ? FString(TEXT("Build them side by side, then open one of them. ")) : MergedTowers::Chance() > 0.f ? FString(TEXT("Build them side by side. In endless mode, and now and then in a normal round, open one of them and merge. ")) : FString(TEXT("Build them side by side. In endless mode, open one of them and merge. "))) + Price, { In.X, Y + 6 }, Width, EFont::Bold, 27, Cream, 1.17f);
 	}
 
 	// ---------------------------------------------------------------- weapons and effects

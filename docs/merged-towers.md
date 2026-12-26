@@ -90,7 +90,9 @@ That's enough for a tower that hits, holds, pushes, wets or lures. If it should 
 
 The docs left these open. All are easy to change.
 
-- **Merging costs the `MergeXp` from the rules and works in endless mode only.** A switch in the F1 menu allows it in normal rounds.
+- **Merging costs the `MergeXp` from the rules.** In endless mode every pair can merge.
+- **In a normal round it's something special.** `MergeChance` in `rules.csv` says in how many of 100 normal rounds it's possible, and then only one pair can. It's 0 until the balance count is in, so today it's endless only. The round's own seed decides, so a saved round stays what it was, and no other dice change. Without a finished pair side by side, a player never notices.
+- **F1, page Merged towers:** the same number live, a line that says whether this round is one of them, and the old switch for merging in every round as often as you like.
 - **Two towers fit** when both have a finished main path, stand on linked squares and are at most 22 m apart. When towers can stand anywhere, change `Partner()` in `MergedTowers.cpp`: it goes by the group of the squares.
 - **Attacks on a whole road** pick the busiest one and need somebody within 60 m. When enemies walk off the road, it should become the thickest crowd, see [enemies-off-road.md](enemies-off-road.md).
 - **It waits for five surfers** before it attacks, or for a boss.

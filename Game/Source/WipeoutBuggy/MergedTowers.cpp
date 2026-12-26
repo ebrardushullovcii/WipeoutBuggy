@@ -129,9 +129,24 @@ namespace MergedTowers
 
 	int32 Price(const ARoundGame& Round) { return FMerged::bFree ? 0 : FMath::RoundToInt(Round.Rule("MergeXp")); }
 
+	float Chance() { return FMath::Clamp(FMerged::RoundChance >= 0.f ? FMerged::RoundChance : FGameData::Get().Rule("MergeChance"), 0.f, 100.f); }
+
+	bool IsLucky(const ARoundGame& Round)
+	{
+		const float Of100 = Chance();
+		if (Of100 <= 0.f || Round.IsEndless()) return false;
+		FRandomStream Luck(int32(uint32(Round.Seed()) * 37u + 19u));
+		return Luck.FRand() * 100.f < Of100;
+	}
+
 	bool Offered(const ARoundGame& Round, const ATowerActor& Tower, ATowerActor*& Other, FMergeInfo& Becomes)
 	{
-		if (Round.IsOver() || (!Round.IsEndless() && !FMerged::bAnyRound)) return false;
+		if (Round.IsOver()) return false;
+		if (!Round.IsEndless() && !FMerged::bAnyRound)
+		{
+			// Something special: not in every round, and only one pair.
+			if (!IsLucky(Round) || Round.AllTowers().ContainsByPredicate([](const ATowerActor* T) { return T && IsMerged(*T); })) return false;
+		}
 		Other = Partner(Round, Tower, &Becomes);
 		return Other && (Becomes.bReady || FMerged::bAnyRound);
 	}
