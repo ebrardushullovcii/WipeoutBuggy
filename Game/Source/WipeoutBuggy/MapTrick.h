@@ -99,6 +99,8 @@ public:
 	virtual float Roll(const FVector& Look) { return 0.f; }
 	virtual float Back() const { return 0.f; }
 	virtual const TCHAR* NoBuild(const FVector2f& At) const { return nullptr; }
+	/** Something heavy went or blew over the ground from one place to the other, Half cm to each side: Big Brenda's wings, for example. */
+	virtual void Flatten(const FVector2f& From, const FVector2f& To, float Half) {}
 	/** Called before or after this frame's Draw(), so keep it for the next one. */
 	virtual bool Instead(FName Piece, const FTransform& At, FName Clip, float Time, int32 Id) { return false; }
 	/** What the minimap shows below everybody else. */
