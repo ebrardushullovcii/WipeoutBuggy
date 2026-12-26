@@ -32,7 +32,12 @@
 #include "MovingWater.h"
 #include "Nonstop.h"
 #include "Profile.h"
+#include "RaceCartWheel.h"
 #include "RaceDirector.h"
+#include "RaceGameMode.h"
+#include "RaceMoment.h"
+#include "PlayLog.h"
+#include "Problems.h"
 #include "RoundClock.h"
 #include "RoundController.h"
 #include "RoundGame.h"
@@ -50,6 +55,7 @@
 #include "TowerActor.h"
 #include "RoundTest.h"
 #include "TunePanel.h"
+#include "PlayLog.h"
 #include "WeaponCalm.h"
 #include <cmath>
 #include <cstdio>
@@ -130,6 +136,24 @@ namespace
 		if (!Extra.empty()) Line += " " + Extra;
 		FCommandLine::Set(FString(Line.c_str()));
 	}
+
+	// Each case starts in its own process. Only the harness's in-memory file overlay changes.
+	static void CheckPlayerFolder(const std::string& Repo, bool bFriends)
+	{
+		SetCmd(Repo, "");
+		FHarnessFiles::Put(FHarnessFiles::Project + "/../version.json", bFriends ? R"({"for_friends":true})" : R"({"config":"Shipping"})");
+		const FString Base = FPaths::Combine(FPlatformProcess::UserSettingsDir(), bFriends ? TEXT("WipeoutBuggyFriends") : TEXT("WipeoutBuggy"), TEXT("Saved"));
+		Expect(UPlayLog::ForFriends() == bFriends && UTunePanel::KeysOn() != bFriends, "wrong F1/F2 policy");
+		Expect(FSafeFile::Folder() == Base && UTunePanel::File() == Base / TEXT("DrivingTune.json"), "wrong save or F1 folder");
+		Expect(UPlayLog::Folder(TEXT("Runs")) == Base / TEXT("Runs") && UPlayLog::Folder(TEXT("Problems")) == Base / TEXT("Problems"), "wrong play log or F3 folder");
+		const std::string Dir = TempDir("folder");
+		SetCmd(Repo, Dir);
+		Expect(UTunePanel::File() == FString(Dir.c_str()) / TEXT("DrivingTune.json"), "test profile read the real F1 file");
+		SetCmd(Repo, Dir, "-TuneFile=probe.json");
+		Expect(UTunePanel::File() == TEXT("probe.json"), "explicit tune file ignored");
+	}
+	static void TestDesktopFolder(const std::string& Repo) { CheckPlayerFolder(Repo, false); }
+	static void TestFriendsFolder(const std::string& Repo) { CheckPlayerFolder(Repo, true); }
 
 	/** Makes a fresh Profile subsystem backed by ProfileDir on disk. */
 	static UProfile* NewProfile(const std::string& Repo, const std::string& ProfileDir)
@@ -1011,7 +1035,7 @@ namespace
 		Expect(std::isfinite(P->Field("TopSpeed")) && P->Field("TopSpeed") > 0.0 && P->Field("TopSpeed") < 1e6, "TopSpeed finite and reasonable (not Inf)");
 		Expect(std::isfinite(P->Field("Gravity")) && std::fabs(P->Field("Gravity")) < 1e6, "Gravity finite and clamped");
 		Expect(std::isfinite(FMapMusic::Volume) && FMapMusic::Volume >= 0.f && FMapMusic::Volume <= 4.f, "MapSurroundingsVolume finite & clamped to [0, 4]");
-		Expect(FMapMusic::OnlyPiece >= 0 && FMapMusic::OnlyPiece <= 6, "MapMusic choice clamped to valid options");
+		Expect(FMapMusic::OnlyPiece >= 0 && FMapMusic::OnlyPiece <= FMapMusic::Pieces, "MapMusic choice clamped to valid options");
 		Expect(std::isfinite(FCalmView::Pretend) && FCalmView::Pretend >= -1.f && FCalmView::Pretend <= 1.f, "ViewPretend choice clamped to valid options");
 	}
 
@@ -1590,6 +1614,115 @@ namespace
 		Saved.CashIn(*Replaced);
 		Expect(Replaced->Points() == P->Points() && Replaced->Stars() == P->Stars() && Replaced->GivenNow == Expected, "replacing the saved run also uses the same allowance");
 		Expect(Replaced->Owns("Tower", "HermitCrab") == P->Owns("Tower", "HermitCrab") && Replaced->TowerSpots() == P->TowerSpots(), "no extra tower or spot on replacement");
+	}
+
+	static void TestChestSitesSurviveContinue(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(TempDir("rs_lou"), P);
+		if (!R || !P || R->Loot()->AllPlaces().Num() < 3) { Expect(false, "Coast has three chest sites"); return; }
+		R->SkipTo(3);
+		R->News.VisitedChestSites.Add(0);
+		R->News.VisitedChestSites.Add(2);
+		KeepNow(*R, *P);
+		R->Restart();
+		Expect(R->News.VisitedChestSites.IsEmpty(), "a fresh defense has no visits");
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().Load(*R, *P), "continued after visiting chest sites");
+		R->News.VisitedChestSites.Add(2);
+		Expect(R->News.VisitedChestSites.Num() == 2 && R->News.VisitedChestSites.Contains(0), "visits survive without counting the same site twice");
+	}
+
+	// CI always has Coast. Put a straight test grid on its ground so the actual race director,
+	// reporting code and physics actors run even in a build without any race art.
+	static void TestRaceReport(const std::string&)
+	{
+		const std::string Dir = TempDir("rs_race_report");
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(Dir, P);
+		if (!R || !P) { Expect(false, "opened Coast"); return; }
+		R->SkipTo(3);
+		KeepNow(*R, *P);
+		FRoundSave::Get().Leave();
+		const std::string Before = ReadRaw(Dir + "/Round.json");
+		UWorld* W = R->GetWorld();
+		ARoundController* PC = Cast<ARoundController>(W->GetFirstPlayerController());
+		PC->Round = nullptr;
+		ARaceTrack* Track = W->SpawnActorDeferred<ARaceTrack>(ARaceTrack::StaticClass(), FTransform::Identity);
+		Track->TrackName = "SaltRush"; Track->First = 0.f; Track->Length = 600.f; Track->Step = 2.f;
+		for (int32 i = 0; i <= 300; ++i)
+		{
+			Track->Points.Add(FVector(200.f * i, 0, 4000));
+			Track->Half.Add(9.f); Track->Shoulder.Add(10.f); Track->Bank.Add(0.f);
+		}
+		for (int32 i = 0; i < 8; ++i) Track->Grid.Add(FTransform(FQuat::Identity, FVector(1000.f * i, 0, 4000)));
+		Track->FinishSpawning(FTransform::Identity);
+		ARaceGameMode* Mode = W->SpawnActorDeferred<ARaceGameMode>(ARaceGameMode::StaticClass(), FTransform::Identity);
+		W->Mode_ = Mode;
+		ARaceDirector* D = W->SpawnActor<ARaceDirector>();
+		Mode->Director = D;
+		if (!D->GetPlayer() || D->Racers.Num() < 2) { Expect(false, "a grid with player and rivals"); return; }
+		D->StartFrom(200.f);
+		FRacer& Me = D->Racers[D->PlayerId];
+		Me.Health = 43.25f;
+		D->Racers[0].Health = 17.f;
+		D->Racers[0].Brain.LipAsked = 25; // a jump that no longer exists on this version of the course
+		D->Racers[0].Brain.Hunt.Move = EHuntMove::Ram;
+		D->GiveItem(ERaceItem::Banana);
+		D->UseItem(Me);
+		D->GiveItem(ERaceItem::Wave);
+		const FVector At = Me.Car->GetActorLocation(), RivalAt = D->Racers[0].Actor()->GetActorLocation();
+		const float Clock = D->GetClock();
+		const int32 Points = P->Points();
+		W->bPaused_ = false;
+		if (UPlayLog* Log = UPlayLog::Get(W))
+		{
+			Log->Tick(.25f);
+			Expect(Log->Spots.Num() && Log->Spots.Last().Car == Me.Health, "race history records remaining health");
+		}
+		const FString Folder = FProblems::Report(W, TEXT("Problem"), TEXT("turn"));
+		const auto Report = FMoments::Read(Folder / TEXT("moment.json"));
+		// problem.json has a build name instead of a numeric save version. Read it as plain JSON.
+		FString Text;
+		TSharedPtr<FJsonObject> Info;
+		Expect(FFileHelper::LoadFileToString(Text, *(Folder / TEXT("problem.json"))) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Info)
+			&& Info && Info->GetNumberField(TEXT("car_health")) == Me.Health && Info->GetStringField(TEXT("race")) == TEXT("SaltRush"), "F3 reports course and actual car health");
+		if (!Report) { Expect(false, "F3 wrote moment.json for the race"); return; }
+		FString Why;
+		D->Restart();
+		Expect(FRaceMoment::Restore(*D, Report.ToSharedRef(), Why), "restore the report from disk");
+		Expect(D->FromMoment() && D->IsTest() && FMath::IsNearlyEqual(D->GetClock(), Clock), "replay clock and practice status");
+		Expect(D->Racers[0].Brain.LipAsked == -1, "no airborne lookup of a removed ramp");
+		ARaceCartWheel* Wheel = W->SpawnActor<ARaceCartWheel>();
+		Wheel->Race = D; Wheel->Number = 1;
+		Wheel->PickUp();
+		Expect(!Wheel->IsFound(), "practice cannot hide a lost wheel for the rest of the session");
+		Expect(Me.Health == 43.25f && Me.Item == ERaceItem::Wave && D->Things.Num() == 1 && D->Things[0].Kind == ERaceItem::Banana, "health, carried item and dropped banana");
+		Expect(D->Racers[0].Health == 17.f && D->Racers[0].Brain.Hunt.Move == EHuntMove::Ram, "rival health and intended attack");
+		Expect(FVector::Dist(At, Me.Car->GetActorLocation()) < .1f && FVector::Dist(RivalAt, D->Racers[0].Actor()->GetActorLocation()) < .1f, "both racers are back in place");
+		Me.bFinished = true; Me.Time = 10.f;
+		D->EndRace();
+		Expect(P->Points() == Points && !P->HasWonRace("SaltRush") && !P->Owns("Map", "Redwater") && D->GetGaragePoints() == 0, "no points or unlocks for a replay");
+		Expect(FRoundSave::Get().Has(*P) && ReadRaw(Dir + "/Round.json") == Before, "a race report leaves Continue alone");
+		D->Restart();
+		Expect(D->FromMoment() && !P->CanRace("Redwater"), "a report cannot start a paying race on a locked course");
+		const TGuardValue<bool> OpenRaces(UProfile::bAllRaces, true);
+		{
+			const TGuardValue<int32> DifferentGrid(ARaceDirector::RivalCount, 0);
+			D->Restart();
+			Expect(D->FromMoment(), "a report cannot set the rival count for a paying race");
+		}
+		D->Restart();
+		Expect(!D->FromMoment(), "a new race on an open course with the ordinary grid leaves practice");
+		const auto First = Report->GetArrayField(TEXT("racers"))[0]->AsObject();
+		First->SetStringField(TEXT("name"), TEXT("RetiredRival"));
+		Expect(FRaceMoment::Travel(W, Report.ToSharedRef(), Why) && FRaceMoment::Arrive(*D) && D->FromMoment(), "a different grid never falls through to a paying race");
+		Me.bFinished = true; Me.Time = 1.f;
+		D->EndRace();
+		Expect(P->Points() == Points && !P->HasWonRace("SaltRush") && D->GetGaragePoints() == 0 && ReadRaw(Dir + "/Round.json") == Before, "incompatible report leaves garage and Continue alone");
+		D->Restart();
+		Report->SetStringField(TEXT("race"), TEXT("UnknownRace"));
+		Expect(!FRaceMoment::Restore(*D, Report.ToSharedRef(), Why) && !D->FromMoment(), "wrong course refused before changing the grid");
 	}
 
 	static void TestContinueRngAndMainRoadPreserved(const std::string&)
@@ -2241,6 +2374,46 @@ namespace
 		// And from before chests were in it at all.
 		S.Held->RemoveField(TEXT("chests"));
 		Expect(S.Load(*R, *P) && R->Chests->Boxes.IsEmpty(), "a save without any chests loads too");
+	}
+
+	/** The map's drop has a hidden copy for its shadow. The show takes the drop once, and it's off the tap after its fall, also in a round that goes on. */
+	static void TestOneDropOnTheTap(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenInWater(TempDir("one_drop"), P, "Redwater", 17, 1.f);
+		ADropShow* D = R ? ADropShow::Here(R->GetWorld()) : nullptr;
+		Expect(D && D->bUp, "the drop falls");
+		if (!D || !D->bUp) return;
+		AActor* Map = R->GetWorld()->SpawnActor<AActor>();
+		UStaticMesh* Mesh = NewObject<UStaticMesh>(Map, FName("The_Drip_drop"));
+		UInstancedStaticMeshComponent* Pieces[2];
+		for (int32 i = 0; i < 2; ++i)
+		{
+			UInstancedStaticMeshComponent* C = Pieces[i] = NewObject<UInstancedStaticMeshComponent>(Map);
+			C->SetStaticMesh(Mesh);
+			C->AddInstance(FTransform(FVector(7200, 8300, 1485)), true);
+			C->SetupAttachment(Map->GetRootComponent());
+			C->RegisterComponent();
+		}
+		Pieces[1]->SetHiddenInGame(true); Pieces[1]->SetCastHiddenShadow(true);
+		D->Drip = nullptr;
+		D->Prepare();
+		const auto Seen = [&]
+		{
+			int32 N = 0;
+			TInlineComponentArray<UStaticMeshComponent*> All(D);
+			for (UStaticMeshComponent* C : All) N += C->GetStaticMesh() == Mesh && C->IsVisible();
+			return N + Pieces[0]->IsVisible();
+		};
+		Expect(Seen() == 1, "one drop hangs there (" + std::to_string(Seen()) + ")");
+		for (int i = 0; i < 180; ++i) R->GetWorld()->Step(1.f / 60.f);
+		Expect(D->T > 2.f && Seen() == 0, "none after it has fallen (" + std::to_string(Seen()) + ")");
+		KeepNow(*R, *P);
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().Load(*R, *P), "reloaded the round");
+		// A round goes on from before its wave, so it falls once more.
+		for (int i = 0; i < 180; ++i) R->GetWorld()->Step(1.f / 60.f);
+		Expect(D->bUp && D->T > 2.f && Seen() == 0, "none when the round goes on (" + std::to_string(Seen()) + ", up " + std::to_string(D->bUp) + ", " + std::to_string(D->T) + " s)");
 	}
 
 	/** The car stands in the river, drives at a boat, comes from behind, crosses its way, keeps beside it and falls on it. The two are never at the same place. */
@@ -3019,6 +3192,8 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "safefile_fallback_chain", false, TestSafeFileFallbackChain },
 		{ "safefile_full_disk", false, TestSafeFileFullDisk },
 		{ "safefile_stale_new_and_previous_preserved", false, TestSafeFileStaleNewAndPreviousPreserved },
+		{ "desktop_folder", false, TestDesktopFolder },
+		{ "friends_folder", false, TestFriendsFolder },
 		{ "profile_roundtrip_and_backup", false, TestProfileRoundtripAndBackup },
 		{ "profile_four_wheels_give_the_cart", false, TestProfileFourWheelsGiveTheCart },
 		{ "profile_interrupted_move_keeps_latest", false, TestProfileInterruptedMoveKeepsLatest },
@@ -3027,6 +3202,8 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "profile_older_and_future_versions", false, TestProfileOlderAndFutureVersions },
 		{ "profile_full_disk_retry", false, TestProfileFullDiskRetry },
 		{ "roundsave_roundtrip", true, TestRoundSaveRoundtrip },
+		{ "roundsave_chest_sites", true, TestChestSitesSurviveContinue },
+		{ "race_report", true, TestRaceReport },
 		{ "roundsave_ask_before_onward", true, TestAskBeforeReplacingDefense },
 		{ "roundsave_warmup_warnings", true, TestWarmUpWarnings },
 		{ "roundsave_endless_early_gift", true, [](const std::string& Root) { CheckEndlessUnlocks(Root, "Easy", 1, 1); } },
@@ -3084,6 +3261,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "continue_chests_in_the_air_and_due", true, TestContinueChestsInTheAirAndDue },
 		{ "continue_chests_after_high_water", true, TestContinueChestsAfterHighWater },
 		{ "continue_chests_from_an_old_save", true, TestContinueChestsFromAnOldSave },
+		{ "one_drop_on_the_tap", true, TestOneDropOnTheTap, "Redwater" },
 		{ "boats_hop_over_the_car", true, TestBoatsHopOverTheCar, "Redwater" },
 		{ "restart_in_storm_tide", true, TestRestartInStormTide },
 		{ "continue_towers_multiwave_exact_match", true, TestContinueTowersMultiWaveExactMatch },

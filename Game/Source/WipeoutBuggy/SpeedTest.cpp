@@ -52,6 +52,8 @@
 #include "ThreadWork.h"
 #include "SpeedSwitches.h"
 #include "SunShadows.h"
+#include "SharedSettings.h"
+#include "PlayLog.h"
 #include "Surprises.h"
 #include "TankActor.h"
 #include "TowerActor.h"
@@ -2097,6 +2099,10 @@ void ASpeedTest::RecordScene(const FSceneInfo& Scene)
 	Res.bRace = Scene.bRace;
 	Res.Seconds = FMath::Max(Clock - Warmup, 0.f);
 	Res.Frames = FrameMs.Num();
+	// Once per scene and outside the timed loop. A later map may choose another shadow profile.
+	FSharedSettings::Picture(Res.Picture, Res.Requested);
+	Res.bLookOne = FSunShadows::bLookOne;
+	Res.bFastMode = FFastMode::IsEnabled();
 	if (Round && Round->Crowd() && Round->Arms())
 	{
 		Res.Alive = Round->Crowd()->Alive();
@@ -2233,6 +2239,13 @@ void ASpeedTest::WriteReport()
 		}
 		Obj->SetNumberField(TEXT("seconds"), R1(Res.Seconds));
 		Obj->SetNumberField(TEXT("frames"), Res.Frames);
+		const TSharedRef<FJsonObject> Live = MakeShared<FJsonObject>(), Requested = MakeShared<FJsonObject>();
+		for (const auto& Pair : Res.Picture) Live->SetStringField(Pair.Key, Pair.Value);
+		for (const auto& Pair : Res.Requested) Requested->SetStringField(Pair.Key, Pair.Value);
+		Obj->SetObjectField(TEXT("picture"), Live);
+		Obj->SetObjectField(TEXT("requested"), Requested);
+		Obj->SetBoolField(TEXT("look_one"), Res.bLookOne);
+		Obj->SetBoolField(TEXT("fast_mode"), Res.bFastMode);
 		Obj->SetNumberField(TEXT("alive"), Res.Alive);
 		Obj->SetNumberField(TEXT("surfers_seen_avg"), R1(Res.SurfersSeenAvg));
 		Obj->SetNumberField(TEXT("towers"), Res.Towers);
@@ -2289,6 +2302,9 @@ void ASpeedTest::WriteReport()
 	const TCHAR* BuildCfgName = TEXT("Development");
 #endif
 	Root->SetStringField(TEXT("build_config"), BuildCfgName);
+	Root->SetStringField(TEXT("version"), UPlayLog::GameVersion());
+	Root->SetBoolField(TEXT("friends"), UPlayLog::ForFriends());
+	Root->SetBoolField(TEXT("tune_keys"), UTunePanel::KeysOn());
 	Root->SetBoolField(TEXT("is_editor"), GIsEditor);
 	Root->SetNumberField(TEXT("total_seconds"), R1(FPlatformTime::Seconds() - Session.StartedAt));
 	Root->SetBoolField(TEXT("offscreen"), FParse::Param(FCommandLine::Get(), TEXT("RenderOffscreen")));

@@ -15,6 +15,7 @@
 | `MapEventClock.h` | When a big event is seen coming, runs and is over. Only arithmetic, no engine |
 | `MapTables.h`, `.cpp` | Reads the three tables below, and makes F1 lines out of them |
 | `ShipTrick.cpp`, `CornTrick.cpp`, `AirportTrick.cpp`, `MoonTrick.cpp`, `SkiTrick.cpp` | One map each, with its F1 page at the end |
+| `AirportAnimals.h`, `.cpp` | The airport's pigeons and moles |
 | `CornField.h`, `.cpp`, `CornLanes.h` | Corn that stands or lies flat, and the ways surfers take through it. A race can use it without a round |
 | `data/map_tricks.csv` | Every number, with its line in the F1 menu |
 | `data/map_zones.csv` | The places on each map |
@@ -77,7 +78,7 @@ It ends early when its wave is over. In a round that is picked up later, what it
 - **The deck leans** every 45 seconds, to one side and then the other. The picture leans, the car slides slowly down the deck and jumps farther that way, crowds get faster or slower, and stunned surfers, XP, chests, loungers and beach balls slide.
 - **The rail bounces you back** where it's closed, and the net throws you on deck again.
 - **The sea throws enemies back on deck.** Geese run straight at your car and fall off the side of a gangway. Before, they went on along the sea floor, under the ship.
-- **The Ice Cube,** wave 10: seen on the horizon one wave earlier. It slides from side to side, knocks surfers over and breaks after five bumps or when its time is up. Its own model has a melted groove through the middle: up one worn side, through it and out the other, which doesn't count as a bump. It stands still for a few seconds at each end of its way, so that's the moment. **It rarely hits anybody:** its trough across the bow is 32 m from the closest road, so it only meets surfers who left the roads. In one round watched closely it slid 527 m and hit nobody. To change that, the trough in the map has to cross a road.
+- **The Ice Cube,** wave 19: seen on the horizon one wave earlier. It slides from side to side, knocks surfers over and breaks after five bumps or when its time is up. Its own model has a melted groove through the middle: up one worn side, through it and out the other, which doesn't count as a bump. The ramps reach the deck underneath. If the cube lands or moves over the car, the car comes up through the ice with its speed intact. It stands still for a few seconds at each end of its way, so that's the moment. **It rarely hits anybody:** its trough across the bow is 32 m from the closest road, so it only meets surfers who left the roads. In one round watched closely it slid 527 m and hit nobody. To change that, the trough in the map has to cross a road.
 - **The cube comes down under a giant cocktail umbrella** in five seconds, with a red circle on the deck where it will land. The umbrella stands 50 m above the deck, so you see from the stern where the cube is. Two curlers sweep the deck in front of it.
 - **Company, only to look at:** a string quartet drifts in the open pool in its lifeboat, and guests queue for the buffet on the sun deck behind the port gangway. They step aside for cars. The counter on the funnel turns over after every wave, from 0 to 0. The loudspeaker says something every 150 seconds, but not while a boss is there. When the kite captain is beaten, the horn blows and the ship says sorry. `ShipCompany.h` runs them, [their page](../art/map-ship/pieces/company/README.md) shows them.
 - **Jump far enough and you go overboard.** The net is 24 m wide, and a big jump clears it. In two hours of robot rounds that happened 14 times. The car was set back each time, and the tank lost nothing.
@@ -94,6 +95,9 @@ It ends early when its wave is over. In a round that is picked up later, what it
 - **Belts carry everybody to the tank.** Drive over a button and that belt runs backward for 10 seconds. Surfers sit down and ride back. Then the button rests for 40 seconds. Surfers off the road never fight a belt: if their way leads against it, they turn straight to the tank.
 - **Flight 9,** wave 11: a plane lands on the runway, stops across the road and stays. Surfers queue at it for a while, and suitcases fall out. With `ground-airport-flight9.bin.gz` from PR 168 surfers walk around it from then on. You can drive up on it from every side once its solid shape from PR 168 is imported (`Flight_9_Solid`, and `Flight_9_float` to look at). Until then it is made of plain slabs, and a car can get stuck on their open sides.
 
+- **Pigeons with neck pillows and moles on a coffee break,** five flocks of five and 14 hills. They only are there to look at: nobody bumps into them, and where you build they stay away. When the car comes within 20 m the pigeons fly up and land again nearby, and the moles duck. Beyond 170 m they neither move nor get drawn.
+- **Three hats for the tank:** the captain's cap for 12 burst suitcases of Flight 9, the windsock for 40 startled pigeons, and the control tower for 150 surfers sent back on the belts. Each surfer counts once in a round.
+
 ### Moon
 
 - **40% gravity in the air** for the car, normal gravity on the ground, so driving there stays the same. Flips only start on jumps of 4 seconds or longer, and the camera goes back.
@@ -104,6 +108,9 @@ It ends early when its wave is over. In a round that is picked up later, what it
 ### Ski valley
 
 - **Land on a full slope** after 1.3 seconds in the air and its snow comes down. It buries surfers for 5 seconds and takes half their health. Bosses only stumble. You can surf on it. The slope is full again two waves later.
+- **The avalanches, the cracks and pennants of a full slope and the head's trail have models of their own,** from [art/map-ski/events](../art/map-ski/events/README.md). The snowman's head is the one from the level.
+- **The halfway boss is the Shark Rider in winter clothes,** and she swims under snow, not sand: [art/bosses/shark-rider-ski](../art/bosses/shark-rider-ski/README.md). `FMapTrick::Instead` swaps a boss's own pieces for the map's.
+- **Everybody wears what the ski hotel had:** the [six surfers](../art/surfers/crowd-ski/README.md) and [the breaker, small surfers, kite surfer, carrier and goose knight](../art/more-enemies-ski/README.md). `Import-Clothes.ps1` brings them in.
 - **Live lines for the avalanches:** how wide they are, how much health they take, how long they bury, after how many waves a slope is full again, how fast they are, and how long a jump it takes.
 - **Surfers sled** at 6 m/s wherever it goes down, and the rink is slippery.
 - **The two chairlifts run** at 3 m/s, down on one side and back up on the other. Nobody rides on them yet, and they stop nothing.
@@ -123,6 +130,7 @@ It ends early when its wave is over. In a round that is picked up later, what it
 | `Belt` | On road `Road`, from `FromM` to `ToM` metres after its start |
 | `BeltButton` | Belongs to the belt with the same `Label` |
 | `Runway`, `PlaneStop` | Where the plane lands and where it stops |
+| `Pigeons`, `MoleHill` | Where a flock walks about, as wide as `Width`, and where a mole looks out |
 | `Slope` | From the crack at the top to the foot, with its width |
 | `Ice` | The rink, along its middle |
 | `SnowHead`, `SnowRing` | Where the snowman stands, and the middle of the head's round with its radius in `Width` |
@@ -153,4 +161,4 @@ It ends early when its wave is over. In a round that is picked up later, what it
 - The airport's departure board, and a real clip for sitting. They stand still in their idle pose for now
 - Surfers who sit in chairlifts
 - A rule that nobody builds on the runway
-- Real models for the combine, the plane and the snowman's head. They're made of plain shapes
+- Real models for the combine and the plane. They're made of plain shapes

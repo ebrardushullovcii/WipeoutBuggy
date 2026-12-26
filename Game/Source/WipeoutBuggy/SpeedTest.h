@@ -31,6 +31,8 @@ struct FSpeedResult
 	int32 Seed = 0, Alive = 0, Towers = 0, MergedCount = 0, Weapons = 0, Frames = 0;
 	float Seconds = 0.f;
 	FSpeedMetric Frame, Game, Draw, Gpu, Rhi;
+	TMap<FString, FString> Picture, Requested;
+	bool bLookOne = false, bFastMode = false;
 	float SwapAvgMs = 0.f;
 	float CrowdMoveMs = 0.f, CrowdDrawMs = 0.f;
 	float DrawCallsAvg = 0.f, TrisAvg = 0.f;

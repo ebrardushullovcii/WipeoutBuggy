@@ -1,11 +1,13 @@
 """Would every level still find its pieces after a package from the cloud goes in? Changes nothing, and needs no Unreal.
 
+    python check_package.py --desktop <Development> <Shipping> <proof folder>
+    python check_package.py --symbols <Shipping package>
     python check_package.py <Content folder> [--del <file, folder or @list.txt>]... [--tar <package.tar>]...
 
 Give it what the package's guide says: what to delete, and what to unpack. It reads all levels and all new pieces, and names what they
 point to that wouldn't be there. The usual suspect is a paint outside the map's own folder, like Art/Materials/MI_Moon_paint_Both,
 which the import makes for flags and sails. Without it, they'd be plain gray in the game."""
-import os, re, sys, tarfile
+import os, re, struct, sys, tarfile
 
 NUMBER = re.compile(r'_(0|[1-9][0-9]*)$')  # Unreal keeps Barn_roof_3 as the name Barn_roof plus the number 3
 inside = lambda p: re.sub(r'^(\./)?(Game/)?(Content/)?', '', p.strip().replace('\\', '/')).rstrip('/')
@@ -46,5 +48,18 @@ def main(content, *rest):
 
 
 if __name__ == '__main__':
+    if sys.argv[1:2] in (["--desktop"], ["--symbols"]):
+        from pathlib import Path
+        import desktop_release
+        try:
+            if sys.argv[1] == "--symbols" and len(sys.argv) == 3:
+                print(desktop_release.symbols(Path(sys.argv[2])))
+            elif sys.argv[1] == "--desktop" and len(sys.argv) == 5:
+                desktop_release.desktop(*map(Path, sys.argv[2:]))
+            else:
+                sys.exit("Use --desktop DEVELOPMENT SHIPPING PROOF or --symbols SHIPPING")
+        except (ValueError, OSError, KeyError, TypeError, struct.error) as exc:
+            sys.exit(f"Desktop check failed: {exc}")
+        sys.exit(0)
     if len(sys.argv) < 2 or len(sys.argv) % 2: sys.exit(__doc__)
     sys.exit(main(*sys.argv[1:]))

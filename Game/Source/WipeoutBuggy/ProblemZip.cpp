@@ -307,7 +307,7 @@ bool FProblemZip::Make(const FParts& Parts, const FString& File)
 	Add(TEXT("computer.txt"), Clean(Parts.Computer, Parts, false), TEXT("processor, memory, graphics card, Windows and picture quality"));
 	const TArray<FString> Broken = Crashes(Parts.Crashes);
 	for (int32 i = 0; i < Broken.Num(); ++i) Add(*FString::Printf(TEXT("crash-%d.txt"), i + 1), Clean(NoIds(Broken[i]), Parts, false), TEXT("why the game closed by itself, some time in the last two weeks"));
-	if (Read(Parts.Log, Text))
+	if (!Parts.Log.IsEmpty() && Read(Parts.Log, Text))
 	{
 		constexpr int32 Most = 1000000;
 		// Never starts in the middle of a line, where half a path would no longer look like one.
@@ -383,8 +383,10 @@ FString FProblemZip::ForFriend(const FString& Problem, bool& bElsewhere)
 	P.Problem = Problem;
 	P.Settings = FSafeFile::Folder() / TEXT("Settings.json");
 	P.Crashes = FPaths::ProjectSavedDir() / TEXT("Crashes");
+#if !UE_BUILD_SHIPPING
 	if (GLog) GLog->Flush();
 	P.Log = FPlatformOutputDevices::GetAbsoluteLogFilename();
+#endif
 	P.Computer = Facts();
 	P.Machine = FPlatformProcess::ComputerName();
 	for (const FString& One : { FString(FPlatformProcess::UserName(false)), FString(FPlatformProcess::UserName(true)), FPaths::GetCleanFilename(FString(FPlatformProcess::UserHomeDir()).TrimChar(TEXT('/')).TrimChar(TEXT('\\'))) })
@@ -404,7 +406,7 @@ FString FProblemZip::ForFriend(const FString& Problem, bool& bElsewhere)
 	FString Text, Name;
 	TSharedPtr<FJsonObject> O;
 	if (Read(Problem / TEXT("problem.json"), Text) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), O) && O && O->TryGetStringField(TEXT("round"), Name)) P.Round = Runs / FPaths::GetCleanFilename(Name);
-	else
+	else if (!O || !O->HasField(TEXT("race")))
 	{
 		TArray<FString> All;
 		Files.FindFiles(All, *(Runs / TEXT("*.jsonl")), true, false);

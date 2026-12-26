@@ -84,6 +84,8 @@ void ARaceCartWheel::Tick(float Dt)
 
 void ARaceCartWheel::PickUp()
 {
+	// Even an unsaved find hides the wheel and can open the cart for the rest of this session.
+	if (Race->FromMoment()) return;
 	Going = 0.f;
 	const int32 Many = AFinds::FoundWheel(this, Number, !Race->IsTest());
 	Race->CheerFind(At + FVector(0, 0, 100), Many == 4);

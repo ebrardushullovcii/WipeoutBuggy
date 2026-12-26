@@ -1,4 +1,5 @@
 #include "MenuScreens.h"
+#include "RaceData.h"
 #include "FrameCost.h"
 #include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -147,7 +148,7 @@ void SMenuScreens::Open(EMenu To)
 	Me().Notice = To == EMenu::Title ? Me().Notice : FString();
 	if (To == EMenu::Map) { Racing = NAME_None; RaceTimes.Reset(); bFollow = true; Spots.Focus(ShownRace.IsNone() ? FName(*FString::Printf(TEXT("Map%d"), ShownMap)) : RaceSpot(ShownRace)); }
 	else if (To == EMenu::Hard) Spots.Focus(Pick.Difficulty == "Easy" ? FName("Hard0") : Pick.Difficulty == "Hard" ? FName("Hard2") : FName("Hard1"));
-	else if (To == EMenu::Ride) { bCarInfo = false; Spots.Focus(FName(*FString::Printf(TEXT("Driver%d"), ShownDriver))); }
+	else if (To == EMenu::Ride) { bCarInfo = false; ShownDriver = FMath::Max(FChallenges::Everyone().Find(Pick.Driver), 0); Spots.Focus(FName(*FString::Printf(TEXT("Driver%d"), ShownDriver))); }
 	else if (To == EMenu::Towers) Spots.Focus("Go");
 	else if (To == EMenu::Garage) { const FGarageOffer O = Me().Cheapest(Pick.Car); Spots.Focus(O.Level ? O.Part : FName("Engine")); }
 	else if (To == EMenu::Title) { ShownRace = Racing = NAME_None; Pick = Me().Loadout(); ShowMap(Pick.Map); Spots.Focus(FRoundSave::Get().Has(Me()) ? FName("Continue") : FName("Play")); if (!bSeen) { Sound(TEXT("title_logo")); BlinkAt = Now + 3.0; } }
@@ -473,11 +474,18 @@ void SMenuScreens::Frames(const FPainter& P) const { P.Text(FString::FromInt(FMa
 
 bool SMenuScreens::IsNew() const { return Me().Rounds() == 0 && Me().Points() == 0; }
 
-/** The map and the difficulty that Play leads to. It's never a race: Play always opens on the last map. */
+/** Play opens on the last map. Point to its race if the next map is still locked. */
 FString SMenuScreens::UpNext() const
 {
+	for (const FDataRow& Unlock : FGameData::Get().Table("unlocks").Rows)
+	{
+		if (Unlock.Name("Kind") != "Race" || Unlock.Name("OpensWith") != Pick.Map) continue;
+		const FName To = Unlock.Name("Unlocks");
+		if (!Me().Owns("Map", To) && Me().IsRaceOpen(To) && FMenuHooks::Races(To))
+			return TEXT("Races: ") + FRaceData::Get().Track(RaceTo(To)).Title;
+	}
 	const FDifficultyInfo* D = FGameData::Get().Difficulties.Find(Pick.Difficulty);
-	return D ? MapTitle(Pick.Map) + TEXT(", ") + D->DisplayName : MapTitle(Pick.Map);
+	return TEXT("Last: ") + MapTitle(Pick.Map) + (D ? TEXT(", ") + D->DisplayName : FString());
 }
 
 void SMenuScreens::Honk()
@@ -551,7 +559,7 @@ void SMenuScreens::Title(FPainter& P)
 		float Y = (bFirst ? 462.f : 452.f) + (1.f - Rise) * 60.f;
 		const bool bWaits = FRoundSave::Get().Has(Me());
 		if (bWaits) Y = ContinuePlanks(Q, Y);
-		else Y = Plank(Q, "Play", 58, Y, 386, TEXT("Play"), [this] { Play(); }, true, EPlate::Mustard, bFirst ? FString() : TEXT("Next: ") + UpNext());
+		else Y = Plank(Q, "Play", 58, Y, 386, TEXT("Play"), [this] { Play(); }, true, EPlate::Mustard, bFirst ? FString() : UpNext());
 		if (!bFirst)
 		{
 			const float At = Y;

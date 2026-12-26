@@ -17,6 +17,8 @@
 namespace SkiTrick
 {
 	const TCHAR* Ski = TEXT("Ski");
+	static const FName FrontA("Avalanche_Front_A"), FrontB("Avalanche_Front_B"), Hops("Avalanche_Lump"), Debris("Avalanche_Catch");
+	static const FName CrackPiece("Slope_Crack"), Pennant("Slope_Pennant"), GroovePiece("Head_Groove");
 	const FMapValue Sled(Ski, TEXT("SledSpeed")), SledSlopes(Ski, TEXT("SledOnSlopes")), AirTime(Ski, TEXT("AirTime")), Wide(Ski, TEXT("SnowWidth")), Hurts(Ski, TEXT("SnowHurts")), Buried(Ski, TEXT("BuriedSeconds")),
 		Refill(Ski, TEXT("RefillWaves")), SnowSpeed(Ski, TEXT("SnowSpeed")), Surf(Ski, TEXT("SurfTheSnow")), Slippery(Ski, TEXT("RinkSlippery")),
 		HeadSize(Ski, TEXT("HeadSize")), HeadSpeed(Ski, TEXT("HeadSpeed")), HeadHolds(Ski, TEXT("HeadHolds")), HeadLaps(Ski, TEXT("HeadLaps")), HeadRams(Ski, TEXT("HeadRams")), HeadHurts(Ski, TEXT("HeadHurts")),
@@ -68,7 +70,7 @@ public:
 	virtual void NewRound() override
 	{
 		for (FSlope& S : Slopes) { S.ReadyIn = 0; S.Front = -1.f; S.Hit.Reset(); }
-		Under.Reset(); Ride = FVector2f::ZeroVector; bHead = false; Stuck.Reset(); Groove.Reset(); LooseThings.Reset();
+		Under.Reset(); Ride = FVector2f::ZeroVector; bHead = false; Stuck.Reset(); Groove.Reset(); Trail.Reset(); UnderBoss.Reset(); BossWas.Reset(); LooseThings.Reset();
 	}
 	virtual void NewWave(int32 Wave) override { WaveNow = Wave; }
 
@@ -140,7 +142,7 @@ public:
 		Head = Man->At; Middle = Ring->At; Radius = Ring->Width;
 		HeadVel = (Middle - Head).GetSafeNormal() * (SkiTrick::HeadSpeed * 100.f);
 		Size = SkiTrick::Small; Fall = 34.f; Turned = FQuat::Identity; Gone = 0.f; Rams = Most = 0; Loose = RamRest = 0.f;
-		bHead = true; Groove.Reset(); Stuck.Reset();
+		bHead = true; Groove.Reset(); Trail.Reset(); Stuck.Reset();
 		Round().Noise2D("LullabyBroken");
 	}
 
@@ -167,7 +169,14 @@ public:
 		const float R = Size * 50.f;
 		if (!Moved2.IsNearlyZero()) Turned = FQuat(FVector(-Moved2.Y, Moved2.X, 0).GetSafeNormal(), Moved2.Size() / R) * Turned;
 		Turned.Normalize();
-		if (Groove.IsEmpty() || FVector2f::Distance(Groove.Last(), Head) > 700.f) { if (Groove.Num() >= 320) Groove.RemoveAt(0); Groove.Add(Head); }
+		if (Groove.IsEmpty() || FVector2f::Distance(Groove.Last(), Head) > 700.f)
+		{
+			if (Groove.Num() >= 320) { Groove.RemoveAt(0); Trail.RemoveAt(0); }
+			Groove.Add(Head);
+			FTransform Track = Lies(Head, FMath::RadiansToDegrees(FMath::Atan2(HeadVel.Y, HeadVel.X)), 4.f);
+			Track.SetScale3D(FVector(1, Size / Small * .9f, 1));
+			Trail.Add(Track);
+		}
 		if (Fall > 0.f) return;
 
 		for (FSurfer* S : Crowd().Gather(Head, R * .8f + 120.f))
@@ -214,11 +223,26 @@ public:
 		if (bHead) { FMapLine& L = Out.AddDefaulted_GetRef(); L.Color = SkiTrick::Carrot; L.Width = 10.f; L.Points = { Head - HeadVel * .5f, Head + HeadVel * .5f }; }
 	}
 
+	/** The shark rider swims under snow here. */
+	virtual bool Instead(FName Piece, const FTransform& At, FName Clip, float Time, int32 Id) override
+	{
+		static const TMap<FName, FName> Snowy = { { "SharkFin", "Snow_Fin" }, { "SandBulge", "Snow_Bulge" }, { "SandWake", "Snow_Wake" } };
+		const FName* Mine = Snowy.Find(Piece);
+		if (!Mine || !Shows(*Mine) || UnderBoss.Num() >= 12) return false;
+		UnderBoss.Add({ *Mine, At, Clip, Time, Id });
+		return true;
+	}
+
 	virtual void Draw() override
 	{
 		using namespace SkiTrick;
 		const float T = (float)Now();
-		for (const FSlope& S : Slopes)
+		for (const FUnderBoss& U : UnderBoss) Art().Put(U.Piece, U.At, U.Clip, U.Time, &BossWas.FindOrAdd({ U.Id, U.Piece }));
+		UnderBoss.Reset();
+		// Keep the whole warning and wall visible while a partial import is still missing pieces.
+		const bool bModels = Shows(FrontA) && Shows(FrontB) && Shows(Hops) && Shows(Debris) && Shows(CrackPiece) && Shows(Pennant);
+		if (bModels) DrawModels(T);
+		else for (const FSlope& S : Slopes)
 		{
 			const FVector2f Downhill = (S.To - S.At).GetSafeNormal(), Side(-Downhill.Y, Downhill.X);
 			const float Half = S.Half * Wide / 100.f, Yaw = FMath::RadiansToDegrees(FMath::Atan2(Downhill.Y, Downhill.X));
@@ -244,7 +268,8 @@ public:
 				Put(EToyShape::Sphere, OnGround(S.At + Downhill * U + Side * V, Big * .25f), FVector(Big * 1.1f, Big * 1.2f, Big), Row == 1 ? Shade : Snow, FQuat(FRotator(T * -300.f + i * 40.f, Yaw, 0)));
 			}
 		}
-		for (const FVector2f& G : Groove) Put(EToyShape::Cylinder, OnGround(G, 3.f), FVector(820, 820, 6), Shade);
+		if (Shows(GroovePiece)) for (const FTransform& G : Trail) Art().Put(GroovePiece, G);
+		else for (const FVector2f& G : Groove) Put(EToyShape::Cylinder, OnGround(G, 3.f), FVector(820, 820, 6), Shade);
 
 		const FMapZone* Man = FMapTables::Zone(FName(Ski), "SnowHead");
 		const bool bSoon = Home->Clock.Stage == EMapEvent::Soon && !bHead;
@@ -274,7 +299,79 @@ private:
 		/** How far down the snow is, in cm, or below zero while it lies still. Whoever it has reached. */
 		float Front = -1.f;
 		TSet<int32> Hit;
+		/** Where its crack and its pennants stand, worked out once for each width. */
+		TArray<FTransform> Cracks, Pennants;
+		float MarkedFor = -1.f;
+		/** Where the pieces of its snow were in the last picture. */
+		FPropMemo FrontWas[30], LumpWas[44];
 	};
+
+	/** Flat on the snow, looking along Yaw. */
+	FTransform Lies(const FVector2f& At, float Yaw, float Up) const
+	{
+		const FVector2f S = Slope(At);
+		return FTransform(FQuat::FindBetweenNormals(FVector::UpVector, FVector(-S.X, -S.Y, 1.).GetSafeNormal()) * FQuat(FRotator(0, Yaw, 0)), OnGround(At, Up));
+	}
+
+	/** The same as the plain shapes in Draw(), with the models of art/map-ski/events. Downhill is their +X. */
+	void DrawModels(float T)
+	{
+		using namespace SkiTrick;
+		const ABuggyPawn* C = Buggy();
+		const FVector2f CarAt = C ? FVector2f(C->GetActorLocation().X, C->GetActorLocation().Y) : FVector2f(1e9f, 1e9f);
+		for (FSlope& S : Slopes)
+		{
+			const bool bFull = IsReady(S);
+			if (!bFull && S.Front < 0.f) continue;
+			const FVector2f Downhill = (S.To - S.At).GetSafeNormal(), Side(-Downhill.Y, Downhill.X);
+			const float Half = S.Half * Wide / 100.f, Yaw = FMath::RadiansToDegrees(FMath::Atan2(Downhill.Y, Downhill.X));
+			if (bFull)
+			{
+				if (S.MarkedFor != Half)
+				{
+					S.MarkedFor = Half; S.Cracks.Reset(); S.Pennants.Reset();
+					for (float V = -Half + 190.f; V < Half; V += 380.f) S.Cracks.Add(Lies(S.At + Side * V, Yaw, 4.f));
+					for (const float V : { -1.f, -.33f, .33f, 1.f }) S.Pennants.Add(FTransform(FRotator(0, Yaw, 0), OnGround(S.At + Side * V * Half)));
+				}
+				for (const FTransform& Is : S.Cracks) Art().Put(CrackPiece, Is);
+				// They tremble while somebody is near enough to see it, and stand still for everybody else.
+				const bool bNear = FVector2f::DistSquared(CarAt, S.At) < FMath::Square(9000.f);
+				for (int32 i = 0; i < S.Pennants.Num(); ++i)
+				{
+					FTransform Is = S.Pennants[i];
+					if (bNear) Is.SetRotation(FQuat(FRotator(2.f * FMath::Sin(T * 23.f + i), Yaw + 9.f * FMath::Sin(T * 3.f + i * 1.9f), 2.f * FMath::Sin(T * 19.f + i * 2.f))));
+					Art().Put(Pennant, Is);
+				}
+			}
+			if (S.Front < 0.f) continue;
+			const float Long = FVector2f::Distance(S.At, S.To), Low = FMath::Clamp((Long - S.Front) / 1200.f, .15f, 1.f) * FMath::Clamp(S.Front / 800.f, .2f, 1.f);
+			// The wall: pieces side by side, each one heaving in its own time.
+			const int32 N = FMath::Clamp(FMath::CeilToInt(Half * 2.f / 780.f), 3, 30);
+			for (int32 i = 0; i < N; ++i)
+			{
+				const float V = FMath::Lerp(-Half, Half, (i + .5f) / N), Wild = FMath::Sin(T * 6.f + i * 2.3f), U = S.Front - 100.f + Wild * 45.f - FMath::Abs(V) * .12f;
+				if (U < 0.f) continue;
+				const FVector2f At = S.At + Downhill * U + Side * V;
+				// It ducks under a car that surfs on it, or nobody would see the car.
+				const float Room = FMath::Clamp((FVector2f::Distance(CarAt, At - Downhill * 250.f) - 650.f) / 500.f, .3f, 1.f);
+				FTransform Is = Lies(At, Yaw, -10.f);
+				Is.SetRotation(Is.GetRotation() * FQuat(FRotator(4.f * FMath::Sin(T * 5.f + i * 1.7f), 0, 0)));
+				Is.SetScale3D(FVector(FMath::Max(Low, .45f), FMath::Max(Half * 2.f / N / 780.f, .8f), Low * Room * (1.f + .08f * Wild)));
+				Art().Put(i & 1 ? FrontB : FrontA, Is, NAME_None, 0.f, &S.FrontWas[i]);
+			}
+			// Lumps that hop along in front of it, and every sixth with something it took along.
+			const int32 Lumps = FMath::Clamp(FMath::CeilToInt(Half * 2.f / 420.f), 4, 44);
+			for (int32 i = 0; i < Lumps; ++i)
+			{
+				const float Luck = FMath::Frac(i * .618f), V = FMath::Lerp(-Half, Half, (i + .5f) / Lumps), Hop = FMath::Abs(FMath::Sin(T * (3.2f + Luck) + i * 2.1f)), U = S.Front + 260.f + 420.f * Luck - FMath::Abs(V) * .12f;
+				if (U > Long + 200.f) continue;
+				const bool bCatch = i % 6 == 2;
+				const float Big = (bCatch ? 1.25f : .55f + .8f * Luck) * Low;
+				Art().Put(bCatch ? Debris : Hops, FTransform(FQuat(FRotator(0, Yaw, 0)) * FQuat(FRotator(-FMath::Fmod(T * (260.f + 90.f * Luck) + i * 40.f, 360.f), 0, 0)) * FQuat(FRotator(0, i * 71.f, 0)),
+					OnGround(S.At + Downhill * U + Side * V, 75.f * Big + 260.f * Hop * Low), FVector(Big)), NAME_None, 0.f, &S.LumpWas[i]);
+			}
+		}
+	}
 
 	/** The level's own snowman has a head with a face, one piece whose middle is its origin. The plain valley's stands on the ground and stays where it is. */
 	void FindHead()
@@ -455,7 +552,13 @@ private:
 	/** Who is buried until when, and who sticks where to the head. */
 	TMap<int32, double> Under;
 	TMap<int32, FVector> Stuck;
+	/** What the shark rider shows of herself and the snow, until the next picture. */
+	struct FUnderBoss { FName Piece; FTransform At; FName Clip; float Time; int32 Id; };
+	TArray<FUnderBoss> UnderBoss;
+	TMap<TPair<int32, FName>, FPropMemo> BossWas;
 	TArray<FVector2f> Groove;
+	/** The same places, as they lie on the snow. */
+	TArray<FTransform> Trail;
 	int32 WaveNow = 1, Rams = 0, Most = 0;
 	FVector2f Ride = FVector2f::ZeroVector, Head = FVector2f::ZeroVector, HeadVel = FVector2f::ZeroVector, Middle = FVector2f::ZeroVector;
 	FQuat Turned = FQuat::Identity;

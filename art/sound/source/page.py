@@ -27,9 +27,13 @@ def rows():
 
 def tracks():
     out = []
+    with open(os.path.join(ROOT, "sounds.csv"), encoding="utf-8", newline="") as f:
+        known = {r["Name"]: r for r in csv.DictReader(f)}
     for t in music_table.TRACKS:
         p = f"music/{t['name']}.wav"
         if not os.path.exists(os.path.join(ROOT, p)):
+            if t["name"] in known:                                  # not in Git, see .gitignore: the table keeps what was measured
+                out.append({**t, "files": [], "sec": float(known[t["name"]]["Seconds"]), "lufs": float(known[t["name"]]["Lufs"])})
             continue
         x = load(p)
         out.append({**t, "files": [p], "sec": round(len(x) / SR, 2), "lufs": round(integrated(x), 1), "wave": peaks(x, 300)})
@@ -86,7 +90,7 @@ if __name__ == "__main__":
         x = load(d["file"])
         d.update(sec=round(len(x) / SR, 1), wave=peaks(x, 400))
     sets = {k: v for k, v in music_table.LAYERS.items() if os.path.exists(os.path.join(ROOT, "layers", k + ".js"))}
-    data = json.dumps(dict(effects=rs, music=ts, demos=demos, groups=GROUPS, layers=sets, labels=music_table.LABELS), separators=(",", ":"))
+    data = json.dumps(dict(effects=rs, music=[t for t in ts if t["files"]], demos=demos, groups=GROUPS, layers=sets, labels=music_table.LABELS), separators=(",", ":"))
     html = open(os.path.join(ROOT, "source", "page.html")).read()
     html = html.replace("/*DATA*/", data).replace("<!--LAYERS-->", "".join(f'<script src="layers/{k}.js"></script>' for k in sets))
     open(os.path.join(ROOT, "index.html"), "w").write(html)
