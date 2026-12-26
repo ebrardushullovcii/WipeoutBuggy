@@ -1,7 +1,6 @@
 // The moving parts of the five newest cars, and plain shapes for whoever has no model yet.
 // Everything here is in the space of the car's body, in cm: X is the driver's left, Y is ahead, Z is up. The art has the same axes with -Y ahead, in metres.
 #include "NewCarLooks.h"
-#include "Algo/AnyOf.h"
 
 #if defined(WB_NEW_CARS)
 #include "BuggyPawn.h"
@@ -164,11 +163,12 @@ void FNewCarLooks::Wear(TSharedPtr<FNewCarLooks>& Mine, ABuggyPawn& Car)
 	TSharedPtr<FJsonObject> Root;
 	const TSharedPtr<FJsonObject>* Rests = nullptr;
 	if (!L.bPlain && FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / FString::Printf(TEXT("Data/cars/%s.json"), *Model.Name.ToString()))) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) && Root && Root->TryGetObjectField(TEXT("parts"), Rests))
+		const auto IsHolder = [&Model](const FString& Name) { for (const TCHAR* X : Model.CaliperMesh) if (X && Name == X) return true; return false; };
 		for (const auto& R : (*Rests)->Values)
 		{
 			const FString Name(*R.Key);
 			// The pawn moves the wheels itself, what holds them, and the axles, springs and links in the car's own list.
-			if (Name.StartsWith(TEXT("Wheel_")) || Name.StartsWith(TEXT("Caliper_")) || Algo::AnyOf(Model.CaliperMesh, [&Name](const TCHAR* X) { return X && Name == X; }) || Model.Parts.ContainsByPredicate([&Name](const FCarPart& X) { return Name == X.Mesh; })) continue;
+			if (Name.StartsWith(TEXT("Wheel_")) || Name.StartsWith(TEXT("Caliper_")) || IsHolder(Name) || Model.Parts.ContainsByPredicate([&Name](const FCarPart& X) { return Name == X.Mesh; })) continue;
 			const TSharedPtr<FJsonObject>& J = R.Value->AsObject();
 			const TArray<TSharedPtr<FJsonValue>>& At = J->GetArrayField(TEXT("at"));
 			FPart* P = L.Find(FName(*Name));
