@@ -135,8 +135,9 @@ test('cooked maps need grids and an unfamiliar InGame rule warns', t => {
 
 test('sounds that Git ignores may be missing', t => {
   const { write, check } = fixture(t);
-  write('art/sound/sounds.csv', 'Name,Folder,Versions,,,,,,,,Group\nramp_ooh,effects,1,,,,,,,,Jet\nmusic_moon_1,music,1,,,,,,,,Music\n');
-  write('art/sound/effects/ramp_ooh.wav');
+  write('art/sound/sounds.csv', 'Name,Folder,Versions,,,,,,,,Group\nramp_ooh,effects,3,,,,,,,,Jet\nmusic_moon_1,music,1,,,,,,,,Music\n');
+  write('art/sound/effects/ramp_ooh_02.wav');
+  write('art/sound/effects/ramp_ooh_03.wav');
   write('.gitignore', 'art/sound/music/music_moon_*.wav\n');
   assert.doesNotMatch(check(0), /Files missing/);
   write('.gitignore', 'art/sound/music/music_ship_*.wav\n');
