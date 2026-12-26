@@ -234,6 +234,24 @@ public:
 	virtual void NewWave(int32 Wave) override { if (Wave > 1) FlipCounter(); }
 	virtual void EventPast() override { bWet = true; }
 
+	// ---- what a save keeps: the lean, and the cube wherever it is, also in the middle of its fall
+	virtual void EventResumes() override { if (const FMapZone* Z = FMapTables::Zone(FName(ShipTrick::Ship), "IceCube")) Trough = *Z; }
+	virtual void Keep(FMapKeep& K) override
+	{
+		K(TEXT("cycle"), Cycle, 0.f, 3600.f); K(TEXT("low"), Low, -1, 1); K(TEXT("angle"), Angle, -45.f, 45.f); K(TEXT("closer"), Closer, 0.f, 1.f);
+		K(TEXT("cube"), bCube); K(TEXT("wet"), bWet); K(TEXT("bumps"), Bumps, 0, 1000);
+		K(TEXT("cubeAt"), CubeAt); K(TEXT("cubeVel"), CubeVel); K(TEXT("cubeRest"), CubeRest, -1e6f, 10.f);
+		K(TEXT("landing"), Landing, 0.f, 600.f); K(TEXT("falls"), Falls, .5f, 600.f);
+	}
+	virtual void Restored() override
+	{
+		if (Low >= 0) Low = 1;
+		// A cube is only there while its event runs. What it left is the wet deck.
+		if (!IsEventOn()) bCube = false;
+		Landing = FMath::Min(Landing, Falls);
+		if (CubeVel.Size() > 6000.f) CubeVel = CubeVel.GetSafeNormal() * 6000.f;
+	}
+
 	virtual void Draw() override
 	{
 		using namespace ShipTrick;

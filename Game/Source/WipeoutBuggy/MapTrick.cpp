@@ -260,7 +260,9 @@ void AMapTricks::Tick(float Dt)
 	const double Time = Round->Crowd()->Clock();
 	const float Passed = Seen < 0. || Time < Seen ? 0.f : FMath::Min(float(Time - Seen), .25f);
 	Seen = Time;
-	if (Serial != Round->Serial)
+	// A round that was put back before the ground was loaded is picked up now, with what the map kept.
+	if (bKeptWaits && KeptFor == Round->Serial) PickUp(*Round);
+	else if (Serial != Round->Serial)
 	{
 		Serial = Round->Serial;
 		SeenWave = -1; bFought = bByHand = false;
@@ -327,10 +329,50 @@ void AMapTricks::Run(float Dt)
 	if (Clock.Stage == EMapEvent::Now && Dt > 0.f) Trick->EventStep(Dt);
 }
 
-void AMapTricks::ApplyRestored(ARoundGame& InRound, double Now)
+void AMapTricks::KeepAll(FMapKeep& K)
+{
+	// The map's dice decide things in play, like the round's own. Without them a round that was picked up rolls differently.
+	int32 Seed = Trick->Dice.GetCurrentSeed();
+	K(TEXT("dice"), Seed, MIN_int32, MAX_int32);
+	if (K.Reads() && K.Has(TEXT("dice"))) Trick->Dice.Initialize(Seed);
+	K(TEXT("byHand"), bByHand);
+	Trick->Keep(K);
+}
+
+TSharedRef<FJsonObject> AMapTricks::Kept(const TMap<int32, int32>* Who)
+{
+	const TSharedRef<FJsonObject> Own = MakeShared<FJsonObject>();
+	if (!Trick || !bBegun) return Own;
+	FMapKeep K(Own, false, Who);
+	KeepAll(K);
+	return Own;
+}
+
+void AMapTricks::PickedUp(ARoundGame& InRound, const TSharedPtr<FJsonObject>& Own)
+{
+	AMapTricks* Me = Get(InRound.GetWorld());
+	if (!Me) return;
+	Me->LastKept = Own;
+	// A level that has just opened may still be loading its ground. Then the map's first step with this round picks it up.
+	Me->KeptFor = InRound.Serial; Me->bKeptWaits = true;
+	if (Me->Trick && InRound.Crowd() && InRound.Crowd()->Grid.IsLoaded()) Me->PickUp(InRound);
+}
+
+void AMapTricks::PickUp(ARoundGame& InRound)
+{
+	// Between two waves no event runs, so its clock starts anew. That it was here before is said now, and not by the first step,
+	// so what it left behind is there before the map reads what it kept.
+	Clock.Reset();
+	const int32 N = InRound.GetPhase() == ERoundPhase::Ready ? InRound.Wave() + 1 : InRound.Wave();
+	if (Plan && Plan->IsPast(N, InRound.WaveCount())) Clock.bHappened = true;
+	ApplyRestored(InRound, InRound.Crowd()->Clock(), LastKept);
+}
+
+void AMapTricks::ApplyRestored(ARoundGame& InRound, double Now, const TSharedPtr<FJsonObject>& Own, const TMap<int32, int32>* Who)
 {
 	Round = &InRound;
 	if (Trick && !bBegun) { bBegun = true; Trick->Begin(); FMapTrick::Live = Trick.Get(); }
+	bKeptWaits = false;
 	Serial = InRound.Serial;
 	Seen = Now;
 	bFought = InRound.GetPhase() == ERoundPhase::Fighting;
@@ -342,6 +384,12 @@ void AMapTricks::ApplyRestored(ARoundGame& InRound, double Now)
 	{
 		Trick->NewWave(N);
 		if (Clock.bHappened && Clock.Stage == EMapEvent::Quiet) Trick->EventPast();
+		// The clock alone brings back when the event ends, but not the event. A save from before maps kept their things has no Own.
+		if (Clock.Stage == EMapEvent::Now) Trick->EventResumes();
+		// Whatever announces the event is put up again, like the crowd around the moon's lever.
+		else if (Clock.Stage == EMapEvent::Soon) Trick->EventSoon();
+		if (Own.IsValid()) { FMapKeep K(Own.ToSharedRef(), true, Who); KeepAll(K); }
+		Trick->Restored();
 	}
 }
 
