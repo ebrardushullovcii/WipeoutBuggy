@@ -513,6 +513,7 @@ bool AEndless::Step(FShow& A, float Dt)
 			if (InRealPop(*C, *S) && Now() < S->StopUntil) S->StopClip = A.T < PopFreezes ? ESurferClip::IcePopFreeze : A.Next >= 0.f && A.T - A.Next < PopBumps && C->Has(*S, ESurferClip::IcePopBump) ? ESurferClip::IcePopBump : ESurferClip::IcePop;
 			return true;
 		}
+		if (S && ACrowd::PopPose(S->StopClip)) S->StopClip = ESurferClip::Hit; // the pop is gone, so nothing may show it around him again
 		Round->IceBurst(A.At, I.Radius);
 		Fx->Burst(A.At + FVector(0, 0, 80), 24, 1.1f, Flavors[Flavor(A.Who, A.Seed)], Snowy);
 		if (Main(FVector(0, 0, 700.f)) && Loose(*S)) { S->StopUntil = Now(); S->PushRest = 0; Toss(*S, FVector(0, 0, 380.f)); }
