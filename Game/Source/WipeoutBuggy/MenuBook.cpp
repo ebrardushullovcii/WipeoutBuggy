@@ -182,7 +182,7 @@ struct FUpgradeBook
 		if (Part == TowerList) for (const FName N : Data().TowerOrder) if (const FTowerInfo* I = Data().Tower(N); I && (I->bReady || bUnfinished) && !MergedTowers::Info(N)) Out.Add(N);
 		if (Part == CarList)
 		{
-			for (const FDataRow& R : Data().Table("cars").Rows) if (const FName N(*R.Cells[0]); bUnfinished ? Data().Table("car_extras").Find(N) != nullptr : UProfile::InGame("Car", N)) Out.Add(N);
+			for (const FDataRow& R : Data().Table("cars").Rows) if (const FName N(*R.Cells[0]); bUnfinished ? Data().Table("car_extras").Find(N) != nullptr : UProfile::InGame("Car", N) && !Menu.Me().IsSecret(N)) Out.Add(N);
 			Out.Append(UProfile::Parts());
 		}
 		return Out;

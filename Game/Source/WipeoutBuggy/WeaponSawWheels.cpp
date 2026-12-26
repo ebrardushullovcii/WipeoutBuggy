@@ -144,7 +144,7 @@ private:
 	/** From the middle of the car to the side. The art's README has the tested places. */
 	float HubSide(int32 i) const
 	{
-		static const TMap<FName, FVector2f> Hubs = { { "Buggy", FVector2f(119.f, 122.5f) }, { "Motorcycle", FVector2f(33.5f, 42.f) }, { "MonsterTruck", FVector2f(174.f, 174.f) }, { "BumperCar", FVector2f(122.f, 122.f) } };
+		static const TMap<FName, FVector2f> Hubs = { { "Buggy", FVector2f(119.f, 122.5f) }, { "Motorcycle", FVector2f(33.5f, 42.f) }, { "MonsterTruck", FVector2f(174.f, 174.f) }, { "BumperCar", FVector2f(122.f, 122.f) }, { "ShoppingCart", FVector2f(111.f, 111.f) } };
 		const FCarModel& C = Car()->Model();
 		if (const FVector2f* Known = Hubs.Find(C.Name)) return i < 2 ? Known->X : Known->Y;
 		return FMath::Abs(C.Wheels[i].Y) + 22.f;

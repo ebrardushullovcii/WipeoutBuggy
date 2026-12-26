@@ -271,6 +271,8 @@ bool UProfile::Buy(FName Car, FName Part)
 
 int32 UProfile::PriceOf(FName Car) { const FDataRow* R = FGameData::Get().Table("cars").Find(Car); return R ? R->Int("UnlockCost") : 0; }
 
+bool UProfile::IsSecret(FName Car) const { return FGameData::Get().Table("secret_cars").Find(Car) && !Owns(KCar, Car); }
+
 bool UProfile::BuyCar(FName Car)
 {
 	const int32 Cost = PriceOf(Car);
