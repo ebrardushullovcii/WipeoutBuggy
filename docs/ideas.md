@@ -47,8 +47,23 @@ The menu keeps growing, see [AGENTS.md](../AGENTS.md). Ideas for more:
 
 **An idea from the owner, 24 December 2026. Nobody works on this yet:** "This is just future talk."
 
-- **Separate versions of the game** where you play only one half of it: just the tower defense, or just the roguelike survivor part in the car. Both are fun by themselves.
+Two separate versions, each with only one half of this game. He finds both halves fun by themselves. On 26 December he added what each one should be. The notes on what each could take over come from the agents:
+
+- **A pure roguelite:** only you and your car, with no towers, like Vampire Survivors or Megabonk. It has **endless maps**.
+  - **Could take over from this game:** the cars, drivers, weapons, effects, enemies, bosses and music.
+  - **Would be new:** the endless maps, because every map today has an edge.
+  - **Fits with it:** his early wish for a mode that tests how long you can survive with just your car, from the [original notes](original-notes.md).
+- **A pure tower defense, as its own game:** only towers and their upgrade paths, on maps made for it, like Bloons.
+  - **Could take over from this game:** the towers with their upgrades and merges, the enemies, bosses and music.
+  - **Would be new:** the maps, because today's are made for driving around in.
 - **How he got there:** while he was driving a lot, he forgot about the towers. He thinks that's because the F1 cheats made his car too strong, and that he'd need the towers more without them.
+
+## For later: more ways to play, and more players
+
+Nobody works on these yet either.
+
+- **Co-op and phones:** both are maybes. This game is for PC and for one player first, see the [decisions](decisions.md).
+- **Learning from real players:** once other people play, their rounds could show what's too strong or too weak. The owner said on 23 December that this sounds like a good idea for the future. The [play log](play-log.md) has a first sketch, which asks players first and sends no names.
 
 ## Other enemy themes
 
