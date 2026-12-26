@@ -72,6 +72,9 @@ public:
 	{
 		Flying.Reset(); OnLane.Reset(); Trail.Reset(); bCarBale = false;
 		Field.StandUp();
+		// Until the new field's routes arrive a surfer must stay off the old
+		// harvest lanes. The worker owns a copy and can finish independently.
+		Lanes.Way.clear(); Wait = 0.f; Turn = 0;
 		bLast = true; bWaits = false;
 		Critics.NewRound(Round());
 		Animals.Clear();
@@ -140,6 +143,16 @@ public:
 		return FVector2f(Dx, -Dy);
 	}
 
+	// The intake catches the car before it reaches a wall. Leave the rear ramp clear too.
+	virtual bool CanPutBack(const FVector& At, float Clearance) const override
+	{
+		if (!bRig || Rest > 0.f) return true;
+		const FVector2f From = FVector2f(At.X, At.Y) - Rig;
+		const float AlongRig = From | Nose;
+		return AlongRig < -2230.f - Clearance || AlongRig > 1120.f + Clearance ||
+			FMath::Abs(From | FVector2f(-Nose.Y, Nose.X)) > CornTrick::HalfWide + Clearance;
+	}
+
 	// ---- the harvest
 
 	virtual void EventSoon() override { for (const FName N : { FName("Combine"), FName("Combine_Wheel"), FName("Combine_Leg"), FName("Hay_Bale"), FName("Car_Bale") }) if (Art().Has(N)) Art().Need(N); }
@@ -193,7 +206,7 @@ public:
 			if (S->bDead || !Crowd().Hold(*S, 1.1f + BaleSeconds, ESurferClip::Bubble, true)) continue;
 			S->HoldClip = Crowd().Has(*S, ESurferClip::Baled) ? ESurferClip::Baled : ESurferClip::Bubble;
 			Flying.Add({ S->Id, 0.f, D | Side, S->Flat(), FVector2f::ZeroVector, false });
-			FTankHats::Add("Baled");
+			if (!Home->EventByHand()) FTankHats::Add("Baled");
 		}
 		if (ABuggyPawn* C = Buggy(); C && C->IsFree() && !bCarBale && Round().GetPhase() != ERoundPhase::Lost)
 		{

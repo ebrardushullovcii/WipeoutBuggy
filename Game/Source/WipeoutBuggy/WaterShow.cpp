@@ -243,7 +243,8 @@ void AWaterShow::Load(ARoundGame& Game, const TSharedPtr<FJsonObject>& From)
 			if (From->TryGetBoolField(TEXT("owes"), bDue) && bDue)
 			{
 				const int32 Score = AStormTide::PointsFor(Count(TEXT("swept"), 1e6));
-				FTankHats::Cheese = FMath::Max(FTankHats::Cheese, Score);
+				const int32 Eligible = Count(From->HasField(TEXT("hatSwept")) ? TEXT("hatSwept") : TEXT("swept"), 1e6);
+				if (Eligible) FTankHats::Cheese = FMath::Max(FTankHats::Cheese, AStormTide::PointsFor(Eligible));
 				if (W.bPopcorn) Pieces += FMath::RoundToInt32(Score * W.PerPoint);
 			}
 			if (Pieces > 0 && Game.Car()) Game.DropXp(Game.Car()->GetActorLocation(), Pieces * W.Worth);

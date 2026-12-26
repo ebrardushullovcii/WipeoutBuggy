@@ -59,6 +59,19 @@ namespace
 }
 #endif
 
+bool PutBack::FNowhere::Tick(const FVector& At, float Dt, bool bTries, float Speed)
+{
+	// A car that drives on at walking pace is 1.5 m away after the seconds are over, and a car that hops or is put back is faster or farther than this at once.
+	// Rocking cars reach 3.7 m/s for a moment. A car that spins on the spot within 1.5 m at 4 m/s would have to turn round in a second.
+	constexpr float Within = 150.f, Slow = 400.f;
+	if (Time < 0.f || !bTries || NowhereSeconds <= 0.f || Speed > Slow || FVector::DistSquared(At, From) > Within * Within) { From = At; Time = 0.f; return false; }
+	Time += Dt;
+	if (Time < NowhereSeconds) return false;
+	From = At;
+	Time = 0.f;
+	return true;
+}
+
 PutBack::FSearch::FSearch(const UWorld& InWorld, const FCarModel& InCar, const FCollisionQueryParams& Params)
 	: World(InWorld), Car(InCar), Q(Params)
 {
@@ -177,6 +190,8 @@ namespace PutBackLines
 		P.Number(TEXT("Put back under a bridge only with this much room above the roof"), TEXT("cm"), "PutBackRoom", 10, 0, 200, 0, [] { return double(PutBack::Room); }, [](double V) { PutBack::Room = float(V); }).Starts(30).EveryCar();
 		P.Number(TEXT("Stuck at the same place again: put the car back this much farther away each time, 0 for never"), TEXT("m"), "PutBackFurther", 5, 0, 100, 0, [] { return double(PutBack::Further); }, [](double V) { PutBack::Further = float(V); }).Starts(25).EveryCar();
 		P.Number(TEXT("Stuck at a rail or a rock: put the car back where it has this much open ground ahead, 0 for the last good spot whatever is ahead"), TEXT("m"), "PutBackAhead", 1, 0, 20, 0, [] { return double(PutBack::Ahead); }, [](double V) { PutBack::Ahead = float(V); }).Starts(7).EveryCar();
+		P.Number(TEXT("Going nowhere counts as stuck from this much gas, 50 is the game before a light press counted"), TEXT("%"), "StuckGas", 5, 5, 100, 0, [] { return double(PutBack::Gas * 100.f); }, [](double V) { PutBack::Gas = float(V / 100.); }).Starts(20).EveryCar();
+		P.Number(TEXT("Gas pressed and getting nowhere, like a car that rocks against a wall: stuck after this many seconds, 0 for only a car that stands still"), TEXT("s"), "StuckNowhere", .5, 0, 10, 1, [] { return double(PutBack::NowhereSeconds); }, [](double V) { PutBack::NowhereSeconds = float(V); }).Starts(2.5).EveryCar();
 		P.Number(TEXT("How near to the last time counts as stuck at the same place"), TEXT("m"), "PutBackSamePlace", 1, 2, 40, 0, [] { return double(PutBack::SamePlace); }, [](double V) { PutBack::SamePlace = float(V); }).Starts(10).EveryCar();
 	});
 }

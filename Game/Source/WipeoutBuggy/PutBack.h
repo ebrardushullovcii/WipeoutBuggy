@@ -40,6 +40,29 @@ namespace PutBack
 	/** How far back along the way the car came the game looks for such a spot, in metres. */
 	inline constexpr float Back = 24.f;
 
+	/**
+	 * From how much gas, forward or back, a car that goes nowhere counts as stuck: 0.2 is a fifth of the way. It was a half, so a light press on a gamepad's trigger
+	 * never counted, and a test's driver with a quarter of the gas leaned on a rock of the Coast for three minutes. A line on the F1 page about driving.
+	 */
+	inline float Gas = 0.2f;
+
+	/**
+	 * Seconds after which a car that presses the gas and gets nowhere counts as stuck. The game calls a car stuck when it is slower than 0.9 m/s for 0.9 seconds.
+	 * A car that rocks against a wall or rubs along a rock is faster than that every moment or two, so it never counted, however long it stayed.
+	 * Zero is the game as it was. A line on the F1 page about driving.
+	 */
+	inline float NowhereSeconds = 2.5f;
+	/** Looks at where the car got to and not at how fast it is: with the gas pressed and never faster than 4 m/s, it stayed within 1.5 m of one place. */
+	struct FNowhere
+	{
+		/** True in the moment the seconds are over, and then it counts again from there. bTries: the gas is pressed and nothing holds the car on purpose. Speed in cm/s. */
+		bool Tick(const FVector& At, float Dt, bool bTries, float Speed);
+		void Reset() { Time = -1.f; }
+	private:
+		FVector From = FVector::ZeroVector;
+		float Time = -1.f;
+	};
+
 	enum class ERoom { Unsafe, Short, Open };
 
 	/** One budget shared by the latest spot, its way back and all older spots. */

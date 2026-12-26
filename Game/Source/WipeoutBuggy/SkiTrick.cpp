@@ -156,6 +156,12 @@ public:
 		if (const FVector* On = Stuck.Find(S.Id)) { S.Pos = HeadMiddle() + Turned.RotateVector(*On) * (Size * 50.f + 20.f) - FVector(0, 0, 80); S.Yaw += 60.f * Dt; }
 	}
 
+	virtual bool CanPutBack(const FVector& At, float Clearance) const override
+	{
+		// The head has no collision yet on the way down.
+		return !bHead || FVector2f::DistSquared(FVector2f(At.X, At.Y), Head) > FMath::Square(Size * 50.f + Clearance);
+	}
+
 	// ---- the snowman's head
 
 	virtual void EventBegins() override
