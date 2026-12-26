@@ -17,7 +17,9 @@
 
 using namespace Sign;
 
-bool SRoundScreens::HasCall() const { return Round->Crowd()->Clock() - Round->News.Trick < 1.6; }
+// The ship's loudspeaker says twelve words, and a flip says two.
+float SRoundScreens::CallStay() const { return FMath::Min(1.6f + FMath::Max(Round->News.TrickText.Len() + Round->News.TrickWorth.Len() - 20, 0) * CallPerLetter, 5.f); }
+bool SRoundScreens::HasCall() const { return Round->Crowd()->Clock() - Round->News.Trick < CallStay(); }
 
 void SRoundScreens::Watch(float Pace)
 {
