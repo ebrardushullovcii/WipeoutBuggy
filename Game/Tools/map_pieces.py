@@ -28,4 +28,7 @@ def loops(name):
 def files(name): return [f for _, _, list_ in sets(name) for f in list_]
 
 
+def without_glb(art): return sorted({f for name in maps() for f in files(name) if not os.path.exists(os.path.join(art, f + '.glb'))})
+
+
 def glb(cache, name, file): return os.path.join(cache, 'pieces', name, 'glb', file.replace('/', '_') + '.glb')

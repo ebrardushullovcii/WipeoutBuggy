@@ -11,7 +11,7 @@ One file, `Game/Tools/pieces/<Map>.py`, named like the level: `Ship`, `Corn`, `A
 ```python
 # The art file, from the art folder and without its ending. A .blend, or a .glb that is in Git already.
 PIECES = {
-    'map-airport/pieces/luggage': dict(
+    'map-airport/pieces/airport-pieces': dict(
         Suitcase_1={},                                   # hangs on the object Suitcase_1
         Belt_Arrow=dict(shadow=0),                       # casts none
         Pigeon=dict(root='PigeonRig', spots=['Seat'])),  # another name in the .blend, and a place that the game asks for
@@ -27,6 +27,8 @@ What a piece can say is the same as in `bake_props.py`: `root`, `only`, `but`, `
 
 **Names:** every piece is its own file, and two may not differ only in capital letters. **Paint:** pictures only. Colours in the points are lost, so put flat colours in one small picture that all pieces of the map share. The fewer paints a piece has, the fewer draw calls it costs. **What isn't for the game** goes into a collection with `Studio` in its name.
 
+**Commit the `.glb` beside the `.blend`**, so the import needs no Blender. `export_pieces.py -- <art folder> --beside Airport` writes it.
+
 ## Getting it into the game
 
 ```powershell
@@ -40,7 +42,7 @@ Afterwards there are only new files, all with the map's name in them:
 | The map's own models | `Content/Data/pieces-Airport.json` | `/Game/Art/Pieces/Airport` | `M_PiecesAirport`, and `M_PiecesAirportGlass` if something is see-through |
 | Its hats | `Content/Data/hats-Airport.json` | `/Game/Art/Pieces/AirportHats` | `M_PiecesAirportHats` |
 
-A cloud machine runs the same three steps by hand: `export_pieces.py` in Blender, `bake_pieces.py`, and `build_content.py` in Unreal with `WB_STAGES=pieces` and `WB_PIECES=Airport`.
+The game reads the list once, when the map opens. A cloud machine runs the same steps by hand: `bake_pieces.py` and `build_content.py` in Unreal with `WB_STAGES=pieces` and `WB_PIECES=Airport`.
 
 ## Showing it
 

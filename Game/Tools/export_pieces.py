@@ -1,6 +1,7 @@
 """Writes the .blend files that a map's own list names as GLB with every clip: blender -b --factory-startup -P export_pieces.py -- <art folder> <ArtCache> [map ...]
 
-The lists are Tools/pieces/<Map>.py, see docs/map-pieces.md. Art that is there as a .glb already needs no export. A file is only written again when its .blend is newer.
+The lists are Tools/pieces/<Map>.py, see docs/map-pieces.md. Art that has its .glb beside it is skipped: that one is baked as it is. The others are only written again when their .blend is newer.
+With --beside in place of <ArtCache> the .glb files go beside the .blend files, to be committed with them.
 """
 import os, sys
 import bpy
@@ -11,6 +12,8 @@ art, cache, *only = sys.argv[sys.argv.index('--') + 1:]
 for name in only or map_pieces.maps():
     for file in map_pieces.files(name):
         src, dst = os.path.join(art, file + '.blend'), map_pieces.glb(cache, name, file)
+        if cache == '--beside': dst = os.path.join(art, file + '.glb')
+        elif os.path.exists(os.path.join(art, file + '.glb')): continue
         if not os.path.exists(src) or os.path.exists(dst) and os.path.getmtime(dst) > os.path.getmtime(src): continue
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         bpy.ops.wm.open_mainfile(filepath=os.path.abspath(src), load_ui=False)

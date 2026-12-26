@@ -17,7 +17,7 @@ def bake_set(art, cache, name, set_, sheet, list_):
     os.makedirs(os.path.join(out, 'pictures')); os.makedirs(os.path.join(out, 'pieces'))
     pieces, frames, shapes, pictures, notes = {}, {}, {}, {}, {}
     for file, specs in list_.items():
-        ready = os.path.join(art, file + '.glb'); made = map_pieces.glb(cache, name, file); path = made if os.path.exists(made) else ready
+        ready = os.path.join(art, file + '.glb'); made = map_pieces.glb(cache, name, file); path = ready if os.path.exists(ready) else made
         if not os.path.exists(path): raise SystemExit(f'{name}: {file} is neither exported nor there as a .glb')
         g = B.Glb(path); used = set()
         for piece, spec in specs.items():
