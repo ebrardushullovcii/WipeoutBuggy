@@ -106,6 +106,5 @@ private:
 	int32 Serial = -1;
 	/** Somebody else's round, and whether the player's own one waits meanwhile. */
 	TWeakObjectPtr<const ARoundGame> Guest;
-	int32 GuestSerial = -1;
 	bool bLoadsOther = false, bOwnWaits = false;
 };

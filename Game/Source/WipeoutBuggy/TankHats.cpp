@@ -148,7 +148,7 @@ void FTankHats::Advance(ARoundGame& Game)
 {
 	HatBox::FStore& Box = HatBox::Get();
 	if (Box.bUnsaved && FApp::GetCurrentTime() - Box.Tried > 10.) Box.Save(); // the disk was full, or something else held the file
-	if (Game.bQuiet || (!Game.HasSetup() && !bAlways)) return;
+	if (Game.bQuiet || (!Game.HasSetup() && !bAlways) || Game.FromMoment()) return;
 	bRescued |= FWhistler::Rescues != RescuesWas;
 	if (const FSurfer* B = Game.Crowd()->Boss()) Met.Add(B->Info->Name);
 	WatchPlughole(Game);
