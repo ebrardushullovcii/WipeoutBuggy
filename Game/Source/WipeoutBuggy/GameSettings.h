@@ -33,8 +33,8 @@ struct FSettingPage
 /** What other code reads every frame. */
 struct FLiveSettings
 {
-	float Shake = 1.f, Fov = 0.f, Dead = .16f, Hud = 1.f, Vibration = .7f, Music = 1.f, Effects = 1.f, Speed = 1.f;
-	bool bLevel = false, bCalm = false, bBoostToggle = false, bAutoGas = false, bSymbols = false, bCountdown = true, bNonstop = true, bFrames = false, bFewSigns = true;
+	float Shake = 1.f, Fov = 0.f, Dead = .16f, Hud = 1.f, Vibration = .7f, Music = 1.f, Effects = 1.f, Voice = 1.f, Speed = 1.f;
+	bool bTalk = true, bLevel = false, bCalm = false, bBoostToggle = false, bAutoGas = false, bSymbols = false, bCountdown = true, bNonstop = true, bFrames = false, bFewSigns = true;
 	FLinearColor Danger = Sign::Red;
 	/** While driving in a round, see DriveCamera.h: which camera, after how many seconds free look swings back (0 never), and how fast it turns. */
 	int32 Camera = 0;

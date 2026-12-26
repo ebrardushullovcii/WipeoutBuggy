@@ -1,6 +1,7 @@
 // New drivers: the notes while driving, and the entrance after the round. See MenuScreens.h and Challenges.h.
 #include "MenuScreens.h"
 #include "Challenges.h"
+#include "DriverVoice.h"
 #include "GameData.h"
 #include "RoundController.h"
 #include "RoundGame.h"
@@ -45,7 +46,7 @@ void SMenuScreens::Meet(FPainter& P)
 	const float T = Now - PageAt;
 	const bool bCalm = FGameSettings::Live.bCalm;
 	if (MeetStep == 0) { MeetStep = 1; Sound(TEXT("unlock_new")); }
-	if (MeetStep == 1 && T > SpeaksAt) { MeetStep = 2; Sound(TEXT("pick_driver"), 10, FChallenges::Everyone().Find(Who) % 10 + 1); }
+	if (MeetStep == 1 && T > SpeaksAt) { MeetStep = 2; if (!UDriverVoice::Hello(Owner.Get(), Who)) Sound(TEXT("pick_driver"), 10, FChallenges::Everyone().Find(Who) % 10 + 1); }
 
 	if (T < OpensAt)
 	{

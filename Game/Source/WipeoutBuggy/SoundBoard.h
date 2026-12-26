@@ -43,6 +43,13 @@ public:
 	static inline TMap<FName, float> Extra;
 	/** At a place in the world, or everywhere when there is none. A name from sounds.csv works as well, and "king_burp#2" is its second version. */
 	void Play(FName Event, const FVector* At = nullptr, float Volume = 1.f, float Pitch = 1.f);
+	// ---- for the drivers' lines, see DriverVoice.h. Open leaves their files where they are, because only one driver talks
+	/** Its files come in the background and stay. */
+	void Fetch(FName Name);
+	/** In the table, and imported. */
+	bool IsThere(FName Name) const { return All.Contains(Name); }
+	/** It would play right now: the files are here and nobody of its group has just talked. */
+	bool IsReady(FName Name);
 	/** Loops and music follow what is going on. */
 	void Follow(float Dt);
 
