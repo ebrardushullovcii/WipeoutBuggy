@@ -25,12 +25,16 @@ public:
 	virtual FBoxSphereBounds CalcBounds(const FTransform& BoundTransform) const override;
 	/** Gives the graphics card a box that holds all of the model's moves, see MoveBoxes.h. */
 	virtual void BuildComponentInstanceData(EShaderPlatform InShaderPlatform, FInstanceUpdateComponentDesc& OutData) override;
+	/** Keeps the card's choice of a lighter version where it was before the box grew, see PooledMeshProxy.cpp. */
+	virtual FPrimitiveSceneProxy* CreateStaticMeshSceneProxy(Nanite::FMaterialAudit& NaniteMaterials, bool bCreateNanite) override;
 	void ForgetBox() { BoxOf = nullptr; MovingReach = 0.; }
 #if WITH_EDITOR
 	virtual bool Modify(bool bAlwaysMarkDirty = true) override;
 #endif
 
 private:
+	/** The box for all of the model's moves, or null when that is switched off. */
+	const FBoxSphereBounds* FindBox();
 	/** The engine asks for the box whenever something in the pool moves, so the last answer is kept. */
 	FBoxSphereBounds MovingBox = FBoxSphereBounds(ForceInit);
 	TWeakObjectPtr<const UStaticMesh> BoxOf;

@@ -19,7 +19,7 @@ struct FWorldContext { int WorldType = 0; UWorld* W_ = nullptr; UWorld* World() 
 struct FPrimitiveInstanceId { int32 Id = INDEX_NONE; bool IsValid() const { return Id != INDEX_NONE; } int32 GetAsIndex() const { return Id; } bool operator==(const FPrimitiveInstanceId& O) const { return Id == O.Id; } };
 inline uint32 GetTypeHash(const FPrimitiveInstanceId& I) { return uint32(I.Id); }
 namespace EResourceSizeMode { enum Type { Exclusive, EstimatedTotal }; }
-struct FPrimitiveSceneProxy { bool AlwaysHasVelocity() const { return false; } };
+struct FPrimitiveSceneProxy { bool AlwaysHasVelocity() const { return false; } }; namespace Nanite { struct FMaterialAudit; }
 struct FMaterialRelevance { bool bUsesWorldPositionOffset = false, bOpaque = true, bMasked = false, bTranslucency = false; };
 enum EMaterialDomain : int { MD_Surface, MD_DeferredDecal, MD_LightFunction, MD_Volume, MD_PostProcess, MD_UI };
 inline int GMaxRHIFeatureLevel = 0;
