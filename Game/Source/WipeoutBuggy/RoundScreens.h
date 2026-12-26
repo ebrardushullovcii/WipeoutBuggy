@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "BuildRules.h"
 #include "CalmScreen.h"
+#include "Newcomers.h"
 #include "CrowdArrow.h"
 #include "RoadMap.h"
 #include "LootScreen.h"
@@ -137,6 +138,13 @@ public:
 	static inline int32 ArrowsDrawn = 0, ArrowsOnSign = 0;
 private:
 	void Banner(const Sign::FPainter& P) const;
+	/** One line about an enemy who comes for the first time, with its top in the middle at this height. Returns how high it is, or 0 when nobody is new. */
+	float NewEnemy(const Sign::FPainter& P, float Top) const;
+	mutable FNewcomers Newcomers;
+	/** How far the signs at the top middle reach: half their width, and their lower edge. What this picture has so far, and what the last one had, so arrows and the chests' tags stay off them. */
+	mutable FVector2f SignsNow = FVector2f(0.f, 0.f);
+	FVector2f SignsWere = FVector2f(0.f, 0.f);
+	void Reaches(float Half, float Low) const { SignsNow = FVector2f(FMath::Max(SignsNow.X, Half), FMath::Max(SignsNow.Y, Low)); }
 	void Help(const Sign::FPainter& P) const;
 
 	void BuildMap(Sign::FPainter& P);

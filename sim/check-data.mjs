@@ -212,6 +212,11 @@ for (const l of table('merged_looks')) points('merged_looks', l, 'Name', names('
 for (const m of table('merged_towers')) need(!table('merged_looks').length || row('merged_looks', m.Name), at('merged_towers', m), 'It has no row in merged_looks.', `Add ${m.Name} to data/merged_looks.csv.`);
 for (const e of table('enemy_moves')) if (e.Enemy !== 'All') points('enemy_moves', e, 'Enemy', names('enemies'), 'enemies');
 for (const b of table('boss_tips')) points('boss_tips', b, 'Name', bosses, 'the bosses of enemies');
+for (const e of table('enemy_tips')) {
+  points('enemy_tips', e, 'Name', names('enemies'), 'enemies');
+  need(e.Tip && e.Tip.length <= 80, at('enemy_tips', e), 'Its Tip is empty or longer than 80 letters.', 'It has to fit in two lines on the sign.');
+}
+for (const e of table('enemies')) if (e.Kind !== 'Boss') need(!table('enemy_tips').length || row('enemy_tips', e.Name), at('enemies', e), 'It has no line in enemy_tips.', `Add ${e.Name} to data/enemy_tips.csv.`);
 for (const t of ['map_events', 'map_tricks', 'map_zones', 'wildlife', 'floating_things']) for (const r of table(t)) points(t, r, 'Map', mapNames, 'maps');
 const guardMaps = [...mapNames, ...trackNames];
 for (const g of table('map_guards')) points('map_guards', g, 'Map', guardMaps, 'maps or race_tracks');
