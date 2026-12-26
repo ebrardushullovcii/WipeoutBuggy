@@ -5,3 +5,10 @@ __pycache__/
 NOTES.md
 DESIGN.md
 notes/
+# The newer maps' battle music, 0.7 GB. art/sound/README.md says where it comes from.
+art/sound/music/music_ship_*.wav
+art/sound/music/music_corn_*.wav
+art/sound/music/music_airport_*.wav
+art/sound/music/music_ski_*.wav
+art/sound/music/music_moon_*.wav
+art/sound/demo/demo_music_*.wav

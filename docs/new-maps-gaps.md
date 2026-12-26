@@ -17,7 +17,7 @@
 | The map's own trick | ✓ leaning deck | ✓ corn | ✓ belts | ✓ avalanches | ✓ low gravity |
 | Its big event | ✓ The Ice Cube | ✓ The Harvest | ✓ Flight 9 | ✓ The Snowman's head | ✓ WHY |
 | Endless, stars, what they open | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Battle music | Borrowed: the coast's second piece | Borrowed: Redwater's | Borrowed: the coast's | Borrowed: the dam's polka | Borrowed: the coast's second piece |
+| Battle music | New: calypso, mambo | New: barn dance, stomp | New: bossa nova, samba | New: accordion and yodel, gallop | New: theremin, space disco |
 | Background sound | The coast's sea | New | New | New | New |
 | Color of dust and spray | ✓ | New: brown dirt | ✓ | New: snow | New: cheese |
 | Base under towers on a slope | Borrowed: the coast's | Borrowed: the coast's | Borrowed: the dam's | Borrowed: the dam's | Borrowed: Redwater's |
@@ -76,5 +76,5 @@ These need an idea first, and only then work.
 2. **Two small surprises for each map,** like the ones in [small-surprises-code.md](small-surprises-code.md).
 3. **Three hats for the water tank** on each map.
 4. **Animals:** gulls on the ship, a cow in the corn, a marmot in the snow, or none at all on the moon.
-5. **Music of their own** instead of borrowed pieces.
+5. **Music of their own** instead of borrowed pieces. Done on 26 December, two pieces each.
 6. **What you get after the moon.**

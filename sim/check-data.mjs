@@ -494,8 +494,12 @@ if (soundRows.length && !hasSounds) skipped.push('the sound files, because art/s
 if (!soundRows.length) skipped.push('sounds, because art/sound/sounds.csv isn\'t there');
 else {
   const listed = new Set();
+  // Sounds that .gitignore names are too big for Git and come from elsewhere. Without them the game uses what it had before.
+  const elsewhere = text(path.join(ROOT, '.gitignore')).split(/\r?\n/).filter(l => /^art\/sound\/.*\.wav$/.test(l)).map(l => new RegExp(`^${l.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replaceAll('*', '[^/]*')}$`));
   for (const s of soundRows) if (hasSounds) { const all = Array.from({length: Math.max(1, s.Versions || 1)}, (_, i) => `${s.Name}${s.Versions > 1 ? `_${two(i + 1)}` : ''}.wav`), gone = all.filter(f => !fs.existsSync(path.join(ART, 'sound', s.Folder, f))); all.forEach(f => listed.add(`${s.Folder}/${f}`));
-    need(!gone.length, s.place, `Files missing in art/sound/${s.Folder}: ${some(gone)}.`, 'Make them, or correct Versions.'); }
+    const away = gone.filter(f => elsewhere.some(e => e.test(`art/sound/${s.Folder}/${f}`))), lost = gone.filter(f => !away.includes(f));
+    need(!lost.length, s.place, `Files missing in art/sound/${s.Folder}: ${some(lost)}.`, 'Make them, or correct Versions.');
+    if (away.length) say(todo, s.place, `Not in Git, and not here: ${some(away)}.`, 'art/sound/README.md says where they come from.'); }
   if (hasSounds) for (const folder of new Set(soundRows.map(s => s.Folder))) for (const f of files(path.join(ART, 'sound', folder), '.wav')) need(listed.has(`${folder}/${f}`), `art/sound/${folder}/${f}`, 'sounds.csv doesn\'t list this file, so the game never plays it.', 'Add it to sounds.csv, or raise Versions.');
   // Sounds with one version per driver, car and so on need exactly as many versions as there are rows.
   for (const s of soundRows) for (const [per, n, t] of [['by driver', table('drivers').length, 'drivers'], ['by car', table('cars').length, 'cars'], ['by difficulty', table('difficulties').length, 'difficulties'], ['by part', 4, 'parts']]) if (s.VersionPer === per && s.Versions !== n) say(s.Versions > n ? mistakes : todo, s.place, `It has ${s.Versions} versions, but there are ${n} ${t}.`, 'It needs one for each.');

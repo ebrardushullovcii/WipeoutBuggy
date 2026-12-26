@@ -696,7 +696,7 @@ void USoundBoard::Music(float Dt)
 		Piece = Asked;
 		bool bHas = true;
 		for (int32 i = 0; i < FMapMusic::Layers; ++i) bHas &= Bring(FMapMusic::Layer(Piece, i));
-		if (!bHas) { Piece = 0; for (int32 i = 0; i < FMapMusic::Layers; ++i) Bring(FMapMusic::Layer(0, i)); } // not imported yet
+		if (!bHas) { Piece = FMapMusic::Instead(Round->MapName(), Asked); for (int32 i = 0; i < FMapMusic::Layers; ++i) Bring(FMapMusic::Layer(Piece, i)); } // not imported yet
 	}
 	PieceAsked = Asked; PieceSince = Round->News.WaveStarted;
 	for (int32 p = 0; p < FMapMusic::Pieces; ++p) if (p != Piece) for (int32 i = 0; i < FMapMusic::Layers; ++i) if (const FName L = FMapMusic::Layer(p, i); Loops.Contains(L)) Loop(L, 0.f, Dt, 8.f);
