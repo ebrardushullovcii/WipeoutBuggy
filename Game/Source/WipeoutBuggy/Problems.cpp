@@ -21,6 +21,7 @@
 #include "Moments.h"
 #include "PlayLog.h"
 #include "ProblemZip.h"
+#include "RaceController.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "SafeFile.h"
@@ -78,6 +79,12 @@ namespace ProblemKey
 
 	static ARoundController* Player(const UWorld* W) { return W ? Cast<ARoundController>(W->GetFirstPlayerController()) : nullptr; }
 	static ARoundGame* Round(const UWorld* W) { const ARoundController* C = Player(W); return C ? C->GetRound() : nullptr; }
+
+	static bool RaceHolds(const UWorld* W)
+	{
+		const ARaceController* C = W ? Cast<ARaceController>(W->GetFirstPlayerController()) : nullptr;
+		return C && (C->IsStopped() || C->ResumeLeft() > 0.f);
+	}
 
 	static UTunePanel* Panel(const UWorld* W);
 	static void ZipsNow(UWorld* W, float Real)
@@ -227,7 +234,8 @@ void FProblems::Show(UWorld* W)
 	bTyping = true;
 	// 3, 2, 1 stands still as well, but it ends by itself while somebody types.
 	const ARoundGame* Now = Round(W);
-	bStoodStill = W->IsPaused() && !(Now && Now->CountDown() > 0.f);
+	// The race can start or end its own pause while the question is up. Check it again when the player answers.
+	bStoodStill = W->IsPaused() && !RaceHolds(W) && !(Now && Now->CountDown() > 0.f);
 	Box = SNew(SBox).HAlign(HAlign_Center).VAlign(VAlign_Center).Visibility(EVisibility::HitTestInvisible)
 	[
 		SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.012f, 0.03f, 0.055f, 0.94f)).Padding(FMargin(36, 24))
@@ -259,7 +267,7 @@ void FProblems::Finish(UWorld* W, bool bWords)
 	ZipsNow(W, 0.f);
 	// The round may have its own reason to stand still.
 	const ARoundGame* R = Round(W);
-	if (W && !bStoodStill && !(R && (R->IsPaused() || R->IsBuilding() || R->IsPicking() || R->CountDown() > 0.f))) UGameplayStatics::SetGamePaused(W, false);
+	if (W && !bStoodStill && !RaceHolds(W) && !(R && (R->IsPaused() || R->IsBuilding() || R->IsPicking() || R->CountDown() > 0.f))) UGameplayStatics::SetGamePaused(W, false);
 	if (UTunePanel* P = Panel(W); P && !bZips) P->Say(TEXT("Written down"));
 }
 
