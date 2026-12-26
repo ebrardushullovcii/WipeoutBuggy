@@ -59,6 +59,7 @@
 #include "SharedSettings.h"
 #include "SignKit.h"
 #include "SoundBoard.h"
+#include "SolidPaint.h"
 #include "SunShadows.h"
 #include "TankActor.h"
 #include "TowerActor.h"
@@ -1302,6 +1303,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			for (TObjectIterator<ACrowd> It; It; ++It)
 				if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->MeasureAgain();
 		});
+	List.Last().bOffFirst = true;
 
 	AddOpt("PooledBounds", TEXT("OPT: O(1) pooled mesh bounds and unchanged static skip"),
 		{ { TEXT("O(1) bounds & skip"), 1.f }, { TEXT("O(N) engine bounds, as before"), 0.f } },
@@ -1724,6 +1726,16 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			}
 		}, false, true);
 
+	const auto AddSolid = [&AddOwn](FName Key, const TCHAR* Title, bool& Flag)
+	{
+		AddOwn(Key, TEXT("Picture"), Title, { { TEXT("Off"), 0.f }, { TEXT("On"), 1.f } },
+			[&Flag](float V) { Flag = V > 0.5f; });
+		List.Last().bOffFirst = true;
+	};
+	AddSolid("SolidCrowd", TEXT("Solid paint on distant surfers and gear"), FSolidPaint::bCrowd);
+	AddSolid("SolidWeapons", TEXT("Solid paint on weapons clear of the camera"), FSolidPaint::bWeapons);
+	AddSolid("SolidPuffs", TEXT("Solid paint on puffs clear of the camera"), FSolidPaint::bPuffs);
+
 	// ================================================================ 9c. ONE PAINT INSTEAD OF MANY
 	const auto AddPaint = [&AddOwn, &AddOpt](FName Key, const TCHAR* Title, FOnePaint::EWhat What)
 	{
@@ -2011,9 +2023,7 @@ void FSpeedSwitches::ApplyCommandLine()
 			{
 				if (Sw.Key.ToString().Equals(KeyStr, ESearchCase::IgnoreCase))
 				{
-					// The shared height map comes switched off, so off is its first choice. Its bare name still means what the list says:
-					// -SpeedOff=SharedHeights is off, -SpeedOn=SharedHeights is on, and so is -SpeedOn=SharedHeights=1.
-					if (!bChoiceSaid && Sw.Key == "SharedHeights") WantChoice = 1 - DefaultChoice;
+					if (!bChoiceSaid && Sw.bOffFirst) WantChoice = 1 - DefaultChoice;
 					Set(Sw, WantChoice);
 					Applied.Add(FString::Printf(TEXT("%s=%d"), *Sw.Key.ToString(), Sw.Now));
 					bMatched = true;

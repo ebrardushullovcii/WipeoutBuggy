@@ -130,6 +130,8 @@ struct FSpeedSwitch
 	bool bNeedsAllSigns = false;
 	/** For C++ switches: takes Choice.Value. */
 	TFunction<void(float)> Apply;
+	/** Bare -SpeedOn selects choice 1 for switches that start off. Explicit indices stay unchanged. */
+	bool bOffFirst = false;
 	int32 Now = 0;
 };
 

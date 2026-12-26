@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "SolidPaint.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "PuffField.generated.h"
 
@@ -44,6 +45,7 @@ public:
 #endif
 
 private:
+	FSolidPaint PaintChoice;
 	TArray<FPuff> Puffs;
 	/** Kept from frame to frame, so filling them takes no new memory. */
 	TArray<FTransform> Where;

@@ -111,6 +111,8 @@ void UPuffField::TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFun
 	FViewCull::ReportFieldPuffs(Puffs.Num());
 	if (!bMoved)
 	{
+		if (PaintChoice.IsActive() || FSolidPaint::bPuffs)
+			PaintChoice.Update(*this, MakeArrayView(Where.GetData(), Shown), Looks, FViewCull::Current(GetWorld()));
 		if (Puffs.IsEmpty() && Shown == 0)
 		{
 			if (FViewCull::bHideEmptyPools)
@@ -168,6 +170,8 @@ void UPuffField::TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFun
 		Looks.Add(P.Glow);
 		Looks.Add(bWhole ? 1.f : Alpha);
 	}
+	if (PaintChoice.IsActive() || FSolidPaint::bPuffs)
+		PaintChoice.Update(*this, Where, Looks, View);
 	const int32 Used = Where.Num();
 	if (Used > 0)
 	{
