@@ -70,6 +70,9 @@ namespace RacePage
 		Share(P, TEXT("How long item boxes stay away"), "RaceBoxes", 400, ARaceDirector::BoxWait);
 		P.Switch(TEXT("Bridges can be dropped"), "RaceBridges", [] { return ARaceDirector::bDropBridges; }, [](bool b) { ARaceDirector::bDropBridges = b; });
 		P.Number(TEXT("A race is over after"), TEXT(" s"), "RaceMostSeconds", 10, 20, 400, 0, [] { return (double)ARaceDirector::MostSeconds; }, [](double V) { ARaceDirector::MostSeconds = V; }).Starts(400);
+		P.Switch(TEXT("Garage upgrades count for ramming and taking a ram"), "RaceGarageRam", [] { return FRaceBonuses::bGarageRam; }, [](bool b) { FRaceBonuses::bGarageRam = b; }).Starts(1);
+		Share(P, TEXT("How much cars differ in ramming"), "RaceRamDifference", 100, FRaceBonuses::RamDifference);
+		P.Switch(TEXT("Drivers use their race bonuses"), "RaceDrivers", [] { return FRaceBonuses::bDrivers; }, [](bool b) { FRaceBonuses::bDrivers = b; }).Starts(1);
 		P.Switch(TEXT("A missed plane still pays for finishing"), "RaceMissedPays", [] { return ARaceDirector::bMissedPays; }, [](bool b) { ARaceDirector::bMissedPays = b; }).Starts(0);
 		P.Switch(TEXT("Your life ring never runs out"), NAME_None, [] { return ARaceDirector::bEndlessHealth; }, [](bool b) { ARaceDirector::bEndlessHealth = b; });
 		P.Choice(TEXT("Small map"), "RaceMapSpot", [] { return TArray<FString>{ TEXT("On the right, under the points"), TEXT("At the top, in the middle"), TEXT("Nowhere") }; },
@@ -82,6 +85,7 @@ namespace RacePage
 			P.Switch(TEXT("Shopping cart's lost wheel: this one is found, until the game closes"), NAME_None, [Me] { const ARaceCartWheel* W = ARaceCartWheel::Get(Me->World()); return W && W->IsFound(); },
 				[Me](bool b) { if (ARaceCartWheel* W = ARaceCartWheel::Get(Me->World())) W->SetFound(b); });
 		}
+		P.Action(TEXT("Pause as if the gamepad disconnected"), [Me] { if (ARaceController* C = Cast<ARaceController>(Me->World()->GetFirstPlayerController())) C->PauseForPad(); });
 		P.Action(TEXT("Wipe out right now"), [G] { if (ARaceDirector* R = G()) R->WipeOutPlayer(); });
 		P.Action(TEXT("Race again"), [G, Me]
 		{

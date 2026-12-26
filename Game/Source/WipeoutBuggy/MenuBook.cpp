@@ -635,8 +635,8 @@ struct FUpgradeBook
 		const FName First = Row->Name("StartingWeapon");
 		if (const FWeaponInfo* W = Tables.Weapon(First)) Line(FLootScreen::Icon(First), TEXT("Starts with: ") + W->DisplayName, W->What);
 		Line(TEXT("air-time"), TEXT("Its trick: ") + Spaced(More->Name("Trick")).ToLower(), More->Text("TrickWhat"));
-		if (FNewCars::Is(Picked[Tab]) || FNewCars::bOlderCars)
-			Line(TEXT("big-tank"), TEXT("Loves ") + More->Text("FavoriteGround").ToLower(), More->Text("GroundWhat"));
+		if (const FString Terrain = FNewCars::GroundText(Picked[Tab]); !Terrain.IsEmpty())
+			Line(TEXT("big-tank"), TEXT("Loves ") + More->Text("FavoriteGround").ToLower(), Terrain);
 		Line(TEXT("tower-lighthouse"), TEXT("Helps your towers"), More->Text("TowerWhat"));
 		if (!Menu.Me().Owns("Car", Picked[Tab]))
 		{

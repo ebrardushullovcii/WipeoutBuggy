@@ -37,7 +37,13 @@ void ARaceController::BeginPlay()
 	// Nobody should lose a race to a doorbell: it waits when its window or the gamepad is gone.
 	bWatchesWindow = true;
 	WindowFocus = FSlateApplication::Get().OnApplicationActivationStateChanged().AddWeakLambda(this, [this](const bool bActive) { if (!bActive) PauseForWindow(TEXT("lost the front")); });
-	Pads = IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().AddWeakLambda(this, [this](EInputDeviceConnectionState Now, FPlatformUserId, FInputDeviceId) { if (Now == EInputDeviceConnectionState::Disconnected && bPadNow) Stop(true); });
+	Pads = IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().AddWeakLambda(this, [this](EInputDeviceConnectionState Now, FPlatformUserId, FInputDeviceId) { if (Now == EInputDeviceConnectionState::Disconnected && bPadNow) PauseForPad(); });
+}
+
+void ARaceController::PauseForPad()
+{
+	Stop(true);
+	bPadGone = bStopped;
 }
 
 void ARaceController::PauseForWindow(const TCHAR* Why)
@@ -70,6 +76,7 @@ void ARaceController::Stop(bool bOn, bool bAskAgain)
 	if (bOn && Race && Race->GetPhase() == ERacePhase::Done) return; // it is over and paid, there is nothing to pause
 	if (Race && Race->GetSound()) Race->GetSound()->Say(bOn ? "ui_pause" : "ui_resume");
 	bStopped = bOn;
+	if (!bOn) bPadGone = false;
 	Resume = !bOn && FGameSettings::Live.bCountdown && Race && Race->GetPhase() == ERacePhase::Race ? 1.8f : 0.f;
 	if (bOn && Panel) Panel->Paused(bAskAgain);
 	SetPause(bOn || Resume > 0.f);
@@ -81,7 +88,7 @@ void ARaceController::Stop(bool bOn, bool bAskAgain)
 
 void ARaceController::Again()
 {
-	bStopped = false; Resume = 0.f;
+	bPadGone = bStopped = false; Resume = 0.f;
 	SetPause(false);
 	if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->ForgetKeys();
 	FlushPressedKeys();
@@ -117,7 +124,7 @@ void ARaceController::Leave(bool bGarage)
 
 bool ARaceController::InputKey(const FInputKeyEventArgs& Args)
 {
-	const bool bDown = Args.Event == IE_Pressed;
+	const bool bDown = Args.Event == IE_Pressed || (Args.Event == IE_DoubleClick && Args.Key == EKeys::LeftMouseButton);
 	if (bDown) bPadNow = Args.Key.IsGamepadKey();
 	else if (Args.Key.IsGamepadKey() && FMath::Abs(Args.AmountDepressed) > 0.4f) bPadNow = true;
 	// Sticks still have to reach the engine, or the page could not ask where they are.

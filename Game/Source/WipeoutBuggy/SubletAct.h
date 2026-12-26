@@ -7,6 +7,8 @@ struct FSublet
 {
 	/** In percent of what his tier gives: how far he goes from home, how fast he walks, and how long he follows you. */
 	static inline float Lease = 100.f, Pace = 100.f, Keys = 100.f;
+	/** In endless, the hotel may still be the visible building after buying Worldwide Shipping. */
+	static inline bool bShipWithHotel = true;
 	/** A line along his way, and a circle as far as he goes. */
 	static inline bool bWay = false;
 	/** Off: his feet go where the move has them, also on a slope. */

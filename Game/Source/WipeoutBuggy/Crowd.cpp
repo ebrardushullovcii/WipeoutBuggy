@@ -1519,7 +1519,7 @@ float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 	Damage = Fresh.Takes(S, Damage, From) * FTrucks::Queued(*Round, S, From);
 	// While the board takes the hits, keep health and rewards in the original units. Losing it never heals its rider.
 	if (S.bSurfsToCar && SurfGuard > S.MaxHealth) Damage *= S.MaxHealth / SurfGuard;
-	const float Real = FMath::Min(S.Health, Damage);
+	const float Real = From.bPlughole && !S.Info->bBoss ? S.Health : FMath::Min(S.Health, Damage);
 	S.Health -= Real;
 	if (Real > S.MaxHealth * 0.02f) FClearFight::Hit(S.Flash, Now, S.FlashRest);
 	Round->SurferHurt(S, Real, From);

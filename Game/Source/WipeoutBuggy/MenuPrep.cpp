@@ -1,5 +1,6 @@
 // The pages before a round: map, driver and car, towers, and the garage. See MenuScreens.h.
 #include "MenuScreens.h"
+#include "NewCars.h"
 #include "BuildRules.h"
 #include "FirstHour.h"
 #include "FlyerFacts.h"
@@ -8,6 +9,8 @@
 #include "GameData.h"
 #include "Misc/PackageName.h"
 #include "RaceData.h"
+#include "RaceBonuses.h"
+#include "CarStart.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "RoundScreens.h"
@@ -87,15 +90,14 @@ namespace
 		const FDataRow* R = FGameData::Get().Table("car_extras").Find(Car);
 		if (!R || R->Name("Trick").IsNone()) return Out;
 		for (const TCHAR C : R->Name("Trick").ToString()) { if (Out.Trick.Len() && FChar::IsUpper(C)) { Out.Trick += TEXT(' '); Out.Trick += FChar::ToLower(C); } else Out.Trick += C; }
-		Out.What = R->Text("TrickWhat"); Out.Ground = R->Text("GroundWhat"); Out.Towers = R->Text("TowerWhat");
+		Out.What = R->Text("TrickWhat"); Out.Ground = FNewCars::GroundText(Car); Out.Towers = R->Text("TowerWhat");
 		return Out;
 	}
 
-	/** "Tricks and drifts on grass fill more boost" is a lot to read on a small line, so the picking page says "More boost on grass". The book has the whole sentence. */
+	/** Keep the action in the short line too. Some cars only earn extra boost on landings or drifts. */
 	FString GroundInShort(const FString& Sentence)
 	{
-		const int32 To = Sentence.Find(TEXT(" fill"), ESearchCase::CaseSensitive), From = To > 0 ? Sentence.Left(To).Find(TEXT(" on "), ESearchCase::CaseSensitive, ESearchDir::FromEnd) : INDEX_NONE;
-		return From > 0 ? TEXT("More boost") + Sentence.Mid(From, To - From) : Sentence;
+		return Sentence.Replace(TEXT(" fill a lot more boost"), TEXT(" give extra boost"));
 	}
 
 	/** Where the lines from the four signs end on each car, in the order of PartCards. */
@@ -524,7 +526,7 @@ void SMenuScreens::Ride(FPainter& P)
 	const TCHAR* CarPhoto = bCarInfo && UProfile::InGame("Car", Cars[ShownCar].Name) ? ViewOf(Cars[ShownCar].Name).Photo : nullptr;
 	if (CarPhoto && !ScreenIsThere(CarPhoto)) CarPhoto = nullptr;
 	Backdrop(P, CarPhoto ? CarPhoto : *FChallenges::Photo(Seen), false, CarPhoto || Me().CanUse("Driver", Seen) ? 0.f : .5f);
-	const auto Bonus = [](FName D) { return FGameData::Get().Table("drivers").Get(D).Text("What"); };
+	const auto Bonus = [this](FName D) { return Racing.IsNone() ? FGameData::Get().Table("drivers").Get(D).Text("What") : FRaceBonuses::DriverText(D); };
 
 	// Two rows of eight, and the plate grows upwards.
 	const FVector2f A(30, H - 370);
@@ -598,23 +600,38 @@ void SMenuScreens::Ride(FPainter& P)
 		const float Room = CardSize.X - 56;
 		P.Plate(EPlate::Navy, Card, CardSize);
 		Fitted(P, K.Title, L + FVector2f(0, 8), Room, EFont::Sign, 46, Mustard);
-		Fitted(P, K.Feel, L + FVector2f(0, 66), Room, EFont::Bold, 27, Cream);
-
-		// What you buy it for, with the button that does it, like the sign that shows the trick during a round.
-		const FKeyName TrickKey = FGameSettings::Get().Hint(EAct::Trick);
-		P.Fill(L + FVector2f(-6, 104), { Room + 12, 122 }, Ink, 12);
-		const float KW = P.Key(TrickKey, L + FVector2f(12, 114)), Label = P.Text(TEXT("Its trick"), L + FVector2f(Room - 12, 120), EFont::ExtraBold, 24, Hex(0xAAB4B9), EAlign::Right);
-		Fitted(P, Says.Trick, L + FVector2f(26 + KW, 112), Room - 58 - KW - Label, EFont::Sign, 31, Mustard);
-		OneOrTwoLines(P, Says.What, L + FVector2f(12, 163), Room - 24, EFont::Bold, 25, Cream);
-
-		// The same three pictures as in the book of all upgrades.
-		const TPair<FString, FString> Facts[] = { { FLootScreen::Icon(FGameData::Get().Table("cars").Get(K.Name).Name("StartingWeapon")), FString(TEXT("Starts with: ")) + K.Weapon }, { TEXT("big-tank"), GroundInShort(Says.Ground) }, { TEXT("tower-lighthouse"), Says.Towers } };
-		for (int32 i = 0; i < 3; ++i)
+		if (!Racing.IsNone())
 		{
-			const FVector2f At = L + FVector2f(0, 234 + i * 35);
-			if (Facts[i].Value.IsEmpty()) continue;
-			P.Image(Facts[i].Key, At + FVector2f(-4, -1), { 36, 36 });
-			Fitted(P, Facts[i].Value, At + FVector2f(44, 0), Room - 44, EFont::Bold, 27, Cream);
+			const FCarInfo RaceCar = FGameData::Get().Car(K.Name, FCarStart::Levels(Me().Levels(K.Name)));
+			const FRaceBonuses RaceStats = FRaceBonuses::ForCar(RaceCar);
+			Fitted(P, TEXT("Race stats with your garage upgrades"), L + FVector2f(0, 66), Room, EFont::Bold, 27, Cream);
+			P.Fill(L + FVector2f(-6, 104), { Room + 12, 122 }, Ink, 12);
+			Fitted(P, FString::Printf(TEXT("Top speed  %.0f km/h"), RaceCar.Stats.FindRef("TopSpeed") * 3.6f), L + FVector2f(12, 113), Room - 24, EFont::Sign, 33, Mustard);
+			Fitted(P, FString::Printf(TEXT("Boost  %.0f km/h for %.1f s"), RaceCar.Stats.FindRef("BoostSpeed") * 3.6f, RaceCar.Stats.FindRef("BoostSeconds")), L + FVector2f(12, 165), Room - 24, EFont::Bold, 28, Cream);
+			Fitted(P, FString::Printf(TEXT("Car health  %.0f"), RaceCar.Health), L + FVector2f(0, 234), Room, EFont::Bold, 27, Cream);
+			Fitted(P, FString::Printf(TEXT("Damage from a normal ram  %.1f"), RaceStats.Ram), L + FVector2f(0, 269), Room, EFont::Bold, 27, Cream);
+			Fitted(P, FString::Printf(TEXT("Damage you take when rammed  %.0f%%"), RaceStats.RamTaken * 100.f), L + FVector2f(0, 304), Room, EFont::Bold, 27, Cream);
+		}
+		else
+		{
+			Fitted(P, K.Feel, L + FVector2f(0, 66), Room, EFont::Bold, 27, Cream);
+
+			// What you buy it for, with the button that does it, like the sign that shows the trick during a round.
+			const FKeyName TrickKey = FGameSettings::Get().Hint(EAct::Trick);
+			P.Fill(L + FVector2f(-6, 104), { Room + 12, 122 }, Ink, 12);
+			const float KW = P.Key(TrickKey, L + FVector2f(12, 114)), Label = P.Text(TEXT("Its trick"), L + FVector2f(Room - 12, 120), EFont::ExtraBold, 24, Hex(0xAAB4B9), EAlign::Right);
+			Fitted(P, Says.Trick, L + FVector2f(26 + KW, 112), Room - 58 - KW - Label, EFont::Sign, 31, Mustard);
+			OneOrTwoLines(P, Says.What, L + FVector2f(12, 163), Room - 24, EFont::Bold, 25, Cream);
+
+			// The same three pictures as in the book of all upgrades.
+			const TPair<FString, FString> Facts[] = { { FLootScreen::Icon(FGameData::Get().Table("cars").Get(K.Name).Name("StartingWeapon")), FString(TEXT("Starts with: ")) + K.Weapon }, { TEXT("big-tank"), GroundInShort(Says.Ground) }, { TEXT("tower-lighthouse"), Says.Towers } };
+			for (int32 i = 0; i < 3; ++i)
+			{
+				const FVector2f At = L + FVector2f(0, 234 + i * 35);
+				if (Facts[i].Value.IsEmpty()) continue;
+				P.Image(Facts[i].Key, At + FVector2f(-4, -1), { 36, 36 });
+				Fitted(P, Facts[i].Value, At + FVector2f(44, 0), Room - 44, EFont::Bold, 27, Cream);
+			}
 		}
 
 		// Whose it is and what it costs, always in the same place.
@@ -669,7 +686,7 @@ void SMenuScreens::Ride(FPainter& P)
 			else if (!FChallenges::IsKnown(Name, Me())) P.Wrapped(FString::Printf(TEXT("Waits for you here: %s"), *FChallenges::MapOf(Name)), At + FVector2f(88, 206), 492, EFont::Bold, 27, Cream, 1.15f);
 			else
 			{
-				const float Down = P.Wrapped(FChallenges::Text(Name), At + FVector2f(88, 206), 492, EFont::Bold, 27, Cream, 1.15f);
+				const float Down = P.Wrapped(Racing.IsNone() ? FChallenges::Text(Name) : FString(TEXT("In a round: ")) + FChallenges::Text(Name), At + FVector2f(88, 206), 492, EFont::Bold, 27, Cream, 1.15f);
 				P.Text(FChallenges::Progress(Name, Me()), At + FVector2f(88, 214 + Down), EFont::ExtraBold, 27, Mustard);
 			}
 		}
@@ -818,8 +835,9 @@ void SMenuScreens::GaragePage(FPainter& P)
 		const float Room = PartCards[1].At.X - PartCards[0].At.X - 424 - 60;
 		const float Px = FMath::Min(56.f, 56.f * Room / FMath::Max(Measure(K.Title, Font(EFont::Sign, 56)).X, 1.f));
 		P.Text(K.Title, { W * .5f, 104 }, EFont::Sign, Px, Mustard, EAlign::Center, 6, 5);
-		const FString Trick = WordsOfCar(K.Name).Trick;
-		if (!Trick.IsEmpty()) P.Text(TEXT("Trick: ") + Trick, { W * .5f, 192 }, EFont::ExtraBold, 30, Cream, EAlign::Center, 4);
+		const FCarWords Details = WordsOfCar(K.Name);
+		if (!Details.Trick.IsEmpty()) P.Text(TEXT("Trick: ") + Details.Trick, { W * .5f, 192 }, EFont::ExtraBold, 30, Cream, EAlign::Center, 4);
+		if (!Details.Ground.IsEmpty()) Fitted(P, Details.Ground, { W * .5f, 234 }, Room, EFont::ExtraBold, 26, Mustard, EAlign::Center);
 	}
 	for (const FPartCard& C : PartCards)
 	{

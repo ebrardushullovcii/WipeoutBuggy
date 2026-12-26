@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "RaceBrain.h"
+#include "RaceBonuses.h"
 #include "CornField.h"
 #include "RaceCorn.h"
 #include "RaceDirector.generated.h"
@@ -281,6 +282,9 @@ private:
 	bool bDressed = false;
 	TArray<TPair<TWeakObjectPtr<class AStaticMeshActor>, FTransform>> Loose;
 	FName Driver = "NanaNitro";
+	FRaceBonuses Bonuses;
+	FName RacePick;
+	bool bFirstHitTaken = false;
 	int32 PlayerId = -1, Score = 0, StyleHits = 0, GaragePoints = 0, Runs = 0;
 	float PlaceAge = 99.f, HurtAge = 99.f, UsedAge = 99.f, BestTime = 0.f;
 	bool bNewBest = false, bTried = false, bMissed = false, bOpenedMap = false;

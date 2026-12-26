@@ -10,6 +10,10 @@ What's decided about the game, and what's still open. Read this before you chang
 
 ## Decided by the owner
 
+### Ramming in races · 26 December 2026
+
+- **The garage's ramming upgrades count in races too.** The car's ram damage and its share of incoming ram damage both apply. The Race page in F1 can restore the old 10 and 100%.
+
 ### Medium · 25 December 2026, 20:10 UTC
 
 - **For average players: clearer upgrade paths and a better Searchlight,** and no difficulty between Easy and Medium. Every path says in one true line what it's for before you buy it. The Lighthouse's Searchlight path does about three times its own damage, so the Lighthouse can fight by itself. With a new car that lifts an average player on Medium from 10 to about 14 of 100 wins, and up to 20 if they take Lookout. A good setup never takes Searchlight, so its wins don't move. The numbers are agents' choices, in `data/tower_stats.csv`.
@@ -56,6 +60,10 @@ The owner played the dam on hard to the end. "You guys cooked", "this game is al
 - **Far more waves than 15, about ten times the surfers,** and they come spread out instead of all at once.
 - **Much harder.** Hard was far too easy. A good setup should win about half of its rounds on medium, or a bit less. The first five waves get easier, the later ones harder.
 - **Waves come by themselves.** Starting them yourself stays a setting.
+
+### Favorite ground · 26 December 2026
+
+- **The five original cars earn extra boost on their favorite ground by default.** In defense rounds the buggy likes grass, the motorcycle likes dirt roads and the ice cream truck likes sand. Drifts and clean landings earn 40% more there. The monster truck earns 60% more only for clean landings on sand, and the tow truck only for drifts on dirt roads. The existing switch on the Lawnmower page in F1 keeps its saved value.
 
 ### Races · 24 December 2026, about 4:00
 
@@ -230,6 +238,7 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 
 - **Up to 8 kinds of towers, earned with stars** (24 December). The owner wants more kinds per map, maybe up to 8. Agents chose that you start with 4 spots and that stars open the others: the fifth with 3 stars, then 6, 10 and 14. That way the pick stays a real choice while you still own few towers, a new player's build menu stays small, and stars keep opening something after the last tower at 9. You may bring fewer, but at least one. The most is one number, `TowerKinds` in `data/rules.csv`, and F1 changes it and opens every spot. All of it, with what the simulator says about balance, is in [tower-spots.md](tower-spots.md).
 - **A car that gets stuck at the same place again is put back farther away** (26 December). The first time it lands on the good spot from a moment ago, as before. The next time within 10 m of that place it lands 25 m away, then 50 m, then 75 m and no farther, on an older good spot or on the closest marked one that is far enough. Only being stuck or lying on the roof counts, not water and not the R key, and a place is forgotten 10 minutes after the last time. The lead agent asked for it after a robot's car stood still 48 times in one gap of the Dam during a single wave. Both numbers are lines on F1's page about driving.
+- **Two ways to get a car round a tower faster are built in and switched off** (26 December). Nothing at a tower hooks a car. The robot drives head-on into a tower because its goal lies behind it, and keeps steering at the tower while it rubs round it. Then two things hold the car at walking pace until the game calls it stuck: steering toward the tower chooses the way back for the slide round it, and front wheels turned into the tower brake. A player who takes a tower too tightly gets the same. Each has a line on F1's page about driving: the steering chooses the way round only within so many degrees of head-on, where 90 is always and 15 is the one to try, and front wheels turned into a wall don't brake. With the real car, 64 head-on runs at two towers on the Moon: today 9 didn't get past in 8 seconds, with both lines on all did, and the time below 2 m/s fell from 167 to 35 seconds. Both change how driving along any wall feels, so they stay off until the owner has tried them. The towers' shapes and the ramp tower's jump are unchanged.
 - **Damage:** the car should do about half of it late in a round. Towers earn XP for damage, not for last hits.
 - **All 14 weapon merges stay,** the ones from before the steady weapons. The owner has heard this suggestion and hasn't objected. Dropping one would mean finding its weapons a new partner, because every weapon keeps a way to merge.
 - **Two more cameras to try** (24 December): free look, and one that keeps the biggest group nearby in the picture. The owner asked to explore other cameras, but how they work was left to us. Today's camera stays the standard until one of them feels better. See [driving-cameras.md](driving-cameras.md).
@@ -245,6 +254,8 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 - **The dam:** you win the moment the king falls, even with surfers left. Only 15 solid trees stand inside the map. The timing of the finale is in [finale.md](../art/map-dam/finale.md).
 - **The six finds:** shrines start only during a wave and pay once per round, but you can retry the sandcastle and the leap. Which blessings and curses the wheel has besides double jump and square wheels, where everything stands, that Gnorman is an extra tower card, and that the shopping cart drives like a light buggy. All in [finds.md](finds.md).
 - **Stars and prices:** how many stars each tower needs, and cars for 2,000 to 5,000 garage points.
+- **Race ram scale** (26 December, implementation choice). A normal ram deals 10 × (garage ram damage / 11) raised to the power 0.6. Damage taken from a ram uses the square root of the garage multiplier. The buggy deals 8.3 new and 13.4 fully upgraded. It takes 112% and 100% respectively. Impact speed and mass still count. The race picker shows the scaled car values before driver bonuses. The Race page in F1 blends both values from the old equal cars at 0% to the full race differences at 100%.
+- **Race driver bonuses** (26 December, implementation choices). Nana and Bella keep their boost bonuses. Tina takes 10% less damage, Crumbs reaches 30% farther for item boxes, Sir Floats ignores one hit per race and Kevin borrows one of those five bonuses once per race. The other drivers can race without a bonus. The picker shows the car's race numbers before the driver's bonus. Challenges still belong to defense rounds.
 - **Races in the menu** (24 December): the owner wants to click a race and just drive it, like a map of its own. How that works is ours: races have their own row below the maps, a race opens with the first win on the map above it and stays open for good, and it asks only for driver and car. F1 can open them all from the start.
 - **Somebody new starts on easy** (24 December): it's already picked on the difficulty page, and a choice you made before still counts. Building opens on the closest empty square beside a road where surfers already walk.
 - **Five cars at home on one map** (24 December): the owner asked for five more cars and drivers that suit certain places. Which places, who they are and what they do is ours, see [home-cars.md](home-cars.md). A home car feels less of its map's trouble, or gets more out of its help. It isn't faster there on a plain road, and everywhere else it drives like any other car. Each new driver opens with something you do on that map.
@@ -314,6 +325,9 @@ Don't treat a suggestion in another doc as the answer to any of these.
 **Difficulty and progress**
 - Which version of the first minute feels best: a personal wave every 3.5 seconds, or every 5 seconds but harder.
 - What a brand-new player's first round looks like. Our suggestion, with what to build, is in [first-round.md](first-round.md).
+
+**Driving**
+- Whether a car should get round a tower or wall faster when the driver steers at it. Both ways are built and switched off, as lines on F1's page about driving: set the first to 15 degrees and switch the second on, then drive into a tower and keep steering at it. It changes how rubbing along any wall feels.
 
 **Races**
 - Whether the rule for warnings also counts in races, where a sign says that a rival is about to ram you.

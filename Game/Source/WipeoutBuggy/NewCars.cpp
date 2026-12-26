@@ -62,17 +62,6 @@ namespace NewCars
 		default: return NAME_None;
 		}
 	}
-	/** How much more boost tricks or drifts fill here, as a share. 0.4 is 40% more. */
-	static float GroundBonus(const ABuggyPawn& Car, bool bDrift)
-	{
-		const FName Name = Car.Model().Name;
-		if (!FNewCars::Is(Name) && !FNewCars::bOlderCars) return 0.f;
-		const FDataRow* R = FGameData::Get().Table("car_extras").Find(Name);
-		if (!R || R->Name("FavoriteGround") != GroundName(Car.GetState().Ground)) return 0.f;
-		const FName For = R->Name("FavoriteFor");
-		return For == "Both" || For == (bDrift ? FName("Drifts") : FName("Tricks")) ? FMath::Max(FNewCars::Num(Name, "FavoriteBoost") - 1.f, 0.f) : 0.f;
-	}
-
 	// ---- plain shapes, one instanced mesh for each kind, like the stand-ins in ShoreKit.cpp
 	constexpr int32 Shapes = 4;
 	const TCHAR* const ShapeNames[Shapes] = { TEXT("Cube"), TEXT("Cylinder"), TEXT("Cone"), TEXT("Sphere") };
@@ -113,6 +102,22 @@ namespace NewCars
 }
 
 bool FNewCars::Is(FName Car) { return Car == NewCars::Mower || Car == NewCars::Bumper || Car == NewCars::Swan || Car == NewCars::Dragster || Car == NewCars::Limo || FHomeCars::Is(Car); }
+
+float FNewCars::GroundBonus(FName Car, FName Ground, bool bDrift)
+{
+	if (!UsesGround(Car)) return 0.f;
+	const FDataRow* R = FGameData::Get().Table("car_extras").Find(Car);
+	if (!R || R->Name("FavoriteGround") != Ground) return 0.f;
+	const FName For = R->Name("FavoriteFor");
+	return For == "Both" || For == (bDrift ? FName("Drifts") : FName("Tricks")) ? FMath::Max(Num(Car, "FavoriteBoost") - 1.f, 0.f) : 0.f;
+}
+
+FString FNewCars::GroundText(FName Car)
+{
+	if (!UsesGround(Car)) return FString();
+	const FDataRow* R = FGameData::Get().Table("car_extras").Find(Car);
+	return R && Num(Car, "FavoriteBoost") > 1.f ? R->Text("GroundWhat") : FString();
+}
 
 float FNewCars::Usual(FName Car, FName Column)
 {
@@ -160,7 +165,7 @@ void FNewCars::Advance(ARoundGame& Round, float Dt)
 	// ---- the favorite ground, while it slides. Counted together, so the boost bar isn't asked every frame
 	if (B.bDrifting)
 	{
-		if (const float More = NewCars::GroundBonus(*Car, true); More > 0.f) M.Drifted += More * Car->Tuning().DriftBoostPerSecond * Car->GetBoostGain() * FMath::Clamp((FMath::Abs(B.SlipAngle) - 10.f) / 16.f, 0.f, 1.f) * Dt;
+		if (const float More = GroundBonus(Name, NewCars::GroundName(B.Ground), true); More > 0.f) M.Drifted += More * Car->Tuning().DriftBoostPerSecond * Car->GetBoostGain() * FMath::Clamp((FMath::Abs(B.SlipAngle) - 10.f) / 16.f, 0.f, 1.f) * Dt;
 		if (M.Drifted > .01f) { Car->AddBoost(M.Drifted); M.Drifted = 0.f; }
 	}
 	// ---- the good neighbor. Towers ask at every hit, so the numbers are only looked up here
@@ -344,7 +349,7 @@ void FNewCars::Beaten(ARoundGame& Round, const FSurfer& S, const FDamageFrom& Fr
 float FNewCars::Landed(ARoundGame& Round, const FBuggyLanding& L, float Earned)
 {
 	if (!Round.Car() || Earned <= 0.f || !L.bClean) return 0.f;
-	const float More = Earned * NewCars::GroundBonus(*Round.Car(), false);
+	const float More = Earned * GroundBonus(Round.Car()->Model().Name, NewCars::GroundName(Round.Car()->GetState().Ground), false);
 	if (More > 0.f) Round.Car()->AddBoost(More);
 	return More;
 }
@@ -361,7 +366,7 @@ FString FNewCars::Say(const ARoundGame* Round)
 	if (!Round || !Round->Car()) return FString();
 	const FName Name = NewCars::CarOf(*Round), Ground = NewCars::GroundName(Round->Car()->GetState().Ground);
 	const FDataRow* R = FGameData::Get().Table("car_extras").Find(Name);
-	return !R || Ground.IsNone() ? FString(TEXT("in the air")) : FString::Printf(TEXT("%s%s"), *Ground.ToString(), (Is(Name) || bOlderCars) && R->Name("FavoriteGround") == Ground ? TEXT(", its favorite") : TEXT(""));
+	return !R || Ground.IsNone() ? FString(TEXT("in the air")) : FString::Printf(TEXT("%s%s"), *Ground.ToString(), UsesGround(Name) && R->Name("FavoriteGround") == Ground ? TEXT(", its favorite") : TEXT(""));
 }
 
 void FNewCars::FillBag(float To) { FNewCarMoves& Looks = FNewCarMoves::Get(); if (To < Looks.Bag) Looks.Burp = 1.f; Looks.Bag = FMath::Clamp(To, 0.f, .99f); }
