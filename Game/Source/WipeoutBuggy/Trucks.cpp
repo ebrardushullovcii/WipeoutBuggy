@@ -262,6 +262,7 @@ void FTrucks::Advance(ARoundGame& Round, ABuggyPawn& Car, float Dt)
 	{
 		FAttraction A;
 		A.Kind = "IceCream";
+		A.Falls = [&Round](FSurfer& S) { if (S.Id % 3 == 0) Round.Detail("surfer_voice_icecream", S.Pos, 5.f, true); };
 		A.Where = [] { return Trucks::Memory().At; };
 		A.Ring = 1.f; A.Holds = 60; A.Rest = Round.Rule("LureRestSeconds");
 		A.bGroundOnly = true;

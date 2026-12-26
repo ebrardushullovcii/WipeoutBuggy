@@ -190,6 +190,7 @@ void ATowerActor::ThinkLightning(float Dt, TArray<FSurfer*>& InRange)
 			if (On.IsEmpty()) continue;
 			const FVector At = On[Dice.RandHelper(On.Num())]->Pos;
 			Zap(Up(At, 2400.f), At, 75.f, Spark, 0.3f);
+			RainAt = At; RainUntil = Now + 1.1;
 			Round->Fx()->Cloud(Up(At, 2500.f));
 			Round->Fx()->Ring(At, CloudRad, Spark, 0.25f);
 			for (FSurfer* S : C->Gather(FVector2f(At.X, At.Y), CloudRad)) C->Hurt(*S, CloudDmg, Me);
@@ -240,10 +241,18 @@ void ATowerActor::ThinkLightning(float Dt, TArray<FSurfer*>& InRange)
 		const FVector At = S->Pos;
 		const int32 Id = S->Id;
 		Zap(From, Up(At, 90.f), (bHuge ? 110.f : 55.f) * (j ? 0.7f : 1.f), bHuge ? Gold : Spark, 0.22f);
-		if (StunSec > 0.f) C->Stop(*S, StunSec, false, Index);
+		// Only the first hop and the first real stun of a volley need an accent.
+		if (j == 1) Round->Detail("bolt_jump", At, .4f, false, 1.06f);
+		if (StunSec > 0.f)
+		{
+			const double BeforeStop = S->StopUntil;
+			C->Stop(*S, StunSec, false, Index);
+			if (S->StopUntil > BeforeStop) Round->Detail("bolt_stun", At, .8f);
+		}
 		C->Hurt(*S, X, Me);
 		if (bWet && ShockRad > 0.f)
 		{
+			Round->Detail("bolt_wet", At, .6f);
 			Round->Fx()->Ring(At, ShockRad * 100.f, Spark, 0.2f);
 			for (FSurfer* K : C->Gather(FVector2f(At.X, At.Y), ShockRad * 100.f)) if (K->Id != Id) C->Hurt(*K, X * ShockShare, Me);
 		}

@@ -70,7 +70,14 @@ public:
 		const float Sticks = FMath::Max(Num(TEXT("MirageStuckSeconds")), 0.5f);
 		Long = DiveSeconds + Sticks + OutSeconds;
 		// Somebody with a body of a different kind can't dive, so they find out on the way that there is no lake.
-		for (const int32 Who : Refused) if (FSurfer* S = Find(Game, Who); S && !S->bDead && S->Lure == Id) { S->Lure = 0; S->LureUntil = 0; }
+		// Somebody on the way already walks on from there, or would stand at the lake for good. And nobody who never fell for it needs a rest from it.
+		for (const int32 Who : Refused)
+		{
+			FSurfer* S = Find(Game, Who);
+			if (!S || S->bDead || S->Lure != Id) continue;
+			S->Lure = 0; S->bLureThere = false; S->LureUntil = 0; S->FooledRest = 0;
+			if (S->Mood == ESurferMood::Gather) Crowd.WalkOn(*S, 90.f);
+		}
 		Refused.Reset();
 		for (const int32 Who : Arrived)
 		{

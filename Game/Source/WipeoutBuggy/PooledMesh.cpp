@@ -71,7 +71,8 @@ const FBoxSphereBounds* UPooledMeshComponent::FindBox()
 	{
 		MovingBox = FMoveBoxes::For(Model);
 		BoxOf = Model;
-		MovingReach = MovingBox.BoxExtent.X < FMoveBoxes::Never ? MovingBox.Origin.Size() + MovingBox.SphereRadius : 0.;
+		// The whole pool can be culled before the instance test. Keep the fallback there too.
+		MovingReach = MovingBox.Origin.Size() + MovingBox.SphereRadius;
 	}
 	return &MovingBox;
 }
