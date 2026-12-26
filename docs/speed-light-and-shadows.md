@@ -159,15 +159,17 @@ On the PC, the drawing thread stood still for 3.3 to 3.8 ms while it found out w
 | 700 surfers | 1.3 to 2.7 ms faster |
 | 6 merged weapons on the coast | **3.2 ms slower** in every repeat, on the Mac about 1 ms slower |
 
-**So asking stays the normal setting**, and the switch `SmartOcc` picks by scene: no questions with many towers, questions near big weapons. F1 > Engine & picture > "Who skips hidden things" switches by hand.
+**Since version 11 the card alone is the normal setting,** with the threads kept in step (`r.GTSyncType 1`), see [finding 11](speed-findings.md#findings-of-26-december-2026). The table is from before that and without the third setting. F1 > Engine & picture > "Who skips hidden things" switches back to asking. Only Fast mode still picks by scene (`SmartOcc`): no questions with many towers, questions near big weapons.
 
-**Why merged weapons get slower is still open.** One guess is that more gets drawn behind the big weapons. But in the first run in [speed-map.md](speed-map.md) (`O1_never_ask`), the picture took 2.39 ms longer while the card's own work took 0.67 ms *less*, and there were 22 fewer orders. That looks more like the threads getting out of step: the marker behind the questions also stops the drawing thread from running ahead, and it's gone without them. `OccNoneSync` puts the threads back in step (`r.GTSyncType 1`). If it wins in `merged_crowd` too, no rule is needed:
+**Why merged weapons get slower is still open.** One guess is that more gets drawn behind the big weapons. But in the first run in [speed-map.md](speed-map.md) (`O1_never_ask`), the picture took 2.39 ms longer while the card's own work took 0.67 ms *less*, and there were 22 fewer orders. That looks more like the threads getting out of step: the marker behind the questions also stops the drawing thread from running ahead, and it's gone without them. `r.GTSyncType 1` puts the threads back in step. To measure asking against the card alone in the three scenes:
 
-`-SpeedTest=towers_35+merged_crowd+crowd_700 -SpeedCompare=OccNone+OccNoneSync`
+`-SpeedTest=towers_35+merged_crowd+crowd_700 -SpeedCompare=AskHidden`
+
+The switches `OccNone`, `OccNoneSync`, `OccQueries` and `Occlusion` are gone, because the game now comes with what they did.
 
 **To see that nothing goes missing**, film both next to each other. Watch for things that pop up late behind towers:
 
-`.\Compare-Looks.ps1 -Scenes towers_35 -Looks 'Asking: Ultra; Card alone: Ultra, OccNone=1'` (in `Game\Tools`, see [compare-looks.md](compare-looks.md))
+`.\Compare-Looks.ps1 -Scenes towers_35 -Looks 'Asking: Ultra, AskHidden=1; Card alone: Ultra'` (in `Game\Tools`, see [compare-looks.md](compare-looks.md))
 
 ### Why kept shadows lose the scenery, and the hidden casters
 
@@ -360,11 +362,11 @@ Both work in today's build, without a new one:
 
 The three ways left to save time on the dark corners and on the questions "is this hidden?":
 
-`-SpeedTest=merged_crowd+towers_35+crowd_700 -SpeedCompare=AoBeside+Hzb+OccNone -SpeedCompareSeconds=5`
+`-SpeedTest=merged_crowd+towers_35+crowd_700 -SpeedOn=AskHidden=1 -SpeedCompare=AoBeside+Hzb -SpeedCompareSeconds=5`
 
 ### `Hzb` won. Do things pop up late with it?
 
-On the PC (quiet, 25 December), `Hzb` took 0.3 to 0.5 ms off the card in all three scenes. `OccNone` is out: the drawing thread runs ahead and then stops for up to 119 ms.
+On the PC (quiet, 25 December), `Hzb` took 0.3 to 0.5 ms off the card in all three scenes. The card alone without `r.GTSyncType 1` is out: the drawing thread runs ahead and then stops for up to 119 ms. Since version 11 the card decides alone with it, and `Hzb` only counts while asking.
 
 **There's no second look for normal things.** Only Nanite tests again in the same picture. Everything else uses the answer from an earlier picture. But from the source, `Hzb` should pop less than what we have today, not more:
 

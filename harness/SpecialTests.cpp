@@ -240,6 +240,8 @@ namespace
 		Is(Plays("Ship", 1), "music_ship_new_1_groove", "the ship starts with its new song");
 		Is(Plays("Ship", 2), "music_ship_b_new_1_groove", "every second wave plays its second new song");
 		Is(Plays("Ship", 10, true), "music_ship_new_1_groove", "the last wave plays the first piece");
+		Is(Plays("Coast", 1), "music_battle_new_1_groove", "the coast has its new song too");
+		Is(Plays("Coast", 2), "music_battle_b_new_1_groove", "and its second one");
 		Is(Plays("Corn", 1), "music_corn_1_groove", "other maps keep theirs");
 		Expect(M::IsFor("music_ship_new_5_boss", "Ship") && !M::IsFor("music_ship_5_boss", "Ship") && !M::IsFor("music_ship_new_5_boss", "Corn"), "only the pieces that play are loaded");
 		M::bEarlier[3] = true;
@@ -254,6 +256,7 @@ namespace
 		Is(ToUtf8(*M::Layer(Old, 0).ToString()), "music_ship_1_groove", "without the new files the earlier piece plays");
 		Is(ToUtf8(*M::Layer(Older, 0).ToString()), "music_battle_b_1_groove", "without those the borrowed one");
 		Is(ToUtf8(*M::Layer(M::Instead("Ship", M::PieceFor("Ship", 2, false)), 0).ToString()), "music_ship_b_1_groove", "the same for the second one");
+		Expect(M::Title() == "music_title" && M::IsFor("music_title", "Ship") && !M::IsFor("music_title_new", "Ship"), "the menus keep their music while the new song isn't imported");
 	}
 }
 

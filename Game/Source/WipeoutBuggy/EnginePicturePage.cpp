@@ -6,6 +6,7 @@
 #include "Finds.h"
 #include "GameFirst.h"
 #include "HAL/IConsoleManager.h"
+#include "HiddenChoice.h"
 #include "LookOne.h"
 #include "MapActors.h"
 #include "MaxAct.h"
@@ -144,14 +145,9 @@ namespace EnginePicture
 			}).EveryCar();
 
 		P.Choice(TEXT("Who skips hidden things"), "EngAskHidden",
-			[] { return TArray<FString>{ TEXT("Ask the card and wait (normal)"), TEXT("Card alone"), TEXT("Card alone, threads in step (faster, big things may vanish)") }; },
-			[] { return GetIntVar(TEXT("r.AllowOcclusionQueries"), 1) != 0 ? 0 : GetIntVar(TEXT("r.GTSyncType"), 0) == 1 ? 2 : 1; },
-			[](int32 ChoiceIdx)
-			{
-				SetIntVar(TEXT("r.AllowOcclusionQueries"), ChoiceIdx == 0 ? 1 : 0);
-				SetIntVar(TEXT("r.InstanceCulling.OcclusionCull"), ChoiceIdx == 0 ? 0 : 1);
-				SetIntVar(TEXT("r.GTSyncType"), ChoiceIdx == 2 ? 1 : 0);
-			}).EveryCar(); // starts as DefaultEngine.ini says
+			[] { return TArray<FString>{ TEXT("Ask the card and wait (as before, slower)"), TEXT("The card alone (normal)") }; },
+			[] { return FHiddenChoice::Get(); },
+			[](int32 ChoiceIdx) { FHiddenChoice::Set(ChoiceIdx); }).EveryCar(); // starts as DefaultEngine.ini says
 
 		P.Switch(TEXT("Windows lets the game go first while it's in front"), "EngGameFirst",
 			[] { return FGameFirst::IsOn(); },
@@ -175,18 +171,18 @@ namespace EnginePicture
 			}).EveryCar();
 		P.Action(TEXT("Shader and background pools held at lowest right now"), nullptr, [] { return FGameFirst::PoolsSummary(); });
 
-		P.Choice(TEXT("HZB occlusion culling"), "EngHzbOcc",
+		P.Choice(TEXT("HZB occlusion culling (only while asking the card)"), "EngHzbOcc",
 			[] { return TArray<FString>{ TEXT("Hardware queries (0)"), TEXT("HZB (1)") }; },
 			[] { return FCString::Atoi(*FSharedSettings::Own(TEXT("r.HZBOcclusion"), TEXT("0"))) != 0 ? 1 : 0; },
 			[](int32 ChoiceIdx) { FSharedSettings::SetOwn(TEXT("r.HZBOcclusion"), ChoiceIdx > 0 ? TEXT("1") : TEXT("0")); FLookOne::Refresh(); }).EveryCar();
 
 		// More room makes things come out from behind others a little earlier, and hides a little less.
-		P.Choice(TEXT("Room around things when testing if they're hidden"), "EngHideRoom",
+		P.Choice(TEXT("Room around things when testing if they're hidden (only while asking the card)"), "EngHideRoom",
 			[] { return TArray<FString>{ TEXT("None"), TEXT("40 cm"), TEXT("80 cm") }; },
 			[] { return FMath::Clamp(FMath::RoundToInt(GetFloatVar(TEXT("r.ExpandAllOcclusionTestedBBoxesAmount"), 0.f) / 40.f), 0, 2); },
 			[](int32 ChoiceIdx) { SetFloatVar(TEXT("r.ExpandAllOcclusionTestedBBoxesAmount"), FMath::Clamp(ChoiceIdx, 0, 2) * 40.f); }).EveryCar();
 
-		P.Choice(TEXT("Buffered occlusion queries"), "EngOccBuf",
+		P.Choice(TEXT("Buffered occlusion queries (only while asking the card)"), "EngOccBuf",
 			[] { return TArray<FString>{ TEXT("1 frame (sync)"), TEXT("2 frames (default)"), TEXT("3 frames") }; },
 			[] { return FMath::Clamp(GetIntVar(TEXT("r.NumBufferedOcclusionQueries"), 2) - 1, 0, 2); },
 			[](int32 ChoiceIdx) { SetIntVar(TEXT("r.NumBufferedOcclusionQueries"), FMath::Clamp(ChoiceIdx + 1, 1, 3)); }).EveryCar();
@@ -204,10 +200,6 @@ namespace EnginePicture
 				SetIntVar(TEXT("r.Shadow.Virtual.SMRT.SamplesPerRayDirectional"), bOld ? 4 : 2);
 				FSharedSettings::SetOwn(TEXT("r.Shadow.RadiusThreshold"), bOld ? TEXT("0.01") : TEXT("0.03"));
 			}).EveryCar();
-
-		P.Switch(TEXT("GPU instance occlusion culling"), "EngInstOcc",
-			[] { return GetIntVar(TEXT("r.InstanceCulling.OcclusionCull"), 0) != 0; },
-			[](bool bOn) { SetIntVar(TEXT("r.InstanceCulling.OcclusionCull"), bOn ? 1 : 0); }).EveryCar();
 
 		P.Switch(TEXT("Skip off-screen crowd drawing"), "EngCullCrowd",
 			[] { return FViewCull::bCrowdCull; },

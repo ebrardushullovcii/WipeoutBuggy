@@ -338,6 +338,7 @@ private:
 	struct FBit { FVector2f At, Speed; float Turn, Size, Age; FLinearColor Color; };
 	TArray<FBit> Paper;
 	TStrongObjectPtr<UAudioComponent> Music;
+	/** Which song that is. */ FName Tune;
 	/** How blurry the world behind a lost round is. */
 	float Soft = 0.f;
 	float MusicLevel = 0;
