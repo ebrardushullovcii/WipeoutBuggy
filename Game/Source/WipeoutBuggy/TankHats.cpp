@@ -1,4 +1,6 @@
 #include "TankHats.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
@@ -127,6 +129,15 @@ TArray<FString> FTankHats::NewLines()
 
 FName FTankHats::Shown()
 {
+	// -TankHat=CaptainCap tries that hat on from the start, for pictures. Like the F1 line, it is not saved.
+	static const bool bAskedOnTheLine = []
+	{
+		FString Asked;
+		if (FParse::Value(FCommandLine::Get(), TEXT("TankHat="), Asked))
+			for (int32 i = 0; i < All().Num(); ++i) if (All()[i].Name == FName(*Asked)) TryOn = i + 2;
+		return true;
+	}();
+	(void)bAskedOnTheLine;
 	if (TryOn == 1) return NAME_None;
 	return TryOn > 1 && All().IsValidIndex(TryOn - 2) ? All()[TryOn - 2].Name : Worn();
 }
