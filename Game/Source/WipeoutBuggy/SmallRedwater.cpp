@@ -260,7 +260,7 @@ public:
 	virtual void Stop(ARoundGame& Game) override
 	{
 		// A golden one that has burst already still owes its chest.
-		for (FBall& B : Balls) if (B.bBurst && !B.bPaid && !Game.IsOver()) Game.Loot()->Drop(B.Pos - FVector(0, 0, Radius(B)), false);
+		for (FBall& B : Balls) if (B.bBurst && !B.bPaid && !Game.IsOver() && !bRoundGone) Game.Loot()->Drop(B.Pos - FVector(0, 0, Radius(B)), false);
 		Balls.Reset(); Rested.Reset();
 	}
 

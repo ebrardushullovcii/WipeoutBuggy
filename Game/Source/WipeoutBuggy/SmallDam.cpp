@@ -49,7 +49,8 @@ public:
 		All.RemoveAll([&](const FSurfer* S) { return S->Road != Road || S->Along >= Front || S->Along <= Front - Window; });
 		All.Sort([](const FSurfer& A, const FSurfer& B) { return A.Along > B.Along; });
 		Queue.Reset(); Age = 0.f; Blasts = 0; Given = 0;
-		const int32 Count = FMath::Min(All.Num(), FMath::RoundToInt(Num(TEXT("InspectionCount"))));
+		// Nobody queues behind the start of the road: this close to it, the queue is as long as the road before the sign. Step() puts seat i 1.6 + 1.15 i metres behind the sign.
+		const int32 Count = FMath::Min3(All.Num(), FMath::RoundToInt(Num(TEXT("InspectionCount"))), FMath::FloorToInt((Front - 1.6f) / 1.15f) + 1);
 		for (int32 i = 0; i < Count; ++i) Queue.Add({ All[i]->Id, i });
 
 		const FRoad& R = Game.Map().Roads[Road];
@@ -219,7 +220,7 @@ public:
 	virtual void Stop(ARoundGame& Game) override
 	{
 		// The chest was on its way, so it still comes.
-		for (const FThing& T : Things) if (T.bChest && !Game.IsOver()) Game.Loot()->Drop(T.To, false);
+		for (const FThing& T : Things) if (T.bChest && !Game.IsOver() && !bRoundGone) Game.Loot()->Drop(T.To, false);
 		Things.Reset();
 	}
 

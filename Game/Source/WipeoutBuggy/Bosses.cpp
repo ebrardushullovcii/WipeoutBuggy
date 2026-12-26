@@ -310,7 +310,12 @@ void ACrowd::BossMeetsCar(FSurfer& S)
 		// Jump into the captain, or catch him while he swoops, and he comes down.
 		if (!S.bDead && S.Info->Name == "KiteCaptain" && InAir(S)) Ground(S, 1.f);
 		// A good kick where the note on his back asks for it.
-		if (!S.bDead && S.Info->Name == "BoardGiant" && X < 0.f && Now >= S.StopRest) { S.StopUntil = Now + 2.0; S.StopRest = Now + 9.0; Round->Noise("TinyHurt", S.Pos); }
+		if (!S.bDead && S.Info->Name == "BoardGiant" && X < 0.f && Now >= S.StopRest) 
+		{
+			// Never shorter than what already holds him. And once that is over, he is dazed by this, not wrestled again by somebody who left long ago.
+			if (Now >= S.StopUntil) S.StopClip = ESurferClip::Hit;
+			S.StopUntil = FMath::Max(S.StopUntil, Now + 2.0); S.StopRest = Now + 9.0; Round->Noise("TinyHurt", S.Pos);
+		}
 	}
 	Car->Toss(FVector(Out.X * 850.f, Out.Y * 850.f, 300.f));
 	Round->FoamPuff(Car->GetActorLocation(), 1.f);

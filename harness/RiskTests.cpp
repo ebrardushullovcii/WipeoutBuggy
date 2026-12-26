@@ -1408,6 +1408,46 @@ namespace
 		Expect(FDifficultyInfo::GrowShare(5, 6, 10) == 0.f && Near(FDifficultyInfo::GrowShare(6, 6, 10), 0.2f) && Near(FDifficultyInfo::GrowShare(9, 6, 10), 0.8f) && FDifficultyInfo::GrowShare(10, 6, 10) == 1.f && FDifficultyInfo::GrowShare(30, 6, 10) == 1.f && FDifficultyInfo::GrowShare(30, 0, 10) == 0.f, "Early rise: the steps aren't 0.2, 0.4, 0.6, 0.8 and 1");
 	}
 
+	// ================================================================ The giant's back-kick never shortens a longer stop, and never replays an old wrestle (Bosses.cpp)
+
+	static void TestGiantKickKeepsLongerStop()
+	{
+		for (int32 How = 0; How < 2; ++How)
+		{
+			ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+			UWorld* World = OpenCleanCoast(Round, Car, 140, "giant_kick");
+			if (!Round || !Car) return;
+			Round->StartWave(); StepWorld(World, 0.1f); Round->Crowd()->Clear(); Round->SkipQueue();
+			const int32 Id = Round->Crowd()->Spawn("BoardGiant", 0, 60.f, 0.f, 1.f, 0.1f).Id; ++Round->WaveSize;
+			StepWorld(World, 8.f);
+			FSurfer* G = Round->Crowd()->Find(Id);
+			Expect(G && !G->bDead && G->Boss.Act == EBossAct::None, "Giant's kick: no giant walks on the Coast after eight seconds");
+			if (!G || G->bDead) return;
+			const double Now = Round->Crowd()->Clock();
+			// 0: something holds him for six more seconds, with the wrestled clip. 1: that was long ago, and only its clip is left.
+			G->StopUntil = How == 0 ? Now + 6.0 : Now - 20.0; G->StopClip = ESurferClip::Wrestled; G->StopRest = 0; G->RammedUntil = 0;
+			const float Yaw = FMath::DegreesToRadians(G->Yaw);
+			const FVector Ahead(FMath::Cos(Yaw), FMath::Sin(Yaw), 0);
+			Car->SetActorLocation(G->Pos - Ahead * 250.f + FVector(0, 0, 60));
+			FBuggyState& Its = const_cast<FBuggyState&>(Car->GetState());
+			Its.Velocity = Ahead * 2500.f; Its.GroundedWheels = 4;
+			Round->Crowd()->BossMeetsCar(*G);
+			Expect(G->StopRest > Now + 8.0, "Giant's kick: the kick in his back didn't count, so this test checks nothing");
+			if (How == 0)
+			{
+				Expect(G->StopUntil >= Now + 5.9, "Giant's kick: a stop of 6 seconds was cut to " + std::to_string(G->StopUntil - Now) + " by a kick in the back");
+				Expect(G->StopClip == ESurferClip::Wrestled, "Giant's kick: what still holds him lost its clip");
+			}
+			else
+			{
+				Expect(FMath::Abs(G->StopUntil - (Now + 2.0)) < 0.01, "Giant's kick: it stops him for " + std::to_string(G->StopUntil - Now) + " seconds instead of 2");
+				StepWorld(World, 0.5f);
+				G = Round->Crowd()->Find(Id);
+				Expect(G && G->Clip != ESurferClip::Wrestled, "Giant's kick: he plays being wrestled again, by somebody who left long ago");
+			}
+		}
+	}
+
 	// ================================================================ 20. Dance floor: no Drop once its effect is off (WeaponDanceFloor.cpp)
 
 	static void TestDanceFloorDropCalledOff()
@@ -2168,6 +2208,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 	std::vector<FCase> Cases = {
 		{ "driving_minute", TestDrivingMinute },
 		{ "harder_end_grows", TestHarderEndGrows },
+		{ "giant_kick_keeps_longer_stop", TestGiantKickKeepsLongerStop },
 		{ "early_rise_grows_in", TestEarlyRiseGrowsIn },
 		{ "second_start_is_told", TestSecondStartIsTold },
 		{ "any_button_after_the_gamepad_was_gone", TestAnyButtonAfterTheGamepadWasGone },

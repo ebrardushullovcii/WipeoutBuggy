@@ -133,7 +133,8 @@ const TCHAR* FSmallSurprises::Title(ESmall Which) const { return All[(int32)Whic
 
 void FSmallSurprises::Reset(ARoundGame& Game, FRandomStream& Luck)
 {
-	End(Game);
+	// The new round has begun already, so it doesn't look over. Whatever the one that was running still owed stays with the old round.
+	{ const TGuardValue<bool> Gone(FSmallSurprise::bRoundGone, true); End(Game); }
 	Done = LastWave = RunningWave = 0; RunningWaveStarted = -1000.0; AskIn = 0.f;
 	bSwapped = Luck.FRand() < 0.5f;
 	Host = ASurprises::Of(&Game);
