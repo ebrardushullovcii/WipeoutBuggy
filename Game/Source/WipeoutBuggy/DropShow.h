@@ -47,6 +47,7 @@ public:
 	void TryMove();
 	void TryChest();
 	void TryHop();
+	bool TryCatch();
 	FString Told() const;
 
 protected:
@@ -100,6 +101,7 @@ private:
 	void Splashing();
 	void MeetCar(int32 Which, float Dt);
 	void Ramps();
+	void ThrowChest(FBoat& B);
 	void GiveChests();
 	void ChestsAshore(bool bAll);
 	void Bloom(bool bOn);
@@ -111,6 +113,7 @@ private:
 	TArray<double> Ways;
 	double Whole = 1.;
 	TArray<float> Beds;
+	float SpringBed[8] = {};
 	TSet<FIntPoint> Squares;
 	/** +1 or -1: on which side of the way the outer bank is. */
 	float Outside = 1.f;

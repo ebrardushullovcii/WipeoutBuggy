@@ -40,8 +40,13 @@ public:
 	void Clear();
 	/** This many chests over the coming wave, one after the other. */
 	void PlanWave(int32 Count);
-	/** The chests that this wave would still drop. From now on they belong to whoever asks. Returns how many. */
-	int32 GiveAway() { const int32 N = Plan.Num(); Plan.Reset(); return N; }
+	/** Leave the earliest drops on the map if the boats cannot take them all. */
+	int32 GiveAway(int32 Room)
+	{
+		const int32 N = FMath::Clamp(Room, 0, Plan.Num());
+		Plan.SetNum(Plan.Num() - N, EAllowShrinking::No);
+		return N;
+	}
 	/** Drops one right here. Jump chests are those that need a good jump. CustomStay overrides ChestSeconds when > 0 (unless F1 StaySeconds is set). bQuiet: whoever drops it plays the sound. */
 	void Drop(const FVector& At, bool bJump, float CustomStay = 0.f, bool bQuiet = false);
 	/** One from a saved round, exactly where it was and for as long as it had left. Falls: how long it has been in the air, or below 0 when it lies there. */
@@ -118,6 +123,7 @@ public:
 
 private:
 	friend class FRoundSave;
+	int32 Incoming = 0; // catches kept in a checkpoint, opened one at a time
 	struct FPlan { double At; int32 Place; };
 	void Touch(int32 Chest);
 	bool Deal();

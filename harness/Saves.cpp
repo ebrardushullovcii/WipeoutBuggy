@@ -23,9 +23,11 @@
 #include "MapActors.h"
 #include "MapMusic.h"
 #include "MapTrick.h"
+#include "MenuScreens.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Misc/PackageName.h"
 #include "Moments.h"
 #include "MovingWater.h"
 #include "Nonstop.h"
@@ -1471,6 +1473,120 @@ namespace
 		return R;
 	}
 
+	// The same arrival that follows "Defend Redwater", on the Coast level available in the harness.
+	static void TestAskBeforeReplacingDefense(const std::string&)
+	{
+		const std::string Dir = TempDir("rs_onward");
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(Dir, P);
+		if (!R || !P) { Expect(false, "opened Coast"); return; }
+		ARoundController* PC = Cast<ARoundController>(R->GetWorld()->GetFirstPlayerController());
+		PC->Menus = MakeShared<SMenuScreens>();
+		PC->Menus->Construct(SMenuScreens::FArguments(), PC);
+		SMenuScreens* Menu = PC->Menu();
+		Menu->Round = R;
+		FRoundSave& Saved = FRoundSave::Get();
+		FRoundSave::Example(*R);
+		Menu->SaveAndLeave();
+		P->FinishRace("SaltRush", "Redwater", true, 2);
+		const int32 Bank = P->Points(), Paid = P->Payouts(), Worth = Saved.Worth(*P);
+		const std::string Before = ReadRaw(Dir + "/Round.json");
+		Expect(Worth > 0 && !Before.empty() && Saved.Has(*P), "there is a payable defense after winning the race");
+		Menu->Arrive();
+		Menu->Watch(.01f);
+		Expect(Menu->bAsking && Menu->Current() == EMenu::Title, "onward asks with Continue behind it");
+		Menu->Press(EKeys::Gamepad_FaceButton_Right);
+		Expect(!Menu->bAsking && Saved.Has(*P) && P->Payouts() == Paid && P->Points() == Bank, "B keeps the defense without paying it");
+		Expect(ReadRaw(Dir + "/Round.json") == Before, "declining leaves the entire checkpoint unchanged");
+		Menu->Open(EMenu::Towers);
+		Menu->Next();
+		Expect(Menu->bAsking, "ordinary tower selection still asks");
+		Menu->Answer(false);
+		Menu->Open(EMenu::Result);
+		Menu->StartRound();
+		Expect(Menu->bAsking && Saved.Has(*P), "result shortcuts ask too");
+		Menu->Answer(false);
+		Menu->Open(EMenu::Title);
+		// A version that cannot load the saved car must not spend the save on Continue either.
+		if (!Saved.Has(*P)) { Expect(false, "the checkpoint still waits"); return; }
+		Saved.Held->SetStringField(TEXT("car"), TEXT("UnknownCar"));
+		Menu->Continue();
+		Expect(Menu->bAsking && Saved.Has(*P), "an incompatible save asks before paying");
+		Menu->Answer(false);
+		ResetRoundSaveSingleton();
+		Expect(ReadRaw(Dir + "/Round.json") == Before && P->Payouts() == Paid, "declining an incompatible save leaves the file alone");
+		Menu->Continue();
+		Expect(!Menu->IsOpen() && R->Xp == 777 && Saved.IsOf(*R), "Continue actually restores the saved defense");
+		Menu->SaveAndLeave();
+		Menu->Arrive();
+		Menu->Watch(.01f);
+		Menu->Answer(true);
+		Expect(!Menu->IsOpen() && !Saved.Has(*P) && R->Wave() == 0, "accepting starts a new defense");
+		Expect(P->Payouts() == Paid + 1 && P->Points() == Bank + Worth, "the old defense pays exactly once");
+		Menu->Arrive();
+		Menu->Watch(.01f);
+		Expect(!Menu->bAsking && !Menu->IsOpen() && P->Payouts() == Paid + 1, "no question and no extra payment when nothing waits");
+	}
+
+	static void TestWarmUpWarnings(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(TempDir("rs_warn"), P);
+		if (!R || !P) { Expect(false, "opened Coast"); return; }
+		ARoundController* PC = Cast<ARoundController>(R->GetWorld()->GetFirstPlayerController());
+		PC->Menus = MakeShared<SMenuScreens>();
+		PC->Menus->Construct(SMenuScreens::FArguments(), PC);
+		SMenuScreens* Menu = PC->Menu();
+		Menu->Round = R;
+		SMenuScreens::FAsk First, Last;
+		Menu->ExplainForfeit(First, true);
+		Expect(First.Text.IsEmpty() && First.Keep.Contains(TEXT("Decoy")), "the first attempt names Decoy without a last-try warning");
+		FRoundResult Lost;
+		Lost.bShort = true; Lost.Waves = 5; Lost.Difficulty = "Easy";
+		P->FinishRound(Lost);
+		Menu->ExplainForfeit(Last, true);
+		Expect(Last.Text.Contains(TEXT("last warm-up")) && Last.Keep.Contains(TEXT("Ramp tower")), "the second attempt names the last try and the actual gift");
+		Expect(P->Rounds() == 1 && !P->Owns("Tower", "RampTower"), "opening the warning spends nothing");
+	}
+
+	// A short win followed by a full one. The first two rounds guarantee gifts, and the win
+	// and its endless waves split one allowance, even if the owner drives a race in between.
+	static void CheckEndlessUnlocks(const std::string& Repo, FName Difficulty, int32 Extra, int32 Expected)
+	{
+		const std::string Dir = TempDir("rs_endless_gifts");
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(Dir, P, "NanaNitro", Difficulty);
+		if (!R || !P) { Expect(false, "opened Coast"); return; }
+		FRoundResult Warm;
+		Warm.Difficulty = "Easy"; Warm.bShort = Warm.bWon = true; Warm.Waves = Warm.Cleared = 5;
+		P->FinishRound(Warm);
+		R->WaveNow = R->UsualWaves;
+		R->Phase = ERoundPhase::Won;
+		P->FinishRound(UProfile::Read(*R, "Coast"));
+		R->KeepGoing();
+		R->WaveNow += Extra;
+		R->AddExtraWave();
+		KeepNow(*R, *P);
+		FRoundSave& Saved = FRoundSave::Get();
+		Saved.Leave();
+		Expect(P->GivenNow == Expected && Saved.Has(*P), "the win has already used its share of the allowance");
+
+		// Start two independent copies of the profile from the same on-disk state before paying any of them.
+		UProfile* Resumed = NewProfile(Repo, Dir);
+		UProfile* Replaced = NewProfile(Repo, Dir);
+		ResetRoundSaveSingleton();
+		Expect(Saved.Load(*R, *Resumed) && R->ExtraCleared() == Extra, "Continue loads the extra waves");
+		Expect(Resumed->GivenNow == Expected, "Continue remembers what the win gave out");
+		const FPay Live = P->FinishEndless("Coast", Difficulty, Extra);
+		const FPay Again = Resumed->FinishEndless("Coast", Difficulty, R->ExtraCleared());
+		Expect(Live.Opened.IsEmpty() && Again.Opened.IsEmpty(), "neither path gives a second gift or spends the allowance twice");
+		Expect(Again.Points == Live.Points && Resumed->Points() == P->Points() && Resumed->Stars() == P->Stars(), "same pay and stars on Continue");
+		ResetRoundSaveSingleton();
+		Saved.CashIn(*Replaced);
+		Expect(Replaced->Points() == P->Points() && Replaced->Stars() == P->Stars() && Replaced->GivenNow == Expected, "replacing the saved run also uses the same allowance");
+		Expect(Replaced->Owns("Tower", "HermitCrab") == P->Owns("Tower", "HermitCrab") && Replaced->TowerSpots() == P->TowerSpots(), "no extra tower or spot on replacement");
+	}
+
 	static void TestContinueRngAndMainRoadPreserved(const std::string&)
 	{
 		const std::string Dir = TempDir("cont_rng");
@@ -1778,6 +1894,10 @@ namespace
 		if (!S || !S->bUp) return;
 		S->Swept = 20;
 		KeepAsItEnds(*R, *P);
+		// Leave again before the show gets its first tick with the new water clock.
+		KeepNow(*R, *P);
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().Load(*R, *P), "reloaded before the score arrived");
 		const auto Run = [R](float Seconds) { for (int i = 0; i < int(Seconds * 60.f); ++i) R->GetWorld()->Step(1.f / 60.f); };
 		Run(.1f);
 		Expect(S->Card == 7 && FTankHats::Cheese == 7, "7 points after going on (card " + std::to_string(S->Card) + ", hat " + std::to_string(FTankHats::Cheese) + ")");
@@ -1808,9 +1928,20 @@ namespace
 		for (int i = 0; i < 1200; ++i) R->GetWorld()->Step(1.f / 60.f);
 		const int32 Left = Aboard();
 		Expect(Left > 0 && R->Chests->Boxes.IsEmpty(), "none fell meanwhile");
+		// Exercise the real arch and water level where the Redwater map is available.
+		const TSharedRef<FJsonObject> AboardBefore = MakeShared<FJsonObject>();
+		D->Keep(*AboardBefore);
+		D->ChestsAshore(true);
+		Expect(R->Chests->Boxes.Num() == Left && !R->Chests->Boxes.IsEmpty() && R->Chests->Boxes[0].Floor < ADriveMap::WaterAt(R->GetWorld()) - 100.,
+			"the chest rests on the riverbed after the flood recedes");
+		R->Chests->Clear();
+		D->Return(*AboardBefore);
 		KeepAsItEnds(*R, *P);
 		for (int i = 0; i < 6; ++i) R->GetWorld()->Step(1.f / 60.f);
 		Expect(Aboard() == 0 && R->Chests->Boxes.Num() == Left, "they wait ashore after going on (" + std::to_string(R->Chests->Boxes.Num()) + " of " + std::to_string(Left) + ")");
+		D->bHasArt = false;
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().Load(*R, *P) && R->Chests->Boxes.Num() == Left, "a missing boat model returns the outstanding chests as ordinary loot");
 	}
 
 	/** A round after wave 6 on the coast, with nothing on the ground and the car away from everything. */
@@ -1843,6 +1974,163 @@ namespace
 		Expect(R.IsPicking(), "it opens when the car touches it");
 		if (R.IsPicking()) R.Chests->Take(0); // the screen closes it a moment later
 		R.Car()->BackToStart();
+	}
+
+	static void TestContinueMissingMap(const std::string&)
+	{
+		// Set this before opening the title. The map list caches package checks.
+		FPackageName::MissingPackage = TEXT("/Game/Maps/Redwater");
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenForChests("cont_missing_map", P);
+		if (!R) return;
+		KeepNow(*R, *P);
+		FRoundSave& Save = FRoundSave::Get();
+		Save.Held->SetStringField(TEXT("map"), TEXT("Redwater"));
+		Save.Write(true);
+		ResetRoundSaveSingleton();
+		ARoundController* PC = Cast<ARoundController>(R->GetWorld()->GetFirstPlayerController());
+		PC->Menus = MakeShared<SMenuScreens>();
+		PC->Menus->Construct(SMenuScreens::FArguments(), PC);
+		SMenuScreens* Menu = PC->Menu();
+		Menu->Round = R;
+		Menu->Open(EMenu::Title);
+		const int32 Paid = P->Payouts(), Serial = R->Serial;
+		Expect(!ADriveMap::Exists("Redwater"), "the level package is missing");
+		Menu->Continue();
+		Expect(!Save.bTravels && R->Serial == Serial && Menu->bAsking && Menu->Asked.No == TEXT("Keep save") && Menu->Asked.Yes == TEXT("Give up round"),
+			"a missing level offers to keep the save without restoring on Coast");
+		if (Menu->bAsking) Menu->Answer(false);
+		ResetRoundSaveSingleton();
+		Expect(P->Payouts() == Paid && Save.Has(*P) && Save.Word(TEXT("map")) == "Redwater" && Save.Cleared() == 6, "Continue left the waiting round on disk without cashing it in");
+	}
+
+	static void TestContinueOldChestChoice(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenForChests("cont_old_pick", P);
+		if (!R) return;
+		ALootField* Loot = R->Loot();
+		Loot->Decide = nullptr;
+		Loot->Open(false);
+		Expect(Loot->Signs.Num() >= 2, "there is a choice");
+		if (Loot->Signs.Num() < 2) return;
+		FRoundSave& Save = FRoundSave::Get();
+		// Older files have no show object. An unchosen offer must still be available.
+		KeepNow(*R, *P);
+		Save.Held->RemoveField(TEXT("waterShow"));
+		Expect(Save.Load(*R, *P) && R->IsPicking() && Loot->Signs.Num() >= 2, "an untouched version 8 chest reopens");
+		if (Loot->Signs.IsEmpty()) return;
+		const FOffer Chosen = Loot->Signs[0];
+		Loot->Take(0);
+		Loot->bTook = false; // version 8 still stored the cards during the last part of the animation
+		KeepNow(*R, *P);
+		Save.Held->RemoveField(TEXT("waterShow"));
+		Save.Write(true);
+		ResetRoundSaveSingleton();
+		Expect(Save.Load(*R, *P) && !R->IsPicking() && Loot->Signs.IsEmpty(), "the same version 8 chest cannot pay again");
+		const FLoadout& Load = R->Arms()->Load;
+		Expect((Chosen.bEffect ? Load.EffectLevel(Chosen.Name) : Load.WeaponLevel(Chosen.Name)) == Chosen.To, "the original choice survived");
+	}
+
+	static void TestContinueWithoutStormArt(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenInWater(TempDir("cont_missing_storm"), P, "Coast", 21, 1.f);
+		AStormTide* Tide = R ? AStormTide::Here(R->GetWorld()) : nullptr;
+		Expect(Tide && Tide->bUp, "the storm began");
+		if (!Tide || !Tide->bUp) return;
+		Tide->Swept = 35;
+		R->Drops.Reset();
+		Tide->bHasArt = false; // the running show still saves, but Find fails on Continue
+		KeepAsItEnds(*R, *P);
+		Expect(FTankHats::Cheese == 10, "the hat still qualifies without the show");
+		const auto Worth = [R] { float Sum = 0.f; for (const FXpDrop& Drop : R->Stars()) Sum += Drop.Xp; return Sum; };
+		Expect(Worth() == 90.f, "the missing popcorn became 90 XP in ordinary loot");
+		CloseAndContinue(*R, *P);
+		Expect(Worth() == 90.f, "continuing again never doubles the fallback reward");
+	}
+
+	// CI has Coast terrain. The regatta's manifest and its handoff to loot need no river geometry.
+	static void TestContinueIncomingCatch(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenForChests("cont_catch", P);
+		if (!R) return;
+		ALootField* Loot = R->Loot();
+		Loot->Decide = nullptr;
+		ADropShow* Boats = R->GetWorld()->SpawnActor<ADropShow>();
+		Boats->Round = R;
+		Boats->Car = R->Car();
+		Boats->bUp = true;
+		Boats->T = 21.f;
+		Boats->Fleet[0].bChest = Boats->Fleet[1].bChest = true;
+		Expect(Boats->TryCatch(), "a rower starts a throw");
+		const TSharedRef<FJsonObject> Manifest = MakeShared<FJsonObject>();
+		Boats->Keep(*Manifest);
+		Boats->NewRound();
+		Boats->Return(*Manifest);
+		int32 Aboard = 0;
+		for (const auto& Boat : Boats->Fleet) Aboard += Boat.bChest;
+		Expect(Aboard == 1 && Loot->Seen == 1, "only the unclaimed chest returns to a boat");
+		Boats->Destroy();
+
+		Loot->Open(false); // another choice is already on screen
+		KeepNow(*R, *P);
+		FRoundSave& Save = FRoundSave::Get();
+		Save.Held->SetObjectField(TEXT("waterShow"), Manifest);
+		Save.Write(true);
+		ResetRoundSaveSingleton();
+		Expect(Save.Load(*R, *P) && Loot->IsPicking() && Loot->Incoming == 1, "the catch waits for the open chest");
+		CloseAndContinue(*R, *P);
+		Expect(Loot->IsPicking() && Loot->Incoming == 1, "the catch survives another save");
+		Loot->Take(0);
+		Loot->Close();
+		Loot->Advance(1.f / 60.f);
+		Expect(Loot->IsPicking() && Loot->Opened == 1 && Loot->Incoming == 0, "the rower's throw opens by itself");
+		Loot->Take(0);
+		Loot->Close();
+		CloseAndContinue(*R, *P);
+		Loot->Advance(1.f / 60.f);
+		Expect(!Loot->IsPicking() && Loot->Incoming == 0, "the throw cannot open a second time");
+	}
+
+	static void TestRegattaCapacity(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenForChests("regatta_capacity", P);
+		if (!R) return;
+		ALootField* Loot = R->Loot();
+		const TGuardValue<float> Scale(ALootField::ChestScale, 6.f);
+		Loot->PlanWave(2);
+		Expect(Loot->Plan.Num() == 12, "twelve chests scheduled");
+		if (Loot->Plan.Num() != 12) return;
+		const double FirstAt = Loot->Plan[0].At;
+		ADropShow* Boats = R->GetWorld()->SpawnActor<ADropShow>();
+		Boats->Round = R;
+		Boats->GiveChests();
+		int32 Aboard = 0;
+		for (const auto& Boat : Boats->Fleet) Aboard += Boat.bChest;
+		Expect(Aboard == 8 && Loot->Plan.Num() == 5 && Loot->Plan[0].At == FirstAt, "eight boats plus the first five scheduled drops make thirteen");
+		Boats->Destroy();
+	}
+
+	static void TestWaterRewardGround(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenInWater(TempDir("storm_ground"), P, "Coast", 21, 1.f);
+		AStormTide* Tide = R ? AStormTide::Here(R->GetWorld()) : nullptr;
+		Expect(Tide && Tide->Car, "the storm can throw popcorn");
+		if (!Tide || !Tide->Car) return;
+		// Force every sample below the swimmer, irrespective of where the random throw lands.
+		const TGuardValue<float> High(AMovingWater::SwimZ, 10000.f);
+		Tide->Throw(3);
+		Expect(Tide->Pops.Num() == 3, "three pieces thrown");
+		for (const auto& Pop : Tide->Pops)
+		{
+			const FVector2f XY(Pop.To.X, Pop.To.Y);
+			const float Bed = R->Arms()->Floor(XY, R->Crowd()->Grid.HeightAt(XY), true);
+			Expect(Pop.Ground == Bed && Pop.Ground < AMovingWater::SwimZ, "popcorn remembers dry ground through the flood");
+		}
 	}
 
 	static void TestContinueChestsOnTheGround(const std::string&)
@@ -2734,6 +3022,10 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "profile_older_and_future_versions", false, TestProfileOlderAndFutureVersions },
 		{ "profile_full_disk_retry", false, TestProfileFullDiskRetry },
 		{ "roundsave_roundtrip", true, TestRoundSaveRoundtrip },
+		{ "roundsave_ask_before_onward", true, TestAskBeforeReplacingDefense },
+		{ "roundsave_warmup_warnings", true, TestWarmUpWarnings },
+		{ "roundsave_endless_early_gift", true, [](const std::string& Root) { CheckEndlessUnlocks(Root, "Easy", 1, 1); } },
+		{ "roundsave_endless_full_allowance", true, [](const std::string& Root) { CheckEndlessUnlocks(Root, "Medium", 5, 2); } },
 		{ "roundsave_empty_and_truncated", true, TestRoundSaveEmptyAndTruncated },
 		{ "roundsave_interrupted_move_recovery", true, TestRoundSaveInterruptedMoveRecovery },
 		{ "roundsave_huge_endless_extra", true, TestRoundSaveHugeEndlessExtra },
@@ -2775,6 +3067,12 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "continue_clamantha_wave_clear", true, TestContinueClamanthaWaveClear },
 		{ "continue_midwave_snap_fidelity", true, TestContinueMidWaveSnapFidelity },
 		{ "continue_midwave_water_and_event", true, TestContinueMidWaveWaterAndEvent },
+		{ "continue_missing_map", true, TestContinueMissingMap },
+		{ "continue_old_chest_choice", true, TestContinueOldChestChoice },
+		{ "continue_without_storm_art", true, TestContinueWithoutStormArt },
+		{ "continue_incoming_catch", true, TestContinueIncomingCatch },
+		{ "regatta_capacity", true, TestRegattaCapacity },
+		{ "water_reward_ground", true, TestWaterRewardGround },
 		{ "continue_storm_tide_score", true, TestContinueStormTideScore },
 		{ "continue_drop_chests", true, TestContinueDropChests, "Redwater" },
 		{ "continue_chests_on_the_ground", true, TestContinueChestsOnTheGround },

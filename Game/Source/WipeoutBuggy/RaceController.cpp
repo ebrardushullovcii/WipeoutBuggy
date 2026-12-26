@@ -102,8 +102,7 @@ void ARaceController::GoOn()
 	SetPause(false);
 	if (UProfile* Mine = UProfile::Get(this); Mine && Mine->CanUse("Map", To))
 	{
-		// The map's sign is already on the right place the next time the menus open too.
-		FMenuPick Pick = Mine->Loadout(); Pick.Map = To; Mine->Choose(Pick);
+		// Arrival picks this map. Only remember it once the player accepts replacing any waiting round.
 		if (ADriveMap::Travel(GetWorld(), To, true)) return;
 	}
 	Leave();
