@@ -81,6 +81,8 @@ private:
 		mutable const FClip* LastClipPtr = nullptr;
 		TMap<FName, TMap<FName, TArray<FTransform>>> Spots;
 		FInstancePool Pool;
+		/** The water at the foot of the Tsunami's waves, drawn wherever the wave is. Empty for everything else. See WaveFoot.h. */
+		FInstancePool Foot;
 		FString Mesh;
 		const UStaticMesh* CachedMesh = nullptr;
 		FBox CachedBox = FBox(ForceInit);

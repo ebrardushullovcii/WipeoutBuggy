@@ -131,6 +131,7 @@ The picture is a mock-up from Blender with posts for surfers and boxes for the t
 - Put `BigWaveEnd_L` and `BigWaveEnd_R` at the two outer ends, at the same size.
 - `BigFlo` and `BigFoam` share one place and size: on the line of the wave, on the ground, scaled evenly. As many as fit side by side.
 - At size 1 the crest is 0.86 m ahead of the middle and 3.37 m up. Whoever rides stands there.
+- **On a slope the skirt shows**, because a wave is up to 35 m deep and lies on the ground under its middle. The game covers it with water made in code: `WaveFoot.cpp`, drawn with every `BigWave`, `BigWaveEnd_L`, `BigWaveEnd_R` and `FloWave` in the same place and size. Who changes the cut of the wave (`CURL` and the two skirt points) or its picture also has to look at `Cuts` there.
 - All four water pieces use `M_Super_Water`, which isn't see-through, and none of them casts a shadow.
 
 ## Sharknado in the game

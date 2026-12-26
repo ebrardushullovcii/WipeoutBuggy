@@ -2,6 +2,7 @@
 #include "FxField.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
+#include "WaveFoot.h"
 #include "WeaponMapShow.h"
 #include "WeaponSendBack.h"
 
@@ -61,6 +62,9 @@ class FTsunamiAct : public FSendBackAct
 	int32 SeenWave = 0, SeenRound = 0;
 	float TankWas = 0.f, TankLost = 0.f;
 	bool bWashedWave = false;
+	/** The foam where the Big One meets the ground, and whether it was shown lately. */
+	FInstancePool Rolls;
+	bool bRolls = false;
 
 	static constexpr int32 MostSeen = 3;
 	static constexpr float CoverMetres = 45.f;
@@ -82,10 +86,13 @@ class FTsunamiAct : public FSendBackAct
 	static constexpr float Behind = 2500.f;
 	/** The heap is this wide to each side of the road, in cm. From the first to the last frame after landing, everybody has got up after this many seconds. */
 	static constexpr float HeapHalf = 300.f, UpAgain = 1.6f;
+	/** The foam at the wave's foot: one roll every so many cm, shown up to this far from the camera, and half as thick as this share of the wave's height. */
+	static constexpr float RollStep = 380.f, RollsFar = 10500.f, RollThick = 0.10f;
 
 public:
 	virtual TArray<FName> Pieces() const override { return { "FloWave", "BigWave", "BigWaveEnd_L", "BigWaveEnd_R", "BigFlo", "BigFoam" }; }
 	virtual FPartClips Part() const override { return { TEXT(""), TEXT("Flippers_Wave"), 1.f }; }
+	virtual void Prewarm() override { if (!Rolls.Mesh && Arms) Rolls.Mesh = FWaveFoot::MakeRoll(Arms); }
 	virtual void Clear() override
 	{
 		FSendBackAct::Clear();
@@ -166,6 +173,7 @@ public:
 	{
 		DrawTides();
 		DrawBigOne();
+		DrawRolls();
 	}
 
 private:
@@ -633,10 +641,11 @@ private:
 		// Both outer ends run out into foam. They start a little inside the last piece, and are the other size.
 		const float In = Big.Wide * (Overlap - 1.f);
 		const FVector2f Right = OnWay(Big.Front, EndSide(0) + In), Left = OnWay(Big.Front, EndSide(Spans) - In);
-		// The ends are nearly all foam, so near the camera they go as a whole.
+		// The ends are nearly all foam, so near the camera they used to go as a whole, and left the wave's open cut behind. With the water at its foot they stay.
 		const float EndLong = 900.f * Size;
-		Put("BigWaveEnd_R", FTransform(Turn, FVector(Right.X, Right.Y, GroundAt(EndSide(0) + In) - Down), FVector(Size * Outer)), NAME_None, 0.f, nullptr, Foams(EndSide(0) - EndLong, EndSide(0)));
-		Put("BigWaveEnd_L", FTransform(Turn, FVector(Left.X, Left.Y, GroundAt(EndSide(Spans) - In) - Down), FVector(Size, Size, Size)), NAME_None, 0.f, nullptr, Foams(EndSide(Spans), EndSide(Spans) + EndLong));
+		const auto EndFoams = [&](float FromSide, float ToSide) { return FWaveFoot::bOn ? 1.f : Foams(FromSide, ToSide); };
+		Put("BigWaveEnd_R", FTransform(Turn, FVector(Right.X, Right.Y, GroundAt(EndSide(0) + In) - Down), FVector(Size * Outer)), NAME_None, 0.f, nullptr, EndFoams(EndSide(0) - EndLong, EndSide(0)));
+		Put("BigWaveEnd_L", FTransform(Turn, FVector(Left.X, Left.Y, GroundAt(EndSide(Spans) - In) - Down), FVector(Size, Size, Size)), NAME_None, 0.f, nullptr, EndFoams(EndSide(Spans), EndSide(Spans) + EndLong));
 		const int32 Count = FloCount();
 		for (int32 i = 0; i < Count; ++i)
 		{
@@ -645,6 +654,79 @@ private:
 			const FTransform At(Turn, FVector(P.X, P.Y, GroundAt(Side) - Down), FVector(Size));
 			Put("BigFlo", At, "Flo_StadiumWave", Big.Age + i * 0.17f, &Big.Memo[i]);
 			Put("BigFoam", At, NAME_None, 0.f, nullptr, Foams(Side - 300.f * Size, Side + 300.f * Size));
+		}
+	}
+
+	/** Rolls of foam along the line where the wave's water meets the ground, on the camera's side of it and only near the camera. */
+	void DrawRolls()
+	{
+		if (!Rolls.Mesh) return;
+		const FWalkGrid& Ground = Crowd().Grid;
+		const bool bShow = Big.Stage != 0 && FWaveFoot::bOn && FWaveFoot::Foam > 0.f && Ground.IsLoaded() && Arms->Art().Has("BigWave");
+		if (!bShow && !bRolls) return;
+		Rolls.Begin();
+		if (bShow) PutRolls(Ground);
+		Rolls.End();
+		bRolls = bShow || !Rolls.IsDormant();
+	}
+	void PutRolls(const FWalkGrid& Ground)
+	{
+		const float Up = Big.Stage == 1 ? Eased(Big.Time / Warns) : Big.Stage == 3 ? 1.f - Eased(Big.Time / Sinks) : 1.f;
+		const float Unit = FWaveFoot::Unit * Tall(), Down = CrestUp() * 1.3f * (1.f - Up);
+		const FVector2f Eye(FWeaponShow::Eye.X, FWeaponShow::Eye.Y);
+		const float EyeSide = SideOf(Eye), Facing = AlongOf(Eye) >= Big.Front ? 1.f : -1.f;
+		FVector Last = FVector::ZeroVector;
+		bool bLast = false;
+		// One roll from the place before to this one. From lies on the wave's middle line, Outward is the way its water runs there, and Foot is how high its foot lies.
+		// The heights come from the walking grid, so nothing is traced.
+		const auto Next = [&](const FVector2f& From, const FVector2f& Outward, float Foot, int32 Which)
+		{
+			// Down the water's own shape until it is at the ground. Every step is a better guess of how far out that is.
+			FVector Meets = FVector::ZeroVector;
+			float Deep = 0.f;
+			bool bMeets = true;
+			for (int32 Guess = 0; Guess < 3 && bMeets; ++Guess)
+			{
+				const FVector2f P = From + Outward * (FWaveFoot::OutAt(Deep) * Unit);
+				bMeets = Ground.IsInside(P);
+				Meets = FVector(P.X, P.Y, Ground.HeightAt(P));
+				Deep = (Foot - float(Meets.Z)) / Unit;
+			}
+			// Higher than its foot the wave is inside a hill, and deeper than its water there's a gorge.
+			bMeets = bMeets && Deep > -0.2f && Deep < FWaveFoot::Deepest();
+			if (bMeets && bLast && FVector::DistSquared(Meets, Last) < FMath::Square(3.f * RollStep))
+			{
+				const FVector Mid = (Meets + Last) * 0.5, Along = Meets - Last;
+				const float Off = float(FVector::Dist(Mid, FWeaponShow::Eye)), Odd = FMath::Frac(FMath::Abs(FMath::Sin(Which * 12.9898f)) * 437.585f);
+				// Not in the lens, and none that pops up far away.
+				const float Seen = FMath::SmoothStep(400.f, 900.f, Off) * (1.f - FMath::SmoothStep(RollsFar * 0.75f, RollsFar, Off));
+				const float Half = Unit * RollThick * (0.75f + 0.5f * Odd) * (1.f + 0.12f * FMath::Sin(Big.Age * 5.f + Odd * UE_TWO_PI)) * FWaveFoot::Foam * Seen, Fat = Half * 2.f / FWaveFoot::Thick;
+				if (Half > 4.f) Rolls.Add(FTransform(FQuat::FindBetweenNormals(FVector::ForwardVector, Along.GetSafeNormal()), Mid + Skyward(Half * 0.2f), FVector(Along.Size() * 1.25 / 100., Fat, Fat)));
+			}
+			Last = Meets; bLast = bMeets;
+		};
+		// Along the wave they keep their places while the camera moves.
+		const int32 Closest = FMath::RoundToInt((EyeSide - Big.Middle) / RollStep), Many = FMath::CeilToInt(RollsFar / RollStep);
+		for (int32 i = Closest - Many; i <= Closest + Many; ++i)
+		{
+			const float Side = Big.Middle + i * RollStep;
+			if (Side < EndSide(0) || Side > EndSide(Spans)) { bLast = false; continue; }
+			Next(OnWay(Big.Front, Side), Big.Way * Facing, GroundAt(Side) - Down, i);
+		}
+		// And around an end that is near, from the wave's front to its back.
+		for (const float Edge : { -1.f, 1.f })
+		{
+			const float Side = EndSide(Edge < 0.f ? 0 : Spans), Long = FWaveFoot::EndLong * Tall(), Deepness = FWaveFoot::FootOut * Unit;
+			if (FMath::Abs(Side - EyeSide) > RollsFar) continue;
+			bLast = false;
+			const int32 Steps = FMath::Clamp(FMath::CeilToInt(2.2f * (Long + Unit) / RollStep), 6, 30);
+			for (int32 k = 0; k <= Steps; ++k)
+			{
+				const float Angle = UE_PI * k / Steps, Sin = FMath::Sin(Angle), Cos = FMath::Cos(Angle);
+				const FVector2f Normal = FVector2f(Cos / Deepness, Sin / Long).GetSafeNormal();
+				const FVector2f Outward = Big.Way * Normal.X + Big.Left * (Edge * Normal.Y);
+				Next(OnWay(Big.Front + Deepness * Cos, Side + Edge * Long * Sin) - Outward * Deepness, Outward, GroundAt(Side) - Down, 1000 + k);
+			}
 		}
 	}
 
@@ -707,6 +789,7 @@ static FTunePageMaker BigOneSizeLine(TEXT("Merge numbers"), 48, [](FTunePage& P,
 {
 	P.Number(TEXT("Tsunami, Big One: size of the Flos and their wave"), TEXT("x"), "BigOneFloSize", 0.1, 0.5, 3, 1, [] { return double(FTsunamiAct::FloSize); }, [](double V) { FTsunamiAct::FloSize = float(V); }).Starts(2);
 	P.Number(TEXT("Tsunami, Big One: its foam shrinks away this close to the camera"), TEXT("m"), "BigOneFoamAway", 1, 0, 40, 0, [] { return double(FTsunamiAct::FoamAway); }, [](double V) { FTsunamiAct::FoamAway = float(V); }).Starts(12);
+	P.Number(TEXT("Tsunami, Big One: how thick the foam is where it meets the ground"), TEXT("x"), "BigOneFootFoam", 0.1, 0, 3, 1, [] { return double(FWaveFoot::Foam); }, [](double V) { FWaveFoot::Foam = float(V); }).Starts(1);
 }, FTricks::Shown);
 
 static FTunePageMaker BigOneRingLine(TEXT("Merge effects"), 47, [](FTunePage& P, UTunePanel&)
@@ -714,4 +797,5 @@ static FTunePageMaker BigOneRingLine(TEXT("Merge effects"), 47, [](FTunePage& P,
 	P.Switch(TEXT("Tsunami, Big One: the car's ring waits while the siren and the wave run"), "BigOneHoldRing", [] { return FTsunamiAct::bHoldRing; }, [](bool b) { FTsunamiAct::bHoldRing = b; }).Starts(1);
 	P.Switch(TEXT("Tsunami, Big One: the foot of the wave picks everybody up and carries them to the crest"), "BigOnePickUp", [] { return FTsunamiAct::bPickUp; }, [](bool b) { FTsunamiAct::bPickUp = b; }).Starts(1);
 	P.Switch(TEXT("Tsunami, Big One: the wave stays whole when it fills the picture"), "BigOneWhole", [] { return FTsunamiAct::bWhole; }, [](bool b) { FTsunamiAct::bWhole = b; }).Starts(1);
+	P.Switch(TEXT("Tsunami: water runs down the foot of its waves to the ground (off: the bare blue edge)"), "WaveFoot", [] { return FWaveFoot::bOn; }, [](bool b) { FWaveFoot::bOn = b; }).Starts(1);
 }, FTricks::Shown);
