@@ -51,8 +51,10 @@ namespace
 	void Fit(const FPainter& P, const FString& S, FVector2f At, float Room, float Px, const FLinearColor& C, EAlign Align = EAlign::Left)
 	{
 		// The same lines come every frame, and trying sizes takes many measurements.
-		static TMap<TTuple<FString, float, float>, FFitted> Known;
-		const TTuple<FString, float, float> Key(S, Room, Px);
+		static TMap<FString, FFitted> Known;
+		FString Key = S;
+		Key.AppendChar(TCHAR(FMath::RoundToInt(Room)));
+		Key.AppendChar(TCHAR(FMath::RoundToInt(Px * 2.f)));
 		const FFitted* Is = Known.Find(Key);
 		if (!Is)
 		{
