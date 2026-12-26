@@ -11,11 +11,11 @@ namespace AnimalFacts
 	const TCHAR* Corn = TEXT("Corn");
 	const FMapValue On(Corn, TEXT("Animals")), Many(Corn, TEXT("AnimalsMany")), Shy(Corn, TEXT("AnimalsShy"));
 	/** What each of them plays, how long it looks at the car before it goes, and how fast it goes, in cm a second. */
-	struct FKind { FName Piece, Rests, Notices, Leaves; float Looks, Speed, Close; };
+	struct FKind { FName Piece, Rests, Notices, Leaves; float Looks, Speed, Close; FLinearColor Color; };
 	const FKind Kinds[] = {
-		{ "Crow", "Crow_Sit", "Crow_Photo", "Crow_Fly", 1.1f, 1300.f, 2400.f },
-		{ "Hen", "Hen_Peck", "Hen_Startle", "Hen_Run", .6f, 750.f, 1700.f },
-		{ "Pig", "Pig_Sun", "Pig_Up", "Pig_Run", .8f, 850.f, 2000.f } };
+		{ "Crow", "Crow_Sit", "Crow_Photo", "Crow_Fly", 1.1f, 1300.f, 2400.f, FLinearColor(.03f, .03f, .07f) },
+		{ "Hen", "Hen_Peck", "Hen_Startle", "Hen_Run", .6f, 750.f, 1700.f, FLinearColor(.9f, .85f, .75f) },
+		{ "Pig", "Pig_Sun", "Pig_Up", "Pig_Run", .8f, 850.f, 2000.f, FLinearColor(.95f, .4f, .45f) } };
 	/** They live between these distances from the car, in cm. */
 	constexpr float Nearest = 4500.f, Farthest = 13000.f, Forgotten = 16000.f;
 }
@@ -112,12 +112,20 @@ void FCornAnimals::Step(const ARoundGame& Game, const FCornField& Field, float D
 	A.Yaw = Dice.FRandRange(0.f, 360.f); A.Size = Dice.FRandRange(.95f, 1.2f); A.Clock = Dice.FRandRange(0.f, 8.f);
 }
 
-void FCornAnimals::Draw(FPropArt& Art)
+void FCornAnimals::Draw(FPropArt& Art, TFunctionRef<bool(FName)> Shows, TFunctionRef<void(const FVector&, const FVector&, const FLinearColor&, bool)> Plain)
 {
 	using namespace AnimalFacts;
 	for (FAnimal& A : All)
 	{
 		const FKind& K = Kinds[(int32)A.Kind];
+		if (!Shows(K.Piece))
+		{
+			const FVector Way = FRotator(0, A.Yaw, 0).Vector();
+			Plain(A.At + FVector(0, 0, 70) * A.Size, FVector(120, 120, 130) * A.Size, K.Color, true);
+			Plain(A.At + (Way * 55. + FVector(0, 0, 150)) * A.Size, FVector(75) * A.Size, K.Color, true);
+			Plain(A.At + (Way * 100. + FVector(0, 0, 145)) * A.Size, FVector(30) * A.Size, FLinearColor(1.f, .45f, .05f), false);
+			continue;
+		}
 		Art.Put(K.Piece, FTransform(FPropArt::Facing(A.Yaw), A.At, FVector(A.Size * 1.25f)), A.Mood == EMood::Rests ? K.Rests : A.Mood == EMood::Notices ? K.Notices : K.Leaves, A.Clock, &A.Memo);
 	}
 }

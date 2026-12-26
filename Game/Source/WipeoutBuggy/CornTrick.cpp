@@ -88,7 +88,7 @@ public:
 			Critics.Drive(Round(), P, Field.Grows(P), bDown);
 		}
 		Critics.Step(Round(), Dt);
-		if (Shows("Pig")) Animals.Step(Round(), Field, Dt);
+		Animals.Step(Round(), Field, Dt);
 		Think(Dt);
 	}
 
@@ -234,9 +234,10 @@ public:
 		if (ShowWays.On() && Lanes.Way.size()) DrawWays();
 		DrawBales();
 		DrawCombine();
-		Critics.Draw(Round(), Art(), Shows("Critics"), [this](const FVector& Middle, const FVector& Size, const FLinearColor& Color, bool bBall) { Put(bBall ? EToyShape::Sphere : EToyShape::Cube, Middle, Size, Color); });
+		const auto Plain = [this](const FVector& Middle, const FVector& Size, const FLinearColor& Color, bool bBall) { Put(bBall ? EToyShape::Sphere : EToyShape::Cube, Middle, Size, Color); };
+		Critics.Draw(Round(), Art(), Shows("Critics"), Plain);
 		DrawSign();
-		if (Shows("Pig")) Animals.Draw(Art());
+		Animals.Draw(Art(), [this](FName Piece) { return Shows(Piece); }, Plain);
 	}
 
 private:
@@ -317,12 +318,13 @@ private:
 	void DrawSign()
 	{
 		using namespace CornTrick;
-		const FMapZone* Z = ScoreSign.On() && Shows("Farm_Board") ? FMapTables::Zone(FName(Corn), "ScoreSign") : nullptr;
+		const FMapZone* Z = ScoreSign.On() ? FMapTables::Zone(FName(Corn), "ScoreSign") : nullptr;
 		if (!Z) return;
 		const FVector2f Look = Z->Way();
 		const FTransform At(FPropArt::Facing(FMath::RadiansToDegrees(FMath::Atan2(Look.Y, Look.X))), OnGround(Z->At));
-		Art().Put("Farm_Board", At);
-		if (const int32 Best = Critics.BestToday()) Art().Put(FName(*FString::Printf(TEXT("Critics_Card_%d"), Best)), FTransform(FQuat::Identity, FVector(155, 14, 300), FVector(.72f)) * At);
+		if (Shows("Farm_Board")) Art().Put("Farm_Board", At);
+		else Put(EToyShape::Cube, At.TransformPosition(FVector(0, 0, 250)), FVector(600, 25, 330), Gold, At.GetRotation());
+		if (const int32 Best = Critics.BestToday(); Best && Shows("Critics_Card_1")) Art().Put(FName(*FString::Printf(TEXT("Critics_Card_%d"), Best)), FTransform(FQuat::Identity, FVector(155, 14, 300), FVector(.72f)) * At);
 	}
 
 	/** Which way everybody takes from the flat patches. */

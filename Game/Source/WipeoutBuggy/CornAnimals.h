@@ -13,9 +13,11 @@ class FCornField;
 class FCornAnimals
 {
 public:
-	void Clear() { All.Reset(); }
+	/** A new round starts like the first one: nobody there, and the same dice. */
+	void Clear() { All.Reset(); Dice.Reset(); Wait = 0.f; }
 	void Step(const ARoundGame& Game, const FCornField& Field, float Dt);
-	void Draw(FPropArt& Art);
+	/** Whoever has no model yet is drawn from a few plain shapes. */
+	void Draw(FPropArt& Art, TFunctionRef<bool(FName Piece)> Shows, TFunctionRef<void(const FVector& Middle, const FVector& Size, const FLinearColor& Color, bool bBall)> Plain);
 	/** From the F1 menu: one of each stands ahead of the car. */
 	void Bring(const ARoundGame& Game);
 	int32 Num() const { return All.Num(); }
