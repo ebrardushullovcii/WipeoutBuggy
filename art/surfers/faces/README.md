@@ -34,7 +34,16 @@ The irises of the dizzy face turn by themselves, a bit under one turn per second
 
 - `try.cpp` runs `faces.hlsl` word for word over every pixel of the 4096 picture. With face 0 not one pixel changes. With 1 to 3 only the mouths and irises do, on the coast's and on the desert's picture, and Kip's desert gear in the corner stays untouched.
 - The picture above comes from exactly that result, on the crowd's own meshes. There is clear skin between nose and lips on all 18.
-- Not tried in Unreal.
+- Not looked at in Unreal. The cloud's Unreal built the material with the node and ran rounds with it, without a graphics card.
+
+## In the game
+
+- **`crowd_material` in `Game/Tools/build_round.py`** puts the node into `/Game/Art/Materials/M_Crowd` and imports the picture as `/Game/Art/Crowd/surfer-faces`. Run the import's `crowd` stage, then `clothes`.
+- **Only paints with `Faces` = 1 get faces:** `MI_Kip` and the surfers' desert and dam clothes. For every other paint the node does nothing, whatever number it is sent.
+- **Not beyond 30 m.** `M_CrowdFar` stays as it is, so the far models cost nothing more. A face is a few pixels there.
+- **`ACrowd::FaceOf` in `Crowd.cpp`** picks the face from the table above. A surfer in the ice pop is frozen too. "About one second after `Spun`" is left out.
+- **F1, page Newer enemies:** "Surfers' faces: frozen, screaming and dizzy" turns them off, and "Surfers' faces: everybody wears" gives everybody one face. For films: `-Faces=2` (1 as always, 2 frozen, 3 screaming, 4 dizzy).
+- **Please look at the dam's clothes first.** The node was tried on the coast's and the desert's picture only.
 
 ## Known limits
 

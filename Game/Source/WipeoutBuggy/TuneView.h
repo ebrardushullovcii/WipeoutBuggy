@@ -43,6 +43,8 @@ public:
 	/** Brings a line into view after the arrow keys moved there. */
 	void Follow(int32 Line) { ToFollow = Line; }
 	void Home() { Top = 0.f; }
+	/** Texts that were wider than their room however small they got. For tests. */
+	static inline TSet<FString> TooLong;
 	FTuneSpot Under, Held;
 
 private:

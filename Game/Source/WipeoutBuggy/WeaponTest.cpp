@@ -261,6 +261,9 @@ void AWeaponTest::Tick(float Dt)
 		NextReact = Clock + 4.f;
 		if (AEndless* E = AEndless::Of(Round)) for (int32 i = 0; i < AEndless::Reactions().Num(); ++i) if (AEndless::Reactions()[i].Name == FName(*React)) E->Try((EReaction)i);
 	}
+	// -Faces=2: every basic surfer wears one face. 1 as always, 2 frozen, 3 screaming, 4 dizzy.
+	static const bool bFacesSet = [] { int32 F = 0; if (FParse::Value(FCommandLine::Get(), TEXT("Faces="), F)) ACrowd::FaceAll = FMath::Clamp(F, 0, 4); return true; }();
+	(void)bFacesSet;
 	// -GoldCrown=Freezer: builds this tower ahead of the car once, finishes as much of both paths as the round allows, and puts the gold crown on every tower.
 	static const FString CrownOn = [] { FString R; FParse::Value(FCommandLine::Get(), TEXT("GoldCrown="), R); return R; }();
 	static bool bCrownBuilt = false;

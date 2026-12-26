@@ -69,6 +69,12 @@ void AMenuTest::FillTune()
 				WalkGroup((ETuneGroup)G);
 			}
 		}, [WalkedAll] { return WalkedAll(TEXT("groups")); }, false },
+		// Every line of every page once, a screen at a time: no name and no value is wider than the room it has.
+		{ TEXT("every_line"), .3f, [this, F1]
+		{
+			for (const int32 i : F1->ShownPages()) for (int32 Line = 0; Line < F1->Pages[i].Lines.Num(); Line += 12)
+				Then([F1, i, Line] { if (F1->Page != i) { F1->Page = i; F1->Picked = 0; F1->Panel->Home(); } F1->Panel->ScrollBy(Line ? 12.f : 0.f); });
+		}, [] { for (const FString& S : STuneView::TooLong) UE_LOG(LogTemp, Display, TEXT("MENU: F1, wider than its room: %s"), *S); return STuneView::TooLong.IsEmpty(); }, false },
 		// The mouse on the lines themselves, on a page of numbers and one of switches.
 		{ TEXT("lines"), .6f, Show(TEXT("Camera"), true), [F1] { FString Said; const bool bGood = F1->CheckMouse(Said); UE_LOG(LogTemp, Display, TEXT("MENU: F1, %s"), *Said); return bGood; }, false },
 		// What if one group had every page? Its names still leave two thirds to the lines, and every page can be reached.

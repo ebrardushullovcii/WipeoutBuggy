@@ -17,7 +17,7 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | File | One row is |
 |---|---|
 | `rules` | A single number, like tank health or how long XP lies on the ground |
-| `difficulties` | Easy, Medium or Hard. Multiplies enemy health, damage and count |
+| `difficulties` | Easy, Medium or Hard. Multiplies enemy health, damage and count. `LateHealth` from wave `LateFromWave` on is the harder end. `GrowHealth` and `GrowDamage` are an early rise that grows in from wave `GrowFromWave` and is all there from wave `GrowFullWave`: 1, 1, 0, 0 is off |
 | `balance_before` | One number that the balancing changed: what it was, what it is and why. F1 switches back to the old ones. `node sim/balance-before.mjs` writes it, so run that after changing a number |
 | `waves` | One type of enemy in one wave |
 | `endless_waves` | One step of endless mode, and which wave it copies |
