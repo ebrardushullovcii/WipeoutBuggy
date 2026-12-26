@@ -278,9 +278,9 @@ TArray<FName> AEndless::Choices(bool bEffect) const
 		// Effects have no Ready column today. When they get one, it counts.
 		const FDataTableFile& T = FGameData::Get().Table("effects");
 		const bool bAsk = T.Columns.Contains("Ready");
-		for (const FName N : Load.EffectNames()) if (!Load.EffectLevel(N) && (!bAsk || T.Get(N).Flag("Ready"))) Out.Add(N);
+		for (const FName N : Load.EffectNames()) if (!Load.EffectLevel(N) && !Load.ThrownOut.Contains(N) && (!bAsk || T.Get(N).Flag("Ready"))) Out.Add(N);
 	}
-	else for (const FName N : Load.WeaponNames()) if (const FWeaponInfo* I = Load.Weapon(N); I && I->bReady && !I->bSuper && !Load.WeaponLevel(N)) Out.Add(N);
+	else for (const FName N : Load.WeaponNames()) if (const FWeaponInfo* I = Load.Weapon(N); I && I->bReady && !I->bSuper && !Load.WeaponLevel(N) && !Load.ThrownOut.Contains(N)) Out.Add(N);
 	return Out;
 }
 

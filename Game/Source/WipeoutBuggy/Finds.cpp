@@ -403,7 +403,7 @@ void AFinds::PayOut()
 	{
 		FLoadout& Load = Round->Arms()->Load;
 		TArray<FName> Lower;
-		for (const FCarried& C : Load.Weapons) if (C.Level < FLoadout::MostWeaponLevel(C.Name)) Lower.Add(C.Name);
+		for (const FCarried& C : Load.Weapons) if (!Load.ThrownOut.Contains(C.Name) && C.Level < FLoadout::MostWeaponLevel(C.Name)) Lower.Add(C.Name);
 		if (Lower.IsEmpty()) { Round->Loot()->Open(true); return; }
 		const FName Name = Lower[Dice.RandRange(0, Lower.Num() - 1)];
 		Load.Give(Name, FLoadout::MostWeaponLevel(Name));
@@ -843,7 +843,11 @@ void AFinds::Own(const UObject* Where, FName Kind, FName Name, bool bKeep)
 	if (P) P->Unlock(Kind, Name); else Session.Add(Name);
 }
 
-static FName WheelName(int32 Number) { return FName(*FString::Printf(TEXT("CartWheel_%02d"), Number)); }
+static FName WheelName(int32 Number)
+{
+	static const FName Names[] = { NAME_None, "CartWheel_01", "CartWheel_02", "CartWheel_03", "CartWheel_04" };
+	return Number >= 1 && Number <= 4 ? Names[Number] : NAME_None;
+}
 bool AFinds::HasWheel(const UObject* Where, int32 Number) { return Owned(Where, "Car", WheelName(Number)); }
 int32 AFinds::WheelsFound(const UObject* Where) { int32 N = 0; for (int32 i = 1; i <= 4; ++i) N += HasWheel(Where, i); return N; }
 
@@ -853,7 +857,7 @@ int32 AFinds::FoundWheel(const UObject* Where, int32 Number, bool bKeep)
 	Own(Where, "Car", WheelName(Number), bKeep);
 	const int32 Many = WheelsFound(Where);
 	WheelStep = FMath::Clamp(Many - 1, 0, 3);
-	if (Many == 4) Own(Where, "Car", "ShoppingCart", bKeep);
+	if (Many == 4) Own(Where, "Car", "ShoppingCart", false); // the save has it already if all four wheels are in the save, see UProfile::Unlock
 	return Many;
 }
 

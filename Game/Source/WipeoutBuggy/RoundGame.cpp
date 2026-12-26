@@ -190,6 +190,7 @@ void ARoundGame::TakeCar()
 
 void ARoundGame::Restart()
 {
+	if (Sounds) Sounds->EndRunAudio();
 	// First, because merged towers still look at their tables when they go.
 	for (ATowerActor* T : Towers) if (T) T->Destroy();
 	Towers.Reset();
@@ -753,9 +754,10 @@ void ARoundGame::KeepGoing()
 void ARoundGame::HarderEnd(TArray<FWaveInfo>& List) const
 {
 	const FDifficultyInfo& D = DifficultyInfo();
-	const float Times = LateHealthTry > 0.f ? LateHealthTry : D.LateHealth; const int32 From = LateFromTry > 0 ? LateFromTry : D.LateFromWave;
+	// The numbers from before the balancing had no harder end.
+	const float Times = LateHealthTry > 0.f ? LateHealthTry : FGameData::bOldNumbers ? 1.f : D.LateHealth; const int32 From = LateFromTry > 0 ? LateFromTry : D.LateFromWave, Over = FMath::Max(LateOver, 1);
 	if (From <= 0 || Times <= 0.f || Times == 1.f) return;
-	for (FWaveInfo& W : List) if (W.Number >= From) W.HealthMultiplier *= Times;
+	for (FWaveInfo& W : List) if (const int32 Step = FMath::Min(W.Number - From + Over, Over); Step > 0) W.HealthMultiplier *= FMath::Pow(Times, float(Step) / Over);
 }
 
 void ARoundGame::NumbersChanged()

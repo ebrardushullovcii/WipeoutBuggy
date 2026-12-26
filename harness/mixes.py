@@ -20,6 +20,8 @@ TASK = ("group", "n", "map", "difficulty", "waves", "seed", "mix")
 MAPS, LEVELS, HAS = tuple(os.environ.get("MIX_MAPS", "Coast Redwater Dam").split()), ("Easy", "Medium", "Hard"), os.environ.get("MIX_HAS")
 # MIX_STEPS=1 plays the exact rounds at 120 pictures a second, 2 at 60. The owner plays at about 110, and weapons hit differently at 60.
 STEPS = int(os.environ.get("MIX_STEPS", 2))
+# MIX_REROLL=1 lets everybody roll for new cards once per wave and throw one thing out per round, as a player can. Only the exact rounds know it.
+REROLL = os.environ.get("MIX_REROLL", "0") == "1"
 # The simple simulation doesn't know the six newest towers. Only the exact stage can try those.
 UNKNOWN = ("MaxVolume", "UrchinNursery", "HermitCrab", "ShirtCannon", "Signpost", "Bank")
 HOLDS = ("Freezer", "Whirlpool", "Decoy", "LifeguardPost", "Signpost")
@@ -126,6 +128,8 @@ def orders(m, seed):
     """The mix as the harness understands it."""
     s = SPLIT[m["split"]]
     p = {"to_crowd": float(os.environ.get("MIX_CROWD", 0)), "weapons": 4, "careless": 0, **{k: m[k] for k in ("skill", "towers", "full", "per_wave", "place", "next", "order", "cards", "hold_at", "hold_near", "wants", "paths")}, "spots": m.get("spots", {}), "at_most": m.get("at_most", {}), "lean": m.get("lean", 0), **({"second": m["second"]} if "second" in m else {}), **{k: s[k] for k in ("fight", "chests", "stars", "keep_away")}}
+    if REROLL:
+        p["reroll"] = True
     p["towers"] = min(p["towers"], s.get("towers", 99))
     p["full"] = max(1, min(p["full"], (p["towers"] + 1) // 2 if m["order"] == "half" else p["towers"]))
     # Every round of a mix has its own small tastes, but no strong ones.

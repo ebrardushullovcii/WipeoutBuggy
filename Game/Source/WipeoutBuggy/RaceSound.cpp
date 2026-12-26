@@ -90,6 +90,7 @@ void URaceSound::Hold(bool bOn)
 
 void URaceSound::Rewind()
 {
+	EndRunAudio();
 	for (const FName N : { FName("race_countdown"), FName("race_final"), FName("race_finish_win"), FName("race_finish_lose") }) Hush(N, 0.1f);
 	for (const FName N : { FName("music_race"), FName("race_final_loop"), FName("music_title") }) { Loop(N, 0.f, 1.f, 100.f); }
 	Final = DoneFor = -1.f; FinalPitch = 1.f;

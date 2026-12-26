@@ -2260,7 +2260,24 @@ void SRoundScreens::MouseMoved(FVector2f Pixels)
 
 void SRoundScreens::Click()
 {
-	if (Round && Round->IsPicking()) { if (!bMouse || bOver || !Loot.IsChoosing()) Loot.Act(*Round, Spots); return; }
+	if (Round && Round->IsPicking())
+	{
+		if (Loot.IsChoosing())
+		{
+			// What is under the pointer now, not what was there when it last moved: the click before may have hung up something else.
+			if (!Owner.IsValid()) return;
+			FVector2f Point = MousePx;
+			if (!bMouse)
+			{
+				double X, Y;
+				if (!Owner->GetMousePosition(X, Y)) return;
+				Point = FVector2f(float(X), float(Y));
+			}
+			if (!Spots.Hover(Point / FMath::Max(Owner->ViewScale(), .01f))) return;
+		}
+		Loot.Act(*Round, Spots);
+		return;
+	}
 	if (Now - SixAt < 60.0) { if (Now - SixAt > 1.0) SixAt = -100; return; }
 	if (OnGround()) { ChooseGround(); return; }
 	// Another place, while the card still waits for the last one

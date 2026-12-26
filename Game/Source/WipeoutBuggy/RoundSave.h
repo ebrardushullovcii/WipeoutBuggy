@@ -95,6 +95,8 @@ private:
 	/** How many ends of rounds the profile had paid when it was saved. An old file that turns up again doesn't fit any more. */
 	int32 Rounds = 0;
 	bool bRead = false, bLeft = false, bStood = false;
+	/** The open chest's signs as they were at the last look, see ALootField::SignsChanged. */
+	int32 SignsSeen = 0;
 	float SinceTry = 0.f;
 	TWeakObjectPtr<const ARoundGame> Of;
 	int32 Serial = -1;

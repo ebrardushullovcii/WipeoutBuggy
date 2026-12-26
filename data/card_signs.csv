@@ -1,0 +1,38 @@
+Name,Does,AtFirst,Flyers,How
+PersonalWave,None,Strong,None,
+SharkPack,None,Grows,None,
+BeachBall,None,Strong,None,
+CoconutMortar,None,Strong,None,
+RubberDuckArmy,None,Strong,None,
+BoomerangSurfboard,None,Strong,None,
+FireTrail,None,Grows,None,
+MeteorLanding,None,Grows,None,
+GhostCars,None,Strong,None,
+RoofTower,None,Strong,None,
+LoudSpeakers,None,Strong,None,
+TornadoDrift,None,Grows,None,
+HarpoonChain,None,Grows,None,
+LightningLink,Towers,Grows,None,Its wires hang between the car and towers. Without a tower it does nothing
+SawWheels,None,Strong,None,
+FrostExhaust,None,Grows,None,
+LaserHeadlights,None,Grows,None,
+SeagullSwarm,None,Grows,None,
+GiantOctopus,None,Grows,None,
+BlackHoleDrain,None,Grows,None,
+UFO,None,Strong,None,
+CrabCrew,None,Grows,None,
+DiscoBall,None,Grows,None,
+SunscreenSlick,Drive,Grows,None,It pours on the ground behind a car that moves
+BubbleBlower,None,Grows,None,
+WhaleDrop,None,Grows,None,
+InflatableFlamingo,None,Strong,None,
+PopcornCannon,None,Strong,None,
+SquirtGun,None,Strong,None,
+FlipFlopLauncher,None,Grows,None,
+SpeedIsPower,Fast,None,None,The bonus grows with your speed
+AirTime,Jump,None,None,Counts in the air and just after landing
+GiantMode,Ram,None,Hits,Driving over surfers crushes them
+BigTank,Boost,None,None,Only the boost gets better
+ShowOff,Tricks,None,None,Flips and long drifts set it off
+ChainReaction,None,None,Hits,The blast reaches up as well
+CactusHug,None,None,Hits,Pricks whoever hits the car

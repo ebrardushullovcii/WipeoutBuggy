@@ -30,6 +30,7 @@
 #include "RoundSave.h"
 #include "RouteFinder.h"
 #include "TankGuards.h"
+#include "ShutIn.h"
 #include "MapActors.h"
 #include "MapGuards.h"
 #include "TownGuards.h"
@@ -1569,6 +1570,138 @@ namespace
 		ExpectText(Both <= Old * 0.4f, FString::Printf(TEXT("Towers: with both lines on, the car was slower than 2 m/s for %.1f s in %d runs. That is more than four tenths of the %.1f s it takes today"), Both, Runs, Old));
 	}
 
+	// ================================================================ Behind the tank's invisible walls
+
+	/** One map: a part of the test below. The map is loaded. */
+	static void BehindTankWallsOn(const char* Name)
+	{
+		const std::string Dir = "/tmp/wb-mech-" + std::to_string(getpid()) + "-behind";
+		FHarnessFiles::Saved = Dir + "/saved/";
+		UWorld* W = FStage::Open(FString::Printf(TEXT("-RoundTest=idle -Waves=Normal -Difficulty=Medium -Seed=7 -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str())), 7);
+		ARoundGame* Round = FindRound(W); ABuggyPawn* Car = Round ? Round->Car() : nullptr;
+		ExpectText(Car != nullptr, FString::Printf(TEXT("Behind the tank's walls: %hs: no round or no car"), Name));
+		if (!Car) return;
+		Round->bEndlessHealth = true;
+		const ATankGuards* Guards = nullptr; for (TActorIterator<ATankGuards> It(W); It; ++It) Guards = *It;
+		ExpectText(Guards != nullptr, FString::Printf(TEXT("Behind the tank's walls: %hs has no walls at its tank"), Name));
+		if (!Guards) return;
+		const FVector Mid = Guards->GetActorLocation();
+		constexpr float Dt = 1.f / 120.f;
+		// Both sides of the tank, under its belly. The car drives up and down in there, which is fast enough for the game to call the place good.
+		for (const double Side : { 1., -1. })
+		{
+			Car->PlaceAt(Mid + FVector(Side * 920., -350., 250.), FVector(0, 1, 0), 0.f);
+			ExpectText(ATankGuards::Behind(W, Car->GetActorLocation()), FString::Printf(TEXT("Behind the tank's walls: %hs: a car set down under the tank's belly doesn't count as behind the walls"), Name));
+			const int32 Before = Car->Recoveries; int32 Seen = Before; float Fastest = 0.f, Inside = 0.f, Since = -1.f; FVector First = FVector::ZeroVector;
+			for (int32 i = 0; i < int32(30.f / Dt) && !FStage::bQuit; ++i)
+			{
+				FBuggyInput In; In.Throttle = 1.f;
+				Car->bAutoDrive = true; Car->AutoInput = In; W->Step(Dt);
+				const bool bBehind = ATankGuards::Behind(W, Car->GetActorLocation());
+				if (Seen == Before && bBehind) Fastest = FMath::Max(Fastest, float(Car->GetState().Velocity.Size()));
+				if (Car->Recoveries > Seen) { if (Seen == Before) { First = Car->GetActorLocation(); Since = 0.f; } Seen = Car->Recoveries; }
+				if (Since >= 0.f) { Since += Dt; if (bBehind) Inside += Dt; }
+			}
+			std::fprintf(stderr, "Behind the tank's walls: %s, side %+.0f: fastest in there %.1f m/s, put back %d times, the first time to %.1f, %.1f m from the tank's middle, and %.1f s behind the walls after that\n", Name, Side, Fastest / 100, Seen - Before, (First.X - Mid.X) / 100, (First.Y - Mid.Y) / 100, Inside);
+			ExpectText(Fastest > 300.f, FString::Printf(TEXT("Behind the tank's walls: %hs: the car only reached %.1f m/s in there, so the game had no good spot to keep and this test shows nothing"), Name, Fastest / 100));
+			ExpectText(Seen > Before, FString::Printf(TEXT("Behind the tank's walls: %hs: the car was never put back in 30 s"), Name));
+			ExpectText(Seen == Before || !ATankGuards::Behind(W, First), FString::Printf(TEXT("Behind the tank's walls: %hs: the first put-back set the car down behind the walls again, %.1f, %.1f m from the tank's middle"), Name, (First.X - Mid.X) / 100, (First.Y - Mid.Y) / 100));
+			ExpectText(Inside < 0.5f, FString::Printf(TEXT("Behind the tank's walls: %hs: after the first put-back the car was behind the walls for another %.1f s"), Name, Inside));
+		}
+	}
+
+	static void TestPutBackNeverLandsBehindTheTanksWalls()
+	{
+		int32 Maps = 0;
+		for (const char* Name : { "Coast", "Redwater", "Airport", "Corn", "Dam", "Moon", "Ship", "Ski" })
+		{
+			if (!FStage::LoadMap(MapsFolder, Name)) continue;
+			++Maps;
+			std::fflush(stdout); std::fflush(stderr);
+			const pid_t Pid = fork();
+			if (Pid == 0)
+			{
+				Failures.clear(); BehindTankWallsOn(Name);
+				for (const std::string& M : Failures) std::fprintf(stderr, "  FAIL [put_back_never_lands_behind_the_tanks_walls]: %s\n", M.c_str());
+				std::fflush(stderr); _exit(Failures.empty() ? 0 : 1);
+			}
+			int Status = 0; waitpid(Pid, &Status, 0);
+			if (WIFSIGNALED(Status)) Failures.push_back(std::string("Behind the tank's walls: ") + Name + ": crashed with signal " + std::to_string(WTERMSIG(Status)));
+			else if (!WIFEXITED(Status) || WEXITSTATUS(Status) != 0) Failures.push_back(std::string("Behind the tank's walls: ") + Name + ": see the lines above");
+		}
+		Expect(Maps > 0, "Behind the tank's walls: no map found");
+	}
+
+	// ================================================================ Inside a town house
+
+	/** Sets the car down inside a house, drives it a few metres across the room, and puts it back as if it had been stuck there. In the harness a house's walls only stop from outside, so it brakes before the far wall. */
+	static FVector PutBackFromInside(UWorld* W, ABuggyPawn* Car, const FBox& House, float& Fastest, bool& bStayed)
+	{
+		constexpr float Dt = 1.f / 120.f;
+		const FVector Mid = House.GetCenter();
+		// A second put-back within 5 seconds goes to a marked spot whatever happened, so wait for longer than that.
+		for (int32 i = 0; i < int32(5.5f / Dt) && !FStage::bQuit; ++i) { Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); W->Step(Dt); }
+		// The house's own floor lies below the ground, so the room's floor is the first height from which the car comes to stand under the roof.
+		const bool bLine = ShutIn::bOn; ShutIn::bOn = true;
+		for (double Z = House.Min.Z + 100.; Z < House.Max.Z - 300.; Z += 50.)
+		{
+			Car->PlaceAt(FVector(Mid.X - 380., Mid.Y, Z), FVector(1, 0, 0), 0.f);
+			if (ShutIn::At(W, Car->GetActorLocation())) break;
+		}
+		ShutIn::bOn = bLine;
+		Fastest = 0.f; bStayed = true; bool bBrake = false;
+		for (int32 i = 0; i < int32(4.f / Dt) && !FStage::bQuit; ++i)
+		{
+			const FVector Speed = Car->GetState().Velocity;
+			bBrake |= Speed.Size() > 450.f;
+			FBuggyInput In; In.Throttle = !bBrake ? 1.f : Speed.X > 30. ? -1.f : 0.f;
+			Car->bAutoDrive = true; Car->AutoInput = In; W->Step(Dt);
+			const FVector At = Car->GetActorLocation();
+			bStayed &= FMath::Abs(At.X - Mid.X) < 575. && FMath::Abs(At.Y - Mid.Y) < 575. && At.Z < House.Max.Z - 100.;
+			Fastest = FMath::Max(Fastest, float(Car->GetState().Velocity.Size()));
+		}
+		Car->Recover(TEXT("stuck"));
+		return Car->GetActorLocation();
+	}
+
+	static void TestPutBackNeverLandsInsideATownHouse()
+	{
+		if (!FStage::LoadMap(MapsFolder, "Coast")) { Failures.push_back("In a town house: can't load the Coast"); return; }
+		const std::string Dir = "/tmp/wb-mech-" + std::to_string(getpid()) + "-house";
+		FHarnessFiles::Saved = Dir + "/saved/";
+		UWorld* W = FStage::Open(FString::Printf(TEXT("-RoundTest=idle -Waves=Normal -Difficulty=Medium -Seed=7 -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str())), 7);
+		ARoundGame* Round = FindRound(W); ABuggyPawn* Car = Round ? Round->Car() : nullptr;
+		ExpectText(Car != nullptr, TEXT("In a town house: no round or no car"));
+		if (!Car) return;
+		Round->bEndlessHealth = true;
+		ExpectText(ShutIn::bOn, TEXT("In a town house: the F1 line for it no longer starts switched on"));
+		// One house of each kind.
+		TArray<FString> Kinds; TArray<FBox> Houses;
+		for (TActorIterator<AStaticMeshActor> It(W); It; ++It)
+		{
+			const UStaticMeshComponent* C = It->GetStaticMeshComponent(); const FString Kind = C && C->GetStaticMesh() ? C->GetStaticMesh()->GetName() : FString();
+			if (Kind.StartsWith(TEXT("Town_house_")) && !Kinds.Contains(Kind)) { Kinds.Add(Kind); Houses.Add(C->Bounds.GetBox()); }
+		}
+		ExpectText(Houses.Num() > 0, TEXT("In a town house: the Coast has no town house"));
+		for (int32 i = 0; i < Houses.Num(); ++i)
+		{
+			const FBox& House = Houses[i]; const FVector Mid = House.GetCenter(); float Fastest = 0.f; bool bStayed = true;
+			// With the line off the car is put back into the house, as it used to be. That shows that this test would notice.
+			ShutIn::bOn = false;
+			FVector To = PutBackFromInside(W, Car, House, Fastest, bStayed);
+			ShutIn::bOn = true;
+			std::fprintf(stderr, "In a town house: %s at %.0f, %.0f: fastest in there %.1f m/s. With the F1 line off it is put back to %.1f, %.1f m from the house's middle,", TCHAR_TO_UTF8(*Kinds[i]), Mid.X / 100, -Mid.Y / 100, Fastest / 100, (To.X - Mid.X) / 100, (To.Y - Mid.Y) / 100);
+			ExpectText(bStayed, FString::Printf(TEXT("In a town house: a car set down in %s got out by driving, so this test shows nothing"), *Kinds[i]));
+			ExpectText(Fastest > 300.f, FString::Printf(TEXT("In a town house: the car only reached %.1f m/s in %s, so the game had no good spot to keep and this test shows nothing"), Fastest / 100, *Kinds[i]));
+			ExpectText(ShutIn::At(W, To), FString::Printf(TEXT("In a town house: with the F1 line off the car wasn't put back into %s, so this test shows nothing"), *Kinds[i]));
+			// Forget the spots from that drive, as a marked spot does.
+			Car->Recover(TEXT("stuck"));
+			To = PutBackFromInside(W, Car, House, Fastest, bStayed);
+			std::fprintf(stderr, " with it on to %.1f, %.1f m\n", (To.X - Mid.X) / 100, (To.Y - Mid.Y) / 100);
+			ExpectText(!ShutIn::At(W, To), FString::Printf(TEXT("In a town house: the car was put back into %s, %.1f, %.1f m from its middle"), *Kinds[i], (To.X - Mid.X) / 100, (To.Y - Mid.Y) / 100));
+		}
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -1649,6 +1782,8 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "RaceGarageAndDrivers", TestRaceGarageAndDrivers },
 		{ "RaceControls", TestRaceControls },
 		{ "cars_get_round_towers", TestCarsGetRoundTowers },
+		{ "put_back_never_lands_behind_the_tanks_walls", TestPutBackNeverLandsBehindTheTanksWalls },
+			{ "put_back_never_lands_inside_a_town_house", TestPutBackNeverLandsInsideATownHouse },
 		{ "crowd_second_jobs_apart", TestCrowdSecondJobsApart },
 	};
 

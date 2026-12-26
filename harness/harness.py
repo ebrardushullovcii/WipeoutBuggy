@@ -183,7 +183,7 @@ def main():
         import random_player
         sys.exit(random_player.main(sys.argv[2:], sys.modules[__name__]))
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument("what", choices=["build", "run", "show", "draw", "real", "mixes", "names", "saves", "mechanics", "risk", "firsthour", "problemzip", "flyers", "specials", "heights", "surprises", "random"])
+    a.add_argument("what", choices=["build", "run", "show", "draw", "real", "mixes", "names", "saves", "mechanics", "risk", "firsthour", "problemzip", "flyers", "loot", "specials", "heights", "surprises", "random"])
     a.add_argument("files", nargs="*")
     a.add_argument("-n", "--rounds", type=int, help="how many rounds for each variant, instead of what the file says")
     a.add_argument("-j", "--workers", type=int, default=default_workers())
@@ -229,6 +229,9 @@ def main():
             sys.exit(r.returncode)
         if o.what == "flyers":
             r = subprocess.run([str(BUILD / "play"), "flyers", str(REPO), str(maps())])
+            sys.exit(r.returncode)
+        if o.what == "loot":
+            r = subprocess.run([str(BUILD / "play"), "loot", str(REPO), str(maps())])
             sys.exit(r.returncode)
         if o.what == "specials":
             r = subprocess.run([str(BUILD / "play"), "specials", str(REPO), str(maps())])

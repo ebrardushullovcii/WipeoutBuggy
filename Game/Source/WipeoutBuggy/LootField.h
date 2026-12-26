@@ -66,6 +66,27 @@ public:
 	bool Answer(FName Super);
 	const TArray<FOffer>& Offers() const { return Signs; }
 	void Take(int32 Sign);
+
+	// ---- a second roll, and throwing something out. How often is in rules.csv: LootRerolls per wave and LootThrowOuts per round.
+	/** So many new rolls are left in this wave, for all of its chests together. */
+	int32 RollsLeft() const { return FMath::Max(MostRolls() - (RolledIn == WaveNow() ? Rolled : 0), 0); }
+	int32 ThrowsLeft() const { return FMath::Max(MostThrows() - ThrownOuts, 0); }
+	/** There is one left, the signs hang, and at least one of the new ones would be something else. */
+	bool CanRoll() const;
+	/** New signs instead of these. What hangs there now only comes again when there isn't enough else. */
+	bool Roll();
+	/** The car can go without this sign for the rest of the round, and at least one sign stays. */
+	bool CanThrow(int32 Sign) const;
+	/** This one is never offered again in this round. Another one takes its place, or none when nothing else is left. */
+	bool ThrowOut(int32 Sign);
+	/** Goes up with every new roll and everything thrown out. The save watches it. */
+	int32 SignsChanged = 0;
+	/** F1: both can be used again, and nothing is thrown out any more. */
+	void GiveBack();
+	static int32 MostRolls() { return RollsPerWave >= 0 ? RollsPerWave : UsualRolls(); }
+	static int32 MostThrows() { return ThrowsPerRound >= 0 ? ThrowsPerRound : UsualThrows(); }
+	static int32 UsualRolls() { return FMath::RoundToInt(FGameData::Get().Rule("LootRerolls")); }
+	static int32 UsualThrows() { return FMath::RoundToInt(FGameData::Get().Rule("LootThrowOuts")); }
 	/** The world runs again. */
 	void Close();
 
@@ -81,18 +102,31 @@ public:
 	TFunction<int32(const TArray<FOffer>&)> Decide;
 	/** Without it, a test says yes to the first merge. */
 	TFunction<FName(const TArray<FName>&)> DecideMerge;
+	/** Without these, a test never rolls again and throws nothing out, so its rounds stay what they were. The second one says which sign goes, or none. */
+	TFunction<bool(const TArray<FOffer>&)> DecideRoll;
+	TFunction<int32(const TArray<FOffer>&)> DecideThrow;
 	int32 Opened = 0, Missed = 0, Seen = 0;
 	/** Everything that was picked this round, with the wave: for the tests. */
 	TArray<FString> Picks;
 
 	// ---- from the F1 menu
 	static inline float StaySeconds = 0.f, ChestScale = 1.f, GoldLuck = 1.2f;
+	/** Below 0 is what the rules say. */
+	static inline int32 RollsPerWave = -1, ThrowsPerRound = -1;
 
 private:
 	friend class FRoundSave;
 	struct FPlan { double At; int32 Place; };
 	void Touch(int32 Chest);
 	bool Deal();
+	/** Signs for this chest, with its luck. */
+	TArray<FOffer> DrawSigns(bool bRareForSure, TConstArrayView<FName> NotThese = {}, int32 Count = 0);
+	int32 MostWeapons() const;
+	int32 WaveNow() const;
+	/** Their pictures and models are on the way before anybody picks. */
+	void PreloadSigns();
+	/** The wave of the last new roll and how many there were in it, and how much was thrown out in this round. */
+	int32 RolledIn = -1, Rolled = 0, ThrownOuts = 0;
 	double Now() const;
 	/** Whether there's room for a chest here, seen from above. */
 	bool IsFree(const FVector& At) const;

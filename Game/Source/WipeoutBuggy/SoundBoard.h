@@ -46,10 +46,14 @@ public:
 	// ---- for the drivers' lines, see DriverVoice.h. Open leaves their files where they are, because only one driver talks
 	/** Its files come in the background and stay. */
 	void Fetch(FName Name);
+	/** A new round or race starts on the same board: whoever still talks and what belongs to the old one stops. */
+	void EndRunAudio();
 	/** In the table, and imported. */
 	bool IsThere(FName Name) const { return All.Contains(Name); }
 	/** It would play right now: the files are here and nobody of its group has just talked. */
 	bool IsReady(FName Name);
+	/** From the F1 menu: right now, whatever the pauses say. False when it isn't there. */
+	bool PreviewDriver(FName Name, float Volume);
 	/** Loops and music follow what is going on. */
 	void Follow(float Dt);
 
