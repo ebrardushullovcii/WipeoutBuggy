@@ -354,7 +354,7 @@ void FLootScreen::Buttons(const FPainter& P, ARoundGame& Round, FSpots& Spots, b
 	// Side by side left of the chest, or one over the other when the window is too narrow for that.
 	constexpr float Wide = 344.f, Gap = 14.f;
 	const bool bRow = 30.f + 2 * Wide + Gap < W * .5f - 215.f;
-	const float High = bRow ? 92.f : 78.f, Low = H - 30.f;
+	const float High = bRow ? 92.f : 84.f, Low = H - 30.f;
 	float Top = Low;
 	for (int32 i = 0; i < All.Num(); ++i)
 	{
@@ -370,8 +370,8 @@ void FLootScreen::Buttons(const FPainter& P, ARoundGame& Round, FSpots& Spots, b
 		Q.Layer = P.Layer;
 		Q.Key(K, { At.X + 22.f, At.Y + High * .5f - 21.f });
 		const auto Fits = [Room](const FString& S, EFont Face, float Px) { return Px * FMath::Min(1.f, Room / FMath::Max(Measure(S, Font(Face, Px)).X, 1.f)); };
-		Q.Text(B.Text, { X, At.Y + High * .5f - 37.f }, EFont::Sign, Fits(B.Text, EFont::Sign, 31), Cream);
-		Q.Text(B.More, { X, At.Y + High * .5f + 3.f }, EFont::Bold, Fits(B.More, EFont::Bold, 25), Cream);
+		Q.Text(B.Text, { X, At.Y + High * .5f - (bRow ? 37.f : 36.f) }, EFont::Sign, Fits(B.Text, EFont::Sign, 31), Cream);
+		Q.Text(B.More, { X, At.Y + High * .5f + (bRow ? 3.f : 1.f) }, EFont::Bold, Fits(B.More, EFont::Bold, 25), Cream);
 		P.Layer = Q.Layer;
 		if (B.bOn && bReady) Spots.Add({ B.Id, At, Size, B.Act, true });
 	}
