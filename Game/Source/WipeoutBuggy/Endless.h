@@ -114,6 +114,8 @@ public:
 	static void SetNum(FName Name, float To);
 
 	// ---- from the F1 menu
+	/** F1: the ice pop of Popsicle stands this long before it bursts. */
+	static inline float PopStands = 1.f;
 	static inline bool bReact = true, bInNormalWaves = false, bBothPaths = true;
 	/** F1: Undo gives a merged weapon back as big as it had grown. Off, it starts small again. */
 	static inline bool bUndoKeepsSize = true;

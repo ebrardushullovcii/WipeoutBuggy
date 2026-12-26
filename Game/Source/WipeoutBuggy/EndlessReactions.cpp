@@ -18,9 +18,13 @@ namespace
 	const FName FlavorBits[3] = { "IcePopBits_Tropical", "IcePopBits_Melon", "IcePopBits_Lagoon" };
 	const ESurferClip Dances[3] = { ESurferClip::DancePoint, ESurferClip::DanceSwim, ESurferClip::DanceTwist };
 	/** The ice pop stands this long, and its bits start flying on the fifth frame of their clip. */
-	constexpr float PopStands = 1.f, BitsBreak = 5.f / 30.f, BitsLast = 46.f / 30.f;
+	constexpr float PopFreezes = 15.f / 30.f, PopBumps = 25.f / 30.f, BitsBreak = 5.f / 30.f, BitsLast = 46.f / 30.f;
 
 	FVector2f Flat(const FVector& V) { return FVector2f(V.X, V.Y); }
+	/** True for a surfer who gets the real ice pop from art/endless/ice-pop. Everybody else gets the bar of ice made of simple shapes. */
+	bool InRealPop(const ACrowd& C, const FSurfer& S) { return C.HasIcePop() && S.Kind == 0 && C.Has(S, ESurferClip::IcePopFreeze) && C.Has(S, ESurferClip::IcePop); }
+	/** The flavour of a show's pop and of its bits: the one the crowd draws around this surfer. */
+	int32 Flavor(int32 Who, int32 Seed) { return Who > 0 ? ACrowd::FlavorOf(Who) : ACrowd::PopFlavor > 0 ? ACrowd::PopFlavor - 1 : Seed % 3; }
 	FVector Way(const FVector& From, const FVector& To) { return FVector(To.X - From.X, To.Y - From.Y, 0).GetSafeNormal(); }
 	float Eased(float T) { T = FMath::Clamp(T, 0.f, 1.f); return T * T * (3.f - 2.f * T); }
 
@@ -288,12 +292,13 @@ void AEndless::Begin(const FSpark& K)
 	case EReaction::Popsicle:
 		Round->Noise("FreezeHit", A.At);
 		Fx->Splash(A.At + FVector(0, 0, 80), 0.6f, EFxLook::Ice);
-		A.Life = bLoose ? PopStands : 0.f;
+		A.Life = bLoose ? AEndless::PopStands : 0.f;
+		A.Next = -1.f; // nobody has bumped into him yet
 		if (bLoose)
 		{
-			// Not with the frozen flag: that one stops the clip and paints him blue. With the ice pop suit in the game, its clip goes here instead of Idle.
-			C->Stop(*S, PopStands + 0.3f, false, INDEX_NONE, true);
-			S->StopClip = ESurferClip::Idle;
+			// Not with the frozen flag: that one stops the clip and paints him blue. In the real ice pop he shivers and waves, and the crowd draws the pop around him.
+			C->Stop(*S, AEndless::PopStands + 0.3f, false, INDEX_NONE, true);
+			S->StopClip = InRealPop(*C, *S) ? ESurferClip::IcePopFreeze : ESurferClip::Idle;
 		}
 		break;
 
@@ -478,16 +483,18 @@ bool AEndless::Step(FShow& A, float Dt)
 				A.Guests.Add({ O->Id, O->Pos });
 				C->Stop(*O, 0.4f, false);
 				Round->Noise("Ram", O->Pos, 0.4f, 1.5f);
+				if (A.T >= PopFreezes && A.Next < 0.f) A.Next = A.T; // he rocks on his stick
 			}
+			if (InRealPop(*C, *S) && Now() < S->StopUntil) S->StopClip = A.T < PopFreezes ? ESurferClip::IcePopFreeze : A.Next >= 0.f && A.T - A.Next < PopBumps ? ESurferClip::IcePopBump : ESurferClip::IcePop;
 			return true;
 		}
 		Round->IceBurst(A.At, I.Radius);
-		Fx->Burst(A.At + FVector(0, 0, 80), 24, 1.1f, Flavors[A.Seed % 3], Snowy);
+		Fx->Burst(A.At + FVector(0, 0, 80), 24, 1.1f, Flavors[Flavor(A.Who, A.Seed)], Snowy);
 		if (Main(FVector(0, 0, 700.f)) && Loose(*S)) { S->StopUntil = Now(); S->PushRest = 0; Toss(*S, FVector(0, 0, 380.f)); }
 		Knock(A, A.At, I.Radius, 430.f, 260.f);
 		A.Step = 1; A.Start = Ground;
 		A.Life = A.T; // from here the bits count
-		return Round->Arms()->Art().Has(FlavorBits[A.Seed % 3]);
+		return Round->Arms()->Art().Has(FlavorBits[Flavor(A.Who, A.Seed)]);
 	}
 
 	case EReaction::Geyser:
@@ -729,15 +736,15 @@ void AEndless::DrawShow(FShow& A, FPropArt& Art)
 	switch (A.Kind)
 	{
 	case EReaction::Popsicle:
-		if (A.Step == 1) { Art.Put(FlavorBits[A.Seed % 3], FTransform(FPropArt::Facing(float(A.Seed % 360)), A.Start), "IcePopBits_Burst", A.T - A.Life + BitsBreak, &A.Memo); break; }
-		if (S && !S->bDead && !S->Info->bBoss)
+		if (A.Step == 1) { Art.Put(FlavorBits[Flavor(A.Who, A.Seed)], FTransform(FPropArt::Facing(float(A.Seed % 360)), A.Start), "IcePopBits_Burst", A.T - A.Life + BitsBreak, &A.Memo); break; }
+		if (S && !S->bDead && !S->Info->bBoss && !(InRealPop(*Round->Crowd(), *S) && ACrowd::InIcePop(*S)))
 		{
-			// Until the real ice pop is in the game: a round bar of ice on a stick, with him inside.
+			// Without the real ice pop, and for everybody who doesn't fit into it: a round bar of ice on a stick, with him inside.
 			const float Size = FMath::Max(S->Size, 0.5f), Grow = FMath::Min(A.T * 7.f, 1.f), Shiver = A.T > A.Life - 0.25f ? 5.f * FMath::Sin(A.T * 90.f) : 0.f;
 			const FVector P = At + FVector(Shiver, 0, 0);
 			Fx->Beam(P, P + FVector(0, 0, 55.f * Size), 26.f * Size, FLinearColor(0.78f, 0.55f, 0.3f), 0.05f);
-			Fx->Beam(P + FVector(0, 0, 50.f * Size), P + FVector(0, 0, (50.f + 185.f * Grow) * Size), 125.f * Size, Flavors[A.Seed % 3], 0.2f);
-			Fx->Beam(P + FVector(0, 0, (50.f + 185.f * Grow) * Size), P + FVector(0, 0, (50.f + 215.f * Grow) * Size), 95.f * Size, Flavors[A.Seed % 3] * 1.15f, 0.25f);
+			Fx->Beam(P + FVector(0, 0, 50.f * Size), P + FVector(0, 0, (50.f + 185.f * Grow) * Size), 125.f * Size, Flavors[Flavor(A.Who, A.Seed)], 0.2f);
+			Fx->Beam(P + FVector(0, 0, (50.f + 185.f * Grow) * Size), P + FVector(0, 0, (50.f + 215.f * Grow) * Size), 95.f * Size, Flavors[Flavor(A.Who, A.Seed)] * 1.15f, 0.25f);
 		}
 		break;
 

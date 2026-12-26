@@ -92,6 +92,14 @@ def make_weapons():
         MEL.set_material_instance_texture_parameter_value(mi, 'Base', texture(os.path.join(suit, 'T_Suit_Base.png'), crowd))
         if own != old: MEL.set_material_instance_texture_parameter_value(mi, 'Bones', bones)
         MEL.update_material_instance(mi); plain_mesh(os.path.join(suit, 'Suit_0.glb'), crowd, dict(Crowd=mi))
+    # The giant ice pop of Popsicle, on the surfers' bones like the ball
+    pop = os.path.join(CACHE, 'weapons', 'pop')
+    if os.path.exists(pop):
+        mi = fresh('MI_Pop', crowd, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(mi, EAL.load_asset(MATS + '/M_Crowd'))
+        MEL.set_material_instance_texture_parameter_value(mi, 'Base', texture(os.path.join(pop, 'T_Pop_Base.png'), crowd))
+        if own != old: MEL.set_material_instance_texture_parameter_value(mi, 'Bones', bones)
+        MEL.update_material_instance(mi)
+        plain_meshes(sorted(glob.glob(os.path.join(pop, 'Pop_*.glb'))), crowd, dict(Crowd=mi))
     # Socks, notes and spines that enemies wear, on the surfers' bones like the ball
     worn = os.path.join(CACHE, 'weapons', 'worn')
     if os.path.exists(worn):

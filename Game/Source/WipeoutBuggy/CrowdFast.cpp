@@ -719,6 +719,12 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 			const float SuitNums[9] = { P.Data[0], P.Data[1], S.ClipBlend, P.Data[3], P.Data[4], P.Data[5], P.Data[6], P.Data[7], P.Data[8] };
 			Crowd.Suit.Add(P.Tf, P.Was, SuitNums);
 		}
+		if (!bNoGear && ACrowd::bIcePop && ACrowd::InIcePop(S))
+		{
+			FInstancePool& Pop = Crowd.PopSuits[ACrowd::FlavorOf(S.Id)][P.Lod > 0 && Crowd.PopSuits[0][1].Mesh ? 1 : 0];
+			const float PopNums[9] = { P.Data[0], P.Data[1], S.ClipBlend, P.Data[3], P.Data[4], 0.f, 0.f, P.Data[7], P.Data[8] };
+			if (Pop.Mesh) Pop.Add(P.Tf, P.Was, PopNums);
+		}
 		if (!bNoGear && S.Wears && S.Kind == 0)
 		{
 			const float WornNums[9] = { P.Data[0], P.Data[1], S.ClipBlend, P.Data[3], 0.f, 0.f, 0.f, P.Data[7], P.Data[8] };
