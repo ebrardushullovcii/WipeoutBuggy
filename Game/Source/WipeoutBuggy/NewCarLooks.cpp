@@ -163,12 +163,13 @@ void FNewCarLooks::Wear(TSharedPtr<FNewCarLooks>& Mine, ABuggyPawn& Car)
 	TSharedPtr<FJsonObject> Root;
 	const TSharedPtr<FJsonObject>* Rests = nullptr;
 	if (!L.bPlain && FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / FString::Printf(TEXT("Data/cars/%s.json"), *Model.Name.ToString()))) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) && Root && Root->TryGetObjectField(TEXT("parts"), Rests))
-		const auto IsHolder = [&Model](const FString& Name) { for (const TCHAR* X : Model.CaliperMesh) if (X && Name == X) return true; return false; };
 		for (const auto& R : (*Rests)->Values)
 		{
 			const FString Name(*R.Key);
+			bool bHolder = false;
+			for (const TCHAR* X : Model.CaliperMesh) bHolder |= X && Name == X;
 			// The pawn moves the wheels itself, what holds them, and the axles, springs and links in the car's own list.
-			if (Name.StartsWith(TEXT("Wheel_")) || Name.StartsWith(TEXT("Caliper_")) || IsHolder(Name) || Model.Parts.ContainsByPredicate([&Name](const FCarPart& X) { return Name == X.Mesh; })) continue;
+			if (Name.StartsWith(TEXT("Wheel_")) || Name.StartsWith(TEXT("Caliper_")) || bHolder || Model.Parts.ContainsByPredicate([&Name](const FCarPart& X) { return Name == X.Mesh; })) continue;
 			const TSharedPtr<FJsonObject>& J = R.Value->AsObject();
 			const TArray<TSharedPtr<FJsonValue>>& At = J->GetArrayField(TEXT("at"));
 			FPart* P = L.Find(FName(*Name));
