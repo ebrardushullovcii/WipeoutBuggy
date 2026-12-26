@@ -9,6 +9,7 @@ namespace GurglePage
 
 	static FTunePageMaker Gurgle(TEXT("Gurgle"), 42, [](FTunePage& P, UTunePanel& Panel)
 	{
+		P.Switch(TEXT("Plughole finishes weakened surfers through armor"), "GurgleFinishFlush", [] { return FGurgle::bFinishFlush; }, [](bool b) { FGurgle::bFinishFlush = b; }).Starts(1);
 		UTunePanel* Me = &Panel;
 		TowerTry::Start(P, Panel, "Whirlpool", TEXT("Spin cycle"), TEXT("Plughole"), Pick);
 		P.Action(TEXT("Do everything he can, right now"), [] { FGurgle::bNow = true; }, [] { return FString::Printf(TEXT("%d whirlpools, %d down the drain"), FGurgle::Pools, FGurgle::Flushed); });

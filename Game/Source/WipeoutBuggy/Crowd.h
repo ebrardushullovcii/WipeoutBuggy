@@ -76,6 +76,8 @@ struct FDamageFrom
 	FName Item;
 	/** Step length for continuous tower damage over time, or 0 for a discrete hit. */
 	float Step = 0.f;
+	/** Plughole has already checked the health threshold. Keep ordinary XP and death handling. */
+	bool bPlughole = false;
 	bool IsCar() const { return Tower == INDEX_NONE && Item.IsNone(); }
 };
 

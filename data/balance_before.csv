@@ -1903,6 +1903,7 @@ tower_stats_LightningTower_Storm_4_CloudDamage_Value,tower_stats,LightningTower_
 tower_stats_LightningTower_Storm_5_CloudDamage_Value,tower_stats,LightningTower_Storm_5_CloudDamage,Value,2,1.6,Won 18 points more often than the average path
 tower_stats_LightningTower_Storm_6_BigBangDamage_Value,tower_stats,LightningTower_Storm_6_BigBangDamage,Value,1000,8.7,"Three times as many towers stand now, so each one does less"
 tower_stats_LightningTower_Overcharge_1_Interval_Value,tower_stats,LightningTower_Overcharge_1_Interval,Value,0.7,0.55,Won 22 points less often than the average path
+tower_stats_LightningTower_Overcharge_3_Jumps_Value,tower_stats,LightningTower_Overcharge_3_Jumps,Value,1,0,One huge bolt has no jump after the first hit
 tower_stats_LightningTower_Overcharge_3_Damage_Value,tower_stats,LightningTower_Overcharge_3_Damage,Value,7,10,Won 22 points less often than the average path
 tower_stats_LightningTower_Overcharge_4_Damage_Value,tower_stats,LightningTower_Overcharge_4_Damage,Value,1.6,2,Won 22 points less often than the average path
 tower_stats_Decoy_Base_0_Damage_Value,tower_stats,Decoy_Base_0_Damage,Value,24,1.58,"Three times as many towers stand now, so each one does less"
@@ -1970,7 +1971,7 @@ tower_stats_MaxVolume_BigTalk_3_PepDamage_Value,tower_stats,MaxVolume_BigTalk_3_
 tower_stats_MaxVolume_BigTalk_4_PepDamage_Value,tower_stats,MaxVolume_BigTalk_4_PepDamage,Value,0.5,0.55,Average rounds with him were won far less often
 tower_stats_MaxVolume_BigTalk_6_KeynoteDamage_Value,tower_stats,MaxVolume_BigTalk_6_KeynoteDamage,Value,0.6,0.45,Far too strong by calculation. Not in the game yet
 tower_stats_MaxVolume_Audiobook_6_LiveSeconds_Value,tower_stats,MaxVolume_Audiobook_6_LiveSeconds,Value,12,8,Far too strong by calculation. Not in the game yet
-tower_stats_MaxVolume_Audiobook_6_TapeDamage_Value,tower_stats,MaxVolume_Audiobook_6_TapeDamage,Value,1,0.65,Far too strong by calculation. Not in the game yet
+tower_stats_MaxVolume_Audiobook_6_TapeDamage_Value,tower_stats,MaxVolume_Audiobook_6_TapeDamage,Value,1,0.75,Live on Air keeps the tape bonus of tier five
 tower_stats_UrchinNursery_Base_0_Damage_Value,tower_stats,UrchinNursery_Base_0_Damage,Value,92,6.1,"Three times as many towers stand now, so each one does less"
 tower_stats_UrchinNursery_Playtime_2_Damage_Value,tower_stats,UrchinNursery_Playtime_2_Damage,Value,22,0.65,"Three times as many towers stand now, so each one does less"
 tower_stats_UrchinNursery_Playtime_6_SchoolDamage_Value,tower_stats,UrchinNursery_Playtime_6_SchoolDamage,Value,1500,22,"Three times as many towers stand now, so each one does less"
