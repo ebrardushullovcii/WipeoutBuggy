@@ -38,29 +38,103 @@ template <class F> void FWalkGrid::FLayer::Around(int32 i, F&& Do) const
 
 TArray<uint16> FWalkGrid::FLayer::Spread(const TArray<int32>& Seeds) const
 {
+	const int32 N = W * H;
 	TArray<uint16> Far;
-	Far.Init(None, W * H);
+	Far.Init(None, N);
+	if (N <= 0 || Seeds.IsEmpty()) return Far;
+
 	// Distances are whole numbers and steps are short, so a ring of buckets does the job of a sorted list. Steep ground counts as longer.
 	constexpr int32 Many = 256;
-	TArray<int32> Buckets[Many];
+	static_assert((Many & (Many - 1)) == 0, "Many must be a power of two");
+	constexpr int32 Mask = Many - 1;
+	thread_local TArray<int32> Buckets[Many];
+	for (TArray<int32>& B : Buckets) B.Reset();
+
+	const float Long0 = Cell;
+	const float Long1 = Cell * UE_SQRT_2;
+	const int32 MaxDz0 = FMath::FloorToInt(FMath::Max(0.84f * Long0, 35.f));
+	const int32 MaxDz1 = FMath::FloorToInt(FMath::Max(0.84f * Long1, 35.f));
+	TArray<uint16, TInlineAllocator<512>> Step0, Step1;
+	Step0.SetNumUninitialized(MaxDz0 + 1);
+	Step1.SetNumUninitialized(MaxDz1 + 1);
+	for (int32 dz = 0; dz <= MaxDz0; ++dz)
+		Step0[dz] = (uint16)FMath::Max(FMath::RoundToInt(Long0 * 0.1f * (1.f + 0.8f * (float)dz / Long0)), 1);
+	for (int32 dz = 0; dz <= MaxDz1; ++dz)
+		Step1[dz] = (uint16)FMath::Max(FMath::RoundToInt(Long1 * 0.1f * (1.f + 0.8f * (float)dz / Long1)), 1);
+	const uint16* Step0Ptr = Step0.GetData();
+	const uint16* Step1Ptr = Step1.GetData();
+	const int32 MinStep0 = Step0Ptr[0];
+	const int32 MinStep1 = Step1Ptr[0];
+
+	const int16* ZPtr = Z.GetData();
+	const uint8* DryPtr = Dry.GetData();
+	uint16* FarPtr = Far.GetData();
+
 	int32 Waiting = Seeds.Num();
-	for (const int32 s : Seeds) { Far[s] = 0; Buckets[0].Add(s); }
+	for (const int32 s : Seeds) { FarPtr[s] = 0; Buckets[0].Add(s); }
+
+	const int32 WMinus1 = W - 1;
+	const int32 HMinus1 = H - 1;
 	for (int32 d = 0; Waiting > 0 && d < None; ++d)
 	{
-		TArray<int32>& Here = Buckets[d % Many];
-		for (int32 k = 0; k < Here.Num(); ++k)
+		TArray<int32>& Here = Buckets[d & Mask];
+		const int32 Count = Here.Num();
+		const int32* HerePtr = Here.GetData();
+		const int32 Cut0 = d + MinStep0;
+		const int32 Cut1 = d + MinStep1;
+		for (int32 k = 0; k < Count; ++k)
 		{
-			const int32 i = Here[k];
+			const int32 i = HerePtr[k];
 			--Waiting;
-			if (Far[i] != d) continue;
-			Around(i, [&](int32 j, const FIntPoint&, float Long)
+			if (FarPtr[i] != d || !DryPtr[i]) continue;
+			const int32 Zi = ZPtr[i];
+			const int32 Y = i / W;
+			const int32 X = i - Y * W;
+
+			// Evaluate the 4 orthogonal neighbors once and reuse their link booleans for the 4 diagonals.
+			const auto TryOrth = [&](int32 j) -> bool
 			{
-				const int32 To = d + FMath::Max(FMath::RoundToInt(Long * 0.1f * (1.f + 0.8f * FMath::Abs(Z[i] - Z[j]) / Long)), 1);
-				if (To >= Far[j] || To >= None) return;
-				Far[j] = (uint16)To;
-				Buckets[To % Many].Add(j);
-				++Waiting;
-			});
+				if (!DryPtr[j]) return false;
+				const int32 Dz = FMath::Abs(Zi - (int32)ZPtr[j]);
+				if (Dz > MaxDz0) return false;
+				if (FarPtr[j] > Cut0)
+				{
+					const int32 To = d + Step0Ptr[Dz];
+					if (To < FarPtr[j] && To < None) { FarPtr[j] = (uint16)To; Buckets[To & Mask].Add(j); ++Waiting; }
+				}
+				return true;
+			};
+			const auto TryDiag = [&](int32 j)
+			{
+				if (FarPtr[j] <= Cut1 || !DryPtr[j]) return;
+				const int32 Dz = FMath::Abs(Zi - (int32)ZPtr[j]);
+				if (Dz > MaxDz1) return;
+				const int32 To = d + Step1Ptr[Dz];
+				if (To < FarPtr[j] && To < None) { FarPtr[j] = (uint16)To; Buckets[To & Mask].Add(j); ++Waiting; }
+			};
+
+			if (X > 0 && X < WMinus1 && Y > 0 && Y < HMinus1)
+			{
+				const bool bXp = TryOrth(i + 1);
+				const bool bXm = TryOrth(i - 1);
+				const bool bYp = TryOrth(i + W);
+				const bool bYm = TryOrth(i - W);
+				if (bXp && bYp) TryDiag(i + W + 1);
+				if (bXp && bYm) TryDiag(i - W + 1);
+				if (bXm && bYp) TryDiag(i + W - 1);
+				if (bXm && bYm) TryDiag(i - W - 1);
+			}
+			else
+			{
+				const bool bXp = X < WMinus1 && TryOrth(i + 1);
+				const bool bXm = X > 0 && TryOrth(i - 1);
+				const bool bYp = Y < HMinus1 && TryOrth(i + W);
+				const bool bYm = Y > 0 && TryOrth(i - W);
+				if (bXp && bYp) TryDiag(i + W + 1);
+				if (bXp && bYm) TryDiag(i - W + 1);
+				if (bXm && bYp) TryDiag(i + W - 1);
+				if (bXm && bYm) TryDiag(i - W - 1);
+			}
 		}
 		Here.Reset();
 	}
