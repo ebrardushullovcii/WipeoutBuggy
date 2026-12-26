@@ -1,5 +1,6 @@
 #include "WeaponTest.h"
 #include "Arsenal.h"
+#include "Endless.h"
 #include "BuggyPawn.h"
 #include "Engine/GameViewportClient.h"
 #include "Kismet/GameplayStatics.h"
@@ -251,6 +252,14 @@ void AWeaponTest::Tick(float Dt)
 		}
 	}
 	Clock += Real;
+	// -React=Popsicle: sets off this reaction of endless near the car every four seconds, so it gets into the pictures.
+	static const FString React = [] { FString R; FParse::Value(FCommandLine::Get(), TEXT("React="), R); return R; }();
+	static float NextReact = 2.f;
+	if (!React.IsEmpty() && (Clock >= NextReact || Clock < NextReact - 4.f))
+	{
+		NextReact = Clock + 4.f;
+		if (AEndless* E = AEndless::Of(Round)) for (int32 i = 0; i < AEndless::Reactions().Num(); ++i) if (AEndless::Reactions()[i].Name == FName(*React)) E->Try((EReaction)i);
+	}
 	if (Every <= 0.f && Real > 0.025f) UE_LOG(LogTemp, Display, TEXT("WeaponTest slow frame: %.0f ms, %.1f s into %s"), Real * 1000.f, Clock, Mode.IsEmpty() && Items.IsValidIndex(At) ? *Items[At].Weapon.ToString() : *Mode);
 	if (Tape.IsOn()) Tape.Frame(GetWorld());
 	if (Mode == TEXT("loot") || Mode == TEXT("parts")) { Loot(Dt); return; }

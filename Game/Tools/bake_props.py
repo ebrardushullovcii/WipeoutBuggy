@@ -152,10 +152,14 @@ PIECES['tank-hats'] = {'Hat_' + n: dict(root=f'Hat_{n}_Rig') for n in ('SunHat',
 # The new cars' ghosts, in the same three patterns as the others
 for n, file in dict(Lawnmower='lawnmower', BumperCar='bumper-car', SwanBoat='swan-boat', StretchLimo='stretch-limo', Dragster='dragster').items():
     PIECES[file + '-ghost'] = {'Ghost_' + n + p: dict(root='Ghost_' + n, spots=['Puff_Spot_' + n], paint=dict(M_Weapons6_Sheet_White='Sheet' + p) if p else {}) for p in ('', '_Roses', '_Picnic')}
+# The two trucks' and the shopping cart's, all three in one file
+PIECES['more-ghost-cars'] = {'Ghost_' + n + p: dict(root='Ghost_' + n, spots=['Puff_Spot_' + n], paint=dict(M_Weapons6_Sheet_White='Sheet' + p) if p else {}) for n in ('TowTruck', 'IceCreamTruck', 'ShoppingCart') for p in ('', '_Roses', '_Picnic')}
 # The limo wears all three cloths at once, so they change places
 PIECES['stretch-limo-ghost']['Ghost_StretchLimo_Roses']['paint'] = dict(M_Weapons6_Sheet_White='Sheet_Roses', M_Weapons6_Sheet_Roses='Sheet_Picnic', M_Weapons6_Sheet_Picnic='M_Weapons6_Sheet_White')
 PIECES['stretch-limo-ghost']['Ghost_StretchLimo_Picnic']['paint'] = dict(M_Weapons6_Sheet_White='Sheet_Picnic', M_Weapons6_Sheet_Roses='M_Weapons6_Sheet_White', M_Weapons6_Sheet_Picnic='Sheet_Roses')
 PIECES['red-carpet'] = dict(Carpet={}, CarpetBurrito={})
+# Endless, the Popsicle reaction: the three flavours share their bones and the one clip, IcePopBits_Burst
+PIECES['ice-pop'] = {'IcePopBits_' + n: dict(root='IcePopBits', only=['IcePopBits_' + n]) for n in ('Tropical', 'Melon', 'Lagoon')}
 # Tank Topps's loose shirts. The ones on the enemies' skeletons are in bake_worn.py.
 PIECES['shirt-roll'] = dict(Shirt_Roll=dict(root='X_Shirt_Roll'))
 PIECES['team-shirts'] = dict(Shirt_Shrunk=dict(clips=0), Shirt_Boss=dict(clips=0))
