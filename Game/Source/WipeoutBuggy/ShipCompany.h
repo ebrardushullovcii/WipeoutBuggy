@@ -32,7 +32,8 @@ public:
 		Speak(Lines[i][0], Lines[i][1]);
 	}
 	/** The horn, and the ship says sorry for its captain. */
-	void SaySorry() { Round().Noise2D("LunchHorn"); Speak(TEXT("WE APOLOGISE FOR THE CAPTAIN"), TEXT("He was not our captain")); }
+	int32 Sorries = 0;
+	void SaySorry() { ++Sorries; Round().Noise2D("LunchHorn"); Speak(TEXT("WE APOLOGISE FOR THE CAPTAIN"), TEXT("He was not our captain")); }
 	int32 GuestsShown() const { return Shown; }
 	FVector BandAt() const { return FVector(Band.X, Band.Y, BandHigh); }
 	FVector QueueAt() const { return OnGround(Slot(3.f)); }

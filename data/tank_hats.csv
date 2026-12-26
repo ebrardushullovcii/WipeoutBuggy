@@ -17,3 +17,6 @@ ControlTower,Control tower,Airport,SentBack,,150,True,control-tower,Send 150 sur
 MoonBoot,Moon boot,Moon,RoundTheMoon,,10,True,moon-boot,Drive over the edge of the moon ten times in one round and come back in on the other side
 TinfoilHat,Tinfoil hat,Moon,Floaters,,10,True,tinfoil-hat,Beat 10 surfers while they float around on the moon
 FishBowl,The mayor's goldfish bowl,Moon,Boss,SurferKing,0,True,fish-bowl,Beat the Surfer king on the moon
+CocktailGlass,Cocktail glass,Ship,IceCubes,,1,True,cocktail-glass,Crack the Ice Cube with your car on the cruise ship before its time is up
+Cloche,Silver dome,Ship,ShipCaptain,,1,True,cloche,Beat the kite captain on the cruise ship
+SleepyPenguin,Sleeping penguin,Ship,PenguinsSlid,,30,True,sleepy-penguin,Make 30 penguins slide in one round on the cruise ship

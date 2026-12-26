@@ -429,7 +429,7 @@ private:
 		bCube = false; bWet = true;
 		Round().Noise("IceBurst", OnGround(CubeAt), 1.4f, .7f);
 		Round().Fx()->Burst(OnGround(CubeAt, 300.f), 90, 2.4f, ShipTrick::Ice, ShipTrick::White, .3f);
-		if (bByCar) FTankHats::Add("IceCubes");
+		if (bByCar && CanEarn()) FTankHats::Add("IceCubes");
 		// Only whoever cracks it gets what's inside.
 		if (bByCar && Home->Plan) Chests(CubeAt, Home->Plan->Chests, 1100.f);
 	}
@@ -473,6 +473,7 @@ void AMenuTest::FillIceCube()
 	const auto Trick = [this] { return static_cast<FShipTrick*>(FMapTrick::Get()); };
 	/** The camera, in metres from the cube's foot. */
 	const auto Look = [this, Trick](const FVector& From, const FVector& To) { const FVector At = Trick()->CubeFoot(); Player->Watch = FTransform((To - From).Rotation(), At + From * 100.); };
+	FTankHats::bAlways = true;
 	Stops = { { TEXT("start"), 1.5f, [this] { Menu->Pick.Map = Round->MapName(); Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
 		{ TEXT("wave"), .5f, [this] { Round->bEndlessHealth = true; Round->Arms()->Load.Clear(); Round->Arms()->Refresh(); Round->StartWave(); Round->SkipQueue(); }, nullptr, false },
 		{ TEXT("deck"), 12.f, [this] { Round->Crowd()->Clear(); Player->Watch = FTransform(FRotator(-24, 0, 0), FVector(-2600, 0, 2600)); }, [this] { return AMapTricks::Get(GetWorld()) != nullptr; } },
@@ -525,7 +526,7 @@ void AMenuTest::FillIceCube()
 			const FVector To = Trick()->CubeFoot() - C->GetActorLocation(); C->AutoInput.Steer = FMath::Clamp(FMath::FindDeltaAngleDegrees(C->GetActorRotation().Yaw, To.Rotation().Yaw) / 25., -1., 1.);
 		};
 	}, [Trick, i] { return Trick()->CubeHits() >= i; }, true, true });
-	Stops.Add({ TEXT("broken"), 1.5f, [this] { Always = nullptr; }, [Trick] { return !Trick()->HasCube(); } });
+	Stops.Add({ TEXT("broken"), 1.5f, [this] { Always = nullptr; }, [Trick] { return !Trick()->HasCube() && FTankHats::Owns("CocktailGlass"); } });
 	// The closed pool afterwards.
 	Stops.Add({ TEXT("pool"), 2.f, [this] { if (const FMapZone* Z = FMapTables::Zone(FName(ShipTrick::Ship), "Pool")) { const FVector2f M = (Z->At + Z->To) * .5f; const FVector At(M.X, M.Y, Round->Crowd()->GroundHere(M)), From = At + FVector(0, -4200, 2600); Player->Watch = FTransform((At - From).Rotation(), From); } }, nullptr });
 }
@@ -536,6 +537,7 @@ void AMenuTest::FillShipCompany()
 	const auto Trick = [this] { return static_cast<FShipTrick*>(FMapTrick::Get()); };
 	const auto Look = [this](const FVector& At, const FVector& From) { Player->Watch = FTransform((-From).Rotation(), At + From * 100.); };
 	const auto Park = [this](const FVector& At) { Round->Car()->PlaceAt(At, FVector(1, 0, 0)); };
+	FTankHats::bAlways = true;
 	Stops = { { TEXT("start"), 1.5f, [this] { Menu->Pick.Map = Round->MapName(); Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
 		{ TEXT("wave"), .5f, [this] { Round->bEndlessHealth = true; Round->Arms()->Load.Clear(); Round->Arms()->Refresh(); Round->StartWave(); Round->SkipQueue(); }, nullptr, false },
 		{ TEXT("band"), 4.f, [this, Trick, Look, Park] { Round->Crowd()->Clear(); Park(Trick()->BandAt() + FVector(0, 6000, 300)); Look(Trick()->BandAt() + FVector(0, 0, 150), FVector(3, 12, 5)); }, [this] { return AMapTricks::Get(GetWorld()) != nullptr; } } };
@@ -550,6 +552,7 @@ void AMenuTest::FillShipCompany()
 	Stops.Add({ TEXT("queue_minds"), 1.5f, [Trick, Park] { Park(Trick()->QueueAt() + FVector(100, 0, 150)); }, [Trick] { return Trick()->GuestsShown() == 8; } });
 	Stops.Add({ TEXT("penguins"), 2.f, [Trick, Look, Park] { const FVector At = Trick()->PenguinAt(); Park(At + FVector(6000, 0, 300)); Look(At + FVector(0, 0, 120), FVector(5, 9, 4)); }, [Trick] { return !Trick()->PenguinAt().IsZero(); } });
 	Stops.Add({ TEXT("penguins_slide"), 1.2f, [Trick, Park] { Park(Trick()->PenguinAt() + FVector(300, 0, 150)); }, [Trick] { UE_LOG(LogTemp, Display, TEXT("MENU: %d penguins slide"), Trick()->Sliding()); return Trick()->Sliding() > 0; } });
+	Stops.Add({ TEXT("penguins_hat"), .5f, [] { FTankHats::Add("PenguinsSlid", 30); }, [] { return FTankHats::Owns("SleepyPenguin"); } });
 	Stops.Add({ TEXT("pelicans_fly"), 3.f, [Trick] { Trick()->Startle(); }, [Trick] { UE_LOG(LogTemp, Display, TEXT("MENU: %d pelicans fly"), Trick()->Flying()); return Trick()->Flying() == 5; } });
 	Stops.Add({ TEXT("dolphins"), 4.f, [this, Park] { const FVector2f At = ToGame(20.f, 140.f); const FVector P(At.X, At.Y, Round->Crowd()->GroundHere(At) + 200.); Park(P); Player->Watch = FTransform((ToGame(20.f, 210.f) - At).IsZero() ? FRotator::ZeroRotator : FRotator(2, -90, 0), P + FVector(0, 0, 400)); }, nullptr });
 	Stops.Add({ TEXT("captain"), 3.f, [this, Look, Park]
@@ -569,7 +572,7 @@ void AMenuTest::FillShipCompany()
 		}
 		return false;
 	} });
-	Stops.Add({ TEXT("sorry"), 1.f, [this] { for (FSurfer& S : Round->Crowd()->Surfers) if (S.Info->bBoss) Round->Crowd()->Hurt(S, S.MaxHealth * 100.f, { INDEX_NONE, "Ice Cube" }); }, [this] { return Round->News.TrickText.Contains(TEXT("APOLOGISE")); } });
+	Stops.Add({ TEXT("sorry"), 1.f, [this] { for (FSurfer& S : Round->Crowd()->Surfers) if (S.Info->bBoss) Round->Crowd()->Hurt(S, S.MaxHealth * 100.f, { INDEX_NONE, "Ice Cube" }); }, [Trick] { return Trick()->Sorries == 1 && FTankHats::Owns("Cloche"); } });
 	Stops.Add({ TEXT("speaker"), .5f, [Trick] { Trick()->SpeakNow(); }, [this] { return Round->News.TrickText.Contains(TEXT("FILM")); } });
 	Stops.Add({ TEXT("counter"), .6f, [Trick, Look] { const FVector2f At = ToGame(-163.f, 22.f); Look(FVector(At.X, At.Y, 5400.), FVector(42, 6, -6)); Trick()->FlipCounter(); }, nullptr });
 	Stops.Add({ TEXT("umbrella"), 2.5f, [this, Trick, Look] { AMapTricks::Get(GetWorld())->StartEvent(); if (const FMapZone* Z = FMapTables::Zone(FName(ShipTrick::Ship), "IceCube")) Look(FVector(Z->At.X, Z->At.Y, 6000.), FVector(-110, 40, 10)); }, nullptr });

@@ -17,7 +17,13 @@ public:
 	int32 Flying() const { int32 N = 0; for (const FPelican& P : Pelicans) N += P.Air >= 0.f; return N; }
 	FVector PenguinAt() const { return Penguins.Num() ? OnGround(Penguins[0].At) : FVector::ZeroVector; }
 
+	/** Only a real defeat of the kite captain wins the silver dome. He comes halfway through a round, so it is counted at once and kept with a saved round. */
+	virtual void Beaten(const FSurfer& S) override { if (CanEarn() && S.Info->Name == "KiteCaptain") FTankHats::Add("ShipCaptain"); }
+
 protected:
+	/** Test drives and robots win no hats. */
+	bool CanEarn() const { return !Round().bQuiet && !Round().IsOver() && (FTankHats::bAlways || (Round().HasSetup() && Buggy() && !Buggy()->bAutoDrive)); }
+
 	void NewAnimals()
 	{
 		Penguins.Reset(); Pelicans.Reset(); bStartle = false; DolphinClock = 0.f;
@@ -61,7 +67,7 @@ protected:
 					P.Mood = EMood::Slides; P.Clock = 0.f; P.Left = Dice.FRandRange(2.5f, 4.f);
 					P.Vel = bNear ? Away.GetSafeNormal() * Dice.FRandRange(1000.f, 1500.f) : FVector2f(Dice.FRandRange(-60.f, 60.f), -FMath::Sign(Angle) * 150.f);
 					// The sleepy penguin among the tank's hats is won by whoever makes many of them slide.
-					if (bNear && !bAll) FTankHats::Add("PenguinsSlid");
+					if (bNear && !bAll && CanEarn()) FTankHats::Add("PenguinsSlid");
 					break;
 				}
 				if (P.Mood == EMood::Walks)
