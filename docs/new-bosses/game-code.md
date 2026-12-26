@@ -49,7 +49,7 @@ These come by themselves once the map tricks are in. Without them, the bosses fi
 | Cuckoo Klaus | Ski | An avalanche stops his clock for 8 seconds |
 | Planet Gouda | Moon | Floats when gravity stops, and takes one and a half times the damage. King Kelvin flies around her |
 
-**Not in yet:** Brenda's flapping doesn't flatten the corn, because the corn has no way to be told so yet.
+**Brenda's flapping flattens the corn** where her wind blows. A map's trick hears about it through `FMapTrick::Flatten`.
 
 ## The models
 

@@ -34,6 +34,18 @@ Corn_CombineHurts,Corn,CombineHurts,45,%,5,0,100,0,Health the combine takes from
 Corn_BaleSeconds,Corn,BaleSeconds,5,s,1,1,20,0,How long surfers stay hay bales
 Corn_CarBale,Corn,CarBale,1.5,s,0.5,0.5,5,1,How long you are a hay bale
 Corn_CarHurts,Corn,CarHurts,8,None,1,0,50,0,Health that costs you
+Corn_Circles,Corn,Circles,1,switch,1,0,1,0,Crop circles bring the critics
+Corn_CircleLeast,Corn,CircleLeast,20,m,1,8,60,0,Smallest circle that counts
+Corn_CircleMost,Corn,CircleMost,50,m,1,20,90,0,Biggest circle that counts
+Corn_CircleStrict,Corn,CircleStrict,1,x,0.1,0.2,4,1,How strict the critics are
+Corn_CircleTakes,Corn,CircleTakes,25,surfers,1,0,60,0,Surfers they take for 10 out of 10
+Corn_CircleShare,Corn,CircleShare,12,%,1,0,100,0,Most of a wave they ever take
+Corn_CircleXp,Corn,CircleXp,4,XP,1,0,30,0,XP for each point
+Corn_ScoreSign,Corn,ScoreSign,1,switch,1,0,1,0,Board with the best circle of the round
+Corn_BrendaFlattens,Corn,BrendaFlattens,1,switch,1,0,1,0,Big Brenda's wings flatten the corn
+Corn_Animals,Corn,Animals,1,switch,1,0,1,0,Farm animals
+Corn_AnimalsMany,Corn,AnimalsMany,12,None,1,0,60,0,How many live around the car
+Corn_AnimalsShy,Corn,AnimalsShy,1,x,0.1,0.2,3,1,How shy they are
 Airport_BeltSpeed,Airport,BeltSpeed,5,m/s,1,0,15,0,How fast the belts run
 Airport_BackSeconds,Airport,BackSeconds,10,s,1,1,60,0,How long they run backward
 Airport_RestSeconds,Airport,RestSeconds,40,s,5,0,120,0,How long a button rests

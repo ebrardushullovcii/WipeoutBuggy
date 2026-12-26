@@ -48,6 +48,9 @@ The chest with legs and the nine hats, as planned in [more-surprises.md](more-su
 | Hard hat | Beat 20 surfers while they queue for the inspection | Yes, once the inspection's patch is in, see [small-surprises-code.md](small-surprises-code.md) |
 | Shower cap | Get spat out by the Plughole five times in one round | Yes |
 | King Kelvin's crown | Beat King Kelvin at the dam | Yes |
+| Tin foil hat | Get 8 points or more for a crop circle | Yes |
+| Hen's nest | Beat Big Brenda | Yes |
+| Hay bale | Let the combine bale 25 surfers in one round | Yes |
 
 A hat whose `Ready` is False in the table stays hidden in the garage. Since 26 December all nine can be won.
 
