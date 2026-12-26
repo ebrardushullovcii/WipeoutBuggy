@@ -9,6 +9,7 @@
 #include "MovingWater.h"
 #include "RoundGame.h"
 #include "ViewCull.h"
+#include "WaterShow.h"
 
 namespace SurprisesLookup
 {
@@ -91,6 +92,7 @@ void ASurprises::Draw(FPropArt& Art)
 	Small.Draw(*Round, Art);
 	Dustin.Draw(*Round, Art);
 	Hats.Draw(*Round, Art);
+	AWaterShow::DrawWith(Round, Art);
 }
 
 // ---------------------------------------------------------------- what the rest of the game asks

@@ -1,6 +1,6 @@
 # Water that rises and falls: how to put it into the game
 
-The storm tide covers the coast's beach in wave 11, and the flood fills Redwater in wave 9. Surfers swim, cars surf, ships and buckets float, and afterwards everything is as it was. The stories are in [the storm tide's README](../art/map-coast/pieces/storm-tide/README.md) and in [the drop's README](../art/map-redwater/pieces/the-drop/README.md).
+The storm tide covers the coast's beach in wave 21, and the flood fills Redwater in wave 17. Surfers swim, cars surf, ships and buckets float, and afterwards everything is as it was. The stories are in [the storm tide's README](../art/map-coast/pieces/storm-tide/README.md) and in [the drop's README](../art/map-redwater/pieces/the-drop/README.md).
 
 **This code has never been compiled.** It was written without Unreal at hand. See [what was checked](#what-was-checked) for what that means.
 
@@ -44,7 +44,7 @@ That also builds the map's level again. Until then the game runs, but the water 
 
 | | Storm tide | Redwater's flood |
 |---|---|---|
-| Wave | 11, in endless also 16, 21, 26 and so on | 9, in endless also 14, 19, 24 and so on |
+| Wave | 21, in endless also 31, 36, 41 and so on | 17, in endless also 31, 36, 41 and so on |
 | Height | 6 m | 4.7 m |
 | Starts after the last wave ended | 2 s | 3 s |
 | Is up after | 14 s | 17 s |
@@ -89,9 +89,9 @@ F1, page **Moving water**.
 - **Redwater has no water:** its sea uses `/Game/Art/Water/Sea`, the same as the coast.
 - **The ground reaches below the sheet in Redwater:** the lowest ground is 6.9 m deep, the water rests at 7 m.
 
-## For the shows that come later
+## For the shows
 
-The cheese moon, the waves with surfers, the race boats, the drop on its tap, and the popcorn aren't part of this. They can hang on to the water:
+The cheese moon, the waves with surfers, the race boats, the drop on its tap, and the popcorn are in [water-shows.md](water-shows.md). They hang on to the water:
 
 | `AMovingWater::Get(World)->` | What it says |
 |---|---|

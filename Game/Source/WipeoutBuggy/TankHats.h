@@ -62,6 +62,8 @@ public:
 	static inline int32 Bumped = 0;
 	/** From the Safety Inspection: surfers beaten while they stood in its queue. */
 	static inline int32 Queued = 0;
+	/** From the storm tide: the most points the Big Cheese has given in this round. */
+	static inline int32 Cheese = 0;
 
 	// ---- for the F1 menu
 	static inline bool bShow = true;

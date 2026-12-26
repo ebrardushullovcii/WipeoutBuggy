@@ -1,0 +1,15 @@
+# The storm tide on the coast and The Drop on Redwater, each with its show and without. In both cases the water itself comes.
+name: The shows in the water
+rounds: 10
+player: planner
+
+[Coast with the storm tide's show]
+map: Coast
+[Coast without it]
+map: Coast
+f1: Storm tide show / The show: the moon, the waves and Barry = off
+[Redwater with The Drop's show]
+map: Redwater
+[Redwater without it]
+map: Redwater
+f1: The Drop show / The show: the drop, the regatta and the signs = off
