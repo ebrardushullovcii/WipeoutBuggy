@@ -1645,7 +1645,7 @@ bool ARoundGame::HasAffordable() const
 void ARoundGame::GiveSticker(FName What, const FString& Called)
 {
 	// Rounds without a setup are tests, and somebody else's round pays nothing.
-	UProfile* Me = bSetup && !FRoundSave::Get().HasGuest() ? UProfile::Get(this) : nullptr;
+	UProfile* Me = bSetup && !FromMoment() ? UProfile::Get(this) : nullptr;
 	const int32 Points = Me ? Me->GiveSticker(What) : 0;
 	if (!Points) return;
 	News.Trick = Surfers->Clock(); News.TrickText = Called; News.TrickWorth = FString::Printf(TEXT("Your first one: +%d garage points"), Points);

@@ -1471,7 +1471,6 @@ namespace
 		RS.bOwnWaits = false;
 		RS.bUnsaved = false;
 		RS.Guest.Reset();
-		RS.GuestSerial = -1;
 		RS.File = FSafeFile(TEXT("Round"), false);
 	}
 
@@ -1500,6 +1499,76 @@ namespace
 		}
 		ResetRoundSaveSingleton();
 		return R;
+	}
+
+	// F1 restarts the existing setup. A new serial must not turn a report into
+	// a paying defense, or let its next checkpoint replace the player's own.
+	enum class EReportExit { Clear, Lose, Leave };
+	static void CheckReportRestart(EReportExit Exit)
+	{
+		const std::string Dir = TempDir("report_restart");
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(Dir, P);
+		if (!R || !P) { Expect(false, "opened Coast"); return; }
+		ARoundController* PC = Cast<ARoundController>(R->GetWorld()->GetFirstPlayerController());
+		PC->Menus = MakeShared<SMenuScreens>();
+		PC->Menus->Construct(SMenuScreens::FArguments(), PC);
+		SMenuScreens* Menu = PC->Menu();
+		Menu->Round = R;
+		FRoundSave& Saved = FRoundSave::Get();
+		FRoundSave::Example(*R);
+		Menu->SaveAndLeave();
+		Saved.Finish();
+		const std::string Before = ReadRaw(Dir + "/Round.json");
+		const int32 Paid = P->Payouts(), Bank = P->Points(), Stars = P->StarsOn("Coast");
+		Expect(!Before.empty() && Saved.Has(*P) && Saved.Worth(*P) > 0, "a payable defense is waiting");
+
+		// A different defense, in the middle of a wave, as opened by F1 > Problems.
+		R->Mood = 0;
+		R->StartWave();
+		R->Xp = 123;
+		const TSharedRef<FJsonObject> Report = FRoundSave::Snap(*R, *P);
+		FString Why;
+		if (!FMoments::Start(*R, Report, Why)) { Expect(false, "loaded report"); return; }
+		Menu->Open(EMenu::None);
+		Expect(R->FromMoment() && Saved.HasGuest() && R->Xp == 123, "practice uses the report");
+		const int32 Was = R->Serial;
+		R->Restart(); // F1 > Round > Start the round over
+		Expect(R->Serial != Was && R->FromMoment() && Saved.HasGuest(), "restart keeps the practice setup");
+		R->StartWave();
+		R->News.TricksLanded = 10;
+		R->News.DropsTaken = 5000;
+		const float Drops = P->Challenge("CaptainCrumbs");
+		FTankHats Hats;
+		Hats.Reset();
+		Hats.Advance(*R);
+		Menu->Watch(.01f);
+		Expect(!FTankHats::Owns("IceCreamCone") && P->Challenge("CaptainCrumbs") == Drops, "report cannot win hats or drivers");
+		if (Exit == EReportExit::Lose)
+		{
+			R->Lose(false);
+			Menu->Watch(.01f);
+			Expect(R->GetPhase() == ERoundPhase::Lost, "lost in practice");
+		}
+		else
+		{
+			R->SkipQueue();
+			RoundClock::SendHome(*R->Surfers);
+			R->CheckEnd();
+			Expect(R->GetPhase() == ERoundPhase::Ready && R->Wave() == 1, "cleared the first practice wave");
+			if (Exit == EReportExit::Leave)
+			{
+				Menu->LeaveRound();
+				Menu->Open(EMenu::Title);
+				Expect(Menu->Current() == EMenu::Title, "left practice for the menu");
+			}
+			Menu->Watch(.01f);
+		}
+		Saved.Finish();
+		Expect(Saved.Has(*P) && ReadRaw(Dir + "/Round.json") == Before, "waiting defense unchanged byte for byte");
+		Expect(P->Payouts() == Paid && P->Points() == Bank && P->StarsOn("Coast") == Stars, "practice paid nothing");
+		Menu->Continue();
+		Expect(!R->FromMoment() && !Saved.HasGuest() && Saved.IsOf(*R) && R->Xp == 777, "Continue returns to the player's own setup");
 	}
 
 	// The same arrival that follows "Defend Redwater", on the Coast level available in the harness.
@@ -3204,6 +3273,9 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "roundsave_roundtrip", true, TestRoundSaveRoundtrip },
 		{ "roundsave_chest_sites", true, TestChestSitesSurviveContinue },
 		{ "race_report", true, TestRaceReport },
+		{ "report_restart_clear", true, [](const std::string&) { CheckReportRestart(EReportExit::Clear); } },
+		{ "report_restart_loss", true, [](const std::string&) { CheckReportRestart(EReportExit::Lose); } },
+		{ "report_restart_leave", true, [](const std::string&) { CheckReportRestart(EReportExit::Leave); } },
 		{ "roundsave_ask_before_onward", true, TestAskBeforeReplacingDefense },
 		{ "roundsave_warmup_warnings", true, TestWarmUpWarnings },
 		{ "roundsave_endless_early_gift", true, [](const std::string& Root) { CheckEndlessUnlocks(Root, "Easy", 1, 1); } },
