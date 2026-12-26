@@ -144,7 +144,7 @@ namespace EnginePicture
 			}).EveryCar();
 
 		P.Choice(TEXT("Who skips hidden things"), "EngAskHidden",
-			[] { return TArray<FString>{ TEXT("Ask the card and wait (as before)"), TEXT("Card alone"), TEXT("Card alone, threads in step (normal)") }; },
+			[] { return TArray<FString>{ TEXT("Ask the card and wait (normal)"), TEXT("Card alone"), TEXT("Card alone, threads in step (faster, big things may vanish)") }; },
 			[] { return GetIntVar(TEXT("r.AllowOcclusionQueries"), 1) != 0 ? 0 : GetIntVar(TEXT("r.GTSyncType"), 0) == 1 ? 2 : 1; },
 			[](int32 ChoiceIdx)
 			{
