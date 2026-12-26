@@ -1,4 +1,4 @@
-// The corn field: standing corn on 78% of the map, lanes wherever you drive, surfers who take your lanes, and in wave 9 the combine. The numbers come from art/map-corn.
+// The corn field: standing corn on 78% of the map, lanes wherever you drive, surfers who take your lanes, and in wave 17 the combine. The numbers come from art/map-corn.
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -63,7 +63,7 @@ public:
 		Animals.Clear();
 		bRig = false; Rest = Raised = 0.f; Path.Reset(); // starting over in the middle of a harvest never ends the event
 	}
-	virtual void NewWave(int32 Wave) override { Field.NewWave(Wave); WaveNow = Wave; Trail.RemoveAll([&](const FTrail& T) { return !T.bForever && T.Wave + Lanes.Waves <= Wave; }); }
+	virtual void NewWave(int32 Wave) override { Field.NewWave(Wave); Critics.NewWave(); WaveNow = Wave; Trail.RemoveAll([&](const FTrail& T) { return !T.bForever && T.Wave + Lanes.Waves <= Wave; }); }
 
 	virtual void Step(float Dt) override
 	{
@@ -79,13 +79,18 @@ public:
 			const bool bDown = C->GetState().GroundedWheels > 0;
 			if (bDown && !bLast && FVector2f::Distance(P, LastAt) > 40.f && FVector2f::Distance(P, LastAt) < 1500.f)
 			{
-				Field.Drive(LastAt, P, LaneWidth * 50.f);
+				// The lane already lies flat under the car. Check standing corn on
+				// its leading edge, before knocking down the next strip.
+				const float Half = LaneWidth * 50.f;
+				const FVector2f Ahead = P + (P - LastAt).GetSafeNormal() * (Half + FCornLanes::Cell * 50.f);
+				Critics.Drive(Round(), P, Field.Grows(P) && Field.IsStanding(Ahead), true);
+				Field.Drive(LastAt, P, Half);
 				Remember(LastAt, P, false);
 				LastAt = P;
 			}
 			else if (!bDown || bLast || FVector2f::Distance(P, LastAt) >= 1500.f) LastAt = P;
 			bLast = !bDown;
-			Critics.Drive(Round(), P, Field.Grows(P), bDown);
+			if (!bDown) Critics.Drive(Round(), P, false, false);
 		}
 		Critics.Step(Round(), Dt);
 		Animals.Step(Round(), Field, Dt);
@@ -258,7 +263,8 @@ private:
 			// Tied in, he and his bale have the same middle. Everybody else stands in theirs, up to the arms.
 			if (bHay && bTied) Art().Put("Hay_Bale", FTransform(Lies * FPropArt::Facing(0.f), S->Pos, FVector(S->Size)));
 			else if (bHay) Art().Put("Hay_Bale", FTransform(Lies * FQuat(FVector::RightVector, HALF_PI) * FPropArt::Facing(0.f), S->Pos + Lies.RotateVector(FVector(0, 0, 80.f * S->Size)), FVector(1.35f * S->Size)));
-			else if (!bTied) Put(EToyShape::Cylinder, S->Pos + FVector(0, 0, 80), FVector(170, 170, 150), Straw, FQuat(FRotator(90, S->Yaw, 0)));
+			else if (bTied) Put(EToyShape::Cylinder, S->Pos, FVector(96, 96, 110) * S->Size, Straw, Lies * FQuat(FVector::RightVector, HALF_PI));
+			else Put(EToyShape::Cylinder, S->Pos + FVector(0, 0, 80), FVector(170, 170, 150), Straw, FQuat(FRotator(90, S->Yaw, 0)));
 		}
 		const ABuggyPawn* C = bCarBale ? Buggy() : nullptr;
 		if (!C) return;
@@ -288,7 +294,7 @@ private:
 		Place(Body, FTransform(Q, P + Q.RotateVector(BodyAt)), bThere);
 		Place(Ramp, FTransform(Q * FQuat(Tail), P + Q.RotateVector(TailAt)), bThere);
 		if (!bThere && !bSoon) return;
-		if (Shows("Combine"))
+		if (Shows("Combine") && Shows("Combine_Wheel") && Shows("Combine_Leg"))
 		{
 			const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(Face.Y, Face.X)), Time = (float)FMath::Fmod(Now(), 400.);
 			Art().Put("Combine", FTransform(FPropArt::Facing(Yaw), P), "Combine_Drive", bThere ? Time : Time * .25f, &RigMemo);
@@ -324,7 +330,12 @@ private:
 		const FTransform At(FPropArt::Facing(FMath::RadiansToDegrees(FMath::Atan2(Look.Y, Look.X))), OnGround(Z->At));
 		if (Shows("Farm_Board")) Art().Put("Farm_Board", At);
 		else Put(EToyShape::Cube, At.TransformPosition(FVector(0, 0, 250)), FVector(600, 25, 330), Gold, At.GetRotation());
-		if (const int32 Best = Critics.BestToday(); Best && Shows("Critics_Card_1")) Art().Put(FName(*FString::Printf(TEXT("Critics_Card_%d"), Best)), FTransform(FQuat::Identity, FVector(155, 14, 300), FVector(.72f)) * At);
+		const int32 Best = Critics.BestToday();
+		if (!Best) return;
+		const FName Card = FCornCritics::CardName(Best);
+		if (Shows(Card)) Art().Put(Card, FTransform(FQuat::Identity, FVector(155, 14, 300), FVector(.72f)) * At);
+		else for (int32 i = 0; i < Best; ++i)
+			Put(EToyShape::Cube, At.TransformPosition(FVector(75 + i % 5 * 36, 22, 330 - i / 5 * 90)), FVector(14, 12, 65), Dark, At.GetRotation());
 	}
 
 	/** Which way everybody takes from the flat patches. */

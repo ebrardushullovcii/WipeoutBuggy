@@ -28,20 +28,26 @@ namespace CriticFacts
 void FCornCritics::Drive(ARoundGame& Game, const FVector2f& Where, bool bCorn, bool bDown)
 {
 	using namespace CriticFacts;
-	if (!On.On() || bHere || Seen == Game.Wave() || !bDown) { Finder.Clear(); return; }
+	if (Game.GetPhase() != ERoundPhase::Fighting || !On.On() || bHere || Seen == Game.Wave() || !bDown) { Finder.Clear(); return; }
 	Finder.Least = Least; Finder.Most = Most; Finder.Strict = Strict;
 	FCropLoop New;
 	if (!Finder.Drive(Where.X / 100.f, Where.Y / 100.f, bCorn, New)) return;
 	// Around Big Brenda it's her own trick: they try to take her.
 	for (const FSurfer* S : Game.Crowd()->Gather(FVector2f(New.X, New.Y) * 100.f, New.Radius * 100.f)) if (S->Info->bBoss) return;
 	Seen = Game.Wave();
+	// A wave can finish and be saved while the critics are still flying in.
+	// Drop the stars once, when the circle closes, before that checkpoint.
+	Best = FMath::Max(Best, New.Score);
+	Paid = FMath::RoundToInt(Xp * New.Score);
+	SmallNew::Pay(Game, Paid);
+	FTankHats::Best("CircleScore", New.Score);
 	Come(Game, MoveTemp(New));
 }
 
 void FCornCritics::Call(ARoundGame& Game, int32 Score)
 {
 	const ABuggyPawn* Car = Game.Car();
-	if (!Car) return;
+	if (!Car || (bHere && !bCalled)) return;
 	Stop(Game);
 	FCropLoop New;
 	New.X = Car->GetActorLocation().X / 100.f; New.Y = Car->GetActorLocation().Y / 100.f; New.Radius = 17.f; New.Score = FMath::Clamp(Score, 1, 10);
@@ -63,7 +69,6 @@ void FCornCritics::Come(ARoundGame& Game, FCropLoop&& What)
 	// The enthusiast likes everything a little more, and the strict one likes nothing. A ten is a ten for all of them.
 	const int32 S = Loop.Score;
 	Marks[0] = S; Marks[1] = FMath::Min(S + 1, 10); Marks[2] = S == 10 ? 10 : FMath::Max(S - 1, 1);
-	Best = FMath::Max(Best, S);
 	MapSaucer.Hide(Game);
 	Game.Noise("CowUfo", Middle + FVector(0, 0, 1500));
 }
@@ -82,7 +87,14 @@ void FCornCritics::Pick(ARoundGame& Game)
 	Many = FMath::Min(Many, FMath::FloorToInt(Game.SurfersInWave() * TakesShare / 100.f));
 	const FVector2f Flat(Middle.X, Middle.Y);
 	TArray<FSurfer*> List = Game.Crowd()->Gather(Flat, Loop.Radius * 100.f);
-	List.RemoveAll([](const FSurfer* S) { return !SmallTools::IsNormal(*S) || !SmallTools::IsFree(*S); });
+	List.RemoveAll([](const FSurfer* S)
+	{
+		// IsNormal also lets through ground specials such as the breaker and carrier.
+		// Only Kind=Basic in enemies.csv can go with the critics.
+		static const FName Basic("Surfer"), Noodles("SurferNoodles"), Kitchen("SurferKitchen");
+		const FName Name = S->Info->Name;
+		return (Name != Basic && Name != Noodles && Name != Kitchen) || !SmallTools::IsNormal(*S) || !SmallTools::IsFree(*S);
+	});
 	List.Sort([&](const FSurfer& A, const FSurfer& B) { return FVector2f::DistSquared(A.Flat(), Flat) < FVector2f::DistSquared(B.Flat(), Flat); });
 	if (List.Num() > Many) List.SetNum(FMath::Max(Many, 0));
 	for (int32 i = 0; i < List.Num(); ++i)
@@ -115,15 +127,13 @@ void FCornCritics::Step(ARoundGame& Game, float Dt)
 	{
 		bScored = true;
 		const int32 S = Loop.Score;
-		const float Pays = FMath::RoundToFloat(Xp * S);
 		static const TCHAR* Words[] = { TEXT("Is that a potato?"), TEXT("They've seen eggs rounder than this"), TEXT("Sigh."), TEXT("Brave. Not round, but brave"), TEXT("They'd hang it in the hallway"), TEXT("Quite round, for a car"), TEXT("Bold strokes!"), TEXT("They're taking notes"), TEXT("One of them is crying"), TEXT("A MASTERPIECE!") };
-		SmallTools::Shout(Game, *FString::Printf(TEXT("%d OUT OF 10"), S), FString::Printf(TEXT("%s +%d XP"), Words[S - 1], FMath::RoundToInt(Pays)));
-		SmallNew::Pay(Game, Pays);
-		if (!bCalled) FTankHats::Best("CircleScore", S);
+		const FString Line = bCalled ? FString(Words[S - 1]) : FString::Printf(TEXT("%s +%d XP"), Words[S - 1], Paid);
+		SmallTools::Shout(Game, *FString::Printf(TEXT("%d OUT OF 10"), S), Line);
 		// A bad circle counts as well, but they sigh.
 		Game.Noise(S >= 5 ? "TsunamiCheer" : "PianoBreath", At);
 		if (S >= 8) Game.Fx()->Burst(At, 50, 1.6f, Lamp, Beam, 1.5f);
-		Pick(Game);
+		if (!bCalled && Game.GetPhase() == ERoundPhase::Fighting && Game.Wave() == Seen) Pick(Game);
 	}
 	ACrowd& Crowd = *Game.Crowd();
 	for (int32 i = Guests.Num() - 1; i >= 0; --i)
@@ -155,6 +165,13 @@ void FCornCritics::Stop(ARoundGame& Game)
 	Finder.Clear();
 }
 
+FName FCornCritics::CardName(int32 Score)
+{
+	static const FName Names[] = { "Critics_Card_1", "Critics_Card_2", "Critics_Card_3", "Critics_Card_4", "Critics_Card_5",
+		"Critics_Card_6", "Critics_Card_7", "Critics_Card_8", "Critics_Card_9", "Critics_Card_10" };
+	return Names[FMath::Clamp(Score, 1, 10) - 1];
+}
+
 void FCornCritics::Draw(ARoundGame& Game, FPropArt& Art, bool bReal, TFunctionRef<void(const FVector&, const FVector&, const FLinearColor&, bool)> Plain)
 {
 	using namespace CriticFacts;
@@ -179,10 +196,12 @@ void FCornCritics::Draw(ARoundGame& Game, FPropArt& Art, bool bReal, TFunctionRe
 			const float Out = Smooth((Shown - (i == 0 ? .05f : i == 1 ? .85f : 1.5f)) / .2f);
 			if (Out <= .01f) continue;
 			// B sits in the middle and says the score itself.
-			const FName Piece(*FString::Printf(TEXT("Critics_Card_%d"), Marks[i == 1 ? 0 : i == 0 ? 1 : 2]));
+			const int32 Score = Marks[i == 1 ? 0 : i == 0 ? 1 : 2];
+			const FName Piece = CardName(Score);
 			FTransform T = Art.Spot("Critics", Spots[i], Clip, Time);
 			T.SetScale3D(FVector(Out));
-			Art.Put(Piece, T * Here, NAME_None, 0.f, &CardMemo[i]);
+			if (Art.IsHere(Piece)) Art.Put(Piece, T * Here, NAME_None, 0.f, &CardMemo[i]);
+			else Plain((T * Here).GetLocation(), FVector(120, 30, 100 + 10 * Score) * Out, Card, false);
 		}
 		return;
 	}
@@ -191,16 +210,51 @@ void FCornCritics::Draw(ARoundGame& Game, FPropArt& Art, bool bReal, TFunctionRe
 	{
 		const FVector Seat = Here.TransformPosition(FVector((i - 1) * 360., 520., 330.));
 		Plain(Seat, FVector(230, 230, 300), Beam, true);
-		if (bUp && Shown > (i == 0 ? .2f : i == 1 ? 1.f : 1.6f)) Plain(Seat + FVector(0, 0, 300), FVector(40, 40, 200) + FVector(150) * (Marks[i] / 10.f), Card, false);
+		if (bUp && Shown > (i == 0 ? .2f : i == 1 ? 1.f : 1.6f)) Plain(Seat + FVector(0, 0, 300), FVector(40, 40, 200) + FVector(150) * (Marks[i == 1 ? 0 : i == 0 ? 1 : 2] / 10.f), Card, false);
 	}
 }
 
 // ---------------------------------------------------------------- the map's own saucer
 
+struct FMapSaucer::FHidden
+{
+	TWeakObjectPtr<UWorld> World;
+	TArray<TWeakObjectPtr<UStaticMeshComponent>> Hidden;
+	TWeakObjectPtr<UInstancedStaticMeshComponent> BeamedIn;
+	int32 Beamed = INDEX_NONE;
+	FTransform BeamedWas;
+	void Hide(const ARoundGame& Game);
+	void Show();
+};
+
 void FMapSaucer::Hide(const ARoundGame& Game)
 {
 	Show();
 	if (Game.MapName() != "Corn") return;
+	// Return to Sender and the critics can overlap. Only the last one to leave
+	// should bring the map's saucer, beam and cow back.
+	static TArray<TWeakPtr<FHidden>> Visits;
+	Visits.RemoveAll([](const TWeakPtr<FHidden>& V) { return !V.IsValid(); });
+	for (const TWeakPtr<FHidden>& V : Visits)
+		if (TSharedPtr<FHidden> Existing = V.Pin(); Existing && Existing->World.Get() == Game.GetWorld())
+		{
+			State = Existing;
+			return;
+		}
+	State = MakeShared<FHidden>();
+	Visits.Add(State.ToWeakPtr());
+	State->World = Game.GetWorld();
+	State->Hide(Game);
+}
+
+void FMapSaucer::Show()
+{
+	if (State && State.IsUnique()) State->Show();
+	State.Reset();
+}
+
+void FMapSaucer::FHidden::Hide(const ARoundGame& Game)
+{
 	UInstancedStaticMeshComponent* Herd = nullptr;
 	FVector Saucer = FVector::ZeroVector;
 	bool bSaucer = false;
@@ -238,7 +292,7 @@ void FMapSaucer::Hide(const ARoundGame& Game)
 	Herd->UpdateInstanceTransform(Beamed, Gone, true, FInstancePool::bRebuild, true);
 }
 
-void FMapSaucer::Show()
+void FMapSaucer::FHidden::Show()
 {
 	for (const TWeakObjectPtr<UStaticMeshComponent>& C : Hidden) if (C.IsValid()) C->SetVisibility(true);
 	Hidden.Reset();

@@ -60,6 +60,8 @@ void FCornAnimals::Step(const ARoundGame& Game, const FCornField& Field, float D
 	using namespace AnimalFacts;
 	const ABuggyPawn* Car = Game.Car();
 	if (!On.On() || !Car) { All.Reset(); return; }
+	const int32 Want = FMath::Max(0, FMath::RoundToInt(Many));
+	if (All.Num() > Want) All.SetNum(Want);
 	const FVector Eye = Car->GetActorLocation(), Vel = Car->GetVelocity();
 	for (int32 i = All.Num() - 1; i >= 0; --i)
 	{
@@ -101,7 +103,7 @@ void FCornAnimals::Step(const ARoundGame& Game, const FCornField& Field, float D
 	}
 	// One new one now and then, far ahead, where nobody sees it come.
 	Wait -= Dt;
-	if (Wait > 0.f || All.Num() >= FMath::RoundToInt(Many)) return;
+	if (Wait > 0.f || All.Num() >= Want) return;
 	Wait = .25f;
 	FVector2f Look(Vel.X, Vel.Y), P;
 	if (Look.SizeSquared() < FMath::Square(300.f)) Look = FVector2f(1.f, 0.f).GetRotated(Dice.FRandRange(0.f, 360.f));
