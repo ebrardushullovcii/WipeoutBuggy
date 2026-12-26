@@ -90,10 +90,13 @@ It ends early when its wave is over. In a round that is picked up later, what it
 
 ### Airport
 
-- **Belts carry everybody to the tank.** Drive over a button and that belt runs backward for 10 seconds. Surfers sit down and ride back. Then the button rests for 40 seconds. Surfers off the road never fight a belt: if their way leads against it, they turn straight to the tank.
+- **Belts carry everybody to the tank.** Drive over a button and that belt runs backward for 10 seconds. Surfers sit down and ride back, and get up again just as it turns. Then the button rests for 40 seconds. Surfers off the road never fight a belt: if their way leads against it, they turn straight to the tank.
 - **Flight 9,** wave 11: a plane lands on the runway, stops across the road and stays. Surfers queue at it for a while, and suitcases fall out. With `ground-airport-flight9.bin.gz` from PR 168 surfers walk around it from then on. You can drive up on it from every side once its solid shape from PR 168 is imported (`Flight_9_Solid`, and `Flight_9_float` to look at). Until then it is made of plain slabs, and a car can get stuck on their open sides.
 
 - **Pigeons with neck pillows and moles on a coffee break,** five flocks of five and 14 hills. They only are there to look at: nobody bumps into them, and where you build they stay away. When the car comes within 20 m the pigeons fly up and land again nearby, and the moles duck. Beyond 170 m they neither move nor get drawn.
+- **The departure board is live:** which hall opens next, who comes out of it, where the big crowd is, and when a closed hall opens. FLIGHT 9: DELAYED 9 YEARS becomes LANDING one wave before the plane comes. Rows flip when they change. The writing is only there within 220 m and on the side the camera looks at, four pieces of text in all. Farther away you see the map's own board.
+- **Signs over the belts warn of the runway.** Belts C and D cross it, so one hangs on two balloons on each side of it. They say that the plane is late, then that it's on its way, and blink red while it lands. Cars drive through underneath.
+- **Nobody builds on the runway,** because a plane needs it. None of the 35 marked squares lie there.
 - **Three hats for the tank:** the captain's cap for 12 burst suitcases of Flight 9, the windsock for 40 startled pigeons, and the control tower for 150 surfers sent back on the belts. Each surfer counts once in a round.
 
 ### Moon
@@ -125,6 +128,7 @@ It ends early when its wave is over. In a round that is picked up later, what it
 | `Belt` | On road `Road`, from `FromM` to `ToM` metres after its start |
 | `BeltButton` | Belongs to the belt with the same `Label` |
 | `Runway`, `PlaneStop` | Where the plane lands and where it stops |
+| `Board` | The middle of the departure board |
 | `Pigeons`, `MoleHill` | Where a flock walks about, as wide as `Width`, and where a mole looks out |
 | `Slope` | From the crack at the top to the foot, with its width |
 | `Ice` | The rink, along its middle |
@@ -153,7 +157,5 @@ It ends early when its wave is over. In a round that is picked up later, what it
 ## Not built yet
 
 - The UFO's judges and crop circles, and the farm's signs
-- The airport's departure board, and a real clip for sitting. They stand still in their idle pose for now
 - Surfers who sit in chairlifts
-- A rule that nobody builds on the runway
 - Real models for the cube, the combine, the plane and the snowman's head. They're made of plain shapes

@@ -58,6 +58,8 @@ public:
 	static float Carry(FVector& At, const FWalkGrid& Grid, float Dt);
 	/** Metres the camera goes farther back on a long flight. */
 	static float BackFor() { return Live ? Live->Back() : 0.f; }
+	/** Why nobody may build here, short and ready for the screen, or null. */
+	static const TCHAR* NoBuildFor(const FVector2f& At) { return Live ? Live->NoBuild(At) : nullptr; }
 	/** Degrees the picture leans for a camera that looks this way. */
 	static float RollFor(const FVector& Look) { return Live ? Live->Roll(Look) : RaceLeans * float(Look.GetSafeNormal2D().X); }
 	/** Degrees the picture leans in a race through a leaning ship, see RaceLean.h. A race has no map trick. */
@@ -89,6 +91,7 @@ public:
 	virtual FVector2f Slide(const FVector2f& At, float Dt) { return FVector2f::ZeroVector; }
 	virtual float Roll(const FVector& Look) { return 0.f; }
 	virtual float Back() const { return 0.f; }
+	virtual const TCHAR* NoBuild(const FVector2f& At) const { return nullptr; }
 	/** What the minimap shows below everybody else. */
 	virtual void Lines(TArray<FMapLine>& Out) {}
 

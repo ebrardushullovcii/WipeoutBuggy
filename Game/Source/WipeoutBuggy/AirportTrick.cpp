@@ -1,5 +1,6 @@
 // The airport: six belts that carry everybody along, red buttons that turn them around, and in wave 11 Flight 9 lands. The numbers and places come from art/map-airport.
 #include "AirportAnimals.h"
+#include "AirportBoard.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -15,6 +16,7 @@
 #include "MapTrick.h"
 #include "Misc/Paths.h"
 #include "RoundGame.h"
+#include "SmallSurprises.h"
 #include "TankHats.h"
 #include "TunePanel.h"
 
@@ -38,6 +40,10 @@ public:
 	void TurnAll() { for (FBelt& B : Belts) Press(B); }
 	/** By hand: the pigeons fly up and the moles duck. */
 	void Startle() { Animals.Startle(); }
+	/** By hand: every row of the departure board flips once. */
+	void FlipBoard() { Board.Flip(); }
+	/** F1, the airport's page. */
+	static inline bool bRealSeats = true, bKeepRunway = true;
 	void TakeAway() { bStands = false; Showing = 0.f; Bags.Reset(); StopQueue(); UseGrid(false); }
 
 	virtual void Begin() override
@@ -56,6 +62,18 @@ public:
 		}
 		FindPlane();
 		if (Art().HasModel("Pigeon")) Animals.Begin(FName(Airport));
+		if (const FMapZone* Z = FMapTables::Zone(FName(Airport), "Board")) Board.Begin(Home, OnGround(Z->At));
+		// One sign a few metres before a belt reaches the runway, from both sides.
+		if (const FMapZone* Z = FMapTables::Zone(FName(Airport), "Runway")) for (const FBelt& B : Belts)
+		{
+			const FRoad& R = M.Roads[B.Road];
+			const auto IsOn = [Z, &R](float A) { const FVector2f D = R.At(A) - Z->At, Along = Z->Way(); return FMath::Abs(D.X * Along.Y - D.Y * Along.X) < Z->Width * .5f + 300.f && (D | Along) > 0.f && (D | Along) < Z->Length(); };
+			for (float A = B.From; A < B.Until; A += 1.f)
+			{
+				if (!IsOn(A) && IsOn(A + 1.f)) Signs.Add(OnGround(R.At(A)), R.Forward(A));
+				if (IsOn(A) && !IsOn(A + 1.f)) Signs.Add(OnGround(R.At(A + 1.f)), -R.Forward(A + 1.f));
+			}
+		}
 	}
 
 	virtual void NewRound() override
@@ -116,7 +134,7 @@ public:
 		// Against the belt they'd walk on the spot. So they sit down on it, like baggage. The strong ones don't.
 		if (Sits.On() && B.Flow < 0.f && Crowd().IsWalking(S) && !S.Info->bBoss && S.Info->PushTaken > .5f && Now() >= S.StopUntil - .1)
 		{
-			S.StopUntil = Now() + .12; S.StopClip = ESurferClip::Idle;
+			S.StopUntil = Now() + .12; S.StopClip = SeatFor(S, B);
 			// For the control tower on the tank's head: everybody counts once.
 			bool bBefore = false;
 			SentBack.Add(S.Id, &bBefore);
@@ -223,6 +241,15 @@ public:
 		if (T >= Rolls) Arrived(true);
 	}
 
+	virtual const TCHAR* NoBuild(const FVector2f& At) const override
+	{
+		const FMapZone* Z = bKeepRunway ? FMapTables::Zone(FName(AirportTrick::Airport), "Runway") : nullptr;
+		if (!Z) return nullptr;
+		const FVector2f D = At - Z->At, Along = Z->Way();
+		// A tower's base is 8 m wide, so its middle stays 4 m farther out.
+		return FMath::Abs(D.X * Along.Y - D.Y * Along.X) < Z->Width * .5f + 400.f && (D | Along) > -400.f && (D | Along) < Z->Length() + 400.f ? TEXT("Keep the runway free, a plane is late") : nullptr;
+	}
+
 	virtual void EventEnds() override { if (Showing > 0.f && !bStands) Arrived(false); StopQueue(); }
 	virtual void EventPast() override { if (FindStop()) Arrived(false); }
 
@@ -275,6 +302,14 @@ public:
 		else for (const FBag& B : Bags) Put(EToyShape::Cube, B.At + FVector(0, 0, 60), FVector(210, 80, 140), Leather[B.Tint], FQuat(FRotator(B.bDown ? 0.f : B.Turn, B.Turn, 0)));
 
 		if (Shows("Pigeon")) Animals.Draw(Art());
+
+		if (const APlayerCameraManager* Eyes = UGameplayStatics::GetPlayerCameraManager(&Round(), 0))
+		{
+			const FAirportBoard::EFlight Flight = bStands ? FAirportBoard::EFlight::Landed : Showing > 0.f || Home->Clock.Stage == EMapEvent::Soon ? FAirportBoard::EFlight::Landing : FAirportBoard::EFlight::Delayed;
+			// A plate that flips gets lower and a little lighter for a moment.
+			Board.Draw(Round(), Eyes->GetCameraLocation(), Flight, [this](const FVector& At, const FVector& Size, float Flips) { Put(EToyShape::Cube, At, FVector(Size.X, Size.Y, Size.Z * (1.f - .35f * Flips)), FMath::Lerp(FLinearColor(.024f, .029f, .047f), FLinearColor(.09f, .10f, .14f), Flips), FQuat::Identity, 0.f, false); });
+			Signs.Draw(Home, Now(), Eyes->GetCameraLocation(), Flight, Showing > 0.f && !bStands, [this](int32 Shape, const FVector& At, const FVector& Size, const FLinearColor& Color, const FQuat& Turn, float Glow) { Put(Shape == 1 ? EToyShape::Sphere : Shape == 2 ? EToyShape::Cylinder : EToyShape::Cube, At, Size, Color, Turn, Glow, false); });
+		}
 
 		if (Home->Clock.Stage == EMapEvent::Soon && !bStands) if (const FMapZone* Z = FMapTables::Zone(FName(Airport), "Runway"))
 		{
@@ -343,6 +378,20 @@ private:
 		B.RestUntil = B.BackUntil + AirportTrick::Rest;
 		Round().Noise("BumperDing", OnGround(B.Button));
 		Round().Fx()->Ring(OnGround(B.Button, 40.f), 900.f, AirportTrick::Red, .5f);
+	}
+
+	/** They sit down like somebody who has waited for nine years: every third one has brought something to eat. They're up again just when the belt turns, so sitting costs nobody a step. */
+	ESurferClip SeatFor(const FSurfer& S, const FBelt& B) const
+	{
+		if (!bRealSeats || !Crowd().Has(S, SmallCrowd::Sit) || !Crowd().Has(S, SmallCrowd::GetUp)) return ESurferClip::Idle;
+		constexpr float SitSeconds = 36.f / 30.f, UpSeconds = 34.f / 30.f;
+		// It takes the belt a quarter of a second to come to a halt, once its time is up.
+		const float Left = float(B.BackUntil - Now()) + .25f;
+		if (S.Clip == SmallCrowd::GetUp) return SmallCrowd::GetUp;
+		const bool bSits = S.Clip == SmallCrowd::Sit || S.Clip == SmallCrowd::Chew;
+		if (Left < UpSeconds) return bSits ? SmallCrowd::GetUp : ESurferClip::Idle;
+		if (S.Clip == SmallCrowd::Chew || (S.Clip == SmallCrowd::Sit && S.ClipTime >= SitSeconds && S.Id % 3 == 0 && Crowd().Has(S, SmallCrowd::Chew))) return SmallCrowd::Chew;
+		return bSits || Left > SitSeconds + UpSeconds ? SmallCrowd::Sit : ESurferClip::Idle;
 	}
 
 	// ---- the plane
@@ -491,6 +540,8 @@ private:
 	TArray<uint8> Squares;
 	TArray<FBag> Bags;
 	FAirportAnimals Animals;
+	FAirportBoard Board;
+	FRunwaySigns Signs;
 	TArray<UStaticMeshComponent*> Solid;
 	UStaticMeshComponent* Skin = nullptr;
 	UStaticMeshComponent* Model = nullptr;
@@ -515,6 +566,13 @@ static FTunePageMaker AirportPage(TEXT("Airport"), 6, [](FTunePage& P, UTunePane
 	P.Switch(TEXT("Pigeons and moles"), "AirportAnimals", [] { return FAirportAnimals::bOn; }, [](bool b) { FAirportAnimals::bOn = b; }).Starts(1);
 	P.Number(TEXT("How near they let the car come"), TEXT("m"), "AirportAnimalsShy", 1, 5, 60, 0, [] { return FAirportAnimals::Shy; }, [](double V) { FAirportAnimals::Shy = float(V); }).Starts(20);
 	P.Action(TEXT("Startle all pigeons and moles now"), AMapTricks::Do<FAirportTrick>(Me, [](FAirportTrick& T) { T.Startle(); }));
+	P.Switch(TEXT("They really sit down on a belt that runs backward"), "AirportSeats", [] { return FAirportTrick::bRealSeats; }, [](bool b) { FAirportTrick::bRealSeats = b; }).Starts(1);
+	P.Switch(TEXT("Nobody builds on the runway"), "AirportKeepRunway", [] { return FAirportTrick::bKeepRunway; }, [](bool b) { FAirportTrick::bKeepRunway = b; }).Starts(1);
+	P.Switch(TEXT("Departure board shows the next wave"), "AirportBoard", [] { return FAirportBoard::bOn; }, [](bool b) { FAirportBoard::bOn = b; }).Starts(1);
+	P.Number(TEXT("How far away its rows still change"), TEXT("m"), "AirportBoardSeen", 10, 50, 600, 0, [] { return FAirportBoard::Seen; }, [](double V) { FAirportBoard::Seen = float(V); }).Starts(220);
+	P.Switch(TEXT("Signs over the belts that warn of the runway"), "AirportRunwaySigns", [] { return FRunwaySigns::bOn; }, [](bool b) { FRunwaySigns::bOn = b; }).Starts(1);
+	P.Number(TEXT("How far away you see those signs"), TEXT("m"), "AirportRunwaySignsSeen", 10, 50, 500, 0, [] { return FRunwaySigns::Seen; }, [](double V) { FRunwaySigns::Seen = float(V); }).Starts(170);
+	P.Action(TEXT("Flip all rows of the board now"), AMapTricks::Do<FAirportTrick>(Me, [](FAirportTrick& T) { T.FlipBoard(); }));
 	FMapTables::Lines(P, "Airport", { TEXT("BeltSpeed"), TEXT("BackSeconds"), TEXT("RestSeconds"), TEXT("Sit"), TEXT("CarRides"), TEXT("CarShare"), TEXT("QueueSeconds"), TEXT("QueueFrom"), TEXT("Mood"), TEXT("Suitcases"), TEXT("PlaneHurts"), TEXT("PlaneHurtsCar") });
 	AMapTricks::WaveLines(P, TEXT("Airport"));
 }, [](UWorld* W) { return AMapTricks::IsOn(W, TEXT("Airport")); });
