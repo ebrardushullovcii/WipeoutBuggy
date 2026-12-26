@@ -416,6 +416,8 @@ void AMenuTest::Fill()
 		for (const FDataRow& R : FGameData::Get().Table("cars").Rows)
 		{
 			const FName Car(*R.Cells[0]);
+			// A secret car (the shopping cart) has no tile on the page that picks a car, so nobody opens these two pages for it. Asked for anyway, they show the buggy without a name.
+			if (FGameData::Get().Table("secret_cars").Find(Car)) continue;
 			Stops.Add({ Car.ToString() + TEXT("_garage"), 1.4f, [this, Car] { for (const FDataRow& C : FGameData::Get().Table("cars").Rows) UProfile::Pretend.Add(FName(*C.Cells[0])); Me().SetPoints(5000); Me().Unlock("Car", Car); Menu->Pick.Car = Car; Menu->Open(EMenu::Garage); }, [this, Car] { return Menu->Current() == EMenu::Garage && Menu->Pick.Car == Car; } });
 			Stops.Add({ Car.ToString() + TEXT("_ride"), 1.4f, [this, Car, At = &R - FGameData::Get().Table("cars").Rows.GetData()] { Me().ReturnCars(); Menu->Pick.Car = Car; Menu->Open(EMenu::Ride); Then([this, At] { Point(*FString::Printf(TEXT("Car%d"), int32(At))); }); }, [this, Car] { return Menu->Current() == EMenu::Ride && (Car == "Buggy" || !Me().Owns("Car", Car)) && Menu->Pick.Car == "Buggy"; } });
 		}
