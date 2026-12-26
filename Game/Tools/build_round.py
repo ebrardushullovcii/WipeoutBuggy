@@ -4,7 +4,7 @@ Every stage remembers what it imported last time (ArtCache/round.json) and only 
 """
 import csv, glob, shutil, struct, sys
 sys.path.insert(0, os.path.join(ROOT, 'Tools'))
-import lighten_models
+import lighten_models, sound_names
 
 ART = os.environ.get('WB_ART') or os.path.normpath(os.path.join(ROOT, '..', 'art'))
 DATA = os.path.join(ROOT, 'Content', 'Data')
@@ -467,10 +467,8 @@ def make_screens():
 
 def make_sounds():
     dest = '/Game/Art/Sound'; src = os.path.join(ART, 'sound'); rows = open(os.path.join(src, 'sounds.csv'), encoding='utf8').read()
-    # Only what the game plays: every sound named in the code, in all its versions.
-    used = set(); code = os.path.join(ROOT, 'Source', 'WipeoutBuggy')
-    # All of the code, because a list of files always misses the newest one. Only names that are sounds count further down.
-    for f in glob.glob(os.path.join(code, '*.*')): used |= set(re.findall(r'"([a-z]+(?:_[a-z0-9]+)+)"', open(f, encoding='utf8').read()))
+    # Only what the game plays, in all its versions. sound_names.py says how it finds them.
+    used = sound_names.wanted(rows, os.path.join(ROOT, 'Source', 'WipeoutBuggy'), os.path.join(ROOT, '..', 'data'))
     files = [f for f in glob.glob(src + '/effects/*.wav') + glob.glob(src + '/music/*.wav') if clean_file(f) in used or re.sub(r'_\d\d$', '', clean_file(f)) in used]
     todo = [f for f in files if changed(f'{dest}/{clean_file(f)}', f, 'sound 1')]
     import_files(todo, dest)
