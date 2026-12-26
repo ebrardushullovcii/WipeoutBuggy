@@ -20,7 +20,10 @@ void FCrowdClothes::Begin(FName Map, const TArray<FString>& Looks)
 FString FCrowdClothes::For(const FString& Name)
 {
 	if (!bOn || Ending.IsEmpty() || Known.Contains(Name + Ending)) return Name;
-	return FPackageName::DoesPackageExist(PackageOf(Name + Ending, 0)) ? Name + Ending : Name;
+	const FString Candidate = Name + Ending;
+	// Every baked set contains at least LODs 0 to 2. Never promote a partial set to the far pool.
+	for (int32 L = 0; L < 3; ++L) if (!FPackageName::DoesPackageExist(PackageOf(Candidate, L))) return Name;
+	return Candidate;
 }
 
 bool FCrowdClothes::IsClothes(const FString& Name)
@@ -38,7 +41,8 @@ bool FCrowdClothes::IsClothes(const FString& Name)
 void FCrowdClothes::Keep(UInstancedStaticMeshComponent* Group, const FString& Name, int32 Level)
 {
 	// Only on a map with clothes of its own is there anything to change.
-	if (Group && !Ending.IsEmpty()) Worn.Add({ Group, Name, Level });
+	if (Group && !Ending.IsEmpty() && !Known.Contains(Name + Ending) && FPackageName::DoesPackageExist(PackageOf(Name + Ending, 0)))
+		Worn.Add({ Group, Name, Level });
 }
 
 void FCrowdClothes::Set(bool bDress)
