@@ -175,11 +175,11 @@ public:
 			if (!bBack || !Shows("Lever_back_dial") || !Shows("Lever_back_arm")) return;
 			// The same once more on the back of the post, so it can be read from behind too.
 			const FVector Hub = ArmRest.GetLocation(), Post(Z->At.X, Z->At.Y, Hub.Z);
-			const FTransform Back(FQuat(FVector::UpVector, PI) * ArmRest.GetRotation(), Hub + (Post - Hub).GetSafeNormal2D() * BackWay, ArmRest.GetScale3D());
-			Art().Put("Lever_back_dial", Back);
-			Art().Put("Lever_back_arm", FTransform(FQuat(FVector::YAxisVector, FMath::DegreesToRadians(ArmShown))) * Back);
-			Art().Put("Lever_lamps", Back);
-			Art().Put(LampsLit[Is], Back, NAME_None, 0.f, nullptr, 1.f, Blinks);
+			const FTransform Rear(FQuat(FVector::UpVector, PI) * ArmRest.GetRotation(), Hub + (Post - Hub).GetSafeNormal2D() * BackWay, ArmRest.GetScale3D());
+			Art().Put("Lever_back_dial", Rear);
+			Art().Put("Lever_back_arm", FTransform(FQuat(FVector::YAxisVector, FMath::DegreesToRadians(ArmShown))) * Rear);
+			Art().Put("Lever_lamps", Rear);
+			Art().Put(LampsLit[Is], Rear, NAME_None, 0.f, nullptr, 1.f, Blinks);
 			return;
 		}
 		for (int32 i = 0; i < 3; ++i)
@@ -251,9 +251,9 @@ private:
 		if (!Shows("MoonCow")) return;
 		// Another way each time: a fixed turn, so nothing of the round's luck is used up for a cow.
 		const float Yaw = FRotator::NormalizeAxis(CowTurn * 137.5f + 20.f), Along = (Share - .5f) * 2.f;
-		const FVector Way = FRotator(0.f, Yaw, 0.f).Vector(), Side = FRotator(0.f, Yaw + 90.f, 0.f).Vector();
+		const FVector Ahead = FRotator(0.f, Yaw, 0.f).Vector(), Side = FRotator(0.f, Yaw + 90.f, 0.f).Vector();
 		// She passes beside the tank, not over it. On both sides she comes up from below the edge.
-		const FVector At = Way * (Along * CowWay) + Side * 9000.f + FVector(0, 0, CowHigh - 14000.f * Along * Along);
+		const FVector At = Ahead * (Along * CowWay) + Side * 9000.f + FVector(0, 0, CowHigh - 14000.f * Along * Along);
 		Art().Put("MoonCow", FTransform(FQuat(Side, FMath::DegreesToRadians(28.f * Along)) * FPropArt::Facing(Yaw), At, FVector(CowSize)), "Run", float(T), &CowMemo);
 	}
 
@@ -295,17 +295,17 @@ private:
 		if (!C || !Shows("Moon_popcorn")) return;
 		const FVector P = C->GetActorLocation();
 		const double Clock = Now();
-		const float Falls = CornFrom / CornFall, Lives = Falls + CornHop + CornRests;
+		const float Down = CornFrom / CornFall, Lives = Down + CornHop + CornRests;
 		while (Corn.Num() > CornMany) Corn.Pop();
 		while (Corn.Num() < CornMany) DropCorn(Corn.AddDefaulted_GetRef(), P, Clock - Lives * Corn.Num() / CornMany);
 		for (FCorn& K : Corn)
 		{
 			float T = float(Clock - K.Since);
 			if (T >= Lives || FVector::DistSquared2D(P, K.At) > FMath::Square((double)CornAway * 1.5)) { DropCorn(K, P, Clock); T = 0.f; }
-			const float Hops = FMath::Clamp((T - Falls) / CornHop, 0.f, 1.f);
-			const float Up = T < Falls ? CornFrom - CornFall * T : 500.f * Hops * (1.f - Hops);
+			const float Hops = FMath::Clamp((T - Down) / CornHop, 0.f, 1.f);
+			const float Up = T < Down ? CornFrom - CornFall * T : 500.f * Hops * (1.f - Hops);
 			// It turns until it lies still, and shrinks away in the last half second.
-			const float Turn = FMath::Min(T, Falls + CornHop) * K.Spin, Size = K.Size * FMath::Clamp((Lives - T) * 2.f, 0.f, 1.f);
+			const float Turn = FMath::Min(T, Down + CornHop) * K.Spin, Size = K.Size * FMath::Clamp((Lives - T) * 2.f, 0.f, 1.f);
 			if (Size > .01f) Art().Put("Moon_popcorn", FTransform(FRotator(Turn, K.Spin * 7.f, Turn * .6f), K.At + FVector(0, 0, Up + 45.f * K.Size), FVector(Size)));
 		}
 	}
@@ -378,8 +378,8 @@ private:
 	/** Another place around the car for this piece. A fixed row of places, so nothing of the round's luck is used up. */
 	void DropCorn(FCorn& K, const FVector& P, double Since)
 	{
-		const float Look = FMath::Frac(++CornTurn * .618034f), Way = CornTurn * 2.39996f;
-		const FVector2f To = FVector2f(P.X, P.Y) + FVector2f(FMath::Cos(Way), FMath::Sin(Way)) * MoonTrick::CornAway * FMath::Sqrt(.02f + .98f * FMath::Frac(CornTurn * .754878f));
+		const float Look = FMath::Frac(++CornTurn * .618034f), Turned = CornTurn * 2.39996f;
+		const FVector2f To = FVector2f(P.X, P.Y) + FVector2f(FMath::Cos(Turned), FMath::Sin(Turned)) * MoonTrick::CornAway * FMath::Sqrt(.02f + .98f * FMath::Frac(CornTurn * .754878f));
 		K.At = OnGround(To); K.Since = Since; K.Spin = 60.f + 120.f * Look; K.Size = .8f + .7f * Look;
 	}
 	FPropMemo CowMemo;
