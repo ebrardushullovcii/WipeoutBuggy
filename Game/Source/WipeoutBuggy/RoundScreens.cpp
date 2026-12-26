@@ -20,6 +20,7 @@
 #include "LootField.h"
 #include "LootScreen.h"
 #include "MapActors.h"
+#include "MapGate.h"
 #include "MaxAct.h"
 #include "Misc/PackageName.h"
 #include "Misc/ScopeExit.h"
@@ -742,7 +743,7 @@ void SRoundScreens::TrickButton(const FPainter& P) const
 void SRoundScreens::TrickCall(const FPainter& P) const
 {
 	// Trick call, by the boost bar it fills
-	const float T = Round->Crowd()->Clock() - Round->News.Trick, Stay = Round->News.TrickText == AFinds::CartWords ? 6.f : 1.6f;
+	const float T = Round->Crowd()->Clock() - Round->News.Trick, Stay = Round->News.TrickText == AFinds::CartWords ? 6.f : Round->News.TrickStays();
 	if (T < Stay)
 	{
 		float Angle; const float Sc = Slam(T / .32f, Angle);
@@ -848,6 +849,7 @@ void SRoundScreens::WeaponCorner(const FPainter& P) const
 	FLootScreen::Slots(P, *Round, W, H, Now);
 	Evolved(P);
 	Fixing(P);
+	RaceSign(P);
 }
 
 void SRoundScreens::Evolved(const FPainter& P) const
@@ -883,6 +885,25 @@ void SRoundScreens::Fixing(const FPainter& P) const
 		P.Text(FString::Printf(TEXT("%d s"), FMath::CeilToInt((1.f - Round->RepairProgress()) * Round->RepairSeconds())), R + FVector2f(610, 20), EFont::Black, 40, Cream, EAlign::Right);
 		P.Bar(R + FVector2f(30, 72), { 580, 34 }, Round->RepairProgress(), Mustard, 9, true);
 	}
+}
+
+void SRoundScreens::RaceSign(const FPainter& P) const
+{
+	const UMapGate* Gate = UMapGate::Get(Round->GetWorld());
+	const SMenuScreens* Menu = Owner->Menu();
+	if (!Gate || !Menu || Gate->Sign() < .01f || Round->RepairProgress() > 0.f) return;
+	const SMenuScreens::FRaceOffer O = Menu->OfferRace();
+	const FString Pc = FGameSettings::Label(SMenuScreens::RaceKey(false)), Con = FGameSettings::Label(SMenuScreens::RaceKey(true));
+	const FKeyName K{ *Pc, *Con };
+	const float KW = O.bOpen ? FPainter::KeyWidth(K, P.bPad) + 18.f : 0.f;
+	const float Wide = FMath::Max(KW + Measure(O.Title, Font(EFont::Sign, 38)).X, Measure(O.Line, Font(EFont::ExtraBold, 28)).X * 1.04f) + 60.f;
+	const FPainter Q = P.Faded(Gate->Sign());
+	const FVector2f A((W - Wide) * .5f, H - 64 - 124);
+	Q.Plate(O.bOpen ? EPlate::Teal : EPlate::Navy, A, { Wide, 124 });
+	if (O.bOpen) Q.Key(K, A + FVector2f(30, 17));
+	Q.Text(O.Title, A + FVector2f(30 + KW, 15), EFont::Sign, 38, Mustard);
+	Q.Text(O.Line, A + FVector2f(30, 74), EFont::ExtraBold, 28);
+	P.Layer = Q.Layer;
 }
 
 void SRoundScreens::ChestTags(const FPainter& P) const

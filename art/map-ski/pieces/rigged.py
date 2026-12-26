@@ -5,7 +5,7 @@ from pathlib import Path
 KIT = Path(__file__).resolve().parent; sys.path[:0] = [str(KIT), str(KIT.parents[1] / 'map-redwater/look')]
 import bpy
 from mathutils import Matrix, Vector as V
-from brush import Batch, at, rot
+from brush import Batch, at, rgb, rot
 import paint as shared
 
 

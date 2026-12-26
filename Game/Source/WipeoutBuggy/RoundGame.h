@@ -86,6 +86,11 @@ struct FRoundNews
 	double Began = -100;
 	double WaveStarted = -100, WaveCleared = -100, TankHit = -100, CarHit = -100, XpGained = -100, WeaponFired = -100, TowerHit = -100, Trick = -100, Ended = -100, TankLookChanged = -100;
 	FString TrickText, TrickWorth;
+	/** A call that takes longer to read, such as the critics' verdict: which one, by its Trick, and how many seconds it stays. */
+	double LongTrick = -1000;
+	float LongStays = 0.f;
+	float TrickStays() const { return LongTrick == Trick ? LongStays : 1.6f; }
+	bool IsLongTrickOn(double Now) const { return LongTrick == Trick && Now - Trick < LongStays; }
 	/** When a weapon last got its mini evolution, and which one. */
 	double Evolved = -100;
 	FName EvolvedWhat;

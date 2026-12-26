@@ -24,7 +24,8 @@ def fondue():
 
 
 def snowman():
-    b = Batch(); ball(b, (0, 0, 4.9), (6.1, 5.9, 5.4), 30, [SHADE, SHADE, SNOW, SNOW, SNOW, SNOW]); n = 26; b.tube([(4.7 * cos(tau * i / n), 4.6 * sin(tau * i / n), .7) for i in range(n + 2)], 1.15, 9, [RED, RED, CREAM], None, True, False); b.box((3.0, -5.3, -.6), (1.9, .7, 3.6), RED, turn(0, 8), .2); b.box((3.1, -5.35, -2.2), (1.95, .75, .7), CREAM, turn(0, 8), .1)
+    b = Batch(); ball(b, (0, 0, 4.9), (6.1, 5.9, 5.4), 30, SNOW); lo, hi = rgb(SHADE), rgb(SNOW); mixed = lambda z: lo + (hi - lo) * min(1, max(0, .35 + (z + .5) / 8))      # from the shade below into the light, without the brush's squares
+    b.c = [[mixed(b.v[q].z) for q in f] for f in b.f]; n = 26; b.tube([(4.7 * cos(tau * i / n), 4.6 * sin(tau * i / n), .7) for i in range(n + 2)], 1.15, 9, [RED, RED, CREAM], None, True, False); b.box((3.0, -5.3, -.6), (1.9, .7, 3.6), RED, turn(0, 8), .2); b.box((3.1, -5.35, -2.2), (1.95, .75, .7), CREAM, turn(0, 8), .1)
     b.lathe([(1.15, 0), (.95, 1.3), (.6, 3.2), (.08, 5.0)], 12, ORANGE, at(0, -5.5, 5.1) @ rot('X', 86) @ rot('Z', 12)); [ball(b, (s * 2.0, -5.05, 7.0), (.72, .45, .78), 12, BLACK) for s in (1, -1)]; [ball(b, (s * 2.0 + .2, -5.45, 7.3), .18, 7, 'ffffff') for s in (1, -1)]
     for i in range(-3, 4): x = i * .85; z = 2.35 + .16 * i * i; y = -5.85 * sqrt(max(0, 1 - (x / 6.1) ** 2 - ((z - 4.9) / 5.4) ** 2)); ball(b, (x, y, z), .36, 9, BLACK)
     h = Batch(); M = at(.7, .4, 9.5) @ turn(4, 10); h.lathe([(4.7, 0), (4.8, .3), (4.6, .55), (3.15, .7), (3.1, 1.9), (3.05, 4.4), (2.9, 4.7), (.02, 4.75)], 28, [NAVY, NAVY, NAVY, RED, NAVY, NAVY, NAVY], M); h.tube([(2.4, -2.2, 1.2), (3.2, -2.6, 2.8), (4.1, -2.5, 4.0)], [.12, .3, .06], 7, TEAL, M); ball(h, (-1.2, 0, 4.9), (2.2, 2.2, .6), 14, SNOW, M.to_3x3().to_4x4()) if 0 else None; return b, h
