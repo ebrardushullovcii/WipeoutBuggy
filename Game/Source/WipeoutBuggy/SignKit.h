@@ -41,6 +41,8 @@ namespace Sign
 	void PreloadFonts();
 	/** The fonts and the few pictures that every sign is made of. Once, before the first level shows. */
 	void PreloadBasics();
+	/** First UV after compression padding, for brushes that cut out part of the original. */
+	FVector2f PictureStart(const FString& Name);
 	FVector2f PictureSize(const FString& Name);
 	FVector2f Measure(const FString& Text, const FSlateFontInfo& Font);
 	FString Number(int32 N);

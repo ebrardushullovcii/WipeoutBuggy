@@ -3,7 +3,7 @@
 Reuses harness.py's cache hashing helpers so every input that can change a round
 (git commit, play binary, map .bin/.json, effective CSV tables/--data/rule edits,
 Game/Config/Default*.ini, harness/art/*.json, Game/Content/Data/*.json,
-HARNESS_FPS/FRAMES/SWITCHES/CHECKSUM, MIX_STEPS, MIX_CROWD, MIX_MAPS, MIX_HAS,
+HARNESS_FPS/FRAMES/SWITCHES/CHECKSUM, MIX_STEPS, MIX_CROWD, MIX_PAIRS, MIX_MAPS, MIX_HAS,
 and --garage) is captured in one fingerprint stored on the folder and on every row.
 """
 import hashlib, json, os, shutil, subprocess, time
@@ -108,6 +108,7 @@ def exact_fingerprint(h, tables, *, maps, steps, crowd, garage=0, data_dir=None,
             "maps": list(maps),
             "has": e.get("MIX_HAS", ""),
             "reroll": e.get("MIX_REROLL", "0") == "1",
+            "pairs": e.get("MIX_PAIRS", "0") == "1",
         },
         "tables": tables_digest(tables, data_dir, h.REPO, h),
         "config": _dir_digest(h.REPO / "Game" / "Config", "Default*.ini", h),

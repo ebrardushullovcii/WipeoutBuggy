@@ -537,7 +537,7 @@ Differences this small can be luck, so all we know is that they don't make a car
 
 - Prices, tiers and tower XP work exactly like on the first four towers.
 - After being fooled, a surfer can't fall for any decoy for 12 seconds.
-- Merging two towers costs 3,500 XP (`MergeXp`).
+- Merging two towers costs 3,500 XP (`MergeXp`) in endless mode.
 - The helicopter brings a wrecked car back once every four waves.
 
 ## On screen at once
