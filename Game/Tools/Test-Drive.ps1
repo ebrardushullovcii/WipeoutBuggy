@@ -20,9 +20,17 @@ if ($Video) {
   $raw = [IO.Path]::ChangeExtension($Video, 'raw.mp4')
   $a += '-RenderOffscreen', '-windowed', '-ResX=1920', '-ResY=1080', "-DriveVideo=$raw", "-FFmpeg=$FFmpeg"
 } elseif ($Shots) { $a += '-RenderOffscreen', '-windowed', '-ResX=1920', '-ResY=1080', "-DriveShots=$Shots" } else { $a += '-nullrhi' }
+if ($Tag.IndexOfAny([IO.Path]::GetInvalidFileNameChars()) -ge 0) { throw 'Tag must be a file name.' }
+$result = Join-Path $Game "Saved\DriveTests\$Tag.json"
+$air = Join-Path $Game "Saved\DriveTests\${Tag}_air.csv"
+foreach ($stale in $result, $air) {
+  if (Test-Path -LiteralPath $stale -PathType Leaf) { Remove-Item -LiteralPath $stale -Force }
+}
 $job = Start-Tool "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" $a "drive-$Tag"
-$job.Process.WaitForExit()
+Wait-Tool $job
+if (-not (Test-Path -LiteralPath $result -PathType Leaf)) { throw "Missing result $result. See $($job.Log)" }
 python -X utf8 (Join-Path $PSScriptRoot 'drive_report.py') $Tag
+if ($LASTEXITCODE) { throw "drive_report.py failed ($LASTEXITCODE)." }
 if ($Video) {
   $codec = Get-FilmCodec $FFmpeg 6M 12M
   & $FFmpeg -y -loglevel error -i $raw -i ([IO.Path]::ChangeExtension($raw, 'wav')) @codec -af loudnorm=I=-18 -ar 48000 -c:a aac -b:a 128k -movflags +faststart -shortest $Video

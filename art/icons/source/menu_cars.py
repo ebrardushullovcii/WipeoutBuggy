@@ -20,10 +20,16 @@ W, H = 1920, 1080
 # The free part of each page in pixels: left, right, top, and the line the wheels stand on.
 FREE = {'side': (480, 1440, 250, 940), 'photo': (40, 1180, 130, 690)}
 # The old side pictures: camera, target, lens. None: garage.py works them out from the car's size.
-SIDE = {'buggy': ((8.6, 0, 1.9), None, 60), 'motorcycle': ((-5.24, -.06, 1.32), (0, .03, .77), 58), 'monster-truck': ((12.4, 0, 2.2), (0, 0, 1.55), 60), 'snow-cat': ((-9.2, .1, 1.45), (0, .1, 1.25), 50)}
+SIDE = {'buggy': ((8.6, 0, 1.9), None, 60), 'motorcycle': ((-5.24, -.06, 1.32), (0, .03, .77), 58), 'monster-truck': ((12.4, 0, 2.2), (0, 0, 1.55), 60), **dict.fromkeys(('snow-cat', 'popcorn-harvester', 'runaway-piano', 'lost-luggage'), ((-9.2, .1, 1.45), (0, .1, 1.25), 50))}
 # The old photos: driver, pose, where the car stands, camera, target, lens. The last one is where the buggy waits: this far to the right and this far behind, and its turn.
 PHOTO = {'buggy': (None, {}, Matrix(), (4.7, -7.3, 2.55), None, 59, None), 'lawnmower': ('nana-nitro', dict(steer=-16, blades=20), Matrix(), (4.4, -8.4, 2.6), (-1.15, 0, 1.02), 48, (4.7, 4.4, 0)),
          'monster-truck': ('nana-nitro', dict(steer=-16, rear=5), Matrix(), (4.9, -9.6, 3.0), (-.95, 0, 1.40), 46, (4.9, 3.4, 0))}
+# These have their driver, pose and camera in five-more-cars/source/photos.py, motorcycle/source/render.py and garage.py. The buggy waits at this x of the picture, as far back as a metre is this many pixels, just far enough forward to stand on dry sand. TURN is its turn.
+FIVE = {'snow-cat': 'brrnard', 'popcorn-harvester': 'scaredy-crow', 'runaway-piano': 'bella-forte', 'lost-luggage': 'captain-jetlag', 'flying-saucer': 'auntie-gravity'}
+for n, who in FIVE.items(): PHOTO[n] = (who, {}, T((-1.5, -.9, 0)) @ RZ(math.degrees(.5)), (-3.65, -7.6, 2.0), (-.35, -.4, .95), 43, (1330, 145))
+PHOTO['motorcycle'] = (None, {}, T((-3.52, -1.32, 0)) @ RZ(math.degrees(.43)), (-4.82, -8.13, 2.17), (-1.90, -.65, .89), 45, (1340, 165))
+TURN = {'bumper-car': -16, 'swan-boat': -14, 'stretch-limo': -8, 'dragster': -12}
+STAGE = {**dict.fromkeys(FIVE, (1.72, -8.54, 1.28)), 'motorcycle': (1.5, -7.36, 1)}      # the photo's palms and islands, moved as in the older pictures
 # Where the lines from the garage's four signs end on the finished side pictures, in pixels: armor, engine, suspension and one tire. Set by hand, so look again when a car, its pose or the free part changes.
 POINTS = {'motorcycle': ((640, 545), (1065, 710), (822, 655), (1395, 860)),
           'monster-truck': ((580, 545), (1166, 490), (720, 585), (1365, 815)),
@@ -31,7 +37,11 @@ POINTS = {'motorcycle': ((640, 545), (1065, 710), (822, 655), (1395, 860)),
           'stretch-limo': ((806, 702), (1225, 765), (634, 788), (1335, 885)),
           'snow-cat': ((760, 650), (1200, 640), (700, 716), (1195, 840)),
           'buggy': ((600, 640), (1330, 600), (705, 690), (1345, 835)),
-          'lawnmower': ((600, 540), (1270, 628), (730, 636), (1330, 858))}
+          'lawnmower': ((600, 540), (1270, 628), (730, 636), (1330, 858)),
+          'swan-boat': ((640, 705), (1125, 690), (755, 850), (1290, 912)),
+          'popcorn-harvester': ((542, 600), (935, 682), (640, 798), (1112, 830)),
+          'lost-luggage': ((700, 580), (1290, 610), (655, 838), (1372, 872)),
+          'runaway-piano': ((820, 540), (1325, 670), (735, 752), (1384, 872))}
 
 
 def helpers(car, stop, args):
@@ -40,6 +50,10 @@ def helpers(car, stop, args):
     sys.argv = [me] + (['--'] if "index('--')" in s else []) + args; exec(compile(s[:s.index(stop)], me, 'exec'), G); sys.argv = av
     if 'S' not in G: beach(); G['S'] = bpy.context.scene; G['ACT'] = D.collections.new('Shot'); G['S'].collection.children.link(G['ACT'])
     return G
+
+
+def garage(car):
+    text = open(SRC + '/garage.py', encoding='utf8').read(); L = {'__file__': SRC + '/garage.py', '__name__': 'garage'}; av = sys.argv; sys.argv = ['garage.py', car, 'side']; exec(compile(text[:text.index('def shoot')], 'garage.py', 'exec'), L); sys.argv = av; return L['K']
 
 
 def beach(): bpy.ops.wm.open_mainfile(filepath=ART + '/hero-buggy/buggy.blend', load_ui=False)
@@ -54,14 +68,18 @@ def add(path, want=lambda n: True):
 def build(car, who, pose, M):
     """The beach with this car on it. Gives back what belongs to the car."""
     if car == 'buggy': beach(); return list(D.collections['HERO BUGGY'].all_objects)
-    if car == 'motorcycle': beach(); before = set(D.objects); add(ART + '/motorcycle/motorcycle.blend'); bpy.context.scene.frame_set(10)
-    elif car == 'snow-cat':
-        beach(); before = set(D.objects); made = add(ART + '/snow-cat/snow-cat.blend', lambda n: 'LOD' not in n); bpy.context.scene.frame_set(9)
+    if car == 'motorcycle': beach(); before = set(D.objects); add(ART + '/motorcycle/motorcycle.blend'); D.objects['Scorchfin_Lean'].matrix_world = M @ D.objects['Scorchfin_Lean'].matrix_world; bpy.context.scene.frame_set(10)
+    elif car in FIVE:
+        beach(); before = set(D.objects); made = add(ART + '/%s/%s.blend' % (car, car), lambda n: 'LOD' not in n); next(o for o in made if o.type == 'EMPTY' and not o.parent).matrix_world = M
         for o in made: o.hide_render = False
+        if who:
+            with D.libraries.load(ART + '/drivers/%s/%s.blend' % (who, who)) as (x, y): y.objects = x.objects; y.actions = [n for n in x.actions if n.endswith('Drive')]
+            for o in y.objects: bpy.context.scene.collection.objects.link(o); o.hide_render = False
+            rig = next(o for o in y.objects if o.type == 'ARMATURE'); rig.animation_data_create(); rig.animation_data.use_nla = False; rig.animation_data.action = y.actions[0]; rig.animation_data.action_slot = y.actions[0].slots[0]; rig.parent = next(o for o in made if o.name.startswith('Spot_Driver')); rig.location = (0, 0, 0)
+        bpy.context.scene.frame_set(9)
     elif car == 'monster-truck': G = helpers(car, 'import time\nexec(open(', ['side', '100', '8']); before = set(D.objects); G['truck'](M, who or 'nana-nitro', 10, **pose)
     else:
-        text = open(SRC + '/garage.py', encoding='utf8').read(); L = {'__file__': SRC + '/garage.py', '__name__': 'garage'}; av = sys.argv; sys.argv = ['garage.py', car, 'side']; exec(compile(text[:text.index('def shoot')], 'garage.py', 'exec'), L); sys.argv = av
-        K = L['K']; G = helpers(car, K['stop'], ['hero', '100', '8']); before = set(D.objects); G[K['make']](M, who, 10, **(pose or K['side']))
+        K = garage(car); G = helpers(car, K['stop'], ['hero', '100', '8']); before = set(D.objects); G[K['make']](M, who, 10, **(pose or K['side']))
     D.collections['HERO BUGGY'].hide_render = True
     return [o for o in D.objects if o not in before]
 
@@ -83,12 +101,14 @@ def seen(P, p, R, lens, wide=W, tall=H):
 
 
 def shoot(car):
+    if VIEW == 'photo' and car in TURN: who, pose, M, _, p, t, lens = garage(car)['hero'][:7]; PHOTO[car] = (who, pose, M, p, t, lens, (1330, 145 if car in ('dragster', 'stretch-limo') else 130))
     who, pose, M, p, t, lens, wait = PHOTO[car] if VIEW == 'photo' else (None, {}, Matrix(), *(SIDE.get(car) or (None, None, 62)), None)
-    obs = build(car, who, pose, M); S = bpy.context.scene; P = corners(obs); k = 1.35 if VIEW == 'photo' and car != 'buggy' or car in ('monster-truck', 'lawnmower', 'dragster', 'stretch-limo') else 1
+    obs = build(car, who, pose, M); S = bpy.context.scene; P = corners(obs); k = 1.35 if VIEW == 'photo' and car not in ('buggy', *STAGE) or car in ('monster-truck', 'lawnmower', 'dragster', 'stretch-limo') else 1
     if p is None:       # garage.py's rule for the older pictures
         lo, hi = P.min(0), P.max(0); far = max((hi[1] - lo[1]) / .84 * lens / 36, hi[2] / .82 * lens / 22.5) - lo[0] * .8; mid = (lo[1] + hi[1]) / 2; p, t = (-far, mid, .16 * far), (0, mid, far * 22.5 / lens * .37); k = 1.35 * max(1, far / 12.4)
     if t is None: c = next(o for o in D.objects if o.type == 'CAMERA' and o.name == ('view side' if VIEW == 'side' else 'view hero')); R = c.matrix_world.to_3x3().normalized(); d = -R.col[2]; t = V(p) + d * V(p).xy.length / d.xy.length
     p, t = V(p), V(t); R = look(p, t); x0, x1, y0, y1 = FREE[VIEW]
+    if (car, VIEW) == ('motorcycle', 'photo'): y0 = 215       # a little smaller than it could be, so the buggy's roof fits into the picture
 
     # Back along the same line at the same height, until width or height fits, whichever comes first.
     def fit(s): q = V((t.x + (p.x - t.x) * s, t.y + (p.y - t.y) * s, p.z)); r = look(q, t); e = seen(P, q, r, lens); return q, r, e.min(0), e.max(0)
@@ -102,11 +122,16 @@ def shoot(car):
     c = D.cameras.new('shot'); o = D.objects.new('shot', c); S.collection.objects.link(o); S.camera = o; o.location = q; o.rotation_euler = r.to_euler(); c.lens = lens; c.clip_end = 3000; c.shift_x = -dx / W; c.shift_y = dy / W
     c.dof.use_dof = True; c.dof.aperture_fstop = 8; c.dof.focus_distance = (t - q).length
     stage = D.objects['Shoreline • turntable']; stage.rotation_euler.z = math.atan2(p.x, -p.y); stage.scale = (k * hi_,) * 3
+    if VIEW == 'photo' and car in STAGE: D.objects['Palms'].scale.x, D.objects['Islets'].location.x, D.objects['Islets'].scale.x = STAGE[car]
     if VIEW == 'side':
-        os.makedirs(OUT, exist_ok=True); f = OUT + '/points.json'; A = json.load(open(f)) if os.path.exists(f) else {}; A[car] = {**dict(zip(('armor', 'engine', 'suspension', 'tire'), POINTS[car])), 'car': box}; open(f, 'w', newline='\n').write('{\n' + ',\n'.join(' %s: %s' % (json.dumps(n), json.dumps(A[n])) for n in sorted(A)) + '\n}\n')
+        os.makedirs(OUT, exist_ok=True); f = OUT + '/points.json'; A = json.load(open(f)) if os.path.exists(f) else {}; A[car] = {**dict(zip(('armor', 'engine', 'suspension', 'tire'), POINTS.get(car, ()))), 'car': box}; open(f, 'w', newline='\n').write('{\n' + ',\n'.join(' %s: %s' % (json.dumps(n), json.dumps(A[n])) for n in sorted(A)) + '\n}\n')
     elif wait:
-        hb = D.collections['HERO BUGGY']; away = (t - q); away.z = 0; away.normalize(); right = V((-away.y, away.x, 0)) * -1; e = D.objects.new('buggy', None); S.collection.objects.link(e); e.instance_type = 'COLLECTION'; e.instance_collection = hb; e.matrix_world = T(right * wait[0] + away * wait[1]) @ RZ(wait[2]); hb.hide_render = False
-        if car == 'lawnmower': D.objects['Beach pennant'].hide_render = True       # the picture's edge would cut the flag off
+        hb = D.collections['HERO BUGGY']; away = (t - q); away.z = 0; away.normalize(); right = V((-away.y, away.x, 0)) * -1; e = D.objects.new('buggy', None); S.collection.objects.link(e); e.instance_type = 'COLLECTION'; e.instance_collection = hb; hb.hide_render = False
+        if len(wait) == 3: e.matrix_world = T(right * wait[0] + away * wait[1]) @ RZ(wait[2])
+        else:
+            f = lens / 36 * W; far = f / wait[1]; x = (wait[0] - dx - W / 2) / wait[1]; ahead = -r.col[2]; y = (ahead.z * far + q.z) / -r.col[1].z      # so far ahead, so far to the side, and down to the sand
+            e.matrix_world = T(q + ahead * far + r.col[0] * x + r.col[1] * y) @ RZ(TURN.get(car, 0))
+        if car in ('lawnmower', 'motorcycle'): D.objects['Beach pennant'].hide_render = True       # the picture's edge would cut the flag off
         for x in list(S.collection.children):
             if x == hb: S.collection.children.unlink(x)
     if not PCT: return

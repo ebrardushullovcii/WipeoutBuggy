@@ -478,7 +478,7 @@ void SRoundScreens::BossBar(const FPainter& P)
 	const FSurfer* B = Round->Crowd()->Boss();
 	if (!B) { ShownBoss = 1.f; return; }
 	const float Share = FMath::Clamp(B->Health / FMath::Max(B->MaxHealth, 1.f), 0.f, 1.f);
-	ShownBoss = Share > ShownBoss ? Share : FMath::FInterpTo(ShownBoss, Share, FApp::GetDeltaTime(), 6.f);
+	ShownBoss = Share > ShownBoss ? Share : FMath::FInterpTo(ShownBoss, Share, FMath::Min(float(FApp::GetDeltaTime()), 0.05f), 6.f);
 	const FVector2f At(W * .5f - 310.f, Round->TankLook() >= 2 ? 250.f : 178.f);
 	P.Plate(EPlate::Navy, At, { 620, 88 });
 	P.Text(B->Info->DisplayName, At + FVector2f(104, 9), EFont::Sign, 30);
@@ -1326,7 +1326,7 @@ void SRoundScreens::BuildMap(FPainter& P)
 		{
 			const FVector2f G = M.Roads[i].Points[k];
 			FVector2f O;
-			if (Project(FVector(G.X, G.Y, Round->Crowd()->Ground(G, 3000.f) + 40.f), O) && FMath::Abs(O.X - W * .5f) < W && FMath::Abs(O.Y - H * .5f) < H) L.Add(O);
+			if (Project(FVector(G.X, G.Y, Round->Crowd()->RoadGround(i, float(k)) + 40.f), O) && FMath::Abs(O.X - W * .5f) < W && FMath::Abs(O.Y - H * .5f) < H) L.Add(O);
 			else { if (L.Num() > 1) { P.Line(L, Ink.CopyWithNewOpacity(.45f), 9.f); P.Line(L, RoadTints[i % 4].CopyWithNewOpacity(.8f), 5.f); } L.Reset(); }
 		}
 		if (L.Num() > 1) { P.Line(L, Ink.CopyWithNewOpacity(.45f), 9.f); P.Line(L, RoadTints[i % 4].CopyWithNewOpacity(.8f), 5.f); }
@@ -1517,7 +1517,7 @@ void SRoundScreens::Reach(const FPainter& P, const FVector& Where, FName Kind, b
 			++(bOpen ? Metres : Later);
 			FVector2f O;
 			if (L.Num() && k % 3) continue;
-			if (Project(FVector(Points[k].X, Points[k].Y, Round->Crowd()->Ground(Points[k], 3000.f) + 45.f), O)) L.Add(O); else Flush();
+			if (Project(FVector(Points[k].X, Points[k].Y, Round->Crowd()->RoadGround(i, float(k)) + 45.f), O)) L.Add(O); else Flush();
 		}
 		Flush();
 	}

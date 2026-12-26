@@ -4,6 +4,9 @@
 // swaps, undo, tier-6 both paths, sell, move, and full-chest rewards (Endless.cpp).
 // Each test group runs in a forked child process after loading Coast once so singletons
 // start clean and crashes are caught per test.
+#include <unordered_map>
+#include <map>
+#include <array>
 #include "Stage.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
@@ -24,6 +27,7 @@
 #include "RoundGame.h"
 #include "RoundSave.h"
 #include "RouteFinder.h"
+#include "TankGuards.h"
 #include "TowerActor.h"
 #include <cmath>
 #include <cstdio>
@@ -573,6 +577,98 @@ namespace
 		CheckAllFinite(*Round, "Endless");
 	}
 
+	std::string MapsFolder;
+	static void ExpectText(bool bCond, const FString& Msg) { Expect(bCond, std::string(TCHAR_TO_UTF8(*Msg))); }
+
+	/** Every map and track whose file is there, piece by piece: does each stop from the side that Unreal stops from? A map's triangles stop only from the side they
+	    look to, so ground that looks down or a closed shape that is inside out lets cars, rays and shots through, in the game as well. Hulls and trunks are real shapes
+	    in Unreal and stop from every side. A wrongly exported piece shows up here by itself. */
+	static void TestEveryMapStopsTheRightWay()
+	{
+		// Closed parts that may stay inside out: none since 25 December, when the last three were turned round. docs/findings/inside-out.md has how. A new one goes in here as { "Its_name", how many }.
+		const std::map<std::string, int32> Known;
+		int32 Maps = 0;
+		for (const char* Name : { "Coast", "Redwater", "Dam", "Airport", "Corn", "Moon", "Ship", "Ski", "SaltRush", "PipeDream", "DownTheDrain", "BlackRun", "FinalBoardingCall", "AbandonShip", "ShortCut" })
+		{
+			if (!FStage::LoadMap(MapsFolder, Name)) continue;
+			++Maps;
+			FTriMesh& M = const_cast<FTriMesh&>(FStage::MapMesh()); const FJsonObject& Info = FStage::MapInfo();
+			const auto& Pieces = Info.GetArrayField(TEXT("pieces")); const int32 N = Pieces.Num();
+			std::vector<FString> Role(N), Called(N);
+			for (int32 i = 0; i < N; ++i) { Role[i] = Pieces[i]->AsObject()->GetStringField(TEXT("role")); Called[i] = Pieces[i]->AsObject()->GetStringField(TEXT("name")); }
+			const auto All = [](int32) { return true; };
+
+			// 1. On every point of every surfer path, and 3 m beside it, a ray from above lands on the same spot as it did when triangles stopped from both sides.
+			//    Not under the tank's roof: the garage's ceiling looks down, as a ceiling should, and a path ends right beside it.
+			int32 Points = 0, Holes = 0; FString Where;
+			for (const auto& Mark : Info.GetObjectField(TEXT("markers"))->Values)
+			{
+				const FString Key(Mark.Key); if (!Key.StartsWith(TEXT("SurferPath_"))) continue;
+				for (const auto& P : Mark.Value->AsObject()->GetArrayField(TEXT("points")))
+				{
+					const auto& V = P->AsArray(); const FVector At(V[0]->AsNumber() * 100, V[1]->AsNumber() * -100, V[2]->AsNumber() * 100);
+					for (const FVector& Off : { FVector(0, 0, 0), FVector(300, 0, 0), FVector(-300, 0, 0), FVector(0, 300, 0), FVector(0, -300, 0) })
+					{
+						const FVector A = At + Off + FVector(0, 0, 8000), B = At + Off - FVector(0, 0, 3000);
+						FTouch One, Two; const bool bOne = M.Sweep(A, B, 0, One, All); M.bOneSide = false; const bool bTwo = M.Sweep(A, B, 0, Two, All); M.bOneSide = true;
+						++Points;
+						if (bTwo && Role[Two.Piece] != TEXT("tank") && (!bOne || std::abs(One.Time - Two.Time) > 1e-6) && !Holes++) Where = FString::Printf(TEXT("%s at %.0f, %.0f m, piece %s"), *Key, (At + Off).X / 100, (At + Off).Y / -100, *Called[Two.Piece]);
+					}
+				}
+			}
+			ExpectText(Holes == 0, FString::Printf(TEXT("Maps: %hs: at %d of %d points of the surfer paths a ray from above goes through a face that looks down. The first: %s"), Name, Holes, Points, *Where));
+
+			// 2. Every closed part of a piece faces outward. A part is what hangs together by its corners. It is closed when each of its edges belongs to exactly two triangles.
+			std::vector<std::vector<int32>> Of(N); for (int32 i = 0; i < int32(M.Tris.size()); ++i) Of[M.Piece[i]].push_back(i);
+			std::map<std::string, int32> Inward; std::map<std::string, FVector> First; int32 Trunks = 0, Loose = 0;
+			for (int32 p = 0; p < N; ++p)
+			{
+				if (Role[p] == TEXT("ground") || Role[p] == TEXT("track_solid") || Of[p].empty()) continue;
+				std::unordered_map<uint64, int32> Corner; std::vector<int32> Up; std::vector<std::array<int32, 3>> Face;
+				const auto Find = [&Up](int32 a) { while (Up[a] != a) { Up[a] = Up[Up[a]]; a = Up[a]; } return a; };
+				const FBox Box = [&] { FBox B(ForceInit); for (int32 i : Of[p]) for (const FVector3f& V : { M.Tris[i].A, M.Tris[i].B, M.Tris[i].C }) B += FVector(V); return B; }();
+				for (int32 i : Of[p])
+				{
+					std::array<int32, 3> F;
+					int32 k = 0; for (const FVector3f& V : { M.Tris[i].A, M.Tris[i].B, M.Tris[i].C })
+					{
+						const FVector Q = (FVector(V) - Box.Min) * 10; const uint64 Key = (uint64(llround(Q.X)) << 42) | (uint64(llround(Q.Y)) << 21) | uint64(llround(Q.Z));   // to a millimetre
+						const auto [It, bNew] = Corner.try_emplace(Key, int32(Up.size())); if (bNew) Up.push_back(It->second); F[k++] = It->second;
+					}
+					Up[Find(F[1])] = Find(F[0]); Up[Find(F[2])] = Find(F[0]); Face.push_back(F);
+				}
+				struct FPart { std::unordered_map<uint64, int32> Edges; double Volume = 0; FVector Mid = FVector::ZeroVector; int32 Count = 0; }; std::map<int32, FPart> Parts;
+				for (size_t f = 0; f < Face.size(); ++f) { FPart& P = Parts[Find(Face[f][0])]; const FTri& T = M.Tris[Of[p][f]]; P.Mid += (FVector(T.A) + FVector(T.B) + FVector(T.C)) / 3; ++P.Count; }
+				for (auto& [Id, P] : Parts) P.Mid /= P.Count;
+				for (size_t f = 0; f < Face.size(); ++f)
+				{
+					FPart& P = Parts[Find(Face[f][0])]; const FTri& T = M.Tris[Of[p][f]]; const FVector A = FVector(T.A) - P.Mid, B = FVector(T.B) - P.Mid, C = FVector(T.C) - P.Mid;
+					P.Volume += (A | (B ^ C)) / 6e6;   // m³, and more than nothing when the faces look outward
+					for (int32 e = 0; e < 3; ++e) { const int32 a = Face[f][e], b = Face[f][(e + 1) % 3]; ++P.Edges[(uint64(std::min(a, b)) << 32) | uint64(std::max(a, b))]; }
+				}
+				bool bWhole = Parts.size() > 0;
+				for (const auto& [Id, P] : Parts)
+				{
+					bool bClosed = true; for (const auto& [E, Uses] : P.Edges) if (Uses != 2) { bClosed = false; break; }
+					if (!bClosed) { bWhole = false; continue; }
+					if (P.Volume < -0.001) { const std::string Who = TCHAR_TO_UTF8(*Called[p]); if (!Inward[Who]++) First[Who] = P.Mid; }
+				}
+				// 3. A hull or a trunk is closed, faces outward, and stops a ray from inside as well as from outside.
+				if (Role[p] != TEXT("trunk")) continue;
+				++Trunks;
+				const FVector Mid = Box.GetCenter(), Out = Mid + FVector(Box.GetExtent().X + 200, 0, 0); const auto Own = [p](int32 q) { return q == p; };
+				FTouch In, From; if (!bWhole || !M.Sweep(Mid, Out, 0, In, Own) || !M.Sweep(Out, Mid, 0, From, Own)) ++Loose;
+			}
+			ExpectText(Loose == 0, FString::Printf(TEXT("Maps: %hs: %d of %d hulls and trunks are open, or don't stop a ray from inside and from outside"), Name, Loose, Trunks));
+			for (const auto& [Who, Count] : Inward)
+			{
+				const auto K = Known.find(Who); const FVector At = First[Who];
+				ExpectText(K != Known.end() && Count <= K->second, FString::Printf(TEXT("Maps: %hs: %d closed parts of %hs are inside out, so they stop nothing that comes from outside. The first is at %.0f, %.0f, %.0f m"), Name, Count, Who.c_str(), At.X / 100, At.Y / -100, At.Z / 100));
+			}
+		}
+		Expect(Maps > 0, "Maps: no map file found");
+	}
+
 	/** The ground of a map stops what comes at the side a face looks to and lets through what comes from behind, as Unreal does. The harness stopped both, so cars hung under floors that the game drives up through. */
 	static void TestGroundStopsFromItsFaceOnly()
 	{
@@ -851,6 +947,107 @@ namespace
 
 	// ================================================================ forked runner (same pattern as Saves.cpp)
 
+	// ================================================================ The water tank's smooth walls (TankGuards.cpp)
+
+	/** One map's part of the test below. The map is loaded. */
+	static void TankWallsOn(const char* Name)
+	{
+		const std::string Dir = "/tmp/wb-mech-" + std::to_string(getpid()) + "-tank";
+		FHarnessFiles::Saved = Dir + "/saved/";
+		UWorld* W = FStage::Open(FString::Printf(TEXT("-RoundTest=idle -Waves=Normal -Difficulty=Medium -Seed=7 -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str())), 7);
+		ARoundGame* Round = FindRound(W); ABuggyPawn* Car = Round ? Round->Car() : nullptr;
+		ExpectText(Car != nullptr, FString::Printf(TEXT("Tank: %hs: no round or no car"), Name));
+		if (!Car) return;
+		Round->bEndlessHealth = true; // nobody plays this round, and it must not end while the car is tried
+
+		// 1. Where the tank really is, from its own triangles, and what the game is told about it.
+		const FTriMesh& M = FStage::MapMesh(); const auto& Pieces = FStage::MapInfo().GetArrayField(TEXT("pieces")); FBox Tank(ForceInit);
+		for (size_t i = 0; i < M.Tris.size(); ++i) if (Pieces[M.Piece[i]]->AsObject()->GetStringField(TEXT("role")) == TEXT("tank")) for (const FVector3f& V : { M.Tris[i].A, M.Tris[i].B, M.Tris[i].C }) Tank += FVector(V);
+		if (!Tank.IsValid) return; // a map without one
+		const FVector Foot(Tank.GetCenter().X, Tank.GetCenter().Y, Tank.Min.Z);
+		for (TActorIterator<AStaticMeshActor> It(W); It; ++It)
+		{
+			const UStaticMeshComponent* C = It->GetStaticMeshComponent();
+			if (!C || !C->GetStaticMesh() || C->GetStaticMesh()->GetName() != TEXT("Water_tank")) continue;
+			const FBox Told = C->Bounds.GetBox();
+			ExpectText(Told.Min.Equals(Tank.Min, 1.) && Told.Max.Equals(Tank.Max, 1.), FString::Printf(TEXT("Tank: %hs: the tank's Bounds say %s to %s, and its triangles reach from %s to %s"), Name, *Told.Min.ToString(), *Told.Max.ToString(), *Tank.Min.ToString(), *Tank.Max.ToString()));
+		}
+		int32 Guards = 0;
+		for (TActorIterator<ATankGuards> It(W); It; ++It) { ++Guards; ExpectText(It->GetActorLocation().Equals(Foot, 1.), FString::Printf(TEXT("Tank: %hs: the smooth walls stand at %s, and the tank's foot is at %s"), Name, *It->GetActorLocation().ToString(), *Foot.ToString())); }
+		ExpectText(Guards == 1, FString::Printf(TEXT("Tank: %hs: %d sets of smooth walls instead of one"), Name, Guards));
+
+		// 2. Into the gate's edges, the door posts, the side rooms and the walls outside, from every quarter. Metres from the tank's middle, for the quarter where x and y count up.
+		struct FRun { const TCHAR* What; FVector2D From, To; float Speed; bool bBoost; };
+		static const FRun Runs[] = {
+			{ TEXT("straight at the column beside the entrance"), { 4.4, 24. }, { 4.4, 13. }, 12.f, false },
+			{ TEXT("across the entrance into its edge, with boost"), { -4., 24. }, { 3.6, 12.5 }, 20.f, true },
+			{ TEXT("from inside into the entrance's edge"), { 0., 1. }, { 3.7, 11. }, 12.f, false },
+			{ TEXT("from inside into the side room's door post"), { -2.5, -1. }, { 4.3, 5.6 }, 12.f, false },
+			{ TEXT("into the side room, with boost"), { -3., 2. }, { 6., 3.4 }, 20.f, true },
+			{ TEXT("from inside along the wall of the entrance, with boost"), { -3.5, 1. }, { 3.9, 8.5 }, 20.f, true },
+			{ TEXT("from inside at the column beside the entrance"), { 2., 4. }, { 4.4, 13. }, 12.f, false },
+			{ TEXT("from outside between two columns"), { 15., 21. }, { 8., 11.5 }, 12.f, false },
+			{ TEXT("straight at the wall outside, with boost"), { 26., 2. }, { 13.5, 2. }, 20.f, true },
+			{ TEXT("along the wall outside"), { 17., 16. }, { 12., 7. }, 12.f, false },
+		};
+		// The keys a player tries, three seconds each: gas, back, gas with the wheel turned, back with it turned the other way.
+		static const FBuggyInput Tries[] = { { 1.f, 0.f }, { -1.f, 0.f }, { 1.f, 1.f }, { -1.f, -1.f } };
+		constexpr float Dt = 1.f / 120.f;
+		const auto Drive = [&](const FBuggyInput& In, float Seconds, bool& bInRoom)
+		{
+			for (int32 i = 0; i < int32(Seconds / Dt) && !FStage::bQuit; ++i)
+			{
+				Car->bAutoDrive = true; Car->AutoInput = In; W->Step(Dt);
+				// The side rooms are closed for cars: 2.5 m deep behind the wall at 4.05 m, 6 m to each side.
+				const FVector Rel = (Car->GetActorLocation() - Foot) / 100.;
+				if (FMath::Abs(Rel.X) > 4.7 && FMath::Abs(Rel.X) < 6.5 && FMath::Abs(Rel.Y) < 5. && Rel.Z < 4.) bInRoom = true;
+			}
+		};
+		int32 Caught = 0, InRoom = 0; FString First, FirstRoom;
+		for (const double X : { 1., -1. }) for (const double Y : { 1., -1. }) for (const FRun& R : Runs)
+		{
+			const FVector From = Foot + FVector(R.From.X * X, R.From.Y * Y, 1.5) * 100., To = Foot + FVector(R.To.X * X, R.To.Y * Y, 1.5) * 100.;
+			Round->Crowd()->Clear(); // surfers would push the car about
+			Car->PlaceAt(From, (To - From).GetSafeNormal2D(), R.Speed); Car->AddBoost(1.f);
+			bool bInRoom = false; FBuggyInput Gas; Gas.Throttle = 1.f; Gas.bBoost = R.bBoost;
+			Drive(Gas, 3.f, bInRoom);
+			const FVector Stood = Car->GetActorLocation(); bool bFree = false;
+			for (const FBuggyInput& Try : Tries) { Drive(Try, 3.f, bInRoom); if (FVector::Dist2D(Car->GetActorLocation(), Stood) >= 200.) { bFree = true; break; } }
+			const FString Where = FString::Printf(TEXT("%s, quarter %+.0f %+.0f: at %.1f, %.1f m from the tank's middle, %.1f m above its foot, touching %s"), R.What, X, Y, (Stood.X - Foot.X) / 100., (Stood.Y - Foot.Y) / 100., (Stood.Z - Foot.Z) / 100., *Car->Touched);
+			if (!bFree && !Caught++) First = Where;
+			if (bInRoom && !InRoom++) FirstRoom = Where;
+		}
+		ExpectText(Caught == 0, FString::Printf(TEXT("Tank: %hs: in %d of 40 runs the car wasn't 2 m away after gas, back and steering. The first: %s"), Name, Caught, *First));
+		ExpectText(InRoom == 0, FString::Printf(TEXT("Tank: %hs: in %d of 40 runs the car got into a side room, through the smooth wall. The first: %s"), Name, InRoom, *FirstRoom));
+	}
+
+	/**
+	 * At the water tank no car stays caught, on any of the eight maps that are there. The game's smooth walls (TankGuards.cpp) do that, so they have to stand at the tank and the car has to
+	 * feel them: on 25 December the harness had them at height zero in the map's middle, and its car drove through shapes that are PhysicsOnly.
+	 * Each map plays in a process of its own, because a process opens one world.
+	 */
+	static void TestTankWallsHoldCars()
+	{
+		int32 Maps = 0;
+		for (const char* Name : { "Coast", "Redwater", "Dam", "Airport", "Corn", "Moon", "Ship", "Ski" })
+		{
+			if (!FStage::LoadMap(MapsFolder, Name)) continue;
+			++Maps; std::fflush(stdout); std::fflush(stderr);
+			const pid_t Pid = fork();
+			if (Pid == 0)
+			{
+				Failures.clear(); TankWallsOn(Name);
+				for (const std::string& F : Failures) std::fprintf(stderr, "  FAIL [tank_walls_hold_cars]: %s\n", F.c_str());
+				std::error_code Ec; std::filesystem::remove_all("/tmp/wb-mech-" + std::to_string(getpid()) + "-tank", Ec);
+				std::fflush(stderr); _exit(Failures.empty() ? 0 : 1);
+			}
+			int Status = 0; waitpid(Pid, &Status, 0);
+			if (WIFSIGNALED(Status)) Failures.push_back(std::string("Tank: ") + Name + ": crashed with signal " + std::to_string(WTERMSIG(Status)));
+			else if (!WIFEXITED(Status) || WEXITSTATUS(Status) != 0) Failures.push_back(std::string("Tank: ") + Name + ": see the lines above");
+		}
+		Expect(Maps > 0, "Tank: no map found");
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -896,8 +1093,9 @@ namespace
 	}
 }
 
-int TestMechanics(const std::string& Repo, const std::string& Maps)
+int TestMechanics(const std::string& Repo, const std::string& Maps, const std::string& OnlyCase)
 {
+	MapsFolder = Maps;
 	GLogLevel = ELogVerbosity::Error;
 	FStage::Wake(Repo);
 	if (!FStage::LoadMap(Maps, "Coast"))
@@ -919,13 +1117,21 @@ int TestMechanics(const std::string& Repo, const std::string& Maps)
 		{ "maxact_hear_cache_invalidation", TestMaxActHearCache },
 		{ "round_time_keeps_step", TestRoundTimeKeepsStep },
 		{ "ground_stops_from_its_face_only", TestGroundStopsFromItsFaceOnly },
+		{ "every_map_stops_the_right_way", TestEveryMapStopsTheRightWay },
+		{ "tank_walls_hold_cars", TestTankWallsHoldCars },
 		{ "crowd_second_jobs_apart", TestCrowdSecondJobsApart },
 	};
 
-	int Passed = 0;
+	// With --case=<name> only that one runs, for the time while it is being repaired.
+	int Passed = 0, Ran = 0;
 	for (const FCase& C : Cases)
+	{
+		if (!OnlyCase.empty() && OnlyCase != C.Name) continue;
+		++Ran;
 		if (RunInChild(C)) ++Passed;
+	}
+	if (!Ran) { std::fprintf(stderr, "mechanics: no test is called %s\n", OnlyCase.c_str()); return 1; }
 
-	std::printf("\nMechanics tests: %d/%zu passed\n", Passed, Cases.size());
-	return Passed == int(Cases.size()) ? 0 : 1;
+	std::printf("\nMechanics tests: %d/%d passed\n", Passed, Ran);
+	return Passed == Ran ? 0 : 1;
 }

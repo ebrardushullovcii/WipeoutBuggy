@@ -345,6 +345,8 @@ void ABuggyPawn::Tick(float Dt)
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ABuggyPawn_Tick);
 	const FFrameCost::FScope Cost(FFrameCost::Buggy);
 	Super::Tick(Dt);
+	// As far as the physics came (MaxPhysicsDeltaTime). After a long picture the clocks for a car on its roof or stuck would run ahead of it, and the jaw would swing wildly.
+	Dt = FMath::Min(Dt, 0.05f);
 	if (FSpeedLab::bNoCarPhysics) return;
 	ReadInput(Dt);
 	TArray<FBuggyLanding> Landed;

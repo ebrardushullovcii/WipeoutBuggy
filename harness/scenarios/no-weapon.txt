@@ -1,0 +1,27 @@
+# A car always has a weapon. The real game gives a start file without one the car's own at level 1 (RoundSave.cpp),
+# so the harness does the same when a scenario drops them all. Fire Trail is the way to a standing car that does nothing.
+#   python3 harness/test_no_weapon.py     plays this and checks the three
+name: A car without a weapon
+map: Coast
+difficulty: Medium
+fps: 60
+player: idle
+xp: 0
+rounds: 1
+seed: 1
+waves: 6-6
+seconds: 80
+place: 32 96 0
+drop: PersonalWave
+set: rules.NonstopFirstSeconds = 0.5
+set: enemies.Surfer.Health = *100
+set: enemies.Surfer.TankDamage = 0
+set: enemies.Surfer.CarDamage = 0
+wave 6: 60 Surfer in groups of 10 on road 1 from 0 over 30
+wave 6: 5 Surfer in groups of 1 on road 1 from 96 over 4
+
+[Dropped]
+[Fire trail]
+weapon: FireTrail
+[Own at 1]
+weapon: PersonalWave 1

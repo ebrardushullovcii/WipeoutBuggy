@@ -39,6 +39,19 @@ int32 FLoadout::MostWeaponLevel(FName Name)
 	return Most;
 }
 
+bool FLoadout::IsSpreadThin() const
+{
+	int32 Sum = 0, Least = MAX_int32;
+	for (const FCarried& W : Weapons)
+	{
+		// A super weapon only has one level, so it counts as finished.
+		const int32 Most = MostWeaponLevel(W.Name);
+		if (W.Level >= Most - 1) return false;
+		Sum += W.Level; Least = FMath::Min(Least, Most);
+	}
+	return Weapons.Num() >= 3 && Sum >= Least;
+}
+
 void FLoadout::TakeNumbers()
 {
 	for (const FDataRow& R : FGameData::Get().Table("effects").Rows)

@@ -65,16 +65,32 @@ UPlayLog* UPlayLog::Get(const UObject* Anything)
 
 FString UPlayLog::Folder(const TCHAR* Part) { return (FSafeFile::IsTest() ? FPaths::ProjectSavedDir() : FSafeFile::Folder()) / Part; }
 
+TSharedPtr<FJsonObject> UPlayLog::Stamp()
+{
+	// Build.ps1 leaves it beside the packaged game's folder. In the zip for friends it lies in that folder, right next to the game.
+	for (const TCHAR* Place : { TEXT("../version.json"), TEXT("../../version.json") })
+	{
+		FString Text;
+		TSharedPtr<FJsonObject> O;
+		if (FFileHelper::LoadFileToString(Text, *(FPaths::ProjectDir() / Place)) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), O) && O) return O;
+	}
+	return nullptr;
+}
+
+bool UPlayLog::ForFriends()
+{
+	bool bYes = false;
+	if (const TSharedPtr<FJsonObject> O = Stamp()) O->TryGetBoolField(TEXT("for_friends"), bYes);
+	return bYes;
+}
+
 FString UPlayLog::GameVersion()
 {
 	using namespace PlayLines;
 	static const FString Name = []
 	{
-		// Build.ps1 leaves the stamp beside the packaged game's folder.
-		FString Text;
-		TSharedPtr<FJsonObject> O;
 		FString Out;
-		if (FFileHelper::LoadFileToString(Text, *(FPaths::ProjectDir() / TEXT("../../version.json"))) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), O) && O) O->TryGetStringField(TEXT("version"), Out);
+		if (const TSharedPtr<FJsonObject> O = Stamp()) O->TryGetStringField(TEXT("version"), Out);
 		return Out.IsEmpty() ? FString(TEXT("not stamped")) : Out;
 	}();
 	return Name;

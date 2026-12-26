@@ -11,7 +11,7 @@ seconds: 60
 rounds: 2
 seed: 1
 set: rules.NonstopFirstSeconds = 0.5
-drop: PersonalWave
+drop: PersonalWave, none instead
 place: -115 -33 0
 
 [Ramp_Alone]

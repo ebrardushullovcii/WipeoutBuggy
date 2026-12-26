@@ -1,0 +1,77 @@
+WIPEOUT BUGGY: HOW TO START
+
+1. Unpack the zip first. Right-click it, choose "Extract All..." and then "Extract".
+   The game doesn't start from inside the zip.
+
+2. Open the new folder and double-click "WipeoutBuggy".
+   Leave all the other files where they are. The game needs them.
+
+3. Windows may now say "Windows protected your PC".
+   It says that about every program it hasn't seen often, and this one is new.
+   If you got the game directly from a friend, click "More info" and then "Run anyway".
+
+The first start can take longer than later ones.
+
+[needs Game/Source/WipeoutBuggy/FirstStart.cpp]
+The first time you start it, the game picks a picture quality for your computer.
+You can change it under Settings, Picture.
+
+
+HOW TO DRIVE
+
+The arrow keys drive the car on every keyboard, and so do W, A, S and D.
+If your keyboard has those letters in other places, like a French one, use the
+arrow keys, or pick your own keys under Settings, Buttons. A gamepad works too.
+
+
+WHAT YOU NEED
+
+Windows 10 or 11 and a graphics card with full DirectX 12.
+If the game complains about the graphics card, or the picture looks broken,
+get the newest driver from NVIDIA, AMD or Intel first. That often helps.
+
+
+SOMETHING IS WRONG, ANNOYING OR GREAT?
+
+Press F3 while you play. The game takes a picture and asks for a few words.
+Press Enter, and a zip called "Wipeout Buggy problem" is on your desktop.
+Send that zip to whoever gave you the game.
+
+The game never sends anything by itself. The zip holds the picture, your words,
+that round, your game settings and what kind of computer you have. Your Windows
+user name, your computer's name and your folders are taken out. The first file in
+the zip lists everything.
+
+Did the game close by itself? Start it again and press F3. Why it closed is in
+that zip too.
+
+
+IF IT DOESN'T START
+
+- Windows only shows "Smart App Control blocked an app", with no "Run anyway":
+  this Windows blocks all programs it doesn't know, and it can't make an
+  exception for one game. Please don't turn off your protection just for this.
+  Tell whoever gave you the game.
+- Your virus scanner took a file away: tell whoever gave you the game what it said.
+- It says that "VCRUNTIME140.dll" or a similar file is missing: open the folders
+  "Engine", "Extras", "Redist" and "en-us", and start "vc_redist.x64".
+  It comes from Microsoft. Then start the game again.
+- It says "Wipeout Buggy is already running": it is, from an earlier double-click.
+  Look for it in the taskbar at the bottom of the screen.
+- Nothing happens at all: check that you unpacked the whole zip, and that the
+  folder isn't somewhere very deep. The desktop is a good place.
+
+
+A NEW VERSION, OR DONE PLAYING
+
+New version: unpack it into its own folder and delete the old one.
+What you've unlocked stays, because it isn't kept in the game's folder.
+
+To remove everything: delete the game's folder. What you've unlocked is in
+%LOCALAPPDATA%\WipeoutBuggy
+Copy that line into the address bar of a folder window to get there, and delete
+that folder too.
+
+
+Please don't pass the game on or put it online. It's a test version.
+Who made what is in "Credits.txt".

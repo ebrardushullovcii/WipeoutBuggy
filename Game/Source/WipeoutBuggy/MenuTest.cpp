@@ -34,10 +34,12 @@
 #include "MapActors.h"
 #include "MenuScreens.h"
 #include "OnePaint.h"
+#include "PathLines.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "ProblemZip.h"
 #include "Problems.h"
 #include "Profile.h"
 #include "RoundController.h"
@@ -94,6 +96,9 @@ void AMenuTest::Fill()
 	};
 	if (Name == TEXT("book")) { FillBook(); return; }
 	if (Name == TEXT("cartricks")) { FillTricks(); return; }
+	if (Name == TEXT("f3twice")) { FillFriends(); return; }
+	if (Name == TEXT("presses")) { FillPresses(); return; }
+	if (Name == TEXT("finishtip")) { FillFinishTip(); return; }
 	if (Name == TEXT("f1")) { FillTune(); return; }
 	if (Name == TEXT("drivers"))
 	{
@@ -225,7 +230,7 @@ void AMenuTest::Fill()
 		{
 			const FRoad& R = Round->Map().Roads[0]; const float From = R.Length() * .55f; const FVector2f P = R.At(From), F = -R.Forward(From);
 			Round->Crowd()->Clear();
-			Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(F.X, F.Y, 0));
+			Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->GroundHere(P) + 90.f), FVector(F.X, F.Y, 0));
 			for (int32 i = 0; i < 40; ++i) Round->Crowd()->Spawn("Surfer", 0, From - 12.f - i / 5 * 1.6f, (i % 5 - 2) * 95.f, 1.f, 0.f);
 		};
 		// They are held there. A walking surfer is pulled back to its place on the road, and would be gone before the car comes down.
@@ -284,7 +289,7 @@ void AMenuTest::Fill()
 			const FRoad& R = Round->Map().Roads[0]; const float From = R.Length() * .55f;
 			const FVector2f P = R.At(From), F = -R.Forward(From);
 			Round->Crowd()->Clear();
-			Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(F.X, F.Y, 0));
+			Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->GroundHere(P) + 90.f), FVector(F.X, F.Y, 0));
 			for (int32 i = 0; i < People; ++i) Round->Crowd()->Spawn("Surfer", 0, From - Ahead - i % 6 * .9f, (i / 6 - People / 12) * 110.f, 1.f, 0.f);
 		};
 		Stops = {
@@ -310,7 +315,7 @@ void AMenuTest::Fill()
 			{ TEXT("dpad_throws"), .6f, [Send] { Send(EKeys::Gamepad_RightShoulder, false); Send(EKeys::Gamepad_DPad_Right, true); }, [this] { return Round->Items()->IsAiming() && Round->Items()->HeldSlot() == 1; }, false },
 			{ TEXT("rb_again"), .5f, [Send] { Send(EKeys::Gamepad_DPad_Right, false); FGameSettings::Get().Bind(EAct::Item2, true, EKeys::Gamepad_RightShoulder); }, [] { return FGameSettings::Get().KeyOf(EAct::Item2, true) == EKeys::Gamepad_RightShoulder; }, false },
 			// At the landing place, looking out to the sea: the ring turns red and stays where something can stand.
-			{ TEXT("sea"), 1.f, [this, Send] { Round->Items()->Fill(); const FRoad& R = Round->Map().Roads[0]; const FVector2f P = R.At(12.f), F = -R.Forward(12.f); Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(F.X, F.Y, 0)); FTimerHandle T; GetWorld()->GetTimerManager().SetTimer(T, [Send] { Send(EKeys::RightMouseButton, true); }, .3f, false); }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: at the sea, blocked %d, height %.0f"), Round->Items()->IsBlocked(), Round->Items()->Spot().Z); return Round->Items()->IsAiming(); } },
+			{ TEXT("sea"), 1.f, [this, Send] { Round->Items()->Fill(); const FRoad& R = Round->Map().Roads[0]; const FVector2f P = R.At(12.f), F = -R.Forward(12.f); Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->GroundHere(P) + 90.f), FVector(F.X, F.Y, 0)); FTimerHandle T; GetWorld()->GetTimerManager().SetTimer(T, [Send] { Send(EKeys::RightMouseButton, true); }, .3f, false); }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: at the sea, blocked %d, height %.0f"), Round->Items()->IsBlocked(), Round->Items()->Spot().Z); return Round->Items()->IsAiming(); } },
 			// Grandpa in the middle of forty: they fly back and sit there, and nobody blames the car.
 			{ TEXT("grandpa"), 3.4f, [this, Send, Place, Drive] { Send(EKeys::RightMouseButton, false); Drive(0.f); AItemThrower::bReal = true; if (Round->GetPhase() == ERoundPhase::Ready) { Round->StartWave(); Round->SkipQueue(); } Round->Items()->Reset(); Place(15.f, 40); Send(EKeys::LeftMouseButton, true); FTimerHandle T; GetWorld()->GetTimerManager().SetTimer(T, [Send] { Send(EKeys::LeftMouseButton, false); }, .5f, false); }, [this]
 			{
@@ -341,7 +346,7 @@ void AMenuTest::Fill()
 			const FVector2f P = R.At(From), F = R.Forward(From);
 			Drive(0.f, 0.f);
 			Round->Crowd()->Clear();
-			Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(F.X, F.Y, 0).RotateAngleAxis(Degrees, FVector::UpVector));
+			Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->GroundHere(P) + 90.f), FVector(F.X, F.Y, 0).RotateAngleAxis(Degrees, FVector::UpVector));
 			for (int32 i = 0; i < 40; ++i) Round->Crowd()->Spawn("Surfer", 0, From - Metres - i / 5 * 1.6f, (i % 5 - 2) * 95.f, 1.f, 0.f);
 		};
 		const auto Seen = [this](const FVector2f& P, const TCHAR* What)
@@ -385,7 +390,7 @@ void AMenuTest::Fill()
 			const FRoad& R = Round->Map().Roads[0]; const float From = R.Length() * .45f;
 			const FVector2f P = R.At(From), F = R.Forward(From);
 			Round->Crowd()->Clear();
-			Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(-F.X, -F.Y, 0));
+			Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->GroundHere(P) + 90.f), FVector(-F.X, -F.Y, 0));
 			for (int32 i = 0; i < 90; ++i) Round->Crowd()->Spawn("Surfer", 0, From - 14.f - i / 6 * 2.f, (i % 6 - 2.5f) * 130.f, 30.f, 0.f);
 			if (!Boss.IsNone()) Round->Crowd()->Spawn(Boss, 0, From - 26.f, 0.f, 30.f, 0.f);
 			Round->Car()->bAutoDrive = true; Round->Car()->AutoInput = FBuggyInput(); Round->Car()->AutoInput.Throttle = .35f;
@@ -448,7 +453,7 @@ void AMenuTest::Fill()
 		{
 			const FRoad& R = Round->Map().Roads[0]; const float From = R.Length() * .55f; const FVector2f P = R.At(From), F = -R.Forward(From);
 			Round->Crowd()->Clear();
-			if (bPlace) Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(F.X, F.Y, 0));
+			if (bPlace) Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->GroundHere(P) + 90.f), FVector(F.X, F.Y, 0));
 			for (int32 i = 0; i < 30; ++i) Round->Crowd()->Spawn("Surfer", 0, From - Ahead - i / 5 * 1.3f, (i % 5 - 2) * 95.f, 1.f, 0.f);
 		};
 		const TArray<TPair<FName, FName>> Pairs = Name == TEXT("trucks") ? TArray<TPair<FName, FName>>{ { "TowTruck", "TinaTorque" }, { "IceCreamTruck", "DJCoconut" } } : TArray<TPair<FName, FName>>{ { "SnowCat", "Brrnard" }, { "PopcornHarvester", "ScaredyCrow" }, { "RunawayPiano", "BellaForte" }, { "LostLuggage", "CaptainJetlag" }, { "FlyingSaucer", "AuntieGravity" } };
@@ -623,7 +628,7 @@ void AMenuTest::Fill()
 		const auto Crowded = [this](bool bCarToo)
 		{
 			const FRoad& R = Round->Map().Roads[0]; const float From = R.Length() * .55f; const FVector2f P = R.At(From), F = -R.Forward(From);
-			if (bCarToo) Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(F.X, F.Y, 0));
+			if (bCarToo) Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->GroundHere(P) + 90.f), FVector(F.X, F.Y, 0));
 			// With the car, the crowd is new as well: whoever was beaten or went on to the tank in the one before is missing in this one.
 			if (bCarToo) Round->Crowd()->Clear();
 			if (Round->SurfersLeft() >= 15) return;
@@ -864,7 +869,7 @@ void AMenuTest::Fill()
 					Round->SkipTo(Wave); Round->StartWave();
 					// The car stands on the first road and looks up or down it, with a crowd of its own on both sides of it, so the film doesn't depend on who has landed yet.
 					const FRoad& R = Round->Map().Roads[0]; const float At = R.Length() * FMath::Clamp(Along, .05f, .95f); const FVector2f P = R.At(At), F = R.Forward(At) * (Looks == TEXT("beach") ? -1.f : 1.f);
-					Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(F.X, F.Y, 0));
+					Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->GroundHere(P) + 90.f), FVector(F.X, F.Y, 0));
 					Round->Car()->bAutoDrive = true; Round->Car()->AutoInput = FBuggyInput();
 					for (int32 i = 0; i < 150; ++i) Round->Crowd()->Spawn("Surfer", 0, FMath::Clamp(At - 55.f + i / 6 * 4.2f, 4.f, R.Length() - 4.f), (i % 6 - 2.5f) * 110.f, 1.f, 0.f);
 					if (!Boss.IsEmpty()) Round->Crowd()->Spawn(FName(*Boss), 0, FMath::Clamp(At + (Looks == TEXT("beach") ? -22.f : 22.f), 4.f, R.Length() - 4.f), 0.f, 1.f, 0.f);
@@ -996,26 +1001,30 @@ void AMenuTest::Fill()
 				{
 					Round->bEndlessHealth = true; Round->Xp += 100000;
 					const TArray<FTowerSite>& Sites = Round->Map().Sites;
-					// The first square that takes one, and the nearest other one, so both are in one picture.
-					int32 First = INDEX_NONE;
-					for (int32 i = 0; i < Sites.Num() && First == INDEX_NONE; ++i) if (!Round->TowerAt(i) && Round->Fits(i, "LightningTower")) First = i;
-					TArray<int32> Others;
-					for (int32 i = 0; i < Sites.Num(); ++i) if (i != First && !Round->TowerAt(i) && Round->Fits(i, "LightningTower")) Others.Add(i);
-					if (First == INDEX_NONE || Others.IsEmpty()) return;
-					Others.Sort([&Sites, First](int32 L, int32 R) { return FVector::DistSquared2D(Sites[L].Where, Sites[First].Where) < FVector::DistSquared2D(Sites[R].Where, Sites[First].Where); });
+					// The two free squares that lie closest together, so both towers are big in one picture.
+					TArray<int32> Free;
+					for (int32 i = 0; i < Sites.Num(); ++i) if (!Round->TowerAt(i) && Round->Fits(i, "LightningTower")) Free.Add(i);
+					int32 First = INDEX_NONE, Second = INDEX_NONE; double Closest = 1e18;
+					for (const int32 i : Free) for (const int32 j : Free) if (const double D = FVector::DistSquared2D(Sites[i].Where, Sites[j].Where); i < j && D > FMath::Square(500.) && D < Closest) { Closest = D; First = i; Second = j; }
+					if (First == INDEX_NONE) return;
 					const int32 Order[2][2] = { { 1, 0 }, { 0, 1 } }; // which path first
 					for (int32 k = 0; k < 2; ++k)
 					{
-						ATowerActor* T = Round->Build(k == 0 ? First : Others[0], "LightningTower");
+						ATowerActor* T = Round->Build(k == 0 ? First : Second, "LightningTower");
 						if (!T) continue;
 						for (const int32 Path : Order[k]) while (T->Tier[Path] < (Path == 1 ? 3 : 2) && T->CanUpgrade(Path)) T->Upgrade(Path);
 						Two->Add(T);
 					}
 					if (Two->Num() < 2) return;
-					// The car stands back from the middle between them and looks at both.
+					// The car stands back from the middle between them. A camera of its own looks at both from closer by and a little above, so a bolt is as big as the towers.
 					const FVector A = (*Two)[0]->GetActorLocation(), B = (*Two)[1]->GetActorLocation(), Mid = (A + B) * .5;
 					const FVector Across = FVector(-(B - A).Y, (B - A).X, 0).GetSafeNormal(), Stand = Mid - Across * (FVector::Dist2D(A, B) * .8 + 1400.);
-					Round->Car()->PlaceAt(FVector(Stand.X, Stand.Y, Round->Crowd()->Ground(FVector2f(float(Stand.X), float(Stand.Y)), 3000.f) + 90.f), Across);
+					const FVector Seen = Mid + FVector(0, 0, 300.), From = Mid - Across * (FVector::Dist2D(A, B) * .75 + 900.) + FVector(0, 0, 750.);
+					if (!Eye) { Eye = GetWorld()->SpawnActor<ACameraActor>(); Eye->GetCameraComponent()->SetConstraintAspectRatio(false); }
+					Eye->GetCameraComponent()->SetFieldOfView(Player->PlayerCameraManager ? Player->PlayerCameraManager->GetFOVAngle() : 90.f);
+					Eye->SetActorLocationAndRotation(From, (Seen - From).Rotation());
+					Player->SetViewTarget(Eye); Player->Watch = Eye->GetActorTransform();
+					Round->Car()->PlaceAt(FVector(Stand.X, Stand.Y, Round->Crowd()->GroundHere(FVector2f(float(Stand.X), float(Stand.Y))) + 90.f), Across);
 					Round->Car()->bAutoDrive = true; Round->Car()->AutoInput = FBuggyInput();
 				}, [Tells] { return Tells(TEXT("built")); } },
 			{ TEXT("wave"), 90.f, [this] { Round->SkipTo(12); Round->StartWave(); }, [Near] { return Near() >= 3; }, false, true } };
@@ -1029,12 +1038,19 @@ void AMenuTest::Fill()
 		// -LookOnly: just the pictures from the car, for the other maps.
 		const auto Says = [](const TCHAR* When) { const FString Now = FLookOne::Summary(); UE_LOG(LogTemp, Display, TEXT("MENU: look 1 %s: %s"), When, *Now); return Now; };
 		const auto Quality = [this](int32 Level) { for (const TCHAR* Group : { TEXT("sg.ShadowQuality"), TEXT("sg.PostProcessQuality") }) GEngine->Exec(GetWorld(), *FString::Printf(TEXT("%s %d"), Group, Level)); };
+		const TSharedRef<TPair<double, uint64>> Counted = MakeShared<TPair<double, uint64>>(0., 0);
 		const auto Drive = [this](float Throttle) { ABuggyPawn* Car = Round->Car(); Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); Car->AutoInput.Throttle = Throttle; };
 		const auto Panel = [this] { return GetGameInstance()->GetSubsystem<UTunePanel>(); };
 		Stops = {
 			{ TEXT("start"), 3.f, [this] { const FName Map = Round->MapName(); Me().Unlock("Map", Map); Menu->Pick.Map = Map; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
 			{ TEXT("from_the_car"), 4.f, [this, Drive] { Round->bEndlessHealth = true; Drive(.35f); }, [Says] { return Says(TEXT("as the game comes")).StartsWith(TEXT("On")); } },
-			{ TEXT("further_on"), 4.f, nullptr, nullptr } };
+			// How many pictures a second it made on the way, for places that are compared with and without a light: rough, the PC does other things too.
+			{ TEXT("further_on"), 4.f, [Counted] { Counted->Key = FPlatformTime::Seconds(); Counted->Value = GFrameCounter; }, [Counted]
+				{
+					const double Took = FPlatformTime::Seconds() - Counted->Key;
+					UE_LOG(LogTemp, Display, TEXT("MENU: %.0f pictures a second over the last %.1f s, on the way from the first picture to the second"), Took > 0. ? double(GFrameCounter - Counted->Value) / Took : 0., Took);
+					return true;
+				} } };
 		if (FParse::Param(FCommandLine::Get(), TEXT("LookOnly"))) return;
 		Stops.Append({
 			{ TEXT("high"), 2.5f, [Quality, Drive] { Drive(0.f); Quality(2); }, [Says] { return Says(TEXT("at High")).StartsWith(TEXT("Off")); } },
@@ -1063,6 +1079,88 @@ void AMenuTest::Fill()
 		for (const FName Car : { FName("Motorcycle"), FName("Lawnmower"), FName("BumperCar"), FName("SwanBoat"), FName("Dragster"), FName("StretchLimo") })
 			Stops.Add({ Car.ToString() + TEXT("_garage"), 1.4f, [this, Car] { Menu->Pick.Car = Car; Menu->Open(EMenu::Garage); },
 				[this, Car] { UE_LOG(LogTemp, Display, TEXT("MENU: %s: %s, the save %s it"), *Car.ToString(), Me().CanUse("Car", Car) ? TEXT("can be driven") : TEXT("can't be driven yet"), Me().Owns("Car", Car) ? TEXT("owns") : TEXT("doesn't own")); return Menu->Current() == EMenu::Garage; } });
+		return;
+	}
+	if (Name == TEXT("pathlines"))
+	{
+		// The line under each upgrade path's name (data/path_lines.csv): the upgrade view of the Lighthouse and of Max Volume, whose line is the longest,
+		// each with its first and its second path chosen, and the first of them once more with the lines switched off. -PathTowers=Lighthouse+MaxVolume+GiantFan picks others.
+		FString Asked = TEXT("Lighthouse+MaxVolume"); FParse::Value(FCommandLine::Get(), TEXT("PathTowers="), Asked);
+		TArray<FString> Kinds; Asked.ParseIntoArray(Kinds, TEXT("+"));
+		const TSharedRef<TArray<TWeakObjectPtr<ATowerActor>>> Built = MakeShared<TArray<TWeakObjectPtr<ATowerActor>>>();
+		const auto Shows = [this, Built](int32 Which, int32 Path, bool bLines)
+		{
+			return TFunction<void()>([this, Built, Which, Path, bLines]
+			{
+				FPathLines::bOn = bLines; Round->SetBuilding(true);
+				if (ATowerActor* T = Built->IsValidIndex(Which) ? (*Built)[Which].Get() : nullptr)
+				{
+					Player->Screens()->Select(T, Path);
+					UE_LOG(LogTemp, Display, TEXT("MENU: %s, path %s, lines %s: \"%s\""), *T->Info->Name.ToString(), *T->Info->Paths[Path].ToString(), bLines ? TEXT("on") : TEXT("off"), *FPathLines::Of(T->Info->Name, T->Info->Paths[Path]));
+				}
+			});
+		};
+		Stops = {
+			{ TEXT("start"), 2.f, [this, Kinds]
+				{
+					for (const FName T : FGameData::Get().TowerOrder) UProfile::Pretend.Add(T);
+					Me().UnlockEverything();
+					const FName Map = Round->MapName(); Me().Unlock("Map", Map); Menu->Pick.Map = Map; Menu->Pick.Towers.Reset();
+					for (const FString& K : Kinds) Menu->Pick.Towers.Add(FName(*K));
+					Menu->StartRound();
+				}, [this] { return !Menu->IsOpen(); }, false },
+			{ TEXT("built"), 1.5f, [this, Kinds, Built]
+				{
+					Round->bEndlessHealth = true; Round->Xp += 100000;
+					for (const FString& K : Kinds)
+						for (int32 i = 0; i < Round->Map().Sites.Num(); ++i)
+							if (ATowerActor* T = !Round->TowerAt(i) && Round->Fits(i, FName(*K)) ? Round->Build(i, FName(*K)) : nullptr) { Built->Add(T); break; }
+				}, [Built, Kinds] { return Built->Num() == Kinds.Num(); }, false } };
+		for (int32 i = 0; i < Kinds.Num(); ++i) for (int32 Path = 0; Path < 2; ++Path)
+			Stops.Add({ Kinds[i] + (Path ? TEXT("_second_path") : TEXT("_first_path")), 1.2f, Shows(i, Path, true), [this] { return Round->IsBuilding(); } });
+		Stops.Add({ Kinds[0] + TEXT("_without_lines"), 1.2f, Shows(0, 0, false), [this] { return Round->IsBuilding(); } });
+		Stops.Add({ TEXT("lines_back"), .3f, [] { FPathLines::bOn = true; }, nullptr, false });
+		return;
+	}
+	if (Name == TEXT("paidonce") || Name == TEXT("paidendless") || Name == TEXT("bought") || Name == TEXT("paidcheck"))
+	{
+		// What the profile holds right after something was paid or bought, for a game that is killed a moment later. All of them need -ProfileDir.
+		//   -MenuTest=paidonce     loses a round in its first wave: the garage points before and after it was paid
+		//   -MenuTest=paidendless  wins the map the quick way, clears one extra wave and loses the endless round: the same for the extra waves
+		//   -MenuTest=bought       buys the first garage part of the picked car that the points are enough for
+		//   -MenuTest=paidcheck    in a new start on the same folder: what is there now, and whether a round waits to be continued
+		const auto Says = [this](const TCHAR* When)
+		{
+			const FName Car = Me().Loadout().Car; FString Levels;
+			for (const FName Part : UProfile::Parts()) Levels += FString::Printf(TEXT("%s%d"), Levels.IsEmpty() ? TEXT("") : TEXT("/"), Me().Level(Car, Part));
+			UE_LOG(LogTemp, Display, TEXT("MENU: %s: %d garage points, %d rounds played, a round waits: %s, %s at %s"), When, Me().Points(), Me().Rounds(), FRoundSave::Get().Has(Me()) ? TEXT("yes") : TEXT("no"), *Car.ToString(), *Levels);
+		};
+		// Long enough for a slow disk to finish everything that is waiting, before the test ends and the game closes.
+		const FStop Lasts{ TEXT("rest"), 14.f, nullptr, nullptr, false };
+		if (Name == TEXT("paidcheck")) { Stops = { { TEXT("title"), 2.f, nullptr, [Says] { Says(TEXT("after the new start")); return true; }, false } }; return; }
+		Stops = { { TEXT("before"), 1.f, nullptr, [Says] { Says(TEXT("before")); return true; }, false } };
+		if (Name == TEXT("bought"))
+		{
+			Stops.Add({ TEXT("buy"), .5f, [this, Says]
+				{
+					const FName Car = Me().Loadout().Car; FName Got;
+					for (const FName Part : UProfile::Parts()) if (Got.IsNone() && Me().Buy(Car, Part)) Got = Part;
+					UE_LOG(LogTemp, Display, TEXT("MENU: bought for the %s: %s"), *Car.ToString(), Got.IsNone() ? TEXT("nothing, no part it has the points for") : *Got.ToString());
+					Says(TEXT("it is paid"));
+				}, nullptr, false });
+			Stops.Add(Lasts);
+			return;
+		}
+		Stops.Add({ TEXT("start"), 3.f, [this] { const FName Map = Round->MapName(); Me().Unlock("Map", Map); Menu->Pick.Map = Map; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false });
+		if (Name == TEXT("paidendless"))
+		{
+			Stops.Add({ TEXT("to_endless"), 5.f, [this] { Round->bEndlessHealth = true; Menu->SkipToEndless(); }, [this, Says] { Says(TEXT("the win is paid, the endless part begins")); return Round->IsEndless(); }, false });
+			Stops.Add({ TEXT("extra_wave"), 30.f, [this] { Round->StartWave(); Round->SkipQueue(); Then([this] { Round->Crowd()->Clear(); }); }, [this] { return Round->ExtraCleared() >= 1; }, false, true });
+		}
+		Stops.Add({ TEXT("wave"), 4.f, [this] { Round->bEndlessHealth = false; Round->StartWave(); }, [this] { return Round->GetPhase() == ERoundPhase::Fighting; }, false });
+		Stops.Add({ TEXT("tank_falls"), .2f, [this] { Round->HurtTank(1000000.f, FVector::ZeroVector); }, [this] { return Round->GetPhase() == ERoundPhase::Lost; }, false });
+		Stops.Add({ TEXT("paid"), 60.f, nullptr, [this, Says] { if (Menu->Current() != EMenu::Result && Menu->Current() != EMenu::Meet) return false; Says(TEXT("it is paid")); return true; }, false, true });
+		Stops.Add(Lasts);
 		return;
 	}
 	if (Name == TEXT("carlook"))
@@ -1292,6 +1390,9 @@ void AMenuTest::Fill()
 		struct FThen { FVector Car = FVector::ZeroVector; int32 Xp = 0, Alive = 0, Towers = 0, Wave = 0, Before = 0; TArray<FVector> Chests; };
 		const TSharedRef<FThen> Was = MakeShared<FThen>();
 		const auto Folder = [] { return FProblems::Moments().Num() ? FPaths::GetPath(FProblems::Moments()[0].Key) : FString(); };
+		// With -ReportTo=<empty folder> it also wants the zip for friends there.
+		FString ZipTo;
+		if (FParse::Value(FCommandLine::Get(), TEXT("ReportTo="), ZipTo)) FProblemZip::On() = true;
 		Stops = {
 			{ TEXT("start"), 1.5f, [this] { Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); Round->bEndlessHealth = true; }, [this] { return !Menu->IsOpen(); }, false },
 			{ TEXT("playing"), 4.f, [this]
@@ -1304,7 +1405,7 @@ void AMenuTest::Fill()
 				for (float Part = .5f; Part > .3f; Part -= .01f)
 				{
 					const FVector2f P = R.At(R.Length() * Part), F = R.Forward(R.Length() * Part);
-					Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(F.X, F.Y, 0));
+					Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->GroundHere(P) + 90.f), FVector(F.X, F.Y, 0));
 					if (Round->Car()->GetActorUpVector().Z > .97) break;
 				}
 			}, [this] { return Round->Crowd()->Alive() > 15; }, false },
@@ -1317,12 +1418,16 @@ void AMenuTest::Fill()
 			{
 				const int64 Picture = IFileManager::Get().FileSize(*(Folder() / TEXT("picture.png"))), Moment = IFileManager::Get().FileSize(*(Folder() / TEXT("moment.json")));
 				UE_LOG(LogTemp, Display, TEXT("MENU: F3 kept a picture of %lld KB and a moment of %lld KB. The world stands still: %d"), Picture / 1024, Moment / 1024, GetWorld()->IsPaused());
-				return FProblems::Moments().Num() == Was->Before + 1 && Picture > 50000 && Moment > 1000 && GetWorld()->IsPaused();
+				UE_LOG(LogTemp, Display, TEXT("MENU: a crash file would say: %s"), FProblems::Where);
+				return FProblems::Moments().Num() == Was->Before + 1 && FCString::Strstr(FProblems::Where, TEXT("wave 1")) && Picture > 50000 && Moment > 1000 && GetWorld()->IsPaused();
 			} },
-			{ TEXT("words"), .8f, [this, Tap] { for (const TCHAR L : FString(TEXT("test"))) Then([Tap, L] { Tap(FKey(*FString::Chr(FChar::ToUpper(L))), L); }); Then([Tap] { Tap(EKeys::Enter); }); }, [this, Folder]
+			{ TEXT("words"), .8f, [this, Tap] { for (const TCHAR L : FString(TEXT("test"))) Then([Tap, L] { Tap(FKey(*FString::Chr(FChar::ToUpper(L))), L); }); Then([Tap] { Tap(EKeys::Enter); }); }, [this, Folder, ZipTo]
 			{
 				FString Text; FFileHelper::LoadFileToString(Text, *(Folder() / TEXT("problem.json")));
-				return Text.Contains(TEXT("\"test\"")) && !GetWorld()->IsPaused();
+				TArray<FString> Zips;
+				if (!ZipTo.IsEmpty()) IFileManager::Get().FindFiles(Zips, *(ZipTo / TEXT("*.zip")), true, false);
+				if (Zips.Num()) UE_LOG(LogTemp, Display, TEXT("MENU: %s has %lld KB"), *Zips[0], IFileManager::Get().FileSize(*(ZipTo / Zips[0])) / 1024);
+				return Text.Contains(TEXT("\"test\"")) && !GetWorld()->IsPaused() && (ZipTo.IsEmpty() || (Zips.Num() == 1 && IFileManager::Get().FileSize(*(ZipTo / Zips[0])) > 50000));
 			} },
 			{ TEXT("later"), 2.f, [this] { Round->Crowd()->Clear(); Round->LandSurfers(3); Round->Xp += 777; Round->Car()->BackToStart(); }, [this, Was] { return Round->Crowd()->Alive() < Was->Alive && Round->Xp != Was->Xp && FVector::Dist(Round->Car()->GetActorLocation(), Was->Car) > 2000.; }, false },
 			{ TEXT("back"), .7f, [this] { FString Why; if (!FProblems::Moments().Num() || !FProblems::GoTo(GetWorld(), FProblems::Moments()[0].Key, Why)) UE_LOG(LogTemp, Display, TEXT("MENU: can't go back: %s"), *Why); }, [this, Was]

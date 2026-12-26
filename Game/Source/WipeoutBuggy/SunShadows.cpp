@@ -9,6 +9,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Crowd.h"
 #include "Engine/DirectionalLight.h"
+#include "Engine/Level.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -93,19 +94,36 @@ namespace SunShadowsLocal
 			|| MeshName.StartsWith(TEXT("Corn"));
 	}
 
+	// What a mesh's name and folder say about its far shadow. A mesh never changes these, so each one is read once:
+	// putting the names together for every part on the map was most of the time this took.
+	struct FMeshKind
+	{
+		bool bNever = false;
+		bool bTower = false;
+		bool bTree = false;
+	};
+	static FMeshKind KindOf(const UStaticMesh& MeshRef)
+	{
+		static TMap<TObjectKey<UStaticMesh>, FMeshKind> Known;
+		if (const FMeshKind* Kind = Known.Find(&MeshRef)) return *Kind;
+
+		const FString MeshPath = MeshRef.GetPathName();
+		const FString MeshName = MeshRef.GetName();
+		FMeshKind Kind;
+		// Never include crowd, weapon props, puffs, strips, sky, or tiny ground cover in the far shadow cascade.
+		Kind.bNever = MeshPath.StartsWith(TEXT("/Game/Art/Crowd/")) || MeshPath.StartsWith(TEXT("/Game/Art/Props/"))
+			|| MeshPath.StartsWith(TEXT("/Game/Art/Items/")) || MeshPath.StartsWith(TEXT("/Game/Art/Effects/"))
+			|| MeshName.Contains(TEXT("SkySphere")) || IsSmallPlantAssetName(MeshName);
+		Kind.bTower = MeshPath.StartsWith(TEXT("/Game/Art/Towers/")) || MeshPath.StartsWith(TEXT("/Game/Art/Merged/"));
+		Kind.bTree = IsTreeAssetName(MeshName);
+		return Known.Add(&MeshRef, Kind);
+	}
+
 	static bool IsFarShadowCandidate(const UStaticMeshComponent& CompRef)
 	{
 		if (!CompRef.CastShadow || !CompRef.GetStaticMesh()) return false;
-		const FString MeshPath = CompRef.GetStaticMesh()->GetPathName();
-		const FString MeshName = CompRef.GetStaticMesh()->GetName();
-
-		// Never include crowd, weapon props, puffs, strips, sky, or tiny ground cover in the far shadow cascade.
-		if (MeshPath.StartsWith(TEXT("/Game/Art/Crowd/")) || MeshPath.StartsWith(TEXT("/Game/Art/Props/"))
-			|| MeshPath.StartsWith(TEXT("/Game/Art/Items/")) || MeshPath.StartsWith(TEXT("/Game/Art/Effects/"))
-			|| MeshName.Contains(TEXT("SkySphere")) || IsSmallPlantAssetName(MeshName))
-		{
-			return false;
-		}
+		const FMeshKind Kind = KindOf(*CompRef.GetStaticMesh());
+		if (Kind.bNever) return false;
 
 		const AActor* CompOwner = CompRef.GetOwner();
 		if (CompOwner && CompOwner->IsA<ABuggyPawn>()) return false;
@@ -113,14 +131,14 @@ namespace SunShadowsLocal
 
 		// Standing Water Tank shell parts and standing/merged towers cast far shadows for wide/overhead views (e.g. towers_35).
 		if (CompOwner && CompOwner->IsA<ATankActor>()) return CompRef.Mobility != EComponentMobility::Movable;
-		if (MeshPath.StartsWith(TEXT("/Game/Art/Towers/")) || MeshPath.StartsWith(TEXT("/Game/Art/Merged/")))
+		if (Kind.bTower)
 		{
 			return CompRef.GetStaticMesh()->GetBounds().SphereRadius >= 180.0;
 		}
 
 		// Large static map architecture, terrain, cliffs, mesas, dam walls, houses, bridges, piers, and trees.
 		if (CompRef.Mobility == EComponentMobility::Movable) return false;
-		if (IsTreeAssetName(MeshName)) return true;
+		if (Kind.bTree) return true;
 		return CompRef.Bounds.SphereRadius >= 220.0;
 	}
 
@@ -636,7 +654,9 @@ void USunShadowsSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	bHasLastCamera = false;
 	LastTowerCount = -1;
 	LastMergedCount = -1;
-	RescanTimer = 0.f;
+	PartsWaiting.Reset();
+	PartsThisTime = NextLevel = NextActor = 0;
+	FullLooks = 3;
 	if (UDirectionalLightComponent* SunComp = FindSunComponent())
 	{
 		CaptureOriginalSun(SunComp);
@@ -774,7 +794,7 @@ void USunShadowsSubsystem::InvalidateSunCache()
 	}
 }
 
-void USunShadowsSubsystem::SyncComponentTags(bool bForceFullScan)
+void USunShadowsSubsystem::SyncComponentTags(bool bForceFullScan, float DeltaTime)
 {
 	UWorld* WorldPtr = GetWorld();
 	if (!WorldPtr) return;
@@ -787,47 +807,91 @@ void USunShadowsSubsystem::SyncComponentTags(bool bForceFullScan)
 		if (TouchedComps.Num() > 0) RestoreComponentTags();
 		return;
 	}
-	if (!bForceFullScan && RescanTimer > 0.f) return;
-	RescanTimer = 0.75f;
-
-	for (TObjectIterator<UStaticMeshComponent> It; It; ++It)
+	if (bForceFullScan)
 	{
-		UStaticMeshComponent* CompPtr = *It;
-		if (!CompPtr || CompPtr->GetWorld() != WorldPtr || !CompPtr->IsRegistered() || !CompPtr->GetStaticMesh()) continue;
-		if (CompPtr == StaticCylinderProxy || CompPtr == MovableBoxProxy || CompPtr == MovableCylinderProxy) continue;
-
-		const bool bWantFar = bNeedFarTags && SunShadowsLocal::IsFarShadowCandidate(*CompPtr);
-		const bool bWantProxyMute = bNeedProxies && SunShadowsLocal::IsBigProxyTarget(*CompPtr);
-
-		FSavedCompShadow* Saved = TouchedComps.Find(CompPtr);
-		if (!Saved && !bWantFar && !bWantProxyMute) continue;
-		if (!Saved) Saved = &TouchedComps.Add(CompPtr);
-
-		if (bWantFar && !Saved->bChangedFar)
-		{
-			Saved->bChangedFar = true;
-			Saved->bOrigFar = CompPtr->bCastFarShadow != 0;
-			if (!Saved->bOrigFar) CompPtr->SetCastFarShadow(true);
-		}
-		else if (!bWantFar && Saved->bChangedFar)
-		{
-			Saved->bChangedFar = false;
-			CompPtr->SetCastFarShadow(Saved->bOrigFar);
-		}
-
-		if (bWantProxyMute && !Saved->bChangedCast)
-		{
-			Saved->bChangedCast = true;
-			Saved->bOrigCast = CompPtr->CastShadow != 0;
-			if (Saved->bOrigCast) CompPtr->SetCastShadow(false);
-		}
-		else if (!bWantProxyMute && Saved->bChangedCast)
-		{
-			Saved->bChangedCast = false;
-			CompPtr->SetCastShadow(Saved->bOrigCast);
-		}
+		for (TObjectIterator<UStaticMeshComponent> It; It; ++It) SyncPart(*It, bNeedFarTags, bNeedProxies);
+		DropUntouched();
+		return;
 	}
 
+	// Every part on the map is looked at again every 0.75 s, a few in each picture. All 2,200 at once cost one picture
+	// 1.3 to 1.9 ms. A part that comes or goes halfway through may have to wait for the next time around.
+	PartsDue = FMath::Min(PartsDue + PartsLastTime * DeltaTime / 0.75f, float(PartsLastTime));
+	while (PartsDue >= 1.f)
+	{
+		if (PartsWaiting.IsEmpty() && !NextActorsParts())
+		{
+			DropUntouched();
+			PartsLastTime = FMath::Max(PartsThisTime, 2000);
+			PartsThisTime = NextLevel = NextActor = 0;
+			return;
+		}
+		SyncPart(PartsWaiting.Pop(EAllowShrinking::No).Get(), bNeedFarTags, bNeedProxies);
+		++PartsThisTime;
+		PartsDue -= 1.f;
+	}
+}
+
+bool USunShadowsSubsystem::NextActorsParts()
+{
+	const TArray<ULevel*>& Levels = GetWorld()->GetLevels();
+	for (; NextLevel < Levels.Num(); ++NextLevel, NextActor = 0)
+	{
+		if (!Levels[NextLevel]) continue;
+		const auto& Actors = Levels[NextLevel]->Actors;
+		while (NextActor < Actors.Num())
+		{
+			const AActor* ActorPtr = Actors[NextActor++];
+			if (!ActorPtr) continue;
+			for (UActorComponent* CompPtr : ActorPtr->GetComponents())
+			{
+				if (UStaticMeshComponent* PartPtr = Cast<UStaticMeshComponent>(CompPtr)) PartsWaiting.Add(PartPtr);
+			}
+			if (PartsWaiting.Num() > 0) return true;
+		}
+	}
+	return false;
+}
+
+void USunShadowsSubsystem::SyncPart(UStaticMeshComponent* CompPtr, bool bNeedFarTags, bool bNeedProxies)
+{
+	if (!CompPtr || CompPtr->GetWorld() != GetWorld() || !CompPtr->IsRegistered() || !CompPtr->GetStaticMesh()) return;
+	if (CompPtr == StaticCylinderProxy || CompPtr == MovableBoxProxy || CompPtr == MovableCylinderProxy) return;
+
+	const bool bWantFar = bNeedFarTags && SunShadowsLocal::IsFarShadowCandidate(*CompPtr);
+	const bool bWantProxyMute = bNeedProxies && SunShadowsLocal::IsBigProxyTarget(*CompPtr);
+
+	FSavedCompShadow* Saved = TouchedComps.Find(CompPtr);
+	if (!Saved && !bWantFar && !bWantProxyMute) return;
+	if (!Saved) Saved = &TouchedComps.Add(CompPtr);
+
+	if (bWantFar && !Saved->bChangedFar)
+	{
+		Saved->bChangedFar = true;
+		Saved->bOrigFar = CompPtr->bCastFarShadow != 0;
+		if (!Saved->bOrigFar) CompPtr->SetCastFarShadow(true);
+	}
+	else if (!bWantFar && Saved->bChangedFar)
+	{
+		Saved->bChangedFar = false;
+		CompPtr->SetCastFarShadow(Saved->bOrigFar);
+	}
+
+	if (bWantProxyMute && !Saved->bChangedCast)
+	{
+		Saved->bChangedCast = true;
+		Saved->bOrigCast = CompPtr->CastShadow != 0;
+		if (Saved->bOrigCast) CompPtr->SetCastShadow(false);
+	}
+	else if (!bWantProxyMute && Saved->bChangedCast)
+	{
+		Saved->bChangedCast = false;
+		CompPtr->SetCastShadow(Saved->bOrigCast);
+	}
+}
+
+void USunShadowsSubsystem::DropUntouched()
+{
 	for (auto EntryIt = TouchedComps.CreateIterator(); EntryIt; ++EntryIt)
 	{
 		if (!EntryIt.Key().IsValid() || (!EntryIt.Value().bChangedFar && !EntryIt.Value().bChangedCast))
@@ -1125,7 +1189,6 @@ void USunShadowsSubsystem::Tick(float DeltaTime)
 		}
 	}
 
-	RescanTimer -= DeltaTime;
 	if (bTowersChanged)
 	{
 		SyncComponentTags(true);
@@ -1138,7 +1201,9 @@ void USunShadowsSubsystem::Tick(float DeltaTime)
 	}
 	else
 	{
-		SyncComponentTags(false);
+		// The map's own actors put up many of their parts right after OnWorldBeginPlay, a few only in the first picture. So the first pictures look at everything, and no shadow comes in later.
+		SyncComponentTags(FullLooks > 0, DeltaTime);
 		if (FSunShadows::bBigProxies) UpdateProxyPools(false);
 	}
+	if (FullLooks > 0) --FullLooks;
 }

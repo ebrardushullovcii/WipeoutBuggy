@@ -1,6 +1,6 @@
 # Wipeout Buggy art
 
-Everything you see and hear in the game: Blender files, pictures, sounds and screens. All of it is our own work, made in Blender or in code, except the [concept pictures](#concept-pictures), the fonts and a few borrowed icons listed in the [credits](screens/CREDITS.md). The [game plan](../docs/game-plan.md) explains the game.
+Everything you see and hear in the game: Blender files, pictures, sounds and screens. All of it is our own work, made in Blender or in code, except the [concept pictures](#concept-pictures) and the fonts listed in the [credits](screens/CREDITS.md). The [game plan](../docs/game-plan.md) explains the game.
 
 ![All ten drivers around the buggy](drivers/group/renders/all-drivers.png)
 

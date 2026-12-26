@@ -10,7 +10,7 @@ seconds: 35
 rounds: 1
 seed: 1
 set: rules.NonstopFirstSeconds = 0.5
-drop: PersonalWave
+drop: PersonalWave, none instead
 
 # 1. Base Freezer snowball overwrites IceBeam T5 Brittle (2x) and ShatterShare (0.5)
 [Freezer_Snowball_Overwrites_Brittle_Shatter]

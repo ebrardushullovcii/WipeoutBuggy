@@ -35,8 +35,8 @@ def bridge():
    elif j<8+ns:c=cr[j-8]
    elif j<8+ns+nu+1:c=mix('a8402c','c8573a',.5+.5*sin(i*.8+j*1.9))
    else:c=cr[m-1-j]
-   b.add([P[j],Q[j],Q[k],P[k]],[[0,1,2,3]],mix(c,'d8683f',.12),False,None,.07)
- b.add(rings[0],[list(range(m))],'8b3036',False,None,0);b.add(rings[-1],[list(range(m))[::-1]],'8b3036',False,None,0);return p
+   b.add([P[j],Q[j],Q[k],P[k]],[[3,2,1,0]],mix(c,'d8683f',.12),False,None,.07)
+ b.add(rings[0],[list(range(m))[::-1]],'8b3036',False,None,0);b.add(rings[-1],[list(range(m))],'8b3036',False,None,0);return p
 def rim():
  """The raised edge that cars feel: the plain one's strip, without a step anywhere."""
  p=Part(52);av=np.linspace(-A,A,60)

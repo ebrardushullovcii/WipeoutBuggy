@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "FirstStart.h"
 #include "InputCoreTypes.h"
 #include "SafeFile.h"
 #include "SignKit.h"
@@ -99,7 +100,12 @@ private:
 	FGameSettings();
 	void Save();
 	void DefaultKeys();
-	void ApplyPicture();
+	/** Without the screen, only the quality and the render size count, and Unreal keeps its own window, resolution, V-Sync and frame limit. */
+	void ApplyPicture(bool bScreen = true);
+	void FirstQuality();
+	/** Uses the quality that was picked for this computer, and "reset" leads back to it from now on. */
+	void TakePick(const FFirstStart::FPick& P);
+	void ComesWith(FName Key, int32 To);
 	void Labels();
 
 	TArray<FSettingPage> All;

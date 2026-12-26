@@ -131,6 +131,8 @@ private:
 	TArray<float> Frames;
 	TArray<FString> StandPlaces;
 	TArray<TSharedPtr<FJsonValue>> Report, WaveRows;
+	/** For the report: the lines of the F1 menu that differed from the game's own values when the round began, and the cheats that were on in the F1 file and that this run switched off. */
+	TArray<FString> F1Lines, CheatsOff;
 	float WaveTankWas = 1.f, StandTime = 0.f;
 	int32 Stands = 0, KillsWas = 0;
 	/** How the car was driven while a wave was on, and what was already lost when it began. */

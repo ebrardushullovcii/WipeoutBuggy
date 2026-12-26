@@ -1,6 +1,7 @@
 // A gentler first hour for somebody new, and its page in the F1 menu. What it changes is in Profile.cpp and where the menu starts a round.
 #include "FirstHour.h"
 #include "GameData.h"
+#include "MenuScreens.h"
 #include "Profile.h"
 #include "RoundController.h"
 #include "RoundGame.h"
@@ -19,6 +20,9 @@ int32 FFirstHour::ShortTries() { return FMath::Clamp(AskedTries >= 0 ? AskedTrie
 int32 FFirstHour::TipAfter() { return FMath::Clamp(AskedTipAfter >= 0 ? AskedTipAfter : FMath::RoundToInt(Said(TEXT("FirstHourEasyTipAfter"))), 0, 20); }
 int32 FFirstHour::MostTips() { return FMath::Clamp(AskedTips >= 0 ? AskedTips : FMath::RoundToInt(Said(TEXT("FirstHourEasyTips"))), 0, 20); }
 FString FFirstHour::TipText() { return TEXT("Too hard? On Easy, surfers are fewer and much weaker."); }
+
+bool FFirstHour::FinishTip() { return AskedFinish >= 0 ? AskedFinish > 0 : Said(TEXT("FinishTip")) > .5f; }
+FString FFirstHour::FinishText() { return TEXT("Finish one weapon first. That wins more rounds than several weak ones."); }
 
 namespace FirstHourPage
 {
@@ -58,5 +62,9 @@ namespace FirstHourPage
 				const UProfile* F = G();
 				return FString(FFirstHour::bTipNext ? TEXT("yes") : TEXT("no")) + (F && F->IsNewStart() ? FString::Printf(TEXT(", this save has seen it %d times"), F->EasyTipsSeen()) : FString());
 			});
+		P.Switch(TEXT("After a loss with several weak weapons: finish one first, once in a save that never won"), "FinishTip", [] { return FFirstHour::FinishTip(); }, [](bool b) { FFirstHour::AskedFinish = b ? 1 : 0; }).Starts(Said(TEXT("FinishTip")) > .5f ? 1 : 0).EveryCar();
+		P.Action(TEXT("The next loss like that shows it, on any save (Enter)"), [Me] { FFirstHour::bFinishNext = !FFirstHour::bFinishNext; Me->Say(FFirstHour::bFinishNext ? TEXT("Lose a round with three or more weapons and none near the top, and the page after it says so") : TEXT("The tip comes by its own rules"), 3.f); },
+			[G] { const UProfile* F = G(); return FString(FFirstHour::bFinishNext ? TEXT("yes") : TEXT("no")) + (F && F->HasSeenFinishTip() ? TEXT(", this save has seen it") : TEXT("")); });
+		P.Number(TEXT("The result takes a press after, also for everybody else"), TEXT("s"), "ResultWait", .05, .5, 3, 2, [] { return SMenuScreens::ResultWait; }, [](double V) { SMenuScreens::ResultWait = V; }).Starts(.95).EveryCar();
 	});
 }

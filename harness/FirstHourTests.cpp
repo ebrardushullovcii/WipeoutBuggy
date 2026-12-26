@@ -6,6 +6,7 @@
 #include "EngineUtils.h"
 #include "FirstHour.h"
 #include "GameData.h"
+#include "Loadout.h"
 #include "Misc/CommandLine.h"
 #include "Profile.h"
 #include "RoundController.h"
@@ -77,11 +78,22 @@ namespace
 
 	// ---------------------------------------------------------------- the tests
 
-	/** The table ships with the switch off. Then an empty save is what it always was. */
+	/** The table ships with the switch on, since the owner said so on 25 December: an empty save is a new start without anybody asking for it. */
+	void ShipsOn(const std::string& Repo)
+	{
+		Switch(-1); // what the table says
+		Expect(FFirstHour::On(), "FirstHour in data/rules.csv is on");
+		const std::string Dir = TempDir("ships");
+		const UProfile* P = Open(Repo, Dir);
+		Expect(P->IsNewStart() && P->IsGentle() && P->WantsShortRound("Coast") && !P->WantsShortRound("Redwater"), "as it ships: an empty save is a new start and gets the short round on the coast");
+		Switch(0);
+	}
+
+	/** With the switch off, an empty save is what it always was. */
 	void OffIsAsAlways(const std::string& Repo)
 	{
-		Switch(-1);
-		Expect(!FFirstHour::On(), "FirstHour in data/rules.csv is off");
+		Switch(0);
+		Expect(!FFirstHour::On(), "the switch is off");
 		const std::string Dir = TempDir("off");
 		UProfile* P = Open(Repo, Dir);
 		Expect(!P->IsNewStart() && !P->IsGentle() && !P->WantsShortRound("Coast"), "off: an empty save is no new start and gets no short round");
@@ -454,7 +466,7 @@ namespace
 	void SwitchedInF1(const std::string& Repo)
 	{
 		const std::string Dir = TempDir("f1");
-		Switch(-1);
+		Switch(0);
 		const UProfile* P = Open(Repo, Dir);
 		Expect(!P->IsNewStart() && !P->WantsShortRound("Coast"), "read with the switch off: an empty save like always");
 		FFirstHour::AskedOn = 1; // what the F1 line does
@@ -468,7 +480,7 @@ namespace
 		Expect(Won.Points == 180 && Won.Opened.Num() == 1 && Q->IsNewStart() && FileOf(Dir).find("firstHour") != std::string::npos, "and the short round it then plays is a new start's, written down");
 		// A save with anything in it still isn't one, whenever the switch comes.
 		const std::string Old = TempDir("f1-old");
-		Switch(-1);
+		Switch(0);
 		{ UProfile* O = Open(Repo, Old); O->FinishRound(Full("Medium", false, 12)); }
 		const UProfile* O = Open(Repo, Old);
 		FFirstHour::AskedOn = 1;
@@ -482,7 +494,7 @@ namespace
 		{
 			const std::string What = bStars ? "F1 set three stars" : "F1 won the coast on Easy";
 			const std::string Dir = TempDir(bStars ? "f1-stars" : "f1-win");
-			Switch(-1);
+			Switch(0);
 			UProfile* P = Open(Repo, Dir);
 			FFirstHour::AskedOn = 1; // what the F1 line does
 			Expect(P->IsNewStart() && FileOf(Dir).find("firstHour") == std::string::npos, "an empty save, switched on in F1 and nothing written yet");
@@ -496,7 +508,7 @@ namespace
 			Expect(Q->IsNewStart() && Q->IsGentle() && Q->Stars() == P->Stars(), What + ": the next start reads a new start with those stars");
 		}
 		// With the switch off, the same two leave a save that plays as always.
-		Switch(-1);
+		Switch(0);
 		const std::string Off = TempDir("f1-win-off");
 		UProfile* O = Open(Repo, Off);
 		O->WinMap("Coast", "Easy");
@@ -506,7 +518,7 @@ namespace
 	/** The short round itself, in a real round on the coast. */
 	void ShortRoundPlays(const std::string& Repo, bool bHaveMap)
 	{
-		Switch(-1);
+		Switch(0);
 		const FGameData& D = FGameData::Get();
 		const TArray<FWaveInfo> First = D.Waves(FFirstHour::Waves(), "Coast");
 		Expect(First.Num() == 5 && D.Waves(ARoundGame::WaveList("Coast", "Normal"), "Coast").Num() == 30, "the short round has 5 waves and the coast still has 30");
@@ -531,7 +543,7 @@ namespace
 		Switch(1);
 		{ const TGuardValue<FName> List(ARoundGame::Mode, FFirstHour::Waves()); R->Restart(); }
 		// The switch goes off in the middle of it: the round stays the short one to its end.
-		Switch(-1);
+		Switch(0);
 		Expect(ARoundGame::Mode == "Normal", "the list for the next round is the usual one again");
 		Expect(R->WaveCount() == 5 && R->PlayedList() == FFirstHour::Waves() && UProfile::Read(*R, "Coast").bShort, "the short round has 5 waves and says so");
 		R->NumbersChanged();
@@ -540,6 +552,71 @@ namespace
 		Expect(R->Wave() == 1, "its first wave starts by itself");
 		R->Restart();
 		Expect(R->WaveCount() == 30 && R->PlayedList() == "Normal", "and the round after it is a usual one");
+	}
+
+	/** The tip to finish one weapon first: only when it's true, once, and never for somebody who has won. */
+	void FinishTip(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("finish");
+		Switch(1);
+		FFirstHour::AskedFinish = -1; FFirstHour::bFinishNext = false;
+		UProfile* P = Open(Repo, Dir);
+		// What counts as spread thin, with the real tables.
+		const auto Thin = [](std::vector<int32> Levels)
+		{
+			static const char* const Names[] = { "SharkPack", "BeachBall", "PersonalWave", "SquirtGun" };
+			FLoadout L;
+			L.Reset("SharkPack");
+			L.Clear();
+			for (size_t i = 0; i < Levels.size(); ++i) L.Give(Names[i], Levels[i]);
+			Expect(size_t(L.Weapons.Num()) == Levels.size(), "the test's weapons are on the car");
+			return L.IsSpreadThin();
+		};
+		Expect(Thin({ 3, 2, 2 }) && Thin({ 2, 2, 1 }) && Thin({ 3, 3, 3, 3 }), "several weapons, none near the top: spread thin");
+		Expect(!Thin({ 4, 2, 2 }) && !Thin({ 5, 1, 1 }) && !Thin({ 3, 3, 3, 4 }), "one near its last level: not spread thin");
+		Expect(!Thin({ 3, 3 }) && !Thin({ 3 }) && !Thin({}), "two weapons aren't several");
+		Expect(!Thin({ 1, 1, 1 }), "too few levels to finish even one: nothing to tell");
+
+		const auto Lost = [](bool bThin) { FRoundResult R = Full("Medium", false, 20); R.bSpreadThin = bThin; return R; };
+		FRoundResult First = Short(false);
+		First.bSpreadThin = true;
+		P->FinishRound(First);
+		Expect(!P->OffersFinishTip(), "never after the short first round");
+		P->FinishRound(Lost(false));
+		Expect(!P->OffersFinishTip(), "not when it isn't true");
+		Expect(FileOf(Dir).find("finishTipSeen") == std::string::npos, "nothing in the file before it was shown");
+		P->FinishRound(Lost(true));
+		Expect(P->OffersFinishTip() && !P->HasSeenFinishTip(), "lost and spread thin: the tip");
+		P->FinishRound(Lost(true));
+		Expect(P->OffersFinishTip(), "a page nobody saw doesn't use it up");
+		P->SawFinishTip();
+		Expect(P->OffersFinishTip() && P->HasSeenFinishTip(), "it stays up while its page is open");
+		P->FinishRound(Lost(true));
+		Expect(!P->OffersFinishTip(), "only once");
+		P = Open(Repo, Dir);
+		P->FinishRound(Lost(true));
+		Expect(P->HasSeenFinishTip() && !P->OffersFinishTip(), "also after loading");
+		// F1 brings it back, but only for a round where it's true.
+		FFirstHour::bFinishNext = true;
+		P->FinishRound(Lost(false));
+		Expect(!P->OffersFinishTip() && FFirstHour::bFinishNext, "F1's tip waits for a round where it's true");
+		P->FinishRound(Lost(true));
+		Expect(P->OffersFinishTip(), "F1's tip comes on any save");
+		P->SawFinishTip();
+		Expect(!FFirstHour::bFinishNext, "and once");
+
+		UProfile* W = Open(Repo, TempDir("finish-won"));
+		FRoundResult Win = Full("Easy", true);
+		Win.bSpreadThin = true;
+		W->FinishRound(Win);
+		Expect(!W->OffersFinishTip(), "never after a win");
+		W->FinishRound(Lost(true));
+		Expect(!W->OffersFinishTip(), "nor for a save that has won before");
+		FFirstHour::AskedFinish = 0;
+		UProfile* O = Open(Repo, TempDir("finish-off"));
+		O->FinishRound(Lost(true));
+		Expect(!O->OffersFinishTip(), "switched off it never comes");
+		FFirstHour::AskedFinish = -1;
 	}
 }
 
@@ -552,6 +629,7 @@ int TestFirstHour(const std::string& Repo, const std::string& Maps)
 	const bool bHaveMap = !Maps.empty() && FStage::LoadMap(Maps, TEXT("Coast"));
 	struct FCase { const char* Name; std::function<void()> Run; };
 	const std::vector<FCase> Cases = {
+		{ "ships_on", [&] { ShipsOn(Repo); } },
 		{ "off_is_as_always", [&] { OffIsAsAlways(Repo); } },
 		{ "old_save_never_changes", [&] { OldSaveNeverChanges(Repo); } },
 		{ "new_start", [&] { NewStart(Repo); } },
@@ -561,6 +639,7 @@ int TestFirstHour(const std::string& Repo, const std::string& Maps)
 		{ "flipped_halfway", [&] { FlippedHalfway(Repo); } },
 		{ "first_car_in_time", [&] { FirstCarInTime(Repo); } },
 		{ "easy_tip", [&] { EasyTip(Repo); } },
+		{ "finish_tip", [&] { FinishTip(Repo); } },
 		{ "switched_in_f1", [&] { SwitchedInF1(Repo); } },
 		{ "f1_wins_on_new_start", [&] { F1WinsOnNewStart(Repo); } },
 		{ "short_round_plays", [&] { ShortRoundPlays(Repo, bHaveMap); } } };
@@ -573,7 +652,7 @@ int TestFirstHour(const std::string& Repo, const std::string& Maps)
 		for (const std::string& F : Failures) std::printf("        - %s\n", F.c_str());
 		Failed += !Failures.empty();
 	}
-	Switch(-1);
+	Switch(0);
 	std::error_code Ec;
 	for (const auto& E : fs::directory_iterator("/tmp", Ec)) if (E.path().filename().string().rfind("wb-first-hour-" + std::to_string(getpid()) + "-", 0) == 0) fs::remove_all(E.path(), Ec);
 	std::printf("\nFirst hour tests: %d passed, %d failed\n", int32(Cases.size()) - Failed, Failed);

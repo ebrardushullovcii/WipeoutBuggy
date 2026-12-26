@@ -27,11 +27,16 @@ struct FFirstHour
 	static int32 MostTips();
 	/** What that tip says. It has to be true after a loss on Medium and on Hard: a test holds it against data/difficulties.csv. */
 	static FString TipText();
+	/** After a lost round with several weapons and none near its last level, a save that never won is told once to finish one first. */
+	static bool FinishTip();
+	static FString FinishText();
 
 	// ---- from the F1 menu. Below zero means: what data/rules.csv says
-	static inline int32 AskedOn = -1, AskedMost = -1, AskedGifts = -1, AskedTries = -1, AskedRace = -1, AskedTipAfter = -1, AskedTips = -1;
+	static inline int32 AskedOn = -1, AskedMost = -1, AskedGifts = -1, AskedTries = -1, AskedRace = -1, AskedTipAfter = -1, AskedTips = -1, AskedFinish = -1;
 	/** F1: the next round from the menu is the short one, whoever plays and whatever the switch says. It pays like one and brings no star. */
 	static inline bool bShortNext = false;
 	/** F1: the next lost round shows the tip about Easy, whoever plays and whatever the switch says. It isn't counted. */
 	static inline bool bTipNext = false;
+	/** F1: the next lost round where it's true shows the tip about one weapon, whoever plays. It isn't counted. */
+	static inline bool bFinishNext = false;
 };

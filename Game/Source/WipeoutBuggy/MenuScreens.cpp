@@ -137,7 +137,7 @@ void SMenuScreens::Open(EMenu To)
 	const EMenu Was = Page;
 	// Somebody new goes first.
 	if ((To == EMenu::Result || To == EMenu::Map || To == EMenu::Ride || To == EMenu::Garage) && Me().NewDrivers().Num()) { AfterMeet = To; To = EMenu::Meet; }
-	Page = To; PageAt = Now;
+	Page = To; PageAt = Now; StepKey = FKey();
 	// The pages around a round are about a car the player has. A round that goes on from its file may have driven another one, switched in from the F1 menu,
 	// and the garage would sell upgrades for a car that isn't theirs.
 	if ((IsPrep() || To == EMenu::Result) && !Me().CanUse("Car", Pick.Car)) Pick.Car = Me().CanUse("Car", Me().Loadout().Car) ? Me().Loadout().Car : FName("Buggy");
@@ -164,10 +164,15 @@ bool SMenuScreens::Press(const FKey& K, bool bRepeat)
 	if (!LeaveTo.IsNone() || bArriving) return true;
 	if (!IsOpen()) return false;
 	if (bListening) { if (K == EKeys::LeftMouseButton) Click(); else if (!bRepeat) Heard(K); return true; }
+	// The reconnect prompt owns every fresh gamepad button, including directions that normally move the duck.
+	if (bAsking && Asked.bPad && K.IsGamepadKey()) { if (!bRepeat) Answer(false); return true; }
 	const FVector2f Way = K == EKeys::Up || K == EKeys::W || K == EKeys::Gamepad_DPad_Up ? FVector2f(0, -1) : K == EKeys::Down || K == EKeys::S || K == EKeys::Gamepad_DPad_Down ? FVector2f(0, 1)
 		: K == EKeys::Left || K == EKeys::A || K == EKeys::Gamepad_DPad_Left ? FVector2f(-1, 0) : K == EKeys::Right || K == EKeys::D || K == EKeys::Gamepad_DPad_Right ? FVector2f(1, 0) : FVector2f::ZeroVector;
-	if (!Way.IsZero()) { Step(Way); return true; }
+	// A key that is held repeats, and only walks the duck when it was pressed on this page. A steering key held since the round must not.
+	if (!Way.IsZero()) { if (!bRepeat) StepKey = K; if (!bRepeat || K == StepKey) Step(Way); return true; }
 	if (bRepeat || bGoing) return true;
+	// The result opens by itself. For a moment a press still belongs to the round, and nobody should skip a result they haven't seen.
+	if (Page == EMenu::Result && !bAsking && !ResultReady()) return true;
 	if (K == EKeys::LeftMouseButton) { Click(); return true; }
 	const bool bBack = K == EKeys::Escape || K == EKeys::Gamepad_FaceButton_Right || K == EKeys::RightMouseButton, bGo = K == EKeys::Enter || K == EKeys::SpaceBar || K == EKeys::Gamepad_FaceButton_Bottom;
 	if (bAsking) { if (bBack) Answer(false); else if (bGo) Spots.Act(); return true; }
@@ -582,11 +587,13 @@ void SMenuScreens::Title(FPainter& P)
 void SMenuScreens::Credits(FPainter& P)
 {
 	P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, .62f));
-	const FVector2f Size(1180, 640), At((W - Size.X) * .5f, (H - Size.Y) * .5f);
+	const FVector2f Size(1180, 760), At((W - Size.X) * .5f, (H - Size.Y) * .5f);
 	P.Plate(EPlate::Rivets, At, Size);
 	P.Text(TEXT("Credits"), At + FVector2f(56, 34), EFont::Sign, 66, Mustard);
 	const TPair<const TCHAR*, const TCHAR*> Rows[] = { { TEXT("Game"), TEXT("Ebrar") }, { TEXT("Lettering"), TEXT("Bowlby One by Vernon Adams, SIL Open Font License") }, { TEXT("Text"), TEXT("Barlow by Jeremy Tribby, SIL Open Font License") },
-		{ TEXT("Icons"), TEXT("Some icons made by Lorc and Delapouite, game-icons.net, CC BY 3.0, recolored and outlined.") }, { TEXT("Special thanks"), TEXT("A rubber duck, for holding on.") } };
+		// Epic asks for these two sentences word for word. The licenses themselves lie in the folder that Game/Tools/make_zip.py makes.
+		{ TEXT("Engine"), TEXT("Wipeout Buggy uses Unreal\u00AE Engine. Unreal\u00AE is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere. Unreal\u00AE Engine, Copyright 1998 \u2013 2026, Epic Games, Inc. All rights reserved.") },
+		{ TEXT("All licenses"), TEXT("In the folder \"Licenses\", next to the game.") }, { TEXT("Special thanks"), TEXT("A rubber duck, for holding on.") } };
 	float Y = At.Y + 140;
 	for (const auto& R : Rows) { P.Text(R.Key, { At.X + 56, Y }, EFont::ExtraBold, 29, Mustard); Y += P.Wrapped(R.Value, { At.X + 382, Y }, 742, EFont::Bold, 29, Cream, 1.2f) + 16; }
 	Button(P, "CloseCredits", EPlate::Cream, { At.X + 56, At.Y + Size.Y - 118 }, { 230, 76 }, TEXT("Back"), 32, [this] { bCredits = false; Spots.Focus("Credits"); Sound(TEXT("ui_back"), 2); }, &KeyBack, false, true);

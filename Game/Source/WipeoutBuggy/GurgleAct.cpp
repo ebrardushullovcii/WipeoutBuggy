@@ -452,7 +452,7 @@ private:
 			if (S->Info->bBoss) S->FlushRest = C->Clock() + FNonstop::Num("RoyalFlushRest");
 			S->CheckedTower = INDEX_NONE; S->AngryUntil = 0; S->bSwinging = false;
 			S->Mood = ESurferMood::GoHome; S->MoodTime = 0.f; // whoever had a place at the tank keeps it for the next visit
-			RoyalAt = FVector(To.X, To.Y, C->Ground(To, 1500.f));
+			RoyalAt = FVector(To.X, To.Y, C->GroundHere(To));
 			Gush(RoyalAt);
 			R.Noise("GurgleGeyser", RoyalAt);
 		}

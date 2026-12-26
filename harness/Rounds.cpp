@@ -87,7 +87,7 @@ namespace
 		FString Place = TEXT("robot"), Next = TEXT("even"), Order = TEXT("half"), Cards = TEXT("plan"), HoldAt, HoldNear; /** Where each kind goes: start, middle, end, or behind the ones that have another place. */ TMap<FName, FString> Spots; /** At most so many of a kind. */ TMap<FName, int32> AtMost; /** Before this wave: only three towers, and all XP into finishing one of them. */ int32 Lean = 0; /** The second tower of the round, for example the one that invests. */ FName Second; TArray<FName> Wants; /** Kinds that don't fit anywhere right now. */ TSet<FName> NoRoom; /** Where they walked, in squares of 6 m, for whoever plans with it. */ TMap<FIntPoint, float> SeenAt; int32 SeenSum = 0;
 		/** Who beat how many, by wave and road. Towers by their number from 0, -1 for the car's weapons, -2 for ramming, -3 for things thrown. */
 		std::map<std::pair<int32, int32>, std::map<int32, int32>> Beat; TMap<FName, int32> CarBeat;
-		bool bNoLoot = false; bool UseItem[AItemThrower::Slots] = { false, false }; float ItemHold = 0.f;
+		bool bNoLoot = false, bBare = false; bool UseItem[AItemThrower::Slots] = { false, false }; float ItemHold = 0.f;
 
 		TSet<FString> AssetWarnings;
 		void Note(const FString& S) { Notes.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("wave %d, %.0f s: %s"), Game->Wave(), Game->News.RoundSeconds, *S))); }
@@ -209,7 +209,7 @@ namespace
 			else if (What == TEXT("knock")) { if (ATowerActor* T = Tower(A, TEXT("tower"))) T->HurtTower(T->MaxHealth * 2.f); else Note(TEXT("no such tower to knock out")); }
 			else if (What == TEXT("merge")) { ATowerActor* T = Tower(A, TEXT("tower")), * U = Tower(A, TEXT("with")); if (!T || !U) Note(TEXT("no such towers to merge")); else if (!MergedTowers::Merge(*Game, *T, *U)) Note(TEXT("these two can't merge: ") + T->Info->Name.ToString() + TEXT(" and ") + U->Info->Name.ToString()); }
 			else if (What == TEXT("weapon") || What == TEXT("effect")) { const FName N(*Text(A, TEXT("name"))); Load.Give(N, int32(Num(A, TEXT("level"), 1))); Game->Weapons->Refresh(); if (!(What == TEXT("weapon") ? Load.WeaponLevel(N) : Load.EffectLevel(N))) Note(TEXT("the car can't carry ") + N.ToString()); }
-			else if (What == TEXT("drop")) { const FName N(*Text(A, TEXT("name"))); Load.Weapons.RemoveAll([N](const FCarried& C) { return C.Name == N; }); Load.Effects.RemoveAll([N](const FCarried& C) { return C.Name == N; }); Load.AddUp(); Game->Weapons->Refresh(); }
+			else if (What == TEXT("drop")) { bBare |= Yes(A, TEXT("bare")); const FName N(*Text(A, TEXT("name"))); Load.Weapons.RemoveAll([N](const FCarried& C) { return C.Name == N; }); Load.Effects.RemoveAll([N](const FCarried& C) { return C.Name == N; }); Load.AddUp(); Game->Weapons->Refresh(); }
 			else if (What == TEXT("item")) { const FName N(*Text(A, TEXT("name"))); if (N == "Grandpa") UseItem[0] = true; else if (N == "Goat") UseItem[1] = true; else Note(TEXT("unknown thrown item ") + N.ToString()); }
 			else if (What == TEXT("xp")) Game->Xp = int32(Yes(A, TEXT("add")) ? Game->Xp + Num(A, TEXT("to"), 0) : Num(A, TEXT("to"), 0));
 			else if (What == TEXT("tank")) Game->TankHealth = FMath::Clamp(float((Yes(A, TEXT("add")) ? Game->TankShare() * 100 : 0) + Num(A, TEXT("to"), 100)), 0.1f, 100.f) * Game->TankMax / 100.f;
@@ -498,6 +498,14 @@ namespace
 			bNoLoot = Yes(Job, TEXT("no_loot"));
 			if (bNoLoot) Game->Loot()->Clear();
 			for (const auto& X : Parts(Job, TEXT("first"))) Do(X->AsObject());
+			// No car is without a weapon in the game: a start file with an empty list gets the car's own at level 1 (RoundSave.cpp). So the same here,
+			// or the real game does damage that this side doesn't have. A standing car that should do none carries FireTrail, which only burns while boosting.
+			// "drop: PersonalWave, none instead" keeps a car bare, for scenes that measure something else and never go to the real game.
+			if (FLoadout& Load = Game->Weapons->Load; Load.Weapons.IsEmpty() && !bBare)
+			{
+				Load.Give(Game->CarInfo.StartingWeapon, 1); Game->Weapons->Refresh();
+				Note(TEXT("the car had no weapon, so it has its own again at level 1, as in the real game: ") + Game->CarInfo.StartingWeapon.ToString());
+			}
 			for (const auto& X : Parts(Job, TEXT("then"))) Plan.push_back({ X->AsObject() });
 			Every = Num(Job, TEXT("film"), 0); Cleared = Game->Wave(); return true;
 		}

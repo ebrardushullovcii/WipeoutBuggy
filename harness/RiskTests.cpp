@@ -22,6 +22,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Finds.h"
+#include "FirstHour.h"
 #include "FreshBosses.h"
 #include "GameData.h"
 #include "GarageLight.h"
@@ -31,10 +32,17 @@
 #include "MapActors.h"
 #include "MergedTowers.h"
 #include "Misc/CommandLine.h"
+#include "Problems.h"
+#include "OneGame.h"
 #include "Profile.h"
+#include "Problems.h"
+#include "RaceController.h"
 #include "PropArt.h"
+#include "MenuScreens.h"
+#include "RoundController.h"
 #include "RoundGame.h"
 #include "RoundSave.h"
+#include "RoundScreens.h"
 #include "ShoreKit.h"
 #include "SunShadows.h"
 #include "TankActor.h"
@@ -125,12 +133,67 @@ namespace
 		return World;
 	}
 
+	static void TestDrivingMinute()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 1, "driving_minute");
+		if (!Round || !Car) return;
+		const auto Frame = [World](float Seconds) { FApp::Now_ += Seconds; FProblems::Tick(World, Seconds); };
+		Round->Mood = 0;
+		Round->bSettling = true;
+		const FString Before = FProblems::LastMinute();
+		Frame(.5f); Frame(.5f);
+		Round->bSettling = false;
+		Frame(.5f);
+		Expect(FProblems::LastMinute() == Before, "F3 counted loading time or the first frame after it");
+		Frame(.02f); Frame(.02f);
+		const FString Played = FProblems::LastMinute();
+		Expect(Played != Before, "F3 did not count frames while driving");
+		Round->Lose(false);
+		for (int32 i = 0; i < 65; ++i) Frame(1.f);
+		Expect(FProblems::LastMinute() == Played, "reading the result replaced the last minute of driving");
+	}
+
 	static std::string RepoRoot;
 
 	// ================================================================ 1. Profile rewards, star cascade & star unlocks
 
+	/** Two starts of the game: only the first may go on to the save, and the second may again once the first is gone, however it went. */
+	static void TestSecondStartIsTold()
+	{
+		const std::string Name = "wb-one-game-test-" + std::to_string(getpid());
+		const FString Called(Name.c_str());
+		int Ready[2];
+		if (pipe(Ready) != 0) { Expect(false, "no pipe"); return; }
+		std::fflush(nullptr);
+		const pid_t First = fork();
+		if (First == 0)
+		{
+			const char Got = FOneGame::Claim(*Called) ? 1 : 0;
+			const ssize_t Ign = write(Ready[1], &Got, 1); (void)Ign;
+			for (;;) pause(); // it plays
+		}
+		char Got = 0; const ssize_t Ign = read(Ready[0], &Got, 1); (void)Ign;
+		Expect(Got == 1, "the first start is let in");
+		Expect(!FOneGame::Claim(*Called), "a second start while the first one runs is told so");
+		Expect(!FOneGame::Claim(*Called), "and a third one too");
+		kill(First, SIGKILL); // closed the hard way, like a crash
+		waitpid(First, nullptr, 0);
+		close(Ready[0]); close(Ready[1]);
+		Expect(FOneGame::Claim(*Called), "after the first one is gone, the game starts again");
+		Expect(FOneGame::Claim(TEXT("wb-one-game-test-other")), "another name is nobody's business");
+		unlink(("/tmp/" + Name + ".lock").c_str()); unlink("/tmp/wb-one-game-test-other.lock");
+		// Tests never ask: several of them run side by side on one PC.
+		FCommandLine::Set(TEXT("-RoundTest=idle"));
+		Expect(!FOneGame::Asks(), "a test doesn't ask");
+		FCommandLine::Set(TEXT("-ProfileDir=/tmp/somewhere"));
+		Expect(!FOneGame::Asks(), "a run with its own save folder doesn't ask");
+	}
+
 	static void TestProfileRewardsAndUnlocks()
 	{
+		FFirstHour::AskedOn = 0; // what stars open at once. A new start gets it a few at a time, and FirstHourTests.cpp holds that
 		const std::string Dir = FreshDir("prof_rewards");
 		UProfile* Prof = MakeFreshProfile(RepoRoot, Dir);
 
@@ -1259,18 +1322,15 @@ namespace
 		Expect(Sun->GetWorld() == World && Sun->FindSunComponent() == nullptr, "no sun: the test needs a level without a directional light");
 		const bool bKeptWas = FSunShadows::bKeepStill;
 		FSunShadows::bKeepStill = true;
-		// Applying goes over everything that casts a shadow and starts the wait for the next look-through at 0.75 s.
-		// A frame that applied leaves that wait one frame below 0.75 s, whatever it was before. The usual look-through leaves it at 0.75 s,
-		// and every other frame takes one frame off.
+		// Applying starts the wait for the next look for a sun at one second. Every other frame takes one frame off.
 		const float Frame = 1.f / 60.f;
 		const auto AppliesIn = [Sun, Frame](int32 Frames)
 		{
 			int32 N = 0;
 			for (int32 f = 0; f < Frames; ++f)
 			{
-				const float Was = Sun->RescanTimer;
 				Sun->Tick(Frame);
-				N += FMath::IsNearlyEqual(Sun->RescanTimer, 0.75f - Frame, 0.001f) && !FMath::IsNearlyEqual(Was, 0.75f, 0.001f);
+				N += FMath::IsNearlyEqual(Sun->SunLookWait, 1.f, 0.001f);
 			}
 			return N;
 		};
@@ -1399,10 +1459,71 @@ namespace
 		Finds->SetGnorman(false);
 	}
 
+	// ================================================================ "Your gamepad is gone": any button
+
+	/**
+	 * The message says: plug it back in and press any button. Only A and B did anything, and whoever pressed another one
+	 * sat in front of a game that didn't answer.
+	 */
+	static void TestAnyButtonAfterTheGamepadWasGone()
+	{
+		const std::string Dir = FreshDir("pad_gone");
+		FHarnessFiles::Saved = Dir + "/saved/";
+		UWorld* World = FStage::Open(FString::Printf(TEXT("-RoundTest=idle -Waves=Normal -Seed=1 -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str())), 1);
+		for (TActorIterator<AActor> It(World); It; ++It) if (It->GetClass()->CppName == "ARoundTest") It->Destroy();
+		ARoundController* PC = Cast<ARoundController>(World->GetFirstPlayerController());
+		Expect(PC && PC->GetRound(), "gamepad gone: the level has no controller with a round");
+		if (!PC || !PC->GetRound()) return;
+		ARoundGame* Round = PC->GetRound();
+		// What BeginPlay does for a person. A test's round comes without the menus.
+		PC->Menus = MakeShared<SMenuScreens>();
+		PC->Menus->Construct(SMenuScreens::FArguments(), PC);
+		SMenuScreens* Menus = PC->Menu();
+		Menus->Round = Round;
+		FSlateApplication::bInitialized_ = true;
+		FSlateApplication::bActive_ = true;
+		FRoundSetup S;
+		S.Map = "Coast"; S.Difficulty = "Easy"; S.Car = "Buggy"; S.Driver = "NanaNitro";
+		S.Towers = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
+		Round->UseSetup(S);
+		Round->Mood = 0;
+		Round->Restart();
+		Menus->Open(EMenu::None);
+		StepWorld(World, 0.5f);
+
+		Menus->PauseGame(true);
+		Expect(Menus->Current() == EMenu::Pause && Menus->bAsking, "gamepad gone: the message didn't come");
+		// The keyboard's other keys stay what they were: only Enter, Space and Esc answer.
+		Menus->Press(EKeys::K, false);
+		Expect(Menus->bAsking, "gamepad gone: a key that means nothing answered the message");
+		// X is neither yes nor back, and it is a button.
+		Menus->Press(EKeys::Gamepad_FaceButton_Left, false);
+		Expect(!Menus->bAsking && !Menus->IsOpen(), "gamepad gone: the message says any button, and X did nothing");
+
+		for (const FKey& Direction : { EKeys::Gamepad_DPad_Up, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_DPad_Left, EKeys::Gamepad_DPad_Right })
+		{
+			Menus->PauseGame(true);
+			Menus->Press(Direction, true);
+			Expect(Menus->bAsking, "gamepad gone: a held direction resumed play");
+			Menus->Press(Direction, false);
+			Expect(!Menus->bAsking && !Menus->IsOpen(), "gamepad gone: a D-pad press did not resume play");
+		}
+
+		// Every other question still wants a real answer.
+		Menus->PauseGame();
+		SMenuScreens::FAsk Q;
+		Q.Title = TEXT("Sure?"); Q.Yes = TEXT("Yes"); Q.No = TEXT("No");
+		Menus->Ask(MoveTemp(Q));
+		Menus->Press(EKeys::Gamepad_FaceButton_Left, false);
+		Expect(Menus->bAsking, "gamepad gone: X answered a question that has nothing to do with it");
+	}
+
 	// ================================================================ 22. Shared height cache accuracy, warming, ForgetArea, memory & CrowdFast serial rate
 
 	static void TestSharedHeightCacheAccuracy()
 	{
+		// The shared map ships switched off, and a round only builds it when it is on. This test is about it.
+		const TGuardValue<bool> Shared(FHeightCache::bEnabled, true);
 		UWorld* World = FStage::Open(TEXT("-Seed=1 -RoundTest=mixed -Waves=Playtest"), 1);
 		ARoundGame* Round = FindRound(World);
 		Expect(Round != nullptr && Round->Crowd() != nullptr && Round->Arms() != nullptr, "HeightCache: round actors missing");
@@ -1579,7 +1700,259 @@ namespace
 			"HeightCache: too many surfers fell back to serial path (" + std::to_string(OnWarm.Pct) + "%)");
 	}
 
+	// ================================================================ what is still held from driving when a page opens
+
+	/**
+	 * The result opens by itself, 1.6 seconds after the round, and a chest or the pause can come in the middle of a bend. Whoever still steers then
+	 * walked the duck off "Try again" with the stick or a held key, and B, which is drifting, led from a result nobody had seen yet to the main menu.
+	 */
+	static void TestHeldFromDrivingLeavesTheDuck()
+	{
+		const std::string Dir = FreshDir("held_keys");
+		FHarnessFiles::Saved = Dir + "/saved/";
+		UWorld* World = FStage::Open(FString::Printf(TEXT("-RoundTest=idle -Waves=Normal -Seed=1 -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str())), 1);
+		for (TActorIterator<AActor> It(World); It; ++It) if (It->GetClass()->CppName == "ARoundTest") It->Destroy();
+		ARoundController* PC = Cast<ARoundController>(World->GetFirstPlayerController());
+		Expect(PC && PC->GetRound(), "held keys: the level has no controller with a round");
+		if (!PC || !PC->GetRound()) return;
+		ARoundGame* Round = PC->GetRound();
+		// What BeginPlay does for a person. A test's round comes without the menus.
+		PC->Menus = MakeShared<SMenuScreens>();
+		PC->Menus->Construct(SMenuScreens::FArguments(), PC);
+		SMenuScreens* Menus = PC->Menu();
+		Menus->Round = Round;
+		FSlateApplication::bInitialized_ = true;
+		FSlateApplication::bActive_ = true;
+		FRoundSetup S;
+		S.Map = "Coast"; S.Difficulty = "Easy"; S.Car = "Buggy"; S.Driver = "NanaNitro";
+		S.Towers = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
+		Round->UseSetup(S);
+		Round->Mood = 0;
+		Round->Restart();
+		Menus->Open(EMenu::None);
+		StepWorld(World, 0.5f);
+		Expect(!Menus->IsOpen(), "held keys: the round doesn't run");
+
+		// Nobody paints here, so the test puts up the two buttons itself: the duck on the left one.
+		const auto TwoButtons = [&]
+		{
+			Sign::FSpot A, B;
+			A.Id = "First"; A.At = { 100, 500 }; A.Size = { 200, 90 };
+			B.Id = "Second"; B.At = { 400, 500 }; B.Size = { 200, 90 };
+			Menus->Spots.All = { A, B };
+			Menus->Spots.Current = "First";
+		};
+		const auto DuckOn = [&](const char* Id) { return Menus->Spots.Current == FName(Id); };
+
+		// The stick is still over to the right when the page opens.
+		Menus->PauseGame();
+		Expect(Menus->Current() == EMenu::Pause, "held keys: the pause page didn't open");
+		TwoButtons();
+		PC->Down_.Add(EKeys::Gamepad_LeftX, 1.f);
+		StepWorld(World, 1.f);
+		Expect(DuckOn("First"), "held keys: the stick was held since driving, and it walked the duck");
+		// Let go and push again: that is meant.
+		PC->Down_.Add(EKeys::Gamepad_LeftX, 0.f);
+		StepWorld(World, 0.1f);
+		PC->Down_.Add(EKeys::Gamepad_LeftX, 1.f);
+		StepWorld(World, 0.1f);
+		Expect(DuckOn("Second"), "held keys: after letting go, the stick must move the duck");
+		PC->Down_.Add(EKeys::Gamepad_LeftX, 0.f);
+		StepWorld(World, 0.1f);
+
+		// The same with a key: D was down since the round, and the keyboard repeats it.
+		Menus->Open(EMenu::Pause);
+		TwoButtons();
+		Menus->Press(EKeys::D, true);
+		Expect(DuckOn("First"), "held keys: a steering key held since driving repeated, and it walked the duck");
+		Menus->Press(EKeys::D, false);
+		Expect(DuckOn("Second"), "held keys: a fresh press must move the duck");
+		Menus->Spots.Current = "First";
+		Menus->Press(EKeys::D, true);
+		Expect(DuckOn("Second"), "held keys: a key pressed on this page must still repeat");
+
+		// The result, before its buttons are there: B is still drifting.
+		Menus->Open(EMenu::Result);
+		Menus->Page = EMenu::Result; // a fresh profile would meet a new driver first
+		Menus->PageAt = Menus->Now;
+		Menus->Press(EKeys::Gamepad_FaceButton_Right, false);
+		Expect(Menus->Current() == EMenu::Result, "held keys: B led away from a result that had no buttons yet");
+		// They're there after half a second. Somebody still boosting, or throwing with the mouse, must not skip a result they haven't seen.
+		int32 Pressed = 0;
+		TwoButtons();
+		for (Sign::FSpot& Spot : Menus->Spots.All) Spot.Act = [&Pressed] { ++Pressed; };
+		Menus->MouseAt = { 200, 545 };
+		Menus->Now += 0.9;
+		for (const FKey& K : { EKeys::Gamepad_FaceButton_Bottom, EKeys::Enter, EKeys::SpaceBar, EKeys::One, EKeys::Two, EKeys::LeftMouseButton, EKeys::Gamepad_FaceButton_Right, EKeys::Escape }) Menus->Press(K, false);
+		Expect(Pressed == 0 && Menus->Current() == EMenu::Result, "held keys: the result took a press before its 0.95 seconds were over");
+		Menus->Now += 0.1;
+		for (const FKey& K : { EKeys::Gamepad_FaceButton_Bottom, EKeys::LeftMouseButton }) Menus->Press(K, false);
+		Expect(Pressed == 2, "held keys: after its 0.95 seconds the result must take a press");
+		Menus->Press(EKeys::Gamepad_FaceButton_Right, false);
+		Expect(Menus->Current() == EMenu::Title, "held keys: with its buttons there, B must lead from the result to the main menu");
+	}
+
 	// ================================================================ forked runner
+
+	static void TestReportDuringRacePause()
+	{
+		const std::string Dir = FreshDir("race_report");
+		FHarnessFiles::Saved = Dir + "/saved/";
+		UWorld* World = FStage::Open(FString::Printf(TEXT("-RoundTest=idle -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str())), 1);
+		// Only the race controller and a viewport are needed. The risk tests share Coast, so supply the countdown directly.
+		ARaceController* PC = World->SpawnActor<ARaceController>();
+		World->Player_ = PC;
+		World->GameViewport_ = NewObject<UGameViewportClient>(World);
+		PC->SetPause(false);
+		const auto Report = [World]
+		{
+			FProblems::Press(World);
+			FProblems::Tick(World, .3f);
+			Expect(World->IsPaused(), "race report: F3 did not pause play");
+		};
+
+		Report();
+		PC->PauseForWindow(TEXT("lost the front"));
+		FProblems::Finish(World, false);
+		Expect(PC->IsStopped() && World->IsPaused(), "race report: the race ran behind its pause menu");
+		PC->Stop(false);
+
+		PC->Resume = 1.f;
+		PC->SetPause(true);
+		Report();
+		FProblems::Finish(World, false);
+		Expect(World->IsPaused(), "race report: finishing the report skipped the countdown");
+
+		Report();
+		PC->Resume = 0.f;
+		PC->SetPause(false);
+		FProblems::Tick(World, .1f);
+		Expect(World->IsPaused(), "race report: the countdown let the race run while typing");
+		FProblems::Finish(World, false);
+		Expect(!World->IsPaused(), "race report: the race stayed frozen after the countdown and report ended");
+	}
+
+	// ================================================================ a window that was away before the level began
+
+	/**
+	 * Somebody picks a map and looks at another program while it loads. The window only tells when it goes away, and that was before this level
+	 * and its controller were there, so nobody heard of it: the round began, and the waves came by themselves, with nobody at the wheel.
+	 */
+	static void TestWindowAwayBeforeTheLevel()
+	{
+		// What the game writes into its log while something runs. The PC's tests of Alt+Tab only have that.
+		const auto LogOf = [](const std::function<void()>& Do)
+		{
+			std::FILE* Into = std::tmpfile();
+			std::fflush(stderr);
+			const int Was = dup(2);
+			dup2(fileno(Into), 2);
+			const ELogVerbosity::Type Level = GLogLevel;
+			GLogLevel = ELogVerbosity::Display;
+			Do();
+			GLogLevel = Level;
+			std::fflush(stderr);
+			dup2(Was, 2); close(Was);
+			std::rewind(Into);
+			std::string Text; char Part[4096];
+			for (size_t N; (N = std::fread(Part, 1, sizeof Part, Into)) > 0;) Text.append(Part, N);
+			std::fclose(Into);
+			return Text;
+		};
+		const std::string Dir = FreshDir("window_away");
+		FHarnessFiles::Saved = Dir + "/saved/";
+		UWorld* World = FStage::Open(FString::Printf(TEXT("-RoundTest=idle -Waves=Normal -Seed=1 -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str())), 1);
+		for (TActorIterator<AActor> It(World); It; ++It) if (It->GetClass()->CppName == "ARoundTest") It->Destroy();
+		ARoundController* PC = Cast<ARoundController>(World->GetFirstPlayerController());
+		Expect(PC && PC->GetRound(), "window away: the level has no controller with a round");
+		if (!PC || !PC->GetRound()) return;
+		ARoundGame* Round = PC->GetRound();
+		// What BeginPlay does for a person: the menus, and listening to the window. A test's round comes without both, and the harness plays unattended.
+		PC->Menus = MakeShared<SMenuScreens>();
+		PC->Menus->Construct(SMenuScreens::FArguments(), PC);
+		SMenuScreens* Menus = PC->Menu();
+		Menus->Round = Round; // the menus look this up when Slate ticks them, and nobody does that here
+		PC->bWatchesWindow = true;
+		FSlateApplication::bInitialized_ = true;
+
+		const auto Start = [&]
+		{
+			FRoundSetup S;
+			S.Map = "Coast"; S.Difficulty = "Easy"; S.Car = "Buggy"; S.Driver = "NanaNitro";
+			S.Towers = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
+			Round->UseSetup(S);
+			Round->Mood = 0;
+			Round->Restart();
+			Menus->Open(EMenu::None);
+		};
+
+		// Somebody is looking: the round runs.
+		FSlateApplication::bActive_ = true;
+		Start();
+		StepWorld(World, 0.5f);
+		Expect(!Menus->IsOpen() && !World->IsPaused(), "window away: with the window in front, the round must run");
+
+		// The window was gone before this round began, and no message about it ever comes.
+		FSlateApplication::bActive_ = false;
+		const std::string Loading = LogOf([&] { Start(); StepWorld(World, 0.5f); });
+		const size_t Told = Loading.find("Round paused: the window was away while loading");
+		Expect(Told != std::string::npos && Loading.find("Round paused", Told + 1) == std::string::npos, "window away: the log has to say once why the round paused");
+		Expect(Menus->Current() == EMenu::Pause, "window away: the round started without anybody looking, and nothing paused it");
+		Expect(World->IsPaused(), "window away: the world keeps running behind the pause page");
+		const int32 WaveThen = Round->Wave();
+		StepWorld(World, 40.f);
+		Expect(Round->Wave() == WaveThen && Round->GetPhase() != ERoundPhase::Fighting, "window away: a wave came while nobody was there");
+
+		// Back again: the page stays until the player says so, and then the round goes on.
+		FSlateApplication::bActive_ = true;
+		StepWorld(World, 0.5f);
+		Expect(Menus->Current() == EMenu::Pause, "window away: coming back must not close the pause page by itself");
+		Menus->Resume();
+		StepWorld(World, 0.5f);
+		Expect(!Menus->IsOpen() && !World->IsPaused(), "window away: the round doesn't go on after Keep driving");
+
+		// The window goes away in the middle of the round, which the game hears of. A second message on the pause page isn't another pause.
+		const std::string Front = LogOf([&] { PC->PauseForWindow(TEXT("lost the front")); PC->PauseForWindow(TEXT("lost the front")); });
+		const size_t Once = Front.find("Round paused: the window lost the front");
+		Expect(Menus->Current() == EMenu::Pause && Once != std::string::npos && Front.find("Round paused", Once + 1) == std::string::npos, "window away: the log has to say once that the window lost the front");
+	}
+
+
+	// ================================================================ a driving key the player moved to H
+
+	/**
+	 * H shows and hides the controls in a round. Somebody who gives H to boost, or to anything else, pressed it for that:
+	 * the round kept the key for the controls and the car never heard of it.
+	 */
+	static void TestKeyMovedToHStillDrives()
+	{
+		const std::string Dir = FreshDir("h_key");
+		FHarnessFiles::Saved = Dir + "/saved/";
+		UWorld* World = FStage::Open(FString::Printf(TEXT("-RoundTest=idle -Waves=Normal -Seed=1 -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str())), 1);
+		for (TActorIterator<AActor> It(World); It; ++It) if (It->GetClass()->CppName == "ARoundTest") It->Destroy();
+		ARoundController* PC = Cast<ARoundController>(World->GetFirstPlayerController());
+		Expect(PC && PC->GetRound() && PC->Panel, "H key: the level has no controller with a round and its signs");
+		if (!PC || !PC->GetRound() || !PC->Panel) return;
+		StepWorld(World, 0.5f);
+		// A press that reaches the engine is down there afterwards. One the round keeps for itself never gets that far.
+		const auto ReachesTheCar = [&](const FKey& K)
+		{
+			PC->FlushPressedKeys();
+			PC->InputKey(FInputKeyEventArgs::CreateSimulated(K, IE_Pressed, 1.f));
+			return PC->IsInputKeyDown(K);
+		};
+
+		// As the game comes: H belongs to the controls.
+		Expect(FGameSettings::Get().Holder(EKeys::H, false) == EAct::Count, "H key: H already does something else as the game comes");
+		bool bShown = PC->Panel->bHelp;
+		Expect(!ReachesTheCar(EKeys::H) && PC->Panel->bHelp != bShown, "H key: as the game comes, H must show and hide the controls");
+
+		// Boost moved to H: now it is the car's.
+		FGameSettings::Get().Bind(EAct::Boost, false, EKeys::H);
+		bShown = PC->Panel->bHelp;
+		Expect(ReachesTheCar(EKeys::H), "H key: boost was moved to H, and the round kept the press for itself");
+		Expect(PC->Panel->bHelp == bShown, "H key: boost on H also showed or hid the controls");
+	}
 
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
@@ -1638,6 +2011,9 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 	}
 
 	std::vector<FCase> Cases = {
+		{ "driving_minute", TestDrivingMinute },
+		{ "second_start_is_told", TestSecondStartIsTold },
+		{ "any_button_after_the_gamepad_was_gone", TestAnyButtonAfterTheGamepadWasGone },
 		{ "profile_rewards_and_unlocks", TestProfileRewardsAndUnlocks },
 		{ "profile_endless_and_stickers", TestProfileEndlessAndStickers },
 		{ "profile_race_unlocks", TestProfileRaceUnlocks },
@@ -1655,11 +2031,15 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "tow_truck_gnorman_is_drawn", TestTowedGnormanIsDrawn },
 		{ "no_sun_is_looked_for_once_a_second", TestNoSunIsLookedForOnceASecond },
 		{ "garage_lamps_only_on_the_moon", TestGarageLampsOnlyOnTheMoon },
+		{ "held_from_driving_leaves_the_duck", TestHeldFromDrivingLeavesTheDuck },
 		// The classic bosses were known failures while the harness had no model data. Since it plays with the real crowd.json
 		// (pull request 434) they have their kinds and clip lengths, and both cases pass.
 		{ "boss_classic_core_moves", TestClassicBossesCoreMoves },
 		{ "boss_classic_clip_timed_attacks", TestClassicBossClipTimedAttacks },
 		{ "shared_height_cache_accuracy", TestSharedHeightCacheAccuracy },
+		{ "window_away_before_the_level", TestWindowAwayBeforeTheLevel },
+		{ "report_during_race_pause", TestReportDuringRacePause },
+		{ "key_moved_to_h_still_drives", TestKeyMovedToHStillDrives },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 

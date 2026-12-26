@@ -26,6 +26,7 @@ VIEW=dict(
  floating=(P(MOOR-66,-13,10),P(MOOR+30,2,4),26,[(P(MOOR-30,-2),yaw(MOOR-30),0),(P(MOOR-46,4),yaw(MOOR-46),0)]),
  railing=(P(over-ARCH-6,-4,6.5),P(over-10,3,0),22,[(P(over-ARCH+12,3),yaw(over-ARCH+12),0),(P(over-ARCH+30,-3),yaw(over-ARCH+30),0)]),
  drain=(P(over-6,-52,44),V((DRAIN[0],DRAIN[1],24)),24,[(P(at(11)+60,1),yaw(at(11)+60),0),(P(at(11)+150,-3),yaw(at(11)+150),0),(P(at(12)-10,2),yaw(at(12)-10),0)]),
+ plug=(V((839.5,216.3,60.8)),V((811.8,250,29)),24.6,[]),                    # look-the-drain.jpg, at PCT=50
  under=(P(under-46,-8,6),P(under+20,3,5),24,[(P(under-24,1),yaw(under-24),0),(P(over+2,3),yaw(over),0)]),
  express=(Q(1,26,17,15),Q(1,100,-2,1),24,[(Q(1,82,2,.6),yaw(cuts[1][0]),0),(Q(1,58,-2),yaw(cuts[1][0]),.1)]),
  aboard=(P(J[3]-52,-26,16),P(J[3]+80,4,6),25,[HOP(3,8,2,1.2,.02),HOP(3,-8,-3,-1.8,.15)]),

@@ -1,9 +1,11 @@
+#include "FirstStart.h"
 #include "FrameBlackBox.h"
 #include "FrameCost.h"
 #include "GameFirst.h"
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformStackWalk.h"
+#include "HAL/PlatformTime.h"
 #include "LoadBook.h"
 #include "Misc/CommandLine.h"
 #include "Misc/CoreDelegates.h"
@@ -12,6 +14,9 @@
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "Modules/ModuleManager.h"
+#include "OldCard.h"
+#include "PlayLog.h"
+#include "Problems.h"
 #include "SpeedSwitches.h"
 
 namespace ShippingSupport
@@ -73,6 +78,8 @@ namespace ShippingSupport
 	}
 
 	// UE_LOG is compiled out in Shipping, so write a readable summary and stack trace on crash.
+	// Friends get no debug file, so the stack is only addresses there, and Windows moves the program at every start. WriteCrash's own address says how far:
+	// its place in the .pdb of that build, compared with this line, turns every other address into a place in the code.
 	static void WriteCrash()
 	{
 		static bool bWritten = false;
@@ -86,8 +93,8 @@ namespace ShippingSupport
 		FPlatformStackWalk::StackWalkAndDump(StackBuf, UE_ARRAY_COUNT(StackBuf), 1);
 
 		const FString Report = FString::Printf(
-			TEXT("Fatal error: %s\nTimeUTC: %s\nCommandLine: %s\n[Callstack]\n%s\n"),
-			*Hist, *Stamp, FCommandLine::Get(), ANSI_TO_TCHAR(StackBuf));
+			TEXT("Fatal error: %s\nTimeUTC: %s\nWhere: %s\nCommandLine: %s\nWriteCrash: 0x%016llx\n[Callstack]\n%s\n"),
+			*Hist, *Stamp, FProblems::Where, FCommandLine::Get(), uint64(reinterpret_cast<UPTRINT>(&WriteCrash)), ANSI_TO_TCHAR(StackBuf));
 
 		FString AbsLog;
 		if (FParse::Value(FCommandLine::Get(), TEXT("abslog="), AbsLog) && !AbsLog.IsEmpty())
@@ -109,10 +116,13 @@ class FWipeoutBuggyModule : public FDefaultGameModuleImpl
 	FDelegateHandle BeginFrame;
 	FDelegateHandle PostEngineInit;
 	FDelegateHandle SystemError;
+	FDelegateHandle CrashTest;
 
 public:
 	virtual void StartupModule() override
 	{
+		FOldCard::Check();
+		FFirstStart::Look();
 		FFrameBlackBox::RegisterDelegates();
 		FLoadBook::Begin();
 		FGameFirst::Begin();
@@ -121,6 +131,16 @@ public:
 			FFrameCost::NextFrame();
 			FSpeedLab::NextFrame();
 		});
+		// -CrashAfter=20 stops the game the hard way after that many seconds, also in Shipping. The only way to see what a crash leaves behind for a friend's problem report.
+		// Never by accident: it needs a test's own -ProfileDir= as well, and the copy that make_zip.py packs for friends doesn't do it at all.
+		FString TestFolder;
+		if (float After = 0.f; FParse::Value(FCommandLine::Get(), TEXT("CrashAfter="), After) && After > 0.f && FParse::Value(FCommandLine::Get(), TEXT("ProfileDir="), TestFolder) && !UPlayLog::ForFriends())
+			CrashTest = FCoreDelegates::OnBeginFrame.AddLambda([After, Began = FPlatformTime::Seconds()]
+			{
+				if (FPlatformTime::Seconds() - Began < After) return;
+				volatile int32* Nowhere = nullptr;
+				*Nowhere = 1;
+			});
 #if UE_BUILD_SHIPPING
 		ShippingSupport::ApplyCmdLine();
 		PostEngineInit = FCoreDelegates::GetOnPostEngineInit().AddStatic(&ShippingSupport::ApplyCmdLine);
@@ -136,6 +156,7 @@ public:
 		FCoreDelegates::OnBeginFrame.Remove(BeginFrame);
 		if (PostEngineInit.IsValid()) FCoreDelegates::GetOnPostEngineInit().Remove(PostEngineInit);
 		if (SystemError.IsValid()) FCoreDelegates::OnHandleSystemError.Remove(SystemError);
+		if (CrashTest.IsValid()) FCoreDelegates::OnBeginFrame.Remove(CrashTest);
 		FGameFirst::End();
 		FLoadBook::End();
 		FFrameBlackBox::UnregisterDelegates();

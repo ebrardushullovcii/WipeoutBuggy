@@ -99,6 +99,13 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 			if (R.Options.ContainsByPredicate([N](const auto& O) { return O.Key == N; })) R.Default = Values[R.Key] = N;
 		}
 	}
+	{
+		// What the first start picked for this computer is how the game came here. Whoever played before that existed has none of it.
+		const TSharedPtr<FJsonObject>* First = nullptr;
+		double V = 0.;
+		if (Raw->TryGetObjectField(TEXT("firstQuality"), First))
+			for (const FName Key : { FName("qual"), FName("rend") }) if ((*First)->TryGetNumberField(Key.ToString(), V) && FMath::IsFinite(V)) { ComesWith(Key, FMath::RoundToInt32(FMath::Clamp(V, 0., 100.))); Values[Key] = Row(Key)->Default; }
+	}
 	const TSharedPtr<FJsonObject>* Is = nullptr;
 	if (Raw->TryGetObjectField(TEXT("values"), Is))
 		for (const FSettingPage& P : All) for (const FSettingRow& R : P.Rows)
@@ -192,13 +199,64 @@ void FGameSettings::Reset(const TCHAR* Page, UWorld* World)
 	Save();
 }
 
+void FGameSettings::ComesWith(FName Key, int32 To)
+{
+	for (FSettingPage& P : All) for (FSettingRow& R : P.Rows)
+		if (R.Key == Key && (R.IsSlider() ? To >= R.Least && To <= R.Most : R.Options.ContainsByPredicate([To](const auto& O) { return O.Key == To; }))) R.Default = To;
+}
+
+void FGameSettings::TakePick(const FFirstStart::FPick& P)
+{
+	const TSharedRef<FJsonObject> F = MakeShared<FJsonObject>();
+	F->SetNumberField(TEXT("qual"), P.Quality);
+	F->SetNumberField(TEXT("rend"), P.RenderSize);
+	if (FFirstStart::Last)
+	{
+		// For whoever asks a friend why the game picked this.
+		const FFirstStart::FMeasured& M = *FFirstStart::Last;
+		F->SetNumberField(TEXT("card"), M.Gpu);
+		F->SetNumberField(TEXT("processor"), M.Cpu);
+		F->SetNumberField(TEXT("cardMemoryMB"), M.MemoryMB);
+		F->SetStringField(TEXT("screen"), FString::Printf(TEXT("%dx%d"), M.Screen.X, M.Screen.Y));
+		F->SetBoolField(TEXT("allOfDirectX12"), M.bFull);
+	}
+	Raw->SetObjectField(TEXT("firstQuality"), F);
+	ComesWith("qual", P.Quality);
+	ComesWith("rend", P.RenderSize);
+	Values.Add("qual", P.Quality);
+	Values.Add("rend", P.RenderSize);
+	// The player hasn't asked for anything yet, so bPicture stays as it is, and Start applies the quality alone.
+	Save();
+}
+
+void FGameSettings::FirstQuality()
+{
+	const TCHAR* const Mark = TEXT("measuring");
+	const bool bStuck = Raw->HasField(Mark);
+	if ((!FFirstStart::IsNew() && !bStuck) || !FFirstStart::IsAllowed()) return;
+	FFirstStart::Done();
+	FFirstStart::FPick P = FFirstStart::Careful();
+	if (!bStuck)
+	{
+		// Should measuring stop the game, the next start finds this and picks a careful quality without measuring.
+		Raw->SetBoolField(Mark, true);
+		Save();
+		P = FFirstStart::Pick(FFirstStart::Measure());
+	}
+	Raw->RemoveField(Mark);
+	TakePick(P);
+	UE_LOG(LogTemp, Display, TEXT("FirstStart: %s. Card %.0f, processor %.0f, %d MB%s"), *FFirstStart::Words(P), FFirstStart::Last ? FFirstStart::Last->Gpu : 0.f, FFirstStart::Last ? FFirstStart::Last->Cpu : 0.f, FFirstStart::Last ? FFirstStart::Last->MemoryMB : 0, bStuck ? TEXT(", the last start never finished measuring") : TEXT(""));
+}
+
 void FGameSettings::Start(UWorld* World)
 {
-	if (bPicture && !FSafeFile::IsTest() && !FApp::IsUnattended()) ApplyPicture();
+	FirstQuality();
+	// A computer that got its quality at the first start gets it again at every start, because Unreal doesn't save Fast. Its screen is only touched once the player changed the picture.
+	if ((bPicture || Raw->HasField(TEXT("firstQuality"))) && !FSafeFile::IsTest() && (!FApp::IsUnattended() || FFirstStart::IsAllowed())) ApplyPicture(bPicture);
 	Apply(World);
 }
 
-void FGameSettings::ApplyPicture()
+void FGameSettings::ApplyPicture(bool bScreen)
 {
 	UGameUserSettings* S = GEngine ? GEngine->GetGameUserSettings() : nullptr;
 	if (!S || !FApp::CanEverRender() || FSafeFile::IsTest()) return; // tests never touch the real screen
@@ -210,13 +268,17 @@ void FGameSettings::ApplyPicture()
 	// F1's "Overall quality preset" holds the quality levels for as long as it's set, above anything the menu can set. The menu is the player's own
 	// choice, so the line lets go first: what is applied and saved below is the menu's quality, not the one being tried out.
 	for (FSpeedSwitch& Sw : FSpeedSwitches::All()) if (Sw.Key == "Preset" && Sw.Now != 0) FSpeedSwitches::Set(Sw, 0);
-	S->SetFullscreenMode(Mode == 0 ? EWindowMode::Fullscreen : Mode == 1 ? EWindowMode::WindowedFullscreen : EWindowMode::Windowed);
-	S->SetScreenResolution(FIntPoint(Size / 10000, Size % 10000));
-	S->SetVSyncEnabled(Num("sync") != 0);
-	S->SetFrameRateLimit(Num("fps"));
+	if (bScreen)
+	{
+		S->SetFullscreenMode(Mode == 0 ? EWindowMode::Fullscreen : Mode == 1 ? EWindowMode::WindowedFullscreen : EWindowMode::Windowed);
+		S->SetScreenResolution(FIntPoint(Size / 10000, Size % 10000));
+		S->SetVSyncEnabled(Num("sync") != 0);
+		S->SetFrameRateLimit(Num("fps"));
+	}
 	S->SetOverallScalabilityLevel(bFast ? 2 : FMath::Clamp(Qual, 0, 3));
 	S->SetResolutionScaleValueEx(Num("rend")); // after the quality, which sets it too
-	S->ApplySettings(false);
+	if (bScreen) S->ApplySettings(false);
+	else { S->ApplyNonResolutionSettings(); S->SaveSettings(); }
 	if (bFast) FFastMode::SetEnabled(true);
 }
 

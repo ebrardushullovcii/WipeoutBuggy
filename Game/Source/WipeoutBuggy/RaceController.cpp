@@ -35,8 +35,17 @@ void ARaceController::BeginPlay()
 	SetInputMode(FInputModeGameOnly());
 	if (FApp::IsUnattended()) return;
 	// Nobody should lose a race to a doorbell: it waits when its window or the gamepad is gone.
-	WindowFocus = FSlateApplication::Get().OnApplicationActivationStateChanged().AddWeakLambda(this, [this](const bool bActive) { if (!bActive) Stop(true); });
+	bWatchesWindow = true;
+	WindowFocus = FSlateApplication::Get().OnApplicationActivationStateChanged().AddWeakLambda(this, [this](const bool bActive) { if (!bActive) PauseForWindow(TEXT("lost the front")); });
 	Pads = IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().AddWeakLambda(this, [this](EInputDeviceConnectionState Now, FPlatformUserId, FInputDeviceId) { if (Now == EInputDeviceConnectionState::Disconnected && bPadNow) Stop(true); });
+}
+
+void ARaceController::PauseForWindow(const TCHAR* Why)
+{
+	const bool bWas = bStopped;
+	Stop(true);
+	// The PC's tests of Alt+Tab look for this line.
+	if (bStopped && !bWas) UE_LOG(LogTemp, Display, TEXT("Race paused: the window %s"), Why);
 }
 
 void ARaceController::EndPlay(const EEndPlayReason::Type Reason)
@@ -134,6 +143,8 @@ void ARaceController::PlayerTick(float Dt)
 	Super::PlayerTick(Dt);
 	if (!Panel) return;
 	const float Real = FMath::Min(FApp::GetDeltaTime(), 0.05f);
+	// The window only tells when it goes away. Somebody who looked at something else while the race loaded was gone before that, so the race waits for them too.
+	if (bWatchesWindow && !bStopped && FSlateApplication::IsInitialized() && !FSlateApplication::Get().IsActive()) PauseForWindow(TEXT("was away while loading"));
 	if (Resume > 0.f) { Resume -= Real; if (Resume <= 0.f) { Resume = 0.f; SetPause(false); if (GetRace() && GetRace()->GetSound()) GetRace()->GetSound()->Hold(false); } }
 	const bool bModal = Panel->IsModal();
 	// The duck marks the choice, and the mouse keeps its normal pointer wherever it can do something. Only driving and gamepads go without.
@@ -148,7 +159,7 @@ void ARaceController::PlayerTick(float Dt)
 		if (bMouse) { FInputModeGameAndUI Free; Free.SetHideCursorDuringCapture(false); Free.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock); SetInputMode(Free); }
 		else SetInputMode(FInputModeGameOnly());
 	}
-	if (!bModal) { StepWait = 0.f; return; }
+	if (!bModal) { StepWait = 0.f; bStickFree = false; return; }
 	double X, Y;
 	if (!(bTune && Tune->HasMouse()) && GetMousePosition(X, Y) && FVector2D::Distance(Mouse, FVector2D(X, Y)) > 1.5)
 	{
@@ -157,6 +168,7 @@ void ARaceController::PlayerTick(float Dt)
 		Panel->MouseMoved(FVector2f(X, Y) * (1080.f / FMath::Max(Vy, 1)));
 	}
 	const FVector2f L(GetInputAnalogKeyState(EKeys::Gamepad_LeftX), -GetInputAnalogKeyState(EKeys::Gamepad_LeftY));
-	if (L.Size() < 0.45f) StepWait = 0.f;
-	else if ((StepWait -= Real) <= 0.f) { Panel->Step(FMath::Abs(L.X) > FMath::Abs(L.Y) ? FVector2f(FMath::Sign(L.X), 0) : FVector2f(0, FMath::Sign(L.Y))); StepWait = 0.28f; }
+	// What the stick still holds from driving must not walk the duck: it steps once it was let go.
+	if (L.Size() < 0.45f) { StepWait = 0.f; bStickFree = true; }
+	else if (bStickFree && (StepWait -= Real) <= 0.f) { Panel->Step(FMath::Abs(L.X) > FMath::Abs(L.Y) ? FVector2f(FMath::Sign(L.X), 0) : FVector2f(0, FMath::Sign(L.Y))); StepWait = 0.28f; }
 }

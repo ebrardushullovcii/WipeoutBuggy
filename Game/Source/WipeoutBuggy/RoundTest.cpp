@@ -24,6 +24,7 @@
 #include "KickerAct.h"
 #include "MaxAct.h"
 #include "ClamAct.h"
+#include "ToppsAct.h"
 #include "TowerActor.h"
 #include "TunePanel.h"
 #include "Engine/GameInstance.h"
@@ -112,7 +113,7 @@ void ARoundTest::StartRound()
 	if (Allowed.IsEmpty() && FParse::Value(FCommandLine::Get(), TEXT("Build="), Given)) { TArray<FString> L; Given.ParseIntoArray(L, TEXT("+")); for (const FString& S : L) Allowed.Add(FName(*S)); }
 	if (Allowed.Num() && FParse::Value(FCommandLine::Get(), TEXT("Path="), Given)) MainPath[KindOf(Allowed[0])] = Given == TEXT("b");
 	if (Allowed.Num()) Like[KindOf(Allowed[0])] = 2.f;
-	NextRamp = 0.f; RampSide = 0; FKicker::Jumps = 0;
+	NextRamp = 0.f; RampSide = 0; FKicker::Jumps = 0; FTopps::Told = FToppsTold();
 	Clock = NextShop = NextDecision = NextShot = StandTime = 0.f;
 	SavedSite = INDEX_NONE; SavedType = NAME_None;
 	SeenWave = Stands = KillsWas = WavePeak = ChestsWas = 0; Around.Reset(); AroundRest = 0.f; ToCrowd = FVector2f::ZeroVector;
@@ -124,6 +125,15 @@ void ARoundTest::StartRound()
 	WaveTankWas = 1.f;
 	bGoal = bRepair = bCrowdOut = bDrifting = bBoosting = false;
 	WaveRows.Reset(); Frames.Reset();
+	// Cheats from somebody's F1 file make rounds that can't be compared with others, so robots play without them. The file stays as it is: a test never writes it.
+	F1Lines.Reset();
+	if (UTunePanel* F1 = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr)
+	{
+		for (const FName Key : { FName("EndlessHealth"), FName("EndlessBoost") })
+			if (const FString Was = F1->PutBack(Key); !Was.IsEmpty()) { CheatsOff.AddUnique(Was); UE_LOG(LogTemp, Display, TEXT("RoundTest: the F1 file has '%s'. Off while robots play, the file stays as it is"), *Was); }
+		for (const FTuneDifference& D : F1->Differences()) F1Lines.Add(D.Page + TEXT(": ") + D.Name + TEXT(" = ") + D.Text);
+		if (F1Lines.Num()) UE_LOG(LogTemp, Display, TEXT("RoundTest: %d lines of the F1 menu differ from the game's own: %s"), F1Lines.Num(), *FString::Join(F1Lines, TEXT("; ")));
+	}
 	Round->bEndlessHealth = false;
 	PhotoAt.Reset(); NextPhoto = Above = 0; Brought.Reset();
 	if (Files.IsValidIndex(Index)) { if (!Bring(Files[Index])) return; }
@@ -905,7 +915,7 @@ void ARoundTest::Tour(float Dt)
 			// Out on the open road, looking at the ships, so everyone comes towards the camera and nothing big is in the way
 			const FRoad& Way = Round->Map().Roads[0]; const float Half = Way.Length() * 0.36f;
 			const FVector2f G = Way.At(Half), D = Way.Forward(Half);
-			Car->PlaceAt(FVector(G.X, G.Y, Round->Crowd()->Ground(G, 3000.f) + 90.f), FVector(-D.X, -D.Y, 0));
+			Car->PlaceAt(FVector(G.X, G.Y, Round->Crowd()->GroundHere(G) + 90.f), FVector(-D.X, -D.Y, 0));
 		}
 		Stops.Reset();
 		const auto Look = [this, C](float Back, float Height)
@@ -962,7 +972,7 @@ void ARoundTest::Tour(float Dt)
 		{
 			const FRoad& Way = Round->Map().Roads[0]; const float Half = Way.Length() * 0.36f;
 			const FVector2f G = Way.At(Half), D = Way.Forward(Half);
-			Car->PlaceAt(FVector(G.X, G.Y, Round->Crowd()->Ground(G, 3000.f) + 90.f), FVector(-D.X, -D.Y, 0));
+			Car->PlaceAt(FVector(G.X, G.Y, Round->Crowd()->GroundHere(G) + 90.f), FVector(-D.X, -D.Y, 0));
 		}
 		Stops.Reset();
 		struct FFresh { const TCHAR* Short; EFreshBoss Who; float Back, Height; TArray<TPair<const TCHAR*, float>> Moves; };
@@ -1007,7 +1017,7 @@ void ARoundTest::Tour(float Dt)
 		{
 			const FRoad& Way = Round->Map().Roads[0]; const float Half = Way.Length() * 0.36f;
 			const FVector2f G = Way.At(Half), D = Way.Forward(Half);
-			Car->PlaceAt(FVector(G.X, G.Y, Round->Crowd()->Ground(G, 3000.f) + 90.f), FVector(D.X, D.Y, 0));
+			Car->PlaceAt(FVector(G.X, G.Y, Round->Crowd()->GroundHere(G) + 90.f), FVector(D.X, D.Y, 0));
 		};
 		const auto Keys = [this](float Gas, float Steer, bool bDrift = false) { TourKeys = FBuggyInput(); TourKeys.Throttle = Gas; TourKeys.Steer = Steer; TourKeys.bDrift = bDrift; };
 		static TArray<FString> Names; Names.Reset(); // the stops only keep a pointer
@@ -1073,6 +1083,9 @@ void ARoundTest::EndRound(const TCHAR* Why)
 	R->SetNumberField(TEXT("car"), R1(Round->CarHealth()));
 	R->SetNumberField(TEXT("kills"), N.Kills);
 	R->SetNumberField(TEXT("peak"), N.Peak);
+	// Every line of the F1 menu that differed from the game's own value while this round ran, and the cheats this run switched off before it.
+	const auto Texts = [](const TArray<FString>& L) { TArray<TSharedPtr<FJsonValue>> Out; for (const FString& S : L) Out.Add(MakeShared<FJsonValueString>(S)); return Out; };
+	R->SetArrayField(TEXT("f1"), Texts(F1Lines)); R->SetArrayField(TEXT("f1_off"), Texts(CheatsOff));
 	TArray<TSharedPtr<FJsonValue>> Crowded; // wave, seconds, surfers within 40 m, share of the time with fewer than 10 of them, everybody on the map, the biggest crowd in a square of 60 m, how far away it is, the most within 40 m at one moment and longest spell below 10 in seconds
 	for (const TPair<int32, FAround>& A : Around)
 	{
@@ -1123,6 +1136,14 @@ void ARoundTest::EndRound(const TCHAR* Why)
 	for (const TPair<FName, int32>& X : Round->Arms()->Shots) Fired->SetNumberField(X.Key.ToString(), X.Value);
 	for (const TPair<FName, int32>& X : Round->Arms()->Hits) Landed->SetNumberField(X.Key.ToString(), X.Value);
 	R->SetObjectField(TEXT("shots"), Fired); R->SetObjectField(TEXT("hits"), Landed); R->SetObjectField(TEXT("tower_damage_by"), Since(N.TowerBy, {}));
+	if (const FToppsTold& Did = FTopps::Told; Did.Shirts)
+	{
+		// Tank Topps' team, so the real game and the harness can say where they part: the shirts, or how often the team gets to somebody.
+		TSharedPtr<FJsonObject> Team = MakeShared<FJsonObject>();
+		Team->SetNumberField(TEXT("shirts"), Did.Shirts); Team->SetNumberField(TEXT("hits"), Did.Hits); Team->SetNumberField(TEXT("beaten"), Did.Beaten);
+		Team->SetNumberField(TEXT("reach_seconds"), R1(Did.Reach)); Team->SetNumberField(TEXT("after_seconds"), R1(Did.After)); Team->SetNumberField(TEXT("steps_refused"), Did.Refused);
+		R->SetObjectField(TEXT("topps"), Team);
+	}
 	TArray<TSharedPtr<FJsonValue>> Where;
 	for (const FString& P : StandPlaces) Where.Add(MakeShared<FJsonValueString>(P));
 	for (const FString& P : Car->Troubles) Where.Add(MakeShared<FJsonValueString>(P));

@@ -212,7 +212,7 @@ void ADamFinale::Tick(float Dt)
 	const FFinalePlan& Plan = FFinalePlan::Get();
 	if (!Plan.IsReady()) return;
 	if (bShotDone) ForgetShot();
-	const float Step = GetWorld()->IsPaused() ? 0.f : Dt, Real = FMath::Min(FApp::GetDeltaTime(), .1);
+	const float Step = GetWorld()->IsPaused() ? 0.f : FMath::Min(Dt, 0.05f), Real = FMath::Min(FApp::GetDeltaTime(), .1);
 	if (!Wish.bOn && Now != EFinaleAct::None) Finish(false);
 
 	Art.Begin();

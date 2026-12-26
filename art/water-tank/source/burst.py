@@ -28,7 +28,7 @@ sh=finish('HT_S3_Glass_Shards',Z*G0,base)
 start();rows=[];n=84;k=14
 for i in range(n+1):
  t=i/n;a=66+318*t;e=min(1,min(t,1-t)*9);r=1.5*(.34+.66*e**.5)*(1+.05*sin(a*.9)*(1-e*.6));R=11.15+(1-e)**2*2.6;dz=-(1-e)**2*2.2
- rows.append([P(a,R+r*cos(tau*j/k),r*sin(tau*j/k)*(.75+.25*e)+dz) for j in range(k)])
+ rows.append([P(a,R+r*cos(tau*j/k),r*sin(tau*j/k)*(.75+.25*e)+dz) for j in range(k)][::-1])
 join(rows,red,k,True,True,False,lambda i,j:ivory if (j+4)%24<8 else red)
 M=Matrix.Translation((.7,0,18.55))@Matrix.Rotation(radians(17),4,'Y')@Matrix.Rotation(radians(-7),4,'X')
 for i in range(len(vs)):vs[i]=M@vs[i]

@@ -158,6 +158,7 @@ void ARaceRival::Tick(float Dt)
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ARaceRival_Tick);
 	const FFrameCost::FScope Cost(FFrameCost::Race);
 	Super::Tick(Dt);
+	Dt = FMath::Min(Dt, 0.05f); // as far as its physics came
 	TArray<FBuggyLanding> Landed;
 	{
 		FScopeLock Lock(&Guard);

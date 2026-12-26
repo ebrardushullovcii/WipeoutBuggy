@@ -18,6 +18,23 @@ python problems.py done 2026-12-23_191405 "fixed in abc1234"
 
 **To go back to that moment,** pick it on the Problems page of the F1 menu. Agents can also photograph it without playing, see [moments.md](moments.md). A `.json` that somebody puts into the folder `Moments` shows up on the same page. A round started this way pays no garage points, and your own waiting round stays as it is.
 
+### The zip to send
+
+In a copy for friends, F3 also puts **one zip on the desktop**, called "Wipeout Buggy problem" with the date. They send it themselves, however they like. In any other copy it's a switch on the Problems page of the F1 menu, next to a line that makes a zip of the last one.
+
+| In the zip | What it is |
+|---|---|
+| `what-is-in-here.txt` | A list of the rest, in plain words |
+| `problem.json`, `picture.png`, `moment.json` | The same as in the folder |
+| `round.jsonl` | That round, or the last one of the last 24 hours |
+| `settings.json`, `computer.txt` | Settings of the game, and processor, memory, graphics card, driver, Windows, quality, and how smooth the last minute of driving was: average and slowest second in FPS, how many pictures took longer than 50 ms, and the longest one |
+| `crash-1.txt` to `crash-3.txt` | The last crashes of the last two weeks, as text, with the version, map, wave and car as they were at most a second before. Never the crash dump, since it holds a piece of the computer's memory. A Shipping build gives addresses, which the `.pdb` of that version turns into places in the code |
+| `log.txt` | The end of the log, without the lines that hold a permanent number of the computer or an Epic account. A Shipping build writes none |
+
+**The user name, the computer's name and every folder path are taken out** of all texts, also in the log and the crashes. `D:\Games\Buggy\x.exe` becomes `[folder]/x.exe`. In game data a short name stays outside of paths, because it could be a driver or a tower. Lines about headphones and other sound devices go, since those are often called after somebody. **Not found:** a name glued to other letters, like janem2, because cutting pieces out of words would make the log unreadable. The words somebody typed stay too, apart from paths. If the desktop is locked, the zip lands in `Saved\Reports` and that folder opens. The code is `ProblemZip.cpp`, and `python3 harness/harness.py problemzip` tests it with files full of names.
+
+To read one, unpack it into a new folder in `Problems`. `problems.py` then shows it like your own.
+
 ## Every round you play
 
 One file per round in `Runs`, one JSON object per line. `python play_report.py` lists the last ten and what they have in common, `python play_report.py -n 1 -w` tells the last one wave by wave.

@@ -57,7 +57,7 @@ static void StartTick(FTickFunction& F, UWorld* W, AActor* A, UActorComponent* C
 static void StopTick(FTickFunction& F, UWorld* W) { F.bOn_ = false; if (F.bHere_) { F.bHere_ = false; W->bSweep_ = true; } }
 void UActorComponent::RegisterComponent()
 {
-	if (bRegistered_ || bDefault_) return; UWorld* W = GetWorld(); if (!W) return; bRegistered_ = true; if (auto* P = Cast<UPrimitiveComponent>(this)) P->Join_(); OnRegister(); if (bAutoActivate) Activate();
+	if (bRegistered_ || bDefault_) return; UWorld* W = GetWorld(); if (!W) return; bRegistered_ = true; if (auto* S = Cast<USceneComponent>(this)) S->UpdateBounds(); if (auto* P = Cast<UPrimitiveComponent>(this)) P->Join_(); OnRegister(); if (bAutoActivate) Activate();
 	if (Owner_ && Owner_->bBegun_) { StartTick(PrimaryComponentTick, W, Owner_, this); if (!bBegun_) { bBegun_ = true; BeginPlay(); } }
 }
 void UActorComponent::UnregisterComponent() { if (!bRegistered_) return; bRegistered_ = false; OnUnregister(); if (auto* P = Cast<UPrimitiveComponent>(this)) P->Leave_(); StopTick(PrimaryComponentTick, GetWorld()); }
@@ -65,7 +65,7 @@ void UActorComponent::DestroyComponent(bool) { if (bGarbage_) return; if (bBegun
 void UActorComponent::AddTickPrerequisiteActor(AActor* A) { if (A) PrimaryComponentTick.After_.push_back(&A->PrimaryActorTick); }
 void USceneComponent::Work_() const
 {
-	if (!Parent_) World_ = Rel_; else { const FTransform& P = Parent_->GetComponentTransform(); World_ = Rel_ * P; if (bAbsL_) World_.T = Rel_.T; if (bAbsR_) World_.R = Rel_.R; if (bAbsS_) World_.S = Rel_.S; } bDirty_ = false;
+	if (!Parent_) World_ = Rel_; else { const FTransform& P = Parent_->GetComponentTransform(); World_ = Rel_ * P; if (bAbsL_) World_.T = Rel_.T; if (bAbsR_) World_.R = Rel_.R; if (bAbsS_) World_.S = Rel_.S; } bDirty_ = false; const_cast<USceneComponent*>(this)->Bounds = CalcBounds(World_);
 }
 void USceneComponent::SetWorld_(const FTransform& W, ETeleportType T)
 {
@@ -265,7 +265,7 @@ bool UWorld::Touch_(TArray<FOverlapResult>* Out, const FVector& P, const FQuat& 
 static void Contacts(UWorld* W, UPrimitiveComponent* C, FRigid& B, double Dt, std::vector<FContact>& Out)
 {
 	const double Margin = (B.V.Size() + B.W.Size() * B.Reach) * Dt + 2; const FVector Mid = B.Center(), E(B.Reach + Margin); static const FCollisionQueryParams None; std::vector<FVector> At(B.Balls.size()); for (size_t i = 0; i < At.size(); ++i) At[i] = B.X + B.R.RotateVector(B.Balls[i].At);
-	const auto Blocks = [&](UPrimitiveComponent* O) { if (O == C || !O->Queries_() || O->On_ != ECollisionEnabled::QueryAndPhysics || O->Owner_ == C->Owner_ || !O->Owner_->bSolid_ || O->Resp_.R_[C->Type_] != ECR_Block || C->Resp_.R_[O->Type_] != ECR_Block) return false; for (AActor* A : C->Skip_) if (A == O->Owner_) return false; return true; };
+	const auto Blocks = [&](UPrimitiveComponent* O) { if (O == C || !O->Bumps_() || O->Owner_ == C->Owner_ || !O->Owner_->bSolid_ || O->Resp_.R_[C->Type_] != ECR_Block || C->Resp_.R_[O->Type_] != ECR_Block) return false; for (AActor* A : C->Skip_) if (A == O->Owner_) return false; return true; };
 	struct FNear { double Gap; FVector P, N; }; std::vector<std::vector<FNear>> L(At.size()); const auto Keep = [&](UPrimitiveComponent* O, const FTransform* X) { for (size_t i = 0; i < At.size(); ++i) { auto& K = L[i]; if (K.empty()) continue; std::sort(K.begin(), K.end(), [](const FNear& a, const FNear& b) { return a.Gap < b.Gap; }); std::vector<FNear> Good; for (const FNear& n : K) { bool bNew = true; for (const FNear& g : Good) if (((n.P - g.P) | g.N) <= 0.5) { bNew = false; break; } if (bNew) { Good.push_back(n); FContact T; T.Point = X ? X->T + X->R.RotateVector(n.P) : n.P; T.Normal = X ? X->R.RotateVector(n.N) : n.N; T.Gap = n.Gap; T.Other = O; Out.push_back(T); if (Good.size() == 3) break; } } K.clear(); } };
 	// Most triangles are thrown out by their plane or their box, for the whole body first and then for each ball.
 	// A map's triangle pushes a ball only out of the side its face looks to, like in Unreal. A ball whose middle is behind it goes through.
@@ -296,7 +296,7 @@ static void Contacts(UWorld* W, UPrimitiveComponent* C, FRigid& B, double Dt, st
 			for (; a < B.Here.size() && B.Here[a].Piece == K; ++a)
 			{
 				const FRigid::FHere& H = B.Here[a]; if (Ok == 0 || H.Lo.X > Hi.X || H.Hi.X < Lo.X || H.Lo.Y > Hi.Y || H.Hi.Y < Lo.Y || H.Lo.Z > Hi.Z || H.Hi.Z < Lo.Z) continue;
-				if (Ok < 0 && !(Ok = !W->GroundLoose_[K] && Blocks(O))) continue; Touch(Mesh.Tris[H.Tri], H.A, H.N, H.Lo, H.Hi, Mid, At, Mesh.bOneSide);
+				if (Ok < 0 && !(Ok = !W->GroundLoose_[K] && Blocks(O))) continue; Touch(Mesh.Tris[H.Tri], H.A, H.N, H.Lo, H.Hi, Mid, At, Mesh.OneSide(K));
 			}
 			if (Ok > 0) Keep(O, nullptr);
 		}

@@ -1,6 +1,6 @@
 # A gentler first hour for new players
 
-**Built by agents, 25 December 2026. Not decided by the owner, and switched off.** The lead agent asked for it after the report on [a new player's first hour](findings/progress.md). Every number here is an agent's choice and can change after playing.
+**Built by agents, 25 December 2026. The owner switched it on the same day.** Asked whether new players should get the gentler start, he said yes. The lead agent asked for it after the report on [a new player's first hour](findings/progress.md). Every number here is an agent's choice and can change after playing.
 
 ## In short
 
@@ -11,7 +11,7 @@ Somebody new gets almost nothing in their first hour today. With this switched o
 3. **New towers a few at a time.** At most two towers or tower spots after one round, and the rest after the next rounds, instead of four to seven things on one screen.
 4. **A tip that Easy is one click away,** for somebody who keeps losing on Medium or Hard.
 
-**It's one switch, and it's off:** `FirstHour` in `data/rules.csv`, or the first line of the F1 page **First hour**.
+**It's one switch, and it's on:** `FirstHour` in `data/rules.csv`, or the first line of the F1 page **First hour**.
 
 **Only an empty save changes.** A save counts as a new start if nothing was ever played, earned, bought or opened in it while the switch was on. Every other save, the owner's included, plays exactly as before, with the switch on or off. Nobody ever loses a tower, a spot or a car they have.
 
@@ -95,6 +95,15 @@ Added on the lead agent's word after the first hour was played before and after 
 - **Is the text true?** `data/difficulties.csv`: Easy has half the surfers of Medium (0.5 against 1), and each has about a ninth of the health and a seventh of the damage. The map and its 30 waves are the same. The difficulty page is always there. Against Hard it's 42% of the surfers (0.5 against 1.2), which is why the text says "fewer" and not "half as many". A test holds them against the table for Medium and for Hard. **What the text leaves out:** Easy pays a third fewer garage points than Medium (×1 against ×1.5), and a win on Easy is one star where Medium gives two.
 - In the file it's `easyTips` and `lostInRow` inside `firstHour`, so only a new start's file ever has them.
 
+### The tip to finish one weapon first
+
+Added on the lead agent's word. In the test rounds on Medium an average player without a finished weapon won about half as often (3 of 48 against 7), whichever weapon it was.
+
+- **Who gets it:** any save that has never won a whole round, also one from before this version, after a lost whole round where the car had three or more weapons, none of them on level 4 or higher, and enough levels together to have finished one.
+- **What it is:** the box above the buttons says "Finish one weapon first. That wins more rounds than several weak ones.", with a picture of the weapon that got the farthest. It stands where the usual tip about the garage is, so there is nothing more to read. When the tip about Easy is due, that one comes first.
+- **How often:** once in a save, and only once the page has shown it. In the file it's `finishTipSeen`, and only after it was seen.
+- **The switch** is `FinishTip` in `data/rules.csv`, and works without the one for the gentler first hour.
+
 ### The first car keeps its price
 
 The first version of this gave a new start its first car at half price. That rule is gone, on the lead agent's word: the motorcycle comes into the garage soon at 1,200 points (the lawnmower at 1,500, the bumper car at 2,100), and with it a new start has a first car within 90 minutes anyway. One rule less, and the garage's prices stay honest.
@@ -126,6 +135,8 @@ A test holds the first and the third line (`first_car_in_time`). **Until the mot
 | The tip about Easy comes after rounds lost in a row | 2 rounds. 0 is never |
 | The tip about Easy comes in one save, at most | 2 times |
 | The next lost round shows the tip about Easy | Shows it once after the next lost round on Medium or Hard, on any save, without counting it. Also says how often this save has seen it |
+| After a loss with several weak weapons: finish one first | The switch for that tip |
+| The next loss like that shows it, on any save | Shows it once more, also on a save that has won. It still has to be true, and it isn't counted |
 
 **To try all of it** without touching your own save, start the game with `-ProfileDir=` and an empty folder, and switch it on there.
 

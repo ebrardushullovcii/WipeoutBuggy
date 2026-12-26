@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "HAL/PlatformTime.h"
 
 /**
  * Where the game's own time goes in a frame. The speed test adds it up, and the F1 menu can show it while you play.

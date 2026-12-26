@@ -9,6 +9,7 @@
 #include "HeightCache.h"
 #include "MapTables.h"
 #include "MapTrick.h"
+#include "MovingWater.h"
 #include "Misc/CommandLine.h"
 #include "RoundController.h"
 #include "RoundGame.h"
@@ -75,6 +76,7 @@ namespace
 	 */
 	void Prefilled(const std::string& Maps)
 	{
+		const TGuardValue<bool> Shared(FHeightCache::bEnabled, true);
 		int32 Tried = 0;
 		for (const TCHAR* Map : { TEXT("Coast"), TEXT("Redwater"), TEXT("Dam"), TEXT("Ship"), TEXT("Corn"), TEXT("Airport"), TEXT("Ski"), TEXT("Moon") })
 		{
@@ -138,6 +140,171 @@ namespace
 	}
 
 	/**
+	 * New surfers start on the ground, on all eight maps. They are put down by Spawn itself, so a height that is asked in a way the map doesn't expect shows up here:
+	 * Spawn once asked from 15 m, and on Ski Lift, whose roads start 40 m up, everybody came out inside the mountain.
+	 * What counts is a ray that follows the road down from the ship, and what the old lookups gave.
+	 */
+	void Starts(const std::string& Maps)
+	{
+		const TGuardValue<bool> Shared(FHeightCache::bEnabled, true);
+		int32 Tried = 0;
+		for (const TCHAR* Map : { TEXT("Coast"), TEXT("Redwater"), TEXT("Dam"), TEXT("Ship"), TEXT("Corn"), TEXT("Airport"), TEXT("Ski"), TEXT("Moon") })
+		{
+			if (Maps.empty() || !FStage::LoadMap(Maps, Map)) continue;
+			++Tried;
+			std::vector<float> Old;
+			// The last time the round starts with the old lookups and somebody switches the shared map on.
+			for (const int32 Mode : { 0, 1, 2 })
+			{
+				const bool bShared = Mode > 0;
+				FHeightCache::bEnabled = Mode == 1;
+				FRoundHere H = Open(Map, 0, 3);
+				if (!H.R) { Expect(false, "a round on " + Str(Map)); break; }
+				Expect(H.R->GroundHeights().HasBase() == (Mode == 1), Str(Map) + ": the shared map takes memory only when it's on");
+				if (Mode == 2) { FHeightCache::bEnabled = true; H.R->Crowd()->MeasureAgain(); }
+				// Twice with the shared map: as the round starts, and after calm moments have warmed all of it.
+				for (int32 Time = 0; Time < (bShared ? 2 : 1); ++Time)
+				{
+					FHeightCache& C = H.R->GroundHeights();
+					if (Time) for (int32 i = 0; i < 4000 && C.Stats().WarmPending > 0; ++i) C.WarmParallel(H.W, 1.0, 4096);
+					ACrowd& Crowd = *H.R->Crowd();
+					int32 Inside = 0, Stuck = 0, Tries = 0, OffRay = 0, OffOld = 0, OffHere = 0; float MostRay = 0.f, MostOld = 0.f; size_t At = 0;
+					const FRoadMap& M = H.R->Map();
+					for (int32 Road = 0; Road < M.Roads.Num(); ++Road)
+					{
+						const FRoad& R = M.Roads[Road];
+						float Ray = R.StartZ * 100.f;
+						for (int32 Along = 0; Along < R.Points.Num(); ++Along)
+						{
+							// The middle of three rays, so a gap between planks or a post doesn't count.
+							TArray<float> Three;
+							for (const FVector2f& D : { FVector2f(11.f, 7.f), FVector2f(31.f, 23.f), FVector2f(-17.f, 37.f) })
+							{
+								const FVector2f P = R.At(float(Along)) + D;
+								FHitResult Hit;
+								if (H.W->LineTraceSingleByObjectType(Hit, FVector(P.X, P.Y, Ray + 300.), FVector(P.X, P.Y, -1200.), FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(NAME_None, true))) Three.Add(float(Hit.ImpactPoint.Z));
+							}
+							Three.Sort();
+							if (Three.Num() == 3) Ray = Three[1];
+							if (Along > 20 && Along % 10) continue;
+							for (const float Off : { 0.f, -300.f, 300.f })
+							{
+								const FSurfer& S = Crowd.Spawn("SmallSurfer", Road, float(Along), Off, 1.f, 0.f);
+								const float Z = float(S.Pos.Z) - S.Lift;
+								++Tries;
+								if (Off == 0.f)
+								{
+									const float D = FMath::Abs(Z - FMath::Max(Ray, AMovingWater::SwimZ));
+									OffRay += D > 100.f; MostRay = FMath::Max(MostRay, D);
+									OffHere += FMath::Abs(Crowd.GroundHere(R.At(float(Along))) - Z) > 100.f;
+									// Somebody who was thrown into the mountain, 6 m deep and with nothing below, comes out on top.
+									const FVector2f P = R.At(float(Along));
+									bool bNothing = true;
+									for (int32 k = 0; k < 4 && bNothing; ++k) { int32 Hits = 0; float Most = 0.f; bool bAll = false; FHeightCache::TraceCellExact(H.W, FMath::FloorToInt(P.X * .01f) + (k & 1), FMath::FloorToInt(P.Y * .01f) + (k >> 1), Z - 280.f, 0.f, bAll, Hits, Most); bNothing = Hits == 0; }
+									if (bNothing) { ++Inside; Stuck += FMath::Abs(Crowd.Ground(P, Z - 600.f) - Z) > 100.f; }
+								}
+								if (!bShared) { Old.push_back(Z); continue; }
+								const float D = FMath::Abs(Z - Old[At++]);
+								OffOld += D > 100.f; MostOld = FMath::Max(MostOld, D);
+							}
+						}
+					}
+					const std::string Way = Str(Map) + (!bShared ? ", old lookups" : Time ? ", shared map, warm" : ", shared map") + (Mode == 2 ? ", later" : "");
+					std::printf("        %-35s %d put down | %d more than 1 m off the ray, at most %.0f cm | %d more than 1 m off the old lookups, at most %.0f cm | from inside the mountain %d of %d stay there\n", Way.c_str(), Tries, OffRay, MostRay, OffOld, MostOld, Stuck, Inside);
+					std::fflush(stdout);
+					Expect(Tries > 200, Way + ": only " + std::to_string(Tries) + " put down");
+					Expect(OffRay == 0, Way + ": " + std::to_string(OffRay) + " new surfers aren't on their road, but up to " + std::to_string(int32(MostRay)) + " cm above or below it");
+					Expect(OffOld == 0, Way + ": " + std::to_string(OffOld) + " new surfers stand elsewhere than with the old lookups, up to " + std::to_string(int32(MostOld)) + " cm");
+					Expect(Stuck == 0, Way + ": " + std::to_string(Stuck) + " of " + std::to_string(Inside) + " who got into the mountain stay there");
+					Expect(OffHere == 0, Way + ": GroundHere finds another ground than the road's at " + std::to_string(OffHere) + " places");
+				}
+			}
+		}
+		if (!Tried) std::puts("        (no maps here, so nothing was tried)");
+	}
+
+	/**
+	 * Surfers who are really thrown, up and at a mountainside, as fans, bubbles and chain rings do it. As long as they rise nothing stops them, so the slope swallows them.
+	 * On the way down nothing lies below them in there, and for a while they came to rest at that height and walked on inside the mountain.
+	 */
+	void Thrown(const std::string& Maps)
+	{
+		const TGuardValue<bool> Shared(FHeightCache::bEnabled, true);
+		int32 Tried = 0, AllWent = 0;
+		for (const TCHAR* Map : { TEXT("Dam"), TEXT("Corn"), TEXT("Ski"), TEXT("Moon") })
+		{
+			if (Maps.empty() || !FStage::LoadMap(Maps, Map)) continue;
+			++Tried;
+			FRoundHere H = Open(Map, 0, 7);
+			if (!H.R) { Expect(false, "a round on " + Str(Map)); continue; }
+			H.R->StartWave();
+			H.R->SkipQueue();
+			ACrowd& Crowd = *H.R->Crowd();
+			const FRoadMap& M = H.R->Map();
+			// Every slope on the map that rises by 4.5 m or more within 8 m, and where there's nothing below once somebody is inside.
+			struct FSlope { FVector2f At, To; float Low; };
+			std::vector<FSlope> Slopes;
+			for (int32 X = -320; X <= 320; X += 3) for (int32 Y = -270; Y <= 270; Y += 3) for (int32 Way = 0; Way < 4; ++Way)
+			{
+				const FIntPoint To(Way == 0 ? 1 : Way == 1 ? -1 : 0, Way == 2 ? 1 : Way == 3 ? -1 : 0);
+				bool bLow = false, bHigh = false, bAll = false; int32 Hits = 0; float Most = 0.f;
+				const float Low = FromSky(H.W, X, Y, bLow), High = FromSky(H.W, X + To.X * 8, Y + To.Y * 8, bHigh);
+				if (!bLow || !bHigh || High - Low < 450.f) continue;
+				FHeightCache::TraceCellExact(H.W, X + To.X * 8, Y + To.Y * 8, Low + 200.f, 0.f, bAll, Hits, Most);
+				if (!Hits) Slopes.push_back({ FVector2f(X * 100.f, Y * 100.f), FVector2f(float(To.X), float(To.Y)), Low });
+			}
+			TMap<int32, FVector> From;
+			for (size_t i = 0; i < Slopes.size(); i += Slopes.size() / 300 + 1)
+			{
+				const FSlope& L = Slopes[i];
+				FSurfer& S = Crowd.Spawn("SmallSurfer", 0, 30.f, 0.f, 5000.f, 0.f);
+				S.Pos = FVector(L.At.X, L.At.Y, L.Low); S.Was = S.Pos;
+				Crowd.KnockDown(S, FVector(L.To.X * 1600.f, L.To.Y * 1600.f, 700.f));
+				From.Add(S.Id, S.Pos);
+			}
+			// Under the ground is who has nothing below and the ground at least a metre above.
+			const auto Buried = [&](const FSurfer& S)
+			{
+				const int32 X = FMath::FloorToInt(S.Pos.X * .01f), Y = FMath::FloorToInt(S.Pos.Y * .01f);
+				for (int32 k = 0; k < 4; ++k)
+				{
+					int32 Hits = 0; float Most = 0.f; bool bAll = false;
+					FHeightCache::TraceCellExact(H.W, X + (k & 1), Y + (k >> 1), float(S.Pos.Z) + 100.f, -1200.f, bAll, Hits, Most);
+					if (Hits) return false;
+					if (FromSky(H.W, X + (k & 1), Y + (k >> 1), bAll) < S.Pos.Z + 100.f || !bAll) return false;
+				}
+				return true;
+			};
+			TMap<int32, bool> Went, Landed;
+			for (float T = 0.f; T < 6.f; T += Dt)
+			{
+				H.W->Step(Dt);
+				for (const FSurfer& S : Crowd.Surfers)
+				{
+					if (S.bDead || !From.Contains(S.Id)) continue;
+					if (S.Mood == ESurferMood::Fly && Buried(S)) Went.Add(S.Id, true);
+					if (S.Mood != ESurferMood::Fly) Landed.Add(S.Id, true);
+				}
+			}
+			int32 Stay = 0, Here = 0; std::string Where;
+			for (const FSurfer& S : Crowd.Surfers)
+			{
+				if (S.bDead || !From.Contains(S.Id)) continue;
+				++Here;
+				if (!Buried(S)) continue;
+				if (++Stay <= 3) Where += " (" + std::to_string(int32(S.Pos.X)) + ", " + std::to_string(int32(S.Pos.Y)) + ", " + std::to_string(int32(S.Pos.Z)) + ")";
+			}
+			std::printf("        %-6s %d thrown, %d came down, %d are still here after 6 seconds | %d were inside the ground on the way, %d still are%s\n", Str(Map).c_str(), From.Num(), Landed.Num(), Here, Went.Num(), Stay, Where.c_str());
+			std::fflush(stdout);
+Expect(Landed.Num() == From.Num(), Str(Map) + ": everybody who was thrown comes down");
+			AllWent += Went.Num();
+			Expect(Stay == 0, Str(Map) + ": " + std::to_string(Stay) + " thrown surfers are still inside the mountain, for example at" + Where);
+		}
+		Expect(!Tried || AllWent >= 20, "only " + std::to_string(AllWent) + " of all who were thrown got into a slope, so this doesn't try what it's for");
+		if (!Tried) std::puts("        (no maps here, so nothing was tried)");
+	}
+
+	/**
 	 * Flight 9 stands on the runway from wave 21 on. It only stops the car: no ray that looks for the ground finds it, and the trick lifts
 	 * people onto it. So the height map must not take the plane for ground, or somebody who walks from one square metre to the next drops 4 m.
 	 */
@@ -147,6 +314,7 @@ namespace
 		const FMapZone* Z = FMapTables::Zone("Airport", "PlaneStop");
 		if (!Z) { Expect(false, "the plane's stop"); return; }
 		const FVector2f Stop = Z->At;
+		const TGuardValue<bool> Shared(FHeightCache::bEnabled, true);
 		float SharedHighest = 0.f, OldHighest = 0.f;
 		for (const bool bShared : { false, true })
 		{
@@ -206,7 +374,6 @@ namespace
 			Expect(Falls == 0, "walkers fell over " + std::to_string(Falls) + " times on the plane, where the ground under them jumps");
 			SharedHighest = Highest;
 		}
-		FHeightCache::bEnabled = true;
 		Expect(SharedHighest <= OldHighest + 30.f, "feet are up to " + std::to_string(int32(SharedHighest)) + " with the shared map and " + std::to_string(int32(OldHighest)) + " with the old lookups. The plane is the trick's own lift, not ground");
 	}
 }
@@ -216,8 +383,9 @@ int TestHeights(const std::string& Repo, const std::string& Maps)
 	FCommandLine::Set(FString(("-DataDir=" + Repo + "/data").c_str()));
 	FStage::Wake(Repo);
 	FGameData::Reload();
+	FHeightCache::bEnabled = true; // the shared map ships switched off, and these tests are about it
 	struct FCase { const char* Name; std::function<void()> Run; };
-	const std::vector<FCase> Cases = { { "prefilled_heights_are_the_real_ground", [&] { Prefilled(Maps); } }, { "the_plane_leaves_the_ground_alone", [&] { Plane(Maps); } } };
+	const std::vector<FCase> Cases = { { "prefilled_heights_are_the_real_ground", [&] { Prefilled(Maps); } }, { "new_surfers_start_on_the_ground", [&] { Starts(Maps); } }, { "thrown_surfers_come_out_of_the_mountain", [&] { Thrown(Maps); } }, { "the_plane_leaves_the_ground_alone", [&] { Plane(Maps); } } };
 	int32 Bad = 0;
 	for (const FCase& C : Cases)
 	{
