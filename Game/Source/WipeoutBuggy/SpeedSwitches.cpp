@@ -1322,6 +1322,16 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		{ { TEXT("Parallel"), 1.f }, { TEXT("Single-threaded, as before"), 0.f } },
 		[](float V) { FCrowdFast::bEnabled = V > 0.5f; });
 
+	const auto AddWorkers = [&AddOwn](FName Key, const TCHAR* Title, int32& Limit)
+	{
+		AddOwn(Key, TEXT("CrowdWorkers"), Title,
+			{ { TEXT("As usual"), -1.f }, { TEXT("Up to 3 helpers"), 3.f }, { TEXT("Up to 1 helper"), 1.f }, { TEXT("Game thread alone"), 0.f } },
+			[&Limit](float V) { Limit = FMath::RoundToInt(V); });
+		List.Last().bOffFirst = true;
+	};
+	AddWorkers("CrowdStepWorkers", TEXT("Helpers for moving the crowd"), FCrowdWorkers::Step);
+	AddWorkers("CrowdDrawWorkers", TEXT("Helpers for preparing crowd models"), FCrowdWorkers::Draw);
+
 	AddOpt("CalmFast", TEXT("OPT: Fast weapon calm-view culling & lazy inverse"),
 		{ { TEXT("Fast culling"), 1.f }, { TEXT("Original, as before"), 0.f } },
 		[](float V) { FCalmView::bFast = V > 0.5f; });
@@ -2264,15 +2274,20 @@ void FSpeedSwitches::EndCompare(const FString& Tag)
 		const int32 Mid = Copy.Num() / 2;
 		return (Copy.Num() & 1) ? double(Copy[Mid]) : 0.5 * (double(Copy[Mid - 1]) + double(Copy[Mid]));
 	};
-	const auto Low1Of = [](const FHalfBlock& BlkA, const FHalfBlock& BlkB) -> double
+	const auto P99 = [](TArray<float> AllFrames) -> double
 	{
-		TArray<float> AllFrames;
-		AllFrames.Reserve(BlkA.Samples[0].Num() + BlkB.Samples[0].Num());
-		AllFrames.Append(BlkA.Samples[0]);
-		AllFrames.Append(BlkB.Samples[0]);
 		if (AllFrames.IsEmpty()) return 0.0;
 		AllFrames.Sort();
 		return AllFrames[FMath::Clamp(FMath::FloorToInt(AllFrames.Num() * 0.99f), 0, AllFrames.Num() - 1)];
+	};
+
+	const auto Low1Of = [&P99](const FHalfBlock& BlkA, const FHalfBlock& BlkB)
+	{
+		TArray<float> Both;
+		Both.Reserve(BlkA.Samples[MFrame].Num() + BlkB.Samples[MFrame].Num());
+		Both.Append(BlkA.Samples[MFrame]);
+		Both.Append(BlkB.Samples[MFrame]);
+		return P99(MoveTemp(Both));
 	};
 
 	struct FSummaryRow
@@ -2360,6 +2375,18 @@ void FSpeedSwitches::EndCompare(const FString& Tag)
 			}
 		}
 
+		// Compare both orders without recording CSV data on the game thread.
+		if (FCString::Stricmp(Sw.Category, TEXT("CrowdWorkers")) == 0)
+		{
+			static const TCHAR* const Arms[] = { TEXT("a1"), TEXT("b1"), TEXT("b2"), TEXT("a2") };
+			for (int32 b = 0; b < 4; ++b)
+			{
+				const FHalfBlock& Block = Step.Blocks[b];
+				if (!Block.Count) continue;
+				Obj->SetNumberField(FString(Arms[b]) + TEXT("_frame_p99_ms"), Round2(P99(Block.Samples[MFrame])));
+				Obj->SetNumberField(FString(Arms[b]) + TEXT("_game_p99_ms"), Round2(P99(Block.Samples[MGame])));
+			}
+		}
 		const double Low1Usual = Low1Of(Step.Blocks[0], Step.Blocks[3]);
 		const double Low1Changed = Low1Of(Step.Blocks[1], Step.Blocks[2]);
 		const double FrameUsual = Step.Blocks[0].Count + Step.Blocks[3].Count > 0 ? 0.5 * ((Step.Blocks[0].Count > 0 ? Step.Blocks[0].Sum[MFrame] / Step.Blocks[0].Count : 0.0) + (Step.Blocks[3].Count > 0 ? Step.Blocks[3].Sum[MFrame] / Step.Blocks[3].Count : 0.0)) : 0.0;

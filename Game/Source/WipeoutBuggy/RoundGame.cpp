@@ -444,6 +444,8 @@ void ARoundGame::Tick(float Dt)
 		TakeCar();
 		if (!Had.IsNone()) CarInfo.StartingWeapon = Had;
 	}
+	Surfers->Workers.BeginFrame(Phase == ERoundPhase::Fighting && !bSettling && !bMenu && !bBuilding
+		&& !bLooting && !bFreezeVisuals && !GetWorld()->IsPaused(), Dt, FApp::GetDeltaTime());
 	if (Buggy) Buggy->bWaits = bSettling;
 	if (Waiting > 0.f && !bSettling)
 	{

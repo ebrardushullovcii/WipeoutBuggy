@@ -47,6 +47,7 @@
 #include "RoundScreens.h"
 #include "ShoreKit.h"
 #include "SunShadows.h"
+#include "SpeedSwitches.h"
 #include "TankActor.h"
 #include "TowTower.h"
 #include "TowerActor.h"
@@ -1806,6 +1807,57 @@ namespace
 
 	// ================================================================ The crowd's two ways of drawing
 
+	static void TestCrowdWorkers()
+	{
+		FSpeedSwitch* Move = nullptr;
+		FSpeedSwitch* Draw = nullptr;
+		for (FSpeedSwitch& Item : FSpeedSwitches::All())
+		{
+			if (Item.Key == "CrowdStepWorkers") Move = &Item;
+			if (Item.Key == "CrowdDrawWorkers") Draw = &Item;
+		}
+		Expect(Move && Draw, "both crowd helper settings are available");
+		if (!Move || !Draw) return;
+		Expect(!Move->Now && !Draw->Now && !Move->bPrice && !Draw->bPrice &&
+			FCrowdWorkers::Step == INDEX_NONE && FCrowdWorkers::Draw == INDEX_NONE, "usual schedule at startup");
+
+		FCrowdWorkers Plan;
+		constexpr float Fast = 1.f / 144.f;
+		Plan.BeginFrame(true, Fast, Fast);
+		Expect(Plan.Minimum(700, 3) == 1, "first frame uses the usual schedule");
+		Plan.BeginFrame(true, Fast, Fast);
+		const int32 Limits[] = { INDEX_NONE, 3, 1, 0 };
+		for (int32 Mode = 0; Mode < 4; ++Mode)
+		{
+			FSpeedSwitches::Set(*Move, Mode);
+			FSpeedSwitches::Set(*Draw, 3 - Mode);
+			Expect(FCrowdWorkers::Step == Limits[Mode] && FCrowdWorkers::Draw == Limits[3 - Mode], "independent limits");
+			for (int32 N : { 0, 1, 63, 64, 65, 700, 747, 1500 })
+			{
+				const int32 Helpers = Limits[Mode];
+				const int32 Batch = Plan.Minimum(N, Helpers);
+				if (N < 64 || Helpers == 0) Expect(Batch == 0, "local loop");
+				else if (Helpers == INDEX_NONE) Expect(Batch == 1, "default loop");
+				else Expect((N + Batch / 2) / Batch == Helpers, "UE 5.9 worker count before scheduler limits");
+				TArray<int32> Visits;
+				Visits.SetNumZeroed(N);
+				Plan.Run(TEXT("Worker test"), N, Helpers, [&](int32 i) { ++Visits[i]; });
+				for (int32 VisitsHere : Visits) Expect(VisitsHere == 1, "each surfer visited once");
+			}
+		}
+		FSpeedSwitches::Set(*Move, 0);
+		Expect(FCrowdWorkers::Step == INDEX_NONE && FCrowdWorkers::Draw == INDEX_NONE, "both limits reset");
+		for (int32 Break = 0; Break < 3; ++Break)
+		{
+			Plan.BeginFrame(Break != 0, Break == 1 ? 1.f / 60.f : Fast, Break == 2 ? .05 : Fast);
+			Expect(Plan.Minimum(700, 0) == 1, "normal schedule in a menu, slow frame or hitch");
+			Plan.BeginFrame(true, Fast, Fast);
+			Expect(Plan.Minimum(700, 0) == 1, "normal schedule immediately after a break");
+			Plan.BeginFrame(true, Fast, Fast);
+			Expect(Plan.Minimum(700, 0) == 0, "choice resumes after a clean frame");
+		}
+	}
+
 	/**
 	 * The crowd is drawn in two ways: ACrowd::Draw, and FCrowdFast::DrawCrowd, which the game uses. The surfers' faces went into the first one only, and the second
 	 * kept sending a random number, so half the crowd wore the frozen face all day (pull request 596). This draws the same crowd both ways and compares where
@@ -1887,6 +1939,17 @@ namespace
 		};
 
 		Compare("walking");
+		// Draw the same poses through each dispatch path. The harness runs workers synchronously.
+		{
+			const TGuardValue<FCrowdWorkers> RestorePlan(Crowd->Workers, FCrowdWorkers{});
+			Crowd->Workers.BeginFrame(true, .007f, .007);
+			Crowd->Workers.BeginFrame(true, .007f, .007);
+			for (const int32 Helpers : { 3, 1, 0 })
+			{
+				const TGuardValue<int32> RestoreDraw(FCrowdWorkers::Draw, Helpers);
+				Compare("walking with a worker limit");
+			}
+		}
 		// Frozen, soaked, hit, knocked over and held: every number gets a value that isn't its usual one.
 		int32 i = 0;
 		Crowd->Near(FVector2f(Here.X, Here.Y), 100000.f, [&](FSurfer& S)
@@ -2546,6 +2609,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "chests_after_clock_restart", TestChestsAfterClockRestart },
 		{ "dance_floor_drop_called_off", TestDanceFloorDropCalledOff },
 		{ "tow_truck_gnorman_is_drawn", TestTowedGnormanIsDrawn },
+		{ "crowd_worker_limits", TestCrowdWorkers },
 		{ "crowd_draws_the_same_both_ways", TestCrowdDrawsTheSameBothWays },
 		{ "moving_prop_at_edge", TestMovingPropAtEdge },
 		{ "no_sun_is_looked_for_once_a_second", TestNoSunIsLookedForOnceASecond },

@@ -2,6 +2,7 @@
 #include "Async/ParallelFor.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Crowd.h"
+#include "CrowdWorkers.h"
 #include "DamFinale.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
@@ -89,7 +90,7 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRi
 	const FFightBeat* BeatPtr = Crowd.Round ? &Crowd.Round->Beat : nullptr;
 	static const FName ChainSurferName("ChainSurfer");
 
-	ParallelFor(Count, [&](int32 Idx)
+	Crowd.Workers.Run(TEXT("WB_Crowd_StepWorkers"), Count, FCrowdWorkers::Step, [&](int32 Idx)
 	{
 		// Step 1: separation push computed solely from the pre-move snapshot ItemsPtr.
 		const FSepItem& Me = ItemsPtr[Idx];
@@ -404,7 +405,7 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRi
 		const float OnGrid = GridRef.Left(NewFlat);
 		S.Left = OnGrid >= 0.f ? OnGrid : RoadRef.Length() - NewAlong;
 		SerialPtr[Idx] = 0;
-	}, Count < 64);
+	});
 
 	if (!bCounts) return;
 	uint64 SerialInStep = 0;
@@ -489,7 +490,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 	const ACrowd::FKind* KindPtr = Crowd.Kinds.GetData();
 	FDrawPrep* PrepPtr = Scratch.GetData();
 
-	ParallelFor(Count, [&](int32 Idx)
+	Crowd.Workers.Run(TEXT("WB_Crowd_DrawWorkers"), Count, bStill ? INDEX_NONE : FCrowdWorkers::Draw, [&](int32 Idx)
 	{
 		FSurfer& S = SurferPtr[Idx];
 		FDrawPrep& P = PrepPtr[Idx];
@@ -601,7 +602,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		P.Data[7] = Lod < 2 || bNeedsSpecialPos ? Crowd.FaceOf(S) : 0.f;
 		P.Data[8] = Fade;
 		P.bFixup = bHasMapTrick || bNeedsSpecialPos || (!bNoAnim && ((bHasFresh && S.Info->bBoss) || bHasChains || (bHasBoings && S.Kind != 0)));
-	}, Count < 64);
+	});
 
 	const bool bShrinks = FClearFight::Shrinks();
 	for (int32 Idx = 0; Idx < Count; ++Idx)
@@ -762,4 +763,16 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 
 	if (!bNoBoss) Crowd.Fresh.Draw();
 	Crowd.EndCrowdDrawPools();
+}
+
+void FCrowdWorkers::Run(const TCHAR* Name, int32 Count, int32 Helpers, TFunctionRef<void(int32)> Body) const
+{
+	const int32 MinBatch = Minimum(Count, Helpers);
+	if (MinBatch <= 1)
+	{
+		// Preserve the original overload for the default and for small crowds.
+		ParallelFor(Count, Body, MinBatch == 0);
+		return;
+	}
+	ParallelFor(Name, Count, MinBatch, Body, EParallelForFlags::None);
 }

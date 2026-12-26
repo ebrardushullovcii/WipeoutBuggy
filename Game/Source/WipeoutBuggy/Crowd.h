@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "CrowdFast.h"
 #include "CrowdLookups.h"
+#include "CrowdWorkers.h"
 #include "FightBeat.h"
 #include "FreshBosses.h"
 #include "GameData.h"
@@ -284,6 +285,7 @@ public:
 	FSurfer& Spawn(FName Enemy, int32 Road, float Along, float Off, float HealthScale, float HitScale);
 	/** The clock runs in every picture, also when nobody moves in it. */
 	void PassTime(float Dt) { Now += Dt; }
+	FCrowdWorkers Workers;
 	/** Moves everyone. Called by the round, so pausing stops them. Dt may be more than one picture, see FightBeat.h. */
 	void Advance(float Dt);
 	/** Fills the instanced meshes. Runs while paused too, so the camera can fly around. */
