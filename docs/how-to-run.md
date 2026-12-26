@@ -304,6 +304,7 @@ All of these are in `Game\Tools`. Run them in PowerShell.
 | Changed the race track, rivals or items | `.\Import-Race.ps1`, and for the second race `.\Import-Race.ps1 -Only track,map -Track PipeDream` |
 | Grandpa, the goat, the springboard or the marks for aiming | `.\Import-Items.ps1` |
 | The loose pieces of the bosses on the new maps: butter, eggs, suitcases, cheese and the old lady | `.\Import-Bosses.ps1`. The bosses themselves come with `.\Import-Weapons.ps1` |
+| Put files into `Game\Content` that another computer made, or want to know whether a file is still the one the import saved | `python import_memory.py adopt` after putting them in, or the next import replaces them. `python import_memory.py check` lists the files that differ |
 | Changed the code | `.\Build.ps1` |
 | Make the playable game and the desktop shortcut | `.\Build.ps1 -Package` |
 | Reuse unchanged cooked assets for a Development test | `.\Build.ps1 -Package -Iterative -NoSwap`. Leave out `-Iterative` or use `-FullCook` to cook from scratch. Shipping always uses a full cook. |

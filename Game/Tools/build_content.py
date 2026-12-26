@@ -8,7 +8,7 @@ import hashlib, json, math, os, re, shutil, sys, traceback
 import unreal as ue
 
 ROOT = ue.Paths.convert_relative_path_to_full(ue.Paths.project_dir())
-sys.path.insert(0, os.path.join(ROOT, 'Tools')); import extra_places, lighten_models  # Tools isn't on Unreal's list
+sys.path.insert(0, os.path.join(ROOT, 'Tools')); import extra_places, instanced_paints, lighten_models  # Tools isn't on Unreal's list
 CACHE = os.path.join(ROOT, 'ArtCache')
 STAGES = os.environ.get('WB_STAGES', 'materials,plants,car,driver,meshes,map').split(',')
 SETTINGS = json.load(open(os.path.join(ROOT, 'Tools', 'map_settings.json'), encoding='utf8'))
@@ -414,6 +414,7 @@ def import_files(files, dest):
             t.set_editor_property(k, v)
         tasks.append(t)
     TOOLS.import_asset_tasks(tasks)
+    instanced_paints.allow_models(p for t in tasks for p in t.get_editor_property('imported_object_paths'))  # or the packed game draws them gray wherever they are instanced
 
 
 def without_shape_keys(path):
@@ -809,7 +810,10 @@ for stage, fn in (('materials', make_materials), ('thin', lambda: make_painted([
     try:
         fn()
         EAL.save_directory('/Game/Art', only_if_is_dirty=True, recursive=True)
+        settle()
         say('OK', stage)
     except Exception:
         ue.log_error('WB: FAILED ' + stage + '\n' + traceback.format_exc())
         if stage not in dict((*ROUND_STAGES, *EFFECT_STAGES)): break  # these stand on their own, so the others still run
+_earlier = instanced_paints.allow()  # the models that were imported before the import did this by itself
+if _earlier: settle(); say(len(_earlier), 'paints of models imported earlier got a parent of ours, so they may be drawn instanced')
