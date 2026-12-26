@@ -6,7 +6,7 @@
 #include <vector>
 
 int PlayJob(const std::string& Repo, const std::string& Maps, const std::string& JobFile, const std::string& Out);
-int TestSaves(const std::string& Repo, const std::string& Maps);
+int TestSaves(const std::string& Repo, const std::string& Maps, const std::string& OnlyCase);
 int TestClockReset(const std::string& Repo, const std::string& Maps, bool bDisable367);
 int TestMechanics(const std::string& Repo, const std::string& Maps, const std::string& OnlyCase);
 int TestFirstHour(const std::string& Repo, const std::string& Maps);
@@ -87,7 +87,7 @@ int main(int N, char** A)
 	if (N == 6 && std::string(A[1]) == "job") return PlayJob(A[2], A[3], A[4], A[5]);
 	if (N == 6 && std::string(A[1]) == "random") return PlayRandom(A[2], A[3], A[4], A[5]);
 	if (N == 6 && std::string(A[1]) == "above") { FStage::Wake(A[2]); return FStage::LoadMap(A[3], A[4]) && FStage::Above(A[5], 4) ? 0 : 1; }
-	if (N == 4 && std::string(A[1]) == "saves") return TestSaves(A[2], A[3]);
+	if ((N == 4 || (N == 5 && std::string(A[4]).rfind("--case=", 0) == 0)) && std::string(A[1]) == "saves") return TestSaves(A[2], A[3], N == 5 ? std::string(A[4]).substr(7) : std::string());
 	if ((N == 4 || (N == 5 && std::string(A[4]).rfind("--case=", 0) == 0)) && std::string(A[1]) == "mechanics") return TestMechanics(A[2], A[3], N == 5 ? std::string(A[4]).substr(7) : std::string());
 	if (N == 4 && std::string(A[1]) == "flyers") return TestFlyers(A[2], A[3]);
 	if (N == 4 && std::string(A[1]) == "loot") return TestLoot(A[2], A[3]);
@@ -113,6 +113,6 @@ int main(int N, char** A)
 	if (N >= 5 && std::string(A[1]) == "long-rounds") return PlayLongRounds(A[2], A[3], A[4], N >= 6 ? std::atof(A[5]) : 30.0, N >= 7 ? std::atof(A[6]) : 60.0);
 	if (N == 5 && std::string(A[1]) == "long-precision") return PlayLongPrecision(A[2], A[3], A[4]);
 	if (N >= 4) return PlayGame(N, A);
-	std::puts("play job <repo> <maps folder> <job file> <out folder>       what harness.py uses\nplay random <repo> <maps folder> <job file> <out folder>    seeded random player\nplay above <repo> <maps folder> <map> <file>                 the map from above, for pictures\nplay saves <repo> <maps folder>                              run save-file tests\nplay mechanics <repo> <maps folder> [--case=<name>]          run car-trick, item, map and endless tests\nplay firsthour <repo> <maps folder>                          run the gentler first hour's tests\nplay risk <repo> <maps folder> [--all] [--case=<name>]       run high-risk gameplay tests\nplay long-endless <repo> <maps> <out.jsonl> [hours] [fps]    run continuous endless-mode soak test\nplay long-rounds <repo> <maps> <out.jsonl> [hours] [fps]     run single-process multi-map & race soak test\nplay long-precision <repo> <maps> <out.jsonl>                check float-clock drift and freeze rates\nplay <repo> <maps folder> <map> [the game's own switches]   for example -RoundTest=mixed -Seed=3");
+	std::puts("play job <repo> <maps folder> <job file> <out folder>       what harness.py uses\nplay random <repo> <maps folder> <job file> <out folder>    seeded random player\nplay above <repo> <maps folder> <map> <file>                 the map from above, for pictures\nplay saves <repo> <maps folder> [--case=<name>]              run save-file tests\nplay mechanics <repo> <maps folder> [--case=<name>]          run car-trick, item, map and endless tests\nplay firsthour <repo> <maps folder>                          run the gentler first hour's tests\nplay risk <repo> <maps folder> [--all] [--case=<name>]       run high-risk gameplay tests\nplay long-endless <repo> <maps> <out.jsonl> [hours] [fps]    run continuous endless-mode soak test\nplay long-rounds <repo> <maps> <out.jsonl> [hours] [fps]     run single-process multi-map & race soak test\nplay long-precision <repo> <maps> <out.jsonl>                check float-clock drift and freeze rates\nplay <repo> <maps folder> <map> [the game's own switches]   for example -RoundTest=mixed -Seed=3");
 	return 1;
 }

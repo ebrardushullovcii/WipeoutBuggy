@@ -1,0 +1,234 @@
+// What the storm tide and The Drop share. The guide is docs/water-shows.md.
+#include "WaterShow.h"
+#include "BuggyPawn.h"
+#include "Components/StaticMeshComponent.h"
+#include "Crowd.h"
+#include "Dom/JsonObject.h"
+#include "DropShow.h"
+#include "Engine/StaticMesh.h"
+#include "EngineUtils.h"
+#include "FrameCost.h"
+#include "GameData.h"
+#include "MapActors.h"
+#include "Misc/PackageName.h"
+#include "MovingWater.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
+#include "RaceTrack.h"
+#include "RoundGame.h"
+#include "SoundBoard.h"
+#include "StormTide.h"
+#include "ViewCull.h"
+#include "WaterClock.h"
+
+void UWaterShowStarter::OnWorldBeginPlay(UWorld& World)
+{
+	Super::OnWorldBeginPlay(World);
+	bool bMap = false;
+	if (TActorIterator<ADriveMap> It(&World); It) bMap = true;
+	// A race level doesn't say which map it is, so it counts as the coast.
+	if (TActorIterator<ARaceTrack> Race(&World); !bMap || Race) return;
+	const FName Name = ADriveMap::NameOf(&World);
+	if (Name == "Coast") World.SpawnActor<AStormTide>();
+	else if (Name == "Redwater") World.SpawnActor<ADropShow>();
+}
+
+AWaterShow::AWaterShow()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bTickEvenWhenPaused = true; // to keep drawing. Everything else waits for the round's clock
+	PrimaryActorTick.TickGroup = TG_PostPhysics;
+	RootComponent = CreateDefaultSubobject<USceneComponent>("Root");
+	RootComponent->SetMobility(EComponentMobility::Movable);
+}
+
+namespace WaterShowLookup
+{
+	static TWeakObjectPtr<const UWorld> World;
+	static TWeakObjectPtr<AWaterShow> Actor;
+}
+
+AWaterShow* AWaterShow::Get(const UWorld* World)
+{
+	if (!World) return nullptr;
+	if (WaterShowLookup::World.Get() == World) return WaterShowLookup::Actor.Get();
+	AWaterShow* Found = nullptr;
+	if (TActorIterator<AWaterShow> It(World); It) Found = *It;
+	// A level that is still opening may get its show a moment later.
+	if (Found || World->HasBegunPlay()) { WaterShowLookup::World = World; WaterShowLookup::Actor = Found; }
+	return Found;
+}
+
+void AWaterShow::BeginPlay()
+{
+	Super::BeginPlay();
+	Art.Setup(this, ArtFile); // so its models come along with the round's
+	int32 All = 0, Missing = 0;
+	Art.Each([&All, &Missing](FName, const FString& Mesh)
+	{
+		++All;
+#if !defined(WB_HARNESS) // which has no models at all
+		if (!FPackageName::DoesPackageExist(FPackageName::ObjectPathToPackageName(Mesh))) { if (!Missing++) UE_LOG(LogTemp, Warning, TEXT("Water show: it stays away, because %s is missing"), *Mesh); }
+#endif
+	});
+	bHasArt = All > 0 && !Missing;
+}
+
+void AWaterShow::EndPlay(const EEndPlayReason::Type Reason)
+{
+	for (const FName N : Hums) USoundBoard::Extra.Remove(N);
+	Hums.Reset();
+	Super::EndPlay(Reason);
+}
+
+ACrowd& AWaterShow::Crowd() const { return *Round->Crowd(); }
+
+bool AWaterShow::Find()
+{
+	if (!bHasArt) return false;
+	if (!Round) if (TActorIterator<ARoundGame> It(GetWorld()); It) { Round = *It; Round->AddTickPrerequisiteActor(this); }
+	if (!Round || !Round->Crowd() || !Round->Crowd()->Grid.IsLoaded()) return false;
+	if (!Water) Water = AMovingWater::Get(GetWorld());
+	if (!Water || !Water->HasRise() || FGameData::Get().Table(PathFile).Rows.Num() < 3) return false;
+	if (Car != Round->Car()) { Car = Round->Car(); if (Car) AddTickPrerequisiteActor(Car); }
+	return Car != nullptr;
+}
+
+void AWaterShow::Tick(float Dt)
+{
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_AWaterShow_Tick);
+	const FFrameCost::FScope Cost(FFrameCost::MapExtras);
+	Super::Tick(Dt);
+	if (!Find()) return;
+	Now = Crowd().Clock();
+	if (!bPrepared) { bPrepared = true; Prepare(); }
+	const float Passed = Seen < 0. || Now < Seen || GetWorld()->IsPaused() ? 0.f : FMath::Min(float(Now - Seen), .1f);
+	Seen = Now;
+	if (Serial != Round->Serial)
+	{
+		Serial = Round->Serial;
+		NewRound();
+		bAdopts = true;
+	}
+	// Started over during high water, the sea still stands there for a moment. It isn't this round's.
+	if (!Water->InRound(Serial)) return;
+	if (bAdopts) { bAdopts = false; bUp = Water->IsUp() || bOwes; bOwes = false; T = Water->Seconds(); }
+	Before = T;
+	T = Water->Seconds();
+	// It turned, or somebody sent it the same way again from the F1 menu.
+	if (bUp != Water->IsUp() || T < Before)
+	{
+		bUp = Water->IsUp();
+		Before = -1.f;
+		Turned(bUp);
+	}
+	for (const FName N : Hums) USoundBoard::Extra.Add(N, 0.f);
+	Art.Begin();
+	Show(Passed);
+	Art.End();
+}
+
+int32 AWaterShow::WavesToGo() const
+{
+	constexpr int32 Never = 1000;
+	if (!AMovingWater::Wish.bOn) return Never;
+	const int32 N = Round->GetPhase() == ERoundPhase::Ready ? Round->Wave() + 1 : Round->Wave();
+	for (int32 i = 0; i < 30; ++i) if (Water->GetRise()->IsUp(N + i, Round->WaveCount(), Round->IsEndless())) return i;
+	return Never;
+}
+
+double AWaterShow::WaterZ() const { return ADriveMap::WaterAt(GetWorld()); }
+double AWaterShow::Floor(const FVector& At) const { return FMath::Max(WaterZ(), (double)Crowd().GroundHere(FVector2f(At.X, At.Y))); }
+void AWaterShow::Sound(FName Name, float Volume) const { Round->Noise2D(Name, Volume); }
+void AWaterShow::SoundAt(FName Name, const FVector& At, float Volume, float Pitch) const { Round->Noise(Name, At, Volume, Pitch); }
+
+void AWaterShow::Hum(FName Loop, float Volume)
+{
+	Hums.Add(Loop);
+	float& V = USoundBoard::Extra.FindOrAdd(Loop);
+	V = FMath::Max(V, FMath::Clamp(Volume, 0.f, 1.f));
+}
+
+float AWaterShow::Loudness(const FVector& At, float Metres) const
+{
+	const float A = 1.f - float(FVector::Dist(At, FViewCull::Current(GetWorld()).Eye)) / (Metres * 100.f);
+	return A > 0.f ? A * A : 0.f;
+}
+
+TArray<UStaticMeshComponent*> AWaterShow::MapPieces(TFunctionRef<bool(const FString&)> Match) const
+{
+	TArray<UStaticMeshComponent*> Out;
+	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+	{
+		if (*It == this) continue;
+		TInlineComponentArray<UStaticMeshComponent*> All(*It);
+		for (UStaticMeshComponent* C : All) if (C->GetStaticMesh() && Match(C->GetStaticMesh()->GetName())) Out.Add(C);
+	}
+	return Out;
+}
+
+UStaticMeshComponent* AWaterShow::Solid(const TCHAR* Mesh)
+{
+	UStaticMesh* M = Cast<UStaticMesh>(FSoftObjectPath(Mesh).TryLoad());
+	if (!M) UE_LOG(LogTemp, Warning, TEXT("Water show: %s is missing, so the car drives through it"), Mesh);
+	UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this);
+	C->SetMobility(EComponentMobility::Movable);
+	C->SetStaticMesh(M);
+	C->SetVisibility(false);
+	C->SetCastShadow(false);
+	C->SetCanEverAffectNavigation(false);
+	C->SetGenerateOverlapEvents(false);
+	C->SetCollisionObjectType(ECC_WorldDynamic);
+	C->SetCollisionResponseToAllChannels(ECR_Ignore);
+	C->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Block);
+	C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	C->SetUsingAbsoluteLocation(true);
+	C->SetUsingAbsoluteRotation(true);
+	C->SetUsingAbsoluteScale(true);
+	C->SetupAttachment(GetRootComponent());
+	C->RegisterComponent();
+	Solids.Add(C);
+	return C;
+}
+
+void AWaterShow::Place(UStaticMeshComponent* Piece, const FTransform& At, bool bThere) const
+{
+	if (!Piece) return;
+	const bool bWas = Piece->GetCollisionEnabled() != ECollisionEnabled::NoCollision;
+	if (!bThere && !bWas) return;
+	if (bThere) Piece->SetWorldTransform(At, false, nullptr, bWas ? ETeleportType::None : ETeleportType::TeleportPhysics);
+	if (bThere != bWas) Piece->SetCollisionEnabled(bThere ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+}
+
+// ---------------------------------------------------------------- the rest of the game
+
+TSharedRef<FJsonObject> AWaterShow::Picture(const ARoundGame& Game)
+{
+	const TSharedRef<FJsonObject> O = MakeShared<FJsonObject>();
+	if (const AWaterShow* S = Get(Game.GetWorld()); S && S->Round == &Game && S->Serial == Game.Serial)
+	{
+		S->Keep(*O);
+		// The round is kept as soon as a wave is beaten, a moment before the show sees that. What it still has to give comes when the round goes on.
+		if (S->bUp && Game.GetPhase() == ERoundPhase::Ready && !S->Water->GetRise()->IsUp(Game.Wave() + 1, Game.WaveCount(), Game.IsEndless())) O->SetBoolField(TEXT("owes"), true);
+	}
+	return O;
+}
+
+void AWaterShow::Load(const ARoundGame& Game, const TSharedPtr<FJsonObject>& From)
+{
+	AWaterShow* S = Get(Game.GetWorld());
+	if (!S || !S->Find() || S->Round != &Game) return;
+	if (!S->bPrepared) { S->bPrepared = true; S->Prepare(); }
+	S->Serial = Game.Serial;
+	S->Now = S->Seen = Game.Crowd()->Clock();
+	S->NewRound();
+	S->bAdopts = true; // the water gets its own saved state after this
+	// A round from an older version knows nothing of the shows, and that is fine.
+	S->bOwes = false;
+	if (From) { S->Return(*From); From->TryGetBoolField(TEXT("owes"), S->bOwes); }
+}
+
+void AWaterShow::DrawWith(const ARoundGame* Game, FPropArt& Props)
+{
+	AWaterShow* S = Game ? Get(Game->GetWorld()) : nullptr;
+	if (S && S->bPrepared && S->Round == Game) S->DrawBorrowed(Props);
+}

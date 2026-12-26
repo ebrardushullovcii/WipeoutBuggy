@@ -41,7 +41,7 @@ The chest with legs and the nine hats, as planned in [more-surprises.md](more-su
 |---|---|---|
 | Sun hat | Win on the coast without a hit on the tank before wave 5 | Yes |
 | Ice cream cone | Land ten flips in one round on the coast | Yes |
-| Moon cheese | Get 10 points from the Big Cheese | **No,** the Big Cheese isn't in the game yet |
+| Moon cheese | Get 10 points from the Big Cheese | Yes, in the storm tide, see [water-shows.md](water-shows.md) |
 | Cowboy hat | Bump 25 tumbleweeds in one round in Redwater | Yes |
 | Cactus | Win in Redwater with the Cactus hug on level 3 | Yes |
 | Shark fin | Beat Joanie in Redwater without being wrecked once | Yes |
@@ -49,7 +49,7 @@ The chest with legs and the nine hats, as planned in [more-surprises.md](more-su
 | Shower cap | Get spat out by the Plughole five times in one round | Yes |
 | King Kelvin's crown | Beat King Kelvin at the dam | Yes |
 
-The moon cheese stays hidden in the garage until it can be won. When its part is in the game, `Count` in `TankHats.cpp` needs a line for the goal, and `Ready` in the table becomes True.
+A hat whose `Ready` is False in the table stays hidden in the garage. Since 26 December all nine can be won.
 
 ## Test it
 
