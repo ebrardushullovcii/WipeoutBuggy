@@ -91,15 +91,6 @@ def make_finale():
     say('finale', len(files), 'meshes,', len(mats), 'materials')
 
 
-def make_cards():
-    """The postcards' parts get a name of their own, because all pictures of the screens share one folder."""
-    into = os.path.join(CACHE, 'finale', 'cards'); os.makedirs(into, exist_ok=True); n = 0
-    for f in sorted(glob.glob(os.path.join(ART, 'map-dam', 'postcards', 'parts', '*.*'))):
-        if clean_file(f) in ('king', 'king-photo', 'ring') or clean_file(f).startswith('lift-'): continue
-        to = os.path.join(into, 'card-' + os.path.basename(f).replace('card-', '')); shutil.copy2(f, to); texture(to, '/Game/Art/Screens', 'ui'); n += 1
-    say('cards', n)
-
-
 def make_finale_sounds():
     """Every sound that the finale's code names, in all its versions. The rest of the table belongs to build_round.py."""
     dest = '/Game/Art/Sound'; src = os.path.join(ART, 'sound'); code = os.path.join(ROOT, 'Source', 'WipeoutBuggy'); used = set()
