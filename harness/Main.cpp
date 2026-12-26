@@ -3,6 +3,11 @@
 #include <chrono>
 #include <cstdio>
 #include <fstream>
+#include <map>
+#include <sstream>
+#include <sys/stat.h>
+#include <sys/wait.h>
+#include <unistd.h>
 #include <vector>
 
 int PlayJob(const std::string& Repo, const std::string& Maps, const std::string& JobFile, const std::string& Out);
@@ -30,6 +35,34 @@ namespace
 	double Clock() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 	std::string Setting(const char* Name, const char* Without) { const char* V = std::getenv(Name); return V ? V : Without; }
 
+	/**
+	 * HARNESS_SEEDS "1 2 3" plays one race for each seed, up to HARNESS_AT_ONCE side by side, and loads the map only once for all of them.
+	 * Each race is a process of its own that splits off before anything of the game has started, so it plays the same as when it's started alone.
+	 * Its reports land in HARNESS_SAVED/<seed>, with what it says on stderr. The first process prints each seed that's done, and returns false.
+	 */
+	bool SplitOff(const std::string& Seeds, std::string& Seed)
+	{
+		std::istringstream Left(Seeds); std::map<pid_t, std::string> Runs; const size_t AtOnce = std::max(1, std::atoi(Setting("HARNESS_AT_ONCE", "1").c_str()));
+		std::fflush(stdout); std::fflush(stderr);
+		for (bool bMore = true; bMore || !Runs.empty();)
+		{
+			while (bMore && Runs.size() < AtOnce)
+			{
+				if (!(Left >> Seed)) { bMore = false; break; }
+				const pid_t P = fork();
+				if (P < 0) { std::perror("fork"); bMore = false; break; }
+				if (P) { Runs[P] = Seed; continue; }
+				mkdir(FHarnessFiles::Saved.c_str(), 0777); FHarnessFiles::Saved += Seed + "/"; mkdir(FHarnessFiles::Saved.c_str(), 0777);
+				if (!std::freopen((FHarnessFiles::Saved + "stderr.txt").c_str(), "w", stderr) || !std::freopen("/dev/null", "w", stdout)) _exit(3);
+				return true;
+			}
+			if (Runs.empty()) break;
+			const pid_t P = wait(nullptr); if (P < 0) break;
+			std::printf("%s\n", Runs[P].c_str()); std::fflush(stdout); Runs.erase(P);
+		}
+		return false;
+	}
+
 	/** The game's own tests, with its own switches, like on Unreal's command line. Their reports land in the folder HARNESS_SAVED. */
 	int PlayGame(int N, char** A)
 	{
@@ -47,6 +80,11 @@ namespace
 			Switches += std::string(" ") + A[i];
 			if (Arg.rfind("-RaceSeed=", 0) == 0) Seed = uint64_t(std::strtoull(Arg.c_str() + 10, nullptr, 10));
 			else if (Arg.rfind("-Seed=", 0) == 0) Seed = uint64_t(std::strtoull(Arg.c_str() + 6, nullptr, 10));
+		}
+		if (const std::string Seeds = Setting("HARNESS_SEEDS", ""); !Seeds.empty())
+		{
+			std::string Mine; if (!SplitOff(Seeds, Mine)) return 0;
+			Switches += " -RaceSeed=" + Mine; Seed = std::strtoull(Mine.c_str(), nullptr, 10);
 		}
 		const double T1 = Clock();
 		UWorld* W = FStage::Open(FString(Switches.c_str()), 1);

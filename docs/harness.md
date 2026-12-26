@@ -31,7 +31,7 @@ python3 harness/harness.py run harness/scenarios/first-look.txt
 
 The harness defaults to half the logical processors locally, with at least one worker and at most four. In CI (`CI=true` or `CI=1`), it defaults to all logical processors. Set `HARNESS_BUILD_JOBS` for compilation and `WORKERS` or `-j` for rounds. The separate driving simulation uses the same default and reads `DRIVE_WORKERS`.
 
-The first start compiles the game, about two minutes. After that, four cores play 30 to 40 rounds of five to eight waves a minute, and 6 to 10 full rounds of 30 waves.
+The first start compiles the game, about two minutes. After a change in the game's code only that file and what includes it is compiled again. After that, four cores play 30 to 40 rounds of five to eight waves a minute, and 6 to 10 full rounds of 30 waves.
 
 | Command | What you get |
 |---|---|
