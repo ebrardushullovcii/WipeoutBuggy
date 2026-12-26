@@ -14,6 +14,8 @@ The same two tests as before, now read properly:
 |---|---|
 | Three drives (`garage`, `weave_keys`, `trick_backflip`) | One is missing, didn't reach its finish, the car hardly moved, was put back on the road, or stood still with the gas down |
 | 45 seconds of a round | There's no result, nobody was knocked out, or the car hardly moved |
+| The ghost cars, twice: the buggy's own and with the tow truck's sheet | There's no result, or nobody was knocked out. They draw the car's wheels and their sheets many at once, which nothing else in the check does, so a paint that isn't allowed for that only shows here |
+| Every one of these | The log says a paint isn't allowed on its model (`missing usage flag`, `Default Material will be used`). Such a piece is gray in the packed game and looks right in the editor |
 | Both | The game crashed, hung for 4 minutes, or the log has a kind of error that the desktop version doesn't have |
 | Speed test (`-SpeedTest=all`) | The game crashed |
 

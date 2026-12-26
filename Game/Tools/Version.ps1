@@ -185,6 +185,14 @@ function Test-Round($Result, [int]$Rounds = 1) {
   @{ Bad = $bad; Notes = $notes }
 }
 
+# The ghost cars' test writes one line of text: "GhostCars 5: 2178 damage, 121 wiped out in 9 s".
+function Test-Ghosts([string]$File) {
+  $line = @(if (Test-Path $File) { Get-Content $File | Where-Object { $_ -match 'GhostCars' } }) | Select-Object -First 1
+  if (-not $line) { return @{ Bad = @('The ghost cars left no result.'); Notes = @() } }
+  if ($line -notmatch '(\d+) wiped out' -or [int]$Matches[1] -lt 1) { return @{ Bad = @("The ghost cars knocked nobody out: $line"); Notes = @() } }
+  @{ Bad = @(); Notes = @() }
+}
+
 # Plays one test. A crash counts at once. Anything else gets a second try, because Unreal now and then hangs while another program works hard.
 function Invoke-Check([string]$Title, [string]$Folder, [string[]]$Arguments, [string]$Result, [scriptblock]$Judge, [string]$To, [string[]]$Known, [int]$Seconds = 240) {
   $notes = @()
@@ -383,6 +391,14 @@ function Test-Version([string]$New, [string]$Old, [switch]$NoSpeed) {
   # And a piece of a round, with towers, crowd and screens.
   # Three of them in one start, always with the same dice. They take three times as long, so the game gets three times as long before it counts as hung.
   $parts += Invoke-Check 'test round' $New @('-RoundTest=mixed', '-RoundTag=package', '-FromWave=4', '-Xp=900', '-RoundSeconds=45', '-Seed=1', '-Rounds=3') 'RoundTests\package.json' { param($r) Test-Round $r 3 } $to $known 720
+  # The ghost cars, once as the buggy's own and once with a sheet of another car. They draw the car's wheels and their sheets many at once, which nothing above does:
+  # a paint that isn't allowed for that is gray only in the packed game, and its line in the log ("missing usage flag") fails the check like in every other run.
+  foreach ($sheet in '', 'TowTruck') {
+    $tag = "package-ghosts$sheet"
+    $ghost = @('/Game/Maps/Coast', '-WeaponTest=GhostCars5', "-WeaponTag=$tag", '-benchmark', '-UseFixedTimeStep', '-FPS=60') + @(if ($sheet) { "-GhostSheet=$sheet" })
+    $title = if ($sheet) { 'ghost cars with a sheet' } else { 'ghost cars' }
+    $parts += Invoke-Check $title $New $ghost "WeaponTests\$tag\numbers.txt" { param($r) Test-Ghosts (Join-Path $New "Windows\WipeoutBuggy\Saved\WeaponTests\$tag\numbers.txt") } $to $known
+  }
   $speed = $null
   # No need to measure a version that already failed.
   if (-not $NoSpeed -and -not @($parts.Bad | Where-Object { $_ }).Count) { $speed = Measure-Speed $Old $New $to; $parts += $speed }
