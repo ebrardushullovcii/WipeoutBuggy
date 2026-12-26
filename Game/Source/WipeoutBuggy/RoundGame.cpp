@@ -760,7 +760,17 @@ void ARoundGame::KeepGoing()
 void ARoundGame::HarderEnd(TArray<FWaveInfo>& List) const
 {
 	const FDifficultyInfo& D = DifficultyInfo();
-	// The numbers from before the balancing had no harder end.
+	// The early rise. A wave with none of it isn't touched at all, so it comes out to the last digit as the table has it.
+	// The numbers from before the balancing had neither rise.
+	const float MoreHealth = GrowHealthTry > 0.f ? GrowHealthTry : FGameData::bOldNumbers ? 1.f : D.GrowHealth, MoreDamage = GrowDamageTry > 0.f ? GrowDamageTry : FGameData::bOldNumbers ? 1.f : D.GrowDamage;
+	const int32 GrowFrom = GrowFromTry > 0 ? GrowFromTry : D.GrowFromWave, GrowFull = GrowFullTry > 0 ? GrowFullTry : D.GrowFullWave;
+	if (GrowFrom > 0 && MoreHealth > 0.f && MoreDamage > 0.f && (MoreHealth != 1.f || MoreDamage != 1.f))
+		for (FWaveInfo& W : List) if (const float Share = FDifficultyInfo::GrowShare(W.Number, GrowFrom, GrowFull); Share > 0.f)
+		{
+			W.HealthMultiplier *= 1.f + (MoreHealth - 1.f) * Share;
+			W.DamageMultiplier *= 1.f + (MoreDamage - 1.f) * Share;
+		}
+	// The harder end.
 	const float Times = LateHealthTry > 0.f ? LateHealthTry : FGameData::bOldNumbers ? 1.f : D.LateHealth; const int32 From = LateFromTry > 0 ? LateFromTry : D.LateFromWave, Over = FMath::Max(LateOver, 1);
 	if (From <= 0 || Times <= 0.f || Times == 1.f) return;
 	for (FWaveInfo& W : List) if (const int32 Step = FMath::Min(W.Number - From + Over, Over); Step > 0) W.HealthMultiplier *= FMath::Pow(Times, float(Step) / Over);

@@ -159,7 +159,12 @@ public:
 	static inline float LateHealthTry = 0.f; static inline int32 LateFromTry = 0;
 	/** So many waves lead up to it, each by the same share, or surfers would take four times as much from one wave to the next. 1 is all at once. */
 	static inline int32 LateOver = 4;
-	/** The difficulty's harder end, put into a list of waves: health times LateHealth from wave LateFromWave on, and a growing part of it in the waves right before. */
+	/** F1: an early rise to try, in place of the difficulty's own numbers. 0: the difficulty's own. */
+	static inline float GrowHealthTry = 0.f, GrowDamageTry = 0.f; static inline int32 GrowFromTry = 0, GrowFullTry = 0;
+	/** The difficulty's two rises, put into a list of waves. They multiply.
+	    The early one: health times GrowHealth and damage times GrowDamage from wave GrowFullWave on, growing in by equal steps from wave GrowFromWave.
+	    The harder end: health times LateHealth from wave LateFromWave on, and a growing part of it in the waves right before.
+	    Bosses take the wave's health number, so they get both, and endless waves start from the last wave's numbers, so they carry both along. */
 	void HarderEnd(TArray<FWaveInfo>& List) const;
 	/** However many surfers stand at the tank, a full one lasts at least this many seconds, so there's time to come and help. Bosses aren't held back. Below 0 it's TankLastsAtLeast in rules.csv, and 0 is no limit. */
 	static inline float TankLastsFor = -1.f;

@@ -113,6 +113,11 @@ struct FDifficultyInfo
 	float EnemyHealth = 1, BossHealth = 1, EnemyDamage = 1, EnemyCount = 1, StartXp = 140, GaragePoints = 1;
 	/** A harder end: from wave LateFromWave on, everyone's health times LateHealth, bosses too, on top of the wave's own number. 1 or wave 0: nothing changes. */
 	float LateHealth = 1; int32 LateFromWave = 0;
+	/** A rise early in the round: health times GrowHealth and what a surfer costs the tank and the car times GrowDamage, all of it from wave GrowFullWave on.
+	    It grows in by equal steps from wave GrowFromWave, the first wave that has any of it. Every wave before that stays as it is. 1, or wave 0: nothing changes. */
+	float GrowHealth = 1, GrowDamage = 1; int32 GrowFromWave = 0, GrowFullWave = 0;
+	/** How much of the early rise wave Number has, from 0 to 1. With GrowFromWave 6 and GrowFullWave 10: 0.2, 0.4, 0.6, 0.8 and then 1. */
+	static float GrowShare(int32 Number, int32 From, int32 Full) { return From <= 0 || Number < From ? 0.f : Number >= Full ? 1.f : float(Number - From + 1) / float(Full - From + 1); }
 };
 
 /** Everything in the CSV files of data, read when a round starts. Edit a CSV and restart the round: no import, no compile. */

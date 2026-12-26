@@ -1282,6 +1282,131 @@ namespace
 		Expect(FMath::Abs(Share(AtOnce, 21) - 1.f) < 0.01f && FMath::Abs(Share(AtOnce, 22) - 4.f) < 0.01f, "Harder end: over one wave it doesn't come all at once");
 	}
 
+	// ================================================================ The early rise grows in by equal steps, leaves the waves before it alone, and multiplies with the harder end (RoundGame.cpp)
+
+	static void TestEarlyRiseGrowsIn()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 134, "early_rise");
+		if (!Round || !Car) return;
+		const int32 OverWas = ARoundGame::LateOver;
+		struct FNumbers { std::vector<float> Health, Damage; };
+		// Late 1 switches the harder end off, whatever the difficulty's table says.
+		const auto Numbers = [&](float H, float D, int32 From, int32 Full, float Late, int32 Over)
+		{
+			ARoundGame::GrowHealthTry = H; ARoundGame::GrowDamageTry = D; ARoundGame::GrowFromTry = From; ARoundGame::GrowFullTry = Full;
+			ARoundGame::LateHealthTry = Late; ARoundGame::LateFromTry = 22; ARoundGame::LateOver = Over;
+			Round->NumbersChanged();
+			FNumbers Out;
+			for (const FWaveInfo& W : Round->AllWaves()) { Out.Health.push_back(W.HealthMultiplier); Out.Damage.push_back(W.DamageMultiplier); }
+			return Out;
+		};
+		const auto Back = [&] { ARoundGame::GrowHealthTry = ARoundGame::GrowDamageTry = 0.f; ARoundGame::GrowFromTry = ARoundGame::GrowFullTry = 0; ARoundGame::LateHealthTry = 0.f; ARoundGame::LateFromTry = 0; ARoundGame::LateOver = OverWas; Round->NumbersChanged(); };
+		const float H = 1.43f, D = 1.6f;
+		const FNumbers Plain = Numbers(1.f, 1.f, 6, 10, 1.f, 4), Grown = Numbers(H, D, 6, 10, 1.f, 4), Both = Numbers(H, D, 6, 10, 4.f, 4), BothAtOnce = Numbers(H, D, 6, 10, 4.f, 1), LateOnly = Numbers(1.f, 1.f, 6, 10, 4.f, 4);
+		const FNumbers AtOnce = Numbers(H, D, 6, 6, 1.f, 4), FullFirst = Numbers(H, D, 6, 3, 1.f, 4), HealthOnly = Numbers(H, 1.f, 6, 10, 1.f, 4);
+		const size_t N = Plain.Health.size();
+		Expect(N >= 23, "Early rise: " + std::to_string(N) + " waves on Coast, so this test checks nothing");
+		if (N < 23) { Back(); return; }
+		const auto Share = [&](const std::vector<float>& Of, const std::vector<float>& Was, size_t Wave) { return Of[Wave - 1] / FMath::Max(Was[Wave - 1], 0.0001f); };
+		const auto Near = [](float A, float B) { return FMath::Abs(A - B) < 0.0005f * FMath::Max(B, 1.f); };
+
+		// Waves 1 to 5 to the last digit, with the rise on and with both rises on.
+		for (size_t W = 1; W <= 5; ++W)
+			Expect(Grown.Health[W - 1] == Plain.Health[W - 1] && Grown.Damage[W - 1] == Plain.Damage[W - 1] && Both.Health[W - 1] == Plain.Health[W - 1] && Both.Damage[W - 1] == Plain.Damage[W - 1],
+				"Early rise: wave " + std::to_string(W) + " changed: health " + std::to_string(Plain.Health[W - 1]) + " became " + std::to_string(Grown.Health[W - 1]) + ", damage " + std::to_string(Plain.Damage[W - 1]) + " became " + std::to_string(Grown.Damage[W - 1]));
+		// Waves 6 to 9 have a fifth more of it each, and from wave 10 to the last one it is all there.
+		for (size_t W = 6; W <= N; ++W)
+		{
+			const float Part = FMath::Min(float(W - 5) / 5.f, 1.f), WantH = 1.f + (H - 1.f) * Part, WantD = 1.f + (D - 1.f) * Part;
+			Expect(Near(Share(Grown.Health, Plain.Health, W), WantH) && Near(Share(Grown.Damage, Plain.Damage, W), WantD),
+				"Early rise: wave " + std::to_string(W) + " has health times " + std::to_string(Share(Grown.Health, Plain.Health, W)) + " and damage times " + std::to_string(Share(Grown.Damage, Plain.Damage, W)) + " instead of " + std::to_string(WantH) + " and " + std::to_string(WantD));
+		}
+		// With the harder end: the two multiply, in the waves that lead up to it too, and the harder end never touches damage.
+		for (size_t W = 1; W <= N; ++W)
+			Expect(Near(Both.Health[W - 1], Grown.Health[W - 1] * Share(LateOnly.Health, Plain.Health, W)) && Both.Damage[W - 1] == Grown.Damage[W - 1],
+				"Early rise: in wave " + std::to_string(W) + " the two rises don't multiply: health " + std::to_string(Both.Health[W - 1]) + " instead of " + std::to_string(Grown.Health[W - 1] * Share(LateOnly.Health, Plain.Health, W)) + ", damage " + std::to_string(Both.Damage[W - 1]) + " instead of " + std::to_string(Grown.Damage[W - 1]));
+		Expect(Near(Share(Both.Health, Plain.Health, 22), 4.f * H) && Near(Share(Both.Health, Plain.Health, N), 4.f * H), "Early rise: from wave 22 on, health isn't the early rise times the harder end: times " + std::to_string(Share(Both.Health, Plain.Health, 22)) + " instead of " + std::to_string(4.f * H));
+		Expect(Share(Both.Health, Plain.Health, 19) > H * 1.2f && Share(Both.Health, Plain.Health, 21) < H * 3.8f, "Early rise: the waves that lead up to the harder end lost their steps");
+		// However many waves lead up to the harder end, the early rise is the same.
+		Expect(Near(Share(BothAtOnce.Health, Plain.Health, 21), H) && Near(Share(BothAtOnce.Health, Plain.Health, 22), 4.f * H), "Early rise: with the harder end all at once, wave 21 has times " + std::to_string(Share(BothAtOnce.Health, Plain.Health, 21)) + " and wave 22 times " + std::to_string(Share(BothAtOnce.Health, Plain.Health, 22)));
+		// The same wave first and last, or a last wave before the first: all at once from the first.
+		for (const FNumbers* Of : { &AtOnce, &FullFirst })
+			Expect(Of->Health[4] == Plain.Health[4] && Near(Share(Of->Health, Plain.Health, 6), H) && Near(Share(Of->Damage, Plain.Damage, 6), D), "Early rise: with no waves to grow over it isn't all there in its first wave: times " + std::to_string(Share(Of->Health, Plain.Health, 6)));
+		// One of the two numbers at 1 leaves that one alone.
+		Expect(Near(Share(HealthOnly.Health, Plain.Health, 10), H) && HealthOnly.Damage == Plain.Damage, "Early rise: with damage times 1, damage changed");
+
+		// Endless waves start from the last wave's numbers, so they carry both rises along.
+		const auto Extra = [&](float GrowH, float GrowD, float Late)
+		{
+			Numbers(GrowH, GrowD, 6, 10, Late, 4);
+			Round->Crowd()->Clear(); Round->SkipQueue();
+			Round->bEndless = true; Round->Phase = ERoundPhase::Ready; Round->WaveNow = Round->UsualWaves + 2; Round->Waves.SetNum(Round->UsualWaves);
+			Round->AddExtraWave();
+			const std::pair<float, float> Third(Round->Waves.Last().HealthMultiplier, Round->Waves.Last().DamageMultiplier);
+			// And a change of the numbers in the middle of endless gives the same wave again.
+			Round->NumbersChanged();
+			Expect(Round->Waves.Num() == Round->UsualWaves + 3 && Round->Waves.Last().HealthMultiplier == Third.first && Round->Waves.Last().DamageMultiplier == Third.second, "Early rise: an endless wave changes when the numbers are taken again");
+			Round->Waves.SetNum(Round->UsualWaves); Round->WaveNow = 0; Round->bEndless = false;
+			return Third;
+		};
+		const std::pair<float, float> EndPlain = Extra(1.f, 1.f, 1.f), EndBoth = Extra(H, D, 4.f);
+		Expect(Near(EndBoth.first / FMath::Max(EndPlain.first, 0.0001f), 4.f * H) && Near(EndBoth.second / FMath::Max(EndPlain.second, 0.0001f), D),
+			"Early rise: the third endless wave has health times " + std::to_string(EndBoth.first / FMath::Max(EndPlain.first, 0.0001f)) + " and damage times " + std::to_string(EndBoth.second / FMath::Max(EndPlain.second, 0.0001f)) + " instead of " + std::to_string(4.f * H) + " and " + std::to_string(D));
+
+		// A boss takes the wave's health number and the bosses' own share of the difficulty. Wave 16 has the Coast's first boss.
+		const auto Boss = [&](float GrowH, float GrowD)
+		{
+			Numbers(GrowH, GrowD, 6, 10, 1.f, 4);
+			Round->Crowd()->Clear(); Round->SkipQueue();
+			Round->SkipTo(16); Round->StartWave();
+			std::pair<float, float> Out(0.f, 0.f);
+			for (int32 i = 0; i < 240 && Out.first <= 0.f; ++i)
+			{
+				StepWorld(World, 0.5f);
+				for (const FSurfer& S : Round->Crowd()->Surfers) if (!S.bDead && S.Info && S.Info->bBoss) { Out = { S.MaxHealth, S.Hits }; break; }
+			}
+			Round->Crowd()->Clear(); Round->SkipQueue();
+			return Out;
+		};
+		const std::pair<float, float> BossPlain = Boss(1.f, 1.f), BossGrown = Boss(H, D);
+		Expect(BossPlain.first > 0.f && BossGrown.first > 0.f, "Early rise: no boss came in wave 16 on Coast, so bosses aren't checked");
+		if (BossPlain.first > 0.f && BossGrown.first > 0.f)
+			Expect(Near(BossGrown.first / BossPlain.first, H) && Near(BossGrown.second / FMath::Max(BossPlain.second, 0.0001f), D), "Early rise: wave 16's boss has health times " + std::to_string(BossGrown.first / BossPlain.first) + " and hits times " + std::to_string(BossGrown.second / FMath::Max(BossPlain.second, 0.0001f)) + " instead of " + std::to_string(H) + " and " + std::to_string(D));
+
+		// The same numbers from the difficulty's row instead of the F1 menu give the same waves to the last digit, and the row as it is gives the waves without a rise.
+		Back();
+		{
+			FDifficultyInfo& Row = const_cast<FDifficultyInfo&>(Round->DifficultyInfo());
+			const FDifficultyInfo Was = Row;
+			const auto Now = [&] { Round->NumbersChanged(); FNumbers Out; for (const FWaveInfo& W : Round->AllWaves()) { Out.Health.push_back(W.HealthMultiplier); Out.Damage.push_back(W.DamageMultiplier); } return Out; };
+			Row.LateHealth = 1.f;
+			const FNumbers RowOff = Now();
+			FGameData::bOldNumbers = true;
+			const FNumbers OldOff = Now();
+			FGameData::bOldNumbers = false;
+			Row.GrowHealth = H; Row.GrowDamage = D; Row.GrowFromWave = 6; Row.GrowFullWave = 10;
+			const FNumbers RowOn = Now();
+			FGameData::bOldNumbers = true;
+			const FNumbers OldOn = Now();
+			FGameData::bOldNumbers = false;
+			Row = Was;
+			Round->NumbersChanged();
+			Expect(RowOff.Health == Plain.Health && RowOff.Damage == Plain.Damage, "Early rise: a row with 1, 1, 0, 0 changes a wave");
+			Expect(RowOn.Health == Grown.Health && RowOn.Damage == Grown.Damage, "Early rise: the numbers from the difficulty's row give other waves than the same numbers from the F1 menu");
+			Expect(OldOn.Health == OldOff.Health && OldOn.Damage == OldOff.Damage, "Early rise: the numbers from before the balancing have it too");
+		}
+
+		// No row of the table has half a rise.
+		for (const auto& Row : FGameData::Get().Difficulties)
+		{
+			const FDifficultyInfo& I = Row.Value;
+			Expect(I.GrowHealth > 0.f && I.GrowDamage > 0.f && I.GrowFromWave >= 0 && (I.GrowFromWave > 0 || (I.GrowHealth == 1.f && I.GrowDamage == 1.f)), "Early rise: " + std::string(TCHAR_TO_UTF8(*Row.Key.ToString())) + " has numbers for an early rise and no wave to start it in");
+		}
+		Expect(FDifficultyInfo::GrowShare(5, 6, 10) == 0.f && Near(FDifficultyInfo::GrowShare(6, 6, 10), 0.2f) && Near(FDifficultyInfo::GrowShare(9, 6, 10), 0.8f) && FDifficultyInfo::GrowShare(10, 6, 10) == 1.f && FDifficultyInfo::GrowShare(30, 6, 10) == 1.f && FDifficultyInfo::GrowShare(30, 0, 10) == 0.f, "Early rise: the steps aren't 0.2, 0.4, 0.6, 0.8 and 1");
+	}
+
 	// ================================================================ 20. Dance floor: no Drop once its effect is off (WeaponDanceFloor.cpp)
 
 	static void TestDanceFloorDropCalledOff()
@@ -2042,6 +2167,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 	std::vector<FCase> Cases = {
 		{ "driving_minute", TestDrivingMinute },
 		{ "harder_end_grows", TestHarderEndGrows },
+		{ "early_rise_grows_in", TestEarlyRiseGrowsIn },
 		{ "second_start_is_told", TestSecondStartIsTold },
 		{ "any_button_after_the_gamepad_was_gone", TestAnyButtonAfterTheGamepadWasGone },
 		{ "profile_rewards_and_unlocks", TestProfileRewardsAndUnlocks },
