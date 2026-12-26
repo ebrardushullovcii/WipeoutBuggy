@@ -126,6 +126,7 @@ public:
 	static inline bool bOldNumbers = false;
 	/** From the F1 menu. Off: the upgrade that comes later in path A, then path B, counts, as it was before. */
 	static inline bool bBetterUpgradeWins = true;
+	static inline bool bSingleBolt = true;
 	/** Switches between the two while a round runs. Every number stays where it is in memory, because surfers and weapons point at theirs. */
 	static void UseOldNumbers(bool bOld);
 	static FString Folder();

@@ -227,7 +227,7 @@ void ATowerActor::ThinkLightning(float Dt, TArray<FSurfer*>& InRange)
 	float D = Stat(N_Damage);
 	TSet<int32> Done;
 	const bool bHuge = D > 600.f;
-	const int32 Jumps = FMath::RoundToInt(Stat(N_Jumps));
+	const int32 Jumps = !FGameData::bSingleBolt && Tier[1] >= 3 ? 1 : FMath::RoundToInt(Stat(N_Jumps));
 	const float JumpRange = Stat(N_JumpRange, 8.f) * 100.f;
 	const float StunSec = Stat(N_StunSeconds);
 	const float ShockRad = Stat(N_ShockRadius);

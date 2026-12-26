@@ -51,7 +51,18 @@ public:
 		if (DanceT >= 0.f || !Car() || Off < 1.f) return false;
 		LineShot = W;
 		Invite(W.Reach);
-		if (Line.IsEmpty() && !Always()) return false;
+		if (Line.IsEmpty() && !Always())
+		{
+			// Bosses and flyers can hear the beat but can never join the line.
+			if (!FTricks::bCongaSolo) return false;
+			TArray<int32> Listeners;
+			for (const FSurfer* S : Near(CarAt(), W.Reach, W))
+				if (S->Info->bBoss || Crowd().InAir(*S)) Listeners.Add(S->Id);
+			if (Listeners.IsEmpty()) return false;
+			Fx().Ring(CarAt(), W.Reach, Pinky, 0.5f);
+			for (const int32 Id : Listeners) if (FSurfer* S = Who(Id)) Wound(*S, W.Damage, W);
+			return true;
+		}
 		DanceT = 0.f; Kicks = 0;
 		StageYaw = YawAlong(Ahead());
 		StageZ = Floor(CarFlat(), CarAt().Z);
