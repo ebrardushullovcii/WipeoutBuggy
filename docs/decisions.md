@@ -10,6 +10,10 @@ What's decided about the game, and what's still open. Read this before you chang
 
 ## Decided by the owner
 
+### Ramming in races · 26 December 2026
+
+- **The garage's ramming upgrades count in races too.** The car's ram damage and its share of incoming ram damage both apply. The Race page in F1 can restore the old 10 and 100%.
+
 ### Medium · 25 December 2026, 20:10 UTC
 
 - **For average players: clearer upgrade paths and a better Searchlight,** and no difficulty between Easy and Medium. Every path says in one true line what it's for before you buy it. The Lighthouse's Searchlight path does about three times its own damage, so the Lighthouse can fight by itself. With a new car that lifts an average player on Medium from 10 to about 14 of 100 wins, and up to 20 if they take Lookout. A good setup never takes Searchlight, so its wins don't move. The numbers are agents' choices, in `data/tower_stats.csv`.
@@ -250,6 +254,8 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 - **The dam:** you win the moment the king falls, even with surfers left. Only 15 solid trees stand inside the map. The timing of the finale is in [finale.md](../art/map-dam/finale.md).
 - **The six finds:** shrines start only during a wave and pay once per round, but you can retry the sandcastle and the leap. Which blessings and curses the wheel has besides double jump and square wheels, where everything stands, that Gnorman is an extra tower card, and that the shopping cart drives like a light buggy. All in [finds.md](finds.md).
 - **Stars and prices:** how many stars each tower needs, and cars for 2,000 to 5,000 garage points.
+- **Race ram scale** (26 December, implementation choice). A normal ram deals 10 × (garage ram damage / 11) raised to the power 0.6. Damage taken from a ram uses the square root of the garage multiplier. The buggy deals 8.3 new and 13.4 fully upgraded. It takes 112% and 100% respectively. Impact speed and mass still count. The race picker shows the scaled car values before driver bonuses. The Race page in F1 blends both values from the old equal cars at 0% to the full race differences at 100%.
+- **Race driver bonuses** (26 December, implementation choices). Nana and Bella keep their boost bonuses. Tina takes 10% less damage, Crumbs reaches 30% farther for item boxes, Sir Floats ignores one hit per race and Kevin borrows one of those five bonuses once per race. The other drivers can race without a bonus. The picker shows the car's race numbers before the driver's bonus. Challenges still belong to defense rounds.
 - **Races in the menu** (24 December): the owner wants to click a race and just drive it, like a map of its own. How that works is ours: races have their own row below the maps, a race opens with the first win on the map above it and stays open for good, and it asks only for driver and car. F1 can open them all from the start.
 - **Somebody new starts on easy** (24 December): it's already picked on the difficulty page, and a choice you made before still counts. Building opens on the closest empty square beside a road where surfers already walk.
 - **Five cars at home on one map** (24 December): the owner asked for five more cars and drivers that suit certain places. Which places, who they are and what they do is ours, see [home-cars.md](home-cars.md). A home car feels less of its map's trouble, or gets more out of its help. It isn't faster there on a plain road, and everywhere else it drives like any other car. Each new driver opens with something you do on that map.

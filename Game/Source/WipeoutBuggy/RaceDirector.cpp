@@ -219,13 +219,9 @@ void ARaceDirector::DressPlayer()
 	// The car from the garage, with everything the player bought for it. Tests and the F1 menu's own cars stay as they are.
 	if (PlayerId < 0) return;
 	FRacer& Me = Racers[PlayerId];
-	const auto RefillFor = [](const FDataRow* DriverRow)
-	{
-		return DriverRow && DriverRow->Name("Stat") == "BoostRefill" && DriverRow->Text("Op") == TEXT("Add") ? DriverRow->Num("Value") : 0.f;
-	};
 	if (IsTest())
 	{
-		if (TestCar.IsNone() && TestDriver.IsNone()) return;
+		if (TestCar.IsNone() && TestDriver.IsNone()) { Bonuses = FRaceBonuses(); return; }
 		const FName CarName = TestCar.IsNone() ? Me.Car->Model().Name : TestCar;
 		FCarInfo CarInfo = FGameData::Get().Car(CarName, FCarModel::Levels(TestStage));
 		const FDataRow* DriverRow = TestDriver.IsNone() ? nullptr : FGameData::Get().Table("drivers").Find(TestDriver);
@@ -233,11 +229,11 @@ void ARaceDirector::DressPlayer()
 		{
 			Driver = TestDriver;
 			Me.Car->SetDriver(Driver);
-			if (float* StatVal = CarInfo.Stats.Find(DriverRow->Name("Stat")); StatVal && DriverRow->Text("Op") == TEXT("Multiply")) *StatVal *= DriverRow->Num("Value");
 		}
 		if (!TestCar.IsNone()) Me.Car->DriveThis(TestCar);
+		Bonuses = FRaceBonuses::Apply(CarInfo, TestDriver, RacePick, Dice);
 		Me.Car->SetTuning([&CarInfo](UBuggyTuning& T) { CarInfo.Drive(T); });
-		Me.Car->SetBoostTank(0.f, RefillFor(DriverRow));
+		Me.Car->SetBoostTank(0.f, Bonuses.Refill);
 		Me.Type.Toughness = CarInfo.Health;
 		return;
 	}
@@ -257,10 +253,9 @@ void ARaceDirector::DressPlayer()
 	const bool bGarage = Mine && Stage == 1;
 	FCarInfo Info = FGameData::Get().Car(Which, bGarage ? FCarStart::Levels(Mine->Levels(Which)) : FCarModel::Levels(Stage));
 	// Every driver is good at something. In a race that counts as far as it is about the car.
-	const FDataRow& Good = FGameData::Get().Table("drivers").Get(Driver);
-	if (float* V = Info.Stats.Find(Good.Name("Stat")); V && Good.Text("Op") == TEXT("Multiply")) *V *= Good.Num("Value");
+	Bonuses = FRaceBonuses::Apply(Info, Driver, RacePick, Dice);
 	Me.Car->SetTuning([&Info, Panel, bGarage](UBuggyTuning& T) { Info.Drive(T); if (Panel && bGarage) Panel->AddChanges(T); });
-	Me.Car->SetBoostTank(0.f, RefillFor(&Good));
+	Me.Car->SetBoostTank(0.f, Bonuses.Refill);
 	Me.Type.Toughness = Info.Health;
 }
 
@@ -268,6 +263,8 @@ void ARaceDirector::Restart()
 {
 	FRaceData::Get().Load();
 	++Runs;
+	RacePick = NAME_None;
+	bFirstHitTaken = false;
 	Dice.Initialize(Seed ? Seed + Runs : FMath::Rand());
 	Phase = ERacePhase::Count;
 	Clock = -R("CountSeconds") - 0.7f;
@@ -809,7 +806,7 @@ void ARaceDirector::Touch(ARaceRival* Rival, AActor* Other, const FVector& Point
 	const float SpinS = Power > R("RamSpin") ? FMath::Clamp(Power / 7.f, 0.8f, 1.4f) : 0.f;
 	int32 Count = 0;
 	Bang(By.bPlayer ? To : By, Closing > 12.f ? TEXT("off") : Closing > 5.f ? TEXT("hit") : TEXT("light"));
-	if (Power > 1.2f && Hit(To, By.Id, By.Type.RamDamage * FMath::Clamp(Power / 5.f, 0.35f, 1.8f), Shove * FMath::Min(Power, 11.f) * 100.f + FVector(0, 0, FMath::Min(Power, 8.f) * 28.f), SpinS, Power > 3.f ? FName("Ram") : NAME_None, Count))
+	if (Power > 1.2f && Hit(To, By.Id, Bonuses.RamHit(By.bPlayer, To.bPlayer, By.Type.RamDamage) * FMath::Clamp(Power / 5.f, 0.35f, 1.8f), Shove * FMath::Min(Power, 11.f) * 100.f + FVector(0, 0, FMath::Min(Power, 8.f) * 28.f), SpinS, Power > 3.f ? FName("Ram") : NAME_None, Count))
 	{
 		++To.Rammed;
 		Bits(Point, 0.5f + Power * 0.08f, FMath::RandBool() ? Mustard : Dust, 8 + FMath::Min(Power, 10.f), 240.f);
@@ -820,6 +817,12 @@ bool ARaceDirector::Hit(FRacer& V, int32 By, float Damage, const FVector& Push, 
 {
 	if (Phase != ERacePhase::Race || V.Down > 0.f || V.Fall > 0.f || V.bFinished) return false;
 	if (V.Mercy > 0.f) return false;
+	if (V.bPlayer && !Bonuses.TakeHit(Damage, bFirstHitTaken))
+	{
+		V.Mercy = R("MercySeconds");
+		Call = TEXT("BLOCKED!"); CallSub = TEXT("First hit ignored"); CallAge = 0.f;
+		return false;
+	}
 	if (!V.bPlayer || !bEndlessHealth || IsTest()) V.Health -= Damage;
 	if (V.bPlayer) { HurtAge = 0.f; if (Damage > 5.f) Noise("car_hit", V.Pos); }
 	V.HitBy = By; V.HitAge = 0.f;
@@ -1098,7 +1101,7 @@ void ARaceDirector::MoveItems(float Dt)
 		B.Away -= Dt;
 		if (B.Away <= 0.f && Phase == ERacePhase::Race) for (FRacer& X : Racers)
 		{
-			if (X.bFinished || X.Fall > 0.f || X.Down > 0.f || FVector::DistSquared2D(X.Pos, B.Pos) > FMath::Square(210.f) || FMath::Abs(X.Pos.Z - B.Pos.Z) > 220.f) continue;
+			if (X.bFinished || X.Fall > 0.f || X.Down > 0.f || FVector::DistSquared2D(X.Pos, B.Pos) > FMath::Square(X.bPlayer ? Bonuses.BoxReach : 210.f) || FMath::Abs(X.Pos.Z - B.Pos.Z) > 220.f) continue;
 			B.Away = R("BoxSeconds") * BoxWait;
 			X.AddBoost(R("BoxBoost"));
 			Noise("race_item_box", B.Pos, X.bPlayer ? 1.f : 0.35f);

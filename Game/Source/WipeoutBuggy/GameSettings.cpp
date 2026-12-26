@@ -128,7 +128,7 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 				continue;
 			}
 			const FKey K{ FName(*S) };
-			if (K.IsValid() && !IsStick(K) && K.IsGamepadKey() == (p == 1)) Keys[a][p] = K;
+			if (K.IsValid() && !IsStick(K) && K.IsGamepadKey() == (p == 1) && !(InRace((EAct)a) && RaceButton(K))) Keys[a][p] = K;
 			else Unknown.Add({ a, p });
 		}
 	// An action that is newer than the file may find its key taken. Then it gets one that nobody uses.
@@ -355,6 +355,9 @@ EAct FGameSettings::Holder(const FKey& K, bool bPad) const
 void FGameSettings::Bind(EAct A, bool bPad, const FKey& K)
 {
 	const EAct Had = Holder(K, bPad);
+	// A swap must also leave the displaced action on a usable key.
+	if (A == EAct::Count) return;
+	if ((InRace(A) && RaceButton(K)) || (InRace(Had) && RaceButton(KeyOf(A, bPad)))) return;
 	const int32 p = bPad ? 1 : 0;
 	if (Had != EAct::Count && Had != A) Keys[(int32)Had][p] = Keys[(int32)A][p];
 	Keys[(int32)A][p] = K;

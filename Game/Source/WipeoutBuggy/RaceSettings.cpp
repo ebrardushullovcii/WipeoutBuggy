@@ -22,18 +22,6 @@ namespace
 		for (const FName Idle : { FName("calm"), FName("danger"), FName("speed"), FName("vib"), FName("ctr"), FName("nonstop"), FName("cam"), FName("camback"), FName("camspeed"), FName("camflip") }) if (Key == Idle) return false;
 		return true;
 	}
-	bool InRace(EAct A) { return A != EAct::Build && A != EAct::Wave && A != EAct::Trick && A != EAct::Camera && A != EAct::Watch && A != EAct::Count; }
-
-	/** Buttons the race has for itself. They can't be changed, and nothing else may take them. */
-	struct FOwnButton { const TCHAR* Name; FKeyName Shown; TArray<FKey> Keys; };
-	const TArray<FOwnButton>& OwnButtons()
-	{
-		static const TArray<FOwnButton> All = {
-			{ TEXT("Use your item"), { TEXT("E"), TEXT("Y") }, { EKeys::E, EKeys::Gamepad_FaceButton_Top, EKeys::Gamepad_LeftShoulder } },
-			{ TEXT("Race again"), { TEXT("Back"), TEXT("View") }, { EKeys::BackSpace, EKeys::Gamepad_Special_Left } } };
-		return All;
-	}
-
 	FName RowId(FName Key) { return FName(*(TEXT("Row_") + Key.ToString())); }
 	FName KeyId(int32 Act, int32 Pad) { return FName(*FString::Printf(TEXT("Key_%d_%d"), Act, Pad)); }
 	bool Inside(FVector2f P, FVector2f At, FVector2f Size) { return P.X >= At.X && P.Y >= At.Y && P.X <= At.X + Size.X && P.Y <= At.Y + Size.Y; }
@@ -274,10 +262,12 @@ void FRaceSettings::Heard(const FKey& K)
 	for (const FKey& Stick : { EKeys::Gamepad_LeftStick_Up, EKeys::Gamepad_LeftStick_Down, EKeys::Gamepad_LeftStick_Left, EKeys::Gamepad_LeftStick_Right, EKeys::Gamepad_RightStick_Up, EKeys::Gamepad_RightStick_Down, EKeys::Gamepad_RightStick_Left, EKeys::Gamepad_RightStick_Right }) if (K == Stick) return;
 	const EAct Had = S.Holder(K, bListenPad);
 	if (Had == ListenFor) { bListening = false; return; }
-	const FOwnButton* Own = OwnButtons().FindByPredicate([&K](const FOwnButton& B) { return B.Keys.Contains(K); });
-	if (Own || (Had != EAct::Count && FGameSettings::IsFixed(Had, bListenPad)))
+	const FGameSettings::FRaceButton* Own = FGameSettings::RaceButton(K);
+	const FGameSettings::FRaceButton* Back = FGameSettings::InRace(Had) ? FGameSettings::RaceButton(S.KeyOf(ListenFor, bListenPad)) : nullptr;
+	if (Own || Back || (Had != EAct::Count && FGameSettings::IsFixed(Had, bListenPad)))
 	{
-		ListenNote = FString::Printf(TEXT("%s always does “%s”. Press something else."), *FGameSettings::Label(K), *FString(Own ? Own->Name : FGameSettings::NameOf(Had)).ToLower());
+		ListenNote = Back ? FString::Printf(TEXT("In a race, %s is reserved for “%s”."), *FGameSettings::Label(S.KeyOf(ListenFor, bListenPad)), Back->Name)
+			: FString::Printf(TEXT("%s always does “%s”. Press something else."), *FGameSettings::Label(K), *FString(Own ? Own->Name : FGameSettings::NameOf(Had)).ToLower());
 		ListenAt = ShakeAt = Now;
 		Say(TEXT("ui_denied"), 2);
 		return;
@@ -466,11 +456,11 @@ void FRaceSettings::Buttons(FPainter& P)
 	};
 	for (int32 a = 0; a < (int32)EAct::Count; ++a)
 	{
-		if (!InRace((EAct)a)) continue;
+		if (!FGameSettings::InRace((EAct)a)) continue;
 		const FString Key = FGameSettings::Label(S.KeyOf((EAct)a, false)), PadKey = FGameSettings::Label(S.KeyOf((EAct)a, true));
 		Entry(FGameSettings::NameOf((EAct)a), a, { *Key, *PadKey });
 	}
-	for (const FOwnButton& B : OwnButtons()) Entry(B.Name, -1, B.Shown);
+	for (const FGameSettings::FRaceButton& B : FGameSettings::RaceButtons()) Entry(B.Name, -1, B.Shown);
 }
 
 /** A small live view of what the selected row does. */
