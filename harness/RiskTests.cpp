@@ -1297,18 +1297,15 @@ namespace
 		Expect(Sun->GetWorld() == World && Sun->FindSunComponent() == nullptr, "no sun: the test needs a level without a directional light");
 		const bool bKeptWas = FSunShadows::bKeepStill;
 		FSunShadows::bKeepStill = true;
-		// Applying goes over everything that casts a shadow and starts the wait for the next look-through at 0.75 s.
-		// A frame that applied leaves that wait one frame below 0.75 s, whatever it was before. The usual look-through leaves it at 0.75 s,
-		// and every other frame takes one frame off.
+		// Applying starts the wait for the next look for a sun at one second. Every other frame takes one frame off.
 		const float Frame = 1.f / 60.f;
 		const auto AppliesIn = [Sun, Frame](int32 Frames)
 		{
 			int32 N = 0;
 			for (int32 f = 0; f < Frames; ++f)
 			{
-				const float Was = Sun->RescanTimer;
 				Sun->Tick(Frame);
-				N += FMath::IsNearlyEqual(Sun->RescanTimer, 0.75f - Frame, 0.001f) && !FMath::IsNearlyEqual(Was, 0.75f, 0.001f);
+				N += FMath::IsNearlyEqual(Sun->SunLookWait, 1.f, 0.001f);
 			}
 			return N;
 		};

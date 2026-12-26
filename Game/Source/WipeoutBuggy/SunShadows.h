@@ -189,7 +189,12 @@ private:
 	void CaptureOriginalSun(UDirectionalLightComponent* SunComp);
 	void RestoreOriginalSun(UDirectionalLightComponent* SunComp);
 	void ApplySunLightSettings(UDirectionalLightComponent* SunComp, bool bInvalidateCache);
-	void SyncComponentTags(bool bForceFullScan);
+	void SyncComponentTags(bool bForceFullScan, float DeltaTime = 0.f);
+	/** Puts the parts of the next actor that has any on the waiting list. False once every actor had its turn. */
+	bool NextActorsParts();
+	void SyncPart(UStaticMeshComponent* CompPtr, bool bNeedFarTags, bool bNeedProxies);
+	/** Forgets parts that are gone or have nothing changed. */
+	void DropUntouched();
 	void RestoreComponentTags();
 	void EnsureProxyPools();
 	void UpdateProxyPools(bool bForceStaticRebuild);
@@ -210,7 +215,15 @@ private:
 	bool bHasLastCamera = false;
 	int32 LastTowerCount = -1;
 	int32 LastMergedCount = -1;
-	float RescanTimer = 0.f;
+	/** Where the look at every part has got to: the parts still waiting, the next actor, and how many the map had last time. */
+	TArray<TWeakObjectPtr<UStaticMeshComponent>> PartsWaiting;
+	int32 NextLevel = 0;
+	int32 NextActor = 0;
+	int32 PartsThisTime = 0;
+	int32 PartsLastTime = 2000;
+	float PartsDue = 0.f;
+	/** How many of the next pictures look at every part at once, because the map has only just begun. */
+	int32 FullLooks = 3;
 	/** Seconds until a level without a sun is looked through for one again. */
 	float SunLookWait = 0.f;
 	bool bAppliedKeepState = false;
