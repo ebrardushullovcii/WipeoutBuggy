@@ -899,6 +899,7 @@ void SRoundScreens::RaceSign(const FPainter& P) const
 	const float Wide = FMath::Max(KW + Measure(O.Title, Font(EFont::Sign, 38)).X, Measure(O.Line, Font(EFont::ExtraBold, 28)).X * 1.04f) + 60.f;
 	const FPainter Q = P.Faded(Gate->Sign());
 	const FVector2f A((W - Wide) * .5f, H - 64 - 124);
+	RaceSignAt = A; RaceSignSize = { Wide, 124 }; RaceSignSeen = Now;
 	Q.Plate(O.bOpen ? EPlate::Teal : EPlate::Navy, A, { Wide, 124 });
 	if (O.bOpen) Q.Key(K, A + FVector2f(30, 17));
 	Q.Text(O.Title, A + FVector2f(30 + KW, 15), EFont::Sign, 38, Mustard);
@@ -1025,6 +1026,10 @@ void SRoundScreens::Edges(const FPainter& P) const
 	const float K = FCalmScreen::IsOn() ? FCalmScreen::Size : 1.f;
 	const bool bCall = HasCall(), bTold = HasStory();
 	const float Aside = FCalmScreen::IsOn() ? 490.f * K : 430.f;
+	// The sign is drawn before the arrows, so this frame's place is known. With few signs the whole sheet shrinks towards the bottom middle, and the sign with it.
+	const bool bSign = RaceSignSeen == Now;
+	const FVector2f GateAt(W * .5f + (RaceSignAt.X - W * .5f) * K, H - (H - RaceSignAt.Y) * K), GateSize = RaceSignSize * K;
+	ArrowsDrawn = ArrowsOnSign = 0;
 	for (const FEdge& E : Shown)
 	{
 		const float A = FMath::DegreesToRadians(E.Angle), Dx = FMath::Sin(A), Dy = -FMath::Cos(A), X0 = W * .5f, Y0 = H * .5f, L = 104 * K, R = W - 104 * K, Tp = 300 * K, B = H - 104 * K;
@@ -1033,6 +1038,9 @@ void SRoundScreens::Edges(const FPainter& P) const
 		float X = X0 + Dx * T, Y = Y0 + Dy * T;
 		if (Y > H - 330 && FMath::Abs(X - X0) < 330) X = X0 + (X <= X0 + 1 ? -250 : 330); // clear of the car, which doesn't shrink
 		if (Y > H - 330 * K && X >= 590 * K && X < 710 * K) X = 710 * K; // clear of the boost bar
+		// Clear of the sign at the race's gate. The places beside the car lie on its ends, so the arrow waits above it.
+		const auto OnSign = [&] { return bSign && FMath::Abs(X - (GateAt.X + GateSize.X * .5f)) < GateSize.X * .5f + 64 * K && Y + 96 * K > GateAt.Y && Y - 96 * K < GateAt.Y + GateSize.Y; };
+		if (UMapGate::bArrowsMakeRoom && OnSign()) Y = GateAt.Y - 100 * K;
 		if (X < 590 * K && Y > H - 540 * K) Y = H - 540 * K; // clear of the signs for building and the trick
 		if (X > W - 600 * K && Y > H - 370 * K) Y = H - 370 * K;
 		if (Y <= Tp + 1 && FMath::Abs(X - X0) < Aside) X = X0 + (X <= X0 ? -Aside : Aside); // clear of the wave's sign
@@ -1041,6 +1049,7 @@ void SRoundScreens::Edges(const FPainter& P) const
 		// Words at the left edge, like "Dustin is here!", go first. The arrow waits above or below them.
 		if (bCall && X < 940 * K && Y > H - 670 * K) Y = H - 670 * K;
 		if (bTold && X < 700 * K && Y < 440 * K) Y = 440 * K;
+		++ArrowsDrawn; ArrowsOnSign += OnSign();
 		const float Pulse = E.bHit ? 1.f + .07f * Beat(Now * 14.0) : 1.f;
 		const FPainter Q = P.Group({ X, Y }, { 0, 0 }, K).Faded(E.Alpha);
 		const FVector2f C(0, 0);
