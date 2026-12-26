@@ -288,6 +288,11 @@ public:
 	void Advance(float Dt);
 	/** Fills the instanced meshes. Runs while paused too, so the camera can fly around. */
 	void Draw(float Dt);
+	/**
+	 * For tests: draws the same crowd the slow way (ACrowd::Draw) and the fast way (CrowdFast.cpp), and shows every pool after each one. The surfers are put back as they were in between,
+	 * so both start from the same crowd, and the fast switch is left as it was. Pools are counted in the order of ForEachCrowdPool. See harness/CrowdBothWays.cpp.
+	 */
+	void DrawBothWays(float Dt, TFunctionRef<void(bool bFast, int32 PoolIndex, const FInstancePool& Pool)> Show);
 
 	// ---- things that happen to surfers. All take an index from Near or Alive.
 	float Hurt(FSurfer& S, float Damage, const FDamageFrom& From);
