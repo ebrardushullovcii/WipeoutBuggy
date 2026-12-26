@@ -2243,6 +2243,46 @@ namespace
 		Expect(S.Load(*R, *P) && R->Chests->Boxes.IsEmpty(), "a save without any chests loads too");
 	}
 
+	/** The map's drop has a hidden copy for its shadow. The show takes the drop once, and it's off the tap after its fall, also in a round that goes on. */
+	static void TestOneDropOnTheTap(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenInWater(TempDir("one_drop"), P, "Redwater", 17, 1.f);
+		ADropShow* D = R ? ADropShow::Here(R->GetWorld()) : nullptr;
+		Expect(D && D->bUp, "the drop falls");
+		if (!D || !D->bUp) return;
+		AActor* Map = R->GetWorld()->SpawnActor<AActor>();
+		UStaticMesh* Mesh = NewObject<UStaticMesh>(Map, FName("The_Drip_drop"));
+		UInstancedStaticMeshComponent* Pieces[2];
+		for (int32 i = 0; i < 2; ++i)
+		{
+			UInstancedStaticMeshComponent* C = Pieces[i] = NewObject<UInstancedStaticMeshComponent>(Map);
+			C->SetStaticMesh(Mesh);
+			C->AddInstance(FTransform(FVector(7200, 8300, 1485)), true);
+			C->SetupAttachment(Map->GetRootComponent());
+			C->RegisterComponent();
+		}
+		Pieces[1]->SetHiddenInGame(true); Pieces[1]->SetCastHiddenShadow(true);
+		D->Drip = nullptr;
+		D->Prepare();
+		const auto Seen = [&]
+		{
+			int32 N = 0;
+			TInlineComponentArray<UStaticMeshComponent*> All(D);
+			for (UStaticMeshComponent* C : All) N += C->GetStaticMesh() == Mesh && C->IsVisible();
+			return N + Pieces[0]->IsVisible();
+		};
+		Expect(Seen() == 1, "one drop hangs there (" + std::to_string(Seen()) + ")");
+		for (int i = 0; i < 180; ++i) R->GetWorld()->Step(1.f / 60.f);
+		Expect(D->T > 2.f && Seen() == 0, "none after it has fallen (" + std::to_string(Seen()) + ")");
+		KeepNow(*R, *P);
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().Load(*R, *P), "reloaded the round");
+		// A round goes on from before its wave, so it falls once more.
+		for (int i = 0; i < 180; ++i) R->GetWorld()->Step(1.f / 60.f);
+		Expect(D->bUp && D->T > 2.f && Seen() == 0, "none when the round goes on (" + std::to_string(Seen()) + ", up " + std::to_string(D->bUp) + ", " + std::to_string(D->T) + " s)");
+	}
+
 	/** The car stands in the river, drives at a boat, comes from behind, crosses its way, keeps beside it and falls on it. The two are never at the same place. */
 	static void TestBoatsHopOverTheCar(const std::string&)
 	{
@@ -3084,6 +3124,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "continue_chests_in_the_air_and_due", true, TestContinueChestsInTheAirAndDue },
 		{ "continue_chests_after_high_water", true, TestContinueChestsAfterHighWater },
 		{ "continue_chests_from_an_old_save", true, TestContinueChestsFromAnOldSave },
+		{ "one_drop_on_the_tap", true, TestOneDropOnTheTap, "Redwater" },
 		{ "boats_hop_over_the_car", true, TestBoatsHopOverTheCar, "Redwater" },
 		{ "restart_in_storm_tide", true, TestRestartInStormTide },
 		{ "continue_towers_multiwave_exact_match", true, TestContinueTowersMultiWaveExactMatch },
