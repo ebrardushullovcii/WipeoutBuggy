@@ -1652,18 +1652,15 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		bDirtyScan = true;
 		ApplyConsoleVars(TEXT("r.InstanceCulling.OcclusionCull=1"), 1.f, !bOff);
 	});
-	AddVar("Occlusion", TEXT("Offscreen"), TEXT("Offscreen: instance occlusion cull"), TEXT("r.InstanceCulling.OcclusionCull"), { { TEXT("On"), 1.f } });
+	// The game comes with the card alone. This is the way back to compare, all three settings together, see HiddenChoice.h.
+	AddVar("AskHidden", TEXT("Offscreen"), TEXT("Offscreen: ask the card what's hidden and wait, as before"),
+		TEXT("r.AllowOcclusionQueries=1|r.InstanceCulling.OcclusionCull=0|r.GTSyncType=0"), { { TEXT("Ask"), 1.f } }, true, true);
 	AddVar("ShadowFar", TEXT("Offscreen"), TEXT("Offscreen: skip coarse far VSM shadows"), TEXT("r.Shadow.Virtual.NonNanite.IncludeInCoarsePages"), { { TEXT("Left out"), 0.f } }, true, false);
-	AddVar("OccQueries", TEXT("Offscreen"), TEXT("Offscreen: hardware occlusion queries off"), TEXT("r.AllowOcclusionQueries"), { { TEXT("Off"), 0.f } }, true, false);
-	AddVar("OccBuffer", TEXT("Offscreen"), TEXT("Offscreen: buffered occlusion queries"), TEXT("r.NumBufferedOcclusionQueries"),
+	AddVar("OccBuffer", TEXT("Offscreen"), TEXT("Offscreen: buffered occlusion queries (only with AskHidden)"), TEXT("r.NumBufferedOcclusionQueries"),
 		{ { TEXT("1 frame (old)"), 1.f }, { TEXT("3 frames"), 3.f } }, true, false);
-	AddVar("OccNone", TEXT("Offscreen"), TEXT("Offscreen: no occ queries + GPU instance occ cull"),
-		TEXT("r.AllowOcclusionQueries=0|r.InstanceCulling.OcclusionCull=1"), { { TEXT("On"), 1.f } }, true, false);
-	AddVar("OccNoneSync", TEXT("Offscreen"), TEXT("Offscreen: no occ queries + N-1 RHI sync (no ring stall)"),
-		TEXT("r.AllowOcclusionQueries=0|r.InstanceCulling.OcclusionCull=1|r.GTSyncType=1"), { { TEXT("On"), 1.f } }, false, true);
-	AddVar("OccDist", TEXT("Offscreen"), TEXT("Offscreen: skip near/mid occ queries (keep far fence)"),
+	AddVar("OccDist", TEXT("Offscreen"), TEXT("Offscreen: skip near/mid occ queries (only with AskHidden)"),
 		TEXT("r.NeverOcclusionTestDistance"), { { TEXT("120 m"), 12000.f }, { TEXT("200 m"), 20000.f }, { TEXT("400 m"), 40000.f } }, false, true);
-	AddVar("OccDownsample", TEXT("Offscreen"), TEXT("Offscreen: downsampled hardware occlusion queries"),
+	AddVar("OccDownsample", TEXT("Offscreen"), TEXT("Offscreen: downsampled hardware occlusion queries (only with AskHidden)"),
 		TEXT("r.DownsampledOcclusionQueries"), { { TEXT("Half depth"), 1.f } }, false, true);
 	AddOwn("SmartOcc", TEXT("Offscreen"), TEXT("Offscreen: smart occlusion rule (towers vs weapons/GPU backlog)"),
 		{ { TEXT("Off (as set)"), 0.f }, { TEXT("Near skip (150-250 m + half-depth)"), 1.f }, { TEXT("Adaptive (off on towers, near-skip on weapons)"), 2.f } },

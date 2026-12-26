@@ -230,7 +230,7 @@ void USoundBoard::Open(AActor* InPlace, bool bRace)
 		const auto Cell = [&](int32 C) { return Rows[i].IsValidIndex(C) ? FString(Rows[i][C]) : FString(); };
 		const FString Name = Cell(CName);
 		if (Name.IsEmpty() || ((Name == TEXT("music_race") || Name.StartsWith(TEXT("race_")) || Name.StartsWith(TEXT("ram_")) || Name.StartsWith(TEXT("bridge_")) || Name.StartsWith(TEXT("dart_")) || Name.StartsWith(TEXT("float_")) || Name.StartsWith(TEXT("tug_"))) != bRace
-			&& !(bRace && (Name == TEXT("music_title") || Name == TEXT("car_hit") || Name == TEXT("car_wrecked") || FMapMusic::AllSurroundings().Contains(FName(*Name)) || Name == TEXT("ui_hop") || Name == TEXT("ui_click") || Name == TEXT("ui_pause") || Name == TEXT("ui_resume") || Name == TEXT("cart_wheel") || Name == TEXT("shopping_cart_squeak") || Name == TEXT("unlock_new") || URaceSound::Borrows(SoundMap, FName(*Name)) || Cell(CGroup) == TEXT("Drivers"))))) continue;
+			&& !(bRace && (Name == TEXT("music_title") || Name == TEXT("music_title_new") || Name == TEXT("car_hit") || Name == TEXT("car_wrecked") || FMapMusic::AllSurroundings().Contains(FName(*Name)) || Name == TEXT("ui_hop") || Name == TEXT("ui_click") || Name == TEXT("ui_pause") || Name == TEXT("ui_resume") || Name == TEXT("cart_wheel") || Name == TEXT("shopping_cart_squeak") || Name == TEXT("unlock_new") || URaceSound::Borrows(SoundMap, FName(*Name)) || Cell(CGroup) == TEXT("Drivers"))))) continue;
 		if (!FMapMusic::IsFor(FName(*Name), SoundMap)) continue; // Bring gets it when somebody wants to hear it
 		FSound S;
 		const int32 N = FCString::Atoi(*Cell(CVersions));
@@ -697,9 +697,9 @@ void USoundBoard::Music(float Dt)
 	{
 		const int32 Previous = Piece;
 		Piece = Asked;
-		bool bHas = true;
-		for (int32 i = 0; i < FMapMusic::Layers; ++i) bHas &= Bring(FMapMusic::Layer(Piece, i));
-		if (!bHas) { Piece = FMapMusic::Instead(Round->MapName(), Asked); for (int32 i = 0; i < FMapMusic::Layers; ++i) Bring(FMapMusic::Layer(Piece, i)); } // not imported yet
+		const auto Has = [this](int32 P) { bool b = true; for (int32 i = 0; i < FMapMusic::Layers; ++i) b &= Bring(FMapMusic::Layer(P, i)); return b; };
+		const bool bHas = Has(Asked);
+		for (int32 Try = 0; !Has(Piece) && Try < 3; ++Try) Piece = FMapMusic::Instead(Round->MapName(), Piece); // not imported yet. A new song has the map's earlier piece behind it, and that one the borrowed one
 		// The PC's tests read this line, so they can tell that every map plays its own music. The end of a layer's name is cut off: music_ship_b_1_groove is music_ship_b.
 		const auto Called = [](int32 P) { return FMapMusic::Layer(P, 0).ToString().LeftChop(9); };
 		UE_LOG(LogTemp, Display, TEXT("Battle music: %s, wave %d: %s%s"), *Round->MapName().ToString(), Round->Wave(), *Called(Piece), bHas ? TEXT("") : *FString::Printf(TEXT(" instead of %s, which isn't imported"), *Called(Asked)));

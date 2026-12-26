@@ -4,6 +4,7 @@
 #include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "MapActors.h"
+#include "MapMusic.h"
 #include "BuggyPawn.h"
 #include "DamFinale.h"
 #include "Engine/GameViewportClient.h"
@@ -23,7 +24,6 @@ using namespace Sign;
 namespace
 {
 	const FKeyName KeyBack{ TEXT("Esc"), TEXT("B") }, KeyHonk{ TEXT("H"), TEXT("Y") };
-	const TCHAR* TitleTune = TEXT("music_title");
 	constexpr float WashStart = .3f, WashEnd = .72f, PlayTime = .76f;
 }
 
@@ -123,9 +123,11 @@ void SMenuScreens::Watch(float RealDt)
 
 	// The title tune plays in all menus with a full picture and fades under the rest.
 	MusicLevel = FMath::FInterpConstantTo(MusicLevel, CoversWorld() ? 1.f : 0.f, RealDt, CoversWorld() ? 1.2f : 1.8f);
+	const FName TitleTune = FMapMusic::Title();
+	if (Music && Tune != TitleTune) { Music->Stop(); Music.Reset(); } // F1 has picked the other one
 	if (MusicLevel > 0.f && !Music)
-		if (USoundWave* S = LoadObject<USoundWave>(nullptr, *FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), TitleTune, TitleTune), nullptr, LOAD_NoWarn | LOAD_Quiet))
-			if (UAudioComponent* C = UGameplayStatics::SpawnSound2D(World, S, 1.f, 1.f, 0.f, nullptr, true, false)) { C->bIsUISound = true; Music.Reset(C); }
+		if (USoundWave* S = LoadObject<USoundWave>(nullptr, *FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *TitleTune.ToString(), *TitleTune.ToString()), nullptr, LOAD_NoWarn | LOAD_Quiet))
+			if (UAudioComponent* C = UGameplayStatics::SpawnSound2D(World, S, 1.f, 1.f, 0.f, nullptr, true, false)) { C->bIsUISound = true; Music.Reset(C); if (Tune != TitleTune) UE_LOG(LogTemp, Display, TEXT("Menu music: %s"), *TitleTune.ToString()); Tune = TitleTune; }
 	if (Music)
 	{
 		Music->SetVolumeMultiplier(FMath::Max(MusicLevel * FGameSettings::Live.Music, .0001f));

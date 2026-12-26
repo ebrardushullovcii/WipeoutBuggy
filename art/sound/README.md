@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-1246 effects in 4075 files and 86 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+1246 effects in 4075 files and 107 music files, made with code in `source`, without samples, libraries or existing melodies. **The exception is the new songs,** `music_…_new_…`: they come from Google's Flow Music, see [New songs](#new-songs).
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -145,6 +145,28 @@ Each has two pieces of its own: `music_ship_…` and `music_ship_b_…`, and the
 **In the breaks** (bars 26 and 28, about 38 seconds in) the band stops and the place answers: the horn, the cow, an announcement, the yodel, a satellite. They're part of layer 1, so they come even in a quiet wave.
 
 The WAVs of these ten pieces aren't in Git, because they'd make it 0.7 GB bigger for good. They're in five zips, `new-map-music-ship.zip` and so on, which travel outside the repo: unpack them into `art/sound/music`, and Git ignores them there. Or make them again, which gives the same sound: `ship.py`, `corn.py`, `airport.py`, `ski.py` and `moon.py`, started in `source`, about three minutes when all five run at once. They need Python with numpy, scipy and numba. `sha256sum -c new-maps.sha256` in `music` compares the files. Another processor or other versions of the packages may round differently: then the sums differ, and `check.py music` says whether the sound is right. Without them the import still works, and each map plays what it borrowed before. The game's log says what each map picked, such as `Battle music: Ship, wave 2: music_ship_b`, and adds which piece was missing. To hear the layers together, run `source/demo_places.py` with the names of the maps.
+
+## New songs
+
+Since 26 December 2026 the music comes from Google's Flow Music where it wins. A new song and the map's own piece are heard blind, without knowing which is which, and the better one goes into the game. So far these have won:
+
+| Song | Plays instead of | Still made with code |
+|---|---|---|
+| `music_battle_new_…` | `music_battle_…` on the coast | Layers 4 and 5 |
+| `music_battle_b_new_…` | `music_battle_b_…` on the coast | Layers 4 and 5 |
+| `music_ship_new_…`, a calypso | `music_ship_…` | Nothing |
+| `music_ship_b_new_…`, a mambo | `music_ship_b_…` | Layer 5 |
+| `music_title_new` | `music_title` in the menus and after a race | Nothing |
+
+Other maps that borrow the coast's pieces in F1 still get the earlier ones.
+
+The new songs were generated, so never say in the game, its credits or its docs that somebody composed or played them. What Google's terms say is in [sound-and-music.md](../../docs/research/sound-and-music.md).
+
+- **To get the files:** they aren't in Git, like the ones above. `coast-new-layers.zip`, `coast-b-new-layers.zip`, `ship-new-layers-2.zip`, `ship-b-new-layers.zip` and `title-new-music.zip` are in the draft release `workshop-files`. In `source`, run `python bring_song.py` with their paths. It checks them against `music/new-songs.sha256` and puts them into `music` under their new names. Without them the earlier piece plays.
+- **To go back:** F1 → Sound, "The coast's music", "The ship's music" and "The menus' music".
+- **To add a song:** its files need the names, length, tempo and format of the piece they replace. Run `bring_song.py --add` with the zip, then follow the comment at `Songs` in `MapMusic.cpp`, and add the rows to `music_table.py` and `sounds.csv`.
+- **Leave the levels alone.** Layers 1 and 2 of a song share the same drums, so they only sound right together as they are. All five layers together come to between -16.6 and -17.2 LUFS. The ship's peak highest, at -0.9 dB for the calypso and -0.3 for the mambo.
+- **The notes:** the coast's songs and the mambo are in E minor like the pieces before them. The calypso is in G major with an F natural instead of F sharp in the bass, in 12 of 48 bars, and a B flat in two. Against that, the tuba, the disco ball, the loud speakers and the ice cream truck never play an F sharp. The conga line, the flamingo ballet, the synchronised sharks, the leader's march and the can-can have a few short ones, so now and then one rubs for a moment. `music_build` has F sharps too, but it only plays between waves and while you build.
 
 ## Engines
 
@@ -2015,6 +2037,26 @@ The speeds and distances are proposals.
 | `music_ship_b_3_tune` | The cruise ship's second piece, layer 3: a trumpet behind a plunger, open in the chorus. | yes | 72.0 s | -23.5 | 160, E minor | Like music_battle_3_tune |
 | `music_ship_b_4_wild` | The cruise ship's second piece, layer 4: a fast marimba, trumpets, timbales. | yes | 72.0 s | -25.5 | 160, E minor | Like music_battle_4_wild |
 | `music_ship_b_5_boss` | The cruise ship's second piece, extra layer while a boss is there: ship's horns, low trumpets, giant drums and the ship's bell. | yes | 72.0 s | -24.0 | 160, E minor | Like music_battle_5_boss |
+| `music_ship_new_1_groove` | The cruise ship's new song, layer 1: a calypso with bass and drums. | yes | 72.0 s | -25.7 | 160, G major, with an F natural | Made with Google's Flow Music. Plays instead of music_ship_1_groove. Leave the levels of all five as they are |
+| `music_ship_new_2_drive` | The cruise ship's new song, layer 2: more of the same drums. Layers 1 and 2 share them. | yes | 72.0 s | -28.5 | 160, G major, with an F natural | Like music_battle_2_drive |
+| `music_ship_new_3_tune` | The cruise ship's new song, layer 3: the tune. | yes | 72.0 s | -24.3 | 160, G major, with an F natural | Like music_battle_3_tune |
+| `music_ship_new_4_wild` | The cruise ship's new song, layer 4: for the wildest part. | yes | 72.0 s | -27.2 | 160, G major, with an F natural | Like music_battle_4_wild |
+| `music_ship_new_5_boss` | The cruise ship's new song, extra layer while a boss is there: a part of its own, with more danger. | yes | 72.0 s | -22.9 | 160, G major, with an F natural | Like music_battle_5_boss |
+| `music_ship_b_new_1_groove` | The cruise ship's second new song, layer 1: a mambo with bass and drums. | yes | 72.0 s | -25.0 | 160, E minor | Made with Google's Flow Music. Plays instead of music_ship_b_1_groove. Leave the levels of all five as they are |
+| `music_ship_b_new_2_drive` | The cruise ship's second new song, layer 2: more of the same drums. Layers 1 and 2 share them. | yes | 72.0 s | -27.1 | 160, E minor | Like music_battle_2_drive |
+| `music_ship_b_new_3_tune` | The cruise ship's second new song, layer 3: the tune. | yes | 72.0 s | -25.3 | 160, E minor | Like music_battle_3_tune |
+| `music_ship_b_new_4_wild` | The cruise ship's second new song, layer 4: for the wildest part. | yes | 72.0 s | -27.3 | 160, E minor | Like music_battle_4_wild |
+| `music_ship_b_new_5_boss` | The cruise ship's second new song, extra layer while a boss is there. It's the same file as music_ship_b_5_boss, made with code. | yes | 72.0 s | -24.0 | 160, E minor | Like music_battle_5_boss |
+| `music_battle_new_1_groove` | The coast's new song, layer 1: bass and drums. | yes | 72.0 s | -25.0 | 160, E minor | Made with Google's Flow Music, like layers 2 and 3. Plays instead of music_battle_1_groove. Leave the levels as they are |
+| `music_battle_new_2_drive` | The coast's new song, layer 2: more of the same drums. Layers 1 and 2 share them. | yes | 72.0 s | -27.2 | 160, E minor | Like music_battle_2_drive |
+| `music_battle_new_3_tune` | The coast's new song, layer 3: the tune. | yes | 72.0 s | -27.4 | 160, E minor | Like music_battle_3_tune |
+| `music_battle_new_4_wild` | The coast's new song, layer 4: for the wildest part. It's the same file as music_battle_4_wild, made with code. | yes | 72.0 s | -25.5 | 160, E minor | Like music_battle_4_wild |
+| `music_battle_new_5_boss` | The coast's new song, extra layer while a boss is there. It's the same file as music_battle_5_boss, made with code. | yes | 72.0 s | -24.0 | 160, E minor | Like music_battle_5_boss |
+| `music_battle_b_new_1_groove` | The coast's second new song, layer 1: bass and drums. | yes | 72.0 s | -25.0 | 160, E minor | Made with Google's Flow Music, like layers 2 and 3. Plays instead of music_battle_b_1_groove. Leave the levels as they are |
+| `music_battle_b_new_2_drive` | The coast's second new song, layer 2: more of the same drums. Layers 1 and 2 share them. | yes | 72.0 s | -30.6 | 160, E minor | Like music_battle_2_drive |
+| `music_battle_b_new_3_tune` | The coast's second new song, layer 3: the tune. | yes | 72.0 s | -25.8 | 160, E minor | Like music_battle_3_tune |
+| `music_battle_b_new_4_wild` | The coast's second new song, layer 4: for the wildest part. It's the same file as music_battle_b_4_wild, made with code. | yes | 72.0 s | -25.5 | 160, E minor | Like music_battle_4_wild |
+| `music_battle_b_new_5_boss` | The coast's second new song, extra layer while a boss is there. It's the same file as music_battle_b_5_boss, made with code. | yes | 72.0 s | -24.0 | 160, E minor | Like music_battle_5_boss |
 | `music_corn_1_groove` | The corn field, layer 1: a banjo, a jug, a washboard, and a cow who answers in the breaks. | yes | 72.0 s | -25.0 | 160, G major | Same rules as music_battle_1_groove, only on this map |
 | `music_corn_2_drive` | The corn field, layer 2: brushes like a late train, claps, a fiddle on the offbeat. | yes | 72.0 s | -23.0 | 160, G major | Like music_battle_2_drive |
 | `music_corn_3_tune` | The corn field, layer 3: the tune on a fiddle, with the banjo below and a harmonica in the chorus. | yes | 72.0 s | -23.5 | 160, G major | Like music_battle_3_tune |
@@ -2057,6 +2099,7 @@ The speeds and distances are proposals.
 | `music_moon_b_5_boss` | The moon's second piece, extra layer while a boss is there: a growling bass, giant drums, an alarm, a theremin and the stomach. | yes | 72.0 s | -24.0 | 160, E minor, with a C sharp | Like music_battle_5_boss |
 | `music_build` | The building view and the time between waves. | yes | 72.0 s | -25.0 | 80, G major | 24 slow bars, exactly as long as the battle layers, on the same beat and scale |
 | `music_title` | The title screen, the garage and picking a map. | yes | 60.0 s | -19.0 | 128, G major | 32 bars. Starts light and grows, so it can begin at any time |
+| `music_title_new` | The new song for the title screen, the garage and picking a map. | yes | 60.0 s | -19.0 | G major | Made with Google's Flow Music. Plays instead of music_title |
 | `music_race` | Races. | yes | 64.0 s | -18.5 | 180, A minor | 48 bars. Start it 3.0 s into race_countdown, on the same sample as GO. With race_final_loop raise the pitch of both to 1.03 over 2 s |
 | `music_ride` | The last ride on the golden board, after King Kelvin is beaten. | no | 34.0 s | -16.5 | 178, G major | Exactly 34.0 s. Start it on second 7.6 of the finale, when the foam clears. It holds its breath from 31.0 s, when the car leaves the dam, and the last chord is at 32.01 s, right after camera_click. Then music_win |
 | `music_win` | All waves cleared. | no | 8.0 s | -17.0 | 160, G major | Then beach_loop, or music_build after 2 s |
