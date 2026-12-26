@@ -240,6 +240,8 @@ namespace
 		Is(Plays("Ship", 1), "music_ship_new_1_groove", "the ship starts with its new song");
 		Is(Plays("Ship", 2), "music_ship_b_new_1_groove", "every second wave plays its second new song");
 		Is(Plays("Ship", 10, true), "music_ship_new_1_groove", "the last wave plays the first piece");
+		Is(Plays("Coast", 1), "music_battle_new_1_groove", "the coast has its new song too");
+		Is(Plays("Coast", 2), "music_battle_b_new_1_groove", "and its second one");
 		Is(Plays("Corn", 1), "music_corn_1_groove", "other maps keep theirs");
 		Expect(M::IsFor("music_ship_new_5_boss", "Ship") && !M::IsFor("music_ship_5_boss", "Ship") && !M::IsFor("music_ship_new_5_boss", "Corn"), "only the pieces that play are loaded");
 		M::bEarlier[3] = true;

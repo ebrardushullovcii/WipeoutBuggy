@@ -1295,6 +1295,16 @@ music_ship_b_new_2_drive,music,1,True,72.0,-27.1,1,0,0,True,Music,"The cruise sh
 music_ship_b_new_3_tune,music,1,True,72.0,-25.3,1,0,0,True,Music,"The cruise ship's second new song, layer 3: the tune.",Like music_battle_3_tune,,0
 music_ship_b_new_4_wild,music,1,True,72.0,-27.3,1,0,0,True,Music,"The cruise ship's second new song, layer 4: for the wildest part.",Like music_battle_4_wild,,0
 music_ship_b_new_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"The cruise ship's second new song, extra layer while a boss is there. It's the same file as music_ship_b_5_boss, made with code.",Like music_battle_5_boss,,0
+music_battle_new_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"The coast's new song, layer 1: bass and drums.","Made with Google's Flow Music, like layers 2 and 3. Plays instead of music_battle_1_groove. Leave the levels as they are",,0
+music_battle_new_2_drive,music,1,True,72.0,-27.2,1,0,0,True,Music,"The coast's new song, layer 2: more of the same drums. Layers 1 and 2 share them.",Like music_battle_2_drive,,0
+music_battle_new_3_tune,music,1,True,72.0,-27.4,1,0,0,True,Music,"The coast's new song, layer 3: the tune.",Like music_battle_3_tune,,0
+music_battle_new_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"The coast's new song, layer 4: for the wildest part. It's the same file as music_battle_4_wild, made with code.",Like music_battle_4_wild,,0
+music_battle_new_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"The coast's new song, extra layer while a boss is there. It's the same file as music_battle_5_boss, made with code.",Like music_battle_5_boss,,0
+music_battle_b_new_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"The coast's second new song, layer 1: bass and drums.","Made with Google's Flow Music, like layers 2 and 3. Plays instead of music_battle_b_1_groove. Leave the levels as they are",,0
+music_battle_b_new_2_drive,music,1,True,72.0,-30.6,1,0,0,True,Music,"The coast's second new song, layer 2: more of the same drums. Layers 1 and 2 share them.",Like music_battle_2_drive,,0
+music_battle_b_new_3_tune,music,1,True,72.0,-25.8,1,0,0,True,Music,"The coast's second new song, layer 3: the tune.",Like music_battle_3_tune,,0
+music_battle_b_new_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"The coast's second new song, layer 4: for the wildest part. It's the same file as music_battle_b_4_wild, made with code.",Like music_battle_4_wild,,0
+music_battle_b_new_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"The coast's second new song, extra layer while a boss is there. It's the same file as music_battle_b_5_boss, made with code.",Like music_battle_5_boss,,0
 music_corn_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"The corn field, layer 1: a banjo, a jug, a washboard, and a cow who answers in the breaks.","Same rules as music_battle_1_groove, only on this map",,0
 music_corn_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"The corn field, layer 2: brushes like a late train, claps, a fiddle on the offbeat.",Like music_battle_2_drive,,0
 music_corn_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"The corn field, layer 3: the tune on a fiddle, with the banjo below and a harmonica in the chorus.",Like music_battle_3_tune,,0
@@ -1337,6 +1347,7 @@ music_moon_b_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"The moon's second 
 music_moon_b_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"The moon's second piece, extra layer while a boss is there: a growling bass, giant drums, an alarm, a theremin and the stomach.",Like music_battle_5_boss,,0
 music_build,music,1,True,72.0,-25.0,1,0,0,True,Music,The building view and the time between waves.,"24 slow bars, exactly as long as the battle layers, on the same beat and scale",,0
 music_title,music,1,True,60.0,-19.0,1,0,0,True,Music,"The title screen, the garage and picking a map.","32 bars. Starts light and grows, so it can begin at any time",,0
+music_title_new,music,1,True,60.0,-19.0,1,0,0,True,Music,"The new song for the title screen, the garage and picking a map.",Made with Google's Flow Music. Plays instead of music_title,,0
 music_race,music,1,True,64.0,-18.5,1,0,0,True,Music,Races.,"48 bars. Start it 3.0 s into race_countdown, on the same sample as GO. With race_final_loop raise the pitch of both to 1.03 over 2 s",,0
 music_ride,music,1,False,34.0,-16.5,1,0,0,True,Music,"The last ride on the golden board, after King Kelvin is beaten.","Exactly 34.0 s. Start it on second 7.6 of the finale, when the foam clears. It holds its breath from 31.0 s, when the car leaves the dam, and the last chord is at 32.01 s, right after camera_click. Then music_win",,0
 music_win,music,1,False,8.01,-17.0,1,0,0,True,Music,All waves cleared.,"Then beach_loop, or music_build after 2 s",,0

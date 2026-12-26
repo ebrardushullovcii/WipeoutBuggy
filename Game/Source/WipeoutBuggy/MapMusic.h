@@ -5,7 +5,7 @@
 /** Which battle music and which background sound belong to a map or a race. The names are the ones of art/sound/sounds.csv. */
 struct FMapMusic
 {
-	static constexpr int32 Pieces = 18, Layers = 5, NewerMaps = 5;
+	static constexpr int32 Pieces = 20, Layers = 5, NewerMaps = 5;
 	/** Each map has two pieces and starts with its first. The other one plays in every second wave, and the last wave is always the first piece. */
 	static int32 PieceFor(FName Map, int32 Wave, bool bLast);
 	/** What plays while a piece isn't imported yet: for a new song the piece it replaces, on the newer maps the one they borrowed before they had their own, everywhere else the coast's. */
