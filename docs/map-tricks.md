@@ -102,6 +102,7 @@ It ends early when its wave is over. In a round that is picked up later, what it
 ### Ski valley
 
 - **Land on a full slope** after 1.3 seconds in the air and its snow comes down. It buries surfers for 5 seconds and takes half their health. Bosses only stumble. You can surf on it. The slope is full again two waves later.
+- **The avalanches, the cracks and pennants of a full slope and the head's trail have models of their own,** from [art/map-ski/events](../art/map-ski/events/README.md). The snowman's head is the one from the level.
 - **Live lines for the avalanches:** how wide they are, how much health they take, how long they bury, after how many waves a slope is full again, how fast they are, and how long a jump it takes.
 - **Surfers sled** at 6 m/s wherever it goes down, and the rink is slippery.
 - **The two chairlifts run** at 3 m/s, down on one side and back up on the other. Nobody rides on them yet, and they stop nothing.
@@ -151,4 +152,4 @@ It ends early when its wave is over. In a round that is picked up later, what it
 - The airport's departure board, and a real clip for sitting. They stand still in their idle pose for now
 - Surfers who sit in chairlifts
 - A rule that nobody builds on the runway
-- Real models for the cube, the combine, the plane and the snowman's head. They're made of plain shapes
+- Real models for the cube, the combine and the plane. They're made of plain shapes
