@@ -9,6 +9,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "RaceDirector.h"
+#include "RaceSound.h"
 #include "RaceTrack.h"
 #include "RoadMap.h"
 
@@ -102,6 +103,19 @@ void ARaceCartWheel::Draw(float Dt)
 	}
 	if (const FRacer* Me = Race->GetPlayer(); Me && Me->Car && Me->Car->Model().Name == Cart && Me->Car->GetBody())
 	{
+		// The bad wheel squeaks once per turn, as in a round, and more when it bends to the right.
+		const FBuggyState& State = Me->Car->GetState();
+		if (Race->GetPhase() == ERacePhase::Race && Me->Down <= 0.f && Me->Fall <= 0.f && State.GroundedWheels)
+		{
+			Rolled += FMath::Abs(State.ForwardSpeed) * Dt / (2.f * PI * 46.f);
+			if (Rolled >= 1.f)
+			{
+				Rolled = FMath::Frac(Rolled);
+				const FVector Where = Me->Car->GetActorLocation();
+				if (URaceSound* Audio = Race->GetSound()) Audio->Say("shopping_cart_squeak", &Where, AFinds::Num("CartSqueak") * (State.SteerAngle > 4.f ? 1.f : .45f),
+					FMath::GetMappedRangeValueClamped(FVector2f(200.f, 2000.f), FVector2f(.9f, 1.2f), FMath::Abs(State.ForwardSpeed)));
+			}
+		}
 		// The faster it goes, the wilder it flutters.
 		Flutter += Dt * FMath::Clamp(float(Me->Car->GetState().Velocity.Size()) / 900.f, 0.f, 2.5f);
 		Art.Put(Slip, FTransform(AFinds::ReceiptAt()) * Me->Car->GetBody()->GetComponentTransform(), "Flutter", FMath::Fmod(Flutter, FMath::Max(Art.Seconds(Slip, "Flutter"), .1f)), &Receipt);

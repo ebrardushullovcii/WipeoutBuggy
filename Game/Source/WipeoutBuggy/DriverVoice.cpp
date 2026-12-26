@@ -89,12 +89,7 @@ bool UDriverVoice::Now(EDriverLine What)
 	FSeen S;
 	if (!Look(S)) return false;
 	const FName Name = Line(S.Driver, What);
-	const float Pause = USoundBoard::DriverPause;
-	USoundBoard::DriverPause = 0.f;
-	const bool bThere = !Name.IsNone() && S.Board->IsThere(Name);
-	if (bThere) S.Board->Play(Name, nullptr, FGameSettings::Live.Voice * Loud);
-	USoundBoard::DriverPause = Pause;
-	return bThere;
+	return !Name.IsNone() && S.Board->PreviewDriver(Name, FGameSettings::Live.Voice * Loud);
 }
 
 void UDriverVoice::Tick(float Dt)

@@ -843,7 +843,11 @@ void AFinds::Own(const UObject* Where, FName Kind, FName Name, bool bKeep)
 	if (P) P->Unlock(Kind, Name); else Session.Add(Name);
 }
 
-static FName WheelName(int32 Number) { return FName(*FString::Printf(TEXT("CartWheel_%02d"), Number)); }
+static FName WheelName(int32 Number)
+{
+	static const FName Names[] = { NAME_None, "CartWheel_01", "CartWheel_02", "CartWheel_03", "CartWheel_04" };
+	return Number >= 1 && Number <= 4 ? Names[Number] : NAME_None;
+}
 bool AFinds::HasWheel(const UObject* Where, int32 Number) { return Owned(Where, "Car", WheelName(Number)); }
 int32 AFinds::WheelsFound(const UObject* Where) { int32 N = 0; for (int32 i = 1; i <= 4; ++i) N += HasWheel(Where, i); return N; }
 

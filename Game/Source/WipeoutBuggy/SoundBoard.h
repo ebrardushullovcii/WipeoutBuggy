@@ -52,6 +52,8 @@ public:
 	bool IsThere(FName Name) const { return All.Contains(Name); }
 	/** It would play right now: the files are here and nobody of its group has just talked. */
 	bool IsReady(FName Name);
+	/** From the F1 menu: right now, whatever the pauses say. False when it isn't there. */
+	bool PreviewDriver(FName Name, float Volume);
 	/** Loops and music follow what is going on. */
 	void Follow(float Dt);
 

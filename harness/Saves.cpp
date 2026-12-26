@@ -465,6 +465,7 @@ namespace
 			P->Unlock("Car", "CartWheel_04");
 			Expect(P->Owns("Car", "ShoppingCart"), "the fourth wheel brings the cart");
 		}
+		FSaveWriter::Get().Wait(); // the file is written on another thread
 		std::string Text = ReadRaw(Dir + "/Profile.json");
 		const std::string Cart = "ShoppingCart", Wheel = "CartWheel_04";
 		Expect(Text.find(Cart) != std::string::npos, "the cart is in the save of the fourth wheel");

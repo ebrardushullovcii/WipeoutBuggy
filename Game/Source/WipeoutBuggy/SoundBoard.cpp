@@ -178,6 +178,16 @@ namespace
 	constexpr int32 MostVoices = 24;
 }
 
+bool USoundBoard::PreviewDriver(FName Name, float Volume)
+{
+	FSound* S = Find(Name);
+	if (!S || S->Group != "Drivers") return false;
+	TGuardValue<float> NoGap(S->Gap, 0.f);
+	TGuardValue<float> NoGroupGap(S->GroupGap, 0.f);
+	Play(Name, nullptr, Volume);
+	return true;
+}
+
 void USoundBoard::Setup(ARoundGame* InRound)
 {
 	Round = InRound;
@@ -218,7 +228,7 @@ void USoundBoard::Open(AActor* InPlace, bool bRace)
 		const auto Cell = [&](int32 C) { return Rows[i].IsValidIndex(C) ? FString(Rows[i][C]) : FString(); };
 		const FString Name = Cell(CName);
 		if (Name.IsEmpty() || ((Name == TEXT("music_race") || Name.StartsWith(TEXT("race_")) || Name.StartsWith(TEXT("ram_")) || Name.StartsWith(TEXT("bridge_")) || Name.StartsWith(TEXT("dart_")) || Name.StartsWith(TEXT("float_")) || Name.StartsWith(TEXT("tug_"))) != bRace
-			&& !(bRace && (Name == TEXT("music_title") || Name == TEXT("car_hit") || Name == TEXT("car_wrecked") || FMapMusic::AllSurroundings().Contains(FName(*Name)) || Name == TEXT("ui_hop") || Name == TEXT("ui_click") || Name == TEXT("ui_pause") || Name == TEXT("ui_resume") || Name == TEXT("cart_wheel") || Name == TEXT("unlock_new") || URaceSound::Borrows(PlaceName(), FName(*Name)) || Cell(CGroup) == TEXT("Drivers"))))) continue;
+			&& !(bRace && (Name == TEXT("music_title") || Name == TEXT("car_hit") || Name == TEXT("car_wrecked") || FMapMusic::AllSurroundings().Contains(FName(*Name)) || Name == TEXT("ui_hop") || Name == TEXT("ui_click") || Name == TEXT("ui_pause") || Name == TEXT("ui_resume") || Name == TEXT("cart_wheel") || Name == TEXT("shopping_cart_squeak") || Name == TEXT("unlock_new") || URaceSound::Borrows(PlaceName(), FName(*Name)) || Cell(CGroup) == TEXT("Drivers"))))) continue;
 		if (!FMapMusic::IsFor(FName(*Name), PlaceName())) continue; // Bring gets it when somebody wants to hear it
 		FSound S;
 		const int32 N = FCString::Atoi(*Cell(CVersions));
