@@ -15,6 +15,7 @@ class UPooledMeshComponent : public UInstancedStaticMeshComponent
 	GENERATED_BODY()
 
 public:
+	using Super::BuildComponentInstanceData;
 	virtual bool SetStaticMesh(UStaticMesh* Model) override;
 	void SetPooledBounds(const FVector& MinPos, const FVector& MaxPos, double MaxScale, int32 ActiveCount);
 	/** For somebody who fills it by hand and not through a pool, like the corn's blocks: the engine measures it again, as before. */
@@ -22,11 +23,18 @@ public:
 	void SetTracksPrevTransforms(bool bInTrack) { bTrackPrev = bInTrack; }
 	bool TracksPrevTransforms() const { return bTrackPrev; }
 	virtual FBoxSphereBounds CalcBounds(const FTransform& BoundTransform) const override;
+	/** Gives the graphics card a box that holds all of the model's moves, see MoveBoxes.h. */
+	virtual void BuildComponentInstanceData(EShaderPlatform InShaderPlatform, FInstanceUpdateComponentDesc& OutData) override;
+	void ForgetBox() { BoxOf = nullptr; MovingReach = 0.; }
 #if WITH_EDITOR
 	virtual bool Modify(bool bAlwaysMarkDirty = true) override;
 #endif
 
 private:
+	/** The engine asks for the box whenever something in the pool moves, so the last answer is kept. */
+	FBoxSphereBounds MovingBox = FBoxSphereBounds(ForceInit);
+	TWeakObjectPtr<const UStaticMesh> BoxOf;
+	double MovingReach = 0.;
 	FBoxSphereBounds PooledBounds = FBoxSphereBounds(FVector(0.0, 0.0, -100000.0), FVector::ZeroVector, 0.0f);
 	bool bUsePooledBounds = false;
 	bool bTrackPrev = true;

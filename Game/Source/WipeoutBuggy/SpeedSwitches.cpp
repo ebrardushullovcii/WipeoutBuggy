@@ -32,6 +32,7 @@
 #include "InstancePool.h"
 #include "Leaves.h"
 #include "LightShapes.h"
+#include "MoveBoxes.h"
 #include "LooseThings.h"
 #include "MapActors.h"
 #include "MergedArt.h"
@@ -1203,6 +1204,10 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOpt("LightShapes", TEXT("OPT: Puffs, balls & beams with as many triangles as they need"),
 		{ { TEXT("Light shapes"), 1.f }, { TEXT("Unreal's own ball and tube, as before"), 0.f } },
 		[](float V) { FLightShapes::Set(V > 0.5f); });
+
+	AddOpt("MoveBoxes", TEXT("OPT: Moving models have a box that holds all of their moves"),
+		{ { TEXT("Box around every move"), 1.f }, { TEXT("Box at rest, as before (may vanish)"), 0.f } },
+		[](float V) { FMoveBoxes::Set(V > 0.5f); });
 
 	AddOpt("LightTornado", TEXT("OPT: Tornadoes from towers in one spinning piece"),
 		{ { TEXT("One spinning piece"), 1.f }, { TEXT("26 balls, as before"), 0.f } },
