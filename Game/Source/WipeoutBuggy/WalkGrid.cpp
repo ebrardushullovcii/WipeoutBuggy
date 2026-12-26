@@ -218,6 +218,18 @@ bool FWalkGrid::Load(FName Map, const FVector2f& InTank)
 	return true;
 }
 
+void FWalkGrid::SwapWith(FWalkGrid& Other)
+{
+	Swap(Fine, Other.Fine);
+	Swap(Solid, Other.Solid);
+	Swap(Stages, Other.Stages);
+	Swap(Now, Other.Now);
+	Swap(Tank, Other.Tank);
+	Swap(Farthest, Other.Farthest);
+	Swap(Ways, Other.Ways);
+	Swap(Work, Other.Work);
+}
+
 void FWalkGrid::Dry(int32 Stage)
 {
 	const TArray<uint16>& Far = Stages[Stage].Far;
