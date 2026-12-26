@@ -29,7 +29,7 @@ No Blender needed. On the PC, in `Game\Tools`:
 .\Import-Pieces.ps1 -Map Ski
 ```
 
-**See it:** F1 → Ski → "Start an avalanche", or all six. "The map's own models" switches between them and the plain shapes while you play.
+**See it:** F1 → Ski → "Start the nearest avalanche" or "Start all six avalanches". "The map's own models" switches between them and the plain shapes while you play.
 
 ## Change them
 

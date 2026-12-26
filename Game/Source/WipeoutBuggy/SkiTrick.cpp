@@ -68,7 +68,7 @@ public:
 	virtual void NewRound() override
 	{
 		for (FSlope& S : Slopes) { S.ReadyIn = 0; S.Front = -1.f; S.Hit.Reset(); }
-		Under.Reset(); Ride = FVector2f::ZeroVector; bHead = false; Stuck.Reset(); Groove.Reset(); Trail.Reset(); LooseThings.Reset();
+		Under.Reset(); Ride = FVector2f::ZeroVector; bHead = false; Stuck.Reset(); Groove.Reset(); Trail.Reset(); UnderBoss.Reset(); BossWas.Reset(); LooseThings.Reset();
 	}
 	virtual void NewWave(int32 Wave) override { WaveNow = Wave; }
 
@@ -221,10 +221,22 @@ public:
 		if (bHead) { FMapLine& L = Out.AddDefaulted_GetRef(); L.Color = SkiTrick::Carrot; L.Width = 10.f; L.Points = { Head - HeadVel * .5f, Head + HeadVel * .5f }; }
 	}
 
+	/** The shark rider swims under snow here. */
+	virtual bool Instead(FName Piece, const FTransform& At, FName Clip, float Time, int32 Id) override
+	{
+		static const TMap<FName, FName> Snowy = { { "SharkFin", "Snow_Fin" }, { "SandBulge", "Snow_Bulge" }, { "SandWake", "Snow_Wake" } };
+		const FName* Mine = Snowy.Find(Piece);
+		if (!Mine || !Shows(*Mine)) return false;
+		if (UnderBoss.Num() < 12) UnderBoss.Add({ *Mine, At, Clip, Time, Id });
+		return true;
+	}
+
 	virtual void Draw() override
 	{
 		using namespace SkiTrick;
 		const float T = (float)Now();
+		for (const FUnderBoss& U : UnderBoss) Art().Put(U.Piece, U.At, U.Clip, U.Time, &BossWas.FindOrAdd({ U.Id, U.Piece }));
+		UnderBoss.Reset();
 		const bool bModels = Shows("Avalanche_Front_A") && Shows("Slope_Crack");
 		if (bModels) DrawModels(T);
 		else for (const FSlope& S : Slopes)
@@ -538,6 +550,10 @@ private:
 	/** Who is buried until when, and who sticks where to the head. */
 	TMap<int32, double> Under;
 	TMap<int32, FVector> Stuck;
+	/** What the shark rider shows of herself and the snow, until the next picture. */
+	struct FUnderBoss { FName Piece; FTransform At; FName Clip; float Time; int32 Id; };
+	TArray<FUnderBoss> UnderBoss;
+	TMap<TPair<int32, FName>, FPropMemo> BossWas;
 	TArray<FVector2f> Groove;
 	/** The same places, as they lie on the snow. */
 	TArray<FTransform> Trail;
