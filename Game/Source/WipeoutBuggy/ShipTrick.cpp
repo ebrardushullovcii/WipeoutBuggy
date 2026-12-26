@@ -484,7 +484,7 @@ private:
 		bCube = false; bWet = true;
 		Round().Noise("IceBurst", OnGround(CubeAt), 1.4f, .7f);
 		Round().Fx()->Burst(OnGround(CubeAt, 300.f), 90, 2.4f, ShipTrick::Ice, ShipTrick::White, .3f);
-		if (bByCar && CanEarn()) FTankHats::Add("IceCubes");
+		if (bByCar && CanEarn() && (FTankHats::bAlways || !Home->EventByHand())) FTankHats::Add("IceCubes"); // one called from F1 wins no hat
 		// Only whoever cracks it gets what's inside.
 		if (bByCar && Home->Plan) Chests(CubeAt, Home->Plan->Chests, 1100.f);
 	}
