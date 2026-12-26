@@ -1,5 +1,6 @@
 #include "RoundScreens.h"
 #include "FlyerFacts.h"
+#include "NameSpelling.h"
 #include "PathLines.h"
 #include "SpeedSwitches.h"
 #include "ViewCull.h"
@@ -21,6 +22,7 @@
 #include "LootScreen.h"
 #include "MapActors.h"
 #include "MapGate.h"
+#include "TowerSize.h"
 #include "MaxAct.h"
 #include "Misc/PackageName.h"
 #include "Misc/ScopeExit.h"
@@ -56,7 +58,7 @@ namespace
 	{
 		// "StuntShow" reads as "Stunt show".
 		FString Out;
-		for (const TCHAR C : I.Paths[Path].ToString()) { if (Out.Len() && FChar::IsUpper(C)) { Out += TEXT(' '); Out += FChar::ToLower(C); } else Out += C; }
+		for (const TCHAR C : FSpelled::Of(I.Paths[Path])) { if (Out.Len() && FChar::IsUpper(C)) { Out += TEXT(' '); Out += FChar::ToLower(C); } else Out += C; }
 		return Out;
 	}
 	FName SpotId(const TCHAR* Kind, int32 N) { return FName(*FString::Printf(TEXT("%s%d"), Kind, N)); }
@@ -278,8 +280,8 @@ void SRoundScreens::BuildView(FVector& Focus, float& Distance, float& Yaw, FVect
 	Shift = FVector2f::ZeroVector;
 	if (Chosen.IsValid())
 	{
-		Focus = Chosen->GetActorLocation() + FVector(0, 0, 900.f);
-		Distance = 4200.f;
+		// From the tower's real size, so the camera is never inside a big one.
+		FTowerSize::Of(*Round, *Chosen).View(Focus, Distance);
 		Shift = FVector2f(bLeftSide ? .30f : -.30f, 0.f);
 		return;
 	}
@@ -1280,7 +1282,7 @@ void SRoundScreens::Banner(const FPainter& P) const
 			Q.Text(Low, At + FVector2f(96.f + CW + 26.f, 90.f + Kinds * 1.05f + Px2 * .05f), EFont::Sign, Px2);
 		}
 		else RoadLine(Q, At + FVector2f(96.f + CW + 26.f + (Measure(Theme, Font(EFont::Sign, Px)).X + (bOpens ? 60.f : 0.f)) * .5f, 90.f + Kinds * 1.05f - Px * .5f), Px, 40);
-		if (bBoth) Q.Text(Info->Theme, At + FVector2f(26.f, 118.f + Kinds), EFont::Sign, FMath::Min(26.f, 26.f * 508.f / FMath::Max(Measure(Info->Theme, Font(EFont::Sign, 26)).X, 1.f)), Mustard);
+		if (bBoth) Q.Text(Info->Theme, At + FVector2f(26.f, 118.f + Kinds), EFont::Sign, FMath::Min(26.f, 26.f * 480.f / FMath::Max(Measure(Info->Theme, Font(EFont::Sign, 26)).X, 1.f)), Mustard);
 		const float KW = Q.Key(KeyStart, At + FVector2f(26, 154 + More));
 		Q.Text(TEXT("Bring them on"), At + FVector2f(42 + KW, 157 + More), EFont::Bold, 30);
 		// The next boss is on the sign from the first wave on, so there is time to get ready.

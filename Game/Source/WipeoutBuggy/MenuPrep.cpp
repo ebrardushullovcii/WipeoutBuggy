@@ -90,7 +90,7 @@ namespace
 		FCarWords Out;
 		const FDataRow* R = FGameData::Get().Table("car_extras").Find(Car);
 		if (!R || R->Name("Trick").IsNone()) return Out;
-		for (const TCHAR C : R->Name("Trick").ToString()) { if (Out.Trick.Len() && FChar::IsUpper(C)) { Out.Trick += TEXT(' '); Out.Trick += FChar::ToLower(C); } else Out.Trick += C; }
+		for (const TCHAR C : R->Text("Trick")) { if (Out.Trick.Len() && FChar::IsUpper(C)) { Out.Trick += TEXT(' '); Out.Trick += FChar::ToLower(C); } else Out.Trick += C; }
 		Out.What = R->Text("TrickWhat"); Out.Ground = FNewCars::GroundText(Car); Out.Towers = R->Text("TowerWhat");
 		return Out;
 	}
@@ -882,7 +882,7 @@ void SMenuScreens::GaragePage(FPainter& P)
 		if (On(C.Name)) P.FocusRing(At, Size);
 		P.Plate(EPlate::Navy, At, Size);
 		P.Image(C.Icon, At + FVector2f(18, 14), { 78, 78 });
-		P.Text(C.Name.ToString(), At + FVector2f(106, 34), EFont::Sign, 30);
+		P.Text(FSpelled::Of(C.Name), At + FVector2f(106, 34), EFont::Sign, 30);
 		P.Text(FString::Printf(TEXT("%d/%d"), Level, UProfile::MostLevels), At + FVector2f(396, 32), EFont::Black, 32, Cream, EAlign::Right);
 		// The two lines keep their room, so the four signs stay the same size.
 		P.Wrapped(bFull ? FString(TEXT("Fully upgraded: ")) + C.Finished : TEXT("Next: ") + Small(O.What), At + FVector2f(28, 96), 368, EFont::Bold, 28, bFull ? Cream : Mustard, 1.1f);

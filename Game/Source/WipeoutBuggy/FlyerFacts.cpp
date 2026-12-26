@@ -123,7 +123,7 @@ namespace FlyerPage
 			const FTowerInfo* I = FGameData::Get().Tower(Tower);
 			const FFlyerFacts::FFact F = FFlyerFacts::Of(Tower);
 			const FString Says = F.Hits == FFlyerFacts::EHits::Always ? FString(TEXT("always")) : F.Hits == FFlyerFacts::EHits::Never || !I ? FString(TEXT("never")) : FString::Printf(TEXT("from %s, tier %d"), *I->Upgrades[F.Path][F.FromTier - 1].DisplayName, F.FromTier);
-			return FString::Printf(TEXT("%s: %s. %s"), I ? *I->DisplayName : *Tower.ToString(), *Says, *R.Text("How"));
+			return FString::Printf(TEXT("%s: %s. %s"), I ? *I->DisplayName : *FSpelled::Of(Tower), *Says, *R.Text("How"));
 		});
 	});
 }

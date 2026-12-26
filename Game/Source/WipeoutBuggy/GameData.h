@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "NameSpelling.h"
 
 /** One line of a CSV file, read by column name. */
 struct FDataRow
@@ -9,7 +10,8 @@ struct FDataRow
 	TArray<FString> Cells;
 
 	const FString& Text(FName Column) const;
-	FName Name(FName Column) const { return FName(*Text(Column)); }
+	/** Notes how the table spells it, so that FSpelled::Of() can show it that way. */
+	FName Name(FName Column) const { return FSpelled::Note(Text(Column)); }
 	float Num(FName Column) const { return FCString::Atof(*Text(Column)); }
 	int32 Int(FName Column) const { return FMath::RoundToInt(Num(Column)); }
 	bool Flag(FName Column) const { return Text(Column).Equals(TEXT("True"), ESearchCase::IgnoreCase); }
@@ -149,6 +151,8 @@ public:
 	float TowerBar(int32 UpgradesOwned) const;
 	const FWeaponLevelInfo& Weapon(FName Name, int32 Level) const;
 	const FDataTableFile& Table(FName Name) const;
+	/** Every table, for checks that go over all of the data. */
+	const TMap<FName, FDataTableFile>& Tables() const { return Files; }
 
 	/** The bosses are the ones that belong to this map. */
 	TArray<FWaveInfo> Waves(FName Mode, FName MapName = "Coast") const;

@@ -58,7 +58,7 @@ namespace UpgradeBook
 	static FString Spaced(FName Name)
 	{
 		FString Out;
-		for (const TCHAR C : Name.ToString()) { if (Out.Len() && FChar::IsUpper(C)) { Out += TEXT(' '); Out += FChar::ToLower(C); } else Out += C; }
+		for (const TCHAR C : FSpelled::Of(Name)) { if (Out.Len() && FChar::IsUpper(C)) { Out += TEXT(' '); Out += FChar::ToLower(C); } else Out += C; }
 		return Out;
 	}
 	static FString Dot(const FString& S) { return S.IsEmpty() || S.EndsWith(TEXT(".")) || S.EndsWith(TEXT("!")) ? S : S + TEXT("."); }
@@ -345,7 +345,7 @@ struct FUpgradeBook
 			Need(P, { In.X, Y }, Width, Tables.Weapon(N)->DisplayName, FString::Printf(TEXT("Weapon at level %d"), Most), HasWeapon(R->Name) ? Most : HasWeapon(N), Most, [&](FVector2f A) { P.Image(FLootScreen::Icon(N), A, { 74, 74 }); });
 			Y += 98;
 		}
-		const FString One = Tables.Effect(R->Effect) ? Tables.Effect(R->Effect)->DisplayName : R->Effect.ToString();
+		const FString One = Tables.Effect(R->Effect) ? Tables.Effect(R->Effect)->DisplayName : FSpelled::Of(R->Effect);
 		const FEffectInfo* Other = R->HasTwoKeys() ? Tables.Effect(R->Effect2) : nullptr;
 		Need(P, { In.X, Y }, Width, Other ? One + TEXT(" or ") + Other->DisplayName.ToLower() : One, R->EffectLevel > 1 ? FString::Printf(TEXT("Effect at level %d"), R->EffectLevel) : FString(TEXT("Effect, any level")), HasKey(*R), R->EffectLevel, [&](FVector2f A) { Key(P, *R, A, 74); });
 		Y += 98;
@@ -385,7 +385,7 @@ struct FUpgradeBook
 		for (const FName N : M->From)
 		{
 			const FTowerInfo* I = Data().Tower(N);
-			Need(P, { In.X, Y }, Width, I ? I->DisplayName : N.ToString(), TEXT("One path upgraded to 6"), FMath::Max(BestTier(N, 0), BestTier(N, 1)), 6, [&](FVector2f A) { P.Standing(TowerPicture(N), A, { 80, 74 }); });
+			Need(P, { In.X, Y }, Width, I ? I->DisplayName : FSpelled::Of(N), TEXT("One path upgraded to 6"), FMath::Max(BestTier(N, 0), BestTier(N, 1)), 6, [&](FVector2f A) { P.Standing(TowerPicture(N), A, { 80, 74 }); });
 			Y += 98;
 		}
 		const FString InEndless = Number(FMath::RoundToInt(Data().Rule("MergeXp"))), InRounds = Number(MergedTowers::RoundPrice());
@@ -593,7 +593,7 @@ struct FUpgradeBook
 			Tile(P, N, At, Size, EPlate::Navy);
 			const int32 Level = Menu.Me().Level(CarShown, N);
 			P.Image(TEXT("part-") + FLootScreen::Icon(N), At + FVector2f(20, 16), { 108, 108 });
-			P.Text(N.ToString(), At + FVector2f(148, 26), EFont::Sign, 30);
+			P.Text(FSpelled::Of(N), At + FVector2f(148, 26), EFont::Sign, 30);
 			P.Text(FString::Printf(TEXT("%d/%d"), Level, UProfile::MostLevels), At + FVector2f(PartW - 24, 24), EFont::Black, 32, Cream, EAlign::Right);
 			const float Bit = (PartW - 172.f) / UProfile::MostLevels;
 			for (int32 k = 0; k < UProfile::MostLevels; ++k) P.Fill(At + FVector2f(148 + k * Bit, 82), { Bit - 5, 24 }, k < Level ? Mustard : Ink, 4);
@@ -605,7 +605,7 @@ struct FUpgradeBook
 			const FName Part = Picked[Tab];
 			const FVector2f In = BigSign(P);
 			P.Image(TEXT("part-") + FLootScreen::Icon(Part), In - FVector2f(0, 6), { 92, 92 });
-			P.Text(Part.ToString(), In + FVector2f(112, 14), EFont::Sign, 42, Mustard);
+			P.Text(FSpelled::Of(Part), In + FVector2f(112, 14), EFont::Sign, 42, Mustard);
 			Menu.Bolt(P, In + FVector2f(Width - 42, 22), 42);
 			const int32 Has = Menu.Me().Level(CarShown, Part);
 			const float RowH = (Bottom - 34.f - In.Y - 104.f) / UProfile::MostLevels;

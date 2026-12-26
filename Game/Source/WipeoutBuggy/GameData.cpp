@@ -84,6 +84,8 @@ bool FGameData::Reload()
 	LoadedData = MoveTemp(Fresh);
 	FKeptNumbers::Changed();
 	UE_LOG(LogTemp, Display, TEXT("Game data: read from %s"), *From);
+	// A packaged game shows a name the way it was written first. This says which of the data's names that changes.
+	FSpelled::Report();
 	return true;
 }
 
@@ -153,7 +155,7 @@ bool FGameData::Load(const FString& From)
 			if (Lines[i].TrimStartAndEnd().IsEmpty()) continue;
 			FDataRow& R = T.Rows.AddDefaulted_GetRef();
 			R.Cells = Split(Lines[i]);
-			T.ByName.Add(FName(*R.Cells[0]), T.Rows.Num() - 1);
+			T.ByName.Add(FSpelled::Note(R.Cells[0]), T.Rows.Num() - 1);
 		}
 	}
 	// Rows point at their file's columns, which have settled now.

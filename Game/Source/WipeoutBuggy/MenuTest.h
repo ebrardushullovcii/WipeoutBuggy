@@ -79,6 +79,8 @@ private:
 	void FillNewcomer();
 	/** In MenuGate.cpp. */
 	void FillGate();
+	/** In MenuTowerWindow.cpp. */
+	void FillTowerWindow();
 	/** In MenuFinishTip.cpp. */
 	void FillFinishTip();
 	/** In MenuMergeOnce.cpp. */
