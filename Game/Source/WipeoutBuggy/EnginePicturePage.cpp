@@ -151,7 +151,7 @@ namespace EnginePicture
 				SetIntVar(TEXT("r.AllowOcclusionQueries"), ChoiceIdx == 0 ? 1 : 0);
 				SetIntVar(TEXT("r.InstanceCulling.OcclusionCull"), ChoiceIdx == 0 ? 0 : 1);
 				SetIntVar(TEXT("r.GTSyncType"), ChoiceIdx == 2 ? 1 : 0);
-			}).Starts(2).EveryCar(); // DefaultEngine.ini starts with it
+			}).EveryCar(); // starts as DefaultEngine.ini says
 
 		P.Switch(TEXT("Windows lets the game go first while it's in front"), "EngGameFirst",
 			[] { return FGameFirst::IsOn(); },
