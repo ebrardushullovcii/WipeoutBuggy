@@ -853,7 +853,7 @@ int32 AFinds::FoundWheel(const UObject* Where, int32 Number, bool bKeep)
 	Own(Where, "Car", WheelName(Number), bKeep);
 	const int32 Many = WheelsFound(Where);
 	WheelStep = FMath::Clamp(Many - 1, 0, 3);
-	if (Many == 4) Own(Where, "Car", "ShoppingCart", bKeep);
+	if (Many == 4) Own(Where, "Car", "ShoppingCart", false); // the save has it already if all four wheels are in the save, see UProfile::Unlock
 	return Many;
 }
 

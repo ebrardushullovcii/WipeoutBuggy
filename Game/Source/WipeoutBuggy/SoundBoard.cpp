@@ -281,6 +281,20 @@ USoundWave* USoundBoard::FileIfHere(const FSound& S, int32 Index)
 	return nullptr;
 }
 
+void USoundBoard::EndRunAudio()
+{
+	for (auto& Pair : All)
+	{
+		FSound& S = Pair.Value;
+		const FName N = Pair.Key;
+		if (S.Group != "Drivers" && N != "tide_rises" && N != "tide_falls" && N != "flood_rises" && N != "flood_slurps" && N != "jackpot" && N != "evolve") continue;
+		for (const TWeakObjectPtr<UAudioComponent>& C : S.Now) if (C.IsValid()) C->Stop();
+		S.Now.Reset();
+		S.Started = -100.0;
+	}
+	if (double* LastDriver = Groups.Find("Drivers")) *LastDriver = -100.0;
+}
+
 void USoundBoard::Fetch(FName Name)
 {
 	if (const FSound* S = Find(Name)) for (int32 i = 0; i < S->Files.Num(); ++i) FileIfHere(*S, i);

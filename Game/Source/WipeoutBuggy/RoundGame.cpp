@@ -190,6 +190,7 @@ void ARoundGame::TakeCar()
 
 void ARoundGame::Restart()
 {
+	if (Sounds) Sounds->EndRunAudio();
 	// First, because merged towers still look at their tables when they go.
 	for (ATowerActor* T : Towers) if (T) T->Destroy();
 	Towers.Reset();

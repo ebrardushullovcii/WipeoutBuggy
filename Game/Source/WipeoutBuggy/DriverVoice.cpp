@@ -58,7 +58,7 @@ bool UDriverVoice::Look(FSeen& S)
 		if (!Me || !Me->Car || !Race->GetSound()) return false;
 		S.Driver = Race->GetDriver(); S.Board = Race->GetSound(); S.Car = &Me->Car->GetState(); S.Gravity = Pull(*Me->Car); S.Health = Me->Health;
 		S.bDriving = Race->GetPhase() == ERacePhase::Race && !Me->bFinished && Me->Fall <= 0.f && Me->Down <= 0.f;
-		if (RunWas != Race->GetRuns()) { RunWas = Race->GetRuns(); bOverWas = false; HealthWas = S.Health; SinceStart = 0.f; if (Race->GetPhase() == ERacePhase::Count) Soon(EDriverLine::Start, 0.1f, 2.f); }
+		if (RunWas != Race->GetRuns()) { RunWas = Race->GetRuns(); bOverWas = false; ResetRun(S.Health); if (Race->GetPhase() == ERacePhase::Count) Soon(EDriverLine::Start, 0.1f, 2.f); }
 		const bool bOver = Race->GetPhase() == ERacePhase::Done;
 		// The crowd and the fanfare first. Only the winner has won, like the music sees it.
 		if (bOver && !bOverWas) { const bool bWon = Me->bFinished && Me->Place == 1; Soon(bWon ? EDriverLine::Win : EDriverLine::Lose, 1.5f, 5.f); }
@@ -69,7 +69,7 @@ bool UDriverVoice::Look(FSeen& S)
 	if (!Round || !Round->Car() || !Round->GetSounds() || Round->Mood >= 2) return false;
 	S.Driver = Round->DriverName(); S.Board = Round->GetSounds(); S.Car = &Round->Car()->GetState(); S.Gravity = Pull(*Round->Car()); S.Health = Round->CarHealth();
 	S.bDriving = !Round->IsOver() && !Round->IsBuilding() && !Round->IsPaused();
-	if (BeganWas != Round->News.Began) { BeganWas = Round->News.Began; bOverWas = Round->IsOver(); HealthWas = S.Health; SinceStart = 0.f; Soon(EDriverLine::Start, 0.6f, 3.f); }
+	if (BeganWas != Round->News.Began) { BeganWas = Round->News.Began; bOverWas = Round->IsOver(); ResetRun(S.Health); Soon(EDriverLine::Start, 0.6f, 3.f); }
 	// A bar of the winning tune, or music_lose, which itself starts 1.8 seconds late, and a moment more. The dam has an ending of its own.
 	if (Round->IsOver() && !bOverWas && !USoundBoard::bOwnEnd) { if (Round->GetPhase() == ERoundPhase::Won) Soon(EDriverLine::Win, 1.5f, 5.f); else Soon(EDriverLine::Lose, 3.3f, 5.f); }
 	bOverWas = Round->IsOver();

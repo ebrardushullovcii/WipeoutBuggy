@@ -778,7 +778,7 @@ void ARaceDirector::CheerFind(const FVector& At, bool bLast)
 	bFoundCart = true;
 	// After the last wheel's own sound, as in a round.
 	FTimerHandle T;
-	GetWorldTimerManager().SetTimer(T, FTimerDelegate::CreateWeakLambda(this, [this] { if (Sound) Sound->Say("unlock_new"); }), 1.2f, false);
+	GetWorldTimerManager().SetTimer(T, FTimerDelegate::CreateWeakLambda(this, [this, PickedIn = Runs] { if (Runs == PickedIn && Sound) Sound->Say("unlock_new"); }), 1.2f, false);
 }
 
 // ---------------------------------------------------------------- hits

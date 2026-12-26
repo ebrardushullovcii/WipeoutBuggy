@@ -454,6 +454,25 @@ namespace
 		}
 	}
 
+	/** The fourth wheel and the cart come with one save, and a save that lost the cart in between gets it back. */
+	static void TestProfileFourWheelsGiveTheCart(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("prof_cart");
+		{
+			UProfile* P = NewProfile(Repo, Dir);
+			P->Unlock("Car", "CartWheel_01"); P->Unlock("Car", "CartWheel_02"); P->Unlock("Car", "CartWheel_03");
+			Expect(!P->Owns("Car", "ShoppingCart"), "three wheels are no cart yet");
+			P->Unlock("Car", "CartWheel_04");
+			Expect(P->Owns("Car", "ShoppingCart"), "the fourth wheel brings the cart");
+		}
+		std::string Text = ReadRaw(Dir + "/Profile.json");
+		const std::string Cart = "ShoppingCart", Wheel = "CartWheel_04";
+		Expect(Text.find(Cart) != std::string::npos, "the cart is in the save of the fourth wheel");
+		for (size_t At = Text.find(Cart); At != std::string::npos; At = Text.find(Cart)) Text.replace(At, Cart.size(), Wheel);
+		WriteRaw(Dir + "/Profile.json", Text);
+		Expect(NewProfile(Repo, Dir)->Owns("Car", "ShoppingCart"), "a save with four wheels and no cart gets the cart");
+	}
+
 	static void TestProfileInterruptedMoveKeepsLatest(const std::string& Repo)
 	{
 		const std::string Dir = TempDir("prof_int_move");
@@ -2421,6 +2440,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps)
 		{ "safefile_full_disk", false, TestSafeFileFullDisk },
 		{ "safefile_stale_new_and_previous_preserved", false, TestSafeFileStaleNewAndPreviousPreserved },
 		{ "profile_roundtrip_and_backup", false, TestProfileRoundtripAndBackup },
+		{ "profile_four_wheels_give_the_cart", false, TestProfileFourWheelsGiveTheCart },
 		{ "profile_interrupted_move_keeps_latest", false, TestProfileInterruptedMoveKeepsLatest },
 		{ "profile_wrong_and_huge_values", false, TestProfileWrongAndHugeValues },
 		{ "profile_negative_and_inf_points", false, TestProfileNegativeAndInfPoints },

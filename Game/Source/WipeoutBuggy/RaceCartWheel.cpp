@@ -70,7 +70,7 @@ void ARaceCartWheel::Tick(float Dt)
 	Clock += Dt; Going += Dt;
 	if (bGoThere && Clock > 1.f) { bGoThere = false; GoThere(); }
 	const FRacer* Me = Race->GetPlayer();
-	if (Number && Me && Me->Car && Me->Fall <= 0.f && !IsFound())
+	if (Number && Race->GetPhase() == ERacePhase::Race && Me && Me->Car && !Me->bFinished && Me->Down <= 0.f && Me->Fall <= 0.f && !IsFound())
 	{
 		// As in a round: measured from the car's sides, not from its middle.
 		const FVector C = Me->Car->GetActorLocation(), L = FRotator(0, Me->Car->GetActorRotation().Yaw, 0).UnrotateVector(At - C);
