@@ -1088,7 +1088,7 @@ void AMenuTest::Fill()
 		const auto Loot = [this] { return Round->Loot(); };
 		Stops = {
 			{ TEXT("start"), 3.f, [this] { Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
-			{ TEXT("open"), 2.2f, [this, Loot] { Round->bEndlessHealth = true; Round->SkipTo(6); Round->StartWave(); FLoadout& L = Round->Arms()->Load; L.Give("SharkPack", 4); L.Give("TornadoDrift", 2); L.Give("MoreAtOnce", 1); Round->Arms()->Refresh(); Loot()->Open(); }, [this, Loot] { return Round->IsPicking() && Loot()->CanRoll() && Loot()->CanThrow(0); } },
+			{ TEXT("open"), 2.2f, [this, Loot] { Round->bEndlessHealth = true; Round->SkipTo(3); Round->StartWave(); FLoadout& L = Round->Arms()->Load; L.Give("SharkPack", 4); L.Give("TornadoDrift", 2); L.Give("MoreAtOnce", 1); Round->Arms()->Refresh(); Loot()->Open(); }, [this, Loot] { return Round->IsPicking() && Loot()->CanRoll() && Loot()->CanThrow(0); } },
 			{ TEXT("rolling"), .25f, [this, Was, Names] { *Was = Names(); Press(EKeys::R); }, Changed },
 			{ TEXT("rolled"), 1.8f, nullptr, [Loot] { return Loot()->RollsLeft() == 0 && Loot()->Offers().Num() == 3; } },
 			{ TEXT("rolled_twice"), .6f, [this, Was, Names] { *Was = Names(); Press(EKeys::R); }, [Changed] { return !Changed(); }, false },
@@ -1100,7 +1100,7 @@ void AMenuTest::Fill()
 			{ TEXT("taken"), 1.8f, Keys({ EKeys::Two }), [this] { return !Round->IsPicking() && !GetWorld()->IsPaused(); }, false },
 			{ TEXT("next_chest"), 2.2f, [Loot] { Loot()->Open(true); }, [Loot] { return !Loot()->CanRoll() && !Loot()->CanThrow(0); } },
 			{ TEXT("next_taken"), 1.8f, Click("Loot2"), [this] { return !Round->IsPicking(); }, false },
-			{ TEXT("next_wave"), 2.2f, [this, Loot] { Round->SkipTo(8); Round->StartWave(); Loot()->Open(); }, [Loot] { return Loot()->RollsLeft() == 1 && Loot()->ThrowsLeft() == 0; }, false },
+			{ TEXT("next_wave"), 2.2f, [this, Loot] { Round->SkipTo(5); Round->StartWave(); Loot()->Open(); }, [this, Loot] { UE_LOG(LogTemp, Display, TEXT("MENU: wave %d, %d new rolls left, %d to throw out"), Round->Wave(), Loot()->RollsLeft(), Loot()->ThrowsLeft()); return Loot()->RollsLeft() == 1 && Loot()->ThrowsLeft() == 0; }, false },
 			// The same with a gamepad. F1 gives the one for the round back.
 			{ TEXT("pad"), .6f, [this, Loot] { Loot()->GiveBack(); Press(EKeys::Gamepad_DPad_Right); }, [Loot] { return Loot()->CanThrow(0); } },
 			{ TEXT("pad_rolled"), 2.f, [this, Was, Names] { *Was = Names(); Press(EKeys::Gamepad_FaceButton_Left); }, [Loot, Changed] { return Loot()->RollsLeft() == 0 && Changed(); } },

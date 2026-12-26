@@ -172,7 +172,7 @@ void FCardSigns::Paint(const FPainter& P, const FLoadout& Load, const FOffer& O,
 		P.Fill(A, { Cell, High }, Hex(0x0E1B28, .82f), 10);
 		FString First, Second;
 		Words(All[i], First, Second);
-		const float Text = FMath::Max(Measure(First, Font(EFont::ExtraBold, Px)).X, Measure(Second, Font(EFont::ExtraBold, Px)).X), Room = Cell - PictureWide - 10.f, Fits = FMath::Min(1.f, Room / FMath::Max(Text, 1.f));
+		const float Text = FMath::Max(Measure(First, Font(EFont::ExtraBold, Px)).X, Measure(Second, Font(EFont::ExtraBold, Px)).X), Room = Cell - PictureWide - 16.f, Fits = FMath::Min(1.f, Room / FMath::Max(Text, 1.f));
 		// Picture and words sit in the middle together, so two wide signs look as tidy as three.
 		const float X = A.X + (Cell - PictureWide - Text * Fits) * .5f;
 		const bool bNo = All[i] == ESays::NoFlyers || All[i] == ESays::FewFlyers;

@@ -187,6 +187,8 @@ void FLootScreen::Slots(const FPainter& P, const ARoundGame& Round, float InW, f
 
 // ---------------------------------------------------------------- one sign
 
+namespace { void Ropes(const FPainter& P) { P.Rope(70, 10); P.Rope(CardW - 88, 10); } }
+
 void FLootScreen::Card(const FPainter& P, const ARoundGame& Round, const FOffer& O, int32 Number, bool bFocus, bool bIcon) const
 {
 	const FLoadout& Load = Round.Arms()->Load;
@@ -194,7 +196,6 @@ void FLootScreen::Card(const FPainter& P, const ARoundGame& Round, const FOffer&
 	const FEffectInfo* E1 = O.bEffect ? Load.Effect(O.Name) : nullptr;
 	const float High = CardHigh();
 	const FVector2f Size(CardW, High);
-	P.Rope(70, 10); P.Rope(CardW - 88, 10);
 	if (bFocus) P.FocusRing({ 0, 0 }, Size, 18, bThrowing ? Red : Mustard);
 	P.Plate(O.bEffect ? EPlate::Teal : EPlate::Red, { 0, 0 }, Size);
 	P.Text(O.bEffect ? TEXT("EFFECT") : TEXT("WEAPON"), { 26, 24 }, EFont::ExtraBold, 25);
@@ -228,18 +229,23 @@ void FLootScreen::Card(const FPainter& P, const ARoundGame& Round, const FOffer&
 	const FString From = FString::Printf(TEXT("Level %d"), O.From), To = FString::FromInt(O.To), Slot = O.From ? FString() : O.To > 1 ? FString::Printf(TEXT("Starts at level %d"), O.To) : FString(TEXT("Fills an empty slot"));
 	const float Left = O.From ? Bold(From) + 50.f + Bold(To) : bChange && O.To == 1 ? 0.f : Bold(Slot), Right = bChange ? Bold(What) + 10.f + Measure(By, Font(EFont::Black, 28)).X : 0.f, Bar = Left > 0.f && Right > 0.f ? 28.f : 0.f;
 	const float Wide = Left + Bar + Right + 36.f, ChipY = 208.f + FMath::Max(Th, 68.f) + 10.f;
-	float X = CardW * .5f - Wide * .5f;
-	P.Fill({ X, ChipY }, { Wide, 50 }, Ink, 10);
-	X += 18.f;
-	if (O.From)
+	if (!bThrowing) // then something bigger hangs here
 	{
-		P.Text(From, { X, ChipY + 7 }, EFont::ExtraBold, 28); X += Bold(From) + 12.f;
-		P.Line(TArray<FVector2f>{ { X, ChipY + 26 }, { X + 24, ChipY + 26 } }, Cream, 3.f); P.Line(TArray<FVector2f>{ { X + 16, ChipY + 18 }, { X + 25, ChipY + 26 }, { X + 16, ChipY + 34 } }, Cream, 3.f); X += 38.f;
-		P.Text(To, { X, ChipY + 7 }, EFont::ExtraBold, 28); X += Bold(To);
+		// The longest ones get a little smaller, so they stay on the card.
+		const FPainter Q = P.Group({ CardW * .5f - Wide * .5f, ChipY }, { Wide, 50 }, FMath::Min(1.f, (CardW - 36.f) / Wide));
+		float X = 18.f;
+		Q.Fill({ 0, 0 }, { Wide, 50 }, Ink, 10);
+		if (O.From)
+		{
+			Q.Text(From, { X, 7 }, EFont::ExtraBold, 28); X += Bold(From) + 12.f;
+			Q.Line(TArray<FVector2f>{ { X, 26 }, { X + 24, 26 } }, Cream, 3.f); Q.Line(TArray<FVector2f>{ { X + 16, 18 }, { X + 25, 26 }, { X + 16, 34 } }, Cream, 3.f); X += 38.f;
+			Q.Text(To, { X, 7 }, EFont::ExtraBold, 28); X += Bold(To);
+		}
+		else if (Left > 0.f) { Q.Text(Slot, { X, 7 }, EFont::ExtraBold, 28); X += Left; }
+		if (Bar > 0.f) { Q.Fill({ X + 12, 12 }, { 4, 26 }, Hex(0xFBF0D0, .35f)); X += Bar; }
+		if (bChange) { Q.Text(What, { X, 7 }, EFont::ExtraBold, 28); Q.Text(By, { X + Bold(What) + 10.f, 7 }, EFont::Black, 28, Mustard); }
+		P.Layer = Q.Layer;
 	}
-	else if (Left > 0.f) { P.Text(Slot, { X, ChipY + 7 }, EFont::ExtraBold, 28); X += Left; }
-	if (Bar > 0.f) { P.Fill({ X + 12, ChipY + 12 }, { 4, 26 }, Hex(0xFBF0D0, .35f)); X += Bar; }
-	if (bChange) { P.Text(What, { X, ChipY + 7 }, EFont::ExtraBold, 28); P.Text(By, { X + Bold(What) + 10.f, ChipY + 7 }, EFont::Black, 28, Mustard); }
 
 	// How it works, in small signs that hang at the same height on every card
 	if (FCardSigns::bShow) FCardSigns::Paint(P, Load, O, { 18, High - 20 - 158 - 10 - FCardSigns::High }, CardW - 36);
@@ -346,7 +352,7 @@ void FLootScreen::Buttons(const FPainter& P, ARoundGame& Round, FSpots& Spots, b
 		}
 	}
 	// Side by side left of the chest, or one over the other when the window is too narrow for that.
-	constexpr float Wide = 330.f, Gap = 16.f;
+	constexpr float Wide = 344.f, Gap = 14.f;
 	const bool bRow = 30.f + 2 * Wide + Gap < W * .5f - 215.f;
 	const float High = bRow ? 92.f : 78.f, Low = H - 30.f;
 	float Top = Low;
@@ -360,7 +366,7 @@ void FLootScreen::Buttons(const FPainter& P, ARoundGame& Round, FSpots& Spots, b
 		P.Plate(!B.bOn ? EPlate::Off : bThrowing ? EPlate::Navy : EPlate::Teal, At, Size);
 		const FPainter Q = B.bOn ? P : P.Faded(.6f);
 		const FKeyName K{ B.Key, B.Pad };
-		const float KW = FPainter::KeyWidth(K, P.bPad), X = At.X + 22.f + KW + 16.f, Room = At.X + Wide - 18.f - X;
+		const float KW = FPainter::KeyWidth(K, P.bPad), X = At.X + 22.f + KW + 16.f, Room = At.X + Wide - 32.f - X;
 		Q.Layer = P.Layer;
 		Q.Key(K, { At.X + 22.f, At.Y + High * .5f - 21.f });
 		const auto Fits = [Room](const FString& S, EFont Face, float Px) { return Px * FMath::Min(1.f, Room / FMath::Max(Measure(S, Font(Face, Px)).X, 1.f)); };
@@ -451,9 +457,6 @@ void FLootScreen::Paint(FPainter& P, ARoundGame& Round, FSpots& Spots, float InW
 		if (Best == 2) Round.Noise2D("LootEpic"); else if (Best == 1) Round.Noise2D("LootRare");
 	}
 	const TCHAR* Head = bThrowing ? TEXT("THROW WHICH ONE OUT?") : Caught ? Caught : Loot->IsGold() ? TEXT("WHAT A JUMP! PICK ONE!") : TEXT("PICK ONE!");
-	const float HeadW = Measure(Head, Font(EFont::Sign, 50)).X + 108.f;
-	S.Plate(EPlate::Navy, { W * .5f - HeadW * .5f, -26.f - 120.f * (1.f - In) }, { HeadW, 122 });
-	S.Text(Head, { W * .5f, 12.f - 120.f * (1.f - In) }, EFont::Sign, 50, Mustard, EAlign::Center);
 
 	const int32 N = Offers.Num();
 	const float Small = Fit(N), High = CardHigh(), CW = CardW * Small, CG = CardGap * Small;
@@ -470,9 +473,12 @@ void FLootScreen::Paint(FPainter& P, ARoundGame& Round, FSpots& Spots, float InW
 		else At.Y += 1000.f * U * U;
 		FPainter C = P.Group(At, { CardW, High }, OldFit * (G.bThrown ? 1.f - .45f * U : 1.f), G.bThrown ? Way * 300.f * U : (G.Place - 1) * 26.f * U, G.bThrown ? FVector2f(.5f, .5f) : FVector2f(0.f, 0.f));
 		C.Layer = Last;
+		Ropes(C);
 		Card(C, Round, G.Offer, G.Place + 1, false, true);
 		Last = C.Layer;
 	}
+	struct FHung { int32 i; FPainter C; bool bFocus; };
+	TArray<FHung, TInlineAllocator<3>> Hung;
 	const bool bReady = T > ReadyAt - .25f && Now - NewestSince > NewestReady - .25f;
 	for (int32 i = 0; i < N; ++i)
 	{
@@ -507,9 +513,20 @@ void FLootScreen::Paint(FPainter& P, ARoundGame& Round, FSpots& Spots, float InW
 		}
 		// A small card shrinks towards its own corner first, so it still hangs from the same height.
 		FPainter C = P.Group(At, { CW, High * Small }, Size, Turn, { .5f, .2f }).Group({ 0, 0 }, { CardW, High }, Small, 0.f, { 0.f, 0.f }).Faded(Fade);
-		C.Layer = Last;
-		Card(C, Round, Offers[i], i + 1, bFocus, !(Step == EStep::Chosen && i == Chosen));
-		Last = C.Layer;
+		Hung.Add({ i, C, bFocus });
+	}
+	// The ropes go behind the header, however wide it is, and the cards hang in front of it.
+	for (const FHung& One : Hung) { One.C.Layer = Last; Ropes(One.C); Last = One.C.Layer; }
+	S.Layer = FMath::Max(Last, S.Layer);
+	const float HeadW = Measure(Head, Font(EFont::Sign, 50)).X + 108.f;
+	S.Plate(EPlate::Navy, { W * .5f - HeadW * .5f, -26.f - 120.f * (1.f - In) }, { HeadW, 122 });
+	S.Text(Head, { W * .5f, 12.f - 120.f * (1.f - In) }, EFont::Sign, 50, Mustard, EAlign::Center);
+	Last = S.Layer;
+	for (const FHung& One : Hung)
+	{
+		One.C.Layer = Last;
+		Card(One.C, Round, Offers[One.i], One.i + 1, One.bFocus, !(Step == EStep::Chosen && One.i == Chosen));
+		Last = One.C.Layer;
 	}
 	P.Layer = FMath::Max(Last, S.Layer);
 	if (Step == EStep::Chosen && !bTaken && Offers.IsValidIndex(Chosen)) Hot = &Offers[Chosen];

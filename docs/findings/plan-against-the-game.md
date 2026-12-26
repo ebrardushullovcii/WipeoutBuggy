@@ -10,6 +10,8 @@ Reviewed on 26 December against github/next at cbcd4ac3. The installed package i
 
 ### 1. Chests give no second choice and omit the decision aids — code
 
+**Built later on 26 December:** one new roll per wave, one thing thrown out per round, the signs on every card, and the merge text with the real time. What follows is how it was before.
+
 - **Decided** in docs/decisions.md:149–150. The three specific hints and excluding one thing for the rest of the round are in docs/game-plan.md:120–123. The instant pause and normal choice do work.
 - LootField.cpp:254–316 generates the cards once and applies the choice. Loadout.cpp:206–268 rebuilds its pool from level, slot and merge eligibility. Removing a row at 252 just prevents duplicates in that deal. LootScreen.cpp:312–357,542–575 registers and accepts a card or a merge answer. Escape cannot leave. There is no reroll action, wave allowance or player exclusion set. A player with bad offers has to spend the chest on one of them. Extend the deal, input, UI and saved round state.
 - LootScreen.cpp:189–291 shows type, rarity, name, description, one change, evolution and recipe information. It lacks the automatic versus player-triggered, strong now versus grows, and hits-flyers hints. Weapon trigger and flyer data exist in weapons.csv and Loadout.cpp:15. The kite symbols implemented for towers do not appear on these cards. Eight effects have a second stat, while the numeric chip at LootScreen.cpp:41–55 reports only the first. The description can still mention both.
