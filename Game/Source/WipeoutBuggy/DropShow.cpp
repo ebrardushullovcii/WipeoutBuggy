@@ -147,7 +147,7 @@ void ADropShow::NewRound()
 	for (UStaticMeshComponent* C : Solids) Place(C, FTransform::Identity, false);
 	Bumped.Reset(); Wet.Reset();
 	RowTime = 0.; Pace = 0.f; LookAt = 0;
-	bTossing = bGave = bWasOnRamp = false;
+	bGave = bWasOnRamp = false;
 	JumpRest = SplashRest = KnockRest = WobbleRest = 0.;
 	Wobble = -1.f; SeenHit = Round->News.TankHit;
 	bBlooms = false;
@@ -158,6 +158,7 @@ void ADropShow::Turned(bool bNowUp)
 	if (!Wish.bOn) return;
 	if (bNowUp)
 	{
+		ChestsAshore(true);
 		for (int32 i = 0; i < Many; ++i) { Fleet[i] = FBoat(); Fleet[i].Way = First[i]; }
 		Bumped.Reset(); Wet.Reset();
 		RowTime = 0.; Pace = 0.f; bGave = false; bBlooms = false;
@@ -166,18 +167,23 @@ void ADropShow::Turned(bool bNowUp)
 		return;
 	}
 	UE_LOG(LogTemp, Display, TEXT("The Drop: %d surfers splashed, boats knocked over %d, %d chests caught"), Wet.Num(), Knocked, Caught);
-	ChestsAshore();
-	bBlooms = true;
+	ChestsAshore(false);
+	bGave = false; bBlooms = true;
 	for (FBoat& B : Fleet) if (B.Thrown < 0.f && (!B.bAshore || B.Move.IsNone())) { B.Move = "Rower_Cheer"; B.MoveTime = 0.f; }
 }
 
 /** The eight boats of the show are there instead of the map's own. */
 bool ADropShow::Afloat() const { return bUp ? T >= Wakes - .6f : T < DryAt; }
 
+/** They come up out of the water and go down with it again, so nobody sees the others leave. */
+float ADropShow::BoatSize() const { return bUp ? Smooth((T - Wakes + .6f) / .5f) : 1.f - Smooth((T - DryAt + .5f) / .5f); }
+
 void ADropShow::Show(float Dt)
 {
 	const bool bBoats = Wish.bOn && Afloat() && Points.Num() > 2;
-	if (!bUp && (bGave || (!bBoats && bTossing))) ChestsAshore();
+	if (bShadows != Wish.bShadows) { bShadows = Wish.bShadows; Art.SetShadows(bShadows); }
+	// Whatever is still on board when the boats are gone. Also after a round that was kept in the middle of it.
+	if (!Wish.bOn || (!bUp && !bBoats)) ChestsAshore(true);
 	Hide(bBoats);
 	Bloom(Wish.bOn && Wish.bBloom && bBlooms && (bUp || T > Hiccup));
 	Drop(Dt);
@@ -185,11 +191,11 @@ void ADropShow::Show(float Dt)
 	if (!Wish.bOn)
 	{
 		for (UStaticMeshComponent* C : Solids) Place(C, FTransform::Identity, false);
-		if (bGave || bTossing) ChestsAshore();
 		return;
 	}
 	Springs();
 	Slurp();
+	// As soon as the wave begins: the first one would fall long before the boats are up.
 	if (bUp && Round->GetPhase() == ERoundPhase::Fighting && !bGave) GiveChests();
 	if (bBoats) Boats(Dt);
 	else for (UStaticMeshComponent* C : Solids) Place(C, FTransform::Identity, false);
@@ -343,8 +349,7 @@ void ADropShow::Boats(float Dt)
 			if (B.MoveTime < Long || (!bUp && B.Move == "Rower_Cheer")) { Clip = B.Move; Time = B.MoveTime; }
 			else B.Move = NAME_None;
 		}
-		// The boats come up out of the water and go down with it again, so nobody sees the others leave.
-		const float Size = bUp ? Smooth((T - Wakes + .6f) / .5f) : 1.f - Smooth((T - DryAt + .5f) / .5f);
+		const float Size = BoatSize();
 		if (Size <= .02f) continue;
 		FTransform At = B.At;
 		At.SetScale3D(FVector(Size));
@@ -410,9 +415,11 @@ void ADropShow::Knock(int32 Which)
 		++Hit; ++Knocked;
 		// In the air for .8 s, and then they slide until the ground has stopped them. Together that's as far as it says.
 		const float Fast = 1500.f * (FMath::Sqrt(.64f + FMath::Max(Wish.Throws, 0.f) * 100.f / 750.f) - .8f);
-		FDamageFrom BoatHit{ INDEX_NONE, "Regatta" };
-		BoatHit.bEnvironment = true;
-		Crowd().Hurt(*S, S->MaxHealth * Wish.Hurts, BoatHit);
+		FDamageFrom By{ INDEX_NONE, "Regatta" };
+		By.bEnvironment = true;
+		S->Kick = FVector(Out.X * Fast + Way.X * 200., Out.Y * Fast + Way.Y * 200., 600.); // for whoever this beats
+		Crowd().Hurt(*S, S->MaxHealth * Wish.Hurts, By);
+		S->Kick = FVector::ZeroVector;
 		if (!S->bDead)
 		{
 			Crowd().KnockDown(*S, FVector(Out.X * Fast + Way.X * 200., Out.Y * Fast + Way.Y * 200., 600.));
@@ -471,7 +478,7 @@ void ADropShow::MeetCar(int32 Which, float Dt)
 	const FVector L = B.At.InverseTransformPositionNoScale(C);
 	const float Side = FMath::Max(float(FMath::Abs(L.Y)) - BoatWide, 0.f), Ahead = FMath::Max(float(FMath::Abs(L.X)) - BoatLong, 0.f);
 	const float Reach = Car->Model().Box.X * Car->GetSize() * .7f;
-	if (bUp && T >= Starts - .1f && B.bChest && B.Thrown < 0.f && !Round->IsOver() && FMath::Sqrt(Side * Side + Ahead * Ahead) < Wish.CatchFrom * 100.f + Reach && FMath::Abs(L.Z) < 900.)
+	if (bUp && T >= Starts && B.bChest && B.Thrown < 0.f && !Round->IsOver() && FMath::Sqrt(Side * Side + Ahead * Ahead) < Wish.CatchFrom * 100.f + Reach && FMath::Abs(L.Z) < 900.)
 	{
 		B.Thrown = 0.f; B.From = B.At.TransformPositionNoScale(ChestAt);
 		B.Move = "Rower_Toss"; B.MoveTime = 0.f;
@@ -535,16 +542,15 @@ void ADropShow::GiveChests()
 	Loot->Seen += N;
 }
 
-/** Whoever the player didn't catch waits at the start arch. */
-void ADropShow::ChestsAshore()
+/** What the player didn't catch waits at the start arch. One that is already flying still arrives, unless it's all of them. */
+void ADropShow::ChestsAshore(bool bAll)
 {
-	bTossing = bGave = false;
 	ALootField* Loot = Round ? Round->Loot() : nullptr;
-	const FVector2f At = River(First[0]);
 	for (FBoat& B : Fleet)
 	{
-		if (Wish.bOn && Afloat() && B.Thrown >= 0.f && !Round->IsOver()) { bTossing = true; continue; }
-		if (B.bChest && Loot) { Loot->Drop(FVector(At.X, At.Y, Floor(FVector(At.X, At.Y, 0.))), false); --Loot->Seen; }
+		if (!B.bChest || (!bAll && B.Thrown >= 0.f)) continue;
+		const FVector2f At = River(First[0]);
+		if (Loot) { Loot->Drop(FVector(At.X, At.Y, Floor(FVector(At.X, At.Y, 0.))), false); --Loot->Seen; }
 		B.bChest = false; B.Thrown = -1.f;
 	}
 }
@@ -552,11 +558,12 @@ void ADropShow::ChestsAshore()
 /** They look like every other chest, because they are drawn with the round's own props. */
 void ADropShow::DrawBorrowed(FPropArt& Props)
 {
-	if (!Wish.bOn || !Car || !Afloat() || (bUp && T < Starts - .1f)) return;
+	const float Size = BoatSize();
+	if (!Wish.bOn || !Car || !Afloat() || Size <= .02f) return;
 	for (FBoat& B : Fleet)
 	{
 		if (!B.bChest) continue;
-		FTransform At(FRotator(0, B.At.Rotator().Yaw + 90., 0).Quaternion(), B.At.TransformPositionNoScale(ChestAt), FVector(1.15));
+		FTransform At(FRotator(0, B.At.Rotator().Yaw + 90., 0).Quaternion(), B.At.TransformPositionNoScale(ChestAt * Size), FVector(1.15 * Size));
 		if (B.Thrown >= Tossed)
 		{
 			const float A = FMath::Clamp((B.Thrown - Tossed) / (CatchAt - Tossed), 0.f, 1.f);
@@ -580,7 +587,7 @@ void ADropShow::Keep(FJsonObject& Into) const
 {
 	int32 N = 0;
 	for (const FBoat& B : Fleet) N += B.bChest;
-	if (bGave || N) Into.SetBoolField(TEXT("gave"), true);
+	if (bGave) Into.SetBoolField(TEXT("gave"), true);
 	if (N) Into.SetNumberField(TEXT("chests"), N);
 	if (bBlooms) Into.SetBoolField(TEXT("blooms"), true);
 }
@@ -613,6 +620,7 @@ void ADropShow::TryChest()
 
 FString ADropShow::Told() const
 {
+	if (!bHasArt) return TEXT("Stays away, its models are missing");
 	if (!Water || !Round) return TEXT("-");
 	int32 N = 0;
 	for (const FBoat& B : Fleet) N += B.bChest;
@@ -653,6 +661,7 @@ static FTunePageMaker DropPage(TEXT("The Drop show"), 38, [](FTunePage& P, UTune
 	Num(TEXT("Height of the wave behind a boat"), TEXT("x"), "DropWaveHigh", .1, 0, 3, 1, &W::WaveHigh);
 	Num(TEXT("Size of the drop on the tap"), TEXT("x"), "DropSize", .1, .3, 3, 1, &W::DropSize);
 	Flag(TEXT("The marigolds bloom afterwards"), "DropBloom", &W::bBloom);
+	Flag(TEXT("The boats cast shadows"), "DropShadows", &W::bShadows);
 	P.Action(TEXT("Next move of the closest rower"), Do([](ADropShow& S) { S.TryMove(); }));
 	P.Action(TEXT("One more chest on a boat"), Do([](ADropShow& S) { S.TryChest(); }));
 	P.Choice(TEXT("The signs"), NAME_None, [] { return TArray<FString>{ TEXT("As the round says"), TEXT("Tomorrow"), TEXT("Today and now") }; }, [&Mine] { return Mine.Signs; }, [&Mine](int32 i) { Mine.Signs = i; }).Starts(0);

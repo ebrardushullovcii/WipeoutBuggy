@@ -255,14 +255,15 @@ void AStormTide::Collect(float Dt)
 	const int32 Road = Lanes[NextLane].Road;
 	if (Dt > 0.f && Waiting.Num() < Room && Now >= CheckAt)
 	{
-		CheckAt = Now + .05;
+		CheckAt = Now + .1;
+		static const FName Plain("Surfer"), Noodles("SurferNoodles"), Kitchen("SurferKitchen"), Leader("SurferLeader");
 		TArray<FSurfer>& All = Crowd().Surfers;
 		// The newest are at the end.
 		for (int32 i = All.Num() - 1; i >= 0 && Waiting.Num() < Room; --i)
 		{
 			FSurfer& S = All[i];
+			// Whoever rides after the car stays on its heels.
 			if (S.bDead || S.Road != Road || S.Along > 10.f || S.bUnder || S.bOurs || S.Mood != ESurferMood::Walk) continue;
-			static const FName Plain("Surfer"), Noodles("SurferNoodles"), Kitchen("SurferKitchen"), Leader("SurferLeader");
 			const FName Kind = S.Info->Name;
 			if (S.Info->bBoss || S.Info->bFlies || S.Info->bHuntsCar || S.Lure || (Kind != Plain && Kind != Noodles && Kind != Kitchen && Kind != Leader)) continue;
 			if (!Crowd().Hold(S, 1.f, ESurferClip::Ride, true)) continue;
@@ -448,7 +449,9 @@ void AStormTide::Throw(int32 Count)
 			P.To = FVector(To.X, To.Y, 0);
 			if (Crowd().Grid.CanWalk(To)) break;
 		}
-		P.To.Z = Floor(P.To);
+		// Looked up once. In every picture it would cost a walk along all the roads for each piece.
+		P.Ground = Crowd().GroundHere(FVector2f(P.To.X, P.To.Y));
+		P.To.Z = FMath::Max(WaterZ(), P.Ground);
 		P.Fly = FMath::FRandRange(2.2f, 4.4f);
 		P.Turn = FMath::FRandRange(-1.f, 1.f);
 		P.Which = FMath::RandRange(0, 2);
@@ -476,8 +479,7 @@ void AStormTide::Popcorn(float Dt)
 		}
 		else
 		{
-			const double Ground = Crowd().Ground(FVector2f(P.To.X, P.To.Y), P.To.Z);
-			const bool bWet = Sea > Ground + 20.;
+			const bool bWet = Sea > P.Ground + 20.;
 			if (!P.bLanded)
 			{
 				P.bLanded = true;
@@ -485,7 +487,7 @@ void AStormTide::Popcorn(float Dt)
 				if (AFxField* Fx = Round->Fx()) { if (bWet) Fx->Splash(P.To, 1.f); else Fx->Puff(P.To + FVector(0, 0, 40), 160.f, FLinearColor(1.f, .93f, .7f)); }
 			}
 			const float Lies = P.Age - P.Fly;
-			P.To.Z = FMath::Max(Sea, Ground);
+			P.To.Z = FMath::Max(Sea, P.Ground);
 			// Half of it lies in the water while it floats.
 			Where = P.To + FVector(0, 0, bWet ? 15. * FMath::Sin(P.Age * 2.f) : 70.);
 			if (Lies < .4f) Where.Z += 120. * FMath::Sin(Lies / .4f * PI);
@@ -508,11 +510,10 @@ void AStormTide::Popcorn(float Dt)
 
 void AStormTide::Keep(FJsonObject& Into) const
 {
-	if (Wish.bOn && bUp && Round->GetPhase() == ERoundPhase::Ready && Water->GetRise()->IsUp(Round->Wave(), Round->WaveCount(), Round->IsEndless()))
-		Into.SetBoolField(TEXT("scoreDue"), true);
+	// The popcorn that nobody has yet: in the air, on the ground, or still in his bucket.
 	int32 Owed = Pops.Num();
-	if (MoonClip == "Cheese_Score" && Wish.bPopcorn) Owed += FMath::RoundToInt32(Card * Wish.PerPoint);
-	if (MoonClip == "Cheese_Laugh") for (int32 i = Thrown; i < 3; ++i) Owed += ToThrow / 3 + (i < ToThrow % 3);
+	if (!bUp && MoonClip == "Cheese_Score" && Wish.bPopcorn) Owed += FMath::RoundToInt32(Card * Wish.PerPoint);
+	if (!bUp && MoonClip == "Cheese_Laugh") for (int32 i = Thrown; i < 3; ++i) Owed += ToThrow / 3 + (i < ToThrow % 3);
 	if (Owed > 0) Into.SetNumberField(TEXT("popDue"), Owed);
 	if (Swept) Into.SetNumberField(TEXT("swept"), Swept);
 	if (Card >= 0) Into.SetNumberField(TEXT("card"), Card);
@@ -523,10 +524,9 @@ void AStormTide::Return(const FJsonObject& O)
 	double V = 0.;
 	if (O.TryGetNumberField(TEXT("swept"), V) && FMath::IsFinite(V)) Swept = FMath::RoundToInt32(FMath::Clamp(V, 0., 1e6));
 	if (O.TryGetNumberField(TEXT("card"), V) && FMath::IsFinite(V)) Card = V < 3. ? -1 : FMath::RoundToInt32(FMath::Min(V, 10.));
-	bool bDue = false;
-	if (O.TryGetBoolField(TEXT("scoreDue"), bDue) && bDue && Card < 0) Turned(false);
-	else if (Card >= 0) Play("Cheese_Wait");
-	if (Wish.bPopcorn && O.TryGetNumberField(TEXT("popDue"), V) && FMath::IsFinite(V)) Throw(FMath::RoundToInt32(FMath::Clamp(V, 0., 100.)));
+	if (Card >= 0) Play("Cheese_Wait");
+	// He laughs once more, and it all flies again.
+	if (Card >= 0 && O.TryGetNumberField(TEXT("popDue"), V) && FMath::IsFinite(V) && V >= 1.) { Play("Cheese_Laugh"); Thrown = 0; ToThrow = FMath::RoundToInt32(FMath::Min(V, 100.)); }
 	Close = CloseFrom = Water->IsUp() ? 1.f : 0.f;
 }
 
@@ -564,6 +564,7 @@ void AStormTide::TryScore(int32 Points) { Card = FMath::Clamp(Points, 3, 10); Pl
 
 FString AStormTide::Told() const
 {
+	if (!bHasArt) return TEXT("Stays away, its models are missing");
 	if (!Water || !Round) return TEXT("-");
 	if (bUp) return FString::Printf(TEXT("%d waves in the water, %d swept, %d points"), Live.Num(), Swept, Points());
 	if (Card >= 0) return FString::Printf(TEXT("His card says %d"), Card);

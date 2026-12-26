@@ -63,8 +63,9 @@ public:
 	/** This map has a storm tide or a flood. */
 	bool HasRise() const { return Rise != nullptr; }
 	const FWaterRise* GetRise() const { return Rise; }
-	/** Coming or there. Turns false when its wave is beaten. */
+	/** Whether it has noticed that this round began. Before that, it stands as it did in the one before. */
 	bool InRound(int32 Number) const { return Serial == Number; }
+	/** Coming or there. Turns false when its wave is beaten. */
 	bool IsUp() const { return Water.bUp; }
 	bool IsMoving() const { return Rise && Water.IsMoving(*Rise); }
 	/** Since the last wave ended and it began to come, or since its own wave was beaten. On the round's clock, so a pause stops it. */

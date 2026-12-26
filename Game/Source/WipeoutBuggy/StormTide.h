@@ -71,7 +71,7 @@ private:
 		int32 Who[Seats] = {};
 		FPropMemo Memo;
 	};
-	struct FPop { FVector From, To; float Age = 0.f, Fly = 2.f, Turn = 0.f; int32 Which = 0; bool bLanded = false; FPropMemo Memo; };
+	struct FPop { FVector From, To; double Ground = 0.; float Age = 0.f, Fly = 2.f, Turn = 0.f; int32 Which = 0; bool bLanded = false; FPropMemo Memo; };
 
 	int32 Points() const;
 	void Moon(float Dt);
@@ -97,6 +97,7 @@ private:
 	TArray<FPop> Pops;
 	/** They have come ashore on the road of the next wave and wait for it. Nobody sees them. */
 	TArray<int32> Waiting;
+	/** When it next looks for some more. */
 	double CheckAt = 0.;
 	int32 NextLane = 0, WaitsFor = 0;
 	float Since = 0.f, Waited = 0.f;

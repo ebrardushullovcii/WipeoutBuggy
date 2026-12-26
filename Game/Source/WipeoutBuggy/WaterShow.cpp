@@ -61,16 +61,16 @@ AWaterShow* AWaterShow::Get(const UWorld* World)
 void AWaterShow::BeginPlay()
 {
 	Super::BeginPlay();
-	Art.Setup(this, ArtFile);
-	const bool bStorm = PathFile == "storm_lanes";
-	bHasArt = bStorm ? Art.Has("StormWave") && Art.Has("BigCheese") : Art.Has("BoatRamp") && Art.Has("Rower");
-	if (!bStorm) for (int32 i = 1; i <= 8; ++i) bHasArt &= Art.Has(FName(*FString::Printf(TEXT("Boat%d"), i)));
-#if !defined(WB_HARNESS)
-	Art.Each([this](FName, const FString& Mesh)
+	Art.Setup(this, ArtFile); // so its models come along with the round's
+	int32 All = 0, Missing = 0;
+	Art.Each([&All, &Missing](FName, const FString& Mesh)
 	{
-		if (!FPackageName::DoesPackageExist(FPackageName::ObjectPathToPackageName(Mesh))) bHasArt = false;
-	});
+		++All;
+#if !defined(WB_HARNESS) // which has no models at all
+		if (!FPackageName::DoesPackageExist(FPackageName::ObjectPathToPackageName(Mesh))) { if (!Missing++) UE_LOG(LogTemp, Warning, TEXT("Water show: it stays away, because %s is missing"), *Mesh); }
 #endif
+	});
+	bHasArt = All > 0 && !Missing;
 }
 
 void AWaterShow::EndPlay(const EEndPlayReason::Type Reason)
@@ -109,8 +109,9 @@ void AWaterShow::Tick(float Dt)
 		NewRound();
 		bAdopts = true;
 	}
+	// Started over during high water, the sea still stands there for a moment. It isn't this round's.
 	if (!Water->InRound(Serial)) return;
-	if (bAdopts) { bAdopts = false; bUp = Water->IsUp(); T = Water->Seconds(); }
+	if (bAdopts) { bAdopts = false; bUp = Water->IsUp() || bOwes; bOwes = false; T = Water->Seconds(); }
 	Before = T;
 	T = Water->Seconds();
 	// It turned, or somebody sent it the same way again from the F1 menu.
@@ -203,7 +204,12 @@ void AWaterShow::Place(UStaticMeshComponent* Piece, const FTransform& At, bool b
 TSharedRef<FJsonObject> AWaterShow::Picture(const ARoundGame& Game)
 {
 	const TSharedRef<FJsonObject> O = MakeShared<FJsonObject>();
-	if (const AWaterShow* S = Get(Game.GetWorld()); S && S->Round == &Game && S->Serial == Game.Serial) S->Keep(*O);
+	if (const AWaterShow* S = Get(Game.GetWorld()); S && S->Round == &Game && S->Serial == Game.Serial)
+	{
+		S->Keep(*O);
+		// The round is kept as soon as a wave is beaten, a moment before the show sees that. What it still has to give comes when the round goes on.
+		if (S->bUp && Game.GetPhase() == ERoundPhase::Ready && !S->Water->GetRise()->IsUp(Game.Wave() + 1, Game.WaveCount(), Game.IsEndless())) O->SetBoolField(TEXT("owes"), true);
+	}
 	return O;
 }
 
@@ -217,7 +223,8 @@ void AWaterShow::Load(const ARoundGame& Game, const TSharedPtr<FJsonObject>& Fro
 	S->NewRound();
 	S->bAdopts = true; // the water gets its own saved state after this
 	// A round from an older version knows nothing of the shows, and that is fine.
-	if (From) S->Return(*From);
+	S->bOwes = false;
+	if (From) { S->Return(*From); From->TryGetBoolField(TEXT("owes"), S->bOwes); }
 }
 
 void AWaterShow::DrawWith(const ARoundGame* Game, FPropArt& Props)

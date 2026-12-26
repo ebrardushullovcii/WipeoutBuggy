@@ -10,13 +10,13 @@ Everything else is only something to look at and listen to. Each of these has it
 
 | | What happens | F1 switch |
 |---|---|---|
-| **Coast** | Up to 16 surfers share a wave, a new one every 3.5 seconds, at most 4 at once. The rest of the crowd comes ashore as always. Riders can't fight while they ride. Then they fly off, are dizzy for 3 seconds and wet for 7, and walk to the tank over the open ground | Surfers come in on waves |
+| **Coast** | Up to 16 surfers share a wave, a new one every 3.5 seconds, at most 4 at once. Whoever already rides after the car stays there, and the rest of the crowd comes ashore as always. Riders can't fight while they ride. Then they fly off, are dizzy for 3 seconds and wet for 7, and walk to the tank over the open ground | Surfers come in on waves |
 | | **The car takes a surfer off a wave with one touch,** whatever their health, from 9 m/s on. It counts as ramming | The car sweeps them off the waves |
 | | A wave carries the car and fills its boost. Drive at it from behind and you take off. From the front you drive through | Waves carry the car and fill its boost |
 | | **More XP:** for his 3 to 10 points the moon drops 3 pieces of popcorn each, worth 3 XP. That's 27 to 90 XP, once per storm tide | Popcorn is XP |
-| **Redwater** | **Eight boats go round on the river.** They take half the health of every surfer they run over and throw them 12 m to the outer bank. Bosses and car hunters only get wet | Boats knock over surfers in the river |
+| **Redwater** | **Eight boats go round on the river.** They take half the health of every surfer they run over and throw them 12 m to the outer bank. Bosses and car hunters only get wet. It's nobody's weapon: nobody gets angry at the car for it and no upgrade adds to it, but a beaten surfer still pays XP | Boats knock over surfers in the river |
 | | Everybody who reaches the river stops once and splashes for about 3 seconds | Surfers stop at the river and splash |
-| | **The wave's chests ride on boats, and there's one more.** Come within 4 m and the rower throws it into the car. What you don't catch waits at the start arch afterwards | The wave's chests ride on boats, Chests on top of the wave's own |
+| | **The wave's chests ride on boats, and there's one more.** They're on board from the start of the wave and show up with the boats. Come within 4 m and the rower throws it into the car. What you don't catch waits at the start arch afterwards | The wave's chests ride on boats, Chests on top of the wave's own |
 | | The waves behind the boats are small ramps | Waves behind the boats are ramps |
 | **Garage** | The ninth hat, Moon cheese, can be won: 10 points from the Big Cheese in one round | none |
 
@@ -45,7 +45,20 @@ No road is blocked, and nothing here hurts the car or the tank.
 
 Small edits in other files: `LootField.h` gives the wave's chests away, `RoundSave.cpp` keeps the points and the chests, `Surprises.cpp` draws the chests on the boats, `TankHats` counts the goal, `RoundPreload.cpp` and `GameData.cpp` load the new lists.
 
-Without its models or its table a show stays away, and the water comes and goes as before.
+If even one of its models or its table is missing, the whole show stays away, and the water comes and goes as before. The F1 page and the log say so.
+
+## Saving and starting over
+
+- The game saves a round the moment a wave is beaten, which is before the show gives out its points, popcorn and chests. The save remembers that it still owes them, and they come when the round goes on.
+- Popcorn that nobody picked up yet flies once more.
+- Starting over during high water gives nothing. The show waits until the water belongs to the new round.
+- Chests that already lie at the start arch are gone after a save, like every other chest in the game.
+
+`harness.py saves` checks the first three and the chests on the boats.
+
+## What it costs
+
+The search for riders runs ten times a second and only while a wave has free places. Popcorn looks up its ground once. Boats and rowers cast no shadows, because everything that moves needs new ones in every picture. "The boats cast shadows" on the F1 page turns them on.
 
 ## Put it in
 

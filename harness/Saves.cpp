@@ -6,6 +6,7 @@
 #include "BuildRules.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
+#include "DropShow.h"
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
 #include "Engine/GameInstance.h"
@@ -39,6 +40,7 @@
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
 #include "SpeedSwitches.h"
+#include "StormTide.h"
 #include "Surprises.h"
 #include "TankActor.h"
 #include "TankHats.h"
@@ -1442,7 +1444,7 @@ namespace
 		RS.File = FSafeFile(TEXT("Round"), false);
 	}
 
-	static ARoundGame* OpenCoastNormal(const std::string& ProfileDir, UProfile*& OutProfile, FName Driver = "NanaNitro", FName Difficulty = "Easy")
+	static ARoundGame* OpenCoastNormal(const std::string& ProfileDir, UProfile*& OutProfile, FName Driver = "NanaNitro", FName Difficulty = "Easy", const char* Map = "Coast")
 	{
 		FHarnessFiles::Saved = ProfileDir + "/saved/";
 		fs::create_directories(FHarnessFiles::Saved);
@@ -1459,7 +1461,7 @@ namespace
 			FNonstop::bByHand = true;
 			FNonstop::bRobots = false;
 			FRoundSetup S;
-			S.Map = "Coast"; S.Difficulty = Difficulty; S.Car = "Buggy"; S.Driver = Driver;
+			S.Map = Map; S.Difficulty = Difficulty; S.Car = "Buggy"; S.Driver = Driver;
 			S.Towers = { "WaterCannon", "Freezer", "GiantFan", "LightningTower", "Bank" };
 			S.Levels = OutProfile ? OutProfile->Levels("Buggy") : TMap<FName, int32>{};
 			R->UseSetup(S);
@@ -1736,6 +1738,91 @@ namespace
 		Expect(MW->IsUp(), "AMovingWater stays up after mid-wave LoadOther");
 		Expect(MW->Metres() > 5.0f, "AMovingWater stays at high tide (got " + std::to_string(MW->Metres()) + "m)");
 		Expect(MW->Seconds() >= MW->GetRise()->Ready, "AMovingWater does not re-stall surfers (seconds=" + std::to_string(MW->Seconds()) + ")");
+	}
+
+	/** Where the maps lie, for a test on another one than the Coast. Each test is a process of its own. */
+	static std::string MapsFolder;
+
+	/** A round in the wave of its water, with the shows of the storm tide and The Drop going on. */
+	static ARoundGame* OpenInWater(const std::string& Dir, UProfile*& P, const char* Map, int32 Wave, float Seconds)
+	{
+		if (!FStage::LoadMap(MapsFolder, FString(Map))) return nullptr;
+		ARoundGame* R = OpenCoastNormal(Dir, P, "NanaNitro", "Easy", Map);
+		if (!R || !P) return nullptr;
+		R->bEndlessHealth = true;
+		R->WaveNow = Wave - 1;
+		R->GetWorld()->Step(1.f / 60.f);
+		R->StartWave();
+		for (int i = 0; i < int(Seconds * 60.f); ++i) R->GetWorld()->Step(1.f / 60.f);
+		return R;
+	}
+
+	/** Beats the wave and keeps the round at once, before the shows have seen it. Then goes on with it. */
+	static void KeepAsItEnds(ARoundGame& R, UProfile& P)
+	{
+		R.SkipQueue();
+		RoundClock::SendHome(*R.Surfers);
+		R.CheckEnd();
+		Expect(R.GetPhase() == ERoundPhase::Ready, "the wave is beaten");
+		KeepNow(R, P);
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().Load(R, P), "reloaded the round");
+	}
+
+	static void TestContinueStormTideScore(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenInWater(TempDir("cont_storm_score"), P, "Coast", 21, 20.f);
+		AStormTide* S = R ? AStormTide::Here(R->GetWorld()) : nullptr;
+		Expect(S && S->bUp, "the storm tide's show is on");
+		if (!S || !S->bUp) return;
+		S->Swept = 20;
+		KeepAsItEnds(*R, *P);
+		const auto Run = [R](float Seconds) { for (int i = 0; i < int(Seconds * 60.f); ++i) R->GetWorld()->Step(1.f / 60.f); };
+		Run(.1f);
+		Expect(S->Card == 7 && FTankHats::Cheese == 7, "7 points after going on (card " + std::to_string(S->Card) + ", hat " + std::to_string(FTankHats::Cheese) + ")");
+		// Kept again while he still shows his card, and once more when half of the popcorn flies.
+		for (const float Later : { .5f, 5.f })
+		{
+			Run(Later);
+			KeepNow(*R, *P);
+			ResetRoundSaveSingleton();
+			Expect(FRoundSave::Get().Load(*R, *P), "reloaded with the popcorn due");
+			Run(.1f);
+			Expect(S->Card == 7 && S->ToThrow == 21 && S->MoonClip == "Cheese_Laugh", "all 21 pieces come again (" + std::to_string(S->ToThrow) + ")");
+		}
+		Run(2.f);
+		Expect(S->Pops.Num() == 21, "21 pieces in the air (" + std::to_string(S->Pops.Num()) + ")");
+	}
+
+	static void TestContinueDropChests(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenInWater(TempDir("cont_drop_chests"), P, "Redwater", 17, 1.f);
+		ADropShow* D = R ? ADropShow::Here(R->GetWorld()) : nullptr;
+		Expect(D && D->bUp, "The Drop's show is on");
+		if (!D || !D->bUp) return;
+		const auto Aboard = [D] { int32 N = 0; for (const auto& B : D->Fleet) N += B.bChest; return N; };
+		const int32 All = Aboard();
+		Expect(All >= 2 && R->Chests->Plan.IsEmpty() && R->Chests->Boxes.IsEmpty(), "the wave's own chests are on the boats from the start (" + std::to_string(All) + ")");
+		for (int i = 0; i < 1200; ++i) R->GetWorld()->Step(1.f / 60.f);
+		const int32 Left = Aboard();
+		Expect(Left > 0 && R->Chests->Boxes.IsEmpty(), "none fell meanwhile");
+		KeepAsItEnds(*R, *P);
+		for (int i = 0; i < 6; ++i) R->GetWorld()->Step(1.f / 60.f);
+		Expect(Aboard() == 0 && R->Chests->Boxes.Num() == Left, "they wait ashore after going on (" + std::to_string(R->Chests->Boxes.Num()) + " of " + std::to_string(Left) + ")");
+	}
+
+	static void TestRestartInStormTide(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenInWater(TempDir("restart_storm"), P, "Coast", 21, 20.f);
+		AStormTide* S = R ? AStormTide::Here(R->GetWorld()) : nullptr;
+		Expect(S && S->bUp, "the storm tide's show is on");
+		if (!S || !S->bUp) return;
+		R->Restart();
+		for (int i = 0; i < 600; ++i) R->GetWorld()->Step(1.f / 60.f);
+		Expect(S->Card < 0 && FTankHats::Cheese == 0 && S->Pops.IsEmpty(), "a new round begins without points and popcorn (card " + std::to_string(S->Card) + ")");
 	}
 
 	static void TestContinueTowersMultiWaveExactMatch(const std::string&)
@@ -2423,8 +2510,9 @@ namespace
 	}
 }
 
-int TestSaves(const std::string& Repo, const std::string& Maps)
+int TestSaves(const std::string& Repo, const std::string& Maps, const std::string& OnlyCase)
 {
+	MapsFolder = Maps;
 	FStage::Wake(Repo);
 	const bool bHaveMap = !Maps.empty() && FStage::LoadMap(Maps, TEXT("Coast"));
 
@@ -2489,12 +2577,16 @@ int TestSaves(const std::string& Repo, const std::string& Maps)
 		{ "continue_clamantha_wave_clear", true, TestContinueClamanthaWaveClear },
 		{ "continue_midwave_snap_fidelity", true, TestContinueMidWaveSnapFidelity },
 		{ "continue_midwave_water_and_event", true, TestContinueMidWaveWaterAndEvent },
+		{ "continue_storm_tide_score", true, TestContinueStormTideScore },
+		{ "continue_drop_chests", true, TestContinueDropChests },
+		{ "restart_in_storm_tide", true, TestRestartInStormTide },
 		{ "continue_towers_multiwave_exact_match", true, TestContinueTowersMultiWaveExactMatch },
 	};
 
 	int32 Passed = 0, Failed = 0, Skipped = 0;
 	for (const FCase& C : Cases)
 	{
+		if (!OnlyCase.empty() && OnlyCase != C.Name) continue;
 		if (C.bNeedsMap && !bHaveMap)
 		{
 			std::printf("  SKIP  %s (Coast map not found in %s)\n", C.Name, Maps.c_str());

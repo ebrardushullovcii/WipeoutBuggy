@@ -88,6 +88,8 @@ protected:
 	/** The water's clock: seconds since it began to come, or since its wave was beaten. And what that was one picture ago. */
 	float T = 1000.f, Before = 1000.f;
 	bool bUp = false;
+	/** All of its models are there. Otherwise it stays away as a whole, so nothing that nobody sees moves surfers about. */
+	bool bHasArt = false;
 	/** The round's clock. */
 	double Now = 0.;
 
@@ -96,9 +98,11 @@ private:
 	int32 Serial = -1;
 	double Seen = -1.;
 	TSet<FName> Hums;
-	bool bPrepared = false, bHasArt = false;
+	bool bPrepared = false;
 	/** The water is taken as it is, without anybody noticing that it turned. */
 	bool bAdopts = false;
+	/** The round was kept after its wave was beaten and before the show noticed. */
+	bool bOwes = false;
 };
 
 /** Puts the show on its map before anything there begins to play. Every other map has none. */

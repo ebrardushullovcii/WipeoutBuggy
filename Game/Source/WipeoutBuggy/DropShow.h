@@ -20,6 +20,8 @@ struct FDropWishes
 	// ---- what it looks like
 	float Lift = .15f, WaveHigh = 1.f, DropSize = 1.f;
 	bool bBloom = true, bShowSolid = false;
+	/** Eight boats and eight rowers that move cost new shadows in every picture, and that in a full wave. */
+	bool bShadows = false;
 	/** 0 is what the round says, 1 the usual signs, 2 those of the flood. */
 	int32 Signs = 0;
 };
@@ -89,10 +91,11 @@ private:
 	void MeetCar(int32 Which, float Dt);
 	void Ramps();
 	void GiveChests();
-	void ChestsAshore();
+	void ChestsAshore(bool bAll);
 	void Bloom(bool bOn);
 	void Hide(bool bBoats);
 	bool Afloat() const;
+	float BoatSize() const;
 
 	TArray<FVector2f> Points;
 	TArray<double> Ways;
@@ -109,7 +112,7 @@ private:
 	TMap<int32, double> Bumped;
 	TSet<int32> Wet;
 	int32 LookAt = 0;
-	bool bTossing = false, bGave = false, bWasOnRamp = false;
+	bool bGave = false, bWasOnRamp = false;
 	/** For the log: surfers knocked over, and chests caught. */
 	int32 Knocked = 0, Caught = 0;
 	double JumpRest = 0., SplashRest = 0., KnockRest = 0.;
@@ -125,6 +128,7 @@ private:
 	bool bDryHidden = false, bSignHidden = false;
 	struct FFlowers { TWeakObjectPtr<UStaticMeshComponent> Mesh; TArray<FTransform> Was; };
 	TArray<FFlowers> Flowers;
+	bool bShadows = true;
 	bool bBlooms = false, bBloomNow = false;
 	FPropMemo SlurpMemo[2], CrownMemo;
 };
