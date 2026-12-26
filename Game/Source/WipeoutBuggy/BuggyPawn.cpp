@@ -750,7 +750,17 @@ void ABuggyPawn::DriveThis(FName Car)
 		const float Speed = State.ForwardSpeed / 100.f, Taller = To.HullHeight - Shape->HullHeight;
 		Shape = &To;
 		WearShape();
-		if (State.GroundedWheels > 0) PlaceAt(At, Nose, Speed, false, true);
+		if (State.GroundedWheels > 0)
+		{
+			PlaceAt(At, Nose, Speed, false, true);
+			// The new car stands on the road, and goes on exactly as the old one went: sideways too when it slides, and turning as it turned.
+			// PlaceAt alone would turn the whole speed into the way the nose points, which ends a slide and takes its sideways part away.
+			Hull->SetPhysicsLinearVelocity(Fast);
+			Hull->SetPhysicsAngularVelocityInRadians(Turning);
+			FScopeLock Lock(&Guard);
+			Sim.State.Velocity = Fast;
+			State.Velocity = Fast;
+		}
 		else
 		{
 			// In the middle of a jump the new car simply flies on.
