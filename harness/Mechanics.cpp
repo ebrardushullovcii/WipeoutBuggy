@@ -1181,6 +1181,9 @@ namespace
 			int Status = 0;
 			if (Child < 0 || waitpid(Child, &Status, 0) != Child || !WIFEXITED(Status) || WEXITSTATUS(Status) || !bRead)
 			{ Expect(false, "control fight failed"); return; }
+			// One seed with only spacing, the other also with fewer helpers on the two foreground loops.
+			const TGuardValue<int32> MoveHelpers(FCrowdWorkers::Step, Seed == 71 ? 3 : INDEX_NONE);
+			const TGuardValue<int32> DrawHelpers(FCrowdWorkers::Draw, Seed == 71 ? 0 : INDEX_NONE);
 			const FStepResult Early = PlayCrowdSteps(W, *R, *Switch, true);
 			Expect(Usual.Damage > 0 && Usual.Kills > 0, "control fight had no tower hits or kills");
 			Expect(Early.Wave == Usual.Wave && Early.Damage == Usual.Damage && Early.Kills == Usual.Kills,
