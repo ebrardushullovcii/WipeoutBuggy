@@ -32,6 +32,7 @@
 #include "MapActors.h"
 #include "MergedTowers.h"
 #include "Misc/CommandLine.h"
+#include "Problems.h"
 #include "OneGame.h"
 #include "Profile.h"
 #include "PropArt.h"
@@ -128,6 +129,28 @@ namespace
 		OutRound->TankHealth = OutRound->TankMax = 5000.f;
 		StepWorld(World, 0.1f);
 		return World;
+	}
+
+	static void TestDrivingMinute()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 1, "driving_minute");
+		if (!Round || !Car) return;
+		const auto Frame = [World](float Seconds) { FApp::Now_ += Seconds; FProblems::Tick(World, Seconds); };
+		Round->Mood = 0;
+		Round->bSettling = true;
+		const FString Before = FProblems::LastMinute();
+		Frame(.5f); Frame(.5f);
+		Round->bSettling = false;
+		Frame(.5f);
+		Expect(FProblems::LastMinute() == Before, "F3 counted loading time or the first frame after it");
+		Frame(.02f); Frame(.02f);
+		const FString Played = FProblems::LastMinute();
+		Expect(Played != Before, "F3 did not count frames while driving");
+		Round->Lose(false);
+		for (int32 i = 0; i < 65; ++i) Frame(1.f);
+		Expect(FProblems::LastMinute() == Played, "reading the result replaced the last minute of driving");
 	}
 
 	static std::string RepoRoot;
@@ -1951,6 +1974,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 	}
 
 	std::vector<FCase> Cases = {
+		{ "driving_minute", TestDrivingMinute },
 		{ "second_start_is_told", TestSecondStartIsTold },
 		{ "any_button_after_the_gamepad_was_gone", TestAnyButtonAfterTheGamepadWasGone },
 		{ "profile_rewards_and_unlocks", TestProfileRewardsAndUnlocks },

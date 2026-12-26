@@ -13,6 +13,8 @@
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
+#include "RaceDirector.h"
+#include "RaceGameMode.h"
 #include "MenuScreens.h"
 #include "Misc/App.h"
 #include "Misc/CoreDelegates.h"
@@ -96,22 +98,31 @@ namespace ProblemKey
 	static FSecond Minute[60];
 	static int32 SecondNow = 0;
 	static double LastPicture = 0.0;
-	static bool bPlayed = false;
+	static TWeakObjectPtr<const UWorld> LastDrivingWorld;
+	static bool Driving(const UWorld* W)
+	{
+		const APlayerController* C = W->GetFirstPlayerController();
+		if (bTyping || W->IsPaused() || !C || !Cast<ABuggyPawn>(C->GetPawn())) return false;
+		// The car is still there under the loading screen, the flight over the grid and the result.
+		if (const ARoundGame* R = Round(W)) return !R->bSettling && !R->IsOver() && R->Mood == 0;
+		if (const ARaceGameMode* M = W->GetAuthGameMode<ARaceGameMode>()) return M->GetDirector() && M->GetDirector()->GetPhase() == ERacePhase::Race;
+		return true;
+	}
+
 	static void Count(const UWorld* W)
 	{
 		const double T = FPlatformTime::Seconds();
 		const float Ms = float((T - LastPicture) * 1000.0);
 		LastPicture = T;
-		const APlayerController* C = W->GetFirstPlayerController();
-		const bool bPlays = !bTyping && !W->IsPaused() && C && Cast<ABuggyPawn>(C->GetPawn());
+		const bool bPlays = Driving(W);
 		// The first picture after a pause or a loading screen took as long as that did.
-		if (bPlays && bPlayed)
+		if (bPlays && LastDrivingWorld.Get() == W && Ms > 0.f)
 		{
 			if (Minute[SecondNow].Took >= 1000.f) { SecondNow = (SecondNow + 1) % UE_ARRAY_COUNT(Minute); Minute[SecondNow] = FSecond(); }
 			FSecond& S = Minute[SecondNow];
 			++S.Pictures; S.Long += Ms > 50.f; S.Took += Ms; S.Worst = FMath::Max(S.Worst, Ms);
 		}
-		bPlayed = bPlays;
+		LastDrivingWorld = bPlays ? W : nullptr;
 	}
 
 	static float SinceWhere = 1.f;
