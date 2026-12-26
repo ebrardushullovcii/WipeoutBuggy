@@ -1448,6 +1448,43 @@ namespace
 		}
 	}
 
+	// ================================================================ Play has dice of its own: the random numbers of looks and sound decide nothing (SpecialJobs.cpp, ChainRings.cpp)
+
+	static void TestPlayHasItsOwnDice()
+	{
+		// The same seeded round twice. Only the global random numbers, which looks and sound use, start somewhere else.
+		std::string Was[2];
+		for (int32 Run = 0; Run < 2; ++Run)
+		{
+			ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+			UWorld* World = OpenCleanCoast(Round, Car, 150, "own_dice");
+			if (!Round || !Car) return;
+			Round->StartWave(); StepWorld(World, 0.1f); Round->Crowd()->Clear(); Round->SkipQueue();
+			// Melon dads choose between the car and the tank, and a worried mum decides when to spit.
+			const float Long = Round->Map().Roads[0].Length();
+			for (int32 i = 0; i < 10; ++i) Round->Crowd()->Spawn(i % 5 == 4 ? "WorriedMum" : "MelonDad", 0, Long - 60.f - i * 6.f, 0.f, 50.f, 1.f);
+			Round->WaveSize = 10;
+			const FVector2f By = Round->Map().Roads[0].At(Long - 75.f, 500.f);
+			Car->SetActorLocation(FVector(By.X, By.Y, Round->Crowd()->Ground(By, 5000.f) + 100.f));
+			FMath::RandInit(Run ? 7001 : 11); FMath::SRandInit(Run ? 7002 : 12);
+			std::string Out;
+			for (int32 Step = 0; Step < 45; ++Step)
+			{
+				StepWorld(World, 1.f);
+				double Sum = 0.;
+				for (const FSurfer& S : Round->Crowd()->Surfers) if (!S.bDead) Sum += S.Along * 3. + S.Health + S.Pos.X * 0.01 + S.Pos.Y * 0.013;
+				char Line[160];
+				snprintf(Line, sizeof Line, "%d: surfers %.4f tank %.4f car %.4f xp %d\n", Step, Sum, Round->TankHealth, Round->CarHealth(), Round->Xp);
+				Out += Line;
+			}
+			Was[Run] = Out;
+		}
+		if (Was[0] == Was[1]) return;
+		size_t At = 0; while (At < Was[0].size() && At < Was[1].size() && Was[0][At] == Was[1][At]) ++At;
+		const size_t From = Was[0].rfind('\n', At) == std::string::npos ? 0 : Was[0].rfind('\n', At) + 1;
+		Expect(false, "Own dice: the same seeded round came out differently when only the random numbers of looks and sound changed. First difference: " + Was[0].substr(From, Was[0].find('\n', From) - From) + " | " + Was[1].substr(From, Was[1].find('\n', From) - From));
+	}
+
 	// ================================================================ 20. Dance floor: no Drop once its effect is off (WeaponDanceFloor.cpp)
 
 	static void TestDanceFloorDropCalledOff()
@@ -2208,6 +2245,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 	std::vector<FCase> Cases = {
 		{ "driving_minute", TestDrivingMinute },
 		{ "harder_end_grows", TestHarderEndGrows },
+		{ "play_has_its_own_dice", TestPlayHasItsOwnDice },
 		{ "giant_kick_keeps_longer_stop", TestGiantKickKeepsLongerStop },
 		{ "early_rise_grows_in", TestEarlyRiseGrowsIn },
 		{ "second_start_is_told", TestSecondStartIsTold },

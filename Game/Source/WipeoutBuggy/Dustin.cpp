@@ -521,6 +521,8 @@ void FDustin::Scatter(ARoundGame& Game, int32 Count)
 {
 	const TArray<FRoad>& Roads = Game.Map().Roads;
 	const int32 Open = FMath::Min(Game.RoadsOpen(), Roads.Num());
+	// Called without a Dustin, so with the surprises' dice and not his own.
+	const FRandomStream& Dice = SmallTools::Luck(Game);
 	for (int32 i = 0; i < Count && Open > 0; ++i)
 	{
 		const FRoad& R = Roads[Dice.RandRange(0, Open - 1)];
