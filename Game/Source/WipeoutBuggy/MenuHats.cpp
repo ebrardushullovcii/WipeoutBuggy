@@ -1,6 +1,7 @@
 // The sign in the garage that picks the water tank's hat. See TankHats.h.
 #include "MenuScreens.h"
 #include "TankHats.h"
+#include "Newcomers.h"
 #include "Surprises.h"
 #include "RoundGame.h"
 
@@ -33,7 +34,7 @@ void SMenuScreens::HatSign(FPainter& P, FVector2f At)
 	const float Px = FMath::Min(30.f, 30.f * 258.f / FMath::Max(Measure(Name, Font(EFont::Sign, 30)).X, 1.f));
 	P.Text(TEXT("The tank's hat"), At + FVector2f(146, 16), EFont::ExtraBold, 24, Mustard);
 	P.Text(Name, At + FVector2f(146, 46), EFont::Sign, Px);
-	P.Wrapped(!Hat ? FString::Printf(TEXT("You have %d of %d"), FTankHats::Owned(), List.Num()) : bMissing ? FString(TEXT("Yours. The model is missing.")) : bHas ? FString(TEXT("Wearing it. Pick again to change.")) : Hat->What, At + FVector2f(146, 88), 258, EFont::Bold, 24, Cream, 1.1f);
+	P.Wrapped(!Hat ? FNewcomers::bHats && !FTankHats::Owned() ? FString(TEXT("Win one with a silly feat. Pick this to see them all.")) : FString::Printf(TEXT("You have %d of %d"), FTankHats::Owned(), List.Num()) : bMissing ? FString(TEXT("Yours. The model is missing.")) : bHas ? FString(TEXT("Wearing it. Pick again to change.")) : Hat->What, At + FVector2f(146, 88), 258, EFont::Bold, 24, Cream, 1.1f);
 	Add(Id, At, Size, [this, Many = List.Num() + 1]
 	{
 		ShownHat = (ShownHat + 1) % Many;

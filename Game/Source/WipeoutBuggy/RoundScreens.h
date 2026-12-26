@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "BuildRules.h"
 #include "CalmScreen.h"
+#include "Newcomers.h"
 #include "CrowdArrow.h"
 #include "RoadMap.h"
 #include "LootScreen.h"
@@ -132,10 +133,24 @@ private:
 	void Fixing(const Sign::FPainter& P) const;
 	/** At the open gate, between waves: the race, its key, and what happens to the round. */
 	void RaceSign(const Sign::FPainter& P) const;
+	/** Where that sign stood and in which frame, so that the arrows at the edge can make room for it. */
+	mutable FVector2f RaceSignAt = FVector2f::ZeroVector, RaceSignSize = FVector2f::ZeroVector;
+	mutable double RaceSignSeen = -1.0;
 	/** Seconds left over every chest you can see. */
 	void ChestTags(const Sign::FPainter& P) const;
 	void Edges(const Sign::FPainter& P) const;
+public:
+	/** For the test: the arrows at the edge in the last frame, and how many of them lay on the sign at the race's gate. */
+	static inline int32 ArrowsDrawn = 0, ArrowsOnSign = 0;
+private:
 	void Banner(const Sign::FPainter& P) const;
+	/** One line about an enemy who comes for the first time, with its top in the middle at this height. Returns how high it is, or 0 when nobody is new. */
+	float NewEnemy(const Sign::FPainter& P, float Top) const;
+	mutable FNewcomers Newcomers;
+	/** How far the signs at the top middle reach: half their width, and their lower edge. What this picture has so far, and what the last one had, so arrows and the chests' tags stay off them. */
+	mutable FVector2f SignsNow = FVector2f(0.f, 0.f);
+	FVector2f SignsWere = FVector2f(0.f, 0.f);
+	void Reaches(float Half, float Low) const { SignsNow = FVector2f(FMath::Max(SignsNow.X, Half), FMath::Max(SignsNow.Y, Low)); }
 	void Help(const Sign::FPainter& P) const;
 
 	void BuildMap(Sign::FPainter& P);

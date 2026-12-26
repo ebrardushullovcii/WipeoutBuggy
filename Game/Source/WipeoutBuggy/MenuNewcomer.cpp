@@ -26,6 +26,7 @@ void AMenuTest::FillNewcomer()
 		{ TEXT("garage"), 1.f, [this] { Me().SetPoints(24); Menu->Open(EMenu::Garage); }, Is(EMenu::Garage) },
 		{ TEXT("garage_dear"), .8f, [this] { while (Me().Level("Buggy", "Engine") < 8) { Me().SetPoints(100000); if (!Me().Buy("Buggy", "Engine")) break; } Me().SetPoints(3); }, Is(EMenu::Garage) },
 		{ TEXT("map_one_star"), 1.f, [this] { Me().SetStars(1); Menu->Open(EMenu::Map); }, Is(EMenu::Map) },
+		{ TEXT("enemies"), 1.f, [this] { Menu->OpenBook(6); }, Is(EMenu::Book) },
 		{ TEXT("settings_0"), 1.f, [this] { Me().StartFresh(); Menu->Open(EMenu::Title); Menu->OpenSettings(); }, Is(EMenu::Settings) } };
 	for (int32 i = 1; i < 5; ++i) Stops.Add({ FString::Printf(TEXT("settings_%d"), i), .8f, Keys({ EKeys::E }), [this, i] { return Menu->Current() == EMenu::Settings && Menu->Tabs == i; } });
 	Stops.Append({
@@ -40,5 +41,6 @@ void AMenuTest::FillNewcomer()
 		Stops.Append({
 			{ FString::Printf(TEXT("wave_%02d_next"), i), 4.f, [this, i] { Round->SkipTo(i); }, [this, i] { return Round->GetPhase() == ERoundPhase::Ready && Round->Wave() == i - 1; } },
 			{ FString::Printf(TEXT("wave_%02d_starts"), i), 1.2f, [this] { Round->bEndlessHealth = true; Round->StartWave(); }, [this] { return Round->GetPhase() == ERoundPhase::Fighting; } },
-			{ FString::Printf(TEXT("wave_%02d_later"), i), 18.f, Wait, [this] { return Round->GetPhase() == ERoundPhase::Fighting; } } });
+			{ FString::Printf(TEXT("wave_%02d_new"), i), 4.f, Wait, [this] { return Round->GetPhase() == ERoundPhase::Fighting; } },
+			{ FString::Printf(TEXT("wave_%02d_later"), i), 12.f, Wait, [this] { return Round->GetPhase() == ERoundPhase::Fighting; } } });
 }

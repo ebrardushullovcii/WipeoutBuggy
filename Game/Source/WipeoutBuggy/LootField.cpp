@@ -8,6 +8,7 @@
 #include "FxField.h"
 #include "MapTrick.h"
 #include "Misc/ScopeExit.h"
+#include "Newcomers.h"
 #include "RoundGame.h"
 #include "Surprises.h"
 
@@ -198,7 +199,7 @@ void ALootField::Advance(float Dt)
 	if (Incoming > 0 && !bPicking)
 	{
 		--Incoming;
-		++Opened;
+		++Opened; FNewcomers::OpenedChest();
 		Open(false);
 		if (bPicking) return;
 	}
@@ -265,7 +266,7 @@ void ALootField::Touch(int32 i)
 	const FVector At = Boxes[i].At;
 	const bool bGold = Boxes[i].bGold;
 	Boxes.RemoveAt(i);
-	++Opened;
+	++Opened; FNewcomers::OpenedChest();
 	Round->Fx()->Confetti(At + FVector(0, 0, 80), bGold ? 90 : 40);
 	Open(bGold);
 }
