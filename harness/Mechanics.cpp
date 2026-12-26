@@ -35,6 +35,11 @@
 #include "TownGuards.h"
 #include "CreekGuards.h"
 #include "TowerActor.h"
+#include "RaceBonuses.h"
+#include "CarModels.h"
+#include "RaceController.h"
+#include "RaceSettings.h"
+#include "InputKeyEventArgs.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -1276,6 +1281,79 @@ namespace
 		return Slow;
 	}
 
+	static void TestRaceGarageAndDrivers()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 815);
+		if (!Round || !Car) return;
+		FRandomStream Draw(735);
+		FName Pick;
+		const auto Setup = [&](FName Who, int32 Stage = 0)
+		{
+			FCarInfo Info = FGameData::Get().Car("Buggy", FCarModel::Levels(Stage));
+			return FRaceBonuses::Apply(Info, Who, Pick, Draw);
+		};
+		const FRaceBonuses Fresh = Setup(NAME_None), Full = Setup(NAME_None, 2);
+		Expect(Fresh.RamHit(true, false, 10) == 8.f && Full.RamHit(true, false, 10) == 18.f, "Race: outgoing ram ignored garage");
+		Expect(Fresh.RamHit(false, true, 8) == 10.f && Full.RamHit(false, true, 8) == 8.f, "Race: incoming ram ignored garage");
+		Expect(Fresh.RamHit(false, false, 8) == 8.f, "Race: player armor affected two rivals");
+		{
+			const TGuardValue<bool> Off(FRaceBonuses::bGarageRam, false);
+			const FRaceBonuses Legacy = Setup(NAME_None, 2);
+			Expect(Legacy.RamHit(true, false, 18) == 10.f && Setup(NAME_None).RamHit(false, true, 8) == 8.f, "Race: legacy ram switch failed");
+		}
+		const FRaceBonuses Tina = Setup("TinaTorque");
+		float Damage = Tina.RamHit(false, true, 8);
+		bool Spent = false;
+		Expect(Tina.TakeHit(Damage, Spent) && FMath::IsNearlyEqual(Damage, 9.f), "Race: Tina should stack with armor");
+		Damage = 20.f;
+		Expect(Tina.TakeHit(Damage, Spent) && FMath::IsNearlyEqual(Damage, 18.f), "Race: non-ram hit used ram armor or ignored Tina");
+		Spent = false;
+		Expect(!Setup("SirFloats").TakeHit(Damage, Spent) && Setup("SirFloats").TakeHit(Damage, Spent), "Race: first hit should be ignored only once");
+		Expect(FMath::IsNearlyEqual(Setup("CaptainCrumbs").BoxReach, 273.f, .01f), "Race: Crumbs item reach");
+		Expect(FMath::IsNearlyEqual(Setup("BellaForte").Refill, .12f), "Race: Bella boost");
+		FCarInfo Buggy = FGameData::Get().Car("Buggy", {});
+		const float BaseSeconds = Buggy.Stats.FindRef("BoostSeconds");
+		FRaceBonuses::Apply(Buggy, "NanaNitro", Pick, Draw);
+		Expect(FMath::IsNearlyEqual(Buggy.Stats.FindRef("BoostSeconds"), 1.15f * BaseSeconds), "Race: Nana boost duration");
+		Setup("Kevin");
+		const FName Once = Pick;
+		Setup("Kevin", 2);
+		Expect(!Once.IsNone() && Pick == Once, "Race: Kevin must keep one bonus across tuning changes");
+		Expect(FRaceBonuses::DriverText("DJCoconut") == TEXT("No race bonus"), "Race picker promises weapon bonuses");
+		Expect(FRaceBonuses::DriverText("CaptainCrumbs").Contains(TEXT("item boxes")), "Race picker promises XP");
+	}
+
+	static void TestRaceControls()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 816);
+		if (!Round || !Car) return;
+		FGameSettings& S = FGameSettings::Get();
+		S.DefaultKeys();
+		Expect(!FGameSettings::InRace(EAct::Item1) && !FGameSettings::InRace(EAct::Item2), "Race: defense item rows");
+		S.Bind(EAct::Boost, false, EKeys::E);
+		Expect(S.KeyOf(EAct::Boost, false) == EKeys::LeftShift, "Race: boost took item key");
+		S.Bind(EAct::Item2, false, EKeys::LeftShift);
+		Expect(S.KeyOf(EAct::Boost, false) == EKeys::LeftShift, "Race: item key reached boost by swap");
+		S.Bind(EAct::Item1, true, EKeys::Gamepad_FaceButton_Bottom);
+		Expect(S.KeyOf(EAct::Boost, true) == EKeys::Gamepad_FaceButton_Bottom, "Race: LB reached boost by swap");
+		FRaceSettings Menu;
+		Menu.ListenFor = EAct::Item2;
+		Menu.bListening = true;
+		Menu.Heard(EKeys::LeftShift);
+		Expect(Menu.bListening && !Menu.bAsking, "Race: menu offered a forbidden reverse swap");
+		ARaceController* PC = W->SpawnActor<ARaceController>();
+		W->Player_ = PC;
+		PC->PauseForPad();
+		Expect(PC->IsStopped() && PC->LostPad(), "Race: no disconnect notice");
+		PC->bPadNow = true;
+		PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::LeftMouseButton, IE_DoubleClick, 1.f));
+		Expect(!PC->UsingGamepad(), "Race: second mouse click ignored");
+		PC->Stop(false);
+		Expect(!PC->LostPad(), "Race: notice stuck after resuming");
+	}
+
 	static void TestCarsGetRoundTowers()
 	{
 		if (!FStage::LoadMap(MapsFolder, "Coast")) { Failures.push_back("Towers: can't load the Coast"); return; }
@@ -1382,6 +1460,8 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "tank_walls_hold_cars", TestTankWallsHoldCars },
 		{ "stuck_again_lands_farther_away", TestStuckAgainLandsFartherAway },
 		{ "every_invisible_wall_stands", TestEveryInvisibleWallStands },
+		{ "RaceGarageAndDrivers", TestRaceGarageAndDrivers },
+		{ "RaceControls", TestRaceControls },
 		{ "cars_get_round_towers", TestCarsGetRoundTowers },
 		{ "crowd_second_jobs_apart", TestCrowdSecondJobsApart },
 	};
