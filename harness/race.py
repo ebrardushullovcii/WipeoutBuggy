@@ -1,7 +1,6 @@
 """Whole races with the game's own race test: the player's stand-in against all rivals, one race for each seed."""
 import json, os, shutil, statistics, subprocess
 from collections import Counter
-from concurrent.futures import ThreadPoolExecutor
 
 import results
 import scenario
@@ -59,13 +58,18 @@ def play(job, out, seeds, workers, tool, done):
     if "checksum" in job:
         extra_env["HARNESS_CHECKSUM"] = str(job["checksum"])
 
-    def one(seed):
-        saved = out / f"work-{seed}"
-        shutil.rmtree(saved, ignore_errors=True)
-        r = subprocess.run([str(tool.BUILD / "play"), str(tool.REPO), str(tool.maps()), job["race"], *job["switches"].split(), f"-RaceSeed={seed}", "-RaceTag=race", *more],
-                           env={**os.environ, "HARNESS_SAVED": str(saved), "HARNESS_SECONDS": "900", "HARNESS_LOG": "1", **extra_env}, capture_output=True, text=True)
+    work = out / "work"
+    shutil.rmtree(work, ignore_errors=True)
+    # The program loads the track once and splits off a process of its own for each race. It prints a seed as soon as its race is over.
+    p = subprocess.Popen([str(tool.BUILD / "play"), str(tool.REPO), str(tool.maps()), job["race"], *job["switches"].split(), "-RaceTag=race", *more],
+                         env={**os.environ, "HARNESS_SAVED": str(work), "HARNESS_SECONDS": "900", "HARNESS_LOG": "1", "HARNESS_SEEDS": " ".join(map(str, seeds)), "HARNESS_AT_ONCE": str(workers), **extra_env},
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+
+    def keep(seed, why=""):
+        saved = work / str(seed)
         f = saved / "RaceTests" / "race.json"
-        row = {"seed": seed, "result": "crashed", "why": r.stderr[-300:]}
+        said = saved / "stderr.txt"
+        row = {"seed": seed, "result": "crashed", "why": (said.read_text(encoding="utf-8", errors="replace") if said.exists() else why)[-300:]}
         if f.exists() and (races := json.loads(f.read_text(encoding="utf-8"))["races"]):
             row = {"seed": seed, "result": "raced", **races[0]}
         ck = saved / "checksums.json"
@@ -75,8 +79,15 @@ def play(job, out, seeds, workers, tool, done):
         shutil.rmtree(saved, ignore_errors=True)
         done()
 
-    with ThreadPoolExecutor(workers) as pool:
-        list(pool.map(one, seeds))
+    left = set(seeds)
+    for line in p.stdout:
+        if line.strip().isdigit() and int(line) in left:
+            left.remove(int(line))
+            keep(int(line))
+    why = p.communicate()[1]
+    for seed in sorted(left):
+        keep(seed, why or "the program stopped before this race")
+    shutil.rmtree(work, ignore_errors=True)
 
 
 def show(s, got):

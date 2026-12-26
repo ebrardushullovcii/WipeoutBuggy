@@ -25,35 +25,36 @@ $(OUT)/play: $(GAMEOBJ) $(OWNOBJ) $(OUT)/GameClasses.o
 
 $(OUT)/stamp: engine/generate.py $(wildcard $(GAME)/*.h) $(wildcard $(GAME)/*.cpp)
 	python3 engine/generate.py $(GAME) $(OUT) && touch $@
-$(OUT)/game.pch: $(OUT)/stamp $(wildcard engine/*.h) $(GAME)/WipeoutBuggyPCH.h
+# The stamp only has to be there first (after the |). A changed game file then builds itself and what includes it, and not all of them.
+$(OUT)/game.pch: engine/generate.py $(wildcard engine/*.h) $(GAME)/WipeoutBuggyPCH.h | $(OUT)/stamp
 	$(CXX) $(FLAGS) -x c++-header $(GAME)/WipeoutBuggyPCH.h -o $@
 $(OUT)/game/%.o: $(GAME)/%.cpp $(OUT)/game.pch
-	@mkdir -p $(@D); $(CXX) $(GAME_FLAGS) -MMD -include-pch $(OUT)/game.pch -c $< -o $@
-$(OUT)/GameClasses.o: $(OUT)/game.pch
+	@mkdir -p $(@D); $(CXX) $(GAME_FLAGS) -MMD -MP -include-pch $(OUT)/game.pch -c $< -o $@
+$(OUT)/GameClasses.o: $(OUT)/stamp $(OUT)/game.pch
 	$(CXX) $(GAME_FLAGS) -include-pch $(OUT)/game.pch -c $(OUT)/GameClasses.cpp -o $@
 $(OUT)/engine/%.o: engine/%.cpp $(wildcard engine/*.h)
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -Wall -c $< -o $@
 $(OUT)/own/%.o: %.cpp $(OUT)/game.pch
-	@mkdir -p $(@D); $(CXX) $(FLAGS) -DHARNESS_DIR='"$(CURDIR)"' -MMD -include-pch $(OUT)/game.pch -c $< -o $@
+	@mkdir -p $(@D); $(CXX) $(FLAGS) -DHARNESS_DIR='"$(CURDIR)"' -MMD -MP -include-pch $(OUT)/game.pch -c $< -o $@
 # These reach into the game's private parts, so they're compiled without the shared header file, which would refuse that.
 $(OUT)/own/Rounds.o: Rounds.cpp $(OUT)/game.pch
-	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
+	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 $(OUT)/own/Saves.o: Saves.cpp $(OUT)/game.pch
-	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
+	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 $(OUT)/own/RandomPlayer.o: RandomPlayer.cpp $(OUT)/game.pch
-	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
+	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 $(OUT)/own/ClockReset.o: ClockReset.cpp $(OUT)/game.pch
-	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
+	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 $(OUT)/own/Mechanics.o: Mechanics.cpp $(OUT)/game.pch
-	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
+	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 $(OUT)/own/SpecialTests.o: SpecialTests.cpp $(OUT)/game.pch
-	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
+	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 $(OUT)/own/HeightTests.o: HeightTests.cpp $(OUT)/game.pch
-	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
+	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 $(OUT)/own/SurpriseTests.o: SurpriseTests.cpp $(OUT)/game.pch
-	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
+	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 $(OUT)/own/RiskTests.o: RiskTests.cpp $(OUT)/game.pch
-	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
+	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 $(OUT)/own/LongPlay.o: LongPlay.cpp $(OUT)/game.pch
-	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
+	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 -include $(wildcard $(OUT)/game/*.d) $(wildcard $(OUT)/own/*.d)
