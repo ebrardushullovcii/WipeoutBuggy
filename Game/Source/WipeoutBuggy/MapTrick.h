@@ -179,7 +179,8 @@ public:
 	static inline int32 ShadowMode = 1;
 
 	/** F1, on the map's own page: the map's own models, or the plain shapes that stood in for them. */
-	static inline bool bModels = true;
+	bool bModels = true;
+	static inline TSet<FName> PlainMaps;
 
 	/** Keeps a component alive that a trick made itself. */
 	void Keep(UInstancedStaticMeshComponent* Mesh) { Meshes.Add(Mesh); }

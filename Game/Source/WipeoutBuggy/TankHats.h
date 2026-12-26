@@ -16,6 +16,7 @@ struct FHatInfo
 	int32 Amount = 0;
 	/** False while something it needs isn't in the game yet. Then nobody hears about it. */
 	bool bReady = false;
+	FName Piece;
 };
 
 /**
@@ -27,6 +28,9 @@ class FTankHats
 {
 public:
 	void Reset();
+	/** Prepare the equipped hat and any this level can award. Called again for a manual choice. */
+	void Prepare(ARoundGame& Game, bool bOpening = false);
+	bool Available(ARoundGame& Game, const FHatInfo& H) const;
 	void Advance(ARoundGame& Game);
 	void Draw(ARoundGame& Game, FPropArt& Art);
 	/** For a saved round: how far you are with the ones that count over a whole round. */
@@ -98,12 +102,12 @@ private:
 	static inline TArray<FName> Fresh;
 	static inline TMap<FName, int32> More;
 
-	/** Where the piece of a hat is: with the weapons, or in the list of the map it is won on. Null until it's loaded. Only the hat that is worn comes, on whatever map. */
-	FPropArt* ArtFor(ARoundGame& Game, FPropArt& Weapons, FName Hat, FName Piece);
+	/** The lists belong to this level. The selected pool stays put until the hat changes. */
+	FPropArt* ArtFor(FPropArt& Weapons, const FHatInfo& H) const;
 	void Wear(ARoundGame& Game, FPropArt& Art, FName Piece);
 	TMap<FName, TSharedPtr<FPropArt>> OwnArt;
-	FName Asked;
-	double AskedAt = -100;
+	FName LastHat, LastPiece;
+	FPropArt* LastArt = nullptr;
 
 	// ---- the hat itself, on the round's clock
 	EPlace Place = EPlace::Up;

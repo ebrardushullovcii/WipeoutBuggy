@@ -34,6 +34,8 @@ public:
 		FBox Rest = FBox(ForceInit);
 		FBox Moving = FBox(ForceInit);
 	};
+	/** Separate maps can give their models the same short name. Older sets keep their existing keys. */
+	static FName ModelKey(const FString& Path, FName ShortName);
 	static FString File();
 	static TMap<FName, FRow>& Rows();
 	/** Bigger than any map's view, so the camera is always inside and the card never leaves it out. */

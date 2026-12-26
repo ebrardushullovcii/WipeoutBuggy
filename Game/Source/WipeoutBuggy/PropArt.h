@@ -35,8 +35,8 @@ public:
 	void Setup(AActor* InOwner, const TCHAR* File = TEXT("props.json"), bool bInWhenAsked = false);
 	/** Whether there is such a list. A new map can bring one of its own, pieces-<Map>.json, and one for its hats, hats-<Map>.json. See docs/map-pieces.md. */
 	static bool Exists(const FString& File);
-	/** The piece has its pool, or there is no model for it. Put() shows it without loading anything. */
-	bool IsHere(FName Piece) const { const FPiece* P = FindPiece(Piece); return P && P->bAsked; }
+	/** A prepared model. Put() can draw it without loading anything. */
+	bool IsHere(FName Piece) const { const FPiece* P = FindPiece(Piece); return P && P->Pool.Mesh != nullptr; }
 	bool Has(FName Piece) const { return FindPiece(Piece) != nullptr; }
 	/** Optional replacements need their package as well as their entry in the list. */
 	bool HasModel(FName Piece) const

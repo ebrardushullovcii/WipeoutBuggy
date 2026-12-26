@@ -42,9 +42,14 @@ TMap<FName, FMoveBoxes::FRow>& FMoveBoxes::Rows()
 	return All;
 }
 
+FName FMoveBoxes::ModelKey(const FString& Path, FName ShortName)
+{
+	return Path.StartsWith(TEXT("/Game/Art/Pieces/")) ? FName(*Path) : ShortName;
+}
+
 bool FMoveBoxes::Find(const UStaticMesh* Mesh, FBox& Out)
 {
-	const FRow* Row = Mesh ? Rows().Find(Mesh->GetFName()) : nullptr;
+	const FRow* Row = Mesh ? Rows().Find(ModelKey(Mesh->GetPathName(), Mesh->GetFName())) : nullptr;
 	if (!Row) return false;
 	const FBox Now = Mesh->GetBoundingBox();
 	if (!Now.Min.Equals(Row->Rest.Min, 1.) || !Now.Max.Equals(Row->Rest.Max, 1.)) return false;
