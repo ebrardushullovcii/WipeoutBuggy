@@ -193,7 +193,7 @@ public:
 		Wild.Need(Needed);
 	}
 
-	virtual bool Start(ARoundGame& Game, bool) override
+	virtual bool Start(ARoundGame& Game, bool bForced) override
 	{
 		const ABuggyPawn* Car = Game.Car();
 		if (!Car) return false;
@@ -202,7 +202,7 @@ public:
 		const FVector2f Middle = Flat(C);
 		const float Base = Luck(Game).FRandRange(0.f, 360.f);
 		const int32 Count = FMath::Clamp(FMath::RoundToInt(Num(TEXT("DerbyCount"))), 1, 120);
-		Age = 0.f; Bumped = 0;
+		Age = 0.f; Bumped = 0; bPreview = bForced;
 		Rested.Reset(); Balls.Reset();
 		int32 Best = -1;
 		for (int32 Try = 0; Try < 8; ++Try)
@@ -350,7 +350,7 @@ private:
 		FVector Off = D.GetSafeNormal2D() + Drive.GetSafeNormal2D();
 		Off = Off.IsNearlyZero() ? Raise(Wind, 0.) : Off.GetSafeNormal2D();
 		B.BumpRest = 0.6f;
-		++FTankHats::Bumped; // for the cowboy hat
+		if (!bPreview) ++FTankHats::Bumped; // for the cowboy hat
 		Game.Noise("DerbyBump", B.Pos);
 		if (B.bGold)
 		{
@@ -390,6 +390,7 @@ private:
 	FVector2f Wind = FVector2f(1.f, 0.f);
 	float Age = 0.f;
 	int32 Bumped = 0;
+	bool bPreview = false;
 };
 
 TUniquePtr<FSmallSurprise> MakeMirage() { return MakeUnique<FMirage>(); }

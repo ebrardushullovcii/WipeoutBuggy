@@ -21,6 +21,7 @@
 #include "TankHats.h"
 #include "TowerBase.h"
 #include "TunePanel.h"
+#include "WalkGrid.h"
 
 namespace AirportTrick
 {
@@ -47,7 +48,18 @@ public:
 	/** By hand: King Kelvin goes over. */
 	void KnockKing() { King.Knock(); }
 	/** F1, the airport's page. */
-	static inline bool bRealSeats = true, bKeepRunway = true;
+	static inline bool bRealSeats = true, bKeepRunway = true, bPrepareFlight = false;
+
+	/** Keep the other layout beside the live one. Each has its own walking routes and gate worker. */
+	void PrepareFlight()
+	{
+		if (!bPrepareFlight) { OtherLayout.Reset(); return; }
+		if (OtherLayout) return;
+		OtherLayout = MakeUnique<FWalkGrid>();
+		const FRoadMap& M = Round().Map();
+		OtherLayout->Load(bOtherGrid ? M.Name : FName("Airport-Flight9"), M.Tank);
+	}
+
 	void TakeAway() { bStands = false; Showing = 0.f; Bags.Reset(); StopQueue(); UseGrid(false); }
 
 	virtual bool CanPutBack(const FVector& At, float Radius) const override
@@ -55,7 +67,9 @@ public:
 		const FVector2f P(At.X, At.Y);
 		const int32 i = SquareOf(P);
 		if (Squares.IsValidIndex(i) && Squares[i]) return false;
-		if (Showing <= 0.f || bStands) return true;
+		if (Showing <= 0.f) return true;
+		// A parked plane can now cover a safe spot from before its arrival.
+		if (bStands) return FVector2f::DistSquared(P, Stop) > FMath::Square(3600.f + Radius);
 		// Flight 9 hits the car before it has collision. Leave its landing and rollout clear.
 		const FVector2f D = P - Start;
 		return FMath::Abs(D | FVector2f(-Heading.Y, Heading.X)) > 700.f + Radius ||
@@ -101,6 +115,7 @@ public:
 		Animals.Reset();
 		King.Reset(); Board.Reset();
 		TakeAway();
+		PrepareFlight();
 	}
 
 	virtual void Step(float Dt) override
@@ -245,6 +260,7 @@ public:
 		{
 			const int32 Every = FMath::Max(FMath::RoundToInt(Suitcases.Get()) / FMath::Max(Home->Plan ? Home->Plan->Chests : 3, 1), 1);
 			FBag B;
+			B.bTest = Home->EventByHand(); // a suitcase can be collected long after the flight
 			B.At = P - FVector(Heading.X, Heading.Y, 0) * 1500. + FVector(0, 0, 500);
 			B.Vel = V * .45 + FVector(Dice.FRandRange(-600.f, 600.f), Dice.FRandRange(-1500.f, 1500.f), Dice.FRandRange(300.f, 900.f));
 			B.bChest = Home->Plan && Dropped % Every == Every - 1 && Dropped / Every < Home->Plan->Chests;
@@ -417,7 +433,7 @@ private:
 		double BackUntil = 0., RestUntil = 0.;
 		bool bByHand = false, bPressed = false;
 	};
-	struct FBag { FVector At = FVector::ZeroVector, Vel = FVector::ZeroVector; float Turn = 0.f; int32 Tint = 0; bool bChest = false, bDown = false; FPropMemo Memo; };
+	struct FBag { FVector At = FVector::ZeroVector, Vel = FVector::ZeroVector; float Turn = 0.f; int32 Tint = 0; bool bChest = false, bDown = false, bTest = false; FPropMemo Memo; };
 	struct FSlab { FVector At, Size; FRotator Turned; };
 
 	static int32 SquareOf(const FVector2f& P)
@@ -520,6 +536,16 @@ private:
 	void UseGrid(bool bPlane)
 	{
 		if (bPlane == bOtherGrid) return;
+		if (bPrepareFlight && OtherLayout)
+		{
+			// A missing or corrupt alternate file must leave the current grid intact.
+			if (!OtherLayout->IsLoaded()) return;
+			Crowd().Grid.SwapWith(*OtherLayout);
+			bOtherGrid = bPlane;
+			Crowd().Grid.UseWave(Round().Wave());
+			Crowd().Grid.Update();
+			return;
+		}
 		const FRoadMap& M = Round().Map();
 		const FName Other("Airport-Flight9");
 		if (bPlane && !FPaths::FileExists(FGameData::Folder() / TEXT("ground-airport-flight9.bin.gz"))) { UE_LOG(LogTemp, Warning, TEXT("Airport: ground-airport-flight9.bin.gz is missing, so everybody walks through the plane")); return; }
@@ -592,7 +618,7 @@ private:
 			}
 			if (FVector::DistSquared(P, B.At) > FMath::Square(420.)) continue;
 			// Socks.
-			FTankHats::Add("Suitcases");
+			if (!B.bTest) FTankHats::Add("Suitcases");
 			Round().Fx()->Confetti(B.At + FVector(0, 0, 80), 24);
 			Round().DropXp(B.At, 4.f);
 			Round().Noise("LootDrop", B.At);
@@ -618,6 +644,7 @@ private:
 	FVector2f Ride = FVector2f::ZeroVector, Start = FVector2f::ZeroVector, Stop = FVector2f::ZeroVector, Heading = FVector2f(-1.f, 0.f);
 	float Showing = 0.f, HitRest = 0.f, StopZ = 0.f;
 	int32 Dropped = 0, QueueId = 0;
+	TUniquePtr<FWalkGrid> OtherLayout;
 	bool bStands = false, bOtherGrid = false, bLooked = false;
 };
 
@@ -635,6 +662,12 @@ static FTunePageMaker AirportPage(TEXT("Airport"), 6, [](FTunePage& P, UTunePane
 	P.Switch(TEXT("King Kelvin in the security line"), "AirportKing", [] { return FAirportKing::bOn; }, [](bool b) { FAirportKing::bOn = b; }).Starts(1);
 	P.Action(TEXT("Knock King Kelvin over now"), AMapTricks::Do<FAirportTrick>(Me, [](FAirportTrick& T) { T.KnockKing(); }));
 	P.Switch(TEXT("They really sit down on a belt that runs backward"), "AirportSeats", [] { return FAirportTrick::bRealSeats; }, [](bool b) { FAirportTrick::bRealSeats = b; }).Starts(1);
+	P.Switch(TEXT("Prepare Flight 9's walking routes early (uses about 6 MB more)"), "AirportPrepareFlight", [] { return FAirportTrick::bPrepareFlight; }, [Me](bool b)
+	{
+		FAirportTrick::bPrepareFlight = b;
+		if (AMapTricks::IsOn(Me->World(), TEXT("Airport")))
+			if (FMapTrick* T = AMapTricks::On(Me)) static_cast<FAirportTrick*>(T)->PrepareFlight();
+	}).Starts(0).EveryCar();
 	P.Switch(TEXT("Nobody builds on the runway"), "AirportKeepRunway", [] { return FAirportTrick::bKeepRunway; }, [](bool b) { FAirportTrick::bKeepRunway = b; }).Starts(1);
 	P.Switch(TEXT("Departure board shows the next wave"), "AirportBoard", [] { return FAirportBoard::bOn; }, [](bool b) { FAirportBoard::bOn = b; }).Starts(1);
 	P.Number(TEXT("How far away its rows still change"), TEXT("m"), "AirportBoardSeen", 10, 50, 600, 0, [] { return FAirportBoard::Seen; }, [](double V) { FAirportBoard::Seen = float(V); }).Starts(220);

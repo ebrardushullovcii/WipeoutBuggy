@@ -17,7 +17,7 @@ class FShaderPrep
 {
 public:
 	/** From the F1 menu. */
-	static inline bool bOn = true;
+	static inline bool bOn = true, bCrowd = false;
 	static inline float MostSeconds = 45.f;
 	/** The last wait: how long it took, the most shaders that were waiting at once, and how many were still on their way when it ended. */
 	static inline float LastSeconds = 0.f;

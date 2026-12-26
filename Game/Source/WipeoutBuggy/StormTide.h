@@ -65,7 +65,7 @@ private:
 		int32 Lane = 0, Solid = INDEX_NONE;
 		/** Cm on its way, and seconds since it began to break. Below 0 it hasn't. */
 		float Gone = 0.f, Broke = -1.f, Age = 0.f;
-		bool bLetGo = false;
+		bool bLetGo = false, bPreview = false;
 		/** The car met it from the front, so it drives through instead of up a wall, until it's out again. */
 		bool bThrough = false;
 		/** By seat, 0 for nobody. */
@@ -106,7 +106,7 @@ private:
 	bool bCarries = false;
 
 	/** Swept off in this storm tide, and what his card says. Below 0 there is none. */
-	int32 Swept = 0, Card = -1;
+	int32 Swept = 0, PreviewSwept = 0, Card = -1;
 	/** Waves and the surfers on them, for the log. */
 	int32 Came = 0, Rode = 0;
 	FName MoonClip = "Cheese_Peek";

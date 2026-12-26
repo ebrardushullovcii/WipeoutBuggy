@@ -884,7 +884,10 @@ void AFinds::MoveSecrets(float Dt)
 	const ABuggyPawn* Car = Round->Car();
 	const FVector C = Car->GetActorLocation();
 	const double T = Now();
-	for (const FFindSpot& S : Spots)
+	// An unsaved find also unlocks it for the session. Skip both kinds of
+	// ownership in reports, just like the wheel on a race course.
+	const bool bPractice = Round->FromMoment();
+	if (!bPractice) for (const FFindSpot& S : Spots)
 	{
 		if (S.Kind != "CartWheel" || HasWheel(Round, S.Number) || Round->GapToCar(S.At) > Num("CartWheelPickUp") * 100.f || FMath::Abs(C.Z - S.At.Z) > 350.) continue;
 		WheelFoundAt = T; WheelFoundNumber = S.Number;
@@ -894,7 +897,7 @@ void AFinds::MoveSecrets(float Dt)
 		if (Many == 4) Shout(CartWords, TEXT("It's beside the buggy, where you pick your car"));
 		else Shout(TEXT("A shopping cart wheel"), FString::Printf(TEXT("%d of 4"), Many));
 	}
-	if (GnormanSpot != INDEX_NONE && !HasGnorman())
+	if (!bPractice && GnormanSpot != INDEX_NONE && !HasGnorman())
 	{
 		const FVector At = Spots[GnormanSpot].At;
 		if (Round->GapToCar(At) < Num("GnormanPickUp") * 100.f && FMath::Abs(C.Z - At.Z) < 350.)

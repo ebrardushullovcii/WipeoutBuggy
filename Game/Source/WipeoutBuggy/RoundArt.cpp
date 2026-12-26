@@ -34,10 +34,9 @@ namespace
 	TArray<FHandle> Mine, Last;
 	/** The surfers of this map. They stay until the next map has its own, which are mostly the same. */
 	FHandle Crowd;
-	/** Those that are here or coming, those still to ask for, and how many of all there are. */
+	/** Sounds that are here or coming, those still to ask for, and the exact list for this map. */
 	TArray<FHandle> Heard;
-	TArray<FSoftObjectPath> Unasked;
-	int32 HeardOf = 0;
+	TArray<FSoftObjectPath> Unasked, HeardOf;
 	/** Pools that still have to be made. */
 	struct FPoolLeft { FPropArt* Art; FName Piece; };
 	TArray<FPoolLeft> Pools;
@@ -124,9 +123,15 @@ namespace
 		if (Loaded.Num()) FShaderPrep::Want(Loaded);
 	}
 
-	bool AreHere() { return Sooner.IsEmpty() && Later.IsEmpty() && !Mine.ContainsByPredicate([](const FHandle& H) { return !H->HasLoadCompleted(); }); }
+	bool AreHere()
+	{
+		if (!Sooner.IsEmpty() || !Later.IsEmpty()) return false;
+		// WantShaders has already confirmed every handle before Told, including on previous frames.
+		for (int32 i = Told; i < Mine.Num(); ++i) if (!Mine[i]->HasLoadCompleted()) return false;
+		return true;
+	}
 
-	void ForgetSounds() { Heard.Reset(); Unasked.Reset(); HeardOf = 0; }
+	void ForgetSounds() { Heard.Reset(); Unasked.Reset(); HeardOf.Reset(); }
 
 	void AskSounds(double Until)
 	{
@@ -355,9 +360,11 @@ int32 FRoundArt::Left()
 
 void FRoundArt::Sounds(TArray<FSoftObjectPath>&& Files, int32 First)
 {
-	if (HeardOf == Files.Num()) return; // the same as on the last map
+	// Two maps can have exactly ten layers each and no music in common.
+	if (HeardOf == Files) return;
 	ForgetSounds();
-	HeardOf = Files.Num(); Unasked = MoveTemp(Files);
+	HeardOf = Files;
+	Unasked = MoveTemp(Files);
 	if (First <= 0) return;
 	if (const FHandle H = UAssetManager::GetStreamableManager().RequestAsyncLoad(TArray<FSoftObjectPath>(Unasked.GetData(), First), FStreamableDelegate(), FStreamableManager::AsyncLoadHighPriority)) Heard.Add(H);
 	Unasked.RemoveAt(0, First);
@@ -379,7 +386,18 @@ void FRoundArt::FetchCrowd(FName Map)
 		if (!IsNeverHere(Who, Map, [&](const FString& N) { return Known.Contains(N + Level) && !FCrowdClothes::IsLeftOut(N); })) List.Add(TEXT("Art/Crowd"), Name);
 	}
 	if (List.Paths.IsEmpty()) return;
-	if (const FHandle H = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(List.Paths), FStreamableDelegate(), FStreamableManager::AsyncLoadHighPriority)) { H->WaitUntilComplete(); Crowd = H; }
+	if (const FHandle H = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(List.Paths), FStreamableDelegate(), FStreamableManager::AsyncLoadHighPriority))
+	{
+		H->WaitUntilComplete();
+		Crowd = H;
+		// Crowd has a separate handle, so WantShaders never sees these meshes through Mine.
+		if (FShaderPrep::bOn && FShaderPrep::bCrowd)
+		{
+			TArray<UObject*> Loaded;
+			H->GetLoadedAssets(Loaded);
+			FShaderPrep::Want(Loaded);
+		}
+	}
 }
 
 void FRoundArt::Merging(const ARoundGame& Round, FName Merged)

@@ -77,7 +77,7 @@ void AStormTide::NewRound()
 	bCarries = false;
 	Live.Reset(); Pops.Reset(); Waiting.Reset();
 	CheckAt = 0.; NextLane = WaitsFor = 0; Since = Waited = 0.f;
-	Swept = 0; Card = -1; ToThrow = Thrown = 0;
+	Swept = PreviewSwept = 0; Card = -1; ToThrow = Thrown = 0;
 	Close = CloseFrom = 0.f;
 	Play("Cheese_Peek");
 	Stage = 0; PopAt = -1.f;
@@ -91,7 +91,7 @@ void AStormTide::Turned(bool bNowUp)
 	if (!Wish.bOn) return;
 	if (bNowUp)
 	{
-		Swept = Came = Rode = 0; Card = -1; Since = 1000.f; Waited = 0.f;
+		Swept = PreviewSwept = Came = Rode = 0; Card = -1; Since = 1000.f; Waited = 0.f;
 		Play("Cheese_Come");
 		Sound("tide_ooh");
 		return;
@@ -99,7 +99,7 @@ void AStormTide::Turned(bool bNowUp)
 	DropEverybody();
 	Card = Points();
 	UE_LOG(LogTemp, Display, TEXT("Storm tide: %d surfers came on %d waves, %d were swept off, %d points"), Rode, Came, Swept, Card);
-	FTankHats::Cheese = FMath::Max(FTankHats::Cheese, Card);
+	if (Swept > PreviewSwept) FTankHats::Cheese = FMath::Max(FTankHats::Cheese, PointsFor(Swept - PreviewSwept));
 	Play("Cheese_Score");
 	Sound(FName(*FString::Printf(TEXT("tide_score#%d"), Card - 2)));
 	Round->News.Trick = Now;
@@ -292,7 +292,7 @@ void AStormTide::Collect(float Dt)
 void AStormTide::Launch(int32 Lane)
 {
 	FWave& W = Live.AddDefaulted_GetRef();
-	W.Lane = Lane;
+	W.Lane = Lane; W.bPreview = Water->IsTestRise();
 	for (int32 i = 0; i < Solids.Num(); ++i) if (!Live.ContainsByPredicate([i](const FWave& X) { return X.Solid == i; })) { W.Solid = i; break; }
 	// The first ones get the high places in front.
 	for (int32 i = 0; i < Waiting.Num() && i < Seats; ++i)
@@ -421,6 +421,7 @@ void AStormTide::Sweep(FWave& W, const FTransform& There)
 		if (FMath::Abs(L.X) > Box.X + 60.f || FMath::Abs(L.Y) > Box.Y + 60.f || L.Z < -230. || L.Z > (W.bThrough ? 800. : 260.)) continue;
 		W.Who[i] = 0;
 		++Swept;
+		if (W.bPreview) ++PreviewSwept;
 		S->StopRest = Now;
 		S->Vel = FVector(B.Velocity.X, B.Velocity.Y, 0) * .8;
 		const FVector Where = S->Pos;
@@ -519,6 +520,7 @@ void AStormTide::Keep(FJsonObject& Into) const
 	if (!bUp && MoonClip == "Cheese_Laugh") for (int32 i = Thrown; i < 3; ++i) Owed += ToThrow / 3 + (i < ToThrow % 3);
 	if (Owed > 0) Into.SetNumberField(TEXT("popDue"), Owed);
 	if (Swept) Into.SetNumberField(TEXT("swept"), Swept);
+	if (PreviewSwept) Into.SetNumberField(TEXT("hatSwept"), Swept - PreviewSwept);
 	if (Card >= 0) Into.SetNumberField(TEXT("card"), Card);
 }
 
@@ -526,6 +528,7 @@ void AStormTide::Return(const FJsonObject& O)
 {
 	double V = 0.;
 	if (O.TryGetNumberField(TEXT("swept"), V) && FMath::IsFinite(V)) Swept = FMath::RoundToInt32(FMath::Clamp(V, 0., 1e6));
+	if (O.TryGetNumberField(TEXT("hatSwept"), V) && FMath::IsFinite(V)) PreviewSwept = Swept - FMath::RoundToInt32(FMath::Clamp(V, 0., double(Swept)));
 	if (O.TryGetNumberField(TEXT("card"), V) && FMath::IsFinite(V)) Card = V < 3. ? -1 : FMath::RoundToInt32(FMath::Min(V, 10.));
 	if (Card >= 0) Play("Cheese_Wait");
 	// He laughs once more, and it all flies again.
@@ -551,6 +554,7 @@ void AStormTide::TryWave()
 		if (Crowd().Hold(S, 1.f, ESurferClip::Ride, true)) Waiting.Add(S.Id);
 	}
 	Launch(Best);
+	Live.Last().bPreview = true;
 	Waiting = MoveTemp(Had);
 }
 
