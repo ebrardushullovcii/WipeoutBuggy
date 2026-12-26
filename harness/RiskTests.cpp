@@ -35,6 +35,8 @@
 #include "Problems.h"
 #include "OneGame.h"
 #include "Profile.h"
+#include "Problems.h"
+#include "RaceController.h"
 #include "PropArt.h"
 #include "MenuScreens.h"
 #include "RoundController.h"
@@ -1795,6 +1797,44 @@ namespace
 
 	// ================================================================ forked runner
 
+	static void TestReportDuringRacePause()
+	{
+		const std::string Dir = FreshDir("race_report");
+		FHarnessFiles::Saved = Dir + "/saved/";
+		UWorld* World = FStage::Open(FString::Printf(TEXT("-RoundTest=idle -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str())), 1);
+		// Only the race controller and a viewport are needed. The risk tests share Coast, so supply the countdown directly.
+		ARaceController* PC = World->SpawnActor<ARaceController>();
+		World->Player_ = PC;
+		World->GameViewport_ = NewObject<UGameViewportClient>(World);
+		PC->SetPause(false);
+		const auto Report = [World]
+		{
+			FProblems::Press(World);
+			FProblems::Tick(World, .3f);
+			Expect(World->IsPaused(), "race report: F3 did not pause play");
+		};
+
+		Report();
+		PC->PauseForWindow(TEXT("lost the front"));
+		FProblems::Finish(World, false);
+		Expect(PC->IsStopped() && World->IsPaused(), "race report: the race ran behind its pause menu");
+		PC->Stop(false);
+
+		PC->Resume = 1.f;
+		PC->SetPause(true);
+		Report();
+		FProblems::Finish(World, false);
+		Expect(World->IsPaused(), "race report: finishing the report skipped the countdown");
+
+		Report();
+		PC->Resume = 0.f;
+		PC->SetPause(false);
+		FProblems::Tick(World, .1f);
+		Expect(World->IsPaused(), "race report: the countdown let the race run while typing");
+		FProblems::Finish(World, false);
+		Expect(!World->IsPaused(), "race report: the race stayed frozen after the countdown and report ended");
+	}
+
 	// ================================================================ a window that was away before the level began
 
 	/**
@@ -2001,6 +2041,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "boss_classic_clip_timed_attacks", TestClassicBossClipTimedAttacks },
 		{ "shared_height_cache_accuracy", TestSharedHeightCacheAccuracy },
 		{ "window_away_before_the_level", TestWindowAwayBeforeTheLevel },
+		{ "report_during_race_pause", TestReportDuringRacePause },
 		{ "key_moved_to_h_still_drives", TestKeyMovedToHStillDrives },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
