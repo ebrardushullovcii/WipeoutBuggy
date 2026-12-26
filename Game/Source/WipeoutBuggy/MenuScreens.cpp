@@ -164,6 +164,8 @@ bool SMenuScreens::Press(const FKey& K, bool bRepeat)
 	if (!LeaveTo.IsNone() || bArriving) return true;
 	if (!IsOpen()) return false;
 	if (bListening) { if (K == EKeys::LeftMouseButton) Click(); else if (!bRepeat) Heard(K); return true; }
+	// The reconnect prompt owns every fresh gamepad button, including directions that normally move the duck.
+	if (bAsking && Asked.bPad && K.IsGamepadKey()) { if (!bRepeat) Answer(false); return true; }
 	const FVector2f Way = K == EKeys::Up || K == EKeys::W || K == EKeys::Gamepad_DPad_Up ? FVector2f(0, -1) : K == EKeys::Down || K == EKeys::S || K == EKeys::Gamepad_DPad_Down ? FVector2f(0, 1)
 		: K == EKeys::Left || K == EKeys::A || K == EKeys::Gamepad_DPad_Left ? FVector2f(-1, 0) : K == EKeys::Right || K == EKeys::D || K == EKeys::Gamepad_DPad_Right ? FVector2f(1, 0) : FVector2f::ZeroVector;
 	// A key that is held repeats, and only walks the duck when it was pressed on this page. A steering key held since the round must not.
@@ -173,8 +175,7 @@ bool SMenuScreens::Press(const FKey& K, bool bRepeat)
 	if (Page == EMenu::Result && !bAsking && !ResultReady()) return true;
 	if (K == EKeys::LeftMouseButton) { Click(); return true; }
 	const bool bBack = K == EKeys::Escape || K == EKeys::Gamepad_FaceButton_Right || K == EKeys::RightMouseButton, bGo = K == EKeys::Enter || K == EKeys::SpaceBar || K == EKeys::Gamepad_FaceButton_Bottom;
-	// "Your gamepad is gone" says any button goes on, so every button of a gamepad does, not only A and B.
-	if (bAsking) { if (bBack || (Asked.bPad && K.IsGamepadKey())) Answer(false); else if (bGo) Spots.Act(); return true; }
+	if (bAsking) { if (bBack) Answer(false); else if (bGo) Spots.Act(); return true; }
 	if (bCredits) { if (bBack || bGo) { bCredits = false; Spots.Focus("Credits"); Sound(TEXT("ui_back"), 2); } return true; }
 
 	if (!ListOf.IsNone()) { if (bBack) { CloseList(); Sound(TEXT("ui_back"), 2); } else if (bGo) Spots.Act(); return true; }

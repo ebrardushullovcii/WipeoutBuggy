@@ -1478,6 +1478,15 @@ namespace
 		Menus->Press(EKeys::Gamepad_FaceButton_Left, false);
 		Expect(!Menus->bAsking && !Menus->IsOpen(), "gamepad gone: the message says any button, and X did nothing");
 
+		for (const FKey& Direction : { EKeys::Gamepad_DPad_Up, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_DPad_Left, EKeys::Gamepad_DPad_Right })
+		{
+			Menus->PauseGame(true);
+			Menus->Press(Direction, true);
+			Expect(Menus->bAsking, "gamepad gone: a held direction resumed play");
+			Menus->Press(Direction, false);
+			Expect(!Menus->bAsking && !Menus->IsOpen(), "gamepad gone: a D-pad press did not resume play");
+		}
+
 		// Every other question still wants a real answer.
 		Menus->PauseGame();
 		SMenuScreens::FAsk Q;
