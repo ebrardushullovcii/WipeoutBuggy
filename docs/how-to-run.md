@@ -341,7 +341,7 @@ Every number is in `Game\Config\DefaultBuggy.ini`, with names and defaults in `B
 
 ## Test every map and race
 
-`.\Test-Tour.ps1` goes once through the whole game by itself, from the coast over all races to the last map, in the order in which they open. In each map it starts the first wave, in each race the rivals drive, and it says what's missing or locked. It needs no window and never touches your own saved game.
+`.\Test-Tour.ps1` goes once through the whole game by itself, from the coast over all races to the last map, in the order in which they open. In each map it starts the first wave, in each race the rivals drive, and it says what's missing or locked. It needs no window and never touches your own saved game. `-Exe <WipeoutBuggy.exe>` does the same with a packaged game, the one for friends included. What ran and what failed is in `Game\Saved\Logs\tour.log.json`.
 
 ## Test the driving
 
