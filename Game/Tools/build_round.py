@@ -264,10 +264,11 @@ return mul(M, float4(Pos * 0.01, 1)) * 100 - Pos;
 FACES = os.path.join(ART, 'surfers', 'faces')  # frozen, screaming and dizzy for the six basic looks
 
 
-def crowd_material(bones, water=False, opaque=False, faces=None):
+def crowd_material(bones, water=False, opaque=False, faces=None, glass=False):
     """Moves every point with its bones, on the graphics card. Nine numbers per surfer say which frame, and how wet, icy or hurt it is.
-    water: the one for the surfer king's wave. faces: the picture of art/surfers/faces. Only the near one paints them, and only on paints whose number Faces is 1. opaque: LOD2+ meshes >30 m away skip masked near-fade to restore Early-Z and fast shadow depth."""
-    m = fresh('M_CrowdWater' if water else 'M_CrowdFar' if opaque else 'M_Crowd', MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
+    water: the one for the surfer king's wave. faces: the picture of art/surfers/faces. Only the near one paints them, and only on paints whose number Faces is 1. opaque: LOD2+ meshes >30 m away skip masked near-fade to restore Early-Z and fast shadow depth.
+    glass: see-through, like the bowl on the king's head on the moon. Its colour and how solid it is are in the points."""
+    m = fresh('M_CrowdGlass' if glass else 'M_CrowdWater' if water else 'M_CrowdFar' if opaque else 'M_Crowd', MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
     m.set_editor_property('used_with_instanced_static_meshes', True); m.set_editor_property('tangent_space_normal', False)
     per = lambda i: g.node('PerInstanceCustomData', data_index=i)
     tex = g.node('TextureObjectParameter', parameter_name='Bones', texture=bones, sampler_type=ue.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
@@ -285,7 +286,7 @@ def crowd_material(bones, water=False, opaque=False, faces=None):
     base = g.node('TextureSampleParameter2D', parameter_name='Base', texture=EAL.load_asset('/Engine/EngineResources/WhiteSquareTexture'))
     if water: pan = g.node('Panner', speed_x=0.0, speed_y=1.0); g.link(g.mul(g.node('Time'), g.num(.35)), pan, 'Time'); g.link(pan, base, 'UVs')
     flash, ice, wet, fade = per(4), per(5), per(6), per(8)
-    skin, thin = g.mul((base, 'RGB'), dye(g)) if water else (base, 'RGB'), g.num(.72)
+    skin, thin = dye(g) if glass else g.mul((base, 'RGB'), dye(g)) if water else (base, 'RGB'), g.num(.72)
     if faces and not water and not opaque:
         # Number 8 of each surfer says which face. The ice stays thin there, or the teeth disappear under it.
         face = custom(g, open(os.path.join(FACES, 'source', 'faces.hlsl'), encoding='utf8').read(),
@@ -295,9 +296,12 @@ def crowd_material(bones, water=False, opaque=False, faces=None):
     col = g.lerp(skin, g.node('Constant3Vector', constant=ue.LinearColor(.35, .78, 1)), g.mul(ice, thin))
     col = g.lerp(col, g.node('Constant3Vector', constant=ue.LinearColor(1, 1, 1)), g.mul(flash, g.num(.75)))
     g.out(col, 'BASE_COLOR')
-    g.out(g.op('Saturate', g.op('Subtract', g.num(.2 if water else .62), g.mul(g.add(wet, ice), g.num(.4)))), 'ROUGHNESS'); g.out(g.num(.35), 'SPECULAR')
+    g.out(g.op('Saturate', g.op('Subtract', g.num(.12 if glass else .2 if water else .62), g.mul(g.add(wet, ice), g.num(.4)))), 'ROUGHNESS'); g.out(g.num(.35), 'SPECULAR')
     g.out(g.mul(col, g.add(g.mul(flash, g.num(.9)), g.mul(ice, g.num(.12))) if not water else g.add(g.mul(flash, g.num(.9)), g.num(.16))), 'EMISSIVE_COLOR')
-    if not opaque:
+    if glass:
+        m.set_editor_property('two_sided', True); m.set_editor_property('blend_mode', ue.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('translucency_lighting_mode', ue.TranslucencyLightingMode.TLM_SURFACE)
+        g.out(g.mul(g.op('Saturate', g.add((g.node('VertexColor'), 'A'), g.mul(ice, g.num(.4)))), fade), 'OPACITY')
+    elif not opaque:
         m.set_editor_property('blend_mode', ue.BlendMode.BLEND_MASKED)
         g.out(near_fade(g, 90, 160, fade), 'OPACITY_MASK')
     MEL.recompile_material(m)
@@ -544,4 +548,5 @@ exec(compile(open(os.path.join(ROOT, 'Tools', 'build_pieces.py'), encoding='utf8
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_bosses.py'), encoding='utf8').read(), 'build_bosses.py', 'exec'))
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_enemies.py'), encoding='utf8').read(), 'build_enemies.py', 'exec'))
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_clothes.py'), encoding='utf8').read(), 'build_clothes.py', 'exec'))
+exec(compile(open(os.path.join(ROOT, 'Tools', 'build_boss_clothes.py'), encoding='utf8').read(), 'build_boss_clothes.py', 'exec'))
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_haze.py'), encoding='utf8').read(), 'build_haze.py', 'exec'))
