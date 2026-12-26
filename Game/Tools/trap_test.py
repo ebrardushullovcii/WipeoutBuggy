@@ -116,7 +116,7 @@ def worker(level, tag, mode, switches=()):
                *("-" + name for name in switches)]
     with (folder / f"{mode}.out").open("w") as out:
         return subprocess.run(command, cwd=GAME, stdout=out, stderr=subprocess.STDOUT,
-                              creationflags=subprocess.CREATE_NO_WINDOW,
+                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),  # the flag only exists on Windows
                               timeout=360 if mode == "drive" else 150).returncode
 
 
