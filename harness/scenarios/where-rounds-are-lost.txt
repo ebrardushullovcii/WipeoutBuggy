@@ -1,0 +1,12 @@
+# Where rounds are lost: every map, every difficulty, and weak / average / good players at 120 FPS.
+# Re-run the whole sweep in one command:
+#   python3 harness/harness.py run harness/scenarios/where-rounds-are-lost.txt -w
+name: Where rounds are lost
+waves: all
+garage: 1
+fps: 120
+rounds: 8
+seed: 1
+sweep: map = Coast | Redwater | Dam | Ship | Corn | Airport | Ski | Moon
+sweep: difficulty = Easy | Medium | Hard
+sweep: player = beginner | average | expert
