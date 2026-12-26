@@ -1,10 +1,11 @@
 """The art for a round: crowd, towers, tank, items, screens and sounds. Part of build_content.py, which runs this file with its own helpers.
 
 Every stage remembers what it imported last time (ArtCache/round.json) and only does what changed. WB_ANEW=1 imports everything again, that's -Anew in the PowerShell scripts.
+It also remembers what each imported file looked like, and imports again what is no longer the file it saved, see import_memory.py.
 """
 import csv, glob, shutil, struct, sys
 sys.path.insert(0, os.path.join(ROOT, 'Tools'))
-import lighten_models, sound_names
+import import_memory, lighten_models, sound_names
 
 ART = os.environ.get('WB_ART') or os.path.normpath(os.path.join(ROOT, '..', 'art'))
 DATA = os.path.join(ROOT, 'Content', 'Data')
@@ -14,6 +15,7 @@ TEX = ue.TextureCompressionSettings
 
 ANEW = os.environ.get('WB_ANEW') == '1'
 _memo = {}
+_seen, _fresh = {}, set()  # files looked at for the first time, and what this run imported itself. settle() writes both down
 
 
 def memory():
@@ -28,13 +30,50 @@ def stamp(path, recipe): return hashlib.sha1(open(path, 'rb').read() + str(recip
 def remember(stamps):
     """Writes them down in one go. First beside the list, so that a crash never leaves half of one. Another import may have written in the meantime, so it reads the list again."""
     _memo.clear(); memory().update(stamps)
+    # What their files looked like before is no longer true. settle() writes the new look down once they are saved.
+    for key in stamps: _memo.pop(import_memory.MARK + key, None); _seen.pop(import_memory.MARK + key, None); _fresh.add(key)
     with open(MEMO + '.new', 'w') as f: json.dump(_memo, f, indent=0)
     os.replace(MEMO + '.new', MEMO)
 
 
+def same_file(key):
+    """Whether the file in Content is still the one the import saw last. A file that was put there by hand is not, and gets imported again.
+    A file without a note is taken as it is: that's every file the first time, and one the last run imported and never got to write down."""
+    path = import_memory.file_of(os.path.join(ROOT, 'Content'), key); mark = import_memory.MARK + key
+    if key in _fresh or not os.path.exists(path): return True  # made in this run, and maybe not saved yet
+    old = _seen.get(mark) or memory().get(mark)
+    if not old: _seen[mark] = import_memory.look(path); return True
+    still, new = import_memory.same(old, path)
+    if not still and os.stat(path).st_mtime_ns >= import_memory.START: still, new = True, import_memory.look(path)  # this run saved it itself, a moment ago
+    if new: _seen[mark] = new
+    if not still: say(key, "is not the file the import saved, so it is imported again")
+    return still
+
+
+def kept(key, mark):
+    """True when the import made this with exactly this mark, and it's still there as it was saved. WB_ANEW=1 keeps nothing."""
+    return not ANEW and memory().get(key) == mark and EAL.does_asset_exist(key) and same_file(key)
+
+
+def settle(last=False):
+    """Writes down what the imported files look like, once they are saved: those of this run, and those it saw for the first time. Runs after every stage and when the editor closes.
+    last: nothing gets saved after this. What this run imported and never saved is forgotten again, so the next run imports it. Before, a stage that failed halfway left such files remembered as imported."""
+    new = import_memory.settle(MEMO, os.path.join(ROOT, 'Content'), _seen); _seen.clear(); _memo.clear()
+    _fresh.difference_update(k[len(import_memory.MARK):] for k in new)
+    if last and _fresh:
+        memory()
+        for key in _fresh: _memo.pop(key, None)
+        with open(MEMO + '.new', 'w') as f: json.dump(_memo, f, indent=0)
+        os.replace(MEMO + '.new', MEMO)
+        say(len(_fresh), 'imported and never saved, so the next import does them again:', ' '.join(sorted(_fresh)[:8]) + (' ...' if len(_fresh) > 8 else '')); _fresh.clear()
+
+
+_at_the_end = ue.register_python_shutdown_callback(lambda: settle(True))
+
+
 def changed(key, path, recipe):
-    """True when this file or its settings are new. Call done() with the same words once it is imported."""
-    return ANEW or memory().get(key) != stamp(path, recipe) or not EAL.does_asset_exist(key)
+    """True when this file or its settings are new, or when the imported file is no longer the one the import saved. Call done() with the same words once it is imported."""
+    return not kept(key, stamp(path, recipe))
 
 
 def done(key, path, recipe): remember({key: stamp(path, recipe)})
@@ -222,9 +261,12 @@ return mul(M, float4(Pos * 0.01, 1)) * 100 - Pos;
 '''
 
 
-def crowd_material(bones, water=False, opaque=False):
+FACES = os.path.join(ART, 'surfers', 'faces')  # frozen, screaming and dizzy for the six basic looks
+
+
+def crowd_material(bones, water=False, opaque=False, faces=None):
     """Moves every point with its bones, on the graphics card. Nine numbers per surfer say which frame, and how wet, icy or hurt it is.
-    water: the one for the surfer king's wave. opaque: LOD2+ meshes >30 m away skip masked near-fade to restore Early-Z and fast shadow depth."""
+    water: the one for the surfer king's wave. faces: the picture of art/surfers/faces. Only the near one paints them, and only on paints whose number Faces is 1. opaque: LOD2+ meshes >30 m away skip masked near-fade to restore Early-Z and fast shadow depth."""
     m = fresh('M_CrowdWater' if water else 'M_CrowdFar' if opaque else 'M_Crowd', MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
     m.set_editor_property('used_with_instanced_static_meshes', True); m.set_editor_property('tangent_space_normal', False)
     per = lambda i: g.node('PerInstanceCustomData', data_index=i)
@@ -243,7 +285,14 @@ def crowd_material(bones, water=False, opaque=False):
     base = g.node('TextureSampleParameter2D', parameter_name='Base', texture=EAL.load_asset('/Engine/EngineResources/WhiteSquareTexture'))
     if water: pan = g.node('Panner', speed_x=0.0, speed_y=1.0); g.link(g.mul(g.node('Time'), g.num(.35)), pan, 'Time'); g.link(pan, base, 'UVs')
     flash, ice, wet, fade = per(4), per(5), per(6), per(8)
-    col = g.lerp(g.mul((base, 'RGB'), dye(g)) if water else (base, 'RGB'), g.node('Constant3Vector', constant=ue.LinearColor(.35, .78, 1)), g.mul(ice, g.num(.72)))
+    skin, thin = g.mul((base, 'RGB'), dye(g)) if water else (base, 'RGB'), g.num(.72)
+    if faces and not water and not opaque:
+        # Number 8 of each surfer says which face. The ice stays thin there, or the teeth disappear under it.
+        face = custom(g, open(os.path.join(FACES, 'source', 'faces.hlsl'), encoding='utf8').read(),
+                      [('Base', (base, 'RGB')), ('UV', g.node('TextureCoordinate', coordinate_index=0)), ('Faces', g.node('TextureObjectParameter', parameter_name='FacesPicture', texture=faces)),
+                       ('Face', g.mul(per(7), g.node('ScalarParameter', parameter_name='Faces', default_value=0.0))), ('Time', g.node('Time'))], 4, 'Faces')
+        skin, thin = g.mask(face, 'rgb'), g.lerp(g.num(.72), g.num(.36), g.mask(face, 'a'))
+    col = g.lerp(skin, g.node('Constant3Vector', constant=ue.LinearColor(.35, .78, 1)), g.mul(ice, thin))
     col = g.lerp(col, g.node('Constant3Vector', constant=ue.LinearColor(1, 1, 1)), g.mul(flash, g.num(.75)))
     g.out(col, 'BASE_COLOR')
     g.out(g.op('Saturate', g.op('Subtract', g.num(.2 if water else .62), g.mul(g.add(wet, ice), g.num(.4)))), 'ROUGHNESS'); g.out(g.num(.35), 'SPECULAR')
@@ -259,7 +308,7 @@ def make_crowd():
     src = os.path.join(CACHE, 'crowd'); dest = '/Game/Art/Crowd'; about = json.load(open(os.path.join(src, 'crowd.json'))); parent = far_parent = water = None
     for kind, k in sorted(about['kinds'].items(), key=lambda x: x[0] != 'Surfer'):
         at = os.path.join(src, kind); bones = texture(os.path.join(at, f'bones_{kind}.exr'), dest, 'data')
-        parent = parent or crowd_material(bones)
+        parent = parent or crowd_material(bones, faces=texture(os.path.join(FACES, 'maps', 'surfer-faces.png'), dest, 'crowd') if os.path.exists(os.path.join(FACES, 'maps', 'surfer-faces.png')) else None)
         far_parent = far_parent or crowd_material(bones, False, True)
         for look in k['looks']:
             mats, far_mats = {}, {}
@@ -268,6 +317,7 @@ def make_crowd():
                 tex = texture(os.path.join(at, f'T_{picture}_Base.png'), dest, 'crowd')
                 mi = mats[slot] = fresh('MI_' + picture, dest, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(mi, water if slot == 'Crowd_water' else parent)
                 MEL.set_material_instance_texture_parameter_value(mi, 'Base', tex)
+                if kind == 'Surfer' and slot == 'Crowd': MEL.set_material_instance_scalar_parameter_value(mi, 'Faces', 1.0)  # the six basic looks, see art/surfers/faces
                 MEL.set_material_instance_texture_parameter_value(mi, 'Bones', bones); MEL.update_material_instance(mi)
                 if slot == 'Crowd_water': far_mats[slot] = mi
                 else:

@@ -32,6 +32,7 @@
 #include "InstancePool.h"
 #include "Leaves.h"
 #include "LightShapes.h"
+#include "MoveBoxes.h"
 #include "LooseThings.h"
 #include "MapActors.h"
 #include "MergedArt.h"
@@ -59,6 +60,7 @@
 #include "SharedSettings.h"
 #include "SignKit.h"
 #include "SoundBoard.h"
+#include "SolidPaint.h"
 #include "SunShadows.h"
 #include "TankActor.h"
 #include "TowerActor.h"
@@ -1203,6 +1205,10 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		{ { TEXT("Light shapes"), 1.f }, { TEXT("Unreal's own ball and tube, as before"), 0.f } },
 		[](float V) { FLightShapes::Set(V > 0.5f); });
 
+	AddOpt("MoveBoxes", TEXT("OPT: Moving models have a box that holds all of their moves"),
+		{ { TEXT("Box around every move"), 1.f }, { TEXT("Box at rest, as before (may vanish)"), 0.f } },
+		[](float V) { FMoveBoxes::Set(V > 0.5f); });
+
 	AddOpt("LightTornado", TEXT("OPT: Tornadoes from towers in one spinning piece"),
 		{ { TEXT("One spinning piece"), 1.f }, { TEXT("26 balls, as before"), 0.f } },
 		[](float V) { AFxField::bLightTornado = V > 0.5f; });
@@ -1302,6 +1308,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			for (TObjectIterator<ACrowd> It; It; ++It)
 				if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->MeasureAgain();
 		});
+	List.Last().bOffFirst = true;
 
 	AddOpt("PooledBounds", TEXT("OPT: O(1) pooled mesh bounds and unchanged static skip"),
 		{ { TEXT("O(1) bounds & skip"), 1.f }, { TEXT("O(N) engine bounds, as before"), 0.f } },
@@ -1724,6 +1731,16 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			}
 		}, false, true);
 
+	const auto AddSolid = [&AddOwn](FName Key, const TCHAR* Title, bool& Flag)
+	{
+		AddOwn(Key, TEXT("Picture"), Title, { { TEXT("Off"), 0.f }, { TEXT("On"), 1.f } },
+			[&Flag](float V) { Flag = V > 0.5f; });
+		List.Last().bOffFirst = true;
+	};
+	AddSolid("SolidCrowd", TEXT("Solid paint on distant surfers and gear"), FSolidPaint::bCrowd);
+	AddSolid("SolidWeapons", TEXT("Solid paint on weapons clear of the camera"), FSolidPaint::bWeapons);
+	AddSolid("SolidPuffs", TEXT("Solid paint on puffs clear of the camera"), FSolidPaint::bPuffs);
+
 	// ================================================================ 9c. ONE PAINT INSTEAD OF MANY
 	const auto AddPaint = [&AddOwn, &AddOpt](FName Key, const TCHAR* Title, FOnePaint::EWhat What)
 	{
@@ -2011,9 +2028,7 @@ void FSpeedSwitches::ApplyCommandLine()
 			{
 				if (Sw.Key.ToString().Equals(KeyStr, ESearchCase::IgnoreCase))
 				{
-					// The shared height map comes switched off, so off is its first choice. Its bare name still means what the list says:
-					// -SpeedOff=SharedHeights is off, -SpeedOn=SharedHeights is on, and so is -SpeedOn=SharedHeights=1.
-					if (!bChoiceSaid && Sw.Key == "SharedHeights") WantChoice = 1 - DefaultChoice;
+					if (!bChoiceSaid && Sw.bOffFirst) WantChoice = 1 - DefaultChoice;
 					Set(Sw, WantChoice);
 					Applied.Add(FString::Printf(TEXT("%s=%d"), *Sw.Key.ToString(), Sw.Now));
 					bMatched = true;

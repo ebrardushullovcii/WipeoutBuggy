@@ -72,6 +72,21 @@ def read_exr(path):
     return np.stack([np.frombuffer(raw, '<f2', w * 4, at + r * (size + 8) + 8).reshape(4, w)[[3, 2, 1, 0]].T for r in range(h)]).astype(np.float32)
 
 
+def worn_on_bones(h, suit, order, names, folder, picture, file):
+    """A mesh that surfers wear over everything, like the beach ball: it follows their bones, so the game draws it with the surfer's own place, clip and frame."""
+    to = np.array([order.index(n) for n in names]); os.makedirs(folder, exist_ok=True); prims = {}
+    for p in h.j['meshes'][h.nodes[h.by[suit]]['mesh']]['primitives']:
+        at = p['attributes']; j, w = to[h.get(at['JOINTS_0']).astype(int)], h.get(at['WEIGHTS_0']).astype(float); q = np.argsort(-w, 1)[:, :3]; j, w = np.take_along_axis(j, q, 1), np.take_along_axis(w, q, 1); w /= w.sum(1, keepdims=True)
+        s = prims.setdefault('Crowd', dict(at={}, tris=[], n=0))
+        for key, v in dict(POSITION=h.get(at['POSITION']), NORMAL=h.get(at['NORMAL']), TEXCOORD_0=h.get(at['TEXCOORD_0']), TEXCOORD_1=j[:, :2], TEXCOORD_2=w[:, :2], TEXCOORD_3=np.stack([j[:, 2], w[:, 2]], 1)).items(): s['at'].setdefault(key, []).append(np.asarray(v, np.float32))
+        s['tris'].append(h.get(p['indices']).reshape(-1, 3).astype(int) + s['n']); s['n'] += len(j)
+        m = h.j['materials'][p['material']]['pbrMetallicRoughness']; open(os.path.join(folder, picture), 'wb').write(h.view(h.j['images'][h.j['textures'][m['baseColorTexture']['index']]['source']]['bufferView'])[0])
+    b.save(os.path.join(folder, file), prims)
+
+
+# Popsicle of endless: the ice pop that stands. Last in the list, so every older row keeps its place in the picture
+MORE['Surfer'].append('surfer-ice-pop')
+ONCE |= {'Surfer_IcePop_Freeze', 'Surfer_IcePop_Bump'}
 about = json.load(open(new)) if os.path.exists(new) else None
 kinds = about['kinds'] if about else dict(Surfer=json.load(open(os.path.join(crowd, 'surfer_clips.json'))))
 for kind, data in kinds.items():
@@ -99,15 +114,11 @@ for kind, data in kinds.items():
             if which in BACK: far, frames = BACK[which]; t = np.clip(np.arange(c.n) / frames, 0, 1); out[:, :, :, 3] += (far * t * t * (3 - 2 * t))[:, None, None] * ([0, 0, 1] @ b.P3)
             clips[name] = dict(start=count, count=c.n, fps=b.FPS, loop=name not in ONCE, added=True); rows.append(out.reshape(c.n, -1, 4)); count += c.n
         suit = next((n for n in h.by if n == 'Extra_BeachBall'), None)
-        if suit:
-            to = np.array([order.index(n) for n in names]); folder = os.path.join(cache, 'weapons', 'suit'); os.makedirs(folder, exist_ok=True); prims = {}
-            for p in h.j['meshes'][h.nodes[h.by[suit]]['mesh']]['primitives']:
-                at = p['attributes']; j, w = to[h.get(at['JOINTS_0']).astype(int)], h.get(at['WEIGHTS_0']).astype(float); q = np.argsort(-w, 1)[:, :3]; j, w = np.take_along_axis(j, q, 1), np.take_along_axis(w, q, 1); w /= w.sum(1, keepdims=True)
-                s = prims.setdefault('Crowd', dict(at={}, tris=[], n=0))
-                for key, v in dict(POSITION=h.get(at['POSITION']), NORMAL=h.get(at['NORMAL']), TEXCOORD_0=h.get(at['TEXCOORD_0']), TEXCOORD_1=j[:, :2], TEXCOORD_2=w[:, :2], TEXCOORD_3=np.stack([j[:, 2], w[:, 2]], 1)).items(): s['at'].setdefault(key, []).append(np.asarray(v, np.float32))
-                s['tris'].append(h.get(p['indices']).reshape(-1, 3).astype(int) + s['n']); s['n'] += len(j)
-                m = h.j['materials'][p['material']]['pbrMetallicRoughness']; open(os.path.join(folder, 'T_Suit_Base.png'), 'wb').write(h.view(h.j['images'][h.j['textures'][m['baseColorTexture']['index']]['source']]['bufferView'])[0])
-            b.save(os.path.join(folder, 'Suit_0.glb'), prims)
+        if suit: worn_on_bones(h, suit, order, names, os.path.join(cache, 'weapons', 'suit'), 'T_Suit_Base.png', 'Suit_0.glb')
+        # The giant ice pop of Popsicle: three flavours, each from near and from far
+        for flavour in ('Tropical', 'Melon', 'Lagoon'):
+            for far, lod in (('', ''), ('_Far', '_LOD1')):
+                if 'Extra_IcePop_' + flavour + lod in h.by: worn_on_bones(h, 'Extra_IcePop_' + flavour + lod, order, names, os.path.join(cache, 'weapons', 'pop'), 'T_Pop_Base.png', f'Pop_{flavour}{far}.glb')
     b.exr(sheet, np.concatenate(rows)); data['clips'] = clips
     print(kind, len(own), 'moves of its own,', len(clips) - len(own), 'reactions,', count, 'frames:', ', '.join(k for k, c in clips.items() if c.get('added')))
 # The milkshake on a boss's head: where it sits at rest in the art (x, y, z in metres, its size, how far it nods), and then for every frame, in Unreal's axes and cm

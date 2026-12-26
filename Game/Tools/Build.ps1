@@ -51,6 +51,9 @@ if ($Package) {
   New-Item -ItemType Directory -Force (Join-Path $Game 'Content\Data') | Out-Null
   Copy-Item (Join-Path $Game '..\data\*.csv') (Join-Path $Game 'Content\Data') -Force
   Copy-Item (Join-Path $Game '..\data\*.bin.gz') (Join-Path $Game 'Content\Data') -Force # where surfers can walk, and the corn field
+  # Bosses, enemies and weapons move far out of the box Unreal knows, so the game brings along a box for all of their moves. Measuring takes about a minute.
+  & "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" $Project -game -nullrhi -nosplash -nosound -unattended '-MoveBoxes=Write' | Out-Null
+  if ($LASTEXITCODE) { Write-Warning "The boxes of the moving models could not all be measured. Those models are always drawn, which only costs a little speed. Game\Saved\Logs\WipeoutBuggy.log names them." }
   if (Test-Path $new) { Save-Version $new; Remove-Item $new -Recurse -Force }
   # UAT translates -iterativecooking to -iterate. Pass -fullcook directly to the cooker to override local defaults.
   $more = @(if ($Iterative) { '-iterativecooking' } else { '-AdditionalCookerOptions=-fullcook' })

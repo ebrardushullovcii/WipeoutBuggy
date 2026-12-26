@@ -21,6 +21,7 @@
 //
 // New in BuggyPawn.h: SetStunt(float NoseUp, float Turn), in degrees. Only looks. The driving never hears of it.
 #include "CarTrick.h"
+#include "FlopCrater.h"
 
 #if defined(WB_MORE_TRICKS)
 #include "Arsenal.h"
@@ -466,6 +467,8 @@ void FCarTrick::StopDroppedScoop(ARoundGame& Round)
 
 void FCarTrick::Draw(ARoundGame& Round, FPropArt& Art)
 {
+	if (!Crater) Crater = MakeShared<FFlopCrater>(); // any car can get one from the F1 menu
+	if (Crater) Crater->Draw(Round);
 	if (!More && Kind == MoreTricks::Scoop) More = MakeShared<FTrickMore>();
 	if (!More || !Round.Fx()) return;
 	FTrickMore& M = *More;

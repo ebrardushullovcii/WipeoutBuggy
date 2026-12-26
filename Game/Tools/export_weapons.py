@@ -13,7 +13,7 @@ FILES = {
     **{n: 'whale-drop/' + n for n in ('whale', 'whale-pool', 'squashed-surfer', 'marks', 'splash', 'whale-signal')},
     **{n: 'super-weapons/' + n for n in ('pinball', 'tsunami', 'surfer-super', 'big-one')},
     **{n: f'evolutions/{n}/{n}' for n in ('joyride', 'wobbly-tower', 'strike', 'grabby-water', 'synchronised-sharks', 'sticky-ball', 'angry-palm', 'nest-egg', 'dizzy-board', 'frying-pan', 'dinosaur-boots', 'wall-of-sound', 'walkies')},
-    **{n: 'last-weapons/' + n for n in ('ghost-cars', 'lightning-link', 'roof-tower', 'sunscreen-slick')}, 'tower-babies': 'tower-babies/tower-babies', 'saw-wheels': 'more-weapons/saw-wheels',
+    **{n: 'last-weapons/' + n for n in ('ghost-cars', 'lightning-link', 'roof-tower', 'sunscreen-slick')}, 'tower-babies': 'tower-babies/tower-babies', 'tower-baby-whistler': 'tower-baby-whistler/tower-baby-whistler', 'tower-baby-max': 'tower-baby-max/tower-baby-max', 'saw-wheels': 'more-weapons/saw-wheels',
     # More mini evolutions, and what they do to the surfers
     **{n: f'evolutions/{n}/{n}' for n in ('spare-sheets', 'day-out', 'static-cling', 'loose-screws')},
     **{n: f'evolutions/{n}/{n}' for n in ('gulp', 'bouncy-whale', 'bubble-wrap', 'conga-line', 'juggling-act', 'gift-wrap')}, 'surfer-gulped': 'evolutions/gulp/surfer-gulped', 'surfer-boing': 'evolutions/bouncy-whale/surfer-boing', 'surfer-wrap': 'evolutions/bubble-wrap/surfer-boing', **{n: 'evolutions/conga-line/' + n for n in ('surfer-conga', 'breaker-conga')},
@@ -41,8 +41,11 @@ FILES.update({'lawnmower-ghost': 'lawnmower/lawnmower-ghost', 'bumper-car-ghost'
 FILES.update({'swan-boat-ghost': 'swan-boat/swan-boat-ghost', 'stretch-limo-ghost': 'stretch-limo/limo-ghost', 'red-carpet': 'stretch-limo/red-carpet', 'dragster-ghost': 'dragster/dragster-ghost'})
 # The ghosts of the tow truck, the ice cream truck and the shopping cart share one file
 FILES['more-ghost-cars'] = 'more-ghost-cars/more-ghost-cars'
-# Endless: the ice pop that bursts. The one that stands is a suit on the surfer's own bones and isn't in the game yet
+# Endless: the ice pop that bursts, and the one that stands, a suit on the surfer's own bones
 FILES['ice-pop'] = 'endless/ice-pop/ice-pop'
+FILES['surfer-ice-pop'] = 'endless/ice-pop/surfer-ice-pop'
+# Endless: the gold crown of a tower with two long paths
+FILES['gold-crown'] = 'endless/gold-crown/gold-crown'
 # Tank Topps: what enemies wear and do, and the shirt that flies, the only piece his own file gives
 FILES.update({'team-shirts': 'shirt-tower/team-shirts', 'shirt-roll': 'shirt-tower/shirt-tower'})
 # Clamantha's sack, coupon, contract and star, and Mr. Please on his feet

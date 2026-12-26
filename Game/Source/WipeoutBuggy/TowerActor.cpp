@@ -684,6 +684,7 @@ void ATowerActor::ApplyActPoses(const TArray<FTransform>& InPoses, const TArray<
 
 	const FTransform RootTf = VisualRootTransform();
 	const bool bRootChanged = bVisualDirty || !RootTf.Equals(LastRootTf, 0.001);
+	if (bRootChanged) bTopZValid = false;
 	LastRootTf = RootTf;
 	FTowerArt* Art = (!bVisualHidden && Round) ? &Round->TowerVisuals() : nullptr;
 	const bool bAllowPrev = bEmitVelocity && Squash >= 1.f;
@@ -1413,6 +1414,7 @@ void ATowerActor::Animate(float Dt, bool bPaused, const FTowerView* View)
 	const bool bAllowPrev = (StepMode == ETowerStep::StepNear) && !bPopChanged && Squash >= 1.f;
 	if (bRootDirty)
 	{
+		bTopZValid = false;
 		LastRootTf = RootTf;
 		for (int32 PieceIdx = 0; PieceIdx < Pieces.Num(); ++PieceIdx)
 		{

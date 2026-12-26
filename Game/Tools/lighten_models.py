@@ -9,8 +9,9 @@ Cars are always close to the camera, so they have stricter numbers of their own.
 Drivers and the rivals' riders have the same numbers. What is hidden and how far a version is off counts in every moment of their moves, so elbows and knees bend like before.
 WB_MODELS=Whale,Nest,StretchLimo does only these, also if they have lighter versions already. WB_ANEW=1 does all of them again.
 """
-import os
+import os, sys
 import unreal as ue
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import import_memory  # Tools isn't on Unreal's list
 
 PLACES = ('/Game/Art/Props', '/Game/Art/Crowd', '/Game/Art/Items')
 OFF = (.5, 2., 5., 12., 30.)  # by how many cm a lighter version may differ
@@ -90,6 +91,7 @@ def main():
         if str(library.find_asset_data(path).asset_class_path.asset_name) != 'SkeletalMesh': continue
         if library.get_metadata_tag(library.load_asset(path), 'Lighter') == numbers(path)[1] and not only and not os.environ.get('WB_ANEW'): continue
         made = lighten_person(folder); before += made[0]; after += made[-1]; done += 1
+    import_memory.after_tool()  # these are the import's own files, so it has to know they changed on purpose
     ue.log(f'WB: OK lighter models, {done} of them, {before} triangles in full and {after} far away')
 
 

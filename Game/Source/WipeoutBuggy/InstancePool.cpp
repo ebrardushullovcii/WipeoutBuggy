@@ -37,6 +37,7 @@ UInstancedStaticMeshComponent* FInstancePool::Make(AActor* Owner, UStaticMesh* S
 {
 	UPooledMeshComponent* C = NewObject<UPooledMeshComponent>(Owner, NAME_None, RF_Transient);
 	C->SetMobility(EComponentMobility::Movable);
+	C->NumCustomDataFloats = CustomFloats;
 	C->SetStaticMesh(FLightShapes::For(StaticMesh));
 	if (OverrideMaterial) C->SetMaterial(0, OverrideMaterial);
 	C->bDisableCollision = true;
@@ -49,7 +50,6 @@ UInstancedStaticMeshComponent* FInstancePool::Make(AActor* Owner, UStaticMesh* S
 	C->bAffectDistanceFieldLighting = false;
 	C->SetHasPerInstancePrevTransforms(bPrevTransforms);
 	C->SetTracksPrevTransforms(bPrevTransforms);
-	C->NumCustomDataFloats = CustomFloats;
 	C->SetUsingAbsoluteLocation(true);
 	C->SetUsingAbsoluteRotation(true);
 	C->SetUsingAbsoluteScale(true);
@@ -220,6 +220,8 @@ void FInstancePool::End()
 			Add(At, Was, NCustom > 0 ? MakeArrayView(KeptData.GetData() + KeptIdx * NCustom, NCustom) : TConstArrayView<float>());
 		}
 	}
+	if (PaintChoice.IsActive() || FSolidPaint::bCrowd || FSolidPaint::bWeapons)
+		PaintChoice.Update(*Mesh, Now, Data, FViewCull::Current(Mesh->GetWorld()));
 	const int32 Used = Now.Num();
 	if (Used > 0)
 	{

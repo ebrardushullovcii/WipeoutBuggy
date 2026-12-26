@@ -2,6 +2,7 @@
 #include "Arsenal.h"
 #include "Endless.h"
 #include "BuggyPawn.h"
+#include "BuildRules.h"
 #include "Engine/GameViewportClient.h"
 #include "Kismet/GameplayStatics.h"
 #include "LootField.h"
@@ -259,6 +260,24 @@ void AWeaponTest::Tick(float Dt)
 	{
 		NextReact = Clock + 4.f;
 		if (AEndless* E = AEndless::Of(Round)) for (int32 i = 0; i < AEndless::Reactions().Num(); ++i) if (AEndless::Reactions()[i].Name == FName(*React)) E->Try((EReaction)i);
+	}
+	// -Faces=2: every basic surfer wears one face. 1 as always, 2 frozen, 3 screaming, 4 dizzy.
+	static const bool bFacesSet = [] { int32 F = 0; if (FParse::Value(FCommandLine::Get(), TEXT("Faces="), F)) ACrowd::FaceAll = FMath::Clamp(F, 0, 4); return true; }();
+	(void)bFacesSet;
+	// -GoldCrown=Freezer: builds this tower ahead of the car once, finishes as much of both paths as the round allows, and puts the gold crown on every tower.
+	static const FString CrownOn = [] { FString R; FParse::Value(FCommandLine::Get(), TEXT("GoldCrown="), R); return R; }();
+	static bool bCrownBuilt = false;
+	if (!CrownOn.IsEmpty() && !bCrownBuilt && Clock > 1.f && Round->Car())
+	{
+		bCrownBuilt = true; AEndless::bCrownAll = true; Round->Xp = FMath::Max(Round->Xp, 100000);
+		const FVector2f Beside(Round->Car()->GetActorLocation().X, Round->Car()->GetActorLocation().Y);
+		ATowerActor* Built = nullptr;
+		// Ahead of the car and a little to the side, so it drives towards it and the pictures have it.
+		const FVector2f Ahead(Round->Car()->GetActorForwardVector().X, Round->Car()->GetActorForwardVector().Y), Side(-Ahead.Y, Ahead.X);
+		for (float Far = 5000.f; Far < 14000.f && !Built; Far += 1000.f) for (const float Off : { 1200.f, -1200.f, 2200.f, -2200.f, 3400.f, -3400.f })
+			if (const FBuildSpot S = FBuildRules::Check(*Round, Beside + Ahead * Far + Side * Off, FName(*CrownOn)); S.bOk && !Built) Built = Round->BuildAt(S, FName(*CrownOn));
+		if (Built) for (int32 p = 0; p < 2; ++p) while (Built->Tier[p] < 6 && Built->CanUpgrade(p)) Built->Upgrade(p);
+		UE_LOG(LogTemp, Display, TEXT("WeaponTest gold crown: %s, tiers %d and %d"), Built ? *CrownOn : TEXT("no room for a tower"), Built ? Built->Tier[0] : 0, Built ? Built->Tier[1] : 0);
 	}
 	if (Every <= 0.f && Real > 0.025f) UE_LOG(LogTemp, Display, TEXT("WeaponTest slow frame: %.0f ms, %.1f s into %s"), Real * 1000.f, Clock, Mode.IsEmpty() && Items.IsValidIndex(At) ? *Items[At].Weapon.ToString() : *Mode);
 	if (Tape.IsOn()) Tape.Frame(GetWorld());
