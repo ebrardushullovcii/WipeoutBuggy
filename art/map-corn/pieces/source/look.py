@@ -59,9 +59,14 @@ def animal_items3():
     c, h, p = crow(), hen(), pig(); return [(c, 'Crow_Fly', 5, (-4.2, 0, 1), 20, 1.), (h, 'Hen_Startle', 9, (-1.8, 0, 0), 25, 1.), (p, 'Pig_Up', 10, (1.6, 0, 0), 30, 1.)]
 
 
+def king_items(frame=40):
+    from king import assistant
+    return [(assistant(), 'Kelvin_Work', frame, (0, 0, 0), 0, 1.)]
+
+
 def views():
     from combine import car_bale, hay_bale
-    return {'animals': (animal_items, (-1.2, 0, .8), 8.6, 10, 14, 2.2), 'animals2': (animal_items2, (-1.2, 0, .8), 8.6, 10, 14, 2.2), 'animals3': (animal_items3, (-1.2, 0, 1.1), 8.6, 10, 14, 2.2), 'board': (board_items, (0, 0, 2.3), 8, 18, 8, 1.4), 'critics': (lambda: critics_items('Critics_Look', 20), (0, -2, 1.5), 24, 20, 8, 1.5), 'critics-score': (lambda: critics_items('Critics_Hold', 10), (0, -5, 3.2), 14, 14, 4, 1.5), 'hay-bale': (lambda: [(hay_bale(), None, 1, (0, 0, .5), 0, 1.)], (0, 0, .5), 2.2, 32, 14, 1.4), 'combine': (combine_items, (0, 2, 5.6), 34, 32, 14, 1.5), 'combine-back': (combine_items, (0, 6, 5), 38, 148, 20, 1.5), 'combine-cab': (combine_items, (0, -1.5, 10.6), 9.5, 24, 6, 1.4), 'combine-up': (lambda: combine_items(12.), (0, 2, 11), 46, 38, 6, 1.3), 'car-bale': (lambda: [(car_bale(), None, 1, (0, 0, 2.1), 0, 1.)], (0, 0, 2.2), 9, 32, 14, 1.4)}
+    return {'king': (king_items, (0, 0, 4.6), 12.5, 16, 8, 1.2), 'king2': (lambda: king_items(198), (0, 0, 4.2), 11., 150, 8, 1.2), 'king-face': (lambda: king_items(150), (0, 0, 6.2), 4.6, -10, 4, 1.2), 'animals': (animal_items, (-1.2, 0, .8), 8.6, 10, 14, 2.2), 'animals2': (animal_items2, (-1.2, 0, .8), 8.6, 10, 14, 2.2), 'animals3': (animal_items3, (-1.2, 0, 1.1), 8.6, 10, 14, 2.2), 'board': (board_items, (0, 0, 2.3), 8, 18, 8, 1.4), 'critics': (lambda: critics_items('Critics_Look', 20), (0, -2, 1.5), 24, 20, 8, 1.5), 'critics-score': (lambda: critics_items('Critics_Hold', 10), (0, -5, 3.2), 14, 14, 4, 1.5), 'hay-bale': (lambda: [(hay_bale(), None, 1, (0, 0, .5), 0, 1.)], (0, 0, .5), 2.2, 32, 14, 1.4), 'combine': (combine_items, (0, 2, 5.6), 34, 32, 14, 1.5), 'combine-back': (combine_items, (0, 6, 5), 38, 148, 20, 1.5), 'combine-cab': (combine_items, (0, -1.5, 10.6), 9.5, 24, 6, 1.4), 'combine-up': (lambda: combine_items(12.), (0, 2, 11), 46, 38, 6, 1.3), 'car-bale': (lambda: [(car_bale(), None, 1, (0, 0, 2.1), 0, 1.)], (0, 0, 2.2), 9, 32, 14, 1.4)}
 
 
 if __name__ == '__main__':

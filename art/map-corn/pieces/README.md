@@ -16,10 +16,12 @@ Everything the corn field shows that isn't part of the map itself. [docs/map-tri
 | `Crow` | 1.9 m tall | 2,000 | Works for a newspaper. Takes a picture of the car, then flies |
 | `Hen` | 1.6 m tall | 2,000 | Goggles and arm floaties, because everybody here is a surfer |
 | `Pig` | 2 m long | 1,500 | Booked a beach. Lies on a towel with a drink |
+| `Kelvin_Job` | 10 m wide, 9 m tall | 15,500 | King Kelvin is the scarecrow's assistant. ASSISTANT, PLEASE FEED. Three crows sit on him |
 
 ![The three critics](renders/critics.jpg)
 ![Crow, hen and pig when the car comes](renders/animals.jpg)
 ![The board, and both kinds of bales](renders/board-and-bales.jpg)
+![King Kelvin at work](renders/kelvin.jpg)
 
 One unit is one metre, Z is up, the front is −Y. The origin is on the ground, except for the saucer (middle of its disc), wheels (hub), cards and bales (their middle). Every moving part hangs stiffly on one bone.
 
@@ -34,6 +36,7 @@ One unit is one metre, Z is up, the front is −Y. The origin is on the ground, 
 | `Crow` | `Crow_Sit`, `Crow_Photo`, `Crow_Fly` | 4 loop, 1.1, 0.5 loop | |
 | `Hen` | `Hen_Peck`, `Hen_Startle`, `Hen_Run` | 4 loop, 0.6, 0.3 loop | |
 | `Pig` | `Pig_Sun`, `Pig_Up`, `Pig_Run` | 4 loop, 0.8, 0.4 loop | Towel and drink vanish at the end of `Pig_Up` |
+| `Kelvin_Job` | `Kelvin_Work` | 8, loop | He tries to scare them once. They hop up and sit down again |
 
 The cards hang at the places `card_A`, `card_B` and `card_C` of `Critics`.
 

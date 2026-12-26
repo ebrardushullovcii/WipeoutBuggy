@@ -28,6 +28,7 @@ Corn_HarvestPath6,Corn,HarvestPath,Back,262,-206,100,-212,24,0,0,0
 Corn_HarvestPath7,Corn,HarvestPath,Back,100,-212,-60,-214,24,0,0,0
 Corn_HarvestPath8,Corn,HarvestPath,Back,-60,-214,-240,-200,24,0,0,0
 Corn_ScoreSign,Corn,ScoreSign,Best circle,-16,-30,-25,-25,6,0,0,0
+Corn_KelvinJob,Corn,KelvinJob,Assistant,108.5,-164,99,-154,4,0,0,0
 Airport_Belt1,Airport,Belt,Arrivals A,0,0,0,0,14,1,4,126
 Airport_Belt2,Airport,Belt,Arrivals B,0,0,0,0,14,2,4,122
 Airport_Belt3,Airport,Belt,Arrivals C,0,0,0,0,14,3,4,118
