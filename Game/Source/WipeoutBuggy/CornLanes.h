@@ -59,6 +59,11 @@ public:
 	void LieDown() { for (int16_t& L : Last) L = std::max(L, (int16_t)Wave); bDirty = true; }
 	void StandUp() { std::fill(Last.begin(), Last.end(), (int16_t)-99); bDirty = true; }
 
+	/** For a save: the wave every patch was last laid down in, -99 for never and Always for a mown one. */
+	const std::vector<int16_t>& LaidDown() const { return Last; }
+	/** And one of them from a save. It never makes a patch stand up. */
+	void PutBack(int i, int16_t In) { if (i >= 0 && i < (int)Last.size() && In > Last[i]) { Last[i] = In; bDirty = true; } }
+
 	/** Once a second is enough, and it does nothing if nothing changed. Can run on another thread on a copy. */
 	void Update() { if (bDirty) { Way = Spread(Detour); bDirty = false; } }
 

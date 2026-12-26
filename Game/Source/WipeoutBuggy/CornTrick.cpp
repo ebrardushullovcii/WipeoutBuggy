@@ -245,6 +245,42 @@ public:
 			One.Who(TEXT("who"), B.Id); One(TEXT("time"), B.Time, 0.f, 600.f); One(TEXT("side"), B.Side, -5000.f, 5000.f);
 			One(TEXT("at"), B.At); One(TEXT("vel"), B.Vel); One(TEXT("out"), B.bOut);
 		}, 400);
+
+		// The corn that lies flat decides which ways the surfers take, so the next wave walks differently without it.
+		// Rows of three: the first patch, how many in a row, and the wave they were laid down in.
+		TArray<int32> Flat;
+		const std::vector<int16_t>& Last = Lanes.LaidDown();
+		const int32 Patches = int32(Last.size());
+		if (!K.Reads()) for (int32 i = 0; i < Patches;)
+		{
+			int32 j = i + 1;
+			while (j < Patches && Last[j] == Last[i]) ++j;
+			if (Lanes.IsFlat(i)) { Flat.Add(i); Flat.Add(j - i); Flat.Add(Last[i]); }
+			i = j;
+		}
+		K(TEXT("flat"), Flat, 60000);
+		if (K.Reads())
+		{
+			for (int32 r = 0; r + 2 < Flat.Num(); r += 3)
+			{
+				const int32 From = Flat[r];
+				if (From < 0 || From >= Patches || Flat[r + 1] < 1) continue;
+				// A wave that hasn't come yet can't have laid anything down.
+				const int32 In = Flat[r + 2] >= FCornLanes::Always ? int32(FCornLanes::Always) : FMath::Clamp(Flat[r + 2], -99, WaveNow);
+				for (int32 i = From, End = From + FMath::Min(Flat[r + 1], Patches - From); i < End; ++i) Lanes.PutBack(i, int16(In));
+			}
+			if (Flat.Num()) Field.bLook = true;
+		}
+		// The lines of the lanes on the map.
+		bLinesKept = K.Reads() && K.Has(TEXT("lanes"));
+		K.List(TEXT("lanes"), Trail, [this](FMapKeep& One, FTrail& T)
+		{
+			if (One.Reads()) T = FTrail{ {}, WaveNow, false };
+			One(TEXT("points"), T.Points, 200); One(TEXT("wave"), T.Wave, -99, 100000); One(TEXT("forever"), T.bForever);
+			if (One.Reads()) T.Wave = FMath::Min(T.Wave, WaveNow);
+		}, 250);
+		if (K.Reads()) Trail.RemoveAll([](const FTrail& T) { return T.Points.Num() < 2; });
+		K.Who(TEXT("onLane"), OnLane);
 	}
 	virtual void Restored() override
 	{
@@ -255,12 +291,15 @@ public:
 			bRig = bCarBale = false; Rest = Raised = 0.f; Path.Reset(); Flying.Reset();
 			return;
 		}
-		// Where it is on its way, and everything behind it lies mown again.
+		// Where it is on its way, and everything behind it lies mown again. A save that brought the map's lines has these among them.
 		Path = PathOf(Trip);
 		if (Path.Num() < 2) { bRig = false; Flying.Reset(); bCarBale = false; return; }
+		TArray<FTrail> Lines;
+		if (bLinesKept) Lines = Trail;
 		if (Trip) MowTo(PathOf(0), 1e9f);
 		if (!Along(Path, Gone, Rig, Nose)) { Gone = Length(Path); Rig = Path.Last(); Nose = (Path.Last() - Path[Path.Num() - 2]).GetSafeNormal(); }
 		MowTo(Path, Gone);
+		if (bLinesKept) Trail = MoveTemp(Lines);
 		// Nobody is held when a moment is loaded, so the bales take hold of their own again.
 		for (int32 i = Flying.Num() - 1; i >= 0; --i)
 		{
@@ -591,6 +630,7 @@ private:
 	FCornField Field;
 	FCornLanes& Lanes = Field.Lanes;
 	TArray<FTrail> Trail;
+	bool bLinesKept = false;
 	TArray<FBale> Flying;
 	TSet<int32> OnLane;
 	UE::Tasks::TTask<std::vector<float>> Work;

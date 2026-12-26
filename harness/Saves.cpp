@@ -2565,6 +2565,57 @@ namespace
 		// The cube breaks when its wave is beaten and leaves the deck wet.
 		CheckMapAfterEvent("Ship", 19, 30.f, [](const TSharedPtr<FJsonObject>& K) { return KeptYes(K, TEXT("wet")) && !KeptYes(K, TEXT("cube")) ? std::string() : std::string("no wet deck without a cube"); });
 	}
+	/** The corn that the car or Big Brenda laid flat: the surfers' ways go over it, so a save has to bring it back, for as many waves as it had left. */
+	static void TestCornKeepsItsLanes(const std::string&)
+	{
+		UProfile* P = nullptr;
+		// Long before the harvest, so only these lanes lie flat.
+		ARoundGame* R = OpenInWater(TempDir("map_corn_lanes"), P, "Corn", 5, 3.f);
+		AMapTricks* House = R ? AMapTricks::Get(R->GetWorld()) : nullptr;
+		if (!House || !House->Trick || !P) { Expect(false, "Corn opened"); return; }
+		const auto Run = [R](float For) { for (int32 i = 0; i < int32(For * 60.f); ++i) R->GetWorld()->Step(1.f / 60.f); };
+		const auto LinesNow = [House]() { TArray<FMapLine> L; House->Trick->Lines(L); return L.Num(); };
+		// Two lanes across the field, in steps as a car or a wing makes them.
+		for (int32 k = 0; k < 2; ++k) for (int32 i = 0; i < 60; ++i)
+		{
+			const FVector2f A = k ? FVector2f(-18000.f + i * 600.f, 9000.f - i * 300.f) : FVector2f(-18000.f + i * 600.f, -9000.f + i * 300.f);
+			House->Trick->Flatten(A, A + (k ? FVector2f(600.f, -300.f) : FVector2f(600.f, 300.f)), 300.f);
+		}
+		Run(.5f);
+		TSharedPtr<FJsonObject> Moment;
+		const TSharedPtr<FJsonObject> Then = MapKeeps(*R, *P, &Moment);
+		const int32 Flat = KeptCount(Then, TEXT("flat")), Lines = LinesNow();
+		Expect(Flat >= 3 && Flat % 3 == 0 && KeptCount(Then, TEXT("lanes")) >= 2 && Lines >= 2, "Corn: lanes lie flat (" + std::to_string(Flat / 3) + " rows of patches, " + std::to_string(Lines) + " lines)");
+		if (Flat < 3) return;
+
+		// Continue after the wave: they stay flat for the next wave, as they would have.
+		R->SkipQueue();
+		RoundClock::SendHome(*R->Surfers);
+		R->CheckEnd();
+		Run(.2f);
+		Expect(R->GetPhase() == ERoundPhase::Ready, "Corn: the wave is beaten");
+		const TSharedPtr<FJsonObject> Between = MapKeeps(*R, *P);
+		Expect(KeptCount(Between, TEXT("flat")) == Flat, "Corn: the lanes lie flat for the next wave too");
+		KeepNow(*R, *P);
+		House->Trick->NewRound();
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().Load(*R, *P), "Corn: the round is picked up");
+		std::string Bad = Differs(Between, MapKeeps(*R, *P));
+		Expect(Bad.empty() && LinesNow() == Lines, "Corn: Continue brings the lanes back (" + Bad + ")");
+		Run(1.f);
+		Expect(KeptCount(MapKeeps(*R, *P), TEXT("flat")) == Flat, "Corn: and they stay after the first steps");
+		// One wave later the corn stands again, so the save kept the wave and didn't make them last.
+		House->Trick->NewWave(7);
+		const TSharedPtr<FJsonObject> Later = MapKeeps(*R, *P);
+		Expect(KeptCount(Later, TEXT("flat")) == 0 && KeptCount(Later, TEXT("lanes")) == 0 && LinesNow() == 0, "Corn: the wave after next, the corn stands again");
+
+		// The moment from the wave itself, last, because a round from a moment is practice and never writes Continue's save.
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().LoadOther(*R, *P, Moment.ToSharedRef()), "Corn: the moment loads");
+		Bad = Differs(Then, MapKeeps(*R, *P));
+		Expect(Bad.empty() && LinesNow() == Lines, "Corn: the moment brings the lanes back (" + Bad + ")");
+	}
+
 	static void TestSkiKeepsTheGroove(const std::string&)
 	{
 		// The head bursts with its wave, and its groove stays in the snow.
@@ -3826,6 +3877,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "map_event_corn_harvest", true, TestCornKeepsItsHarvest, "Corn" },
 		{ "map_event_ship_wet_deck_after_the_wave", true, TestShipKeepsTheWetDeck, "Ship" },
 		{ "map_event_ski_groove_after_the_wave", true, TestSkiKeepsTheGroove, "Ski" },
+		{ "map_corn_lanes_in_a_moment_and_after_the_wave", true, TestCornKeepsItsLanes, "Corn" },
 		{ "continue_old_chest_choice", true, TestContinueOldChestChoice },
 		{ "continue_without_storm_art", true, TestContinueWithoutStormArt },
 		{ "continue_incoming_catch", true, TestContinueIncomingCatch },
