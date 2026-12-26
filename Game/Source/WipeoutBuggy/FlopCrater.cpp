@@ -2,6 +2,8 @@
 #include "BuggyPawn.h"
 #include "Crowd.h"
 #include "FxField.h"
+#include "Engine/StaticMesh.h"
+#include "Misc/PackageName.h"
 #include "PropArt.h"
 #include "RoundController.h"
 #include "RoundGame.h"
@@ -51,6 +53,7 @@ void FFlopCrater::Land(ARoundGame& Round, const FVector& At, float Yaw, float Ca
 	Lies = FTransform(FQuat::FindBetweenNormals(FVector::UpVector, Up) * FPropArt::Facing(Yaw), FVector(At.X, At.Y, Z + FMath::Min(Lift, MostLift)), FVector(Big));
 	const FCraterGround& G = Of(Round.MapName());
 	Top = FLinearColor(G.Top); Soil = FLinearColor(G.Soil);
+	LandedIn = Round.Serial;
 	T = 0.f;
 }
 
@@ -79,6 +82,7 @@ void FFlopCrater::Draw(ARoundGame& Round)
 		bNow = false;
 		if (const ABuggyPawn* Car = Round.Car()) Land(Round, Car->GetActorLocation(), Car->GetActorRotation().Yaw, Car->GetSize());
 	}
+	if (LandedIn != Round.Serial) T = -1.f;
 	if (T < 0.f && !bShown) return;
 	Ask(Round);
 	const float Down = Stays + JudgesTake, Gone = Down + Sinks;

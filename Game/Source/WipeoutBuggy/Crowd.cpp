@@ -404,7 +404,8 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 	for (int32 i = 0; i < 3; ++i) for (int32 Far = 0; Far < 2; ++Far)
 		if (UStaticMesh* M = LoadCrowdMesh(FString::Printf(TEXT("Pop_%s%s"), PopNames[i], Far ? TEXT("_Far") : TEXT(""))))
 		{
-			PopSuits[i][Far].Mesh = FInstancePool::Make(this, M, 9, !Far);
+			PopSuits[i][Far].Mesh = FInstancePool::Make(this, M, 9, !Far && !bTrimExtraShadows, !Far);
+			if (!Far) TrackExtraShadow(PopSuits[i][Far].Mesh);
 			PopSuits[i][Far].Mesh->SetWorldPositionOffsetDisableDistance(0);
 			PopSuits[i][Far].Mesh->BoundsScale = 2.5f;
 			Meshes.Add(PopSuits[i][Far].Mesh);
@@ -1170,7 +1171,7 @@ void ACrowd::Move(FSurfer& S, float Dt, const FVector2f* PrecomputedAway)
 	if (S.Info->bBoss && Now < S.StaggerUntil) { S.ClipRate = 0.f; return; }
 	if (Fresh.Knows(S)) { if (Fresh.Move(S, Dt)) return; }
 	else if (S.Info->bBoss && S.Kind && MoveBoss(S, Dt)) return;
-	if (Now < S.StopUntil) { if (!Stiff(S)) Play(S, S.StopClip); else S.ClipRate = 0.f; return; }
+	if (Now < S.StopUntil) { if (!Stiff(S) || PopPose(S.StopClip)) Play(S, S.StopClip); else S.ClipRate = 0.f; return; }
 
 	const bool bLow = S.Info->bFlies && !InAir(S);
 	if (S.Info->bFlies) S.Lift = FMath::FInterpTo(S.Lift, bLow ? 0.f : Special.FliesAt(S, FlyHeight(S)) + 35.f * FMath::Sin(Now * 1.3 + S.Look * 20.f), Dt, bLow ? 7.f : 1.8f);
@@ -1946,7 +1947,7 @@ void ACrowd::Draw(float Dt)
 		if (bNoBoss && S.Info->bBoss) continue;
 		if (!bStill)
 		{
-			S.ClipTime += Dt * (Stiff(S) ? 0.f : S.ClipRate);
+			S.ClipTime += Dt * (Stiff(S) && !InIcePop(S) ? 0.f : S.ClipRate);
 			S.LastClipTime += Dt;
 			S.ClipBlend = FMath::Min(S.ClipBlend + Dt * 7.f, 1.f);
 		}
@@ -2040,7 +2041,7 @@ void ACrowd::Draw(float Dt)
 		Pools[L].Add(Tf, Was, { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
 		if (bShadowStandIns && L < 3) K.Shade.Add(Tf, { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
 		if (!bNoGear && S.Clip == ESurferClip::Stuffed && S.Kind == 0) Suit.Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
-		if (!bNoGear && bIcePop && InIcePop(S)) { FInstancePool& Pop = PopSuits[FlavorOf(S.Id)][L > 0 && PopSuits[0][1].Mesh ? 1 : 0]; if (Pop.Mesh) Pop.Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, S.Flash, 0.f, 0.f, S.Look, Fade }); }
+		if (!bNoGear && bIcePop && InIcePop(S)) { FInstancePool& Pop = PopSuits[FlavorOf(S.Id)][L > 0 && PopSuits[FlavorOf(S.Id)][1].Mesh ? 1 : 0]; if (Pop.Mesh) Pop.Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, S.Flash, 0.f, 0.f, S.Look, Fade }); }
 		if (!bNoGear && S.Wears && S.Kind == 0) for (int32 i = 0; i < UE_ARRAY_COUNT(WornBits); ++i) if (S.Wears & 1 << i) WornBits[i].Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, 0.f, 0.f, 0.f, S.Look, Fade });
 		if (!bNoGear && S.Props && S.Kind == 0) for (int32 i = 0; i < 3; ++i) if (S.Props & SmallCrowd::Sandwich << i)
 		{

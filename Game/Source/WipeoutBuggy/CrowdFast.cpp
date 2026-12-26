@@ -504,7 +504,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		const bool bStiff = CrowdNow < S.FrozenUntil && !(S.StopClip >= ESurferClip::Lick && S.StopClip <= ESurferClip::LickFree && K.Clips[(int32)S.StopClip].bReal);
 		if (!bStill)
 		{
-			S.ClipTime += Dt * (bStiff ? 0.f : S.ClipRate);
+			S.ClipTime += Dt * (bStiff && !ACrowd::InIcePop(S) ? 0.f : S.ClipRate);
 			S.LastClipTime += Dt;
 			S.ClipBlend = FMath::Min(S.ClipBlend + Dt * 7.f, 1.f);
 		}
@@ -721,7 +721,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		}
 		if (!bNoGear && ACrowd::bIcePop && ACrowd::InIcePop(S))
 		{
-			FInstancePool& Pop = Crowd.PopSuits[ACrowd::FlavorOf(S.Id)][P.Lod > 0 && Crowd.PopSuits[0][1].Mesh ? 1 : 0];
+			FInstancePool& Pop = Crowd.PopSuits[ACrowd::FlavorOf(S.Id)][P.Lod > 0 && Crowd.PopSuits[ACrowd::FlavorOf(S.Id)][1].Mesh ? 1 : 0];
 			const float PopNums[9] = { P.Data[0], P.Data[1], S.ClipBlend, P.Data[3], P.Data[4], 0.f, 0.f, P.Data[7], P.Data[8] };
 			if (Pop.Mesh) Pop.Add(P.Tf, P.Was, PopNums);
 		}

@@ -86,7 +86,7 @@ void FCarTrick::Stop(ARoundGame& Round)
 
 void FCarTrick::Advance(ARoundGame& Round, float Dt)
 {
-	if (Kind == Flop && !Crater) { Crater = MakeShared<FFlopCrater>(); Crater->Ask(Round); }
+	if (Kind == Flop) { if (!Crater) Crater = MakeShared<FFlopCrater>(); Crater->Ask(Round); }
 	if (Crater) Crater->Advance(Dt);
 	if (!Exists()) return;
 	AdvanceLeftovers(Round, Dt);
@@ -155,7 +155,7 @@ void FCarTrick::Landed(ARoundGame& Round, const FBuggyLanding& L)
 	Crater->Land(Round, At, Round.Car()->GetActorRotation().Yaw, Round.Car()->GetSize());
 }
 
-bool FCarTrick::FlopLandsNow() const { return FFlopCrater::bOn && Crater && Crater->HasModel() && (Crater->IsFresh() || (bOn && Kind == Flop)); }
+bool FCarTrick::FlopLandsNow() const { return FFlopCrater::bOn && Crater && Crater->HasModel() && bOn && Kind == Flop; }
 
 // ---------------------------------------------------------------- the F1 menu
 

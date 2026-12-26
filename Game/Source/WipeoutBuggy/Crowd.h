@@ -406,7 +406,8 @@ public:
 	/** F1: the real ice pop, or the bar of ice from before it. And its flavour: 0 for each surfer's own, or 1 to 3. */
 	static inline bool bIcePop = true;
 	static inline int32 PopFlavor = 0;
-	bool HasIcePop() const { return bIcePop && PopSuits[0][0].Mesh != nullptr; }
+	bool HasIcePop(int32 Id) const { return bIcePop && PopSuits[FlavorOf(Id)][0].Mesh != nullptr; }
+	static bool PopPose(ESurferClip Clip) { return Clip >= ESurferClip::IcePopFreeze && Clip <= ESurferClip::IcePopBump; }
 	static int32 FlavorOf(int32 Id) { return PopFlavor > 0 ? (PopFlavor - 1) % 3 : FMath::Abs(Id) % 3; }
 	static bool InIcePop(const FSurfer& S) { return S.Clip >= ESurferClip::IcePopFreeze && S.Clip <= ESurferClip::IcePopBump && S.Kind == 0; }
 	bool Has(const FSurfer& S, ESurferClip Clip) const { return Kind(S).Clips[(int32)Clip].bReal; }
