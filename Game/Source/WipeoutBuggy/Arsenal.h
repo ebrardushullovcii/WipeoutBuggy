@@ -157,6 +157,10 @@ public:
 
 private:
 	void SampleFloorQuad(const FVector2f& At, float FromZ, float& OutH00, float& OutH10, float& OutH01, float& OutH11, float& OutFx, float& OutFy) const;
+	/** What the first look down from the top of a level of about a house's height finds. That can be a bridge's deck or a roof above whoever asks. */
+	void SampleLevelQuad(const FVector2f& At, float FromZ, float& OutH00, float& OutH10, float& OutH01, float& OutH11, float& OutFx, float& OutFy) const;
+	/** The floor below a deck or a roof, where there's room for a car between the two. Without such a floor it's the deck itself. */
+	float FloorUnder(int32 X, int32 Y, float Deck) const;
 	/** Weapons in their own files, see WeaponAct.h. Made when they are first needed. */
 	friend class FWeaponAct;
 	friend class FCarEffects;
@@ -301,6 +305,8 @@ private:
 	mutable TMap<int32, FGroundHeights> Floors;
 	mutable int32 LastFloorLevel = MIN_int32;
 	mutable FGroundHeights* LastFloorPtr = nullptr;
+	/** Looked for once per square metre and deck: the floor below it, or far below zero where there is none. */
+	mutable TMap<FIntVector, float> FloorsUnder;
 
 	TArray<FRipple> Ripples;
 	TArray<FShark> Sharks;
