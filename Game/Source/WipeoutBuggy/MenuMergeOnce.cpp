@@ -20,13 +20,13 @@ void AMenuTest::FillMergeOnce()
 		Round->SkipTo(4);
 		Round->Xp = 100000;
 		const TArray<FTowerSite>& Sites = Round->Map().Sites;
-		TArray<FName> Used;
+		TArray<int32> Used;
 		for (int32 a = 0; a < Sites.Num() && Used.Num() < 2; ++a) for (int32 b = 0; b < Sites.Num(); ++b)
 		{
-			if (a == b || !Sites[a].Group || Sites[a].Group != Sites[b].Group || Used.Contains(FName("Pair", Sites[a].Group)) || Round->TowerAt(a) || Round->TowerAt(b) || FVector::Dist2D(Sites[a].Where, Sites[b].Where) > 2200.) continue;
+			if (a == b || !Sites[a].Group || Sites[a].Group != Sites[b].Group || Used.Contains(Sites[a].Group) || Round->TowerAt(a) || Round->TowerAt(b) || FVector::Dist2D(Sites[a].Where, Sites[b].Where) > 2200.) continue;
 			if (!Round->Fits(a, "WaterCannon") || !Round->Fits(b, "Freezer")) continue;
 			for (ATowerActor* T : { Round->Build(a, "WaterCannon"), Round->Build(b, "Freezer") }) if (T) while (T->Tier[0] < 6 && Round->PayUpgrade(*T, 0)) {}
-			Used.Add(FName("Pair", Sites[a].Group));
+			Used.Add(Sites[a].Group);
 			break;
 		}
 		Round->Xp = FMath::RoundToInt(FGameData::Get().Rule("MergeRoundXp")) * 2 + 277;
