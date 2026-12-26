@@ -1218,6 +1218,66 @@ namespace
 		Expect(Maps > 0, "Walls: no map found");
 	}
 
+	// ================================================================ Running along a tower while steering at it
+
+	/** Drives past one tower on every side, close enough to touch, and steers at its middle from then on, the way a driver does whose goal lies behind it.
+	 *  Returns for how many seconds of all runs together the car was slower than 2 m/s. */
+	static float SlowAtTower(UWorld* W, ARoundGame* Round, ABuggyPawn* Car, const FVector& Mid, int32& Runs)
+	{
+		constexpr float Dt = 1.f / 120.f;
+		float Slow = 0.f; Runs = 0;
+		for (int32 d = 0; d < 16; ++d) for (const double Side : { 260., -260., 320., -320. })
+		{
+			const double A = d * UE_PI / 8.; const FVector Dir(FMath::Cos(A), FMath::Sin(A), 0), Across(-Dir.Y, Dir.X, 0);
+			Round->Crowd()->Clear();
+			Car->PlaceAt(Mid - Dir * 1700. + Across * Side + FVector(0, 0, 150.), Dir, 8.f);
+			if (FMath::Abs(Car->GetActorLocation().Z - Mid.Z) > 900.) continue; // the start is on a cliff or in a hole
+			++Runs; bool bMet = false;
+			for (int32 i = 0; i < int32(7.f / Dt) && !FStage::bQuit; ++i)
+			{
+				const FVector To = Mid - Car->GetActorLocation();
+				bMet |= To.Size2D() < 480.;
+				FBuggyInput In; In.Throttle = 1.f;
+				if (bMet) In.Steer = (To | Car->GetActorRightVector()) >= 0 ? 1.f : -1.f;
+				Car->bAutoDrive = true; Car->AutoInput = In; W->Step(Dt);
+				if (bMet && Car->GetState().Velocity.Size() < 200.f) Slow += Dt;
+			}
+		}
+		return Slow;
+	}
+
+	static void TestCarsGetRoundTowers()
+	{
+		if (!FStage::LoadMap(MapsFolder, "Coast")) { Failures.push_back("Towers: can't load the Coast"); return; }
+		const std::string Dir = "/tmp/wb-mech-" + std::to_string(getpid()) + "-towers";
+		FHarnessFiles::Saved = Dir + "/saved/";
+		UWorld* W = FStage::Open(FString::Printf(TEXT("-RoundTest=idle -Waves=Normal -Difficulty=Medium -Seed=7 -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str())), 7);
+		ARoundGame* Round = FindRound(W); ABuggyPawn* Car = Round ? Round->Car() : nullptr;
+		ExpectText(Car != nullptr, TEXT("Towers: no round or no car"));
+		if (!Car) return;
+		Round->bEndlessHealth = true; Round->Xp = 500000;
+		ATowerActor* T = Round->Build(0, TEXT("WaterCannon"));
+		ExpectText(T != nullptr, TEXT("Towers: can't build a tower on the first square"));
+		if (!T) return;
+		for (int32 i = 0; i < 30; ++i) W->Step(1.f / 120.f);
+		const float Usual = FBuggySim::HeadOn; const bool bUsual = FBuggySim::bWallFreesWheels; int32 Runs = 0;
+		// The way the game drives until the owner has tried the two lines: the steering always chooses the way round, and front wheels brake at a wall.
+		ExpectText(Usual == 90.f && !bUsual, TEXT("Towers: the two F1 lines for sliding round things no longer start the way the game drove before them"));
+		const FVector Mid = T->GetActorLocation();
+		FBuggySim::HeadOn = 90.f; FBuggySim::bWallFreesWheels = false;
+		const float Old = SlowAtTower(W, Round, Car, Mid, Runs);
+		FBuggySim::HeadOn = 15.f;
+		const float Way = SlowAtTower(W, Round, Car, Mid, Runs);
+		FBuggySim::bWallFreesWheels = true;
+		const float Both = SlowAtTower(W, Round, Car, Mid, Runs);
+		FBuggySim::HeadOn = Usual; FBuggySim::bWallFreesWheels = bUsual;
+		std::fprintf(stderr, "Towers: %d runs along a tower while steering at it. Slower than 2 m/s for %.1f s of them as the game drives today, %.1f s when the steering chooses the way only within 15 degrees of head-on, and %.1f s when the front wheels don't brake either.\n", Runs, Old, Way, Both);
+		ExpectText(Runs >= 48, FString::Printf(TEXT("Towers: only %d of the 64 runs found a start on the ground"), Runs));
+		ExpectText(Old >= 1.5f * Runs, FString::Printf(TEXT("Towers: as the game drives today, the car was slow for only %.1f s in %d runs, so this test no longer shows the trap"), Old, Runs));
+		ExpectText(Way <= Old * 0.4f, FString::Printf(TEXT("Towers: with the steering choosing the way only within 15 degrees of head-on, the car was slower than 2 m/s for %.1f s in %d runs. That is more than four tenths of the %.1f s it takes today"), Way, Runs, Old));
+		ExpectText(Both <= Old * 0.4f, FString::Printf(TEXT("Towers: with both lines on, the car was slower than 2 m/s for %.1f s in %d runs. That is more than four tenths of the %.1f s it takes today"), Both, Runs, Old));
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -1291,6 +1351,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "tank_walls_hold_cars", TestTankWallsHoldCars },
 		{ "stuck_again_lands_farther_away", TestStuckAgainLandsFartherAway },
 		{ "every_invisible_wall_stands", TestEveryInvisibleWallStands },
+		{ "cars_get_round_towers", TestCarsGetRoundTowers },
 		{ "crowd_second_jobs_apart", TestCrowdSecondJobsApart },
 	};
 

@@ -92,6 +92,11 @@ public:
 	void ScaleSpeed(float By, float Least) { SpeedScale *= By; SpeedFloor = Least; }
 	/** The body touched something. The normal points away from what it hit. */
 	void Scrape(const FVector& Away) { bScraped = true; WallNormal = Away; WallTime = 0.12f; }
+	/** For the F1 menu: nosing into something, the steering chooses the way round it only when the hit is this near to head-on, in degrees. A car that already
+	 *  runs along it keeps its way. 90 lets the steering choose always. That is how the game has driven so far, and how it stays until the owner has tried 15. */
+	static inline float HeadOn = 90.f;
+	/** For the F1 menu: while the body rubs along something upright, front wheels turned into it don't brake the car. Off is how the game has driven so far. */
+	static inline bool bWallFreesWheels = false;
 
 	/** For the F1 menu: a flip only starts if there is time to finish it. */
 	static inline bool bOnlyWhatFits = true;
