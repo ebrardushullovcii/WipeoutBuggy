@@ -47,6 +47,6 @@ On the F1 page, only in this race:
 ## Decided while writing
 
 - **They play for the first car, not for you.** In last place you see the tub floating and the paper torn. The switch above changes that.
-- **All sounds are borrowed** from the round: the drain, the geyser, the whistle, the guard's snoring. They're good enough to test with.
+- **All sounds are borrowed** from the round: the drain, the geyser, the whistle, the guard's snoring. They're good enough to test with. A race only loads its own sounds, so every borrowed name has to stand in the list at the top of `RaceSound.cpp`. `Game/Tools/test_race_sounds.py` fails when one is missing.
 - **Firs that wait for a car that never comes** stop after 9 seconds of tiptoeing.
 - **The booth is solid,** because it stands beside the road and looks like a building.
