@@ -128,16 +128,22 @@ void FCornField::Show(const FVector& Eye)
 		for (FBlock& B : Blocks)
 		{
 			bool bAny = bTall;
-			for (int32 i = 0; i < B.Cells.Num(); ++i) if (const uint8 Is = Lanes.IsFlat(B.Cells[i]); Is != B.Flat[i]) { B.Flat[i] = Is; bAny = true; }
+			const int32 NumCells = B.Cells.Num();
+			const int32* CellsPtr = B.Cells.GetData();
+			uint8* FlatPtr = B.Flat.GetData();
+			for (int32 i = 0; i < NumCells; ++i) if (const uint8 Is = Lanes.IsFlat(CellsPtr[i]); Is != FlatPtr[i]) { FlatPtr[i] = Is; bAny = true; }
 			if (!bAny) continue;
 			All.Reset(); Flat.Reset(); Colors.Reset();
 			const bool bAsStraw = B.Straw && bStraw;
-			for (int32 i = 0; i < B.Cells.Num(); ++i)
+			for (int32 i = 0; i < NumCells; ++i)
 			{
-				if (bAsStraw && B.Flat[i] == 1) { Flat.Add(Patch(B.Cells[i], true, true)); continue; }
-				All.Add(Patch(B.Cells[i], B.Flat[i] == 1, false));
-				const FLinearColor C = (B.Flat[i] == 1 ? CornField::Straw : CornField::Green) * (.85f + .3f * FMath::Frac(B.Cells[i] * .618f));
-				if (bPlain) Colors.Append({ C.R, C.G, C.B, 0.f, 1.f });
+				if (bAsStraw && FlatPtr[i] == 1) { Flat.Add(Patch(CellsPtr[i], true, true)); continue; }
+				All.Add(Patch(CellsPtr[i], FlatPtr[i] == 1, false));
+				if (bPlain)
+				{
+					const FLinearColor C = (FlatPtr[i] == 1 ? CornField::Straw : CornField::Green) * (.85f + .3f * FMath::Frac(CellsPtr[i] * .618f));
+					Colors.Append({ C.R, C.G, C.B, 0.f, 1.f });
+				}
 			}
 			// Straw takes over the patches it lies on, so there are not always equally many plants.
 			const auto Fill = [](UInstancedStaticMeshComponent& M, const TArray<FTransform>& At)
@@ -148,14 +154,17 @@ void FCornField::Show(const FVector& Eye)
 			};
 			Fill(*B.Mesh, All);
 			if (B.Straw) Fill(*B.Straw, Flat);
-			if (bPlain) B.Mesh->SetCustomData(0, B.Cells.Num() - 1, Colors, FInstancePool::bRebuild);
+			if (bPlain) B.Mesh->SetCustomData(0, NumCells - 1, Colors, FInstancePool::bRebuild);
 		}
 	}
+	const FVector2f Eye2D(Eye.X, Eye.Y);
+	const float WholeSq = Whole > 0.f ? FMath::Square((Whole + 14.f) * 100.f) : -1.f;
+	const float SimpleSq = Simple > 0.f ? FMath::Square((Simple + 14.f) * 100.f) : -1.f;
 	for (FBlock& B : Blocks)
 	{
 		// From the nearest edge of the block. The mesh has three levels: whole plants, a few fat spikes, one lump.
-		const float Far = FMath::Max(FVector2f::Distance(B.Middle, FVector2f(Eye.X, Eye.Y)) / 100.f - 14.f, 0.f);
-		const int32 Detail = Far < Whole ? 1 : Far < Simple ? 2 : 3;
+		const float DistSq = FVector2f::DistSquared(B.Middle, Eye2D);
+		const int32 Detail = DistSq < WholeSq ? 1 : DistSq < SimpleSq ? 2 : 3;
 		if (Detail != B.Detail) { B.Detail = Detail; if (!bPlain) B.Mesh->SetForcedLodModel(Detail); if (B.Straw) B.Straw->SetForcedLodModel(FMath::Min(Detail, 2)); }
 		if (B.Mesh->IsVisible() != bShow) B.Mesh->SetVisibility(bShow);
 		if (B.Straw && B.Straw->IsVisible() != bShow) B.Straw->SetVisibility(bShow);
