@@ -179,6 +179,8 @@ bool FTankHats::IsDone(const ARoundGame& Game, const FHatInfo& H) const
 	if (!bWon || Game.WaveCount() < HatBox::RealRound) return false;
 	if (H.Goal == "CleanTank") return !bEarlyHit;
 	if (H.Goal == "CactusHug") return Count(Game, H) >= H.Amount;
+	// On the moon the king is a mid-round boss. His defeat has to survive a save before the last wave.
+	if (H.Name == "FishBowl") return Count(Game, H) > 0;
 	if (H.Goal == "Boss") return Met.Contains(H.Foe);
 	if (H.Goal == "BossInOneCar") return Met.Contains(H.Foe) && !bRescued;
 	return false;

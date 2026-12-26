@@ -5,13 +5,15 @@ He hasn't sold a single balloon today. That is why he has so many, and why he is
 ![The third balloon just burst. Behind him two more, one with only a single balloon left](renders/pop.jpg)
 ![From eight balloons to none](renders/one-by-one.jpg)
 
+![The braces stay on his chest: flying from the front and from behind, with one balloon left, kicking, and sitting on the road](renders/braces.jpg)
+
 A short film of the whole way down: [renders/one-by-one.mp4](renders/one-by-one.mp4)
 
 ## The jokes
 
 - **The sign says NOT FOR SALE. I NEED THESE.** Under it you can still read BALLOONS $2, crossed out.
 - **The balloons are on sale.** −50%, −70%, −90%, FREE.
-- **They pull his trousers up.** The strings are tied to his braces.
+- **His trousers are pulled up as far as they go.** His braces run over his shoulders and cross behind him. Until 26 December they ran past his face up to his fists, and in the game that looked like a mistake. The pictures here that show him close up still have the old braces.
 - **A moth lives in his money pouch.** Nothing else does.
 - **With one balloon left** he holds on with one hand and holds his hat with the other.
 - **In the end he sits on the road,** his hat comes down after him and lands on his head, and he shrugs: sold out.
@@ -51,9 +53,9 @@ A short film of the whole way down: [renders/one-by-one.mp4](renders/one-by-one.
 | Triangles | LOD0 | LOD1 | LOD2 | LOD3 |
 |---|---:|---:|---:|---:|
 | Budget | 14,000 | 5,000 | 1,700 | 670 |
-| With hat, sign and eight balloons, coast | 13,419 | 4,924 | 1,700 | 662 |
-| The same, desert | 13,937 | 4,966 | 1,700 | 652 |
-| The same, dam | 13,981 | 4,771 | 1,689 | 604 |
+| With hat, sign and eight balloons, coast | 13,383 | 4,894 | 1,700 | 662 |
+| The same, desert | 13,901 | 4,936 | 1,700 | 652 |
+| The same, dam | 13,945 | 4,741 | 1,689 | 604 |
 | One `balloon_pop` | 240 | 84 | | |
 
 Each file has one material with one 2048 colour picture and one 2048 roughness/metal picture.

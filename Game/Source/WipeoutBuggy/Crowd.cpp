@@ -1590,6 +1590,8 @@ void ACrowd::Anger(FSurfer& S)
 
 void ACrowd::Beat(FSurfer& S, const FDamageFrom& From)
 {
+	if (S.Mood == ESurferMood::Held || S.Info->bBoss)
+		if (FMapTrick* Trick = FMapTrick::Get()) Trick->Beaten(S);
 	S.bDead = true;
 	--AliveCount;
 	const bool bFrozen = Now < S.FrozenUntil;

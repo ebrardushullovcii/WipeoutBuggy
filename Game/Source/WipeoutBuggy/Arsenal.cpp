@@ -385,7 +385,7 @@ void AArsenal::DrawParts(float Dt)
 double AArsenal::Now() const { return Crowd ? Crowd->Clock() : 0.0; }
 FVector AArsenal::CarAt() const { return Elsewhere ? Elsewhere->GetLocation() : Round->Car() ? Round->Car()->GetActorLocation() : FVector::ZeroVector; }
 FVector2f AArsenal::CarFlat() const { const FVector C = CarAt(); return FVector2f(C.X, C.Y); }
-void AArsenal::SampleFloorQuad(const FVector2f& At, float FromZ, float& OutH00, float& OutH10, float& OutH01, float& OutH11, float& OutFx, float& OutFy) const
+void AArsenal::SampleLevelQuad(const FVector2f& At, float FromZ, float& OutH00, float& OutH10, float& OutH01, float& OutH11, float& OutFx, float& OutFy) const
 {
 	if (FHeightCache::bEnabled && Round)
 	{

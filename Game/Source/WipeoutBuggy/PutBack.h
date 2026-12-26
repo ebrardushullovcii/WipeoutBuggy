@@ -3,6 +3,8 @@
 #include "CoreMinimal.h"
 
 class UWorld;
+class UPrimitiveComponent;
+struct FCarModel;
 struct FCollisionQueryParams;
 
 /**
@@ -27,7 +29,35 @@ namespace PutBack
 	 * Looks down from 2.5 m above Where to Deep cm below it. False when nothing is there. Otherwise Point and Up are the floor to stand on:
 	 * the highest one, or a lower one that is nearer to Where's height and has room above it for a car CarHigh cm tall.
 	 */
-	bool Floor(const UWorld& World, const FVector& Where, float Deep, float CarHigh, const FCollisionQueryParams& Q, FVector& Point, FVector& Up);
+	bool Floor(const UWorld& World, const FVector& Where, float Deep, float CarHigh, const FCollisionQueryParams& Q, FVector& Point, FVector& Up, int32* QueriesLeft = nullptr);
+
+	/**
+	 * Metres of open ground a car needs before it where it is put back after first getting stuck. The last good spot is often 2 to 6 m before the rail
+	 * or the rocks that caught the car, and the car faces them, so it drove straight back in. Zero takes the last good spot whatever stands before it.
+	 * A line on the F1 page about driving.
+	 */
+	inline float Ahead = 7.f;
+	/** How far back along the way the car came the game looks for such a spot, in metres. */
+	inline constexpr float Back = 24.f;
+
+	enum class ERoom { Unsafe, Short, Open };
+
+	/** One budget shared by the latest spot, its way back and all older spots. */
+	struct FSearch
+	{
+		FSearch(const UWorld& InWorld, const FCarModel& InCar, const FCollisionQueryParams& Params);
+
+		/** Check Where, then up to Far metres behind it. Changes Where only on success. A short spot is safe to land on as a last resort. */
+		ERoom Find(FVector& Where, const FVector& Heading, float Metres, float Far, TFunctionRef<bool(const FVector&)> Good);
+
+		int32 Left = 192;
+
+	private:
+		const UWorld& World;
+		const FCarModel& Car;
+		const FCollisionQueryParams& Q;
+		TArray<const UPrimitiveComponent*> Walls;
+	};
 
 	/** Metres. A car that is put back for being stuck or lying around this near to a place where that happened before is at the same place again. A line on the F1 page about driving. */
 	inline float SamePlace = 10.f;
