@@ -54,8 +54,15 @@ for kind, (file, looks) in KINDS.items():
         g = b.Glb(os.path.join(out, 'glb', name + '.glb')); shared = {}
         for look, start in looks.items():
             found = sorted((n for n in g.nodes if 'mesh' in n and n['name'].startswith(start + '_LOD')), key=lambda n: n['name'])
-            if len(found) not in (3, 4): raise SystemExit(f'{look}{on}: {len(found)} versions of {start}')
-            whole, places = sheet(g, found); own = PICTURES.get(look + on); key = own or whole.tobytes()
+            # A work in progress may have just one look. Never renumber a distant mesh into a gap.
+            if len(found) not in (3, 4) or any(not node['name'].startswith(f'{start}_LOD{i}') for i, node in enumerate(found)):
+                print(f'{look}{on}: incomplete set of meshes, keeping the coast look')
+                continue
+            own = PICTURES.get(look + on)
+            if (look in ('SmallB', 'SmallC') and not own) or (own and not os.path.isfile(os.path.join(art, own))):
+                print(f'{look}{on}: missing picture, keeping the coast look')
+                continue
+            whole, places = sheet(g, found); key = own or whole.tobytes()
             if key not in shared:
                 shared[key] = look + on; to = os.path.join(folder, f'T_{look}{on}_Base.png')
                 if own: shutil.copy(os.path.join(art, own), to)
