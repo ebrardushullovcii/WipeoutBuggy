@@ -866,7 +866,8 @@ void AMenuTest::Fill()
 		Stops = {
 			{ TEXT("tile"), 1.5f, [this, Tile, Says, Had] { *Had = Me().Points(); Says(TEXT("before")); Menu->Open(EMenu::Ride); Point(Tile); }, [this, At, Car] { return At != INDEX_NONE && Menu->ShownCar == At && !Me().Owns("Car", Car) && Me().Points() >= UProfile::PriceOf(Car); } },
 			{ TEXT("asks"), .8f, Keys({ EKeys::Enter }), [this] { return Menu->bAsking; } },
-			{ TEXT("bought"), 1.2f, Keys({ EKeys::Enter }), [this, Car, Had] { return !Menu->bAsking && Me().Owns("Car", Car) && Me().Points() == *Had - UProfile::PriceOf(Car); } },
+			// The question waits on "Not yet", so Enter alone would say no. The test goes over to "Buy it" as a player does.
+			{ TEXT("bought"), 1.2f, [this] { Menu->Spots.Focus("Yes"); Press(EKeys::Enter); }, [this, Car, Had] { return !Menu->bAsking && Me().Owns("Car", Car) && Me().Points() == *Had - UProfile::PriceOf(Car); } },
 			{ TEXT("its_garage"), 1.5f, [this, Car, Says] { Says(TEXT("it is paid")); Menu->Pick.Car = Car; Menu->Open(EMenu::Garage); }, Is(EMenu::Garage) },
 			{ TEXT("rest"), 10.f, nullptr, nullptr, false } };
 		return;
