@@ -1,4 +1,5 @@
-// -MenuTest=gate: drives to the gate of the race before and after a win. The sign has to come only after the win and only between waves, and its key has to save the round and lead to the race.
+// -MenuTest=gate: drives to the gate of the race before and after a win. The sign has to come only after the win and only between waves, its key has to save the round and lead to the race,
+// and no arrow at the screen's edge may lie on it.
 #include "BuggyPawn.h"
 #include "Crowd.h"
 #include "Engine/World.h"
@@ -9,6 +10,7 @@
 #include "Profile.h"
 #include "RoundGame.h"
 #include "RoundSave.h"
+#include "RoundScreens.h"
 
 void AMenuTest::FillGate()
 {
@@ -19,6 +21,14 @@ void AMenuTest::FillGate()
 	{
 		if (!Gate() || !Round->Car()) return;
 		const FVector Way = (Gate()->Middle - *Home).GetSafeNormal2D();
+		Round->Car()->PlaceAt(Gate()->Middle - Way * 1500., Way, 6.f);
+	};
+	// The same, but with the tank a little to the left behind the car. The arrow home then comes to the bottom, left of the car, where the sign's end is.
+	const auto TankBehind = [this, Gate]
+	{
+		if (!Gate() || !Round->Car()) return;
+		const FVector Tank(Round->Map().Tank.X, Round->Map().Tank.Y, Gate()->Middle.Z);
+		const FVector Way = (Gate()->Middle - Tank).GetSafeNormal2D().RotateAngleAxis(-8., FVector::UpVector);
 		Round->Car()->PlaceAt(Gate()->Middle - Way * 1500., Way, 6.f);
 	};
 	const auto Away = [this, Home, Gate] { if (Round->Car()) Round->Car()->PlaceAt(*Home, FVector::ForwardVector, 0.f); if (Gate()) Gate()->Left = 0.f; };
@@ -44,5 +54,13 @@ void AMenuTest::FillGate()
 		// Somebody who was just earned is introduced first, and the race still comes after that.
 		{ TEXT("driver_and_car"), 25.f, [this] { while (Me().NewDrivers().Num() > 1) Me().Met(Me().NewDrivers()[0]); if (Menu->Current() == EMenu::Meet) Press(EKeys::Escape); },
 			[this, Race, Plays] { return Menu->WhyClosed(Race()).IsEmpty() ? Menu->Current() == EMenu::Ride && Menu->Racing == Race() : Plays(); }, true, true },
-		{ TEXT("round_goes_on"), 15.f, [this] { if (!Menu->IsOpen()) return; Menu->Open(EMenu::Title); Menu->Continue(); }, Plays, true, true } };
+		{ TEXT("round_goes_on"), 15.f, [this] { if (!Menu->IsOpen()) return; Menu->Open(EMenu::Title); Menu->Continue(); }, Plays, true, true },
+		// A battered car gets an arrow home to the repairs. With the switch off it lies on the sign, as it did before.
+		{ TEXT("arrow_as_before"), 8.f, [this, TankBehind]
+			{
+				UMapGate::bArrowsMakeRoom = false;
+				for (int32 i = 0; i < 200 && Round->CarHealth() > Round->CarMax() * .25f; ++i) Round->HurtCar(Round->CarMax() * .02f);
+				TankBehind();
+			}, [IsShown] { return IsShown() && SRoundScreens::ArrowsOnSign > 0; }, true, true },
+		{ TEXT("arrow_makes_room"), .6f, [] { UMapGate::bArrowsMakeRoom = true; }, [IsShown] { return IsShown() && SRoundScreens::ArrowsDrawn > 0 && !SRoundScreens::ArrowsOnSign; } } };
 }

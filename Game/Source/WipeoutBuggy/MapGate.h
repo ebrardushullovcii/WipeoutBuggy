@@ -40,6 +40,8 @@ public:
 	void Toggle() { if (bMoves) bByHand = !bOpen; }
 	/** Off: the gate opens, but no sign offers the race. */
 	static inline bool bOffers = true;
+	/** Off: the arrows at the screen's edge stay where they were, and one of them can lie half under the sign. See SRoundScreens::Edges. */
+	static inline bool bArrowsMakeRoom = true;
 	/** Shows the sign as if the car had just been at the open gate, also before the win. It still waits for the end of a wave. */
 	void OfferNow();
 
