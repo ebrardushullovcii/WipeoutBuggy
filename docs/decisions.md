@@ -49,7 +49,7 @@ The owner answered both on the lead agent's cards on the PC.
 
 - **Three small rules are on:** a boss rests 120 seconds after a Royal Flush sent him back (`RoyalFlushRest`), the last 40 surfers of the last wave give up once no boss is left (`LastWaveGivesUp`), and whoever stands 8 seconds where no way leads to the tank comes back (`OutOfReachSeconds`). Each has its F1 line.
 - **Small things go in without asking,** as long as they don't change how the game is played. They get an F1 switch, and the owner judges them while playing. Bigger ones, like how hard Medium is, still need a yes first.
-- **"Look 1" is the look of Ultra:** shadows that keep what stands still, a simpler test for what is hidden, and one step less in the soft shading of corners. About a quarter more frames, with slightly softer shadow edges.
+- **"Look 1" is the look of every quality except Fast.** The owner chose it for Ultra. Since 26 December the lower ones have it too, because High without it was slower than Ultra. It means shadows that keep what stands still, a simpler test for what is hidden, and one step less in the soft shading of corners. About a quarter more frames, with slightly softer shadow edges.
 - **Merged tornadoes without a model stay thin jets,** not the big clouds from before.
 
 ### The tank · 25 December 2026, 01:12 UTC

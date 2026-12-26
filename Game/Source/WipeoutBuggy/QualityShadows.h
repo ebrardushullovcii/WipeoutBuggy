@@ -9,8 +9,8 @@
  * stronger than a quality level. So this says it from code, through FSharedSettings, and only while the shadow quality is Low or Medium.
  * High and Ultra get the virtual ones back. Fast mode chooses its own shadows, so this stays out of the way while it's on.
  *
- * Off by default, because it changes how Low and Medium look.
- *   F1 > Light & shadows, "Low and Medium: cheaper cascaded shadows"
+ * Only counts while look 1 is off, since that brings its own cascades to every quality. Off by default.
+ *   F1 > Light & shadows, "Low and Medium without look 1: cheaper cascaded shadows"
  *   -SpeedOn=LowCascades=1
  * docs/speed-light-and-shadows.md says how to measure it.
  */

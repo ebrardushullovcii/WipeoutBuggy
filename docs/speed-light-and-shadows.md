@@ -25,7 +25,7 @@ On the coast, also at 100%, on against off within one run: no shadows at all sav
 
 **Next on `next`**, where `VsmTune` and painted weapon shadows are already on: `Shadows` first, because it shows whether shadows are worth more work at all. Then `ShadowTurns` and `ShadowStandIns`. Until then nobody builds new shadow ideas.
 
-## Look 1: the ones that won, now a part of Ultra
+## Look 1: the ones that won, now in every quality
 
 Kept shadows with hidden casters, `KeptDetail` 1, the two Nanite settings, `Hzb` and dark corners in one step. Measured on the quiet PC in the three heaviest scenes, before `KeptDetail` 1 came in, which costs 2 to 4 FPS:
 
@@ -34,13 +34,27 @@ Kept shadows with hidden casters, `KeptDetail` 1, the two Nanite settings, `Hzb`
 | Ultra before | 120 FPS | 94 FPS | 7.8 to 8.2 ms |
 | Look 1 | 144 FPS | 108 FPS | 6.2 to 6.8 ms |
 
-- **It's a part of Ultra,** the owner's choice of 25 December. Low, Medium, High and Fast mode stay as they were.
-- **To compare:** F1 > Light & shadows, first line, has "Off" and "On at every quality" too. In a test, `-SpeedOn=LookOne=1` is off and `=2` is on at every quality. `-SpeedCompare=LookOne` compares both in one run.
+- **It's in every quality except Fast,** which has its own shadows. The owner chose it for Ultra on 25 December. On the 26th the PC measured with 700 surfers that High was slower than Ultra (124 against 158 FPS), because High brought the virtual shadow maps back.
+- **Each quality asks for less shadow than the one above it.** The table is below.
+- **To compare:** F1 > Light & shadows, first line, has "Off" too. In a test, `-SpeedOn=LookOne=1` is off. `-SpeedCompare=LookOne` compares both in one run.
 - **What the player changed by hand in F1 stays,** and is still there after look 1 goes off and on. Set back to how it was, look 1 takes over again. The lines "Ambient occlusion detail", "HZB occlusion culling" and "Shadows of small things left out below" show the player's own value, not look 1's, so look 1 never gets saved as the player's choice.
 - **HZB can't be switched back in "HZB occlusion culling",** because that line is off already. Use the switch "Offscreen: HZB occlusion" on "What costs speed", which counts more.
 - **To let the game come without it,** set `LookOne=False` under `[WipeoutBuggy.Picture]` in `DefaultGame.ini`.
-- **The smoothing stays as it is** (TSR), and so does everything else at Ultra.
-- `-SettingsTest` checks that all of it comes on at Ultra and only there, survives a change of the quality, leaves alone what was set by hand, and goes back exactly.
+- **The smoothing stays as it is** (TSR), and so does everything else in each quality.
+- `-SettingsTest` checks that all of it comes on at every quality except Fast, that each quality asks for less shadow than the one above it, and that it leaves alone what was set by hand and goes back exactly.
+
+| Quality | Shadows reach | Shadow maps | Things smaller than this cast none | One more map far away |
+|---|---:|---:|---:|---|
+| Ultra | 280 to 320 m | 4 of 2048 | 0.025 | yes |
+| High | 260 m | 4 of 2048 | 0.035 | yes |
+| Medium | 200 m | 3 of 1024 | 0.045 | yes |
+| Low | 120 m | 2 of 1024 | 0.055 | no |
+
+The numbers are in `FSunShadows::ProfileFor` and `FSunShadows::Dots`. **What each step saves isn't measured yet.** For the shadows alone, on the PC:
+
+```
+-SpeedTest=crowd_700 -SpeedCompare=Try "-SpeedTry=High:sg.ShadowQuality=2;Medium:sg.ShadowQuality=1;Low:sg.ShadowQuality=0"
+```
 
 ## How to run them
 
@@ -212,11 +226,13 @@ A game without any shadows looks as if everything floats. So the switch **`SoftS
 - **Not measured yet.** The table is what leaving out the shadows brings. The spots cost a bit of that, the PC has to say how much: `-SpeedTest=crowd_700+merged_crowd+towers_35 -SpeedCompare=SoftSpots`.
 - **To look at it moving:** `.\Compare-Looks.ps1 -Scenes race_saltrush,crowd_700 -Looks 'Ultra; Soft spots: Ultra, SoftSpots=1; Fast + spots: Fast, SoftSpots=1'`
 
-### Cascades for Low and Medium
+### Cascades for Low and Medium without look 1
+
+**Only of use while look 1 is off,** since look 1 brings its own cascades to every quality.
 
 `DefaultScalability.ini` asks for cascades at Low and Medium shadow quality, but both still get the dearer virtual shadow maps, because `DefaultEngine.ini` is stronger. So the numbers for Low and Medium so far are with virtual ones.
 
-**The switch `LowCascades`** (F1 > Light & shadows, "Low and Medium: cheaper cascaded shadows", off at first) gives them what the file asks for: one cascade of 512 at Low and two of 1024 at Medium, which reach half as far and 70% as far as usual. High and Ultra get the virtual ones back, and Fast mode keeps its own choice. The change comes one picture after the quality changes. Unreal builds the drawing data of everything anew for it, as it does when Fast mode is switched, so that one picture is long.
+**The switch `LowCascades`** (F1 > Light & shadows, "Low and Medium without look 1: cheaper cascaded shadows", off at first) gives them what the file asks for: one cascade of 512 at Low and two of 1024 at Medium, which reach half as far and 70% as far as usual. High and Ultra get the virtual ones back, and Fast mode keeps its own choice. The change comes one picture after the quality changes. Unreal builds the drawing data of everything anew for it, as it does when Fast mode is switched, so that one picture is long.
 
 **Not measured yet,** and nobody has seen it on a screen. On the PC:
 
