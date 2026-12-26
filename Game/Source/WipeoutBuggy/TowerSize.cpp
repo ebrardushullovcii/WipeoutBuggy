@@ -25,7 +25,8 @@ FTowerSize FTowerSize::Of(const ARoundGame& Round, const ATowerActor& Tower)
 	if (const ATowerActor* Whole = MergedTowers::Whole(Round, Tower); Whole && Whole->Info && FMergedArt::Box(Whole->Info->Name, Box))
 	{
 		Seen = Whole;
-		Box = Box.TransformBy(Whole->GetActorTransform());
+		// Measured before it is turned, because a box around a turned box is too big. A tower only turns around its foot, so that changes nothing else.
+		Box = Box.ShiftBy(Whole->GetActorLocation());
 	}
 	else if (Tower.Pieces.Num())
 	{

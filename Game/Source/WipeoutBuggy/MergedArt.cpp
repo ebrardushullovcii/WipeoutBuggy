@@ -65,6 +65,12 @@ bool FMergedArt::Box(FName Model, FBox& Out)
 	if (!M) return false;
 	const FIntPoint Drawn = M->Drawn();
 	for (int32 i = Drawn.X; i < Drawn.Y; ++i) if (const UStaticMesh* Mesh = LoadMergedMesh(M->Parts[i].Mesh)) Out += Mesh->GetBoundingBox();
+	// Jets of water and lightning are part of the drawn model and reach far to the sides. The solid shape is the tower's body alone.
+	if (const UStaticMesh* Solid = M->bSolid && Out.IsValid ? LoadMergedMesh(FString::Printf(TEXT("/Game/Art/Merged/%s_Solid.%s_Solid"), *Model.ToString(), *Model.ToString())) : nullptr)
+	{
+		const FBox Body = Solid->GetBoundingBox();
+		Out.Min.X = Body.Min.X; Out.Max.X = Body.Max.X; Out.Min.Y = Body.Min.Y; Out.Max.Y = Body.Max.Y;
+	}
 	return Out.IsValid != 0;
 }
 
