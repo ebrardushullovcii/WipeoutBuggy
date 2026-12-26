@@ -42,6 +42,7 @@ private:
 	FDelegateHandle WindowFocus, Pads;
 	/** A person plays, so the race waits while the window is away. Never in tests, which run unattended. */
 	bool bWatchesWindow = false;
+	void PauseForWindow(const TCHAR* Why);
 	bool bPadNow = false, bStopped = false, bStickFree = false;
 	/** The mouse belongs to a menu right now, and not to the driving. */
 	bool bMouseInMenus = false;

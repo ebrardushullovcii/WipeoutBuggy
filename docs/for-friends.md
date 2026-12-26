@@ -55,7 +55,7 @@ None of this has to be done before friends play (the lead agent's choice, 25 Dec
 1. Compile it with Visual Studio. `ProblemZip.cpp` includes `ShlObj.h` for the desktop's real place.
 2. Make the real zip, unpack it somewhere else and start the game from there.
 3. F3 in that copy: is the zip on the desktop, also when OneDrive keeps the desktop? Search it for the user name.
-4. Crash the Shipping build once with `-CrashAfter=20 -ProfileDir=<test folder>`, start it again, press F3: is `crash-1.txt` in the zip? The copy for friends ignores that switch.
+4. **On the plain Shipping build, not on the copy for friends:** that one ignores `-CrashAfter=` on purpose, so nobody sets it off by accident. Crash it once with `-CrashAfter=20 -ProfileDir=<test folder>`, start it again, press F3: is `crash-1.txt` in the zip? By hand, that build only makes a zip once F1 > Problems > "F3 also puts a zip on the desktop, to send" is on, and with a test's `-ProfileDir=` only into `-ReportTo=<empty folder>`.
 5. F1 and F2 do nothing in that copy, and both work with `-F1`.
 6. Look at the credits page.
 7. Best on a second PC that never had Unreal: the warning from Windows, a missing `VCRUNTIME140.dll`, and whether the steps in "How to start" match what's on the screen.
