@@ -6,11 +6,13 @@ In the game he's called like the coast's with the map behind it: King0Moon. Crow
 import re
 
 # boss: in art/bosses. parts: in art. Both without .blend. kind and look: as in Common.ps1. on: as in clothes.py. off: his own parts that he takes off.
+# picture: (the name of his own picture in his .blend, the same picture in new colours, in art). Then all of him wears that one on this map, and the new parts may use it as well.
 # again: one of his own parts under another name, moved by so many metres. That way a part can sit higher in some damage steps only. Put its old name in off, too.
 BOSSES = {
     'king-moon': dict(boss='surfer-king/surfer-king', parts='map-moon/boss/king-moon', kind='SurferKing', look='King', on='Moon', off='KK_S[0-3]_Wig|KK_S0_Crown|KK_S13_Crown|KK_S23_Three_Hairs',
                       again=[('KK_S0_Crown', 'KK_S0_Moon_Crown', (0, 0, .92)), ('KK_S13_Crown', 'KK_S1_Moon_Crown', (0, 0, .92)), ('KK_S13_Crown', 'KK_S3_Moon_Crown', (0, 0, 0)), ('KK_S23_Three_Hairs', 'KK_S0123_Moon_Hairs', (0, 0, 0))]),
     'van-corn': dict(boss='surf-van', parts='map-corn/boss/van-corn', kind='SurfVan', look='Van', on='Corn'),
+    'captain-ship': dict(boss='kite-captain', parts='map-ship/clothes/captain/captain-ship', kind='KiteCaptain', look='Captain', on='Ship', picture=('kite-captain_color', 'map-ship/clothes/captain/source/maps/captain-ship-color.jpg')),
     'tiny-airport': dict(boss='board-giant', parts='map-airport/airport-boss/tiny-airport', kind='BoardGiant', look='Giant', on='Airport', off=r'BG_S\d+_(Board_.*|Necklace)'),
 }
 
@@ -34,4 +36,8 @@ def dress(name, art):
         scene.collection.objects.link(o); o.parent = rig
         for m in o.modifiers:
             if m.type == 'ARMATURE': m.object = rig
+    if how.get('picture'):
+        old, file = how['picture']; new = bpy.data.images.load(os.path.join(art, file)); same = [i for i in bpy.data.images if i != new and (i.name == old or os.path.basename(i.filepath.replace('\\', '/')) == os.path.basename(file))]
+        if not any(i.name == old for i in same): raise SystemExit(f'{name}: he has no picture called {old}')
+        for i in same: i.user_remap(new)
     return rig
