@@ -488,12 +488,15 @@ else {
 // ---------------------------------------------------------------- sounds
 
 const soundFile = path.join(ART, 'sound/sounds.csv'), soundRows = text(soundFile).trim().split('\n').slice(1).map((l, i) => { const c = [...l.replace('\r', '').matchAll(/("(?:[^"]|"")*"|[^,]*)(?:,|$)/g)].map(m => m[1].replace(/^"|"$/g, '').replaceAll('""', '"')); return {Name: c[0], Folder: c[1], Versions: Number(c[2]), Group: c[10], Use: c[11] ?? '', VersionPer: c[13] ?? '', place: `art/sound/sounds.csv line ${i + 2}, ${c[0]}`}; }), sound = new Map(soundRows.map(s => [s.Name, s]));
+// GitHub's check has the table without the 3,900 WAV files.
+const hasSounds = fs.existsSync(path.join(ART, 'sound/effects'));
+if (soundRows.length && !hasSounds) skipped.push('the sound files, because art/sound/effects isn\'t there');
 if (!soundRows.length) skipped.push('sounds, because art/sound/sounds.csv isn\'t there');
 else {
   const listed = new Set();
-  for (const s of soundRows) { const all = Array.from({length: Math.max(1, s.Versions || 1)}, (_, i) => `${s.Name}${s.Versions > 1 ? `_${two(i + 1)}` : ''}.wav`), gone = all.filter(f => !fs.existsSync(path.join(ART, 'sound', s.Folder, f))); all.forEach(f => listed.add(`${s.Folder}/${f}`));
+  for (const s of soundRows) if (hasSounds) { const all = Array.from({length: Math.max(1, s.Versions || 1)}, (_, i) => `${s.Name}${s.Versions > 1 ? `_${two(i + 1)}` : ''}.wav`), gone = all.filter(f => !fs.existsSync(path.join(ART, 'sound', s.Folder, f))); all.forEach(f => listed.add(`${s.Folder}/${f}`));
     need(!gone.length, s.place, `Files missing in art/sound/${s.Folder}: ${some(gone)}.`, 'Make them, or correct Versions.'); }
-  for (const folder of new Set(soundRows.map(s => s.Folder))) for (const f of files(path.join(ART, 'sound', folder), '.wav')) need(listed.has(`${folder}/${f}`), `art/sound/${folder}/${f}`, 'sounds.csv doesn\'t list this file, so the game never plays it.', 'Add it to sounds.csv, or raise Versions.');
+  if (hasSounds) for (const folder of new Set(soundRows.map(s => s.Folder))) for (const f of files(path.join(ART, 'sound', folder), '.wav')) need(listed.has(`${folder}/${f}`), `art/sound/${folder}/${f}`, 'sounds.csv doesn\'t list this file, so the game never plays it.', 'Add it to sounds.csv, or raise Versions.');
   // Sounds with one version per driver, car and so on need exactly as many versions as there are rows.
   for (const s of soundRows) for (const [per, n, t] of [['by driver', table('drivers').length, 'drivers'], ['by car', table('cars').length, 'cars'], ['by difficulty', table('difficulties').length, 'difficulties'], ['by part', 4, 'parts']]) if (s.VersionPer === per && s.Versions !== n) say(s.Versions > n ? mistakes : todo, s.place, `It has ${s.Versions} versions, but there are ${n} ${t}.`, 'It needs one for each.');
   // "Shark pack: one shark jumps" belongs to the weapon Shark pack. A short form like "Duck army" counts for Rubber duck army.
