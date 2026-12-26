@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "ShaderPrep.h"
 
 /**
  * The first pictures of a level take long, because everything that was loaded goes to the graphics card at once.
@@ -16,14 +17,17 @@ struct FSettle
 	static inline float LastSeconds = 0.f, LastLongest = 0.f;
 	static inline int32 LastSlow = 0;
 
-	/** From the picture that is being made now on. Does nothing in tests and without pictures, unless -Settle is on the command line. */
-	void Begin();
+	/** Tests start exactly when they always did, and without pictures there is nothing to hide. -Settle on the command line says that somebody plays. */
+	static bool HasPlayer();
+	/** From the picture that is being made now on. Does nothing without a player. In front of the world it waits for the shaders first, in front of a menu they come while somebody reads it. */
+	void Begin(bool bWorld);
 	/** Once per picture. True in the picture in which the wait is over. */
 	bool Step(const FString& Where);
 	bool IsUp() const { return bUp; }
 
 private:
 	bool bUp = false;
+	FShaderPrep Shaders;
 	double Began = 0.0, Last = 0.0, SmoothSince = 0.0;
 	int32 Slow = 0, Seen = 0;
 	double Longest = 0.0;

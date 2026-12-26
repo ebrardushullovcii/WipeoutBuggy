@@ -34,6 +34,7 @@
 #include "RaceRunUp.h"
 #include "RaceSound.h"
 #include "SafeFile.h"
+#include "ShaderPrep.h"
 #include "TunePanel.h"
 
 namespace
@@ -324,6 +325,7 @@ void ARaceDirector::Tick(float Dt)
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ARaceDirector_Tick);
 	const FFrameCost::FScope Cost(FFrameCost::Race);
 	Super::Tick(Dt);
+	if (Phase == ERacePhase::Count && FShaderPrep::HoldsRace()) return; // the countdown starts once the screen shows the race
 	Dt = FMath::Min(Dt, 0.05f); // the most the cars themselves move in one picture (MaxPhysicsDeltaTime), so the race never runs ahead of them
 	ScoreAge += Dt; CallAge += Dt; PlaceAge += Dt; HurtAge += Dt; UsedAge += Dt;
 	for (FRaceFeed& F : Feed) F.Age += Dt;

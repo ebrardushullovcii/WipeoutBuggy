@@ -291,6 +291,7 @@ void SMenuScreens::Wash(const FPainter& P, float T, FName To) const
 	const FPainter Q = P.Faded(FMath::Clamp(T * 4.f - 3.f, 0.f, 1.f));
 	Q.Text(TEXT("Next stop"), { W * .5f, H * .5f - 130 }, EFont::Bold, 40, Cream, EAlign::Center, 4);
 	Q.Text(TitleOf(To), { W * .5f, H * .5f - 80 }, EFont::Sign, 110, Mustard, EAlign::Center, 9, 7);
+	FShaderPrep::Paint(Q, { W * .5f, H * .5f + 110 });
 }
 
 /** The list of waves the next round on that map will have: the short one for a new start's first round, otherwise whatever F1 says. */
