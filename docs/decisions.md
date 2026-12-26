@@ -57,6 +57,10 @@ The owner played the dam on hard to the end. "You guys cooked", "this game is al
 - **Much harder.** Hard was far too easy. A good setup should win about half of its rounds on medium, or a bit less. The first five waves get easier, the later ones harder.
 - **Waves come by themselves.** Starting them yourself stays a setting.
 
+### Favorite ground · 26 December 2026
+
+- **The five original cars earn extra boost on their favorite ground by default.** In defense rounds the buggy likes grass, the motorcycle likes dirt roads and the ice cream truck likes sand. Drifts and clean landings earn 40% more there. The monster truck earns 60% more only for clean landings on sand, and the tow truck only for drifts on dirt roads. The existing switch on the Lawnmower page in F1 keeps its saved value.
+
 ### Races · 24 December 2026, about 4:00
 
 - **The other racers should be more aggressive towards you.** "Not that they're trying to beat me, they're trying to take me out."

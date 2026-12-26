@@ -266,6 +266,35 @@ namespace
 		CheckAllFinite(*Round, Tag);
 	}
 
+	static void TestOriginalGrounds()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 817);
+		if (!Round || !Car) return;
+		struct FCase { FName Model, Ground; float Drift, Jump; };
+		const FCase Cases[] = {
+			{ "Buggy", "Grass", .4f, .4f }, { "Motorcycle", "Dirt", .4f, .4f },
+			{ "MonsterTruck", "Sand", 0.f, .6f }, { "TowTruck", "Dirt", .6f, 0.f },
+			{ "IceCreamTruck", "Sand", .4f, .4f }
+		};
+		for (const FCase& Entry : Cases)
+		{
+			Expect(FMath::IsNearlyEqual(FNewCars::GroundBonus(Entry.Model, Entry.Ground, true), Entry.Drift, .001f), "Favorite ground: wrong drift bonus");
+			Expect(FMath::IsNearlyEqual(FNewCars::GroundBonus(Entry.Model, Entry.Ground, false), Entry.Jump, .001f), "Favorite ground: wrong landing bonus");
+			Expect(FNewCars::GroundBonus(Entry.Model, "Mud", true) == 0.f, "Favorite ground: rewarded wrong terrain");
+			Expect(!FNewCars::GroundText(Entry.Model).IsEmpty(), "Favorite ground: menu line missing");
+		}
+		Car->State.Ground = EBuggyGround::Grass;
+		FBuggyLanding L;
+		L.bClean = true;
+		Expect(FMath::IsNearlyEqual(FNewCars::Landed(*Round, L, .5f), .2f, .001f), "Favorite ground: actual buggy landing");
+		const TGuardValue<bool> Off(FNewCars::bOlderCars, false);
+		for (const FCase& Entry : Cases)
+			Expect(FNewCars::GroundText(Entry.Model).IsEmpty() && FNewCars::GroundBonus(Entry.Model, Entry.Ground, true) == 0.f, "Favorite ground: older cars switch ignored");
+		Expect(FNewCars::Landed(*Round, L, .5f) == 0.f, "Favorite ground: buggy kept landing bonus");
+		Expect(FNewCars::GroundBonus("Lawnmower", "Grass", true) > 0.f, "Favorite ground: new cars lost their bonus");
+	}
+
 	static void TestAllCarTricksGroup1()
 	{
 		TestCarTrick("Buggy", false, 12.f, true);
@@ -1476,6 +1505,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 	}
 
 	const std::vector<FCase> Cases = {
+		{ "OriginalGrounds", TestOriginalGrounds },
 		{ "car_tricks_base_5", TestAllCarTricksGroup1 },
 		{ "car_tricks_new_5", TestAllCarTricksGroup2 },
 		{ "car_tricks_home_5", TestAllCarTricksGroup3 },
