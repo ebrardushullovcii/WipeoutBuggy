@@ -388,6 +388,7 @@ Every line below goes to Unreal Editor after `Game/WipeoutBuggy.uproject` and th
 | Every car's garage and driver page, and what the page says when a car is yours, for sale or too expensive | `-MenuTest=newcars` |
 | The sign at the open gate that offers the race: nothing before the win or in a wave, a locked race says why, and its key saves the round and leads to driver and car | `/Game/Maps/Moon -MenuTest=gate -MenuTag=name`, or on any other map |
 | The result takes no press in its first 0.95 seconds, and the pause page leads to the controls and back with a gamepad, the keyboard and the mouse | `/Game/Maps/Coast -MenuTest=presses -MenuTag=name` |
+| Pictures of everything that tells somebody new how to play: menus, settings, both lists of keys with keyboard and gamepad, and the signs of waves 1 to 10. Works on every map | `/Game/Maps/Dam -Waves=Normal -MenuTest=newcomer -MenuTag=name` |
 | The tip after a lost round to finish one weapon first: only when it's true, once, and again when F1 asks for it | `/Game/Maps/Coast -MenuTest=finishtip -MenuTag=name`, with an empty `-ProfileDir=` |
 | Merged towers in normal rounds: the offer, the key, the price, no second pair, Save and Continue, and rounds with and without luck | `/Game/Maps/Coast -MenuTest=mergeonce -MenuTag=name`, with an empty `-ProfileDir=` |
 | The F1 menu: the old list, every group and page clicked with the mouse, whether every name and value fits into its room ([before and after](f1-long-lines/driving.jpg)), and the search with real keys | `/Game/Maps/Coast -MenuTest=f1 -MenuTag=name` |

@@ -1143,9 +1143,11 @@ void SRoundScreens::Banner(const FPainter& P) const
 	const TArray<FWaveInfo>& All = Round->AllWaves();
 	if (All.IsValidIndex(Info->Number - 2)) Before = &All[Info->Number - 2];
 	const bool bOpens = New && (!Before || Before->RoadsOpen < New);
-	const auto RoadLine = [&](const FPainter& Q, FVector2f Mid, float Px, float Flag)
+	const auto RoadLine = [&](const FPainter& Q, FVector2f Mid, float Px, float Flag, float Room = 0.f)
 	{
 		const FString S = bOpens ? RoadOpens(Round->Map().Roads[New - 1].DisplayName) : Info->Theme;
+		if (Room > 0.f) // a long line gets smaller letters instead of running off the sign
+			if (const float Wide = Measure(S, Font(EFont::Sign, Px)).X, Free = Room - (bOpens ? Flag + 20 : 0); Wide > Free) { Mid.Y += Px * (1.f - Free / Wide) * .6f; Px *= Free / Wide; }
 		const float TW = Measure(S, Font(EFont::Sign, Px)).X, All2 = TW + (bOpens ? Flag + 20 : 0);
 		float X = Mid.X - All2 * .5f;
 		if (bOpens) { const FVector2f C(X + Flag * .5f, Mid.Y + Px * .62f); Q.Circle(C, Flag * .5f + 8, Cream); Q.Circle(C, Flag * .5f + 4, Ink); Q.Circle(C, Flag * .5f, RoadTints[(New - 1) % 4]); Q.Text(FString::FromInt(New), C - FVector2f(0, Flag * .36f), EFont::Sign, Flag * .55f, Ink, EAlign::Center); X += Flag + 20; }
@@ -1265,7 +1267,7 @@ void SRoundScreens::Banner(const FPainter& P) const
 	B.Plate(EPlate::Navy, { 0, 0 }, { 980, 330 });
 	B.Hazard({ 34, 22 }, { 912, 20 }); B.Hazard({ 34, 286 }, { 912, 20 });
 	B.Text(bRush ? TEXT("LAST RUSH!") : FString::Printf(TEXT("WAVE %d"), Info->Number), { 490, 40 }, EFont::Sign, 112, Mustard, EAlign::Center);
-	if (bRush) B.Text(TEXT("More ships, all for the tank"), { 490, 168 }, EFont::Sign, 44, Cream, EAlign::Center); else RoadLine(B, { 490, 168 }, 44, 50);
+	if (bRush) B.Text(TEXT("More ships, all for the tank"), { 490, 168 }, EFont::Sign, 44, Cream, EAlign::Center); else RoadLine(B, { 490, 168 }, 44, 50, 890);
 	if (bRush) { const FString Rest = FString::Printf(TEXT("×%d"), FMath::RoundToInt(Rush->Count * Round->DifficultyInfo().EnemyCount)); B.Image(EnemyIcon(Rush->Enemy), { 400, 214 }, { 70, 70 }); B.Text(Rest, { 480, 226 }, EFont::Black, 44); }
 	else Chips(B, { 490, 221 }, 60, 42, 34, true); // clear of the words above
 	P.Layer = B.Layer;
@@ -1274,15 +1276,21 @@ void SRoundScreens::Banner(const FPainter& P) const
 void SRoundScreens::Help(const FPainter& P) const
 {
 	const FGameSettings& Set = FGameSettings::Get();
-	const FString Gas = FString(Set.Hint(EAct::Go).Key) + TEXT(" ") + Set.Hint(EAct::Brake).Key, GasPad = FString(Set.Hint(EAct::Go).Pad) + TEXT(" ") + Set.Hint(EAct::Brake).Pad, Turn = FString(Set.Hint(EAct::Left).Key) + TEXT(" ") + Set.Hint(EAct::Right).Key;
+	const FString Gas = FString(Set.Hint(EAct::Go).Key) + TEXT(" ") + Set.Hint(EAct::Brake).Key, Throws = FString(Set.Hint(EAct::Item1).Key) + TEXT(" ") + Set.Hint(EAct::Item2).Key, ThrowsPad = FString(Set.Hint(EAct::Item1).Pad) + TEXT(" ") + Set.Hint(EAct::Item2).Pad, GasPad = FString(Set.Hint(EAct::Go).Pad) + TEXT(" ") + Set.Hint(EAct::Brake).Pad, Turn = FString(Set.Hint(EAct::Left).Key) + TEXT(" ") + Set.Hint(EAct::Right).Key;
 	struct FRow { FKeyName K; const TCHAR* What; };
 	TArray<FRow, TInlineAllocator<8>> Rows = {
 		{ { *Gas, *GasPad }, TEXT("Gas, brake. Hold in the air to flip") }, { { *Turn, TEXT("L") }, TEXT("Steer") }, { Set.Hint(EAct::Boost), TEXT("Boost") },
-		{ Set.Hint(EAct::Drift), TEXT("Brake. With steering: drift") }, { Set.Hint(EAct::Trick), Round->Trick.Exists() ? Round->Trick.Title() : TEXT("The car's trick") }, { Set.Hint(EAct::Item1), TEXT("Hold: aim. Let go: throw") }, { Set.Hint(EAct::Reset), TEXT("Back on track") } };
+		{ Set.Hint(EAct::Drift), TEXT("Brake. With steering: drift") }, { Set.Hint(EAct::Trick), Round->Trick.Exists() ? Round->Trick.Title() : TEXT("The car's trick") }, { { *Throws, *ThrowsPad }, TEXT("Hold: aim. Let go: throw") }, { Set.Hint(EAct::Reset), TEXT("Back on track") } };
 	if (FCalmScreen::IsOn())
 	{
 		// At the start only what it takes to drive off. H brings all of it.
-		if (!bHelpAsked) Rows.SetNum(3);
+		if (!bHelpAsked)
+		{
+			Rows.SetNum(3);
+			// Where the others are: H, unless it has another job, and on a gamepad the pause page.
+			if (P.bPad) Rows.Add({ Set.Hint(EAct::Menu), TEXT("Pause and see all buttons") });
+			else if (Set.Holder(EKeys::H, false) == EAct::Count) Rows.Add({ { TEXT("H"), TEXT("H") }, TEXT("Show all keys") });
+		}
 		if (const FKeyName Every = FCalmScreen::Key(); *(P.bPad ? Every.Pad : Every.Key)) Rows.Add({ Every, TEXT("Hold: show every sign") });
 	}
 	const FVector2f At(30, 196);
