@@ -428,7 +428,9 @@ namespace
 			if (Shop == TEXT("upgrades")) for (int32 i = 0; i < 200; ++i) { const FGarageOffer O = Me->Cheapest(Me->Loadout().Car); if (!O.Level || !Me->Buy(Me->Loadout().Car, O.Part)) break; Bought.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%s %d for %d"), *O.Part.ToString(), O.Level, O.Cost))); }
 			Trip->SetArrayField(TEXT("bought"), Bought);
 			FMenuPick Pick = Me->Loadout(); Pick.Map = Map; if (const FString D = Text(Job, TEXT("difficulty")); !D.IsEmpty()) Pick.Difficulty = FName(*D);
-			for (const FName T : FGameData::Get().TowerOrder) if (Pick.Towers.Num() < Me->TowerSpots() && Me->CanUse("Tower", T)) Pick.Towers.AddUnique(T);
+			// "towers" in the job: the kinds this player chose. One the save doesn't have yet is replaced by the next one in the table's order. Without it, every tower there is room for, in the table's order.
+			if (const FList Chosen = Parts(Job, TEXT("towers")); Chosen.Num()) { Pick.Towers.Reset(); for (const auto& X : Chosen) if (const FName T(*X->AsString()); Pick.Towers.Num() < Me->TowerSpots() && Me->CanUse("Tower", T)) Pick.Towers.AddUnique(T); for (const FName T : FGameData::Get().TowerOrder) if (Pick.Towers.Num() < FMath::Min(Chosen.Num(), Me->TowerSpots()) && Me->CanUse("Tower", T)) Pick.Towers.AddUnique(T); }
+			else for (const FName T : FGameData::Get().TowerOrder) if (Pick.Towers.Num() < Me->TowerSpots() && Me->CanUse("Tower", T)) Pick.Towers.AddUnique(T);
 			FRoundSave::Get().Forget(); Me->Choose(Pick); Pick = Me->Loadout();
 			FRoundSetup S; S.Map = Pick.Map; S.Difficulty = Pick.Difficulty; S.Car = Pick.Car; S.Driver = Pick.Driver; S.Towers = Pick.Towers; S.Levels = Me->Levels(Pick.Car);
 			Game->Mood = 0; Game->UseSetup(S);
