@@ -439,6 +439,12 @@ float FSpecialEnemies::Takes(FSurfer& S, float Damage, const FDamageFrom& From)
 	}
 }
 
+bool FSpecialEnemies::AtWork(const FSurfer& S) const
+{
+	const FJob* J = Jobs.Find(S.Id);
+	return J && J->Phase != 0;
+}
+
 bool FSpecialEnemies::Hides(const FSurfer& S) const
 {
 	if (S.bUnder) return true;

@@ -40,7 +40,7 @@ public:
 	/** The round is over, or somebody started another one. */
 	void Forget();
 	/** Starts the saved round where it was. False when this version of the game can't play it any more. */
-	bool Load(ARoundGame& Round, const UProfile& Me);
+	bool Load(ARoundGame& Round, UProfile& Me);
 	/** Gives up a waiting round: the waves it cleared are paid now. */
 	void CashIn(UProfile& Me);
 
@@ -58,6 +58,7 @@ public:
 	FName Word(const TCHAR* Field) const;
 	TArray<FName> Towers() const;
 	int32 Cleared() const;
+	bool IsEndless() const;
 	int32 Worth(const UProfile& Me) const;
 
 	// ---- for the F1 menu
@@ -81,6 +82,9 @@ public:
 private:
 	FRoundSave();
 	void Open();
+	bool Restore(ARoundGame& Round, const UProfile& Me);
+	void RestoreUnlockCount(UProfile& Me) const;
+	void ClearWaiting();
 	/** With bWaits it comes back when the files are written. */
 	void Write(bool bWaits);
 	/** What the writer has to say, once it's done. */

@@ -204,8 +204,13 @@ void FRoundSave::Watch(const ARoundGame& Round, const UProfile& Me, float RealDt
 
 void FRoundSave::Forget()
 {
-	if (HasGuest()) return;
+	if (!HasGuest()) ClearWaiting();
+}
+
+void FRoundSave::ClearWaiting()
+{
 	Open();
+	bOwnWaits = false;
 	const bool bHad = Held.IsValid();
 	Held.Reset(); Of.Reset(); Serial = -1; bLeft = bTravels = false;
 	// Emptied and not deleted: a missing file would send us to the copy from before.
@@ -216,7 +221,8 @@ void FRoundSave::Forget()
 
 FName FRoundSave::Word(const TCHAR* Field) const { return RoundFile::Word(Held, Field); }
 TArray<FName> FRoundSave::Towers() const { return Names(Held, TEXT("picked")); }
-int32 FRoundSave::Cleared() const { return Yes(Held, TEXT("endless")) ? Whole(Held, TEXT("extra"), MostExtra) : Whole(Held, TEXT("wave"), 100); }
+bool FRoundSave::IsEndless() const { return Yes(Held, TEXT("endless")); }
+int32 FRoundSave::Cleared() const { return IsEndless() ? Whole(Held, TEXT("extra"), MostExtra) : Whole(Held, TEXT("wave"), 100); }
 
 FString FRoundSave::Line() const { return (Yes(Held, TEXT("endless")) ? TEXT("extra wave ") : TEXT("wave ")) + FString::FromInt(Cleared() + 1); }
 
@@ -269,12 +275,17 @@ void FRoundSave::CashIn(UProfile& Me)
 			// The same as leaving a round always was: what's cleared pays. The win before an endless round is paid already.
 			if (Yes(Held, TEXT("endless")))
 			{
-				if (const int32 Extra = Whole(Held, TEXT("extra"), MostExtra); Extra > 0) Me.FinishEndless(Map, Diff, Extra);
+				if (const int32 Extra = Whole(Held, TEXT("extra"), MostExtra); Extra > 0)
+				{
+					RestoreUnlockCount(Me);
+					Me.FinishEndless(Map, Diff, Extra);
+				}
 			}
 			else if (const FRoundResult Res = ResultOf(Held); Res.Waves > 0 && Res.Cleared > 0) Me.FinishRound(Res);
 		}
 	}
-	Forget();
+	// An explicit replacement also retires a waiting save behind a report, exactly once.
+	ClearWaiting();
 }
 
 TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile& Me)
@@ -291,6 +302,7 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 	Put(O, TEXT("mode"), R.PlayedMode);
 	O->SetNumberField(TEXT("wave"), R.WaveNow);
 	O->SetBoolField(TEXT("endless"), R.bEndless); O->SetNumberField(TEXT("extra"), R.ExtraCleared());
+	if (R.bEndless && Me.bGentle) O->SetNumberField(TEXT("givenAtWin"), Me.GivenNow);
 	O->SetNumberField(TEXT("seed"), R.RoundSeed); O->SetNumberField(TEXT("dice"), R.Dice.GetCurrentSeed()); O->SetNumberField(TEXT("lootDice"), R.Chests->Dice.GetCurrentSeed());
 	O->SetNumberField(TEXT("crowdDice"), R.Surfers->Dice.GetCurrentSeed()); O->SetNumberField(TEXT("arsenalDice"), R.Weapons->Dice.GetCurrentSeed());
 	O->SetNumberField(TEXT("xp"), R.Xp); Put(O, TEXT("xpBank"), R.XpBank);
@@ -480,7 +492,21 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 
 // ---------------------------------------------------------------- back into the game
 
-bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
+void FRoundSave::RestoreUnlockCount(UProfile& Me) const
+{
+	// Old checkpoints did not record this. Keep their previous behavior on a fresh launch.
+	if (Me.bGentle && IsEndless()) Me.GivenNow = Whole(Held, TEXT("givenAtWin"), 20);
+}
+
+bool FRoundSave::Load(ARoundGame& R, UProfile& Me)
+{
+	if (!Restore(R, Me)) return false;
+	RestoreUnlockCount(Me);
+	return true;
+}
+
+// Reports and F1 comparisons can restore the world without changing the player's rewards.
+bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 {
 	if (!Has(Me)) return false;
 	const TSharedPtr<FJsonObject> O = Held;
@@ -838,7 +864,7 @@ bool FRoundSave::LoadOther(ARoundGame& R, const UProfile& Me, const TSharedRef<F
 	const bool bWaits = Has(Me), bWasLeft = bLeft, bTravelled = bTravels;
 	Held = Given; Rounds = Me.Payouts();
 	bLoadsOther = true;
-	const bool bGood = Load(R, Me); // it says no before it touches anything
+	const bool bGood = Restore(R, Me); // it says no before it touches anything
 	bLoadsOther = false;
 	Held = Mine; Rounds = MyRounds; bTravels = bTravelled;
 	if (!bGood) { Of = WasOf; Serial = WasSerial; bLeft = bWasLeft; return false; }
@@ -1017,7 +1043,7 @@ FString FRoundSave::Compare(ARoundGame& Round, const UProfile& Me)
 	Keep(Round, Me);
 	const TSharedPtr<FJsonObject> Was = Held;
 	const TArray<FStanding> Stood = Standing(Round);
-	if (!Load(Round, Me)) return TEXT("This round can't be loaded");
+	if (!Restore(Round, Me)) return TEXT("This round can't be loaded");
 	Keep(Round, Me);
 	FString Off = Moved(Stood, Standing(Round));
 	for (const auto& F : Was->Values) if (const TSharedPtr<FJsonValue> New = Held->TryGetField(FString(F.Key)); !New || !FJsonValue::CompareEqual(*F.Value, *New)) Off += (Off.IsEmpty() ? TEXT("") : TEXT(", ")) + FString(F.Key);

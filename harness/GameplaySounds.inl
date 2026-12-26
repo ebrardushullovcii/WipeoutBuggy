@@ -124,12 +124,20 @@ namespace
 
 		Clear();
 		Car.State.GroundedWheels = 4; Car.State.AirTime = 0.f;
-		ATowerActor* T = R.FreeTower("WaterCannon", 6, 0);
+		ATowerActor* T = R.FreeTower("WaterCannon", 0, 6);
 		if (T)
 		{
 			Car.SetActorLocation(T->GetActorLocation());
-			Add("Surfer"); C.FillCells(); T->Think(Dt); T->Think(Dt); Once("cannon_beam_start"); Loop("cannon_beam_loop", 1);
-			C.Surfers[0].bDead = true; C.FillCells(); T->Think(Dt); T->Think(Dt); Once("cannon_beam_end");
+			Expect(T->Stat("BeamRampPerSecond") > 0.f, "Pressure 6 gives the cannon its Boss Melter beam");
+			FSurfer& Target = Add("Surfer");
+			C.FillCells(); T->Think(Dt); T->Think(Dt);
+			Expect(T->bBeamOn && Target.Health < Target.MaxHealth, "the beam is hitting the nearby surfer");
+			Once("cannon_beam_start"); Loop("cannon_beam_loop", 1);
+
+			Target.Pos = T->GetActorLocation() + FVector(T->Range() + 1000.f, 0, 0);
+			C.FillCells(); T->Think(Dt); T->Think(Dt); Listen();
+			Expect(!T->bBeamOn && Board.PlayingNear[1] != "cannon_beam_loop", "losing the only target stops the beam and its loop");
+			Once("cannon_beam_end");
 			T->bOut = true; Loop("tower_down_loop", 1); T->bOut = false;
 			auto& Nap = C.Special.Naps.AddDefaulted_GetRef(); Nap.Who = T; Nap.Until = 10.;
 			Loop("lullaby_snore_loop", 1);

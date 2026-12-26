@@ -6,9 +6,18 @@ What's decided about the game, and what's still open. Read this before you chang
 
 **When something new is decided,** add it here with its date, and replace the old line instead of keeping both. Keep the owner's decisions apart from the ones agents made.
 
-*Last updated: 26 December 2026, about 04:30 UTC, with the two trucks and F1 in the friends' copy. Before that: 25 December, about 17:00 UTC, with what we're working toward, and 01:11 UTC, with five small rules from the bug hunt, and 24 December, 19:30, with more kinds of towers per map, and 03:55, after the owner played the version from 02:52. What he said about it comes first and beats everything older. Lines marked **new** are from 23 December.*
+*Last updated: 26 December 2026, 13:42 UTC, with what the five newer maps get. Before that: about 04:30 UTC, with the two trucks and F1 in the friends' copy, 25 December, about 17:00 UTC, with what we're working toward, and 01:11 UTC, with five small rules from the bug hunt, and 24 December, 19:30, with more kinds of towers per map, and 03:55, after the owner played the version from 02:52. What he said about it comes first and beats everything older. Lines marked **new** are from 23 December.*
 
 ## Decided by the owner
+
+### The five newer maps · 26 December 2026, 13:42 UTC
+
+The owner picked all three on a card. It's an exception to "No new content" further down.
+
+- **The ship, the corn field, the airport, the ski valley and the moon get animals,** just to look at, like the vultures and beavers on the first maps.
+- **Three hats for the water tank to win on each of them,** like the nine on the first three maps.
+- **Their own battle music** instead of borrowed pieces.
+- **What's planned and still missing goes in as well, as soon as possible** (the owner, 13:24 UTC, before playing the next version). On these maps that's real models for the big events that are still plain shapes, new clothes for the bosses who come back halfway, the surfers' own clothes for each map, and what [map-tricks.md](map-tricks.md#not-built-yet) lists as not built yet.
 
 ### Ramming in races · 26 December 2026
 
