@@ -84,7 +84,7 @@ namespace CrowdSpacing
 				CellGrid.In(cx, cy, [&](int32 OtherIdx)
 				{
 					if (OtherIdx >= Count) return;
-					const FSepItem& Other = ItemsPtr[OtherIdx];
+					const FItem& Other = ItemsPtr[OtherIdx];
 					if ((Other.Flags & (Active | Boss)) != Active || Other.Id == MeId || (Other.Flags & Flying) != MeFlyBit) return;
 					AddPush(Me, Other, SumX, SumY);
 				});
