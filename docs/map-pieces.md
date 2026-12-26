@@ -42,7 +42,7 @@ Afterwards there are only new files, all with the map's name in them:
 | The map's own models | `Content/Data/pieces-Airport.json` | `/Game/Art/Pieces/Airport` | `M_PiecesAirport`, and `M_PiecesAirportGlass` if something is see-through |
 | Its hats | `Content/Data/hats-Airport.json` | `/Game/Art/Pieces/AirportHats` | `M_PiecesAirportHats` |
 
-The game reads the list once, when the map opens. A cloud machine runs the same steps by hand: `bake_pieces.py` and `build_content.py` in Unreal with `WB_STAGES=pieces` and `WB_PIECES=Airport`.
+The game reads the list once, when the map opens. Ordinary imports use exported models. Only an explicit `-Step export` runs Blender. Rebuild [the moving boxes](move-boxes.md) after import. Map pieces use the full mesh path in the table so two maps can both call a model Pigeon. A cloud machine runs the same steps by hand: `bake_pieces.py` and `build_content.py` in Unreal with `WB_STAGES=pieces` and `WB_PIECES=Airport`.
 
 ## Showing it
 
@@ -59,7 +59,7 @@ else Put(EToyShape::Cube, ...); // the plain shape stays, for whoever hasn't imp
 
 ## Hats
 
-A row in `data/tank_hats.csv` with the map's name in `Map` is all the game needs to find the hat. It's worn on every map, so only the one hat that is worn gets loaded, in the background, and not the map's other models.
+A row in `data/tank_hats.csv` with the map's name in `Map` is all the game needs to find the hat. The level prepares the hat you wear and the ones you can win there. Picking another in the garage or F1 prepares it on the spot. A missing model leaves the hat in your collection and the garage tells you why you can't see it.
 
 A new goal needs no change in `TankHats.cpp`. Think of a word for the `Goal` column and count it where it happens:
 

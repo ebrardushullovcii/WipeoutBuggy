@@ -24,7 +24,7 @@ class ASurprises : public AActor
 public:
 	ASurprises();
 	static ASurprises* Of(const ARoundGame* Game);
-	void Setup(ARoundGame* InRound) { Round = InRound; }
+	void Setup(ARoundGame* InRound) { Round = InRound; Hats.Prepare(*InRound, true); }
 	/** Called by the round, so pausing stops it. */
 	void Advance(float Dt);
 	/** Shows everything, also while paused. */

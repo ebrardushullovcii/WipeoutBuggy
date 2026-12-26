@@ -16,10 +16,8 @@ if (-not $Art) { $Art = Join-Path $PSScriptRoot '..\..\art' }
 $Art = (Resolve-Path $Art).Path
 $cache = Join-Path $Game 'ArtCache'
 New-Item -ItemType Directory -Force $cache | Out-Null
-# Blender only starts for art without its .glb beside it. The maps bring theirs along.
-$missing = python -X utf8 -c "import sys; sys.path.insert(0, sys.argv[1]); import map_pieces; print(len(map_pieces.without_glb(sys.argv[2])))" $PSScriptRoot $Art
-if ($LASTEXITCODE) { throw 'Could not read the lists in Tools\pieces.' }
-if ($Step -in 'all', 'export' -and [int]$missing) {
+# Ordinary imports only read exported models. An unrelated, unfinished map must never start Blender.
+if ($Step -eq 'export') {
   Wait-Tool (Start-Tool $Blender (@('-b', '--factory-startup', '-t', '2', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_pieces.py'), '--', $Art, $cache) + $Map) 'export-pieces')
 }
 if ($Step -in 'all', 'bake') {

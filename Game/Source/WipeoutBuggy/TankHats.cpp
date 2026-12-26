@@ -58,6 +58,7 @@ namespace HatBox
 			H.Name = R.Name("Name"); H.Map = R.Name("Map"); H.Goal = R.Name("Goal"); H.Foe = R.Name("Foe");
 			H.DisplayName = R.Text("DisplayName"); H.What = R.Text("What"); H.Icon = R.Text("Icon");
 			H.Amount = R.Int("Amount"); H.bReady = R.Flag("Ready");
+			H.Piece = FName(*(TEXT("Hat_") + H.Name.ToString()));
 			Kinds.Add(H);
 		}
 	}
@@ -273,37 +274,52 @@ FTransform FTankHats::Rest(ARoundGame& Game, EPlace At) const
 	return Out;
 }
 
-FPropArt* FTankHats::ArtFor(ARoundGame& Game, FPropArt& Weapons, FName Hat, FName Piece)
+void FTankHats::Prepare(ARoundGame& Game, bool bOpening)
 {
-	if (Weapons.Has(Piece)) return &Weapons;
-	const FHatInfo* H = Find(Hat);
-	if (!H) return nullptr;
-	TSharedPtr<FPropArt>& Own = OwnArt.FindOrAdd(H->Map);
-	if (!Own)
+	if (!Game.Arms()) return;
+	const FName Wanted = Shown(), Equipped = Worn(), Map = Game.MapName();
+	for (const FHatInfo& H : All())
 	{
-		Own = MakeShared<FPropArt>();
-		if (const FString File = FString::Printf(TEXT("hats-%s.json"), *H->Map.ToString()); FPropArt::Exists(File)) Own->Setup(&Game, *File, true);
+		if (H.Name != Wanted && H.Name != Equipped && !(bOpening && H.Map == Map && H.bReady)) continue;
+		if (Game.Arms()->Art().Has(H.Piece)) continue;
+		TSharedPtr<FPropArt>& Own = OwnArt.FindOrAdd(H.Map);
+		if (!Own)
+		{
+			Own = MakeShared<FPropArt>();
+			const FString File = FString::Printf(TEXT("hats-%s.json"), *H.Map.ToString());
+			if (FPropArt::Exists(File)) Own->Setup(&Game, *File, true);
+		}
+		if (Own->HasModel(H.Piece) && !Own->IsHere(H.Piece)) Own->Prewarm(H.Piece);
 	}
-	if (!Own->HasModel(Piece)) return nullptr;
-	if (!Own->IsHere(Piece))
-	{
-		// It comes in the background. Asked again after a while, because a new round forgets who was waiting.
-		const double Time = FApp::GetCurrentTime();
-		if (Asked == Piece && Time - AskedAt < 5.) return nullptr;
-		Asked = Piece; AskedAt = Time;
-		Own->Need(Piece);
-		if (!Own->IsHere(Piece)) return nullptr;
-	}
-	return Own.Get();
+	LastHat = NAME_None;
+	LastArt = nullptr;
+}
+
+FPropArt* FTankHats::ArtFor(FPropArt& Weapons, const FHatInfo& H) const
+{
+	if (Weapons.Has(H.Piece)) return &Weapons;
+	const TSharedPtr<FPropArt>* Own = OwnArt.Find(H.Map);
+	return Own && (*Own)->IsHere(H.Piece) ? Own->Get() : nullptr;
+}
+
+bool FTankHats::Available(ARoundGame& Game, const FHatInfo& H) const
+{
+	return Game.Arms() && ArtFor(Game.Arms()->Art(), H);
 }
 
 void FTankHats::Draw(ARoundGame& Game, FPropArt& Art)
 {
 	const FName Hat = Shown();
-	const FName Piece(*(TEXT("Hat_") + Hat.ToString()));
-	FPropArt* Has = bShow && Game.Tank() && !Hat.IsNone() ? ArtFor(Game, Art, Hat, Piece) : nullptr;
+	if (LastHat != Hat)
+	{
+		LastHat = Hat;
+		const FHatInfo* H = Hat.IsNone() ? nullptr : Find(Hat);
+		LastPiece = H ? H->Piece : NAME_None;
+		LastArt = H ? ArtFor(Art, *H) : nullptr;
+	}
+	// Empty the previous hat's pool too, including on a restart or when switching to no hat.
 	for (const TPair<FName, TSharedPtr<FPropArt>>& O : OwnArt) O.Value->Begin();
-	if (Has) Wear(Game, *Has, Piece); else bNew = true;
+	if (bShow && Game.Tank() && LastArt) Wear(Game, *LastArt, LastPiece); else bNew = true;
 	for (const TPair<FName, TSharedPtr<FPropArt>>& O : OwnArt) O.Value->End();
 }
 
