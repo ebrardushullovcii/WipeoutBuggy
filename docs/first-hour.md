@@ -104,6 +104,14 @@ Added on the lead agent's word. In the test rounds on Medium an average player w
 - **How often:** once in a save, and only once the page has shown it. In the file it's `finishTipSeen`, and only after it was seen.
 - **The switch** is `FinishTip` in `data/rules.csv`, and works without the one for the gentler first hour.
 
+### Lines about things that show up for the first time
+
+These count for every save, also for old ones. Each comes until the save has seen it, and each has a switch in F1. What the save has seen is in `Newcomers.json` beside the profile (`Newcomers.h`).
+
+- **New enemies:** a sign at the top says who is new and what helps, while the wave waits and for seven seconds once its own sign is gone. At most two in one wave. The others get theirs the next time they come. The lines are in `data/enemy_tips.csv`.
+- **Chests:** the arrows and tags of the first four chests say "Chest" beside the seconds.
+- **Hats:** as long as there's none, the garage says how to win one.
+
 ### The first car keeps its price
 
 The first version of this gave a new start its first car at half price. That rule is gone, on the lead agent's word: the motorcycle comes into the garage soon at 1,200 points (the lawnmower at 1,500, the bumper car at 2,100), and with it a new start has a first car within 90 minutes anyway. One rule less, and the garage's prices stay honest.

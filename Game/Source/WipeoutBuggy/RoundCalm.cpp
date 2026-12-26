@@ -17,7 +17,9 @@
 
 using namespace Sign;
 
-bool SRoundScreens::HasCall() const { return Round->Crowd()->Clock() - Round->News.Trick < Round->News.TrickStays(); }
+// The ship's loudspeaker says twelve words, and a flip says two. A call that names its own time, like the critics' verdict, keeps it.
+float SRoundScreens::CallStay() const { return FMath::Max(Round->News.TrickStays(), FMath::Min(1.6f + FMath::Max(Round->News.TrickText.Len() + Round->News.TrickWorth.Len() - 20, 0) * CallPerLetter, 5.f)); }
+bool SRoundScreens::HasCall() const { return Round->Crowd()->Clock() - Round->News.Trick < CallStay(); }
 
 void SRoundScreens::Watch(float Pace)
 {
@@ -90,7 +92,12 @@ void SRoundScreens::DriveCalm(const FPainter& P)
 		if (Alpha < .01f) return;
 		FPainter Q = P.Group({ 0.f, Down * By }, { W, H }, By, 0.f, Corner).Faded(Alpha);
 		Q.Thin = P.Thin * By;
+		const FVector2f Before = SignsNow;
+		SignsNow = FVector2f(0.f, 0.f);
 		Paint(Q);
+		// What it reaches, in the pixels of the big sheet
+		const FVector2f Here(SignsNow.X * By, SignsNow.Y > 0.f ? (Down + SignsNow.Y) * By : 0.f);
+		SignsNow = FVector2f(FMath::Max(Before.X, Here.X), FMath::Max(Before.Y, Here.Y));
 		P.Layer = Q.Layer;
 	};
 	const FVector2f TopLeft(0.f, 0.f), Top(.5f, 0.f), TopRight(1.f, 0.f), LowLeft(0.f, 1.f), LowRight(1.f, 1.f);
@@ -111,6 +118,7 @@ void SRoundScreens::DriveCalm(const FPainter& P)
 	{
 		if (bWaits) On(Top, Below + 20.f - (SignSize >= .5f ? 172.f : bLeaks ? 232.f : 160.f), 1.f, [this](const FPainter& Q) { Banner(Q); }, K);
 		else { const float Small = K * .8f; On(Top, (Below + 20.f) * K / Small - 186.f, 1.f, [this](const FPainter& Q) { Banner(Q); }, Small); }
+		if (Round->GetPhase() == ERoundPhase::Fighting) On(Top, Below + 20.f, 1.f, [this](const FPainter& Q) { NewEnemy(Q, 0.f); }, K);
 	}
 
 	// Top right: the map

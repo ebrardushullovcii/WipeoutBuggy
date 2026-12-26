@@ -1,0 +1,86 @@
+// What tells somebody new about enemies and chests the first time. See Newcomers.h.
+#include "Newcomers.h"
+#include "Crowd.h"
+#include "Dom/JsonObject.h"
+#include "Dom/JsonValue.h"
+#include "RoundGame.h"
+#include "SafeFile.h"
+
+namespace
+{
+	/** So many chests say what they are. */
+	constexpr int32 NamedChests = 4;
+
+	/** A file of its own, like the hats, so the profile doesn't have to know about it. */
+	struct FSeen
+	{
+		FSafeFile File{ TEXT("Newcomers"), FSafeFile::IsTest() };
+		TArray<FName> Enemies;
+		int32 Chests = 0;
+
+		FSeen()
+		{
+			FSafeFile::EFound Found;
+			const TSharedRef<FJsonObject> O = File.Load(Found);
+			const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
+			FString S;
+			if (O->TryGetArrayField(TEXT("enemies"), List)) for (const TSharedPtr<FJsonValue>& V : *List) if (V && V->TryGetString(S) && !S.IsEmpty() && S.Len() < NAME_SIZE) Enemies.AddUnique(FName(*S));
+			double Many = 0.;
+			if (O->TryGetNumberField(TEXT("chests"), Many) && Many > 0.) Chests = int32(FMath::Min(Many, double(NamedChests)));
+		}
+		/** A failed try isn't repeated: the worst that happens is a line that comes once more. */
+		void Save()
+		{
+			const TSharedRef<FJsonObject> O = MakeShared<FJsonObject>();
+			O->SetNumberField(TEXT("version"), 1);
+			TArray<TSharedPtr<FJsonValue>> List;
+			for (const FName N : Enemies) List.Add(MakeShared<FJsonValueString>(N.ToString()));
+			O->SetArrayField(TEXT("enemies"), List);
+			O->SetNumberField(TEXT("chests"), Chests);
+			File.Save(O);
+		}
+	};
+	FSeen& Seen() { static FSeen One; return One; }
+}
+
+const FString& FNewcomers::Tip(FName Enemy)
+{
+	const FGameData& D = FGameData::Get();
+	return D.Table(D.Enemy(Enemy).bBoss ? "boss_tips" : "enemy_tips").Get(Enemy).Text("Tip");
+}
+
+bool FNewcomers::Met(FName Enemy) { return Seen().Enemies.Contains(Enemy); }
+void FNewcomers::Meet(FName Enemy) { if (!Met(Enemy)) { Seen().Enemies.Add(Enemy); Seen().Save(); } }
+int32 FNewcomers::HowManyMet() { return Seen().Enemies.Num(); }
+void FNewcomers::ForgetAll() { Seen().Enemies.Reset(); Seen().Chests = 0; Seen().Save(); }
+bool FNewcomers::NamesChests() { return bChests && Seen().Chests < NamedChests; }
+void FNewcomers::OpenedChest() { if (Seen().Chests < NamedChests) { ++Seen().Chests; Seen().Save(); } }
+
+FName FNewcomers::Now(const ARoundGame& Round, const FWaveInfo& Wave, double Time)
+{
+	if (bShowNext)
+	{
+		const int32 Many = FGameData::Get().Table("enemy_tips").Rows.Num();
+		bShowNext = false; ShowUntil = Time + 8.;
+		if (Many) Example = (Example + 1) % Many;
+	}
+	if (Time < ShowUntil && FGameData::Get().Table("enemy_tips").Rows.IsValidIndex(Example)) return FName(*FGameData::Get().Table("enemy_tips").Rows[Example].Cells[0]);
+	if (!bLines || Round.IsOver()) return NAME_None;
+
+	if (OfWave != Wave.Number || OfRound != Round.Serial)
+	{
+		OfWave = Wave.Number; OfRound = Round.Serial;
+		New.Reset();
+		// Bosses have a card of their own, and the plain surfer is there from the start.
+		for (const FWaveGroup& G : Round.Crowd()->Special.InWave(Wave.Groups))
+			if (New.Num() < Most && G.Count > 0 && G.Enemy != "Surfer" && !FGameData::Get().Enemy(G.Enemy).bBoss && !Tip(G.Enemy).IsEmpty() && !Met(G.Enemy)) New.AddUnique(G.Enemy);
+	}
+	if (Round.GetPhase() == ERoundPhase::Ready) return New.Num() ? New[0] : NAME_None;
+	if (Round.GetPhase() != ERoundPhase::Fighting) return NAME_None;
+	const double T = Round.Crowd()->Clock() - Round.News.WaveStarted - After;
+	if (T < 0.) return NAME_None;
+	const int32 Which = int32(T / Stays);
+	// Met once the line has been up long enough to read.
+	for (int32 i = 0; i < New.Num(); ++i) if (T > (i + .6) * Stays) Meet(New[i]);
+	return New.IsValidIndex(Which) ? New[Which] : NAME_None;
+}

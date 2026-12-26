@@ -14,6 +14,8 @@ public:
 	static inline bool bOn = true;
 	/** Beyond this nobody sees him, so nothing about him is worked out, in metres. */
 	static constexpr float Seen = 170.f;
+	/** The gate only beeps at him while the car is this close, in metres. Farther away it would beep all round long, 60 m from the tank. F1. */
+	static inline float Hear = 30.f;
 
 	/** What there is to hear, and where. */
 	enum class ESound : uint8 { None, Beep, Bonk };
