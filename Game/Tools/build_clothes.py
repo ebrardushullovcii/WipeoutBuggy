@@ -15,7 +15,9 @@ def make_clothes():
                 tex = texture(os.path.join(at, f"T_{look['picture']}_Base.png"), dest, 'crowd'); worn[look['picture']] = []
                 for end, parent in (('', near), ('_Far', far)):
                     mi = fresh('MI_' + look['picture'] + end, dest, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(mi, parent)
-                    MEL.set_material_instance_texture_parameter_value(mi, 'Base', tex); MEL.set_material_instance_texture_parameter_value(mi, 'Bones', bones); MEL.update_material_instance(mi); worn[look['picture']].append(mi)
+                    MEL.set_material_instance_texture_parameter_value(mi, 'Base', tex); MEL.set_material_instance_texture_parameter_value(mi, 'Bones', bones)
+                    if kind == 'Surfer' and not end: MEL.set_material_instance_scalar_parameter_value(mi, 'Faces', 1.0)  # their faces are where the coast's are, see art/surfers/faces
+                    MEL.update_material_instance(mi); worn[look['picture']].append(mi)
             files = sorted(glob.glob(os.path.join(at, look['name'] + '_[0-3].glb')))
             for mi, those in zip(worn[look['picture']], ([p for p in files if p[-5] in '01'], [p for p in files if p[-5] in '23'])): new += plain_meshes(those, dest, dict(Crowd=mi))
     say('clothes', new, 'new meshes')
