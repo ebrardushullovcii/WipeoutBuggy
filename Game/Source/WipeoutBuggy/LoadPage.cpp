@@ -40,6 +40,7 @@ namespace LoadPage
 		P.Number(TEXT("The loading screen waits for them at most"), TEXT(" s"), "FirstLookMost", .25, 0, 5, 2, [] { return double(FFirstLook::MostSeconds); }, [](double V) { FFirstLook::MostSeconds = float(V); }).EveryCar();
 
 		P.Switch(TEXT("The loading screen stays until the graphics card has all shaders, and a race waits for them too"), "ShaderPrepOn", [] { return FShaderPrep::bOn; }, [](bool b) { FShaderPrep::bOn = b; }).EveryCar();
+		P.Switch(TEXT("Also prepare shaders for every crowd outfit and distance on the next map"), "ShaderPrepCrowd", [] { return FShaderPrep::bCrowd; }, [](bool b) { FShaderPrep::bCrowd = b; }).Starts(0).EveryCar();
 		P.Number(TEXT("But never longer than"), TEXT(" s"), "ShaderPrepMost", 5, 0, 120, 0, [] { return double(FShaderPrep::MostSeconds); }, [](double V) { FShaderPrep::MostSeconds = float(V); }).EveryCar();
 
 		const auto Show = [&P](const TCHAR* Name, const TCHAR* Unit, int32 Digits, TFunction<double()> Get) { P.Number(Name, Unit, NAME_None, 1, 0, 1e6, Digits, MoveTemp(Get), [](double) {}).OnlyShown(); };

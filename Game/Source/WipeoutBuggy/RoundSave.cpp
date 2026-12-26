@@ -169,7 +169,7 @@ bool FRoundSave::CanWait(const ARoundGame& Round, const UProfile& Me) { return b
 
 void FRoundSave::Keep(const ARoundGame& Round, const UProfile& Me)
 {
-	if (!bOn || !CanKeep(Round) || HasGuest()) return;
+	if (!bOn || !CanKeep(Round) || Round.FromMoment()) return;
 	Open();
 	const double From = FPlatformTime::Seconds();
 	Held = Picture(Round, Me);
@@ -187,7 +187,7 @@ void FRoundSave::Watch(const ARoundGame& Round, const UProfile& Me, float RealDt
 	if (bUnsaved && (SinceTry += RealDt) >= 5.f && !FSaveWriter::Get().IsBusy()) Write(false);
 	// Somebody else's round ended or was left. That counted as one more round, and the player's own one still has to fit.
 	if (bOwnWaits && Held && Rounds != Me.Payouts()) { Rounds = Me.Payouts(); Write(true); }
-	if (HasGuest()) return;
+	if (Round.FromMoment()) return;
 	bOwnWaits = false;
 	// Won, lost, or started over from the F1 menu.
 	if (Held && !bLeft && Of.Get() == &Round && (Round.IsOver() || Serial != Round.Serial)) Forget();
@@ -489,6 +489,8 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 	// A second save while picking must keep the catches still waiting for the screen.
 	if (R.Chests->Incoming) Show->SetNumberField(TEXT("incoming"), R.Chests->Incoming + Whole(Show, TEXT("incoming"), 8));
 	O->SetObjectField(TEXT("waterShow"), Show);
+	// What the map itself keeps, like what still lies around after a wave. In a moment the running event's own things are in here too.
+	if (AMapTricks* MT = AMapTricks::Get(R.GetWorld())) if (const TSharedRef<FJsonObject> Keeps = MT->Kept(); Keeps->Values.Num()) O->SetObjectField(TEXT("mapKeeps"), Keeps);
 
 	// ---- what it pays if nobody ever comes back to it
 	const FRoundResult Pays = UProfile::Read(R, R.MapName());
@@ -537,6 +539,7 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 	for (const FName P : UProfile::Parts()) S.Levels.Add(P, Whole(Levels, *P.ToString(), UProfile::MostLevels));
 	const FName ModeWas = ARoundGame::Mode;
 	ARoundGame::Mode = Mode;
+	S.bFromMoment = bLoadsOther;
 	R.UseSetup(S);
 	const bool bHasSeed = O->HasField(TEXT("seed"));
 	if (bHasSeed) R.RoundSeed = Whole(O, TEXT("seed"), MAX_int32, MIN_int32, R.RoundSeed);
@@ -768,13 +771,14 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 	ASurprises::Load(R, Part(O, TEXT("surprises")));
 	if (bAlreadyTaken || Yes(O, TEXT("took"))) ASurprises::PickDone(&R); // the chest that ran away may owe another one
 	AWaterShow::Load(R, Part(O, TEXT("waterShow")));
+	AMapTricks::PickedUp(R, Part(O, TEXT("mapKeeps")));
 	Of = &R; Serial = R.Serial; bLeft = bTravels = false;
 	return true;
 }
 
 // ---------------------------------------------------------------- any moment, for reports, pictures and tests
 
-bool FRoundSave::HasGuest() const { return Guest.IsValid() && Guest->Serial == GuestSerial; }
+bool FRoundSave::HasGuest() const { return Guest.IsValid() && Guest->FromMoment(); }
 
 TSharedRef<FJsonObject> FRoundSave::Snap(const ARoundGame& R, const UProfile& Me)
 {
@@ -816,6 +820,8 @@ TSharedRef<FJsonObject> FRoundSave::Snap(const ARoundGame& R, const UProfile& Me
 		Who.Add(MakeShared<FJsonValueObject>(One));
 	}
 	M->SetArrayField(TEXT("surfers"), Who);
+	// Whoever a map holds is in the list above, so what the map keeps is written again with their places in it.
+	if (AMapTricks* MT = AMapTricks::Get(R.GetWorld())) if (const TSharedRef<FJsonObject> Keeps = MT->Kept(&SavedSurferIds); Keeps->Values.Num()) O->SetObjectField(TEXT("mapKeeps"), Keeps);
 	{
 		TMap<const ATowerActor*, int32> SnapTowerIds;
 		for (int32 i = 0; i < R.Towers.Num(); ++i) if (R.Towers[i]) SnapTowerIds.Add(R.Towers[i], i);
@@ -861,7 +867,7 @@ TSharedRef<FJsonObject> FRoundSave::Snap(const ARoundGame& R, const UProfile& Me
 			M->SetArrayField(TEXT("itemWait"), ItemWait);
 		}
 	}
-	if (const AMapTricks* MT = AMapTricks::Get(R.GetWorld()); MT && MT->Plan)
+	if (AMapTricks* MT = AMapTricks::Get(R.GetWorld()); MT && MT->Plan)
 	{
 		const TSharedRef<FJsonObject> Ev = MakeShared<FJsonObject>();
 		Ev->SetNumberField(TEXT("stage"), (int32)MT->Clock.Stage);
@@ -899,7 +905,7 @@ bool FRoundSave::LoadOther(ARoundGame& R, const UProfile& Me, const TSharedRef<F
 	if (!bGood) { Of = WasOf; Serial = WasSerial; bLeft = bWasLeft; return false; }
 	// If the player was in the middle of a round, that one now waits on the title.
 	Of.Reset(); Serial = -1; bLeft = bWaits; bOwnWaits = bWaits;
-	Guest = &R; GuestSerial = R.Serial;
+	Guest = &R;
 	PutMoment(R, Part(Given, TEXT("moment")));
 	return true;
 }
@@ -989,7 +995,6 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 		MT->Clock.bHappened = Yes(Ev, TEXT("happened"));
 		MT->Clock.Wait = (float)Num(Ev, TEXT("wait"), -1.0, 10000.0, -1.0);
 		MT->Clock.Served = Whole(Ev, TEXT("served"), 100000, -1, -1);
-		MT->ApplyRestored(R, Now);
 	}
 	if (const TSharedPtr<FJsonObject> W = Part(M, TEXT("water"))) if (AMovingWater* MW = AMovingWater::Get(R.GetWorld()); MW && MW->Rise)
 	{
@@ -1030,6 +1035,13 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 		FHandbags::Load(R, *M, SnapTowers, LoadedSurferIds);
 	}
 	if (const TSharedPtr<FJsonObject> Fresh = Part(M, TEXT("fresh"))) R.Surfers->Fresh.LoadField(*Fresh);
+	// Last, because the map's event may hold somebody who is only there now, under a new number.
+	if (AMapTricks* MT = AMapTricks::Get(R.GetWorld()))
+	{
+		TMap<int32, int32> NewIds;
+		for (int32 i = 0; i < LoadedSurferIds.Num(); ++i) if (LoadedSurferIds[i]) NewIds.Add(i, LoadedSurferIds[i]);
+		MT->ApplyRestored(R, Now, MT->LastKept, &NewIds);
+	}
 }
 
 // ---------------------------------------------------------------- trying things out

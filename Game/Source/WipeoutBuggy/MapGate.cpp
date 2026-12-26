@@ -1,4 +1,5 @@
 #include "MapGate.h"
+#include "BuggyPawn.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
@@ -13,6 +14,9 @@ namespace MapGate
 	/** How far it goes up, in cm, and how long that takes. The number is from the coast's README. */
 	constexpr double High = 620.;
 	constexpr float Seconds = 2.4f;
+	/** The race is on offer this close to the gate, in cm, and this many seconds longer, so nobody has to stop there to read the sign. */
+	constexpr double Near = 3000.;
+	constexpr float Lasts = 7.f;
 
 	static FTunePageMaker Page(TEXT("Race gate"), 38, [](FTunePage& P, UTunePanel& Panel)
 	{
@@ -20,7 +24,15 @@ namespace MapGate
 		P.Switch(TEXT("The gate to the race opens when you win the map"), "GateOpens", [] { return UMapGate::bOpens; }, [](bool b) { UMapGate::bOpens = b; }).Starts(1).EveryCar();
 		P.Action(TEXT("Open or close it now"),
 			[Me] { if (UMapGate* G = UMapGate::Get(Me->World())) G->Toggle(); },
-			[Me] { const UMapGate* G = UMapGate::Get(Me->World()); return FString(G && G->IsOpen() ? TEXT("open") : TEXT("shut")); });
+			[Me] { const UMapGate* G = UMapGate::Get(Me->World()); return FString(G && !G->Moves() ? TEXT("always open here") : G && G->IsOpen() ? TEXT("open") : TEXT("shut")); });
+		P.Switch(TEXT("A sign at the open gate offers the race, between waves"), "GateOffers", [] { return UMapGate::bOffers; }, [](bool b) { UMapGate::bOffers = b; }).Starts(1).EveryCar();
+		P.Action(TEXT("Show that sign now"), [Me]
+		{
+			UMapGate* G = UMapGate::Get(Me->World());
+			if (!G) return;
+			G->OfferNow();
+			if (!G->Offers()) Me->Say(UMapGate::bOffers ? TEXT("Only between waves") : TEXT("The sign is switched off"));
+		});
 	}, [](UWorld* W) { return UMapGate::Get(W) != nullptr; });
 }
 
@@ -34,19 +46,31 @@ void UMapGate::OnWorldBeginPlay(UWorld& World)
 {
 	Super::OnWorldBeginPlay(World);
 	// Races arrive through these three. Their barrier hangs open in the map already.
-	const auto Name = ADriveMap::NameOf(&World);
-	if (Name == "Ship" || Name == "Dam" || Name == "Moon") return;
+	const FName Name = ADriveMap::NameOf(&World);
+	bMoves = Name != "Ship" && Name != "Dam" && Name != "Moon";
 	for (TActorIterator<AStaticMeshActor> It(&World); It; ++It)
 	{
 		const UStaticMeshComponent* C = It->GetStaticMeshComponent();
 		if (!C || C->Mobility != EComponentMobility::Movable || !C->GetStaticMesh() || !C->GetStaticMesh()->GetName().StartsWith(TEXT("LOCK"))) continue;
 		Bar = *It; Shut = It->GetActorLocation(); Up = It->GetActorUpVector();
+		// Some maps have built its place into the model, so the model's middle says where the gate is.
+		Middle = C->GetComponentTransform().TransformPosition(C->GetStaticMesh()->GetBoundingBox().GetCenter());
 		return;
 	}
 }
 
+void UMapGate::OfferNow() { Left = MapGate::Lasts; }
+
+bool UMapGate::Offers() const
+{
+	// Never in a wave: whoever comes by here then is fighting.
+	const ARoundGame* R = Round.Get();
+	return bOffers && Left > 0.f && R && R->GetPhase() == ERoundPhase::Ready && !R->IsBuilding() && !R->IsPicking() && !R->bQuiet;
+}
+
 bool UMapGate::ShouldOpen() const
 {
+	if (!bMoves) return false;
 	if (bByHand.IsSet()) return bByHand.GetValue();
 	return bOpens && bEarned;
 }
@@ -75,6 +99,12 @@ void UMapGate::Tick(float Dt)
 		Gate->SetActorEnableCollision(!bOpen);
 		if (bOpen && R->Fx()) R->Fx()->Confetti(Gate->GetStaticMeshComponent()->Bounds.Origin, 60);
 	}
+	// A gate that was opened by hand counts too, so it can be tried without a win.
+	const FVector Off = R->Car() && (bMoves ? bOpen : bEarned) ? R->Car()->GetActorLocation() - Middle : FVector(UE_BIG_NUMBER);
+	// Where the barrier hangs open, it is up to 18 m above the road.
+	if (Off.SizeSquared2D() < FMath::Square(MapGate::Near) && FMath::Abs(Off.Z) < 2500.) Left = MapGate::Lasts;
+	else Left = FMath::Max(Left - Dt, 0.f);
+	SignIn = FMath::FInterpConstantTo(SignIn, Offers() ? 1.f : 0.f, Dt, 5.f);
 	const float To = bOpen ? 1.f : 0.f;
 	if (Share == To) return;
 	Share = FMath::FInterpConstantTo(Share, To, Dt, 1.f / MapGate::Seconds);

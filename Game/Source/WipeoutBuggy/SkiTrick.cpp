@@ -156,6 +156,12 @@ public:
 		if (const FVector* On = Stuck.Find(S.Id)) { S.Pos = HeadMiddle() + Turned.RotateVector(*On) * (Size * 50.f + 20.f) - FVector(0, 0, 80); S.Yaw += 60.f * Dt; }
 	}
 
+	virtual bool CanPutBack(const FVector& At, float Clearance) const override
+	{
+		// The head has no collision yet on the way down.
+		return !bHead || FVector2f::DistSquared(FVector2f(At.X, At.Y), Head) > FMath::Square(Size * 50.f + Clearance);
+	}
+
 	// ---- the snowman's head
 
 	virtual void EventBegins() override
@@ -235,6 +241,69 @@ public:
 	}
 
 	virtual void EventEnds() override { if (bHead) Burst(); }
+
+	// ---- what a save keeps: the slopes' snow, whoever lies under it, and the head with its groove and everybody who sticks to it
+	virtual void EventResumes() override
+	{
+		if (const FMapZone* Ring = FMapTables::Zone(FName(SkiTrick::Ski), "SnowRing")) { Middle = Ring->At; Radius = Ring->Width; }
+	}
+	virtual void Keep(FMapKeep& K) override
+	{
+		TArray<int32> Ready, Earn;
+		TArray<FVector2f> Down;
+		for (const FSlope& S : Slopes) { Ready.Add(S.ReadyIn); Earn.Add(S.EarnIn); Down.Add(FVector2f(S.Front, S.bEarns ? 1.f : 0.f)); }
+		K(TEXT("slopesReady"), Ready, 64); K(TEXT("slopesEarn"), Earn, 64); K(TEXT("slopesDown"), Down, 64);
+		for (int32 i = 0; i < Slopes.Num(); ++i)
+		{
+			FSlope& S = Slopes[i];
+			if (K.Reads())
+			{
+				if (Ready.IsValidIndex(i)) S.ReadyIn = FMath::Clamp(Ready[i], 0, 100000);
+				if (Earn.IsValidIndex(i)) S.EarnIn = FMath::Clamp(Earn[i], 0, 100000);
+				if (Down.IsValidIndex(i)) { S.Front = FMath::Clamp(Down[i].X, -1.f, 1e6f); S.bEarns = Down[i].Y > .5f; }
+			}
+			if (S.Front >= 0.f || K.Reads()) K.Who(*FString::Printf(TEXT("slopeHit%d"), i), S.Hit);
+		}
+		// Times on the round's clock, which starts somewhere else after loading.
+		const double Clock = Now();
+		TMap<int32, double> Buried;
+		for (const TPair<int32, double>& U : Under) Buried.Add(U.Key, U.Value - Clock);
+		K.Who(TEXT("under"), Buried);
+		if (K.Reads() && K.Has(TEXT("under"))) { Under.Reset(); for (const TPair<int32, double>& U : Buried) Under.Add(U.Key, Clock + FMath::Clamp(U.Value, 0., 600.)); }
+
+		K(TEXT("head"), bHead); K(TEXT("headAt"), Head); K(TEXT("headVel"), HeadVel); K(TEXT("headTurn"), Turned);
+		K(TEXT("headMiddle"), Middle); K(TEXT("headRing"), Radius, 100.f, 100000.f);
+		K(TEXT("headSize"), Size, SkiTrick::Small, 10000.f); K(TEXT("headFall"), Fall, 0.f, 34.f); K(TEXT("headGone"), Gone, 0.f, 1000.f);
+		K(TEXT("headRams"), Rams, 0, 1000); K(TEXT("headMost"), Most, 0, 10000); K(TEXT("headLoose"), Loose, -1e6f, 60.f); K(TEXT("headRamRest"), RamRest, -1e6f, 60.f);
+		K.Who(TEXT("headStuck"), Stuck);
+		// The groove with how wide each piece of it is. How it lies on the snow is worked out again.
+		TArray<FVector> Dug;
+		for (int32 i = 0; i < Groove.Num(); ++i) Dug.Add(FVector(Groove[i].X, Groove[i].Y, Trail.IsValidIndex(i) ? Trail[i].GetScale3D().Y : 1.));
+		K(TEXT("headGroove"), Dug, 320);
+		if (!K.Reads() || !K.Has(TEXT("headGroove"))) return;
+		Groove.Reset(); Trail.Reset();
+		for (const FVector& D : Dug) Groove.Add(FVector2f(float(D.X), float(D.Y)));
+		for (int32 i = 0; i < Groove.Num(); ++i)
+		{
+			const FVector2f Along = Groove[FMath::Min(i + 1, Groove.Num() - 1)] - Groove[FMath::Max(i - 1, 0)];
+			FTransform Track = Lies(Groove[i], FMath::RadiansToDegrees(FMath::Atan2(Along.Y, Along.X)), 4.f);
+			Track.SetScale3D(FVector(1., FMath::Clamp(Dug[i].Z, .1, 50.), 1.));
+			Trail.Add(Track);
+		}
+	}
+	virtual void Restored() override
+	{
+		// The head is only there while its event runs. Its groove stays.
+		if (!IsEventOn()) { bHead = false; Stuck.Reset(); }
+		if (HeadVel.Size() > 20000.f) HeadVel = HeadVel.GetSafeNormal() * 20000.f;
+		for (auto It = Stuck.CreateIterator(); It; ++It)
+		{
+			// Nobody is held when a moment is loaded, so the head takes hold of its own again.
+			FSurfer* S = Crowd().Find(It->Key);
+			if (!S || !IsLight(*S) || !Crowd().Hold(*S, 300.f, ESurferClip::Cheer, true)) It.RemoveCurrent();
+			else It->Value = It->Value.IsNearlyZero() ? FVector(0., 0., -1.) : It->Value.GetSafeNormal();
+		}
+	}
 
 	virtual void Lines(TArray<FMapLine>& Out) override
 	{
@@ -431,21 +500,25 @@ private:
 
 	void DrawRiders(float T)
 	{
-		if (!RidersThere()) return;
+		const ABuggyPawn* C = Buggy();
+		if (!C || !RidersThere()) return;
+		const FVector CarAt = C->GetActorLocation();
+		static const FName WaveClip("Wave");
 		RiderWas.SetNum(Hang.Num() * 3);
 		for (int32 i = 0; i < Hang.Num(); ++i)
 		{
+			if (FVector::DistSquared(CarAt, Hang[i].GetLocation()) >= FMath::Square(SkiTrick::Seen)) continue;
 			const int32 N = Riders(i);
-			if (!N || !IsNear(Hang[i].GetLocation(), SkiTrick::Seen)) continue;
+			if (!N) continue;
 			const FQuat Looks = FPropArt::Facing(Hang[i].Rotator().Yaw);
-			for (int32 k = 0; k < N; ++k) Art().Put(RiderOf(i, k), FTransform(Looks, SeatAt(i, k)), "Wave", T + i * .83f + k * 1.1f, &RiderWas[i * 3 + k]);
+			for (int32 k = 0; k < N; ++k) Art().Put(RiderOf(i, k), FTransform(Looks, SeatAt(i, k)), WaveClip, T + i * .83f + k * 1.1f, &RiderWas[i * 3 + k]);
 		}
 		// Head over heels around the belly, 80 cm above the seat.
 		for (const FFaller& F : Fallen)
 		{
 			if (!IsNear(F.At, SkiTrick::Seen)) continue;
 			const FQuat Q = FPropArt::Facing(F.Yaw) * FQuat(FVector::ForwardVector, FMath::DegreesToRadians(F.Spin));
-			Art().Put(F.Piece, FTransform(Q, F.At + FVector(0, 0, 80) - Q.RotateVector(FVector(0, 0, 80))), "Wave", T * 3.f, F.Was.Get(), F.Lies > 0.f ? FMath::Min(F.Lies * 2.f, 1.f) : 1.f);
+			Art().Put(F.Piece, FTransform(Q, F.At + FVector(0, 0, 80) - Q.RotateVector(FVector(0, 0, 80))), WaveClip, T * 3.f, F.Was.Get(), F.Lies > 0.f ? FMath::Min(F.Lies * 2.f, 1.f) : 1.f);
 		}
 	}
 
@@ -580,8 +653,8 @@ private:
 		const FVector2f P(C->GetActorLocation().X, C->GetActorLocation().Y);
 		for (FAnimal& A : Animals)
 		{
+			if (!A.bFree || FVector2f::DistSquared(A.At, P) > FMath::Square(SkiTrick::Seen)) continue;
 			const float D = FVector2f::Distance(A.At, P);
-			if (!A.bFree || D > SkiTrick::Seen) continue;
 			const float Was = A.Clock;
 			A.Clock += Dt;
 			if (A.Piece == "Ski_Marmot")

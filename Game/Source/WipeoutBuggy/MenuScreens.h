@@ -86,6 +86,15 @@ public:
 	/** The race that starts on this map, if this player may drive it already. */
 	static FName NextRace(const UProfile& Who, FName Map);
 	static const TCHAR* RaceTip(FName Destination);
+	/** The race at this map's gate: the one that starts here. Nothing starts on the last map, so there it's the one that arrives. */
+	static FName RaceAtGate(FName Map);
+	/** What the sign at the open gate says: the race and what happens to the round, or why there is no race. */
+	struct FRaceOffer { FString Title, Line; bool bOpen = false; };
+	FRaceOffer OfferRace() const;
+	/** The key on that sign was pressed. Saves the round and goes to the page for driver and car. If the round can't be saved, it asks first. */
+	void TakeRace();
+	/** The key for it. It is one that does nothing else while driving. */
+	static FKey RaceKey(bool bPad);
 	/** The saved round, see MenuContinue.cpp. */
 	void Continue();
 	void SaveAndLeave();
@@ -281,6 +290,10 @@ private:
 	void RaceInfo(Sign::FPainter& P);
 	bool StepColumn(int32 Way);
 	void PickRace(FName Race);
+	/** Why nobody can drive this race yet, or nothing when they can. */
+	FString WhyClosed(FName Race) const;
+	/** Whether this round is kept for later when somebody leaves right now. */
+	bool KeepsRound() const;
 	void GoRace();
 	/** How much of the screen is under water, from 0 to 1. */
 	float Washed() const;

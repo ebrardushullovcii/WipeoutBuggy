@@ -128,6 +128,8 @@ private:
 	void WeaponCorner(const Sign::FPainter& P) const;
 	void Evolved(const Sign::FPainter& P) const;
 	void Fixing(const Sign::FPainter& P) const;
+	/** At the open gate, between waves: the race, its key, and what happens to the round. */
+	void RaceSign(const Sign::FPainter& P) const;
 	/** Seconds left over every chest you can see. */
 	void ChestTags(const Sign::FPainter& P) const;
 	void Edges(const Sign::FPainter& P) const;

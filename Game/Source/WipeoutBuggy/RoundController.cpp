@@ -1,6 +1,7 @@
 #include "RoundController.h"
 #include "Endless.h"
 #include "MapActors.h"
+#include "MapGate.h"
 #include "BuggySim.h"
 #include "BuggyPawn.h"
 #include "Camera/CameraActor.h"
@@ -175,6 +176,9 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 				if (K == EKeys::One || K == EKeys::Gamepad_DPad_Left) { Round->NextDifficulty(); Round->Restart(); Round->Noise2D("Click"); return true; }
 				if (K == EKeys::Two || K == EKeys::Gamepad_DPad_Right) { Round->SetStage(Round->Stage() + 1); Round->Restart(); Round->Noise2D("Click"); return true; }
 			}
+			// Only while the sign at the open gate says so
+			if (Menus && (K == SMenuScreens::RaceKey(false) || K == SMenuScreens::RaceKey(true)))
+				if (const UMapGate* Gate = UMapGate::Get(GetWorld()); Gate && Gate->Offers() && Menus->OfferRace().bOpen) { Menus->TakeRace(); return true; }
 			if (K == EKeys::Escape || K == EKeys::Gamepad_Special_Right) { Round->SetPaused(true); return true; }
 			// H shows the controls, unless the player gave that key to something else: then it belongs to that.
 			if (K == EKeys::H && Set.Holder(EKeys::H, false) == EAct::Count) { Panel->ToggleHelp(); return true; }

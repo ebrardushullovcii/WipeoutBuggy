@@ -46,7 +46,7 @@ void SMenuScreens::Resume()
 /** Leaving counts as a lost round: the waves that are done still pay. */
 void SMenuScreens::LeaveRound()
 {
-	const bool bGuest = FRoundSave::Get().HasGuest(); // somebody else's round pays nothing, and the player's own one keeps waiting
+	const bool bGuest = Round->FromMoment(); // somebody else's round pays nothing, and the player's own one keeps waiting
 	if (bGuest) {}
 	else if (Round->IsEndless() && !Round->IsOver()) Me().FinishEndless(Round->MapName(), Round->DifficultyName(), Round->ExtraCleared());
 	else if (Round->Wave() > 0 && !Round->IsOver()) Me().FinishRound(UProfile::Read(*Round, Round->MapName()));
@@ -102,7 +102,7 @@ void SMenuScreens::Pause(FPainter& P)
 	{
 		FAsk Q;
 		Q.Title = TEXT("Start this round over?"); Q.Lose = Lose; Q.Keep = Stays; Q.Yes = TEXT("Start over"); Q.No = TEXT("Keep playing");
-		if (Round->Wave() > 0 && !Round->IsEndless() && !FRoundSave::Get().HasGuest()) ExplainForfeit(Q, Round->PlayedList() == FFirstHour::Waves());
+		if (Round->Wave() > 0 && !Round->IsEndless() && !Round->FromMoment()) ExplainForfeit(Q, Round->PlayedList() == FFirstHour::Waves());
 		Q.OnYes = [this] { LeaveRound(); StartRound(); };
 		Ask(MoveTemp(Q));
 	});
@@ -112,7 +112,7 @@ void SMenuScreens::Pause(FPainter& P)
 		if (bWaits) { AskSaveAndLeave(); return; }
 		FAsk Q;
 		Q.Title = TEXT("Leave the tank alone?"); Q.Lose = Lose; Q.Keep = Stays; Q.Yes = TEXT("Leave"); Q.No = TEXT("Keep playing");
-		if (Round->Wave() > 0 && !Round->IsEndless() && !FRoundSave::Get().HasGuest()) ExplainForfeit(Q, Round->PlayedList() == FFirstHour::Waves());
+		if (Round->Wave() > 0 && !Round->IsEndless() && !Round->FromMoment()) ExplainForfeit(Q, Round->PlayedList() == FFirstHour::Waves());
 		Q.OnYes = [this] { LeaveRound(); Open(EMenu::Garage); };
 		Ask(MoveTemp(Q));
 	});
@@ -430,10 +430,11 @@ void SMenuScreens::ResultLost(FPainter& P)
 	// What the points are good for, so the next round starts in your head right here.
 	S.Fill({ 50, L }, { 760, 116 }, Ink, 12);
 	// A new start that keeps losing above Easy is told, as one of the choices, that Easy is one click away. See FirstHour.h.
-	const bool bEasy = Me().OffersEasy() && Last.Difficulty != "Easy";
+	const bool bPractice = Round->FromMoment();
+	const bool bEasy = !bPractice && Me().OffersEasy() && Last.Difficulty != "Easy";
 	const float EasyAt = L;
 	if (bEasy) Me().SawEasyTip();
-	const bool bFinish = !bEasy && Me().OffersFinishTip(); // in the place of the usual tip, so there is never more to read
+	const bool bFinish = !bPractice && !bEasy && Me().OffersFinishTip(); // in the place of the usual tip, so there is never more to read
 	if (bFinish) Me().SawFinishTip();
 	const bool bTip = !Offer.Level || Pay.Points == 0;
 	FString Picture;

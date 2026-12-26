@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "CropCircle.h"
+#include "MapKeep.h"
 #include "PropArt.h"
 
 class ARoundGame;
@@ -38,6 +39,8 @@ public:
 	/** The best score of this round, for the farm's sign. */
 	int32 BestToday() const { return bHere && bCalled ? Loop.Score : Best; }
 	bool AreHere() const { return bHere; }
+	/** For the round's save: in which wave they were called, so a round that is picked up in it can't call and pay them twice, and the best score for the farm's sign. */
+	void Keep(FMapKeep& K) { K(TEXT("criticsSeen"), Seen, INDEX_NONE, 100000); K(TEXT("criticsBest"), Best, 0, 10); }
 
 private:
 	struct FGuest { int32 Id = 0; float Starts = 0.f, Size = 1.f; FVector From = FVector::ZeroVector; bool bUp = false; };
@@ -50,9 +53,11 @@ private:
 	TArray<FGuest> Guests;
 	FMapSaucer MapSaucer;
 	FPropMemo Memo, CardMemo[3];
+	/** Where the driver sees them, while the cards are up. */
+	FVector InFront(ARoundGame& Game, float Dt);
 	FVector Middle = FVector::ZeroVector, From = FVector::ZeroVector, At = FVector::ZeroVector;
 	int32 Marks[3] = {}, Seen = INDEX_NONE, Best = 0, Paid = 0;
-	float Age = 0.f, Yaw = 0.f, Lean = 0.f;
+	float Age = 0.f, Yaw = 0.f, Lean = 0.f, Ahead = 0.f, Floor = 0.f, Lift = 0.f, Side = 1.f;
 	/** F1 previews show the cards but never take surfers or give rewards. */
 	bool bHere = false, bScored = false, bCalled = false;
 };

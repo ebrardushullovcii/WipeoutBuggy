@@ -4,6 +4,8 @@ from kit import *
 
 def ball(b, x, y, z, r, col, n=28, m=16, M=None, low=0, squash=1.):
     b.lathe([(r * sin(pi * j / m), z - r * squash * cos(pi * j / m)) for j in range(low, m + 1)], n, col, (M or Matrix()) @ at(x, y), True, (False, False))
+    if callable(col):       # the brush makes every face a little lighter or darker, and on something this big that's a patchwork of squares
+        f = n * (m - low); b.c[-f:] = [[np.clip(rgb(col(b.v[q])), 0, 1) for q in p] for p in b.f[-f:]]
 
 
 def snowman(m):

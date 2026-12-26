@@ -220,6 +220,7 @@ void USoundBoard::Open(AActor* InPlace, bool bRace)
 	const auto Column = [&](const TCHAR* Name) { return Rows[0].IndexOfByPredicate([Name](const TCHAR* C) { return FCString::Stricmp(C, Name) == 0; }); };
 	const int32 CSeconds = Column(TEXT("Seconds")), CName = Column(TEXT("Name")), CVersions = Column(TEXT("Versions")), CLoop = Column(TEXT("Loop")), CMost = Column(TEXT("MaxAtOnce")), CGap = Column(TEXT("MinGapMs")), CPitch = Column(TEXT("PitchPercent")), CAlways = Column(TEXT("HighPriority")), CGroup = Column(TEXT("Group")), CGroupGap = Column(TEXT("GroupGapMs"));
 	if (CName < 0 || CVersions < 0) return;
+	const FName SoundMap = PlaceName();
 	const TSet<FString> Known(RoundPreload::NamesIn(TEXT("Sound")));
 	TArray<FSoftObjectPath> Paths;
 	int32 First = 0;
@@ -228,8 +229,8 @@ void USoundBoard::Open(AActor* InPlace, bool bRace)
 		const auto Cell = [&](int32 C) { return Rows[i].IsValidIndex(C) ? FString(Rows[i][C]) : FString(); };
 		const FString Name = Cell(CName);
 		if (Name.IsEmpty() || ((Name == TEXT("music_race") || Name.StartsWith(TEXT("race_")) || Name.StartsWith(TEXT("ram_")) || Name.StartsWith(TEXT("bridge_")) || Name.StartsWith(TEXT("dart_")) || Name.StartsWith(TEXT("float_")) || Name.StartsWith(TEXT("tug_"))) != bRace
-			&& !(bRace && (Name == TEXT("music_title") || Name == TEXT("car_hit") || Name == TEXT("car_wrecked") || FMapMusic::AllSurroundings().Contains(FName(*Name)) || Name == TEXT("ui_hop") || Name == TEXT("ui_click") || Name == TEXT("ui_pause") || Name == TEXT("ui_resume") || Name == TEXT("cart_wheel") || Name == TEXT("shopping_cart_squeak") || Name == TEXT("unlock_new") || URaceSound::Borrows(PlaceName(), FName(*Name)) || Cell(CGroup) == TEXT("Drivers"))))) continue;
-		if (!FMapMusic::IsFor(FName(*Name), PlaceName())) continue; // Bring gets it when somebody wants to hear it
+			&& !(bRace && (Name == TEXT("music_title") || Name == TEXT("car_hit") || Name == TEXT("car_wrecked") || FMapMusic::AllSurroundings().Contains(FName(*Name)) || Name == TEXT("ui_hop") || Name == TEXT("ui_click") || Name == TEXT("ui_pause") || Name == TEXT("ui_resume") || Name == TEXT("cart_wheel") || Name == TEXT("shopping_cart_squeak") || Name == TEXT("unlock_new") || URaceSound::Borrows(SoundMap, FName(*Name)) || Cell(CGroup) == TEXT("Drivers"))))) continue;
+		if (!FMapMusic::IsFor(FName(*Name), SoundMap)) continue; // Bring gets it when somebody wants to hear it
 		FSound S;
 		const int32 N = FCString::Atoi(*Cell(CVersions));
 		for (int32 v = 1; v <= FMath::Max(N, 1); ++v)
@@ -693,13 +694,32 @@ void USoundBoard::Music(float Dt)
 	const int32 Asked = FMapMusic::PieceFor(Round->MapName(), Round->Wave(), Round->Wave() == Round->WaveCount());
 	if (Piece < 0 || (Asked != Piece && (PieceSince != Round->News.WaveStarted || Asked != PieceAsked)))
 	{
+		const int32 Previous = Piece;
 		Piece = Asked;
 		bool bHas = true;
 		for (int32 i = 0; i < FMapMusic::Layers; ++i) bHas &= Bring(FMapMusic::Layer(Piece, i));
 		if (!bHas) { Piece = FMapMusic::Instead(Round->MapName(), Asked); for (int32 i = 0; i < FMapMusic::Layers; ++i) Bring(FMapMusic::Layer(Piece, i)); } // not imported yet
+		// The PC's tests read this line, so they can tell that every map plays its own music. The end of a layer's name is cut off: music_ship_b_1_groove is music_ship_b.
+		const auto Called = [](int32 P) { return FMapMusic::Layer(P, 0).ToString().LeftChop(9); };
+		UE_LOG(LogTemp, Display, TEXT("Battle music: %s, wave %d: %s%s"), *Round->MapName().ToString(), Round->Wave(), *Called(Piece), bHas ? TEXT("") : *FString::Printf(TEXT(" instead of %s, which isn't imported"), *Called(Asked)));
+		if (Previous >= 0 && Previous != Piece)
+		{
+			for (int32 i = 0; i < FMapMusic::Layers; ++i)
+			{
+				const FName Old = FMapMusic::Layer(Previous, i);
+				if (Loops.Contains(Old)) FadingLayers.AddUnique(Old);
+				// F1 can bring a piece back before it has finished fading.
+				FadingLayers.Remove(FMapMusic::Layer(Piece, i));
+			}
+		}
 	}
 	PieceAsked = Asked; PieceSince = Round->News.WaveStarted;
-	for (int32 p = 0; p < FMapMusic::Pieces; ++p) if (p != Piece) for (int32 i = 0; i < FMapMusic::Layers; ++i) if (const FName L = FMapMusic::Layer(p, i); Loops.Contains(L)) Loop(L, 0.f, Dt, 8.f);
+	for (int32 i = FadingLayers.Num() - 1; i >= 0; --i)
+	{
+		const FName Layer = FadingLayers[i];
+		Loop(Layer, 0.f, Dt, 8.f);
+		if (const FSound* S = Find(Layer); !S || S->Level <= 0.f) FadingLayers.RemoveAtSwap(i, 1, EAllowShrinking::No);
+	}
 	// The four layers run side by side, so none of them starts before all are here.
 	bool bLayers = true;
 	if (GEngine && GEngine->UseSound()) for (int32 i = 0; i < 4; ++i) if (const FName L = FMapMusic::Layer(Piece, i); !Loops.FindRef(L)) if (const FSound* S = Find(L)) bLayers &= FileIfHere(*S, 0) != nullptr;

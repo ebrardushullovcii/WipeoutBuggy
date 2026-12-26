@@ -16,12 +16,15 @@
 namespace CriticFacts
 {
 	const TCHAR* Corn = TEXT("Corn");
-	const FMapValue On(Corn, TEXT("Circles")), Least(Corn, TEXT("CircleLeast")), Most(Corn, TEXT("CircleMost")), Strict(Corn, TEXT("CircleStrict")), Takes(Corn, TEXT("CircleTakes")), TakesShare(Corn, TEXT("CircleShare")), Xp(Corn, TEXT("CircleXp"));
+	const FMapValue On(Corn, TEXT("Circles")), Least(Corn, TEXT("CircleLeast")), Most(Corn, TEXT("CircleMost")), Strict(Corn, TEXT("CircleStrict")), Takes(Corn, TEXT("CircleTakes")), TakesShare(Corn, TEXT("CircleShare")), Xp(Corn, TEXT("CircleXp")),
+		Front(Corn, TEXT("CriticsFront")), FrontFar(Corn, TEXT("CriticsFar")), FrontHigh(Corn, TEXT("CriticsHigh")), FrontSide(Corn, TEXT("CriticsSide")), Reads(Corn, TEXT("CriticsReads"));
 	const FLinearColor Beam(.55f, 1.f, .7f), Lamp(1.f, .9f, .3f), Steel(.42f, .5f, .75f), Card(1.f, .95f, .8f);
-	/** Seconds after the circle is closed: they are there, they hold up their cards, the verdict is read, the last guest may start, they leave, they are gone. */
-	constexpr float There = 1.5f, Cards = 2.4f, Verdict = 4.4f, LastUp = 6.f, Leaves = 7.8f, Gone = 9.4f;
+	/** Seconds after the circle is closed: they are there, they hold up their cards, the verdict is read, they fly back over the circle, they are above it, the last guest may start, they leave, they are gone. */
+	constexpr float There = 1.5f, Cards = 2.4f, Verdict = 4.4f, Back = 6.6f, Above = 7.8f, LastUp = 9.4f, Leaves = 11.2f, Gone = 12.8f;
 	/** How long somebody's way up takes, and how high the saucer hangs, in cm. */
 	constexpr float Rises = 1.4f, High = 1900.f;
+	/** The cards are this much bigger than their model, so a driver can read them. */
+	constexpr float CardSize = 1.4f;
 	float Smooth(float T) { T = FMath::Clamp(T, 0.f, 1.f); return T * T * (3.f - 2.f * T); }
 }
 
@@ -58,13 +61,21 @@ void FCornCritics::Call(ARoundGame& Game, int32 Score)
 
 void FCornCritics::Come(ARoundGame& Game, FCropLoop&& What)
 {
+	using namespace CriticFacts;
 	Loop = MoveTemp(What);
 	const ABuggyPawn* Car = Game.Car();
 	const FVector2f Flat(Loop.X * 100.f, Loop.Y * 100.f);
 	Middle = SmallNew::OnGround(Game, Flat, Car ? Car->GetActorLocation().Z : 0.);
 	Yaw = Car ? SmallNew::YawOf(FVector2f(Car->GetActorLocation().X, Car->GetActorLocation().Y) - Flat) : 0.f;
 	From = Middle + FQuat(FVector::UpVector, FMath::DegreesToRadians(Yaw + 180.f)).RotateVector(FVector(9000, 0, 5500));
-	At = From; Age = Lean = 0.f; Guests.Reset(); bHere = true; bScored = bCalled = false;
+	At = From; Age = Lean = 0.f;
+	if (Car)
+	{
+		Ahead = Car->CameraPlace().Rotator().Yaw; Floor = Car->GetActorLocation().Z; Lift = FrontHigh * 100.f;
+		// On the side of the picture where the circle is, so the road ahead stays free.
+		const FVector D = Middle - Car->GetActorLocation(), F = FRotator(0, Ahead, 0).Vector();
+		Side = F.X * D.Y - F.Y * D.X < 0. ? -1.f : 1.f;
+	} Guests.Reset(); bHere = true; bScored = bCalled = false;
 	Memo = FPropMemo(); for (FPropMemo& M : CardMemo) M = FPropMemo();
 	// The enthusiast likes everything a little more, and the strict one likes nothing. A ten is a ten for all of them.
 	const int32 S = Loop.Score;
@@ -100,10 +111,31 @@ void FCornCritics::Pick(ARoundGame& Game)
 	for (int32 i = 0; i < List.Num(); ++i)
 	{
 		FSurfer& S = *List[i];
-		const float Starts = Age + (LastUp - Verdict) * i / FMath::Max(List.Num(), 1);
+		// They wait in their bubbles until the saucer is back above them.
+		const float Starts = Above + (LastUp - Above) * i / FMath::Max(List.Num(), 1);
 		if (!Game.Crowd()->Hold(S, Starts - Age + Rises + 1.f, ESurferClip::Bubble, true)) continue;
 		Guests.Add({ S.Id, Starts, S.Size, S.Pos, false });
 	}
+}
+
+/** A place in the driver's picture: ahead of the car, beside where the camera looks. It follows the car exactly, and turns and climbs gently. */
+FVector FCornCritics::InFront(ARoundGame& Game, float Dt)
+{
+	using namespace CriticFacts;
+	const ABuggyPawn* Car = Game.Car();
+	const FVector P = Car->GetActorLocation();
+	const float Soft = FMath::Min(Dt * 3.f, 1.f), Turns = FMath::Min(Dt * 6.f, 1.f);
+	const FTransform Eye = Car->CameraPlace();
+	const FRotator Looks = Eye.Rotator();
+	Ahead += FMath::FindDeltaAngleDegrees(Ahead, (float)Looks.Yaw) * Turns;
+	const FVector Spot = P + FRotator(0, Ahead + FrontSide * Side, 0).Vector() * (FrontFar * 100.);
+	// Up a slope it has to clear the hill, too.
+	Floor += (float(FMath::Max(SmallNew::OnGround(Game, FVector2f(Spot.X, Spot.Y), P.Z).Z, P.Z)) - Floor) * Soft;
+	// The camera looks down on the car, so the picture ends not far above the horizon. Their heads, 6.5 m up, stay inside it.
+	const float HalfTall = FMath::RadiansToDegrees(FMath::Atan(FMath::Tan(FMath::DegreesToRadians(Car->CameraFov() * .5f)) * 9.f / 16.f));
+	const float Top = float(Eye.GetLocation().Z + FVector::Dist2D(Eye.GetLocation(), Spot) * FMath::Tan(FMath::DegreesToRadians(Looks.Pitch + HalfTall * .9f))) - 650.f - Floor;
+	Lift += (FMath::Clamp(Top, FMath::Min(200.f, FrontHigh * 100.f), FrontHigh * 100.f) - Lift) * Soft;
+	return FVector(Spot.X, Spot.Y, Floor + Lift);
 }
 
 void FCornCritics::Step(ARoundGame& Game, float Dt)
@@ -112,14 +144,21 @@ void FCornCritics::Step(ARoundGame& Game, float Dt)
 	if (!bHere) return;
 	const float Was = Age;
 	Age += Dt;
-	const FVector Above = Middle + FVector(0, 0, High + 45. * FMath::Sin(Age * 2.1));
-	if (Age < Leaves) At = FMath::Lerp(From, Above, (double)Smooth(Age / There));
-	else At = FMath::Lerp(Above, From, (double)FMath::Square(FMath::Clamp((Age - Leaves) / (Gone - Leaves), 0.f, 1.f)));
-	Lean = 24.f * Smooth((Age - There * .6f) / 1.f) * (1.f - Smooth((Age - Leaves + .5f) / .6f));
+	const FVector Bob(0, 0, 45. * FMath::Sin(Age * 2.1)), Over = Middle + FVector(0, 0, High) + Bob;
+	const FVector Shows = Front.On() && Game.Car() && Age < Above ? InFront(Game, Dt) + Bob : Over;
+	// In a high arc, there and back, because the car is usually right in the way.
+	const auto Arc = [](float T) { return FVector(0, 0, 1600. * FMath::Sin(UE_DOUBLE_PI * T)); };
+	const float In = Smooth(Age / There), Home = Smooth((Age - Back) / (Above - Back));
+	if (Age < Back) At = FMath::Lerp(From, Shows, (double)In) + (Front.On() ? Arc(In) : FVector::ZeroVector);
+	else if (Age < Leaves) At = FMath::Lerp(Shows, Over, (double)Home) + (Front.On() ? Arc(Home) : FVector::ZeroVector);
+	else At = FMath::Lerp(Over, From, (double)FMath::Square(FMath::Clamp((Age - Leaves) / (Gone - Leaves), 0.f, 1.f)));
+	// High above the circle they lean over a lot to be seen. Beside the car they're at eye level.
+	const float Far = Front.On() ? 1.f - Smooth((Age - Back) / (Above - Back)) : 0.f;
+	Lean = FMath::Lerp(24.f, 8.f, Far) * Smooth((Age - There * .6f) / 1.f) * (1.f - Smooth((Age - Leaves + .5f) / .6f));
 	if (const ABuggyPawn* Car = Game.Car())
 	{
-		const FVector D = Car->GetActorLocation() - Middle;
-		if (D.SizeSquared2D() > FMath::Square(300.)) Yaw += FMath::FindDeltaAngleDegrees(Yaw, SmallNew::YawOf(FVector2f(D.X, D.Y))) * FMath::Min(Dt * 2.f, 1.f);
+		const FVector D = Car->GetActorLocation() - At;
+		if (D.SizeSquared2D() > FMath::Square(300.)) Yaw += FMath::FindDeltaAngleDegrees(Yaw, SmallNew::YawOf(FVector2f(D.X, D.Y))) * FMath::Min(Dt * 5.f, 1.f);
 	}
 	// One bell for each card.
 	for (int32 i = 0; i < 3; ++i) if (const float T = Cards + .35f + (i == 0 ? 0.f : i == 1 ? .8f : 1.45f); Was < T && Age >= T) Game.Noise("BumperBell", At);
@@ -130,6 +169,7 @@ void FCornCritics::Step(ARoundGame& Game, float Dt)
 		static const TCHAR* Words[] = { TEXT("Is that a potato?"), TEXT("They've seen eggs rounder than this"), TEXT("Sigh."), TEXT("Brave. Not round, but brave"), TEXT("They'd hang it in the hallway"), TEXT("Quite round, for a car"), TEXT("Bold strokes!"), TEXT("They're taking notes"), TEXT("One of them is crying"), TEXT("A MASTERPIECE!") };
 		const FString Line = bCalled ? FString(Words[S - 1]) : FString::Printf(TEXT("%s +%d XP"), Words[S - 1], Paid);
 		SmallTools::Shout(Game, *FString::Printf(TEXT("%d OUT OF 10"), S), Line);
+		Game.News.LongTrick = Game.News.Trick; Game.News.LongStays = Reads;
 		// A bad circle counts as well, but they sigh.
 		Game.Noise(S >= 5 ? "TsunamiCheer" : "PianoBreath", At);
 		if (S >= 8) Game.Fx()->Burst(At, 50, 1.6f, Lamp, Beam, 1.5f);
@@ -179,7 +219,9 @@ void FCornCritics::Draw(ARoundGame& Game, FPropArt& Art, bool bReal, TFunctionRe
 	const float Lit = Smooth(Age / .8f) * (1.f - Smooth((Age - Leaves) / .6f)), R = Loop.Radius * 100.f;
 	// The circle lights up, and so does the way you drove.
 	Game.Fx()->Disc(Middle + FVector(0, 0, 60), R * Smooth(Age / .8f), Beam, .24f * Lit);
-	if (Age > There * .6f && Lit > .02f) Game.Fx()->LightBeam(At - FVector(0, 0, 150), Middle, R * 1.7f, Beam, 1.f * Lit, .13f * Lit);
+	// The beam only shines while they hang above the circle.
+	const float Over = 1.f - Smooth(float(FVector::Dist2D(At, Middle)) / 900.f);
+	if (Over * Lit > .02f) Game.Fx()->LightBeam(At - FVector(0, 0, 150), Middle, R * 1.7f, Beam, Over * Lit, .13f * Over * Lit);
 	const FTransform Here = Place();
 	const bool bUp = Age >= Cards;
 	const float Shown = Age - Cards, Long = bReal ? Art.Seconds("Critics", "Critics_Score") : 2.6f;
@@ -192,16 +234,16 @@ void FCornCritics::Draw(ARoundGame& Game, FPropArt& Art, bool bReal, TFunctionRe
 		for (int32 i = 0; i < 3; ++i)
 		{
 			static const FName Spots[] = { "card_A", "card_B", "card_C" };
-			// Each card is pulled out from under the desk just before its arm goes up.
+			// Each card is pulled out from under the desk just before its pen goes up.
 			const float Out = Smooth((Shown - (i == 0 ? .05f : i == 1 ? .85f : 1.5f)) / .2f);
 			if (Out <= .01f) continue;
 			// B sits in the middle and says the score itself.
 			const int32 Score = Marks[i == 1 ? 0 : i == 0 ? 1 : 2];
 			const FName Piece = CardName(Score);
 			FTransform T = Art.Spot("Critics", Spots[i], Clip, Time);
-			T.SetScale3D(FVector(Out));
+			T.SetScale3D(FVector(Out * CardSize));
 			if (Art.IsHere(Piece)) Art.Put(Piece, T * Here, NAME_None, 0.f, &CardMemo[i]);
-			else Plain((T * Here).GetLocation(), FVector(120, 30, 100 + 10 * Score) * Out, Card, false);
+			else Plain((T * Here).GetLocation(), FVector(120, 30, 100 + 10 * Score) * Out * CardSize, Card, false);
 		}
 		return;
 	}

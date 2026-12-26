@@ -660,7 +660,12 @@ void ABuggyPawn::Recover(const TCHAR* Why)
 	while (Safe.Num() > 1 && Now - Safe.Last().Time < 1.f) Safe.Pop();
 	const bool bAgain = Now - LastRecovery < 5.f;
 	LastRecovery = Now;
-	Safe.RemoveAll([this](const FSafeSpot& S) { return S.Where.Z - Shape->HullHeight < AMovingWater::DryZ; }); // the water may have come up since
+	// A lane, a falling cube or another moving obstacle may now occupy a
+	// remembered spot. Repeats, flips and the marked fallback skip OpenGround.
+	const FMapTrick* Trick = FMapTrick::Get();
+	const float Clearance = float(Shape->Hull.Size2D());
+	const auto Allowed = [Trick, Clearance](const FVector& P) { return !Trick || Trick->CanPutBack(P, Clearance); };
+	Safe.RemoveAll([&](const FSafeSpot& S) { return S.Where.Z - Shape->HullHeight < AMovingWater::DryZ || !Allowed(S.Where); });
 	// Stuck at the same place again: the good spot from a moment ago leads straight back into it, so the car lands farther away each time.
 	const bool bStuck = !FCString::Strcmp(Why, TEXT("stuck"));
 	const bool bCaught = bStuck || !FCString::Strcmp(Why, TEXT("on its roof"));
@@ -684,6 +689,7 @@ void ABuggyPawn::Recover(const TCHAR* Why)
 		double Near = Map->Recovery.IsEmpty() ? 0 : TNumericLimits<double>::Max(), Far = -1.;
 		for (const FTransform& T : Map->Recovery)
 		{
+			if (!Allowed(T.GetLocation())) continue;
 			const double D = FVector::DistSquared(T.GetLocation(), GetActorLocation());
 			if (D > Far) { Far = D; Farthest = &T; }
 			if (D < Near && D >= Away * Away) { Near = D; Best = &T; }
@@ -756,7 +762,7 @@ void ABuggyPawn::WatchForTrouble(float Dt)
 	}
 
 	// Held in the garage or wrecked, it stands still on purpose.
-	if (bHeld || bWrecked || Sim.Place.bFloat) { StuckTime = LyingTime = HardTime = 0.f; return; }
+	if (bHeld || bWrecked || Sim.Place.bFloat) { StuckTime = LyingTime = HardTime = 0.f; GotNowhere.Reset(); return; }
 
 	// On its roof or side: hop, and the car rights itself in the air.
 	// Where things fall slowly, a car hangs in the air for a moment at the top of a jump. That isn't lying around, unless it's upside down and doesn't move.
@@ -774,13 +780,17 @@ void ABuggyPawn::WatchForTrouble(float Dt)
 	HardTime = (Up.Z < 0.4f || State.GroundedWheels == 0) && Speed < 500.f && !bHangs ? HardTime + Dt : 0.f;
 
 	const FBuggyInput& In = Used;
-	StuckTime = !bHold && FMath::Abs(In.Throttle) > 0.5f && Speed < 90.f && (!In.bDrift || FMath::Abs(In.Steer) > 0.25f) ? StuckTime + Dt : 0.f; // holding the brake is not being stuck
+	const bool bTries = !bHold && FMath::Abs(In.Throttle) > PutBack::Gas && (!In.bDrift || FMath::Abs(In.Steer) > 0.25f); // holding the brake is not being stuck
+	StuckTime = bTries && Speed < 90.f ? StuckTime + Dt : 0.f;
+	// A car that rocks against a wall or rubs along a rock is faster than that every moment or two and stays where it is. Where it got to tells.
+	const bool bNowhere = GotNowhere.Tick(At, Dt, bTries, Speed);
+	if (bNowhere) StuckTime = 1.f;
 	HopRest -= Dt;
 	if (StuckTime > 0.9f && Hops < 2)
 	{
 		// Going nowhere: a small hop the way the player wants to go, before anyone thinks of pressing R. The second one tries the side.
 		StuckTime = 0.f;
-		++Hops; ++TotalHops; HopRest = 4.f;
+		++Hops; ++TotalHops; HopRest = bNowhere ? 4.f + PutBack::NowhereSeconds : 4.f; // such a car needs the seconds again before it counts once more, and the put-back comes after two hops in a row
 		const FVector Go = GetActorForwardVector().GetSafeNormal2D() * FMath::Sign(In.Throttle);
 		const FVector Side(-Go.Y, Go.X, 0);
 		const float Lean = FMath::Abs(In.Steer) > 0.2f ? FMath::Sign(In.Steer) : Hops % 2 ? 0.35f : -1.f;

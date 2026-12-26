@@ -1471,7 +1471,6 @@ namespace
 		RS.bOwnWaits = false;
 		RS.bUnsaved = false;
 		RS.Guest.Reset();
-		RS.GuestSerial = -1;
 		RS.File = FSafeFile(TEXT("Round"), false);
 	}
 
@@ -1500,6 +1499,76 @@ namespace
 		}
 		ResetRoundSaveSingleton();
 		return R;
+	}
+
+	// F1 restarts the existing setup. A new serial must not turn a report into
+	// a paying defense, or let its next checkpoint replace the player's own.
+	enum class EReportExit { Clear, Lose, Leave };
+	static void CheckReportRestart(EReportExit Exit)
+	{
+		const std::string Dir = TempDir("report_restart");
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(Dir, P);
+		if (!R || !P) { Expect(false, "opened Coast"); return; }
+		ARoundController* PC = Cast<ARoundController>(R->GetWorld()->GetFirstPlayerController());
+		PC->Menus = MakeShared<SMenuScreens>();
+		PC->Menus->Construct(SMenuScreens::FArguments(), PC);
+		SMenuScreens* Menu = PC->Menu();
+		Menu->Round = R;
+		FRoundSave& Saved = FRoundSave::Get();
+		FRoundSave::Example(*R);
+		Menu->SaveAndLeave();
+		Saved.Finish();
+		const std::string Before = ReadRaw(Dir + "/Round.json");
+		const int32 Paid = P->Payouts(), Bank = P->Points(), Stars = P->StarsOn("Coast");
+		Expect(!Before.empty() && Saved.Has(*P) && Saved.Worth(*P) > 0, "a payable defense is waiting");
+
+		// A different defense, in the middle of a wave, as opened by F1 > Problems.
+		R->Mood = 0;
+		R->StartWave();
+		R->Xp = 123;
+		const TSharedRef<FJsonObject> Report = FRoundSave::Snap(*R, *P);
+		FString Why;
+		if (!FMoments::Start(*R, Report, Why)) { Expect(false, "loaded report"); return; }
+		Menu->Open(EMenu::None);
+		Expect(R->FromMoment() && Saved.HasGuest() && R->Xp == 123, "practice uses the report");
+		const int32 Was = R->Serial;
+		R->Restart(); // F1 > Round > Start the round over
+		Expect(R->Serial != Was && R->FromMoment() && Saved.HasGuest(), "restart keeps the practice setup");
+		R->StartWave();
+		R->News.TricksLanded = 10;
+		R->News.DropsTaken = 5000;
+		const float Drops = P->Challenge("CaptainCrumbs");
+		FTankHats Hats;
+		Hats.Reset();
+		Hats.Advance(*R);
+		Menu->Watch(.01f);
+		Expect(!FTankHats::Owns("IceCreamCone") && P->Challenge("CaptainCrumbs") == Drops, "report cannot win hats or drivers");
+		if (Exit == EReportExit::Lose)
+		{
+			R->Lose(false);
+			Menu->Watch(.01f);
+			Expect(R->GetPhase() == ERoundPhase::Lost, "lost in practice");
+		}
+		else
+		{
+			R->SkipQueue();
+			RoundClock::SendHome(*R->Surfers);
+			R->CheckEnd();
+			Expect(R->GetPhase() == ERoundPhase::Ready && R->Wave() == 1, "cleared the first practice wave");
+			if (Exit == EReportExit::Leave)
+			{
+				Menu->LeaveRound();
+				Menu->Open(EMenu::Title);
+				Expect(Menu->Current() == EMenu::Title, "left practice for the menu");
+			}
+			Menu->Watch(.01f);
+		}
+		Saved.Finish();
+		Expect(Saved.Has(*P) && ReadRaw(Dir + "/Round.json") == Before, "waiting defense unchanged byte for byte");
+		Expect(P->Payouts() == Paid && P->Points() == Bank && P->StarsOn("Coast") == Stars, "practice paid nothing");
+		Menu->Continue();
+		Expect(!R->FromMoment() && !Saved.HasGuest() && Saved.IsOf(*R) && R->Xp == 777, "Continue returns to the player's own setup");
 	}
 
 	// The same arrival that follows "Defend Redwater", on the Coast level available in the harness.
@@ -2021,6 +2090,554 @@ namespace
 		KeepNow(R, P);
 		ResetRoundSaveSingleton();
 		Expect(FRoundSave::Get().Load(R, P), "reloaded the round");
+	}
+
+	// ---- what a map's trick keeps (MapKeep.h). The Coast has no trick, so these tests give it one with a thing of every kind.
+
+	struct FToyTrick : FMapTrick
+	{
+		struct FBag { FVector2f At = FVector2f::ZeroVector; int32 Kind = 0; float Lies = 0.f; };
+		int32 Rounds = 0, Begun = 0, Resumed = 0, Past = 0, Ended = 0, PastWhenRead = -1, Count = 0;
+		float Far = 0.f;
+		double When = 0.;
+		bool bOn = false;
+		FName Who;
+		FVector2f At = FVector2f::ZeroVector;
+		FVector Place = FVector::ZeroVector;
+		FQuat Turn = FQuat::Identity;
+		TArray<int32> Ids;
+		TArray<FVector2f> Way;
+		TSet<int32> Seen;
+		TMap<int32, FVector> Held;
+		TMap<int32, double> Times;
+		TArray<FBag> Bags;
+
+		virtual void NewRound() override
+		{
+			const int32 Was = Rounds;
+			const FRandomStream Luck = Dice;
+			AMapTricks* House = Home;
+			*this = FToyTrick();
+			Home = House; Dice = Luck; Rounds = Was + 1;
+		}
+		virtual void EventBegins() override { ++Begun; bOn = true; }
+		virtual void EventResumes() override { ++Resumed; bOn = true; }
+		virtual void EventStep(float Dt) override { Far += Dt * (1.f + Dice.FRand()); }
+		virtual void EventEnds() override { ++Ended; bOn = false; Bags.Add({ FVector2f(100.f, 200.f), 3, 1.5f }); }
+		virtual void EventPast() override { ++Past; }
+		virtual void Keep(FMapKeep& K) override
+		{
+			if (K.Reads()) PastWhenRead = Past;
+			K(TEXT("count"), Count, 0, 50);
+			K(TEXT("far"), Far, 0.f, 1000.f);
+			K(TEXT("when"), When);
+			K(TEXT("on"), bOn);
+			K(TEXT("who"), Who);
+			K(TEXT("at"), At);
+			K(TEXT("place"), Place);
+			K(TEXT("turn"), Turn);
+			K(TEXT("ids"), Ids, 8);
+			K(TEXT("way"), Way);
+			K(TEXT("seen"), Seen);
+			K(TEXT("held"), Held);
+			K(TEXT("times"), Times);
+			K.List(TEXT("bags"), Bags, [](FMapKeep& B, FBag& Bag) { B(TEXT("at"), Bag.At); B(TEXT("kind"), Bag.Kind, 0, 9); B(TEXT("lies"), Bag.Lies, 0.f, 60.f); }, 16);
+		}
+		virtual void Restored() override { if (!IsEventOn()) bOn = false; }
+	};
+
+	struct FToyMap { std::string Dir; ARoundGame* R = nullptr; UProfile* P = nullptr; AMapTricks* House = nullptr; FToyTrick* Toy = nullptr; };
+
+	/** The Coast with the toy trick, and an event of its own in wave 2 that begins one second into it. */
+	static FToyMap OpenToyMap(const char* Tag)
+	{
+		static FMapTrickMaker Maker(TEXT("Coast"), [] { return MakeUnique<FToyTrick>(); });
+		static FMapEventPlan Plan;
+		Plan.Name = "Toy_Event"; Plan.Map = "Coast"; Plan.Title = TEXT("Toy event"); Plan.Wave = 2; Plan.Warning = 1; Plan.Start = 1.f; Plan.Seconds = 60.f; Plan.Chests = 0;
+		FToyMap M;
+		M.Dir = TempDir(Tag);
+		M.R = OpenCoastNormal(M.Dir, M.P);
+		if (!M.R || !M.P) { Expect(false, "opened the Coast with a trick"); return M; }
+		M.R->bEndlessHealth = true;
+		for (int32 i = 0; i < 10 && !FMapTrick::Get(); ++i) M.R->GetWorld()->Step(1.f / 60.f);
+		M.House = AMapTricks::Get(M.R->GetWorld());
+		M.Toy = static_cast<FToyTrick*>(FMapTrick::Get());
+		Expect(M.House && M.Toy, "the Coast has the toy trick");
+		if (M.House) M.House->Plan = &Plan;
+		return M;
+	}
+
+	static void Run(const FToyMap& M, float Seconds) { for (int32 i = 0; i < int32(Seconds * 60.f); ++i) M.R->GetWorld()->Step(1.f / 60.f); }
+
+	/** The toy event is on for a few seconds, and the trick holds something of every kind. */
+	static bool ToyInItsEvent(const FToyMap& M)
+	{
+		if (!M.House || !M.Toy) return false;
+		M.R->WaveNow = 1;
+		Run(M, .1f);
+		M.R->StartWave();
+		Run(M, 4.f);
+		FToyTrick& T = *M.Toy;
+		Expect(M.House->Clock.Stage == EMapEvent::Now && T.Begun == 1 && T.Far > 2.f, "the toy event runs (stage " + std::to_string(int32(M.House->Clock.Stage)) + ", far " + std::to_string(T.Far) + ")");
+		T.Count = 7; T.When = 123.25; T.Who = "Greta"; T.At = FVector2f(-40.f, 55.5f); T.Place = FVector(1., -2., 3.5);
+		T.Turn = FRotator(10., 20., 30.).Quaternion();
+		T.Ids = { 5, 3, 9 }; T.Way = { FVector2f(1.f, 2.f), FVector2f(3.f, 4.f) }; T.Seen = { 11, 4 };
+		T.Held.Add(8, FVector(80., 0., 1.)); T.Held.Add(2, FVector(20., 0., 2.)); T.Times.Add(6, 60.5); T.Times.Add(1, 10.25);
+		T.Bags = { { FVector2f(9.f, 8.f), 2, 12.f }, { FVector2f(7.f, 6.f), 5, 0.5f } };
+		return M.House->Clock.Stage == EMapEvent::Now;
+	}
+
+	static TSharedPtr<FJsonObject> ThroughText(const TSharedRef<FJsonObject>& O)
+	{
+		FString Text;
+		FJsonSerializer::Serialize(O, TJsonWriterFactory<>::Create(&Text));
+		TSharedPtr<FJsonObject> Parsed;
+		FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Parsed);
+		return Parsed;
+	}
+
+	/** Another round's leftovers, so that whatever is right afterwards came out of the save. */
+	static void Scramble(const FToyMap& M)
+	{
+		FToyTrick& T = *M.Toy;
+		T.Count = 1; T.Far = 999.f; T.When = -1.; T.bOn = false; T.Who = "Nobody"; T.At = T.At * 2.f; T.Place = FVector(9.); T.Turn = FQuat::Identity;
+		T.Ids = { 1 }; T.Way.Reset(); T.Seen = { 1, 2, 3 }; T.Held.Reset(); T.Times.Add(99, 9.); T.Bags.SetNum(5);
+		T.Dice.Initialize(1);
+		M.House->Clock.Reset();
+		M.House->bByHand = true;
+	}
+
+	static void TestMapKeepsAMomentInItsEvent(const std::string&)
+	{
+		const FToyMap M = OpenToyMap("map_keep_moment");
+		if (!ToyInItsEvent(M)) return;
+		FToyTrick& T = *M.Toy;
+		const float Far = T.Far, Seconds = M.House->Clock.Seconds;
+		FRandomStream Next = T.Dice;
+		const float Rolls[3] = { Next.FRand(), Next.FRand(), Next.FRand() };
+		const TSharedPtr<FJsonObject> Moment = ThroughText(FRoundSave::Snap(*M.R, *M.P));
+		Expect(Moment && Moment->HasField(TEXT("mapKeeps")), "the moment holds what the map keeps");
+		if (!Moment) return;
+
+		Scramble(M);
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().LoadOther(*M.R, *M.P, Moment.ToSharedRef()), "the moment loads");
+		Expect(M.House->Clock.Stage == EMapEvent::Now && FMath::IsNearlyEqual(M.House->Clock.Seconds, Seconds, .01f), "the event's clock is back (stage " + std::to_string(int32(M.House->Clock.Stage)) + ", " + std::to_string(M.House->Clock.Seconds) + " of " + std::to_string(Seconds) + " s)");
+		Expect(T.Begun == 0 && T.Resumed == 1 && T.bOn, "the event goes on and doesn't begin again (begun " + std::to_string(T.Begun) + ", resumed " + std::to_string(T.Resumed) + ")");
+		Expect(!M.House->bByHand, "an event that came by itself stays one");
+		Expect(T.Count == 7 && FMath::IsNearlyEqual(T.Far, Far, .0001f) && T.When == 123.25 && T.Who == "Greta", "numbers and a name are back");
+		Expect(T.At.Equals(FVector2f(-40.f, 55.5f), .001f) && T.Place.Equals(FVector(1., -2., 3.5), .001) && T.Turn.Equals(FRotator(10., 20., 30.).Quaternion(), .0001), "places and a turn are back");
+		Expect(T.Ids == TArray<int32>({ 5, 3, 9 }) && T.Way.Num() == 2 && T.Way[1].Equals(FVector2f(3.f, 4.f), .001f), "lists are back in their order");
+		Expect(T.Seen.Num() == 2 && T.Seen.Contains(11) && T.Seen.Contains(4), "a set is back");
+		Expect(T.Held.Num() == 2 && T.Held.Contains(8) && T.Held[2].Equals(FVector(20., 0., 2.), .001) && T.Times.Num() == 2 && T.Times.Contains(6) && T.Times[1] == 10.25, "whoever was held and since when is back");
+		Expect(T.Bags.Num() == 2 && T.Bags[1].Kind == 5 && T.Bags[0].At.Equals(FVector2f(9.f, 8.f), .001f) && T.Bags[1].Lies == .5f, "things with several parts are back");
+		Expect(T.Dice.FRand() == Rolls[0] && T.Dice.FRand() == Rolls[1] && T.Dice.FRand() == Rolls[2], "the map's dice roll on as they would have");
+		Run(M, .5f);
+		Expect(T.Begun == 0 && T.Far > Far + .4f && M.House->Clock.Seconds > Seconds + .4f, "and the event runs on from there");
+
+		// Called from F1, an event wins nothing. That has to hold after loading too.
+		M.House->StartEvent();
+		Run(M, .2f);
+		Expect(M.House->bByHand, "an event from F1 counts as one");
+		const TSharedPtr<FJsonObject> ByHand = ThroughText(FRoundSave::Snap(*M.R, *M.P));
+		M.House->bByHand = false;
+		ResetRoundSaveSingleton();
+		Expect(ByHand && FRoundSave::Get().LoadOther(*M.R, *M.P, ByHand.ToSharedRef()) && M.House->bByHand, "and still does when its moment is loaded");
+		Expect(M.R->FromMoment(), "a loaded moment is practice");
+	}
+
+	static void TestMapKeepsBetweenWaves(const std::string&)
+	{
+		const FToyMap M = OpenToyMap("map_keep_continue");
+		if (!ToyInItsEvent(M)) return;
+		FToyTrick& T = *M.Toy;
+		// The wave is beaten in the middle of the event, which is over with it.
+		M.R->SkipQueue();
+		RoundClock::SendHome(*M.R->Surfers);
+		M.R->CheckEnd();
+		Run(M, .1f);
+		Expect(M.R->GetPhase() == ERoundPhase::Ready && T.Ended == 1 && T.Bags.Num() == 3, "the wave and its event are over, and something lies there");
+		KeepNow(*M.R, *M.P);
+		const std::string Kept = ReadRaw(M.Dir + "/Round.json");
+		Expect(Kept.find("mapKeeps") != std::string::npos, "Continue's own file holds what the map keeps");
+		Scramble(M);
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().Load(*M.R, *M.P), "the round is picked up");
+		Expect(T.Bags.Num() == 3 && T.Bags[2].Kind == 3 && T.Count == 7 && T.Who == "Greta", "what lay there after the event still does");
+		Expect(T.Past == 1 && T.PastWhenRead == 1, "the map heard that its event is past before it read what it kept");
+		Expect(M.House->Clock.Stage != EMapEvent::Now && !T.bOn && T.Resumed == 0, "and no event is on");
+		const int32 Rounds = T.Rounds;
+		Run(M, .5f);
+		Expect(T.Rounds == Rounds && T.Bags.Num() == 3 && T.Past == 1, "the first steps afterwards don't start the map's round over");
+		M.R->StartWave();
+		Run(M, 3.f);
+		Expect(T.Begun == 0 && M.House->Clock.Stage == EMapEvent::Quiet, "and the event doesn't come a second time in wave 3");
+	}
+
+	static void TestMapKeepsWhileTheGroundLoads(const std::string&)
+	{
+		const FToyMap M = OpenToyMap("map_keep_late");
+		if (!ToyInItsEvent(M)) return;
+		FToyTrick& T = *M.Toy;
+		M.R->SkipQueue();
+		RoundClock::SendHome(*M.R->Surfers);
+		M.R->CheckEnd();
+		Run(M, .1f);
+		KeepNow(*M.R, *M.P);
+		Scramble(M);
+		// A level that has just opened: the round is put back before the ground is there.
+		FWalkGrid& Grid = M.R->Surfers->Grid;
+		auto Stages = MoveTemp(Grid.Stages);
+		Grid.Stages.Reset();
+		Expect(!Grid.IsLoaded(), "the ground counts as not loaded");
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().Load(*M.R, *M.P), "the round is picked up before the ground is loaded");
+		Expect(T.Bags.Num() == 5 && T.Who == "Nobody", "the map waits with what it kept");
+		Grid.Stages = MoveTemp(Stages);
+		Run(M, .1f);
+		Expect(T.Bags.Num() == 3 && T.Count == 7 && T.Who == "Greta" && T.Past == 1 && T.PastWhenRead == 1, "and reads it with its first step on loaded ground");
+		Run(M, .5f);
+		Expect(T.Bags.Num() == 3 && T.Count == 7, "once, and not again");
+	}
+
+	static void TestMapKeepsOldAndBrokenSaves(const std::string&)
+	{
+		const FToyMap M = OpenToyMap("map_keep_old");
+		if (!ToyInItsEvent(M)) return;
+		FToyTrick& T = *M.Toy;
+		const TSharedPtr<FJsonObject> Moment = ThroughText(FRoundSave::Snap(*M.R, *M.P));
+		if (!Moment) { Expect(false, "a moment"); return; }
+
+		// From before maps kept anything: the clock is back, and the map starts its event's things anew.
+		const TSharedPtr<FJsonObject> Old = ThroughText(Moment.ToSharedRef());
+		Old->RemoveField(TEXT("mapKeeps"));
+		Scramble(M);
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().LoadOther(*M.R, *M.P, Old.ToSharedRef()), "a moment from before maps kept anything loads");
+		Expect(M.House->Clock.Stage == EMapEvent::Now && T.Resumed == 1 && T.bOn && T.Count == 0 && T.Bags.Num() == 0 && T.PastWhenRead == -1, "its event goes on with nothing of its own");
+		Run(M, .2f);
+
+		// From somebody's report, with anything in it.
+		const TSharedPtr<FJsonObject> Broken = ThroughText(Moment.ToSharedRef());
+		TSharedPtr<FJsonObject> Parsed;
+		const FString Wild = TEXT("{\"dice\":\"six\",\"byHand\":[1],\"count\":900,\"far\":1e300,\"when\":{\"soon\":1},\"on\":[],\"who\":{\"a\":1},\"at\":[1],\"place\":{\"x\":1},\"turn\":[0,0,0,0],")
+			TEXT("\"ids\":[1,2,3,4,5,6,7,8,9,10,11,12],\"way\":[1,2,\"x\",3,4],\"seen\":7,\"held\":[1,2,3,4,6,1e30,0,0,5],\"times\":[3,-1e30,4],")
+			TEXT("\"bags\":[1,\"a\",{\"kind\":70,\"lies\":-5,\"at\":[1e20,2]},{}]}");
+		Expect(FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Wild), Parsed) && Parsed, "the broken part is JSON");
+		if (!Parsed) return;
+		Broken->SetObjectField(TEXT("mapKeeps"), Parsed);
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().LoadOther(*M.R, *M.P, Broken.ToSharedRef()), "a moment with a broken part loads");
+		Expect(T.Count == 50 && T.Far == 1000.f && T.When == 0. && T.Who.IsNone() && T.At == FVector2f::ZeroVector && T.Place == FVector::ZeroVector, "numbers stay within their borders, and what isn't one is left alone");
+		Expect(T.Turn.Equals(FQuat::Identity) && T.Ids.Num() == 8 && T.Seen.Num() == 0, "a turn of no length turns nothing, and a list is no longer than it may be");
+		Expect(T.Held.Num() == 2 && T.Held.Contains(1) && T.Held.Contains(6) && FMath::Abs(T.Held[6].X) <= 1e7 && T.Times.Num() == 1 && FMath::IsFinite(T.Times[3]), "rows that aren't whole are left out");
+		Expect(T.Bags.Num() == 2 && T.Bags[0].Kind == 9 && T.Bags[0].Lies == 0.f && FMath::Abs(T.Bags[0].At.X) <= 1e7f && T.Bags[1].Kind == 0, "and so are things that aren't things");
+		Run(M, .5f);
+		Expect(M.House->Clock.Stage == EMapEvent::Now, "the round runs on");
+	}
+
+	// ---- the five maps with a big event of their own: what each one's trick keeps, read out of the save like a moment's reader would
+
+	/** Where two saved things differ, or nothing. Places and times may differ by what a float loses on the way through text. */
+	static std::string Differs(const TSharedPtr<FJsonValue>& A, const TSharedPtr<FJsonValue>& B, const std::string& At)
+	{
+		if (!A || !B || A->Type != B->Type) return At + " is of another kind";
+		const TSharedPtr<FJsonObject>* Ao = nullptr; const TSharedPtr<FJsonObject>* Bo = nullptr;
+		const TArray<TSharedPtr<FJsonValue>>* Aa = nullptr; const TArray<TSharedPtr<FJsonValue>>* Ba = nullptr;
+		double An = 0., Bn = 0.; bool Ab = false, Bb = false; FString As, Bs;
+		if (A->Type == EJson::Object && A->TryGetObject(Ao) && B->TryGetObject(Bo))
+		{
+			if ((*Ao)->Values.Num() != (*Bo)->Values.Num()) return At + " has other names";
+			for (const auto& Field : (*Ao)->Values)
+			{
+				const FString Name(Field.Key);
+				if (!(*Bo)->HasField(*Name)) return At + "/" + TCHAR_TO_UTF8(*Name) + " is missing";
+				if (const std::string Bad = Differs(Field.Value, (*Bo)->TryGetField(*Name), At + "/" + TCHAR_TO_UTF8(*Name)); !Bad.empty()) return Bad;
+			}
+			return {};
+		}
+		if (A->Type == EJson::Array && A->TryGetArray(Aa) && B->TryGetArray(Ba))
+		{
+			if (Aa->Num() != Ba->Num()) return At + " has " + std::to_string(Aa->Num()) + " and " + std::to_string(Ba->Num()) + " entries";
+			for (int32 i = 0; i < Aa->Num(); ++i) if (const std::string Bad = Differs((*Aa)[i], (*Ba)[i], At + "[" + std::to_string(i) + "]"); !Bad.empty()) return Bad;
+			return {};
+		}
+		if (A->Type == EJson::Number && A->TryGetNumber(An) && B->TryGetNumber(Bn))
+		{
+			// The dice are whole and have to be the same. Everything else is a place, a speed or a time.
+			const bool bExact = At.find("/dice") != std::string::npos;
+			return FMath::Abs(An - Bn) <= (bExact ? 0. : .02 + 1e-4 * FMath::Abs(An)) ? std::string() : At + " is " + std::to_string(An) + " and " + std::to_string(Bn);
+		}
+		if (A->Type == EJson::Boolean && A->TryGetBool(Ab) && B->TryGetBool(Bb)) return Ab == Bb ? std::string() : At + " is " + (Ab ? "yes" : "no") + " and " + (Bb ? "yes" : "no");
+		if (A->Type == EJson::String && A->TryGetString(As) && B->TryGetString(Bs)) return As == Bs ? std::string() : At + " is another word";
+		return {};
+	}
+
+	/** What the map's trick keeps right now, as a moment holds it. */
+	static TSharedPtr<FJsonObject> MapKeeps(ARoundGame& R, UProfile& P, TSharedPtr<FJsonObject>* Moment = nullptr)
+	{
+		const TSharedPtr<FJsonObject> All = ThroughText(FRoundSave::Snap(R, P));
+		if (Moment) *Moment = All;
+		const TSharedPtr<FJsonObject>* Keeps = nullptr;
+		return All && All->TryGetObjectField(TEXT("mapKeeps"), Keeps) ? *Keeps : nullptr;
+	}
+	static std::string Differs(const TSharedPtr<FJsonObject>& A, const TSharedPtr<FJsonObject>& B)
+	{
+		if (!A || !B) return "one of them keeps nothing";
+		return Differs(MakeShared<FJsonValueObject>(A), MakeShared<FJsonValueObject>(B), "");
+	}
+	static double KeptNumber(const TSharedPtr<FJsonObject>& K, const TCHAR* Name) { double V = 0.; return K && K->TryGetNumberField(Name, V) ? V : 0.; }
+	static bool KeptYes(const TSharedPtr<FJsonObject>& K, const TCHAR* Name) { bool V = false; return K && K->TryGetBoolField(Name, V) && V; }
+	static int32 KeptCount(const TSharedPtr<FJsonObject>& K, const TCHAR* Name) { const TArray<TSharedPtr<FJsonValue>>* V = nullptr; return K && K->TryGetArrayField(Name, V) ? V->Num() : 0; }
+	static int32 HeldNow(ARoundGame& R) { int32 N = 0; for (const FSurfer& S : R.Surfers->Surfers) if (!S.bDead && S.Mood == ESurferMood::Held) ++N; return N; }
+
+	struct FMapEventCase
+	{
+		const char* Map; int32 Wave;
+		/** Seconds into the wave at which the moment is taken, and how long the round plays on before it is loaded again. */
+		float At, On;
+		/** What the moment has to hold to be worth the test, and what has to be true a little after loading. Both get what the map keeps. */
+		TFunction<std::string(const TSharedPtr<FJsonObject>&)> Holds;
+		TFunction<std::string(const TSharedPtr<FJsonObject>& Then, const TSharedPtr<FJsonObject>& Later)> GoesOn;
+		/** How many in the crowd the event holds, from what the map keeps. */
+		TFunction<int32(const TSharedPtr<FJsonObject>&)> Held;
+		/** Nothing of it moves any more, like a plane at its gate. */
+		bool bStill = false;
+		/** Sets the scene before the moment is taken, and gets half a second to take effect. */
+		TFunction<void(ARoundGame&, const TSharedPtr<FJsonObject>&)> Before;
+	};
+
+	/** A moment in the middle of a map's event brings the event back as it was, and it runs on from there. */
+	static void CheckMapEvent(const FMapEventCase& C)
+	{
+		const std::string Map = C.Map;
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenInWater(TempDir("map_event_" + Map), P, C.Map, C.Wave, C.At);
+		AMapTricks* House = R ? AMapTricks::Get(R->GetWorld()) : nullptr;
+		Expect(House && House->Clock.Stage == EMapEvent::Now, Map + ": its event runs");
+		if (!House || House->Clock.Stage != EMapEvent::Now) return;
+		const auto Run = [R](float Seconds) { for (int32 i = 0; i < int32(Seconds * 60.f); ++i) R->GetWorld()->Step(1.f / 60.f); };
+
+		if (C.Before) { C.Before(*R, MapKeeps(*R, *P)); Run(.5f); }
+		TSharedPtr<FJsonObject> Moment;
+		const TSharedPtr<FJsonObject> Then = MapKeeps(*R, *P, &Moment);
+		Expect(Then.IsValid(), Map + ": the moment holds what the map keeps");
+		if (!Then) return;
+		if (const std::string Missing = C.Holds(Then); !Missing.empty()) { Expect(false, Map + ": the moment isn't in the middle of it: " + Missing); return; }
+		const float Seconds = House->Clock.Seconds;
+		const int32 Held = C.Held ? C.Held(Then) : 0;
+		Expect(!C.Held || HeldNow(*R) >= Held, Map + ": whoever the event has is held (" + std::to_string(HeldNow(*R)) + " of " + std::to_string(Held) + ")");
+
+		// The round plays on, so that loading has something to put back.
+		Run(C.On);
+		Expect(C.bStill || !Differs(Then, MapKeeps(*R, *P)).empty(), Map + ": the event moved on in the meantime");
+
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().LoadOther(*R, *P, Moment.ToSharedRef()), Map + ": the moment loads");
+		Expect(R->FromMoment(), Map + ": and is practice");
+		Expect(House->Clock.Stage == EMapEvent::Now && FMath::IsNearlyEqual(House->Clock.Seconds, Seconds, .01f), Map + ": the event's clock is back");
+		const std::string Bad = Differs(Then, MapKeeps(*R, *P));
+		Expect(Bad.empty(), Map + ": the map has everything back as it was (" + Bad + ")");
+		Expect(!C.Held || HeldNow(*R) >= Held, Map + ": whoever the event had is held again (" + std::to_string(HeldNow(*R)) + " of " + std::to_string(Held) + ")");
+
+		Run(C.On);
+		const TSharedPtr<FJsonObject> Later = MapKeeps(*R, *P);
+		const std::string Stuck = C.GoesOn(Then, Later);
+		Expect(Stuck.empty(), Map + ": the event runs on from there (" + Stuck + ")");
+
+		// The same moment from before maps kept anything: it loads, and the round runs.
+		Moment->RemoveField(TEXT("mapKeeps"));
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().LoadOther(*R, *P, Moment.ToSharedRef()), Map + ": a moment without the map's part loads");
+		Run(2.f);
+		Expect(R->GetPhase() == ERoundPhase::Fighting && MapKeeps(*R, *P).IsValid(), Map + ": and the round runs on");
+	}
+
+	/** After the wave, Continue's save holds what the map's event left, and picking the round up puts it back. */
+	static void CheckMapAfterEvent(const char* InMap, int32 Wave, float Seconds, TFunction<std::string(const TSharedPtr<FJsonObject>&)> Left)
+	{
+		const std::string Map = InMap;
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenInWater(TempDir("map_after_" + Map), P, InMap, Wave, Seconds);
+		if (!R || !P) { Expect(false, Map + " opened"); return; }
+		const auto Run = [R](float For) { for (int32 i = 0; i < int32(For * 60.f); ++i) R->GetWorld()->Step(1.f / 60.f); };
+		R->SkipQueue();
+		RoundClock::SendHome(*R->Surfers);
+		R->CheckEnd();
+		Run(.2f);
+		Expect(R->GetPhase() == ERoundPhase::Ready, Map + ": the wave is beaten");
+		const TSharedPtr<FJsonObject> Then = MapKeeps(*R, *P);
+		if (const std::string Missing = Left(Then); !Missing.empty()) { Expect(false, Map + ": the event left nothing to keep: " + Missing); return; }
+		KeepNow(*R, *P);
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().Load(*R, *P), Map + ": the round is picked up");
+		const std::string Bad = Differs(Then, MapKeeps(*R, *P));
+		Expect(Bad.empty(), Map + ": what the event left is there again (" + Bad + ")");
+		Run(1.f);
+		const std::string Gone = Left(MapKeeps(*R, *P));
+		Expect(Gone.empty(), Map + ": and stays after the first steps (" + Gone + ")");
+	}
+
+	static void TestShipKeepsItsIceCube(const std::string&)
+	{
+		// One second after it appears, the cube is still in the air.
+		CheckMapEvent({ "Ship", 19, 13.f, 4.f,
+			[](const TSharedPtr<FJsonObject>& K) { return KeptYes(K, TEXT("cube")) && KeptNumber(K, TEXT("landing")) > .1 ? std::string() : std::string("no cube in the middle of its fall"); },
+			[](const TSharedPtr<FJsonObject>& Then, const TSharedPtr<FJsonObject>& Later)
+			{
+				if (!KeptYes(Later, TEXT("cube"))) return std::string("the cube is gone");
+				return KeptNumber(Later, TEXT("landing")) < KeptNumber(Then, TEXT("landing")) ? std::string() : std::string("it doesn't fall on");
+			} });
+	}
+
+	static void TestSkiKeepsItsSnowmansHead(const std::string&)
+	{
+		CheckMapEvent({ "Ski", 19, 40.f, 4.f,
+			[](const TSharedPtr<FJsonObject>& K) { return KeptYes(K, TEXT("head")) && KeptCount(K, TEXT("headGroove")) >= 9 && KeptNumber(K, TEXT("headGone")) > .05 && KeptCount(K, TEXT("headStuck")) >= 8 ? std::string() : std::string("no head on its way with somebody stuck to it"); },
+			[](const TSharedPtr<FJsonObject>& Then, const TSharedPtr<FJsonObject>& Later)
+			{
+				if (!KeptYes(Later, TEXT("head"))) return std::string("the head is gone");
+				if (KeptCount(Later, TEXT("headGroove")) < KeptCount(Then, TEXT("headGroove"))) return std::string("its groove is shorter");
+				return KeptNumber(Later, TEXT("headGone")) > KeptNumber(Then, TEXT("headGone")) ? std::string() : std::string("it doesn't roll on");
+			},
+			[](const TSharedPtr<FJsonObject>& K) { return KeptCount(K, TEXT("headStuck")) / 4; }, false,
+			// A few of the crowd stand where the head rolls, so it has somebody to take along.
+			[](ARoundGame& R, const TSharedPtr<FJsonObject>& K)
+			{
+				const TArray<TSharedPtr<FJsonValue>>* At = nullptr;
+				if (!K || !K->TryGetArrayField(TEXT("headAt"), At) || At->Num() != 2) return;
+				const FVector2f Head(float((*At)[0]->AsNumber()), float((*At)[1]->AsNumber()));
+				int32 N = 0;
+				for (FSurfer& S : R.Surfers->Surfers)
+				{
+					if (S.bDead || S.bOurs || !S.Info || S.Info->bBoss || S.Info->bFlies || S.Mood != ESurferMood::Walk || N >= 6) continue;
+					const FVector2f Here = Head + FVector2f(80.f * N - 200.f, 0.f);
+					S.bFree = true; S.LeaveAt = S.Along; S.Gate = INDEX_NONE;
+					S.Pos = S.Was = FVector(Here.X, Here.Y, R.Surfers->GroundHere(Here));
+					++N;
+				}
+			} });
+	}
+
+	static void TestMoonKeepsWhoFloats(const std::string&)
+	{
+		CheckMapEvent({ "Moon", 17, 24.f, 2.f,
+			[](const TSharedPtr<FJsonObject>& K) { return KeptCount(K, TEXT("floating")) >= 4 ? std::string() : std::string("nobody floats"); },
+			[](const TSharedPtr<FJsonObject>& Then, const TSharedPtr<FJsonObject>& Later)
+			{
+				return KeptCount(Later, TEXT("floating")) >= KeptCount(Then, TEXT("floating")) ? std::string() : std::string("fewer float than before");
+			},
+			[](const TSharedPtr<FJsonObject>& K) { return KeptCount(K, TEXT("floating")) / 4; } });
+	}
+
+	static void TestAirportKeepsFlight9(const std::string&)
+	{
+		// Five seconds of approach, nine of rolling, then it stands.
+		CheckMapEvent({ "Airport", 21, 15.f + 9.f, 2.f,
+			[](const TSharedPtr<FJsonObject>& K) { return KeptNumber(K, TEXT("planeShows")) > 1. && !KeptYes(K, TEXT("planeStands")) && KeptCount(K, TEXT("bags")) > 0 ? std::string() : std::string("no plane rolling with suitcases out"); },
+			[](const TSharedPtr<FJsonObject>& Then, const TSharedPtr<FJsonObject>& Later)
+			{
+				if (KeptCount(Later, TEXT("bags")) < KeptCount(Then, TEXT("bags"))) return std::string("suitcases are gone");
+				return KeptNumber(Later, TEXT("planeShows")) > KeptNumber(Then, TEXT("planeShows")) || KeptYes(Later, TEXT("planeStands")) ? std::string() : std::string("the plane doesn't roll on");
+			} });
+	}
+
+	static void TestAirportKeepsFlight9AtItsGate(const std::string&)
+	{
+		CheckMapEvent({ "Airport", 21, 15.f + 18.f, 3.f,
+			[](const TSharedPtr<FJsonObject>& K) { return KeptYes(K, TEXT("planeStands")) && KeptCount(K, TEXT("bags")) > 0 ? std::string() : std::string("no plane at its gate"); },
+			[](const TSharedPtr<FJsonObject>& Then, const TSharedPtr<FJsonObject>& Later)
+			{
+				return KeptYes(Later, TEXT("planeStands")) && KeptCount(Later, TEXT("bags")) > 0 ? std::string() : std::string("the plane or its suitcases are gone");
+			}, nullptr, true });
+	}
+
+	static void TestAirportKeepsItsSuitcases(const std::string&)
+	{
+		CheckMapAfterEvent("Airport", 21, 15.f + 40.f, [](const TSharedPtr<FJsonObject>& K)
+		{
+			return KeptYes(K, TEXT("planeStands")) && KeptCount(K, TEXT("bags")) > 0 ? std::string() : std::string("plane parked: ") + (KeptYes(K, TEXT("planeStands")) ? "yes" : "no") + ", suitcases: " + std::to_string(KeptCount(K, TEXT("bags")));
+		});
+	}
+
+	static void TestShipKeepsTheWetDeck(const std::string&)
+	{
+		// The cube breaks when its wave is beaten and leaves the deck wet.
+		CheckMapAfterEvent("Ship", 19, 30.f, [](const TSharedPtr<FJsonObject>& K) { return KeptYes(K, TEXT("wet")) && !KeptYes(K, TEXT("cube")) ? std::string() : std::string("no wet deck without a cube"); });
+	}
+	static void TestCornKeepsHowFarTheCombineCame(const std::string&)
+	{
+		// The wave is beaten 25 seconds into the harvest. Only what the combine mowed until then lies flat, also after Continue.
+		CheckMapAfterEvent("Corn", 17, 35.f, [](const TSharedPtr<FJsonObject>& K) { return !KeptYes(K, TEXT("rig")) && KeptCount(K, TEXT("flat")) >= 3 && KeptCount(K, TEXT("lanes")) >= 1 ? std::string() : std::string("no mown strip without its combine"); });
+	}
+
+	/** The corn that the car or Big Brenda laid flat: the surfers' ways go over it, so a save has to bring it back, for as many waves as it had left. */
+	static void TestCornKeepsItsLanes(const std::string&)
+	{
+		UProfile* P = nullptr;
+		// Long before the harvest, so only these lanes lie flat.
+		ARoundGame* R = OpenInWater(TempDir("map_corn_lanes"), P, "Corn", 5, 3.f);
+		AMapTricks* House = R ? AMapTricks::Get(R->GetWorld()) : nullptr;
+		if (!House || !House->Trick || !P) { Expect(false, "Corn opened"); return; }
+		const auto Run = [R](float For) { for (int32 i = 0; i < int32(For * 60.f); ++i) R->GetWorld()->Step(1.f / 60.f); };
+		const auto LinesNow = [House]() { TArray<FMapLine> L; House->Trick->Lines(L); return L.Num(); };
+		// Two lanes across the field, in steps as a car or a wing makes them.
+		for (int32 k = 0; k < 2; ++k) for (int32 i = 0; i < 60; ++i)
+		{
+			const FVector2f A = k ? FVector2f(-18000.f + i * 600.f, 9000.f - i * 300.f) : FVector2f(-18000.f + i * 600.f, -9000.f + i * 300.f);
+			House->Trick->Flatten(A, A + (k ? FVector2f(600.f, -300.f) : FVector2f(600.f, 300.f)), 300.f);
+		}
+		Run(.5f);
+		TSharedPtr<FJsonObject> Moment;
+		const TSharedPtr<FJsonObject> Then = MapKeeps(*R, *P, &Moment);
+		const int32 Flat = KeptCount(Then, TEXT("flat")), Lines = LinesNow();
+		Expect(Flat >= 3 && Flat % 3 == 0 && KeptCount(Then, TEXT("lanes")) >= 2 && Lines >= 2, "Corn: lanes lie flat (" + std::to_string(Flat / 3) + " rows of patches, " + std::to_string(Lines) + " lines)");
+		if (Flat < 3) return;
+
+		// Continue after the wave: they stay flat for the next wave, as they would have.
+		R->SkipQueue();
+		RoundClock::SendHome(*R->Surfers);
+		R->CheckEnd();
+		Run(.2f);
+		Expect(R->GetPhase() == ERoundPhase::Ready, "Corn: the wave is beaten");
+		const TSharedPtr<FJsonObject> Between = MapKeeps(*R, *P);
+		Expect(KeptCount(Between, TEXT("flat")) == Flat, "Corn: the lanes lie flat for the next wave too");
+		KeepNow(*R, *P);
+		House->Trick->NewRound();
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().Load(*R, *P), "Corn: the round is picked up");
+		std::string Bad = Differs(Between, MapKeeps(*R, *P));
+		Expect(Bad.empty() && LinesNow() == Lines, "Corn: Continue brings the lanes back (" + Bad + ")");
+		Run(1.f);
+		Expect(KeptCount(MapKeeps(*R, *P), TEXT("flat")) == Flat, "Corn: and they stay after the first steps");
+		// One wave later the corn stands again, so the save kept the wave and didn't make them last.
+		House->Trick->NewWave(7);
+		const TSharedPtr<FJsonObject> Later = MapKeeps(*R, *P);
+		Expect(KeptCount(Later, TEXT("flat")) == 0 && KeptCount(Later, TEXT("lanes")) == 0 && LinesNow() == 0, "Corn: the wave after next, the corn stands again");
+
+		// The moment from the wave itself, last, because a round from a moment is practice and never writes Continue's save.
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().LoadOther(*R, *P, Moment.ToSharedRef()), "Corn: the moment loads");
+		Bad = Differs(Then, MapKeeps(*R, *P));
+		Expect(Bad.empty() && LinesNow() == Lines, "Corn: the moment brings the lanes back (" + Bad + ")");
+	}
+
+	static void TestSkiKeepsTheGroove(const std::string&)
+	{
+		// The head bursts with its wave, and its groove stays in the snow.
+		CheckMapAfterEvent("Ski", 19, 40.f, [](const TSharedPtr<FJsonObject>& K) { return !KeptYes(K, TEXT("head")) && KeptCount(K, TEXT("headGroove")) >= 9 ? std::string() : std::string("no groove without a head"); });
+	}
+
+	static void TestCornKeepsItsHarvest(const std::string&)
+	{
+		CheckMapEvent({ "Corn", 17, 10.f + 25.f, 4.f,
+			[](const TSharedPtr<FJsonObject>& K) { return KeptYes(K, TEXT("rig")) && KeptNumber(K, TEXT("rigGone")) > 5000. ? std::string() : std::string("no combine on its way"); },
+			[](const TSharedPtr<FJsonObject>& Then, const TSharedPtr<FJsonObject>& Later)
+			{
+				if (!KeptYes(Later, TEXT("rig"))) return std::string("the combine is gone");
+				return KeptNumber(Later, TEXT("rigGone")) > KeptNumber(Then, TEXT("rigGone")) || KeptNumber(Later, TEXT("rigTrip")) > KeptNumber(Then, TEXT("rigTrip")) ? std::string() : std::string("it doesn't drive on");
+			},
+			[](const TSharedPtr<FJsonObject>& K) { return KeptCount(K, TEXT("bales")); } });
 	}
 
 	static void TestContinueStormTideScore(const std::string&)
@@ -3204,6 +3821,9 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "roundsave_roundtrip", true, TestRoundSaveRoundtrip },
 		{ "roundsave_chest_sites", true, TestChestSitesSurviveContinue },
 		{ "race_report", true, TestRaceReport },
+		{ "report_restart_clear", true, [](const std::string&) { CheckReportRestart(EReportExit::Clear); } },
+		{ "report_restart_loss", true, [](const std::string&) { CheckReportRestart(EReportExit::Lose); } },
+		{ "report_restart_leave", true, [](const std::string&) { CheckReportRestart(EReportExit::Leave); } },
 		{ "roundsave_ask_before_onward", true, TestAskBeforeReplacingDefense },
 		{ "roundsave_warmup_warnings", true, TestWarmUpWarnings },
 		{ "roundsave_endless_early_gift", true, [](const std::string& Root) { CheckEndlessUnlocks(Root, "Easy", 1, 1); } },
@@ -3250,6 +3870,21 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "continue_midwave_snap_fidelity", true, TestContinueMidWaveSnapFidelity },
 		{ "continue_midwave_water_and_event", true, TestContinueMidWaveWaterAndEvent },
 		{ "continue_missing_map", true, TestContinueMissingMap },
+		{ "map_keeps_a_moment_in_its_event", true, TestMapKeepsAMomentInItsEvent },
+		{ "map_keeps_between_waves", true, TestMapKeepsBetweenWaves },
+		{ "map_keeps_old_and_broken_saves", true, TestMapKeepsOldAndBrokenSaves },
+		{ "map_keeps_while_the_ground_loads", true, TestMapKeepsWhileTheGroundLoads },
+		{ "map_event_ship_ice_cube", true, TestShipKeepsItsIceCube, "Ship" },
+		{ "map_event_ski_snowmans_head", true, TestSkiKeepsItsSnowmansHead, "Ski" },
+		{ "map_event_moon_why", true, TestMoonKeepsWhoFloats, "Moon" },
+		{ "map_event_airport_flight_9", true, TestAirportKeepsFlight9, "Airport" },
+		{ "map_event_airport_flight_9_at_its_gate", true, TestAirportKeepsFlight9AtItsGate, "Airport" },
+		{ "map_event_airport_suitcases_after_the_wave", true, TestAirportKeepsItsSuitcases, "Airport" },
+		{ "map_event_corn_harvest", true, TestCornKeepsItsHarvest, "Corn" },
+		{ "map_event_ship_wet_deck_after_the_wave", true, TestShipKeepsTheWetDeck, "Ship" },
+		{ "map_event_ski_groove_after_the_wave", true, TestSkiKeepsTheGroove, "Ski" },
+		{ "map_corn_lanes_in_a_moment_and_after_the_wave", true, TestCornKeepsItsLanes, "Corn" },
+		{ "map_event_corn_harvest_cut_short_by_the_wave", true, TestCornKeepsHowFarTheCombineCame, "Corn" },
 		{ "continue_old_chest_choice", true, TestContinueOldChestChoice },
 		{ "continue_without_storm_art", true, TestContinueWithoutStormArt },
 		{ "continue_incoming_catch", true, TestContinueIncomingCatch },

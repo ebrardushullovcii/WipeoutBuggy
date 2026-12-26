@@ -184,7 +184,7 @@ void AMovingWater::Decide()
 	if (Serial != Round->Serial)
 	{
 		Serial = Round->Serial; SeenWave = -1;
-		bHand = bWants = false;
+		bTestRise = bHand = bWants = false;
 		Water.Rest(Rise->Low);
 	}
 	// After the last wave or a lost round it stays as it is. There is nobody left to wait for it.
@@ -195,6 +195,7 @@ void AMovingWater::Decide()
 	if (N == SeenWave && bWant == bWants) return;
 	SeenWave = N; bWants = bWant;
 	if (bWant == Water.bUp) return;
+	if (bWant) bTestRise = false;
 	Water.Turn(bWant, Now);
 	// The gulls see it coming.
 	if (bWant) for (TActorIterator<ABirds> It(GetWorld()); It; ++It) It->Scare(FVector::ZeroVector, 1e7f);
@@ -281,7 +282,7 @@ void AMovingWater::ApplyRestored(ARoundGame& InRound)
 	Round = &InRound;
 	Serial = InRound.Serial;
 	SeenWave = NextWave();
-	bHand = false;
+	bTestRise = bHand = false;
 	bWants = Rise && Wish.bOn && Rise->IsUp(SeenWave, InRound.WaveCount(), InRound.IsEndless());
 	if (Rise && Map)
 	{
@@ -365,6 +366,7 @@ void AMovingWater::Try(bool bNowUp)
 {
 	if (!Rise || !Round || !Round->Crowd()) return;
 	bHand = false;
+	if (bNowUp) bTestRise = true;
 	Water.Turn(bNowUp, Round->Crowd()->Clock());
 }
 

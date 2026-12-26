@@ -1210,9 +1210,13 @@ void ARoundGame::CarLanded(const FBuggyLanding& L, float Earned)
 	static const TCHAR* Times[] = { TEXT(""), TEXT(""), TEXT("Double "), TEXT("Triple "), TEXT("Quad ") };
 	FString Name = Flips ? FString(Times[FMath::Min(Flips, 4)]) + (L.Flips > 0 ? TEXT("front flip") : TEXT("backflip")) : FString(TEXT("Big air"));
 	Name[0] = FChar::ToUpper(Name[0]);
-	News.Trick = Surfers->Clock();
-	News.TrickText = Name;
-	News.TrickWorth = FString::Printf(TEXT("+%d%% boost"), FMath::RoundToInt(FMath::Min(Earned, 1.f) * 100.f)) + Verdict;
+	// A jump right after a crop circle doesn't wipe the critics' verdict off the screen.
+	if (!News.IsLongTrickOn(Surfers->Clock()))
+	{
+		News.Trick = Surfers->Clock();
+		News.TrickText = Name;
+		News.TrickWorth = FString::Printf(TEXT("+%d%% boost"), FMath::RoundToInt(FMath::Min(Earned, 1.f) * 100.f)) + Verdict;
+	}
 	if (Flips) ++News.TricksLanded;
 	if (Earned > News.BestTrickWorth) { News.BestTrickWorth = Earned; News.BestTrick = Name; }
 	Noise2D("Trick");
@@ -1645,7 +1649,7 @@ bool ARoundGame::HasAffordable() const
 void ARoundGame::GiveSticker(FName What, const FString& Called)
 {
 	// Rounds without a setup are tests, and somebody else's round pays nothing.
-	UProfile* Me = bSetup && !FRoundSave::Get().HasGuest() ? UProfile::Get(this) : nullptr;
+	UProfile* Me = bSetup && !FromMoment() ? UProfile::Get(this) : nullptr;
 	const int32 Points = Me ? Me->GiveSticker(What) : 0;
 	if (!Points) return;
 	News.Trick = Surfers->Clock(); News.TrickText = Called; News.TrickWorth = FString::Printf(TEXT("Your first one: +%d garage points"), Points);

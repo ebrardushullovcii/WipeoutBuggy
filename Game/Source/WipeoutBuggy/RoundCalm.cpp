@@ -17,8 +17,8 @@
 
 using namespace Sign;
 
-// The ship's loudspeaker says twelve words, and a flip says two.
-float SRoundScreens::CallStay() const { return FMath::Min(1.6f + FMath::Max(Round->News.TrickText.Len() + Round->News.TrickWorth.Len() - 20, 0) * CallPerLetter, 5.f); }
+// The ship's loudspeaker says twelve words, and a flip says two. A call that names its own time, like the critics' verdict, keeps it.
+float SRoundScreens::CallStay() const { return FMath::Max(Round->News.TrickStays(), FMath::Min(1.6f + FMath::Max(Round->News.TrickText.Len() + Round->News.TrickWorth.Len() - 20, 0) * CallPerLetter, 5.f)); }
 bool SRoundScreens::HasCall() const { return Round->Crowd()->Clock() - Round->News.Trick < CallStay(); }
 
 void SRoundScreens::Watch(float Pace)
@@ -145,6 +145,7 @@ void SRoundScreens::DriveCalm(const FPainter& P)
 	if (!Round->IsOver() && AItemThrower::bInGame && !FSpeedLab::bHideHudItems) On(LowRight, Up, Signs.Shown(ESign::Throws), [this](const FPainter& Q) { ItemSlots(Q); }, K);
 	if (!FSpeedLab::bHideHudChests && !FSpeedLab::bNoNumbers) On(LowRight, Up + 132.f * (1.f - ThrowsIn), 1.f, [this](const FPainter& Q) { Evolved(Q); }, K);
 	if (!FSpeedLab::bHideHudChests) On({ .5f, 1.f }, 0.f, 1.f, [this](const FPainter& Q) { Fixing(Q); }, K);
+	On({ .5f, 1.f }, 0.f, 1.f, [this](const FPainter& Q) { RaceSign(Q); }, K);
 }
 
 /** "6/15", how many are left, and a thin bar. */

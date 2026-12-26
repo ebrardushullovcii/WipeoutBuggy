@@ -102,7 +102,9 @@ void AMenuTest::Fill()
 	if (Name == TEXT("cartricks")) { FillTricks(); return; }
 	if (Name == TEXT("f3twice")) { FillFriends(); return; }
 	if (Name == TEXT("presses")) { FillPresses(); return; }
+	if (Name == TEXT("gate")) { FillGate(); return; }
 	if (Name == TEXT("finishtip")) { FillFinishTip(); return; }
+	if (Name == TEXT("mergeonce")) { FillMergeOnce(); return; }
 	if (Name == TEXT("clothes")) { FillClothes(); return; }
 	if (Name == TEXT("icecube")) { FillIceCube(); return; }
 	if (Name == TEXT("shipcompany")) { FillShipCompany(); return; }

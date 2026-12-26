@@ -71,9 +71,33 @@ One row in `data/map_events.csv` for each. The storm tide and The Drop are the f
 
 It ends early when its wave is over. In a round that is picked up later, what it left behind is there: the combine's two lanes, for example.
 
+### What a save keeps of it
+
+A round that is saved in the middle of an event comes back in the middle of it, from an F3 moment as well as from somebody's problem report. Continue's own save is made between two waves, when no event runs, and keeps what the event left.
+
+| Map | What comes back |
+|---|---|
+| Ship | The lean, and the ice cube where it was with its speed and bumps, also in the middle of its fall. Afterwards the wet deck |
+| Corn | The combine on its way with everything behind it mown, everybody in a bale, the car's own bale, and in which wave the critics were called. Also every patch of corn that lies flat, with the wave it was laid down in: what the car or Big Brenda laid flat, and what the combine mowed, as far as it came before its wave was beaten, because the surfers' ways go over it: it stands up again in the same wave as without the save. With it come the lanes' lines on the map and who walks on a lane |
+| Airport | Flight 9 on the runway or at its gate with its queue, every suitcase in the air or on the ground, and which belts run backwards. The suitcases also lie there after the wave |
+| Moon | Who floats and since when, who still falls, and how far the boss's fight has come, so WHY doesn't start again for health that is long gone |
+| Ski valley | The snowman's head with its size, laps and rams, its groove, everybody who sticks to it, which slopes are empty until when, and who lies under the snow |
+
+Every map also keeps its own dice, so a round that is picked up rolls on as it would have.
+
+**How a map does it.** `FMapTrick::Keep(FMapKeep& K)` names each thing once, and the same list writes the save and reads it (`MapKeep.h`). A save without a name leaves that thing as `NewRound()` set it, so older saves load. Numbers get borders, because a moment can come from anybody. Three rules:
+
+- **Somebody in the crowd goes through `K.Who()`.** A loaded moment gives everybody a new number, and nobody is held. So `Restored()` takes hold of them again.
+- **A time on the round's clock is kept as seconds from now.** The clock starts somewhere else after loading.
+- **`Restored()` puts the rest in order:** what only exists while the event runs goes away when it doesn't (`IsEventOn()`), and what follows from the kept things is worked out again, like the mown corn behind the combine.
+
+`EventResumes()` is called instead of `EventBegins()` when a round is picked up in the middle of the event. It sets up what the event needs without starting it over, and without its sound.
+
+An event from a report is practice like the rest of that round (`Round.FromMoment()`): it pays nothing and wins no hat, and it never touches the player's own waiting round. An event that was called from F1 stays one after loading.
+
 ## The five tricks
 
-**The first line of every page is "Start the big event now".** All numbers are live and can be reset.
+**The first line of every page is "Start the big event now".** All numbers are live and can be reset. Starting one of these five events by hand gives its XP and chests in the current round, so you see all of it. Tank-hat progress belongs to the events that start in play. The separate controls for giving or taking away a hat still work.
 
 ### Ship
 
@@ -83,6 +107,8 @@ It ends early when its wave is over. In a round that is picked up later, what it
 - **The Ice Cube,** wave 19: seen on the horizon one wave earlier. It slides from side to side, knocks surfers over and breaks after five bumps or when its time is up. Its own model has a melted groove through the middle: up one worn side, through it and out the other, which doesn't count as a bump. The ramps reach the deck underneath. If the cube lands or moves over the car, the car comes up through the ice with its speed intact. It stands still for a few seconds at each end of its way, so that's the moment. **It rarely hits anybody:** its trough across the bow is 32 m from the closest road, so it only meets surfers who left the roads. In one round watched closely it slid 527 m and hit nobody. To change that, the trough in the map has to cross a road.
 - **The cube comes down under a giant cocktail umbrella** in five seconds, with a red circle on the deck and a strip showing how far its ramps reach. Changing the fall time in F1 keeps the current height. Restarting the drop cancels the first fall without melting the ice. The umbrella stands 50 m above the deck, so you see from the stern where the cube is. Two curlers sweep the deck in front of it.
 - **Company, only to look at:** a string quartet drifts in the open pool in its lifeboat, and guests queue for the buffet on the sun deck behind the port gangway. They step aside for cars. The counter on the funnel turns over after every wave, from 0 to 0. The loudspeaker says something every 150 seconds, but not while a boss is there. When the kite captain is beaten, the horn blows and the ship says sorry. `ShipCompany.h` runs them, [their page](../art/map-ship/pieces/company/README.md) shows them.
+- **Animals, only to look at:** twelve penguins on holiday stroll about in three groups. They drop on their bellies and slide when the car comes, and downhill when the deck leans. Five pelicans fly out over the sea and back, and dolphins jump beside the ship. See [their page](../art/map-ship/animals/README.md).
+- **Three hats for the tank:** crack the Ice Cube with your car, beat the kite captain, or make 30 penguins slide in one round. See [their page](../art/map-ship/ship-hats/README.md).
 - **Jump far enough and you go overboard.** The net is 24 m wide, and a big jump clears it. In two hours of robot rounds that happened 14 times. The car was set back each time, and the tank lost nothing.
 
 ### Corn
@@ -91,7 +117,7 @@ It ends early when its wave is over. In a round that is picked up later, what it
 - **Surfers follow your lanes** if a lane is worth it. For every place on the map it knows the cheapest way to the tank, where a metre in standing corn counts as 3.5. So there are no dead ends and nobody gets trapped. It's worked out next to the game, at most once a second. Only 35% of them follow lanes (F1: "How many follow them"). When all did, 77% came to the tank from just two of eight sides after the Harvest, with 75% leaving the roads. With 35% it's 52%.
 - **The Harvest,** wave 17: a combine drives across the map and back. What it mows stays flat, and whoever gets in comes out as a hay bale. Flags stick out of the corn along both sides of the way it is going to take. Its back is a ramp. It leaves two golden chests.
 - **Looks:** 21,000 patches in blocks of 24 m, with three levels of detail. Until the plants from PR 150 are imported, they're plain boxes.
-- **Crop circles.** During a wave, drive a closed circle into standing corn, 20 to 50 m across. A saucer comes, three critics look down and hold up a score from 1 to 10. If the same wave is still running, the saucer takes up to 25 basic surfers (plain, noodles or kitchen armor) with it, fewer for a lower score and never more than 12% of the wave. Nobody gets XP for those, but the circle drops 4 XP for each point as soon as it closes, so the stars make it into the next save. The F1 score buttons only preview the show. It works once per wave, and at least 60% of the rim has to be corn that stood. The best circle of the evening hangs on the farm's board next to the tank. A real circle gets 10, a square 7, a triangle 3. Driving somewhere and back counts for nothing.
+- **Crop circles.** During a wave, drive a closed circle into standing corn, 20 to 50 m across. A saucer comes and flies along beside the road ahead, low enough for the driver's picture. Three critics put a score from 1 to 10 on their desk, and the verdict stays on the screen for 4 seconds. Then the saucer flies back over the circle. If the same wave is still running, it takes up to 25 basic surfers (plain, noodles or kitchen armor) with it, fewer for a lower score and never more than 12% of the wave. Nobody gets XP for those, but the circle drops 4 XP for each point as soon as it closes, so the stars make it into the next save. The F1 score buttons only preview the show. It works once per wave, and at least 60% of the rim has to be corn that stood. The best circle of the evening hangs on the farm's board next to the tank. A real circle gets 10, a square 7, a triangle 3. Driving somewhere and back counts for nothing.
 - **Big Brenda flattens the corn** with every flap of her wings, so surfers can use her lane too.
 - **Animals beside the corn:** a crow with a camera, a hen with arm floaties and a pig on a beach towel. They notice the car and get away. They're only there to be looked at.
 - **King Kelvin has a new job.** Since the dam he has no kingdom, so he's the scarecrow's assistant: arms out, a sign that says PLEASE FEED, and three crows that aren't afraid of him. He stands next to the scarecrow. He's only there to be looked at, but a car can't drive through him.
@@ -162,6 +188,7 @@ It ends early when its wave is over. In a round that is picked up later, what it
 
 - **A number:** a row in `map_tricks.csv`, an `FMapValue` in the map's file, and its name in the list at the end of that file. That also makes its F1 line.
 - **Another map:** a new file with a class made from `FMapTrick` and an `FMapTrickMaker` with the level's name.
+- **Something new that moves or is counted:** also a line in the map's `Keep()`, or a loaded round starts without it. "What a save keeps of it" above has the rules.
 - **A model:** a line in the map's own list. [map-pieces.md](map-pieces.md) says how.
 
 ## What was checked
@@ -172,8 +199,10 @@ It ends early when its wave is over. In a round that is picked up later, what it
 - **Today's maps drive exactly as before.** The game's own `BuggySim.cpp`, with and without the patch, drove the same 200 random drives of 40 seconds in the test world from PR 165. Every number came out the same, down to the last bit.
 - **The new forces work in that test world:** a belt at 5 m/s takes a parked car along at 5 m/s, driving with it is 5 m/s faster and against it 5 m/s slower. At WHY the car rises to 7.8 m and can be steered. With the moon's gravity the longest jump grows from 58 to 114 m, with 3 bad landings in 273 jumps, the same as with normal gravity.
 - **The belts match the airport's own crowd test:** a press catches 82% of the surfers, takes them 24 m back and costs everybody 11.8 seconds on average.
+- **A save in the middle of each event** (26 December): the harness plays into the event on all five maps, takes a moment, plays on, loads it and compares everything the map keeps. It's back as it was, whoever was held is held again (213 floating on the moon, 6 on the snowman's head, 1 in a bale), and the event runs on. The same moment without the map's part still loads. After the wave, Continue brings back the plane at its gate with its suitcases, the wet deck and the groove.
 - **Not checked:** everything you can see, hear or feel, how fast it runs with thousands of surfers, and whether it's fun.
 
 ## Not built yet
 
+- A save doesn't keep the ship's sliding things, the corn's animals or the other decoration. They start anew when a round is picked up. None of them hurts anybody or pays anything
 - A real model for the plane. It's made of plain shapes

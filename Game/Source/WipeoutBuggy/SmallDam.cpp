@@ -48,7 +48,7 @@ public:
 
 		All.RemoveAll([&](const FSurfer* S) { return S->Road != Road || S->Along >= Front || S->Along <= Front - Window; });
 		All.Sort([](const FSurfer& A, const FSurfer& B) { return A.Along > B.Along; });
-		Queue.Reset(); Age = 0.f; Blasts = 0; Given = 0;
+		Queue.Reset(); Age = 0.f; Blasts = 0; Given = 0; bPreview = bForced;
 		// Nobody queues behind the start of the road: this close to it, the queue is as long as the road before the sign. Step() puts seat i 1.6 + 1.15 i metres behind the sign.
 		const int32 Count = FMath::Min3(All.Num(), FMath::RoundToInt(Num(TEXT("InspectionCount"))), FMath::FloorToInt((Front - 1.6f) / 1.15f) + 1);
 		for (int32 i = 0; i < Count; ++i) Queue.Add({ All[i]->Id, i });
@@ -77,7 +77,7 @@ public:
 			FPlace& P = Queue[i];
 			FSurfer* S = Find(Game, P.Id);
 			// Beaten while they waited in line. That's what the hard hat for the tank is for.
-			if (!S || S->bDead) { if (P.bIn) ++FTankHats::Queued; Queue.RemoveAt(i); continue; }
+			if (!S || S->bDead) { if (P.bIn && !bPreview) ++FTankHats::Queued; Queue.RemoveAt(i); continue; }
 			if (Age < When[0]) continue;
 			if (!P.bIn)
 			{
@@ -140,6 +140,7 @@ private:
 
 	TArray<FPlace> Queue;
 	int32 Road = 0, Blasts = 0, Given = 0;
+	bool bPreview = false;
 	/** Metres along the road, and about how high it is there. */
 	float Front = 0.f, Height = 0.f, Yaw = 0.f, Age = 0.f, End = 1e9f;
 	FVector Sign = FVector::ZeroVector, Crate = FVector::ZeroVector, Boss = FVector::ZeroVector;
