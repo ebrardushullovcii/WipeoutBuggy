@@ -617,6 +617,36 @@ kevin_jump,effects,3,False,1.1,-22,1,5000,3,True,Drivers,"Kevin the intern is in
 kevin_ouch,effects,4,False,0.44,-21.5,1,2500,3,True,Drivers,Kevin the intern gets hit.,"When the car loses health, about 1 hit in 3. Always at 30 health or less",,0
 kevin_win,effects,2,False,1.61,-20,1,0,3,True,Drivers,Kevin the intern has won.,"After the first bar of music_win, and behind the finish line",,4000
 kevin_lose,effects,2,False,1.44,-21,1,0,3,True,Drivers,Kevin the intern has lost.,"1.5 s after music_lose begins, and after a lost race",,4000
+brrnard_start,effects,2,False,1.39,-20.5,1,3000,3,True,Drivers,Brrnard is at the wheel. For the driver screen and the first wave.,"On the driver screen when picked, and once at the start of a round, 0.6 s after round_start begins",,4000
+brrnard_boost,effects,4,False,0.83,-22.5,1,4000,3,True,Drivers,Brrnard boosts.,"At the start of a boost, about every second time",,4000
+brrnard_jump,effects,3,False,1.18,-22,1,5000,3,True,Drivers,"Brrnard is in the air, and high up.","On jumps of more than 1.2 s, as soon as the car is on its way up",,4000
+brrnard_ouch,effects,4,False,0.44,-21.5,1,2500,3,True,Drivers,Brrnard gets hit.,"When the car loses health, about 1 hit in 3. Always at 30 health or less",,0
+brrnard_win,effects,2,False,1.72,-20,1,0,3,True,Drivers,Brrnard has won.,"After the first bar of music_win, and behind the finish line",,4000
+brrnard_lose,effects,2,False,1.44,-21,1,0,3,True,Drivers,Brrnard has lost.,"1.5 s after music_lose begins, and after a lost race",,4000
+scaredy_crow_start,effects,2,False,1.16,-20.5,1,3000,3,True,Drivers,Scaredy Crow is at the wheel. For the driver screen and the first wave.,"On the driver screen when picked, and once at the start of a round, 0.6 s after round_start begins",,4000
+scaredy_crow_boost,effects,4,False,0.77,-22.5,1,4000,3,True,Drivers,Scaredy Crow boosts.,"At the start of a boost, about every second time",,4000
+scaredy_crow_jump,effects,3,False,1.07,-22,1,5000,3,True,Drivers,"Scaredy Crow is in the air, and high up.","On jumps of more than 1.2 s, as soon as the car is on its way up",,4000
+scaredy_crow_ouch,effects,4,False,0.38,-21.5,1,2500,3,True,Drivers,Scaredy Crow gets hit.,"When the car loses health, about 1 hit in 3. Always at 30 health or less",,0
+scaredy_crow_win,effects,2,False,1.81,-20,1,0,3,True,Drivers,Scaredy Crow has won.,"After the first bar of music_win, and behind the finish line",,4000
+scaredy_crow_lose,effects,2,False,1.47,-21,1,0,3,True,Drivers,Scaredy Crow has lost.,"1.5 s after music_lose begins, and after a lost race",,4000
+bella_forte_start,effects,2,False,1.45,-20.5,1,3000,3,True,Drivers,Bella Forte is at the wheel. For the driver screen and the first wave.,"On the driver screen when picked, and once at the start of a round, 0.6 s after round_start begins",,4000
+bella_forte_boost,effects,4,False,0.89,-22.5,1,4000,3,True,Drivers,Bella Forte boosts.,"At the start of a boost, about every second time",,4000
+bella_forte_jump,effects,3,False,1.12,-22,1,5000,3,True,Drivers,"Bella Forte is in the air, and high up.","On jumps of more than 1.2 s, as soon as the car is on its way up",,4000
+bella_forte_ouch,effects,4,False,0.48,-21.5,1,2500,3,True,Drivers,Bella Forte gets hit.,"When the car loses health, about 1 hit in 3. Always at 30 health or less",,0
+bella_forte_win,effects,2,False,1.75,-20,1,0,3,True,Drivers,Bella Forte has won.,"After the first bar of music_win, and behind the finish line",,4000
+bella_forte_lose,effects,2,False,1.58,-21,1,0,3,True,Drivers,Bella Forte has lost.,"1.5 s after music_lose begins, and after a lost race",,4000
+captain_jetlag_start,effects,2,False,1.68,-20.5,1,3000,3,True,Drivers,Captain Jetlag is at the wheel. For the driver screen and the first wave.,"On the driver screen when picked, and once at the start of a round, 0.6 s after round_start begins",,4000
+captain_jetlag_boost,effects,4,False,0.92,-22.5,1,4000,3,True,Drivers,Captain Jetlag boosts.,"At the start of a boost, about every second time",,4000
+captain_jetlag_jump,effects,3,False,1.14,-22,1,5000,3,True,Drivers,"Captain Jetlag is in the air, and high up.","On jumps of more than 1.2 s, as soon as the car is on its way up",,4000
+captain_jetlag_ouch,effects,4,False,0.44,-21.5,1,2500,3,True,Drivers,Captain Jetlag gets hit.,"When the car loses health, about 1 hit in 3. Always at 30 health or less",,0
+captain_jetlag_win,effects,2,False,1.94,-20,1,0,3,True,Drivers,Captain Jetlag has won.,"After the first bar of music_win, and behind the finish line",,4000
+captain_jetlag_lose,effects,2,False,1.68,-21,1,0,3,True,Drivers,Captain Jetlag has lost.,"1.5 s after music_lose begins, and after a lost race",,4000
+auntie_gravity_start,effects,2,False,1.4,-20.5,1,3000,3,True,Drivers,Auntie Gravity is at the wheel. For the driver screen and the first wave.,"On the driver screen when picked, and once at the start of a round, 0.6 s after round_start begins",,4000
+auntie_gravity_boost,effects,4,False,0.91,-22.5,1,4000,3,True,Drivers,Auntie Gravity boosts.,"At the start of a boost, about every second time",,4000
+auntie_gravity_jump,effects,3,False,1.23,-22,1,5000,3,True,Drivers,"Auntie Gravity is in the air, and high up.","On jumps of more than 1.2 s, as soon as the car is on its way up",,4000
+auntie_gravity_ouch,effects,4,False,0.37,-21.5,1,2500,3,True,Drivers,Auntie Gravity gets hit.,"When the car loses health, about 1 hit in 3. Always at 30 health or less",,0
+auntie_gravity_win,effects,2,False,1.76,-20,1,0,3,True,Drivers,Auntie Gravity has won.,"After the first bar of music_win, and behind the finish line",,4000
+auntie_gravity_lose,effects,2,False,1.27,-21,1,0,3,True,Drivers,Auntie Gravity has lost.,"1.5 s after music_lose begins, and after a lost race",,4000
 rubber_boing,effects,9,False,0.39,-26,3,80,8,False,Enemies,"Rubber surfer: a small hit. It does nothing at all, and everybody can hear it.","On frame 1 of Rubber_Boing_A or _B, instead of surfer_bonk. So you hear that you need something stronger",,0
 rubber_pop,effects,4,False,1.8,-23.5,2,300,6,False,Enemies,"Rubber surfer: a strong hit. The plug pops, he gets thin, and plugs himself again.","On frame 1 of Rubber_Pop. The plug pops on frame 4, he is tight again on frame 45",,0
 rubber_pump,effects,3,False,1.48,-29.5,1,1500,6,False,Enemies,Rubber surfer: three strokes with the air pump. He always leaks a bit.,"On frame 1 of Rubber_Pump, three strokes in 1.6 s",,0
