@@ -16,6 +16,19 @@ Where the time goes: [speed-numbers.md](speed-numbers.md). Ideas and who has the
 9. **The drawing thread has about 6 ms of real work left in `perf-all`,** so fewer draw orders are the next wall after the card. It also waits about 2 ms for the card's answer about what's hidden (`r.AllowOcclusionQueries`).
 10. **Chain reaction isn't worth making cheaper.** Six robot rounds in waves 24 and 25 (618 surfers, Chain reaction at level 3, 60 pictures a second): at most 8 explosions in one picture, together under 0.4 ms in the cloud. Spreading them over a few pictures gave no gain, 427 and 441 fps, so it was left out. Beaten surfers are gone after about 1.2 seconds, and at most 128 were there at once. An earlier test showed over 2,000 only because it sent new ones at once.
 
+## Findings of 26 December 2026
+11. **Not asking the card what's hidden makes the slow moments faster,** and is on since then. `r.AllowOcclusionQueries 0`, `r.InstanceCulling.OcclusionCull 1` and `r.GTSyncType 1` together: the card skips hidden groups by itself, and the drawing thread no longer waits about 3 ms in every picture for an answer. Measured in the real window, slowest 1%, before and after:
+
+| Scene | No limit | 144 Hz |
+|---|---:|---:|
+| 700 surfers | 116 → 121 | 114 → 130 |
+| 35 towers | 120 → 129 | 128 → 139 |
+| Redwater wave | 130 → 131 | 124 → 137 |
+| Dam wave | 111 → 123 | 128 → 136 |
+
+12. **One long picture is still unexplained.** In 12 short scenes without a limit, two had one of 74 and 30 ms with these settings, both while other programs kept the processor busy, and none without. A hunt for it over 108,000 pictures in the same heavy scenes found none over 20 ms. The likeliest reasons are a late worker that prepares the card's orders and a game thread that lost its core, not the settings themselves. `r.RHICmd.ParallelTranslate.Enable 0` is the first thing to try if it comes back.
+13. **High and Medium are slower than Ultra on that PC** (124 and 148 against 158 fps with 700 surfers), because turning the shadow quality down switches off the first look's cheaper shadows. Low has 167, Fast 198 to 227.
+
 ## Who does what
 | Topic | Who |
 |---|---|
