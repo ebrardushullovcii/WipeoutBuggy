@@ -35,9 +35,9 @@ def kip(s, d):      # wanted to fix the plughole himself
     s.tube([q(0, 0, .12), q(0, 0, .43)] if d else [q(0, 0, .14), q(0, 0, .30), q(0, 0, .425), q(0, 0, .445)], [.021] * 2 if d else [.018, .018, .020, .012], 'strap', (10, 5, 4)[max(0, d - 1)])
     if d == 0: rings(s, q, [(.30, .0195), (.302, .0215), (.335, .0215), (.337, .0195)], 'trim', 10)
     if d < 3:       # and it smells of lake, so: a clothes peg on the nose
-        w = frame(V((0, -.378, 1.458)), rot(-46)); m = 8 if d == 0 else 4
-        for g in (1, -1): s.tube([w(g * .054, .014, 0), w(g * .055, -.012, 0), w(g * .018, -.058, 0), w(g * .036, -.140, 0)], [(.012, .020), (.014, .022), (.013, .022), (.013, .020)], 'trim2', m, axis=X, k=.45)
-        if d == 0: s.tube([w(-.038, -.060, 0), w(.038, -.060, 0)], .013, 'metal', 8, axis=Z)
+        w = frame(V((0, -.384, 1.452)), rot(24)); m = 8 if d == 0 else 4      # short and pointing down, so both eyes stay free
+        for g in (1, -1): s.tube([w(g * .046, .016, 0), w(g * .046, -.012, 0), w(g * .014, -.040, 0), w(g * .025, -.086, 0)], [(.009, .015), (.011, .017), (.010, .017), (.010, .015)], 'trim2', m, axis=X, k=.45)
+        if d == 0: s.tube([w(-.029, -.042, 0), w(.029, -.042, 0)], .010, 'metal', 8, axis=Z)
 def coco(s, d):     # the standard lamp from somebody's living room
     q = frame(p(.02, .22, 1.52), rot(9, 11)); n = (22, 9, 6)[max(0, d - 1)]
     pr = [(-.012, .262), (-.010, .276), (.012, .272), (.09, .232), (.17, .196), (.232, .172), (.250, .172), (.252, .160), (.240, .150), (.240, 0)] if d == 0 else [(0, .276), (.245, .172), (.245, 0)]

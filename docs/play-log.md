@@ -2,7 +2,7 @@
 
 **Built by agents, 23 December 2026. Checked with a stand-in compiler, but not compiled in Unreal yet, and nobody has seen it run.**
 
-Both live only on the computer the game runs on, in `%LOCALAPPDATA%\WipeoutBuggy\Saved`. **Nothing is ever sent anywhere.**
+Both desktop configurations use `%LOCALAPPDATA%\WipeoutBuggy\Saved`. A new friends' zip uses `%LOCALAPPDATA%\WipeoutBuggyFriends\Saved`. To read that copy locally, pass its `Problems` folder to `problems.py --folder` and its `Runs` folder to `play_report.py --runs`. Both tools read game files directly and work without an engine log. See [the desktop checks](version-check.md#shipping-on-the-desktop) for the screenshot, saved moment and round link. **Nothing is ever sent anywhere.**
 
 ## F3: something is wrong, annoying or great
 
@@ -17,6 +17,14 @@ python problems.py done 2026-12-23_191405 "fixed in abc1234"
 ```
 
 **To go back to that moment,** pick it on the Problems page of the F1 menu. Agents can also photograph it without playing, see [moments.md](moments.md). A `.json` that somebody puts into the folder `Moments` shows up on the same page. A round started this way pays no garage points, and your own waiting round stays as it is.
+
+### Reopening a race
+
+Select a race report in F1 → Problems → Go back to a kept moment. The course loads and pauses so you can get ready. Choose Keep racing to drive on. A report from the results opens at the finish. This is practice. It cannot pay, set a best time, collect a wheel or open another map. Race again uses your own car. A course you haven't opened or a grid that differs from your race settings stays in practice. If a report no longer fits the course, its starting grid stays in practice too.
+
+The summary names the course, driver, health, maximum health, elapsed time, place, distance and style points. Each row in the driving history uses the race clock and actual car health. The history starts fresh for each race. A race zip leaves out the log from the last defense.
+
+The moment holds the grid, cars in motion, items, rival decisions, course progress, boxes, bridges, flattened corn and the boarding plane. It restores the state at the report. It does not replay the preceding inputs or guarantee the same outcome on the next physics step. The camera, effects and sound start on the receiving machine. Use the same game version and settings for a close comparison. The course and roster must be available. The command-line round photography tool is for defenses.
 
 ### The zip to send
 

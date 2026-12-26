@@ -25,8 +25,9 @@ if __name__ == '__main__':
             o = json.load(open(path, encoding='utf8'))
             if o.get('fixed') and not a.all: continue
             n += 1
-            where = f"{o['map']} wave {o['wave']}, {o['surfers']} surfers" if 'map' in o else o.get('level', '')
-            print(f"{os.path.basename(os.path.dirname(path))}  {o['kind']}: {o['words'] or '(no words)'}  [{where}, at {o.get('x', 0):.0f}, {o.get('y', 0):.0f}, version {o['version']}]" + (f"  FIXED: {o['fixed']}" if o.get('fixed') else ''))
+            where = o.get('race') or o.get('level', '')
+            if 'map' in o: where = f"{o['map']} wave {o.get('wave', '?')}, {o.get('surfers', '?')} surfers"
+            print(f"{os.path.basename(os.path.dirname(path))}  {o.get('kind', 'Problem')}: {o.get('words') or '(no words)'}  [{where}, at {o.get('x', 0):.0f}, {o.get('y', 0):.0f}, version {o.get('version', '?')}]" + (f"  FIXED: {o['fixed']}" if o.get('fixed') else ''))
         print(n, 'problems')
     elif not a.name: sys.exit('Which one?')
     else:

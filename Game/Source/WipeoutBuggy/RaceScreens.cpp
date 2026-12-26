@@ -504,7 +504,8 @@ void SRaceScreens::Result(const FPainter& P) const
 	// As tall as what's on it: a first win has more to say than an eighth place.
 	// Out of time with no rival at the finish either: then nobody "got there first".
 	const bool bNobody = !Me->bFinished && !Race->IsMissed() && !Race->GetRacers().ContainsByPredicate([](const FRacer& X) { return X.bFinished; });
-	const FString Words = Race->IsMissed() ? FString(TEXT("The plane left without you. Catch it next time.")) : bNobody ? FString(TEXT("Nobody got there in time, not even the Tank Chasers. Try again.")) : bWon ? Race->Course().Won : Race->Course().Lost;
+	const FString Words = Race->FromMoment() ? FString(TEXT("Practice from a report. Your garage and records are unchanged.")) : Race->IsMissed() ? FString(ARaceDirector::bMissedPays ? TEXT("Plane missed. Boost to the door before it shuts.") : TEXT("No points for a missed flight. Boost to the door before it shuts."))
+		: bWon ? Race->Course().Won : FString(bNobody ? TEXT("Time ran out. ") : TEXT("Finish first. ")) + SMenuScreens::RaceTip(Race->Course().OpensMap);
 	const float Rest = 150 + P.Faded(0.f).Wrapped(Words, { 0, 0 }, 756, EFont::Sign, 38, Cream, 1.15f) + 34 + 150 + 104 + FCalmScreen::DuckRoom + 92 + 40;
 	// A first win that also opens something has so many lines that they move closer together.
 	const int32 Lines = Race->GetResultLines().Num();
@@ -545,8 +546,8 @@ void SRaceScreens::Result(const FPainter& P) const
 	// Onward first, then once more, then the menus. The winner goes to the map they just opened. Later wins lead to the next race, if it's open.
 	const FName To = Race->Course().OpensMap;
 	const UProfile* Mine = UProfile::Get(C);
-	const bool bMap = bWon && Mine && Mine->CanUse("Map", To);
-	const FName Next = bWon && Mine && !Race->HasOpenedMap() ? SMenuScreens::NextRace(*Mine, To) : NAME_None;
+	const bool bMap = bWon && !Race->FromMoment() && Mine && Mine->CanUse("Map", To);
+	const FName Next = bWon && !Race->FromMoment() && Mine && !Race->HasOpenedMap() ? SMenuScreens::NextRace(*Mine, To) : NAME_None;
 	struct FButton { FName Id; FString Text; TFunction<void()> Act; };
 	TArray<FButton> Buttons;
 	if (!Next.IsNone()) Buttons.Add({ "Onward", TEXT("Next: ") + FRaceData::Get().Track(Next).Title, [C, Next] { C->GoRace(Next); } });

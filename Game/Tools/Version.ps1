@@ -14,7 +14,7 @@ function Write-Json($Data, [string]$File) { ConvertTo-Json $Data -Depth 8 | Set-
 function Read-Json([string]$File) { if (Test-Path $File) { try { Get-Content $File -Raw | ConvertFrom-Json } catch { $null } } }
 
 # Date, commit, configuration, and whether there were changes that aren't committed.
-function Set-Version([string]$Folder, [string]$Config = 'Development') {
+function Set-Version([string]$Folder, [string]$Config = 'Development', [switch]$DesktopShipping) {
   $hash = ''; $changed = $false
   try {
     $hash = "$(git -C $Game rev-parse --short HEAD)".Trim()
@@ -23,7 +23,7 @@ function Set-Version([string]$Folder, [string]$Config = 'Development') {
   $name = (Get-Date).ToString('yyyy-MM-dd_HHmmss', [Globalization.CultureInfo]::InvariantCulture)
   if ($hash) { $name += "_$hash" }
   if ($changed) { $name += '-changed' }
-  Write-Json ([ordered]@{ version = $name; commit = $hash; config = $Config; uncommitted_changes = $changed }) (Join-Path $Folder 'version.json')
+  Write-Json ([ordered]@{ version = $name; commit = $hash; config = $Config; separate_friends = $true; uncommitted_changes = $changed; desktop_shipping = [bool]$DesktopShipping }) (Join-Path $Folder 'version.json')
 }
 
 # Versions from before this script have no stamp. The date of the game file names them.
@@ -48,10 +48,10 @@ function Save-Version([string]$Folder, [switch]$WithProgram) {
     $from = Join-Path $inside "Saved\$part"
     if (Test-Path $from) { New-Item -ItemType Directory -Force (Join-Path $to $part) | Out-Null; Copy-Item (Join-Path $from '*') (Join-Path $to $part) -Recurse -Force }
   }
-  # Packaged Shipping builds write desktop crashes into %LOCALAPPDATA%\WipeoutBuggy\Saved\Crashes unless -NotInstalled is passed.
+  # Older Shipping builds wrote desktop crashes into %LOCALAPPDATA%\WipeoutBuggy\Saved\Crashes unless -NotInstalled is passed.
   $stampFile = Join-Path $Folder 'version.json'
   $stamp = Read-Json $stampFile
-  if ($stamp -and $stamp.config -eq 'Shipping' -and (Test-Path $stampFile)) {
+  if ($stamp -and $stamp.config -eq 'Shipping' -and $null -eq $stamp.desktop_shipping -and (Test-Path $stampFile)) {
     $userCrashes = Join-Path $env:LOCALAPPDATA 'WipeoutBuggy\Saved\Crashes'
     if (Test-Path $userCrashes) {
       $since = (Get-Item $stampFile).LastWriteTime
@@ -97,12 +97,14 @@ function Get-CrashWhy($Items) {
 }
 
 # Starts the packaged game in $Folder with a test and waits. The log goes to $Log, so the player's own logs stay as they are.
-function Invoke-Game([string]$Folder, [string[]]$Arguments, [string]$Log, [int]$Seconds = 240) {
+function Invoke-Game([string]$Folder, [string[]]$Arguments, [string]$Log, [int]$Seconds = 240, [switch]$Native) {
   if (Test-Path $Log) { Remove-Item $Log }
   $crashDir = Join-Path $Folder 'Windows\WipeoutBuggy\Saved\Crashes'
   $hadCrashes = @(if (Test-Path $crashDir) { Get-ChildItem $crashDir -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name })
   # -NotInstalled keeps Shipping test outputs and crashes inside $Folder instead of touching %LOCALAPPDATA%\WipeoutBuggy\Saved.
-  $always = @('-NotInstalled', '-RenderOffscreen', '-unattended', '-nosound', '-windowed', '-ResX=1280', '-ResY=720', "-abslog=$Log")
+  $always = @('-NotInstalled', '-RenderOffscreen', '-unattended', '-nosound', '-windowed', "-abslog=$Log")
+  if ($Native) { $always += '-ResX=1920', '-ResY=1080', '-ForceRes' }
+  else { $always += '-ResX=1280', '-ResY=720' }
   $job = Start-Tool (Join-Path $Folder 'Windows\WipeoutBuggy.exe') ($always + $Arguments) "check-$([IO.Path]::GetFileNameWithoutExtension($Log))"
   $done = $job.Process.WaitForExit($Seconds * 1000)
   if (-not $done) { Stop-Game $job.Process; $null = $job.Process.WaitForExit(20000) }
@@ -399,12 +401,22 @@ function Test-Version([string]$New, [string]$Old, [switch]$NoSpeed) {
     $title = if ($sheet) { 'ghost cars with a sheet' } else { 'ghost cars' }
     $parts += Invoke-Check $title $New $ghost "WeaponTests\$tag\numbers.txt" { param($r) Test-Ghosts (Join-Path $New "Windows\WipeoutBuggy\Saved\WeaponTests\$tag\numbers.txt") } $to $known
   }
+  $desktop = (Read-Json (Join-Path $New 'version.json')).desktop_shipping
+  $verified = $false
+  if ($desktop -and -not @($parts.Bad | Where-Object { $_ }).Count) {
+    Test-DesktopPair (Join-Path $Game 'PackagedDev') $New $to
+    $verified = $true
+  }
   $speed = $null
   # No need to measure a version that already failed.
   if (-not $NoSpeed -and -not @($parts.Bad | Where-Object { $_ }).Count) { $speed = Measure-Speed $Old $New $to; $parts += $speed }
   $bad = @($parts.Bad | Where-Object { $_ } | Select-Object -Unique); $notes = @($parts.Notes | Where-Object { $_ })
   $errors = @($parts.Errors | Where-Object { $_ } | Select-Object -Unique)
-  Write-Json ([ordered]@{ version = Get-Version $New; passed = -not $bad.Count; problems = $bad; notes = $notes; speed = @(if ($speed) { $speed.Lines }); speed_scenes = [bool]($speed -and $speed.HasScenes); errors = $errors; files = $to }) $verdict
+  if ($verified) {
+    $devCheck = Read-Json (Join-Path $Game 'PackagedDev\check.json')
+    $errors = @((@($errors) + @($devCheck.errors)) | Where-Object { $_ } | Select-Object -Unique)
+  }
+  Write-Json ([ordered]@{ version = Get-Version $New; passed = -not $bad.Count; desktop_verified = $verified; problems = $bad; notes = $notes; speed = @(if ($speed) { $speed.Lines }); speed_scenes = [bool]($speed -and $speed.HasScenes); errors = $errors; files = $to }) $verdict
   Save-Version $New
   if ($notes) { Write-Host 'Worth a look, but no reason to stop:'; $notes | ForEach-Object { Write-Host "  - $_" } }
   if ($null -eq $known -and $errors) { Write-Host "$($errors.Count) kinds of errors in the log. They become the list of known ones once this version is on the desktop." }
@@ -418,7 +430,11 @@ function Test-Version([string]$New, [string]$Old, [switch]$NoSpeed) {
 function Get-Problems([string]$New) {
   $check = Read-Json (Join-Path $New 'check.json')
   if (-not $check) { return 'It was never checked to the end.' }
-  if (-not $check.passed) { @($check.problems) }
+  if ($check.version -ne (Get-Version $New)) { return 'The result belongs to another version.' }
+  if (-not $check.passed) {
+    if (!$check.problems) { return 'Its check did not pass.' }
+    @($check.problems)
+  }
 }
 
 function Show-Problems([string]$New) {
@@ -439,4 +455,85 @@ function Add-KnownErrors([string]$Folder) {
   $list = Join-Path (Get-Kept) 'known-errors.txt'
   $all = @(if (Test-Path $list) { Get-Content $list }) + @($check.errors) | Where-Object { $_ } | Select-Object -Unique
   Set-Content $list @($all) -Encoding UTF8
+}
+
+# ---------------------------------------------------------------- paired desktop builds
+
+function Get-CleanRevision {
+  $rev = git -C $Game rev-parse HEAD
+  if ($LASTEXITCODE -or !$rev) { throw 'Cannot identify the source revision.' }
+  $dirty = git -C $Game status --porcelain --untracked-files=normal
+  if ($LASTEXITCODE -or $dirty) { throw 'A paired desktop build needs one clean commit.' }
+  $rev
+}
+
+function Copy-DisplaySettings([string]$Old, [string]$New) {
+  # Copy at the last possible moment, also for -NoSpeed and a delayed -Swap.
+  $ini = 'Windows\WipeoutBuggy\Saved\Config\Windows\GameUserSettings.ini'
+  $source = Join-Path $Old $ini
+  if (!(Test-Path -LiteralPath $source -PathType Leaf)) { return }
+  $dest = Join-Path $New $ini
+  New-Item -ItemType Directory -Force (Split-Path $dest) | Out-Null
+  Copy-Item -LiteralPath $source -Destination $dest -Force
+  if ((Get-FileHash -LiteralPath $source).Hash -ne (Get-FileHash -LiteralPath $dest).Hash) { throw 'The display settings did not copy intact.' }
+}
+
+function Keep-Development([string]$Folder, [string]$Dev) {
+  $stamp = Read-Json (Join-Path $Folder 'version.json')
+  if ($stamp.config -ne 'Development' -or $stamp.uncommitted_changes -or @(Get-Problems $Folder).Count) {
+    throw 'The Development package did not pass.'
+  }
+  if (Test-Path -LiteralPath $Dev) {
+    $prior = Read-Json (Join-Path $Dev 'version.json')
+    if ($prior.config -ne 'Development' -or $prior.for_friends -or
+        ((Get-Item -LiteralPath $Dev).Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+        (Resolve-Path -LiteralPath $Dev).Path -ne (Join-Path $Game 'PackagedDev')) { throw 'Unexpected folder in place of PackagedDev.' }
+    Save-Version $Dev -WithProgram
+    Remove-Item -LiteralPath $Dev -Recurse -Force
+  }
+  Rename-Item -LiteralPath $Folder -NewName 'PackagedDev'
+}
+
+function Save-ShippingSymbols([string]$Folder) {
+  $stamp = Read-Json (Join-Path $Folder 'version.json')
+  if ($stamp.config -ne 'Shipping' -or $stamp.version -notmatch '^\d{4}-\d\d-\d\d_\d{6}(_[0-9a-f]+)?(-changed)?$') { throw 'Invalid Shipping stamp.' }
+  $identity = python -B (Join-Path $PSScriptRoot 'check_package.py') --symbols $Folder
+  if ($LASTEXITCODE -or !$identity) { throw 'The matching Shipping symbols are required.' }
+  # Outside the rolling crash history. A first crash can be reported long after the build was replaced.
+  $to = Join-Path (Get-Kept) "Symbols\$($stamp.version)"
+  New-Item -ItemType Directory -Force $to | Out-Null
+  foreach ($part in 'version.json', 'Windows\WipeoutBuggy\Binaries\Win64\WipeoutBuggy-Win64-Shipping.exe', 'Windows\WipeoutBuggy\Binaries\Win64\WipeoutBuggy-Win64-Shipping.pdb') {
+    $source = Join-Path $Folder $part
+    $dest = Join-Path $to (Split-Path $source -Leaf)
+    if (!(Test-Path -LiteralPath $dest)) { Copy-Item -LiteralPath $source -Destination $dest }
+    if ((Get-FileHash -LiteralPath $source).Hash -ne (Get-FileHash -LiteralPath $dest).Hash) { throw "Different files have the same version. Check $to." }
+  }
+  Write-Host "Saved matching Shipping symbols $identity in $to"
+}
+
+function Test-DesktopPair([string]$Dev, [string]$Ship, [string]$To) {
+  $proof = Join-Path $To ('Desktop-' + [guid]::NewGuid().ToString('N'))
+  # Never reuse the desktop's ini or previous test results. Speed tests skip the in-game settings menu.
+  foreach ($config in 'Development', 'Shipping') {
+    $folder = if ($config -eq 'Development') { $Dev } else { $Ship }
+    $user = Join-Path $proof $config
+    $ini = Join-Path $user 'Saved\Config\Windows\GameUserSettings.ini'
+    New-Item -ItemType Directory -Force (Split-Path $ini) | Out-Null
+    $lines = @('[/Script/Engine.GameUserSettings]', 'Version=5', 'bUseVSync=False', 'FrameRateLimit=0.0', '[ScalabilityGroups]', 'sg.ResolutionQuality=100')
+    foreach ($group in 'ViewDistance','AntiAliasing','Shadow','GlobalIllumination','Reflection','PostProcess','Texture','Effects','Foliage','Shading') {
+      $lines += "sg.$($group)Quality=3"
+    }
+    Set-Content -LiteralPath $ini -Encoding Ascii -Value $lines
+    $options = @("-UserDir=$user", '-SpeedTest=crowd_700+towers_35', '-SpeedTag=desktop', '-Seed=1', '-SpeedWarmup=5', '-SpeedSeconds=4',
+      '-novsync', '-ExecCmds=t.MaxFPS 0,r.VSync 0,sg.ResolutionQuality 100,r.ScreenPercentage 100')
+    $run = Invoke-Game $folder $options (Join-Path $proof "$config.log") 360 -Native
+    if ($run.Crashed -or $run.TimedOut -or $run.Code -or $run.WrongPaint) { throw "$config picture check failed. $($run.Why) See $proof." }
+  }
+  $keys = Join-Path $proof 'Keys'
+  New-Item -ItemType Directory -Force "$keys\Saved" | Out-Null
+  $options = @("-UserDir=$keys", '-MenuTest=kept', '-MenuTag=desktop', '-PlayLog', '-DesktopCheck', "-MenuResult=$keys\Saved\keys.json")
+  $run = Invoke-Game $Ship $options (Join-Path $proof 'Keys.log') 360 -Native
+  if ($run.Crashed -or $run.TimedOut -or $run.Code) { throw "Shipping F1/F2/F3 check failed. $($run.Why) See $proof." }
+  python -B (Join-Path $PSScriptRoot 'check_package.py') --desktop $Dev $Ship $proof
+  if ($LASTEXITCODE) { throw "Desktop check failed. See $proof." }
 }

@@ -7,10 +7,13 @@
 In `Game\Tools`, after the Shipping build has passed its check:
 
 ```
-.\Build.ps1 -Package -Shipping
-python make_zip.py                        Game\Packaged becomes Game\ForFriends\Wipeout Buggy <date>.zip
-python make_zip.py --build ..\PackagedNew   the version that still waits
+.\Build.ps1 -Package -Shipping -NoSwap
+python make_zip.py --build ..\PackagedNew
 ```
+
+A checked [desktop Shipping build](version-check.md#shipping-on-the-desktop) also works. Use `python make_zip.py` when it is already in `Game\Packaged`.
+
+**Separate saves.** New friends' zips have a marker beside the inner executable as well as `for_friends` in the version stamp. Keep both. The game chooses `%LOCALAPPDATA%\WipeoutBuggyFriends\Saved` for the engine, profile, F1 file, records, round logs and reports, including with `-F1`. The desktop profile stays in `%LOCALAPPDATA%\WipeoutBuggy\Saved`. An old zip predating this separation could share the owner's files. Avoid running it on the same account. The packer refuses a build without the separation stamp even with `--anyway`. It never tries to infer which older saves were a friend's or copy them.
 
 The same build always gives the same zip, byte for byte. It changes nothing in the build and sends nothing. `python test_make_zip.py` tests it with a pretend build.
 
@@ -50,7 +53,7 @@ None of this has to be done before friends play (the lead agent's choice, 25 Dec
 
 ## What the PC checks
 
-**A test with a Shipping build needs its own folder twice:** `-UserDir=<test folder>` and `-ProfileDir=<another one>`. A Shipping build keeps settings, logs, reports and crashes in the same place as the save, `%LOCALAPPDATA%\WipeoutBuggy\Saved`, and `-ProfileDir=` only moves the save. Without `-UserDir=` the test writes into the player's real folder. Zips go where `-ReportTo=` says, instead of the desktop.
+For a manual test use `-UserDir=<empty engine folder>` and `-ProfileDir=<empty profile folder>` together. The F1 file follows the profile unless you give a separate `-TuneFile=`. Send test zips to `-ReportTo=<empty folder>`.
 
 1. Compile it with Visual Studio. `ProblemZip.cpp` includes `ShlObj.h` for the desktop's real place.
 2. Make the real zip, unpack it somewhere else and start the game from there.

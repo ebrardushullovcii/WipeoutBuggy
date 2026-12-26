@@ -472,6 +472,13 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 	for (const FCount& C : AllCounts) News->SetNumberField(C.Field, R.News.*C.Where);
 	for (const FSum& S : AllSums) Put(News, S.Field, R.News.*S.Where);
 	News->SetStringField(TEXT("bestTrick"), R.News.BestTrick);
+	if (R.News.VisitedChestSites.Num())
+	{
+		FList Visited;
+		for (int32 i = 0; i < R.Chests->AllPlaces().Num(); ++i)
+			if (R.News.VisitedChestSites.Contains(i)) Visited.Add(MakeShared<FJsonValueNumber>(i));
+		News->SetArrayField(TEXT("visitedChestSites"), Visited);
+	}
 	PutSums<FString>(News, TEXT("tankBy"), R.News.TankBy, [](const FString& N) { return N; });
 	PutSums<FString>(News, TEXT("carBy"), R.News.CarBy, [](const FString& N) { return N; });
 	PutSums<FString>(News, TEXT("towerBy"), R.News.TowerBy, [](const FString& N) { return N; });
@@ -684,6 +691,16 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 	for (const FCount& C : AllCounts) R.News.*C.Where = Whole(News, C.Field);
 	for (const FSum& X : AllSums) R.News.*X.Where = (float)Num(News, X.Field, 0.0, 1e9);
 	R.News.BestTrick = Text(News, TEXT("bestTrick"));
+	const FList* Visited = nullptr;
+	if (News && News->TryGetArrayField(TEXT("visitedChestSites"), Visited))
+	{
+		for (const auto& Entry : *Visited)
+		{
+			double Site = 0;
+			if (Entry && Entry->TryGetNumber(Site) && Site >= 0 && Site < R.Chests->AllPlaces().Num() && Site == int32(Site))
+				R.News.VisitedChestSites.Add(int32(Site));
+		}
+	}
 	EachSum(News, TEXT("tankBy"), [&R](const FString& N, float V) { R.News.TankBy.Add(N, V); });
 	EachSum(News, TEXT("carBy"), [&R](const FString& N, float V) { R.News.CarBy.Add(N, V); });
 	EachSum(News, TEXT("towerBy"), [&R](const FString& N, float V) { R.News.TowerBy.Add(N, V); });

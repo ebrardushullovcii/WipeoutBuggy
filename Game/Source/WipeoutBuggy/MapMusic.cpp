@@ -10,21 +10,38 @@ namespace
 		{ "music_redwater_1_groove", "music_redwater_2_drive", "music_redwater_3_tune", "music_redwater_4_wild", "music_redwater_5_boss" },
 		{ "music_redwater_b_1_groove", "music_redwater_b_2_drive", "music_redwater_b_3_tune", "music_redwater_b_4_wild", "music_redwater_b_5_boss" },
 		{ "music_dam_1_groove", "music_dam_2_drive", "music_dam_3_tune", "music_dam_4_wild", "music_dam_5_boss" },
-		{ "music_dam_b_1_groove", "music_dam_b_2_drive", "music_dam_b_3_tune", "music_dam_b_4_wild", "music_dam_b_5_boss" } };
+		{ "music_dam_b_1_groove", "music_dam_b_2_drive", "music_dam_b_3_tune", "music_dam_b_4_wild", "music_dam_b_5_boss" },
+		{ "music_ship_1_groove", "music_ship_2_drive", "music_ship_3_tune", "music_ship_4_wild", "music_ship_5_boss" },
+		{ "music_ship_b_1_groove", "music_ship_b_2_drive", "music_ship_b_3_tune", "music_ship_b_4_wild", "music_ship_b_5_boss" },
+		{ "music_corn_1_groove", "music_corn_2_drive", "music_corn_3_tune", "music_corn_4_wild", "music_corn_5_boss" },
+		{ "music_corn_b_1_groove", "music_corn_b_2_drive", "music_corn_b_3_tune", "music_corn_b_4_wild", "music_corn_b_5_boss" },
+		{ "music_airport_1_groove", "music_airport_2_drive", "music_airport_3_tune", "music_airport_4_wild", "music_airport_5_boss" },
+		{ "music_airport_b_1_groove", "music_airport_b_2_drive", "music_airport_b_3_tune", "music_airport_b_4_wild", "music_airport_b_5_boss" },
+		{ "music_ski_1_groove", "music_ski_2_drive", "music_ski_3_tune", "music_ski_4_wild", "music_ski_5_boss" },
+		{ "music_ski_b_1_groove", "music_ski_b_2_drive", "music_ski_b_3_tune", "music_ski_b_4_wild", "music_ski_b_5_boss" },
+		{ "music_moon_1_groove", "music_moon_2_drive", "music_moon_3_tune", "music_moon_4_wild", "music_moon_5_boss" },
+		{ "music_moon_b_1_groove", "music_moon_b_2_drive", "music_moon_b_3_tune", "music_moon_b_4_wild", "music_moon_b_5_boss" } };
 
 	/** First is the first piece, Second the one for every other wave. Races have their own music and only use the background. */
 	struct FPlace { FName Map; int32 First, Second; FName Around; };
 	const FPlace Places[] = {
 		{ "Coast", 0, 1, "beach_loop" }, { "Redwater", 2, 3, "redwater_loop" }, { "Dam", 4, 5, "dam_loop" },
-		// The new maps have no music of their own yet and borrow the pieces that fit them best.
+		{ "Ship", 6, 7, "beach_loop" }, { "Corn", 8, 9, "place_corn_loop" }, { "Airport", 10, 11, "place_airport_loop" }, { "Ski", 12, 13, "place_ski_loop" }, { "Moon", 14, 15, "place_moon_loop" },
+		{ "SaltRush", 0, 1, "beach_loop" }, { "PipeDream", 2, 3, "redwater_loop" }, { "DownTheDrain", 4, 5, "dam_loop" }, { "AbandonShip", 1, 0, "beach_loop" },
+		{ "ShortCut", 3, 2, "place_corn_loop" }, { "FinalBoardingCall", 0, 1, "place_airport_loop" }, { "BlackRun", 5, 4, "place_ski_loop" } };
+	/** Before the newer maps had their own music they borrowed the pieces that fit them best. F1 brings those back, in the order of FMapMusic::bBorrow. */
+	const FPlace Before[FMapMusic::NewerMaps] = {
 		{ "Ship", 1, 0, "beach_loop" },
 		{ "Corn", 3, 2, "place_corn_loop" }, // coconut hooves and a jaw harp
 		{ "Airport", 0, 1, "place_airport_loop" },
 		{ "Ski", 5, 4, "place_ski_loop" }, // a polka
-		{ "Moon", 1, 4, "place_moon_loop" }, // a vibraphone looking out to sea
-		{ "SaltRush", 0, 1, "beach_loop" }, { "PipeDream", 2, 3, "redwater_loop" }, { "DownTheDrain", 4, 5, "dam_loop" }, { "AbandonShip", 1, 0, "beach_loop" },
-		{ "ShortCut", 3, 2, "place_corn_loop" }, { "FinalBoardingCall", 0, 1, "place_airport_loop" }, { "BlackRun", 5, 4, "place_ski_loop" } };
-	const FPlace& PlaceOf(FName Map) { for (const FPlace& P : Places) if (P.Map == Map) return P; return Places[0]; }
+		{ "Moon", 1, 4, "place_moon_loop" } }; // a vibraphone looking out to sea
+	const FPlace& PlaceOf(FName Map)
+	{
+		for (int32 i = 0; i < FMapMusic::NewerMaps; ++i) if (Before[i].Map == Map && (FMapMusic::bBorrowAll || FMapMusic::bBorrow[i])) return Before[i];
+		for (const FPlace& P : Places) if (P.Map == Map) return P;
+		return Places[0];
+	}
 }
 
 int32 FMapMusic::PieceFor(FName Map, int32 Wave, bool bLast)
@@ -32,6 +49,12 @@ int32 FMapMusic::PieceFor(FName Map, int32 Wave, bool bLast)
 	if (OnlyPiece > 0) return FMath::Min(OnlyPiece, Pieces) - 1;
 	const FPlace& P = PlaceOf(Map);
 	return bSecondPiece && !bLast && Wave > 0 && Wave % 2 == 0 ? P.Second : P.First;
+}
+
+int32 FMapMusic::Instead(FName Map, int32 Piece)
+{
+	for (const FPlace& B : Before) if (B.Map == Map) for (const FPlace& P : Places) if (P.Map == Map) return Piece == P.First ? B.First : Piece == P.Second ? B.Second : 0;
+	return 0;
 }
 
 FName FMapMusic::Layer(int32 Piece, int32 Which) { return Music[FMath::Clamp(Piece, 0, Pieces - 1)][FMath::Clamp(Which, 0, Layers - 1)]; }
@@ -56,9 +79,16 @@ namespace
 {
 	static FTunePageMaker Lines(TEXT("Sound"), 51, [](FTunePage& P, UTunePanel&)
 	{
-		P.Choice(TEXT("Battle music"), "MapMusic", [] { return TArray<FString>{ TEXT("This map's own"), TEXT("The coast"), TEXT("The coast, second piece"), TEXT("Redwater"), TEXT("Redwater, second piece"), TEXT("The dam"), TEXT("The dam, second piece") }; },
+		P.Choice(TEXT("Battle music"), "MapMusic", [] { return TArray<FString>{ TEXT("This map's own"), TEXT("The coast"), TEXT("The coast, second piece"), TEXT("Redwater"), TEXT("Redwater, second piece"), TEXT("The dam"), TEXT("The dam, second piece"),
+			TEXT("The ship"), TEXT("The ship, second piece"), TEXT("Corn field"), TEXT("Corn field, second piece"), TEXT("Airport"), TEXT("Airport, second piece"), TEXT("Ski valley"), TEXT("Ski valley, second piece"), TEXT("Moon"), TEXT("Moon, second piece") }; },
 			[] { return FMapMusic::OnlyPiece; }, [](int32 I) { FMapMusic::OnlyPiece = I; }).Starts(0);
 		P.Switch(TEXT("Another piece of music in every second wave"), "MapMusicSecond", [] { return FMapMusic::bSecondPiece; }, [](bool b) { FMapMusic::bSecondPiece = b; }).Starts(1);
+		P.Switch(TEXT("Newer maps: all play the music they borrowed before"), "MapMusicBorrowAll", [] { return FMapMusic::bBorrowAll; }, [](bool b) { FMapMusic::bBorrowAll = b; }).Starts(0);
+		P.Switch(TEXT("The ship: borrowed music"), "MapMusicBorrowShip", [] { return FMapMusic::bBorrow[0]; }, [](bool b) { FMapMusic::bBorrow[0] = b; }).Starts(0);
+		P.Switch(TEXT("Corn field: borrowed music"), "MapMusicBorrowCorn", [] { return FMapMusic::bBorrow[1]; }, [](bool b) { FMapMusic::bBorrow[1] = b; }).Starts(0);
+		P.Switch(TEXT("Airport: borrowed music"), "MapMusicBorrowAirport", [] { return FMapMusic::bBorrow[2]; }, [](bool b) { FMapMusic::bBorrow[2] = b; }).Starts(0);
+		P.Switch(TEXT("Ski valley: borrowed music"), "MapMusicBorrowSki", [] { return FMapMusic::bBorrow[3]; }, [](bool b) { FMapMusic::bBorrow[3] = b; }).Starts(0);
+		P.Switch(TEXT("Moon: borrowed music"), "MapMusicBorrowMoon", [] { return FMapMusic::bBorrow[4]; }, [](bool b) { FMapMusic::bBorrow[4] = b; }).Starts(0);
 		P.Choice(TEXT("Background"), "MapSurroundings", [] { return TArray<FString>{ TEXT("This place's own"), TEXT("Beach"), TEXT("Desert wind"), TEXT("Cold lake"), TEXT("Corn field"), TEXT("Airport"), TEXT("Mountains"), TEXT("Moon") }; },
 			[] { return FMapMusic::OnlySurroundings; }, [](int32 I) { FMapMusic::OnlySurroundings = I; }).Starts(0);
 		P.Number(TEXT("Background: how loud"), TEXT("%"), "MapSurroundingsVolume", 10, 0, 400, 0, [] { return FMapMusic::Volume * 100.0; }, [](double V) { FMapMusic::Volume = V / 100.0; }).Starts(100);

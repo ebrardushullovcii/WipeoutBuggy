@@ -97,7 +97,7 @@ void FChallenges::Watch(ARoundGame& Round, UProfile& Me, float Dt)
 		Serial = Round.Serial;
 		Dips = 0;
 		Wave = Drops = Knights = Landings = Beat = Rammed = 0; bIdle = bFighting = bOver = bWet = false; Dry = 0.f; SinceLanding = 100.f;
-		Places.Reset(); Notes.Reset();
+		Notes.Reset();
 		if (Round.DriverName() == "Kevin") Say("Kevin", TEXT("Today: ") + FGameData::Get().Table("drivers").Get(Round.ActingDriver()).Text("What"));
 	}
 	// Writing the file takes a moment, so that happens when nothing moves, or once a drift between two waves is over.
@@ -149,7 +149,7 @@ void FChallenges::Watch(ARoundGame& Round, UProfile& Me, float Dt)
 	{
 		const bool bSay = N.DropsTaken / 100 > Drops / 100;
 		Drops = N.DropsTaken;
-		Count(Me, "CaptainCrumbs", Drops, bSay ? FString::Printf(TEXT("%d of %d snacks"), Drops / 100 * 100, FMath::RoundToInt(Need("CaptainCrumbs"))) : FString());
+		Count(Me, "CaptainCrumbs", Drops, bSay ? FString::Printf(TEXT("%d of %d XP drops"), Drops / 100 * 100, FMath::RoundToInt(Need("CaptainCrumbs"))) : FString());
 	}
 	if (N.KnightsBeaten != Knights)
 	{
@@ -192,9 +192,9 @@ void FChallenges::Watch(ARoundGame& Round, UProfile& Me, float Dt)
 	// Lou: the places where chests land are the hidden ones.
 	if (const ALootField* Loot = Round.Loot())
 		for (int32 i = 0; i < Loot->AllPlaces().Num(); ++i)
-			if (!Places.Contains(i) && FVector::DistSquared(Loot->AllPlaces()[i].GetLocation(), Car->GetActorLocation()) < FMath::Square(900.))
+			if (!Round.News.VisitedChestSites.Contains(i) && FVector::DistSquared(Loot->AllPlaces()[i].GetLocation(), Car->GetActorLocation()) < FMath::Square(900.))
 			{
-				Places.Add(i);
-				Count(Me, "LuckyLou", Places.Num(), FString::Printf(TEXT("Lost at a hidden place: %d of %d"), Places.Num(), FMath::RoundToInt(Need("LuckyLou"))));
+				Round.News.VisitedChestSites.Add(i);
+				Count(Me, "LuckyLou", Round.News.VisitedChestSites.Num(), FString::Printf(TEXT("Chest sites visited: %d of %d"), Round.News.VisitedChestSites.Num(), FMath::RoundToInt(Need("LuckyLou"))));
 			}
 }
