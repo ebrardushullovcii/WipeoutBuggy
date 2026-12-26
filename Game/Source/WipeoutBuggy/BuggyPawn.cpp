@@ -40,6 +40,7 @@
 #include "NewCarLooks.h"
 #include "PuffField.h"
 #include "Sea.h"
+#include "ShutIn.h"
 #include "SnowLook.h"
 #include "TankGuards.h"
 #include "TunePanel.h"
@@ -657,7 +658,9 @@ void ABuggyPawn::WatchForTrouble(float Dt)
 	const FVector Up = GetActorUpVector();
 
 	SafeTimer -= Dt;
-	if (SafeTimer <= 0.f && State.GroundedWheels == 4 && State.GroundNormal.Z > 0.88f && Up.Z > 0.85f && Speed > 300.f && State.WaterDepth < 5.f && !State.bDrifting)
+	// Not where no car can drive out, see ShutIn.h: a good spot in there would put the car straight back.
+	if (SafeTimer <= 0.f && State.GroundedWheels == 4 && State.GroundNormal.Z > 0.88f && Up.Z > 0.85f && Speed > 300.f && State.WaterDepth < 5.f && !State.bDrifting
+		&& !ShutIn::At(GetWorld(), At))
 	{
 		SafeTimer = 0.45f;
 		Safe.Add({ At, GetActorForwardVector(), (float)GetWorld()->GetTimeSeconds() });

@@ -113,6 +113,37 @@ float ATankGuards::PastSign(const FHitResult& Hit, const FVector& From, const FV
 	return -1.f;
 }
 
+namespace TankGuards
+{
+	/** The same as ATankGuards::Behind, in metres from the tank's middle and foot. */
+	static bool BehindAt(const FVector& At)
+	{
+		const double X = FMath::Abs(At.X), Y = FMath::Abs(At.Y);
+		if (At.Z < Bottom || At.Z > Faces[0].Top) return false;
+		// The lane through the middle is open, and so is everything beyond the tank's two ends.
+		const FFace& Entrance = Faces[1];
+		const double Lane = Y <= Entrance.A.Y ? Entrance.A.X : FMath::Lerp(Entrance.A.X, Entrance.B.X, FMath::Min((Y - Entrance.A.Y) / (Entrance.B.Y - Entrance.A.Y), 1.));
+		if (X <= Lane) return false;
+		// The outside walls, from the tank's end to its middle: the first one that reaches this far along the tank says how far out the closed space goes.
+		for (int32 i = 2; i < UE_ARRAY_COUNT(Faces); ++i)
+		{
+			const FFace& F = Faces[i];
+			const double From = FMath::Min(F.A.Y, F.B.Y), To = FMath::Max(F.A.Y, F.B.Y);
+			if (Y > To || (Y < From && From > 0.)) continue;
+			return X < (F.A.Y == F.B.Y ? FMath::Max(F.A.X, F.B.X) : FMath::Lerp(F.A.X, F.B.X, FMath::Clamp((Y - F.A.Y) / (F.B.Y - F.A.Y), 0., 1.)));
+		}
+		return false;
+	}
+}
+
+bool ATankGuards::Behind(const UWorld* World, const FVector& Where)
+{
+	if (!bOn || !World) return false;
+	for (TActorIterator<ATankGuards> It(World); It; ++It)
+		if (TankGuards::BehindAt((Where - It->GetActorLocation()) / 100.)) return true;
+	return false;
+}
+
 void ATankGuards::Refresh(UWorld* World)
 {
 	if (World) for (TActorIterator<ATankGuards> It(World); It; ++It) It->Apply();
