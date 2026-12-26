@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-1246 effects in 4075 files and 91 music files, made with code in `source`, without samples, libraries or existing melodies. **The exception is the new songs,** `music_…_new_…`: they come from Google's Flow Music, see [New songs](#new-songs).
+1246 effects in 4075 files and 96 music files, made with code in `source`, without samples, libraries or existing melodies. **The exception is the new songs,** `music_…_new_…`: they come from Google's Flow Music, see [New songs](#new-songs).
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -148,13 +148,15 @@ The WAVs of these ten pieces aren't in Git, because they'd make it 0.7 GB bigger
 
 ## New songs
 
-Since 26 December 2026 the battle music comes from Google's Flow Music where it wins. A new song and the map's own piece are heard blind, without knowing which is which, and the better one goes into the game. The first winner is the ship's calypso, `music_ship_new_…`. It plays instead of `music_ship_…`, and `music_ship_b_…` still plays in every second wave.
+Since 26 December 2026 the battle music comes from Google's Flow Music where it wins. A new song and the map's own piece are heard blind, without knowing which is which, and the better one goes into the game. So far that's both of the ship's songs: the calypso `music_ship_new_…` plays instead of `music_ship_…`, and the mambo `music_ship_b_new_…` instead of `music_ship_b_…`. The mambo keeps the boss layer made with code, and it follows the same chords.
 
-- **To get the files:** they aren't in Git, like the ones above. `ship-new-layers.zip` is in the draft release `workshop-files`. In `source`, run `python bring_song.py ship-new-layers.zip`. It checks them against `music/new-songs.sha256` and puts them into `music` under their new names. Without them the map plays its earlier piece.
+These songs were generated, so never say in the game, its credits or its docs that somebody composed or played them. What Google's terms say is in [sound-and-music.md](../../docs/research/sound-and-music.md).
+
+- **To get the files:** they aren't in Git, like the ones above. `ship-new-layers-2.zip` and `ship-b-new-layers.zip` are in the draft release `workshop-files`. In `source`, run `python bring_song.py` with the paths of both. It checks them against `music/new-songs.sha256` and puts them into `music` under their new names. Without them the map plays its earlier piece.
 - **To go back:** F1 → Sound, "The ship's music".
 - **To add a song:** its files need the names, length, tempo and format of the piece they replace. Run `bring_song.py --add` with the zip, then follow the comment at `Songs` in `MapMusic.cpp`, and add the rows to `music_table.py` and `sounds.csv`.
-- **Leave the levels alone.** Layers 1 and 2 of the ship's song share the same drums, so they only sound right together as they are. All five come to -17.3 LUFS, with the highest peak at -0.9 dB.
-- **The notes:** 160 beats a minute, G major with an F natural instead of F sharp in the bass, in 12 of 48 bars, and a B flat in two. The tuba, the disco ball, the loud speakers and the ice cream truck never play an F sharp. The conga line, the flamingo ballet, the synchronised sharks, the leader's march and the can-can have a few short ones, so now and then one rubs for a moment. `music_build` has F sharps too, but it only plays between waves and while you build.
+- **Leave the levels alone.** Layers 1 and 2 of a song share the same drums, so they only sound right together as they are. All five layers come to -16.6 LUFS for the calypso and -17.2 for the mambo. The highest peaks are -0.9 and -0.3 dB.
+- **The notes:** the mambo is in E minor like the piece before it. The calypso is in G major with an F natural instead of F sharp in the bass, in 12 of 48 bars, and a B flat in two. Against that, the tuba, the disco ball, the loud speakers and the ice cream truck never play an F sharp. The conga line, the flamingo ballet, the synchronised sharks, the leader's march and the can-can have a few short ones, so now and then one rubs for a moment. `music_build` has F sharps too, but it only plays between waves and while you build.
 
 ## Engines
 
@@ -2029,7 +2031,12 @@ The speeds and distances are proposals.
 | `music_ship_new_2_drive` | The cruise ship's new song, layer 2: more of the same drums. Layers 1 and 2 share them. | yes | 72.0 s | -28.5 | 160, G major, with an F natural | Like music_battle_2_drive |
 | `music_ship_new_3_tune` | The cruise ship's new song, layer 3: the tune. | yes | 72.0 s | -24.3 | 160, G major, with an F natural | Like music_battle_3_tune |
 | `music_ship_new_4_wild` | The cruise ship's new song, layer 4: for the wildest part. | yes | 72.0 s | -27.2 | 160, G major, with an F natural | Like music_battle_4_wild |
-| `music_ship_new_5_boss` | The cruise ship's new song, extra layer while a boss is there: funny low brass. | yes | 72.0 s | -24.3 | 160, G major, with an F natural | Like music_battle_5_boss |
+| `music_ship_new_5_boss` | The cruise ship's new song, extra layer while a boss is there: a part of its own, with more danger. | yes | 72.0 s | -22.9 | 160, G major, with an F natural | Like music_battle_5_boss |
+| `music_ship_b_new_1_groove` | The cruise ship's second new song, layer 1: a mambo with bass and drums. | yes | 72.0 s | -25.0 | 160, E minor | Made with Google's Flow Music. Plays instead of music_ship_b_1_groove. Leave the levels of all five as they are |
+| `music_ship_b_new_2_drive` | The cruise ship's second new song, layer 2: more of the same drums. Layers 1 and 2 share them. | yes | 72.0 s | -27.1 | 160, E minor | Like music_battle_2_drive |
+| `music_ship_b_new_3_tune` | The cruise ship's second new song, layer 3: the tune. | yes | 72.0 s | -25.3 | 160, E minor | Like music_battle_3_tune |
+| `music_ship_b_new_4_wild` | The cruise ship's second new song, layer 4: for the wildest part. | yes | 72.0 s | -27.3 | 160, E minor | Like music_battle_4_wild |
+| `music_ship_b_new_5_boss` | The cruise ship's second new song, extra layer while a boss is there. It's the same file as music_ship_b_5_boss, made with code. | yes | 72.0 s | -24.0 | 160, E minor | Like music_battle_5_boss |
 | `music_corn_1_groove` | The corn field, layer 1: a banjo, a jug, a washboard, and a cow who answers in the breaks. | yes | 72.0 s | -25.0 | 160, G major | Same rules as music_battle_1_groove, only on this map |
 | `music_corn_2_drive` | The corn field, layer 2: brushes like a late train, claps, a fiddle on the offbeat. | yes | 72.0 s | -23.0 | 160, G major | Like music_battle_2_drive |
 | `music_corn_3_tune` | The corn field, layer 3: the tune on a fiddle, with the banjo below and a harmonica in the chorus. | yes | 72.0 s | -23.5 | 160, G major | Like music_battle_3_tune |

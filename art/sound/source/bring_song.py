@@ -1,7 +1,7 @@
 """Brings the songs made with Google's Flow Music into art/sound/music, under names of their own, so the map's earlier piece stays.
 
-  python bring_song.py ship-new-layers.zip     music_ship_1_groove.wav in the zip becomes music/music_ship_new_1_groove.wav
-  python bring_song.py --add ship-new-layers.zip     the same for a song that music/new-songs.sha256 doesn't know yet, and adds it there
+  python bring_song.py ship-new-layers-2.zip     music_ship_1_groove.wav in the zip becomes music/music_ship_new_1_groove.wav
+  python bring_song.py --add ship-new-layers-2.zip     the same for a song that music/new-songs.sha256 doesn't know yet, and adds it there
 
 It changes no sound. It only refuses files that wouldn't fit: the five layers have to be 72 seconds long, 48 kHz, 16 bit and stereo,
 and be the ones that new-songs.sha256 names. Needs nothing but Python."""

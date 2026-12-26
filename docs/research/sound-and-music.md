@@ -242,7 +242,11 @@ If four or five of five name a sound right, keep it. Three means revise it, fewe
 **Changed on 26 December 2026:** the owner wants new songs from Google's Flow Music, see [decisions.md](../decisions.md). What we found that day:
 
 - Google lists commercial use rights for Flow Music, without saying more.
-- Not checked: what the full terms say about games. Read them before the game is sold.
+- Google doesn't claim ownership of what you create.
+- No sentence in the terms forbids using the songs in a game that's sold, and none allows it in so many words.
+- Nobody promises that a song is unique, or that you can stop others from using it.
+- From 5 January 2027 a new rule forbids "misrepresenting the provenance of generated content". So the game and its docs never say that these songs were composed or played by people.
+- Read the terms again before the game is sold.
 - This repo is public, so the songs' WAVs stay out of it.
 
 Our own synthesis avoids these rules, and it already gives us music in layers that fit together.

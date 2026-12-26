@@ -17,7 +17,7 @@ The owner picked all three on a card. It's an exception to "No new content" furt
 - **The ship, the corn field, the airport, the ski valley and the moon get animals,** just to look at, like the vultures and beavers on the first maps.
 - **Three hats for the water tank to win on each of them,** like the nine on the first three maps.
 - **Their own battle music** instead of borrowed pieces. Written on 26 December, two pieces for each map. Their 50 WAVs aren't in Git, to keep the repo small, see [art/sound](../art/sound/README.md#the-five-newer-maps). The styles are the agents' choice, and nobody has listened to them in the game yet. F1 → Sound brings the borrowed pieces back, for all five maps or for one.
-- **New songs come from Google's Flow Music** (26 December, evening). Each new song has to beat the map's piece in a blind test, or the piece stays. The ship's first song won, see [art/sound](../art/sound/README.md#new-songs). F1 → Sound brings the piece before it back.
+- **New songs come from Google's Flow Music** (26 December, evening). Each new song has to beat the map's piece in a blind test, or the piece stays. Both of the ship's songs won, see [art/sound](../art/sound/README.md#new-songs). F1 → Sound brings the pieces before them back.
 - **What's planned and still missing goes in as well, as soon as possible** (the owner, 13:24 UTC, before playing the next version). On these maps that's real models for the big events that are still plain shapes, new clothes for the bosses who come back halfway, the surfers' own clothes for each map, and what [map-tricks.md](map-tricks.md#not-built-yet) lists as not built yet.
 
 ### Ramming in races · 26 December 2026
