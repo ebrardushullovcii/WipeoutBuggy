@@ -819,6 +819,7 @@ TSharedRef<FJsonObject> FRoundSave::Snap(const ARoundGame& R, const UProfile& Me
 		{
 			const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
 			Put(One, TEXT("in"), G.At - Now); Put(One, TEXT("kind"), G.Enemy); One->SetNumberField(TEXT("count"), G.Count); One->SetNumberField(TEXT("road"), G.Road);
+			if (G.TurnedFrom != INDEX_NONE) One->SetNumberField(TEXT("turnedFrom"), G.TurnedFrom);
 			if (G.EscortDelay > 0.f) Put(One, TEXT("escort"), G.EscortDelay);
 			Next.Add(MakeShared<FJsonValueObject>(One));
 		}
@@ -921,7 +922,7 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 				for (const TSharedPtr<FJsonObject>& One : Parts(M, TEXT("queue")))
 				{
 					if (R.Queue.Num() >= MostQueueRead) break;
-					if (const FName Kind = RoundFile::Word(One, TEXT("kind")); D.Table("enemies").Find(Kind)) R.Queue.Add({ Now + Num(One, TEXT("in"), 0.0, 10000.0), Kind, Whole(One, TEXT("count"), 200, 1), Whole(One, TEXT("road"), R.Roads.Roads.Num() - 1), (float)Num(One, TEXT("escort"), 0.0, 10000.0) });
+					if (const FName Kind = RoundFile::Word(One, TEXT("kind")); D.Table("enemies").Find(Kind)) R.Queue.Add({ Now + Num(One, TEXT("in"), 0.0, 10000.0), Kind, Whole(One, TEXT("count"), 200, 1), Whole(One, TEXT("road"), R.Roads.Roads.Num() - 1), (float)Num(One, TEXT("escort"), 0.0, 10000.0), Whole(One, TEXT("turnedFrom"), R.Roads.Roads.Num() - 1, INDEX_NONE, INDEX_NONE) });
 				}
 			R.Queue.Sort([](const ARoundGame::FGroup& A, const ARoundGame::FGroup& B) { return A.At < B.At; });
 		}

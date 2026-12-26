@@ -19,6 +19,7 @@ public:
 	void Detach() { Crowd = nullptr; Round = nullptr; Dress = nullptr; }
 	/** Everybody is gone. Lets go of the car if a ring had it. */
 	void Clear();
+	bool Holding() const { return bHolds; }
 	bool HasActive() const { return Active != 0; }
 	bool HasMembers() const { return !Members.IsEmpty(); }
 

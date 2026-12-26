@@ -3,6 +3,11 @@
 // Excess Baggage: as the small suitcase it bites a car that stands beside it and hangs on its bumper. The robot never drives that close.
 // Run with: python3 harness/harness.py specials
 #include "Stage.h"
+#include "Arsenal.h"
+#include "CarModels.h"
+#include "FlopCrater.h"
+#include "SoundBoard.h"
+#include "Trucks.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
 #include "Engine/World.h"
@@ -172,6 +177,8 @@ namespace
 	}
 }
 
+#include "GameplaySounds.inl"
+
 int TestSpecials(const std::string& Repo, const std::string& Maps)
 {
 	FCommandLine::Set(FString(("-DataDir=" + Repo + "/data").c_str()));
@@ -179,7 +186,7 @@ int TestSpecials(const std::string& Repo, const std::string& Maps)
 	FGameData::Reload();
 	const bool bHaveMap = !Maps.empty() && FStage::LoadMap(Maps, TEXT("Coast"));
 	struct FCase { const char* Name; std::function<void()> Run; };
-	const std::vector<FCase> Cases = { { "lullaby_singer_and_the_car", [&] { Singer(bHaveMap); } }, { "excess_baggage_bites_and_hangs", [&] { Baggage(Maps); } } };
+	const std::vector<FCase> Cases = { { "gameplay_sounds", [&] { GameplaySounds(bHaveMap); } }, { "lullaby_singer_and_the_car", [&] { Singer(bHaveMap); } }, { "excess_baggage_bites_and_hangs", [&] { Baggage(Maps); } } };
 	int32 Bad = 0;
 	for (const FCase& C : Cases)
 	{

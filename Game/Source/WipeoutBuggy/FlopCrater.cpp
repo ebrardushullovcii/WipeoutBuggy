@@ -30,6 +30,16 @@ namespace FlopCraterArt
 	static float Soft(float A) { A = FMath::Clamp(A, 0.f, 1.f); return A * A * (3.f - 2.f * A); }
 }
 
+void FFlopCrater::Advance(ARoundGame& Round, float Dt)
+{
+	if (T < 0.f) return;
+	const float Was = T;
+	T += Dt;
+	if (!bOn || !bJudges || LandedIn != Round.Serial) return;
+	if (Was < FlopCraterArt::JudgesAfter && T >= FlopCraterArt::JudgesAfter) Round.Detail("flop_judges", Lies.GetLocation(), 1.5f);
+	if (Was < Stays && T >= Stays) Round.Detail("flop_judges_leave", Lies.GetLocation(), 1.5f);
+}
+
 void FFlopCrater::Land(ARoundGame& Round, const FVector& At, float Yaw, float CarSize)
 {
 	if (!bOn || !Round.Crowd()) return;

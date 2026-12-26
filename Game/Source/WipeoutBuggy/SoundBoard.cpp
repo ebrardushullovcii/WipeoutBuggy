@@ -218,7 +218,7 @@ void USoundBoard::Open(AActor* InPlace, bool bRace)
 	const FCsvParser::FRows& Rows = Csv.GetRows();
 	if (Rows.Num() < 2) return;
 	const auto Column = [&](const TCHAR* Name) { return Rows[0].IndexOfByPredicate([Name](const TCHAR* C) { return FCString::Stricmp(C, Name) == 0; }); };
-	const int32 CName = Column(TEXT("Name")), CVersions = Column(TEXT("Versions")), CLoop = Column(TEXT("Loop")), CMost = Column(TEXT("MaxAtOnce")), CGap = Column(TEXT("MinGapMs")), CPitch = Column(TEXT("PitchPercent")), CAlways = Column(TEXT("HighPriority")), CGroup = Column(TEXT("Group")), CGroupGap = Column(TEXT("GroupGapMs"));
+	const int32 CSeconds = Column(TEXT("Seconds")), CName = Column(TEXT("Name")), CVersions = Column(TEXT("Versions")), CLoop = Column(TEXT("Loop")), CMost = Column(TEXT("MaxAtOnce")), CGap = Column(TEXT("MinGapMs")), CPitch = Column(TEXT("PitchPercent")), CAlways = Column(TEXT("HighPriority")), CGroup = Column(TEXT("Group")), CGroupGap = Column(TEXT("GroupGapMs"));
 	if (CName < 0 || CVersions < 0) return;
 	const TSet<FString> Known(RoundPreload::NamesIn(TEXT("Sound")));
 	TArray<FSoftObjectPath> Paths;
@@ -238,6 +238,7 @@ void USoundBoard::Open(AActor* InPlace, bool bRace)
 			if (Known.Num() ? !Known.Contains(File) : !FPackageName::DoesPackageExist(TEXT("/Game/Art/Sound/") + File)) continue; // the table lists more than there is
 			S.Files.Emplace(FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *File, *File));
 		}
+		S.Seconds = FCString::Atof(*Cell(CSeconds));
 		S.bLoop = Cell(CLoop).ToBool(); S.bAlways = Cell(CAlways).ToBool(); S.bMusic = Name.StartsWith(TEXT("music"));
 		S.Most = FMath::Max(FCString::Atoi(*Cell(CMost)), 1);
 		S.Gap = FCString::Atof(*Cell(CGap)) / 1000.f; S.Pitch = FCString::Atof(*Cell(CPitch)) / 100.f;
@@ -293,15 +294,28 @@ USoundWave* USoundBoard::FileIfHere(const FSound& S, int32 Index)
 
 void USoundBoard::EndRunAudio()
 {
+	if (Sample.IsValid()) Sample->Stop();
+	Sample = nullptr;
+	SampleName = NAME_None;
+	for (int32 i = 0; i < 2; ++i)
+	{
+		if (UAudioComponent* C = Loops.FindRef(PlayingNear[i])) C->Stop();
+		if (FSound* S = Find(PlayingNear[i])) S->Level = 0.f;
+		PlayingNear[i] = NAME_None;
+		WantedNear[i] = FNearbySound();
+	}
+	bBoostUsed = false;
+	NextVoice = NextImpact = 0.;
 	for (auto& Pair : All)
 	{
 		FSound& S = Pair.Value;
 		const FName N = Pair.Key;
-		if (S.Group != "Drivers" && N != "tide_rises" && N != "tide_falls" && N != "flood_rises" && N != "flood_slurps" && N != "jackpot" && N != "evolve") continue;
+		if (!NextDetail.Contains(N) && S.Group != "Drivers" && N != "tide_rises" && N != "tide_falls" && N != "flood_rises" && N != "flood_slurps" && N != "jackpot" && N != "evolve") continue;
 		for (const TWeakObjectPtr<UAudioComponent>& C : S.Now) if (C.IsValid()) C->Stop();
 		S.Now.Reset();
 		S.Started = -100.0;
 	}
+	NextDetail.Reset();
 	if (double* LastDriver = Groups.Find("Drivers")) *LastDriver = -100.0;
 }
 
@@ -372,6 +386,9 @@ void USoundBoard::Surroundings(float Level, float Dt)
 void USoundBoard::Play(FName Event, const FVector* At, float Volume, float Pitch)
 {
 	if (FSpeedLab::bNoSounds) return;
+#if defined(WB_HARNESS)
+	if (Requested) Requested(Event);
+#endif
 	if (bOwnEnd && (Event == "Win" || Event == "Lose")) return;
 	const TArray<FCue>* List = Cues().Find(Event);
 	if (!List)
@@ -524,11 +541,28 @@ void USoundBoard::Voice(FName Name, USoundWave* Wave, const FVector* At, float V
 	Voices.Add({ C, S->Group });
 }
 
-void USoundBoard::Loop(FName Name, float Want, float Dt, float Rate)
+void USoundBoard::Loop(FName Name, float Want, float Dt, float Rate, const FVector* At, float Tone)
 {
 	FSound* S = Find(Name);
 	if (!S) return;
 	S->Level = FMath::FInterpConstantTo(S->Level, Want, Dt, Rate);
+	// Moving loops reuse the same component as their source changes.
+	if (At && S->Level > 0.f)
+	{
+		if (!GEngine || !GEngine->UseSound()) return;
+		TObjectPtr<UAudioComponent>& C = Loops.FindOrAdd(Name);
+		if (!C)
+		{
+			USoundWave* Wave = FileIfHere(*S, 0);
+			if (!Wave) return;
+			Wave->bLooping = true;
+			C = UGameplayStatics::SpawnSoundAtLocation(Place, Wave, *At, FRotator::ZeroRotator, .001f, Tone, 0.f, Far, nullptr, false);
+			S->LastTone = Tone;
+			if (!C) return;
+		}
+		if (!C->GetComponentLocation().Equals(*At, 1.)) C->SetWorldLocation(*At);
+		if (!FMath::IsNearlyEqual(S->LastTone, Tone)) { C->SetPitchMultiplier(Tone); S->LastTone = Tone; }
+	}
 	if (bFast)
 	{
 		if (!GEngine || !GEngine->UseSound()) return;
@@ -579,7 +613,10 @@ void USoundBoard::Loop(FName Name, float Want, float Dt, float Rate)
 void USoundBoard::Follow(float Dt)
 {
 	if (FSpeedLab::bNoSounds) return;
-	if (!Round || !Round->Crowd() || All.IsEmpty()) return;
+	if (!Round || !Round->Crowd()) return;
+	AuditionTick();
+	FollowNearby(Dt, !Round->IsOver() && !Round->IsBuilding() && !Round->GetWorld()->IsPaused() && Round->GetPhase() == ERoundPhase::Fighting);
+	if (All.IsEmpty()) return;
 	const bool bBuild = Round->IsBuilding();
 	int32 Near = 0;
 	if (bFast)

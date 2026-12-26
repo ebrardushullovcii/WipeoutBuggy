@@ -498,7 +498,7 @@ void FSpecialEnemies::Beaten(FSurfer& S, const FDamageFrom& From)
 	case ESpecialJob::Twin:
 		// Both are done, and only one of them counts.
 		if (FSurfer* O = ById(J->Partner); O && !O->bDead) Crowd->Leave(*O, FMath::Max((float)(S.GoneAt - Crowd->Clock()), 0.5f));
-		Round->Noise("TwinDown", S.Pos);
+		if (!Round->Detail("twins_hug", S.Pos, 1.5f)) Round->Noise("TwinDown", S.Pos);
 		break;
 	case ESpecialJob::Roller: Round->Noise("TireFalls", S.Pos); break;
 	default: break;
