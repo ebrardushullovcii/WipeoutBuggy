@@ -1282,7 +1282,7 @@ void SRoundScreens::Banner(const FPainter& P) const
 			Q.Text(Low, At + FVector2f(96.f + CW + 26.f, 90.f + Kinds * 1.05f + Px2 * .05f), EFont::Sign, Px2);
 		}
 		else RoadLine(Q, At + FVector2f(96.f + CW + 26.f + (Measure(Theme, Font(EFont::Sign, Px)).X + (bOpens ? 60.f : 0.f)) * .5f, 90.f + Kinds * 1.05f - Px * .5f), Px, 40);
-		if (bBoth) Q.Text(Info->Theme, At + FVector2f(26.f, 118.f + Kinds), EFont::Sign, FMath::Min(26.f, 26.f * 508.f / FMath::Max(Measure(Info->Theme, Font(EFont::Sign, 26)).X, 1.f)), Mustard);
+		if (bBoth) Q.Text(Info->Theme, At + FVector2f(26.f, 118.f + Kinds), EFont::Sign, FMath::Min(26.f, 26.f * 480.f / FMath::Max(Measure(Info->Theme, Font(EFont::Sign, 26)).X, 1.f)), Mustard);
 		const float KW = Q.Key(KeyStart, At + FVector2f(26, 154 + More));
 		Q.Text(TEXT("Bring them on"), At + FVector2f(42 + KW, 157 + More), EFont::Bold, 30);
 		// The next boss is on the sign from the first wave on, so there is time to get ready.
