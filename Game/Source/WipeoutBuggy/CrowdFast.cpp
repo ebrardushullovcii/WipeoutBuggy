@@ -598,7 +598,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		P.Data[4] = S.Flash;
 		P.Data[5] = Ice;
 		P.Data[6] = CrowdNow < S.WetUntil ? 1.f : 0.f;
-		P.Data[7] = Crowd.FaceOf(S); // the same number as in ACrowd::Draw
+		P.Data[7] = Lod < 2 || bNeedsSpecialPos ? Crowd.FaceOf(S) : 0.f;
 		P.Data[8] = Fade;
 		P.bFixup = bHasMapTrick || bNeedsSpecialPos || (!bNoAnim && ((bHasFresh && S.Info->bBoss) || bHasChains || (bHasBoings && S.Kind != 0)));
 	}, Count < 64);
@@ -665,6 +665,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 				const FInstancePool* Pools = K.Looks[P.Model].Pools;
 				while (Lod > 0 && !Pools[Lod].Mesh) --Lod;
 				P.Lod = Lod;
+				if (Lod >= 2) P.Data[7] = 0.f;
 
 				if (!bNoAnim) Crowd.Special.Pose(S, P.Data[0], P.Data[1], P.Data[2]);
 			}
@@ -709,9 +710,11 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 			S.WasFrame = P.Data[1];
 			continue;
 		}
+		K.Looks[P.Model].Pools[P.Lod].Add(P.Tf, P.Was, Nums);
+		// Add copies the data. Gear can borrow the body's material, but has its own UVs.
+		P.Data[7] = 0.f;
 		if (!bNoGear && S.Kind == 0 && FEnemyDress::bGear) Crowd.Newer.Dress.Add(S, P.Lod, P.Tf, P.Was, Nums);
 		if (!bNoGear && P.bSpecialJob) Crowd.Special.Carry(S, P.Lod, P.Tf, P.Was, Nums);
-		K.Looks[P.Model].Pools[P.Lod].Add(P.Tf, P.Was, Nums);
 		if (ACrowd::bShadowStandIns && P.Lod < 3 && K.Shade.Mesh) K.Shade.Add(P.Tf, P.Tf, Nums);
 
 		if (!bNoGear && S.Clip == ESurferClip::Stuffed && S.Kind == 0)

@@ -76,7 +76,7 @@ void ALootField::Clear()
 	Plan.Reset(); Boxes.Reset(); Signs.Reset(); Merges.Reset(); Rested.Reset(); PendingPreloads.Reset(); Picks.Reset();
 	bPicking = bTook = false;
 	TimeBefore = 0;
-	Opened = Missed = Seen = 0;
+	Opened = Missed = Seen = Incoming = 0;
 	RolledIn = -1; Rolled = ThrownOuts = 0;
 }
 
@@ -160,7 +160,7 @@ void ALootField::DropAhead(bool bGold)
 	const ABuggyPawn* Car = Round->Car();
 	if (!Car) return;
 	const FVector P = Car->GetActorLocation() + Car->GetActorForwardVector().GetSafeNormal2D() * (1800. + Car->GetState().Velocity.Size2D() * 1.1);
-	Drop(FVector(P.X, P.Y, Round->Arms()->Floor(FVector2f(P.X, P.Y), Car->GetActorLocation().Z)), false);
+	Drop(FVector(P.X, P.Y, Round->Arms()->Floor(FVector2f(P.X, P.Y), Car->GetActorLocation().Z, true)), false);
 	Boxes.Last().bGold = bGold;
 }
 
@@ -195,6 +195,13 @@ void ALootField::Advance(float Dt)
 {
 	KeepTime();
 	const double T = Now();
+	if (Incoming > 0 && !bPicking)
+	{
+		--Incoming;
+		++Opened;
+		Open(false);
+		if (bPicking) return;
+	}
 	while (Plan.Num() && T >= Plan[0].At)
 	{
 		int32 P = Plan[0].Place;
