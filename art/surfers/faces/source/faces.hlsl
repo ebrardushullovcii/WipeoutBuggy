@@ -18,7 +18,8 @@ if (W.x > 0 && W.x < 1 && W.y > 0 && W.y < 1) {
 }
 if (E.x > 0 && E.x < 1 && E.y > 0 && E.y < 1) {
   E = E - 0.5;
-  if (Row > 1.5) { float S = sin(Time * 5), T = cos(Time * 5); E = float2(E.x * T - E.y * S, E.x * S + E.y * T); }
+  // Dizzy eyes turn in eight steps a second, one turn in all. Turning smoothly, the game's smoothing over several frames blurs the swirl away.
+  if (Row > 1.5) { float Turn = floor(Time * 8) * 0.7853982, S = sin(Turn), T = cos(Turn); E = float2(E.x * T - E.y * S, E.x * S + E.y * T); }
   E = clamp(E + 0.5, 0.03, 0.97); float N = Who + Row * 6;
   float2 At = float2(fmod(N, 16), 6 + floor(N / 16)) + E;
   return float4(Texture2DSampleGrad(Faces, FacesSampler, At * 128 / float2(2048, 1024), Dx * 0.5 / Big / float2(2048, 1024), Dy * 0.5 / Big / float2(2048, 1024)).rgb, 1);

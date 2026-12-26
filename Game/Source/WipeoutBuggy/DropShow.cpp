@@ -1,5 +1,6 @@
 // The Drop on Redwater: the drop that falls, the regatta of the skeletons, and the tap that slurps it all up again. The guide is docs/water-shows.md.
 #include "DropShow.h"
+#include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "CarModels.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -101,6 +102,13 @@ float ADropShow::Bed(double Way) const
 void ADropShow::Prepare()
 {
 	ReadRiver();
+	// The springs stay put. Measure the bed, independent of the water level on Continue.
+	for (int32 i = 0; i < UE_ARRAY_COUNT(SpringAt); ++i)
+	{
+		const FVector P = Spot(SpringAt[i].X, SpringAt[i].Y, 0.);
+		const FVector2f XY(P.X, P.Y);
+		SpringBed[i] = Round->Arms()->Floor(XY, Crowd().Grid.HeightAt(XY), true);
+	}
 	const auto Where = [](const UStaticMeshComponent* C)
 	{
 		FTransform Is = C->GetComponentTransform();
@@ -264,7 +272,7 @@ void ADropShow::Springs()
 	for (int32 i = 0; i < 8; ++i)
 	{
 		const FVector P = Spot(SpringAt[i].X, SpringAt[i].Y, 0.);
-		const double Ground = Crowd().GroundHere(FVector2f(P.X, P.Y));
+		const double Ground = SpringBed[i];
 		const float Late = .25f * i, Size = Smooth((T - SpringFrom - Late) / .5f) * (1.f - Smooth((T - SpringTo + 1.f) / 1.f)) * (1.f - Smooth(float(Sea - Ground) / 150.f));
 		if (Size <= .02f) continue;
 		const FTransform There(FQuat::Identity, FVector(P.X, P.Y, FMath::Max(Ground, Sea)), FVector(Size));
@@ -457,6 +465,13 @@ void ADropShow::Splashing()
 	if (Bumped.Num() > 600) for (auto It = Bumped.CreateIterator(); It; ++It) if (Now > It->Value) It.RemoveCurrent();
 }
 
+void ADropShow::ThrowChest(FBoat& B)
+{
+	B.Thrown = 0.f; B.From = B.At.TransformPositionNoScale(ChestAt);
+	B.Move = "Rower_Toss"; B.MoveTime = 0.f;
+	SoundAt("regatta_chest", B.At.GetLocation());
+}
+
 void ADropShow::MeetCar(int32 Which, float Dt)
 {
 	FBoat& B = Fleet[Which];
@@ -480,9 +495,7 @@ void ADropShow::MeetCar(int32 Which, float Dt)
 	const float Reach = Car->Model().Box.X * Car->GetSize() * .7f;
 	if (bUp && T >= Starts && B.bChest && B.Thrown < 0.f && !Round->IsOver() && FMath::Sqrt(Side * Side + Ahead * Ahead) < Wish.CatchFrom * 100.f + Reach && FMath::Abs(L.Z) < 900.)
 	{
-		B.Thrown = 0.f; B.From = B.At.TransformPositionNoScale(ChestAt);
-		B.Move = "Rower_Toss"; B.MoveTime = 0.f;
-		SoundAt("regatta_chest", B.At.GetLocation());
+		ThrowChest(B);
 		return;
 	}
 	// ---- a bump, and he loses his head. It's not solid, and nobody gets hurt.
@@ -535,7 +548,8 @@ void ADropShow::GiveChests()
 	bGave = true;
 	ALootField* Loot = Round->Loot();
 	if (!Loot || !Wish.bChests) return;
-	const int32 N = FMath::Clamp(Loot->GiveAway() + FMath::RoundToInt32(Wish.MoreChests), 0, Many);
+	const int32 Extra = FMath::Clamp(FMath::RoundToInt32(Wish.MoreChests), 0, Many);
+	const int32 N = Extra + Loot->GiveAway(Many - Extra);
 	// Spread over the lap, and not always the same boats.
 	const int32 From = FMath::RandRange(0, Many - 1);
 	for (int32 i = 0; i < N; ++i) Fleet[(From + i * Many / FMath::Max(N, 1)) % Many].bChest = true;
@@ -550,7 +564,7 @@ void ADropShow::ChestsAshore(bool bAll)
 	{
 		if (!B.bChest || (!bAll && B.Thrown >= 0.f)) continue;
 		const FVector2f At = River(First[0]);
-		if (Loot) { Loot->Drop(FVector(At.X, At.Y, Floor(FVector(At.X, At.Y, 0.))), false); --Loot->Seen; }
+		if (Loot) { Loot->Drop(FVector(At.X, At.Y, Round->Arms()->Floor(At, Crowd().Grid.HeightAt(At), true)), false); --Loot->Seen; }
 		B.bChest = false; B.Thrown = -1.f;
 	}
 }
@@ -585,8 +599,14 @@ void ADropShow::DrawBorrowed(FPropArt& Props)
 
 void ADropShow::Keep(FJsonObject& Into) const
 {
-	int32 N = 0;
-	for (const FBoat& B : Fleet) N += B.bChest;
+	// Once a rower starts a throw, that chest goes straight to the car even after Continue.
+	int32 N = 0, Incoming = 0;
+	for (const FBoat& B : Fleet) if (B.bChest)
+	{
+		if (B.Thrown >= 0.f) ++Incoming;
+		else ++N;
+	}
+	if (Incoming) Into.SetNumberField(TEXT("incoming"), Incoming);
 	if (bGave) Into.SetBoolField(TEXT("gave"), true);
 	if (N) Into.SetNumberField(TEXT("chests"), N);
 	if (bBlooms) Into.SetBoolField(TEXT("blooms"), true);
@@ -597,7 +617,12 @@ void ADropShow::Return(const FJsonObject& O)
 	double V = 0.;
 	O.TryGetBoolField(TEXT("gave"), bGave);
 	O.TryGetBoolField(TEXT("blooms"), bBlooms);
-	if (O.TryGetNumberField(TEXT("chests"), V) && FMath::IsFinite(V)) for (int32 i = 0; i < FMath::Clamp(FMath::RoundToInt32(V), 0, Many); ++i) Fleet[(i * 3) % Many].bChest = true;
+	if (O.TryGetNumberField(TEXT("chests"), V) && FMath::IsFinite(V))
+	{
+		const int32 N = FMath::RoundToInt32(FMath::Clamp(V, 0., double(Many)));
+		for (int32 i = 0; i < N; ++i) Fleet[(i * 3) % Many].bChest = true;
+		if (ALootField* Loot = Round->Loot()) Loot->Seen += N;
+	}
 }
 
 // ---------------------------------------------------------------- the F1 menu
@@ -616,6 +641,18 @@ void ADropShow::TryMove()
 void ADropShow::TryChest()
 {
 	for (FBoat& B : Fleet) if (!B.bChest) { B.bChest = true; if (Round && Round->Loot()) ++Round->Loot()->Seen; return; }
+}
+
+bool ADropShow::TryCatch()
+{
+	if (!Wish.bOn || !bUp || T < Starts || !Car || !Round || Round->IsOver()) return false;
+	const FVector C = Car->GetActorLocation();
+	FBoat* Best = nullptr;
+	for (FBoat& B : Fleet)
+		if (B.bChest && B.Thrown < 0.f && (!Best || FVector::DistSquared(B.At.GetLocation(), C) < FVector::DistSquared(Best->At.GetLocation(), C))) Best = &B;
+	if (!Best) return false;
+	ThrowChest(*Best);
+	return true;
 }
 
 FString ADropShow::Told() const
@@ -664,6 +701,7 @@ static FTunePageMaker DropPage(TEXT("The Drop show"), 38, [](FTunePage& P, UTune
 	Flag(TEXT("The boats cast shadows"), "DropShadows", &W::bShadows);
 	P.Action(TEXT("Next move of the closest rower"), Do([](ADropShow& S) { S.TryMove(); }));
 	P.Action(TEXT("One more chest on a boat"), Do([](ADropShow& S) { S.TryChest(); }));
+	P.Action(TEXT("Throw the nearest boat chest to the car"), Do([Me](ADropShow& S) { if (!S.TryCatch()) Me->Say(TEXT("Wait for the race to start and put a chest on a boat")); }));
 	P.Choice(TEXT("The signs"), NAME_None, [] { return TArray<FString>{ TEXT("As the round says"), TEXT("Tomorrow"), TEXT("Today and now") }; }, [&Mine] { return Mine.Signs; }, [&Mine](int32 i) { Mine.Signs = i; }).Starts(0);
 	P.Switch(TEXT("Show what the wheels feel"), NAME_None, [&Mine] { return Mine.bShowSolid; }, [&Mine](bool b) { Mine.bShowSolid = b; }).Starts(0);
 }, [](UWorld* World) { return ADropShow::Here(World) != nullptr; });

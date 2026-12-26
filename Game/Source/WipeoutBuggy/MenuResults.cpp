@@ -65,6 +65,17 @@ void SMenuScreens::SaveUnfinished()
 	if (Round && !CoversWorld() && !Round->IsOver() && !Round->bQuiet && UProfile::Read(*Round, Round->MapName()).Cleared > 0) Me().FinishRound(UProfile::Read(*Round, Round->MapName()));
 }
 
+void SMenuScreens::ExplainForfeit(FAsk& Q, bool bShort) const
+{
+	if (bShort && Me().IsGentle() && !Me().ShortRoundDone() && Me().LastShortTry())
+	{
+		if (!Q.Text.IsEmpty()) Q.Text += TEXT(" ");
+		Q.Text += TEXT("This uses your last warm-up try. The full round comes next.");
+	}
+	const FName Gift = Me().EarlyGift();
+	if (!Gift.IsNone()) Q.Keep += TEXT(" ") + OpensText(Gift) + TEXT(".");
+}
+
 void SMenuScreens::Pause(FPainter& P)
 {
 	P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, .5f));
@@ -91,6 +102,7 @@ void SMenuScreens::Pause(FPainter& P)
 	{
 		FAsk Q;
 		Q.Title = TEXT("Start this round over?"); Q.Lose = Lose; Q.Keep = Stays; Q.Yes = TEXT("Start over"); Q.No = TEXT("Keep playing");
+		if (Round->Wave() > 0 && !Round->IsEndless() && !FRoundSave::Get().HasGuest()) ExplainForfeit(Q, Round->PlayedList() == FFirstHour::Waves());
 		Q.OnYes = [this] { LeaveRound(); StartRound(); };
 		Ask(MoveTemp(Q));
 	});
@@ -100,6 +112,7 @@ void SMenuScreens::Pause(FPainter& P)
 		if (bWaits) { AskSaveAndLeave(); return; }
 		FAsk Q;
 		Q.Title = TEXT("Leave the tank alone?"); Q.Lose = Lose; Q.Keep = Stays; Q.Yes = TEXT("Leave"); Q.No = TEXT("Keep playing");
+		if (Round->Wave() > 0 && !Round->IsEndless() && !FRoundSave::Get().HasGuest()) ExplainForfeit(Q, Round->PlayedList() == FFirstHour::Waves());
 		Q.OnYes = [this] { LeaveRound(); Open(EMenu::Garage); };
 		Ask(MoveTemp(Q));
 	});
@@ -124,7 +137,8 @@ void SMenuScreens::Pause(FPainter& P)
 		for (float x = 0; x < Col; x += 9) P.Fill(R + FVector2f(x, 66), { 4, 4 }, Hex(0xFBF0D0, .25f), 2);
 	}
 	P.Text(TEXT("Good to know"), At + FVector2f(46, 440), EFont::Sign, 34, Mustard);
-	const TPair<const TCHAR*, const TCHAR*> Tips[] = { { TEXT("air-time"), TEXT("Land a trick to fill your boost. Bigger tricks fill more.") }, { TEXT("driver-tina-torque"), TEXT("Drive through the tank's garage to fix your car.") }, { TEXT("garage-bolt"), TEXT("Every cleared wave pays garage points, even when you lose.") } };
+	const FString RepairTip = FString::Printf(TEXT("The tank's garage fixes your car. Wait %d s between visits."), FMath::RoundToInt(Round->Rule("RepairCooldown")));
+	const TPair<const TCHAR*, const TCHAR*> Tips[] = { { TEXT("air-time"), TEXT("Land a trick to fill your boost. Bigger tricks fill more.") }, { TEXT("driver-tina-torque"), *RepairTip }, { TEXT("garage-bolt"), TEXT("Every cleared wave pays garage points, even when you lose.") } };
 	for (int32 i = 0; i < 3; ++i)
 	{
 		const FVector2f T = At + FVector2f(46, 500 + i * 104);
@@ -197,7 +211,7 @@ void SMenuScreens::ResultWon(FPainter& P)
 		Q.Text(TEXT("+") + Number(Shown), L + FVector2f(436, 4), EFont::Black, 54, Mustard, EAlign::Right); Bolt(Q, L + FVector2f(446, 12), 50);
 		// The short round brings no star, and four empty ones right after a win look like something went wrong.
 		if (bShort && !Me().Stars()) Q.Text(TEXT("Win the whole map for your first star."), L + FVector2f(248, 106), EFont::Bold, 28, Cream, EAlign::Center);
-		else StarRow(Q, L + FVector2f(248, 108), 56, Pay.Stars, Pay.StarsBefore, T - 1.1f);
+		else StarRow(Q, L + FVector2f(248, 108), 56, Pay.Stars, Pay.StarsBefore, T - .6f);
 		FPainter R = P.Faded(A);
 		Found(R, { W - 556, 232 + (1 - A) * 60 }, true);
 		// Between the garage and the two cards there is room for one line. After the short round it stands where the garage button would be.
@@ -206,7 +220,7 @@ void SMenuScreens::ResultWon(FPainter& P)
 		// What the new stars opened, right under the title.
 		TArray<FString> Wins = FTankHats::NewLines();
 		for (const FName U : Pay.Opened) Wins.Add(OpensText(U));
-		if (const float B = EaseOut((T - 2.f) / .4f); Wins.Num() && B > 0.f)
+		if (const float B = EaseOut((T - .5f) / .35f); Wins.Num() && B > 0.f)
 		{
 			const FPainter O = P.Faded(B);
 			float Down = 214;
@@ -240,13 +254,13 @@ void SMenuScreens::ResultWon(FPainter& P)
 	// After a new player's short first round there is no race and no endless yet: the whole map is next, and the garage has its first points.
 	const FCard Cards[2] = {
 		bShort
-			? FCard{ EPlate::Red, TEXT("late"), TEXT("Now all of Sunbreak Cay"), TEXT("That was the warm-up. The real round has more waves, more surfers and two bosses."), TEXT("Bring it on"), { TEXT("1"), TEXT("A") }, [this] { StartRound(); } }
+			? FCard{ EPlate::Red, TEXT("late"), TEXT("Now all of Sunbreak Cay"), FString::Printf(TEXT("30 waves on %s with the same towers. Two bosses this time."), *D.DisplayName), TEXT("Start full round"), { TEXT("1"), TEXT("A") }, [this] { StartRound(); } }
 		: bRace
-			? FCard{ EPlate::Red, TEXT("race-start"), TEXT("Race to ") + MapInWords(Onward), TEXT("Beat The Tank Chasers there to open the next map."), TEXT("Move on"), { TEXT("1"), TEXT("A") }, [this, Onward] { Open(EMenu::None); FMenuHooks::Race(Round->GetWorld(), Onward); } }
+			? FCard{ EPlate::Red, TEXT("race-start"), TEXT("Race to ") + MapInWords(Onward), TEXT("Finish first to open the map. Hit the gas just before GO for boost."), TEXT("Race now"), { TEXT("1"), TEXT("A") }, [this, Onward] { Open(EMenu::None); FMenuHooks::Race(Round->GetWorld(), Onward); } }
 			: FCard{ EPlate::Red, TEXT("late"), bHardest ? FString(TEXT("Hard, once more")) : TEXT("Now try ") + (Harder ? Harder->DisplayName : FString()), bHardest ? TEXT("Can you save more water, or be faster?") : TEXT("More surfers who hit harder, for the next star."), TEXT("Bring it on"), { TEXT("1"), TEXT("A") },
 				[this, To = Order[FMath::Min(I + 1, 2)]] { Pick.Difficulty = To; StartRound(); } },
 		bShort
-			? FCard{ EPlate::Teal, TEXT("buggy-side"), TEXT("Your first points"), TEXT("Spend them on your car. You earn points every round, even when you lose."), TEXT("To the garage"), { TEXT("2"), TEXT("X") }, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Garage); } }
+			? FCard{ EPlate::Teal, TEXT("buggy-side"), TEXT("Upgrade your car"), TEXT("Spend points on your car. Pick Towers above the car to swap towers."), TEXT("To the garage"), { TEXT("2"), TEXT("X") }, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Garage); } }
 		: FCard{ EPlate::Teal, TEXT("attack"), TEXT("Endless tide"), Me().StarsOn(Round->MapName()) & 8 ? FString::Printf(TEXT("Keep going with this car and these towers. Your record: %s extra waves."), *Number(Me().BestExtra(Round->MapName()))) : FString(TEXT("Keep going with this car and these towers. Your win is safe, and five more waves bring a star.")), TEXT("Stay for more points"), { TEXT("2"), TEXT("X") }, [this] { Stay(); } } };
 	// The garage is always one key away, and glows when there is something to buy. After the short round the second card leads there already.
 	if (T > 1.1f && !bShort)
@@ -377,6 +391,16 @@ void SMenuScreens::ResultLost(FPainter& P)
 	}
 	else P.Image(TEXT("tank-3"), { -190, H + 60 - 702 + (1 - R) * 60 }, { 1420, 702 });
 
+	// Early gifts and queued unlocks also arrive on a loss. Leave the tip and buttons in place.
+	float RewardY = 124.f;
+	for (const FName Unlock : Pay.Opened)
+	{
+		const FString Line = OpensText(Unlock);
+		const float Px = FMath::Min(34.f, 34.f * 760.f / FMath::Max(Measure(Line, Font(EFont::Sign, 34)).X, 1.f));
+		P.Text(Line, { 52, RewardY }, EFont::Sign, Px, Mustard, EAlign::Left, 5);
+		RewardY += 54.f;
+	}
+
 	const FGarageOffer Offer = Me().Cheapest(Pick.Car);
 	const int32 Can = Me().CanAfford(Pick.Car);
 	float Y, An; Drop(T / .75f, Y, An);
@@ -417,12 +441,12 @@ void SMenuScreens::ResultLost(FPainter& P)
 	S.Image(bFinish ? *Picture : bTip ? (bCar ? TEXT("driver-tina-torque") : TEXT("enemy-surfer")) : *(FString(TEXT("part-")) + Offer.Part.ToString().ToLower()), { 66, L + 16 }, { 84, 84 });
 	const FString Tip = bFinish ? FFirstHour::FinishText() : !bTip && Can > 0 ? FString::Printf(TEXT("You can afford %s %d in the garage."), *Offer.Part.ToString(), Offer.Level)
 		: !bTip ? FString::Printf(TEXT("%s more points buy %s %d in the garage."), *Number(Offer.Cost - Me().Points()), *Offer.Part.ToString(), Offer.Level)
-		: bCar ? FString(TEXT("Drive through the tank's garage to fix your car, even mid-wave.")) : FString(TEXT("When a new road opens, keep some XP for a tower there."));
+		: bCar ? FString::Printf(TEXT("Drive through the tank's garage for repairs. It resets in %d s."), FMath::RoundToInt(Round->Rule("RepairCooldown"))) : FString(TEXT("When a new road opens, keep some XP for a tower there."));
 	if (bEasy) S.Wrapped(FFirstHour::TipText(), { 170, L + 24 }, 356, EFont::Bold, 24);
 	else S.Wrapped(Tip, { 170, L + 22 }, 620, EFont::Bold, 28);
 	L += 182; // room for the duck
 	const struct { FName Id; FString Text; EPlate Kind; float X, Wide; TFunction<void()> Act; } Row[3] = {
-		{ "First", TEXT("Try again"), EPlate::Mustard, 50, 246, [this] { StartRound(); } },
+		{ "First", Last.bShort && ShownList(Last.Map) != FFirstHour::Waves() ? TEXT("Full round") : TEXT("Try again"), EPlate::Mustard, 50, 246, [this] { StartRound(); } },
 		{ "Second", TEXT("Change towers"), EPlate::Cream, 330, 270, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Towers); } },
 		{ "Third", TEXT("Garage"), Can > 0 ? EPlate::Teal : EPlate::Cream, 618, 192, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Garage); } } };
 	P.Layer = S.Layer;

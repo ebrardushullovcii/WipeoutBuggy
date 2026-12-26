@@ -86,7 +86,9 @@ def eye(n, f):
     if f == 'screaming':
         a.oval(.5, .5, .27, .27, mixc(lo, hi, .55)); a.oval(.5, .5, .18, .18, '#0f0a1c'); a.oval(.44, .43, .06, .06, '#ffffff')
     if f == 'dizzy':
-        a.line([((.5 + .033 * t * cos(t)), .5 + .033 * t * sin(t)) for t in np.linspace(0, 4.05 * pi, 220)], mixc(lo, '#0f0a1c', .55), 21)
+        # A dark eye with a light swirl. A dark line on white turned to nothing in the game: a surfer's eye is about ten pixels wide there, and it turns.
+        a.oval(.5, .5, .44, .44, mixc(lo, '#0f0a1c', .55)); a.oval(.5, .5, .385, .385, mixc(lo, hi, .3))
+        a.line([((.5 + .036 * t * cos(t)), .5 + .036 * t * sin(t)) for t in np.linspace(0, 2.5 * pi, 160)], '#fff8ec', 30)
     return a.done(.2).resize((EYE, EYE), Image.Resampling.LANCZOS)
 
 

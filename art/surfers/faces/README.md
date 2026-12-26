@@ -28,7 +28,11 @@ Frozen, screaming and dizzy, for Kip, Coco, Finn, Luna, Bo and June. Everybody k
 | Screaming | 2 | In the air or out of control: `Ride`, `Spun`, `Bubble`, `Dropped`, `Blasted`, `HotFeet`, `Dragged`, `Swatted`, `Stuffed`, and all three wipeouts |
 | Dizzy | 3 | `Dazed`, `Hit`, `Slide`, `GetUp`, `Loud`, and about one second after `Spun` |
 
-The irises of the dizzy face turn by themselves, a bit under one turn per second (`Time * 5` in the node).
+The irises of the dizzy face turn by themselves, one turn per second in eight steps (`floor(Time * 8)` in the node).
+
+**The dizzy eye is a dark eye with a light swirl** since 26 December. The first one was a thin dark spiral on white, turning smoothly, and in the game it read as an empty white eye: a surfer's eye is about ten pixels wide there, and the smoothing over several frames blurred the turning line away. Now it's a coloured disc from far away and a swirl up close, and it holds each step for an eighth of a second.
+
+![The dizzy eyes before and after, and each at 24, 12, 8 and 6 pixels](renders/dizzy-eyes.jpg)
 
 ## Checked
 
