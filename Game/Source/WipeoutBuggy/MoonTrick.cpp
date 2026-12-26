@@ -11,6 +11,7 @@
 #include "MapActors.h"
 #include "MapTrick.h"
 #include "RoundGame.h"
+#include "TankHats.h"
 #include "TunePanel.h"
 
 namespace MoonTrick
@@ -20,6 +21,20 @@ namespace MoonTrick
 		EdgeWay(Moon, TEXT("EdgeOver")), EdgeIn(Moon, TEXT("EdgeIn")), EdgeUp(Moon, TEXT("EdgeUp")), CarFloats(Moon, TEXT("FloatHeight")), Lowest(Moon, TEXT("FloatLow")), Highest(Moon, TEXT("FloatHigh")), FallHurts(Moon, TEXT("FallHurts")), AtBoss(Moon, TEXT("WhyAtBoss"));
 	const FLinearColor Cheese(.95f, .78f, .25f), Light(.7f, .9f, 1.f), Red(.9f, .1f, .08f);
 	float Ease(float T) { T = FMath::Clamp(T, 0.f, 1.f); return T * T * (3.f - 2.f * T); }
+
+	// ---- animals that are only there to look at. Art: art/map-moon/animals
+	static bool bCow = true, bMice = true;
+	/** Seconds from one jump of the cow to the next, and metres from the car at which a mouse gets a fright. */
+	static float CowEvery = 75.f, MouseShy = 20.f;
+	/** Pieces of popcorn in the air and on the ground around the car. */
+	static bool bCorn = true;
+	static int32 CornMany = 18;
+	constexpr int32 CornMost = 60;
+	constexpr float CornFrom = 5500.f, CornFall = 750.f, CornHop = 1.3f, CornRests = 4.f, CornAway = 13000.f;
+	/** The lever's second dial, on the back of its post, and how far behind the first one it is in cm. */
+	static bool bBack = true;
+	constexpr float BackWay = 930.f;
+	constexpr float CowSeconds = 15.f, CowWay = 40000.f, CowHigh = 9500.f, CowSize = 1.6f, SeeMice = 17000.f;
 }
 
 class FMoonTrick : public FMapTrick
@@ -36,6 +51,7 @@ public:
 	virtual void NewRound() override
 	{
 		if (GroupId) Crowd().StopAttracting(GroupId);
+		CowAt = Now() + 25.; Mice.Reset(); Corn.Reset();
 		Floating.Reset(); Falling.Reset(); GroupId = 0; BossId = INDEX_NONE; BossPart = 0; Far = 0.f; EdgeRest = 0.f;
 	}
 
@@ -53,6 +69,7 @@ public:
 		if (C) Edge(*C, P, Dt);
 		PullLever(Dt);
 		WatchBoss();
+		CountFloaters();
 		for (auto It = Falling.CreateIterator(); It; ++It) if (Now() > It->Value) It.RemoveCurrent();
 	}
 
@@ -133,15 +150,38 @@ public:
 		Round().Noise2D("WhaleFall");
 	}
 
+	/** F1: the next jump of the cow is now. */
+	void CowNow() { CowAt = Now(); CowTurn = 0; }
+
 	virtual void Draw() override
 	{
 		using namespace MoonTrick;
+		if (bCow) DrawCow();
+		if (bMice) DrawMice();
+		if (bCorn) DrawCorn();
 		const FMapZone* Z = FMapTables::Zone(FName(Moon), "Lever");
 		if (!Z) return;
 		// LOW, HIGH and WHY. The lamp of the setting it's on is lit, on the rim of the dial.
 		const EMapEvent Stage = Home->Clock.Stage;
 		const int32 Is = Stage == EMapEvent::Now ? 2 : Stage == EMapEvent::Soon ? 1 : 0;
 		const bool bDial = IsValid(Arm);
+		// The three lamps with their faces are one model, in the space of the lever's arm. The one that counts gets its lit twin over it.
+		static const FName LampsLit[] = { "Lever_lit_low", "Lever_lit_high", "Lever_lit_why" };
+		if (bDial && Shows("Lever_lamps") && Shows(LampsLit[Is]))
+		{
+			const float Blinks = Is == 0 ? 0.f : .15f + .15f * FMath::Sin((float)Now() * (Is == 2 ? 14.f : 7.f));
+			Art().Put("Lever_lamps", ArmRest);
+			Art().Put(LampsLit[Is], ArmRest, NAME_None, 0.f, nullptr, 1.f, Blinks);
+			if (!bBack || !Shows("Lever_back_dial") || !Shows("Lever_back_arm")) return;
+			// The same once more on the back of the post, so it can be read from behind too.
+			const FVector Hub = ArmRest.GetLocation(), Post(Z->At.X, Z->At.Y, Hub.Z);
+			const FTransform Back(FQuat(FVector::UpVector, PI) * ArmRest.GetRotation(), Hub + (Post - Hub).GetSafeNormal2D() * BackWay, ArmRest.GetScale3D());
+			Art().Put("Lever_back_dial", Back);
+			Art().Put("Lever_back_arm", FTransform(FQuat(FVector::YAxisVector, FMath::DegreesToRadians(ArmShown))) * Back);
+			Art().Put("Lever_lamps", Back);
+			Art().Put(LampsLit[Is], Back, NAME_None, 0.f, nullptr, 1.f, Blinks);
+			return;
+		}
 		for (int32 i = 0; i < 3; ++i)
 		{
 			const FVector At = bDial ? ArmRest.GetLocation() + ArmRest.GetRotation().RotateVector(FQuat(FVector::YAxisVector, FMath::DegreesToRadians(Settings[i])).RotateVector(FVector(0, 0, 1130))) : OnGround(Z->At, 3900.f + i * 420.f);
@@ -182,6 +222,7 @@ private:
 			C.Shift(FVector(To.X, To.Y, High(To) + Above) - P);
 			Round().Fx()->Foam(FVector(To.X, To.Y, High(To) + Above), 1.f);
 			Round().Noise2D("BoardAway");
+			FTankHats::Add("RoundTheMoon");
 			return;
 		}
 #endif
@@ -190,6 +231,83 @@ private:
 		C.Shake(.4f);
 		Round().Fx()->Foam(P, 1.5f);
 		Round().Noise("CastleBoing", P);
+	}
+
+	/** For the tinfoil hat: whoever is beaten while they float. */
+	void CountFloaters()
+	{
+		if (Floating.IsEmpty() || !IsEventOn()) return;
+		for (const FSurfer& S : Crowd().Surfers) if (S.bDead && Floating.Remove(S.Id)) FTankHats::Add("Floaters");
+	}
+
+	/** The cow jumps over the moon, from one side to the other, each time from somewhere else. */
+	void DrawCow()
+	{
+		using namespace MoonTrick;
+		const double T = Now() - CowAt;
+		if (T < 0.) return;
+		const float Share = float(T) / CowSeconds;
+		if (Share >= 1.f) { CowAt += FMath::Max(CowEvery, CowSeconds + 1.f); ++CowTurn; return; }
+		if (!Shows("MoonCow")) return;
+		// Another way each time: a fixed turn, so nothing of the round's luck is used up for a cow.
+		const float Yaw = FRotator::NormalizeAxis(CowTurn * 137.5f + 20.f), Along = (Share - .5f) * 2.f;
+		const FVector Way = FRotator(0.f, Yaw, 0.f).Vector(), Side = FRotator(0.f, Yaw + 90.f, 0.f).Vector();
+		// She passes beside the tank, not over it. On both sides she comes up from below the edge.
+		const FVector At = Way * (Along * CowWay) + Side * 9000.f + FVector(0, 0, CowHigh - 14000.f * Along * Along);
+		Art().Put("MoonCow", FTransform(FQuat(Side, FMath::DegreesToRadians(28.f * Along)) * FPropArt::Facing(Yaw), At, FVector(CowSize)), "Run", float(T), &CowMemo);
+	}
+
+	/** Mice look out of holes. When the car comes too near they are gone, and after a while the eyes come back first. */
+	void DrawMice()
+	{
+		using namespace MoonTrick;
+		const ABuggyPawn* C = Buggy();
+		if (!C || !Shows("MoonMouse")) return;
+		if (Mice.IsEmpty())
+		{
+			for (const FMapZone* Z : FMapTables::Zones(FName(Moon), "MouseHole"))
+			{
+				FMouse& M = Mice.AddDefaulted_GetRef();
+				const FVector2f Tilt = Slope(Z->At);
+				M.At = FTransform(FQuat::FindBetweenNormals(FVector::UpVector, FVector(-Tilt.X, -Tilt.Y, 1.).GetSafeNormal()) * FPropArt::Facing(Mice.Num() * 100.f), OnGround(Z->At));
+				M.Since = Now() - Mice.Num() * .9;
+			}
+		}
+		const double Clock = Now();
+		const FVector P = C->GetActorLocation();
+		for (FMouse& M : Mice)
+		{
+			const double Far2 = FVector::DistSquared2D(P, M.At.GetLocation());
+			if (Far2 > FMath::Square((double)SeeMice)) continue;
+			const float T = float(Clock - M.Since), Fright = MouseShy * 100.f;
+			if (!M.bGone && Far2 < FMath::Square(Fright)) { M.bGone = true; M.bBack = false; M.Since = Clock; }
+			else if (M.bGone && T > 3.f && Far2 > FMath::Square(Fright * 1.3f)) { M.bGone = false; M.bBack = true; M.Since = Clock; }
+			else if (M.bBack && T >= 1.5f) { M.bBack = false; M.Since = Clock; }
+			Art().Put("MoonMouse", M.At, M.bGone ? FName("Duck") : M.bBack ? FName("Peek") : FName("Nibble"), FMath::Max(float(Clock - M.Since), 0.f), &M.Memo);
+		}
+	}
+
+	/** Popcorn from the corn field's silo keeps raining down around the car. It falls as slowly as everything here, hops once, lies there and is gone. */
+	void DrawCorn()
+	{
+		using namespace MoonTrick;
+		const ABuggyPawn* C = Buggy();
+		if (!C || !Shows("Moon_popcorn")) return;
+		const FVector P = C->GetActorLocation();
+		const double Clock = Now();
+		const float Falls = CornFrom / CornFall, Lives = Falls + CornHop + CornRests;
+		while (Corn.Num() > CornMany) Corn.Pop();
+		while (Corn.Num() < CornMany) DropCorn(Corn.AddDefaulted_GetRef(), P, Clock - Lives * Corn.Num() / CornMany);
+		for (FCorn& K : Corn)
+		{
+			float T = float(Clock - K.Since);
+			if (T >= Lives || FVector::DistSquared2D(P, K.At) > FMath::Square((double)CornAway * 1.5)) { DropCorn(K, P, Clock); T = 0.f; }
+			const float Hops = FMath::Clamp((T - Falls) / CornHop, 0.f, 1.f);
+			const float Up = T < Falls ? CornFrom - CornFall * T : 500.f * Hops * (1.f - Hops);
+			// It turns until it lies still, and shrinks away in the last half second.
+			const float Turn = FMath::Min(T, Falls + CornHop) * K.Spin, Size = K.Size * FMath::Clamp((Lives - T) * 2.f, 0.f, 1.f);
+			if (Size > .01f) Art().Put("Moon_popcorn", FTransform(FRotator(Turn, K.Spin * 7.f, Turn * .6f), K.At + FVector(0, 0, Up + 45.f * K.Size), FVector(Size)));
+		}
 	}
 
 	/** In the last wave the lever goes to WHY twice more, when the boss is down to two thirds and to one third. */
@@ -239,6 +357,34 @@ private:
 	/** Who floats, with the place and the moment where it began. Who falls, and until when that counts. */
 	TMap<int32, FVector> Floating;
 	TMap<int32, double> Falling;
+	struct FMouse
+	{
+		FTransform At;
+		FPropMemo Memo;
+		double Since = 0.;
+		/** Down in the hole. Or on the way back up. */
+		bool bGone = false, bBack = false;
+	};
+	TArray<FMouse> Mice;
+	struct FCorn
+	{
+		/** Where it comes down. */
+		FVector At = FVector::ZeroVector;
+		double Since = 0.;
+		float Spin = 0.f, Size = 1.f;
+	};
+	TArray<FCorn> Corn;
+	int32 CornTurn = 0;
+	/** Another place around the car for this piece. A fixed row of places, so nothing of the round's luck is used up. */
+	void DropCorn(FCorn& K, const FVector& P, double Since)
+	{
+		const float Look = FMath::Frac(++CornTurn * .618034f), Way = CornTurn * 2.39996f;
+		const FVector2f To = FVector2f(P.X, P.Y) + FVector2f(FMath::Cos(Way), FMath::Sin(Way)) * MoonTrick::CornAway * FMath::Sqrt(.02f + .98f * FMath::Frac(CornTurn * .754878f));
+		K.At = OnGround(To); K.Since = Since; K.Spin = 60.f + 120.f * Look; K.Size = .8f + .7f * Look;
+	}
+	FPropMemo CowMemo;
+	double CowAt = 0.;
+	int32 CowTurn = 0;
 	float Far = 0.f, EdgeRest = 0.f;
 	int32 GroupId = 0, BossId = INDEX_NONE, BossPart = 0;
 };
@@ -250,6 +396,14 @@ static FTunePageMaker MoonPage(TEXT("Moon"), 6, [](FTunePage& P, UTunePanel& Pan
 	UTunePanel* Me = &Panel;
 	AMapTricks::EventLines(P, Panel, TEXT("Moon"));
 	P.Action(TEXT("Fire the burp hole"), AMapTricks::Do<FMoonTrick>(Me, [](FMoonTrick& T) { T.Burp(); }));
+	P.Switch(TEXT("The lever has a second dial on its back"), "MoonLeverBack", [] { return MoonTrick::bBack; }, [](bool b) { MoonTrick::bBack = b; }).Starts(1).EveryCar();
+	P.Switch(TEXT("A cow jumps over the moon"), "MoonCow", [] { return MoonTrick::bCow; }, [](bool b) { MoonTrick::bCow = b; }).Starts(1).EveryCar();
+	P.Number(TEXT("Seconds between two of her jumps"), TEXT(" s"), "MoonCowEvery", 5, 20, 300, 0, [] { return (double)MoonTrick::CowEvery; }, [](double V) { MoonTrick::CowEvery = V; }).Starts(75).EveryCar();
+	P.Action(TEXT("Send the cow over now"), AMapTricks::Do<FMoonTrick>(Me, [](FMoonTrick& T) { T.CowNow(); }));
+	P.Switch(TEXT("Mice look out of their holes"), "MoonMice", [] { return MoonTrick::bMice; }, [](bool b) { MoonTrick::bMice = b; }).Starts(1).EveryCar();
+	P.Number(TEXT("How near the car may come to a mouse"), TEXT(" m"), "MoonMouseShy", 2, 0, 60, 0, [] { return (double)MoonTrick::MouseShy; }, [](double V) { MoonTrick::MouseShy = V; }).Starts(20).EveryCar();
+	P.Switch(TEXT("Popcorn rains down"), "MoonCorn", [] { return MoonTrick::bCorn; }, [](bool b) { MoonTrick::bCorn = b; }).Starts(1).EveryCar();
+	P.Number(TEXT("Pieces of popcorn around the car"), TEXT(""), "MoonCornMany", 2, 2, MoonTrick::CornMost, 0, [] { return (double)MoonTrick::CornMany; }, [](double V) { MoonTrick::CornMany = FMath::Clamp(FMath::RoundToInt32(V), 0, MoonTrick::CornMost); }).Starts(18).EveryCar();
 	FMapTables::Lines(P, "Moon", { TEXT("AirGravity"), TEXT("GroundGravity"), TEXT("FlipAfter"), TEXT("CameraBack"), TEXT("SurferGravity"), TEXT("HopHeight"), TEXT("EdgeOver"), TEXT("EdgeIn"), TEXT("EdgeUp"),
 		TEXT("FloatHeight"), TEXT("FloatLow"), TEXT("FloatHigh"), TEXT("FallHurts"), TEXT("WhyAtBoss") });
 	AMapTricks::WaveLines(P, TEXT("Moon"));

@@ -97,7 +97,9 @@ It ends early when its wave is over. In a round that is picked up later, what it
 - **40% gravity in the air** for the car, normal gravity on the ground, so driving there stays the same. Flips only start on jumps of 4 seconds or longer, and the camera goes back.
 - **Over the edge** you come back in on the other side. Off, it throws you back in.
 - **WHY,** wave 9: gravity is gone for 10 seconds. Everybody floats, and the fall hurts surfers.
-- **The lever shows it:** its arm stands on LOW, trembles its way to HIGH while surfers gather around it, and swings to WHY. A lamp above each word lights up.
+- **The lever shows it:** its arm stands on LOW, trembles its way to HIGH while surfers gather around it, and swings to WHY. A lamp above each word lights up: LOW sleeps, HIGH is wide awake and WHY panics. The back of the post has the same dial, so you can read it from both sides.
+- **Only to look at:** a cow jumps over the moon about every 75 seconds, and mice look out of seven holes (`MouseHole` in `map_zones.csv`) and hide from the car. Popcorn from the corn field's silo keeps raining down around you. See [the animals](../art/map-moon/animals/README.md).
+- **Three tank hats** are won here: a moon boot, a tinfoil hat and the mayor's goldfish bowl. See [the hats](../art/map-moon/hats/README.md).
 
 ### Ski valley
 

@@ -8,3 +8,6 @@ SharkFin,Shark fin,Redwater,BossInOneCar,SharkRider,0,True,shark-fin,Beat the Sh
 HardHat,Hard hat,Dam,Queue,,20,True,hard-hat,Beat 20 surfers while they line up for the inspection
 ShowerCap,Shower cap,Dam,Plughole,,5,True,shower-cap,Get spat out by the Plughole five times in one round
 Crown,Surfer king's crown,Dam,Boss,SurferKing,0,True,crown,Beat the Surfer king at the giant dam
+MoonBoot,Moon boot,Moon,RoundTheMoon,,10,True,moon-boot,Drive over the edge of the moon ten times in one round and come back in on the other side
+TinfoilHat,Tinfoil hat,Moon,Floaters,,10,True,tinfoil-hat,Beat 10 surfers while they float around on the moon
+FishBowl,The mayor's goldfish bowl,Moon,Boss,SurferKing,0,True,fish-bowl,Beat the Surfer king on the moon

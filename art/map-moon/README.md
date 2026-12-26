@@ -183,6 +183,7 @@ The coast's test car, with moon gravity in the air, starts from 4,000 random ope
 - **Import:** `Game/Tools/maps/Moon.json` has the settings, and the walking grid comes from `../map-coast/source/grid.py`. No water, no plants
 - **The flying, the lever, the edge and the burp hole** are in `MoonTrick.cpp`, and [map-tricks.md](../../docs/map-tricks.md) says how they work. It turns the piece called `Lever_arm`, so keep that name
 - **F1 menu:** the page "Moon" changes how it plays, "Moon: what you see" shows and hides things. `MoonLook.cpp` finds them by the start of their names, which come from `look/pieces.py`
+- **Its own models** are in [pieces](pieces/README.md) (the lever's lamps), [animals](animals/README.md) (a cow and seven mice) and [hats](hats/README.md) (three to win for the tank). `Game/Tools/pieces/Moon.py` lists them, and `Import-Pieces.ps1 -Map Moon` brings them in. What everybody wears here is in [clothes](clothes) and [boss](boss/README.md)
 - **Extra markers** nothing uses yet: `RaceArrival`, `SkiJumper`, `SeaColumn`
 
 ## Rebuild
