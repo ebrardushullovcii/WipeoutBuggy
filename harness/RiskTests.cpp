@@ -1771,6 +1771,25 @@ namespace
 	 */
 	static void TestWindowAwayBeforeTheLevel()
 	{
+		// What the game writes into its log while something runs. The PC's tests of Alt+Tab only have that.
+		const auto LogOf = [](const std::function<void()>& Do)
+		{
+			std::FILE* Into = std::tmpfile();
+			std::fflush(stderr);
+			const int Was = dup(2);
+			dup2(fileno(Into), 2);
+			const ELogVerbosity::Type Level = GLogLevel;
+			GLogLevel = ELogVerbosity::Display;
+			Do();
+			GLogLevel = Level;
+			std::fflush(stderr);
+			dup2(Was, 2); close(Was);
+			std::rewind(Into);
+			std::string Text; char Part[4096];
+			for (size_t N; (N = std::fread(Part, 1, sizeof Part, Into)) > 0;) Text.append(Part, N);
+			std::fclose(Into);
+			return Text;
+		};
 		const std::string Dir = FreshDir("window_away");
 		FHarnessFiles::Saved = Dir + "/saved/";
 		UWorld* World = FStage::Open(FString::Printf(TEXT("-RoundTest=idle -Waves=Normal -Seed=1 -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str())), 1);
@@ -1806,8 +1825,9 @@ namespace
 
 		// The window was gone before this round began, and no message about it ever comes.
 		FSlateApplication::bActive_ = false;
-		Start();
-		StepWorld(World, 0.5f);
+		const std::string Loading = LogOf([&] { Start(); StepWorld(World, 0.5f); });
+		const size_t Told = Loading.find("Round paused: the window was away while loading");
+		Expect(Told != std::string::npos && Loading.find("Round paused", Told + 1) == std::string::npos, "window away: the log has to say once why the round paused");
 		Expect(Menus->Current() == EMenu::Pause, "window away: the round started without anybody looking, and nothing paused it");
 		Expect(World->IsPaused(), "window away: the world keeps running behind the pause page");
 		const int32 WaveThen = Round->Wave();
@@ -1821,6 +1841,11 @@ namespace
 		Menus->Resume();
 		StepWorld(World, 0.5f);
 		Expect(!Menus->IsOpen() && !World->IsPaused(), "window away: the round doesn't go on after Keep driving");
+
+		// The window goes away in the middle of the round, which the game hears of. A second message on the pause page isn't another pause.
+		const std::string Front = LogOf([&] { PC->PauseForWindow(TEXT("lost the front")); PC->PauseForWindow(TEXT("lost the front")); });
+		const size_t Once = Front.find("Round paused: the window lost the front");
+		Expect(Menus->Current() == EMenu::Pause && Once != std::string::npos && Front.find("Round paused", Once + 1) == std::string::npos, "window away: the log has to say once that the window lost the front");
 	}
 
 

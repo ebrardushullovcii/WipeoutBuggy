@@ -36,8 +36,16 @@ void ARaceController::BeginPlay()
 	if (FApp::IsUnattended()) return;
 	// Nobody should lose a race to a doorbell: it waits when its window or the gamepad is gone.
 	bWatchesWindow = true;
-	WindowFocus = FSlateApplication::Get().OnApplicationActivationStateChanged().AddWeakLambda(this, [this](const bool bActive) { if (!bActive) Stop(true); });
+	WindowFocus = FSlateApplication::Get().OnApplicationActivationStateChanged().AddWeakLambda(this, [this](const bool bActive) { if (!bActive) PauseForWindow(TEXT("lost the front")); });
 	Pads = IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().AddWeakLambda(this, [this](EInputDeviceConnectionState Now, FPlatformUserId, FInputDeviceId) { if (Now == EInputDeviceConnectionState::Disconnected && bPadNow) Stop(true); });
+}
+
+void ARaceController::PauseForWindow(const TCHAR* Why)
+{
+	const bool bWas = bStopped;
+	Stop(true);
+	// The PC's tests of Alt+Tab look for this line.
+	if (bStopped && !bWas) UE_LOG(LogTemp, Display, TEXT("Race paused: the window %s"), Why);
 }
 
 void ARaceController::EndPlay(const EEndPlayReason::Type Reason)
@@ -136,7 +144,7 @@ void ARaceController::PlayerTick(float Dt)
 	if (!Panel) return;
 	const float Real = FMath::Min(FApp::GetDeltaTime(), 0.05f);
 	// The window only tells when it goes away. Somebody who looked at something else while the race loaded was gone before that, so the race waits for them too.
-	if (bWatchesWindow && !bStopped && FSlateApplication::IsInitialized() && !FSlateApplication::Get().IsActive()) Stop(true);
+	if (bWatchesWindow && !bStopped && FSlateApplication::IsInitialized() && !FSlateApplication::Get().IsActive()) PauseForWindow(TEXT("was away while loading"));
 	if (Resume > 0.f) { Resume -= Real; if (Resume <= 0.f) { Resume = 0.f; SetPause(false); if (GetRace() && GetRace()->GetSound()) GetRace()->GetSound()->Hold(false); } }
 	const bool bModal = Panel->IsModal();
 	// The duck marks the choice, and the mouse keeps its normal pointer wherever it can do something. Only driving and gamepads go without.
