@@ -19,7 +19,7 @@ TSharedPtr<FJsonObject> FMoments::Read(const FString& File)
 	if (!FFileHelper::LoadFileToString(Text, *File) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root) return nullptr;
 	const TSharedPtr<FJsonObject>* Inside = nullptr;
 	if (Root->TryGetObjectField(TEXT("round"), Inside) && Inside && *Inside) return *Inside;
-	return Root->HasField(TEXT("map")) ? Root : nullptr;
+	return Root->HasField(TEXT("map")) || Root->HasField(TEXT("race")) ? Root : nullptr;
 }
 
 bool FMoments::Write(const FString& File, const TSharedRef<FJsonObject>& Round)

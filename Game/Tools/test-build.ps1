@@ -25,7 +25,10 @@ New-Item -ItemType Directory -Path $root | Out-Null
 try {
   New-Item -ItemType Directory -Path $batch, "$root\Game", "$root\data" | Out-Null
   New-Item -ItemType File -Path $cpp, "$root\data\one.csv", "$root\data\one.bin.gz", "$root\Version.ps1" | Out-Null
-  Copy-Item (Join-Path $PSScriptRoot 'Build.ps1') $build
+  # Stub the measurement as well. The disposable engine has no editor.
+  $driver = Get-Content -Raw (Join-Path $PSScriptRoot 'Build.ps1')
+  $driver.Replace('& "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"', '& "$batch\Measure.bat"') | Set-Content -LiteralPath $build
+  Set-Content "$batch\Measure.bat" -Encoding Ascii -Value '@exit /b 0'
   Set-Content "$root\Common.ps1" -Encoding Ascii -Value @(
     '$Game = Join-Path $PSScriptRoot "Game"'
     '$Project = "sample.uproject"'
@@ -61,7 +64,9 @@ try {
   Set-Content "$batch\Build.bat" -Encoding Ascii -Value $record, '@exit /b 1'
   Run-BuildCase @{SingleFile=$cpp} @(($editor + $single + ' *$')) 'Checking * failed.'
   Run-BuildCase @{Package=$true; FailFast=$true} @(($editor + $stop + ' *$')) 'Compiling * failed.'
-  Write-Host '11 build script cases passed.'
+  Run-BuildCase @{DesktopShipping=$true; Package=$true; SkipCompile=$true} @() 'Use -Package -DesktopShipping*'
+  Run-BuildCase @{DesktopShipping=$true; Package=$true; Iterative=$true} @() 'Use -Package -DesktopShipping*'
+  Write-Host '13 build script cases passed.'
 } finally {
   Remove-Item -LiteralPath $root -Recurse -Force
 }

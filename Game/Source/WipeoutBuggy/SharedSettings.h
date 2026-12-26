@@ -61,4 +61,6 @@ public:
 	static FString Summary();
 	/** Writes every held setting to the log: the player's own value, who wants what, and what it is set to. */
 	static void Tell();
+	/** Read live values after the scene has settled, including every setting held by a feature. */
+	static void Picture(TMap<FString, FString>& Live, TMap<FString, FString>& Wanted);
 };

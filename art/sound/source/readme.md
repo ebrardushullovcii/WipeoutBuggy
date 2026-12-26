@@ -130,6 +130,22 @@ These numbers are proposals, tested in the demo mix but not in the game.
 - `music_build` and the ice cream truck's jingle work on both maps. They share the beat and most notes.
 - The shark rider and the kite captain are made from their moves in `data/boss_moves.csv`. Their models were not finished, so check the timing once they are in.
 
+## The five newer maps
+
+Each has two pieces of its own: `music_ship_…` and `music_ship_b_…`, and the same with `corn`, `airport`, `ski` and `moon`. Same length, tempo, bars, layers, loudness and rules as `music_battle_…`, and only notes that fit the weapons. Before, these maps borrowed pieces from the first three, and F1 → Sound still brings those back.
+
+| Map | First piece | Second piece | Its boss brings |
+|---|---|---|---|
+| Ship | Calypso with steel pans and the ship's horn | A mambo with a plunger trumpet and the bosun's pipe | The kitchen crew with its pots |
+| Corn | A barn dance: banjo, jug, fiddle and a cow | A slow stomp with a harmonica | The hen house |
+| Airport | A bossa nova with a flute and the gate chime | A samba with two elegant singers | A sighing queue and a trolley |
+| Ski | An accordion, cow bells, a yodel and an alphorn | A gallop with sleigh bells and a glockenspiel | A clock and its cuckoo |
+| Moon | A theremin, satellites and long jumps, at half speed | Low-gravity disco | A growling stomach |
+
+**In the breaks** (bars 26 and 28, about 38 seconds in) the band stops and the place answers: the horn, the cow, an announcement, the yodel, a satellite. They're part of layer 1, so they come even in a quiet wave.
+
+The WAVs of these ten pieces aren't in Git, because they'd make it 0.7 GB bigger for good. They're in five zips, `new-map-music-ship.zip` and so on, which travel outside the repo: unpack them into `art/sound/music`, and Git ignores them there. Or make them again, which gives the same sound: `ship.py`, `corn.py`, `airport.py`, `ski.py` and `moon.py`, started in `source`, about three minutes when all five run at once. They need Python with numpy, scipy and numba. `sha256sum -c new-maps.sha256` in `music` compares the files. Another processor or other versions of the packages may round differently: then the sums differ, and `check.py music` says whether the sound is right. Without them the import still works, and each map plays what it borrowed before. To hear the layers together, run `source/demo_places.py` with the names of the maps.
+
 ## Engines
 
 The buggy's engine is made by the game's code. All other cars use loops, on the same values: `Rpm` (0.18 standing, 1.0 flat out), `Load` and `Boost`. `engines.csv` has all the numbers, `mix()` in `source/demo_cars.py` is this recipe as working code.
@@ -326,6 +342,7 @@ python3 -m venv ../work/venv
 ../work/venv/bin/python music.py             # all music, or: music.py build
 ../work/venv/bin/python redwater.py          # the second map's battle music
 ../work/venv/bin/python second.py            # the second piece for each map
+../work/venv/bin/python ship.py              # the newer maps' battle music, also corn.py, airport.py, ski.py and moon.py
 ../work/venv/bin/python ride.py              # the last ride
 ../work/venv/bin/python check.py             # measures every effect and lists problems
 ../work/venv/bin/python check.py music
@@ -347,6 +364,6 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `drivers2.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py`, `merged2.py`, `merged3.py`, `evolutions3.py`, `mergefx.py`, `maxvolume.py`, `merged4.py`, `crowd10.py`, `events.py`, `careffects.py`, `newcars.py`, `homecars.py`, `steady.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
-| `music.py`, `redwater.py`, `dam.py`, `second.py`, `ride.py`, `music_table.py` | All music and its facts |
+| `music.py`, `redwater.py`, `dam.py`, `second.py`, `places_band.py`, `ship.py`, `corn.py`, `airport.py`, `ski.py`, `moon.py`, `ride.py`, `music_table.py` | All music and its facts |
 | `check.py` | Compares every sound with real-life ranges |
 | `demo.py`, `demo_late.py`, `demo_race.py`, `demo_cars.py`, `demo_redwater.py`, `demo_new.py`, `demo_finale.py`, `demo_evolutions.py`, `demo_drivers.py`, `demo_newcomers.py`, `demo_storm.py`, `demo_second.py`, `page.py` | Demo mixes, page and tables |

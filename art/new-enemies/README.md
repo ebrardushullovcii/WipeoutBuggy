@@ -22,6 +22,8 @@ Rubber surfer, surfer leader, surfer chain, and gear that shows who is tough. Al
 | Step 1 | One fat noodle in neon and black, with a neon flag |
 | Step 2 | Two noodles in a V with red oven mitts on the tips, and a shiny pot |
 
+In the wave preview each step has its own picture: `icons/noodles-surfer.png` for step 1 (made with `source/icon_noodles.py`) and `icons/tough-surfer.png` for step 2. The screens use them as `enemy-noodles` and `enemy-tough`.
+
 **Draw the rubber surfer and everybody with gear 1.1 times as big**, body and gear together. In the crowd test they are clear at 50 m from the car, where the first version was clear only to about 35 m. The mitts are still clear at 60 m. At that distance, flag and lifebuoy can disappear behind bigger ones in front of them. The leader keeps his size and is clear at 46 m.
 
 ![The far part of the crowd test, three times as big, before and now](renders/far-away.jpg)
