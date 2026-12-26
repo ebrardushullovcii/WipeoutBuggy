@@ -35,6 +35,8 @@ One unit is one metre. The bow points to +X, port is +Y. The ground covers X -40
 - **Flat paint, letters, flags, flower boxes and loose things cast no shadow.**
 - **The F1 page "Ship's deck"** has planks, tiles, ropes, the light and dark sides of the hills, the sharp cake, the depth of all colours, words, wrecks, sunlight and haze.
 
+Who walks here has clothes of the map's own: [the six surfers](../surfers/crowd-ship/README.md), [the other five](../more-enemies-ship/README.md) and [the kite captain](clothes/captain/README.md), who believes that this is his ship.
+
 The Ice Cube, the loungers that slide and what else only this map shows are in [pieces](pieces/ice-cube/README.md).
 
 For the races: `source/ship_kit.py` makes the pieces (flags, letters, loungers, parasols, signs, cabins, wrecks) and knows nothing about this layout. `source/dress_ship.py` and `source/dress_things.py` place them.
@@ -53,7 +55,7 @@ The cloud has no graphics card, so nobody knows the frame rate yet.
 
 - **The big pictures here are from Blender.** The cake and the before and after are from the running game, drawn without a graphics card.
 - **The deck is big and still open between the pieces,** because the crowds need the room.
-- **The pool's guests, a band and the captain are missing.** People on deck would be moving parts, and those cost the most.
+- **The pool's guests and a band are missing.** People on deck would be moving parts, and those cost the most.
 
 ## What there is to drive on
 

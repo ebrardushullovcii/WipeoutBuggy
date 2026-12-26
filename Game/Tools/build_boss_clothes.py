@@ -7,6 +7,12 @@ def make_boss_clothes():
         at = os.path.join(src, kind); bones = EAL.load_asset(f'{dest}/bones_{kind}')
         if not bones: raise RuntimeError(f'no movements for {kind} yet')
         for look in json.load(open(os.path.join(at, 'wears.json'))):
+            for name, old in look.get('like', {}).items():      # the same paint with another picture in it
+                tex = texture(os.path.join(at, f'T_{name}_Base.png'), dest, 'crowd')
+                for end in ('', '_Far'):
+                    if not EAL.does_asset_exist(f'{dest}/MI_{old}{end}'): continue
+                    mi = EAL.load_asset(f'{dest}/MI_{name}{end}') if EAL.does_asset_exist(f'{dest}/MI_{name}{end}') else EAL.duplicate_asset(f'{dest}/MI_{old}{end}', f'{dest}/MI_{name}{end}')
+                    MEL.set_material_instance_texture_parameter_value(mi, 'Base', tex); MEL.update_material_instance(mi); EAL.save_loaded_asset(mi, False)
             files = sorted(glob.glob(os.path.join(at, look['name'] + '_[0-3].glb')))
             for far in (False, True):
                 those = [p for p in files if (p[-5] in '23') == far]

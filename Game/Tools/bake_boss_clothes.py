@@ -1,6 +1,6 @@
 """Turns the bosses who come back halfway in new clothes into plain meshes for the crowd: python bake_boss_clothes.py <ArtCache>
 
-Reads ArtCache/boss-clothes/glb from export_boss_clothes.py and writes ArtCache/boss-clothes/<Kind>, one model for every damage step and distance. The boss keeps his moves, his pictures and his paints, so crowd.json isn't changed, only read:
+Reads ArtCache/boss-clothes/glb from export_boss_clothes.py and writes ArtCache/boss-clothes/<Kind>, one model for every damage step and distance. The boss keeps his moves, his pictures and his paints, unless boss_clothes.py gives him his picture in new colours, so crowd.json isn't changed, only read:
 it says in which order his bones are and what his pictures are called. The form of a point is explained in bake_crowd.py. What is see-through gets the paint Crowd_glass, with its colour and how solid it is in the points.
 """
 import io, json, os, re, shutil, struct, sys
@@ -86,5 +86,9 @@ for name, how in BOSSES.items():
                 for k, v in d.items(): s['at'].setdefault(k, []).append(np.asarray(v, np.float32))
                 s['tris'].append(g.get(p['indices']).reshape(-1, 3).astype(int) + s['n']); s['n'] += len(j)
             save(os.path.join(folder, f"{look['name']}{how['on']}_{level}.glb"), prims); print(look['name'] + how['on'], level, {k: sum(len(t) for t in s['tris']) for k, s in prims.items()}, 'triangles')
-        wears.append(dict(name=look['name'] + how['on'], paints=paints))
+        wear = dict(name=look['name'] + how['on'], paints=paints)
+        if how.get('picture'):      # his own picture in new colours: a paint like his with that picture in it
+            wear['like'] = {look['picture'] + how['on']: look['picture']}; paints['Crowd'] = look['picture'] + how['on']; sheet = os.path.join(folder, f"T_{paints['Crowd']}_Base.png")
+            if not os.path.exists(sheet): Image.open(io.BytesIO(g.view(g.j['images'][own]['bufferView'])[0])).convert('RGB').save(sheet)
+        wears.append(wear)
     print(name, 'colours are off by', told); json.dump(wears, open(os.path.join(folder, 'wears.json'), 'w'), indent=1)
