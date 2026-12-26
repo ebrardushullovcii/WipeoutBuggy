@@ -117,7 +117,7 @@ Every tower is a character about 15 meters tall, with two upgrade paths of six t
 
 ## Sound
 
-[`sound`](sound) has all effects and music, made with code: no samples, no libraries. Download it and open `index.html` to listen.
+[`sound`](sound) has all effects and music. They're made with code, without samples or libraries, except for the new songs from Google's Flow Music. Download it and open `index.html` to listen.
 
 ## Concept pictures
 

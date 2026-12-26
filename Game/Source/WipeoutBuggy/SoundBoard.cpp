@@ -696,9 +696,9 @@ void USoundBoard::Music(float Dt)
 	{
 		const int32 Previous = Piece;
 		Piece = Asked;
-		bool bHas = true;
-		for (int32 i = 0; i < FMapMusic::Layers; ++i) bHas &= Bring(FMapMusic::Layer(Piece, i));
-		if (!bHas) { Piece = FMapMusic::Instead(Round->MapName(), Asked); for (int32 i = 0; i < FMapMusic::Layers; ++i) Bring(FMapMusic::Layer(Piece, i)); } // not imported yet
+		const auto Has = [this](int32 P) { bool b = true; for (int32 i = 0; i < FMapMusic::Layers; ++i) b &= Bring(FMapMusic::Layer(P, i)); return b; };
+		const bool bHas = Has(Asked);
+		for (int32 Try = 0; !Has(Piece) && Try < 3; ++Try) Piece = FMapMusic::Instead(Round->MapName(), Piece); // not imported yet. A new song has the map's earlier piece behind it, and that one the borrowed one
 		// The PC's tests read this line, so they can tell that every map plays its own music. The end of a layer's name is cut off: music_ship_b_1_groove is music_ship_b.
 		const auto Called = [](int32 P) { return FMapMusic::Layer(P, 0).ToString().LeftChop(9); };
 		UE_LOG(LogTemp, Display, TEXT("Battle music: %s, wave %d: %s%s"), *Round->MapName().ToString(), Round->Wave(), *Called(Piece), bHas ? TEXT("") : *FString::Printf(TEXT(" instead of %s, which isn't imported"), *Called(Asked)));
