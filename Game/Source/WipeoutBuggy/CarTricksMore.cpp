@@ -47,6 +47,8 @@ namespace MoreTricks
 	static float ChainLift = 1.5f, ThrowPower = 1.f;
 	static int32 PullMost = 14, BlobCount = 12;
 	static float SplatSeconds = 4.f;
+	/** How far beside the car the scoop lands, in metres from its side. Right behind it, it stood between the camera and the car and hid it. 0 is right behind. */
+	static float ScoopAside = 2.4f;
 
 	// ---- the wheelie
 	constexpr float FallSeconds = 1.3f;   // he sits on the road, and the motorcycle sits on him
@@ -338,7 +340,17 @@ void FCarTrick::StartDroppedScoop(ARoundGame& Round)
 	FTrickMore& M = *More;
 	const ABuggyPawn* Buggy = Round.Car();
 	const FVector From = Buggy->GetActorLocation();
-	const FVector2f Ahead = MoreTricks::FlatOf(Buggy->GetActorForwardVector()).GetSafeNormal(), P = MoreTricks::FlatOf(From) - Ahead * (Buggy->Model().Box.X * Buggy->GetSize() + 300.f);
+	const FVector2f Ahead = MoreTricks::FlatOf(Buggy->GetActorForwardVector()).GetSafeNormal(), Right(-Ahead.Y, Ahead.X), Box = Buggy->Model().Box * Buggy->GetSize();
+	const float Aside = MoreTricks::ScoopAside * 100.f;
+	FVector2f P = MoreTricks::FlatOf(From) - Ahead * (Box.X + (Aside > 0.f ? 60.f : 300.f));
+	if (Aside > 0.f)
+	{
+		// On the side where the ground is closer to the car's own height, so it doesn't land on a roof or down a cliff. On even ground it changes sides.
+		const auto Off = [&](float To) { const FVector2f At = P + Right * (To * (Box.Y + Aside)); return FMath::Abs(Round.Crowd()->Ground(At, From.Z) - From.Z); };
+		const float OffRight = Off(1.f), OffLeft = Off(-1.f);
+		const bool bRight = FMath::Abs(OffRight - OffLeft) > 60.f ? OffRight < OffLeft : FMath::RandBool();
+		P += Right * ((bRight ? 1.f : -1.f) * (Box.Y + Aside));
+	}
 	M.At = FVector(P.X, P.Y, Round.Crowd()->Ground(P, From.Z));
 	M.Yaw = MoreTricks::YawOf(-Ahead) + FMath::FRandRange(-25.f, 25.f); // the flag towards the camera
 	M.Stage = 1; M.bLies = false; M.T = 0.f; M.Hop = 1.f;
@@ -577,6 +589,7 @@ namespace MoreTricks
 		Percent(TEXT("Hammer throw: how far they fly"), "HammerThrowPower", ThrowPower, 100, 300);
 
 		P.Action(TEXT("Dropped scoop: drop one here, from any car"), [G] { Do(G(), Scoop); }, [] { return What(Scoop); });
+		P.Number(TEXT("Dropped scoop: how far beside the car it lands (0: right behind it, where it hides the car)"), TEXT("m"), "ScoopAside", 0.2, 0, 8, 1, [] { return double(ScoopAside); }, [](double V) { ScoopAside = float(V); }).Starts(2.4);
 		P.Number(TEXT("Dropped scoop: how many pull at once"), TEXT(""), "ScoopPull", 1, 1, 24, 0, [] { return double(PullMost); }, [](double V) { PullMost = FMath::RoundToInt(V); }).Starts(14);
 		P.Number(TEXT("Dropped scoop: blobs when it bursts"), TEXT(""), "ScoopBlobs", 1, 0, 60, 0, [] { return double(BlobCount); }, [](double V) { BlobCount = FMath::RoundToInt(V); }).Starts(12);
 		P.Number(TEXT("Dropped scoop: how long the splat stays"), TEXT("s"), "ScoopSplat", 0.5, 0, 20, 1, [] { return double(SplatSeconds); }, [](double V) { SplatSeconds = V; }).Starts(4);

@@ -451,7 +451,7 @@ def make_screens():
         if who == 'nana-nitro': continue
         shutil.copy(f, os.path.join(CACHE, 'photos', f'photo-{who}.png')); texture(os.path.join(CACHE, 'photos', f'photo-{who}.png'), dest, 'photo'); n += 1
     # The other cars, from the side for the garage and in full for the driver page.
-    for car in ('buggy', 'motorcycle', 'monster-truck', 'tow-truck', 'ice-cream-truck', 'lawnmower', 'bumper-car', 'swan-boat', 'dragster', 'stretch-limo', 'snow-cat', 'popcorn-harvester', 'runaway-piano', 'lost-luggage', 'flying-saucer'):
+    for car in ('buggy', 'motorcycle', 'monster-truck', 'tow-truck', 'ice-cream-truck', 'lawnmower', 'bumper-car', 'swan-boat', 'dragster', 'stretch-limo', 'snow-cat', 'popcorn-harvester', 'runaway-piano', 'lost-luggage', 'flying-saucer', 'shopping-cart'):
         for shot, name in (('side', 'side-'), ('hero', 'photo-')):
             f = f'{img}/cars/{name}{car}.png'  # one that leaves room for the menus' signs, from art/icons/source/menu_cars.py
             if not os.path.exists(f): f = f'{ART}/{car}/renders/{shot}.png'

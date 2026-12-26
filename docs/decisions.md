@@ -6,13 +6,20 @@ What's decided about the game, and what's still open. Read this before you chang
 
 **When something new is decided,** add it here with its date, and replace the old line instead of keeping both. Keep the owner's decisions apart from the ones agents made.
 
-*Last updated: 25 December 2026, about 17:00 UTC, with what we're working toward. Before that: 25 December, 01:11 UTC, with five small rules from the bug hunt, and 24 December, 19:30, with more kinds of towers per map, and 03:55, after the owner played the version from 02:52. What he said about it comes first and beats everything older. Lines marked **new** are from 23 December.*
+*Last updated: 26 December 2026, about 04:30 UTC, with the two trucks and F1 in the friends' copy. Before that: 25 December, about 17:00 UTC, with what we're working toward, and 01:11 UTC, with five small rules from the bug hunt, and 24 December, 19:30, with more kinds of towers per map, and 03:55, after the owner played the version from 02:52. What he said about it comes first and beats everything older. Lines marked **new** are from 23 December.*
 
 ## Decided by the owner
 
 ### Ramming in races · 26 December 2026
 
 - **The garage's ramming upgrades count in races too.** The car's ram damage and its share of incoming ram damage both apply. The Race page in F1 can restore the old 10 and 100%.
+
+### The friends' version · 26 December 2026, before 04:16 UTC
+
+The owner answered both on the lead agent's cards on the PC.
+
+- **Friends can buy both trucks.** The tow truck and the ice cream truck are for sale like every other car: `Ready` is True for both in `data/car_extras.csv`. They cost 2,400 and 3,000 garage points, as `data/cars.csv` had it. See [trucks.md](trucks.md).
+- **F1 and F2 stay off in the friends' copy.** The start option `-F1` brings both back, F3 always works, and the owner's own version keeps all three. See [for-friends.md](for-friends.md#f1-and-f2-are-off).
 
 ### Medium · 25 December 2026, 20:10 UTC
 
@@ -302,7 +309,7 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 - **The lullaby singer doesn't sing for a tower the car stands beside** (25 December, found in the harness check of all special enemies, agreed by the lead agent): that tower woke in the same moment, so the song was for nothing and two sounds played at once. A song that ends with the car there puts nobody to sleep. The distance is the one that wakes a tower, `WakeWithin`, now also on the F1 page of the special enemies. No number changed.
 - **How the gentler first hour works** (25 December, agent's choice. The owner switched it on, but hasn't seen the details): a brand new save gets a short first round of five waves that pays and brings a tower but no star, something new after each of its first two rounds also when they're lost, at most two new towers or tower spots after one round with the rest after the next ones. Cars keep their prices: the motorcycle at 1,200 will be the first car within 90 minutes. Somebody who loses two whole rounds in a row on Medium or Hard without ever having won gets a tip on the results page that Easy is one click away, at most twice. Only a save that is empty while the switch is on ever changes. Every other save plays exactly as before, and nobody loses anything they have. `FirstHour` in `rules.csv` is 1, and the F1 page **First hour** has the switch and every number. See [first-hour.md](first-hour.md).
 - **Friends get one zip, and F3 makes them one to send back** (25 December, asked for by the lead agent, the owner hasn't seen it): no user name, computer name or folder path is in it, and the game sends nothing by itself. In the owner's own version the zip is off, with a switch in F1, **Problems**. See [for-friends.md](for-friends.md).
-- **F1 and F2 do nothing in the friends' copy** (25 December, agents' choice, the owner gets asked): the start option `-F1` brings them back. F3 stays, and the owner's own version keeps all three.
+- **The shopping cart shows up only once you own it** (26 December, agent's choice, the owner hasn't seen it): then its tile stands beside the buggy, with a picture and a garage of its own. Its fourth wheel lies on a shortcut of the Salt Rush, and only you can pick it up. It has no price, and it keeps the buggy's weapon and trick, without the surfboard.
 
 ## Still open
 

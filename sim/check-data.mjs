@@ -215,12 +215,8 @@ for (const b of table('boss_tips')) points('boss_tips', b, 'Name', bosses, 'the 
 for (const t of ['map_events', 'map_tricks', 'map_zones', 'wildlife', 'floating_things']) for (const r of table(t)) points(t, r, 'Map', mapNames, 'maps');
 const guardMaps = [...mapNames, ...trackNames];
 for (const g of table('map_guards')) points('map_guards', g, 'Map', guardMaps, 'maps or race_tracks');
-// Known pre-existing gap (docs/findings/tables-against-code.md): SaltRush_Cart sits on a race track, where AFinds never runs.
-const knownFindSpotMaps = new Set(['SaltRush_Cart']);
-for (const f of table('find_spots')) {
-  if (knownFindSpotMaps.has(f.Name) && !mapNames.includes(f.Map)) say(todo, at('find_spots', f), `Map "${f.Map}" isn't in maps (AFinds only runs on round maps, so this spot can never spawn).`, 'Move it to a round map in maps.csv, or load find_spots in races.');
-  else points('find_spots', f, 'Map', mapNames, 'maps');
-}
+// Races only know the shopping cart's wheel (RaceCartWheel.cpp). All other finds are in rounds.
+for (const f of table('find_spots')) points('find_spots', f, 'Map', f.Kind === 'CartWheel' ? guardMaps : mapNames, f.Kind === 'CartWheel' ? 'maps or race_tracks' : 'maps');
 for (const b of table('finale_bosses')) points('finale_bosses', b, 'Enemy', names('enemies'), 'enemies');
 for (const t of ['finale_cars', 'duck_places']) for (const r of table(t)) points(t, r, 'Name', carAndSecretNames, 'cars or secret_cars');
 for (const t of ['race_belts', 'race_places']) for (const r of table(t)) points(t, r, 'Track', trackNames, 'race_tracks');

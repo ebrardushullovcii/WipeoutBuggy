@@ -9,10 +9,12 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 # Which meshes belong to the car, and which of them move on their own. more: a second file with parts, like racks.
+# middle: parts built around another part's middle. The game puts a caliper, and so the cart's forks, on the wheel's hub.
+# also: collections with more parts of it, like the cart's home-made racks. lods_inside: its lighter versions lie beside the parts, not in collections of their own.
 # onto: small parts that move so little on what carries them that they become one mesh with it. digits: a flat digit that the game swaps for another one, with ten in a row in its picture.
 CARS = {
     'MonsterTruck': dict(collection='MONSTER TRUCK', moving=r'Wheel_|Caliper_|Axle_|Spring_|ShockTop_|ShockRod_|Link_|Shaft_|TenTon$|Jaw$|Flap_'),
-    'ShoppingCart': dict(collection='find Cart', moving=r'Wheel_|Fork_'),
+    'ShoppingCart': dict(collection='find Cart', also=('find Racks',), lods_inside=True, moving=r'Wheel_|Fork_|Rack_', middle={'Fork_' + w: 'Wheel_' + w for w in ('FL', 'FR', 'RL', 'RR')}),
     'Motorcycle': dict(root='Scorchfin_Lean', moving=r'Steer$|Slider$|FrontWheel$|RearWheel$|Swingarm$|ShockTop_|ShockRod_'),
     'Lawnmower': dict(collection='LAWNMOWER', moving=r'Wheel_|Caliper_|Axle_|Blades$|Deck$|ChuteFlap$|GrassBag$|Gnome$|Rack_', more='lawnmower-racks.blend'),
     'BumperCar': dict(collection='BUMPER CAR', moving=r'Wheel_|Caliper_|Ring$|Pole$|PoleTop$|Canopy$|Bell$|Rack_'),
@@ -47,7 +49,7 @@ if 'more' in car:  # parts that wait in a second file beside the car's own
     for o in want.objects: bpy.data.collections[car['collection']].objects.link(o); o.parent = None
 for o in bpy.data.objects: o.hide_viewport = False  # racks are hidden, and hidden parts don't know where they stand
 bpy.context.view_layer.update()
-everything = list(bpy.data.collections[car['collection']].all_objects) if 'collection' in car else [o for o in bpy.data.objects if top(o).name == car['root']]
+everything = [o for c in (car['collection'], *car.get('also', ())) for o in bpy.data.collections[c].all_objects] if 'collection' in car else [o for o in bpy.data.objects if top(o).name == car['root']]
 meshes = [o for o in everything if o.type == 'MESH' and '_LOD' not in o.name]
 if not meshes: raise SystemExit('no meshes found for ' + name)
 stage = bpy.data.scenes.new('Export'); bpy.context.window.scene = stage
@@ -83,17 +85,22 @@ moving = [o for o in meshes if re.match(car['moving'], o.name)]
 onto = car.get('onto', {}); digits = [o for o in meshes if o.name in car.get('digits', ())]
 
 
+def turns(o):
+    """Where a part's middle is, and how it stands."""
+    return bpy.data.objects[car.get('middle', {}).get(o.name, o.name)].matrix_world
+
+
 def pieces(o, all_, end=''):
     """A part's mesh and those that ride on it, built around the part's own pivot. A spring may be stretched where it stands: the game takes that as its usual length."""
-    M = o.matrix_world; size = M.to_scale(); hang = re.match('Spring_|Link_|Shaft_', o.name)
+    M = turns(o); size = o.matrix_world.to_scale(); hang = re.match('Spring_|Link_|Shaft_', o.name)
     if max(abs(s - 1) for s in (size[:2] if hang else size)) > 1e-4: raise SystemExit(f'{o.name} is scaled')
     still = Matrix.LocRotScale(M.to_translation(), M.to_quaternion(), None).inverted()
-    return [(all_[n + end].data, still @ all_[n + end].matrix_world if n != o.name or hang else None) for n in [o.name] + [k for k, on in onto.items() if on == o.name] if n + end in all_]
+    return [(all_[n + end].data, still @ all_[n + end].matrix_world if n != o.name or hang or o.name in car.get('middle', {}) else None) for n in [o.name] + [k for k, on in onto.items() if on == o.name] if n + end in all_]
 
 
 here = {o.name: o for o in meshes}
 for o in moving:
-    q = o.matrix_world.to_quaternion(); at = list(o.matrix_world.translation)
+    q = turns(o).to_quaternion(); at = list(turns(o).translation)
     info['parts'][o.name] = dict(at=[round(v, 5) for v in at], turn=[round(v, 5) for v in q], parent=o.parent.name if o.parent else '', **save(o.name, pieces(o, here)))
     for new, keys in car.get('steps', {}).get(o.name, {}).items(): info['parts'][new] = dict(info['parts'][o.name], **save(new, [(step(o, keys), None)]))
 for o in digits:
@@ -117,7 +124,7 @@ save('Look', [(me, None)], pictures=True); info['looks'] = [m.name for m in look
 fixed = [o for o in meshes if o not in moving and o not in digits and o.name not in onto]
 info['body'] = save('Body', [(o.data, o.matrix_world) for o in fixed])
 # Lighter versions for the distance, where the car has them: <part>_LOD1 and _LOD2, built around the same middle as the part.
-light = {o.name: o for o in bpy.data.objects if o.type == 'MESH' and re.search(r'_LOD[12]$', o.name) and any(c.name.startswith(car.get('collection', '-') + ' LOD') for c in o.users_collection)}
+light = {o.name: o for o in bpy.data.objects if o.type == 'MESH' and re.search(r'_LOD[12]$', o.name) and any(c.name.startswith(car.get('collection', '-') + ' LOD') or 'lods_inside' in car and c.name in (car['collection'], *car.get('also', ())) for c in o.users_collection)}
 if light:
     for k in '12':
         for o in moving:

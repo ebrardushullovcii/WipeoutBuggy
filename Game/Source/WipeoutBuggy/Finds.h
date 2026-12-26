@@ -98,6 +98,12 @@ public:
 	static int32 FoundWheel(const UObject* Where, int32 Number, bool bKeep = true);
 	static int32 WheelsFound(const UObject* Where);
 	static bool HasWheel(const UObject* Where, int32 Number);
+	/** For the F1 menu, only until the game closes: one wheel is found or lies there again. The cart goes along, since it needs all four. */
+	static void SetWheel(int32 Number, bool bFound);
+	/** The big words for the fourth wheel. They stay longer than a trick's name, because they tell about a new car. */
+	static inline const FString CartWords = TEXT("Shopping cart unlocked");
+	/** Where the cart's receipt hangs, from its body, in cm. */
+	static FVector ReceiptAt();
 	/** True when a tower standing here (with its clearance Pad, in cm) would overlap one of the finds. */
 	bool IsTaken(const FVector2f& At, float Pad) const;
 
