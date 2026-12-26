@@ -15,6 +15,8 @@
 | `MapEventClock.h` | When a big event is seen coming, runs and is over. Only arithmetic, no engine |
 | `MapTables.h`, `.cpp` | Reads the three tables below, and makes F1 lines out of them |
 | `ShipTrick.cpp`, `CornTrick.cpp`, `AirportTrick.cpp`, `MoonTrick.cpp`, `SkiTrick.cpp` | One map each, with its F1 page at the end |
+| `CropCircle.h`, `CornCritics.h`, `.cpp` | Finds the circles you drive, and what the critics do about it |
+| `CornAnimals.h`, `.cpp` | The crow, the hen and the pig |
 | `AirportAnimals.h`, `.cpp` | The airport's pigeons and moles |
 | `CornField.h`, `.cpp`, `CornLanes.h` | Corn that stands or lies flat, and the ways surfers take through it. A race can use it without a round |
 | `data/map_tricks.csv` | Every number, with its line in the F1 menu |
@@ -79,7 +81,7 @@ It ends early when its wave is over. In a round that is picked up later, what it
 - **The rail bounces you back** where it's closed, and the net throws you on deck again.
 - **The sea throws enemies back on deck.** Geese run straight at your car and fall off the side of a gangway. Before, they went on along the sea floor, under the ship.
 - **The Ice Cube,** wave 19: seen on the horizon one wave earlier. It slides from side to side, knocks surfers over and breaks after five bumps or when its time is up. Its own model has a melted groove through the middle: up one worn side, through it and out the other, which doesn't count as a bump. The ramps reach the deck underneath. If the cube lands or moves over the car, the car comes up through the ice with its speed intact. It stands still for a few seconds at each end of its way, so that's the moment. **It rarely hits anybody:** its trough across the bow is 32 m from the closest road, so it only meets surfers who left the roads. In one round watched closely it slid 527 m and hit nobody. To change that, the trough in the map has to cross a road.
-- **The cube comes down under a giant cocktail umbrella** in five seconds, with a red circle on the deck where it will land. The umbrella stands 50 m above the deck, so you see from the stern where the cube is. Two curlers sweep the deck in front of it.
+- **The cube comes down under a giant cocktail umbrella** in five seconds, with a red circle on the deck and a strip showing how far its ramps reach. Changing the fall time in F1 keeps the current height. Restarting the drop cancels the first fall without melting the ice. The umbrella stands 50 m above the deck, so you see from the stern where the cube is. Two curlers sweep the deck in front of it.
 - **Company, only to look at:** a string quartet drifts in the open pool in its lifeboat, and guests queue for the buffet on the sun deck behind the port gangway. They step aside for cars. The counter on the funnel turns over after every wave, from 0 to 0. The loudspeaker says something every 150 seconds, but not while a boss is there. When the kite captain is beaten, the horn blows and the ship says sorry. `ShipCompany.h` runs them, [their page](../art/map-ship/pieces/company/README.md) shows them.
 - **Animals, only to look at:** twelve penguins on holiday stroll about in three groups. They drop on their bellies and slide when the car comes, and downhill when the deck leans. Five pelicans fly out over the sea and back, and dolphins jump beside the ship. See [their page](../art/map-ship/animals/README.md).
 - **Three hats for the tank:** crack the Ice Cube with your car, beat the kite captain, or make 30 penguins slide in one round. See [their page](../art/map-ship/ship-hats/README.md).
@@ -91,6 +93,10 @@ It ends early when its wave is over. In a round that is picked up later, what it
 - **Surfers follow your lanes** if a lane is worth it. For every place on the map it knows the cheapest way to the tank, where a metre in standing corn counts as 3.5. So there are no dead ends and nobody gets trapped. It's worked out next to the game, at most once a second. Only 35% of them follow lanes (F1: "How many follow them"). When all did, 77% came to the tank from just two of eight sides after the Harvest, with 75% leaving the roads. With 35% it's 52%.
 - **The Harvest,** wave 17: a combine drives across the map and back. What it mows stays flat, and whoever gets in comes out as a hay bale. Its back is a ramp. It leaves two golden chests.
 - **Looks:** 21,000 patches in blocks of 24 m, with three levels of detail. Until the plants from PR 150 are imported, they're plain boxes.
+- **Crop circles.** During a wave, drive a closed circle into standing corn, 20 to 50 m across. A saucer comes, three critics look down and hold up a score from 1 to 10. If the same wave is still running, the saucer takes up to 25 basic surfers (plain, noodles or kitchen armor) with it, fewer for a lower score and never more than 12% of the wave. Nobody gets XP for those, but the circle drops 4 XP for each point as soon as it closes, so the stars make it into the next save. The F1 score buttons only preview the show. It works once per wave, and at least 60% of the rim has to be corn that stood. The best circle of the evening hangs on the farm's board next to the tank. A real circle gets 10, a square 7, a triangle 3. Driving somewhere and back counts for nothing.
+- **Big Brenda flattens the corn** with every flap of her wings, so surfers can use her lane too.
+- **Animals beside the corn:** a crow with a camera, a hen with arm floaties and a pig on a beach towel. They notice the car and get away. They're only there to be looked at.
+- **Three tank hats** are won here: tin foil (8 points or more for a circle), hen's nest (beat Big Brenda) and hay bale (25 surfers baled in one round).
 
 ### Airport
 
@@ -165,7 +171,6 @@ It ends early when its wave is over. In a round that is picked up later, what it
 
 ## Not built yet
 
-- The UFO's judges and crop circles, and the farm's signs
 - The airport's departure board, and a real clip for sitting. They stand still in their idle pose for now
 - A rule that nobody builds on the runway
-- Real models for the combine and the plane. They're made of plain shapes
+- A real model for the plane. It's made of plain shapes

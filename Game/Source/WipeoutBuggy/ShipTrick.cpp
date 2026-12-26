@@ -69,6 +69,7 @@ public:
 
 	/** For the test at the end of this file. */
 	bool HasCube() const { return bCube && Landing <= 0.f; }
+	bool IsFalling() const { return bCube && Landing > 0.f && !bWet; }
 	FVector CubeFoot() const { return OnGround(CubeAt); }
 	FVector2f CubeSpeed() const { return CubeVel; }
 	int32 CubeHits() const { return Bumps; }
@@ -101,7 +102,8 @@ public:
 	virtual void NewRound() override
 	{
 		Angle = 0.f; Cycle = 0.f; Low = 1; NetPause = RailPause = 0.f;
-		bCube = bWet = false; Closer = 0.f;
+		bCube = bWet = false; Closer = Landing = CubeRest = 0.f; Bumps = 0;
+		CubeAt = CubeVel = Pull = FVector2f::ZeroVector;
 		Bits.Reset();
 		NewCompany();
 		NewAnimals();
@@ -159,7 +161,7 @@ public:
 		const FMapZone* Z = FMapTables::Zone(FName(ShipTrick::Ship), "IceCube");
 		if (!Z) return;
 		Trough = *Z;
-		bCube = true; Bumps = 0; CubeAt = Z->At; CubeVel = FVector2f::ZeroVector; CubeRest = 0.f; Landing = Falls = FMath::Max(CubeFallSeconds(), .5f);
+		bCube = true; bWet = false; Bumps = 0; CubeAt = Z->At; CubeVel = FVector2f::ZeroVector; CubeRest = 0.f; Landing = Falls = FMath::Max(FallTime.Get(), .5f);
 		// Away from it first, so it starts to slide at once.
 		LeanTo(Z->At.Y > Z->To.Y ? 1 : -1);
 		Round().Noise2D("IceAge");
@@ -169,11 +171,24 @@ public:
 	{
 		using namespace ShipTrick;
 		if (!bCube) return;
+		// Keep the same height when F1 changes the duration in midair.
+		if (Landing > 0.f)
+		{
+			const float Duration = FMath::Max(FallTime.Get(), .5f);
+			if (Duration != Falls) { Landing *= Duration / Falls; Falls = Duration; }
+		}
 		const float Was = Landing;
 		Landing = FMath::Max(Landing - Dt, 0.f);
 		const float Half = CubeSize * 50.f;
-		if (Was > 0.f && Landing <= 0.f) { Round().Noise("IceBurst", OnGround(CubeAt)); Round().Fx()->Splash(OnGround(CubeAt), 2.f, EFxLook::Ice); if (ABuggyPawn* C = Buggy()) C->Shake(.5f); }
 		if (Landing > 0.f) return;
+		if (Was > 0.f)
+		{
+			Round().Noise("IceBurst", OnGround(CubeAt)); Round().Fx()->Splash(OnGround(CubeAt), 2.f, EFxLook::Ice);
+			if (ABuggyPawn* C = Buggy()) C->Shake(.5f);
+			// Draw lifts anyone underneath before enabling the walls. A falling
+			// cube catching a moving car is not a ram, even with one bump in F1.
+			return;
+		}
 		SlideOn(CubeAt, CubeVel, Pull, .14f, .02f, Dt);
 		// It never leaves its part of the bow, whatever pushes it. So it never gets to the tank.
 		const FVector2f Along = Trough.Way(), Beside(-Along.Y, Along.X), From = CubeAt - Trough.At;
@@ -210,8 +225,13 @@ public:
 		}
 	}
 
-	virtual void EventEnds() override { if (bCube) Break(false); FlipCounter(); }
-	virtual void NewWave(int32) override { FlipCounter(); }
+	virtual void EventEnds() override
+	{
+		// Starting over from F1 cancels this drop without a burst or a melted pool.
+		if (Home->Clock.IsAsked()) bCube = false;
+		else if (bCube) Break(false);
+	}
+	virtual void NewWave(int32 Wave) override { if (Wave > 1) FlipCounter(); }
 	virtual void EventPast() override { bWet = true; }
 
 	virtual void Draw() override
@@ -247,8 +267,12 @@ public:
 			const float S = FMath::Lerp(4000.f, 9000.f, Closer);
 			const FVector Far(FMath::Lerp(160000.f, 70000.f, Closer), Z->At.Y * 2.f, S * .2f);
 			const FQuat Tilted(FRotator(8, 30, 5));
-			if (IsReal()) PutIce(FTransform(Tilted, Far - Tilted.GetUpVector() * S * .5, FVector(S / 1200.)), 0);
-			if (IsReal()) DrawCubeCompany(Far - Tilted.GetUpVector() * S * .5, S, false);
+			if (IsReal())
+			{
+				const FVector Base = Far - Tilted.GetUpVector() * S * .5;
+				PutIce(FTransform(Tilted, Base, FVector(S / 1200.)), 0);
+				DrawCubeCompany(Base, S, false, Tilted);
+			}
 			else Put(EToyShape::Cube, Far, FVector(S), Ice, Tilted, .1f);
 		}
 		const bool bReal = IsReal(), bThere = bCube && Landing <= 0.f && !bReal;
@@ -256,8 +280,14 @@ public:
 		if (bCube && Landing <= 0.f) AboveIce(Foot, Size, bReal);
 		if (bCube && bReal) PutIce(FTransform(FQuat::Identity, Foot, FVector(Size / 1200.)), Bumps);
 		if (bCube && bReal) DrawCubeCompany(Foot, Size, Landing <= 0.f);
-		// Red on the deck where it will come down.
-		if (bCube && Landing > 0.f) Put(EToyShape::Cylinder, OnGround(CubeAt, 12.f), FVector(Size * (1.5f + .12f * FMath::Sin(float(Now()) * 9.f)), Size * (1.5f + .12f * FMath::Sin(float(Now()) * 9.f)), 14.f), Red, FQuat::Identity, .6f);
+		if (bCube && Landing > 0.f)
+		{
+			// The ramps reach far beyond the red circle. Mark their full footprint too.
+			const float Diameter = Size * (1.54f + .12f * FMath::Sin(float(Now()) * 9.f));
+			Put(EToyShape::Cylinder, OnGround(CubeAt, 12.f), FVector(Diameter, Diameter, 14.f), Red, FQuat::Identity, .6f);
+			const double Reach = Size * (bReal ? RampFoot / 12. : .5 + .55 / FMath::Tan(FMath::DegreesToRadians(25.)));
+			Put(EToyShape::Cube, OnGround(CubeAt, 6.f), FVector(2. * Reach, bReal ? Size * .95f : Size, 8.f), Red, FQuat::Identity, .25f);
+		}
 		for (int32 i = 0; i < IceWalls.Num(); ++i)
 		{
 			Place(IceWalls[i], FTransform(FRotator(Parts[i].Tip, 0, 0), Foot + Parts[i].At * (Size / 12.)), bCube && Landing <= 0.f && bReal);
@@ -301,7 +331,7 @@ private:
 		if (!C || !C->IsFree()) return;
 		const FVector Local = (C->GetActorLocation() - Foot) * (12. / Size); // metres on the 12 m model
 		const double X = FMath::Abs(Local.X), Y = FMath::Abs(Local.Y);
-		if (Y >= 6. || X >= ShipTrick::RampFoot || Local.Z >= 12. || Local.Z < -1.) return;
+		if (Y >= 6. || X >= (bReal ? ShipTrick::RampFoot : 21.) || Local.Z >= 12. || Local.Z < -1.) return;
 		double Top = 12.;
 		if (bReal)
 		{
@@ -309,16 +339,23 @@ private:
 			if (X > 6. || Y < ShipTrick::GrooveHalf)
 				Top = X <= 5.6 ? 7.05 - .5 * X / 5.6 : ShipTrick::GrooveFloor * (ShipTrick::RampFoot - X) / (ShipTrick::RampFoot - 5.6);
 		}
-		else if (X > 6.) return;
+		else if (X > 6.)
+		{
+			// The plain ramps are 60 cm thick, with their inner end 40 cm
+			// inside the cube. Project their upper face onto this car's X.
+			const double Tip = FMath::DegreesToRadians(25.);
+			const double FromInner = (X - 6.) * Size / 12. + 40.;
+			if (FromInner > Size * .55 / FMath::Tan(Tip) + 30. * FMath::Sin(Tip)) return;
+			Top = (.545 * Size - FromInner * FMath::Tan(Tip) + 30. / FMath::Cos(Tip)) * 12. / Size;
+		}
 		if (Local.Z >= Top) return;
 		// A sideways car can straddle a shoulder of the groove.
 		const double Radius = C->Model().Box.Size() * C->GetSize() * 12. / Size;
-		if (X < 6. + Radius && Y + Radius > ShipTrick::GrooveHalf) Top = 12.;
+		if (X < 6. + Radius && (!bReal || Y + Radius > ShipTrick::GrooveHalf)) Top = 12.;
 		C->Shift(FVector(0., 0., (Top - Local.Z) * Size / 12. + C->Model().HullHeight * C->GetSize() + 50.));
 	}
 
 	/** It comes down slowly, hanging on its umbrella, so everybody on deck has time to see it. */
-	static float CubeFallSeconds() { return Number(TEXT("CubeFall")); }
 	double Drop() const { const double L = Landing / FMath::Max(Falls, .5f); return L * (.4 + .6 * L) * 14000.; }
 	/** The ice cube's own model is there. Then it has a groove to drive through, and other walls. */
 	bool IsReal() const { return Shows("Ice_Cube_0") && Shows("Ice_Inside"); }
@@ -461,6 +498,7 @@ static FTunePageMaker ShipPage(TEXT("Ship"), 6, [](FTunePage& P, UTunePanel& Pan
 	FMapTables::Lines(P, "Ship", { TEXT("Lean"), TEXT("Every"), TEXT("LeanOver"), TEXT("LeanStay"), TEXT("Picture"), TEXT("CarShare"), TEXT("CarSlides"), TEXT("CrowdPace"), TEXT("Drift"), TEXT("Stunned"), TEXT("Loose"), TEXT("Things"),
 		TEXT("RailBounce"), TEXT("NetThrow"), TEXT("SeaThrow"), TEXT("CubeSize"), TEXT("CubeLean"), TEXT("CubeBumps"), TEXT("CubeHurts"), TEXT("CubeFall"), TEXT("Umbrella"), TEXT("Sweepers"), TEXT("Quartet"), TEXT("Queue"), TEXT("Speaker"), TEXT("Penguins"), TEXT("Pelicans"), TEXT("Dolphins"), TEXT("AnimalsShy") });
 	P.Action(TEXT("Startle the penguins and pelicans"), AMapTricks::Do<FShipTrick>(Me, [](FShipTrick& T) { T.Startle(); }));
+	P.Action(TEXT("Dolphins jump now"), AMapTricks::Do<FShipTrick>(Me, [](FShipTrick& T) { T.JumpNow(); }));
 	P.Action(TEXT("The loudspeaker's next line"), AMapTricks::Do<FShipTrick>(Me, [](FShipTrick& T) { T.SpeakNow(); }));
 	P.Action(TEXT("The horn, and sorry for the captain"), AMapTricks::Do<FShipTrick>(Me, [](FShipTrick& T) { T.SaySorry(); }));
 	P.Action(TEXT("Count the days again: from 0 to 0"), AMapTricks::Do<FShipTrick>(Me, [](FShipTrick& T) { T.FlipCounter(); }));
@@ -549,12 +587,12 @@ void AMenuTest::FillShipCompany()
 		return Moved > 300. && Gap > 700.;
 	} });
 	Stops.Add({ TEXT("queue"), 3.f, [Trick, Look, Park] { const FVector Q = Trick()->QueueAt(); Park(Q + FVector(3000, 0, 200)); Look(Q + FVector(0, 0, 150), FVector(13, 9, 5)); }, [Trick] { return Trick()->GuestsShown() == 8; } });
-	Stops.Add({ TEXT("queue_minds"), 1.5f, [Trick, Park] { Park(Trick()->QueueAt() + FVector(100, 0, 150)); }, [Trick] { return Trick()->GuestsShown() == 8; } });
+	Stops.Add({ TEXT("queue_minds"), 1.5f, [Trick, Park] { Park(Trick()->QueueAt() + FVector(100, 0, 150)); }, [Trick] { return Trick()->GuestsShown() == 8 && Trick()->SteppedAside(); }, true, true });
 	Stops.Add({ TEXT("penguins"), 2.f, [Trick, Look, Park] { const FVector At = Trick()->PenguinAt(); Park(At + FVector(6000, 0, 300)); Look(At + FVector(0, 0, 120), FVector(5, 9, 4)); }, [Trick] { return !Trick()->PenguinAt().IsZero(); } });
 	Stops.Add({ TEXT("penguins_slide"), 1.2f, [Trick, Park] { Park(Trick()->PenguinAt() + FVector(300, 0, 150)); }, [Trick] { UE_LOG(LogTemp, Display, TEXT("MENU: %d penguins slide"), Trick()->Sliding()); return Trick()->Sliding() > 0; } });
 	Stops.Add({ TEXT("penguins_hat"), .5f, [] { FTankHats::Add("PenguinsSlid", 30); }, [] { return FTankHats::Owns("SleepyPenguin"); } });
 	Stops.Add({ TEXT("pelicans_fly"), 3.f, [Trick] { Trick()->Startle(); }, [Trick] { UE_LOG(LogTemp, Display, TEXT("MENU: %d pelicans fly"), Trick()->Flying()); return Trick()->Flying() == 5; } });
-	Stops.Add({ TEXT("dolphins"), 4.f, [this, Park] { const FVector2f At = ToGame(20.f, 140.f); const FVector P(At.X, At.Y, Round->Crowd()->GroundHere(At) + 200.); Park(P); Player->Watch = FTransform((ToGame(20.f, 210.f) - At).IsZero() ? FRotator::ZeroRotator : FRotator(2, -90, 0), P + FVector(0, 0, 400)); }, nullptr });
+	Stops.Add({ TEXT("dolphins"), 1.9f, [this, Trick, Look, Park] { Trick()->JumpNow(); const FVector At = Trick()->DolphinAt(); const FVector2f Deck(At.X, FMath::Sign(At.Y) * 13500.f); Park(FVector(Deck.X, Deck.Y, Round->Crowd()->GroundHere(Deck) + 200.)); Player->Watch = FTransform((At - FVector(Deck.X, Deck.Y, 3000.)).Rotation(), FVector(Deck.X, Deck.Y, 3000.)); }, [Trick] { return Trick()->Jumping() == 3; } });
 	Stops.Add({ TEXT("captain"), 3.f, [this, Look, Park]
 	{
 		ACrowd* Crowd = Round->Crowd(); const FRoad& Way = Round->Map().Roads[0]; const float Along = Way.Length() * .5f;
@@ -575,7 +613,8 @@ void AMenuTest::FillShipCompany()
 	Stops.Add({ TEXT("sorry"), 1.f, [this] { for (FSurfer& S : Round->Crowd()->Surfers) if (S.Info->bBoss) Round->Crowd()->Hurt(S, S.MaxHealth * 100.f, { INDEX_NONE, "Ice Cube" }); }, [Trick] { return Trick()->Sorries == 1 && FTankHats::Owns("Cloche"); } });
 	Stops.Add({ TEXT("speaker"), .5f, [Trick] { Trick()->SpeakNow(); }, [this] { return Round->News.TrickText.Contains(TEXT("FILM")); } });
 	Stops.Add({ TEXT("counter"), .6f, [Trick, Look] { const FVector2f At = ToGame(-163.f, 22.f); Look(FVector(At.X, At.Y, 5400.), FVector(42, 6, -6)); Trick()->FlipCounter(); }, nullptr });
-	Stops.Add({ TEXT("umbrella"), 2.5f, [this, Trick, Look] { AMapTricks::Get(GetWorld())->StartEvent(); if (const FMapZone* Z = FMapTables::Zone(FName(ShipTrick::Ship), "IceCube")) Look(FVector(Z->At.X, Z->At.Y, 6000.), FVector(-110, 40, 10)); }, nullptr });
+	Stops.Add({ TEXT("umbrella"), 2.5f, [this, Trick, Look] { AMapTricks::Get(GetWorld())->StartEvent(); if (const FMapZone* Z = FMapTables::Zone(FName(ShipTrick::Ship), "IceCube")) Look(FVector(Z->At.X, Z->At.Y, 6000.), FVector(-110, 40, 10)); }, [Trick] { return Trick()->IsFalling(); } });
+	Stops.Add({ TEXT("restart_fall"), 1.f, [this] { AMapTricks::Get(GetWorld())->StartEvent(); }, [Trick] { return Trick()->IsFalling() && !Trick()->CubeHits(); }, false });
 	Stops.Add({ TEXT("sweepers"), 9.f, [] {}, [Trick] { return Trick()->HasCube(); } });
 	// From the stern, as high as the driver's camera.
 	Stops.Add({ TEXT("from_the_stern"), 1.f, [this] { const FVector2f At = ToGame(-232.f, -10.f); Player->Watch = FTransform(FRotator(2, 0, 0), FVector(At.X, At.Y, Round->Crowd()->GroundHere(At) + 700.)); }, nullptr });

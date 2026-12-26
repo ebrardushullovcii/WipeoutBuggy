@@ -81,6 +81,8 @@ private:
 	void FillShipCompany();
 	/** In MenuTune.cpp. */
 	void FillTune();
+	/** In MenuMapPage.cpp. */
+	void FillMapPage();
 	void Drive();
 	UProfile& Me() const;
 

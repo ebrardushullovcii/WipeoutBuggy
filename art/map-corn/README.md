@@ -216,3 +216,5 @@ OUT=renders blender -b map-corn.blend --python-exit-code 1 -P source/photo.py &&
 node walkers.mjs none | hook | spoke | normal | mean        # nobody fights, does everybody arrive?
 bash fair.sh 5                                               # whole rounds with and without lanes
 ```
+
+**What belongs to this map:** its event models and animals in [pieces](pieces/README.md), the tank hats in [hats](hats/README.md), the van's farm clothes in [boss](boss/README.md), the six surfers in [crowd-corn](../surfers/crowd-corn/README.md) and four more enemies in [more-enemies-corn](../more-enemies-corn/README.md).

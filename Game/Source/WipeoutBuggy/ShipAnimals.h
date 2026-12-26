@@ -17,6 +17,11 @@ public:
 	int32 Flying() const { int32 N = 0; for (const FPelican& P : Pelicans) N += P.Air >= 0.f; return N; }
 	FVector PenguinAt() const { return Penguins.Num() ? OnGround(Penguins[0].At) : FVector::ZeroVector; }
 
+	/** The next three dolphins jump at once. */
+	void JumpNow() { DolphinClock = (FMath::FloorToInt(DolphinClock / LeapEvery) + 1) * LeapEvery; }
+	FVector DolphinAt() const { return Swims(1, .5f); }
+	int32 Jumping() const { int32 N = 0; for (int32 i = 0; i < Dolphins; ++i) N += Leap(i, DolphinClock) >= 0.f; return N; }
+
 	/** Only a real defeat of the kite captain wins the silver dome. He comes halfway through a round, so it is counted at once and kept with a saved round. */
 	virtual void Beaten(const FSurfer& S) override { if (CanEarn() && S.Info->Name == "KiteCaptain") FTankHats::Add("ShipCaptain"); }
 
