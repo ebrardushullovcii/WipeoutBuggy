@@ -48,6 +48,18 @@ public:
 
 	virtual void Begin() override
 	{
+		// The routes never change. Walk them once instead of tracing every flag back to the start every frame.
+		for (int32 Leg = 0; Leg < 2; ++Leg)
+		{
+			const TArray<FVector2f> Route = PathOf(Leg);
+			const float Far = Length(Route);
+			for (int32 i = 0; i * CornTrick::FlagEvery < Far; ++i)
+			{
+				FVector2f At, Face;
+				if (!Along(Route, i * CornTrick::FlagEvery, At, Face)) break;
+				FlagSpots[Leg].Add({ At, FVector2f(-Face.Y, Face.X) * CornTrick::HalfWide });
+			}
+		}
 		if (!Field.Load(FGameData::Folder() / TEXT("corn-cells.bin.gz"))) return;
 		const FWalkGrid& G = Crowd().Grid;
 		const int32 Across = Field.Cols * FCornLanes::Cell;
@@ -332,15 +344,15 @@ private:
 		if (!bSoon && !bRig) return;
 		// While it turns around, the flags already stand along its way back.
 		const bool bTurns = bRig && Rest > 0.f;
-		const TArray<FVector2f> Way = bTurns ? PathOf(1) : Path;
-		const float From = bSoon || bTurns ? 0.f : Gone + 900.f, Far = Length(Way), Wave = (float)FMath::Fmod(Now(), 400.) * 5.f, Tall = Height * 100.f + 190.f;
-		for (int32 i = FMath::CeilToInt(From / FlagEvery); i * FlagEvery < Far; ++i)
+		const auto& Spots = FlagSpots[bSoon ? 0 : bTurns ? 1 : Trip];
+		const float From = bSoon || bTurns ? 0.f : Gone + 900.f, Wave = (float)FMath::Fmod(Now(), 400.) * 5.f, Tall = Height * 100.f + 190.f;
+		for (int32 i = FMath::CeilToInt(From / FlagEvery); i < Spots.Num(); ++i)
 		{
-			FVector2f At, Face;
-			if (!Along(Way, i * FlagEvery, At, Face) || FVector2f::DistSquared(At, FVector2f(Eye.X, Eye.Y)) > FMath::Square(FlagSight)) continue;
+			const FFlagSpot& Spot = Spots[i];
+			if (FVector2f::DistSquared(Spot.At, FVector2f(Eye.X, Eye.Y)) > FMath::Square(FlagSight)) continue;
 			for (const float Side : { -1.f, 1.f })
 			{
-				const FVector Foot = OnGround(At + FVector2f(-Face.Y, Face.X) * Side * HalfWide);
+				const FVector Foot = OnGround(Spot.At + Spot.Offset * Side);
 				const FQuat Blows(FRotator(0, 25.f * FMath::Sin(Wave + i * .9f), 0));
 				Put(EToyShape::Cylinder, Foot + FVector(0, 0, Tall * .5f), FVector(12, 12, Tall), FLinearColor::White);
 				Put(EToyShape::Cube, Foot + FVector(0, 0, Tall - 40.f) + Blows.RotateVector(FVector(62, 0, 0)), FVector(120, 6, 75), i % 2 ? Paint : Gold, Blows, .6f);
@@ -352,7 +364,8 @@ private:
 	void DrawKelvin()
 	{
 		using namespace CornTrick;
-		const FMapZone* Z = KelvinJob.On() ? FMapTables::Zone(FName(Corn), "KelvinJob") : nullptr;
+		static const FMapZone* Site = FMapTables::Zone(FName(Corn), "KelvinJob");
+		const FMapZone* Z = KelvinJob.On() ? Site : nullptr;
 		if (Z && !Kelvin) Kelvin = Wall(EToyShape::Cube, FVector(200, 300, 560));
 		if (!Z) { Place(Kelvin, FTransform::Identity, false); return; }
 		const FVector2f Look = Z->Way();
@@ -375,7 +388,8 @@ private:
 	void DrawSign()
 	{
 		using namespace CornTrick;
-		const FMapZone* Z = ScoreSign.On() ? FMapTables::Zone(FName(Corn), "ScoreSign") : nullptr;
+		static const FMapZone* Site = FMapTables::Zone(FName(Corn), "ScoreSign");
+		const FMapZone* Z = ScoreSign.On() ? Site : nullptr;
 		if (!Z) return;
 		const FVector2f Look = Z->Way();
 		const FTransform At(FPropArt::Facing(FMath::RadiansToDegrees(FMath::Atan2(Look.Y, Look.X))), OnGround(Z->At));
@@ -513,6 +527,8 @@ private:
 	TSet<int32> OnLane;
 	UE::Tasks::TTask<std::vector<float>> Work;
 	TArray<FVector2f> Path;
+	struct FFlagSpot { FVector2f At, Offset; };
+	TArray<FFlagSpot> FlagSpots[2];
 	int32 WaveNow = 1, Trip = 0, Golden = 0;
 	uint32 Turn = 0;
 	float Wait = 0.f, Gone = 0.f, Rest = 0.f, Raised = 0.f, BaleLeft = 0.f;

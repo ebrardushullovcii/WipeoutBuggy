@@ -431,21 +431,25 @@ private:
 
 	void DrawRiders(float T)
 	{
-		if (!RidersThere()) return;
+		const ABuggyPawn* C = Buggy();
+		if (!C || !RidersThere()) return;
+		const FVector CarAt = C->GetActorLocation();
+		static const FName WaveClip("Wave");
 		RiderWas.SetNum(Hang.Num() * 3);
 		for (int32 i = 0; i < Hang.Num(); ++i)
 		{
+			if (FVector::DistSquared(CarAt, Hang[i].GetLocation()) >= FMath::Square(SkiTrick::Seen)) continue;
 			const int32 N = Riders(i);
-			if (!N || !IsNear(Hang[i].GetLocation(), SkiTrick::Seen)) continue;
+			if (!N) continue;
 			const FQuat Looks = FPropArt::Facing(Hang[i].Rotator().Yaw);
-			for (int32 k = 0; k < N; ++k) Art().Put(RiderOf(i, k), FTransform(Looks, SeatAt(i, k)), "Wave", T + i * .83f + k * 1.1f, &RiderWas[i * 3 + k]);
+			for (int32 k = 0; k < N; ++k) Art().Put(RiderOf(i, k), FTransform(Looks, SeatAt(i, k)), WaveClip, T + i * .83f + k * 1.1f, &RiderWas[i * 3 + k]);
 		}
 		// Head over heels around the belly, 80 cm above the seat.
 		for (const FFaller& F : Fallen)
 		{
 			if (!IsNear(F.At, SkiTrick::Seen)) continue;
 			const FQuat Q = FPropArt::Facing(F.Yaw) * FQuat(FVector::ForwardVector, FMath::DegreesToRadians(F.Spin));
-			Art().Put(F.Piece, FTransform(Q, F.At + FVector(0, 0, 80) - Q.RotateVector(FVector(0, 0, 80))), "Wave", T * 3.f, F.Was.Get(), F.Lies > 0.f ? FMath::Min(F.Lies * 2.f, 1.f) : 1.f);
+			Art().Put(F.Piece, FTransform(Q, F.At + FVector(0, 0, 80) - Q.RotateVector(FVector(0, 0, 80))), WaveClip, T * 3.f, F.Was.Get(), F.Lies > 0.f ? FMath::Min(F.Lies * 2.f, 1.f) : 1.f);
 		}
 	}
 
@@ -580,8 +584,8 @@ private:
 		const FVector2f P(C->GetActorLocation().X, C->GetActorLocation().Y);
 		for (FAnimal& A : Animals)
 		{
+			if (!A.bFree || FVector2f::DistSquared(A.At, P) > FMath::Square(SkiTrick::Seen)) continue;
 			const float D = FVector2f::Distance(A.At, P);
-			if (!A.bFree || D > SkiTrick::Seen) continue;
 			const float Was = A.Clock;
 			A.Clock += Dt;
 			if (A.Piece == "Ski_Marmot")
