@@ -28,7 +28,7 @@ class UProfile;
  * -MenuTest=continue a saved round: leaving, going on, starting another one, losing it, and towers that are hard to bring back
  * -MenuTest=nonstop  waves that come by themselves, the sign that counts down, and Dustin
  * -MenuTest=book     all upgrades: every page of it, from the title and in a round
- * -MenuTest=f1       the F1 menu: the old list, every group and page with the mouse, and the search with real keys
+ * -MenuTest=f1       the F1 menu: the old list, every group and page with the mouse, whether every line fits into its room, and the search with real keys
  * -MenuTest=calm     few signs, all of them with Tab, and six weapons from level 1 to mini evolutions, with a boss in front
  * -MenuTest=newcars  the garage and the driver page of every car, as if all were owned
  * -MenuTest=f3twice  F3 twice within one picture: the game goes on and every problem zip is whole. With -ReportTo=<empty folder> for the zips

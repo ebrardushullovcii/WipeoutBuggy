@@ -357,7 +357,7 @@ Every line below goes to Unreal Editor after `Game/WipeoutBuggy.uproject` and th
 | Every car's garage and driver page, and what the page says when a car is yours, for sale or too expensive | `-MenuTest=newcars` |
 | The result takes no press in its first 0.95 seconds, and the pause page leads to the controls and back with a gamepad, the keyboard and the mouse | `/Game/Maps/Coast -MenuTest=presses -MenuTag=name` |
 | The tip after a lost round to finish one weapon first: only when it's true, once, and again when F1 asks for it | `/Game/Maps/Coast -MenuTest=finishtip -MenuTag=name`, with an empty `-ProfileDir=` |
-| The F1 menu: the old list, every group and page clicked with the mouse, and the search with real keys | `/Game/Maps/Coast -MenuTest=f1 -MenuTag=name` |
+| The F1 menu: the old list, every group and page clicked with the mouse, whether every name and value fits into its room ([before and after](f1-long-lines/driving.jpg)), and the search with real keys | `/Game/Maps/Coast -MenuTest=f1 -MenuTag=name` |
 | The hop for a car in trouble: on its roof, hanging on two rails with no wheel down, and a jump straight up that gets no hop and keeps its air time | `-MenuTest=lying -MenuTag=name` |
 | The tower spots: four at the start, five with their stars, eight, what the F1 number does, the build menu with eight kinds and its keys, and endless with every kind in two rows | `-MenuTest=spots -MenuTag=name` |
 | The five home cars and the shopping cart with their drivers, six weapons and tricks | `/Game/Maps/Coast -MenuTest=homecars -MenuTag=name -benchmark -UseFixedTimeStep -FPS=30`, for one of them add `-HomeCar=FlyingSaucer` |
