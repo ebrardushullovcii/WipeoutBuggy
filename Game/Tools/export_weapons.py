@@ -13,7 +13,7 @@ FILES = {
     **{n: 'whale-drop/' + n for n in ('whale', 'whale-pool', 'squashed-surfer', 'marks', 'splash', 'whale-signal')},
     **{n: 'super-weapons/' + n for n in ('pinball', 'tsunami', 'surfer-super', 'big-one')},
     **{n: f'evolutions/{n}/{n}' for n in ('joyride', 'wobbly-tower', 'strike', 'grabby-water', 'synchronised-sharks', 'sticky-ball', 'angry-palm', 'nest-egg', 'dizzy-board', 'frying-pan', 'dinosaur-boots', 'wall-of-sound', 'walkies')},
-    **{n: 'last-weapons/' + n for n in ('ghost-cars', 'lightning-link', 'roof-tower', 'sunscreen-slick')}, 'tower-babies': 'tower-babies/tower-babies', 'saw-wheels': 'more-weapons/saw-wheels',
+    **{n: 'last-weapons/' + n for n in ('ghost-cars', 'lightning-link', 'roof-tower', 'sunscreen-slick')}, 'tower-babies': 'tower-babies/tower-babies', 'tower-baby-whistler': 'tower-baby-whistler/tower-baby-whistler', 'tower-baby-max': 'tower-baby-max/tower-baby-max', 'saw-wheels': 'more-weapons/saw-wheels',
     # More mini evolutions, and what they do to the surfers
     **{n: f'evolutions/{n}/{n}' for n in ('spare-sheets', 'day-out', 'static-cling', 'loose-screws')},
     **{n: f'evolutions/{n}/{n}' for n in ('gulp', 'bouncy-whale', 'bubble-wrap', 'conga-line', 'juggling-act', 'gift-wrap')}, 'surfer-gulped': 'evolutions/gulp/surfer-gulped', 'surfer-boing': 'evolutions/bouncy-whale/surfer-boing', 'surfer-wrap': 'evolutions/bubble-wrap/surfer-boing', **{n: 'evolutions/conga-line/' + n for n in ('surfer-conga', 'breaker-conga')},
