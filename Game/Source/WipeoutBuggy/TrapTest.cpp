@@ -9,7 +9,6 @@
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
-#include "MapGuards.h"
 #include "MapTables.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
@@ -18,7 +17,6 @@
 #include "PutBack.h"
 #include "RaceDirector.h"
 #include "RaceTrack.h"
-#include "TankGuards.h"
 #include "UnrealClient.h"
 #if !defined(WB_HARNESS)
 #include "Camera/CameraActor.h"
@@ -74,13 +72,17 @@ bool ATrapTest::Prepare()
 	Ignore.Add(Player);
 	Survey();
 	if (Sites.IsEmpty()) return false;
+	// Every invisible wall for cars, whichever actor it belongs to: the map's edge, the tank, the town, the creek and whatever comes next.
+	// They are physics-only parts that block vehicles, so no trace finds them, and a car that started inside one would count as stuck.
 	for (TActorIterator<AActor> It(W); It; ++It)
 	{
-		if (!Cast<AMapGuards>(*It) && !Cast<ATankGuards>(*It)) continue;
+		if (Cast<ABuggyPawn>(*It)) continue;
 		TArray<UPrimitiveComponent*> Shapes;
 		It->GetComponents(Shapes);
-		for (UPrimitiveComponent* C : Shapes) if (C->GetCollisionEnabled() == ECollisionEnabled::PhysicsOnly) Walls.Add(C);
+		for (UPrimitiveComponent* C : Shapes)
+			if (C->GetCollisionEnabled() == ECollisionEnabled::PhysicsOnly && C->GetCollisionResponseToChannel(ECC_Vehicle) == ECR_Block) Walls.Add(C);
 	}
+	UE_LOG(LogTemp, Display, TEXT("TrapTest: %d invisible walls for cars"), Walls.Num());
 
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;

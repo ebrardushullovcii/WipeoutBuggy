@@ -64,7 +64,7 @@ class TrapReports(unittest.TestCase):
         for missing in (True, False):
             calls = []
 
-            def fake(level, tag, mode):
+            def fake(level, tag, mode, switches=()):
                 calls.append((level, mode))
                 if not missing or level != "Coast":
                     fixture(self.folder / "Saved" / "TrapTests" / tag / level,
@@ -79,7 +79,7 @@ class TrapReports(unittest.TestCase):
     def test_even_a_rescued_trap_fails_and_gets_photographed(self):
         calls = []
 
-        def fake(level, tag, mode):
+        def fake(level, tag, mode, switches=()):
             calls.append(mode)
             if mode == "drive":
                 fixture(self.folder / "Saved" / "TrapTests" / tag / level,
@@ -90,6 +90,28 @@ class TrapReports(unittest.TestCase):
             self.assertEqual(sweep.run(["Dam"]), 1)
             self.assertEqual(calls, ["drive", "photos"])
             self.assertEqual(sheets.call_count, 2)
+
+    def test_a_switch_reaches_the_game_and_the_summary(self):
+        with patch.object(sweep.subprocess, "run") as launch:
+            sweep.queue("Dam", "123", "drive", ["NoTownGuards"])
+            command = launch.call_args.args[0]
+            self.assertEqual(command[-5:], ["--switch=NoTownGuards", "--worker", "Dam", "123", "drive"])
+        (self.folder / "Saved" / "TrapTests" / "123" / "Dam").mkdir(parents=True)
+        with patch.object(sweep, "GAME", self.folder), patch.object(sweep.subprocess, "run") as launch:
+            launch.return_value.returncode = 0
+            sweep.worker("Dam", "123", "drive", ["NoTownGuards"])
+            self.assertEqual(launch.call_args.args[0][-1], "-NoTownGuards")
+        seen = []
+
+        def fake(level, tag, mode, switches=()):
+            seen.append(tuple(switches))
+            fixture(self.folder / "Saved" / "TrapTests" / tag / level, "1 3 0 0 0", [trial(0, i, "free") for i in range(3)])
+
+        output = io.StringIO()
+        with patch.object(sweep, "GAME", self.folder), patch.object(sweep, "queue", fake), redirect_stdout(output):
+            sweep.run(["Dam"], ["NoTownGuards"])
+        self.assertEqual(seen, [("NoTownGuards",)])
+        self.assertIn("Switches: -NoTownGuards", output.getvalue())
 
     def test_real_queue_command(self):
         with patch.object(sweep.subprocess, "run") as launch:

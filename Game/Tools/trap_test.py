@@ -102,7 +102,7 @@ def sheet(path, selected):
     image.save(path)
 
 
-def worker(level, tag, mode):
+def worker(level, tag, mode, switches=()):
     # This process runs inside the queue ticket. The watchdog excludes queue time.
     folder = GAME / "Saved" / "TrapTests" / tag / level
     engine = Path(os.environ.get("UE_ROOT") or "D:/Epic Games/UE_5.9")
@@ -112,33 +112,39 @@ def worker(level, tag, mode):
     command = [str(exe), str(GAME / "WipeoutBuggy.uproject"), f"/Game/Maps/{level}", "-game",
                "-SkipCompile", "-unattended", "-nosplash", "-nosound", "-benchmark",
                "-UseFixedTimeStep", "-FPS=60", f"-TrapTest={tag}",
-               f"-ProfileDir={folder / 'profile'}", f"-abslog={folder / (mode + '.log')}", *flags]
+               f"-ProfileDir={folder / 'profile'}", f"-abslog={folder / (mode + '.log')}", *flags,
+               *("-" + name for name in switches)]
     with (folder / f"{mode}.out").open("w") as out:
         return subprocess.run(command, cwd=GAME, stdout=out, stderr=subprocess.STDOUT,
                               creationflags=subprocess.CREATE_NO_WINDOW,
                               timeout=360 if mode == "drive" else 150).returncode
 
 
-def queue(level, tag, mode):
+def queue(level, tag, mode, switches=()):
     bash = Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "Git/bin/bash.exe"
     subprocess.run([str(bash), TURN, "unreal", "4000", Path(sys.executable).as_posix(),
-                    Path(__file__).resolve().as_posix(), "--worker", level, tag, mode],
+                    Path(__file__).resolve().as_posix(), *(f"--switch={name}" for name in switches),
+                    "--worker", level, tag, mode],
                    cwd=GAME.parent, check=True)
 
 
-def run(levels):
+def run(levels, switches=()):
     tag = str(time.time_ns())
     root = GAME / "Saved" / "TrapTests" / tag
     root.mkdir(parents=True)
     print(f"Reports in {root}", flush=True)
     summaries, photos = [], []
+    if switches:
+        # A sweep with something switched off is a comparison, and its list must never be taken for the game as it is.
+        summaries.append("Switches: " + " ".join("-" + name for name in switches))
+        print(summaries[-1], flush=True)
     failed = False
     for level in levels:
         folder = root / level
         folder.mkdir()
         try:
             print(f"Driving {level}", flush=True)
-            queue(level, tag, "drive")
+            queue(level, tag, "drive", switches)
             summary, selected = report(folder)
             failed |= bool(selected)
             summaries.append(f"{level}   {summary}")
@@ -150,7 +156,7 @@ def run(levels):
         print(summaries[-1], flush=True)
     for level, selected in photos:
         try:
-            queue(level, tag, "photos")
+            queue(level, tag, "photos", switches)
             sheet(root / level / "worst.png", selected)
         except (OSError, ValueError, ImportError, subprocess.SubprocessError) as exc:
             summaries.append(f"{level}   missing pictures ({exc})")
@@ -172,7 +178,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--worker", nargs=3, help=argparse.SUPPRESS)
     parser.add_argument("--level", choices=MAPS + TRACKS, help="only run this level")
+    parser.add_argument("--switch", action="append", default=[], metavar="NAME",
+                        help="an extra switch for the game, without its dash, for a comparison: --switch NoTownGuards")
     args = parser.parse_args()
+    switches = [name.lstrip("-") for name in args.switch]
     if args.worker:
-        sys.exit(worker(*args.worker))
-    sys.exit(run([args.level] if args.level else MAPS + TRACKS))
+        sys.exit(worker(*args.worker, switches))
+    sys.exit(run([args.level] if args.level else MAPS + TRACKS, switches))
