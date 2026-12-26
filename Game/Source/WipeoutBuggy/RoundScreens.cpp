@@ -896,7 +896,7 @@ void SRoundScreens::RaceSign(const FPainter& P) const
 	const FString Pc = FGameSettings::Label(SMenuScreens::RaceKey(false)), Con = FGameSettings::Label(SMenuScreens::RaceKey(true));
 	const FKeyName K{ *Pc, *Con };
 	const float KW = O.bOpen ? FPainter::KeyWidth(K, P.bPad) + 18.f : 0.f;
-	const float Wide = FMath::Max(KW + Measure(O.Title, Font(EFont::Sign, 38)).X, Measure(O.Line, Font(EFont::ExtraBold, 28)).X) + 60.f;
+	const float Wide = FMath::Max(KW + Measure(O.Title, Font(EFont::Sign, 38)).X, Measure(O.Line, Font(EFont::ExtraBold, 28)).X * 1.04f) + 60.f;
 	const FPainter Q = P.Faded(Gate->Sign());
 	const FVector2f A((W - Wide) * .5f, H - 64 - 124);
 	Q.Plate(O.bOpen ? EPlate::Teal : EPlate::Navy, A, { Wide, 124 });
