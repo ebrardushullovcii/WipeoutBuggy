@@ -190,7 +190,7 @@ bool FGameData::Load(const FString& From)
 		Towers.Add(T.Name, T);
 	}
 	for (const FDataRow& R : Files["difficulties"].Rows)
-		Difficulties.Add(FName(*R.Cells[0]), { R.Text("DisplayName"), R.Num("EnemyHealth"), R.Num("BossHealth"), R.Num("EnemyDamage"), R.Num("EnemyCount"), R.Num("StartXp"), R.Num("GaragePoints") });
+		Difficulties.Add(FName(*R.Cells[0]), { R.Text("DisplayName"), R.Num("EnemyHealth"), R.Num("BossHealth"), R.Num("EnemyDamage"), R.Num("EnemyCount"), R.Num("StartXp"), R.Num("GaragePoints"), R.Num("LateHealth") > 0.f ? R.Num("LateHealth") : 1.f, R.Int("LateFromWave") });
 	for (const FDataRow& R : Files["weapon_levels"].Rows)
 	{
 		FWeaponLevelInfo L;
