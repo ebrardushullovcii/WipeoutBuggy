@@ -1,6 +1,7 @@
 // The airport: six belts that carry everybody along, red buttons that turn them around, and in wave 11 Flight 9 lands. The numbers and places come from art/map-airport.
 #include "AirportAnimals.h"
 #include "AirportBoard.h"
+#include "AirportKing.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -42,6 +43,8 @@ public:
 	void Startle() { Animals.Startle(); }
 	/** By hand: every row of the departure board flips once. */
 	void FlipBoard() { Board.Flip(); }
+	/** By hand: King Kelvin goes over. */
+	void KnockKing() { King.Knock(); }
 	/** F1, the airport's page. */
 	static inline bool bRealSeats = true, bKeepRunway = true;
 	void TakeAway() { bStands = false; Showing = 0.f; Bags.Reset(); StopQueue(); UseGrid(false); }
@@ -63,6 +66,7 @@ public:
 		FindPlane();
 		if (Art().HasModel("Pigeon") || (Art().HasModel("Mole") && Art().HasModel("Mole_Hill"))) Animals.Begin(FName(Airport));
 		if (const FMapZone* Z = FMapTables::Zone(FName(Airport), "Board")) Board.Begin(Home, OnGround(Z->At));
+		if (const FMapZone* Z = FMapTables::Zone(FName(Airport), "SecurityLine")) King.Begin(OnGround(Z->At), FMath::RadiansToDegrees(FMath::Atan2(-Z->Way().X, Z->Way().Y)));
 		// One sign a few metres before a belt reaches the runway, from both sides.
 		if (const FMapZone* Z = FMapTables::Zone(FName(Airport), "Runway")) for (const FBelt& B : Belts)
 		{
@@ -82,6 +86,7 @@ public:
 		StopQueue();
 		Grumpy.Reset(); SentBack.Reset(); Ride = FVector2f::ZeroVector;
 		Animals.Reset();
+		King.Reset();
 		TakeAway();
 	}
 
@@ -117,6 +122,17 @@ public:
 			const FAirportAnimals::FGround Ground{ HighAt, FreeAt };
 			FVector Up = FVector::ZeroVector;
 			if (Animals.Step(Dt, Eyes ? Eyes->GetCameraLocation() : P, P, Ground, Up, bBirds, bMoles)) Round().Noise("GooseFlaps", Up, .5f, 1.4f);
+		}
+		if (Shows("King") && Shows("Security_Gate") && Shows("Security_Table"))
+		{
+			const APlayerCameraManager* Eyes = UGameplayStatics::GetPlayerCameraManager(&Round(), 0);
+			const FVector There = King.Where();
+			switch (King.Step(Dt, Eyes ? Eyes->GetCameraLocation() : P, P, IsFree(FVector2f(There.X, There.Y), 0.f)))
+			{
+			case FAirportKing::ESound::Beep: Round().Noise("BumperDing", There, .5f, 1.7f); break;
+			case FAirportKing::ESound::Bonk: Round().Noise("MiceBonk", There); break;
+			default: break;
+			}
 		}
 	}
 
@@ -314,6 +330,7 @@ public:
 		}
 
 		if (Home->bModels) Animals.Draw(Art());
+		if (Shows("King") && Shows("Security_Gate") && Shows("Security_Table")) King.Draw(Art());
 
 		if (const APlayerCameraManager* Eyes = UGameplayStatics::GetPlayerCameraManager(&Round(), 0))
 		{
@@ -554,6 +571,7 @@ private:
 	FAirportAnimals Animals;
 	FAirportBoard Board;
 	FRunwaySigns Signs;
+	FAirportKing King;
 	TArray<UStaticMeshComponent*> Solid;
 	UStaticMeshComponent* Skin = nullptr;
 	UStaticMeshComponent* Model = nullptr;
@@ -578,6 +596,8 @@ static FTunePageMaker AirportPage(TEXT("Airport"), 6, [](FTunePage& P, UTunePane
 	P.Switch(TEXT("Pigeons and moles"), "AirportAnimals", [] { return FAirportAnimals::bOn; }, [](bool b) { FAirportAnimals::bOn = b; }).Starts(1);
 	P.Number(TEXT("How near they let the car come"), TEXT("m"), "AirportAnimalsShy", 1, 5, 60, 0, [] { return FAirportAnimals::Shy; }, [](double V) { FAirportAnimals::Shy = float(V); }).Starts(20);
 	P.Action(TEXT("Startle all pigeons and moles now"), AMapTricks::Do<FAirportTrick>(Me, [](FAirportTrick& T) { T.Startle(); }));
+	P.Switch(TEXT("King Kelvin in the security line"), "AirportKing", [] { return FAirportKing::bOn; }, [](bool b) { FAirportKing::bOn = b; }).Starts(1);
+	P.Action(TEXT("Knock King Kelvin over now"), AMapTricks::Do<FAirportTrick>(Me, [](FAirportTrick& T) { T.KnockKing(); }));
 	P.Switch(TEXT("They really sit down on a belt that runs backward"), "AirportSeats", [] { return FAirportTrick::bRealSeats; }, [](bool b) { FAirportTrick::bRealSeats = b; }).Starts(1);
 	P.Switch(TEXT("Nobody builds on the runway"), "AirportKeepRunway", [] { return FAirportTrick::bKeepRunway; }, [](bool b) { FAirportTrick::bKeepRunway = b; }).Starts(1);
 	P.Switch(TEXT("Departure board shows the next wave"), "AirportBoard", [] { return FAirportBoard::bOn; }, [](bool b) { FAirportBoard::bOn = b; }).Starts(1);

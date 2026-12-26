@@ -10,7 +10,7 @@ They go with the [six surfers](../surfers/crowd-airport/README.md), who have wai
 | `small-surfer` | An unaccompanied MINOR with a children's suitcase that looks like a duck. Three looks | 2,291 / 881 / 272 |
 | `kite-surfer` | Hangs from an inflated life vest: BLOW HERE IF YOU MUST. The belt trails behind, the board is a safety card | 5,044 / 3,135 / 1,069 |
 | `crowd-carrier` | Nine kids in one flight attendant: HELLO, I AM ONE. On the back: HONESTLY CABIN CREW. Drinks are served | 12,976 / 4,899 / 1,300 |
-| `car-hunter` | The goose has a boarding pass, seat 1A, as big as a blanket. The knight waves the planes in with a traffic cone on his head, and his lance is a stop sign: STOP, PLANES TOO | 6,556 / 3,527 / 973 / 352 |
+| `car-hunter` | The goose has a boarding pass, seat 1A, as big as a blanket. The knight waves the planes in with a traffic cone on his head, and his lance is a stop sign: STOP, PLANES TOO | 6,556 / 3,528 / 973 / 352 |
 
 No enemy has more triangles than its coast version. One picture and one paint each, small surfers one more for each look (`small-surfer-airport-color-b.png` and `-c.png` beside the .blend). No shape comes from the paint or the UVs.
 

@@ -95,6 +95,7 @@ It ends early when its wave is over. In a round that is picked up later, what it
 
 - **Pigeons with neck pillows and moles on a coffee break,** five flocks of five and 14 hills. They only are there to look at: nobody bumps into them, and where you build they stay away. When the car comes within 20 m the pigeons fly up and land again nearby, and the moles duck. Beyond 170 m they neither move nor get drawn.
 - **The departure board is live:** which hall opens next, who comes out of it, where the big crowd is, and when a closed hall opens. FLIGHT 9: DELAYED 9 YEARS becomes LANDING one wave before the plane comes. Rows flip when they change. The writing is only there within 220 m and on the side the camera looks at, four pieces of text in all. Farther away you see the map's own board.
+- **King Kelvin waits in the security line,** north of the tank. The gate beeps, so he takes off his crown, then his cape, then another crown, and it still beeps. Drive into him and he falls over and starts again from the top. The gate beeps at your car, too. He stops nobody, goes away where you build, and beyond 170 m he neither moves nor gets drawn.
 - **Signs over the belts warn of the runway.** Belts C and D cross it, so one hangs on two balloons on each side of it. They say that the plane is late, then that it's on its way, and blink red while it lands. Cars drive through underneath.
 - **Nobody builds on the runway,** because a plane needs it. None of the 35 marked squares lie there.
 - **Three hats for the tank:** the captain's cap for 12 burst suitcases of Flight 9, the windsock for 40 startled pigeons, and the control tower for 150 surfers sent back on the belts. Each surfer counts once in a round.
@@ -132,6 +133,7 @@ It ends early when its wave is over. In a round that is picked up later, what it
 | `BeltButton` | Belongs to the belt with the same `Label` |
 | `Runway`, `PlaneStop` | Where the plane lands and where it stops |
 | `Board` | The middle of the departure board |
+| `SecurityLine` | Where King Kelvin stands, and what he looks at |
 | `Pigeons`, `MoleHill` | Where a flock walks about, as wide as `Width`, and where a mole looks out |
 | `Slope` | From the crack at the top to the foot, with its width |
 | `Ice` | The rink, along its middle |
