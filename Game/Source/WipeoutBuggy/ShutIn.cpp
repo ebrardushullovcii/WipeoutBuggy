@@ -15,13 +15,25 @@ namespace ShutIn
 	/** A car this far below the top of the roof is under it and not on it. */
 	constexpr double UnderRoof = 100.;
 
+	/** The town's houses, looked up once per level. This is asked twice a second, and going through the names of every model each time would show as a slow picture. */
+	static const TArray<FBox>& Houses(const UWorld* World)
+	{
+		static TWeakObjectPtr<const UWorld> Of;
+		static TArray<FBox> All;
+		if (Of.Get() != World)
+		{
+			Of = World;
+			All.Reset();
+			for (TActorIterator<AStaticMeshActor> It(World); It; ++It)
+				if (const UStaticMeshComponent* C = It->GetStaticMeshComponent(); C && C->GetStaticMesh() && C->GetStaticMesh()->GetName().StartsWith(TEXT("Town_house_"))) All.Add(C->Bounds.GetBox());
+		}
+		return All;
+	}
+
 	static bool InATownHouse(const UWorld* World, const FVector& Where)
 	{
-		for (TActorIterator<AStaticMeshActor> It(World); It; ++It)
+		for (const FBox& Box : Houses(World))
 		{
-			const UStaticMeshComponent* C = It->GetStaticMeshComponent();
-			if (!C || !C->GetStaticMesh() || !C->GetStaticMesh()->GetName().StartsWith(TEXT("Town_house_"))) continue;
-			const FBox Box = C->Bounds.GetBox();
 			const FVector Middle = Box.GetCenter();
 			if (FMath::Abs(Where.X - Middle.X) < Wall && FMath::Abs(Where.Y - Middle.Y) < Wall && Where.Z > Box.Min.Z && Where.Z < Box.Max.Z - UnderRoof) return true;
 		}
