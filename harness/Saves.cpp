@@ -640,6 +640,11 @@ namespace
 		Expect(FRoundSave::Get().Has(*P), "Has(Me) is true");
 		const FString Diff = FRoundSave::Get().Compare(*R, *P);
 		Expect(Diff.IsEmpty(), "Compare round-trip empty, got: " + ToUtf8(*Diff));
+		// The worker only owns temporary positions, never a part of a saved game.
+		FCrowdFast::bPrepareSpacing = true;
+		FCrowdFast::PrepareSpacing(*R->Crowd(), 95.f);
+		const FString PreparedDiff = FRoundSave::Get().Compare(*R, *P);
+		Expect(PreparedDiff.IsEmpty() && !R->Crowd()->SpacingWork.IsValid(), "crowd preparation crossed a round save");
 	}
 
 	static void TestRoundSaveEmptyAndTruncated(const std::string&)
