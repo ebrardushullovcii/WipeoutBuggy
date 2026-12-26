@@ -164,7 +164,8 @@ TArray<UStaticMeshComponent*> AWaterShow::MapPieces(TFunctionRef<bool(const FStr
 	{
 		if (*It == this) continue;
 		TInlineComponentArray<UStaticMeshComponent*> All(*It);
-		for (UStaticMeshComponent* C : All) if (C->GetStaticMesh() && Match(C->GetStaticMesh()->GetName())) Out.Add(C);
+		// Not the hidden copies that only cast the scenery's shadows: they'd count as a second piece, in plain grey.
+		for (UStaticMeshComponent* C : All) if (C->GetStaticMesh() && !(C->bHiddenInGame && C->bCastHiddenShadow) && Match(C->GetStaticMesh()->GetName())) Out.Add(C);
 	}
 	return Out;
 }
