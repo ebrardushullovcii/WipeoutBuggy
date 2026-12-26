@@ -54,6 +54,7 @@ What's decided and what's a suggestion stands at the top of each one.
 | [storm-tide.md](storm-tide.md) | The coast's big event |
 | [the-drop.md](the-drop.md) | Redwater's big event |
 | [more-surprises.md](more-surprises.md) | Small jokes and places for the maps we have, with [models](more-surprises/models.md) |
+| [map-pieces.md](map-pieces.md) | How each new map brings its own models and tank hats, without touching what the maps share |
 | [surprises-code.md](surprises-code.md) | How the runaway chest, the tank's hats and Dustin the XP vacuum work |
 | [small-surprises-code.md](small-surprises-code.md) | How to put the six small surprises of waves 5 and 13 into the game. Never compiled yet |
 | [small-surprises-new-maps.md](small-surprises-new-maps.md) | The ten small surprises of the five new maps: how each plays in the code, what was tried, their numbers, how to import their models |

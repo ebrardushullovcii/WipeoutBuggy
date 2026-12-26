@@ -112,6 +112,9 @@ void FMapTrick::Put(EToyShape Shape, const FVector& Middle, const FVector& Size,
 	(bCast ? Home->Shapes : Home->PlainShapes)[(int32)Shape].Add(FTransform(Turn, Middle, Size / 100.), Look);
 }
 
+FPropArt& FMapTrick::Art() const { return Home->Pieces; }
+bool FMapTrick::Shows(FName Piece) const { return AMapTricks::bModels && Home->Pieces.HasModel(Piece); }
+
 UStaticMeshComponent* FMapTrick::Wall(EToyShape Shape, const FVector& Size)
 {
 	UStaticMeshComponent* C = Wall(MeshOf(Shape));
@@ -211,6 +214,7 @@ void AMapTricks::Open(FName Map)
 	Plan = FMapTables::Event(Map);
 	for (const FMapTrickMaker* M : FMapTrickMaker::All()) if (Map == M->Map) { Trick = M->Make(); break; }
 	if (Trick) { Trick->Home = this; Trick->Dice.Initialize(GetTypeHash(Map.ToString())); }
+	if (const FString File = FString::Printf(TEXT("pieces-%s.json"), *Map.ToString()); FPropArt::Exists(File)) Pieces.Setup(this, *File);
 	UMaterialInterface* Paint = Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/M_Puff.M_Puff")).TryLoad());
 	for (int32 i = 0; i < (int32)EToyShape::Num; ++i)
 	{
@@ -262,9 +266,11 @@ void AMapTricks::Tick(float Dt)
 
 	for (FInstancePool& P : Shapes) P.Begin();
 	for (FInstancePool& P : PlainShapes) P.Begin();
+	Pieces.Begin();
 	Trick->Draw();
 	for (FInstancePool& P : Shapes) P.End();
 	for (FInstancePool& P : PlainShapes) P.End();
+	Pieces.End();
 }
 
 void AMapTricks::Run(float Dt)
@@ -321,6 +327,7 @@ void AMapTricks::EventLines(FTunePage& P, UTunePanel& Panel, const TCHAR* Map)
 	if (!Event) return;
 	P.Action(*(TEXT("Start the big event now: ") + Event->Title), [Me] { if (AMapTricks* T = Get(Me->World())) T->StartEvent(); },
 		[Me] { const AMapTricks* T = Get(Me->World()); return T ? T->EventText() : FString(TEXT("-")); });
+	P.Switch(TEXT("The map's own models (off: plain shapes)"), FName(*(FString(Map) + TEXT("Models"))), [] { return bModels; }, [](bool b) { bModels = b; }).Starts(1);
 }
 
 void AMapTricks::WaveLines(FTunePage& P, const TCHAR* Map)

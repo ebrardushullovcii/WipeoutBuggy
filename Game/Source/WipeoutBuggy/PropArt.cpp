@@ -75,8 +75,11 @@ void FPropArt::SyncLazyVelocity()
 	}
 }
 
-void FPropArt::Setup(AActor* InOwner, const TCHAR* File)
+bool FPropArt::Exists(const FString& File) { return FPaths::FileExists(FPaths::ProjectContentDir() / TEXT("Data") / File); }
+
+void FPropArt::Setup(AActor* InOwner, const TCHAR* File, bool bInWhenAsked)
 {
+	bWhenAsked = bInWhenAsked;
 	Owner = InOwner;
 	OwnerAlive = InOwner;
 	if (!bRegistered)
@@ -131,7 +134,7 @@ void FPropArt::Setup(AActor* InOwner, const TCHAR* File)
 		if (!Entry.Value.Mesh.Split(TEXT("."), &Pkg, nullptr)) Pkg = Entry.Value.Mesh;
 		// A race gets only the pieces that a race can show. See RaceArt.h.
 		Entry.Value.bPackaged = FPackageName::DoesPackageExist(Pkg);
-		if (Entry.Value.bPackaged && RaceArt::Brings(Owner->GetWorld(), File, Entry.Key)) Paths.Add(FSoftObjectPath(Entry.Value.Mesh));
+		if (!bWhenAsked && Entry.Value.bPackaged && RaceArt::Brings(Owner->GetWorld(), File, Entry.Key)) Paths.Add(FSoftObjectPath(Entry.Value.Mesh));
 	}
 	// A round asks for the pieces that it can show, once it knows its map and car. See RoundArt.h.
 	if (Paths.IsEmpty()) return;
@@ -198,6 +201,7 @@ void FPropArt::SetShadows(bool bAllow)
 
 void FPropArt::PrewarmAll()
 {
+	if (bWhenAsked) return;
 	for (TPair<FName, FPiece>& Entry : Pieces)
 	{
 		Make(Entry.Key);
@@ -219,7 +223,7 @@ void FPropArt::Each(TFunctionRef<void(FName Piece, const FString& Mesh)> Do) con
 
 TArray<FPropArt*> FPropArt::LiveIn(const UWorld* World)
 {
-	return LivePropArts().FilterByPredicate([World](const FPropArt* Art) { return Art->OwnerAlive.IsValid() && Art->Owner->GetWorld() == World; });
+	return LivePropArts().FilterByPredicate([World](const FPropArt* Art) { return !Art->bWhenAsked && Art->OwnerAlive.IsValid() && Art->Owner->GetWorld() == World; });
 }
 
 bool FPropArt::IsLive(const FPropArt* Art) { return LivePropArts().Contains(Art) && Art->OwnerAlive.IsValid(); }

@@ -241,6 +241,7 @@ namespace SpeedParts
 		if (MeshPath.StartsWith(TEXT("/Game/Art/Merged/"))) return VG_MergedTowers;
 		if (MeshPath.StartsWith(TEXT("/Game/Art/Towers/"))) return VG_Towers;
 		if (MeshPath.StartsWith(TEXT("/Game/Art/Props/")) || MeshPath.StartsWith(TEXT("/Game/Art/Items/"))) return VG_Weapons;
+		if (MeshPath.StartsWith(TEXT("/Game/Art/Pieces/"))) return VG_LooseProps;
 		if (MeshName.Contains(TEXT("SkySphere")) || MeshPath.Contains(TEXT("SM_SkySphere"))) return VG_Sky;
 
 		const UMaterialInterface* MatIface = Comp.GetMaterial(0);

@@ -49,6 +49,10 @@ public:
 	static void ForgetAll();
 	/** For the F1 menu, before it changes what belongs to the player. */
 	static void KeepCopy();
+	/** For the goals of the five newer maps: whoever sees it happen counts it here, under the name in the Goal column. The hat is won once Amount is reached. The count belongs to one round and is saved with it. */
+	static void Add(FName Goal, int32 HowMany = 1) { More.FindOrAdd(Goal) += HowMany; }
+	/** The same for a goal that counts the best try: only a higher number replaces the last one. */
+	static void Best(FName Goal, int32 HowMany) { int32& Most = More.FindOrAdd(Goal); Most = FMath::Max(Most, HowMany); }
 	/** One line for each hat won in the round that just ended, for its results. */
 	static TArray<FString> NewLines();
 	/** "17 of 25", for the F1 menu. */
@@ -92,6 +96,14 @@ private:
 	double SpatAt = -100;
 	float RiseWas = 0.f;
 	static inline TArray<FName> Fresh;
+	static inline TMap<FName, int32> More;
+
+	/** Where the piece of a hat is: with the weapons, or in the list of the map it is won on. Null until it's loaded. Only the hat that is worn comes, on whatever map. */
+	FPropArt* ArtFor(ARoundGame& Game, FPropArt& Weapons, FName Hat, FName Piece);
+	void Wear(ARoundGame& Game, FPropArt& Art, FName Piece);
+	TMap<FName, TSharedPtr<FPropArt>> OwnArt;
+	FName Asked;
+	double AskedAt = -100;
 
 	// ---- the hat itself, on the round's clock
 	EPlace Place = EPlace::Up;
