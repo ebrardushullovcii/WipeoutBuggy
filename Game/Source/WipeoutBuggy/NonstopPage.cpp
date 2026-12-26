@@ -35,7 +35,7 @@ namespace NonstopPage
 		P.Action(TEXT("Start the next wave now"), [G, Me]
 		{
 			ARoundGame* R = G();
-			if (R && R->CanStartWave()) R->StartWave(); else Me->Say(TEXT("This wave has to end first"));
+			if (R && R->IsPicking()) Me->Say(TEXT("Pick a card first")); else if (R && R->CanStartWave()) R->StartWave(); else Me->Say(TEXT("This wave has to end first"));
 		}, [G]
 		{
 			const ARoundGame* R = G();

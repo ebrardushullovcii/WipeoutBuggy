@@ -335,10 +335,13 @@ private:
 	void Flush(const FWhirl& W, FSurfer& S)
 	{
 		const FVector At = S.Pos;
-		Drains.Add({ S.Id, W.At, 0.f, S.Size });
 		S.EndClip = ESurferClip::Dropped;
 		S.Kick = FVector(0, 0, 1); // straight down instead of away
-		C->Hurt(S, S.Health + 1.f, Me());
+		FDamageFrom DrainHit = Me();
+		DrainHit.bPlughole = FGurgle::bFinishFlush;
+		C->Hurt(S, S.Health + 1.f, DrainHit);
+		if (!S.bDead && FGurgle::bFinishFlush) return; // a special enemy can still be saved
+		Drains.Add({ S.Id, W.At, 0.f, S.Size });
 		Meal();
 		if (T.Stat("GeyserDamage") <= 0.f) return;
 		const float Radius = T.Stat("GeyserRadius", 5.f) * 100.f;
@@ -452,7 +455,7 @@ private:
 			if (S->Info->bBoss) S->FlushRest = C->Clock() + FNonstop::Num("RoyalFlushRest");
 			S->CheckedTower = INDEX_NONE; S->AngryUntil = 0; S->bSwinging = false;
 			S->Mood = ESurferMood::GoHome; S->MoodTime = 0.f; // whoever had a place at the tank keeps it for the next visit
-			RoyalAt = FVector(To.X, To.Y, C->Ground(To, 1500.f));
+			RoyalAt = FVector(To.X, To.Y, C->GroundHere(To));
 			Gush(RoyalAt);
 			R.Noise("GurgleGeyser", RoyalAt);
 		}

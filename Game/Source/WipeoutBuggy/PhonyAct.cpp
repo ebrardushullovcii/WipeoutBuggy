@@ -735,6 +735,18 @@ private:
 
 		const float Dmg = T.Stat("PremiereDamage", 1500.f);
 		TArray<FSurfer*> CrowdList = C->Gather(Flat2(Center), RadCm);
+		if (FPhony::bRoadPremiere && !CrowdList.IsEmpty())
+		{
+			// Follow one road through the selected crowd, including distant walkers.
+			// The existing TurnBack rules still protect bosses and the end of a wave.
+			const FSurfer* Lead = CrowdList[0];
+			for (const FSurfer* Candidate : CrowdList)
+				if (FVector::DistSquared2D(Candidate->Pos, Center) < FVector::DistSquared2D(Lead->Pos, Center)) Lead = Candidate;
+			const int32 ShowRoad = Lead->Road;
+			CrowdList.Reset();
+			for (FSurfer& Fan : C->Surfers)
+				if (ACrowd::IsFoe(Fan) && Fan.Road == ShowRoad) CrowdList.Add(&Fan);
+		}
 		FVector2f FleeDir = Flat2(Center) - R.Map().Tank;
 		if (FleeDir.IsNearlyZero()) FleeDir = Flat2(T.GetActorRightVector());
 		FleeDir.Normalize();

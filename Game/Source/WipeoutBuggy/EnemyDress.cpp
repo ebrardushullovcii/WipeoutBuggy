@@ -1,6 +1,7 @@
 // Water wings, noodles, pots and grates on top of the surfers, and the movements that the crowd's own list doesn't know.
 #include "EnemyDress.h"
 #include "Crowd.h"
+#include "CrowdClothes.h"
 #include "Dom/JsonObject.h"
 #include "Engine/StaticMesh.h"
 #include "Misc/FileHelper.h"
@@ -23,9 +24,10 @@ float FOwnMove::Frame(double Seconds) const
 
 void FEnemyDress::Load(FGear& G, ACrowd& Crowd, const FString& Name, TArray<TObjectPtr<UInstancedStaticMeshComponent>>& Keep) const
 {
+	const FString Dressed = FCrowdClothes::For(Name);
 	for (int32 L = 0; L < 4; ++L)
 	{
-		const FString AssetName = FString::Printf(TEXT("%s_%d"), *Name, L);
+		const FString AssetName = FString::Printf(TEXT("%s_%d"), *Dressed, L);
 		const FString Pkg = TEXT("/Game/Art/Crowd/") + AssetName;
 		if (!FPackageName::DoesPackageExist(Pkg)) continue;
 		UStaticMesh* M = Cast<UStaticMesh>(FSoftObjectPath(Pkg + TEXT(".") + AssetName).TryLoad());
@@ -37,6 +39,7 @@ void FEnemyDress::Load(FGear& G, ACrowd& Crowd, const FString& Name, TArray<TObj
 		C->SetWorldPositionOffsetDisableDistance(0);
 		C->BoundsScale = 2.5f;
 		Keep.Add(C);
+		FCrowdClothes::Keep(C, Name, L);
 		if (bHadShadow) Crowd.TrackExtraShadow(C);
 		G.Pools[L].Mesh = C;
 	}

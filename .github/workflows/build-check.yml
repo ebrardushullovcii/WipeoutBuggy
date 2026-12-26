@@ -21,6 +21,7 @@ env:
     /.github/workflows/**
     /.githooks/**
     /art/privacy.py
+    /art/sound/sounds.csv
     /Game/Config/**
     /Game/Source/**
     /Game/Tools/**
@@ -256,6 +257,9 @@ jobs:
       - name: Test the tip before the first flyers and how the game reads which towers hit them
         run: python3 harness/harness.py flyers
 
+      - name: Test the chest's second roll, throwing one thing out, their save, and the small signs on the cards
+        run: python3 harness/harness.py loot
+
       - name: Test high-risk gameplay systems (rewards, saves, merges, bosses, tow, finds)
         run: python3 harness/harness.py risk
 
@@ -285,6 +289,9 @@ jobs:
       - *runs
       - name: Set every tower on every path, and every car weapon, against kite surfers and compare with data/tower_flyers.csv
         run: python3 harness/flyer_check.py
+
+      - name: Hold the small signs on a chest's cards against every weapon and effect
+        run: python3 harness/card_signs_check.py
 
       - name: Play every surprise through four endings, test the lullaby singer and Excess Baggage beside the car, and hold the height map against rays
         run: |

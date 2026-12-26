@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-1216 effects in 3990 files and 36 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+1246 effects in 4075 files and 36 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -387,6 +387,36 @@ The speeds and distances are proposals.
 | `kevin_ouch` **!** | Kevin the intern gets hit. | 4 | no | 0.4 s | -21.5 | 1 | 2500 ms | ±3% | When the car loses health, about 1 hit in 3. Always at 30 health or less |
 | `kevin_win` **!** | Kevin the intern has won. | 2 | no | 1.6 s | -20 | 1 | - | ±3% | After the first bar of music_win, and behind the finish line |
 | `kevin_lose` **!** | Kevin the intern has lost. | 2 | no | 1.4 s | -21 | 1 | - | ±3% | 1.5 s after music_lose begins, and after a lost race |
+| `brrnard_start` **!** | Brrnard is at the wheel. For the driver screen and the first wave. | 2 | no | 1.4 s | -20.5 | 1 | 3000 ms | ±3% | On the driver screen when picked, and once at the start of a round, 0.6 s after round_start begins |
+| `brrnard_boost` **!** | Brrnard boosts. | 4 | no | 0.8 s | -22.5 | 1 | 4000 ms | ±3% | At the start of a boost, about every second time |
+| `brrnard_jump` **!** | Brrnard is in the air, and high up. | 3 | no | 1.2 s | -22 | 1 | 5000 ms | ±3% | On jumps of more than 1.2 s, as soon as the car is on its way up |
+| `brrnard_ouch` **!** | Brrnard gets hit. | 4 | no | 0.4 s | -21.5 | 1 | 2500 ms | ±3% | When the car loses health, about 1 hit in 3. Always at 30 health or less |
+| `brrnard_win` **!** | Brrnard has won. | 2 | no | 1.7 s | -20 | 1 | - | ±3% | After the first bar of music_win, and behind the finish line |
+| `brrnard_lose` **!** | Brrnard has lost. | 2 | no | 1.4 s | -21 | 1 | - | ±3% | 1.5 s after music_lose begins, and after a lost race |
+| `scaredy_crow_start` **!** | Scaredy Crow is at the wheel. For the driver screen and the first wave. | 2 | no | 1.2 s | -20.5 | 1 | 3000 ms | ±3% | On the driver screen when picked, and once at the start of a round, 0.6 s after round_start begins |
+| `scaredy_crow_boost` **!** | Scaredy Crow boosts. | 4 | no | 0.8 s | -22.5 | 1 | 4000 ms | ±3% | At the start of a boost, about every second time |
+| `scaredy_crow_jump` **!** | Scaredy Crow is in the air, and high up. | 3 | no | 1.1 s | -22 | 1 | 5000 ms | ±3% | On jumps of more than 1.2 s, as soon as the car is on its way up |
+| `scaredy_crow_ouch` **!** | Scaredy Crow gets hit. | 4 | no | 0.4 s | -21.5 | 1 | 2500 ms | ±3% | When the car loses health, about 1 hit in 3. Always at 30 health or less |
+| `scaredy_crow_win` **!** | Scaredy Crow has won. | 2 | no | 1.8 s | -20 | 1 | - | ±3% | After the first bar of music_win, and behind the finish line |
+| `scaredy_crow_lose` **!** | Scaredy Crow has lost. | 2 | no | 1.5 s | -21 | 1 | - | ±3% | 1.5 s after music_lose begins, and after a lost race |
+| `bella_forte_start` **!** | Bella Forte is at the wheel. For the driver screen and the first wave. | 2 | no | 1.4 s | -20.5 | 1 | 3000 ms | ±3% | On the driver screen when picked, and once at the start of a round, 0.6 s after round_start begins |
+| `bella_forte_boost` **!** | Bella Forte boosts. | 4 | no | 0.9 s | -22.5 | 1 | 4000 ms | ±3% | At the start of a boost, about every second time |
+| `bella_forte_jump` **!** | Bella Forte is in the air, and high up. | 3 | no | 1.1 s | -22 | 1 | 5000 ms | ±3% | On jumps of more than 1.2 s, as soon as the car is on its way up |
+| `bella_forte_ouch` **!** | Bella Forte gets hit. | 4 | no | 0.5 s | -21.5 | 1 | 2500 ms | ±3% | When the car loses health, about 1 hit in 3. Always at 30 health or less |
+| `bella_forte_win` **!** | Bella Forte has won. | 2 | no | 1.8 s | -20 | 1 | - | ±3% | After the first bar of music_win, and behind the finish line |
+| `bella_forte_lose` **!** | Bella Forte has lost. | 2 | no | 1.6 s | -21 | 1 | - | ±3% | 1.5 s after music_lose begins, and after a lost race |
+| `captain_jetlag_start` **!** | Captain Jetlag is at the wheel. For the driver screen and the first wave. | 2 | no | 1.7 s | -20.5 | 1 | 3000 ms | ±3% | On the driver screen when picked, and once at the start of a round, 0.6 s after round_start begins |
+| `captain_jetlag_boost` **!** | Captain Jetlag boosts. | 4 | no | 0.9 s | -22.5 | 1 | 4000 ms | ±3% | At the start of a boost, about every second time |
+| `captain_jetlag_jump` **!** | Captain Jetlag is in the air, and high up. | 3 | no | 1.1 s | -22 | 1 | 5000 ms | ±3% | On jumps of more than 1.2 s, as soon as the car is on its way up |
+| `captain_jetlag_ouch` **!** | Captain Jetlag gets hit. | 4 | no | 0.4 s | -21.5 | 1 | 2500 ms | ±3% | When the car loses health, about 1 hit in 3. Always at 30 health or less |
+| `captain_jetlag_win` **!** | Captain Jetlag has won. | 2 | no | 1.9 s | -20 | 1 | - | ±3% | After the first bar of music_win, and behind the finish line |
+| `captain_jetlag_lose` **!** | Captain Jetlag has lost. | 2 | no | 1.7 s | -21 | 1 | - | ±3% | 1.5 s after music_lose begins, and after a lost race |
+| `auntie_gravity_start` **!** | Auntie Gravity is at the wheel. For the driver screen and the first wave. | 2 | no | 1.4 s | -20.5 | 1 | 3000 ms | ±3% | On the driver screen when picked, and once at the start of a round, 0.6 s after round_start begins |
+| `auntie_gravity_boost` **!** | Auntie Gravity boosts. | 4 | no | 0.9 s | -22.5 | 1 | 4000 ms | ±3% | At the start of a boost, about every second time |
+| `auntie_gravity_jump` **!** | Auntie Gravity is in the air, and high up. | 3 | no | 1.2 s | -22 | 1 | 5000 ms | ±3% | On jumps of more than 1.2 s, as soon as the car is on its way up |
+| `auntie_gravity_ouch` **!** | Auntie Gravity gets hit. | 4 | no | 0.4 s | -21.5 | 1 | 2500 ms | ±3% | When the car loses health, about 1 hit in 3. Always at 30 health or less |
+| `auntie_gravity_win` **!** | Auntie Gravity has won. | 2 | no | 1.8 s | -20 | 1 | - | ±3% | After the first bar of music_win, and behind the finish line |
+| `auntie_gravity_lose` **!** | Auntie Gravity has lost. | 2 | no | 1.3 s | -21 | 1 | - | ±3% | 1.5 s after music_lose begins, and after a lost race |
 
 ### Car tricks
 
@@ -1995,7 +2025,7 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py`, `merged2.py`, `merged3.py`, `evolutions3.py`, `mergefx.py`, `maxvolume.py`, `merged4.py`, `crowd10.py`, `events.py`, `careffects.py`, `newcars.py`, `homecars.py`, `steady.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `drivers2.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py`, `merged2.py`, `merged3.py`, `evolutions3.py`, `mergefx.py`, `maxvolume.py`, `merged4.py`, `crowd10.py`, `events.py`, `careffects.py`, `newcars.py`, `homecars.py`, `steady.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
 | `music.py`, `redwater.py`, `dam.py`, `second.py`, `ride.py`, `music_table.py` | All music and its facts |

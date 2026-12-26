@@ -14,6 +14,9 @@
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
 #include "MapMusic.h"
+#include "RaceDirector.h"
+#include "RaceSound.h"
+#include "RaceTrack.h"
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
@@ -175,10 +178,27 @@ namespace
 	constexpr int32 MostVoices = 24;
 }
 
+bool USoundBoard::PreviewDriver(FName Name, float Volume)
+{
+	FSound* S = Find(Name);
+	if (!S || S->Group != "Drivers") return false;
+	TGuardValue<float> NoGap(S->Gap, 0.f);
+	TGuardValue<float> NoGroupGap(S->GroupGap, 0.f);
+	Play(Name, nullptr, Volume);
+	return true;
+}
+
 void USoundBoard::Setup(ARoundGame* InRound)
 {
 	Round = InRound;
 	Open(InRound, false);
+}
+
+FName USoundBoard::PlaceName() const
+{
+	// A race's level has no map name of its own, so the map would always say Coast there.
+	const ARaceDirector* Race = Cast<ARaceDirector>(Place);
+	return Race && Race->GetTrack() ? Race->GetTrack()->TrackName : ADriveMap::NameOf(Place->GetWorld());
 }
 
 void USoundBoard::Open(AActor* InPlace, bool bRace)
@@ -208,8 +228,8 @@ void USoundBoard::Open(AActor* InPlace, bool bRace)
 		const auto Cell = [&](int32 C) { return Rows[i].IsValidIndex(C) ? FString(Rows[i][C]) : FString(); };
 		const FString Name = Cell(CName);
 		if (Name.IsEmpty() || ((Name == TEXT("music_race") || Name.StartsWith(TEXT("race_")) || Name.StartsWith(TEXT("ram_")) || Name.StartsWith(TEXT("bridge_")) || Name.StartsWith(TEXT("dart_")) || Name.StartsWith(TEXT("float_")) || Name.StartsWith(TEXT("tug_"))) != bRace
-			&& !(bRace && (Name == TEXT("music_title") || Name == TEXT("car_hit") || Name == TEXT("car_wrecked") || FMapMusic::AllSurroundings().Contains(FName(*Name)) || Name == TEXT("ui_hop") || Name == TEXT("ui_click") || Name == TEXT("ui_pause") || Name == TEXT("ui_resume"))))) continue;
-		if (!FMapMusic::IsFor(FName(*Name), ADriveMap::NameOf(Place->GetWorld()))) continue; // Bring gets it when somebody wants to hear it
+			&& !(bRace && (Name == TEXT("music_title") || Name == TEXT("car_hit") || Name == TEXT("car_wrecked") || FMapMusic::AllSurroundings().Contains(FName(*Name)) || Name == TEXT("ui_hop") || Name == TEXT("ui_click") || Name == TEXT("ui_pause") || Name == TEXT("ui_resume") || Name == TEXT("cart_wheel") || Name == TEXT("shopping_cart_squeak") || Name == TEXT("unlock_new") || URaceSound::Borrows(PlaceName(), FName(*Name)) || Cell(CGroup) == TEXT("Drivers"))))) continue;
+		if (!FMapMusic::IsFor(FName(*Name), PlaceName())) continue; // Bring gets it when somebody wants to hear it
 		FSound S;
 		const int32 N = FCString::Atoi(*Cell(CVersions));
 		for (int32 v = 1; v <= FMath::Max(N, 1); ++v)
@@ -224,8 +244,8 @@ void USoundBoard::Open(AActor* InPlace, bool bRace)
 		S.Group = FName(*Cell(CGroup)); S.GroupGap = FCString::Atof(*Cell(CGroupGap)) / 1000.f;
 		if (S.GroupGap > 0.f) Groups.Add(S.Group, -100.0);
 		if (S.Files.IsEmpty()) continue;
-		// The music and what the car, the menus and the start of a round play come first.
-		if (S.bLoop || S.bMusic || S.bAlways) { Paths.Insert(S.Files, 0); First += S.Files.Num(); } else Paths.Append(S.Files);
+		// The music and what the car, the menus and the start of a round play come first. Only one of the drivers will talk, and UDriverVoice fetches whoever it is.
+		if (S.Group == "Drivers") {} else if (S.bLoop || S.bMusic || S.bAlways) { Paths.Insert(S.Files, 0); First += S.Files.Num(); } else Paths.Append(S.Files);
 		All.Add(FName(*Name), MoveTemp(S));
 	}
 	VoicePool.Reset(); VoicePlays.Reset();
@@ -269,6 +289,35 @@ USoundWave* USoundBoard::FileIfHere(const FSound& S, int32 Index)
 	if (USoundWave* Here = Cast<USoundWave>(File.ResolveObject()); Here && !Here->HasAnyFlags(RF_NeedLoad | RF_NeedPostLoad)) return Here;
 	if (!Wanted.Contains(File)) Wanted.Add(File, UAssetManager::GetStreamableManager().RequestAsyncLoad(File, FStreamableDelegate(), FStreamableManager::AsyncLoadHighPriority));
 	return nullptr;
+}
+
+void USoundBoard::EndRunAudio()
+{
+	for (auto& Pair : All)
+	{
+		FSound& S = Pair.Value;
+		const FName N = Pair.Key;
+		if (S.Group != "Drivers" && N != "tide_rises" && N != "tide_falls" && N != "flood_rises" && N != "flood_slurps" && N != "jackpot" && N != "evolve") continue;
+		for (const TWeakObjectPtr<UAudioComponent>& C : S.Now) if (C.IsValid()) C->Stop();
+		S.Now.Reset();
+		S.Started = -100.0;
+	}
+	if (double* LastDriver = Groups.Find("Drivers")) *LastDriver = -100.0;
+}
+
+void USoundBoard::Fetch(FName Name)
+{
+	if (const FSound* S = Find(Name)) for (int32 i = 0; i < S->Files.Num(); ++i) FileIfHere(*S, i);
+}
+
+bool USoundBoard::IsReady(FName Name)
+{
+	const FSound* S = Find(Name);
+	if (!S) return false;
+	for (int32 i = 0; i < S->Files.Num(); ++i) if (!FileIfHere(*S, i)) return false;
+	const double Now = FPlatformTime::Seconds();
+	const double* Talked = Groups.Find(S->Group);
+	return Now - S->Started >= S->Gap && (!Talked || S->GroupGap <= 0.f || Now - *Talked >= (S->Group == "Drivers" ? DriverPause : S->GroupGap));
 }
 
 UAudioComponent* USoundBoard::AcquireVoice()
@@ -315,7 +364,7 @@ bool USoundBoard::Bring(FName Name)
 
 void USoundBoard::Surroundings(float Level, float Dt)
 {
-	FName Here = FMapMusic::Surroundings(ADriveMap::NameOf(Place->GetWorld()));
+	FName Here = FMapMusic::Surroundings(PlaceName());
 	if (!Bring(Here)) { Here = "beach_loop"; Bring(Here); } // not imported yet
 	for (const FName& N : FMapMusic::AllSurroundings()) if (N == Here || Loops.Contains(N)) Loop(N, N == Here ? Level * FMapMusic::Volume : 0.f, Dt, 1.f);
 }
@@ -346,7 +395,7 @@ void USoundBoard::Play(FName Event, const FVector* At, float Volume, float Pitch
 	if (Event == "LootMerge") DuckTime = 4.f; else if (Event == "WhaleFlop") DuckTime = FMath::Max(DuckTime, 0.8f);
 	if (Event == "PinballFire") BumperStep = 0;
 	if (AFinds::IsBig(Event)) DuckTime = 3.f;
-	static const TMap<FName, float> Quiet = { { "KickerTen", 3.f }, { "KickerGold", 1.5f }, { "GurgleMaelstrom", 4.f }, { "GurgleRoyal", 3.f }, { "GlareNoon", 4.f }, { "WhistlerHunk", 3.f }, { "MaxKeynote", 6.f }, { "TowersMerge", 3.f }, { "ToppsMatch", 4.f }, { "OuchSchool", 2.5f }, { "SubletHotel", 3.f }, { "NorbertRush", 3.f }, { "NorbertKnot", 2.f }, { "ClamDividend", 2.5f }, { "DecoyPremiere", 5.f }, { "DecoyDeath", 5.f } }; // the music steps back this long
+	static const TMap<FName, float> Quiet = { { "KickerTen", 3.f }, { "KickerGold", 1.5f }, { "GurgleMaelstrom", 4.f }, { "GurgleRoyal", 3.f }, { "GlareNoon", 4.f }, { "WhistlerHunk", 3.f }, { "MaxKeynote", 6.f }, { "TowersMerge", 3.f }, { "ToppsMatch", 4.f }, { "OuchSchool", 2.5f }, { "SubletHotel", 3.f }, { "NorbertRush", 3.f }, { "NorbertKnot", 2.f }, { "ClamDividend", 2.5f }, { "DecoyPremiere", 5.f }, { "DecoyDeath", 5.f }, { "jackpot", 3.f } }; // the music steps back this long
 	if (const float* For = Quiet.Find(Event)) DuckTime = FMath::Max(DuckTime, *For);
 }
 

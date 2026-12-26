@@ -66,11 +66,18 @@ VERSIONS = {
     "no-riders": ("Without the riders between the big crowds", "good", "Medium", 0, [rule("SurfOn", 0)]),
     "armor-later": ("Kitchen armor comes two waves later, from wave 17 on", "good", "Medium", 0, [armor(lambda m, w, had: had[(m, w - 2)] / had[(m, w)] if w >= 17 and had[(m, w)] else 1)]),
     "armor-fewer": ("Six of ten surfers in kitchen armor in waves 17 to 22", "good", "Medium", 0, [armor(lambda m, w, had: 0.6 if 17 <= w <= 22 else 1)]),
+    "reroll": ("The good setup that also rolls for new cards and throws one thing out", "good", "Medium", 0, []),
+    "average-reroll": ("An average player who also rolls for new cards and throws one thing out", "average", "Medium", 0, []),
     "armor-softer": ("Twice as much gets through kitchen armor without upgrades (ArmorLeast 0.4)", "good", "Medium", 0, [rule("ArmorLeast", 0.4)]),
 }
 
+# These use the two buttons on the chest's screen. The others never do, so they can be compared with counts from before there were any.
+REROLLS = ("reroll", "average-reroll")
 
-def play(name, rounds):
+
+def play(name, rounds, fresh=False):
+    sys.path.insert(0, str(HERE))
+    import harness, run_guard, scenario
     what, players, level, crowd, changes = VERSIONS[name]
     runs = Path(os.environ.get("HARNESS_RUNS", HERE / "runs"))
     data = runs / "count-data" / name
@@ -78,21 +85,36 @@ def play(name, rounds):
     shutil.copytree(REPO / "data", data, ignore=shutil.ignore_patterns("*.gz", "*.md"))
     for change in changes:
         change(data)
-    env = {**os.environ, "MIX_MAPS": MAPS, "MIX_STEPS": "1", "MIX_CROWD": str(crowd)}
+    if not (harness.BUILD / "play").exists():
+        harness.build(True)
+    harness.maps()
+    env = {**os.environ, "MIX_MAPS": MAPS, "MIX_STEPS": "1", "MIX_CROWD": str(crowd), "MIX_REROLL": "1" if name in REROLLS else "0"}
+    folder = runs / "mixes" / f"count-{name}"
+    fp, parts = run_guard.exact_fingerprint(harness, scenario.Tables(folder=data), maps=MAPS.split(), steps=1, crowd=crowd, garage=0, data_dir=data, env=env)
     print(f"{name}: {what}. {rounds} rounds, {level}", flush=True)
-    r = subprocess.run([sys.executable, str(HERE / "harness.py"), "mixes", "--name", f"count-{name}", "--data", str(data), "--only", players, "--level", level, "--minutes", "600", "--check", str(rounds)], env=env)
-    done = runs / "mixes" / f"count-{name}" / "exact.jsonl"
+    print(f"  {run_guard.describe_start(folder, 'exact', fp, parts, fresh=fresh)}", flush=True)
+    cmd = [sys.executable, str(HERE / "harness.py"), "mixes", "--name", f"count-{name}", "--data", str(data), "--only", players, "--level", level, "--minutes", "600", "--check", str(rounds)]
+    if fresh:
+        cmd.append("--fresh")
+    r = subprocess.run(cmd, env=env)
+    if r.returncode != 0:
+        sys.exit(r.returncode)
+    done = folder / "exact.jsonl"
     if not done.exists():
         sys.exit(f"No results for {name}")
+    try:
+        n_rows, got_fp = run_guard.verify_jsonl_fingerprint(done, expected_fp=fp)
+    except scenario.Wrong as e:
+        sys.exit(f"Fingerprint check failed for {name}: {e}")
     OUT.mkdir(exist_ok=True)
     # Only what the count reads: with every mix and every tower a version would be two megabytes.
-    keep = ("map", "seed", "n", "difficulty", "result", "won", "wave", "seconds", "tank", "kills", "repairs", "car_share", "tank_lost_by", "car_lost_by", "tank_half_seconds", "lost")
+    keep = ("fingerprint", "map", "seed", "n", "difficulty", "result", "won", "wave", "seconds", "tank", "kills", "repairs", "car_share", "tank_lost_by", "car_lost_by", "tank_half_seconds", "lost")
     with (OUT / f"{name}.jsonl").open("w", encoding="utf-8") as to:
         for l in done.read_text(encoding="utf-8").splitlines():
             if l.strip():
                 row = json.loads(l)
                 to.write(json.dumps({k: row[k] for k in ("broken", *keep) if k in row}, separators=(",", ":")) + "\n")
-    print(f"Results: {OUT / (name + '.jsonl')}")
+    print(f"Results: {OUT / (name + '.jsonl')} ({n_rows} rounds, fingerprint {got_fp})")
     return r.returncode
 
 
@@ -105,6 +127,9 @@ def show(names):
             print(f"{name:<13} not played yet")
             continue
         rows = [json.loads(l) for l in f.read_text(encoding="utf-8").splitlines() if l.strip()]
+        fps = {r.get("fingerprint") for r in rows}
+        if len(fps) > 1:
+            print(f"WARNING: {f} mixes {len(fps)} fingerprints ({', '.join(sorted(x or '<none>' for x in fps))})", file=sys.stderr)
         rows = [r for r in rows if not r.get("broken")]
         by = {m: [r for r in rows if r["map"] == m] for m in maps}
         lost = [r["wave"] for r in rows if not r["won"]]
@@ -153,6 +178,7 @@ def main():
     a.add_argument("what", choices=["list", "play", "show", "lost"])
     a.add_argument("names", nargs="*")
     a.add_argument("--rounds", type=int, default=192, help="all of them together: 192 is 24 on each map")
+    a.add_argument("--fresh", action="store_true", help="move aside old rounds from another build/fingerprint and start fresh")
     o = a.parse_args()
     if o.what == "list":
         for n, v in VERSIONS.items():
@@ -167,7 +193,7 @@ def main():
     if o.what == "lost":
         return lost(names)
     for n in names:
-        play(n, o.rounds)
+        play(n, o.rounds, fresh=o.fresh)
     show(names)
 
 

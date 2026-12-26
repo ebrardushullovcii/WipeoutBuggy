@@ -97,7 +97,7 @@ GiantOctopus_5,GiantOctopus,5,115,0.68,4,4,18.2,0,0,0,2,0,0,0,1,Four arms
 BlackHoleDrain_1,BlackHoleDrain,1,10.8,9,1,4,30,0,0,0,0,3,0.5,0,0.45,A small drain for 3 seconds
 BlackHoleDrain_2,BlackHoleDrain,2,12.2,7.8,1,4.8,34,0,0,0,0,3.5,0.55,0,0.58,Lasts longer
 BlackHoleDrain_3,BlackHoleDrain,3,22,6.6,1,6,39,0,0,0,0,3.5,0.6,0,0.72,A wider drain
-BlackHoleDrain_4,BlackHoleDrain,4,26,5.5,1,7.1,45,0,0,0,0,4,0.65,0,0.86,Pulls harder
+BlackHoleDrain_4,BlackHoleDrain,4,26,5.5,1,7.1,45,0,0,0,0,4,0.65,0,0.86,A wider drain that opens more often
 BlackHoleDrain_5,BlackHoleDrain,5,26,3.9,2,8.4,45,0,0,0,0,4.5,0.7,0,1,Two drains
 UFO_1,UFO,1,40,3.2,1,2.5,22,0,0,0,0,0,0,1.2,0.45,Lifts one surfer
 UFO_2,UFO,2,85,2.6,1,2.7,25,0,0,0,0,0,0,1.2,0.58,Lifts one more often

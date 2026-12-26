@@ -6,6 +6,7 @@
 #include "EngineUtils.h"
 #include "FirstHour.h"
 #include "GameData.h"
+#include "Loadout.h"
 #include "Misc/CommandLine.h"
 #include "Profile.h"
 #include "RoundController.h"
@@ -552,6 +553,71 @@ namespace
 		R->Restart();
 		Expect(R->WaveCount() == 30 && R->PlayedList() == "Normal", "and the round after it is a usual one");
 	}
+
+	/** The tip to finish one weapon first: only when it's true, once, and never for somebody who has won. */
+	void FinishTip(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("finish");
+		Switch(1);
+		FFirstHour::AskedFinish = -1; FFirstHour::bFinishNext = false;
+		UProfile* P = Open(Repo, Dir);
+		// What counts as spread thin, with the real tables.
+		const auto Thin = [](std::vector<int32> Levels)
+		{
+			static const char* const Names[] = { "SharkPack", "BeachBall", "PersonalWave", "SquirtGun" };
+			FLoadout L;
+			L.Reset("SharkPack");
+			L.Clear();
+			for (size_t i = 0; i < Levels.size(); ++i) L.Give(Names[i], Levels[i]);
+			Expect(size_t(L.Weapons.Num()) == Levels.size(), "the test's weapons are on the car");
+			return L.IsSpreadThin();
+		};
+		Expect(Thin({ 3, 2, 2 }) && Thin({ 2, 2, 1 }) && Thin({ 3, 3, 3, 3 }), "several weapons, none near the top: spread thin");
+		Expect(!Thin({ 4, 2, 2 }) && !Thin({ 5, 1, 1 }) && !Thin({ 3, 3, 3, 4 }), "one near its last level: not spread thin");
+		Expect(!Thin({ 3, 3 }) && !Thin({ 3 }) && !Thin({}), "two weapons aren't several");
+		Expect(!Thin({ 1, 1, 1 }), "too few levels to finish even one: nothing to tell");
+
+		const auto Lost = [](bool bThin) { FRoundResult R = Full("Medium", false, 20); R.bSpreadThin = bThin; return R; };
+		FRoundResult First = Short(false);
+		First.bSpreadThin = true;
+		P->FinishRound(First);
+		Expect(!P->OffersFinishTip(), "never after the short first round");
+		P->FinishRound(Lost(false));
+		Expect(!P->OffersFinishTip(), "not when it isn't true");
+		Expect(FileOf(Dir).find("finishTipSeen") == std::string::npos, "nothing in the file before it was shown");
+		P->FinishRound(Lost(true));
+		Expect(P->OffersFinishTip() && !P->HasSeenFinishTip(), "lost and spread thin: the tip");
+		P->FinishRound(Lost(true));
+		Expect(P->OffersFinishTip(), "a page nobody saw doesn't use it up");
+		P->SawFinishTip();
+		Expect(P->OffersFinishTip() && P->HasSeenFinishTip(), "it stays up while its page is open");
+		P->FinishRound(Lost(true));
+		Expect(!P->OffersFinishTip(), "only once");
+		P = Open(Repo, Dir);
+		P->FinishRound(Lost(true));
+		Expect(P->HasSeenFinishTip() && !P->OffersFinishTip(), "also after loading");
+		// F1 brings it back, but only for a round where it's true.
+		FFirstHour::bFinishNext = true;
+		P->FinishRound(Lost(false));
+		Expect(!P->OffersFinishTip() && FFirstHour::bFinishNext, "F1's tip waits for a round where it's true");
+		P->FinishRound(Lost(true));
+		Expect(P->OffersFinishTip(), "F1's tip comes on any save");
+		P->SawFinishTip();
+		Expect(!FFirstHour::bFinishNext, "and once");
+
+		UProfile* W = Open(Repo, TempDir("finish-won"));
+		FRoundResult Win = Full("Easy", true);
+		Win.bSpreadThin = true;
+		W->FinishRound(Win);
+		Expect(!W->OffersFinishTip(), "never after a win");
+		W->FinishRound(Lost(true));
+		Expect(!W->OffersFinishTip(), "nor for a save that has won before");
+		FFirstHour::AskedFinish = 0;
+		UProfile* O = Open(Repo, TempDir("finish-off"));
+		O->FinishRound(Lost(true));
+		Expect(!O->OffersFinishTip(), "switched off it never comes");
+		FFirstHour::AskedFinish = -1;
+	}
 }
 
 int TestFirstHour(const std::string& Repo, const std::string& Maps)
@@ -573,6 +639,7 @@ int TestFirstHour(const std::string& Repo, const std::string& Maps)
 		{ "flipped_halfway", [&] { FlippedHalfway(Repo); } },
 		{ "first_car_in_time", [&] { FirstCarInTime(Repo); } },
 		{ "easy_tip", [&] { EasyTip(Repo); } },
+		{ "finish_tip", [&] { FinishTip(Repo); } },
 		{ "switched_in_f1", [&] { SwitchedInF1(Repo); } },
 		{ "f1_wins_on_new_start", [&] { F1WinsOnNewStart(Repo); } },
 		{ "short_round_plays", [&] { ShortRoundPlays(Repo, bHaveMap); } } };

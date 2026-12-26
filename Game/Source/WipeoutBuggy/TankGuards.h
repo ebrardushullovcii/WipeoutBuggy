@@ -30,6 +30,11 @@ public:
 	 * If the camera's way from the car hit one, this is how far along the way it's past, from 0 to 1. Negative if it hit anything else.
 	 */
 	static float PastSign(const FHitResult& Hit, const FVector& From, const FVector& To);
+	/**
+	 * True where no car can drive while the walls are on: between them and the tank, under its belly, and in the side room. A car that is there anyway was set
+	 * down there, and the game must not keep that place as a good one to put it back to.
+	 */
+	static bool Behind(const UWorld* World, const FVector& Where);
 
 private:
 	void Apply();

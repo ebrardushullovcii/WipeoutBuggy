@@ -87,7 +87,8 @@ namespace
 		FString Place = TEXT("robot"), Next = TEXT("even"), Order = TEXT("half"), Cards = TEXT("plan"), HoldAt, HoldNear; /** Where each kind goes: start, middle, end, or behind the ones that have another place. */ TMap<FName, FString> Spots; /** At most so many of a kind. */ TMap<FName, int32> AtMost; /** Before this wave: only three towers, and all XP into finishing one of them. */ int32 Lean = 0; /** The second tower of the round, for example the one that invests. */ FName Second; TArray<FName> Wants; /** Kinds that don't fit anywhere right now. */ TSet<FName> NoRoom; /** Where they walked, in squares of 6 m, for whoever plans with it. */ TMap<FIntPoint, float> SeenAt; int32 SeenSum = 0;
 		/** Who beat how many, by wave and road. Towers by their number from 0, -1 for the car's weapons, -2 for ramming, -3 for things thrown. */
 		std::map<std::pair<int32, int32>, std::map<int32, int32>> Beat; TMap<FName, int32> CarBeat;
-		bool bNoLoot = false, bBare = false; bool UseItem[AItemThrower::Slots] = { false, false }; float ItemHold = 0.f;
+		/** Rolls for new cards and throws one out, as a player can. Off unless the job says so, so older counts can be repeated. */
+		bool bRerolls = false; bool bNoLoot = false, bBare = false; bool UseItem[AItemThrower::Slots] = { false, false }; float ItemHold = 0.f;
 
 		TSet<FString> AssetWarnings;
 		void Note(const FString& S) { Notes.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("wave %d, %.0f s: %s"), Game->Wave(), Game->News.RoundSeconds, *S))); }
@@ -237,6 +238,7 @@ namespace
 			const auto KindOf = [](FName N) { static const FName First[4] = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" }; for (int32 i = 0; i < 4; ++i) if (First[i] == N) return i; return FMath::Clamp(FGameData::Get().TowerOrder.Find(N), 0, 14); };
 			PlanFull = int32(Num(P, TEXT("full"), PlanFull)); PlanWeapons = int32(Num(P, TEXT("weapons"), PlanWeapons)); PlanTowers = T.Style.Towers; PlanPerWave = T.Style.PerWave;
 			for (const auto& X : { std::make_pair(TEXT("place"), &Place), std::make_pair(TEXT("next"), &Next), std::make_pair(TEXT("order"), &Order), std::make_pair(TEXT("cards"), &Cards), std::make_pair(TEXT("hold_at"), &HoldAt), std::make_pair(TEXT("hold_near"), &HoldNear) }) if (P->HasField(X.first)) *X.second = Text(P, X.first);
+			if (P->HasField(TEXT("reroll"))) Reroll(Yes(P, TEXT("reroll")));
 			Lean = int32(Num(P, TEXT("lean"), Lean)); if (P->HasField(TEXT("second"))) Second = FName(*Text(P, TEXT("second")));
 			if (const FJson L = Part(P, TEXT("at_most"))) { AtMost.Reset(); for (const auto& X : L->Values) AtMost.Add(FName(*FString(X.Key)), int32(X.Value->AsNumber())); }
 			if (const FJson L = Part(P, TEXT("spots"))) { Spots.Reset(); for (const auto& X : L->Values) Spots.Add(FName(*FString(X.Key)), X.Value->AsString()); }
@@ -375,6 +377,27 @@ namespace
 			const int32 Taken = Player->PickLoot(Offers); for (const FOffer& O : Offers) if (const float* W = Was.Find(O.Name)) Player->Taste.Add(O.Name, *W); else Player->Taste.Remove(O.Name);
 			return Taken;
 		}
+		/** Would this player be happy with that card? A level for a weapon there is, the effect that finishes one, or something they planned for. */
+		bool Likes(const FOffer& O) const
+		{
+			const FLoadout& L = Game->Weapons->Load; int32 Own = 0; for (const FCarried& C : L.Weapons) { const FWeaponInfo* W = L.Weapon(C.Name); Own += W && W->bSuper ? 2 : 1; }
+			if (O.IsBig() || (!O.bEffect && O.From)) return true;
+			if (O.bEffect) { for (const FCarried& C : L.Weapons) if (!C.bEvolved && L.KeyFor(C.Name).IsNone() && L.KeysOf(C.Name).Contains(O.Name)) return true; for (const FName W : Wants) if (W == O.Name || L.KeysOf(W).Contains(O.Name)) return true; return false; }
+			return Own < (PlanWeapons ? PlanWeapons : 4) && (Wants.IsEmpty() || Wants.Contains(O.Name));
+		}
+		/** The two buttons on the chest's screen. Both are only pressed when none of the cards is any good, first the one that throws out, because it brings a new card too. */
+		void Reroll(bool bOn)
+		{
+			bRerolls = bOn; ALootField& Loot = *Game->Loot(); if (!bOn) { Loot.DecideRoll = nullptr; Loot.DecideThrow = nullptr; return; }
+			Loot.DecideRoll = [this](const TArray<FOffer>& Offers) { if (Cards == TEXT("random")) return Player->Dice.FRand() < 0.5f; return !Offers.ContainsByPredicate([this](const FOffer& O) { return Likes(O); }); };
+			Loot.DecideThrow = [this](const TArray<FOffer>& Offers) -> int32
+			{
+				if (Cards == TEXT("random")) return Player->Dice.FRand() < 0.2f ? Player->Dice.RandRange(0, Offers.Num() - 1) : INDEX_NONE;
+				if (Offers.ContainsByPredicate([this](const FOffer& O) { return Likes(O); })) return INDEX_NONE;
+				// Something new that nobody here needs. What the car has keeps its chance to grow.
+				return Offers.IndexOfByPredicate([](const FOffer& O) { return !O.From; });
+			};
+		}
 		/** Towers, finished, half and low ones, evolved and merged weapons. */
 		std::array<int32, 6> Count() const
 		{
@@ -428,7 +451,9 @@ namespace
 			if (Shop == TEXT("upgrades")) for (int32 i = 0; i < 200; ++i) { const FGarageOffer O = Me->Cheapest(Me->Loadout().Car); if (!O.Level || !Me->Buy(Me->Loadout().Car, O.Part)) break; Bought.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%s %d for %d"), *O.Part.ToString(), O.Level, O.Cost))); }
 			Trip->SetArrayField(TEXT("bought"), Bought);
 			FMenuPick Pick = Me->Loadout(); Pick.Map = Map; if (const FString D = Text(Job, TEXT("difficulty")); !D.IsEmpty()) Pick.Difficulty = FName(*D);
-			for (const FName T : FGameData::Get().TowerOrder) if (Pick.Towers.Num() < Me->TowerSpots() && Me->CanUse("Tower", T)) Pick.Towers.AddUnique(T);
+			// "towers" in the job: the kinds this player chose. One the save doesn't have yet is replaced by the next one in the table's order. Without it, every tower there is room for, in the table's order.
+			if (const FList Chosen = Parts(Job, TEXT("towers")); Chosen.Num()) { Pick.Towers.Reset(); for (const auto& X : Chosen) if (const FName T(*X->AsString()); Pick.Towers.Num() < Me->TowerSpots() && Me->CanUse("Tower", T)) Pick.Towers.AddUnique(T); for (const FName T : FGameData::Get().TowerOrder) if (Pick.Towers.Num() < FMath::Min(Chosen.Num(), Me->TowerSpots()) && Me->CanUse("Tower", T)) Pick.Towers.AddUnique(T); }
+			else for (const FName T : FGameData::Get().TowerOrder) if (Pick.Towers.Num() < Me->TowerSpots() && Me->CanUse("Tower", T)) Pick.Towers.AddUnique(T);
 			FRoundSave::Get().Forget(); Me->Choose(Pick); Pick = Me->Loadout();
 			FRoundSetup S; S.Map = Pick.Map; S.Difficulty = Pick.Difficulty; S.Car = Pick.Car; S.Driver = Pick.Driver; S.Towers = Pick.Towers; S.Levels = Me->Levels(Pick.Car);
 			Game->Mood = 0; Game->UseSetup(S);

@@ -915,7 +915,7 @@ void ARoundTest::Tour(float Dt)
 			// Out on the open road, looking at the ships, so everyone comes towards the camera and nothing big is in the way
 			const FRoad& Way = Round->Map().Roads[0]; const float Half = Way.Length() * 0.36f;
 			const FVector2f G = Way.At(Half), D = Way.Forward(Half);
-			Car->PlaceAt(FVector(G.X, G.Y, Round->Crowd()->Ground(G, 3000.f) + 90.f), FVector(-D.X, -D.Y, 0));
+			Car->PlaceAt(FVector(G.X, G.Y, Round->Crowd()->GroundHere(G) + 90.f), FVector(-D.X, -D.Y, 0));
 		}
 		Stops.Reset();
 		const auto Look = [this, C](float Back, float Height)
@@ -972,7 +972,7 @@ void ARoundTest::Tour(float Dt)
 		{
 			const FRoad& Way = Round->Map().Roads[0]; const float Half = Way.Length() * 0.36f;
 			const FVector2f G = Way.At(Half), D = Way.Forward(Half);
-			Car->PlaceAt(FVector(G.X, G.Y, Round->Crowd()->Ground(G, 3000.f) + 90.f), FVector(-D.X, -D.Y, 0));
+			Car->PlaceAt(FVector(G.X, G.Y, Round->Crowd()->GroundHere(G) + 90.f), FVector(-D.X, -D.Y, 0));
 		}
 		Stops.Reset();
 		struct FFresh { const TCHAR* Short; EFreshBoss Who; float Back, Height; TArray<TPair<const TCHAR*, float>> Moves; };
@@ -1017,7 +1017,7 @@ void ARoundTest::Tour(float Dt)
 		{
 			const FRoad& Way = Round->Map().Roads[0]; const float Half = Way.Length() * 0.36f;
 			const FVector2f G = Way.At(Half), D = Way.Forward(Half);
-			Car->PlaceAt(FVector(G.X, G.Y, Round->Crowd()->Ground(G, 3000.f) + 90.f), FVector(D.X, D.Y, 0));
+			Car->PlaceAt(FVector(G.X, G.Y, Round->Crowd()->GroundHere(G) + 90.f), FVector(D.X, D.Y, 0));
 		};
 		const auto Keys = [this](float Gas, float Steer, bool bDrift = false) { TourKeys = FBuggyInput(); TourKeys.Throttle = Gas; TourKeys.Steer = Steer; TourKeys.bDrift = bDrift; };
 		static TArray<FString> Names; Names.Reset(); // the stops only keep a pointer

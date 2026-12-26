@@ -4,7 +4,7 @@ The lawnmower, bumper car, swan pedal boat, dragster and stretch limo from [new-
 
 The driving code, models, sounds and garage picture support are in `next`.
 
-**All five cars are on for players since 25 December,** after each was seen driving on the PC with its paint and its weapons, and its trick passed `-MenuTest=cartricks`: `Ready` is True in `data/car_extras.csv`, so the garage sells them. The driving of the older cars doesn't change.
+**All five cars are on for players since 25 December,** after each was seen driving on the PC with its paint and its weapons, and its trick passed `-MenuTest=cartricks`: `Ready` is True in `data/car_extras.csv`, so the garage sells them. Favorite ground on the original cars changed on 26 December.
 
 ## What's new
 
@@ -120,7 +120,7 @@ Everything is in the tables, so nothing here needs a build to change. The top sp
 
 **The two older cars:** mud is almost nowhere on the maps, and the driving code has no rock. The monster truck now has **sand, for jumps and flips only**, and the tow truck has **dirt roads, for drifts only**. Both fill 60% more boost instead of 40%, because only one kind of stunt counts. The new column `FavoriteFor` says which. So the bumper car and the monster truck share sand but not the way to use it, and so do the tow truck and the two dirt road cars.
 
-No car's favorite ground did anything in the game before this. Now they work, but only for the five new cars at first. For the older ones, turn on "Favorite grounds also count for the older cars" in F1, because that changes how fast their boost fills.
+Since 26 December the five original cars also earn their terrain bonus by default. The Lawnmower page in F1 can switch it off. The car picker, garage and upgrade book follow that switch.
 
 ## How the tricks work
 

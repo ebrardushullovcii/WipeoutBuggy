@@ -82,7 +82,7 @@ public:
 		Zigzags.Reset(); Vains.Reset(); Flipped = Flashed[0] = Flashed[1] = -100; Next = 0;
 	}
 
-	/** One beam that jumps, from one ant after the other. Two ants, so half as many beams as before. */
+	/** One beam that jumps, from one ant after the other. The ants share the first shot. */
 	virtual bool FireEvolved(const FShot& W) override
 	{
 		if (!Car() || (Near(CarAt(), W.Reach, W).IsEmpty() && !Always())) return false;
@@ -95,7 +95,7 @@ public:
 			Starts += ClipSeconds("MirrorAnt_L", "MirrorAnt_L_Flip") / FlipRate;
 			Say("mirrors_flip", CarAt() + Skyward(100));
 		}
-		for (int32 i = 0; i < FMath::Max(W.Count / 2, 1); ++i)
+		for (int32 i = 0; i < FTricks::MirrorShots(W.Count); ++i)
 		{
 			FZigzag Z;
 			Z.W = W; Z.Ant = Next; Z.Born = Starts + 0.12 * i;

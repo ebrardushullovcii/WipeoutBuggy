@@ -1,4 +1,4 @@
-Name,DisplayName,EnemyHealth,BossHealth,EnemyDamage,EnemyCount,StartXp,GaragePoints
-Easy,Easy,0.12,0.2,0.15,0.5,170,1
-Medium,Medium,1.05,1,1,1,140,1.5
-Hard,Hard,1.5,1.5,1.6,1.2,140,2.25
+Name,DisplayName,EnemyHealth,BossHealth,EnemyDamage,EnemyCount,StartXp,GaragePoints,LateHealth,LateFromWave
+Easy,Easy,0.12,0.2,0.15,0.5,170,1,1,0
+Medium,Medium,1.05,1,1,1,140,1.5,4,22
+Hard,Hard,1.5,1.5,1.6,1.2,140,2.25,4,22

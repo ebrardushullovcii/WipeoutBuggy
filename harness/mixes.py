@@ -20,6 +20,8 @@ TASK = ("group", "n", "map", "difficulty", "waves", "seed", "mix")
 MAPS, LEVELS, HAS = tuple(os.environ.get("MIX_MAPS", "Coast Redwater Dam").split()), ("Easy", "Medium", "Hard"), os.environ.get("MIX_HAS")
 # MIX_STEPS=1 plays the exact rounds at 120 pictures a second, 2 at 60. The owner plays at about 110, and weapons hit differently at 60.
 STEPS = int(os.environ.get("MIX_STEPS", 2))
+# MIX_REROLL=1 lets everybody roll for new cards once per wave and throw one thing out per round, as a player can. Only the exact rounds know it.
+REROLL = os.environ.get("MIX_REROLL", "0") == "1"
 # The simple simulation doesn't know the six newest towers. Only the exact stage can try those.
 UNKNOWN = ("MaxVolume", "UrchinNursery", "HermitCrab", "ShirtCannon", "Signpost", "Bank")
 HOLDS = ("Freezer", "Whirlpool", "Decoy", "LifeguardPost", "Signpost")
@@ -126,6 +128,8 @@ def orders(m, seed):
     """The mix as the harness understands it."""
     s = SPLIT[m["split"]]
     p = {"to_crowd": float(os.environ.get("MIX_CROWD", 0)), "weapons": 4, "careless": 0, **{k: m[k] for k in ("skill", "towers", "full", "per_wave", "place", "next", "order", "cards", "hold_at", "hold_near", "wants", "paths")}, "spots": m.get("spots", {}), "at_most": m.get("at_most", {}), "lean": m.get("lean", 0), **({"second": m["second"]} if "second" in m else {}), **{k: s[k] for k in ("fight", "chests", "stars", "keep_away")}}
+    if REROLL:
+        p["reroll"] = True
     p["towers"] = min(p["towers"], s.get("towers", 99))
     p["full"] = max(1, min(p["full"], (p["towers"] + 1) // 2 if m["order"] == "half" else p["towers"]))
     # Every round of a mix has its own small tastes, but no strong ones.
@@ -257,28 +261,43 @@ def rows(folder, what="rounds"):
     return list(out.values())
 
 
-def stage(folder, h, t):
-    """The simple simulation with the tables of this version, in a place of its own. So nothing changes when somebody works on data/ in the meantime."""
+def stage(folder, h, t, data_dir=None):
+    """The simple simulation with the tables of this version, in a place of its own. Rebuilt whenever inputs change."""
+    import run_guard
     out, repo = folder / "stage", h.REPO
-    if out.exists():
-        return out
+    sfp, sparts = run_guard.stage_fingerprint(h, t, data_dir)
+    marker = out / "fingerprint.json"
+    if out.exists() and marker.is_file():
+        try:
+            if json.loads(marker.read_text(encoding="utf-8")).get("fingerprint") == sfp:
+                return out
+        except (OSError, json.JSONDecodeError):
+            pass
     new = folder / "stage-new"
     shutil.rmtree(new, ignore_errors=True)
     shutil.copytree(repo / "sim", new / "sim")
     shutil.copytree(repo / "data", new / "data")
+    if data_dir and Path(data_dir).is_dir():
+        for f in Path(data_dir).glob("*.csv"):
+            shutil.copy(f, new / "data" / f.name)
     for name in t.changed:
         with (new / "data" / f"{name}.csv").open("w", encoding="utf-8", newline="") as f:
             csv.writer(f).writerows(t.get(name))
     for f in [Path("Game/Source/WipeoutBuggy/BuggyTuning.h"), *(p.relative_to(repo) for p in (repo / "Game/Config").glob("Default*.ini"))]:
         (new / f.parent).mkdir(parents=True, exist_ok=True)
         shutil.copy(repo / f, new / f)
+    (new / "fingerprint.json").write_text(json.dumps({"fingerprint": sfp, "parts": sparts}, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    shutil.rmtree(out, ignore_errors=True)
     new.rename(out)
     return out
 
 
-def rough(tasks, folder, h, t, workers, minutes, most, part=(1, 1)):
+def rough(tasks, folder, h, t, workers, minutes, most, part=(1, 1), data_dir=None, fresh=False):
     """Plays the tasks that aren't played yet until the time or the number is up. One node for every core, each gets a new round as soon as it has finished one."""
-    where, have, lock = stage(folder, h, t), {key(r) for r in rows(folder)}, threading.Lock()
+    import run_guard
+    fp, parts = run_guard.rough_fingerprint(h, t, maps=MAPS, crowd=float(os.environ.get("MIX_CROWD", 0)), data_dir=data_dir)
+    run_guard.guard_jsonl(folder, "rounds", fp, parts, fresh=fresh)
+    where, have, lock = stage(folder, h, t, data_dir), {key(r) for r in rows(folder)}, threading.Lock()
     file = folder / (f"rounds-{part[0]}.jsonl" if part[1] > 1 else "rounds.jsonl")
     start = time.time()
     end, count, broken = start + minutes * 60, 0, 0
@@ -304,10 +323,13 @@ def rough(tasks, folder, h, t, workers, minutes, most, part=(1, 1)):
             if not line:
                 raise RuntimeError("node stopped in the middle of a round")
             open_ -= 1
+            row = json.loads(line)
+            row["fingerprint"] = fp
+            stamped = json.dumps(row, separators=(",", ":")) + "\n"
             with lock:
-                out.write(line)
+                out.write(stamped)
                 count += 1
-                broken += '"broken":true' in line
+                broken += bool(row.get("broken"))
                 if count % 500 == 0:
                     out.flush()
                     print(f"{count} rounds, {count / (time.time() - start) * 60:.0f} a minute", file=sys.stderr, flush=True)
@@ -332,8 +354,15 @@ def everything(t):
     return t
 
 
-def exact(tasks, folder, h, t, workers, minutes, garage=0):
+def exact(tasks, folder, h, t, workers, minutes, garage=0, data_dir=None, fresh=False):
     """Plays tasks with the game's own code. The results go into exact.jsonl."""
+    import run_guard
+    if tasks:
+        h.maps()
+    fp, parts = run_guard.exact_fingerprint(h, t, maps=MAPS, steps=STEPS, crowd=float(os.environ.get("MIX_CROWD", 0)), garage=garage, data_dir=data_dir)
+    info = run_guard.guard_jsonl(folder, "exact", fp, parts, fresh=fresh)
+    if info["archived"]:
+        print(f"Moved {len(info['archived'])} old file(s) to {folder / 'archive'} (new fingerprint {fp})", flush=True)
     files, prices = everything(t).files(), worth(t)
     have, groups = {key(r) for r in rows(folder, "exact")}, {}
     for x in tasks:
@@ -359,7 +388,7 @@ def exact(tasks, folder, h, t, workers, minutes, garage=0):
             for x in b:
                 f = out / f"{x['seed']}.json"
                 r = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {"result": "missing"}
-                row = {**{k: x[k] for k in TASK}, **(short(r, prices) if "car_damage" in r else {"result": r.get("result"), "won": False, "broken": True, "notes": r.get("notes")})}
+                row = {"fingerprint": fp, **{k: x[k] for k in TASK}, **(short(r, prices) if "car_damage" in r else {"result": r.get("result"), "won": False, "broken": True, "notes": r.get("notes")})}
                 with lock, (folder / "exact.jsonl").open("a", encoding="utf-8") as to:
                     to.write(json.dumps(row, separators=(",", ":")) + "\n")
             shutil.rmtree(out, ignore_errors=True)
@@ -377,6 +406,7 @@ def main(o, h):
     folder.mkdir(parents=True, exist_ok=True)
     t = scenario.Tables(folder=o.data)
     part = tuple(int(x) for x in o.part.split("/"))
+    fresh = getattr(o, "fresh", False)
     if o.check or o.again or o.every:
         if not (h.BUILD / "play").exists():
             h.build(True)
@@ -385,7 +415,7 @@ def main(o, h):
             raise scenario.Wrong(f"there are no rounds called {o.name} yet")
         tasks = every(t, o.every) if o.every else list(itertools.islice(line_up(Things(t), o.only.split(","), o.level), o.check)) if o.check and o.only else mixes_report.sample(done, o.check) if o.check else mixes_report.extremes(done, o.again)
         tasks = [x for x in tasks if not HAS or HAS in x["mix"]["kinds"]]
-        exact(tasks, folder, h, t, o.workers, o.minutes, o.garage)
+        exact(tasks, folder, h, t, o.workers, o.minutes, o.garage, data_dir=o.data, fresh=fresh)
     elif not o.report:
-        rough(line_up(Things(t, UNKNOWN), o.only and o.only.split(","), o.level), folder, h, t, o.workers, o.minutes, o.rounds, part)
+        rough(line_up(Things(t, UNKNOWN), o.only and o.only.split(","), o.level), folder, h, t, o.workers, o.minutes, o.rounds, part, data_dir=o.data, fresh=fresh)
     mixes_report.show(folder, rows(folder), rows(folder, "exact"))

@@ -35,7 +35,7 @@ LINES = [
     ("Greetings from Müller, and from Müllers", "Greetings from [name], and from Müllers", "Greetings from Müller, and from Müllers"),
     (rf"Saved to D:\Saves\{OTHER}\Round.json", "Saved to [folder]/Round.json", None),
 ]
-SECRET = re.compile(r"jo ?miller|jo%20miller|DESKTOP-4F2K9QX|åsa|müller(?!s)|%C3%85sa|appdata|[a-z]:[\\/]+[a-z]|spiele|/home/|\\\\|MachineId|airpods|0123456789abcdef", re.I)
+SECRET = re.compile(r"jo ?miller|jo%20miller|DESKTOP-4F2K9QX|åsa|müller(?!s)|%C3%85sa|appdata|[a-z]:[\\/]+[a-z]|spiele|/home/|\\\\|MachineId|airpods|private-launch-value|0123456789abcdef", re.I)
 PATH = rf"C:\{PEOPLE}\Jo Miller\AppData\Local\WipeoutBuggy"
 
 
@@ -49,8 +49,8 @@ def fill(at):
     put("round.jsonl", "\n".join(json.dumps({"t": i, "event": "tower", "by": "Max", "file": PATH + r"\r.json"}) for i in range(400)) + '\n{"t": 400, "file": "C:\\\\' + PEOPLE + '\\\\Jo Mil')
     put("Settings.json", json.dumps({"Volume": 0.5, "Computer": "DESKTOP-4F2K9QX"}))
     long = "".join(f"LogTemp: {i} opened {PATH}\\Saved\\{i}.json\n" for i in range(20000))
-    put("game.log", "LogInit: first line\n" + long + 'LogCsvProfiler: Metadata set : loginid="0123456789abcdef"\nLogInit: MachineId=0123456789abcdef\nLogAudioMixer: Display: Using Audio Hardware Device Headphones (Ann\'s AirPods Pro)\n' + rf"LogTemp: kept C:\{PEOPLE}\{OTHER}\AppData\Local\WipeoutBuggy\Saved\Profile.json for {OTHER}" + "\nLogInit: last line for Jo Miller\n")
-    put("Crashes/ShippingCrash_1.txt", f"Crash in {PATH}\\Binaries\\WipeoutBuggy.exe\n0x7ff6\n")
+    put("game.log", "LogInit: first line\n" + long + 'LogInit: Command Line: -ReportTo=D:/Reports/private-launch-value\nLogCsvProfiler: Metadata set : loginid="0123456789abcdef"\nLogInit: MachineId=0123456789abcdef\nLogAudioMixer: Display: Using Audio Hardware Device Headphones (Ann\'s AirPods Pro)\n' + rf"LogTemp: kept C:\{PEOPLE}\{OTHER}\AppData\Local\WipeoutBuggy\Saved\Profile.json for {OTHER}" + "\nLogInit: last line for Jo Miller\n")
+    put("Crashes/ShippingCrash_1.txt", f"Crash in {PATH}\\Binaries\\WipeoutBuggy.exe\nCommandLine: -ReportTo=D:/Reports/private-launch-value\nMachineId=0123456789abcdef\nWriteCrash: 0x7ff6\n")
     put("Crashes/ShippingCrash_old.txt", "too old")
     os.utime(at / "Crashes/ShippingCrash_old.txt", (time.time() - 30 * 86400,) * 2)
     put("Crashes/UECC-Windows-1/CrashContext.runtime-xml", f"<X><MachineId>0123456789abcdef</MachineId><UserName>JoMiller</UserName><ErrorMessage>No {PATH}\\q.txt</ErrorMessage><CallStack>one\ntwo</CallStack></X>")
@@ -71,6 +71,11 @@ def test(play):
         r = subprocess.run([str(play), "problemzip", str(at)])
         if r.returncode:
             return r.returncode
+        quick = []
+        for report in (at / "Reports").glob("*.zip"):
+            with zipfile.ZipFile(report) as z:
+                quick.append(json.loads(z.read("problem.json"))["words"])
+        expect(sorted(quick) == ["1", "2", "3", "4"], f"quick reports lost or duplicated: {quick}")
         out = sorted(p.name for p in (at / "out").iterdir())
         expect(out == ["All of it.zip", "lines.txt"], f"there are other files than expected: {out}")
         with zipfile.ZipFile(at / "out/All of it.zip") as z:
@@ -94,7 +99,7 @@ def test(play):
         log = all_["log.txt"].decode().splitlines()
         expect(log[-1] == "LogInit: last line for [name]" and re.fullmatch(r"LogTemp: \d+ opened \[folder\]/\d+\.json", log[0]) and len(log) > 5000, f"log.txt starts or ends wrong: {log[0]!r}, {log[-1]!r}, {len(log)} lines")
         crashes = all_["crash-1.txt"].decode() + all_["crash-2.txt"].decode()
-        expect("0x7ff6" in crashes and "one\ntwo" in crashes and "too old" not in crashes and "went on" not in crashes, "the crash files are wrong")
+        expect("WriteCrash: 0x7ff6" in crashes and "one\ntwo" in crashes and "too old" not in crashes and "went on" not in crashes, "the crash files are wrong")
         got = (at / "out/lines.txt").read_text(encoding="utf-8").splitlines()
         expect(len(got) == 2 * len(LINES), "some lines are missing")
         for i, (line, text, data) in enumerate(LINES):

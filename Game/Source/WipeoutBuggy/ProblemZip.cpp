@@ -173,7 +173,9 @@ namespace ProblemZipParts
 		Out.Reserve(Log.Len());
 		for (const FString& Line : Lines)
 		{
-			bool bTells = Line.Contains(TEXT("LogAudio")) && Line.Contains(TEXT("device"));
+			// The local Shipping crash file records every launch argument. Folder names and arbitrary values there are private.
+			bool bTells = Line.Contains(TEXT("CommandLine:")) || Line.Contains(TEXT("Command Line:"));
+			bTells |= Line.Contains(TEXT("LogAudio")) && Line.Contains(TEXT("device"));
 			for (const TCHAR* Id : { TEXT("LoginId"), TEXT("MachineId"), TEXT("AccountId"), TEXT("DeviceId=") }) bTells |= Line.Contains(Id);
 			if (!bTells) Out += Line + TEXT("\n");
 		}
@@ -304,7 +306,7 @@ bool FProblemZip::Make(const FParts& Parts, const FString& File)
 	if (Read(Parts.Settings, Text)) Add(TEXT("settings.json"), CleanJson(Text, Parts), TEXT("your settings and buttons in the game"));
 	Add(TEXT("computer.txt"), Clean(Parts.Computer, Parts, false), TEXT("processor, memory, graphics card, Windows and picture quality"));
 	const TArray<FString> Broken = Crashes(Parts.Crashes);
-	for (int32 i = 0; i < Broken.Num(); ++i) Add(*FString::Printf(TEXT("crash-%d.txt"), i + 1), Clean(Broken[i], Parts, false), TEXT("why the game closed by itself, some time in the last two weeks"));
+	for (int32 i = 0; i < Broken.Num(); ++i) Add(*FString::Printf(TEXT("crash-%d.txt"), i + 1), Clean(NoIds(Broken[i]), Parts, false), TEXT("why the game closed by itself, some time in the last two weeks"));
 	if (Read(Parts.Log, Text))
 	{
 		constexpr int32 Most = 1000000;
@@ -411,11 +413,14 @@ FString FProblemZip::ForFriend(const FString& Problem, bool& bElsewhere)
 	}
 
 	const FString To = Desktop(), Called = FString(TEXT("Wipeout Buggy problem ")) + FDateTime::Now().ToString(TEXT("%Y-%m-%d %H.%M.%S"));
-	FString File = Called + TEXT(".zip");
-	for (int32 i = 2; !To.IsEmpty() && i < 9 && FPaths::FileExists(To / File); ++i) File = FString::Printf(TEXT("%s (%d).zip"), *Called, i);
-	if (!To.IsEmpty() && Make(P, To / File)) return To / File;
-	// Windows can forbid games to write on the desktop.
+	// Several reports can finish in one frame. Check the folder we actually write to, also when Windows locks the desktop.
+	const auto WriteIn = [&](const FString& Folder) -> FString
+	{
+		FString File = Folder / (Called + TEXT(".zip"));
+		for (int32 i = 2; FPaths::FileExists(File); ++i) File = Folder / FString::Printf(TEXT("%s (%d).zip"), *Called, i);
+		return Make(P, File) ? File : FString();
+	};
+	if (!To.IsEmpty()) if (const FString File = WriteIn(To); !File.IsEmpty()) return File;
 	bElsewhere = true;
-	const FString Other = FPaths::ConvertRelativePathToFull(UPlayLog::Folder(TEXT("Reports"))) / File;
-	return Make(P, Other) ? Other : FString();
+	return WriteIn(FPaths::ConvertRelativePathToFull(UPlayLog::Folder(TEXT("Reports"))));
 }

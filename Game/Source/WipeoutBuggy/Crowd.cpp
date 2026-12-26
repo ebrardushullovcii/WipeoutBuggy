@@ -1,4 +1,5 @@
 #include "Crowd.h"
+#include "CrowdClothes.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "BossMoves.h"
 #include "Endless.h"
@@ -344,7 +345,7 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 	Dice.Initialize(Round->Seed());
 	LoadClips();
 	Grid.Load(Map->Name, Map->Tank);
-	if (Round) Round->GroundHeights().Setup(Grid, *Map);
+	if (Round && FHeightCache::bEnabled) Round->GroundHeights().Setup(Grid, *Map);
 	MeasureRoads();
 	const auto LoadCrowdMesh = [](const FString& AssetName) -> UStaticMesh*
 	{
@@ -352,6 +353,9 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 		if (!FPackageName::DoesPackageExist(Pkg)) return nullptr;
 		return Cast<UStaticMesh>(FSoftObjectPath(Pkg + TEXT(".") + AssetName).TryLoad());
 	};
+	TArray<FString> AllLooks;
+	for (const FKind& K : Kinds) AllLooks.Append(K.LookNames);
+	FCrowdClothes::Begin(Map->Name, AllLooks);
 	FRoundArt::FetchCrowd(Map->Name);
 	const bool bOnlyHere = RoundPreload::How == RoundPreload::EHow::Round;
 	for (FKind& K : Kinds) for (const FString& Name : K.LookNames)
@@ -359,9 +363,10 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 		// Some have a look for each kind of map. Those for the others keep their place in the list, but nobody loads them.
 		if (bOnlyHere && FRoundArt::IsNeverHere(Name, Map->Name, [&K](const FString& N) { return K.LookNames.Contains(N); })) { K.Looks.AddDefaulted(); continue; }
 		bool bAnyLook = false;
+		const FString Dressed = FCrowdClothes::For(Name);
 		for (int32 L = 0; L < 4; ++L)
 		{
-			UStaticMesh* M = LoadCrowdMesh(FString::Printf(TEXT("%s_%d"), *Name, L));
+			UStaticMesh* M = LoadCrowdMesh(FString::Printf(TEXT("%s_%d"), *Dressed, L));
 			if (L == 0 && !M) break;
 			if (L == 0) { K.Looks.AddDefaulted(); bAnyLook = true; }
 			if (!M) continue;
@@ -370,6 +375,7 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 			C->SetWorldPositionOffsetDisableDistance(0);
 			C->BoundsScale = 2.5f;
 			Meshes.Add(C);
+			FCrowdClothes::Keep(C, Name, L);
 			K.Looks.Last().Pools[L].Mesh = C;
 		}
 		if (bAnyLook && !FGameData::Get().Enemy(K.Name).bBoss && !K.Looks.Last().Pools[3].Mesh)
@@ -384,6 +390,7 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 				C->BoundsScale = 2.5f;
 				Meshes.Add(C);
 				ExtraShadowPools.Add(C);
+				FCrowdClothes::Keep(C, Name, 3);
 				K.Looks.Last().Pools[3].Mesh = C;
 			}
 		}
@@ -431,6 +438,7 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 		C->SetHiddenInGame(true);
 		C->SetCastHiddenShadow(true);
 		Meshes.Add(C);
+		if (!K.LookNames.IsEmpty()) FCrowdClothes::Keep(C, K.LookNames[0], L);
 		K.Shade.Mesh = C;
 	}
 	if (bShadowStandIns) SyncShadowStandIns();
@@ -508,6 +516,16 @@ void ACrowd::MeasureRoads()
 		for (int32 i = N - 2; i >= 0; --i) Wide[i] = FMath::Min(Wide[i], Wide[i + 1] + 45.f);
 		UE_LOG(LogTemp, Display, TEXT("Crowd: road %d is %d m long, %d m of it are narrow, the tightest spot leaves %.1f m to each side, at %d m. Largest step up or down in 1 m: %.1f m, at %d m"), R.Id, N, Tight, FMath::Min(Wide) / 100.f, Wide.Find(FMath::Min(Wide)), Worst / 100.f, WorstAt);
 	}
+}
+
+void ACrowd::MeasureAgain()
+{
+	// Not before Setup, which measures them itself.
+	if (!Map || Rooms.IsEmpty()) return;
+	Heights.Reset();
+	// Switched on for the first time in this round. By now the grid can hold things that aren't ground, like Flight 9, so nothing is taken from it.
+	if (Round && FHeightCache::bEnabled && !Round->GroundHeights().HasBase()) Round->GroundHeights().Setup(Grid, *Map, 7000.f, false);
+	MeasureRoads();
 }
 
 void ACrowd::Clear()
@@ -591,7 +609,7 @@ FSurfer& ACrowd::Spawn(FName Enemy, int32 Road, float Along, float Off, float He
 	const FRoad& R = Map->Roads[S.Road];
 	const FVector2f P = R.At(Along, S.Off), F = R.Forward(Along);
 	S.Yaw = S.WasYaw = FMath::RadiansToDegrees(FMath::Atan2(F.Y, F.X));
-	S.Pos = FVector(P.X, P.Y, Ground(P, 1500.f));
+	S.Pos = FVector(P.X, P.Y, RoadGround(S.Road, Along, S.Off));
 	{
 		// Where the first new one of a wave really starts on each road, beside the height the road was measured at there. One line per road and wave:
 		// on a mountain, a height asked from 15 m can come out far below the road.
@@ -640,7 +658,7 @@ float ACrowd::Ground(const FVector2f& At, float FromZ)
 {
 	if (FHeightCache::bEnabled && Round)
 	{
-		return Round->GroundHeights().Height(GetWorld(), At, FromZ, false);
+		return Round->GroundHeights().Height(GetWorld(), At, FromZ, false, true);
 	}
 	// Heights are traced once per metre and remembered. The first surfer over a spot pays, the rest are free.
 	const auto Middle = [](const float (&F)[3]) { return FMath::Max(FMath::Min(F[0], F[1]), FMath::Min(FMath::Max(F[0], F[1]), F[2])); };
@@ -681,6 +699,26 @@ float ACrowd::Ground(const FVector2f& At, float FromZ)
 	const int32 i = FMath::FloorToInt(X), j = FMath::FloorToInt(Y);
 	// Where the water is too deep to wade, they swim.
 	return FMath::Max(FMath::BiLerp(Cell(i, j), Cell(i + 1, j), Cell(i, j + 1), Cell(i + 1, j + 1), X - i, Y - j), AMovingWater::SwimZ);
+}
+
+float ACrowd::RoadGround(int32 Road, float Along, float SideCm)
+{
+	const TArray<float>& High = Levels[Road];
+	// A little higher than the middle of the road, because the ground can rise towards its sides.
+	return Ground(Map->Roads[Road].At(Along, SideCm), High[FMath::Clamp(FMath::RoundToInt(Along), 0, High.Num() - 1)] + 100.f);
+}
+
+float ACrowd::GroundHere(const FVector2f& At)
+{
+	int32 Road = INDEX_NONE;
+	float Along = 0.f, Best = FMath::Square(LaneHalf + 100.f);
+	for (int32 i = 0; i < Map->Roads.Num(); ++i)
+	{
+		const float A = Map->Roads[i].Closest(At);
+		if (const float D = FVector2f::DistSquared(Map->Roads[i].At(A), At); D < Best) { Best = D; Road = i; Along = A; }
+	}
+	if (Road != INDEX_NONE) return Ground(At, Levels[Road][FMath::Clamp(FMath::RoundToInt(Along), 0, Levels[Road].Num() - 1)] + 100.f);
+	return Ground(At, FMath::Max(1500.f, Grid.HeightAt(At) + 100.f));
 }
 
 void ACrowd::FillCells()
@@ -983,7 +1021,7 @@ void ACrowd::BringBack()
 		if (FVector2f To; Grid.Nearest(S.Flat(), S.Info->bBoss ? 1e7f : Climbs, To))
 		{
 			if (S.TankSlot != INDEX_NONE) { TakenSlots.Remove(S.TankSlot); S.TankSlot = INDEX_NONE; }
-			S.Pos = FVector(To.X, To.Y, Ground(To, S.Pos.Z + 2000.f) + S.Lift); S.Was = S.Pos; S.Vel = FVector::ZeroVector;
+			S.Pos = FVector(To.X, To.Y, GroundHere(To) + S.Lift); S.Was = S.Pos; S.Vel = FVector::ZeroVector;
 			S.Tower = INDEX_NONE; S.bSwinging = false; bRoadDirty = true;
 			SetMood(S, ESurferMood::GetUp);
 			Play(S, ESurferClip::GetUp, 1.6f, true);
@@ -1489,7 +1527,7 @@ float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 	Damage = Fresh.Takes(S, Damage, From) * FTrucks::Queued(*Round, S, From);
 	// While the board takes the hits, keep health and rewards in the original units. Losing it never heals its rider.
 	if (S.bSurfsToCar && SurfGuard > S.MaxHealth) Damage *= S.MaxHealth / SurfGuard;
-	const float Real = FMath::Min(S.Health, Damage);
+	const float Real = From.bPlughole && !S.Info->bBoss ? S.Health : FMath::Min(S.Health, Damage);
 	S.Health -= Real;
 	if (Real > S.MaxHealth * 0.02f) FClearFight::Hit(S.Flash, Now, S.FlashRest);
 	Round->SurferHurt(S, Real, From);
@@ -1506,7 +1544,7 @@ void ACrowd::BlowToSea(FSurfer& S, float Along)
 	const FRoad& R = Map->Roads[S.Road];
 	S.Along = Along; bRoadDirty = true; S.Tower = INDEX_NONE; S.Lure = 0; S.bLureThere = false; S.AngryUntil = 0; S.bSwinging = false;
 	const FVector2f P = R.At(Along, S.Off);
-	S.Pos = FVector(P.X, P.Y, Ground(P, 1500.f) + 700.f);
+	S.Pos = FVector(P.X, P.Y, RoadGround(S.Road, Along, S.Off) + 700.f);
 	S.Was = S.Pos; S.Vel = FVector(0, 0, -200.f);
 	SetMood(S, ESurferMood::Fly);
 	Play(S, ESurferClip::WipeoutA, 1.f, true);

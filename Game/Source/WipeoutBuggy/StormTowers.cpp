@@ -50,7 +50,7 @@ void ATowerActor::ThinkFan(float Dt, TArray<FSurfer*>& InRange)
 			C->BlowToSea(S, Dice.FRandRange(0.f, 14.f));
 			C->Hurt(S, HurricaneDmg, Me);
 		}
-		for (float A = 10.f; A < R.Length(); A += 16.f) { const FVector2f P = R.At(A); Round->Fx()->Ring(FVector(P.X, P.Y, C->Ground(P, 1500.f) + 80.f), 900.f, Wind, 0.7f); }
+		for (float A = 10.f; A < R.Length(); A += 16.f) { const FVector2f P = R.At(A); Round->Fx()->Ring(FVector(P.X, P.Y, C->RoadGround(Road, A) + 80.f), 900.f, Wind, 0.7f); }
 		Round->Noise2D(N_FanCategory6);
 	}
 	if (const float TornadoEvery = Stat(N_TornadoEvery); TornadoEvery > 0.f && InRange.Num() && Every(N_Nado, TornadoEvery / Rate))
@@ -227,7 +227,7 @@ void ATowerActor::ThinkLightning(float Dt, TArray<FSurfer*>& InRange)
 	float D = Stat(N_Damage);
 	TSet<int32> Done;
 	const bool bHuge = D > 600.f;
-	const int32 Jumps = FMath::RoundToInt(Stat(N_Jumps));
+	const int32 Jumps = !FGameData::bSingleBolt && Tier[1] >= 3 ? 1 : FMath::RoundToInt(Stat(N_Jumps));
 	const float JumpRange = Stat(N_JumpRange, 8.f) * 100.f;
 	const float StunSec = Stat(N_StunSeconds);
 	const float ShockRad = Stat(N_ShockRadius);

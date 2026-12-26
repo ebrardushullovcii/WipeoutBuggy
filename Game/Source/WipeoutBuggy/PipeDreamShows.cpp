@@ -170,7 +170,7 @@ void APipeDreamShows::Watch()
 
 void APipeDreamShows::Say(const ANSICHAR* Sound, const FVector& At, float Volume, float Pitch) const
 {
-	if (URaceSound* S = Race->GetSound()) S->Say(Sound, &At, Volume, Pitch);
+	if (URaceSound* S = Race->GetSound()) S->Say(Sound, &At, Volume * Loud, Pitch);
 }
 
 // ---------------------------------------------------------------- the bathtub

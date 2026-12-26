@@ -13,6 +13,7 @@ namespace SubletPage
 		TowerTry::Start(P, Panel, "HermitCrab", TEXT("Property ladder"), TEXT("Always moving"), Pick);
 		P.Action(TEXT("Follow me now"), [Me] { ShoreTry::Ask(Me, "HermitCrab", "Follow", None); }, [] { return FString::Printf(TEXT("Followed you %d times"), FSublet::Follows); });
 		P.Action(TEXT("Send him home"), [Me] { ShoreTry::Ask(Me, "HermitCrab", "Home", None); }, [] { return FString::Printf(TEXT("Walked %d m"), FMath::RoundToInt(FSublet::Walked)); });
+		P.Switch(TEXT("Worldwide Shipping works with the hotel in endless"), "SubletShipHotel", [] { return FSublet::bShipWithHotel; }, [](bool b) { FSublet::bShipWithHotel = b; }).Starts(1);
 		P.Action(TEXT("Mail him to my car, with Always moving 6"), [Me] { ShoreTry::Ask(Me, "HermitCrab", "ShipMe", None); });
 		P.Choice(TEXT("Play one of his moves (Enter)"), NAME_None, [] { return FSublet::Moves(); }, [] { return FSublet::Move; }, [](int32 I) { FSublet::Move = I; })
 			.OnEnter([Me] { ShoreTry::Ask(Me, "HermitCrab", "Move", None); });

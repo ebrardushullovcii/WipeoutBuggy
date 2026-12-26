@@ -98,6 +98,8 @@ private:
 	int32 Taken[101] = {}; // pictures by how many milliseconds they took
 	TArray<FSlow> Slowest;
 	TArray<TSharedPtr<FJsonValue>> Path, Signs;
+	/** Which roll Signs is, see ALootField::SignsChanged. */
+	int32 SignsOf = 0;
 	TArray<FSpot> Spots;
 	TArray<FStands> Towers;
 	TSet<FString> UsedLines;

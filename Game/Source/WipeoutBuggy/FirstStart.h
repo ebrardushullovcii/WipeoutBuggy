@@ -41,8 +41,8 @@ public:
 	/** The table, best quality first. The first row that fits counts. A computer too weak for every row gets the last one, drawn even smaller inside. */
 	struct FLimits
 	{
-		/** What that one PC measures. */
-		float Gpu = 440.f, Cpu = 220.f;
+		/** What that one PC measures: the middle of 367 and 377, and of 204 and 209. */
+		float Gpu = 372.f, Cpu = 206.f;
 		TArray<FStep> Steps;
 	};
 	static FLimits& Limits();

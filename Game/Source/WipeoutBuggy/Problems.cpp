@@ -13,6 +13,8 @@
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
+#include "RaceDirector.h"
+#include "RaceGameMode.h"
 #include "MenuScreens.h"
 #include "Misc/App.h"
 #include "Misc/CoreDelegates.h"
@@ -21,6 +23,7 @@
 #include "Moments.h"
 #include "PlayLog.h"
 #include "ProblemZip.h"
+#include "RaceController.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "SafeFile.h"
@@ -79,6 +82,12 @@ namespace ProblemKey
 	static ARoundController* Player(const UWorld* W) { return W ? Cast<ARoundController>(W->GetFirstPlayerController()) : nullptr; }
 	static ARoundGame* Round(const UWorld* W) { const ARoundController* C = Player(W); return C ? C->GetRound() : nullptr; }
 
+	static bool RaceHolds(const UWorld* W)
+	{
+		const ARaceController* C = W ? Cast<ARaceController>(W->GetFirstPlayerController()) : nullptr;
+		return C && (C->IsStopped() || C->ResumeLeft() > 0.f);
+	}
+
 	static UTunePanel* Panel(const UWorld* W);
 	static void ZipsNow(UWorld* W, float Real)
 	{
@@ -96,22 +105,31 @@ namespace ProblemKey
 	static FSecond Minute[60];
 	static int32 SecondNow = 0;
 	static double LastPicture = 0.0;
-	static bool bPlayed = false;
+	static TWeakObjectPtr<const UWorld> LastDrivingWorld;
+	static bool Driving(const UWorld* W)
+	{
+		const APlayerController* C = W->GetFirstPlayerController();
+		if (bTyping || W->IsPaused() || !C || !Cast<ABuggyPawn>(C->GetPawn())) return false;
+		// The car is still there under the loading screen, the flight over the grid and the result.
+		if (const ARoundGame* R = Round(W)) return !R->bSettling && !R->IsOver() && R->Mood == 0;
+		if (const ARaceGameMode* M = W->GetAuthGameMode<ARaceGameMode>()) return M->GetDirector() && M->GetDirector()->GetPhase() == ERacePhase::Race;
+		return true;
+	}
+
 	static void Count(const UWorld* W)
 	{
 		const double T = FPlatformTime::Seconds();
 		const float Ms = float((T - LastPicture) * 1000.0);
 		LastPicture = T;
-		const APlayerController* C = W->GetFirstPlayerController();
-		const bool bPlays = !bTyping && !W->IsPaused() && C && Cast<ABuggyPawn>(C->GetPawn());
+		const bool bPlays = Driving(W);
 		// The first picture after a pause or a loading screen took as long as that did.
-		if (bPlays && bPlayed)
+		if (bPlays && LastDrivingWorld.Get() == W && Ms > 0.f)
 		{
 			if (Minute[SecondNow].Took >= 1000.f) { SecondNow = (SecondNow + 1) % UE_ARRAY_COUNT(Minute); Minute[SecondNow] = FSecond(); }
 			FSecond& S = Minute[SecondNow];
 			++S.Pictures; S.Long += Ms > 50.f; S.Took += Ms; S.Worst = FMath::Max(S.Worst, Ms);
 		}
-		bPlayed = bPlays;
+		LastDrivingWorld = bPlays ? W : nullptr;
 	}
 
 	static float SinceWhere = 1.f;
@@ -166,8 +184,9 @@ FString FProblems::Report(UWorld* W, const FString& What, const FString& Said)
 	const ARoundGame* R = Round(W);
 	const UPlayLog* Log = UPlayLog::Get(W);
 	const FDateTime Time = FDateTime::Now();
-	FString To = UPlayLog::Folder(TEXT("Problems")) / Time.ToString(TEXT("%Y-%m-%d_%H%M%S"));
-	if (IFileManager::Get().DirectoryExists(*To)) To += TEXT("b");
+	const FString Base = UPlayLog::Folder(TEXT("Problems")) / Time.ToString(TEXT("%Y-%m-%d_%H%M%S"));
+	FString To = Base;
+	for (int32 i = 2; IFileManager::Get().DirectoryExists(*To); ++i) To = FString::Printf(TEXT("%sb%06d"), *Base, i);
 
 	const TSharedRef<FJsonObject> O = MakeShared<FJsonObject>();
 	O->SetNumberField(TEXT("format"), 1); O->SetStringField(TEXT("when"), Time.ToString(TEXT("%Y-%m-%d %H:%M:%S"))); O->SetStringField(TEXT("version"), UPlayLog::GameVersion());
@@ -227,7 +246,8 @@ void FProblems::Show(UWorld* W)
 	bTyping = true;
 	// 3, 2, 1 stands still as well, but it ends by itself while somebody types.
 	const ARoundGame* Now = Round(W);
-	bStoodStill = W->IsPaused() && !(Now && Now->CountDown() > 0.f);
+	// The race can start or end its own pause while the question is up. Check it again when the player answers.
+	bStoodStill = W->IsPaused() && !RaceHolds(W) && !(Now && Now->CountDown() > 0.f);
 	Box = SNew(SBox).HAlign(HAlign_Center).VAlign(VAlign_Center).Visibility(EVisibility::HitTestInvisible)
 	[
 		SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.012f, 0.03f, 0.055f, 0.94f)).Padding(FMargin(36, 24))
@@ -259,7 +279,7 @@ void FProblems::Finish(UWorld* W, bool bWords)
 	ZipsNow(W, 0.f);
 	// The round may have its own reason to stand still.
 	const ARoundGame* R = Round(W);
-	if (W && !bStoodStill && !(R && (R->IsPaused() || R->IsBuilding() || R->IsPicking() || R->CountDown() > 0.f))) UGameplayStatics::SetGamePaused(W, false);
+	if (W && !bStoodStill && !RaceHolds(W) && !(R && (R->IsPaused() || R->IsBuilding() || R->IsPicking() || R->CountDown() > 0.f))) UGameplayStatics::SetGamePaused(W, false);
 	if (UTunePanel* P = Panel(W); P && !bZips) P->Say(TEXT("Written down"));
 }
 

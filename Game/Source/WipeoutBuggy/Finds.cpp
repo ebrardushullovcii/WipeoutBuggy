@@ -403,7 +403,7 @@ void AFinds::PayOut()
 	{
 		FLoadout& Load = Round->Arms()->Load;
 		TArray<FName> Lower;
-		for (const FCarried& C : Load.Weapons) if (C.Level < FLoadout::MostWeaponLevel(C.Name)) Lower.Add(C.Name);
+		for (const FCarried& C : Load.Weapons) if (!Load.ThrownOut.Contains(C.Name) && C.Level < FLoadout::MostWeaponLevel(C.Name)) Lower.Add(C.Name);
 		if (Lower.IsEmpty()) { Round->Loot()->Open(true); return; }
 		const FName Name = Lower[Dice.RandRange(0, Lower.Num() - 1)];
 		Load.Give(Name, FLoadout::MostWeaponLevel(Name));
@@ -843,7 +843,11 @@ void AFinds::Own(const UObject* Where, FName Kind, FName Name, bool bKeep)
 	if (P) P->Unlock(Kind, Name); else Session.Add(Name);
 }
 
-static FName WheelName(int32 Number) { return FName(*FString::Printf(TEXT("CartWheel_%02d"), Number)); }
+static FName WheelName(int32 Number)
+{
+	static const FName Names[] = { NAME_None, "CartWheel_01", "CartWheel_02", "CartWheel_03", "CartWheel_04" };
+	return Number >= 1 && Number <= 4 ? Names[Number] : NAME_None;
+}
 bool AFinds::HasWheel(const UObject* Where, int32 Number) { return Owned(Where, "Car", WheelName(Number)); }
 int32 AFinds::WheelsFound(const UObject* Where) { int32 N = 0; for (int32 i = 1; i <= 4; ++i) N += HasWheel(Where, i); return N; }
 
@@ -853,9 +857,17 @@ int32 AFinds::FoundWheel(const UObject* Where, int32 Number, bool bKeep)
 	Own(Where, "Car", WheelName(Number), bKeep);
 	const int32 Many = WheelsFound(Where);
 	WheelStep = FMath::Clamp(Many - 1, 0, 3);
-	if (Many == 4) Own(Where, "Car", "ShoppingCart", bKeep);
+	if (Many == 4) Own(Where, "Car", "ShoppingCart", false); // the save has it already if all four wheels are in the save, see UProfile::Unlock
 	return Many;
 }
+
+void AFinds::SetWheel(int32 Number, bool bFound)
+{
+	const FName Name = WheelName(Number);
+	if (bFound) { Hidden.Remove(Name); Session.Add(Name); } else for (const FName N : { Name, FName("ShoppingCart") }) { Session.Remove(N); Hidden.Add(N); }
+}
+
+FVector AFinds::ReceiptAt() { return FromArt(-0.30, 2.06, 2.10); }
 
 void AFinds::SetWheels(int32 Many)
 {
@@ -879,7 +891,7 @@ void AFinds::MoveSecrets(float Dt)
 		const int32 Many = FoundWheel(Round, S.Number, Round->HasSetup());
 		Sound2D(Many == 4 ? "CartFinished" : "CartWheel");
 		Round->Fx()->Confetti(S.At + FVector(0, 0, 100), 60);
-		if (Many == 4) Shout(TEXT("The shopping cart"), TEXT("It has all its wheels, and it's yours"));
+		if (Many == 4) Shout(CartWords, TEXT("It's beside the buggy, where you pick your car"));
 		else Shout(TEXT("A shopping cart wheel"), FString::Printf(TEXT("%d of 4"), Many));
 	}
 	if (GnormanSpot != INDEX_NONE && !HasGnorman())
@@ -910,7 +922,7 @@ void AFinds::DrawSecrets(FPropArt& Art)
 	const float T = float(Now());
 	// The cart's receipt never tears off. It flutters behind the handle, the faster the wilder.
 	if (const ABuggyPawn* Car = Round->Car(); Car->Model().Name == "ShoppingCart")
-		Put(Art, "Find_Receipt", FTransform(FromArt(-0.30, 2.06, 2.10)) * Car->GetBody()->GetComponentTransform(), "Flutter", Flutter, MemoReceipt, true);
+		Put(Art, "Find_Receipt", FTransform(ReceiptAt()) * Car->GetBody()->GetComponentTransform(), "Flutter", Flutter, MemoReceipt, true);
 	for (const FFindSpot& S : Spots)
 	{
 		if (S.Kind != "CartWheel") continue;
@@ -953,6 +965,7 @@ void AFinds::AddData(TMap<FName, FDataTableFile>& Files, TMap<FName, FTowerInfo>
 				FDataRow R = T->Rows[i];
 				R.Cells[0] = R.Cells[0].Replace(*Like.ToString(), *New.ToString());
 				Write(R, "Car", New.ToString()); Write(R, "DisplayName", S.Text("DisplayName")); Write(R, "UnlockCost", TEXT("0")); Write(R, "Ready", S.Text("Ready"));
+				if (!S.Text("TrickWhat").IsEmpty()) Write(R, "TrickWhat", S.Text("TrickWhat"));
 				T->ByName.Add(FName(*R.Cells[0]), T->Rows.Num());
 				T->Rows.Add(MoveTemp(R));
 			}

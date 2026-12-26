@@ -180,7 +180,9 @@ public:
 
 		// ---- a parcel for the thickest crowd
 		const bool bToMe = Wants("ShipMe") && Car;
-		if (Lives == Parcel && (bToMe || (T.Stat("ShipEvery") > 0.f && !bFollows && Slam < 0.f && Guests.IsEmpty() && C->Alive() > (bNow ? 0 : ShipCrowd) && (bNow || Due("ship", T.Stat("ShipEvery"))))))
+		// A and B describe the model. In endless the first finished path owns that model.
+		const bool bCanShip = FSublet::bShipWithHotel ? T.Stat("ShipEvery") > 0.f : Lives == Parcel;
+		if (bCanShip && (bToMe || (T.Stat("ShipEvery") > 0.f && !bFollows && Slam < 0.f && Guests.IsEmpty() && C->Alive() > (bNow ? 0 : ShipCrowd) && (bNow || Due("ship", T.Stat("ShipEvery"))))))
 		{
 			TArray<FVector> Taken;
 			for (const FShoreAct* O : FShore::All(R)) if (O != this && O->Tower().Info->Name == "HermitCrab") Taken.Add(O->Tower().GetActorLocation());

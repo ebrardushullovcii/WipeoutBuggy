@@ -190,6 +190,7 @@ void ARoundGame::TakeCar()
 
 void ARoundGame::Restart()
 {
+	if (Sounds) Sounds->EndRunAudio();
 	// First, because merged towers still look at their tables when they go.
 	for (ATowerActor* T : Towers) if (T) T->Destroy();
 	Towers.Reset();
@@ -206,7 +207,7 @@ void ARoundGame::Restart()
 	UGameplayStatics::SetGamePaused(this, false);
 	const FGameData& D = FGameData::Get();
 	PlayedMode = Mode;
-	Waves = D.Waves(WaveList(MapName()), MapName());
+	Waves = D.Waves(WaveList(MapName()), MapName()); HarderEnd(Waves);
 	UsualWaves = Waves.Num(); bEndless = false;
 	Kinds = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
 	// The ones picked in the menu, which has counted the spots already: up to eight, or fewer if the player wanted that.
@@ -750,11 +751,21 @@ void ARoundGame::KeepGoing()
 	Noise2D("WaveClear");
 }
 
+void ARoundGame::HarderEnd(TArray<FWaveInfo>& List) const
+{
+	const FDifficultyInfo& D = DifficultyInfo();
+	// The numbers from before the balancing had no harder end.
+	const float Times = LateHealthTry > 0.f ? LateHealthTry : FGameData::bOldNumbers ? 1.f : D.LateHealth; const int32 From = LateFromTry > 0 ? LateFromTry : D.LateFromWave, Over = FMath::Max(LateOver, 1);
+	if (From <= 0 || Times <= 0.f || Times == 1.f) return;
+	for (FWaveInfo& W : List) if (const int32 Step = FMath::Min(W.Number - From + Over, Over); Step > 0) W.HealthMultiplier *= FMath::Pow(Times, float(Step) / Over);
+}
+
 void ARoundGame::NumbersChanged()
 {
 	const FGameData& D = FGameData::Get();
-	const TArray<FWaveInfo> Usual = D.Waves(WaveList(MapName(), PlayedMode == FFirstHour::Waves() ? PlayedMode : Mode), MapName());
+	TArray<FWaveInfo> Usual = D.Waves(WaveList(MapName(), PlayedMode == FFirstHour::Waves() ? PlayedMode : Mode), MapName());
 	if (Usual.Num() != UsualWaves) return;
+	HarderEnd(Usual);
 	for (int32 i = 0; i < Waves.Num(); ++i) Waves[i] = i < UsualWaves ? Usual[i] : D.EndlessWave(Usual, i + 1 - UsualWaves, MapName());
 	for (ATowerActor* T : Towers) if (T) T->TakeNumbers();
 	FSpecialEnemies::TakeNumbers();
@@ -1276,7 +1287,7 @@ void ARoundGame::MoveWaters(float Dt)
 			Surfers->Hurt(S, W.Damage, Me);
 		});
 		const FVector2f P = R.At(W.At);
-		if (FMath::FRand() < Dt * 20.f) Effects->Splash(FVector(P.X, P.Y, Surfers->Ground(P, 1500.f) + 60.f) + FVector(R.Side[FMath::Clamp(FMath::RoundToInt(W.At), 0, R.Side.Num() - 1)].X, R.Side[FMath::Clamp(FMath::RoundToInt(W.At), 0, R.Side.Num() - 1)].Y, 0) * FMath::FRandRange(-450.f, 450.f), 0.6f);
+		if (FMath::FRand() < Dt * 20.f) Effects->Splash(FVector(P.X, P.Y, Surfers->RoadGround(W.Road, W.At) + 60.f) + FVector(R.Side[FMath::Clamp(FMath::RoundToInt(W.At), 0, R.Side.Num() - 1)].X, R.Side[FMath::Clamp(FMath::RoundToInt(W.At), 0, R.Side.Num() - 1)].Y, 0) * FMath::FRandRange(-450.f, 450.f), 0.6f);
 	}
 	Waters.RemoveAll([](const FRollingWave& W) { return W.At <= W.To; });
 }
@@ -1289,7 +1300,7 @@ void ARoundGame::DrawWater()
 		for (const FTornado& T : Tornadoes)
 		{
 			const float Fade = FMath::Clamp(float(T.Until - Now) * 2.f, 0.f, 1.f);
-			FWeaponStage::Funnel(*Effects, FVector(T.At.X, T.At.Y, Surfers->Ground(T.At, 1500.f)), T.Radius * (0.35f + 0.65f * Fade), 1500.f * Fade, float(Now) * 7.f);
+			FWeaponStage::Funnel(*Effects, FVector(T.At.X, T.At.Y, Surfers->GroundHere(T.At)), T.Radius * (0.35f + 0.65f * Fade), 1500.f * Fade, float(Now) * 7.f);
 		}
 	}
 	for (const FRollingWave& W : Waters)
@@ -1297,7 +1308,7 @@ void ARoundGame::DrawWater()
 		const FRoad& R = Roads.Roads[W.Road];
 		const FVector2f P = R.At(W.At), F = -R.Forward(W.At);
 		const float Rise = FMath::Clamp(FMath::Min(W.Life * 5.f, (W.At - W.To) / 4.f), 0.f, 1.f);
-		Effects->Wave({ FVector(P.X, P.Y, Surfers->Ground(P, 1500.f)), FMath::RadiansToDegrees(FMath::Atan2(F.Y, F.X)), W.Size * 1.15f, Rise });
+		Effects->Wave({ FVector(P.X, P.Y, Surfers->RoadGround(W.Road, W.At)), FMath::RadiansToDegrees(FMath::Atan2(F.Y, F.X)), W.Size * 1.15f, Rise });
 	}
 	for (const FJet& J : Jets)
 	{
@@ -1397,7 +1408,7 @@ void ARoundGame::PlaceSnowmen(int32 Road, float Along, float Seconds)
 {
 	const FRoad& R = Roads.Roads[Road];
 	const FVector2f P = R.At(Along), F = R.Forward(Along);
-	Snow.Add({ FVector(P.X, P.Y, Surfers->Ground(P, 1500.f)), FVector(-F.Y, F.X, 0), 0.f, Seconds, FMath::RadiansToDegrees(FMath::Atan2(F.Y, F.X)) });
+	Snow.Add({ FVector(P.X, P.Y, Surfers->RoadGround(Road, Along)), FVector(-F.Y, F.X, 0), 0.f, Seconds, FMath::RadiansToDegrees(FMath::Atan2(F.Y, F.X)) });
 	Noise("Snowmen", FVector(P.X, P.Y, 1000.f));
 }
 
@@ -1426,6 +1437,7 @@ void ARoundGame::Noise(FName Sound, const FVector& At, float Volume, float Pitch
 		for (const TWeakObjectPtr<AWildlife>& WildPtr : CachedWildlife) if (AWildlife* Wild = WildPtr.Get()) Wild->Scare(At, ReachCm);
 	}
 }
+USoundBoard* ARoundGame::GetSounds() const { return Sounds; }
 void ARoundGame::Noise2D(FName Sound, float Volume) { const FFrameCost::FScope Cost(FFrameCost::Sounds); if (Sounds) Sounds->Play(Sound, nullptr, Volume); }
 
 // ---------------------------------------------------------------- building

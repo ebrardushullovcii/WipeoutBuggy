@@ -125,6 +125,8 @@ function Invoke-Game([string]$Folder, [string[]]$Arguments, [string]$Log, [int]$
     Code = $code
     Why = "$why"
     Errors = @($lines | Where-Object { $_ -match 'Error: \S|Ensure condition failed' -and $_ -notmatch '\[Callstack\]|===' } | ForEach-Object { Get-Plain $_ } | Select-Object -Unique)
+    # A paint that isn't allowed on its kind of model. Unreal only warns, and then draws the piece another way or in its grey default paint.
+    WrongPaint = @($lines | Where-Object { $_ -match 'missing usage flag|Default Material will be used' } | ForEach-Object { Get-Plain $_ } | Select-Object -Unique)
     Seconds = $Seconds
     Log = $Log
   }
@@ -209,7 +211,9 @@ function Invoke-Check([string]$Title, [string]$Folder, [string[]]$Arguments, [st
         if ($fresh.Count -gt 5) { $bad += "And $($fresh.Count - 5) more kinds of new errors, see the log." }
       }
     }
-    if (-not $bad -or $played.Crashed) { break }
+    # Whatever else happened in this run: a paint that may not be on its model is in every run again, so it fails at once.
+    $bad += @($played.WrongPaint | Select-Object -First 3 | ForEach-Object { "A paint isn't allowed on its model: $_" })
+    if (-not $bad -or $played.Crashed -or $played.WrongPaint) { break }
     if ($try -eq 1) { $notes += $bad | ForEach-Object { "first try of the ${Title}: $_" } }
   }
   # What went wrong twice is a problem, not a note.
@@ -269,6 +273,7 @@ function Measure-Speed([string]$Old, [string]$New, [string]$To, [int]$Turns = 2)
     Write-Host 'Measuring speed: new version (baseline, 5 scenes)...'
     $got = Invoke-SpeedRun $New (Join-Path $To 'speed-new-1.log') (Join-Path $To 'speed-new-1.json')
     if ($got.Played.Crashed) { $out.Bad += "The game crashed in the speed test. $($got.Played.Why)"; $out.Log = $got.Played.Log; return $out }
+    if ($got.Played.WrongPaint) { $out.Bad += "A paint isn't allowed on its model (speed test): $($got.Played.WrongPaint[0])" }
     if (-not $got.Data -or $got.Played.TimedOut -or -not @($got.Data.scenes).Count) { $out.Notes += 'speed: baseline gave no result'; return $out }
     $runs.new += $got.Data
     $out.HasScenes = $true
@@ -279,6 +284,7 @@ function Measure-Speed([string]$Old, [string]$New, [string]$To, [int]$Turns = 2)
         Write-Host "Measuring speed: $which version, $turn of $Turns (5 scenes)..."
         $folder = if ($which -eq 'old') { $Old } else { $New }
         $got = Invoke-SpeedRun $folder (Join-Path $To "speed-$which-$turn.log") (Join-Path $To "speed-$which-$turn.json")
+        if ($which -eq 'new' -and $got.Played.WrongPaint -and $turn -eq 1) { $out.Bad += "A paint isn't allowed on its model (speed test): $($got.Played.WrongPaint[0])" }
         if ($got.Data -and -not $got.Played.Crashed -and -not $got.Played.TimedOut -and @($got.Data.scenes).Count) { $runs[$which] += $got.Data; continue }
         if ($which -eq 'new' -and $got.Played.Crashed) { $out.Bad += "The game crashed in the speed test. $($got.Played.Why)"; $out.Log = $got.Played.Log }
         else { $out.Notes += "speed: not compared, the $which version gave no result in turn $turn" }

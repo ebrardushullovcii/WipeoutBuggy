@@ -1,4 +1,5 @@
 #include "Profile.h"
+#include "Arsenal.h"
 #include "MapActors.h"
 #include "BuggyPawn.h"
 #include "Dom/JsonObject.h"
@@ -41,6 +42,11 @@ namespace
 	}
 	float Rate(FName Difficulty) { const FDifficultyInfo* D = FGameData::Get().Difficulties.Find(Difficulty); return D ? D->GaragePoints : 1.f; }
 	float PointsOf(const TCHAR* Row) { return FGameData::Get().Table("garage_points").Get(Row).Num("Points"); }
+	/** The fourth lost wheel and the shopping cart go into the same save. Only wheels in the save count, the ones from F1 are gone when the game closes. */
+	void CompleteShoppingCart(TSet<FName>& Cars)
+	{
+		if (Cars.Contains("CartWheel_01") && Cars.Contains("CartWheel_02") && Cars.Contains("CartWheel_03") && Cars.Contains("CartWheel_04")) Cars.Add("ShoppingCart");
+	}
 	/** Rows without a Ready column count as ready. */
 	bool Ready(FName Table, FName Name)
 	{
@@ -84,6 +90,7 @@ void UProfile::ReadAll()
 	};
 	const TSharedPtr<FJsonObject> Owned = Look(Raw, TEXT("unlocked"));
 	for (const FName Kind : { KCar, KDriver, KTower, KMap, KSpot }) Names(Owned, FieldOf(Kind), Open.Add(Kind));
+	CompleteShoppingCart(Open.FindOrAdd(KCar)); // for a save from before both went in together, if the PC went off between the two
 	if (const TSharedPtr<FJsonObject> Cars = Look(Raw, TEXT("garage")))
 		for (const FDataRow& Car : FGameData::Get().Table("cars").Rows)
 			if (const TSharedPtr<FJsonObject> One = Look(Cars, *Car.Cells[0]))
@@ -115,6 +122,8 @@ void UProfile::ReadAll()
 		LostInRow = Whole(Start, TEXT("lostInRow"), 1000); TipsSeen = Whole(Start, TEXT("easyTips"), 1000); bTipNow = bTipOwed = false;
 		if (Start) Start->TryGetBoolField(TEXT("shortRoundDone"), bShortDone);
 	}
+	bFinishSeen = bFinishNow = bFinishOwed = false;
+	if (Raw) Raw->TryGetBoolField(TEXT("finishTipSeen"), bFinishSeen);
 	Adopt();
 	Choice = FMenuPick();
 	if (const TSharedPtr<FJsonObject> L = Look(Raw, TEXT("lastChoice")))
@@ -200,6 +209,7 @@ void UProfile::Save(bool bWritesBeside)
 	// Only a new start has this. Every other file stays as it always was.
 	if (bGentle) { const TSharedRef<FJsonObject> Start = Child(Root, TEXT("firstHour")); Start->SetBoolField(TEXT("shortRoundDone"), bShortDone); Start->SetNumberField(TEXT("shortRounds"), ShortPlayed); if (LostInRow) Start->SetNumberField(TEXT("lostInRow"), LostInRow); else Start->RemoveField(TEXT("lostInRow")); if (TipsSeen) Start->SetNumberField(TEXT("easyTips"), TipsSeen); else Start->RemoveField(TEXT("easyTips")); }
 	else Root->RemoveField(TEXT("firstHour"));
+	if (bFinishSeen) Root->SetBoolField(TEXT("finishTipSeen"), true); else Root->RemoveField(TEXT("finishTipSeen"));
 	FString ForFile = FSafeFile::MakeText(Root);
 	TextMs = float((FPlatformTime::Seconds() - From) * 1000.0);
 	bWroteBeside = bWritesBeside && FSaveWriter::bBeside;
@@ -267,6 +277,8 @@ bool UProfile::Buy(FName Car, FName Part)
 
 int32 UProfile::PriceOf(FName Car) { const FDataRow* R = FGameData::Get().Table("cars").Find(Car); return R ? R->Int("UnlockCost") : 0; }
 
+bool UProfile::IsSecret(FName Car) const { return FGameData::Get().Table("secret_cars").Find(Car) && !Owns(KCar, Car); }
+
 bool UProfile::BuyCar(FName Car)
 {
 	const int32 Cost = PriceOf(Car);
@@ -307,7 +319,9 @@ bool UProfile::Owns(FName Kind, FName Name) const
 void UProfile::Unlock(FName Kind, FName Name)
 {
 	if (Owns(Kind, Name)) return;
-	Open.FindOrAdd(Kind).Add(Name);
+	TSet<FName>& Owned = Open.FindOrAdd(Kind);
+	Owned.Add(Name);
+	if (Kind == KCar) CompleteShoppingCart(Owned);
 	Save(true);
 }
 
@@ -399,6 +413,7 @@ FRoundResult UProfile::Read(const ARoundGame& Round, FName Map)
 	// Which bosses come is written with the map.
 	const FDataRow* Place = FGameData::Get().Table("maps").Find(Map);
 	if (Place) for (const FWaveInfo& W : Round.AllWaves()) if (W.Number <= R.Cleared) for (const FWaveGroup& G : W.Groups) { R.bMidBoss |= G.Enemy == Place->Name("MidBoss"); R.bEndBoss |= G.Enemy == Place->Name("EndBoss"); }
+	if (const AArsenal* Arms = Round.Arms()) R.bSpreadThin = Arms->Load.IsSpreadThin();
 	R.Kills = Round.News.Kills; R.Flips = Round.News.TricksLanded; R.Seconds = Round.News.RoundSeconds;
 	return R;
 }
@@ -418,7 +433,7 @@ int32 UProfile::PointsFor(const FRoundResult& R, bool bFirstWin)
 FPay UProfile::FinishRound(const FRoundResult& R)
 {
 	Adopt(); Settle();
-	GivenNow = 0; bTipNow = bTipOwed = false;
+	GivenNow = 0; bTipNow = bTipOwed = bFinishNow = bFinishOwed = false;
 	if (R.bShort) return FinishShort(R);
 	FPay Pay;
 	const int32 Had = Stars();
@@ -439,6 +454,12 @@ FPay UProfile::FinishRound(const FRoundResult& R)
 	// Somebody who has played a whole round is past the short one, however that came about.
 	bShortDone |= bGentle;
 	WeighTip(R);
+	// F1 can ask for it on any save. That one isn't counted. It still has to be true.
+	if (!R.bWon && R.bSpreadThin)
+	{
+		bFinishOwed = FFirstHour::FinishTip() && !bFinishSeen && Wins == 0;
+		bFinishNow = bFinishOwed || FFirstHour::bFinishNext;
+	}
 	if (IsGentle()) HandOut(Pay, R.Map, FFirstHour::MostPerRound()); else Compare(Pay, R.Map, Had);
 	Save();
 	return Pay;
@@ -500,6 +521,14 @@ void UProfile::SawEasyTip()
 	bTipOwed = false;
 	++TipsSeen;
 	LostInRow = 0;
+	Save();
+}
+
+void UProfile::SawFinishTip()
+{
+	FFirstHour::bFinishNext = false;
+	if (!bFinishOwed) return;
+	bFinishOwed = false; bFinishSeen = true;
 	Save();
 }
 

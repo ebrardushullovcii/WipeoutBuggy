@@ -27,6 +27,8 @@ struct FRoundResult
 	bool bShort = false;
 	int32 Kills = 0, Flips = 0;
 	float Seconds = 0;
+	/** The car had several weapons and none near its last level, see FLoadout::IsSpreadThin. */
+	bool bSpreadThin = false;
 };
 
 struct FPay
@@ -73,6 +75,8 @@ public:
 	bool Buy(FName Car, FName Part);
 	/** What a car costs, from data/cars.csv. */
 	static int32 PriceOf(FName Car);
+	/** A car from data/secret_cars.csv that this player hasn't found yet. The menus don't mention it. */
+	bool IsSecret(FName Car) const;
 
 	/** False when it's too expensive, already yours, or not in the game yet. */
 	bool BuyCar(FName Car);
@@ -150,6 +154,11 @@ public:
 	/** The results page has shown it. Only then it counts as one of the few, so a round that was left never uses one up. */
 	void SawEasyTip();
 	int32 EasyTipsSeen() const { return TipsSeen; }
+	/** After the round that just ended, the results say to finish one weapon first. Once in a save that has never won, after a loss where that was the trouble. */
+	bool OffersFinishTip() const { return bFinishNow; }
+	/** The results page has shown it. Only then it's used up. */
+	void SawFinishTip();
+	bool HasSeenFinishTip() const { return bFinishSeen; }
 	/** Whether the round the menu is about to start on this map is the short first one. */
 	bool WantsShortRound(FName Map) const;
 
@@ -214,7 +223,7 @@ private:
 	void HandOut(FPay& Pay, FName Map, int32 Most);
 	/** After a lost whole round: counts it, and decides whether the tip about Easy comes now. */
 	void WeighTip(const FRoundResult& R);
-	bool bGentle = false, bShortDone = false, bTipNow = false, bTipOwed = false;
+	bool bGentle = false, bShortDone = false, bTipNow = false, bTipOwed = false, bFinishNow = false, bFinishOwed = false, bFinishSeen = false;
 	int32 ShortPlayed = 0, GivenNow = 0, LostInRow = 0, TipsSeen = 0;
 
 	TUniquePtr<FSafeFile> File;
