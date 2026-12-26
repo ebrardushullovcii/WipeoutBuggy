@@ -29,6 +29,9 @@
 #include "RouteFinder.h"
 #include "TankGuards.h"
 #include "MapActors.h"
+#include "MapGuards.h"
+#include "TownGuards.h"
+#include "CreekGuards.h"
 #include "TowerActor.h"
 #include <cmath>
 #include <cstdio>
@@ -1134,6 +1137,87 @@ namespace
 		PutBack::Further = FurtherWas; PutBack::SamePlace = SameWas;
 	}
 
+	// ================================================================ Invisible walls for cars (TankGuards, TownGuards, CreekGuards, MapGuards)
+
+	/** One map's part of the test below. The map is loaded. */
+	static void InvisibleWallsOn(const char* Name)
+	{
+		const std::string Dir = "/tmp/wb-mech-" + std::to_string(getpid()) + "-walls";
+		FHarnessFiles::Saved = Dir + "/saved/";
+		UWorld* W = FStage::Open(FString::Printf(TEXT("-RoundTest=idle -Waves=Normal -Difficulty=Medium -Seed=7 -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str())), 7);
+		for (int32 i = 0; i < 10; ++i) W->Step(1.f / 120.f);
+		// Every shape of one kind, and how many of them push a car's body.
+		const auto Count = [&](AActor* A, const TCHAR* Kind, TArray<UShapeComponent*>& All)
+		{
+			TInlineComponentArray<UShapeComponent*> Shapes(A); int32 Solid = 0;
+			for (UShapeComponent* S : Shapes) { All.Add(S); Solid += S->Bumps_(); }
+			ExpectText(Solid == Shapes.Num(), FString::Printf(TEXT("Walls: %hs: only %d of the %d shapes of %s push a car's body"), Name, Solid, Shapes.Num(), Kind));
+		};
+		TArray<UShapeComponent*> Tank, Town, Creek, Table;
+		for (TActorIterator<ATankGuards> It(W); It; ++It) Count(*It, TEXT("TankGuards"), Tank);
+		for (TActorIterator<ATownGuards> It(W); It; ++It) Count(*It, TEXT("TownGuards"), Town);
+		for (TActorIterator<ACreekGuards> It(W); It; ++It) Count(*It, TEXT("CreekGuards"), Creek);
+		for (TActorIterator<AMapGuards> It(W); It; ++It) Count(*It, TEXT("MapGuards"), Table);
+
+		// What the map has of the things the walls belong to.
+		const auto& Pieces = FStage::MapInfo().GetArrayField(TEXT("pieces")); TArray<FVector> Houses, Bridges; bool bTank = false, bCauseway = false;
+		for (const auto& P : Pieces)
+		{
+			const FJsonObject& O = *P->AsObject(); const FString Piece = O.GetStringField(TEXT("name")); const auto& At = O.GetArrayField(TEXT("at"));
+			const FVector Where(At[0]->AsNumber() * 100., -At[1]->AsNumber() * 100., At[2]->AsNumber() * 100.); // north is -Y in the game
+			if (Piece.StartsWith(TEXT("Lake_house_"))) Houses.Add(Where);
+			else if (Piece.StartsWith(TEXT("Roof_bridge"))) Bridges.Add(Where);
+			bTank |= O.GetStringField(TEXT("role")) == TEXT("tank"); bCauseway |= Piece == TEXT("The_stitch_causeway");
+		}
+		ExpectText(!bTank || Tank.Num() > 0, FString::Printf(TEXT("Walls: %hs: the map has a tank and no smooth walls at it"), Name));
+		ExpectText(!bCauseway || Creek.Num() > 0, FString::Printf(TEXT("Walls: %hs: the map has the creek's bridge and no walls in the creek"), Name));
+
+		// The dam's town: a box for each house, where the house is, and three shapes that close the gap under each roof bridge.
+		ExpectText(Town.Num() == (Houses.Num() ? Houses.Num() + 3 * Bridges.Num() : 0), FString::Printf(TEXT("Walls: %hs: %d shapes in the town, with %d houses and %d roof bridges"), Name, Town.Num(), Houses.Num(), Bridges.Num()));
+		int32 Bare = 0;
+		for (const FVector& H : Houses) Bare += !Town.ContainsByPredicate([&](const UShapeComponent* S) { return FVector::Dist2D(S->GetComponentLocation(), H) < 1. && S->GetComponentLocation().Z < H.Z; });
+		ExpectText(Bare == 0, FString::Printf(TEXT("Walls: %hs: %d of %d lake houses have no box at their place"), Name, Bare, Houses.Num()));
+		if (Houses.Num()) for (const FVector& B : Bridges) // the game closes the gap only in the town; a roof bridge elsewhere stands differently
+		{
+			const FVector Gap = B - FVector(0, 0, 300.); // 3 m under the boards, where the car hung on 24 December
+			ExpectText(Town.ContainsByPredicate([&](const UShapeComponent* S) { return S->Bounds.GetBox().IsInside(Gap); }), FString::Printf(TEXT("Walls: %hs: nothing closes the gap under the roof bridge at %s"), Name, *B.ToString()));
+		}
+
+		// The walls from the table: one for each of this map's rows.
+		FString Text; int32 Rows = 0;
+		ExpectText(FFileHelper::LoadFileToString(Text, *(FGameData::Folder() / TEXT("map_guards.csv"))), FString::Printf(TEXT("Walls: %hs: map_guards.csv can't be read"), Name));
+		TArray<FString> Lines; Text.ParseIntoArrayLines(Lines);
+		for (int32 i = 1; i < Lines.Num(); ++i) { TArray<FString> Cells; Lines[i].ParseIntoArray(Cells, TEXT(","), false); Rows += Cells.Num() > 1 && Cells[1].TrimStartAndEnd() == FString(Name); }
+		ExpectText(Table.Num() == Rows, FString::Printf(TEXT("Walls: %hs: %d walls from map_guards.csv, which has %d rows for this map"), Name, Table.Num(), Rows));
+	}
+
+	/**
+	 * The game keeps cars out of traps with invisible shapes that only a car's body feels: at the tank, between the houses of the dam's town, in the coast's creek and wherever
+	 * data/map_guards.csv says. Until 25 December the harness's cars drove through all of them. Here each map has to have them where the game puts them, and each has to push a car's body.
+	 * That a car really stops at such a shape is what tank_walls_hold_cars drives. Each map plays in a process of its own, because a process opens one world.
+	 */
+	static void TestEveryInvisibleWallStands()
+	{
+		int32 Maps = 0;
+		for (const char* Name : { "Coast", "Redwater", "Dam", "Airport", "Corn", "Moon", "Ship", "Ski" })
+		{
+			if (!FStage::LoadMap(MapsFolder, Name)) continue;
+			++Maps; std::fflush(stdout); std::fflush(stderr);
+			const pid_t Pid = fork();
+			if (Pid == 0)
+			{
+				Failures.clear(); InvisibleWallsOn(Name);
+				for (const std::string& F : Failures) std::fprintf(stderr, "  FAIL [every_invisible_wall_stands]: %s\n", F.c_str());
+				std::error_code Ec; std::filesystem::remove_all("/tmp/wb-mech-" + std::to_string(getpid()) + "-walls", Ec);
+				std::fflush(stderr); _exit(Failures.empty() ? 0 : 1);
+			}
+			int Status = 0; waitpid(Pid, &Status, 0);
+			if (WIFSIGNALED(Status)) Failures.push_back(std::string("Walls: ") + Name + ": crashed with signal " + std::to_string(WTERMSIG(Status)));
+			else if (!WIFEXITED(Status) || WEXITSTATUS(Status) != 0) Failures.push_back(std::string("Walls: ") + Name + ": see the lines above");
+		}
+		Expect(Maps > 0, "Walls: no map found");
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -1206,6 +1290,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "every_map_stops_the_right_way", TestEveryMapStopsTheRightWay },
 		{ "tank_walls_hold_cars", TestTankWallsHoldCars },
 		{ "stuck_again_lands_farther_away", TestStuckAgainLandsFartherAway },
+		{ "every_invisible_wall_stands", TestEveryInvisibleWallStands },
 		{ "crowd_second_jobs_apart", TestCrowdSecondJobsApart },
 	};
 
