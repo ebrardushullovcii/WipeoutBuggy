@@ -16,6 +16,7 @@
 #include "SpeedSwitches.h"
 #include "SpeedTest.h"
 #include "TowerTest.h"
+#include "TrapTest.h"
 #include "WalkTape.h"
 #include "WeaponTest.h"
 #include "WeaponTells.h"
@@ -34,7 +35,7 @@ void ADriveGameMode::InitGame(const FString& MapName, const FString& Options, FS
 	FString Tests;
 	bool bJustDrive = false;
 	GConfig->GetBool(TEXT("WipeoutBuggy"), TEXT("JustDrive"), bJustDrive, GGameIni);
-	if (bJustDrive || FParse::Value(FCommandLine::Get(), TEXT("DriveTest="), Tests) || FParse::Param(FCommandLine::Get(), TEXT("JustDrive"))) return;
+	if (bJustDrive || FParse::Value(FCommandLine::Get(), TEXT("TrapTest="), Tests) || FParse::Value(FCommandLine::Get(), TEXT("DriveTest="), Tests) || FParse::Param(FCommandLine::Get(), TEXT("JustDrive"))) return;
 	PlayerControllerClass = ARoundController::StaticClass();
 	HUDClass = nullptr;
 }
@@ -66,6 +67,7 @@ void ADriveGameMode::StartPlay()
 	FString Tests;
 	if (FParse::Value(FCommandLine::Get(), TEXT("DriveTest="), Tests)) GetWorld()->SpawnActor<ADriveTest>()->Begin(Tests);
 	if (FParse::Param(FCommandLine::Get(), TEXT("RaceTrip"))) ARaceTest::Trip(GetWorld());
+	if (FParse::Value(FCommandLine::Get(), TEXT("TrapTest="), Tests)) GetWorld()->SpawnActor<ATrapTest>();
 	FMapTour::Start(GetWorld());
 	FWalkTape::Start(GetWorld());
 	FLevelChangeTest::Start(GetWorld());
