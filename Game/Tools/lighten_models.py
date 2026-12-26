@@ -27,6 +27,9 @@ CAR_DOTS = 1.  # from 6, 26, 64 and 154 m away
 RIVAL_OFF = (.5, 1.2, 2., 5., 12.)  # rivals come and go, and thinning by .5 saves them too little to count, so they get one from 15 m
 PEOPLE = ('/Game/Art/Driver', '/Game/Art/Rider', '/Game/Art/Drivers', '/Game/Art/Race/Riders')
 WORTH = 300  # models with fewer triangles than this stay as they are
+# Models whose shape comes from their paint and not from their points. At rest they are a flat sheet, and thinning a flat sheet leaves a few big triangles.
+# The paint then lifts only their corners: from the Dam's road the great wave stood on the horizon as a row of white pyramids. So these keep their one full version.
+SHAPED_BY_PAINT = {'Fin_GreatWave': 'flat at rest, M_GreatWave bends it into a wave by its second and third UVs'}
 
 
 def leave(path, there):
@@ -38,7 +41,7 @@ def leave(path, there):
 
 def lighten(mesh, name=None):
     """Returns the triangles of every version, the full one first. The mesh isn't saved."""
-    if mesh.get_num_triangles(0) < WORTH or mesh.get_editor_property('nanite_settings').enabled: return [mesh.get_num_triangles(0)]
+    if (name or mesh.get_name()) in SHAPED_BY_PAINT or mesh.get_num_triangles(0) < WORTH or mesh.get_editor_property('nanite_settings').enabled: return [mesh.get_num_triangles(0)]
     off = BABY_OFF if (name or mesh.get_name()) in ROOF_BABIES else OFF
     made = list(ue.LighterTools.lighten(mesh, off, DOTS))
     if not made: raise RuntimeError(f'{name or mesh.get_name()}: no lighter versions')

@@ -72,6 +72,12 @@ bool FTowerBase::IsHere(const UWorld* World)
 	return bIs;
 }
 
+FVector2f FTowerBase::MergedHalf(FName Merged)
+{
+	const FFootprint Foot = FootprintOf(Merged);
+	return FVector2f(Foot.Half.X + FMath::Abs(Foot.Mid), Foot.Half.Y);
+}
+
 bool FTowerBase::Needs(const ARoundGame& Round, FName Merged, const FVector2f& At, float Yaw, float& Top, float& Drop)
 {
 	if (!bWide || !Round.Crowd() || !Round.Crowd()->Grid.IsLoaded()) return false;

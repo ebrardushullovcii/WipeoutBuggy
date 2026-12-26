@@ -8,7 +8,8 @@ def models():
     from combine import combine, wheel, leg, car_bale, hay_bale
     from critics import critics, card, board
     from animals import crow, hen, pig
-    return [combine(), wheel(), leg(), car_bale(), hay_bale(), critics(), *[card(n) for n in range(1, 11)], board(), crow(), hen(), pig()]
+    from king import assistant
+    return [combine(), wheel(), leg(), car_bale(), hay_bale(), critics(), *[card(n) for n in range(1, 11)], board(), crow(), hen(), pig(), assistant()]
 
 
 def main():

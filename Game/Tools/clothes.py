@@ -8,10 +8,11 @@ ON = ('Desert', 'Dam', 'Ship', 'Corn', 'Airport', 'Ski', 'Moon')
 # Written file: where it is in art, without .blend
 FILES = {'surfer-desert': 'surfers/crowd-desert/surfer-desert', 'surfer-dam': 'surfers/crowd-dam/surfer-dam',
          'surfer-airport': 'surfers/crowd-airport/surfer-airport',
+         **{f'{who}-airport': f'more-enemies-airport/{who}-airport' for who in ('tower-breaker', 'small-surfer', 'kite-surfer', 'crowd-carrier', 'car-hunter')},
          **{f'{who}-{on}': f'more-enemies-{on}/{who}-{on}' for who in ('tower-breaker', 'small-surfer', 'kite-surfer', 'crowd-carrier') for on in ('desert', 'dam')},
          **{f'car-hunter-{on}': f'car-hunters/car-hunter-{on}' for on in ('desert', 'dam')},
          'surfer-ship': 'surfers/crowd-ship/surfer-ship',
-         'surfer-corn': 'surfers/crowd-corn/surfer-corn', **{f'{who}-corn': f'more-enemies-corn/{who}-corn' for who in ('tower-breaker', 'small-surfer', 'kite-surfer', 'crowd-carrier')},
+         'surfer-corn': 'surfers/crowd-corn/surfer-corn', **{f'{who}-corn': f'more-enemies-corn/{who}-corn' for who in ('tower-breaker', 'small-surfer', 'kite-surfer', 'crowd-carrier', 'car-hunter')},
          'surfer-ski': 'surfers/crowd-ski/surfer-ski', **{f'{who}-ski': f'more-enemies-ski/{who}-ski' for who in ('tower-breaker', 'small-surfer', 'kite-surfer', 'crowd-carrier', 'car-hunter')},
          'tough-desert': 'new-enemies/tough-desert', 'tough-dam': 'new-enemies-dam/tough-dam', 'rubber-desert': 'new-enemies/rubber', 'rubber-dam': 'new-enemies-dam/rubber-dam', 'leader-dam': 'new-enemies-dam/leader-dam',
          **{f'{who}-ship': f'more-enemies-ship/{who}-ship' for who in ('tower-breaker', 'small-surfer', 'kite-surfer', 'crowd-carrier', 'car-hunter')},

@@ -89,19 +89,24 @@ It ends early when its wave is over. In a round that is picked up later, what it
 
 - **Corn lies flat where you drive** and stands up again after two waves.
 - **Surfers follow your lanes** if a lane is worth it. For every place on the map it knows the cheapest way to the tank, where a metre in standing corn counts as 3.5. So there are no dead ends and nobody gets trapped. It's worked out next to the game, at most once a second. Only 35% of them follow lanes (F1: "How many follow them"). When all did, 77% came to the tank from just two of eight sides after the Harvest, with 75% leaving the roads. With 35% it's 52%.
-- **The Harvest,** wave 17: a combine drives across the map and back. What it mows stays flat, and whoever gets in comes out as a hay bale. Its back is a ramp. It leaves two golden chests.
+- **The Harvest,** wave 17: a combine drives across the map and back. What it mows stays flat, and whoever gets in comes out as a hay bale. Flags stick out of the corn along both sides of the way it is going to take. Its back is a ramp. It leaves two golden chests.
 - **Looks:** 21,000 patches in blocks of 24 m, with three levels of detail. Until the plants from PR 150 are imported, they're plain boxes.
 - **Crop circles.** During a wave, drive a closed circle into standing corn, 20 to 50 m across. A saucer comes, three critics look down and hold up a score from 1 to 10. If the same wave is still running, the saucer takes up to 25 basic surfers (plain, noodles or kitchen armor) with it, fewer for a lower score and never more than 12% of the wave. Nobody gets XP for those, but the circle drops 4 XP for each point as soon as it closes, so the stars make it into the next save. The F1 score buttons only preview the show. It works once per wave, and at least 60% of the rim has to be corn that stood. The best circle of the evening hangs on the farm's board next to the tank. A real circle gets 10, a square 7, a triangle 3. Driving somewhere and back counts for nothing.
 - **Big Brenda flattens the corn** with every flap of her wings, so surfers can use her lane too.
 - **Animals beside the corn:** a crow with a camera, a hen with arm floaties and a pig on a beach towel. They notice the car and get away. They're only there to be looked at.
-- **Three tank hats** are won here: tin foil (8 points or more for a circle), hen's nest (beat Big Brenda) and hay bale (25 surfers baled in one round).
+- **King Kelvin has a new job.** Since the dam he has no kingdom, so he's the scarecrow's assistant: arms out, a sign that says PLEASE FEED, and three crows that aren't afraid of him. He stands next to the scarecrow. He's only there to be looked at, but a car can't drive through him.
+- **Three tank hats** are won here: the farmer's foil hat (8 points or more for a circle), hen's nest (beat Big Brenda) and hay bale (25 surfers baled in one round).
 
 ### Airport
 
-- **Belts carry everybody to the tank.** Drive over a button and that belt runs backward for 10 seconds. Surfers sit down and ride back. Then the button rests for 40 seconds. Surfers off the road never fight a belt: if their way leads against it, they turn straight to the tank.
+- **Belts carry everybody to the tank.** Drive over a button and that belt runs backward for 10 seconds. Surfers sit down and ride back, and get up again just as it turns. Then the button rests for 40 seconds. Surfers off the road never fight a belt: if their way leads against it, they turn straight to the tank.
 - **Flight 9,** wave 11: a plane lands on the runway, stops across the road and stays. Surfers queue at it for a while, and suitcases fall out. With `ground-airport-flight9.bin.gz` from PR 168 surfers walk around it from then on. You can drive up on it from every side once its solid shape from PR 168 is imported (`Flight_9_Solid`, and `Flight_9_float` to look at). Until then it is made of plain slabs, and a car can get stuck on their open sides.
 
 - **Pigeons with neck pillows and moles on a coffee break,** five flocks of five and 14 hills. They only are there to look at: nobody bumps into them, and where you build they stay away. When the car comes within 20 m the pigeons fly up and land again nearby, and the moles duck. Beyond 170 m they neither move nor get drawn.
+- **The departure board is live:** which hall opens next, who comes out of it, where the big crowd is, and when a closed hall opens. FLIGHT 9: DELAYED 9 YEARS becomes LANDING one wave before the plane comes. Rows flip when they change. The writing is only there within 220 m and on the side the camera looks at, four pieces of text in all. Farther away you see the map's own board.
+- **King Kelvin waits in the security line,** north of the tank. The gate beeps, so he takes off his crown, then his cape, then another crown, and it still beeps. Drive into him and he falls over and starts again from the top. The gate beeps at your car, too. He stops nobody, goes away where you build, and beyond 170 m he neither moves nor gets drawn.
+- **Signs over the belts warn of the runway.** Belts C and D cross it, so one hangs on two balloons on each side of it. They say that the plane is late, then that it's on its way, and blink red while it lands. Cars drive through underneath.
+- **Nobody builds on the runway,** because a plane needs it. None of the 35 marked squares lie there.
 - **Three hats for the tank:** the captain's cap for 12 burst suitcases of Flight 9, the windsock for 40 startled pigeons, and the control tower for 150 surfers sent back on the belts. Each surfer counts once in a round.
 
 ### Moon
@@ -142,6 +147,8 @@ It ends early when its wave is over. In a round that is picked up later, what it
 | `Belt` | On road `Road`, from `FromM` to `ToM` metres after its start |
 | `BeltButton` | Belongs to the belt with the same `Label` |
 | `Runway`, `PlaneStop` | Where the plane lands and where it stops |
+| `Board` | The middle of the departure board |
+| `SecurityLine` | Where King Kelvin stands, and what he looks at |
 | `Pigeons`, `MoleHill` | Where a flock walks about, as wide as `Width`, and where a mole looks out |
 | `Slope` | From the crack at the top to the foot, with its width |
 | `Ice` | The rink, along its middle |
@@ -169,6 +176,4 @@ It ends early when its wave is over. In a round that is picked up later, what it
 
 ## Not built yet
 
-- The airport's departure board, and a real clip for sitting. They stand still in their idle pose for now
-- A rule that nobody builds on the runway
 - A real model for the plane. It's made of plain shapes

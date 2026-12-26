@@ -6,7 +6,8 @@ from town import SEA,SEA2,DEEP,FOAM,WOOD,NIGHT,ring
 from harbour import RED,GOLD,umbrella,post
 LAY=[c for _,c in LAYERS]
 def span(b,length,width,reach,rise,top_paint,side_paint,under,n=26,bands=5,rough=.0,seed=3):
- """The layout's slab: local X is the way through underneath, Y runs over the top. Only the upright sides get chips."""
+ """The layout's slab: local X is the way through underneath, Y runs over the top. Only the upright sides get chips.
+ top_paint(stripe, y, x): stripe is the middle of the rectangle across, so a stripe keeps its edge. x and y are the corner's own, so the colour runs smoothly."""
  r=Random(seed);a=length/2;st=np.linspace(-width/2-reach,width/2+reach,n+1)
  base=np.linspace(-width/2-reach,width/2+reach,13)
  def at_(v):
@@ -19,10 +20,10 @@ def span(b,length,width,reach,rise,top_paint,side_paint,under,n=26,bands=5,rough
   y0,y1=st[i],st[i+1];(t0,l0),(t1,l1)=T[i],T[i+1]
   xs=[-a+1.7+(2*a-3.4)*k/6 for k in range(7)]
   for k in range(6):
-   P=[(xs[k],y0,t0),(xs[k+1],y0,t0),(xs[k+1],y1,t1),(xs[k],y1,t1)];b.add(P,[[0,1,2,3]],top_paint((xs[k]+xs[k+1])/2,(y0+y1)/2),False,None,.02)
+   P=[(xs[k],y0,t0),(xs[k+1],y0,t0),(xs[k+1],y1,t1),(xs[k],y1,t1)];b.add(P,[[0,1,2,3]],lambda p,m=(xs[k]+xs[k+1])/2:top_paint(m,p.y,p.x),False,None,.02)
   for s in (0,1):
    e=1 if s else -1
-   sh=[(e*(a-1.7),y0,t0),(e*a,y0,t0-.9),(e*a,y1,t1-.9),(e*(a-1.7),y1,t1)];b.add(sh if s else sh[::-1],[[0,1,2,3]],top_paint(e*a,(y0+y1)/2),False,None,.02)
+   sh=[(e*(a-1.7),y0,t0),(e*a,y0,t0-.9),(e*a,y1,t1-.9),(e*(a-1.7),y1,t1)];b.add(sh if s else sh[::-1],[[0,1,2,3]],lambda p,m=e*a:top_paint(m,p.y,m),False,None,.02)
    for k in range(bands):
     def pt(j,y,t,l,q):z=(t-.9)+(l-t+.9)*q/bands;c=0 if q in (0,bands) or j in (0,n) else chip[s][j][q];return (e*(a-c),y,z)
     P=[pt(i,y0,t0,l0,k+1),pt(i+1,y1,t1,l1,k+1),pt(i+1,y1,t1,l1,k),pt(i,y0,t0,l0,k)];b.add(P if s else P[::-1],[[0,1,2],[0,2,3]],side_paint(P[0][2],k,s),False,None,.05)
@@ -32,7 +33,7 @@ def span(b,length,width,reach,rise,top_paint,side_paint,under,n=26,bands=5,rough
 def arch(w):
  """Natural arch. Layers in its sides, a worn driving line over its back."""
  b=Batch(w);l=14 if w==46 else 13
- def top(x,y):c='f3b57c' if abs(x)<2.6 else 'e8915a';return mix(c,'ffd9a0',.25+.2*sin(y*.9+x))
+ def top(stripe,y,x):c='f3b57c' if abs(stripe)<2.6 else 'e8915a';return mix(c,'ffd9a0',.25+.2*sin(y*.9+x))
  span(b,l,w,6.5,1.1,top,lambda z,k,s:mix(LAY[(k*3+1)%10],'d8683f',.25),mix(LAY[0],'5b2233',.35),30,5,.55,w);return b
 def lanes(l=68,w=24):
  """The mine's roof is a swimming lane, 60 m long. World record: nobody has managed a stroke."""

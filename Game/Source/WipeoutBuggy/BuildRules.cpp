@@ -4,6 +4,7 @@
 #include "Crowd.h"
 #include "Finds.h"
 #include "GameData.h"
+#include "MapTrick.h"
 #include "MergedTowers.h"
 #include "RoundController.h"
 #include "RoundGame.h"
@@ -73,6 +74,7 @@ FBuildSpot FBuildRules::Look(const ARoundGame& Round, const FVector2f& Pointed, 
 	// On a base it stands a little higher, so the ground doesn't come through. Not those that cars drive through.
 	if (Out.Base > 0.f && !bGate) { Out.Where.Z += FTowerBase::Lift; Out.Base += FTowerBase::Lift; }
 	if (!Grid.IsInside(At)) return No(TEXT("Off the map"));
+	if (const TCHAR* Why = FMapTrick::NoBuildFor(At, Type, Out.Yaw)) return No(Why);
 	const FVector2f D = At - Map.Tank;
 	if (D.Size() < FromTank * 100.f) return No(TEXT("Too close to the tank"));
 	// Both ways out of the garage stay free.
