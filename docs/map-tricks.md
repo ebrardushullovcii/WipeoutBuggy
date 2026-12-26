@@ -78,7 +78,7 @@ A round that is saved in the middle of an event comes back in the middle of it, 
 | Map | What comes back |
 |---|---|
 | Ship | The lean, and the ice cube where it was with its speed and bumps, also in the middle of its fall. Afterwards the wet deck |
-| Corn | The combine on its way with everything behind it mown, everybody in a bale, the car's own bale, and in which wave the critics were called. Also the corn that the car or Big Brenda laid flat, with the wave it was laid down in, because the surfers' ways go over it: it stands up again in the same wave as without the save. With it come the lanes' lines on the map and who walks on a lane |
+| Corn | The combine on its way with everything behind it mown, everybody in a bale, the car's own bale, and in which wave the critics were called. Also every patch of corn that lies flat, with the wave it was laid down in: what the car or Big Brenda laid flat, and what the combine mowed, as far as it came before its wave was beaten, because the surfers' ways go over it: it stands up again in the same wave as without the save. With it come the lanes' lines on the map and who walks on a lane |
 | Airport | Flight 9 on the runway or at its gate with its queue, every suitcase in the air or on the ground, and which belts run backwards. The suitcases also lie there after the wave |
 | Moon | Who floats and since when, who still falls, and how far the boss's fight has come, so WHY doesn't start again for health that is long gone |
 | Ski valley | The snowman's head with its size, laps and rams, its groove, everybody who sticks to it, which slopes are empty until when, and who lies under the snow |

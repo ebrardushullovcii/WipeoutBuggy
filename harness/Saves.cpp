@@ -2565,6 +2565,12 @@ namespace
 		// The cube breaks when its wave is beaten and leaves the deck wet.
 		CheckMapAfterEvent("Ship", 19, 30.f, [](const TSharedPtr<FJsonObject>& K) { return KeptYes(K, TEXT("wet")) && !KeptYes(K, TEXT("cube")) ? std::string() : std::string("no wet deck without a cube"); });
 	}
+	static void TestCornKeepsHowFarTheCombineCame(const std::string&)
+	{
+		// The wave is beaten 25 seconds into the harvest. Only what the combine mowed until then lies flat, also after Continue.
+		CheckMapAfterEvent("Corn", 17, 35.f, [](const TSharedPtr<FJsonObject>& K) { return !KeptYes(K, TEXT("rig")) && KeptCount(K, TEXT("flat")) >= 3 && KeptCount(K, TEXT("lanes")) >= 1 ? std::string() : std::string("no mown strip without its combine"); });
+	}
+
 	/** The corn that the car or Big Brenda laid flat: the surfers' ways go over it, so a save has to bring it back, for as many waves as it had left. */
 	static void TestCornKeepsItsLanes(const std::string&)
 	{
@@ -3878,6 +3884,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "map_event_ship_wet_deck_after_the_wave", true, TestShipKeepsTheWetDeck, "Ship" },
 		{ "map_event_ski_groove_after_the_wave", true, TestSkiKeepsTheGroove, "Ski" },
 		{ "map_corn_lanes_in_a_moment_and_after_the_wave", true, TestCornKeepsItsLanes, "Corn" },
+		{ "map_event_corn_harvest_cut_short_by_the_wave", true, TestCornKeepsHowFarTheCombineCame, "Corn" },
 		{ "continue_old_chest_choice", true, TestContinueOldChestChoice },
 		{ "continue_without_storm_art", true, TestContinueWithoutStormArt },
 		{ "continue_incoming_catch", true, TestContinueIncomingCatch },

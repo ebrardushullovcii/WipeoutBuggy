@@ -258,7 +258,10 @@ public:
 			if (Lanes.IsFlat(i)) { Flat.Add(i); Flat.Add(j - i); Flat.Add(Last[i]); }
 			i = j;
 		}
+		const bool bKnown = K.Reads() && K.Has(TEXT("flat"));
 		K(TEXT("flat"), Flat, 60000);
+		// A save that names the flat patches knows how far the combine came. Without it, a harvest that is over has mown both of its ways whole.
+		if (bKnown) Field.StandUp();
 		if (K.Reads())
 		{
 			for (int32 r = 0; r + 2 < Flat.Num(); r += 3)
