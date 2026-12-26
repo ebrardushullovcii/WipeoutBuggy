@@ -335,6 +335,16 @@ Every number is in `Game\Config\DefaultBuggy.ini`, with names and defaults in `B
 
 `.\Test-Drive.ps1` drives every jump, road and way out of the gorge, plus some careless random driving, and prints what happened. No window needed. `.\Test-Drive.ps1 -Runs 'show_*' -Video D:\drive.mp4` films it. `-Runs 'water_*' -Shots 1.5` saves pictures of the beach, the gorge and the open sea.
 
+## Find places that trap the buggy
+
+From the repo root on Windows, run `python Game/Tools/trap_test.py` for all eight maps and seven races. Add `--level Dam` to try one. It needs a matching editor build, imported levels, Python with Pillow and Git Bash. Each level gets a turn in the shared Unreal queue, with a separate test profile. Nothing builds or opens a window. Allow roughly 25 to 40 minutes plus queue time until the first measured run.
+
+The test sends 24 buggies at a time through the real physics, with collisions between test cars off. It samples every 10 m on maps, above and below bridges, and every 14 m along race lanes, shoulders and shortcuts. It adds starts near vertical faces and the Dam incident. Two approaches drive in at 15 and 10 m/s, the third drops in from above. Blocked starts and drives into deep water or out of bounds are counted separately. This samples the level with its guards, without waves, special events or race traffic. A roof or ledge in the list may still be unreachable in play.
+
+After the approach, each car has 4.2 seconds to drive 3 m horizontally on at least two wheels. It tries gas, reverse, steering each way, boost and hops. Automatic resets wait until the attempt ends. On a failure it tries the game's own recovery up to twice, including the race director's choice of lane on tracks. A reset helps only if the car drives 3 m from the landing point and clears the original trap by 3 m.
+
+Each run gets a fresh folder under `Game/Saved/TrapTests`. Each level has `attempts.tsv` and a ranked `places.csv`. Coordinates are metres east, north and up. Resting positions less than 3 m apart share a row. The denominator counts valid approaches at the sample sites that led there. The first, second and failed columns count which reset freed the car or whether neither helped. The two distances in metres are for the representative attempt, measured from the trap before driving again. Zero can mean no second reset was needed. A separate offscreen pass poses the buggy at the recorded locations and makes `worst.png` for up to ten places per affected level and overall. Any trap, incomplete level or missing picture ends the run with `FAILED`. Otherwise the last line of `summary.txt` and the console is `PASSED`.
+
 ## Test the race
 
 `.\Test-Race.ps1 -Races 6` runs races with a simulated average player and prints places, times, overtakes, falls and trouble spots. `-Player none` lets the rivals race alone, and `-Player careful` or `good` changes who plays. `-Garage Buggy:new` or `:full` puts the player into that car from the garage. `-FullBoost` gives the player endless boost, and `-Stand 40-60` makes them stand still from second 40 to 60. `-Races 1 -Video D:\race.mp4 -Film 0-60` films the first minute, with sound. `-ShotsAt 795+905` takes pictures at these metres along the road, and `-Size 1280x720` shows how it looks on a small screen. The numbers are in `data\race_*.csv` and are read again at every start.

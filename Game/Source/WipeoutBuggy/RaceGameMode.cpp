@@ -16,7 +16,7 @@ void ARaceGameMode::InitGame(const FString& MapName, const FString& Options, FSt
 	// Not the drive mode's own version, which would start a tower round here.
 	AGameModeBase::InitGame(MapName, Options, Error);
 	FString Drive;
-	const bool bDrive = FParse::Value(FCommandLine::Get(), TEXT("DriveTest="), Drive);
+	const bool bDrive = FParse::Value(FCommandLine::Get(), TEXT("TrapTest="), Drive) || FParse::Value(FCommandLine::Get(), TEXT("DriveTest="), Drive);
 	PlayerControllerClass = bDrive ? APlayerController::StaticClass() : ARaceController::StaticClass();
 	if (!bDrive) HUDClass = nullptr;
 }
@@ -25,6 +25,7 @@ void ARaceGameMode::StartPlay()
 {
 	Super::StartPlay();
 	FSpeedSwitches::ApplyCommandLine();
+	if (FString Tag; FParse::Value(FCommandLine::Get(), TEXT("TrapTest="), Tag)) return;
 	// Test drives have the track to themselves.
 	if (FString Drive; FParse::Value(FCommandLine::Get(), TEXT("DriveTest="), Drive)) return;
 	Director = GetWorld()->SpawnActorDeferred<ARaceDirector>(ARaceDirector::StaticClass(), FTransform::Identity);

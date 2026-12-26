@@ -182,6 +182,7 @@ public:
 	URaceSound* GetSound() const { return Sound; }
 
 private:
+	friend class ATrapTest;
 	void Begin(FRacer& R);
 	void StepRace(float Step);
 	const UBuggyTuning& PlayerTuning() const;

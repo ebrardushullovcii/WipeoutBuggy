@@ -191,6 +191,7 @@ public:
 	TArray<FString> Troubles;
 
 private:
+	friend class ATrapTest;
 	UFUNCTION() void HitBody(UPrimitiveComponent* Mine, AActor* Other, UPrimitiveComponent* Theirs, FVector Push, const FHitResult& Hit);
 	void Bind();
 	void MapKeys();
