@@ -747,7 +747,7 @@ void ABuggyPawn::DriveThis(FName Car)
 	{
 		const FVector At = GetActorLocation(), Nose = GetActorForwardVector();
 		const FVector Fast = Hull->GetPhysicsLinearVelocity(), Turning = Hull->GetPhysicsAngularVelocityInRadians();
-		const float Speed = State.ForwardSpeed / 100.f, Taller = To.HullHeight - Shape->HullHeight;
+		const float Speed = State.ForwardSpeed / 100.f, Taller = To.HullHeight - Shape->HullHeight, Slide = State.SlipAngle;
 		Shape = &To;
 		WearShape();
 		if (State.GroundedWheels > 0)
@@ -758,8 +758,8 @@ void ABuggyPawn::DriveThis(FName Car)
 			Hull->SetPhysicsLinearVelocity(Fast);
 			Hull->SetPhysicsAngularVelocityInRadians(Turning);
 			FScopeLock Lock(&Guard);
-			Sim.State.Velocity = Fast;
-			State.Velocity = Fast;
+			Sim.State.Velocity = Fast; Sim.State.SlipAngle = Slide;
+			State.Velocity = Fast; State.SlipAngle = Slide;
 		}
 		else
 		{

@@ -453,6 +453,9 @@ void ADriveTest::Tick(float Dt)
 	MinUp = FMath::Min(MinUp, (float)Car->GetActorUpVector().Z);
 	MaxDepth = FMath::Max(MaxDepth, S.WaterDepth);
 	// A car change in the middle of a run, the way the F1 menu does it: a slide goes on, the car doesn't brake, and one that stands or drives straight neither hops nor begins to slide.
+	// How far the nose points off the way the car really goes, in degrees. Not the driving model's own number, which starts again with the new car.
+	const FVector SwapNose = Car->GetActorForwardVector();
+	const float SwapOff = S.Velocity.Size2D() < 100.f ? 0.f : float(FMath::Abs(FMath::RadiansToDegrees(FMath::Atan2(SwapNose.X * S.Velocity.Y - SwapNose.Y * S.Velocity.X, SwapNose.X * S.Velocity.X + SwapNose.Y * S.Velocity.Y))));
 	if (SwapAt >= 0.f && SwapSince < 0.f && Clock >= SwapAt && S.GroundedWheels > 0)
 	{
 		const FString To = Runs[Index]->GetObjectField(TEXT("swap"))->GetStringField(TEXT("car"));
@@ -460,8 +463,8 @@ void ADriveTest::Tick(float Dt)
 		SwapNote = MakeShared<FJsonObject>();
 		SwapNote->SetStringField(TEXT("from"), SwapBack.ToString()); SwapNote->SetStringField(TEXT("to"), To);
 		SwapNote->SetNumberField(TEXT("at"), R2(Clock));
-		SwapNote->SetNumberField(TEXT("speed_before"), R2(Speed)); SwapNote->SetNumberField(TEXT("slip_before"), R2(S.SlipAngle));
-		SwapSpeed = SwapSlowest = SwapFastest = Speed; SwapSlip = SwapLeastSlip = SwapMostSlip = FMath::Abs(S.SlipAngle); SwapSlid = SwapRise = 0.f; SwapSince = 0.f; SwapFrames = 0;
+		SwapNote->SetNumberField(TEXT("speed_before"), R2(Speed)); SwapNote->SetNumberField(TEXT("slip_before"), R2(S.SlipAngle)); SwapNote->SetNumberField(TEXT("slide_before"), R2(SwapOff));
+		SwapSpeed = SwapSlowest = SwapFastest = Speed; SwapSlip = SwapLeastSlip = SwapMostSlip = SwapOff; SwapSlid = SwapRise = 0.f; SwapSince = 0.f; SwapFrames = 0;
 		SwapNote->SetBoolField(TEXT("sliding_before"), S.bDrifting);
 		Car->DriveThis(FName(*To));
 	}
@@ -470,21 +473,22 @@ void ADriveTest::Tick(float Dt)
 		if (SwapFrames++ == 0)
 		{
 			SwapNote->SetStringField(TEXT("car_after"), Car->Model().Name.ToString());
-			SwapNote->SetNumberField(TEXT("speed_next"), R2(Speed)); SwapNote->SetNumberField(TEXT("slip_next"), R2(S.SlipAngle)); SwapNote->SetBoolField(TEXT("sliding_next"), S.bDrifting);
+			SwapNote->SetNumberField(TEXT("speed_next"), R2(Speed)); SwapNote->SetNumberField(TEXT("slip_next"), R2(S.SlipAngle)); SwapNote->SetNumberField(TEXT("slide_next"), R2(SwapOff)); SwapNote->SetBoolField(TEXT("sliding_next"), S.bDrifting);
 			SwapFloor = float(At.Z); // the new car is put a hand above where it will rest, so it may sink from here and should not rise
 		}
 		SwapSince += Dt; SwapSlowest = FMath::Min(SwapSlowest, Speed); SwapFastest = FMath::Max(SwapFastest, Speed);
-		SwapLeastSlip = FMath::Min(SwapLeastSlip, FMath::Abs(S.SlipAngle)); SwapMostSlip = FMath::Max(SwapMostSlip, FMath::Abs(S.SlipAngle)); SwapRise = FMath::Max(SwapRise, float(At.Z) - SwapFloor);
+		SwapLeastSlip = FMath::Min(SwapLeastSlip, SwapOff); SwapMostSlip = FMath::Max(SwapMostSlip, SwapOff); SwapRise = FMath::Max(SwapRise, float(At.Z) - SwapFloor);
 		if (S.bDrifting) SwapSlid += Dt;
 		if (SwapSince >= 1.f)
 		{
-			SwapNote->SetNumberField(TEXT("slowest_in_1s"), R2(SwapSlowest)); SwapNote->SetNumberField(TEXT("fastest_in_1s"), R2(SwapFastest)); SwapNote->SetNumberField(TEXT("least_slip_in_1s"), R2(SwapLeastSlip)); SwapNote->SetNumberField(TEXT("most_slip_in_1s"), R2(SwapMostSlip)); SwapNote->SetNumberField(TEXT("rose_cm"), R2(SwapRise)); SwapNote->SetNumberField(TEXT("slid_in_1s"), R2(SwapSlid)); SwapNote->SetNumberField(TEXT("speed_after_1s"), R2(Speed));
+			SwapNote->SetNumberField(TEXT("slowest_in_1s"), R2(SwapSlowest)); SwapNote->SetNumberField(TEXT("fastest_in_1s"), R2(SwapFastest)); SwapNote->SetNumberField(TEXT("least_slide_in_1s"), R2(SwapLeastSlip)); SwapNote->SetNumberField(TEXT("most_slide_in_1s"), R2(SwapMostSlip)); SwapNote->SetNumberField(TEXT("rose_cm"), R2(SwapRise)); SwapNote->SetNumberField(TEXT("slid_in_1s"), R2(SwapSlid)); SwapNote->SetNumberField(TEXT("speed_after_1s"), R2(Speed));
 			const bool bChanged = SwapNote->GetStringField(TEXT("car_after")) == SwapNote->GetStringField(TEXT("to"));
 			// Keeps sliding: in the second after, the car never points less than half as far off its way as before. Doesn't brake: it never loses more than a tenth of its speed.
 			// A change that turns the car's speed into the way its nose points fails both: the slide is gone for a moment, and the sideways part of the speed with it.
 			// A car that wasn't sliding doesn't begin to: under 10 degrees. One that stood still stays there. And none hops: it never rises more than a hand above where it was put.
 			const bool bCalm = SwapSlip >= 5.f || SwapMostSlip < 10.f, bStays = SwapSpeed >= 0.5f || SwapFastest < 1.f, bDown = SwapRise < 25.f;
-			const bool bGood = bChanged && SwapLeastSlip >= SwapSlip * 0.5f && SwapSlowest >= SwapSpeed * 0.9f && bCalm && bStays && bDown;
+			const bool bSlidesOn = SwapSlip < 5.f || SwapLeastSlip >= SwapSlip * 0.5f;
+			const bool bGood = bChanged && bSlidesOn && SwapSlowest >= SwapSpeed * 0.9f && bCalm && bStays && bDown;
 			SwapNote->SetBoolField(TEXT("ok"), bGood);
 			UE_LOG(LogTemp, Display, TEXT("DriveTest: car change %s (%s): %s to %s after %.1f s. Speed %.1f m/s, then %.1f to %.1f in the second after. Slide %.0f degrees, then %.0f to %.0f. Rose %.0f cm"),
 				bGood ? TEXT("ok") : TEXT("FAILED"), *Runs[Index]->GetStringField(TEXT("name")), *SwapNote->GetStringField(TEXT("from")), *SwapNote->GetStringField(TEXT("car_after")), SwapNote->GetNumberField(TEXT("at")), SwapSpeed, SwapSlowest, SwapFastest, SwapSlip, SwapLeastSlip, SwapMostSlip, SwapRise);
