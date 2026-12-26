@@ -14,6 +14,9 @@
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
 #include "MapMusic.h"
+#include "RaceDirector.h"
+#include "RaceSound.h"
+#include "RaceTrack.h"
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
@@ -181,6 +184,13 @@ void USoundBoard::Setup(ARoundGame* InRound)
 	Open(InRound, false);
 }
 
+FName USoundBoard::PlaceName() const
+{
+	// A race's level has no map name of its own, so the map would always say Coast there.
+	const ARaceDirector* Race = Cast<ARaceDirector>(Place);
+	return Race && Race->GetTrack() ? Race->GetTrack()->TrackName : ADriveMap::NameOf(Place->GetWorld());
+}
+
 void USoundBoard::Open(AActor* InPlace, bool bRace)
 {
 	Place = InPlace;
@@ -208,8 +218,8 @@ void USoundBoard::Open(AActor* InPlace, bool bRace)
 		const auto Cell = [&](int32 C) { return Rows[i].IsValidIndex(C) ? FString(Rows[i][C]) : FString(); };
 		const FString Name = Cell(CName);
 		if (Name.IsEmpty() || ((Name == TEXT("music_race") || Name.StartsWith(TEXT("race_")) || Name.StartsWith(TEXT("ram_")) || Name.StartsWith(TEXT("bridge_")) || Name.StartsWith(TEXT("dart_")) || Name.StartsWith(TEXT("float_")) || Name.StartsWith(TEXT("tug_"))) != bRace
-			&& !(bRace && (Name == TEXT("music_title") || Name == TEXT("car_hit") || Name == TEXT("car_wrecked") || FMapMusic::AllSurroundings().Contains(FName(*Name)) || Name == TEXT("ui_hop") || Name == TEXT("ui_click") || Name == TEXT("ui_pause") || Name == TEXT("ui_resume"))))) continue;
-		if (!FMapMusic::IsFor(FName(*Name), ADriveMap::NameOf(Place->GetWorld()))) continue; // Bring gets it when somebody wants to hear it
+			&& !(bRace && (Name == TEXT("music_title") || Name == TEXT("car_hit") || Name == TEXT("car_wrecked") || FMapMusic::AllSurroundings().Contains(FName(*Name)) || Name == TEXT("ui_hop") || Name == TEXT("ui_click") || Name == TEXT("ui_pause") || Name == TEXT("ui_resume") || URaceSound::Borrows(PlaceName(), FName(*Name)))))) continue;
+		if (!FMapMusic::IsFor(FName(*Name), PlaceName())) continue; // Bring gets it when somebody wants to hear it
 		FSound S;
 		const int32 N = FCString::Atoi(*Cell(CVersions));
 		for (int32 v = 1; v <= FMath::Max(N, 1); ++v)
@@ -315,7 +325,7 @@ bool USoundBoard::Bring(FName Name)
 
 void USoundBoard::Surroundings(float Level, float Dt)
 {
-	FName Here = FMapMusic::Surroundings(ADriveMap::NameOf(Place->GetWorld()));
+	FName Here = FMapMusic::Surroundings(PlaceName());
 	if (!Bring(Here)) { Here = "beach_loop"; Bring(Here); } // not imported yet
 	for (const FName& N : FMapMusic::AllSurroundings()) if (N == Here || Loops.Contains(N)) Loop(N, N == Here ? Level * FMapMusic::Volume : 0.f, Dt, 1.f);
 }
