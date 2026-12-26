@@ -54,6 +54,8 @@ bool ATrapTest::Prepare()
 	FParse::Value(FCommandLine::Get(), TEXT("TrapSeconds="), TrapTrySeconds);
 	TrapTrySeconds = FMath::Clamp(TrapTrySeconds, 1.f, 30.f);
 	bTrapGasOnly = FParse::Param(FCommandLine::Get(), TEXT("TrapGasOnly"));
+	// -PutBackAhead=0 is the put-back as it was before it looked for open ground, to compare the two.
+	FParse::Value(FCommandLine::Get(), TEXT("PutBackAhead="), PutBack::Ahead);
 	if (bPhotos)
 	{
 		Cars.Add(Player);

@@ -1750,6 +1750,90 @@ namespace
 		}
 	}
 
+	// ================================================================ The first put-back looks for open ground
+	/**
+	 * A car that drives at a wall and is put back for being stuck used to land on its last good spot, 2 to 6 m before the wall and facing it, and drove straight
+	 * back in. The trap test of 26 December found 16 places where only the second put-back helped, most at a rail or between rocks. Now the first one takes
+	 * the nearest spot that has open ground ahead. The wall here is a town house on the coast, which stands in every copy of the map.
+	 */
+	static void TestFirstPutBackHasOpenGround()
+	{
+		if (!FStage::LoadMap(MapsFolder, "Coast")) { Failures.push_back("Open ground: can't load the Coast"); return; }
+		const std::string Dir = "/tmp/wb-mech-" + std::to_string(getpid()) + "-open";
+		FHarnessFiles::Saved = Dir + "/saved/";
+		UWorld* W = FStage::Open(FString::Printf(TEXT("-RoundTest=idle -Waves=Normal -Difficulty=Medium -Seed=7 -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str())), 7);
+		ARoundGame* Round = FindRound(W); ABuggyPawn* Car = Round ? Round->Car() : nullptr;
+		ExpectText(Car != nullptr, TEXT("Open ground: no round or no car"));
+		if (!Car) return;
+		Round->bEndlessHealth = true;
+		ExpectText(PutBack::Ahead > 0.f, TEXT("Open ground: the F1 line for it no longer starts above zero"));
+		constexpr float Dt = 1.f / 120.f;
+		const PutBack::FBody Body{ Car->Model().Hull, Car->Model().HullHeight };
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(OpenGroundTest), true, Car);
+		// A side of a town house with a free run of 20 m up to its wall: open for 12 m from the start, and not for 22.
+		FVector Begin = FVector::ZeroVector, Way = FVector::ZeroVector; FString Kind;
+		for (TActorIterator<AStaticMeshActor> It(W); It && Way.IsZero(); ++It)
+		{
+			const UStaticMeshComponent* C = It->GetStaticMeshComponent(); const FString Name = C && C->GetStaticMesh() ? C->GetStaticMesh()->GetName() : FString();
+			if (!Name.StartsWith(TEXT("Town_house_"))) continue;
+			const FBox House = C->Bounds.GetBox(); const FVector Mid = House.GetCenter();
+			for (const FVector& Dir : { FVector(1, 0, 0), FVector(-1, 0, 0), FVector(0, 1, 0), FVector(0, -1, 0) })
+			{
+				const double Half = FMath::Abs(Dir.X) > 0.5 ? House.GetExtent().X : House.GetExtent().Y;
+				FVector From = Mid - Dir * (Half + 2000.), Ground, Up;
+				if (!PutBack::Floor(*W, FVector(From.X, From.Y, House.Min.Z + 400.), 1500.f, 200.f, Q, Ground, Up) || Up.Z < .95) continue;
+				From = Ground + FVector(0, 0, Body.High);
+				if (PutBack::Open(*W, From, Dir, 12.f, Body, Q) && !PutBack::Open(*W, From, Dir, 22.f, Body, Q)) { Begin = From; Way = Dir; Kind = Name; break; }
+			}
+		}
+		ExpectText(!Way.IsZero(), TEXT("Open ground: no town house on the Coast has a free run of 20 m up to one of its walls, so this test shows nothing"));
+		if (Way.IsZero()) return;
+		const float FurtherWas = PutBack::Further, AheadWas = PutBack::Ahead;
+		PutBack::Further = 0.f; // each visit counts as the first at this place
+		int32 OwnTroubles = 0;
+		// Drives at the wall at a little over 3 m/s, which leaves a good spot every metre and a half, and is put back as soon as the wall has stopped it.
+		const auto Visit = [&](FVector& Stuck, FVector& Landed, FVector& Faces)
+		{
+			Round->Crowd()->Clear();
+			for (int32 i = 0; i < int32(5.5f / Dt) && !FStage::bQuit; ++i) { Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); W->Step(Dt); } // put back twice within 5 seconds is a rule of its own
+			Car->PlaceAt(Begin, Way, 3.4f);
+			const int32 Before = Car->Recoveries;
+			bool bMoved = false, bStopped = false;
+			for (int32 i = 0; i < int32(14.f / Dt) && !bStopped && !FStage::bQuit; ++i)
+			{
+				const float Speed = Car->GetState().Velocity.Size();
+				FBuggyInput Gas; Gas.Throttle = Speed < 350.f ? 0.6f : 0.f;
+				Car->bAutoDrive = true; Car->AutoInput = Gas; W->Step(Dt);
+				bMoved |= FVector::Dist2D(Car->GetActorLocation(), Begin) > 1200.;
+				bStopped = bMoved && Speed < 60.f;
+			}
+			OwnTroubles += Car->Recoveries - Before;
+			Stuck = Car->GetActorLocation();
+			Car->Recover(TEXT("stuck"));
+			Landed = Car->GetActorLocation(); Faces = Car->GetActorForwardVector();
+			return bStopped;
+		};
+		FVector Stuck, Landed, Faces;
+		// With the line at zero it is as it was: the car lands a few metres before the wall and faces it. That shows that this test would notice.
+		PutBack::Ahead = 0.f;
+		const bool bWall = Visit(Stuck, Landed, Faces);
+		const float Short = FVector::Dist2D(Stuck, Landed) / 100.;
+		ExpectText(bWall, FString::Printf(TEXT("Open ground: the car never came to stand at the wall of %s, so this test shows nothing"), *Kind));
+		ExpectText(Short > 1.5f && Short < 7.f && !PutBack::Open(*W, Landed, Faces, AheadWas, Body, Q),
+			FString::Printf(TEXT("Open ground: with 0 m on the F1 line the car should land on the good spot from a moment ago with the wall of %s before it, and it landed %.1f m away, open ground ahead: %s"), *Kind, Short, PutBack::Open(*W, Landed, Faces, AheadWas, Body, Q) ? TEXT("yes") : TEXT("no")));
+		PutBack::Ahead = AheadWas;
+		FVector Again;
+		const bool bWallAgain = Visit(Again, Landed, Faces);
+		const float Long = FVector::Dist2D(Again, Landed) / 100.;
+		std::fprintf(stderr, "Open ground: at the wall of %s the car lands %.1f m back as it was, and %.1f m back with %.0f m of open ground ahead\n", TCHAR_TO_UTF8(*Kind), Short, Long, AheadWas);
+		ExpectText(bWallAgain && FVector::Dist2D(Again, Stuck) < 300., FString::Printf(TEXT("Open ground: the same drive ended %.1f m from where it ended before"), FVector::Dist2D(Again, Stuck) / 100.));
+		ExpectText(PutBack::Open(*W, Landed, Faces, AheadWas, Body, Q), FString::Printf(TEXT("Open ground: the car landed %.1f m from the wall of %s and still has no %.0f m of open ground before it"), Long, *Kind, AheadWas));
+		ExpectText(Long > Short && Long < Short + AheadWas + 3.f, FString::Printf(TEXT("Open ground: the car should land only as much farther back as it needs, and it landed %.1f m back against %.1f m before"), Long, Short));
+		ExpectText(FVector::DotProduct(Faces.GetSafeNormal2D(), Way) > .9, TEXT("Open ground: the car no longer faces the way it drove"));
+		ExpectText(OwnTroubles == 0, FString::Printf(TEXT("Open ground: the game itself put the car back %d times on the way to the wall, so the visits don't show what they should"), OwnTroubles));
+		PutBack::Further = FurtherWas;
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -1827,6 +1911,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "every_map_stops_the_right_way", TestEveryMapStopsTheRightWay },
 		{ "tank_walls_hold_cars", TestTankWallsHoldCars },
 		{ "stuck_again_lands_farther_away", TestStuckAgainLandsFartherAway },
+		{ "first_put_back_has_open_ground", TestFirstPutBackHasOpenGround },
 		{ "every_invisible_wall_stands", TestEveryInvisibleWallStands },
 		{ "RaceGarageAndDrivers", TestRaceGarageAndDrivers },
 		{ "RaceControls", TestRaceControls },

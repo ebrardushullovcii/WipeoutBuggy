@@ -657,7 +657,8 @@ void ABuggyPawn::Recover(const TCHAR* Why)
 	if (Away > 0.) Safe.RemoveAll([&](const FSafeSpot& S) { return FVector::Dist(S.Where, GetActorLocation()) < Away; });
 	if (Safe.Num() && !bAgain)
 	{
-		const FSafeSpot Spot = Safe.Pop();
+		FSafeSpot Spot = Safe.Pop();
+		if (bCaught && PutBack::Ahead > 0.f) OpenGround(Spot);
 		PlaceAt(Spot.Where, Spot.Heading, 5.f);
 	}
 	else if (Map)
@@ -676,6 +677,35 @@ void ABuggyPawn::Recover(const TCHAR* Why)
 		Safe.Reset();
 		PlaceAt(Best->GetLocation(), Best->GetRotation().GetForwardVector());
 	}
+}
+
+void ABuggyPawn::OpenGround(FSafeSpot& Spot)
+{
+	// The last good spot is a few metres before whatever caught the car, and the car faces it and drives back in. So when something stands before that spot,
+	// the car gets a place with open ground ahead: the nearest one on the way it came, or else one of the older good spots. If there is none, the last good spot
+	// has to do, and the next time here the car lands farther away as before.
+	const UWorld& World = *GetWorld();
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(BuggyOpenGround), true, this);
+	Q.AddIgnoredActors(RacersNearby);
+	const PutBack::FBody Bumps{ Shape->Hull, Shape->HullHeight };
+	if (PutBack::Open(World, Spot.Where, Spot.Heading, PutBack::Ahead, Bumps, Q)) return;
+
+	const auto Good = [this](const FVector& P)
+	{
+		if (P.Z - Shape->HullHeight < AMovingWater::DryZ || ShutIn::At(GetWorld(), P)) return false;
+		return !Map || (P.X > Map->PlayMin.X && P.Y > Map->PlayMin.Y && P.X < Map->PlayMax.X && P.Y < Map->PlayMax.Y && P.Z - Shape->HullHeight > Sim.WaterLevel);
+	};
+	// First the way the car came, in a straight line back from that spot: it is the nearest, and the car came along it. Where that way ends at a ledge or a wall,
+	// an older good spot. The spots a car makes while it wriggles at the place where it is stuck lie all round it, so they come second.
+	FVector Back;
+	if (PutBack::Behind(World, Spot.Where, Spot.Heading, PutBack::Ahead, PutBack::Back, Bumps, Q, Good, Back)) { Spot.Where = Back; return; }
+	for (int32 i = Safe.Num() - 1; i >= 0; --i)
+		if (PutBack::Open(World, Safe[i].Where, Safe[i].Heading, PutBack::Ahead, Bumps, Q))
+		{
+			Spot = Safe[i];
+			Safe.SetNum(i);
+			return;
+		}
 }
 
 void ABuggyPawn::WatchForTrouble(float Dt)
