@@ -2,12 +2,15 @@
 #include "BuggyPawn.h"
 #include "Containers/Ticker.h"
 #include "Crowd.h"
+#include "Dom/JsonObject.h"
+#include "Dom/JsonValue.h"
 #include "Engine/Texture2D.h"
 #include "GameData.h"
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
 #include "MenuScreens.h"
 #include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "Profile.h"
 #include "RaceDirector.h"
@@ -16,6 +19,7 @@
 #include "RaceTrack.h"
 #include "RoundController.h"
 #include "RoundGame.h"
+#include "SafeFile.h"
 
 namespace
 {
@@ -29,14 +33,38 @@ namespace
 		FName Map = "Coast";
 		EStop Stop = EStop::MapComes;
 		float Wait = 6.f, Been = 0.f, Farthest = 0.f;
-		int32 Most = 0, Wrong = 0, Maps = 0, Races = 0;
+		int32 Most = 0, Wrong = 0, Maps = 0, Races = 0, MapsInAll = 0;
+		/** The last map has run. Without it the tour stopped on the way. */
+		bool bEnd = false;
+		/** Where it is, or where it stopped: in the race to Map, or in Map itself. */
+		bool bInRace = false;
+		/** From -TourResult=. Shipping has no log, so this file is all it leaves. */
+		FString File;
+		TArray<FString> MapsRan, RacesRan, Failed;
 
+		/** After every step, so a crash leaves how far it got. */
+		void Write(bool bFinished)
+		{
+			if (File.IsEmpty()) return;
+			const auto List = [](const TArray<FString>& From) { TArray<TSharedPtr<FJsonValue>> Out; for (const FString& S : From) Out.Add(MakeShared<FJsonValueString>(S)); return Out; };
+			const TSharedRef<FJsonObject> O = MakeShared<FJsonObject>();
+			O->SetBoolField(TEXT("finished"), bFinished);
+			O->SetStringField(TEXT("last"), (bInRace ? TEXT("race to ") : TEXT("map ")) + Map.ToString());
+			O->SetNumberField(TEXT("maps_in_all"), MapsInAll);
+			O->SetNumberField(TEXT("races_in_all"), MapsInAll - 1);
+			O->SetArrayField(TEXT("maps"), List(MapsRan));
+			O->SetArrayField(TEXT("races"), List(RacesRan));
+			O->SetArrayField(TEXT("failed"), List(Failed));
+			if (FFileHelper::SaveStringToFile(FSafeFile::MakeText(O), *File, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM)) return;
+			++Wrong; // the exit status still tells
+			File.Reset();
+		}
 		void Say(bool bOk, const FString& What)
 		{
-			if (!bOk) ++Wrong;
+			if (!bOk) { ++Wrong; Failed.Add(Map.ToString() + TEXT(": ") + What); }
 			UE_LOG(LogTemp, Display, TEXT("MapTour: %s %s: %s"), bOk ? TEXT("ok   ") : TEXT("WRONG"), *Map.ToString(), *What);
 		}
-		void Go(EStop To, float Seconds) { Stop = To; Wait = Seconds; Been = 0.f; Farthest = 0.f; Most = 0; }
+		void Go(EStop To, float Seconds) { Stop = To; if (To != EStop::Over) bInRace = To == EStop::RaceComes || To == EStop::RaceRuns; Write(false); Wait = Seconds; Been = 0.f; Farthest = 0.f; Most = 0; }
 
 		bool Step(float Dt)
 		{
@@ -69,8 +97,9 @@ namespace
 				Most = FMath::Max(Most, Round->Crowd()->Alive());
 				if (Been < 20.f) break;
 				Say(Most > 0, FString::Printf(TEXT("the first wave runs, %d surfers at once"), Most));
+				if (Most > 0) MapsRan.Add(Map.ToString());
 				Me.WinMap(Map, "Medium");
-				if (Ahead.IsEmpty()) { Go(EStop::Over, 0.f); break; }
+				if (Ahead.IsEmpty()) { bEnd = true; Go(EStop::Over, 0.f); break; }
 				Say(!Me.Owns("Map", Ahead[0]) && Me.IsRaceOpen(Ahead[0]), FString::Printf(TEXT("winning it opens the race to %s, but not the map yet"), *Ahead[0].ToString()));
 				Say(Ahead.Num() < 2 || !Me.IsRaceOpen(Ahead[1]), TEXT("the race after that stays closed"));
 				if (!FMenuHooks::Races(Ahead[0])) { Say(false, FString::Printf(TEXT("the menus don't know the race to %s"), *Ahead[0].ToString())); Go(EStop::Over, 0.f); break; }
@@ -88,14 +117,16 @@ namespace
 				for (const FRacer& X : Race->GetRacers()) if (!X.bPlayer) Farthest = FMath::Max(Farthest, X.Spot.S);
 				if (Been < 25.f) break;
 				Say(Farthest > 100.f, FString::Printf(TEXT("the rivals drive, the first one is at %.0f m of %.0f"), Farthest, Race->GetTrack()->Length));
+				if (Farthest > 100.f) RacesRan.Add(Race->Course().Title);
 				Me.Unlock("Map", Map); // what winning does, see ARaceTest::Trip
 				if (!ADriveMap::Exists(Map)) { Say(false, TEXT("there is no such level")); Go(EStop::Over, 0.f); break; }
 				Go(EStop::MapComes, 8.f);
 				ADriveMap::Travel(W, Map, true);
 				break;
 			default:
-				UE_LOG(LogTemp, Display, TEXT("MapTour: finished, %d maps and %d races, %d things wrong"), Maps, Races, Wrong);
-				FPlatformMisc::RequestExit(false);
+				UE_LOG(LogTemp, Display, TEXT("MapTour: %s, %d maps and %d races, %d things wrong"), bEnd ? TEXT("finished") : TEXT("stopped on the way"), Maps, Races, Wrong);
+				Write(bEnd);
+				FPlatformMisc::RequestExitWithStatus(false, bEnd && !Wrong ? 0 : 1);
 				return false;
 			}
 			return true;
@@ -112,6 +143,9 @@ void FMapTour::Start(UWorld* World)
 	T->Game = World->GetGameInstance();
 	const auto Next = [](FName After) { for (const FDataRow& R : FGameData::Get().Table("unlocks").Rows) if (R.Name("Kind") == "Race" && R.Name("OpensWith") == After) return R.Name("Unlocks"); return FName(); };
 	for (FName To = Next(T->Map); !To.IsNone() && !T->Ahead.Contains(To); To = Next(To)) T->Ahead.Add(To);
+	T->MapsInAll = T->Ahead.Num() + 1;
+	FParse::Value(FCommandLine::Get(), TEXT("TourResult="), T->File);
+	T->Write(false);
 	// Outside of any level, because it goes through all of them.
 	FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([T](float Dt) { return T->Step(FMath::Min(Dt, .1f)); }));
 }

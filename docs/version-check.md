@@ -36,8 +36,9 @@ Look 1 and the shared shadow settings use game code. A render-thread-safe variab
 |---|---|
 | `Version.ps1` | Development log for paint warnings, ensures and new errors. Both builds write drive, round and weapon results. Shipping also writes crash text, a startup line and speed summary when given `-abslog`. |
 | `Test-Menus.ps1` | A fresh menu result file and exit status. Development also reports individual stops in its log. |
+| `Test-Tour.ps1` | A fresh result file from `-TourResult=` and the exit status, in Shipping too with `-Exe`. The file is JSON: `maps` and `races` that ran, `maps_in_all` and `races_in_all`, what `failed`, and `finished`. The game writes it after every step, so after a crash `finished` is false and `last` says where it was. |
 | `speed_check.py`, `compare_looks.py` | Speed JSON and the speed summary. Use Development for extra engine diagnostics, console echoes and profiling. |
-| `new_pc.py`, `xray.py`, `Test-Pointer.ps1`, `Test-Tour.ps1` | Shader and CSV evidence, live pointer coordinates and tour messages need Development or the editor. `new_pc.py` finds `PackagedDev` automatically. Supply that executable to tools that take `-Exe`. |
+| `new_pc.py`, `xray.py`, `Test-Pointer.ps1` | Shader and CSV evidence and live pointer coordinates need Development or the editor. `new_pc.py` finds `PackagedDev` automatically. Supply that executable to tools that take `-Exe`. |
 | F1 lists | The held settings and memory lists also write `Saved/Logs/SharedSettings.txt` and `Saved/Logs/Memory.txt` on demand. |
 | Player reports | F3 and play logs use the [game's own files](play-log.md). Shipping never puts a leftover Development log into an F3 zip. |
 
