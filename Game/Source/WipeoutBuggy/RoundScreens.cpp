@@ -1238,13 +1238,13 @@ void SRoundScreens::Banner(const FPainter& P) const
 		const FString Theme = bOpens ? RoadOpens(Round->Map().Roads[New - 1].DisplayName) : Info->Theme;
 		const float Room = 560.f - 96.f - CW - 52.f - (bOpens ? 60.f : 0.f), Px = FMath::Min(26.f, 26.f * Room / FMath::Max(Measure(Theme, Font(EFont::Sign, 26)).X, 1.f));
 		int32 Cut = INDEX_NONE;
-		if (!bOpens && More == 0.f && Px < WaveLineTwo) for (int32 i = 1; i < Theme.Len() - 1; ++i) if (Theme[i] == TEXT(' ') && (Cut == INDEX_NONE || FMath::Abs(i * 2 - Theme.Len()) < FMath::Abs(Cut * 2 - Theme.Len()))) Cut = i;
+		if (!bOpens && Px < WaveLineTwo) for (int32 i = 1; i < Theme.Len() - 1; ++i) if (Theme[i] == TEXT(' ') && (Cut == INDEX_NONE || FMath::Abs(i * 2 - Theme.Len()) < FMath::Abs(Cut * 2 - Theme.Len()))) Cut = i;
 		if (Cut != INDEX_NONE)
 		{
 			const FString Top = Theme.Left(Cut), Low = Theme.Mid(Cut + 1);
 			const float Px2 = FMath::Min(22.f, 22.f * Room / FMath::Max3(Measure(Top, Font(EFont::Sign, 22)).X, Measure(Low, Font(EFont::Sign, 22)).X, 1.f));
-			Q.Text(Top, At + FVector2f(96.f + CW + 26.f, 90.f - Px2 * 1.05f), EFont::Sign, Px2);
-			Q.Text(Low, At + FVector2f(96.f + CW + 26.f, 90.f + Px2 * .05f), EFont::Sign, Px2);
+			Q.Text(Top, At + FVector2f(96.f + CW + 26.f, 90.f + More * 1.05f - Px2 * 1.05f), EFont::Sign, Px2);
+			Q.Text(Low, At + FVector2f(96.f + CW + 26.f, 90.f + More * 1.05f + Px2 * .05f), EFont::Sign, Px2);
 		}
 		else RoadLine(Q, At + FVector2f(96.f + CW + 26.f + (Measure(Theme, Font(EFont::Sign, Px)).X + (bOpens ? 60.f : 0.f)) * .5f, 90.f + More * 1.05f - Px * .5f), Px, 40);
 		const float KW = Q.Key(KeyStart, At + FVector2f(26, 154 + More));
