@@ -27,7 +27,7 @@ export WB_GAME=$(cygpath -u "$game")
 VERSION=$(grep -m1 '^version=' "$SIGNAL" | cut -d= -f2- | tr -d '\r'); [ -n "$VERSION" ] || VERSION=$(grep -m1 '"version"' "$WB_GAME/../version.json" 2>/dev/null | sed 's/.*: *"\(.*\)".*/\1/')
 if [ -n "${WB_CHAIN_COPY:-}" ]; then
   rm -rf "${WB_CHAIN_COPY:?}/Windows"; mkdir -p "$WB_CHAIN_COPY"
-  robocopy "$(cygpath -w "$WB_GAME")" "$(cygpath -w "$WB_CHAIN_COPY/Windows")" //E //NP //NDL //NFL //NJH //R:1 //W:1 //MT:8 > "$OUTDIR/chain-copy.txt" 2>&1; code=$?
+  MSYS_NO_PATHCONV=1 robocopy "$(cygpath -w "$WB_GAME")" "$(cygpath -w "$WB_CHAIN_COPY/Windows")" /E /NP /NDL /NFL /NJH /R:1 /W:1 /MT:8 > "$OUTDIR/chain-copy.txt" 2>&1; code=$?
   cp "$WB_GAME/../version.json" "$WB_CHAIN_COPY/" 2>/dev/null
   note "copied the build to test with, robocopy said $code (under 8 is good), $(du -sh "$WB_CHAIN_COPY/Windows" 2>/dev/null | cut -f1)"
   [ $code -lt 8 ] && export WB_GAME=$WB_CHAIN_COPY/Windows || note "THE COPY FAILED, testing the build where it lies"
@@ -66,7 +66,12 @@ for job in "$@"; do
   done
   wait $pid 2>/dev/null
   if [ -n "$cut" ]; then lines+=("$name: STOPPED, the slot was over. $(grep -c 'waiting' "$OUTDIR/chain-$name.txt" 2>/dev/null) lines of waiting in the PC's line")
-  else lines+=("$name: $(tail -1 "$OUTDIR/chain-$name.txt" | tr -d '\r' | cut -c1-220)"); fi
+  else
+    last=$(tail -1 "$OUTDIR/chain-$name.txt" | tr -d '\r' | cut -c1-220)
+    # A script that ends without its last line was stopped from outside or broke.
+    case $last in PASSED:*|FAILED:*) ;; *) last="FAILED: ended without a result. Its last line: $last";; esac
+    lines+=("$name: $last")
+  fi
   note "${lines[-1]}"
 done
 stop_games

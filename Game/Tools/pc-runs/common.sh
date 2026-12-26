@@ -18,12 +18,21 @@ PY=$(command -v python || command -v python3)
 win() { cygpath -m "$1"; }
 say() { echo "$*" | tee -a "$OUT/result.txt"; }
 # The last line of result.txt is the answer.
-finish() { if [ "$1" = 0 ]; then say "PASSED: $2"; else say "FAILED: $2"; fi; exit "$1"; }
+finish() { [ -n "${WATCH_PID:-}" ] && kill "$WATCH_PID" 2>/dev/null; if [ "$1" = 0 ]; then say "PASSED: $2"; else say "FAILED: $2"; fi; exit "$1"; }
 
-# begin <name>: a fresh folder for this run's results.
+# begin <name> <minutes>: a fresh folder for this run's results, and a hard limit. It counts from here, so not the wait in the PC's line.
+# When the minutes are over, the game and the script are stopped whatever they were doing, so the line can never stand still behind one of these.
 begin() {
   NAME=$1; OUT=$WB_OUT/$NAME; rm -rf "${OUT:?}"; mkdir -p "$OUT"; SAVED=$OUT/user/Saved
-  echo "$NAME, $(date '+%d %B %H:%M:%S'), scripts at $(git -C "$REPO" log --oneline -1 2>/dev/null | cut -c1-9)" > "$OUT/result.txt"
+  echo "$NAME, $(date '+%d %B %H:%M:%S'), scripts at $(git -C "$REPO" log --oneline -1 2>/dev/null | cut -c1-9), at most ${2:?begin needs a limit in minutes} minutes" > "$OUT/result.txt"
+  local me=$$ limit=$2 secs=${WB_LIMIT_SECONDS:-$(($2 * 60))}
+  ( t=0; while [ $t -lt $secs ]; do sleep 5; t=$((t + 5)); done
+    # The script first, so it can't go on to its next step when its game disappears. Then the game.
+    kill -9 $me 2>/dev/null
+    w=$(cat "$OUT/game.pid" 2>/dev/null); win_kill "$w"
+    [ -n "$w" ] && [ "$w" != 0 ] && powershell -NoProfile -Command "Stop-Process -Id $w -Force -ErrorAction SilentlyContinue" > /dev/null 2>&1
+    echo "FAILED: stopped after $limit minutes, its limit. What it had until then is above" | tee -a "$OUT/result.txt" ) &
+  WATCH_PID=$!
 }
 
 # The whole script runs as one job in the PC's line, so it starts nothing while the owner plays and waits its turn. $1 kind, $2 MB, then the script and its arguments.
@@ -58,13 +67,27 @@ start_game() {
   "$exe" -unattended -nosplash -nosound -RenderOffscreen -windowed -ResX=${RES_X:-1920} -ResY=${RES_Y:-1080} "-UserDir=$(win "${USER_DIR:-$OUT/user}")/" "$@" "-abslog=$(win "$log")" > /dev/null 2>&1 &
   GAME_PID=$!; popd > /dev/null
   STARTED="${STARTED:-0},$(cat /proc/$GAME_PID/winpid 2>/dev/null || echo 0)"
+  cat /proc/$GAME_PID/winpid > "$OUT/game.pid" 2>/dev/null
 }
 # wait_for <file> <words> <seconds>: until a line with the words is in the file, the game has closed, or the time is up. 0 when the words came.
 wait_for() {
   local t=0; while [ $t -lt "$3" ]; do grep -q "$2" "$1" 2>/dev/null && return 0; kill -0 "$GAME_PID" 2>/dev/null || { grep -q "$2" "$1" 2>/dev/null; return $?; }; sleep 2; t=$((t + 2)); done; return 1
 }
-# Only what this script started, with everything it started itself.
-stop_game() { [ -n "${GAME_PID:-}" ] && kill -0 "$GAME_PID" 2>/dev/null && taskkill //T //F //PID "$(cat /proc/$GAME_PID/winpid)" > /dev/null 2>&1; wait "$GAME_PID" 2>/dev/null; GAME_PID=; return 0; }
+# Stops what this script started, with everything that started itself, and makes sure it is gone before it waits for it.
+# Windows' own programs get their options with one slash and MSYS_NO_PATHCONV=1, or Git Bash turns the options into paths, or leaves two slashes that the program refuses.
+win_kill() { [ -n "$1" ] && [ "$1" != 0 ] && MSYS_NO_PATHCONV=1 taskkill /T /F /PID "$1" > /dev/null 2>&1; }
+stop_game() {
+  [ -n "${GAME_PID:-}" ] || return 0
+  local w t=0; w=$(cat /proc/$GAME_PID/winpid 2>/dev/null)
+  if kill -0 "$GAME_PID" 2>/dev/null; then
+    win_kill "$w"
+    while kill -0 "$GAME_PID" 2>/dev/null && [ $t -lt 15 ]; do sleep 1; t=$((t + 1)); done
+    # The second way, should the first not have worked.
+    if kill -0 "$GAME_PID" 2>/dev/null; then kill -9 "$GAME_PID" 2>/dev/null; t=0; while kill -0 "$GAME_PID" 2>/dev/null && [ $t -lt 15 ]; do sleep 1; t=$((t + 1)); done; fi
+    if kill -0 "$GAME_PID" 2>/dev/null; then say "THE GAME COULDN'T BE STOPPED (Windows process $w). Nothing waits for it"; GAME_PID=; return 1; fi
+  fi
+  wait "$GAME_PID" 2>/dev/null; GAME_PID=; echo 0 > "$OUT/game.pid"; return 0
+}
 # wait_end <seconds>: until the game closed by itself. Stops it when the time is up, and says so with 1.
 # What the game ended with is in GAME_CODE. A test of the menus ends with 0 when every stop was good.
 wait_end() { local t=0; GAME_CODE=; while kill -0 "$GAME_PID" 2>/dev/null; do [ $t -ge "$1" ] && { stop_game; return 1; }; sleep 2; t=$((t + 2)); done; wait "$GAME_PID" 2>/dev/null; GAME_CODE=$?; return 0; }

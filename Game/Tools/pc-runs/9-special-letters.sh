@@ -12,7 +12,7 @@
 . "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 game_exe "$WB_GAME" > /dev/null || { echo "FAILED: no build to test with: set WB_GAME"; exit 1; }
 through_line unreal 3300 "$0" "$@"
-begin special-letters
+begin special-letters 30
 EXE=$(game_exe "$WB_GAME") || finish 1 "no build to test with: set WB_GAME"
 [ "$(others_playing)" = 0 ] || finish 1 "a game is running that this script didn't start. Nothing was started"
 guard_before

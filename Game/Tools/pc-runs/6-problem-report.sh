@@ -21,7 +21,7 @@
 game_exe "$WB_GAME_SHIPPING" > /dev/null || { echo "FAILED: no Shipping build to test with: set WB_GAME_SHIPPING"; exit 1; }
 [ "${WB_SHIPPING_OK:-}" = 1 ] || { echo "FAILED: not started. A Shipping build makes Windows' firewall ask: set WB_SHIPPING_OK=1 once the owner has said what to do with that window"; exit 1; }
 through_line unreal 3300 "$0" "$@"
-begin problem-report
+begin problem-report 30
 EXE=$(game_exe "$WB_GAME_SHIPPING") || finish 1 "no Shipping build to test with: set WB_GAME_SHIPPING"
 [ "${WB_SHIPPING_OK:-}" = 1 ] || finish 1 "not started: a Shipping build makes Windows' firewall ask. Set WB_SHIPPING_OK=1 once the owner has said what to do with that window"
 [ "$(others_playing)" = 0 ] || finish 1 "a game is running that this script didn't start. Nothing was started"

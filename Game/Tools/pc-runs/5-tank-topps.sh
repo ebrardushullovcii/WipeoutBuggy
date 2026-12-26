@@ -12,7 +12,7 @@
 game_exe "$WB_GAME" > /dev/null || { echo "FAILED: no Development build to test with: set WB_GAME"; exit 1; }
 [ -d "$WB_START_FILES/moments" ] && [ -d "$WB_START_FILES/data" ] || { echo "FAILED: no start files: WB_START_FILES needs a folder with moments and data"; exit 1; }
 through_line unreal 3300 "$0" "$@"
-begin tank-topps
+begin tank-topps 25
 EXE=$(game_exe "$WB_GAME") || finish 1 "no Development build to test with: set WB_GAME"
 [ -d "$WB_START_FILES/moments" ] && [ -d "$WB_START_FILES/data" ] || finish 1 "no start files: WB_START_FILES needs a folder with moments and data"
 [ "$(others_playing)" = 0 ] || finish 1 "a game is running that this script didn't start. Nothing was started"

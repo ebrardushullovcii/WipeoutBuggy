@@ -10,6 +10,7 @@ bash Game/Tools/pc-runs/1-first-start.sh
 
 | Script | What it answers | Needs | About |
 |---|---|---|---|
+| `0-start-stop.sh` | The check before the others: the real game starts without a window, gets to its title, and is really gone seconds after it was stopped | Any build | 1 minute |
 | `1-first-start.sh` | What a first start measures on this PC and which quality it picks. A second start changes nothing. Three pretend computers, a weak one, one in the middle and a strong one, get what the table says | Development build, PR 499 | 6 minutes |
 | `2-weak-pcs.sh` | Frames a second, drawing thread and card for each of the five qualities, for Ultra drawn at 80% and Fast at 75%, and what cheaper shadows would bring Low and Medium. Says plainly when High is slower than Ultra | Development build | 8 minutes |
 | `4-long-pictures.sh` | Abandon Ship, Final Boarding Call and the dam's finale, as they are and with the game stopping for a quarter of a second every second. The race may take 5% longer at most | Development build, PR 500 | 16 minutes |
@@ -21,6 +22,10 @@ bash Game/Tools/pc-runs/1-first-start.sh
 The numbers are the ones in `PC-RUNS.md`. 3 and 7 belong to somebody else, and 8, 10 and 12 need a person, see the end.
 
 `chain.sh` runs several of them one after the other in a slot that somebody else opens: it waits for a file that names the build, starts a script only when its minutes still fit, stops whatever is still running when the slot ends, and always writes a file with one line for each script.
+
+**Every script has a hard limit of its own,** counted from the moment it gets its turn in the line. When it's over, the script and its game are stopped whatever they were doing, and the last line says so. So the line can never stand still behind one of these.
+
+**Windows' own programs get their options with one slash, and `MSYS_NO_PATHCONV=1` in front** (`taskkill /T /F /PID`, `robocopy /E`). With two slashes and that variable set, the program gets the two slashes and refuses them. That once left a game running that the script then waited for, for half an hour.
 
 ## The owner's own files
 

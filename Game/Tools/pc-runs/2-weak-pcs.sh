@@ -13,7 +13,7 @@ game_exe "$WB_GAME" > /dev/null || { echo "FAILED: no Development build to test 
 # The line starts a speed test at normal priority by itself when it sees -SpeedTest=. This script starts the game, so it asks.
 [ -n "$WB_LINE" ] && [ -z "${WB_INSIDE:-}" ] && export PRIO=0
 through_line unreal 4000 "$0" "$@"
-begin weak-pcs
+begin weak-pcs 25
 EXE=$(game_exe "$WB_GAME") || finish 1 "no Development build to test with: set WB_GAME"
 [ "$(others_playing)" = 0 ] || finish 1 "a game is running that this script didn't start. Nothing was started"
 guard_before
