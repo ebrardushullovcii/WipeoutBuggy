@@ -35,6 +35,8 @@ One unit is one metre. The bow points to +X, port is +Y. The ground covers X -40
 - **Flat paint, letters, flags, flower boxes and loose things cast no shadow.**
 - **The F1 page "Ship's deck"** has planks, tiles, ropes, the light and dark sides of the hills, the sharp cake, the depth of all colours, words, wrecks, sunlight and haze.
 
+The Ice Cube, the loungers that slide and what else only this map shows are in [pieces](pieces/ice-cube/README.md).
+
 For the races: `source/ship_kit.py` makes the pieces (flags, letters, loungers, parasols, signs, cabins, wrecks) and knows nothing about this layout. `source/dress_ship.py` and `source/dress_things.py` place them.
 
 ### What to measure on the PC
