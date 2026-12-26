@@ -55,7 +55,7 @@ class MixesFingerprintGuardTest(unittest.TestCase):
         )
         env_keys = (
             "HARNESS_MAPS", "HARNESS_FPS", "HARNESS_FRAMES", "HARNESS_SWITCHES",
-            "HARNESS_CHECKSUM", "MIX_STEPS", "MIX_CROWD", "MIX_MAPS", "MIX_HAS", "MIX_REROLL",
+            "HARNESS_CHECKSUM", "MIX_STEPS", "MIX_CROWD", "MIX_MAPS", "MIX_HAS", "MIX_REROLL", "MIX_PAIRS",
         )
         self._env = {k: os.environ.get(k) for k in env_keys}
         harness.REPO = self.repo
@@ -141,6 +141,7 @@ class MixesFingerprintGuardTest(unittest.TestCase):
             ("HARNESS_SWITCHES", "-OwnWaves"),
             ("HARNESS_CHECKSUM", "1"),
             ("MIX_REROLL", "1"),
+            ("MIX_PAIRS", "1"),
         ):
             os.environ[var] = val
             try:

@@ -240,6 +240,7 @@ namespace
 			for (const auto& X : { std::make_pair(TEXT("place"), &Place), std::make_pair(TEXT("next"), &Next), std::make_pair(TEXT("order"), &Order), std::make_pair(TEXT("cards"), &Cards), std::make_pair(TEXT("hold_at"), &HoldAt), std::make_pair(TEXT("hold_near"), &HoldNear) }) if (P->HasField(X.first)) *X.second = Text(P, X.first);
 			if (P->HasField(TEXT("reroll"))) Reroll(Yes(P, TEXT("reroll")));
 			Lean = int32(Num(P, TEXT("lean"), Lean));
+			if (P->HasField(TEXT("pairs"))) bPairs = Yes(P, TEXT("pairs"));
 			// A change in the middle of a round also carries "second" as its time in the wave, a number. Only a tower's name is the second tower.
 			if (const FString Named = Text(P, TEXT("second")); !Named.IsEmpty() && FGameData::Get().Tower(FName(*Named))) Second = FName(*Named);
 			if (const FJson L = Part(P, TEXT("at_most"))) { AtMost.Reset(); for (const auto& X : L->Values) AtMost.Add(FName(*FString(X.Key)), int32(X.Value->AsNumber())); }
@@ -272,12 +273,28 @@ namespace
 			}
 			return !bAny;
 		}
+		/** Builds for a merge on purpose: the second tower right beside one it can merge with, and both are finished before anything else. */
+		bool bPairs = false;
+		/** The two of the pair this player is after: towers that can merge once both are finished, on squares that belong together. The highest ones first. */
+		TPair<const ATowerActor*, const ATowerActor*> Couple() const
+		{
+			TPair<const ATowerActor*, const ATowerActor*> Best(nullptr, nullptr); int32 Top = -1;
+			if (bPairs && !MergedIn) for (const ATowerActor* A : Game->AllTowers()) for (const ATowerActor* B : Game->AllTowers())
+				if (A->Index < B->Index && CanPair(A->Info->Name, *A->Site, *B) && Levels(*A) + Levels(*B) > Top) { Top = Levels(*A) + Levels(*B); Best = { A, B }; }
+			return Best;
+		}
+		static bool CanPair(FName Kind, const FTowerSite& S, const ATowerActor& With)
+		{
+			const TOptional<FMergeInfo> M = MergedTowers::IsMerged(With) ? TOptional<FMergeInfo>() : MergedTowers::Of(Kind, With.Info->Name);
+			return M && M->bReady && S.Group && S.Group == With.Site->Group && FVector::Dist2D(S.Where, With.Site->Where) <= 2236.;
+		}
 		/** The square this player takes for such a tower. random: any. robot: where it covers the most road, a bit better close to the tank. smart: where most of the coming enemies pass and the least stands so far. */
 		int32 Square(FName Kind)
 		{
 			ARoundTest& T = *Player; const FRoadMap& M = Game->Map(); const bool bSmart = Place == TEXT("smart"), bHolds = Holds(Kind); const FString* Spot = Spots.Find(Kind); const FString At = Spot ? *Spot : bHolds ? HoldAt : FString(), Near = bHolds ? HoldNear : FString();
 			TArray<int32> Free; for (int32 i = 0; i < Game->Roads.OwnSites; ++i) if (!Game->TowerAt(i) && Game->Fits(i, Kind)) Free.Add(i); if (Free.IsEmpty()) return INDEX_NONE;
 			if (Place == TEXT("random")) return Free[T.Dice.RandRange(0, Free.Num() - 1)];
+			if (bPairs && !Couple().Key) { TArray<int32> Beside = Free.FilterByPredicate([&](int32 i) { return Game->AllTowers().ContainsByPredicate([&](const ATowerActor* X) { return CanPair(Kind, Game->Map().Sites[i], *X); }); }); if (Beside.Num()) Free = MoveTemp(Beside); }
 			if (!bSmart && At.IsEmpty() && Near.IsEmpty()) return T.PickSite(Kind);
 			const float Range = FMath::Max(FGameData::Get().TowerStats(Kind, 0, 0).FindRef("Range"), 18.f); const int32 Ways = M.Roads.Num(); std::vector<float> Threat(Ways, bSmart ? 0.f : 1.f), Have(Ways, 0.f);
 			for (const ATowerActor* X : Game->AllTowers()) for (int32 r = 0; r < Ways; ++r) Have[r] += (X->Site->Near[r].X < 25.f) * (bSmart ? 1 + 0.5f * Levels(*X) : 1.f);
@@ -316,7 +333,7 @@ namespace
 		{
 			ARoundTest& T = *Player; TArray<FName> Kinds = T.Allowed.Num() ? T.Allowed : Game->TowerKinds(); Kinds.RemoveAll([this](FName K) { return NoRoom.Contains(K); }); if (Kinds.IsEmpty()) return NAME_None; if (Next == TEXT("random")) return Kinds[T.Dice.RandRange(0, Kinds.Num() - 1)];
 			const auto No = [](FName N) { static const FName First[4] = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" }; for (int32 i = 0; i < 4; ++i) if (First[i] == N) return i; return FMath::Clamp(FGameData::Get().TowerOrder.Find(N), 0, 14); };
-			int32 Many[15] = {}; float Earned[15] = {}, Whole = 0; for (const ATowerActor* X : Game->AllTowers()) { ++Many[No(X->Info->Name)]; Earned[No(X->Info->Name)] += X->Earned; Whole += X->Earned; }
+			int32 Many[15] = {}; float Earned[15] = {}, Whole = 0; for (const ATowerActor* X : Game->AllTowers()) { if (MergedTowers::IsMerged(*X)) continue; ++Many[No(X->Info->Name)]; Earned[No(X->Info->Name)] += X->Earned; Whole += X->Earned; }
 			float Fly = 0, All = 0; if (Next == TEXT("fits")) for (int32 w = Game->Wave(); w < FMath::Min(Game->Wave() + 3, Game->Waves.Num()); ++w) for (const FWaveGroup& G : Game->Waves[w].Groups) { const FEnemyInfo& E = FGameData::Get().Enemy(G.Enemy); All += G.Count * E.Health; Fly += E.bFlies ? G.Count * E.Health : 0; }
 			if (!Second.IsNone() && Game->AllTowers().Num() && !NoRoom.Contains(Second) && !Game->AllTowers().ContainsByPredicate([&](const ATowerActor* X) { return X->Info->Name == Second; })) return Second;
 			FName Best; float Top = -1; const int32 N = FMath::Max(Game->AllTowers().Num(), 1);
@@ -329,6 +346,22 @@ namespace
 			}
 			return Best;
 		}
+		/** The first wave with two finished towers that could merge if the round allowed it, and the wave in which this player did it. 0 is never. */
+		int32 PairFrom = 0, MergedIn = 0; FName MergedInto;
+		/** A merge gives more for its XP than two more finished towers, so whoever plans takes it as soon as it's offered. True while they still save for it. */
+		bool SavesForMerge()
+		{
+			for (ATowerActor* X : Game->AllTowers())
+			{
+				FMergeInfo Becomes; ATowerActor* Other = X ? MergedTowers::Partner(*Game, *X, &Becomes) : nullptr; if (!Other || !Becomes.bReady) continue;
+				if (!PairFrom) PairFrom = Game->Wave();
+				if (!MergedTowers::Offered(*Game, *X, Other, Becomes)) continue;
+				if (FClam::Purse(*Game) < MergedTowers::Price(*Game)) return true;
+				if (MergedTowers::Buy(*Game, *X)) { MergedIn = Game->Wave(); MergedInto = Becomes.Name; }
+				return false; // the list of towers has just changed
+			}
+			return false;
+		}
 		/** Buys the next thing of the plan as long as there's XP for it, and saves up otherwise. The robot itself only repairs and takes free upgrades: it saves for something nobody can pay. */
 		void Shop()
 		{
@@ -339,6 +372,7 @@ namespace
 				NextBuy = T.Clock + 14.f - 6.f * T.Skill; if (Game->Phase == ERoundPhase::Ready) NoRoom.Reset();
 				for (int32 k = 0; k < 60; ++k)
 				{
+					if (SavesForMerge()) break;
 					const TArray<TObjectPtr<ATowerActor>>& All = Game->AllTowers();
 					// Every plan is made for 15 waves. With more of them, each one counts less.
 					const float Waves = (Game->Wave() + 1) * FMath::Min(1.f, 15.f / FMath::Max(Game->WaveCount(), 1)); const bool bLean = Waves < Lean; const int32 Goal = FMath::Min(PlanTowers, bLean ? 3 : int32(1 + Waves * PlanPerWave)); int32 Path = 0, Cost = 0; ATowerActor* Up = nullptr;
@@ -347,7 +381,7 @@ namespace
 						if (PlanSite == INDEX_NONE || Game->TowerAt(PlanSite)) { PlanType = Kind(); PlanSite = PlanType.IsNone() ? INDEX_NONE : Square(PlanType); if (PlanSite == INDEX_NONE && !PlanType.IsNone()) { NoRoom.Add(PlanType); continue; } }
 						if (PlanSite != INDEX_NONE) { const FTowerInfo* Planned = FGameData::Get().Tower(PlanType); if (!Planned) { PlanSite = INDEX_NONE; NoRoom.Add(PlanType); continue; } if (FClam::Purse(*Game) < Planned->BuildXp) break; const bool bBuilt = Game->Build(PlanSite, PlanType) != nullptr; PlanSite = INDEX_NONE; if (!bBuilt) NoRoom.Add(PlanType); continue; }
 					}
-					int32 Started = 0; for (const ATowerActor* X : All) Started += Finished(*X) || FMath::Max(X->Tier[0], X->Tier[1]) > 3; float Top = 0;
+					int32 Started = 0; for (const ATowerActor* X : All) Started += Finished(*X) || FMath::Max(X->Tier[0], X->Tier[1]) > 3; float Top = 0; const auto Two = Couple();
 					for (ATowerActor* X : All)
 					{
 						const bool bGoesOn = FMath::Max(X->Tier[0], X->Tier[1]) > 3; if (X->IsKnockedOut() || X->bFree || (!bRandom && T.Waits(*X)) || (!bRandom && !bGoesOn && Levels(*X) >= 4 && Started >= PlanFull)) continue;
@@ -355,7 +389,8 @@ namespace
 						const float Price = X->Price(P), Good = (0.8f + X->Earned / 800.f) * (1.f + 0.5f * X->Tier[P]) / FMath::Sqrt(Price);
 						// half: everybody halfway first, then the best ones on. one: one tower to the end, then the next. good: what the robot of the game thinks is worth the most.
 						const float V = bRandom ? T.Dice.FRand() + (FClam::Purse(*Game) >= Price) : bLean || Order == TEXT("one") ? 100.f * Levels(*X) + X->Earned / 100.f + 1.f : Order == TEXT("good") ? Good : Good * (Levels(*X) < 4 ? 2.f : 1.f);
-						if (V > Top) { Top = V; Up = X; Path = P; Cost = X->Price(P); }
+						const float First = (X == Two.Key || X == Two.Value) && X->Tier[P] >= X->Tier[1 - P] ? 1000.f + V : V;
+						if (First > Top) { Top = First; Up = X; Path = P; Cost = X->Price(P); }
 					}
 					if (!Up || FClam::Purse(*Game) < Cost || !Game->PayUpgrade(*Up, Path)) break;
 				}
@@ -768,6 +803,7 @@ namespace
 				Rows.Reset(); for (const auto& X : Beat) { const FJson O = MakeShared<FJsonObject>(), By = MakeShared<FJsonObject>(); O->SetNumberField(TEXT("wave"), X.first.first); O->SetNumberField(TEXT("road"), X.first.second + 1); for (const auto& Y : X.second) By->SetNumberField(Y.first == -1 ? FString(TEXT("car")) : Y.first == -2 ? FString(TEXT("ram")) : Y.first == -3 ? FString(TEXT("item")) : FString::FromInt(Y.first + 1), Y.second); O->SetObjectField(TEXT("by"), By); Rows.Add(MakeShared<FJsonValueObject>(O)); } All->SetArrayField(TEXT("sides"), Rows);
 				{ const FJson By = MakeShared<FJsonObject>(); for (const auto& X : CarBeat) By->SetNumberField(X.Key.ToString(), X.Value); All->SetObjectField(TEXT("car_beat"), By); }
 				{ FList L; for (const ATowerActor* X : Game->Towers) { const FJson O = MakeShared<FJsonObject>(); O->SetStringField(TEXT("kind"), X->Info->Name.ToString()); O->SetNumberField(TEXT("square"), X->Site->Id); O->SetNumberField(TEXT("earned"), R1(X->Earned)); L.Add(MakeShared<FJsonValueObject>(O)); } All->SetArrayField(TEXT("stands"), L); }
+				All->SetNumberField(TEXT("pair_from"), PairFrom); All->SetNumberField(TEXT("merged_in"), MergedIn); if (MergedIn) All->SetStringField(TEXT("merged_into"), MergedInto.ToString());
 				All->SetNumberField(TEXT("least_car"), R1(LeastCar * 100)); All->SetNumberField(TEXT("xp_left"), Game->Xp); All->SetNumberField(TEXT("extra_waves"), Game->ExtraCleared());
 				if (Game->Items()) { All->SetNumberField(TEXT("items_thrown"), Game->Items()->Thrown); All->SetNumberField(TEXT("item_hits"), Game->News.ItemHits); }
 				// What the game's own log wrote about every wave, and what happened in it.

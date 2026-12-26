@@ -22,6 +22,8 @@ MAPS, LEVELS, HAS = tuple(os.environ.get("MIX_MAPS", "Coast Redwater Dam").split
 STEPS = int(os.environ.get("MIX_STEPS", 2))
 # MIX_REROLL=1 lets everybody roll for new cards once per wave and throw one thing out per round, as a player can. Only the exact rounds know it.
 REROLL = os.environ.get("MIX_REROLL", "0") == "1"
+# MIX_PAIRS=1 lets everybody build for a merged tower on purpose: two that fit side by side, and both finished first. Only the exact rounds know it.
+PAIRS = os.environ.get("MIX_PAIRS", "0") == "1"
 # The simple simulation doesn't know the six newest towers. Only the exact stage can try those.
 UNKNOWN = ("MaxVolume", "UrchinNursery", "HermitCrab", "ShirtCannon", "Signpost", "Bank")
 HOLDS = ("Freezer", "Whirlpool", "Decoy", "LifeguardPost", "Signpost")
@@ -130,6 +132,8 @@ def orders(m, seed):
     p = {"to_crowd": float(os.environ.get("MIX_CROWD", 0)), "weapons": 4, "careless": 0, **{k: m[k] for k in ("skill", "towers", "full", "per_wave", "place", "next", "order", "cards", "hold_at", "hold_near", "wants", "paths")}, "spots": m.get("spots", {}), "at_most": m.get("at_most", {}), "lean": m.get("lean", 0), **({"second": m["second"]} if "second" in m else {}), **{k: s[k] for k in ("fight", "chests", "stars", "keep_away")}}
     if REROLL:
         p["reroll"] = True
+    if PAIRS:
+        p["pairs"] = True
     p["towers"] = min(p["towers"], s.get("towers", 99))
     p["full"] = max(1, min(p["full"], (p["towers"] + 1) // 2 if m["order"] == "half" else p["towers"]))
     # Every round of a mix has its own small tastes, but no strong ones.
@@ -238,7 +242,7 @@ def short(r, prices):
     earned = {}
     for s in r.get("stands", []):
         earned.setdefault(s["kind"], []).append(s["earned"])
-    keep = {k: r.get(k) for k in ("result", "wave", "seconds", "tank", "around", "car_damage", "tower_damage", "least_car", "kills", "xp_earned", "xp_left", "repairs", "chests", "speed", "damage_by", "tower_damage_by", "tank_lost_by", "tank_half_seconds", "car_lost_by", "towers", "carries", "supers", "car_beat", "notes", "took", "bosses", "stands")}
+    keep = {k: r.get(k) for k in ("result", "wave", "seconds", "tank", "around", "car_damage", "tower_damage", "least_car", "kills", "xp_earned", "xp_left", "repairs", "chests", "speed", "damage_by", "tower_damage_by", "tank_lost_by", "tank_half_seconds", "car_lost_by", "towers", "carries", "supers", "car_beat", "notes", "took", "bosses", "stands", "pair_from", "merged_in", "merged_into")}
     return {**keep, "won": r.get("result") == "won", "stood": (r.get("stood") or [[0] * 7])[-1][1:], "by_wave": [x[:3] for x in r.get("stood", [])], "lost": [[round(w["tank_lost"], 1), round(w["car_lost"]), w["kills"], round(w["seconds"]), w["xp_earned"]] for w in r.get("waves", [])], "car_share": round(r["car_damage"] / whole, 3), "held": held, "work": by_wave(r, prices), "earned": {k: [len(v), round(sum(v))] for k, v in earned.items()}}
 
 

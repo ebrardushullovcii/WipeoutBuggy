@@ -454,8 +454,9 @@ void ARoundGame::Tick(float Dt)
 	const bool bPaused = GetWorld()->IsPaused() || bFreezeVisuals;
 	const float SafeDt = FMath::Min(Dt, 0.05f);
 	// A slow frame can take multiple steps. Never carry work into it or across a menu.
-	const bool bPrepare = FCrowdFast::bPrepareSpacing && FCrowdFast::bEnabled && FFightBeat::PerSecond == 60.f
-		&& !bPaused && !bSettling && !bBuilding && !bLooting && !bMenu && Phase == ERoundPhase::Fighting
+	const bool bInFight = !bPaused && !bSettling && !bBuilding && !bLooting && !bMenu && Phase == ERoundPhase::Fighting;
+	Surfers->Workers.BeginFrame(bInFight, SafeDt, FApp::GetDeltaTime());
+	const bool bPrepare = FCrowdFast::bPrepareSpacing && FCrowdFast::bEnabled && FFightBeat::PerSecond == 60.f && bInFight
 		&& SafeDt > 0.f && SafeDt < 1.f / 65.f && FApp::GetDeltaTime() < 1.0 / 65.0
 		&& !FSpeedLab::bNoSurferWalk && !FSpeedLab::bNoSurferThink;
 	if (!bPrepare) Surfers->ForgetStep();

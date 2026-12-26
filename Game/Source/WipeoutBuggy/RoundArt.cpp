@@ -61,6 +61,9 @@ namespace
 	int32 WaitHow = 0;
 	/** Whether the merged towers have been asked for. Without endless mode there are none, and they are heavy. */
 	bool bMerges = false;
+	/** In a normal round one pair can merge at most, so only that one is asked for, as soon as both are finished. */
+	bool bOneMerge = false;
+	double NextMergeLook = 0.0;
 	/** The same for the big cards at the end of a round. */
 	bool bCards = false;
 
@@ -193,6 +196,24 @@ namespace
 		Ask(List, FStreamableManager::DefaultAsyncLoadPriority);
 	}
 
+	void AskOneMerge(const ARoundGame& Round)
+	{
+		const double Now = FPlatformTime::Seconds();
+		if (Now < NextMergeLook) return;
+		NextMergeLook = Now + 0.5;
+		ATowerActor* Other = nullptr;
+		FMergeInfo Becomes;
+		const TObjectPtr<ATowerActor>* One = Round.AllTowers().FindByPredicate([&](const ATowerActor* T) { return T && MergedTowers::Offered(Round, *T, Other, Becomes); });
+		if (!One) return;
+		bOneMerge = true;
+		TArray<FString> Parts;
+		FMergedArt::ArtOf({ Becomes.Name }, Parts);
+		FList List;
+		for (const FString& P : Parts) List.Add(P);
+		List.Add(TEXT("Art/Towers/Bases"), TEXT("TowerBase_") + Round.MapName().ToString() + TEXT("Wide"));
+		Ask(List, FStreamableManager::DefaultAsyncLoadPriority);
+	}
+
 	bool Tick(float)
 	{
 		if (!For.IsValid())
@@ -206,6 +227,7 @@ namespace
 		AskSounds(FPlatformTime::Seconds() + FRoundArt::PoolMs / 1000.0);
 		Feed();
 		if (!bMerges && (For->IsEndless() || FMerged::bAnyRound)) AskMerges(*For);
+		else if (!bMerges && !bOneMerge && MergedTowers::IsLucky(*For)) AskOneMerge(*For);
 		if (!bCards && For->IsOver()) { bCards = true; AskScreens(&IsCard); }
 		WantShaders();
 		if (!AreHere()) return true;
@@ -379,7 +401,7 @@ void FRoundArt::Start(ARoundGame& Round)
 	if (!Ticking.IsValid()) Ticking = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateStatic(&Tick));
 	// Again on the same level: keep what is here until the new list is complete, because most of it is the same.
 	Last.Append(MoveTemp(Mine)); Mine.Reset(); Told = 0; Pools.Reset(); Sooner.Reset(); Later.Reset();
-	bMerges = bCards = false;
+	bMerges = bOneMerge = bCards = false; NextMergeLook = 0.0;
 	For = &Round; Began = FPlatformTime::Seconds(); LastCount = 0;
 	if (RoundWorld.Get() != Round.GetWorld()) { Sign::LetGo(); RoundWorld = Round.GetWorld(); } // those that this round shows too are still held by the last one's list
 	const FString Map = Round.MapName().ToString();
