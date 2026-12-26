@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-1246 effects in 4075 files and 107 music files, made with code in `source`, without samples, libraries or existing melodies. **The exception is the new songs,** `music_…_new_…`: they come from Google's Flow Music, see [New songs](#new-songs).
+1246 effects in 4075 files and 162 music files, made with code in `source`, without samples, libraries or existing melodies. **The exception is the new songs,** `music_…_new_…`: they come from Google's Flow Music, see [New songs](#new-songs).
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -152,21 +152,34 @@ Since 26 December 2026 the music comes from Google's Flow Music where it wins. A
 
 | Song | Plays instead of | Still made with code |
 |---|---|---|
-| `music_battle_new_…` | `music_battle_…` on the coast | Layers 4 and 5 |
-| `music_battle_b_new_…` | `music_battle_b_…` on the coast | Layers 4 and 5 |
+| `music_battle_new_…` | `music_battle_…` on the coast | Layer 4 |
+| `music_battle_b_new_…` | `music_battle_b_…` on the coast | Layer 4 |
+| `music_redwater_new_…` | `music_redwater_…` | Layer 4 |
+| `music_redwater_b_new_…` | `music_redwater_b_…` | Layer 4 |
+| `music_dam_new_…` | `music_dam_…` | Layer 4 |
+| `music_dam_b_new_…` | `music_dam_b_…` | Layer 4 |
 | `music_ship_new_…`, a calypso | `music_ship_…` | Nothing |
 | `music_ship_b_new_…`, a mambo | `music_ship_b_…` | Layer 5 |
+| `music_corn_new_…` | `music_corn_…` | Layers 4 and 5 |
+| `music_corn_b_new_…` | `music_corn_b_…` | Layers 4 and 5 |
+| `music_airport_new_…` | `music_airport_…` | Layers 4 and 5 |
+| `music_airport_b_new_…` | `music_airport_b_…` | Layers 4 and 5 |
+| `music_ski_new_…` | `music_ski_…` | Layers 4 and 5 |
+| `music_ski_b_new_…` | `music_ski_b_…` | Layers 4 and 5 |
+| `music_moon_b_new_…` | `music_moon_b_…` | Layers 4 and 5 |
 | `music_title_new` | `music_title` in the menus and after a race | Nothing |
 
-Other maps that borrow the coast's pieces in F1 still get the earlier ones.
+The moon's first piece, `music_moon_…`, won against the new song and stays.
+
+Maps that borrow another map's pieces in F1 still get the earlier ones.
 
 The new songs were generated, so never say in the game, its credits or its docs that somebody composed or played them. What Google's terms say is in [sound-and-music.md](../../docs/research/sound-and-music.md).
 
-- **To get the files:** they aren't in Git, like the ones above. `coast-new-layers.zip`, `coast-b-new-layers.zip`, `ship-new-layers-2.zip`, `ship-b-new-layers.zip` and `title-new-music.zip` are in the draft release `workshop-files`. In `source`, run `python bring_song.py` with their paths. It checks them against `music/new-songs.sha256` and puts them into `music` under their new names. Without them the earlier piece plays.
-- **To go back:** F1 → Sound, "The coast's music", "The ship's music" and "The menus' music".
+- **To get the files:** they aren't in Git, like the ones above. In the draft release `workshop-files` they are called `<map>-new-layers.zip` and `<map>-b-new-layers.zip`, for the corn field, the airport and the ski valley. The coast, the dam and Redwater have new boss layers, so take their zips that end in `-2`. The ship has `ship-new-layers-2.zip` and `ship-b-new-layers.zip`, the moon only `moon-b-new-layers.zip`, and the menus `title-new-music.zip`. In `source`, run `python bring_song.py` with their paths. It checks them against `music/new-songs.sha256` and puts them into `music` under their new names. Without them the earlier piece plays.
+- **To go back:** F1 → Sound, a line for each map, such as "The coast's music", and "The menus' music".
 - **To add a song:** its files need the names, length, tempo and format of the piece they replace. Run `bring_song.py --add` with the zip, then follow the comment at `Songs` in `MapMusic.cpp`, and add the rows to `music_table.py` and `sounds.csv`.
-- **Leave the levels alone.** Layers 1 and 2 of a song share the same drums, so they only sound right together as they are. All five layers together come to between -16.6 and -17.2 LUFS. The ship's peak highest, at -0.9 dB for the calypso and -0.3 for the mambo.
-- **The notes:** the coast's songs and the mambo are in E minor like the pieces before them. The calypso is in G major with an F natural instead of F sharp in the bass, in 12 of 48 bars, and a B flat in two. Against that, the tuba, the disco ball, the loud speakers and the ice cream truck never play an F sharp. The conga line, the flamingo ballet, the synchronised sharks, the leader's march and the can-can have a few short ones, so now and then one rubs for a moment. `music_build` has F sharps too, but it only plays between waves and while you build.
+- **Leave the levels alone.** Layers 1 and 2 of a song share the same drums, so they only sound right together as they are. All five layers together come to between -16.4 and -17.3 LUFS. The highest peaks are -0.3 dB in the mambo, -0.4 in the coast's first song and -0.9 in the calypso.
+- **The notes:** apart from the calypso, every new song keeps to the notes of the piece it replaces. The calypso is in G major with an F natural instead of F sharp in the bass, in 12 of 48 bars, and a B flat in two. Against that, the tuba, the disco ball, the loud speakers and the ice cream truck never play an F sharp. The conga line, the flamingo ballet, the synchronised sharks, the leader's march and the can-can have a few short ones, so now and then one rubs for a moment. `music_build` has F sharps too, but it only plays between waves and while you build.
 
 ## Engines
 
@@ -2047,16 +2060,71 @@ The speeds and distances are proposals.
 | `music_ship_b_new_3_tune` | The cruise ship's second new song, layer 3: the tune. | yes | 72.0 s | -25.3 | 160, E minor | Like music_battle_3_tune |
 | `music_ship_b_new_4_wild` | The cruise ship's second new song, layer 4: for the wildest part. | yes | 72.0 s | -27.3 | 160, E minor | Like music_battle_4_wild |
 | `music_ship_b_new_5_boss` | The cruise ship's second new song, extra layer while a boss is there. It's the same file as music_ship_b_5_boss, made with code. | yes | 72.0 s | -24.0 | 160, E minor | Like music_battle_5_boss |
-| `music_battle_new_1_groove` | The coast's new song, layer 1: bass and drums. | yes | 72.0 s | -25.0 | 160, E minor | Made with Google's Flow Music, like layers 2 and 3. Plays instead of music_battle_1_groove. Leave the levels as they are |
+| `music_battle_new_1_groove` | The coast's new song, layer 1: bass and drums. | yes | 72.0 s | -25.0 | 160, E minor | Made with Google's Flow Music, like layers 2, 3 and 5. Plays instead of music_battle_1_groove. Leave the levels as they are |
 | `music_battle_new_2_drive` | The coast's new song, layer 2: more of the same drums. Layers 1 and 2 share them. | yes | 72.0 s | -27.2 | 160, E minor | Like music_battle_2_drive |
 | `music_battle_new_3_tune` | The coast's new song, layer 3: the tune. | yes | 72.0 s | -27.4 | 160, E minor | Like music_battle_3_tune |
 | `music_battle_new_4_wild` | The coast's new song, layer 4: for the wildest part. It's the same file as music_battle_4_wild, made with code. | yes | 72.0 s | -25.5 | 160, E minor | Like music_battle_4_wild |
-| `music_battle_new_5_boss` | The coast's new song, extra layer while a boss is there. It's the same file as music_battle_5_boss, made with code. | yes | 72.0 s | -24.0 | 160, E minor | Like music_battle_5_boss |
-| `music_battle_b_new_1_groove` | The coast's second new song, layer 1: bass and drums. | yes | 72.0 s | -25.0 | 160, E minor | Made with Google's Flow Music, like layers 2 and 3. Plays instead of music_battle_b_1_groove. Leave the levels as they are |
+| `music_battle_new_5_boss` | The coast's new song, extra layer while a boss is there: a part of its own, with more danger. | yes | 72.0 s | -22.3 | 160, E minor | Like music_battle_5_boss |
+| `music_battle_b_new_1_groove` | The coast's second new song, layer 1: bass and drums. | yes | 72.0 s | -25.0 | 160, E minor | Made with Google's Flow Music, like layers 2, 3 and 5. Plays instead of music_battle_b_1_groove. Leave the levels as they are |
 | `music_battle_b_new_2_drive` | The coast's second new song, layer 2: more of the same drums. Layers 1 and 2 share them. | yes | 72.0 s | -30.6 | 160, E minor | Like music_battle_2_drive |
 | `music_battle_b_new_3_tune` | The coast's second new song, layer 3: the tune. | yes | 72.0 s | -25.8 | 160, E minor | Like music_battle_3_tune |
 | `music_battle_b_new_4_wild` | The coast's second new song, layer 4: for the wildest part. It's the same file as music_battle_b_4_wild, made with code. | yes | 72.0 s | -25.5 | 160, E minor | Like music_battle_4_wild |
-| `music_battle_b_new_5_boss` | The coast's second new song, extra layer while a boss is there. It's the same file as music_battle_b_5_boss, made with code. | yes | 72.0 s | -24.0 | 160, E minor | Like music_battle_5_boss |
+| `music_battle_b_new_5_boss` | The coast's second new song, extra layer while a boss is there: a part of its own, with more danger. | yes | 72.0 s | -21.5 | 160, E minor | Like music_battle_5_boss |
+| `music_redwater_new_1_groove` | Redwater's new song, layer 1: bass and drums. | yes | 72.0 s | -26.2 | 160, E with an F | Made with Google's Flow Music, like layers 2, 3 and 5. Plays instead of music_redwater_1_groove. Leave the levels as they are |
+| `music_redwater_new_2_drive` | Redwater's new song, layer 2: more of the same drums. Layers 1 and 2 share them. | yes | 72.0 s | -28.7 | 160, E with an F | Like music_battle_2_drive |
+| `music_redwater_new_3_tune` | Redwater's new song, layer 3: the tune. | yes | 72.0 s | -26.3 | 160, E with an F | Like music_battle_3_tune |
+| `music_redwater_new_4_wild` | Redwater's new song, layer 4: for the wildest part. It's the wild layer of music_redwater, made with code. | yes | 72.0 s | -25.5 | 160, E with an F | Like music_battle_4_wild |
+| `music_redwater_new_5_boss` | Redwater's new song, extra layer while a boss is there: a part of its own, with more danger. | yes | 72.0 s | -21.8 | 160, E with an F | Like music_battle_5_boss |
+| `music_redwater_b_new_1_groove` | Redwater's second new song, layer 1: bass and drums. | yes | 72.0 s | -25.0 | 160, E with an F | Made with Google's Flow Music, like layers 2, 3 and 5. Plays instead of music_redwater_b_1_groove. Leave the levels as they are |
+| `music_redwater_b_new_2_drive` | Redwater's second new song, layer 2: more of the same drums. Layers 1 and 2 share them. | yes | 72.0 s | -27.9 | 160, E with an F | Like music_battle_2_drive |
+| `music_redwater_b_new_3_tune` | Redwater's second new song, layer 3: the tune. | yes | 72.0 s | -29.2 | 160, E with an F | Like music_battle_3_tune |
+| `music_redwater_b_new_4_wild` | Redwater's second new song, layer 4: for the wildest part. It's the wild layer of music_redwater_b, made with code. | yes | 72.0 s | -25.5 | 160, E with an F | Like music_battle_4_wild |
+| `music_redwater_b_new_5_boss` | Redwater's second new song, extra layer while a boss is there: a part of its own, with more danger. | yes | 72.0 s | -22.5 | 160, E with an F | Like music_battle_5_boss |
+| `music_dam_new_1_groove` | The giant dam's new song, layer 1: bass and drums. | yes | 72.0 s | -25.3 | 160, E minor | Made with Google's Flow Music, like layers 2, 3 and 5. Plays instead of music_dam_1_groove. Leave the levels as they are |
+| `music_dam_new_2_drive` | The giant dam's new song, layer 2: more of the same drums. Layers 1 and 2 share them. | yes | 72.0 s | -29.9 | 160, E minor | Like music_battle_2_drive |
+| `music_dam_new_3_tune` | The giant dam's new song, layer 3: the tune. | yes | 72.0 s | -26.5 | 160, E minor | Like music_battle_3_tune |
+| `music_dam_new_4_wild` | The giant dam's new song, layer 4: for the wildest part. It's the wild layer of music_dam, made with code. | yes | 72.0 s | -25.5 | 160, E minor | Like music_battle_4_wild |
+| `music_dam_new_5_boss` | The giant dam's new song, extra layer while a boss is there: a part of its own, with more danger. | yes | 72.0 s | -22.7 | 160, E minor | Like music_battle_5_boss |
+| `music_dam_b_new_1_groove` | The giant dam's second new song, layer 1: bass and drums. | yes | 72.0 s | -27.1 | 160, E minor | Made with Google's Flow Music, like layers 2, 3 and 5. Plays instead of music_dam_b_1_groove. Leave the levels as they are |
+| `music_dam_b_new_2_drive` | The giant dam's second new song, layer 2: more of the same drums. Layers 1 and 2 share them. | yes | 72.0 s | -30.8 | 160, E minor | Like music_battle_2_drive |
+| `music_dam_b_new_3_tune` | The giant dam's second new song, layer 3: the tune. | yes | 72.0 s | -25.5 | 160, E minor | Like music_battle_3_tune |
+| `music_dam_b_new_4_wild` | The giant dam's second new song, layer 4: for the wildest part. It's the wild layer of music_dam_b, made with code. | yes | 72.0 s | -25.5 | 160, E minor | Like music_battle_4_wild |
+| `music_dam_b_new_5_boss` | The giant dam's second new song, extra layer while a boss is there: a part of its own, with more danger. | yes | 72.0 s | -21.8 | 160, E minor | Like music_battle_5_boss |
+| `music_corn_new_1_groove` | The corn field's new song, layer 1: bass and drums. | yes | 72.0 s | -25.6 | 160, G major | Made with Google's Flow Music, like layers 2 and 3. Plays instead of music_corn_1_groove. Leave the levels as they are |
+| `music_corn_new_2_drive` | The corn field's new song, layer 2: more of the same drums. Layers 1 and 2 share them. | yes | 72.0 s | -31.4 | 160, G major | Like music_battle_2_drive |
+| `music_corn_new_3_tune` | The corn field's new song, layer 3: the tune. | yes | 72.0 s | -26.0 | 160, G major | Like music_battle_3_tune |
+| `music_corn_new_4_wild` | The corn field's new song, layer 4: for the wildest part. It's the wild layer of music_corn, made with code. | yes | 72.0 s | -25.5 | 160, G major | Like music_battle_4_wild |
+| `music_corn_new_5_boss` | The corn field's new song, extra layer while a boss is there. It's the boss layer of music_corn, made with code. | yes | 72.0 s | -24.0 | 160, G major | Like music_battle_5_boss |
+| `music_corn_b_new_1_groove` | The corn field's second new song, layer 1: bass and drums. | yes | 72.0 s | -25.6 | 160, E minor | Made with Google's Flow Music, like layers 2 and 3. Plays instead of music_corn_b_1_groove. Leave the levels as they are |
+| `music_corn_b_new_2_drive` | The corn field's second new song, layer 2: more of the same drums. Layers 1 and 2 share them. | yes | 72.0 s | -28.7 | 160, E minor | Like music_battle_2_drive |
+| `music_corn_b_new_3_tune` | The corn field's second new song, layer 3: the tune. | yes | 72.0 s | -27.1 | 160, E minor | Like music_battle_3_tune |
+| `music_corn_b_new_4_wild` | The corn field's second new song, layer 4: for the wildest part. It's the wild layer of music_corn_b, made with code. | yes | 72.0 s | -25.5 | 160, E minor | Like music_battle_4_wild |
+| `music_corn_b_new_5_boss` | The corn field's second new song, extra layer while a boss is there. It's the boss layer of music_corn_b, made with code. | yes | 72.0 s | -24.0 | 160, E minor | Like music_battle_5_boss |
+| `music_airport_new_1_groove` | The airport's new song, layer 1: bass and drums. | yes | 72.0 s | -26.9 | 160, G major | Made with Google's Flow Music, like layers 2 and 3. Plays instead of music_airport_1_groove. Leave the levels as they are |
+| `music_airport_new_2_drive` | The airport's new song, layer 2: more of the same drums. Layers 1 and 2 share them. | yes | 72.0 s | -30.4 | 160, G major | Like music_battle_2_drive |
+| `music_airport_new_3_tune` | The airport's new song, layer 3: the tune. | yes | 72.0 s | -26.0 | 160, G major | Like music_battle_3_tune |
+| `music_airport_new_4_wild` | The airport's new song, layer 4: for the wildest part. It's the wild layer of music_airport, made with code. | yes | 72.0 s | -25.5 | 160, G major | Like music_battle_4_wild |
+| `music_airport_new_5_boss` | The airport's new song, extra layer while a boss is there. It's the boss layer of music_airport, made with code. | yes | 72.0 s | -24.0 | 160, G major | Like music_battle_5_boss |
+| `music_airport_b_new_1_groove` | The airport's second new song, layer 1: bass and drums. | yes | 72.0 s | -26.1 | 160, E minor | Made with Google's Flow Music, like layers 2 and 3. Plays instead of music_airport_b_1_groove. Leave the levels as they are |
+| `music_airport_b_new_2_drive` | The airport's second new song, layer 2: more of the same drums. Layers 1 and 2 share them. | yes | 72.0 s | -30.5 | 160, E minor | Like music_battle_2_drive |
+| `music_airport_b_new_3_tune` | The airport's second new song, layer 3: the tune. | yes | 72.0 s | -26.2 | 160, E minor | Like music_battle_3_tune |
+| `music_airport_b_new_4_wild` | The airport's second new song, layer 4: for the wildest part. It's the wild layer of music_airport_b, made with code. | yes | 72.0 s | -25.5 | 160, E minor | Like music_battle_4_wild |
+| `music_airport_b_new_5_boss` | The airport's second new song, extra layer while a boss is there. It's the boss layer of music_airport_b, made with code. | yes | 72.0 s | -24.0 | 160, E minor | Like music_battle_5_boss |
+| `music_ski_new_1_groove` | The ski valley's new song, layer 1: bass and drums. | yes | 72.0 s | -26.0 | 160, G major | Made with Google's Flow Music, like layers 2 and 3. Plays instead of music_ski_1_groove. Leave the levels as they are |
+| `music_ski_new_2_drive` | The ski valley's new song, layer 2: more of the same drums. Layers 1 and 2 share them. | yes | 72.0 s | -29.0 | 160, G major | Like music_battle_2_drive |
+| `music_ski_new_3_tune` | The ski valley's new song, layer 3: the tune. | yes | 72.0 s | -26.5 | 160, G major | Like music_battle_3_tune |
+| `music_ski_new_4_wild` | The ski valley's new song, layer 4: for the wildest part. It's the wild layer of music_ski, made with code. | yes | 72.0 s | -25.5 | 160, G major | Like music_battle_4_wild |
+| `music_ski_new_5_boss` | The ski valley's new song, extra layer while a boss is there. It's the boss layer of music_ski, made with code. | yes | 72.0 s | -24.0 | 160, G major | Like music_battle_5_boss |
+| `music_ski_b_new_1_groove` | The ski valley's second new song, layer 1: bass and drums. | yes | 72.0 s | -26.4 | 160, E minor | Made with Google's Flow Music, like layers 2 and 3. Plays instead of music_ski_b_1_groove. Leave the levels as they are |
+| `music_ski_b_new_2_drive` | The ski valley's second new song, layer 2: more of the same drums. Layers 1 and 2 share them. | yes | 72.0 s | -31.0 | 160, E minor | Like music_battle_2_drive |
+| `music_ski_b_new_3_tune` | The ski valley's second new song, layer 3: the tune. | yes | 72.0 s | -26.7 | 160, E minor | Like music_battle_3_tune |
+| `music_ski_b_new_4_wild` | The ski valley's second new song, layer 4: for the wildest part. It's the wild layer of music_ski_b, made with code. | yes | 72.0 s | -25.5 | 160, E minor | Like music_battle_4_wild |
+| `music_ski_b_new_5_boss` | The ski valley's second new song, extra layer while a boss is there. It's the boss layer of music_ski_b, made with code. | yes | 72.0 s | -24.0 | 160, E minor | Like music_battle_5_boss |
+| `music_moon_b_new_1_groove` | The moon's second piece, the new song, layer 1: bass and drums. | yes | 72.0 s | -25.0 | 160, E minor | Made with Google's Flow Music, like layers 2 and 3. Plays instead of music_moon_b_1_groove. Leave the levels as they are |
+| `music_moon_b_new_2_drive` | The moon's second piece, the new song, layer 2: more of the same drums. Layers 1 and 2 share them. | yes | 72.0 s | -23.4 | 160, E minor | Like music_battle_2_drive |
+| `music_moon_b_new_3_tune` | The moon's second piece, the new song, layer 3: the tune. | yes | 72.0 s | -34.1 | 160, E minor | Like music_battle_3_tune |
+| `music_moon_b_new_4_wild` | The moon's second piece, the new song, layer 4: for the wildest part. It's the wild layer of music_moon_b, made with code. | yes | 72.0 s | -25.5 | 160, E minor | Like music_battle_4_wild |
+| `music_moon_b_new_5_boss` | The moon's second piece, the new song, extra layer while a boss is there. It's the boss layer of music_moon_b, made with code. | yes | 72.0 s | -24.0 | 160, E minor | Like music_battle_5_boss |
 | `music_corn_1_groove` | The corn field, layer 1: a banjo, a jug, a washboard, and a cow who answers in the breaks. | yes | 72.0 s | -25.0 | 160, G major | Same rules as music_battle_1_groove, only on this map |
 | `music_corn_2_drive` | The corn field, layer 2: brushes like a late train, claps, a fiddle on the offbeat. | yes | 72.0 s | -23.0 | 160, G major | Like music_battle_2_drive |
 | `music_corn_3_tune` | The corn field, layer 3: the tune on a fiddle, with the banjo below and a harmonica in the chorus. | yes | 72.0 s | -23.5 | 160, G major | Like music_battle_3_tune |
