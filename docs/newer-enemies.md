@@ -47,6 +47,7 @@ Then bring in the models with `Game\Tools\Import-Enemies.ps1`. Without them, a n
 | `export_enemies.py`, `bake_enemies.py`, `build_enemies.py`, `Import-Enemies.ps1` | From Blender into the game |
 | `CrowdClothes` | Which clothes the surfers, breakers, hunters, kites, carriers, small ones and these here wear on which map. A model called like the coast's with `Desert` or `Dam` behind it takes its place |
 | `clothes.py`, `export_clothes.py`, `bake_clothes.py`, `build_clothes.py`, `Import-Clothes.ps1` | The clothes, from Blender into the game |
+| `boss_clothes.py`, `export_boss_clothes.py`, `bake_boss_clothes.py`, `build_boss_clothes.py` | The same for the boss who comes back halfway: what he takes off, what he puts on and where it hangs. `Import-Clothes.ps1` runs them, too |
 
 **All four** still want the tank. When the car is within their reach they hit it like everybody else, each with its own `CarDamage`.
 
