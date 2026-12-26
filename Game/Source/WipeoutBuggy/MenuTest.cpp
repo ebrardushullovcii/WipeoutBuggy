@@ -775,6 +775,8 @@ void AMenuTest::Fill()
 		const TSharedRef<double> Told = MakeShared<double>(-1.);
 		const auto Follow = [this, Path, Next, Told, Throttle]
 		{
+			// A chest or a new level stops the world until somebody picks a card. Nobody is there, so the first one is taken and the ride goes on.
+			if (Round->IsPicking()) { ALootField* Cards = Round->Loot(); if (Cards && (Cards->Asks().IsEmpty() || Cards->Answer(Cards->Asks()[0]))) Cards->Take(0); }
 			ABuggyPawn* Car = Round->Car();
 			if (!Car) return;
 			Car->bAutoDrive = true; Car->AutoInput = FBuggyInput();
