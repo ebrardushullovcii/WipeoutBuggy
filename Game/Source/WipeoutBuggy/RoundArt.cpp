@@ -21,6 +21,7 @@
 #include "RoundGame.h"
 #include "RoundPreload.h"
 #include "SignKit.h"
+#include "SolidPaint.h"
 #include "SpeedSwitches.h"
 #include "TowerActor.h"
 #include "UObject/SoftObjectPath.h"
@@ -370,6 +371,19 @@ void FRoundArt::Start(ARoundGame& Round)
 	// First what can be on the screen within seconds: a tower to place, and what it stands on.
 	FList List;
 	for (const TCHAR* M : { TEXT("MI_GhostYes"), TEXT("MI_GhostNo"), TEXT("PM_Wood"), TEXT("M_Puff"), TEXT("M_Atlas"), TEXT("MI_Marine_enamel"), TEXT("M_Haze"), TEXT("M_Disc") }) List.Add(TEXT("Art/Materials"), M);
+	// Command-line switches are applied after the first round begins. Warm their optional
+	// paints with the round so the first distant surfer or shot doesn't wait for disk.
+	FString On, Compare;
+	FParse::Value(FCommandLine::Get(), TEXT("SpeedOn="), On);
+	FParse::Value(FCommandLine::Get(), TEXT("SpeedCompare="), Compare);
+	const auto Wants = [&](const TCHAR* Key) { return On.Contains(Key) || Compare.Contains(Key); };
+	if (FSolidPaint::bCrowd || Wants(TEXT("SolidCrowd"))) List.Add(TEXT("Art/Materials"), TEXT("M_CrowdFar"));
+	if (FSolidPaint::bWeapons || Wants(TEXT("SolidWeapons")))
+	{
+		List.Add(TEXT("Art/Materials/Solid"), TEXT("M_Prop_Solid"));
+		List.Add(TEXT("Art/Materials/Solid"), TEXT("M_PropWater_Solid"));
+	}
+	if (FSolidPaint::bPuffs || Wants(TEXT("SolidPuffs"))) List.Add(TEXT("Art/Materials/Solid"), TEXT("M_Puff_Solid"));
 	for (const TCHAR* Shape : { TEXT("Cube"), TEXT("Sphere"), TEXT("Cylinder"), TEXT("Plane"), TEXT("Cone") }) List.Add(FString::Printf(TEXT("/Engine/BasicShapes/%s.%s"), Shape, Shape));
 	List.Add(TEXT("Art/Towers/Bases"), TEXT("TowerBase_") + Map);
 	TArray<FString> Parts;

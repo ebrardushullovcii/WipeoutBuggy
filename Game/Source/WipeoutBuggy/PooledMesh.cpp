@@ -1,6 +1,30 @@
 #include "PooledMesh.h"
 #include "Engine/StaticMesh.h"
 #include "InstancePool.h"
+#include "Materials/Material.h"
+#include "UObject/Package.h"
+
+bool UPooledMeshComponent::SetStaticMesh(UStaticMesh* Model)
+{
+	const bool bChanged = GetStaticMesh() != Model;
+	if (!Super::SetStaticMesh(Model)) return false;
+	if (!bChanged || NumCustomDataFloats != 9 || !Model) return true;
+
+	// A full import (including map-specific clothes) may already have baked the far paint
+	// into this mesh. Start masked either way, including when F1 changes clothes in place.
+	EmptyOverrideMaterials();
+	for (int32 Slot = 0; Slot < GetNumMaterials(); ++Slot)
+	{
+		UMaterialInterface* Far = Model->GetMaterial(Slot);
+		if (!Far || Far->GetBaseMaterial()->GetFName() != "M_CrowdFar") continue;
+		FString Path = Far->GetPackage()->GetName();
+		if (!Path.RemoveFromEnd(TEXT("_Far"))) continue;
+		UMaterialInterface* Near = LoadObject<UMaterialInterface>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		if (Near && Near->GetBlendMode() == BLEND_Masked) SetMaterial(Slot, Near);
+		else UE_LOG(LogTemp, Warning, TEXT("Missing masked outfit %s"), *Path);
+	}
+	return true;
+}
 
 void UPooledMeshComponent::SetPooledBounds(const FVector& MinPos, const FVector& MaxPos, double MaxScale, int32 ActiveCount)
 {

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "SolidPaint.h"
 #include "Components/InstancedStaticMeshComponent.h"
 
 class UMaterialInterface;
@@ -64,6 +65,7 @@ struct FInstancePool
 	static constexpr double IdleSeconds = 4.0;
 
 private:
+	FSolidPaint PaintChoice;
 	void SyncMesh();
 	FORCEINLINE void TrackBounds(const FTransform& At)
 	{
