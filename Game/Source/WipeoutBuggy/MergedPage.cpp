@@ -161,6 +161,7 @@ namespace MergedPage
 		P.Number(TEXT("Surfers it waits for"), TEXT(""), "MergedLeast", 1, 1, 30, 0, [] { return FMerged::Least; }, [](double V) { FMerged::Least = FMath::RoundToInt(V); }).Starts(5);
 		P.Switch(TEXT("Calm: no fast flashing"), "MergedCalm", [] { return FMerged::bCalm; }, [](bool b) { FMerged::bCalm = b; });
 		P.Number(TEXT("Normal rounds in which one pair can merge"), TEXT("%"), "MergedChance", 5, 0, 100, 0, [] { return MergedTowers::Chance(); }, [](double V) { FMerged::RoundChance = V; }).Starts(FGameData::Get().Rule("MergeChance"));
+		P.Number(TEXT("Price of a merge in a normal round"), TEXT("XP"), "MergedRoundXp", 100, 0, 10000, 0, [] { return MergedTowers::RoundPrice(); }, [](double V) { FMerged::RoundXp = V; }).Starts(FGameData::Get().Rule("MergeRoundXp"));
 		P.Action(TEXT("Can a pair merge in this round?"), [G, Me]
 		{
 			const ARoundGame* R = G();

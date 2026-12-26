@@ -696,6 +696,7 @@ namespace
 
 		FMerged::RoundChance = 100.f;
 		const int32 Price = MergedTowers::Price(*Round);
+		Expect(Price == FMath::RoundToInt(Round->Rule("MergeRoundXp")), "Merge in normal rounds: not the price for normal rounds");
 		Round->Xp = Price - 1;
 		Expect(!MergedTowers::Buy(*Round, *Firsts[0]), "Merge in normal rounds: merged without enough XP");
 		Round->Xp = Price;

@@ -127,7 +127,9 @@ namespace MergedTowers
 		return nullptr;
 	}
 
-	int32 Price(const ARoundGame& Round) { return FMerged::bFree ? 0 : FMath::RoundToInt(Round.Rule("MergeXp")); }
+	int32 RoundPrice() { return FMath::RoundToInt(FMath::Max(FMerged::RoundXp >= 0.f ? FMerged::RoundXp : FGameData::Get().Rule("MergeRoundXp"), 0.f)); }
+
+	int32 Price(const ARoundGame& Round) { return FMerged::bFree ? 0 : Round.IsEndless() ? FMath::RoundToInt(Round.Rule("MergeXp")) : RoundPrice(); }
 
 	float Chance() { return FMath::Clamp(FMerged::RoundChance >= 0.f ? FMerged::RoundChance : FGameData::Get().Rule("MergeChance"), 0.f, 100.f); }
 

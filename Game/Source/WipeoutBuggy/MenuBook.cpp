@@ -384,7 +384,9 @@ struct FUpgradeBook
 			Need(P, { In.X, Y }, Width, I ? I->DisplayName : N.ToString(), TEXT("One path upgraded to 6"), FMath::Max(BestTier(N, 0), BestTier(N, 1)), 6, [&](FVector2f A) { P.Standing(TowerPicture(N), A, { 80, 74 }); });
 			Y += 98;
 		}
-		const FString Price = FMerged::bFree ? FString(TEXT("It's free.")) : FString::Printf(TEXT("It costs %s XP."), *Number(FMath::RoundToInt(Data().Rule("MergeXp"))));
+		const FString InEndless = Number(FMath::RoundToInt(Data().Rule("MergeXp"))), InRounds = Number(MergedTowers::RoundPrice());
+		const bool bRounds = FMerged::bAnyRound || MergedTowers::Chance() > 0.f;
+		const FString Price = FMerged::bFree ? FString(TEXT("It's free.")) : bRounds && InEndless != InRounds ? FString::Printf(TEXT("It costs %s XP, and %s in a normal round."), *InEndless, *InRounds) : FString::Printf(TEXT("It costs %s XP."), *InEndless);
 		P.Wrapped((FMerged::bAnyRound ? FString(TEXT("Build them side by side, then open one of them. ")) : MergedTowers::Chance() > 0.f ? FString(TEXT("Build them side by side. In endless mode, and now and then in a normal round, open one of them and merge. ")) : FString(TEXT("Build them side by side. In endless mode, open one of them and merge. "))) + Price, { In.X, Y + 6 }, Width, EFont::Bold, 27, Cream, 1.17f);
 	}
 

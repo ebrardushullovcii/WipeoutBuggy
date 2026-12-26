@@ -48,6 +48,8 @@ struct FMerged
 	static inline bool bAnyRound = false, bFree = false;
 	/** In how many of 100 normal rounds one pair can merge. Below 0 the rule MergeChance counts. */
 	static inline float RoundChance = -1.f;
+	/** What a merge costs in a normal round, in XP. Below 0 the rule MergeRoundXp counts. */
+	static inline float RoundXp = -1.f;
 	/** No fast flashing: lamps glow evenly and there are fewer bolts. */
 	static inline bool bCalm = false;
 	/** Go With the Flow: how big the whirlpool is and how fast they drift to the middle, in percent, and whether they get rubber rings and cucumber. */
@@ -82,6 +84,8 @@ namespace MergedTowers
 	int32 Price(const ARoundGame& Round);
 	/** In how many of 100 normal rounds one pair can merge: the F1 menu's number, or the rule's. */
 	float Chance();
+	/** What a merge costs in a normal round. Endless mode has its own price, MergeXp. */
+	int32 RoundPrice();
 	/** This normal round is one of those. It goes by the round's own seed, so it stays the same when the round is saved, and nobody else's dice change. */
 	bool IsLucky(const ARoundGame& Round);
 	/** Whether the build screen should offer it: in endless mode, or once in a lucky normal round, and only when the merge is Ready in the data. */
