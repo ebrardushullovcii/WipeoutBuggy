@@ -1334,6 +1334,16 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		{ { TEXT("Parallel"), 1.f }, { TEXT("Single-threaded, as before"), 0.f } },
 		[](float V) { FCrowdFast::bEnabled = V > 0.5f; });
 
+	const auto AddWorkers = [&AddOwn](FName Key, const TCHAR* Title, int32& Limit)
+	{
+		AddOwn(Key, TEXT("CrowdWorkers"), Title,
+			{ { TEXT("As usual"), -1.f }, { TEXT("Up to 3 helpers"), 3.f }, { TEXT("Up to 1 helper"), 1.f }, { TEXT("Game thread alone"), 0.f } },
+			[&Limit](float V) { Limit = FMath::RoundToInt(V); });
+		List.Last().bOffFirst = true;
+	};
+	AddWorkers("CrowdStepWorkers", TEXT("Helpers for moving the crowd"), FCrowdWorkers::Step);
+	AddWorkers("CrowdDrawWorkers", TEXT("Helpers for preparing crowd models"), FCrowdWorkers::Draw);
+
 	AddOpt("CalmFast", TEXT("OPT: Fast weapon calm-view culling & lazy inverse"),
 		{ { TEXT("Fast culling"), 1.f }, { TEXT("Original, as before"), 0.f } },
 		[](float V) { FCalmView::bFast = V > 0.5f; });
@@ -2383,7 +2393,7 @@ void FSpeedSwitches::EndCompare(const FString& Tag)
 		Obj->SetNumberField(TEXT("low_1_fps_usual"), Low1Usual > 0.01 ? Round2(1000.0 / Low1Usual) : 0.0);
 		Obj->SetNumberField(TEXT("low_1_fps_changed"), Low1Changed > 0.01 ? Round2(1000.0 / Low1Changed) : 0.0);
 		Obj->SetNumberField(TEXT("low_1_ms_saved"), Round2(Low1Usual - Low1Changed));
-		if (Sw.Key == "PrepareCrowd")
+		if (Sw.Key == "PrepareCrowd" || FCString::Stricmp(Sw.Category, TEXT("CrowdWorkers")) == 0)
 		{
 			// Keep the two orders separate too. A warmer or busier second half can mask a regression.
 			for (int32 b = 0; b < 4; ++b)

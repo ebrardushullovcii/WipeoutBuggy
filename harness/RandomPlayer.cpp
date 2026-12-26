@@ -849,7 +849,7 @@ namespace
 			}
 
 			// Prioritize tower merges when offered so merged towers & splitting get heavily tested!
-			if (Game->IsEndless() || FMerged::bAnyRound)
+			if (Game->IsEndless() || FMerged::bAnyRound || MergedTowers::IsLucky(*Game))
 			{
 				TArray<int32> Mergeable;
 				for (int32 i = 0; i < Game->Towers.Num(); ++i)

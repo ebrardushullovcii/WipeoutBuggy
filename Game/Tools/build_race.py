@@ -248,14 +248,10 @@ def make_items():
 
 def make_screens_and_sounds():
     """The seven rivals' faces and the race's sounds. Item pictures, signs and the other sounds come with the round."""
-    TEX = ue.TextureCompressionSettings
     folder = os.path.join(CACHE, 'race_screens'); faces = [os.path.join(folder, f) for f in sorted(os.listdir(folder)) if f.endswith('.png')] + [os.path.join(os.environ['WB_ART'], 'screens', 'unreal', 'controls-sign.png')]
     fonts = os.path.join(ROOT, 'Content', 'UI', 'Fonts'); os.makedirs(fonts, exist_ok=True)
     for f in os.listdir(os.path.join(os.environ['WB_ART'], 'screens', 'fonts')): open(os.path.join(fonts, f), 'wb').write(open(os.path.join(os.environ['WB_ART'], 'screens', 'fonts', f), 'rb').read())
-    import_files(faces, '/Game/Art/Screens')
-    for f in faces:
-        t = EAL.load_asset('/Game/Art/Screens/' + os.path.basename(f)[:-4])
-        props(t, srgb=True, compression_settings=TEX.TC_EDITOR_ICON, lod_group=ue.TextureGroup.TEXTUREGROUP_UI, never_stream=True, mip_gen_settings=ue.TextureMipGenSettings.TMGS_SIMPLE_AVERAGE)
+    for f in faces: texture(f, '/Game/Art/Screens', 'ui')
     # Only what the race plays: every sound named in RaceSound.cpp, in all its versions.
     src = os.path.join(os.environ['WB_ART'], 'sound'); dest = '/Game/Art/Sound'
     used = set(re.findall(r'"([a-z]+(?:_[a-z0-9]+)+)"', open(os.path.join(ROOT, 'Source', 'WipeoutBuggy', 'RaceSound.cpp'), encoding='utf8').read()))
@@ -351,6 +347,7 @@ for stage, fn in (('rivals', make_rivals), ('items', make_items), ('boxes', pain
     try:
         fn()
         EAL.save_directory('/Game/Art', only_if_is_dirty=True, recursive=True)
+        if stage == 'screens': settle()
         say('OK', stage)
     except Exception:
         ue.log_error('WB: FAILED ' + stage + '\n' + traceback.format_exc())
