@@ -44,6 +44,8 @@ public:
 	int32 GiveAway() { const int32 N = Plan.Num(); Plan.Reset(); return N; }
 	/** Drops one right here. Jump chests are those that need a good jump. CustomStay overrides ChestSeconds when > 0 (unless F1 StaySeconds is set). bQuiet: whoever drops it plays the sound. */
 	void Drop(const FVector& At, bool bJump, float CustomStay = 0.f, bool bQuiet = false);
+	/** One from a saved round, exactly where it was and for as long as it had left. Falls: how long it has been in the air, or below 0 when it lies there. */
+	void PutBack(const FVector& At, bool bJump, bool bGold, float Left, float Falls);
 	/** For the F1 menu: right in front of the car, or one on every spot. */
 	void DropAhead(bool bGold = false);
 	/** A golden one, wherever that is. For the big events of the maps. */
@@ -152,5 +154,7 @@ private:
 	TMap<FName, double> Rested;
 	TArray<FName> PendingPreloads;
 	bool bPicking = false;
+	/** The sign is in the car already, and the screen closes in a moment. A save from here must not bring the signs back. */
+	bool bTook = false;
 	FRandomStream Dice;
 };
