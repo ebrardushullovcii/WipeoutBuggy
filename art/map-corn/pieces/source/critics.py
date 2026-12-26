@@ -1,6 +1,7 @@
 """The critics: three art judges from far away who come to look at crop circles. They sit at the front edge of their saucer, so you can see them from the ground once it leans towards you."""
 from rig import *
 
+CARDS = (-24, 0, 24)                                                              # where the three score cards stand on the rim, in degrees
 HUES = ('8fd86a', '6fcfa0', 'd7e05a'); COATS = (VIOLET, '2f3a6a', 'b0344a')
 
 
@@ -27,7 +28,6 @@ def judge(m, i, x, y, z, k):
         h.beam((-.1, -1.0, .2), (.1, -1.0, .2), .1, RED, H, .02); h.tube([(-.24, -.84, -.5), (0, -.88, -.38), (.24, -.84, -.5)], .055, 6, '6a6a20', H); h.lathe([(.42, 0), (.5, .3), (.3, .62), (.04, .7)], 10, '5b4a8a', H @ at(0, .1, .98), True)
     # the card arm goes up, the other leans on the rim
     a = m.part('Card_arm_' + n, W(.74, -.1, 1.2), 'Judge_' + n); a.tube([(.7, -.05, 1.25), (1.12, -.3, 1.05), (1.2, -.7, 1.3)], [.19, .15, .13], 8, [coat, coat], M); a.ball((1.2, -.76, 1.36), .2, hue, 8, 6, 1., M); a.tube([(1.2, -.8, 1.1), (1.2, -.8, 2.0)], .06, 6, WOOD, M)
-    m.part('card_' + n, W(1.2, -.84, 2.75), 'Card_arm_' + n)                        # nothing but a place: the middle of the card
     a = m.part('Arm_' + n, W(-.74, -.1, 1.2), 'Judge_' + n); a.tube([(-.7, -.05, 1.25), (-1.08, -.45, .85), (-.72, -.95, .72)], [.19, .15, .13], 8, coat, M); a.ball((-.66, -1.0, .72), .2, hue, 8, 6, 1., M)
     if i == 1: a.lathe([(.18, 0), (.24, .5), (.26, .52)], 10, [CREAM, CREAM], M @ at(-.62, -1.08, .72), False); a.lathe([(.2, .47), (.001, .47)], 10, '5a3420', M @ at(-.62, -1.08, .72), False, (False, False)); a.tube([(-.86, -1.08, .85), (-1.02, -1.08, 1.0), (-.87, -1.08, 1.14)], .045, 5, CREAM, M)
 
@@ -43,6 +43,7 @@ def critics():
     for j in range(12): t = -.82 + 1.64 * (j + .5) / 12; b.ball((8.14 * sin(t), -8.14 * cos(t), 1.95), .24, GOLD if j % 2 else CREAM, 7, 5, .8)
     b.box((0, -8.35, 1.4), (4.6, .2, .82), CREAM, None, .06); b.write('ART CRITICS', .6, RED, at(0, -8.47, 1.4), .05, wide=4.1)
     b.lathe([(3.4, 1.5), (3.2, 2.6), (2.2, 3.6), (.05, 4.0)], 20, ['5d5f98', '7a86b8', '98a6cc'], at(0, 2.6), True, (False, True)); b.tube([(0, 2.6, 3.9), (0, 2.6, 5.6)], .1, 6, STEEL); b.ball((0, 2.6, 5.8), .34, 'ff8ac2', 9, 6)
+    for i, n_ in enumerate('ABC'): t = radians(CARDS[i]); m.part('card_' + n_, (8.5 * sin(t), -8.5 * cos(t), 2.15), 'Saucer')      # nothing but a place: the middle of the card, on the front of the desk, so no face is covered
     for i, x in enumerate((-3.6, 0, 3.6)): judge(m, i, x, (-5.0, -5.6, -5.0)[i], 1.2, (1.25, 1.2, 1.05)[i])
 
     def look(p, t):
@@ -51,11 +52,13 @@ def critics():
         if p.startswith('Head'): return turn(12 + 6 * sin(w * 2 + i), (10 * sin(w), -14 + 3 * sin(w), 6 * sin(w * 3))[i], (22 * sin(w + 1), 8 * sin(w), 26 * sin(w * 2 + 2))[i])
         if p.startswith('Feeler'): return turn(9 * sin(w * 4 + i), 12 * sin(w * 3 + i * 2) * (1 if p[-1] == 'L' else -1), 0)
         if p.startswith('Card_arm'): return turn(38, 0, 0)
+        if p.startswith('card_'): return shift(0, 0, -2.6) @ turn(0, 0, CARDS[i])
         if p.startswith('Arm'): return turn(3 * sin(w * 2 + i), 0, 5 * sin(w + i))
     def score(p, t):
         s = t * 2.6; k = p[-1]; i = 'ABC'.find(k); q = look(p, 0) or Matrix()
         if p.startswith('Card_arm'):
             e = (s - (.15, .95, 1.6)[i]) / .28; up = 0 if e < 0 else ease(e) + .16 * sin(min(1, max(0, e - .8) / 1.2) * pi); return turn(38 * (1 - up) - 62 * up, 0, 0) @ shift(0, 0, .35 * up)
+        if p.startswith('card_'): e = max(0, (s - (.15, .95, 1.6)[i]) / .28); return shift(0, 0, -2.6 * (1 - ease(e)) + .35 * sin(min(1, max(0, e - .6) / 1.2) * pi)) @ turn(0, 0, CARDS[i])      # up out of the saucer, with a little hop
         if p.startswith('Judge'): e = ease((s - (.1, .9, 1.55)[i]) / .3); return q.lerp(turn(-4, 0, 0), e)
         if p.startswith('Head'): e = ease((s - (.1, .9, 1.55)[i]) / .3); return q.lerp(turn((-6, 6, 2)[i], (8, -10, 0)[i], 0), e)
         return q

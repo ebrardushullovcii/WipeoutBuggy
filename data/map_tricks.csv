@@ -47,6 +47,11 @@ Corn_CircleStrict,Corn,CircleStrict,1,x,0.1,0.2,4,1,How strict the critics are
 Corn_CircleTakes,Corn,CircleTakes,25,surfers,1,0,60,0,Surfers they take for 10 out of 10
 Corn_CircleShare,Corn,CircleShare,12,%,1,0,100,0,Most of a wave they ever take
 Corn_CircleXp,Corn,CircleXp,4,XP,1,0,30,0,XP for each point
+Corn_CriticsFront,Corn,CriticsFront,1,switch,1,0,1,0,The critics show their cards in front of the car
+Corn_CriticsFar,Corn,CriticsFar,26,m,2,15,90,0,How far ahead of it
+Corn_CriticsHigh,Corn,CriticsHigh,3,m,0.5,0,30,1,How high above the ground there
+Corn_CriticsSide,Corn,CriticsSide,18,deg,2,0,40,0,How far to the side
+Corn_CriticsReads,Corn,CriticsReads,4,s,0.5,1,10,1,How long their verdict stays on the screen
 Corn_ScoreSign,Corn,ScoreSign,1,switch,1,0,1,0,Board with the best circle of the round
 Corn_BrendaFlattens,Corn,BrendaFlattens,1,switch,1,0,1,0,Big Brenda's wings flatten the corn
 Corn_Animals,Corn,Animals,1,switch,1,0,1,0,Farm animals

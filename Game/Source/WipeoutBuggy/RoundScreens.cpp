@@ -742,7 +742,7 @@ void SRoundScreens::TrickButton(const FPainter& P) const
 void SRoundScreens::TrickCall(const FPainter& P) const
 {
 	// Trick call, by the boost bar it fills
-	const float T = Round->Crowd()->Clock() - Round->News.Trick, Stay = Round->News.TrickText == AFinds::CartWords ? 6.f : 1.6f;
+	const float T = Round->Crowd()->Clock() - Round->News.Trick, Stay = Round->News.TrickText == AFinds::CartWords ? 6.f : Round->News.TrickStays();
 	if (T < Stay)
 	{
 		float Angle; const float Sc = Slam(T / .32f, Angle);
