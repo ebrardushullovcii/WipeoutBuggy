@@ -42,7 +42,7 @@ public:
 	struct FLimits
 	{
 		/** What that one PC measures. */
-		float Gpu = 440.f, Cpu = 220.f;
+		float Gpu = 367.f, Cpu = 204.f;
 		TArray<FStep> Steps;
 	};
 	static FLimits& Limits();
