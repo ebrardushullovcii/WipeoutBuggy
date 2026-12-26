@@ -36,6 +36,7 @@ private:
 	FInstancePool Pools[2];
 	FTransform Lies;
 	FLinearColor Top, Soil;
+	int32 LandedIn = -1;
 	float T = -1.f;
 	double Next = 2.;
 	bool bAsked = false, bShown = false;

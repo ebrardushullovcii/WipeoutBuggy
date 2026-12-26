@@ -47,7 +47,7 @@ namespace
 
 	FVector2f Flat(const FVector& V) { return FVector2f(V.X, V.Y); }
 	/** True for a surfer who gets the real ice pop from art/endless/ice-pop. Everybody else gets the bar of ice made of simple shapes. */
-	bool InRealPop(const ACrowd& C, const FSurfer& S) { return C.HasIcePop() && S.Kind == 0 && C.Has(S, ESurferClip::IcePopFreeze) && C.Has(S, ESurferClip::IcePop); }
+	bool InRealPop(const ACrowd& C, const FSurfer& S) { return C.HasIcePop(S.Id) && S.Kind == 0 && C.Has(S, ESurferClip::IcePopFreeze) && C.Has(S, ESurferClip::IcePop); }
 	/** The flavour of a show's pop and of its bits: the one the crowd draws around this surfer. */
 	int32 Flavor(int32 Who, int32 Seed) { return Who > 0 ? ACrowd::FlavorOf(Who) : ACrowd::PopFlavor > 0 ? ACrowd::PopFlavor - 1 : Seed % 3; }
 	FVector Way(const FVector& From, const FVector& To) { return FVector(To.X - From.X, To.Y - From.Y, 0).GetSafeNormal(); }
@@ -510,7 +510,7 @@ bool AEndless::Step(FShow& A, float Dt)
 				Round->Noise("Ram", O->Pos, 0.4f, 1.5f);
 				if (A.T >= PopFreezes && A.Next < 0.f) A.Next = A.T; // he rocks on his stick
 			}
-			if (InRealPop(*C, *S) && Now() < S->StopUntil) S->StopClip = A.T < PopFreezes ? ESurferClip::IcePopFreeze : A.Next >= 0.f && A.T - A.Next < PopBumps ? ESurferClip::IcePopBump : ESurferClip::IcePop;
+			if (InRealPop(*C, *S) && Now() < S->StopUntil) S->StopClip = A.T < PopFreezes ? ESurferClip::IcePopFreeze : A.Next >= 0.f && A.T - A.Next < PopBumps && C->Has(*S, ESurferClip::IcePopBump) ? ESurferClip::IcePopBump : ESurferClip::IcePop;
 			return true;
 		}
 		Round->IceBurst(A.At, I.Radius);
