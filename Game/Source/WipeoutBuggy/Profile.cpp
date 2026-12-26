@@ -378,13 +378,24 @@ int32 UProfile::StarsToRace(FName Map) const { return FMath::Max(StarsForRace() 
 bool UProfile::IsRaceOpen(FName Map) const { const FName From = RaceFrom(Map); return !From.IsNone() && Owns(KMap, From) && !StarsToRace(Map); }
 bool UProfile::CanRace(FName Map) const { return bAllRaces || RaceFrom(Map).IsNone() || Owns(KMap, Map) || IsRaceOpen(Map); }
 
+static bool IsTowerReward(const FDataRow& R)
+{
+	return R.Name("Kind") == KSpot || (R.Name("Kind") == KTower && UProfile::InGame(KTower, R.Name("Unlocks")));
+}
+
 const FDataRow* UProfile::NextForStars() const
 {
 	const FDataRow* Next = nullptr;
 	// For a new start it's the next one it doesn't have, which may be earned already and come after the next round.
 	const bool bHanded = IsGentle();
 	const auto Has = [this](const FDataRow& R) { const TSet<FName>* Mine = Open.Find(R.Name("Kind")); return Mine && Mine->Contains(R.Name("Unlocks")); };
-	for (const FDataRow& R : FGameData::Get().Table("unlocks").Rows) if (R.Name("Kind") != "Race" && R.Name("Needs") == "Stars" && (bHanded ? !Has(R) : R.Int("Amount") > Stars()) && (!Next || R.Int("Amount") < Next->Int("Amount"))) Next = &R;
+	const int32 Have = bHanded ? 0 : Stars();
+	for (const FDataRow& R : FGameData::Get().Table("unlocks").Rows)
+	{
+		if (R.Name("Needs") != "Stars" || R.Name("Kind") == "Race") continue;
+		if (bHanded ? Has(R) || !IsTowerReward(R) : R.Int("Amount") <= Have) continue;
+		if (!Next || R.Int("Amount") < Next->Int("Amount")) Next = &R;
+	}
 	return Next;
 }
 
@@ -474,8 +485,8 @@ FPay UProfile::FinishShort(const FRoundResult& R)
 	Pay.Points = PointsFor(R, false);
 	Bank += Pay.Points; Earned += Pay.Points;
 	++Played; Kills += R.Kills; Flips += R.Flips; Seconds += R.Seconds;
+	bShortDone |= R.bWon || LastShortTry();
 	++ShortPlayed;
-	bShortDone |= R.bWon || ShortPlayed >= FFirstHour::ShortTries();
 	if (IsGentle()) HandOut(Pay, R.Map, FFirstHour::MostPerRound());
 	Save();
 	return Pay;
@@ -488,6 +499,15 @@ bool UProfile::IsNewStart() const { return bGentle || (FFirstHour::On() && IsFre
 bool UProfile::IsGentle() const { return FFirstHour::On() && (bGentle || IsFresh()); }
 
 bool UProfile::WantsShortRound(FName Map) const { return FFirstHour::bShortNext || (IsGentle() && !bShortDone && Map == "Coast"); }
+
+bool UProfile::LastShortTry() const { return ShortPlayed + 1 >= FFirstHour::ShortTries(); }
+
+FName UProfile::EarlyGift() const
+{
+	if (IsGentle() && Played < FFirstHour::GiftRounds())
+		if (const FDataRow* Next = NextForStars()) return FName(*Next->Cells[0]);
+	return NAME_None;
+}
 
 bool UProfile::IsFresh() const
 {
@@ -540,7 +560,7 @@ void UProfile::HandOut(FPay& Pay, FName Map, int32 Most)
 	for (const FDataRow& R : Table.Rows) if (R.Name("Kind") == "Race" && R.Name("OpensWith") == Map && (int32)FMath::CountBits(Pay.StarsBefore) < StarsForRace() && IsRaceOpen(R.Name("Unlocks")) && !Owns(KMap, R.Name("Unlocks"))) { Pay.Opened.Add(FName(*R.Cells[0])); GivenNow += FFirstHour::RaceCounts() ? 1 : 0; }
 	// Everything stars open, in the order of its stars.
 	TArray<const FDataRow*> Order;
-	for (const FDataRow& R : Table.Rows) if (R.Name("Needs") == "Stars" && (R.Name("Kind") == KSpot || (R.Name("Kind") == KTower && InGame(KTower, R.Name("Unlocks"))))) Order.Add(&R);
+	for (const FDataRow& R : Table.Rows) if (R.Name("Needs") == "Stars" && IsTowerReward(R)) Order.Add(&R);
 	Order.StableSort([](const FDataRow& A, const FDataRow& B) { return A.Int("Amount") < B.Int("Amount"); });
 	const int32 Have = Stars();
 	const auto Give = [this, &Pay](const FDataRow& R) { Open.FindOrAdd(R.Name("Kind")).Add(R.Name("Unlocks")); Pay.Opened.Add(FName(*R.Cells[0])); ++GivenNow; };

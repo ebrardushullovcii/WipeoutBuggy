@@ -23,6 +23,7 @@
 #include "MapActors.h"
 #include "MapMusic.h"
 #include "MapTrick.h"
+#include "MenuScreens.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -1471,6 +1472,120 @@ namespace
 		return R;
 	}
 
+	// The same arrival that follows "Defend Redwater", on the Coast level available in the harness.
+	static void TestAskBeforeReplacingDefense(const std::string&)
+	{
+		const std::string Dir = TempDir("rs_onward");
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(Dir, P);
+		if (!R || !P) { Expect(false, "opened Coast"); return; }
+		ARoundController* PC = Cast<ARoundController>(R->GetWorld()->GetFirstPlayerController());
+		PC->Menus = MakeShared<SMenuScreens>();
+		PC->Menus->Construct(SMenuScreens::FArguments(), PC);
+		SMenuScreens* Menu = PC->Menu();
+		Menu->Round = R;
+		FRoundSave& Saved = FRoundSave::Get();
+		FRoundSave::Example(*R);
+		Menu->SaveAndLeave();
+		P->FinishRace("SaltRush", "Redwater", true, 2);
+		const int32 Bank = P->Points(), Paid = P->Payouts(), Worth = Saved.Worth(*P);
+		const std::string Before = ReadRaw(Dir + "/Round.json");
+		Expect(Worth > 0 && !Before.empty() && Saved.Has(*P), "there is a payable defense after winning the race");
+		Menu->Arrive();
+		Menu->Watch(.01f);
+		Expect(Menu->bAsking && Menu->Current() == EMenu::Title, "onward asks with Continue behind it");
+		Menu->Press(EKeys::Gamepad_FaceButton_Right);
+		Expect(!Menu->bAsking && Saved.Has(*P) && P->Payouts() == Paid && P->Points() == Bank, "B keeps the defense without paying it");
+		Expect(ReadRaw(Dir + "/Round.json") == Before, "declining leaves the entire checkpoint unchanged");
+		Menu->Open(EMenu::Towers);
+		Menu->Next();
+		Expect(Menu->bAsking, "ordinary tower selection still asks");
+		Menu->Answer(false);
+		Menu->Open(EMenu::Result);
+		Menu->StartRound();
+		Expect(Menu->bAsking && Saved.Has(*P), "result shortcuts ask too");
+		Menu->Answer(false);
+		Menu->Open(EMenu::Title);
+		// A version that cannot load the saved car must not spend the save on Continue either.
+		if (!Saved.Has(*P)) { Expect(false, "the checkpoint still waits"); return; }
+		Saved.Held->SetStringField(TEXT("car"), TEXT("UnknownCar"));
+		Menu->Continue();
+		Expect(Menu->bAsking && Saved.Has(*P), "an incompatible save asks before paying");
+		Menu->Answer(false);
+		ResetRoundSaveSingleton();
+		Expect(ReadRaw(Dir + "/Round.json") == Before && P->Payouts() == Paid, "declining an incompatible save leaves the file alone");
+		Menu->Continue();
+		Expect(!Menu->IsOpen() && R->Xp == 777 && Saved.IsOf(*R), "Continue actually restores the saved defense");
+		Menu->SaveAndLeave();
+		Menu->Arrive();
+		Menu->Watch(.01f);
+		Menu->Answer(true);
+		Expect(!Menu->IsOpen() && !Saved.Has(*P) && R->Wave() == 0, "accepting starts a new defense");
+		Expect(P->Payouts() == Paid + 1 && P->Points() == Bank + Worth, "the old defense pays exactly once");
+		Menu->Arrive();
+		Menu->Watch(.01f);
+		Expect(!Menu->bAsking && !Menu->IsOpen() && P->Payouts() == Paid + 1, "no question and no extra payment when nothing waits");
+	}
+
+	static void TestWarmUpWarnings(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(TempDir("rs_warn"), P);
+		if (!R || !P) { Expect(false, "opened Coast"); return; }
+		ARoundController* PC = Cast<ARoundController>(R->GetWorld()->GetFirstPlayerController());
+		PC->Menus = MakeShared<SMenuScreens>();
+		PC->Menus->Construct(SMenuScreens::FArguments(), PC);
+		SMenuScreens* Menu = PC->Menu();
+		Menu->Round = R;
+		SMenuScreens::FAsk First, Last;
+		Menu->ExplainForfeit(First, true);
+		Expect(First.Text.IsEmpty() && First.Keep.Contains(TEXT("Decoy")), "the first attempt names Decoy without a last-try warning");
+		FRoundResult Lost;
+		Lost.bShort = true; Lost.Waves = 5; Lost.Difficulty = "Easy";
+		P->FinishRound(Lost);
+		Menu->ExplainForfeit(Last, true);
+		Expect(Last.Text.Contains(TEXT("last warm-up")) && Last.Keep.Contains(TEXT("Ramp tower")), "the second attempt names the last try and the actual gift");
+		Expect(P->Rounds() == 1 && !P->Owns("Tower", "RampTower"), "opening the warning spends nothing");
+	}
+
+	// A short win followed by a full one. The first two rounds guarantee gifts, and the win
+	// and its endless waves split one allowance, even if the owner drives a race in between.
+	static void CheckEndlessUnlocks(const std::string& Repo, FName Difficulty, int32 Extra, int32 Expected)
+	{
+		const std::string Dir = TempDir("rs_endless_gifts");
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(Dir, P, "NanaNitro", Difficulty);
+		if (!R || !P) { Expect(false, "opened Coast"); return; }
+		FRoundResult Warm;
+		Warm.Difficulty = "Easy"; Warm.bShort = Warm.bWon = true; Warm.Waves = Warm.Cleared = 5;
+		P->FinishRound(Warm);
+		R->WaveNow = R->UsualWaves;
+		R->Phase = ERoundPhase::Won;
+		P->FinishRound(UProfile::Read(*R, "Coast"));
+		R->KeepGoing();
+		R->WaveNow += Extra;
+		R->AddExtraWave();
+		KeepNow(*R, *P);
+		FRoundSave& Saved = FRoundSave::Get();
+		Saved.Leave();
+		Expect(P->GivenNow == Expected && Saved.Has(*P), "the win has already used its share of the allowance");
+
+		// Start two independent copies of the profile from the same on-disk state before paying any of them.
+		UProfile* Resumed = NewProfile(Repo, Dir);
+		UProfile* Replaced = NewProfile(Repo, Dir);
+		ResetRoundSaveSingleton();
+		Expect(Saved.Load(*R, *Resumed) && R->ExtraCleared() == Extra, "Continue loads the extra waves");
+		Expect(Resumed->GivenNow == Expected, "Continue remembers what the win gave out");
+		const FPay Live = P->FinishEndless("Coast", Difficulty, Extra);
+		const FPay Again = Resumed->FinishEndless("Coast", Difficulty, R->ExtraCleared());
+		Expect(Live.Opened.IsEmpty() && Again.Opened.IsEmpty(), "neither path gives a second gift or spends the allowance twice");
+		Expect(Again.Points == Live.Points && Resumed->Points() == P->Points() && Resumed->Stars() == P->Stars(), "same pay and stars on Continue");
+		ResetRoundSaveSingleton();
+		Saved.CashIn(*Replaced);
+		Expect(Replaced->Points() == P->Points() && Replaced->Stars() == P->Stars() && Replaced->GivenNow == Expected, "replacing the saved run also uses the same allowance");
+		Expect(Replaced->Owns("Tower", "HermitCrab") == P->Owns("Tower", "HermitCrab") && Replaced->TowerSpots() == P->TowerSpots(), "no extra tower or spot on replacement");
+	}
+
 	static void TestContinueRngAndMainRoadPreserved(const std::string&)
 	{
 		const std::string Dir = TempDir("cont_rng");
@@ -2673,6 +2788,10 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "profile_older_and_future_versions", false, TestProfileOlderAndFutureVersions },
 		{ "profile_full_disk_retry", false, TestProfileFullDiskRetry },
 		{ "roundsave_roundtrip", true, TestRoundSaveRoundtrip },
+		{ "roundsave_ask_before_onward", true, TestAskBeforeReplacingDefense },
+		{ "roundsave_warmup_warnings", true, TestWarmUpWarnings },
+		{ "roundsave_endless_early_gift", true, [](const std::string& Root) { CheckEndlessUnlocks(Root, "Easy", 1, 1); } },
+		{ "roundsave_endless_full_allowance", true, [](const std::string& Root) { CheckEndlessUnlocks(Root, "Medium", 5, 2); } },
 		{ "roundsave_empty_and_truncated", true, TestRoundSaveEmptyAndTruncated },
 		{ "roundsave_interrupted_move_recovery", true, TestRoundSaveInterruptedMoveRecovery },
 		{ "roundsave_huge_endless_extra", true, TestRoundSaveHugeEndlessExtra },

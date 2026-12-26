@@ -28,9 +28,9 @@ On Easy, with the times the harness measured. The short round's time is the figh
 | 0:07 | In the middle of the first round | **The short round is won:** 180 points, enough for four garage levels, and the Decoy tower |
 | 0:24 | First win: 610 points, the Decoy and the race | |
 | 0:31 | | First win on the whole coast: 610 points, the race and the ramp tower |
-| 0:40 | After the race: Redwater | After the race: Redwater. About 1,150 points earned so far |
-| 1:04 | Redwater won: two towers and the next race | Redwater won: one tower and the next race. About 1,760 points earned so far, **enough for the motorcycle and about eight garage levels** |
-| First car | 1,800 points for the monster truck. About 1:15 for somebody who never buys a garage level, 2:40 otherwise | The same prices. The motorcycle will be the first one, at 1,200: see below |
+| 0:40 | After the race: Redwater | After the race: Redwater. 1,070 to 1,110 points before stickers or spending |
+| 1:04 | Redwater won: two towers and the next race | Redwater won: one tower and the next race. 1,680 to 1,720 points before stickers or spending, **enough for the motorcycle and about eight garage levels** |
+| First car | 1,800 points for the monster truck. About 1:15 for somebody who never buys a garage level, 2:40 otherwise | The same prices. The motorcycle comes first at 1,200 |
 
 On Medium, where an average player loses the first two rounds:
 
@@ -57,9 +57,9 @@ Later bursts get spread the same way. The win that brings four stars' worth toda
 - It's the list `First` in `data/waves.csv` and `data/wave_scaling.csv`: 40, 56, 76, 98 and 114 surfers, a second road from wave 3, six kite surfers in wave 4, and the map's halfway boss in wave 5 with less health than usual. On Easy about half of them come, like in every round.
 - A new start's first round on the coast is this one, whatever difficulty is picked. The map's card says 5 waves.
 - **It pays like a round:** 8 points a wave, 40 for the boss and 100 for the win, so 180 on Easy and 270 on Medium.
-- **It's no win on the map.** No star, no record, no race, and no endless afterwards. The two cards after a win lead to the whole coast and to the garage. Where the stars would be, the page says "Win the whole map for your first star.", and there's no second button to the garage. On the map's card the small sign says "Warm-up round: win it for Decoy".
+- **It's no win on the map.** No star, no record, no race, and no endless afterwards. The two cards after a win lead to the whole coast and to the garage. Where the stars would be, the page says "Win the whole map for your first star.", and there's no second button to the garage. The map says "Warm-up: Decoy, win or lose". The result names new towers even on a loss.
 - **It comes until it's won, at most twice** (`FirstRoundTries`). After that the real rounds begin.
-- Leaving it and coming back later works like in any round.
+- Once wave one starts, Start over and Leave round say which gift you keep. On the last try they warn that the full round comes next. Save and leave lets you continue without spending a try. To see both warnings quickly, use the First hour page in F1 to set the short round to one try on a fresh save, then pause during wave one.
 
 **What the harness says,** 16 rounds each with a new buggy ([first-hour.txt](../harness/scenarios/first-hour.txt)):
 
@@ -79,7 +79,7 @@ Later bursts get spread the same way. The win that brings four stars' worth toda
 - For a new start, towers and tower spots don't follow the stars directly. After each round the game hands over what the stars have earned, in the order of their stars, **two at most** (`FirstHourMostPerRound`). What's left comes after the next rounds, won or lost.
 - **The first two rounds always bring one** (`FirstHourGiftRounds`): if nothing was earned, the next tower in line comes early.
 - **A race that opens never waits,** because it's the way to the next map. It comes on top of the two. With `FirstHourRaceCounts` at 1 it's one of the two instead. That's off because somebody who wins every round on Easy opens a race every round, and would then get one tower a round while earning more: by the eighth map five towers would be waiting.
-- Extra waves after a win share the round's two with that win.
+- Extra waves after a win share the round's two with that win, even after closing the game and continuing later.
 - The stars and the F1 actions "Stars" and "Win Sunbreak Cay" hand over everything at once, so trying things out doesn't wait.
 - **Drivers aren't touched.** They come from what a player does, and have their own screen.
 - On the map's card, "2 more for the ramp tower" becomes "Next round: the ramp tower" when it's earned and waiting. The locked tiles still say how many stars a tower takes.
@@ -112,13 +112,13 @@ Worked out with the rounds' pay and the times the report measured, for somebody 
 
 | Who | What they play | 1,200 points after |
 |---|---|---|
-| Easy, winning | The short round (180), the coast (610), the race (about 360), Redwater (610) | 1:04 at the latest, and 0:40 if the race went well or a first super weapon paid its 100 |
+| Easy, winning | The short round (180), the coast (610), the race (280 to 320), Redwater (610) | By 1:04, or at 0:40 with one 100-point sticker and at least eight style hits |
 | Easy, winning, and about eight garage levels bought on the way | The same | 1:04 |
 | Medium, every whole round lost at wave 23 | The short round (270) and three losses of 336 | 1:02 |
 | Medium, two losses and then the win | The short round, two losses, a win of 915 | 1:27, because a round only pays when it ends |
 | Easy, every whole round lost | The short round and losses of about 220 | Not within 90 minutes: about two hours. The harness's weakest drivers still win every round on Easy, so this is rare |
 
-A test holds the first and the third line (`first_car_in_time`). **Until the motorcycle is in the game the first car is the monster truck at 1,800:** about 1:04 for the Easy player who saves everything, and later for everybody else.
+A test holds the first and the third line (`first_car_in_time`).
 
 ## The F1 page "First hour"
 

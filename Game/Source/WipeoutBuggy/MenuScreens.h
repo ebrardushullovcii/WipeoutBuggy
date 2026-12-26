@@ -208,8 +208,9 @@ private:
 
 	// ---- a round that waits
 	float ContinuePlanks(Sign::FPainter& P, float Y);
-	void NewRound();
-	void DropSaved();
+	void BeginDefense();
+	void ExplainForfeit(FAsk& Q, bool bShort) const;
+	void AskToReplace(bool bIncompatible);
 	void AskSaveAndLeave();
 	bool KeepForLater();
 	void WatchSave(float RealDt);
