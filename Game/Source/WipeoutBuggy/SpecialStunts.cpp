@@ -234,6 +234,7 @@ void FSpecialEnemies::PutUpTent(const FSurfer& S, FJob& J)
 	if (!Props.Has(Tent)) return;
 	FShow X;
 	X.Piece = Tent;
+	X.RestHeight = 0.f;
 	X.At = FTransform(FPropArt::Facing(S.Yaw), FVector(S.Pos.X, S.Pos.Y, Crowd->Ground(S.Flat(), S.Pos.Z)) + FRotator(0, S.Yaw, 0).Vector() * 67. * S.Size, FVector(S.Size));
 	X.Since = Now;
 	X.Seconds = S.bDead ? 4.f : 1.5f; // still there after she is gone, or until she gets up
@@ -385,6 +386,7 @@ void FSpecialEnemies::LoseTire(const FSurfer& S, FJob& J)
 	const FVector Ahead = FRotator(0, S.Yaw, 0).Vector();
 	FShow X;
 	X.Piece = Tire;
+	X.RestHeight = 120.f * S.Size;
 	X.Since = Crowd->Clock();
 	X.Seconds = Num("BoardStays");
 	X.At = FTransform(FPropArt::Facing(S.Yaw), S.Pos + FVector(0, 0, 120. * S.Size), FVector(S.Size));

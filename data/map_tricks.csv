@@ -56,6 +56,8 @@ Corn_BrendaFlattens,Corn,BrendaFlattens,1,switch,1,0,1,0,Big Brenda's wings flat
 Corn_Animals,Corn,Animals,1,switch,1,0,1,0,Farm animals
 Corn_AnimalsMany,Corn,AnimalsMany,12,None,1,0,60,0,How many live around the car
 Corn_AnimalsShy,Corn,AnimalsShy,1,x,0.1,0.2,3,1,How shy they are
+Corn_KelvinJob,Corn,KelvinJob,1,switch,1,0,1,0,King Kelvin helps the scarecrow
+Corn_CombineFlags,Corn,CombineFlags,1,switch,1,0,1,0,Flags along the combine's way
 Airport_BeltSpeed,Airport,BeltSpeed,5,m/s,1,0,15,0,How fast the belts run
 Airport_BackSeconds,Airport,BackSeconds,10,s,1,1,60,0,How long they run backward
 Airport_RestSeconds,Airport,RestSeconds,40,s,5,0,120,0,How long a button rests

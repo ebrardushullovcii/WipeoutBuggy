@@ -11,10 +11,11 @@
  *   - the graphics card's own depth picture says what's hidden
  *   - dark corners in one step in place of two
  *
- * The owner chose it on 25 December as a part of Ultra. Low, Medium, High and Fast mode stay as they were.
+ * The owner chose it on 25 December as a part of Ultra. Since the 26th it's in every quality, because High without it was slower than Ultra with it.
+ * Below Ultra its shadows reach less far, in fewer and smaller maps (FSunShadows::ProfileFor). Fast mode has its own.
  * What the player set to something else in F1 stays that way, and the lines for each of these keep showing the player's own choice, not this one's.
  *
- *   F1 > Light & shadows, first line. -SpeedOn=LookOne=1 is off, =2 is on at every quality.
+ *   F1 > Light & shadows, first line. -SpeedOn=LookOne=1 is off. =2 is on too, also when the game comes without it.
  *   LookOne=False under [WipeoutBuggy.Picture] in DefaultGame.ini lets the game come without it.
  */
 class FLookOne

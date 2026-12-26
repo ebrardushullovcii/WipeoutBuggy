@@ -169,4 +169,5 @@ static FTunePageMaker WobblyTowerLines(TEXT("Mini evolutions"), 46, [](FTunePage
 	FTricks::Line(P, TEXT("Crabs, Wobbly Tower: or with this many surfers ahead"), TEXT(""), TEXT("CrabCrew"), FWobblyTowerAct::FallOn, 1, 1, 15, 0);
 	FTricks::Line(P, TEXT("Crabs, Wobbly Tower: width that gets hit"), TEXT("m"), TEXT("CrabCrew"), FWobblyTowerAct::Wide, 0.5, 1, 18, 1);
 	FTricks::Line(P, TEXT("Crabs, Wobbly Tower: height"), TEXT("crabs"), TEXT("CrabCrew"), FWobblyTowerAct::Crabs, 1, 4, 27, 0);
+	FTricks::Line(P, TEXT("Crabs, Wobbly Tower: one fall takes at most this share of a boss's health (0 = no limit)"), TEXT(""), TEXT("CrabCrew"), FWobblyTowerAct::BossFall, 0.01, 0, 1, 2);
 }, FTricks::Shown);

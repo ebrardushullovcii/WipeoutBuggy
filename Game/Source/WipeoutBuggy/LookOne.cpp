@@ -12,12 +12,13 @@
 namespace LookOneLocal
 {
 	using EOwner = FSharedSettings::EOwner;
-	constexpr int32 Ultra = 3;
 	static FLookOne::EWay Chosen = FLookOne::EWay::AsItComes;
+	/** The shadow quality it was last drawn for. */
+	static int32 Level = 3;
 	static bool bCounts = false, bCorners = false, bHidden = false;
 
-	/** Does the game come with it at Ultra? */
-	static bool ComesWithUltra()
+	/** Does the game come with it? */
+	static bool ComesWithIt()
 	{
 		static const bool bWith = [] { bool bOn = false; if (GConfig) GConfig->GetBool(TEXT("WipeoutBuggy.Picture"), TEXT("LookOne"), bOn, GGameIni); return bOn; }();
 		return bWith;
@@ -38,7 +39,7 @@ namespace LookOneLocal
 	static bool Wanted()
 	{
 		if (Chosen == FLookOne::EWay::Off || FFastMode::IsEnabled()) return false;
-		return Chosen == FLookOne::EWay::Always || (ComesWithUltra() && Shadows() >= Ultra && PostProcess() >= Ultra);
+		return Chosen == FLookOne::EWay::Always || ComesWithIt();
 	}
 
 	/** One step only where there would be more. Low quality has none, and this must never add work. */
@@ -82,7 +83,7 @@ FLookOne::EWay FLookOne::Way() { return LookOneLocal::Chosen; }
 
 TArray<FString> FLookOne::Names()
 {
-	return { LookOneLocal::ComesWithUltra() ? TEXT("On at Ultra (as the game comes)") : TEXT("Off (as the game comes)"), TEXT("Off"), TEXT("On at every quality") };
+	return { LookOneLocal::ComesWithIt() ? TEXT("On (as the game comes)") : TEXT("Off (as the game comes)"), TEXT("Off"), TEXT("On") };
 }
 
 void FLookOne::Refresh()
@@ -90,23 +91,25 @@ void FLookOne::Refresh()
 	using namespace LookOneLocal;
 	const bool bNow = Wanted();
 	const bool bCornersNow = bNow && WantsCorners(), bHiddenNow = bNow && !FSharedSettings::IsByHand(TEXT("r.HZBOcclusion"));
-	if (bNow == bCounts && bCornersNow == bCorners && bHiddenNow == bHidden) return;
+	const int32 LevelNow = FMath::Clamp(Shadows(), 0, 3);
+	if (bNow == bCounts && bCornersNow == bCorners && bHiddenNow == bHidden && LevelNow == Level) return;
 	const FSharedSettings::FHold All;
 	if (bCornersNow != bCorners) Hold(bCornersNow, TEXT("r.AmbientOcclusionLevels"), TEXT("1"));
 	if (bHiddenNow != bHidden) Hold(bHiddenNow, TEXT("r.HZBOcclusion"), TEXT("1"));
 	bCorners = bCornersNow; bHidden = bHiddenNow;
+	if (LevelNow != Level || bNow != bCounts) FSunShadows::SetLookOne(bNow, LevelNow);
+	Level = LevelNow;
 	if (bNow == bCounts) return;
 	bCounts = bNow;
 	// The same as the switches NaniteShading and NaniteFeedback.
 	Hold(bNow, TEXT("r.VRS.NaniteEmitGBuffer"), TEXT("1"));
 	Hold(bNow, TEXT("r.Nanite.Streaming.GPURequestsBufferMinSize"), TEXT("4096"));
-	FSunShadows::SetLookOne(bNow);
 	UE_LOG(LogTemp, Display, TEXT("LookOne: %s"), bNow ? TEXT("on") : TEXT("off"));
 }
 
 FString FLookOne::Summary()
 {
 	using namespace LookOneLocal;
-	if (!bCounts) return Chosen == EWay::Off ? TEXT("Off") : FFastMode::IsEnabled() ? TEXT("Off, Fast mode has its own") : TEXT("Off at this quality");
+	if (!bCounts) return Chosen == EWay::Off ? TEXT("Off") : FFastMode::IsEnabled() ? TEXT("Off, Fast mode has its own") : TEXT("Off");
 	return bCorners && bHidden ? TEXT("On") : TEXT("On, except for what you set yourself or the quality leaves out");
 }

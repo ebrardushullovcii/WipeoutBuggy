@@ -16,6 +16,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import import_me
 PLACES = ('/Game/Art/Props', '/Game/Art/Crowd', '/Game/Art/Items')
 PIECES = '/Game/Art/Pieces'  # a folder in there for each map's own models
 OFF = (.5, 2., 5., 12., 30.)  # by how many cm a lighter version may differ
+# At the driving camera these four babies are about 60 pixels tall. Give them a step
+# between the close-up and the 2 cm version, keeping the same two-pixel limit.
+ROOF_BABIES = ('Baby_Glare', 'Baby_Gurgle', 'Baby_Whistler', 'Baby_Max')
+BABY_OFF = (OFF[0], .9, *OFF[1:])
 DOTS = 2.  # on a 1440p screen. With those cm, that's from 3, 13, 32, 77 and 190 m away
 CARS = ('/Game/Art/Car', '/Game/Art/One/car', '/Game/Art/Cars', '/Game/Art/Race/Rivals')
 CAR_OFF = (.5, 2., 5., 12.)  # none begins near the 8.4 m of the camera behind the car, or it would change back and forth
@@ -35,7 +39,8 @@ def leave(path, there):
 def lighten(mesh, name=None):
     """Returns the triangles of every version, the full one first. The mesh isn't saved."""
     if mesh.get_num_triangles(0) < WORTH or mesh.get_editor_property('nanite_settings').enabled: return [mesh.get_num_triangles(0)]
-    made = list(ue.LighterTools.lighten(mesh, OFF, DOTS))
+    off = BABY_OFF if (name or mesh.get_name()) in ROOF_BABIES else OFF
+    made = list(ue.LighterTools.lighten(mesh, off, DOTS))
     if not made: raise RuntimeError(f'{name or mesh.get_name()}: no lighter versions')
     return made
 

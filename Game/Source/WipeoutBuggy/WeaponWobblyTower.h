@@ -47,6 +47,8 @@ public:
 	static inline FTrickNumber KingBite = FTrickNumber(TEXT("KingBite"), 3.f);
 	/** One pinch or snap never takes more than this share of what the tower has left, so there is always something to fall with. */
 	static inline FTrickNumber MostOfIt = FTrickNumber(TEXT("MostOfIt"), 0.25f);
+	/** One fall never takes more than this share of a boss's full health, whatever the car's speed, effects or a critical hit add. A boss often lies below it alone and would get the whole tower. What he doesn't get stays for the next tower. 0 is no limit. */
+	static inline FTrickNumber BossFall = FTrickNumber(TEXT("BossFall"), 0.f);
 	/** Shots that pile up for the next tower at most, and how close to each other two towers may start, in metres. */
 	static inline FTrickNumber Queue = FTrickNumber(TEXT("Queue"), 6.f);
 	static inline FTrickNumber Apart = FTrickNumber(TEXT("Apart"), 6.f);
@@ -274,8 +276,12 @@ private:
 		{
 			const FVector Side = FVector(-Dir.Y, Dir.X, 0) * (Dice().FRand() < 0.5f ? -1. : 1.);
 			FBlow Blow; Blow.End = ESurferClip::Blasted; Blow.Kick = Side * 380. + Dir * 150. + Skyward(Dice().FRandRange(500.f, 750.f));
-			Saved += FMath::Max(Each - S->Health, 0.f); // what wasn't needed is there for the next tower
-			Strike(*S, Each, W, Blow);
+			const float Limit = Tuned(BossFall);
+			const bool bHeld = S->Info->bBoss && Limit > 0.f;
+			const float His = bHeld ? FMath::Min(Each, S->MaxHealth * Limit) : Each;
+			if (bHeld) Blow.Most = S->MaxHealth * Limit;
+			Saved += FMath::Max(Each - FMath::Min(His, S->Health), 0.f); // what wasn't needed is there for the next tower
+			Strike(*S, His, W, Blow);
 			if (!Stacks.IsValidIndex(k)) return;
 		}
 	}

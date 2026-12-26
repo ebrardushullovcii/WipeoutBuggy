@@ -131,7 +131,7 @@ namespace LightShadows
 			[] { return FSunShadows::bKeepStill ? 1 : 0; },
 			[](int32 ChoiceIdx) { FSunShadows::SetKeepStill(ChoiceIdx == 1); }).Starts(0).EveryCar();
 
-		P.Switch(TEXT("Low and Medium: cheaper cascaded shadows"), "LightLowCascades",
+		P.Switch(TEXT("Low and Medium without look 1: cheaper cascaded shadows"), "LightLowCascades",
 			[] { return FQualityShadows::bOn; }, [](bool bOn) { FQualityShadows::Set(bOn); }).Starts(0).EveryCar();
 
 		P.Choice(TEXT("Kept shadows: method"), "LightShadowMethod",

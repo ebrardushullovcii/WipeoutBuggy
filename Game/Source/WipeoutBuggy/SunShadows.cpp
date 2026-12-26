@@ -207,7 +207,7 @@ namespace SunShadowsLocal
 			if (FSunShadows::NearOnlyMode == EShadowNearMode::Near180) TargetCascades = FMath::Min(TargetCascades, 3);
 			else if (FSunShadows::NearOnlyMode == EShadowNearMode::Close110) TargetCascades = FMath::Min(TargetCascades, 2);
 
-			const int32 ClampedRes = FMath::Clamp(FSunShadows::Detail() > 1 ? FMath::Max(FSunShadows::Resolution, 3072) : FSunShadows::Resolution, 512, 4096);
+			const int32 ClampedRes = FMath::Clamp(FSunShadows::Dots(), 512, 4096);
 			const float DistScale = FMath::Clamp(FSunShadows::DistancePct / 100.f, 0.4f, 1.8f);
 			const float RadThresh = bWantFrozen ? FMath::Max(Prof.RadiusThreshold, 0.04f) : Prof.RadiusThreshold;
 
@@ -445,6 +445,19 @@ FSunShadowMapProfile FSunShadows::ProfileFor(const UWorld* World, float SunEleva
 		Prof.ShadowSlopeBias = FMath::Max(Prof.ShadowSlopeBias, 0.52f + LowFactor * 0.22f);
 	}
 
+	// Look 1 at a lower quality: every step reaches less far, in fewer maps, and leaves out more of the small things. So each is cheaper than the one above.
+	if (bLookOne && !bKeepStill && LookLevel < 3)
+	{
+		struct FStep { float DistanceCm; int32 Cascades; float Exponent; float Radius; bool bFar; };
+		static const FStep Steps[3] = { { 12000.f, 2, 2.5f, .055f, false }, { 20000.f, 3, 2.2f, .045f, true }, { 26000.f, 4, 2.05f, .035f, true } };
+		const FStep& Step = Steps[FMath::Max(LookLevel, 0)];
+		Prof.DynamicDistanceCm = FMath::Min(Prof.DynamicDistanceCm, Step.DistanceCm);
+		Prof.CascadeDistributionExponent = FMath::Max(Prof.CascadeDistributionExponent, Step.Exponent);
+		Prof.DynamicCascades = FMath::Min(Prof.DynamicCascades, Step.Cascades);
+		Prof.RadiusThreshold = FMath::Max(Prof.RadiusThreshold, Step.Radius);
+		if (!Step.bFar) Prof.FarCascades = 0;
+	}
+
 	// Optional NearOnly override (Step 5)
 	if (NearOnlyMode == EShadowNearMode::Near180)
 	{
@@ -468,11 +481,18 @@ FSunShadowMapProfile FSunShadows::ProfileFor(const UWorld* World, float SunEleva
 	return Prof;
 }
 
-void FSunShadows::SetLookOne(bool bOn)
+int32 FSunShadows::Dots()
 {
-	if (bLookOne == bOn) return;
-	bLookOne = bOn;
-	RefreshAllWorlds(true);
+	const int32 Own = Detail() > 1 ? FMath::Max(Resolution, 3072) : Resolution;
+	return bLookOne && !bKeepStill && LookLevel < 2 && Own == 2048 ? 1024 : Own;
+}
+
+void FSunShadows::SetLookOne(bool bOn, int32 Level)
+{
+	if (bLookOne == bOn && LookLevel == Level) return;
+	const bool bShows = bOn || bLookOne;
+	bLookOne = bOn; LookLevel = Level;
+	if (bShows) RefreshAllWorlds(true);
 }
 
 void FSunShadows::SetKeepStill(bool bOn)
@@ -591,7 +611,7 @@ FString FSunShadows::ActiveSummary(const UWorld* World)
 	const float DistM = (Prof.DynamicDistanceCm * FMath::Clamp(DistancePct / 100.f, 0.4f, 1.8f)) / 100.f;
 	const bool bHasFar = bUseFarCascade && NearOnlyMode == EShadowNearMode::Full && Prof.FarCascades > 0;
 	return FString::Printf(TEXT("Kept %dx%d | %s (%.0f deg) %.0fm%s"),
-		Prof.DynamicCascades, Detail() > 1 ? FMath::Max(Resolution, 3072) : Resolution, *Prof.MapKey.ToString(), ElevDeg, DistM,
+		Prof.DynamicCascades, Dots(), *Prof.MapKey.ToString(), ElevDeg, DistM,
 		bHasFar ? *FString::Printf(TEXT(" +far %.0fm"), Prof.FarDistanceCm / 100.f) : TEXT(""));
 }
 
