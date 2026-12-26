@@ -1120,7 +1120,7 @@ void AMenuTest::Fill()
 	}
 	if (Name == TEXT("lookone"))
 	{
-		// Look 1, the part of Ultra the owner chose: what the game and F1 say at Ultra and at High, switched off and on while driving, and pictures from the car on this map.
+		// Look 1, the cheaper picture the owner chose: what the game and F1 say at every quality, switched off and on while driving, and pictures from the car on this map.
 		// -LookOnly: just the pictures from the car, for the other maps.
 		const auto Says = [](const TCHAR* When) { const FString Now = FLookOne::Summary(); UE_LOG(LogTemp, Display, TEXT("MENU: look 1 %s: %s"), When, *Now); return Now; };
 		const auto Quality = [this](int32 Level) { for (const TCHAR* Group : { TEXT("sg.ShadowQuality"), TEXT("sg.PostProcessQuality") }) GEngine->Exec(GetWorld(), *FString::Printf(TEXT("%s %d"), Group, Level)); };
@@ -1139,7 +1139,9 @@ void AMenuTest::Fill()
 				} } };
 		if (FParse::Param(FCommandLine::Get(), TEXT("LookOnly"))) return;
 		Stops.Append({
-			{ TEXT("high"), 2.5f, [Quality, Drive] { Drive(0.f); Quality(2); }, [Says] { return Says(TEXT("at High")).StartsWith(TEXT("Off")); } },
+			{ TEXT("high"), 2.5f, [Quality, Drive] { Drive(0.f); Quality(2); }, [Says] { return Says(TEXT("at High")).StartsWith(TEXT("On")); } },
+			{ TEXT("medium"), 2.5f, [Quality] { Quality(1); }, [Says] { return Says(TEXT("at Medium")).StartsWith(TEXT("On")); } },
+			{ TEXT("low"), 2.5f, [Quality] { Quality(0); }, [Says] { return Says(TEXT("at Low")).StartsWith(TEXT("On")); } },
 			{ TEXT("ultra"), 2.5f, [Quality] { Quality(3); }, [Says] { return Says(TEXT("at Ultra again")).StartsWith(TEXT("On")); } },
 			{ TEXT("switched_off"), 2.5f, [Drive] { Drive(.3f); FLookOne::Set(FLookOne::EWay::Off); }, [Says] { return Says(TEXT("switched off in F1 while driving")).StartsWith(TEXT("Off")); } },
 			{ TEXT("switched_on"), 2.5f, [] { FLookOne::Set(FLookOne::EWay::AsItComes); }, [Says] { return Says(TEXT("switched back while driving")).StartsWith(TEXT("On")); } },

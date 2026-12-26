@@ -81,7 +81,7 @@ namespace SettingsTestLocal
 	/** The quality preset. 0 is the player's own, 3 is Low. The kind of shadow follows in the next picture, and here at once. */
 	static void Preset(int32 Choice) { Switch("Preset", Choice); FQualityShadows::Refresh(); FLookOne::Refresh(); }
 	static void Look(bool bOn) { Switch("LookOne", bOn ? 2 : 1); }
-	/** At Ultra, unless somebody says otherwise. */
+	/** On, unless somebody says otherwise. */
 	static void LookAsItComes() { Switch("LookOne", 0); }
 	static void Is(const TCHAR* What, const TCHAR* Setting, int32 Should)
 	{
@@ -119,7 +119,7 @@ namespace SettingsTestLocal
 		if (FFastMode::IsEnabled()) UE_LOG(LogTemp, Warning, TEXT("SettingsTest: Fast mode is on at the start, so the start isn't the player's own settings"));
 		if (const IConsoleVariable* Quality = IConsoleManager::Get().FindConsoleVariable(TEXT("sg.ShadowQuality")); Quality && Quality->GetInt() < 3)
 			UE_LOG(LogTemp, Warning, TEXT("SettingsTest: this computer's own quality isn't Ultra, so the checks of look 1 and of the cascades fail. Set it to Ultra first"));
-		// Look 1 comes with Ultra. Everything else is compared without it.
+		// Look 1 comes with every quality. Everything else is compared without it.
 		Look(false);
 		const FSnap Start = Take();
 
@@ -133,12 +133,25 @@ namespace SettingsTestLocal
 		Check(TEXT("look 1 on, look 1 off"), Start);
 
 		LookAsItComes(); IsLook(TEXT("Ultra as the game comes"));
+		// High, Medium and Low have it too, and each asks for less than the one above it: a lower quality must never be slower.
+		const auto Reach = [] { return FSunShadows::ProfileFor(GWorld, 45.f).DynamicDistanceCm; };
+		const auto Number = [](const TCHAR* Setting) { const IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(Setting); return Var ? Var->GetFloat() : -1.f; };
+		const auto Dots = [&Number] { const float Wide = Number(TEXT("r.Shadow.MaxCSMResolution")); return Number(TEXT("r.Shadow.CSM.MaxCascades")) * Wide * Wide; };
+		float ReachAbove = Reach(), DotsAbove = Dots(), SmallAbove = Number(TEXT("r.Shadow.RadiusThreshold"));
 		for (const int32 Lower : { 1, 2, 3 })
 		{
-			const FString Name = FString::Printf(TEXT("preset %d has no look 1"), Lower);
-			Look(false); Preset(Lower); const FSnap Without = Take();
-			LookAsItComes(); Check(*Name, Without, false); Preset(0);
+			const FString Name = FString::Printf(TEXT("preset %d as the game comes"), Lower);
+			Preset(Lower);
+			if (Lower < 3) IsLook(*Name);
+			else { Is(*Name, TEXT("r.Shadow.Virtual.Enable"), 0); Is(*Name, TEXT("r.HZBOcclusion"), 1); }
+			const float ReachNow = Reach(), DotsNow = Dots(), SmallNow = Number(TEXT("r.Shadow.RadiusThreshold"));
+			const bool bLess = ReachNow < ReachAbove && DotsNow <= DotsAbove && SmallNow > SmallAbove;
+			++Checks; if (!bLess) ++Failed;
+			const FString Says = FString::Printf(TEXT("SettingsTest: %s: shadows reach %.0f m, %.1f million dots, small things from %.3f: %s"), *Name, ReachNow / 100.f, DotsNow / 1.e6f, SmallNow, bLess ? TEXT("clean") : TEXT("NOT less than the quality above"));
+			if (bLess) { UE_LOG(LogTemp, Display, TEXT("%s"), *Says); } else { UE_LOG(LogTemp, Error, TEXT("%s"), *Says); }
+			ReachAbove = ReachNow; DotsAbove = DotsNow; SmallAbove = SmallNow;
 		}
+		Preset(0);
 		IsLook(TEXT("back at Ultra")); Fast(true); Check(TEXT("Fast has no look 1"), FastAlone, false); Fast(false);
 
 		// What the player set by hand in F1 stays, and look 1 comes back once it's as it was.
