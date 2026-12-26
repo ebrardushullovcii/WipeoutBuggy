@@ -14,12 +14,59 @@ namespace
 	constexpr float ChipPx = 18.f, ChipHigh = 30.f, ChipRow = 35.f;
 	const FLinearColor Changed = Hex(0x73E6FF), Quiet = Hex(0xFBF0D0, .55f), Track = Hex(0x3A5672), Dull = Hex(0x8C99A6);
 
+	/** One line, or two when it would get too small to read in one. Rows are 33 high, buttons 28, and two lines of this size stay inside both. */
+	constexpr float SmallestAlone = 14.f, BiggestOfTwo = 13.f, Leading = 1.08f;
+
+	/** Where it breaks so that both halves fit, as evenly as it goes. Nowhere: it can't. */
+	int32 Halves(const FString& S, float Room, const FSlateFontInfo& F)
+	{
+		int32 Best = INDEX_NONE;
+		float Least = Room;
+		for (int32 i = S.Find(TEXT(" ")); i != INDEX_NONE; i = S.Find(TEXT(" "), ESearchCase::CaseSensitive, ESearchDir::FromStart, i + 1))
+			if (const float Longer = FMath::Max(Measure(S.Left(i), F).X, Measure(S.Mid(i + 1), F).X); Longer <= Least) { Least = Longer; Best = i; }
+		return Best;
+	}
+
+	/** How a text is written: how large, and before which letter the second line starts, if there is one. */
+	struct FFitted { float Px; int32 Break = INDEX_NONE; };
+
+	/** Into the room it has: smaller first, then in two lines, and smaller still if even those are too long. */
+	FFitted FitInto(const FString& S, float Room, float Px)
+	{
+		constexpr float Tiny = 7.f;
+		// Letters come in whole pixels, so half the size isn't exactly half as wide. That's why every size is measured.
+		const auto WideAt = [&S](float Size) { return Measure(S, Font(EFont::Bold, Size)).X; };
+		const float Is = WideAt(Px);
+		if (Is <= Room) return { Px };
+		float One = FMath::Min(FMath::CeilToFloat(Px * Room / Is), Px);
+		for (; One >= SmallestAlone; One -= .5f) if (WideAt(One) <= Room) return { One };
+		for (float Two = FMath::Clamp(FMath::CeilToFloat(Px * Room * 2.f / Is), Tiny, BiggestOfTwo); Two >= Tiny; Two -= .5f)
+			if (const int32 Break = Halves(S, Room, Font(EFont::Bold, Two)); Break != INDEX_NONE) return { Two, Break };
+		// One long word.
+		while (One > Tiny && WideAt(One) > Room) One -= .5f;
+		if (WideAt(One) > Room) STuneView::TooLong.Add(S);
+		return { One };
+	}
+
 	void Fit(const FPainter& P, const FString& S, FVector2f At, float Room, float Px, const FLinearColor& C, EAlign Align = EAlign::Left)
 	{
-		const float Is = Measure(S, Font(EFont::Bold, Px)).X;
-		const float Small = Is > Room ? FMath::Max(Px * Room / Is, 11.f) : Px;
-		P.Text(S, At + FVector2f(0, (Px - Small) * .6f), EFont::Bold, Small, C, Align);
+		// The same lines come every frame, and trying sizes takes many measurements.
+		static TMap<FString, FFitted> Known;
+		FString Key = S;
+		Key.AppendChar(TCHAR(FMath::RoundToInt(Room)));
+		Key.AppendChar(TCHAR(FMath::RoundToInt(Px * 2.f)));
+		const FFitted* Is = Known.Find(Key);
+		if (!Is)
+		{
+			if (Known.Num() >= 1024) Known.Reset();
+			Is = &Known.Add(Key, FitInto(S, Room, Px));
+		}
+		const auto Put = [&](const FString& Part, float Down) { P.Text(Part, At + FVector2f(0, (Px - Is->Px) * .68f + Down), EFont::Bold, Is->Px, C, Align); };
+		if (Is->Break == INDEX_NONE) { Put(S, 0.f); return; }
+		Put(S.Left(Is->Break), -Is->Px * Leading * .5f);
+		Put(S.Mid(Is->Break + 1), Is->Px * Leading * .5f);
 	}
+
 }
 
 void STuneView::Construct(const FArguments&, UTunePanel* InPanel) { Panel = InPanel; SetVisibility(EVisibility::HitTestInvisible); }
@@ -272,7 +319,7 @@ void STuneView::Paint(FPainter& P, float High) const
 		if (L.Slide)
 		{
 			Fit(P, L.Name, { Edge, Y + 3 }, NameWide, 19, C);
-			Fit(P, Now, { ValueRight, Y + 3 }, 88, 19, C, EAlign::Right);
+			Fit(P, Now, { ValueRight, Y + 3 }, 76, 19, C, EAlign::Right);
 			const float At01 = FMath::Clamp((float)L.Where(), 0.f, 1.f), Mid = Y + Row * .5f;
 			const bool bHot = Under.Is(ETunePart::Slider, i) || Held.Is(ETunePart::Slider, i);
 			P.Fill({ SlideAt, Mid - 4 }, { SlideWide, 8 }, Track, 4);
@@ -286,7 +333,7 @@ void STuneView::Paint(FPainter& P, float High) const
 		{
 			Fit(P, L.Name, { Edge, Y + 3 }, SlideAt - Edge - 90, 19, C);
 			const bool bOn = L.Get() > .5;
-			Fit(P, Now, { ValueRight, Y + 3 }, 80, 19, C, EAlign::Right);
+			Fit(P, Now, { ValueRight, Y + 3 }, 72, 19, C, EAlign::Right);
 			const FVector2f S(58, 26), O(SlideAt, Y + 3.5f);
 			P.Fill(O, S, bOn ? Teal : Track, 13);
 			P.Fill(O + FVector2f(bOn ? 35.f : 3.f, 3), { 20, 20 }, Under.Is(ETunePart::Value, i) ? Mustard : Cream, 10);
