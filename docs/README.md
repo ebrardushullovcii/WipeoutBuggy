@@ -133,6 +133,7 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | [endless-code.md](endless-code.md) | The rest of endless mode: replacing, selling, moving, tier 6 and the 15 reactions |
 | [finale-code.md](finale-code.md) | The dam's last wave, King Kelvin and the ride on his board |
 | [moving-water.md](moving-water.md) | The storm tide and Redwater's flood: water that rises and falls. Needs finale-code.md first |
+| [water-shows.md](water-shows.md) | What happens in that water: the moon, the waves with surfers and Barry on the coast, the drop and the regatta in Redwater. What each changes about a round, and how to switch it off |
 | [animals.md](animals.md) | What the animals on the maps do, and how it works |
 | [strips.md](strips.md) | Playing the picture strips for splashes, sand, fire and smoke |
 | [round-save.md](round-save.md) | Saving a round between waves, and "Continue" on the title |

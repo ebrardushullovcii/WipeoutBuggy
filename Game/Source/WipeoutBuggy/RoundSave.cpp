@@ -30,6 +30,7 @@
 #include "TankActor.h"
 #include "TowerAct.h"
 #include "TowerActor.h"
+#include "WaterShow.h"
 
 namespace RoundFile
 {
@@ -440,6 +441,7 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 	PutSums<FName>(News, TEXT("doneBy"), R.News.DoneBy, [](const FName& N) { return N.ToString(); });
 	O->SetObjectField(TEXT("news"), News);
 	O->SetObjectField(TEXT("surprises"), ASurprises::Picture(R));
+	O->SetObjectField(TEXT("waterShow"), AWaterShow::Picture(R));
 
 	// ---- what it pays if nobody ever comes back to it
 	const FRoundResult Pays = UProfile::Read(R, R.MapName());
@@ -675,6 +677,7 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 		R.Noise2D("LootOpen");
 	}
 	ASurprises::Load(R, Part(O, TEXT("surprises")));
+	AWaterShow::Load(R, Part(O, TEXT("waterShow")));
 	Of = &R; Serial = R.Serial; bLeft = bTravels = false;
 	return true;
 }

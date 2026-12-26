@@ -31,7 +31,7 @@ class SoundNames(unittest.TestCase):
         self.assertIn('king_burp', self.found)
 
     def test_leaves_out_what_nobody_plays(self):
-        self.assertNotIn('flood_plip', self.found)
+        self.assertNotIn('breaker_growl', self.found)
 
 
 if __name__ == '__main__':

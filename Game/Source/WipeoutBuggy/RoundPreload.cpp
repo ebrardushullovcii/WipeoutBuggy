@@ -218,6 +218,8 @@ namespace
 		PinPropJson(TEXT("items.json"));
 		PinPropJson(TEXT("boss_props.json"));
 		PinPropJson(TEXT("finale.json"));
+		PinPropJson(TEXT("storm.json"));
+		PinPropJson(TEXT("drop.json"));
 		{
 			FString JsonText;
 			TSharedPtr<FJsonObject> Root;

@@ -1,6 +1,6 @@
 # The storm tide: the coast's big event
 
-**A suggestion from an agent, not built yet and not decided by the owner.** 23 December 2026. All numbers are first tries. What was checked and how is [at the end](#what-was-checked).
+**An agent's idea from 23 December 2026, built on 26 December.** How it really works now, and in which wave, is in [water-shows.md](water-shows.md). The owner hasn't confirmed it. All numbers are first tries. What was checked and how is [at the end](#what-was-checked).
 
 **In one line:** the moon comes closer to watch the surfing, and the sea comes with him.
 
