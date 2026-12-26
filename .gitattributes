@@ -10,3 +10,4 @@ art/**/source/render text eol=lf
 *.wav binary
 *.mp4 binary
 *.ttf binary
+*.sha256 text eol=lf

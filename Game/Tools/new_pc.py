@@ -27,8 +27,11 @@ HITCH = re.compile(r"Runtime (\w+) PSO creation hitch \(([\d.]+) msec\).*?in Pas
 # ---------------------------------------------------------------- playing
 
 def find_game(given):
-    places = [Path(given)] if given else [GAME / "PackagedNew", GAME / "Packaged"]
+    places = [Path(given)] if given else [GAME / "PackagedNew", GAME / "PackagedDev", GAME / "Packaged"]
     there = [p for p in places if (p / EXE).exists()]
+    if not given:
+        there = [p for p in there if not (p / "version.json").exists() or
+                 json.loads((p / "version.json").read_text(encoding="utf-8-sig")).get("config") == "Development"]
     if not there: sys.exit(f"No packaged game in {' or '.join(map(str, places))}. Make one with Build.ps1 -Package -NoSwap.")
     folder = max(there, key=lambda p: (p / EXE).stat().st_mtime)
     stamp = folder / "version.json"
@@ -248,7 +251,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parts = parser.add_subparsers(dest="what", required=True)
     one = parts.add_parser("shaders"); two = parts.add_parser("memory")
-    for part in (one, two): part.add_argument("--folder", help="the packaged game (default: the newer one of Game/PackagedNew and Game/Packaged)")
+    for part in (one, two): part.add_argument("--folder", help="the packaged game (default: the latest local Development package)")
     one.add_argument("--scenes", type=lambda s: s.split(","), default=SHADER_STARTS, help="only these, separated by commas: " + ", ".join(SHADER_STARTS))
     one.add_argument("--seconds", type=int, default=30, help="how long each map and race is played")
     one.add_argument("--quality", choices=LEVELS, default="Ultra")

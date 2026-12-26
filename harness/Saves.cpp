@@ -50,6 +50,7 @@
 #include "TowerActor.h"
 #include "RoundTest.h"
 #include "TunePanel.h"
+#include "PlayLog.h"
 #include "WeaponCalm.h"
 #include <cmath>
 #include <cstdio>
@@ -130,6 +131,24 @@ namespace
 		if (!Extra.empty()) Line += " " + Extra;
 		FCommandLine::Set(FString(Line.c_str()));
 	}
+
+	// Each case starts in its own process. Only the harness's in-memory file overlay changes.
+	static void CheckPlayerFolder(const std::string& Repo, bool bFriends)
+	{
+		SetCmd(Repo, "");
+		FHarnessFiles::Put(FHarnessFiles::Project + "/../version.json", bFriends ? R"({"for_friends":true})" : R"({"config":"Shipping"})");
+		const FString Base = FPaths::Combine(FPlatformProcess::UserSettingsDir(), bFriends ? TEXT("WipeoutBuggyFriends") : TEXT("WipeoutBuggy"), TEXT("Saved"));
+		Expect(UPlayLog::ForFriends() == bFriends && UTunePanel::KeysOn() != bFriends, "wrong F1/F2 policy");
+		Expect(FSafeFile::Folder() == Base && UTunePanel::File() == Base / TEXT("DrivingTune.json"), "wrong save or F1 folder");
+		Expect(UPlayLog::Folder(TEXT("Runs")) == Base / TEXT("Runs") && UPlayLog::Folder(TEXT("Problems")) == Base / TEXT("Problems"), "wrong play log or F3 folder");
+		const std::string Dir = TempDir("folder");
+		SetCmd(Repo, Dir);
+		Expect(UTunePanel::File() == FString(Dir.c_str()) / TEXT("DrivingTune.json"), "test profile read the real F1 file");
+		SetCmd(Repo, Dir, "-TuneFile=probe.json");
+		Expect(UTunePanel::File() == TEXT("probe.json"), "explicit tune file ignored");
+	}
+	static void TestDesktopFolder(const std::string& Repo) { CheckPlayerFolder(Repo, false); }
+	static void TestFriendsFolder(const std::string& Repo) { CheckPlayerFolder(Repo, true); }
 
 	/** Makes a fresh Profile subsystem backed by ProfileDir on disk. */
 	static UProfile* NewProfile(const std::string& Repo, const std::string& ProfileDir)
@@ -1011,7 +1030,7 @@ namespace
 		Expect(std::isfinite(P->Field("TopSpeed")) && P->Field("TopSpeed") > 0.0 && P->Field("TopSpeed") < 1e6, "TopSpeed finite and reasonable (not Inf)");
 		Expect(std::isfinite(P->Field("Gravity")) && std::fabs(P->Field("Gravity")) < 1e6, "Gravity finite and clamped");
 		Expect(std::isfinite(FMapMusic::Volume) && FMapMusic::Volume >= 0.f && FMapMusic::Volume <= 4.f, "MapSurroundingsVolume finite & clamped to [0, 4]");
-		Expect(FMapMusic::OnlyPiece >= 0 && FMapMusic::OnlyPiece <= 6, "MapMusic choice clamped to valid options");
+		Expect(FMapMusic::OnlyPiece >= 0 && FMapMusic::OnlyPiece <= FMapMusic::Pieces, "MapMusic choice clamped to valid options");
 		Expect(std::isfinite(FCalmView::Pretend) && FCalmView::Pretend >= -1.f && FCalmView::Pretend <= 1.f, "ViewPretend choice clamped to valid options");
 	}
 
@@ -2243,6 +2262,46 @@ namespace
 		Expect(S.Load(*R, *P) && R->Chests->Boxes.IsEmpty(), "a save without any chests loads too");
 	}
 
+	/** The map's drop has a hidden copy for its shadow. The show takes the drop once, and it's off the tap after its fall, also in a round that goes on. */
+	static void TestOneDropOnTheTap(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenInWater(TempDir("one_drop"), P, "Redwater", 17, 1.f);
+		ADropShow* D = R ? ADropShow::Here(R->GetWorld()) : nullptr;
+		Expect(D && D->bUp, "the drop falls");
+		if (!D || !D->bUp) return;
+		AActor* Map = R->GetWorld()->SpawnActor<AActor>();
+		UStaticMesh* Mesh = NewObject<UStaticMesh>(Map, FName("The_Drip_drop"));
+		UInstancedStaticMeshComponent* Pieces[2];
+		for (int32 i = 0; i < 2; ++i)
+		{
+			UInstancedStaticMeshComponent* C = Pieces[i] = NewObject<UInstancedStaticMeshComponent>(Map);
+			C->SetStaticMesh(Mesh);
+			C->AddInstance(FTransform(FVector(7200, 8300, 1485)), true);
+			C->SetupAttachment(Map->GetRootComponent());
+			C->RegisterComponent();
+		}
+		Pieces[1]->SetHiddenInGame(true); Pieces[1]->SetCastHiddenShadow(true);
+		D->Drip = nullptr;
+		D->Prepare();
+		const auto Seen = [&]
+		{
+			int32 N = 0;
+			TInlineComponentArray<UStaticMeshComponent*> All(D);
+			for (UStaticMeshComponent* C : All) N += C->GetStaticMesh() == Mesh && C->IsVisible();
+			return N + Pieces[0]->IsVisible();
+		};
+		Expect(Seen() == 1, "one drop hangs there (" + std::to_string(Seen()) + ")");
+		for (int i = 0; i < 180; ++i) R->GetWorld()->Step(1.f / 60.f);
+		Expect(D->T > 2.f && Seen() == 0, "none after it has fallen (" + std::to_string(Seen()) + ")");
+		KeepNow(*R, *P);
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().Load(*R, *P), "reloaded the round");
+		// A round goes on from before its wave, so it falls once more.
+		for (int i = 0; i < 180; ++i) R->GetWorld()->Step(1.f / 60.f);
+		Expect(D->bUp && D->T > 2.f && Seen() == 0, "none when the round goes on (" + std::to_string(Seen()) + ", up " + std::to_string(D->bUp) + ", " + std::to_string(D->T) + " s)");
+	}
+
 	/** The car stands in the river, drives at a boat, comes from behind, crosses its way, keeps beside it and falls on it. The two are never at the same place. */
 	static void TestBoatsHopOverTheCar(const std::string&)
 	{
@@ -3019,6 +3078,8 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "safefile_fallback_chain", false, TestSafeFileFallbackChain },
 		{ "safefile_full_disk", false, TestSafeFileFullDisk },
 		{ "safefile_stale_new_and_previous_preserved", false, TestSafeFileStaleNewAndPreviousPreserved },
+		{ "desktop_folder", false, TestDesktopFolder },
+		{ "friends_folder", false, TestFriendsFolder },
 		{ "profile_roundtrip_and_backup", false, TestProfileRoundtripAndBackup },
 		{ "profile_four_wheels_give_the_cart", false, TestProfileFourWheelsGiveTheCart },
 		{ "profile_interrupted_move_keeps_latest", false, TestProfileInterruptedMoveKeepsLatest },
@@ -3084,6 +3145,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "continue_chests_in_the_air_and_due", true, TestContinueChestsInTheAirAndDue },
 		{ "continue_chests_after_high_water", true, TestContinueChestsAfterHighWater },
 		{ "continue_chests_from_an_old_save", true, TestContinueChestsFromAnOldSave },
+		{ "one_drop_on_the_tap", true, TestOneDropOnTheTap, "Redwater" },
 		{ "boats_hop_over_the_car", true, TestBoatsHopOverTheCar, "Redwater" },
 		{ "restart_in_storm_tide", true, TestRestartInStormTide },
 		{ "continue_towers_multiwave_exact_match", true, TestContinueTowersMultiWaveExactMatch },
