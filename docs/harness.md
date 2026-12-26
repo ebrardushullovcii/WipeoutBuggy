@@ -100,7 +100,7 @@ set: tower_stats.LightningTower_*_Damage.Value = *0.8
 
 ### In the middle of a round
 
-`before wave 5:`, `in wave 6 after 30:` or `after 120:`, then nearly any line from above: `in wave 6 after 30: set enemies.TowerBreaker.Speed = *1.5`. Also `f1` for a line of the F1 menu, `clear`, `player` and `photo name`.
+`before wave 5:`, `in wave 6 after 30:` or `after 120:`, then nearly any line from above: `in wave 6 after 30: set enemies.TowerBreaker.Speed = *1.5`. Also `f1` for a line of the F1 menu, `clear`, `player` and `photo name`. A timed `player` line changes how the robot shops and drives from then on, for example three towers until wave 12 and thirty after. `python3 harness/test_player_change.py` plays one.
 
 ### Who plays
 
