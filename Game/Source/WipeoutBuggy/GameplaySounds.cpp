@@ -6,6 +6,7 @@
 #include "GameSettings.h"
 #include "Kismet/GameplayStatics.h"
 #include "RoundGame.h"
+#include "SoundFile.h"
 #include "Sound/SoundWave.h"
 #include "SpeedSwitches.h"
 #include "TowerActor.h"
@@ -227,7 +228,7 @@ bool USoundBoard::Audition(FName Family)
 	if (Sample.IsValid()) Sample->Stop();
 	Sample = nullptr;
 	SampleName = Family;
-	SampleUntil = FPlatformTime::Seconds() + 5.;
+	SampleUntil = FSoundFile::Clock() + 5.;
 	AuditionTick();
 	return true;
 }
@@ -235,7 +236,7 @@ bool USoundBoard::Audition(FName Family)
 void USoundBoard::AuditionTick()
 {
 	if (SampleName.IsNone() && !Sample.IsValid()) return;
-	if (FPlatformTime::Seconds() >= SampleUntil)
+	if (FSoundFile::Clock() >= SampleUntil)
 	{
 		if (Sample.IsValid()) Sample->Stop();
 		Sample = nullptr; SampleName = NAME_None;
@@ -247,7 +248,7 @@ void USoundBoard::AuditionTick()
 	if (USoundWave* Wave = FileIfHere(*S, 0))
 	{
 		Sample = UGameplayStatics::SpawnSound2D(Place, Wave, EffectVolume * FGameSettings::Live.Effects);
-		SampleUntil = FPlatformTime::Seconds() + FMath::Max(S->Seconds, .1f);
+		SampleUntil = FSoundFile::Clock() + FMath::Max(S->Seconds, .1f);
 		SampleName = NAME_None;
 	}
 }
