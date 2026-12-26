@@ -29,7 +29,7 @@ No road is blocked, and nothing here hurts the car or the tank.
 - **The Big Cheese** peeks over the horizon all round long. He slides up to the island with the tide while the sky turns dark blue. Afterwards he shows his card, laughs until the popcorn flies, and shuffles back.
 - **Barry,** the barometer in front of the garage, puffs himself up seven, four and one wave before it comes, and pops when it's over.
 - **The drop** on the giant tap grows a little with every wave and wobbles when the tank is hit in the wave before. Then it falls, a crown of water stands where it lands, and springs burst out of the sand.
-- **The regatta:** eight boats with eight skeletons in eight hats. They sit up, row, cheer, look for their heads after a bump, and lie down again.
+- **The regatta:** eight boats with eight skeletons in eight hats. They sit up, row, cheer, look for their heads after a bump, and lie down again. **Boats hop over the car** when it's in their way, and dive when it comes down on them from above. The car feels nothing of it. "Boats hop over the car, or dive under it" on the F1 page turns that off, then they go through it.
 - **Afterwards** the tap slurps it all up in one long column, and the marigolds stand bigger until the round ends.
 
 ## Where it is
@@ -72,7 +72,7 @@ The search for riders runs ten times a second and only while a wave has free pla
 F1, group **Maps**. Both pages have the same first lines: what is happening right now, start it, end it.
 
 1. **Coast:** "Storm tide now", then drive out onto the water. "Send one wave with 16 surfers" sends one down the lane closest to you. "It's over: score and popcorn now" ends it.
-2. **Redwater:** "Drop now", wait 18 seconds and drive along the river. "One more chest on a boat" gives you something to catch.
+2. **Redwater:** "Drop now", wait 18 seconds and drive along the river. "One more chest on a boat" gives you something to catch. Stop in the river and the next boat hops over you, or press "The closest boat hops".
 3. **"Show what the wheels feel"** draws the solid part of the waves.
 
 **With the robot:** `-RoundTest=car -Waves=Normal -FromWave=21` on the coast, 17 in Redwater. The log then has one line with what happened, like "Storm tide: 412 surfers came on 27 waves, 38 were swept off, 10 points". `harness/scenarios/water-shows.txt` plays whole rounds with and without the shows.
