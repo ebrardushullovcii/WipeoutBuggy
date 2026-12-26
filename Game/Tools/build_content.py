@@ -539,6 +539,10 @@ def make_drivers():
 MESH_RECIPE = 5  # raise this when the import settings below change
 
 
+# Cloth that is a single sheet and seen from both sides. The Coast's umbrellas were missing here: from above they were only spokes, and so was their shadow.
+CLOTH = 'sail|flag|pennant|parasol|curtain|windsock'
+
+
 def both_sides(mi):
     """The same paint, seen from behind too. For cloth that is a single sheet."""
     name = mi.get_name() + '_Both'
@@ -584,7 +588,7 @@ def make_meshes():
             label = str(s.get_editor_property('imported_material_slot_name')) or str(s.get_editor_property('material_slot_name'))
             mi = EAL.load_asset(f'{PAINT}/MI_{clean(label)}') or EAL.load_asset(f'{PAINT}/MI_{clean(info[name]["material"])}')
             if not mi: raise RuntimeError(f'no material for {name}: {label}')
-            if re.search('sail|flag|pennant', name, re.I): mi = both_sides(mi)
+            if re.search(CLOTH, name, re.I): mi = both_sides(mi)
             mesh.set_material(i, mi)
         if role in ('pool', 'falls'):
             for i in range(len(mesh.get_editor_property('static_materials'))): mesh.set_material(i, EAL.load_asset(MATS + ('/MI_Pool' if role == 'pool' else '/M_Falls')))
