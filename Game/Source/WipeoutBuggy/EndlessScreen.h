@@ -39,11 +39,11 @@ public:
 	/** For the F1 menu too. */
 	static FLinearColor StateColor(ESurferState S);
 	static const TCHAR* StateName(ESurferState S);
+	/** The first free key for it. Players can put their own actions on any key. */
+	static FKey OpenKey(bool bGamepad);
 
 private:
 	AEndless* Mine() const;
-	/** The first free key for it. Players can put their own actions on any key. */
-	static FKey OpenKey(bool bGamepad);
 	void PaintButton(const Sign::FPainter& P);
 	void PaintShout(const Sign::FPainter& P);
 	void PaintSwap(Sign::FPainter& P);

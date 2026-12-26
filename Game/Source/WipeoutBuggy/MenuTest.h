@@ -33,6 +33,7 @@ class UProfile;
  * -MenuTest=newcars  the garage and the driver page of every car, as if all were owned
  * -MenuTest=f3twice  F3 twice within one picture: the game goes on and every problem zip is whole. With -ReportTo=<empty folder> for the zips
  * -MenuTest=presses  the result takes no press in its first 0.95 seconds, and the pause page leads to the controls and back with every device
+ * -MenuTest=gate     the sign at the open gate that offers the race: only after a win and between waves, a locked race says why, and its key saves the round and leads to driver and car. On the map it is started on
  * -MenuTest=finishtip the tip after a lost round to finish one weapon first: only when it's true, once, and again when F1 asks for it
  * -MenuTest=mergeonce merged towers in normal rounds: the offer, the key, the price, no second pair, Save and Continue, and rounds with and without luck
  * -MenuTest=clothes  the basic enemies in the clothes of the map it is started on and in the coast's, from close by and as a full wave, and what both draw
@@ -73,6 +74,8 @@ private:
 	void FillFriends();
 	/** In MenuPresses.cpp. */
 	void FillPresses();
+	/** In MenuGate.cpp. */
+	void FillGate();
 	/** In MenuFinishTip.cpp. */
 	void FillFinishTip();
 	/** In MenuMergeOnce.cpp. */

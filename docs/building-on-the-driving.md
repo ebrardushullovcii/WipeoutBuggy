@@ -37,7 +37,7 @@ Everything is C++ in `Game/Source/WipeoutBuggy`. There are no Blueprints, and th
 - **Landings:** `OnLanded` fires with air time, impact, flips, spins and the boost earned. Meteor landing can start from it.
 - **Pushing the car:** use `LaunchFrom`, `PlaceAt`, `AddBoost` and `Recover`. Don't set the car's velocity directly.
 - **Named map points:** every gameplay marker except recovery points and road curves is a `TargetPoint` in the level. Its label is the marker's name and its tag is the part before the underscore: `Spawn`, `Attack`, `TowerSquare`, `TowerGroup`, `Loot`, `Tank`, `Garage`, `RaceGate`. They face the way of travel.
-- **The race gate:** the barrier is its own movable actor, `LOCK_rising_barrier`. `MapGate.cpp` raises it 6.2 m when the map is won and keeps it up through the endless waves. On the ship, the dam and the moon it hangs open from the start, because a race arrives there. Driving through it doesn't start the race yet.
+- **The race gate:** the barrier is its own movable actor, `LOCK_rising_barrier`. `MapGate.cpp` raises it 6.2 m when the map is won and keeps it up through the endless waves. On the ship, the dam and the moon it hangs open from the start, because a race arrives there. After the win, between two waves, a small sign offers the race to a car within 30 m of the open gate. Its key saves the round and leads to driver and car (`SMenuScreens::TakeRace`).
 
 ## Around the round
 
