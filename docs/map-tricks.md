@@ -107,7 +107,9 @@ It ends early when its wave is over. In a round that is picked up later, what it
 - **40% gravity in the air** for the car, normal gravity on the ground, so driving there stays the same. Flips only start on jumps of 4 seconds or longer, and the camera goes back.
 - **Over the edge** you come back in on the other side. Off, it throws you back in.
 - **WHY,** wave 9: gravity is gone for 10 seconds. Everybody floats, and the fall hurts surfers.
-- **The lever shows it:** its arm stands on LOW, trembles its way to HIGH while surfers gather around it, and swings to WHY. A lamp above each word lights up.
+- **The lever shows it:** its arm stands on LOW, trembles its way to HIGH while surfers gather around it, and swings to WHY. A lamp above each word lights up: LOW sleeps, HIGH is wide awake and WHY panics. The back of the post has the same dial, so you can read it from both sides.
+- **Only to look at:** a cow jumps over the moon about every 75 seconds, and mice look out of seven holes (`MouseHole` in `map_zones.csv`) and hide from the car. Popcorn from the corn field's silo keeps raining down around you. See [the animals](../art/map-moon/animals/README.md).
+- **Three tank hats** are won here: a moon boot, a tinfoil hat and the mayor's goldfish bowl. See [the hats](../art/map-moon/hats/README.md).
 
 ### Ski valley
 
@@ -117,7 +119,11 @@ It ends early when its wave is over. In a round that is picked up later, what it
 - **Everybody wears what the ski hotel had:** the [six surfers](../art/surfers/crowd-ski/README.md) and [the breaker, small surfers, kite surfer, carrier and goose knight](../art/more-enemies-ski/README.md). `Import-Clothes.ps1` brings them in.
 - **Live lines for the avalanches:** how wide they are, how much health they take, how long they bury, after how many waves a slope is full again, how fast they are, and how long a jump it takes.
 - **Surfers sled** at 6 m/s wherever it goes down, and the rink is slippery.
-- **The two chairlifts run** at 3 m/s, down on one side and back up on the other. Nobody rides on them yet, and they stop nothing.
+- **The two chairlifts run** at 3 m/s, down on one side and back up on the other. They stop nothing. Surfers sit in 60% of the chairs, only for looks: they don't arrive at the tank. Hit a chair in a jump and they fly out, and 40 seconds later others sit there.
+- **King Kelvin's ski school** goes down the slope nearest to the car every 45 seconds, in long curves: he slides in front, nine screaming beginners behind him. The car and avalanches throw them about, and they slide back into the line. [Models of both](../art/map-ski/people/README.md).
+- **Marmots, hares, ibexes and choughs,** only to look at: [art/map-ski/animals](../art/map-ski/animals/README.md).
+- **Three hats for the tank** are won here: [art/map-ski/hats](../art/map-ski/hats/README.md).
+- **Ten pennants, 10 m high, mark a full slope:** four across the top and three down each side of the loaded snow. Without them, there's nothing to slide.
 - **Fences, flags and signs fly away** when the car hits them, and so do hockey goals, skis, sledges, piles of snowballs and stuck surfers. They cost no speed. After 45 seconds they stand again, once the car is 70 m away. `FlyAways.cpp` does it for any map: give it the names of the meshes. At most twelve parts move at once, without shadows.
 - **The Snowman's head,** wave 10: crooked one wave earlier. It rolls around the valley, grows, and up to 40 surfers stick to it. Ram it to send it somewhere else. It bursts after one and a half laps or eight bumps, with a chest for every 15 surfers on it.
 
@@ -162,6 +168,5 @@ It ends early when its wave is over. In a round that is picked up later, what it
 ## Not built yet
 
 - The airport's departure board, and a real clip for sitting. They stand still in their idle pose for now
-- Surfers who sit in chairlifts
 - A rule that nobody builds on the runway
 - A real model for the plane. It's made of plain shapes

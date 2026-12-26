@@ -65,6 +65,9 @@ public:
 	/** Degrees the picture leans in a race through a leaning ship, see RaceLean.h. A race has no map trick. */
 	static inline float RaceLeans = 0.f;
 
+	/** Hazards the car's collision queries cannot see when looking for open ground. Positions and radius in cm. */
+	virtual bool CanPutBack(const FVector& At, float Radius) const { return true; }
+
 	// ---- what a map fills in
 	/** Once, when the level opens. The round and its crowd are there. */
 	virtual void Begin() {}
@@ -86,6 +89,8 @@ public:
 	virtual float Pace(const FSurfer& S) { return 1.f; }
 	virtual FVector2f Way(FSurfer& S, const FVector2f& Wants) { return Wants; }
 	virtual void Moved(FSurfer& S, float Dt) {}
+	/** Before a beaten boss or held surfer changes pose. Leaving the map is a separate path. */
+	virtual void Beaten(const FSurfer& S) {}
 	virtual float Lift(const FSurfer& S, double Clock) { return 0.f; }
 	/** How far something loose that lies here slides in this step, in cm. */
 	virtual FVector2f Slide(const FVector2f& At, float Dt) { return FVector2f::ZeroVector; }
@@ -173,6 +178,7 @@ public:
 
 	/** From the F1 menu. */
 	void StartEvent() { Clock.StartNow(); }
+	bool EventByHand() const { return bByHand; }
 	FString EventText() const;
 	/** The first and the last lines of every map's page: start the event now, and in which wave it comes by itself. */
 	static void EventLines(FTunePage& P, UTunePanel& Panel, const TCHAR* Map);
