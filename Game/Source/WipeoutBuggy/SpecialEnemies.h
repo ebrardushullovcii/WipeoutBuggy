@@ -58,6 +58,8 @@ public:
 	bool Saves(FSurfer& S);
 	/** Towers can't aim at this one. Whatever they fire at others can still hit him. */
 	bool Hides(const FSurfer& S) const;
+	/** In the middle of a job of their own, such as throwing, building or singing. Then they stand where they are on purpose. */
+	bool AtWork(const FSurfer& S) const;
 	/** What the gear that somebody handed out adds on top of a surfer's health, as a share of it. */
 	float Armour(const FSurfer& S) const;
 
