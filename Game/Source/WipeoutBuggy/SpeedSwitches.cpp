@@ -1318,6 +1318,17 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		{ { TEXT("60 Hz, gliding"), 60.f }, { TEXT("Every picture, as before"), 0.f }, { TEXT("120 Hz, gliding"), 120.f }, { TEXT("30 Hz, gliding"), 30.f } },
 		[](float V) { FFightBeat::PerSecond = V; });
 
+	AddOwn("PrepareCrowd", TEXT("Optimizations"), TEXT("Prepare crowd spacing between fight steps"),
+		{ { TEXT("Off"), 0.f }, { TEXT("On"), 1.f } },
+		[](float V)
+		{
+			FCrowdFast::bPrepareSpacing = V > 0.5f;
+			if (FCrowdFast::bPrepareSpacing) FCrowdFast::StatJobs = FCrowdFast::StatPreparedSteps = 0;
+			else UE_LOG(LogTemp, Display, TEXT("PrepareCrowd: %llu of %llu jobs ready and checked in time"),
+				FCrowdFast::StatPreparedSteps, FCrowdFast::StatJobs);
+		});
+	List.Last().bOffFirst = true;
+
 	AddOpt("CrowdFast", TEXT("OPT: Parallel surfer separation, walk and draw"),
 		{ { TEXT("Parallel"), 1.f }, { TEXT("Single-threaded, as before"), 0.f } },
 		[](float V) { FCrowdFast::bEnabled = V > 0.5f; });
@@ -2274,20 +2285,15 @@ void FSpeedSwitches::EndCompare(const FString& Tag)
 		const int32 Mid = Copy.Num() / 2;
 		return (Copy.Num() & 1) ? double(Copy[Mid]) : 0.5 * (double(Copy[Mid - 1]) + double(Copy[Mid]));
 	};
-	const auto P99 = [](TArray<float> AllFrames) -> double
+	const auto Low1Of = [](const FHalfBlock& BlkA, const FHalfBlock& BlkB) -> double
 	{
+		TArray<float> AllFrames;
+		AllFrames.Reserve(BlkA.Samples[0].Num() + BlkB.Samples[0].Num());
+		AllFrames.Append(BlkA.Samples[0]);
+		AllFrames.Append(BlkB.Samples[0]);
 		if (AllFrames.IsEmpty()) return 0.0;
 		AllFrames.Sort();
 		return AllFrames[FMath::Clamp(FMath::FloorToInt(AllFrames.Num() * 0.99f), 0, AllFrames.Num() - 1)];
-	};
-
-	const auto Low1Of = [&P99](const FHalfBlock& BlkA, const FHalfBlock& BlkB)
-	{
-		TArray<float> Both;
-		Both.Reserve(BlkA.Samples[MFrame].Num() + BlkB.Samples[MFrame].Num());
-		Both.Append(BlkA.Samples[MFrame]);
-		Both.Append(BlkB.Samples[MFrame]);
-		return P99(MoveTemp(Both));
 	};
 
 	struct FSummaryRow
@@ -2375,18 +2381,6 @@ void FSpeedSwitches::EndCompare(const FString& Tag)
 			}
 		}
 
-		// Compare both orders without recording CSV data on the game thread.
-		if (FCString::Stricmp(Sw.Category, TEXT("CrowdWorkers")) == 0)
-		{
-			static const TCHAR* const Arms[] = { TEXT("a1"), TEXT("b1"), TEXT("b2"), TEXT("a2") };
-			for (int32 b = 0; b < 4; ++b)
-			{
-				const FHalfBlock& Block = Step.Blocks[b];
-				if (!Block.Count) continue;
-				Obj->SetNumberField(FString(Arms[b]) + TEXT("_frame_p99_ms"), Round2(P99(Block.Samples[MFrame])));
-				Obj->SetNumberField(FString(Arms[b]) + TEXT("_game_p99_ms"), Round2(P99(Block.Samples[MGame])));
-			}
-		}
 		const double Low1Usual = Low1Of(Step.Blocks[0], Step.Blocks[3]);
 		const double Low1Changed = Low1Of(Step.Blocks[1], Step.Blocks[2]);
 		const double FrameUsual = Step.Blocks[0].Count + Step.Blocks[3].Count > 0 ? 0.5 * ((Step.Blocks[0].Count > 0 ? Step.Blocks[0].Sum[MFrame] / Step.Blocks[0].Count : 0.0) + (Step.Blocks[3].Count > 0 ? Step.Blocks[3].Sum[MFrame] / Step.Blocks[3].Count : 0.0)) : 0.0;
@@ -2398,6 +2392,22 @@ void FSpeedSwitches::EndCompare(const FString& Tag)
 		Obj->SetNumberField(TEXT("low_1_fps_usual"), Low1Usual > 0.01 ? Round2(1000.0 / Low1Usual) : 0.0);
 		Obj->SetNumberField(TEXT("low_1_fps_changed"), Low1Changed > 0.01 ? Round2(1000.0 / Low1Changed) : 0.0);
 		Obj->SetNumberField(TEXT("low_1_ms_saved"), Round2(Low1Usual - Low1Changed));
+		if (Sw.Key == "PrepareCrowd" || FCString::Stricmp(Sw.Category, TEXT("CrowdWorkers")) == 0)
+		{
+			// Keep the two orders separate too. A warmer or busier second half can mask a regression.
+			for (int32 b = 0; b < 4; ++b)
+			{
+				const FString Arm = b == 0 ? TEXT("a1") : b == 1 ? TEXT("b1") : b == 2 ? TEXT("b2") : TEXT("a2");
+				for (int32 m = MFrame; m <= MGame; ++m)
+				{
+					TArray<float> Times = Step.Blocks[b].Samples[m];
+					if (Times.IsEmpty()) continue;
+					Times.Sort();
+					Obj->SetNumberField(Arm + TEXT("_") + MetricNames[m] + TEXT("_p99_ms"),
+						Round2(Times[FMath::Min(FMath::FloorToInt(Times.Num() * 0.99f), Times.Num() - 1)]));
+				}
+			}
+		}
 
 		FSummaryRow& Row = Rows.AddDefaulted_GetRef();
 		Row.StepIdx = s;

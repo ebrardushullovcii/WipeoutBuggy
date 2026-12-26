@@ -1,4 +1,5 @@
 #include "RoundGame.h"
+#include "Crowd.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "HAL/IConsoleManager.h"
@@ -444,8 +445,6 @@ void ARoundGame::Tick(float Dt)
 		TakeCar();
 		if (!Had.IsNone()) CarInfo.StartingWeapon = Had;
 	}
-	Surfers->Workers.BeginFrame(Phase == ERoundPhase::Fighting && !bSettling && !bMenu && !bBuilding
-		&& !bLooting && !bFreezeVisuals && !GetWorld()->IsPaused(), Dt, FApp::GetDeltaTime());
 	if (Buggy) Buggy->bWaits = bSettling;
 	if (Waiting > 0.f && !bSettling)
 	{
@@ -454,6 +453,14 @@ void ARoundGame::Tick(float Dt)
 	}
 	const bool bPaused = GetWorld()->IsPaused() || bFreezeVisuals;
 	const float SafeDt = FMath::Min(Dt, 0.05f);
+	// A slow frame can take multiple steps. Never carry work into it or across a menu.
+	const bool bInFight = !bPaused && !bSettling && !bBuilding && !bLooting && !bMenu && Phase == ERoundPhase::Fighting;
+	Surfers->Workers.BeginFrame(bInFight, SafeDt, FApp::GetDeltaTime());
+	const bool bPrepare = FCrowdFast::bPrepareSpacing && FCrowdFast::bEnabled && FFightBeat::PerSecond == 60.f && bInFight
+		&& SafeDt > 0.f && SafeDt < 1.f / 65.f && FApp::GetDeltaTime() < 1.0 / 65.0
+		&& !FSpeedLab::bNoSurferWalk && !FSpeedLab::bNoSurferThink;
+	if (!bPrepare) Surfers->ForgetStep();
+	const uint32 BeforeFight = Beat.StepCount();
 	if (!bPaused && !bSettling)
 	{
 		// Clamp to MaxPhysicsDeltaTime (0.05 s) so fight simulation stays in lockstep with car physics on hitches/pauses,
@@ -461,6 +468,9 @@ void ARoundGame::Tick(float Dt)
 		const int32 Steps = SafeDt > 0.034f ? FMath::CeilToInt(SafeDt / (1.f / 60.f)) : 1;
 		for (int32 i = 0; i < Steps && !bLooting; ++i) Fight(SafeDt / Steps);
 	}
+	if (bPrepare && Beat.IsGliding() && Beat.StepCount() == BeforeFight
+		&& Phase == ERoundPhase::Fighting && !bBuilding && !bLooting && !bMenu)
+		Surfers->PrepareStep();
 	{ const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Beat.Show(*Surfers); }
 	if (!FSpeedLab::bNoTowerParts)
 	{
