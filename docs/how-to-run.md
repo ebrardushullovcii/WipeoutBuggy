@@ -298,7 +298,7 @@ All of these are in `Game\Tools`. Run them in PowerShell.
 | Changed `map_shapes.json`, the invisible shapes that keep cars from getting stuck | The same, and with `-Map Redwater` or `-Map Dam` for those. The four humps in the garage are on every map |
 | Only the cars changed | `.\Import-Art.ps1 -Only cars` |
 | Any of the newer enemies changed: rubber surfers, leaders, chains, their gear, or the ten with a job of their own | `.\Import-Enemies.ps1` |
-| A map's own clothes for the basic enemies changed | `.\Import-Clothes.ps1` |
+| A map's own clothes for the basic enemies or for the boss who comes back halfway changed | `.\Import-Clothes.ps1` |
 | New drivers | `.\Import-Art.ps1 -Only drivers` |
 | New pictures for screens and menus, or new sounds | `.\Import-Art.ps1 -Only screens` |
 | Only the plants changed | `.\Import-Art.ps1 -Only plants` |
