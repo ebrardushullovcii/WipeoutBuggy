@@ -49,6 +49,10 @@ FName FTricks::Late(FName OfWeapon)
 
 static FTunePageMaker TrickPage(TEXT("Mini evolutions"), 46, [](FTunePage& P, UTunePanel& Panel)
 {
+	P.Switch(TEXT("Conga Line hits bosses and flyers even without dancers"), "TrickCongaSolo", [] { return FTricks::bCongaSolo; }, [](bool b) { FTricks::bCongaSolo = b; }).Starts(1);
+	P.Switch(TEXT("Walkabout hits flyers above its pool"), "TrickWalkaboutAir", [] { return FTricks::bWalkaboutAir; }, [](bool b) { FTricks::bWalkaboutAir = b; }).Starts(1);
+	P.Switch(TEXT("Walkies trails behind the car"), "TrickWalkBehind", [] { return FTricks::bWalkBehind; }, [](bool b) { FTricks::bWalkBehind = b; }).Starts(1);
+	P.Switch(TEXT("Hall of Mirrors gets a beam for each extra shot"), "TrickMirrorExtras", [] { return FTricks::bMirrorExtras; }, [](bool b) { FTricks::bMirrorExtras = b; }).Starts(1);
 	P.Switch(TEXT("Evolve all weapons on the car now, at any level and without an effect"), "TrickTry", [] { return FTricks::bTry; }, [](bool b) { FTricks::bTry = b; }).Starts(0);
 	UTunePanel* Me = &Panel;
 	const auto Again = [Me] { const ARoundController* C = Me->World() ? Cast<ARoundController>(Me->World()->GetFirstPlayerController()) : nullptr; if (ARoundGame* R = C ? C->GetRound() : nullptr; R && R->Arms()) R->Arms()->Load.Recount(); };

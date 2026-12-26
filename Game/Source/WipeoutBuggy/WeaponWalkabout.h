@@ -71,7 +71,8 @@ public:
 			for (int32 k = 0; k < 8; ++k)
 			{
 				const FSurfer* S = Any(List);
-				const FVector About = S ? S->Pos : CarAt() + Ahead() * W.Reach * 0.4f;
+				FVector About = S ? S->Pos : CarAt() + Ahead() * W.Reach * 0.4f;
+				if (S && FTricks::bWalkaboutAir && Crowd().InAir(*S)) About.Z = Floor(S->Flat(), About.Z);
 				FVector P = About + Toward(Dice().FRandRange(0.f, 360.f)) * (W.Radius + Dice().FRandRange(0.f, 400.f));
 				P.Z = Floor(FVector2f(P.X, P.Y), About.Z);
 				// Not under the car, not on top of another one, and not down a cliff.
@@ -175,7 +176,7 @@ private:
 		{
 			N.Thinks = 1.5f;
 			TArray<FSurfer*> List = Near(N.At, Sight, N.W);
-			List.RemoveAll([this](const FSurfer* O) { return Crowd().InAir(*O) || O->Mood == ESurferMood::Held || !Fits(*O); });
+			List.RemoveAll([this](const FSurfer* O) { return O->Mood == ESurferMood::Held || (Crowd().InAir(*O) ? !FTricks::bWalkaboutAir : !Fits(*O)); });
 			S = Choose(List, 12, [&](const FSurfer& O)
 			{
 				// Whoever stands behind him is a long way around.
@@ -203,7 +204,7 @@ private:
 	/** Somebody is right in front of his mouth. */
 	bool Smells(const FWalker& N) const
 	{
-		return Near(Reaches(N), MouthWide * N.Size() * 0.8f, N.W).ContainsByPredicate([this](const FSurfer* S) { return CanGrab(*S) && Fits(*S) && S->Mood != ESurferMood::Fly; });
+		return Near(Reaches(N), MouthWide * N.Size() * 0.8f, N.W).ContainsByPredicate([this](const FSurfer* S) { return !Crowd().InAir(*S) && CanGrab(*S) && Fits(*S) && S->Mood != ESurferMood::Fly; });
 	}
 
 	/** Opens wide, pulls them in, snaps shut and chews. False if that ended the round. */
@@ -224,7 +225,7 @@ private:
 			for (FSurfer* S : Near(Reaches(N), MouthWide * N.Size(), N.W))
 			{
 				if (N.Mouth.Num() >= Most) break;
-				if (!Fits(*S) || S->Mood == ESurferMood::Fly || !Grab(*S, Long - Pulls + 0.4f, ESurferClip::Dropped)) continue;
+				if (Crowd().InAir(*S) || !Fits(*S) || S->Mood == ESurferMood::Fly || !Grab(*S, Long - Pulls + 0.4f, ESurferClip::Dropped)) continue;
 				N.Mouth.Add({ S->Id, S->Pos });
 			}
 		}
@@ -292,7 +293,7 @@ private:
 		const FShot W = N.W; const FVector Middle = N.At;
 		for (FSurfer* S : Near(Middle, W.Radius, W))
 		{
-			if (S->bDead || S->Mood == ESurferMood::Held || Crowd().InAir(*S)) continue;
+			if (S->bDead || S->Mood == ESurferMood::Held || (!FTricks::bWalkaboutAir && Crowd().InAir(*S))) continue;
 			FBlow Blow; Blow.End = ESurferClip::Spun; Blow.Kick = (Middle - S->Pos).GetSafeNormal2D() * 250. + Skyward(420);
 			Strike(*S, W.Damage * Tuned(WalkDamage) * BiteEvery, W, Blow);
 			if (!Walkers.IsValidIndex(k)) return false;

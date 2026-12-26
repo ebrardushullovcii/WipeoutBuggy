@@ -27,7 +27,7 @@ namespace NewCarPages
 		Line(P, FNewCarTry::Deck, "MowerDeck", TEXT("Look: mowing deck down and flap open"), TEXT("%"), 10, 0, 100, 0);
 		Line(P, FNewCarTry::Bag, "MowerBag", TEXT("Look: grass bag at least this full"), TEXT("%"), 10, 0, 100, 0);
 		Line(P, FNewCarTry::Wild, "NewCarsWild", TEXT("Look: how wild loose parts wobble, on all new cars"), TEXT("%"), 10, 0, 300, 0);
-		Flag(P, FNewCars::bOlderCars, "NewCarsOlder", TEXT("Favorite grounds also count for the older cars"));
+		P.Switch(TEXT("Favorite grounds also count for the older cars"), "NewCarsOlder", [] { return FNewCars::bOlderCars; }, [](bool b) { FNewCars::bOlderCars = b; }).Starts(1);
 	}, Works);
 
 	static FTunePageMaker BumperCar(TEXT("Bumper car"), 45, [](FTunePage& P, UTunePanel& Panel)

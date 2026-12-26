@@ -985,8 +985,8 @@ void AMenuTest::Fill()
 			{
 				const ATowerActor* T = (*Two)[i].Get();
 				if (!T) { bOne = false; continue; }
-				UE_LOG(LogTemp, Display, TEXT("MENU: %s: Lightning Tower %d, Storm %d, Overcharge %d, bolts %.0f, every %.2f s, damage %.1f"), When, i + 1, T->Tier[0], T->Tier[1], T->Stat("Jumps", -1.f), T->Stat("Interval"), T->Stat("Damage"));
-				bOne &= T->Tier[0] == 2 && T->Tier[1] == 3 && T->Stat("Jumps", -1.f) == 1.f;
+				UE_LOG(LogTemp, Display, TEXT("MENU: %s: Lightning Tower %d, Storm %d, Overcharge %d, extra jumps %.0f, every %.2f s, damage %.1f"), When, i + 1, T->Tier[0], T->Tier[1], T->Stat("Jumps", -1.f), T->Stat("Interval"), T->Stat("Damage"));
+				bOne &= T->Tier[0] == 2 && T->Tier[1] == 3 && T->Stat("Jumps", -1.f) == 0.f;
 			}
 			return bOne;
 		};

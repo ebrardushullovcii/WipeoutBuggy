@@ -453,7 +453,7 @@ void SRaceScreens::Pause(const FPainter& P) const
 	P.Rope(W * .5f - 150, 40); P.Rope(W * .5f + 140, 40);
 	P.Plate(EPlate::Navy, { W * .5f - 330, 40 }, { 660, 156 });
 	P.Text(TEXT("TIME OUT!"), { W * .5f, 58 }, EFont::Sign, 52, Mustard, EAlign::Center);
-	P.Text(TEXT("Seven surfers are revving politely"), { W * .5f, 134 }, EFont::Bold, 28, Cream, EAlign::Center);
+	P.Text(Owner.IsValid() && Owner->LostPad() ? TEXT("Your gamepad is gone! Reconnect it or use the keyboard.") : TEXT("Seven surfers are revving politely"), { W * .5f, 134 }, EFont::Bold, 28, Cream, EAlign::Center);
 	SRaceScreens* Self = const_cast<SRaceScreens*>(this);
 	ARaceController* C = Owner.Get();
 	struct FButton { FName Id; const TCHAR* Text; EPlate Kind; TFunction<void()> Act; };

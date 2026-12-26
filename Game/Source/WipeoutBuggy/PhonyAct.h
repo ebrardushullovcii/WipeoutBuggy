@@ -12,6 +12,7 @@ class FMergedAct;
  */
 struct FPhony
 {
+	static inline bool bRoadPremiere = true;
 	// ---- F1 menu tuning (saved by TunePanel, resettable per line)
 	/** 0 = by his tier, 1 = purse, 2 = smaller handbag, 3 = big handbag. */
 	static inline int32 WhichBag = 0;

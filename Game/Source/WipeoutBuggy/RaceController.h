@@ -24,6 +24,8 @@ public:
 	bool UsingGamepad() const { return bPadNow; }
 	/** The pause menu is open. */
 	bool IsStopped() const { return bStopped; }
+	bool LostPad() const { return bPadGone; }
+	void PauseForPad();
 	/** Seconds of the 3, 2, 1 that are left after a pause. */
 	float ResumeLeft() const { return Resume; }
 	/** bAskAgain opens the pause with the question whether to start over. */
@@ -43,6 +45,7 @@ private:
 	/** A person plays, so the race waits while the window is away. Never in tests, which run unattended. */
 	bool bWatchesWindow = false;
 	void PauseForWindow(const TCHAR* Why);
+	bool bPadGone = false;
 	bool bPadNow = false, bStopped = false, bStickFree = false;
 	/** The mouse belongs to a menu right now, and not to the driving. */
 	bool bMouseInMenus = false;

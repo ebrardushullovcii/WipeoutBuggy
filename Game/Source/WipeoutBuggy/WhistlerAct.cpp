@@ -179,10 +179,11 @@ public:
 		Crew.RemoveAll([](const FGuard& G) { return G.Duty == EDuty::Leave && G.T > 2.6f; });
 
 		// ---- rings
-		if (T.Stat("RingDamage") > 0.f && InRange.Num() && Due("ring", T.Stat("RingEvery", 2.f) / T.Rate))
+		const bool bAnywhere = T.Stat("RingAnywhere") > 0.f;
+		const bool bRemote = FWhistler::bRemoteRings && bAnywhere && C->Alive() > 0;
+		if (T.Stat("RingDamage") > 0.f && (InRange.Num() || bRemote) && Due("ring", T.Stat("RingEvery", 2.f) / T.Rate))
 		{
 			const float Wide = T.Stat("RingRadius", 3.5f) * 100.f;
-			const bool bAnywhere = T.Stat("RingAnywhere") > 0.f;
 			const float Speed = FMath::Clamp(T.Rate, 1.f, 2.f);
 			TArray<FVector> Taken;
 			for (int32 i = 0; i < FMath::RoundToInt(T.Stat("RingCount", 1.f)); ++i)
