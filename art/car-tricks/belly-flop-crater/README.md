@@ -52,4 +52,13 @@ python check.py
 python ../photo.py crater 100 40 work
 ```
 
-**Not done:** Unreal is not tested. The table's colors are my estimates, only the dirt road was tried in a picture.
+## In the game since 26 December
+
+`FlopCrater.cpp` does steps 1 to 3 and hides the meteor's footprint. `export_tricks.py` takes the crater in full and the judges as `_LOD1`, and `build_tricks.py` gives them three paints: `M_CraterGround`, `M_CraterSoil` and `M_CraterJudges`. The game sends both colours with each crater.
+
+- **The ground** is done the simpler way: tilted with the ground, then lifted by 0.3 m at most.
+- **The colour** follows the map, not the spot: Redwater and the dam have their rows of the table, every other map gets the dirt road. F1, page Trick, picks any row.
+- **F1, page Trick:** the lines asked for above, with a choice of ground in place of two free colours.
+- **For films:** `-FlopCrater=6` puts a crater under the car every six seconds.
+
+**Not done:** nobody has seen it on a real graphics card. The cloud's Unreal draws it in a running round, but too coarsely to judge. The table's colors are my estimates, only the dirt road was tried in a picture.

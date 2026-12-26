@@ -70,6 +70,18 @@ The size is the space it needs in its clips, with the whistle flying. The limits
 | Rear fenders | All | Yes, no more than the others |
 | The other seven places | Never | Never |
 
+## In the game since 26 December
+
+`export_weapons.py` and `bake_props.py` make `Baby_Whistler` and `Shot_Whistler`, and `WeaponRoofTower.cpp` knows him as the ninth baby. He sits on the roof when the lifeguard post is your best tower.
+
+- **Hit:** as suggested. The ring holds everybody it lands on for the big Whistler's `RingSeconds`.
+- **Sound:** `lifeguard_ring`, higher. Not yet: the whistle with its pause.
+- **The paint:** the bake takes this folder's map for `M_Babies_Paint`, so Glare's and Gurgle's babies get it too.
+- **Day Out:** he has no model for walking around, so he goes out the way he sits.
+- **F1, page Weapon habits:** he's in the choice of babies, and a switch turns the two youngest off.
+
+**Not done:** nobody has seen him on a real graphics card.
+
 ## Known limits
 
 - From the driver's view a baby is small. The red cap, the tusk and the white bib carry it. The whiskers and the plaster only read up close.

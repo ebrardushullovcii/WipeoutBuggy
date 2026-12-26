@@ -117,11 +117,25 @@ def make_weapons():
     crowd_paint = lambda name, base: paint_from(name, crowd, EAL.load_asset(MATS + '/M_Crowd'), dict(Base=texture(base, crowd), **(dict(Bones=bones) if own != old else {})))
     breaker = os.path.join(CACHE, 'crowd', 'TowerBreaker', 'bones_TowerBreaker.exr')
     if os.path.exists(breaker): texture(breaker, crowd, 'data')
+    # The new crowd.json also indexes private moves after the shared reactions.
+    # Refresh those sheets even for a weapons-only import. Twins have independent halves.
+    manifest = os.path.join(CACHE, 'crowd', 'crowd.json')
+    if os.path.exists(manifest):
+        with open(manifest, encoding='utf8') as stream:
+            kinds = json.load(stream)['kinds']
+        for kind, info in kinds.items():
+            if kind in ('Surfer', 'Twins') or not any(c.get('added') == 'enemies' for c in info['clips'].values()): continue
+            sheet = os.path.join(CACHE, 'crowd', kind, f'bones_{kind}.exr')
+            texture(sheet, crowd, 'data')
     for f in ('crowd.json', 'surfer_clips.json'):
         if os.path.exists(os.path.join(CACHE, 'crowd', f)): os.makedirs(DATA, exist_ok=True); shutil.copy(os.path.join(CACHE, 'crowd', f), DATA)
     suit = os.path.join(CACHE, 'weapons', 'suit')
     if os.path.exists(suit):
         mi = crowd_paint('MI_Suit', os.path.join(suit, 'T_Suit_Base.png')); plain_mesh(os.path.join(suit, 'Suit_0.glb'), crowd, dict(Crowd=mi))
+    # The giant ice pop of Popsicle, on the surfers' bones like the ball
+    pop = os.path.join(CACHE, 'weapons', 'pop')
+    if os.path.exists(pop):
+        mi = crowd_paint('MI_Pop', os.path.join(pop, 'T_Pop_Base.png')); plain_meshes(sorted(glob.glob(os.path.join(pop, 'Pop_*.glb'))), crowd, dict(Crowd=mi))
     # Socks, notes and spines that enemies wear, on the surfers' bones like the ball
     worn = os.path.join(CACHE, 'weapons', 'worn')
     if os.path.exists(worn):

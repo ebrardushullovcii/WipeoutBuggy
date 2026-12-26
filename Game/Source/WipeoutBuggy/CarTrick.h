@@ -26,6 +26,8 @@ public:
 	bool Meets(ARoundGame& Round, FSurfer& S);
 	void Landed(ARoundGame& Round, const FBuggyLanding& L);
 
+	/** True while a belly flop comes down and for a moment after, when its crater is in the game: the meteor landing then leaves its footprint out. */
+	bool FlopLandsNow() const;
 	bool Exists() const { return !Kind.IsNone(); }
 	bool IsOn() const { return bOn; }
 	FName CarName() const { return Car; }
@@ -75,6 +77,8 @@ private:
 	void ForgetMore();
 	float Value = 0.f;
 	TSharedPtr<struct FTrickMore> More;
+	/** What a belly flop leaves behind, see FlopCrater.h. It outlives a change of cars. */
+	TSharedPtr<struct FFlopCrater> Crater;
 	TSharedPtr<class FNewCarTrick> New;
 
 	FName Kind, Car;

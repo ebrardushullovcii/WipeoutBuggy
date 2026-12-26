@@ -68,6 +68,17 @@ The size is the space he needs in his clips. The limit in the check is 6,500. **
 | Rear fenders | Yes, no more than the others |
 | The other eight places | Never |
 
+## In the game since 26 December
+
+`export_weapons.py` and `bake_props.py` make `Baby_Max`, and `WeaponRoofTower.cpp` knows him as the tenth baby. He sits on the roof when Max Volume is your best tower.
+
+- **His cheer is the hit.** A roof tower that does nothing would be a wasted weapon, so he cheers whenever the weapon fires: nothing flies, and a moment later the ones he cheered at are hit, stand there with ringing ears for half a second, and play their "too loud" move. This is my pick, not the suggestion above. Cheering for your other weapons would need a rule for what the weapon does instead.
+- **Sound:** `max_baby`.
+- **Day Out:** he has no model for walking around, so he goes out the way he sits.
+- **F1, page Weapon habits:** he's in the choice of babies, and a switch turns the two youngest off.
+
+**Not done:** nobody has seen him on a real graphics card.
+
 ## Known limits
 
 - From the driver's view a baby is small. The white box, the black hair and the blue suit carry him. The lights and the sticker only read up close.

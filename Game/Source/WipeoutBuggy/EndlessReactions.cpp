@@ -8,6 +8,7 @@
 #include "MergedTowers.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
+#include "ViewCull.h"
 
 namespace
 {
@@ -18,9 +19,38 @@ namespace
 	const FName FlavorBits[3] = { "IcePopBits_Tropical", "IcePopBits_Melon", "IcePopBits_Lagoon" };
 	const ESurferClip Dances[3] = { ESurferClip::DancePoint, ESurferClip::DanceSwim, ESurferClip::DanceTwist };
 	/** The ice pop stands this long, and its bits start flying on the fifth frame of their clip. */
-	constexpr float PopStands = 1.f, BitsBreak = 5.f / 30.f, BitsLast = 46.f / 30.f;
+	constexpr float PopTurns = 30.f, PopFreezes = 15.f / 30.f, PopBumps = 25.f / 30.f, BitsBreak = 5.f / 30.f, BitsLast = 46.f / 30.f;
+
+	/** Where the gold crown sits on each tower, for the path that was finished first: the part it hangs on, its place and turn inside that part in metres and the art's axes, its size, and whether the legs stay away and it hovers. Copied from art/endless/gold-crown/places.json. */
+	struct FCrownPlace { FName Tower; int32 First; FName Part; FVector At; FQuat Turn; float Size; bool bNoLegs, bHovers; };
+	const FCrownPlace CrownPlaces[] = {
+		{ "WaterCannon", 0, "RT_Tilt_X", FVector(0, 0.25, 11.48), FQuat(0.0262, -0.0436, 0.0011, 0.9987), 1.35f, false, false }, // Flood
+		{ "WaterCannon", 1, "RT_Tilt_X", FVector(0, 0.04, 11.38), FQuat(0.0348, 0.061, -0.0021, 0.9975), 1.15f, false, true }, // Pressure
+		{ "Freezer", 0, "Core_Penguin_Yaw", FVector(0, -1.25, 14.09), FQuat(0.0435, 0.0784, -0.0034, 0.996), 1.f, false, false }, // Blizzard
+		{ "Freezer", 1, "Core_Penguin_Yaw", FVector(0, -0.2, 8.09), FQuat(0.0349, -0.0436, 0.0015, 0.9984), 1.f, false, false }, // Ice Beam
+		{ "GiantFan", 0, "GF_H6_Hurricane", FVector(0, 0, 1.57), FQuat(0.0349, 0.0523, -0.0018, 0.998), 1.2f, false, false }, // Hurricane
+		{ "GiantFan", 1, "GF_T6_Carousel", FVector(0, 0, 1.42), FQuat(0, 0, 0, 1), 1.f, true, false }, // Tailwind
+		{ "LightningTower", 0, "LW_Head", FVector(0, 0, 15.35), FQuat(0.0348, -0.061, 0.0021, 0.9975), 1.05f, false, true }, // Storm
+		{ "LightningTower", 1, "LW_Head", FVector(0.85, 0, 10.85), FQuat(0.0261, 0.0871, -0.0023, 0.9959), 0.95f, false, false }, // Overcharge
+		{ "Decoy", 0, "A6_Statue", FVector(0, -0.05, 10.6), FQuat(0.0261, -0.061, 0.0016, 0.9978), 1.1f, false, false }, // Superstar
+		{ "Decoy", 1, "BP_Body", FVector(0, -0.1, 13.7), FQuat(0.0349, 0.0523, -0.0018, 0.998), 1.15f, false, false }, // Stuntman
+		{ "RampTower", 0, "KK_Head", FVector(0, -0.2, 2.95), FQuat(0.061, 0, 0, 0.9981), 0.66f, false, false }, // Stunt show
+		{ "RampTower", 1, "KK_Head", FVector(0, -0.2, 2.95), FQuat(0.061, 0, 0, 0.9981), 0.66f, false, false }, // Kickboxer
+		{ "Lighthouse", 0, "S6_SmallHat", FVector(0, 0, 1.37), FQuat(0.0348, 0.0784, -0.0027, 0.9963), 0.85f, false, false }, // Searchlight
+		{ "Lighthouse", 1, "GL_Yaw", FVector(0, 0.35, 8.1), FQuat(0.0261, 0.0523, -0.0014, 0.9983), 1.05f, false, true }, // Lookout
+		{ "Whirlpool", 0, "GU_Body", FVector(0, 0.2, 17.9), FQuat(0.0697, 0.0435, -0.003, 0.9966), 1.1f, false, true }, // Spin cycle
+		{ "Whirlpool", 1, "GU_Lid", FVector(0, -4.287, 8.55), FQuat(0.2244, -0.0696, -0.0049, 0.972), 0.85f, false, false }, // Plughole
+		{ "LifeguardPost", 0, "R2_TaxiSign", FVector(0, 0, 0.55), FQuat(0.0261, -0.061, 0.0016, 0.9978), 1.1f, false, false }, // Beach patrol
+		{ "LifeguardPost", 1, "R6_Heli", FVector(0, 0.07, 3.07), FQuat(0, 0, 0, 1), 1.f, false, false }, // Rescue
+	};
+	/** The landing: 51 frames, and it hits on frame 13. */
+	constexpr float CrownHits = 12.f / 30.f; // frame one is time zero
 
 	FVector2f Flat(const FVector& V) { return FVector2f(V.X, V.Y); }
+	/** True for a surfer who gets the real ice pop from art/endless/ice-pop. Everybody else gets the bar of ice made of simple shapes. */
+	bool InRealPop(const ACrowd& C, const FSurfer& S) { return C.HasIcePop() && S.Kind == 0 && C.Has(S, ESurferClip::IcePopFreeze) && C.Has(S, ESurferClip::IcePop); }
+	/** The flavour of a show's pop and of its bits: the one the crowd draws around this surfer. */
+	int32 Flavor(int32 Who, int32 Seed) { return ACrowd::FlavorOf(Seed % 3); }
 	FVector Way(const FVector& From, const FVector& To) { return FVector(To.X - From.X, To.Y - From.Y, 0).GetSafeNormal(); }
 	float Eased(float T) { T = FMath::Clamp(T, 0.f, 1.f); return T * T * (3.f - 2.f * T); }
 
@@ -139,9 +169,8 @@ void AEndless::Note(const FSurfer& S, const FDamageFrom& From)
 
 FSurfer* AEndless::Who(int32 Id)
 {
-	TArray<FSurfer>& L = Round->Crowd()->Surfers;
-	const int32* At = Places.Find(Id);
-	return At && L.IsValidIndex(*At) && L[*At].Id == Id ? &L[*At] : nullptr;
+	// Keep dying surfers visible to the reaction until the crowd removes them.
+	return Round->Crowd()->Find(Id, true);
 }
 
 bool AEndless::Loose(const FSurfer& S) const { return !S.bDead && !S.Info->bBoss && S.Info->PushTaken >= 0.2f && S.Mood != ESurferMood::Held && S.Mood != ESurferMood::Ride && Now() >= S.FlatUntil; }
@@ -248,13 +277,10 @@ void AEndless::Play(float Dt)
 	if (Trying != EReaction::Num && (TryIn -= Dt) <= 0.f) { const EReaction K = Trying; Trying = EReaction::Num; Try(K); }
 	const bool bTidy = Now() > Tidied && Marks.Num();
 	if (Sparks.IsEmpty() && Shows.IsEmpty() && !bTidy) return;
-	Places.Reset();
-	const TArray<FSurfer>& L = Round->Crowd()->Surfers;
-	for (int32 i = 0; i < L.Num(); ++i) Places.Add(L[i].Id, i);
 	if (bTidy)
 	{
 		Tidied = Now() + 5.0;
-		for (auto It = Marks.CreateIterator(); It; ++It) if (!Places.Contains(It.Key())) It.RemoveCurrent();
+		for (auto It = Marks.CreateIterator(); It; ++It) if (!Who(It.Key())) It.RemoveCurrent();
 	}
 	TArray<FSpark> New = MoveTemp(Sparks);
 	Sparks.Reset();
@@ -288,12 +314,26 @@ void AEndless::Begin(const FSpark& K)
 	case EReaction::Popsicle:
 		Round->Noise("FreezeHit", A.At);
 		Fx->Splash(A.At + FVector(0, 0, 80), 0.6f, EFxLook::Ice);
-		A.Life = bLoose ? PopStands : 0.f;
+		A.Life = bLoose ? AEndless::PopStands : 0.f;
+		A.Next = -1.f; // nobody has bumped into him yet
+		{
+			// One of three flavours, but not the one of the nearest pop that still stands.
+			const FShow* Nearest = nullptr;
+			for (const FShow& O : Shows) if (O.Kind == EReaction::Popsicle && O.Step == 0 && (!Nearest || FVector::DistSquared(O.At, A.At) < FVector::DistSquared(Nearest->At, A.At))) Nearest = &O;
+			if (Nearest && Nearest->Seed % 3 == A.Seed % 3) A.Seed += 1 + Dice.RandRange(0, 1);
+		}
 		if (bLoose)
 		{
-			// Not with the frozen flag: that one stops the clip and paints him blue. With the ice pop suit in the game, its clip goes here instead of Idle.
-			C->Stop(*S, PopStands + 0.3f, false, INDEX_NONE, true);
-			S->StopClip = ESurferClip::Idle;
+			S->Pop = uint8(A.Seed % 3);
+			if (InRealPop(*C, *S))
+			{
+				// From behind you see no face, so he turns towards the camera, by 30 degrees at most.
+				const FViewCull& View = FViewCull::Current(Round->GetWorld());
+				if (View.bHasCamera) { const FVector To = View.Eye - S->Pos; S->Yaw += FMath::Clamp(FMath::FindDeltaAngleDegrees(S->Yaw, FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X))), -PopTurns, PopTurns); }
+			}
+			// Not with the frozen flag: that one stops the clip and paints him blue. In the real ice pop he shivers and waves, and the crowd draws the pop around him.
+			C->Stop(*S, AEndless::PopStands + 0.3f, false, INDEX_NONE, true);
+			S->StopClip = InRealPop(*C, *S) ? ESurferClip::IcePopFreeze : ESurferClip::Idle;
 		}
 		break;
 
@@ -478,16 +518,19 @@ bool AEndless::Step(FShow& A, float Dt)
 				A.Guests.Add({ O->Id, O->Pos });
 				C->Stop(*O, 0.4f, false);
 				Round->Noise("Ram", O->Pos, 0.4f, 1.5f);
+				if (A.T >= PopFreezes && A.Next < 0.f) A.Next = A.T; // he rocks on his stick
 			}
+			if (InRealPop(*C, *S) && Now() < S->StopUntil) S->StopClip = A.T < PopFreezes ? ESurferClip::IcePopFreeze : A.Next >= 0.f && A.T - A.Next < PopBumps && C->Has(*S, ESurferClip::IcePopBump) ? ESurferClip::IcePopBump : ESurferClip::IcePop;
 			return true;
 		}
+		if (S && ACrowd::PopPose(S->StopClip)) S->StopClip = ESurferClip::Hit; // the pop is gone, so nothing may show it around him again
 		Round->IceBurst(A.At, I.Radius);
-		Fx->Burst(A.At + FVector(0, 0, 80), 24, 1.1f, Flavors[A.Seed % 3], Snowy);
+		Fx->Burst(A.At + FVector(0, 0, 80), 24, 1.1f, Flavors[Flavor(A.Who, A.Seed)], Snowy);
 		if (Main(FVector(0, 0, 700.f)) && Loose(*S)) { S->StopUntil = Now(); S->PushRest = 0; Toss(*S, FVector(0, 0, 380.f)); }
 		Knock(A, A.At, I.Radius, 430.f, 260.f);
 		A.Step = 1; A.Start = Ground;
 		A.Life = A.T; // from here the bits count
-		return Round->Arms()->Art().Has(FlavorBits[A.Seed % 3]);
+		return Round->Arms()->Art().Has(FlavorBits[Flavor(A.Who, A.Seed)]);
 	}
 
 	case EReaction::Geyser:
@@ -713,11 +756,14 @@ bool AEndless::Step(FShow& A, float Dt)
 void AEndless::Draw(FPropArt& Art, float Dt)
 {
 	if (!Round) return;
-	for (const ATowerActor* T : Round->AllTowers()) if (T && T->Tier[0] > 2 && T->Tier[1] > 2 && !MergedTowers::Whole(*Round, *T)) DrawCrown(*T);
+	for (const ATowerActor* T : Round->AllTowers())
+	{
+		if (!T || T->IsVisualHidden() || T->bTowed || T->IsMergedTower()) continue;
+		if (!bCrownAll && (T->Tier[0] <= 2 || T->Tier[1] <= 2)) { if (Crowns.Num()) Crowns.Remove(T); continue; }
+		if (!MergedTowers::Whole(*Round, *T)) DrawCrown(*T, Art, Dt);
+	}
+	bCrownLandNow = false;
 	if (Shows.IsEmpty()) return;
-	Places.Reset();
-	const TArray<FSurfer>& L = Round->Crowd()->Surfers;
-	for (int32 i = 0; i < L.Num(); ++i) Places.Add(L[i].Id, i);
 	for (FShow& A : Shows) DrawShow(A, Art);
 }
 
@@ -729,15 +775,15 @@ void AEndless::DrawShow(FShow& A, FPropArt& Art)
 	switch (A.Kind)
 	{
 	case EReaction::Popsicle:
-		if (A.Step == 1) { Art.Put(FlavorBits[A.Seed % 3], FTransform(FPropArt::Facing(float(A.Seed % 360)), A.Start), "IcePopBits_Burst", A.T - A.Life + BitsBreak, &A.Memo); break; }
-		if (S && !S->bDead && !S->Info->bBoss)
+		if (A.Step == 1) { Art.Put(FlavorBits[Flavor(A.Who, A.Seed)], FTransform(FPropArt::Facing(float(A.Seed % 360)), A.Start), "IcePopBits_Burst", A.T - A.Life + BitsBreak, &A.Memo); break; }
+		if (S && !S->bDead && !S->Info->bBoss && !(InRealPop(*Round->Crowd(), *S) && ACrowd::InIcePop(*S)))
 		{
-			// Until the real ice pop is in the game: a round bar of ice on a stick, with him inside.
+			// Without the real ice pop, and for everybody who doesn't fit into it: a round bar of ice on a stick, with him inside.
 			const float Size = FMath::Max(S->Size, 0.5f), Grow = FMath::Min(A.T * 7.f, 1.f), Shiver = A.T > A.Life - 0.25f ? 5.f * FMath::Sin(A.T * 90.f) : 0.f;
 			const FVector P = At + FVector(Shiver, 0, 0);
 			Fx->Beam(P, P + FVector(0, 0, 55.f * Size), 26.f * Size, FLinearColor(0.78f, 0.55f, 0.3f), 0.05f);
-			Fx->Beam(P + FVector(0, 0, 50.f * Size), P + FVector(0, 0, (50.f + 185.f * Grow) * Size), 125.f * Size, Flavors[A.Seed % 3], 0.2f);
-			Fx->Beam(P + FVector(0, 0, (50.f + 185.f * Grow) * Size), P + FVector(0, 0, (50.f + 215.f * Grow) * Size), 95.f * Size, Flavors[A.Seed % 3] * 1.15f, 0.25f);
+			Fx->Beam(P + FVector(0, 0, 50.f * Size), P + FVector(0, 0, (50.f + 185.f * Grow) * Size), 125.f * Size, Flavors[Flavor(A.Who, A.Seed)], 0.2f);
+			Fx->Beam(P + FVector(0, 0, (50.f + 185.f * Grow) * Size), P + FVector(0, 0, (50.f + 215.f * Grow) * Size), 95.f * Size, Flavors[Flavor(A.Who, A.Seed)] * 1.15f, 0.25f);
 		}
 		break;
 
@@ -775,8 +821,77 @@ void AEndless::DrawShow(FShow& A, FPropArt& Art)
 	}
 }
 
-void AEndless::DrawCrown(const ATowerActor& T)
+bool AEndless::DrawRealCrown(const ATowerActor& T, FPropArt& Art, float Dt)
 {
+	static const FName Full("GoldCrown"), Bare("GoldCrown_NoLegs"), Mid("GoldCrown_Far"), Tiny("GoldCrown_Tiny");
+	static const FName MidBare("GoldCrown_FarNoLegs"), TinyBare("GoldCrown_TinyNoLegs"), Land("GC_Land"), Kick("GC_Kick");
+	constexpr float CrownLands = FCrown::Landing;
+	if (!bRealCrown || !Art.HasModel(Full)) return false;
+	const bool bBoth = T.Tier[0] >= 6 && T.Tier[1] >= 6;
+	const FIntPoint Look = LookOf(Round, T);
+	FCrown& C = Crowns.FindOrAdd(&T);
+	const int32 Path = Look.X == 6 && Look.Y == 2 ? 0 : Look.X == 2 && Look.Y == 6 ? 1 : INDEX_NONE;
+	if (C.Path != Path)
+	{
+		C.Path = Path;
+		C.Anchor = C.Part = INDEX_NONE;
+		if (Path != INDEX_NONE) for (int32 i = 0; i < UE_ARRAY_COUNT(CrownPlaces); ++i)
+		{
+			const FCrownPlace& P = CrownPlaces[i];
+			if (P.Tower != T.Info->Name || P.First != Path) continue;
+			C.Anchor = i;
+			C.Part = T.Pieces.IndexOfByPredicate([&P](const ATowerActor::FPiece& X) { return X.Name == P.Part; });
+			break;
+		}
+	}
+	const int32 Part = C.Part;
+	const FCrownPlace* Place = C.Anchor != INDEX_NONE && T.IsPieceVisible(Part) ? &CrownPlaces[C.Anchor] : nullptr;
+	if (C.T < 0.f || bCrownLandNow) { C.T = 0.f; C.bHit = false; } else C.T += Dt;
+	// Smaller until both paths are finished, as the crown of light was.
+	const float BaseSize = CrownSize * (bBoth ? 1.f : 0.65f);
+	const float Size = BaseSize * T.ViewSize;
+	FTransform At;
+	if (Place)
+	{
+		// The art has its front at -Y, like the towers' own parts.
+		At = FTransform(FQuat(-Place->Turn.X, Place->Turn.Y, -Place->Turn.Z, Place->Turn.W), FVector(Place->At.X, -Place->At.Y, Place->At.Z) * 100., FVector(Place->Size * (T.IsInstanced() ? BaseSize : Size))) * T.PieceWorldTransform(Part);
+	}
+	else
+	{
+		// A tower without a place of its own, or one that doesn't show its finished shape: on top of whatever it shows.
+		const float Top = float(T.VisibleTopZ());
+		At = FTransform(T.GetActorQuat(), FVector(T.GetActorLocation().X, T.GetActorLocation().Y, Top > 0.f ? Top : T.GetActorLocation().Z + 1300.f), FVector(Size));
+	}
+	const bool bLands = C.T < CrownLands;
+	if (!bLands && (!Place || Place->bHovers))
+	{
+		const float H = float(Now()) + T.GetActorLocation().X * 0.01f;
+		At.AddToTranslation(FVector(0, 0, (Place ? 25.f : 60.f) + 18.f * FMath::Sin(H * 1.7f)) * Size);
+		At.SetRotation(At.GetRotation() * FQuat(FVector::ForwardVector, 0.05f * FMath::Sin(H * 1.1f)));
+	}
+	if (bLands && !C.bHit && C.T >= CrownHits)
+	{
+		C.bHit = true;
+		Round->Noise("Ram", At.GetLocation(), 0.8f, 0.6f);
+		Round->Fx()->Burst(At.GetLocation(), 14, 0.9f, Gold, FLinearColor(0.93f, 0.85f, 0.62f));
+	}
+	// From far away the lighter ones, and the legs keep still.
+	const FViewCull& View = FViewCull::Current(Round->GetWorld());
+	const double FarSq = View.bHasCamera ? FVector::DistSquared(View.Eye, At.GetLocation()) : 0.;
+	const bool bLegs = !(Place && Place->bNoLegs);
+	const FName FarPiece = bLegs ? Mid : MidBare, TinyPiece = bLegs ? Tiny : TinyBare;
+	if (!bLands && FarSq > FMath::Square(15000.) && Art.HasModel(TinyPiece)) Art.Put(TinyPiece, At);
+	else if (!bLands && FarSq > FMath::Square(6000.) && Art.HasModel(FarPiece)) Art.Put(FarPiece, At);
+	else if (!bLegs && Art.HasModel(Bare)) Art.Put(Bare, At, Land, FMath::Min(C.T, CrownLands), &C.Memo);
+	else if (bLands) Art.Put(Full, At, Land, C.T, &C.Memo);
+	else if (bCrownKicks) Art.Put(Full, At, Kick, C.T - CrownLands, &C.Memo);
+	else Art.Put(Full, At, Land, CrownLands, &C.Memo);
+	return true;
+}
+
+void AEndless::DrawCrown(const ATowerActor& T, FPropArt& Art, float Dt)
+{
+	if (DrawRealCrown(T, Art, Dt)) return;
 	// On top of whatever the tower shows right now.
 	const float Top = float(T.VisibleTopZ());
 	const bool bBoth = T.Tier[0] >= 6 && T.Tier[1] >= 6;

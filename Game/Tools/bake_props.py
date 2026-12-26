@@ -160,6 +160,17 @@ PIECES['stretch-limo-ghost']['Ghost_StretchLimo_Picnic']['paint'] = dict(M_Weapo
 PIECES['red-carpet'] = dict(Carpet={}, CarpetBurrito={})
 # Endless, the Popsicle reaction: the three flavours share their bones and the one clip, IcePopBits_Burst
 PIECES['ice-pop'] = {'IcePopBits_' + n: dict(root='IcePopBits', only=['IcePopBits_' + n]) for n in ('Tropical', 'Melon', 'Lagoon')}
+# Endless: the gold crown of a tower with two long paths. The game does the hovering itself, so the landing and the kicking legs are enough. The lighter ones stand still
+# The roof tower's two youngest: Whistler's baby with his swimming ring, and Max Volume's, who throws nothing
+PIECES['tower-baby-whistler'] = dict(Baby_Whistler=dict(root='Baby_Whistler_Rig', spots=['Shot_Spot_Whistler']), Shot_Whistler=dict(root='^Shot_Whistler', shadow=0))
+PIECES['tower-baby-max'] = dict(Baby_Max=dict(root='Baby_Max_Rig', spots=['Shot_Spot_Max']))
+# Whistler's baby brings the newer picture of the paint he shares with Glare's and Gurgle's: theirs, pixel by pixel, plus his quarter. So his file's picture wins
+NEWER_PAINT = {'tower-baby-whistler': ['M_Babies_Paint']}
+PIECES['gold-crown'] = dict(GoldCrown=dict(root='^GC_Crown', clips=['GC_Land', 'GC_Kick']), GoldCrown_NoLegs=dict(root='^GC_Crown', but=['GC_Leg'], clips=['GC_Land']), GoldCrown_Far=dict(root='^GC_Crown_LOD1', lod=1, clips=0, shadow=0), GoldCrown_Tiny=dict(root='^GC_Crown_LOD2', lod=2, clips=0, shadow=0))
+for _distance in ('Far', 'Tiny'):
+    _piece = 'GoldCrown_' + _distance
+    PIECES['gold-crown'][_piece + 'NoLegs'] = dict(PIECES['gold-crown'][_piece], but=['GC_Leg'])
+LOOPS = re.compile(LOOPS.pattern + r'|^GC_Kick$')
 # Tank Topps's loose shirts. The ones on the enemies' skeletons are in bake_worn.py.
 PIECES['shirt-roll'] = dict(Shirt_Roll=dict(root='X_Shirt_Roll'))
 PIECES['team-shirts'] = dict(Shirt_Shrunk=dict(clips=0), Shirt_Boss=dict(clips=0))
@@ -472,7 +483,14 @@ def bake_folder(src, out, before):
             pieces[name] = dict(mesh=f'/Game/Art/Props/{name}.{name}', shadow=bool(spec.get('shadow', 1)), first=next((c for c in clips if LOOPS.search(c) and c not in ONCE), next(iter(clips))), clips=clips, spots=places)
             frames[name] = m
             print(f'{name:18} {sum(sum(len(t) for t in p["tris"]) for p in prims.values()):6} triangles {m.shape[1]:3} bones {size:5.1f} m  {" ".join(f"{k}:{v[1]}{"~" if v[3] else ""}" for k, v in clips.items())}  {"/".join(prims)}')
+        for n in NEWER_PAINT.get(file, ()): notes.pop(n, None)
         materials(g, used, os.path.join(out, 'pictures'), pictures, notes)
+        if file == 'tower-baby-whistler' and 'M_Babies_Paint' in used:
+            # The bright part of Glare's bulb still needs the same atlas for join_paints.
+            for other in ('M_Babies_Glow', 'M_Babies_Hot'):
+                if other in notes:
+                    for key in ('base', 'orm'):
+                        if key in notes['M_Babies_Paint']: notes[other][key] = notes['M_Babies_Paint'][key]
         # The same material with another picture, for the ghosts' other two sheets. The small ghosts' sheets are all in their file already.
         for spec in list_.values():
             for old, new in spec.get('paint', {}).items():

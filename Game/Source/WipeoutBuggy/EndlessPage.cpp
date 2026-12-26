@@ -51,6 +51,14 @@ namespace EndlessPage
 		// ---- reactions
 		P.Choice(TEXT("Set off a reaction near the car (Enter)"), NAME_None, [] { return Names(); }, [] { return Pick; }, [](int32 i) { Pick = i; })
 			.OnEnter([G] { if (AEndless* E = G()) E->Try((EReaction)FMath::Clamp(Pick, 0, (int32)EReaction::Num - 1)); });
+		P.Switch(TEXT("Gold crown: the real one"), "EndlessRealCrown", [] { return AEndless::bRealCrown; }, [](bool b) { AEndless::bRealCrown = b; }).Starts(1);
+		P.Switch(TEXT("Gold crown: on every tower"), "EndlessCrownAll", [] { return AEndless::bCrownAll; }, [](bool b) { AEndless::bCrownAll = b; }).Starts(0);
+		P.Number(TEXT("Gold crown: size"), TEXT("%"), "EndlessCrownSize", 5, 25, 300, 0, [] { return AEndless::CrownSize * 100.0; }, [](double V) { AEndless::CrownSize = float(V / 100.0); }).Starts(100);
+		P.Switch(TEXT("Gold crown: kicking legs"), "EndlessCrownKicks", [] { return AEndless::bCrownKicks; }, [](bool b) { AEndless::bCrownKicks = b; }).Starts(1);
+		P.Action(TEXT("Gold crown: play the landing now"), [] { AEndless::bCrownLandNow = true; });
+		P.Switch(TEXT("Popsicle: the real ice pop"), "EndlessIcePop", [] { return ACrowd::bIcePop; }, [](bool b) { ACrowd::bIcePop = b; }).Starts(1);
+		P.Choice(TEXT("Popsicle: flavour"), "EndlessPopFlavor", [] { return TArray<FString>{ TEXT("Each surfer's own"), TEXT("Tropical"), TEXT("Melon"), TEXT("Lagoon") }; }, [] { return ACrowd::PopFlavor; }, [](int32 i) { ACrowd::PopFlavor = FMath::Clamp(i, 0, 3); }).Starts(0);
+		P.Number(TEXT("Popsicle: how long the pop stands"), TEXT("s"), "EndlessPopStands", 0.1, 0.5, 6, 1, [] { return double(AEndless::PopStands); }, [](double V) { AEndless::PopStands = float(V); }).Starts(1);
 		P.Switch(TEXT("Reactions"), "EndlessReact", [] { return AEndless::bReact; }, [](bool b) { AEndless::bReact = b; }).Starts(1);
 		P.Switch(TEXT("Reactions in normal waves too"), "EndlessReactAlways", [] { return AEndless::bInNormalWaves; }, [](bool b) { AEndless::bInNormalWaves = b; }).Starts(0);
 		P.Number(TEXT("Strength of reactions from the car"), TEXT("%"), "EndlessCarPower", 10, 0, 1000, 0, [] { return AEndless::CarPower * 100.0; }, [](double V) { AEndless::CarPower = float(V / 100.0); }).Starts(100);
