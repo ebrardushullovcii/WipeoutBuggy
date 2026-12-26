@@ -26,9 +26,12 @@ float Low = Big.z * .6 + Waves.Sample(WavesSampler, P / 41 + .3).z * .7;
 float Edge = saturate(1 - Thick / (7 + 9 * Low + 2.5 * sin(T * 1.1 + P.x * .4 + P.y * .3)));
 // On a flood's slopes that would be a ruler-straight white line. There (Soft above 0) it reaches farther out and thins away before the ground:
 // Rim is 0 where the water runs out, and grows sooner or later with the bubbles, so the outline is ragged.
-float Ragged = Soft * (3 + 58 * saturate(Body.z * .55 + Fine.z * .45) * (.35 + Low));
-float Rim = Soft > 0 ? smoothstep(.25, 1, Thick / max(Ragged, .1)) : 1;
-Edge = max(Edge, saturate(1 - Thick / (1 + Soft * (45 + 75 * Low))) * .72 * step(.001, Soft));
+float Rim = 1;
+[branch] if (Soft > 0 && Thick < 150 * Soft)
+{
+	Rim = smoothstep(.25, 1, Thick / (Soft * (3 + 58 * saturate(Body.z * .55 + Fine.z * .45) * (.35 + Low))));
+	Edge = max(Edge, saturate(1 - Thick / (Soft * (45 + 75 * Low))) * .72);
+}
 float Foam = Edge * .95;
 
 float N = sin(P.x * .071 + 1.3) * .16 + sin(P.y * .093) * .16;
