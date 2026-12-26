@@ -4,6 +4,7 @@
 #include "BuggyPawn.h"
 #include "DamFinale.h"
 #include "FxField.h"
+#include "MapTrick.h"
 #include "MovingWater.h"
 #include "RoundGame.h"
 #include "ShoreKit.h"
@@ -654,15 +655,17 @@ void ACrowd::DrawMoves(FPropArt& Art)
 		FMovePieces& P = Pieces.FindOrAdd(S.Id);
 		const FTransform Here(FPropArt::Facing(S.Yaw), S.Pos);
 		const bool bSwims = BossArt::Swims(S.Pos);
-		if (B.Act == EBossAct::Arrive && !bSwims) Art.Put("SandBulge", Here, "Bulge_Burst", B.Time + 0.5f, &P.Sand);
-		if (B.Act == EBossAct::Dive && B.Time >= BossArt::FinRises) Art.Put("SharkFin", Here, "Fin_Rise", B.Time - BossArt::FinRises, &P.Fin);
-		if (B.Act == EBossAct::Under) Art.Put("SharkFin", Here, "Fin_Run", Loop("SharkFin", "Fin_Run", B.Time), &P.Fin);
+		// In the ski valley it's snow, not sand.
+		const auto Show = [&](FName Piece, FName Clip, float Time, FPropMemo& Memo) { if (!FMapTrick::ShowsInstead(Piece, Here, Clip, Time, S.Id)) Art.Put(Piece, Here, Clip, Time, &Memo); };
+		if (B.Act == EBossAct::Arrive && !bSwims) Show("SandBulge", "Bulge_Burst", B.Time + 0.5f, P.Sand);
+		if (B.Act == EBossAct::Dive && B.Time >= BossArt::FinRises) Show("SharkFin", "Fin_Rise", B.Time - BossArt::FinRises, P.Fin);
+		if (B.Act == EBossAct::Under) Show("SharkFin", "Fin_Run", Loop("SharkFin", "Fin_Run", B.Time), P.Fin);
 		if (B.Act == EBossAct::Pop)
 		{
-			if (B.Time < Art.Seconds("SharkFin", "Fin_Sink")) Art.Put("SharkFin", Here, "Fin_Sink", B.Time, &P.Fin);
-			if (!bSwims) Art.Put("SandBulge", Here, "Bulge_Burst", B.Time, &P.Sand);
+			if (B.Time < Art.Seconds("SharkFin", "Fin_Sink")) Show("SharkFin", "Fin_Sink", B.Time, P.Fin);
+			if (!bSwims) Show("SandBulge", "Bulge_Burst", B.Time, P.Sand);
 		}
-		if (!bSwims && (B.Act == EBossAct::Under || (B.Act == EBossAct::None && S.Clip == ESurferClip::Run && S.ClipRate > 0.f))) Art.Put("SandWake", Here, "Wake", Loop("SandWake", "Wake", B.Act == EBossAct::Under ? B.Time : S.ClipTime), &P.Wake);
+		if (!bSwims && (B.Act == EBossAct::Under || (B.Act == EBossAct::None && S.Clip == ESurferClip::Run && S.ClipRate > 0.f))) Show("SandWake", "Wake", Loop("SandWake", "Wake", B.Act == EBossAct::Under ? B.Time : S.ClipTime), P.Wake);
 	};
 	if (FPropArt::bFastPath && !bHasDyingBoss)
 	{

@@ -2,7 +2,7 @@
 
 ![Up the valley, with the finished look](renders/look-up-the-valley.jpg)
 
-**The finished look is in [look](look/README.md)** and lies on top of the plain layout, which this page describes. The game imports **ski-look.blend**. **map-ski.blend** is the layout in plain grays, for changing ways, jumps and slopes. The idea comes from [the plan for the next maps](../../docs/next-maps/ski.md), which agents suggested and the owner hasn't decided on in detail.
+**The finished look is in [look](look/README.md)** and lies on top of the plain layout, which this page describes. The game imports **ski-look.blend**. The avalanches, cracks and pennants are in [events](events/README.md). **map-ski.blend** is the layout in plain grays, for changing ways, jumps and slopes. The idea comes from [the plan for the next maps](../../docs/next-maps/ski.md), which agents suggested and the owner hasn't decided on in detail.
 
 **A round valley full of snow. Surfers come down from every side, and your big landings bury them under avalanches.**
 
