@@ -20,6 +20,8 @@ TASK = ("group", "n", "map", "difficulty", "waves", "seed", "mix")
 MAPS, LEVELS, HAS = tuple(os.environ.get("MIX_MAPS", "Coast Redwater Dam").split()), ("Easy", "Medium", "Hard"), os.environ.get("MIX_HAS")
 # MIX_STEPS=1 plays the exact rounds at 120 pictures a second, 2 at 60. The owner plays at about 110, and weapons hit differently at 60.
 STEPS = int(os.environ.get("MIX_STEPS", 2))
+# MIX_BEST=1 with --only good --garage 2 plays only the player who squeezes everything out: three setups, 14 rounds a map with --check 768.
+# MIX_SWAP with it plays only the freezer setup, with one part changed: keep, "Freezer>Whirlpool", split=both, wants=crab or wants=other.
 # MIX_REROLL=1 lets everybody roll for new cards once per wave and throw one thing out per round, as a player can. Only the exact rounds know it.
 REROLL = os.environ.get("MIX_REROLL", "0") == "1"
 # MIX_PAIRS=1 lets everybody build for a merged tower on purpose: two that fit side by side, and both finished first. Only the exact rounds know it.
@@ -419,6 +421,33 @@ def main(o, h):
             raise scenario.Wrong(f"there are no rounds called {o.name} yet")
         tasks = every(t, o.every) if o.every else list(itertools.islice(line_up(Things(t), o.only.split(","), o.level), o.check)) if o.check and o.only else mixes_report.sample(done, o.check) if o.check else mixes_report.extremes(done, o.again)
         tasks = [x for x in tasks if not HAS or HAS in x["mix"]["kinds"]]
+        if os.environ.get("MIX_BEST"):  # a count's min-maxer: the two setups that won most so far with a plan for the cards, and one around Big Phony
+            import copy
+            best = {("Whirlpool", "Lighthouse", "WaterCannon", "LightningTower", "both"), ("Freezer", "Lighthouse", "WaterCannon", "GiantFan", "more car")}
+            tasks = [x for x in tasks if x["mix"]["cards"] == "plan" and (*x["mix"]["kinds"], x["mix"]["split"]) in best]
+            more = []
+            for x in tasks:
+                if "LightningTower" in x["mix"]["kinds"]:
+                    y = copy.deepcopy(x); m = y["mix"]; m["kinds"] = ["Decoy" if k == "LightningTower" else k for k in m["kinds"]]
+                    m["spots"] = {("Decoy" if k == "LightningTower" else k): ("start" if k == "LightningTower" else v) for k, v in m["spots"].items()}
+                    m["paths"] = {("Decoy" if k == "LightningTower" else k): ("a" if k == "LightningTower" else v) for k, v in m["paths"].items()}
+                    y["n"] = y.get("n", 0) + 100; more.append(y)
+            tasks = tasks + more if os.environ["MIX_BEST"] != "phony" else more
+            sw = os.environ.get("MIX_SWAP")  # the freezer setup with one part swapped, to see which part carries it
+            if sw:
+                tasks = [copy.deepcopy(x) for x in tasks if "Freezer" in x["mix"]["kinds"]]
+                for x in tasks:
+                    m = x["mix"]
+                    for part in sw.split(","):
+                        if ">" in part:
+                            a, b = part.split(">"); pa = {"Whirlpool": "a", "LightningTower": "b"}[b]
+                            m["kinds"] = [b if k == a else k for k in m["kinds"]]
+                            m["spots"] = {(b if k == a else k): v for k, v in m["spots"].items()}
+                            m["paths"] = {(b if k == a else k): (pa if k == a else v) for k, v in m["paths"].items()}
+                        elif part == "split=both": m["split"] = "both"
+                        elif part == "wants=crab": m["wants"] = ["CrabCrew", "PopcornCannon", "FlipFlopLauncher", "SawWheels"]
+                        elif part == "wants=other": m["wants"] = ["PopcornCannon", "FlipFlopLauncher", "LaserHeadlights", "LightningLink"]
+                    x["n"] = x.get("n", 0) + 1000 + sum(map(ord, sw))
         exact(tasks, folder, h, t, o.workers, o.minutes, o.garage, data_dir=o.data, fresh=fresh)
     elif not o.report:
         rough(line_up(Things(t, UNKNOWN), o.only and o.only.split(","), o.level), folder, h, t, o.workers, o.minutes, o.rounds, part, data_dir=o.data, fresh=fresh)
