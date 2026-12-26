@@ -357,9 +357,9 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 		if (!FPackageName::DoesPackageExist(Pkg)) return nullptr;
 		return Cast<UStaticMesh>(FSoftObjectPath(Pkg + TEXT(".") + AssetName).TryLoad());
 	};
-	TArray<FString> AllLooks;
-	for (const FKind& K : Kinds) AllLooks.Append(K.LookNames);
-	FCrowdClothes::Begin(Map->Name, AllLooks);
+	TArray<FString> AllLooks, BossLooks;
+	for (const FKind& K : Kinds) { AllLooks.Append(K.LookNames); if (FGameData::Get().Enemy(K.Name).bBoss) BossLooks.Append(K.LookNames); }
+	FCrowdClothes::Begin(Map->Name, AllLooks, BossLooks);
 	FRoundArt::FetchCrowd(Map->Name);
 	const bool bOnlyHere = RoundPreload::How == RoundPreload::EHow::Round;
 	for (FKind& K : Kinds) for (const FString& Name : K.LookNames)

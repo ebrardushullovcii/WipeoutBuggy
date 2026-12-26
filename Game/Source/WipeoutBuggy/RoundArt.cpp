@@ -353,7 +353,7 @@ void FRoundArt::FetchCrowd(FName Map)
 		if (Name.Len() < 3 || Name.StartsWith(TEXT("T_")) || Name.StartsWith(TEXT("M_")) || Name.StartsWith(TEXT("MI_")) || Name[Name.Len() - 2] != '_' || !FChar::IsDigit(Name[Name.Len() - 1])) continue;
 		const FString Level = Name.Right(2), Who = Name.LeftChop(2);
 		// Who wears the coast's clothes doesn't need the map's own, and the other way round.
-		if (FCrowdClothes::IsLeftOut(Who)) continue;
+		if (FCrowdClothes::IsLeftOut(Who) || FCrowdClothes::For(Who) != Who) continue;
 		if (!IsNeverHere(Who, Map, [&](const FString& N) { return Known.Contains(N + Level) && !FCrowdClothes::IsLeftOut(N); })) List.Add(TEXT("Art/Crowd"), Name);
 	}
 	if (List.Paths.IsEmpty()) return;
