@@ -61,7 +61,7 @@ public:
 	/** Metres the camera goes farther back on a long flight. */
 	static float BackFor() { return Live ? Live->Back() : 0.f; }
 	/** Why nobody may build here, short and ready for the screen, or null. */
-	static const TCHAR* NoBuildFor(const FVector2f& At) { return Live ? Live->NoBuild(At) : nullptr; }
+	static const TCHAR* NoBuildFor(const FVector2f& At, FName Type, float Yaw, bool bMerged = false) { return Live ? Live->NoBuild(At, Type, Yaw, bMerged) : nullptr; }
 	/** Degrees the picture leans for a camera that looks this way. */
 	static float RollFor(const FVector& Look) { return Live ? Live->Roll(Look) : RaceLeans * float(Look.GetSafeNormal2D().X); }
 	/** Degrees the picture leans in a race through a leaning ship, see RaceLean.h. A race has no map trick. */
@@ -98,7 +98,7 @@ public:
 	virtual FVector2f Slide(const FVector2f& At, float Dt) { return FVector2f::ZeroVector; }
 	virtual float Roll(const FVector& Look) { return 0.f; }
 	virtual float Back() const { return 0.f; }
-	virtual const TCHAR* NoBuild(const FVector2f& At) const { return nullptr; }
+	virtual const TCHAR* NoBuild(const FVector2f& At, FName Type, float Yaw, bool bMerged) const { return nullptr; }
 	/** Something heavy went or blew over the ground from one place to the other, Half cm to each side: Big Brenda's wings, for example. */
 	virtual void Flatten(const FVector2f& From, const FVector2f& To, float Half) {}
 	/** Called before or after this frame's Draw(), so keep it for the next one. */

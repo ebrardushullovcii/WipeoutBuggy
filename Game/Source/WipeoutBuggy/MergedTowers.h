@@ -93,7 +93,7 @@ namespace MergedTowers
 	/** The player pays for it. */
 	bool Buy(ARoundGame& Round, ATowerActor& Tower);
 	/** Does it. The two towers stay in the round and keep their power, XP and upgrades. The new one stands on top of them. */
-	ATowerActor* Merge(ARoundGame& Round, ATowerActor& One, ATowerActor& Two);
+	ATowerActor* Merge(ARoundGame& Round, ATowerActor& One, ATowerActor& Two, bool bRestoring = false);
 	/** Takes the merged tower away. If the two are still there, they show up again. */
 	void Split(ARoundGame& Round, ATowerActor& Merged);
 }

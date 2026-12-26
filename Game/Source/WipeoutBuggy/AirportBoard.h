@@ -29,6 +29,11 @@ public:
 	void Draw(ARoundGame& Round, const FVector& Eye, EFlight Flight, TFunctionRef<void(const FVector&, const FVector&, float)> Flap);
 	/** By hand: every row flips once. */
 	void Flip() { bFlip = true; }
+	void Reset()
+	{
+		Now.Reset(); bFlip = false; Side = 0; NextLook = 0.;
+		for (double& T : Flipped) T = -9.;
+	}
 
 private:
 	static TArray<FRow> RowsFor(ARoundGame& Round, EFlight Flight);
@@ -43,7 +48,8 @@ private:
 	/** When each row began to flip, on the world's clock. */
 	double Flipped[Rows] = { -9., -9., -9., -9., -9. };
 	double NextLook = 0.;
-	int32 Side = 0;
+	int32 Side = 0, LastLetters = -1;
+	EFlight LastFlight = EFlight::Delayed;
 	/** How far the writing of several rows has to go down to be in their middle, in cm. */
 	float Sunk = 0.f;
 	bool bFlip = false, bShown = false;
@@ -66,6 +72,6 @@ public:
 	void Draw(AActor* Home, double Time, const FVector& Eye, FAirportBoard::EFlight Flight, bool bComesNow, TFunctionRef<void(int32, const FVector&, const FVector&, const FLinearColor&, const FQuat&, float)> Bit);
 
 private:
-	struct FSign { FVector At; FVector2f Way; TWeakObjectPtr<UTextRenderComponent> Text; int32 Says = -1; };
+	struct FSign { FVector At; FVector2f Way; TWeakObjectPtr<UTextRenderComponent> Text; int32 Says = -1; bool bShown = false; };
 	TArray<FSign> Signs;
 };

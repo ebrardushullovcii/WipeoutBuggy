@@ -651,7 +651,7 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 	{
 		if (Joined.Num() >= MostTowersRead / 2) break;
 		const int32 One = Whole(Pair, TEXT("one"), Here.Num() - 1, -1, -1), Two = Whole(Pair, TEXT("two"), Here.Num() - 1, -1, -1);
-		ATowerActor* Made = One != Two && Here.IsValidIndex(One) && Here.IsValidIndex(Two) && Here[One] && Here[Two] ? MergedTowers::Merge(R, *Here[One], *Here[Two]) : nullptr;
+		ATowerActor* Made = One != Two && Here.IsValidIndex(One) && Here.IsValidIndex(Two) && Here[One] && Here[Two] ? MergedTowers::Merge(R, *Here[One], *Here[Two], true) : nullptr;
 		if (Made) Made->Dice.Initialize(Whole(Pair, TEXT("dice"), MAX_int32, MIN_int32, Made->Dice.GetCurrentSeed()));
 		Joined.Add(Made);
 	}

@@ -8,10 +8,10 @@ namespace AirportKing
 	constexpr float BeepsAt[] = { .01f, .23f, .44f, .71f };
 }
 
-FAirportKing::ESound FAirportKing::Step(float Dt, const FVector& Eye, const FVector& Car, bool bFree)
+FAirportKing::ESound FAirportKing::Step(float Dt, const FVector& Eye, const FVector& Car, TFunctionRef<bool()> Free)
 {
 	using namespace AirportKing;
-	bNear = bOn && bThere && bFree && FVector::Dist2D(Eye, At) < Seen * 100.f;
+	bNear = bOn && bThere && FVector::DistSquared2D(Eye, At) < FMath::Square(Seen * 100.f) && Free();
 	if (!bNear) { bKnock = false; return ESound::None; }
 	Clock += Dt; Rest = FMath::Max(Rest - Dt, 0.f);
 	const bool bHit = FVector::Dist2D(Car, At) < 330.f && FMath::Abs(Car.Z - At.Z) < 450.f;
@@ -30,7 +30,7 @@ FAirportKing::ESound FAirportKing::Step(float Dt, const FVector& Eye, const FVec
 
 void FAirportKing::Draw(FPropArt& Art)
 {
-	if (!bNear) return;
+	if (!bOn || !bNear) return;
 	const FQuat Turn(FRotator(0, Yaw, 0));
 	Art.Put("King", FTransform(Turn, At), bDown ? FName("King_Bonk") : FName("King_Line"), Clock, &Memo);
 	Art.Put("Security_Gate", FTransform(Turn, Beside(-3.6f, -.3f)), NAME_None, 0.f, &GateMemo);

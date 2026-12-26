@@ -19,6 +19,7 @@
 #include "RoundGame.h"
 #include "SmallSurprises.h"
 #include "TankHats.h"
+#include "TowerBase.h"
 #include "TunePanel.h"
 
 namespace AirportTrick
@@ -38,7 +39,7 @@ class FAirportTrick : public FMapTrick
 {
 public:
 	/** A button by hand: all of them, whether they rest or not. */
-	void TurnAll() { for (FBelt& B : Belts) Press(B); }
+	void TurnAll() { for (FBelt& B : Belts) Press(B, true); }
 	/** By hand: the pigeons fly up and the moles duck. */
 	void Startle() { Animals.Startle(); }
 	/** By hand: every row of the departure board flips once. */
@@ -94,11 +95,11 @@ public:
 
 	virtual void NewRound() override
 	{
-		for (FBelt& B : Belts) { B.Flow = 1.f; B.BackUntil = B.RestUntil = 0.; }
+		for (FBelt& B : Belts) { B.Flow = 1.f; B.BackUntil = B.RestUntil = 0.; B.bByHand = B.bPressed = false; }
 		StopQueue();
 		Grumpy.Reset(); SentBack.Reset(); Ride = FVector2f::ZeroVector;
 		Animals.Reset();
-		King.Reset();
+		King.Reset(); Board.Reset();
 		TakeAway();
 	}
 
@@ -115,7 +116,10 @@ public:
 			B.Flow = FMath::FInterpConstantTo(B.Flow, T < B.BackUntil ? -1.f : 1.f, Dt, 4.f);
 			B.Phase = FMath::Fmod(B.Phase + B.Flow * Speed * Dt + 8.f, 8.f);
 			// Cars often fly over it, so a little above it counts too.
-			if (C && T >= B.RestUntil && B.Reach > 0.f && FVector2f::Distance(FVector2f(P.X, P.Y), B.Button) < B.Reach + 150.f && P.Z - High(B.Button) < 370.f) Press(B);
+			// Even with zero rest in F1, a parked car may press only once until it drives off.
+			const bool bOnButton = C && (B.bPressed || T >= B.RestUntil) && B.Reach > 0.f && FVector2f::DistSquared(FVector2f(P.X, P.Y), B.Button) < FMath::Square(B.Reach + 150.f) && P.Z - High(B.Button) < 370.f;
+			if (!bOnButton) B.bPressed = false;
+			else if (!B.bPressed && T >= B.RestUntil) { B.bPressed = Rest < .5f; Press(B); }
 		}
 		// The car takes on the belt's speed in about a third of a second. In the air it simply keeps what it has.
 		FVector2f Want = FVector2f::ZeroVector;
@@ -135,11 +139,11 @@ public:
 			FVector Up = FVector::ZeroVector;
 			if (Animals.Step(Dt, Eyes ? Eyes->GetCameraLocation() : P, P, Ground, Up, bBirds, bMoles)) Round().Noise("GooseFlaps", Up, .5f, 1.4f);
 		}
-		if (Shows("King") && Shows("Security_Gate") && Shows("Security_Table"))
+		if (KingReady())
 		{
 			const APlayerCameraManager* Eyes = UGameplayStatics::GetPlayerCameraManager(&Round(), 0);
 			const FVector There = King.Where();
-			switch (King.Step(Dt, Eyes ? Eyes->GetCameraLocation() : P, P, IsFree(FVector2f(There.X, There.Y), 0.f)))
+			switch (King.Step(Dt, Eyes ? Eyes->GetCameraLocation() : P, P, [&] { return IsFree(FVector2f(There.X, There.Y), 0.f); }))
 			{
 			case FAirportKing::ESound::Beep: Round().Noise("BumperDing", There, .5f, 1.7f); break;
 			case FAirportKing::ESound::Bonk: Round().Noise("MiceBonk", There); break;
@@ -163,24 +167,26 @@ public:
 		const bool bEnd = B.Flow < 0.f && Here < B.From + 1.f + (S.Id * 37 % 100) * .1f;
 		const float Far = bEnd ? 0.f : B.Flow * Speed * Dt; // metres
 		// Against the belt they'd walk on the spot. So they sit down on it, like baggage. The strong ones don't.
-		if (Sits.On() && B.Flow < 0.f && Crowd().IsWalking(S) && !S.Info->bBoss && S.Info->PushTaken > .5f && Now() >= S.StopUntil - .1)
+		const bool bRiding = Sits.On() && Speed > 0.f && B.Flow < 0.f && Crowd().IsWalking(S) && !S.Info->bBoss && S.Info->PushTaken > .5f && Now() >= S.StopUntil - .1;
+		if (bRiding)
 		{
 			S.StopUntil = Now() + .12; S.StopClip = SeatFor(S, B);
-			// For the control tower on the tank's head: everybody counts once.
-			if (Far < 0.f)
-			{
-				bool bBefore = false;
-				SentBack.Add(S.Id, &bBefore);
-				if (!bBefore) FTankHats::Add("SentBack");
-			}
 		}
+		bool bMoved = false;
 		if (S.Mood == ESurferMood::Walk && S.Road == B.Road)
 		{
-			S.Along = FMath::Clamp(S.Along + Far, 0.f, R.Length()); Crowd().MarkRoadDirty(); // the lists of who is where on a road
-			if (Now() < S.StopUntil) Shove(S, R.At(S.Along, S.Off) - S.Flat()); // whoever doesn't walk isn't taken along by the road
-			return;
+			S.Along = FMath::Clamp(S.Along + Far, 0.f, R.Length()); Crowd().MarkRoadDirty();
+			if (Now() < S.StopUntil) bMoved = Shove(S, R.At(S.Along, S.Off) - S.Flat());
 		}
-		if (!bEnd) Shove(S, Push(S.Flat()) * Dt);
+		else if (!bEnd) bMoved = Shove(S, Push(S.Flat()) * Dt);
+		// One credit per surfer who actually moved back, even if the player turns the seat animation off.
+		if (bRiding && bMoved && Far < 0.f && !B.bByHand && !S.bOurs && !Round().bQuiet && !Round().IsOver() &&
+			(FTankHats::bAlways || (Round().HasSetup() && Buggy() && !Buggy()->bAutoDrive)))
+		{
+			bool bBefore = false;
+			SentBack.Add(S.Id, &bBefore);
+			if (!bBefore) FTankHats::Add("SentBack");
+		}
 	}
 
 	virtual FVector2f Slide(const FVector2f& At, float Dt) override { return Push(At) * Dt; }
@@ -275,13 +281,24 @@ public:
 		if (T >= Rolls) Arrived(true);
 	}
 
-	virtual const TCHAR* NoBuild(const FVector2f& At) const override
+	// Test the turned footprint against both sides and both ends of the strip, including a camper van's overhang.
+	virtual const TCHAR* NoBuild(const FVector2f& At, FName Type, float Yaw, bool bMerged) const override
 	{
-		const FMapZone* Z = bKeepRunway ? FMapTables::Zone(FName(AirportTrick::Airport), "Runway") : nullptr;
-		if (!Z) return nullptr;
-		const FVector2f D = At - Z->At, Along = Z->Way();
-		// A tower's base is 8 m wide, so its middle stays 4 m farther out.
-		return FMath::Abs(D.X * Along.Y - D.Y * Along.X) < Z->Width * .5f + 400.f && (D | Along) > -400.f && (D | Along) < Z->Length() + 400.f ? TEXT("Keep the runway free, a plane is late") : nullptr;
+		if (!bKeepRunway) return nullptr;
+		static const FMapZone* Z = FMapTables::Zone(FName(AirportTrick::Airport), "Runway");
+		if (!Z || Z->Width <= 0.f || Z->Length() <= 0.f) return nullptr;
+		const FVector2f X = FVector2f(1, 0).GetRotated(Yaw), Y(-X.Y, X.X);
+		const bool bVan = Type == "HermitCrab";
+		const FVector2f Half = bMerged ? FTowerBase::MergedHalf(Type) : bVan ? FVector2f(520, 660) : FVector2f(415, 415);
+		const FVector2f D = At - Y * (bVan ? 140.f : 0.f) - (Z->At + Z->To) * .5f;
+		const FVector2f Along = Z->Way(), Across(-Along.Y, Along.X);
+		const auto Apart = [&](const FVector2f& Axis)
+		{
+			const float Tower = FMath::Abs(X | Axis) * Half.X + FMath::Abs(Y | Axis) * Half.Y;
+			const float Strip = (FMath::Abs(Along | Axis) * Z->Length() + FMath::Abs(Across | Axis) * Z->Width) * .5f;
+			return FMath::Abs(D | Axis) >= Tower + Strip;
+		};
+		return Apart(Across) || Apart(Along) || Apart(X) || Apart(Y) ? nullptr : TEXT("Keep the runway free, a plane is late");
 	}
 
 	virtual void EventEnds() override { if (Showing > 0.f && !bStands) Arrived(false); StopQueue(); }
@@ -342,7 +359,7 @@ public:
 		}
 
 		if (Home->bModels) Animals.Draw(Art());
-		if (Shows("King") && Shows("Security_Gate") && Shows("Security_Table")) King.Draw(Art());
+		if (KingReady()) King.Draw(Art());
 
 		if (const APlayerCameraManager* Eyes = UGameplayStatics::GetPlayerCameraManager(&Round(), 0))
 		{
@@ -384,6 +401,11 @@ public:
 	}
 
 private:
+	bool KingReady() const
+	{
+		return Shows("King") && Shows("Security_Gate") && Shows("Security_Table") && Art().Has("King", "King_Line") && Art().Has("King", "King_Bonk");
+	}
+
 	struct FBelt
 	{
 		FName Name;
@@ -393,6 +415,7 @@ private:
 		/** 1 runs to the tank, -1 back. Phase only moves the arrows, in metres. */
 		float Flow = 1.f, Phase = 0.f;
 		double BackUntil = 0., RestUntil = 0.;
+		bool bByHand = false, bPressed = false;
 	};
 	struct FBag { FVector At = FVector::ZeroVector, Vel = FVector::ZeroVector; float Turn = 0.f; int32 Tint = 0; bool bChest = false, bDown = false; FPropMemo Memo; };
 	struct FSlab { FVector At, Size; FRotator Turned; };
@@ -413,8 +436,9 @@ private:
 		return R.Forward(R.Closest(At, (B.From + B.Until) * .5f, (B.Until - B.From) * .5f + 2.f)) * (B.Flow * AirportTrick::Speed * 100.f);
 	}
 
-	void Press(FBelt& B)
+	void Press(FBelt& B, bool bByHand = false)
 	{
+		B.bByHand = bByHand;
 		B.BackUntil = Now() + AirportTrick::Back;
 		B.RestUntil = B.BackUntil + AirportTrick::Rest;
 		Round().Noise("BumperDing", OnGround(B.Button));
@@ -424,7 +448,7 @@ private:
 	/** They sit down like somebody who has waited for nine years: every third one has brought something to eat. They're up again just when the belt turns, so sitting costs nobody a step. */
 	ESurferClip SeatFor(const FSurfer& S, const FBelt& B) const
 	{
-		if (!bRealSeats || !Crowd().Has(S, SmallCrowd::Sit) || !Crowd().Has(S, SmallCrowd::GetUp)) return ESurferClip::Idle;
+		if (!bRealSeats || !SmallCrowd::bHooked || !Crowd().Has(S, SmallCrowd::Sit) || !Crowd().Has(S, SmallCrowd::GetUp)) return ESurferClip::Idle;
 		constexpr float SitSeconds = 36.f / 30.f, UpSeconds = 34.f / 30.f;
 		// It takes the belt a quarter of a second to come to a halt, once its time is up.
 		const float Left = float(B.BackUntil - Now()) + .25f;

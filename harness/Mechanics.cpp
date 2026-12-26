@@ -36,6 +36,7 @@
 #include "TankGuards.h"
 #include "ShutIn.h"
 #include "MapActors.h"
+#include "MapTrick.h"
 #include "MapGuards.h"
 #include "TownGuards.h"
 #include "CreekGuards.h"
@@ -2039,6 +2040,30 @@ namespace
 		PutBack::Further = FurtherWas;
 	}
 
+	static void TestAirportRunway()
+	{
+		if (!FStage::LoadMap(MapsFolder, "Airport")) return;
+		const std::string Dir = "/tmp/wb-mech-" + std::to_string(getpid()) + "-airport";
+		FHarnessFiles::Saved = Dir + "/saved/";
+		UWorld* W = FStage::Open(FString::Printf(TEXT("-RoundTest=idle -Waves=Normal -Difficulty=Medium -Seed=7 -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str())), 7);
+		ARoundGame* Round = FindRound(W);
+		if (!Round) { Expect(false, "Airport needs a round"); return; }
+		for (int32 i = 0; i < 10 && !FMapTrick::Get(); ++i) W->Step(1.f / 60.f);
+		const FMapZone* Z = FMapTables::Zone("Airport", "Runway");
+		if (!Z || !FMapTrick::Get()) { Expect(false, "Airport runway rule is missing"); return; }
+		const FVector2f Mid = (Z->At + Z->To) * .5f, Across(-Z->Way().Y, Z->Way().X);
+		const FVector2f Edge = Mid + Across * (Z->Width * .5f + 500.f);
+		FTowerSite Old;
+		Old.Where = FVector(Mid.X, Mid.Y, 0);
+		Old.bAdded = true;
+		Expect(!TowerFit::Fits(*Round, Old, "Freezer"), "Airport allowed a vacated runway site");
+		Expect(!FMapTrick::NoBuildFor(Edge, "Freezer", 0.f) && FMapTrick::NoBuildFor(Edge, "Freezer", 45.f), "Airport ignored a turned corner on the runway");
+		Expect(FMapTrick::NoBuildFor(Edge, "SnowGlobe", 0.f, true) != nullptr, "Airport ignored a wide merged base");
+		Expect(Round->Map().OwnSites == 35, "Airport should have 35 marked sites");
+		for (int32 i = 0; i < Round->Map().OwnSites; ++i)
+			Expect(TowerFit::Fits(*Round, Round->Map().Sites[i], "Freezer"), "Airport lost a marked site to the runway");
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -2118,6 +2143,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "tank_walls_hold_cars", TestTankWallsHoldCars },
 		{ "stuck_again_lands_farther_away", TestStuckAgainLandsFartherAway },
 		{ "first_put_back_has_open_ground", TestFirstPutBackHasOpenGround },
+		{ "airport_runway", TestAirportRunway },
 		{ "every_invisible_wall_stands", TestEveryInvisibleWallStands },
 		{ "RaceGarageAndDrivers", TestRaceGarageAndDrivers },
 		{ "RaceControls", TestRaceControls },

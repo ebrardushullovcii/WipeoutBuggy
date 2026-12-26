@@ -19,9 +19,9 @@ public:
 	enum class ESound : uint8 { None, Beep, Bonk };
 
 	void Begin(const FVector& InAt, float InYaw) { At = InAt; Yaw = InYaw; bThere = true; Clock = 0.f; bDown = false; }
-	void Reset() { Clock = 0.f; bDown = bWasIn = false; Beeps = 0; }
+	void Reset() { Clock = Rest = 0.f; bNear = bDown = bKnock = bWasIn = false; Beeps = 0; Memo = GateMemo = TableMemo = FPropMemo(); }
 	/** bFree: nobody has built there. */
-	ESound Step(float Dt, const FVector& Eye, const FVector& Car, bool bFree);
+	ESound Step(float Dt, const FVector& Eye, const FVector& Car, TFunctionRef<bool()> Free);
 	void Draw(FPropArt& Art);
 	/** By hand: over he goes. */
 	void Knock() { bKnock = true; }

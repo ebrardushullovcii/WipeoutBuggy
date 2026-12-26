@@ -93,6 +93,7 @@ void FAirportBoard::Write(int32 Column, const FString& Text)
 	{
 		C = AirportBoard::Writing(On, 100.f, Column == 1 ? FColor(255, 244, 222) : FColor(255, 207, 40));
 		Texts[Column] = C;
+		Written[Column].Reset();
 		if (Column < 3)
 		{
 			// The font's own lines are closer together than the board's rows. Two tries say how much each step of its setting brings.
@@ -121,42 +122,56 @@ void FAirportBoard::Draw(ARoundGame& Round, const FVector& Eye, EFlight Flight, 
 		bShown = bShow;
 		for (const TWeakObjectPtr<UTextRenderComponent>& C : Texts) if (C.IsValid()) C->SetVisibility(bShow);
 		// It has kept up while nobody looked, so it doesn't flip now.
-		if (bShow) Now.Reset();
+		if (bShow) { Now.Reset(); for (double& When : Flipped) When = -9.; }
 	}
 	if (!bShow) return;
-	if (T >= NextLook || Now.IsEmpty() || bFlip)
+	bool bWrite = Now.IsEmpty() || bFlip || LastFlight != Flight;
+	if (T >= NextLook || bWrite)
 	{
 		NextLook = T + .5;
 		TArray<FRow> Next = RowsFor(Round, Flight);
-		for (int32 i = 0; i < Rows; ++i) if (bFlip || (Now.IsValidIndex(i) && !(Now[i] == Next[i]))) Flipped[i] = T + i * .12;
+		for (int32 i = 0; i < Rows; ++i) if (bFlip || (Now.IsValidIndex(i) && !(Now[i] == Next[i])))
+		{
+			Flipped[i] = T + i * .12;
+			bWrite = true;
+		}
+		LastFlight = Flight;
 		Now = MoveTemp(Next); bFlip = false;
 	}
 
 	// The long side of the board lies along X. The writing is on the side that the camera is on.
 	const int32 Looks = Eye.Y < At.Y ? -1 : 1;
 	const FQuat Turn(FRotator(0, 90.f * Looks, 0));
+	// Redraw plates every frame. Rebuild strings only on a change or a new 14 Hz step of the flip.
+	int32 Letters = -1;
+	for (const double When : Flipped) if (T - When < FlipFor) { Letters = FMath::FloorToInt(T * 14.); break; }
+	bWrite |= Letters != LastLetters;
+	LastLetters = Letters;
+	for (const auto& C : Texts) if (!C.IsValid()) { Side = 0; bWrite = true; break; }
 	FString All[Columns];
 	for (int32 i = 0; i < Rows; ++i)
 	{
 		const float Share = FMath::Clamp(float(T - Flipped[i]) / FlipFor, 0.f, 1.f), Z = Top - Pitch * i;
 		const bool bFlips = Share < 1.f;
-		const int32 Seed = FMath::FloorToInt(T * 14.) * 31 + i * 7;
-		const FString Parts[3] = { Now[i].Is, Now[i].Who, Now[i].How };
+		const int32 Seed = Letters * 31 + i * 7;
+		const FString* Parts[3] = { &Now[i].Is, &Now[i].Who, &Now[i].How };
 		for (int32 k = 0; k < 3; ++k)
 		{
 			// Read from the front, right is the writing's -Y.
 			Flap(At + Turn.RotateVector(FVector(139.f, -50.f * (From[k] + Until[k]), Z * 100.f)), FVector((Until[k] - From[k]) * 100.f, 6.f, 100.f), bFlips ? FMath::Abs(FMath::Sin(Share * 5.f * PI)) : 0.f);
-			const FString Says = bFlips ? Shuffled(Parts[k], Seed + k) : Parts[k];
+			if (!bWrite) continue;
+			const FString Says = bFlips ? Shuffled(*Parts[k], Seed + k) : *Parts[k];
 			if (i == 0 && k == 2) { All[3] = Says; continue; }
 			All[k] += Says;
 		}
 		// A space in the first line keeps the others where they are.
-		if (i < Rows - 1) for (int32 k = 0; k < 3; ++k) All[k] += TEXT("<br>");
+		if (bWrite && i < Rows - 1) for (int32 k = 0; k < 3; ++k) All[k] += TEXT("<br>");
 	}
-	All[2] = TEXT(" ") + All[2];
+	if (!bWrite && Side == Looks) return;
+	if (bWrite) All[2] = TEXT(" ") + All[2];
 	for (int32 k = 0; k < Columns; ++k)
 	{
-		Write(k, All[k]);
+		if (bWrite) Write(k, All[k]);
 		UTextRenderComponent* C = Texts[k].Get();
 		if (!C) continue;
 		if (k == 3)
@@ -185,7 +200,7 @@ void FRunwaySigns::Draw(AActor* Home, double Time, const FVector& Eye, FAirportB
 		const bool bNear = bOn && Home && FVector::Dist2D(Eye, S.At) < Seen * 100.f;
 		// From behind there is nothing to read.
 		const bool bReads = bNear && FVector2f(float(Eye.X - S.At.X), float(Eye.Y - S.At.Y)).Dot(S.Way) < 0.f;
-		if (UTextRenderComponent* C = S.Text.Get()) C->SetVisibility(bReads);
+		if (S.bShown != bReads) { S.bShown = bReads; if (UTextRenderComponent* C = S.Text.Get()) C->SetVisibility(bReads); }
 		if (!bNear) continue;
 		const float Swing = FMath::Sin(float(Time) * .9f + i * 1.7f);
 		// The writing looks at whoever comes along.

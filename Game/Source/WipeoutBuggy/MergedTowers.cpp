@@ -9,6 +9,7 @@
 #include "Endless.h"
 #include "FxField.h"
 #include "GameData.h"
+#include "MapTrick.h"
 #include "PhonyAct.h"
 #include "RoundArt.h"
 #include "RoundGame.h"
@@ -113,6 +114,12 @@ namespace MergedTowers
 	/** Two squares have to belong together. In free places being close is enough, also next to a square. */
 	static bool Linked(const FTowerSite& A, const FTowerSite& B) { return (A.bAdded || B.bAdded || (A.Group && A.Group == B.Group)) && FVector::Dist2D(A.Where, B.Where) <= Apart; }
 
+	static bool HasRoom(const ATowerActor& One, const ATowerActor& Two, FName Merged)
+	{
+		const FVector A = One.GetActorLocation(), B = Two.GetActorLocation(), Mid = (A + B) * .5;
+		return !FMapTrick::NoBuildFor(FVector2f(Mid.X, Mid.Y), Merged, (B - A).Rotation().Yaw, true);
+	}
+
 	ATowerActor* Partner(const ARoundGame& Round, const ATowerActor& Tower, FMergeInfo* Becomes)
 	{
 		if (!Finished(Round, Tower)) return nullptr;
@@ -120,7 +127,7 @@ namespace MergedTowers
 		{
 			if (Other == &Tower || !Finished(Round, *Other) || !Linked(*Other->Site, *Tower.Site)) continue;
 			const TOptional<FMergeInfo> M = Of(Tower.Info->Name, Other->Info->Name);
-			if (!M) continue;
+			if (!M || !HasRoom(Tower, *Other, M->Name)) continue;
 			if (Becomes) *Becomes = *M;
 			return Other;
 		}
@@ -166,12 +173,14 @@ namespace MergedTowers
 		return true;
 	}
 
-	ATowerActor* Merge(ARoundGame& Round, ATowerActor& One, ATowerActor& Two)
+	ATowerActor* Merge(ARoundGame& Round, ATowerActor& One, ATowerActor& Two, bool bRestoring)
 	{
 		const TOptional<FMergeInfo> M = One.Info && Two.Info ? Of(One.Info->Name, Two.Info->Name) : TOptional<FMergeInfo>();
 		if (!M || !One.Site || !Two.Site || Whole(Round, One) || Whole(Round, Two)) return nullptr;
 		if (!FGameData::Get().Tower(M->Name)) { UE_LOG(LogTemp, Error, TEXT("Merged towers: GameData.cpp doesn't call MergedTowers::AddTo yet, see docs/merged-towers.md")); return nullptr; }
 
+		// Keep a pair the player already bought, even if today's building rules would refuse it.
+		if (!bRestoring && !HasRoom(One, Two, M->Name)) return nullptr;
 		FRoundArt::Merging(Round, M->Name);
 		// In the middle of the two, in line with them, and its face to the closest road.
 		const FVector Where = (One.GetActorLocation() + Two.GetActorLocation()) * 0.5, Line = (Two.GetActorLocation() - One.GetActorLocation()).GetSafeNormal2D();
