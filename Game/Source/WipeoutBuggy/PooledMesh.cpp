@@ -60,14 +60,20 @@ FBoxSphereBounds UPooledMeshComponent::CalcBounds(const FTransform& BoundTransfo
 void UPooledMeshComponent::BuildComponentInstanceData(EShaderPlatform InShaderPlatform, FInstanceUpdateComponentDesc& OutData)
 {
 	Super::BuildComponentInstanceData(InShaderPlatform, OutData);
-	if (!FMoveBoxes::bOn || !OutData.PrimitiveMaterialDesc.bAnyMaterialHasWorldPositionOffset) return;
+	if (!OutData.PrimitiveMaterialDesc.bAnyMaterialHasWorldPositionOffset) return;
+	if (const FBoxSphereBounds* Moving = FindBox()) OutData.StaticMeshBounds = *Moving;
+}
+
+const FBoxSphereBounds* UPooledMeshComponent::FindBox()
+{
+	if (!FMoveBoxes::bOn || !GetStaticMesh()) return nullptr;
 	if (const UStaticMesh* Model = GetStaticMesh(); BoxOf != Model)
 	{
 		MovingBox = FMoveBoxes::For(Model);
 		BoxOf = Model;
 		MovingReach = MovingBox.BoxExtent.X < FMoveBoxes::Never ? MovingBox.Origin.Size() + MovingBox.SphereRadius : 0.;
 	}
-	OutData.StaticMeshBounds = MovingBox;
+	return &MovingBox;
 }
 
 #if WITH_EDITOR

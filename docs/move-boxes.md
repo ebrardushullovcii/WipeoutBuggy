@@ -52,6 +52,17 @@ Measured on 26 December with the content of 24 December. For pictures: put a hil
 
 The other bosses mostly stay near their box while they walk and attack. In their `Wipeout`, single parts fly up to 61 m (Lord Thermidor), 38 m (Captain) and 23 m (Planet Gouda). Of the merged towers, the Frankenfridge goes furthest: 27 m in its attack, but only with a small part of it.
 
+## Lighter versions stay where they were
+
+The card also decides by this box from which distance it draws a lighter version of a model: the longer the box, the later. With a box twice as long, a weapon, boss or merged tower would only get lighter at twice the distance. So `PooledMeshProxy.cpp` raises the sizes at which the card changes versions by the same factor. Unreal's own choice, of which versions a pool needs at all, still uses the box at rest.
+
+Pictures from the cloud with 12 whales, 12 motherships and 12 Shark Riders, from 30 m to 1.8 km away: without this, most of the whales and motherships in the nearer half were drawn in a heavier version. With it, one of the 36 differs. The middle of the box moves too, and the card measures the distance from there, so a model can still change a little earlier or later.
+
+Two things stay as they are:
+
+- **Models without a measured box** are 2 km long for the card, and Unreal only stores these sizes up to 8. Up close the card draws the heaviest version that the pool needs, far away the lightest. Measuring them solves it.
+- **Shadows** on High and above use the box to find out which parts of the shadow map a model touches. A bigger box can touch more of them. That isn't measured.
+
 ## What it costs
 
 Bigger boxes hide less. The median model's box is about twice as long as before, a surfer's went from 2 m to 8 m because his falls count too. In frames per second that isn't measured yet, because the cloud has no graphics card. On the PC:

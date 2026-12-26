@@ -31,7 +31,7 @@ BUILD = HARNESS / "build"
 TIDY_CFG = HARNESS / "static-check.clang-tidy"
 
 # Matches harness/Makefile: rendering-only files replaced by harness stubs.
-EXCLUDED = {"PlantDraw.cpp", "FilmTape.cpp", "SpeedMaterials.cpp"}
+EXCLUDED = {"PlantDraw.cpp", "FilmTape.cpp", "SpeedMaterials.cpp", "PooledMeshProxy.cpp"}
 
 COMMON_FLAGS = [
     "-std=c++20",
