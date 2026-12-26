@@ -600,15 +600,14 @@ void SMenuScreens::Ride(FPainter& P)
 		if (!Racing.IsNone())
 		{
 			const FCarInfo RaceCar = FGameData::Get().Car(K.Name, FCarStart::Levels(Me().Levels(K.Name)));
-			const float Ram = FRaceBonuses::bGarageRam ? RaceCar.RamDamage : 10.f;
-			const float Taken = FRaceBonuses::bGarageRam ? RaceCar.RamDamageTaken : 1.f;
+			const FRaceBonuses RaceStats = FRaceBonuses::ForCar(RaceCar);
 			Fitted(P, TEXT("Race stats with your garage upgrades"), L + FVector2f(0, 66), Room, EFont::Bold, 27, Cream);
 			P.Fill(L + FVector2f(-6, 104), { Room + 12, 122 }, Ink, 12);
 			Fitted(P, FString::Printf(TEXT("Top speed  %.0f km/h"), RaceCar.Stats.FindRef("TopSpeed") * 3.6f), L + FVector2f(12, 113), Room - 24, EFont::Sign, 33, Mustard);
 			Fitted(P, FString::Printf(TEXT("Boost  %.0f km/h for %.1f s"), RaceCar.Stats.FindRef("BoostSpeed") * 3.6f, RaceCar.Stats.FindRef("BoostSeconds")), L + FVector2f(12, 165), Room - 24, EFont::Bold, 28, Cream);
 			Fitted(P, FString::Printf(TEXT("Car health  %.0f"), RaceCar.Health), L + FVector2f(0, 234), Room, EFont::Bold, 27, Cream);
-			Fitted(P, FString::Printf(TEXT("Base ram damage  %.0f"), Ram), L + FVector2f(0, 269), Room, EFont::Bold, 27, Cream);
-			Fitted(P, FString::Printf(TEXT("Damage taken from rams  %.0f%%"), Taken * 100.f), L + FVector2f(0, 304), Room, EFont::Bold, 27, Cream);
+			Fitted(P, FString::Printf(TEXT("Damage from a normal ram  %.1f"), RaceStats.Ram), L + FVector2f(0, 269), Room, EFont::Bold, 27, Cream);
+			Fitted(P, FString::Printf(TEXT("Damage you take when rammed  %.0f%%"), RaceStats.RamTaken * 100.f), L + FVector2f(0, 304), Room, EFont::Bold, 27, Cream);
 		}
 		else
 		{

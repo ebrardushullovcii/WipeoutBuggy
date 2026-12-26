@@ -38,6 +38,7 @@
 #include "WhistlerAct.h"
 #include "WeaponWalkabout.h"
 #include "RaceBonuses.h"
+#include "RaceData.h"
 #include "CarModels.h"
 #include "RaceController.h"
 #include "RaceSettings.h"
@@ -1405,8 +1406,50 @@ namespace
 			return FRaceBonuses::Apply(Info, Who, Pick, Draw);
 		};
 		const FRaceBonuses Fresh = Setup(NAME_None), Full = Setup(NAME_None, 2);
-		Expect(Fresh.RamHit(true, false, 10) == 8.f && Full.RamHit(true, false, 10) == 18.f, "Race: outgoing ram ignored garage");
-		Expect(Fresh.RamHit(false, true, 8) == 10.f && Full.RamHit(false, true, 8) == 8.f, "Race: incoming ram ignored garage");
+		Expect(FMath::IsNearlyEqual(Fresh.RamHit(true, false, 10), 8.26073f, .001f) && FMath::IsNearlyEqual(Full.RamHit(true, false, 10), 13.43779f, .001f), "Race: outgoing ram scale");
+		Expect(FMath::IsNearlyEqual(Fresh.RamHit(false, true, 8), 8.94427f, .001f) && Full.RamHit(false, true, 8) == 8.f, "Race: incoming ram scale");
+		{
+			const TGuardValue<float> Half(FRaceBonuses::RamDifference, .5f);
+			Expect(FMath::IsNearlyEqual(Setup(NAME_None).Ram, 9.13036f, .001f) && FMath::IsNearlyEqual(Setup(NAME_None).RamTaken, 1.05902f, .001f), "Race: halfway ram scale");
+		}
+		const FGameData& Tables = FGameData::Get();
+		const FRaceType* Boat = FRaceData::Get().Types.Find("Boat");
+		Expect(Boat && Boat->Toughness == 95.f, "Race: expected a full 95-health shark boat");
+		if (!Boat) return;
+		for (const FDataRow& Row : Tables.Table("cars").Rows)
+		{
+			const FName Model(*Row.Cells[0]);
+			const std::string Tag = TCHAR_TO_UTF8(*Model.ToString());
+			const FRaceBonuses NewCar = FRaceBonuses::ForCar(Tables.Car(Model, FCarModel::Levels(0)));
+			const FRaceBonuses Finished = FRaceBonuses::ForCar(Tables.Car(Model, FCarModel::Levels(2)));
+			// Ordinary contact has a force multiplier of one. A high-speed impact may still wipe out a boat.
+			Expect(NewCar.RamHit(true, false, 10) < Boat->Toughness && Finished.RamHit(true, false, 10) < Boat->Toughness, Tag + ": ordinary ram wipes out the boat");
+			float Previous = NewCar.Ram, PreviousTaken = NewCar.RamTaken;
+			bool SellsRam = false;
+			for (const FDataRow& Upgrade : Tables.Table("garage_stats").Rows)
+			{
+				const FName Stat = Upgrade.Name("Stat");
+				if (Upgrade.Name("Car") != Model || (Stat != "RamDamage" && Stat != "RamDamageTaken")) continue;
+				TMap<FName, int32> Levels;
+				Levels.Add(Upgrade.Name("Part"), Upgrade.Int("Level"));
+				const FRaceBonuses Next = FRaceBonuses::ForCar(Tables.Car(Model, Levels));
+				if (Stat == "RamDamage")
+				{
+					SellsRam = true;
+					Expect(FMath::RoundToInt(10.f * Next.Ram) > FMath::RoundToInt(10.f * Previous), Tag + ": ram upgrade invisible on the race card");
+					Previous = Next.Ram;
+				}
+				else
+				{
+					Expect(FMath::RoundToInt(100.f * Next.RamTaken) < FMath::RoundToInt(100.f * PreviousTaken), Tag + ": armor upgrade invisible on the race card");
+					PreviousTaken = Next.RamTaken;
+				}
+			}
+			Expect(!SellsRam || Finished.Ram > NewCar.Ram, Tag + ": no gain from garage ram upgrades");
+			const TGuardValue<float> Equal(FRaceBonuses::RamDifference, 0.f);
+			const FRaceBonuses Old = FRaceBonuses::ForCar(Tables.Car(Model, FCarModel::Levels(2)));
+			Expect(Old.Ram == 10.f && Old.RamTaken == 1.f, Tag + ": zero ram differences should restore old values");
+		}
 		Expect(Fresh.RamHit(false, false, 8) == 8.f, "Race: player armor affected two rivals");
 		{
 			const TGuardValue<bool> Off(FRaceBonuses::bGarageRam, false);
@@ -1416,7 +1459,7 @@ namespace
 		const FRaceBonuses Tina = Setup("TinaTorque");
 		float Damage = Tina.RamHit(false, true, 8);
 		bool Spent = false;
-		Expect(Tina.TakeHit(Damage, Spent) && FMath::IsNearlyEqual(Damage, 9.f), "Race: Tina should stack with armor");
+		Expect(Tina.TakeHit(Damage, Spent) && FMath::IsNearlyEqual(Damage, 8.04984f, .001f), "Race: Tina should stack with armor");
 		Damage = 20.f;
 		Expect(Tina.TakeHit(Damage, Spent) && FMath::IsNearlyEqual(Damage, 18.f), "Race: non-ram hit used ram armor or ignored Tina");
 		Spent = false;

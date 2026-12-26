@@ -6,6 +6,7 @@
 struct FRaceBonuses
 {
 	static inline bool bGarageRam = true, bDrivers = true;
+	static inline float RamDifference = 1.f;
 	float Ram = 10.f, RamTaken = 1.f, DamageTaken = 1.f, Refill = 0.f, BoxReach = 210.f;
 	bool bShield = false;
 
@@ -23,10 +24,22 @@ struct FRaceBonuses
 		return TEXT("No race bonus");
 	}
 
-	static FRaceBonuses Apply(FCarInfo& Info, FName Who, FName& RandomPick, FRandomStream& RandomStream)
+	/** Garage damage is tuned for crowds. A race has seven rivals with much smaller health bars. */
+	static FRaceBonuses ForCar(const FCarInfo& Info)
 	{
 		FRaceBonuses Out;
-		if (bGarageRam) { Out.Ram = Info.RamDamage; Out.RamTaken = Info.RamDamageTaken; }
+		if (bGarageRam && RamDifference > 0.f)
+		{
+			const float Dealt = 10.f * FMath::Pow(Info.RamDamage / 11.f, 0.6f);
+			Out.Ram = FMath::Lerp(10.f, Dealt, RamDifference);
+			Out.RamTaken = FMath::Lerp(1.f, FMath::Sqrt(Info.RamDamageTaken), RamDifference);
+		}
+		return Out;
+	}
+
+	static FRaceBonuses Apply(FCarInfo& Info, FName Who, FName& RandomPick, FRandomStream& RandomStream)
+	{
+		FRaceBonuses Out = ForCar(Info);
 		if (!bDrivers || Who.IsNone()) return Out;
 		const FDataTableFile& Drivers = FGameData::Get().Table("drivers");
 		if (Drivers.Get(Who).Name("Stat") == "Random")

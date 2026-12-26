@@ -12,7 +12,7 @@ What's decided about the game, and what's still open. Read this before you chang
 
 ### Ramming in races · 26 December 2026
 
-- **The garage's ramming upgrades count in races too.** The car's ram damage and its share of incoming ram damage both apply. A new buggy starts at 8 damage and takes 125% from rams, a fully upgraded buggy does 18 and takes 100%. The Race page in F1 can restore the old 10 and 100%.
+- **The garage's ramming upgrades count in races too.** The car's ram damage and its share of incoming ram damage both apply. The Race page in F1 can restore the old 10 and 100%.
 
 ### Medium · 25 December 2026, 20:10 UTC
 
@@ -250,6 +250,7 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 - **The dam:** you win the moment the king falls, even with surfers left. Only 15 solid trees stand inside the map. The timing of the finale is in [finale.md](../art/map-dam/finale.md).
 - **The six finds:** shrines start only during a wave and pay once per round, but you can retry the sandcastle and the leap. Which blessings and curses the wheel has besides double jump and square wheels, where everything stands, that Gnorman is an extra tower card, and that the shopping cart drives like a light buggy. All in [finds.md](finds.md).
 - **Stars and prices:** how many stars each tower needs, and cars for 2,000 to 5,000 garage points.
+- **Race ram scale** (26 December, implementation choice). A normal ram deals 10 × (garage ram damage / 11) raised to the power 0.6. Damage taken from a ram uses the square root of the garage multiplier. The buggy deals 8.3 new and 13.4 fully upgraded. It takes 112% and 100% respectively. Impact speed and mass still count. The race picker shows the scaled car values before driver bonuses. The Race page in F1 blends both values from the old equal cars at 0% to the full race differences at 100%.
 - **Race driver bonuses** (26 December, implementation choices). Nana and Bella keep their boost bonuses. Tina takes 10% less damage, Crumbs reaches 30% farther for item boxes, Sir Floats ignores one hit per race and Kevin borrows one of those five bonuses once per race. The other drivers can race without a bonus. The picker shows the car's race numbers before the driver's bonus. Challenges still belong to defense rounds.
 - **Races in the menu** (24 December): the owner wants to click a race and just drive it, like a map of its own. How that works is ours: races have their own row below the maps, a race opens with the first win on the map above it and stays open for good, and it asks only for driver and car. F1 can open them all from the start.
 - **Somebody new starts on easy** (24 December): it's already picked on the difficulty page, and a choice you made before still counts. Building opens on the closest empty square beside a road where surfers already walk.
