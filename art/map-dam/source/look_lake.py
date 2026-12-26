@@ -193,17 +193,28 @@ for i in range(7):
 look('Sandcastle • stand-in',b,shader('Wet sand',1.6,.8,0,.03),cams)
 for o in list(deco.objects):                                            # the finished shrines come from art/finds and stand on the markers; these are only for pictures
  if o.name.startswith('Hoop •'):deco.objects.unlink(o);cams.objects.link(o)
+def stage_board(b,o,m,u,L,c,up=.04):
+ """One board of a landing stage. Surfers and cars stand on the ground, not on the wood, so the board follows the ground and shows only `up` of itself."""
+ n=ceil(L);side=[(-.32,-.1),(-.32,up-.02),(-.3,up),(.3,up),(.32,up-.02),(.32,-.1)];k=len(side);v=[]
+ for i in range(n+1):
+  for w,z in side:P=o+m@V((u+w,L*(i/n-.5),0));v.append(V((P.x,P.y,ht(P.x,P.y)+z)))
+ b.add(v,[(i*k+a,i*k+(a+1)%k,(i+1)*k+(a+1)%k,(i+1)*k+a) for i in range(n) for a in range(k)]+[tuple(range(k))[::-1],tuple(range(n*k,n*k+k))],c)
+def dry_stages(starts,r=7.6):
+ """Takes out the puddles that reach under a landing stage. They lie as high as the boards, and the two would flicker."""
+ import bmesh
+ me=data.objects['Lake bed puddles • float'].data;bm=bmesh.new();bm.from_mesh(me);wet=lambda f:any(hypot(p.x-x,p.y-y)<r for x,y in starts for e in f.edges for p in (e.verts[0].co.lerp(e.verts[1].co,t/6) for t in range(7)))
+ gone=[f for f in bm.faces if wet(f)];n=len(gone);bmesh.ops.delete(bm,geom=gone,context='FACES');bm.to_mesh(me);bm.free();me.update();return n
+dry_stages([q[0][:2] for q in plan['roads']])
 for i,q in enumerate(plan['roads']):                                    # landing stages: planks, two flags and a rack of spare boards
  q=np.array(q);p0=q[0];d_=q[8]-q[0];a_=atan2(d_[1],d_[0]);m=Matrix.Rotation(a_,3,'Z');b=Batch();o=V((*p0[:2],0))
  for j in range(20):
-  u=-7+j*.7;L=2*sqrt(max(.5,52-u*u));P0=o+m@V((u,0,0));b.box((P0.x,P0.y,ht(P0.x,P0.y)+.12),(.64,L,.12),rng.choice(['d9b078','c99f6d','b98f63']),a_,.03)
+  u=-7+j*.7;stage_board(b,o,m,u,2*sqrt(max(.5,52-u*u)),rng.choice(['d9b078','c99f6d','b98f63']))
  for f in (-1,1):
   P0=o+m@V((-3,f*9.5,0));z=ht(P0.x,P0.y);b.pole((P0.x,P0.y,z-.3),(P0.x,P0.y,z+5.2),.14,'31566b');c=['ff7a2f','2fa8b0','ffc93a','c8213f'][i];n_=m@V((1,0,0));b.rows([[V((P0.x,P0.y,z+5-h))+n_*u_+V((0,.25*sin(u_*2),0)) for u_ in np.linspace(0,2.6,7)] for h in (0,.75,1.5)],[rgb(c if j!=1 else 'fff6e0') for j in range(3) for _ in range(7)],True)
   words(b,str(i+1) if i<3 else 'K',lambda u,w:V((P0.x,P0.y,z+3.7+w))+n_*(1.3+u*-f)+V((-n_.y,n_.x,0))*(.32*f),.9,'24303a',1.3)
  for k in range(5):P0=o+m@V((3+k*.55,-10.5,0));z=ht(P0.x,P0.y);b.rows([[V((P0.x,P0.y,z+.1))+m@V((r*.0+.05*s1,.32*r*s1,2.4*t)) for s1 in (-1,1)] for t,r in ((0,.2),(.2,.85),(.55,1),(.85,.75),(1,.08))],['ff7a2f','fff1d8','2fa8b0','ffd35a','d9436f'][k],True)
  look('Landing %d • float'%(i+1),b,enamel,deco)
-for o in data.objects:
- if o.name.startswith('Wayfinder'):o.data.color_attributes['Dye'].data.foreach_set('color',np.tile(np.array([*rgb('8a6a4a'),1],'f'),len(o.data.vertices)))
+for o in [o for o in data.objects if o.name.startswith('Wayfinder')]:data.objects.remove(o)   # the layout's flat plates would stick out of the boards
 b=Batch();x,y=plan['gate']                                               # the arch where the race from the canyon ends
 for f in (-1,1):words(b,'THE GIANT DAM',lambda u,w:V((x+f*1.62,y+f*u,35.25+w)),1.,'fff6e0',1.2)
 look('Arrival • float letters',b,enamel,deco)
