@@ -411,11 +411,14 @@ FString FProblemZip::ForFriend(const FString& Problem, bool& bElsewhere)
 	}
 
 	const FString To = Desktop(), Called = FString(TEXT("Wipeout Buggy problem ")) + FDateTime::Now().ToString(TEXT("%Y-%m-%d %H.%M.%S"));
-	FString File = Called + TEXT(".zip");
-	for (int32 i = 2; !To.IsEmpty() && i < 9 && FPaths::FileExists(To / File); ++i) File = FString::Printf(TEXT("%s (%d).zip"), *Called, i);
-	if (!To.IsEmpty() && Make(P, To / File)) return To / File;
-	// Windows can forbid games to write on the desktop.
+	// Several reports can finish in one frame. Check the folder we actually write to, also when Windows locks the desktop.
+	const auto WriteIn = [&](const FString& Folder) -> FString
+	{
+		FString File = Folder / (Called + TEXT(".zip"));
+		for (int32 i = 2; FPaths::FileExists(File); ++i) File = Folder / FString::Printf(TEXT("%s (%d).zip"), *Called, i);
+		return Make(P, File) ? File : FString();
+	};
+	if (!To.IsEmpty()) if (const FString File = WriteIn(To); !File.IsEmpty()) return File;
 	bElsewhere = true;
-	const FString Other = FPaths::ConvertRelativePathToFull(UPlayLog::Folder(TEXT("Reports"))) / File;
-	return Make(P, Other) ? Other : FString();
+	return WriteIn(FPaths::ConvertRelativePathToFull(UPlayLog::Folder(TEXT("Reports"))));
 }
