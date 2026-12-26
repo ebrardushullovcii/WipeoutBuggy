@@ -8,3 +8,6 @@ SharkFin,Shark fin,Redwater,BossInOneCar,SharkRider,0,True,shark-fin,Beat the Sh
 HardHat,Hard hat,Dam,Queue,,20,True,hard-hat,Beat 20 surfers while they line up for the inspection
 ShowerCap,Shower cap,Dam,Plughole,,5,True,shower-cap,Get spat out by the Plughole five times in one round
 Crown,Surfer king's crown,Dam,Boss,SurferKing,0,True,crown,Beat the Surfer king at the giant dam
+FonduePot,Fondue pot,Ski,LiftKnocks,,5,True,ski-fondue-pot,Knock 5 surfers out of the chairlift in one round in the ski valley
+SnowmanHead,Snowman's head,Ski,StuckToHead,,30,True,ski-snowman-head,Let 30 surfers stick to the snowman's head in the ski valley
+SnowyPeak,Snowy mountain,Ski,SnowBuried,,80,True,ski-snowy-peak,Bury 80 surfers under avalanches in one round in the ski valley

@@ -1,4 +1,5 @@
-// The ski valley: a long jump onto a loaded slope starts an avalanche, everybody sleds downhill, the rink is slippery, and in wave 10 the snowman loses his head. The chairlifts run all the time.
+// The ski valley: a long jump onto a loaded slope starts an avalanche, everybody sleds downhill, the rink is slippery, and in wave 10 the snowman loses his head. The chairlifts run all the time, with surfers in them.
+// King Kelvin's ski school and the animals are only to look at.
 // The numbers and places come from art/map-ski.
 #include "Arsenal.h"
 #include "BuggyPawn.h"
@@ -12,6 +13,7 @@
 #include "MapActors.h"
 #include "MapTrick.h"
 #include "RoundGame.h"
+#include "TankHats.h"
 #include "TunePanel.h"
 
 namespace SkiTrick
@@ -22,7 +24,8 @@ namespace SkiTrick
 	const FMapValue Sled(Ski, TEXT("SledSpeed")), SledSlopes(Ski, TEXT("SledOnSlopes")), AirTime(Ski, TEXT("AirTime")), Wide(Ski, TEXT("SnowWidth")), Hurts(Ski, TEXT("SnowHurts")), Buried(Ski, TEXT("BuriedSeconds")),
 		Refill(Ski, TEXT("RefillWaves")), SnowSpeed(Ski, TEXT("SnowSpeed")), Surf(Ski, TEXT("SurfTheSnow")), Slippery(Ski, TEXT("RinkSlippery")),
 		HeadSize(Ski, TEXT("HeadSize")), HeadSpeed(Ski, TEXT("HeadSpeed")), HeadHolds(Ski, TEXT("HeadHolds")), HeadLaps(Ski, TEXT("HeadLaps")), HeadRams(Ski, TEXT("HeadRams")), HeadHurts(Ski, TEXT("HeadHurts")),
-		LiftSpeed(Ski, TEXT("LiftSpeed"));
+		LiftSpeed(Ski, TEXT("LiftSpeed")), LiftRiders(Ski, TEXT("LiftRiders")), LiftBack(Ski, TEXT("LiftBack")),
+		SchoolPupils(Ski, TEXT("SchoolPupils")), SchoolSpeed(Ski, TEXT("SchoolSpeed")), SchoolRest(Ski, TEXT("SchoolRest")), SkiAnimals(Ski, TEXT("SkiAnimals"));
 	const FLinearColor Snow(.93f, .97f, 1.f), Shade(.55f, .75f, .95f), Crack(.12f, .45f, .9f), Flag(.95f, .25f, .1f), Carrot(1.f, .45f, .05f), Coal(.05f, .05f, .06f);
 	/** Where the snow is loaded, as a share of the way from the crack to the foot. */
 	constexpr float Loaded = .68f;
@@ -30,6 +33,8 @@ namespace SkiTrick
 	constexpr float Small = 12.f;
 	/** How far apart the chairs of a lift hang, in metres. */
 	constexpr float ChairGap = 15.f;
+	/** From how far away riders, pupils and animals are drawn, in cm. */
+	constexpr float Seen = 14000.f;
 }
 
 class FSkiTrick : public FMapTrick
@@ -54,6 +59,12 @@ public:
 		return FString::Printf(TEXT("%d of %d slopes are full"), N, Slopes.Num());
 	}
 
+	/** The ski school sets off now, down the slope that is nearest to the car. */
+	void SendSchool() { StartSchool(); }
+	FString SchoolText() const { return School.On == INDEX_NONE ? FString::Printf(TEXT("next one in %d s"), FMath::CeilToInt(FMath::Max(School.Rest, 0.f))) : FString(TEXT("on their way")); }
+	void FillChairs() { Emptied.Reset(); }
+	FString RiderText() const { return FString::Printf(TEXT("%d knocked out so far"), Knocked); }
+
 	virtual void Begin() override
 	{
 		for (const FMapZone* Z : FMapTables::Zones(FName(SkiTrick::Ski), "Slope"))
@@ -71,14 +82,18 @@ public:
 	{
 		for (FSlope& S : Slopes) { S.ReadyIn = 0; S.Front = -1.f; S.Hit.Reset(); }
 		Under.Reset(); Ride = FVector2f::ZeroVector; bHead = false; Stuck.Reset(); Groove.Reset(); Trail.Reset(); UnderBoss.Reset(); BossWas.Reset(); LooseThings.Reset();
+		Emptied.Reset(); Fallen.Reset(); Knocked = 0; School = FSchool();
 	}
 	virtual void NewWave(int32 Wave) override { WaveNow = Wave; }
 
 	virtual void Step(float Dt) override
 	{
 		using namespace SkiTrick;
-		if (LiftSpeed > 0.f) MoveChairs(LiftSpeed / ChairGap * Dt);
+		if (LiftSpeed > 0.f || Hang.IsEmpty()) MoveChairs(LiftSpeed / ChairGap * Dt);
 		ABuggyPawn* C = Buggy();
+		StepRiders(C, Dt);
+		StepSchool(C, Dt);
+		StepAnimals(C, Dt);
 		LooseThings.Step(Dt, C, [this, C](const FVector& At, const FVector& Fast, const FString& Mesh)
 		{
 			const bool bSnow = Mesh.StartsWith(TEXT("Snowballs")) || Mesh.StartsWith(TEXT("Surfer")) || Mesh.StartsWith(TEXT("Skis"));
@@ -188,6 +203,7 @@ public:
 				const FVector Dir = Turned.UnrotateVector(FVector(HeadVel.X, HeadVel.Y, 0).GetSafeNormal() * .8 + FVector(Dice.FRandRange(-.7f, .7f), Dice.FRandRange(-.7f, .7f), -.4)).GetSafeNormal();
 				Stuck.Add(S->Id, Dir);
 				Most = FMath::Max(Most, Stuck.Num());
+				FTankHats::Best("StuckToHead", Most);
 				Round().Noise("SnowballHit", S->Pos, .6f);
 			}
 			else if (S->Mood != ESurferMood::Held) Crowd().KnockDown(*S, FVector(HeadVel.X * .9f, HeadVel.Y * .9f, 700.));
@@ -239,6 +255,9 @@ public:
 		const float T = (float)Now();
 		for (const FUnderBoss& U : UnderBoss) Art().Put(U.Piece, U.At, U.Clip, U.Time, &BossWas.FindOrAdd({ U.Id, U.Piece }));
 		UnderBoss.Reset();
+		DrawRiders(T);
+		DrawSchool(T);
+		DrawAnimals();
 		// Keep the whole warning and wall visible while a partial import is still missing pieces.
 		const bool bModels = Shows(FrontA) && Shows(FrontB) && Shows(Hops) && Shows(Debris) && Shows(CrackPiece) && Shows(Pennant);
 		if (bModels) DrawModels(T);
@@ -306,6 +325,291 @@ private:
 		FPropMemo FrontWas[30], LumpWas[44];
 	};
 
+	/** Somebody the car hit, only for looks: they fly away from where they belong, land and slide back. */
+	struct FTossed
+	{
+		/** Along the ground, and in Z above it. */
+		FVector Off = FVector::ZeroVector, Vel = FVector::ZeroVector;
+		float Spin = 0.f;
+		bool bAir = false;
+		FPropMemo Was;
+
+		void Throw(const FVector& Push) { Vel = Push; bAir = true; }
+		/** True when they land. */
+		bool Step(float Dt)
+		{
+			if (!bAir) { Off *= FMath::Exp(-1.6f * Dt); return false; }
+			Off += Vel * Dt; Vel.Z -= 1900. * Dt; Spin += 560.f * Dt;
+			if (Off.Z > 0. || Vel.Z > 0.) return false;
+			Off.Z = 0.; Spin = 0.f; bAir = false;
+			return true;
+		}
+	};
+
+	/** The push from a car that drives into somebody. */
+	static FVector Bump(const ABuggyPawn& C, const FVector& From)
+	{
+		const FVector V = C.GetState().Velocity, Out = (From - C.GetActorLocation()).GetSafeNormal2D();
+		return FVector(V.X, V.Y, 0) * .75 + Out * 300. + FVector(0, 0, 750. + .15 * V.Size2D());
+	}
+	static bool Hits(const ABuggyPawn* C, const FVector& At, float Reach) { return C && FVector::DistSquared(C->GetActorLocation(), At) < FMath::Square(Reach) && C->GetState().Velocity.SizeSquared() > FMath::Square(300.); }
+	bool IsNear(const FVector& At, float Far) const { const ABuggyPawn* C = Buggy(); return C && FVector::DistSquared(C->GetActorLocation(), At) < FMath::Square(Far); }
+	/** Lifted by the throw, and turning over around their middle. */
+	static FTransform Thrown(const FTransform& Stands, const FTossed& W, float Belly)
+	{
+		const FQuat Q = Stands.GetRotation() * FQuat(FVector::ForwardVector, FMath::DegreesToRadians(W.Spin));
+		return FTransform(Q, Stands.GetLocation() + FVector(0, 0, W.Off.Z) + Stands.GetRotation().RotateVector(FVector(0, 0, Belly)) - Q.RotateVector(FVector(0, 0, Belly)));
+	}
+
+	// ---- the surfers in the chairlifts
+
+	bool RidersThere() const { return Shows("Lift_Rider_A") && Shows("Lift_Rider_B") && Shows("Lift_Rider_C"); }
+	static FName RiderOf(int32 Chair, int32 Seat)
+	{
+		static const FName Looks[3] = { "Lift_Rider_A", "Lift_Rider_B", "Lift_Rider_C" };
+		return Looks[(Chair * 2 + Seat) % 3];
+	}
+	/** How many sit in this chair: nobody, or one to three. */
+	int32 Riders(int32 Chair) const { return FMath::Frac(Chair * .618034f + .31f) * 100.f < SkiTrick::LiftRiders && !Emptied.Contains(Chair) ? 1 + Chair * 7 % 3 : 0; }
+	FVector SeatAt(int32 Chair, int32 Seat) const { return Hang[Chair].TransformPosition(FVector(52, Seat == 0 ? 0 : Seat == 1 ? -100 : 100, 8)); }
+
+	void StepRiders(const ABuggyPawn* C, float Dt)
+	{
+		using namespace SkiTrick;
+		if (!RidersThere()) { Fallen.Reset(); return; }
+		for (auto It = Emptied.CreateIterator(); It; ++It) if ((It->Value -= Dt) <= 0.f) It.RemoveCurrent();
+		for (int32 i = 0; i < Hang.Num(); ++i)
+		{
+			const FVector Bench = Hang[i].TransformPosition(FVector(20, 0, 60));
+			if (!Hits(C, Bench, 420.f)) continue;
+			const int32 N = Riders(i);
+			if (!N) continue;
+			for (int32 k = 0; k < N; ++k)
+			{
+				FFaller& F = Fallen.AddDefaulted_GetRef();
+				F.Piece = RiderOf(i, k); F.At = SeatAt(i, k); F.Yaw = Hang[i].Rotator().Yaw; F.Was = MakeShared<FPropMemo>();
+				F.Vel = Bump(*C, F.At) + FVector(Dice.FRandRange(-250.f, 250.f), Dice.FRandRange(-250.f, 250.f), Dice.FRandRange(0.f, 300.f));
+			}
+			Emptied.Add(i, FMath::Max(LiftBack.Get(), 1.f));
+			Knocked += N;
+			FTankHats::Add("LiftKnocks", N);
+			Round().Noise("Ram", Bench, .8f, 1.3f);
+			Round().Detail("surfer_voice_wipeout", Bench, .3f, true, 1.1f);
+		}
+		for (int32 i = Fallen.Num() - 1; i >= 0; --i)
+		{
+			FFaller& F = Fallen[i];
+			// Deep in the snow, with the legs up, and gone after a while.
+			if (F.Lies > 0.f) { if ((F.Lies -= Dt) <= 0.f) Fallen.RemoveAt(i); continue; }
+			F.Vel.Z -= 981. * Dt; F.At += F.Vel * Dt; F.Spin += 420.f * Dt;
+			const float Floor = High(FVector2f(F.At.X, F.At.Y));
+			if (F.At.Z > Floor + 20.f) continue;
+			F.At.Z = Floor + 20.f; F.Spin = 180.f; F.Lies = 5.f;
+			Round().Noise("SnowballHit", F.At, .9f);
+			Round().Fx()->Burst(F.At, 18, 1.1f, Snow, Shade, .1f);
+		}
+	}
+
+	void DrawRiders(float T)
+	{
+		if (!RidersThere()) return;
+		RiderWas.SetNum(Hang.Num() * 3);
+		for (int32 i = 0; i < Hang.Num(); ++i)
+		{
+			const int32 N = Riders(i);
+			if (!N || !IsNear(Hang[i].GetLocation(), SkiTrick::Seen)) continue;
+			const FQuat Looks = FPropArt::Facing(Hang[i].Rotator().Yaw);
+			for (int32 k = 0; k < N; ++k) Art().Put(RiderOf(i, k), FTransform(Looks, SeatAt(i, k)), "Wave", T + i * .83f + k * 1.1f, &RiderWas[i * 3 + k]);
+		}
+		// Head over heels around the belly, 80 cm above the seat.
+		for (const FFaller& F : Fallen)
+		{
+			const FQuat Q = FPropArt::Facing(F.Yaw) * FQuat(FVector::ForwardVector, FMath::DegreesToRadians(F.Spin));
+			Art().Put(F.Piece, FTransform(Q, F.At + FVector(0, 0, 80) - Q.RotateVector(FVector(0, 0, 80))), "Wave", T * 3.f, F.Was.Get(), F.Lies > 0.f ? FMath::Min(F.Lies * 2.f, 1.f) : 1.f);
+		}
+	}
+
+	// ---- King Kelvin's ski school
+
+	bool SchoolThere() const { return Shows("Ski_Teacher") && Shows("Ski_Pupil_A") && Shows("Ski_Pupil_B") && Shows("Ski_Pupil_C"); }
+
+	void StartSchool()
+	{
+		const ABuggyPawn* C = Buggy();
+		if (!C) return;
+		const FVector2f P(C->GetActorLocation().X, C->GetActorLocation().Y);
+		int32 Best = INDEX_NONE;
+		float Close = 1e12f;
+		for (int32 i = 0; i < Slopes.Num(); ++i)
+			if (const float D = FVector2f::DistSquared((Slopes[i].At + Slopes[i].To) * .5f, P); Slopes[i].Front < 0.f && D < Close) { Close = D; Best = i; }
+		if (Best == INDEX_NONE) return;
+		School.On = Best; School.Gone = 0.f; School.Scream = 1.f;
+		School.Who.Reset(); School.Who.SetNum(1 + FMath::RoundToInt(SkiTrick::SchoolPupils.Get()));
+	}
+
+	/** How far down the slope each one of them is. */
+	float FarDown(int32 Who) const { return School.Gone - (Who ? 380.f + Who * 270.f : 0.f); }
+	/** Where they belong on their long curves, one behind the other. */
+	static FVector2f LineAt(const FSlope& S, float U, float& Yaw)
+	{
+		constexpr float Bend = 2.f * PI / 5600.f;
+		const FVector2f Downhill = (S.To - S.At).GetSafeNormal(), Side(-Downhill.Y, Downhill.X);
+		const float Swing = S.Half * .4f;
+		const FVector2f Way = Downhill + Side * (Swing * Bend * FMath::Cos(U * Bend));
+		Yaw = FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X));
+		return S.At + Downhill * U + Side * (Swing * FMath::Sin(U * Bend));
+	}
+
+	void StepSchool(const ABuggyPawn* C, float Dt)
+	{
+		using namespace SkiTrick;
+		if (!SchoolThere() || SchoolPupils < 1.f) { School.On = INDEX_NONE; return; }
+		if (School.On == INDEX_NONE) { if ((School.Rest -= Dt) <= 0.f) StartSchool(); return; }
+		const FSlope& S = Slopes[School.On];
+		const float Long = FVector2f::Distance(S.At, S.To);
+		School.Gone += SchoolSpeed * 100.f * Dt;
+		if (FarDown(School.Who.Num() - 1) > Long) { School.On = INDEX_NONE; School.Rest = SchoolRest; return; }
+		if (!IsNear(OnGround((S.At + S.To) * .5f), Seen + Long * .5f)) return;
+		const FVector2f Downhill = (S.To - S.At).GetSafeNormal();
+		float Yaw;
+		for (int32 i = 0; i < School.Who.Num(); ++i)
+		{
+			FTossed& W = School.Who[i];
+			const float U = FarDown(i);
+			if (U < 0.f || U > Long) continue;
+			const bool bLands = W.Step(Dt);
+			const FVector At = OnGround(LineAt(S, U, Yaw) + FVector2f(W.Off.X, W.Off.Y), W.Off.Z + (i ? 60.f : 180.f));
+			if (bLands) { Round().Noise("SnowballHit", At, i ? .5f : 1.f, i ? 1.3f : .7f); Round().Fx()->Burst(At, i ? 8 : 24, i ? .7f : 1.3f, Snow, Shade, .1f); }
+			if (W.bAir) continue;
+			// An avalanche takes them along just like a car.
+			const bool bSnow = S.Front >= 0.f && U < S.Front + 100.f && U > S.Front - 700.f;
+			if (!bSnow && !Hits(C, At, i ? 330.f : 480.f)) continue;
+			W.Throw((bSnow ? FVector(Downhill.X, Downhill.Y, .9) * Dice.FRandRange(800.f, 1100.f) : Bump(*C, At)) * (i ? 1. : .6));
+			Round().Noise(i ? "SnowballHit" : "Ram", At, .7f, i ? 1.2f : .8f);
+			Round().Detail("surfer_voice_wipeout", At, .3f, true, i ? 1.35f : .75f);
+		}
+		// Somebody is always screaming.
+		if ((School.Scream -= Dt) > 0.f) return;
+		School.Scream = Dice.FRandRange(1.6f, 3.f);
+		const int32 Loud = Dice.RandRange(1, School.Who.Num() - 1);
+		if (const float U = FarDown(Loud); U > 0.f && U < Long) Round().Detail("surfer_voice_wipeout", OnGround(LineAt(S, U, Yaw), 100.f), 1.f, true, 1.35f);
+	}
+
+	void DrawSchool(float T)
+	{
+		if (!Slopes.IsValidIndex(School.On) || !SchoolThere()) return;
+		static const FName Pupils[3] = { "Ski_Pupil_A", "Ski_Pupil_B", "Ski_Pupil_C" }, Teacher("Ski_Teacher");
+		const FSlope& S = Slopes[School.On];
+		const float Long = FVector2f::Distance(S.At, S.To);
+		if (!IsNear(OnGround((S.At + S.To) * .5f), SkiTrick::Seen + Long * .5f)) return;
+		for (int32 i = 0; i < School.Who.Num(); ++i)
+		{
+			FTossed& W = School.Who[i];
+			const float U = FarDown(i), Fade = FMath::Clamp(FMath::Min(U, Long - U) / 500.f, 0.f, 1.f);
+			if (Fade <= 0.f) continue;
+			float Yaw;
+			const FVector2f Is = LineAt(S, U, Yaw) + FVector2f(W.Off.X, W.Off.Y);
+			// The art looks along +Y, and Lies() wants to know where +X points.
+			Art().Put(i ? Pupils[i % 3] : Teacher, Thrown(Lies(Is, Yaw - 90.f, 2.f), W, i ? 60.f : 180.f), i ? "Scream" : "Teach", T + i * .37f, &W.Was, Fade);
+		}
+	}
+
+	// ---- animals, only to look at
+
+	bool AnimalsThere() const { return SkiTrick::SkiAnimals.On() && Shows("Ski_Marmot") && Shows("Ski_Hare") && Shows("Ski_Ibex") && Shows("Ski_Chough"); }
+
+	void FindAnimals()
+	{
+		// Always the same places, and without touching the round's own dice.
+		FRandomStream Luck(26);
+		const FVector2f Tank = Round().Map().Tank;
+		const auto Add = [&](FName Piece, int32 HowMany, int32 Tries, float Apart)
+		{
+			for (int32 i = 0; i < HowMany; ++i)
+			{
+				FVector2f Best = FVector2f::ZeroVector;
+				float Top = -1e9f;
+				for (int32 k = 0, Good = 0; k < 80 && Good < Tries; ++k)
+				{
+					const float X = Luck.FRandRange(-29000.f, 29000.f), Y = Luck.FRandRange(-24000.f, 24000.f);
+					const FVector2f P(X, Y);
+					if (!IsFree(P, 6000.f) || Slopes.ContainsByPredicate([&](const FSlope& S) { return IsOn(S, P, 1.1f); })) continue;
+					if (Animals.ContainsByPredicate([&](const FAnimal& A) { return FVector2f::Distance(A.At, P) < Apart; })) continue;
+					++Good;
+					if (const float H = High(P); H > Top) { Top = H; Best = P; }
+				}
+				if (Top < -1e8f) continue;
+				FAnimal& A = Animals.AddDefaulted_GetRef();
+				A.Piece = Piece; A.At = Best; A.Yaw = Luck.FRandRange(0.f, 360.f); A.Clock = Luck.FRandRange(0.f, 9.f); A.Ring = Luck.FRandRange(700.f, 1300.f); A.Up = Luck.FRandRange(1300.f, 2100.f);
+			}
+		};
+		// An ibex likes it high up, so it takes the highest of many places.
+		Add("Ski_Ibex", 5, 25, 7000.f);
+		Add("Ski_Marmot", 10, 1, 3000.f);
+		Add("Ski_Hare", 6, 1, 3000.f);
+		Add("Ski_Chough", 5, 1, 3000.f);
+	}
+
+	void StepAnimals(const ABuggyPawn* C, float Dt)
+	{
+		if (!C || !AnimalsThere()) return;
+		if (!bAnimals) { bAnimals = true; FindAnimals(); }
+		// Somebody may build where they live.
+		if ((AnimalsAsk -= Dt) <= 0.f) { AnimalsAsk = 1.f; for (FAnimal& A : Animals) A.bFree = IsFree(A.At); }
+		const FVector2f P(C->GetActorLocation().X, C->GetActorLocation().Y);
+		for (FAnimal& A : Animals)
+		{
+			const float D = FVector2f::Distance(A.At, P);
+			if (!A.bFree || D > SkiTrick::Seen) continue;
+			const float Was = A.Clock;
+			A.Clock += Dt;
+			if (A.Piece == "Ski_Marmot")
+			{
+				// Six seconds up, five below. It ducks when a car comes, and waits there until it's gone.
+				if (D < 1600.f) { if (Was >= 6.f) A.Clock = 6.f; else if (Was > .2f && Was < 5.6f) A.Clock = 5.6f; }
+				if (Was < 3.4f && A.Clock >= 3.4f && A.Clock < 4.f) Round().Detail("lifeguard_whistle", OnGround(A.At, 180.f), 5.f, false, 1.7f);
+				if (A.Clock > 11.f) A.Clock = 0.f;
+			}
+			else if (A.Piece == "Ski_Hare") { if (D < 2600.f) A.Clock += Dt * .5f; }
+			else if (A.Piece == "Ski_Ibex")
+			{
+				const bool bLands = A.Hit.Step(Dt);
+				const FVector At = OnGround(A.At + FVector2f(A.Hit.Off.X, A.Hit.Off.Y), A.Hit.Off.Z + 200.f);
+				if (bLands) { Round().Detail("goat_lands", At, .5f); Round().Fx()->Burst(At, 20, 1.2f, SkiTrick::Snow, SkiTrick::Shade, .1f); }
+				if (A.Hit.bAir) continue;
+				// It looks at you, and it isn't impressed.
+				if (D < 5000.f) A.Yaw += FMath::Clamp(FRotator::NormalizeAxis(FMath::RadiansToDegrees(FMath::Atan2(P.Y - A.At.Y, P.X - A.At.X)) - A.Yaw), -50.f * Dt, 50.f * Dt);
+				if (Hits(C, At, 420.f)) { A.Hit.Throw(Bump(*C, At)); Round().Detail("goat_flies", At, .5f); }
+			}
+		}
+	}
+
+	void DrawAnimals()
+	{
+		if (Animals.IsEmpty() || !AnimalsThere()) return;
+		for (FAnimal& A : Animals)
+		{
+			if (!A.bFree || !IsNear(OnGround(A.At), SkiTrick::Seen)) continue;
+			if (A.Piece == "Ski_Marmot") Art().Put(A.Piece, Lies(A.At, A.Yaw - 90.f, 0.f), "Peek", A.Clock < 6.f ? FMath::Min(A.Clock, 5.95f) : 0.f, &A.Hit.Was);
+			else if (A.Piece == "Ski_Hare")
+			{
+				// Six hops round its circle, then it sits for as long as two more. A hop takes two thirds of a second, and its feet are up for the first two thirds of that.
+				constexpr float Hop = .6667f;
+				const float N = A.Clock / Hop, In = FMath::Fmod(N, 8.f), Hops = FMath::FloorToFloat(N / 8.f) * 6.f + FMath::Min(FMath::FloorToFloat(In) + FMath::Min(FMath::Frac(In) / .66f, 1.f), 6.f);
+				const float Angle = Hops * 210.f / A.Ring;
+				Art().Put(A.Piece, Lies(A.At + FVector2f(FMath::Cos(Angle), FMath::Sin(Angle)) * A.Ring, FMath::RadiansToDegrees(Angle), 0.f), "Hop", In < 6.f ? FMath::Frac(In) * Hop : Hop - .01f, &A.Hit.Was);
+			}
+			else if (A.Piece == "Ski_Chough")
+			{
+				// Round and round with its cheese, leaning into the turn.
+				const float Angle = A.Clock * 900.f / (A.Ring * 1.6f);
+				const FVector At = OnGround(A.At, A.Up + 120.f * FMath::Sin(A.Clock * .9f)) + FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0) * (A.Ring * 1.6f);
+				Art().Put(A.Piece, FTransform(FPropArt::Facing(FMath::RadiansToDegrees(Angle) + 90.f) * FQuat(FVector::RightVector, FMath::DegreesToRadians(24.f)), At), "Fly", A.Clock, &A.Hit.Was);
+			}
+			else Art().Put(A.Piece, Thrown(Lies(A.At + FVector2f(A.Hit.Off.X, A.Hit.Off.Y), A.Yaw - 90.f, 0.f), A.Hit, 200.f), "Chew", A.Clock, &A.Hit.Was);
+		}
+	}
+
 	/** Flat on the snow, looking along Yaw. */
 	FTransform Lies(const FVector2f& At, float Yaw, float Up) const
 	{
@@ -331,7 +635,9 @@ private:
 				{
 					S.MarkedFor = Half; S.Cracks.Reset(); S.Pennants.Reset();
 					for (float V = -Half + 190.f; V < Half; V += 380.f) S.Cracks.Add(Lies(S.At + Side * V, Yaw, 4.f));
-					for (const float V : { -1.f, -.33f, .33f, 1.f }) S.Pennants.Add(FTransform(FRotator(0, Yaw, 0), OnGround(S.At + Side * V * Half)));
+					// Twice their size, across the top and down both sides of the loaded snow, so that a full slope can be told from far away.
+					for (const float V : { -1.f, -.33f, .33f, 1.f }) S.Pennants.Add(FTransform(FRotator(0, Yaw, 0), OnGround(S.At + Side * V * Half), FVector(2)));
+					for (const float U : { .22f, .45f, Loaded }) for (const float V : { -1.f, 1.f }) S.Pennants.Add(FTransform(FRotator(0, Yaw, 0), OnGround(FMath::Lerp(S.At, S.To, U) + Side * V * Half), FVector(2)));
 				}
 				for (const FTransform& Is : S.Cracks) Art().Put(CrackPiece, Is);
 				// They tremble while somebody is near enough to see it, and stand still for everybody else.
@@ -448,8 +754,7 @@ private:
 		ChairShare += By;
 		// Whoever has arrived counts as the next chair from here on, so nothing jumps.
 		for (; ChairShare >= 1.f; ChairShare -= 1.f) for (int32& At : ChairAt()) At = NextChair[At];
-		TArray<FTransform> Hang;
-		Hang.Reserve(ChairSpots.Num());
+		Hang.Reset(ChairSpots.Num());
 		for (const int32 At : ChairAt())
 		{
 			const FTransform &A = ChairSpots[At], &B = ChairSpots[NextChair[At]];
@@ -514,6 +819,7 @@ private:
 			Crowd().Stop(*X, Buried, false, INDEX_NONE, true);
 			X->StopClip = ESurferClip::Idle;
 			Under.Add(X->Id, Now() + Buried);
+			FTankHats::Add("SnowBuried");
 		}
 		// You can surf on it: it takes the car along.
 		const FVector2f D = CarAt - S.At;
@@ -578,6 +884,24 @@ private:
 	TArray<FTransform> ChairSpots;
 	TArray<int32> NextChair, ChairNow;
 	float ChairShare = 0.f;
+	/** Where each chair hangs right now. */
+	TArray<FTransform> Hang;
+
+	/** Chairs that the car has emptied, and for how many seconds. Their riders on the way down. */
+	TMap<int32, float> Emptied;
+	struct FFaller { FName Piece; FVector At, Vel; float Yaw = 0.f, Spin = 0.f, Lies = 0.f; TSharedPtr<FPropMemo> Was; };
+	TArray<FFaller> Fallen;
+	TArray<FPropMemo> RiderWas;
+	int32 Knocked = 0;
+
+	/** The class: the teacher first, then the pupils. On is the slope, Gone how far down the teacher is, in cm. */
+	struct FSchool { int32 On = INDEX_NONE; float Gone = 0.f, Rest = 12.f, Scream = 0.f; TArray<FTossed> Who; };
+	FSchool School;
+
+	struct FAnimal { FName Piece; FVector2f At = FVector2f::ZeroVector; float Yaw = 0.f, Clock = 0.f, Ring = 0.f, Up = 0.f; bool bFree = true; FTossed Hit; };
+	TArray<FAnimal> Animals;
+	float AnimalsAsk = 0.f;
+	bool bAnimals = false;
 };
 
 static FMapTrickMaker SkiMaker(TEXT("Ski"), [] { return TUniquePtr<FMapTrick>(new FSkiTrick); });
@@ -590,8 +914,13 @@ static FTunePageMaker SkiPage(TEXT("Ski"), 6, [](FTunePage& P, UTunePanel& Panel
 	P.Action(TEXT("Start all six avalanches"), AMapTricks::Do<FSkiTrick>(Me, [](FSkiTrick& T) { T.StartAll(); }));
 	P.Action(TEXT("Fill all slopes with snow now"), AMapTricks::Do<FSkiTrick>(Me, [](FSkiTrick& T) { T.RefillAll(); }),
 		[Me] { const FMapTrick* T = AMapTricks::On(Me); return T ? static_cast<const FSkiTrick*>(T)->Text() : FString(TEXT("-")); });
+	P.Action(TEXT("Send the ski school down the nearest slope"), AMapTricks::Do<FSkiTrick>(Me, [](FSkiTrick& T) { T.SendSchool(); }),
+		[Me] { const FMapTrick* T = AMapTricks::On(Me); return T ? static_cast<const FSkiTrick*>(T)->SchoolText() : FString(TEXT("-")); });
+	P.Action(TEXT("Put surfers back into the chairlifts"), AMapTricks::Do<FSkiTrick>(Me, [](FSkiTrick& T) { T.FillChairs(); }),
+		[Me] { const FMapTrick* T = AMapTricks::On(Me); return T ? static_cast<const FSkiTrick*>(T)->RiderText() : FString(TEXT("-")); });
 	FMapTables::Lines(P, "Ski", { TEXT("SnowWidth"), TEXT("SnowHurts"), TEXT("BuriedSeconds"), TEXT("RefillWaves"), TEXT("AirTime"), TEXT("SnowSpeed"), TEXT("SurfTheSnow"), TEXT("SledSpeed"), TEXT("SledOnSlopes"), TEXT("RinkSlippery"),
-		TEXT("HeadSize"), TEXT("HeadSpeed"), TEXT("HeadHolds"), TEXT("HeadLaps"), TEXT("HeadRams"), TEXT("HeadHurts"), TEXT("LiftSpeed") });
+		TEXT("HeadSize"), TEXT("HeadSpeed"), TEXT("HeadHolds"), TEXT("HeadLaps"), TEXT("HeadRams"), TEXT("HeadHurts"),
+		TEXT("LiftSpeed"), TEXT("LiftRiders"), TEXT("LiftBack"), TEXT("SchoolPupils"), TEXT("SchoolSpeed"), TEXT("SchoolRest"), TEXT("SkiAnimals") });
 	FFlyAways::Lines(P);
 	P.Action(TEXT("Stand them all up again"), AMapTricks::Do<FSkiTrick>(Me, [](FSkiTrick& T) { T.StandAll(); }),
 		[Me] { const FMapTrick* T = AMapTricks::On(Me); return T ? static_cast<const FSkiTrick*>(T)->LooseText() : FString(TEXT("-")); });

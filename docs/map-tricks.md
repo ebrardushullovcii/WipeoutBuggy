@@ -107,7 +107,11 @@ It ends early when its wave is over. In a round that is picked up later, what it
 - **Everybody wears what the ski hotel had:** the [six surfers](../art/surfers/crowd-ski/README.md) and [the breaker, small surfers, kite surfer, carrier and goose knight](../art/more-enemies-ski/README.md). `Import-Clothes.ps1` brings them in.
 - **Live lines for the avalanches:** how wide they are, how much health they take, how long they bury, after how many waves a slope is full again, how fast they are, and how long a jump it takes.
 - **Surfers sled** at 6 m/s wherever it goes down, and the rink is slippery.
-- **The two chairlifts run** at 3 m/s, down on one side and back up on the other. Nobody rides on them yet, and they stop nothing.
+- **The two chairlifts run** at 3 m/s, down on one side and back up on the other. They stop nothing. Surfers sit in 60% of the chairs, only for looks: they don't arrive at the tank. Hit a chair in a jump and they fly out, and 40 seconds later others sit there.
+- **King Kelvin's ski school** goes down the slope nearest to the car every 45 seconds, in long curves: he slides in front, nine screaming beginners behind him. The car and avalanches throw them about, and they slide back into the line. [Models of both](../art/map-ski/people/README.md).
+- **Marmots, hares, ibexes and choughs,** only to look at: [art/map-ski/animals](../art/map-ski/animals/README.md).
+- **Three hats for the tank** are won here: [art/map-ski/hats](../art/map-ski/hats/README.md).
+- **Ten pennants, 10 m high, mark a full slope:** four across the top and three down each side of the loaded snow. Without them, there's nothing to slide.
 - **Fences, flags and signs fly away** when the car hits them, and so do hockey goals, skis, sledges, piles of snowballs and stuck surfers. They cost no speed. After 45 seconds they stand again, once the car is 70 m away. `FlyAways.cpp` does it for any map: give it the names of the meshes. At most twelve parts move at once, without shadows.
 - **The Snowman's head,** wave 10: crooked one wave earlier. It rolls around the valley, grows, and up to 40 surfers stick to it. Ram it to send it somewhere else. It bursts after one and a half laps or eight bumps, with a chest for every 15 surfers on it.
 
@@ -152,6 +156,5 @@ It ends early when its wave is over. In a round that is picked up later, what it
 
 - The UFO's judges and crop circles, and the farm's signs
 - The airport's departure board, and a real clip for sitting. They stand still in their idle pose for now
-- Surfers who sit in chairlifts
 - A rule that nobody builds on the runway
 - Real models for the cube, the combine and the plane. They're made of plain shapes
