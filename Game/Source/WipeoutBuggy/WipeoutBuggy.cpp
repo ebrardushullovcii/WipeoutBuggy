@@ -21,6 +21,7 @@
 #include "OldCard.h"
 #include "PlayLog.h"
 #include "Problems.h"
+#include "SoundFile.h"
 #include "SpeedSwitches.h"
 
 namespace ShippingSupport
@@ -163,6 +164,7 @@ class FWipeoutBuggyModule : public FDefaultGameModuleImpl
 public:
 	virtual void StartupModule() override
 	{
+		FSoundFile::Begin();
 		FOldCard::Check();
 		FFirstStart::Look();
 		FFrameBlackBox::RegisterDelegates();

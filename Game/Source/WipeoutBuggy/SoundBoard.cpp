@@ -23,6 +23,7 @@
 #include "RoundArt.h"
 #include "RoundGame.h"
 #include "RoundPreload.h"
+#include "SoundFile.h"
 #include "Serialization/Csv/CsvParser.h"
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundWave.h"
@@ -330,7 +331,7 @@ bool USoundBoard::IsReady(FName Name)
 	const FSound* S = Find(Name);
 	if (!S) return false;
 	for (int32 i = 0; i < S->Files.Num(); ++i) if (!FileIfHere(*S, i)) return false;
-	const double Now = FPlatformTime::Seconds();
+	const double Now = FSoundFile::Clock();
 	const double* Talked = Groups.Find(S->Group);
 	return Now - S->Started >= S->Gap && (!Talked || S->GroupGap <= 0.f || Now - *Talked >= (S->Group == "Drivers" ? DriverPause : S->GroupGap));
 }
@@ -433,7 +434,7 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 		}, Delay, false);
 		return;
 	}
-	const double Now = FPlatformTime::Seconds();
+	const double Now = FSoundFile::Clock();
 	if (Now - S->Started < S->Gap) return;
 	double* Talked = Groups.Find(S->Group);
 	if (Talked && S->GroupGap > 0.f && Now - *Talked < (S->Group == "Drivers" ? DriverPause : S->GroupGap)) return;
@@ -496,7 +497,7 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 	const int32 RoundSerial = Round ? Round->Serial : -1;
 	Way->BindCompleteDelegate(FStreamableDelegate::CreateWeakLambda(this, [this, Name, File, Where, Volume, Tone, From, Now, bTune, RoundSerial]
 	{
-		const float Since = float(FPlatformTime::Seconds() - Now);
+		const float Since = float(FSoundFile::Clock() - Now);
 		USoundWave* Come = Cast<USoundWave>(File.ResolveObject());
 		if (Come && IsValid(Place) && (!Round || Round->Serial == RoundSerial) && Since < (bTune ? 2.f : .4f))
 			Voice(Name, Come, Where.IsSet() ? &Where.GetValue() : nullptr, Volume, Tone, bTune ? From + Since : From);
