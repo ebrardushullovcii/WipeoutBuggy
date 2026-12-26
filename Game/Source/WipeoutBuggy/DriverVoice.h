@@ -47,6 +47,13 @@ public:
 private:
 	/** What it needs to know about the car, the same for a round and a race. */
 	struct FSeen { FName Driver; USoundBoard* Board = nullptr; const FBuggyState* Car = nullptr; float Health = 0.f, Gravity = 1.f; bool bDriving = false; };
+	/** A new round or race: nothing from the one before is still to be said. */
+	void ResetRun(float Health)
+	{
+		Next = EDriverLine::Num;
+		SinceStart = 0.f; SinceBoost = SinceOuch = 100.f;
+		HealthWas = Health; bJumpSeen = false;
+	}
 	/** Later, but only if it's possible within a moment. A start that comes too late says nothing. */
 	void Soon(EDriverLine What, float Seconds, float Patience) { Next = What; Wait = Seconds; Left = Patience; }
 	bool Say(const FSeen& S, EDriverLine What);

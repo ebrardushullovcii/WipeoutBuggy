@@ -38,7 +38,7 @@ private:
 	FPropArt Art;
 	FPropMemo Wheel, Receipt;
 	FVector At = FVector::ZeroVector;
-	float Yaw = 0.f, Going = 100.f, Clock = 0.f, Flutter = 0.f, CutS = 0.f;
+	float Yaw = 0.f, Going = 100.f, Clock = 0.f, Flutter = 0.f, CutS = 0.f, Rolled = 0.f;
 	int32 Number = 0, Cut = -1;
 	bool bGoThere = false;
 };
