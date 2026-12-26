@@ -20,22 +20,29 @@ void FCrowdClothes::Begin(FName Map, const TArray<FString>& Looks)
 FString FCrowdClothes::For(const FString& Name)
 {
 	if (!bOn || Ending.IsEmpty() || Known.Contains(Name + Ending)) return Name;
-	const FString Candidate = Name + Ending;
-	// Every baked set contains at least LODs 0 to 2. Never promote a partial set to the far pool.
-	for (int32 L = 0; L < 3; ++L) if (!FPackageName::DoesPackageExist(PackageOf(Candidate, L))) return Name;
-	return Candidate;
+	const FString Dressed = Name + Ending;
+	if (!FPackageName::DoesPackageExist(PackageOf(Dressed, 0))) return Name;
+	// Half an outfit isn't worn: a finer model would stand in for the missing one, for everybody far away.
+	for (int32 L = 1; L < 4; ++L) if (!FPackageName::DoesPackageExist(PackageOf(Dressed, L)) && FPackageName::DoesPackageExist(PackageOf(Name, L))) return Name;
+	return Dressed;
 }
 
-bool FCrowdClothes::IsClothes(const FString& Name)
+FString FCrowdClothes::OwnerOf(const FString& Name)
 {
-	if (Known.Contains(Name)) return false;
+	if (Known.Contains(Name)) return FString();
 	for (const TCHAR* End : Endings)
 	{
 		if (!Name.EndsWith(End)) continue;
 		const FString Plain = Name.LeftChop(FCString::Strlen(End));
-		return Known.Contains(Plain) || Plain.StartsWith(TEXT("Gear"));
+		return Known.Contains(Plain) || Plain.StartsWith(TEXT("Gear")) ? Plain : FString();
 	}
-	return false;
+	return FString();
+}
+
+bool FCrowdClothes::IsLeftOut(const FString& Name)
+{
+	const FString Owner = OwnerOf(Name);
+	return !Owner.IsEmpty() && For(Owner) != Name;
 }
 
 void FCrowdClothes::Keep(UInstancedStaticMeshComponent* Group, const FString& Name, int32 Level)

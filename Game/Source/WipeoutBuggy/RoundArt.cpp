@@ -335,9 +335,9 @@ void FRoundArt::FetchCrowd(FName Map)
 		// Models end with how far away they are for, _0 to _3. The pictures come with them.
 		if (Name.Len() < 3 || Name.StartsWith(TEXT("T_")) || Name.StartsWith(TEXT("M_")) || Name.StartsWith(TEXT("MI_")) || Name[Name.Len() - 2] != '_' || !FChar::IsDigit(Name[Name.Len() - 1])) continue;
 		const FString Level = Name.Right(2), Who = Name.LeftChop(2);
-		// With the switch off, everybody wears the coast's clothes and nobody the map's own.
-		if (!FCrowdClothes::bOn && FCrowdClothes::IsClothes(Who)) continue;
-		if (!IsNeverHere(Who, Map, [&](const FString& N) { return Known.Contains(N + Level) && (FCrowdClothes::bOn || !FCrowdClothes::IsClothes(N)); })) List.Add(TEXT("Art/Crowd"), Name);
+		// Who wears the coast's clothes doesn't need the map's own, and the other way round.
+		if (FCrowdClothes::IsLeftOut(Who)) continue;
+		if (!IsNeverHere(Who, Map, [&](const FString& N) { return Known.Contains(N + Level) && !FCrowdClothes::IsLeftOut(N); })) List.Add(TEXT("Art/Crowd"), Name);
 	}
 	if (List.Paths.IsEmpty()) return;
 	if (const FHandle H = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(List.Paths), FStreamableDelegate(), FStreamableManager::AsyncLoadHighPriority)) { H->WaitUntilComplete(); Crowd = H; }
