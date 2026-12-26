@@ -80,7 +80,7 @@ public:
 		for (int32 i = 0; i < Most; ++i) for (const FName Piece : { Baby(i).Rig, Baby(i).Shot, Baby(i).Day }) if (!Piece.IsNone() && (i < Whistler || (Arms && Arms->Art().Has(Piece)))) L.Add(Piece);
 		return L;
 	}
-	virtual void Clear() override { Shots.Reset(); Zaps.Reset(); Days.Reset(); NextLook = NextBabble = NextOut = 0; for (FSeat& S : Seats) S = FSeat(); }
+	virtual void Clear() override { Shots.Reset(); Zaps.Reset(); Days.Reset(); NextLook = NextBabble = NextOut = 0; Turn = 0; NextDay = 1; bOtherSide = false; bOutNow = bHomeNow = false; for (FSeat& S : Seats) S = FSeat(); }
 
 	/** Whoever sits in the car shoots from there, and whoever is out shoots from the grass. */
 	virtual bool FireEvolved(const FShot& W) override
@@ -257,10 +257,10 @@ private:
 	}
 
 	/** F1: whether Whistler's and Max Volume's babies can sit on the roof. Without their models they never do. */
-	bool Born(int32 Kind) const { return Kind < Whistler || (bYoungest && Arms && Arms->Art().Has(Baby(Kind).Rig)); }
+	bool Born(int32 Kind) const { return Kind < Whistler || (bYoungest && Arms && Arms->Art().HasModel(Baby(Kind).Rig) && (Baby(Kind).Shot.IsNone() || Arms->Art().HasModel(Baby(Kind).Shot))); }
 	int32 KindOf(FName Tower) const { for (int32 i = 0; i < Most; ++i) if (Tower == Baby(i).Tower && Born(i)) return i; return INDEX_NONE; }
 	/** The model of a baby that is out, and what it plays there. The youngest two sit on the grass the way they sit in the seat. */
-	bool HasDay(int32 Kind) const { return Kind < Whistler || (Arms && Arms->Art().Has(Baby(Kind).Day)); }
+	bool HasDay(int32 Kind) const { return Kind < Whistler || (Arms && Arms->Art().HasModel(Baby(Kind).Day)); }
 	FName DayPiece(int32 Kind) const { return HasDay(Kind) ? Baby(Kind).Day : Baby(Kind).Rig; }
 
 	/** Whose babies are they? The tower with the most upgrades, and for the second twin the best one of another kind. */
@@ -431,7 +431,7 @@ private:
 	{
 		const FVector P = B.To;
 		const FVector2f At(P.X, P.Y);
-		const TMap<FName, float> Big = FGameData::Get().TowerStats(Baby(B.Kind).Tower, 0, 0);
+		const TMap<FName, float> Big = B.Kind == Max ? TMap<FName, float>() : FGameData::Get().TowerStats(Baby(B.Kind).Tower, 0, 0);
 		const auto Stat = [&Big](const TCHAR* Name) { const float* V = Big.Find(Name); return V ? *V : 0.f; };
 		const double T = Crowd().Clock();
 		// The lighthouse's baby hits softer and leaves the rest to the fire. It comes to the same.
@@ -459,7 +459,13 @@ private:
 			case Glare: Burn(Id, B.W, B.W.Damage * 0.5f, Stat(TEXT("BurnSeconds"))); S->HotUntil = T + Stat(TEXT("BurnSeconds")); break;
 			case Gurgle: if (Off.Size() > 60.f) Crowd().Push(*S, Off.Size() * 0.008f, Off * -1.f); break; // everybody into the middle
 			case Whistler: Crowd().Stop(*S, FMath::Max(Stat(TEXT("RingSeconds")), 0.4f), false); break; // the ring drops over them and holds them for a moment
-			case Max: Crowd().Stop(*S, 0.5f, false); break; // ears ringing
+			case Max:
+				if (Crowd().CanStop(*S))
+				{
+					Crowd().Stop(*S, 0.5f, false);
+					if (!S->Info->bBoss && T < S->StopUntil && S->StopClip == ESurferClip::Hit && Crowd().Has(*S, ESurferClip::Loud)) S->StopClip = ESurferClip::Loud;
+				}
+				break;
 			default: break;
 			}
 		}

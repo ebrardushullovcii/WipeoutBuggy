@@ -8,6 +8,7 @@
 #include "MergedTowers.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
+#include "ViewCull.h"
 
 namespace
 {
@@ -43,7 +44,7 @@ namespace
 		{ "LifeguardPost", 1, "R6_Heli", FVector(0, 0.07, 3.07), FQuat(0, 0, 0, 1), 1.f, false, false }, // Rescue
 	};
 	/** The landing: 51 frames, and it hits on frame 13. */
-	constexpr float CrownLands = 51.f / 30.f, CrownHits = 13.f / 30.f;
+	constexpr float CrownHits = 12.f / 30.f; // frame one is time zero
 
 	FVector2f Flat(const FVector& V) { return FVector2f(V.X, V.Y); }
 	/** True for a surfer who gets the real ice pop from art/endless/ice-pop. Everybody else gets the bar of ice made of simple shapes. */
@@ -168,9 +169,8 @@ void AEndless::Note(const FSurfer& S, const FDamageFrom& From)
 
 FSurfer* AEndless::Who(int32 Id)
 {
-	TArray<FSurfer>& L = Round->Crowd()->Surfers;
-	const int32* At = Places.Find(Id);
-	return At && L.IsValidIndex(*At) && L[*At].Id == Id ? &L[*At] : nullptr;
+	// Keep dying surfers visible to the reaction until the crowd removes them.
+	return Round->Crowd()->Find(Id, true);
 }
 
 bool AEndless::Loose(const FSurfer& S) const { return !S.bDead && !S.Info->bBoss && S.Info->PushTaken >= 0.2f && S.Mood != ESurferMood::Held && S.Mood != ESurferMood::Ride && Now() >= S.FlatUntil; }
@@ -277,13 +277,10 @@ void AEndless::Play(float Dt)
 	if (Trying != EReaction::Num && (TryIn -= Dt) <= 0.f) { const EReaction K = Trying; Trying = EReaction::Num; Try(K); }
 	const bool bTidy = Now() > Tidied && Marks.Num();
 	if (Sparks.IsEmpty() && Shows.IsEmpty() && !bTidy) return;
-	Places.Reset();
-	const TArray<FSurfer>& L = Round->Crowd()->Surfers;
-	for (int32 i = 0; i < L.Num(); ++i) Places.Add(L[i].Id, i);
 	if (bTidy)
 	{
 		Tidied = Now() + 5.0;
-		for (auto It = Marks.CreateIterator(); It; ++It) if (!Places.Contains(It.Key())) It.RemoveCurrent();
+		for (auto It = Marks.CreateIterator(); It; ++It) if (!Who(It.Key())) It.RemoveCurrent();
 	}
 	TArray<FSpark> New = MoveTemp(Sparks);
 	Sparks.Reset();
@@ -331,8 +328,8 @@ void AEndless::Begin(const FSpark& K)
 			if (InRealPop(*C, *S))
 			{
 				// From behind you see no face, so he turns towards the camera, by 30 degrees at most.
-				const APlayerController* PC = Round->GetWorld()->GetFirstPlayerController();
-				if (PC && PC->PlayerCameraManager) { const FVector To = PC->PlayerCameraManager->GetCameraLocation() - S->Pos; S->Yaw += FMath::Clamp(FMath::FindDeltaAngleDegrees(S->Yaw, FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X))), -PopTurns, PopTurns); }
+				const FViewCull& View = FViewCull::Current(Round->GetWorld());
+				if (View.bHasCamera) { const FVector To = View.Eye - S->Pos; S->Yaw += FMath::Clamp(FMath::FindDeltaAngleDegrees(S->Yaw, FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X))), -PopTurns, PopTurns); }
 			}
 			// Not with the frozen flag: that one stops the clip and paints him blue. In the real ice pop he shivers and waves, and the crowd draws the pop around him.
 			C->Stop(*S, AEndless::PopStands + 0.3f, false, INDEX_NONE, true);
@@ -759,13 +756,14 @@ bool AEndless::Step(FShow& A, float Dt)
 void AEndless::Draw(FPropArt& Art, float Dt)
 {
 	if (!Round) return;
-	for (const ATowerActor* T : Round->AllTowers()) if (T && ((T->Tier[0] > 2 && T->Tier[1] > 2) || bCrownAll) && !MergedTowers::Whole(*Round, *T)) DrawCrown(*T, Art, Dt);
-	else if (T) Crowns.Remove(T); // lost it, so the next one lands again
+	for (const ATowerActor* T : Round->AllTowers())
+	{
+		if (!T || T->IsVisualHidden() || T->bTowed || T->IsMergedTower()) continue;
+		if (!bCrownAll && (T->Tier[0] <= 2 || T->Tier[1] <= 2)) { if (Crowns.Num()) Crowns.Remove(T); continue; }
+		if (!MergedTowers::Whole(*Round, *T)) DrawCrown(*T, Art, Dt);
+	}
 	bCrownLandNow = false;
 	if (Shows.IsEmpty()) return;
-	Places.Reset();
-	const TArray<FSurfer>& L = Round->Crowd()->Surfers;
-	for (int32 i = 0; i < L.Num(); ++i) Places.Add(L[i].Id, i);
 	for (FShow& A : Shows) DrawShow(A, Art);
 }
 
@@ -825,26 +823,38 @@ void AEndless::DrawShow(FShow& A, FPropArt& Art)
 
 bool AEndless::DrawRealCrown(const ATowerActor& T, FPropArt& Art, float Dt)
 {
-	if (!bRealCrown || !Art.Has("GoldCrown") || T.IsVisualHidden()) return false;
+	static const FName Full("GoldCrown"), Bare("GoldCrown_NoLegs"), Mid("GoldCrown_Far"), Tiny("GoldCrown_Tiny");
+	static const FName MidBare("GoldCrown_FarNoLegs"), TinyBare("GoldCrown_TinyNoLegs"), Land("GC_Land"), Kick("GC_Kick");
+	constexpr float CrownLands = FCrown::Landing;
+	if (!bRealCrown || !Art.HasModel(Full)) return false;
 	const bool bBoth = T.Tier[0] >= 6 && T.Tier[1] >= 6;
 	const FIntPoint Look = LookOf(Round, T);
-	const FCrownPlace* Place = nullptr;
-	int32 Part = INDEX_NONE;
-	for (const FCrownPlace& P : CrownPlaces)
-	{
-		if (P.Tower != T.Info->Name || P.First != (Look.Y > Look.X ? 1 : 0)) continue;
-		Part = T.Pieces.IndexOfByPredicate([&P](const ATowerActor::FPiece& X) { return X.Name == P.Part; });
-		if (Part != INDEX_NONE && T.IsPieceVisible(Part)) Place = &P;
-	}
 	FCrown& C = Crowns.FindOrAdd(&T);
+	const int32 Path = Look.X == 6 && Look.Y == 2 ? 0 : Look.X == 2 && Look.Y == 6 ? 1 : INDEX_NONE;
+	if (C.Path != Path)
+	{
+		C.Path = Path;
+		C.Anchor = C.Part = INDEX_NONE;
+		if (Path != INDEX_NONE) for (int32 i = 0; i < UE_ARRAY_COUNT(CrownPlaces); ++i)
+		{
+			const FCrownPlace& P = CrownPlaces[i];
+			if (P.Tower != T.Info->Name || P.First != Path) continue;
+			C.Anchor = i;
+			C.Part = T.Pieces.IndexOfByPredicate([&P](const ATowerActor::FPiece& X) { return X.Name == P.Part; });
+			break;
+		}
+	}
+	const int32 Part = C.Part;
+	const FCrownPlace* Place = C.Anchor != INDEX_NONE && T.IsPieceVisible(Part) ? &CrownPlaces[C.Anchor] : nullptr;
 	if (C.T < 0.f || bCrownLandNow) { C.T = 0.f; C.bHit = false; } else C.T += Dt;
 	// Smaller until both paths are finished, as the crown of light was.
-	const float Size = CrownSize * (bBoth ? 1.f : 0.65f) * T.ViewSize;
+	const float BaseSize = CrownSize * (bBoth ? 1.f : 0.65f);
+	const float Size = BaseSize * T.ViewSize;
 	FTransform At;
 	if (Place)
 	{
 		// The art has its front at -Y, like the towers' own parts.
-		At = FTransform(FQuat(-Place->Turn.X, Place->Turn.Y, -Place->Turn.Z, Place->Turn.W), FVector(Place->At.X, -Place->At.Y, Place->At.Z) * 100., FVector(Place->Size * Size)) * T.PieceWorldTransform(Part);
+		At = FTransform(FQuat(-Place->Turn.X, Place->Turn.Y, -Place->Turn.Z, Place->Turn.W), FVector(Place->At.X, -Place->At.Y, Place->At.Z) * 100., FVector(Place->Size * (T.IsInstanced() ? BaseSize : Size))) * T.PieceWorldTransform(Part);
 	}
 	else
 	{
@@ -866,15 +876,16 @@ bool AEndless::DrawRealCrown(const ATowerActor& T, FPropArt& Art, float Dt)
 		Round->Fx()->Burst(At.GetLocation(), 14, 0.9f, Gold, FLinearColor(0.93f, 0.85f, 0.62f));
 	}
 	// From far away the lighter ones, and the legs keep still.
-	const APlayerController* PC = Round->GetWorld()->GetFirstPlayerController();
-	const float Far = PC && PC->PlayerCameraManager ? float(FVector::Dist(PC->PlayerCameraManager->GetCameraLocation(), At.GetLocation())) : 0.f;
+	const FViewCull& View = FViewCull::Current(Round->GetWorld());
+	const double FarSq = View.bHasCamera ? FVector::DistSquared(View.Eye, At.GetLocation()) : 0.;
 	const bool bLegs = !(Place && Place->bNoLegs);
-	if (!bLands && Far > 15000.f && Art.Has("GoldCrown_Tiny")) Art.Put("GoldCrown_Tiny", At);
-	else if (!bLands && Far > 6000.f && Art.Has("GoldCrown_Far")) Art.Put("GoldCrown_Far", At);
-	else if (!bLegs && Art.Has("GoldCrown_NoLegs")) Art.Put("GoldCrown_NoLegs", At, "GC_Land", FMath::Min(C.T, CrownLands), &C.Memo); // its only clip ends at rest
-	else if (bLands) Art.Put("GoldCrown", At, "GC_Land", C.T, &C.Memo);
-	else if (bCrownKicks) Art.Put("GoldCrown", At, "GC_Kick", C.T - CrownLands, &C.Memo);
-	else Art.Put("GoldCrown", At, "GC_Land", CrownLands, &C.Memo); // at rest, with the legs still
+	const FName FarPiece = bLegs ? Mid : MidBare, TinyPiece = bLegs ? Tiny : TinyBare;
+	if (!bLands && FarSq > FMath::Square(15000.) && Art.HasModel(TinyPiece)) Art.Put(TinyPiece, At);
+	else if (!bLands && FarSq > FMath::Square(6000.) && Art.HasModel(FarPiece)) Art.Put(FarPiece, At);
+	else if (!bLegs && Art.HasModel(Bare)) Art.Put(Bare, At, Land, FMath::Min(C.T, CrownLands), &C.Memo);
+	else if (bLands) Art.Put(Full, At, Land, C.T, &C.Memo);
+	else if (bCrownKicks) Art.Put(Full, At, Kick, C.T - CrownLands, &C.Memo);
+	else Art.Put(Full, At, Land, CrownLands, &C.Memo);
 	return true;
 }
 

@@ -52,7 +52,7 @@ void FStage::Wake(const std::string& Repo)
 {
 	RepoDir = Repo; FHarnessFiles::Project = Repo + "/Game/"; AllGameClasses(); GEngine = NewObject<UEngine>(); GetDefault<UBuggyTuning>();
 	// Written by towers.py and art_meta.py. The game has its own when the art was imported.
-	for (const char* Name : { "tower_parts.json", "tower_moves.json", "props.json", "weapon_places.json", "crowd.json", "wildlife.json", "merged.json", "items.json" })
+	for (const char* Name : { "tower_parts.json", "tower_moves.json", "props.json", "weapon_places.json", "crowd.json", "wildlife.json", "merged.json", "items.json", "storm.json", "drop.json" })
 	{
 		std::string Text;
 		if (FHarnessFiles::Read(FHarnessFiles::Project + "Content/Data/" + Name, Text)) continue;

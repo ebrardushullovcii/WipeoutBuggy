@@ -177,15 +177,16 @@ void ARaceDirector::TellTop(FRacer& X) const { X.CarTop = X.Rival->OwnTop(); X.C
 void ARaceDirector::Begin(FRacer& X)
 {
 	const FTransform& At = Track->Grid[FMath::Clamp(X.Row.Grid - 1, 0, Track->Grid.Num() - 1)];
-	if (X.Rival) { X.Rival->ClimbBackOn(); X.Rival->TuneTo(X.Type, PlayerTuning()); X.Rival->SetGhost(false); TellTop(X); X.Want = 0.f; X.Keeps = 0.93f; X.Rival->SetSpeed(X.CarTop, X.CarBoost); X.Rival->Input = FBuggyInput(); X.Rival->bHold = true; X.Rival->bManualLatch = true; X.Rival->LatchInput(); }
-	else { X.Car->ForgetKeys(); X.Car->bHold = true; X.Car->bAutoDrive = bBot; X.Car->bRaceAutoLatch = true; X.Car->AutoInput = FBuggyInput(); if (X.Car->bAutoDrive) X.Car->LatchAutoInput(); X.Row = BotRow; X.Row.Title = TEXT("You"); X.Row.Grid = 8; }
-	X.PutAt(At.GetLocation(), At.GetRotation().GetForwardVector(), 0.f);
+	if (X.Rival) { X.Rival->ClimbBackOn(); X.Rival->ResetState(); X.Rival->TuneTo(X.Type, PlayerTuning()); X.Rival->SetGhost(false); TellTop(X); X.Want = 0.f; X.Keeps = 0.93f; X.Rival->SetSpeed(X.CarTop, X.CarBoost); X.Rival->Input = FBuggyInput(); X.Rival->bHold = true; X.Rival->bManualLatch = true; X.Rival->LatchInput(); }
+	else { X.Car->ForgetKeys(); X.Car->ResetState(); X.Car->bHold = true; X.Car->bAutoDrive = bBot; X.Car->bRaceAutoLatch = true; X.Car->AutoInput = FBuggyInput(); if (X.Car->bAutoDrive) X.Car->LatchAutoInput(); X.Row = BotRow; X.Row.Title = TEXT("You"); X.Row.Grid = 8; }
 	X.AddBoost(-1.f);
 	X.AddBoost(X.bPlayer ? 0.35f : 0.3f);
+	X.PutAt(At.GetLocation(), At.GetRotation().GetForwardVector(), 0.f);
 	X.MostHealth = X.Type.Toughness;
 	X.Health = X.MostHealth;
-	X.Item = ERaceItem::None;
+	X.Item = ERaceItem::None; X.ItemAge = 0.f;
 	X.Mercy = X.Down = X.Fall = X.Ghost = X.Stuck = X.Away = X.Time = X.MarkAge = X.RoamAge = 0.f; X.Roam = FVector::ZeroVector;
+	X.BackS = X.BackU = X.OffCutS = X.OffUntil = 0.f; X.BackCut = -1;
 	X.HitBy = X.WasCut = X.OffCut = -1; X.HitAge = 100.f;
 	X.bFinished = false;
 	X.Overtakes = X.Falls = X.StuckCount = X.Wipeouts = X.Hits = X.HitsTaken = X.Rammed = X.Cuts = 0;
@@ -620,6 +621,7 @@ void ARaceDirector::PutBack(FRacer& X, float Speed)
 	FVector Dir;
 	const FVector At = Track->At(S, U, X.BackCut, &Dir);
 	X.PutAt(At + FVector(0, 0, 20), Dir, Speed);
+	X.Vel = X.State().Velocity;
 	X.Pos = At;
 	X.Spot.S = X.BackCut >= 0 ? FMath::Lerp(Track->Cuts[X.BackCut].Start, Track->Cuts[X.BackCut].End, S / Track->Cuts[X.BackCut].Length) : S;
 	X.Spot.Cut = X.BackCut;

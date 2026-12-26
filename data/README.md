@@ -64,6 +64,8 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `wildlife` | One animal that lives on a map: how many, how shy and how fast. See [the animals](../docs/animals.md) |
 | `finale` | One number of the giant dam's finale, see [finale-code.md](../docs/finale-code.md) |
 | `map_events` | One big event of a map. `Kind` is `Water` for a flood with its height, seconds and sounds, see [moving-water.md](../docs/moving-water.md), or `Show` for the newer maps, see [map-tricks.md](../docs/map-tricks.md) |
+| `storm_lanes` | One way a wave takes in the storm tide, from out at sea to the shore, in metres as in Blender. `Road` is the road its surfers belong to. See [water-shows.md](../docs/water-shows.md) |
+| `regatta_river` | One point of the lap the boats row in Redwater, in metres as in Blender. The last one leads back to the first |
 | `map_guards` | Invisible walls that only cars feel, at places where they got caught or got out. `Map` is a map's name, or a race's from `race_tracks`. A wall runs from `X`, `Y` to `ToX`, `ToY` in metres as in Blender, and is solid to the right of that way, `Depth` thick, from 1 m under `Ground` up to `Top`. With both points the same it's a round post, `Depth` wide from its middle. Test drives with the same table: [sim/drive](../sim/drive/README.md) |
 | `map_tricks` | One number of a map's trick, with its line in the F1 menu: unit, step, least and most. `Digits` is how many decimals it shows, and the unit `switch` makes it an on and off. See [map-tricks.md](../docs/map-tricks.md) |
 | `map_zones` | One place that a map's trick needs, in metres of the map project: a belt, a gap in the rail, a slope full of snow. See [map-tricks.md](../docs/map-tricks.md#places) |

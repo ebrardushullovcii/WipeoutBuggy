@@ -34,6 +34,12 @@ public:
 	/** Reads the list. The models then load in the background, so nothing has to stop the game when it shows up for the first time. */
 	void Setup(AActor* InOwner, const TCHAR* File = TEXT("props.json"));
 	bool Has(FName Piece) const { return FindPiece(Piece) != nullptr; }
+	/** Optional replacements need their package as well as their entry in the list. */
+	bool HasModel(FName Piece) const
+	{
+		const FPiece* P = FindPiece(Piece);
+		return P && P->bPackaged && (!P->bAsked || P->Pool.Mesh != nullptr);
+	}
 	bool Has(FName Piece, FName Clip) const { const FPiece* P = FindPiece(Piece); return P && P->Clips.Contains(Clip); }
 	bool CastsShadow(FName Piece) const { const FPiece* P = FindPiece(Piece); return P && P->bShadow; }
 	/** Enables or disables real sun shadows on this prop set (keeping LootBox shadowed). */
@@ -88,7 +94,7 @@ private:
 		FBox CachedBox = FBox(ForceInit);
 		FVector CachedCenter = FVector::ZeroVector;
 		FVector CachedExtent = FVector::ZeroVector;
-		bool bShadow = true, bAsked = false, bActive = false, bBlends = false, bAllClipsStatic = false, bEverMoved = false;
+		bool bShadow = true, bPackaged = false, bAsked = false, bActive = false, bBlends = false, bAllClipsStatic = false, bEverMoved = false;
 	};
 	FPiece* FindPiece(FName Piece);
 	const FPiece* FindPiece(FName Piece) const;

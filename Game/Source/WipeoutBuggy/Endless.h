@@ -180,7 +180,14 @@ private:
 	void DrawCrown(const ATowerActor& T, FPropArt& Art, float Dt);
 	/** The gold crown from art/endless/gold-crown. False without its model, and then the crown of light stays. */
 	bool DrawRealCrown(const ATowerActor& T, FPropArt& Art, float Dt);
-	struct FCrown { float T = -1.f; bool bHit = false; FPropMemo Memo; };
+	struct FCrown
+	{
+		static constexpr float Landing = 51.f / 30.f;
+		float T = -1.f;
+		bool bHit = false;
+		int32 Path = INDEX_NONE, Anchor = INDEX_NONE, Part = INDEX_NONE;
+		FPropMemo Memo;
+	};
 	TMap<TWeakObjectPtr<const ATowerActor>, FCrown> Crowns;
 
 	UPROPERTY() TObjectPtr<ARoundGame> Round;
@@ -188,8 +195,6 @@ private:
 	TMap<int32, FMarks> Marks;
 	TArray<FSpark> Sparks;
 	TArray<FShow> Shows;
-	/** Where everybody is in the crowd's list. Only right during one step. */
-	TMap<int32, int32> Places;
 	double LastReaction = -100, Tidied = 0;
 	EReaction Trying = EReaction::Num;
 	float TryIn = 0.f;

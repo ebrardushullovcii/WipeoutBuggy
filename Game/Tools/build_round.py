@@ -1,10 +1,11 @@
 """The art for a round: crowd, towers, tank, items, screens and sounds. Part of build_content.py, which runs this file with its own helpers.
 
 Every stage remembers what it imported last time (ArtCache/round.json) and only does what changed. WB_ANEW=1 imports everything again, that's -Anew in the PowerShell scripts.
+It also remembers what each imported file looked like, and imports again what is no longer the file it saved, see import_memory.py.
 """
 import csv, glob, shutil, struct, sys
 sys.path.insert(0, os.path.join(ROOT, 'Tools'))
-import lighten_models, sound_names
+import import_memory, lighten_models, sound_names
 
 ART = os.environ.get('WB_ART') or os.path.normpath(os.path.join(ROOT, '..', 'art'))
 DATA = os.path.join(ROOT, 'Content', 'Data')
@@ -14,6 +15,7 @@ TEX = ue.TextureCompressionSettings
 
 ANEW = os.environ.get('WB_ANEW') == '1'
 _memo = {}
+_seen, _fresh = {}, set()  # files looked at for the first time, and what this run imported itself. settle() writes both down
 
 
 def memory():
@@ -28,13 +30,50 @@ def stamp(path, recipe): return hashlib.sha1(open(path, 'rb').read() + str(recip
 def remember(stamps):
     """Writes them down in one go. First beside the list, so that a crash never leaves half of one. Another import may have written in the meantime, so it reads the list again."""
     _memo.clear(); memory().update(stamps)
+    # What their files looked like before is no longer true. settle() writes the new look down once they are saved.
+    for key in stamps: _memo.pop(import_memory.MARK + key, None); _seen.pop(import_memory.MARK + key, None); _fresh.add(key)
     with open(MEMO + '.new', 'w') as f: json.dump(_memo, f, indent=0)
     os.replace(MEMO + '.new', MEMO)
 
 
+def same_file(key):
+    """Whether the file in Content is still the one the import saw last. A file that was put there by hand is not, and gets imported again.
+    A file without a note is taken as it is: that's every file the first time, and one the last run imported and never got to write down."""
+    path = import_memory.file_of(os.path.join(ROOT, 'Content'), key); mark = import_memory.MARK + key
+    if key in _fresh or not os.path.exists(path): return True  # made in this run, and maybe not saved yet
+    old = _seen.get(mark) or memory().get(mark)
+    if not old: _seen[mark] = import_memory.look(path); return True
+    still, new = import_memory.same(old, path)
+    if not still and os.stat(path).st_mtime_ns >= import_memory.START: still, new = True, import_memory.look(path)  # this run saved it itself, a moment ago
+    if new: _seen[mark] = new
+    if not still: say(key, "is not the file the import saved, so it is imported again")
+    return still
+
+
+def kept(key, mark):
+    """True when the import made this with exactly this mark, and it's still there as it was saved. WB_ANEW=1 keeps nothing."""
+    return not ANEW and memory().get(key) == mark and EAL.does_asset_exist(key) and same_file(key)
+
+
+def settle(last=False):
+    """Writes down what the imported files look like, once they are saved: those of this run, and those it saw for the first time. Runs after every stage and when the editor closes.
+    last: nothing gets saved after this. What this run imported and never saved is forgotten again, so the next run imports it. Before, a stage that failed halfway left such files remembered as imported."""
+    new = import_memory.settle(MEMO, os.path.join(ROOT, 'Content'), _seen); _seen.clear(); _memo.clear()
+    _fresh.difference_update(k[len(import_memory.MARK):] for k in new)
+    if last and _fresh:
+        memory()
+        for key in _fresh: _memo.pop(key, None)
+        with open(MEMO + '.new', 'w') as f: json.dump(_memo, f, indent=0)
+        os.replace(MEMO + '.new', MEMO)
+        say(len(_fresh), 'imported and never saved, so the next import does them again:', ' '.join(sorted(_fresh)[:8]) + (' ...' if len(_fresh) > 8 else '')); _fresh.clear()
+
+
+_at_the_end = ue.register_python_shutdown_callback(lambda: settle(True))
+
+
 def changed(key, path, recipe):
-    """True when this file or its settings are new. Call done() with the same words once it is imported."""
-    return ANEW or memory().get(key) != stamp(path, recipe) or not EAL.does_asset_exist(key)
+    """True when this file or its settings are new, or when the imported file is no longer the one the import saved. Call done() with the same words once it is imported."""
+    return not kept(key, stamp(path, recipe))
 
 
 def done(key, path, recipe): remember({key: stamp(path, recipe)})

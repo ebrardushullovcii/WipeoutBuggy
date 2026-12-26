@@ -15,6 +15,7 @@ class UPooledMeshComponent : public UInstancedStaticMeshComponent
 	GENERATED_BODY()
 
 public:
+	virtual bool SetStaticMesh(UStaticMesh* Model) override;
 	void SetPooledBounds(const FVector& MinPos, const FVector& MaxPos, double MaxScale, int32 ActiveCount);
 	/** For somebody who fills it by hand and not through a pool, like the corn's blocks: the engine measures it again, as before. */
 	void MeasureItself() { bUsePooledBounds = false; }

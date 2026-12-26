@@ -42,7 +42,7 @@ void AEndless::Setup(ARoundGame* InRound)
 	Round = InRound;
 	Everyone.RemoveAll([](const TWeakObjectPtr<AEndless>& E) { return !E.IsValid(); });
 	Everyone.Add(this);
-	Dice.Initialize(InRound->Seed() + 977);
+	Dice.Initialize(int32(uint32(InRound->Seed()) + 977u));
 }
 
 void AEndless::EndPlay(const EEndPlayReason::Type Reason)
@@ -79,7 +79,9 @@ void AEndless::SetNum(FName Name, float To)
 void AEndless::NewRound()
 {
 	Serial = Round->Serial;
-	Marks.Reset(); Sparks.Reset(); Shows.Reset(); Places.Reset(); Swaps.Reset();
+	Dice.Initialize(int32(uint32(Round->Seed()) + 977u));
+	SwapWave = INDEX_NONE;
+	Marks.Reset(); Sparks.Reset(); Shows.Reset(); Swaps.Reset(); Crowns.Reset();
 	// A saved round brings its towers, their worth and their looks before this. Only those of the last round go.
 	for (auto It = Worth.CreateIterator(); It; ++It) if (!It.Key().IsValid()) It.RemoveCurrent();
 	for (auto It = Looks.CreateIterator(); It; ++It) if (!It.Key().IsValid()) It.RemoveCurrent();
@@ -174,6 +176,7 @@ void AEndless::SetLead(const ARoundGame* Game, ATowerActor& T, int32 Path)
 	if (!E || Path < 0 || Path > 1) return;
 	if (E->Serial != Game->Serial) E->NewRound(); // or its next step would forget this again
 	E->Looks.Add(&T, { Path, T.Tier[Path] >= 6 });
+	if (T.Tier[0] > 2 && T.Tier[1] > 2) E->Crowns.FindOrAdd(&T).T = FCrown::Landing;
 	const FIntPoint Look = LookOf(Game, T);
 	T.ShowTiers(Look.X, Look.Y);
 }
@@ -196,7 +199,7 @@ bool AEndless::Sell(ATowerActor& T)
 	const FVector At = T.GetActorLocation();
 	Round->Xp += Refund(T);
 	Round->News.XpGained = Now();
-	Worth.Remove(&T); Looks.Remove(&T);
+	Worth.Remove(&T); Looks.Remove(&T); Crowns.Remove(&T);
 	// Towers go by their place in the list, so shots, storms and the last launch must not point at the one that moves up.
 	Round->Fx()->Clear(); Round->Tornadoes.Reset(); Round->Waters.Reset(); Round->LaunchedBy = INDEX_NONE;
 	const int32 Gone = T.Index;
@@ -236,6 +239,15 @@ bool AEndless::Place(ATowerActor& T, int32 Site, bool bQuiet)
 	if (const FPathLook* L = Looks.Find(&T)) { const FPathLook Same = *L; Looks.Add(New, Same); const FIntPoint Look = LookOf(Round, *New); New->ShowTiers(Look.X, Look.Y); }
 	if (const int32* Paid = Worth.Find(&T)) { const int32 Same = *Paid; Worth.Add(New, Same); }
 	Worth.Remove(&T); Looks.Remove(&T);
+	if (const FCrown* Old = Crowns.Find(&T))
+	{
+		const float Time = Old->T;
+		const bool bHit = Old->bHit;
+		Crowns.Remove(&T);
+		FCrown& Moved = Crowns.FindOrAdd(New);
+		Moved.T = Time;
+		Moved.bHit = bHit;
+	}
 	New->Bar = T.Bar; New->bFree = T.bFree;
 	New->KeepClocks(T);
 	New->Earned = T.Earned; New->EarnedAtWaveStart = T.EarnedAtWaveStart; New->EarnedLastWave = T.EarnedLastWave;

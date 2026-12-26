@@ -1,0 +1,16 @@
+# The robot changes how it plays in the middle of a round: three towers at first, many from wave 2 on.
+# harness/test_player_change.py plays it. A timed change carries its time as "second", and the robot once took that number for the name of its second tower and crashed in the shop.
+map: Coast
+waves: 4
+seed: 1
+
+[Stays]
+player: planner, skill 0.85, towers 3, towers per wave 0.3, full towers 0, weapons 4
+
+[Later]
+player: planner, skill 0.85, towers 3, towers per wave 0.3, full towers 0, weapons 4
+in wave 2: player: planner, skill 0.85, towers 30, towers per wave 3, full towers 15, weapons 4
+
+[Later after ten seconds]
+player: planner, skill 0.85, towers 3, towers per wave 0.3, full towers 0, weapons 4
+in wave 2 after 10: player: planner, skill 0.85, towers 30, towers per wave 3, full towers 15, weapons 4

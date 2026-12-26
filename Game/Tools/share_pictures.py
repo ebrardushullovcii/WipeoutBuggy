@@ -3,8 +3,9 @@
 The towers' own folder, the merged towers and the weapons each bring the same 4K paint, and every wheel of the buggy its own tyre. Each copy costs memory, loading time and room in the package.
 Set WB_ONLY_LOOK=1 to only list them. Running it again finds nothing to do.
 """
-import os
+import os, sys
 import unreal as ue
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import import_memory  # Tools isn't on Unreal's list
 
 EAL = ue.EditorAssetLibrary
 ROOTS = ['/Game/Art/Crowd', '/Game/Art/Parts', '/Game/Art/Driver', '/Game/Art/Rider', '/Game/Art/Drivers', '/Game/Art/Cars']
@@ -55,6 +56,7 @@ def main():
             if os.environ.get('WB_ONLY_LOOK'): continue
             if not EAL.consolidate_assets(keep, go): raise RuntimeError('could not share ' + g['keep'])
     ue.EditorLoadingAndSavingUtils.save_dirty_packages(False, True)
+    import_memory.after_tool()  # where a copy was, a pointer to the kept picture lies now. The import has to know that this is on purpose, or it imports the copy again
     ue.log(f'WB: OK shared {count} pictures, {saved / 1e6:.0f} MB')
 
 

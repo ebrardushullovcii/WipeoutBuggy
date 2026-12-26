@@ -30,6 +30,7 @@
 #include "TankActor.h"
 #include "TowerAct.h"
 #include "TowerActor.h"
+#include "WaterShow.h"
 
 namespace RoundFile
 {
@@ -449,6 +450,7 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 	PutSums<FName>(News, TEXT("doneBy"), R.News.DoneBy, [](const FName& N) { return N.ToString(); });
 	O->SetObjectField(TEXT("news"), News);
 	O->SetObjectField(TEXT("surprises"), ASurprises::Picture(R));
+	O->SetObjectField(TEXT("waterShow"), AWaterShow::Picture(R));
 
 	// ---- what it pays if nobody ever comes back to it
 	const FRoundResult Pays = UProfile::Read(R, R.MapName());
@@ -484,12 +486,13 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 	const FName ModeWas = ARoundGame::Mode;
 	ARoundGame::Mode = Mode;
 	R.UseSetup(S);
-	R.Restart();
+	const bool bHasSeed = O->HasField(TEXT("seed"));
+	if (bHasSeed) R.RoundSeed = Whole(O, TEXT("seed"), MAX_int32, MIN_int32, R.RoundSeed);
+	R.Restart(bHasSeed);
 	ARoundGame::Mode = ModeWas; // F1 decides about the next round, not this one
 	const FGameData& D = FGameData::Get(); // not earlier: a restart reads the tables again
 	const double Now = R.Surfers->Clock();
 
-	R.RoundSeed = Whole(O, TEXT("seed"), MAX_int32, MIN_int32, R.RoundSeed);
 	R.Dice.Initialize(Whole(O, TEXT("dice"), MAX_int32, MIN_int32, R.RoundSeed)); R.Chests->Dice.Initialize(Whole(O, TEXT("lootDice"), MAX_int32, MIN_int32, (int32)((uint32)R.RoundSeed * 13u + 5u)));
 	R.Surfers->Dice.Initialize(Whole(O, TEXT("crowdDice"), MAX_int32, MIN_int32, R.RoundSeed));
 	if (TArray<FName> Kinds = Names(O, TEXT("kinds")); Kinds.Num()) { Kinds.RemoveAll([&D](FName K) { return !D.Tower(K) || !D.Tower(K)->bReady; }); if (Kinds.Num()) R.Kinds = Kinds; }
@@ -687,6 +690,7 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 		R.Noise2D("LootOpen");
 	}
 	ASurprises::Load(R, Part(O, TEXT("surprises")));
+	AWaterShow::Load(R, Part(O, TEXT("waterShow")));
 	Of = &R; Serial = R.Serial; bLeft = bTravels = false;
 	return true;
 }
@@ -832,8 +836,8 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 		// In the air it starts on the ground below, because nobody knows how it got there.
 		FVector At = Place(Car);
 		if (!Has(Car, TEXT("z"))) At.Z = R.Surfers->GroundHere(FVector2f(At.X, At.Y));
-		R.Buggy->PlaceAt(At, FRotator(0, Num(Car, TEXT("yaw"), -360.0, 360.0), 0).Vector(), (float)Num(Car, TEXT("speed"), 0.0, 120.0));
 		if (Has(Car, TEXT("boost"))) { R.Buggy->AddBoost(-1.f); R.Buggy->AddBoost((float)Num(Car, TEXT("boost"), 0.0, 1.0)); }
+		R.Buggy->PlaceAt(At, FRotator(0, Num(Car, TEXT("yaw"), -360.0, 360.0), 0).Vector(), (float)Num(Car, TEXT("speed"), 0.0, 120.0));
 	}
 	double Now = R.Surfers->Clock();
 	if (Yes(M, TEXT("fights")))

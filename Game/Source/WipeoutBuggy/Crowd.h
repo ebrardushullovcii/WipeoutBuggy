@@ -80,7 +80,9 @@ struct FDamageFrom
 	float Step = 0.f;
 	/** Plughole has already checked the health threshold. Keep ordinary XP and death handling. */
 	bool bPlughole = false;
-	bool IsCar() const { return Tower == INDEX_NONE && Item.IsNone(); }
+	/** The map itself did it, like a boat of the regatta. It's nobody's weapon: nobody gets angry at the car, and no upgrade adds to it. Whoever it beats still pays XP. */
+	bool bEnvironment = false;
+	bool IsCar() const { return !bEnvironment && Tower == INDEX_NONE && Item.IsNone(); }
 };
 
 /** What a boss is up to besides walking its road. */

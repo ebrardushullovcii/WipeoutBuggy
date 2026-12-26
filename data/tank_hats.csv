@@ -1,7 +1,7 @@
 Name,DisplayName,Map,Goal,Foe,Amount,Ready,Icon,What
 SunHat,Sun hat,Coast,CleanTank,,9,True,sun-hat,Win on Sunbreak Cay without a hit on the tank before wave 9
 IceCreamCone,Ice cream cone,Coast,Flips,,10,True,ice-cream-cone,Land ten flips in one round on Sunbreak Cay
-MoonCheese,Moon cheese,Coast,CheesePoints,,10,False,moon-cheese,Get 10 points from the Big Cheese in the storm tide
+MoonCheese,Moon cheese,Coast,CheesePoints,,10,True,moon-cheese,Get 10 points from the Big Cheese in the storm tide
 CowboyHat,Cowboy hat,Redwater,Tumbleweeds,,25,True,cowboy-hat,Bump 25 tumbleweeds in one round in Redwater
 Cactus,Cactus,Redwater,CactusHug,,3,True,cactus,Win in Redwater with the Cactus hug on level 3
 SharkFin,Shark fin,Redwater,BossInOneCar,SharkRider,0,True,shark-fin,Beat the Shark rider in Redwater without being wrecked once

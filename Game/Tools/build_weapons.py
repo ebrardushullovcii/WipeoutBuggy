@@ -11,7 +11,7 @@ def prop_materials(bones, name='M_Prop', near=(170, 230)):
     out, todo = {}, {}
     for kind in PROP_KINDS:
         full = MATS + '/' + kind.replace('M_Prop', name); made = paint_recipe.fingerprint(prop_looks, kind, name, tuple(near), bones.get_path_name())
-        if not ANEW and memory().get(full) == made and EAL.does_asset_exist(full): out[kind] = EAL.load_asset(full)
+        if kept(full, made): out[kind] = EAL.load_asset(full)
         else: todo[kind] = full, made
     if todo:
         out.update(prop_looks(bones, name, near, tuple(todo)))
@@ -117,6 +117,16 @@ def make_weapons():
     crowd_paint = lambda name, base: paint_from(name, crowd, EAL.load_asset(MATS + '/M_Crowd'), dict(Base=texture(base, crowd), **(dict(Bones=bones) if own != old else {})))
     breaker = os.path.join(CACHE, 'crowd', 'TowerBreaker', 'bones_TowerBreaker.exr')
     if os.path.exists(breaker): texture(breaker, crowd, 'data')
+    # The new crowd.json also indexes private moves after the shared reactions.
+    # Refresh those sheets even for a weapons-only import. Twins have independent halves.
+    manifest = os.path.join(CACHE, 'crowd', 'crowd.json')
+    if os.path.exists(manifest):
+        with open(manifest, encoding='utf8') as stream:
+            kinds = json.load(stream)['kinds']
+        for kind, info in kinds.items():
+            if kind in ('Surfer', 'Twins') or not any(c.get('added') == 'enemies' for c in info['clips'].values()): continue
+            sheet = os.path.join(CACHE, 'crowd', kind, f'bones_{kind}.exr')
+            texture(sheet, crowd, 'data')
     for f in ('crowd.json', 'surfer_clips.json'):
         if os.path.exists(os.path.join(CACHE, 'crowd', f)): os.makedirs(DATA, exist_ok=True); shutil.copy(os.path.join(CACHE, 'crowd', f), DATA)
     suit = os.path.join(CACHE, 'weapons', 'suit')

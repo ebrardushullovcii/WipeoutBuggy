@@ -137,6 +137,8 @@ void ARoundGame::BeginPlay()
 	}
 	if (Buggy) Buggy->OnCarChanged.AddWeakLambda(this, [this]
 	{
+		// Release the old trick's passengers on live swaps, before TakeCar forgets their IDs.
+		if (!bNewSetup && Buggy && Trick.CarName() != Buggy->Model().Name) Trick.Drop(*this);
 		// In the middle of a round the weapons stay. The new car's own one comes with the next round.
 		const FName Had = CarInfo.StartingWeapon;
 		TakeCar();
@@ -188,7 +190,7 @@ void ARoundGame::TakeCar()
 	if (Trick.CarName() != Car) ResetTrick();
 }
 
-void ARoundGame::Restart()
+void ARoundGame::Restart(bool bKeepSeed)
 {
 	if (Sounds) Sounds->EndRunAudio();
 	// First, because merged towers still look at their tables when they go.
@@ -218,12 +220,13 @@ void ARoundGame::Restart()
 	if (!bPicked && KindsInPlay < Kinds.Num()) Kinds.SetNum(KindsInPlay);
 	AFinds::AddKinds(this, Kinds);
 	++Serial;
-	Acting = WhoActs(DriverName());
+	if (bSetup && !bKeepSeed) RoundSeed = FMath::Rand(); // a player's rounds are never the same twice
+	FRandomStream KevinDice(int32(uint32(RoundSeed) * 29u + 11u));
+	Acting = WhoActs(DriverName(), &KevinDice);
 	// The menu says which car. Without it, so in tests, it stays the one that's there.
 	if (bNewSetup && Buggy) Buggy->DriveThis(Setup.Car);
 	bNewSetup = false;
 	TakeCar();
-	if (bSetup) RoundSeed = FMath::Rand(); // a player's rounds are never the same twice
 	Dice.Initialize(RoundSeed);
 	Roads.ForgetAdded();
 	Tornadoes.Reset(); ChargedUntil = FlyUntil = FlyReady = 0; LaunchedBy = INDEX_NONE; Queue.Reset(); Waters.Reset(); Drops.Reset(); Jets.Reset(); Snow.Reset();
@@ -246,7 +249,7 @@ void ARoundGame::Restart()
 	RepairReady = 0; RepairTime = 0; WaveClock = 0; LastIceAge = -1000.;
 	FreeCar();
 	if (WaterTank) WaterTank->Reset();
-	if (Buggy) { Buggy->SoundScale = 0.4f; Buggy->SetWrecked(false); Buggy->BackToStart(); }
+	if (Buggy) { Buggy->SoundScale = 0.4f; Buggy->SetWrecked(false); Buggy->ResetState(); Buggy->BackToStart(); }
 	if (Mood < 2) { Noise2D("RoundStart"); News.Began = GetWorld()->GetRealTimeSeconds(); }
 	FRoundArt::Start(*this);
 }
@@ -268,18 +271,21 @@ void ARoundGame::SeatDriver()
 	bShield = bSetup && bDriverBonus && Bonus.Name("Stat") == "IgnoreFirstHit";
 }
 
-FName ARoundGame::WhoActs(FName Driver)
+FName ARoundGame::WhoActs(FName Driver, FRandomStream* Stream)
 {
 	// Kevin tries out somebody else's bonus every round.
 	if (Driver != "Kevin") return Driver;
 	TArray<FName> Others;
 	for (const FDataRow& R : FGameData::Get().Table("drivers").Rows) if (const FName Who(*R.Cells[0]); Who != "Kevin") Others.Add(Who);
-	return Others.Num() ? Others[FMath::RandHelper(Others.Num())] : Driver;
+	if (Others.IsEmpty()) return Driver;
+	return Others[Stream ? Stream->RandHelper(Others.Num()) : FMath::RandHelper(Others.Num())];
 }
 
 void ARoundGame::SwapDriver(FName Name)
 {
-	Setup.Driver = Name; Acting = WhoActs(Name);
+	Setup.Driver = Name;
+	FRandomStream KevinDice(int32(uint32(RoundSeed) * 29u + 11u));
+	Acting = WhoActs(Name, &KevinDice);
 	if (bSetup) TakeCar();
 	SeatDriver();
 }
