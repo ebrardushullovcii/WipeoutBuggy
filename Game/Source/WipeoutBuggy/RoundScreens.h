@@ -66,6 +66,10 @@ public:
 	static inline float StartZoom = 260.f;
 	/** Whether the sign of the waiting wave shrinks while driving. From the F1 menu. */
 	static inline bool bSlimSign = true;
+	/** A call with more than 20 letters stays this many seconds longer for each further one. 0: every call stays 1.6 s. From the F1 menu. */
+	static inline float CallPerLetter = .05f;
+	/** F1: the waiting sign breaks a wave's line in two when one line would need letters smaller than this. 0 = never. */
+	static inline float WaveLineTwo = 20.f;
 	/** HUD Slate invalidation-panel repaint rate while driving (0 = every frame, 30/60 = cached Hz). */
 	static inline float HudCacheHz = 0.f;
 	bool IsMapOpen() const;
@@ -95,6 +99,8 @@ private:
 	void WeaponRow(const Sign::FPainter& P) const;
 	/** A call is on the screen, like a trick or somebody's arrival. Arrows make room for it. */
 	bool HasCall() const;
+	/** How long a call stays: 1.6 s, and longer the more there is to read, up to 5 s. */
+	float CallStay() const;
 	bool HasStory() const;
 	void WaveSign(const Sign::FPainter& P) const;
 	void Record(const Sign::FPainter& P) const;
