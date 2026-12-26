@@ -427,6 +427,7 @@ Every line below goes to Unreal Editor after `Game/WipeoutBuggy.uproject` and th
 | A whole round with certain towers | `-RoundTest=mixed -Waves=Normal -Difficulty=Medium -Seed=91 -Build=LightningTower+HermitCrab`. The first one is the robot's favourite. `-CarStage=0` gives it a brand new car, `2` one with every upgrade. Without it, the car has about two thirds of them |
 | How surfers walk: who hangs somewhere, goes through walls, floats, never arrives, and from which sides they come | `/Game/Maps/Corn -RoundTest=idle -Waves=Corn -WalkArrive -WalkShare=75 -WalkTape=<full path>/Corn-first.tape`, without pictures. Nobody stops them, and the tank holds forever. Then `python Game/Tools/walk_report.py Corn-first.tape` |
 | The same moment with another number from the F1 menu | `-TuneFile=file.json` with `{"setup":1,"other":{"BossShadows":{"value":0}}}` |
+| The tank with any hat on, without a hand on F1 | `-TankHat=CaptainCap`, with a name from `data/tank_hats.csv`. It does what the F1 line "Tank hats: try one on" does and isn't saved either. For a picture of it, put the car in front of the tank with a start file: `-RoundTest=idle -RoundFrom=<folder> -MomentView=car -MomentAfter=4` |
 
 **Good to know**
 
