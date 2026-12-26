@@ -1206,12 +1206,14 @@ void AArsenal::MoveBirds(float Dt)
 			double& Rest = B.Rest.FindOrAdd(S->Id);
 			if (T < Rest) continue;
 			Rest = T + RestFor; // once on every way around
-			++Shots.FindOrAdd("InflatableFlamingo");
+			const int32 Peck = ++Shots.FindOrAdd("InflatableFlamingo");
 			B.Hop = 1.f;
 			FBlow Blow; Blow.End = ESurferClip::Swatted;
 			Blow.Kick = Go * Dice.FRandRange(700.f, 1000.f) + Toward(A) * 250.f + Skyward(Dice.FRandRange(480.f, 760.f));
 			Strike(*S, W.Damage, W, Blow);
-			Say("BallBounce", B.At, 1.f, 1.35f);
+			const bool bPump = Peck % 6 == 0;
+			if (!Round->Detail(bPump ? "flamingo_pump" : "flamingo_peck", B.At, bPump ? 3.f : .35f))
+				Say("BallBounce", B.At, 1.f, 1.35f);
 			if (!Birds.IsValidIndex(i)) return;
 		}
 		if (B.Rest.Num() > 200) B.Rest.Reset();

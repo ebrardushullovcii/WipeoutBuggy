@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "CrowdLookups.h"
 
 class ACrowd;
 
@@ -14,8 +15,28 @@ struct FCrowdFast
 	{
 		float X, Y, HalfRoom;
 		int32 Id;
-		uint8 Flags; // bit 0: active collidable, bit 1: flies, bit 2: boss, bit 3: wants separation
+		uint8 Flags; // See CrowdSpacing in CrowdFast.cpp.
 	};
+
+	/** Between fight steps a worker can build both grids and sum the pushes from ordinary neighbours.
+	 * It owns only numbers. Attack decisions, bosses and movement still use the live step. */
+	struct FSpacing
+	{
+		TArray<FSepItem> Items;
+		FCrowdCells<300> Cells;
+		FCrowdCells<1200, 256, 4> WideCells;
+		TArray<FVector2f> Sums;
+		TArray<uint8> Redo;
+		float MaxHalfRoom = 0.f;
+		bool bUsedGrids = false;
+
+		void Calculate();
+		bool TakeGrids(ACrowd& Crowd);
+		bool CheckNeighbours(const ACrowd& Crowd, const TArray<FSepItem>& Live);
+	};
+	static inline bool bPrepareSpacing = false;
+	static inline uint64 StatJobs = 0, StatPreparedSteps = 0, StatReusedPushes = 0;
+	static void PrepareSpacing(ACrowd& Crowd, float Personal);
 
 	struct FDrawPrep
 	{
@@ -35,8 +56,8 @@ struct FCrowdFast
 	static inline uint64 StatHeightMisses = 0;
 	/** Only for tests: nobody else reads these numbers, so nothing is counted until somebody has set them to zero. */
 	static inline bool bCounts = false;
-	static void ResetStats() { bCounts = true; StatStepCount = 0; StatSurferSteps = 0; StatSerialSteps = 0; StatHeightMisses = 0; }
+	static void ResetStats() { bCounts = true; StatJobs = StatPreparedSteps = StatReusedPushes = 0; StatStepCount = 0; StatSurferSteps = 0; StatSerialSteps = 0; StatHeightMisses = 0; }
 
-	static void StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRing, bool bHasCar, const FVector& CarAt, bool bHasChains, bool bHasNorbert, TArray<FSepItem>& Scratch, TArray<FVector2f>& OutAway, TArray<uint8>& OutSerial);
+	static void StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRing, bool bHasCar, const FVector& CarAt, bool bHasChains, bool bHasNorbert, TArray<FSepItem>& Scratch, TArray<FVector2f>& OutAway, TArray<uint8>& OutSerial, FSpacing* Prepared);
 	static void DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch);
 };

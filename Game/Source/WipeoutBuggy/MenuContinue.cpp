@@ -7,6 +7,7 @@
 
 #include "Engine/World.h"
 #include "GameData.h"
+#include "FirstHour.h"
 #include "MapActors.h"
 #include "RoundController.h"
 #include "RoundSave.h"
@@ -43,9 +44,8 @@ void SMenuScreens::Continue()
 	{
 		// Made with a version of the game that had other maps, cars or waves. Its waves still count.
 		Round->Mood = 2;
-		Saved.CashIn(Me());
 		Open(EMenu::Title);
-		Me().Notice = TEXT("Your saved round doesn't fit this version of the game any more. You got its garage points.");
+		AskToReplace(true);
 		return;
 	}
 	// "Try again" at the end means the same map, car and towers.
@@ -54,27 +54,44 @@ void SMenuScreens::Continue()
 	Open(EMenu::None);
 }
 
-/** From the last page before a round. Asks first if another round would be lost. */
-void SMenuScreens::NewRound()
+/** All starts come through here, including a race win, a retry and the result cards. */
+void SMenuScreens::StartRound()
 {
+	if (!Round) return;
 	FRoundSave& Saved = FRoundSave::Get();
-	if (!Round || Saved.IsOf(*Round) || !Saved.Has(Me())) { StartRound(); return; }
-	const int32 Worth = Saved.Worth(Me());
-	FAsk Q;
-	Q.Title = TEXT("Another round is waiting!");
-	Q.Text = MapTitle(Saved.Word(TEXT("map"))) + TEXT(", ") + Saved.Line() + TEXT(". There is room for one.");
-	Q.Lose = TEXT("That round: its towers, its weapons and its XP.");
-	Q.Keep = Worth ? Number(Worth) + TEXT(" garage points for its waves.") : FString(TEXT("Everything in your garage."));
-	Q.Yes = TEXT("Start a new one"); Q.No = TEXT("Go back");
-	Q.OnYes = [this] { StartRound(); };
-	Ask(MoveTemp(Q));
+	if (Saved.Has(Me()) && !Saved.IsOf(*Round))
+	{
+		AskToReplace(false);
+		return;
+	}
+	if (Saved.IsOf(*Round)) Saved.Forget();
+	BeginDefense();
 }
 
-/** A new round starts. One that was waiting pays for its waves, one that is running doesn't. */
-void SMenuScreens::DropSaved()
+void SMenuScreens::AskToReplace(bool bIncompatible)
 {
 	FRoundSave& Saved = FRoundSave::Get();
-	if (Round && Saved.IsOf(*Round)) Saved.Forget(); else Saved.CashIn(Me());
+	// A race arrives without a page behind the question. Cancel lands on Continue.
+	const FMenuPick Requested = Pick;
+	if (!IsOpen() || Page == EMenu::Pause) Open(EMenu::Title);
+	const int32 Worth = Saved.Worth(Me());
+	FAsk Q;
+	Q.Title = bIncompatible ? TEXT("This save doesn't fit this version") : TEXT("Another round is waiting!");
+	Q.Text = bIncompatible ? FString(TEXT("Keep the save for another version or give up the round?")) : MapTitle(Saved.Word(TEXT("map"))) + TEXT(", ") + Saved.Line() + TEXT(". There is room for one.");
+	Q.Lose = TEXT("That round: its towers, its weapons and its XP.");
+	Q.Keep = Worth ? Number(Worth) + TEXT(" garage points for its waves.") : FString(TEXT("Everything in your garage."));
+	if (Worth && !Saved.IsEndless()) ExplainForfeit(Q, Saved.Word(TEXT("mode")) == FFirstHour::Waves());
+	Q.Yes = bIncompatible ? TEXT("Give up round") : TEXT("Start a new one");
+	Q.No = bIncompatible ? TEXT("Keep save") : Page == EMenu::Title ? TEXT("Keep saved round") : TEXT("Go back");
+	Q.OnYes = [this, bIncompatible, Requested]
+	{
+		FRoundSave::Get().CashIn(Me());
+		if (bIncompatible) { Open(EMenu::Title); return; }
+		Pick = Requested;
+		ShowMap(Pick.Map);
+		BeginDefense();
+	};
+	Ask(MoveTemp(Q));
 }
 
 void SMenuScreens::AskSaveAndLeave()

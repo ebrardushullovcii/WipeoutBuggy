@@ -98,6 +98,8 @@ private:
 		FBox CachedBox = FBox(ForceInit);
 		FVector CachedCenter = FVector::ZeroVector;
 		FVector CachedExtent = FVector::ZeroVector;
+		bool bMeasured = false;
+		void CacheBounds(const UStaticMesh* Model);
 		bool bShadow = true, bPackaged = false, bAsked = false, bActive = false, bBlends = false, bAllClipsStatic = false, bEverMoved = false;
 	};
 	FPiece* FindPiece(FName Piece);

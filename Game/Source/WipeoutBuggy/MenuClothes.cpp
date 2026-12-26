@@ -22,7 +22,8 @@ void AMenuTest::FillClothes()
 			if (!Mesh || !Mesh->GetPathName().StartsWith(TEXT("/Game/Art/Crowd/"))) continue;
 			const FString Who = Mesh->GetName().LeftChop(2);
 			const bool bClothes = FCrowdClothes::IsClothes(Who);
-			Wrong += FCrowdClothes::bOn ? FCrowdClothes::For(Who) != Who : bClothes;
+			// The map may dress only some looks, and the boss has a separate switch.
+			Wrong += bClothes ? FCrowdClothes::IsLeftOut(Who) : FCrowdClothes::For(Who) != Who;
 			// Hidden ones wait far below the map.
 			int32 Here = 0;
 			FTransform At;
@@ -32,8 +33,7 @@ void AMenuTest::FillClothes()
 			if (bClothes) Dressed += Here;
 		}
 		UE_LOG(LogTemp, Display, TEXT("MENU: %s: %d groups, %d models, %lld triangles, %d in the map's own clothes, %d groups in the wrong ones"), When, Groups, People, Triangles, Dressed, Wrong);
-		const FName Map = Round->MapName();
-		return !Wrong && (Dressed > 0) == (FCrowdClothes::bOn && (Map == "Redwater" || Map == "Dam"));
+		return !Wrong && People > 0;
 	};
 	struct FWho { FName Enemy; int32 Model; };
 	/** Side by side on the road, standing still, with the camera in front of them. */

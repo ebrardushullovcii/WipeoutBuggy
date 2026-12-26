@@ -29,6 +29,8 @@ public:
 	/** True while a belly flop comes down and for a moment after, when its crater is in the game: the meteor landing then leaves its footprint out. */
 	bool FlopLandsNow() const;
 	bool Exists() const { return !Kind.IsNone(); }
+	bool Flopping() const { return bOn && Kind == "BellyFlop"; }
+	bool Surfing() const { return bOn && Kind == "CrowdSurf"; }
 	bool IsOn() const { return bOn; }
 	FName CarName() const { return Car; }
 	/** The round is over in the middle of it. */

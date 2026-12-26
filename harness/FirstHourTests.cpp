@@ -176,7 +176,12 @@ namespace
 		// Two short losses, and the real rounds begin.
 		Switch(1);
 		UProfile* Q = Open(Repo, TempDir("new2"));
-		Q->FinishRound(Short(false, 1)); Q->FinishRound(Short(false, 3));
+		Expect(!Q->LastShortTry() && Q->EarlyGift() == "Tower_Decoy", "the first warning promises Decoy and leaves a retry");
+		const FPay FirstLoss = Q->FinishRound(Short(false, 0));
+		Expect(FirstLoss.Points == 0 && FirstLoss.Opened.Contains("Tower_Decoy"), "leaving during wave one pays the promised tower only");
+		Expect(Q->LastShortTry() && Q->EarlyGift() == "Tower_RampTower", "the next warning names Ramp tower and the final try");
+		Q->FinishRound(Short(false, 3));
+		Expect(Q->EarlyGift().IsNone(), "no more gifts are promised after both tries");
 		Expect(Q->ShortRoundDone() && !Q->WantsShortRound("Coast") && Q->Owns("Tower", "Decoy") && Q->Owns("Tower", "RampTower"), "after two lost short rounds the real ones begin, with one tower from each");
 	}
 

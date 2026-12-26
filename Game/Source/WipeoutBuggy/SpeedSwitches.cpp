@@ -1319,6 +1319,17 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		{ { TEXT("60 Hz, gliding"), 60.f }, { TEXT("Every picture, as before"), 0.f }, { TEXT("120 Hz, gliding"), 120.f }, { TEXT("30 Hz, gliding"), 30.f } },
 		[](float V) { FFightBeat::PerSecond = V; });
 
+	AddOwn("PrepareCrowd", TEXT("Optimizations"), TEXT("Prepare crowd spacing between fight steps"),
+		{ { TEXT("Off"), 0.f }, { TEXT("On"), 1.f } },
+		[](float V)
+		{
+			FCrowdFast::bPrepareSpacing = V > 0.5f;
+			if (FCrowdFast::bPrepareSpacing) FCrowdFast::StatJobs = FCrowdFast::StatPreparedSteps = 0;
+			else UE_LOG(LogTemp, Display, TEXT("PrepareCrowd: %llu of %llu jobs ready and checked in time"),
+				FCrowdFast::StatPreparedSteps, FCrowdFast::StatJobs);
+		});
+	List.Last().bOffFirst = true;
+
 	AddOpt("CrowdFast", TEXT("OPT: Parallel surfer separation, walk and draw"),
 		{ { TEXT("Parallel"), 1.f }, { TEXT("Single-threaded, as before"), 0.f } },
 		[](float V) { FCrowdFast::bEnabled = V > 0.5f; });
@@ -2372,6 +2383,22 @@ void FSpeedSwitches::EndCompare(const FString& Tag)
 		Obj->SetNumberField(TEXT("low_1_fps_usual"), Low1Usual > 0.01 ? Round2(1000.0 / Low1Usual) : 0.0);
 		Obj->SetNumberField(TEXT("low_1_fps_changed"), Low1Changed > 0.01 ? Round2(1000.0 / Low1Changed) : 0.0);
 		Obj->SetNumberField(TEXT("low_1_ms_saved"), Round2(Low1Usual - Low1Changed));
+		if (Sw.Key == "PrepareCrowd")
+		{
+			// Keep the two orders separate too. A warmer or busier second half can mask a regression.
+			for (int32 b = 0; b < 4; ++b)
+			{
+				const FString Arm = b == 0 ? TEXT("a1") : b == 1 ? TEXT("b1") : b == 2 ? TEXT("b2") : TEXT("a2");
+				for (int32 m = MFrame; m <= MGame; ++m)
+				{
+					TArray<float> Times = Step.Blocks[b].Samples[m];
+					if (Times.IsEmpty()) continue;
+					Times.Sort();
+					Obj->SetNumberField(Arm + TEXT("_") + MetricNames[m] + TEXT("_p99_ms"),
+						Round2(Times[FMath::Min(FMath::FloorToInt(Times.Num() * 0.99f), Times.Num() - 1)]));
+				}
+			}
+		}
 
 		FSummaryRow& Row = Rows.AddDefaulted_GetRef();
 		Row.StepIdx = s;

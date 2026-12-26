@@ -70,6 +70,7 @@ public:
 				const double Rest = S.StopRest;
 				Crowd.Stop(S, Long, false, INDEX_NONE, true);
 				S.StopRest = Rest;
+				E->Until = Crowd.Clock() + Long;
 				if (FMath::FRand() < 0.12f) Game.Noise("LunchPaper", S.Pos, 0.7f);
 			}
 			if (S.Health < E->Health - 0.01f) E->Hurry = T;
@@ -102,13 +103,14 @@ public:
 			const FEater* E = Eaters.Find(S.Id);
 			if (!E) continue;
 			SmallCrowd::Carry(S, SmallCrowd::Sandwich | SmallCrowd::Bitten, false);
-			if (E->bSat && !S.bDead && Now >= S.FrozenUntil) { S.StopUntil = Now; S.StopClip = ESurferClip::Hit; }
+			// Only the lunch's own stop ends with it. A longer one that a tower put on somebody meanwhile stays.
+			if (E->bSat && !S.bDead && Now >= S.FrozenUntil && S.StopUntil <= E->Until + 0.05) { S.StopUntil = Now; S.StopClip = ESurferClip::Hit; }
 		}
 		Eaters.Reset();
 	}
 
 private:
-	struct FEater { float Late = 0.f, Health = 0.f, Hurry = -100.f; bool bSat = false; };
+	struct FEater { float Late = 0.f, Health = 0.f, Hurry = -100.f; bool bSat = false; double Until = 0; };
 	TMap<int32, FEater> Eaters;
 	FVector Horn = FVector::ZeroVector;
 	float Yaw = 0.f, Age = 0.f, Long = 8.f;

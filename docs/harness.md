@@ -171,6 +171,25 @@ Plays as many full maps as fit into half an hour: every tower alone, every pair,
 
 **The words for the players** also work in a scenario: `player: random`, `player: average` and `player: planner`.
 
+## Towers side by side
+
+```
+python3 harness/towers_together.py
+```
+
+Four short counts with the game's own code, on the Coast at 120 pictures a second. Together they take about eight minutes on four cores:
+
+| Suite | What it plays |
+|---|---|
+| `pairs` | Every pair of finished towers against the same mixed crowd for 45 seconds, plus a few pairs on their other path |
+| `merged` | Every merged tower against its two parts standing apart: the mixed crowd, bosses, the real waves 1 to 30 and wave 23 |
+| `triples` | Chosen sets of three, against the mixed crowd and in the real waves |
+| `reactions` | Every reaction between two elements, switched off and on |
+
+`--suite merged,reactions` plays only some of them, and `--report` prints the tables again without playing. Rounds already played are kept under `towers-together` beside the other runs and aren't played twice, as long as the tables in `data/` stay the same.
+
+It only measures. The tables say what did how much damage with which towers side by side; what that means for balance is not decided there.
+
 ## One save from zero
 
 `python3 harness/journey.py --first-hour` plays one empty save to the end: every map on Easy, every race to the next one, then five endless waves and every map on Medium. `--no-first-hour` plays it with the gentler start switched off, and without either it's whatever `FirstHour` in `data/rules.csv` says. `--player good` takes the big count's good setup, which chooses four towers, and the good race driver. The average player brings every tower there is room for, in the table's order, and that loses far more often on Medium: 7 of 32 against 22 of 32 from the same save. `--shop cars` saves the garage points for cars instead of upgrades. A whole trip takes about ten minutes. `--from <folder> --medium 5` starts from a copy of the save in that folder and plays only what comes after the last map: every map on Medium, up to five tries each, and says how many it took. `--seed 100` gives other rounds. `--player average-four` is the big count's average player, who picks four towers by chance, and `--skip Ski` leaves a map out of that part.
