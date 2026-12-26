@@ -276,6 +276,71 @@ namespace
 		}
 	}
 
+	/** Somebody who can't dive finds out on the way that there is no lake, and walks on. */
+	void MirageLetsGo(const std::string& Maps)
+	{
+		if (!FStage::LoadMap(Maps, TEXT("Redwater"))) { std::puts("        (no map Redwater here)"); return; }
+		FRoundHere H = Open("Redwater", 9, 3);
+		if (!H.R || !H.S) return;
+		H.Step(1.f);
+		ACrowd& C = *H.R->Surfers;
+		C.Clear(); H.R->SkipQueue(); H.R->WaveSize = 8;
+		// On the road beside the lake: twins, who have no dive of their own, and plain surfers, who do.
+		const FVector2f Lake(-18600.f, 10400.f);
+		int32 Road = 0; float Along = 0.f, Best = 1e9f;
+		for (int32 r = 0; r < H.R->Map().Roads.Num(); ++r) { const FRoad& R = H.R->Map().Roads[r]; const float A = R.Closest(Lake); const float D = FVector2f::Distance(R.At(A, 0.f), Lake); if (D < Best) { Best = D; Road = r; Along = A; } }
+		const int32 Twin = C.Spawn("Twins", Road, Along - 6.f, 0.f, 50.f, 0.f).Id;
+		for (int32 i = 0; i < 5; ++i) C.Spawn("Surfer", Road, Along - 4.f + i * 1.5f, 0.f, 50.f, 0.f);
+		H.Step(0.5f);
+		const FSurfer* T = C.Find(Twin);
+		Expect(T && !C.Has(*T, SmallCrowd::Dive), "Mirage: the twins can dive here, so this test checks nothing");
+		H.S->Small.StartNow(*H.R, ESmall::Mirage);
+		Expect(H.Runs(), "Mirage: it starts");
+		if (!H.Runs() || !T) return;
+		bool bDived = false;
+		for (int32 i = 0; i < 30; ++i) { H.Step(0.1f); for (const FSurfer& S : C.Surfers) bDived |= !S.bDead && S.Id != Twin && S.Mood == ESurferMood::Held; }
+		Expect(bDived, "Mirage: nobody dives into the lake");
+		T = C.Find(Twin);
+		if (!T) return;
+		const float Was = T->Along;
+		Expect(T->FooledRest <= C.Clock(), "Mirage: twins who never fell for it are " + std::to_string(int32(T->FooledRest - C.Clock())) + " seconds safe from the next decoy");
+		H.Step(6.f);
+		T = C.Find(Twin);
+		if (!T) return;
+		Expect(ACrowd::IsWalking(*T) && T->Along > Was + 5.f, "Mirage: twins who can't dive stand at the lake and never walk on (" + std::to_string(int32(T->Along - Was)) + " m in six seconds)");
+	}
+
+	/** A lunch break that is cut short ends its own stop, and not a longer one that a tower put on somebody meanwhile. */
+	void LunchKeepsLongerStop(const std::string&)
+	{
+		FRoundHere H = Open("Coast", 9, 3);
+		if (!H.R || !H.S) return;
+		H.Step(15.f);
+		Begin(H, ESmall::Lunch);
+		Expect(H.Runs(), "Lunch Break: it starts");
+		if (!H.Runs()) return;
+		H.Step(4.f);
+		ACrowd& C = *H.R->Surfers;
+		const double Now = C.Clock();
+		int32 Held = 0, Sat = 0;
+		for (FSurfer& S : C.Surfers)
+		{
+			if (S.bDead || Now >= S.StopUntil || (S.Clip != SmallCrowd::Sit && S.Clip != SmallCrowd::Chew && S.Clip != SmallCrowd::ChewFast)) continue;
+			++Sat;
+			if (!Held) { C.Stop(S, 20.f, false, INDEX_NONE, true); Held = S.Id; }
+		}
+		Expect(Sat > 3 && Held, "Lunch Break: only " + std::to_string(Sat) + " sit and eat after four seconds, so this test checks nothing");
+		if (!Held) return;
+		// The wave ends, and the lunch with it.
+		H.S->Small.WaveOver(*H.R);
+		Expect(!H.Runs(), "Lunch Break: it doesn't end with its wave");
+		int32 Still = 0;
+		for (const FSurfer& S : C.Surfers) if (!S.bDead && S.Id != Held && S.StopUntil > Now + 0.5) ++Still;
+		Expect(!Still, "Lunch Break: " + std::to_string(Still) + " still sit after it was cut short");
+		const FSurfer* S = C.Find(Held);
+		Expect(S && S->StopUntil > Now + 19., "Lunch Break: cut short, it took a stop of 20 seconds off somebody (" + std::to_string(S ? S->StopUntil - Now : 0.) + " seconds are left)");
+	}
+
 	/** The safety inspection's queue goes back along the road from its sign. Close to the start of the road it is shorter, and nobody stands inside somebody else. */
 	void Queue(const std::string& Maps)
 	{
@@ -324,7 +389,7 @@ int TestSurprises(const std::string& Repo, const std::string& Maps)
 		Bad += !Failed.empty();
 	}
 	struct FCase { const char* Name; void (*Run)(const std::string&); };
-	for (const FCase& C : { FCase{ "Runaway chest", &Chest }, FCase{ "Dustin the vacuum", &Dustin }, FCase{ "Tank hats", &Hats }, FCase{ "Nothing of a surprise for the next round", &NextRound }, FCase{ "The inspection's queue", &Queue } })
+	for (const FCase& C : { FCase{ "Runaway chest", &Chest }, FCase{ "Dustin the vacuum", &Dustin }, FCase{ "Tank hats", &Hats }, FCase{ "Nothing of a surprise for the next round", &NextRound }, FCase{ "The inspection's queue", &Queue }, FCase{ "The mirage lets go of who can't dive", &MirageLetsGo }, FCase{ "A lunch cut short keeps a longer stop", &LunchKeepsLongerStop } })
 	{
 		Failed.clear();
 		C.Run(Maps);
@@ -333,6 +398,6 @@ int TestSurprises(const std::string& Repo, const std::string& Maps)
 		Bad += !Failed.empty();
 	}
 	FSmallSurprises::bOn = true;
-	std::printf("\nSurprise tests: %d passed, %d failed\n", int32(ESmall::Num) + 5 - Bad, Bad);
+	std::printf("\nSurprise tests: %d passed, %d failed\n", int32(ESmall::Num) + 7 - Bad, Bad);
 	return Bad ? 1 : 0;
 }

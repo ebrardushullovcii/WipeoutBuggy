@@ -36,7 +36,7 @@ public:
 	static AWaterShow* Get(const UWorld* World);
 	/** For the saved round. */
 	static TSharedRef<FJsonObject> Picture(const ARoundGame& Game);
-	static void Load(const ARoundGame& Game, const TSharedPtr<FJsonObject>& From);
+	static void Load(ARoundGame& Game, const TSharedPtr<FJsonObject>& From);
 	/** Between Begin and End of the round's own props: what a show borrows from them. */
 	static void DrawWith(const ARoundGame* Game, FPropArt& Props);
 

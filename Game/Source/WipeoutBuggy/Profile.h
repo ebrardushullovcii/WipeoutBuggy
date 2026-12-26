@@ -149,6 +149,9 @@ public:
 	/** Started that way, and the switch is on. */
 	bool IsGentle() const;
 	bool ShortRoundDone() const { return bShortDone; }
+	bool LastShortTry() const;
+	/** First guaranteed unlock if the current defense ends without a win. */
+	FName EarlyGift() const;
 	/** After the round that just ended, the results offer the same map on Easy. Only a new start that keeps losing on Medium or Hard and has never won gets it, and only a few times. */
 	bool OffersEasy() const { return bTipNow; }
 	/** The results page has shown it. Only then it counts as one of the few, so a round that was left never uses one up. */
@@ -218,6 +221,7 @@ private:
 	void Adopt();
 	/** A new start that goes on playing with the switch off is a save like any other from then on. It keeps everything it has. */
 	void Settle();
+	friend class FRoundSave; // The endless checkpoint carries the unlock count from the win.
 	FPay FinishShort(const FRoundResult& R);
 	/** For a new start, in place of Compare: what this round brings, a few things at a time. Most below zero hands over everything the stars have earned. */
 	void HandOut(FPay& Pay, FName Map, int32 Most);

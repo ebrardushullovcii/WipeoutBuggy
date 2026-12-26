@@ -40,6 +40,7 @@ public:
 	AStormTide() { ArtFile = TEXT("storm.json"); PathFile = "storm_lanes"; }
 	static AStormTide* Here(const UWorld* World) { return Cast<AStormTide>(Get(World)); }
 	static inline FStormWishes Wish;
+	static int32 PointsFor(int32 SweptCount);
 
 	// ---- for the F1 menu
 	void TryWave();
@@ -73,7 +74,7 @@ private:
 	};
 	struct FPop { FVector From, To; double Ground = 0.; float Age = 0.f, Fly = 2.f, Turn = 0.f; int32 Which = 0; bool bLanded = false; FPropMemo Memo; };
 
-	int32 Points() const;
+	int32 Points() const { return PointsFor(Swept); }
 	void Moon(float Dt);
 	void Play(FName Clip, float Late = 0.f) { MoonClip = Clip; MoonTime = Late; }
 	void Sky(float Share);
@@ -113,6 +114,7 @@ private:
 	int32 ToThrow = 0, Thrown = 0;
 	FPropMemo MoonMemo, CardMemo;
 
+	FVector BarrySpot = FVector::ZeroVector;
 	int32 Stage = 0;
 	float BarryTime = 0.f, PopAt = -1.f;
 
