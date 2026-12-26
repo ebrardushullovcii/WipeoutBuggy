@@ -3,6 +3,7 @@
 #include "BuggyPawn.h"
 #include "CarModels.h"
 #include "Containers/Ticker.h"
+#include "CrowdClothes.h"
 #include "Engine/AssetManager.h"
 #include "Engine/StreamableManager.h"
 #include "Engine/World.h"
@@ -333,8 +334,10 @@ void FRoundArt::FetchCrowd(FName Map)
 	{
 		// Models end with how far away they are for, _0 to _3. The pictures come with them.
 		if (Name.Len() < 3 || Name.StartsWith(TEXT("T_")) || Name.StartsWith(TEXT("M_")) || Name.StartsWith(TEXT("MI_")) || Name[Name.Len() - 2] != '_' || !FChar::IsDigit(Name[Name.Len() - 1])) continue;
-		const FString Level = Name.Right(2);
-		if (!IsNeverHere(Name.LeftChop(2), Map, [&](const FString& N) { return Known.Contains(N + Level); })) List.Add(TEXT("Art/Crowd"), Name);
+		const FString Level = Name.Right(2), Who = Name.LeftChop(2);
+		// Who wears the coast's clothes doesn't need the map's own, and the other way round.
+		if (FCrowdClothes::IsLeftOut(Who)) continue;
+		if (!IsNeverHere(Who, Map, [&](const FString& N) { return Known.Contains(N + Level) && !FCrowdClothes::IsLeftOut(N); })) List.Add(TEXT("Art/Crowd"), Name);
 	}
 	if (List.Paths.IsEmpty()) return;
 	if (const FHandle H = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(List.Paths), FStreamableDelegate(), FStreamableManager::AsyncLoadHighPriority)) { H->WaitUntilComplete(); Crowd = H; }
