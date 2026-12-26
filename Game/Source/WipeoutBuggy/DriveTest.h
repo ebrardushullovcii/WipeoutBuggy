@@ -81,7 +81,7 @@ private:
 	/** "swap": {"car": "MonsterTruck", "at": 3} changes the car in the middle of a run, with the call the F1 menu uses. The run says what the slide and the speed did. */
 	TSharedPtr<FJsonObject> SwapNote;
 	FName SwapBack;
-	float SwapAt = -1.f, SwapSince = -1.f, SwapSpeed = 0.f, SwapSlowest = 0.f, SwapSlid = 0.f;
+	float SwapAt = -1.f, SwapSince = -1.f, SwapSpeed = 0.f, SwapSlip = 0.f, SwapSlowest = 0.f, SwapLeastSlip = 0.f, SwapSlid = 0.f;
 	int32 SwapFrames = 0;
 
 	UPROPERTY() TObjectPtr<ABuggyPawn> Car;

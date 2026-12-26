@@ -461,7 +461,7 @@ void ADriveTest::Tick(float Dt)
 		SwapNote->SetStringField(TEXT("from"), SwapBack.ToString()); SwapNote->SetStringField(TEXT("to"), To);
 		SwapNote->SetNumberField(TEXT("at"), R2(Clock));
 		SwapNote->SetNumberField(TEXT("speed_before"), R2(Speed)); SwapNote->SetNumberField(TEXT("slip_before"), R2(S.SlipAngle));
-		SwapSpeed = SwapSlowest = Speed; SwapSlid = 0.f; SwapSince = 0.f; SwapFrames = 0;
+		SwapSpeed = SwapSlowest = Speed; SwapSlip = SwapLeastSlip = FMath::Abs(S.SlipAngle); SwapSlid = 0.f; SwapSince = 0.f; SwapFrames = 0;
 		Car->DriveThis(FName(*To));
 	}
 	else if (SwapNote && SwapSince >= 0.f && SwapSince < 1.f)
@@ -471,18 +471,18 @@ void ADriveTest::Tick(float Dt)
 			SwapNote->SetStringField(TEXT("car_after"), Car->Model().Name.ToString());
 			SwapNote->SetNumberField(TEXT("speed_next"), R2(Speed)); SwapNote->SetNumberField(TEXT("slip_next"), R2(S.SlipAngle)); SwapNote->SetBoolField(TEXT("sliding_next"), S.bDrifting);
 		}
-		SwapSince += Dt; SwapSlowest = FMath::Min(SwapSlowest, Speed);
+		SwapSince += Dt; SwapSlowest = FMath::Min(SwapSlowest, Speed); SwapLeastSlip = FMath::Min(SwapLeastSlip, FMath::Abs(S.SlipAngle));
 		if (S.bDrifting) SwapSlid += Dt;
 		if (SwapSince >= 1.f)
 		{
-			SwapNote->SetNumberField(TEXT("slowest_in_1s"), R2(SwapSlowest)); SwapNote->SetNumberField(TEXT("slid_in_1s"), R2(SwapSlid)); SwapNote->SetNumberField(TEXT("speed_after_1s"), R2(Speed));
-			bool bNext = false; SwapNote->TryGetBoolField(TEXT("sliding_next"), bNext);
+			SwapNote->SetNumberField(TEXT("slowest_in_1s"), R2(SwapSlowest)); SwapNote->SetNumberField(TEXT("least_slip_in_1s"), R2(SwapLeastSlip)); SwapNote->SetNumberField(TEXT("slid_in_1s"), R2(SwapSlid)); SwapNote->SetNumberField(TEXT("speed_after_1s"), R2(Speed));
 			const bool bChanged = SwapNote->GetStringField(TEXT("car_after")) == SwapNote->GetStringField(TEXT("to"));
-			// Keeps sliding: on the very next picture and for most of the second after. Doesn't brake: never under three quarters of the speed it had.
-			const bool bGood = bChanged && bNext && SwapSlid >= 0.6f && SwapSlowest >= SwapSpeed * 0.75f;
+			// Keeps sliding: in the second after, the car never points less than half as far off its way as before. Doesn't brake: it never loses more than a tenth of its speed.
+			// A change that turns the car's speed into the way its nose points fails both: the slide is gone for a moment, and the sideways part of the speed with it.
+			const bool bGood = bChanged && SwapLeastSlip >= SwapSlip * 0.5f && SwapSlowest >= SwapSpeed * 0.9f;
 			SwapNote->SetBoolField(TEXT("ok"), bGood);
-			UE_LOG(LogTemp, Display, TEXT("DriveTest: car change in a slide %s: %s to %s after %.1f s, speed %.1f, then %.1f on the next picture, slowest %.1f in the second after, slid %.2f s of it"),
-				bGood ? TEXT("ok") : TEXT("FAILED"), *SwapNote->GetStringField(TEXT("from")), *SwapNote->GetStringField(TEXT("car_after")), SwapNote->GetNumberField(TEXT("at")), SwapSpeed, SwapNote->GetNumberField(TEXT("speed_next")), SwapSlowest, SwapSlid);
+			UE_LOG(LogTemp, Display, TEXT("DriveTest: car change in a slide %s: %s to %s after %.1f s. Speed %.1f m/s, slowest %.1f in the second after. Slide %.0f degrees, least %.0f in the second after, sliding for %.2f s of it"),
+				bGood ? TEXT("ok") : TEXT("FAILED"), *SwapNote->GetStringField(TEXT("from")), *SwapNote->GetStringField(TEXT("car_after")), SwapNote->GetNumberField(TEXT("at")), SwapSpeed, SwapSlowest, SwapSlip, SwapLeastSlip, SwapSlid);
 		}
 	}
 	Travelled += FVector::Dist2D(At, LastPos) / 100;
