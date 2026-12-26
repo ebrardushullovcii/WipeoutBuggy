@@ -63,7 +63,7 @@ class FTsunamiAct : public FSendBackAct
 	float TankWas = 0.f, TankLost = 0.f;
 	bool bWashedWave = false;
 	/** The foam where the Big One meets the ground, and whether it was shown lately. */
-	FInstancePool Rolls;
+	FInstancePool FootRolls;
 	bool bRolls = false;
 
 	static constexpr int32 MostSeen = 3;
@@ -92,7 +92,7 @@ class FTsunamiAct : public FSendBackAct
 public:
 	virtual TArray<FName> Pieces() const override { return { "FloWave", "BigWave", "BigWaveEnd_L", "BigWaveEnd_R", "BigFlo", "BigFoam" }; }
 	virtual FPartClips Part() const override { return { TEXT(""), TEXT("Flippers_Wave"), 1.f }; }
-	virtual void Prewarm() override { if (!Rolls.Mesh && Arms) Rolls.Mesh = FWaveFoot::MakeRoll(Arms); }
+	virtual void Prewarm() override { if (!FootRolls.Mesh && Arms) FootRolls.Mesh = FWaveFoot::MakeRoll(Arms); }
 	virtual void Clear() override
 	{
 		FSendBackAct::Clear();
@@ -660,14 +660,14 @@ private:
 	/** Rolls of foam along the line where the wave's water meets the ground, on the camera's side of it and only near the camera. */
 	void DrawRolls()
 	{
-		if (!Rolls.Mesh) return;
+		if (!FootRolls.Mesh) return;
 		const FWalkGrid& Ground = Crowd().Grid;
 		const bool bShow = Big.Stage != 0 && FWaveFoot::bOn && FWaveFoot::Foam > 0.f && Ground.IsLoaded() && Arms->Art().Has("BigWave");
 		if (!bShow && !bRolls) return;
-		Rolls.Begin();
+		FootRolls.Begin();
 		if (bShow) PutRolls(Ground);
-		Rolls.End();
-		bRolls = bShow || !Rolls.IsDormant();
+		FootRolls.End();
+		bRolls = bShow || !FootRolls.IsDormant();
 	}
 	void PutRolls(const FWalkGrid& Ground)
 	{
@@ -701,7 +701,7 @@ private:
 				// Not in the lens, and none that pops up far away.
 				const float Seen = FMath::SmoothStep(400.f, 900.f, Off) * (1.f - FMath::SmoothStep(RollsFar * 0.75f, RollsFar, Off));
 				const float Half = Unit * RollThick * (0.75f + 0.5f * Odd) * (1.f + 0.12f * FMath::Sin(Big.Age * 5.f + Odd * UE_TWO_PI)) * FWaveFoot::Foam * Seen, Fat = Half * 2.f / FWaveFoot::Thick;
-				if (Half > 4.f) Rolls.Add(FTransform(FQuat::FindBetweenNormals(FVector::ForwardVector, Along.GetSafeNormal()), Mid + Skyward(Half * 0.2f), FVector(Along.Size() * 1.25 / 100., Fat, Fat)));
+				if (Half > 4.f) FootRolls.Add(FTransform(FQuat::FindBetweenNormals(FVector::ForwardVector, Along.GetSafeNormal()), Mid + Skyward(Half * 0.2f), FVector(Along.Size() * 1.25 / 100., Fat, Fat)));
 			}
 			Last = Meets; bLast = bMeets;
 		};
