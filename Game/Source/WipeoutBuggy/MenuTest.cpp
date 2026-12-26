@@ -790,8 +790,9 @@ void AMenuTest::Fill()
 				if (Water && WaterUp >= 0.f && !(*WaterSteps & 1) && RideNow - *RideBegan >= WaterUp) { *WaterSteps |= 1; Water->Try(true); UE_LOG(LogTemp, Display, TEXT("MENU: the water comes, %.0f s into the ride"), RideNow - *RideBegan); }
 				if (Water && WaterDown >= 0.f && !(*WaterSteps & 2) && RideNow - *RideBegan >= WaterDown) { *WaterSteps |= 2; Water->Try(false); UE_LOG(LogTemp, Display, TEXT("MENU: the water goes, %.0f s into the ride"), RideNow - *RideBegan); }
 			}
-			// A chest or a new level stops the world until somebody picks a card. Nobody is there, so the first one is taken and the ride goes on.
-			if (Round->IsPicking()) { ALootField* Cards = Round->Loot(); if (Cards && (Cards->Asks().IsEmpty() || Cards->Answer(Cards->Asks()[0]))) Cards->Take(0); }
+			// A chest or a new level stops the world until somebody picks a card. Nobody is there, so after a look at the three the test presses Enter, as the film's own driving does.
+			// With a film that driving runs anyway and presses it itself.
+			if (!Tape.IsOn()) { Picking = Round->IsPicking() ? Picking + FApp::GetDeltaTime() : 0.; if (Picking > 2.2) { Picking = 0.; Press(EKeys::Enter); } }
 			ABuggyPawn* Car = Round->Car();
 			if (!Car) return;
 			Car->bAutoDrive = true; Car->AutoInput = FBuggyInput();
