@@ -239,7 +239,8 @@ namespace
 			PlanFull = int32(Num(P, TEXT("full"), PlanFull)); PlanWeapons = int32(Num(P, TEXT("weapons"), PlanWeapons)); PlanTowers = T.Style.Towers; PlanPerWave = T.Style.PerWave;
 			for (const auto& X : { std::make_pair(TEXT("place"), &Place), std::make_pair(TEXT("next"), &Next), std::make_pair(TEXT("order"), &Order), std::make_pair(TEXT("cards"), &Cards), std::make_pair(TEXT("hold_at"), &HoldAt), std::make_pair(TEXT("hold_near"), &HoldNear) }) if (P->HasField(X.first)) *X.second = Text(P, X.first);
 			if (P->HasField(TEXT("reroll"))) Reroll(Yes(P, TEXT("reroll")));
-			Lean = int32(Num(P, TEXT("lean"), Lean)); if (P->HasField(TEXT("second"))) Second = FName(*Text(P, TEXT("second")));
+			Lean = int32(Num(P, TEXT("lean"), Lean));
+			if (const FString SecondName = Text(P, TEXT("second")); !SecondName.IsEmpty() && FGameData::Get().Tower(FName(*SecondName))) Second = FName(*SecondName);
 			if (const FJson L = Part(P, TEXT("at_most"))) { AtMost.Reset(); for (const auto& X : L->Values) AtMost.Add(FName(*FString(X.Key)), int32(X.Value->AsNumber())); }
 			if (const FJson L = Part(P, TEXT("spots"))) { Spots.Reset(); for (const auto& X : L->Values) Spots.Add(FName(*FString(X.Key)), X.Value->AsString()); }
 			if (P->HasField(TEXT("wants"))) { Wants.Reset(); for (const auto& X : Parts(P, TEXT("wants"))) Wants.Add(FName(*X->AsString())); }
@@ -343,7 +344,7 @@ namespace
 					const bool bRandom = Order == TEXT("random"); if (All.Num() < Goal && (!bRandom || All.IsEmpty() || T.Dice.FRand() < 0.5f))
 					{
 						if (PlanSite == INDEX_NONE || Game->TowerAt(PlanSite)) { PlanType = Kind(); PlanSite = PlanType.IsNone() ? INDEX_NONE : Square(PlanType); if (PlanSite == INDEX_NONE && !PlanType.IsNone()) { NoRoom.Add(PlanType); continue; } }
-						if (PlanSite != INDEX_NONE) { if (FClam::Purse(*Game) < FGameData::Get().Tower(PlanType)->BuildXp) break; const bool bBuilt = Game->Build(PlanSite, PlanType) != nullptr; PlanSite = INDEX_NONE; if (!bBuilt) NoRoom.Add(PlanType); continue; }
+						if (PlanSite != INDEX_NONE) { const FTowerInfo* TowerInfo = FGameData::Get().Tower(PlanType); if (!TowerInfo) { PlanSite = INDEX_NONE; continue; } if (FClam::Purse(*Game) < TowerInfo->BuildXp) break; const bool bBuilt = Game->Build(PlanSite, PlanType) != nullptr; PlanSite = INDEX_NONE; if (!bBuilt) NoRoom.Add(PlanType); continue; }
 					}
 					int32 Started = 0; for (const ATowerActor* X : All) Started += Finished(*X) || FMath::Max(X->Tier[0], X->Tier[1]) > 3; float Top = 0;
 					for (ATowerActor* X : All)

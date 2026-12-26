@@ -1,0 +1,339 @@
+# Money and upgrades — fixed spending plans across all 8 maps at 120 FPS.
+# Compares 8 fixed in-round spending plans on every map (same seeds, car, driver,
+# difficulty, skill 0.85, garage 1) plus Coast garage-spending and extreme-plan controls.
+# One-command runner: python3 harness/money_upgrades_bench.py --fps 120 -n 4
+
+name: Money and upgrades
+map: Coast
+difficulty: Medium
+waves: all
+car: Buggy
+driver: NanaNitro
+garage: 1
+fps: 120
+rounds: 4
+seed: 1
+
+# ================================================================ Coast
+
+[Coast_Balanced]
+map: Coast
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 30, towers per wave 2, full towers 15, weapons 4
+
+[Coast_AllTowers]
+map: Coast
+player: planner, skill 0.85, careless 0, fight 0.02, keep away 14, chests 0, stars 1.3, towers 35, towers per wave 2.5, full towers 17, weapons 4
+
+[Coast_AllCar]
+map: Coast
+player: planner, skill 0.85, careless 0, fight 1, keep away 6, chests 1, stars 0.3, towers 0, towers per wave 0, full towers 0, weapons 4
+
+[Coast_FewHigh]
+map: Coast
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 8, towers per wave 0.6, full towers 8, weapons 4
+
+[Coast_WideLow]
+map: Coast
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 35, towers per wave 3.5, full towers 0, weapons 4
+
+[Coast_SaveLate]
+map: Coast
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 3, towers per wave 0.3, full towers 0, weapons 4
+in wave 12: player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 30, towers per wave 3, full towers 15, weapons 4
+
+[Coast_SaveBank]
+map: Coast
+bring: WaterCannon Freezer GiantFan LightningTower Bank
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 30, towers per wave 2, full towers 15, weapons 4, likes Bank 1.05
+
+[Coast_SpendBlind]
+map: Coast
+player: random, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 30, towers per wave 2, full towers 30, weapons 4
+
+# ================================================================ Redwater
+
+[Redwater_Balanced]
+map: Redwater
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 30, towers per wave 2, full towers 15, weapons 4
+
+[Redwater_AllTowers]
+map: Redwater
+player: planner, skill 0.85, careless 0, fight 0.02, keep away 14, chests 0, stars 1.3, towers 35, towers per wave 2.5, full towers 17, weapons 4
+
+[Redwater_AllCar]
+map: Redwater
+player: planner, skill 0.85, careless 0, fight 1, keep away 6, chests 1, stars 0.3, towers 0, towers per wave 0, full towers 0, weapons 4
+
+[Redwater_FewHigh]
+map: Redwater
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 8, towers per wave 0.6, full towers 8, weapons 4
+
+[Redwater_WideLow]
+map: Redwater
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 35, towers per wave 3.5, full towers 0, weapons 4
+
+[Redwater_SaveLate]
+map: Redwater
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 3, towers per wave 0.3, full towers 0, weapons 4
+in wave 12: player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 30, towers per wave 3, full towers 15, weapons 4
+
+[Redwater_SaveBank]
+map: Redwater
+bring: WaterCannon Freezer GiantFan LightningTower Bank
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 30, towers per wave 2, full towers 15, weapons 4, likes Bank 1.05
+
+[Redwater_SpendBlind]
+map: Redwater
+player: random, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 30, towers per wave 2, full towers 30, weapons 4
+
+# ================================================================ Dam
+
+[Dam_Balanced]
+map: Dam
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 30, towers per wave 2, full towers 15, weapons 4
+
+[Dam_AllTowers]
+map: Dam
+player: planner, skill 0.85, careless 0, fight 0.02, keep away 14, chests 0, stars 1.3, towers 35, towers per wave 2.5, full towers 17, weapons 4
+
+[Dam_AllCar]
+map: Dam
+player: planner, skill 0.85, careless 0, fight 1, keep away 6, chests 1, stars 0.3, towers 0, towers per wave 0, full towers 0, weapons 4
+
+[Dam_FewHigh]
+map: Dam
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 8, towers per wave 0.6, full towers 8, weapons 4
+
+[Dam_WideLow]
+map: Dam
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 35, towers per wave 3.5, full towers 0, weapons 4
+
+[Dam_SaveLate]
+map: Dam
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 3, towers per wave 0.3, full towers 0, weapons 4
+in wave 12: player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 30, towers per wave 3, full towers 15, weapons 4
+
+[Dam_SaveBank]
+map: Dam
+bring: WaterCannon Freezer GiantFan LightningTower Bank
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 30, towers per wave 2, full towers 15, weapons 4, likes Bank 1.05
+
+[Dam_SpendBlind]
+map: Dam
+player: random, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 30, towers per wave 2, full towers 30, weapons 4
+
+# ================================================================ Ship
+
+[Ship_Balanced]
+map: Ship
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 30, towers per wave 2, full towers 15, weapons 4
+
+[Ship_AllTowers]
+map: Ship
+player: planner, skill 0.85, careless 0, fight 0.02, keep away 14, chests 0, stars 1.3, towers 35, towers per wave 2.5, full towers 17, weapons 4
+
+[Ship_AllCar]
+map: Ship
+player: planner, skill 0.85, careless 0, fight 1, keep away 6, chests 1, stars 0.3, towers 0, towers per wave 0, full towers 0, weapons 4
+
+[Ship_FewHigh]
+map: Ship
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 8, towers per wave 0.6, full towers 8, weapons 4
+
+[Ship_WideLow]
+map: Ship
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 35, towers per wave 3.5, full towers 0, weapons 4
+
+[Ship_SaveLate]
+map: Ship
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 3, towers per wave 0.3, full towers 0, weapons 4
+in wave 12: player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 30, towers per wave 3, full towers 15, weapons 4
+
+[Ship_SaveBank]
+map: Ship
+bring: WaterCannon Freezer GiantFan LightningTower Bank
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 30, towers per wave 2, full towers 15, weapons 4, likes Bank 1.05
+
+[Ship_SpendBlind]
+map: Ship
+player: random, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 30, towers per wave 2, full towers 30, weapons 4
+
+# ================================================================ Corn
+
+[Corn_Balanced]
+map: Corn
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 30, towers per wave 2, full towers 15, weapons 4
+
+[Corn_AllTowers]
+map: Corn
+player: planner, skill 0.85, careless 0, fight 0.02, keep away 14, chests 0, stars 1.3, towers 35, towers per wave 2.5, full towers 17, weapons 4
+
+[Corn_AllCar]
+map: Corn
+player: planner, skill 0.85, careless 0, fight 1, keep away 6, chests 1, stars 0.3, towers 0, towers per wave 0, full towers 0, weapons 4
+
+[Corn_FewHigh]
+map: Corn
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 8, towers per wave 0.6, full towers 8, weapons 4
+
+[Corn_WideLow]
+map: Corn
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 35, towers per wave 3.5, full towers 0, weapons 4
+
+[Corn_SaveLate]
+map: Corn
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 3, towers per wave 0.3, full towers 0, weapons 4
+in wave 12: player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 30, towers per wave 3, full towers 15, weapons 4
+
+[Corn_SaveBank]
+map: Corn
+bring: WaterCannon Freezer GiantFan LightningTower Bank
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 30, towers per wave 2, full towers 15, weapons 4, likes Bank 1.05
+
+[Corn_SpendBlind]
+map: Corn
+player: random, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 30, towers per wave 2, full towers 30, weapons 4
+
+# ================================================================ Airport
+
+[Airport_Balanced]
+map: Airport
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 30, towers per wave 2, full towers 15, weapons 4
+
+[Airport_AllTowers]
+map: Airport
+player: planner, skill 0.85, careless 0, fight 0.02, keep away 14, chests 0, stars 1.3, towers 35, towers per wave 2.5, full towers 17, weapons 4
+
+[Airport_AllCar]
+map: Airport
+player: planner, skill 0.85, careless 0, fight 1, keep away 6, chests 1, stars 0.3, towers 0, towers per wave 0, full towers 0, weapons 4
+
+[Airport_FewHigh]
+map: Airport
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 8, towers per wave 0.6, full towers 8, weapons 4
+
+[Airport_WideLow]
+map: Airport
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 35, towers per wave 3.5, full towers 0, weapons 4
+
+[Airport_SaveLate]
+map: Airport
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 3, towers per wave 0.3, full towers 0, weapons 4
+in wave 12: player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 30, towers per wave 3, full towers 15, weapons 4
+
+[Airport_SaveBank]
+map: Airport
+bring: WaterCannon Freezer GiantFan LightningTower Bank
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 30, towers per wave 2, full towers 15, weapons 4, likes Bank 1.05
+
+[Airport_SpendBlind]
+map: Airport
+player: random, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 30, towers per wave 2, full towers 30, weapons 4
+
+# ================================================================ Ski
+
+[Ski_Balanced]
+map: Ski
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 30, towers per wave 2, full towers 15, weapons 4
+
+[Ski_AllTowers]
+map: Ski
+player: planner, skill 0.85, careless 0, fight 0.02, keep away 14, chests 0, stars 1.3, towers 35, towers per wave 2.5, full towers 17, weapons 4
+
+[Ski_AllCar]
+map: Ski
+player: planner, skill 0.85, careless 0, fight 1, keep away 6, chests 1, stars 0.3, towers 0, towers per wave 0, full towers 0, weapons 4
+
+[Ski_FewHigh]
+map: Ski
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 8, towers per wave 0.6, full towers 8, weapons 4
+
+[Ski_WideLow]
+map: Ski
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 35, towers per wave 3.5, full towers 0, weapons 4
+
+[Ski_SaveLate]
+map: Ski
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 3, towers per wave 0.3, full towers 0, weapons 4
+in wave 12: player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 30, towers per wave 3, full towers 15, weapons 4
+
+[Ski_SaveBank]
+map: Ski
+bring: WaterCannon Freezer GiantFan LightningTower Bank
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 30, towers per wave 2, full towers 15, weapons 4, likes Bank 1.05
+
+[Ski_SpendBlind]
+map: Ski
+player: random, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 30, towers per wave 2, full towers 30, weapons 4
+
+# ================================================================ Moon
+
+[Moon_Balanced]
+map: Moon
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 30, towers per wave 2, full towers 15, weapons 4
+
+[Moon_AllTowers]
+map: Moon
+player: planner, skill 0.85, careless 0, fight 0.02, keep away 14, chests 0, stars 1.3, towers 35, towers per wave 2.5, full towers 17, weapons 4
+
+[Moon_AllCar]
+map: Moon
+player: planner, skill 0.85, careless 0, fight 1, keep away 6, chests 1, stars 0.3, towers 0, towers per wave 0, full towers 0, weapons 4
+
+[Moon_FewHigh]
+map: Moon
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 8, towers per wave 0.6, full towers 8, weapons 4
+
+[Moon_WideLow]
+map: Moon
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 35, towers per wave 3.5, full towers 0, weapons 4
+
+[Moon_SaveLate]
+map: Moon
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 3, towers per wave 0.3, full towers 0, weapons 4
+in wave 12: player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 30, towers per wave 3, full towers 15, weapons 4
+
+[Moon_SaveBank]
+map: Moon
+bring: WaterCannon Freezer GiantFan LightningTower Bank
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 30, towers per wave 2, full towers 15, weapons 4, likes Bank 1.05
+
+[Moon_SpendBlind]
+map: Moon
+player: random, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 30, towers per wave 2, full towers 30, weapons 4
+
+# ================================================================ Coast controls: Garage Points & extreme choices
+
+[Coast_Garage0_Balanced]
+map: Coast
+garage: 0
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 30, towers per wave 2, full towers 15, weapons 4
+
+[Coast_Garage2_Balanced]
+map: Coast
+garage: 2
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 30, towers per wave 2, full towers 15, weapons 4
+
+[Coast_Garage0_AllCar]
+map: Coast
+garage: 0
+player: planner, skill 0.85, careless 0, fight 1, keep away 6, chests 1, stars 0.3, towers 0, towers per wave 0, full towers 0, weapons 4
+
+[Coast_Garage2_AllCar]
+map: Coast
+garage: 2
+player: planner, skill 0.85, careless 0, fight 1, keep away 6, chests 1, stars 0.3, towers 0, towers per wave 0, full towers 0, weapons 4
+
+[Coast_UltraTall4]
+map: Coast
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 4, towers per wave 0.4, full towers 4, weapons 4
+
+[Coast_SaveTooLate18]
+map: Coast
+player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 3, towers per wave 0.3, full towers 0, weapons 4
+in wave 18: player: planner, skill 0.85, careless 0, fight 0.7, keep away 7, chests 0.65, stars 0.8, towers 30, towers per wave 3, full towers 15, weapons 4
+
+[Coast_PureTowers_NoLoot]
+map: Coast
+loot: off
+player: planner, skill 0.85, careless 0, fight 0.02, keep away 14, chests 0, stars 1.3, towers 35, towers per wave 2.5, full towers 17, weapons 4
