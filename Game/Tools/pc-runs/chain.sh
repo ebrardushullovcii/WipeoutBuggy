@@ -9,8 +9,8 @@
 # or as its first line. From the moment that file was written the slot counts: a script only starts when its minutes still fit, and one that is still
 # running when the slot ends is stopped, together with every game from that build. A script marked ":spare" only runs if there's time left.
 # 4-long-pictures.sh leaves its finale out when only the races fit.
-# A script marked ":quiet" (script:minutes:quiet) measures something that only counts on a PC nobody uses. It runs when keyboard and mouse were
-# untouched for WB_QUIET_SECONDS (600), the others run meanwhile, and it leaves the line at once if somebody came back before its turn.
+# A script marked ":quiet" (script:minutes:quiet) measures something that only counts on a PC nobody uses. It runs when the cursor showed
+# a still cursor for WB_QUIET_SECONDS (20), the others run meanwhile, and it leaves the line at once if somebody came back before its turn.
 # The done file is always written at the end, also when something failed or nothing fitted: one line for each script.
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 [ -f "$HERE/notes/local.sh" ] && . "$HERE/notes/local.sh"
@@ -77,25 +77,26 @@ run_job() {
   case $last in PASSED:*|FAILED:*|STOPPED*) ;; *) last="FAILED: ended without a result. Its last line: $last";; esac
   lines+=("$name: $last"); note "${lines[-1]}"; return 0
 }
-idle_now() { local n; n=$(powershell -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$HERE/idle.ps1")" 2>/dev/null | tr -d '\r' | tail -1); case $n in ''|*[!0-9]*) echo 999999;; *) echo "$n";; esac; }
+# 0 when the cursor stood still for QUIET seconds: nobody is at the PC.
+still() { local a b; a=$(powershell -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$HERE/cursor.ps1")" 2>/dev/null | tr -d '\r' | tail -1); sleep "$QUIET"; b=$(powershell -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$HERE/cursor.ps1")" 2>/dev/null | tr -d '\r' | tail -1); [ "$a" = "$b" ]; }
 
-# Jobs marked ":quiet" measure, and only count on a PC nobody uses: they run when keyboard and mouse were untouched for QUIET seconds.
+# Jobs marked ":quiet" measure, and only count on a PC nobody uses: they run when the cursor stood still for QUIET seconds.
 # The others run meanwhile. Waiting for quiet happens here, not in the PC's line. After the others are through it waits WB_QUIET_WAIT_MIN minutes more.
-QUIET=${WB_QUIET_SECONDS:-600}; plain=(); calm=(); waited=
+QUIET=${WB_QUIET_SECONDS:-20}; plain=(); calm=(); waited=
 for job in "$@"; do case $job in *:quiet) calm+=("${job%:quiet}");; *) plain+=("$job");; esac; done
 while [ ${#plain[@]} -gt 0 ] || [ ${#calm[@]} -gt 0 ]; do
   [ "$(date +%s)" -ge "$stop" ] && break
-  if [ ${#calm[@]} -gt 0 ] && [ "$(idle_now)" -ge "$QUIET" ]; then
+  if [ ${#calm[@]} -gt 0 ] && still; then
     IFS=: read -r script minutes <<< "${calm[0]}"
     if run_job "$script" "$minutes" quiet; then calm=("${calm[@]:1}"); fi
   elif [ ${#plain[@]} -gt 0 ]; then
     IFS=: read -r script minutes <<< "${plain[0]}"; plain=("${plain[@]:1}")
     run_job "$script" "$minutes" ""
   else
-    [ -z "$waited" ] && { waited=$(date +%s); note "waiting for a quiet PC for: ${calm[*]}. Keyboard or mouse were touched $(idle_now) s ago"; }
+    [ -z "$waited" ] && { waited=$(date +%s); note "waiting for a quiet PC for: ${calm[*]}. The cursor is moving"; }
     [ $(( $(date +%s) - waited )) -ge $(( ${WB_QUIET_WAIT_MIN:-60} * 60 )) ] && break
     sleep 30
   fi
 done
-for job in "${calm[@]}" "${plain[@]}"; do [ -n "$job" ] && { lines+=("$(basename "${job%%.sh*}"): NOT RUN, $([ "$(date +%s)" -ge "$stop" ] && echo "the slot was over" || echo "the PC never was untouched for $((QUIET / 60)) minutes")"); note "${lines[-1]}"; }; done
+for job in "${calm[@]}" "${plain[@]}"; do [ -n "$job" ] && { lines+=("$(basename "${job%%.sh*}"): NOT RUN, $([ "$(date +%s)" -ge "$stop" ] && echo "the slot was over" || echo "the cursor never stood still, so somebody was at the PC")"); note "${lines[-1]}"; }; done
 stop_games
