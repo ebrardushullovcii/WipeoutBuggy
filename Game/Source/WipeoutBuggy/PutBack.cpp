@@ -58,6 +58,7 @@ namespace PutBackLines
 	// On the page about driving, after its own lines.
 	static FTunePageMaker Page(TEXT("Driving"), 16, [](FTunePage& P, UTunePanel&)
 	{
+		P.Switch(TEXT("Changing car on the ground keeps the wheels down"), "SwapAtRest", [] { return PutBack::bSwapAtRest; }, [](bool b) { PutBack::bSwapAtRest = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("Put back under a bridge only with this much room above the roof"), TEXT("cm"), "PutBackRoom", 10, 0, 200, 0, [] { return double(PutBack::Room); }, [](double V) { PutBack::Room = float(V); }).Starts(30).EveryCar();
 		P.Number(TEXT("Stuck at the same place again: put the car back this much farther away each time, 0 for never"), TEXT("m"), "PutBackFurther", 5, 0, 100, 0, [] { return double(PutBack::Further); }, [](double V) { PutBack::Further = float(V); }).Starts(25).EveryCar();
 		P.Number(TEXT("How near to the last time counts as stuck at the same place"), TEXT("m"), "PutBackSamePlace", 1, 2, 40, 0, [] { return double(PutBack::SamePlace); }, [](double V) { PutBack::SamePlace = float(V); }).Starts(10).EveryCar();

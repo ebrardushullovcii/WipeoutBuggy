@@ -1074,7 +1074,11 @@ FString SRoundScreens::Many(FName Enemy)
 {
 	const FDataRow* R = FGameData::Get().Table("enemies").Find(Enemy);
 	if (!R) return TEXT("Somebody");
-	return R->Text("DisplayName") + (R->Text("Kind") == TEXT("Boss") || R->Text("DisplayName").EndsWith(TEXT("s")) ? TEXT("") : TEXT("s"));
+	const FString& Name = R->Text("DisplayName");
+	if (R->Text("Kind") == TEXT("Boss")) return Name;
+	// Pluralize the surfer, not the armor or the pool noodles. "Surfer leader" still takes the s at the end.
+	if (Name.StartsWith(TEXT("Surfer in ")) || Name.StartsWith(TEXT("Surfer with "))) return TEXT("Surfers") + Name.Mid(6);
+	return Name.EndsWith(TEXT("s")) ? Name : Name + TEXT("s");
 }
 
 FString SRoundScreens::StoryIcon(const FWaveStory& S) const

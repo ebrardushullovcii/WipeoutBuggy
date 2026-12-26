@@ -11,6 +11,15 @@ struct FCollisionQueryParams;
  */
 namespace PutBack
 {
+	/** A grounded F1 swap keeps wheel contact. A fresh spawn or rescue still starts a little higher. */
+	inline bool bSwapAtRest = true;
+	inline float PlacementHeight(float Height, bool bLive) { return bLive && bSwapAtRest ? Height : Height + 14.f; }
+	/** Measure suspension travel above the road, even when the car is climbing a hill. */
+	inline float AboveRest(const FVector& At, const FVector& FloorAt, const FVector& Normal, float Height)
+	{
+		return float((At - FloorAt) | Normal) - Height;
+	}
+
 	/** Room in cm between a car's roof and the floor above it, before the car counts as fitting under it. A line on the F1 page about driving. */
 	inline float Room = 30.f;
 

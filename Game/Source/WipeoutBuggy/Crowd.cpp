@@ -1,4 +1,5 @@
 #include "Crowd.h"
+#include "Arsenal.h"
 #include "CrowdClothes.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "BossMoves.h"
@@ -1944,6 +1945,21 @@ void ACrowd::EnsureStandInPools()
 	}
 }
 
+void ACrowd::RestWipeout(const FSurfer& S, FTransform& BodyPose, FTransform& Was) const
+{
+	if (!S.Kind || S.Clip < ESurferClip::WipeoutA || S.Clip > ESurferClip::WipeoutC || !Round->Arms()) return;
+	if (!S.Info->bBoss && !Special.HasJob(S.Id)) return;
+	// Both halves of the Twins share a shirt. A separate ground normal per twin tears it in two.
+	// Their common pivot is half a shirt away from the leading twin, so its floor can be higher or lower.
+	const FVector Pivot = Special.SeenAt(S);
+	const bool bPair = S.Info->Name == "Twins";
+	if ((!bPair && S.Vel.Z != 0.) || FMath::Abs(BodyPose.GetLocation().Z - S.Pos.Z) > 1.) return;
+	const FVector Before = BodyPose.GetLocation();
+	if (!Round->Arms()->RestOnSlope(BodyPose, Pivot, bPair ? 50.f * S.Size : 5.f)) return;
+	Was.AddToTranslation(BodyPose.GetLocation() - Before);
+	Was.SetRotation(BodyPose.GetRotation());
+}
+
 void ACrowd::Draw(float Dt)
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ACrowd_Draw);
@@ -2056,6 +2072,7 @@ void ACrowd::Draw(float Dt)
 			Special.Pose(S, A, B, Blend);
 			Fresh.Pose(S, A, B, Blend);
 		}
+		if (S.bDead) RestWipeout(S, Tf, Was);
 		const float Left = S.bDead ? FMath::Clamp((float)(S.GoneAt - Now) * 5.f, 0.f, 1.f) : 1.f;
 		float Fade = Left;
 		if (Fade < 1.f && FClearFight::Shrinks()) FClearFight::Shrink(Fade, Tf, &Was);

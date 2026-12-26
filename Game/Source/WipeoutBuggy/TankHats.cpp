@@ -269,7 +269,13 @@ FTransform FTankHats::Rest(ARoundGame& Game, EPlace At) const
 	FTransform Out = HatBox::Floor;
 	const FTransform Tank = Game.Tank()->GetActorTransform();
 	const FVector There = Tank.TransformPosition(Out.GetLocation());
-	const double Ground = FMath::Max((double)Game.Arms()->Floor(FVector2f(There.X, There.Y), There.Z + 100.f), ADriveMap::WaterAt(Game.GetWorld()));
+	FQuat Tilt;
+	const double Bed = Game.Arms()->FloorAndSlope(FVector2f(There.X, There.Y), There.Z + 100.f, Tilt);
+	const double Water = ADriveMap::WaterAt(Game.GetWorld());
+	const double Ground = FMath::Max(Bed, Water);
+	// Keep the hat's own tilt and the flat water surface. Its resting transform is local to the tank.
+	if (AArsenal::bRestOnSlopes && Bed > Water && Tilt.GetUpVector().Z >= .8)
+		Out.SetRotation(Tank.GetRotation().Inverse() * Tilt * Tank.GetRotation() * Out.GetRotation());
 	Out.AddToTranslation(FVector(0, 0, Ground - Tank.GetLocation().Z));
 	return Out;
 }

@@ -257,6 +257,7 @@ void FSpecialEnemies::DropBoard(const FSurfer& S, FJob& J, bool bFlies)
 	if (!Props.Has(Board)) { Round->Fx()->Burst(S.Pos + Ahead * 60. + FVector(0, 0, 120), 12, 0.8f, FLinearColor(.42f, .24f, .08f), FLinearColor(.05f, .36f, .06f), 0.1f); return; }
 	FShow X;
 	X.Piece = Board;
+	X.RestHeight = 6.3f * S.Size;
 	X.Since = Crowd->Clock();
 	X.Seconds = Num("BoardStays");
 	// Where the movement leaves it: on its face, 58 cm in front of him.

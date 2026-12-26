@@ -573,7 +573,8 @@ void ABuggyPawn::PlaceAt(const FVector& Where, const FVector& Heading, float Spe
 	PutBack::Floor(*GetWorld(), Where, 20000.f, Shape->HullHeight + Shape->Roof.Z + Shape->RoofSize.X, Q, Ground, Up); // the road, not a shortcut that crosses over it
 	const FQuat Turn = FRotationMatrix::MakeFromZX(Up, Flat).ToQuat();
 	const FVector Vel = Turn.GetForwardVector() * Speed * 100.f;
-	SetActorLocationAndRotation(Ground + Up * (Shape->HullHeight + 14.f), Turn, false, nullptr, ETeleportType::ResetPhysics);
+	// The bumper car's wheels only reach 13 cm below rest. The usual 14 cm drop would break a live drift.
+	SetActorLocationAndRotation(Ground + Up * PutBack::PlacementHeight(Shape->HullHeight, bKeepSteering), Turn, false, nullptr, ETeleportType::ResetPhysics);
 	Hull->SetPhysicsLinearVelocity(Vel);
 	Hull->SetPhysicsAngularVelocityInRadians(FVector::ZeroVector);
 	{
