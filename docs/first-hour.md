@@ -57,7 +57,7 @@ Later bursts get spread the same way. The win that brings four stars' worth toda
 - It's the list `First` in `data/waves.csv` and `data/wave_scaling.csv`: 40, 56, 76, 98 and 114 surfers, a second road from wave 3, six kite surfers in wave 4, and the map's halfway boss in wave 5 with less health than usual. On Easy about half of them come, like in every round.
 - A new start's first round on the coast is this one, whatever difficulty is picked. The map's card says 5 waves.
 - **It pays like a round:** 8 points a wave, 40 for the boss and 100 for the win, so 180 on Easy and 270 on Medium.
-- **It's no win on the map.** No star, no record, no race, and no endless afterwards. The two cards after a win lead to the whole coast and to the garage. Where the stars would be, the page says "Win the whole map for your first star.", and there's no second button to the garage. The map says "Warm-up: Decoy, win or lose". The result names new towers even on a loss.
+- **It's no win on the map.** No star, no record, no race, and no endless afterwards. The two cards after a win lead to the whole coast and to the garage. Where the stars would be, the page says "Win the whole map for your first star.", and there's no second button to the garage. The map says "Win or lose, you get the tower Decoy". The result names new towers even on a loss.
 - **It comes until it's won, at most twice** (`FirstRoundTries`). After that the real rounds begin.
 - Once wave one starts, Start over and Leave round say which gift you keep. On the last try they warn that the full round comes next. Save and leave lets you continue without spending a try. To see both warnings quickly, use the First hour page in F1 to set the short round to one try on a fresh save, then pause during wave one.
 
@@ -82,7 +82,7 @@ Later bursts get spread the same way. The win that brings four stars' worth toda
 - Extra waves after a win share the round's two with that win, even after closing the game and continuing later.
 - The stars and the F1 actions "Stars" and "Win Sunbreak Cay" hand over everything at once, so trying things out doesn't wait.
 - **Drivers aren't touched.** They come from what a player does, and have their own screen.
-- On the map's card, "2 more for the ramp tower" becomes "Next round: the ramp tower" when it's earned and waiting. The locked tiles still say how many stars a tower takes.
+- On the map's card, "2 more for the Ramp tower" becomes "Next round: the Ramp tower" when it's earned and waiting. The locked tiles still say how many stars a tower takes.
 
 ### The tip that Easy is one click away
 

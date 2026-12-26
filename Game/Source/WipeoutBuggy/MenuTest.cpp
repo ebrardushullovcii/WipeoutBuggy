@@ -102,6 +102,7 @@ void AMenuTest::Fill()
 	if (Name == TEXT("cartricks")) { FillTricks(); return; }
 	if (Name == TEXT("f3twice")) { FillFriends(); return; }
 	if (Name == TEXT("presses")) { FillPresses(); return; }
+	if (Name == TEXT("newcomer")) { FillNewcomer(); return; }
 	if (Name == TEXT("gate")) { FillGate(); return; }
 	if (Name == TEXT("finishtip")) { FillFinishTip(); return; }
 	if (Name == TEXT("mergeonce")) { FillMergeOnce(); return; }
@@ -2255,7 +2256,7 @@ void AMenuTest::Tick(float)
 	// A film has a clock of its own, so it plays at the right speed however long a frame took.
 	if (Tape.IsOn()) { if (Menu) Tape.Frame(GetWorld()); Film += FApp::GetDeltaTime(); Sign::FilmTime = Film; Drive(); }
 	// So do the pictures for somebody new, because a picture can take longer than a sign stays.
-	const bool bWalk = Name == TEXT("first") && !Tape.IsOn();
+	const bool bWalk = (Name == TEXT("first") || Name == TEXT("newcomer")) && !Tape.IsOn();
 	if (bWalk) { Film = Film > 0. ? Film + FApp::GetDeltaTime() : FSlateApplication::Get().GetCurrentTime(); Sign::FilmTime = Film; if (Menu) Drive(); }
 	// What a test does in every picture, like steering. After the film's own driving, which would undo it.
 	if (Always && Round) Always();
