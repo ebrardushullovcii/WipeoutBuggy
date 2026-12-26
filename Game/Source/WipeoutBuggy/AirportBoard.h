@@ -44,6 +44,8 @@ private:
 	double Flipped[Rows] = { -9., -9., -9., -9., -9. };
 	double NextLook = 0.;
 	int32 Side = 0;
+	/** How far the writing of several rows has to go down to be in their middle, in cm. */
+	float Sunk = 0.f;
 	bool bFlip = false, bShown = false;
 };
 

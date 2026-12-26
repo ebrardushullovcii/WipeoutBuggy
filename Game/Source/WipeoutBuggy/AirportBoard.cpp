@@ -91,17 +91,19 @@ void FAirportBoard::Write(int32 Column, const FString& Text)
 	UTextRenderComponent* C = Texts[Column].Get();
 	if (!C)
 	{
-		C = AirportBoard::Writing(On, 84.f, Column == 1 ? FColor(255, 244, 222) : FColor(255, 207, 40));
+		C = AirportBoard::Writing(On, 100.f, Column == 1 ? FColor(255, 244, 222) : FColor(255, 207, 40));
 		Texts[Column] = C;
 		if (Column < 3)
 		{
 			// The font's own lines are closer together than the board's rows. Two tries say how much each step of its setting brings.
 			const auto Tall = [C](float More) { C->SetVertSpacingAdjust(More); return float(C->GetTextLocalSize().Z); };
 			C->SetText(FText::FromString(TEXT("H<br>H<br>H<br>H<br>H")));
-			const float Five = Tall(0.f), Step = (Tall(10.f) - Five) / 40.f;
+			const float Five = Tall(0.f), Step = (Tall(10.f) - Five) / 50.f;
 			C->SetText(FText::FromString(TEXT("H")));
 			const float Line = (Five - Tall(0.f)) / 4.f;
 			C->SetVertSpacingAdjust(Step > .001f ? (Pitch * 100.f - Line) / Step : 0.f);
+			// The room below the last line counts too, so the whole block sits too high by half of it.
+			Sunk = (Pitch * 100.f - Line) * .5f;
 		}
 	}
 	if (Written[Column] == Text) return;
@@ -148,7 +150,7 @@ void FAirportBoard::Draw(ARoundGame& Round, const FVector& Eye, EFlight Flight, 
 			if (i == 0 && k == 2) { All[3] = Says; continue; }
 			All[k] += Says;
 		}
-		// An empty first line keeps the others where they are.
+		// A space in the first line keeps the others where they are.
 		if (i < Rows - 1) for (int32 k = 0; k < 3; ++k) All[k] += TEXT("<br>");
 	}
 	All[2] = TEXT(" ") + All[2];
@@ -162,7 +164,7 @@ void FAirportBoard::Draw(ARoundGame& Round, const FVector& Eye, EFlight Flight, 
 			const FColor Is = Flight == EFlight::Delayed ? FColor(255, 110, 92) : FColor(130, 245, 170);
 			if (C->TextRenderColor != Is) C->SetTextRenderColor(Is);
 		}
-		if (Side != Looks) C->SetWorldLocationAndRotation(At + Turn.RotateVector(FVector(146.f, -100.f * Middle[FMath::Min(k, 2)], (k == 3 ? Top : Top - Pitch * 2.f) * 100.f)), Turn);
+		if (Side != Looks) C->SetWorldLocationAndRotation(At + Turn.RotateVector(FVector(146.f, -100.f * Middle[FMath::Min(k, 2)], k == 3 ? Top * 100.f : (Top - Pitch * 2.f) * 100.f - Sunk)), Turn);
 	}
 	Side = Looks;
 }

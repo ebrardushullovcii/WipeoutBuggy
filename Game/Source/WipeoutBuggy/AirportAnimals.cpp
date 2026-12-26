@@ -16,18 +16,30 @@ namespace AirportAnimals
 void FAirportAnimals::Begin(FName Map)
 {
 	using namespace AirportAnimals;
-	Flocks.Reset(); Moles.Reset(); Clock = 0.;
-	Dice.Initialize(9);
+	Flocks.Reset(); Moles.Reset();
 	for (const FMapZone* Z : FMapTables::Zones(Map, "Pigeons"))
 	{
 		FFlock& F = Flocks.AddDefaulted_GetRef();
-		F.At = Z->At; F.Reach = Z->Width * .5f; F.Look = Dice.FRand() * LookSeconds;
+		F.At = Z->At; F.Reach = Z->Width * .5f;
 		F.Birds.SetNum(InFlock);
 	}
 	for (const FMapZone* Z : FMapTables::Zones(Map, "MoleHill"))
 	{
 		FMole& M = Moles.AddDefaulted_GetRef();
-		M.At = FVector(Z->At.X, Z->At.Y, 0); M.Yaw = Dice.FRandRange(-180.f, 180.f); M.Clip = Dice.FRandRange(0.f, 6.f); M.Look = Dice.FRand() * LookSeconds;
+		M.At = FVector(Z->At.X, Z->At.Y, 0);
+	}
+}
+
+void FAirportAnimals::Reset()
+{
+	Clock = 0.; bStartle = false;
+	Dice.Initialize(9);
+	for (FFlock& F : Flocks) { F.bThere = false; F.Look = Dice.FRand() * AirportAnimals::LookSeconds; }
+	for (FMole& M : Moles)
+	{
+		const FVector At = M.At;
+		M = FMole(); M.At = At;
+		M.Yaw = Dice.FRandRange(-180.f, 180.f); M.Clip = Dice.FRandRange(0.f, 6.f); M.Look = Dice.FRand() * AirportAnimals::LookSeconds;
 	}
 }
 
@@ -38,7 +50,7 @@ FVector FAirportAnimals::Spot(const FFlock& F, const FGround& Ground)
 	return FVector(P.X, P.Y, Ground.High(P));
 }
 
-bool FAirportAnimals::Step(float Dt, const FVector& Eye, const FVector& Car, const FGround& Ground, FVector& UpAt)
+bool FAirportAnimals::Step(float Dt, const FVector& Eye, const FVector& Car, const FGround& Ground, FVector& UpAt, bool bBirds, bool bMoles)
 {
 	using namespace AirportAnimals;
 	Clock += Dt;
@@ -54,7 +66,7 @@ bool FAirportAnimals::Step(float Dt, const FVector& Eye, const FVector& Car, con
 	};
 	for (FFlock& F : Flocks)
 	{
-		if (FVector::DistSquared2D(Eye, FVector(F.At.X, F.At.Y, 0)) > Far) continue;
+		if (!bBirds || FVector::DistSquared2D(Eye, FVector(F.At.X, F.At.Y, 0)) > Far) { F.bThere = false; F.Look = 0.; continue; }
 		if (Clock >= F.Look)
 		{
 			const bool bWas = F.bThere;
@@ -78,7 +90,7 @@ bool FAirportAnimals::Step(float Dt, const FVector& Eye, const FVector& Car, con
 			if (B.Mood == FPigeon::EMood::Flies)
 			{
 				// Away from the car in a wide round, and down again somewhere in their corner.
-				const float T = 1.f - FMath::Max(B.Left, 0.f) / B.Whole, High = FMath::Sin(T * PI);
+				const float T = 1.f - FMath::Max(B.Left, 0.f) / B.Whole, High = FMath::Max(0.f, FMath::Sin(T * PI));
 				const FVector Was = B.At, Side = FVector(B.From.X - Car.X, B.From.Y - Car.Y, 0).GetSafeNormal();
 				const float Round = (T * 2.f + B.Size) * PI;
 				B.At = FMath::Lerp(B.From, B.To, FMath::SmoothStep(0.f, 1.f, T)) + (Side * 700. + FVector(FMath::Cos(Round), FMath::Sin(Round), 0) * 800.) * High + FVector(0, 0, Up * FMath::Pow(High, .7f) * B.Size / PigeonSize);
@@ -101,7 +113,7 @@ bool FAirportAnimals::Step(float Dt, const FVector& Eye, const FVector& Car, con
 	}
 	for (FMole& M : Moles)
 	{
-		if (FVector::DistSquared2D(Eye, M.At) > Far) continue;
+		if (!bMoles || FVector::DistSquared2D(Eye, M.At) > Far) { M.bThere = false; M.Look = 0.; continue; }
 		if (Clock >= M.Look)
 		{
 			const FVector2f P(float(M.At.X), float(M.At.Y));
@@ -133,7 +145,7 @@ void FAirportAnimals::Draw(FPropArt& Art)
 	using namespace AirportAnimals;
 	if (!bOn) return;
 	static const FName Pigeon("Pigeon"), Mole("Mole"), Hill("Mole_Hill"), Walk("Pigeon_Walk"), Doze("Pigeon_Idle"), Fly("Pigeon_Fly"), Sip("Mole_Idle"), Duck("Mole_Down"), Rise("Mole_Up");
-	// Whoever is too far away wasn't moved this time either, but may still be known from before. Put leaves out what isn't in the picture.
+	// A missing model cannot earn a startle or leave a floating mole above a missing hill.
 	for (FFlock& F : Flocks) if (F.bThere) for (FPigeon& B : F.Birds)
 		Art.Put(Pigeon, FTransform(FPropArt::Facing(B.Yaw), B.At, FVector(B.Size)), B.Mood == FPigeon::EMood::Flies ? Fly : B.Mood == FPigeon::EMood::Walks ? Walk : Doze, B.Clip, &B.Memo);
 	for (FMole& M : Moles)
