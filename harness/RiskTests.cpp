@@ -1375,13 +1375,14 @@ namespace
 		if (BossPlain.first > 0.f && BossGrown.first > 0.f)
 			Expect(Near(BossGrown.first / BossPlain.first, H) && Near(BossGrown.second / FMath::Max(BossPlain.second, 0.0001f), D), "Early rise: wave 16's boss has health times " + std::to_string(BossGrown.first / BossPlain.first) + " and hits times " + std::to_string(BossGrown.second / FMath::Max(BossPlain.second, 0.0001f)) + " instead of " + std::to_string(H) + " and " + std::to_string(D));
 
-		// The same numbers from the difficulty's row instead of the F1 menu give the same waves to the last digit, and the row as it is gives the waves without a rise.
+		// The same numbers from the difficulty's row instead of the F1 menu give the same waves to the last digit, and a row with 1, 1, 0, 0 gives the waves without a rise.
 		Back();
 		{
 			FDifficultyInfo& Row = const_cast<FDifficultyInfo&>(Round->DifficultyInfo());
 			const FDifficultyInfo Was = Row;
 			const auto Now = [&] { Round->NumbersChanged(); FNumbers Out; for (const FWaveInfo& W : Round->AllWaves()) { Out.Health.push_back(W.HealthMultiplier); Out.Damage.push_back(W.DamageMultiplier); } return Out; };
 			Row.LateHealth = 1.f;
+			Row.GrowHealth = Row.GrowDamage = 1.f; Row.GrowFromWave = Row.GrowFullWave = 0;
 			const FNumbers RowOff = Now();
 			FGameData::bOldNumbers = true;
 			const FNumbers OldOff = Now();
