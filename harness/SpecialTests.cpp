@@ -7,6 +7,7 @@
 #include "CarModels.h"
 #include "FlopCrater.h"
 #include "SoundBoard.h"
+#include "MapMusic.h"
 #include "Trucks.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
@@ -229,6 +230,31 @@ namespace
 
 #include "GameplaySounds.inl"
 
+namespace
+{
+	void NewSongs()
+	{
+		using M = FMapMusic;
+		const auto Plays = [](const char* Map, int32 Wave, bool bLast = false) { return ToUtf8(*M::Layer(M::PieceFor(FName(Map), Wave, bLast), 0).ToString()); };
+		const auto Is = [](const std::string& Got, const std::string& Want, const char* When) { Expect(Got == Want, std::string(When) + ": " + Got + " and not " + Want); };
+		Is(Plays("Ship", 1), "music_ship_new_1_groove", "the ship starts with its new song");
+		Is(Plays("Ship", 2), "music_ship_b_1_groove", "its second piece has no new song yet");
+		Is(Plays("Ship", 10, true), "music_ship_new_1_groove", "the last wave plays the first piece");
+		Is(Plays("Corn", 1), "music_corn_1_groove", "other maps keep theirs");
+		Expect(M::IsFor("music_ship_new_5_boss", "Ship") && !M::IsFor("music_ship_5_boss", "Ship") && !M::IsFor("music_ship_new_5_boss", "Corn"), "only the pieces that play are loaded");
+		M::bEarlier[3] = true;
+		Is(Plays("Ship", 1), "music_ship_1_groove", "F1 brings the earlier piece back");
+		Expect(M::IsFor("music_ship_5_boss", "Ship") && !M::IsFor("music_ship_new_5_boss", "Ship"), "and loads that one");
+		M::bEarlier[3] = false;
+		M::bBorrow[0] = true;
+		Is(Plays("Ship", 1), "music_battle_b_1_groove", "borrowed music stays the coast's");
+		M::bBorrow[0] = false;
+		const int32 New = M::PieceFor("Ship", 1, false), Old = M::Instead("Ship", New), Older = M::Instead("Ship", Old);
+		Is(ToUtf8(*M::Layer(Old, 0).ToString()), "music_ship_1_groove", "without the new files the earlier piece plays");
+		Is(ToUtf8(*M::Layer(Older, 0).ToString()), "music_battle_b_1_groove", "without those the borrowed one");
+	}
+}
+
 int TestSpecials(const std::string& Repo, const std::string& Maps)
 {
 	FCommandLine::Set(FString(("-DataDir=" + Repo + "/data").c_str()));
@@ -236,7 +262,7 @@ int TestSpecials(const std::string& Repo, const std::string& Maps)
 	FGameData::Reload();
 	const bool bHaveMap = !Maps.empty() && FStage::LoadMap(Maps, TEXT("Coast"));
 	struct FCase { const char* Name; std::function<void()> Run; };
-	const std::vector<FCase> Cases = { { "enemy_plurals", Plurals }, { "ground_contact", [&] { GroundContact(bHaveMap); } }, { "gameplay_sounds", [&] { GameplaySounds(bHaveMap); } }, { "lullaby_singer_and_the_car", [&] { Singer(bHaveMap); } }, { "excess_baggage_bites_and_hangs", [&] { Baggage(Maps); } } };
+	const std::vector<FCase> Cases = { { "enemy_plurals", Plurals }, { "new_songs", NewSongs }, { "ground_contact", [&] { GroundContact(bHaveMap); } }, { "gameplay_sounds", [&] { GameplaySounds(bHaveMap); } }, { "lullaby_singer_and_the_car", [&] { Singer(bHaveMap); } }, { "excess_baggage_bites_and_hangs", [&] { Baggage(Maps); } } };
 	int32 Bad = 0;
 	for (const FCase& C : Cases)
 	{

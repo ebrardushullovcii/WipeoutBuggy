@@ -1285,6 +1285,11 @@ music_ship_b_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"The cruise ship's
 music_ship_b_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"The cruise ship's second piece, layer 3: a trumpet behind a plunger, open in the chorus.",Like music_battle_3_tune,,0
 music_ship_b_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"The cruise ship's second piece, layer 4: a fast marimba, trumpets, timbales.",Like music_battle_4_wild,,0
 music_ship_b_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"The cruise ship's second piece, extra layer while a boss is there: ship's horns, low trumpets, giant drums and the ship's bell.",Like music_battle_5_boss,,0
+music_ship_new_1_groove,music,1,True,72.0,-25.7,1,0,0,True,Music,"The cruise ship's new song, layer 1: a calypso with bass and drums.",Made with Google's Flow Music. Plays instead of music_ship_1_groove. Leave the levels of all five as they are,,0
+music_ship_new_2_drive,music,1,True,72.0,-28.5,1,0,0,True,Music,"The cruise ship's new song, layer 2: more of the same drums. Layers 1 and 2 share them.",Like music_battle_2_drive,,0
+music_ship_new_3_tune,music,1,True,72.0,-24.3,1,0,0,True,Music,"The cruise ship's new song, layer 3: the tune.",Like music_battle_3_tune,,0
+music_ship_new_4_wild,music,1,True,72.0,-27.2,1,0,0,True,Music,"The cruise ship's new song, layer 4: for the wildest part.",Like music_battle_4_wild,,0
+music_ship_new_5_boss,music,1,True,72.0,-24.3,1,0,0,True,Music,"The cruise ship's new song, extra layer while a boss is there: funny low brass.",Like music_battle_5_boss,,0
 music_corn_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"The corn field, layer 1: a banjo, a jug, a washboard, and a cow who answers in the breaks.","Same rules as music_battle_1_groove, only on this map",,0
 music_corn_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"The corn field, layer 2: brushes like a late train, claps, a fiddle on the offbeat.",Like music_battle_2_drive,,0
 music_corn_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"The corn field, layer 3: the tune on a fiddle, with the banjo below and a harmonica in the chorus.",Like music_battle_3_tune,,0

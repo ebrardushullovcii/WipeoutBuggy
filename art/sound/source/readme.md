@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-{{count}}, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+{{count}}, made with code in `source`, without samples, libraries or existing melodies. **The exception is the new songs,** `music_…_new_…`: they come from Google's Flow Music, see [New songs](#new-songs).
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -145,6 +145,16 @@ Each has two pieces of its own: `music_ship_…` and `music_ship_b_…`, and the
 **In the breaks** (bars 26 and 28, about 38 seconds in) the band stops and the place answers: the horn, the cow, an announcement, the yodel, a satellite. They're part of layer 1, so they come even in a quiet wave.
 
 The WAVs of these ten pieces aren't in Git, because they'd make it 0.7 GB bigger for good. They're in five zips, `new-map-music-ship.zip` and so on, which travel outside the repo: unpack them into `art/sound/music`, and Git ignores them there. Or make them again, which gives the same sound: `ship.py`, `corn.py`, `airport.py`, `ski.py` and `moon.py`, started in `source`, about three minutes when all five run at once. They need Python with numpy, scipy and numba. `sha256sum -c new-maps.sha256` in `music` compares the files. Another processor or other versions of the packages may round differently: then the sums differ, and `check.py music` says whether the sound is right. Without them the import still works, and each map plays what it borrowed before. To hear the layers together, run `source/demo_places.py` with the names of the maps.
+
+## New songs
+
+Since 26 December 2026 the battle music comes from Google's Flow Music where it wins. A new song and the map's own piece are heard blind, without knowing which is which, and the better one goes into the game. The first winner is the ship's calypso, `music_ship_new_…`. It plays instead of `music_ship_…`, and `music_ship_b_…` still plays in every second wave.
+
+- **To get the files:** they aren't in Git, like the ones above. `ship-new-layers.zip` is in the draft release `workshop-files`. In `source`, run `python bring_song.py ship-new-layers.zip`. It checks them against `music/new-songs.sha256` and puts them into `music` under their new names. Without them the map plays its earlier piece.
+- **To go back:** F1 → Sound, "The ship's music".
+- **To add a song:** its files need the names, length, tempo and format of the piece they replace. Run `bring_song.py --add` with the zip, then follow the comment at `Songs` in `MapMusic.cpp`, and add the rows to `music_table.py` and `sounds.csv`.
+- **Leave the levels alone.** Layers 1 and 2 of the ship's song share the same drums, so they only sound right together as they are. All five come to -17.3 LUFS, with the highest peak at -0.9 dB.
+- **The notes:** 160 beats a minute, G major with an F natural instead of F sharp in the bass, in 12 of 48 bars, and a B flat in two. The tuba, the disco ball, the loud speakers and the ice cream truck never play an F sharp. The conga line, the flamingo ballet, the synchronised sharks, the leader's march and the can-can have a few short ones, so now and then one rubs for a moment. `music_build` has F sharps too, but it only plays between waves and while you build.
 
 ## Engines
 

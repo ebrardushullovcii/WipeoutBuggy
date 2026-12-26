@@ -225,7 +225,7 @@ If four or five of five name a sound right, keep it. Three means revise it, fewe
 - Fact: the form is about "content that ships with your game, and is consumed by players", and sound is one of its examples. Pre-generated means content made with the help of AI tools during development.
 - Fact: efficiency gains through AI tools are "not the focus of this section".
 - Our reading: our sounds come from scripts that AI agents wrote, and players hear them. Valve has no text on exactly this case. **The safe choice is to declare them as pre-generated.** Nothing is generated while the game runs.
-- Draft for the form: *"Sound effects and music are synthesised by scripts written with AI coding assistants under the developer's direction. No samples and no generative audio models were used."* Use it only if every word is still true, and read the form again before you submit.
+- Draft for the form: *"Sound effects and music are synthesised by scripts written with AI coding assistants under the developer's direction. No samples and no generative audio models were used."* **It's no longer true since 26 December 2026,** because some songs come from Google's Flow Music. Something like: *"Sound effects and most music are synthesised by scripts written with AI coding assistants. Some songs were made with a generative music model."* Read the form again before you submit.
 
 **Who owns it** ([US Copyright Office](https://www.copyright.gov/newsnet/2025/1060.html))
 
@@ -238,6 +238,12 @@ If four or five of five name a sound right, keep it. Three means revise it, fewe
 |---|---|
 | ElevenLabs Music, terms of 9 October 2026 | A game counts as an "Indie Game" while it has earned less than $500,000 and its maker earned less than $1,000,000 from all games last year. Bigger ones are "Studio Games", which all ordinary plans exclude. The page doesn't spell out which plans cover Indie Games. [Terms](https://elevenlabs.io/eleven-music-model-specific-terms) |
 | Suno, from 3 September 2026 | Songs downloaded on a paid plan may be used commercially, the free trial downloads may not. The page doesn't mention games. [Post](https://suno.com/blog/suno-updates-tos) |
+
+**Changed on 26 December 2026:** the owner wants new songs from Google's Flow Music, see [decisions.md](../decisions.md). What we found that day:
+
+- Google lists commercial use rights for Flow Music, without saying more.
+- Not checked: what the full terms say about games. Read them before the game is sold.
+- This repo is public, so the songs' WAVs stay out of it.
 
 Our own synthesis avoids these rules, and it already gives us music in layers that fit together.
 
