@@ -307,7 +307,7 @@ void FLootScreen::Card(const FPainter& P, const ARoundGame& Round, const FOffer&
 	if (bThrowing)
 	{
 		// What it means for something the car already has, right where the levels are.
-		const FString Stays = O.From ? FString::Printf(TEXT("Stays at level %d for good"), O.From) : FString(TEXT("Never again this round"));
+		const FString Stays = !Round.Loot()->CanThrow(Number - 1) ? FString(TEXT("Only rare card left")) : O.From ? FString::Printf(TEXT("Stays at level %d for good"), O.From) : FString(TEXT("Never again this round"));
 		const float Wd = Bold(Stays) + 44.f;
 		P.Outlined({ CardW * .5f - Wd * .5f, ChipY - 3 }, { Wd, 56 }, DarkRed, 10, 4, Cream);
 		P.Text(Stays, { CardW * .5f, ChipY + 7 }, EFont::ExtraBold, 28, Cream, EAlign::Center);
@@ -339,7 +339,8 @@ void FLootScreen::Buttons(const FPainter& P, ARoundGame& Round, FSpots& Spots, b
 		if (ALootField::MostRolls() > 0)
 		{
 			const int32 Left = Loot.RollsLeft();
-			All.Add({ "LootRoll", TEXT("R"), TEXT("X"), TEXT("New cards"), Left <= 0 ? FString(TEXT("Again next wave")) : !Loot.CanRoll() ? FString(TEXT("Nothing else left")) : Left > 1 ? FString::Printf(TEXT("%d left this wave"), Left) : FString(TEXT("Once per wave")), Loot.CanRoll(), [this, &Round] { RollAgain(Round); } });
+			const bool bCan = Loot.CanRoll();
+			All.Add({ "LootRoll", TEXT("R"), TEXT("X"), TEXT("New cards"), Left <= 0 ? FString(TEXT("Again next wave")) : !bCan ? FString(TEXT("Nothing else left")) : Left > 1 ? FString::Printf(TEXT("%d left this wave"), Left) : FString(TEXT("Once per wave")), bCan, [this, &Round] { RollAgain(Round); } });
 		}
 		if (ALootField::MostThrows() > 0)
 		{
@@ -401,17 +402,21 @@ void FLootScreen::Throwing(bool bOn, ARoundGame& Round, FSpots& Spots)
 {
 	if (Step != EStep::Signs || bThrowing == bOn || Now - Since < ReadyAt || Now - NewestSince < NewestReady) return;
 	const int32 N = Round.Loot()->Offers().Num();
-	if (bOn && !Round.Loot()->CanThrow(0)) { Round.Noise2D("Click", .5f); return; }
+	bool bAny = false;
+	for (int32 i = 0; i < N && !bAny; ++i) bAny = Round.Loot()->CanThrow(i);
+	if (bOn && !bAny) { Round.Noise2D("Click", .5f); return; }
 	bThrowing = bOn;
 	bool bCard = false; for (int32 i = 0; i < N; ++i) bCard |= Spots.Is(FName(*FString::Printf(TEXT("Loot%d"), i)));
-	if (!bCard) Spots.Focus(N > 1 ? "Loot1" : "Loot0");
+	// Whoever got here through the button stays on it: it says "Never mind" now, and a second click or A must not cost a card.
+	if (!bCard && !(bOn && Spots.Is("LootThrow"))) Spots.Focus(N > 1 ? "Loot1" : "Loot0");
 	Round.Noise2D("Click");
 }
 
 void FLootScreen::ThrowOut(int32 Sign, ARoundGame& Round)
 {
 	ALootField& Loot = *Round.Loot();
-	if (Step != EStep::Signs || !bThrowing || !Loot.CanThrow(Sign)) return;
+	if (Step != EStep::Signs || !bThrowing) return;
+	if (!Loot.CanThrow(Sign)) { Round.Noise2D("Click", .5f); return; }
 	const FOffer Old = Loot.Offers()[Sign];
 	const int32 Were = Loot.Offers().Num();
 	if (!Loot.ThrowOut(Sign)) return;

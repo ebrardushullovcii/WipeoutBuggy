@@ -46,6 +46,7 @@ public:
 	void MouseMoved(FVector2f ScreenPixels);
 	void Click();
 	bool IsModal() const;
+	bool IsThrowingLoot() const { return Loot.IsThrowing(); }
 	bool IsBoardOpen() const { return Chosen.IsValid(); }
 	/** Esc has something to close here before it opens the menu. */
 	bool HasSomethingOpen() const { return Chosen.IsValid() || !Pick.IsNone() || Pad != INDEX_NONE || bHeld || Now - SixAt < 60.0; }

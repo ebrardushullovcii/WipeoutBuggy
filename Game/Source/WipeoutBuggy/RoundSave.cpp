@@ -423,6 +423,7 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 	}
 	O->SetArrayField(TEXT("chests"), Boxes); O->SetArrayField(TEXT("stars"), Stars); O->SetArrayField(TEXT("signs"), Signs);
 	O->SetBoolField(TEXT("goldSigns"), R.Chests->bPicking && R.Chests->bOpenGold);
+	if (R.Chests->bPicking && R.Chests->OpenLuck >= 0.f) O->SetNumberField(TEXT("openLuck"), R.Chests->OpenLuck);
 	// The new rolls of this wave, and what was thrown out for the round. Without them, whoever leaves and continues would have both again.
 	if (R.Chests->Rolled > 0) { O->SetNumberField(TEXT("rolledIn"), R.Chests->RolledIn); O->SetNumberField(TEXT("rolled"), R.Chests->Rolled); }
 	if (R.Chests->ThrownOuts > 0) O->SetNumberField(TEXT("thrownOuts"), R.Chests->ThrownOuts);
@@ -675,7 +676,8 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 		F.To = Whole(One, TEXT("to"), Top, 1, 1); F.From = Whole(One, TEXT("from"), F.To); F.Rarity = Whole(One, TEXT("rarity"), 2);
 		R.Chests->Signs.Add(F);
 	}
-	if (Yes(O, TEXT("asks"))) R.Chests->Open(Yes(O, TEXT("goldSigns"))); // asks again, or shows its signs
+	R.Chests->OpenLuck = float(Num(O, TEXT("openLuck"), -1.0, 10000.0, -1.0));
+	if (Yes(O, TEXT("asks"))) R.Chests->Open(Yes(O, TEXT("goldSigns")), R.Chests->OpenLuck); // asks again, or shows its signs
 	else if (R.Chests->Signs.Num())
 	{
 		// The same three signs as before, so nobody leaves to roll them again.

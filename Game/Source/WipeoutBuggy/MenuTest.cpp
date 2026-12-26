@@ -1097,6 +1097,10 @@ void AMenuTest::Fill()
 			{ TEXT("which_one"), .7f, Keys({ EKeys::X }), [Loot] { return Loot()->ThrowsLeft() == 1; } },
 			{ TEXT("never_mind"), .7f, Keys({ EKeys::RightMouseButton }), [this, Loot, Changed] { return Round->IsPicking() && Loot()->ThrowsLeft() == 1 && !Changed(); } },
 			{ TEXT("which_one_mouse"), .7f, Click("LootThrow"), [Loot] { return Loot()->ThrowsLeft() == 1; } },
+			// A second click on the same place, without moving the mouse, costs nothing.
+			{ TEXT("clicked_twice"), .7f, [this] { for (const EInputEvent E : { IE_Pressed, IE_Released }) Player->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::LeftMouseButton, E, E == IE_Pressed ? 1.f : 0.f)); }, [this, Loot, Changed] { return Round->IsPicking() && Loot()->ThrowsLeft() == 1 && !Changed(); }, false },
+			{ TEXT("back_again"), .7f, Keys({ EKeys::RightMouseButton }), [this, Loot, Changed] { return Round->IsPicking() && Loot()->ThrowsLeft() == 1 && !Changed(); }, false },
+			{ TEXT("which_one_again"), .7f, Click("LootThrow"), [Loot] { return Loot()->ThrowsLeft() == 1; }, false },
 			{ TEXT("flying"), .3f, Click("Loot0"), [Loot, Changed] { return Loot()->ThrowsLeft() == 0 && Changed(); } },
 			{ TEXT("thrown"), 1.5f, nullptr, [Loot] { return Loot()->Offers().Num() == 3; } },
 			{ TEXT("taken"), 1.8f, Keys({ EKeys::Two }), [this] { return !Round->IsPicking() && !GetWorld()->IsPaused(); }, false },
