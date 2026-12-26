@@ -17,7 +17,7 @@
 
 using namespace Sign;
 
-bool SRoundScreens::HasCall() const { return Round->Crowd()->Clock() - Round->News.Trick < 1.6; }
+bool SRoundScreens::HasCall() const { return Round->Crowd()->Clock() - Round->News.Trick < Round->News.TrickStays(); }
 
 void SRoundScreens::Watch(float Pace)
 {

@@ -31,14 +31,14 @@ One unit is one metre, Z is up, the front is −Y. The origin is on the ground, 
 |---|---|---:|---|
 | `Combine` | `Combine_Drive` | 4, loop | Reel, auger, beacon, exhaust lid, popcorn and the cow |
 | `Critics` | `Critics_Look` | 4, loop | They look down at the corn, each in their own way |
-| | `Critics_Score` | 2.6 | The cards go up one after the other, at 0.15, 0.95 and 1.6 seconds |
+| | `Critics_Score` | 2.6 | The cards pop up on the front of the desk one after the other, at 0.15, 0.95 and 1.6 seconds |
 | | `Critics_Hold` | 2, loop | Cards up |
 | `Crow` | `Crow_Sit`, `Crow_Photo`, `Crow_Fly` | 4 loop, 1.1, 0.5 loop | |
 | `Hen` | `Hen_Peck`, `Hen_Startle`, `Hen_Run` | 4 loop, 0.6, 0.3 loop | |
 | `Pig` | `Pig_Sun`, `Pig_Up`, `Pig_Run` | 4 loop, 0.8, 0.4 loop | Towel and drink vanish at the end of `Pig_Up` |
 | `Kelvin_Job` | `Kelvin_Work` | 8, loop | He tries to scare them once. They hop up and sit down again |
 
-The cards hang at the places `card_A`, `card_B` and `card_C` of `Critics`.
+The cards stand at the places `card_A`, `card_B` and `card_C` of `Critics`.
 
 ## Paint
 

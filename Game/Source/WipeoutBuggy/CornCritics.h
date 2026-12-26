@@ -50,9 +50,11 @@ private:
 	TArray<FGuest> Guests;
 	FMapSaucer MapSaucer;
 	FPropMemo Memo, CardMemo[3];
+	/** Where the driver sees them, while the cards are up. */
+	FVector InFront(ARoundGame& Game, float Dt);
 	FVector Middle = FVector::ZeroVector, From = FVector::ZeroVector, At = FVector::ZeroVector;
 	int32 Marks[3] = {}, Seen = INDEX_NONE, Best = 0, Paid = 0;
-	float Age = 0.f, Yaw = 0.f, Lean = 0.f;
+	float Age = 0.f, Yaw = 0.f, Lean = 0.f, Ahead = 0.f, Floor = 0.f, Lift = 0.f, Side = 1.f;
 	/** F1 previews show the cards but never take surfers or give rewards. */
 	bool bHere = false, bScored = false, bCalled = false;
 };

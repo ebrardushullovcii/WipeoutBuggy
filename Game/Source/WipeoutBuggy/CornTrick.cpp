@@ -565,7 +565,7 @@ static FTunePageMaker CornPage(TEXT("Corn"), 6, [](FTunePage& P, UTunePanel& Pan
 	P.Action(TEXT("The critics come: 10 out of 10"), AMapTricks::Do<FCornTrick>(Me, [](FCornTrick& T) { T.CallCritics(10); }));
 	P.Action(TEXT("The critics come: 5 out of 10"), AMapTricks::Do<FCornTrick>(Me, [](FCornTrick& T) { T.CallCritics(5); }));
 	P.Action(TEXT("The critics come: 1 out of 10"), AMapTricks::Do<FCornTrick>(Me, [](FCornTrick& T) { T.CallCritics(1); }));
-	FMapTables::Lines(P, "Corn", { TEXT("Circles"), TEXT("CircleLeast"), TEXT("CircleMost"), TEXT("CircleStrict"), TEXT("CircleTakes"), TEXT("CircleShare"), TEXT("CircleXp"), TEXT("ScoreSign"), TEXT("KelvinJob"), TEXT("BrendaFlattens") });
+	FMapTables::Lines(P, "Corn", { TEXT("Circles"), TEXT("CircleLeast"), TEXT("CircleMost"), TEXT("CircleStrict"), TEXT("CircleTakes"), TEXT("CircleShare"), TEXT("CircleXp"), TEXT("CriticsFront"), TEXT("CriticsFar"), TEXT("CriticsHigh"), TEXT("CriticsSide"), TEXT("CriticsReads"), TEXT("ScoreSign"), TEXT("KelvinJob"), TEXT("BrendaFlattens") });
 	P.Action(TEXT("A crow, a hen and a pig ahead of the car"), AMapTricks::Do<FCornTrick>(Me, [](FCornTrick& T) { T.BringAnimals(); }));
 	FMapTables::Lines(P, "Corn", { TEXT("Animals"), TEXT("AnimalsMany"), TEXT("AnimalsShy") });
 	P.Action(TEXT("Flatten all corn"), AMapTricks::Do<FCornTrick>(Me, [](FCornTrick& T) { T.LieDown(); }));
