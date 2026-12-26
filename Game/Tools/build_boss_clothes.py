@@ -22,6 +22,7 @@ def make_boss_clothes():
                     paint = next((m for m in ([f'{dest}/MI_{picture}_Far'] if far else []) + [f'{dest}/MI_{picture}'] if EAL.does_asset_exist(m)), None)
                     if not paint: raise RuntimeError(f'{kind} has no paint MI_{picture} yet')
                     mats[slot] = EAL.load_asset(paint)
+                if not any(b'Crowd_glass' in open(p, 'rb').read() for p in those): new += plain_meshes(those, dest, mats); continue
                 # One glass for all of them, and an instance for each boss, because every boss has his own bones
                 if not glass: glass = EAL.load_asset(f'{MATS}/M_CrowdGlass') if EAL.does_asset_exist(f'{MATS}/M_CrowdGlass') and not ANEW else crowd_material(bones, glass=True)
                 mi = mats['Crowd_glass'] = fresh('MI_Glass_' + kind, dest, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())

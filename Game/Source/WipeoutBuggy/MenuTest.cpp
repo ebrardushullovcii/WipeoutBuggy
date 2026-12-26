@@ -105,6 +105,7 @@ void AMenuTest::Fill()
 	if (Name == TEXT("finishtip")) { FillFinishTip(); return; }
 	if (Name == TEXT("clothes")) { FillClothes(); return; }
 	if (Name == TEXT("icecube")) { FillIceCube(); return; }
+	if (Name == TEXT("shipcompany")) { FillShipCompany(); return; }
 	if (Name == TEXT("f1")) { FillTune(); return; }
 	if (Name == TEXT("drivers"))
 	{

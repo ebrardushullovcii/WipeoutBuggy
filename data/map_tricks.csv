@@ -18,6 +18,12 @@ Ship_CubeSize,Ship,CubeSize,12,m,1,4,24,0,Size of the ice cube
 Ship_CubeLean,Ship,CubeLean,12,deg,1,0,20,0,How far it leans in the big event
 Ship_CubeBumps,Ship,CubeBumps,5,None,1,1,20,0,Bumps until the cube breaks
 Ship_CubeHurts,Ship,CubeHurts,40,%,5,0,100,0,Health the cube takes from a surfer
+Ship_CubeFall,Ship,CubeFall,5,s,0.5,1,12,1,How long the cube takes to come down
+Ship_Umbrella,Ship,Umbrella,1,switch,1,0,1,0,A giant umbrella shows where the cube is
+Ship_Sweepers,Ship,Sweepers,1,switch,1,0,1,0,Two sweep the deck in front of the cube
+Ship_Quartet,Ship,Quartet,1,switch,1,0,1,0,A string quartet plays in the pool
+Ship_Queue,Ship,Queue,8,None,1,0,12,0,Guests who queue for the buffet
+Ship_Speaker,Ship,Speaker,150,s,10,0,600,0,The loudspeaker says something every (0: never)
 Corn_Height,Corn,Height,1.5,m,0.1,0.3,3,1,Corn height
 Corn_LaneWidth,Corn,LaneWidth,6,m,1,2,14,0,Lane width
 Corn_LaneWaves,Corn,LaneWaves,2,waves,1,1,10,0,Lanes stay flat for
