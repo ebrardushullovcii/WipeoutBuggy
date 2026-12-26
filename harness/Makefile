@@ -54,4 +54,6 @@ $(OUT)/own/SurpriseTests.o: SurpriseTests.cpp $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 $(OUT)/own/RiskTests.o: RiskTests.cpp $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
+$(OUT)/own/LongPlay.o: LongPlay.cpp $(OUT)/game.pch
+	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 -include $(wildcard $(OUT)/game/*.d) $(wildcard $(OUT)/own/*.d)
