@@ -1096,6 +1096,11 @@ void AMenuTest::Fill()
 			{ TEXT("rolled_twice"), .6f, [this, Was, Names] { *Was = Names(); Press(EKeys::R); }, [Changed] { return !Changed(); }, false },
 			{ TEXT("which_one"), .7f, Keys({ EKeys::X }), [Loot] { return Loot()->ThrowsLeft() == 1; } },
 			{ TEXT("never_mind"), .7f, Keys({ EKeys::RightMouseButton }), [this, Loot, Changed] { return Round->IsPicking() && Loot()->ThrowsLeft() == 1 && !Changed(); } },
+			// Esc keeps all three as well, and only a second one opens the menu.
+			{ TEXT("which_one_esc"), .7f, Keys({ EKeys::X }), [this, Loot] { return Player->Screens()->IsThrowingLoot() && Loot()->ThrowsLeft() == 1; }, false },
+			{ TEXT("esc"), .7f, Keys({ EKeys::Escape }), [this, Loot, Changed] { return Round->IsPicking() && !Player->Screens()->IsThrowingLoot() && !Menu->IsOpen() && Loot()->ThrowsLeft() == 1 && !Changed(); } },
+			{ TEXT("esc_menu"), 1.f, Keys({ EKeys::Escape }), [this] { return Menu->IsOpen(); }, false },
+			{ TEXT("esc_back"), 1.f, Keys({ EKeys::Escape }), [this, Loot, Changed] { return !Menu->IsOpen() && Round->IsPicking() && !Player->Screens()->IsThrowingLoot() && Loot()->ThrowsLeft() == 1 && !Changed(); }, false },
 			{ TEXT("which_one_mouse"), .7f, Click("LootThrow"), [Loot] { return Loot()->ThrowsLeft() == 1; } },
 			// A second click on the same place, without moving the mouse, costs nothing.
 			{ TEXT("clicked_twice"), .7f, [this] { for (const EInputEvent E : { IE_Pressed, IE_Released }) Player->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::LeftMouseButton, E, E == IE_Pressed ? 1.f : 0.f)); }, [this, Loot, Changed] { return Round->IsPicking() && Loot()->ThrowsLeft() == 1 && !Changed(); }, false },
