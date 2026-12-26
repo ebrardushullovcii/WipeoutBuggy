@@ -1435,6 +1435,7 @@ void ARoundGame::Noise(FName Sound, const FVector& At, float Volume, float Pitch
 		for (const TWeakObjectPtr<AWildlife>& WildPtr : CachedWildlife) if (AWildlife* Wild = WildPtr.Get()) Wild->Scare(At, ReachCm);
 	}
 }
+USoundBoard* ARoundGame::GetSounds() const { return Sounds; }
 void ARoundGame::Noise2D(FName Sound, float Volume) { const FFrameCost::FScope Cost(FFrameCost::Sounds); if (Sounds) Sounds->Play(Sound, nullptr, Volume); }
 
 // ---------------------------------------------------------------- building

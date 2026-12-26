@@ -1,5 +1,6 @@
 // The pages before a round: map, driver and car, towers, and the garage. See MenuScreens.h.
 #include "MenuScreens.h"
+#include "DriverVoice.h"
 #include "NewCars.h"
 #include "BuildRules.h"
 #include "FirstHour.h"
@@ -546,7 +547,7 @@ void SMenuScreens::Ride(FPainter& P)
 		P.Outlined(C, Size, bMine ? Mustard : NavyLight, 14, 3);
 		P.Image(D.Icon, C + FVector2f(16, 8), { 100, 100 }, bUse ? FLinearColor::White : Shadow);
 		if (!bUse) Lock(P, C + FVector2f(114, 98), 42);
-		Add(Id, C, Size, [this, i, bUse, bMine] { if (!bUse) { Shake("Info"); return; } if (bMine) { Next(); return; } Pick.Driver = Drivers[i].Name; Sound(TEXT("pick_driver"), 10, i % 10 + 1); }, true);
+		Add(Id, C, Size, [this, i, bUse, bMine] { if (!bUse) { Shake("Info"); return; } if (bMine) { Next(); return; } Pick.Driver = Drivers[i].Name; if (!UDriverVoice::Hello(Owner.Get(), Pick.Driver)) Sound(TEXT("pick_driver"), 10, i % 10 + 1); }, true);
 	}
 	const FVector2f B(1216 + (W - 1920), H - 292);
 	// Five in a row, and more rows grow upwards. A sixteenth car, the secret one, makes it six narrower ones, because a fourth row would cover the card above.
