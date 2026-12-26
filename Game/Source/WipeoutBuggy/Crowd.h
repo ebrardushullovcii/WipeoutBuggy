@@ -78,7 +78,8 @@ struct FDamageFrom
 	float Step = 0.f;
 	/** Plughole has already checked the health threshold. Keep ordinary XP and death handling. */
 	bool bPlughole = false;
-	bool IsCar() const { return Tower == INDEX_NONE && Item.IsNone(); }
+	bool bEnvironment = false;
+	bool IsCar() const { return !bEnvironment && Tower == INDEX_NONE && Item.IsNone(); }
 };
 
 /** What a boss is up to besides walking its road. */

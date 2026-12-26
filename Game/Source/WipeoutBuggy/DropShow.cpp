@@ -410,9 +410,9 @@ void ADropShow::Knock(int32 Which)
 		++Hit; ++Knocked;
 		// In the air for .8 s, and then they slide until the ground has stopped them. Together that's as far as it says.
 		const float Fast = 1500.f * (FMath::Sqrt(.64f + FMath::Max(Wish.Throws, 0.f) * 100.f / 750.f) - .8f);
-		const double AngryBefore = S->AngryUntil;
-		Crowd().Hurt(*S, S->MaxHealth * Wish.Hurts, FDamageFrom{ INDEX_NONE, "Regatta" });
-		S->AngryUntil = AngryBefore;
+		FDamageFrom BoatHit{ INDEX_NONE, "Regatta" };
+		BoatHit.bEnvironment = true;
+		Crowd().Hurt(*S, S->MaxHealth * Wish.Hurts, BoatHit);
 		if (!S->bDead)
 		{
 			Crowd().KnockDown(*S, FVector(Out.X * Fast + Way.X * 200., Out.Y * Fast + Way.Y * 200., 600.));

@@ -65,7 +65,7 @@ void AWaterShow::BeginPlay()
 	const bool bStorm = PathFile == "storm_lanes";
 	bHasArt = bStorm ? Art.Has("StormWave") && Art.Has("BigCheese") : Art.Has("BoatRamp") && Art.Has("Rower");
 	if (!bStorm) for (int32 i = 1; i <= 8; ++i) bHasArt &= Art.Has(FName(*FString::Printf(TEXT("Boat%d"), i)));
-	#if !defined(WB_HARNESS)
+#if !defined(WB_HARNESS)
 	Art.Each([this](FName, const FString& Mesh)
 	{
 		if (!FPackageName::DoesPackageExist(FPackageName::ObjectPathToPackageName(Mesh))) bHasArt = false;
