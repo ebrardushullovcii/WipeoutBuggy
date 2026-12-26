@@ -154,7 +154,7 @@ def make_weapons():
         plain_meshes(sorted(glob.glob(os.path.join(more, pieces))), crowd, dict(Crowd=mi))
     charms = os.path.join(ART, 'effect-charms', 'places.json')
     if os.path.exists(charms): shutil.copy(charms, os.path.join(DATA, 'aerial_places.json'))
-    big = os.path.join(CACHE, 'weapons', 'chest-big.png'); shutil.copy(os.path.join(ART, 'screens', 'img', 'props', 'chest.png'), big); texture(big, '/Game/Art/Screens', 'ui')
+    make_big_chest()
     shutil.copy(os.path.join(src, 'props.json'), DATA)
     # Two lists of places on the car, and the weapons that came later, see extra_places.py.
     places = extra_places.buggy(ART)
