@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "CrowdFast.h"
+#include "Tasks/Task.h"
 #include "CrowdLookups.h"
 #include "FightBeat.h"
 #include "FreshBosses.h"
@@ -286,6 +287,9 @@ public:
 	void PassTime(float Dt) { Now += Dt; }
 	/** Moves everyone. Called by the round, so pausing stops them. Dt may be more than one picture, see FightBeat.h. */
 	void Advance(float Dt);
+	/** On a glide, after gameplay and before temporary display positions are installed. */
+	void PrepareStep();
+	void ForgetStep() { SpacingWork = {}; }
 	/** Fills the instanced meshes. Runs while paused too, so the camera can fly around. */
 	void Draw(float Dt);
 	/**
@@ -780,6 +784,7 @@ private:
 	mutable bool bTowersDirty = true;
 	FGroundHeights Heights;
 	TSet<int32> TakenSlots;
+	UE::Tasks::TTask<FCrowdFast::FSpacing> SpacingWork;
 	TArray<FCrowdFast::FSepItem> SepScratch;
 	TArray<FVector2f> AwayScratch;
 	TArray<uint8> SerialScratch;
