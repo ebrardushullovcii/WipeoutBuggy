@@ -746,7 +746,7 @@ void SRoundScreens::TrickButton(const FPainter& P) const
 void SRoundScreens::TrickCall(const FPainter& P) const
 {
 	// Trick call, by the boost bar it fills
-	const float T = Round->Crowd()->Clock() - Round->News.Trick, Stay = Round->News.TrickText == AFinds::CartWords ? 6.f : Round->News.TrickStays();
+	const float T = Round->Crowd()->Clock() - Round->News.Trick, Stay = Round->News.TrickText == AFinds::CartWords ? 6.f : CallStay();
 	if (T < Stay)
 	{
 		float Angle; const float Sc = Slam(T / .32f, Angle);
@@ -1267,10 +1267,19 @@ void SRoundScreens::Banner(const FPainter& P) const
 		Q.Text(bComes ? FString::Printf(TEXT("Wave %d in %d"), Info->Number, In) : FString::Printf(TEXT("Wave %d is waiting"), Info->Number), At + FVector2f(26, 14), EFont::Sign, 38);
 		const float Row = Chips(Q, At + FVector2f(26, 62), 62, Kinds > 0.f ? 34 : 38, 22, false);
 		const float CW = Kinds > 0.f ? -96.f : Row - 70.f;
-		// The theme starts right after the count and shrinks if it is long.
+		// The theme starts right after the count and shrinks if it is long. A very long one gets two lines instead, because nobody reads letters half the size.
 		const FString Theme = bOpens ? RoadOpens(Round->Map().Roads[New - 1].DisplayName) : Info->Theme;
 		const float Room = 560.f - 96.f - CW - 52.f - (bOpens ? 60.f : 0.f), Px = FMath::Min(26.f, 26.f * Room / FMath::Max(Measure(Theme, Font(EFont::Sign, 26)).X, 1.f));
-		RoadLine(Q, At + FVector2f(96.f + CW + 26.f + (Measure(Theme, Font(EFont::Sign, Px)).X + (bOpens ? 60.f : 0.f)) * .5f, 90.f + Kinds * 1.05f - Px * .5f), Px, 40);
+		int32 Cut = INDEX_NONE;
+		if (!bOpens && Px < WaveLineTwo) for (int32 i = 1; i < Theme.Len() - 1; ++i) if (Theme[i] == TEXT(' ') && (Cut == INDEX_NONE || FMath::Abs(i * 2 - Theme.Len()) < FMath::Abs(Cut * 2 - Theme.Len()))) Cut = i;
+		if (Cut != INDEX_NONE)
+		{
+			const FString Top = Theme.Left(Cut), Low = Theme.Mid(Cut + 1);
+			const float Px2 = FMath::Min(22.f, 22.f * Room / FMath::Max3(Measure(Top, Font(EFont::Sign, 22)).X, Measure(Low, Font(EFont::Sign, 22)).X, 1.f));
+			Q.Text(Top, At + FVector2f(96.f + CW + 26.f, 90.f + Kinds * 1.05f - Px2 * 1.05f), EFont::Sign, Px2);
+			Q.Text(Low, At + FVector2f(96.f + CW + 26.f, 90.f + Kinds * 1.05f + Px2 * .05f), EFont::Sign, Px2);
+		}
+		else RoadLine(Q, At + FVector2f(96.f + CW + 26.f + (Measure(Theme, Font(EFont::Sign, Px)).X + (bOpens ? 60.f : 0.f)) * .5f, 90.f + Kinds * 1.05f - Px * .5f), Px, 40);
 		if (bBoth) Q.Text(Info->Theme, At + FVector2f(26.f, 118.f + Kinds), EFont::Sign, FMath::Min(26.f, 26.f * 508.f / FMath::Max(Measure(Info->Theme, Font(EFont::Sign, 26)).X, 1.f)), Mustard);
 		const float KW = Q.Key(KeyStart, At + FVector2f(26, 154 + More));
 		Q.Text(TEXT("Bring them on"), At + FVector2f(42 + KW, 157 + More), EFont::Bold, 30);

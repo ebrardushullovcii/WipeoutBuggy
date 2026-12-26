@@ -24,7 +24,7 @@ FAirportKing::ESound FAirportKing::Step(float Dt, const FVector& Eye, const FVec
 	if (bCar) return ESound::Beep;
 	if (bDown) return ESound::None;
 	if (Clock >= Line) { Clock -= Line; Beeps = 0; }
-	if (Beeps < UE_ARRAY_COUNT(BeepsAt) && Clock >= BeepsAt[Beeps] * Line) { ++Beeps; return ESound::Beep; }
+	if (Beeps < UE_ARRAY_COUNT(BeepsAt) && Clock >= BeepsAt[Beeps] * Line) { ++Beeps; if (FVector::DistSquared2D(Car, At) < FMath::Square(Hear * 100.f)) return ESound::Beep; }
 	return ESound::None;
 }
 
