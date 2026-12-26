@@ -152,12 +152,12 @@ Since 26 December 2026 the music comes from Google's Flow Music where it wins. A
 
 | Song | Plays instead of | Still made with code |
 |---|---|---|
-| `music_battle_new_…` | `music_battle_…` on the coast | Layers 4 and 5 |
-| `music_battle_b_new_…` | `music_battle_b_…` on the coast | Layers 4 and 5 |
-| `music_redwater_new_…` | `music_redwater_…` | Layers 4 and 5 |
-| `music_redwater_b_new_…` | `music_redwater_b_…` | Layers 4 and 5 |
-| `music_dam_new_…` | `music_dam_…` | Layers 4 and 5 |
-| `music_dam_b_new_…` | `music_dam_b_…` | Layers 4 and 5 |
+| `music_battle_new_…` | `music_battle_…` on the coast | Layer 4 |
+| `music_battle_b_new_…` | `music_battle_b_…` on the coast | Layer 4 |
+| `music_redwater_new_…` | `music_redwater_…` | Layer 4 |
+| `music_redwater_b_new_…` | `music_redwater_b_…` | Layer 4 |
+| `music_dam_new_…` | `music_dam_…` | Layer 4 |
+| `music_dam_b_new_…` | `music_dam_b_…` | Layer 4 |
 | `music_ship_new_…`, a calypso | `music_ship_…` | Nothing |
 | `music_ship_b_new_…`, a mambo | `music_ship_b_…` | Layer 5 |
 | `music_corn_new_…` | `music_corn_…` | Layers 4 and 5 |
@@ -175,10 +175,10 @@ Maps that borrow another map's pieces in F1 still get the earlier ones.
 
 The new songs were generated, so never say in the game, its credits or its docs that somebody composed or played them. What Google's terms say is in [sound-and-music.md](../../docs/research/sound-and-music.md).
 
-- **To get the files:** they aren't in Git, like the ones above. In the draft release `workshop-files` they are called `<map>-new-layers.zip` and `<map>-b-new-layers.zip`, for the coast, Redwater, the dam, the ship, the corn field, the airport and the ski valley. The moon only has `moon-b-new-layers.zip`, the ship's first is `ship-new-layers-2.zip`, and the menus' song is `title-new-music.zip`. In `source`, run `python bring_song.py` with their paths. It checks them against `music/new-songs.sha256` and puts them into `music` under their new names. Without them the earlier piece plays.
+- **To get the files:** they aren't in Git, like the ones above. In the draft release `workshop-files` they are called `<map>-new-layers.zip` and `<map>-b-new-layers.zip`, for the corn field, the airport and the ski valley. The coast, the dam and Redwater have new boss layers, so take their zips that end in `-2`. The ship has `ship-new-layers-2.zip` and `ship-b-new-layers.zip`, the moon only `moon-b-new-layers.zip`, and the menus `title-new-music.zip`. In `source`, run `python bring_song.py` with their paths. It checks them against `music/new-songs.sha256` and puts them into `music` under their new names. Without them the earlier piece plays.
 - **To go back:** F1 → Sound, a line for each map, such as "The coast's music", and "The menus' music".
 - **To add a song:** its files need the names, length, tempo and format of the piece they replace. Run `bring_song.py --add` with the zip, then follow the comment at `Songs` in `MapMusic.cpp`, and add the rows to `music_table.py` and `sounds.csv`.
-- **Leave the levels alone.** Layers 1 and 2 of a song share the same drums, so they only sound right together as they are. All five layers together come to between -16.6 and -17.3 LUFS. The ship's peak highest, at -0.9 dB for the calypso and -0.3 for the mambo.
+- **Leave the levels alone.** Layers 1 and 2 of a song share the same drums, so they only sound right together as they are. All five layers together come to between -16.4 and -17.3 LUFS. The highest peaks are -0.3 dB in the mambo, -0.4 in the coast's first song and -0.9 in the calypso.
 - **The notes:** apart from the calypso, every new song keeps to the notes of the piece it replaces. The calypso is in G major with an F natural instead of F sharp in the bass, in 12 of 48 bars, and a B flat in two. Against that, the tuba, the disco ball, the loud speakers and the ice cream truck never play an F sharp. The conga line, the flamingo ballet, the synchronised sharks, the leader's march and the can-can have a few short ones, so now and then one rubs for a moment. `music_build` has F sharps too, but it only plays between waves and while you build.
 
 ## Engines
