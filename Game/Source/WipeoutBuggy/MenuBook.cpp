@@ -182,7 +182,7 @@ struct FUpgradeBook
 		if (Part == TowerList) for (const FName N : Data().TowerOrder) if (const FTowerInfo* I = Data().Tower(N); I && (I->bReady || bUnfinished) && !MergedTowers::Info(N)) Out.Add(N);
 		if (Part == CarList)
 		{
-			for (const FDataRow& R : Data().Table("cars").Rows) if (const FName N(*R.Cells[0]); bUnfinished ? Data().Table("car_extras").Find(N) != nullptr : UProfile::InGame("Car", N)) Out.Add(N);
+			for (const FDataRow& R : Data().Table("cars").Rows) if (const FName N(*R.Cells[0]); bUnfinished ? Data().Table("car_extras").Find(N) != nullptr : UProfile::InGame("Car", N) && !Menu.Me().IsSecret(N)) Out.Add(N);
 			Out.Append(UProfile::Parts());
 		}
 		return Out;
@@ -635,8 +635,8 @@ struct FUpgradeBook
 		const FName First = Row->Name("StartingWeapon");
 		if (const FWeaponInfo* W = Tables.Weapon(First)) Line(FLootScreen::Icon(First), TEXT("Starts with: ") + W->DisplayName, W->What);
 		Line(TEXT("air-time"), TEXT("Its trick: ") + Spaced(More->Name("Trick")).ToLower(), More->Text("TrickWhat"));
-		if (FNewCars::Is(Picked[Tab]) || FNewCars::bOlderCars)
-			Line(TEXT("big-tank"), TEXT("Loves ") + More->Text("FavoriteGround").ToLower(), More->Text("GroundWhat"));
+		if (const FString Terrain = FNewCars::GroundText(Picked[Tab]); !Terrain.IsEmpty())
+			Line(TEXT("big-tank"), TEXT("Loves ") + More->Text("FavoriteGround").ToLower(), Terrain);
 		Line(TEXT("tower-lighthouse"), TEXT("Helps your towers"), More->Text("TowerWhat"));
 		if (!Menu.Me().Owns("Car", Picked[Tab]))
 		{

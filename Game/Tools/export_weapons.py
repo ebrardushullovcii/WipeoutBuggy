@@ -39,6 +39,10 @@ FILES.update({'runaway-chest': 'finds/runaway-chest/runaway-chest', 'dustin': 'f
 # The new cars' ghosts, and what a surfer does inside a hay bale
 FILES.update({'lawnmower-ghost': 'lawnmower/lawnmower-ghost', 'bumper-car-ghost': 'bumper-car/bumper-car-ghost', 'surfer-baled': 'lawnmower/surfer-baled'})
 FILES.update({'swan-boat-ghost': 'swan-boat/swan-boat-ghost', 'stretch-limo-ghost': 'stretch-limo/limo-ghost', 'red-carpet': 'stretch-limo/red-carpet', 'dragster-ghost': 'dragster/dragster-ghost'})
+# The ghosts of the tow truck, the ice cream truck and the shopping cart share one file
+FILES['more-ghost-cars'] = 'more-ghost-cars/more-ghost-cars'
+# Endless: the ice pop that bursts. The one that stands is a suit on the surfer's own bones and isn't in the game yet
+FILES['ice-pop'] = 'endless/ice-pop/ice-pop'
 # Tank Topps: what enemies wear and do, and the shirt that flies, the only piece his own file gives
 FILES.update({'team-shirts': 'shirt-tower/team-shirts', 'shirt-roll': 'shirt-tower/shirt-tower'})
 # Clamantha's sack, coupon, contract and star, and Mr. Please on his feet

@@ -156,11 +156,11 @@ void SRaceScreens::RacingCalm(const FPainter& P) const
 
 void SRaceScreens::Call(const FPainter& P) const
 {
-	const float T = Race->GetCallAge();
-	if (T < 1.9f && !Race->GetCall().IsEmpty())
+	const float T = Race->GetCallAge(), Stay = Race->GetCallStay();
+	if (T < Stay && !Race->GetCall().IsEmpty())
 	{
 		float An; const float Sc = Slam(T / .32f, An);
-		const FPainter C = P.Group({ 34, H - 282 - 118 }, { 900, 118 }, Sc, An - 4.f, { 0, 1 }).Faded(FMath::Clamp((1.9f - T) * 5.f, 0.f, 1.f));
+		const FPainter C = P.Group({ 34, H - 282 - 118 }, { 900, 118 }, Sc, An - 4.f, { 0, 1 }).Faded(FMath::Clamp((Stay - T) * 5.f, 0.f, 1.f));
 		C.Text(Race->GetCall(), { 0, -8 }, EFont::Sign, 68, Mustard, EAlign::Left, 7, 6);
 		if (T > .18f) C.Text(Race->GetCallSub(), { 8, 74 }, EFont::Black, 40, Cream, EAlign::Left, 5);
 		P.Layer = C.Layer;
@@ -453,7 +453,7 @@ void SRaceScreens::Pause(const FPainter& P) const
 	P.Rope(W * .5f - 150, 40); P.Rope(W * .5f + 140, 40);
 	P.Plate(EPlate::Navy, { W * .5f - 330, 40 }, { 660, 156 });
 	P.Text(TEXT("TIME OUT!"), { W * .5f, 58 }, EFont::Sign, 52, Mustard, EAlign::Center);
-	P.Text(TEXT("Seven surfers are revving politely"), { W * .5f, 134 }, EFont::Bold, 28, Cream, EAlign::Center);
+	P.Text(Owner.IsValid() && Owner->LostPad() ? TEXT("Your gamepad is gone! Reconnect it or use the keyboard.") : TEXT("Seven surfers are revving politely"), { W * .5f, 134 }, EFont::Bold, 28, Cream, EAlign::Center);
 	SRaceScreens* Self = const_cast<SRaceScreens*>(this);
 	ARaceController* C = Owner.Get();
 	struct FButton { FName Id; const TCHAR* Text; EPlate Kind; TFunction<void()> Act; };
@@ -496,7 +496,10 @@ void SRaceScreens::Result(const FPainter& P) const
 	// Out of time with no rival at the finish either: then nobody "got there first".
 	const bool bNobody = !Me->bFinished && !Race->IsMissed() && !Race->GetRacers().ContainsByPredicate([](const FRacer& X) { return X.bFinished; });
 	const FString Words = Race->IsMissed() ? FString(TEXT("The plane left without you. Catch it next time.")) : bNobody ? FString(TEXT("Nobody got there in time, not even the Tank Chasers. Try again.")) : bWon ? Race->Course().Won : Race->Course().Lost;
-	const float Tall = 150 + P.Faded(0.f).Wrapped(Words, { 0, 0 }, 756, EFont::Sign, 38, Cream, 1.15f) + 34 + 150 + 66 * Race->GetResultLines().Num() + 104 + FCalmScreen::DuckRoom + 92 + 40;
+	const float Rest = 150 + P.Faded(0.f).Wrapped(Words, { 0, 0 }, 756, EFont::Sign, 38, Cream, 1.15f) + 34 + 150 + 104 + FCalmScreen::DuckRoom + 92 + 40;
+	// A first win that also opens something has so many lines that they move closer together.
+	const int32 Lines = Race->GetResultLines().Num();
+	const float LineH = FMath::Min(66.f, (H - 64 - 14 - Rest) / FMath::Max(Lines, 1)), Tall = Rest + LineH * Lines;
 	S.Plate(EPlate::Navy, { 0, 0 }, { 860, Tall });
 	S.Text(Me->bFinished ? Places[Place] : Race->IsMissed() ? TEXT("TOO LATE") : TEXT("OUT OF TIME"), { 52, 26 }, EFont::Sign, 92, Mustard);
 	float L = 150;
@@ -522,8 +525,8 @@ void SRaceScreens::Result(const FPainter& P) const
 		S.Text(R.Text, { 52, L + 6 }, EFont::Bold, 32);
 		if (R.Plain.IsEmpty()) { S.Text(FString::FromInt(R.Points), { 52 + 756 - 50, L + 1 }, EFont::Black, 38, Cream, EAlign::Right); S.Piece(TEXT("garage-bolt"), { 52 + 756 - 40, L + 6 }, { 40, 37 }); }
 		else S.Text(R.Plain, { 52 + 756, L + 1 }, EFont::Black, 38, Cream, EAlign::Right);
-		for (float x = 0; x < 756; x += 9) S.Fill({ 52 + x, L + 54 }, { 4, 4 }, Hex(0xFBF0D0, .3f), 2);
-		L += 66;
+		for (float x = 0; x < 756; x += 9) S.Fill({ 52 + x, L + LineH - 12 }, { 4, 4 }, Hex(0xFBF0D0, .3f), 2);
+		L += LineH;
 	}
 	S.Text(TEXT("Garage points"), { 52, L + 18 }, EFont::Sign, 36);
 	S.Text(FString::Printf(TEXT("+%d"), Race->GetGaragePoints()), { 52 + 756 - 70, L + 4 }, EFont::Black, 60, Mustard, EAlign::Right);

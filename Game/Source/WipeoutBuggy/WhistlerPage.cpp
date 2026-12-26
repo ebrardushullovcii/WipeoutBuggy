@@ -25,6 +25,7 @@ namespace WhistlerPage
 
 	static FTunePageMaker Whistler(TEXT("Whistler"), 44, [](FTunePage& P, UTunePanel& Panel)
 	{
+		P.Switch(TEXT("Rescue helicopter drops rings even on a quiet side"), "WhistlerRemoteRings", [] { return FWhistler::bRemoteRings; }, [](bool b) { FWhistler::bRemoteRings = b; }).Starts(1);
 		UTunePanel* Me = &Panel;
 		TowerTry::Start(P, Panel, "LifeguardPost", TEXT("Beach patrol"), TEXT("Rescue"), Pick);
 		P.Action(TEXT("Do everything he can, right now"), [] { FWhistler::bNow = true; }, [] { return FString::Printf(TEXT("%d carried off, %d rings, %d repairs, %d rides"), FWhistler::Carried, FWhistler::Rings, FWhistler::Repairs, FWhistler::Rides); });

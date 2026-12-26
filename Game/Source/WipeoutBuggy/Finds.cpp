@@ -857,6 +857,14 @@ int32 AFinds::FoundWheel(const UObject* Where, int32 Number, bool bKeep)
 	return Many;
 }
 
+void AFinds::SetWheel(int32 Number, bool bFound)
+{
+	const FName Name = WheelName(Number);
+	if (bFound) { Hidden.Remove(Name); Session.Add(Name); } else for (const FName N : { Name, FName("ShoppingCart") }) { Session.Remove(N); Hidden.Add(N); }
+}
+
+FVector AFinds::ReceiptAt() { return FromArt(-0.30, 2.06, 2.10); }
+
 void AFinds::SetWheels(int32 Many)
 {
 	for (int32 i = 1; i <= 4; ++i)
@@ -879,7 +887,7 @@ void AFinds::MoveSecrets(float Dt)
 		const int32 Many = FoundWheel(Round, S.Number, Round->HasSetup());
 		Sound2D(Many == 4 ? "CartFinished" : "CartWheel");
 		Round->Fx()->Confetti(S.At + FVector(0, 0, 100), 60);
-		if (Many == 4) Shout(TEXT("The shopping cart"), TEXT("It has all its wheels, and it's yours"));
+		if (Many == 4) Shout(CartWords, TEXT("It's beside the buggy, where you pick your car"));
 		else Shout(TEXT("A shopping cart wheel"), FString::Printf(TEXT("%d of 4"), Many));
 	}
 	if (GnormanSpot != INDEX_NONE && !HasGnorman())
@@ -910,7 +918,7 @@ void AFinds::DrawSecrets(FPropArt& Art)
 	const float T = float(Now());
 	// The cart's receipt never tears off. It flutters behind the handle, the faster the wilder.
 	if (const ABuggyPawn* Car = Round->Car(); Car->Model().Name == "ShoppingCart")
-		Put(Art, "Find_Receipt", FTransform(FromArt(-0.30, 2.06, 2.10)) * Car->GetBody()->GetComponentTransform(), "Flutter", Flutter, MemoReceipt, true);
+		Put(Art, "Find_Receipt", FTransform(ReceiptAt()) * Car->GetBody()->GetComponentTransform(), "Flutter", Flutter, MemoReceipt, true);
 	for (const FFindSpot& S : Spots)
 	{
 		if (S.Kind != "CartWheel") continue;
@@ -953,6 +961,7 @@ void AFinds::AddData(TMap<FName, FDataTableFile>& Files, TMap<FName, FTowerInfo>
 				FDataRow R = T->Rows[i];
 				R.Cells[0] = R.Cells[0].Replace(*Like.ToString(), *New.ToString());
 				Write(R, "Car", New.ToString()); Write(R, "DisplayName", S.Text("DisplayName")); Write(R, "UnlockCost", TEXT("0")); Write(R, "Ready", S.Text("Ready"));
+				if (!S.Text("TrickWhat").IsEmpty()) Write(R, "TrickWhat", S.Text("TrickWhat"));
 				T->ByName.Add(FName(*R.Cells[0]), T->Rows.Num());
 				T->Rows.Add(MoveTemp(R));
 			}

@@ -91,7 +91,7 @@ namespace FindsPage
 			if (!Car) return;
 			const bool bCart = Car->Model().Name == "ShoppingCart";
 			if (bCart || FCarModel::Of("ShoppingCart").Name == "ShoppingCart") Car->DriveThis(bCart ? "Buggy" : "ShoppingCart");
-		}, [] { return FCarModel::Of("ShoppingCart").Name == "ShoppingCart" ? FString(TEXT("and back again")) : FString(TEXT("not hooked in yet")); });
+		}, [] { return FCarModel::Of("ShoppingCart").Name == "ShoppingCart" ? FString(TEXT("and back again")) : FString(TEXT("its model is missing")); });
 		Line(P, TEXT("Shopping cart: pull to the left"), TEXT(""), "CartPull", 0.01, 0, 0.5, 2);
 		Line(P, TEXT("Shopping cart: how loud it squeaks"), TEXT(""), "CartSqueak", 0.1, 0, 2, 1);
 

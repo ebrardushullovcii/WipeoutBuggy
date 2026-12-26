@@ -29,6 +29,7 @@ namespace PipeDreamPage
 			P.Number(Text, TEXT("times"), Key, 0.05, 0.3, 2, 2, [V] { return double(*V); }, [V](double New) { *V = float(New); }).Starts(1).EveryCar();
 		};
 		P.Switch(TEXT("They wait for you, not for the first car"), "PipeDreamWait", [] { return APipeDreamShows::bWaitForPlayer; }, [](bool b) { APipeDreamShows::bWaitForPlayer = b; }).Starts(0).EveryCar();
+		P.Number(TEXT("How loud all three are"), TEXT("%"), "PipeDreamLoud", 10, 0, 300, 0, [] { return APipeDreamShows::Loud * 100.0; }, [](double V) { APipeDreamShows::Loud = float(V / 100.0); }).Starts(100).EveryCar();
 
 		P.Switch(TEXT("Bathtub: on"), "PipeDreamTub", [] { return APipeDreamShows::bTubOn; }, [](bool b) { APipeDreamShows::bTubOn = b; }).Starts(1).EveryCar();
 		P.Action(TEXT("Bathtub: race from just before it"), [Me] { From(Me->World(), 1630.f); });

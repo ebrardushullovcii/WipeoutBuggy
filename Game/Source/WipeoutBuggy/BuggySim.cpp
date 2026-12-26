@@ -281,9 +281,11 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 		{
 			if (WallSide == 0.f)
 			{
-				// Go the way the player steers, or else the shorter way round.
+				// Head-on, go the way the player steers, or else the shorter way round. A car that already runs along the wall keeps its way: steering at the
+				// wall would choose the way back there, and with the nose held against the wall it never gets round to it.
 				const float Lean = Going | (Normal ^ Wall);
-				WallSide = FMath::Abs(In.Steer) > 0.2f ? FMath::Sign(In.Steer * Pushing) * FMath::Sign(R | (Normal ^ Wall)) : Lean >= 0 ? 1.f : -1.f;
+				const bool bSteers = FMath::Abs(In.Steer) > 0.2f && (HeadOn >= 90.f || FMath::Abs(Lean) < FMath::Sin(FMath::DegreesToRadians(HeadOn)));
+				WallSide = bSteers ? FMath::Sign(In.Steer * Pushing) * FMath::Sign(R | (Normal ^ Wall)) : Lean >= 0 ? 1.f : -1.f;
 			}
 			const FVector Round = (Normal ^ Wall) * WallSide;
 			Force += (Round * 13.f + Wall * 5.f) * (Metre * Mass * Contact);
@@ -341,7 +343,9 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 				const float Share = 0.25f * ((L.bGrounded ? 1 : 0) + (Rt.bGrounded ? 1 : 0));
 				if (Share <= 0.f) continue;
 				const FVector Axle = Pos + Rot.RotateVector((Mounts[A * 2] + Mounts[A * 2 + 1]) * 0.5f);
-				const FVector Side = A == 0 ? R.RotateAngleAxis(State.SteerAngle, Normal) : R;
+				// Front wheels turned into a wall the car rubs along push the nose into it, and their grip then brakes the car to walking pace.
+				const bool bAlongWall = bWallFreesWheels && WallTime > 0.f && !Wall.IsZero() && (WallNormal | Normal) < 0.5f;
+				const FVector Side = A == 0 ? R.RotateAngleAxis(bAlongWall ? 0.f : State.SteerAngle, Normal) : R;
 				const float Slip = (Vel + (Spin ^ (Axle - Com))) | Side;
 				const float Limit = T.SideGrip * Metre * Mix.Grip;
 				const float Accel = FMath::Clamp(-Slip * T.GripStiffness, -Limit, Limit);

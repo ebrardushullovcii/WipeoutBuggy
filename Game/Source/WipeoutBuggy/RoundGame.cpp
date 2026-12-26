@@ -206,7 +206,7 @@ void ARoundGame::Restart()
 	UGameplayStatics::SetGamePaused(this, false);
 	const FGameData& D = FGameData::Get();
 	PlayedMode = Mode;
-	Waves = D.Waves(WaveList(MapName()), MapName());
+	Waves = D.Waves(WaveList(MapName()), MapName()); HarderEnd(Waves);
 	UsualWaves = Waves.Num(); bEndless = false;
 	Kinds = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
 	// The ones picked in the menu, which has counted the spots already: up to eight, or fewer if the player wanted that.
@@ -750,11 +750,20 @@ void ARoundGame::KeepGoing()
 	Noise2D("WaveClear");
 }
 
+void ARoundGame::HarderEnd(TArray<FWaveInfo>& List) const
+{
+	const FDifficultyInfo& D = DifficultyInfo();
+	const float Times = LateHealthTry > 0.f ? LateHealthTry : D.LateHealth; const int32 From = LateFromTry > 0 ? LateFromTry : D.LateFromWave;
+	if (From <= 0 || Times <= 0.f || Times == 1.f) return;
+	for (FWaveInfo& W : List) if (W.Number >= From) W.HealthMultiplier *= Times;
+}
+
 void ARoundGame::NumbersChanged()
 {
 	const FGameData& D = FGameData::Get();
-	const TArray<FWaveInfo> Usual = D.Waves(WaveList(MapName(), PlayedMode == FFirstHour::Waves() ? PlayedMode : Mode), MapName());
+	TArray<FWaveInfo> Usual = D.Waves(WaveList(MapName(), PlayedMode == FFirstHour::Waves() ? PlayedMode : Mode), MapName());
 	if (Usual.Num() != UsualWaves) return;
+	HarderEnd(Usual);
 	for (int32 i = 0; i < Waves.Num(); ++i) Waves[i] = i < UsualWaves ? Usual[i] : D.EndlessWave(Usual, i + 1 - UsualWaves, MapName());
 	for (ATowerActor* T : Towers) if (T) T->TakeNumbers();
 	FSpecialEnemies::TakeNumbers();
@@ -1426,6 +1435,7 @@ void ARoundGame::Noise(FName Sound, const FVector& At, float Volume, float Pitch
 		for (const TWeakObjectPtr<AWildlife>& WildPtr : CachedWildlife) if (AWildlife* Wild = WildPtr.Get()) Wild->Scare(At, ReachCm);
 	}
 }
+USoundBoard* ARoundGame::GetSounds() const { return Sounds; }
 void ARoundGame::Noise2D(FName Sound, float Volume) { const FFrameCost::FScope Cost(FFrameCost::Sounds); if (Sounds) Sounds->Play(Sound, nullptr, Volume); }
 
 // ---------------------------------------------------------------- building

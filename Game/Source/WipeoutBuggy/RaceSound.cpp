@@ -17,6 +17,37 @@
 // "ram_dart_light" "ram_dart_hit" "ram_dart_off" "ram_float_light" "ram_float_hit" "ram_float_off" "ram_tug_light" "ram_tug_hit" "ram_tug_off" "car_hit" "car_wrecked" "beach_loop"
 // "ui_hop" "ui_click" "ui_pause" "ui_resume"
 
+namespace
+{
+	/** What a race borrows from the rounds. A name that is missing here stays silent in that race. Game/Tools/test_race_sounds.py compares this with the code. */
+	const TMap<FName, TSet<FName>>& Borrowed()
+	{
+		static const TMap<FName, TSet<FName>> Map = {
+			{ "PipeDream", {
+				"drain_open", "whirlpool_geyser", "castle_flag", "walkabout_gulp", "surfer_voice_wipeout", "cannon_splash", "surfer_voice_cheer", // the bathtub
+				"rubber_boing", "small_voice_hurt", "palm_leave", "tiny_step", // the sneaking forest
+				"guard_snore", "bubble_pop", "boots_step", "lifeguard_whistle", "kraken_paper" } }, // the toll booth
+		};
+		return Map;
+	}
+}
+
+bool URaceSound::Borrows(FName Track, FName Name)
+{
+	const TSet<FName>* Names = Borrowed().Find(Track);
+	return Names && Names->Contains(Name);
+}
+
+void URaceSound::Say(FName Name, const FVector* At, float Volume, float Pitch)
+{
+	if (!All.IsEmpty() && !Find(Name) && !Missing.Contains(Name))
+	{
+		Missing.Add(Name);
+		UE_LOG(LogTemp, Warning, TEXT("RaceSound: %s stays silent. It isn't imported, or RaceSound.cpp doesn't list it for this race"), *Name.ToString());
+	}
+	Start(Name, At, Volume, Pitch);
+}
+
 const TCHAR* URaceSound::Kind(FName Type) { return Type == "Board" ? TEXT("dart") : Type == "Boat" ? TEXT("tug") : TEXT("float"); }
 
 void URaceSound::Begin(ARaceDirector* InRace)
