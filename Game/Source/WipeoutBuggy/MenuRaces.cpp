@@ -1,11 +1,14 @@
 // The races on the map page: a row of their own below the maps, and the way from a card to the start line. See MenuScreens.h.
 #include "MenuScreens.h"
+#include "EndlessScreen.h"
+#include "GameSettings.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/PackageName.h"
 #include "RaceData.h"
 #include "RaceDirector.h"
 #include "RoundController.h"
 #include "RoundGame.h"
+#include "RoundSave.h"
 
 using namespace Sign;
 
@@ -106,6 +109,16 @@ const TCHAR* SMenuScreens::RaceTip(FName Destination)
 	return TEXT("Hit the gas just before GO for boost.");
 }
 
+FString SMenuScreens::WhyClosed(FName Race) const
+{
+	const FRaceTrackRow* T = CourseOf(Race);
+	if (!T || !IsRaceThere(Race)) return TEXT("This race is coming soon.");
+	if (Me().CanRace(T->OpensMap)) return FString();
+	const FName Start = UProfile::RaceFrom(T->OpensMap);
+	if (!Me().Owns("Map", Start)) return FString::Printf(TEXT("Open %s first, then win there."), *MapInWords(Start));
+	return UProfile::StarsForRace() == 1 ? FString::Printf(TEXT("Win the full round on %s to open it."), *MapInWords(Start)) : FString::Printf(TEXT("Get %d stars on %s to open this race."), UProfile::StarsForRace(), *MapInWords(Start));
+}
+
 void SMenuScreens::RaceInfo(FPainter& P)
 {
 	const FRaceTrackRow* T = CourseOf(ShownRace);
@@ -117,10 +130,7 @@ void SMenuScreens::RaceInfo(FPainter& P)
 	Words += TEXT(".");
 	if (bOpen && !To.IsNone() && !Me().Owns("Map", To)) Words += TEXT(" Win it to open that map.");
 	if (bOpen) Words += FString(TEXT(" ")) + RaceTip(To);
-	FString Closed;
-	if (!bThere) Closed = TEXT("This race is coming soon.");
-	else if (!bOpen && !Me().Owns("Map", Start)) Closed = FString::Printf(TEXT("Open %s first, then win there."), *MapInWords(Start));
-	else if (!bOpen) Closed = UProfile::StarsForRace() == 1 ? FString::Printf(TEXT("Win the full round on %s to open it."), *MapInWords(Start)) : FString::Printf(TEXT("Get %d stars on %s to open this race."), UProfile::StarsForRace(), *MapInWords(Start));
+	const FString Closed = WhyClosed(ShownRace);
 
 	const float WordsHigh = P.Faded(0.f).Wrapped(Words, { 0, 0 }, 492, EFont::Bold, 29, Cream, 1.2f), ClosedHigh = bOpen ? 0.f : P.Faded(0.f).Wrapped(Closed, { 0, 0 }, 424, EFont::ExtraBold, 29, Mustard, 1.2f);
 	float* Best = RaceTimes.Find(ShownRace);
@@ -171,6 +181,61 @@ void SMenuScreens::PickRace(FName Race)
 	Sound(TEXT("ui_click"), 3);
 	Keep();
 	Open(EMenu::Ride);
+}
+
+// ---------------------------------------------------------------- through the gate
+
+FName SMenuScreens::RaceAtGate(FName Map)
+{
+	for (const FRaceTrackRow& T : Courses()) if (UProfile::RaceFrom(T.OpensMap) == Map) return T.Name;
+	return RaceTo(Map);
+}
+
+bool SMenuScreens::KeepsRound() const { return CanWait() && FRoundSave::CanKeep(*Round) && !FRoundSave::Get().HasGuest(); }
+
+SMenuScreens::FRaceOffer SMenuScreens::OfferRace() const
+{
+	FRaceOffer O;
+	if (!Round) return O;
+	const FName Race = RaceAtGate(Round->MapName());
+	const FRaceTrackRow* T = CourseOf(Race);
+	const FString Closed = WhyClosed(Race);
+	O.bOpen = T && Closed.IsEmpty();
+	if (!O.bOpen) { O.Title = T ? T->Title + TEXT(" isn't open yet") : FString(TEXT("No race here yet")); O.Line = Closed; return O; }
+	O.Title = T->OpensMap == Round->MapName() ? FString::Printf(TEXT("Drive %s again"), *T->Title) : FString::Printf(TEXT("Race to %s"), *MapInWords(T->OpensMap));
+	O.Line = KeepsRound() ? TEXT("Your round is saved first. Go on with it under Continue.") : TEXT("This round ends.");
+	return O;
+}
+
+FKey SMenuScreens::RaceKey(bool bPad)
+{
+	const TArray<FKey> Tries = bPad ? TArray<FKey>{ EKeys::Gamepad_DPad_Left, EKeys::Gamepad_DPad_Right, EKeys::Gamepad_FaceButton_Left } : TArray<FKey>{ EKeys::G, EKeys::J, EKeys::K };
+	// In the endless waves one of them opens the page for swapping things.
+	for (const FKey& K : Tries) if (FGameSettings::Get().Holder(K, bPad) == EAct::Count && K != SEndlessScreen::OpenKey(bPad)) return K;
+	return Tries.Last();
+}
+
+void SMenuScreens::TakeRace()
+{
+	const FRaceOffer O = OfferRace();
+	if (IsOpen() || !O.bOpen) return;
+	const FName Race = RaceAtGate(Round->MapName());
+	if (KeepsRound())
+	{
+		SaveAndLeave();
+		if (Page == EMenu::Title) PickRace(Race);
+		return;
+	}
+	bWasBuilding = false;
+	Open(EMenu::Pause); // the round stands still behind the question
+	FAsk Q;
+	Q.Title = O.Title + TEXT("?");
+	Q.Lose = TEXT("This round: your towers and your XP.");
+	Q.Keep = Round->IsEndless() ? TEXT("Your win, and the garage points for your extra waves.") : TEXT("Garage points for the waves you cleared.");
+	Q.Yes = TEXT("Go racing"); Q.No = TEXT("Keep driving");
+	Q.OnYes = [this, Race] { LeaveRound(); Open(EMenu::Title); PickRace(Race); };
+	Q.OnNo = [this] { Resume(); };
+	Ask(MoveTemp(Q));
 }
 
 void SMenuScreens::GoRace()

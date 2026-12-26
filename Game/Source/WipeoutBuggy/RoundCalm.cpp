@@ -143,6 +143,7 @@ void SRoundScreens::DriveCalm(const FPainter& P)
 	if (!Round->IsOver() && AItemThrower::bInGame && !FSpeedLab::bHideHudItems) On(LowRight, Up, Signs.Shown(ESign::Throws), [this](const FPainter& Q) { ItemSlots(Q); }, K);
 	if (!FSpeedLab::bHideHudChests && !FSpeedLab::bNoNumbers) On(LowRight, Up + 132.f * (1.f - ThrowsIn), 1.f, [this](const FPainter& Q) { Evolved(Q); }, K);
 	if (!FSpeedLab::bHideHudChests) On({ .5f, 1.f }, 0.f, 1.f, [this](const FPainter& Q) { Fixing(Q); }, K);
+	On({ .5f, 1.f }, 0.f, 1.f, [this](const FPainter& Q) { RaceSign(Q); }, K);
 }
 
 /** "6/15", how many are left, and a thin bar. */
