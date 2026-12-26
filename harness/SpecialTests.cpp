@@ -23,8 +23,11 @@
 #include "SpecialEnemies.h"
 #include "TowerActor.h"
 #include "TowerAct.h"
+#include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <functional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -242,7 +245,18 @@ namespace
 		Is(Plays("Ship", 10, true), "music_ship_new_1_groove", "the last wave plays the first piece");
 		Is(Plays("Coast", 1), "music_battle_new_1_groove", "the coast has its new song too");
 		Is(Plays("Coast", 2), "music_battle_b_new_1_groove", "and its second one");
-		Is(Plays("Corn", 1), "music_corn_1_groove", "other maps keep theirs");
+		for (const char* Map : { "Redwater", "Dam", "Corn", "Airport", "Ski" })
+		{
+			std::string Piece = "music_" + std::string(Map);
+			std::transform(Piece.begin(), Piece.end(), Piece.begin(), [](unsigned char C) { return char(std::tolower(C)); });
+			Is(Plays(Map, 1), Piece + "_new_1_groove", Map);
+			Is(Plays(Map, 2), Piece + "_b_new_1_groove", Map);
+		}
+		Is(Plays("Moon", 1), "music_moon_1_groove", "the moon keeps its first piece");
+		Is(Plays("Moon", 2), "music_moon_b_new_1_groove", "and has a new second one");
+		std::set<std::string> Names;
+		for (int32 i = 0; i < M::Pieces; ++i) for (int32 k = 0; k < M::Layers; ++k) Names.insert(ToUtf8(*M::Layer(i, k).ToString()));
+		Expect(int32(Names.size()) == M::Pieces * M::Layers && !Names.count("None"), "every piece has five layers of its own");
 		Expect(M::IsFor("music_ship_new_5_boss", "Ship") && !M::IsFor("music_ship_5_boss", "Ship") && !M::IsFor("music_ship_new_5_boss", "Corn"), "only the pieces that play are loaded");
 		M::bEarlier[3] = true;
 		Is(Plays("Ship", 1), "music_ship_1_groove", "F1 brings the earlier piece back");
