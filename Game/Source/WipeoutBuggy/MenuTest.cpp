@@ -20,6 +20,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Finds.h"
 #include "Framework/Application/SlateApplication.h"
 #include "GameData.h"
 #include "GameSettings.h"
@@ -446,7 +447,7 @@ void AMenuTest::Fill()
 	}
 	if (Name == TEXT("homecars") || Name == TEXT("trucks"))
 	{
-		// The five cars that are at home somewhere, or the two trucks: each with its driver and six weapons on it, and then its trick in the middle of a crowd.
+		// The five cars that are at home somewhere and the shopping cart, or the two trucks: each with its driver and six weapons on it, and then its trick in the middle of a crowd.
 		Stops = { { TEXT("start"), 1.5f, [this] { Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
 			{ TEXT("crowd"), .5f, [this] { Round->bEndlessHealth = true; Round->StartWave(); Round->SkipQueue(); }, nullptr, false } };
 		const auto OnRoad = [this](float Ahead, bool bPlace = true)
@@ -456,7 +457,7 @@ void AMenuTest::Fill()
 			if (bPlace) Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->GroundHere(P) + 90.f), FVector(F.X, F.Y, 0));
 			for (int32 i = 0; i < 30; ++i) Round->Crowd()->Spawn("Surfer", 0, From - Ahead - i / 5 * 1.3f, (i % 5 - 2) * 95.f, 1.f, 0.f);
 		};
-		const TArray<TPair<FName, FName>> Pairs = Name == TEXT("trucks") ? TArray<TPair<FName, FName>>{ { "TowTruck", "TinaTorque" }, { "IceCreamTruck", "DJCoconut" } } : TArray<TPair<FName, FName>>{ { "SnowCat", "Brrnard" }, { "PopcornHarvester", "ScaredyCrow" }, { "RunawayPiano", "BellaForte" }, { "LostLuggage", "CaptainJetlag" }, { "FlyingSaucer", "AuntieGravity" } };
+		const TArray<TPair<FName, FName>> Pairs = Name == TEXT("trucks") ? TArray<TPair<FName, FName>>{ { "TowTruck", "TinaTorque" }, { "IceCreamTruck", "DJCoconut" } } : TArray<TPair<FName, FName>>{ { "SnowCat", "Brrnard" }, { "PopcornHarvester", "ScaredyCrow" }, { "RunawayPiano", "BellaForte" }, { "LostLuggage", "CaptainJetlag" }, { "FlyingSaucer", "AuntieGravity" }, { "ShoppingCart", "NanaNitro" } };
 		const auto Weapons = [this](TArray<FName> All) { FLoadout& L = Round->Arms()->Load; L.Clear(); for (const FName W : All) L.Give(W, 5); Round->Arms()->Refresh(); };
 		FString Only; FParse::Value(FCommandLine::Get(), TEXT("HomeCar="), Only);
 		for (const auto& Pair : Pairs)
@@ -468,7 +469,7 @@ void AMenuTest::Fill()
 			// What the six weapons still had in the air comes down first, or it beats the crowd before the trick does.
 			// The car gets to its place now, too: a hop that starts before it stands on its wheels lasts longer, the more so the faster the pictures come.
 			Stops.Add({ N + TEXT("_calm"), 3.f, [Weapons, OnRoad] { Weapons({}); OnRoad(60.f); }, nullptr, false });
-			Stops.Add({ N + TEXT("_trick"), 2.f, [this, Car, OnRoad] { Round->ResetTrick(); Round->Trick.MakeReady(); OnRoad(Car == "SnowCat" ? 9.f : 3.f, false); KillsWas = Round->News.Kills; Then([this] { Press(EKeys::F); }); }, [this] { return Round->Trick.IsOn(); }, true, true });
+			Stops.Add({ N + TEXT("_trick"), 2.f, [this, Car, OnRoad] { Round->ResetTrick(); Round->Trick.MakeReady(); if (Car == "ShoppingCart") Round->Car()->AutoInput.Throttle = .6f; /* it surfs over them */ OnRoad(Car == "SnowCat" ? 9.f : 3.f, false); KillsWas = Round->News.Kills; Then([this] { Press(EKeys::F); }); }, [this] { return Round->Trick.IsOn(); }, true, true });
 			Stops.Add({ N + TEXT("_trick_on"), .8f, [] {}, nullptr });
 			// Until the trick is over, because the tea lies there for eight seconds. Hits are counted along the way: whoever is beaten is gone at the end.
 			const TSharedRef<TSet<int32>> Hit = MakeShared<TSet<int32>>();
@@ -1955,6 +1956,25 @@ void AMenuTest::Fill()
 		Stops = {
 			{ TEXT("title"), 2.f, [] {}, [this, bBroken] { return Me().Points() == 777 && Me().Level("Buggy", "Engine") == 2 && Me().HasWon("Coast", "Hard") && Me().Rounds() == 2 && Me().Loadout().Difficulty == "Hard" && Me().Notice.IsEmpty() != bBroken; } },
 			{ TEXT("settings"), .5f, [] {}, [] { const FGameSettings& S = FGameSettings::Get(); return S.Num("shake") == 40 && S.KeyOf(EAct::Boost, false) == EKeys::F; } } };
+		return;
+	}
+	if (Name == TEXT("cart"))
+	{
+		// A save that somebody put into -ProfileDir. -CartWheels says how many of the shopping cart's wheels it has, and -NoCart that it doesn't own the cart.
+		int32 Wheels = 0;
+		FParse::Value(FCommandLine::Get(), TEXT("CartWheels="), Wheels);
+		const bool bOwned = !FParse::Param(FCommandLine::Get(), TEXT("NoCart"));
+		Stops = {
+			{ TEXT("opens"), 2.f, [] {}, [this, Wheels, bOwned] { return Me().Notice.IsEmpty() && Me().Points() == 777 && Me().Owns("Car", "ShoppingCart") == bOwned && AFinds::WheelsFound(Round) == Wheels; } },
+			{ TEXT("driver"), 1.4f, [this] { Menu->Open(EMenu::Ride); Point("Driver0"); }, [this] { return !Menu->bCarInfo; } },
+			{ TEXT("tile"), 1.4f, [this] { Point("Car15"); }, [this, bOwned] { return bOwned == (Menu->bCarInfo && Menu->ShownCar == 15); } },
+			{ TEXT("book"), 1.4f, [this] { Menu->OpenBook(5); }, Is(EMenu::Book) } };
+		if (!bOwned) return;
+		Stops.Append(TArray<FStop>{
+			{ TEXT("picked"), .8f, [this] { Menu->Pick.Car = "Buggy"; Menu->Open(EMenu::Ride); Point("Car15"); Press(EKeys::Enter); }, [this] { return Menu->Pick.Car == "ShoppingCart" && Me().Points() == 777; } },
+			{ TEXT("garage"), 1.4f, [this] { Menu->Open(EMenu::Garage); }, Is(EMenu::Garage) },
+			{ TEXT("round"), 2.5f, [this] { Menu->StartRound(); }, [this] { return !Menu->IsOpen() && Round->Car() && Round->Car()->Model().Name == "ShoppingCart"; } },
+			{ TEXT("kept"), .5f, [] {}, [this, Wheels] { return Me().Loadout().Car == "ShoppingCart" && AFinds::WheelsFound(Round) == Wheels; }, false } });
 		return;
 	}
 	if (Name == TEXT("save"))

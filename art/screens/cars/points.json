@@ -7,6 +7,7 @@
  "motorcycle": {"armor": [640, 545], "engine": [1065, 710], "suspension": [822, 655], "tire": [1395, 860], "car": [481, 1439, 422, 940]},
  "popcorn-harvester": {"armor": [542, 600], "engine": [935, 682], "suspension": [640, 798], "tire": [1112, 830], "car": [481, 1439, 500, 940]},
  "runaway-piano": {"armor": [820, 540], "engine": [1325, 670], "suspension": [735, 752], "tire": [1384, 872], "car": [481, 1439, 412, 940]},
+ "shopping-cart": {"armor": [690, 520], "engine": [795, 735], "suspension": [668, 800], "tire": [1318, 885], "car": [481, 1439, 418, 940]},
  "snow-cat": {"armor": [760, 650], "engine": [1200, 640], "suspension": [700, 716], "tire": [1195, 840], "car": [481, 1439, 453, 940]},
  "stretch-limo": {"armor": [806, 702], "engine": [1225, 765], "suspension": [634, 788], "tire": [1335, 885], "car": [481, 1439, 660, 940]},
  "swan-boat": {"armor": [640, 705], "engine": [1125, 690], "suspension": [755, 850], "tire": [1290, 912], "car": [481, 1439, 372, 940]}

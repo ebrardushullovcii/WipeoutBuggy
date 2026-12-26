@@ -27,9 +27,11 @@ PHOTO = {'buggy': (None, {}, Matrix(), (4.7, -7.3, 2.55), None, 59, None), 'lawn
 # These have their driver, pose and camera in five-more-cars/source/photos.py, motorcycle/source/render.py and garage.py. The buggy waits at this x of the picture, as far back as a metre is this many pixels, just far enough forward to stand on dry sand. TURN is its turn.
 FIVE = {'snow-cat': 'brrnard', 'popcorn-harvester': 'scaredy-crow', 'runaway-piano': 'bella-forte', 'lost-luggage': 'captain-jetlag', 'flying-saucer': 'auntie-gravity'}
 for n, who in FIVE.items(): PHOTO[n] = (who, {}, T((-1.5, -.9, 0)) @ RZ(math.degrees(.5)), (-3.65, -7.6, 2.0), (-.35, -.4, .95), 43, (1330, 145))
+PHOTO['shopping-cart'] = ('nana-nitro', {}, *PHOTO['snow-cat'][2:])
 PHOTO['motorcycle'] = (None, {}, T((-3.52, -1.32, 0)) @ RZ(math.degrees(.43)), (-4.82, -8.13, 2.17), (-1.90, -.65, .89), 45, (1340, 165))
 TURN = {'bumper-car': -16, 'swan-boat': -14, 'stretch-limo': -8, 'dragster': -12}
-STAGE = {**dict.fromkeys(FIVE, (1.72, -8.54, 1.28)), 'motorcycle': (1.5, -7.36, 1)}      # the photo's palms and islands, moved as in the older pictures
+CART = ('Body', 'Handle', 'Flyer', 'Engine', 'Face', 'Shopping', 'Cockpit', *(p + w for p in ('Fork_', 'Wheel_') for w in ('FL', 'FR', 'RL', 'RR')))
+STAGE = {**dict.fromkeys((*FIVE, 'shopping-cart'), (1.72, -8.54, 1.28)), 'motorcycle': (1.5, -7.36, 1)}      # the photo's palms and islands, moved as in the older pictures
 # Where the lines from the garage's four signs end on the finished side pictures, in pixels: armor, engine, suspension and one tire. Set by hand, so look again when a car, its pose or the free part changes.
 POINTS = {'motorcycle': ((640, 545), (1065, 710), (822, 655), (1395, 860)),
           'monster-truck': ((580, 545), (1166, 490), (720, 585), (1365, 815)),
@@ -41,6 +43,7 @@ POINTS = {'motorcycle': ((640, 545), (1065, 710), (822, 655), (1395, 860)),
           'swan-boat': ((640, 705), (1125, 690), (755, 850), (1290, 912)),
           'popcorn-harvester': ((542, 600), (935, 682), (640, 798), (1112, 830)),
           'lost-luggage': ((700, 580), (1290, 610), (655, 838), (1372, 872)),
+          'shopping-cart': ((690, 520), (795, 735), (668, 800), (1318, 885)),
           'runaway-piano': ((820, 540), (1325, 670), (735, 752), (1384, 872))}
 
 
@@ -69,8 +72,15 @@ def build(car, who, pose, M):
     """The beach with this car on it. Gives back what belongs to the car."""
     if car == 'buggy': beach(); return list(D.collections['HERO BUGGY'].all_objects)
     if car == 'motorcycle': beach(); before = set(D.objects); add(ART + '/motorcycle/motorcycle.blend'); D.objects['Scorchfin_Lean'].matrix_world = M @ D.objects['Scorchfin_Lean'].matrix_world; bpy.context.scene.frame_set(10)
-    elif car in FIVE:
-        beach(); before = set(D.objects); made = add(ART + '/%s/%s.blend' % (car, car), lambda n: 'LOD' not in n); next(o for o in made if o.type == 'EMPTY' and not o.parent).matrix_world = M
+    elif car in FIVE or car == 'shopping-cart':
+        beach(); before = set(D.objects)
+        if car in FIVE: made = add(ART + '/%s/%s.blend' % (car, car), lambda n: 'LOD' not in n); next(o for o in made if o.type == 'EMPTY' and not o.parent).matrix_world = M
+        else:       # among the finds, without a root, and without the racks that only come with weapons
+            made = add(ART + '/finds/shopping-cart.blend', lambda n: 'LOD' not in n and n in CART); root, seat = D.objects.new('Cart', None), D.objects.new('Spot_Driver', None); seat.location = (0, .10, .62)
+            for o in (root, seat): bpy.context.scene.collection.objects.link(o)
+            for o in [*made, seat]:
+                if not o.parent: o.parent = root
+            root.matrix_world = M; made.append(seat)
         for o in made: o.hide_render = False
         if who:
             with D.libraries.load(ART + '/drivers/%s/%s.blend' % (who, who)) as (x, y): y.objects = x.objects; y.actions = [n for n in x.actions if n.endswith('Drive')]

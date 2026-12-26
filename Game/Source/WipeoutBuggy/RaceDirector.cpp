@@ -275,7 +275,7 @@ void ARaceDirector::Restart()
 	bBeatStarted = false;
 	Score = StyleHits = GaragePoints = 0;
 	ScoreAge = CallAge = PlaceAge = HurtAge = UsedAge = 99.f;
-	bNewBest = bTried = bMissed = bOpenedMap = false;
+	bNewBest = bTried = bMissed = bOpenedMap = bFoundCart = false;
 	Final.Reset();
 	if (Sound) Sound->Rewind();
 	Wipe = WrongWay = DoneAge = 0.f;
@@ -668,6 +668,7 @@ void ARaceDirector::EndRace()
 	int32 Total = 0;
 	const auto Line = [&](const FString& Text, int32 Points) { ResultLines.Add({ Text, Points }); Total += Points; };
 	const auto Clock2 = [](float T) { T = FMath::RoundToFloat(T * 10.f) / 10.f; return FString::Printf(TEXT("%d:%04.1f"), (int32)T / 60, FMath::Fmod(T, 60.f)); };
+	if (bFoundCart) ResultLines.Add({ TEXT("Shopping cart, beside your buggy"), 0, TEXT("Unlocked!") });
 	if (bTried) { ResultLines.Add({ TEXT("Started midway, so it doesn't count"), 0, TEXT("-") }); return; }
 	if (!Me.bFinished && !bMissed) return;
 	if (bMissed) { ResultLines.Add({ TEXT("You weren't on it"), 0, TEXT("-") }); if (!bMissedPays) return; } // like running out of time: no finish, no points
@@ -759,6 +760,28 @@ void ARaceDirector::StartFrom(float S)
 	}
 	const TArray<int32> Order = GetOrder();
 	for (int32 i = 0; i < Order.Num(); ++i) Racers[Order[i]].Place = i + 1;
+}
+
+void ARaceDirector::StartOnCut(int32 Cut, float CutS, const FVector& Near)
+{
+	if (!Track->Cuts.IsValidIndex(Cut)) { StartFrom(FMath::Max(Track->Find(Near).S - 60.f, 1.f)); return; }
+	StartFrom(FMath::Max(Track->Cuts[Cut].Start, 1.f));
+	if (PlayerId < 0) return;
+	FRacer& Me = Racers[PlayerId];
+	Me.BackCut = Cut; Me.BackS = CutS; Me.BackU = 0.f;
+	PutBack(Me, 14.f);
+	Me.Mark = Me.Spot.S;
+}
+
+void ARaceDirector::CheerFind(const FVector& At, bool bLast)
+{
+	for (const FLinearColor& C : { FLinearColor(1.f, .55f, .05f), FLinearColor(.05f, .6f, .55f), FLinearColor(.9f, .15f, .1f), FLinearColor(1.f, .85f, .5f) }) Bits(At, .8f, C, 12, 700.f);
+	Noise("cart_wheel", At);
+	if (!bLast) return;
+	bFoundCart = true;
+	// After the last wheel's own sound, as in a round.
+	FTimerHandle T;
+	GetWorldTimerManager().SetTimer(T, FTimerDelegate::CreateWeakLambda(this, [this] { if (Sound) Sound->Say("unlock_new"); }), 1.2f, false);
 }
 
 // ---------------------------------------------------------------- hits

@@ -68,12 +68,13 @@ namespace
 		{ "StretchLimo", TEXT("Stretch limo"), TEXT("car-stretch-limo"), TEXT("Long, tough, sweeps in drifts"), TEXT("Disco ball") },
 		{ "SnowCat", TEXT("Snow Cat"), TEXT("car-snow-cat"), TEXT("Slow, but never slips on ice"), TEXT("Frost exhaust") }, { "PopcornHarvester", TEXT("Popcorn Harvester"), TEXT("car-popcorn-harvester"), TEXT("Corn and mud don't slow it"), TEXT("Seagull swarm") },
 		{ "RunawayPiano", TEXT("Runaway Piano"), TEXT("car-runaway-piano"), TEXT("Drifts well, even on a tilting ship"), TEXT("Giant octopus") }, { "LostLuggage", TEXT("Lost Luggage"), TEXT("car-lost-luggage"), TEXT("Races on belts, hates sand"), TEXT("Beach ball") },
-		{ "FlyingSaucer", TEXT("Flying Saucer"), TEXT("car-flying-saucer"), TEXT("Glides far, lands softly"), TEXT("UFO") } };
-	/** The first five are always there, also while they are still coming soon. The others show up once they are in the game. */
-	TArray<int32> CarTiles()
+		{ "FlyingSaucer", TEXT("Flying Saucer"), TEXT("car-flying-saucer"), TEXT("Glides far, lands softly"), TEXT("UFO") },
+		{ "ShoppingCart", TEXT("Shopping cart"), TEXT("car-shopping-cart"), TEXT("One wheel pulls to the left"), TEXT("Personal wave") } };
+	/** The first five are always there, also while they are still coming soon. The others show up once they are in the game, and a secret one once this player has found it. */
+	TArray<int32> CarTiles(const UProfile& Me)
 	{
 		TArray<int32> Out;
-		for (int32 i = 0; i < (int32)UE_ARRAY_COUNT(Cars); ++i) if (i < 5 || UProfile::InGame("Car", Cars[i].Name)) Out.Add(i);
+		for (int32 i = 0; i < (int32)UE_ARRAY_COUNT(Cars); ++i) if (i < 5 || (UProfile::InGame("Car", Cars[i].Name) && !Me.IsSecret(Cars[i].Name))) Out.Add(i);
 		// By price, so the next car to save for is the next tile. A tile keeps the name it has for keys and tests, which is its place in the list above.
 		Out.StableSort([](int32 A, int32 B) { return UProfile::PriceOf(Cars[A].Name) < UProfile::PriceOf(Cars[B].Name); });
 		return Out;
@@ -118,7 +119,8 @@ namespace
 		{ "PopcornHarvester", TEXT("side-popcorn-harvester"), TEXT("photo-popcorn-harvester"), { { 542, 600 }, { 935, 682 }, { 640, 798 }, { 1112, 830 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
 		{ "RunawayPiano", TEXT("side-runaway-piano"), TEXT("photo-runaway-piano"), { { 820, 540 }, { 1325, 670 }, { 735, 752 }, { 1384, 872 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
 		{ "LostLuggage", TEXT("side-lost-luggage"), TEXT("photo-lost-luggage"), { { 700, 580 }, { 1290, 610 }, { 655, 838 }, { 1372, 872 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
-		{ "FlyingSaucer", TEXT("side-flying-saucer"), TEXT("photo-flying-saucer"), { { 840, 564 }, { 1176, 655 }, { 672, 821 }, { 1313, 821 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } } };
+		{ "FlyingSaucer", TEXT("side-flying-saucer"), TEXT("photo-flying-saucer"), { { 840, 564 }, { 1176, 655 }, { 672, 821 }, { 1313, 821 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } },
+		{ "ShoppingCart", TEXT("side-shopping-cart"), TEXT("photo-shopping-cart"), { { 690, 520 }, { 795, 735 }, { 668, 800 }, { 1318, 885 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } } };
 	const FCarView& ViewOf(FName Car) { for (const FCarView& V : Views) if (V.Name == Car) return V; return Views[0]; }
 	/** Whether a picture has been imported. The buggy's two are new, and a folder without them still has its old side view and shows the driver instead of a photo. */
 	bool ScreenIsThere(const TCHAR* Picture)
@@ -516,7 +518,7 @@ void SMenuScreens::Ride(FPainter& P)
 {
 	const int32 Crew = UE_ARRAY_COUNT(Drivers);
 	for (int32 i = 0; i < Crew; ++i) if (On(SpotId(TEXT("Driver"), i))) { ShownDriver = i; bCarInfo = false; }
-	const TArray<int32> Tiles = CarTiles();
+	const TArray<int32> Tiles = CarTiles(Me());
 	for (const int32 i : Tiles) if (On(SpotId(TEXT("Car"), i))) { ShownCar = i; bCarInfo = true; }
 	const FName Seen = bCarInfo ? Pick.Driver : Drivers[ShownDriver].Name;
 	const TCHAR* CarPhoto = bCarInfo && UProfile::InGame("Car", Cars[ShownCar].Name) ? ViewOf(Cars[ShownCar].Name).Photo : nullptr;
@@ -544,8 +546,9 @@ void SMenuScreens::Ride(FPainter& P)
 		Add(Id, C, Size, [this, i, bUse, bMine] { if (!bUse) { Shake("Info"); return; } if (bMine) { Next(); return; } Pick.Driver = Drivers[i].Name; Sound(TEXT("pick_driver"), 10, i % 10 + 1); }, true);
 	}
 	const FVector2f B(1216 + (W - 1920), H - 292);
-	// Five in a row, and more rows grow upwards.
-	const int32 Rows = (Tiles.Num() + 4) / 5;
+	// Five in a row, and more rows grow upwards. A sixteenth car, the secret one, makes it six narrower ones, because a fourth row would cover the card above.
+	const int32 Across = Tiles.Num() > 15 ? 6 : 5, Rows = (Tiles.Num() + Across - 1) / Across;
+	const float Step = Across > 5 ? 107.f : 128.f, Side = Across > 5 ? 98.f : 116.f, Px = Across > 5 ? 19.f : 22.f;
 	constexpr float RowStep = 120;
 	P.Plate(EPlate::Navy, B - FVector2f(0, (Rows - 1) * RowStep), { 674, 146.f + (Rows - 1) * RowStep });
 	int32 Driving = 0;
@@ -554,24 +557,24 @@ void SMenuScreens::Ride(FPainter& P)
 		const int32 i = Tiles[Tile];
 		const FCarFace& K = Cars[i];
 		const FName Id = SpotId(TEXT("Car"), i);
-		const FVector2f C = B + FVector2f(20 + Tile % 5 * 128, 18 - (Rows - 1 - Tile / 5) * RowStep), Size(116, 104);
+		const FVector2f C = B + FVector2f(20 + Tile % Across * Step, 18 - (Rows - 1 - Tile / Across) * RowStep), Size(Side, 104);
 		const bool bMine = Pick.Car == K.Name, bUse = Me().CanUse("Car", K.Name), bSale = !bUse && UProfile::InGame("Car", K.Name);
 		if (bMine) Driving = i;
 		if (On(Id)) P.FocusRing(C, Size, 14, Cream);
 		P.Outlined(C, Size, bMine ? Mustard : NavyLight, 14, 3);
-		if (i == 0) P.Image(K.Icon, C + FVector2f(12, 0), { 92, 79 }); else P.Image(K.Icon, C + FVector2f(18, 0), { 80, 80 }, bUse || bSale ? FLinearColor::White : Shadow);
+		if (i == 0) P.Image(K.Icon, C + FVector2f(Side * .5f - 46, 0), { 92, 79 }); else P.Image(K.Icon, C + FVector2f(Side * .5f - 40, 0), { 80, 80 }, bUse || bSale ? FLinearColor::White : Shadow);
 		// A price, or whose it is: every car says one of the two, inside its tile so the ring around another one never covers it.
 		if (bUse || bSale)
 		{
 			const FString Says = bUse ? FString(TEXT("Yours")) : Number(UProfile::PriceOf(K.Name));
 			const bool bCan = bUse || Me().Points() >= UProfile::PriceOf(K.Name);
-			const float Coin = bUse ? 0.f : 27.f, Wide = Measure(Says, Font(EFont::Black, 22)).X + Coin + 18.f, X = 58 - Wide * .5f;
+			const float Coin = bUse ? 0.f : Px + 5.f, Wide = Measure(Says, Font(EFont::Black, Px)).X + Coin + Px - 4.f, X = (Side - Wide) * .5f;
 			P.Outlined(C + FVector2f(X, 70), { Wide, 30 }, bUse ? Teal : bCan ? Mustard : Hex(0x46586A), 10, 3, Ink);
-			if (bSale) Bolt(P, C + FVector2f(X + 8, 73), 24);
-			P.Text(Says, C + FVector2f(X + 9 + Coin, 70), EFont::Black, 22, bSale && bCan ? Ink : Cream);
+			if (bSale) Bolt(P, C + FVector2f(X + Px * .5f - 3, 73), 24);
+			P.Text(Says, C + FVector2f(X + Px * .5f - 2 + Coin, 70 + (22 - Px) * .7f), EFont::Black, Px, bSale && bCan ? Ink : Cream);
 		}
-		else Lock(P, C + FVector2f(98, 86), 40);
-		if (bMine) P.Piece(TEXT("check"), C + FVector2f(78, 3), { 34, 34 });
+		else Lock(P, C + FVector2f(Side - 18, 86), 40);
+		if (bMine) P.Piece(TEXT("check"), C + FVector2f(Side - 38, 3), { 34, 34 });
 		Add(Id, C, Size, [this, i, bUse, bMine, bSale] { if (bSale) { BuyCar(i); return; } if (!bUse) { Shake("Info"); return; } if (bMine) { Next(); return; } Pick.Car = Cars[i].Name; Sound(TEXT("pick_car"), 10, i % 10 + 1); }, true);
 	}
 	// Somebody who looks at one car and drives another reads here which one they'd leave with. The key only shows where it really does that: on a car's tile it buys or picks.
