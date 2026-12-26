@@ -16,6 +16,7 @@
 #include "Engine/World.h"
 #include "FastMode.h"
 #include "HAL/IConsoleManager.h"
+#include "HiddenChoice.h"
 #include "LookOne.h"
 #include "Misc/CommandLine.h"
 #include "Misc/CoreDelegates.h"
@@ -101,6 +102,13 @@ namespace SettingsTestLocal
 		Is(What, TEXT("r.HZBOcclusion"), 1);
 		Is(What, TEXT("r.AmbientOcclusionLevels"), 1);
 	}
+	/** Who skips hidden things: the three settings always go together. */
+	static void IsHidden(const TCHAR* What, bool bAsk)
+	{
+		Is(What, TEXT("r.AllowOcclusionQueries"), bAsk);
+		Is(What, TEXT("r.InstanceCulling.OcclusionCull"), !bAsk);
+		Is(What, TEXT("r.GTSyncType"), !bAsk);
+	}
 	static void LowCascades(bool bOn) { Switch("LowCascades", bOn ? 1 : 0); }
 
 	/** Is it this kind of shadow now? 0 is cascades, 1 the virtual ones. */
@@ -122,6 +130,18 @@ namespace SettingsTestLocal
 		// Look 1 comes with every quality. Everything else is compared without it.
 		Look(false);
 		const FSnap Start = Take();
+
+		// Who skips hidden things: the card alone, also for everybody whose saved F1 line says 1 or 2 from before that was the start.
+		IsHidden(TEXT("the start"), false);
+		for (const int32 Saved : { 1, 2 }) { FHiddenChoice::Set(Saved); IsHidden(TEXT("an older saved choice"), false); }
+		Check(TEXT("older saved choices change nothing"), Start);
+		FHiddenChoice::Set(FHiddenChoice::Ask); IsHidden(TEXT("asking by hand"), true);
+		Fast(true); FHiddenChoice::Set(FHiddenChoice::Get()); Fast(false); IsHidden(TEXT("asking by hand, Fast on and off"), true);
+		FHiddenChoice::Set(FHiddenChoice::CardAlone); Check(TEXT("asking by hand and back"), Start);
+		Switch("AskHidden", 1); IsHidden(TEXT("the speed switch AskHidden"), true);
+		++Checks;
+		if (FHiddenChoice::Get() != FHiddenChoice::CardAlone) { ++Failed; UE_LOG(LogTemp, Error, TEXT("SettingsTest: the speed switch AskHidden would be saved as the player's own choice")); }
+		Switch("AskHidden", 0); Check(TEXT("AskHidden on and off"), Start);
 
 		// What each gives alone, for the orders that stop halfway.
 		Fast(true); const FSnap FastAlone = Take(); Fast(false);

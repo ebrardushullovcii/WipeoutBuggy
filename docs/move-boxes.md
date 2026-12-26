@@ -4,7 +4,7 @@ Bosses, enemies, weapons, animals and merged towers move on the graphics card: t
 
 ## What went wrong
 
-With `r.InstanceCulling.OcclusionCull 1` (F1 > Engine & picture > "Who skips hidden things" > "Card alone"), the card leaves out every model whose box is behind something. It uses the box at rest and doesn't know `BoundsScale`. A whale that hangs 44 m above its box is gone as soon as the box is behind a hill.
+With `r.InstanceCulling.OcclusionCull 1` (F1 > Engine & picture > "Who skips hidden things" > "The card alone", the normal setting since version 11), the card leaves out every model whose box is behind something. By itself it uses the box at rest and doesn't know `BoundsScale`. A whale that hangs 44 m above its box is gone as soon as the box is behind a hill.
 
 Pictures from the cloud show it for the whale and for the Shark Rider in the jump of his entrance: a wall in front of the box alone, everything else the same. With the old boxes both are gone, with the new ones both are there.
 
@@ -60,7 +60,7 @@ One command takes every pair of pictures, without placing a camera. On a compute
 
 It puts the first six rows of the table above behind a wall that covers the whole box at rest, two of each, and the two bosses alone too. `Saved/HiddenTest` then has one picture for each row and `result.txt`. From left to right:
 
-1. Unreal asks the card, as without "Card alone".
+1. Unreal asks the card, as before version 11.
 2. The card alone, with the boxes of today. **This one has to look like the first.**
 3. The card alone, with the box at rest.
 4. The control: the same as the third, box at rest included, but the card doesn't check what is hidden. **The model has to be back.** Otherwise something else took it away in the third picture, such as its other box or a lighter version.
@@ -70,14 +70,30 @@ It puts the first six rows of the table above behind a wall that covers the whol
 | `ok` | Proven: the model is there in the second picture, gone in the third and back in the fourth. So the card's check hides its old box and leaves the new one alone |
 | `not hidden` | It's there in all four. Nothing vanishes, but the row doesn't prove the new box, because the card didn't hide the old one either |
 | `NO CONTROL` | It isn't back in the fourth picture, so the third says nothing about the card's check |
-| `VANISHES` | It's missing in the second picture. "Card alone" has to stay off |
+| `VANISHES` | It's missing in the second picture. The card alone must not be the normal setting then |
 | `NOT SEEN` | It isn't in the first picture either, so the row says nothing |
 
 Each line also has the dots that show the model in all four pictures, which of the three wall heights it was, and the name of its picture. **Every row counts for its own model only.**
 
 Exit code 0: all nine rows are `ok`. 1: something vanished. 2: at least one row isn't proven, or a model is missing. The last line then says how many are.
 
-On the cloud's software card, at 480 x 270 in Redwater, both whales are `ok` and the other seven rows are `not hidden`. Why the card spares those isn't clear: their boxes, their places and the depth picture it compares with were all read out and are right. A real card may hide them.
+**On the owner's PC all nine rows are `ok`** (version 10, RTX 4060, 26 December, exit code 0). Dots that show the model:
+
+| Model | Asked | Card alone | Card alone, old box |
+|---|---:|---:|---:|
+| Whale, two | 7,606 | 7,608 | 266 |
+| Bouncy whale, two | 7,584 | 7,604 | 0 |
+| Mothership, two | 6,208 | 6,224 | 0 |
+| Mega Bass, two | 5,735 | 5,715 | 20 |
+| Dino boots, two | 23,113 | 23,150 | 5 |
+| Captain, two | 12,356 | 12,411 | 159 |
+| Captain, alone | 8,674 | 8,765 | 170 |
+| Shark Rider, two | 28,140 | 28,306 | 97 |
+| Shark Rider, alone | 13,393 | 13,453 | 86 |
+
+So the card alone is the normal setting since version 11. Run the test again after changing boxes, models or Unreal.
+
+On the cloud's software card, at 480 x 270 in Redwater, only both whales are `ok` and the other seven rows are `not hidden`.
 
 ## Lighter versions stay where they were
 
@@ -92,15 +108,15 @@ Two things stay as they are:
 
 ## What it costs
 
-Bigger boxes hide less. The median model's box is about twice as long as before, a surfer's went from 2 m to 8 m because his falls count too. Measured on the owner's PC on 26 December with "Card alone" off, it costs nothing that shows. The time of the graphics card, with the new boxes against the old ones:
+Bigger boxes hide less. The median model's box is about twice as long as before, a surfer's went from 2 m to 8 m because his falls count too. Measured on the owner's PC on 26 December while Unreal still asked the card, it costs nothing that shows. The time of the graphics card, with the new boxes against the old ones:
 
 | 35 towers | Six merged weapons | 700 surfers | Dam, full wave |
 |---|---|---|---|
 | -0.03 ms | +0.08 ms | -0.04 ms | +0.03 ms |
 
-The average frame rate moved by 1.3 at most. Shadows cost 0.01 to 0.04 ms on High and nothing on Ultra. So the boxes stay on, whatever "Card alone" says.
+The average frame rate moved by 1.3 at most. Shadows cost 0.01 to 0.04 ms on High and nothing on Ultra. So the boxes stay on, whoever skips hidden things.
 
-With "Card alone" on it isn't measured yet: `-SpeedTest=towers_35+merged_crowd+crowd_700 -SpeedOn=OccNoneSync=1 -SpeedCompare=MoveBoxes`. Before pull request 589 such a comparison also reset what `-SpeedOn` had switched on, so older numbers from that line are wrong.
+With the card alone, the normal setting now, it isn't measured yet: `-SpeedTest=towers_35+merged_crowd+crowd_700 -SpeedCompare=MoveBoxes`.
 
 ## Not covered
 

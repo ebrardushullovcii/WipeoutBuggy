@@ -279,6 +279,8 @@ namespace FastModeLocal
 		{
 			SetSmartOccSwitch(0);
 			SetVarInt(TEXT("r.AllowOcclusionQueries"), 1);
+			SetVarInt(TEXT("r.InstanceCulling.OcclusionCull"), 0);
+			SetVarInt(TEXT("r.GTSyncType"), 0);
 			SetVarInt(TEXT("r.HZBOcclusion"), 1);
 			SetVarInt(TEXT("r.NumBufferedOcclusionQueries"), 2);
 		}
@@ -450,7 +452,7 @@ namespace FastModeLocal
 			[](int32 ChoiceIdx) { FFastMode::LodPreset = FMath::Clamp(ChoiceIdx, 0, 2); FFastMode::Refresh(); }).Starts(0).EveryCar();
 
 		FastPage.Choice(TEXT("Hidden-object checks in Fast"), "FastOccPreset",
-			[] { return TArray<FString>{ TEXT("Smart adaptive (towers vs weapons)"), TEXT("GPU only (no queries)"), TEXT("HZB (1)"), TEXT("Default (2f buffer)") }; },
+			[] { return TArray<FString>{ TEXT("Smart adaptive (towers vs weapons)"), TEXT("GPU only (no queries)"), TEXT("HZB (1)"), TEXT("As outside Fast (the card alone)") }; },
 			[] { return FFastMode::OccPreset; },
 			[](int32 ChoiceIdx) { FFastMode::OccPreset = FMath::Clamp(ChoiceIdx, 0, 3); FFastMode::Refresh(); }).Starts(0).EveryCar();
 
