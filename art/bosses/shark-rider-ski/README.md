@@ -4,7 +4,7 @@
 
 ![From the front](renders/front.jpg)
 
-[From the side](renders/side.jpg) · [Biting](renders/bite.jpg) · [What she pushes up when she swims under the snow](renders/snow.jpg)
+[From the side](renders/side.jpg) · [Biting](renders/bite.jpg) · [Beaten](renders/beaten.jpg) · [What she pushes up when she swims under the snow](renders/snow.jpg)
 
 - **The shark has a cold:** a bobble hat, a scarf, a frozen runny nose, icicles for eyebrows, snow on its back and skis under its fins. Joanie wears ski goggles and a scarf.
 - **It swims under snow, not sand.** The fin, the bow wave and the burst are Redwater's, with their sand turned into snow.
