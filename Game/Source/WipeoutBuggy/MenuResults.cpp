@@ -1,5 +1,6 @@
 // The pause menu and the end of a round. See MenuScreens.h.
 #include "MenuScreens.h"
+#include "CalmScreen.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
@@ -123,18 +124,21 @@ void SMenuScreens::Pause(FPainter& P)
 	P.Text(TEXT("How to drive this thing"), At + FVector2f(46, 34), EFont::Sign, 34, Mustard);
 	const FGameSettings& S = FGameSettings::Get();
 	struct FLine { TArray<EAct> Acts; const TCHAR* What; };
-	const FLine Lines[] = { { { EAct::Go }, TEXT("Go. Hold it in the air to flip") }, { { EAct::Left, EAct::Right }, TEXT("Steer") }, { { EAct::Brake }, TEXT("Brake and reverse") }, { { EAct::Boost }, TEXT("Boost") },
-		{ { EAct::Drift }, TEXT("Brake. With steering: drift") }, { { EAct::Trick }, Round->Trick.Exists() ? Round->Trick.Title() : TEXT("The car's trick") }, { { EAct::Build }, TEXT("Build towers") }, { { EAct::Wave }, TEXT("Start the next wave") }, { { EAct::Reset }, TEXT("Back on track") }, { { EAct::Camera, EAct::Watch }, TEXT("Change the camera. Hold: watch the surfers") } };
+	TArray<FLine, TInlineAllocator<12>> Lines = { { { EAct::Go }, TEXT("Go. Hold it in the air to flip") }, { { EAct::Left, EAct::Right }, TEXT("Steer") }, { { EAct::Brake }, TEXT("Brake and reverse") }, { { EAct::Boost }, TEXT("Boost") },
+		{ { EAct::Drift }, TEXT("Brake. With steering: drift") }, { { EAct::Trick }, Round->Trick.Exists() ? Round->Trick.Title() : TEXT("The car's trick") }, { { EAct::Build }, TEXT("Build towers") }, { { EAct::Wave }, TEXT("Start the next wave") }, { { EAct::Reset }, TEXT("Back on track") }, { { EAct::Camera, EAct::Watch }, TEXT("Change the camera. Hold: watch the surfers") }, { { EAct::Item1, EAct::Item2 }, TEXT("Hold: aim. Let go: throw") } };
+	const FKeyName Every = FCalmScreen::Key();
+	if (FCalmScreen::IsOn() && *(P.bPad ? Every.Pad : Every.Key)) Lines.Add({ {}, TEXT("Hold: show every sign") }); // the only line whose key isn't in the settings
+	constexpr float High = 56.f;
 	const float Col = (Size.X - 132) * .5f;
-	for (int32 i = 0; i < (int32)UE_ARRAY_COUNT(Lines); ++i)
+	for (int32 i = 0; i < Lines.Num(); ++i)
 	{
-		const FVector2f R = At + FVector2f(46 + (i % 2) * (Col + 40), 104 + (i / 2) * 64);
-		float X = 0;
-		for (const EAct A : Lines[i].Acts) { if (P.bPad && A == EAct::Right) continue; X += P.Key(S.Hint(A), R + FVector2f(X, 10)) + 10; }
+		const FVector2f R = At + FVector2f(46 + (i % 2) * (Col + 40), 98 + (i / 2) * High);
+		float X = Lines[i].Acts.Num() ? 0.f : P.Key(Every, R + FVector2f(0, 6)) + 10;
+		for (const EAct A : Lines[i].Acts) { if (P.bPad && A == EAct::Right) continue; X += P.Key(S.Hint(A), R + FVector2f(X, 6)) + 10; }
 		X = FMath::Max(X + 8, 176.f);
 		const float Room = Col - X, TW2 = Measure(Lines[i].What, Font(EFont::Bold, 30)).X;
-		P.Text(Lines[i].What, R + FVector2f(X, 12), EFont::Bold, FMath::Min(30.f, 30.f * Room / FMath::Max(TW2, 1.f)));
-		for (float x = 0; x < Col; x += 9) P.Fill(R + FVector2f(x, 66), { 4, 4 }, Hex(0xFBF0D0, .25f), 2);
+		P.Text(Lines[i].What, R + FVector2f(X, 8), EFont::Bold, FMath::Min(30.f, 30.f * Room / FMath::Max(TW2, 1.f)));
+		for (float x = 0; x < Col; x += 9) P.Fill(R + FVector2f(x, High - 3), { 4, 4 }, Hex(0xFBF0D0, .25f), 2);
 	}
 	P.Text(TEXT("Good to know"), At + FVector2f(46, 440), EFont::Sign, 34, Mustard);
 	const FString RepairTip = FString::Printf(TEXT("The tank's garage fixes your car. Wait %d s between visits."), FMath::RoundToInt(Round->Rule("RepairCooldown")));
@@ -327,7 +331,9 @@ FString SMenuScreens::OpensText(FName Unlock, bool bInSentence) const
 		const FString Which = N >= 2 && N <= 12 ? FString(Nth[N - 2]) : FString(TEXT("one more"));
 		return bInSentence ? Which + TEXT(" kind of tower to bring") : TEXT("Bring ") + Which + TEXT(" kind of tower");
 	}
-	if (R.Name("Kind") == "Tower") return (bInSentence ? TEXT("") : TEXT("New tower: ")) + FGameData::Get().Table("towers").Get(R.Name("Unlocks")).Text("DisplayName") + (UProfile::InGame("Tower", R.Name("Unlocks")) ? TEXT("") : TEXT(", coming soon"));
+	const FString Tower = R.Name("Kind") == "Tower" ? FGameData::Get().Table("towers").Get(R.Name("Unlocks")).Text("DisplayName") : FString();
+	// In a sentence the names need a word beside them: nobody new knows that Sublet is a tower.
+	if (!Tower.IsEmpty()) return (!bInSentence ? TEXT("New tower: ") : Tower.Contains(TEXT("tower")) ? TEXT("the ") : TEXT("the tower ")) + Tower + (UProfile::InGame("Tower", R.Name("Unlocks")) ? TEXT("") : TEXT(", coming soon"));
 	return (bInSentence ? TEXT("the race to ") : TEXT("The race to ")) + MapInWords(R.Name("Unlocks")) + (!FMenuHooks::Races(R.Name("Unlocks")) ? TEXT(", coming soon") : bInSentence ? TEXT("") : TEXT(" is open"));
 }
 
