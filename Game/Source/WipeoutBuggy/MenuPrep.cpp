@@ -424,7 +424,7 @@ void SMenuScreens::Map(FPainter& P)
 			if (Next)
 			{
 				const FString Reward = OpensText(FName(*Next->Cells[0]), true);
-				if (bGift) Text = FString::Printf(TEXT("%s: %s, win or lose"), ShownList(M.Name) == FFirstHour::Waves() ? TEXT("Warm-up") : TEXT("Next round"), *Reward);
+				if (bGift) Text = TEXT("Win or lose, you get ") + Reward;
 				else Text += Short > 0 ? FString::Printf(TEXT("%d more for %s"), Short, *Reward) : TEXT("Next round: ") + Reward;
 			}
 			else if (Me().Stars() == UProfile::MostStars()) Text += TEXT("That's all of them!");
@@ -504,8 +504,8 @@ void SMenuScreens::HowHard(FPainter& P)
 		Q.Wrapped(HowHardText[i], { 40, 218 }, Size.X - 80, EFont::Bold, 30, Cream, 1.2f, EAlign::Center);
 		FVector2f L(40, 278);
 		L.Y += Dotted(Q, L, Size.X - 80, TEXT("Surfers"), Compared(Info->EnemyCount));
-		L.Y += Dotted(Q, L, Size.X - 80, TEXT("Starting health"), Compared(Info->EnemyHealth));
-		L.Y += Dotted(Q, L, Size.X - 80, TEXT("Starting damage"), Compared(Info->EnemyDamage));
+		L.Y += Dotted(Q, L, Size.X - 80, TEXT("Their health at first"), Compared(Info->EnemyHealth));
+		L.Y += Dotted(Q, L, Size.X - 80, TEXT("Their damage at first"), Compared(Info->EnemyDamage));
 		L.Y += Dotted(Q, L, Size.X - 80, TEXT("Garage points"), FString::Printf(TEXT("\u00D7%s"), *FString::SanitizeFloat(Info->GaragePoints, 0)));
 		// What you did there so far
 		const bool bWon = Me().StarsOn(M->Name) >> i & 1;
@@ -656,7 +656,7 @@ void SMenuScreens::Ride(FPainter& P)
 			const float Price = P.Text(Number(Cost), Foot + FVector2f(FootSize.X - 18, 6), EFont::Black, 36, Cream, EAlign::Right);
 			Bolt(P, Foot + FVector2f(FootSize.X - 60 - Price, 10), 36);
 			// With nothing at all, "1,200 short" of 1,200 says nothing new. Where points come from does.
-			Fitted(P, bCan ? FString(TEXT("Buy it")) : Me().Points() <= 0 ? FString(TEXT("Clear a wave to earn points")) : Number(FMath::Max(Missing, 1)) + TEXT(" points short"), Foot + FVector2f(18 + BuyKey, 8), FootSize.X - 96 - Price - BuyKey, EFont::Sign, 28, Cream);
+			Fitted(P, bCan ? FString(TEXT("Buy it")) : Me().Points() <= 0 ? FString(TEXT("Clear a wave to earn points")) : FString::Printf(TEXT("Need %s more points"), *Number(FMath::Max(Missing, 1))), Foot + FVector2f(18 + BuyKey, 8), FootSize.X - 96 - Price - BuyKey, EFont::Sign, 28, Cream);
 			if (!bOnlyLook) Add("BuyCar", Foot, FootSize, [this, Car] { BuyCar(Car); }, true);
 		}
 		else if (State == ECarSign::Soon)
@@ -762,6 +762,19 @@ void SMenuScreens::Towers(FPainter& P)
 	{
 		P.Plate(EPlate::Navy, { W - 390, H - 274 }, { 360, 66 }); // above the head that looks over the button
 		Fitted(P, Free == 0 ? FString(TEXT("Uncheck one to swap")) : FString::Printf(TEXT("%d %s still free"), Free, Free == 1 ? TEXT("spot is") : TEXT("spots are")), { W - 210, H - 259 }, 320, EFont::ExtraBold, 26, Mustard, EAlign::Center);
+	}
+	else if (!bNone && !Me().Stars())
+	{
+		// Every lock here asks for stars, and somebody new has never seen one.
+		P.Plate(EPlate::Navy, { W - 390, H - 274 }, { 360, 66 });
+		Fitted(P, TEXT("Win a map to earn stars"), { W - 210, H - 259 }, 320, EFont::ExtraBold, 26, Mustard, EAlign::Center);
+	}
+	// What the kite on the tiles means, in the place after the last tile
+	if (constexpr int32 After = (int32)UE_ARRAY_COUNT(TowerFaces); FFlyerFacts::bSymbol && After % 8)
+	{
+		const FVector2f At(30 + After % 8 * 160, H - 396 + After / 8 * 188);
+		FFlyerFacts::Kite(P, At + FVector2f(24, 90), 24);
+		P.Text(TEXT("Hits flyers"), At + FVector2f(46, 73), EFont::ExtraBold, 26, Cream, EAlign::Left, 4.5f);
 	}
 	Button(P, "Go", bNone ? EPlate::Off : EPlate::Red, { W - 390, H - 134 }, { 360, 104 }, bNone ? FString(TEXT("Pick a tower")) : FString(TEXT("Start!")), bNone ? 34 : 42, [this] { Next(); }, bNone || (!P.bPad && !On("Go")) ? nullptr : &KeyNext);
 	for (int32 i = 0; i < (int32)UE_ARRAY_COUNT(TowerFaces); ++i)
@@ -885,8 +898,8 @@ void SMenuScreens::GaragePage(FPainter& P)
 		if (bFull) P.Text(TEXT("As good as it gets"), At + FVector2f(212, 205), EFont::Sign, 27, T, EAlign::Center);
 		else
 		{
-			P.Text(bCan ? FString(TEXT("Upgrade")) : Number(O.Cost - Me().Points()) + TEXT(" short"), At + FVector2f(44, 206), EFont::Sign, 27, T);
 			const float CW = P.Text(Number(O.Cost), At + FVector2f(380, 203), EFont::Black, 36, T, EAlign::Right);
+			Fitted(P, bCan ? FString(TEXT("Upgrade")) : FString::Printf(TEXT("Need %s more"), *Number(O.Cost - Me().Points())), At + FVector2f(44, 206), 280 - CW, EFont::Sign, 27, T);
 			Bolt(P, At + FVector2f(338 - CW, 207), 36);
 		}
 		Add(C.Name, Off + C.At, Size, [this, Part = C.Name, Middle = At + Size * .5f] { BuyPart(Part, Middle); });
