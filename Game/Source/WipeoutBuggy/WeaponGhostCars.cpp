@@ -65,6 +65,9 @@ public:
 	static inline FTrickNumber SheetsAtOnce = FTrickNumber(TEXT("SheetsAtOnce"), 6.f); // as many as can go from the pile
 	/** From the F1 menu: the nearest surfer gets a sheet, whether a ghost is there or not. */
 	static inline bool bSheetNow = false;
+	/** From the F1 menu: whose sheet the ghosts wear, whatever car you drive. None is the car's own. The wheels under it stay the car's. */
+	static inline FName WearAs;
+	static inline bool bDressAgain = false;
 
 	virtual TArray<FName> Pieces() const override
 	{
@@ -80,7 +83,7 @@ public:
 	}
 	virtual void Prewarm() override
 	{
-		if (Arms && Car() && Car()->Model().Name != Shape) EnsureDressed(Car()->Model());
+		if (Arms && Car() && (Car()->Model().Name != Shape || bDressAgain)) EnsureDressed(Car()->Model());
 	}
 	/** The same boo. What is new happens to those who hear it, see Scare(). */
 	virtual bool FireEvolved(const FShot& W) override { return Fire(W); }
@@ -107,7 +110,7 @@ public:
 		MoveSpares(Dt);
 		Souls.Move(Dt);
 		const FCarModel& C = Car()->Model();
-		if (C.Name != Shape) Dress(C);
+		if (C.Name != Shape || bDressAgain) Dress(C);
 		const FShot W = Shot();
 		const int32 Want = Level() > 0 ? W.Count : 0;
 		const double T = Now();
@@ -171,8 +174,8 @@ private:
 
 	void EnsureDressed(const FCarModel& C)
 	{
-		Shape = C.Name;
-		const FString Kind = C.bBike ? TEXT("Motorcycle") : C.Name == "MonsterTruck" ? TEXT("Monster") : Arms->Art().Has(FName(*(TEXT("Ghost_") + C.Name.ToString()))) ? *C.Name.ToString() : TEXT("Buggy");
+		Shape = C.Name; bDressAgain = false;
+		const FString Kind = !WearAs.IsNone() && Arms->Art().Has(FName(*(TEXT("Ghost_") + WearAs.ToString()))) ? *WearAs.ToString() : C.bBike ? TEXT("Motorcycle") : C.Name == "MonsterTruck" ? TEXT("Monster") : Arms->Art().Has(FName(*(TEXT("Ghost_") + C.Name.ToString()))) ? *C.Name.ToString() : TEXT("Buggy");
 		const TCHAR* More[3] = { TEXT(""), TEXT("_Roses"), TEXT("_Picnic") };
 		for (int32 i = 0; i < 3; ++i)
 		{
@@ -472,4 +475,7 @@ static FTunePageMaker GhostCarsLines(TEXT("Mini evolutions"), 46, [](FTunePage& 
 	FTricks::Line(P, TEXT("Ghosts, Spare Sheets: new ones with every boo"), TEXT(""), TEXT("GhostCars"), FGhostAct::SheetsPerBoo, 1, 1, 6, 0);
 	FTricks::Line(P, TEXT("Ghosts, Spare Sheets: small ghosts at once"), TEXT(""), TEXT("GhostCars"), FGhostAct::SheetsAtOnce, 1, 1, 12, 0);
 	P.Action(TEXT("Ghosts, Spare Sheets: the nearest surfer gets a sheet"), [] { FGhostAct::bSheetNow = true; });
+	static const FName Cars[12] = { NAME_None, "Buggy", "Motorcycle", "Monster", "TowTruck", "IceCreamTruck", "ShoppingCart", "Lawnmower", "BumperCar", "SwanBoat", "StretchLimo", "Dragster" };
+	P.Choice(TEXT("Ghosts: whose sheet they wear"), "GhostSheetOf", [] { return TArray<FString>{ TEXT("The car's own"), TEXT("Buggy"), TEXT("Motorcycle"), TEXT("Monster truck"), TEXT("Tow truck"), TEXT("Ice cream truck"), TEXT("Shopping cart"), TEXT("Lawnmower"), TEXT("Bumper car"), TEXT("Swan boat"), TEXT("Stretch limo"), TEXT("Dragster") }; },
+		[] { for (int32 i = 1; i < 12; ++i) if (FGhostAct::WearAs == Cars[i]) return i; return 0; }, [](int32 I) { FGhostAct::WearAs = Cars[FMath::Clamp(I, 0, 11)]; FGhostAct::bDressAgain = true; });
 }, FTricks::Shown);
