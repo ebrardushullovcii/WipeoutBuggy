@@ -55,7 +55,9 @@ public:
 		const FVector2f P(At.X, At.Y);
 		const int32 i = SquareOf(P);
 		if (Squares.IsValidIndex(i) && Squares[i]) return false;
-		if (Showing <= 0.f || bStands) return true;
+		if (Showing <= 0.f) return true;
+		// A parked plane can now cover a safe spot from before its arrival.
+		if (bStands) return FVector2f::DistSquared(P, Stop) > FMath::Square(3600.f + Radius);
 		// Flight 9 hits the car before it has collision. Leave its landing and rollout clear.
 		const FVector2f D = P - Start;
 		return FMath::Abs(D | FVector2f(-Heading.Y, Heading.X)) > 700.f + Radius ||
@@ -245,6 +247,7 @@ public:
 		{
 			const int32 Every = FMath::Max(FMath::RoundToInt(Suitcases.Get()) / FMath::Max(Home->Plan ? Home->Plan->Chests : 3, 1), 1);
 			FBag B;
+			B.bTest = Home->EventByHand(); // a suitcase can be collected long after the flight
 			B.At = P - FVector(Heading.X, Heading.Y, 0) * 1500. + FVector(0, 0, 500);
 			B.Vel = V * .45 + FVector(Dice.FRandRange(-600.f, 600.f), Dice.FRandRange(-1500.f, 1500.f), Dice.FRandRange(300.f, 900.f));
 			B.bChest = Home->Plan && Dropped % Every == Every - 1 && Dropped / Every < Home->Plan->Chests;
@@ -417,7 +420,7 @@ private:
 		double BackUntil = 0., RestUntil = 0.;
 		bool bByHand = false, bPressed = false;
 	};
-	struct FBag { FVector At = FVector::ZeroVector, Vel = FVector::ZeroVector; float Turn = 0.f; int32 Tint = 0; bool bChest = false, bDown = false; FPropMemo Memo; };
+	struct FBag { FVector At = FVector::ZeroVector, Vel = FVector::ZeroVector; float Turn = 0.f; int32 Tint = 0; bool bChest = false, bDown = false, bTest = false; FPropMemo Memo; };
 	struct FSlab { FVector At, Size; FRotator Turned; };
 
 	static int32 SquareOf(const FVector2f& P)
@@ -592,7 +595,7 @@ private:
 			}
 			if (FVector::DistSquared(P, B.At) > FMath::Square(420.)) continue;
 			// Socks.
-			FTankHats::Add("Suitcases");
+			if (!B.bTest) FTankHats::Add("Suitcases");
 			Round().Fx()->Confetti(B.At + FVector(0, 0, 80), 24);
 			Round().DropXp(B.At, 4.f);
 			Round().Noise("LootDrop", B.At);

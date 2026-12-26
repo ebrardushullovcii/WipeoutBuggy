@@ -85,6 +85,9 @@ bool FMapTrick::IsLight(const FSurfer& S) const
 
 void FMapTrick::Chests(const FVector2f& At, int32 Count, float Ring, bool bGold)
 {
+	// A hand-started show can give XP, but its chests could otherwise be
+	// saved repeatedly and turned into permanent sticker rewards.
+	if (Home->EventByHand()) return;
 	ALootField* Loot = Round().Loot();
 	if (!Loot) return;
 	for (int32 i = 0; i < Count; ++i)
