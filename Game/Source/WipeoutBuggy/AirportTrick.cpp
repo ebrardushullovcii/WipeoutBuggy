@@ -1,4 +1,5 @@
 // The airport: six belts that carry everybody along, red buttons that turn them around, and in wave 11 Flight 9 lands. The numbers and places come from art/map-airport.
+#include "AirportAnimals.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -8,10 +9,13 @@
 #include "EngineUtils.h"
 #include "FxField.h"
 #include "GameData.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
 #include "MapTrick.h"
 #include "Misc/Paths.h"
 #include "RoundGame.h"
+#include "TankHats.h"
 #include "TunePanel.h"
 
 namespace AirportTrick
@@ -32,6 +36,8 @@ class FAirportTrick : public FMapTrick
 public:
 	/** A button by hand: all of them, whether they rest or not. */
 	void TurnAll() { for (FBelt& B : Belts) Press(B); }
+	/** By hand: the pigeons fly up and the moles duck. */
+	void Startle() { Animals.Startle(); }
 	void TakeAway() { bStands = false; Showing = 0.f; Bags.Reset(); StopQueue(); UseGrid(false); }
 
 	virtual void Begin() override
@@ -49,13 +55,14 @@ public:
 				if (const int32 i = SquareOf(M.Roads[B.Road].At(A, O)); i != INDEX_NONE && !Squares[i]) Squares[i] = (uint8)Belts.Num();
 		}
 		FindPlane();
+		if (Art().HasModel("Pigeon")) Animals.Begin(FName(Airport));
 	}
 
 	virtual void NewRound() override
 	{
 		for (FBelt& B : Belts) { B.Flow = 1.f; B.BackUntil = B.RestUntil = 0.; }
 		StopQueue();
-		Grumpy.Reset(); Ride = FVector2f::ZeroVector;
+		Grumpy.Reset(); SentBack.Reset(); Ride = FVector2f::ZeroVector;
 		TakeAway();
 	}
 
@@ -81,6 +88,15 @@ public:
 		if (Want.IsZero() && Ride.Size() < 5.f) Ride = FVector2f::ZeroVector;
 		Car.Carry = FVector(Ride.X, Ride.Y, 0);
 		MoveBags(Dt);
+		if (Home->bModels)
+		{
+			const APlayerCameraManager* Eyes = UGameplayStatics::GetPlayerCameraManager(&Round(), 0);
+			const auto HighAt = [this](const FVector2f& At) { return High(At); };
+			const auto FreeAt = [this](const FVector2f& At) { return IsFree(At, 0.f); };
+			const FAirportAnimals::FGround Ground{ HighAt, FreeAt };
+			FVector Up = FVector::ZeroVector;
+			if (Animals.Step(Dt, Eyes ? Eyes->GetCameraLocation() : P, P, Ground, Up)) Round().Noise("GooseFlaps", Up, .5f, 1.4f);
+		}
 	}
 
 	// ---- everybody who stands on a belt
@@ -98,7 +114,14 @@ public:
 		const bool bEnd = B.Flow < 0.f && Here < B.From + 1.f + (S.Id * 37 % 100) * .1f;
 		const float Far = bEnd ? 0.f : B.Flow * Speed * Dt; // metres
 		// Against the belt they'd walk on the spot. So they sit down on it, like baggage. The strong ones don't.
-		if (Sits.On() && B.Flow < 0.f && Crowd().IsWalking(S) && !S.Info->bBoss && S.Info->PushTaken > .5f && Now() >= S.StopUntil - .1) { S.StopUntil = Now() + .12; S.StopClip = ESurferClip::Idle; }
+		if (Sits.On() && B.Flow < 0.f && Crowd().IsWalking(S) && !S.Info->bBoss && S.Info->PushTaken > .5f && Now() >= S.StopUntil - .1)
+		{
+			S.StopUntil = Now() + .12; S.StopClip = ESurferClip::Idle;
+			// For the control tower on the tank's head: everybody counts once.
+			bool bBefore = false;
+			SentBack.Add(S.Id, &bBefore);
+			if (!bBefore) FTankHats::Add("SentBack");
+		}
 		if (S.Mood == ESurferMood::Walk && S.Road == B.Road)
 		{
 			S.Along = FMath::Clamp(S.Along + Far, 0.f, R.Length()); Crowd().MarkRoadDirty(); // the lists of who is where on a road
@@ -218,6 +241,9 @@ public:
 	virtual void Draw() override
 	{
 		using namespace AirportTrick;
+		const bool bArrows = Shows("Belt_Arrow"), bButtons = Shows("Button_Ready"), bBags = Shows("Suitcase_1");
+		// The models face +Y.
+		const FQuat Sideways(FRotator(0, -90.f, 0));
 		for (const FBelt& B : Belts)
 		{
 			// Arrows that run along with it.
@@ -226,15 +252,29 @@ public:
 			{
 				const FVector2f F = R.Forward(A) * (B.Flow < 0.f ? -1.f : 1.f), Side(-F.Y, F.X), Up = Slope(R.At(A));
 				const FQuat Lies = FRotationMatrix::MakeFromZX(FVector(-Up.X, -Up.Y, 1.f), FVector(F.X, F.Y, 0)).ToQuat();
+				if (bArrows) { Art().Put(B.Flow < 0.f ? FName("Belt_Arrow_Back") : FName("Belt_Arrow"), FTransform(Lies * Sideways, OnGround(R.At(A), 5.f)), NAME_None, 0.f, nullptr, 1.f, .12f); continue; }
 				for (const float K : { -1.f, 1.f }) Put(EToyShape::Cube, OnGround(R.At(A) + Side * K * 170.f, 9.f), FVector(60, 430, 8), B.Flow < 0.f ? Backward : Arrow, Lies * FQuat(FRotator(0, K * 35.f, 0)), .25f);
 			}
 			if (B.Reach <= 0.f) continue;
 			const bool bReady = Now() >= B.RestUntil;
+			if (bButtons)
+			{
+				const FVector Wide(B.Reach / 340.f, B.Reach / 340.f, 1.f);
+				Art().Put("Button_Base", FTransform(FQuat::Identity, OnGround(B.Button, 4.f), Wide));
+				// Pressed down it is grey until the belt is ready again. Ready, it breathes with light.
+				if (bReady) Art().Put("Button_Ready", FTransform(FQuat::Identity, OnGround(B.Button, 24.f), Wide), NAME_None, 0.f, nullptr, 1.f, .12f + .1f * FMath::Sin((float)Now() * 4.f));
+				else Art().Put("Button_Rest", FTransform(FQuat::Identity, OnGround(B.Button, -8.f), Wide));
+				continue;
+			}
 			Put(EToyShape::Cylinder, OnGround(B.Button, 10.f), FVector(B.Reach * 2.f, B.Reach * 2.f, 24), Rubber);
 			Put(EToyShape::Cylinder, OnGround(B.Button, bReady ? 32.f : 18.f), FVector(B.Reach * 1.6f, B.Reach * 1.6f, 36), bReady ? Red : Grey, FQuat::Identity, bReady ? .5f + .3f * FMath::Sin((float)Now() * 4.f) : 0.f);
 		}
 		static const FLinearColor Leather[5] = { FLinearColor(.75f, .2f, .15f), Blue, FLinearColor(.2f, .6f, .35f), Arrow, FLinearColor(.45f, .25f, .5f) };
-		for (const FBag& B : Bags) Put(EToyShape::Cube, B.At + FVector(0, 0, 60), FVector(210, 80, 140), Leather[B.Tint], FQuat(FRotator(B.bDown ? 0.f : B.Turn, B.Turn, 0)));
+		static const FName Cases[5] = { "Suitcase_1", "Suitcase_2", "Suitcase_3", "Suitcase_4", "Suitcase_5" };
+		if (bBags) for (FBag& B : Bags) Art().Put(Cases[B.Tint], FTransform(FQuat(FRotator(B.bDown ? 0.f : B.Turn, B.Turn, 0)), B.At + FVector(0, 0, 78)), NAME_None, 0.f, &B.Memo);
+		else for (const FBag& B : Bags) Put(EToyShape::Cube, B.At + FVector(0, 0, 60), FVector(210, 80, 140), Leather[B.Tint], FQuat(FRotator(B.bDown ? 0.f : B.Turn, B.Turn, 0)));
+
+		if (Shows("Pigeon")) Animals.Draw(Art());
 
 		if (Home->Clock.Stage == EMapEvent::Soon && !bStands) if (const FMapZone* Z = FMapTables::Zone(FName(Airport), "Runway"))
 		{
@@ -278,7 +318,7 @@ private:
 		float Flow = 1.f, Phase = 0.f;
 		double BackUntil = 0., RestUntil = 0.;
 	};
-	struct FBag { FVector At = FVector::ZeroVector, Vel = FVector::ZeroVector; float Turn = 0.f; int32 Tint = 0; bool bChest = false, bDown = false; };
+	struct FBag { FVector At = FVector::ZeroVector, Vel = FVector::ZeroVector; float Turn = 0.f; int32 Tint = 0; bool bChest = false, bDown = false; FPropMemo Memo; };
 	struct FSlab { FVector At, Size; FRotator Turned; };
 
 	static int32 SquareOf(const FVector2f& P)
@@ -438,6 +478,7 @@ private:
 			}
 			if (FVector::DistSquared(P, B.At) > FMath::Square(420.)) continue;
 			// Socks.
+			FTankHats::Add("Suitcases");
 			Round().Fx()->Confetti(B.At + FVector(0, 0, 80), 24);
 			Round().DropXp(B.At, 4.f);
 			Round().Noise("LootDrop", B.At);
@@ -449,11 +490,14 @@ private:
 	/** For every square the number of its belt, from 1 on. */
 	TArray<uint8> Squares;
 	TArray<FBag> Bags;
+	FAirportAnimals Animals;
 	TArray<UStaticMeshComponent*> Solid;
 	UStaticMeshComponent* Skin = nullptr;
 	UStaticMeshComponent* Model = nullptr;
 	TWeakObjectPtr<UInstancedStaticMeshComponent> Waiting;
 	TMap<int32, double> Grumpy;
+	/** Whoever has ridden backward on a belt in this round. */
+	TSet<int32> SentBack;
 	FVector2f Ride = FVector2f::ZeroVector, Start = FVector2f::ZeroVector, Stop = FVector2f::ZeroVector, Heading = FVector2f(-1.f, 0.f);
 	float Showing = 0.f, HitRest = 0.f, StopZ = 0.f;
 	int32 Dropped = 0, QueueId = 0;
@@ -468,6 +512,9 @@ static FTunePageMaker AirportPage(TEXT("Airport"), 6, [](FTunePage& P, UTunePane
 	AMapTricks::EventLines(P, Panel, TEXT("Airport"));
 	P.Action(TEXT("Take Flight 9 away again"), AMapTricks::Do<FAirportTrick>(Me, [](FAirportTrick& T) { T.TakeAway(); }));
 	P.Action(TEXT("Turn all belts around now"), AMapTricks::Do<FAirportTrick>(Me, [](FAirportTrick& T) { T.TurnAll(); }));
+	P.Switch(TEXT("Pigeons and moles"), "AirportAnimals", [] { return FAirportAnimals::bOn; }, [](bool b) { FAirportAnimals::bOn = b; }).Starts(1);
+	P.Number(TEXT("How near they let the car come"), TEXT("m"), "AirportAnimalsShy", 1, 5, 60, 0, [] { return FAirportAnimals::Shy; }, [](double V) { FAirportAnimals::Shy = float(V); }).Starts(20);
+	P.Action(TEXT("Startle all pigeons and moles now"), AMapTricks::Do<FAirportTrick>(Me, [](FAirportTrick& T) { T.Startle(); }));
 	FMapTables::Lines(P, "Airport", { TEXT("BeltSpeed"), TEXT("BackSeconds"), TEXT("RestSeconds"), TEXT("Sit"), TEXT("CarRides"), TEXT("CarShare"), TEXT("QueueSeconds"), TEXT("QueueFrom"), TEXT("Mood"), TEXT("Suitcases"), TEXT("PlaneHurts"), TEXT("PlaneHurtsCar") });
 	AMapTricks::WaveLines(P, TEXT("Airport"));
 }, [](UWorld* W) { return AMapTricks::IsOn(W, TEXT("Airport")); });

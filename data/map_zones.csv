@@ -55,3 +55,22 @@ Moon_Lever1,Moon,Lever,Lever,156,-24,156,-24,0,0,0,0
 Moon_LooseChest1,Moon,LooseChest,Left cheek crater,-172,-150,-172,-150,0,0,0,0
 Moon_LooseChest2,Moon,LooseChest,Right cheek crater,162,-140,162,-140,0,0,0,0
 Moon_LooseChest3,Moon,LooseChest,Forehead crater,-60,212,-60,212,0,0,0,0
+Airport_MoleHill1,Airport,MoleHill,Mole 1,111,-94,111,-94,3,0,0,0
+Airport_MoleHill2,Airport,MoleHill,Mole 2,-183,-100,-183,-100,3,0,0,0
+Airport_MoleHill3,Airport,MoleHill,Mole 3,-162,-157,-162,-157,3,0,0,0
+Airport_MoleHill4,Airport,MoleHill,Mole 4,57,-82,57,-82,3,0,0,0
+Airport_MoleHill5,Airport,MoleHill,Mole 5,-96,-82,-96,-82,3,0,0,0
+Airport_MoleHill6,Airport,MoleHill,Mole 6,120,-184,120,-184,3,0,0,0
+Airport_MoleHill7,Airport,MoleHill,Mole 7,-27,-49,-27,-49,3,0,0,0
+Airport_MoleHill8,Airport,MoleHill,Mole 8,-159,-64,-159,-64,3,0,0,0
+Airport_MoleHill9,Airport,MoleHill,Mole 9,54,-34,54,-34,3,0,0,0
+Airport_MoleHill10,Airport,MoleHill,Mole 10,-147,20,-147,20,3,0,0,0
+Airport_MoleHill11,Airport,MoleHill,Mole 11,15,26,15,26,3,0,0,0
+Airport_MoleHill12,Airport,MoleHill,Mole 12,144,35,144,35,3,0,0,0
+Airport_MoleHill13,Airport,MoleHill,Mole 13,162,-94,162,-94,3,0,0,0
+Airport_MoleHill14,Airport,MoleHill,Mole 14,-216,-157,-216,-157,3,0,0,0
+Airport_Pigeons1,Airport,Pigeons,Pigeons 1,-216,-154,-216,-154,16,0,0,0
+Airport_Pigeons2,Airport,Pigeons,Pigeons 2,135,5,135,5,16,0,0,0
+Airport_Pigeons3,Airport,Pigeons,Pigeons 3,0,26,0,26,16,0,0,0
+Airport_Pigeons4,Airport,Pigeons,Pigeons 4,-132,-154,-132,-154,16,0,0,0
+Airport_Pigeons5,Airport,Pigeons,Pigeons 5,159,-151,159,-151,14,0,0,0

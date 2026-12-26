@@ -7,6 +7,7 @@ A map gets its clothes with one line for each file in FILES, called like the kin
 ON = ('Desert', 'Dam', 'Ship', 'Corn', 'Airport', 'Ski', 'Moon')
 # Written file: where it is in art, without .blend
 FILES = {'surfer-desert': 'surfers/crowd-desert/surfer-desert', 'surfer-dam': 'surfers/crowd-dam/surfer-dam',
+         'surfer-airport': 'surfers/crowd-airport/surfer-airport',
          **{f'{who}-{on}': f'more-enemies-{on}/{who}-{on}' for who in ('tower-breaker', 'small-surfer', 'kite-surfer', 'crowd-carrier') for on in ('desert', 'dam')},
          **{f'car-hunter-{on}': f'car-hunters/car-hunter-{on}' for on in ('desert', 'dam')},
          'tough-desert': 'new-enemies/tough-desert', 'tough-dam': 'new-enemies-dam/tough-dam', 'rubber-desert': 'new-enemies/rubber', 'rubber-dam': 'new-enemies-dam/rubber-dam', 'leader-dam': 'new-enemies-dam/leader-dam'}
