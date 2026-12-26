@@ -4,6 +4,7 @@
 #include "CardSigns.h"
 #include "Crowd.h"
 #include "LootField.h"
+#include "NameSpelling.h"
 #include "RoundGame.h"
 #include "Surprises.h"
 #include "WeaponAct.h"
@@ -35,7 +36,8 @@ namespace
 FString FLootScreen::Icon(FName Name)
 {
 	FString Out;
-	const FString In = Name.ToString();
+	// Cut at the capital letters, so it has to be the data's spelling.
+	const FString In = FSpelled::Of(Name);
 	for (int32 i = 0; i < In.Len(); ++i) { if (i && FChar::IsUpper(In[i]) && !FChar::IsUpper(In[i - 1])) Out += TEXT('-'); Out += FChar::ToLower(In[i]); }
 	return Out;
 }
@@ -214,7 +216,7 @@ void FLootScreen::Card(const FPainter& P, const ARoundGame& Round, const FOffer&
 	}
 	if (bIcon) { const float S = 212.f * (bFocus ? 1.f + .04f * FMath::Sin(Now * 8.0) : 1.f); P.Image(Icon(O.Name), { CardW * .5f - S * .5f, 8.f - S * .5f }, { S, S }); }
 
-	const FString Name = W1 ? W1->DisplayName : E1 ? E1->DisplayName : O.Name.ToString();
+	const FString Name = W1 ? W1->DisplayName : E1 ? E1->DisplayName : FSpelled::Of(O.Name);
 	const bool bTwo = Measure(Name, Font(EFont::Sign, 41)).X > CardW - 60.f;
 	P.Wrapped(Name, { 30, bTwo ? 112.f : 132.f }, CardW - 60.f, EFont::Sign, 41, Cream, 1.05f, EAlign::Center);
 	// What a new thing is, or what the next level adds

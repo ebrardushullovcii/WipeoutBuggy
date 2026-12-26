@@ -274,7 +274,7 @@ void SMenuScreens::ResultWon(FPainter& P)
 	if (T > 1.1f && !bShort)
 	{
 		static const FKeyName KeyGarage{ TEXT("3"), TEXT("Y") };
-		Button(P, "Third", Can > 0 ? EPlate::Mustard : EPlate::Cream, { W - 556, 560 }, { 516, 92 }, Can > 0 && Offer.Level ? FString::Printf(TEXT("Garage: %s %d"), *Offer.Part.ToString(), Offer.Level) : FString(TEXT("Garage")), 32, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Garage); }, &KeyGarage);
+		Button(P, "Third", Can > 0 ? EPlate::Mustard : EPlate::Cream, { W - 556, 560 }, { 516, 92 }, Can > 0 && Offer.Level ? FString::Printf(TEXT("Garage: %s %d"), *FSpelled::Of(Offer.Part), Offer.Level) : FString(TEXT("Garage")), 32, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Garage); }, &KeyGarage);
 	}
 	const float Cw = (W - 80 - 32) * .5f;
 	for (int32 i = 0; i < 2; ++i)
@@ -451,8 +451,8 @@ void SMenuScreens::ResultLost(FPainter& P)
 		for (const FCarried& C : Round->Arms()->Load.Weapons) if (C.Level > Best) { Best = C.Level; Picture = FLootScreen::Icon(C.Name); }
 	}
 	S.Image(bFinish ? *Picture : bTip ? (bCar ? TEXT("driver-tina-torque") : TEXT("enemy-surfer")) : *(FString(TEXT("part-")) + Offer.Part.ToString().ToLower()), { 66, L + 16 }, { 84, 84 });
-	const FString Tip = bFinish ? FFirstHour::FinishText() : !bTip && Can > 0 ? FString::Printf(TEXT("You can afford %s %d in the garage."), *Offer.Part.ToString(), Offer.Level)
-		: !bTip ? FString::Printf(TEXT("%s more points buy %s %d in the garage."), *Number(Offer.Cost - Me().Points()), *Offer.Part.ToString(), Offer.Level)
+	const FString Tip = bFinish ? FFirstHour::FinishText() : !bTip && Can > 0 ? FString::Printf(TEXT("You can afford %s %d in the garage."), *FSpelled::Of(Offer.Part), Offer.Level)
+		: !bTip ? FString::Printf(TEXT("%s more points buy %s %d in the garage."), *Number(Offer.Cost - Me().Points()), *FSpelled::Of(Offer.Part), Offer.Level)
 		: bCar ? FString::Printf(TEXT("Drive through the tank's garage for repairs. It resets in %d s."), FMath::RoundToInt(Round->Rule("RepairCooldown"))) : FString(TEXT("When a new road opens, keep some XP for a tower there."));
 	if (bEasy) S.Wrapped(FFirstHour::TipText(), { 170, L + 24 }, 356, EFont::Bold, 24);
 	else S.Wrapped(Tip, { 170, L + 22 }, 620, EFont::Bold, 28);

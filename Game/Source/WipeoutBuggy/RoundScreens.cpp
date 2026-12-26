@@ -1,5 +1,6 @@
 #include "RoundScreens.h"
 #include "FlyerFacts.h"
+#include "NameSpelling.h"
 #include "PathLines.h"
 #include "SpeedSwitches.h"
 #include "ViewCull.h"
@@ -21,6 +22,7 @@
 #include "LootScreen.h"
 #include "MapActors.h"
 #include "MapGate.h"
+#include "TowerSize.h"
 #include "MaxAct.h"
 #include "Misc/PackageName.h"
 #include "Misc/ScopeExit.h"
@@ -56,7 +58,7 @@ namespace
 	{
 		// "StuntShow" reads as "Stunt show".
 		FString Out;
-		for (const TCHAR C : I.Paths[Path].ToString()) { if (Out.Len() && FChar::IsUpper(C)) { Out += TEXT(' '); Out += FChar::ToLower(C); } else Out += C; }
+		for (const TCHAR C : FSpelled::Of(I.Paths[Path])) { if (Out.Len() && FChar::IsUpper(C)) { Out += TEXT(' '); Out += FChar::ToLower(C); } else Out += C; }
 		return Out;
 	}
 	FName SpotId(const TCHAR* Kind, int32 N) { return FName(*FString::Printf(TEXT("%s%d"), Kind, N)); }
@@ -278,8 +280,8 @@ void SRoundScreens::BuildView(FVector& Focus, float& Distance, float& Yaw, FVect
 	Shift = FVector2f::ZeroVector;
 	if (Chosen.IsValid())
 	{
-		Focus = Chosen->GetActorLocation() + FVector(0, 0, 900.f);
-		Distance = 4200.f;
+		// From the tower's real size, so the camera is never inside a big one.
+		FTowerSize::Of(*Round, *Chosen).View(Focus, Distance);
 		Shift = FVector2f(bLeftSide ? .30f : -.30f, 0.f);
 		return;
 	}

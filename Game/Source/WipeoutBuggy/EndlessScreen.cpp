@@ -44,7 +44,7 @@ namespace
 	{
 		P.Text(S, At, Face, FMath::Min(Px, Px * Wide / FMath::Max(Measure(S, Font(Face, Px)).X, 1.f)), Color, Align);
 	}
-	FString PathName(FName Path) { return Path == "IceBeam" ? FString(TEXT("Ice beam")) : FName::NameToDisplayString(Path.ToString(), false); }
+	FString PathName(FName Path) { return Path == "IceBeam" ? FString(TEXT("Ice beam")) : FName::NameToDisplayString(FSpelled::Of(Path), false); }
 }
 
 FLinearColor SEndlessScreen::StateColor(ESurferState S)
@@ -301,7 +301,7 @@ FString SEndlessScreen::NameOf(FName Piece) const
 	const FLoadout& Load = Round->Arms()->Load;
 	if (const FWeaponInfo* I = Load.Weapon(Piece)) return I->DisplayName;
 	if (const FEffectInfo* I = Load.Effect(Piece)) return I->DisplayName;
-	return Piece.ToString();
+	return FSpelled::Of(Piece);
 }
 
 void SEndlessScreen::PaintSwap(FPainter& P)

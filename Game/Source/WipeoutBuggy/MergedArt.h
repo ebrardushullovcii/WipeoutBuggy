@@ -63,6 +63,8 @@ public:
 	void Put(FName Model, const FTransform& At, float Fade = 1.f) { Put(Model, At, FMergedPlay(), nullptr, 0.f, 0.f, Fade); }
 	/** How bright every material with this in its name glows, for lamps that go on and off. */
 	void Glow(FName Model, const TCHAR* Material, float Value);
+	/** How big the model is as it was made, in its own space. False when it isn't there. Its movements can reach a little further. */
+	static bool Box(FName Model, FBox& Out);
 	/** The shape that stops the car, switched off. None when the model has no shape. */
 	UStaticMeshComponent* MakeSolid(FName Model, const FTransform& At) const;
 

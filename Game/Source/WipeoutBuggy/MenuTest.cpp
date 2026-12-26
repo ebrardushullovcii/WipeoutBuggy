@@ -104,6 +104,7 @@ void AMenuTest::Fill()
 	if (Name == TEXT("presses")) { FillPresses(); return; }
 	if (Name == TEXT("newcomer")) { FillNewcomer(); return; }
 	if (Name == TEXT("gate")) { FillGate(); return; }
+	if (Name == TEXT("towerwindow")) { FillTowerWindow(); return; }
 	if (Name == TEXT("finishtip")) { FillFinishTip(); return; }
 	if (Name == TEXT("mergeonce")) { FillMergeOnce(); return; }
 	if (Name == TEXT("clothes")) { FillClothes(); return; }

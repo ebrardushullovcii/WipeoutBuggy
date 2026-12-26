@@ -1968,6 +1968,50 @@ namespace
 	}
 
 	// The game only called a car stuck from half the gas on. A test's driver with a quarter of it leaned on a rock of the Coast for three minutes.
+	/**
+	 * A packaged game shows a name the way it was written first, and this harness keeps names the same way. So after a round has started, no name
+	 * of any table may come out in another spelling. "flood" in TowerActor.cpp once turned the path "Flood" into "flood" on the screen.
+	 *
+	 * A name is the first cell of every line, and every cell of a column the game has read at least one name from. Other cells are words to read.
+	 */
+	static void TestNamesKeepTheirSpelling()
+	{
+		if (!FStage::LoadMap(MapsFolder, "Coast")) { Failures.push_back("Names: can't load the Coast"); return; }
+		const std::string Dir = "/tmp/wb-mech-" + std::to_string(getpid()) + "-names";
+		FHarnessFiles::Saved = Dir + "/saved/";
+		UWorld* W = FStage::Open(FString::Printf(TEXT("-RoundTest=idle -Waves=Normal -Difficulty=Medium -Seed=7 -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str())), 7);
+		ExpectText(FindRound(W) != nullptr, TEXT("Names: no round"));
+		const auto IsName = [](const FString& Cell)
+		{
+			if (Cell.Len() < 2 || !FChar::IsAlpha(Cell[0])) return false;
+			for (const TCHAR C : Cell) if (!FChar::IsAlnum(C) && C != TEXT('_')) return false;
+			return true;
+		};
+		// The timers of the towers are names like any other, and they are written before any table is read.
+		ExpectText(FSpelled::Of(FGameData::Get().Tower("WaterCannon")->Paths[0]) == TEXT("Flood") && FGameData::Get().Tower("WaterCannon")->Paths[0].ToString() == TEXT("Flood"), TEXT("Names: the water cannon's path isn't \"Flood\""));
+		TSet<FString> Seen; int32 Cells = 0;
+		for (const TPair<FName, FDataTableFile>& File : FGameData::Get().Tables())
+		{
+			TSet<int32> NameColumns{ 0 };
+			for (const FDataRow& Row : File.Value.Rows) for (int32 c = 1; c < Row.Cells.Num(); ++c) if (IsName(Row.Cells[c]) && FSpelled::IsNoted(Row.Cells[c])) NameColumns.Add(c);
+			for (const FDataRow& Row : File.Value.Rows) for (const int32 c : NameColumns)
+			{
+				if (!Row.Cells.IsValidIndex(c) || !IsName(Row.Cells[c])) continue;
+				const FString& Cell = Row.Cells[c];
+				++Cells;
+				const FString Shown = FSpelled::ShownAs(Cell);
+				// Two words the code only compares and never shows: what a card sign says, and "all enemies" in the list of moves.
+				if (Cell == TEXT("Towers") || Cell == TEXT("All")) continue;
+				if (Shown.IsEmpty() || Seen.Contains(Cell)) continue;
+				Seen.Add(Cell);
+				FString Column;
+				for (const TPair<FName, int32>& Head : File.Value.Columns) if (Head.Value == c) Column = Head.Key.ToString();
+				ExpectText(false, FString::Printf(TEXT("Names: %s.csv says \"%s\" under %s, but the game would show \"%s\", because that was written first"), *FSpelled::Of(File.Key), *Cell, *Column, *Shown));
+			}
+		}
+		ExpectText(Cells > 1000, TEXT("Names: fewer than 1,000 names in all tables, so this looked at nothing"));
+	}
+
 	static void TestLightGasCountsAsStuck()
 	{
 		if (!FStage::LoadMap(MapsFolder, "Coast")) { Failures.push_back("Light gas: can't load the Coast"); return; }
@@ -2264,6 +2308,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "first_put_back_has_open_ground", TestFirstPutBackHasOpenGround },
 		{ "rocking_car_counts_as_stuck", TestRockingCarCountsAsStuck },
 		{ "light_gas_counts_as_stuck", TestLightGasCountsAsStuck },
+		{ "names_keep_their_spelling", TestNamesKeepTheirSpelling },
 		{ "airport_runway", TestAirportRunway },
 		{ "every_invisible_wall_stands", TestEveryInvisibleWallStands },
 		{ "RaceGarageAndDrivers", TestRaceGarageAndDrivers },

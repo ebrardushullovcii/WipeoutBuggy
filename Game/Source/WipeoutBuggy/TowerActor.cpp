@@ -31,14 +31,14 @@
 namespace
 {
 	const FName WaterCannon("WaterCannon"), Freezer("Freezer"), GiantFan("GiantFan"), LightningTower("LightningTower");
-	const FName N_DamageTaken("DamageTaken"), N_Flood("flood"), N_RoadFloodEvery("RoadFloodEvery"), N_RoadFloodDamage("RoadFloodDamage"), N_RoadFloodPush("RoadFloodPush");
+	const FName N_DamageTaken("DamageTaken"), N_Flood("Flood"), N_RoadFloodEvery("RoadFloodEvery"), N_RoadFloodDamage("RoadFloodDamage"), N_RoadFloodPush("RoadFloodPush");
 	const FName N_WetSeconds("WetSeconds"), N_CannonFlood("CannonFlood"), N_BeamRampPerSecond("BeamRampPerSecond"), N_Damage("Damage"), N_BeamMostRamp("BeamMostRamp");
 	const FName N_Interval("Interval"), N_LineLength("LineLength"), N_LineWidth("LineWidth"), N_StrongestDamage("StrongestDamage"), N_Push("Push"), N_SlideSeconds("SlideSeconds");
 	const FName N_BurnShare("BurnShare"), N_BurnSeconds("BurnSeconds"), N_Shots("Shots"), N_TargetStrongest("TargetStrongest"), N_SplashRadius("SplashRadius");
 	const FName N_WaveLength("WaveLength"), N_CannonSplash("CannonSplash"), N_CannonWave("CannonWave"), N_CannonJet("CannonJet"), N_CannonShot("CannonShot");
-	const FName N_FrozenDamageTaken("FrozenDamageTaken"), N_ShatterShare("ShatterShare"), N_ShatterRadius("ShatterRadius"), N_IceAgeEvery("IceAgeEvery"), N_Age("age");
-	const FName N_IceAgeSeconds("IceAgeSeconds"), N_Boss("boss"), N_BossFreezeEvery("BossFreezeEvery"), N_BossFreezeSeconds("BossFreezeSeconds"), N_BossSmashDamage("BossSmashDamage");
-	const FName N_IceAge("IceAge"), N_IceRoadSlow("IceRoadSlow"), N_StormDps("StormDps"), N_SnowmanEvery("SnowmanEvery"), N_Man("man"), N_SnowmanHolds("SnowmanHolds");
+	const FName N_FrozenDamageTaken("FrozenDamageTaken"), N_ShatterShare("ShatterShare"), N_ShatterRadius("ShatterRadius"), N_IceAgeEvery("IceAgeEvery"), N_Age("Age");
+	const FName N_IceAgeSeconds("IceAgeSeconds"), N_Boss("Boss"), N_BossFreezeEvery("BossFreezeEvery"), N_BossFreezeSeconds("BossFreezeSeconds"), N_BossSmashDamage("BossSmashDamage");
+	const FName N_IceAge("IceAge"), N_IceRoadSlow("IceRoadSlow"), N_StormDps("StormDps"), N_SnowmanEvery("SnowmanEvery"), N_Man("Man"), N_SnowmanHolds("SnowmanHolds");
 	const FName N_SnowmanSeconds("SnowmanSeconds"), N_BeamDps("BeamDps"), N_Slow("Slow"), N_SlowSeconds("SlowSeconds"), N_FreezeSeconds("FreezeSeconds");
 	const FName N_SnowballHit("SnowballHit"), N_FreezeHit("FreezeHit");
 
