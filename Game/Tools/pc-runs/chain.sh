@@ -2,6 +2,8 @@
 # Runs several of these scripts one after the other, in a slot somebody else opens and closes.
 #
 #   bash chain.sh <signal file> <done file> <give up at HH:MM> <minutes of the slot> <script:minutes[:spare]>...
+#   WB_CHAIN_GAME=<folder Windows>   the build, when the signal file doesn't name it
+#   WB_CHAIN_COPY=<folder>           copy the build there first and test the copy
 #
 # It waits until the signal file is there, or gives up at that time of day. The file names the build to test with, as a line "path=<folder Windows>"
 # or as its first line. From the moment that file was written the slot counts: a script only starts when its minutes still fit, and one that is still
@@ -19,13 +21,24 @@ note "waiting for $(basename "$SIGNAL") until $(date -d "@$end" '+%d %H:%M'), th
 while [ ! -s "$SIGNAL" ]; do [ "$(date +%s)" -ge "$end" ] && { note "gave up: the signal never came. Nothing was started, and no done file is written"; exit 2; }; sleep 15; done
 sleep 3 # whoever writes it may still be writing
 began=$(stat -c %Y "$SIGNAL"); stop=$((began + SLOT * 60))
-game=$(grep -m1 '^path=' "$SIGNAL" | cut -d= -f2- | tr -d '\r'); [ -n "$game" ] || game=$(head -1 "$SIGNAL" | tr -d '\r')
+# WB_CHAIN_GAME names the build when the signal file doesn't. WB_CHAIN_COPY is a folder to copy it into first, so whoever made the build can move or replace it meanwhile.
+game=${WB_CHAIN_GAME:-$(grep -m1 '^path=' "$SIGNAL" | cut -d= -f2- | tr -d '\r')}; [ -n "$game" ] || game=$(head -1 "$SIGNAL" | tr -d '\r')
 export WB_GAME=$(cygpath -u "$game")
-note "the build: $WB_GAME ($(grep -m1 '^version=' "$SIGNAL" | cut -d= -f2- | tr -d '\r')). The slot ends at $(date -d "@$stop" +%H:%M)"
+VERSION=$(grep -m1 '^version=' "$SIGNAL" | cut -d= -f2- | tr -d '\r'); [ -n "$VERSION" ] || VERSION=$(grep -m1 '"version"' "$WB_GAME/../version.json" 2>/dev/null | sed 's/.*: *"\(.*\)".*/\1/')
+if [ -n "${WB_CHAIN_COPY:-}" ]; then
+  rm -rf "${WB_CHAIN_COPY:?}/Windows"; mkdir -p "$WB_CHAIN_COPY"
+  robocopy "$(cygpath -w "$WB_GAME")" "$(cygpath -w "$WB_CHAIN_COPY/Windows")" //E //NP //NDL //NFL //NJH //R:1 //W:1 //MT:8 > "$OUTDIR/chain-copy.txt" 2>&1; code=$?
+  cp "$WB_GAME/../version.json" "$WB_CHAIN_COPY/" 2>/dev/null
+  note "copied the build to test with, robocopy said $code (under 8 is good), $(du -sh "$WB_CHAIN_COPY/Windows" 2>/dev/null | cut -f1)"
+  [ $code -lt 8 ] && export WB_GAME=$WB_CHAIN_COPY/Windows || note "THE COPY FAILED, testing the build where it lies"
+fi
+note "the build: $WB_GAME ($VERSION). The slot ends at $(date -d "@$stop" '+%d %H:%M')"
 left() { echo $(( (stop - $(date +%s)) / 60 )); }
-lines=()
+lines=(); VERSION=${VERSION:-}
+# One job at a time while these run: two of the scripts measure frame rates.
+export JOBS=1
 finish_chain() {
-  { echo "pc-runs, $(date '+%d %B %H:%M'), build $(grep -m1 '^version=' "$SIGNAL" 2>/dev/null | cut -d= -f2- | tr -d '\r')"; printf '%s\n' "${lines[@]}"; echo "results: one folder for each script, each with a result.txt"; } > "$DONE.part"
+  { echo "pc-runs, $(date '+%d %B %H:%M'), build $VERSION"; printf '%s\n' "${lines[@]}"; echo "results: one folder for each script, each with a result.txt"; } > "$DONE.part"
   mv -f "$DONE.part" "$DONE"; note "done file written"; trap - EXIT
 }
 trap finish_chain EXIT
