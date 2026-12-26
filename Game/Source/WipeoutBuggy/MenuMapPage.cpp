@@ -40,7 +40,7 @@ void AMenuTest::FillMapPage()
 			Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->GroundHere(P) + 90.f), FVector(F.X, F.Y, 0));
 			for (int32 i = Round->SurfersLeft(); i < 30; ++i) Round->Crowd()->Spawn("Surfer", 0, FMath::Max(From - 30.f - i / 5 * 1.6f, 4.f), (i % 5 - 2) * 95.f, 1.f, 0.f);
 		}, [this] { return Round->GetPhase() == ERoundPhase::Fighting; }, false });
-		Stops.Add({ Pre + TEXT("a"), 1.5f, [Do = L.Press, Name = L.Name] { UE_LOG(LogTemp, Display, TEXT("MENU: presses %s"), *Name); Do(); }, nullptr });
+		Stops.Add({ Pre + TEXT("a"), 1.5f, [Do = L.Press, Pressed = L.Name] { UE_LOG(LogTemp, Display, TEXT("MENU: presses %s"), *Pressed); Do(); }, nullptr });
 		Stops.Add({ Pre + TEXT("b"), 2.5f, nullptr, nullptr });
 		Stops.Add({ Pre + TEXT("c"), 4.f, nullptr, nullptr });
 	}
