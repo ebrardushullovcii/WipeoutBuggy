@@ -24,6 +24,11 @@ Slope += Swell.yz * Tall * Calm * (1 - smoothstep(120, 420, Away)) * Open;
 // ---- Foam: how much there is here, 0 to 1. The bubble web turns that into lace first and solid white later.
 float Low = Big.z * .6 + Waves.Sample(WavesSampler, P / 41 + .3).z * .7;
 float Edge = saturate(1 - Thick / (7 + 9 * Low + 2.5 * sin(T * 1.1 + P.x * .4 + P.y * .3)));
+// On a flood's slopes that would be a ruler-straight white line. There (Soft above 0) it reaches farther out and thins away before the ground:
+// Rim is 0 where the water runs out, and grows sooner or later with the bubbles, so the outline is ragged.
+float Ragged = Soft * (3 + 58 * saturate(Body.z * .55 + Fine.z * .45) * (.35 + Low));
+float Rim = Soft > 0 ? smoothstep(.25, 1, Thick / max(Ragged, .1)) : 1;
+Edge = max(Edge, saturate(1 - Thick / (1 + Soft * (45 + 75 * Low))) * .72 * step(.001, Soft));
 float Foam = Edge * .95;
 
 float N = sin(P.x * .071 + 1.3) * .16 + sin(P.y * .093) * .16;
@@ -47,16 +52,16 @@ Foam = max(Foam, smoothstep(.14, .30, Top) * Calm * smoothstep(.55, .9, Low) * .
 Foam = max(Foam, smoothstep(6, 0, abs(length(P - Hole.xy) - Hole.z * 2.6)) * (.35 + .5 * Low) * step(.1, Hole.z));
 
 float2 R = (P - Wake.xy) * Wake.z;
-float2 Rim = smoothstep(.0, .06, R) * smoothstep(1, .94, R);
-float4 Rip = Ripples.SampleLevel(RipplesSampler, saturate(R), 0) * (Rim.x * Rim.y * Open);
+float2 Frame = smoothstep(.0, .06, R) * smoothstep(1, .94, R);
+float4 Rip = Ripples.SampleLevel(RipplesSampler, saturate(R), 0) * (Frame.x * Frame.y * Open);
 Slope += clamp(Rip.zw, -.9, .9);
 Foam = max(Foam, saturate(Rip.y));
 
 float Web = lerp(S0.z, S1.z, Mix01) * .62 + Fine.z * .38;
 Web = lerp(Web, .42, saturate(Away / 150 - .35));
-float White = saturate((Foam * 1.45 + Web * .95 - 1.02) * 3.6) * saturate(Foam * 9);
+float White = saturate((Foam * 1.45 + Web * .95 - 1.02) * 3.6) * saturate(Foam * 9) * Rim;
 // Under the bubbles the water is milky
-float Milk = saturate(Foam * 1.1);
+float Milk = saturate(Foam * 1.1) * Rim;
 
 float3 Up = normalize(float3(-Slope, 1));
 Normal = normalize(lerp(Up, float3(-Slope * .35, 1), White));

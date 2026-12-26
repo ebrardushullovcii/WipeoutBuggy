@@ -55,7 +55,11 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sea") float Waves = 1.f;
 	/** How clear the water is: 2 lets you see twice as deep. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sea") float Clear = 1.f;
-	/** Call after changing Waves or Clear, or after turning the sun. */
+	/** How far the foam reaches where a flood ends on a slope, compared with how it was made. 0 draws a thin white line, as on the beach. */
+	static inline float Softness = 1.f;
+	/** A flood on dry land instead of a sea with a beach. Set it before the level starts. */
+	bool bFlood = false;
+	/** Call after changing Waves, Clear or Softness, or after turning the sun. */
 	void Refresh();
 
 	/** Height of the ground in cm above the water, below zero under water. */
