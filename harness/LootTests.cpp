@@ -208,6 +208,17 @@ namespace
 		Expect(R->Loot()->ThrowsLeft() == 0 && R->Arms()->Load.ThrownOut.Contains(Out) && R->Arms()->Load.ThrownOut.Num() == 1, Str(Out) + " stays out");
 		R->Loot()->Take(0); R->Loot()->Close();
 
+		// The Golden Duck's chest has nothing but epic ones, also in a new roll after continuing.
+		const auto AllEpic = [R] { for (const FOffer& O : R->Loot()->Offers()) if (O.To - O.From > 1 && O.Rarity < 2) return false; return R->Loot()->Offers().Num() > 0; };
+		R->Loot()->GiveBack();
+		R->Loot()->Open(true, 1000.f);
+		Expect(AllEpic(), "the duck's chest is all epic: " + Listed(R->Loot()->Offers()));
+		const TSharedPtr<FJsonObject> Duck = FRoundSave::Snap(*R, *Me);
+		R->Loot()->Close();
+		Expect(Duck && FMoments::Start(*R, Duck.ToSharedRef(), Why) && R->Loot()->IsPicking(), "continues at the duck's chest: " + Str(Why));
+		Expect(R->Loot()->Roll() && AllEpic(), "and a new roll there is all epic too: " + Listed(R->Loot()->Offers()));
+		R->Loot()->Close();
+
 		// A file from before there was any of this.
 		for (const TCHAR* Field : { TEXT("rolledIn"), TEXT("rolled"), TEXT("thrownOuts"), TEXT("thrownOut") }) { Expect(File->HasField(Field), "the file has " + Str(FString(Field))); File->RemoveField(Field); }
 		Expect(FMoments::Start(*R, File.ToSharedRef(), Why), "an old file opens: " + Str(Why));
