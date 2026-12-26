@@ -405,8 +405,22 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 	{
 		if (C.bLeaving) continue;
 		const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
-		PutPlace(One, C.At); One->SetBoolField(TEXT("jump"), C.bJump); One->SetBoolField(TEXT("gold"), C.bGold); Put(One, TEXT("left"), R.Chests->SecondsLeft(C));
+		// Where it lies without high water: that is gone when the round goes on, and the chest would hang in the air.
+		PutPlace(One, FVector(C.At.X, C.At.Y, C.Floor)); One->SetBoolField(TEXT("jump"), C.bJump); One->SetBoolField(TEXT("gold"), C.bGold); Put(One, TEXT("left"), R.Chests->SecondsLeft(C));
+		if (!C.bLanded) Put(One, TEXT("falls"), FMath::Max(R.Surfers->Clock() - C.Born, 0.0));
 		Boxes.Add(MakeShared<FJsonValueObject>(One));
+	}
+	// A wave that is beaten quickly still has chests to drop. In the middle of one they are in the part "moment".
+	if (R.Phase == ERoundPhase::Ready && !R.Chests->Plan.IsEmpty())
+	{
+		FList Due;
+		for (const ALootField::FPlan& P : R.Chests->Plan)
+		{
+			const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
+			Put(One, TEXT("in"), P.At - R.Surfers->Clock()); One->SetNumberField(TEXT("place"), P.Place);
+			Due.Add(MakeShared<FJsonValueObject>(One));
+		}
+		O->SetArrayField(TEXT("chestsDue"), Due);
 	}
 	for (int32 i = 0; i < FMath::Min(R.Drops.Num(), 300); ++i)
 	{
@@ -414,7 +428,8 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 		PutPlace(One, R.Drops[i].At); Put(One, TEXT("xp"), R.Drops[i].Xp); Put(One, TEXT("age"), R.Drops[i].Age);
 		Stars.Add(MakeShared<FJsonValueObject>(One));
 	}
-	if (R.Chests->bPicking) for (const FOffer& S : R.Chests->Signs)
+	const bool bOpen = R.Chests->bPicking && !R.Chests->bTook;
+	if (bOpen) for (const FOffer& S : R.Chests->Signs)
 	{
 		const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
 		Put(One, TEXT("name"), S.Name); One->SetBoolField(TEXT("effect"), S.bEffect); One->SetNumberField(TEXT("from"), S.From); One->SetNumberField(TEXT("to"), S.To); One->SetNumberField(TEXT("rarity"), S.Rarity);
@@ -423,14 +438,15 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 		Signs.Add(MakeShared<FJsonValueObject>(One));
 	}
 	O->SetArrayField(TEXT("chests"), Boxes); O->SetArrayField(TEXT("stars"), Stars); O->SetArrayField(TEXT("signs"), Signs);
-	O->SetBoolField(TEXT("goldSigns"), R.Chests->bPicking && R.Chests->bOpenGold);
-	if (R.Chests->bPicking && R.Chests->OpenLuck >= 0.f) O->SetNumberField(TEXT("openLuck"), R.Chests->OpenLuck);
+	O->SetBoolField(TEXT("goldSigns"), bOpen && R.Chests->bOpenGold);
+	if (R.Chests->bPicking && R.Chests->bTook) O->SetBoolField(TEXT("took"), true);
+	if (bOpen && R.Chests->OpenLuck >= 0.f) O->SetNumberField(TEXT("openLuck"), R.Chests->OpenLuck);
 	// The new rolls of this wave, and what was thrown out for the round. Without them, whoever leaves and continues would have both again.
 	if (R.Chests->Rolled > 0) { O->SetNumberField(TEXT("rolledIn"), R.Chests->RolledIn); O->SetNumberField(TEXT("rolled"), R.Chests->Rolled); }
 	if (R.Chests->ThrownOuts > 0) O->SetNumberField(TEXT("thrownOuts"), R.Chests->ThrownOuts);
 	if (!Load.ThrownOut.IsEmpty()) PutNames(O, TEXT("thrownOut"), Load.ThrownOut.Array());
 	// A chest that still waits for an answer about a merge has no signs yet.
-	O->SetBoolField(TEXT("asks"), R.Chests->bPicking && R.Chests->Merges.Num() > 0);
+	O->SetBoolField(TEXT("asks"), bOpen && R.Chests->Merges.Num() > 0);
 	if (!R.Chests->Rested.IsEmpty())
 	{
 		const TSharedRef<FJsonObject> Rested = MakeShared<FJsonObject>();
@@ -659,9 +675,14 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 	for (const TSharedPtr<FJsonObject>& One : Parts(O, TEXT("chests")))
 	{
 		if (R.Chests->Boxes.Num() >= MostChestsRead) break;
-		R.Chests->Drop(Place(One), Yes(One, TEXT("jump")));
-		R.Chests->Boxes.Last().bGold = Yes(One, TEXT("gold")); R.Chests->Boxes.Last().Until = Now + Num(One, TEXT("left"), 0.0, 1000.0);
+		R.Chests->PutBack(Place(One), Yes(One, TEXT("jump")), Yes(One, TEXT("gold")), (float)Num(One, TEXT("left"), 0.0, 1000.0), (float)Num(One, TEXT("falls"), 0.0, 1.0, -1.0));
 	}
+	for (const TSharedPtr<FJsonObject>& One : Parts(O, TEXT("chestsDue")))
+	{
+		if (R.Chests->Plan.Num() >= MostChestsRead) break;
+		if (const int32 At = Whole(One, TEXT("place"), 100000, 0, -1); R.Chests->Places.IsValidIndex(At)) R.Chests->Plan.Add({ Now + Num(One, TEXT("in"), 0.0, 10000.0), At });
+	}
+	R.Chests->Plan.Sort([](const ALootField::FPlan& A, const ALootField::FPlan& B) { return A.At < B.At; });
 	for (const TSharedPtr<FJsonObject>& One : Parts(O, TEXT("stars")))
 	{
 		if (R.Drops.Num() >= 300) break;
@@ -690,6 +711,7 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 		R.Noise2D("LootOpen");
 	}
 	ASurprises::Load(R, Part(O, TEXT("surprises")));
+	if (Yes(O, TEXT("took"))) ASurprises::PickDone(&R); // the chest that ran away may owe another one
 	AWaterShow::Load(R, Part(O, TEXT("waterShow")));
 	Of = &R; Serial = R.Serial; bLeft = bTravels = false;
 	return true;

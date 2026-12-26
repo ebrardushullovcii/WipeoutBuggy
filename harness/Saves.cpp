@@ -1813,6 +1813,143 @@ namespace
 		Expect(Aboard() == 0 && R->Chests->Boxes.Num() == Left, "they wait ashore after going on (" + std::to_string(R->Chests->Boxes.Num()) + " of " + std::to_string(Left) + ")");
 	}
 
+	/** A round after wave 6 on the coast, with nothing on the ground and the car away from everything. */
+	static ARoundGame* OpenForChests(const char* Dir, UProfile*& P)
+	{
+		ARoundGame* R = OpenCoastNormal(TempDir(Dir), P);
+		Expect(R && P, "opened Coast Normal round");
+		if (!R || !P) return nullptr;
+		R->SkipTo(7);
+		Expect(R->GetPhase() == ERoundPhase::Ready && R->Wave() == 6, "between two waves");
+		R->Chests->Boxes.Reset(); R->Chests->Plan.Reset();
+		return R;
+	}
+	static void RunFor(ARoundGame& R, float Seconds) { for (int i = 0; i < FMath::RoundToInt(Seconds * 60.f); ++i) R.GetWorld()->Step(1.f / 60.f); }
+	/** As if the game had been closed: from the file, into a new round. */
+	static void CloseAndContinue(ARoundGame& R, UProfile& P)
+	{
+		KeepNow(R, P);
+		R.Restart();
+		Expect(R.Chests->Boxes.IsEmpty() && R.Chests->Plan.IsEmpty(), "a new round has none of them");
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().Load(R, P), "continued");
+	}
+	/** Drives into one and takes its first sign. */
+	static void TakeOne(ARoundGame& R, int32 Which)
+	{
+		const FVector At = R.Chests->Boxes[Which].At;
+		R.Car()->PlaceAt(At + FVector(0, 0, 90), FVector(1, 0, 0));
+		for (int i = 0; i < 60 && !R.IsPicking(); ++i) R.GetWorld()->Step(1.f / 60.f);
+		Expect(R.IsPicking(), "it opens when the car touches it");
+		if (R.IsPicking()) R.Chests->Take(0); // the screen closes it a moment later
+		R.Car()->BackToStart();
+	}
+
+	static void TestContinueChestsOnTheGround(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenForChests("cont_chests", P);
+		if (!R) return;
+		Expect(R->Chests->Places.Num() >= 4, "the coast has places for chests");
+		if (R->Chests->Places.Num() < 4) return;
+		for (int32 i = 0; i < 3; ++i) R->Chests->Drop(R->Chests->Places[i].GetLocation(), true);
+		R->Chests->DropGold(R->Chests->Places[3].GetLocation());
+		RunFor(*R, 5.f);
+		const TArray<FChest> Before = R->Chests->Boxes;
+		Expect(Before.Num() == 4 && !Before.ContainsByPredicate([](const FChest& C) { return !C.bLanded; }), "four lie there");
+		TArray<float> Left; for (const FChest& C : Before) Left.Add(R->Chests->SecondsLeft(C));
+
+		CloseAndContinue(*R, *P);
+		RunFor(*R, .1f);
+		Expect(R->Chests->Boxes.Num() == 4, "all four are there after going on (" + std::to_string(R->Chests->Boxes.Num()) + ")");
+		for (int32 i = 0; i < FMath::Min(R->Chests->Boxes.Num(), 4); ++i)
+		{
+			const FChest& C = R->Chests->Boxes[i];
+			Expect(C.bLanded && FVector::Dist(C.At, Before[i].At) < 2. && C.bGold == Before[i].bGold && C.bJump == Before[i].bJump && FMath::Abs(R->Chests->SecondsLeft(C) - Left[i]) < .3f, "chest " + std::to_string(i) + " lies where it was, as long as before");
+		}
+
+		// Taken once is taken for good, however often the round is saved.
+		if (R->Chests->Boxes.Num() == 4) TakeOne(*R, 3);
+		Expect(R->Chests->Boxes.Num() == 3, "three are left");
+		// The sign is in the car and the game is closed before the screen is gone.
+		Expect(R->IsPicking(), "the screen is still up");
+		const auto Carried = [R] { int32 N = 0; for (const auto* L : { &R->Weapons->Load.Weapons, &R->Weapons->Load.Effects }) for (const FCarried& C : *L) N += C.Level; return N; };
+		const int32 Has = Carried();
+		for (int i = 0; i < 3; ++i) { CloseAndContinue(*R, *P); RunFor(*R, .1f); Expect(R->Chests->Boxes.Num() == 3 && !R->IsPicking(), "still three, and none is open (" + std::to_string(R->Chests->Boxes.Num()) + (R->IsPicking() ? ", one is open)" : ")")); }
+
+		Expect(Carried() == Has, "and the car has what it took, once");
+
+		// With its signs up it's off the ground, and it comes back only as those signs.
+		R->Chests->Open(false);
+		const int32 Signs = R->Chests->Signs.Num();
+		CloseAndContinue(*R, *P);
+		Expect(R->IsPicking() && R->Chests->Signs.Num() == Signs && R->Chests->Boxes.Num() == 3, "the open one comes back open, beside the three");
+	}
+
+	static void TestContinueChestsInTheAirAndDue(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenForChests("cont_chests_due", P);
+		if (!R || R->Chests->Places.Num() < 4) return;
+		const double Clock = R->Surfers->Clock();
+		R->Chests->Plan.Add({ Clock + 6., 1 }); R->Chests->Plan.Add({ Clock + 9., 2 });
+		RunFor(*R, 1.f);
+		R->Chests->Drop(R->Chests->Places[0].GetLocation(), true);
+		RunFor(*R, .4f);
+		Expect(R->Chests->Boxes.Num() == 1 && !R->Chests->Boxes[0].bLanded, "one is still falling");
+		CloseAndContinue(*R, *P);
+		Expect(R->Chests->Boxes.Num() == 1 && !R->Chests->Boxes[0].bLanded, "it goes on falling");
+		RunFor(*R, .7f);
+		Expect(R->Chests->Boxes.Num() == 1 && R->Chests->Boxes[0].bLanded, "and lands");
+		Expect(R->Chests->Plan.Num() == 2 && R->Chests->Plan[0].Place == 1 && R->Chests->Plan[1].Place == 2, "two are still to come (" + std::to_string(R->Chests->Plan.Num()) + ")");
+		CloseAndContinue(*R, *P);
+		RunFor(*R, 9.f);
+		Expect(R->Chests->Boxes.Num() == 3 && R->Chests->Plan.IsEmpty(), "they came, each of them once (" + std::to_string(R->Chests->Boxes.Num()) + ")");
+	}
+
+	static void TestContinueChestsAfterHighWater(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenForChests("cont_chests_water", P);
+		if (!R || R->Chests->Places.IsEmpty()) return;
+		R->Chests->Drop(R->Chests->Places[0].GetLocation(), true);
+		RunFor(*R, 2.f);
+		const double Lies = R->Chests->Boxes[0].At.Z;
+		ADriveMap* Map = nullptr;
+		for (TActorIterator<ADriveMap> It(R->GetWorld()); It; ++It) Map = *It;
+		Expect(Map != nullptr, "the map has water");
+		if (!Map) return;
+		const auto WaterWas = Map->WaterLevel;
+		Map->WaterLevel = float(Lies + 400.);
+		R->Chests->Advance(1.f / 60.f);
+		Expect(R->Chests->Boxes[0].At.Z > Lies + 390., "it floats");
+		KeepNow(*R, *P);
+		Map->WaterLevel = WaterWas;
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().Load(*R, *P), "continued");
+		RunFor(*R, .1f);
+		Expect(R->Chests->Boxes.Num() == 1 && FMath::Abs(R->Chests->Boxes[0].At.Z - Lies) < 2., "it lies on the ground again, not in the air");
+	}
+
+	static void TestContinueChestsFromAnOldSave(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenForChests("cont_chests_old", P);
+		if (!R || R->Chests->Places.Num() < 2) return;
+		R->Chests->Drop(R->Chests->Places[0].GetLocation(), true);
+		RunFor(*R, 2.f);
+		KeepNow(*R, *P);
+		// What the version before wrote: no chests that are due, and nothing about falling.
+		FRoundSave& S = FRoundSave::Get();
+		Expect(!S.Held->HasField(TEXT("chestsDue")), "nothing is due here");
+		Expect(S.Load(*R, *P), "a save without the new parts loads");
+		RunFor(*R, .1f);
+		Expect(R->Chests->Boxes.Num() == 1 && R->Chests->Boxes[0].bLanded && R->Chests->Plan.IsEmpty(), "its chest lies there");
+		// And from before chests were in it at all.
+		S.Held->RemoveField(TEXT("chests"));
+		Expect(S.Load(*R, *P) && R->Chests->Boxes.IsEmpty(), "a save without any chests loads too");
+	}
+
 	static void TestRestartInStormTide(const std::string&)
 	{
 		UProfile* P = nullptr;
@@ -2579,6 +2716,10 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "continue_midwave_water_and_event", true, TestContinueMidWaveWaterAndEvent },
 		{ "continue_storm_tide_score", true, TestContinueStormTideScore },
 		{ "continue_drop_chests", true, TestContinueDropChests, "Redwater" },
+		{ "continue_chests_on_the_ground", true, TestContinueChestsOnTheGround },
+		{ "continue_chests_in_the_air_and_due", true, TestContinueChestsInTheAirAndDue },
+		{ "continue_chests_after_high_water", true, TestContinueChestsAfterHighWater },
+		{ "continue_chests_from_an_old_save", true, TestContinueChestsFromAnOldSave },
 		{ "restart_in_storm_tide", true, TestRestartInStormTide },
 		{ "continue_towers_multiwave_exact_match", true, TestContinueTowersMultiWaveExactMatch },
 	};

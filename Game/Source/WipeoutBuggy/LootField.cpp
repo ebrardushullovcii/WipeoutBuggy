@@ -74,7 +74,7 @@ void ALootField::Clear()
 {
 	if (Round) Dice.Initialize(int32(uint32(Round->Seed()) * 13u + 5u));
 	Plan.Reset(); Boxes.Reset(); Signs.Reset(); Merges.Reset(); Rested.Reset(); PendingPreloads.Reset(); Picks.Reset();
-	bPicking = false;
+	bPicking = bTook = false;
 	TimeBefore = 0;
 	Opened = Missed = Seen = 0;
 	RolledIn = -1; Rolled = ThrownOuts = 0;
@@ -139,6 +139,20 @@ void ALootField::Drop(const FVector& Where, bool bJump, float CustomStay, bool b
 	Boxes.Add(C);
 	++Seen;
 	if (!bQuiet) Round->Noise2D("ChestAppear");
+}
+
+void ALootField::PutBack(const FVector& At, bool bJump, bool bGold, float Left, float Falls)
+{
+	KeepTime();
+	FChest C;
+	C.At = At; C.Floor = At.Z; C.bJump = bJump; C.bGold = bGold;
+	// It was born before the save. Born right now, it would fall a second time.
+	C.bLanded = Falls < 0.f;
+	C.Born = Now() - (C.bLanded ? FallSeconds + 1.f : FMath::Clamp(Falls, 0.001f, FallSeconds));
+	C.Stay = Left; C.Until = Now() + Left;
+	if (const ABuggyPawn* Car = Round->Car()) C.Yaw = (Car->GetActorLocation() - At).Rotation().Yaw;
+	Boxes.Add(C);
+	++Seen;
 }
 
 void ALootField::DropAhead(bool bGold)
@@ -251,7 +265,7 @@ void ALootField::Touch(int32 i)
 
 void ALootField::Open(bool bGold, float Luck)
 {
-	bOpenGold = bGold; OpenLuck = Luck;
+	bOpenGold = bGold; OpenLuck = Luck; bTook = false;
 	Signs.Reset();
 	// Even with everything full, a merge can still be waiting.
 	Merges = Round->Arms()->Load.CanMerge();
@@ -390,6 +404,7 @@ void ALootField::Take(int32 Sign)
 {
 	if (!Signs.IsValidIndex(Sign)) return;
 	const FOffer O = Signs[Sign];
+	bTook = bPicking;
 	Round->Arms()->Load.Take(O);
 	Picks.Add(FString::Printf(TEXT("%d %s %d%s"), Round->Wave(), *O.Name.ToString(), O.To, O.bEvolves ? *(TEXT(" evolves ") + O.Evolves.ToString()) : TEXT("")));
 	if (O.bEffect) Round->Arms()->Refresh(); else Round->Arms()->Welcome(O.Name);
@@ -398,7 +413,7 @@ void ALootField::Take(int32 Sign)
 void ALootField::Close()
 {
 	if (!bPicking) return;
-	bPicking = false;
+	bPicking = bTook = false;
 	Signs.Reset(); Merges.Reset(); PendingPreloads.Reset();
 	Round->Freeze(false);
 	ASurprises::PickDone(Round); // the chest that ran away gives more than one

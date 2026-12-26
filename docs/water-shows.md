@@ -52,7 +52,7 @@ If even one of its models or its table is missing, the whole show stays away, an
 - The game saves a round the moment a wave is beaten, which is before the show gives out its points, popcorn and chests. The save remembers that it still owes them, and they come when the round goes on.
 - Popcorn that nobody picked up yet flies once more.
 - Starting over during high water gives nothing. The show waits until the water belongs to the new round.
-- Chests that already lie at the start arch are gone after a save, like every other chest in the game.
+- Chests that already lie at the start arch come back after a save, like every other chest in the game.
 
 `harness.py saves` checks the first three and the chests on the boats.
 
