@@ -111,9 +111,10 @@ protected:
 		}
 	}
 
+	bool Near(const FVector2f& At, float Reach) const { const ABuggyPawn* C = Buggy(); return C && FVector2f::DistSquared(FVector2f(C->GetActorLocation().X, C->GetActorLocation().Y), At) < Reach * Reach; }
+
 private:
 	static FVector2f Pool() { return ToGame(-92., 58.); }
-	bool Near(const FVector2f& At, float Reach) const { const ABuggyPawn* C = Buggy(); return C && FVector2f::DistSquared(FVector2f(C->GetActorLocation().X, C->GetActorLocation().Y), At) < Reach * Reach; }
 
 	void Speak(const TCHAR* Text, const TCHAR* More)
 	{

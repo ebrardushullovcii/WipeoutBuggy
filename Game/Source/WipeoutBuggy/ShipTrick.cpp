@@ -11,7 +11,7 @@
 #include "MenuTest.h"
 #include "RoundController.h"
 #include "RoundGame.h"
-#include "ShipCompany.h"
+#include "ShipAnimals.h"
 #include "ShipRest.h"
 #include "TunePanel.h"
 
@@ -59,7 +59,7 @@ namespace ShipTrick
 	}
 }
 
-class FShipTrick : public FShipCompany
+class FShipTrick : public FShipAnimals
 {
 public:
 	/** To one side at once, 1 for port and -1 for starboard. */
@@ -94,6 +94,7 @@ public:
 		bCube = bWet = false; Closer = 0.f;
 		Bits.Reset();
 		NewCompany();
+		NewAnimals();
 	}
 
 	virtual void Step(float Dt) override
@@ -112,6 +113,7 @@ public:
 		MoveThings(Dt);
 		MoveCar(Dt);
 		StepCompany(Dt, Angle, bCube && Landing <= 0.f && FMath::Abs(CubeVel.Y) > 120.f ? FMath::Sign(CubeVel.Y) : 0.f);
+		StepAnimals(Dt, Angle, Pull);
 	}
 
 	// ---- everybody else
@@ -227,6 +229,7 @@ public:
 		}
 		const float Size = CubeSize * 100.f;
 		DrawCompany();
+		DrawAnimals();
 		const AMapTricks* H = Home;
 		if (H->Clock.Stage == EMapEvent::Soon && !bCube) if (const FMapZone* Z = FMapTables::Zone(FName(Ship), "IceCube"))
 		{
@@ -416,6 +419,7 @@ private:
 		bCube = false; bWet = true;
 		Round().Noise("IceBurst", OnGround(CubeAt), 1.4f, .7f);
 		Round().Fx()->Burst(OnGround(CubeAt, 300.f), 90, 2.4f, ShipTrick::Ice, ShipTrick::White, .3f);
+		if (bByCar) FTankHats::Add("IceCubes");
 		// Only whoever cracks it gets what's inside.
 		if (bByCar && Home->Plan) Chests(CubeAt, Home->Plan->Chests, 1100.f);
 	}
@@ -445,7 +449,8 @@ static FTunePageMaker ShipPage(TEXT("Ship"), 6, [](FTunePage& P, UTunePanel& Pan
 	P.Action(TEXT("Lean to port now"), AMapTricks::Do<FShipTrick>(Me, [](FShipTrick& T) { T.LeanTo(1); }), Shown);
 	P.Action(TEXT("Lean to starboard now"), AMapTricks::Do<FShipTrick>(Me, [](FShipTrick& T) { T.LeanTo(-1); }), Shown);
 	FMapTables::Lines(P, "Ship", { TEXT("Lean"), TEXT("Every"), TEXT("LeanOver"), TEXT("LeanStay"), TEXT("Picture"), TEXT("CarShare"), TEXT("CarSlides"), TEXT("CrowdPace"), TEXT("Drift"), TEXT("Stunned"), TEXT("Loose"), TEXT("Things"),
-		TEXT("RailBounce"), TEXT("NetThrow"), TEXT("SeaThrow"), TEXT("CubeSize"), TEXT("CubeLean"), TEXT("CubeBumps"), TEXT("CubeHurts"), TEXT("CubeFall"), TEXT("Umbrella"), TEXT("Sweepers"), TEXT("Quartet"), TEXT("Queue"), TEXT("Speaker") });
+		TEXT("RailBounce"), TEXT("NetThrow"), TEXT("SeaThrow"), TEXT("CubeSize"), TEXT("CubeLean"), TEXT("CubeBumps"), TEXT("CubeHurts"), TEXT("CubeFall"), TEXT("Umbrella"), TEXT("Sweepers"), TEXT("Quartet"), TEXT("Queue"), TEXT("Speaker"), TEXT("Penguins"), TEXT("Pelicans"), TEXT("Dolphins"), TEXT("AnimalsShy") });
+	P.Action(TEXT("Startle the penguins and pelicans"), AMapTricks::Do<FShipTrick>(Me, [](FShipTrick& T) { T.Startle(); }));
 	P.Action(TEXT("The loudspeaker's next line"), AMapTricks::Do<FShipTrick>(Me, [](FShipTrick& T) { T.SpeakNow(); }));
 	P.Action(TEXT("The horn, and sorry for the captain"), AMapTricks::Do<FShipTrick>(Me, [](FShipTrick& T) { T.SaySorry(); }));
 	P.Action(TEXT("Count the days again: from 0 to 0"), AMapTricks::Do<FShipTrick>(Me, [](FShipTrick& T) { T.FlipCounter(); }));
@@ -533,6 +538,10 @@ void AMenuTest::FillShipCompany()
 	} });
 	Stops.Add({ TEXT("queue"), 3.f, [Trick, Look, Park] { const FVector Q = Trick()->QueueAt(); Park(Q + FVector(3000, 0, 200)); Look(Q + FVector(0, 0, 150), FVector(13, 9, 5)); }, [Trick] { return Trick()->GuestsShown() == 8; } });
 	Stops.Add({ TEXT("queue_minds"), 1.5f, [Trick, Park] { Park(Trick()->QueueAt() + FVector(100, 0, 150)); }, [Trick] { return Trick()->GuestsShown() == 8; } });
+	Stops.Add({ TEXT("penguins"), 2.f, [Trick, Look, Park] { const FVector At = Trick()->PenguinAt(); Park(At + FVector(6000, 0, 300)); Look(At + FVector(0, 0, 120), FVector(5, 9, 4)); }, [Trick] { return !Trick()->PenguinAt().IsZero(); } });
+	Stops.Add({ TEXT("penguins_slide"), 1.2f, [Trick, Park] { Park(Trick()->PenguinAt() + FVector(300, 0, 150)); }, [Trick] { UE_LOG(LogTemp, Display, TEXT("MENU: %d penguins slide"), Trick()->Sliding()); return Trick()->Sliding() > 0; } });
+	Stops.Add({ TEXT("pelicans_fly"), 3.f, [Trick] { Trick()->Startle(); }, [Trick] { UE_LOG(LogTemp, Display, TEXT("MENU: %d pelicans fly"), Trick()->Flying()); return Trick()->Flying() == 5; } });
+	Stops.Add({ TEXT("dolphins"), 4.f, [this, Park] { const FVector2f At = ToGame(20.f, 140.f); const FVector P(At.X, At.Y, Round->Crowd()->GroundHere(At) + 200.); Park(P); Player->Watch = FTransform((ToGame(20.f, 210.f) - At).IsZero() ? FRotator::ZeroRotator : FRotator(2, -90, 0), P + FVector(0, 0, 400)); }, nullptr });
 	Stops.Add({ TEXT("captain"), 3.f, [this, Look, Park]
 	{
 		ACrowd* Crowd = Round->Crowd(); const FRoad& Way = Round->Map().Roads[0]; const float Along = Way.Length() * .5f;

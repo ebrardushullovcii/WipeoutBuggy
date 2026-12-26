@@ -74,3 +74,11 @@ Airport_Pigeons2,Airport,Pigeons,Pigeons 2,135,5,135,5,16,0,0,0
 Airport_Pigeons3,Airport,Pigeons,Pigeons 3,0,26,0,26,16,0,0,0
 Airport_Pigeons4,Airport,Pigeons,Pigeons 4,-132,-154,-132,-154,16,0,0,0
 Airport_Pigeons5,Airport,Pigeons,Pigeons 5,159,-151,159,-151,14,0,0,0
+Ship_Penguins1,Ship,Penguins,Penguins 1,-138,-124,-138,-124,16,0,0,0
+Ship_Penguins2,Ship,Penguins,Penguins 2,252,62,252,62,16,0,0,0
+Ship_Penguins3,Ship,Penguins,Penguins 3,252,-62,252,-62,16,0,0,0
+Ship_Pelican1,Ship,Pelican,Pelican 1,-6,141,-6,141,3,0,0,0
+Ship_Pelican2,Ship,Pelican,Pelican 2,-84,-141,-84,-141,3,0,0,0
+Ship_Pelican3,Ship,Pelican,Pelican 3,145,-138,145,-138,3,0,0,0
+Ship_Pelican4,Ship,Pelican,Pelican 4,270,-34,270,-34,3,0,0,0
+Ship_Pelican5,Ship,Pelican,Pelican 5,-246,60,-246,60,3,0,0,0
