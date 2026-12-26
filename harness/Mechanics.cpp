@@ -8,6 +8,8 @@
 #include <map>
 #include <array>
 #include "Stage.h"
+#include "TowerAct.h"
+#include "ShoreKit.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "CarTrick.h"
@@ -410,6 +412,34 @@ namespace
 	}
 
 	// ================================================================ 3. Endless rules (Endless.cpp)
+
+	static void TestSubletShipping()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 812);
+		if (!Round || !Car) return;
+		Round->bEndless = true;
+		Round->Phase = ERoundPhase::Ready;
+		ATowerActor* Crab = Round->FreeTower("HermitCrab", 6, 6);
+		Expect(Crab && Crab->Tier[1] == 6 && AEndless::LookOf(Round, *Crab).X == 6, "Shipping: need a hotel with both paths bought");
+		if (!Crab || !Crab->Act) { Expect(false, "Shipping: no tower act"); return; }
+		// Pick a valid landing spot, far enough that walking cannot pass the check.
+		for (const FTowerSite& Site : Round->Map().Sites)
+		{
+			if (FVector::Dist2D(Site.Where, Crab->GetActorLocation()) < 5000.f) continue;
+			Car->PlaceAt(Site.Where - FVector(2500, 0, 0), FVector::ForwardVector, 0.f);
+			const FVector To = Car->GetActorLocation() + Car->GetActorForwardVector() * 2500.f;
+			float Z = 0;
+			if (!FShore::CanStand(*Round, FVector2f(To.X, To.Y), To.Z + 60.f, Z)) continue;
+			Expect(FShore::Ask(Round, "HermitCrab", "ShipMe"), "Shipping: request failed");
+			TArray<FSurfer*> Empty;
+			for (int i = 0; i < 105; ++i) Crab->Act->Think(1.f / 60.f, Empty);
+			Expect(FVector::Dist2D(Crab->GetActorLocation(), To) < 10.f, "Shipping: hotel never emerged at the delivery point");
+			return;
+		}
+		Expect(false, "Shipping: no free destination");
+	}
 
 	static void TestEndlessSwapsUndoAndTowers()
 	{
@@ -1341,6 +1371,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "shopping_cart_drive", TestShoppingCartDrivesCleanly },
 		{ "item_grandpa_sleep_and_wake", TestGrandpaSleepAndWake },
 		{ "item_goat_chase_and_butt", TestGoatChaseAndButt },
+		{ "SubletShipping", TestSubletShipping },
 		{ "endless_swaps_undo_towers", TestEndlessSwapsUndoAndTowers },
 		{ "routefinder_grid_growth", TestRouteFinderGridGrowth },
 		{ "upgrades_better_value_wins", TestUpgradesBetterValueWins },
