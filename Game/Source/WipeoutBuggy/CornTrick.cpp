@@ -231,6 +231,48 @@ public:
 		for (FBale& B : Flying) if (FSurfer* S = Find(B.Id)) Untie(*S);
 		Flying.Reset();
 	}
+	// ---- what a save keeps: the critics' wave, and the harvest wherever it is, with everybody in a bale and the car's own
+	virtual void EventResumes() override { EventSoon(); }
+	virtual void Keep(FMapKeep& K) override
+	{
+		Critics.Keep(K);
+		K(TEXT("rig"), bRig); K(TEXT("rigTrip"), Trip, 0, 1); K(TEXT("rigGone"), Gone, 0.f, 1e7f); K(TEXT("rigRest"), Rest, 0.f, 600.f);
+		K(TEXT("rigRaised"), Raised, 0.f, 1200.f); K(TEXT("rigGolden"), Golden, 0, 100);
+		K(TEXT("carBale"), bCarBale); K(TEXT("carBaleLeft"), BaleLeft, 0.f, 60.f);
+		K.List(TEXT("bales"), Flying, [](FMapKeep& One, FBale& B)
+		{
+			if (One.Reads()) B = FBale{ INDEX_NONE, 0.f, 0.f, FVector2f::ZeroVector, FVector2f::ZeroVector, false };
+			One.Who(TEXT("who"), B.Id); One(TEXT("time"), B.Time, 0.f, 600.f); One(TEXT("side"), B.Side, -5000.f, 5000.f);
+			One(TEXT("at"), B.At); One(TEXT("vel"), B.Vel); One(TEXT("out"), B.bOut);
+		}, 400);
+	}
+	virtual void Restored() override
+	{
+		using namespace CornTrick;
+		if (!IsEventOn() || !bRig)
+		{
+			// Without its event there's no combine, and nobody is in a bale.
+			bRig = bCarBale = false; Rest = Raised = 0.f; Path.Reset(); Flying.Reset();
+			return;
+		}
+		// Where it is on its way, and everything behind it lies mown again.
+		Path = PathOf(Trip);
+		if (Path.Num() < 2) { bRig = false; Flying.Reset(); bCarBale = false; return; }
+		if (Trip) MowTo(PathOf(0), 1e9f);
+		if (!Along(Path, Gone, Rig, Nose)) { Gone = Length(Path); Rig = Path.Last(); Nose = (Path.Last() - Path[Path.Num() - 2]).GetSafeNormal(); }
+		MowTo(Path, Gone);
+		// Nobody is held when a moment is loaded, so the bales take hold of their own again.
+		for (int32 i = Flying.Num() - 1; i >= 0; --i)
+		{
+			FBale& B = Flying[i];
+			FSurfer* S = Find(B.Id);
+			if (!S || !IsLight(*S) || !Crowd().Hold(*S, FMath::Max(1.1f + BaleSeconds - B.Time, .2f), ESurferClip::Bubble, true)) { Flying.RemoveAtSwap(i); continue; }
+			S->HoldClip = Crowd().Has(*S, ESurferClip::Baled) ? ESurferClip::Baled : ESurferClip::Bubble;
+			if (B.Vel.Size() > 5000.f) B.Vel = B.Vel.GetSafeNormal() * 5000.f;
+		}
+		ABuggyPawn* C = bCarBale ? Buggy() : nullptr;
+		if (C) C->HoldAt(C->GetActorLocation()); else bCarBale = false;
+	}
 	virtual void EventPast() override
 	{
 		for (int32 k = 0; k < 2; ++k)
@@ -466,6 +508,19 @@ private:
 		}
 		if (Trail.Num() >= 250) Trail.RemoveAt(0);
 		Trail.Add({ { A, B }, WaveNow, bForever });
+	}
+
+	/** The corn along a path lies flat as far as the combine has come. */
+	void MowTo(const TArray<FVector2f>& P, float Far)
+	{
+		for (int32 i = 1; i < P.Num() && Far > 0.f; ++i)
+		{
+			const float L = FVector2f::Distance(P[i - 1], P[i]);
+			const FVector2f To = Far >= L ? P[i] : P[i - 1] + (P[i] - P[i - 1]).GetSafeNormal() * Far;
+			Field.Mow(P[i - 1], To, CornTrick::HalfWide);
+			Remember(P[i - 1], To, true);
+			Far -= L;
+		}
 	}
 
 	TArray<FVector2f> PathOf(int32 Which) const

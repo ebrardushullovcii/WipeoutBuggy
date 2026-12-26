@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "InstancePool.h"
 #include "MapForces.h"
+#include "MapKeep.h"
 #include "MapTables.h"
 #include "PropArt.h"
 #include "Subsystems/WorldSubsystem.h"
@@ -87,6 +88,16 @@ public:
 	virtual void EventStep(float Dt) {}
 	virtual void EventEnds() {}
 	virtual void EventPast() {}
+	/**
+	 * What a round that is picked up later needs from the map, and that NewRound(), NewWave() and the event's clock don't bring back:
+	 * the running event's own things, and what still lies around between waves. One list for both ways, see MapKeep.h.
+	 * A save from before the map kept a thing leaves that thing as it is. The map's dice are kept for it.
+	 */
+	virtual void Keep(FMapKeep& K) {}
+	/** The round was picked up while the big event runs, before Keep() reads. A map sets its stage here like in EventBegins(), without the noise and without paying again. */
+	virtual void EventResumes() {}
+	/** After Keep() read, or after a save that had nothing from the map. For what follows from the things that were read. */
+	virtual void Restored() {}
 
 	virtual float Pace(const FSurfer& S) { return 1.f; }
 	virtual FVector2f Way(FSurfer& S, const FVector2f& Wants) { return Wants; }
@@ -181,6 +192,10 @@ public:
 
 	/** From the F1 menu. */
 	void StartEvent() { Clock.StartNow(); }
+	/** For the round's save: the map's dice and what its trick names in Keep(). Empty before the trick has begun. */
+	TSharedRef<FJsonObject> Kept(const TMap<int32, int32>* Who = nullptr);
+	/** A saved round was put back, between two waves. Own is what Kept() gave then, or nothing for a save from before maps kept anything. */
+	static void PickedUp(ARoundGame& InRound, const TSharedPtr<FJsonObject>& Own);
 	bool EventByHand() const { return bByHand; }
 	FString EventText() const;
 	/** The first and the last lines of every map's page: start the event now, and in which wave it comes by itself. */
@@ -211,7 +226,9 @@ private:
 	void Open(FName Map);
 	void Run(float Dt);
 	void HandOver();
-	void ApplyRestored(ARoundGame& InRound, double Now);
+	void ApplyRestored(ARoundGame& InRound, double Now, const TSharedPtr<FJsonObject>& Own, const TMap<int32, int32>* Who = nullptr);
+	void KeepAll(FMapKeep& K);
+	void PickUp(ARoundGame& InRound);
 
 	TUniquePtr<FMapTrick> Trick;
 	FName MapName;
@@ -223,6 +240,11 @@ private:
 	int32 Serial = -1, SeenWave = -1;
 	double Seen = -1.;
 	bool bBegun = false, bFought = false, bByHand = false;
+	/** What the save that was put back last had from the map. A moment sets the event's clock after that and reads it once more. */
+	TSharedPtr<FJsonObject> LastKept;
+	/** The round that LastKept belongs to, while its map hasn't read it yet. */
+	int32 KeptFor = -1;
+	bool bKeptWaits = false;
 };
 
 template <class T> TFunction<void()> AMapTricks::Do(UTunePanel* Panel, TFunction<void(T&)> What)

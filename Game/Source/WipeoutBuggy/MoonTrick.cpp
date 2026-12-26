@@ -157,6 +157,35 @@ public:
 		Round().Noise2D("WhaleFall");
 	}
 
+	// ---- what a save keeps: who floats and who still falls, and how far the boss's fight has come
+	virtual void Keep(FMapKeep& K) override
+	{
+		// Since when somebody floats and until when a fall still hurts are times on the round's clock, which starts somewhere else after loading.
+		const double Clock = Now();
+		TMap<int32, FVector> Up;
+		TMap<int32, double> Down;
+		for (const TPair<int32, FVector>& F : Floating) Up.Add(F.Key, FVector(F.Value.X, F.Value.Y, F.Value.Z - Clock));
+		for (const TPair<int32, double>& F : Falling) Down.Add(F.Key, F.Value - Clock);
+		K.Who(TEXT("floating"), Up); K.Who(TEXT("falling"), Down);
+		if (K.Reads() && K.Has(TEXT("floating"))) { Floating.Reset(); for (const TPair<int32, FVector>& F : Up) Floating.Add(F.Key, FVector(F.Value.X, F.Value.Y, Clock + FMath::Clamp(F.Value.Z, -3600., 0.))); }
+		if (K.Reads() && K.Has(TEXT("falling"))) { Falling.Reset(); for (const TPair<int32, double>& F : Down) Falling.Add(F.Key, Clock + FMath::Clamp(F.Value, 0., 8.)); }
+		K(TEXT("earnFloaters"), bEarnFloaters);
+		// Without these the boss's fight would start WHY once more for a third of his health that is long gone.
+		K.Who(TEXT("boss"), BossId); K(TEXT("bossPart"), BossPart, 0, 2);
+		K(TEXT("edgeRest"), EdgeRest, -1e6f, 10.f); K(TEXT("cameraBack"), Far, 0.f, 200.f);
+	}
+	virtual void Restored() override
+	{
+		// Nobody is held when a moment is loaded, so whoever floated is taken up again, from where they were.
+		const double Until = IsEventOn() && Home->Plan ? Home->Plan->Seconds - EventSeconds() : 0.;
+		for (auto It = Floating.CreateIterator(); It; ++It)
+		{
+			FSurfer* S = Until > 0. ? Crowd().Find(It->Key) : nullptr;
+			if (!S || S->Info->bBoss || S->Info->bFlies || S->bOurs || S->Mood == ESurferMood::Held
+				|| !Crowd().Hold(*S, (float)Until + 1.f, Crowd().Has(*S, ESurferClip::Drift) ? ESurferClip::Drift : ESurferClip::Bubble, true)) It.RemoveCurrent();
+		}
+	}
+
 	/** F1: the next jump of the cow is now. */
 	void CowNow() { CowAt = Now(); CowTurn = 0; }
 

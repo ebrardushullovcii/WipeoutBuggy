@@ -320,6 +320,41 @@ public:
 	virtual void EventEnds() override { if (Showing > 0.f && !bStands) Arrived(false); StopQueue(); }
 	virtual void EventPast() override { if (FindStop()) Arrived(false); }
 
+	// ---- what a save keeps: the belts that run backwards, Flight 9 wherever it is, and every suitcase, also the ones that lie there long after
+	virtual void EventResumes() override
+	{
+		if (const FMapZone* Z = FMapTables::Zone(FName(AirportTrick::Airport), "Runway")) { Start = Z->At; Heading = Z->Way(); }
+		FindStop();
+	}
+	virtual void Keep(FMapKeep& K) override
+	{
+		// Times on the round's clock, which starts somewhere else after loading.
+		const double Clock = Now();
+		TArray<FVector> Run;
+		for (const FBelt& B : Belts) Run.Add(FVector(B.Flow < 0.f ? -1. : 1., FMath::Max(B.BackUntil - Clock, 0.), FMath::Max(B.RestUntil - Clock, 0.)));
+		K(TEXT("belts"), Run, 64);
+		if (K.Reads()) for (int32 i = 0; i < FMath::Min(Run.Num(), Belts.Num()); ++i)
+		{
+			Belts[i].Flow = Run[i].X < 0. ? -1.f : 1.f;
+			Belts[i].BackUntil = Run[i].Y > 0. ? Clock + FMath::Min(Run[i].Y, 3600.) : 0.;
+			Belts[i].RestUntil = Run[i].Z > 0. ? Clock + FMath::Min(Run[i].Z, 3600.) : 0.;
+		}
+		K(TEXT("planeShows"), Showing, 0.f, 3600.f); K(TEXT("planeStands"), bStands); K(TEXT("planeHitRest"), HitRest, -1e6f, 10.f);
+		K(TEXT("bagsDropped"), Dropped, 0, 1000);
+		K.List(TEXT("bags"), Bags, [](FMapKeep& One, FBag& B)
+		{
+			One(TEXT("at"), B.At); One(TEXT("vel"), B.Vel); One(TEXT("turn"), B.Turn, -1e5f, 1e5f); One(TEXT("tint"), B.Tint, 0, 4);
+			One(TEXT("chest"), B.bChest); One(TEXT("down"), B.bDown); One(TEXT("test"), B.bTest);
+		}, 400);
+	}
+	virtual void Restored() override
+	{
+		for (FBag& B : Bags) if (B.Vel.Size() > 20000.) B.Vel = B.Vel.GetSafeNormal() * 20000.;
+		// A plane that isn't rolling stands at its gate, and one that rolls needs its event.
+		if (Showing > 0.f && (bStands || !IsEventOn()) && FindStop()) Arrived(bStands && IsEventOn(), false);
+		else if (Showing <= 0.f || !IsEventOn()) { Showing = 0.f; bStands = false; UseGrid(false); }
+	}
+
 	virtual void Lines(TArray<FMapLine>& Out) override
 	{
 		using namespace AirportTrick;
@@ -503,7 +538,7 @@ private:
 		return OnGround(At, FMath::Abs(FMath::Sin(U * Bounces * PI)) * 900.f * (1.f - U));
 	}
 
-	void Arrived(bool bQueue)
+	void Arrived(bool bQueue, bool bSound = true)
 	{
 		using namespace AirportTrick;
 		StopZ = High(Stop);
@@ -514,7 +549,8 @@ private:
 #endif
 		UseGrid(true);
 		if (!bQueue || Queue <= 0.f) return;
-		Round().Noise2D("Arrive");
+		StopQueue(); // never two queues at one door
+		if (bSound) Round().Noise2D("Arrive");
 		FAttraction A;
 		A.Kind = "Flight9";
 		const FVector2f Door = Stop + FVector2f(-Heading.Y, Heading.X) * ((Round().Map().Tank - Stop).Dot(FVector2f(-Heading.Y, Heading.X)) < 0.f ? -3600.f : 3600.f);
