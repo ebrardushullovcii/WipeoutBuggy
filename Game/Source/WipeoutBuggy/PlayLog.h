@@ -9,6 +9,7 @@
 #include "PlayLog.generated.h"
 
 class ABuggyPawn;
+class ARaceDirector;
 class FJsonObject;
 class FJsonValue;
 class UTunePanel;
@@ -101,6 +102,8 @@ private:
 	/** Which roll Signs is, see ALootField::SignsChanged. */
 	int32 SignsOf = 0;
 	TArray<FSpot> Spots;
+	TWeakObjectPtr<const ARaceDirector> TrailRace;
+	int32 TrailRun = -1;
 	TArray<FStands> Towers;
 	TSet<FString> UsedLines;
 	int32 PicksSeen = 0, PutBack = 0;

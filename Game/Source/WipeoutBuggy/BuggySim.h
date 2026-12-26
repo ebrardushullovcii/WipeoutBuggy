@@ -129,6 +129,7 @@ public:
 	float MetresUp() const { return HighUp; }
 
 private:
+	friend struct FRaceMoment;
 	void Air(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBuggyInput& In, const UBuggyTuning& T);
 	const FBuggySurface& Surface(EBuggyGround G, const UBuggyTuning& T) const;
 

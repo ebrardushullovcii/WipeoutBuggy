@@ -1,4 +1,5 @@
 #include "RaceDirector.h"
+#include "RaceMoment.h"
 #include "LooseThings.h"
 #include "FrameCost.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -116,9 +117,10 @@ void ARaceDirector::BeginPlay()
 
 	// ---- Everyone
 	const FRaceData& Data = FRaceData::Get();
+	const int32 OnGrid = FRaceMoment::GridRivals(Track->TrackName, RivalCount);
 	for (const FRaceRivalRow& Row : Data.Rivals)
 	{
-		if (Racers.Num() >= RivalCount) break;
+		if (Racers.Num() >= OnGrid) break;
 		FActorSpawnParameters Spawn;
 		Spawn.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 		const FTransform At = Track->Grid.IsValidIndex(Row.Grid - 1) ? Track->Grid[Row.Grid - 1] : FTransform::Identity;
@@ -225,7 +227,8 @@ void ARaceDirector::DressPlayer()
 	{
 		if (TestCar.IsNone() && TestDriver.IsNone()) { Bonuses = FRaceBonuses(); return; }
 		const FName CarName = TestCar.IsNone() ? Me.Car->Model().Name : TestCar;
-		FCarInfo CarInfo = FGameData::Get().Car(CarName, FCarModel::Levels(TestStage));
+		RaceLevels = FCarModel::Levels(TestStage);
+		FCarInfo CarInfo = FGameData::Get().Car(CarName, RaceLevels);
 		const FDataRow* DriverRow = TestDriver.IsNone() ? nullptr : FGameData::Get().Table("drivers").Find(TestDriver);
 		if (DriverRow)
 		{
@@ -253,7 +256,8 @@ void ARaceDirector::DressPlayer()
 	// A new or a finished car from the F1 menu wins over the garage.
 	const int32 Stage = Panel ? Panel->PickedCar() : 1;
 	const bool bGarage = Mine && Stage == 1;
-	FCarInfo Info = FGameData::Get().Car(Which, bGarage ? FCarStart::Levels(Mine->Levels(Which)) : FCarModel::Levels(Stage));
+	RaceLevels = bGarage ? FCarStart::Levels(Mine->Levels(Which)) : FCarModel::Levels(Stage);
+	FCarInfo Info = FGameData::Get().Car(Which, RaceLevels);
 	// Every driver is good at something. In a race that counts as far as it is about the car.
 	Bonuses = FRaceBonuses::Apply(Info, Driver, RacePick, Dice);
 	Me.Car->SetTuning([&Info, Panel, bGarage](UBuggyTuning& T) { Info.Drive(T); if (Panel && bGarage) Panel->AddChanges(T); });
@@ -265,6 +269,18 @@ void ARaceDirector::Restart()
 {
 	FRaceData::Get().Load();
 	++Runs;
+	if (bFromMoment && PlayerId >= 0)
+	{
+		// A fresh race uses the owner's car again. The report never changes the garage.
+		if (const UProfile* Mine = UProfile::Get(this))
+		{
+			Driver = Mine->Loadout().Driver;
+			Racers[PlayerId].Car->DriveThis(Mine->Loadout().Car);
+			Racers[PlayerId].Car->SetDriver(Driver);
+		}
+	}
+	bFromMoment = false;
+	KeptPlane.Reset();
 	RacePick = NAME_None;
 	bFirstHitTaken = false;
 	Dice.Initialize(Seed ? Seed + Runs : FMath::Rand());
@@ -669,6 +685,7 @@ void ARaceDirector::EndRace()
 	int32 Total = 0;
 	const auto Line = [&](const FString& Text, int32 Points) { ResultLines.Add({ Text, Points }); Total += Points; };
 	const auto Clock2 = [](float T) { T = FMath::RoundToFloat(T * 10.f) / 10.f; return FString::Printf(TEXT("%d:%04.1f"), (int32)T / 60, FMath::Fmod(T, 60.f)); };
+	if (bFromMoment) { ResultLines.Add({ TEXT("Practice from a report"), 0, TEXT("-") }); return; }
 	if (bFoundCart) ResultLines.Add({ TEXT("Shopping cart, beside your buggy"), 0, TEXT("Unlocked!") });
 	if (bTried) { ResultLines.Add({ TEXT("Started midway, so it doesn't count"), 0, TEXT("-") }); return; }
 	if (!Me.bFinished && !bMissed) return;
@@ -1040,6 +1057,20 @@ void ARaceDirector::ReadyItems()
 
 void ARaceDirector::Drop(FRaceThing& T) { if (T.Look) T.Look->SetVisibility(false, true); T.Look = nullptr; T.Kind = ERaceItem::None; }
 
+void ARaceDirector::ShowItem(FRaceThing& T)
+{
+	if (T.Kind == ERaceItem::Gull)
+	{
+		USkeletalMeshComponent* G = TakeGull();
+		if (UAnimSequence* Fly = Load<UAnimSequence>(TEXT("/Game/Art/Race/Seagull/Gull_Fly.Gull_Fly"))) G->PlayAnimation(Fly, true);
+		T.Look = G;
+	}
+	else if (T.Kind == ERaceItem::Balloon) T.Look = TakeProp(Meshes["WaterBalloon"]);
+	else if (T.Kind == ERaceItem::Banana) T.Look = TakeProp(Meshes["BananaBoard"]);
+	else if (T.Kind == ERaceItem::Wave) T.Look = TakeProp(Meshes["MiniWave"]);
+	if (T.Look) T.Look->SetWorldLocation(T.Pos);
+}
+
 void ARaceDirector::UseItem(FRacer& X)
 {
 	if (X.Item == ERaceItem::None || X.ItemAge < 0.f || X.Down > 0.f || X.Fall > 0.f) return;
@@ -1069,7 +1100,6 @@ void ARaceDirector::UseItem(FRacer& X)
 		const float Dist = T.Target >= 0 ? FVector::Dist2D(Racers[T.Target].Pos, X.Pos) * 0.01f : 38.f;
 		T.Life = FMath::Clamp(Dist / Row.Speed + 0.35f, 0.5f, 1.7f);
 		T.To = T.Target >= 0 ? Racers[T.Target].Pos : Track->At(X.Spot.S + 38.f + X.Vel.Size2D() * 0.006f, X.Spot.U * 0.8f);
-		T.Look = TakeProp(Meshes["WaterBalloon"]);
 		break;
 	}
 	case ERaceItem::Banana:
@@ -1080,7 +1110,7 @@ void ARaceDirector::UseItem(FRacer& X)
 		T.S = Spot.S; T.U = Spot.U; T.Cut = Spot.Cut;
 		T.Pos = Spot.Cut >= 0 ? Track->At(Spot.CutS, Spot.U, Spot.Cut) : Track->At(Spot.S, Spot.U);
 		T.Life = Row.Seconds;
-		T.Look = TakeProp(Meshes["BananaBoard"]);
+
 		if (Track->GapAt(T.S, 2.f) >= 0) T.Life = 0.f;
 		break;
 	}
@@ -1088,7 +1118,6 @@ void ARaceDirector::UseItem(FRacer& X)
 		T.Life = Row.Seconds;
 		T.S += 4.5f;
 		T.Cut = -1; // waves keep to the road
-		T.Look = TakeProp(Meshes["MiniWave"]);
 		break;
 	case ERaceItem::Gull:
 	{
@@ -1102,15 +1131,12 @@ void ARaceDirector::UseItem(FRacer& X)
 			if (Far < Best) { Best = Far; T.Target = O.Id; }
 		}
 		if (T.Target < 0) { X.Item = ERaceItem::Gull; return; } // nobody left to steal from, so keep it
-		USkeletalMeshComponent* G = TakeGull();
-		if (UAnimSequence* Fly = Load<UAnimSequence>(TEXT("/Game/Art/Race/Seagull/Gull_Fly.Gull_Fly"))) G->PlayAnimation(Fly, true);
-		T.Look = G;
 		T.Life = 9.f;
 		break;
 	}
 	default: return;
 	}
-	if (T.Look) T.Look->SetWorldLocation(T.Pos);
+	ShowItem(T);
 	Noise(T.Kind == ERaceItem::Gull ? "race_gull_call" : T.Kind == ERaceItem::Wave ? "race_wave_roll" : T.Kind == ERaceItem::Banana ? "race_banana_drop" : "race_balloon_throw", X.Pos);
 	if (X.bPlayer) UsedAge = 0.f;
 	Things.Add(T);

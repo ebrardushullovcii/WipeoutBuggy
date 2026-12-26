@@ -11,6 +11,7 @@
 /** The finish can move, and a race can end without you: art/race-airport/game/plane.patch. */
 #define WB_RACE_PLANE 1
 
+class FJsonObject;
 class UInstancedStaticMeshComponent;
 class UPuffField;
 class URaceSound;
@@ -107,7 +108,8 @@ public:
 	/** Pays garage points for ramming and dropping things on rivals, up to a limit. */
 	int32 StyleMost() const;
 	/** Test races leave the garage and the records alone. A trip through the menus is the one test that plays for real, with a folder of its own. */
-	bool IsTest() const { return (bBot || bBenched) && !FParse::Param(FCommandLine::Get(), TEXT("RaceTrip")); }
+	bool IsTest() const { return bFromMoment || ((bBot || bBenched) && !FParse::Param(FCommandLine::Get(), TEXT("RaceTrip"))); }
+	bool FromMoment() const { return bFromMoment; }
 
 	// ---- For the drivers
 	const ARaceTrack* GetTrack() const { return Track; }
@@ -189,6 +191,7 @@ public:
 	URaceSound* GetSound() const { return Sound; }
 
 private:
+	friend struct FRaceMoment;
 	friend class ATrapTest;
 	void Begin(FRacer& R);
 	void StepRace(float Step);
@@ -285,6 +288,10 @@ private:
 	FName Driver = "NanaNitro";
 	FRaceBonuses Bonuses;
 	FName RacePick;
+	TMap<FName, int32> RaceLevels;
+	bool bFromMoment = false;
+	TSharedPtr<FJsonObject> KeptPlane;
+	void ShowItem(FRaceThing& Thing);
 	bool bFirstHitTaken = false;
 	int32 PlayerId = -1, Score = 0, StyleHits = 0, GaragePoints = 0, Runs = 0;
 	float PlaceAge = 99.f, HurtAge = 99.f, UsedAge = 99.f, BestTime = 0.f;

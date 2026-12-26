@@ -33,6 +33,10 @@
 #include "Nonstop.h"
 #include "Profile.h"
 #include "RaceDirector.h"
+#include "RaceGameMode.h"
+#include "RaceMoment.h"
+#include "PlayLog.h"
+#include "Problems.h"
 #include "RoundClock.h"
 #include "RoundController.h"
 #include "RoundGame.h"
@@ -1592,6 +1596,94 @@ namespace
 		Expect(Replaced->Owns("Tower", "HermitCrab") == P->Owns("Tower", "HermitCrab") && Replaced->TowerSpots() == P->TowerSpots(), "no extra tower or spot on replacement");
 	}
 
+	static void TestChestSitesSurviveContinue(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(TempDir("rs_lou"), P);
+		if (!R || !P || R->Loot()->AllPlaces().Num() < 3) { Expect(false, "Coast has three chest sites"); return; }
+		R->SkipTo(3);
+		R->News.VisitedChestSites.Add(0);
+		R->News.VisitedChestSites.Add(2);
+		KeepNow(*R, *P);
+		R->Restart();
+		Expect(R->News.VisitedChestSites.IsEmpty(), "a fresh defense has no visits");
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().Load(*R, *P), "continued after visiting chest sites");
+		R->News.VisitedChestSites.Add(2);
+		Expect(R->News.VisitedChestSites.Num() == 2 && R->News.VisitedChestSites.Contains(0), "visits survive without counting the same site twice");
+	}
+
+	// CI always has Coast. Put a straight test grid on its ground so the actual race director,
+	// reporting code and physics actors run even in a build without any race art.
+	static void TestRaceReport(const std::string&)
+	{
+		const std::string Dir = TempDir("rs_race_report");
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(Dir, P);
+		if (!R || !P) { Expect(false, "opened Coast"); return; }
+		R->SkipTo(3);
+		KeepNow(*R, *P);
+		FRoundSave::Get().Leave();
+		const std::string Before = ReadRaw(Dir + "/Round.json");
+		UWorld* W = R->GetWorld();
+		ARoundController* PC = Cast<ARoundController>(W->GetFirstPlayerController());
+		PC->Round = nullptr;
+		ARaceTrack* Track = W->SpawnActorDeferred<ARaceTrack>(ARaceTrack::StaticClass(), FTransform::Identity);
+		Track->TrackName = "SaltRush"; Track->First = 0.f; Track->Length = 600.f; Track->Step = 2.f;
+		for (int32 i = 0; i <= 300; ++i)
+		{
+			Track->Points.Add(FVector(200.f * i, 0, 4000));
+			Track->Half.Add(9.f); Track->Shoulder.Add(10.f); Track->Bank.Add(0.f);
+		}
+		for (int32 i = 0; i < 8; ++i) Track->Grid.Add(FTransform(FQuat::Identity, FVector(1000.f * i, 0, 4000)));
+		Track->FinishSpawning(FTransform::Identity);
+		ARaceGameMode* Mode = W->SpawnActorDeferred<ARaceGameMode>(ARaceGameMode::StaticClass(), FTransform::Identity);
+		W->Mode_ = Mode;
+		ARaceDirector* D = W->SpawnActor<ARaceDirector>();
+		Mode->Director = D;
+		if (!D->GetPlayer() || D->Racers.Num() < 2) { Expect(false, "a grid with player and rivals"); return; }
+		D->StartFrom(200.f);
+		FRacer& Me = D->Racers[D->PlayerId];
+		Me.Health = 43.25f;
+		D->Racers[0].Health = 17.f;
+		D->Racers[0].Brain.Hunt.Move = EHuntMove::Ram;
+		D->GiveItem(ERaceItem::Banana);
+		D->UseItem(Me);
+		D->GiveItem(ERaceItem::Wave);
+		const FVector At = Me.Car->GetActorLocation(), RivalAt = D->Racers[0].Actor()->GetActorLocation();
+		const float Clock = D->GetClock();
+		const int32 Points = P->Points();
+		W->bPaused_ = false;
+		if (UPlayLog* Log = UPlayLog::Get(W))
+		{
+			Log->Tick(.25f);
+			Expect(Log->Spots.Num() && Log->Spots.Last().Car == Me.Health, "race history records remaining health");
+		}
+		const FString Folder = FProblems::Report(W, TEXT("Problem"), TEXT("turn"));
+		const auto Report = FMoments::Read(Folder / TEXT("moment.json"));
+		// problem.json has a build name instead of a numeric save version. Read it as plain JSON.
+		FString Text;
+		TSharedPtr<FJsonObject> Info;
+		Expect(FFileHelper::LoadFileToString(Text, *(Folder / TEXT("problem.json"))) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Info)
+			&& Info && Info->GetNumberField(TEXT("car_health")) == Me.Health && Info->GetStringField(TEXT("race")) == TEXT("SaltRush"), "F3 reports course and actual car health");
+		if (!Report) { Expect(false, "F3 wrote moment.json for the race"); return; }
+		FString Why;
+		D->Restart();
+		Expect(FRaceMoment::Restore(*D, Report.ToSharedRef(), Why), "restore the report from disk");
+		Expect(D->FromMoment() && D->IsTest() && FMath::IsNearlyEqual(D->GetClock(), Clock), "replay clock and practice status");
+		Expect(Me.Health == 43.25f && Me.Item == ERaceItem::Wave && D->Things.Num() == 1 && D->Things[0].Kind == ERaceItem::Banana, "health, carried item and dropped banana");
+		Expect(D->Racers[0].Health == 17.f && D->Racers[0].Brain.Hunt.Move == EHuntMove::Ram, "rival health and intended attack");
+		Expect(FVector::Dist(At, Me.Car->GetActorLocation()) < .1f && FVector::Dist(RivalAt, D->Racers[0].Actor()->GetActorLocation()) < .1f, "both racers are back in place");
+		Me.bFinished = true; Me.Time = 10.f;
+		D->EndRace();
+		Expect(P->Points() == Points && !P->HasWonRace("SaltRush") && !P->Owns("Map", "Redwater") && D->GetGaragePoints() == 0, "no points or unlocks for a replay");
+		Expect(FRoundSave::Get().Has(*P) && ReadRaw(Dir + "/Round.json") == Before, "a race report leaves Continue alone");
+		D->Restart();
+		Expect(!D->FromMoment(), "a new race leaves practice");
+		Report->SetStringField(TEXT("race"), TEXT("UnknownRace"));
+		Expect(!FRaceMoment::Restore(*D, Report.ToSharedRef(), Why) && !D->FromMoment(), "wrong course refused before changing the grid");
+	}
+
 	static void TestContinueRngAndMainRoadPreserved(const std::string&)
 	{
 		const std::string Dir = TempDir("cont_rng");
@@ -3027,6 +3119,8 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "profile_older_and_future_versions", false, TestProfileOlderAndFutureVersions },
 		{ "profile_full_disk_retry", false, TestProfileFullDiskRetry },
 		{ "roundsave_roundtrip", true, TestRoundSaveRoundtrip },
+		{ "roundsave_chest_sites", true, TestChestSitesSurviveContinue },
+		{ "race_report", true, TestRaceReport },
 		{ "roundsave_ask_before_onward", true, TestAskBeforeReplacingDefense },
 		{ "roundsave_warmup_warnings", true, TestWarmUpWarnings },
 		{ "roundsave_endless_early_gift", true, [](const std::string& Root) { CheckEndlessUnlocks(Root, "Easy", 1, 1); } },

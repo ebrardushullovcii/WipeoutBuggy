@@ -17,6 +17,8 @@
 #include "Misc/Paths.h"
 #include "Policies/CondensedJsonPrintPolicy.h"
 #include "Problems.h"
+#include "RaceDirector.h"
+#include "RaceGameMode.h"
 #include "RenderTimer.h"
 #include "RoundController.h"
 #include "RoundSave.h"
@@ -136,13 +138,21 @@ bool UPlayLog::Tick(float)
 
 	// Settings and the like cover the world for a while, and the round is still there afterwards. A new one has another number.
 	if (bOpen && (!bOn || !R || Game != R || Serial != R->Serial)) End(TEXT("left"));
+	const ARaceGameMode* RaceMode = W ? W->GetAuthGameMode<ARaceGameMode>() : nullptr;
+	const ARaceDirector* Race = RaceMode ? RaceMode->GetDirector() : nullptr;
+	const int32 Run = Race ? Race->GetRuns() : -1;
+	if (TrailRace.Get() != Race || TrailRun != Run)
+	{
+		Spots.Reset(); NextSpot = 0;
+		TrailRace = Race; TrailRun = Run;
+	}
 	if (Car && !W->IsPaused() && T >= NextSpot)
 	{
 		NextSpot = T + 0.25;
 		FSpot S;
 		const FBuggyState& State = Car->GetState();
-		S.T = R ? R->News.RoundSeconds : W->GetTimeSeconds(); S.At = Car->GetActorLocation(); S.Speed = State.Velocity.Size() / 100.f;
-		S.Car = R ? R->CarHealth() : 0.f; S.Tank = R ? R->TankShare() * 100.f : 0.f;
+		S.T = R ? R->News.RoundSeconds : Race ? Race->GetClock() : W->GetTimeSeconds(); S.At = Car->GetActorLocation(); S.Speed = State.Velocity.Size() / 100.f;
+		S.Car = R ? R->CarHealth() : Race && Race->GetPlayer() ? Race->GetPlayer()->Health : 0.f; S.Tank = R ? R->TankShare() * 100.f : 0.f;
 		if (Car->GetInput().Throttle > 0.1f) S.Does += TEXT("G");
 		if (State.bBoosting) S.Does += TEXT("B");
 		if (State.bDrifting) S.Does += TEXT("D");

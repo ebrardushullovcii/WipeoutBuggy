@@ -59,6 +59,7 @@ public:
 	void RaceFromHere();
 
 private:
+	friend struct FRaceMoment;
 	struct FSeat
 	{
 		int32 Id = -1, Number = 0;

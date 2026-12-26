@@ -41,6 +41,7 @@ public:
 	static FString FinishText();
 
 private:
+	friend struct FRaceMoment;
 	struct FCurrent { FVector Way = FVector::ZeroVector; float Extra = 0.f; };
 	static FCriticalSection Guard;
 	static TMap<const AActor*, FCurrent> Currents;
