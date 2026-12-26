@@ -16,6 +16,7 @@ namespace PhonyPage
 
 	static FTunePageMaker Phony(TEXT("Big Phony"), 52, [](FTunePage& P, UTunePanel& Panel)
 	{
+		P.Switch(TEXT("World Premiere reaches the whole road"), "PhonyRoadPremiere", [] { return FPhony::bRoadPremiere; }, [](bool b) { FPhony::bRoadPremiere = b; }).Starts(1);
 		UTunePanel* Me = &Panel;
 		TowerTry::Start(P, Panel, "Decoy", TEXT("Superstar"), TEXT("Stuntman"), Pick);
 		P.Action(TEXT("Throw a bag now"), [Me] { DoAsk(*Me, "Throw"); }, [] { return FString::Printf(TEXT("%d thrown, %d surfers pulled in"), FPhony::BagsThrown, FPhony::SurfersBagged); });

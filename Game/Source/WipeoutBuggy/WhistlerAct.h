@@ -9,6 +9,7 @@ class FPropArt;
 /** What the F1 menu can change about Whistler, what test drives want to know, and the four places where he reaches into the rest of the round. */
 struct FWhistler
 {
+	static inline bool bRemoteRings = true;
 	/** How fast his lifeguards run, and how far they throw surfers, in percent. */
 	static inline float Pace = 100.f, Throw = 100.f;
 	/** Does everything he can, once, as soon as somebody is there. */

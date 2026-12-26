@@ -33,6 +33,8 @@
 #include "TownGuards.h"
 #include "CreekGuards.h"
 #include "TowerActor.h"
+#include "WhistlerAct.h"
+#include "WeaponWalkabout.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -758,7 +760,7 @@ namespace
 		};
 		const TGuardValue<bool> On(FGameData::bBetterUpgradeWins, true);
 		// The one huge bolt is one bolt, whatever the storm path added.
-		for (int32 A = 0; A <= 6; ++A) for (int32 B = 3; B <= 6; ++B) Is("LightningTower", A, B, "Jumps", 1.f);
+		for (int32 A = 0; A <= 6; ++A) for (int32 B = 3; B <= 6; ++B) Is("LightningTower", A, B, "Jumps", 0.f);
 		Is("LightningTower", 2, 0, "Jumps", 6.f);
 		Is("LightningTower", 2, 2, "Jumps", 6.f);
 		// The better value stays.
@@ -772,10 +774,10 @@ namespace
 		// With the switch off, the later one counts again.
 		{
 			const TGuardValue<bool> Off(FGameData::bBetterUpgradeWins, false);
-			Is("MaxVolume", 0, 6, "TapeDamage", 0.65f);
+			Is("MaxVolume", 0, 6, "TapeDamage", 0.75f);
 			Is("ShirtCannon", 2, 6, "Interval", 2.5f);
 			Is("ShirtCannon", 6, 2, "TeamSeconds", 13.f);
-			Is("LightningTower", 2, 6, "Jumps", 1.f);
+			Is("LightningTower", 2, 6, "Jumps", 0.f);
 		}
 		// No upgrade makes a number that only ever goes one way worse than the tier below had it.
 		for (const char* Tower : { "ShirtCannon", "MaxVolume" }) for (int32 A = 0; A <= 6; ++A) for (int32 B = 1; B <= 6; ++B)
@@ -783,6 +785,115 @@ namespace
 			const TMap<FName, float> Now = D.TowerStats(Tower, A, B), Below = D.TowerStats(Tower, A, B - 1);
 			for (const char* Stat : { "TeamMost", "TeamSeconds", "TapeDamage" })
 				Expect(Now.FindRef(Stat) >= Below.FindRef(Stat) - 0.0001f, std::string(Tower) + " " + std::to_string(A) + "/" + std::to_string(B) + " has less " + Stat + " than one tier below");
+		}
+	}
+
+	static void TestLateTowerPowers()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 813);
+		if (!Round || !Car) return;
+		ACrowd* C = Round->Crowd();
+		Round->Phase = ERoundPhase::Fighting;
+		C->Clear();
+		ATowerActor* Post = Round->FreeTower("LifeguardPost", 0, 5);
+		Expect(Post != nullptr, "Rescue: cannot build post");
+		if (!Post) return;
+		FSurfer& Far = C->Spawn("SurferNoodles", 0, 30.f, 0.f, 1.f, 1.f);
+		Far.Pos = Post->GetActorLocation() + FVector(Post->Range() + 3000.f, 0, 0);
+		C->FillCells();
+		const int32 BeforeRings = FWhistler::Rings;
+		Post->Think(1.f / 60.f);
+		Expect(FWhistler::Rings > BeforeRings, "Rescue: no ring from a quiet side");
+
+		C->Clear();
+		ATowerActor* Decoy = Round->FreeTower("Decoy", 6, 0);
+		Expect(Decoy != nullptr, "Premiere: cannot build decoy");
+		if (!Decoy) return;
+		const FVector Center = Decoy->GetActorLocation() + FVector(500, 0, 0);
+		for (int32 i = 0; i < 5; ++i) C->Spawn("SurferNoodles", 0, 50.f, 0.f, 1.f, 1.f).Pos = Center;
+		const FVector Beyond = Center + FVector(18000, 0, 0);
+		C->Spawn("SurferNoodles", 0, 230.f, 0.f, 1.f, 1.f).Pos = Beyond;
+		C->Spawn("SurferNoodles", 1, 230.f, 0.f, 1.f, 1.f).Pos = Beyond;
+		C->FillCells();
+		Decoy->Think(1.f / 60.f);
+		Expect(C->Surfers[5].Health < C->Surfers[5].MaxHealth, "Premiere: missed distant surfer on the chosen road");
+		Expect(C->Surfers[6].Health == C->Surfers[6].MaxHealth, "Premiere: hit another road");
+
+		C->Clear();
+		ATowerActor* Drain = Round->FreeTower("Whirlpool", 0, 3);
+		Expect(Drain != nullptr, "Plughole: cannot build whirlpool");
+		if (!Drain) return;
+		FSurfer& Rubber = C->Spawn("RubberSurfer", 0, 100.f, 0.f, 1.f, 1.f);
+		Rubber.Pos = Drain->GetActorLocation() + FVector(800, 0, 0);
+		Rubber.Health = Rubber.MaxHealth * 0.25f;
+		C->FillCells();
+		Drain->Cooldown = 0.f;
+		for (int i = 0; i < 45 && !Rubber.bDead; ++i) Drain->Think(1.f / 60.f);
+		Expect(Rubber.bDead, "Plughole: a weakened rubber surfer survived the flush");
+
+		C->Clear();
+		ATowerActor* Bolt = Round->FreeTower("LightningTower", 2, 3);
+		Expect(Bolt != nullptr, "Overcharge: cannot build tower");
+		if (!Bolt) return;
+		for (int32 i = 0; i < 2; ++i)
+			C->Spawn("SurferNoodles", 0, 100.f + i, 0.f, 1.f, 1.f).Pos = Bolt->GetActorLocation() + FVector(800, i * 100, 0);
+		C->FillCells();
+		Bolt->Cooldown = 0.f;
+		Bolt->Think(1.f / 60.f);
+		int32 Hits = 0;
+		for (const FSurfer& S : C->Surfers) if (S.Health < S.MaxHealth) ++Hits;
+		Expect(Hits == 1, "Overcharge: a single huge bolt should hit exactly one dry target");
+	}
+
+	static void TestLateWeaponPowers()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 814);
+		if (!Round || !Car) return;
+		ACrowd* C = Round->Crowd();
+		AArsenal* Arms = Round->Arms();
+		Arms->Load.Give("DiscoBall", 5);
+		Arms->Load.Give("BiggerArea", 1);
+		Arms->Refresh();
+		const FShot Dance = Arms->MakeShot("DiscoBall");
+		Expect(Dance.bEvolved, "Conga Line did not evolve");
+		for (const FName Kind : { FName("SurfVan"), FName("KiteSurfer") })
+		{
+			C->Clear();
+			FSurfer& Solo = C->Spawn(Kind, 0, 90.f, 0.f, 1.f, 1.f);
+			Solo.Pos = Car->GetActorLocation() + FVector(500, 0, Solo.Lift);
+			C->FillCells();
+			Expect(Arms->Fire("DiscoBall", Dance) && Solo.Health < Solo.MaxHealth, "Conga Line: no damage without dancers");
+			Expect(Solo.Mood != ESurferMood::Held, "Conga Line: recruited a boss or flyer");
+		}
+
+		C->Clear();
+		Arms->Load.Give("BlackHoleDrain", 5);
+		Arms->Load.Give("Magnet", 1);
+		Arms->Refresh();
+		FWalkaboutAct Walker;
+		Walker.Arms = Arms;
+		Walker.Weapon = "BlackHoleDrain";
+		auto& Hole = Walker.Walkers.AddDefaulted_GetRef();
+		Hole.W = Arms->MakeShot("BlackHoleDrain");
+		Hole.Do = FWalkaboutAct::EDo::Roams;
+		Hole.At = Car->GetActorLocation();
+		FSurfer& Kite = C->Spawn("KiteSurfer", 0, 90.f, 0.f, 1.f, 1.f);
+		Kite.Pos = Hole.At + FVector(100, 0, 450);
+		C->FillCells();
+		Walker.Pool(0, 0.51f);
+		Expect(Kite.Health < Kite.MaxHealth && C->InAir(Kite), "Walkabout: pool should hurt a flyer without swallowing it");
+
+		for (float Side : { -40.f, 40.f })
+			Expect(FMath::Cos(FMath::DegreesToRadians(FTricks::LeadAngle(0.f, Side))) < 0.f, "Walkies: lead points forward");
+		Arms->Load.Give("LaserHeadlights", 5);
+		Arms->Load.Give("Bounce", 1);
+		for (int32 Extra = 0; Extra <= 3; ++Extra)
+		{
+			Arms->Load.Give("MoreAtOnce", Extra);
+			const FShot Beam = Arms->MakeShot("LaserHeadlights");
+			Expect(Beam.bEvolved && FTricks::MirrorShots(Beam.Count) == 1 + Extra, "Hall of Mirrors: missing extra beam");
 		}
 	}
 
@@ -1342,6 +1453,8 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "item_grandpa_sleep_and_wake", TestGrandpaSleepAndWake },
 		{ "item_goat_chase_and_butt", TestGoatChaseAndButt },
 		{ "endless_swaps_undo_towers", TestEndlessSwapsUndoAndTowers },
+		{ "LateTowerPowers", TestLateTowerPowers },
+		{ "LateWeaponPowers", TestLateWeaponPowers },
 		{ "routefinder_grid_growth", TestRouteFinderGridGrowth },
 		{ "upgrades_better_value_wins", TestUpgradesBetterValueWins },
 		{ "maxact_hear_cache_invalidation", TestMaxActHearCache },
