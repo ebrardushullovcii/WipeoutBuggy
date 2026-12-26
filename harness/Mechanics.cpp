@@ -659,11 +659,12 @@ namespace
 	{
 		// Closed parts that may stay inside out: none since 25 December, when the last three were turned round. docs/findings/inside-out.md has how. A new one goes in here as { "Its_name", how many }.
 		const std::map<std::string, int32> Known;
-		int32 Maps = 0;
+		// A map whose file isn't in the folder isn't checked, and the test says so: GitHub's check has the Coast only.
+		int32 Maps = 0; std::string Checked, Skipped;
 		for (const char* Name : { "Coast", "Redwater", "Dam", "Airport", "Corn", "Moon", "Ship", "Ski", "SaltRush", "PipeDream", "DownTheDrain", "BlackRun", "FinalBoardingCall", "AbandonShip", "ShortCut" })
 		{
-			if (!FStage::LoadMap(MapsFolder, Name)) continue;
-			++Maps;
+			if (!FStage::LoadMap(MapsFolder, Name)) { Skipped += (Skipped.empty() ? "" : ", ") + std::string(Name); continue; }
+			++Maps; Checked += (Checked.empty() ? "" : ", ") + std::string(Name);
 			FTriMesh& M = const_cast<FTriMesh&>(FStage::MapMesh()); const FJsonObject& Info = FStage::MapInfo();
 			const auto& Pieces = Info.GetArrayField(TEXT("pieces")); const int32 N = Pieces.Num();
 			std::vector<FString> Role(N), Called(N);
@@ -738,6 +739,7 @@ namespace
 				ExpectText(K != Known.end() && Count <= K->second, FString::Printf(TEXT("Maps: %hs: %d closed parts of %hs are inside out, so they stop nothing that comes from outside. The first is at %.0f, %.0f, %.0f m"), Name, Count, Who.c_str(), At.X / 100, At.Y / -100, At.Z / 100));
 			}
 		}
+		std::fprintf(stderr, "Which side stops: checked on %d of 15 maps and races: %s.%s\n", Maps, Checked.empty() ? "none" : Checked.c_str(), Skipped.empty() ? "" : (" Not checked, because the folder has no file of them: " + Skipped + ".").c_str());
 		Expect(Maps > 0, "Maps: no map file found");
 	}
 
