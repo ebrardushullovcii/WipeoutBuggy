@@ -1,4 +1,5 @@
 #include "RoundController.h"
+#include "FrameCost.h"
 #include "Endless.h"
 #include "MapActors.h"
 #include "BuggySim.h"
@@ -189,6 +190,7 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 
 void ARoundController::PlayerTick(float Dt)
 {
+	const FFrameCost::FScope FrameTimer(FFrameCost::Controller);
 	Super::PlayerTick(Dt);
 	if (!Round || !Panel) return;
 	const float Real = FMath::Min(FApp::GetDeltaTime(), 0.05f);

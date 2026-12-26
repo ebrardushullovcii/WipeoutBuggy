@@ -2,6 +2,7 @@
 #pragma clang diagnostic ignored "-Wunreachable-code-loop-increment"
 #endif
 #include "SunShadows.h"
+#include "FrameCost.h"
 #include "BuggyPawn.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/DirectionalLightComponent.h"
@@ -1075,6 +1076,7 @@ void USunShadowsSubsystem::ApplyNow(bool bInvalidateCache)
 
 void USunShadowsSubsystem::Tick(float DeltaTime)
 {
+	const FFrameCost::FScope FrameTimer(FFrameCost::WorldSystems);
 	UWorld* WorldPtr = GetWorld();
 	if (!WorldPtr) return;
 

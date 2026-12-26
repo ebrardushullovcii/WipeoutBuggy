@@ -34,7 +34,8 @@ struct FSpeedResult
 	float CrowdMoveMs = 0.f, CrowdDrawMs = 0.f;
 	float DrawCallsAvg = 0.f, TrisAvg = 0.f;
 	float InstancesUploadedAvg = 0.f, PoolsChangedAvg = 0.f, ProxiesRebuiltAvg = 0.f, SurfersSeenAvg = 0.f;
-	/** Where the game's own time went on average, and in the slowest 1% of all frames. Whatever of the game thread is missing there is Unreal itself. */
+	int32 ArtHeldFrames = 0;
+	/** Exclusive measured parts of Game, overall and on the slowest 1% of frame rows. */
 	float Cost[FFrameCost::Num] = {}, SlowCost[FFrameCost::Num] = {}, CostMs = 0.f, SlowCostMs = 0.f, SlowGameMs = 0.f;
 
 	float AvgFps() const { return Frame.AvgMs > 0.f ? 1000.f / Frame.AvgMs : 0.f; }
@@ -134,11 +135,11 @@ private:
 	float SavedLootStay = 0.f;
 	bool bSavedEndless = false, bSceneReady = false, bSavedState = false, bCsvStarted = false, bWaitingExit = false, bDustinReady = false, bDrawsDumped = false;
 	FName SavedMode = "Normal";
-	int32 LoopDir = 1, SpawnCounter = 0;
+	int32 LoopDir = 1, SpawnCounter = 0, ArtHeldCount = 0;
 	double CrowdMoveSum = 0.0, CrowdDrawSum = 0.0;
 	double SwapSum = 0.0, DrawCallsSum = 0.0, TrisSum = 0.0;
 	double InstUploadSum = 0.0, PoolsChangedSum = 0.0, ProxyRebuildSum = 0.0, SurfersSeenSum = 0.0;
-	/** What every part cost in every frame, snapped at OnBeginFrame just like DeltaTime and GGameThreadTime. */
+	/** What every part cost in every frame, published at viewport draw with GGameThreadTime. DeltaTime has a different boundary. */
 	struct FCosts { float Ms[FFrameCost::Num] = {}; };
 	TArray<FCosts> Costs;
 	TArray<float> FrameMs, GameMs, RenderMs, GpuMs, RhiMs;

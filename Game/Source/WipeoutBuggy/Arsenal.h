@@ -57,6 +57,7 @@ public:
 	void Advance(float Dt);
 	/** Shows everything, also while paused. */
 	void Draw(float Dt);
+	void HoldArt(float Dt);
 
 	// ---- called by the round
 	void CarLanded(float AirTime);
@@ -335,6 +336,7 @@ private:
 	double ArmsLook = 0;
 	bool bArmsRest = false;
 
+	float HeldArtSeconds = 0.f;
 	float SharkTurn = 0, DriftTime = 0, ArtClock = 0, AirWas = 0;
 	double Landed = -100;
 	FVector LastFire = FVector::ZeroVector;

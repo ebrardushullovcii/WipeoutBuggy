@@ -1,4 +1,5 @@
 #include "SceneryCasters.h"
+#include "FrameCost.h"
 #include "Async/ParallelFor.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -344,6 +345,7 @@ void USceneryCasters::Follow(FGroup& Group)
 
 void USceneryCasters::Tick(float Dt)
 {
+	const FFrameCost::FScope FrameTimer(FFrameCost::WorldSystems);
 	// With the big stand-ins the tank casts through a cylinder already.
 	const bool bWantOwn = bOwnThings && FSunShadows::Keeps() && !FSunShadows::bBigProxies;
 	const bool bWantScenery = bOn || FSunShadows::bLookOne;

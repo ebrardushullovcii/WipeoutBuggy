@@ -1,4 +1,5 @@
 #include "RaceController.h"
+#include "FrameCost.h"
 #include "BuggyPawn.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
@@ -140,6 +141,7 @@ bool ARaceController::InputKey(const FInputKeyEventArgs& Args)
 
 void ARaceController::PlayerTick(float Dt)
 {
+	const FFrameCost::FScope FrameTimer(FFrameCost::Controller);
 	Super::PlayerTick(Dt);
 	if (!Panel) return;
 	const float Real = FMath::Min(FApp::GetDeltaTime(), 0.05f);

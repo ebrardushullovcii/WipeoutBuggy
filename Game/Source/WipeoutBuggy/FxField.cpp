@@ -330,6 +330,44 @@ void AFxField::Disc(const FVector& At, float Radius, const FLinearColor& Color, 
 	Discs.Add(FTransform(FQuat::Identity, At + FVector(0, 0, 14), FVector(Radius / 50.f, Radius / 50.f, 1.f)), { Color.R, Color.G, Color.B, 0.6f, Alpha * FMath::Min(FWeaponShow::Part(0.45f), 1.f) });
 }
 
+void AFxField::BeginWeaponArt()
+{
+	if (WeaponPictures.IsEmpty())
+	{
+		for (FInstancePool* P : { &Balls, &Twisters, &WaveL, &WaveR, &Beams, &LightBeams, &StarsSmall, &StarsLarge, &Discs, &Snowmen })
+			WeaponPictures.AddDefaulted_GetRef().Pool = P;
+	}
+	for (FWeaponPicture& Pic : WeaponPictures) Pic.First = Pic.Pool->Now.Num();
+}
+
+void AFxField::SaveWeaponArt()
+{
+	for (FWeaponPicture& Pic : WeaponPictures)
+	{
+		Pic.Places.Reset();
+		Pic.Values.Reset();
+		const FInstancePool& P = *Pic.Pool;
+		if (!P.Mesh || P.Now.Num() <= Pic.First) continue;
+		const int32 Count = P.Now.Num() - Pic.First;
+		const int32 Stride = P.Mesh->NumCustomDataFloats;
+		Pic.Places.Append(P.Now.GetData() + Pic.First, Count);
+		if (Stride > 0) Pic.Values.Append(P.Data.GetData() + Pic.First * Stride, Count * Stride);
+	}
+}
+
+void AFxField::RepeatWeaponArt()
+{
+	for (const FWeaponPicture& Pic : WeaponPictures)
+	{
+		FInstancePool& P = *Pic.Pool;
+		if (!P.Mesh || Pic.Places.IsEmpty()) continue;
+		const int32 Stride = P.Mesh->NumCustomDataFloats;
+		if (Pic.Values.Num() != Pic.Places.Num() * Stride) continue;
+		for (int32 i = 0; i < Pic.Places.Num(); ++i)
+			P.Add(Pic.Places[i], Stride ? MakeArrayView(Pic.Values.GetData() + i * Stride, Stride) : TConstArrayView<float>());
+	}
+}
+
 void AFxField::Draw()
 {
 	const FViewCull& View = FViewCull::Current(GetWorld());

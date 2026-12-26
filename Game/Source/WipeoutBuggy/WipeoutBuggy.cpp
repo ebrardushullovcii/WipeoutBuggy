@@ -154,6 +154,7 @@ public:
 	virtual void ShutdownModule() override
 	{
 		FCoreDelegates::OnBeginFrame.Remove(BeginFrame);
+		FFrameCost::Shutdown();
 		if (PostEngineInit.IsValid()) FCoreDelegates::GetOnPostEngineInit().Remove(PostEngineInit);
 		if (SystemError.IsValid()) FCoreDelegates::OnHandleSystemError.Remove(SystemError);
 		if (CrashTest.IsValid()) FCoreDelegates::OnBeginFrame.Remove(CrashTest);

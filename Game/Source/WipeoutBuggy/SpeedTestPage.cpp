@@ -22,14 +22,13 @@ namespace SpeedTestPage
 	}
 
 	/** The sum of the last half second, and the text made of it. */
-	static bool bShowCost = false;
 	static double Spent[FFrameCost::Num] = {}, Whole = 0.0;
 	static float Elapsed = 0.f;
 	static int32 Frames = 0;
 
 	static void ShowCost(UTunePanel& Panel, float Dt)
 	{
-		if (!bShowCost || ASpeedTest::IsRunning() || !HasRound(Panel.World())) { Frames = 0; Elapsed = 0.f; return; }
+		if (!FFrameCost::bShow || ASpeedTest::IsRunning() || !HasRound(Panel.World())) { Frames = 0; Elapsed = 0.f; return; }
 		if (Frames == 0) { Whole = 0.0; Elapsed = 0.f; for (double& Ms : Spent) Ms = 0.0; }
 		++Frames;
 		Elapsed += Dt;
@@ -40,7 +39,7 @@ namespace SpeedTestPage
 		double Ours = 0.0;
 		for (int32 i = 0; i < FFrameCost::Num; ++i) { Order.Add(i); Ours += Spent[i]; }
 		Order.Sort([](int32 A, int32 B) { return Spent[A] > Spent[B]; });
-		FString Text = FString::Printf(TEXT("Game %.1f ms: Unreal %.1f"), Whole / Frames, FMath::Max(Whole - Ours, 0.0) / Frames);
+		FString Text = FString::Printf(TEXT("Game %.1f ms: unnamed %.1f"), Whole / Frames, FMath::Max(Whole - Ours, 0.0) / Frames);
 		for (int32 i = 0; i < 6; ++i) Text += FString::Printf(TEXT(", %s %.2f"), *FString(FFrameCost::Name(Order[i])).Replace(TEXT("_"), TEXT(" ")), Spent[Order[i]] / Frames);
 		Panel.Say(Text, 2.f);
 		Frames = 0;
@@ -73,7 +72,7 @@ namespace SpeedTestPage
 			[Me] { ASpeedTest::StartFromMenu(Me->World(), TEXT("races")); },
 			[] { return ASpeedTest::IsRunning() ? ASpeedTest::StatusText() : FString(TEXT("Enter")); });
 
-		P.Switch(TEXT("Show where the time goes"), "SpeedCost", [] { return bShowCost; }, [](bool b) { bShowCost = b; }).EveryCar();
+		P.Switch(TEXT("Show where the time goes"), "SpeedCost", [] { return FFrameCost::bShow; }, [](bool b) { FFrameCost::bShow = b; }).EveryCar();
 		Panel.EveryFrame([Me](float Dt) { ShowCost(*Me, Dt); });
 		P.Choice(TEXT("Try long pictures: the game stops for a quarter of a second"), FName(),
 			[] { return TArray<FString>{ TEXT("Never"), TEXT("Every 5 seconds"), TEXT("Every second") }; },

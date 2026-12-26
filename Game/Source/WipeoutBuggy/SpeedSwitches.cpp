@@ -1392,6 +1392,9 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 
 	// ================================================================ 3. WEAPONS, SPLASHES, SPARKS, NUMBERS
 	AddOff("WeaponsThink", TEXT("Weapons & FX"), TEXT("Weapons: logic and firing"), [](bool bOff) { FSpeedLab::bNoWeaponsThink = bOff; });
+	AddOwn("AlternateArt", TEXT("Weapons & FX"), TEXT("Heavy waves: alternate crowd and weapon pictures above 100 fps"),
+		{ { TEXT("Every frame"), 0.f }, { TEXT("Take turns (test)"), 1.f } },
+		[](float V) { FSpeedLab::bAlternateArt = V > 0.5f; });
 	AddOff("WeaponsDraw", TEXT("Weapons & FX"), TEXT("Weapons: CPU draw + models"), [](bool bOff) { FSpeedLab::bNoWeaponsDraw = bOff; bGone[VG_Weapons] = bOff; bDirtyScan = true; });
 	AddOff("WeaponsGone", TEXT("Weapons & FX"), TEXT("Weapons: models hidden only"), [](bool bOff) { bGone[VG_Weapons] = bOff; bDirtyScan = true; }, false);
 	AddOff("Shots", TEXT("Weapons & FX"), TEXT("Shots & FxField (tick + draw + mesh)"), [](bool bOff) { FSpeedLab::bNoShots = bOff; bGone[VG_FxField] = bOff; bDirtyScan = true; });
@@ -2013,7 +2016,7 @@ void FSpeedSwitches::ApplyCommandLine()
 				{
 					// The shared height map comes switched off, so off is its first choice. Its bare name still means what the list says:
 					// -SpeedOff=SharedHeights is off, -SpeedOn=SharedHeights is on, and so is -SpeedOn=SharedHeights=1.
-					if (!bChoiceSaid && Sw.Key == "SharedHeights") WantChoice = 1 - DefaultChoice;
+					if (!bChoiceSaid && (Sw.Key == "SharedHeights" || Sw.Key == "AlternateArt")) WantChoice = 1 - DefaultChoice;
 					Set(Sw, WantChoice);
 					Applied.Add(FString::Printf(TEXT("%s=%d"), *Sw.Key.ToString(), Sw.Now));
 					bMatched = true;

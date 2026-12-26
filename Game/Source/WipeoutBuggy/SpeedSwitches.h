@@ -25,6 +25,7 @@ struct FSpeedLab
 	// ---- Weapons, shots, splashes, sparks, numbers
 	static inline bool bNoWeaponsThink = false;
 	static inline bool bNoWeaponsDraw = false;
+	static inline bool bAlternateArt = false;
 	static inline bool bNoShots = false;
 	static inline bool bNoSplashes = false;
 	static inline bool bNoSparks = false;
@@ -75,6 +76,7 @@ struct FSpeedLab
 	static inline int32 CurPoolsChanged = 0;
 	static inline int32 CurProxiesRebuilt = 0;
 	static inline int32 CurSurfersSeen = 0;
+	static inline bool bArtHeld = false, bLastArtHeld = false;
 	static inline int32 LastInstancesUploaded = 0;
 	static inline int32 LastPoolsChanged = 0;
 	static inline int32 LastProxiesRebuilt = 0;
@@ -86,6 +88,8 @@ struct FSpeedLab
 		LastPoolsChanged = CurPoolsChanged;
 		LastProxiesRebuilt = CurProxiesRebuilt;
 		LastSurfersSeen = CurSurfersSeen;
+		bLastArtHeld = bArtHeld;
+		bArtHeld = false;
 		CurInstancesUploaded = 0;
 		CurPoolsChanged = 0;
 		CurProxiesRebuilt = 0;

@@ -280,6 +280,7 @@ public:
 	void Advance(float Dt);
 	/** Fills the instanced meshes. Runs while paused too, so the camera can fly around. */
 	void Draw(float Dt);
+	void HoldArt(float Dt);
 
 	// ---- things that happen to surfers. All take an index from Near or Alive.
 	float Hurt(FSurfer& S, float Damage, const FDamageFrom& From);

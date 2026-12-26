@@ -1,4 +1,5 @@
 #include "SoftSpots.h"
+#include "FrameCost.h"
 #include "BuggyPawn.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -182,6 +183,7 @@ void USoftSpots::PutMoving()
 
 void USoftSpots::Tick(float Dt)
 {
+	const FFrameCost::FScope FrameTimer(FFrameCost::WorldSystems);
 	if (!bOn) { if (Holder) Clear(); return; }
 	if (!GetWorld()->HasBegunPlay() || !Prepare()) return;
 	TRACE_CPUPROFILER_EVENT_SCOPE(SoftSpots);

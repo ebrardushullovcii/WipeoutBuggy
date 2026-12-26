@@ -41,6 +41,10 @@ public:
 	void Advance(float Dt);
 	void Draw();
 	void Clear();
+	// Replay just the beams, waves etc. emitted by the weapon artwork, never the live shot list.
+	void BeginWeaponArt();
+	void SaveWeaponArt();
+	void RepeatWeaponArt();
 
 	void Throw(FFxShot Shot);
 	void Splash(const FVector& At, float Power, EFxLook Look = EFxLook::Water, const FVector& Drift = FVector::ZeroVector, TOptional<float> KnownGroundZ = {});
@@ -85,6 +89,14 @@ private:
 	UPROPERTY() TObjectPtr<UPuffField> Puffs;
 	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Meshes;
 	FInstancePool Balls, Twisters, WaveL, WaveR, Beams, LightBeams, StarsSmall, StarsLarge, Discs, Snowmen;
+	struct FWeaponPicture
+	{
+		FInstancePool* Pool = nullptr;
+		int32 First = 0;
+		TArray<FTransform> Places;
+		TArray<float> Values;
+	};
+	TArray<FWeaponPicture> WeaponPictures;
 	float Clock = 0.f;
 	/** How many splashes there were in about the last second, for FClearFight. */
 	float Recent = 0.f;

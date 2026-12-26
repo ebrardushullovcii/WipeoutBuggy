@@ -237,7 +237,7 @@ FString FSpeedResult::CostText(bool bSlowest) const
 	Order.Sort([&Ms](int32 A, int32 B) { return Ms[A] > Ms[B]; });
 	const float AllMs = bSlowest ? SlowGameMs : Game.AvgMs;
 	const float OursMs = bSlowest ? SlowCostMs : CostMs;
-	FString Out = FString::Printf(TEXT("%s: game thread %.2f ms, of that Unreal itself and everything unnamed %.2f"),
+	FString Out = FString::Printf(TEXT("%s: game thread %.2f ms, of that still unnamed %.2f"),
 		bSlowest ? TEXT("slowest 1%") : TEXT("average"), AllMs, FMath::Max(AllMs - OursMs, 0.f));
 	for (const int32 Idx : Order) Out += FString::Printf(TEXT(", %s %.2f"), FFrameCost::Name(Idx), Ms[Idx]);
 	return Out;
@@ -516,6 +516,7 @@ void ASpeedTest::RestorePlayer()
 
 void ASpeedTest::Tick(float Dt)
 {
+	const FFrameCost::FScope TestCost(FFrameCost::Benchmark);
 	using namespace SpeedTestLocal;
 	Super::Tick(Dt);
 	if (!Session.bActive)
@@ -1095,6 +1096,7 @@ void ASpeedTest::Tick(float Dt)
 		PoolsChangedSum += FSpeedLab::LastPoolsChanged;
 		ProxyRebuildSum += FSpeedLab::LastProxiesRebuilt;
 		SurfersSeenSum += FSpeedLab::LastSurfersSeen;
+		if (FSpeedLab::bLastArtHeld) ++ArtHeldCount;
 
 		if (Round && Round->Crowd())
 		{
@@ -1396,6 +1398,7 @@ void ASpeedTest::SetupRaceScene(const FSceneInfo& Scene)
 	CrowdMoveSum = CrowdDrawSum = 0.0;
 	SwapSum = DrawCallsSum = TrisSum = 0.0;
 	InstUploadSum = PoolsChangedSum = ProxyRebuildSum = SurfersSeenSum = 0.0;
+	ArtHeldCount = 0;
 	Costs.Reset(); Costs.Reserve(3000);
 	FrameMs.Reset(); GameMs.Reset(); RenderMs.Reset(); GpuMs.Reset(); RhiMs.Reset();
 	FrameMs.Reserve(3000); GameMs.Reserve(3000); RenderMs.Reserve(3000); GpuMs.Reserve(3000); RhiMs.Reserve(3000);
@@ -1691,6 +1694,7 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
 	PackedSum = 0.0; PackedCount = 0;
 	SwapSum = DrawCallsSum = TrisSum = 0.0;
 	InstUploadSum = PoolsChangedSum = ProxyRebuildSum = SurfersSeenSum = 0.0;
+	ArtHeldCount = 0;
 	Costs.Reset(); Costs.Reserve(3000);
 	FrameMs.Reset(); GameMs.Reset(); RenderMs.Reset(); GpuMs.Reset(); RhiMs.Reset();
 	FrameMs.Reserve(3000); GameMs.Reserve(3000); RenderMs.Reserve(3000); GpuMs.Reserve(3000); RhiMs.Reserve(3000);
@@ -2134,6 +2138,7 @@ void ASpeedTest::RecordScene(const FSceneInfo& Scene)
 	Res.PoolsChangedAvg = float(PoolsChangedSum * Inv);
 	Res.ProxiesRebuiltAvg = float(ProxyRebuildSum * Inv);
 	Res.SurfersSeenAvg = float(SurfersSeenSum * Inv);
+	Res.ArtHeldFrames = ArtHeldCount;
 
 	Session.Results.Add(Res);
 	if (FSpeedPieces::Wanted()) FSpeedPieces::End(Session.Tag, Scene.Name.ToString());
@@ -2257,6 +2262,9 @@ void ASpeedTest::WriteReport()
 		Obj->SetNumberField(TEXT("instances_uploaded_avg"), R1(Res.InstancesUploadedAvg));
 		Obj->SetNumberField(TEXT("pools_changed_avg"), R1(Res.PoolsChangedAvg));
 		Obj->SetNumberField(TEXT("proxies_rebuilt_avg"), R2(Res.ProxiesRebuiltAvg));
+		Obj->SetNumberField(TEXT("art_held_frames"), Res.ArtHeldFrames);
+		Obj->SetNumberField(TEXT("game_residual_ms"), R2(Res.Game.AvgMs - Res.CostMs));
+		Obj->SetNumberField(TEXT("slow_game_residual_ms"), R2(Res.SlowGameMs - Res.SlowCostMs));
 		Obj->SetNumberField(TEXT("crowd_move_ms"), R2(Res.CrowdMoveMs));
 		Obj->SetNumberField(TEXT("crowd_draw_ms"), R2(Res.CrowdDrawMs));
 
