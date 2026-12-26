@@ -598,7 +598,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		P.Data[4] = S.Flash;
 		P.Data[5] = Ice;
 		P.Data[6] = CrowdNow < S.WetUntil ? 1.f : 0.f;
-		P.Data[7] = S.Look;
+		P.Data[7] = Crowd.FaceOf(S); // the same number as in ACrowd::Draw
 		P.Data[8] = Fade;
 		P.bFixup = bHasMapTrick || bNeedsSpecialPos || (!bNoAnim && ((bHasFresh && S.Info->bBoss) || bHasChains || (bHasBoings && S.Kind != 0)));
 	}, Count < 64);
