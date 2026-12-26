@@ -9,6 +9,7 @@ ON = ('Desert', 'Dam', 'Ship', 'Corn', 'Airport', 'Ski', 'Moon')
 FILES = {'surfer-desert': 'surfers/crowd-desert/surfer-desert', 'surfer-dam': 'surfers/crowd-dam/surfer-dam',
          **{f'{who}-{on}': f'more-enemies-{on}/{who}-{on}' for who in ('tower-breaker', 'small-surfer', 'kite-surfer', 'crowd-carrier') for on in ('desert', 'dam')},
          **{f'car-hunter-{on}': f'car-hunters/car-hunter-{on}' for on in ('desert', 'dam')},
+         'surfer-ship': 'surfers/crowd-ship/surfer-ship',
          'tough-desert': 'new-enemies/tough-desert', 'tough-dam': 'new-enemies-dam/tough-dam', 'rubber-desert': 'new-enemies/rubber', 'rubber-dam': 'new-enemies-dam/rubber-dam', 'leader-dam': 'new-enemies-dam/leader-dam',
          'surfer-moon': 'map-moon/clothes/crowd/surfer-moon',
          **{f'{who}-moon': f'map-moon/clothes/others/{who}-moon' for who in ('tower-breaker', 'small-surfer', 'kite-surfer', 'crowd-carrier', 'car-hunter')}}
