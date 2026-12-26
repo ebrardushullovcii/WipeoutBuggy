@@ -144,7 +144,7 @@ Each has two pieces of its own: `music_ship_…` and `music_ship_b_…`, and the
 
 **In the breaks** (bars 26 and 28, about 38 seconds in) the band stops and the place answers: the horn, the cow, an announcement, the yodel, a satellite. They're part of layer 1, so they come even in a quiet wave.
 
-The WAVs of these ten pieces aren't in Git, because they'd make it 0.7 GB bigger for good. They're in five zips, `new-map-music-ship.zip` and so on, which travel outside the repo: unpack them into `art/sound/music`, and Git ignores them there. Or make them again, which gives the same sound: `ship.py`, `corn.py`, `airport.py`, `ski.py` and `moon.py` in `source`, about a minute each. Without them the import still works, and each map plays what it borrowed before. To hear the layers together, run `source/demo_places.py` with the names of the maps.
+The WAVs of these ten pieces aren't in Git, because they'd make it 0.7 GB bigger for good. They're in five zips, `new-map-music-ship.zip` and so on, which travel outside the repo: unpack them into `art/sound/music`, and Git ignores them there. Or make them again, which gives the same sound: `ship.py`, `corn.py`, `airport.py`, `ski.py` and `moon.py`, started in `source`, about three minutes when all five run at once. They need Python with numpy, scipy and numba. `sha256sum -c new-maps.sha256` in `music` compares the files. Another processor or other versions of the packages may round differently: then the sums differ, and `check.py music` says whether the sound is right. Without them the import still works, and each map plays what it borrowed before. To hear the layers together, run `source/demo_places.py` with the names of the maps.
 
 ## Engines
 
