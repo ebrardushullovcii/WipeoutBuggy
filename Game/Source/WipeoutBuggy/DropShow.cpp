@@ -35,6 +35,10 @@ namespace DropFacts
 	/** From Rower_Toss: the chest leaves his hands at picture 20, and is in the car half a second later. */
 	static constexpr float Tossed = 19.f / 30.f, CatchAt = 1.13f;
 	static constexpr float BoatLong = 270.f, BoatWide = 135.f;
+	/** The highest boat with its crew. */
+	static constexpr float BoatTall = 430.f;
+	/** A hop begins so many seconds before they would touch. And cm/s² on the way down, cm/s on the way up after a dive, and the fastest a boat ever gets out of the way. */
+	static constexpr float HopLead = .45f, HopFall = 2200.f, DiveUp = 700.f, HopMost = 4500.f;
 
 	static const FName Boat[8] = { "Boat1", "Boat2", "Boat3", "Boat4", "Boat5", "Boat6", "Boat7", "Boat8" };
 	static const FName Hat[8] = { "Hat1", "Hat2", "Hat3", "Hat4", "Hat5", "Hat6", "Hat7", "Hat8" };
@@ -340,6 +344,7 @@ void ADropShow::Boats(float Dt)
 		B.MoveTime += Dt;
 		B.Rest = FMath::Max(B.Rest - Dt, 0.f);
 		Steer(B, Dt);
+		HopCar(B, Dt);
 		if (Dt > 0.f)
 		{
 			if (Wish.bKnock && Pace > .3f && !Round->IsOver()) Knock(i);
@@ -368,8 +373,8 @@ void ADropShow::Boats(float Dt)
 		Art.Put(Hat[i], On, Clip, Time, &B.Memo[3]);
 		if (B.Wave * Pace > .03f)
 		{
-			const FVector Back = B.At.TransformPositionNoScale(FVector(Crest, 0, 0));
-			const FTransform W(FRotator(0, B.At.Rotator().Yaw, 0).Quaternion(), FVector(Back.X, Back.Y, WaterZ()), FVector(1., 1., B.Wave * Pace * Wish.WaveHigh));
+			const FVector Back = B.Rides.TransformPositionNoScale(FVector(Crest, 0, 0));
+			const FTransform W(FRotator(0, B.Rides.Rotator().Yaw, 0).Quaternion(), FVector(Back.X, Back.Y, WaterZ()), FVector(1., 1., B.Wave * Pace * Wish.WaveHigh));
 			Art.Put("BoatRamp", W, NAME_None, 0.f, &B.Memo[4]);
 			Art.Put("BoatFoam", W, "Boat_Wave", float(RowTime), &B.Memo[5]);
 		}
@@ -398,8 +403,74 @@ void ADropShow::Steer(FBoat& B, float Dt)
 	const float Climb = B.bAshore ? FMath::RadiansToDegrees(FMath::Atan2(FMath::Max(Front, (float)Sea) - FMath::Max(Rear, (float)Sea), 400.f)) : -NoseDown * Pace * B.Wave;
 	const float Rock = B.bAshore ? 0.f : 1.5f * FMath::Sin(float(RowTime) * 1.7f + float(B.Way) * .05f);
 	const FQuat Turn = FRotator(Climb, Yaw, Rock).Quaternion();
-	const bool bNew = B.At.GetLocation().IsZero() || Dt <= 0.f;
-	B.At = FTransform(bNew ? Turn : FQuat::Slerp(B.At.GetRotation(), Turn, FMath::Min(Dt * 6.f, 1.f)), bNew ? At : FVector(At.X, At.Y, FMath::FInterpTo(B.At.GetLocation().Z, At.Z, Dt, 9.f)));
+	const bool bNew = B.Rides.GetLocation().IsZero() || Dt <= 0.f;
+	B.Rides = FTransform(bNew ? Turn : FQuat::Slerp(B.Rides.GetRotation(), Turn, FMath::Min(Dt * 6.f, 1.f)), bNew ? At : FVector(At.X, At.Y, FMath::FInterpTo(B.Rides.GetLocation().Z, At.Z, Dt, 9.f)));
+}
+
+/** They aren't solid, so a boat gets out of the car's way itself: over its roof, or under water when the car comes down on it from above. */
+void ADropShow::HopCar(FBoat& B, float Dt)
+{
+	if (Dt > 0.f)
+	{
+		const float Was = B.Hop;
+		// ---- when the two would touch, seen from the boat: 0 while they are at the same place
+		float Soon = 1e6f;
+		const FVector At = B.Rides.GetLocation(), C = Car->GetActorLocation(), V = Car->GetState().Velocity;
+		const float Big = Car->GetSize();
+		if (Wish.bHop)
+		{
+			const FQuat Flat = FRotator(0, B.Rides.Rotator().Yaw, 0).Quaternion();
+			const FVector L = Flat.UnrotateVector(C - At), Move = Flat.UnrotateVector(V) - FVector(Wish.Speed * Pace * 100., 0, 0);
+			const FVector Nose = Flat.UnrotateVector(Car->GetActorForwardVector()).GetSafeNormal2D();
+			const FVector2f Box = Car->Model().Box * Big;
+			const double Spare = B.Passes ? 70. : 30.; // so it doesn't hop up and down beside a car that keeps close
+			const double Reach[2] = { BoatLong + Spare + FMath::Abs(Nose.X) * Box.X + FMath::Abs(Nose.Y) * Box.Y, BoatWide + Spare + FMath::Abs(Nose.Y) * Box.X + FMath::Abs(Nose.X) * Box.Y };
+			double In = 0., Out = 1e6;
+			for (int32 k = 0; k < 2; ++k)
+			{
+				const double P = L[k], S = Move[k];
+				if (FMath::Abs(S) < 1.) { if (FMath::Abs(P) > Reach[k]) Out = -1.; continue; }
+				const double A = (-Reach[k] - P) / S, Z = (Reach[k] - P) / S;
+				In = FMath::Max(In, FMath::Min(A, Z)); Out = FMath::Min(Out, FMath::Max(A, Z));
+			}
+			if (In <= Out) Soon = float(In);
+		}
+		if (Soon >= HopLead)
+		{
+			B.Passes = 0;
+			// Back to the water: it falls, or bobs up.
+			if (B.Hop < 0.f) { B.Hop = FMath::Min(B.Hop + DiveUp * Dt, 0.f); B.HopSpeed = 0.f; }
+			else if (B.Hop > 0.f || B.HopSpeed > 0.f)
+			{
+				B.HopSpeed = FMath::Min(B.HopSpeed, 1100.f) - HopFall * Dt;
+				B.Hop = FMath::Max(B.Hop + B.HopSpeed * Dt, 0.f);
+				if (B.Hop == 0.f) B.HopSpeed = 0.f;
+			}
+		}
+		else
+		{
+			// ---- over it or under it, by how high the car's wheels are when they meet
+			const bool bFlies = Car->GetState().GroundedWheels == 0;
+			const double Under = C.Z - Car->Model().HullHeight * Big + (bFlies ? V.Z * Soon - 490. * Soon * Soon : 0.) - At.Z;
+			if (!B.Passes) B.Passes = B.Hop <= 0.f && Under > 150. ? -1 : 1;
+			const double Roof = FMath::Max(C.Z, C.Z + (bFlies ? V.Z * Soon : 0.)) + (Car->Model().Roof.Z + Car->Model().RoofSize.X) * Big - At.Z;
+			const float Want = B.Passes > 0 ? float(FMath::Max(Roof + Wish.HopOver * 100., 0.)) : float(FMath::Min(Under - BoatTall - 40., 0.));
+			// Fast at first and slower and slower, like every jump, and there in the moment they meet.
+			const float Left = Want - B.Hop;
+			B.Hop += FMath::Clamp(Left * FMath::Min(2.f * Dt / FMath::Max(Soon, Dt), 1.f), -HopMost * Dt, HopMost * Dt);
+			B.HopSpeed = (B.Hop - Was) / Dt;
+		}
+		// ---- the water splashes, and whoever comes down again has lost his head
+		const bool bWasOut = FMath::Abs(Was) > 60.f, bOut = FMath::Abs(B.Hop) > 60.f;
+		if (bWasOut != bOut)
+		{
+			if (AFxField* Fx = Round->Fx()) Fx->Splash(FVector(At.X, At.Y, FMath::Max(At.Z, (double)WaterZ())), 1.4f);
+			if (bOut) SoundAt("regatta_jump", At);
+			else if (B.Move.IsNone() && B.Thrown < 0.f && B.Rest <= 0.f) { B.Rest = 5.f; B.Move = "Rower_Bonk"; B.MoveTime = 0.f; SoundAt("regatta_head", At); }
+		}
+		B.HopTilt = FMath::FInterpTo(B.HopTilt, B.Hop > 0.f ? FMath::Clamp(B.HopSpeed * .008f, -8.f, 8.f) : 0.f, Dt, 10.f);
+	}
+	B.At = FTransform(B.Rides.GetRotation() * FRotator(B.HopTilt, 0, 0).Quaternion(), B.Rides.GetLocation() + FVector(0, 0, B.Hop));
 }
 
 /** "Sorry! We have waited 115 years!" Surfers fly to the outer bank. The big ones and those after the car only get wet. */
@@ -529,8 +600,8 @@ void ADropShow::Ramps()
 		if (Wish.bShowSolid != Solids[k]->IsVisible()) Solids[k]->SetVisibility(Wish.bShowSolid);
 		if (i == INDEX_NONE) { Place(Solids[k], FTransform::Identity, false); continue; }
 		const FBoat& B = Fleet[i];
-		const FVector Back = B.At.TransformPositionNoScale(FVector(Crest, 0, 0));
-		const FTransform There(FRotator(0, B.At.Rotator().Yaw, 0).Quaternion(), FVector(Back.X, Back.Y, WaterZ()), FVector(1., 1., B.Wave * Pace * Wish.WaveHigh));
+		const FVector Back = B.Rides.TransformPositionNoScale(FVector(Crest, 0, 0));
+		const FTransform There(FRotator(0, B.Rides.Rotator().Yaw, 0).Quaternion(), FVector(Back.X, Back.Y, WaterZ()), FVector(1., 1., B.Wave * Pace * Wish.WaveHigh));
 		Place(Solids[k], There, true);
 		const FVector L = There.InverseTransformPositionNoScale(C);
 		bOn |= L.X > -900. && L.X < 150. && FMath::Abs(L.Y) < 330. && Car->GetState().GroundedWheels > 0 && L.Z > 60.;
@@ -643,6 +714,14 @@ void ADropShow::TryChest()
 	for (FBoat& B : Fleet) if (!B.bChest) { B.bChest = true; if (Round && Round->Loot()) ++Round->Loot()->Seen; return; }
 }
 
+void ADropShow::TryHop()
+{
+	if (!Car) return;
+	FBoat* Best = nullptr;
+	for (FBoat& B : Fleet) if (!Best || FVector::DistSquared(B.At.GetLocation(), Car->GetActorLocation()) < FVector::DistSquared(Best->At.GetLocation(), Car->GetActorLocation())) Best = &B;
+	if (Best && Best->Hop == 0.f) Best->HopSpeed = 1100.f;
+}
+
 bool ADropShow::TryCatch()
 {
 	if (!Wish.bOn || !bUp || T < Starts || !Car || !Round || Round->IsOver()) return false;
@@ -687,6 +766,7 @@ static FTunePageMaker DropPage(TEXT("The Drop show"), 38, [](FTunePage& P, UTune
 	Flag(TEXT("Surfers stop at the river and splash"), "DropSplash", &W::bSplash);
 	Flag(TEXT("The wave's chests ride on boats"), "DropChests", &W::bChests);
 	Flag(TEXT("Waves behind the boats are ramps"), "DropRamps", &W::bRamps);
+	Flag(TEXT("Boats hop over the car, or dive under it"), "DropHop", &W::bHop);
 	Num(TEXT("Chests on top of the wave's own"), TEXT(""), "DropMoreChests", 1, 0, 6, 0, &W::MoreChests);
 	Num(TEXT("Speed of the boats"), TEXT("m/s"), "DropSpeed", 1, 0, 30, 0, &W::Speed);
 	Num(TEXT("A boat takes this share of a surfer's health"), TEXT(""), "DropHurts", .05, 0, 1, 2, &W::Hurts);
@@ -695,11 +775,13 @@ static FTunePageMaker DropPage(TEXT("The Drop show"), 38, [](FTunePage& P, UTune
 	Num(TEXT("You catch a chest from"), TEXT("m"), "DropCatchFrom", 1, 1, 20, 0, &W::CatchFrom);
 	// ---- what it looks like
 	Num(TEXT("Height of the boats over the water"), TEXT("m"), "DropLift", .05, -1, 2, 2, &W::Lift);
+	Num(TEXT("How far over the car's roof they hop"), TEXT("m"), "DropHopOver", .1, 0, 5, 1, &W::HopOver);
 	Num(TEXT("Height of the wave behind a boat"), TEXT("x"), "DropWaveHigh", .1, 0, 3, 1, &W::WaveHigh);
 	Num(TEXT("Size of the drop on the tap"), TEXT("x"), "DropSize", .1, .3, 3, 1, &W::DropSize);
 	Flag(TEXT("The marigolds bloom afterwards"), "DropBloom", &W::bBloom);
 	Flag(TEXT("The boats cast shadows"), "DropShadows", &W::bShadows);
 	P.Action(TEXT("Next move of the closest rower"), Do([](ADropShow& S) { S.TryMove(); }));
+	P.Action(TEXT("The closest boat hops"), Do([](ADropShow& S) { S.TryHop(); }));
 	P.Action(TEXT("One more chest on a boat"), Do([](ADropShow& S) { S.TryChest(); }));
 	P.Action(TEXT("Throw the nearest boat chest to the car"), Do([Me](ADropShow& S) { if (!S.TryCatch()) Me->Say(TEXT("Wait for the race to start and put a chest on a boat")); }));
 	P.Choice(TEXT("The signs"), NAME_None, [] { return TArray<FString>{ TEXT("As the round says"), TEXT("Tomorrow"), TEXT("Today and now") }; }, [&Mine] { return Mine.Signs; }, [&Mine](int32 i) { Mine.Signs = i; }).Starts(0);
