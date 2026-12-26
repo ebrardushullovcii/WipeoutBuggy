@@ -32,8 +32,7 @@ void AMenuTest::FillClothes()
 			if (bClothes) Dressed += Here;
 		}
 		UE_LOG(LogTemp, Display, TEXT("MENU: %s: %d groups, %d models, %lld triangles, %d in the map's own clothes, %d groups in the wrong ones"), When, Groups, People, Triangles, Dressed, Wrong);
-		const FName Map = Round->MapName();
-		return !Wrong && (Dressed > 0) == (FCrowdClothes::bOn && (Map == "Redwater" || Map == "Dam"));
+		return !Wrong && (Dressed > 0) == (FCrowdClothes::bOn && FCrowdClothes::For(TEXT("Kip")) != TEXT("Kip"));
 	};
 	struct FWho { FName Enemy; int32 Model; };
 	/** Side by side on the road, standing still, with the camera in front of them. */
