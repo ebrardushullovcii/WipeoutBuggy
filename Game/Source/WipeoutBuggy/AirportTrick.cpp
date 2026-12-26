@@ -40,6 +40,18 @@ public:
 	void Startle() { Animals.Startle(); }
 	void TakeAway() { bStands = false; Showing = 0.f; Bags.Reset(); StopQueue(); UseGrid(false); }
 
+	virtual bool CanPutBack(const FVector& At, float Radius) const override
+	{
+		const FVector2f P(At.X, At.Y);
+		const int32 i = SquareOf(P);
+		if (Squares.IsValidIndex(i) && Squares[i]) return false;
+		if (Showing <= 0.f || bStands) return true;
+		// Flight 9 hits the car before it has collision. Leave its landing and rollout clear.
+		const FVector2f D = P - Start;
+		return FMath::Abs(D | FVector2f(-Heading.Y, Heading.X)) > 700.f + Radius ||
+			(D | Heading) < -32000.f - 2600.f - Radius || (D | Heading) > FVector2f::Distance(Start, Stop) + 3400.f + Radius;
+	}
+
 	virtual void Begin() override
 	{
 		using namespace AirportTrick;

@@ -271,6 +271,8 @@ private:
 
 	struct FSafeSpot { FVector Where; FVector Heading; float Time; };
 	TArray<FSafeSpot> Safe;
+	/** For a car that was stuck: changes Spot, the last good spot, into the nearest one that has open ground ahead, when something stands before it. */
+	bool OpenGround(FSafeSpot& Spot);
 	/** Where it was put back from for being stuck, so the next time at the same place it lands farther away. */
 	PutBack::FTroubles Caught;
 	float SafeTimer = 0.f, StuckTime = 0.f, LyingTime = 0.f, HardTime = 0.f, LastRecovery = -100.f, HopRest = 0.f;

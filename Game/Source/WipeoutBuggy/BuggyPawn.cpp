@@ -661,15 +661,21 @@ void ABuggyPawn::Recover(const TCHAR* Why)
 	LastRecovery = Now;
 	Safe.RemoveAll([this](const FSafeSpot& S) { return S.Where.Z - Shape->HullHeight < AMovingWater::DryZ; }); // the water may have come up since
 	// Stuck at the same place again: the good spot from a moment ago leads straight back into it, so the car lands farther away each time.
-	const bool bCaught = !FCString::Strcmp(Why, TEXT("stuck")) || !FCString::Strcmp(Why, TEXT("on its roof"));
+	const bool bStuck = !FCString::Strcmp(Why, TEXT("stuck"));
+	const bool bCaught = bStuck || !FCString::Strcmp(Why, TEXT("on its roof"));
 	const double Away = bCaught ? Caught.Away(GetActorLocation(), Now) : 0.;
 	if (Away > 0.) Safe.RemoveAll([&](const FSafeSpot& S) { return FVector::Dist(S.Where, GetActorLocation()) < Away; });
 	if (Safe.Num() && !bAgain)
 	{
-		const FSafeSpot Spot = Safe.Pop();
-		PlaceAt(Spot.Where, Spot.Heading, 5.f);
+		FSafeSpot Spot = Safe.Pop();
+		// Looking behind a repeat spot could undo the minimum distance just enforced.
+		if (!bStuck || Away > 0. || !(PutBack::Ahead > 0.f) || OpenGround(Spot))
+		{
+			PlaceAt(Spot.Where, Spot.Heading, 5.f);
+			return;
+		}
 	}
-	else if (Map)
+	if (Map)
 	{
 		// Nothing good nearby, or that spot didn't help: use the closest marked one. After being stuck here before, the closest that is far enough away, or else the farthest there is.
 		const FTransform* Best = &Map->Start;
@@ -685,6 +691,45 @@ void ABuggyPawn::Recover(const TCHAR* Why)
 		Safe.Reset();
 		PlaceAt(Best->GetLocation(), Best->GetRotation().GetForwardVector());
 	}
+}
+
+bool ABuggyPawn::OpenGround(FSafeSpot& Spot)
+{
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(BuggyOpenGround), true, this);
+	Q.AddIgnoredActors(RacersNearby);
+	PutBack::FSearch Search(*GetWorld(), *Shape, Q);
+	const float Metres = FMath::Min(PutBack::Ahead, 20.f);
+	const float Water = Map ? AWaterSkin::LevelFor(*Map) : Sim.WaterLevel;
+	const FMapTrick* Trick = FMapTrick::Get();
+	const float Radius = Shape->Hull.Size2D();
+	const auto Good = [&](const FVector& P)
+	{
+		// Recheck the floor we actually found, including old spots saved before the water or scenery moved.
+		const double Z = P.Z - Shape->HullHeight;
+		if (Z < AMovingWater::DryZ || Z <= Water || ShutIn::At(GetWorld(), P)) return false;
+		if (Trick && !Trick->CanPutBack(P, Radius)) return false;
+		return !Map || (P.X > Map->PlayMin.X && P.Y > Map->PlayMin.Y && P.X < Map->PlayMax.X && P.Y < Map->PlayMax.Y && P.Z >= Map->PlayMin.Z);
+	};
+	// Prefer the latest safe spot, then a short move back, then an older spot. Only use a marked start if no checked landing is safe.
+	const PutBack::ERoom First = Search.Find(Spot.Where, Spot.Heading, Metres, PutBack::Back, Good);
+	if (First == PutBack::ERoom::Open) return true;
+	int32 ShortSpot = INDEX_NONE;
+	for (int32 i = Safe.Num() - 1; i >= 0 && Search.Left > 0; --i)
+	{
+		const PutBack::ERoom Room = Search.Find(Safe[i].Where, Safe[i].Heading, Metres, 0.f, Good);
+		if (Room == PutBack::ERoom::Open)
+		{
+			Spot = Safe[i];
+			Safe.SetNum(i);
+			return true;
+		}
+		if (Room == PutBack::ERoom::Short && ShortSpot == INDEX_NONE) ShortSpot = i;
+	}
+	if (First == PutBack::ERoom::Short) return true;
+	if (ShortSpot == INDEX_NONE) return false;
+	Spot = Safe[ShortSpot];
+	Safe.SetNum(ShortSpot);
+	return true;
 }
 
 void ABuggyPawn::WatchForTrouble(float Dt)

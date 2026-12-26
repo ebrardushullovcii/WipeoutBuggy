@@ -12,8 +12,8 @@ TAU = 2 * np.pi
 
 
 def quiet():
-    """Low priority, so the Mac stays free for others."""
-    if os.getpriority(os.PRIO_PROCESS, 0) < 15:
+    """Low priority, so the Mac stays free for others. Windows has no such call, so nothing changes there."""
+    if hasattr(os, "getpriority") and os.getpriority(os.PRIO_PROCESS, 0) < 15:
         os.setpriority(os.PRIO_PROCESS, 0, 15)
 
 

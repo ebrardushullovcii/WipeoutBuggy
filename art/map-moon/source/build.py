@@ -130,6 +130,7 @@ obj('Dust cloud', make('Dust cloud', puff.v, puff.f, puff.c), 9)
 v = db.objects['Burp hole • spring']['velocity_mps']; Path('launch.json').write_text(json.dumps(dict(geyser_launch_mps=[round(float(k), 4) for k in v], water_level_m=-50), indent=1) + '\n')
 # The places that the game's code for the moon reads. The edge is the oval in a box, given by two corners
 (x, y, _), rows = plan['lever'], []; rows += [f'Moon,Edge,Edge of the moon,{-A},{-B},{A},{B},,,,', f'Moon,Lever,Lever,{x},{y},,,,,,'] + [f'Moon,LooseChest,{n},{a},{b},,,,,,' for n, a, b in plan['chests']]
+rows += [f'Moon,MouseHole,Mouse hole {i + 1},{a},{b},,,,,,' for i, (a, b) in enumerate([(180.9, 26.3), (-134.4, 29.7), (-61.7, -197.3), (42.1, 115.7), (-5.3, 177.1), (-217.8, 39), (-24.4, -106.8)])]      # level ground, away from roads, towers and loot. See animals/README.md
 Path('data/map_zones.csv').write_text('Map,Kind,Name,X,Y,ToX,ToY,Width,Road,FromM,ToM\n' + '\n'.join(rows) + '\n')
 # ---- Light and a camera, so the file opens on something
 light = db.lights.new('Sun', 'SUN'); light.energy = 3.6; light.angle = .06; light.color = (1, .97, .92); obj('Sun', light, 10, (-100, -100, 150)).rotation_euler = (.85, -.35, -.7)

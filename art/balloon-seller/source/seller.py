@@ -145,15 +145,17 @@ def head(b,d,where):
  if d==0:       # sweat
   for x,y,z,r in((.262,-.215,1.655,.024),(-.250,-.245,1.600,.019),(-.222,-.290,1.690,.015)):b.lathe([(0,-r),(r*.72,-r*.7),(r,0),(r*.72,r*.8),(r*.25,r*1.9),(0,r*2.5)],'sweat',8,T((x,y,z),(12,8 if x<0 else -8,0)),cap=False)
 def braces(b,d,where):
- # the bunch pulls at his braces: they run from the front of his trousers over his shoulders, past his face, and up to his fists
+ # his braces run from the front of his trousers over his shoulders and cross behind him. They stay on his chest whatever his arms do
+ def front(s,x,z,o=.03):rx,ry,y=torso(z);q=min(x/(rx+o),.98);return V((s*x,y-(ry+o)*sqrt(1-q*q),z))
  for s,k,h in((-1,'R',V((-.478,-.392,1.205))),(1,'L',V((.402,-.300,1.0)))):
   rx,ry,y=torso(.985);a=radians(22);c=V((s*(rx+.03)*sin(a),y-(ry+.03)*cos(a),1.012));w={'spine':.6,'chest':.4}
-  e=h-(bl('hand.'+k).tail_local-bl('hand.'+k).head_local).normalized()*.05;b.tube([c,V((s*.268,-.262,1.185)),e] if d<3 else [c,e],[(.028,.008),(.026,.009),(.022,.009)] if d<3 else [(.035,.012)]*2,'brace',4 if d else 6,ws=[w,{'chest':.6,'clavicle.'+k:.4},'hand.'+k] if d<3 else [w,'hand.'+k],up=-Y,cap=False)
+  top=V((s*.108,-.055,1.292)) if d<2 else V((s*.105,.055,1.262));P=[c,front(s,.128,1.10),front(s,.130,1.185),front(s,.108,1.262,.022),top] if d<2 else [c,front(s,.130,1.185),top] if d==2 else [c,top]
+  b.tube(P,[(.028,.008)]*len(P) if d<3 else [(.035,.012)]*2,'brace',4 if d else 6,ws=[w]+[{'spine':.3,'chest':.7}]*(len(P)>3)+['chest']*(len(P)-1-(len(P)>3)),up=-Y,cap=False)
   if d<2:b.bone=w;b.box((.060,.020,.050),'clip',.006 if d==0 else 0,Matrix.Translation(c+V((0,.0,-.018))),1)
-  # string and strap, wound around his hands twice. He is not letting go
-  if d<2:b.bone='hand.'+k;H=bl('hand.'+k);v=(H.tail_local-H.head_local).normalized();[b.ring((0,0,q),(.074,.063),.0095 if q else .012,'string' if q else 'brace',n_(11,d,6),3,M=aim(h-v*.055,v)) for q in((-.030,0,.026) if d==0 else (0,.02))]
+  # the strings, wound around his hands twice. He is not letting go
+  if d<2:b.bone='hand.'+k;H=bl('hand.'+k);v=(H.tail_local-H.head_local).normalized();[b.ring((0,0,q),(.074,.063),.0095,'string',n_(11,d,6),3,M=aim(h-v*.055,v)) for q in((-.030,.026) if d==0 else (.02,))]
   if d<3:     # and behind him they cross
-   rx,ry,y=torso(.99);P=[V((s*(rx+.024)*sin(a),y+(ry+.026)*cos(a),1.005)),V((s*.028,.215,1.105)),V((-s*.060,.155,1.185)),V((-s*.105,.055,1.262))];b.tube(P,[(.028,.007)]*4,'brace',4 if d else 6,ws=[w,{'spine':.3,'chest':.7},'chest','chest'],up=Y,cap=False,sm=2 if d==0 else 0)
+   rx,ry,y=torso(.99);P=[V((s*(rx+.024)*sin(a),y+(ry+.026)*cos(a),1.005)),V((s*.028,.215,1.105)),V((-s*.060,.155,1.185)),V((-s*.105,.055,1.262)),V((-s*.108,-.055,1.292))][:5 if d<2 else 4];b.tube(P,[(.028,.007)]*len(P),'brace',4 if d else 6,ws=[w,{'spine':.3,'chest':.7},'chest','chest','chest'][:len(P)],up=Y,cap=False,sm=2 if d==0 else 0)
 def pouch(b,d):
  # his money pouch. A moth lives in it
  if d>1:return
