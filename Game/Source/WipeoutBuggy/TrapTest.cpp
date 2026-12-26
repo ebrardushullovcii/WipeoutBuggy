@@ -257,6 +257,7 @@ void ATrapTest::Start(FAttempt& Trial)
 		// The car also remembers where it was put back from, to land farther away the next time there. A new trial must not inherit that from the last one,
 		// or its first put-back would already be a second one. Within one trial it stays, because that is what the game does.
 		C.Caught = PutBack::FTroubles();
+		C.GotNowhere.Reset();
 		C.SafeTimer = C.StuckTime = C.LyingTime = C.HardTime = C.HopRest = 0.f;
 		C.LastRecovery = -100.f;
 		C.Hops = C.TotalHops = 0;
