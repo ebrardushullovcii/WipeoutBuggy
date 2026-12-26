@@ -48,6 +48,7 @@
 #include "TankActor.h"
 #include "TowTower.h"
 #include "TowerActor.h"
+#include "ViewCull.h"
 #include "WeaponMapShow.h"
 #include "WeaponMerge.h"
 #include "WhistlerAct.h"
@@ -1691,6 +1692,111 @@ namespace
 		Finds->SetGnorman(false);
 	}
 
+	// ================================================================ The crowd's two ways of drawing
+
+	/**
+	 * The crowd is drawn in two ways: ACrowd::Draw, and FCrowdFast::DrawCrowd, which the game uses. The surfers' faces went into the first one only, and the second
+	 * kept sending a random number, so half the crowd wore the frozen face all day (pull request 596). This draws the same crowd both ways and compares where
+	 * everybody stands and all the numbers each of them sends to the graphics card.
+	 */
+	static void TestCrowdDrawsTheSameBothWays()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 77, "crowd_both_ways");
+		if (!Round || !Car || !Round->Crowd() || Round->Map().Roads.IsEmpty()) return;
+		ACrowd* Crowd = Round->Crowd();
+		Round->StartWave();
+		StepWorld(World, 0.1f);
+
+		// A crowd of several kinds near the car, so most of it is drawn with its real models, and something happens to every third one.
+		// In front of the camera, so the drawing doesn't leave them out as unseen.
+		const FViewCull& View = FViewCull::Current(World);
+		const FVector Here = View.bValid || View.bHasCamera ? View.Eye + View.Forward * 2500. : Car->GetActorLocation();
+		int32 Road = 0; float Along = 0.f, Best = BIG_NUMBER;
+		for (int32 r = 0; r < Round->Map().Roads.Num(); ++r) for (float A = 5.f; A < Round->Map().Roads[r].Length() - 5.f; A += 5.f)
+		{
+			const float D = FVector2f::Distance(Round->Map().Roads[r].At(A), FVector2f(Here.X, Here.Y));
+			if (D < Best) { Best = D; Road = r; Along = A; }
+		}
+		static const char* Kinds[] = { "Surfer", "SurferNoodles", "SurferKitchen", "SmallSurfer", "TowerBreaker", "KiteSurfer", "RubberSurfer", "Beachcomber" };
+		TArray<int32> Ids;
+		for (int32 i = 0; i < 96; ++i)
+		{
+			FSurfer& S = Crowd->Spawn(Kinds[i % UE_ARRAY_COUNT(Kinds)], Road, FMath::Clamp(Along + float(i % 12) * 1.5f - 9.f, 5.f, Round->Map().Roads[Road].Length() - 5.f), float(i / 12 - 4) * 90.f, 5000.f, 0.1f);
+			Ids.Add(S.Id);
+		}
+		StepWorld(World, 0.5f);
+
+		struct FOne { FVector At; FVector Size; TArray<float> Numbers; };
+		const auto Compare = [&](const char* When)
+		{
+			TMap<int32, TArray<FOne>> Seen[2];
+			int32 Drawn[2] = { 0, 0 };
+			Crowd->DrawBothWays(1.f / 60.f, [&](bool bFast, int32 PoolIndex, const FInstancePool& Pool)
+			{
+				if (!Pool.Mesh) return;
+				const UInstancedStaticMeshComponent& M = *Pool.Mesh;
+				const int32 N = M.NumCustomDataFloats;
+				TArray<FOne>& List = Seen[bFast].FindOrAdd(PoolIndex);
+				for (int32 i = 0; i < M.Where_.Num(); ++i)
+				{
+					if (M.Where_[i].GetLocation().Z < -90000.) continue; // parked, not drawn
+					FOne One; One.At = M.Where_[i].GetLocation(); One.Size = M.Where_[i].GetScale3D();
+					for (int32 n = 0; n < N; ++n) One.Numbers.Add(M.PerInstanceSMCustomData.IsValidIndex(i * N + n) ? M.PerInstanceSMCustomData[i * N + n] : -12345.f);
+					List.Add(MoveTemp(One)); ++Drawn[bFast];
+				}
+			});
+			Expect(Drawn[0] >= 60, std::string("crowd both ways, ") + When + ": the slow way drew only " + std::to_string(Drawn[0]) + " models, so this test checks nothing");
+			Expect(Drawn[0] == Drawn[1], std::string("crowd both ways, ") + When + ": the slow way drew " + std::to_string(Drawn[0]) + " models and the fast way " + std::to_string(Drawn[1]));
+			int32 Told = 0;
+			for (const TPair<int32, TArray<FOne>>& Slow : Seen[0])
+			{
+				TArray<FOne> Fast = Seen[1].FindRef(Slow.Key);
+				if (Fast.Num() != Slow.Value.Num() && Told++ < 6) Expect(false, std::string("crowd both ways, ") + When + ": pool " + std::to_string(Slow.Key) + " holds " + std::to_string(Slow.Value.Num()) + " the slow way and " + std::to_string(Fast.Num()) + " the fast way");
+				for (const FOne& One : Slow.Value)
+				{
+					// The same surfer is the one at the same place. Among several at one place, the one whose numbers fit best.
+					int32 Pick = INDEX_NONE, Number = INDEX_NONE; float Off = BIG_NUMBER;
+					for (int32 f = 0; f < Fast.Num(); ++f)
+					{
+						if (FVector::DistSquared(Fast[f].At, One.At) > 1. || !Fast[f].Size.Equals(One.Size, 0.001) || Fast[f].Numbers.Num() != One.Numbers.Num()) continue;
+						float Worst = 0.f; int32 Which = INDEX_NONE;
+						for (int32 n = 0; n < One.Numbers.Num(); ++n) if (const float D = FMath::Abs(Fast[f].Numbers[n] - One.Numbers[n]); D > Worst) { Worst = D; Which = n; }
+						if (Worst < Off) { Off = Worst; Pick = f; Number = Which; }
+					}
+					if (Pick == INDEX_NONE) { if (Told++ < 6) Expect(false, std::string("crowd both ways, ") + When + ": pool " + std::to_string(Slow.Key) + " has a model the slow way that the fast way draws elsewhere, in another size or not at all"); continue; }
+					if (Off > 0.002f && Told++ < 6)
+						Expect(false, std::string("crowd both ways, ") + When + ": pool " + std::to_string(Slow.Key) + ", number " + std::to_string(Number + 1) + " of " + std::to_string(One.Numbers.Num())
+							+ " is " + std::to_string(One.Numbers[Number]) + " the slow way and " + std::to_string(Fast[Pick].Numbers[Number]) + " the fast way");
+					Fast.RemoveAtSwap(Pick);
+				}
+			}
+		};
+
+		Compare("walking");
+		// Frozen, soaked, hit, knocked over and held: every number gets a value that isn't its usual one.
+		int32 i = 0;
+		Crowd->Near(FVector2f(Here.X, Here.Y), 100000.f, [&](FSurfer& S)
+		{
+			if (!Ids.Contains(S.Id)) return;
+			switch (i++ % 6)
+			{
+			case 0: Crowd->Stop(S, 3.f, true, INDEX_NONE, true); break;
+			case 1: Crowd->Chill(S, 0.5f, 3.f); S.WetUntil = 1.e9; break;
+			case 2: Crowd->Hurt(S, 1.f, { INDEX_NONE, "SquirtGun" }); break;
+			case 3: Crowd->KnockDown(S, FVector(300, 0, 600)); break;
+			case 4: Crowd->Hold(S, 3.f, ESurferClip::Stuffed, true); break;
+			default: break;
+			}
+		});
+		Compare("right after they were frozen, soaked, hit, knocked over and stuffed");
+		StepWorld(World, 0.4f);
+		Compare("0.4 s later");
+		StepWorld(World, 1.5f);
+		Compare("1.9 s later");
+	}
+
 	// ================================================================ "Your gamepad is gone": any button
 
 	/**
@@ -2265,6 +2371,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "chests_after_clock_restart", TestChestsAfterClockRestart },
 		{ "dance_floor_drop_called_off", TestDanceFloorDropCalledOff },
 		{ "tow_truck_gnorman_is_drawn", TestTowedGnormanIsDrawn },
+		{ "crowd_draws_the_same_both_ways", TestCrowdDrawsTheSameBothWays },
 		{ "no_sun_is_looked_for_once_a_second", TestNoSunIsLookedForOnceASecond },
 		{ "garage_lamps_only_on_the_moon", TestGarageLampsOnlyOnTheMoon },
 		{ "held_from_driving_leaves_the_duck", TestHeldFromDrivingLeavesTheDuck },
