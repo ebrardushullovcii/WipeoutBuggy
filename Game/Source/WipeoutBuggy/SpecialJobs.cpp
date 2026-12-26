@@ -93,7 +93,11 @@ bool FSpecialEnemies::MoveThrower(FSurfer& S, FJob& J, float Dt, const FVector2f
 	if (J.Phase == 1)
 	{
 		if (CarBeside(S)) return false;
-		if (J.Shown == Take && Now >= J.ShownAt + Seconds(S, Take, 0.f)) Show(J, Aim);
+		if (J.Shown == Take && Now >= J.ShownAt + Seconds(S, Take, 0.f))
+		{
+			Show(J, Aim);
+			Round->Detail("melon_aims", S.Pos, 6.f, true);
+		}
 		if (Now < J.Next || IsRobbed(J)) return Wait(S, ToTank, Away, Dt);
 		J.Next = Now + S.Info->AttackSeconds;
 		J.bAtCar = Car && Round->GapToCar(S.Pos) < Num("MelonCarRange") * 100.f && Crowd->Luck().FRand() < Num("MelonCarChance");
@@ -185,6 +189,7 @@ void FSpecialEnemies::TakeOffWashed()
 		FSurfer* S = Crowd->Find(It->Key, true);
 		if (!S) { It.RemoveCurrent(); continue; }
 		if (!S->bWashed) continue;
+		if (It->Value == 1) Round->Detail("tough_off_small", S->Pos, .5f);
 		// It floats away, and what it was good for goes with it.
 		S->Health = FMath::Min(S->Health, S->MaxHealth);
 		Round->FoamPuff(S->Pos + FVector(0, 0, 120), 0.8f);
@@ -461,6 +466,11 @@ bool FSpecialEnemies::CanSleep(const ATowerActor& T) const
 bool FSpecialEnemies::Sleeps(const ATowerActor& T) const
 {
 	if (Crowd && Crowd->Fresh.Quiets(T)) return true; // packed into a suitcase, or its ears still ring
+	return Snores(T);
+}
+
+bool FSpecialEnemies::Snores(const ATowerActor& T) const
+{
 	const double Now = Crowd ? Crowd->Clock() : 0;
 	const ATowerActor* Whole = Round ? MergedTowers::Whole(*Round, T) : nullptr;
 	return Naps.ContainsByPredicate([&](const FNap& N) { return (N.Who.Get() == &T || (Whole && N.Who.Get() == Whole)) && Now < N.Until; });

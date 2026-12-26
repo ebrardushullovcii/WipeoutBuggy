@@ -229,6 +229,7 @@ void ARoundGame::Restart(bool bKeepSeed)
 	TakeCar();
 	Dice.Initialize(RoundSeed);
 	Roads.ForgetAdded();
+	bFanGrounded = false;
 	Tornadoes.Reset(); ChargedUntil = FlyUntil = FlyReady = 0; LaunchedBy = INDEX_NONE; Queue.Reset(); Waters.Reset(); Drops.Reset(); Jets.Reset(); Snow.Reset();
 	Surfers->Clear(); Effects->Clear(); Chests->Clear();
 	FHandbags::Clear(*this);
@@ -408,13 +409,13 @@ void ARoundGame::StartWave()
 	}
 	// Kraken's bouncer closes the emptiest landing place, and everybody goes to the best defended one.
 	if (int32 Shut, To; FBouncer::Pick(*this, W.RoadsOpen, Shut, To))
-		for (FGroup& G : Queue) if (G.Road == Shut && !FGameData::Get().Enemy(G.Enemy).bBoss) { G.Road = To; G.At += FBouncer::Late(); }
+		for (FGroup& G : Queue) if (G.Road == Shut && !FGameData::Get().Enemy(G.Enemy).bBoss) { G.TurnedFrom = Shut; G.Road = To; G.At += FBouncer::Late(); }
 	Queue.Sort([](const FGroup& A, const FGroup& B) { return A.At < B.At; });
 	// In a version without loot the first weapon levels up by itself.
 	if (W.StartingWeaponLevel > WeaponLevel() && WeaponLevel() > 0) SetWeaponLevel(W.StartingWeaponLevel);
 	Chests->PlanWave(W.Chests);
 	Thrower->Fill();
-	for (ATowerActor* T : Towers) { T->Charge = 0.f; T->bReleased = false; }
+	for (ATowerActor* T : Towers) { T->Charge = 0.f; T->bReleased = T->bBeamOn = false; T->RainUntil = 0.; }
 	for (ATowerActor* T : Towers) { T->EarnedLastWave = T->Earned - T->EarnedAtWaveStart; T->EarnedAtWaveStart = T->Earned; }
 	News.WaveStarted = Now;
 	News.WaveKills = 0;
@@ -567,6 +568,11 @@ void ARoundGame::Fight(float Dt)
 				const FWaveInfo& W = Waves[WaveNow - 1];
 				const bool bBoss = FGameData::Get().Enemy(G.Enemy).bBoss;
 				const FVector2f Ship = Roads.Roads[G.Road].At(4.f);
+				if (Roads.Roads.IsValidIndex(G.TurnedFrom))
+				{
+					const FVector2f Door = Roads.Roads[G.TurnedFrom].At(4.f);
+					Detail("bouncer_no", FVector(Door.X, Door.Y, 300.), 4.f, true);
+				}
 				Noise("Arrive", FVector(Ship.X, Ship.Y, 300.));
 				for (int32 i = 0; i < G.Count; ++i)
 					Surfers->Spawn(G.Enemy, G.Road, Dice.FRand() * 6.f, Dice.FRandRange(-500.f, 500.f), Surfers->Newer.Health(G.Enemy, W.HealthMultiplier * (bBoss ? DifficultyInfo().BossHealth * TougherBosses : DifficultyInfo().EnemyHealth * TougherSurfers)), W.DamageMultiplier * DifficultyInfo().EnemyDamage);
@@ -877,7 +883,11 @@ void ARoundGame::SurferHurt(FSurfer& S, float Real, const FDamageFrom& From)
 	}
 	static const TMap<FName, FName> Ouch = { { "SmallSurfer", "SmallHit" }, { "TowerBreaker", "BreakerHit" }, { "CarHunter", "GooseHit" }, { "KiteSurfer", "KiteHit" }, { "CrowdCarrier", "CarrierHit" } };
 	const FName* Cry = Ouch.Find(S.Info->Name);
-	if (Real > S.MaxHealth * 0.05f && S.Health > 0.001f && !S.Info->bBoss) Noise(Cry ? *Cry : FName("WaterHit"), S.Pos);
+	if (Real > S.MaxHealth * 0.05f && S.Health > 0.001f && !S.Info->bBoss)
+	{
+		const bool bWings = S.Info->Name == "SurferNoodles" || Surfers->Newer.Dress.Outfits.FindRef(S.Id) == 1;
+		if (!bWings || !Detail("tough_hit", S.Pos, .28f)) Noise(Cry ? *Cry : FName("WaterHit"), S.Pos);
+	}
 	const float Share = Real / FMath::Max(S.MaxHealth, 0.01f) * S.Info->TowerXp * XpShare();
 	// When the car beats a rider, pass the unused tower XP to towers still defending the roads this wave.
 	if (S.bRodeToCar && From.IsCar()) RiderCredit += Share * FNonstop::Num("SurfTowerShare");
@@ -943,6 +953,14 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 		{ "LordThermidor", "ThermidorBeaten" }, { "BigBrenda", "BrendaBeaten" }, { "ExcessBaggage", "BaggageBeaten" }, { "CuckooKlaus", "KlausBeaten" }, { "PlanetGouda", "GoudaBeaten" } };
 	const FName* End = Ends.Find(S.Info->Name);
 	const bool bToldLater = S.Info->Name == "SurferKing" && USoundBoard::bOwnEnd; // the dam's long ending has the king's own sound
+	if (S.Info->Name == "SurferLeader")
+	{
+		const bool bHeard = Detail("leader_beaten", S.Pos, 1.f);
+		if (Boxes > 0) Detail("leader_chest", S.Pos, 1.5f);
+		if (bHeard) return;
+	}
+	if (S.Info->Name == "Builder" && Detail("builder_down", S.Pos, 1.f)) return;
+	if (S.Info->Name == "Twins" && USoundBoard::bDetails && Sounds && Sounds->IsThere("twins_hug")) return;
 	Noise(End && !bToldLater ? *End : FName("Wipeout"), S.Pos);
 }
 
@@ -1211,6 +1229,7 @@ void ARoundGame::TowersHelpCar(float Dt)
 	const FVector At = Buggy->GetActorLocation();
 	const double Now = Surfers->Clock();
 	float Jump = 0.f, Gravity = 1.f, Guide = 0.f;
+	bool bSprings = false;
 	for (ATowerActor* T : Towers)
 	{
 		if (T->IsKnockedOut()) continue;
@@ -1219,6 +1238,7 @@ void ARoundGame::TowersHelpCar(float Dt)
 		if (Away < T->Stat("HelpRadius"))
 		{
 			Jump = FMath::Max(Jump, T->Stat("JumpBonus"));
+			bSprings |= T->Info->Name == "GiantFan" && T->Tier[1] >= 2;
 			if (T->Stat("BoostFill") > 0.f && Buggy->GetState().Boost < 0.95f && T->Every("boost", T->Stat("BoostEvery"))) { Buggy->AddBoost(T->Stat("BoostFill")); Noise("FanBoost", At); Effects->Ring(At, 420.f, FLinearColor(0.3f, 0.95f, 0.85f), 0.4f); }
 			if (T->Stat("FlySeconds") > 0.f && Now >= FlyReady && Phase == ERoundPhase::Fighting)
 			{
@@ -1242,6 +1262,10 @@ void ARoundGame::TowersHelpCar(float Dt)
 			Noise("BoltCharge", At);
 		}
 	}
+	const FBuggyState& Wheels = Buggy->GetState();
+	if (bFanGrounded && bSprings && Jump > 0.f && !Wheels.GroundedWheels && Wheels.Velocity.Z > 150. && Now >= FlyUntil)
+		Detail2D("fan_jump", 1.f);
+	bFanGrounded = Wheels.GroundedWheels > 0;
 	const bool bFlying = Now < FlyUntil;
 	Buggy->SetAir(FMoonTime::Gravity(Now) * Gravity / (1.f + Jump), bFlying);
 	Buggy->SetGuide(Guide);
@@ -1436,7 +1460,7 @@ void ARoundGame::Noise(FName Sound, const FVector& At, float Volume, float Pitch
 	if (Surfers && FTheDrop::Hushes(Sound, Surfers->Clock())) return;
 	if (Sounds) Sounds->Play(Sound, &At, Volume, Pitch);
 	// Loud things send the seagulls up. The number is how far they hear it, in metres.
-	static const TMap<FName, float> Loud = { { "WhaleFlop", 70.f }, { "MeteorLand", 45.f }, { "MortarLand", 35.f }, { "DuckBoom", 26.f }, { "ChainBoom", 26.f }, { "TsunamiWave", 40.f }, { "SpeakerBeat", 30.f }, { "TornadoStart", 40.f }, { "PinballBounce", 20.f },
+	static const TMap<FName, float> Loud = { { "WhaleFlop", 70.f }, { "flop_lands", 70.f }, { "MeteorLand", 45.f }, { "MortarLand", 35.f }, { "DuckBoom", 26.f }, { "ChainBoom", 26.f }, { "TsunamiWave", 40.f }, { "SpeakerBeat", 30.f }, { "TornadoStart", 40.f }, { "PinballBounce", 20.f },
 		{ "PersonalWave", 16.f }, { "PersonalWaveBig", 24.f }, { "CannonShot", 14.f }, { "CannonWave", 24.f }, { "FanGust", 26.f }, { "FanTornado", 40.f }, { "Lightning", 22.f }, { "TowerOut", 45.f }, { "CarrierBurst", 25.f }, { "VanRam", 35.f }, { "VanDown", 60.f }, { "TinyStep", 18.f }, { "TinySmash", 45.f }, { "TinyDown", 60.f },
 		{ "CaptainFalls", 40.f }, { "CaptainDown", 60.f }, { "SharkRises", 45.f }, { "SharkRiderBite", 30.f }, { "SharkDown", 60.f }, { "KingWave", 60.f }, { "KingWaveBreaks", 40.f }, { "KingAttack", 45.f }, { "KingTantrum", 60.f }, { "KingDown", 80.f },
 		{ "ThermidorBeaten", 60.f }, { "BrendaBeaten", 60.f }, { "BaggageBeaten", 60.f }, { "KlausBeaten", 60.f }, { "GoudaBeaten", 60.f } };

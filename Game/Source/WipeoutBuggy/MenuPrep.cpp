@@ -26,7 +26,7 @@ namespace
 	/** What the screens say about a map. Numbers come from the data once the map is in the game. */
 	struct FMapCard { FName Name; const TCHAR* Title; const TCHAR* Text; const TCHAR* Small; const TCHAR* Big; };
 	const FMapCard Maps[] = {
-		{ "Coast", TEXT("Sunbreak Cay"), TEXT("Green hills, sandy beaches, and surfers arriving by ship."), TEXT("overview"), TEXT("overview") },
+		{ "Coast", TEXT("Sunbreak Cay"), TEXT("Defend the tank. Build towers and ram the surfers."), TEXT("overview"), TEXT("overview") },
 		{ "Redwater", TEXT("Redwater"), TEXT("A hot red canyon with a tall tank and nowhere to hide."), TEXT("map-redwater"), TEXT("map-redwater") },
 		{ "Dam", TEXT("The giant dam"), TEXT("The biggest tank of all, and the Surfer king is on his way."), TEXT("map-dam"), TEXT("map-dam") },
 		{ "Ship", TEXT("Unsinkable 7"), TEXT("A cruise ship that leans, and everything on deck slides along."), TEXT("map-ship"), TEXT("map-ship") },
@@ -51,7 +51,7 @@ namespace
 	/** A map by the name on its card. */
 	FString TitleOf(FName Map) { for (const FMapCard& M : Maps) if (M.Name == Map) return M.Title; return FGameData::Get().Table("maps").Get(Map).Text("DisplayName"); }
 	const FName Difficulties[] = { "Easy", "Medium", "Hard" };
-	const TCHAR* HowHardText[] = { TEXT("Fewer surfers. Good for a first try."), TEXT("The usual number of surfers."), TEXT("More surfers who hit harder.") };
+	const TCHAR* HowHardText[] = { TEXT("Fewer surfers. Good for a first try."), TEXT("Best with an upgraded car."), TEXT("More surfers who hit harder.") };
 
 	struct FFace { FName Name; const TCHAR* Icon; const TCHAR* Who; };
 	const FFace Drivers[] = {
@@ -251,7 +251,7 @@ void SMenuScreens::Next()
 	else if (Page == EMenu::Hard) { Sound(TEXT("ui_click"), 3); Open(EMenu::Ride); }
 	else if (Page == EMenu::Ride && !Racing.IsNone()) { GoRace(); return; }
 	else if (Page == EMenu::Ride) { Sound(TEXT("ui_click"), 3); Open(EMenu::Towers); }
-	else if (Page == EMenu::Towers) { if (Pick.Towers.Num() && Pick.Towers.Num() <= Me().TowerSpots()) NewRound(); else Shake("Go"); return; }
+	else if (Page == EMenu::Towers) { if (Pick.Towers.Num() && Pick.Towers.Num() <= Me().TowerSpots()) StartRound(); else Shake("Go"); return; }
 	else { Sound(TEXT("ui_click"), 3); Open(Racing.IsNone() ? EMenu::Map : EMenu::Ride); } // from the garage
 	Keep();
 }
@@ -297,9 +297,8 @@ void SMenuScreens::Wash(const FPainter& P, float T, FName To) const
 /** The list of waves the next round on that map will have: the short one for a new start's first round, otherwise whatever F1 says. */
 FName SMenuScreens::ShownList(FName Where) const { return ARoundGame::Mode == "Normal" && Me().WantsShortRound(Where) ? FFirstHour::Waves() : ARoundGame::Mode; }
 
-void SMenuScreens::StartRound()
+void SMenuScreens::BeginDefense()
 {
-	DropSaved();
 	Me().Choose(Pick);
 	if (Pick.Map != ADriveMap::NameOf(Round->GetWorld()) && ADriveMap::Exists(Pick.Map))
 	{
@@ -419,9 +418,16 @@ void SMenuScreens::Map(FPainter& P)
 		{
 			const FDataRow* Next = Me().NextForStars();
 			const int32 Short = Next ? Next->Int("Amount") - Me().Stars() : 0;
-			// A new start's short round brings no star, but it does bring the next thing in line.
-			const bool bWarmUp = Next && Me().IsGentle() && Me().Rounds() < FFirstHour::GiftRounds() && ShownList(M.Name) == FFirstHour::Waves();
-			const FString Text = bWarmUp ? TEXT("Warm-up round: win it for ") + OpensText(FName(*Next->Cells[0]), true) : FString::Printf(TEXT("%d of %d stars. "), Me().Stars(), UProfile::MostStars()) + (!Next ? FString() : Short > 0 ? FString::Printf(TEXT("%d more for %s"), Short, *OpensText(FName(*Next->Cells[0]), true)) : TEXT("Next round: ") + OpensText(FName(*Next->Cells[0]), true)) + (Next ? FString() : FString(TEXT("That's all of them!")));
+			// The early gift also comes after a loss, even on the first full round.
+			const bool bGift = Next && Me().IsGentle() && Me().Rounds() < FFirstHour::GiftRounds();
+			FString Text = FString::Printf(TEXT("%d of %d stars. "), Me().Stars(), UProfile::MostStars());
+			if (Next)
+			{
+				const FString Reward = OpensText(FName(*Next->Cells[0]), true);
+				if (bGift) Text = FString::Printf(TEXT("%s: %s, win or lose"), ShownList(M.Name) == FFirstHour::Waves() ? TEXT("Warm-up") : TEXT("Next round"), *Reward);
+				else Text += Short > 0 ? FString::Printf(TEXT("%d more for %s"), Short, *Reward) : TEXT("Next round: ") + Reward;
+			}
+			else if (Me().Stars() == UProfile::MostStars()) Text += TEXT("That's all of them!");
 			const float TW = FMath::Min(Measure(Text, Font(EFont::ExtraBold, 26)).X, 470.f);
 			P.Plate(EPlate::Navy, { W - 90 - TW, At.Y + High + 22 }, { TW + 60, 66 });
 			Fitted(P, Text, { W - 60 - TW, At.Y + High + 37 }, 470, EFont::ExtraBold, 26, Mustard);
@@ -433,7 +439,7 @@ void SMenuScreens::Map(FPainter& P)
 		Lock(P, { In.X + 27, Y + 30 }, 54);
 		const FName OpenedBy = UProfile::RaceFrom(M.Name);
 		const FString First = OpenedBy.IsNone() ? FString() : MapInWords(OpenedBy), LockedText = OpenedBy.IsNone() ? FString(TEXT("Win the earlier maps and races to open the road here.")) : Me().IsRaceOpen(M.Name) ? FString::Printf(TEXT("Win the race from %s to open this map."), *First)
-			: UProfile::StarsForRace() == 1 ? FString::Printf(TEXT("Win on %s, then win the race from there."), *First) : FString::Printf(TEXT("Get %d stars on %s, then win the race from there."), UProfile::StarsForRace(), *First);
+			: UProfile::StarsForRace() == 1 ? FString::Printf(TEXT("Win the full round on %s, then the race."), *First) : FString::Printf(TEXT("Get %d stars on %s, then win the race from there."), UProfile::StarsForRace(), *First);
 		P.Wrapped(bSoon ? TEXT("The road there is open. The map is coming soon.") : *LockedText, { In.X + 68, Y + (bSoon ? 0 : 12) }, 424, EFont::ExtraBold, 29, Mustard, 1.2f);
 		if (!bSoon)
 		{
@@ -442,7 +448,7 @@ void SMenuScreens::Map(FPainter& P)
 			else if (!Me().IsRaceOpen(To))
 			{
 				const int32 Short = Me().StarsToRace(To);
-				Button(P, "Go", EPlate::Off, { W - 570, H - 134 }, { 540, 104 }, UProfile::StarsForRace() == 1 ? FString::Printf(TEXT("Win %s first"), *First) : FString::Printf(TEXT("%d more star%s on %s"), Short, Short == 1 ? TEXT("") : TEXT("s"), *First), 32, [this] { Shake("Go"); });
+				Button(P, "Go", EPlate::Off, { W - 570, H - 134 }, { 540, 104 }, UProfile::StarsForRace() == 1 ? FString::Printf(TEXT("Win the full round on %s"), *First) : FString::Printf(TEXT("%d more star%s on %s"), Short, Short == 1 ? TEXT("") : TEXT("s"), *First), 32, [this] { Shake("Go"); });
 			}
 			else if (FMenuHooks::Races(To)) Button(P, "Go", EPlate::Red, { W - 450, H - 134 }, { 420, 104 }, TEXT("Go race for it"), 38, [this, To] { PickRace(RaceTo(To)); });
 			else Button(P, "Go", EPlate::Off, { W - 510, H - 134 }, { 480, 104 }, TEXT("Race: coming soon"), 34, [this] { Shake("Go"); });
@@ -498,8 +504,8 @@ void SMenuScreens::HowHard(FPainter& P)
 		Q.Wrapped(HowHardText[i], { 40, 218 }, Size.X - 80, EFont::Bold, 30, Cream, 1.2f, EAlign::Center);
 		FVector2f L(40, 278);
 		L.Y += Dotted(Q, L, Size.X - 80, TEXT("Surfers"), Compared(Info->EnemyCount));
-		L.Y += Dotted(Q, L, Size.X - 80, TEXT("Their health"), Compared(Info->EnemyHealth));
-		L.Y += Dotted(Q, L, Size.X - 80, TEXT("Their hits"), Compared(Info->EnemyDamage));
+		L.Y += Dotted(Q, L, Size.X - 80, TEXT("Starting health"), Compared(Info->EnemyHealth));
+		L.Y += Dotted(Q, L, Size.X - 80, TEXT("Starting damage"), Compared(Info->EnemyDamage));
 		L.Y += Dotted(Q, L, Size.X - 80, TEXT("Garage points"), FString::Printf(TEXT("\u00D7%s"), *FString::SanitizeFloat(Info->GaragePoints, 0)));
 		// What you did there so far
 		const bool bWon = Me().StarsOn(M->Name) >> i & 1;
@@ -650,7 +656,7 @@ void SMenuScreens::Ride(FPainter& P)
 			const float Price = P.Text(Number(Cost), Foot + FVector2f(FootSize.X - 18, 6), EFont::Black, 36, Cream, EAlign::Right);
 			Bolt(P, Foot + FVector2f(FootSize.X - 60 - Price, 10), 36);
 			// With nothing at all, "1,200 short" of 1,200 says nothing new. Where points come from does.
-			Fitted(P, bCan ? FString(TEXT("Buy it")) : Me().Points() <= 0 ? FString(TEXT("Every round pays points")) : Number(FMath::Max(Missing, 1)) + TEXT(" points short"), Foot + FVector2f(18 + BuyKey, 8), FootSize.X - 96 - Price - BuyKey, EFont::Sign, 28, Cream);
+			Fitted(P, bCan ? FString(TEXT("Buy it")) : Me().Points() <= 0 ? FString(TEXT("Clear a wave to earn points")) : Number(FMath::Max(Missing, 1)) + TEXT(" points short"), Foot + FVector2f(18 + BuyKey, 8), FootSize.X - 96 - Price - BuyKey, EFont::Sign, 28, Cream);
 			if (!bOnlyLook) Add("BuyCar", Foot, FootSize, [this, Car] { BuyCar(Car); }, true);
 		}
 		else if (State == ECarSign::Soon)
@@ -751,12 +757,12 @@ void SMenuScreens::Towers(FPainter& P)
 	for (const FTowerFace& T : TowerFaces) Left += Me().CanUse("Tower", T.Name) && !Pick.Towers.Contains(T.Name);
 	const int32 Free = FMath::Min(Room - Pick.Towers.Num(), Left);
 	const bool bNone = Pick.Towers.IsEmpty();
-	if (Free > 0 && !bNone)
+	if (Left > 0 && !bNone)
 	{
 		P.Plate(EPlate::Navy, { W - 390, H - 274 }, { 360, 66 }); // above the head that looks over the button
-		Fitted(P, FString::Printf(TEXT("%d %s still free"), Free, Free == 1 ? TEXT("spot is") : TEXT("spots are")), { W - 210, H - 259 }, 320, EFont::ExtraBold, 26, Mustard, EAlign::Center);
+		Fitted(P, Free == 0 ? FString(TEXT("Uncheck one to swap")) : FString::Printf(TEXT("%d %s still free"), Free, Free == 1 ? TEXT("spot is") : TEXT("spots are")), { W - 210, H - 259 }, 320, EFont::ExtraBold, 26, Mustard, EAlign::Center);
 	}
-	Button(P, "Go", bNone ? EPlate::Off : EPlate::Red, { W - 390, H - 134 }, { 360, 104 }, bNone ? FString(TEXT("Pick a tower")) : FString(TEXT("Start!")), bNone ? 34 : 42, [this] { Next(); }, bNone ? nullptr : &KeyNext);
+	Button(P, "Go", bNone ? EPlate::Off : EPlate::Red, { W - 390, H - 134 }, { 360, 104 }, bNone ? FString(TEXT("Pick a tower")) : FString(TEXT("Start!")), bNone ? 34 : 42, [this] { Next(); }, bNone || (!P.bPad && !On("Go")) ? nullptr : &KeyNext);
 	for (int32 i = 0; i < (int32)UE_ARRAY_COUNT(TowerFaces); ++i)
 	{
 		const FTowerFace& T = TowerFaces[i];
@@ -876,6 +882,6 @@ void SMenuScreens::GaragePage(FPainter& P)
 	HatSign(P, Off + FVector2f(28, 858));
 	const bool bNew = IsNew();
 	Button(P, "PickMap", EPlate::Mustard, { W * .5f - 190, H - 118 }, { 380, 92 }, Racing.IsNone() ? TEXT("Pick a map") : TEXT("Back to the race"), 36, [this] { Next(); });
-	if (bNew) P.Text(TEXT("Every round pays points, even a lost one"), { W * .5f + 580, H - 92 }, EFont::ExtraBold, 30, Cream, EAlign::Center, 4.5f); // beside the button, because the wheels stand above it
+	if (bNew) P.Text(TEXT("Each wave you clear earns points"), { W * .5f + 580, H - 92 }, EFont::ExtraBold, 30, Cream, EAlign::Center, 4.5f); // beside the button, because the wheels stand above it
 	Shell(P);
 }

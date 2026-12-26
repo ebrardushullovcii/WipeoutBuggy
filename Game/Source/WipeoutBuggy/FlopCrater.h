@@ -17,7 +17,7 @@ struct FFlopCrater
 	/** Loads the models once. With the car, not with the first flop, so that one doesn't stutter. */
 	void Ask(ARoundGame& Round);
 	bool HasModel() const { return Pools[0].Mesh != nullptr; }
-	void Advance(float Dt) { if (T >= 0.f) T += Dt; }
+	void Advance(ARoundGame& Round, float Dt);
 	/** Every frame, also while paused. */
 	void Draw(ARoundGame& Round);
 	/** True in its first moments, so the meteor landing leaves its footprint out: it would lie in the same spot. */

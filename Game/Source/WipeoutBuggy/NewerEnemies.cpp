@@ -2,6 +2,9 @@
 #include "NewerEnemies.h"
 #include "Arsenal.h"
 #include "Crowd.h"
+#include "BuggyPawn.h"
+#include "SoundBoard.h"
+#include "SpeedSwitches.h"
 #include "MergedTowers.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
@@ -76,8 +79,14 @@ void FNewerEnemies::Advance(float Dt)
 	if (Now < NextLook) return;
 	NextLook = Now + 0.25;
 	Dress.Tidy(Now);
+	// Reuse the leader check. Never keep a surfer pointer beyond this pass.
+	USoundBoard* Board = Round->GetSounds();
+	const bool bListen = Board && USoundBoard::bDetails && !FSpeedLab::bNoSounds && Round->Car() && Round->GetPhase() == ERoundPhase::Fighting;
+	const FVector Car = bListen ? Round->Car()->GetActorLocation() : FVector::ZeroVector;
+	FNearbySounds Nearby;
 	for (FSurfer& S : Crowd->Surfers)
 	{
+		if (bListen && !S.bDead) Nearby.Listen(*Round, S, Car);
 		if (S.Info->Name != LeaderName || S.bDead || S.Mood != ESurferMood::HitTank || Robbed.Contains(S.Id)) continue;
 		// He got through. The chest has seen enough and leaves without him.
 		Robbed.Add(S.Id);
@@ -85,6 +94,7 @@ void FNewerEnemies::Advance(float Dt)
 		Round->FoamPuff(S.Pos + FVector(0, 0, 160), 1.2f);
 		Round->Noise(ChestGoneName, S.Pos);
 	}
+	if (bListen) Board->Nearby(Nearby, Car);
 }
 
 float FNewerEnemies::ArmorLeast() { return ArmorShare >= 0.f ? ArmorShare : FMath::Clamp(FGameData::Get().Rule(ArmorLeastName), 0.f, 1.f); }

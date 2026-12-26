@@ -67,6 +67,10 @@ public:
 	/** True once per wave after the Mega Battery has let go. */
 	bool bReleased = false;
 	float Charge = 0.f;
+	bool bBeamOn = false;
+	float BeamTone() const { return 1.f + .25f * (Ramp - 1.f) / FMath::Max(.01f, Stat("BeamMostRamp") - 1.f); }
+	FVector RainAt = FVector::ZeroVector;
+	double RainUntil = 0.;
 	TMap<FName, float> StatsWith(int32 Path) const;
 
 	/** Shows the finished shape of these tiers, for previews. */

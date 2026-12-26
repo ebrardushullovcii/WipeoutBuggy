@@ -705,7 +705,7 @@ void SRoundScreens::BuildHint(const FPainter& P) const
 	{
 		int32 Free = 0, Broken = 0;
 		for (const ATowerActor* T : Round->AllTowers()) if (!MergedTowers::IsMerged(*T)) { Free += T->bFree; Broken += T->IsBroken(); }
-		const FString S = Broken ? TEXT("Fix a tower") : Free ? FString::Printf(TEXT("Build: %d free upgrade%s"), Free, Free > 1 ? TEXT("s") : TEXT("")) : Round->AllTowers().Num() ? TEXT("Build or upgrade") : TEXT("Build a tower");
+		const FString S = Broken ? TEXT("Fix a tower") : Free ? FString::Printf(TEXT("Build: %d free upgrade%s"), Free, Free > 1 ? TEXT("s") : TEXT("")) : Round->AllTowers().Num() ? TEXT("Build or upgrade") : TEXT("Build a tower (pauses)");
 		const float KW = FPainter::KeyWidth(HintFor(EAct::Build), P.bPad), TW = Measure(S, Font(EFont::ExtraBold, 28)).X;
 		const FVector2f A(26, H - 26 - 208 - 22 - 78);
 		P.Plate(Free || Broken ? EPlate::Mustard : EPlate::Teal, A, { KW + TW + 58, 74 });
@@ -877,7 +877,7 @@ void SRoundScreens::Fixing(const FPainter& P) const
 	{
 		const FVector2f R(W * .5f - 320, H - 64 - 128);
 		P.Plate(EPlate::Teal, R, { 640, 128 });
-		P.Text(TEXT("Fixing your buggy"), R + FVector2f(30, 20), EFont::Sign, 36);
+		P.Text(TEXT("Fixing your car"), R + FVector2f(30, 20), EFont::Sign, 36);
 		P.Text(FString::Printf(TEXT("%d s"), FMath::CeilToInt((1.f - Round->RepairProgress()) * Round->RepairSeconds())), R + FVector2f(610, 20), EFont::Black, 40, Cream, EAlign::Right);
 		P.Bar(R + FVector2f(30, 72), { 580, 34 }, Round->RepairProgress(), Mustard, 9, true);
 	}
@@ -1385,9 +1385,14 @@ void SRoundScreens::BuildMap(FPainter& P)
 	}
 	// The cards say how high they stand, so the line above them never sits on a tower's head.
 	const float CardsTop = Cards(P);
-	const bool bManyKinds = Round->TowerKinds().Num() > 4;
-	P.Text(P.bPad ? FBuildRules::bAnywhere ? bManyKinds ? TEXT("Right stick: any place     Left stick: squares     LB RB: next tower     Triggers: zoom") : TEXT("Right stick: any place     Left stick: squares     Triggers: zoom") : bManyKinds ? TEXT("Right stick: move     LB RB: next tower     Triggers: zoom") : TEXT("Right stick: move     Triggers: zoom")
-		: bManyKinds ? TEXT("Drag or W A S D: move     Mouse wheel: zoom     1 to 9: take a tower") : TEXT("Drag or W A S D: move     Mouse wheel: zoom"), { W * .5f, FMath::Min(H - 306.f, CardsTop - 40.f) }, EFont::Bold, 25, Cream, EAlign::Center, 4);
+	const FKeyName ChooseKey{ TEXT("Enter"), TEXT("A") };
+	FString Guide = P.bPad ? (FBuildRules::bAnywhere ? TEXT("Choose     Right stick: aim     Left stick: squares     Triggers: zoom") : TEXT("Choose     Right stick: move     Triggers: zoom"))
+		: TEXT("Choose     Drag or W A S D: move     Mouse wheel: zoom");
+	if (Round->TowerKinds().Num() > 1) Guide += P.bPad ? TEXT("     LB RB: tower") : TEXT("     Number keys: towers");
+	const float KeyRoom = FPainter::KeyWidth(ChooseKey, P.bPad) + 12.f;
+	const FVector2f GuideAt((W - KeyRoom - Measure(Guide, Font(EFont::Bold, 25)).X) * .5f, FMath::Min(H - 306.f, CardsTop - 50.f));
+	P.Key(ChooseKey, GuideAt);
+	P.Text(Guide, GuideAt + FVector2f(KeyRoom, 5), EFont::Bold, 25, Cream, EAlign::Left, 4);
 }
 
 void SRoundScreens::Tag(FPainter& P, ATowerActor& T)

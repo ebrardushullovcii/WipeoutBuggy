@@ -10,6 +10,31 @@ class ARoundGame;
 class UAudioComponent;
 class USoundAttenuation;
 class USoundWave;
+struct FSurfer;
+
+/** One nearby sound from each side. A boss and the car's own trick take precedence. */
+struct FNearbySound
+{
+	FName Family;
+	FVector At = FVector::ZeroVector;
+	float Volume = 0.f, Pitch = 1.f;
+	double Distance = 0.;
+	int32 Priority = -1;
+	bool bOnCar = false;
+	void Offer(FName Name, const FVector& Where, double D2, float Radius, float Level, int32 Rank = 0, float Tone = 1.f);
+	void Ride(FName Name, float Level);
+};
+
+struct FNearbySounds
+{
+	FNearbySound Enemy, Tower;
+	const FSurfer* Kite = nullptr;
+	const FSurfer* Breaker = nullptr;
+	const FSurfer* Steps = nullptr;
+	const FSurfer* Small = nullptr;
+	int32 LittleFeet = 0;
+	void Listen(const ARoundGame& Game, const FSurfer& S, const FVector& Car);
+};
 
 /**
  * Plays the game's sounds by event name. Which files that means, how many may play at once and how often comes from
@@ -41,7 +66,11 @@ public:
 	static inline bool bOwnEnd = false;
 	/** More loops, by their names in sounds.csv, and how loud each one should be. */
 	static inline TMap<FName, float> Extra;
-	/** At a place in the world, or everywhere when there is none. A name from sounds.csv works as well, and "king_burp#2" is its second version. */
+#if defined(WB_HARNESS)
+	// Record requests before the missing-asset check in the silent harness.
+	TFunction<void(FName)> Requested;
+#endif
+	/** A family from sounds.csv works too, and "king_burp#2" is its second version. */
 	void Play(FName Event, const FVector* At = nullptr, float Volume = 1.f, float Pitch = 1.f);
 	// ---- for the drivers' lines, see DriverVoice.h. Open leaves their files where they are, because only one driver talks
 	/** Its files come in the background and stay. */
@@ -56,6 +85,10 @@ public:
 	bool PreviewDriver(FName Name, float Volume);
 	/** Loops and music follow what is going on. */
 	void Follow(float Dt);
+	static inline bool bDetails = true;
+	bool Detail(FName Family, const FVector* At, float Gap, bool bVoice, float Pitch);
+	void Nearby(const FNearbySounds& Sounds, const FVector& Car);
+	bool Audition(FName Family);
 
 protected:
 	struct FSound
@@ -63,7 +96,7 @@ protected:
 		TArray<FSoftObjectPath> Files;
 		bool bLoop = false, bAlways = false, bMusic = false;
 		int32 Most = 3, Last = -1, Next = -1;
-		float Gap = 0.f, Pitch = 0.f, LastVol = -1.f, Level = 0.f;
+		float Seconds = 0.f, Gap = 0.f, Pitch = 0.f, LastVol = -1.f, Level = 0.f, LastTone = -1.f;
 		/** Sounds that belong together. GroupGap: how long after any of them this one has to wait. */
 		FName Group;
 		float GroupGap = 0.f;
@@ -82,7 +115,17 @@ protected:
 	void Voice(FName Name, USoundWave* Wave, const FVector* At, float Volume, float Tone, float From);
 	UAudioComponent* AcquireVoice();
 	void Start(FName Name, const FVector* At, float Volume, float Pitch = 1.f, float Delay = 0.f, float From = 0.f);
-	void Loop(FName Name, float Want, float Dt, float Rate = 3.f);
+	void Loop(FName Name, float Want, float Dt, float Rate = 3.f, const FVector* At = nullptr, float Tone = 1.f);
+	void FollowNearby(float Dt, bool bFighting);
+	void AuditionTick();
+	TMap<FName, double> NextDetail;
+	double NextVoice = 0., NextImpact = 0.;
+	FNearbySound WantedNear[2];
+	FName PlayingNear[2];
+	bool bBoostUsed = false;
+	TWeakObjectPtr<UAudioComponent> Sample;
+	FName SampleName;
+	double SampleUntil = 0.;
 	void Music(float Dt);
 	/** The map, or the race while one runs. */
 	FName PlaceName() const;

@@ -154,12 +154,13 @@ void FSpecialEnemies::RunRiders(float Dt)
 	ABuggyPawn* Car = Round->Car();
 	if (!Car) return;
 	const FBuggyState& Its = Car->GetState();
+	// The clocks only run while somebody rides. What the car did before she got on, a drift or a long jump, doesn't throw her off.
+	if (!Riders()) { CarInAir = CarDrifts = 0.f; return; }
 	bool bOff = false;
 	if (Its.GroundedWheels == 0) { CarInAir += Dt; bOff = FMath::Abs(Its.AirFlips) >= 0.75f; }
 	else { bOff = CarInAir > Num("ThrowAirSeconds"); CarInAir = 0.f; }
 	CarDrifts = Its.bDrifting ? CarDrifts + Dt : 0.f;
 	bOff |= CarDrifts > Num("ThrowDriftSeconds");
-	if (!Riders()) return;
 
 	const double Now = Crowd->Clock();
 	const FVector2f At = Flat(Car->GetActorLocation()), ToTank = Round->Map().Tank - At;

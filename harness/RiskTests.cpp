@@ -31,6 +31,7 @@
 #include "LootField.h"
 #include "MapActors.h"
 #include "MergedTowers.h"
+#include "MoveBoxes.h"
 #include "Misc/CommandLine.h"
 #include "Problems.h"
 #include "OneGame.h"
@@ -40,6 +41,7 @@
 #include "PropArt.h"
 #include "MenuScreens.h"
 #include "RoundController.h"
+#include "RoundRules.h"
 #include "RoundGame.h"
 #include "RoundSave.h"
 #include "RoundScreens.h"
@@ -1486,6 +1488,116 @@ namespace
 		Expect(false, "Own dice: the same seeded round came out differently when only the random numbers of looks and sound changed. First difference: " + Was[0].substr(From, Was[0].find('\n', From) - From) + " | " + Was[1].substr(From, Was[1].find('\n', From) - From));
 	}
 
+	// ================================================================ A hitchhiker isn't thrown off by what the car did before she got on (SpecialStunts.cpp)
+
+	static void TestHitchhikerGetsOnADriftingCar()
+	{
+		// 0: the car has been drifting slowly for a while. 1: it lands from a long jump right beside her.
+		for (int32 How = 0; How < 2; ++How)
+		{
+			ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+			UWorld* World = OpenCleanCoast(Round, Car, 160, "hitchhiker_drift");
+			if (!Round || !Car) return;
+			Round->StartWave(); StepWorld(World, 0.1f); Round->Crowd()->Clear(); Round->SkipQueue();
+			const int32 Id = Round->Crowd()->Spawn("Hitchhiker", 0, 60.f, 0.f, 50.f, 1.f).Id; Round->WaveSize = 10;
+			StepWorld(World, 0.2f);
+			FSpecialEnemies& Special = Round->Crowd()->Special;
+			FSurfer* S = Round->Crowd()->Find(Id);
+			FSpecialEnemies::FJob* J = S ? Special.Find(*S) : nullptr;
+			Expect(J && J->Is == ESpecialJob::Hitcher && !J->Phase, "Hitchhiker: none stands on the Coast's first road");
+			if (!J) return;
+			FBuggyState& Its = const_cast<FBuggyState&>(Car->GetState());
+			const float Tick = 1.f / 60.f;
+			const auto Drive = [&](bool bDrifts, int32 Wheels) { Its.bDrifting = bDrifts; Its.GroundedWheels = Wheels; Its.AirFlips = 0.f; Its.Velocity = FVector(300, 0, 0); };
+			// What the car does before she is on it, for one and a half seconds.
+			for (int32 i = 0; i < 90; ++i) { Drive(How == 0, How == 0 ? 4 : 0); Special.RunRiders(Tick); }
+			// She gets on, in the tick in which the car lands or still drifts. Her own move comes first in a tick, the riders after it.
+			Drive(How == 0, 4);
+			Expect(Special.GetOn(*S, *J), "Hitchhiker: she can't get on, so this test checks nothing");
+			Special.RunRiders(Tick);
+			const char* What = How == 0 ? "a car that was already drifting" : "a car that just landed";
+			Expect(J->Phase == 1 && S->Health >= S->MaxHealth, std::string("Hitchhiker: she was thrown off in the tick she got on ") + What);
+			// The rule itself stays: a drift with her on it throws her off, after its usual time.
+			float Held = 0.f;
+			for (int32 i = 0; i < 120 && J->Phase; ++i) { Drive(true, 4); Special.RunRiders(Tick); Held += Tick; }
+			Expect(!J->Phase && Held > 0.75f && Held < 0.95f, "Hitchhiker: a drift with her on the car threw her off after " + std::to_string(Held) + " seconds instead of 0.8");
+		}
+	}
+
+	// ================================================================ A lost round ends whatever move a boss was in (Crowd.cpp, Celebrate)
+
+	static void TestLostRoundEndsBossMoves()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 170, "lost_round_boss");
+		if (!Round || !Car) return;
+		Round->StartWave(); StepWorld(World, 0.1f); Round->Crowd()->Clear(); Round->SkipQueue();
+		const int32 Id = Round->Crowd()->Spawn("SharkRider", 0, 60.f, 0.f, 1.f, 0.1f).Id; Round->WaveSize = 10;
+		StepWorld(World, 8.f);
+		FSurfer* G = Round->Crowd()->Find(Id);
+		Expect(G && !G->bDead && G->Boss.Act == EBossAct::None, "Lost round: no shark rider rides on the Coast after eight seconds");
+		if (!G || G->bDead) return;
+		Expect(Round->Crowd()->StartMove(*G, EBossAct::Dive), "Lost round: the shark rider can't dive here, so this test checks nothing");
+		for (int32 i = 0; i < 100; ++i) { StepWorld(World, 0.1f); G = Round->Crowd()->Find(Id); if (!G || G->Boss.Act == EBossAct::Under) break; }
+		Expect(G && G->Boss.Act == EBossAct::Under && G->bUnder, "Lost round: the shark rider never got under the sand, so this test checks nothing");
+		if (!G) return;
+		Round->Lose(false);
+		StepWorld(World, 3.f);
+		G = Round->Crowd()->Find(Id);
+		if (!G) return;
+		Expect(G->Mood == ESurferMood::Cheer && !G->bUnder, "Lost round: the shark rider doesn't come up and cheer");
+		// While his move is still Under, his fin and the wake in the sand are drawn beside him.
+		Expect(G->Boss.Act == EBossAct::None, "Lost round: the shark rider cheers, and his fin still swims beside him (his move is still number " + std::to_string((int32)G->Boss.Act) + ")");
+	}
+
+	// ================================================================ Somebody who stands for their job isn't reported as stuck (RoundRules.cpp)
+
+	static void TestStandingForAJobIsNotStuck()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 171, "not_stuck");
+		if (!Round || !Car) return;
+		Round->StartWave(); StepWorld(World, 0.1f); Round->Crowd()->Clear(); Round->SkipQueue();
+		const float Long = Round->Map().Roads[0].Length();
+		// A melon dad close enough to the tank stands there and throws.
+		const int32 Dad = Round->Crowd()->Spawn("MelonDad", 0, Long - 60.f, 0.f, 500.f, 0.f).Id;
+		Round->WaveSize = 2;
+		const auto Stuck = [](const TArray<FString>& Said, const TCHAR* Who) { for (const FString& B : Said) if (B.Contains(TEXT("standing")) && B.Contains(Who)) return true; return false; };
+		{
+			FRoundRules Rules;
+			bool bStood = false, bStuck = false;
+			FVector Was = FVector::ZeroVector;
+			for (int32 i = 0; i < 40; ++i)
+			{
+				StepWorld(World, 1.f);
+				const FSurfer* D = Round->Crowd()->Find(Dad);
+				if (!D) break;
+				if (i > 20) bStood |= FVector::Dist2D(D->Pos, Was) < 50.;
+				Was = D->Pos;
+				bStuck |= Stuck(Rules.Check(*Round, *Car, 1.f), TEXT("MelonDad"));
+			}
+			Expect(bStood, "Not stuck: the melon dad never stood still to throw, so this test checks nothing");
+			Expect(!bStuck, "Not stuck: a melon dad who stands and throws at the tank is reported as stuck");
+		}
+		{
+			// The rule itself stays: a plain surfer whom the test holds in his place really is stuck. Each rule speaks once, so this is a check of its own.
+			const int32 Plain = Round->Crowd()->Spawn("Surfer", 0, 80.f, 0.f, 500.f, 0.f).Id;
+			FRoundRules Rules;
+			bool bStuck = false;
+			FVector Home = FVector::ZeroVector;
+			for (int32 i = 0; i < 20; ++i)
+			{
+				StepWorld(World, 1.f);
+				FSurfer* P = Round->Crowd()->Find(Plain);
+				if (!P) break;
+				if (i == 0) Home = P->Pos;
+				P->Pos = P->Was = Home; P->Vel = FVector::ZeroVector;
+				bStuck |= Stuck(Rules.Check(*Round, *Car, 1.f), TEXT("A Surfer "));
+			}
+			Expect(bStuck, "Not stuck: a plain surfer who can't move for 20 seconds isn't reported any more");
+		}
+	}
+
 	// ================================================================ 20. Dance floor: no Drop once its effect is off (WeaponDanceFloor.cpp)
 
 	static void TestDanceFloorDropCalledOff()
@@ -1795,6 +1907,66 @@ namespace
 		Compare("0.4 s later");
 		StepWorld(World, 1.5f);
 		Compare("1.9 s later");
+
+		// Agreement alone would let both paths paint eyes on the shirt. Isolate one frozen
+		// teammate and inspect the numbers copied into the body and accessory meshes.
+		Crowd->Clear();
+		FSurfer& Team = Crowd->Spawn("Surfer", Road, Along, 0.f, 1.f, 1.f);
+		const FViewCull& Camera = FViewCull::Current(World);
+		Team.Pos = Team.Was = Camera.Eye + Camera.Forward * 800.;
+		Team.Kit = 1;
+		Team.FrozenUntil = Crowd->Clock() + 3.;
+		Team.Clip = ESurferClip::Stuffed;
+		const auto& Basic = Crowd->Kinds[0];
+		if (!Basic.Looks.IsValidIndex(Team.Model)) { Expect(false, "the frozen teammate has no model"); return; }
+		const auto& Body = Basic.Looks[Team.Model].Pools;
+		bool SawBody[2] = {}, SawShirt[2] = {};
+		Crowd->DrawBothWays(1.f / 60.f, [&](bool bFast, int32, const FInstancePool& Pool)
+		{
+			if (!Pool.Mesh || Pool.Mesh->NumCustomDataFloats != 9) return;
+			const auto& Mesh = *Pool.Mesh;
+			for (int32 j = 0; j < Mesh.Where_.Num(); ++j)
+			{
+				if (Mesh.Where_[j].GetLocation().Z < -90000.) continue;
+				const bool bBody = &Pool == &Body[0] || &Pool == &Body[1];
+				const int32 Slot = j * 9 + 7;
+				Expect(Mesh.PerInstanceSMCustomData.IsValidIndex(Slot) && Mesh.PerInstanceSMCustomData[Slot] == (bBody ? 1.f : 0.f),
+					std::string(bFast ? "fast" : "slow") + (bBody ? " frozen body needs face 1" : " gear must receive face 0"));
+				SawBody[bFast] |= bBody;
+				if (&Pool == &Basic.Kit[0] || &Pool == &Basic.Kit[1]) SawShirt[bFast] = true;
+			}
+		});
+		Expect(SawBody[0] && SawBody[1] && SawShirt[0] && SawShirt[1], "both draws must include the frozen body and its team shirt");
+	}
+
+	static void TestMovingPropAtEdge()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 78, "moving_prop_edge");
+		if (!Round) { Expect(false, "opened Coast for the moving prop"); return; }
+		const TGuardValue<bool> Cull(FViewCull::bPropCull, true), Fast(FPropArt::bFastPath, true);
+		const TGuardValue<bool> Boxes(FMoveBoxes::bOn, false);
+		UStaticMesh* Model = NewObject<UStaticMesh>(nullptr, FName("TestFallingProp"));
+		FMoveBoxes::Rows().Add(Model->GetFName(), FMoveBoxes::FRow{ Model->GetBoundingBox(), FBox(FVector(-50.), FVector(50., 50., 4500.)) });
+		FViewCull View;
+		View.bValid = true;
+		FPropArt Art;
+		Art.Owner = Round;
+		Art.FrameView = &View;
+		auto& Piece = Art.Pieces.FindOrAdd("Falling");
+		Piece.bAsked = true;
+		Piece.Pool.Mesh = FInstancePool::Make(Round, Model, 4, false);
+		Piece.Pool.Begin();
+		// The landing point is 40 metres below the camera. The falling model crosses its view.
+		const FTransform At(FVector(1000., 0., -4000.));
+		Art.Put("Falling", At);
+		Expect(Piece.Pool.Num() == 0, "the resting model is outside the picture");
+		FMoveBoxes::bOn = true;
+		Art.Put("Falling", At);
+		Expect(Piece.Pool.Num() == 1, "the animated prop reaches the renderer even with its pivot off screen");
+		FMoveBoxes::Rows().Remove(Model->GetFName());
+		Art.End();
 	}
 
 	// ================================================================ "Your gamepad is gone": any button
@@ -2351,6 +2523,9 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 	std::vector<FCase> Cases = {
 		{ "driving_minute", TestDrivingMinute },
 		{ "harder_end_grows", TestHarderEndGrows },
+		{ "lost_round_ends_boss_moves", TestLostRoundEndsBossMoves },
+		{ "standing_for_a_job_is_not_stuck", TestStandingForAJobIsNotStuck },
+		{ "hitchhiker_gets_on_a_drifting_car", TestHitchhikerGetsOnADriftingCar },
 		{ "play_has_its_own_dice", TestPlayHasItsOwnDice },
 		{ "giant_kick_keeps_longer_stop", TestGiantKickKeepsLongerStop },
 		{ "early_rise_grows_in", TestEarlyRiseGrowsIn },
@@ -2372,6 +2547,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "dance_floor_drop_called_off", TestDanceFloorDropCalledOff },
 		{ "tow_truck_gnorman_is_drawn", TestTowedGnormanIsDrawn },
 		{ "crowd_draws_the_same_both_ways", TestCrowdDrawsTheSameBothWays },
+		{ "moving_prop_at_edge", TestMovingPropAtEdge },
 		{ "no_sun_is_looked_for_once_a_second", TestNoSunIsLookedForOnceASecond },
 		{ "garage_lamps_only_on_the_moon", TestGarageLampsOnlyOnTheMoon },
 		{ "held_from_driving_leaves_the_duck", TestHeldFromDrivingLeavesTheDuck },
