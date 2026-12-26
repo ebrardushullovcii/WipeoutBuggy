@@ -82,6 +82,8 @@ public:
 	float Wanted() const { return bHand ? Hand : Water.Level; }
 	void LetGo();
 	bool IsByHand() const { return bHand; }
+	/** The tide itself was called from F1. Independent of the water-height slider. */
+	bool IsTestRise() const { return bTestRise; }
 	bool bTryHole = false;
 	FString Where() const;
 
@@ -113,7 +115,7 @@ private:
 	FWaterRise* Rise = nullptr;
 	FWaterClock Water;
 	int32 Serial = -1, SeenWave = -1;
-	bool bWants = false, bHand = false, bWasHigh = false;
+	bool bWants = false, bHand = false, bWasHigh = false, bTestRise = false;
 	float Hand = 0.f, Usual = 0.f, SeenLevel = -1e9f, DryFor = -1e9f;
 	/** All the reset points of the map. The ones under water are taken out while it is high. */
 	TArray<FTransform> Resets;

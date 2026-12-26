@@ -660,7 +660,12 @@ void ABuggyPawn::Recover(const TCHAR* Why)
 	while (Safe.Num() > 1 && Now - Safe.Last().Time < 1.f) Safe.Pop();
 	const bool bAgain = Now - LastRecovery < 5.f;
 	LastRecovery = Now;
-	Safe.RemoveAll([this](const FSafeSpot& S) { return S.Where.Z - Shape->HullHeight < AMovingWater::DryZ; }); // the water may have come up since
+	// A lane, a falling cube or another moving obstacle may now occupy a
+	// remembered spot. Repeats, flips and the marked fallback skip OpenGround.
+	const FMapTrick* Trick = FMapTrick::Get();
+	const float Clearance = float(Shape->Hull.Size2D());
+	const auto Allowed = [Trick, Clearance](const FVector& P) { return !Trick || Trick->CanPutBack(P, Clearance); };
+	Safe.RemoveAll([&](const FSafeSpot& S) { return S.Where.Z - Shape->HullHeight < AMovingWater::DryZ || !Allowed(S.Where); });
 	// Stuck at the same place again: the good spot from a moment ago leads straight back into it, so the car lands farther away each time.
 	const bool bStuck = !FCString::Strcmp(Why, TEXT("stuck"));
 	const bool bCaught = bStuck || !FCString::Strcmp(Why, TEXT("on its roof"));
@@ -684,6 +689,7 @@ void ABuggyPawn::Recover(const TCHAR* Why)
 		double Near = Map->Recovery.IsEmpty() ? 0 : TNumericLimits<double>::Max(), Far = -1.;
 		for (const FTransform& T : Map->Recovery)
 		{
+			if (!Allowed(T.GetLocation())) continue;
 			const double D = FVector::DistSquared(T.GetLocation(), GetActorLocation());
 			if (D > Far) { Far = D; Farthest = &T; }
 			if (D < Near && D >= Away * Away) { Near = D; Best = &T; }
