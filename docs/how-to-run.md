@@ -314,7 +314,8 @@ All of these are in `Game\Tools`. Run them in PowerShell.
 | The loose pieces of the bosses on the new maps: butter, eggs, suitcases, cheese and the old lady | `.\Import-Bosses.ps1`. The bosses themselves come with `.\Import-Weapons.ps1` |
 | Put files into `Game\Content` that another computer made, or want to know whether a file is still the one the import saved | `python import_memory.py adopt` after putting them in, or the next import replaces them. `python import_memory.py check` lists the files that differ |
 | Changed the code | `.\Build.ps1` |
-| Make the playable game and the desktop shortcut | `.\Build.ps1 -Package` |
+| Make and check both builds, then put Shipping on the desktop | `.\Build.ps1 -Package -DesktopShipping`. Add `-NoSwap` to wait for a separate `-Swap`. See [version checks](version-check.md#shipping-on-the-desktop). |
+| Make a Development game and the desktop shortcut | `.\Build.ps1 -Package` |
 | Reuse unchanged cooked assets for a Development test | `.\Build.ps1 -Package -Iterative -NoSwap`. Leave out `-Iterative` or use `-FullCook` to cook from scratch. Shipping always uses a full cook. |
 | Make the fast Shipping playable game (add `-NoSwap` to keep it in `PackagedNew`) | `.\Build.ps1 -Package -Shipping` |
 | Make the zip for friends out of the Shipping game | `python make_zip.py`, see [for-friends.md](for-friends.md) |
@@ -331,7 +332,7 @@ If scripts are blocked, start them with `powershell -ExecutionPolicy Bypass -Fil
 
 ## Tune the driving
 
-Every number is in `Game\Config\DefaultBuggy.ini`, with names and defaults in `BuggyTuning.h`: speed, grip, each kind of ground, suspension, tricks, boost and camera. Changes work after a restart, without compiling. For the desktop version, run `.\Build.ps1 -Package` again.
+Every number is in `Game\Config\DefaultBuggy.ini`, with names and defaults in `BuggyTuning.h`: speed, grip, each kind of ground, suspension, tricks, boost and camera. Changes work after a restart, without compiling. For both desktop builds, run `.\Build.ps1 -Package -DesktopShipping` again.
 
 ## Test the menus
 

@@ -458,7 +458,7 @@ namespace FastModeLocal
 			[] { return double(FFastMode::FastScalePct); },
 			[](double PctVal) { FFastMode::FastScalePct = FMath::Clamp(FMath::RoundToInt(PctVal), 65, 100); FFastMode::Refresh(); }).Starts(100).EveryCar();
 
-		FastPage.Action(TEXT("Engine settings held for Fast mode, switches, sun shadows and soft spots (Enter writes them to the log)"),
+		FastPage.Action(TEXT("Held engine settings (Enter writes Saved/Logs/SharedSettings.txt)"),
 			[] { FSharedSettings::Tell(); }, [] { return FSharedSettings::Summary(); });
 	});
 }

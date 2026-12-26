@@ -16,15 +16,16 @@ def default_folder(part):
 def read(path):
     """A crash may have cut the last line, so whatever can't be read is left out."""
     out = {'file': path, 'start': {}, 'waves': [], 'events': [], 'spikes': [], 'end': None}
-    for text in open(path, encoding='utf8'):
-        try: line = json.loads(text)
-        except ValueError: continue
-        kind = line.get('line')
-        if kind == 'start': out['start'] = line
-        elif kind == 'wave': out['waves'].append(line)
-        elif kind == 'event': out['events'].append(line)
-        elif kind == 'spike': out['spikes'].append(line)
-        elif kind == 'end': out['end'] = line
+    with open(path, encoding='utf-8-sig') as lines:
+        for text in lines:
+            try: line = json.loads(text)
+            except ValueError: continue
+            kind = line.get('line')
+            if kind == 'start': out['start'] = line
+            elif kind == 'wave': out['waves'].append(line)
+            elif kind == 'event': out['events'].append(line)
+            elif kind == 'spike': out['spikes'].append(line)
+            elif kind == 'end': out['end'] = line
     return out
 
 def counts(r):

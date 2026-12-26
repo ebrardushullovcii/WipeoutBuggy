@@ -50,6 +50,7 @@
 #include "TowerActor.h"
 #include "RoundTest.h"
 #include "TunePanel.h"
+#include "PlayLog.h"
 #include "WeaponCalm.h"
 #include <cmath>
 #include <cstdio>
@@ -130,6 +131,24 @@ namespace
 		if (!Extra.empty()) Line += " " + Extra;
 		FCommandLine::Set(FString(Line.c_str()));
 	}
+
+	// Each case starts in its own process. Only the harness's in-memory file overlay changes.
+	static void CheckPlayerFolder(const std::string& Repo, bool bFriends)
+	{
+		SetCmd(Repo, "");
+		FHarnessFiles::Put(FHarnessFiles::Project + "/../version.json", bFriends ? R"({"for_friends":true})" : R"({"config":"Shipping"})");
+		const FString Base = FPaths::Combine(FPlatformProcess::UserSettingsDir(), bFriends ? TEXT("WipeoutBuggyFriends") : TEXT("WipeoutBuggy"), TEXT("Saved"));
+		Expect(UPlayLog::ForFriends() == bFriends && UTunePanel::KeysOn() != bFriends, "wrong F1/F2 policy");
+		Expect(FSafeFile::Folder() == Base && UTunePanel::File() == Base / TEXT("DrivingTune.json"), "wrong save or F1 folder");
+		Expect(UPlayLog::Folder(TEXT("Runs")) == Base / TEXT("Runs") && UPlayLog::Folder(TEXT("Problems")) == Base / TEXT("Problems"), "wrong play log or F3 folder");
+		const std::string Dir = TempDir("folder");
+		SetCmd(Repo, Dir);
+		Expect(UTunePanel::File() == FString(Dir.c_str()) / TEXT("DrivingTune.json"), "test profile read the real F1 file");
+		SetCmd(Repo, Dir, "-TuneFile=probe.json");
+		Expect(UTunePanel::File() == TEXT("probe.json"), "explicit tune file ignored");
+	}
+	static void TestDesktopFolder(const std::string& Repo) { CheckPlayerFolder(Repo, false); }
+	static void TestFriendsFolder(const std::string& Repo) { CheckPlayerFolder(Repo, true); }
 
 	/** Makes a fresh Profile subsystem backed by ProfileDir on disk. */
 	static UProfile* NewProfile(const std::string& Repo, const std::string& ProfileDir)
@@ -3059,6 +3078,8 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "safefile_fallback_chain", false, TestSafeFileFallbackChain },
 		{ "safefile_full_disk", false, TestSafeFileFullDisk },
 		{ "safefile_stale_new_and_previous_preserved", false, TestSafeFileStaleNewAndPreviousPreserved },
+		{ "desktop_folder", false, TestDesktopFolder },
+		{ "friends_folder", false, TestFriendsFolder },
 		{ "profile_roundtrip_and_backup", false, TestProfileRoundtripAndBackup },
 		{ "profile_four_wheels_give_the_cart", false, TestProfileFourWheelsGiveTheCart },
 		{ "profile_interrupted_move_keeps_latest", false, TestProfileInterruptedMoveKeepsLatest },

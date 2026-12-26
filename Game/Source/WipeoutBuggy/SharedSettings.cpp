@@ -2,6 +2,8 @@
 #include "HAL/IConsoleManager.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/CoreDelegates.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 
 namespace SharedSettingsLocal
 {
@@ -338,10 +340,39 @@ FString FSharedSettings::Summary()
 	return Out;
 }
 
+void FSharedSettings::Picture(TMap<FString, FString>& Live, TMap<FString, FString>& Wanted)
+{
+	using namespace SharedSettingsLocal;
+	const auto Read = [&Live](const FString& Name)
+	{
+		const IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(*Name);
+		Live.Add(Name, Var ? Var->GetString() : FString(TEXT("missing")));
+	};
+	for (const TCHAR* Name : {
+		TEXT("sg.ResolutionQuality"), TEXT("sg.ViewDistanceQuality"), TEXT("sg.AntiAliasingQuality"), TEXT("sg.ShadowQuality"),
+		TEXT("sg.GlobalIlluminationQuality"), TEXT("sg.ReflectionQuality"), TEXT("sg.PostProcessQuality"), TEXT("sg.TextureQuality"),
+		TEXT("sg.EffectsQuality"), TEXT("sg.FoliageQuality"), TEXT("sg.ShadingQuality"), TEXT("r.ScreenPercentage"),
+		TEXT("t.MaxFPS"), TEXT("r.VSync"), TEXT("r.FullScreenMode"), TEXT("r.AntiAliasingMethod"), TEXT("r.TSR.History.ScreenPercentage"),
+		TEXT("r.TSR.History.UpdateQuality"), TEXT("r.TSR.ShadingRejection.Flickering"), TEXT("r.TSR.Resurrection"),
+		TEXT("r.TSR.ReprojectionField"), TEXT("r.TSR.RejectionAntiAliasingQuality"), TEXT("r.TSR.AsyncCompute"),
+		TEXT("r.VRS.NaniteEmitGBuffer"), TEXT("r.Nanite.Streaming.GPURequestsBufferMinSize"), TEXT("r.AmbientOcclusionLevels"),
+		TEXT("r.HZBOcclusion"), TEXT("r.AllowOcclusionQueries"), TEXT("r.InstanceCulling.OcclusionCull"), TEXT("r.GTSyncType"),
+		TEXT("r.Shadow.Virtual.Enable"), TEXT("r.Shadow.CSMShadowDepthReuse"), TEXT("r.Shadow.CSMShadowDepthReuse.SeparateDynamic")
+	}) Read(Name);
+	for (const TPair<FString, FSetting>& Pair : Settings)
+	{
+		const int32 Best = Winner(Pair.Key, Pair.Value);
+		if (Best == INDEX_NONE) continue;
+		Read(Pair.Key);
+		Wanted.Add(Pair.Key, Pair.Value.Wish[Best]);
+	}
+}
+
 void FSharedSettings::Tell()
 {
 	using namespace SharedSettingsLocal;
-	UE_LOG(LogTemp, Display, TEXT("SharedSettings: %s"), *Summary());
+	TArray<FString> Lines;
+	Lines.Add(Summary());
 	TArray<FString> Names;
 	Settings.GetKeys(Names);
 	Names.Sort();
@@ -351,6 +382,8 @@ void FSharedSettings::Tell()
 		FString Wishes;
 		for (int32 i = 0; i < Owners; ++i) if (S.bWants[i]) Wishes += FString::Printf(TEXT("%s%s wants %s"), Wishes.IsEmpty() ? TEXT("") : TEXT(", "), OwnerNames[i], *S.Wish[i]);
 		const IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(*Name);
-		UE_LOG(LogTemp, Display, TEXT("SharedSettings:   %s is %s | the player's own %s | %s"), *Name, Var ? *Var->GetString() : TEXT("?"), *S.OwnValue, *Wishes);
+		Lines.Add(FString::Printf(TEXT("%s is %s | the player's own %s | %s"), *Name, Var ? *Var->GetString() : TEXT("?"), *S.OwnValue, *Wishes));
 	}
+	for (const FString& Line : Lines) UE_LOG(LogTemp, Display, TEXT("SharedSettings: %s"), *Line);
+	FFileHelper::SaveStringArrayToFile(Lines, *(FPaths::ProjectSavedDir() / TEXT("Logs/SharedSettings.txt")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
 }

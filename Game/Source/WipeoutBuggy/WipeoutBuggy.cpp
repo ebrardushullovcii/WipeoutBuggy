@@ -5,6 +5,10 @@
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformStackWalk.h"
+#include "HAL/PlatformProcess.h"
+#if PLATFORM_WINDOWS && UE_BUILD_SHIPPING
+#include "Misc/DelayedAutoRegister.h"
+#endif
 #include "HAL/PlatformTime.h"
 #include "LoadBook.h"
 #include "Misc/CommandLine.h"
@@ -21,6 +25,27 @@
 
 namespace ShippingSupport
 {
+#if PLATFORM_WINDOWS && UE_BUILD_SHIPPING
+	// UE sets the project name and command line before this callback. Module startup is too late:
+	// by then the engine has already cached the directory containing GameUserSettings.ini.
+	static FDelayedAutoRegisterHelper ChooseSaved(EDelayedRegisterRunPhase::StartOfEnginePreInit, []
+	{
+		FCoreDelegates::OnOutputDevicesInit.AddLambda([]
+		{
+			const TCHAR* Line = FCommandLine::Get();
+			FString Given;
+			if (FParse::Value(Line, TEXT("UserDir="), Given) && !Given.IsEmpty()) return;
+			if (UPlayLog::ForFriends())
+			{
+				const FString Root = FPaths::Combine(FPlatformProcess::UserSettingsDir(), TEXT("WipeoutBuggyFriends"));
+				FCommandLine::Append(*FString::Printf(TEXT(" -UserDir=\"%s\""), *Root));
+			}
+			else if (!FParse::Param(Line, TEXT("NotInstalled")) && !FParse::Param(Line, TEXT("SaveToUserDir")))
+				FCommandLine::Append(TEXT(" -NotInstalled"));
+		});
+	});
+#endif
+
 	// Unreal skips -ExecCmds=, -vsync and -novsync in Shipping; apply CVar overrides so speed tests and tools work identically.
 	static void ApplyCmdLine()
 	{
@@ -37,7 +62,7 @@ namespace ShippingSupport
 		}
 
 		FString ExecStr;
-		if (!FParse::Value(CmdLine, TEXT("ExecCmds="), ExecStr)) return;
+		if (!FParse::Value(CmdLine, TEXT("ExecCmds="), ExecStr, false)) return;
 		ExecStr = ExecStr.TrimQuotes();
 
 		TArray<FString> Entries;
@@ -62,6 +87,9 @@ namespace ShippingSupport
 
 				if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(*VarName))
 				{
+#if UE_BUILD_SHIPPING
+					if (Var->TestFlags(ECVF_ReadOnly) || Var->TestFlags(ECVF_Cheat)) continue;
+#endif
 					Var->Set(*VarVal, ECVF_SetByConsole);
 					if (VarName.Equals(TEXT("sg.ResolutionQuality"), ESearchCase::IgnoreCase))
 					{
@@ -76,6 +104,20 @@ namespace ShippingSupport
 			}
 		}
 	}
+
+#if UE_BUILD_SHIPPING
+	static void AfterEngineInit()
+	{
+		ApplyCmdLine();
+		FString File;
+		if (FParse::Value(FCommandLine::Get(), TEXT("abslog="), File) && !File.IsEmpty())
+		{
+			const FString Line = FString::Printf(TEXT("WipeoutBuggy: Engine is initialized (Shipping), version %s, friends %d\n"),
+				*UPlayLog::GameVersion(), UPlayLog::ForFriends());
+			FFileHelper::SaveStringToFile(Line, *File, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append);
+		}
+	}
+#endif
 
 	// UE_LOG is compiled out in Shipping, so write a readable summary and stack trace on crash.
 	// Friends get no debug file, so the stack is only addresses there, and Windows moves the program at every start. WriteCrash's own address says how far:
@@ -143,7 +185,7 @@ public:
 			});
 #if UE_BUILD_SHIPPING
 		ShippingSupport::ApplyCmdLine();
-		PostEngineInit = FCoreDelegates::GetOnPostEngineInit().AddStatic(&ShippingSupport::ApplyCmdLine);
+		PostEngineInit = FCoreDelegates::GetOnPostEngineInit().AddStatic(&ShippingSupport::AfterEngineInit);
 		SystemError = FCoreDelegates::OnHandleSystemError.AddStatic(&ShippingSupport::WriteCrash);
 #else
 		(void)&ShippingSupport::ApplyCmdLine;

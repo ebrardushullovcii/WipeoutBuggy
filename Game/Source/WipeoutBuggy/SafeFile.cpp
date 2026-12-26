@@ -1,4 +1,5 @@
 #include "SafeFile.h"
+#include "PlayLog.h"
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
 #include "HAL/FileManager.h"
@@ -16,7 +17,8 @@ FString FSafeFile::Folder()
 {
 	FString Given;
 	if (FParse::Value(FCommandLine::Get(), TEXT("ProfileDir="), Given)) return Given;
-	return FPaths::Combine(FPlatformProcess::UserSettingsDir(), TEXT("WipeoutBuggy"), TEXT("Saved"));
+	// The desktop has always used this profile, even in Development. Never migrate or mirror it.
+	return FPaths::Combine(FPlatformProcess::UserSettingsDir(), UPlayLog::ForFriends() ? TEXT("WipeoutBuggyFriends") : TEXT("WipeoutBuggy"), TEXT("Saved"));
 }
 
 bool FSafeFile::IsTest()
