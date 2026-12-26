@@ -175,6 +175,8 @@ private:
 	void EnsureDressed(const FCarModel& C)
 	{
 		Shape = C.Name; bDressAgain = false;
+		// For films and tests: -GhostSheet=TowTruck does what the F1 line does.
+		if (FString Of; WearAs.IsNone() && FParse::Value(FCommandLine::Get(), TEXT("GhostSheet="), Of)) WearAs = FName(*Of);
 		const FString Kind = !WearAs.IsNone() && Arms->Art().Has(FName(*(TEXT("Ghost_") + WearAs.ToString()))) ? *WearAs.ToString() : C.bBike ? TEXT("Motorcycle") : C.Name == "MonsterTruck" ? TEXT("Monster") : Arms->Art().Has(FName(*(TEXT("Ghost_") + C.Name.ToString()))) ? *C.Name.ToString() : TEXT("Buggy");
 		const TCHAR* More[3] = { TEXT(""), TEXT("_Roses"), TEXT("_Picnic") };
 		for (int32 i = 0; i < 3; ++i)
