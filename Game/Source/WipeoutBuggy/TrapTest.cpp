@@ -447,7 +447,9 @@ void ATrapTest::Photograph()
 	{
 		TArray<FString> Values;
 		Pictures[Picture].ParseIntoArray(Values, TEXT(" "));
-		if (Values.Num() != 6) { Finish(false); return; }
+		// Six numbers, and after them "behind" or "above" for a picture from there. Without it the camera goes where it has the most room.
+		if (Values.Num() != 6 && Values.Num() != 7) { Finish(false); return; }
+		const FString From = Values.Num() == 7 ? Values[6] : FString();
 		const auto N = [&](int32 i) { return FCString::Atod(*Values[i]); };
 		const FVector At(N(0) * 100., -N(1) * 100., N(2) * 100.);
 		const FRotator Pose(N(3), N(4), N(5));
@@ -458,7 +460,18 @@ void ATrapTest::Photograph()
 		FVector Eye = Aim;
 		double Best = -1.;
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(TrapPhoto), true, C);
-		for (int32 i = 0; i < 12; ++i)
+		if (!From.IsEmpty())
+		{
+			const bool bAbove = From == TEXT("above");
+			const FVector Back = -FRotator(0, Pose.Yaw, 0).Vector();
+			const FVector Ray = (bAbove ? Vertical + Back * .08 : Back * .93 + Vertical * .37).GetSafeNormal();
+			const double Far = bAbove ? 1300. : 750.;
+			FHitResult Hit;
+			const double Room = GetWorld()->SweepSingleByChannel(Hit, Aim, Aim + Ray * Far, FQuat::Identity,
+				ECC_Camera, FCollisionShape::MakeSphere(24.f), Q) ? Hit.Distance : Far;
+			Eye = Aim + Ray * FMath::Max(50., Room - 30.);
+		}
+		else for (int32 i = 0; i < 12; ++i)
 		{
 			const FVector Ray = FRotator(i < 8 ? 36. : 68., Pose.Yaw + 135. + i * 45., 0).Vector();
 			FHitResult Hit;
