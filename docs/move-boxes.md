@@ -52,6 +52,29 @@ Measured on 26 December with the content of 24 December. For pictures: put a hil
 
 The other bosses mostly stay near their box while they walk and attack. In their `Wipeout`, single parts fly up to 61 m (Lord Thermidor), 38 m (Captain) and 23 m (Planet Gouda). Of the merged towers, the Frankenfridge goes furthest: 27 m in its attack, but only with a small part of it.
 
+## Does anything still vanish?
+
+One command takes every pair of pictures, without placing a camera. On a computer with a graphics card, from the folder with `Game`:
+
+`UnrealEditor-Cmd.exe Game/WipeoutBuggy.uproject /Game/Maps/Redwater -game -unattended -nosplash -nosound -RenderOffscreen -windowed -ResX=1280 -ResY=720 -benchmark -UseFixedTimeStep -FPS=30 -HiddenTest`
+
+It puts the first six rows of the table above behind a wall that covers the whole box at rest, two of each, and the two bosses alone too. `Saved/HiddenTest` then has one picture for each row and `result.txt`. From left to right:
+
+1. Unreal asks the card, as without "Card alone".
+2. The card alone, with the boxes of today. **This one has to look like the first.**
+3. The card alone, with the box at rest.
+
+| In `result.txt` | |
+|---|---|
+| `ok` | The model is gone in the third picture, so the card did hide its old box, and it's there in the second |
+| `not hidden` | It's there in all three. Nothing vanishes, but the row doesn't prove the new box, because the card didn't hide the old one either |
+| `VANISHES` | It's missing in the second picture. "Card alone" has to stay off |
+| `NOT SEEN` | It isn't in the first picture either, so the row says nothing |
+
+Exit code 0: nothing vanished and at least one row is `ok`. 1: something vanished. 2: no answer, because the card never hid anything, or a model is missing.
+
+On the cloud's software card, at 480 x 270 in Redwater, both whales are `ok` and the other seven rows are `not hidden`. Why the card spares those isn't clear: their boxes, their places and the depth picture it compares with were all read out and are right. A real card may hide them.
+
 ## Lighter versions stay where they were
 
 The card also decides by this box from which distance it draws a lighter version of a model: the longer the box, the later. With a box twice as long, a weapon, boss or merged tower would only get lighter at twice the distance. So `PooledMeshProxy.cpp` raises the sizes at which the card changes versions by the same factor. Unreal's own choice, of which versions a pool needs at all, still uses the box at rest.
@@ -61,13 +84,19 @@ Pictures from the cloud with 12 whales, 12 motherships and 12 Shark Riders, from
 Two things stay as they are:
 
 - **Models without a measured box** are 2 km long for the card, and Unreal only stores these sizes up to 8. Up close the card draws the heaviest version that the pool needs, far away the lightest. Measuring them solves it.
-- **Shadows** on High and above use the box to find out which parts of the shadow map a model touches. A bigger box can touch more of them. That isn't measured.
+- **Shadows** on High and above use the box to find out which parts of the shadow map a model touches. A bigger box can touch more of them, see below.
 
 ## What it costs
 
-Bigger boxes hide less. The median model's box is about twice as long as before, a surfer's went from 2 m to 8 m because his falls count too. In frames per second that isn't measured yet, because the cloud has no graphics card. On the PC:
+Bigger boxes hide less. The median model's box is about twice as long as before, a surfer's went from 2 m to 8 m because his falls count too. Measured on the owner's PC on 26 December with "Card alone" off, it costs nothing that shows. The time of the graphics card, with the new boxes against the old ones:
 
-`-SpeedTest=towers_35+merged_crowd+crowd_700 -SpeedOn=OccNoneSync=1 -SpeedCompare=MoveBoxes`
+| 35 towers | Six merged weapons | 700 surfers | Dam, full wave |
+|---|---|---|---|
+| -0.03 ms | +0.08 ms | -0.04 ms | +0.03 ms |
+
+The average frame rate moved by 1.3 at most. Shadows cost 0.01 to 0.04 ms on High and nothing on Ultra. So the boxes stay on, whatever "Card alone" says.
+
+With "Card alone" on it isn't measured yet: `-SpeedTest=towers_35+merged_crowd+crowd_700 -SpeedOn=OccNoneSync=1 -SpeedCompare=MoveBoxes`. Before pull request 589 such a comparison also reset what `-SpeedOn` had switched on, so older numbers from that line are wrong.
 
 ## Not covered
 
