@@ -26,7 +26,10 @@ namespace
 {
 	constexpr int32 Angles = 3;
 	constexpr int32 Fleet = 24;
-	constexpr float TrySeconds = 4.2f;
+	// How long a car may try before it counts as stuck, and whether it only holds the gas. -TrapSeconds=8 -TrapGasOnly is the comparison for a map where
+	// the usual back and forth is too short, such as the Moon with its long time in the air: what stays stuck then is stuck for a player too.
+	float TrapTrySeconds = 4.2f;
+	bool bTrapGasOnly = false;
 	const FVector Vertical(0, 0, 1);
 }
 
@@ -48,6 +51,9 @@ bool ATrapTest::Prepare()
 	if (!FParse::Value(FCommandLine::Get(), TEXT("TrapTest="), Tag) || Tag.IsEmpty() || !Tag.IsNumeric()) return false;
 	Folder = FPaths::ProjectSavedDir() / TEXT("TrapTests") / Tag / Level;
 	bPhotos = FParse::Param(FCommandLine::Get(), TEXT("TrapPhotos"));
+	FParse::Value(FCommandLine::Get(), TEXT("TrapSeconds="), TrapTrySeconds);
+	TrapTrySeconds = FMath::Clamp(TrapTrySeconds, 1.f, 30.f);
+	bTrapGasOnly = FParse::Param(FCommandLine::Get(), TEXT("TrapGasOnly"));
 	if (bPhotos)
 	{
 		Cars.Add(Player);
@@ -371,7 +377,7 @@ void ATrapTest::Drive(FAttempt& Trial, float Dt)
 		return;
 	}
 	const float T = Trial.Time;
-	if (T >= TrySeconds)
+	if (T >= TrapTrySeconds)
 	{
 		if (Trial.Resets < 2) ResetCar(Trial);
 		else Record(Trial, TEXT("failed"));
@@ -382,7 +388,8 @@ void ATrapTest::Drive(FAttempt& Trial, float Dt)
 	In.Throttle = T < .75f || (T >= 1.65f && T < 2.55f) || T >= 3.35f ? 1.f : -1.f;
 	In.Steer = T < 1.15f ? 0.f : T < 2.55f ? Side : -Side;
 	In.bBoost = T >= 1.65f && In.Throttle > 0.f;
-	if (T >= 3.35f && T - Dt < 3.35f && C.TotalHops == 0) C.Hop(520.f);
+	if (bTrapGasOnly) { In.Throttle = 1.f; In.Steer = 0.f; In.bBoost = false; }
+	else if (T >= 3.35f && T - Dt < 3.35f && C.TotalHops == 0) C.Hop(520.f);
 	C.AutoInput = In;
 	C.LatchAutoInput();
 }
