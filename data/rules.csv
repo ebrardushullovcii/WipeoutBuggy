@@ -145,8 +145,15 @@ SurfWarning,2.5,s,Show the incoming rider count for this long
 SurfWake,0.5,x,Size of the crest under each rider
 SurfSpeed,9,m/s,Top speed on the way in
 SurfPace,0.75,x,At most this share of the current car top speed
-SurfLead,0.7,s,How far ahead of the car to aim
-SurfBrake,9,m,Where the board starts easing into the run
+SurfEarliest,4.5,s,Minimum lead time before crossing the car path
+SurfLatest,8,s,Maximum lead time before crossing the car path
+SurfSpacing,1.1,m,Space between boards across the car path
+SurfSlowest,0.65,x,Slowest share of full board speed for a coordinated arrival
+SurfSteer,9,degrees,Wait for a moving car to straighten out before predicting its path
+SurfAngle,65,degrees,Widest angle either side of head-on at the predicted crossing
+SurfSwings,2,attacks,Attempts at the car per rider before returning to the tank
+SurfLead,0.7,s,Time allowed for a small correction near the crossing
+SurfBrake,9,m,Maximum distance to give chase after crossing
 SurfLand,5,m,Where riders get off and give chase on foot
 SurfSeconds,40,s,Longest ride before giving chase on foot
 SurfGuard,0,damage,Minimum effective health on the board. Zero uses ordinary health
