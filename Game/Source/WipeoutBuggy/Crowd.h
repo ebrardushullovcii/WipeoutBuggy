@@ -244,6 +244,9 @@ struct FSurfer
 	bool bSwingAtCar = false;
 	bool bRodeToCar = false, bSurfsToCar = false; // own board, as opposed to being swept away by a weapon
 	float RideSide = 0.f;
+	/** Own-board attacks commit to one crossing. A dodge can take the car out of reach. */
+	float RideCrossing = 0.f;
+	uint8 RiderSwings = 0;
 
 	ESurferClip Clip = ESurferClip::Run, LastClip = ESurferClip::Run;
 	/** Bosses shrug off short stops: whatever they are doing pauses for a blink, and goes on. */

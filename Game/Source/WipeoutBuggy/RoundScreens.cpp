@@ -587,7 +587,7 @@ void SRoundScreens::Drive(FPainter& P)
 			Edges(P);
 			if (const int32 Group = Round->Nonstop.Warning(Round->Crowd()->Clock()); Group && FNonstop::Num("SurfOn") > 0.f)
 			{
-				const FString Call = FString::Printf(TEXT("%d %s coming for you!"), Group, Group == 1 ? TEXT("rider") : TEXT("riders"));
+				const FString Call = FString::Printf(TEXT("%d %s %s!"), Group, Group == 1 ? TEXT("rider") : TEXT("riders"), Round->Car()->GetState().Velocity.Size2D() >= 100. ? TEXT("ahead") : TEXT("incoming"));
 				P.Text(Call, { W * .5f, H - 188.f }, EFont::Black, 36, Mustard, EAlign::Center, 6);
 			}
 		}
