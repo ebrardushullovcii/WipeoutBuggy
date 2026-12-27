@@ -77,7 +77,7 @@ void SRoundScreens::Watch(float Pace)
 		const ASurprises* Guests = ASurprises::Of(Round);
 		Signs.Watch(ESign::Map, Round->RoadsOpen() * 2 + (Guests && Guests->Dustin.IsWaiting()));
 	}
-	if (FCalmScreen::IsOn()) ToCrowd.Step(*Round->Crowd(), Round->Car()->GetActorLocation(), Dt);
+	ToCrowd.Step(*Round, Round->Car()->GetActorLocation(), Dt);
 	Signs.Step(Owner.Get(), Dt, !IsModal() && !(Owner->Menu() && Owner->Menu()->IsOpen()));
 }
 
