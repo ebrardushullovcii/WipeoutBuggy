@@ -69,6 +69,9 @@ namespace SoundFile
 		const int32 Channels = FMath::Max(FMath::RoundToInt(Wide), 1), Hz = FMath::RoundToInt(Rate);
 		const int32 Frames = FMath::Min(Mix.Num() / Channels, FMath::RoundToInt(Seconds * Rate));
 		if (Frames <= 0 || Hz <= 0) { Note(TEXT("{\"error\":\"nothing was rendered\"}")); return; }
+		// Otherwise every sound in the file would sit at another time than in the list, and a busy fight would sound calm.
+		const double Heard = double(Mix.Num() / Channels) / Hz;
+		if (FMath::Abs(Heard - Taped) > FMath::Max(.25, Taped * .05)) { Note(FString::Printf(TEXT("{\"error\":\"%.2f seconds of sound for %.2f seconds of play\"}"), Heard, Taped)); return; }
 		TArray<int16> Out;
 		Out.SetNumUninitialized(Frames * Channels);
 		double Sum = 0.;
@@ -162,7 +165,10 @@ void FSoundFile::Begin()
 		return;
 	}
 	AskForSound();
-	FApp::SetFixedDeltaTime(1. / FMath::Clamp(Fps, 10.f, 240.f));
+	const double Frame = 1. / FMath::Clamp(Fps, 10.f, 240.f);
+	FApp::SetFixedDeltaTime(Frame);
+	// Unreal looks at this once, when it opens the sound, and then renders that much with every frame. It would still say 1/30 there, which at 60 frames gave two seconds of sound for one of play.
+	FApp::SetDeltaTime(Frame);
 	FApp::SetUseFixedTimeStep(true);
 	FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateStatic(&Tick));
 	FCoreDelegates::OnEnginePreExit.AddStatic(&End);

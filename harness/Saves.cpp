@@ -965,6 +965,45 @@ namespace
 		Expect(S.KeyOf(EAct::Camera, false) != EKeys::C && S.KeyOf(EAct::Camera, false).IsValid(), "newer action got non-colliding spare key");
 	}
 
+	static void TestSettingsVolumesCarryOver(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("gs_volumes");
+		// From before the engine had its own slider: "sfx" also turned down the engine and the driver's voice.
+		WriteRaw(Dir + "/Settings.json", "{\"version\": 1, \"values\": {\"all\": 80, \"music\": 60, \"sfx\": 40, \"voice\": 50}}");
+		SetCmd(Repo, Dir);
+		FGameSettings& S = FGameSettings::Get();
+		Expect(S.Num("all") == 80 && S.Num("music") == 60 && S.Num("sfx") == 40, "older volumes stay as they were");
+		Expect(S.Num("motorvol") == 40, "the engine starts with the old effects volume");
+		Expect(S.Num("voice") == 20, "the driver is as loud as before: 50% of 40%");
+		S.Set("motorvol", 10, nullptr);
+		S.Apply(nullptr);
+		Expect(FMath::IsNearlyEqual(FGameSettings::Live.Engine, .1f) && FMath::IsNearlyEqual(FGameSettings::Live.Effects, .4f), "the engine's slider leaves the fights alone");
+		// The next start reads what this one saved. The carrying over must not happen again, or the driver would get quieter every time.
+		FSaveWriter::Get().Wait();
+		const FGameSettings Next;
+		Expect(Next.Num("motorvol") == 10 && Next.Num("sfx") == 40 && Next.Num("voice") == 20, "the second start changes nothing");
+	}
+
+	static void TestSettingsVolumesMissing(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("gs_volumes_missing");
+		// Even older: the driver had no slider yet, which was the same as 100.
+		WriteRaw(Dir + "/Settings.json", "{\"version\": 1, \"values\": {\"all\": 30, \"music\": 40, \"sfx\": 20}}");
+		SetCmd(Repo, Dir);
+		FGameSettings& S = FGameSettings::Get();
+		Expect(S.Num("all") == 30 && S.Num("music") == 40 && S.Num("sfx") == 20, "the volumes it has stay");
+		Expect(S.Num("motorvol") == 20 && S.Num("voice") == 20, "engine and driver are as loud as before");
+	}
+
+	static void TestSettingsVolumesNone(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("gs_volumes_none");
+		WriteRaw(Dir + "/Settings.json", "{\"version\": 1, \"values\": {\"shake\": 60}}");
+		SetCmd(Repo, Dir);
+		FGameSettings& S = FGameSettings::Get();
+		for (const FName Key : { FName("all"), FName("music"), FName("sfx"), FName("motorvol"), FName("voice") }) Expect(S.Num(Key) == 100, "an old file without volumes keeps the old ones");
+	}
+
 	static void TestSettingsInterruptedRecovery(const std::string& Repo)
 	{
 		const std::string Dir = TempDir("gs_int");
@@ -3840,6 +3879,9 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "settings_corrupt_and_huge", false, TestSettingsCorruptAndHuge },
 		{ "settings_older_version_and_conflict", false, TestSettingsOlderVersionAndConflict },
 		{ "settings_interrupted_recovery", false, TestSettingsInterruptedRecovery },
+		{ "settings_volumes_carry_over", false, TestSettingsVolumesCarryOver },
+		{ "settings_volumes_missing", false, TestSettingsVolumesMissing },
+		{ "settings_volumes_none", false, TestSettingsVolumesNone },
 		{ "settings_oversized_keybind_no_collision", false, TestSettingsOversizedKeybindNoCollision },
 		{ "tunepanel_legacy_and_roundtrip", false, TestTunePanelLegacyAndRoundtrip },
 		{ "tunepanel_interrupted_recovery", false, TestTunePanelInterruptedRecovery },

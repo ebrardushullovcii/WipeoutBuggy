@@ -71,12 +71,14 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 			{ "bright", TEXT("Brightness"), TEXT("You should just see the rocks in the dark corners."), 50, 150, 5, 100, TEXT("%") },
 			{ "view", TEXT("Field of view"), TEXT("Higher shows more road at the sides and feels faster."), 70, 110, 2, 90, TEXT("°") },
 			{ "ctr", TEXT("Show frames per second"), TEXT("A small number in the bottom middle."), 0, 1, 1, 0, TEXT(""), OnOff } } },
+		// How a new game starts: about 8 dB below full, so nobody has to turn it down first, with room to go up. The music is just under the fights and the engine a little lower.
 		{ TEXT("Sound"), {
-			{ "all", TEXT("Everything"), TEXT("All sound in the game."), 0, 100, 10, 100, TEXT("%") },
-			{ "music", TEXT("Music"), TEXT("The tunes, in the menus and in battle."), 0, 100, 10, 100, TEXT("%") },
-			{ "sfx", TEXT("Effects"), TEXT("Splashes, engines, quacks and wipeouts."), 0, 100, 10, 100, TEXT("%") },
+			{ "all", TEXT("Everything"), TEXT("All sound in the game."), 0, 100, 10, 50, TEXT("%") },
+			{ "music", TEXT("Music"), TEXT("The tunes, in the menus and in battle."), 0, 100, 10, 70, TEXT("%") },
+			{ "motorvol", TEXT("Engine"), TEXT("Your own car: engine, tires, boost and wind."), 0, 100, 10, 60, TEXT("%") },
+			{ "sfx", TEXT("Weapons and fights"), TEXT("Splashes, towers, surfers, rivals, quacks and buttons."), 0, 100, 10, 80, TEXT("%") },
 			{ "talk", TEXT("Your driver talks"), TEXT("A short shout at a boost, a big jump, a hard hit and the end. No words, but everybody has their own voice."), 0, 1, 1, 1, TEXT(""), OnOff },
-			{ "voice", TEXT("Your driver's voice"), TEXT("How loud your driver is. Effects turns it down as well."), 0, 100, 10, 100, TEXT("%") },
+			{ "voice", TEXT("Your driver's voice"), TEXT("How loud your driver is."), 0, 100, 10, 80, TEXT("%") },
 			{ "bgs", TEXT("Sound in the background"), TEXT("Keep playing sound when you switch to another program."), 0, 1, 1, 0, TEXT(""), OnOff } } } };
 
 	for (const FSettingPage& P : All) for (const FSettingRow& R : P.Rows) Values.Add(R.Key, R.Default);
@@ -109,7 +111,11 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 			for (const FName Key : { FName("qual"), FName("rend") }) if ((*First)->TryGetNumberField(Key.ToString(), V) && FMath::IsFinite(V)) { ComesWith(Key, FMath::RoundToInt32(FMath::Clamp(V, 0., 100.))); Values[Key] = Row(Key)->Default; }
 	}
 	const TSharedPtr<FJsonObject>* Is = nullptr;
-	if (Raw->TryGetObjectField(TEXT("values"), Is))
+	const bool bHasValues = Raw->TryGetObjectField(TEXT("values"), Is);
+	// A file from before the engine had its own slider. A volume it doesn't have was at 100 then, and not at what a new game starts with today.
+	const bool bOldVolumes = bHasValues && !(*Is)->HasField(FName("motorvol").ToString()); // not "engine": Unreal has that name with a capital E, and would write it that way
+	if (bOldVolumes) for (const FName Key : { FName("all"), FName("music"), FName("sfx"), FName("voice") }) Values[Key] = 100;
+	if (bHasValues)
 		for (const FSettingPage& P : All) for (const FSettingRow& R : P.Rows)
 		{
 			double V;
@@ -118,6 +124,12 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 			// A resolution this screen doesn't have, or a choice from another version, falls back to the default.
 			if (R.IsSlider() ? N >= R.Least && N <= R.Most : R.Options.ContainsByPredicate([N](const auto& O) { return O.Key == N; })) Values[R.Key] = N;
 		}
+	if (bOldVolumes)
+	{
+		// Back then the effects' slider turned down the engine and the driver too. Both start where they were, so nothing gets louder for anybody.
+		Values["motorvol"] = Values["sfx"];
+		Values["voice"] = FMath::RoundToInt32(Values["sfx"] * Values["voice"] / 100.f);
+	}
 	TArray<TPair<int32, int32>> Unknown;
 	if (Raw->TryGetObjectField(TEXT("buttons"), Is))
 		for (int32 a = 0; a < (int32)EAct::Count; ++a) for (int32 p = 0; p < 2; ++p)
@@ -308,6 +320,7 @@ void FGameSettings::Apply(UWorld* World)
 	Live.bLookFlipped = Num("camflip") != 0;
 	Live.Music = Num("music") / 100.f;
 	Live.Effects = Num("sfx") / 100.f;
+	Live.Engine = Num("motorvol") / 100.f;
 	Live.bTalk = Num("talk") != 0;
 	Live.Voice = Num("voice") / 100.f;
 	if (FSafeFile::IsTest()) return;

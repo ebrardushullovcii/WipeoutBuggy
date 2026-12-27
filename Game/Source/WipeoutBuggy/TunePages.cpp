@@ -231,6 +231,7 @@ namespace TunePages
 		UTunePanel* Me = &Panel;
 		static double Engine = 100;
 		P.Number(TEXT("Engine and tires"), TEXT("%"), "EngineVolume", 10, 0, 200, 0, [] { return Engine; }, [](double V) { Engine = V; }).Starts(100);
-		Panel.EveryFrame([Me](float) { if (const ABuggyPawn* B = Me->Buggy()) if (UEngineSound* S = B->GetSound()) { const ARoundController* C = Cast<ARoundController>(B->GetController()); S->Volume = C && C->Menu() && C->Menu()->CoversWorld() ? 0.f : Engine / 100.0 * B->SoundScale * FGameSettings::Live.Effects; } });
+		P.Number(TEXT("Engine at steady speed steps back by"), TEXT("dB"), "EngineCruise", .5, 0, 12, 1, [] { return UEngineSound::CruiseDown.load(); }, [](double V) { UEngineSound::CruiseDown = float(V); }).Starts(4);
+		Panel.EveryFrame([Me](float) { if (const ABuggyPawn* B = Me->Buggy()) if (UEngineSound* S = B->GetSound()) { const ARoundController* C = Cast<ARoundController>(B->GetController()); S->Volume = C && C->Menu() && C->Menu()->CoversWorld() ? 0.f : Engine / 100.0 * B->SoundScale * FGameSettings::Live.Engine; } });
 	});
 }

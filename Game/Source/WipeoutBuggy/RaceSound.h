@@ -21,6 +21,8 @@ public:
 	void Hold(bool bOn);
 	/** Lights, music, motors, whoever rushes past, and the crowds at both ends. */
 	void FollowRace(float Dt);
+	/** Seconds between two calls about a place won or lost. */
+	static inline float PlacePause = 1.5f;
 	/** Back to silence for the next start. */
 	void Rewind();
 	void Finish(bool bWon);
@@ -43,5 +45,6 @@ private:
 	TMap<FName, float> LoopPitch;
 	float Final = -1.f, FinalPitch = 1.f, DoneFor = -1.f;
 	int32 LastPlace = 8;
+	float PlaceAt = -10.f;
 	bool bCounted = false, bMusic = false;
 };
