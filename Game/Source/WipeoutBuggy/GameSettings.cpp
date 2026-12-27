@@ -75,7 +75,7 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 		{ TEXT("Sound"), {
 			{ "all", TEXT("Everything"), TEXT("All sound in the game."), 0, 100, 10, 50, TEXT("%") },
 			{ "music", TEXT("Music"), TEXT("The tunes, in the menus and in battle."), 0, 100, 10, 70, TEXT("%") },
-			{ "engine", TEXT("Engine"), TEXT("Your own car: engine, tires, boost and wind."), 0, 100, 10, 60, TEXT("%") },
+			{ "motorvol", TEXT("Engine"), TEXT("Your own car: engine, tires, boost and wind."), 0, 100, 10, 60, TEXT("%") },
 			{ "sfx", TEXT("Weapons and fights"), TEXT("Splashes, towers, surfers, rivals, quacks and buttons."), 0, 100, 10, 80, TEXT("%") },
 			{ "talk", TEXT("Your driver talks"), TEXT("A short shout at a boost, a big jump, a hard hit and the end. No words, but everybody has their own voice."), 0, 1, 1, 1, TEXT(""), OnOff },
 			{ "voice", TEXT("Your driver's voice"), TEXT("How loud your driver is."), 0, 100, 10, 80, TEXT("%") },
@@ -113,7 +113,7 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 	const TSharedPtr<FJsonObject>* Is = nullptr;
 	const bool bHasValues = Raw->TryGetObjectField(TEXT("values"), Is);
 	// A file from before the engine had its own slider. A volume it doesn't have was at 100 then, and not at what a new game starts with today.
-	const bool bOldVolumes = bHasValues && !(*Is)->HasField(TEXT("engine"));
+	const bool bOldVolumes = bHasValues && !(*Is)->HasField(FName("motorvol").ToString()); // not "engine": Unreal has that name with a capital E, and would write it that way
 	if (bOldVolumes) for (const FName Key : { FName("all"), FName("music"), FName("sfx"), FName("voice") }) Values[Key] = 100;
 	if (bHasValues)
 		for (const FSettingPage& P : All) for (const FSettingRow& R : P.Rows)
@@ -127,7 +127,7 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 	if (bOldVolumes)
 	{
 		// Back then the effects' slider turned down the engine and the driver too. Both start where they were, so nothing gets louder for anybody.
-		Values["engine"] = Values["sfx"];
+		Values["motorvol"] = Values["sfx"];
 		Values["voice"] = FMath::RoundToInt32(Values["sfx"] * Values["voice"] / 100.f);
 	}
 	TArray<TPair<int32, int32>> Unknown;
@@ -320,7 +320,7 @@ void FGameSettings::Apply(UWorld* World)
 	Live.bLookFlipped = Num("camflip") != 0;
 	Live.Music = Num("music") / 100.f;
 	Live.Effects = Num("sfx") / 100.f;
-	Live.Engine = Num("engine") / 100.f;
+	Live.Engine = Num("motorvol") / 100.f;
 	Live.bTalk = Num("talk") != 0;
 	Live.Voice = Num("voice") / 100.f;
 	if (FSafeFile::IsTest()) return;

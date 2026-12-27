@@ -973,14 +973,15 @@ namespace
 		SetCmd(Repo, Dir);
 		FGameSettings& S = FGameSettings::Get();
 		Expect(S.Num("all") == 80 && S.Num("music") == 60 && S.Num("sfx") == 40, "older volumes stay as they were");
-		Expect(S.Num("engine") == 40, "the engine starts with the old effects volume");
+		Expect(S.Num("motorvol") == 40, "the engine starts with the old effects volume");
 		Expect(S.Num("voice") == 20, "the driver is as loud as before: 50% of 40%");
-		S.Set("engine", 10, nullptr);
+		S.Set("motorvol", 10, nullptr);
 		S.Apply(nullptr);
 		Expect(FMath::IsNearlyEqual(FGameSettings::Live.Engine, .1f) && FMath::IsNearlyEqual(FGameSettings::Live.Effects, .4f), "the engine's slider leaves the fights alone");
-		std::ifstream In(Dir + "/Settings.json");
-		const std::string Text((std::istreambuf_iterator<char>(In)), std::istreambuf_iterator<char>());
-		Expect(Text.find("\"engine\"") != std::string::npos, "the new slider is saved, so this happens only once");
+		// The next start reads what this one saved. The carrying over must not happen again, or the driver would get quieter every time.
+		FSaveWriter::Get().Wait();
+		const FGameSettings Next;
+		Expect(Next.Num("motorvol") == 10 && Next.Num("sfx") == 40 && Next.Num("voice") == 20, "the second start changes nothing");
 	}
 
 	static void TestSettingsVolumesMissing(const std::string& Repo)
@@ -991,7 +992,7 @@ namespace
 		SetCmd(Repo, Dir);
 		FGameSettings& S = FGameSettings::Get();
 		Expect(S.Num("all") == 30 && S.Num("music") == 40 && S.Num("sfx") == 20, "the volumes it has stay");
-		Expect(S.Num("engine") == 20 && S.Num("voice") == 20, "engine and driver are as loud as before");
+		Expect(S.Num("motorvol") == 20 && S.Num("voice") == 20, "engine and driver are as loud as before");
 	}
 
 	static void TestSettingsVolumesNone(const std::string& Repo)
@@ -1000,7 +1001,7 @@ namespace
 		WriteRaw(Dir + "/Settings.json", "{\"version\": 1, \"values\": {\"shake\": 60}}");
 		SetCmd(Repo, Dir);
 		FGameSettings& S = FGameSettings::Get();
-		for (const FName Key : { FName("all"), FName("music"), FName("sfx"), FName("engine"), FName("voice") }) Expect(S.Num(Key) == 100, "an old file without volumes keeps the old ones");
+		for (const FName Key : { FName("all"), FName("music"), FName("sfx"), FName("motorvol"), FName("voice") }) Expect(S.Num(Key) == 100, "an old file without volumes keeps the old ones");
 	}
 
 	static void TestSettingsInterruptedRecovery(const std::string& Repo)
