@@ -8,6 +8,19 @@
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "Crowd.h"
+#include "TuneMenu.h"
+
+namespace
+{
+	// The Moon's four landings stand 14 to 18 m up. Using the low outer plain
+	// projects the north edge down across the start of Forehead Road.
+	float MoonHazeHeight = 15.f;
+	FTunePageMaker MoonEdge(TEXT("Build view"), 42, [](FTunePage& P, UTunePanel&)
+	{
+		P.Number(TEXT("Height of the haze around Moon Beach"), TEXT("m"), "MoonBuildHaze", 1, -8, 30, 0,
+			[] { return MoonHazeHeight; }, [](double V) { MoonHazeHeight = V; }).Starts(15);
+	});
+}
 
 void SRoundScreens::BuildSky(bool bOpen)
 {
@@ -49,7 +62,7 @@ void SRoundScreens::MapEdge(const Sign::FPainter& P) const
 	// feathers into the map, the outside replaces the stretched horizon scenery.
 	const FVector2f Half(Grid.Width() * Grid.CellSize() * .5f, Grid.Height() * Grid.CellSize() * .5f);
 	const FVector2f Centre(Grid.OriginX() + Half.X, -Grid.OriginY() - Half.Y);
-	const float Height = Map == "Dam" ? 2000.f : Map == "Ski" ? 3000.f : Map == "Moon" ? -800.f : 800.f;
+	const float Height = Map == "Dam" ? 2000.f : Map == "Ski" ? 3000.f : Map == "Moon" ? MoonHazeHeight * 100.f : 800.f;
 	FVector2f Middle;
 	if (!Project(FVector(Centre.X, Centre.Y, Height), Middle)) return;
 	const FLinearColor Light = Sign::Hex(Map == "Dam" ? 0x8AC3C4 : Map == "Ski" ? 0xD8EFF8 : Map == "Moon" ? 0x696897 :
