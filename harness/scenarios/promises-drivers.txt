@@ -304,9 +304,9 @@ weapon: PopcornCannon 1
 place: -115 -30 0
 enemies: 20 SurferNoodles near -115 -30 health 500
 wave 6: 1 SurferNoodles on road 2 from 25 over 1
-in wave 6 after 1: f1 Flying Saucer / Its trick: now, on any car
-in wave 6 after 6: f1 Flying Saucer / Its trick: now, on any car
-in wave 6 after 12: f1 Flying Saucer / Its trick: now, on any car
+in wave 6 after 1: f1 Flying saucer / Its trick: now, on any car
+in wave 6 after 6: f1 Flying saucer / Its trick: now, on any car
+in wave 6 after 12: f1 Flying saucer / Its trick: now, on any car
 
 [AuntieGravity_On]
 car: FlyingSaucer
@@ -316,6 +316,6 @@ weapon: PopcornCannon 1
 place: -115 -30 0
 enemies: 20 SurferNoodles near -115 -30 health 500
 wave 6: 1 SurferNoodles on road 2 from 25 over 1
-in wave 6 after 1: f1 Flying Saucer / Its trick: now, on any car
-in wave 6 after 6: f1 Flying Saucer / Its trick: now, on any car
-in wave 6 after 12: f1 Flying Saucer / Its trick: now, on any car
+in wave 6 after 1: f1 Flying saucer / Its trick: now, on any car
+in wave 6 after 6: f1 Flying saucer / Its trick: now, on any car
+in wave 6 after 12: f1 Flying saucer / Its trick: now, on any car

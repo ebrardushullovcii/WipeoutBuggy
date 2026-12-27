@@ -27,6 +27,7 @@
 #include "Misc/PackageName.h"
 #include "Misc/ScopeExit.h"
 #include "ShoreKit.h"
+#include "SignRoom.h"
 #include "ClamAct.h"
 #include "FrameCost.h"
 #include "MapTrick.h"
@@ -359,12 +360,15 @@ void SRoundScreens::Drive(FPainter& P)
 	if (!Round->IsOver() && AItemThrower::bInGame && !FSpeedLab::bHideHudItems) ItemAim(P);
 	const bool bFew = FCalmScreen::IsOn();
 	SignsWere = SignsNow; SignsNow = FVector2f(0.f, 0.f);
+	LearnedWide = 0.f; ChestTagBoxes.Reset();
 	if (bFew) DriveCalm(P);
 	else
 	{
 		if (!FSpeedLab::bHideHudWave) WaveSign(P);
-		if (!FSpeedLab::bHideHudTank) TankBar(P);
 		if (!FSpeedLab::bHideHudBoss) BossBar(P);
+		const bool bDrops = Round->GetPhase() == ERoundPhase::Fighting; // the wave's sign comes down behind the tank's bar, so that one can always be read
+		if (bDrops && !FSpeedLab::bHideHudChests) Banner(P);
+		if (!FSpeedLab::bHideHudTank) TankBar(P);
 		if (!FSpeedLab::bHideHudMinimap) Minimap(P);
 		if (Round->IsEndless() && !FSpeedLab::bHideHudEndless) { Record(P); ToGo(P); }
 		if (!FSpeedLab::bHideHudChests) Story(P);
@@ -387,7 +391,7 @@ void SRoundScreens::Drive(FPainter& P)
 	// Above the build hint: which towers reach the flyers that come next, when none of the player's does. See FlyerFacts.h. Also on the calm screen, which is how the game comes.
 	if (!Round->IsOver()) FFlyerFacts::PaintTip(P, *Round, FVector2f(26, H - 26 - 208 - 22 - 78 - 12), Now);
 	if (bFew) return;
-	if (!FSpeedLab::bHideHudChests) Banner(P);
+	if (!FSpeedLab::bHideHudChests && Round->GetPhase() != ERoundPhase::Fighting) Banner(P);
 	if (!FSpeedLab::bHideHudChests && Round->GetPhase() == ERoundPhase::Fighting) NewEnemy(P, Round->Crowd()->Boss() ? 290.f : 186.f);
 	if (bHelp && !FSpeedLab::bHideHudChests) Help(P.Faded(FMath::Clamp(HelpFade * 4.f, 0.f, 1.f)));
 }
@@ -442,7 +446,7 @@ void SRoundScreens::WaveSign(const FPainter& P) const
 	P.Fill(At + FVector2f(172, 10), { 246, 114 }, Navy, 9);
 	P.Image(TEXT("enemy-surfer"), At + FVector2f(182, 14), { 78, 78 });
 	if (bReady && !bCounts) P.Text(Round->Wave() ? TEXT("CLEAR!") : TEXT("READY?"), At + FVector2f(264, 34), EFont::Sign, 32);
-	else { P.Text(Number(Left), At + FVector2f(266, 10), EFont::Black, 58); P.Text(bCounts ? TEXT("SECONDS") : TEXT("LEFT"), At + FVector2f(266, 66), EFont::ExtraBold, 24); }
+	else { P.Text(Number(Left), At + FVector2f(266, 10), EFont::Black, 58); P.Text(bCounts ? Left == 1 ? TEXT("SECOND") : TEXT("SECONDS") : TEXT("LEFT"), At + FVector2f(266, 66), EFont::ExtraBold, 24); }
 	P.Bar(At + FVector2f(184, 101), { 220, 12 }, bCounts ? Round->Nonstop.Share() : bReady ? 0.f : (float)Left / FMath::Max(Round->SurfersInWave(), 1), Mustard);
 }
 
@@ -754,7 +758,7 @@ void SRoundScreens::TrickCall(const FPainter& P) const
 		float Angle; const float Sc = Slam(T / .32f, Angle);
 		// Above the signs for building and the trick, so nothing covers anything
 		const FPainter C = P.Group({ 34, H - 446 - 110 }, { 900, 110 }, Sc, Angle - 4.f, { 0, 1 }).Faded(FMath::Clamp((Stay - T) * 5.f, 0.f, 1.f));
-		C.Text(Round->News.TrickText.ToUpper() + TEXT("!"), { 0, -6 }, EFont::Sign, 68, Mustard, EAlign::Left, 7, 6);
+		C.Text(CallText(), { 0, -6 }, EFont::Sign, 68, Mustard, EAlign::Left, 7, 6);
 		if (T > .18f) C.Text(Round->News.TrickWorth, { 8, 76 }, EFont::Black, 40, Cream, EAlign::Left, 5);
 		P.Layer = C.Layer;
 	}
@@ -867,6 +871,7 @@ void SRoundScreens::Evolved(const FPainter& P) const
 	{
 		const FString Name = Trick->DisplayName + (Trick->DisplayName.EndsWith(TEXT("!")) ? TEXT("") : TEXT("!")), Whose = Info->DisplayName + TEXT(" has learned a new trick");
 		const float Wide = FMath::Max(Measure(Name, Font(EFont::Sign, 46)).X, Measure(Whose, Font(EFont::Bold, 28)).X) + 166.f;
+		LearnedWide = Wide;
 		const float Above = !Round->IsOver() && AItemThrower::bInGame && Round->Items() ? 132.f : 0.f;
 		float Angle; const float Sc = Slam(T / .32f, Angle);
 		const FPainter G = P.Group({ W - 28.f - Wide, H - 28.f - 178.f - 18.f - 126.f - Above }, { Wide, 126 }, Sc, Angle, { 1.f, 1.f }).Faded(FMath::Clamp((4.f - T) * 4.f, 0.f, 1.f));
@@ -918,12 +923,38 @@ void SRoundScreens::RaceSign(const FPainter& P) const
 	P.Layer = Q.Layer;
 }
 
+/** What is where in this picture, for everything that floats over the world. */
+SignRoom::FArrows SRoundScreens::MakeRoom() const
+{
+	SignRoom::FArrows Room;
+	Room.Wide = W; Room.High = H; Room.bFew = FCalmScreen::IsOn(); Room.Top = SignsWere;
+	// Few signs are smaller, and so is the room they need in the corners.
+	Room.K = Room.bFew ? FCalmScreen::Size : 1.f;
+	if (HasCall()) Room.Call = 34.f + FMath::Max(Measure(CallText(), Font(EFont::Sign, 68, 7)).X, Measure(Round->News.TrickWorth, Font(EFont::Black, 40, 5)).X) + 20.f;
+	Room.Learned = LearnedWide;
+	Room.bTold = HasStory(); Room.bLeaks = Round->TankLook() >= 2;
+	Room.bRecord = Round->IsEndless() && (!Room.bFew || Round->GetPhase() == ERoundPhase::Ready || Signs.IsPeeking());
+	// The sign is drawn before the arrows, so this frame's place is known. With few signs the whole sheet shrinks towards the bottom middle, and the sign with it.
+	Room.bGate = RaceSignSeen == Now && UMapGate::bArrowsMakeRoom;
+	Room.GateAt = FVector2f(W * .5f + (RaceSignAt.X - W * .5f) * Room.K, H - (H - RaceSignAt.Y) * Room.K); Room.GateSize = RaceSignSize * Room.K;
+	return Room;
+}
+
+/** The words of a call. Some bring their own exclamation mark. */
+FString SRoundScreens::CallText() const { const FString S = Round->News.TrickText.ToUpper(); return S.EndsWith(TEXT("!")) ? S : S + TEXT("!"); }
+
 void SRoundScreens::ChestTags(const FPainter& P) const
 {
 	const FVector Eye = Owner->PlayerCameraManager ? Owner->PlayerCameraManager->GetCameraLocation() : FVector::ZeroVector;
 	const FVector Look = Owner->PlayerCameraManager ? Owner->PlayerCameraManager->GetCameraRotation().Vector() : FVector::ForwardVector;
-	for (const FChest& C : Round->Loot()->Chests())
+	// The closest ones first: they keep their place, and the others make way.
+	SignRoom::FArrows Room = MakeRoom();
+	TArray<const FChest*> Order;
+	for (const FChest& Box : Round->Loot()->Chests()) Order.Add(&Box);
+	Order.StableSort([&Eye](const FChest& A, const FChest& B) { return FVector::DistSquared(A.At, Eye) < FVector::DistSquared(B.At, Eye); });
+	for (const FChest* Box : Order)
 	{
+		const FChest& C = *Box;
 		FVector2f S;
 		if (C.bLeaving || !C.bLanded || ((C.At - Eye) | Look) < 0. || !Project(C.At + FVector(0, 0, 330), S) || S.X < 90 || S.X > W - 90 || S.Y < 180 || S.Y > H - 60) continue;
 		const float Left = Round->Loot()->SecondsLeft(C), Size = FMath::Clamp(60.f * 6000.f / FMath::Max(float(FVector::Dist(C.At, Eye)), 1.f), 44.f, 74.f) * (FCalmScreen::IsOn() ? .8f : 1.f);
@@ -931,6 +962,8 @@ void SRoundScreens::ChestTags(const FPainter& P) const
 		const float Hop = bHurry ? FMath::Abs(FMath::Sin(Now * 7.0)) * 10.f : 3.f * FMath::Sin(Now * 3.0);
 		// Under the signs at the top, not on them.
 		if (FMath::Abs(S.X - W * .5f) < SignsWere.X + Size * .5f + 8.f) S.Y = FMath::Max(S.Y, SignsWere.Y + Size * .5f + 22.f);
+		const FString Says = (FNewcomers::NamesChests() ? TEXT("Chest ") : TEXT("")) + FString::Printf(TEXT("%d s"), FMath::CeilToInt(Left));
+		if (FVector2f Free; Room.Tag(S, FMath::Max(Size * .5f + 4.f, Measure(Says, Font(EFont::Black, 28)).X * .5f + 6.f), Size * .5f + 14.f, Size * .5f + 36.f, Free)) S = Free; else continue;
 		const FVector2f At(S.X, S.Y - Hop);
 		P.Circle(At, Size * .5f + 4.f, Ink); P.Circle(At, Size * .5f, C.bGold ? Mustard : Purple);
 		// The rim runs down with the time.
@@ -938,13 +971,14 @@ void SRoundScreens::ChestTags(const FPainter& P) const
 		for (int32 k = 0; k <= FMath::RoundToInt(28 * Share); ++k) { const float A = -PI * .5f + k * 2.f * PI / 28.f; Rim.Add(At + FVector2f(FMath::Cos(A), FMath::Sin(A)) * (Size * .5f + 1.f)); }
 		P.Line(Rim, Cream, 6.f);
 		P.Image(TEXT("chest"), At - FVector2f(Size, Size) * .42f, { Size * .84f, Size * .84f });
-		P.Text((FNewcomers::NamesChests() ? TEXT("Chest ") : TEXT("")) + FString::Printf(TEXT("%d s"), FMath::CeilToInt(Left)), At + FVector2f(0, Size * .5f - 2.f), EFont::Black, 28, bHurry ? Mustard : Cream, EAlign::Center, 5);
+		P.Text(Says, At + FVector2f(0, Size * .5f - 2.f), EFont::Black, 28, bHurry ? Mustard : Cream, EAlign::Center, 5);
 	}
+	ChestTagBoxes = Room.Placed;
 }
 
 void SRoundScreens::Edges(const FPainter& P) const
 {
-	struct FEdge { float Angle; const TCHAR* Piece; FString Icon; int32 Count; FString Word; int32 Rank; bool bHit; float Alpha = 1.f; };
+	struct FEdge { float Angle; const TCHAR* Piece; FString Icon; int32 Count; FString Word; int32 Rank; bool bHit; FVector2f Place; float Alpha = 1.f; };
 	TArray<FEdge> List;
 	const FVector Eye = Owner->PlayerCameraManager ? Owner->PlayerCameraManager->GetCameraLocation() : FVector::ZeroVector;
 	const float View = Owner->PlayerCameraManager ? Owner->PlayerCameraManager->GetCameraRotation().Yaw : 0.f;
@@ -955,7 +989,7 @@ void SRoundScreens::Edges(const FPainter& P) const
 		FVector2f S;
 		if (Project(To + FVector(0, 0, 150), S) && S.X > 120 && S.X < W - 120 && S.Y > 60 && S.Y < H - 60 && FVector::DotProduct((To - Eye).GetSafeNormal2D(), FRotator(0, View, 0).Vector()) > 0.f && FVector::Dist2D(To, Car) < 9000.f) return;
 		const FVector D = To - Car;
-		List.Add({ (float)FRotator::ClampAxis(FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)) - View), Piece, Icon, Count, Word, Rank, bHit });
+		List.Add({ (float)FRotator::ClampAxis(FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)) - View), Piece, Icon, Count, Word, Rank, bHit, FVector2f(float(To.X), float(To.Y)) });
 	};
 	const double Clock = Round->Crowd()->Clock();
 	if (Clock - Round->News.TankHit < 3.0)
@@ -978,7 +1012,7 @@ void SRoundScreens::Edges(const FPainter& P) const
 		if (Best && !(((Best->At - Eye) | FRotator(0, View, 0).Vector()) > 0. && Project(Best->At + FVector(0, 0, 330), S) && S.X > 90 && S.X < W - 90 && S.Y > 180 && S.Y < H - 60))
 		{
 			const FVector D = Best->At - Car;
-			List.Add({ (float)FRotator::ClampAxis(FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)) - View), TEXT("edge-loot"), TEXT("chest"), 0, (FNewcomers::NamesChests() ? TEXT("Chest ") : TEXT("")) + FString::Printf(TEXT("%d s"), FMath::CeilToInt(Round->Loot()->SecondsLeft(*Best))), ToChest, false });
+			List.Add({ (float)FRotator::ClampAxis(FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)) - View), TEXT("edge-loot"), TEXT("chest"), 0, (FNewcomers::NamesChests() ? TEXT("Chest ") : TEXT("")) + FString::Printf(TEXT("%d s"), FMath::CeilToInt(Round->Loot()->SecondsLeft(*Best))), ToChest, false, FVector2f(float(Best->At.X), float(Best->At.Y)) });
 		}
 	}
 	// The chest that runs away has no arrow, unless the F1 menu wants one.
@@ -1031,44 +1065,30 @@ void SRoundScreens::Edges(const FPainter& P) const
 	TArray<FEdge> Shown;
 	for (FEdge& E : List)
 	{
-		FEdge* Close = Shown.FindByPredicate([&](const FEdge& O) { return FMath::Abs(FMath::FindDeltaAngleDegrees(O.Angle, E.Angle)) < 20.f; });
-		if (Close) { Close->Count = FMath::Max(Close->Count, E.Count); continue; }
+		// Two that say the same become one. A number belongs to the crowd it counts and never moves to a chest or a boss: those get arrows of their own, side by side.
+		FEdge* Close = Shown.FindByPredicate([&](const FEdge& O) { return FMath::Abs(FMath::FindDeltaAngleDegrees(O.Angle, E.Angle)) < 20.f && (O.Icon == E.Icon || FVector2f::Distance(O.Place, E.Place) < 100.f); });
+		if (Close) { if (Close->Word.IsEmpty() && E.Word.IsEmpty()) Close->Count = FMath::Max(Close->Count, E.Count); continue; }
 		if (Shown.Num() < (FCalmScreen::IsOn() ? FCalmScreen::Arrows : 3)) Shown.Add(E);
 	}
-	// Few signs are smaller, and so is the room they need in the corners.
-	const float K = FCalmScreen::IsOn() ? FCalmScreen::Size : 1.f;
-	const bool bCall = HasCall(), bTold = HasStory();
-	const float Aside = FMath::Max(FCalmScreen::IsOn() ? 490.f * K : 430.f, SignsWere.X + 95.f * K);
-	// The sign is drawn before the arrows, so this frame's place is known. With few signs the whole sheet shrinks towards the bottom middle, and the sign with it.
+	SignRoom::FArrows Room = MakeRoom();
+	const float K = Room.K;
+	Room.Placed = ChestTagBoxes;
 	const bool bSign = RaceSignSeen == Now;
-	const FVector2f GateAt(W * .5f + (RaceSignAt.X - W * .5f) * K, H - (H - RaceSignAt.Y) * K), GateSize = RaceSignSize * K;
 	ArrowsDrawn = ArrowsOnSign = 0;
 	for (const FEdge& E : Shown)
 	{
-		const float A = FMath::DegreesToRadians(E.Angle), Dx = FMath::Sin(A), Dy = -FMath::Cos(A), X0 = W * .5f, Y0 = H * .5f, L = 104 * K, R = W - 104 * K, Tp = 300 * K, B = H - 104 * K;
-		float T = 1e9f;
-		if (Dx > 0) T = FMath::Min(T, (R - X0) / Dx); if (Dx < 0) T = FMath::Min(T, (L - X0) / Dx); if (Dy > 0) T = FMath::Min(T, (B - Y0) / Dy); if (Dy < 0) T = FMath::Min(T, (Tp - Y0) / Dy);
-		float X = X0 + Dx * T, Y = Y0 + Dy * T;
-		if (Y > H - 330 && FMath::Abs(X - X0) < 330) X = X0 + (X <= X0 + 1 ? -250 : 330); // clear of the car, which doesn't shrink
-		if (Y > H - 330 * K && X >= 590 * K && X < 710 * K) X = 710 * K; // clear of the boost bar
-		// Clear of the sign at the race's gate. The places beside the car lie on its ends, so the arrow waits above it.
-		const auto OnSign = [&] { return bSign && FMath::Abs(X - (GateAt.X + GateSize.X * .5f)) < GateSize.X * .5f + 64 * K && Y + 96 * K > GateAt.Y && Y - 96 * K < GateAt.Y + GateSize.Y; };
-		if (UMapGate::bArrowsMakeRoom && OnSign()) Y = GateAt.Y - 100 * K;
-		if (X < 590 * K && Y > H - 540 * K) Y = H - 540 * K; // clear of the signs for building and the trick
-		if (X > W - 600 * K && Y > H - 370 * K) Y = H - 370 * K;
-		if (Y <= Tp + 1 && FMath::Abs(X - X0) < Aside) X = X0 + (X <= X0 ? -Aside : Aside); // clear of the wave's sign
-		if (X > W - 420 * K && Y < 430 * K) Y = 430 * K;
-		if (X < 430 * K && Y < 290 * K) Y = 290 * K;
-		// Words at the left edge, like "Dustin is here!", go first. The arrow waits above or below them.
-		if (bCall && X < 940 * K && Y > H - 670 * K) Y = H - 670 * K;
-		if (bTold && X < 700 * K && Y < 440 * K) Y = 440 * K;
-		++ArrowsDrawn; ArrowsOnSign += OnSign();
+		// How far it reaches with its words. They stand above an arrow that points down, and below every other one.
+		const bool bUp = E.Angle > 120 && E.Angle < 240, bSays = !E.Word.IsEmpty();
+		const float Half = bSays ? FMath::Max(92.f, Measure(E.Word, Font(EFont::Black, 26)).X * .5f + 6.f) : 92.f;
+		FVector2f Place;
+		if (!Room.Put(E.Angle, Half * K, (bUp && bSays ? 114.f : 92.f) * K, (!bUp && bSays ? 104.f : 92.f) * K, Place)) continue;
+		const float X = Place.X, Y = Place.Y;
+		++ArrowsDrawn; ArrowsOnSign += bSign && Room.OnGate(X, Y);
 		const float Pulse = E.bHit ? 1.f + .07f * Beat(Now * 14.0) : 1.f;
 		const FPainter Q = P.Group({ X, Y }, { 0, 0 }, K).Faded(E.Alpha);
 		const FVector2f C(0, 0);
 		Q.Piece(E.Piece, C - FVector2f(89, 89) * Pulse, FVector2f(178, 178) * Pulse, FLinearColor::White, E.Angle);
 		Q.Image(E.Icon, C - FVector2f(39, 41), { 78, 78 });
-		const bool bUp = E.Angle > 120 && E.Angle < 240;
 		if (E.Count > 0)
 		{
 			const FString S = FString::FromInt(E.Count);
@@ -1166,7 +1186,7 @@ float SRoundScreens::NewEnemy(const FPainter& P, float Top) const
 	P.Plate(EPlate::Teal, At, { Wide, High });
 	P.Image(EnemyIcon(Who), At + FVector2f(20, 25), { 96, 96 });
 	const float New = P.Text(TEXT("New:"), At + FVector2f(134, 15), EFont::Sign, 30) + 12.f;
-	P.Text(Name, At + FVector2f(134 + New, 15), EFont::Sign, FMath::Min(30.f, 30.f * (Wide - 158.f - New) / FMath::Max(Measure(Name, Font(EFont::Sign, 30)).X, 1.f)), Mustard);
+	P.Text(Name, At + FVector2f(134 + New, 15), EFont::Sign, FMath::Min(30.f, 30.f * (Wide - 176.f - New) / FMath::Max(Measure(Name, Font(EFont::Sign, 30)).X, 1.f)), Mustard);
 	P.Wrapped(FNewcomers::Tip(Who), At + FVector2f(134, 58), Wide - 156, EFont::Bold, 29, Cream, 1.1f);
 	Reaches(Wide * .5f, Top + High);
 	return High;
@@ -1356,12 +1376,18 @@ void SRoundScreens::Help(const FPainter& P) const
 	// The longest key and the longest line decide how wide it gets, also with a gamepad's labels.
 	float Keys = 0, Words = 0;
 	for (const auto& R : Rows) { Keys = FMath::Max(Keys, (float)FPainter::KeyWidth(R.K, P.bPad)); Words = FMath::Max(Words, (float)Measure(R.What, Font(EFont::Bold, 27)).X); }
-	P.Plate(EPlate::Navy, At, { 26 + Keys + 22 + Words + 30, 36.f + Rows.Num() * 54.f });
+	const FVector2f Size(26 + Keys + 22 + Words + 30, 36.f + Rows.Num() * 54.f);
+	// With all signs it ends above the ones for the trick and for building, and beside the waiting wave. Few signs leave room enough.
+	const float Down = H - 26 - 208 - 22 - 78 - (Round->Trick.Exists() ? 86.f : 0.f) - 14.f - At.Y, Along = W * .5f - 280.f - 14.f - At.X;
+	const float Sc = FCalmScreen::IsOn() ? 1.f : FMath::Clamp(FMath::Min(Down / Size.Y, Along / Size.X), .5f, 1.f);
+	const FPainter Q = P.Group(At, Size, Sc, 0.f, { 0.f, 0.f });
+	Q.Plate(EPlate::Navy, { 0, 0 }, Size);
 	for (int32 i = 0; i < Rows.Num(); ++i)
 	{
-		P.Key(Rows[i].K, At + FVector2f(26, 24 + i * 54));
-		P.Text(Rows[i].What, At + FVector2f(48 + Keys, 27 + i * 54), EFont::Bold, 27);
+		Q.Key(Rows[i].K, FVector2f(26, 24 + i * 54));
+		Q.Text(Rows[i].What, FVector2f(48 + Keys, 27 + i * 54), EFont::Bold, 27);
 	}
+	P.Layer = Q.Layer;
 }
 
 // ================================================================ building
@@ -1457,8 +1483,10 @@ void SRoundScreens::BuildMap(FPainter& P)
 		Spots.Add({ Id, Mid - FVector2f(Hw, Hw) * .5f, { Hw, Hw }, [this, i] { ChooseSite(i); }, false, Flat(S.Where) });
 	}
 	// After the squares, so no plus covers the reason
+	SpotSays = FSpotSays(); TagBoxes.Reset();
 	if (OnGround() || bHeld) Ground(P); else Reach(P);
 	for (ATowerActor* T : Round->AllTowers()) if (!MergedTowers::IsMerged(*T)) Tag(P, *T); // the two inside keep their own tags
+	SaySpot(P);
 	Wallet(P, 30);
 	P.Plate(EPlate::Navy, { W * .5f - 200, -20 }, { 400, 134 });
 	P.Text(TEXT("TIME OUT!"), { W * .5f, 8 }, EFont::Sign, 42, Mustard, EAlign::Center);
@@ -1509,6 +1537,7 @@ void SRoundScreens::Tag(FPainter& P, ATowerActor& T)
 	const FVector2f Size(276, 60);
 	At -= FVector2f(Size.X * .5f, Size.Y);
 	if (Spots.Is(Id)) P.FocusRing(At, Size);
+	TagBoxes.Add(FBox2f(At - FVector2f(18.f, T.IsKnockedOut() ? 18.f : 68.f), At + Size + FVector2f(18.f, 18.f))); // with "FREE!" hopping above it
 	P.Plate(T.IsBroken() ? EPlate::Red : EPlate::Navy, At, Size);
 	P.Text(TowerNumber(T.Info->Name), At + FVector2f(18, 7), EFont::Sign, 34);
 	if (T.IsKnockedOut()) P.Text(T.bTowed ? TEXT("On the hook") : TEXT("Knocked out"), At + FVector2f(80, 12), EFont::Sign, 24);
@@ -1535,7 +1564,7 @@ void SRoundScreens::Tag(FPainter& P, ATowerActor& T)
 			}
 		}
 	}
-	Spots.Add({ Id, At, Size, Open, false, Virtual });
+	Spots.Add({ Id, At, Size, Open, false, Virtual, .9f }); // the duck sits beside "FREE!" and "MERGE!"
 }
 
 void SRoundScreens::Trails(const FPainter& P) const
@@ -1574,10 +1603,7 @@ void SRoundScreens::Reach(const FPainter& P, const FVector& Where, FName Kind, b
 	{
 		FVector2f Mid;
 		if (!bAllowed || !Project(Where + FVector(0, 0, 60), Mid)) return;
-		const float SW = Measure(S, Font(EFont::Bold, 27)).X;
-		const FVector2f At(FMath::Clamp(Mid.X - SW * .5f - 26, 20.f, W - SW - 72), FMath::Clamp(Mid.Y + 48, 220.f, H - 400));
-		P.Plate(bGood ? EPlate::Navy : EPlate::Red, At, { SW + 52, 58 });
-		P.Text(S, At + FVector2f(26, 11), EFont::Bold, 27);
+		SpotSays = { S, Mid, bGood, 0.f };
 	};
 	// He reaches towers, not roads.
 	if (const FString S = FMax::Promise(*Round, Where, Kind); !S.IsEmpty()) { Label(S, FMax::Worth(*Round, Where, Kind) > 0.f); return; }
@@ -1681,9 +1707,11 @@ float SRoundScreens::Cards(FPainter& All)
 		}
 		All.Layer = P.Layer;
 		// For the keys, the cards are a block of their own far below everything on the map.
-		Spots.Add({ Id, Place, Size * Fit, [this, Type] { ChooseCard(Type); }, false, FVector2f(Place.X + Size.X * Fit * .5f, H + 4000.f + RowAt * 300.f) });
+		FSpot Card{ Id, Place, Size * Fit, [this, Type] { ChooseCard(Type); }, false, FVector2f(Place.X + Size.X * Fit * .5f, H + 4000.f + RowAt * 300.f) };
+		if (bSlim) { Card.DuckAt = FVector2f(124, 102) * Fit; Card.DuckSize = .52f * Fit; } // inside the card, off the sign above it and the names in the row above
+		Spots.Add(MoveTemp(Card));
 	}
-	float Above = Top - Head * Fit;
+	float Above = Top - (bSlim ? Head * Fit : 72.f); // a big card has the duck on top
 	if (bSignOn)
 	{
 		// What the tower does, for the card you're on. Slim cards have no room for it.
@@ -1783,10 +1811,24 @@ void SRoundScreens::Ground(const FPainter& P)
 	// With a gamepad or keys nothing else says where the middle is.
 	if (!bMouse && !bHeld) { P.Circle(Mid, 17, Ink); P.Circle(Mid, 13, C, 3, Cream); }
 	if (Aim.bOk) return;
-	const float SW = Measure(Aim.Why, Font(EFont::Bold, 27)).X;
-	const FVector2f At(FMath::Clamp(Mid.X - SW * .5f - 26, 20.f, W - SW - 72) + ShakeOf("Ground"), FMath::Clamp(Mid.Y + 48, 220.f, H - 400));
-	P.Plate(EPlate::Red, At, { SW + 52, 58 });
-	P.Text(Aim.Why, At + FVector2f(26, 11), EFont::Bold, 27);
+	SpotSays = { Aim.Why, Mid, false, ShakeOf("Ground") };
+}
+
+/** What the place in hand is good for, or why not. Below the place, or as close to that as the towers' own tags leave room, and never under one. */
+void SRoundScreens::SaySpot(const FPainter& P) const
+{
+	if (SpotSays.Text.IsEmpty()) return;
+	const FVector2f Mid = SpotSays.Mid, Size(Measure(SpotSays.Text, Font(EFont::Bold, 27)).X + 52.f, 58.f);
+	const FBox2f Within(FVector2f(20.f, 220.f), FVector2f(FMath::Max(W - Size.X - 20.f, 20.f), H - 430.f)); // between the signs above and the line above the cards
+	TArray<FBox2f> Taken;
+	for (const FBox2f& B : TagBoxes) Taken.Add(FBox2f(B.Min - Size, B.Max));
+	Taken.Add(FBox2f(Mid - FVector2f(44.f, 110.f) - Size, Mid + FVector2f(44.f, 44.f))); // the place itself, and the duck on it
+	const FVector2f Want(FMath::Clamp(Mid.X - Size.X * .5f, Within.Min.X, Within.Max.X), FMath::Clamp(Mid.Y + 48.f, Within.Min.Y, Within.Max.Y));
+	FVector2f At = Want;
+	if (!SignRoom::Nearest(Want, Within, Taken, At)) At = Want;
+	At.X += SpotSays.Shake;
+	P.Plate(SpotSays.bGood ? EPlate::Navy : EPlate::Red, At, Size);
+	P.Text(SpotSays.Text, At + FVector2f(26, 11), EFont::Bold, 27);
 }
 
 void SRoundScreens::ChooseSite(int32 Site)
@@ -1946,7 +1988,11 @@ void SRoundScreens::PathRow(FPainter& P, ATowerActor& T, int32 Path, FVector2f A
 		if (bOwn) P.Piece(TEXT("check"), A + FVector2f(132, -8), { 42, 42 });
 		// The tier from which this tower hits flyers, on the path that brings it. Gone when that path is closed.
 		if (FFlyerFacts::bSymbol && !bClosed && FFlyerFacts::TierOnPath(I.Name, Path) == N) FFlyerFacts::Kite(P, A + FVector2f(144, Strip - 28.f), 24);
-		Spots.Add({ Id, A, Size, [this] { Buy(); } });
+		// A small duck inside the picture: above the tile it would sit on the path's name and what it's for.
+		FSpot Tile{ Id, A, Size, [this] { Buy(); } };
+		Tile.DuckAt = bClosed ? FVector2f(120.f, 4.f) : FVector2f(2.f, Strip - 44.f); // a closed row has its banner below that
+		Tile.DuckSize = .62f;
+		Spots.Add(MoveTemp(Tile));
 		if (Spots.Is(Id)) { SubPath = Path; SubTier = N; }
 	}
 	if (bShut)
@@ -2064,7 +2110,10 @@ void SRoundScreens::Choice(FPainter& P, ATowerActor& T, FVector2f At)
 		}
 	}
 	if (SubTier <= T.Tier[SubPath]) { Wide(EPlate::Teal, TEXT("You have this one"), Next ? FString::Printf(TEXT("Next on this path: %s."), *I.Upgrades[SubPath][Next - 1].DisplayName) : TEXT("This path is finished."), -1, NAME_None, nullptr); return; }
-	if (SubTier != Next) { Wide(EPlate::Off, Next ? FString::Printf(TEXT("Get tier %d first"), SubTier - 1) : TEXT("This path is closed"), Next ? FString::Printf(TEXT("Tiers go in order. %s is next."), *I.Upgrades[SubPath][Next - 1].DisplayName) : TEXT("A tower gets one main path. The other one stops at tier 2."), U.XpCost, NAME_None, nullptr); return; }
+	// Closed for good, however many tiers below it are still open.
+	const bool bNever = SubTier > 2 && T.Tier[1 - SubPath] > 2 && !AEndless::BothPaths(Round);
+	if (bNever || !Next) { Wide(EPlate::Off, TEXT("This path is closed"), TEXT("A tower gets one main path. The other one stops at tier 2."), -1, NAME_None, nullptr); return; }
+	if (SubTier != Next) { Wide(EPlate::Off, FString::Printf(TEXT("Get tier %d first"), SubTier - 1), FString::Printf(TEXT("Tiers go in order. %s is next."), *I.Upgrades[SubPath][Next - 1].DisplayName), U.XpCost, NAME_None, nullptr); return; }
 	if (T.bFree)
 	{
 		const float Pulse = 1.f + .012f * Beat(Now * 6.0);

@@ -279,6 +279,8 @@ private:
 	struct FColumn { FName Map, Race; };
 	TArray<FColumn> MapRow;
 	static constexpr int32 MostColumns = 5;
+	/** How wide a name may be on those cards. They are 240 wide and tilted, and their frame takes 12 on each side. */
+	static constexpr float CardWords = 192.f;
 	int32 FirstColumn = 0;
 	/** Brings the card that's up back into view. */
 	bool bFollow = true;

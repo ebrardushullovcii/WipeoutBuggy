@@ -311,7 +311,10 @@ float SMenuScreens::Plank(FPainter& P, FName Id, float X, float Y, float Width, 
 	}
 	if (Key) B.Key(*Key, { Width - 28.f - FPainter::KeyWidth(*Key, P.bPad), High * .5f - 21.f });
 	P.Layer = B.Layer;
-	Add(Id, { X, Y }, Size, MoveTemp(Act), false, bBig ? .5f : .64f); // beside the words of the sign above
+	// Only the big one has room above it. Beside the others sits a small duck, because on top it would cover the words of the sign above. Where another sign is on the left, the ring has to do.
+	FSpot Spot{ Id, { X, Y }, Size, MoveTemp(Act), !bBig && X > 100.f };
+	if (!bBig) { Spot.DuckAt = FVector2f(-56.f, High * .5f - 19.f); Spot.DuckSize = .54f; }
+	if (!bUnder) Spots.Add(MoveTemp(Spot));
 	return Y + High + 20.f;
 }
 

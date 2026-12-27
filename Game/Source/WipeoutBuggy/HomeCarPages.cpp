@@ -14,7 +14,7 @@ namespace HomeCarPages
 		Start(P, Me, Car, Trick);
 		P.Action(TEXT("At home: what it feels here, and what every other car feels"), [] {}, [Me] { return FHomeCars::Say(Me->Buggy()); });
 	}
-	static FTunePageMaker SnowCat(TEXT("Snow Cat"), 49, [](FTunePage& P, UTunePanel& Panel)
+	static FTunePageMaker SnowCat(TEXT("Snow cat"), 49, [](FTunePage& P, UTunePanel& Panel)
 	{
 		UTunePanel* Me = &Panel;
 		const FName Car("SnowCat");
@@ -31,7 +31,7 @@ namespace HomeCarPages
 		Line(P, FHomeMoves::Wild, "HomeWild", TEXT("Look, the same five: how wild loose parts wobble"), TEXT("%"), 10, 0, 300, 0);
 	}, Works);
 
-	static FTunePageMaker PopcornHarvester(TEXT("Popcorn Harvester"), 49, [](FTunePage& P, UTunePanel& Panel)
+	static FTunePageMaker PopcornHarvester(TEXT("Popcorn harvester"), 49, [](FTunePage& P, UTunePanel& Panel)
 	{
 		UTunePanel* Me = &Panel;
 		const FName Car("PopcornHarvester");
@@ -46,7 +46,7 @@ namespace HomeCarPages
 		Rest(P, Me, Car);
 	}, Works);
 
-	static FTunePageMaker RunawayPiano(TEXT("Runaway Piano"), 49, [](FTunePage& P, UTunePanel& Panel)
+	static FTunePageMaker RunawayPiano(TEXT("Runaway piano"), 49, [](FTunePage& P, UTunePanel& Panel)
 	{
 		UTunePanel* Me = &Panel;
 		const FName Car("RunawayPiano");
@@ -59,7 +59,7 @@ namespace HomeCarPages
 		Rest(P, Me, Car);
 	}, Works);
 
-	static FTunePageMaker LostLuggage(TEXT("Lost Luggage"), 49, [](FTunePage& P, UTunePanel& Panel)
+	static FTunePageMaker LostLuggage(TEXT("Lost luggage"), 49, [](FTunePage& P, UTunePanel& Panel)
 	{
 		UTunePanel* Me = &Panel;
 		const FName Car("LostLuggage");
@@ -74,7 +74,7 @@ namespace HomeCarPages
 		Rest(P, Me, Car);
 	}, Works);
 
-	static FTunePageMaker FlyingSaucer(TEXT("Flying Saucer"), 49, [](FTunePage& P, UTunePanel& Panel)
+	static FTunePageMaker FlyingSaucer(TEXT("Flying saucer"), 49, [](FTunePage& P, UTunePanel& Panel)
 	{
 		UTunePanel* Me = &Panel;
 		const FName Car("FlyingSaucer");

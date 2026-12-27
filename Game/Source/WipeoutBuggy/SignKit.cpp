@@ -432,6 +432,20 @@ namespace Sign
 		return Size.X;
 	}
 
+	int32 LineCount(const FString& Text, float Width, const FSlateFontInfo& Font)
+	{
+		TArray<FString> Words;
+		Text.ParseIntoArray(Words, TEXT(" "));
+		FString Row;
+		int32 Many = 0;
+		for (const FString& Word : Words)
+		{
+			const FString Try = Row.IsEmpty() ? Word : Row + TEXT(" ") + Word;
+			if (!Row.IsEmpty() && Measure(Try, Font).X > Width) { ++Many; Row = Word; } else Row = Try;
+		}
+		return Many + !Row.IsEmpty();
+	}
+
 	float FPainter::Wrapped(const FString& S, FVector2f At, float Width, EFont Face, float Px, const FLinearColor& Color, float LineHeight, EAlign Align) const
 	{
 		TArray<FString> Words;
@@ -461,8 +475,10 @@ namespace Sign
 		const float W = KeyWidth(K, bPad, Scale), H = 42.f * Scale;
 		if (bPad && FGameSettings::Live.bSymbols && S.Len() == 1 && FString(TEXT("ABXY")).Contains(S))
 		{
-			// Where the button sits, right on every gamepad.
-			Piece(TEXT("button-spot-") + S.ToLower(), At, { W, H });
+			// Where the button sits, right on every gamepad. These pictures have no empty space around them, so they go in whole.
+			// On a dark disc like the letters, or the yellow dot would be gone on a yellow sign.
+			Fill(At - FVector2f(3, 3), FVector2f(W + 6, H + 6), Ink, H);
+			Image(TEXT("button-spot-") + S.ToLower(), At + FVector2f(2, 2) * Scale, FVector2f(W, H) - FVector2f(4, 4) * Scale);
 			return W;
 		}
 		if (bPad)
@@ -686,10 +702,13 @@ namespace Sign
 	{
 		const FSpot* S = Get();
 		if (!S || S->bNoDuck) return;
-		const FVector2f Want(S->At.X + S->Size.X * S->Perch - 37.f, S->At.Y - 63.f);
-		if (FVector2f::Distance(Want, Duck) > 2500.f) Duck = Want;
-		Duck += (Want - Duck) * (1.f - FMath::Exp(-22.f * Dt));
+		const FVector2f Want = S->DuckAt.IsSet() ? S->At + S->DuckAt.GetValue() : FVector2f(S->At.X + S->Size.X * S->Perch - 37.f, S->At.Y - 63.f);
+		if (FVector2f::Distance(Want, Duck) > 2500.f) { Duck = Want; DuckBig = S->DuckSize; }
+		const float Step = 1.f - FMath::Exp(-22.f * Dt);
+		Duck += (Want - Duck) * Step;
+		DuckBig += (S->DuckSize - DuckBig) * Step;
+		const FVector2f Body = FVector2f(74, 69) * DuckBig;
 		const float Bob = FMath::Sin(Time * 5.7);
-		P.Group(Duck + FVector2f(0, -3.f - 3.f * Bob), FVector2f(74, 69), 1.f, -2.5f - 2.5f * Bob).Image(TEXT("duck"), FVector2f::ZeroVector, FVector2f(74, 69));
+		P.Group(Duck + FVector2f(0, (-3.f - 3.f * Bob) * DuckBig), Body, 1.f, -2.5f - 2.5f * Bob).Image(TEXT("duck"), FVector2f::ZeroVector, Body);
 	}
 }

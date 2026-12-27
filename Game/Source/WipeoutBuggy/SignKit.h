@@ -46,6 +46,8 @@ namespace Sign
 	FVector2f PictureSize(const FString& Name);
 	FVector2f Measure(const FString& Text, const FSlateFontInfo& Font);
 	FString Number(int32 N);
+	/** How many lines FPainter::Wrapped makes of it. */
+	int32 LineCount(const FString& Text, float Width, const FSlateFontInfo& Font);
 
 	/** Overshooting and settling curves from the Motion table. */
 	float Pop(float T);
@@ -126,6 +128,9 @@ namespace Sign
 		TOptional<FVector2f> Virtual;
 		/** Where the duck sits on it, from left to right. */
 		float Perch = .5f;
+		/** Where the duck sits when the top edge is no good: its upper left corner, from At. And how big it is. */
+		TOptional<FVector2f> DuckAt;
+		float DuckSize = 1.f;
 		FVector2f Middle() const { return Virtual.IsSet() ? Virtual.GetValue() : At + Size * .5f; }
 	};
 
@@ -151,5 +156,6 @@ namespace Sign
 	private:
 		TArray<FSpot> All, Next;
 		FVector2f Duck = FVector2f(-1000, -1000);
+		float DuckBig = 1.f;
 	};
 }
