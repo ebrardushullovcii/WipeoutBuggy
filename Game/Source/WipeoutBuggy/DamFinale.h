@@ -109,11 +109,14 @@ public:
 	void TryPlughole();
 	/** Freezes any moment in the postcard. Again takes the card away. */
 	void TryCard();
+	bool CanWaitOnTitle() const;
+	void WaitOnTitle();
 	float LakeMetres() const { return Lake; }
 	float WaveMetres() const { return WaveH; }
 	FString Where() const;
 
 private:
+	friend class FRoundSave;
 	bool FindAll();
 	/** A new round, or the end of this one: everything is as the map was made. */
 	void NewRound();
@@ -211,7 +214,7 @@ private:
 	// The endings
 	EFinaleAct Now = EFinaleAct::None;
 	float EndT = 0.f, RealT = 0.f, CardAt = -1.f, SkipHeld = 0.f, Slide = 0.f, SlideSpeed = 0.f, Flip = 0.f, FlipSpeed = 0.f, UsualSound = .4f, UsualSpeed = 1.f;
-	bool bWonBefore = false, bSeated = false, bCleared = false, bSlow = false, bPaid = false, bOver = false, bLoneCard = false, bShotDone = false;
+	bool bSkipReleased = false, bWonBefore = false, bSeated = false, bCleared = false, bSlow = false, bPaid = false, bOver = false, bLoneCard = false, bShotDone = false;
 	int32 BankBefore = 0, PaidRound = -1, Chosen = 0;
 	TArray<bool> GotRing, GotLift;
 	struct FGot { bool bIs = false; float At = 0.f; int32 Seat = INDEX_NONE; FVector From = FVector::ZeroVector; };

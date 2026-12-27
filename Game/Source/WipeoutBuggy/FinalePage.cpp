@@ -38,6 +38,8 @@ static FTunePageMaker Page(TEXT("Dam finale"), 42, [](FTunePage& P, UTunePanel& 
 	P.Action(TEXT("Burst the dam"), Do([](ADamFinale& F) { F.TryBurst(); }));
 	P.Action(TEXT("Open the Plughole"), Do([](ADamFinale& F) { F.TryPlughole(); }));
 	P.Action(TEXT("Take a postcard now, or put it away"), Do([](ADamFinale& F) { F.TryCard(); }));
+	P.Action(TEXT("Leave the unfinished ending under Continue"), Do([](ADamFinale& F) { F.WaitOnTitle(); }),
+		[Me] { const ADamFinale* F = ADamFinale::Get(Me->World()); return FString(F && F->CanWaitOnTitle() ? TEXT("ready") : TEXT("during a win")); });
 	// ---- what belongs to it
 	const auto Turn = [&P](const TCHAR* Name, FName Key, bool FFinaleWishes::* Of) { P.Switch(Name, Key, [Of] { return ADamFinale::Wish.*Of; }, [Of](bool b) { ADamFinale::Wish.*Of = b; }).Starts(1).EveryCar(); };
 	Turn(TEXT("The whole finale"), "FinaleOn", &FFinaleWishes::bOn);

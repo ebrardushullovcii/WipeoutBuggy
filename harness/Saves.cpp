@@ -7,6 +7,8 @@
 #include "BuggyPawn.h"
 #include "Crowd.h"
 #include "DropShow.h"
+#include "DamFinale.h"
+#include "BuggySim.h"
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
 #include "Engine/GameInstance.h"
@@ -2333,6 +2335,8 @@ namespace
 	/** Where the maps lie, for a test on another one than the Coast. Each test is a process of its own. */
 	static std::string MapsFolder;
 
+#include "LateRounds.inl"
+
 	// Real profile, inventory and unlock tables. Only the results are supplied.
 	// A race loss must never advance the route. Replaying a won map can still pay for a car.
 	static void TestCampaign(const std::string& Repo)
@@ -4210,6 +4214,15 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "campaign_from_empty", true, TestCampaign },
 		{ "race_write_retry", false, TestRaceWriteRetry },
 		{ "race_finish", true, TestRaceFinish, "SaltRush" },
+		{ "after_win_resume", true, TestEndSequence, "Dam" },
+		{ "after_win_focus", true, TestEndFocus, "Dam" },
+		{ "after_win_replay", true, TestWinTwice, "Dam" },
+		{ "after_win_disk", true, TestEndDiskFailure, "Dam" },
+		{ "after_loss_close", true, TestEndingLoss, "Dam" },
+		{ "instant_finish", true, TestInstantFinish, "Dam" },
+		{ "boss_hats", true, TestBossHats },
+		{ "airport_airtime", true, TestAirChallenge, "Airport" },
+		{ "moon_jump_record", true, TestJumpRecord, "Moon" },
 		{ "profile_field_types", false, TestProfileFieldTypes },
 		{ "close_before_win_payment", true, [](const std::string& RepoPath) { TestCloseBeforePay(RepoPath, true); } },
 		{ "close_before_loss_payment", true, [](const std::string& RepoPath) { TestCloseBeforePay(RepoPath, false); } },

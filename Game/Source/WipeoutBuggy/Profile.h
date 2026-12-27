@@ -174,7 +174,7 @@ public:
 	bool WantsShortRound(FName Map) const;
 
 	// ---- earning
-	FPay FinishRound(const FRoundResult& R);
+	FPay FinishRound(const FRoundResult& R, const ARoundGame* Source = nullptr);
 	/** The extra waves after a win. The win itself was paid already. */
 	FPay FinishEndless(FName Map, FName Difficulty, int32 Extra);
 	static int32 PointsForExtra(int32 Extra, FName Difficulty);

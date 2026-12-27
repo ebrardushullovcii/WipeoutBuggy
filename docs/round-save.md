@@ -8,6 +8,8 @@ It's hooked in on the branch `next`.
 
 The part about towers below was written after the first real build of `next`, so Unreal hasn't compiled that yet, and nobody has looked at it on a screen.
 
+If the game closes during an ending, **Continue** starts that ending again with the winning loadout. Its checkpoint is part of the same profile write as the win. Finishing it clears the checkpoint and saves the bonus together. Starting a different round keeps the win and gives up the unfinished ending.
+
 ## If a save fails
 
 - A completed round pays once, including when the window closes between the end of the fight and the next menu update. A practice round from a report never pays.

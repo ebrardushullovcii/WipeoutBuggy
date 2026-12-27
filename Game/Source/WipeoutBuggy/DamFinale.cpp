@@ -212,6 +212,9 @@ void ADamFinale::Tick(float Dt)
 	const FFinalePlan& Plan = FFinalePlan::Get();
 	if (!Plan.IsReady()) return;
 	if (bShotDone) ForgetShot();
+	// The normal pause menu no longer opens once the fight is over. Hold both the
+	// real-time clock and the input here while a report or another window is in front.
+	if (Now != EFinaleAct::None && (GetWorld()->IsPaused() || Player()->WindowAway() || (Menu() && Menu()->Current() == EMenu::Pause))) return;
 	const float Step = GetWorld()->IsPaused() ? 0.f : FMath::Min(Dt, 0.05f), Real = FMath::Min(FApp::GetDeltaTime(), .1);
 	if (!Wish.bOn && Now != EFinaleAct::None) Finish(false);
 

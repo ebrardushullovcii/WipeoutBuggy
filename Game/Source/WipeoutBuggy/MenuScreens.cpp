@@ -84,7 +84,7 @@ void SMenuScreens::PayResult()
 	OverAt = Now;
 	LastStar = 0;
 	Last = UProfile::Read(*Round, Round->MapName());
-	Pay = Round->FromMoment() ? NoPay() : Round->IsEndless() ? Me().FinishEndless(Round->MapName(), Round->DifficultyName(), Round->ExtraCleared()) : Me().FinishRound(Last);
+	Pay = Round->FromMoment() ? NoPay() : Round->IsEndless() ? Me().FinishEndless(Round->MapName(), Round->DifficultyName(), Round->ExtraCleared()) : Me().FinishRound(Last, Round);
 }
 
 void SMenuScreens::Watch(float RealDt)

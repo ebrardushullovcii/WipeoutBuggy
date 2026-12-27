@@ -530,7 +530,7 @@ int32 UProfile::PointsFor(const FRoundResult& R, bool bFirstWin)
 	return FMath::RoundToInt(Sum * Rate(R.Difficulty));
 }
 
-FPay UProfile::FinishRound(const FRoundResult& R)
+FPay UProfile::FinishRound(const FRoundResult& R, const ARoundGame* Source)
 {
 	Adopt(); Settle();
 	GivenNow = 0; bTipNow = bTipOwed = bFinishNow = bFinishOwed = false;
@@ -561,6 +561,7 @@ FPay UProfile::FinishRound(const FRoundResult& R)
 		bFinishNow = bFinishOwed || FFirstHour::bFinishNext;
 	}
 	if (IsGentle()) HandOut(Pay, R.Map, FFirstHour::MostPerRound()); else Compare(Pay, R.Map, Had);
+	if (Source && R.bWon) FRoundSave::KeepFinish(*Source, *this, Pay.Points);
 	Save();
 	return Pay;
 }

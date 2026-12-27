@@ -57,6 +57,7 @@ public:
 	FRunawayChest Chest;
 	FSmallSurprises Small;
 	FTankHats Hats;
+	void BossBeaten(FName Enemy);
 	FDustin Dustin;
 	FRandomStream& Luck() { return Dice; }
 

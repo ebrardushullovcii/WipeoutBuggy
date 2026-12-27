@@ -94,8 +94,6 @@ private:
 	// ---- this round
 	int32 Spat = 0;
 	bool bEarlyHit = false, bRescued = false;
-	/** The bosses it has seen. */
-	TSet<FName> Met;
 	int32 RescuesWas = 0;
 	double SpatAt = -100;
 	float RiseWas = 0.f;
