@@ -1090,6 +1090,8 @@ void ACrowd::SendRiders()
 	const FVector Drive = Buggy->GetState().Velocity;
 	const FVector2f Origin(CarAt.X, CarAt.Y), Velocity(Drive.X, Drive.Y);
 	const bool bMoving = Velocity.SizeSquared() >= FMath::Square(100.f);
+	// During a hard turn the current velocity points along a road the car is already leaving.
+	if (bMoving && (Buggy->GetState().bDrifting || FMath::Abs(Buggy->GetState().SteerAngle) > FNonstop::Num("SurfSteer"))) return;
 	const FVector2f Forward = bMoving ? Velocity.GetSafeNormal() : FVector2f(Buggy->GetActorForwardVector().X, Buggy->GetActorForwardVector().Y).GetSafeNormal();
 	const FVector2f Side(-Forward.Y, Forward.X);
 	const float Speed = SurfSpeed * FMath::Clamp(SpeedScale, 0.f, 1.f);

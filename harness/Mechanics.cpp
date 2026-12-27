@@ -1452,6 +1452,10 @@ namespace
 				S.Left = 130.f;
 				S.Pos = S.Was = Start + V * 12000. + Side * ((i - 3.5) * 140.);
 			}
+			Car->State.SteerAngle = 15.f;
+			C.SendRiders();
+			Expect(!Round->Nonstop.Warning(C.Clock()), "group launched during a hard turn");
+			Car->State.SteerAngle = 0.f;
 			C.SendRiders();
 			Expect(Round->Nonstop.Warning(C.Clock()) == 8, "reachable pack wasn't announced");
 			for (int32 i = 0; i < 32; ++i) Expect(C.Surfers[i].bSurfsToCar == (i >= 24), "wrong direction selected");

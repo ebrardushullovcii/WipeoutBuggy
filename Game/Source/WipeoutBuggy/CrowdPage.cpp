@@ -50,6 +50,7 @@ namespace CrowdPage
 		Surf("SurfLatest", TEXT("Latest crossing after the warning"), TEXT("s"), .5, 4, 12);
 		Surf("SurfSpacing", TEXT("Space between boards across the road"), TEXT("m"), .1, .5, 3);
 		Surf("SurfSlowest", TEXT("Slowest approach as a share of board speed"), TEXT("x"), .05, .3, 1);
+		Surf("SurfSteer", TEXT("Wait when the car steers more than"), TEXT("°"), 1, 0, 40);
 		Surf("SurfAngle", TEXT("How far to either side of head-on"), TEXT("°"), 5, 10, 90);
 		Surf("SurfSwings", TEXT("Swings at the car before leaving"), TEXT(""), 1, 1, 8);
 		Surf("SurfLead", TEXT("Final steering correction"), TEXT("s"), 0.1, 0, 4);

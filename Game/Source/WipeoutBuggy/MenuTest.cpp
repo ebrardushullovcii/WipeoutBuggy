@@ -933,11 +933,12 @@ void AMenuTest::Fill()
 		}
 		// A real screenshot every five seconds, to judge the film against.
 		for (float At = 5.f; At <= Seconds + .01f; At += 5.f) Stops.Add({ FString::Printf(TEXT("ride_%02d"), FMath::RoundToInt(At)), 5.f, nullptr, nullptr });
-		if (bRideCheck) Stops.Add({ TEXT("rider_meetings"), .1f, nullptr, [Passes]
+		// Don't count a last-second warning as a miss just because the recording ended.
+		if (bRideCheck) Stops.Add({ TEXT("rider_meetings"), 20.f, nullptr, [Passes]
 		{
 			UE_LOG(LogTemp, Display, TEXT("MENU: %d meetings in %d rider warnings"), Passes->Met, Passes->Calls);
 			return Passes->Calls > 0 && Passes->Met * 3 >= Passes->Calls * 2;
-		}, false });
+		}, false, false, [this, Passes] { return Passes->bMet || Round->Crowd()->Clock() - Passes->Sent > 8.5; } });
 		return;
 	}
 	if (Name == TEXT("buycar"))
