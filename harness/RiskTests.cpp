@@ -1733,6 +1733,28 @@ namespace
 		}
 	}
 
+	// ================================================================ A boss in the last wave hits the tank softer, everybody else and every other wave don't (RoundGame.cpp)
+
+	static void TestLastBossAtTank()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 137, "last_boss");
+		if (!Round || !Car) return;
+		const auto Lost = [&](int32 Wave, const TCHAR* By)
+		{
+			Round->SkipTo(Wave); Round->StartWave();
+			const float Was = Round->TankNow();
+			Round->HurtTank(20.f, FVector::ZeroVector, By);
+			return Was - Round->TankNow();
+		};
+		const float Share = FGameData::Get().Rule("LastBossTankHits");
+		Expect(FMath::Abs(Lost(16, TEXT("SurfVan")) - 20.f) < .01f, "Last boss: a boss in wave 16 hits as always");
+		Expect(FMath::Abs(Lost(Round->WaveCount(), TEXT("BoardGiant")) - 20.f * Share) < .01f, "Last boss: the last wave's boss doesn't hit softer");
+		Expect(FMath::Abs(Lost(Round->WaveCount(), TEXT("CrowdCarrier")) - 20.f) < .01f, "Last boss: the crowd of the last wave hits as always");
+		Expect(ARoundGame::CrowdTimes(5) == 1.f && ARoundGame::CrowdTimes(8) == FGameData::Get().Rule("CrowdTimes"), "the flood starts after wave 5 and is all there in wave 8");
+	}
+
 	// ================================================================ A later map is tougher for everybody, once (RoundGame.cpp, NewerEnemies.cpp)
 
 	static void TestTougherMap()
@@ -3435,6 +3457,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "early_rise_grows_in", TestEarlyRiseGrowsIn },
 		{ "crowd_size_keeps_strength", TestCrowdSizeKeepsStrength },
 		{ "tougher_map", TestTougherMap },
+		{ "last_boss_at_tank", TestLastBossAtTank },
 		{ "second_start_is_told", TestSecondStartIsTold },
 		{ "any_button_after_the_gamepad_was_gone", TestAnyButtonAfterTheGamepadWasGone },
 		{ "gate_buttons", TestGateButtons },

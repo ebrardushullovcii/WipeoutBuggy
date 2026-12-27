@@ -359,10 +359,21 @@ float ARoundGame::HunterShare(int32 OfWave)
 	return (Hunters >= 0.f ? Hunters : FGameData::Get().Rule("HunterShare")) * FMath::Clamp((OfWave - From + 1.f) / 5.f, 0.f, 1.f); // over five waves
 }
 
-int32 ARoundGame::HowMany(const FWaveGroup& G) const
+float ARoundGame::FloodShare(int32 OfWave)
+{
+	const FGameData& D = FGameData::Get();
+	return FGameData::bOldNumbers ? 0.f : FDifficultyInfo::GrowShare(OfWave, FMath::RoundToInt(D.Rule("CrowdTimesFrom")), FMath::RoundToInt(D.Rule("CrowdTimesFull")));
+}
+
+float ARoundGame::CrowdTimes(int32 OfWave)
+{
+	return CrowdSize * (1.f + (FMath::Max(FGameData::Get().Rule("CrowdTimes"), .1f) - 1.f) * FloodShare(OfWave));
+}
+
+int32 ARoundGame::HowMany(const FWaveGroup& G, int32 OfWave) const
 {
 	const FEnemyInfo& Who = FGameData::Get().Enemy(G.Enemy);
-	return FMath::Max(FMath::RoundToInt(G.Count * DifficultyInfo().EnemyCount * (Who.bBoss ? 1.f : MoreSurfers) * (Who.bCrowd ? CrowdSize : 1.f)), 1);
+	return FMath::Max(FMath::RoundToInt(G.Count * DifficultyInfo().EnemyCount * (Who.bBoss ? 1.f : MoreSurfers) * (Who.bCrowd ? CrowdTimes(OfWave) : 1.f)), 1);
 }
 
 void ARoundGame::StartWave()
@@ -375,7 +386,8 @@ void ARoundGame::StartWave()
 	bCrowned = false;
 	TankWas = News.TankBy; DoneWas = News.DoneBy;
 	Queue.Reset();
-	CrowdNow = CrowdSize;
+	CrowdNow = CrowdTimes(WaveNow);
+	const float Arrive = FMath::Lerp(1.f, ArrivalTry >= 0.f ? ArrivalTry : Rule("CrowdArrival"), FloodShare(WaveNow));
 	RiderCredit = 0.f;
 	WaveSize = Surfers->Alive(); // whoever is left of the last one, when waves start by themselves
 	bShield = bSetup && bDriverBonus && FGameData::Get().Table("drivers").Get(Acting).Name("Stat") == "IgnoreFirstHit";
@@ -387,7 +399,7 @@ void ARoundGame::StartWave()
 	const float Stretch = bEscort ? FMath::Max(1.f, FNonstop::Num(WaveNow == WaveCount() ? "SurfFinale" : "SurfEscort")) : 1.f;
 	for (const FWaveGroup& G : Surfers->Special.InWave(W.Groups))
 	{
-		const int32 Count = HowMany(G);
+		const int32 Count = HowMany(G, WaveNow);
 		const bool bSpread = Stretch > 1.f && (G.Enemy == "Surfer" || G.Enemy == "SurferNoodles");
 		const int32 LandingSize = bSpread ? FMath::Min(G.GroupSize, Riders) : G.GroupSize;
 		const int32 Groups = FMath::Max(FMath::DivideAndRoundUp(Count, LandingSize), 1);
@@ -409,7 +421,7 @@ void ARoundGame::StartWave()
 				const int32 Birds = FMath::Max(FMath::RoundToInt(K * Rule("HuntersPerSurfer")), 1);
 				WaveSize -= K - Birds; K = Birds; Who = "CarHunter";
 			}
-			const float Offset = Groups > 1 ? float(g) / (Groups - 1) * G.OverSeconds : 0.f;
+			const float Offset = Groups > 1 ? float(g) / (Groups - 1) * G.OverSeconds * (FGameData::Get().Enemy(G.Enemy).bCrowd ? Arrive : 1.f) : 0.f;
 			const float Delay = bSpread && Who == G.Enemy ? Offset * (Stretch - 1.f) : 0.f;
 			Queue.Add({ Now + G.StartSecond + Offset + Delay, Who, K, Road, Delay });
 		}
@@ -1054,6 +1066,8 @@ void ARoundGame::HurtTank(float Damage, const FVector& From, const FString& By, 
 		Damage = FMath::Min(Damage, TankSpare);
 		TankSpare -= Damage;
 	}
+	// Nobody holds a boss back, so in the last wave one that reaches the tank would empty it by himself in a minute or two.
+	if (!bEndless && WaveNow == Waves.Num() && FGameData::Get().Enemy(FName(*By)).bBoss) Damage *= LastBossTry >= 0.f ? LastBossTry : FGameData::bOldNumbers ? 1.f : Rule("LastBossTankHits");
 	const int32 Was = TankLook();
 	if (!bEndlessHealth) TankHealth = FMath::Max(TankHealth - Damage, 0.f);
 	News.TankLost += Damage;

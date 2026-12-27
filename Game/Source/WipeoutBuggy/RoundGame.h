@@ -169,7 +169,12 @@ public:
 	    The special ones and bosses stay as they are. For a computer that has too many surfers to draw, or can take more. */
 	static inline float CrowdSize = 1.f;
 	/** How many of this group come, on this difficulty and with what the F1 menu says. */
-	int32 HowMany(const FWaveGroup& G) const;
+	int32 HowMany(const FWaveGroup& G, int32 OfWave) const;
+	/** The flood: so many times the plain surfers in that wave, as strong as before all together. CrowdTimes in rules.csv, growing in from CrowdTimesFrom to CrowdTimesFull, times F1's crowd size. */
+	static float CrowdTimes(int32 OfWave);
+	static float FloodShare(int32 OfWave);
+	/** F1: how much of the usual time the plain ones take to land once the flood is all there, and how hard a boss hits the tank in the last wave. Below 0 it's rules.csv. */
+	static inline float ArrivalTry = -1.f, LastBossTry = -1.f;
 	/** What one of them counts for next to the usual one, in health, hits and XP. It changes with a new wave, together with the number. */
 	float OneOf(const FEnemyInfo& Who) const { return Who.bCrowd ? 1.f / FMath::Max(CrowdNow, .1f) : 1.f; }
 	float CrowdNow = 1.f;
