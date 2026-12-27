@@ -1684,6 +1684,33 @@ namespace
 		}
 	}
 
+	// ================================================================ A later map is tougher for everybody, once (RoundGame.cpp, NewerEnemies.cpp)
+
+	static void TestTougherMap()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 136, "tougher_map");
+		if (!Round || !Car) return;
+		Expect(Round->MapTougher() == 1.f, "Tougher map: the first map is the measure, so it has to be 1");
+		for (const FDataRow& R : FGameData::Get().Table("maps").Rows) Expect(R.Num("Tougher") >= 1.f && R.Num("Tougher") <= 3.f, "Tougher map: " + std::string(TCHAR_TO_UTF8(*R.Cells[0])) + " has no sensible number in maps.csv");
+		const auto Numbers = [&](float Try)
+		{
+			ARoundGame::MapTougherTry = Try;
+			Round->NumbersChanged();
+			const FWaveInfo& W = Round->AllWaves()[19];
+			const FNewerEnemies& Newer = Round->Crowd()->Newer;
+			return std::array<float, 4>{ W.HealthMultiplier, W.DamageMultiplier, Newer.Health("SurferKitchen", W.HealthMultiplier), Newer.Health("CrowdCarrier", W.HealthMultiplier) };
+		};
+		const auto Usual = Numbers(0.f), Twice = Numbers(2.f), Back = Numbers(0.f);
+		const float Want[] = { 2.f, FMath::Sqrt(2.f), 2.f, 2.f };
+		for (int32 i = 0; i < 4; ++i)
+		{
+			Expect(FMath::Abs(Twice[i] / Usual[i] - Want[i]) < 0.001f, "Tougher map: number " + std::to_string(i) + " is " + std::to_string(Twice[i] / Usual[i]) + " times as much instead of " + std::to_string(Want[i]));
+			Expect(Back[i] == Usual[i], "Tougher map: switched off again, number " + std::to_string(i) + " isn't what it was");
+		}
+	}
+
 	// ================================================================ The early rise grows in by equal steps, leaves the waves before it alone, and multiplies with the harder end (RoundGame.cpp)
 
 	static void TestEarlyRiseGrowsIn()
@@ -3358,6 +3385,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "freezers_take_turns", TestFreezersTakeTurns },
 		{ "early_rise_grows_in", TestEarlyRiseGrowsIn },
 		{ "crowd_size_keeps_strength", TestCrowdSizeKeepsStrength },
+		{ "tougher_map", TestTougherMap },
 		{ "second_start_is_told", TestSecondStartIsTold },
 		{ "any_button_after_the_gamepad_was_gone", TestAnyButtonAfterTheGamepadWasGone },
 		{ "gate_buttons", TestGateButtons },
