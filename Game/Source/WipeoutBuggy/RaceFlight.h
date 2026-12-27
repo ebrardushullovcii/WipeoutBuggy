@@ -36,7 +36,7 @@ public:
 	void CircleLeader();
 
 	// From the F1 menu
-	static inline bool bGrid = true, bWinner = true;
+	static inline bool bGrid = true, bWinner = true, bRoom = true;
 	static inline float GridSeconds = 4.f, Turn = 16.f, Distance = 6.5f, Height = 2.2f;
 
 private:
@@ -47,6 +47,8 @@ private:
 	void Stop();
 	void FlyGrid(float Dt);
 	void FlyAround(float Dt);
+	/** Finished rivals drive through each other, so nobody blocks the line, and come to rest on the same few metres. Whoever stands in the winner stays out of the picture until this flight ends. */
+	void MakeRoom(const AActor& Who);
 	bool Skipped() const;
 	/** Puts the camera there and looks through it. */
 	void Place(const FVector& Eye, const FQuat& Turned, float Fov);
@@ -59,5 +61,6 @@ private:
 	EFlight Flight = EFlight::None;
 	bool bCircled = false, bFromCar = false;
 	int32 Star = -1;
+	TArray<TWeakObjectPtr<AActor>> Away;
 	float Age = 0.f, Angle = 0.f, Reach = 0.f, Aside = 0.f;
 };
