@@ -1,0 +1,35 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "SignKit.h"
+
+/**
+ * The car on the title: rendered pictures of the real model, in layers. The ground with its shadow and puddle and the water behind the car, the car itself, and the
+ * water in front of it. Only the car's layer moves, so the water stays in the world. art/screens/work/title-alive.py renders it, title-alive-pack.py packs it.
+ */
+class FTitleCar
+{
+public:
+	/** False if its pictures aren't there or F1 wants the old one. Then the title draws the still picture. */
+	static bool Ready();
+	/** Once per picture. When bCalm it stands still. */
+	void Step(double Now, bool bCalm);
+	/** Jumps higher, right away in the air and otherwise as soon as it has ducked, and lands with a bigger splash. */
+	void Honk() { bWants = true; }
+	/** Pic and Z are the background's corner and scale. Go is 0 to 1 while it charges at the camera after Play, below zero before. */
+	void Paint(Sign::FPainter& P, FVector2f Pic, float Z, float Go) const;
+
+	// F1, page "Title screen"
+	static inline bool bAlive = true, bTryHonk = false;
+	static inline float Speed = 1.f, HonkHeight = .66f, HonkSplash = 1.5f;
+
+private:
+	/** Where it is in its loop, in seconds. */
+	float At = -1.f;
+	double Last = 0;
+	bool bWants = false;
+	/** The honk's push: from here to there in the loop, on top of the normal jump. */
+	float HighFrom = -1.f, HighTo = -1.f;
+	/** Seconds since it landed from a honk. */
+	float Splash = -1.f;
+};

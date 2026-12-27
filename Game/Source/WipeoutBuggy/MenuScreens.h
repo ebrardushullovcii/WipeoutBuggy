@@ -7,6 +7,7 @@
 #include "Profile.h"
 #include "Settle.h"
 #include "SignKit.h"
+#include "TitleCar.h"
 #include "UObject/StrongObjectPtr.h"
 #include "Widgets/SLeafWidget.h"
 
@@ -259,6 +260,7 @@ private:
 	bool bSeen = false, bGoing = false, bPainted = false;
 	double HonkAt = -100, GoAt = 0, BlinkAt = 3;
 	int32 HonkWord = 0;
+	FTitleCar TitleCar;
 
 	// before a round
 	FMenuPick Pick;
