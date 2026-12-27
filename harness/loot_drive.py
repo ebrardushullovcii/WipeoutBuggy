@@ -15,12 +15,14 @@ from worker_limits import default_workers
 def measure(name):
     defence = name == "Coast"
     setup = ("map: Coast\ndifficulty: Easy\nwaves: all\nplayer: expert\ngarage: 2\nfps: 30"
-             if defence else f"race: {name}\nplayer: good\nspeed: 0.79")
+             if defence else f"race: {name}\nplayer: good")
     n = 12 if defence else 32
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / f"loot-drive-{name}.txt"
         path.write_text(setup + "\n", encoding="utf8")
         spec = scenario.read(path)
+        if not defence:
+            spec["jobs"][0]["switches"] += " -RaceGarage=Buggy:new"
         harness.play(path, spec, n, 101, default_workers())
         [(job, rows)] = harness.load(path, spec, n, 101)
     if len(rows) != n:
