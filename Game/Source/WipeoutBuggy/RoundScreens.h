@@ -249,6 +249,8 @@ private:
 	FName Pick;
 	TWeakObjectPtr<ATowerActor> Chosen;
 	int32 SubPath = 0, SubTier = 1;
+	/** The big picture of a finished or merged tower takes no button before this many seconds, and names one from then on. */
+	static constexpr float SixWait = 1.f;
 	double SixAt = -100;
 	FString SixTag, SixPicture, SixName, SixWhat;
 	TWeakObjectPtr<ATowerActor> Ghost;

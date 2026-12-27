@@ -440,8 +440,11 @@ void SRoundScreens::WaveSign(const FPainter& P) const
 	P.Plate(bExtra ? EPlate::Teal : EPlate::Red, At, { 428, 134 });
 	P.Text(bExtra ? TEXT("ENDLESS") : TEXT("WAVE"), At + FVector2f(24, 15), EFont::ExtraBold, 26);
 	const FString N = FString::FromInt(FMath::Clamp(bReady ? Round->Wave() + 1 : Round->Wave(), 1, bExtra ? 9999 : Round->WaveCount()));
-	const float X = P.Text(N, At + FVector2f(24, 38), EFont::Sign, 68);
-	if (!bExtra) P.Text(FString::Printf(TEXT("/%d"), Round->WaveCount()), At + FVector2f(26 + X, 74), EFont::ExtraBold, 32);
+	// "11/30" and endless waves with three digits get smaller together, on the same line, so nothing runs under the dark half.
+	const FString Of = bExtra ? FString() : FString::Printf(TEXT("/%d"), Round->WaveCount());
+	const float Needs = Measure(N, Font(EFont::Sign, 68)).X + (bExtra ? 0.f : 2.f + Measure(Of, Font(EFont::ExtraBold, 32)).X), Fit = FMath::Min(1.f, 134.f / FMath::Max(Needs, 1.f));
+	const float X = P.Text(N, At + FVector2f(24, 38 + 75.f * (1.f - Fit)), EFont::Sign, 68 * Fit);
+	if (!bExtra) P.Text(Of, At + FVector2f(24 + X + 2 * Fit, 74 + 32.f * (1.f - Fit)), EFont::ExtraBold, 32 * Fit);
 	P.Fill(At + FVector2f(167, 10), { 5, 114 }, Cream);
 	P.Fill(At + FVector2f(172, 10), { 246, 114 }, Navy, 9);
 	P.Image(TEXT("enemy-surfer"), At + FVector2f(182, 14), { 78, 78 });
@@ -2241,7 +2244,7 @@ void SRoundScreens::TierSix(const FPainter& P)
 	{
 		float A2; const float Sc = Slam((T - .55f) / .4f, A2);
 		const float NamePx = FMath::Min(128.f, 128.f * 1680.f / FMath::Max(Measure(SixName, Font(EFont::Sign, 128, 12)).X, 1.f));
-		const FPainter G = P.Group({ W * .5f - 850, H - 300 }, { 1700, 150 }, Sc, A2);
+		const FPainter G = P.Group({ W * .5f - 850, H - 340 }, { 1700, 150 }, Sc, A2);
 		G.Text(SixName, { 850, 0 }, EFont::Sign, NamePx, Mustard, EAlign::Center, 12, 6);
 		P.Layer = G.Layer;
 	}
@@ -2249,8 +2252,16 @@ void SRoundScreens::TierSix(const FPainter& P)
 	{
 		const float WhatPx = FMath::Min(38.f, 38.f * (W - 200.f) / FMath::Max(Measure(SixWhat, Font(EFont::ExtraBold, 38)).X, 1.f));
 		const float WhatW = FMath::Min(Measure(SixWhat, Font(EFont::ExtraBold, WhatPx)).X + 80.f, W - 120.f);
-		P.Plate(EPlate::Navy, { W * .5f - WhatW * .5f, H - 132 }, { WhatW, 82 });
-		P.Text(SixWhat, { W * .5f, H - 132 + (82.f - WhatPx * 1.25f) * .5f }, EFont::ExtraBold, WhatPx, Cream, EAlign::Center);
+		P.Plate(EPlate::Navy, { W * .5f - WhatW * .5f, H - 172 }, { WhatW, 82 });
+		P.Text(SixWhat, { W * .5f, H - 172 + (82.f - WhatPx * 1.25f) * .5f }, EFont::ExtraBold, WhatPx, Cream, EAlign::Center);
+	}
+	if (T > SixWait)
+	{
+		// From now on any button goes on. This one is named, so nobody has to guess.
+		const FKeyName K{ TEXT("Enter"), TEXT("A") };
+		const FString Next = TEXT("Keep building");
+		const float KW = FPainter::KeyWidth(K, P.bPad), KX = W * .5f - (KW + 16.f + Measure(Next, Font(EFont::Sign, 30)).X) * .5f;
+		P.Key(K, { KX, H - 64 }); P.Text(Next, { KX + KW + 16.f, H - 64 }, EFont::Sign, 30, Cream, EAlign::Left, 5);
 	}
 	if (T < .5f) P.Fill({ 0, 0 }, { W, H }, FLinearColor(1, 1, 1, 1.f - T * 2.f));
 }
@@ -2426,7 +2437,7 @@ void SRoundScreens::Click()
 		Loot.Act(*Round, Spots);
 		return;
 	}
-	if (Now - SixAt < 60.0) { if (Now - SixAt > 1.0) SixAt = -100; return; }
+	if (Now - SixAt < 60.0) { if (Now - SixAt > SixWait) SixAt = -100; return; }
 	if (OnGround()) { ChooseGround(); return; }
 	// Another place, while the card still waits for the last one
 	if (bMouse && !bOver && IsMapOpen() && FBuildRules::bAnywhere && FBuildRules::Knows(*Round)) { bHeld = false; Pad = INDEX_NONE; ChooseGround(); return; }
@@ -2439,7 +2450,7 @@ bool SRoundScreens::Press(const FKey& K)
 {
 	if (!Round) return false;
 	if (Round->IsPicking()) return Loot.Press(K, *Round, Spots);
-	if (Now - SixAt < 60.0) { if (Now - SixAt > 1.0) SixAt = -100; return true; }
+	if (Now - SixAt < 60.0) { if (Now - SixAt > SixWait) SixAt = -100; return true; }
 	if (K == EKeys::Enter || K == EKeys::Gamepad_FaceButton_Bottom) { if (OnGround()) ChooseGround(); else Spots.Act(); return true; }
 	if (Round->IsPaused())
 	{
