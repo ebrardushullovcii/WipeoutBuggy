@@ -6,13 +6,15 @@ What's decided about the game, and what's still open. Read this before you chang
 
 **When something new is decided,** add it here with its date, and replace the old line instead of keeping both. Keep the owner's decisions apart from the ones agents made.
 
-*Last updated: 27 December 2026, with the tutorial, and with fixed prices and goals for towers. Before that: 26 December, 13:42 UTC, with what the five newer maps get, and about 04:30 UTC, with the two trucks and F1 in the friends' copy, 25 December, about 17:00 UTC, with what we're working toward, and 01:11 UTC, with five small rules from the bug hunt, and 24 December, 19:30, with more kinds of towers per map, and 03:55, after the owner played the version from 02:52. What he said about it comes first and beats everything older. Lines marked **new** are from 23 December.*
+*Last updated: 27 December 2026, with the island build view, the tutorial, fixed prices and goals for towers. Before that: 26 December, 13:42 UTC, with what the five newer maps get, and about 04:30 UTC, with the two trucks and F1 in the friends' copy, 25 December, about 17:00 UTC, with what we're working toward, and 01:11 UTC, with five small rules from the bug hunt, and 24 December, 19:30, with more kinds of towers per map, and 03:55, after the owner played the version from 02:52. What he said about it comes first and beats everything older. Lines marked **new** are from 23 December.*
 
 ## Decided by the owner
 
 ### Building · 27 December 2026
 
-- Frame the playable land closely, leaving distant islands and spare shoreline out. Click the tower itself. Keep its tag small and nearby so the model stays visible. Slow the moving camera down, mark the car, show the extra ground an upgrade covers and make merges easier to find.
+- Frame the playable land closely, leaving distant islands and spare shoreline out. Show whole, recognizable towers at every zoom, with the level at the base. Click the tower itself. Keep the colors of the map, including when selecting a group. Mark the direction on open roads. Slow the moving camera down, mark the car, show the extra ground an upgrade covers and make merges easier to find.
+- Keep the map visible beside a slim upgrade sign. Drag from the tray, place several towers in a row, switch directly between them and give matching towers a goal together after checking the price. Building still pauses play.
+- **Implementation choices.** Use the game's full tier illustrations for the build camera so that close neighbors can spread without moving their feet in the game. Keep the 3D view on All tiers. Each path gets a key and a bumper. Show the maximum cost before any group confirmation, with each tower's own savings deducted. The same rules as a single goal apply once play resumes.
 
 ### Maps and the tutorial · 27 December 2026
 

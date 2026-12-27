@@ -209,6 +209,7 @@ private:
 	void AfterBuild(ATowerActor* Tower);
 	bool bAllTiers = false, bReturnQuick = false, bGroup = false, bPinned = false, bDraggingCard = false;
 	FKey RepeatKey;
+	bool bRepeated = false;
 	int32 GroupPath = 0, GroupTier = 0;
 	FBox2f QuickRoom() const;
 	float RackWidth() const { return Chosen.IsValid() && !FullBoard() ? W - 430.f : W; }

@@ -175,7 +175,15 @@ void SRoundScreens::QuickBoard(FPainter& P)
 		const float Begin = bCanBuy ? 82 : 41;
 		Label(!bOpen && !bGroup ? Status : StepInfo.DisplayName, Begin, Y + 60, bCanBuy ? 187 : 321, 24, EFont::Sign, C);
 		const FString What = !bOpen && !bGroup ? (bMerged ? TEXT("Part of a merged tower") : T.Tier[Path] == 6 ? TEXT("Top tier reached") : TEXT("Other path is the main path")) : StepInfo.What;
-		Label(What, Begin, Y + 97, 366 - Begin, 22, EFont::Bold, C);
+		const float Room = 366 - Begin;
+		if (Measure(What, Font(EFont::Bold, 21)).X <= Room)
+			Label(What, Begin, Y + 96, Room, 21, EFont::Bold, C);
+		else
+		{
+			float Px = 18;
+			while (Px > 12 && P.Faded(0.f).Wrapped(What, { 0, 0 }, Room, EFont::Bold, Px, 1.f) > 2.1f * Px) --Px;
+			P.Wrapped(What, At + FVector2f(Begin, Y + 91), Room, EFont::Bold, Px, 1.f);
+		}
 		for (int32 N = 1; N <= 6; ++N)
 		{
 			const FName Id = TierId(Path, N);
@@ -201,7 +209,7 @@ void SRoundScreens::QuickBoard(FPainter& P)
 		if (Any) Button("ConfirmGroup", 161, 819, 224, 84, EPlate::Mustard, FString::Printf(TEXT("Set %d goals"), Order.Recipients.Num()), [this] { ApplyGroup(); });
 		return;
 	}
-	Label(P.bPad ? TEXT("X on a tier sets or clears a goal") : TEXT("Right-click a tier to set or clear a goal"), 203, 636, 356, 22, EFont::Bold, Cream, EAlign::Center);
+	Label(P.bPad ? TEXT("D-pad picks a tier. X sets its goal") : TEXT("Right-click a tier to set or clear a goal"), 203, 636, 356, 22, EFont::Bold, Cream, EAlign::Center);
 	ATowerActor* Mate = nullptr; FMergeInfo Recipe;
 	if (T.bTowed) Label(TEXT("Set it down to upgrade"), 203, 706, 344, 24, EFont::ExtraBold, Cream, EAlign::Center);
 	else if (T.IsBroken())
@@ -217,6 +225,11 @@ void SRoundScreens::QuickBoard(FPainter& P)
 	else
 	{
 		FString Line = bMergeHints ? MergedTowers::Hint(*Round, T) : FString();
+		if (Spots.Is(TierId(SubPath, SubTier)) && SubTier > T.Tier[SubPath] + 1 && !bMerged)
+		{
+			const FUpgradeInfo& U = I.Upgrades[SubPath][SubTier - 1];
+			Line = U.DisplayName + TEXT("  /  ") + (T.CanReach(SubPath, SubTier) ? U.What : FString(TEXT("This path is closed")));
+		}
 		if (Line.IsEmpty()) Line = T.HasGoal() ? TEXT("Goal: ") + I.Upgrades[T.GoalPath][T.GoalTier - 1].DisplayName : I.What;
 		P.Fill(At + FVector2f(23, Action), { 360, 131 }, Ink, 12);
 		P.Wrapped(Line, At + FVector2f(38, Action + 11), 329, EFont::ExtraBold, 21, Cream, 1.04f);

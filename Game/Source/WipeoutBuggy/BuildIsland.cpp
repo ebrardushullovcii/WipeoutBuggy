@@ -45,15 +45,18 @@ void SRoundScreens::Figures(FPainter& P)
 	const float Right = RackWidth();
 	const bool bPlace = !Pick.IsNone() && FBuildRules::bAnywhere;
 	const int32 Obstacles = TagBoxes.Num();
+	TSet<const ATowerActor*> Merged;
 	for (ATowerActor* T : Round->AllTowers())
 	{
 		if (!T || !T->Site || MergedTowers::IsMerged(*T)) continue;
 		const ATowerActor* Whole = MergedTowers::Whole(*Round, *T);
-		// Both linked squares keep access to the merged tower's details and repair.
+		// A merged pair keeps both sites but appears only once, at its shared base.
+		if (Whole && Merged.Contains(Whole)) continue;
+		if (Whole) Merged.Add(Whole);
 		const ATowerActor& Show = Whole ? *Whole : *T;
 		const int32 Site = T->Site - Round->Map().Sites.GetData();
 		const FName Id(*FString::Printf(TEXT("Tower%d"), Site));
-		const FVector World = T->GetActorLocation();
+		const FVector World = Show.GetActorLocation();
 		const FVector2f Virtual((World.X - LookAt.X) * .11f + W * .5f, (World.Y - LookAt.Y) * .11f + H * .45f);
 		const auto Open = [this, T] { PickTower(*T); };
 		FVector2f Foot;
@@ -134,6 +137,18 @@ void SRoundScreens::Figures(FPainter& P)
 		TowerButtons.Add({ Id, Body, HitRadius });
 		if (!bPlace) Spots.Add({ Id, Body - Half, Half * 2.f, Open, true, Virtual });
 	}
+	if (bFigures && !Pick.IsNone() && Ghost.IsValid() && (OnGround() || Spots.Current.ToString().StartsWith(TEXT("Pad"))))
+	{
+		FVector2f Foot;
+		if (Project(Ghost->GetActorLocation(), Foot))
+		{
+			const bool Allowed = OnGround() ? Aim.bOk && bGhostOk : Round->CanBuild(GhostSite, Pick);
+			FPainter Preview = P.Faded(.74f);
+			Figure(Preview, TowerPicture(Pick, 0, 0), Foot, { High, High }, Allowed ? Green : Red, true);
+			P.Layer = Preview.Layer;
+			P.Piece(Allowed ? TEXT("check") : TEXT("cross"), Foot + FVector2f(12, -36), { 37, 37 });
+		}
+	}
 }
 
 FName SRoundScreens::CardUnderMouse() const
@@ -166,7 +181,10 @@ void SRoundScreens::DropCard(FVector2f Pixels)
 
 void SRoundScreens::Released(const FKey& Key)
 {
-	if (RepeatKey == Key) RepeatKey = FKey();
+	if (RepeatKey != Key) return;
+	RepeatKey = FKey();
+	if (bRepeated && !bPinned) Pick = NAME_None;
+	bRepeated = false;
 }
 
 void SRoundScreens::AfterBuild(ATowerActor* T)
@@ -175,6 +193,7 @@ void SRoundScreens::AfterBuild(ATowerActor* T)
 	const bool Repeat = bRepeat && (bPinned || RepeatKey.IsValid() || (Owner.IsValid() &&
 		(Owner->IsInputKeyDown(EKeys::LeftShift) || Owner->IsInputKeyDown(EKeys::RightShift))));
 	Pick = Repeat && FClam::Purse(*Round) >= T->Info->BuildXp ? T->Info->Name : NAME_None;
+	bRepeated = !Pick.IsNone() && RepeatKey.IsValid();
 	if (Pick.IsNone()) bPinned = false;
 	Spots.Focus(FName(*FString::Printf(TEXT("Tower%d"), int32(T->Site - Round->Map().Sites.GetData()))));
 }

@@ -151,7 +151,7 @@ void SRoundScreens::Opened()
 {
 	OpenedAt = Now;
 	bGroup = bAllTiers = bReturnQuick = bPinned = bDraggingCard = false;
-	RepeatKey = FKey();
+	RepeatKey = FKey(); bRepeated = false;
 	Pick = NAME_None; Pad = INDEX_NONE; Chosen = nullptr; bHeld = bCentre = false;
 	PanBy = FVector2f::ZeroVector;
 	bFollow = false;
@@ -445,6 +445,7 @@ bool SRoundScreens::TestFraming(float ExpectedMetres) const
 	for (const FRoad& Road : Round->Map().Roads) for (const FVector2f& A : Road.Points) if (!Visible(FVector(A.X, A.Y, Round->Crowd()->Grid.HeightAt(A)))) return false;
 	for (const ATowerActor* T : Round->AllTowers())
 	{
+		if (MergedTowers::IsMerged(*T) || MergedTowers::Whole(*Round, *T)) continue;
 		const int32 Site = T->Site - Round->Map().Sites.GetData();
 		const FName Id = SpotId(TEXT("Tower"), Site);
 		const FVector2f At = TestSpot(Id);
@@ -464,7 +465,7 @@ void SRoundScreens::BuildView(FVector& Focus, float& Distance) const
 {
 	Focus = LookAt;
 	Distance = Zoom;
-	if (!Chosen.IsValid() || bGroup) return;
+	if (!Chosen.IsValid() || (bGroup && !FullBoard())) return;
 	if (!FullBoard())
 	{
 		// Keep the island still if the largest reachable ring already fits. Only back up as needed.
@@ -1754,7 +1755,7 @@ void SRoundScreens::BuildMap(FPainter& P)
 		const int32 N = Round->SurfersLeft();
 		P.Text(N ? FString::Printf(TEXT("%d surfer%s waiting politely"), N, N == 1 ? TEXT(" is") : TEXT("s are")) : TEXT("Nobody around. Take your time"), { W * .5f, 62 }, EFont::Bold, 26, Cream, EAlign::Center);
 	}
-	const FKeyName Out{ FGameSettings::Get().HintOnPage(EAct::Build, KeyBack).Key, KeyBack.Pad }; // the key that led here, or Esc when that one does something else here
+	const FKeyName Out = FGameSettings::Get().HintOnPage(EAct::Build, KeyBack);
 	const float LW = Measure(TEXT("Back to driving"), Font(EFont::Sign, 28)).X, KW = FPainter::KeyWidth(Out, P.bPad), BW = LW + KW + 62;
 	const FVector2f Exit(W - 30 - BW, 28);
 	if (Spots.Is("Leave")) P.FocusRing(Exit, { BW, 72 });
@@ -1801,7 +1802,7 @@ void SRoundScreens::BuildMap(FPainter& P)
 void SRoundScreens::PickTower(ATowerActor& T)
 {
 	Chosen = &T;
-	bGroup = bAllTiers = bReturnQuick = bPinned = bCentre = false;
+	bGroup = bAllTiers = bReturnQuick = bPinned = bCentre = bRepeated = false;
 	FrameTower(T);
 	ATowerActor* Mate = nullptr; FMergeInfo Becomes;
 	const bool bMerge = !T.IsKnockedOut() && MergedTowers::Offered(*Round, T, Mate, Becomes);
@@ -2791,21 +2792,23 @@ bool SRoundScreens::HoverMap(FVector2f Point) const
 	if (Chosen.IsValid() && Point.X >= W - 428.f)
 		return bHit && !Spots.Current.ToString().StartsWith(TEXT("Tower")) && !Spots.Current.ToString().StartsWith(TEXT("Pad"));
 	const bool bPad = bHit && Spots.Current.ToString().StartsWith(TEXT("Pad"));
-	if (bHit && !bPad && !(bDraggingCard && Spots.Current.ToString().StartsWith(TEXT("Tower")))) return true; // cards, tags and the exit always win
-	float Best = bPad ? FVector2f::DistSquared(Point, Spots.MiddleOf(Spots.Current)) : MAX_flt;
-	if (bPad) for (int32 I = 0; I < Round->Map().OwnSites; ++I)
+	const bool bTower = bHit && Spots.Current.ToString().StartsWith(TEXT("Tower"));
+	if (bHit && !bPad && !bTower) return true;
+	if (bTower && !Pick.IsNone() && FBuildRules::bAnywhere) return false;
+	float Best = bHit ? FVector2f::DistSquared(Point, Spots.MiddleOf(Spots.Current)) : MAX_flt;
+	if (bHit) for (int32 I = 0; I < Round->Map().OwnSites; ++I)
 	{
 		const FName Id = SpotId(TEXT("Pad"), I);
 		const FVector2f Mid = Spots.MiddleOf(Id);
 		if (Mid.X < 0 || Mid.Y < 0) continue;
 		const float D = FVector2f::DistSquared(Point, Mid);
-		if (D < Best) { Best = D; Spots.Focus(Id); }
+		if (D < Best && (!bTower || D <= 36.f)) { Best = D; Spots.Focus(Id); }
 	}
 	if (Pick.IsNone() || !FBuildRules::bAnywhere)
 		for (const FTowerButton& Button : TowerButtons)
 		{
 			const float D = FVector2f::DistSquared(Point, Button.Centre);
-			if (D < Best && D <= FMath::Square(Button.Radius)) { Best = D; Spots.Focus(Button.Id); }
+			if (D < Best && (bTower || D <= FMath::Square(Button.Radius))) { Best = D; Spots.Focus(Button.Id); }
 		}
 	return Best < MAX_flt;
 }
@@ -2843,7 +2846,7 @@ void SRoundScreens::Click()
 	if (bMouse && IsMapOpen()) bOver = HoverMap(MousePx / FMath::Max(Owner->ViewScale(), .01f));
 	if (OnGround()) { ChooseGround(); return; }
 	// Another place, while the card still waits for the last one
-	if (bMouse && !bOver && IsMapOpen() && Chosen.IsValid())
+	if (bMouse && !bOver && IsMapOpen() && Chosen.IsValid() && Owner.IsValid())
 	{
 		if (MousePx.X < RackWidth() * Owner->ViewScale()) Close();
 		return;
@@ -2927,7 +2930,7 @@ bool SRoundScreens::Press(const FKey& K)
 		// With up to eight kinds, the cards have number keys in the order you picked them, and the shoulder buttons walk through them.
 		static const FKey Digits[10] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine, EKeys::Zero };
 		static const FKey NumPad[10] = { EKeys::NumPadOne, EKeys::NumPadTwo, EKeys::NumPadThree, EKeys::NumPadFour, EKeys::NumPadFive, EKeys::NumPadSix, EKeys::NumPadSeven, EKeys::NumPadEight, EKeys::NumPadNine, EKeys::NumPadZero };
-		for (int32 i = 0; i < 10; ++i) if (K == Digits[i] || K == NumPad[i]) { if (IsMapOpen()) { RepeatKey = K; GrabCard(i); return true; } return false; }
+		for (int32 i = 0; i < 10; ++i) if (K == Digits[i] || K == NumPad[i]) { if (IsMapOpen()) { RepeatKey = K; bRepeated = false; GrabCard(i); return true; } return false; }
 		if (K == EKeys::Gamepad_LeftShoulder || K == EKeys::Gamepad_RightShoulder) { StepCard(K == EKeys::Gamepad_RightShoulder ? 1 : -1); return true; }
 		return false;
 	}

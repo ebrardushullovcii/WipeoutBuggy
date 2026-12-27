@@ -128,7 +128,7 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 	else if (Args.Key.IsGamepadKey() && FMath::Abs(Args.AmountDepressed) > 0.4f) bPadNow = true;
 	if (Args.Key == EKeys::MouseX) Looked.X += Args.AmountDepressed; else if (Args.Key == EKeys::MouseY) Looked.Y += Args.AmountDepressed;
 	const FGameSettings& Set = FGameSettings::Get();
-	if (Panel && Args.Event == IE_Released) Panel->Released(Args.Key);
+	if (Panel && Round && Round->IsBuilding() && Args.Event == IE_Released) Panel->Released(Args.Key);
 	if (Held.Eats(Args, (Menus && Menus->IsOpen()) || (Round && Panel && Panel->IsModal()), false)) return true;
 	if (Menus && Round)
 	{
@@ -167,9 +167,12 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 			{
 				if (K == EKeys::MouseScrollUp || K == EKeys::MouseScrollDown) { Panel->ZoomBy(K == EKeys::MouseScrollUp ? 0.86f : 1.16f); return true; }
 				// Pressing may be the start of a drag, so on the map a click counts when the button comes up again.
-				if (K == EKeys::LeftMouseButton || K == EKeys::MiddleMouseButton) { bDrag = true; Dragged = 0.f; bFromTray = false;
+				if (K == EKeys::LeftMouseButton || K == EKeys::MiddleMouseButton)
+				{
+					bDrag = true; Dragged = 0.f; bFromTray = false;
 					DragType = K == EKeys::LeftMouseButton ? Panel->CardUnderMouse() : NAME_None;
-					return true; }
+					return true;
+				}
 				if (K == EKeys::W || K == EKeys::A || K == EKeys::S || K == EKeys::D) return Super::InputKey(Args); // these move the view, see PlayerTick
 			}
 			if (K == EKeys::LeftMouseButton) { Panel->Click(); return true; }
@@ -180,7 +183,12 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 		}
 		else if (!Round->IsOver())
 		{
-			if (K == Set.KeyOf(EAct::Build, false) || K == Set.KeyOf(EAct::Build, true)) { Round->SetBuilding(true); return true; }
+			if (K == Set.KeyOf(EAct::Build, false) || K == Set.KeyOf(EAct::Build, true))
+			{
+				if (Round->Items()) Round->Items()->Cancel();
+				Round->SetBuilding(true);
+				return true;
+			}
 			if (K == Set.KeyOf(EAct::Trick, false) || K == Set.KeyOf(EAct::Trick, true)) { Round->Trick.Press(*Round); return true; }
 			if (K == Set.KeyOf(EAct::Wave, false) || K == Set.KeyOf(EAct::Wave, true)) { if (Round->CanStartWave()) Round->StartWave(); return true; }
 			if (Round->GetPhase() == ERoundPhase::Ready && Round->Wave() == 0 && !Round->HasSetup())
@@ -203,7 +211,15 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 		bDrag = false;
 		if (Args.Key == EKeys::LeftMouseButton && Panel && Panel->IsModal())
 		{
-			if (bFromTray) Panel->DropCard(FVector2f(Mouse));
+			// A quick flick can begin and end between ticks. Use the release point for a card drag.
+			double X, Y;
+			const FVector2f Drop = !DragType.IsNone() && GetMousePosition(X, Y) ? FVector2f(X, Y) : FVector2f(Mouse);
+			if (!DragType.IsNone() && !bFromTray && FVector2f::Distance(Drop, FVector2f(Mouse)) >= 9.f)
+			{
+				Dragged = 9.f;
+				bFromTray = Panel->DragCard(DragType, Drop);
+			}
+			if (bFromTray) Panel->DropCard(Drop);
 			else if (Dragged < 9.f) Panel->Click();
 		}
 		bFromTray = false; DragType = NAME_None;

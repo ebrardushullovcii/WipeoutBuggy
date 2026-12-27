@@ -74,7 +74,7 @@ void AMenuTest::FillIsland()
 			Input(EKeys::One, true);
 			for (int32 J = 0; J < 4; ++J) Then([Click, NextPad] { Click(NextPad()); });
 			Then([Input] { Input(EKeys::One, false); });
-		}, [this] { return Round->AllTowers().Num() == 5; } },
+		}, [this, UI] { return Round->AllTowers().Num() == 5 && UI()->InHand().IsNone(); } },
 		{ TEXT("island"), 8.f, [this, UI, FillTo]
 		{
 			if (!UI()->InHand().IsNone()) UI()->Press(EKeys::Escape);
