@@ -96,12 +96,15 @@ def texture(path, dest, kind='color', max_size=0):
         import_files([file], dest)
         t = EAL.load_asset(full)
         if not t: raise RuntimeError('no texture from ' + path)
-        t.set_editor_property('srgb', kind in ('color', 'ui', 'photo', 'crowd'))
-        t.set_editor_property('compression_settings', {'color': TEX.TC_DEFAULT, 'crowd': TEX.TC_DEFAULT, 'orm': TEX.TC_DEFAULT, 'ui': TEX.TC_BC7, 'photo': TEX.TC_BC7, 'data': TEX.TC_HDR}[kind])
+        t.set_editor_property('srgb', kind in ('color', 'ui', 'photo', 'crowd', 'strip'))
+        t.set_editor_property('compression_settings', {'color': TEX.TC_DEFAULT, 'crowd': TEX.TC_DEFAULT, 'orm': TEX.TC_DEFAULT, 'ui': TEX.TC_BC7, 'photo': TEX.TC_BC7, 'strip': TEX.TC_BC7, 'data': TEX.TC_HDR}[kind])
         if max_size: t.set_editor_property('max_texture_size', max_size)
         if kind in ('ui', 'photo'):
             t.set_editor_property('lod_group', ue.TextureGroup.TEXTUREGROUP_UI); t.set_editor_property('never_stream', True)
             t.set_editor_property('mip_gen_settings', ue.TextureMipGenSettings.TMGS_SIMPLE_AVERAGE)
+        if kind == 'strip':  # many pictures in one, shown at about their own size. Smaller copies would only take a third more memory
+            t.set_editor_property('lod_group', ue.TextureGroup.TEXTUREGROUP_UI); t.set_editor_property('never_stream', True)
+            t.set_editor_property('mip_gen_settings', ue.TextureMipGenSettings.TMGS_NO_MIPMAPS)
         if kind == 'crowd': t.set_editor_property('never_stream', True)  # Unreal can't tell how close instanced surfers are, and would keep it blurry
         if kind == 'data':
             t.set_editor_property('never_stream', True); t.set_editor_property('filter', ue.TextureFilter.TF_NEAREST)
@@ -516,6 +519,15 @@ def make_item_pictures():
 def make_big_chest(): named_picture('weapons', 'chest-big', 'screens/img/props/chest.png')
 
 
+def make_title_car():
+    """The car that jumps on the title. Its pictures aren't in Git, see art/screens/README.md. Without them the title shows the still one."""
+    folder = os.path.join(ART, 'screens', 'alive'); names = ['title-alive-' + p for p in ('ground', 'back', 'car', 'front')]
+    missing = [n for n in [f'{n}.png' for n in names] + ['title-alive.json'] if not os.path.exists(os.path.join(folder, n))]
+    if missing: say('the title keeps its still car, because art/screens/alive has no', ' '.join(missing)); return
+    for n in names: texture(os.path.join(folder, n + '.png'), '/Game/Art/Screens', 'strip')
+    os.makedirs(DATA, exist_ok=True); shutil.copyfile(os.path.join(folder, 'title-alive.json'), os.path.join(DATA, 'title-alive.json')); say('title car', len(names))
+
+
 def make_screens():
     dest = '/Game/Art/Screens'; n = 0
     img = os.path.join(ART, 'screens')
@@ -555,7 +567,7 @@ def make_screens():
     fonts = os.path.join(ROOT, 'Content', 'UI', 'Fonts'); os.makedirs(fonts, exist_ok=True)
     for f in glob.glob(img + '/fonts/*'): shutil.copy(f, fonts)
     # These belong to other imports too. Here they get new settings along with all other pictures, without their models.
-    make_cards(); make_item_pictures(); make_big_chest()
+    make_cards(); make_item_pictures(); make_big_chest(); make_title_car()
     loose = [p.split('.')[-1] for p in EAL.list_assets(dest) if (t := EAL.load_asset(p)) and isinstance(t, ue.Texture2D) and t.get_editor_property('compression_settings') == TEX.TC_EDITOR_ICON]
     if loose: say('still not compressed, because this import no longer makes them:', ' '.join(sorted(loose)))
     say('screens', n)

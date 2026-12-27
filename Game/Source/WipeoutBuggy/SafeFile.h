@@ -13,12 +13,14 @@ class FJsonObject;
 class FSafeFile
 {
 public:
-	enum class EFound : uint8 { Nothing, Good, Backup, Lost };
+	enum class EFound : uint8 { Nothing, Good, Backup, Partial, Lost };
 
 	/** In memory only, tests can play without touching the player's files. */
 	FSafeFile(const FString& InName, bool bInMemory) : Name(InName), bMemory(bInMemory) {}
 
-	TSharedRef<FJsonObject> Load(EFound& Found);
+	/** Optional field check. If every copy is damaged it can still salvage the readable fields. */
+	using FCheck = bool (*)(const TSharedPtr<FJsonObject>&);
+	TSharedRef<FJsonObject> Load(EFound& Found, FCheck Check = nullptr);
 	bool Save(const TSharedRef<FJsonObject>& Root) { return SaveText(MakeText(Root)); }
 	/** The two halves of that. The text is made on the game's own thread, and the files can be written on another one, see SaveWriter.h. */
 	static FString MakeText(const TSharedRef<FJsonObject>& Root);
@@ -37,6 +39,9 @@ public:
 
 private:
 	static bool Slowly();
+	/** Never overwrite a rejected file before keeping its original bytes. */
+	TArray<FString> Rejected;
+	bool KeepRejected();
 	FString Path(const TCHAR* Extra = TEXT("")) const { return Folder() / Name + Extra + TEXT(".json"); }
 	static TSharedPtr<FJsonObject> Read(const FString& File);
 

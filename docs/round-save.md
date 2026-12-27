@@ -8,6 +8,13 @@ It's hooked in on the branch `next`.
 
 The part about towers below was written after the first real build of `next`, so Unreal hasn't compiled that yet, and nobody has looked at it on a screen.
 
+## If a save fails
+
+- A completed round pays once, including when the window closes between the end of the fight and the next menu update. A practice round from a report never pays.
+- The checkpoint on disk stays playable until the profile records the payout. While the profile write is blocked, a new round can update the in-memory checkpoint. Its file waits for the profile to catch up.
+- If **Save and leave** fails, stay in the round, try again or leave anyway. The last option keeps the game trying while it remains open. A retry in a fight writes the last checkpoint from before the wave.
+- An unexpected type in a known profile field sends the game to the next copy. Older profiles can omit fields. New fields stay intact. Damaged files are set aside before replacement. If no healthy copy exists, the game recovers the fields it can read.
+
 ## How it works
 
 - **Saved:** map, difficulty, wave, tank, XP, the four picked towers, every tower with place, tiers, bar and health, weapons and effects with their levels, car and driver, garage levels from the start of the round, the car's health, chests, stars on the ground, a new roll already used in this wave, what was thrown out of the chests, a chest that is open with the same three signs, and the numbers for the end of the round. Endless rounds too.

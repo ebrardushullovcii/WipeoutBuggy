@@ -31,6 +31,8 @@ public:
 	void Keep(const ARoundGame& Round, const UProfile& Me);
 	/** Waits until everything is in the files. For leaving a round and closing the game, never while somebody plays. */
 	void Finish();
+	/** Save and leave during a fight can retry the last checkpoint, never the live fight. */
+	void FlushCheckpoint(const UProfile& Me);
 	/** Right before a wave starts. */
 	void BeforeWave(const ARoundGame& Round);
 	/** Every frame, after the round was paid. */
@@ -38,7 +40,7 @@ public:
 	/** The player leaves, and the round waits. */
 	void Leave() { bLeft = true; }
 	/** The round is over, or somebody started another one. */
-	void Forget();
+	void Forget(const UProfile* Me = nullptr);
 	/** Starts the saved round where it was. False when this version of the game can't play it any more. */
 	bool Load(ARoundGame& Round, UProfile& Me);
 	/** Gives up a waiting round: the waves it cleared are paid now. */
@@ -84,9 +86,9 @@ private:
 	void Open();
 	bool Restore(ARoundGame& Round, const UProfile& Me);
 	void RestoreUnlockCount(UProfile& Me) const;
-	void ClearWaiting();
+	void ClearWaiting(const UProfile* Me);
 	/** With bWaits it comes back when the files are written. */
-	void Write(bool bWaits);
+	void Write(bool bWaits, const UProfile* Me = nullptr);
 	/** What the writer has to say, once it's done. */
 	void Hear();
 	static TSharedRef<FJsonObject> Picture(const ARoundGame& Round, const UProfile& Me);

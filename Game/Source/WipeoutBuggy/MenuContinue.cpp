@@ -64,7 +64,7 @@ void SMenuScreens::StartRound()
 		AskToReplace(false);
 		return;
 	}
-	if (Saved.IsOf(*Round)) Saved.Forget();
+	if (Saved.IsOf(*Round)) Saved.Forget(&Me());
 	BeginDefense();
 }
 
@@ -110,15 +110,34 @@ void SMenuScreens::AskSaveAndLeave()
 }
 
 /** Nothing is paid yet: that comes when the round ends. */
-void SMenuScreens::SaveAndLeave()
+void SMenuScreens::SaveAndLeave(FName ToRace)
 {
-	if (!Round || !KeepForLater()) return;
+	if (!Round || !CanWait()) return;
+	Me().Keep(); // challenges count too, and a previous payout may need another try
+	if (!KeepForLater()) return;
+	if (FRoundSave::Get().bUnsaved || Me().bUnsaved)
+	{
+		if (!IsOpen()) { bWasBuilding = Round->IsBuilding(); Open(EMenu::Pause); }
+		FAsk Q;
+		Q.Title = TEXT("Couldn't save your progress");
+		Q.Text = TEXT("The disk may be full. The game keeps trying. If you leave now and close the game, you may lose recent progress.");
+		Q.Yes = TEXT("Leave anyway"); Q.No = TEXT("Stay");
+		Q.OnRetry = [this, ToRace] { SaveAndLeave(ToRace); };
+		Q.OnYes = [this, ToRace] { LeaveSavedRound(ToRace); };
+		Ask(MoveTemp(Q));
+		return;
+	}
+	LeaveSavedRound(ToRace);
+}
+
+void SMenuScreens::LeaveSavedRound(FName ToRace)
+{
 	FRoundSave::Get().Leave();
-	Me().Keep(); // challenges count, however the round goes on
 	bPaidOut = false;
 	Round->Mood = 2; // quietly, the menu is next
 	Round->Restart();
 	Open(EMenu::Title);
+	if (!ToRace.IsNone() && Page == EMenu::Title) PickRace(ToRace);
 }
 
 /** Also when the game closes. False when this round can't wait, so it has to be paid. */
@@ -126,9 +145,9 @@ bool SMenuScreens::KeepForLater()
 {
 	FRoundSave& Saved = FRoundSave::Get();
 	if (Saved.HasGuest()) return true; // a round from a report or a test. The player's own one is safe in its file
-	if (!CanWait()) { if (Round && Saved.IsOf(*Round)) Saved.Forget(); return false; }
-	if (FRoundSave::CanKeep(*Round)) Saved.Keep(*Round, Me());
-	Saved.Finish(); // nobody leaves before it's in the files
+	if (!CanWait()) return false;
+	if (FRoundSave::CanKeep(*Round)) { Saved.Keep(*Round, Me()); Saved.Finish(); }
+	else Saved.FlushCheckpoint(Me());
 	return true;
 }
 
@@ -172,6 +191,7 @@ namespace SavePage
 		}, [G] { const UProfile* F = G(); return F ? FRoundSave::Get().Told(*F) : FString(); });
 		P.Switch(TEXT("The files are written beside the game"), "SaveBeside", [] { return FSaveWriter::bBeside; }, [](bool b) { FSaveWriter::bBeside = b; });
 		P.Number(TEXT("Pretend the disk is slow: rests before every step"), TEXT("s"), NAME_None, .1, 0, 2, 1, [] { return FSafeFile::PretendSlow().load(); }, [](double V) { FSafeFile::PretendSlow() = float(V); }).Starts(0);
+		P.Switch(TEXT("Simulate a full disk until switched off"), NAME_None, [] { return FSafeFile::bPretendFull.load(); }, [](bool b) { FSafeFile::bPretendFull = b; }).Starts(0);
 		P.Action(TEXT("Something to save: wave 4 with towers, weapons and damage"), [Driving] { if (ARoundGame* R = Driving()) FRoundSave::Example(*R); });
 		P.Action(TEXT("The same with a merged tower on a slope, a ramp, and long paths in endless"), [Driving, Me] { if (ARoundGame* R = Driving()) { const FString Got = FRoundSave::Tricky(*R); Me->Say(Got.IsEmpty() ? FString(TEXT("Only between waves")) : Got, 4.f); } });
 		P.Action(TEXT("Save, load and compare"), [G, Me, Driving]

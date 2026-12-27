@@ -76,6 +76,17 @@ FPay SMenuScreens::NoPay()
 	return P;
 }
 
+/** The last fight can end after the controller tick, just before EndPlay. Both paths pay here. */
+void SMenuScreens::PayResult()
+{
+	if (bPaidOut) return;
+	bPaidOut = true;
+	OverAt = Now;
+	LastStar = 0;
+	Last = UProfile::Read(*Round, Round->MapName());
+	Pay = Round->FromMoment() ? NoPay() : Round->IsEndless() ? Me().FinishEndless(Round->MapName(), Round->DifficultyName(), Round->ExtraCleared()) : Me().FinishRound(Last);
+}
+
 void SMenuScreens::Watch(float RealDt)
 {
 	if (!Round || !Owner.IsValid()) return;
@@ -97,7 +108,7 @@ void SMenuScreens::Watch(float RealDt)
 	Goals.Watch(*Round, Me(), World->IsPaused() || Round->bSettling ? 0.f : RealDt * World->GetWorldSettings()->GetEffectiveTimeDilation());
 	if (Round->IsOver())
 	{
-		if (!bPaidOut) { bPaidOut = true; OverAt = Now; LastStar = 0; Last = UProfile::Read(*Round, Round->MapName()); Pay = Round->FromMoment() ? NoPay() : Round->IsEndless() ? Me().FinishEndless(Round->MapName(), Round->DifficultyName(), Round->ExtraCleared()) : Me().FinishRound(Last); }
+		if (!bPaidOut) PayResult();
 		else if (!IsOpen() && Now - OverAt > 1.6 && !ADamFinale::HoldsResults(World)) Open(EMenu::Result);
 	}
 	else bPaidOut = false;
@@ -412,6 +423,18 @@ void SMenuScreens::Question(FPainter& P)
 	if (BarH > 0.f) { P.Bar({ At.X + 52, Y + 26 }, { 816, 22 }, 1.f - (Now - AskedAt) / Q.Seconds, Mustard, 8); Y += BarH; }
 	Y += 70;
 	const FKeyName No{ Q.NoKey, Q.NoPad };
+	if (Q.OnRetry)
+	{
+		Button(P, "No", EPlate::Mustard, { At.X + 52, Y }, { 204, 92 }, Q.No, 28, [this] { Answer(false); }, &No);
+		Button(P, "Retry", EPlate::Teal, { At.X + 276, Y }, { 252, 92 }, TEXT("Try again"), 28, [this]
+		{
+			const TFunction<void()> Retry = Asked.OnRetry;
+			Answer(false);
+			if (Retry) Retry();
+		});
+		Button(P, "Yes", Q.YesKind, { At.X + 548, Y }, { 320, 92 }, Q.Yes, 28, [this] { Answer(true); });
+		return;
+	}
 	const float Wide = Q.Yes.IsEmpty() ? 816.f : 396.f;
 	Button(P, "No", EPlate::Mustard, { At.X + 52, Y }, { Wide, 92 }, Q.No, 32, [this] { Answer(false); }, &No);
 	if (!Q.Yes.IsEmpty()) Button(P, "Yes", Q.YesKind, { At.X + 472, Y }, { 396, 92 }, Q.Yes, 32, [this] { Answer(true); });
@@ -495,6 +518,7 @@ void SMenuScreens::Honk()
 	if (Now - HonkAt < .5 || bGoing) return;
 	HonkAt = Now;
 	HonkWord = FMath::RandRange(0, 2);
+	TitleCar.Honk();
 	Sound(TEXT("title_honk"), 3, HonkWord + 1);
 }
 
@@ -512,18 +536,24 @@ void SMenuScreens::Title(FPainter& P)
 	P.Fill({ 0, 0 }, { W, H }, Hex(0x8FC3E8));
 	P.Image(TEXT("title"), Pic, FVector2f(1920, 1080) * Z);
 
-	// The car is a layer of its own, but its water is painted into the same picture. So it stands still, also when it honks, and only Play moves it.
-	FVector2f Move(0, 0); float Grow = 1, Turn = 0;
-	if (bGoing)
+	if (FTitleCar::bTryHonk) { FTitleCar::bTryHonk = false; Honk(); }
+	TitleCar.Step(Now, FGameSettings::Live.bCalm);
+	if (FTitleCar::Ready()) TitleCar.Paint(P, Pic, Z, bGoing ? FMath::Clamp(Go / .62f, 0.f, 1.f) : -1.f);
+	else
 	{
-		const float T = FMath::Clamp(Go / .62f, 0.f, 1.f);
-		if (T < .25f) { const float A = T / .25f; Move = FVector2f(30, 14) * A; Grow = 1.f - .04f * A; }
-		else { const float A = FMath::Pow((T - .25f) / .75f, 2.2f); Move = FMath::Lerp(FVector2f(30, 14), FVector2f(-620, 240), A); Grow = FMath::Lerp(.96f, 3.1f, A); Turn = -4.f * A; }
+		// The old picture. Its water is painted into the same picture as the car, so it stands still, also when it honks, and only Play moves it.
+		FVector2f Move(0, 0); float Grow = 1, Turn = 0;
+		if (bGoing)
+		{
+			const float T = FMath::Clamp(Go / .62f, 0.f, 1.f);
+			if (T < .25f) { const float A = T / .25f; Move = FVector2f(30, 14) * A; Grow = 1.f - .04f * A; }
+			else { const float A = FMath::Pow((T - .25f) / .75f, 2.2f); Move = FMath::Lerp(FVector2f(30, 14), FVector2f(-620, 240), A); Grow = FMath::Lerp(.96f, 3.1f, A); Turn = -4.f * A; }
+		}
+		const FVector2f CarSize(1130.25f, 511.5f);
+		const FPainter Car = P.Group(Pic + (FVector2f(789.75f, 568.5f) + Move) * Z, CarSize * Z, Grow, Turn, { .45f, .7f });
+		Car.Image(TEXT("title-car"), { 0, 0 }, CarSize * Z);
+		P.Layer = Car.Layer;
 	}
-	const FVector2f CarSize(1130.25f, 511.5f);
-	const FPainter Car = P.Group(Pic + (FVector2f(789.75f, 568.5f) + Move) * Z, CarSize * Z, Grow, Turn, { .45f, .7f });
-	Car.Image(TEXT("title-car"), { 0, 0 }, CarSize * Z);
-	P.Layer = Car.Layer;
 	if (const float T = Now - HonkAt; T < .8f)
 	{
 		static const TCHAR* Words[] = { TEXT("HONK!"), TEXT("QUACK!"), TEXT("HONK HONK!") };
