@@ -43,6 +43,7 @@ namespace RoundPage
 		P.Number(TEXT("Starting distance with whole map off"), TEXT("m"), "BuildHeight", 20, 70, 520, 0, [] { return SRoundScreens::StartZoom; }, [Refresh](double V) { SRoundScreens::StartZoom = V; Refresh(); }).Starts(260);
 		P.Number(TEXT("Camera speed with keys or stick"), TEXT("%"), "BuildPanSpeed", 5, 5, 100, 0, [] { return SRoundScreens::PanSpeed; }, [](double V) { SRoundScreens::PanSpeed = V; }).Starts(25);
 		P.Switch(TEXT("Small tower cards to leave more room for the map"), "BuildShortCards", [] { return SRoundScreens::bShortCards; }, [Refresh](bool b) { SRoundScreens::bShortCards = b; Refresh(); }).Starts(1);
+		P.Switch(TEXT("Purple flags on towers with a goal"), "BuildGoalFlags", [] { return SRoundScreens::bGoalFlags; }, [](bool b) { SRoundScreens::bGoalFlags = b; }).Starts(1);
 		P.Number(TEXT("Tower tag size"), TEXT("%"), "BuildTagSize", 5, 70, 140, 0, [] { return SRoundScreens::TagScale; }, [](double V) { SRoundScreens::TagScale = V; }).Starts(100);
 		P.Number(TEXT("Your car marker (0 hides it)"), TEXT("%"), "BuildCarSize", 10, 0, 160, 0, [] { return SRoundScreens::CarScale; }, [](double V) { SRoundScreens::CarScale = V; }).Starts(100);
 		P.Switch(TEXT("Preview the extra range of an upgrade"), "BuildRangeGain", [] { return SRoundScreens::bGain; }, [](bool b) { SRoundScreens::bGain = b; }).Starts(1);

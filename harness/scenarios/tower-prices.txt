@@ -1,0 +1,26 @@
+# Whole rounds for comparing what towers cost and save. Played before and after fixed prices and savings, see docs/tower-goals.md.
+name: What the towers are worth over a whole round
+map: Coast
+waves: all
+rounds: 48
+
+[Easy, mixed]
+difficulty: Easy
+player: mixed, skill 0.6
+garage: 0
+[Medium, mixed]
+difficulty: Medium
+player: mixed, skill 0.6
+garage: 1
+[Medium, tower]
+difficulty: Medium
+player: tower, skill 0.6
+garage: 1
+[Medium, expert]
+difficulty: Medium
+player: expert
+garage: 2
+[Hard, expert]
+difficulty: Hard
+player: expert
+garage: 2

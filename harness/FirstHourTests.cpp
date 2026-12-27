@@ -13,6 +13,7 @@
 #include "Profile.h"
 #include "RoundController.h"
 #include "RoundGame.h"
+#include "TowerActor.h"
 #include "Tutorial.h"
 #include <cstdio>
 #include <filesystem>
@@ -704,6 +705,21 @@ namespace
 		Expect(See(2.) == ETip::Repair, "a hurt car goes first");
 		R->News.Repairs = 1;
 		Expect(See(2.) != ETip::Repair, "and is done after a repair");
+		// The tower's own savings are enough for the tip about upgrades, and the one about goals waits for wave 4.
+		R->Xp = 1000;
+		ATowerActor* T = R->Build(0, "WaterCannon");
+		if (!T) { Expect(false, "a tower for the tips"); return; }
+		R->Xp = 0; R->SkipTo(3);
+		Expect(See(2.) != ETip::Upgrade, "nobody is told to upgrade with nothing to pay it");
+		T->Bar = float(T->Price(0));
+		Expect(See(2.) == ETip::Upgrade, "the tower's savings can pay it: upgrade it");
+		T->Upgrade(0);
+		R->News.TricksLanded = 1;
+		Expect(See(2.) != ETip::Upgrade && See(2.) != ETip::Goal, "upgraded, and goals don't come up yet");
+		R->SkipTo(5);
+		Expect(R->Wave() == 4 && See(2.) == ETip::Goal, "wave 4: a tower can have a goal");
+		R->ToggleGoal(*T, 0, 6);
+		Expect(See(2.) != ETip::Goal, "and it's done once one has");
 		FTutorial::ShowNext();
 		R->Restart();
 		Expect(!FTutorial::Is(R) && See(2.) != ETip::None && See(8.) == ETip::None, "F1 shows one in a usual round, for eight seconds");

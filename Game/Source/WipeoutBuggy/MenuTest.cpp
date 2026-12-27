@@ -1325,14 +1325,47 @@ void AMenuTest::Fill()
 					{
 						for (int32 N = 0; N < I % 6; ++N) Round->PayUpgrade(*T, 0);
 						T->Bar = T->BarSize() * (I % 5) * .19f;
+						if (I > 1 && I % 4 == 0) Round->ToggleGoal(*T, 0, 6);
 					}
 				Round->SetBuilding(true);
+				// Put the carrier directly under the first tower's usual tag.
+				if (ATowerActor* T = Round->TowerAt(0))
+				{
+					FSurfer& Carrier = Round->Crowd()->Spawn("SurferKitchen", 0, 20.f, 0.f, 1.f, 0.f);
+					Carrier.bChestCarrier = true;
+					Carrier.Pos = T->GetActorLocation();
+				}
 			}, [this, Fits] { return Round->AllTowers().Num() == 25 && Fits(); }, true, true },
 			{ TEXT("hover"), .6f, [this] { Player->Screens()->MouseMoved(Player->Screens()->TestSpot("Tower0") * Player->ViewScale()); }, Fits },
 			{ TEXT("gain"), 1.5f, [this, Click] { Click("Tower0"); Then([this] { Player->Screens()->TestFocus("Tier11"); }); },
 				[this, Fits] { return Player->Screens()->IsBoardOpen() && Fits(); } },
 			{ TEXT("bought"), .9f, [Click] { Click("Tier11"); }, [this, Fits] { return Round->TowerAt(0) && Round->TowerAt(0)->Tier[1] == 1 && Fits(); } },
-			{ TEXT("back"), 1.5f, Keys({ EKeys::Escape }), [this, Fits] { return Player->Screens()->IsMapOpen() && Fits(); } },
+			{ TEXT("goal"), 1.5f, [this]
+			{
+				if (ATowerActor* T = Round->TowerAt(0)) T->Bar = 17.f;
+				SRoundScreens* UI = Player->Screens();
+				UI->MouseMoved(UI->TestSpot("Tier15") * Player->ViewScale());
+				// Before the next paint. The tile under the mouse wins over the previously highlighted one.
+				UI->Press(EKeys::RightMouseButton);
+			}, [this]
+			{
+				const ATowerActor* T = Round->TowerAt(0);
+				return T && T->GoalPath == 1 && T->GoalTier == 5 && T->Tier[1] == 1 && Player->Screens()->TestFraming(72.8f);
+			} },
+			{ TEXT("back"), 1.5f, [this]
+			{
+				Player->Screens()->MouseMoved(FVector2f(2, 2));
+				Player->Screens()->Press(EKeys::RightMouseButton);
+			}, [this, Fits] { return Player->Screens()->IsMapOpen() && Round->TowerAt(0) && Round->TowerAt(0)->HasGoal() && Fits(); } },
+			{ TEXT("goal_tag"), .6f, [this] { Player->Screens()->MouseMoved(Player->Screens()->TestSpot("Tower0") * Player->ViewScale()); }, Fits },
+			{ TEXT("goal_again"), 1.5f, [Click] { Click("Tower0"); }, [this] { return Player->Screens()->IsBoardOpen() && Player->Screens()->TestFraming(72.8f); } },
+			{ TEXT("goal_removed"), .5f, [this]
+			{
+				SRoundScreens* UI = Player->Screens();
+				UI->MouseMoved(UI->TestSpot("Tier15") * Player->ViewScale());
+				UI->Press(EKeys::RightMouseButton);
+			}, [this] { return Player->Screens()->IsBoardOpen() && Round->TowerAt(0) && !Round->TowerAt(0)->HasGoal(); } },
+			{ TEXT("map_again"), 1.5f, Keys({ EKeys::Escape }), [this, Fits] { return Player->Screens()->IsMapOpen() && Fits(); } },
 			{ TEXT("near"), 1.5f, [this] { Player->Screens()->ZoomBy(.05f); }, nullptr },
 			{ TEXT("fullring"), 1.8f, [this] { Player->Screens()->Select(Round->TowerAt(0), 1); Player->Screens()->TestFocus("Tier15"); },
 				[this, Fits] { return Player->Screens()->IsBoardOpen() && Fits(); } },

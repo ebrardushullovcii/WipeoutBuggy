@@ -268,8 +268,8 @@ private:
 	float AlongWas = 0;
 
 	// ---- what a shrine gives
-	struct FGift { TWeakObjectPtr<ATowerActor> Tower; int32 Upgrades = 0; };
-	TArray<FGift> Gift;
+	/** Who holds the crown's free upgrade right now. */
+	TArray<TWeakObjectPtr<ATowerActor>> Gift;
 	double GiftAt = 0;
 
 	// ---- the lost wheels and Gnorman

@@ -66,10 +66,10 @@ public:
 	void Drag(FVector2f Pixels);
 	/** Below 1 goes closer. */
 	void ZoomBy(float Times);
-	static inline bool bStartWide = true, bShortCards = true, bGain = true, bMergeHints = true;
+	static inline bool bStartWide = true, bShortCards = true, bGoalFlags = true, bGain = true, bMergeHints = true;
 	static inline float PanSpeed = 25.f, TagScale = 100.f, CarScale = 100.f, GrowSeconds = .55f;
 	void ResetBuildView();
-	bool TestFraming() const;
+	bool TestFraming(float ExpectedMetres = 0.f) const;
 	/** How far away the building view starts, in metres. From the F1 menu. */
 	static inline float StartZoom = 260.f;
 	/** Whether the sign of the waiting wave shrinks while driving. From the F1 menu. */
@@ -194,6 +194,10 @@ private:
 	void Board(Sign::FPainter& P);
 	void PathRow(Sign::FPainter& P, ATowerActor& T, int32 Path, FVector2f At);
 	void Choice(Sign::FPainter& P, ATowerActor& T, FVector2f At);
+	/** The right half of the choice: what the tower has saved, and the upgrade shown becomes its goal. */
+	void GoalSign(Sign::FPainter& P, ATowerActor& T, FVector2f At);
+	/** The upgrade shown becomes the goal, or stops being it. */
+	void ToggleGoal();
 	void TierSix(const Sign::FPainter& P);
 
 	void Pause(Sign::FPainter& P);

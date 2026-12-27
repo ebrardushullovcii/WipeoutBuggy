@@ -248,7 +248,7 @@ bool AEndless::Place(ATowerActor& T, int32 Site, bool bQuiet)
 		Moved.T = Time;
 		Moved.bHit = bHit;
 	}
-	New->Bar = T.Bar; New->bFree = T.bFree;
+	New->Bar = T.Bar; New->bFree = T.bFree; New->SetGoal(T.GoalPath, T.GoalTier); New->bToldReady = T.bToldReady;
 	New->KeepClocks(T);
 	New->Earned = T.Earned; New->EarnedAtWaveStart = T.EarnedAtWaveStart; New->EarnedLastWave = T.EarnedLastWave;
 	if (T.IsBroken()) { New->Health = 0.f; New->HurtTower(1.f); Round->News.KnockedOut = Out; } // it already counted

@@ -92,7 +92,7 @@ F1, page **Finds**. "Go there" puts the car in front of any of them, and "A colu
 2. **Every place, on each map:** is it on the ground, free of trees and houses, and easy to reach? The coast's hills are being changed, so its leap needs a look most of all.
 3. **Duck:** all surfers around come and give up again once she's in the pond. She sits well on all cars, also in a flip. All three choices are epic.
 4. **Wheel:** the finger points at the field you get, before and after he cheats. Try all twelve fields with "next blessing" and "next curse" and Enter. Double jump is the drift button in the air.
-5. **Sandcastle:** can you be shoved off, and can you also stay on? If not, change "how hard they shove". The free upgrade is used up by one tower, and all others keep their XP bars.
+5. **Sandcastle:** can you be shoved off, and can you also stay on? If not, change "how hard they shove". The free upgrade is used up by one tower, and all others keep their savings. Towers with a goal go on buying steps meanwhile, and that doesn't use it up.
 6. **Leap:** jump at about 66 km/h. The buggy, the bike and the truck should all have a fair chance at their own speeds.
 7. **Cart:** set the wheels found to 4, drive it, listen to the squeak. Correcting to the right should always be enough to go straight.
 8. **Gnorman:** "fish for a boss now", once with each boss. The van hangs by its bumper. The boss comes back at the start of his road with a third less health and can still be beaten. Music stops for the silence and comes back.

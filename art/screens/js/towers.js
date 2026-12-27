@@ -1,4 +1,4 @@
-/* Names and effects come from the game plan. Prices and bars are the game's own (data/tower_upgrades.csv, tower_bars.csv, towers.csv). Meters are placeholders, 0-10 after the tier. */
+/* Names and effects come from the game plan. Prices are the game's own (data/tower_upgrades.csv, towers.csv). The bars are from before 27 December, when towers got savings instead. Meters are placeholders, 0-10 after the tier. */
 const PRICE=[60,110,220,400,650,1000];
 /* length of a tower's own XP bar after that many upgrades */
 const BAR=[30,50,90,150,230,340,340,340,340];

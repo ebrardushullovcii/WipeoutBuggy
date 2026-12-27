@@ -43,7 +43,7 @@ If the game closes during an ending, **Continue** starts that ending again with 
 | Kicker's ramp and the lifeguard post | They look around before they decide how to stand. What stands around them may have changed since, so their direction and height are saved too |
 | Merged towers | The two inside are saved, and which one was first, because that decides which way the merged one looks. Then they merge again. A wide base is measured again on the ground |
 | Both paths past tier 2, in endless | Both, and which one the tower looks like. What F1 says about both paths doesn't matter for towers that stand already |
-| Knocked out, health, XP bar, free upgrade | As they were |
+| Knocked out, health, savings, goal, free upgrade | As they were. In rounds from before towers had savings, the old bar becomes savings and a waiting free upgrade is still one of any size |
 | Clamantha's vault, Whistler's rescue | The XP in it, and the wave from which he rescues again |
 | What a merge cost and a coupon saved | Counts when the tower is sold |
 
