@@ -22,6 +22,7 @@
 #include "TankHats.h"
 #include "GameSettings.h"
 #include "BuggySim.h"
+#include "CalmScreen.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -2638,14 +2639,45 @@ namespace
 
 		// As the game comes: H belongs to the controls.
 		Expect(FGameSettings::Get().Holder(EKeys::H, false) == EAct::Count, "H key: H already does something else as the game comes");
-		bool bShown = PC->Panel->bHelp;
-		Expect(!ReachesTheCar(EKeys::H) && PC->Panel->bHelp != bShown, "H key: as the game comes, H must show and hide the controls");
+		SRoundScreens& Signs = *PC->Panel;
+		const auto Press = [&] { return !ReachesTheCar(EKeys::H); };
+		const auto Fresh = [&](int32 AllSigns) { FGameSettings::Get().Set("signs", AllSigns, World, false); Signs.bHelp = true; Signs.bHelpAsked = false; Signs.HelpFade = 1.f; };
+		// Few signs start with the first keys only. H brings all of them, the next H hides them, and the one after that brings them back.
+		Fresh(0);
+		Expect(FCalmScreen::IsOn(), "H key: few signs are on");
+		Expect(Press() && Signs.bHelp && Signs.bHelpAsked, "H key: with few signs, the first H must show all keys");
+		Expect(Press() && !Signs.bHelp, "H key: with few signs, the second H must hide the controls");
+		Expect(Press() && Signs.bHelp && Signs.bHelpAsked, "H key: with few signs, the third H must show all keys again");
+		// With all signs every key is there from the start, so the first H hides them.
+		Fresh(1);
+		Expect(!FCalmScreen::IsOn(), "H key: all signs are on");
+		Expect(Press() && !Signs.bHelp, "H key: with all signs, the first H must hide the controls");
+		Expect(Press() && Signs.bHelp && Signs.bHelpAsked, "H key: with all signs, the second H must show them again");
+		// Nobody asked: a few seconds of driving and the controls go by themselves. Whoever asked for them keeps them.
+		ABuggyPawn* Car = PC->GetRound()->Car();
+		Expect(Car != nullptr, "H key: there is a car");
+		if (!Car) return;
+		Car->bAutoDrive = true;
+		Car->AutoInput = FBuggyInput();
+		Car->AutoInput.Throttle = .7f; Car->AutoInput.Steer = .25f; // round in circles, so nothing stops it for long
+		StepWorld(World, 1.5f);
+		for (const bool bAsked : { false, true })
+		{
+			Fresh(0);
+			if (bAsked) Press();
+			float Fast = 0.f;
+			for (int i = 0; i < (bAsked ? 100 : 300) && (bAsked || Signs.bHelp); ++i) { StepWorld(World, .1f); Signs.Tick(FGeometry(), World->GetTimeSeconds(), .1f); Fast = FMath::Max(Fast, float(Car->GetState().Velocity.Size())); }
+			Expect(bAsked || Fast > 200.f, "H key: the car drives");
+			if (PC->GetRound()->GetPhase() == ERoundPhase::Ready) Expect(Signs.bHelp == bAsked, bAsked ? "H key: controls somebody asked for must stay while driving" : "H key: the first controls must go by themselves while driving");
+		}
+		Car->bAutoDrive = false;
+		Fresh(0);
 
 		// Boost moved to H: now it is the car's.
 		FGameSettings::Get().Bind(EAct::Boost, false, EKeys::H);
-		bShown = PC->Panel->bHelp;
+		const bool bShown = Signs.bHelp, bAll = Signs.bHelpAsked;
 		Expect(ReachesTheCar(EKeys::H), "H key: boost was moved to H, and the round kept the press for itself");
-		Expect(PC->Panel->bHelp == bShown, "H key: boost on H also showed or hid the controls");
+		Expect(Signs.bHelp == bShown && Signs.bHelpAsked == bAll, "H key: boost on H also showed or hid the controls");
 	}
 
 	struct FCase { const char* Name; std::function<void()> Fn; };
