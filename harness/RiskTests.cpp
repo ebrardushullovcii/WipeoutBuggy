@@ -18,6 +18,10 @@
 #include "Crowd.h"
 #include "CrowdFast.h"
 #include "Endless.h"
+#include "EndlessScreen.h"
+#include "TankHats.h"
+#include "GameSettings.h"
+#include "BuggySim.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -193,6 +197,62 @@ namespace
 		Expect(!FOneGame::Asks(), "a test doesn't ask");
 		FCommandLine::Set(TEXT("-ProfileDir=/tmp/somewhere"));
 		Expect(!FOneGame::Asks(), "a run with its own save folder doesn't ask");
+	}
+
+	static void TestGateButtons()
+	{
+		FCommandLine::Set(FString::Printf(TEXT("-ProfileDir=%s"), UTF8_TO_TCHAR(FreshDir("gate_keys").c_str())));
+		FGameSettings& Keys = FGameSettings::Get();
+		Expect(SMenuScreens::RaceKey(true) == EKeys::Gamepad_FaceButton_Left && SMenuScreens::RaceKey(false) == EKeys::G, "the race sign starts on X and G");
+		Keys.Bind(EAct::Build, true, EKeys::Gamepad_FaceButton_Left);
+		Keys.Bind(EAct::Build, false, EKeys::G);
+		for (const bool Pad : { false, true })
+		{
+			const FKey K = SMenuScreens::RaceKey(Pad);
+			Expect(K.IsValid() && Keys.Holder(K, Pad) == EAct::Count && K != SEndlessScreen::OpenKey(Pad) && K != EKeys::Gamepad_DPad_Left && K != EKeys::Tab, "the gate leaves the HUD, swap and rebound controls alone");
+		}
+		// Leave no available button among the candidates. Never advertise Build or steal a trigger.
+		Keys.Bind(EAct::Trick, true, EKeys::Gamepad_FaceButton_Top);
+		Keys.Bind(EAct::Watch, true, EKeys::Gamepad_RightThumbstick);
+		Keys.Bind(EAct::Boost, true, EKeys::Gamepad_LeftThumbstick);
+		Keys.Bind(EAct::Drift, true, EKeys::Gamepad_DPad_Right);
+		Expect(!SMenuScreens::RaceKey(true).IsValid(), "no spare shortcut");
+	}
+
+	static void TestDriverPromises()
+	{
+		const std::string Dir = FreshDir("driver_promises");
+		UProfile* P = MakeFreshProfile(RepoRoot, Dir);
+		P->SetChallenge("AuntieGravity", 3.75f);
+		P->Keep();
+		Expect(MakeFreshProfile(RepoRoot, Dir)->Challenge("AuntieGravity") == 3.75f, "the best jump keeps the fraction of a second");
+
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 42, "shield_flips");
+		if (!Round || !Car) return;
+		FRoundSetup Setup;
+		Setup.Map = "Coast"; Setup.Difficulty = "Easy"; Setup.Car = "Buggy"; Setup.Driver = "SirFloats";
+		Setup.Towers = { "WaterCannon" };
+		Round->UseSetup(Setup);
+		Round->Restart();
+		Round->StartWave();
+		const float Health = Round->CarHealth();
+		Round->HurtCar(0.f);
+		Round->HurtCar(.0486f); // ordinary surfer on wave one of Easy
+		Expect(!Round->bShield && Round->CarHealth() == Health, "the first small hit uses the shield");
+		Round->HurtCar(1.f);
+		Expect(Round->CarHealth() == Health - 1.f, "the next hit gets through");
+		FTankHats Hats;
+		const FHatInfo* Cone = FTankHats::Find("IceCreamCone");
+		Expect(Cone != nullptr, "ice cream cone exists");
+		if (!Cone) return;
+		FBuggyLanding L;
+		L.Flips = -2.f; L.AirTime = 3.f; L.bClean = false;
+		Round->CarLanded(L, .5f);
+		L.bClean = true;
+		for (int i = 0; i < 5; ++i) Round->CarLanded(L, .5f);
+		Expect(Round->News.Landings == 6 && Round->News.TricksLanded == 10 && Hats.IsDone(*Round, *Cone), "five clean doubles earn the cone, a crash earns nothing and jumps still count once");
 	}
 
 	static void TestProfileRewardsAndUnlocks()
@@ -2619,6 +2679,8 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "early_rise_grows_in", TestEarlyRiseGrowsIn },
 		{ "second_start_is_told", TestSecondStartIsTold },
 		{ "any_button_after_the_gamepad_was_gone", TestAnyButtonAfterTheGamepadWasGone },
+		{ "gate_buttons", TestGateButtons },
+		{ "driver_promises", TestDriverPromises },
 		{ "profile_rewards_and_unlocks", TestProfileRewardsAndUnlocks },
 		{ "profile_endless_and_stickers", TestProfileEndlessAndStickers },
 		{ "profile_race_unlocks", TestProfileRaceUnlocks },

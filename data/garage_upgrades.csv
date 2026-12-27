@@ -300,12 +300,12 @@ SwanBoat_Suspension_8,SwanBoat,Suspension,8,360,Steers 33% more in the air and l
 SwanBoat_Suspension_9,SwanBoat,Suspension,9,440,Tricks and jumps fill 15% more boost
 SwanBoat_Suspension_10,SwanBoat,Suspension,10,540,Jumps go 15% higher and farther
 SwanBoat_Tires_1,SwanBoat,Tires,1,30,Corners with 43% more grip and steers 36% quicker
-SwanBoat_Tires_2,SwanBoat,Tires,2,55,11% faster on sand with 17% more grip. Mud and water too
+SwanBoat_Tires_2,SwanBoat,Tires,2,55,11% faster on sand with 17% more grip. Mud too. More grip on water
 SwanBoat_Tires_3,SwanBoat,Tires,3,90,Drifting fills 49% more boost
 SwanBoat_Tires_4,SwanBoat,Tires,4,130,Corners with 40% more grip and steers 33% quicker and brakes 43% harder
-SwanBoat_Tires_5,SwanBoat,Tires,5,175,10% faster on sand with 13% more grip. Mud and water too
+SwanBoat_Tires_5,SwanBoat,Tires,5,175,10% faster on sand with 13% more grip. Mud too. More grip on water
 SwanBoat_Tires_6,SwanBoat,Tires,6,230,Drifting fills 34% more boost
-SwanBoat_Tires_7,SwanBoat,Tires,7,290,9% faster on sand with 13% more grip. Mud and water too
+SwanBoat_Tires_7,SwanBoat,Tires,7,290,9% faster on sand with 13% more grip. Mud too. More grip on water
 SwanBoat_Tires_8,SwanBoat,Tires,8,360,Drifting fills 25% more boost
 SwanBoat_Tires_9,SwanBoat,Tires,9,440,Drifting fills 15% more boost
 SwanBoat_Tires_10,SwanBoat,Tires,10,540,Corners with 10% more grip and brakes 14% harder
@@ -460,12 +460,12 @@ PopcornHarvester_Suspension_8,PopcornHarvester,Suspension,8,360,Steers 33% more 
 PopcornHarvester_Suspension_9,PopcornHarvester,Suspension,9,440,Tricks and jumps fill 15% more boost
 PopcornHarvester_Suspension_10,PopcornHarvester,Suspension,10,540,Jumps go 13% higher and farther
 PopcornHarvester_Tires_1,PopcornHarvester,Tires,1,30,Corners with 44% more grip and steers 36% quicker
-PopcornHarvester_Tires_2,PopcornHarvester,Tires,2,55,7% faster on sand with 15% more grip. Mud and water too
+PopcornHarvester_Tires_2,PopcornHarvester,Tires,2,55,7% faster on sand with 15% more grip. Water too
 PopcornHarvester_Tires_3,PopcornHarvester,Tires,3,90,Drifting fills 52% more boost
 PopcornHarvester_Tires_4,PopcornHarvester,Tires,4,130,Corners with 39% more grip and steers 33% quicker and brakes 44% harder
-PopcornHarvester_Tires_5,PopcornHarvester,Tires,5,175,7% faster on sand with 11% more grip. Mud and water too
+PopcornHarvester_Tires_5,PopcornHarvester,Tires,5,175,7% faster on sand with 11% more grip. Water too
 PopcornHarvester_Tires_6,PopcornHarvester,Tires,6,230,Drifting fills 31% more boost
-PopcornHarvester_Tires_7,PopcornHarvester,Tires,7,290,7% faster on sand with 12% more grip. Mud and water too
+PopcornHarvester_Tires_7,PopcornHarvester,Tires,7,290,7% faster on sand with 12% more grip. Water too. Faster in mud
 PopcornHarvester_Tires_8,PopcornHarvester,Tires,8,360,Drifting fills 26% more boost
 PopcornHarvester_Tires_9,PopcornHarvester,Tires,9,440,Drifting fills 14% more boost
 PopcornHarvester_Tires_10,PopcornHarvester,Tires,10,540,Corners with 10% more grip and brakes 18% harder

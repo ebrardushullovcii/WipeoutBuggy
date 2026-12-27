@@ -1,4 +1,6 @@
 #include "MapGate.h"
+#include "GameSettings.h"
+#include "MenuScreens.h"
 #include "BuggyPawn.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -32,6 +34,10 @@ namespace MapGate
 			if (!G) return;
 			G->OfferNow();
 			if (!G->Offers()) Me->Say(UMapGate::bOffers ? TEXT("Only between waves") : TEXT("The sign is switched off"));
+		}, []
+		{
+			const auto Key = [](FKey K) { return K.IsValid() ? FGameSettings::Label(K) : FString(TEXT("no free button")); };
+			return Key(SMenuScreens::RaceKey(false)) + TEXT(" / ") + Key(SMenuScreens::RaceKey(true));
 		});
 		P.Switch(TEXT("Arrows at the screen's edge make room for that sign"), "GateArrows", [] { return UMapGate::bArrowsMakeRoom; }, [](bool b) { UMapGate::bArrowsMakeRoom = b; }).Starts(1).EveryCar();
 	}, [](UWorld* W) { return UMapGate::Get(W) != nullptr; });
