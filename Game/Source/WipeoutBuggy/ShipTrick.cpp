@@ -641,7 +641,8 @@ void AMenuTest::FillShipCompany()
 		}
 		return false;
 	};
-	Stops.Add({ TEXT("pelican"), 2.f, [Trick, Look, Park] { const FVector At = Trick()->PelicanAt(0); Park(At + FVector(4000, 0, 300)); Look(At + FVector(0, 0, 230), FVector(8, 12, 5)); }, [Trick, IsDrawn]
+	// They also fly a round by themselves now and then. One that was up already would land before the next stop counts them.
+	Stops.Add({ TEXT("pelican"), 2.f, [Trick, Look, Park] { Trick()->SettlePelicans(); const FVector At = Trick()->PelicanAt(0); Park(At + FVector(4000, 0, 300)); Look(At + FVector(0, 0, 230), FVector(8, 12, 5)); }, [Trick, IsDrawn]
 	{
 		bool bFree = true;
 		for (int32 i = 0; i < 5; ++i) if (!Trick()->IsPelicanFree(i)) { UE_LOG(LogTemp, Display, TEXT("MENU: pelican %d stands where nobody can"), i + 1); bFree = false; }

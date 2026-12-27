@@ -180,6 +180,7 @@ namespace HiddenTestLocal
 			const double Near = (Far - Reach) * .66, Over = (Row.Top * 100. - RestTop) * WallHeights[Height] * Near / Far;
 			Wall->SetActorScale3D(FVector(1., 1000., 400.));
 			Wall->SetActorLocation(Eye + FVector(Near, 0., Over - 20000.));
+			WallTop = Eye + FVector(Near, 0., Over);
 			Set(TEXT("r.AllowOcclusionQueries"), Shot == Empty || Shot == Asked);
 			Set(TEXT("r.InstanceCulling.OcclusionCull"), Shot == CardAlone || Shot == OldBox);
 			Set(TEXT("r.GTSyncType"), Shot != Empty && Shot != Asked);
@@ -201,13 +202,23 @@ namespace HiddenTestLocal
 			UE_LOG(LogTemp, Verbose, TEXT("HiddenTest: %s, wall %d, picture %d of %d"), Rows[At].Model, Height, Shot + 1, int32(Shots));
 		}
 
-		/** How many dots of the model a picture has: those that differ from the picture without it. */
+		/** The first row of a picture that shows the wall. Its grain looks different in every picture, so only the sky above it says something about the model. */
+		int32 Sky() const
+		{
+			FVector2D On;
+			const APlayerController* Player = World.IsValid() ? World->GetFirstPlayerController() : nullptr;
+			if (!Player || !Player->ProjectWorldLocationToScreen(WallTop, On)) return 0;
+			return FMath::Clamp(FMath::FloorToInt32(On.Y) - 3, 0, Size.Y);
+		}
+
+		/** How many dots of the model a picture has: those above the wall that differ from the picture without it. */
 		int32 Seen(EShot Which) const
 		{
 			const TArray<FColor>& A = Pictures[Empty];
 			const TArray<FColor>& B = Pictures[Which];
+			const int32 Count = FMath::Min3(A.Num(), B.Num(), Sky() * Size.X);
 			int32 Out = 0;
-			for (int32 i = 0; i < FMath::Min(A.Num(), B.Num()); ++i)
+			for (int32 i = 0; i < Count; ++i)
 				Out += FMath::Max3(FMath::Abs(A[i].R - B[i].R), FMath::Abs(A[i].G - B[i].G), FMath::Abs(A[i].B - B[i].B)) > 24;
 			return Out;
 		}
@@ -273,7 +284,9 @@ namespace HiddenTestLocal
 			Lines.Add(Verdict);
 			FFileHelper::SaveStringArrayToFile(Lines, *(Folder() / TEXT("result.txt")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
 			UE_LOG(LogTemp, Display, TEXT("HiddenTest: %s. Pictures in %s, from left to right: asked, card alone, card alone with the old box, the same without the card's check"), *Verdict, *FPaths::ConvertRelativePathToFull(Folder()));
-			FPlatformMisc::RequestExitWithStatus(false, uint8(Code));
+			// A packed game that closes the usual way always ends with 0. So it ends at once there, everything is written by now.
+			if (GLog) GLog->Flush();
+			FPlatformMisc::RequestExitWithStatus(IS_MONOLITHIC != 0, uint8(Code));
 		}
 
 		TWeakObjectPtr<UWorld> World;
@@ -284,7 +297,7 @@ namespace HiddenTestLocal
 		TArray<TArray<FColor>> Pictures;
 		TArray<FString> Lines;
 		FIntPoint Size = FIntPoint::ZeroValue;
-		FVector Eye = FVector::ZeroVector;
+		FVector Eye = FVector::ZeroVector, WallTop = FVector::ZeroVector;
 		double Reach = 0., Far = 0., RestTop = 0.;
 		float Frame = 0.f;
 		int32 At = 0, Height = 0, Shot = 0, Since = 0, InShot = 0, Waited = 0, Proven = 0;

@@ -75,7 +75,7 @@ It puts the first six rows of the table above behind a wall that covers the whol
 
 Each line also has the dots that show the model in all four pictures, which of the three wall heights it was, and the name of its picture. **Every row counts for its own model only.**
 
-Exit code 0: all nine rows are `ok`. 1: something vanished. 2: at least one row isn't proven, or a model is missing. The last line then says how many are.
+Only the dots above the wall count, because the wall's own grain looks different in every picture. Exit code 0, in the packed game too: all nine rows are `ok`. 1: something vanished. 2: at least one row isn't proven, or a model is missing. The last line then says how many are.
 
 **On the owner's PC all nine rows are `ok`** (version 10, RTX 4060, 26 December, exit code 0). Dots that show the model:
 
