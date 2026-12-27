@@ -48,6 +48,13 @@ namespace
 	/** For everything that pulses or shakes. Stands still when the player wants it calm. */
 	float Beat(double T) { return FGameSettings::Live.bCalm ? 0.f : FMath::Sin(T); }
 
+	// The tag takes over from the edge arrow without changing the name or the timer.
+	FString ChestTimer(bool bRare, float Seconds)
+	{
+		const TCHAR* Label = bRare ? TEXT("Rare ") : FNewcomers::NamesChests() ? TEXT("Chest ") : TEXT("");
+		return FString::Printf(TEXT("%s%d s"), Label, FMath::CeilToInt(Seconds));
+	}
+
 	struct FPathLook { const TCHAR* What; uint32 Color; int32 Tier[6][3]; };
 	struct FTowerLook { const TCHAR* Name; const TCHAR* Picture; const TCHAR* Number; const TCHAR* Role; const TCHAR* Meters[3]; int32 Base[3]; FPathLook Path[2]; };
 	const FTowerLook Looks[] = {
@@ -980,7 +987,7 @@ void SRoundScreens::ChestTags(const FPainter& P) const
 		const float Hop = bHurry ? FMath::Abs(FMath::Sin(Now * 7.0)) * 10.f : 3.f * FMath::Sin(Now * 3.0);
 		// Under the signs at the top, not on them.
 		if (FMath::Abs(S.X - W * .5f) < SignsWere.X + Size * .5f + 8.f) S.Y = FMath::Max(S.Y, SignsWere.Y + Size * .5f + 22.f);
-		const FString Says = (C.bGold ? TEXT("Rare ") : FNewcomers::NamesChests() ? TEXT("Chest ") : TEXT("")) + FString::Printf(TEXT("%d s"), FMath::CeilToInt(Left));
+		const FString Says = ChestTimer(C.bGold, Left);
 		if (FVector2f Free; Room.Tag(S, FMath::Max(Size * .5f + 4.f, Measure(Says, Font(EFont::Black, 28)).X * .5f + 6.f), Size * .5f + 14.f, Size * .5f + 36.f, Free)) S = Free; else continue;
 		const FVector2f At(S.X, S.Y - Hop);
 		P.Circle(At, Size * .5f + 4.f, Ink); P.Circle(At, Size * .5f, (FCalmScreen::bGoldChests || C.bGold) ? Mustard : Purple);
@@ -1016,7 +1023,7 @@ void SRoundScreens::Edges(const FPainter& P) const
 	if (FCrowdArrow::RecentHit(Clock, Round->News.TowerHit))
 		if (const ATowerActor* T = Round->Tower(Round->News.TowerHitIndex); T && !T->IsKnockedOut())
 			Point(T->GetActorLocation(), TEXT("edge-hit"), TEXT("enemy-surfer"), 0, TEXT("Hitting tower"), 1, true);
-	// An asleep tower can be woken by driving there. Ordinary sandcastles stay on the map.
+	// A sleeping tower can be woken by driving there.
 	for (const FFarNews& F : Round->Crowd()->Special.FarAway())
 		if (F.Who == "Lullaby") Point(F.At, TEXT("edge-warn"), EnemyIcon(F.Who), 0, F.Word, 1, false);
 	if (Round->CarHealth() <= Round->CarMax() * .3f && Round->RepairWait() <= 0.f) Point(FVector(Round->Map().Tank.X, Round->Map().Tank.Y, 1900), TEXT("edge-home"), *FChallenges::Icon(Round->DriverName(), true), 0, TEXT("Repairs"), 1, false);
@@ -1030,7 +1037,7 @@ void SRoundScreens::Edges(const FPainter& P) const
 		if (Best && !(((Best->At - Eye) | FRotator(0, View, 0).Vector()) > 0. && Project(Best->At + FVector(0, 0, 330), S) && S.X > 90 && S.X < W - 90 && S.Y > 180 && S.Y < H - 60))
 		{
 			const FVector D = Best->At - Car;
-			List.Add({ (float)FRotator::ClampAxis(FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)) - View), (FCalmScreen::bGoldChests || Best->bGold) ? TEXT("edge-warn") : TEXT("edge-loot"), TEXT("chest"), 0, (Best->bGold ? TEXT("Rare ") : FNewcomers::NamesChests() ? TEXT("Chest ") : TEXT("")) + FString::Printf(TEXT("%d s"), FMath::CeilToInt(Round->Loot()->SecondsLeft(*Best))), ToChest, false, FVector2f(float(Best->At.X), float(Best->At.Y)) });
+			List.Add({ (float)FRotator::ClampAxis(FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)) - View), (FCalmScreen::bGoldChests || Best->bGold) ? TEXT("edge-warn") : TEXT("edge-loot"), TEXT("chest"), 0, ChestTimer(Best->bGold, Round->Loot()->SecondsLeft(*Best)), ToChest, false, FVector2f(float(Best->At.X), float(Best->At.Y)) });
 		}
 	}
 	// The chest that runs away has no arrow, unless the F1 menu wants one.

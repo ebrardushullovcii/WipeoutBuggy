@@ -886,7 +886,9 @@ void ACrowd::Advance(float Dt)
 	Swinging = 0; Widest = 1.f; Bosses.Reset(); bHasDyingBoss = false;
 	CarDrawShare = Round->Wave() >= Round->Rule("CarDrawFromWave") ? TurningToCar() : 0.f;
 	CarDrawCm = CarReach() * 100.f; CarDrawSeconds = Round->Rule("CarDrawSeconds"); CarDrawRest = Round->Rule("CarDrawRestSeconds"); CarDrawPace = FMath::Max(Round->Rule("CarDrawPace"), 0.5f);
-	SurfSpeed = FNonstop::Num("SurfSpeed") * 100.f; SurfLead = FNonstop::Num("SurfLead"); SurfBrake = FMath::Max(1.f, FNonstop::Num("SurfBrake") * 100.f);
+	SurfSpeed = FNonstop::Num("SurfSpeed") * 100.f;
+	if (const ABuggyPawn* Driver = Round->Car()) SurfSpeed = FMath::Min(SurfSpeed, Driver->CouldDrive() * FNonstop::Num("SurfPace"));
+	SurfLead = FNonstop::Num("SurfLead"); SurfBrake = FMath::Max(1.f, FNonstop::Num("SurfBrake") * 100.f);
 	SurfLand = FNonstop::Num("SurfLand") * 100.f; SurfSeconds = FNonstop::Num("SurfSeconds"); SurfGuard = FNonstop::Num("SurfGuard");
 	const bool bRides = FNonstop::Num("SurfOn") > 0.f;
 	if (bThink)
@@ -1076,8 +1078,11 @@ void ACrowd::SendRiders()
 	// Wait for room for a whole group, including the chase after landing. Never drip-feed replacements.
 	int32 Active = 0;
 	for (const FSurfer& S : Surfers)
-		if (!S.bDead && S.bRodeToCar && (S.bSurfsToCar || S.Mood == ESurferMood::Chase || Now < S.AngryUntil))
-			if (++Active + Group > Limit) return;
+	{
+		if (S.bDead || !S.bRodeToCar) continue;
+		if (S.bSurfsToCar || S.Mood == ESurferMood::Chase || Now < S.AngryUntil) ++Active;
+		if (Active + Group > Limit) return;
+	}
 
 	// At the slower pace a distant landing can take longer to reach the car than the whole wave.
 	// Take the closest eligible walkers, still leaving the front line and the tough ones to fight the tank.
@@ -1128,10 +1133,9 @@ void ACrowd::SurfToCar(FSurfer& S, float Dt)
 	const float Approach = FMath::Clamp((Far - SurfLand) / FMath::Max(SurfBrake - SurfLand, 1.f), 0.f, 1.f);
 	const FVector2f Aim = To + Lead * (SurfLead * Approach);
 	const FVector2f Dir = Aim.GetSafeNormal().GetRotated((S.Look - 0.5f) * 24.f * Approach);
-	const float Pace = FMath::Min(SurfSpeed, Buggy->CouldDrive() * FNonstop::Num("SurfPace"));
-	const float Run = FMath::Min(Pace, S.Info->Speed * 100.f * CarDrawPace);
+	const float Run = FMath::Min(SurfSpeed, S.Info->Speed * 100.f * CarDrawPace);
 	S.Yaw = FMath::RadiansToDegrees(FMath::Atan2(Dir.Y, Dir.X));
-	const FVector2f Glide = Dir * FMath::Lerp(Run, Pace, Approach) * FMath::Min(SpeedScale, 1.f) * (Now < S.SlowUntil ? 1.f - S.Slow : 1.f);
+	const FVector2f Glide = Dir * FMath::Lerp(Run, SurfSpeed, Approach) * FMath::Min(SpeedScale, 1.f) * (Now < S.SlowUntil ? 1.f - S.Slow : 1.f);
 	S.Pos.X += Glide.X * Dt; S.Pos.Y += Glide.Y * Dt;
 	// The same height field as the walkers, including the falling water on the dam. No traces at surfing speed.
 	S.Pos.Z = FMath::Max(Grid.HeightAt(S.Flat()), Grid.Water()) + 60.f;

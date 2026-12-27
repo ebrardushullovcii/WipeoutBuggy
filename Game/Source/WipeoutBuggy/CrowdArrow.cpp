@@ -65,7 +65,7 @@ bool FCrowdArrow::HasCompany(const ACrowd& Crowd, const FVector2f& Car)
 	int32 Close = 0;
 	if (Crowd.AnyNear(Car, Near * 100.f, [&Close](const FSurfer& S) { return S.Info->bBoss || ++Close >= Plenty; })) return true;
 	Look(Crowd, Car);
-	// A straggler or two don't hide the way to eighty others.
+	// The share uses the group the arrow actually points to.
 	return Close >= FMath::Clamp(FMath::CeilToInt32(Heads * Share), 1, Plenty);
 }
 
@@ -88,7 +88,7 @@ bool FCrowdArrow::CanSearch(const ARoundGame& Round)
 void FCrowdArrow::Step(const ARoundGame& Round, const FVector& Car, float Dt)
 {
 	using namespace CrowdArrowRules;
-	if (!CanSearch(Round)) { if (Heads || Alone || !bCompany || Alpha) Reset(); return; }
+	if (!CanSearch(Round)) { if (Heads || Wait > 0.f || !bCompany) Reset(); return; }
 	const ACrowd& Crowd = *Round.Crowd();
 	Alone = bCompany ? 0.f : Alone + Dt;
 	if ((Wait -= Dt) <= 0.f)

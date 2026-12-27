@@ -1286,8 +1286,9 @@ namespace
 			if (i % 60 == 0) std::fprintf(stderr, "Build +%ds wave %d, %d riding, %d sent since exit, within 40m %d (%d riders)\n",
 				i / 60, Round->Wave(), Boards, Sent, Close, CloseRiders);
 			Expect(Round->Wave() == 14, "return changed the running wave");
+			if (i == 0) Expect(Boards > 0, "wave 14 did not send the first group");
 			Expect(Boards <= 8, "more than eight riders");
-			if (i < 300) Expect(!Sent, "rider set out during build grace");
+			if (i < 300) Expect(!Sent && CloseRiders <= 8, "new launch or riders stacked during build grace");
 		}
 	}
 
@@ -1320,7 +1321,9 @@ namespace
 				S.Left = 120.f;
 			}
 		};
-		Fill(400);
+		Fill(3);
+		Expect(!FCrowdArrow::CanSearch(*Round), "search arrow before the last landing");
+		Fill(397);
 		FCrowdArrow Arrow;
 		for (int32 i = 0; i < 20; ++i) Arrow.Step(*Round, Car->GetActorLocation(), .2f);
 		Expect(!Arrow.Shown() && !FCrowdArrow::AtTank(C), "ordinary crowd got an arrow");
@@ -1377,6 +1380,13 @@ namespace
 		if (!Rider || !Rider->bSurfsToCar) { Expect(false, "lost rider"); return; }
 		Expect(FMath::IsNearlyEqual(C.Hurt(*Rider, 4.f, { INDEX_NONE, "SquirtGun" }), 4.f, .001f), "board reduced weapon damage");
 		Expect(FMath::IsNearlyEqual(C.Force(*Rider), 1.f, .001f), "rider attack not at full strength");
+		// The lead must change direction without adding a moving car's velocity to the ride.
+		PlaceCarAndCrowd(W, Round, Car, 180.f, 20.f, 0.f, 0, false, false, Ahead);
+		Rider->Pos = Car->GetActorLocation() - Car->GetActorForwardVector() * 800.;
+		const FVector NearStart = Rider->Pos;
+		C.SurfToCar(*Rider, Dt);
+		Expect(FVector::Dist2D(NearStart, Rider->Pos) / Dt <= 901., "board inherited car velocity");
+		PlaceCarAndCrowd(W, Round, Car, 180.f, 0.f, 0.f, 0, false, false, Ahead);
 		const FVector Direction = (Ahead - Car->GetActorLocation()).GetSafeNormal2D();
 		Rider->Pos = Rider->Was = Car->GetActorLocation() + Direction * 3000.;
 		const float Before = Round->News.CarLost;
@@ -1391,7 +1401,7 @@ namespace
 			{
 				const double Speed = FVector::Dist2D(Was, Rider->Pos) / Dt;
 				Expect(Speed <= 901. && Speed <= Car->CouldDrive() * .75 + 1., "board outpaced the car speed limit");
-				if (i == 0) Expect(Speed > 500., "rider stalled 30 m away");
+				if (FVector::Dist2D(Was, Car->GetActorLocation()) > 1000.) Expect(Speed > 500., "rider stalled before the dismount");
 			}
 			else bLanded |= Rider->Mood == ESurferMood::Chase;
 		}

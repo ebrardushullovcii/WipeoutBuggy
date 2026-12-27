@@ -46,7 +46,7 @@ class UProfile;
  * -MenuTest=goeson   a saved round goes on from the title, and the log says its wave, XP, towers and weapons. With -ProfileDir on a copy of a save
  * -MenuTest=mergefilm films the Tsunami's Big One or the Pinball's Jackpot with a big crowd: -Merge=Tsunami, -MergeBoss=SurfVan, with -MenuVideo and -FFmpeg
  * -MenuTest=carlook  each car from behind, full and lighter, from the player's camera and from 15 and 30 m. -LookCars=Buggy+StretchLimo
- * -MenuTest=riders   films the surfers who ride to the car: -RidePath=x:y/x:y in metres, -RideWave=20, -RideSeconds=30, -RideSet=SurfGuard:0 for other numbers, with -MenuVideo and -FFmpeg
+ * -MenuTest=riders   films the surfers who ride to the car: -RidePath=x:y/x:y in metres, -RideWave=20, -RideSeconds=30, -RideBuild for the build return test with defaults, -RideSet=SurfSpeed:8 for other numbers, with -MenuVideo and -FFmpeg
  * -MenuTest=film -MenuVideo=file.mp4 -FFmpeg=...   films the way from the title to the first wave, and from a win back to the garage
  * -ProfileDir=folder is where it saves. Without it nothing is saved.   -MenuTag=name for the pictures
  */
