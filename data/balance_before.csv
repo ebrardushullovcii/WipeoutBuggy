@@ -2207,7 +2207,7 @@ rules_OwnedOfferWeight_Value,rules,OwnedOfferWeight,Value,4,8,So weapons get fin
 rules_MostSlow_Value,rules,MostSlow,Value,0.7,0.55,So many towers froze and pushed that nobody got anywhere
 rules_PushRestSeconds_Value,rules,PushRestSeconds,Value,2.5,5,So many towers froze and pushed that nobody got anywhere
 rules_StunRestSeconds_Value,rules,StunRestSeconds,Value,2.5,5,So many towers froze and pushed that nobody got anywhere
-rules_MostEnemiesAlive_Value,rules,MostEnemiesAlive,Value,700,600,"Never more than about 650 at once, so the game stays fast"
+rules_MostEnemiesAlive_Value,rules,MostEnemiesAlive,Value,700,950,"The owner wants to be flooded, and his PC shows 1,000 at 140 pictures a second"
 rules_MergeXp_Value,rules,MergeXp,Value,1500,3500,Costs as much of a late wave as before
 rules_TowerHitMost_Value,rules,TowerHitMost,Value,1000,0.6,The board giant knocked full towers out in one hit
 rules_TankLastsAtLeast_Value,rules,TankLastsAtLeast,Value,0,60,"A crowd at the tank took half of it in 16 seconds, too quick to drive back"

@@ -1752,7 +1752,7 @@ namespace
 		Expect(FMath::Abs(Lost(16, TEXT("SurfVan")) - 20.f) < .01f, "Last boss: a boss in wave 16 hits as always");
 		Expect(FMath::Abs(Lost(Round->WaveCount(), TEXT("BoardGiant")) - 20.f * Share) < .01f, "Last boss: the last wave's boss doesn't hit softer");
 		Expect(FMath::Abs(Lost(Round->WaveCount(), TEXT("CrowdCarrier")) - 20.f) < .01f, "Last boss: the crowd of the last wave hits as always");
-		Expect(ARoundGame::CrowdTimes(5) == 1.f && ARoundGame::CrowdTimes(8) == FGameData::Get().Rule("CrowdTimes"), "the flood starts after wave 5 and is all there in wave 8");
+		Expect(ARoundGame::CrowdTimes(5) == 1.f && ARoundGame::CrowdTimes(7) == FGameData::Get().Rule("CrowdTimes"), "the flood starts after wave 5 and is all there in wave 7");
 	}
 
 	// ================================================================ A later map is tougher for everybody, once (RoundGame.cpp, NewerEnemies.cpp)
