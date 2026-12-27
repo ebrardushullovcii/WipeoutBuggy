@@ -508,15 +508,12 @@ void SMenuScreens::Play()
 void SMenuScreens::Title(FPainter& P)
 {
 	const float Z = FMath::Max(W / 1920.f, H / 1080.f), Go = bGoing ? Now - GoAt : 0.f;
-	const bool bCalm = FGameSettings::Live.bCalm;
 	const FVector2f Pic((W - 1920 * Z) * .5f, H - 1080 * Z);
 	P.Fill({ 0, 0 }, { W, H }, Hex(0x8FC3E8));
 	P.Image(TEXT("title"), Pic, FVector2f(1920, 1080) * Z);
 
-	// The car is a layer of its own: it idles, jumps when it honks, and charges at you on Play.
+	// The car is a layer of its own, but its water is painted into the same picture. So it stands still, also when it honks, and only Play moves it.
 	FVector2f Move(0, 0); float Grow = 1, Turn = 0;
-	if (!bCalm) { const float A = FMath::Frac(Now / 1.15) * 2.f * PI; Move.Y = -5.5f * (1.f - FMath::Cos(A)) - 2.f * FMath::Sin(A * 2.f); Turn = .4f * FMath::Sin(A); }
-	if (const float T = (Now - HonkAt) / .5f; T >= 0.f && T < 1.f) { Move.Y -= 52.f * FMath::Sin(T * PI); Turn -= 2.5f * FMath::Sin(T * PI); Grow = 1.f + .03f * FMath::Sin(T * PI); }
 	if (bGoing)
 	{
 		const float T = FMath::Clamp(Go / .62f, 0.f, 1.f);

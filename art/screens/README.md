@@ -130,7 +130,7 @@ Import `unreal/plate-*.png` as a Box brush. The PNG is 424 × 424 at 2× with 52
 | Logo | top left 40, 20 | 806 wide | Falls in on ropes in 0.8 s. The pupils move 17 px towards the selected plank and blink every 3 to 6 s |
 | Planks | left 58, top 452 | 386 wide, 82 high, 20 apart | Play is mustard and 112 high. Planks tilt −0.9° and +0.8° in turn and hang from short ropes |
 | Under "Play" | in the plank | 26 px | Only when there is something to continue, such as "Next: race to Redwater" |
-| Honk | bottom left | | H or Y. The car jumps. No other use, just fun |
+| Honk | bottom left | | H or Y. It honks and a word slams in. No other use, just fun. The car stands still in the game, because its water is in the same picture |
 | Version | bottom right 30, 24 | 26 px | |
 
 - First start has no Garage plank, because there are no points yet. The 5-wave version never has one.
@@ -316,7 +316,7 @@ Prompts switch the moment the other device is used. Everything can be reached wi
 | Super weapon | three stickers fly together 0.9 s, result pops 0.55 s, name at 1.15 s | |
 | Logo drops in | 0.8 s | falls, overshoots 22 px, settles |
 | Car idles on the title | 1.15 s | bounces 11 px, loops |
-| Honk | 0.5 s | jumps 52 px, word slams in and stays 0.8 s |
+| Honk | 0.8 s | word slams in and stays. The prototype's car also jumps 52 px, the game's doesn't |
 | Can't afford | 0.38 s | shake 12 px |
 
 HUD animation runs on game time while driving. In building and loot the world is paused, so run the UI on real time. The setting "Flashing and pulsing" turns off shaking, the pulsing screen edge and rotating rays.
