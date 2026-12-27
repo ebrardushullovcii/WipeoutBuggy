@@ -916,6 +916,7 @@ void ACrowd::Advance(float Dt)
 		{
 			// Switching off in F1 sends riders on from here. Leave anyone knocked into the air to land first.
 			S.bRodeToCar = false;
+			if (S.bSurfsToCar) S.Vel = FVector::ZeroVector;
 			S.AngryUntil = 0.0;
 			LeaveCar(S);
 			if (S.bSurfsToCar || S.Mood == ESurferMood::Chase) SetMood(S, OnTheWay(S));
@@ -1084,29 +1085,71 @@ void ACrowd::SendRiders()
 		if (Active + Group > Limit) return;
 	}
 
-	// At the slower pace a distant landing can take longer to reach the car than the whole wave.
-	// Take the closest eligible walkers, still leaving the front line and the tough ones to fight the tank.
+	// Test one shared meeting time for the whole group. Never call out a pack behind a faster car.
+	// The driver can change course after the warning. The riders commit to the announced crossing.
+	const FVector Drive = Buggy->GetState().Velocity;
+	const FVector2f Origin(CarAt.X, CarAt.Y), Velocity(Drive.X, Drive.Y);
+	const bool bMoving = Velocity.SizeSquared() >= FMath::Square(100.f);
+	const FVector2f Forward = bMoving ? Velocity.GetSafeNormal() : FVector2f(Buggy->GetActorForwardVector().X, Buggy->GetActorForwardVector().Y).GetSafeNormal();
+	const FVector2f Side(-Forward.Y, Forward.X);
+	const float Speed = SurfSpeed * FMath::Clamp(SpeedScale, 0.f, 1.f);
+	const float First = FMath::Max(.25f, FNonstop::Num("SurfEarliest")), Last = FMath::Min(SurfSeconds, FNonstop::Num("SurfLatest"));
+	const float MaxRangeSq = FMath::Square((Velocity.Size() + Speed) * Last);
+	const float Spacing = FNonstop::Num("SurfSpacing") * 100.f;
+	const float Slowest = Speed * FNonstop::Num("SurfSlowest");
+	const float CosAngle = FMath::Cos(FMath::DegreesToRadians(FNonstop::Num("SurfAngle")));
+	if (Speed <= 0.f || Last < First) return;
+
 	static const FName Plain("Surfer"), Noodles("SurferNoodles");
-	TArray<TPair<double, int32>> Ready;
+	TArray<int32> Eligible;
 	for (int32 i = 0; i < Surfers.Num(); ++i)
 	{
 		const FSurfer& S = Surfers[i];
-		if (!IsFoe(S) || S.CarAgain > 0 || S.Lure || S.bSwinging || !IsWalking(S) || Now < S.StopUntil || Now < S.PushRest) continue;
+		if (!IsFoe(S) || S.bChestCarrier || S.CarAgain > 0 || S.Lure || S.bSwinging || !IsWalking(S) || Now < S.StopUntil || Now < S.PushRest || Now < S.SlowUntil) continue;
 		if ((S.Info->Name != Plain && S.Info->Name != Noodles) || S.Left < CarDrawCm / 100.f) continue;
-		const double Distance = FVector::DistSquared2D(S.Pos, CarAt);
-		if (Distance >= FMath::Square(CarDrawCm)) Ready.Emplace(Distance, i);
+		const FVector2f Offset = S.Flat() - Origin;
+		if (Offset.SizeSquared() > MaxRangeSq) continue;
+		Eligible.Add(i);
 	}
-	if (Ready.Num() < Group) return;
-	Ready.Sort([](const auto& A, const auto& B) { return A.Key == B.Key ? A.Value < B.Value : A.Key < B.Key; });
-	Round->Nonstop.Announce(Now, Group);
-	for (int32 i = 0; i < Group; ++i)
+	if (Eligible.Num() < Group) return;
+	TArray<TPair<float, int32>> Ready;
+	for (float Time = First; Time <= Last; Time += .25f)
 	{
-		FSurfer& S = Surfers[Ready[i].Value];
-		SetMood(S, ESurferMood::Ride);
-		S.bRodeToCar = S.bSurfsToCar = true;
-		S.CarAgain = Now + SurfSeconds; // only one ride, even if a tower knocks them off early
-		S.bFree = true; S.LeaveAt = 0.f; S.Gate = INDEX_NONE;
-		Play(S, ESurferClip::Ride);
+		const FVector2f Meet = bMoving ? Origin + Velocity * Time : Origin;
+		if (bMoving && !Grid.CanWalk(Meet)) continue;
+		Ready.Reset();
+		for (int32 i : Eligible)
+		{
+			const FVector2f From = Surfers[i].Flat() - Meet;
+			const float Range = From.Size(), Along = FVector2f::DotProduct(From, Forward);
+			if (Range < Slowest * Time || Range > Speed * Time || (bMoving && Along < CosAngle * Range)) continue;
+			Ready.Emplace(Along / Range, i);
+		}
+		if (Ready.Num() < Group) continue;
+		Ready.Sort([](const auto& A, const auto& B) { return A.Key == B.Key ? A.Value < B.Value : A.Key > B.Key; });
+		// Keep their order across the road so the boards form a line instead of stacking at one point.
+		Ready.SetNum(Group);
+		Ready.Sort([&](const auto& A, const auto& B)
+		{
+			const float X = FVector2f::DotProduct(Surfers[A.Value].Flat(), Side);
+			const float Y = FVector2f::DotProduct(Surfers[B.Value].Flat(), Side);
+			return X == Y ? A.Value < B.Value : X < Y;
+		});
+		Round->Nonstop.Announce(Now, Group);
+		for (int32 i = 0; i < Group; ++i)
+		{
+			FSurfer& S = Surfers[Ready[i].Value];
+			const FVector2f Aim = Meet + Side * ((i - (Group - 1) * .5f) * Spacing);
+			const FVector2f Glide = ((Aim - S.Flat()) / Time).GetClampedToMaxSize(Speed);
+			S.Vel = FVector(Glide.X, Glide.Y, 0.);
+			S.RideCrossing = Time;
+			SetMood(S, ESurferMood::Ride);
+			S.bRodeToCar = S.bSurfsToCar = true;
+			S.CarAgain = Now + SurfSeconds;
+			S.bFree = true; S.LeaveAt = 0.f; S.Gate = INDEX_NONE;
+			Play(S, ESurferClip::Ride);
+		}
+		return;
 	}
 }
 
@@ -1116,27 +1159,34 @@ void ACrowd::SurfToCar(FSurfer& S, float Dt)
 	const FVector At = Buggy ? Buggy->GetActorLocation() : S.Pos;
 	const FVector2f To = FVector2f(At.X, At.Y) - S.Flat();
 	const float Far = To.Size();
-	if (!Buggy || S.MoodTime >= SurfSeconds || (Far <= SurfLand && Grid.CanWalk(S.Flat())))
+	const float Left = S.RideCrossing - S.MoodTime;
+	if (!Buggy || S.MoodTime >= SurfSeconds || Left <= 0.f || (Far <= SurfLand && Grid.CanWalk(S.Flat())))
 	{
 		S.StuckAt = S.Flat();
-		S.CarLeash = CarDrawCm * 0.0125f;
+		S.Vel = FVector::ZeroVector;
+		if (!Buggy || Far > SurfBrake || !Grid.CanWalk(S.Flat()))
+		{
+			// A missed pass ends here. No U-turn to chase a driver who dodged it.
+			S.AngryUntil = 0.;
+			LeaveCar(S);
+			WalkOn(S);
+			return;
+		}
+		S.CarLeash = SurfBrake / 100.f;
 		S.AngryUntil = Now + CarDrawSeconds;
-		// The approach is the warning. Start the ordinary swing as soon as the bumper is in reach.
 		S.NextAttack = Now;
 		S.CarAgain = S.AngryUntil + CarDrawRest;
 		SetMood(S, ESurferMood::Chase);
 		return;
 	}
-	// Lead changes the heading only. Adding the car's velocity here used to let a rider match a boost.
-	const FVector Drive = Buggy->GetState().Velocity;
-	const FVector2f Lead = FVector2f(Drive.X, Drive.Y).GetClampedToMaxSize(Buggy->CouldDrive());
-	const float Approach = FMath::Clamp((Far - SurfLand) / FMath::Max(SurfBrake - SurfLand, 1.f), 0.f, 1.f);
-	const FVector2f Aim = To + Lead * (SurfLead * Approach);
-	const FVector2f Dir = Aim.GetSafeNormal().GetRotated((S.Look - 0.5f) * 24.f * Approach);
-	const float Run = FMath::Min(SurfSpeed, S.Info->Speed * 100.f * CarDrawPace);
-	S.Yaw = FMath::RadiansToDegrees(FMath::Atan2(Dir.Y, Dir.X));
-	const FVector2f Glide = Dir * FMath::Lerp(Run, SurfSpeed, Approach) * FMath::Min(SpeedScale, 1.f) * (Now < S.SlowUntil ? 1.f - S.Slow : 1.f);
-	S.Pos.X += Glide.X * Dt; S.Pos.Y += Glide.Y * Dt;
+	// Allow a small correction at the end, never copy the car's speed or reverse the board.
+	FVector2f Glide(S.Vel.X, S.Vel.Y);
+	if (Left < SurfLead && Far < SurfBrake && FVector2f::DotProduct(Glide, To) > 0.f)
+		Glide = To.GetSafeNormal() * Glide.Size();
+	Glide = Glide.GetClampedToMaxSize(SurfSpeed * FMath::Clamp(SpeedScale, 0.f, 1.f));
+	S.Yaw = FMath::RadiansToDegrees(FMath::Atan2(Glide.Y, Glide.X));
+	const float Step = Dt * (Now < S.SlowUntil ? 1.f - S.Slow : 1.f);
+	S.Pos.X += Glide.X * Step; S.Pos.Y += Glide.Y * Step;
 	// The same height field as the walkers, including the falling water on the dam. No traces at surfing speed.
 	S.Pos.Z = FMath::Max(Grid.HeightAt(S.Flat()), Grid.Water()) + 60.f;
 }
@@ -1350,7 +1400,11 @@ void ACrowd::Move(FSurfer& S, float Dt, const FVector2f* PrecomputedAway)
 	}
 
 	// ---- the car came near: part of the crowd turns to it
-	if (Car && CarDrawShare > 0.f && Now >= S.CarAgain) TurnToCar(S, Car->GetActorLocation());
+	// After the last swing, let a parked car breathe. The ordinary point-blank rule below
+	// must not keep these same riders at its bumper once their chase is over.
+	const bool bSpent = S.bRodeToCar && !S.bSwinging && S.RiderSwings >= FNonstop::Num("SurfSwings");
+	if (bSpent) S.AngryUntil = 0.;
+	if (!bSpent && Car && CarDrawShare > 0.f && Now >= S.CarAgain) TurnToCar(S, Car->GetActorLocation());
 
 	// ---- after the car
 	if (Car && !S.Info->bBoss && S.Info->CarDamage > 0.f && (S.Mood == ESurferMood::Chase || Now < S.AngryUntil || S.Info->bHuntsCar))
@@ -1396,7 +1450,7 @@ void ACrowd::Move(FSurfer& S, float Dt, const FVector2f* PrecomputedAway)
 		SetMood(S, OnTheWay(S));
 	}
 	// ---- the car right beside them: everybody hits it with their own attack, and walks on once it's gone
-	if (Car && bAllHitCar && !S.Info->bBoss && S.Info->CarDamage > 0.f && !InAir(S) && (S.Mood == ESurferMood::Walk || S.Mood == ESurferMood::GoHome || S.Mood == ESurferMood::Roam || S.Mood == ESurferMood::HitTank || S.Mood == ESurferMood::HitTower) && (!S.bSwinging || S.bSwingAtCar))
+	if (!bSpent && Car && bAllHitCar && !S.Info->bBoss && S.Info->CarDamage > 0.f && !InAir(S) && (S.Mood == ESurferMood::Walk || S.Mood == ESurferMood::GoHome || S.Mood == ESurferMood::Roam || S.Mood == ESurferMood::HitTank || S.Mood == ESurferMood::HitTower) && (!S.bSwinging || S.bSwingAtCar))
 	{
 		const FVector At = Car->GetActorLocation();
 		const FVector2f To = FVector2f(At.X, At.Y) - S.Flat();
@@ -1525,7 +1579,7 @@ void ACrowd::Swing(FSurfer& S, float Dt, bool bAtCar)
 	{
 		if (bAtCar && Swinging >= FMath::RoundToInt(Round->Rule("CarHitLimit"))) { Play(S, ESurferClip::Idle); return; }
 		S.bSwinging = true; S.bSwingAtCar = bAtCar; S.SwingTime = 0.f;
-		if (bAtCar) ++Swinging;
+		if (bAtCar) { ++Swinging; if (S.bRodeToCar) ++S.RiderSwings; }
 		static const TMap<FName, FName> Shouts = { { "SmallSurfer", "SmallAttack" }, { "TowerBreaker", "BreakerAttack" }, { "CarHunter", "GooseAttack" }, { "KiteSurfer", "KiteAttack" }, { "CrowdCarrier", "CarrierAttack" }, { "WorriedMum", "MumAttack" }, { "TireRoller", "TireTank" }, { "SurfVan", "VanRam" }, { "BoardGiant", "TinySmash" }, { "KiteCaptain", "CaptainSwoop" }, { "SharkRider", "SharkRiderBite" }, { "SurferKing", "KingAttack" } };
 		if (const FName* Shout = Shouts.Find(S.Info->Name)) Round->Noise(*Shout, S.Pos);
 		else if (S.Info->Name == "Lullaby") Round->Detail("lullaby_bonk", S.Pos, 1.f);
