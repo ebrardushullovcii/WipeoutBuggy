@@ -1121,7 +1121,7 @@ FString SRoundScreens::CallText() const { const FString S = Round->News.TrickTex
 
 // The V points at a moving target. A chest on the ground has a timer instead.
 // Screen pixels keep the prize legible even when the entire map fits in the build view.
-void SRoundScreens::CarrierTags(const FPainter& P) const
+void SRoundScreens::CarrierTags(const FPainter& P, TArray<FBox2f>* BuildBoxes) const
 {
 	if (!ALootField::bShowCarriers) return;
 	const bool bBuild = Round->IsBuilding();
@@ -1135,6 +1135,8 @@ void SRoundScreens::CarrierTags(const FPainter& P) const
 		const FVector2f At = Tip - FVector2f(0.f, Radius + 18.f + 3.f * Beat(Now * 4.));
 		const TArray<FVector2f> Arrow = { Tip - FVector2f(13, 11), Tip, Tip + FVector2f(13, -11) };
 		if (!bBuild) ChestTagBoxes.Add(FBox2f(At - FVector2f(Radius + 6.f, Radius + 6.f), Tip + FVector2f(Radius + 6.f, 6.f)));
+		// Reserve the whole bob so nearby tower buttons do not move up and down with it.
+		if (BuildBoxes) BuildBoxes->Add(FBox2f(Tip - FVector2f(Radius + 6.f, 2.f * Radius + 27.f), Tip + FVector2f(Radius + 6.f, 6.f)));
 		P.Line(Arrow, Ink, 12.f);
 		P.Line(Arrow, Mustard, 6.f);
 		P.Circle(At, Radius + 4.f, Ink);
@@ -1664,10 +1666,10 @@ void SRoundScreens::BuildMap(FPainter& P)
 	// Draw all leaders below the portraits and the car, even for the last tower in a crowd.
 	const FPainter Links = P;
 	P.Layer += Round->AllTowers().Num() * 5;
+	CarrierTags(P, &TagBoxes);
 	CarMarker(P, FBox2f(FVector2f(0, 145), FVector2f(W, MapBottom())));
 	for (ATowerActor* T : Round->AllTowers()) if (!MergedTowers::IsMerged(*T)) Tag(P, Links, *T, Size);
 	SaySpot(P);
-	CarrierTags(P);
 	Wallet(P, 30);
 	const bool bPlacing = !Pick.IsNone() || Pad != INDEX_NONE || bHeld;
 	if (!bPlacing)
