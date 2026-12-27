@@ -7,7 +7,7 @@ class ARoundGame;
 /**
  * Waves that start by themselves, one after the other. What that means for everything that used to hang on the break is in docs/nonstop-waves.md.
  *
- * A wave counts as done when everybody has landed and at most a tenth of them is left. A few seconds later the next one comes, and whoever is left fights on beside it.
+ * A wave counts as done when everybody has landed and at most the chosen share of them is left. A few seconds later the next one comes, and whoever is left fights on beside it.
  * With more left the next wave waits, so a bad wave can't pile up into a hopeless one. It also waits for a boss, and the last wave is only won when everybody is beaten.
  */
 class FNonstop
@@ -34,6 +34,11 @@ public:
 	// ---- the countdown of one round. It runs on the round's own time, so building, chests and the pause menu stop it.
 	/** Long before the first wave and whenever a round goes on after a rest, so there is time to build something. */
 	void Wait(bool bLong);
+	/** Only play time counts. Existing riders keep moving after a pause. */
+	void Resume(double Now, bool bLeftBuild);
+	bool CanSendRiders(double Now) const;
+	void Announce(double Now, int32 Count) { LastRide = Now; Riders = Count; }
+	int32 Warning(double Now) const { return Now >= LastRide && Now - LastRide < Num("SurfWarning") ? Riders : 0; }
 	/** True when the next wave should start now. */
 	bool Advance(ARoundGame& Round, float Dt);
 	float Left() const { return float(Seconds); }
@@ -41,5 +46,7 @@ public:
 	float Share() const { return float(Seconds / FMath::Max(Whole, 0.1)); }
 
 private:
+	double LastResume = -1000., LastRide = -1000.;
+	int32 Riders = 0;
 	double Seconds = 0.0, Whole = 1.0;
 };
