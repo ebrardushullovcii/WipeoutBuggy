@@ -206,9 +206,9 @@ namespace
 	/** Arrows at the edge of the screen and tags over chests: whatever direction, window and HUD size, none lies on another one or on the signs at the top middle. */
 	static void TestArrowsKeepApart()
 	{
-		int Tried = 0, Left = 0, OnArrow = 0, OnSign = 0, Out = 0, Lost = 0, LeftBare = 0;
+		int Tried = 0, Left = 0, OnArrow = 0, OnSign = 0, OnItems = 0, Out = 0, Lost = 0, LeftBare = 0;
 		const auto Hit = [](const FBox2f& A, const FBox2f& B, float Slack) { return A.Min.X < B.Max.X - Slack && B.Min.X < A.Max.X - Slack && A.Min.Y < B.Max.Y - Slack && B.Min.Y < A.Max.Y - Slack; };
-		for (const float Hud : { .8f, 1.f, 1.2f }) for (const bool bFew : { false, true }) for (int State = 0; State < 32; ++State)
+		for (const float Hud : { .8f, 1.f, 1.2f }) for (const bool bFew : { false, true }) for (int State = 0; State < 64; ++State)
 			for (int A = 0; A < 360; A += 12) for (const int Beside : { 0, 7, 25, 180 }) for (const int Third : { 3, 90 })
 			{
 				SignRoom::FArrows Room;
@@ -216,7 +216,7 @@ namespace
 				// Nothing, the boss, the waiting wave with a new enemy, the wave's own sign
 				const FVector2f Tops[4] = { { 0.f, 0.f }, { 324.f, 278.f }, { 320.f, 614.f }, { 490.f, 516.f } };
 				Room.Top = Tops[State % 4] * Room.K;
-				Room.Call = State & 4 ? 1370.f : 0.f; Room.bTold = (State & 8) != 0; Room.Learned = State & 16 ? 560.f : 0.f;
+				Room.Call = State & 4 ? 1370.f : 0.f; Room.bTold = (State & 8) != 0; Room.Learned = State & 16 ? 560.f : 0.f; Room.Items = State & 32 ? 364.f : 0.f;
 				if (State % 8 == 1) { FVector2f T; Room.Tag(FVector2f(Room.Wide * .8f, Room.High * .5f), 70.f, 44.f, 66.f, T); Room.Tag(FVector2f(Room.Wide * .8f + 30.f, Room.High * .5f + 10.f), 70.f, 44.f, 66.f, T); }
 				for (const float Degrees : { float(A), float((A + Beside) % 360), float((A + Beside + Third) % 360) })
 				{
@@ -225,18 +225,51 @@ namespace
 					const float Half = 92.f * Room.K, Above = 114.f * Room.K, Below = 104.f * Room.K;
 					if (!Room.Put(Degrees, Half, Above, Below, At)) { ++Left; LeftBare += State == 0; continue; }
 					const FBox2f Mine(At - FVector2f(Half, Above), At + FVector2f(Half, Below));
+					// The things to throw and the loadout below them, as SRoundScreens::ItemSlots and FLootScreen::Slots paint them
+					if (Room.Items > 0.f) OnItems += Hit(Mine, FBox2f(FVector2f(Room.Wide - 316.f * Room.K, Room.High - 360.f * Room.K), FVector2f(Room.Wide, Room.High)), .5f) || Hit(Mine, FBox2f(FVector2f(Room.Wide - 544.f * Room.K, Room.High - 206.f * Room.K), FVector2f(Room.Wide, Room.High)), .5f);
 					Out += At.X < 100.f * Room.K || At.X > Room.Wide - 100.f * Room.K || At.Y < 100.f * Room.K || At.Y > Room.High - 100.f * Room.K;
 					if (Room.Drawn > 1) OnSign += Room.Top.Y > 0.f && Hit(Mine, FBox2f(FVector2f(Room.Wide * .5f - Room.Top.X, 0.f), FVector2f(Room.Wide * .5f + Room.Top.X, Room.Top.Y)), .5f);
 				}
 				Lost += Room.Drawn == 0;
 				for (int i = 0; i < Room.Placed.Num(); ++i) for (int j = 0; j < i; ++j) OnArrow += Hit(Room.Placed[i], Room.Placed[j], 6.5f); // each box has a gap of up to 6 around it
 			}
-		std::printf("    arrows: %d tried, %d left out, %d on another, %d on a sign, %d off the screen\n", Tried, Left, OnArrow, OnSign, Out);
+		std::printf("    arrows: %d tried, %d left out, %d on another, %d on a sign, %d on the things to throw, %d off the screen\n", Tried, Left, OnArrow, OnSign, OnItems, Out);
 		Expect(!OnArrow, "no arrow or tag lies on another one");
 		Expect(!OnSign, "none lies on the signs at the top middle");
+		Expect(!OnItems, "none lies on the things to throw or on the loadout");
 		Expect(!Out, "all of them are on the screen");
 		Expect(!LeftBare, "without signs in the way, no arrow is left out");
 		Expect(!Lost, "the most urgent arrow is always there");
+	}
+
+	/** The bars of towers that stand close together, and their "FREE!" and "MERGE!": none covers another one. */
+	static void TestTowerTagsKeepApart()
+	{
+		const FVector2f Size(276.f, 60.f);
+		int Bars = 0, Badges = 0, Tried = 0;
+		float Farthest = 0.f;
+		const auto Look = [&](const TArray<FVector2f>& Want)
+		{
+			++Tried;
+			const TArray<FVector2f> At = SignRoom::Apart(Want, Size, 16.f, 130.f);
+			TArray<FBox2f> Taken;
+			for (int i = 0; i < At.Num(); ++i) { Farthest = FMath::Max(Farthest, float(FVector2f::Distance(At[i], Want[i]))); Taken.Add(FBox2f(At[i] - FVector2f(5.f, 5.f), At[i] + Size + FVector2f(5.f, 9.f))); }
+			for (int i = 0; i < At.Num(); ++i) SignRoom::Badge(At[i], Size, FVector2f(i % 2 ? 140.f : 112.f, 42.f), 1920.f, Taken);
+			for (int i = 0; i < Taken.Num(); ++i) for (int j = 0; j < i; ++j) if (SignRoom::Touch(Taken[i], Taken[j])) { if (i < At.Num()) ++Bars; else ++Badges; }
+		};
+		// As the player saw it
+		Look({ FVector2f(972.f, 416.f), FVector2f(838.f, 486.f), FVector2f(922.f, 608.f) });
+		Look({ FVector2f(1250.f, 182.f), FVector2f(1134.f, 240.f), FVector2f(1216.f, 348.f) });
+		// Four on one group, from near to far away and turned any way. The view is from above and a little tilted.
+		for (float Far = 100.f; Far <= 260.f; Far += 8.f) for (int Turn = 0; Turn < 90; Turn += 5)
+		{
+			TArray<FVector2f> Four;
+			for (int i = 0; i < 4; ++i) { const float A = (Turn + i * 90) * 0.0174533f; Four.Add(FVector2f(900.f + FMath::Cos(A) * Far, 500.f + FMath::Sin(A) * Far * .75f)); }
+			Look(Four);
+		}
+		std::printf("    tower tags: %d groups, %d bars on another, %d badges on something, moved %.0f at most\n", Tried, Bars, Badges, Farthest);
+		Expect(!Bars, "no bar lies on another one");
+		Expect(!Badges, "no badge lies on a bar or another badge");
 	}
 
 	static void TestGateButtons()
@@ -3063,6 +3096,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "any_button_after_the_gamepad_was_gone", TestAnyButtonAfterTheGamepadWasGone },
 		{ "gate_buttons", TestGateButtons },
 		{ "arrows_keep_apart", TestArrowsKeepApart },
+		{ "tower_tags_keep_apart", TestTowerTagsKeepApart },
 		{ "driver_promises", TestDriverPromises },
 		{ "profile_rewards_and_unlocks", TestProfileRewardsAndUnlocks },
 		{ "profile_endless_and_stickers", TestProfileEndlessAndStickers },

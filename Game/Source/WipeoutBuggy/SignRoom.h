@@ -33,6 +33,43 @@ namespace SignRoom
 		return Best < MAX_flt;
 	}
 
+	inline bool Touch(const FBox2f& A, const FBox2f& B) { return A.Min.X < B.Max.X && B.Min.X < A.Max.X && A.Min.Y < B.Max.Y && B.Min.Y < A.Max.Y; }
+
+	/** Signs of one size that belong to places close together, by their upper left corners. Each one moves aside for those before it, but never farther than Most: then it stays where it belongs. */
+	inline TArray<FVector2f> Apart(const TArray<FVector2f>& Want, FVector2f Size, float Gap, float Most)
+	{
+		const FBox2f All(FVector2f(-1e5f, -1e5f), FVector2f(1e5f, 1e5f));
+		const FVector2f Room(Size.X + Gap, Size.Y + Gap);
+		TArray<FVector2f> Out;
+		TArray<FBox2f> Taken;
+		for (const FVector2f& W : Want)
+		{
+			FVector2f At = W, Found;
+			if (Nearest(W, All, Taken, Found) && FVector2f::Distance(Found, W) <= Most) At = Found;
+			Out.Add(At);
+			Taken.Add(FBox2f(At - Room, At + Room));
+		}
+		return Out;
+	}
+
+	/** A badge at a sign: above it if nothing is there, or else on the first side that is free. It hops, so it needs a little more room upwards. Taken gets its place. */
+	inline FVector2f Badge(FVector2f Sign, FVector2f Size, FVector2f Of, float Wide, TArray<FBox2f>& Taken)
+	{
+		const FVector2f Sides[6] = { Sign + FVector2f((Size.X - Of.X) * .5f, -50.f), Sign + FVector2f(-8.f, -50.f), Sign + FVector2f(Size.X - Of.X + 8.f, -50.f),
+			Sign + FVector2f(Size.X + 12.f, 12.f), Sign + FVector2f(-Of.X - 12.f, 12.f), Sign + FVector2f((Size.X - Of.X) * .5f, Size.Y + 24.f) };
+		const auto BoxAt = [Of](FVector2f At) { return FBox2f(At - FVector2f(4.f, 17.f), At + Of + FVector2f(4.f, 5.f)); };
+		int32 Best = 0;
+		for (int32 i = 0; i < 6; ++i)
+		{
+			const FBox2f Mine = BoxAt(Sides[i]);
+			bool bFree = Mine.Min.X >= 0.f && Mine.Max.X <= Wide;
+			for (const FBox2f& B : Taken) bFree = bFree && !Touch(Mine, B);
+			if (bFree) { Best = i; break; }
+		}
+		Taken.Add(BoxAt(Sides[Best]));
+		return Sides[Best];
+	}
+
 	/** The arrows at the edge of the screen: each one gets a place of its own, clear of the signs and of the arrows before it. */
 	struct FArrows
 	{
@@ -45,6 +82,8 @@ namespace SignRoom
 		float Call = 0.f, Learned = 0.f;
 		/** The story of the last wave, the endless record under the map, and the tank's cry for help. */
 		bool bTold = false, bRecord = false, bLeaks = false;
+		/** The two things to throw, above the loadout: how high their upper edge is over the lower edge of the sheet, or 0 when they aren't there. */
+		float Items = 0.f;
 		/** The sign at the race's gate, when arrows make room for it. */
 		bool bGate = false;
 		FVector2f GateAt = FVector2f(0.f, 0.f), GateSize = FVector2f(0.f, 0.f);
@@ -103,6 +142,8 @@ namespace SignRoom
 			if (bLeaks) Add(X0 - 215.f * K - Half, -Far, X0 + 215.f * K + Half, 222.f * K + Above + 8.f * K);
 			if (bAll && Call > 0.f) Add(-Far, High - CallTop() * K, FMath::Max(940.f * K, Call * K + Half), Far);
 			if (Learned > 0.f) Add(Wide - (28.f + Learned) * K - Half, High - 490.f * K - Below, Far, Far);
+			Add(Wide - 548.f * K - Half, High - 212.f * K - Below, Far, Far); // the loadout
+			if (Items > 0.f) Add(Wide - 322.f * K - Half, High - Items * K - Below, Far, Far);
 			if (bAll && bTold) Add(-Far, -Far, 700.f * K, 440.f * K);
 			if (bAll && bRecord) Add(Wide - 276.f * K - Half, -Far, Far, 548.f * K + Above + 8.f * K);
 			if (bAll && bGate) Add(GateAt.X - 64.f * K, GateAt.Y - 96.f * K, GateAt.X + GateSize.X + 64.f * K, GateAt.Y + GateSize.Y + 96.f * K);
@@ -119,6 +160,7 @@ namespace SignRoom
 			if (Top.Y > 0.f) Add(Wide * .5f - Top.X - Half - 8.f, -Far, Wide * .5f + Top.X + Half + 8.f, Top.Y + Above + 8.f);
 			if (Call > 0.f) Add(-Far, High - CallTop() * K - Below, Call * K + Half, High - 440.f * K + Above);
 			if (Learned > 0.f) Add(Wide - (28.f + Learned) * K - Half, High - 490.f * K - Below, Far, Far);
+			if (Items > 0.f) Add(Wide - 322.f * K - Half, High - Items * K - Below, Far, Far);
 			for (const FBox2f& O : Placed) Add(O.Min.X - Half, O.Min.Y - Below, O.Max.X + Half, O.Max.Y + Above);
 			Out = Spot;
 			FVector2f Found;

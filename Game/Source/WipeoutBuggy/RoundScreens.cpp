@@ -99,6 +99,11 @@ namespace
 	const TCHAR* DustinIcon() { static const bool bHas = FPackageName::DoesPackageExist(TEXT("/Game/Art/Screens/dustin")); return bHas ? TEXT("dustin") : TEXT("chest"); }
 	/** "Kiln Bend road opens", but "King's Road opens". */
 	FString RoadOpens(const FString& Name) { return Name + (Name.EndsWith(TEXT("Road")) ? TEXT(" opens") : TEXT(" road opens")); }
+	/** The towers' bars in the building view: where each one stands in this picture, and the badges that are painted once all bars are there. */
+	const FVector2f TagSize(276.f, 60.f);
+	TMap<const ATowerActor*, FVector2f> TagPlaces;
+	struct FTagBadge { FVector2f Bar; bool bMerge; };
+	TArray<FTagBadge> TagBadges;
 	int32 NextTier(const ATowerActor& T, int32 Path) { return T.CanUpgrade(Path) ? T.Tier[Path] + 1 : 0; }
 }
 
@@ -935,6 +940,8 @@ SignRoom::FArrows SRoundScreens::MakeRoom() const
 	Room.K = Room.bFew ? FCalmScreen::Size : 1.f;
 	if (HasCall()) Room.Call = 34.f + FMath::Max(Measure(CallText(), Font(EFont::Sign, 68, 7)).X, Measure(Round->News.TrickWorth, Font(EFont::Black, 40, 5)).X) + 20.f;
 	Room.Learned = LearnedWide;
+	// The things to throw stand on the loadout. With few signs they come and go, and sit lower while the weapons take less room, see DriveCalm.
+	if (Round->Items() && AItemThrower::bInGame && !FSpeedLab::bHideHudItems && (!Room.bFew || Signs.Shown(FCalmScreen::Throws) > .01f)) Room.Items = 364.f - (!Room.bFew || Signs.IsPeeking() ? 0.f : 178.f - 90.f * Signs.Room(FCalmScreen::Weapons));
 	Room.bTold = HasStory(); Room.bLeaks = Round->TankLook() >= 2;
 	Room.bRecord = Round->IsEndless() && (!Room.bFew || Round->GetPhase() == ERoundPhase::Ready || Signs.IsPeeking());
 	// The sign is drawn before the arrows, so this frame's place is known. With few signs the whole sheet shrinks towards the bottom middle, and the sign with it.
@@ -1488,7 +1495,25 @@ void SRoundScreens::BuildMap(FPainter& P)
 	// After the squares, so no plus covers the reason
 	SpotSays = FSpotSays(); TagBoxes.Reset();
 	if (OnGround() || bHeld) Ground(P); else Reach(P);
+	{
+		// Towers on one group stand close together, so their bars move apart a little.
+		TArray<const ATowerActor*> Seen; TArray<FVector2f> Want;
+		for (const ATowerActor* T : Round->AllTowers())
+			if (FVector2f At; !MergedTowers::IsMerged(*T) && Project(T->GetActorLocation() + FVector(0, 0, 1750), At)) { Seen.Add(T); Want.Add(At - FVector2f(TagSize.X * .5f, TagSize.Y)); }
+		const TArray<FVector2f> Found = SignRoom::Apart(Want, TagSize, 16.f, 130.f);
+		TagPlaces.Reset(); TagBadges.Reset();
+		for (int32 i = 0; i < Seen.Num(); ++i) TagPlaces.Add(Seen[i], Found[i]);
+	}
 	for (ATowerActor* T : Round->AllTowers()) if (!MergedTowers::IsMerged(*T)) Tag(P, *T); // the two inside keep their own tags
+	// After all bars, so none of them covers a badge. And a badge covers no other bar and no other badge.
+	for (const FTagBadge& B : TagBadges)
+	{
+		const FVector2f Of(B.bMerge ? 140.f : 112.f, 42.f), At = SignRoom::Badge(B.Bar, TagSize, Of, W, TagBoxes);
+		const FPainter Q = P.Group(At - FVector2f(0.f, FMath::Abs(Beat(Now * 4.0)) * 12.f), Of, 1.f, -4.f);
+		Q.Outlined({ 0, 0 }, Of, B.bMerge ? Mustard : Purple, 9);
+		Q.Text(B.bMerge ? TEXT("MERGE!") : TEXT("FREE!"), { Of.X * .5f, 3 }, EFont::Sign, 26, B.bMerge ? Ink : Cream, EAlign::Center);
+		P.Layer = Q.Layer;
+	}
 	SaySpot(P);
 	Wallet(P, 30);
 	P.Plate(EPlate::Navy, { W * .5f - 200, -20 }, { 400, 134 });
@@ -1536,12 +1561,11 @@ void SRoundScreens::Tag(FPainter& P, ATowerActor& T)
 		Pick = NAME_None; Pad = INDEX_NONE; FVector2f S; bLeftSide = !Project(T.GetActorLocation(), S) || S.X > W * .5f;
 		Spots.Focus(bMerge ? FName("Merge") : SpotId(TEXT("Tier"), SubPath * 10 + SubTier));
 	};
-	FVector2f At;
-	if (!Project(T.GetActorLocation() + FVector(0, 0, 1750), At)) { Spots.Add({ Id, { -900, -900 }, { 1, 1 }, Open, false, Virtual }); return; }
-	const FVector2f Size(276, 60);
-	At -= FVector2f(Size.X * .5f, Size.Y);
+	const FVector2f* Place = TagPlaces.Find(&T);
+	if (!Place) { Spots.Add({ Id, { -900, -900 }, { 1, 1 }, Open, false, Virtual }); return; }
+	const FVector2f At = *Place, Size = TagSize;
 	if (Spots.Is(Id)) P.FocusRing(At, Size);
-	TagBoxes.Add(FBox2f(At - FVector2f(18.f, T.IsKnockedOut() ? 18.f : 68.f), At + Size + FVector2f(18.f, 18.f))); // with "FREE!" hopping above it
+	TagBoxes.Add(FBox2f(At - FVector2f(5.f, 5.f), At + Size + FVector2f(5.f, 9.f)));
 	P.Plate(T.IsBroken() ? EPlate::Red : EPlate::Navy, At, Size);
 	P.Text(TowerNumber(T.Info->Name), At + FVector2f(18, 7), EFont::Sign, 34);
 	if (T.IsKnockedOut()) P.Text(T.bTowed ? TEXT("On the hook") : TEXT("Knocked out"), At + FVector2f(80, 12), EFont::Sign, 24);
@@ -1549,24 +1573,9 @@ void SRoundScreens::Tag(FPainter& P, ATowerActor& T)
 	{
 		for (int32 p = 0; p < 2; ++p) for (int32 i = 0; i < 6; ++i) P.Fill(At + FVector2f(80 + i * 17, 14 + p * 18), { 14, 14 }, i < T.Tier[p] ? FMath::Lerp(PathColor(T.Info->Name, p), FLinearColor::White, .28f) : Hex(0x4A6680), 3);
 		P.Bar(At + FVector2f(188, 19), { 70, 22 }, T.bFree ? 1.f : T.Bar / FMath::Max(T.BarSize(), 1.f), Purple, 7);
-		if (T.bFree)
-		{
-			const float Hop = FMath::Abs(Beat(Now * 4.0)) * 12.f;
-			const FPainter F = P.Group(At + FVector2f(82, -50 - Hop), { 112, 42 }, 1.f, -4.f);
-			F.Outlined({ 0, 0 }, { 112, 42 }, Purple, 9); F.Text(TEXT("FREE!"), { 56, 3 }, EFont::Sign, 26, Cream, EAlign::Center);
-			P.Layer = F.Layer;
-		}
-		else
-		{
-			ATowerActor* Other = nullptr; FMergeInfo MergeOut;
-			if (MergedTowers::Offered(*Round, T, Other, MergeOut))
-			{
-				const float Hop = FMath::Abs(Beat(Now * 4.0)) * 12.f;
-				const FPainter Badge = P.Group(At + FVector2f(68, -50 - Hop), { 140, 42 }, 1.f, -4.f);
-				Badge.Outlined({ 0, 0 }, { 140, 42 }, Mustard, 9); Badge.Text(TEXT("MERGE!"), { 70, 3 }, EFont::Sign, 26, Ink, EAlign::Center);
-				P.Layer = Badge.Layer;
-			}
-		}
+		ATowerActor* Other = nullptr; FMergeInfo MergeOut;
+		if (T.bFree) TagBadges.Add({ At, false });
+		else if (MergedTowers::Offered(*Round, T, Other, MergeOut)) TagBadges.Add({ At, true });
 	}
 	Spots.Add({ Id, At, Size, Open, false, Virtual, .9f }); // the duck sits beside "FREE!" and "MERGE!"
 }
@@ -1825,7 +1834,7 @@ void SRoundScreens::SaySpot(const FPainter& P) const
 	const FVector2f Mid = SpotSays.Mid, Size(Measure(SpotSays.Text, Font(EFont::Bold, 27)).X + 52.f, 58.f);
 	const FBox2f Within(FVector2f(20.f, 220.f), FVector2f(FMath::Max(W - Size.X - 20.f, 20.f), H - 430.f)); // between the signs above and the line above the cards
 	TArray<FBox2f> Taken;
-	for (const FBox2f& B : TagBoxes) Taken.Add(FBox2f(B.Min - Size, B.Max));
+	for (const FBox2f& B : TagBoxes) Taken.Add(FBox2f(B.Min - Size - FVector2f(13.f, 13.f), B.Max + FVector2f(13.f, 13.f)));
 	Taken.Add(FBox2f(Mid - FVector2f(44.f, 110.f) - Size, Mid + FVector2f(44.f, 44.f))); // the place itself, and the duck on it
 	const FVector2f Want(FMath::Clamp(Mid.X - Size.X * .5f, Within.Min.X, Within.Max.X), FMath::Clamp(Mid.Y + 48.f, Within.Min.Y, Within.Max.Y));
 	FVector2f At = Want;
