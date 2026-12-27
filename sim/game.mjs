@@ -159,9 +159,8 @@ export class Round {
     if (e.hp <= 1e-6) this.kill(e, src, isCar);
     return real;
   }
-  feed(tw, xp) { if (tw.ko) return; const bar = this.bar(tw); if (bar === Infinity) return; if (this.car.extra) xp *= barSpeed(this, tw); tw.bar += xp; tw.earned += xp; this.fill(tw); }
-  fill(tw) { const bar = this.bar(tw); if (!tw.free && tw.bar >= bar) { tw.bar -= bar; tw.free = 1; } }
-  bar(tw) { return tw.a + tw.b >= 6 + this.R.OffPathTiers ? Infinity : this.d.tower_bars[tw.a + tw.b].BarXp; }
+  // A tower saves what it earns, for any of its upgrades. Nothing is left to save for once both paths are done.
+  feed(tw, xp) { if (tw.ko || tw.a + tw.b >= 6 + this.R.OffPathTiers) return; if (this.car.extra) xp *= barSpeed(this, tw); tw.bar += xp; tw.earned += xp; }
   kill(e, src, isCar) {
     e.dead = true; const b = e.b, worth = b.KillXp*e.xp*(this.car.extra ? vip(this, src) : 1); this.xp += worth; this.stats.xpKill += worth; this.stats.kills++;
     const star = b.DropXp*Math.max(1, b.DropChance*e.xp); if (this.rand() < b.DropChance*e.xp) if (isCar && (src === 'SeagullSwarm' || src === 'CrabBombers')) { this.xp += star; this.stats.xpDrop += star; } else this.drops.push({x: e.x, y: e.y, xp: star, until: this.t + this.R.XpDropSeconds});
@@ -256,7 +255,7 @@ export class Round {
   }
   skill() { return this.o.skill ?? 0.5; }
   // ---------- towers ----------
-  build(type, site) { const tw = {type, site, x: site.x, y: site.y, a: 0, b: 0, bar: 0, free: 0, earned: 0, ko: false, cd: 0, timers: {}, built: this.t, charge: 0}; this.towers.push(tw); this.refreshTowers(); tw.hp = this.d.tower[type].Health; return tw; }
+  build(type, site) { const tw = {type, site, x: site.x, y: site.y, a: 0, b: 0, bar: 0, earned: 0, ko: false, cd: 0, timers: {}, built: this.t, charge: 0}; this.towers.push(tw); this.refreshTowers(); tw.hp = this.d.tower[type].Health; return tw; }
   refreshTowers() {
     this.beside = this.map.roads.map((_, i) => this.towers.filter(t => t.site.near[i].d < 20));
     this.statRows ??= Object.groupBy(this.d.tower_stats, r => r.Tower);

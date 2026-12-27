@@ -46,12 +46,12 @@ namespace TowersPage
 		P.Number(TEXT("How far her boots shoot out"), TEXT("%"), "KickerReach", 10, 0, 100, 0, [] { return FKicker::Reach; }, [](double V) { FKicker::Reach = V; }).Starts(100);
 	}, [](UWorld* W) { return Round(W) != nullptr; });
 
-	/** The towers' own bars. More lines on the page "Round". */
+	/** What the towers save, and what upgrades cost. More lines on the page "Round". */
 	static FTunePageMaker Bars(TEXT("Round"), 40, [](FTunePage& P, UTunePanel& Panel)
 	{
 		UTunePanel* Me = &Panel;
 		const auto G = [Me] { return Round(Me->World()); };
-		P.Number(TEXT("Buggy, good neighbor: how much faster towers close to it fill their own bar"), TEXT("%"), "NeighborMore", 5, 0, 300, 0, [] { return FNewCars::Num("Buggy", "TowerBonusValue") * 100.0; }, [](double V) { FNewCars::Set("Buggy", "TowerBonusValue", float(V / 100.0)); }).Starts(FNewCars::Usual("Buggy", "TowerBonusValue") * 100.0);
+		P.Number(TEXT("Buggy, good neighbor: how much more towers close to it save"), TEXT("%"), "NeighborMore", 5, 0, 300, 0, [] { return FNewCars::Num("Buggy", "TowerBonusValue") * 100.0; }, [](double V) { FNewCars::Set("Buggy", "TowerBonusValue", float(V / 100.0)); }).Starts(FNewCars::Usual("Buggy", "TowerBonusValue") * 100.0);
 		P.Number(TEXT("Buggy, good neighbor: how close it has to be"), TEXT("m"), "NeighborReach", 5, 0, 200, 0, [] { return FNewCars::Num("Buggy", "TowerBonusRadius"); }, [](double V) { FNewCars::Set("Buggy", "TowerBonusRadius", float(V)); }).Starts(FNewCars::Usual("Buggy", "TowerBonusRadius"));
 		P.Number(TEXT("Monster truck, bodyguard: how much less damage towers close to it take"), TEXT("%"), "GuardLess", 5, 0, 100, 0, [] { return FNewCars::Num("MonsterTruck", "TowerBonusValue") * 100.0; }, [](double V) { FNewCars::Set("MonsterTruck", "TowerBonusValue", float(V / 100.0)); }).Starts(FNewCars::Usual("MonsterTruck", "TowerBonusValue") * 100.0);
 		P.Number(TEXT("Monster truck, bodyguard: how close it has to be"), TEXT("m"), "GuardReach", 5, 0, 200, 0, [] { return FNewCars::Num("MonsterTruck", "TowerBonusRadius"); }, [](double V) { FNewCars::Set("MonsterTruck", "TowerBonusRadius", float(V)); }).Starts(FNewCars::Usual("MonsterTruck", "TowerBonusRadius"));
@@ -83,7 +83,22 @@ namespace TowersPage
 			if (ARoundGame* R = G()) { for (ATowerActor* T : R->AllTowers()) if (T) T->TakeNumbers(); R->LinkTowers(); }
 		}).Starts(1);
 		P.Switch(TEXT("The round's time stays exact, also after hours"), "RoundTimeExact", [] { return ARoundGame::bExactTime; }, [](bool b) { ARoundGame::bExactTime = b; }).Starts(1);
-		P.Action(TEXT("Every tower earns 100 XP for its own bar"), [G] { if (ARoundGame* R = G()) for (ATowerActor* T : R->AllTowers()) T->Feed(100.f); },
-			[G] { const ARoundGame* R = G(); int32 Free = 0; if (R) for (const ATowerActor* T : R->AllTowers()) Free += T->bFree; return FString::Printf(TEXT("%d free upgrades wait"), Free); });
+		static const TCHAR* const Ids[6] = { TEXT("TierPrice1"), TEXT("TierPrice2"), TEXT("TierPrice3"), TEXT("TierPrice4"), TEXT("TierPrice5"), TEXT("TierPrice6") };
+		// The table has the same prices for every tower, so the first one speaks for all.
+		const auto Usual = [](int32 i) { const FTowerInfo* I = FGameData::Get().Tower("WaterCannon"); return I ? double(I->Upgrades[0][i].XpCost) : 0.0; };
+		for (int32 i = 0; i < 6; ++i)
+			P.Number(FString::Printf(TEXT("Towers: what an upgrade to tier %d costs"), i + 1), TEXT("XP"), Ids[i], 10, 0, 3000, 0, [i, Usual] { return ATowerActor::TierPrice[i] >= 0.f ? double(ATowerActor::TierPrice[i]) : Usual(i); },
+				[i, Usual](double V) { ATowerActor::TierPrice[i] = FMath::IsNearlyEqual(V, Usual(i), 0.001) ? -1.f : float(V); }).Starts(Usual(i)); // the table's price isn't kept, so later changes there still count
+		P.Switch(TEXT("Towers with a goal also spend your XP"), "GoalsTakeXp", [] { return ARoundGame::bGoalsTakeXp; }, [](bool b) { ARoundGame::bGoalsTakeXp = b; }).Starts(1);
+		P.Number(TEXT("Towers with a goal always leave you"), TEXT("XP"), "GoalsLeave", 50, 0, 5000, 0, [] { return ARoundGame::GoalsLeave; }, [](double V) { ARoundGame::GoalsLeave = float(V); }).Starts(0);
+		P.Action(TEXT("Every tower saves 100 XP"), [G] { if (ARoundGame* R = G()) for (ATowerActor* T : R->AllTowers()) T->Feed(100.f); },
+			[G] { const ARoundGame* R = G(); int32 Ready = 0; if (R) for (const ATowerActor* T : R->AllTowers()) Ready += T->IsReady(); return FString::Printf(TEXT("%d could upgrade now"), Ready); });
+		P.Action(TEXT("Every tower gets the last upgrade of its longer path as its goal, or none"), [G]
+		{
+			ARoundGame* R = G();
+			if (!R) return;
+			const bool bAny = R->AllTowers().ContainsByPredicate([](const ATowerActor* T) { return T->HasGoal(); });
+			for (ATowerActor* T : R->AllTowers()) if (bAny) T->DropGoal(); else R->ToggleGoal(*T, T->Tier[1] > T->Tier[0] ? 1 : 0, 6);
+		}, [G] { const ARoundGame* R = G(); int32 Goals = 0; if (R) for (const ATowerActor* T : R->AllTowers()) Goals += T->HasGoal(); return FString::Printf(TEXT("%d have a goal"), Goals); });
 	}, [](UWorld* W) { return Round(W) != nullptr; });
 }

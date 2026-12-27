@@ -595,6 +595,7 @@ void ARoundGame::Fight(float Dt)
 		Surfers->Advance(Think);
 	}
 	News.Peak = FMath::Max(News.Peak, Surfers->Alive());
+	if (bRunning) TowersBuy(Dt);
 	if (Think > 0.f)
 	{
 		if (bRunning && !FSpeedLab::bNoTowerAim)
@@ -1595,18 +1596,65 @@ ATowerActor* ARoundGame::Build(int32 SiteIndex, FName Type)
 
 bool ARoundGame::PayUpgrade(ATowerActor& T, int32 Path)
 {
-	if (T.bFree || T.IsKnockedOut() || !T.CanUpgrade(Path) || FClam::Purse(*this) < T.Price(Path)) return false;
-	const int32 Costs = T.Price(Path);
-	Xp -= Costs;
-	// What Clamantha's coupon took off doesn't come back when the tower is sold.
-	if (const int32 Off = T.Info->Upgrades[Path][T.Tier[Path]].XpCost - Costs; Off > 0) if (AEndless* Endless = AEndless::Of(this)) Endless->AddWorth(T, -Off);
-	T.Bar = 0.f; // paying empties the bar
+	// A free one waits for the player, so nobody pays by mistake. A tower with a goal goes on with its savings meanwhile.
+	if ((T.bFree && !bByItself) || T.IsKnockedOut() || !T.CanUpgrade(Path)) return false;
+	const int32 Pays = T.Missing(Path);
+	// By itself a tower never borrows from Clamantha.
+	if (Pays > 0 && (bByItself ? Xp : FClam::Purse(*this)) < Pays) return false;
+	Xp -= Pays;
+	// Only what the player paid comes back when the tower is sold: not its savings, and not what Clamantha's coupon took off.
+	if (const int32 Off = T.Info->Upgrades[Path][T.Tier[Path]].XpCost - Pays; Off != 0) if (AEndless* Endless = AEndless::Of(this)) Endless->AddWorth(T, -Off);
+	T.Bar = FMath::Max(T.Bar - T.Price(Path), 0.f); // what is left over stays
 	T.Upgrade(Path);
 	LinkTowers();
-	++News.Paid;
+	++(Pays > 0 ? News.Paid : News.Free);
 	Effects->Confetti(T.GetActorLocation() + FVector(0, 0, 1200.f), 36);
-	Noise2D(T.Tier[Path] == 6 ? "UpgradeTop" : T.Tier[Path] == 3 ? "UpgradeMain" : "Upgrade");
+	const FName Sound = T.Tier[Path] == 6 ? "UpgradeTop" : T.Tier[Path] == 3 ? "UpgradeMain" : "Upgrade";
+	if (bByItself) Noise(Sound, T.GetActorLocation()); else Noise2D(Sound);
 	return true;
+}
+
+bool ARoundGame::ToggleGoal(ATowerActor& T, int32 Path, int32 Tier)
+{
+	if (T.GoalPath == Path && T.GoalTier == Tier) { T.DropGoal(); return true; }
+	if (Path < 0 || Path > 1 || !T.CanReach(Path, Tier) || MergedTowers::Whole(*this, T)) return false;
+	T.SetGoal(Path, Tier);
+	return true;
+}
+
+void ARoundGame::TowersBuy(float Dt)
+{
+	if ((NextBuy -= Dt) > 0.f) return;
+	NextBuy = .5f; // several at once would be one big noise
+	ATowerActor* Best = nullptr;
+	int32 Least = MAX_int32;
+	for (ATowerActor* T : Towers)
+	{
+		T->bSaves = T->NextPath() != INDEX_NONE; // endless opens the second path again
+		if (T->HasGoal() && !T->CanReach(T->GoalPath, T->GoalTier)) T->DropGoal();
+		if (T->IsKnockedOut()) continue;
+		if (!T->HasGoal())
+		{
+			const bool bReady = T->IsReady();
+			if (bReady && !T->bToldReady && !T->bFree) TowerReady(*T); // whoever gives a free one says so
+			T->bToldReady = bReady;
+			continue;
+		}
+		const int32 Pays = T->Missing(T->GoalPath);
+		if (Pays >= Least || (Pays > 0 && (!bGoalsTakeXp || Xp - GoalsLeave < Pays)) || MergedTowers::Whole(*this, *T)) continue;
+		Best = T; Least = Pays;
+	}
+	if (!Best) return;
+	const int32 Path = Best->GoalPath;
+	// The very last upgrade uses a free one that still waits here, or nobody could ever take that. The crown's is for any tower, so it goes to another one.
+	const AFinds* Finds = AFinds::Of(this);
+	++Best->Tier[Path];
+	const bool bLast = Best->NextPath() == INDEX_NONE;
+	--Best->Tier[Path];
+	const bool bUseFree = Best->bFree && bLast && !(Finds && Finds->IsGift(*Best));
+	if (!(bUseFree ? FreeUpgrade(*Best, Path) : PayUpgrade(*Best, Path, true)) || Best->HasGoal()) return;
+	News.Trick = Surfers->Clock(); News.TrickText = Best->Info->Upgrades[Path][Best->Tier[Path] - 1].DisplayName;
+	News.TrickWorth = FString::Printf(TEXT("%s reached its goal"), *Best->Info->DisplayName);
 }
 
 bool ARoundGame::FreeUpgrade(ATowerActor& T, int32 Path)
@@ -1616,7 +1664,6 @@ bool ARoundGame::FreeUpgrade(ATowerActor& T, int32 Path)
 	// Nobody paid for this one, so it isn't paid back when the tower is sold.
 	if (AEndless* Endless = AEndless::Of(this)) Endless->AddWorth(T, -T.Info->Upgrades[Path][T.Tier[Path]].XpCost);
 	T.Upgrade(Path);
-	T.FillBar(); // what it earned while the upgrade waited may already be enough for the next one
 	LinkTowers();
 	++News.Free;
 	Effects->Confetti(T.GetActorLocation() + FVector(0, 0, 1200.f), 36);
@@ -1644,7 +1691,7 @@ bool ARoundGame::HasAffordable() const
 	{
 		if (T->IsKnockedOut()) { if (T->IsBroken() && Have >= RepairPrice(*T)) return true; continue; }
 		if (MergedTowers::Offered(*this, *T, Mate, MergeOut) && Have >= MergedTowers::Price(*this)) return true;
-		for (int32 p = 0; p < 2; ++p) if (T->CanUpgrade(p) && (T->bFree || Have >= T->Price(p))) return true;
+		for (int32 p = 0; p < 2; ++p) if (T->CanUpgrade(p) && (T->bFree || (!T->HasGoal() && Have >= T->Missing(p)))) return true; // one with a goal buys by itself
 	}
 	if (FBuildRules::Count(*this) < FBuildRules::Most(*this)) for (const FName N : Kinds) if (const FTowerInfo* I = FGameData::Get().Tower(N); I && Have >= I->BuildXp) return true;
 	return false;

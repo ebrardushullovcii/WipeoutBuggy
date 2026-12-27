@@ -2234,6 +2234,41 @@ namespace
 		Expect(ReloadedCheap && ReloadedCheap->bFree, "Clamantha granted Dividend free upgrade on wave clear before save");
 	}
 
+	/** A round saved before towers had savings, with a free upgrade waiting and more in the bar, and one saved with a goal. */
+	static void TestContinueTowerSavings(const std::string&)
+	{
+		const std::string Dir = TempDir("cont_savings");
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(Dir, P);
+		Expect(R && P, "opened Coast Normal round");
+		if (!R || !P) return;
+		R->Xp = 5000;
+		ATowerActor* Old = R->Build(0, "WaterCannon");
+		ATowerActor* Goal = R->Build(1, "WaterCannon");
+		Expect(Old && Goal, "built two WaterCannons");
+		if (!Old || !Goal) return;
+		for (int i = 0; i < 4; ++i) Old->Upgrade(0);
+		// These two fields are all an old file has: "free" and "bar". It knows no goal.
+		Old->bFree = true; Old->Bar = 61.f;
+		Goal->Bar = 44.f; Goal->SetGoal(1, 5);
+		R->Xp = 7;
+		KeepNow(*R, *P);
+		const std::string File = ReadRaw(Dir + "/Round.json");
+		size_t Goals = 0;
+		for (size_t At = File.find("goalPath"); At != std::string::npos; At = File.find("goalPath", At + 1)) ++Goals;
+		Expect(Goals == 1, "only the tower with a goal writes one, so the other one looks like in an old file");
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().Load(*R, *P), "reloaded the round");
+		ATowerActor *Old2 = nullptr, *Goal2 = nullptr;
+		for (ATowerActor* T : R->Towers) if (T) (T->Tier[0] == 4 ? Old2 : Goal2) = T;
+		Expect(Old2 && Goal2, "both towers are back");
+		if (!Old2 || !Goal2) return;
+		Expect(Old2->bFree && FMath::IsNearlyEqual(Old2->Bar, 61.f, .1f) && !Old2->HasGoal(), "the waiting free upgrade and the bar are both still there");
+		Expect(Goal2->GoalPath == 1 && Goal2->GoalTier == 5 && FMath::IsNearlyEqual(Goal2->Bar, 44.f, .1f) && !Goal2->bFree, "goal and savings came back");
+		// And the free one is still good for a big upgrade, whatever that costs now.
+		Expect(R->FreeUpgrade(*Old2, 0) && Old2->Tier[0] == 5 && R->Xp == 7 && FMath::IsNearlyEqual(Old2->Bar, 61.f, .1f), "the old free upgrade buys tier 5 for nothing");
+	}
+
 	static void TestContinueMidWaveSnapFidelity(const std::string&)
 	{
 		const std::string Dir = TempDir("cont_mid");
@@ -4278,6 +4313,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "continue_weapon_bornwave_and_finds", true, TestContinueWeaponBornWaveAndFinds },
 		{ "continue_rested_merges_and_iceage", true, TestContinueRestedMergesAndIceAge },
 		{ "continue_clamantha_wave_clear", true, TestContinueClamanthaWaveClear },
+		{ "continue_tower_savings", true, TestContinueTowerSavings },
 		{ "continue_midwave_snap_fidelity", true, TestContinueMidWaveSnapFidelity },
 		{ "continue_midwave_water_and_event", true, TestContinueMidWaveWaterAndEvent },
 		{ "continue_missing_map", true, TestContinueMissingMap },

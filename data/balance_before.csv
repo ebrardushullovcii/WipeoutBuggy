@@ -2231,14 +2231,6 @@ cars_SwanBoat_UnlockCost,cars,SwanBoat,UnlockCost,4500,2700,The first new car af
 cars_Dragster_UnlockCost,cars,Dragster,UnlockCost,6000,3500,The first new car after about 2 hours instead of 4
 cars_StretchLimo_UnlockCost,cars,StretchLimo,UnlockCost,7000,4000,The first new car after about 2 hours instead of 4
 garage_points_RoundPlayed_Points,garage_points,RoundPlayed,Points,60,0,Leaving after wave 1 paid three times as well as playing
-tower_bars_Bar0_BarXp,tower_bars,Bar0,BarXp,30,20,"Many towers share the damage, so each fills its bar more slowly"
-tower_bars_Bar1_BarXp,tower_bars,Bar1,BarXp,50,35,"Many towers share the damage, so each fills its bar more slowly"
-tower_bars_Bar2_BarXp,tower_bars,Bar2,BarXp,90,60,"Many towers share the damage, so each fills its bar more slowly"
-tower_bars_Bar3_BarXp,tower_bars,Bar3,BarXp,150,130,"Many towers share the damage, so each fills its bar more slowly"
-tower_bars_Bar4_BarXp,tower_bars,Bar4,BarXp,230,250,"Many towers share the damage, so each fills its bar more slowly"
-tower_bars_Bar5_BarXp,tower_bars,Bar5,BarXp,340,400,"Many towers share the damage, so each fills its bar more slowly"
-tower_bars_Bar6_BarXp,tower_bars,Bar6,BarXp,340,500,"Many towers share the damage, so each fills its bar more slowly"
-tower_bars_Bar7_BarXp,tower_bars,Bar7,BarXp,340,500,"Many towers share the damage, so each fills its bar more slowly"
 garage_upgrades_Buggy_Engine_1_Cost,garage_upgrades,Buggy_Engine_1,Cost,60,40,A good car after about 4 hours instead of 8
 garage_upgrades_Buggy_Engine_2_Cost,garage_upgrades,Buggy_Engine_2,Cost,130,75,A good car after about 4 hours instead of 8
 garage_upgrades_Buggy_Engine_3_Cost,garage_upgrades,Buggy_Engine_3,Cost,200,115,A good car after about 4 hours instead of 8

@@ -43,7 +43,7 @@ void SRoundScreens::Watch(float Pace)
 
 	// The build key and the XP belong together: when something new can be had, and in the rest between two waves.
 	uint32 CanBuild = Round->HasAffordable();
-	for (const ATowerActor* T : Round->AllTowers()) if (T && !MergedTowers::IsMerged(*T)) CanBuild += (T->bFree ? 0x100 : 0) + (T->IsBroken() ? 0x10000 : 0);
+	for (const ATowerActor* T : Round->AllTowers()) if (T && !MergedTowers::IsMerged(*T)) CanBuild += (T->IsReady() ? 0x100 : 0) + (T->IsBroken() ? 0x10000 : 0);
 	Signs.Watch(ESign::Build, CanBuild);
 	Signs.Want(ESign::Build, bWaits);
 	Signs.Watch(ESign::Xp, CanBuild);

@@ -234,7 +234,13 @@ public:
 	ATowerActor* Build(int32 Site, FName Type);
 	/** Away from the squares. Checks the rules once more, pays and builds. */
 	ATowerActor* BuildAt(const FBuildSpot& Spot, FName Type);
-	bool PayUpgrade(ATowerActor& T, int32 Path);
+	/** The tower's savings pay first, the player pays the rest. By itself: the tower buys it for its goal. */
+	bool PayUpgrade(ATowerActor& T, int32 Path, bool bByItself = false);
+	/** This upgrade becomes what the tower works towards. The same one again: no goal any more. No when it can't get there. */
+	bool ToggleGoal(ATowerActor& T, int32 Path, int32 Tier);
+	/** For the F1 menu: may goals spend the player's XP, and how much do they always leave? */
+	static inline bool bGoalsTakeXp = true;
+	static inline float GoalsLeave = 0.f;
 	bool FreeUpgrade(ATowerActor& T, int32 Path);
 	bool PayRepair(ATowerActor& T);
 	int32 RepairPrice(const ATowerActor& T) const;
@@ -309,6 +315,9 @@ public:
 	void PlaceSnowmen(int32 Road, float Along, float Seconds);
 	void FoamPuff(const FVector& At, float Power);
 	void TowerReady(ATowerActor& T);
+	/** Towers with a goal buy their next step as soon as their savings and the player's XP are enough for it. One at a time, the one that needs the least XP first. */
+	void TowersBuy(float Dt);
+	float NextBuy = 0.f;
 	void TowerOut(ATowerActor& T);
 	FVector2f SourceOf(const FDamageFrom& From) const;
 	void Noise(FName Sound, const FVector& At, float Volume = 1.f, float Pitch = 1.f);

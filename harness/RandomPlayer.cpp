@@ -494,6 +494,11 @@ namespace
 				if (ATowerActor* T = Game->Tower(Idx); T && !Game->IsOver() && !Game->IsPicking())
 					Game->FreeUpgrade(*T, Path);
 			}
+			else if (Op == TEXT("goal"))
+			{
+				if (ATowerActor* T = Game->Tower(int32(Num(A, TEXT("tower"), -1))); T && !Game->IsOver() && !Game->IsPicking())
+					Game->ToggleGoal(*T, int32(Num(A, TEXT("path"), 0)), int32(Num(A, TEXT("tier"), 1)));
+			}
 			else if (Op == TEXT("repair"))
 			{
 				const int32 Idx = int32(Num(A, TEXT("tower"), -1));
@@ -831,6 +836,17 @@ namespace
 				// Fall through to perform a build/upgrade/sell/merge/move action while in build mode!
 			}
 
+			// Now and then a tower gets something to work towards by itself, or loses it again
+			if (Game->Towers.Num() && Chance(0.03f))
+			{
+				TSharedRef<FJsonObject> A = MakeOp(TEXT("goal"));
+				A->SetNumberField(TEXT("tower"), RandInt(0, Game->Towers.Num() - 1));
+				A->SetNumberField(TEXT("path"), RandInt(0, 1));
+				A->SetNumberField(TEXT("tier"), RandInt(1, 6));
+				Emit(A);
+				return;
+			}
+
 			// Take free upgrades immediately when available
 			for (int32 i = 0; i < Game->Towers.Num(); ++i)
 			{
@@ -970,7 +986,7 @@ namespace
 						}
 					}
 					for (int32 p = 0; p < 2; ++p)
-						if (T->CanUpgrade(p) && Purse >= T->Price(p))
+						if (T->CanUpgrade(p) && Purse >= T->Missing(p))
 						{
 							Up.Add({ i, p });
 							if (T->Tier[p] >= T->Tier[1 - p] && T->Tier[p] < 6)

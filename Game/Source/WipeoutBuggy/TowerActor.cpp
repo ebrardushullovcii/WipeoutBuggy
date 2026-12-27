@@ -754,15 +754,37 @@ void ATowerActor::SetGhost(bool bGhost, bool bAllowed)
 
 // ---------------------------------------------------------------- upgrades
 
-float ATowerActor::BarSize() const { return FGameData::Get().TowerBar(Tier[0] + Tier[1]); }
-int32 ATowerActor::Price(int32 Path) const { return Tier[Path] < 6 ? FClam::Price(*this, Info->Upgrades[Path][Tier[Path]].XpCost) : 0; }
-
-bool ATowerActor::CanUpgrade(int32 Path) const
+int32 ATowerActor::Price(int32 Path) const
 {
-	if (Tier[Path] >= 6 || Info->Name == "Gnorman" || MergedTowers::IsMerged(*this)) return false;
-	const int32 Side = FMath::RoundToInt(FGameData::Get().Rule("OffPathTiers"));
+	if (Tier[Path] >= 6) return 0;
+	const float Try = TierPrice[Tier[Path]];
+	return FClam::Price(*this, Try >= 0.f ? FMath::RoundToInt(Try) : Info->Upgrades[Path][Tier[Path]].XpCost);
+}
+
+int32 ATowerActor::Missing(int32 Path) const { return FMath::CeilToInt(FMath::Max(Price(Path) - Bar, 0.f)); }
+
+bool ATowerActor::CanReach(int32 Path, int32 Goal) const
+{
+	if (Goal <= Tier[Path] || Goal > 6 || Info->Name == "Gnorman" || MergedTowers::IsMerged(*this)) return false;
 	// Going past the side limit makes this the main path, and only one path can be that.
-	return Tier[Path] < AEndless::SideTiers(Round, Side) || Tier[1 - Path] <= AEndless::SideTiers(Round, Side);
+	const int32 Side = AEndless::SideTiers(Round, FMath::RoundToInt(FGameData::Get().Rule("OffPathTiers")));
+	return Goal <= Side || Tier[1 - Path] <= Side;
+}
+
+int32 ATowerActor::NextPath() const
+{
+	if (HasGoal() && CanUpgrade(GoalPath)) return GoalPath;
+	const int32 Main = Tier[1] > Tier[0] ? 1 : 0;
+	return CanUpgrade(Main) ? Main : CanUpgrade(1 - Main) ? 1 - Main : INDEX_NONE;
+}
+
+float ATowerActor::BarSize() const { const int32 Path = NextPath(); return Path == INDEX_NONE ? 0.f : float(Price(Path)); }
+
+bool ATowerActor::IsReady() const
+{
+	if (bFree) return true;
+	const int32 Path = HasGoal() ? INDEX_NONE : NextPath();
+	return Path != INDEX_NONE && Missing(Path) == 0;
 }
 
 TMap<FName, float> ATowerActor::StatsWith(int32 Path) const
@@ -774,6 +796,8 @@ void ATowerActor::Upgrade(int32 Path)
 {
 	if (!CanUpgrade(Path)) return;
 	++Tier[Path];
+	if (HasGoal() && !CanReach(GoalPath, GoalTier)) DropGoal(); // it's there, or this step closed the way
+	bSaves = NextPath() != INDEX_NONE;
 	Stats = FGameData::Get().TowerStats(Info->Name, Tier[0], Tier[1]);
 	CacheStats();
 	const FIntPoint Look = AEndless::LookOf(Round, *this);
@@ -805,19 +829,9 @@ bool ATowerActor::TimerDue(FName Key) const
 
 void ATowerActor::Feed(float Xp)
 {
-	if (IsKnockedOut() || BarSize() <= 0.f) return;
+	if (IsKnockedOut() || !bSaves) return;
 	Xp *= FNewCars::BarSpeed(*Round, *this);
 	Bar += Xp; Earned += Xp;
-	FillBar();
-}
-
-void ATowerActor::FillBar()
-{
-	const float Size = BarSize();
-	if (Size <= 0.f) { Bar = 0.f; return; }
-	if (bFree || Bar < Size) return;
-	Bar -= Size; bFree = true;
-	Round->TowerReady(*this);
 }
 
 void ATowerActor::HurtTower(float Damage)

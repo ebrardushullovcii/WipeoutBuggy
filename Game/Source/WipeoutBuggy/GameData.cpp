@@ -128,14 +128,12 @@ void FGameData::TakeOver(const FGameData& Fresh)
 		if (const TArray<FWeaponLevelInfo>* N = Fresh.WeaponLevels.Find(W.Key); N && N->Num() == W.Value.Num())
 			for (int32 i = 0; i < N->Num(); ++i) W.Value[i] = (*N)[i];
 	TowerStatRows = Fresh.TowerStatRows;
-	TowerBars = Fresh.TowerBars;
-	MaxTowerBarOwned = Fresh.MaxTowerBarOwned;
 }
 
 bool FGameData::Load(const FString& From)
 {
 	for (const TCHAR* Name : { TEXT("rules"), TEXT("endless"), TEXT("reactions"), TEXT("leaves"), TEXT("difficulties"), TEXT("waves"), TEXT("wave_scaling"), TEXT("enemies"), TEXT("water_tank"), TEXT("cars"),
-		TEXT("towers"), TEXT("tower_upgrades"), TEXT("tower_stats"), TEXT("tower_bars"), TEXT("tower_flyers"), TEXT("card_signs"), TEXT("path_lines"), TEXT("handbags"), TEXT("weapons"), TEXT("weapon_levels"), TEXT("effects"), TEXT("super_weapons"), TEXT("weapon_evolutions"), TEXT("weapon_evolution_stats"), TEXT("loot"), TEXT("map_loot_spots"), TEXT("maps"), TEXT("map_roads"),
+		TEXT("towers"), TEXT("tower_upgrades"), TEXT("tower_stats"), TEXT("tower_flyers"), TEXT("card_signs"), TEXT("path_lines"), TEXT("handbags"), TEXT("weapons"), TEXT("weapon_levels"), TEXT("effects"), TEXT("super_weapons"), TEXT("weapon_evolutions"), TEXT("weapon_evolution_stats"), TEXT("loot"), TEXT("map_loot_spots"), TEXT("maps"), TEXT("map_roads"),
 		TEXT("map_road_points"), TEXT("map_sites"), TEXT("garage_points"), TEXT("garage_stats"), TEXT("garage_upgrades"), TEXT("drivers"), TEXT("unlocks"), TEXT("endless_waves"), TEXT("car_extras"), TEXT("items"), TEXT("merged_towers"), TEXT("merged_looks"), TEXT("boss_tips"), TEXT("boss_moves"), TEXT("enemy_moves"),
 		TEXT("finds"), TEXT("wheel_fields"), TEXT("find_spots"), TEXT("duck_places"), TEXT("secret_towers"), TEXT("secret_cars"), TEXT("surprises"), TEXT("tank_hats"), TEXT("storm_lanes"), TEXT("regatta_river"), TEXT("enemy_tips") })
 	{
@@ -228,23 +226,6 @@ bool FGameData::Load(const FString& From)
 			if (Path == Info->Paths[1]) Bucket.Path[1][Tier - 1].Add(i);
 		}
 	}
-	MaxTowerBarOwned = 6 + FMath::RoundToInt(Rule("OffPathTiers"));
-	TowerBars.Reset();
-	if (MaxTowerBarOwned > 0)
-	{
-		TowerBars.Init(0.f, MaxTowerBarOwned);
-		TArray<uint8> SeenBar;
-		SeenBar.SetNumZeroed(MaxTowerBarOwned);
-		for (const FDataRow& R : Table("tower_bars").Rows)
-		{
-			const int32 Owned = R.Int("UpgradesOwned");
-			if (Owned >= 0 && Owned < MaxTowerBarOwned && !SeenBar[Owned])
-			{
-				SeenBar[Owned] = 1;
-				TowerBars[Owned] = R.Num("BarXp");
-			}
-		}
-	}
 	return Enemies.Num() && Towers.Num() && Difficulties.Num() && Files["cars"].Rows.Num() && WeaponLevels.Num();
 }
 
@@ -274,11 +255,6 @@ const FWeaponLevelInfo& FGameData::Weapon(FName Name, int32 Level) const
 	static const FWeaponLevelInfo Plain;
 	const TArray<FWeaponLevelInfo>* L = WeaponLevels.Find(Name);
 	return L && L->Num() ? (*L)[FMath::Clamp(Level - 1, 0, L->Num() - 1)] : Plain;
-}
-
-float FGameData::TowerBar(int32 Owned) const
-{
-	return Owned >= 0 && Owned < MaxTowerBarOwned && TowerBars.IsValidIndex(Owned) ? TowerBars[Owned] : 0.f;
 }
 
 TMap<FName, float> FGameData::TowerStats(FName Tower, int32 TierA, int32 TierB) const

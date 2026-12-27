@@ -64,7 +64,6 @@ function runJob(d, job) {
   const lastNormal = d.wave_scaling.filter(w => w.Mode === g.mode).length;
   if (job.extraWaves > 0) {
     const origNext = brain.next.bind(brain);
-    const origNextFree = brain.nextFree.bind(brain);
     brain.next = (game, tw) => {
       if (game.wave > lastNormal) {
         const m = brain.path[tw.type], o = m === 'a' ? 'b' : 'a';
@@ -73,13 +72,6 @@ function runJob(d, job) {
         return null;
       }
       return origNext(game, tw);
-    };
-    brain.nextFree = (game, tw) => {
-      if (game.wave > lastNormal) {
-        const m = brain.path[tw.type], o = m === 'a' ? 'b' : 'a';
-        return tw[m] < 6 ? { tw, p: m } : tw[o] < 6 ? { tw, p: o } : null;
-      }
-      return origNextFree(game, tw);
     };
   }
 

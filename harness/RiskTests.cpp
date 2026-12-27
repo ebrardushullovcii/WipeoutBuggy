@@ -1229,6 +1229,128 @@ namespace
 
 	// ================================================================ 17. TowTruck hooking, moving & PutBack (TowTower.cpp)
 
+	/** One fixed price for each upgrade, savings that stay, and goals a tower works towards by itself. */
+	static void TestTowerSavingsAndGoals()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 111, "tower_goals");
+		if (!Round || !Car) return;
+		TArray<ATowerActor*> Made;
+		for (int32 s = 0; s < Round->Map().Sites.Num() && Made.Num() < 3; ++s) if (ATowerActor* T = Round->TowerAt(s) ? nullptr : Round->Build(s, "WaterCannon")) Made.Add(T);
+		Expect(Made.Num() == 3, "goals: three water cannons");
+		if (Made.Num() < 3) return;
+		ATowerActor& T = *Made[0];
+
+		// The price depends on the tier alone, not on what the tower has on the other path.
+		const int32 First = T.Price(1);
+		int32 Was = 0;
+		for (int32 i = 0; i < 6; ++i) { const int32 Costs = T.Info->Upgrades[0][i].XpCost; Expect(Costs > Was, "goals: every tier costs more than the one before"); Was = Costs; }
+		T.Upgrade(0); T.Upgrade(0);
+		Expect(T.Price(1) == First, "goals: upgrades on one path must not make the other one dearer");
+
+		// Savings pay first, the player pays the rest, and what's left over stays.
+		Round->Xp = 1000;
+		T.Bar = 40.f;
+		const int32 Third = T.Price(0);
+		Expect(T.Missing(0) == Third - 40 && Round->PayUpgrade(T, 0), "goals: a part from the savings");
+		Expect(T.Tier[0] == 3 && Round->Xp == 1000 - (Third - 40) && T.Bar == 0.f, "goals: the player pays only what is missing");
+		T.Bar = First + 25.f;
+		Round->Xp = 0;
+		Expect(Round->PayUpgrade(T, 1) && Round->Xp == 0 && FMath::IsNearlyEqual(T.Bar, 25.f), "goals: savings alone are enough without any XP, and the rest stays");
+		T.Bar = 0.f;
+		Expect(!Round->PayUpgrade(T, 1) && T.Tier[1] == 1, "goals: nobody pays with nothing");
+
+		// Without a goal nothing is ever bought, however much there is.
+		Round->Xp = 5000; T.Bar = 5000.f;
+		StepWorld(World, 3.f);
+		Expect(T.Tier[0] == 3 && T.Tier[1] == 1 && Round->Xp == 5000, "goals: without a goal a tower must not spend anything");
+		Expect(T.IsReady(), "goals: it says that it has saved enough");
+
+		// Closed and finished upgrades can't be a goal. The same one again takes it away.
+		Expect(!Round->ToggleGoal(T, 1, 3) && !Round->ToggleGoal(T, 0, 3) && !T.HasGoal(), "goals: a closed path or an upgrade it has is no goal");
+		Expect(Round->ToggleGoal(T, 0, 5) && T.HasGoal() && Round->ToggleGoal(T, 0, 5) && !T.HasGoal(), "goals: the same one again removes it");
+
+		// With savings alone: up to the goal and no further, without a single XP of the player.
+		Round->Xp = 0;
+		const float Costs = T.Info->Upgrades[0][3].XpCost + T.Info->Upgrades[0][4].XpCost;
+		T.Bar = Costs + 10.f;
+		Round->ToggleGoal(T, 0, 5);
+		StepWorld(World, 3.f);
+		Expect(T.Tier[0] == 5 && T.Tier[1] == 1 && !T.HasGoal() && FMath::Abs(T.Bar - 10.f) < 1.f && Round->Xp == 0, "goals: two steps from its savings, then the goal is done");
+
+		// The player's XP fills the gap, unless that is switched off or has to stay.
+		ATowerActor& B = *Made[1];
+		B.Bar = 0.f; Round->Xp = 100;
+		Round->ToggleGoal(B, 0, 6);
+		ARoundGame::bGoalsTakeXp = false;
+		StepWorld(World, 2.f);
+		Expect(B.Tier[0] == 0 && Round->Xp == 100, "goals: switched off, they leave the player's XP alone");
+		ARoundGame::bGoalsTakeXp = true; ARoundGame::GoalsLeave = 60.f;
+		StepWorld(World, 2.f);
+		Expect(B.Tier[0] == 1 && Round->Xp >= 60, "goals: they leave as much as they are told to");
+		ARoundGame::GoalsLeave = 0.f;
+		Round->Xp = 0; B.Bar = 0.f;
+
+		// Knocked out it waits and keeps both. The other path past tier 2 ends the goal.
+		B.HurtTower(100000.f); B.Bar = 500.f;
+		StepWorld(World, 1.f);
+		Expect(B.Tier[0] == 1 && B.HasGoal(), "goals: a broken tower buys nothing and forgets nothing");
+		B.Repair(); B.Bar = 0.f; Round->Xp = 0;
+		for (int32 i = 0; i < 3; ++i) B.Upgrade(1);
+		Expect(!B.HasGoal(), "goals: the way there is closed, so the goal is gone");
+
+		// A free one is still a free one of any size, and it costs neither savings nor XP.
+		ATowerActor& C = *Made[2];
+		C.bFree = true; C.Bar = 33.f;
+		Expect(!Round->PayUpgrade(C, 0), "goals: nobody pays by mistake while a free one waits");
+		Expect(Round->FreeUpgrade(C, 0) && C.Tier[0] == 1 && !C.bFree && C.Bar == 33.f, "goals: the free one leaves the savings alone");
+
+		// The crown's offer stays open while a tower with a goal buys steps, and one tower takes it for all.
+		AFinds* Finds = AFinds::Of(Round);
+		if (!Finds) return;
+		Finds->Gift.Reset();
+		for (ATowerActor* X : Made) { X->bFree = true; Finds->Gift.Add(X); }
+		C.Bar = C.Price(0); Round->Xp = 0;
+		Round->ToggleGoal(C, 0, 2);
+		StepWorld(World, 1.5f);
+		Expect(C.Tier[0] == 2 && C.bFree && T.bFree, "goals: a step from savings doesn't use up the crown's gift");
+		Expect(Round->FreeUpgrade(T, 0), "goals: the crown's gift is taken");
+		StepWorld(World, .5f);
+		Expect(!T.bFree && !B.bFree && !C.bFree, "goals: and then it's gone for everybody");
+	}
+
+	/** The panel's own buttons: right mouse button on an upgrade, G, and X on the gamepad. */
+	static void TestGoalButtons()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 111, "goal_buttons");
+		if (!Round || !Car) return;
+		ARoundController* PC = Cast<ARoundController>(World->GetFirstPlayerController());
+		Expect(PC && PC->Panel, "goal buttons: the round has its signs");
+		if (!PC || !PC->Panel) return;
+		SRoundScreens& Signs = *PC->Panel;
+		Signs.Owner = PC; Signs.Round = Round;
+		ATowerActor* T = nullptr;
+		for (int32 s = 0; s < Round->Map().Sites.Num() && !T; ++s) T = Round->TowerAt(s) ? nullptr : Round->Build(s, "WaterCannon");
+		if (!T) { Expect(false, "goal buttons: a tower"); return; }
+		Round->SetBuilding(true);
+		Signs.Chosen = T; Signs.SubPath = 0; Signs.SubTier = 4; Signs.SixAt = -100;
+		Sign::FSpot Tile;
+		Tile.Id = "Tier4"; Tile.At = { 400, 400 }; Tile.Size = { 100, 100 };
+		Signs.Spots.All = { Tile }; Signs.Spots.Current = "Tier4";
+		const auto Is = [&] { return T->GoalPath == 0 && T->GoalTier == 4; };
+		Signs.bOver = true;
+		Expect(Signs.Press(EKeys::RightMouseButton) && Is() && Signs.Chosen.IsValid(), "goal buttons: the right mouse button on an upgrade makes it the goal");
+		Expect(Signs.Press(EKeys::RightMouseButton) && !T->HasGoal() && Signs.Chosen.IsValid(), "goal buttons: once more removes it");
+		Expect(Signs.Press(EKeys::Gamepad_FaceButton_Left) && Is(), "goal buttons: X on the gamepad");
+		Expect(Signs.Press(EKeys::G) && !T->HasGoal(), "goal buttons: G on the keyboard");
+		Signs.bOver = false;
+		Expect(Signs.Press(EKeys::RightMouseButton) && !T->HasGoal() && !Signs.Chosen.IsValid(), "goal buttons: beside the upgrades the right mouse button still goes back");
+		Round->SetBuilding(false);
+	}
+
 	static void TestTowTruckHookAndMove()
 	{
 		ARoundGame* Round = nullptr;
@@ -1260,6 +1382,7 @@ namespace
 		while (T->Tier[0] < 3 && T->CanUpgrade(0)) T->Upgrade(0);
 		while (T->Tier[1] < 2 && T->CanUpgrade(1)) T->Upgrade(1);
 		Expect(T->Tier[0] == 3 && T->Tier[1] == 2, "TowTower: initial upgrades did not reach 3/2");
+		Round->Xp = 0; T->Bar = 77.f; T->SetGoal(0, 6);
 
 		// Hook replaces the tower with a fresh towed copy at the same index: Load() returns it,
 		// old square stays reserved, upgrades are preserved, and double-hooking is rejected.
@@ -1290,6 +1413,7 @@ namespace
 		ATowerActor* Moved = Round->TowerAt(SiteB);
 		Expect(Moved != nullptr, "TowTower: SiteB empty after SetDown");
 		if (Moved) Expect(Moved->Tier[0] == 3 && Moved->Tier[1] == 2, "TowTower: moved tower lost 3/2 upgrades");
+		if (Moved) Expect(Moved->Bar == 77.f && Moved->GoalPath == 0 && Moved->GoalTier == 6, "TowTower: moved tower lost its savings or its goal");
 	}
 
 	// ================================================================ 18. Finds: Wheel blessings/curses, 4-wheel Cart unlock, Gnorman
@@ -3108,6 +3232,8 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "round_endboss_ends_round", TestEndBossEndsRound },
 		{ "boss_fresh_5_combat_phases", TestFreshBossesCombatPhases },
 		{ "merged_towers_effect", TestMergedTowerCombatEffect },
+		{ "tower_savings_and_goals", TestTowerSavingsAndGoals },
+		{ "goal_buttons", TestGoalButtons },
 		{ "tow_truck_hook_and_move", TestTowTruckHookAndMove },
 		{ "finds_wheel_cart_gnorman", TestFindsWheelCartGnorman },
 		{ "chests_after_clock_restart", TestChestsAfterClockRestart },

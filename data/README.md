@@ -38,7 +38,6 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `handbags` | One size of Nana's Handbag that Big Phony throws (`FromTier`, `Holds`, `Health`, `HealthPerWave`, `Shares`), see [docs/big-phony.md](../docs/big-phony.md) |
 | `merged_towers` | What two tier 6 towers become, the one extra power they get, and the handbag twists (`BagReach`, `BagPush`, `BagSlowSeconds`, `BagShock`) |
 | `merged_looks` | How each merged tower plays in the game: its model, sounds, where the two towers stand in it, how fast it moves, what caught surfers do, and how big Kicker's ramp is next to her own |
-| `tower_bars` | How long a tower's own XP bar is after that many upgrades |
 | `tower_flyers` | Whether a kind of tower hits surfers that fly: `Always`, `Never`, or `Path` with the path and the tier it starts at. It decides where the kite symbol shows and what the tip before the first flyers names, and changes nothing a tower does. `python3 harness/flyer_check.py` fails when a row isn't true, see [docs/flyers.md](../docs/flyers.md) |
 | `path_lines` | The one line beside each upgrade path's name on the upgrade screen, which says what the path is for. A line that names an amount or a tier has the stat behind it in `Stat`, `FromTier`, `Least` and `Most`, and `python3 harness/path_lines_check.py` fails when `tower_stats` no longer fits. It changes nothing a tower does |
 | `merge_effect_stats` | One number of a merged weapon's round effect. The `On` row turns the effect off, and the weapon still works. The rules are in [docs/merge-effects.md](../docs/merge-effects.md) |
@@ -139,7 +138,7 @@ After that the chain leaves the car alone for `ChainRestSeconds`. With fewer tha
 
 **Tower XP.** When a tower damages an enemy it gets `TowerXp` × (damage ÷ the enemy's full health). If it slowed, pushed or froze that enemy in the last 3 seconds, it also gets `TowerAssistShare` of what others earn.
 
-**Free upgrades.** When the bar is full, the tower holds one free upgrade and stops filling until you use it. The free upgrade can be any tier you're allowed to take next. Paying instead empties the bar.
+**Tower XP and prices.** Each tier has one fixed price, `XpCost` in `tower_upgrades`, whoever pays it. A tower saves what it earns by fighting. Buying an upgrade takes its savings first and the player's XP for the rest, and what's left over stays with the tower. A free upgrade only comes from the crown or from Clamantha's Dividend Day, and it can be any tier you're allowed to take next.
 
 **`XpMultiplier`** in `wave_scaling` multiplies `KillXp`, `DropChance` and `TowerXp` in that wave. Waves 1 to 4 have many weak surfers, so each one gives less. An empty or missing value counts as 1.
 

@@ -177,7 +177,7 @@ for (const t of ['weapons', 'effects', 'towers', 'merged_towers', 'cars', 'drive
 // Row names repeat their columns, so a copied row that was only half changed shows up.
 const two = n => String(n).padStart(2, '0'), ROWNAMES = {
   weapon_levels: r => `${r.Weapon}_${r.Level}`, tower_upgrades: r => `${r.Tower}_${r.Path}_${r.Tier}`, tower_stats: r => `${r.Tower}_${r.Path}_${r.Tier}_${r.Stat}`, garage_upgrades: r => `${r.Car}_${r.Part}_${r.Level}`, garage_stats: r => `${r.Car}_${r.Part}_${r.Level}_${r.Stat}`,
-  unlocks: r => `${r.Kind}_${r.Unlocks}`, map_roads: r => `${r.Map}_${r.Road}`, map_road_points: r => `${r.Map}_${r.Road}_${two(r.Point)}`, map_sites: r => `${r.Map}_Site_${two(r.Site)}`, tower_bars: r => `Bar${r.UpgradesOwned}`, car_extras: r => r.Car };
+  unlocks: r => `${r.Kind}_${r.Unlocks}`, map_roads: r => `${r.Map}_${r.Road}`, map_road_points: r => `${r.Map}_${r.Road}_${two(r.Point)}`, map_sites: r => `${r.Map}_Site_${two(r.Site)}`, car_extras: r => r.Car };
 for (const [t, name] of Object.entries(ROWNAMES)) for (const r of table(t)) need(r.Name === name(r), at(t, r), `By its columns this row should be called ${name(r)}.`, 'Correct the name or the columns, probably the row was copied.');
 
 // ---------------------------------------------------------------- names that point to another table
@@ -249,7 +249,7 @@ function counts(t, group, c, first, last, only) {
 }
 const rule = n => row('rules', n)?.Value;
 counts('weapon_levels', r => r.Weapon, 'Level', 1); counts('wave_scaling', r => r.Mode, 'Wave', 1, undefined, allModes); counts('map_roads', r => r.Map, 'Road', 1); counts('map_sites', r => r.Map, 'Site', 1); counts('map_road_points', r => `${r.Map} road ${r.Road}`, 'Point', 0);
-counts('water_tank', () => '', 'LookState', 0); counts('tower_bars', () => '', 'UpgradesOwned', 0, 6 + (rule('OffPathTiers') ?? 2) - 1);
+counts('water_tank', () => '', 'LookState', 0);
 for (const u of table('tower_upgrades')) { const o = table('tower_upgrades').find(x => x.Tower === u.Tower && x.Path === u.Path && x.Tier === u.Tier); need(o === u, at('tower_upgrades', u), `${u.Tower} ${u.Path} ${u.Tier} is there twice, the other one is in line ${line(o)}.`, 'Correct Tier, or remove one of the rows.'); }
 for (const e of table('effects')) for (const p of ['Level', ...(e.Stat2 === 'None' ? [] : ['Stat2Level'])]) for (const n of [2, 3]) need(!(Math.abs(e[p + n]) <= Math.abs(e[p + (n - 1)])), at('effects', e), `${p}${n} is no stronger than ${p}${n - 1}.`, 'Make every level stronger.');
 
@@ -459,8 +459,6 @@ if (allCode) {
   for (const l of table('weapon_levels')) need(l.Size > 0, at('weapon_levels', l), `Size is ${l.Size}, which GameData.cpp silently replaces with 1.`, 'Use a number above 0.');
   for (const w of table('wave_scaling')) need(w.XpMultiplier > 0, at('wave_scaling', w), `XpMultiplier is ${w.XpMultiplier}, which GameData.cpp silently replaces with 1.`, 'Use a number above 0.');
   for (const m of table('map_tricks')) need(m.Value >= m.Least && m.Value <= m.Most, at('map_tricks', m), `Value ${m.Value} is outside [${m.Least}, ${m.Most}].`, 'Put Value inside Least..Most, or widen the range.');
-  const maxBar = 6 + (rule('OffPathTiers') ?? 2);
-  for (const b of table('tower_bars')) need(b.UpgradesOwned < maxBar, at('tower_bars', b), `UpgradesOwned ${b.UpgradesOwned} can never be reached (at most ${maxBar - 1} with OffPathTiers = ${rule('OffPathTiers') ?? 2}).`, 'Remove the unreachable row, or raise OffPathTiers.');
   const validWaveModes = new Set([...allModes, 'Off']), offWaves = table('waves').filter(w => w.Mode === 'Off');
   for (const w of table('waves')) need(validWaveModes.has(w.Mode), at('waves', w), `Mode "${w.Mode}" isn't used by any map (or Playtest/Off), so this row can never spawn.`, () => didYouMean(w.Mode, validWaveModes));
   if (offWaves.length) say(todo, 'data/waves.csv', `${offWaves.length} rows have Mode "Off" and can never spawn in play.`, 'Remove shelved rows once they are no longer needed.');

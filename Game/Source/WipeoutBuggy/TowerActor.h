@@ -29,16 +29,30 @@ public:
 	/** Aiming, spinning parts and squash. Runs while paused too. */
 	void Animate(float Dt, bool bPaused, const FTowerView* View = nullptr);
 
-	bool CanUpgrade(int32 Path) const;
+	bool CanUpgrade(int32 Path) const { return CanReach(Path, Tier[Path] + 1); }
+	/** Can this path still get that far, one step after the other? */
+	bool CanReach(int32 Path, int32 Goal) const;
+	/** What the next step on this path costs. Fixed for each tier, whoever pays it. */
 	int32 Price(int32 Path) const;
+	/** The part of that price the tower hasn't saved yet. The player pays it. */
+	int32 Missing(int32 Path) const;
+	/** For the F1 menu: another price for a tier, for all towers. Below 0 is the one from the table. */
+	static inline float TierPrice[6] = { -1.f, -1.f, -1.f, -1.f, -1.f, -1.f };
 	void Upgrade(int32 Path);
 	/** Reads its numbers again, with the upgrades it has. */
 	void TakeNumbers();
-	/** XP from its own fighting. */
+	/** XP from its own fighting. It saves all of it, for any upgrade. */
 	void Feed(float Xp);
-	/** A full bar becomes a free upgrade. What's left over, and what it earns while that one waits, counts for the next. */
-	void FillBar();
+	/** The path of the next step: towards its goal, or else on the longer path as long as that one goes on. INDEX_NONE when nothing is left to buy. */
+	int32 NextPath() const;
+	/** The price of that step, so Bar / BarSize() is how far its savings are. 0 when nothing is left to buy. */
 	float BarSize() const;
+	/** The upgrade it works towards by itself, see ARoundGame::TowersBuy(). */
+	bool HasGoal() const { return GoalPath != INDEX_NONE; }
+	void SetGoal(int32 Path, int32 Goal) { GoalPath = Path; GoalTier = Goal; }
+	void DropGoal() { SetGoal(INDEX_NONE, 0); }
+	/** Something waits here for the player: a free upgrade, or savings for the next step without a goal to spend them on. */
+	bool IsReady() const;
 	bool Every(FName Key, float Seconds);
 	/** When it may do everything next, from the tower whose place it takes. So nothing is ready sooner because a tower was moved. */
 	void KeepClocks(const ATowerActor& From) { Timers = From.Timers; Cooldown = From.Cooldown; Charge = From.Charge; bReleased = From.bReleased; }
@@ -81,8 +95,13 @@ public:
 	const FTowerSite* Site = nullptr;
 	int32 Index = INDEX_NONE;
 	int32 Tier[2] = { 0, 0 };
+	/** Bar is what it has saved. */
 	float Bar = 0.f, Earned = 0.f, EarnedAtWaveStart = 0.f, EarnedLastWave = 0.f;
+	/** One upgrade of any size for nothing: from the crown, from Clamantha, or from a round saved before towers had savings. */
 	bool bFree = false;
+	int32 GoalPath = INDEX_NONE, GoalTier = 0;
+	/** Is there still something to save for? And does the player know that it has saved enough? */
+	bool bSaves = true, bToldReady = false;
 	float Health = 100.f, MaxHealth = 100.f;
 	float ParkTime = 0.f;
 
