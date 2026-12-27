@@ -24,6 +24,7 @@ const TCHAR* FTutorial::Text(ETip Tip)
 	case ETip::Upgrade: return TEXT("Pick your tower and upgrade it.");                // how an upgrade is paid isn't said
 	case ETip::Boost: return TEXT("Boost! Drift or land a trick to earn more.");        // how the boost fills
 	case ETip::Flip: return TEXT("Jump and hold this in the air to flip.");
+	case ETip::Goal: return TEXT("Give a tower a goal and it upgrades by itself.");     // the panel says which button
 	case ETip::Last: return TEXT("Last wave! Keep them away from the tank.");
 	default: return TEXT("");
 	}
@@ -33,7 +34,7 @@ bool FTutorial::Button(ETip Tip, EAct& Out)
 {
 	switch (Tip)
 	{
-	case ETip::Build: case ETip::Upgrade: Out = EAct::Build; return true;
+	case ETip::Build: case ETip::Upgrade: case ETip::Goal: Out = EAct::Build; return true;
 	case ETip::Boost: Out = EAct::Boost; return true;
 	case ETip::Flip: Out = EAct::Go; return true;
 	default: return false;
@@ -89,18 +90,21 @@ FTutorial::ETip FTutorial::Wanted(const ARoundGame& Round) const
 	// The first carrier can go down in the opening group. Teach pickup as soon as the prize is reachable.
 	if (Open(ETip::Chest) && !Round.Loot()->Opened && Round.Loot()->Chests().ContainsByPredicate([](const FChest& C) { return C.bLanded && !C.bLeaving; })) return ETip::Chest;
 	if (Open(ETip::Fight) && bFight && Wave == 1 && Round.News.Kills < 10) return ETip::Fight;
-	bool bTower = false, bUpgraded = false, bCan = false;
+	bool bTower = false, bUpgraded = false, bCan = false, bGoal = false;
 	for (const ATowerActor* T : Round.AllTowers())
 	{
 		if (!T) continue;
 		bTower = true;
 		bUpgraded |= T->Tier[0] + T->Tier[1] > 0;
-		for (int32 p = 0; p < 2; ++p) bCan |= T->CanUpgrade(p) && (T->bFree || FClam::Purse(Round) >= T->Price(p));
+		for (int32 p = 0; p < 2; ++p) bCan |= T->CanUpgrade(p) && (T->bFree || !T->Missing(p) || FClam::Purse(Round) >= T->Missing(p));
+		bGoal |= T->HasGoal();
 	}
 	if (Open(ETip::Build) && !bTower) return ETip::Build;
 	if (Open(ETip::Upgrade) && Wave >= 2 && !bUpgraded && bCan) return ETip::Upgrade;
 	if (Open(ETip::Boost) && bFight && Wave >= 2 && !bBoosted && Round.Car()->GetState().Boost >= .5f) return ETip::Boost;
 	if (Open(ETip::Flip) && bFight && Wave >= 3 && !Round.News.TricksLanded) return ETip::Flip;
+	// Late, when all the others had their turn, and only for somebody who knows upgrades by now.
+	if (Open(ETip::Goal) && Wave == Round.WaveCount() - 1 && bUpgraded && !bGoal) return ETip::Goal;
 	if (Open(ETip::Last) && bFight && Wave == Round.WaveCount()) return ETip::Last;
 	return ETip::None;
 }

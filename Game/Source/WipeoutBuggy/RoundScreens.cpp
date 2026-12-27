@@ -111,6 +111,13 @@ namespace
 	TMap<const ATowerActor*, FVector2f> TagPlaces;
 	struct FTagBadge { FVector2f Bar; bool bMerge; };
 	TArray<FTagBadge> TagBadges;
+	/** What this tier costs, also one further up. Only the next one can have Clamantha's coupon already. */
+	int32 TilePrice(const ATowerActor& T, int32 Path, int32 Tier)
+	{
+		if (Tier == T.Tier[Path] + 1) return T.Price(Path);
+		const float Try = ATowerActor::TierPrice[Tier - 1];
+		return Try >= 0.f ? FMath::RoundToInt(Try) : T.Info->Upgrades[Path][Tier - 1].XpCost;
+	}
 	int32 NextTier(const ATowerActor& T, int32 Path) { return T.CanUpgrade(Path) ? T.Tier[Path] + 1 : 0; }
 }
 
@@ -627,7 +634,7 @@ void SRoundScreens::Minimap(const FPainter& P) const
 			if (T->bTowed) continue; // it's where the truck is
 			const bool bOut = T->IsKnockedOut();
 			bAnyOut |= bOut;
-			Pins.Add({ At + MapDot(FVector2f(T->GetActorLocation().X, T->GetActorLocation().Y)), bOut, T->bFree });
+			Pins.Add({ At + MapDot(FVector2f(T->GetActorLocation().X, T->GetActorLocation().Y)), bOut, T->IsReady() });
 		}
 		if (Pins.Num())
 		{
@@ -649,7 +656,7 @@ void SRoundScreens::Minimap(const FPainter& P) const
 		if (MergedTowers::IsMerged(*T) || T->bTowed) continue; // its two halves have their pins, and one on the hook is where the truck is
 		const FVector2f C = At + MapDot(FVector2f(T->GetActorLocation().X, T->GetActorLocation().Y));
 		if (T->IsKnockedOut()) { P.Fill(C - FVector2f(8, 8), { 16, 16 }, Ink, 3); P.Line(TArray<FVector2f>{ C - FVector2f(6, 6), C + FVector2f(6, 6) }, Red, 5); P.Line(TArray<FVector2f>{ C + FVector2f(-6, 6), C + FVector2f(6, -6) }, Red, 5); }
-		else P.Outlined(C - FVector2f(6.5f, 6.5f), { 13, 13 }, T->bFree ? Purple : Teal, 3, 3, Cream);
+		else P.Outlined(C - FVector2f(6.5f, 6.5f), { 13, 13 }, T->IsReady() ? Purple : Teal, 3, 3, Cream);
 	}
 	for (const FChest& C : Round->Loot()->Chests())
 	{
@@ -749,14 +756,14 @@ void SRoundScreens::BuildHint(const FPainter& P) const
 {
 	if (Round->HasAffordable() && Round->GetPhase() != ERoundPhase::Won)
 	{
-		int32 Free = 0, Broken = 0;
-		for (const ATowerActor* T : Round->AllTowers()) if (!MergedTowers::IsMerged(*T)) { Free += T->bFree; Broken += T->IsBroken(); }
-		const FString S = Broken ? TEXT("Fix a tower") : Free ? FString::Printf(TEXT("Build: %d free upgrade%s"), Free, Free > 1 ? TEXT("s") : TEXT("")) : Round->AllTowers().Num() ? TEXT("Build or upgrade") : TEXT("Build a tower (pauses)");
+		int32 Free = 0, Broken = 0, Ready = 0;
+		for (const ATowerActor* T : Round->AllTowers()) if (!MergedTowers::IsMerged(*T)) { Free += T->bFree; Broken += T->IsBroken(); Ready += T->IsReady() && !T->IsKnockedOut(); }
+		const FString S = Broken ? TEXT("Fix a tower") : Free ? FString::Printf(TEXT("Build: %d free upgrade%s"), Free, Free > 1 ? TEXT("s") : TEXT("")) : Ready ? FString::Printf(TEXT("%d tower%s saved enough"), Ready, Ready > 1 ? TEXT("s have") : TEXT(" has")) : Round->AllTowers().Num() ? TEXT("Build or upgrade") : TEXT("Build a tower (pauses)");
 		const float KW = FPainter::KeyWidth(HintFor(EAct::Build), P.bPad), TW = Measure(S, Font(EFont::ExtraBold, 28)).X;
 		const FVector2f A(26, H - 26 - 208 - 22 - 78);
-		P.Plate(Free || Broken ? EPlate::Mustard : EPlate::Teal, A, { KW + TW + 58, 74 });
+		P.Plate(Ready || Broken ? EPlate::Mustard : EPlate::Teal, A, { KW + TW + 58, 74 });
 		P.Key(HintFor(EAct::Build), A + FVector2f(20, 14));
-		P.Text(S, A + FVector2f(34 + KW, 19), EFont::ExtraBold, 28, Free || Broken ? Ink : Cream);
+		P.Text(S, A + FVector2f(34 + KW, 19), EFont::ExtraBold, 28, Ready || Broken ? Ink : Cream);
 	}
 }
 
@@ -1616,8 +1623,8 @@ void SRoundScreens::Tag(FPainter& P, ATowerActor& T)
 	if (T.IsKnockedOut()) P.Text(T.bTowed ? TEXT("On the hook") : TEXT("Knocked out"), At + FVector2f(80, 12), EFont::Sign, 24);
 	else
 	{
-		for (int32 p = 0; p < 2; ++p) for (int32 i = 0; i < 6; ++i) P.Fill(At + FVector2f(80 + i * 17, 14 + p * 18), { 14, 14 }, i < T.Tier[p] ? FMath::Lerp(PathColor(T.Info->Name, p), FLinearColor::White, .28f) : Hex(0x4A6680), 3);
-		P.Bar(At + FVector2f(188, 19), { 70, 22 }, T.bFree ? 1.f : T.Bar / FMath::Max(T.BarSize(), 1.f), Purple, 7);
+		for (int32 p = 0; p < 2; ++p) for (int32 i = 0; i < 6; ++i) P.Fill(At + FVector2f(80 + i * 17, 14 + p * 18), { 14, 14 }, i < T.Tier[p] ? FMath::Lerp(PathColor(T.Info->Name, p), FLinearColor::White, .28f) : T.GoalPath == p && i < T.GoalTier ? Purple : Hex(0x4A6680), 3); // purple: the way to its goal
+		P.Bar(At + FVector2f(188, 19), { 70, 22 }, T.bFree ? 1.f : T.bSaves ? T.Bar / FMath::Max(T.BarSize(), 1.f) : 0.f, Purple, 7);
 		ATowerActor* Other = nullptr; FMergeInfo MergeOut;
 		if (T.bFree) TagBadges.Add({ At, false });
 		else if (MergedTowers::Offered(*Round, T, Other, MergeOut)) TagBadges.Add({ At, true });
@@ -2030,6 +2037,8 @@ void SRoundScreens::PathRow(FPainter& P, ATowerActor& T, int32 Path, FVector2f A
 		const FName Id = SpotId(TEXT("Tier"), Path * 10 + N);
 		const FVector2f A = At + FVector2f(i * 180.f, Tiles), Size(168, TileHigh);
 		const bool bOn = Spots.Is(Id) || (SubPath == Path && SubTier == N);
+		const bool bGoal = T.GoalPath == Path && T.GoalTier == N, bOnTheWay = T.GoalPath == Path && N > T.Tier[Path] && N <= T.GoalTier;
+		if (bOnTheWay && !bNext && !bOn) P.Fill(A - FVector2f(8, 8), Size + FVector2f(16, 16), Purple, 22);
 		if (bNext && !bOn) { P.Fill(A - FVector2f(12, 12), Size + FVector2f(24, 24), Ink, 26); P.Fill(A - FVector2f(9, 9), Size + FVector2f(18, 18), Mustard, 23); }
 		if (bOn) P.FocusRing(A, Size, 14, Cream);
 		const FLinearColor Dim = bClosed ? FLinearColor(.45f, .45f, .45f) : !bOwn && !bNext ? FLinearColor(.78f, .78f, .78f) : FLinearColor::White;
@@ -2044,6 +2053,8 @@ void SRoundScreens::PathRow(FPainter& P, ATowerActor& T, int32 Path, FVector2f A
 		P.Circle(Nc, Nr + 3, Ink); P.Circle(Nc, Nr, Cream); P.Circle(Nc, Nr - 3, bBig ? Col : Navy);
 		P.Text(FString::FromInt(N), Nc - FVector2f(0, bBig ? 19 : 16), EFont::Black, bBig ? 31 : 26, Cream, EAlign::Center);
 		if (bOwn) P.Piece(TEXT("check"), A + FVector2f(132, -8), { 42, 42 });
+		else if (bGoal) { P.Outlined(A + FVector2f(84, -12), { 90, 36 }, Purple, 9, 3, Cream); P.Text(TEXT("GOAL"), A + FVector2f(129, -9), EFont::Sign, 23, Cream, EAlign::Center); }
+		else if (!bClosed) P.Text(Number(TilePrice(T, Path, N)), A + FVector2f(162, 2), EFont::Black, 25, Cream, EAlign::Right, 4);
 		// The tier from which this tower hits flyers, on the path that brings it. Gone when that path is closed.
 		if (FFlyerFacts::bSymbol && !bClosed && FFlyerFacts::TierOnPath(I.Name, Path) == N) FFlyerFacts::Kite(P, A + FVector2f(144, Strip - 28.f), 24);
 		// A small duck inside the picture: above the tile it would sit on the path's name and what it's for.
@@ -2068,7 +2079,6 @@ void SRoundScreens::Choice(FPainter& P, ATowerActor& T, FVector2f At)
 {
 	const FTowerInfo& I = *T.Info;
 	const int32 Next = NextTier(T, SubPath);
-	const FUpgradeInfo& U = I.Upgrades[SubPath][SubTier - 1];
 	const auto Price = [&](FVector2f Right, int32 N, const FLinearColor& C, bool bStruck = false)
 	{
 		const float Wd = P.Text(Number(N), Right, EFont::Black, 52, C, EAlign::Right);
@@ -2171,7 +2181,17 @@ void SRoundScreens::Choice(FPainter& P, ATowerActor& T, FVector2f At)
 	// Closed for good, however many tiers below it are still open.
 	const bool bNever = SubTier > 2 && T.Tier[1 - SubPath] > 2 && !AEndless::BothPaths(Round);
 	if (bNever || !Next) { Wide(EPlate::Off, TEXT("This path is closed"), TEXT("A tower gets one main path. The other one stops at tier 2."), -1, NAME_None, nullptr); return; }
-	if (SubTier != Next) { Wide(EPlate::Off, FString::Printf(TEXT("Get tier %d first"), SubTier - 1), FString::Printf(TEXT("Tiers go in order. %s is next."), *I.Upgrades[SubPath][Next - 1].DisplayName), U.XpCost, NAME_None, nullptr); return; }
+	if (SubTier != Next && !T.bFree)
+	{
+		P.Plate(EPlate::Off, At, { 502, 166 });
+		P.Text(FString::Printf(TEXT("Get tier %d first"), SubTier - 1), At + FVector2f(26, 24), EFont::Sign, 29);
+		Price(At + FVector2f(478, 12), TilePrice(T, SubPath, SubTier), Cream);
+		P.Wrapped(FString::Printf(TEXT("Tiers go in order. %s is next."), *I.Upgrades[SubPath][Next - 1].DisplayName), At + FVector2f(26, 82), 452, EFont::ExtraBold, 27, Cream, 1.15f);
+		P.Text(TEXT("or"), At + FVector2f(533, 62), EFont::Sign, 28, Cream, EAlign::Center);
+		GoalSign(P, T, At + FVector2f(564, 0));
+		return;
+	}
+	if (SubTier != Next) { Wide(EPlate::Off, FString::Printf(TEXT("Get tier %d first"), SubTier - 1), FString::Printf(TEXT("Tiers go in order. %s is next."), *I.Upgrades[SubPath][Next - 1].DisplayName), TilePrice(T, SubPath, SubTier), NAME_None, nullptr); return; }
 	if (T.bFree)
 	{
 		const float Pulse = 1.f + .012f * Beat(Now * 6.0);
@@ -2179,7 +2199,7 @@ void SRoundScreens::Choice(FPainter& P, ATowerActor& T, FVector2f At)
 		if (Spots.Is("Free")) G.FocusRing({ 0, 0 }, { 632, 166 }, 18, Cream);
 		G.Outlined({ 0, 0 }, { 632, 166 }, Purple, 18); G.Fill({ 6, 6 }, { 620, 154 }, Cream, 12); G.Fill({ 10, 10 }, { 612, 146 }, Purple, 8);
 		G.Text(TEXT("Take it for free!"), { 26, 22 }, EFont::Sign, 34);
-		G.Wrapped(TEXT("This tower earned an upgrade by fighting. Pick any open tier."), { 26, 80 }, 580, EFont::ExtraBold, 27, Cream, 1.15f);
+		G.Wrapped(TEXT("A gift for this tower. Pick any open tier. What it saved stays."), { 26, 80 }, 580, EFont::ExtraBold, 27, Cream, 1.15f);
 		P.Layer = G.Layer;
 		Spots.Add({ "Free", At, { 632, 166 }, [this] { TakeFree(); }, true });
 		P.Plate(EPlate::Off, At + FVector2f(672, 0), { 394, 166 });
@@ -2188,37 +2208,53 @@ void SRoundScreens::Choice(FPainter& P, ATowerActor& T, FVector2f At)
 		P.Text(TEXT("Keep your XP."), At + FVector2f(698, 112), EFont::ExtraBold, 27);
 		return;
 	}
-	// Buy it now, or wait?
-	const int32 Costs = T.Price(SubPath), Have = FClam::Purse(*Round); // with her coupon, and with her credit
-	const bool bCan = Have >= Costs;
-	const float Whole = T.BarSize(), Has = T.Bar;
+	// Buy it now, or let the tower do it?
+	const int32 Costs = T.Price(SubPath), Pays = T.Missing(SubPath), Have = FClam::Purse(*Round); // with her coupon, and with her credit
+	const bool bCan = Pays == 0 || Have >= Pays;
 	const FVector2f A = At + FVector2f(ShakeOf("Buy"), 0);
 	const FLinearColor C = bCan ? Ink : Cream;
 	if (Spots.Is("Buy")) P.FocusRing(A, { 502, 166 }, 18, Cream);
 	P.Plate(bCan ? EPlate::Mustard : EPlate::Off, A, { 502, 166 });
 	P.Text(bCan ? TEXT("Buy it now") : TEXT("Not enough XP"), A + FVector2f(26, 24), EFont::Sign, bCan ? 34 : 29, C);
 	Price(A + FVector2f(478, 12), Costs, C);
-	if (bCan && Has >= 1.f)
-	{
-		// Paying empties the tower's own bar, and the player sees that before paying.
-		P.Bar(A + FVector2f(26, 76), { 452, 32 }, Has / FMath::Max(Whole, 1.f) * (Spots.Is("Buy") ? 1.f - FMath::Clamp((FMath::Frac(Now / 1.5) - .12) / .5, 0., 1.) : 1.f), Hex(0xC64A8C), 9, true);
-		P.Text(FString::Printf(TEXT("−%d"), FMath::RoundToInt(Has)), A + FVector2f(466, 75), EFont::Black, 26, Cream, EAlign::Right, 3);
-		P.Text(FString::Printf(TEXT("Empties its own bar. You keep %s."), *Number(Round->Xp - Costs)), A + FVector2f(26, 116), EFont::ExtraBold, 27, C);
-	}
-	else P.Text(bCan ? FString::Printf(TEXT("You have %s. You keep %s."), *Number(Round->Xp), *Number(Round->Xp - Costs)) : FString::Printf(TEXT("You have %s. You need %s more."), *Number(Round->Xp), *Number(Costs - Have)), A + FVector2f(26, 92), EFont::ExtraBold, 27, C);
+	// Who pays what. The tower's savings always go first.
+	const FString Who = Pays == 0 ? FString(TEXT("The tower pays all of it.")) : Pays < Costs ? FString::Printf(TEXT("The tower pays %s, you pay %s."), *Number(Costs - Pays), *Number(Pays)) : FString(TEXT("You pay all of it."));
+	const FString Then = !bCan ? FString::Printf(TEXT("You have %s. You need %s more."), *Number(Round->Xp), *Number(Pays - Have)) : FString::Printf(TEXT("You keep %s."), *Number(Round->Xp - Pays));
+	P.Text(Who, A + FVector2f(26, 78), EFont::ExtraBold, FitPx(Who, 452.f, 1, EFont::ExtraBold, 27.f), C);
+	P.Text(Then, A + FVector2f(26, 116), EFont::ExtraBold, FitPx(Then, 452.f, 1, EFont::ExtraBold, 27.f), C);
 	Spots.Add({ "Buy", At, { 502, 166 }, [this] { Buy(); }, true });
 	P.Text(TEXT("or"), At + FVector2f(533, 62), EFont::Sign, 28, Cream, EAlign::Center);
-	const FVector2f B = At + FVector2f(564, 0);
-	if (Spots.Is("Wait")) P.FocusRing(B, { 502, 166 }, 18, Cream);
-	P.Plate(EPlate::Teal, B, { 502, 166 });
-	P.Text(TEXT("Wait, it's free"), B + FVector2f(26, 24), EFont::Sign, 34);
-	P.Bar(B + FVector2f(26, 76), { 452, 32 }, Has / FMath::Max(Whole, 1.f), Purple, 9, true);
-	P.Text(FString::Printf(TEXT("%d / %d"), FMath::FloorToInt(Has), FMath::RoundToInt(Whole)), B + FVector2f(466, 75), EFont::Black, 26, Cream, EAlign::Right, 3);
-	const float Left = Whole - Has, PerWave = FMath::Max(T.EarnedLastWave, T.Earned - T.EarnedAtWaveStart);
-	const FString Hint = Has > Whole * .85f ? FString::Printf(TEXT("Only %d to go. Let it fight!"), FMath::CeilToInt(Left)) : PerWave < 2.f ? FString(TEXT("It earns this by fighting."))
-		: FString::Printf(TEXT("It earns this by fighting. About %d wave%s."), FMath::Clamp(FMath::CeilToInt(Left / PerWave), 1, 9), Left / PerWave > 1.f ? TEXT("s") : TEXT(""));
-	P.Text(Hint, B + FVector2f(26, 116), EFont::ExtraBold, 27);
-	Spots.Add({ "Wait", B, { 502, 166 }, [this] { Close(); }, true });
+	GoalSign(P, T, At + FVector2f(564, 0));
+}
+
+void SRoundScreens::GoalSign(FPainter& P, ATowerActor& T, FVector2f At)
+{
+	const bool bIs = T.GoalPath == SubPath && T.GoalTier == SubTier;
+	const FVector2f B = At + FVector2f(ShakeOf("Goal"), 0);
+	if (Spots.Is("Goal")) P.FocusRing(B, { 502, 166 }, 18, Cream);
+	P.Plate(bIs ? EPlate::Navy : EPlate::Teal, B, { 502, 166 });
+	if (bIs) P.Outlined(B + FVector2f(6, 6), { 490, 154 }, Purple, 12, 0);
+	static const FKeyName KeyGoal{ TEXT("G"), TEXT("X") };
+	const float KW = FPainter::KeyWidth(KeyGoal, P.bPad);
+	const FString Title = bIs ? TEXT("Its goal. Remove?") : TEXT("Upgrade by itself");
+	P.Text(Title, B + FVector2f(26, 24), EFont::Sign, FitPx(Title, 440.f - KW, 1, EFont::Sign, 34.f));
+	P.Key(KeyGoal, B + FVector2f(478 - KW, 20));
+	// Savings for the next step on this path, and what all steps up to here cost together
+	const float NextCost = T.Price(SubPath);
+	int32 Steps = 0, All = 0;
+	for (int32 N = T.Tier[SubPath] + 1; N <= SubTier; ++N) { ++Steps; All += TilePrice(T, SubPath, N); }
+	P.Bar(B + FVector2f(26, 76), { 452, 32 }, T.Bar / FMath::Max(NextCost, 1.f), bIs ? Mustard : Purple, 9, true);
+	P.Text(FString::Printf(TEXT("saved %s / %s"), *Number(FMath::FloorToInt(T.Bar)), *Number(FMath::RoundToInt(NextCost))), B + FVector2f(466, 75), EFont::Black, 26, Cream, EAlign::Right, 3);
+	const FString Hint = bIs ? (ARoundGame::bGoalsTakeXp ? FString::Printf(TEXT("Uses its savings, then your XP. %s to go."), *Number(FMath::Max(All - FMath::FloorToInt(T.Bar), 0))) : FString::Printf(TEXT("Uses its savings. %s to go."), *Number(FMath::Max(All - FMath::FloorToInt(T.Bar), 0))))
+		: Steps > 1 ? FString::Printf(TEXT("All %d steps while you drive, for %s."), Steps, *Number(All)) : FString(TEXT("It buys this while you drive."));
+	P.Text(Hint, B + FVector2f(26, 116), EFont::ExtraBold, FitPx(Hint, 452.f, 1, EFont::ExtraBold, 27.f));
+	Spots.Add({ "Goal", At, { 502, 166 }, [this] { ToggleGoal(); }, true });
+}
+
+void SRoundScreens::ToggleGoal()
+{
+	if (!Chosen.IsValid()) return;
+	if (Round->ToggleGoal(*Chosen, SubPath, SubTier)) Round->Noise2D("Click"); else Shake("Goal");
 }
 
 void SRoundScreens::Buy()
@@ -2514,6 +2550,13 @@ bool SRoundScreens::Press(const FKey& K)
 	}
 	if (Round->IsBuilding())
 	{
+		if (Chosen.IsValid())
+		{
+			// The right mouse button is about what lies under it. Beside the upgrades it still goes back.
+			const FString On = Spots.Current.ToString();
+			const bool bUpgrade = On.StartsWith(TEXT("Tier")) || On == TEXT("Buy") || On == TEXT("Goal") || On == TEXT("Free");
+			if (K == EKeys::RightMouseButton ? bOver && bUpgrade : K == EKeys::G || K == EKeys::Gamepad_FaceButton_Left) { ToggleGoal(); return true; }
+		}
 		if (K == EKeys::Escape || K == EKeys::Gamepad_FaceButton_Right || K == EKeys::RightMouseButton) { Close(); return true; }
 		if (!FGameSettings::IsPageKey(K) && (K == FGameSettings::Get().KeyOf(EAct::Build, false) || K == FGameSettings::Get().KeyOf(EAct::Build, true))) { Round->SetBuilding(false); return true; }
 		// With up to eight kinds, the cards have number keys in the order you picked them, and the shoulder buttons walk through them.

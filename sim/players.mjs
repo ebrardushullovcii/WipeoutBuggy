@@ -19,10 +19,10 @@ export class Brain {
     this.likeT = {}; for (const t of kinds) this.likeT[t.Name] = (o.types ? (o.types[t.Name] ?? 0) : (this.st.types[t.Name] ?? 1)) * (0.5 + r());
     this.waitPlan = o.waitPlan ?? null; this.flat = o.waitAt ?? 0.5; this.first = o.first;
   }
-  // How full a bar must be before this player waits. A plan can differ for waves 1 to 5, 6 to 10 and 11 onward.
+  // How much of the next upgrade a tower must have saved before this player lets it save the rest too. A plan can differ for waves 1 to 5, 6 to 10 and 11 onward.
   get waitAt() { return this.waitPlan ? this.waitPlan[this.wave <= 5 ? 0 : this.wave <= 10 ? 1 : 2] : this.flat; }
-  // A thoughtful player looks at how fast each tower fills its bar: wait if it will be full within a wave, otherwise pay.
-  waits(g, tw) { const bar = g.bar(tw); if (this.o.rush?.includes(g.wave + 1)) return false; if (this.o.fixed !== undefined || this.o.waitAt !== undefined || this.waitPlan) return tw.bar / bar >= this.waitAt; return bar - tw.bar <= Math.max(tw.last ?? 0, tw.earned - (tw.mark ?? 0)) * (this.o.patience ?? 1); }
+  // A thoughtful player looks at how fast each tower saves: wait if it can pay alone within a wave, otherwise help.
+  waits(g, tw, u = this.next(g, tw)) { if (!u) return false; const cost = this.cost(g, u), left = cost - tw.bar; if (left <= 0 || this.o.rush?.includes(g.wave + 1)) return false; if (this.o.fixed !== undefined || this.o.waitAt !== undefined || this.waitPlan) return tw.bar / cost >= this.waitAt; return left <= Math.max(tw.last ?? 0, tw.earned - (tw.mark ?? 0)) * (this.o.patience ?? 1); }
   // ---------- building ----------
   cost(g, u) { return g.d.tower_upgrades.find(x => x.Tower === u.tw.type && x.Path === g.d.tower[u.tw.type][u.p === 'a' ? 'PathA' : 'PathB'] && x.Tier === u.tw[u.p] + 1)?.XpCost ?? Infinity; }
   next(g, tw) {
@@ -32,7 +32,11 @@ export class Brain {
   }
   // A beginner takes whatever is affordable, on either path
   either(g, tw) { const p = this.rand() < 0.5 ? 'a' : 'b', o = p === 'a' ? 'b' : 'a', fits = k => tw[k] < 6 && (tw[k] < 2 || tw[k === 'a' ? 'b' : 'a'] <= 2); return fits(p) ? {tw, p} : fits(o) ? {tw, p: o} : null; }
-  nextFree(g, tw) { const m = this.path[tw.type], o = m === 'a' ? 'b' : 'a', cap = Math.min(6, this.o.maxTier?.[tw.type + '.' + m] ?? this.o.maxTierAll ?? 6); return tw[m] < cap ? {tw, p: m} : tw[o] < 2 && !this.o.noOff && !this.o.maxTierAll ? {tw, p: o} : null; }
+  // The tower's savings pay first. Returns what the player pays for the rest.
+  missing(g, u) { return Math.max(0, this.cost(g, u) - u.tw.bar); }
+  buy(g, u) { const cost = this.cost(g, u), pays = this.missing(g, u); g.xp -= pays; g.stats.spent += pays; g.stats.freeXp += cost - pays; g.stats[pays > 0 ? 'paid' : 'free']++; u.tw.bar = Math.max(0, u.tw.bar - cost); u.tw[u.p]++; g.refreshTowers(); }
+  // Whatever the towers can pay alone. True when one of them could.
+  payAlone(g) { let did = false; for (const tw of g.towers) for (let u; !tw.ko && (u = this.next(g, tw)) && this.missing(g, u) === 0; did = true) this.buy(g, u); return did; }
   site(g, type) {
     if (this.o.anySquare) { const l = g.map.sites.filter(s => s.from <= g.wave + (this.pause ? 1 : 0) && !g.towers.some(t => t.site === s)); return l[Math.floor(this.rand()*l.length)] ?? null; } // a beginner builds wherever there's room
     const range = g.d.tower_stats.find(s => s.Tower === type && s.Tier === 0 && s.Stat === 'Range')?.Value ?? 36, open = g.scale(Math.min(g.wave + 1, 999)).roads;
@@ -54,11 +58,11 @@ export class Brain {
     if (this.o.noTowers) return; const cap = this.o.towerCap ?? this.st.towers;
     for (let i = 0; i < 40; i++) {
       let did = false;
-      for (const tw of g.towers) if (tw.free) { const u = this.nextFree(g, tw); tw.free = 0; if (u) { g.stats.freeXp += this.cost(g, u); tw[u.p]++; g.stats.free++; g.fill(tw); g.refreshTowers(); did = true; } }
+      if (this.payAlone(g)) did = true;
       for (const tw of g.towers) if (tw.ko) { const c = g.d.tower[tw.type].BuildXp * g.R.RepairCostShare; if (g.xp >= c) { g.xp -= c; g.stats.repairXp = (g.stats.repairXp ?? 0) + c; tw.ko = false; tw.hp = g.d.tower[tw.type].Health; did = true; } }
       const want = this.want(g, cap); if (!want) { if (did) continue; break; }
-      if (g.xp < want.cost) break; g.xp -= want.cost; g.stats.spent += want.cost;
-      if (want.site) g.build(want.type, want.site); else { const f = want.tw.bar / g.bar(want.tw), k = f < 0.25 ? 'early' : f < 0.6 ? 'middle' : 'late', c = (g.stats.payAt ??= {early: 0, middle: 0, late: 0}); c[k]++; want.tw.bar = 0; want.tw[want.p]++; g.stats.paid++; g.refreshTowers(); } this.saved = null;
+      if (g.xp < (want.site ? want.cost : this.missing(g, want))) break;
+      if (want.site) { g.xp -= want.cost; g.stats.spent += want.cost; g.build(want.type, want.site); } else { const f = want.tw.bar / want.cost, k = f < 0.25 ? 'early' : f < 0.6 ? 'middle' : 'late', c = (g.stats.payAt ??= {early: 0, middle: 0, late: 0}); c[k]++; this.buy(g, want); } this.saved = null;
     }
   }
   // Before each wave the game shows who is coming. How well does a kind of tower answer that? Around 1, and only for special surfers. New players look less.
@@ -68,7 +72,7 @@ export class Brain {
     return Math.max(0.2, 1 + k*(4*air*((g.d.tower[type].FlyerDamage ?? 1) - 1.2) + 3*rubber*((HEAVY[type] ?? 0) - 0.4)));
   }
   want(g, cap) {
-    if (this.saved && (this.saved.site || !this.saved.tw.ko && (this.o.anyLoot || this.next(g, this.saved.tw)?.p === this.saved.p) && this.cost(g, this.saved) === this.saved.cost && !this.waits(g, this.saved.tw))) return this.saved;
+    if (this.saved && (this.saved.site || !this.saved.tw.ko && (this.o.anyLoot || this.next(g, this.saved.tw)?.p === this.saved.p) && this.cost(g, this.saved) === this.saved.cost && !this.waits(g, this.saved.tw, this.saved))) return this.saved;
     const w = g.wave + 1, open = g.scale(w).roads, goal = Math.min(cap, 1 + w*this.st.perWave*Math.min(1, 15/g.scaling.length)), bare = !g.roam && [...Array(open).keys()].some(r => !g.towers.some(t => t.site.near[r].d < 25));
     if (g.towers.length < cap && (g.towers.length < goal || bare)) {
       let type = !g.towers.length && this.first ? this.first : null;
@@ -76,7 +80,7 @@ export class Brain {
       const site = this.site(g, type); if (site) return this.saved = {site, type, cost: g.d.tower[type].BuildXp};
     }
     let best = null, top = 0;
-    for (const tw of g.towers) { if (tw.ko || tw.free) continue; const u = this.o.anyLoot ? this.either(g, tw) : this.next(g, tw); if (!u) continue; if (this.waits(g, tw)) continue; const cost = this.cost(g, u), busy = 0.4 + tw.earned / 400, v = this.answer(g, tw.type) * busy * (1 + 0.5*tw[u.p]) / Math.sqrt(cost) * (0.7 + 0.6*this.rand()); if (v > top) { top = v; best = {...u, cost}; } }
+    for (const tw of g.towers) { if (tw.ko) continue; const u = this.o.anyLoot ? this.either(g, tw) : this.next(g, tw); if (!u) continue; if (this.waits(g, tw, u)) continue; const cost = this.cost(g, u), busy = 0.4 + tw.earned / 400, v = this.answer(g, tw.type) * busy * (1 + 0.5*tw[u.p]) / Math.sqrt(cost) * (0.7 + 0.6*this.rand()); if (v > top) { top = v; best = {...u, cost}; } }
     return this.saved = best;
   }
   between(g) { for (const tw of g.towers) { tw.last = tw.earned - (tw.mark ?? 0); tw.mark = tw.earned; } this.saved = null; this.pause = true; this.shop(g); this.pause = false; } // the lake falls right after a wave, so the next wave's squares are dry already

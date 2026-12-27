@@ -256,15 +256,11 @@ One page for the title and the pause menu. Back returns to where you came from. 
 
 The names are `cannon`, `freezer`, `gusto` (giant fan), `livewire` (lightning tower), `decoy` (Big Phony), `ramp` (Kicker), `lighthouse` (Glare), `whirlpool` (Gurgle) and `lifeguard` (Whistler). For these five, `a` is Superstar, Stunt show, Searchlight, Spin cycle and Beach patrol. The duck doesn't sit on tiles, because it would cover the pictures. The ring is enough there. To make them again: `icons/source/towers.py`, then `towers_finish.py`.
 
-- **Paying empties the tower's own XP bar.** So "Buy it now" shows that same bar with red stripes and what you lose, such as "−56". While it is selected, the bar keeps draining. The line under it says "Empties its own bar. You keep 120."
-  - Bar empty: there is nothing to lose, so no bar. "You have 340. You keep 120."
-  - Bar at 85% or more: the other card says "Only 7 to go. Let it fight!"
-  - Too little XP: no warning, because you can't buy anyway.
-  - When you pay, your XP counts down and the bar on the right runs down to 0 in the same 0.45 s.
+- **The tower's savings pay first** (27 December, newer than the pictures here): "Buy it now" shows the fixed price and who pays what, such as "The tower pays 56, you pay 34." The card on the right makes the upgrade the tower's goal. See [tower-goals.md](../../docs/tower-goals.md).
 - Choosing tier 3 warns that it makes this the main path and stops the other at tier 2.
 - Too little XP: the button turns gray, says how much is missing, and shakes together with your XP when pressed.
 - Knocked out: one red button with the repair price, a quarter of the build price. It also says that parking next to the tower for 3 seconds is free.
-- Tower XP full: one big purple button, price crossed out. The free upgrade is kept until you choose a tier on either open path.
+- A free upgrade from the crown or Clamantha: one big purple button, price crossed out. The free upgrade is kept until you choose a tier on either open path.
 - Tier 6: full-screen moment, about 1.6 s until everything is in. Any button continues.
 
 ## Pick 1 of 3

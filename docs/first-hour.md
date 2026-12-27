@@ -64,12 +64,12 @@ Later bursts get spread the same way. The win that brings four stars' worth toda
 - **It brings its own picks:** the coast, Easy, the buggy, Nana and the first four towers. What the player has picked for the maps stays as it is. The garage's levels for the buggy count. It starts with the squirt gun.
 - **Its waves** are the list `First` in `data/waves.csv` and `data/wave_scaling.csv`: 40, 56, 76, 98 and 114 surfers, a second road from wave 3, six kite surfers in wave 4, and the map's halfway boss in wave 5 with less health than usual. On Easy about half of them come.
 - **Chests** come from marked surfers on waves 1, 2 and 4, and from the boss on wave 5. Waves 3 and 5 have a map chest too. The first pickup tip appears once a chest lands, even before ten wipeouts.
-- **Tips while driving:** one line at the bottom, with the player's own button, and only while it helps. Build a tower, drive at them, the first chest, the first upgrade, boost, flip, repair, and the last wave. A tip goes when it's done, or after 7 to 40 seconds. In the building view that view's own words lead on.
+- **Tips while driving:** one line at the bottom, with the player's own button, and only while it helps. Build a tower, drive at them, the first chest, the first upgrade, boost, flip, repair, a goal for a tower in wave 4, and the last wave. A tip goes when it's done, or after 7 to 40 seconds. In the building view that view's own words lead on.
 - **What it pays:** `FirstHourPoints`, 200, and the next tower in line, all of it at once and once in a save. It comes when the tutorial ends, won or lost, when it's left after its first wave began, or when it's skipped. Somebody who quits it in the first wave and never comes back gets it with their first whole round. After that the tutorial pays nothing, however often it's played, and it doesn't count as one of the two rounds that always bring something.
 - **It's no win on the map:** no star, no record, no race and no endless. After it the first card starts the player's own map, and says that this is a new round with new towers. The second leads to the garage.
 - **Leaving it:** its pause page says **Skip tutorial** where other rounds have Save and leave. Closing the game keeps it under Continue all the same.
 
-**All its words are in `Tutorial.cpp`.** Two of them depend on rules that may change: the upgrade tip on how upgrades are paid, and the boost tip on how boost fills. The chest tip doesn't say where chests come from, and the first tip fits every weapon that shoots by itself.
+**All its words are in `Tutorial.cpp`.** Two of them depend on rules that may change: the upgrade tip and the one about goals on how upgrades are paid (since 27 December the tower's savings pay first, see [tower-goals.md](tower-goals.md)), and the boost tip on how boost fills. The chest tip doesn't say where chests come from, and the first tip fits every weapon that shoots by itself.
 
 **Saves from before 27 December:**
 

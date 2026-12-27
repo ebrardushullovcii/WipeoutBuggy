@@ -148,7 +148,7 @@ class Player extends Brain {
   shop(g) {
     const P = this.P, random = P.order === 'random'; this.wave = g.wave;
     for (let i = 0; i < 60; i++) {
-      for (const t of g.towers) { while (t.free) { const u = this.nextFree(g, t); t.free = 0; if (!u) break; t[u.p]++; g.stats.free++; g.fill(t); g.refreshTowers(); } if (t.ko) { const c = g.d.tower[t.type].BuildXp*g.R.RepairCostShare; if (g.xp >= c) { g.xp -= c; t.ko = false; t.hp = g.d.tower[t.type].Health; } } }
+      this.payAlone(g); for (const t of g.towers) { if (t.ko) { const c = g.d.tower[t.type].BuildXp*g.R.RepairCostShare; if (g.xp >= c) { g.xp -= c; t.ko = false; t.hp = g.d.tower[t.type].Health; } } }
       const wave = (g.wave + 1)*pace(g), lean = wave < (P.lean ?? 0), goal = Math.min(P.towers, lean ? 3 : Math.floor(1 + wave*P.per_wave));
       if (g.towers.length < goal && (!random || !g.towers.length || g.rand() < 0.5)) {
         if (!this.plot || g.towers.some(t => t.site === this.plot.site)) { const type = this.kind(g), site = type && this.site(g, type); this.plot = site ? {type, site} : null; }
@@ -156,10 +156,10 @@ class Player extends Brain {
       }
       const started = g.towers.filter(t => Math.max(t.a, t.b) > 3).length; let best = null, top = 0;
       for (const t of g.towers) {
-        const on = Math.max(t.a, t.b) > 3; if (t.ko || t.free || !random && (this.waits(g, t) || !on && levels(t) >= 4 && started >= P.full)) continue; const u = random ? this.either(g, t) : this.next(g, t); if (!u) continue; const cost = this.cost(g, u); if (!isFinite(cost)) continue;
+        const on = Math.max(t.a, t.b) > 3; if (t.ko || !random && (this.waits(g, t) || !on && levels(t) >= 4 && started >= P.full)) continue; const u = random ? this.either(g, t) : this.next(g, t); if (!u) continue; const cost = this.cost(g, u); if (!isFinite(cost)) continue;
         const good = (0.8 + t.earned/800)*(1 + 0.5*t[u.p])/Math.sqrt(cost), v = random ? g.rand() + (g.xp >= cost) : lean || P.order === 'one' ? 100*levels(t) + t.earned/100 + 1 : P.order === 'good' ? good : good*(levels(t) < 4 ? 2 : 1); if (v > top) { top = v; best = {...u, cost}; }
       }
-      if (!best || g.xp < best.cost) break; g.xp -= best.cost; g.stats.spent += best.cost; best.tw.bar = 0; best.tw[best.p]++; g.stats.paid++; g.refreshTowers();
+      if (!best || g.xp < this.missing(g, best)) break; this.buy(g, best);
     }
   }
   /** A planner likes levels for the weapons there are, the effect that finishes one of them, and new weapons only until there are enough. */

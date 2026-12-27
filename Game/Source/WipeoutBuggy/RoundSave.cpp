@@ -419,6 +419,7 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 		if (const int32 Lead = AEndless::LeadOf(&R, *T); Lead != INDEX_NONE) One->SetNumberField(TEXT("lead"), Lead);
 		const bool bGift = Finds && Finds->IsGift(*T); // the crown's upgrade is kept with the finds, or every tower would get one
 		Put(One, TEXT("bar"), T->Bar); One->SetBoolField(TEXT("free"), T->bFree && !bGift);
+		if (T->HasGoal()) { One->SetNumberField(TEXT("goalPath"), T->GoalPath); One->SetNumberField(TEXT("goalTier"), T->GoalTier); }
 		Put(One, TEXT("earned"), T->Earned); Put(One, TEXT("earnedAtStart"), T->EarnedAtWaveStart); Put(One, TEXT("earnedLast"), T->EarnedLastWave);
 		Put(One, TEXT("health"), T->Health); One->SetBoolField(TEXT("out"), T->IsBroken());
 		Put(One, TEXT("saved"), T->Character() ? T->Character()->Savings() : 0.f); // what lies in Clamantha's bank, or when Whistler rescues again
@@ -721,7 +722,9 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 		if (AEndless* E = AEndless::Of(&R); E && Worth) E->AddWorth(*T, Worth);
 		// Files from before this was kept: the longer path.
 		if (const int32 Lead = (int32)Num(One, TEXT("lead"), 0.0, 1.0, Want[0] >= Want[1] ? 0.0 : 1.0); T->Tier[Lead] > 2) AEndless::SetLead(&R, *T, Lead);
-		T->bFree = Yes(One, TEXT("free")); T->Bar = (float)Num(One, TEXT("bar"), 0.0, 1e6); // more than one bar, when a free upgrade was waiting
+		T->bFree = Yes(One, TEXT("free")); T->Bar = (float)Num(One, TEXT("bar"), 0.0, 1e6); // from before towers had savings, both can be there: the free upgrade that waited is still one, and the bar is savings now
+		if (const int32 Path = Whole(One, TEXT("goalPath"), 1), Goal = Whole(One, TEXT("goalTier"), 6); Goal > 0 && T->CanReach(Path, Goal)) T->SetGoal(Path, Goal);
+		T->bToldReady = T->IsReady();
 		T->Earned = (float)Num(One, TEXT("earned"), 0.0, 1e9); T->EarnedAtWaveStart = (float)Num(One, TEXT("earnedAtStart"), 0.0, 1e9); T->EarnedLastWave = (float)Num(One, TEXT("earnedLast"), 0.0, 1e9);
 		if (Yes(One, TEXT("out"))) { T->Health = 0.f; T->HurtTower(1.f); }
 		else T->Health = (float)Num(One, TEXT("health"), 1.0, T->MaxHealth, T->MaxHealth);

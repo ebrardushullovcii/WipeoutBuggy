@@ -260,9 +260,9 @@ void AFinds::PutBack(const FFindsKept& K)
 	AddUp();
 }
 
-bool AFinds::IsGift(const ATowerActor& T) const { return T.bFree && Gift.ContainsByPredicate([&T](const FGift& X) { return X.Tower.Get() == &T; }); }
+bool AFinds::IsGift(const ATowerActor& T) const { return T.bFree && Gift.ContainsByPredicate([&T](const TWeakObjectPtr<ATowerActor>& X) { return X.Get() == &T; }); }
 
-void AFinds::GiftMoved(const ATowerActor& Old, ATowerActor& New) { for (FGift& G : Gift) if (G.Tower.Get() == &Old) G.Tower = &New; }
+void AFinds::GiftMoved(const ATowerActor& Old, ATowerActor& New) { for (TWeakObjectPtr<ATowerActor>& G : Gift) if (G.Get() == &Old) G = &New; }
 
 void AFinds::Refill()
 {
@@ -417,7 +417,7 @@ void AFinds::PayOut()
 	for (ATowerActor* T : Round->AllTowers())
 	{
 		if (T->bFree || T->IsKnockedOut() || (!T->CanUpgrade(0) && !T->CanUpgrade(1))) continue;
-		Gift.Add({ T, T->Tier[0] + T->Tier[1] });
+		Gift.Add(T);
 		T->bFree = true;
 	}
 	if (Gift.IsEmpty()) { Round->Loot()->Open(true); return; }
@@ -427,15 +427,20 @@ void AFinds::PayOut()
 void AFinds::WatchGift()
 {
 	if (Gift.IsEmpty()) return;
-	const int32 Used = Gift.IndexOfByPredicate([](const FGift& G) { return G.Tower.IsValid() && G.Tower->Tier[0] + G.Tower->Tier[1] > G.Upgrades; });
-	if (Used == INDEX_NONE) { Gift.RemoveAll([](const FGift& G) { return !G.Tower.IsValid(); }); return; }
-	Gift.RemoveAt(Used);
-	DropGift();
+	// Taking it is the only thing that ends it. A tower with a goal goes on buying steps with its savings, and that doesn't use it up.
+	if (Gift.ContainsByPredicate([](const TWeakObjectPtr<ATowerActor>& T) { return T.IsValid() && !T->bFree; })) { DropGift(); return; }
+	Gift.RemoveAll([](const TWeakObjectPtr<ATowerActor>& T)
+	{
+		if (T.IsValid() && T->NextPath() != INDEX_NONE) return false;
+		if (T.IsValid()) T->bFree = false; // finished by itself in the meantime
+		return true;
+	});
+	if (Gift.IsEmpty()) Pay(EPay::Tower); // nobody left who could take it: a chest instead
 }
 
 void AFinds::DropGift()
 {
-	for (const FGift& G : Gift) if (ATowerActor* T = G.Tower.Get()) { T->bFree = false; T->FillBar(); } // its own bar went on filling
+	for (const TWeakObjectPtr<ATowerActor>& G : Gift) if (ATowerActor* T = G.Get()) T->bFree = false;
 	Gift.Reset();
 }
 

@@ -363,7 +363,7 @@ namespace
 			}
 			return false;
 		}
-		/** Buys the next thing of the plan as long as there's XP for it, and saves up otherwise. The robot itself only repairs and takes free upgrades: it saves for something nobody can pay. */
+		/** Buys the next thing of the plan as long as there's XP for it, and saves up otherwise. The robot itself only repairs and takes what the towers' savings pay for: it saves for something nobody can pay. */
 		void Shop()
 		{
 			ARoundTest& T = *Player; if (!PlanWeapons || !T.bPlaying || T.Now == TEXT("idle")) return;
@@ -391,7 +391,7 @@ namespace
 						// half: everybody halfway first, then the best ones on. one: one tower to the end, then the next. good: what the robot of the game thinks is worth the most.
 						const float V = bRandom ? T.Dice.FRand() + (FClam::Purse(*Game) >= Price) : bLean || Order == TEXT("one") ? 100.f * Levels(*X) + X->Earned / 100.f + 1.f : Order == TEXT("good") ? Good : Good * (Levels(*X) < 4 ? 2.f : 1.f);
 						const float First = (X == Two.Key || X == Two.Value) && X->Tier[P] >= X->Tier[1 - P] ? 1000.f + V : V;
-						if (First > Top) { Top = First; Up = X; Path = P; Cost = X->Price(P); }
+						if (First > Top) { Top = First; Up = X; Path = P; Cost = X->Missing(P); }
 					}
 					if (!Up || FClam::Purse(*Game) < Cost || !Game->PayUpgrade(*Up, Path)) break;
 				}

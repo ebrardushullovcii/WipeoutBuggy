@@ -392,8 +392,9 @@ void ARoundTest::WatchMoments()
 
 bool ARoundTest::Waits(const ATowerActor& T) const
 {
-	// Wait for the free one when it comes within about a wave, otherwise pay.
-	return T.BarSize() - T.Bar <= FMath::Max(T.EarnedLastWave, T.Earned - T.EarnedAtWaveStart);
+	// Let it save when it can pay the next step alone within about a wave, otherwise help it.
+	const int32 Path = NextPath(T, false);
+	return Path != INDEX_NONE && T.Missing(Path) > 0 && T.Missing(Path) <= FMath::Max(T.EarnedLastWave, T.Earned - T.EarnedAtWaveStart);
 }
 
 int32 ARoundTest::NextPath(const ATowerActor& T, bool bFree) const
@@ -459,7 +460,7 @@ bool ARoundTest::Wants(int32& Site, FName& Type, ATowerActor*& Tower, int32& Pat
 		const int32 P = NextPath(*T, false);
 		if (P == INDEX_NONE) continue;
 		const float V = (0.4f + T->Earned / 400.f) * (1.f + 0.5f * T->Tier[P]) / FMath::Sqrt((float)T->Price(P)) * (0.7f + 0.6f * Dice.FRand());
-		if (V > Top) { Top = V; Tower = T; Path = P; Cost = T->Price(P); }
+		if (V > Top) { Top = V; Tower = T; Path = P; Cost = T->Missing(P); }
 	}
 	return Tower != nullptr;
 }
@@ -471,6 +472,8 @@ void ARoundTest::Shop()
 		for (ATowerActor* T : Round->AllTowers())
 		{
 			if (T->bFree) if (const int32 P = NextPath(*T, true); P != INDEX_NONE) Round->FreeUpgrade(*T, P);
+			// What it saved is only good for its own upgrades, so there's nothing to think about.
+			for (int32 P = NextPath(*T, false); P != INDEX_NONE && T->Missing(P) == 0 && Round->PayUpgrade(*T, P);) P = NextPath(*T, false);
 			if (T->IsBroken()) Round->PayRepair(*T);
 		}
 		int32 Site, Path = 0, Cost = 0; FName Type; ATowerActor* T;
@@ -877,6 +880,7 @@ void ARoundTest::Tour(float Dt)
 		{ TEXT("board"), 1.4f, [Press] { Press(EKeys::Enter); } },
 		{ TEXT("board_step"), 0.7f, [S] { S->Step({ 0, 1 }); } },
 		{ TEXT("board_bought"), 0.9f, [Press] { for (int32 i = 0; i < 3; ++i) Press(EKeys::Enter); } },
+		{ TEXT("board_goal"), 0.9f, [Press, First] { if (ATowerActor* T = First()) T->Feed(40.f); Press(EKeys::G); } },
 		{ TEXT("board_free"), 0.9f, [First] { if (ATowerActor* T = First()) T->bFree = true; } },
 		{ TEXT("tier6"), 1.6f, [Press, First] { if (ATowerActor* T = First()) T->bFree = false; for (int32 i = 0; i < 3; ++i) Press(EKeys::Enter); } },
 		{ TEXT("map_again"), 1.2f, [Press] { Press(EKeys::Escape); Press(EKeys::Escape); } },

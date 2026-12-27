@@ -147,8 +147,6 @@ public:
 	 * so a later upgrade never makes the tower worse than the other path or a lower tier had it.
 	 */
 	TMap<FName, float> TowerStats(FName Tower, int32 TierA, int32 TierB) const;
-	/** XP the tower's own bar needs next, or 0 when it can't be upgraded any more. */
-	float TowerBar(int32 UpgradesOwned) const;
 	const FWeaponLevelInfo& Weapon(FName Name, int32 Level) const;
 	const FDataTableFile& Table(FName Name) const;
 	/** Every table, for checks that go over all of the data. */
@@ -182,6 +180,4 @@ private:
 	TMap<FName, float> Rules;
 	TMap<FName, TArray<FWeaponLevelInfo>> WeaponLevels;
 	TMap<FName, FTowerStatRows> TowerStatRows;
-	TArray<float> TowerBars;
-	int32 MaxTowerBarOwned = 0;
 };

@@ -184,6 +184,10 @@ private:
 	void Board(Sign::FPainter& P);
 	void PathRow(Sign::FPainter& P, ATowerActor& T, int32 Path, FVector2f At);
 	void Choice(Sign::FPainter& P, ATowerActor& T, FVector2f At);
+	/** The right half of the choice: what the tower has saved, and the upgrade shown becomes its goal. */
+	void GoalSign(Sign::FPainter& P, ATowerActor& T, FVector2f At);
+	/** The upgrade shown becomes the goal, or stops being it. */
+	void ToggleGoal();
 	void TierSix(const Sign::FPainter& P);
 
 	void Pause(Sign::FPainter& P);
