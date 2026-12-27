@@ -148,6 +148,8 @@ public:
 	int32 Rounds() const { return Played; }
 	/** Goes up with every end of a round that pays, endless ones too. A saved round knows it, so one that was paid already never counts as waiting. Nobody sees it: Rounds() is what was played. */
 	int32 Payouts() const { return Played + EndlessPaid; }
+	/** Until the payout reaches disk, the last checkpoint is still the player's way back. */
+	bool PayoutPending() const { return Payouts() != SavedPayouts; }
 
 	// ---- the gentler first hour, see FirstHour.h. Only for a save that was empty while its switch was on
 	/** This save started that way. It still plays as always while the switch is off. */
@@ -241,6 +243,7 @@ private:
 	TSharedPtr<FJsonObject> Raw;
 	bool bCopied = false;
 
+	int32 SavedPayouts = 0;
 	int32 Bank = 0, Played = 0, Wins = 0, Kills = 0, Flips = 0, Earned = 0, EndlessPaid = 0;
 	float Seconds = 0, SinceTry = 0, TextMs = 0;
 	bool bWroteBeside = false;

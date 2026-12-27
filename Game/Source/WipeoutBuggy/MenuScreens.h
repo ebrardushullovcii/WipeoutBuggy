@@ -98,7 +98,7 @@ public:
 	static FKey RaceKey(bool bPad);
 	/** The saved round, see MenuContinue.cpp. */
 	void Continue();
-	void SaveAndLeave();
+	void SaveAndLeave(FName ToRace = NAME_None);
 	bool CanWait() const;
 	/** Everything that can be merged, leveled, built or bought. Which of its pages, or -1 for the usual one. */
 	void OpenBook(int32 Part = -1);
@@ -111,7 +111,7 @@ private:
 	{
 		FString Title, Text, Lose, Keep, Yes, No;
 		Sign::EPlate YesKind = Sign::EPlate::Red;
-		TFunction<void()> OnYes, OnNo;
+		TFunction<void()> OnYes, OnNo, OnRetry;
 		/** Answers no by itself after this many seconds. */
 		float Seconds = 0;
 		/** Shows the gamepad above the title. */
@@ -215,7 +215,9 @@ private:
 	// ---- pause and the end
 	void Pause(Sign::FPainter& P);
 	void Resume();
+	void PayResult();
 	void LeaveRound();
+	void LeaveSavedRound(FName ToRace);
 
 	// ---- a round that waits
 	float ContinuePlanks(Sign::FPainter& P, float Y);
