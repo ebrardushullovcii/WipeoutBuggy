@@ -162,6 +162,8 @@ struct FSurfer
 	bool bDead = false;
 	/** Stays with this surfer if the next wave starts before he falls. */
 	bool bChestCarrier = false;
+	/** One of a flood is only this much of a surfer: in health and hits, which have it in them already, and in XP and what ramming him costs the car. */
+	float Part = 1.f;
 	/** Wears a shirt from Tank Topps and is on your team. He holds it, nobody finds it with Near or Gather, and nobody can hurt it. */
 	bool bOurs = false;
 	const FEnemyInfo* Info = nullptr;

@@ -15,7 +15,7 @@ What's decided about the game, and what's still open. Read this before you chang
 This replaces everything below about how hard Medium and Hard should be.
 
 - **Medium is winnable with an empty garage on the first map,** for somebody who drives decently and builds many towers. What Medium was until now is roughly what Hard should feel like, and on the first map Hard may be a bit harder than that.
-- **More surfers, 30 to 50 % more, and more towers.** It should be a flood.
+- **More surfers and more towers. It should be a flood,** judged by how many are on the island at once. The limit is 950 instead of 600, and 600 stays for the picture quality Fast.
 - **Each map is a bit harder than the one before,** because players own more by then: garage levels, cars, towers.
 - **About ten more chests in a round,** so that a merged weapon and a last level work out within it.
 - **The numbers are the agents' choice,** counted with simulated players, and he hasn't played them yet. What changed, what players are assumed to own on each map, and how it was counted: [numbers-13.md](numbers-13.md).

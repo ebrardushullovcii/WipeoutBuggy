@@ -396,7 +396,7 @@ public:
 	/** The wave that is running, or the next one between waves. */
 	const FWaveInfo* WaveInfo() const;
 	/** What a surfer of the wave that is on is worth, compared with the numbers in enemies.csv. */
-	float XpShare(const FEnemyInfo& Who) const { return (Waves.IsValidIndex(WaveNow - 1) ? Waves[WaveNow - 1].XpMultiplier : 1.f) * OneOf(Who); }
+	float XpShare(const FSurfer& Who) const;
 	int32 RoadsOpen() const;
 	int32 SurfersLeft() const;
 	int32 SurfersInWave() const { return WaveSize; }

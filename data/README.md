@@ -98,6 +98,10 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 
 **Tougher maps.** `Tougher` in `maps` multiplies everybody's health on that map, bosses too, on every difficulty and in endless mode. What they do to the tank, the car and towers is multiplied by its square root. The first map is 1. It isn't a list of how hard the maps are: some maps are easier to defend, so they need more of it for the same round. See [numbers-13.md](../docs/numbers-13.md).
 
+**The flood.** From wave `CrowdTimesFull` on, `CrowdTimes` as many plain surfers (`Kind` `Basic`) come as `waves` says, and they land in `CrowdArrival` of the time. Each has that much less health, hits that much softer and brings that much less XP and fewer chests, so together they are as strong. It grows in from `CrowdTimesFrom`. Riders get their usual strength back when they set off. Special surfers and bosses aren't multiplied. The older simulation in `sim` doesn't know the flood.
+
+**The last boss.** `LastBossTankHits` is what a boss in the last wave does to the tank. Nobody holds bosses back at the tank, so one who got there used to empty it alone.
+
 **Prizes.** `PrizesPerWave` in `rules` is how many chests each wave from `PrizesFromWave` to `PrizesToWave` plans. Those that aren't on the map are on marked enemies, one in each part of the wave. All other waves plan one, and a boss carries his alone.
 
 **Surfer leaders** always drop a chest (`ChestChance` 1), where they fall. If one gets through to the tank, the chest is lost. `MapChests` is lower in waves with leaders, so the total stays about the same.
