@@ -414,7 +414,26 @@ void ARoundGame::StartWave()
 	Queue.Sort([](const FGroup& A, const FGroup& B) { return A.At < B.At; });
 	// In a version without loot the first weapon levels up by itself.
 	if (W.StartingWeaponLevel > WeaponLevel() && WeaponLevel() > 0) SetWeaponLevel(W.StartingWeaponLevel);
-	Chests->PlanWave(W.Chests);
+	int32 Previous = 0;
+	for (int32 i = 0; i < WaveNow - 1; ++i) Previous += Waves[i].Chests;
+	const int32 OnMap = Chests->MapCount(Previous, W.Chests);
+	Chests->PlanWave(OnMap);
+	// A map stop replaces the hunt on that wave. Bosses always carry their existing prize.
+	// Pick from the final queue, after substitutions and rerouting. Ties go to the first arrival.
+	if (ALootField::bCarriers && !Queue.IsEmpty())
+	{
+		FGroup* Best = nullptr;
+		float MostHealth = -1.f;
+		for (FGroup& G : Queue)
+		{
+			const FEnemyInfo& Info = FGameData::Get().Enemy(G.Enemy);
+			if (Info.bBoss) { Best = &G; break; }
+			if (OnMap) continue;
+			const float Hp = Info.Health * Surfers->Newer.Health(G.Enemy, W.HealthMultiplier * DifficultyInfo().EnemyHealth * TougherSurfers);
+			if (Hp > MostHealth) { Best = &G; MostHealth = Hp; }
+		}
+		if (Best) Best->bChest = true;
+	}
 	Thrower->Fill();
 	for (ATowerActor* T : Towers) { T->Charge = 0.f; T->bReleased = T->bBeamOn = false; T->RainUntil = 0.; }
 	for (ATowerActor* T : Towers) { T->EarnedLastWave = T->Earned - T->EarnedAtWaveStart; T->EarnedAtWaveStart = T->Earned; }
@@ -587,7 +606,7 @@ void ARoundGame::Fight(float Dt)
 				}
 				Noise("Arrive", FVector(Ship.X, Ship.Y, 300.));
 				for (int32 i = 0; i < G.Count; ++i)
-					Surfers->Spawn(G.Enemy, G.Road, Dice.FRand() * 6.f, Dice.FRandRange(-500.f, 500.f), Surfers->Newer.Health(G.Enemy, W.HealthMultiplier * (bBoss ? DifficultyInfo().BossHealth * TougherBosses : DifficultyInfo().EnemyHealth * TougherSurfers)), W.DamageMultiplier * DifficultyInfo().EnemyDamage);
+					Surfers->Spawn(G.Enemy, G.Road, Dice.FRand() * 6.f, Dice.FRandRange(-500.f, 500.f), Surfers->Newer.Health(G.Enemy, W.HealthMultiplier * (bBoss ? DifficultyInfo().BossHealth * TougherBosses : DifficultyInfo().EnemyHealth * TougherSurfers)), W.DamageMultiplier * DifficultyInfo().EnemyDamage).bChestCarrier = G.bChest && i == 0;
 			}
 			if (Popped > 0) Queue.RemoveAt(0, Popped, EAllowShrinking::No);
 		}
@@ -829,7 +848,7 @@ void ARoundGame::LandSurfers(int32 Count)
 	for (int32 i = 0; i < Count; ++i) Surfers->Spawn("Surfer", Road, Dice.FRand() * 12.f, Dice.FRandRange(-500.f, 500.f), DifficultyInfo().EnemyHealth, DifficultyInfo().EnemyDamage);
 }
 
-void ARoundGame::DropSurfers(int32 Count, FName Enemy)
+void ARoundGame::DropSurfers(int32 Count, FName Enemy, bool bChest)
 {
 	if (!Buggy || IsOver()) return;
 	const FVector C = Buggy->GetActorLocation();
@@ -845,7 +864,7 @@ void ARoundGame::DropSurfers(int32 Count, FName Enemy)
 	const FVector2f W = Roads.Roads[Road].Forward(Along);
 	const float Way = F.X * W.X + F.Y * W.Y >= 0.f ? 1.f : -1.f, Long = FMath::Max(Count * 0.28f, 6.f), Length = Roads.Roads[Road].Length();
 	for (int32 i = 0; i < Count; ++i)
-		Surfers->Spawn(Enemy, Road, FMath::Clamp(Along + Way * (24.f + Dice.FRand() * Long), 1.f, Length - 18.f), Dice.FRandRange(-450.f, 450.f), DifficultyInfo().EnemyHealth, DifficultyInfo().EnemyDamage);
+		Surfers->Spawn(Enemy, Road, FMath::Clamp(Along + Way * (24.f + Dice.FRand() * Long), 1.f, Length - 18.f), Dice.FRandRange(-450.f, 450.f), DifficultyInfo().EnemyHealth, DifficultyInfo().EnemyDamage).bChestCarrier = bChest && i == 0;
 }
 
 void ARoundGame::SetWeaponLevel(int32 Level) { Weapons->Load.Give(CarInfo.StartingWeapon, FMath::Clamp(Level, 1, FLoadout::MostWeaponLevel(CarInfo.StartingWeapon))); Weapons->Refresh(); }
@@ -944,9 +963,13 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 		const bool bFollow = S.bRodeToCar && From.IsCar() && Buggy && FVector::DistSquared2D(Buggy->GetActorLocation(), Down) < FMath::Square(FNonstop::Num("SurfStars") * 100.f);
 		Drops.Add({ Down, S.Info->DropXp * FMath::Max(Chance, 1.f), 0.f, bFollow ? 0.f : -1.f, Down });
 	}
-	// Now and then somebody carried a chest. Bosses always do.
-	const int32 Boxes = S.Info->bBoss ? FMath::RoundToInt(Rule("BossChests")) : Surfers->Newer.Chests(S, Dice.FRand(), XpShare());
-	for (int32 i = 0; i < Boxes; ++i) { const FVector2f P = S.Flat() + FVector2f(i * 350.f, 0); Chests->Drop(FVector(P.X, P.Y, Weapons->Floor(P, S.Pos.Z, true)), false); }
+	// A mark guarantees a drop, whoever landed the last hit. A leader or boss never pays twice.
+	const float Share = ALootField::bCarriers ? XpShare() * ALootField::LooseFraction() : XpShare();
+	const int32 Usual = S.Info->bBoss ? FMath::RoundToInt(Rule("BossChests")) : Surfers->Newer.Chests(S, Dice.FRand(), Share);
+	const int32 Boxes = S.bChestCarrier ? FMath::Max(1, Usual) : Usual;
+	Chests->EnemyDrops += Boxes;
+	if (S.bChestCarrier) Chests->MarkedDrops += Boxes;
+	for (int32 i = 0; i < Boxes; ++i) { const FVector2f P = S.Flat() + FVector2f(i * 350.f, 0); Chests->Drop(FVector(P.X, P.Y, Weapons->Floor(P, S.Pos.Z, true)), false, S.bChestCarrier ? ALootField::CarrierSeconds() : 0.f); }
 	Weapons->SurferBeaten(S, From);
 	if (From.IsCar() && From.Weapon == "Ram") ++News.Rammed;
 	if (From.IsCar() && S.Info->Name == "CarHunter") ++News.KnightsBeaten; // rammed or shot, off the goose is off the goose

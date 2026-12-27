@@ -19,10 +19,10 @@ const TCHAR* FTutorial::Text(ETip Tip)
 	{
 	case ETip::Repair: return TEXT("Your car is hurt. Drive into the tank's garage to fix it.");
 	case ETip::Fight: return TEXT("Drive at the surfers. Your car shoots by itself."); // every starting weapon shoots by itself
-	case ETip::Chest: return TEXT("Drive into the chest and pick one of three.");     // where chests come from isn't said
+	case ETip::Chest: return TEXT("Drive over the chest and pick an upgrade.");     // where chests come from isn't said
 	case ETip::Build: return TEXT("Build a tower beside the road. The game waits.");
 	case ETip::Upgrade: return TEXT("Pick your tower and upgrade it.");                // how an upgrade is paid isn't said
-	case ETip::Boost: return TEXT("Boost! Landing a trick fills it up again.");        // how the boost fills
+	case ETip::Boost: return TEXT("Boost! Drift or land a trick to earn more.");        // how the boost fills
 	case ETip::Flip: return TEXT("Jump and hold this in the air to flip.");
 	case ETip::Goal: return TEXT("Give a tower a goal and it upgrades by itself.");     // the panel says which button
 	case ETip::Last: return TEXT("Last wave! Keep them away from the tank.");
@@ -87,8 +87,9 @@ FTutorial::ETip FTutorial::Wanted(const ARoundGame& Round) const
 	const bool bFight = Round.GetPhase() == ERoundPhase::Fighting;
 	const int32 Wave = Round.Wave();
 	if (Open(ETip::Repair) && !Round.News.Repairs && Round.CarHealth() < Round.CarMax() * .5f) return ETip::Repair;
+	// The first carrier can go down in the opening group. Teach pickup as soon as the prize is reachable.
+	if (Open(ETip::Chest) && !Round.Loot()->Opened && Round.Loot()->Chests().ContainsByPredicate([](const FChest& C) { return C.bLanded && !C.bLeaving; })) return ETip::Chest;
 	if (Open(ETip::Fight) && bFight && Wave == 1 && Round.News.Kills < 10) return ETip::Fight;
-	if (Open(ETip::Chest) && !Round.Loot()->Opened && Round.Loot()->Chests().ContainsByPredicate([](const FChest& C) { return !C.bLeaving; })) return ETip::Chest;
 	bool bTower = false, bUpgraded = false, bCan = false, bGoal = false;
 	for (const ATowerActor* T : Round.AllTowers())
 	{

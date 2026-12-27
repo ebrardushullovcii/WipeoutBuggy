@@ -40,6 +40,13 @@ public:
 	void Clear();
 	/** This many chests over the coming wave, one after the other. */
 	void PlanWave(int32 Count);
+	/** Count across waves. Most waves only budget one, so rounding each wave would give none. */
+	int32 MapCount(int32 Previous, int32 Count) const;
+	static inline bool bCarriers = true, bShowCarriers = true;
+	static inline float MapShare = -1.f, LooseShare = -1.f, CarrierStay = -1.f;
+	static float MapFraction() { return MapShare >= 0.f ? MapShare : FGameData::Get().Rule("MapChestShare"); }
+	static float LooseFraction() { return LooseShare >= 0.f ? LooseShare : FGameData::Get().Rule("LooseChestShare"); }
+	static float CarrierSeconds() { return CarrierStay >= 0.f ? CarrierStay : FGameData::Get().Rule("CarrierSeconds"); }
 	/** Leave the earliest drops on the map if the boats cannot take them all. */
 	int32 GiveAway(int32 Room)
 	{
@@ -112,7 +119,7 @@ public:
 	/** Without these, a test never rolls again and throws nothing out, so its rounds stay what they were. The second one says which sign goes, or none. */
 	TFunction<bool(const TArray<FOffer>&)> DecideRoll;
 	TFunction<int32(const TArray<FOffer>&)> DecideThrow;
-	int32 Opened = 0, Missed = 0, Seen = 0;
+	int32 Opened = 0, Missed = 0, Seen = 0, EnemyDrops = 0, MarkedDrops = 0, MapDrops = 0;
 	/** Everything that was picked this round, with the wave: for the tests. */
 	TArray<FString> Picks;
 

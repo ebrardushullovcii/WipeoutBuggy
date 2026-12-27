@@ -1,6 +1,8 @@
 // Tests the gentler first hour (FirstHour.h): that a save which wasn't empty never changes, with the switch on or off,
 // that nothing a player has is ever taken away, and what a new start gets instead. Run with: python3 harness/harness.py firsthour
 #include "Stage.h"
+#include "Arsenal.h"
+#include "LootField.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -623,8 +625,9 @@ namespace
 		if (!R) return;
 		Expect(R->WaveCount() == 30 && R->PlayedList() == "Normal" && !UProfile::Read(*R, "Coast").bShort, "a usual round has 30 waves and isn't the short one");
 		// The way the menu starts it: the list counts for this one round.
+		const FMenuPick Pick = FTutorial::Pick();
 		FRoundSetup S;
-		S.Difficulty = "Easy"; S.Towers = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
+		S.Map = Pick.Map; S.Car = Pick.Car; S.Driver = Pick.Driver; S.Difficulty = Pick.Difficulty; S.Towers = Pick.Towers;
 		R->UseSetup(S);
 		Switch(1);
 		{ const TGuardValue<FName> List(ARoundGame::Mode, FFirstHour::Waves()); R->Restart(); }
@@ -636,6 +639,23 @@ namespace
 		Expect(R->WaveCount() == 5 && R->AllWaves().Num() == 5, "new numbers from F1 leave it at its 5 waves");
 		for (int32 i = 0; i < 600 && R->Wave() < 1; ++i) W->Step(1.0 / 30.0);
 		Expect(R->Wave() == 1, "its first wave starts by itself");
+		Expect(R->CarStats().Name == "Buggy" && R->CarStats().StartingWeapon == "SquirtGun" && R->Arms()->Load.WeaponLevel("SquirtGun") == 1, "the tutorial buggy has its level one squirt gun");
+		for (int32 i = 0; i < 30 && !R->Crowd()->Surfers.Num(); ++i) W->Step(1.0 / 30.0);
+		FSurfer* Carrier = R->Crowd()->Surfers.FindByPredicate([](const FSurfer& Surfer) { return Surfer.bChestCarrier && !Surfer.bDead; });
+		Expect(Carrier != nullptr, "the first landing brings a chest carrier");
+		if (Carrier)
+		{
+			const FVector At = Carrier->Pos;
+			R->Crowd()->Hurt(*Carrier, Carrier->MaxHealth * 100.f, { INDEX_NONE, "SquirtGun" });
+			FTutorial Tips;
+			Tips.Now(*R, 0.);
+			Expect(Tips.Now(*R, 1.) == FTutorial::ETip::Fight, "the pickup tip waits for the chest to land");
+			for (int32 i = 0; i < 45; ++i) W->Step(1.0 / 30.0);
+			const auto& Boxes = R->Loot()->Chests();
+			Expect(Boxes.Num() == 1 && Boxes[0].bLanded && FVector::Dist2D(Boxes[0].At, At) < 1. && R->Loot()->SecondsLeft(Boxes[0]) > 100.f, "the first prize lands at the fight with time to fetch it");
+			Tips.Now(*R, 2.);
+			Expect(Tips.Now(*R, 3.) == FTutorial::ETip::Chest, "the first chest is explained even before ten wipeouts");
+		}
 		R->Restart();
 		Expect(R->WaveCount() == 30 && R->PlayedList() == "Normal", "and the round after it is a usual one");
 	}

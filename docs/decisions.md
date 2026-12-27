@@ -168,6 +168,11 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 - If you attack surfers, they can turn on you, so you can pull them away.
 - Rubber surfers shrug off small hits, leaders carry a chest, chains of surfers form a ring around the car, and some waves have one theme. Tough ones wear gear you can recognize from far away.
 
+### The buggy, boost and chests · 27 December 2026
+
+- The buggy starts new rounds with the squirt gun. A saved round keeps the weapons it had.
+- More boost fits in the car and it is easier to earn. Most chests should fall where strong enemies go down, with a few still scattered around the map.
+
 ### Car weapons · 23 December 2026
 
 - 27 weapons and 15 effects, and three steady ones on the way, see the next line. You carry 6 of each. They fire by themselves and only come from loot, where you pick 1 of 3.
@@ -258,6 +263,8 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 - **New:** opening it shows the mouse cursor, everything in it can be clicked, and the game keeps running.
 
 ## Decided by agents, not confirmed by the owner
+
+- **Chest hunts and boost** (27 December). One third of the map chests stay. On the other waves the surfer with the most starting health carries the prize. Bosses always get the mark and keep their usual payout. Marked drops wait 105 seconds for the car. Leaders keep their own chest and other unmarked surfers have a fifth of their former chance of a bonus one. A full boost lasts about 40% longer at each garage level. Drifts and clean landings fill twice as much of the bar in defense. In races only the tank grows. The shopping cart inherits the buggy's squirt gun.
 
 **How agents read some of the new answers.** These aren't the owner's own words, so they may still change.
 
@@ -365,9 +372,6 @@ Don't treat a suggestion in another doc as the answer to any of these.
 **Surfers out of reach**
 
 **A finale that ends**
-
-**Difficulty and progress**
-- Which version of the first minute feels best: a personal wave every 3.5 seconds, or every 5 seconds but harder.
 
 **Driving**
 - Whether a car should get round a tower or wall faster when the driver steers at it. Both ways are built and switched off, as lines on F1's page about driving: set the first to 15 degrees and switch the second on, then drive into a tower and keep steering at it. It changes how rubbing along any wall feels.

@@ -14,7 +14,7 @@ set: rules.NonstopFirstSeconds = 0.5
 set: rules.ChestFirstSecond = 999
 set: enemies.SurferNoodles.Health = 50000
 wave 6: 40 SurferNoodles in groups of 8 on road 1 from 0 over 10
-drop: PersonalWave
+drop: SquirtGun
 place: -115 -33 0
 
 [Octopus_L5_Base_After]

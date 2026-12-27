@@ -357,7 +357,7 @@ int32 SRoundScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSla
 	if (Round->IsPicking()) Me->Loot.Paint(P, *Round, Spots, W, H, Now, Dt);
 	else if (Round->IsPaused()) Me->Pause(P);
 	else if (Now - SixAt < 60.0 && Round->IsBuilding()) Me->TierSix(P);
-	else if (Round->IsBuilding()) { if (Chosen.IsValid()) Me->Board(P); else Me->BuildMap(P); }
+	else if (Round->IsBuilding()) { if (Chosen.IsValid()) { CarrierTags(P); Me->Board(P); } else Me->BuildMap(P); }
 	else if (Round->IsOver() && Now - PhaseAt > 1.6) { if (Round->GetPhase() == ERoundPhase::Won) Me->Won(P); else Me->Lost(P); }
 	else Me->Drive(P);
 	Spots.End();
@@ -398,6 +398,7 @@ void SRoundScreens::Drive(FPainter& P)
 	}
 	if (!Round->IsOver())
 	{
+		if (!FSpeedLab::bHideHudChests) CarrierTags(P);
 		if (!FSpeedLab::bHideHudChests && !FSpeedLab::bNoNumbers) ChestTags(P);
 		if (!FSpeedLab::bHideHudEdges)
 		{
@@ -681,6 +682,15 @@ void SRoundScreens::Minimap(const FPainter& P) const
 			const FVector2f D = At + MapDot(FVector2f(S->Dustin.Where().X, S->Dustin.Where().Y));
 			P.Circle(D, 14.f * Pulse, Cream, 0); P.Circle(D, 11.5f * Pulse, DustinPink, 0); P.Star(D, 9.f * Pulse, Mustard);
 		}
+	}
+	// A live carrier has the same chest picture as its badge. Hold the map open to find one behind the car.
+	if (ALootField::bShowCarriers) for (const FSurfer& S : Round->Crowd()->Surfers)
+	{
+		if (!S.bChestCarrier || S.bDead || S.bOurs) continue;
+		const FVector2f Dot = At + MapDot(S.Flat());
+		P.Circle(Dot, 16.f, Ink);
+		P.Circle(Dot, 13.f, Mustard);
+		P.Image(TEXT("chest"), Dot - FVector2f(13, 13), { 26, 26 });
 	}
 	const FVector2f Tk = At + MapDot(M.Tank);
 	P.Circle(Tk, 16, Ink); P.Circle(Tk, 12.5f, Water, 0); P.Line(TArray<FVector2f>{ Tk + FVector2f(0, -8), Tk + FVector2f(4.5f, 0), Tk + FVector2f(0, 4), Tk + FVector2f(-4.5f, 0), Tk + FVector2f(0, -8) }, Cream, 3);
@@ -997,12 +1007,37 @@ SignRoom::FArrows SRoundScreens::MakeRoom() const
 /** The words of a call. Some bring their own exclamation mark. */
 FString SRoundScreens::CallText() const { const FString S = Round->News.TrickText.ToUpper(); return S.EndsWith(TEXT("!")) ? S : S + TEXT("!"); }
 
+// The V points at a moving target. A chest on the ground has a timer instead.
+// Screen pixels keep the prize legible even when the entire map fits in the build view.
+void SRoundScreens::CarrierTags(const FPainter& P) const
+{
+	if (!ALootField::bShowCarriers) return;
+	const bool bBuild = Round->IsBuilding();
+	const float Radius = bBuild ? 20.f : 27.f;
+	for (const FSurfer& S : Round->Crowd()->Surfers)
+	{
+		if (!S.bChestCarrier || S.bDead || S.bOurs) continue;
+		FVector2f Tip;
+		if (!Project(S.Pos + FVector(0, 0, bBuild ? 100 : S.Info->bBoss ? 880 : 460), Tip)) continue;
+		if (Tip.X < 0 || Tip.X > W || Tip.Y < 0 || Tip.Y > H) continue;
+		const FVector2f At = Tip - FVector2f(0.f, Radius + 18.f + 3.f * Beat(Now * 4.));
+		const TArray<FVector2f> Arrow = { Tip - FVector2f(13, 11), Tip, Tip + FVector2f(13, -11) };
+		if (!bBuild) ChestTagBoxes.Add(FBox2f(At - FVector2f(Radius + 6.f, Radius + 6.f), Tip + FVector2f(Radius + 6.f, 6.f)));
+		P.Line(Arrow, Ink, 12.f);
+		P.Line(Arrow, Mustard, 6.f);
+		P.Circle(At, Radius + 4.f, Ink);
+		P.Circle(At, Radius, Mustard);
+		P.Image(TEXT("chest"), At - FVector2f(Radius, Radius), { 2.f * Radius, 2.f * Radius });
+	}
+}
+
 void SRoundScreens::ChestTags(const FPainter& P) const
 {
 	const FVector Eye = Owner->PlayerCameraManager ? Owner->PlayerCameraManager->GetCameraLocation() : FVector::ZeroVector;
 	const FVector Look = Owner->PlayerCameraManager ? Owner->PlayerCameraManager->GetCameraRotation().Vector() : FVector::ForwardVector;
 	// The closest ones first: they keep their place, and the others make way.
 	SignRoom::FArrows Room = MakeRoom();
+	Room.Placed = ChestTagBoxes;
 	TArray<const FChest*> Order;
 	for (const FChest& Box : Round->Loot()->Chests()) Order.Add(&Box);
 	Order.StableSort([&Eye](const FChest& A, const FChest& B) { return FVector::DistSquared(A.At, Eye) < FVector::DistSquared(B.At, Eye); });
@@ -1394,7 +1429,10 @@ void SRoundScreens::Help(const FPainter& P) const
 	// The longest key and the longest line decide how wide it gets, also with a gamepad's labels.
 	float Keys = 0, Words = 0;
 	for (const auto& R : Rows) { Keys = FMath::Max(Keys, (float)FPainter::KeyWidth(R.K, P.bPad)); Words = FMath::Max(Words, (float)Measure(R.What, Font(EFont::Bold, 27)).X); }
-	const FVector2f Size(26 + Keys + 22 + Words + 30, 36.f + Rows.Num() * 54.f);
+	const bool bTeach = FNewcomers::NamesChests() && Round->Arms()->Load.WeaponLevel("SquirtGun") > 0;
+	const TCHAR* Jet = TEXT("Squirt gun aims at the nearest surfer");
+	if (bTeach) Words = FMath::Max(Words, float(Measure(Jet, Font(EFont::Bold, 27)).X));
+	const FVector2f Size(26 + Keys + 22 + Words + 30, 36.f + (Rows.Num() + int32(bTeach)) * 54.f);
 	// With all signs it ends above the ones for the trick and for building, and beside the waiting wave. Few signs leave room enough.
 	const float Down = H - 26 - 208 - 22 - 78 - (Round->Trick.Exists() ? 86.f : 0.f) - 14.f - At.Y, Along = W * .5f - 280.f - 14.f - At.X;
 	const float Sc = FCalmScreen::IsOn() ? 1.f : FMath::Clamp(FMath::Min(Down / Size.Y, Along / Size.X), .5f, 1.f);
@@ -1404,6 +1442,11 @@ void SRoundScreens::Help(const FPainter& P) const
 	{
 		Q.Key(Rows[i].K, FVector2f(26, 24 + i * 54));
 		Q.Text(Rows[i].What, FVector2f(48 + Keys, 27 + i * 54), EFont::Bold, 27);
+	}
+	if (bTeach)
+	{
+		Q.Image(FLootScreen::Icon("SquirtGun"), { 26, 18.f + Rows.Num() * 54.f }, { 44, 44 });
+		Q.Text(Jet, FVector2f(48 + Keys, 27 + Rows.Num() * 54), EFont::Bold, 27);
 	}
 	P.Layer = Q.Layer;
 }
@@ -1523,6 +1566,7 @@ void SRoundScreens::BuildMap(FPainter& P)
 		P.Layer = Q.Layer;
 	}
 	SaySpot(P);
+	CarrierTags(P);
 	Wallet(P, 30);
 	P.Plate(EPlate::Navy, { W * .5f - 200, -20 }, { 400, 134 });
 	P.Text(TEXT("TIME OUT!"), { W * .5f, 8 }, EFont::Sign, 42, Mustard, EAlign::Center);

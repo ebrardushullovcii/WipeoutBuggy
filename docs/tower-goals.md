@@ -8,7 +8,8 @@ Every tower has the same prices, on both paths. They're `XpCost` in `data/tower_
 
 | Tier | 1 | 2 | 3 | 4 | 5 | 6 |
 |---|---:|---:|---:|---:|---:|---:|
-| XP | 30 | 50 | 90 | 200 | 350 | 600 |
+| XP | 30 | 50 | 100 | 240 | 430 | 750 |
+| Before 27 December | 30 | 50 | 90 | 200 | 350 | 600 |
 
 ## Savings
 
@@ -43,4 +44,17 @@ F1, page **Round**: the price of each tier, whether goals may spend your XP, how
 
 ## Before and after
 
-Still being counted.
+Towers should be about as strong as before, and the final balance comes later. Counted on 27 December with `harness/scenarios/tower-prices.txt`: 48 whole rounds for each line, the same seeds, on the coast only. "Before" is `next` at 10683e1c. The value of all upgrades that stand at the end is measured at the old prices for all three.
+
+| | Upgrades before | New rules, old prices | New rules, new prices | Finished towers after wave 20, before and now | Last wave, before and now | Won, before and now |
+|---|---:|---:|---:|---|---|---|
+| Easy, mixed | 12,886 | 15,428 | 13,976 | 1.5 and 1.4 | 30.0 and 29.9 | 48 and 47 |
+| Medium, mixed | 15,440 | 20,411 | 17,679 | 4.7 and 5.1 | 24.4 and 25.7 | 5 and 3 |
+| Medium, mostly towers | 10,788 | 14,997 | 12,897 | 5.1 and 5.2 | 18.3 and 19.6 | 0 and 0 |
+| Medium, expert | 17,358 | 22,997 | 18,937 | 4.7 and 5.0 | 25.8 and 26.3 | 6 and 4 |
+| Hard, expert | 17,986 | 22,781 | 19,438 | 5.8 and 6.1 | 24.1 and 24.5 | 1 and 2 |
+
+- **With the old prices towers got clearly stronger,** because paying no longer throws away what a tower has earned. So tiers 3 to 6 cost more, and the first two stayed.
+- **With the new prices they're still a little ahead:** 8 % more upgrades on Easy, where every round goes to the end. On Medium and Hard 8 to 20 % more, partly because those rounds last up to 1.3 waves longer. The difference in wins, 9 instead of 12 of 192 on Medium and Hard, is too small to mean anything.
+- **Dearer still was tried too:** 30, 60, 110, 260, 460 and 800 give the same value on Easy (12,954), but Hard ends 1.4 waves earlier and the first tiers cost more, which is the opposite of what the owner wants.
+- **What isn't counted:** the other seven maps, endless, and a player who uses goals. The robots buy by themselves every few seconds, much like goals do.

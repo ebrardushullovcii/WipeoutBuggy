@@ -19,7 +19,7 @@ seconds: 100
 place: 32 96 0
 # A car always has a weapon: with none, the real game and the harness both give it its own at level 1. So the scenes that want none
 # carry Fire Trail, which only burns while the car boosts and does nothing from a car that stands.
-drop: PersonalWave
+drop: SquirtGun
 set: rules.NonstopFirstSeconds = 0.5
 set: enemies.Surfer.Health = *100
 set: enemies.Surfer.TankDamage = 0

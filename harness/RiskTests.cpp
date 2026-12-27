@@ -38,6 +38,7 @@
 #include "LootField.h"
 #include "MapActors.h"
 #include "MergedTowers.h"
+#include "Moments.h"
 #include "MoveBoxes.h"
 #include "Misc/CommandLine.h"
 #include "Problems.h"
@@ -1473,6 +1474,95 @@ namespace
 	}
 
 	// ================================================================ 19. Chests right after the round's clock started again (LootField.cpp)
+
+	static void TestChestCarriers()
+	{
+		ARoundGame* R = nullptr;
+		ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(R, Car, 1321, "carriers");
+		if (!R || !Car) return;
+		R->Restart();
+		ALootField& Loot = *R->Loot();
+		const UProfile* Me = UProfile::Get(R);
+		Expect(Me && R->WaveCount() == 30, "full Coast and a profile");
+		if (!Me || R->WaveCount() != 30) return;
+		Expect(R->Arms()->Load.WeaponLevel("SquirtGun") == 1 && R->Arms()->Load.Weapons.Num() == 1, "the buggy starts with just the jet");
+		Expect(R->Arms()->Load.Possible().ContainsByPredicate([](const FOffer& O) { return O.Name == "PersonalWave"; }), "the wave is still available");
+		Expect(FMath::IsNearlyEqual(Car->GetBoostGain(), 2.f), "double the refill from drifting and landing");
+		AArsenal::BoostGainOverride = 1.f;
+		R->Arms()->RefreshBoost();
+		Expect(FMath::IsNearlyEqual(Car->GetBoostGain(), 1.f), "the refill switch works mid-round");
+		AArsenal::BoostGainOverride = -1.f;
+		R->Arms()->RefreshBoost();
+		Expect(FMath::IsNearlyEqual(FGameData::Get().Car("Buggy", {}).Stats.FindRef("BoostSeconds"), 1.8f), "larger tank on the stock buggy");
+
+		int32 Stops = 0, Hunts = 0, Bosses = 0;
+		for (int32 Wave = 1; Wave <= R->WaveCount(); ++Wave)
+		{
+			R->SkipTo(Wave);
+			R->StartWave();
+			Stops += Loot.Plan.Num();
+			const bool Boss = R->Queue.ContainsByPredicate([](const auto& G) { return FGameData::Get().Enemy(G.Enemy).bBoss; });
+			int32 Marked = 0;
+			for (const auto& G : R->Queue) if (G.bChest)
+			{
+				++Marked;
+				const FEnemyInfo& E = FGameData::Get().Enemy(G.Enemy);
+				if (Boss) { ++Bosses; Expect(E.bBoss, "the boss carries his prize"); }
+				else
+				{
+					const float Scale = R->Waves[Wave - 1].HealthMultiplier * R->DifficultyInfo().EnemyHealth * R->TougherSurfers;
+					const auto Health = [&](FName Name) { return FGameData::Get().Enemy(Name).Health * R->Crowd()->Newer.Health(Name, Scale); };
+					for (const auto& Other : R->Queue) Expect(Health(G.Enemy) >= Health(Other.Enemy), "a tougher surfer was passed over");
+				}
+			}
+			Expect(Marked == (Boss || Loot.Plan.IsEmpty() ? 1 : 0), "one mark on each hunt, including boss waves");
+			Hunts += Marked;
+		}
+		Expect(Stops == 8 && Hunts >= 22 && Bosses == 2, "eight map chests, most waves marked, both bosses marked");
+
+		ALootField::bCarriers = false;
+		R->SkipTo(1);
+		R->StartWave();
+		Expect(Loot.Plan.Num() == 1 && !R->Queue.ContainsByPredicate([](const auto& G) { return G.bChest; }), "the original plan can be restored");
+		ALootField::bCarriers = true;
+		R->SkipTo(1);
+		R->StartWave();
+		FString Why;
+		const auto Waiting = FRoundSave::Snap(*R, *Me);
+		Expect(FMoments::Start(*R, Waiting, Why), "continue before the carrier lands");
+		Expect(R->Queue.ContainsByPredicate([](const auto& G) { return G.bChest; }), "a queued carrier survives a snapshot");
+		for (auto& G : R->Queue) G.At = 0;
+		R->Fight(1.f / 30.f);
+		int32 Live = 0;
+		for (const FSurfer& S : R->Crowd()->Surfers) Live += S.bChestCarrier && !S.bDead;
+		Expect(Live == 1, "only one in the landing group carries a chest");
+		const auto Landed = FRoundSave::Snap(*R, *Me);
+		Expect(FMoments::Start(*R, Landed, Why), "continue after the carrier lands");
+		FSurfer* Target = R->Crowd()->Surfers.FindByPredicate([](const FSurfer& S) { return S.bChestCarrier && !S.bDead; });
+		Expect(Target != nullptr, "a live carrier survives a snapshot");
+		if (!Target) return;
+		const FVector At = Target->Pos;
+		ATowerActor* Cannon = R->FreeTower("WaterCannon", 0, 0);
+		Expect(Cannon != nullptr, "a cannon for the last hit");
+		if (!Cannon) return;
+		R->Crowd()->Hurt(*Target, Target->MaxHealth * 100.f, { Cannon->Index, NAME_None });
+		Expect(Loot.Chests().Num() == 1 && Loot.EnemyDrops == 1 && FVector::Dist2D(Loot.Chests()[0].At, At) < 1. && Loot.SecondsLeft(Loot.Chests()[0]) >= 105.f, "a tower hit leaves a single long-lived chest where he fell");
+		R->DropSurfers(1, "SurferLeader", true);
+		FSurfer& Leader = R->Crowd()->Surfers.Last();
+		R->Crowd()->Hurt(Leader, Leader.MaxHealth * 100.f, { INDEX_NONE, "SquirtGun" });
+		Expect(Loot.EnemyDrops == 2, "the marked leader pays the car once, not twice");
+
+		const auto Fallen = FRoundSave::Snap(*R, *Me);
+		Expect(FMoments::Start(*R, Fallen, Why) && Loot.Chests().Num() == 2 && Loot.SecondsLeft(Loot.Chests()[0]) >= 105.f, "the dropped prize and time left survive a snapshot");
+
+		R->CarInfo.StartingWeapon = "PersonalWave";
+		R->Arms()->Start("PersonalWave");
+		R->SetWeaponLevel(4);
+		const auto Old = FRoundSave::Snap(*R, *Me);
+		R->Restart();
+		Expect(FMoments::Start(*R, Old, Why) && R->CarStats().StartingWeapon == "PersonalWave" && R->WeaponLevel() == 4 && !R->Arms()->Load.WeaponLevel("SquirtGun"), "an old round keeps its level four wave");
+	}
 
 	static void TestChestsAfterClockRestart()
 	{
@@ -3236,6 +3326,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "goal_buttons", TestGoalButtons },
 		{ "tow_truck_hook_and_move", TestTowTruckHookAndMove },
 		{ "finds_wheel_cart_gnorman", TestFindsWheelCartGnorman },
+		{ "marked_chest_carrier", TestChestCarriers },
 		{ "chests_after_clock_restart", TestChestsAfterClockRestart },
 		{ "dance_floor_drop_called_off", TestDanceFloorDropCalledOff },
 		{ "tow_truck_gnorman_is_drawn", TestTowedGnormanIsDrawn },

@@ -34,6 +34,7 @@ class UProfile;
  * -MenuTest=f3twice  F3 twice within one picture: the game goes on and every problem zip is whole. With -ReportTo=<empty folder> for the zips
  * -MenuTest=presses  the result takes no press in its first 0.95 seconds, and the pause page leads to the controls and back with every device
  * -MenuTest=newcomer what tells somebody new how to play: menus, settings, both lists of keys on keyboard and gamepad, and the signs of the first ten waves of the map it's started on
+ * -MenuTest=carrier   buggy starter, one carrier amid 250 surfers, its build view and its dropped prize.
  * -MenuTest=gate     the sign at the open gate that offers the race: only after a win and between waves, a locked race says why, and its key saves the round and leads to driver and car. On the map it is started on
  * -MenuTest=finishtip the tip after a lost round to finish one weapon first: only when it's true, once, and again when F1 asks for it
  * -MenuTest=mergeonce merged towers in normal rounds: the offer, the key, the price, no second pair, Save and Continue, and rounds with and without luck

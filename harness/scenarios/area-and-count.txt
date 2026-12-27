@@ -11,7 +11,7 @@ rounds: 4
 seed: 1
 set: rules.NonstopFirstSeconds = 0.5
 set: rules.ChestFirstSecond = 999
-drop: PersonalWave
+drop: SquirtGun
 place: -115 -33 0
 
 [SawWheels_LooseScrews_Area0]

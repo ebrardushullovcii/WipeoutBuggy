@@ -10,7 +10,7 @@ seconds: 25
 rounds: 1
 seed: 1
 set: rules.NonstopFirstSeconds = 0.5
-drop: PersonalWave, none instead
+drop: SquirtGun, none instead
 
 # 1. Buggy: BarSpeed (+25% tower bar fill within 40m)
 [Buggy_BarSpeed_Off]

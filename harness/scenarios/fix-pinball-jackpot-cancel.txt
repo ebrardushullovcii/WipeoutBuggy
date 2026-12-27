@@ -15,7 +15,7 @@ set: merge_effect_stats.Pinball_Hits.Value = 1
 set: merge_effect_stats.Pinball_PerWave.Value = 1
 set: enemies.SurferNoodles.Health = 50000
 wave 6: 30 SurferNoodles in groups of 10 on road 1 from 0 over 4
-drop: PersonalWave
+drop: SquirtGun
 place: -115 -33 0
 weapon: Pinball 1
 
