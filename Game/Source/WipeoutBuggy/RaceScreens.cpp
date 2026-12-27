@@ -573,7 +573,10 @@ void SRaceScreens::Result(const FPainter& P) const
 	const int32 Lines = Race->GetResultLines().Num();
 	const float LineH = FMath::Min(66.f, (H - 64 - 14 - Rest) / FMath::Max(Lines, 1)), Tall = Rest + LineH * Lines;
 	S.Plate(EPlate::Navy, { 0, 0 }, { 860, Tall });
-	S.Text(Me->bFinished ? Places[Place] : Race->IsMissed() ? TEXT("TOO LATE") : TEXT("OUT OF TIME"), { 52, 26 }, EFont::Sign, 92, Mustard);
+	// "SEVENTH PLACE" is wider than the sign in full size. A smaller one stands on the same line.
+	const FString Head = ShowPlace > 0 ? Places[FMath::Clamp(ShowPlace, 1, 8)] : Me->bFinished ? Places[Place] : Race->IsMissed() ? TEXT("TOO LATE") : TEXT("OUT OF TIME");
+	const float HeadPx = FMath::Min(92.f, 92.f * 756.f / FMath::Max(Measure(Head, Font(EFont::Sign, 92)).X, 1.f));
+	S.Text(Head, { 52, 26 + (92.f - HeadPx) * .7f }, EFont::Sign, HeadPx, Mustard);
 	float L = 150;
 	L += S.Wrapped(Words, { 52, L }, 756, EFont::Sign, 38, Cream, 1.15f) + 34;
 

@@ -1,6 +1,8 @@
 // Tests the gentler first hour (FirstHour.h): that a save which wasn't empty never changes, with the switch on or off,
 // that nothing a player has is ever taken away, and what a new start gets instead. Run with: python3 harness/harness.py firsthour
 #include "Stage.h"
+#include "Arsenal.h"
+#include "LootField.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -11,6 +13,7 @@
 #include "Profile.h"
 #include "RoundController.h"
 #include "RoundGame.h"
+#include "Tutorial.h"
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -48,7 +51,7 @@ namespace
 		P->Initialize(Col);
 		return P;
 	}
-	void Switch(int32 To) { FFirstHour::AskedOn = To; FFirstHour::AskedMost = FFirstHour::AskedGifts = FFirstHour::AskedTries = FFirstHour::AskedRace = FFirstHour::AskedTipAfter = FFirstHour::AskedTips = -1; FFirstHour::bTipNext = false; FFirstHour::bShortNext = false; }
+	void Switch(int32 To) { FFirstHour::AskedOn = To; FFirstHour::AskedMost = FFirstHour::AskedGifts = FFirstHour::AskedPoints = FFirstHour::AskedRace = FFirstHour::AskedTipAfter = FFirstHour::AskedTips = -1; FFirstHour::bTipNext = false; FFirstHour::bTutorialNext = FFirstHour::bOfferNext = false; }
 
 	FRoundResult Full(FName Difficulty, bool bWon, int32 Cleared = 30)
 	{
@@ -85,7 +88,7 @@ namespace
 		Expect(FFirstHour::On(), "FirstHour in data/rules.csv is on");
 		const std::string Dir = TempDir("ships");
 		const UProfile* P = Open(Repo, Dir);
-		Expect(P->IsNewStart() && P->IsGentle() && P->WantsShortRound("Coast") && !P->WantsShortRound("Redwater"), "as it ships: an empty save is a new start and gets the short round on the coast");
+		Expect(P->IsNewStart() && P->IsGentle() && P->OffersTutorial() && P->StartPoints() == 200, "as it ships: an empty save is a new start, is offered the tutorial, and has 200 points to come");
 		Switch(0);
 	}
 
@@ -96,7 +99,7 @@ namespace
 		Expect(!FFirstHour::On(), "the switch is off");
 		const std::string Dir = TempDir("off");
 		UProfile* P = Open(Repo, Dir);
-		Expect(!P->IsNewStart() && !P->IsGentle() && !P->WantsShortRound("Coast"), "off: an empty save is no new start and gets no short round");
+		Expect(!P->IsNewStart() && !P->IsGentle() && !P->OffersTutorial(), "off: an empty save is no new start and is offered no tutorial");
 		Expect(P->Loadout().Difficulty == "Easy", "an empty save has Easy picked, got " + std::string(TCHAR_TO_UTF8(*P->Loadout().Difficulty.ToString())));
 		const FPay Lost = P->FinishRound(Full("Medium", false, 23));
 		Expect(Lost.Opened.IsEmpty() && Lost.Points == 336, "off: a lost first round opens nothing and pays 336, got " + std::to_string(Lost.Points) + " and " + Names(Lost.Opened));
@@ -119,7 +122,7 @@ namespace
 		const std::string Before = FileOf(Dir);
 		Switch(1);
 		UProfile* P = Open(Repo, Dir);
-		Expect(!P->IsNewStart() && !P->IsGentle() && !P->WantsShortRound("Coast"), "on: a save with one lost round is no new start");
+		Expect(!P->IsNewStart() && !P->IsGentle() && !P->OffersTutorial() && !P->StartPoints(), "on: a save with one lost round is no new start");
 		const FPay Won = P->FinishRound(Full("Medium", true));
 		Expect(Won.Points == 915 && Won.Opened.Num() == 4, "on: an old save's first win pays and opens what it always did, got " + std::to_string(Won.Points) + " and " + Names(Won.Opened));
 		Expect(P->Owns("Tower", "HermitCrab") && P->Stars() == 2, "on: an old save's towers follow the stars");
@@ -145,25 +148,35 @@ namespace
 		UProfile* P = Open(Repo, Dir);
 		Expect(P->IsNewStart() && P->IsGentle(), "on: an empty save is a new start");
 		Expect(P->Loadout().Difficulty == "Easy", "a new start has Easy picked");
-		Expect(P->WantsShortRound("Coast") && !P->WantsShortRound("Redwater"), "a new start's first round on the coast is the short one");
+		Expect(P->OffersTutorial() && P->OwesStart(), "a new start is offered the tutorial");
 		Expect(P->Loadout().Towers.Num() == 4 && P->TowerSpots() == 4 && !P->Owns("Tower", "Decoy"), "a new start begins with the same four towers");
+		P->AnswerOffer();
+		Expect(!P->OffersTutorial() && P->OwesStart() && P->EarlyGift() == "Tower_Decoy", "the question comes once, and what it promises is still to come");
+		Expect(!Open(Repo, Dir)->OffersTutorial(), "also after loading");
 
+		// Lost or won, it brings all of it the first time, and is over for good.
 		const FPay Lost = P->FinishRound(Short(false));
-		Expect(Lost.Opened.Num() == 1 && Lost.Opened[0] == "Tower_Decoy" && P->Owns("Tower", "Decoy"), "the first round brings one tower, also when it's lost, got " + Names(Lost.Opened));
-		Expect(Lost.Points == 16, "two short waves pay 16, got " + std::to_string(Lost.Points));
-		Expect(P->Stars() == 0 && !P->HasWon("Coast") && P->BestWave("Coast", "Easy") == 0 && P->Rounds() == 1, "the short round is no record and no star");
-		Expect(!P->ShortRoundDone() && P->WantsShortRound("Coast"), "a lost short round comes once more");
+		Expect(Lost.Opened.Num() == 1 && Lost.Opened[0] == "Tower_Decoy" && P->Owns("Tower", "Decoy"), "the tutorial brings the first tower, also when it's lost, got " + Names(Lost.Opened));
+		Expect(Lost.Points == 200 && P->Points() == 200, "and its 200 points, got " + std::to_string(Lost.Points));
+		Expect(P->Stars() == 0 && !P->HasWon("Coast") && P->BestWave("Coast", "Easy") == 0 && P->Rounds() == 1, "the tutorial is no record and no star");
+		Expect(!P->OwesStart() && !P->StartPoints() && !P->OffersTutorial(), "nothing of it is still to come");
 
-		const FPay Won = P->FinishRound(Short(true));
-		Expect(Won.Points == 180 && !Won.bFirstWin, "the short round's win pays 180, got " + std::to_string(Won.Points));
-		Expect(Won.Opened.Num() == 1 && Won.Opened[0] == "Tower_RampTower", "the second round brings the next tower, got " + Names(Won.Opened));
-		Expect(P->Stars() == 0 && !P->HasWon("Coast") && !P->CanRace("Redwater") && Won.Stars == 0, "winning the short round is no win on the map: no star, no race");
-		Expect(P->ShortRoundDone() && !P->WantsShortRound("Coast"), "after its win the short round is over for good");
+		// Again, as often as somebody likes: no points, no tower, and it takes nothing from the first whole rounds.
+		for (int32 i = 0; i < 3; ++i)
+		{
+			const int32 Payouts = P->Payouts();
+			const FPay Again = P->FinishRound(Short(true));
+			Expect(!Again.Points && Again.Opened.IsEmpty() && P->Points() == 200 && P->Rounds() == 1, "played again it brings nothing and counts as nothing");
+			Expect(P->Payouts() == Payouts + 1, "but its saved round is known to be over");
+		}
+		Expect(P->EarlyGift() == "Tower_RampTower" && P->Stars() == 0 && !P->CanRace("Redwater"), "the first whole round still has its tower to bring");
+		const FPay Next = P->FinishRound(Full("Medium", false, 12));
+		Expect(Next.Opened.Num() == 1 && Next.Opened[0] == "Tower_RampTower" && Next.Points == UProfile::PointsFor(Full("Medium", false, 12), false), "and brings it, also when it's lost, with its own points only, got " + Names(Next.Opened));
 
 		// It's all in the file, and comes back.
 		Expect(FileOf(Dir).find("firstHour") != std::string::npos, "a new start is written into its file");
 		P = Open(Repo, Dir);
-		Expect(P->IsNewStart() && P->ShortRoundDone() && P->Owns("Tower", "Decoy") && P->Owns("Tower", "RampTower") && !P->Owns("Tower", "HermitCrab"), "a new start comes back from its file as it was");
+		Expect(P->IsNewStart() && !P->OwesStart() && P->Owns("Tower", "Decoy") && P->Owns("Tower", "RampTower") && !P->Owns("Tower", "HermitCrab"), "a new start comes back from its file as it was");
 
 		const FPay Easy = P->FinishRound(Full("Easy", true));
 		Expect(Easy.Points == 610 && Easy.bFirstWin && P->Stars() == 1, "the first real win on easy pays 610 and is a star, got " + std::to_string(Easy.Points));
@@ -173,16 +186,81 @@ namespace
 		const FPay Nothing = P->FinishRound(Full("Medium", false, 20));
 		Expect(Nothing.Opened.IsEmpty(), "from the third round on a round without a new star brings nothing, got " + Names(Nothing.Opened));
 
-		// Two short losses, and the real rounds begin.
+	}
+
+	/** The question before the first map: skipping leaves the same save as playing, and nobody misses anything, whatever they do instead. */
+	void SkippedTutorial(const std::string& Repo)
+	{
 		Switch(1);
-		UProfile* Q = Open(Repo, TempDir("new2"));
-		Expect(!Q->LastShortTry() && Q->EarlyGift() == "Tower_Decoy", "the first warning promises Decoy and leaves a retry");
-		const FPay FirstLoss = Q->FinishRound(Short(false, 0));
-		Expect(FirstLoss.Points == 0 && FirstLoss.Opened.Contains("Tower_Decoy"), "leaving during wave one pays the promised tower only");
-		Expect(Q->LastShortTry() && Q->EarlyGift() == "Tower_RampTower", "the next warning names Ramp tower and the final try");
-		Q->FinishRound(Short(false, 3));
-		Expect(Q->EarlyGift().IsNone(), "no more gifts are promised after both tries");
-		Expect(Q->ShortRoundDone() && !Q->WantsShortRound("Coast") && Q->Owns("Tower", "Decoy") && Q->Owns("Tower", "RampTower"), "after two lost short rounds the real ones begin, with one tower from each");
+		const std::string Dir = TempDir("skip");
+		UProfile* S = Open(Repo, Dir);
+		const FPay Skip = S->SkipTutorial();
+		Expect(S->Rounds() == 0 && S->IsGentle() && !S->OffersTutorial() && !S->OwesStart(), "skipping is no round played, and the question is over");
+		Expect(S->SkipTutorial().Points == 0 && S->Points() == 200, "skipping twice brings nothing more");
+		S = Open(Repo, Dir);
+		Expect(S->Points() == 200 && S->Owns("Tower", "Decoy") && !S->OffersTutorial() && !S->OwesStart() && S->EarlyGift() == "Tower_RampTower", "all of it comes back from the file");
+		// Whoever plays it instead. Only now, because every open profile saves into the folder that was opened last.
+		UProfile* W = Open(Repo, TempDir("skip-not"));
+		const FPay Won = W->FinishRound(Short(true));
+		Expect(Skip.Points == 200 && Won.Points == 200 && S->Points() == W->Points(), "skipped or won, the same points");
+		Expect(Skip.Opened == Won.Opened && Skip.Opened.Num() == 1 && S->Owns("Tower", "Decoy"), "and the same tower, got " + Names(Skip.Opened));
+		// From here on both saves get the same from the same rounds.
+		for (const FRoundResult& R : { Full("Easy", false, 20), Full("Easy", true), Full("Easy", false, 10) })
+		{
+			const FPay A = S->FinishRound(R), B = W->FinishRound(R);
+			Expect(A.Points == B.Points && A.Opened == B.Opened, "the same round brings the same: " + Names(A.Opened) + " and " + Names(B.Opened));
+		}
+		// The tutorial afterwards, out of curiosity.
+		const int32 Had = S->Points();
+		Expect(S->FinishRound(Short(true)).Points == 0 && S->Points() == Had, "played after skipping it pays nothing");
+
+		// Started and quit before it could pay, and then a whole round: it brings the first points on top of its own.
+		UProfile* Q = Open(Repo, TempDir("skip-quit"));
+		Q->AnswerOffer();
+		const FPay Whole = Q->FinishRound(Full("Easy", true));
+		Expect(Whole.Points == 610 + 200 && Whole.bFirstWin && Whole.Opened.Contains("Race_Redwater") && Whole.Opened.Contains("Tower_Decoy") && !Q->OwesStart(), "the first whole round brings what the tutorial would have, got " + std::to_string(Whole.Points) + " and " + Names(Whole.Opened));
+		Expect(Q->FinishRound(Full("Easy", true)).Points == UProfile::PointsFor(Full("Easy", true), false), "once");
+
+		// The number is a rule, and F1 can change it.
+		UProfile* F = Open(Repo, TempDir("skip-f1"));
+		FFirstHour::AskedPoints = 50;
+		Expect(F->StartPoints() == 50 && F->SkipTutorial().Points == 50, "F1's points count");
+		FFirstHour::bOfferNext = true;
+		Expect(F->OffersTutorial() && !F->StartPoints(), "F1 asks again, and promises nothing");
+		Expect(F->SkipTutorial().Points == 0 && !F->OffersTutorial(), "once");
+
+		// What F1 won for a save isn't a reason to ask a beginner's question.
+		Switch(1);
+		UProfile* C = Open(Repo, TempDir("skip-star"));
+		C->WinMap("Coast", "Easy");
+		Expect(!C->OffersTutorial(), "a save with a star isn't asked");
+	}
+
+	/** Files from the version where the first five waves came by themselves. */
+	void FilesFromBefore(const std::string& Repo)
+	{
+		Switch(1);
+		const auto Save = [&](const char* Tag, const std::string& Points, const std::string& Towers, const std::string& Rounds, const std::string& First)
+		{
+			const std::string Dir = TempDir(Tag);
+			std::ofstream(Dir + "/Profile.json") << "{\"version\":1,\"points\":" << Points << ",\"unlocked\":{\"towers\":[" << Towers << "]},\"totals\":{\"rounds\":" << Rounds << ",\"pointsEarned\":" << Points << "},\"firstHour\":{" << First << "}}";
+			return Open(Repo, Dir);
+		};
+		// Opened once, never played.
+		UProfile* A = Save("before-new", "0", "", "0", "\"shortRoundDone\":false,\"shortRounds\":0");
+		Expect(A->Notice.IsEmpty() && A->IsGentle() && A->OffersTutorial() && A->StartPoints() == 200, "before its first round: it's asked like a new save");
+		// Lost the first try, the second was still to come. Nobody has asked this player anything yet.
+		UProfile* B = Save("before-lost", "16", "\"Decoy\"", "1", "\"shortRoundDone\":false,\"shortRounds\":1");
+		Expect(B->OffersTutorial() && B->OwesStart() && B->Owns("Tower", "Decoy") && B->EarlyGift() == "Tower_RampTower", "after one lost try: it's asked, and keeps its tower");
+		const FPay Rest = B->SkipTutorial();
+		Expect(B->Points() == 216 && Rest.Opened.Num() == 1 && Rest.Opened[0] == "Tower_RampTower", "and skipping brings what the second try would have, got " + Names(Rest.Opened));
+		// Won, or lost twice: that player is through.
+		for (const char* Tries : { "1", "2" })
+		{
+			UProfile* D = Save("before-done", "180", "\"Decoy\"", Tries, std::string("\"shortRoundDone\":true,\"shortRounds\":") + Tries);
+			Expect(!D->OffersTutorial() && !D->OwesStart() && D->Points() == 180, "a finished short round is a finished tutorial");
+			Expect(D->FinishRound(Full("Easy", true)).Points == 610, "and the first whole win pays its own points");
+		}
 	}
 
 	/** Many stars at once: never more than two new things after one round, nothing lost, and all of it comes. */
@@ -232,7 +310,7 @@ namespace
 		const std::string Dir = TempDir("keep");
 		Switch(1);
 		UProfile* P = Open(Repo, Dir);
-		P->FinishRound(Short(false)); P->FinishRound(Short(false)); // two towers ahead of any star
+		P->FinishRound(Short(false)); P->FinishRound(Full("Easy", false, 8)); // two towers ahead of any star
 		P->FinishRound(Full("Hard", true));                          // three stars, most of it still waiting
 		TArray<FName> Mine;
 		for (const FName Row : StarRows(100)) if (Has(*P, Row)) Mine.Add(Row);
@@ -284,7 +362,7 @@ namespace
 		{
 			Switch(Side);
 			UProfile* P = Open(Repo, Side ? On : Off);
-			Expect(!P->IsNewStart() && !P->WantsShortRound("Coast"), "a save with progress is no new start, switch " + std::to_string(Side));
+			Expect(!P->IsNewStart() && !P->OffersTutorial(), "a save with progress is no new start, switch " + std::to_string(Side));
 			PlayOn(*P);
 			Paid[Side] = { P->Points(), P->Stars(), P->TowerSpots(), P->Rounds() };
 			// Read once more with the switch as it is, and written again by a choice in the menu.
@@ -305,39 +383,40 @@ namespace
 		const std::string Dir = TempDir("flip-off");
 		Switch(1);
 		UProfile* P = Open(Repo, Dir);
-		Expect(P->WantsShortRound("Coast"), "a new start is about to play the short round");
+		Expect(P->OffersTutorial(), "a new start is about to play the tutorial");
 		Switch(0);
 		const FPay Won = P->FinishRound(Short(true));
-		Expect(Won.Points == 180 && P->Points() == 180 && P->Rounds() == 1, "switched off halfway, the short round still pays its 180, got " + std::to_string(Won.Points));
+		Expect(Won.Points == 200 && P->Points() == 200 && P->Rounds() == 1, "switched off halfway, the tutorial still pays its 200, got " + std::to_string(Won.Points));
 		Expect(Won.Opened.IsEmpty() && P->Stars() == 0 && !P->HasWon("Coast") && P->BestWave("Coast", "Easy") == 0, "it's still no win on the map, and brings nothing early");
-		Expect(!P->IsNewStart() && !P->WantsShortRound("Coast") && FileOf(Dir).find("firstHour") == std::string::npos, "from then on it's a save like any other, with the whole coast next");
+		Expect(!P->IsNewStart() && !P->OffersTutorial() && FileOf(Dir).find("firstHour") == std::string::npos, "from then on it's a save like any other, with the whole coast next");
 		Expect(P->TowerSpots() == 4 && P->Loadout().Towers.Num() == 4, "with its four towers");
 		P = Open(Repo, Dir);
 		const FPay Easy = P->FinishRound(Full("Easy", true));
 		Expect(Easy.Points == 610 && Easy.bFirstWin && Easy.Opened.Num() == 2 && Easy.Opened.Contains("Race_Redwater") && Easy.Opened.Contains("Tower_Decoy"), "and its first win is what it always was, got " + Names(Easy.Opened));
 		Switch(1);
 		P = Open(Repo, Dir);
-		Expect(!P->IsNewStart() && !P->WantsShortRound("Coast") && P->Owns("Tower", "Decoy") && P->Points() == 790, "switched on again, it stays that save");
+		Expect(!P->IsNewStart() && !P->OffersTutorial() && P->Owns("Tower", "Decoy") && P->Points() == 810, "switched on again, it stays that save");
 
 		// Lost instead of won, and off before the menu ever showed the short round again.
 		Switch(1);
 		UProfile* L = Open(Repo, TempDir("flip-lost"));
 		Switch(0);
 		const FPay Lost = L->FinishRound(Short(false, 3));
-		Expect(Lost.Points == 24 && Lost.Opened.IsEmpty() && L->Rounds() == 1 && !L->WantsShortRound("Coast"), "a short round lost after the switch went off pays its waves, and the whole coast is next");
+		Expect(Lost.Points == 200 && Lost.Opened.IsEmpty() && L->Rounds() == 1 && !L->OffersTutorial(), "a tutorial lost after the switch went off still pays its points");
+		Expect(L->FinishRound(Short(true)).Points == 0, "once");
 
 		// Off to on, in the middle of a usual first round.
 		const std::string Other = TempDir("flip-on");
 		Switch(0);
 		UProfile* Q = Open(Repo, Other);
-		Expect(!Q->IsNewStart() && !Q->WantsShortRound("Coast"), "off: an empty save starts a usual round");
+		Expect(!Q->IsNewStart() && !Q->OffersTutorial(), "off: an empty save starts a usual round");
 		Switch(1);
 		const FPay Usual = Q->FinishRound(Full("Easy", true));
-		Expect(Usual.Points == 610 && Usual.bFirstWin && Q->Stars() == 1 && Q->HasWon("Coast") && Q->CanRace("Redwater"), "switched on halfway, the usual round is a win with its star, its 610 and its race, got " + std::to_string(Usual.Points));
+		Expect(Usual.Points == 610 + 200 && Usual.bFirstWin && Q->Stars() == 1 && Q->HasWon("Coast") && Q->CanRace("Redwater"), "switched on halfway, the usual round is a win with its star, its 610, the first 200 and its race, got " + std::to_string(Usual.Points));
 		Expect(Usual.Opened.Contains("Race_Redwater") && Usual.Opened.Contains("Tower_Decoy") && Q->Owns("Tower", "Decoy"), "and the tower of that star, got " + Names(Usual.Opened));
-		Expect(Q->ShortRoundDone() && !Q->WantsShortRound("Coast"), "and no short round comes after a whole one");
+		Expect(!Q->OwesStart() && !Q->OffersTutorial(), "and nobody is asked about the tutorial after a whole round");
 		Q = Open(Repo, Other);
-		Expect(Q->Stars() == 1 && Q->Points() == 610 && Q->Owns("Tower", "Decoy") && Q->CanRace("Redwater"), "and all of it comes back from the file");
+		Expect(Q->Stars() == 1 && Q->Points() == 610 + 200 && Q->Owns("Tower", "Decoy") && Q->CanRace("Redwater"), "and all of it comes back from the file");
 	}
 
 	/** Without a cheaper first car: what a new start has earned by the time the report's clock says an hour and a half. */
@@ -476,23 +555,23 @@ namespace
 		const std::string Dir = TempDir("f1");
 		Switch(0);
 		const UProfile* P = Open(Repo, Dir);
-		Expect(!P->IsNewStart() && !P->WantsShortRound("Coast"), "read with the switch off: an empty save like always");
+		Expect(!P->IsNewStart() && !P->OffersTutorial(), "read with the switch off: an empty save like always");
 		FFirstHour::AskedOn = 1; // what the F1 line does
-		Expect(P->IsNewStart() && P->IsGentle() && P->WantsShortRound("Coast") && !P->WantsShortRound("Redwater"), "switched on in F1, before anything was played or picked: the map's card is asked and hears of the short round");
+		Expect(P->IsNewStart() && P->IsGentle() && P->OffersTutorial(), "switched on in F1, before anything was played or picked: Play asks about the tutorial");
 		Expect(FileOf(Dir).find("firstHour") == std::string::npos, "asking writes nothing");
 		FFirstHour::AskedOn = 0;
-		Expect(!P->IsNewStart() && !P->WantsShortRound("Coast"), "switched off again before anything happened: an empty save like always");
+		Expect(!P->IsNewStart() && !P->OffersTutorial(), "switched off again before anything happened: an empty save like always");
 		FFirstHour::AskedOn = 1;
 		UProfile* Q = Open(Repo, Dir);
 		const FPay Won = Q->FinishRound(Short(true));
-		Expect(Won.Points == 180 && Won.Opened.Num() == 1 && Q->IsNewStart() && FileOf(Dir).find("firstHour") != std::string::npos, "and the short round it then plays is a new start's, written down");
+		Expect(Won.Points == 200 && Won.Opened.Num() == 1 && Q->IsNewStart() && FileOf(Dir).find("firstHour") != std::string::npos, "and the short round it then plays is a new start's, written down");
 		// A save with anything in it still isn't one, whenever the switch comes.
 		const std::string Old = TempDir("f1-old");
 		Switch(0);
 		{ UProfile* O = Open(Repo, Old); O->FinishRound(Full("Medium", false, 12)); }
 		const UProfile* O = Open(Repo, Old);
 		FFirstHour::AskedOn = 1;
-		Expect(!O->IsNewStart() && !O->IsGentle() && !O->WantsShortRound("Coast"), "a save with one round in it stays as it is when F1 switches it on");
+		Expect(!O->IsNewStart() && !O->IsGentle() && !O->OffersTutorial(), "a save with one round in it stays as it is when F1 switches it on");
 	}
 
 	/** F1's "win this map" and its stars, on an empty save that F1 switched on after it was read: a new start, as after a round or a pick in the menu. */
@@ -545,8 +624,9 @@ namespace
 		if (!R) return;
 		Expect(R->WaveCount() == 30 && R->PlayedList() == "Normal" && !UProfile::Read(*R, "Coast").bShort, "a usual round has 30 waves and isn't the short one");
 		// The way the menu starts it: the list counts for this one round.
+		const FMenuPick Pick = FTutorial::Pick();
 		FRoundSetup S;
-		S.Difficulty = "Easy"; S.Towers = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
+		S.Map = Pick.Map; S.Car = Pick.Car; S.Driver = Pick.Driver; S.Difficulty = Pick.Difficulty; S.Towers = Pick.Towers;
 		R->UseSetup(S);
 		Switch(1);
 		{ const TGuardValue<FName> List(ARoundGame::Mode, FFirstHour::Waves()); R->Restart(); }
@@ -558,8 +638,75 @@ namespace
 		Expect(R->WaveCount() == 5 && R->AllWaves().Num() == 5, "new numbers from F1 leave it at its 5 waves");
 		for (int32 i = 0; i < 600 && R->Wave() < 1; ++i) W->Step(1.0 / 30.0);
 		Expect(R->Wave() == 1, "its first wave starts by itself");
+		Expect(R->CarStats().Name == "Buggy" && R->CarStats().StartingWeapon == "SquirtGun" && R->Arms()->Load.WeaponLevel("SquirtGun") == 1, "the tutorial buggy has its level one squirt gun");
+		for (int32 i = 0; i < 30 && !R->Crowd()->Surfers.Num(); ++i) W->Step(1.0 / 30.0);
+		FSurfer* Carrier = R->Crowd()->Surfers.FindByPredicate([](const FSurfer& Surfer) { return Surfer.bChestCarrier && !Surfer.bDead; });
+		Expect(Carrier != nullptr, "the first landing brings a chest carrier");
+		if (Carrier)
+		{
+			const FVector At = Carrier->Pos;
+			R->Crowd()->Hurt(*Carrier, Carrier->MaxHealth * 100.f, { INDEX_NONE, "SquirtGun" });
+			FTutorial Tips;
+			Tips.Now(*R, 0.);
+			Expect(Tips.Now(*R, 1.) == FTutorial::ETip::Fight, "the pickup tip waits for the chest to land");
+			for (int32 i = 0; i < 45; ++i) W->Step(1.0 / 30.0);
+			const auto& Boxes = R->Loot()->Chests();
+			Expect(Boxes.Num() == 1 && Boxes[0].bLanded && FVector::Dist2D(Boxes[0].At, At) < 1. && R->Loot()->SecondsLeft(Boxes[0]) > 100.f, "the first prize lands at the fight with time to fetch it");
+			Tips.Now(*R, 2.);
+			Expect(Tips.Now(*R, 3.) == FTutorial::ETip::Chest, "the first chest is explained even before ten wipeouts");
+		}
 		R->Restart();
 		Expect(R->WaveCount() == 30 && R->PlayedList() == "Normal", "and the round after it is a usual one");
+	}
+
+	/** The tips of the tutorial: each one when it helps, gone once it's done, and never in another round. */
+	void TutorialTips(const std::string& Repo, bool bHaveMap)
+	{
+		using ETip = FTutorial::ETip;
+		for (int32 i = 1; i < int32(ETip::Count); ++i)
+		{
+			const FString Says = FTutorial::Text(ETip(i));
+			Expect(!Says.IsEmpty() && Says.Len() <= 60, "tip " + std::to_string(i) + " says something short");
+		}
+		Expect(FTutorial::Waves() == 5 && FTutorial::OfferText(0, FString()).Contains(TEXT("five short waves")), "the question's five waves are five");
+		Expect(FTutorial::OfferText(180, TEXT("the tower Decoy")).Contains(TEXT("180 garage points and the tower Decoy")) && !FTutorial::OfferText(0, FString()).Contains(TEXT("you get")), "it promises what comes, and nothing to a save that has had it");
+		if (!bHaveMap) return;
+		Switch(0);
+		const std::string Dir = TempDir("tips");
+		FHarnessFiles::Saved = Dir + "/saved/";
+		fs::create_directories(FHarnessFiles::Saved);
+		UWorld* World = FStage::Open(FString(("-RoundTest=idle -Waves=Normal -Difficulty=Easy -ProfileDir=" + Dir).c_str()), 7);
+		for (TActorIterator<AActor> It(World); It; ++It) if (It->GetClass()->CppName == "ARoundTest") It->Destroy();
+		const ARoundController* PC = Cast<ARoundController>(World->GetFirstPlayerController());
+		ARoundGame* R = PC ? PC->GetRound() : nullptr;
+		if (!R) { Expect(false, "a round on the coast"); return; }
+		const FMenuPick Pick = FTutorial::Pick();
+		Expect(Pick.Map == "Coast" && Pick.Difficulty == "Easy" && Pick.Car == "Buggy" && Pick.Towers.Num() == 4, "the tutorial brings its own picks");
+		FRoundSetup S;
+		S.Difficulty = Pick.Difficulty; S.Towers = Pick.Towers;
+		R->UseSetup(S);
+		FTutorial Tips;
+		double Time = 100.;
+		const auto See = [&](double Seconds) { ETip Up = ETip::None; for (double Until = Time + Seconds; Time < Until; Time += 1. / 30.) Up = Tips.Now(*R, Time); return Up; };
+		R->Restart();
+		Expect(!FTutorial::Is(R) && See(2.) == ETip::None, "a usual round has no tips");
+		{ const TGuardValue<FName> List(ARoundGame::Mode, FFirstHour::Waves()); R->Restart(); }
+		Expect(FTutorial::Is(R) && See(2.) == ETip::Build, "before the first wave: build a tower");
+		FTutorial::bTips = false;
+		Expect(See(1.) == ETip::None, "F1 switches them off");
+		FTutorial::bTips = true;
+		Expect(See(2.) == ETip::Build && See(60.) == ETip::None, "nobody is told the same thing forever");
+		R->StartWave();
+		Expect(See(2.) == ETip::Fight, "the first wave: drive at them");
+		R->News.Kills = 10;
+		Expect(See(2.) != ETip::Fight, "done once some of them flew");
+		R->HurtCar(R->CarMax() * .6f);
+		Expect(See(2.) == ETip::Repair, "a hurt car goes first");
+		R->News.Repairs = 1;
+		Expect(See(2.) != ETip::Repair, "and is done after a repair");
+		FTutorial::ShowNext();
+		R->Restart();
+		Expect(!FTutorial::Is(R) && See(2.) != ETip::None && See(8.) == ETip::None, "F1 shows one in a usual round, for eight seconds");
 	}
 
 	/** The tip to finish one weapon first: only when it's true, once, and never for somebody who has won. */
@@ -589,7 +736,7 @@ namespace
 		FRoundResult First = Short(false);
 		First.bSpreadThin = true;
 		P->FinishRound(First);
-		Expect(!P->OffersFinishTip(), "never after the short first round");
+		Expect(!P->OffersFinishTip(), "never after the tutorial");
 		P->FinishRound(Lost(false));
 		Expect(!P->OffersFinishTip(), "not when it isn't true");
 		Expect(FileOf(Dir).find("finishTipSeen") == std::string::npos, "nothing in the file before it was shown");
@@ -641,6 +788,8 @@ int TestFirstHour(const std::string& Repo, const std::string& Maps)
 		{ "off_is_as_always", [&] { OffIsAsAlways(Repo); } },
 		{ "old_save_never_changes", [&] { OldSaveNeverChanges(Repo); } },
 		{ "new_start", [&] { NewStart(Repo); } },
+		{ "skipped_tutorial", [&] { SkippedTutorial(Repo); } },
+		{ "files_from_before", [&] { FilesFromBefore(Repo); } },
 		{ "bursts_spread", [&] { BurstsSpread(Repo); } },
 		{ "nothing_is_taken_away", [&] { NothingIsTakenAway(Repo); } },
 		{ "old_save_same_file", [&] { OldSaveSameFile(Repo); } },
@@ -650,7 +799,8 @@ int TestFirstHour(const std::string& Repo, const std::string& Maps)
 		{ "finish_tip", [&] { FinishTip(Repo); } },
 		{ "switched_in_f1", [&] { SwitchedInF1(Repo); } },
 		{ "f1_wins_on_new_start", [&] { F1WinsOnNewStart(Repo); } },
-		{ "short_round_plays", [&] { ShortRoundPlays(Repo, bHaveMap); } } };
+		{ "short_round_plays", [&] { ShortRoundPlays(Repo, bHaveMap); } },
+		{ "tutorial_tips", [&] { TutorialTips(Repo, bHaveMap); } } };
 	int32 Failed = 0;
 	for (const FCase& C : Cases)
 	{

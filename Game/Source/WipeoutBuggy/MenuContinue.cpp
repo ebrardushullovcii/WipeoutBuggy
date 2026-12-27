@@ -13,16 +13,24 @@
 #include "RoundSave.h"
 #include "SaveWriter.h"
 #include "TunePanel.h"
+#include "Tutorial.h"
 
 using namespace Sign;
+
+namespace
+{
+	/** What waits: "Sunbreak Cay, wave 9", or "Tutorial, wave 3", also for one from before it was called that. */
+	bool TutorialWaits() { return FRoundSave::Get().Word(TEXT("mode")) == FFirstHour::Waves(); }
+	FString WhatWaits() { return (TutorialWaits() ? FString(TEXT("Tutorial")) : SMenuScreens::MapTitle(FRoundSave::Get().Word(TEXT("map")))) + TEXT(", ") + FRoundSave::Get().Line(); }
+}
 
 bool SMenuScreens::CanWait() const { return Round && FRoundSave::Get().CanWait(*Round, Me()); }
 
 /** The title's first two planks while a round is waiting. Returns the next y. */
 float SMenuScreens::ContinuePlanks(FPainter& P, float Y)
 {
-	Y = Plank(P, "Continue", 58, Y, 386, TEXT("Continue"), [this] { Continue(); }, true, EPlate::Mustard, MapTitle(FRoundSave::Get().Word(TEXT("map"))) + TEXT(", ") + FRoundSave::Get().Line());
-	return Plank(P, "Play", 58, Y, 386, TEXT("New round"), [this] { Play(); });
+	Y = Plank(P, "Continue", 58, Y, WaitingWide, TEXT("Continue"), [this] { Continue(); }, true, EPlate::Mustard, WhatWaits());
+	return Plank(P, "Play", 58, Y, WaitingWide, TEXT("New round"), [this] { Play(); });
 }
 
 void SMenuScreens::Continue()
@@ -55,14 +63,18 @@ void SMenuScreens::Continue()
 		Last = UProfile::Read(*Round, Where);
 		Pay = NoPay();
 	}
-	// "Try again" at the end means the same map, car and towers.
+	// "Try again" at the end means the same map, car and towers. The tutorial brings its own, and the player's picks stay.
+	if (FTutorial::Is(Round)) { Pick = Me().Loadout(); Open(EMenu::None); return; }
 	Pick.Map = Where; Pick.Difficulty = Saved.Word(TEXT("difficulty")); Pick.Driver = Saved.Word(TEXT("driver")); Pick.Car = Saved.Word(TEXT("car"));
 	if (const TArray<FName> Towers4 = Saved.Towers(); Towers4.Num()) Pick.Towers = Towers4;
 	Open(EMenu::None);
 }
 
 /** All starts come through here, including a race win, a retry and the result cards. */
-void SMenuScreens::StartRound()
+void SMenuScreens::StartRound() { FFirstHour::bTutorialNext = false; StartOrAsk(); }
+void SMenuScreens::StartTutorial() { FFirstHour::bTutorialNext = true; StartOrAsk(); }
+
+void SMenuScreens::StartOrAsk()
 {
 	if (!Round) return;
 	FRoundSave& Saved = FRoundSave::Get();
@@ -80,23 +92,27 @@ void SMenuScreens::AskToReplace(bool bIncompatible)
 	FRoundSave& Saved = FRoundSave::Get();
 	// A race arrives without a page behind the question. Cancel lands on Continue.
 	const FMenuPick Requested = Pick;
+	const bool bTutorial = FFirstHour::bTutorialNext;
+	FFirstHour::bTutorialNext = false; // a no, or any other way out of the question, starts nothing
 	if (!IsOpen() || Page == EMenu::Pause) Open(EMenu::Title);
 	const int32 Worth = Saved.Worth(Me());
 	FAsk Q;
 	Q.Title = bIncompatible ? TEXT("This save doesn't fit this version") : TEXT("Another round is waiting!");
-	Q.Text = bIncompatible ? FString(TEXT("Keep the save for another version or give up the round?")) : MapTitle(Saved.Word(TEXT("map"))) + TEXT(", ") + Saved.Line() + TEXT(". There is room for one.");
+	Q.Text = bIncompatible ? FString(TEXT("Keep the save for another version or give up the round?")) : WhatWaits() + TEXT(". There is room for one.");
 	Q.Lose = TEXT("That round: its towers, its weapons and its XP.");
 	Q.Keep = Worth ? Number(Worth) + TEXT(" garage points for its waves.") : FString(TEXT("Everything in your garage."));
 	if (Saved.IsFinish(Me())) { Q.Lose = TEXT("The rest of the ending."); Q.Keep = TEXT("Your win, stars and garage points."); }
-	if (Worth && !Saved.IsEndless()) ExplainForfeit(Q, Saved.Word(TEXT("mode")) == FFirstHour::Waves());
+	if (TutorialWaits()) Q.Keep = FTutorial::Keeps(Worth, TutorialGift());
+	else if (Worth && !Saved.IsEndless()) ExplainForfeit(Q);
 	Q.Yes = bIncompatible ? TEXT("Give up round") : TEXT("Start a new one");
 	Q.No = bIncompatible ? TEXT("Keep save") : Page == EMenu::Title ? TEXT("Keep saved round") : TEXT("Go back");
-	Q.OnYes = [this, bIncompatible, Requested]
+	Q.OnYes = [this, bIncompatible, Requested, bTutorial]
 	{
 		FRoundSave::Get().CashIn(Me());
 		if (bIncompatible) { Open(EMenu::Title); return; }
 		Pick = Requested;
 		ShowMap(Pick.Map);
+		FFirstHour::bTutorialNext = bTutorial;
 		BeginDefense();
 	};
 	Ask(MoveTemp(Q));

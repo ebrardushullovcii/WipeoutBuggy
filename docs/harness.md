@@ -23,7 +23,7 @@ python3 harness/harness.py run harness/scenarios/first-look.txt
 
 **The round's height map** has its own suite: `python3 harness/harness.py heights`. On every map it finds, it holds each square metre that was filled from the walking grid against three rays, warms the map to its end and looks again, and checks a few thousand spots and splashes. On the airport it lets Flight 9 arrive, puts 600 walkers on and around it and counts who falls over. On every map it also puts new surfers down along all roads, with the game's own `Spawn`, and compares their height with a ray that follows the road and with the old lookups, and it pushes people 6 m into the ground and looks whether they come out on top. At the Dam, on Corn, Ski Lift and the Moon it throws surfers up and at the mountainsides, so the slope swallows them on the way, and after six seconds nobody may still be inside. It takes one minute for all eight maps. It also asks the weapons' floor below every deck with room for a car, with their own heights and with the shared ones, and puts the car with escort sharks below one.
 
-**The gentler first hour** has its own: `python3 harness/harness.py firsthour` checks that a save which wasn't empty never changes (down to the bytes of its file), that the switch can be flipped in the middle of a first round, and what a new start gets. See [first-hour.md](first-hour.md).
+**The gentler first hour** has its own: `python3 harness/harness.py firsthour` checks that a save which wasn't empty never changes (down to the bytes of its file), that the switch can be flipped in the middle of a first round, what a new start gets, that skipping the tutorial leaves the same save as playing it, and which of its tips shows when. See [first-hour.md](first-hour.md).
 
 **The zip a friend sends after F3** has its own too: `python3 harness/harness.py problemzip` lets the game pack logs, crashes and saves full of names and folder paths, and looks for them in the zip. It needs no map.
 
@@ -87,7 +87,7 @@ set: tower_stats.LightningTower_*_Damage.Value = *0.8
 
 | Line | Means |
 |---|---|
-| `waves: 8`, `5-15`, `all`, `endless 10`, `test`, `first` | Up to wave 8, from 5 to 15, all 15, ten endless waves after them, the short test list, or a new save's [short first round](first-hour.md) |
+| `waves: 8`, `5-15`, `all`, `endless 10`, `test`, `first` | Up to wave 8, from 5 to 15, all 15, ten endless waves after them, the short test list, or [the tutorial](first-hour.md#the-tutorial) |
 | `map`, `difficulty`, `car`, `driver` | As in the tables. `garage: 0`, `1` or `2` is a new garage, about two thirds, or everything |
 | `bring: WaterCannon Freezer` | The tower kinds for this round |
 | `xp`, `tank`, `health` | What you start with. Tank and health in percent |

@@ -35,7 +35,7 @@
 		LastFight(*R, *F);
 		M->Watch(.016f);
 		const int32 Paid = P->Points(), Given = P->GivenNow;
-		Expect(Paid == 610 && P->Payouts() == 1 && P->HasWon("Dam"), "win paid once");
+		Expect(Paid == 610 + 200 && P->Payouts() == 1 && P->HasWon("Dam"), "win paid once, with a new save's first points");
 		M->SaveUnfinished();
 		ResetRoundSaveSingleton();
 		M = EndingAt(Dir, R, P, F);
@@ -159,7 +159,7 @@
 		ResetRoundSaveSingleton();
 		auto& S = FRoundSave::Get();
 		const int32 Paid = P->Points();
-		Expect(Paid == 610 && S.Has(*P) && S.IsFinish(*P), "a close before the controller tick keeps the ending");
+		Expect(Paid == 610 + 200 && S.Has(*P) && S.IsFinish(*P), "a close before the controller tick keeps the ending");
 		FSafeFile::bPretendFull = true;
 		S.CompleteFinish(*P, 15);
 		Expect(P->bUnsaved && P->Points() == Paid + 15, "awarded in memory");

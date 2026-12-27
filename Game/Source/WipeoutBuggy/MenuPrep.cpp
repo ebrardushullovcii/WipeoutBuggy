@@ -16,6 +16,7 @@
 #include "RoundGame.h"
 #include "RoundScreens.h"
 #include "TunePanel.h"
+#include "Tutorial.h"
 
 using namespace Sign;
 
@@ -294,28 +295,29 @@ void SMenuScreens::Wash(const FPainter& P, float T, FName To) const
 	FShaderPrep::Paint(Q, { W * .5f, H * .5f + 110 });
 }
 
-/** The list of waves the next round on that map will have: the short one for a new start's first round, otherwise whatever F1 says. */
-FName SMenuScreens::ShownList(FName Where) const { return ARoundGame::Mode == "Normal" && Me().WantsShortRound(Where) ? FFirstHour::Waves() : ARoundGame::Mode; }
-
 void SMenuScreens::BeginDefense()
 {
-	Me().Choose(Pick);
-	if (Pick.Map != ADriveMap::NameOf(Round->GetWorld()) && ADriveMap::Exists(Pick.Map))
+	const bool bTutorial = FFirstHour::bTutorialNext;
+	// The tutorial never changes what the player has picked for the maps.
+	if (!bTutorial) Me().Choose(Pick);
+	const FMenuPick Go = bTutorial ? FTutorial::Pick() : Pick;
+	if (Go.Map != ADriveMap::NameOf(Round->GetWorld()) && ADriveMap::Exists(Go.Map))
 	{
 		// Another map is another level. The choice is saved, so it's still known over there. See Watch.
-		if (LeaveTo.IsNone()) { LeaveTo = Pick.Map; LeftAt = Now; Sound(TEXT("ui_click"), 3); }
+		if (LeaveTo.IsNone()) { LeaveTo = Go.Map; LeftAt = Now; Sound(TEXT("ui_click"), 3); }
 		return;
 	}
+	FFirstHour::bTutorialNext = false;
 	FRoundSetup S;
-	S.Map = Pick.Map; S.Difficulty = Pick.Difficulty; S.Car = Pick.Car; S.Driver = Pick.Driver; S.Towers = Pick.Towers;
-	S.Levels = Me().Levels(Pick.Car);
+	S.Map = Go.Map; S.Difficulty = Go.Difficulty; S.Car = Go.Car; S.Driver = Go.Driver; S.Towers = Go.Towers;
+	S.Levels = Me().Levels(Go.Car);
+	if (bTutorial) { Me().AnswerOffer(); Pick = Me().Loadout(); }
 	Open(EMenu::None);
 	bPaidOut = false;
 	Round->Mood = 0;
 	Round->UseSetup(S);
-	// A new start's first round on the coast is the short one. The list counts for this round only, like the one a saved round comes back with.
-	const TGuardValue<FName> List(ARoundGame::Mode, ShownList(S.Map));
-	FFirstHour::bShortNext = false;
+	// The tutorial's list counts for this round only, like the one a saved round comes back with.
+	const TGuardValue<FName> List(ARoundGame::Mode, bTutorial ? FFirstHour::Waves() : ARoundGame::Mode);
 	Round->Restart();
 }
 
@@ -382,7 +384,7 @@ void SMenuScreens::Map(FPainter& P)
 
 	// Which bosses wait there, so nobody brings the wrong towers.
 	{
-		const FName List = ARoundGame::WaveList(M.Name, ShownList(M.Name));
+		const FName List = ARoundGame::WaveList(M.Name);
 		const TArray<TPair<FName, int32>> Bosses = SRoundScreens::bBossShown ? SRoundScreens::BossesIn(FGameData::Get().Waves(List, M.Name)) : TArray<TPair<FName, int32>>();
 		if (Bosses.Num() && Me().Owns("Map", M.Name))
 		{
@@ -404,7 +406,7 @@ void SMenuScreens::Map(FPainter& P)
 	{
 		// From the data, because the level of this map may not be the one that's open.
 		const auto Rows = [&M](FName Table) { int32 N = 0; for (const FDataRow& R : FGameData::Get().Table(Table).Rows) N += R.Name("Map") == M.Name; return N; };
-		const int32 Waves = FGameData::Get().Waves(ARoundGame::WaveList(M.Name, ShownList(M.Name)), M.Name).Num(), Roads = Rows("map_roads"), Squares = Rows("map_sites");
+		const int32 Waves = FGameData::Get().Waves(ARoundGame::WaveList(M.Name), M.Name).Num(), Roads = Rows("map_roads"), Squares = Rows("map_sites");
 		const TPair<FString, FString> Facts[] = { { FString::FromInt(Waves), TEXT("waves") }, { FString::FromInt(Roads), TEXT("roads") }, { FString::FromInt(Squares), TEXT("build squares") } };
 		for (int32 i = 0; i < (bSquares ? 3 : 2); ++i)
 		{
@@ -419,7 +421,7 @@ void SMenuScreens::Map(FPainter& P)
 			const FDataRow* Next = Me().NextForStars();
 			const int32 Short = Next ? Next->Int("Amount") - Me().Stars() : 0;
 			// The early gift also comes after a loss, even on the first full round.
-			const bool bGift = Next && Me().IsGentle() && Me().Rounds() < FFirstHour::GiftRounds();
+			const bool bGift = Next && !Me().EarlyGift().IsNone();
 			FString Text = FString::Printf(TEXT("%d of %d stars. "), Me().Stars(), UProfile::MostStars());
 			if (Next)
 			{
@@ -439,7 +441,7 @@ void SMenuScreens::Map(FPainter& P)
 		Lock(P, { In.X + 27, Y + 30 }, 54);
 		const FName OpenedBy = UProfile::RaceFrom(M.Name);
 		const FString First = OpenedBy.IsNone() ? FString() : MapInWords(OpenedBy), LockedText = OpenedBy.IsNone() ? FString(TEXT("Win the earlier maps and races to open the road here.")) : Me().IsRaceOpen(M.Name) ? FString::Printf(TEXT("Win the race from %s to open this map."), *First)
-			: UProfile::StarsForRace() == 1 ? FString::Printf(TEXT("Win the full round on %s, then the race."), *First) : FString::Printf(TEXT("Get %d stars on %s, then win the race from there."), UProfile::StarsForRace(), *First);
+			: UProfile::StarsForRace() == 1 ? FString::Printf(TEXT("Win on %s, then win the race from there."), *First) : FString::Printf(TEXT("Get %d stars on %s, then win the race from there."), UProfile::StarsForRace(), *First);
 		P.Wrapped(bSoon ? TEXT("The road there is open. The map is coming soon.") : *LockedText, { In.X + 68, Y + (bSoon ? 0 : 12) }, 424, EFont::ExtraBold, 29, Mustard, 1.2f);
 		if (!bSoon)
 		{
@@ -448,7 +450,7 @@ void SMenuScreens::Map(FPainter& P)
 			else if (!Me().IsRaceOpen(To))
 			{
 				const int32 Short = Me().StarsToRace(To);
-				Button(P, "Go", EPlate::Off, { W - 570, H - 134 }, { 540, 104 }, UProfile::StarsForRace() == 1 ? FString::Printf(TEXT("Win the full round on %s"), *First) : FString::Printf(TEXT("%d more star%s on %s"), Short, Short == 1 ? TEXT("") : TEXT("s"), *First), 32, [this] { Shake("Go"); });
+				Button(P, "Go", EPlate::Off, { W - 570, H - 134 }, { 540, 104 }, UProfile::StarsForRace() == 1 ? FString::Printf(TEXT("Win on %s first"), *First) : FString::Printf(TEXT("%d more star%s on %s"), Short, Short == 1 ? TEXT("") : TEXT("s"), *First), 32, [this] { Shake("Go"); });
 			}
 			else if (FMenuHooks::Races(To)) Button(P, "Go", EPlate::Red, { W - 450, H - 134 }, { 420, 104 }, TEXT("Go race for it"), 38, [this, To] { PickRace(RaceTo(To)); });
 			else Button(P, "Go", EPlate::Off, { W - 510, H - 134 }, { 480, 104 }, TEXT("Race: coming soon"), 34, [this] { Shake("Go"); });

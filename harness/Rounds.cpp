@@ -11,6 +11,7 @@
 #include "Dom/JsonObject.h"
 #include "Endless.h"
 #include "FirstHour.h"
+#include "Tutorial.h"
 #include "EngineUtils.h"
 #include "GameData.h"
 #include "Items.h"
@@ -492,10 +493,12 @@ namespace
 			if (const FList Chosen = Parts(Job, TEXT("towers")); Chosen.Num()) { Pick.Towers.Reset(); for (const auto& X : Chosen) if (const FName T(*X->AsString()); Pick.Towers.Num() < Me->TowerSpots() && Me->CanUse("Tower", T)) Pick.Towers.AddUnique(T); for (const FName T : FGameData::Get().TowerOrder) if (Pick.Towers.Num() < FMath::Min(Chosen.Num(), Me->TowerSpots()) && Me->CanUse("Tower", T)) Pick.Towers.AddUnique(T); }
 			else for (const FName T : FGameData::Get().TowerOrder) if (Pick.Towers.Num() < Me->TowerSpots() && Me->CanUse("Tower", T)) Pick.Towers.AddUnique(T);
 			FRoundSave::Get().Forget(); Me->Choose(Pick); Pick = Me->Loadout();
+			// Somebody new is asked once, and this player says yes. The tutorial brings its own difficulty, car and towers.
+			const bool bShort = ARoundGame::Mode == "Normal" && Map == "Coast" && Me->OffersTutorial(); Trip->SetBoolField(TEXT("short"), bShort);
+			if (bShort) { Me->AnswerOffer(); Pick = FTutorial::Pick(); }
 			FRoundSetup S; S.Map = Pick.Map; S.Difficulty = Pick.Difficulty; S.Car = Pick.Car; S.Driver = Pick.Driver; S.Towers = Pick.Towers; S.Levels = Me->Levels(Pick.Car);
 			Game->Mood = 0; Game->UseSetup(S);
-			const bool bShort = ARoundGame::Mode == "Normal" && Me->WantsShortRound(S.Map); Trip->SetBoolField(TEXT("short"), bShort);
-			const TGuardValue<FName> List(ARoundGame::Mode, bShort ? FFirstHour::Waves() : ARoundGame::Mode); FFirstHour::bShortNext = false;
+			const TGuardValue<FName> List(ARoundGame::Mode, bShort ? FFirstHour::Waves() : ARoundGame::Mode);
 			Game->Restart();
 			Trip->SetNumberField(TEXT("waves"), Game->WaveCount()); FList Kinds; for (const FName K : Game->Kinds) Kinds.Add(MakeShared<FJsonValueString>(K.ToString())); Trip->SetArrayField(TEXT("round_towers"), Kinds);
 			return true;
