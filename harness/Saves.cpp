@@ -34,6 +34,9 @@
 #include "Profile.h"
 #include "RaceCartWheel.h"
 #include "RaceDirector.h"
+#include "RaceController.h"
+#include "RaceData.h"
+#include "Challenges.h"
 #include "RaceGameMode.h"
 #include "RaceMoment.h"
 #include "PlayLog.h"
@@ -2330,6 +2333,119 @@ namespace
 	/** Where the maps lie, for a test on another one than the Coast. Each test is a process of its own. */
 	static std::string MapsFolder;
 
+	// Real profile, inventory and unlock tables. Only the results are supplied.
+	// A race loss must never advance the route. Replaying a won map can still pay for a car.
+	static void TestCampaign(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("campaign");
+		UProfile* P = NewProfile(Repo, Dir);
+		const FGameData& D = FGameData::Get();
+		const auto& Maps = D.Table("maps").Rows;
+		FChallenges Challenges;
+		FRoundResult R;
+		R.Map = "Coast"; R.Difficulty = "Easy"; R.bWon = R.bMidBoss = R.bShort = true; R.Cleared = R.Waves = 5;
+		P->FinishRound(R);
+		Expect(P->Stars() == 0 && P->Points() == 180 && !P->IsRaceOpen("Redwater"), "warm-up never skips the first full defense");
+		R.Cleared = R.Waves = 30; R.bShort = false; R.bEndBoss = true;
+		for (int32 i = 0; i < Maps.Num(); ++i)
+		{
+			R.Map = Maps[i].Name("Name");
+			Expect(P->CanUse("Map", R.Map), "playable after reload: " + ToUtf8(*R.Map.ToString()));
+			for (FName N : FChallenges::Everyone()) if (N != "NanaNitro" && FChallenges::MapFor(N) == R.Map)
+			{
+				Expect(FChallenges::IsKnown(N, *P) && !FChallenges::Text(N).IsEmpty(), "visible challenge for " + ToUtf8(*N.ToString()));
+				Challenges.Count(*P, N, FChallenges::Need(N));
+			}
+			const FName Next = Maps.IsValidIndex(i + 1) ? Maps[i + 1].Name("Name") : FName();
+			if (!Next.IsNone()) Expect(!P->CanRace(Next) && !P->CanUse("Map", Next), "next race and destination start locked");
+			const FPay Pay = P->FinishRound(R);
+			Expect(Pay.Points == 610 && Pay.bFirstWin && P->StarsOn(R.Map) == 1, "first full Easy win");
+			if (!Next.IsNone())
+			{
+				const FName Track = SMenuScreens::NextRace(*P, R.Map);
+				Expect(!Track.IsNone() && FRaceData::Get().Track(Track).OpensMap == Next && P->IsRaceOpen(Next), "race to " + ToUtf8(*Next.ToString()));
+				Expect(P->FinishRace(Track, Next, false, 3).Points == 22 && !P->CanUse("Map", Next), "finishing second pays but keeps the map locked");
+				Expect(P->FinishRace(Track, Next, true, 11).Points == 320 && P->CanUse("Map", Next), "first win opens the map and caps style hits");
+				Expect(P->FinishRace(Track, Next, true, 0).Points == 30, "the first-win bonus never repeats");
+			}
+			P = NewProfile(Repo, Dir);
+			Expect(P->HasWon(R.Map) && P->Stars() == i + 1, "stars persist");
+		}
+		for (const FName Diff : { FName("Medium"), FName("Hard") }) for (const FDataRow& Place : Maps)
+		{
+			R.Difficulty = Diff; R.Map = Place.Name("Name");
+			P->FinishRound(R);
+			if (Diff == "Hard")
+			{
+				const FPay Pay = P->FinishEndless(R.Map, Diff, 5);
+				Expect(Pay.Points == 360 && P->StarsOn(R.Map) == 15 && P->BestExtra(R.Map) == 5, "endless star and record");
+				P->FinishEndless(R.Map, Diff, 3);
+				Expect(P->BestExtra(R.Map) == 5, "a shorter run keeps the record");
+			}
+		}
+		Expect(P->Stars() == UProfile::MostStars() && P->TowerSpots() == UProfile::MostTowerSpots() && !P->NextForStars(), "all star rewards can be reached");
+		for (const FName T : D.TowerOrder) Expect(P->CanUse("Tower", T), "tower " + ToUtf8(*T.ToString()));
+		for (const FName N : FChallenges::Everyone()) Expect(P->CanUse("Driver", N), "driver " + ToUtf8(*N.ToString()));
+		for (const FDataRow& Row : D.Table("cars").Rows)
+		{
+			const FName Car = Row.Name("Name");
+			if (P->IsSecret(Car) || Car == "Buggy") continue;
+			const int32 Cost = UProfile::PriceOf(Car);
+			Expect(Cost > 0 && !P->Owns("Car", Car), "priced and locked");
+			for (int32 i = 0; P->Points() < Cost && i < 10; ++i) P->FinishRound(R);
+			const int32 Before = P->Points();
+			Expect(P->BuyCar(Car) && P->Points() == Before - Cost && !P->BuyCar(Car), "buy once: " + ToUtf8(*Car.ToString()));
+		}
+		P = NewProfile(Repo, Dir);
+		for (const FDataRow& Row : D.Table("cars").Rows) if (!P->IsSecret(Row.Name("Name"))) Expect(P->CanUse("Car", Row.Name("Name")), "every purchase persisted");
+	}
+
+	static void TestRaceWriteRetry(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("race_write_retry");
+		auto* P = NewProfile(Repo, Dir);
+		P->WinMap("Coast", "Easy");
+		FSafeFile::bPretendFull = true;
+		P->RememberTime("SaltRush", 98.f);
+		P->FinishRace("SaltRush", "Redwater", true, 3);
+		Expect(P->HasUnwrittenProgress() && P->RaceTime("SaltRush") == 98.f && ARaceDirector::BestOn("SaltRush") == 0.f, "a blocked best time stays visible");
+		FSafeFile::bPretendFull = false;
+		P->TryAgain(6.f); FSaveWriter::Get().Wait(); P->TryAgain(.01f);
+		auto* Loaded = NewProfile(Repo, Dir);
+		Expect(!P->HasUnwrittenProgress() && Loaded->Points() == 292 && Loaded->HasWonRace("SaltRush") && Loaded->Owns("Map", "Redwater") && ARaceDirector::BestOn("SaltRush") == 98.f, "both files reach disk without a second payout");
+	}
+
+	static void TestRaceFinish(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("race_finish");
+		if (!FStage::LoadMap(MapsFolder, TEXT("SaltRush"))) { Expect(false, "loaded Salt Rush"); return; }
+		FHarnessFiles::Saved = Dir + "/saved/";
+		UWorld* W = FStage::Open(FString(("-ProfileDir=\"" + Dir + "\"").c_str()), 42);
+		auto* P = UProfile::Get(W);
+		auto* PC = Cast<ARaceController>(W->GetFirstPlayerController());
+		auto* D = PC ? PC->GetRace() : nullptr;
+		if (!P || !D || D->IsTest() || !D->GetPlayer()) { Expect(false, "player race"); return; }
+		P->WinMap("Coast", "Easy");
+		FRacer& Me = D->Racers[D->PlayerId];
+		D->Phase = ERacePhase::Race; D->Clock = 105.f; Me.Time = 105.f; Me.bFinished = true;
+		D->Racers[0].Time = 100.f; D->Racers[0].bFinished = true; D->Score = 12; D->StyleHits = 3;
+		D->EndRace();
+		Expect(P->Points() == 22 && !P->Owns("Map", "Redwater") && ARaceDirector::BestOn("SaltRush") == 105.f, "a loss still earns finish points and a best time");
+		PC->Again();
+		Expect(!Me.bFinished && !D->Score && !D->StyleHits && !D->GaragePoints, "restart clears the scoreboard");
+		D->Phase = ERacePhase::Race; D->Clock = 98.f; Me.Time = 98.f; Me.bFinished = true;
+		FSafeFile::bPretendFull = true;
+		D->EndRace();
+		Expect(P->Points() == 302 && P->HasWonRace("SaltRush") && P->bUnsaved && P->RaceTime("SaltRush") == 98.f, "win credited while disk is full");
+		FSafeFile::bPretendFull = false;
+		for (int i = 0; i < 200; ++i) W->Step(.05f);
+		FSaveWriter::Get().Wait();
+		auto* Next = NewProfile(Repo, Dir);
+		Expect(Next->Points() == 302 && Next->HasWonRace("SaltRush") && Next->Owns("Map", "Redwater") && ARaceDirector::BestOn("SaltRush") == 98.f, "the race retries without going back to the menus");
+	}
+
+
+
 	/** A round in the wave of its water, with the shows of the storm tide and The Drop going on. */
 	static ARoundGame* OpenInWater(const std::string& Dir, UProfile*& P, const char* Map, int32 Wave, float Seconds)
 	{
@@ -4091,6 +4207,9 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "roundsave_ask_before_onward", true, TestAskBeforeReplacingDefense },
 		{ "earlier_profile_and_round", true, TestEarlierProfileAndRound },
 		{ "race_gate_save_retry", true, TestRaceGateSaveRetry },
+		{ "campaign_from_empty", true, TestCampaign },
+		{ "race_write_retry", false, TestRaceWriteRetry },
+		{ "race_finish", true, TestRaceFinish, "SaltRush" },
 		{ "profile_field_types", false, TestProfileFieldTypes },
 		{ "close_before_win_payment", true, [](const std::string& RepoPath) { TestCloseBeforePay(RepoPath, true); } },
 		{ "close_before_loss_payment", true, [](const std::string& RepoPath) { TestCloseBeforePay(RepoPath, false); } },

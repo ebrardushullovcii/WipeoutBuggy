@@ -163,7 +163,8 @@ void ARaceDirector::BeginPlay()
 		if (X.bPlayer) X.Car->SetOthers(Rest); else X.Rival->SetOthers(Rest);
 	}
 	if (PlayerId >= 0) Racers[PlayerId].Car->SoundScale = 0.4f; // 8 dB down, as the sound guide asks
-	BestTime = BestOn(Track->TrackName);
+	const UProfile* Profile = UProfile::Get(this);
+	BestTime = Profile ? Profile->RaceTime(Track->TrackName) : BestOn(Track->TrackName);
 	Sound = NewObject<URaceSound>(this);
 	Sound->Begin(this);
 	Restart();
@@ -701,16 +702,16 @@ void ARaceDirector::EndRace()
 	if (bFoundCart) ResultLines.Add({ TEXT("Shopping cart, beside your buggy"), 0, TEXT("Unlocked!") });
 	if (bTried) { ResultLines.Add({ TEXT("Started midway, so it doesn't count"), 0, TEXT("-") }); return; }
 	if (!Me.bFinished && !bMissed) return;
+	UProfile* Mine = IsTest() ? nullptr : UProfile::Get(this);
 	if (bMissed) { ResultLines.Add({ TEXT("You weren't on it"), 0, TEXT("-") }); if (!bMissedPays) return; } // like running out of time: no finish, no points
 	else
 	{
 		bNewBest = BestTime <= 0.f || Me.Time < BestTime;
 		ResultLines.Add({ bNewBest && BestTime > 0.f ? TEXT("Your time, a new record!") : BestTime > 0.f && !bNewBest ? FString::Printf(TEXT("Your time. Best: %s"), *Clock2(BestTime)) : FString(TEXT("Your time")), 0, Clock2(Me.Time) });
-		if (bNewBest) { BestTime = Me.Time; if (!IsTest()) Remember(); }
+		if (bNewBest) { BestTime = Me.Time; if (Mine) Mine->RememberTime(Track->TrackName, BestTime); }
 	}
 	const bool bWon = Place == 1 && !bMissed;
 	// Paid into the garage, and the first win opens the next map.
-	UProfile* Mine = IsTest() ? nullptr : UProfile::Get(this);
 	const bool bHadMap = Mine && Mine->Owns("Map", Course().OpensMap);
 	const FPay Paid = Mine ? Mine->FinishRace(Track->TrackName, Course().OpensMap, bWon, StyleHits) : FPay();
 	if (Paid.bFirstWin)
@@ -740,18 +741,20 @@ float ARaceDirector::BestOn(FName Course)
 	return 0.f;
 }
 
-void ARaceDirector::Remember()
+bool ARaceDirector::WriteBest(FName Course, float SecondsTaken)
 {
-	if (!Track || !FMath::IsFinite(BestTime) || BestTime <= 0.f || BestTime > 86400.f) return;
-	const FString Text = FString::SanitizeFloat(BestTime), Main = RecordFile(Track->TrackName), New = RecordFile(Track->TrackName, TEXT(".new"));
+	if (FSafeFile::bPretendFull || Course.IsNone() || !FMath::IsFinite(SecondsTaken) || SecondsTaken <= 0.f || SecondsTaken > 86400.f) return false;
+	const FString Text = FString::SanitizeFloat(SecondsTaken), Main = RecordFile(Course), New = RecordFile(Course, TEXT(".new"));
 	FString Back;
 	IFileManager& Files = IFileManager::Get();
 	if (!FFileHelper::SaveStringToFile(Text, *New, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM) || !FFileHelper::LoadFileToString(Back, *New) || Back != Text)
 	{
 		Files.Delete(*New);
-		return;
+		return false;
 	}
-	if (Files.Move(*Main, *New)) Files.Copy(*RecordFile(Track->TrackName, TEXT(".copy")), *Main);
+	if (!Files.Move(*Main, *New)) return false;
+	Files.Copy(*RecordFile(Course, TEXT(".copy")), *Main);
+	return true;
 }
 
 void ARaceDirector::Noise(FName What, const FVector& Where, float Volume, float Pitch)

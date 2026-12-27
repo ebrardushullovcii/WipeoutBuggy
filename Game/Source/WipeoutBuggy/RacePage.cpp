@@ -10,6 +10,7 @@
 #include "RaceData.h"
 #include "RaceDirector.h"
 #include "RaceGameMode.h"
+#include "SafeFile.h"
 #include "RaceScreens.h"
 #include "RaceTrack.h"
 #include "TunePanel.h"
@@ -62,6 +63,7 @@ namespace RacePage
 	{
 		UTunePanel* Me = &Panel;
 		const auto G = [Me] { return Race(Me->World()); };
+		P.Switch(TEXT("Simulate a full disk until switched off"), NAME_None, [] { return FSafeFile::bPretendFull.load(); }, [](bool b) { FSafeFile::bPretendFull = b; }).Starts(0);
 		P.Choice(TEXT("Driver behind the wheel"), NAME_None, [] { return DriverNames(); }, [G] { const ARaceDirector* R = G(); return R ? FMath::Max(FChallenges::Everyone().Find(R->GetDriver()), 0) : 0; }, [G](int32 I) { if (ARaceDirector* R = G(); R && FChallenges::Everyone().IsValidIndex(I)) R->SetDriver(FChallenges::Everyone()[I]); });
 		P.Choice(TEXT("Start from (Enter)"), NAME_None, [G] { TArray<FString> L; for (const auto& X : Places(G())) L.Add(X.Key); return L; }, [] { return From; }, [](int32 I) { From = I; })
 			.OnEnter([G] { if (ARaceDirector* R = G(); R && Places(R).IsValidIndex(From)) R->StartFrom(Places(R)[From].Value); });
