@@ -78,7 +78,7 @@ AEndless* SEndlessScreen::Mine() const { return Owner.IsValid() ? AEndless::Of(O
 
 FKey SEndlessScreen::OpenKey(bool bGamepad)
 {
-	const TArray<FKey> Tries = bGamepad ? TArray<FKey>{ EKeys::Gamepad_DPad_Right, EKeys::Gamepad_DPad_Left, EKeys::Gamepad_DPad_Down } : TArray<FKey>{ EKeys::T, EKeys::X, EKeys::C, EKeys::V };
+	const TArray<FKey> Tries = bGamepad ? TArray<FKey>{ EKeys::Gamepad_DPad_Right, EKeys::Gamepad_DPad_Left, EKeys::Gamepad_DPad_Down } : TArray<FKey>{ EKeys::T, EKeys::X, EKeys::C, EKeys::V, EKeys::Y, EKeys::U, EKeys::I, EKeys::O, EKeys::P, EKeys::J, EKeys::K, EKeys::L, EKeys::N, EKeys::M }; // more than there are actions, so one is always free
 	for (const FKey& K : Tries) if (FGameSettings::Get().Holder(K, bGamepad) == EAct::Count) return K;
 	return Tries.Last();
 }

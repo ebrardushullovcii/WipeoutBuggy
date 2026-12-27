@@ -135,7 +135,7 @@ Import `unreal/plate-*.png` as a Box brush. The PNG is 424 × 424 at 2× with 52
 
 - **The car in the game is a rendered animation,** a loop of 52 pictures at 30 a second: it lands, hops, ducks and jumps, with springs, turning wheels and water that stays where it was thrown. The top of the hop is the still picture, and the calm setting stops it there.
   - `work/title-alive.py` renders it from the same scene as `work/title.py`, and `work/title-alive-pack.py` packs it into four textures and a small JSON file. How it moves is in `work/title_motion.py`, and `TitleCar.cpp` has the same numbers, so change both.
-  - **The finished textures aren't in Git.** They're in the draft release `workshop-files` as `title-alive.zip`. Unpack it into `art/screens/alive`, then run `Game/Tools/Import-Art.ps1 -Only screens`. Without them the title shows the still car.
+  - **The finished textures aren't in Git.** The four `title-alive-*.png` and `title-alive.json` are in the draft release `workshop-files` as single files, with their checksums in `title-alive.sha256`. Put them into `art/screens/alive`, then run `Game/Tools/Import-Art.ps1 -Only screens`. Without them the title shows the still car.
   - The layers from back to front: `ground` hides the old car's shadow in the background, `back` has the shadow, the puddle and the water behind the car, then come `car` and `front`. The game moves only `car`.
 - First start has no Garage plank, because there are no points yet. The 5-wave version never has one.
 - **Play** makes the car charge at the camera, without its water, then water washes over the screen (0.76 s in total) and the map opens.
@@ -279,7 +279,7 @@ Three signs, 462 × 556, 52 apart, hang from ropes at y 172 with the chest looki
 
 Position sign (330 × 226) turns mustard in first place. The track sign (640 × 236) is the real route with all 8 racers, bridges you can drop (red) and shortcuts (dotted). Hits add to style points at the top right with the last three listed. The held item sits in its striped box at the bottom right. Life ring and boost stay where they are while driving.
 
-The sign with the race controls is `controls-sign.html`, and for Unreal `unreal/controls-sign.png`, 660 × 744 with the usual 52 px of empty space around it at double size. It shows the buttons the game came with, not the ones a player picked. The picture import skips names with "race" in them, so its name has none.
+The sign with the race controls is `controls-sign.html`, and for Unreal `unreal/controls-sign.png`, 660 × 744 with the usual 52 px of empty space around it at double size. It shows the buttons the game came with. The game paints the sign itself now, in the same size and with the player's own keys (`SRaceScreens::Controls`). The picture import skips names with "race" in them, so its name has none.
 
 ## Controls
 

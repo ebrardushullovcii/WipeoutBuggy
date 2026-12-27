@@ -98,7 +98,7 @@ The short list of 5 waves only has normal surfers. Switch to all 30 waves on the
 
 You lose when the tank is empty or the buggy is wrecked.
 
-In the building view, the mouse, the arrow keys or the left stick pick things. Enter or A confirms, Esc or B goes back. Drag, W A S D or the right stick move the view, and the mouse wheel or the triggers zoom. The number keys take a tower: 1 is the first card, 2 the second, and 0 the tenth. LB and RB go to the next or the last tower you can pay for. With more than five kinds the cards are slim, and a sign above the card you're on says what that tower does.
+In the building view, the mouse, the arrow keys or the left stick pick things. Enter or A confirms, Esc or B goes one step back and in the end to driving. Keys that mean something on a page do only that there, whatever else you put on them in the settings. Drag, W A S D or the right stick move the view, and the mouse wheel or the triggers zoom. The number keys take a tower: 1 is the first card, 2 the second, and 0 the tenth. LB and RB go to the next or the last tower you can pay for. With more than five kinds the cards are slim, and a sign above the card you're on says what that tower does.
 
 ## A race
 

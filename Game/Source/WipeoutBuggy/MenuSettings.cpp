@@ -269,7 +269,9 @@ void SMenuScreens::Preview(FPainter& P, const FSettingRow* Row)
 	const FString Title = Tabs == 2 ? FString(FGameSettings::NameOf((EAct)Act)) : Row ? FString(Row->Label) : FString();
 	const FString What = Tabs == 2 ? FString(P.bPad ? TEXT("Press A, then ") : TEXT("Press Enter, then ")) + (Pad ? TEXT("the button you want on your gamepad.") : P.bPad ? TEXT("the key you want on your keyboard.") : TEXT("the key you want.")) : Row ? FString(Row->What) : FString();
 	const FString Note = Tabs == 2 ? TEXT("Hints in the game change with it. Menus always work with arrows, Enter and Esc, or the D-pad, A and B.") : Key == "dead" ? TEXT("Let go of the left stick to test it.") : TEXT("");
-	P.Plate(EPlate::Navy, At, { 744, Note.IsEmpty() ? 612.f : 742.f });
+	// There is room for two lines. With more the sign gets longer, so its frame never runs through them.
+	const float More = FMath::Max(LineCount(What, 684, Font(EFont::Bold, 31)) - 2, 0) * 31.f * 1.24f;
+	P.Plate(EPlate::Navy, At, { 744, (Note.IsEmpty() ? 612.f : 742.f) + More });
 	P.Outlined(Box, Size, NavyLight, 12);
 
 	const bool bScene = Tabs == 0 || Tabs == 3;
@@ -353,9 +355,9 @@ void SMenuScreens::Preview(FPainter& P, const FSettingRow* Row)
 	P.Wrapped(What, At + FVector2f(30, 500), 684, EFont::Bold, 31, Cream, 1.24f);
 	if (!Note.IsEmpty())
 	{
-		P.Fill(At + FVector2f(30, 604), { 684, 108 }, Ink, 12);
-		P.Image(TEXT("duck"), At + FVector2f(48, 628), { 64, 60 });
-		P.Wrapped(Note, At + FVector2f(130, 616), 566, EFont::Bold, 27, Cream, 1.15f);
+		P.Fill(At + FVector2f(30, 604 + More), { 684, 108 }, Ink, 12);
+		P.Image(TEXT("duck"), At + FVector2f(48, 628 + More), { 64, 60 });
+		P.Wrapped(Note, At + FVector2f(130, 616 + More), 566, EFont::Bold, 27, Cream, 1.15f);
 	}
 }
 

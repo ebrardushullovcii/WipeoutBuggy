@@ -477,7 +477,9 @@ void FRaceSettings::Preview(FPainter& P, const FSettingRow* Row) const
 	const FString Title = bButtons ? FString(FGameSettings::NameOf((EAct)Act)) : Row ? FString(Row->Label) : FString();
 	const FString What = bButtons ? FString(P.bPad ? TEXT("Press A, then ") : TEXT("Press Enter, then ")) + (bOnPad ? TEXT("the button you want on your gamepad.") : P.bPad ? TEXT("the key you want on your keyboard.") : TEXT("the key you want.")) : Row ? FString(Row->What) : FString();
 	const FString Note = bButtons ? TEXT("Tower defense uses these buttons too. LB also uses your item.") : Key == "dead" ? TEXT("Let go of the left stick to test it.") : TEXT("");
-	P.Plate(EPlate::Navy, At, { 744, Note.IsEmpty() ? 612.f : 742.f });
+	// There is room for two lines. With more the sign gets longer, so its frame never runs through them.
+	const float More = FMath::Max(LineCount(What, 684, Font(EFont::Bold, 31)) - 2, 0) * 31.f * 1.24f;
+	P.Plate(EPlate::Navy, At, { 744, (Note.IsEmpty() ? 612.f : 742.f) + More });
 	P.Outlined(Box, Size, NavyLight, 12);
 
 	if (Page == 0 || Page == 3)
@@ -549,9 +551,9 @@ void FRaceSettings::Preview(FPainter& P, const FSettingRow* Row) const
 	P.Text(Title, At + FVector2f(30, 438), EFont::Sign, 40, Mustard);
 	P.Wrapped(What, At + FVector2f(30, 500), 684, EFont::Bold, 31, Cream, 1.24f);
 	if (Note.IsEmpty()) return;
-	P.Fill(At + FVector2f(30, 604), { 684, 108 }, Ink, 12);
-	P.Image(TEXT("duck"), At + FVector2f(48, 628), { 64, 60 });
-	P.Wrapped(Note, At + FVector2f(130, 616), 566, EFont::Bold, 27, Cream, 1.15f);
+	P.Fill(At + FVector2f(30, 604 + More), { 684, 108 }, Ink, 12);
+	P.Image(TEXT("duck"), At + FVector2f(48, 628 + More), { 64, 60 });
+	P.Wrapped(Note, At + FVector2f(130, 616 + More), 566, EFont::Bold, 27, Cream, 1.15f);
 }
 
 void FRaceSettings::Listening(FPainter& P) const

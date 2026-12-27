@@ -57,6 +57,7 @@ private:
 	void Edges(const Sign::FPainter& P) const;
 	void Count(const Sign::FPainter& P) const;
 	void Pause(const Sign::FPainter& P) const;
+	void Controls(const Sign::FPainter& P, FVector2f At, float Size) const;
 	void Result(const Sign::FPainter& P) const;
 	void Head(const Sign::FPainter& P, const FRacer& X, FVector2f Middle, float Radius, const FLinearColor& Ring, float Line) const;
 	FVector2f OnMap(float S) const;
