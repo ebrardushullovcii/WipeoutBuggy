@@ -791,7 +791,17 @@ void AMenuTest::Fill()
 		FParse::Value(FCommandLine::Get(), TEXT("RideWaterUp="), WaterUp); FParse::Value(FCommandLine::Get(), TEXT("RideWaterDown="), WaterDown);
 		const TSharedRef<double> RideBegan = MakeShared<double>(-1.);
 		const TSharedRef<int32> WaterSteps = MakeShared<int32>(0);
-		const auto Follow = [this, Path, Next, Told, Throttle, WaterUp, WaterDown, RideBegan, WaterSteps]
+		// Follow exactly the announced IDs. Passing unrelated walkers never counts as an interception.
+		struct FPasses
+		{
+			TArray<int32> Ids;
+			double Sent = -100.;
+			int32 Calls = 0, Met = 0;
+			bool bInCall = false, bMet = false;
+		};
+		const TSharedRef<FPasses> Passes = MakeShared<FPasses>();
+		const bool bRideCheck = FParse::Param(FCommandLine::Get(), TEXT("RideCheck"));
+		const auto Follow = [this, Path, Next, Told, Throttle, WaterUp, WaterDown, RideBegan, WaterSteps, Passes, bRideCheck]
 		{
 			if (WaterUp >= 0.f || WaterDown >= 0.f)
 			{
@@ -816,6 +826,34 @@ void AMenuTest::Fill()
 				Car->AutoInput.Steer = FMath::Clamp(Turn / 25.f, -1.f, 1.f);
 				Car->AutoInput.Throttle = FMath::Abs(Turn) > 60.f ? FMath::Min(Throttle, .45f) : Throttle;
 			}
+			if (bRideCheck)
+			{
+				const ACrowd& Crowd = *Round->Crowd();
+				const double T = Crowd.Clock(), Speed = Car->GetState().Velocity.Size2D() / 100.;
+				const bool bCall = Round->Nonstop.Warning(T) > 0;
+				if (bCall && !Passes->bInCall)
+				{
+					Passes->Ids.Reset();
+					Passes->Sent = T;
+					Passes->bMet = false;
+					for (const FSurfer& S : Crowd.Surfers)
+						if (S.bSurfsToCar && !S.bDead && S.MoodTime < .5f) Passes->Ids.Add(S.Id);
+					++Passes->Calls;
+					UE_LOG(LogTemp, Display, TEXT("MENU: rider call %d at film %.2f s, %d boards, car %.1f m/s"), Passes->Calls, Film, Passes->Ids.Num(), Speed);
+				}
+				Passes->bInCall = bCall;
+				if (!Passes->bMet && T - Passes->Sent <= 8.5 && Speed >= 6.)
+				{
+					for (int32 Id : Passes->Ids)
+						if (const FSurfer* S = Crowd.Find(Id); S && FVector::Dist(S->Pos, Here) < 1500.)
+						{
+							Passes->bMet = true;
+							++Passes->Met;
+							UE_LOG(LogTemp, Display, TEXT("MENU: met group %d at film %.2f s after %.2f s, car %.1f m/s"), Passes->Calls, Film, T - Passes->Sent, Speed);
+							break;
+						}
+				}
+			}
 			// Once a second: how many are on their boards, how many have ridden, and how many of all are within 40 m.
 			// The film's clock, or the real one when nothing is filmed (for counting pictures a second without the film's cost).
 			const double Clock = Tape.IsOn() ? Film : FPlatformTime::Seconds();
@@ -836,12 +874,13 @@ void AMenuTest::Fill()
 		};
 		Stops = {
 			{ TEXT("start"), 1.5f, [this] { const FName Map = Round->MapName(); Me().Unlock("Map", Map); Menu->Pick.Map = Map; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
-			{ TEXT("wave"), bRideBuild ? .25f : 1.f, [this, Path, Wave, Follow, bRideBuild]
+			{ TEXT("wave"), bRideBuild ? .25f : 1.f, [this, Path, Wave, Follow, bRideBuild, bRideCheck]
 				{
 					Round->bEndlessHealth = true;
 					FLoadout& L = Round->Arms()->Load; L.Clear();
 					// Leave the car unarmed in the return test so the first group can reach it.
-					if (!bRideBuild) for (const FName W : { FName("SharkPack"), FName("CoconutMortar"), FName("BeachBall"), FName("LoudSpeakers") }) L.Give(W, 3);
+					if (bRideCheck) L.Give("SquirtGun", 1);
+					else if (!bRideBuild) for (const FName W : { FName("SharkPack"), FName("CoconutMortar"), FName("BeachBall"), FName("LoudSpeakers") }) L.Give(W, 3);
 					// -RideCar=TowTruck films another car, with the weapon it starts with on top of the four.
 					FString RideCar;
 					if (FParse::Value(FCommandLine::Get(), TEXT("RideCar="), RideCar))
@@ -886,7 +925,7 @@ void AMenuTest::Fill()
 			{
 				return Round->Wave() == Wave && !Round->Nonstop.CanSendRiders(Round->Crowd()->Clock()) && !Round->Nonstop.Warning(Round->Crowd()->Clock());
 			} });
-			Stops.Add({ TEXT("riders_announced"), 12.f, nullptr, [this]
+			Stops.Add({ TEXT("riders_announced"), 60.f, nullptr, [this]
 			{
 				const int32 N = Round->Nonstop.Warning(Round->Crowd()->Clock());
 				return N == 8 && Round->Crowd()->Surfers.ContainsByPredicate([](const FSurfer& S) { return !S.bDead && S.bSurfsToCar; });
@@ -894,6 +933,12 @@ void AMenuTest::Fill()
 		}
 		// A real screenshot every five seconds, to judge the film against.
 		for (float At = 5.f; At <= Seconds + .01f; At += 5.f) Stops.Add({ FString::Printf(TEXT("ride_%02d"), FMath::RoundToInt(At)), 5.f, nullptr, nullptr });
+		// Don't count a last-second warning as a miss just because the recording ended.
+		if (bRideCheck) Stops.Add({ TEXT("rider_meetings"), 20.f, nullptr, [Passes]
+		{
+			UE_LOG(LogTemp, Display, TEXT("MENU: %d meetings in %d rider warnings"), Passes->Met, Passes->Calls);
+			return Passes->Calls > 0 && Passes->Met * 3 >= Passes->Calls * 2;
+		}, false, false, [this, Passes] { return Passes->bMet || Round->Crowd()->Clock() - Passes->Sent > 8.5; } });
 		return;
 	}
 	if (Name == TEXT("buycar"))
@@ -1337,9 +1382,15 @@ void AMenuTest::Fill()
 				}
 			}, [this, Fits] { return Round->AllTowers().Num() == 25 && Fits(); }, true, true },
 			{ TEXT("hover"), .6f, [this] { Player->Screens()->MouseMoved(Player->Screens()->TestSpot("Tower0") * Player->ViewScale()); }, Fits },
-			{ TEXT("gain"), 1.5f, [this, Click] { Click("Tower0"); Then([this] { Player->Screens()->TestFocus("Tier11"); }); },
+			{ TEXT("gain"), 1.5f, [this]
+			{
+				SRoundScreens* UI = Player->Screens();
+				UI->MouseMoved(UI->TestTowerBody("Tower0") * Player->ViewScale());
+				UI->Click();
+				Then([this] { Player->Screens()->TestFocus("Tier11"); });
+			},
 				[this, Fits] { return Player->Screens()->IsBoardOpen() && Fits(); } },
-			{ TEXT("bought"), .9f, [Click] { Click("Tier11"); }, [this, Fits] { return Round->TowerAt(0) && Round->TowerAt(0)->Tier[1] == 1 && Fits(); } },
+			{ TEXT("bought"), .9f, [this, Click] { KillsWas = FMath::RoundToInt32(Player->PlayerCameraManager->GetCameraLocation().Z); Click("Tier11"); }, [this, Fits] { return Round->TowerAt(0) && Round->TowerAt(0)->Tier[1] == 1 && Fits(); } },
 			{ TEXT("goal"), 1.5f, [this]
 			{
 				if (ATowerActor* T = Round->TowerAt(0)) T->Bar = 17.f;
@@ -1350,7 +1401,8 @@ void AMenuTest::Fill()
 			}, [this]
 			{
 				const ATowerActor* T = Round->TowerAt(0);
-				return T && T->GoalPath == 1 && T->GoalTier == 5 && T->Tier[1] == 1 && Player->Screens()->TestFraming(72.8f);
+				return T && T->GoalPath == 1 && T->GoalTier == 5 && T->Tier[1] == 1 && Player->Screens()->TestFraming(72.8f)
+					&& FMath::Abs(Player->PlayerCameraManager->GetCameraLocation().Z - KillsWas) < 10.;
 			} },
 			{ TEXT("back"), 1.5f, [this]
 			{

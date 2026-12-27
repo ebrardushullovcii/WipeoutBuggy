@@ -46,8 +46,15 @@ namespace CrowdPage
 		Surf("SurfWake", TEXT("Size of the wave under each board"), TEXT("x"), 0.05, 0, 1.5);
 		Surf("SurfPace", TEXT("Board speed limit as a share of car top speed"), TEXT("x"), 0.05, 0.25, 2);
 		Surf("SurfSpeed", TEXT("Top speed on the board"), TEXT("m/s"), 1, 5, 65);
-		Surf("SurfLead", TEXT("How far ahead of the car they aim"), TEXT("s"), 0.1, 0, 4);
-		Surf("SurfBrake", TEXT("Slow down near the car"), TEXT("m"), 1, 5, 40);
+		Surf("SurfEarliest", TEXT("Earliest crossing after the warning"), TEXT("s"), .5, 2, 8);
+		Surf("SurfLatest", TEXT("Latest crossing after the warning"), TEXT("s"), .5, 4, 12);
+		Surf("SurfSpacing", TEXT("Space between boards across the road"), TEXT("m"), .1, .5, 3);
+		Surf("SurfSlowest", TEXT("Slowest approach as a share of board speed"), TEXT("x"), .05, .3, 1);
+		Surf("SurfSteer", TEXT("Wait when the car steers more than"), TEXT("°"), 1, 0, 40);
+		Surf("SurfAngle", TEXT("How far to either side of head-on"), TEXT("°"), 5, 10, 90);
+		Surf("SurfSwings", TEXT("Swings at the car before leaving"), TEXT(""), 1, 1, 8);
+		Surf("SurfLead", TEXT("Final steering correction"), TEXT("s"), 0.1, 0, 4);
+		Surf("SurfBrake", TEXT("Chase after crossing only within"), TEXT("m"), 1, 5, 40);
 		Surf("SurfLand", TEXT("Get off the board this close"), TEXT("m"), 1, 3, 25);
 		Surf("SurfSeconds", TEXT("Longest ride"), TEXT("s"), 1, 1, 45);
 		Surf("SurfGuard", TEXT("Minimum board health (0 uses normal health)"), TEXT(""), 1000, 0, 80000);

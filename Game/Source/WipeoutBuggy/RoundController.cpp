@@ -207,7 +207,11 @@ void ARoundController::PlayerTick(float Dt)
 	const float Real = FMath::Min(FApp::GetDeltaTime(), 0.05f);
 	AimItem(Real, !Panel->IsModal() && !(Menus && Menus->IsOpen()));
 	const bool bBuild = Round->IsBuilding(), bStop = bBuild || Round->IsPaused();
-	if (bBuild && !bWasBuilding) Panel->Opened();
+	if (bBuild != bWasBuilding)
+	{
+		if (bBuild) Panel->Opened();
+		Panel->BuildSky(bBuild);
+	}
 	bWasBuilding = bBuild;
 	if (bStop != bWasStopped)
 	{
@@ -373,10 +377,12 @@ void ARoundController::MoveView(float Dt)
 	}
 	FVector Focus; float Distance;
 	Panel->BuildView(Focus, Distance);
-	if (Lift < .06f) { SkyAt = Focus; SkyDistance = Distance; }
+	const float TargetPitch = Panel->IsBoardOpen() ? BuildFraming::Pitch : Panel->MapPitch(Distance);
+	if (Lift < .06f) { SkyAt = Focus; SkyDistance = Distance; SkyPitch = TargetPitch; }
 	SkyAt = FMath::VInterpTo(SkyAt, Focus, Dt, 8.f);
 	SkyDistance = FMath::FInterpTo(SkyDistance, Distance, Dt, 8.f);
-	const FRotator Down(-BuildFraming::Pitch, -90.f, 0.f);
+	SkyPitch = FMath::FInterpTo(SkyPitch, TargetPitch, Dt, 8.f);
+	const FRotator Down(-SkyPitch, -90.f, 0.f);
 	const float Fov = BuildFraming::Fov;
 	const FVector At = SkyAt - Down.Vector() * SkyDistance;
 	const float A = FMath::InterpEaseInOut(0.f, 1.f, Lift, 2.4f);
