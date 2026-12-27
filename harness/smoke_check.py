@@ -195,7 +195,11 @@ def main():
         if w == "LightningLink":
             extra += ["tower: MaxVolume 0/0 on square 11", "tower: MaxVolume 0/0 on square 12"]
             tasks.append((f"weapon:{w}", weapon_scenario(w, extra, args.fps, seconds=25), 1, maps_dir))
-        elif w in ("FireTrail", "TornadoDrift", "MeteorLanding"):
+        elif w == "TornadoDrift":
+            # The larger tank changes the route through the first wave. Give the driver
+            # several crowds to circle. A ram still cannot satisfy the weapon damage check.
+            tasks.append((f"weapon:{w}", weapon_scenario(w, extra, args.fps, seconds=210, waves="1-6", dense=False), 1, maps_dir))
+        elif w in ("FireTrail", "MeteorLanding"):
             tasks.append((f"weapon:{w}", weapon_scenario(w, extra, args.fps, seconds=50, waves="1-4", dense=False), 1, maps_dir))
         else:
             tasks.append((f"weapon:{w}", weapon_scenario(w, extra, args.fps, seconds=22), 1, maps_dir))

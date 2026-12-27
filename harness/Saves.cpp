@@ -1828,11 +1828,11 @@ namespace
 		if (!P || !R) { Expect(false, "opened Coast"); return; }
 		Expect(P->Notice.IsEmpty() && P->Points() == 935 && P->Stars() == 1 && P->HasWonRace("SaltRush") && P->Level("Buggy", "Engine") == 2 && P->Challenge("Pinchy") == 85, "old profile loads without recovery");
 		auto& Saved = FRoundSave::Get();
-		Expect(Saved.Load(*R, *P) && R->Wave() == 8 && R->Xp == 413 && R->Arms()->Load.WeaponLevel("PersonalWave") == 4 && R->Arms()->Load.EffectLevel("Magnet") == 2, "old defense resumes with its loadout");
+		Expect(Saved.Load(*R, *P) && R->Wave() == 8 && R->Xp == 413 && R->Arms()->Load.WeaponLevel("PersonalWave") == 4 && R->WeaponLevel() == 4 && R->Arms()->Load.EffectLevel("Magnet") == 2, "old defense resumes with its loadout and starter");
 		KeepNow(*R, *P);
 		P->Keep();
 		ResetRoundSaveSingleton();
-		Expect(Saved.Load(*R, *P) && R->Wave() == 8 && P->Payouts() == 2, "the same checkpoint remains playable after rewriting");
+		Expect(Saved.Load(*R, *P) && R->Wave() == 8 && P->Payouts() == 2 && R->CarStats().StartingWeapon == "PersonalWave" && R->WeaponLevel() == 4, "the same checkpoint keeps its wave after rewriting");
 	}
 
 	static void TestRaceGateSaveRetry(const std::string&)

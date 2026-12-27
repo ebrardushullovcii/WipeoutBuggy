@@ -49,6 +49,18 @@ The first start compiles the game, about two minutes. After a change in the game
 - **After an export, check that the tank stands on the ground.** The ship's files were a day behind its map: the tank, the garage and the guide logs hung 12.6 m above the deck, so the robot never reached the garage (0 repairs in every round) and the ship looked far harder than it is. A map where nobody ever repairs is the sign. The right ship is in the shared folder under `harness/next-maps/ship-tank-on-deck`.
 - **Two versions of the game:** check out the other one next to yours and set `HARNESS_REPO`, `HARNESS_BUILD` and `HARNESS_RUNS` to folders of its own.
 
+**Chest and boost comparison.** After the build, run `python3 harness/loot_drive.py Coast SaltRush PipeDream` with those three maps exported. The Coast run uses an expert with a full garage on Easy for 12 rounds at 30 FPS so the same seeds can reach all 30 waves. Weapon levels are the sum on the car at the last fighting frame of the wave. A merged weapon takes one slot and can lower that sum, so the report also counts evolved and merged weapons separately. Boost time counts only fighting. The two races each use 32 seeds with a good driver in a new buggy, once at the old 1.3 seconds of boost and once with the current tank.
+
+On 27 December, across those 12 Coast rounds, chests appeared 50.67 times per round before the change and 42.58 after. The driver opened 41.58 and 38.92. Enemy drops went from 46.1% to 74.8%, of which 25 chests per round came from marked enemies in the new game. Boost was active for 16.84% and 21.98% of the fight.
+
+| Wave | Weapon levels before → after | Evolved before → after | Merged before → after |
+|---|---:|---:|---:|
+| 10 | 8.83 → 12.67 | 0.33 → 1.58 | 0 → 0 |
+| 20 | 17.50 → 18.17 | 2.58 → 2.67 | 0.50 → 1.17 |
+| 30 | 23.67 → 20.58 | 4.17 → 3.17 | 1.58 → 2.17 |
+
+Salt Rush averaged 168.66 → 169.81 seconds and 21 → 23 wins out of 32. Pipe Dream averaged 187.29 → 188.03 seconds and 19 → 16 wins out of 32. These runs test the first two tracks only.
+
 ## A scenario
 
 A small text file. Every line is optional, `#` starts a comment.
@@ -81,7 +93,7 @@ set: tower_stats.LightningTower_*_Damage.Value = *0.8
 | `xp`, `tank`, `health` | What you start with. Tank and health in percent |
 | `tower: WaterCannon 3/2 at 47 135` | Path a 3 and path b 2, anywhere on the map, or `on square 3`. The game's own rules decide whether it fits |
 | `merge: 1 and 2`, `upgrade: 2 to 3/2`, `knock: 1` | With the first, second and so on tower of the file |
-| `weapon: SharkPack 3`, `effect: MoreAtOnce 1`, `drop: name` | Weapons and effects with their level, and dropping one from the car. A car with no weapon left after the first steps gets its own starting weapon at level 1, as the real game does with such a start file, and the round has a note. For a standing car that should do nothing: `weapon: FireTrail`. `drop: PersonalWave, none instead` keeps the car bare, for scenes that measure something else. The real game can't play those, and the export says so |
+| `weapon: SharkPack 3`, `effect: MoreAtOnce 1`, `drop: name` | Weapons and effects with their level, and dropping one from the car. A car with no weapon left after the first steps gets its own starting weapon at level 1, as the real game does with such a start file, and the round has a note. For a standing car that should do nothing: `weapon: FireTrail`. `drop: SquirtGun, none instead` keeps the car bare, for scenes that measure something else. The real game can't play those, and the export says so |
 | `item: Grandpa`, `item: Goat` | Let the harness throw that road item (`data/items.csv`) once per wave through `AItemThrower` |
 | `loot: off` | Keep chests off the map so solo weapon/item runs are not altered by random chest pickups |
 | `enemies: 30 Surfer on road 1 at 100` | 100 metres down that road, or `near 20 -40`. `health 50` at the end changes theirs |

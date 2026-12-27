@@ -45,7 +45,7 @@ One line on a small enamel sign, attached to the thing it's about. The key comes
 | Tip | When it appears | Gone when |
 |---|---|---|
 | **W A D** Drive at them! | You haven't moved for 1.5 s | You drove 10 m |
-| Get close. It shoots by itself. | Surfers within 40 m, and after 4 s still nobody hit | The first one flies |
+| Get close. Your squirt gun fires automatically. | Surfers within 40 m, and after 4 s still nobody hit | The first one flies |
 | **B** Build a tower | Wave 1 is over | The first tower stands |
 | Pick the glowing square | 4 s in the building view without picking | You pick one |
 | **Shift** Boost! | Bar at least half full, nobody within 60 m | You boosted |
@@ -108,7 +108,7 @@ Easy then takes 10% off the counts, 25% off health and 30% off the van's health 
 
 **Nobody appears out of thin air.** In waves 1 and 2, put all groups on the road before the wave starts, one behind the other: the first at the share above, each later one 4 m farther back for every second it would come later. That's the same timing as in the table, and in wave 2 the last ones still come off the ship.
 
-**The first chest is planned:** one new weapon, one level for the personal wave, and Bigger area. Every later chest is random as usual.
+**The first chest is planned:** one new weapon, one level for the squirt gun, and Bigger area. Every later chest is random as usual.
 
 **The tank can't fall below 30% in waves 1 and 2,** so somebody who reads, looks around or fetches a drink doesn't lose.
 
@@ -132,15 +132,15 @@ Easy then takes 10% off the counts, 25% off health and 30% off the van's health 
 - **The kites scratch the tank in wave 4.** That's on purpose. A tank that's never hit doesn't seem to need you.
 - **The 30% floor and the planned chest aren't in the simulation.** Neither are the thrown items.
 
-## Which version of the first minute
+## The first weapon
 
-There are two versions of the personal wave to compare: **every 3.5 seconds,** as today, and **every 5 seconds, but harder.** This plan works with both.
+The buggy now starts with the squirt gun. It fires at the closest surfer by itself. Personal wave can still turn up in a chest.
 
-- **They're equally strong.** In this first round, new players on easy won 100% with both. The first surfer falls after 9 seconds with both, and wave 1 takes 32 or 33 seconds.
+The earlier test below compared two firing intervals for Personal wave, 3.5 and 5 seconds. It predates the new starter.
+
+- **They were equally strong.** In this first round, new players on easy won 100% with both. The first surfer falls after 9 seconds with both, and wave 1 takes 32 or 33 seconds.
 - **"Harder" can't be seen in the first minute.** Those surfers fall in one hit anyway. What you notice is the longer wait, and a push of 2 m instead of 1.5 m.
 - **The slower one lets more slip past.** At full speed you drive 60 m between two waves, or 86 m with the slower one. A car without towers loses 33 health at the tank in wave 1 instead of 10.
-
-**Our suggestion:** keep 3.5 seconds and give it the bigger push of the other version. A new player sees more often that driving close is what works. **The owner decides** after playing wave 1 with each, best twice, with the switch on the F1 page Weapon habits. It comes with the next weapon code.
 
 ## Skipping and coming back
 

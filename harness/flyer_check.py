@@ -31,7 +31,9 @@ KITES = [
 
 
 def tower_job(tower, a, b, fps):
-    return "\n".join([f"name: {tower} {a}/{b}", "map: Coast", "difficulty: Medium", f"fps: {fps}", "waves: 6-6", "player: idle", "seconds: 30",
+    # Kills count for towers that wipe out a flyer without a damage event.
+    # Keep the parked buggy from getting those kills with its own automatic jet.
+    return "\n".join([f"name: {tower} {a}/{b}", "map: Coast", "difficulty: Medium", f"fps: {fps}", "waves: 6-6", "player: idle", "seconds: 30", "loot: off", "drop: SquirtGun, none instead",
                       "rounds: 1", "seed: 1", *KITES, f"tower: {tower} {a}/{b} on square 11"]) + "\n"
 
 

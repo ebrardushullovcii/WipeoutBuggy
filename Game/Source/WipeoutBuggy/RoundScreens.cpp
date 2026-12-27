@@ -660,6 +660,15 @@ void SRoundScreens::Minimap(const FPainter& P) const
 			P.Circle(D, 14.f * Pulse, Cream, 0); P.Circle(D, 11.5f * Pulse, DustinPink, 0); P.Star(D, 9.f * Pulse, Mustard);
 		}
 	}
+	// A live carrier has the same chest picture as its badge. Hold the map open to find one behind the car.
+	if (ALootField::bShowCarriers) for (const FSurfer& S : Round->Crowd()->Surfers)
+	{
+		if (!S.bChestCarrier || S.bDead || S.bOurs) continue;
+		const FVector2f Dot = At + MapDot(S.Flat());
+		P.Circle(Dot, 16.f, Ink);
+		P.Circle(Dot, 13.f, Mustard);
+		P.Image(TEXT("chest"), Dot - FVector2f(13, 13), { 26, 26 });
+	}
 	const FVector2f Tk = At + MapDot(M.Tank);
 	P.Circle(Tk, 16, Ink); P.Circle(Tk, 12.5f, Water, 0); P.Line(TArray<FVector2f>{ Tk + FVector2f(0, -8), Tk + FVector2f(4.5f, 0), Tk + FVector2f(0, 4), Tk + FVector2f(-4.5f, 0), Tk + FVector2f(0, -8) }, Cream, 3);
 	const FVector C = Round->Car()->GetActorLocation();
@@ -969,6 +978,7 @@ void SRoundScreens::CarrierTags(const FPainter& P) const
 		if (Tip.X < 0 || Tip.X > W || Tip.Y < 0 || Tip.Y > H) continue;
 		const FVector2f At = Tip - FVector2f(0.f, Radius + 18.f + 3.f * Beat(Now * 4.));
 		const TArray<FVector2f> Arrow = { Tip - FVector2f(13, 11), Tip, Tip + FVector2f(13, -11) };
+		if (!bBuild) ChestTagBoxes.Add(FBox2f(At - FVector2f(Radius + 6.f, Radius + 6.f), Tip + FVector2f(Radius + 6.f, 6.f)));
 		P.Line(Arrow, Ink, 12.f);
 		P.Line(Arrow, Mustard, 6.f);
 		P.Circle(At, Radius + 4.f, Ink);
@@ -983,6 +993,7 @@ void SRoundScreens::ChestTags(const FPainter& P) const
 	const FVector Look = Owner->PlayerCameraManager ? Owner->PlayerCameraManager->GetCameraRotation().Vector() : FVector::ForwardVector;
 	// The closest ones first: they keep their place, and the others make way.
 	SignRoom::FArrows Room = MakeRoom();
+	Room.Placed = ChestTagBoxes;
 	TArray<const FChest*> Order;
 	for (const FChest& Box : Round->Loot()->Chests()) Order.Add(&Box);
 	Order.StableSort([&Eye](const FChest& A, const FChest& B) { return FVector::DistSquared(A.At, Eye) < FVector::DistSquared(B.At, Eye); });

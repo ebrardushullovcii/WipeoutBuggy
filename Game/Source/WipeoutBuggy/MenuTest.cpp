@@ -1169,7 +1169,18 @@ void AMenuTest::Fill()
 	{
 		Stops = {
 			{ TEXT("starter"), 1.f, [this] { Menu->Pick.Car = "Buggy"; Menu->StartRound(); }, [this] { return Round->Arms()->Load.WeaponLevel("SquirtGun") == 1 && Round->Car()->GetBoostGain() >= 2.f; } },
-			{ TEXT("crowd"), 1.4f, [this] { Round->StartWave(); Round->SkipQueue(); Round->DropSurfers(250); Round->DropSurfers(1, "SurferKitchen", true); },
+			{ TEXT("crowd"), 3.5f, [this]
+				{
+					Round->StartWave();
+					Round->SkipQueue();
+					const FRoad& Road = Round->Map().Roads[0];
+					const float Along = Road.Length() * .65f;
+					const FVector2f Here = Road.At(Along), Toward = Road.At(Along - 80.f) - Here;
+					Round->Car()->PlaceAt(FVector(Here.X, Here.Y, Round->Crowd()->GroundHere(Here) + 90.f), FVector(Toward.X, Toward.Y, 0).GetSafeNormal());
+					for (int32 i = 0; i < 250; ++i)
+						Round->Crowd()->Spawn("Surfer", 0, Along - 105.f + (i / 10) * 2.f, (i % 10 - 4.5f) * 100.f, 1.f, 0.f);
+					Round->Crowd()->Spawn("SurferKitchen", 0, Along - 80.f, 0.f, 1.f, 0.f).bChestCarrier = true;
+				},
 				[this] { return Round->Crowd()->Surfers.ContainsByPredicate([](const FSurfer& S) { return S.bChestCarrier && !S.bDead; }); } },
 			{ TEXT("overhead"), 1.5f, [this] { Round->SetBuilding(true); }, [this] { return Round->IsBuilding(); } },
 			{ TEXT("prize"), 1.5f, [this]

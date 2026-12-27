@@ -651,6 +651,13 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 	// ---- weapons and effects
 	FLoadout& Load = R.Weapons->Load;
 	if (const FName First = Word(TEXT("cameWith")); Load.Weapon(First)) R.CarInfo.StartingWeapon = First;
+	else if (!O->HasField(TEXT("cameWith")) && (S.Car == "Buggy" || S.Car == "ShoppingCart"))
+	{
+		// Early saves listed weapons in slot order without naming the starter separately.
+		// Keep the original recipe weights too, even after rewriting such a checkpoint.
+		const auto Slots = Parts(O, TEXT("weapons"));
+		if (!Slots.IsEmpty() && RoundFile::Word(Slots[0], TEXT("name")) == "PersonalWave") R.CarInfo.StartingWeapon = "PersonalWave";
+	}
 	R.Weapons->Start(R.CarInfo.StartingWeapon);
 	R.Weapons->Dice.Initialize(Whole(O, TEXT("arsenalDice"), MAX_int32, MIN_int32, (int32)((uint32)R.RoundSeed * 31u + 7u)));
 	const auto Carried = [&O](const TCHAR* Field, int32 Places, TFunctionRef<int32(FName)> Most)

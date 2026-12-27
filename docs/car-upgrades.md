@@ -8,6 +8,8 @@
 
 **Where the numbers are:** the new car in `data/cars.csv`, each level in `data/garage_stats.csv`, price and text in `data/garage_upgrades.csv`. `node sim/feel.mjs Motorcycle` prints what each level changes, for any car.
 
+**Boost, 27 December.** The tank now holds about 40% more at every level. In defense, drifts and clean landings fill the meter twice as fast as before. The relative bonuses below still apply. Races use the larger tank and keep their own refill rates.
+
 ## The two cars
 
 The price in garage points is in brackets. The prices come from the new balance, see [balance.md](balance.md).
@@ -19,7 +21,7 @@ The price in garage points is in brackets. The prices come from the new balance,
 | Top speed | 62 km/h | **50 km/h** | 76 km/h | 79 km/h |
 | Top speed with boost | 75 km/h | **62 km/h** | 95 km/h | 99 km/h |
 | From standing to 40 km/h | 1.1 s | **1.9 s** | 0.9 s | 0.7 s |
-| A full boost lasts | 2 s | **1.3 s** | 3.2 s | 3.8 s |
+| A full boost lasts | 2 s | **1.8 s** | 4.5 s | 5.3 s |
 | Grip in corners, of today's buggy | 100% | **50%** | 100% | 110% |
 | How quickly it steers | 100% | **55%** | 100% | 100% |
 | Metres to stop from 50 km/h | 4 | **5.7** | 4 | 3.5 |
@@ -36,13 +38,13 @@ The price in garage points is in brackets. The prices come from the new balance,
 |---:|---|---|---|---|
 | 1 | Top speed 50 to 58 km/h and pulls away 32% harder (40) | Bounces much less and grips sooner after a landing (30) | Corners with 44% more grip and steers 36% quicker (30) | Car health 91 to 109 (40) |
 | 2 | Boost speed 62 to 78 km/h and it kicks 49% harder (75) | Tricks and jumps fill 36% more boost (55) | 13% faster on sand with 16% more grip. Mud and water too (55) | Ramming hurts 38% more (75) |
-| 3 | Boost lasts 1.3 to 2.1 seconds (115) | Steers 67% more in the air (90) | Drifting fills 50% more boost (90) | Every surfer you ram slows you down 29% less (115) |
+| 3 | Boost lasts 1.8 to 2.9 seconds (115) | Steers 67% more in the air (90) | Drifting fills 50% more boost (90) | Every surfer you ram slows you down 29% less (115) |
 | 4 | Top speed 58 to 68 km/h and pulls away 27% harder (165) | Tricks and jumps fill 25% more boost (130) | Corners with 39% more grip and steers 33% quicker and brakes 43% harder (130) | Car health 109 to 130 (165) |
 | 5 | Boost speed 78 to 95 km/h and it kicks 34% harder (220) | Bounces much less and grips sooner after a landing (175) | 11% faster on sand with 14% more grip. Mud and water too (175) | Ramming hurts 27% more (220) |
-| 6 | Boost lasts 2.1 to 3.2 seconds (285) | Steers 50% more in the air (230) | Drifting fills 33% more boost (230) | Repairs take 6.8 to 5.2 seconds (285) |
+| 6 | Boost lasts 2.9 to 4.5 seconds (285) | Steers 50% more in the air (230) | Drifting fills 33% more boost (230) | Repairs take 6.8 to 5.2 seconds (285) |
 | 7 | Top speed 68 to 76 km/h and pulls away 19% harder (360) | Tricks and jumps fill 18% more boost (290) | 10% faster on sand with 12% more grip. Mud and water too (290) | Repairs take 5.2 to 4 seconds (360) |
 | 8 | Picks up speed 15% faster (440) | Steers 33% more in the air and lands softer (360) | Drifting fills 25% more boost (360) | Ramming hurts your own car 20% less (440) |
-| 9 | Boost lasts 3.2 to 3.8 seconds (530) | Tricks and jumps fill 15% more boost (440) | Drifting fills 15% more boost (440) | Ramming hurts 29% more (530) |
+| 9 | Boost lasts 4.5 to 5.3 seconds (530) | Tricks and jumps fill 15% more boost (440) | Drifting fills 15% more boost (440) | Ramming hurts 29% more (530) |
 | 10 | More of everything. Top speed 76 to 79 km/h (650) | Jumps go 15% higher and farther (540) | Corners with 10% more grip and brakes 15% harder (540) | Car health 130 to 160 (650) |
 
 ### Motorcycle
@@ -52,7 +54,7 @@ The price in garage points is in brackets. The prices come from the new balance,
 | Top speed | 70 km/h | **57 km/h** | 86 km/h | 90 km/h |
 | Top speed with boost | 85 km/h | **66 km/h** | 100 km/h | 104 km/h |
 | From standing to 40 km/h | 0.9 s | **1.4 s** | 0.7 s | 0.6 s |
-| A full boost lasts | 2.6 s | **1.6 s** | 4 s | 4.7 s |
+| A full boost lasts | 2.6 s | **2.2 s** | 5.6 s | 6.6 s |
 | Grip in corners, of today's buggy | 100% | **50%** | 100% | 110% |
 | How quickly it steers | 100% | **55%** | 100% | 100% |
 | Metres to stop from 50 km/h | 4.7 | **6.8** | 4.7 | 4 |
@@ -69,13 +71,13 @@ The price in garage points is in brackets. The prices come from the new balance,
 |---:|---|---|---|---|
 | 1 | Top speed 57 to 66 km/h and pulls away 32% harder (40) | Bounces much less and grips sooner after a landing (30) | Corners with 44% more grip and steers 36% quicker (30) | Car health 66 to 79 (40) |
 | 2 | Boost speed 66 to 83 km/h and it kicks 50% harder (75) | Tricks and jumps fill 35% more boost (55) | 9% faster on sand with 13% more grip. Mud and water too (55) | Ramming hurts 25% more (75) |
-| 3 | Boost lasts 1.6 to 2.6 seconds (115) | Steers 67% more in the air (90) | Drifting fills 49% more boost (90) | Every surfer you ram slows you down 29% less (115) |
+| 3 | Boost lasts 2.2 to 3.6 seconds (115) | Steers 67% more in the air (90) | Drifting fills 49% more boost (90) | Every surfer you ram slows you down 29% less (115) |
 | 4 | Top speed 66 to 77 km/h and pulls away 26% harder (165) | Tricks and jumps fill 25% more boost (130) | Corners with 39% more grip and steers 33% quicker and brakes 44% harder (130) | Car health 79 to 94 (165) |
 | 5 | Boost speed 83 to 100 km/h and it kicks 33% harder (220) | Bounces much less and grips sooner after a landing (175) | 8% faster on sand with 13% more grip. Mud and water too (175) | Ramming hurts 20% more (220) |
-| 6 | Boost lasts 2.6 to 4 seconds (285) | Steers 50% more in the air (230) | Drifting fills 33% more boost (230) | Repairs take 4.8 to 3.6 seconds (285) |
+| 6 | Boost lasts 3.6 to 5.6 seconds (285) | Steers 50% more in the air (230) | Drifting fills 33% more boost (230) | Repairs take 4.8 to 3.6 seconds (285) |
 | 7 | Top speed 77 to 86 km/h and pulls away 19% harder (360) | Tricks and jumps fill 17% more boost (290) | 8% faster on sand with 10% more grip. Mud and water too (290) | Repairs take 3.6 to 2.8 seconds (360) |
 | 8 | Picks up speed 12% faster (440) | Steers 33% more in the air and lands softer (360) | Drifting fills 26% more boost (360) | Ramming hurts your own car 20% less (440) |
-| 9 | Boost lasts 4 to 4.7 seconds (530) | Tricks and jumps fill 15% more boost (440) | Drifting fills 15% more boost (440) | Ramming hurts 17% more (530) |
+| 9 | Boost lasts 5.6 to 6.6 seconds (530) | Tricks and jumps fill 15% more boost (440) | Drifting fills 15% more boost (440) | Ramming hurts 17% more (530) |
 | 10 | More of everything. Top speed 86 to 90 km/h (650) | Jumps go 19% higher and farther (540) | Corners with 10% more grip and brakes 18% harder (540) | Car health 94 to 110 (650) |
 
 ## All ten cars

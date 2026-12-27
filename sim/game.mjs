@@ -93,13 +93,13 @@ export class Round {
     const c = this.car, st = this.stats, has = p => Object.keys(c.weapons).some(w => this.d.weapon[w].Trigger === p), air = this.airborne();
     if (c.boosting) { c.bar -= DT/c.s.BoostSeconds; st.boosted += DT; if (c.bar <= 0) { c.bar = 0; c.boosting = false; } else if (far < 12 && !has('Boost')) c.boosting = false; }
     else if (c.bar >= 0.2 && (far > 25 || has('Boost') && this.near(c, 14).length > 4)) c.boosting = true;
-    if (c.drift > 0) { if (!air) { c.drift += DT; this.addBoost(0.8*TUNING.DriftBoostPerSecond*c.base.DriftBoost*DT); st.drifted += DT; } if (this.t >= c.driftEnd) { if (c.drift > 1.5) this.showOff(); c.drift = 0; } }
+    if (c.drift > 0) { if (!air) { c.drift += DT; this.addBoost(this.R.RoundBoostGain*0.8*TUNING.DriftBoostPerSecond*c.base.DriftBoost*DT); st.drifted += DT; } if (this.t >= c.driftEnd) { if (c.drift > 1.5) this.showOff(); c.drift = 0; } }
     else if (!air && c.v > 6) { const share = has('Drift') ? Math.max(0.55, this.habit.drift) : this.habit.drift; if (this.rand() < (c.circling && far < 12 ? 1 : GUESS.cornerDrift)*share/(1 - share)*DT/GUESS.driftSeconds) { c.drift = DT; c.driftEnd = this.t + GUESS.driftSeconds*(0.6 + 0.8*this.rand()); } }
   }
   land(air) {
     const c = this.car, s = this.skill(), T = TUNING, f0 = this.stats.flips, turns = air < T.FlipMinAir ? 0 : Math.max(1, Math.floor((air - 0.2)*T.FlipRate*1.45/6.283)), tries = this.habit.big > 1 ? 0.98 : 0.65 + 0.3*s; let got = 0;
     if (turns > 0 && this.rand() < tries) { if (this.rand() > 0.85 + 0.12*s) return; this.stats.flips += turns; got = turns*T.FlipReward*turns**(T.ComboPower - 1); }
-    if (air > 0.7) got += T.AirReward*air; this.addBoost(got*c.base.TrickBoost); if (this.stats.flips > f0) this.showOff();
+    if (air > 0.7) got += T.AirReward*air; this.addBoost(this.R.RoundBoostGain*got*c.base.TrickBoost); if (this.stats.flips > f0) this.showOff();
   }
   showOff() { const c = this.car, n = c.s.TrickReload; if (!n || this.t < (c.showAt ?? 0)) return; c.showAt = this.t + 3; c.showUntil = this.t + 5; this.stats.shows = (this.stats.shows ?? 0) + 1; for (const w of Object.keys(c.weapons).sort((a, b) => (c.timers[b] ?? 0) - (c.timers[a] ?? 0)).slice(0, n)) c.timers[w] = this.t; }
   // ---------- enemies ----------
@@ -137,7 +137,18 @@ export class Round {
     merge(this); this.queue.sort((a, b) => a.t - b.t); this.waveStart = this.t; this.car.shield = this.car.s.IgnoreFirstHit ? 1 : 0;
     for (const tw of this.towers) { tw.charge = 0; tw.released = false; }
     const spots = [...this.map.chests]; this.chestPlan = [];
-    if (this.o.chests !== false) for (let i = 0; i < sc.chests; i++) this.chestPlan.push({t: this.t + this.R.ChestFirstSecond + i*this.R.ChestEverySeconds, spot: spots.splice(Math.floor(this.rand()*spots.length), 1)[0]});
+    if (this.o.chests === false) return;
+    const previous = this.scaling.slice(0, n - 1).reduce((sum, wave) => sum + wave.MapChests, 0) + Math.max(0, n - last - 1)*sc.chests;
+    const stops = Math.round((previous + sc.chests)*this.R.MapChestShare) - Math.round(previous*this.R.MapChestShare);
+    let carrier, strongest = -1;
+    for (const group of this.queue) {
+      const enemy = this.d.enemy[group.type];
+      if (enemy.Kind === 'Boss') { carrier = group; break; }
+      const hp = enemy.Health * (enemy.HealthGrows === false ? sc.grow : sc.hp);
+      if (!stops && hp > strongest) { carrier = group; strongest = hp; }
+    }
+    if (carrier) carrier.carrier = true;
+    for (let i = 0; i < stops; i++) this.chestPlan.push({t: this.t + this.R.ChestFirstSecond + i*this.R.ChestEverySeconds, spot: spots.splice(Math.floor(this.rand()*spots.length), 1)[0]});
   }
   hit(e, dmg, src, isCar, burning) {
     if (e.dead || e.hidden) return 0;
@@ -167,8 +178,9 @@ export class Round {
     const star = b.DropXp*Math.max(1, b.DropChance*e.xp); if (this.rand() < b.DropChance*e.xp) if (isCar && (src === 'SeagullSwarm' || src === 'CrabBombers')) { this.xp += star; this.stats.xpDrop += star; } else this.drops.push({x: e.x, y: e.y, xp: star, until: this.t + this.R.XpDropSeconds});
     if (isCar && e.type === 'CarHunter') this.stats.knights++;
     if (isCar && this.car.s.SnackChance && (this.snacks ?? 0) < (this.R.SnackMost ?? 8) && this.rand() < this.car.s.SnackChance) { this.snacks = (this.snacks ?? 0) + 1; this.drops.push({x: e.x, y: e.y, xp: 0, snack: 1, until: this.t + this.R.XpDropSeconds}); }
-    const n = e.boss ? this.R.BossChests : this.rand() < b.ChestChance ? 1 : 0;
-    if (this.o.chests !== false) for (let i = 0; i < n; i++) { this.chests.push({x: e.x + i*3, y: e.y, until: this.t + this.R.ChestSeconds, jump: false, boss: e.boss}); this.stats.chestsSeen++; }
+    const chance = b.ChestChance * (e.type === 'SurferLeader' ? 1 : e.xp*this.R.LooseChestShare);
+    const n = e.boss ? this.R.BossChests : this.rand() < chance || e.carrier ? 1 : 0;
+    if (this.o.chests !== false) for (let i = 0; i < n; i++) { this.chests.push({x: e.x + i*3, y: e.y, until: this.t + (e.carrier ? this.R.CarrierSeconds : this.R.ChestSeconds), jump: false, boss: e.boss}); this.stats.chestsSeen++; }
     if (b.BurstInto !== 'None' && !e.noBurst) for (let i = 0; i < b.BurstCount; i++) { const k = this.spawn(b.BurstInto, e.road, Math.max(0, e.s + (this.rand()-0.5)*8), (this.rand()-0.5)*2*GUESS.laneHalfWidth, this.wave); if (k.fly) { k.x = e.x; k.y = e.y; } if (this.roam && k.leaveAt < 1e9) { k.x = e.x + (this.rand()-0.5)*6; k.y = e.y + (this.rand()-0.5)*6; k.leaveAt = 0; } }
     const s = this.car.s;
     if (isCar && s.ExplodeChance && this.rand() < s.ExplodeChance) this.blast(e, 4 * (1 + s.Area), e.max * s.ExplodeHealthShare, 'ChainReaction', true, true);
@@ -451,7 +463,7 @@ export class Round {
   // ---------- one step ----------
   step() {
     this.t += DT; this.hitters = 0;
-    while (this.queue.length && this.queue[0].t <= this.t && this.enemies.length < this.R.MostEnemiesAlive) { const g = this.queue.shift(); const link = this.d.enemy[g.type].Kind === 'Chain' ? {next: 0, all: []} : null; let pack; for (let i = 0; i < g.k; i++) { if (this.roam && i % (link ? 99 : this.roam.pack) === 0) pack = {}; const e = this.spawn(g.type, g.road, this.rand()*6, (this.rand()-0.5)*2*GUESS.laneHalfWidth, this.wave, null, pack); if (link) { e.ring = link; link.all.push(e); } } if (link) this.rings.push(link); }
+    while (this.queue.length && this.queue[0].t <= this.t && this.enemies.length < this.R.MostEnemiesAlive) { const g = this.queue.shift(); const link = this.d.enemy[g.type].Kind === 'Chain' ? {next: 0, all: []} : null; let pack; for (let i = 0; i < g.k; i++) { if (this.roam && i % (link ? 99 : this.roam.pack) === 0) pack = {}; const e = this.spawn(g.type, g.road, this.rand()*6, (this.rand()-0.5)*2*GUESS.laneHalfWidth, this.wave, null, pack); if (g.carrier && i === 0) e.carrier = true; if (link) { e.ring = link; link.all.push(e); } } if (link) this.rings.push(link); }
     while (this.chestPlan?.length && this.chestPlan[0].t <= this.t) { const p = this.chestPlan.shift(); this.chests.push({...p.spot, until: this.t + this.R.ChestSeconds, jump: true}); this.stats.chestsSeen++; }
     const n = this.enemies.length; for (let i = 0; i < n; i++) if (!this.enemies[i].dead) this.moveEnemy(this.enemies[i]);
     if (this.rings.length) this.runRings(); if (this.melons) flyMelons(this);
