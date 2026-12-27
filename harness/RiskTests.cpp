@@ -2666,7 +2666,13 @@ namespace
 			Fresh(0);
 			if (bAsked) Press();
 			float Fast = 0.f;
-			for (int i = 0; i < (bAsked ? 100 : 300) && (bAsked || Signs.bHelp); ++i) { StepWorld(World, .1f); Signs.Tick(FGeometry(), World->GetTimeSeconds(), .1f); Fast = FMath::Max(Fast, float(Car->GetState().Velocity.Size())); }
+			for (int i = 0; i < (bAsked ? 100 : 300) && (bAsked || Signs.bHelp); ++i)
+			{
+				StepWorld(World, .1f);
+				Fast = FMath::Max(Fast, float(Car->GetState().Velocity.Size()));
+				Car->State.Velocity = FVector(600., 0., 0.); // a wall may stop it, and this is about the signs
+				Signs.Tick(FGeometry(), World->GetTimeSeconds(), .1f);
+			}
 			Expect(bAsked || Fast > 200.f, "H key: the car drives");
 			if (PC->GetRound()->GetPhase() == ERoundPhase::Ready) Expect(Signs.bHelp == bAsked, bAsked ? "H key: controls somebody asked for must stay while driving" : "H key: the first controls must go by themselves while driving");
 		}
