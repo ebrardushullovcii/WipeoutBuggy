@@ -495,6 +495,7 @@ void SMenuScreens::Honk()
 	if (Now - HonkAt < .5 || bGoing) return;
 	HonkAt = Now;
 	HonkWord = FMath::RandRange(0, 2);
+	TitleCar.Honk();
 	Sound(TEXT("title_honk"), 3, HonkWord + 1);
 }
 
@@ -512,18 +513,24 @@ void SMenuScreens::Title(FPainter& P)
 	P.Fill({ 0, 0 }, { W, H }, Hex(0x8FC3E8));
 	P.Image(TEXT("title"), Pic, FVector2f(1920, 1080) * Z);
 
-	// The car is a layer of its own, but its water is painted into the same picture. So it stands still, also when it honks, and only Play moves it.
-	FVector2f Move(0, 0); float Grow = 1, Turn = 0;
-	if (bGoing)
+	if (FTitleCar::bTryHonk) { FTitleCar::bTryHonk = false; Honk(); }
+	TitleCar.Step(Now, FGameSettings::Live.bCalm);
+	if (FTitleCar::Ready()) TitleCar.Paint(P, Pic, Z, bGoing ? FMath::Clamp(Go / .62f, 0.f, 1.f) : -1.f);
+	else
 	{
-		const float T = FMath::Clamp(Go / .62f, 0.f, 1.f);
-		if (T < .25f) { const float A = T / .25f; Move = FVector2f(30, 14) * A; Grow = 1.f - .04f * A; }
-		else { const float A = FMath::Pow((T - .25f) / .75f, 2.2f); Move = FMath::Lerp(FVector2f(30, 14), FVector2f(-620, 240), A); Grow = FMath::Lerp(.96f, 3.1f, A); Turn = -4.f * A; }
+		// The old picture. Its water is painted into the same picture as the car, so it stands still, also when it honks, and only Play moves it.
+		FVector2f Move(0, 0); float Grow = 1, Turn = 0;
+		if (bGoing)
+		{
+			const float T = FMath::Clamp(Go / .62f, 0.f, 1.f);
+			if (T < .25f) { const float A = T / .25f; Move = FVector2f(30, 14) * A; Grow = 1.f - .04f * A; }
+			else { const float A = FMath::Pow((T - .25f) / .75f, 2.2f); Move = FMath::Lerp(FVector2f(30, 14), FVector2f(-620, 240), A); Grow = FMath::Lerp(.96f, 3.1f, A); Turn = -4.f * A; }
+		}
+		const FVector2f CarSize(1130.25f, 511.5f);
+		const FPainter Car = P.Group(Pic + (FVector2f(789.75f, 568.5f) + Move) * Z, CarSize * Z, Grow, Turn, { .45f, .7f });
+		Car.Image(TEXT("title-car"), { 0, 0 }, CarSize * Z);
+		P.Layer = Car.Layer;
 	}
-	const FVector2f CarSize(1130.25f, 511.5f);
-	const FPainter Car = P.Group(Pic + (FVector2f(789.75f, 568.5f) + Move) * Z, CarSize * Z, Grow, Turn, { .45f, .7f });
-	Car.Image(TEXT("title-car"), { 0, 0 }, CarSize * Z);
-	P.Layer = Car.Layer;
 	if (const float T = Now - HonkAt; T < .8f)
 	{
 		static const TCHAR* Words[] = { TEXT("HONK!"), TEXT("QUACK!"), TEXT("HONK HONK!") };
