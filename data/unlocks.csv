@@ -32,6 +32,6 @@ TowerSpot_7,TowerSpot,7,Stars,10,Coast,A seventh kind of tower in every round
 TowerSpot_8,TowerSpot,8,Stars,14,Coast,An eighth kind of tower in every round
 Driver_ScaredyCrow,Driver,ScaredyCrow,RammedOnMap,200,Corn,Beat 200 surfers in Crop Circle County by ramming them
 Driver_BellaForte,Driver,BellaForte,DriftSecondsOnMap,120,Ship,Drift for 2 minutes in total on Unsinkable 7
-Driver_CaptainJetlag,Driver,CaptainJetlag,AirSecondsOnMap,60,Airport,60 seconds in the air in total at the airport. Tiny hops don't count
+Driver_CaptainJetlag,Driver,CaptainJetlag,AirSecondsOnMap,60,Airport,Fly for 60 seconds at the airport. Each jump counts after 0.3 seconds
 Driver_Brrnard,Driver,Brrnard,MetersOnMap,5000,Ski,Drive 5 km on the ground in Off-Piste
 Driver_AuntieGravity,Driver,AuntieGravity,JumpSecondsOnMap,4,Moon,Stay in the air for 4 seconds on Moon Beach and land it

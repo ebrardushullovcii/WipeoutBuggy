@@ -10,6 +10,7 @@
 #include "BuggyPawn.h"
 #include "BuildRules.h"
 #include "CarModels.h"
+#include "DamFinale.h"
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
 #include "Endless.h"
@@ -146,7 +147,9 @@ void FRoundSave::Write(bool bWaits, const UProfile* Me)
 	const TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
 	Root->SetNumberField(TEXT("version"), 1);
 	Root->SetNumberField(TEXT("rounds"), Rounds);
-	if (Held) Root->SetObjectField(TEXT("round"), Held);
+	// A retry of a failed clear may arrive while Continue is showing the profile's
+	// ending. That checkpoint belongs only to the profile, never to this file.
+	if (Held && (!Me || !IsFinish(*Me))) Root->SetObjectField(TEXT("round"), Held);
 	FString ForFile = FSafeFile::MakeText(Root);
 	TextMs = float((FPlatformTime::Seconds() - From) * 1000.0);
 	FSaveWriter::Get().Give(File, MoveTemp(ForFile));
@@ -176,7 +179,52 @@ void FRoundSave::Hear()
 	UE_LOG(LogTemp, Display, TEXT("Round %s: %.2f ms to look at it, %.2f ms for the text (%d characters), %.2f ms for the files%s"), bUnsaved ? TEXT("NOT saved") : TEXT("saved"), LookMs, TextMs, Done.Characters, FilesMs, FSaveWriter::bBeside ? TEXT(" beside the game") : TEXT(""));
 }
 
-bool FRoundSave::Has(const UProfile& Me) { Open(); return Held && Rounds == Me.Payouts(); }
+void FRoundSave::KeepFinish(const ARoundGame& R, UProfile& Me, int32 Paid)
+{
+	if (R.MapName() != "Dam" || R.IsEndless() || R.FromMoment() || !R.HasSetup() || R.GetPhase() != ERoundPhase::Won) return;
+	ADamFinale* End = ADamFinale::Get(R.GetWorld());
+	if (!End || !ADamFinale::Wish.bOn || !ADamFinale::Wish.bLongEnd || End->bOver) return;
+	// The controller may be shutting down before the next tick of the ending actor.
+	if (End->Act() != EFinaleAct::Win && (!End->bKingCame || End->GetRound() != &R || !End->IsLast(R.Wave()))) return;
+	End->PaidRound = Paid;
+	// The profile and the checkpoint must agree even if the process ends mid-write.
+	// The previous wave remains in Round.json until this entire profile reaches disk.
+	const auto O = Picture(R, Me);
+	O->SetNumberField(TEXT("finishPayout"), Me.Payouts());
+	O->SetNumberField(TEXT("finishPoints"), Paid);
+	O->SetNumberField(TEXT("givenAtWin"), Me.GivenNow);
+	O->SetBoolField(TEXT("seenBefore"), End->bWonBefore);
+	PutPlace(O, End->KingAt);
+	Put(O, TEXT("finishYaw"), End->KingYaw);
+	Me.Raw->SetObjectField(TEXT("pendingFinish"), O);
+}
+
+bool FRoundSave::IsFinish(const UProfile& Me) const
+{
+	return Held && Held == Part(Me.Raw, TEXT("pendingFinish"));
+}
+
+void FRoundSave::CompleteFinish(UProfile& Me, int32 Bonus)
+{
+	const auto Pending = Part(Me.Raw, TEXT("pendingFinish"));
+	if (!Pending || Whole(Pending, TEXT("finishPayout")) != Me.Payouts()) return;
+	if (Held == Pending) { Held.Reset(); Of.Reset(); Serial = -1; bLeft = bTravels = false; }
+	// Retire the checkpoint and credit the bonus in one transaction.
+	Me.Raw->RemoveField(TEXT("pendingFinish"));
+	Me.Bank += Bonus; Me.Earned += Bonus;
+	Me.Keep();
+}
+
+bool FRoundSave::Has(const UProfile& Me)
+{
+	Open();
+	if (Held && Rounds == Me.Payouts()) return true;
+	const auto Pending = Part(Me.Raw, TEXT("pendingFinish"));
+	if (bLoadsOther || !Pending || !Me.Payouts() || Whole(Pending, TEXT("finishPayout")) != Me.Payouts()
+		|| RoundFile::Word(Pending, TEXT("map")) != "Dam" || !Me.HasWon("Dam", RoundFile::Word(Pending, TEXT("difficulty")))) return false;
+	Held = Pending; Rounds = Me.Payouts(); bLeft = true; Of.Reset(); Serial = -1;
+	return true;
+}
 bool FRoundSave::IsOf(const ARoundGame& Round) const { return Held && !bLeft && Of.Get() == &Round && Serial == Round.Serial; }
 bool FRoundSave::CanKeep(const ARoundGame& Round) { return Round.HasSetup() && !Round.bQuiet && Round.GetPhase() == ERoundPhase::Ready && Round.Wave() > 0; }
 
@@ -239,7 +287,11 @@ TArray<FName> FRoundSave::Towers() const { return Names(Held, TEXT("picked")); }
 bool FRoundSave::IsEndless() const { return Yes(Held, TEXT("endless")); }
 int32 FRoundSave::Cleared() const { return IsEndless() ? Whole(Held, TEXT("extra"), MostExtra) : Whole(Held, TEXT("wave"), 100); }
 
-FString FRoundSave::Line() const { return (Yes(Held, TEXT("endless")) ? TEXT("extra wave ") : TEXT("wave ")) + FString::FromInt(Cleared() + 1); }
+FString FRoundSave::Line() const
+{
+	if (Held && Held->HasField(TEXT("finishPayout"))) return TEXT("after the win");
+	return (IsEndless() ? TEXT("extra wave ") : TEXT("wave ")) + FString::FromInt(Cleared() + 1);
+}
 
 namespace
 {
@@ -270,7 +322,7 @@ namespace
 
 int32 FRoundSave::Worth(const UProfile& Me) const
 {
-	if (!Held) return 0;
+	if (!Held || IsFinish(Me)) return 0;
 	const FName Map = Word(TEXT("map")), Diff = Word(TEXT("difficulty"));
 	const FGameData& D = FGameData::Get();
 	if (!D.Table("maps").Find(Map) || !D.Difficulties.Contains(Diff)) return 0;
@@ -283,6 +335,7 @@ void FRoundSave::CashIn(UProfile& Me)
 {
 	if (Has(Me))
 	{
+		if (IsFinish(Me)) { CompleteFinish(Me, 0); return; }
 		const FName Map = Word(TEXT("map")), Diff = Word(TEXT("difficulty"));
 		const FGameData& D = FGameData::Get();
 		if (D.Table("maps").Find(Map) && D.Difficulties.Contains(Diff))
@@ -522,7 +575,7 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 void FRoundSave::RestoreUnlockCount(UProfile& Me) const
 {
 	// Old checkpoints did not record this. Keep their previous behavior on a fresh launch.
-	if (Me.bGentle && IsEndless()) Me.GivenNow = Whole(Held, TEXT("givenAtWin"), 20);
+	if (Me.bGentle && (IsEndless() || IsFinish(Me))) Me.GivenNow = Whole(Held, TEXT("givenAtWin"), 20);
 }
 
 bool FRoundSave::Load(ARoundGame& R, UProfile& Me)
@@ -539,12 +592,15 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 	const TSharedPtr<FJsonObject> O = Held;
 	const FName Mode = Word(TEXT("mode"));
 	const bool bEndless = Yes(O, TEXT("endless"));
+	const bool bFinish = !bLoadsOther && IsFinish(Me);
+	ADamFinale* End = bFinish ? ADamFinale::Get(R.GetWorld()) : nullptr;
 	const int32 Wave = Whole(O, TEXT("wave"), 100000);
 	{
 		const FGameData& Now = FGameData::Get();
 		TGuardValue<FName> Then(ARoundGame::Mode, Mode); // a map can have a list of its own
 		const int32 Last = Now.Waves(ARoundGame::WaveList(R.MapName()), R.MapName()).Num();
-		if (Word(TEXT("map")) != R.MapName() || !Now.Difficulties.Contains(Word(TEXT("difficulty"))) || !Now.Table("cars").Find(Word(TEXT("car"))) || !Now.Table("drivers").Find(Word(TEXT("driver"))) || !Last || (!bEndless && (Wave < (bLoadsOther ? 0 : 1) || Wave >= Last))) return false;
+		if (bFinish && (bEndless || Wave != Last || !End || !End->FindAll() || !FFinalePlan::Get().IsReady())) return false;
+		if (Word(TEXT("map")) != R.MapName() || !Now.Difficulties.Contains(Word(TEXT("difficulty"))) || !Now.Table("cars").Find(Word(TEXT("car"))) || !Now.Table("drivers").Find(Word(TEXT("driver"))) || !Last || (!bEndless && !bFinish && (Wave < (bLoadsOther ? 0 : 1) || Wave >= Last))) return false;
 	}
 
 	// First a new round like any other, then everything that is different.
@@ -788,6 +844,19 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 	AWaterShow::Load(R, Part(O, TEXT("waterShow")));
 	AMapTricks::PickedUp(R, Part(O, TEXT("mapKeeps")));
 	Of = &R; Serial = R.Serial; bLeft = bTravels = false;
+	if (bFinish)
+	{
+		bLeft = true; // Watch must not discard the win while its ending is still in progress.
+		R.Phase = ERoundPhase::Won;
+		R.News.Ended = R.Crowd()->Clock();
+		R.FreeCar();
+		End->NewRound();
+		End->bWonBefore = Yes(O, TEXT("seenBefore"));
+		End->KingAt = Place(O);
+		End->KingYaw = float(Num(O, TEXT("finishYaw"), -360., 360.));
+		End->Begin(EFinaleAct::Win);
+		End->PaidRound = Whole(O, TEXT("finishPoints"));
+	}
 	return true;
 }
 

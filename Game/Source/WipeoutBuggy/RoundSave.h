@@ -45,6 +45,10 @@ public:
 	bool Load(ARoundGame& Round, UProfile& Me);
 	/** Gives up a waiting round: the waves it cleared are paid now. */
 	void CashIn(UProfile& Me);
+	/** Stored in the same write as the win. Returning here never replays the payout. */
+	static void KeepFinish(const ARoundGame& Round, UProfile& Me, int32 Paid);
+	bool IsFinish(const UProfile& Me) const;
+	void CompleteFinish(UProfile& Me, int32 Bonus);
 
 	// ---- for reports, pictures and tests, never for the player's own file. See Moments.h
 	/** The round as it is right now, also in the middle of a wave. The same as a saved round, and its part "moment" says where the car and every surfer are. */

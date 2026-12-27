@@ -48,6 +48,13 @@ void SMenuScreens::Continue()
 		AskToReplace(true);
 		return;
 	}
+	if (Saved.IsFinish(Me()))
+	{
+		bPaidOut = true;
+		OverAt = Now;
+		Last = UProfile::Read(*Round, Where);
+		Pay = NoPay();
+	}
 	// "Try again" at the end means the same map, car and towers.
 	Pick.Map = Where; Pick.Difficulty = Saved.Word(TEXT("difficulty")); Pick.Driver = Saved.Word(TEXT("driver")); Pick.Car = Saved.Word(TEXT("car"));
 	if (const TArray<FName> Towers4 = Saved.Towers(); Towers4.Num()) Pick.Towers = Towers4;
@@ -80,6 +87,7 @@ void SMenuScreens::AskToReplace(bool bIncompatible)
 	Q.Text = bIncompatible ? FString(TEXT("Keep the save for another version or give up the round?")) : MapTitle(Saved.Word(TEXT("map"))) + TEXT(", ") + Saved.Line() + TEXT(". There is room for one.");
 	Q.Lose = TEXT("That round: its towers, its weapons and its XP.");
 	Q.Keep = Worth ? Number(Worth) + TEXT(" garage points for its waves.") : FString(TEXT("Everything in your garage."));
+	if (Saved.IsFinish(Me())) { Q.Lose = TEXT("The rest of the ending."); Q.Keep = TEXT("Your win, stars and garage points."); }
 	if (Worth && !Saved.IsEndless()) ExplainForfeit(Q, Saved.Word(TEXT("mode")) == FFirstHour::Waves());
 	Q.Yes = bIncompatible ? TEXT("Give up round") : TEXT("Start a new one");
 	Q.No = bIncompatible ? TEXT("Keep save") : Page == EMenu::Title ? TEXT("Keep saved round") : TEXT("Go back");
@@ -203,7 +211,13 @@ namespace SavePage
 		});
 		P.Action(TEXT("Save and leave"), [Driving, Me] { if (Driving()) { SMenuScreens* M = Menu(Me->World()); if (M->CanWait()) M->SaveAndLeave(); else Me->Say(TEXT("Only after the first wave")); } });
 		P.Action(TEXT("Continue"), [G, Me] { SMenuScreens* M = Menu(Me->World()); const UProfile* F = G(); if (M && F && FRoundSave::Get().Has(*F)) M->Continue(); else Me->Say(TEXT("Nothing is waiting")); });
-		P.Action(TEXT("Throw the saved round away"), [Me] { FRoundSave::Get().Forget(); Me->Say(TEXT("Gone, without points")); });
+		P.Action(TEXT("Throw the saved round away"), [G, Me]
+		{
+			FRoundSave& Saved = FRoundSave::Get();
+			if (UProfile* F = G(); F && Saved.Has(*F) && Saved.IsFinish(*F)) Saved.CompleteFinish(*F, 0);
+			else Saved.Forget();
+			Me->Say(TEXT("Gone, without points"));
+		});
 	}, [](UWorld* W) { return Menu(W) != nullptr; });
 }
 

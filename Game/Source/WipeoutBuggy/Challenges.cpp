@@ -174,7 +174,13 @@ void FChallenges::Watch(ARoundGame& Round, UProfile& Me, float Dt)
 	Sum("CaptainJetlag", S.GroundedWheels == 0 && S.AirTime > .3f ? Dt : 0.f, 10.f, TEXT("seconds of flying time"), 1.f);
 	Sum("Brrnard", S.GroundedWheels ? FMath::Abs(S.ForwardSpeed) / 100.f * Dt : 0.f, 1000.f, TEXT("km through the snow"), 1000.f);
 	// One long jump, and it has to end on the wheels or at least on the car.
-	if (N.Landings != Landings && Here == MapFor("AuntieGravity") && N.LastAir > FMath::Max(Me.Challenge("AuntieGravity"), 1.5f)) Count(Me, "AuntieGravity", N.LastAir, FString::Printf(TEXT("%.1f of %d seconds without the ground"), N.LastAir, FMath::RoundToInt(Need("AuntieGravity"))));
+	if (N.Landings != Landings && Here == MapFor("AuntieGravity") && N.LastAir > Me.Challenge("AuntieGravity"))
+	{
+		// Keep short records without announcing every bump. A near miss must read
+		// the same here and in the garage, never as a full four seconds.
+		const float Shown = FMath::FloorToFloat(N.LastAir * 10.f) / 10.f;
+		Count(Me, "AuntieGravity", N.LastAir, N.LastAir > 1.5f ? FString::Printf(TEXT("%.1f of %d seconds without the ground"), Shown, FMath::RoundToInt(Need("AuntieGravity"))) : FString());
+	}
 
 	// The coconut: jump after jump, with little road in between.
 	SinceLanding += S.GroundedWheels ? Dt : 0.f;

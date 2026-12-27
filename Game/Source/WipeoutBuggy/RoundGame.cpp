@@ -679,6 +679,8 @@ void ARoundGame::CheckEnd()
 	{
 		Phase = ERoundPhase::Won;
 		News.Ended = Surfers->Clock();
+		// A player can leave on this very frame. Pay every earned hat now.
+		if (ASurprises* Odd = ASurprises::Of(this)) Odd->Hats.Advance(*this);
 		FreeCar();
 		Noise2D("Win");
 		if (WaterTank) Effects->Confetti(WaterTank->GetActorLocation() + FVector(0, 0, 3200.f), 140);
@@ -917,6 +919,7 @@ void ARoundGame::SurferHurt(FSurfer& S, float Real, const FDamageFrom& From)
 void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 {
 	Surfers->Special.Beaten(S, From);
+	if (S.Info->bBoss) if (ASurprises* Odd = ASurprises::Of(this)) Odd->BossBeaten(S.Info->Name);
 	// EndBossEndsRound in the maps table: the last wave is won when its final boss falls. The dam does that in its own ending.
 	if (bBossEndsRound && !bEndless && WaveNow >= Waves.Num() && S.Info->bBoss && !ADamFinale::Get(GetWorld()))
 		if (const FDataRow* Place = FGameData::Get().Table("maps").Find(MapName()); Place && Place->Flag("EndBossEndsRound") && S.Info->Name == Place->Name("EndBoss")) bCrowned = true;

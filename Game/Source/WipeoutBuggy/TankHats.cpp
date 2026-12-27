@@ -161,13 +161,12 @@ void FTankHats::Advance(ARoundGame& Game)
 	if (Box.bUnsaved && FApp::GetCurrentTime() - Box.Tried > 10.) Box.Save(); // the disk was full, or something else held the file
 	if (Game.bQuiet || (!Game.HasSetup() && !bAlways) || Game.FromMoment()) return;
 	bRescued |= FWhistler::Rescues != RescuesWas;
-	if (const FSurfer* B = Game.Crowd()->Boss()) Met.Add(B->Info->Name);
 	WatchPlughole(Game);
 	for (const FHatInfo& H : All())
 	{
 		if (!H.bReady || H.Map != Game.MapName()) continue;
 		if (H.Goal == "CleanTank" && Game.Wave() < H.Amount && Game.News.TankLost > 0.f) bEarlyHit = true;
-		if (!Owns(H.Name) && IsDone(Game, H)) { Win(Game, H); return; }
+		if (!Owns(H.Name) && IsDone(Game, H)) { Win(Game, H); if (Game.GetPhase() != ERoundPhase::Won) return; }
 	}
 }
 
@@ -190,10 +189,8 @@ bool FTankHats::IsDone(const ARoundGame& Game, const FHatInfo& H) const
 	if (!bWon || Game.WaveCount() < HatBox::RealRound) return false;
 	if (H.Goal == "CleanTank") return !bEarlyHit;
 	if (H.Goal == "CactusHug") return Count(Game, H) >= H.Amount;
-	// On the moon the king is a mid-round boss. His defeat has to survive a save before the last wave.
-	if (H.Name == "FishBowl") return Count(Game, H) > 0;
-	if (H.Goal == "Boss") return Met.Contains(H.Foe);
-	if (H.Goal == "BossInOneCar") return Met.Contains(H.Foe) && !bRescued;
+	if (H.Goal == "Boss") return Count(Game, H) > 0;
+	if (H.Goal == "BossInOneCar") return Count(Game, H) > 0 && !bRescued;
 	return false;
 }
 

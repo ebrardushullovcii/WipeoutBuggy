@@ -70,6 +70,16 @@ void ASurprises::NewRound()
 	Hats.Reset();
 }
 
+void ASurprises::BossBeaten(FName Enemy)
+{
+	if (Round->FromMoment() || Round->bQuiet || (!Round->HasSetup() && !FTankHats::bAlways)) return;
+	NewRound();
+	// A boss can fall between two pictures or while a different one has the health bar.
+	// The moon already counts its own mid-round defeat in MoonTrick.
+	for (const FHatInfo& H : FTankHats::All())
+		if (H.Map == Round->MapName() && H.Foe == Enemy && H.Name != "FishBowl") FTankHats::Best(H.Goal, 1);
+}
+
 void ASurprises::Advance(float Dt)
 {
 	NewRound();

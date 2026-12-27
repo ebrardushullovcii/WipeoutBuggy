@@ -78,7 +78,7 @@ void ADamFinale::Begin(EFinaleAct What)
 	Now = What;
 	EndT = RealT = 0.f; Clock = Was = -1.f;
 	CardAt = -1.f; SkipHeld = Slide = SlideSpeed = Flip = FlipSpeed = 0.f; Chosen = 0; PaidRound = -1;
-	bCleared = bPaid = bLoneCard = false; bCut = true;
+	bSkipReleased = bCleared = bPaid = bLoneCard = false; bCut = true;
 	FloodT = BurstT = WhirlT = -1.f;
 	HushNow = 0.f;
 	Picture = Soft = nullptr;
@@ -162,11 +162,13 @@ void ADamFinale::Keys(float Dt)
 	const bool bHeld = Down({ EKeys::Enter, EKeys::SpaceBar, EKeys::Escape, EKeys::Gamepad_FaceButton_Bottom, EKeys::Gamepad_FaceButton_Right });
 	const FFinalePlan& Plan = FFinalePlan::Get();
 
+	// Boost and the handbrake also skip. A press carried over from the fight must end first.
+	if (!bHeld) bSkipReleased = true;
 	if (CanSkip())
 	{
 		// The first time it takes a second, so nobody who still brakes from the fight misses it.
 		const bool bAtOnce = Now == EFinaleAct::Lose || bWonBefore;
-		SkipHeld = bHeld ? FMath::Min(SkipHeld + Dt / FMath::Max(Plan.Rule("SkipHold"), .05f), 1.f) : 0.f;
+		SkipHeld = bHeld && bSkipReleased ? FMath::Min(SkipHeld + Dt / FMath::Max(Plan.Rule("SkipHold"), .05f), 1.f) : 0.f;
 		if (bAtOnce ? bHit : SkipHeld >= 1.f)
 		{
 			SkipHeld = 0.f; bCut = true; Speed(1.f);
@@ -247,6 +249,21 @@ void ADamFinale::TakePhoto()
 	FScreenshotRequest::RequestScreenshot(FString(), false, false);
 }
 
+bool ADamFinale::CanWaitOnTitle() const
+{
+	if (Now != EFinaleAct::Win || bPaid || !Round || Round->FromMoment()) return false;
+	const UProfile* P = UProfile::Get(this);
+	auto& Saved = FRoundSave::Get();
+	return P && Saved.Has(*P) && Saved.IsFinish(*P);
+}
+
+void ADamFinale::WaitOnTitle()
+{
+	if (!CanWaitOnTitle() || !Menu()) return;
+	Finish(false);
+	Menu()->Open(EMenu::Title);
+}
+
 void ADamFinale::TryCard()
 {
 	if (!Round || Now != EFinaleAct::None) return;
@@ -317,7 +334,8 @@ void ADamFinale::Win(float Dt)
 	if (Passes(Plan.Rule("ResultsAt")))
 	{
 		Noise(TEXT("music_win"));
-		if (UProfile* Bank = UProfile::Get(this); Bank && !bPaid && PointsForRide() > 0) Bank->SetPoints(Bank->Points() + PointsForRide());
+		if (UProfile* Bank = UProfile::Get(this); Bank && !bPaid && !Round->FromMoment())
+			FRoundSave::Get().CompleteFinish(*Bank, PointsForRide());
 		bPaid = true;
 	}
 	HushNow = 0.f;

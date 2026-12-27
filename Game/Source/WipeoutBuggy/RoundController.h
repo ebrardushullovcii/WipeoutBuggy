@@ -25,6 +25,7 @@ public:
 
 	ARoundGame* GetRound() const { return Round; }
 	bool UsingGamepad() const { return bPadNow; }
+	bool WindowAway() const;
 	/** Screen pixels for one design pixel. The design is 1080 high. */
 	float ViewScale() const;
 	SRoundScreens* Screens() const { return Panel.Get(); }

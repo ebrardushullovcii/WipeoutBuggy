@@ -72,6 +72,11 @@ void ARoundController::BeginPlay()
 	Pads = IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().AddWeakLambda(this, [this](EInputDeviceConnectionState Now, FPlatformUserId, FInputDeviceId) { if (Now == EInputDeviceConnectionState::Disconnected && bPadNow && Menus) Menus->PauseGame(true); });
 }
 
+bool ARoundController::WindowAway() const
+{
+	return bWatchesWindow && FSlateApplication::IsInitialized() && !FSlateApplication::Get().IsActive();
+}
+
 void ARoundController::PauseForWindow(const TCHAR* Why)
 {
 	if (!Menus || Menus->IsOpen()) return;
@@ -220,7 +225,7 @@ void ARoundController::PlayerTick(float Dt)
 		Menus->Watch(Real);
 		// The window only tells when it goes away. Somebody who looked at something else while this level loaded was gone before anybody here could hear of it,
 		// and the waves come by themselves. So the round also waits when the window is away and nothing holds it yet.
-		if (bWatchesWindow && !Menus->IsOpen() && !Round->bSettling && FSlateApplication::IsInitialized() && !FSlateApplication::Get().IsActive()) PauseForWindow(TEXT("was away while loading"));
+		if (!Menus->IsOpen() && !Round->bSettling && WindowAway()) PauseForWindow(TEXT("was away while loading"));
 	}
 	const bool bMenu = Menus && Menus->IsOpen();
 	if (Menus)
