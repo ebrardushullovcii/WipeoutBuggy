@@ -55,11 +55,25 @@ namespace RoundPage
 			const ARoundController* C = W ? Cast<ARoundController>(W->GetFirstPlayerController()) : nullptr;
 			if (C && C->Screens() && C->GetRound()) C->Screens()->BuildSky(C->GetRound()->IsBuilding());
 		}).Starts(1);
+		P.Switch(TEXT("Clear the distance haze only while building"), "IslandClearHaze", [] { return SRoundScreens::bClearHaze; }, [Me = &Panel](bool b)
+		{
+			SRoundScreens::bClearHaze = b;
+			const UWorld* W = Me->World();
+			const ARoundController* C = W ? Cast<ARoundController>(W->GetFirstPlayerController()) : nullptr;
+			if (C && C->Screens() && C->GetRound()) C->Screens()->BuildSky(C->GetRound()->IsBuilding());
+		}).Starts(1);
 		P.Number(TEXT("Haze beyond the edge of the map"), TEXT("%"), "BuildMapEdge", 10, 0, 100, 0, [] { return SRoundScreens::EdgeStrength; }, [](double V) { SRoundScreens::EdgeStrength = V; }).Starts(100);
 		P.Number(TEXT("Camera speed with keys or stick"), TEXT("%"), "BuildPanSpeed", 5, 5, 100, 0, [] { return SRoundScreens::PanSpeed; }, [](double V) { SRoundScreens::PanSpeed = V; }).Starts(25);
 		P.Switch(TEXT("Small tower cards to leave more room for the map"), "BuildShortCards", [] { return SRoundScreens::bShortCards; }, [Refresh](bool b) { SRoundScreens::bShortCards = b; Refresh(); }).Starts(1);
 		P.Switch(TEXT("Purple flags on towers with a goal"), "BuildGoalFlags", [] { return SRoundScreens::bGoalFlags; }, [](bool b) { SRoundScreens::bGoalFlags = b; }).Starts(1);
-		P.Number(TEXT("Tower tag size"), TEXT("%"), "BuildTagSize", 5, 70, 140, 0, [] { return SRoundScreens::TagScale; }, [](double V) { SRoundScreens::TagScale = V; }).Starts(100);
+		P.Switch(TEXT("Show full tower figures on the map"), "IslandFigures", [] { return SRoundScreens::bFigures; }, [](bool b) { SRoundScreens::bFigures = b; }).Starts(1);
+		P.Number(TEXT("Height of tower figures on the map"), TEXT("px"), "IslandHeight", 4, 60, 140, 0, [] { return SRoundScreens::FigureHeight; }, [](double V) { SRoundScreens::FigureHeight = V; }).Starts(96);
+		P.Switch(TEXT("Road arrows pointing to the tank"), "IslandRoads", [] { return SRoundScreens::bDirections; }, [](bool b) { SRoundScreens::bDirections = b; }).Starts(1);
+		P.Switch(TEXT("Open the slim tower menu first"), "IslandQuick", [] { return SRoundScreens::bQuick; }, [](bool b) { SRoundScreens::bQuick = b; }).Starts(1);
+		P.Switch(TEXT("Give matching towers a goal together"), "IslandGroup", [] { return SRoundScreens::bGroupGoals; }, [](bool b) { SRoundScreens::bGroupGoals = b; }).Starts(1);
+		P.Switch(TEXT("Drag a tower card onto the map"), "IslandDrag", [] { return SRoundScreens::bDragCards; }, [](bool b) { SRoundScreens::bDragCards = b; }).Starts(1);
+		P.Switch(TEXT("Keep placing the same tower"), "IslandRepeat", [] { return SRoundScreens::bRepeat; }, [](bool b) { SRoundScreens::bRepeat = b; }).Starts(1);
+		P.Number(TEXT("Tower level badge size"), TEXT("%"), "BuildTagSize", 5, 70, 140, 0, [] { return SRoundScreens::TagScale; }, [](double V) { SRoundScreens::TagScale = V; }).Starts(100);
 		P.Number(TEXT("Your car marker (0 hides it)"), TEXT("%"), "BuildCarSize", 10, 0, 160, 0, [] { return SRoundScreens::CarScale; }, [](double V) { SRoundScreens::CarScale = V; }).Starts(100);
 		P.Switch(TEXT("Preview the extra range of an upgrade"), "BuildRangeGain", [] { return SRoundScreens::bGain; }, [](bool b) { SRoundScreens::bGain = b; }).Starts(1);
 		P.Number(TEXT("Time for the range ring to grow"), TEXT("s"), "BuildRangeTime", .05, 0, 2, 2, [] { return SRoundScreens::GrowSeconds; }, [](double V) { SRoundScreens::GrowSeconds = V; }).Starts(.55);

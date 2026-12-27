@@ -105,6 +105,13 @@ public:
 	/** Distance thresholds matching build_round.py's 25 m / 65 m per-part screen-size LODs, scaled by view FOV/aspect/CVar with hysteresis. */
 	static int32 PickLod(double InDistCm, int32 InCurrentLod, double InLodDistScale = 1.0);
 
+	/** Build camera only. Leave every instance and its driving visibility intact. */
+	template<class F> void VisitMeshes(const F& Visit) const
+	{
+		for (const FPool& P : Pools) if (auto* C = P.Comp.Get()) Visit(C);
+		Skin.VisitMeshes(Visit);
+	}
+
 private:
 	static constexpr double CellSizeCm = 10000.0;
 	static constexpr double CellHysteresisCm = 1000.0;

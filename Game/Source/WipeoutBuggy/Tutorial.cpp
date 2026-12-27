@@ -20,11 +20,11 @@ const TCHAR* FTutorial::Text(ETip Tip)
 	case ETip::Repair: return TEXT("Your car is hurt. Drive into the tank's garage to fix it.");
 	case ETip::Fight: return TEXT("Drive at the surfers. Your car shoots by itself."); // every starting weapon shoots by itself
 	case ETip::Chest: return TEXT("Drive over the chest and pick an upgrade.");     // where chests come from isn't said
-	case ETip::Build: return TEXT("Build a tower beside the road. The game waits.");
-	case ETip::Upgrade: return TEXT("Pick your tower and upgrade it.");                // how an upgrade is paid isn't said
+	case ETip::Build: return TEXT("Pick a tower card, then a spot beside the road.");
+	case ETip::Upgrade: return TEXT("Pick the tower itself. Buy the next step on either path.");                // how an upgrade is paid isn't said
 	case ETip::Boost: return TEXT("Boost! Drift or land a trick to earn more.");        // how the boost fills
 	case ETip::Flip: return TEXT("Jump and hold this in the air to flip.");
-	case ETip::Goal: return TEXT("Give a tower a goal and it upgrades by itself.");     // the panel says which button
+	case ETip::Goal: return TEXT("Set a tier goal. The tower buys it as you drive.");     // the panel says which button
 	case ETip::Last: return TEXT("Last wave! Keep them away from the tank.");
 	default: return TEXT("");
 	}
