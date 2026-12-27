@@ -141,9 +141,9 @@ float FNewerEnemies::Health(FName Enemy, float Given) const
 {
 	const FExtra* E = Extras.Find(Enemy);
 	if (!E || E->bGrows || !Round) return Given;
-	// Only the difficulty and endless mode make these tougher. You see who is tough by what they wear.
+	// Only the difficulty, the map and endless mode make these tougher. You see who is tough by what they wear.
 	const int32 Extra = Round->IsEndless() ? FMath::Max(Round->Wave() - Round->WaveCount(), 0) : 0;
-	return Round->DifficultyInfo().EnemyHealth * FMath::Pow(Round->Rule(EndlessHealthGrowthName), (float)Extra);
+	return Round->DifficultyInfo().EnemyHealth * Round->MapTougher() * FMath::Pow(Round->Rule(EndlessHealthGrowthName), (float)Extra);
 }
 
 int32 FNewerEnemies::Chests(FSurfer& S, float Roll, float Share) const

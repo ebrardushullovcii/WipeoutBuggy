@@ -64,11 +64,13 @@
 #include "WeaponMapShow.h"
 #include "WeaponMerge.h"
 #include "WhistlerAct.h"
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <functional>
+#include <map>
 #include <string>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -1562,13 +1564,16 @@ namespace
 				{
 					const float Scale = R->Waves[Wave - 1].HealthMultiplier * R->DifficultyInfo().EnemyHealth * R->TougherSurfers;
 					const auto Health = [&](FName Name) { return FGameData::Get().Enemy(Name).Health * R->Crowd()->Newer.Health(Name, Scale); };
-					for (const auto& Other : R->Queue) Expect(Health(G.Enemy) >= Health(Other.Enemy), "a tougher surfer was passed over");
+					const int32 Parts = ALootField::Prizes(Wave) - Loot.Plan.Num(), Is = int32(&G - R->Queue.GetData()), Part = ((Is + 1) * Parts - 1) / R->Queue.Num();
+					for (int32 i = R->Queue.Num() * Part / Parts; i < R->Queue.Num() * (Part + 1) / Parts; ++i) Expect(Health(G.Enemy) >= Health(R->Queue[i].Enemy), "a tougher surfer was passed over");
 				}
 			}
-			Expect(Marked == (Boss || Loot.Plan.IsEmpty() ? 1 : 0), "one mark on each hunt, including boss waves");
+			const int32 Want = Boss ? 1 : FMath::Max(ALootField::Prizes(Wave) - Loot.Plan.Num(), 0);
+			Expect(Marked == Want, "wave " + std::to_string(Wave) + " has " + std::to_string(Marked) + " marks instead of " + std::to_string(Want));
+			if (Wave >= 4 && Wave <= 18 && !Boss) Expect(Marked + Loot.Plan.Num() == 2, "two prizes in wave " + std::to_string(Wave));
 			Hunts += Marked;
 		}
-		Expect(Stops == 8 && Hunts >= 22 && Bosses == 2, "eight map chests, most waves marked, both bosses marked");
+		Expect(Stops == 8 && Hunts >= 34 && Bosses == 2, "eight map chests, a second hunt in the middle of the round, both bosses marked");
 
 		ALootField::bCarriers = false;
 		R->SkipTo(1);
@@ -1680,6 +1685,79 @@ namespace
 		Expect(Share(Grown, 19) > 1.2f && Share(Grown, 20) > Share(Grown, 19) + 0.2f && Share(Grown, 21) > Share(Grown, 20) + 0.2f && Share(Grown, 21) < 3.8f, "Harder end: waves 19 to 21 don't lead up to it: " + std::to_string(Share(Grown, 19)) + ", " + std::to_string(Share(Grown, 20)) + ", " + std::to_string(Share(Grown, 21)));
 		Expect(FMath::Abs(Share(Grown, 22) - 4.f) < 0.01f && FMath::Abs(Share(Grown, Plain.size()) - 4.f) < 0.01f, "Harder end: it isn't all there from wave 22 to the last one");
 		Expect(FMath::Abs(Share(AtOnce, 21) - 1.f) < 0.01f && FMath::Abs(Share(AtOnce, 22) - 4.f) < 0.01f, "Harder end: over one wave it doesn't come all at once");
+	}
+
+	// ================================================================ F1's crowd size changes how many plain surfers come, not how strong they are together (RoundGame.cpp)
+
+	static void TestCrowdSizeKeepsStrength()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 135, "crowd_size");
+		if (!Round || !Car) return;
+		const float Was = ARoundGame::CrowdSize;
+		struct FSum { int32 Crowd = 0, Others = 0; float Health = 0, Hits = 0, Xp = 0, OneOther = 0; };
+		const auto Wave = [&](float Size)
+		{
+			ARoundGame::CrowdSize = Size;
+			Round->Crowd()->Clear(); Round->SkipQueue();
+			Round->SkipTo(12); Round->StartWave();
+			FSum Out;
+			for (const auto& G : Round->Queue) (FGameData::Get().Enemy(G.Enemy).bCrowd ? Out.Crowd : Out.Others) += G.Count;
+			// The first of each kind that lands says what one of them is worth.
+			std::map<std::string, std::array<float, 3>> One;
+			for (int32 i = 0; i < 400 && One.size() < 2; ++i)
+			{
+				StepWorld(World, 0.1f);
+				for (const FSurfer& S : Round->Crowd()->Surfers) if (!S.bDead && S.Info)
+				{
+					if (S.Info->Name == "Surfer" || S.Info->Name == "SurferNoodles") One[TCHAR_TO_UTF8(*S.Info->Name.ToString())] = { S.MaxHealth, S.Hits, Round->XpShare(*S.Info) };
+					else if (!S.Info->bCrowd) Out.OneOther = S.MaxHealth;
+				}
+			}
+			Expect(One.size() == 2, "Crowd size: no plain surfers landed in wave 12, so this test checks nothing");
+			for (const auto& X : One) { Out.Health += X.second[0]; Out.Hits += X.second[1]; Out.Xp += X.second[2]; }
+			return Out;
+		};
+		const FSum Usual = Wave(1.f), Twice = Wave(2.f), Half = Wave(.5f);
+		ARoundGame::CrowdSize = Was;
+		Round->Crowd()->Clear(); Round->SkipQueue();
+		for (const auto& X : { std::pair<const FSum*, float>(&Twice, 2.f), { &Half, .5f } })
+		{
+			const FSum& S = *X.first;
+			const std::string At = "Crowd size " + std::to_string(X.second) + ": ";
+			Expect(Usual.Crowd > 100 && FMath::Abs(S.Crowd - Usual.Crowd * X.second) <= 4.f, At + std::to_string(S.Crowd) + " plain surfers instead of " + std::to_string(Usual.Crowd * X.second));
+			Expect(S.Others == Usual.Others, At + std::to_string(S.Others) + " special ones instead of " + std::to_string(Usual.Others));
+			for (const auto& Y : { std::pair<float, float>(S.Health, Usual.Health), { S.Hits, Usual.Hits }, { S.Xp, Usual.Xp } })
+				Expect(FMath::Abs(Y.first * X.second - Y.second) < 0.01f * Y.second, At + "one of them has " + std::to_string(Y.first) + " where the usual one has " + std::to_string(Y.second));
+		}
+	}
+
+	// ================================================================ A later map is tougher for everybody, once (RoundGame.cpp, NewerEnemies.cpp)
+
+	static void TestTougherMap()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 136, "tougher_map");
+		if (!Round || !Car) return;
+		Expect(Round->MapTougher() == 1.f, "Tougher map: the first map is the measure, so it has to be 1");
+		for (const FDataRow& R : FGameData::Get().Table("maps").Rows) Expect(R.Num("Tougher") >= 1.f && R.Num("Tougher") <= 3.f, "Tougher map: " + std::string(TCHAR_TO_UTF8(*R.Cells[0])) + " has no sensible number in maps.csv");
+		const auto Numbers = [&](float Try)
+		{
+			ARoundGame::MapTougherTry = Try;
+			Round->NumbersChanged();
+			const FWaveInfo& W = Round->AllWaves()[19];
+			const FNewerEnemies& Newer = Round->Crowd()->Newer;
+			return std::array<float, 4>{ W.HealthMultiplier, W.DamageMultiplier, Newer.Health("SurferKitchen", W.HealthMultiplier), Newer.Health("CrowdCarrier", W.HealthMultiplier) };
+		};
+		const auto Usual = Numbers(0.f), Twice = Numbers(2.f), Back = Numbers(0.f);
+		const float Want[] = { 2.f, FMath::Sqrt(2.f), 2.f, 2.f };
+		for (int32 i = 0; i < 4; ++i)
+		{
+			Expect(FMath::Abs(Twice[i] / Usual[i] - Want[i]) < 0.001f, "Tougher map: number " + std::to_string(i) + " is " + std::to_string(Twice[i] / Usual[i]) + " times as much instead of " + std::to_string(Want[i]));
+			Expect(Back[i] == Usual[i], "Tougher map: switched off again, number " + std::to_string(i) + " isn't what it was");
+		}
 	}
 
 	// ================================================================ The early rise grows in by equal steps, leaves the waves before it alone, and multiplies with the harder end (RoundGame.cpp)
@@ -3355,6 +3433,8 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "giant_kick_keeps_longer_stop", TestGiantKickKeepsLongerStop },
 		{ "freezers_take_turns", TestFreezersTakeTurns },
 		{ "early_rise_grows_in", TestEarlyRiseGrowsIn },
+		{ "crowd_size_keeps_strength", TestCrowdSizeKeepsStrength },
+		{ "tougher_map", TestTougherMap },
 		{ "second_start_is_told", TestSecondStartIsTold },
 		{ "any_button_after_the_gamepad_was_gone", TestAnyButtonAfterTheGamepadWasGone },
 		{ "gate_buttons", TestGateButtons },

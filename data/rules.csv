@@ -10,7 +10,10 @@ CarHitLimit,8,surfers,Most surfers that can hit the car at the same moment
 XpDropSeconds,25,seconds,How long XP lies on the ground
 RoundBoostGain,2,times,Boost from drifts and clean landings in defence only
 MapChestShare,0.333333,share,How many of the map spots planned by waves still get a chest
-LooseChestShare,0.2,share,Remaining chance of a bonus chest from an unmarked ordinary enemy
+LooseChestShare,0.12,share,Remaining chance of a bonus chest from an unmarked ordinary enemy
+PrizesPerWave,2,prizes,Chests a wave plans in the middle of the round: what is not on the map is on marked enemies. Every other wave plans one. A boss carries alone
+PrizesFromWave,4,wave,The first wave with that many
+PrizesToWave,18,wave,The last one
 CarrierSeconds,105,seconds,How long a chest from a marked enemy stays
 ChestSeconds,75,seconds,How long a chest on the map stays
 ChestFirstSecond,8,seconds,First map chest of a wave appears after this

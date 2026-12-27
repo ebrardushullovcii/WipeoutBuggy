@@ -6,9 +6,19 @@ What's decided about the game, and what's still open. Read this before you chang
 
 **When something new is decided,** add it here with its date, and replace the old line instead of keeping both. Keep the owner's decisions apart from the ones agents made.
 
-*Last updated: 27 December 2026, with the island build view, the tutorial, fixed prices and goals for towers. Before that: 26 December, 13:42 UTC, with what the five newer maps get, and about 04:30 UTC, with the two trucks and F1 in the friends' copy, 25 December, about 17:00 UTC, with what we're working toward, and 01:11 UTC, with five small rules from the bug hunt, and 24 December, 19:30, with more kinds of towers per map, and 03:55, after the owner played the version from 02:52. What he said about it comes first and beats everything older. Lines marked **new** are from 23 December.*
+*Last updated: 27 December 2026, with how hard the game is, the island build view, the tutorial, and fixed prices and goals for towers. Before that: 26 December, 13:42 UTC, with what the five newer maps get, and about 04:30 UTC, with the two trucks and F1 in the friends' copy, 25 December, about 17:00 UTC, with what we're working toward, and 01:11 UTC, with five small rules from the bug hunt, and 24 December, 19:30, with more kinds of towers per map, and 03:55, after the owner played the version from 02:52. What he said about it comes first and beats everything older. Lines marked **new** are from 23 December.*
 
 ## Decided by the owner
+
+### How hard the game is · 27 December 2026
+
+This replaces everything below about how hard Medium and Hard should be.
+
+- **Medium is winnable with an empty garage on the first map,** for somebody who drives decently and builds many towers. What Medium was until now is roughly what Hard should feel like, and on the first map Hard may be a bit harder than that.
+- **More surfers, 30 to 50 % more, and more towers.** It should be a flood.
+- **Each map is a bit harder than the one before,** because players own more by then: garage levels, cars, towers.
+- **About ten more chests in a round,** so that a merged weapon and a last level work out within it.
+- **The numbers are the agents' choice,** counted with simulated players, and he hasn't played them yet. What changed, what players are assumed to own on each map, and how it was counted: [numbers-13.md](numbers-13.md).
 
 ### Building · 27 December 2026
 
@@ -45,6 +55,8 @@ The owner answered both on the lead agent's cards on the PC.
 - **F1 and F2 stay off in the friends' copy.** The start option `-F1` brings both back, F3 always works, and the owner's own version keeps all three. See [for-friends.md](for-friends.md#f1-and-f2-are-off).
 
 ### Medium · 25 December 2026, 20:10 UTC
+
+**How hard Medium and Hard are was decided again on 27 December, see the top. The numbers for them here are history.**
 
 - **For average players: clearer upgrade paths and a better Searchlight,** and no difficulty between Easy and Medium. Every path says in one true line what it's for before you buy it. The Lighthouse's Searchlight path does about three times its own damage, so the Lighthouse can fight by itself. With a new car that lifts an average player on Medium from 10 to about 14 of 100 wins, and up to 20 if they take Lookout. A good setup never takes Searchlight, so its wins don't move. The numbers are agents' choices, in `data/tower_stats.csv`.
 - **For good players: Medium gets harder.** With an upgraded car a good setup wins 7 to 8 of 10 rounds on Medium, and the goal stays about half, rather a bit less. How much harder is still being counted, and nothing changes before the owner has seen those numbers.
@@ -278,7 +290,7 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 
 ### Other changes on 27 December 2026
 
-- **Chest hunts and boost** (27 December). One third of the map chests stay. On the other waves the surfer with the most starting health carries the prize. Bosses always get the mark and keep their usual payout. Marked drops wait 105 seconds for the car. Leaders keep their own chest and other unmarked surfers have a fifth of their former chance of a bonus one. A full boost lasts about 40% longer at each garage level. Drifts and clean landings fill twice as much of the bar in defense. In races only the tank grows. The shopping cart inherits the buggy's squirt gun.
+- **Chest hunts and boost** (27 December). One third of the map chests stay. On the other waves the surfer with the most starting health carries the prize. In waves 4 to 18 every wave has two prizes, on the map or on marked surfers from different parts of the wave (`PrizesPerWave`, `PrizesFromWave` and `PrizesToWave` in `rules.csv`). Bosses always get the mark and keep their usual payout. Marked drops wait 105 seconds for the car. Leaders keep their own chest and other unmarked surfers have about an eighth of their former chance of a bonus one. A full boost lasts about 40% longer at each garage level. Drifts and clean landings fill twice as much of the bar in defense. In races only the tank grows. The shopping cart inherits the buggy's squirt gun.
 
 **How agents read some of the new answers.** These aren't the owner's own words, so they may still change.
 

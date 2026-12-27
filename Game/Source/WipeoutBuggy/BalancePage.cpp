@@ -57,6 +57,7 @@ namespace BalancePage
 			if (ARoundGame* R = Round(Me->World())) R->NumbersChanged();
 		}).Starts(0);
 		Share(P, TEXT("How many surfers come, from the next wave on"), "MoreSurfers", ARoundGame::MoreSurfers);
+		P.Number(TEXT("Crowd size, as hard as before: more surfers who are weaker and worth less each, or fewer and stronger ones, from the next wave on"), TEXT("%"), "CrowdSize", 10, 25, 300, 0, [] { return ARoundGame::CrowdSize * 100.0; }, [](double V) { ARoundGame::CrowdSize = float(V / 100.0); }).Starts(100);
 		Share(P, TEXT("Health of everyone who lands from now on"), "TougherSurfers", ARoundGame::TougherSurfers);
 		Share(P, TEXT("Health of the next boss"), "TougherBosses", ARoundGame::TougherBosses);
 		P.Number(TEXT("A harder end: everyone's health times this from the wave below on, bosses too (0: the difficulty's own number)"), TEXT("x"), "LateHealthTry", 0.25, 0, 10, 2, [] { return double(ARoundGame::LateHealthTry); }, [Me](double V) { ARoundGame::LateHealthTry = float(V); if (ARoundGame* R = Round(Me->World())) R->NumbersChanged(); }).Starts(0);
@@ -71,6 +72,7 @@ namespace BalancePage
 		Early(TEXT("An early rise: what a surfer costs the tank and the car times this once it's all there (0: the difficulty's own number)"), TEXT("x"), "GrowDamageTry", 0.05, 5, 2, [] { return double(ARoundGame::GrowDamageTry); }, [](double V) { ARoundGame::GrowDamageTry = float(V); });
 		Early(TEXT("An early rise: the first wave that has some of it (0: the difficulty's own number)"), TEXT(""), "GrowFromTry", 1, 60, 0, [] { return double(ARoundGame::GrowFromTry); }, [](double V) { ARoundGame::GrowFromTry = FMath::RoundToInt(V); });
 		Early(TEXT("An early rise: all of it from this wave on (0: the difficulty's own number)"), TEXT(""), "GrowFullTry", 1, 60, 0, [] { return double(ARoundGame::GrowFullTry); }, [](double V) { ARoundGame::GrowFullTry = FMath::RoundToInt(V); });
+		P.Number(TEXT("How tough everybody is on this map, next to the first map: health times this, hits times its square root (0: the map's own number)"), TEXT("x"), "MapTougherTry", 0.05, 0, 5, 2, [] { return double(ARoundGame::MapTougherTry); }, [Me](double V) { ARoundGame::MapTougherTry = float(V); if (ARoundGame* R = Round(Me->World())) R->NumbersChanged(); }).Starts(0);
 		Share(P, TEXT("How hard towers hit"), "TowerPower", ARoundGame::TowerPower);
 		P.Number(TEXT("A full tank lasts at least this long, however many surfers are at it (0: no limit, bosses never wait)"), TEXT("s"), "TankLasts", 5, 0, 300, 0, [] { return double(ARoundGame::TankLasts()); }, [](double V) { ARoundGame::TankLastsFor = float(V); }).Starts(FGameData::Get().Rule("TankLastsAtLeast"));
 		P.Action(TEXT("Try the end of a map: 30 towers, 4 finished weapons and the last wave"), [Me] { EndOfMap(Round(Me->World())); }, [Me] { const ARoundGame* R = Round(Me->World()); return FString::Printf(TEXT("%d towers"), R ? R->AllTowers().Num() : 0); });

@@ -1456,7 +1456,7 @@ void SRoundScreens::Banner(const FPainter& P) const
 	TArray<TPair<FName, int32>> Coming;
 	for (const FWaveGroup& G : Planned)
 	{
-		const int32 N = FGameData::Get().Enemy(G.Enemy).bBoss ? 0 : FMath::RoundToInt(G.Count * Round->DifficultyInfo().EnemyCount);
+		const int32 N = FGameData::Get().Enemy(G.Enemy).bBoss ? 0 : Round->HowMany(G);
 		if (TPair<FName, int32>* Had = Coming.FindByPredicate([&](const TPair<FName, int32>& C) { return C.Key == G.Enemy; })) Had->Value += N; else Coming.Add({ G.Enemy, N });
 	}
 	// Three pictures are enough: bosses first, then whoever wasn't here before, then whoever is special, then the big crowd.
@@ -1584,7 +1584,7 @@ void SRoundScreens::Banner(const FPainter& P) const
 	if (Extra > 0.f) B.Text(Info->Theme, { 490, 220 }, EFont::Sign, FMath::Min(38.f, 38.f * 890.f / FMath::Max(Measure(Info->Theme, Font(EFont::Sign, 38)).X, 1.f)), Mustard, EAlign::Center);
 	B.Text(bRush ? TEXT("LAST RUSH!") : FString::Printf(TEXT("WAVE %d"), Info->Number), { 490, 40 }, EFont::Sign, 112, Mustard, EAlign::Center);
 	if (bRush) B.Text(TEXT("More ships, all for the tank"), { 490, 168 }, EFont::Sign, 44, Cream, EAlign::Center); else RoadLine(B, { 490, 168 }, 44, 50, 890);
-	if (bRush) { const FString Rest = FString::Printf(TEXT("×%d"), FMath::RoundToInt(Rush->Count * Round->DifficultyInfo().EnemyCount)); B.Image(EnemyIcon(Rush->Enemy), { 400, 214 }, { 70, 70 }); B.Text(Rest, { 480, 226 }, EFont::Black, 44); }
+	if (bRush) { const FString Rest = FString::Printf(TEXT("×%d"), Round->HowMany(*Rush)); B.Image(EnemyIcon(Rush->Enemy), { 400, 214 }, { 70, 70 }); B.Text(Rest, { 480, 226 }, EFont::Black, 44); }
 	else Chips(B, { 490, 221 + Extra }, 60, 42, 34, true); // clear of the words above
 	P.Layer = B.Layer;
 }

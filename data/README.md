@@ -17,7 +17,7 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | File | One row is |
 |---|---|
 | `rules` | A single number, like tank health or how long XP lies on the ground |
-| `difficulties` | Easy, Medium or Hard. Multiplies enemy health, damage and count. `LateHealth` from wave `LateFromWave` on is the harder end. `GrowHealth` and `GrowDamage` are an early rise that grows in from wave `GrowFromWave` and is all there from wave `GrowFullWave`: 1, 1, 0, 0 is off |
+| `difficulties` | Easy, Medium or Hard. Multiplies enemy health, damage and count. The menu shows Easy and Hard next to Medium, so Medium can have any numbers. `LateHealth` from wave `LateFromWave` on is the harder end. `GrowHealth` and `GrowDamage` are an early rise that grows in from wave `GrowFromWave` and is all there from wave `GrowFullWave`: 1, 1, 0, 0 is off |
 | `balance_before` | One number that the balancing changed: what it was, what it is and why. F1 switches back to the old ones. `node sim/balance-before.mjs` writes it, so run that after changing a number |
 | `waves` | One type of enemy in one wave |
 | `endless_waves` | One step of endless mode, and which wave it copies |
@@ -86,15 +86,19 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 
 **The whale has two circles.** Whoever is within `WhaleBelly` of her `Radius` lies under her and takes all the `Damage`. Around it, out to `Radius`, the splash throws people and does `WhaleEdgeDamage` of it. Only the first whale of a shot is big. Every other one, from level 5 or More at once, is a calf with `WhaleCalfSize` and `WhaleCalfDamage`. Whoever still stands within one and a half times her `Radius` gets pushed up to `WhalePushMetres`. These five are in `rules.csv`. Why: [weapon-strength.md](../docs/weapon-strength.md)
 
-**Tougher surfers you can recognize.** Enemies with `HealthGrows` `False` ignore the wave's `HealthMultiplier`. Only the difficulty and endless mode make them tougher. That's how basic surfers come in three steps, and a wave gets harder by mixing in more of the tough ones:
+**Tougher surfers you can recognize.** Enemies with `HealthGrows` `False` ignore the wave's `HealthMultiplier`. Only the difficulty, the map (`Tougher`) and endless mode make them tougher. That's how basic surfers come in three steps, and a wave gets harder by mixing in more of the tough ones:
 
 | | Health | What you see |
 |---|---:|---|
-| `Surfer` | 9 | Nothing special. Falls in one hit, also in the last wave |
+| `Surfer` | 6 | Nothing special. Falls in one hit, also in the last wave |
 | `SurferNoodles` | 80 | Water wings and pool noodles |
-| `SurferKitchen` | 900 | A cooking pot on the head and a barbecue grate in front |
+| `SurferKitchen` | 1,620 | A cooking pot on the head and a barbecue grate in front |
 
 **Rubber surfers.** Each hit from a tower loses `ShrugsOff` × the surfer's full health, but at least `LeastDamage` of it always gets through. Damage per second counts as many small hits. Burning and everything from the car ignore this. They wear all their swim rings at once and simply float, so water cannons and whirlpools only do `WaterTaken` of their damage, before the rule above. Lightning, fire, strong hits and the car are the answer. A Spin cycle at tier 5 washes the rubber off, and then none of this counts.
+
+**Tougher maps.** `Tougher` in `maps` multiplies everybody's health on that map, bosses too, on every difficulty and in endless mode. What they do to the tank, the car and towers is multiplied by its square root. The first map is 1. It isn't a list of how hard the maps are: some maps are easier to defend, so they need more of it for the same round. See [numbers-13.md](../docs/numbers-13.md).
+
+**Prizes.** `PrizesPerWave` in `rules` is how many chests each wave from `PrizesFromWave` to `PrizesToWave` plans. Those that aren't on the map are on marked enemies, one in each part of the wave. All other waves plan one, and a boss carries his alone.
 
 **Surfer leaders** always drop a chest (`ChestChance` 1), where they fall. If one gets through to the tank, the chest is lost. `MapChests` is lower in waves with leaders, so the total stays about the same.
 

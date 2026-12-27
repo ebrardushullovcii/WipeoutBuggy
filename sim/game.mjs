@@ -140,14 +140,18 @@ export class Round {
     if (this.o.chests === false) return;
     const previous = this.scaling.slice(0, n - 1).reduce((sum, wave) => sum + wave.MapChests, 0) + Math.max(0, n - last - 1)*sc.chests;
     const stops = Math.round((previous + sc.chests)*this.R.MapChestShare) - Math.round(previous*this.R.MapChestShare);
-    let carrier, strongest = -1;
-    for (const group of this.queue) {
-      const enemy = this.d.enemy[group.type];
-      if (enemy.Kind === 'Boss') { carrier = group; break; }
-      const hp = enemy.Health * (enemy.HealthGrows === false ? sc.grow : sc.hp);
-      if (!stops && hp > strongest) { carrier = group; strongest = hp; }
+    const boss = this.queue.find(group => this.d.enemy[group.type].Kind === 'Boss');
+    if (boss) boss.carrier = true;
+    // In the middle of the round a wave has more than one prize. Each part of the wave has its own carrier.
+    const prizes = n >= this.R.PrizesFromWave && n <= this.R.PrizesToWave ? this.R.PrizesPerWave : 1, hunts = boss ? 0 : Math.max(0, Math.min(prizes - stops, this.queue.length));
+    for (let h = 0; h < hunts; h++) {
+      let carrier, strongest = -1;
+      for (const group of this.queue.slice(Math.floor(this.queue.length*h/hunts), Math.floor(this.queue.length*(h + 1)/hunts))) {
+        const enemy = this.d.enemy[group.type], hp = enemy.Health * (enemy.HealthGrows === false ? sc.grow : sc.hp);
+        if (hp > strongest) { carrier = group; strongest = hp; }
+      }
+      if (carrier) carrier.carrier = true;
     }
-    if (carrier) carrier.carrier = true;
     for (let i = 0; i < stops; i++) this.chestPlan.push({t: this.t + this.R.ChestFirstSecond + i*this.R.ChestEverySeconds, spot: spots.splice(Math.floor(this.rand()*spots.length), 1)[0]});
   }
   hit(e, dmg, src, isCar, burning) {

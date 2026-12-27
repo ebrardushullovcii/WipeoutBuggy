@@ -52,7 +52,7 @@ namespace
 	/** A map by the name on its card. */
 	FString TitleOf(FName Map) { for (const FMapCard& M : Maps) if (M.Name == Map) return M.Title; return FGameData::Get().Table("maps").Get(Map).Text("DisplayName"); }
 	const FName Difficulties[] = { "Easy", "Medium", "Hard" };
-	const TCHAR* HowHardText[] = { TEXT("Fewer surfers. Good for a first try."), TEXT("Best with an upgraded car."), TEXT("More surfers who hit harder.") };
+	const TCHAR* HowHardText[] = { TEXT("Fewer surfers. Good for a first try."), TEXT("A flood of surfers. Any car will do."), TEXT("Best with an upgraded car.") };
 
 	struct FFace { FName Name; const TCHAR* Icon; const TCHAR* Who; };
 	const FFace Drivers[] = {
@@ -485,6 +485,9 @@ void SMenuScreens::HowHard(FPainter& P)
 	P.Text(TEXT("How hard?"), { W * .5f, 116 }, EFont::Sign, 62, Mustard, EAlign::Center, 6, 5);
 	const FVector2f Size(540, 690);
 	const auto Compared = [](float V) { const int32 By = FMath::RoundToInt((V - 1.f) * 100.f); return By ? FString::Printf(TEXT("%s%d%%"), By > 0 ? TEXT("+") : TEXT("-"), FMath::Abs(By)) : FString(TEXT("Normal")); };
+	// Medium is what the other two are compared with, so the numbers in its row can be anything.
+	const FDifficultyInfo* Middle = FGameData::Get().Difficulties.Find("Medium");
+	const FDifficultyInfo Usual = Middle ? *Middle : FDifficultyInfo();
 	for (int32 i = 0; i < 3; ++i)
 	{
 		const FDifficultyInfo* Info = FGameData::Get().Difficulties.Find(Difficulties[i]);
@@ -505,9 +508,9 @@ void SMenuScreens::HowHard(FPainter& P)
 		Q.Text(Info->DisplayName, { Size.X * .5f, 130 }, EFont::Sign, 66, Mustard, EAlign::Center);
 		Q.Wrapped(HowHardText[i], { 40, 218 }, Size.X - 80, EFont::Bold, 30, Cream, 1.2f, EAlign::Center);
 		FVector2f L(40, 278);
-		L.Y += Dotted(Q, L, Size.X - 80, TEXT("Surfers"), Compared(Info->EnemyCount));
-		L.Y += Dotted(Q, L, Size.X - 80, TEXT("Their health at first"), Compared(Info->EnemyHealth));
-		L.Y += Dotted(Q, L, Size.X - 80, TEXT("Their damage at first"), Compared(Info->EnemyDamage));
+		L.Y += Dotted(Q, L, Size.X - 80, TEXT("Surfers"), Compared(Info->EnemyCount / Usual.EnemyCount));
+		L.Y += Dotted(Q, L, Size.X - 80, TEXT("Their health at first"), Compared(Info->EnemyHealth / Usual.EnemyHealth));
+		L.Y += Dotted(Q, L, Size.X - 80, TEXT("Their damage at first"), Compared(Info->EnemyDamage / Usual.EnemyDamage));
 		L.Y += Dotted(Q, L, Size.X - 80, TEXT("Garage points"), FString::Printf(TEXT("\u00D7%s"), *FString::SanitizeFloat(Info->GaragePoints, 0)));
 		// What you did there so far
 		const bool bWon = Me().StarsOn(M->Name) >> i & 1;

@@ -43,6 +43,13 @@ public:
 	/** Count across waves. Most waves only budget one, so rounding each wave would give none. */
 	int32 MapCount(int32 Previous, int32 Count) const;
 	static inline bool bCarriers = true, bShowCarriers = true;
+	/** Prizes a wave plans, on the map and on marked enemies together. One, and more in the middle of the round, where the car is built. F1 changes how many that is, below 0 is rules.csv. */
+	static inline float ManyPrizes = -1.f;
+	static int32 Prizes(int32 Wave)
+	{
+		const FGameData& D = FGameData::Get();
+		return Wave >= D.Rule("PrizesFromWave") && Wave <= D.Rule("PrizesToWave") ? FMath::Max(FMath::RoundToInt(ManyPrizes >= 0.f ? ManyPrizes : D.Rule("PrizesPerWave")), 1) : 1;
+	}
 	static inline float MapShare = -1.f, LooseShare = -1.f, CarrierStay = -1.f;
 	static float MapFraction() { return MapShare >= 0.f ? MapShare : FGameData::Get().Rule("MapChestShare"); }
 	static float LooseFraction() { return LooseShare >= 0.f ? LooseShare : FGameData::Get().Rule("LooseChestShare"); }
