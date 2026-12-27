@@ -91,6 +91,7 @@ What other games, players and tests show, with sources. **Nothing in here is dec
 | [balance.md](balance.md) | Why the numbers are what they are, and how to run the simulation in `sim` |
 | [balance-proposal.md](balance-proposal.md) | The balancing of 23 December: half a page in plain words, how it plays now, what changed and why, and what's still open |
 | [tower-goals.md](tower-goals.md) | What tower upgrades cost, how towers save, the goals they work towards by themselves, and rounds counted before and after. 27 December |
+| [numbers-13.md](numbers-13.md) | How hard version 13 is: more and weaker surfers, waves without steps, what players own on each map, chests, and every count before and after. 27 December |
 | [balance-goals.md](balance-goals.md) | Who should win how often and how a round should feel, as numbers the simulation checks. Suggested by agents, 23 December |
 | [harness.md](harness.md) | Playing hundreds of whole rounds of the real game's code without Unreal, from small scenario files. Built by agents on 23 December |
 | [real-game-scenes.md](real-game-scenes.md) | Scenes the real game and the harness play the same way, with the harness's numbers: ten weapons, all towers, a boss wave and a wave of special enemies. For the PC to play and compare |
