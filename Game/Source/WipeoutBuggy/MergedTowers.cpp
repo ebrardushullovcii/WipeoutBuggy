@@ -148,14 +148,40 @@ namespace MergedTowers
 		return Luck.FRand() * 100.f < Of100;
 	}
 
+	static bool AllowedThisRound(const ARoundGame& Round)
+	{
+		return !Round.IsOver() && (Round.IsEndless() || FMerged::bAnyRound ||
+			(IsLucky(Round) && !Round.AllTowers().ContainsByPredicate([](const ATowerActor* T) { return T && IsMerged(*T); })));
+	}
+
+	FString Hint(const ARoundGame& Round, const ATowerActor& Tower)
+	{
+		if (!Tower.Site || Whole(Round, Tower)) return {};
+		// Prefer the very pair that Buy would make, even with several matching neighbours.
+		FMergeInfo M;
+		const ATowerActor* Mate = Partner(Round, Tower, &M);
+		if (!Mate) for (const ATowerActor* Other : Round.AllTowers())
+		{
+			if (!Other || Other == &Tower || !Other->Site || !Linked(*Tower.Site, *Other->Site) || IsMerged(*Other) || Whole(Round, *Other)) continue;
+			const TOptional<FMergeInfo> Pair = Of(Tower.Info->Name, Other->Info->Name);
+			if (!Pair || (!Pair->bReady && !FMerged::bAnyRound) || !HasRoom(Tower, *Other, Pair->Name)) continue;
+			Mate = Other; M = *Pair;
+			break;
+		}
+		if (!Mate || (!M.bReady && !FMerged::bAnyRound)) return {};
+		const FString Who = FString::Printf(TEXT("Merge with %s into %s. "), *Mate->Info->DisplayName, *M.DisplayName);
+		if (!AllowedThisRound(Round)) return Who + TEXT("No merge available this round.");
+		if (Tower.bTowed || Mate->bTowed) return Who + TEXT("Set the tower down first.");
+		if (Tower.IsKnockedOut() || Mate->IsKnockedOut()) return Who + TEXT("Repair the knocked-out tower first.");
+		const int32 A = FMath::Max(Tower.Tier[0], Tower.Tier[1]), B = FMath::Max(Mate->Tier[0], Mate->Tier[1]);
+		if (A < 6 || B < 6) return Who + FString::Printf(TEXT("One path each to tier 6 (%d/6 and %d/6). %d XP."), A, B, Price(Round));
+		const int32 Short = Price(Round) - FClam::Purse(Round);
+		return Who + (Short > 0 ? FString::Printf(TEXT("%d more XP needed."), Short) : FString(TEXT("Choose a finished tier to merge.")));
+	}
+
 	bool Offered(const ARoundGame& Round, const ATowerActor& Tower, ATowerActor*& Other, FMergeInfo& Becomes)
 	{
-		if (Round.IsOver()) return false;
-		if (!Round.IsEndless() && !FMerged::bAnyRound)
-		{
-			// Something special: not in every round, and only one pair.
-			if (!IsLucky(Round) || Round.AllTowers().ContainsByPredicate([](const ATowerActor* T) { return T && IsMerged(*T); })) return false;
-		}
+		if (!AllowedThisRound(Round)) return false;
 		Other = Partner(Round, Tower, &Becomes);
 		return Other && (Becomes.bReady || FMerged::bAnyRound);
 	}

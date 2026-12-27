@@ -1296,6 +1296,114 @@ void AMenuTest::Fill()
 				[this, Car] { UE_LOG(LogTemp, Display, TEXT("MENU: %s: %s, the save %s it"), *Car.ToString(), Me().CanUse("Car", Car) ? TEXT("can be driven") : TEXT("can't be driven yet"), Me().Owns("Car", Car) ? TEXT("owns") : TEXT("doesn't own")); return Menu->Current() == EMenu::Garage; } });
 		return;
 	}
+	if (Name == TEXT("buildview"))
+	{
+		// Start on any round map. The first pair on the coast can become a Slushie Machine.
+		const auto Click = [this](FName Id)
+		{
+			SRoundScreens* UI = Player->Screens();
+			UI->MouseMoved(UI->TestSpot(Id) * Player->ViewScale());
+			UI->Click();
+		};
+		const auto Fits = [this] { return Player->Screens()->TestFraming(); };
+		Stops = {
+			{ TEXT("start"), 2.f, [this]
+			{
+				Me().UnlockEverything();
+				Menu->Pick.Map = Round->MapName();
+				Menu->Pick.Towers = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
+				Menu->StartRound();
+			}, [this] { return !Menu->IsOpen(); }, false },
+			{ TEXT("overview"), 20.f, [this]
+			{
+				SRoundScreens::bStartWide = SRoundScreens::bGain = true;
+				FMerged::bAnyRound = true;
+				Round->Xp = 100000;
+				const FName Kinds[] = { "WaterCannon", "Freezer", "GiantFan", "LightningTower", "MaxVolume", "Lighthouse", "Whirlpool" };
+				for (int32 I = 0; I < Round->Map().OwnSites && Round->AllTowers().Num() < 25; ++I)
+					if (ATowerActor* T = Round->Build(I, Kinds[I % 7]))
+					{
+						for (int32 N = 0; N < I % 6; ++N) Round->PayUpgrade(*T, 0);
+						T->Bar = T->BarSize() * (I % 5) * .19f;
+						if (I > 1 && I % 4 == 0) Round->ToggleGoal(*T, 0, 6);
+					}
+				Round->SetBuilding(true);
+				// Put the carrier directly under the first tower's usual tag.
+				if (ATowerActor* T = Round->TowerAt(0))
+				{
+					FSurfer& Carrier = Round->Crowd()->Spawn("SurferKitchen", 0, 20.f, 0.f, 1.f, 0.f);
+					Carrier.bChestCarrier = true;
+					Carrier.Pos = T->GetActorLocation();
+				}
+			}, [this, Fits] { return Round->AllTowers().Num() == 25 && Fits(); }, true, true },
+			{ TEXT("hover"), .6f, [this] { Player->Screens()->MouseMoved(Player->Screens()->TestSpot("Tower0") * Player->ViewScale()); }, Fits },
+			{ TEXT("gain"), 1.5f, [this, Click] { Click("Tower0"); Then([this] { Player->Screens()->TestFocus("Tier11"); }); },
+				[this, Fits] { return Player->Screens()->IsBoardOpen() && Fits(); } },
+			{ TEXT("bought"), .9f, [Click] { Click("Tier11"); }, [this, Fits] { return Round->TowerAt(0) && Round->TowerAt(0)->Tier[1] == 1 && Fits(); } },
+			{ TEXT("goal"), 1.5f, [this]
+			{
+				if (ATowerActor* T = Round->TowerAt(0)) T->Bar = 17.f;
+				SRoundScreens* UI = Player->Screens();
+				UI->MouseMoved(UI->TestSpot("Tier15") * Player->ViewScale());
+				// Before the next paint. The tile under the mouse wins over the previously highlighted one.
+				UI->Press(EKeys::RightMouseButton);
+			}, [this]
+			{
+				const ATowerActor* T = Round->TowerAt(0);
+				return T && T->GoalPath == 1 && T->GoalTier == 5 && T->Tier[1] == 1 && Player->Screens()->TestFraming(72.8f);
+			} },
+			{ TEXT("back"), 1.5f, [this]
+			{
+				Player->Screens()->MouseMoved(FVector2f(2, 2));
+				Player->Screens()->Press(EKeys::RightMouseButton);
+			}, [this, Fits] { return Player->Screens()->IsMapOpen() && Round->TowerAt(0) && Round->TowerAt(0)->HasGoal() && Fits(); } },
+			{ TEXT("goal_tag"), .6f, [this] { Player->Screens()->MouseMoved(Player->Screens()->TestSpot("Tower0") * Player->ViewScale()); }, Fits },
+			{ TEXT("goal_again"), 1.5f, [Click] { Click("Tower0"); }, [this] { return Player->Screens()->IsBoardOpen() && Player->Screens()->TestFraming(72.8f); } },
+			{ TEXT("goal_removed"), .5f, [this]
+			{
+				SRoundScreens* UI = Player->Screens();
+				UI->MouseMoved(UI->TestSpot("Tier15") * Player->ViewScale());
+				UI->Press(EKeys::RightMouseButton);
+			}, [this] { return Player->Screens()->IsBoardOpen() && Round->TowerAt(0) && !Round->TowerAt(0)->HasGoal(); } },
+			{ TEXT("map_again"), 1.5f, Keys({ EKeys::Escape }), [this, Fits] { return Player->Screens()->IsMapOpen() && Fits(); } },
+			{ TEXT("near"), 1.5f, [this] { Player->Screens()->ZoomBy(.05f); }, nullptr },
+			{ TEXT("fullring"), 1.8f, [this] { Player->Screens()->Select(Round->TowerAt(0), 1); Player->Screens()->TestFocus("Tier15"); },
+				[this, Fits] { return Player->Screens()->IsBoardOpen() && Fits(); } },
+			{ TEXT("wide"), 1.8f, [this] { Player->Screens()->Press(EKeys::Escape); Player->Screens()->ZoomBy(100.f); }, Fits } };
+		if (Round->MapName() == "Coast")
+		{
+			Stops.Add({ TEXT("place"), 1.f, [this, Click] { Click("CardWaterCannon"); Then([Click] { Click("Pad25"); }); },
+				[this, Fits] { return Round->TowerAt(25) && Round->TowerAt(25)->Info->Name == "WaterCannon" && Fits(); } });
+			Stops.Add({ TEXT("free_ground"), 1.f, [this, Click]
+			{
+				Click("CardWaterCannon");
+				Then([this]
+				{
+					// Look for open land away from the 26 towers. Send the projected point through the real pointer ray.
+					for (int32 Y = -100; Y <= 300; Y += 12) for (int32 X = -240; X <= 240; X += 12)
+					{
+						const FBuildSpot Spot = FBuildRules::Check(*Round, ToGame(X, Y), "WaterCannon");
+						FVector2D Pixel;
+						if (!Spot.bOk || !Player->ProjectWorldLocationToScreen(Spot.Where, Pixel)) continue;
+						Player->Screens()->MouseMoved(FVector2f(Pixel));
+						Player->Screens()->Click();
+						return; // one click, with no retry on a miss
+					}
+				});
+			}, [this, Fits] { return Round->AllTowers().Num() == 27 && Round->AllTowers().Last()->Site->bAdded && Fits(); } });
+			Stops.Add({ TEXT("repair"), 1.5f, [this, Click] { if (ATowerActor* T = Round->TowerAt(25)) T->HurtTower(1.e6f); Then([Click] { Click("Tower25"); }); },
+				[this, Fits] { return Player->Screens()->IsBoardOpen() && Round->TowerAt(25) && Round->TowerAt(25)->IsBroken() && Fits(); } });
+			Stops.Add({ TEXT("fixed"), 1.5f, [this, Click] { Click("Fix"); Then([this] { Player->Screens()->Press(EKeys::Escape); }); },
+				[this, Fits] { return Player->Screens()->IsMapOpen() && Round->TowerAt(25) && !Round->TowerAt(25)->IsBroken() && Fits(); } });
+			Stops.Add({ TEXT("merge"), 1.5f, [this, Click]
+			{
+				for (int32 I : { 0, 1 }) if (ATowerActor* T = Round->TowerAt(I)) while (T->Tier[0] < 6 && Round->PayUpgrade(*T, 0)) {}
+				Then([Click] { Click("Tower0"); });
+			}, [this, Fits] { return Player->Screens()->IsBoardOpen() && Player->Screens()->TestSpot("Merge").X > 0 && Fits(); } });
+			Stops.Add({ TEXT("merged"), 1.5f, [Click] { Click("Merge"); }, [this] { return Round->TowerAt(0) && MergedTowers::Whole(*Round, *Round->TowerAt(0)); } });
+		}
+		return;
+	}
 	if (Name == TEXT("pathlines"))
 	{
 		// The line under each upgrade path's name (data/path_lines.csv): the upgrade view of the Lighthouse and of Max Volume, whose line is the longest,

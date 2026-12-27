@@ -57,7 +57,7 @@ public:
 	/** The closest empty square that a road passes where surfers already walk. */
 	int32 CloseToRoad(const FVector& From) const;
 	/** Where the build camera should look, and how close. */
-	void BuildView(FVector& Focus, float& Distance, float& Yaw, FVector2f& Shift) const;
+	void BuildView(FVector& Focus, float& Distance) const;
 	/** At the start few signs show only the first keys, and then H brings the rest instead of taking them away. */
 	void ToggleHelp() { bHelp = bHelpAsked = !bHelp || (FCalmScreen::IsOn() && !bHelpAsked); HelpFade = 1.f; }
 	void HideHelp() { bHelp = bHelpAsked = false; }
@@ -65,7 +65,11 @@ public:
 	/** Pulls the building view along with the mouse, in screen pixels. */
 	void Drag(FVector2f Pixels);
 	/** Below 1 goes closer. */
-	void ZoomBy(float Times) { Zoom = FMath::Clamp(Zoom * Times, 7000.f, 52000.f); }
+	void ZoomBy(float Times);
+	static inline bool bStartWide = true, bShortCards = true, bGoalFlags = true, bGain = true, bMergeHints = true;
+	static inline float PanSpeed = 25.f, TagScale = 100.f, CarScale = 100.f, GrowSeconds = .55f;
+	void ResetBuildView();
+	bool TestFraming(float ExpectedMetres = 0.f) const;
 	/** How far away the building view starts, in metres. From the F1 menu. */
 	static inline float StartZoom = 260.f;
 	/** Whether the sign of the waiting wave shrinks while driving. From the F1 menu. */
@@ -83,7 +87,7 @@ public:
 	int32 PickedSite() const { return Pad; }
 	/** The tower in the player's hand while building, or nothing. */
 	FName InHand() const { return Pick; }
-	void TestPick(FName Type, FVector2f At) { Pick = Type; Pad = INDEX_NONE; bHeld = false; Chosen = nullptr; LookAt = FVector(At.X, At.Y, LookAt.Z); }
+	void TestPick(FName Type, FVector2f At) { Pick = Type; Pad = INDEX_NONE; bHeld = false; Chosen = nullptr; bOverview = false; LookAt = FVector(At.X, At.Y, LookAt.Z); }
 	const FBuildSpot& TestAim() const { return Aim; }
 	void TestFocus(FName Spot) { Spots.Focus(Spot); }
 	/** Where it is, in the units things are painted in, for a test that clicks. */
@@ -153,7 +157,7 @@ private:
 	mutable bool bRaceHasIt = false;
 	/** Seconds left over every chest you can see. */
 	void ChestTags(const Sign::FPainter& P) const;
-	void CarrierTags(const Sign::FPainter& P) const;
+	void CarrierTags(const Sign::FPainter& P, TArray<FBox2f>* BuildBoxes = nullptr) const;
 	SignRoom::FArrows MakeRoom() const;
 	FString CallText() const;
 	/** What the tags over chests cover in this picture, and how wide the sign of a new trick is. Arrows keep off both. */
@@ -175,7 +179,13 @@ private:
 	void Help(const Sign::FPainter& P) const;
 
 	void BuildMap(Sign::FPainter& P);
-	void Tag(Sign::FPainter& P, ATowerActor& T);
+	bool HoverMap(FVector2f Point) const;
+	void Tag(Sign::FPainter& P, const Sign::FPainter& Links, ATowerActor& T, const FVector2f& Size);
+	void CarMarker(const Sign::FPainter& P, const FBox2f& Room);
+	void RangeMap(const Sign::FPainter& P, const ATowerActor& T) const;
+	float PreviewRadius(const ATowerActor& T) const;
+	float MapBottom() const;
+	void MeasureMap();
 	/** The towers you brought, along the bottom. Returns how high they stand, with the sign above them. */
 	float Cards(Sign::FPainter& P);
 	/** The card with this place in the row, as if clicked: the number keys. */
@@ -268,7 +278,13 @@ private:
 	FName GhostType;
 	int32 GhostSite = INDEX_NONE;
 	FVector LookAt = FVector::ZeroVector;
-	float Zoom = 26000.f;
+	float Zoom = 26000.f, MaxZoom = 52000.f;
+	FVector MapFocus = FVector::ZeroVector, MapMin = FVector::ZeroVector, MapMax = FVector::ZeroVector;
+	float MeasuredWidth = 0.f;
+	bool bOverview = false;
+	TWeakObjectPtr<ATowerActor> Growing;
+	float LastRadius = 0.f, FromRadius = 0.f;
+	double GrowthAt = -100.;
 	bool bFollow = false; // the view follows the choice made with keys
 	FVector2f PanBy = FVector2f::ZeroVector;
 	bool bMouse = false;
