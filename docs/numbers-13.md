@@ -57,6 +57,7 @@ With what players own on that map. "Before" is `next` at 8bc53972, with the new 
 | Moon | 4 of 4 → 8 of 8 | 7 of 24 → **28 of 64** | 44 % | 0 of 16 → 2 of 24 | 8 % |
 
 - **One number can be off by 10 to 12 points on Medium** and by more on Hard. So the way down from the first map to the last is real, the order of the maps in between isn't proven.
+- **Checked again with the riders who cross the road ahead of you** (they came after these counts): Medium 162 of 256 on all maps, 63 % instead of 61 %, and Hard 9 of 96, 9 % instead of 13 %. That's within luck.
 - **Hard next to the old Medium, on the coast:** with a garage of about 60 % the old Medium was won 22 of 48 times and the new Hard 18 of 48. With an empty garage it was 0 of 24 and 4 of 32, because the old walls ended those rounds earlier.
 - **Little spent on the garage** (30 % of the points above): Easy won 64 of 64 on all maps. On Medium 11 of 24 in Redwater, 14 of 24 at the Dam and 9 of 24 on the Moon. Redwater was a little tougher in that count than it is now.
 - **A full garage isn't a walk on the last maps:** Medium won 12 of 24 at the Airport, 14 of 24 in the ski valley, 9 of 24 on the Moon. On Hard 4 and 5 of 24 on the last two.
