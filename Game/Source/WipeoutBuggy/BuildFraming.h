@@ -7,6 +7,9 @@
 namespace BuildFraming
 {
 	constexpr float Pitch = 68.f, Fov = 50.f;
+	inline float OverviewPitch = 43.f;
+	inline float MenuPercent = 21.f;
+	inline float Margin = 15.f; // metres of building ground beyond the routes and squares
 	inline float Focal(float Width) { return .5f * Width / FMath::Tan(FMath::DegreesToRadians(Fov * .5f)); }
 
 	inline FBox2f PanelSpace(float W, float H, bool bLeft)
@@ -17,10 +20,11 @@ namespace BuildFraming
 
 	inline FBox2f MapSpace(float W, float Bottom)
 	{
-		return FBox2f(FVector2f(52.f, 158.f), FVector2f(W - 52.f, Bottom - 32.f));
+		return FBox2f(FVector2f(32.f, 122.f), FVector2f(W * (1.f - MenuPercent * .01f) - 32.f, Bottom + 14.f));
 	}
 
-	/** The playable coast, including land uncovered later at the dam, plus the full roads, tank and every marked or added square. */
+	/** The battle area and enough dry ground to place another row of towers around it.
+	 * Distant unused ground stays reachable by panning. Include actual free builds separately. */
 	inline void Bounds(const FRoadMap& Map, const FWalkGrid& Grid, FVector& Low, FVector& High)
 	{
 		Low = High = FVector(Map.Tank.X, Map.Tank.Y, 0.);
@@ -29,14 +33,31 @@ namespace BuildFraming
 			Low.X = FMath::Min(Low.X, P.X); Low.Y = FMath::Min(Low.Y, P.Y); Low.Z = FMath::Min(Low.Z, P.Z);
 			High.X = FMath::Max(High.X, P.X); High.Y = FMath::Max(High.Y, P.Y); High.Z = FMath::Max(High.Z, P.Z);
 		};
-		for (const FTowerSite& Site : Map.Sites) Include(Site.Where);
+		for (const FTowerSite& Site : Map.Sites) if (!Site.bAdded) Include(Site.Where);
 		for (const FRoad& Road : Map.Roads) for (const FVector2f& P : Road.Points) Include(FVector(P.X, P.Y, Grid.HeightAt(P)));
-		for (int32 I = 0; I < Grid.HeightCells().Num(); ++I)
-			if (Grid.ReachableCell(I))
-				Include(FVector(Grid.OriginX() + (I % Grid.Width() + .5f) * Grid.CellSize(),
-					-Grid.OriginY() - (I / Grid.Width() + .5f) * Grid.CellSize(), Grid.HeightCells()[I]));
+		const FVector Pad(Margin * 100., Margin * 100., 0.);
+		const FVector A = Low - Pad, B = High + Pad;
+		// A tower needs a dry footprint about eight metres across. Sample every four metres.
+		// The final five metres of margin include the gaps between samples.
+		for (int32 Y = 4; Y < Grid.Height() - 4; Y += 4)
+			for (int32 X = 4; X < Grid.Width() - 4; X += 4)
+			{
+				const FVector2f At(Grid.OriginX() + (X + .5f) * Grid.CellSize(), -Grid.OriginY() - (Y + .5f) * Grid.CellSize());
+				if (At.X < A.X || At.X > B.X || At.Y < A.Y || At.Y > B.Y || !Grid.CanWalk(At)) continue;
+				float Z = Grid.HeightAt(At), LowZ = Z;
+				bool bRoom = true;
+				for (const float DX : { -350.f, 350.f }) for (const float DY : { -350.f, 350.f })
+				{
+					const FVector2f Corner = At + FVector2f(DX, DY);
+					bRoom &= Grid.CanWalk(Corner);
+					Z = FMath::Max(Z, Grid.HeightAt(Corner));
+					LowZ = FMath::Min(LowZ, Grid.HeightAt(Corner));
+				}
+				if (bRoom && LowZ >= Grid.Water() && Z - LowZ <= 500.f) Include(FVector(At.X, At.Y, Z));
+			}
+		for (const FTowerSite& Site : Map.Sites) if (Site.bAdded) Include(Site.Where);
 		Low -= FVector(500, 500, 100);
-		High += FVector(500, 500, 1800);
+		High += FVector(500, 500, 1000);
 	}
 
 	/** Each screen edge defines a plane. A point at depth D fits horizontally when
@@ -46,9 +67,10 @@ namespace BuildFraming
 	{
 		float L, R, T, B;
 		float XMin = -MAX_flt, XMax = MAX_flt, YMin = -MAX_flt, YMax = MAX_flt;
-		const float S = FMath::Sin(FMath::DegreesToRadians(Pitch)), C = FMath::Cos(FMath::DegreesToRadians(Pitch));
+		const float S, C;
 
-		FFit(float W, float H, const FBox2f& Room)
+		FFit(float W, float H, const FBox2f& Room, float Tilt = Pitch)
+			: S(FMath::Sin(FMath::DegreesToRadians(Tilt))), C(FMath::Cos(FMath::DegreesToRadians(Tilt)))
 		{
 			const float F = Focal(W);
 			L = (Room.Min.X - W * .5f) / F; R = (Room.Max.X - W * .5f) / F;
@@ -83,7 +105,7 @@ namespace BuildFraming
 	{
 		Focus = (Low + High) * .5;
 		Distance = 7000.f;
-		FFit Fit(W, H, MapSpace(W, Bottom));
+		FFit Fit(W, H, MapSpace(W, Bottom), OverviewPitch);
 		for (double X : { Low.X, High.X }) for (double Y : { Low.Y, High.Y }) for (double Z : { Low.Z, High.Z })
 			Fit.Include(FVector(X, Y, Z) - Focus);
 		Fit.Apply(Focus, Distance, true);

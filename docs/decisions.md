@@ -12,7 +12,7 @@ What's decided about the game, and what's still open. Read this before you chang
 
 ### Building · 27 December 2026
 
-- Make it possible to place and manage towers with the entire map on screen. Slow the moving camera down, identify towers by picture, mark the car, show the extra ground an upgrade covers and make merges easier to find.
+- Frame the playable land closely, leaving distant islands and spare shoreline out. Click the tower itself. Keep its tag small and nearby so the model stays visible. Slow the moving camera down, mark the car, show the extra ground an upgrade covers and make merges easier to find.
 
 ### Maps and the tutorial · 27 December 2026
 
@@ -270,9 +270,9 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 
 ### Building · 27 December 2026
 
-- B opens on the playable area, including land that comes out of the water later. Zooming all the way out brings that framing back. Keys and the stick pan at 25% of the camera distance per second, down from 62%. Dragging still follows the pointer.
-- The shorter row of cards leaves more space for the map. The number on a tower counts upgrades on both paths. Point at it for the split and savings. A purple flag marks a goal and reopening that tower previews the goal tier. A mint arrow shows the car's heading and a separate pointer leads to it off screen.
-- The upgrade window keeps the player's view wherever the range fits. A solid gold ring shows current reach and a dashed mint one shows a larger reach. The solid ring takes 0.55 seconds to grow after a purchase, instantly with calm motion. The merge note checks nearby pairs against the same space, round and tier rules as the offer. See F1 → Build view.
+- B frames the roads, tank, tower squares and nearby dry building ground at a 43 degree angle. Leave 21% of the width for a menu on the right and look up to 15 m beyond the routes and squares for building sites. Panning reaches the rest and a tower built there joins the overview. Zooming all the way out brings that framing back. Keys and the stick pan at 25% of the camera distance per second, down from 62%. Dragging still follows the pointer.
+- The number counts upgrades on both paths. A small tag steps aside for other towers or disappears if there is no space nearby. Point at the model or tag to see the tower’s name, paths and savings in place of the key guide. A purple flag marks a goal and reopening that tower previews the goal tier. A mint arrow shows the car's heading and a separate pointer leads to it off screen.
+- Selecting a tower glides in to fit its largest reachable range on either path. The camera stays put as you compare or buy upgrades and returns to the same view when you close the panel. A solid gold ring shows current reach and a dashed mint one shows a larger reach. The solid ring takes 0.55 seconds to grow after a purchase, instantly with calm motion. The merge note checks nearby pairs against the same space, round and tier rules as the offer. The build view hides horizon clouds and the dam’s distant wave, with a soft edge where the land runs out. See F1 → Build view.
 
 ### Other changes on 27 December 2026
 
