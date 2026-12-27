@@ -111,7 +111,11 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 			for (const FName Key : { FName("qual"), FName("rend") }) if ((*First)->TryGetNumberField(Key.ToString(), V) && FMath::IsFinite(V)) { ComesWith(Key, FMath::RoundToInt32(FMath::Clamp(V, 0., 100.))); Values[Key] = Row(Key)->Default; }
 	}
 	const TSharedPtr<FJsonObject>* Is = nullptr;
-	if (Raw->TryGetObjectField(TEXT("values"), Is))
+	const bool bHasValues = Raw->TryGetObjectField(TEXT("values"), Is);
+	// A file from before the engine had its own slider. A volume it doesn't have was at 100 then, and not at what a new game starts with today.
+	const bool bOldVolumes = bHasValues && !(*Is)->HasField(TEXT("engine"));
+	if (bOldVolumes) for (const FName Key : { FName("all"), FName("music"), FName("sfx"), FName("voice") }) Values[Key] = 100;
+	if (bHasValues)
 		for (const FSettingPage& P : All) for (const FSettingRow& R : P.Rows)
 		{
 			double V;
@@ -120,9 +124,9 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 			// A resolution this screen doesn't have, or a choice from another version, falls back to the default.
 			if (R.IsSlider() ? N >= R.Least && N <= R.Most : R.Options.ContainsByPredicate([N](const auto& O) { return O.Key == N; })) Values[R.Key] = N;
 		}
-	if (Is && Is->IsValid() && (*Is)->HasField(TEXT("sfx")) && !(*Is)->HasField(TEXT("engine")))
+	if (bOldVolumes)
 	{
-		// Before the engine had its own slider, this one turned down the engine and the driver too. Both start where they were, so nothing gets louder for anybody.
+		// Back then the effects' slider turned down the engine and the driver too. Both start where they were, so nothing gets louder for anybody.
 		Values["engine"] = Values["sfx"];
 		Values["voice"] = FMath::RoundToInt32(Values["sfx"] * Values["voice"] / 100.f);
 	}

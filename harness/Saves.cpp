@@ -983,6 +983,26 @@ namespace
 		Expect(Text.find("\"engine\"") != std::string::npos, "the new slider is saved, so this happens only once");
 	}
 
+	static void TestSettingsVolumesMissing(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("gs_volumes_missing");
+		// Even older: the driver had no slider yet, which was the same as 100.
+		WriteRaw(Dir + "/Settings.json", "{\"version\": 1, \"values\": {\"all\": 30, \"music\": 40, \"sfx\": 20}}");
+		SetCmd(Repo, Dir);
+		FGameSettings& S = FGameSettings::Get();
+		Expect(S.Num("all") == 30 && S.Num("music") == 40 && S.Num("sfx") == 20, "the volumes it has stay");
+		Expect(S.Num("engine") == 20 && S.Num("voice") == 20, "engine and driver are as loud as before");
+	}
+
+	static void TestSettingsVolumesNone(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("gs_volumes_none");
+		WriteRaw(Dir + "/Settings.json", "{\"version\": 1, \"values\": {\"shake\": 60}}");
+		SetCmd(Repo, Dir);
+		FGameSettings& S = FGameSettings::Get();
+		for (const FName Key : { FName("all"), FName("music"), FName("sfx"), FName("engine"), FName("voice") }) Expect(S.Num(Key) == 100, "an old file without volumes keeps the old ones");
+	}
+
 	static void TestSettingsInterruptedRecovery(const std::string& Repo)
 	{
 		const std::string Dir = TempDir("gs_int");
@@ -3859,6 +3879,8 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "settings_older_version_and_conflict", false, TestSettingsOlderVersionAndConflict },
 		{ "settings_interrupted_recovery", false, TestSettingsInterruptedRecovery },
 		{ "settings_volumes_carry_over", false, TestSettingsVolumesCarryOver },
+		{ "settings_volumes_missing", false, TestSettingsVolumesMissing },
+		{ "settings_volumes_none", false, TestSettingsVolumesNone },
 		{ "settings_oversized_keybind_no_collision", false, TestSettingsOversizedKeybindNoCollision },
 		{ "tunepanel_legacy_and_roundtrip", false, TestTunePanelLegacyAndRoundtrip },
 		{ "tunepanel_interrupted_recovery", false, TestTunePanelInterruptedRecovery },
