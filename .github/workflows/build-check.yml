@@ -186,6 +186,31 @@ jobs:
           compression-level: 1
           overwrite: true
 
+  comparison:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - *fetch
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: harness-build
+          path: harness
+      - run: |
+          chmod +x harness/build/play
+          python3 harness/loot_drive.py Coast
+      - run: |
+          printf '/art/race-coast/race-coast.blend\n/art/race-canyon/race-canyon.blend\n/art/plants/*.blend\n' | git sparse-checkout add --stdin
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends libgl1 libx11-6 libxrender1 libxi6 libxxf86vm1 libxfixes3 libxkbcommon0 libsm6
+          python3 -m pip install -q uv
+          uv venv --python 3.13 /tmp/bpy-venv
+          uv pip install --python /tmp/bpy-venv/bin/python bpy==5.3.1 numpy
+          for race in SaltRush PipeDream; do
+            /tmp/bpy-venv/bin/python -I sim/drive/export_world.py "$race" harness/maps
+            python3 harness/loot_drive.py "$race"
+          done
+
   tests:
     needs: build
     if: needs.build.outputs.needed == 'true'

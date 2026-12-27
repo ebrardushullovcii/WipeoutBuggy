@@ -629,12 +629,22 @@ namespace
 			}
 		}
 		FBossWatch Bosses; FSpecialWatch Specials; FSurpriseWatch Surprised;
+		double FightingSeconds = 0, BoostSeconds = 0;
+		std::map<int32, int32> WeaponLevels;
 		void Watch(float Dt)
 		{
 			if (bNoLoot) { Game->Loot()->Plan.Reset(); Game->Loot()->Boxes.Reset(); }
 			ThrowItems(Dt);
 			const bool bFights = Game->Phase == ERoundPhase::Fighting, bReady = Game->Phase == ERoundPhase::Ready; LeastCar = FMath::Min(LeastCar, Game->Health / FMath::Max(Game->MaxHealth, 1.f));
 			Shop(); if (Game->Wave() > 0) Stood[Game->Wave()] = Count();
+			if (bFights)
+			{
+				FightingSeconds += Dt;
+				if (Car->GetState().bBoosting) BoostSeconds += Dt;
+				int32 LevelsNow = 0;
+				for (const FCarried& C : Game->Weapons->Load.Weapons) LevelsNow += C.Level;
+				WeaponLevels[Game->Wave()] = LevelsNow;
+			}
 			Bosses.See(Game, Game->Surfers, Dt); Specials.See(Game->Surfers, Car, Dt); Surprised.See(Game);
 			if (!PlanWeapons && Player->SavedSite != SiteWas)
 			{
@@ -799,6 +809,13 @@ namespace
 			else All->SetStringField(TEXT("result"), TEXT("couldn't start"));
 			if (bBegan)
 			{
+				All->SetNumberField(TEXT("enemy_drops"), Game->Loot()->EnemyDrops);
+				All->SetNumberField(TEXT("map_drops"), Game->Loot()->MapDrops);
+				All->SetNumberField(TEXT("fight_seconds"), FightingSeconds);
+				All->SetNumberField(TEXT("boost_seconds"), BoostSeconds);
+				FJson LevelsByWave = MakeShared<FJsonObject>();
+				for (const auto& X : WeaponLevels) LevelsByWave->SetNumberField(FString::FromInt(X.first), X.second);
+				All->SetObjectField(TEXT("weapon_levels"), LevelsByWave);
 				FList Rows; for (const auto& X : Stood) { FList L; L.Add(MakeShared<FJsonValueNumber>(X.first)); for (const int32 V : X.second) L.Add(MakeShared<FJsonValueNumber>(V)); Rows.Add(MakeShared<FJsonValueArray>(L)); } All->SetArrayField(TEXT("stood"), Rows);
 				Rows.Reset(); for (const auto& X : Beat) { const FJson O = MakeShared<FJsonObject>(), By = MakeShared<FJsonObject>(); O->SetNumberField(TEXT("wave"), X.first.first); O->SetNumberField(TEXT("road"), X.first.second + 1); for (const auto& Y : X.second) By->SetNumberField(Y.first == -1 ? FString(TEXT("car")) : Y.first == -2 ? FString(TEXT("ram")) : Y.first == -3 ? FString(TEXT("item")) : FString::FromInt(Y.first + 1), Y.second); O->SetObjectField(TEXT("by"), By); Rows.Add(MakeShared<FJsonValueObject>(O)); } All->SetArrayField(TEXT("sides"), Rows);
 				{ const FJson By = MakeShared<FJsonObject>(); for (const auto& X : CarBeat) By->SetNumberField(X.Key.ToString(), X.Value); All->SetObjectField(TEXT("car_beat"), By); }

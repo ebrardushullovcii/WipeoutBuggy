@@ -112,7 +112,7 @@ public:
 	/** Without these, a test never rolls again and throws nothing out, so its rounds stay what they were. The second one says which sign goes, or none. */
 	TFunction<bool(const TArray<FOffer>&)> DecideRoll;
 	TFunction<int32(const TArray<FOffer>&)> DecideThrow;
-	int32 Opened = 0, Missed = 0, Seen = 0;
+	int32 Opened = 0, Missed = 0, Seen = 0, EnemyDrops = 0, MapDrops = 0;
 	/** Everything that was picked this round, with the wave: for the tests. */
 	TArray<FString> Picks;
 

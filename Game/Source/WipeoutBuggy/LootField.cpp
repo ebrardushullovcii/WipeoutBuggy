@@ -77,7 +77,7 @@ void ALootField::Clear()
 	Plan.Reset(); Boxes.Reset(); Signs.Reset(); Merges.Reset(); Rested.Reset(); PendingPreloads.Reset(); Picks.Reset();
 	bPicking = bTook = false;
 	TimeBefore = 0;
-	Opened = Missed = Seen = Incoming = 0;
+	Opened = Missed = Seen = EnemyDrops = MapDrops = Incoming = 0;
 	RolledIn = -1; Rolled = ThrownOuts = 0;
 }
 
@@ -216,6 +216,7 @@ void ALootField::Advance(float Dt)
 			if (Free.Num()) P = Free[Dice.RandRange(0, Free.Num() - 1)];
 		}
 		Drop(Places[P].GetLocation(), true);
+		++MapDrops;
 	}
 	const ABuggyPawn* Car = Round->Car();
 	const double Water = ADriveMap::WaterAt(GetWorld());
