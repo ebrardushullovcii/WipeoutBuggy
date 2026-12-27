@@ -31,9 +31,19 @@ Every tower has the same prices, on both paths. They're `XpCost` in `data/tower_
 - **A free upgrade waits for the player** and isn't used for a goal. Only the last upgrade a tower can get takes Clamantha's, because nobody could use it afterwards.
 - **The "Build" sign on the screen** says how many towers have saved enough. Towers with a goal don't count, because nobody has to stop for them.
 
+## A goal for several towers
+
+Select a tower and choose **Select all**, or right-click its tray card. Pick one of the twelve numbered tiers. A purple outline and flag show which towers would get the goal. The sign shows how many would change an existing goal and how much of your XP they could spend. Confirm to set the goals or cancel to leave them all alone. A tower already going there keeps that goal.
+
+Each tower covers its own steps from its savings. The preview allows for a temporary coupon going away and for the special last step of a tower with a free upgrade waiting. A crown remains available to the player. A knocked-out or towed tower waits, and a merged pair keeps its original goals. The order never borrows on Clamantha's credit.
+
 ## Trying it
 
 F1, page **Round**: the price of each tier, whether goals may spend your XP, how much they always leave you, 100 XP of savings for every tower, and a goal for all towers at once.
+
+## Build view illustrations
+
+The build camera uses the same whole figures as the upgrade cards. After changing the pictures in `art/screens/unreal/towers`, run `python Game/Tools/figure_bounds.py` with Pillow. It measures the visible part of each picture and traces its outline into `BuildFigureBounds.inl`. This keeps the figures the same size despite transparent margins, without reading pixels back from the GPU.
 
 ## Tests
 

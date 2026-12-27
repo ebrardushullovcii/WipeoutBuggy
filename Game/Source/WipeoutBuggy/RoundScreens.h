@@ -47,8 +47,21 @@ public:
 	/** Keys for menus. Returns true when the key was used. */
 	bool Press(const FKey& Key);
 	void Step(FVector2f Direction);
+	void StepTower(FVector2f Direction);
 	void MouseMoved(FVector2f ScreenPixels);
 	void Click();
+	/** A drag belongs to the card where the press began, otherwise it pans the ground. */
+	FName CardUnderMouse() const;
+	bool DragCard(FName Type, FVector2f Pixels);
+	void DropCard(FVector2f Pixels);
+	void Released(const FKey& Key);
+	bool FullBoard() const { return Chosen.IsValid() && (bAllTiers || !bQuick); }
+	bool IslandFigures() const { return IsMapOpen() && bFigures; }
+	ATowerActor* BuildGhost() const;
+	static inline bool bQuick = true, bFigures = true, bDirections = true, bGroupGoals = true, bDragCards = true, bRepeat = true;
+	static inline float FigureHeight = 96.f;
+	int32 GroupCost() const;
+	bool GroupOpen() const { return bGroup; }
 	bool IsModal() const;
 	bool IsThrowingLoot() const { return Loot.IsThrowing(); }
 	bool IsBoardOpen() const { return Chosen.IsValid(); }
@@ -71,7 +84,7 @@ public:
 	static inline float PanSpeed = 25.f, TagScale = 100.f, CarScale = 100.f, GrowSeconds = .55f;
 	void ResetBuildView();
 	static inline float HitRadius = 26.f, RangeFill = 100.f, EdgeStrength = 100.f;
-	static inline bool bClearSky = true, bDetailsBelow = true;
+	static inline bool bClearSky = true, bClearHaze = true, bDetailsBelow = true;
 	void BuildSky(bool bOpen);
 	float MapPitch(float Distance) const;
 	bool TestFraming(float ExpectedMetres = 0.f) const;
@@ -186,7 +199,22 @@ private:
 
 	void BuildMap(Sign::FPainter& P);
 	bool HoverMap(FVector2f Point) const;
-	void Tag(Sign::FPainter& P, ATowerActor& T, const FVector2f& Size);
+	void Figures(Sign::FPainter& P);
+	void PanelFigure(const Sign::FPainter& P, const FString& Picture, FVector2f Foot, FVector2f Size) const;
+	void QuickBoard(Sign::FPainter& P);
+	void PickTower(ATowerActor& T);
+	void ChooseTier(int32 Path, int32 Tier);
+	void BuyNext(int32 Path);
+	void BeginGroup(FName Type);
+	void ApplyGroup();
+	void MergeNow(ATowerActor& T, const struct FMergeInfo& Recipe);
+	void AfterBuild(ATowerActor* Tower);
+	bool bAllTiers = false, bReturnQuick = false, bGroup = false, bPinned = false, bDraggingCard = false;
+	FKey RepeatKey;
+	bool bRepeated = false;
+	int32 GroupPath = 0, GroupTier = 0;
+	FBox2f QuickRoom() const;
+	float RackWidth() const { return Chosen.IsValid() && !FullBoard() ? W - 430.f : W; }
 	struct FTowerButton { FName Id; FVector2f Centre; float Radius; };
 	TArray<FTowerButton> TowerButtons;
 	void CarMarker(const Sign::FPainter& P, const FBox2f& Room);
@@ -196,6 +224,7 @@ private:
 	void FrameTower(const ATowerActor& T);
 	void MapEdge(const Sign::FPainter& P) const;
 	TArray<TWeakObjectPtr<class UStaticMeshComponent>> HiddenSky;
+	TArray<TWeakObjectPtr<class UExponentialHeightFogComponent>> BuildHaze;
 	FString TowerDetail;
 	float FrameRadius = 0.f;
 	FTowerSize FramedModel;

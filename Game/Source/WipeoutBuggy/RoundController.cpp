@@ -20,6 +20,9 @@
 #include "Misc/Parse.h"
 #include "RoundGame.h"
 #include "RoundScreens.h"
+#include "TowerActor.h"
+#include "TowerArt.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Items.h"
 #include "Misc/App.h"
 #include "TunePanel.h"
@@ -125,6 +128,7 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 	else if (Args.Key.IsGamepadKey() && FMath::Abs(Args.AmountDepressed) > 0.4f) bPadNow = true;
 	if (Args.Key == EKeys::MouseX) Looked.X += Args.AmountDepressed; else if (Args.Key == EKeys::MouseY) Looked.Y += Args.AmountDepressed;
 	const FGameSettings& Set = FGameSettings::Get();
+	if (Panel && Round && Round->IsBuilding() && Args.Event == IE_Released) Panel->Released(Args.Key);
 	if (Held.Eats(Args, (Menus && Menus->IsOpen()) || (Round && Panel && Panel->IsModal()), false)) return true;
 	if (Menus && Round)
 	{
@@ -163,7 +167,12 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 			{
 				if (K == EKeys::MouseScrollUp || K == EKeys::MouseScrollDown) { Panel->ZoomBy(K == EKeys::MouseScrollUp ? 0.86f : 1.16f); return true; }
 				// Pressing may be the start of a drag, so on the map a click counts when the button comes up again.
-				if (K == EKeys::LeftMouseButton || K == EKeys::MiddleMouseButton) { bDrag = true; Dragged = 0.f; return true; }
+				if (K == EKeys::LeftMouseButton || K == EKeys::MiddleMouseButton)
+				{
+					bDrag = true; Dragged = 0.f; bFromTray = false;
+					DragType = K == EKeys::LeftMouseButton ? Panel->CardUnderMouse() : NAME_None;
+					return true;
+				}
 				if (K == EKeys::W || K == EKeys::A || K == EKeys::S || K == EKeys::D) return Super::InputKey(Args); // these move the view, see PlayerTick
 			}
 			if (K == EKeys::LeftMouseButton) { Panel->Click(); return true; }
@@ -174,7 +183,12 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 		}
 		else if (!Round->IsOver())
 		{
-			if (K == Set.KeyOf(EAct::Build, false) || K == Set.KeyOf(EAct::Build, true)) { Round->SetBuilding(true); return true; }
+			if (K == Set.KeyOf(EAct::Build, false) || K == Set.KeyOf(EAct::Build, true))
+			{
+				if (Round->Items()) Round->Items()->Cancel();
+				Round->SetBuilding(true);
+				return true;
+			}
 			if (K == Set.KeyOf(EAct::Trick, false) || K == Set.KeyOf(EAct::Trick, true)) { Round->Trick.Press(*Round); return true; }
 			if (K == Set.KeyOf(EAct::Wave, false) || K == Set.KeyOf(EAct::Wave, true)) { if (Round->CanStartWave()) Round->StartWave(); return true; }
 			if (Round->GetPhase() == ERoundPhase::Ready && Round->Wave() == 0 && !Round->HasSetup())
@@ -195,7 +209,20 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 	if (Args.Event == IE_Released && bDrag && (Args.Key == EKeys::LeftMouseButton || Args.Key == EKeys::MiddleMouseButton))
 	{
 		bDrag = false;
-		if (Dragged < 9.f && Args.Key == EKeys::LeftMouseButton && Panel && Panel->IsModal()) Panel->Click();
+		if (Args.Key == EKeys::LeftMouseButton && Panel && Panel->IsModal())
+		{
+			// A quick flick can begin and end between ticks. Use the release point for a card drag.
+			double X, Y;
+			const FVector2f Drop = !DragType.IsNone() && GetMousePosition(X, Y) ? FVector2f(X, Y) : FVector2f(Mouse);
+			if (!DragType.IsNone() && !bFromTray && FVector2f::Distance(Drop, FVector2f(Mouse)) >= 9.f)
+			{
+				Dragged = 9.f;
+				bFromTray = Panel->DragCard(DragType, Drop);
+			}
+			if (bFromTray) Panel->DropCard(Drop);
+			else if (Dragged < 9.f) Panel->Click();
+		}
+		bFromTray = false; DragType = NAME_None;
 	}
 	return Super::InputKey(Args);
 }
@@ -209,7 +236,13 @@ void ARoundController::PlayerTick(float Dt)
 	const bool bBuild = Round->IsBuilding(), bStop = bBuild || Round->IsPaused();
 	if (bBuild != bWasBuilding)
 	{
-		if (bBuild) Panel->Opened();
+		if (bBuild)
+		{
+			// The item keys become path buttons. Never leave an aimed item waiting for their release.
+			if (Round->Items()) Round->Items()->Cancel();
+			Panel->Opened();
+		}
+		bDrag = bFromTray = false; DragType = NAME_None;
 		Panel->BuildSky(bBuild);
 	}
 	bWasBuilding = bBuild;
@@ -266,7 +299,16 @@ void ARoundController::PlayerTick(float Dt)
 		if (FVector2D::Distance(Mouse, FVector2D(X, Y)) > 1.5) {
 			const FVector2D By = FVector2D(X, Y) - Mouse;
 			Mouse = FVector2D(X, Y); bPadNow = false;
-			if (bDrag) { Dragged += By.Size(); if (Dragged >= 9.f && Panel->IsMapOpen()) Panel->Drag(FVector2f(By)); }
+			if (bDrag)
+			{
+				Dragged += By.Size();
+				if (Dragged >= 9.f && Panel->IsMapOpen())
+				{
+					if (DragType.IsNone()) Panel->Drag(FVector2f(By));
+					else if (!bFromTray) bFromTray = Panel->DragCard(DragType, FVector2f(Mouse));
+					else Panel->MouseMoved(FVector2f(Mouse));
+				}
+			}
 			else if (bMenu) Menus->MouseMoved(FVector2f(X, Y)); else Panel->MouseMoved(FVector2f(X, Y));
 		}
 	}
@@ -276,7 +318,7 @@ void ARoundController::PlayerTick(float Dt)
 		const FVector2f L(GetInputAnalogKeyState(EKeys::Gamepad_LeftX), -GetInputAnalogKeyState(EKeys::Gamepad_LeftY));
 		// What the stick still holds from driving must not walk the duck: it steps once it was let go.
 		if (L.Size() < 0.45f) { StepWait = 0.f; bStickFree = true; }
-		else if (bStickFree) { if (StepWait <= 0.f) { const FVector2f Way = FMath::Abs(L.X) > FMath::Abs(L.Y) ? FVector2f(FMath::Sign(L.X), 0) : FVector2f(0, FMath::Sign(L.Y)); if (bMenu) Menus->Step(Way); else Panel->Step(Way); StepWait = StepWait == 0.f ? 0.32f : 0.13f; } StepWait -= Real; if (StepWait == 0.f) StepWait = -0.001f; }
+		else if (bStickFree) { if (StepWait <= 0.f) { const FVector2f Way = FMath::Abs(L.X) > FMath::Abs(L.Y) ? FVector2f(FMath::Sign(L.X), 0) : FVector2f(0, FMath::Sign(L.Y)); if (bMenu) Menus->Step(Way); else Panel->StepTower(Way); StepWait = StepWait == 0.f ? 0.32f : 0.13f; } StepWait -= Real; if (StepWait == 0.f) StepWait = -0.001f; }
 		FVector2f Pan(GetInputAnalogKeyState(EKeys::Gamepad_RightX), -GetInputAnalogKeyState(EKeys::Gamepad_RightY));
 		if (Pan.Size() < 0.2f) Pan = FVector2f::ZeroVector;
 		if (!bMenu && Panel->IsMapOpen())
@@ -337,6 +379,17 @@ void ARoundController::LookAround(bool bMayLook)
 	Car->View.Stick = bLook ? FVector2f(GetInputAnalogKeyState(EKeys::Gamepad_RightX), GetInputAnalogKeyState(EKeys::Gamepad_RightY)) : FVector2f::ZeroVector;
 }
 
+void ARoundController::UpdateHiddenComponents(const FVector& ViewLocation, TSet<FPrimitiveComponentId>& Hidden)
+{
+	Super::UpdateHiddenComponents(ViewLocation, Hidden);
+	if (!Panel || !Round || !Panel->IslandFigures() || (Menus && Menus->IsOpen())) return;
+	// Only this view uses the tier renders. Keep bases, collision, animation and merge visibility untouched.
+	const auto Hide = [&Hidden](UPrimitiveComponent* C) { if (C->IsRegistered()) Hidden.Add(C->GetPrimitiveSceneId()); };
+	if (const FTowerArt* Art = Round->TowerVisualsOrNull()) Art->VisitMeshes(Hide);
+	for (ATowerActor* T : Round->AllTowers()) T->ForEachComponent<UPrimitiveComponent>(false, Hide);
+	if (ATowerActor* T = Panel->BuildGhost()) T->ForEachComponent<UPrimitiveComponent>(false, Hide);
+}
+
 void ARoundController::MoveView(float Dt)
 {
 	const bool bBuild = Round->IsBuilding();
@@ -377,7 +430,7 @@ void ARoundController::MoveView(float Dt)
 	}
 	FVector Focus; float Distance;
 	Panel->BuildView(Focus, Distance);
-	const float TargetPitch = Panel->IsBoardOpen() ? BuildFraming::Pitch : Panel->MapPitch(Distance);
+	const float TargetPitch = Panel->FullBoard() ? BuildFraming::Pitch : Panel->MapPitch(Distance);
 	if (Lift < .06f) { SkyAt = Focus; SkyDistance = Distance; SkyPitch = TargetPitch; }
 	SkyAt = FMath::VInterpTo(SkyAt, Focus, Dt, 8.f);
 	SkyDistance = FMath::FInterpTo(SkyDistance, Distance, Dt, 8.f);
