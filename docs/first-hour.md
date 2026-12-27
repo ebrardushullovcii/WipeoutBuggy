@@ -59,11 +59,11 @@ Later bursts get spread the same way. The win that brings four stars' worth toda
 
 ### The tutorial
 
-- **Where it starts:** the question on the first Play, the plank **Tutorial** in the main menu, or F1. No map, no retry and no other button leads into it.
+- **Where it starts:** the question on the first Play, the plank **Tutorial** in the main menu, or F1. No map leads into it. **Try again** after losing it plays it again.
 - **The question comes once,** and only while nothing waits under Continue. The tutorial's button is chosen, so Enter or A plays it, and one step to the right skips it. Esc or B puts the question away without an answer, so it comes again with the next Play.
 - **It brings its own picks:** the coast, Easy, the buggy, Nana and the first four towers. What the player has picked for the maps stays as it is. The garage's levels for the buggy count.
 - **Its waves** are the list `First` in `data/waves.csv` and `data/wave_scaling.csv`: 40, 56, 76, 98 and 114 surfers, a second road from wave 3, six kite surfers in wave 4, and the map's halfway boss in wave 5 with less health than usual. On Easy about half of them come.
-- **Tips while driving:** one line at the bottom, with the player's own button, and only while it helps. Build a tower, drive at them, the first chest, the first upgrade, boost, flip, repair, and the last wave. A tip goes when it's done, or after 14 to 40 seconds. In the building view that view's own words lead on.
+- **Tips while driving:** one line at the bottom, with the player's own button, and only while it helps. Build a tower, drive at them, the first chest, the first upgrade, boost, flip, repair, and the last wave. A tip goes when it's done, or after 7 to 40 seconds. In the building view that view's own words lead on.
 - **What it pays:** `FirstHourPoints`, 200, and the next tower in line, all of it at once and once in a save. It comes when the tutorial ends, won or lost, when it's left after its first wave began, or when it's skipped. Somebody who quits it in the first wave and never comes back gets it with their first whole round. After that the tutorial pays nothing, however often it's played, and it doesn't count as one of the two rounds that always bring something.
 - **It's no win on the map:** no star, no record, no race and no endless. After it the first card starts the player's own map, and says that this is a new round with new towers. The second leads to the garage.
 - **Leaving it:** its pause page says **Skip tutorial** where other rounds have Save and leave. Closing the game keeps it under Continue all the same.
@@ -79,10 +79,6 @@ Later bursts get spread the same way. The win that brings four stars' worth toda
 | Lost the short round once | Asked, because nobody has asked before. It keeps what it got, and the 200 and the next tower come too |
 | Won it, or lost it twice | Nothing changes, and nobody asks |
 
-### After a win on a whole map
-
-The result's two cards say what happens to the car and the towers. **Go on in Endless** says that car, weapons and all towers stay. The card for the next round says that it's a new one with new towers.
-
 **What the harness says,** 16 rounds each with a new buggy ([first-hour.txt](../harness/scenarios/first-hour.txt)). The tutorial is always on Easy now:
 
 | Player | Won | Minutes of fighting | Tank lost, of 1,000 |
@@ -95,6 +91,10 @@ The result's two cards say what happens to the car and the towers. **Go on in En
 | Medium, average | 16 of 16 | 5.3 | 82 |
 
 **Not built from [first-round.md](first-round.md):** going straight from Play to driving, the glowing square, the planned first chest, waves that start partway down the road, and the tank that can't fall below 30%. The owner hasn't decided on that plan, and the menus stay as they are.
+
+### After a win on a whole map
+
+The result's two cards say what happens to the car and the towers. **Go on in Endless** says that car, weapons and all towers stay. The card for the next round says that it's a new one with new towers.
 
 ### New things a few at a time
 
