@@ -225,8 +225,7 @@ void SMenuScreens::TakeRace()
 	const FName Race = RaceAtGate(Round->MapName());
 	if (KeepsRound())
 	{
-		SaveAndLeave();
-		if (Page == EMenu::Title) PickRace(Race);
+		SaveAndLeave(Race);
 		return;
 	}
 	bWasBuilding = false;

@@ -130,8 +130,17 @@ void FRoundSave::Open()
 	Held = Part(Root, TEXT("round"));
 }
 
-void FRoundSave::Write(bool bWaits)
+void FRoundSave::Write(bool bWaits, const UProfile* Me)
 {
+	// Keep the new state in memory for retry. Neither clearing this round nor saving the next one may
+	// replace a playable checkpoint on disk before the profile records its payment.
+	if (Me && Me->PayoutPending())
+	{
+		Finish();
+		bUnsaved = true;
+		SinceTry = 0.f;
+		return;
+	}
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_RoundSave_Text);
 	const double From = FPlatformTime::Seconds();
 	const TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
@@ -149,6 +158,12 @@ void FRoundSave::Finish()
 {
 	FSaveWriter::Get().Wait();
 	Hear();
+}
+
+void FRoundSave::FlushCheckpoint(const UProfile& Me)
+{
+	Finish();
+	if (bUnsaved && !Me.PayoutPending()) Write(true, &Me);
 }
 
 void FRoundSave::Hear()
@@ -176,7 +191,7 @@ void FRoundSave::Keep(const ARoundGame& Round, const UProfile& Me)
 	LookMs = float((FPlatformTime::Seconds() - From) * 1000.0);
 	Rounds = Me.Payouts();
 	Of = &Round; Serial = Round.Serial; bLeft = false;
-	Write(false);
+	Write(false, &Me);
 }
 
 void FRoundSave::BeforeWave(const ARoundGame& Round) { if (const UProfile* Me = UProfile::Get(&Round)) Keep(Round, *Me); }
@@ -184,13 +199,13 @@ void FRoundSave::BeforeWave(const ARoundGame& Round) { if (const UProfile* Me = 
 void FRoundSave::Watch(const ARoundGame& Round, const UProfile& Me, float RealDt)
 {
 	Hear();
-	if (bUnsaved && (SinceTry += RealDt) >= 5.f && !FSaveWriter::Get().IsBusy()) Write(false);
+	if (bUnsaved && !Me.PayoutPending() && (SinceTry += RealDt) >= 5.f && !FSaveWriter::Get().IsBusy()) Write(false, &Me);
 	// Somebody else's round ended or was left. That counted as one more round, and the player's own one still has to fit.
-	if (bOwnWaits && Held && Rounds != Me.Payouts()) { Rounds = Me.Payouts(); Write(true); }
+	if (bOwnWaits && Held && Rounds != Me.Payouts()) { Rounds = Me.Payouts(); Write(true, &Me); }
 	if (Round.FromMoment()) return;
 	bOwnWaits = false;
 	// Won, lost, or started over from the F1 menu.
-	if (Held && !bLeft && Of.Get() == &Round && (Round.IsOver() || Serial != Round.Serial)) Forget();
+	if (Held && !bLeft && Of.Get() == &Round && (Round.IsOver() || Serial != Round.Serial)) Forget(&Me);
 	const bool bStands = Round.IsPaused() || Round.IsBuilding() || Round.IsPicking(), bTurned = bStands != bStood;
 	bStood = bStands;
 	if (!bOn || !CanKeep(Round)) return;
@@ -202,19 +217,19 @@ void FRoundSave::Watch(const ARoundGame& Round, const UProfile& Me, float RealDt
 	if (bTurned || bNewSigns || !IsOf(Round) || Whole(Held, TEXT("wave")) != Round.Wave()) Keep(Round, Me);
 }
 
-void FRoundSave::Forget()
+void FRoundSave::Forget(const UProfile* Me)
 {
-	if (!HasGuest()) ClearWaiting();
+	if (!HasGuest()) ClearWaiting(Me);
 }
 
-void FRoundSave::ClearWaiting()
+void FRoundSave::ClearWaiting(const UProfile* Me)
 {
 	Open();
 	bOwnWaits = false;
 	const bool bHad = Held.IsValid();
 	Held.Reset(); Of.Reset(); Serial = -1; bLeft = bTravels = false;
 	// Emptied and not deleted: a missing file would send us to the copy from before.
-	if (bHad) Write(true);
+	if (bHad) Write(true, Me);
 }
 
 // ---------------------------------------------------------------- what's in it
@@ -285,7 +300,7 @@ void FRoundSave::CashIn(UProfile& Me)
 		}
 	}
 	// An explicit replacement also retires a waiting save behind a report, exactly once.
-	ClearWaiting();
+	ClearWaiting(&Me);
 }
 
 TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile& Me)

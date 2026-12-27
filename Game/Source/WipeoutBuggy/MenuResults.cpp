@@ -51,7 +51,7 @@ void SMenuScreens::LeaveRound()
 	if (bGuest) {}
 	else if (Round->IsEndless() && !Round->IsOver()) Me().FinishEndless(Round->MapName(), Round->DifficultyName(), Round->ExtraCleared());
 	else if (Round->Wave() > 0 && !Round->IsOver()) Me().FinishRound(UProfile::Read(*Round, Round->MapName()));
-	FRoundSave::Get().Forget(); // paid, so nobody goes on with it
+	FRoundSave::Get().Forget(&Me());
 	bPaidOut = false;
 	Round->Mood = 2; // quietly, the menu is next
 	Round->Restart();
@@ -59,11 +59,15 @@ void SMenuScreens::LeaveRound()
 
 void SMenuScreens::SaveUnfinished()
 {
-	Me().Keep(); // challenges count, however the round ends
-	if (KeepForLater()) return;
-	// Nothing was cleared, so there is nothing to keep, and it isn't a round worth counting.
-	if (Round && Round->IsEndless()) { if (!Round->IsOver()) Me().FinishEndless(Round->MapName(), Round->DifficultyName(), Round->ExtraCleared()); return; }
-	if (Round && !CoversWorld() && !Round->IsOver() && !Round->bQuiet && UProfile::Read(*Round, Round->MapName()).Cleared > 0) Me().FinishRound(UProfile::Read(*Round, Round->MapName()));
+	if (Round && Round->IsOver() && Round->HasSetup() && !Round->bQuiet && !Round->FromMoment() && !bPaidOut) PayResult();
+	else Me().Keep(); // challenges count, however the round ends
+	if (!Round || Round->FromMoment() || KeepForLater()) return;
+	if (!Round->IsOver())
+	{
+		if (Round->IsEndless()) Me().FinishEndless(Round->MapName(), Round->DifficultyName(), Round->ExtraCleared());
+		else if (!CoversWorld() && !Round->bQuiet && UProfile::Read(*Round, Round->MapName()).Cleared > 0) Me().FinishRound(UProfile::Read(*Round, Round->MapName()));
+	}
+	if (FRoundSave::Get().IsOf(*Round)) FRoundSave::Get().Forget(&Me());
 }
 
 void SMenuScreens::ExplainForfeit(FAsk& Q, bool bShort) const
