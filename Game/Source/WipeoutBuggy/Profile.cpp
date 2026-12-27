@@ -41,6 +41,62 @@ namespace
 		double V = 0;
 		return Of && Of->TryGetNumberField(Name, V) && FMath::IsFinite(V) ? FMath::RoundToInt32(FMath::Clamp(V, 0.0, (double)Most)) : 0;
 	}
+	/** Accept missing fields and future additions. Only a known field of the wrong type
+	 * sends us to the next copy. Keep usable siblings for the last-resort recovery. */
+	bool CheckProfile(const TSharedPtr<FJsonObject>& Root)
+	{
+		bool bGood = true;
+		const auto Check = [&bGood](const TSharedPtr<FJsonObject>& Object, const TCHAR* Key, EJson Type)
+		{
+			if (!Object) return;
+			const TSharedPtr<FJsonValue> V = Object->TryGetField(Key);
+			if (!V) return;
+			if (V->Type != Type) { bGood = false; Object->RemoveField(Key); return; }
+			// All known arrays are lists of names. ReadAll keeps their valid entries.
+			if (Type == EJson::Array) for (const auto& Entry : V->AsArray())
+				if (!Entry || Entry->Type != EJson::String) { bGood = false; break; }
+		};
+		const auto Section = [&Check](const TSharedPtr<FJsonObject>& Object, const TCHAR* Key)
+		{
+			Check(Object, Key, EJson::Object);
+			return Look(Object, Key);
+		};
+		Check(Root, TEXT("points"), EJson::Number);
+		Check(Root, TEXT("finishTipSeen"), EJson::Boolean);
+		for (const TCHAR* K : { TEXT("racesWon"), TEXT("stickers"), TEXT("newDrivers") }) Check(Root, K, EJson::Array);
+		const auto Owned = Section(Root, TEXT("unlocked"));
+		for (const FName K : { KCar, KDriver, KTower, KMap, KSpot }) Check(Owned, FieldOf(K), EJson::Array);
+		const auto Totals = Section(Root, TEXT("totals"));
+		for (const TCHAR* K : { TEXT("rounds"), TEXT("endlessPaid"), TEXT("wins"), TEXT("surfers"), TEXT("flips"), TEXT("pointsEarned"), TEXT("seconds") }) Check(Totals, K, EJson::Number);
+		const auto Last = Section(Root, TEXT("lastChoice"));
+		for (const TCHAR* K : { TEXT("map"), TEXT("difficulty"), TEXT("car"), TEXT("driver") }) Check(Last, K, EJson::String);
+		Check(Last, TEXT("towers"), EJson::Array);
+		const auto First = Section(Root, TEXT("firstHour"));
+		Check(First, TEXT("shortRoundDone"), EJson::Boolean);
+		for (const TCHAR* K : { TEXT("shortRounds"), TEXT("lostInRow"), TEXT("easyTips") }) Check(First, K, EJson::Number);
+
+		const FGameData& Data = FGameData::Get();
+		if (const auto Garage = Section(Root, TEXT("garage")))
+			for (const FDataRow& Car : Data.Table("cars").Rows)
+				if (const auto Parts = Section(Garage, *Car.Cells[0]))
+					for (const FName Part : UProfile::Parts()) Check(Parts, *Part.ToString(), EJson::Number);
+		if (const auto Tried = Section(Root, TEXT("challenges")))
+			for (const FDataRow& Driver : Data.Table("drivers").Rows) Check(Tried, *Driver.Cells[0], EJson::Number);
+		const auto Extras = Section(Root, TEXT("endless")), Records = Section(Root, TEXT("records"));
+		for (const FDataRow& Map : Data.Table("maps").Rows)
+		{
+			Check(Extras, *Map.Cells[0], EJson::Number);
+			if (const auto Scores = Section(Records, *Map.Cells[0]))
+				for (const auto& Difficulty : Data.Difficulties)
+					if (const auto Score = Section(Scores, *Difficulty.Key.ToString()))
+					{
+						Check(Score, TEXT("won"), EJson::Boolean);
+						for (const TCHAR* K : { TEXT("bestWave"), TEXT("ofWaves"), TEXT("bestSeconds") }) Check(Score, K, EJson::Number);
+					}
+		}
+		return bGood;
+	}
+
 	float Rate(FName Difficulty) { const FDifficultyInfo* D = FGameData::Get().Difficulties.Find(Difficulty); return D ? D->GaragePoints : 1.f; }
 	float PointsOf(const TCHAR* Row) { return FGameData::Get().Table("garage_points").Get(Row).Num("Points"); }
 	/** The fourth lost wheel and the shopping cart go into the same save. Only wheels in the save count, the ones from F1 are gone when the game closes. */
@@ -71,9 +127,11 @@ void UProfile::Initialize(FSubsystemCollectionBase& Collection)
 	File = MakeUnique<FSafeFile>(TEXT("Profile"), FSafeFile::IsTest());
 	FSafeFile::EFound Found;
 	FSaveWriter::Get().Wait(); // whatever the last one still had on its way
-	Raw = File->Load(Found);
+	Raw = File->Load(Found, CheckProfile);
 	ReadAll();
+	SavedPayouts = Payouts();
 	if (Found == FSafeFile::EFound::Backup) { Notice = TEXT("Your saved game was damaged. We went back to the last good one."); Save(); }
+	else if (Found == FSafeFile::EFound::Partial) Notice = TEXT("Your saved game was damaged. We kept the parts we could read. The original is in the save folder.");
 	else if (Found == FSafeFile::EFound::Lost) Notice = TEXT("Your saved game was damaged and has no good copy. The damaged files are still in the save folder.");
 }
 
@@ -168,6 +226,8 @@ void UProfile::Hear()
 	FSaveWriter::FDone Done;
 	if (!File || !FSaveWriter::Get().Take(*File, Done)) return;
 	bUnsaved = !Done.bGood;
+	// Changes to the payout count always save synchronously, draining earlier jobs first.
+	if (Done.bGood) SavedPayouts = Payouts();
 	UE_LOG(LogTemp, Display, TEXT("Profile %s: %.2f ms for the text (%d characters), %.2f ms for the files%s"), bUnsaved ? TEXT("NOT saved") : TEXT("saved"), TextMs, Done.Characters, Done.Ms, bWroteBeside ? TEXT(" beside the game") : TEXT(""));
 }
 

@@ -1586,6 +1586,7 @@ namespace
 		if (Exit == EReportExit::Lose)
 		{
 			R->Lose(false);
+			Menu->SaveUnfinished(); // shutdown after a practice loss must not retire the real round
 			Menu->Watch(.01f);
 			Expect(R->GetPhase() == ERoundPhase::Lost, "lost in practice");
 		}
@@ -1663,6 +1664,223 @@ namespace
 		Menu->Arrive();
 		Menu->Watch(.01f);
 		Expect(!Menu->bAsking && !Menu->IsOpen() && P->Payouts() == Paid + 1, "no question and no extra payment when nothing waits");
+	}
+
+	// End the real five-wave warm-up between CheckEnd and the next controller tick.
+	// This is earlier than the tests that kill a process while the writer is already paying.
+	static SMenuScreens* LastWarmUpWave(const std::string& Dir, ARoundGame*& R, UProfile*& P)
+	{
+		R = OpenCoastNormal(Dir, P);
+		if (!R || !P) { Expect(false, "opened Coast"); return nullptr; }
+		auto* PC = Cast<ARoundController>(R->GetWorld()->GetFirstPlayerController());
+		PC->Menus = MakeShared<SMenuScreens>();
+		PC->Menus->Construct(SMenuScreens::FArguments(), PC);
+		auto* M = PC->Menu();
+		M->Round = R;
+		M->Pick = P->Loadout();
+		M->BeginDefense();
+		Expect(R->WaveCount() == 5 && !R->bQuiet, "empty save starts the warm-up");
+		R->WaveNow = 4;
+		R->StartWave();
+		FRoundSave::Get().Finish();
+		Expect(FRoundSave::Get().Has(*P) && FRoundSave::Get().Cleared() == 4, "checkpoint before the van");
+		return M;
+	}
+
+	static void TestCloseBeforePay(const std::string& Repo, bool bWin)
+	{
+		const std::string Dir = TempDir("close_before_pay");
+		ARoundGame* R = nullptr;
+		UProfile* P = nullptr;
+		auto* M = LastWarmUpWave(Dir, R, P);
+		if (!M) return;
+		if (bWin) { R->SkipQueue(); R->CheckEnd(); } else R->Lose(false);
+		Expect(R->IsOver() && !M->bPaidOut, "shutdown reaches the unpaid result");
+		M->SaveUnfinished();
+		M->Watch(.01f);
+		M->SaveUnfinished();
+		ResetRoundSaveSingleton();
+		auto* Loaded = NewProfile(Repo, Dir);
+		Expect(Loaded->Points() == (bWin ? 180 : 32) && Loaded->Payouts() == 1, "one payment, including cleared waves on a loss");
+		Expect(Loaded->Owns("Tower", "Decoy") && !FRoundSave::Get().Has(*Loaded), "the tower is kept and the checkpoint retired");
+	}
+
+	enum class EFileFailure { Win, CashIn, Leave, Endless };
+	static void TestBlockedPayout(const std::string& Repo, EFileFailure How)
+	{
+		const std::string Dir = TempDir("blocked_pay");
+		ARoundGame* R = nullptr;
+		UProfile* P = nullptr;
+		auto* M = LastWarmUpWave(Dir, R, P);
+		if (!M) return;
+		FRoundSave& Saved = FRoundSave::Get();
+		if (How == EFileFailure::Endless)
+		{
+			R->SkipQueue(); R->CheckEnd(); M->Watch(.01f);
+			M->BeginDefense();
+			R->WaveNow = R->WaveCount(); R->Phase = ERoundPhase::Won;
+			M->Watch(.01f); M->Stay();
+			R->WaveNow += 5; R->AddExtraWave();
+			KeepNow(*R, *P);
+			R->StartWave(); Saved.Finish();
+			Expect(R->IsEndless() && Saved.IsEndless() && Saved.Cleared() == 5, "endless checkpoint");
+		}
+		const std::string Before = ReadRaw(Dir + "/Round.json");
+		const int32 Count = P->Payouts(), Bank = P->Points();
+		// Only the profile is unwritable. The round file can still be replaced.
+		WriteRaw(Dir + "/Profile.new.json/blocked", "profile staging path unavailable");
+		if (How == EFileFailure::CashIn) Saved.CashIn(*P);
+		else if (How == EFileFailure::Leave) M->LeaveRound();
+		else
+		{
+			if (How == EFileFailure::Win) { R->SkipQueue(); R->CheckEnd(); }
+			else R->Lose(false);
+			M->Watch(.01f);
+		}
+		const int32 Paid = P->Points();
+		Expect(P->bUnsaved && P->PayoutPending() && P->Payouts() == Count + 1 && Paid > Bank, "the payout is pending exactly once");
+		Expect(!Saved.Has(*P), "an in-memory payment cannot be claimed again");
+		Saved.Watch(*R, *P, 6.f); Saved.Finish();
+		Expect(ReadRaw(Dir + "/Round.json") == Before, "retry cannot erase the only playable checkpoint");
+		auto* BeforeRetry = NewProfile(Repo, Dir);
+		Expect(BeforeRetry->Payouts() == Count && BeforeRetry->Points() == Bank, "reopening still has the unpaid profile");
+		ResetRoundSaveSingleton();
+		Expect(Saved.Has(*BeforeRetry) && Saved.Worth(*BeforeRetry) > 0, "the checkpoint can still be played");
+		if (How == EFileFailure::Win)
+		{
+			M->BeginDefense();
+			R->WaveNow = 1;
+			KeepNow(*R, *P);
+			Expect(ReadRaw(Dir + "/Round.json") == Before, "the next round cannot overwrite the checkpoint before payment");
+		}
+		fs::remove_all(Dir + "/Profile.new.json");
+		P->TryAgain(6.f); FSaveWriter::Get().Wait(); P->TryAgain(.01f);
+		Expect(!P->PayoutPending(), "the profile was paid on retry");
+		Saved.Watch(*R, *P, 6.f); Saved.Finish();
+		ResetRoundSaveSingleton();
+		auto* After = NewProfile(Repo, Dir);
+		Expect(After->Points() == Paid && After->Payouts() == Count + 1, "reopening after retry has exactly one payment");
+		Expect(How == EFileFailure::Win ? Saved.Has(*After) && Saved.Cleared() == 1 : !Saved.Has(*After), "only a newer checkpoint is playable");
+	}
+
+	static void TestLeaveOnFullDisk(const std::string& Repo, bool bDuringFight, bool bLeaveAnyway)
+	{
+		const std::string Dir = TempDir("leave_full");
+		ARoundGame* R = nullptr;
+		UProfile* P = nullptr;
+		auto* M = LastWarmUpWave(Dir, R, P);
+		if (!M) return;
+		auto& Saved = FRoundSave::Get();
+		const auto Before = ReadRaw(Dir + "/Round.json");
+		R->WaveNow = 4; R->Phase = ERoundPhase::Ready; R->Xp = 12345;
+		FSafeFile::bPretendFull = true;
+		if (bDuringFight) { R->StartWave(); R->Xp = 54321; }
+		M->PauseGame();
+		const int32 Serial = R->Serial;
+		M->SaveAndLeave();
+		Expect(M->bAsking && M->Page == EMenu::Pause && M->Asked.OnRetry && M->Asked.Yes == TEXT("Leave anyway"), "save failure asks before leaving");
+		Expect(R->Serial == Serial && ReadRaw(Dir + "/Round.json") == Before, "live round and old checkpoint stay intact");
+		M->Press(EKeys::Escape, false);
+		Expect(!M->bAsking && R->Serial == Serial, "Stay keeps the round");
+		M->SaveAndLeave();
+		FSlateWindowElementList Elements;
+		FGeometry Geometry;
+		Sign::FPainter Paint(Elements, Geometry, 0, bDuringFight);
+		M->Spots.Begin(); M->Question(Paint); M->Spots.End();
+		Expect(M->Spots.Is("No"), "Stay is the safe default");
+		if (!bLeaveAnyway) FSafeFile::bPretendFull = false;
+		M->Press(bDuringFight ? EKeys::Gamepad_DPad_Right : EKeys::Right, false);
+		Expect(M->Spots.Is("Retry"), "retry is reachable");
+		if (bLeaveAnyway) M->Press(EKeys::Right, false);
+		M->Press(bDuringFight ? EKeys::Gamepad_FaceButton_Bottom : EKeys::Enter, false);
+		Expect(M->Page == EMenu::Title && !M->bAsking && Saved.Has(*P) && !P->Payouts(), "leaving takes no points and keeps Continue");
+		FSafeFile::bPretendFull = false;
+		if (bLeaveAnyway) { Saved.Watch(*R, *P, 6.f); Saved.Finish(); }
+		ResetRoundSaveSingleton();
+		auto* Loaded = NewProfile(Repo, Dir);
+		Expect(Saved.Load(*R, *Loaded) && R->Xp == 12345 && R->Wave() == 4, "the retry wrote the checkpoint, never mid-wave XP");
+	}
+
+	// Releases 8 through 11 share JSON version 1. No mapKeeps, chestsDue or later
+	// additions are needed to resume an old checkpoint with an already paid win.
+	static void TestEarlierProfileAndRound(const std::string&)
+	{
+		const std::string Dir = TempDir("legacy_pair");
+		WriteRaw(Dir + "/Profile.json", R"({
+			"version":1, "points":935, "unlocked":{"maps":["Redwater"],"towers":["Decoy"]},
+			"garage":{"Buggy":{"Engine":2}}, "records":{"Coast":{"Easy":{"won":true,"bestWave":30,"ofWaves":30}}},
+			"racesWon":["SaltRush"], "challenges":{"Pinchy":85}, "totals":{"rounds":2,"wins":1},
+			"lastChoice":{"map":"Coast","difficulty":"Easy","car":"Buggy","driver":"NanaNitro","towers":["Freezer"]},
+			"firstHour":{"shortRounds":1,"shortRoundDone":true}
+		})");
+		WriteRaw(Dir + "/Round.json", R"({"version":1,"rounds":2,"round":{
+			"map":"Coast","difficulty":"Easy","car":"Buggy","driver":"NanaNitro","mode":"Normal",
+			"picked":["Freezer"],"levels":{"Engine":2},"wave":8,"xp":413,"tank":990,"tankMax":1000,"carHealth":79,
+			"weapons":[{"name":"PersonalWave","level":4}],"effects":[{"name":"Magnet","level":2}]
+		}})");
+		UProfile* P = nullptr;
+		auto* R = OpenCoastNormal(Dir, P);
+		if (!P || !R) { Expect(false, "opened Coast"); return; }
+		Expect(P->Notice.IsEmpty() && P->Points() == 935 && P->Stars() == 1 && P->HasWonRace("SaltRush") && P->Level("Buggy", "Engine") == 2 && P->Challenge("Pinchy") == 85, "old profile loads without recovery");
+		auto& Saved = FRoundSave::Get();
+		Expect(Saved.Load(*R, *P) && R->Wave() == 8 && R->Xp == 413 && R->Arms()->Load.WeaponLevel("PersonalWave") == 4 && R->Arms()->Load.EffectLevel("Magnet") == 2, "old defense resumes with its loadout");
+		KeepNow(*R, *P);
+		P->Keep();
+		ResetRoundSaveSingleton();
+		Expect(Saved.Load(*R, *P) && R->Wave() == 8 && P->Payouts() == 2, "the same checkpoint remains playable after rewriting");
+	}
+
+	static void TestRaceGateSaveRetry(const std::string&)
+	{
+		ARoundGame* R = nullptr;
+		UProfile* P = nullptr;
+		auto* M = LastWarmUpWave(TempDir("gate_retry"), R, P);
+		if (!M) return;
+		R->SkipQueue(); R->CheckEnd(); M->Watch(.01f);
+		M->BeginDefense(); R->WaveNow = R->WaveCount(); R->Phase = ERoundPhase::Won;
+		M->Watch(.01f); M->Stay();
+		const int32 Paid = P->Payouts();
+		FSafeFile::bPretendFull = true;
+		M->SaveAndLeave("SaltRush");
+		Expect(M->bAsking && M->Current() == EMenu::Pause && R->IsEndless() && M->Racing.IsNone(), "the gate waits while the disk is full");
+		FSafeFile::bPretendFull = false;
+		const auto Retry = M->Asked.OnRetry;
+		M->Answer(false);
+		if (Retry) Retry();
+		Expect(M->ShownRace == "SaltRush" && FRoundSave::Get().Has(*P) && P->Payouts() == Paid, "the retry remembers the race and saves endless without paying it");
+	}
+
+	static void TestProfileFieldTypes(const std::string& Repo)
+	{
+		const auto Dir = TempDir("field_types");
+		auto* P = NewProfile(Repo, Dir);
+		P->SetPoints(1132);
+		Expect(P->Buy("Buggy", "Engine"), "buy an engine before corruption");
+		P->WinMap("Coast", "Easy");
+		P->FinishRace("SaltRush", "Redwater", true, 0);
+		const std::string Damaged = R"({"version":1,"points":"unreadable","garage":[],"totals":false})";
+		WriteRaw(Dir + "/Profile.json", Damaged);
+		WriteRaw(Dir + "/Profile.new.json", R"({"version":1,"totals":{"rounds":"0"}})");
+		auto* Restored = NewProfile(Repo, Dir);
+		Expect(Restored->Points() == P->Points() && Restored->Stars() == 1 && Restored->Level("Buggy", "Engine") == 1 && Restored->Owns("Map", "Redwater"), "wrong-typed main and stage yield to healthy copy");
+		bool bKept = false;
+		for (const auto& Entry : fs::directory_iterator(Dir))
+			if (Entry.path().filename().string().find("Profile.broken-") == 0 && ReadRaw(Entry.path().string()) == Damaged) bKept = true;
+		Expect(bKept && CountMatching(Dir, "Profile.broken-") == 2, "both rejected files are preserved separately");
+		WriteRaw(Dir + "/Profile.json", R"({"version":1,"points":6,"garage":{"Buggy":{"Engine":"1"}}})");
+		FSafeFile::bPretendFull = true;
+		auto* Full = NewProfile(Repo, Dir);
+		Expect(Full->Points() == P->Points() && Full->bUnsaved && ReadRaw(Dir + "/Profile.json").find(R"("Engine":"1")") != std::string::npos, "a full disk leaves the rejected main untouched");
+		FSafeFile::bPretendFull = false;
+		Full->Keep();
+		Expect(!Full->bUnsaved && CountMatching(Dir, "Profile.broken-") == 3, "the retry sets the original aside before writing");
+		WriteRaw(Dir + "/Profile.json", R"({"version":12,"points":37,"garage":{"FutureCar":false},"unknown":[13]})");
+		auto* Future = NewProfile(Repo, Dir);
+		Expect(Future->Points() == 37 && Future->Notice.IsEmpty(), "missing or unknown fields never send a good save to backup");
+		const auto Partial = TempDir("partial_profile");
+		WriteRaw(Partial + "/Profile.json", R"({"version":1,"points":81,"records":{"Coast":{"Easy":{"won":"no"}}}})");
+		auto* Salvaged = NewProfile(Repo, Partial);
+		Expect(Salvaged->Points() == 81 && !Salvaged->Notice.IsEmpty() && CountMatching(Partial, "Profile.broken-") == 1, "keep usable fields and original bytes without a clean backup");
 	}
 
 	static void TestWarmUpWarnings(const std::string&)
@@ -3864,6 +4082,18 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "report_restart_loss", true, [](const std::string&) { CheckReportRestart(EReportExit::Lose); } },
 		{ "report_restart_leave", true, [](const std::string&) { CheckReportRestart(EReportExit::Leave); } },
 		{ "roundsave_ask_before_onward", true, TestAskBeforeReplacingDefense },
+		{ "earlier_profile_and_round", true, TestEarlierProfileAndRound },
+		{ "race_gate_save_retry", true, TestRaceGateSaveRetry },
+		{ "profile_field_types", false, TestProfileFieldTypes },
+		{ "close_before_win_payment", true, [](const std::string& RepoPath) { TestCloseBeforePay(RepoPath, true); } },
+		{ "close_before_loss_payment", true, [](const std::string& RepoPath) { TestCloseBeforePay(RepoPath, false); } },
+		{ "blocked_win_payment", true, [](const std::string& RepoPath) { TestBlockedPayout(RepoPath, EFileFailure::Win); } },
+		{ "blocked_endless_payment", true, [](const std::string& RepoPath) { TestBlockedPayout(RepoPath, EFileFailure::Endless); } },
+		{ "blocked_cashin_payment", true, [](const std::string& RepoPath) { TestBlockedPayout(RepoPath, EFileFailure::CashIn); } },
+		{ "blocked_leave_payment", true, [](const std::string& RepoPath) { TestBlockedPayout(RepoPath, EFileFailure::Leave); } },
+		{ "leave_full_retry", true, [](const std::string& RepoPath) { TestLeaveOnFullDisk(RepoPath, false, false); } },
+		{ "leave_full_mid_wave", true, [](const std::string& RepoPath) { TestLeaveOnFullDisk(RepoPath, true, false); } },
+		{ "leave_full_anyway", true, [](const std::string& RepoPath) { TestLeaveOnFullDisk(RepoPath, false, true); } },
 		{ "roundsave_warmup_warnings", true, TestWarmUpWarnings },
 		{ "roundsave_endless_early_gift", true, [](const std::string& Root) { CheckEndlessUnlocks(Root, "Easy", 1, 1); } },
 		{ "roundsave_endless_full_allowance", true, [](const std::string& Root) { CheckEndlessUnlocks(Root, "Medium", 5, 2); } },

@@ -41,12 +41,37 @@ TSharedPtr<FJsonObject> FSafeFile::Read(const FString& File)
 	return Ver && Ver->Type == EJson::Number && Ver->TryGetNumber(Version) && FMath::IsFinite(Version) && Version >= 1.0 ? Root : nullptr;
 }
 
-TSharedRef<FJsonObject> FSafeFile::Load(EFound& Found)
+bool FSafeFile::KeepRejected()
+{
+	IFileManager& Files = IFileManager::Get();
+	while (Rejected.Num())
+	{
+		if (bPretendFull) return false;
+		const FString Stamp = FDateTime::Now().ToString(TEXT("%Y%m%d-%H%M%S"));
+		FString Destination = Path(*(TEXT(".broken-") + Stamp));
+		for (int32 i = 2; Files.FileExists(*Destination); ++i)
+			Destination = Path(*FString::Printf(TEXT(".broken-%s-%d"), *Stamp, i));
+		if (Files.Copy(*Destination, *Rejected.Last()) != 0) return false;
+		Rejected.RemoveAt(Rejected.Num() - 1);
+	}
+	return true;
+}
+
+TSharedRef<FJsonObject> FSafeFile::Load(EFound& Found, FCheck Check)
 {
 	Found = EFound::Nothing;
 	if (bMemory) return MakeShared<FJsonObject>();
 	IFileManager& Files = IFileManager::Get();
-	if (const TSharedPtr<FJsonObject> Main = Read(Path()))
+	TSharedPtr<FJsonObject> Salvage;
+	const auto Candidate = [&](const FString& Source) -> TSharedPtr<FJsonObject>
+	{
+		const TSharedPtr<FJsonObject> Value = Read(Source);
+		if (Value && (!Check || Check(Value))) return Value;
+		if (Value && !Salvage) Salvage = Value;
+		if (Files.FileExists(*Source)) Rejected.AddUnique(Source);
+		return nullptr;
+	};
+	if (const TSharedPtr<FJsonObject> Main = Candidate(Path()))
 	{
 		Found = EFound::Good;
 		bMainGood = true;
@@ -64,16 +89,16 @@ TSharedRef<FJsonObject> FSafeFile::Load(EFound& Found)
 		return Main.ToSharedRef();
 	}
 	const bool bBroken = Files.FileExists(*Path());
-	if (bBroken) { SetAside(TEXT("broken")); UE_LOG(LogTemp, Warning, TEXT("%s is broken. Looking for the one before."), *Path()); }
+	if (bBroken) UE_LOG(LogTemp, Warning, TEXT("%s is broken. Looking for the one before."), *Path());
 	bool bAny = bBroken;
 	// .new is checked first: a valid .new only exists when the previous Save() was interrupted mid-Move, so it is newer than .copy.
 	for (const TCHAR* Older : { TEXT(".new"), TEXT(".copy"), TEXT(".previous"), TEXT(".older-1"), TEXT(".older-2"), TEXT(".older-3") })
 	{
 		bAny |= Files.FileExists(*Path(Older));
-		if (const TSharedPtr<FJsonObject> Copy = Read(Path(Older)))
+		if (const TSharedPtr<FJsonObject> Copy = Candidate(Path(Older)))
 		{
 			UE_LOG(LogTemp, Warning, TEXT("Went back to %s"), *Path(Older));
-			if (!bPretendFull)
+			if (KeepRejected() && !bPretendFull)
 			{
 				const bool bIsNew = FCString::Strcmp(Older, TEXT(".new")) == 0;
 				const FString Stage = Path(TEXT(".new"));
@@ -92,6 +117,8 @@ TSharedRef<FJsonObject> FSafeFile::Load(EFound& Found)
 			return Copy.ToSharedRef();
 		}
 	}
+	KeepRejected();
+	if (Salvage) { Found = EFound::Partial; return Salvage.ToSharedRef(); }
 	if (bAny) Found = EFound::Lost;
 	return MakeShared<FJsonObject>();
 }
@@ -120,7 +147,7 @@ FString FSafeFile::MakeText(const TSharedRef<FJsonObject>& Root)
 bool FSafeFile::SaveText(const FString& Text)
 {
 	const bool bSlow = Slowly();
-	if (bPretendFull) return false;
+	if (bPretendFull || !KeepRejected()) return false;
 	if (bMemory) return true;
 	FString Back;
 	IFileManager& Files = IFileManager::Get();

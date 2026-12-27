@@ -76,6 +76,17 @@ FPay SMenuScreens::NoPay()
 	return P;
 }
 
+/** The last fight can end after the controller tick, just before EndPlay. Both paths pay here. */
+void SMenuScreens::PayResult()
+{
+	if (bPaidOut) return;
+	bPaidOut = true;
+	OverAt = Now;
+	LastStar = 0;
+	Last = UProfile::Read(*Round, Round->MapName());
+	Pay = Round->FromMoment() ? NoPay() : Round->IsEndless() ? Me().FinishEndless(Round->MapName(), Round->DifficultyName(), Round->ExtraCleared()) : Me().FinishRound(Last);
+}
+
 void SMenuScreens::Watch(float RealDt)
 {
 	if (!Round || !Owner.IsValid()) return;
@@ -97,7 +108,7 @@ void SMenuScreens::Watch(float RealDt)
 	Goals.Watch(*Round, Me(), World->IsPaused() || Round->bSettling ? 0.f : RealDt * World->GetWorldSettings()->GetEffectiveTimeDilation());
 	if (Round->IsOver())
 	{
-		if (!bPaidOut) { bPaidOut = true; OverAt = Now; LastStar = 0; Last = UProfile::Read(*Round, Round->MapName()); Pay = Round->FromMoment() ? NoPay() : Round->IsEndless() ? Me().FinishEndless(Round->MapName(), Round->DifficultyName(), Round->ExtraCleared()) : Me().FinishRound(Last); }
+		if (!bPaidOut) PayResult();
 		else if (!IsOpen() && Now - OverAt > 1.6 && !ADamFinale::HoldsResults(World)) Open(EMenu::Result);
 	}
 	else bPaidOut = false;
@@ -412,6 +423,18 @@ void SMenuScreens::Question(FPainter& P)
 	if (BarH > 0.f) { P.Bar({ At.X + 52, Y + 26 }, { 816, 22 }, 1.f - (Now - AskedAt) / Q.Seconds, Mustard, 8); Y += BarH; }
 	Y += 70;
 	const FKeyName No{ Q.NoKey, Q.NoPad };
+	if (Q.OnRetry)
+	{
+		Button(P, "No", EPlate::Mustard, { At.X + 52, Y }, { 204, 92 }, Q.No, 28, [this] { Answer(false); }, &No);
+		Button(P, "Retry", EPlate::Teal, { At.X + 276, Y }, { 252, 92 }, TEXT("Try again"), 28, [this]
+		{
+			const TFunction<void()> Retry = Asked.OnRetry;
+			Answer(false);
+			if (Retry) Retry();
+		});
+		Button(P, "Yes", Q.YesKind, { At.X + 548, Y }, { 320, 92 }, Q.Yes, 28, [this] { Answer(true); });
+		return;
+	}
 	const float Wide = Q.Yes.IsEmpty() ? 816.f : 396.f;
 	Button(P, "No", EPlate::Mustard, { At.X + 52, Y }, { Wide, 92 }, Q.No, 32, [this] { Answer(false); }, &No);
 	if (!Q.Yes.IsEmpty()) Button(P, "Yes", Q.YesKind, { At.X + 472, Y }, { 396, 92 }, Q.Yes, 32, [this] { Answer(true); });
