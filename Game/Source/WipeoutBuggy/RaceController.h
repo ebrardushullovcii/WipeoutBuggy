@@ -46,6 +46,8 @@ private:
 	bool bWatchesWindow = false;
 	void PauseForWindow(const TCHAR* Why);
 	bool bPadGone = false;
+	/** Pressed on a page and not let go yet, see ARoundController. */
+	TArray<FKey> PageKeys;
 	bool bPadNow = false, bStopped = false, bStickFree = false;
 	/** The mouse belongs to a menu right now, and not to the driving. */
 	bool bMouseInMenus = false;

@@ -5,6 +5,7 @@
 #include "Engine/UserInterfaceSettings.h"
 #include "Fonts/FontMeasure.h"
 #include "Framework/Application/SlateApplication.h"
+#include "GameSettings.h"
 #include "Rendering/DrawElements.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Layout/SDPIScaler.h"
@@ -81,12 +82,15 @@ public:
 		if (HelpFade > 0.f)
 		{
 			const bool Pad = Car->UsingGamepad();
+			const FGameSettings& Set = FGameSettings::Get();
+			const auto Of = [&](EAct A) { return FString(Pad ? Set.Hint(A).Pad : Set.Hint(A).Key); };
+			const FString GasKeys = Of(EAct::Go) + TEXT(" / ") + Of(EAct::Brake), SteerKeys = Pad ? Of(EAct::Left) : Of(EAct::Left) + TEXT(" / ") + Of(EAct::Right), BoostKey = Of(EAct::Boost), DriftKey = Of(EAct::Drift), ResetKey = Of(EAct::Reset);
 			const TCHAR* Keys[][2] = {
-				{ Pad ? TEXT("RT / LT") : TEXT("W / S"), TEXT("Gas / brake. Hold in the air to flip") },
-				{ Pad ? TEXT("Left stick") : TEXT("A / D"), TEXT("Steer") },
-				{ Pad ? TEXT("A") : TEXT("Shift"), TEXT("Boost") },
-				{ Pad ? TEXT("X") : TEXT("Space"), TEXT("Brake. With steering: drift") },
-				{ Pad ? TEXT("Y") : TEXT("R"), TEXT("Back on track") } };
+				{ *GasKeys, TEXT("Gas / brake. Hold in the air to flip") },
+				{ *SteerKeys, TEXT("Steer") },
+				{ *BoostKey, TEXT("Boost") },
+				{ *DriftKey, TEXT("Brake. With steering: drift") },
+				{ *ResetKey, TEXT("Back on track") } };
 			const float A = FMath::Clamp(HelpFade * 3.f, 0.f, 1.f);
 			const float H = UE_ARRAY_COUNT(Keys) * 36.f + 30.f;
 			const FVector2D P(44, Size.Y - H - 44);

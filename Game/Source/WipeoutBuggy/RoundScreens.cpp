@@ -1493,12 +1493,13 @@ void SRoundScreens::BuildMap(FPainter& P)
 	Wallet(P, 30);
 	P.Plate(EPlate::Navy, { W * .5f - 200, -20 }, { 400, 134 });
 	P.Text(TEXT("TIME OUT!"), { W * .5f, 8 }, EFont::Sign, 42, Mustard, EAlign::Center);
-	const int32 N = Round->Crowd()->Alive();
+	const int32 N = Round->SurfersLeft(); // everybody still to beat in this wave, like on the pause page and the wave's sign
 	P.Text(N ? FString::Printf(TEXT("%d surfer%s waiting politely"), N, N == 1 ? TEXT(" is") : TEXT("s are")) : TEXT("Nobody around. Take your time"), { W * .5f, 62 }, EFont::Bold, 26, Cream, EAlign::Center);
-	const float LW = Measure(TEXT("Back to driving"), Font(EFont::Sign, 28)).X, KW = FPainter::KeyWidth(FKeyName{ HintFor(EAct::Build).Key, TEXT("B") }, P.bPad), BW = LW + KW + 62;
+	const FKeyName Out{ FGameSettings::Get().HintOnPage(EAct::Build, KeyBack).Key, KeyBack.Pad }; // the key that led here, or Esc when that one does something else here
+	const float LW = Measure(TEXT("Back to driving"), Font(EFont::Sign, 28)).X, KW = FPainter::KeyWidth(Out, P.bPad), BW = LW + KW + 62;
 	const FVector2f Exit(W - 30 - BW, 28);
 	if (Spots.Is("Leave")) P.FocusRing(Exit, { BW, 72 });
-	P.Plate(EPlate::Cream, Exit, { BW, 72 }); P.Key(FKeyName{ HintFor(EAct::Build).Key, TEXT("B") }, Exit + FVector2f(20, 14)); P.Text(TEXT("Back to driving"), Exit + FVector2f(36 + KW, 16), EFont::Sign, 28, Ink);
+	P.Plate(EPlate::Cream, Exit, { BW, 72 }); P.Key(Out, Exit + FVector2f(20, 14)); P.Text(TEXT("Back to driving"), Exit + FVector2f(36 + KW, 16), EFont::Sign, 28, Ink);
 	Spots.Add({ "Leave", Exit, { BW, 72 }, [this] { Round->SetBuilding(false); } });
 	if (!Pick.IsNone() || Pad != INDEX_NONE || bHeld)
 	{
@@ -2460,7 +2461,7 @@ bool SRoundScreens::Press(const FKey& K)
 	if (Round->IsBuilding())
 	{
 		if (K == EKeys::Escape || K == EKeys::Gamepad_FaceButton_Right || K == EKeys::RightMouseButton) { Close(); return true; }
-		if (K == FGameSettings::Get().KeyOf(EAct::Build, false) || K == FGameSettings::Get().KeyOf(EAct::Build, true)) { Round->SetBuilding(false); return true; }
+		if (!FGameSettings::IsPageKey(K) && (K == FGameSettings::Get().KeyOf(EAct::Build, false) || K == FGameSettings::Get().KeyOf(EAct::Build, true))) { Round->SetBuilding(false); return true; }
 		// With up to eight kinds, the cards have number keys in the order you picked them, and the shoulder buttons walk through them.
 		static const FKey Digits[10] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine, EKeys::Zero };
 		static const FKey NumPad[10] = { EKeys::NumPadOne, EKeys::NumPadTwo, EKeys::NumPadThree, EKeys::NumPadFour, EKeys::NumPadFive, EKeys::NumPadSix, EKeys::NumPadSeven, EKeys::NumPadEight, EKeys::NumPadNine, EKeys::NumPadZero };

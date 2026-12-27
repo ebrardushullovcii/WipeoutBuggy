@@ -80,6 +80,13 @@ public:
 	struct FRaceButton { const TCHAR* Name; Sign::FKeyName Shown; TArray<FKey> Keys; };
 	static const TArray<FRaceButton>& RaceButtons();
 	static const FRaceButton* RaceButton(const FKey& K) { return RaceButtons().FindByPredicate([&K](const FRaceButton& B) { return B.Keys.Contains(K); }); }
+	/**
+	 * Keys and buttons that mean something of their own on every page, in every question and in the building view: they choose, step, go back or pick a card.
+	 * There they do only that. An action the player put on one of them works while driving, and a page never shows it for anything else.
+	 */
+	static bool IsPageKey(const FKey& K);
+	/** What to paint for an action that can also be pressed on a page. When its key belongs to the page, the page's own way is shown instead. */
+	Sign::FKeyName HintOnPage(EAct A, const Sign::FKeyName& Instead) const { const Sign::FKeyName H = Hint(A); return { IsPageKey(KeyOf(A, false)) ? Instead.Key : H.Key, IsPageKey(KeyOf(A, true)) ? Instead.Pad : H.Pad }; }
 	static const TCHAR* NameOf(EAct A);
 	static const TCHAR* IdOf(EAct A);
 	/** A nudge of a stick, which arrives like a button but can't be held on to. */

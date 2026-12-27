@@ -2619,6 +2619,145 @@ namespace
 	 * H shows and hides the controls in a round. Somebody who gives H to boost, or to anything else, pressed it for that:
 	 * the round kept the key for the controls and the car never heard of it.
 	 */
+	/**
+	 * Every action on every key that also means something on a page. A page only ever sees its own meaning, Esc or B leads out, and no press counts twice.
+	 * Nobody paints here, so the test puts up the things to choose itself.
+	 */
+	static void TestPageKeysWin()
+	{
+		const std::string Dir = FreshDir("page_keys");
+		FHarnessFiles::Saved = Dir + "/saved/";
+		UWorld* World = FStage::Open(FString::Printf(TEXT("-RoundTest=idle -Waves=Normal -Seed=1 -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str())), 1);
+		for (TActorIterator<AActor> It(World); It; ++It) if (It->GetClass()->CppName == "ARoundTest") It->Destroy();
+		ARoundController* PC = Cast<ARoundController>(World->GetFirstPlayerController());
+		ARoundGame* Round = PC ? PC->GetRound() : nullptr;
+		Expect(Round && PC->Panel, "page keys: the level has no controller with a round and its signs");
+		if (!Round || !PC->Panel) return;
+		PC->Menus = MakeShared<SMenuScreens>();
+		PC->Menus->Construct(SMenuScreens::FArguments(), PC);
+		SMenuScreens& Menus = *PC->Menus;
+		Menus.Round = Round;
+		SRoundScreens& Signs = *PC->Panel;
+		Signs.Owner = PC; Signs.Round = Round;
+		FSlateApplication::bInitialized_ = true;
+		FSlateApplication::bActive_ = true;
+		FRoundSetup Setup;
+		Setup.Map = "Coast"; Setup.Difficulty = "Easy"; Setup.Car = "Buggy"; Setup.Driver = "NanaNitro";
+		Setup.Towers = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
+		Round->UseSetup(Setup);
+		Round->Mood = 0;
+		Round->Restart();
+		Menus.Open(EMenu::None);
+		StepWorld(World, .5f);
+		FGameSettings& Set = FGameSettings::Get();
+		Set.Set("count", 0, World, false); // no countdown after a pause, so the next press counts right away
+
+		int Chosen = 0;
+		const auto Send = [&](const FKey& K, EInputEvent What) { PC->InputKey(FInputKeyEventArgs::CreateSimulated(K, What, What == IE_Released ? 0.f : 1.f)); };
+		const auto Tap = [&](const FKey& K) { Send(K, IE_Pressed); Send(K, IE_Released); };
+		const auto Things = [&](Sign::FSpots& Spots, TFunction<void()> Act)
+		{
+			Sign::FSpot A, B;
+			A.Id = "First"; A.At = { 400, 400 }; A.Size = { 100, 100 }; A.Act = [&Chosen, Act] { ++Chosen; if (Act) Act(); };
+			B = A; B.Id = "Second"; B.At = { 700, 400 };
+			Spots.All = { A, B }; Spots.Current = "First";
+		};
+		const auto Drives = [&] { return !Round->IsBuilding() && !Menus.IsOpen(); };
+		int Tried = 0;
+		const TArray<FKey> Pc = { EKeys::Enter, EKeys::SpaceBar, EKeys::Escape, EKeys::Up, EKeys::Down, EKeys::Left, EKeys::Right, EKeys::Tab, EKeys::One, EKeys::W, EKeys::B };
+		const TArray<FKey> Pad = { EKeys::Gamepad_FaceButton_Bottom, EKeys::Gamepad_FaceButton_Right, EKeys::Gamepad_FaceButton_Left, EKeys::Gamepad_FaceButton_Top, EKeys::Gamepad_Special_Right, EKeys::Gamepad_LeftShoulder, EKeys::Gamepad_RightShoulder,
+			EKeys::Gamepad_DPad_Up, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_DPad_Left, EKeys::Gamepad_DPad_Right };
+		for (const bool bPad : { false, true }) for (int32 a = 0; a < (int32)EAct::Count; ++a) for (const FKey& K : bPad ? Pad : Pc)
+		{
+			const EAct A = (EAct)a;
+			// What the settings page refuses can't happen: the pause key belongs to pausing, and a race has buttons of its own.
+			const EAct Had = Set.Holder(K, bPad);
+			if (FGameSettings::IsFixed(A, bPad) || (Had != EAct::Count && FGameSettings::IsFixed(Had, bPad))) continue;
+			Set.Reset(TEXT("Buttons"), World);
+			Set.Bind(A, bPad, K);
+			if (Set.KeyOf(A, bPad) != K) continue;
+			++Tried;
+			const std::string Who = std::string(TCHAR_TO_UTF8(FGameSettings::NameOf(A))) + " on " + TCHAR_TO_UTF8(*K.ToString()) + ": ";
+			const FKey Go = bPad ? EKeys::Gamepad_FaceButton_Bottom : EKeys::Enter, Back = bPad ? EKeys::Gamepad_FaceButton_Right : EKeys::Escape, Stop = bPad ? EKeys::Gamepad_Special_Right : EKeys::Escape, Build = Set.KeyOf(EAct::Build, bPad);
+			Expect(Drives(), Who + "the car doesn't drive at the start");
+			const float Xp = Round->Xp; const int32 Towers = Round->AllTowers().Num(), Wave = Round->Wave();
+			const ERoundPhase Phase = Round->GetPhase();
+
+			// The building view: in, choose once, step, one step back and out.
+			const auto Enter = [&]
+			{
+				Tap(Build);
+				Expect(Round->IsBuilding(), Who + "the build key doesn't open the building view");
+				Signs.Pick = NAME_None; Signs.Pad = INDEX_NONE; Signs.Chosen = nullptr; Signs.bHeld = Signs.bCentre = Signs.bMouse = false;
+				Things(Signs.Spots, nullptr); Chosen = 0;
+			};
+			Enter();
+			Tap(Go);
+			Expect(Chosen == 1 && Round->IsBuilding() && !Menus.IsOpen(), Who + "choosing in the building view does something else or happens twice");
+			if (FGameSettings::IsPageKey(K) && K != Go && K != Back && K != Stop)
+			{
+				Things(Signs.Spots, nullptr); Chosen = 0;
+				Tap(K);
+				Expect(Round->IsBuilding() && !Menus.IsOpen(), Who + "a key of the page leads out of the building view");
+			}
+			const Sign::FKeyName Out = Set.HintOnPage(EAct::Build, { TEXT("Esc"), TEXT("B") });
+			Expect(FString(Out.Key) != TEXT("Enter") && FString(Out.Pad) != TEXT("A"), Who + "the way out has the same key as choosing");
+			Signs.Pick = NAME_None; Signs.Pad = INDEX_NONE; Signs.bHeld = false; // a number may have picked a tower
+			Tap(Back);
+			Expect(Drives(), Who + "going back doesn't lead from the building view to driving");
+			// The way out that the sign names
+			Enter();
+			Tap(!bPad && FGameSettings::IsPageKey(Build) ? Back : bPad ? Back : Build);
+			Expect(Drives(), Who + "the key on the sign doesn't lead out");
+
+			// Pausing, and driving on with the choosing key held down.
+			Tap(Stop);
+			Expect(Menus.Current() == EMenu::Pause, Who + "the pause page doesn't open");
+			Things(Menus.Spots, [&Menus] { Menus.Resume(); }); Chosen = 0;
+			Send(Go, IE_Pressed);
+			Expect(Chosen == 1 && Drives(), Who + "driving on from the pause page leads somewhere else");
+			Send(Go, IE_Repeat);
+			Expect(Drives() && !PC->IsInputKeyDown(Go), Who + "the press that closed the page counts again while driving");
+			Send(Go, IE_Released);
+
+			// Any key of the page on the pause page: it may choose or step, and never builds.
+			if (FGameSettings::IsPageKey(K) && K != Stop && K != Back)
+			{
+				Tap(Stop);
+				Things(Menus.Spots, nullptr); Chosen = 0;
+				Tap(K);
+				Expect(!Round->IsBuilding() && Menus.Current() == EMenu::Pause && Chosen <= 1, Who + "on the pause page the key does its driving action");
+				Tap(Back);
+				Expect(Drives(), Who + "going back doesn't lead from the pause page to driving");
+			}
+
+			// Leaving: the question takes one press, no leads back to the page, and yes happens once.
+			Tap(Stop);
+			int Left = 0;
+			const auto Question = [&]
+			{
+				SMenuScreens::FAsk Q;
+				Q.Title = TEXT("Leave?"); Q.Yes = TEXT("Yes"); Q.No = TEXT("No"); Q.OnYes = [&Left] { ++Left; };
+				Menus.Ask(MoveTemp(Q));
+				Things(Menus.Spots, [&Menus] { Menus.Answer(true); });
+			};
+			Question();
+			Tap(Back);
+			Expect(!Menus.bAsking && Menus.Current() == EMenu::Pause && !Left, Who + "back in a question doesn't lead to the page behind it");
+			Question(); Chosen = 0;
+			Tap(Go);
+			Expect(Left == 1 && Chosen == 1 && !Menus.bAsking && Menus.Current() == EMenu::Pause && !Round->IsBuilding(), Who + "yes in a question does something else or happens twice");
+			Tap(Back);
+			Expect(Drives(), Who + "after the question there is no way back to driving");
+			Expect(Round->Xp == Xp && Round->AllTowers().Num() == Towers && Round->Wave() == Wave && Round->GetPhase() == Phase, Who + "a press on a page cost XP, built something or started a wave");
+			// One mistake would only repeat itself from here on.
+			if (!Failures.empty()) break;
+		}
+		std::printf("    page keys: %d actions on keys tried\n", Tried);
+		Expect(Tried > 150, "page keys: too few were tried");
+		Set.Reset(TEXT("Buttons"), World);
+	}
+
 	static void TestKeyMovedToHStillDrives()
 	{
 		const std::string Dir = FreshDir("h_key");
@@ -2787,6 +2926,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "window_away_before_the_level", TestWindowAwayBeforeTheLevel },
 		{ "report_during_race_pause", TestReportDuringRacePause },
 		{ "key_moved_to_h_still_drives", TestKeyMovedToHStillDrives },
+		{ "page_keys_win", TestPageKeysWin },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 

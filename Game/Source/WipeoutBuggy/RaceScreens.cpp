@@ -487,7 +487,62 @@ void SRaceScreens::Pause(const FPainter& P) const
 		Spots.Add({ B.Id, At, Size, B.Act });
 		Y += 128;
 	}
-	if (!bAsk) P.Piece(TEXT("controls-sign"), { W * .5f + 310, 240 }, { 594, 670 });
+	if (!bAsk) Controls(P, { W * .5f + 310, 240 }, .9f);
+}
+
+/** How to race, with the player's own keys. As big as art/screens/controls-sign.html, which used to be here as a picture and only knew the first ones. */
+void SRaceScreens::Controls(const FPainter& P, FVector2f At, float Size) const
+{
+	const FGameSettings& S = FGameSettings::Get();
+	struct FRow { const TCHAR* What; TArray<FString> Pc, Con; bool bOr = true; };
+	const auto Two = [&S](EAct A, EAct B, bool bPad) { return TArray<FString>{ bPad ? S.Hint(A).Pad : S.Hint(A).Key, bPad ? S.Hint(B).Pad : S.Hint(B).Key }; };
+	const auto One = [&S](EAct A, bool bPad) { return TArray<FString>{ bPad ? S.Hint(A).Pad : S.Hint(A).Key }; };
+	// X drifts as well while nothing else has it, see ABuggyPawn::MapKeys.
+	TArray<FString> Drifts = One(EAct::Drift, true);
+	if (S.Holder(EKeys::Gamepad_FaceButton_Left, true) == EAct::Count) Drifts.Add(TEXT("X"));
+	const TArray<FRow> Rows = {
+		{ TEXT("Gas"), One(EAct::Go, false), One(EAct::Go, true) }, { TEXT("Brake, reverse"), One(EAct::Brake, false), One(EAct::Brake, true) },
+		{ TEXT("Steer"), Two(EAct::Left, EAct::Right, false), One(EAct::Left, true), false }, { TEXT("Boost"), One(EAct::Boost, false), One(EAct::Boost, true) },
+		{ TEXT("Brake and drift"), One(EAct::Drift, false), Drifts }, { TEXT("Hold to flip in the air"), Two(EAct::Go, EAct::Brake, false), Two(EAct::Go, EAct::Brake, true) },
+		{ TEXT("Use your item"), { TEXT("E") }, { TEXT("Y"), TEXT("LB") } }, { TEXT("Back on track"), One(EAct::Reset, false), One(EAct::Reset, true) },
+		{ TEXT("Pause"), One(EAct::Menu, false), One(EAct::Menu, true) }, { TEXT("Race again"), { TEXT("Backspace") }, { TEXT("View") } } };
+	constexpr int32 ItemRow = 6;
+	const FPainter Q = P.Group(At, { 660, 744 }, Size, 0.f, { 0.f, 0.f });
+	Q.Plate(EPlate::Rivets, { 0, 0 }, { 660, 744 });
+	Q.Text(TEXT("How to race"), { 48, 22 }, EFont::Sign, 44, Mustard);
+	Q.Image(TEXT("duck"), { 532, 18 }, { 66, 62 });
+	Q.Text(TEXT("KEYBOARD"), { 393, 92 }, EFont::ExtraBold, 24, Cream, EAlign::Center);
+	Q.Text(TEXT("GAMEPAD"), { 546, 92 }, EFont::ExtraBold, 24, Cream, EAlign::Center);
+	const auto Put = [&Q](const TArray<FString>& Names, bool bPad, bool bOr, FVector2f Mid, float Room, const FLinearColor& Ink2)
+	{
+		FPainter K = Q; K.bPad = bPad;
+		constexpr float Gap = 9.f;
+		const float OrW = Measure(TEXT("or"), Font(EFont::ExtraBold, 25)).X + Gap;
+		float Wide = -Gap;
+		for (int32 i = 0; i < Names.Num(); ++i) Wide += FPainter::KeyWidth({ *Names[i], *Names[i] }, bPad) + Gap + (i && bOr ? OrW : 0.f);
+		// Long names, like "Right shift", get smaller instead of leaving their column.
+		const float Fit = FMath::Min(1.f, Room / Wide);
+		float X = Mid.X - Wide * Fit * .5f;
+		for (int32 i = 0; i < Names.Num(); ++i)
+		{
+			if (i && bOr) { K.Text(TEXT("or"), { X, Mid.Y - 17.f * Fit }, EFont::ExtraBold, 25.f * Fit, Ink2); X += OrW * Fit; }
+			X += K.Key({ *Names[i], *Names[i] }, { X, Mid.Y - 21.f * Fit }, Fit) + Gap * Fit;
+		}
+		Q.Layer = K.Layer;
+	};
+	for (int32 i = 0; i < Rows.Num(); ++i)
+	{
+		const float Y = 130.f + i * 58.f;
+		const bool bItem = i == ItemRow;
+		if (bItem) Q.Outlined({ 34, Y }, { 592, 58 }, Mustard, 12, 4); else if (i % 2 == 0) Q.Fill({ 34, Y }, { 592, 58 }, Hex(0x0E1B28, .34f), 12);
+		const FLinearColor C = bItem ? Ink : Cream;
+		const EFont Face = bItem ? EFont::Sign : EFont::Bold;
+		const float Px = bItem ? 27.f : 30.f;
+		Q.Text(Rows[i].What, { 50, Y + 29.f - Px * .66f }, Face, FMath::Min(Px, Px * 264.f / FMath::Max(Measure(Rows[i].What, Font(Face, Px)).X, 1.f)), C);
+		Put(Rows[i].Pc, false, Rows[i].bOr, { 393, Y + 28 }, 138, C);
+		Put(Rows[i].Con, true, Rows[i].bOr, { 546, Y + 28 }, 152, C);
+	}
+	P.Layer = Q.Layer;
 }
 
 void SRaceScreens::Result(const FPainter& P) const

@@ -119,6 +119,13 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 	else if (Args.Key.IsGamepadKey() && FMath::Abs(Args.AmountDepressed) > 0.4f) bPadNow = true;
 	if (Args.Key == EKeys::MouseX) Looked.X += Args.AmountDepressed; else if (Args.Key == EKeys::MouseY) Looked.Y += Args.AmountDepressed;
 	const FGameSettings& Set = FGameSettings::Get();
+	{
+		// A key that is held repeats. On a page that is the page's business, but behind it the same press must not count a second time.
+		const bool bPage = (Menus && Menus->IsOpen()) || (Round && Panel && Panel->IsModal());
+		if (Args.Event == IE_Released || (bDown && !bPage)) PageKeys.Remove(Args.Key);
+		else if (bDown) PageKeys.AddUnique(Args.Key);
+		else if (Args.Event == IE_Repeat && !bPage && PageKeys.Contains(Args.Key)) return true;
+	}
 	if (Menus && Round)
 	{
 		if (Args.Event == IE_Released && Args.Key == EKeys::LeftMouseButton) Menus->MouseUp();
@@ -131,9 +138,9 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 		}
 		if (Round->CountDown() > 0.f || Round->bSettling) return Super::InputKey(Args);
 		const bool bEsc = Args.Key == EKeys::Escape, bMenuKey = Args.Key == EKeys::Gamepad_Special_Right;
-		// Esc means "never mind" first, and opens the menu when it's pressed again.
+		// Esc means "never mind" first, and opens the menu when it's pressed again. In the building view it leads one step back, and in the end to driving.
 		if (bDown && bEsc && Round->IsPicking() && Panel && Panel->IsThrowingLoot()) return Panel->Press(Args.Key);
-		if (bDown && (bEsc || bMenuKey) && !Round->IsOver() && !(bEsc && Round->IsBuilding() && Panel && Panel->HasSomethingOpen())) { Menus->PauseGame(); return true; }
+		if (bDown && (bEsc || bMenuKey) && !Round->IsOver() && !(bEsc && Round->IsBuilding() && Panel)) { Menus->PauseGame(); return true; }
 	}
 	if (Round && Panel && Round->Items() && !Panel->IsModal() && !Round->IsOver() && (bDown || Args.Event == IE_Released))
 	{
@@ -163,7 +170,7 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 			const FVector2f Way = K == EKeys::Up || K == EKeys::W || K == EKeys::Gamepad_DPad_Up ? FVector2f(0, -1) : K == EKeys::Down || K == EKeys::S || K == EKeys::Gamepad_DPad_Down ? FVector2f(0, 1)
 				: K == EKeys::Left || K == EKeys::A || K == EKeys::Gamepad_DPad_Left ? FVector2f(-1, 0) : K == EKeys::Right || K == EKeys::D || K == EKeys::Gamepad_DPad_Right ? FVector2f(1, 0) : FVector2f::ZeroVector;
 			if (!Way.IsZero()) { Panel->Step(Way); return true; }
-			if (Panel->Press(K)) return true;
+			if (Panel->Press(K) || FGameSettings::IsPageKey(K)) return true;
 		}
 		else if (!Round->IsOver())
 		{

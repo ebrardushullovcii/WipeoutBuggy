@@ -55,7 +55,7 @@ namespace RaceArt
 		for (const TCHAR* Prefix : Prefixes)
 			if (Name.StartsWith(Prefix)) return true;
 		static const TCHAR* const Exact[] = {
-			TEXT("garage-bolt"), TEXT("controls-sign"), TEXT("hazard-stripes"), TEXT("rope"),
+			TEXT("garage-bolt"), TEXT("hazard-stripes"), TEXT("rope"),
 			TEXT("duck"), TEXT("race-start"), TEXT("water-balloon"), TEXT("banana-board"),
 			TEXT("mini-wave"), TEXT("seagull-thief"), TEXT("nana"), TEXT("lock")
 		};
