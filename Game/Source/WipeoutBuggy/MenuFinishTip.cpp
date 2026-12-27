@@ -32,7 +32,6 @@ void AMenuTest::FillFinishTip()
 	}); };
 	const TFunction<void()> Greet = [this] { while (Me().NewDrivers().Num() > 1) Me().Met(Me().NewDrivers()[0]); if (Me().NewDrivers().Num()) Menu->Greeted(Me().NewDrivers()[0]); };
 	Stops = {
-		// Not the short first round: the tip belongs to whole rounds.
 		{ TEXT("whole_rounds"), 1.f, [] { FFirstHour::AskedOn = 0; }, [this] { return !Me().HasSeenFinishTip(); }, false },
 		{ TEXT("one_is_strong"), 6.f, Lose(4, 2, 1), nullptr, false }, { TEXT("no_tip"), 1.5f, Greet, Ends(false) },
 		{ TEXT("all_weak"), 6.f, Lose(3, 2, 2), nullptr, false }, { TEXT("tip"), 1.5f, Greet, Ends(true) },

@@ -1,4 +1,4 @@
-# The short first round of a new save, the First list of waves, with six kinds of player. See docs/first-hour.md.
+# The tutorial, the First list of waves, with six kinds of player. See docs/first-hour.md.
 # The full rounds to compare it with are in progress.txt.
 name: A new player's first hour
 map: Coast

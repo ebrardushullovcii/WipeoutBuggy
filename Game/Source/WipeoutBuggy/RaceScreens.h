@@ -34,6 +34,8 @@ public:
 	enum EMapSpot : int32 { MapRight, MapMiddle, MapNowhere };
 	static inline int32 MapSpot = MapRight;
 	static inline float MapSize = .7f;
+	/** F1: the sign at the end says this place, only to look at it. 0 is the real one. */
+	static inline int32 ShowPlace = 0;
 
 	void Paused(bool bAskAgain = false) { Asking = bAskAgain ? EAsk::Again : EAsk::Nothing; Spots.Focus("Resume"); }
 

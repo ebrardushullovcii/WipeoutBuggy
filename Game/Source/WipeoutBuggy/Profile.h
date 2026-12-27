@@ -23,7 +23,7 @@ struct FRoundResult
 	/** Waves cleared, and how many the round has. More than that is endless. */
 	int32 Cleared = 0, Waves = 0;
 	bool bWon = false, bMidBoss = false, bEndBoss = false;
-	/** A new player's short first round. It pays, but it's no win on the map: no star, no record and no race. */
+	/** The tutorial. It's no win on the map: no star, no record and no race. */
 	bool bShort = false;
 	int32 Kills = 0, Flips = 0;
 	float Seconds = 0;
@@ -156,9 +156,22 @@ public:
 	bool IsNewStart() const;
 	/** Started that way, and the switch is on. */
 	bool IsGentle() const;
-	bool ShortRoundDone() const { return bShortDone; }
-	bool LastShortTry() const;
-	/** First guaranteed unlock if the current defense ends without a win. */
+	/**
+	 * The first garage points and the first new tower are still to come. They come once, all of them, with whatever happens first:
+	 * the tutorial ends, won or not, it's skipped, or a whole round ends. So nobody has to play it for them, and nobody gets them twice.
+	 */
+	bool OwesStart() const { return !bShortDone && (bGentle || IsFresh()); }
+	/** Those points. 0 once they came. */
+	int32 StartPoints() const;
+	/** What a round that ends like this pays right now, apart from a win. */
+	int32 WouldPay(const FRoundResult& R) const { return R.bShort ? StartPoints() : PointsFor(R, false) + (IsGentle() ? StartPoints() : 0); }
+	/** Play on the title asks once whether to play the tutorial first. */
+	bool OffersTutorial() const;
+	/** The question was answered, or the tutorial was started without it. It never comes again. */
+	void AnswerOffer();
+	/** Answers the question, and hands over what the tutorial would have brought. */
+	FPay SkipTutorial();
+	/** First guaranteed unlock if the current defense ends without a win, or the tutorial is skipped. */
 	FName EarlyGift() const;
 	/** After the round that just ended, the results offer the same map on Easy. Only a new start that keeps losing on Medium or Hard and has never won gets it, and only a few times. */
 	bool OffersEasy() const { return bTipNow; }
@@ -170,8 +183,6 @@ public:
 	/** The results page has shown it. Only then it's used up. */
 	void SawFinishTip();
 	bool HasSeenFinishTip() const { return bFinishSeen; }
-	/** Whether the round the menu is about to start on this map is the short first one. */
-	bool WantsShortRound(FName Map) const;
 
 	// ---- earning
 	FPay FinishRound(const FRoundResult& R, const ARoundGame* Source = nullptr);
@@ -234,12 +245,14 @@ private:
 	/** A new start that goes on playing with the switch off is a save like any other from then on. It keeps everything it has. */
 	void Settle();
 	friend class FRoundSave; // The endless checkpoint carries the unlock count from the win.
-	FPay FinishShort(const FRoundResult& R);
+	FPay FinishShort(const FRoundResult& R, bool bOwed);
+	/** Rounds that count for the guaranteed unlocks. Skipping the tutorial counts like playing it. */
+	int32 GiftsUsed() const { return Played + (bSkipped ? 1 : 0); }
 	/** For a new start, in place of Compare: what this round brings, a few things at a time. Most below zero hands over everything the stars have earned. */
 	void HandOut(FPay& Pay, FName Map, int32 Most);
 	/** After a lost whole round: counts it, and decides whether the tip about Easy comes now. */
 	void WeighTip(const FRoundResult& R);
-	bool bGentle = false, bShortDone = false, bTipNow = false, bTipOwed = false, bFinishNow = false, bFinishOwed = false, bFinishSeen = false;
+	bool bGentle = false, bShortDone = false, bOffered = false, bSkipped = false, bTipNow = false, bTipOwed = false, bFinishNow = false, bFinishOwed = false, bFinishSeen = false;
 	int32 ShortPlayed = 0, GivenNow = 0, LostInRow = 0, TipsSeen = 0;
 
 	TUniquePtr<FSafeFile> File;

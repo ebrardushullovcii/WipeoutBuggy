@@ -73,7 +73,7 @@ namespace
 		for (const TCHAR* K : { TEXT("map"), TEXT("difficulty"), TEXT("car"), TEXT("driver") }) Check(Last, K, EJson::String);
 		Check(Last, TEXT("towers"), EJson::Array);
 		const auto First = Section(Root, TEXT("firstHour"));
-		Check(First, TEXT("shortRoundDone"), EJson::Boolean);
+		for (const TCHAR* K : { TEXT("shortRoundDone"), TEXT("tutorialOffered"), TEXT("tutorialSkipped") }) Check(First, K, EJson::Boolean);
 		for (const TCHAR* K : { TEXT("shortRounds"), TEXT("lostInRow"), TEXT("easyTips") }) Check(First, K, EJson::Number);
 
 		const FGameData& Data = FGameData::Get();
@@ -184,9 +184,10 @@ void UProfile::ReadAll()
 	Played = Whole(All, TEXT("rounds")); EndlessPaid = Whole(All, TEXT("endlessPaid")); Wins = Whole(All, TEXT("wins")); Kills = Whole(All, TEXT("surfers")); Flips = Whole(All, TEXT("flips")); Earned = Whole(All, TEXT("pointsEarned")); Seconds = Whole(All, TEXT("seconds"));
 	{
 		const TSharedPtr<FJsonObject> Start = Look(Raw, TEXT("firstHour"));
-		bGentle = Start.IsValid(); bShortDone = false; ShortPlayed = Whole(Start, TEXT("shortRounds"), 1000); GivenNow = 0;
+		bGentle = Start.IsValid(); bShortDone = bOffered = bSkipped = false; ShortPlayed = Whole(Start, TEXT("shortRounds"), 1000); GivenNow = 0;
 		LostInRow = Whole(Start, TEXT("lostInRow"), 1000); TipsSeen = Whole(Start, TEXT("easyTips"), 1000); bTipNow = bTipOwed = false;
-		if (Start) Start->TryGetBoolField(TEXT("shortRoundDone"), bShortDone);
+		// Saves from before the tutorial had its name say the same with these: a short round that was won, or lost twice, brought its points.
+		if (Start) { Start->TryGetBoolField(TEXT("shortRoundDone"), bShortDone); Start->TryGetBoolField(TEXT("tutorialOffered"), bOffered); Start->TryGetBoolField(TEXT("tutorialSkipped"), bSkipped); }
 	}
 	bFinishSeen = bFinishNow = bFinishOwed = false;
 	if (Raw) Raw->TryGetBoolField(TEXT("finishTipSeen"), bFinishSeen);
@@ -277,7 +278,7 @@ void UProfile::Save(bool bWritesBeside)
 	L->SetStringField(TEXT("map"), Choice.Map.ToString()); L->SetStringField(TEXT("difficulty"), Choice.Difficulty.ToString()); L->SetStringField(TEXT("driver"), Choice.Driver.ToString()); L->SetStringField(TEXT("car"), Choice.Car.ToString());
 	List(L, TEXT("towers"), Choice.Towers, false); // their order is their number key
 	// Only a new start has this. Every other file stays as it always was.
-	if (bGentle) { const TSharedRef<FJsonObject> Start = Child(Root, TEXT("firstHour")); Start->SetBoolField(TEXT("shortRoundDone"), bShortDone); Start->SetNumberField(TEXT("shortRounds"), ShortPlayed); if (LostInRow) Start->SetNumberField(TEXT("lostInRow"), LostInRow); else Start->RemoveField(TEXT("lostInRow")); if (TipsSeen) Start->SetNumberField(TEXT("easyTips"), TipsSeen); else Start->RemoveField(TEXT("easyTips")); }
+	if (bGentle) { const TSharedRef<FJsonObject> Start = Child(Root, TEXT("firstHour")); Start->SetBoolField(TEXT("shortRoundDone"), bShortDone); Start->SetNumberField(TEXT("shortRounds"), ShortPlayed); if (bOffered) Start->SetBoolField(TEXT("tutorialOffered"), true); else Start->RemoveField(TEXT("tutorialOffered")); if (bSkipped) Start->SetBoolField(TEXT("tutorialSkipped"), true); else Start->RemoveField(TEXT("tutorialSkipped")); if (LostInRow) Start->SetNumberField(TEXT("lostInRow"), LostInRow); else Start->RemoveField(TEXT("lostInRow")); if (TipsSeen) Start->SetNumberField(TEXT("easyTips"), TipsSeen); else Start->RemoveField(TEXT("easyTips")); }
 	else Root->RemoveField(TEXT("firstHour"));
 	if (bFinishSeen) Root->SetBoolField(TEXT("finishTipSeen"), true); else Root->RemoveField(TEXT("finishTipSeen"));
 	FString ForFile = FSafeFile::MakeText(Root);
@@ -532,9 +533,10 @@ int32 UProfile::PointsFor(const FRoundResult& R, bool bFirstWin)
 
 FPay UProfile::FinishRound(const FRoundResult& R, const ARoundGame* Source)
 {
+	const bool bOwed = OwesStart(); // before the switch counts: a tutorial that was started with it on still pays
 	Adopt(); Settle();
 	GivenNow = 0; bTipNow = bTipOwed = bFinishNow = bFinishOwed = false;
-	if (R.bShort) return FinishShort(R);
+	if (R.bShort) return FinishShort(R, bOwed);
 	FPay Pay;
 	const int32 Had = Stars();
 	Pay.StarsBefore = StarsOn(R.Map);
@@ -546,12 +548,13 @@ FPay UProfile::FinishRound(const FRoundResult& R, const ARoundGame* Source)
 	Pay.bBestWave = bCounts && R.Cleared > Best.Wave;
 	Pay.bBestTime = bCounts && R.bWon && (Best.Seconds <= 0.f || R.Seconds < Best.Seconds);
 	Pay.Points = PointsFor(R, Pay.bFirstWin);
+	// Somebody who left the tutorial before it could pay, or never answered the question.
+	if (bGentle && !bShortDone) Pay.Points += FFirstHour::StartPoints();
 	Best.bWon |= R.bWon;
 	if (bCounts) Best.Wave = FMath::Max(Best.Wave, R.Cleared);
 	if (Pay.bBestTime) Best.Seconds = R.Seconds;
 	Bank += Pay.Points; Earned += Pay.Points;
 	++Played; Wins += R.bWon; Kills += R.Kills; Flips += R.Flips; Seconds += R.Seconds;
-	// Somebody who has played a whole round is past the short one, however that came about.
 	bShortDone |= bGentle;
 	WeighTip(R);
 	// F1 can ask for it on any save. That one isn't counted. It still has to be true.
@@ -566,18 +569,25 @@ FPay UProfile::FinishRound(const FRoundResult& R, const ARoundGame* Source)
 	return Pay;
 }
 
-/** The short first round pays for its waves, its boss and the win, and counts as a round played. The map's records and stars never hear of it. */
-FPay UProfile::FinishShort(const FRoundResult& R)
+/**
+ * The tutorial brings the first points and the first new tower, won or lost. The map's records and stars never hear of it.
+ * After that it can be played as often as somebody likes, for nothing. Then it isn't a round played either, because that would use up what the first whole rounds bring.
+ */
+FPay UProfile::FinishShort(const FRoundResult& R, bool bOwed)
 {
 	FPay Pay;
 	Pay.StarsBefore = Pay.Stars = StarsOn(R.Map);
 	Pay.Before = Bank;
-	Pay.Points = PointsFor(R, false);
-	Bank += Pay.Points; Earned += Pay.Points;
-	++Played; Kills += R.Kills; Flips += R.Flips; Seconds += R.Seconds;
-	bShortDone |= R.bWon || LastShortTry();
-	++ShortPlayed;
-	if (IsGentle()) HandOut(Pay, R.Map, FFirstHour::MostPerRound());
+	++ShortPlayed; Kills += R.Kills; Flips += R.Flips; Seconds += R.Seconds;
+	if (bOwed)
+	{
+		Pay.Points = FFirstHour::StartPoints();
+		Bank += Pay.Points; Earned += Pay.Points;
+		++Played;
+		bShortDone = true;
+		if (IsGentle()) HandOut(Pay, R.Map, FFirstHour::MostPerRound());
+	}
+	else ++EndlessPaid; // so its saved round is known to be over
 	Save();
 	return Pay;
 }
@@ -588,13 +598,38 @@ FPay UProfile::FinishShort(const FRoundResult& R)
 bool UProfile::IsNewStart() const { return bGentle || (FFirstHour::On() && IsFresh()); }
 bool UProfile::IsGentle() const { return FFirstHour::On() && (bGentle || IsFresh()); }
 
-bool UProfile::WantsShortRound(FName Map) const { return FFirstHour::bShortNext || (IsGentle() && !bShortDone && Map == "Coast"); }
+int32 UProfile::StartPoints() const { return OwesStart() ? FFirstHour::StartPoints() : 0; }
 
-bool UProfile::LastShortTry() const { return ShortPlayed + 1 >= FFirstHour::ShortTries(); }
+bool UProfile::OffersTutorial() const { return FFirstHour::bOfferNext || (IsGentle() && !bShortDone && !bOffered && !Stars()); }
+
+void UProfile::AnswerOffer()
+{
+	FFirstHour::bOfferNext = false;
+	Adopt();
+	if (!bGentle || bOffered) return;
+	bOffered = true;
+	Save();
+}
+
+FPay UProfile::SkipTutorial()
+{
+	AnswerOffer();
+	FPay Pay;
+	Pay.Before = Bank;
+	Pay.StarsBefore = Pay.Stars = StarsOn("Coast");
+	if (!OwesStart()) return Pay;
+	Pay.Points = FFirstHour::StartPoints();
+	bShortDone = bSkipped = true;
+	Bank += Pay.Points; Earned += Pay.Points;
+	GivenNow = 0;
+	if (IsGentle()) HandOut(Pay, "Coast", FFirstHour::MostPerRound());
+	Save();
+	return Pay;
+}
 
 FName UProfile::EarlyGift() const
 {
-	if (IsGentle() && Played < FFirstHour::GiftRounds())
+	if (IsGentle() && GiftsUsed() < FFirstHour::GiftRounds())
 		if (const FDataRow* Next = NextForStars()) return FName(*Next->Cells[0]);
 	return NAME_None;
 }
@@ -657,7 +692,7 @@ void UProfile::HandOut(FPay& Pay, FName Map, int32 Most)
 	const auto Has = [this](const FDataRow& R) { const TSet<FName>* Mine = Open.Find(R.Name("Kind")); return Mine && Mine->Contains(R.Name("Unlocks")); };
 	for (const FDataRow* R : Order) if (R->Int("Amount") <= Have && !Has(*R) && (Most < 0 || GivenNow < Most)) Give(*R);
 	// The first rounds never end empty-handed: the next one in line comes early, also after a loss.
-	if (Most >= 0 && !GivenNow && Played <= FFirstHour::GiftRounds()) for (const FDataRow* R : Order) if (!Has(*R)) { Give(*R); break; }
+	if (Most >= 0 && !GivenNow && GiftsUsed() <= FFirstHour::GiftRounds()) for (const FDataRow* R : Order) if (!Has(*R)) { Give(*R); break; }
 }
 
 int32 UProfile::PointsForExtra(int32 Extra, FName Difficulty) { return FMath::RoundToInt((PointsOf(TEXT("EndlessWave")) * Extra + PointsOf(TEXT("EndlessEveryFive")) * (Extra / 5)) * Rate(Difficulty)); }

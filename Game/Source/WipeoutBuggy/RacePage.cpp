@@ -88,6 +88,7 @@ namespace RacePage
 				[Me](bool b) { if (ARaceCartWheel* W = ARaceCartWheel::Get(Me->World())) W->SetFound(b); });
 		}
 		P.Action(TEXT("Pause as if the gamepad disconnected"), [Me] { if (ARaceController* C = Cast<ARaceController>(Me->World()->GetFirstPlayerController())) C->PauseForPad(); });
+		P.Number(TEXT("The sign at the end says this place, only to look at (0 is the real one)"), TEXT(""), NAME_None, 1, 0, 8, 0, [] { return (double)SRaceScreens::ShowPlace; }, [](double V) { SRaceScreens::ShowPlace = FMath::RoundToInt(V); }).Starts(0);
 		P.Action(TEXT("Wipe out right now"), [G] { if (ARaceDirector* R = G()) R->WipeOutPlayer(); });
 		P.Action(TEXT("Race again"), [G, Me]
 		{

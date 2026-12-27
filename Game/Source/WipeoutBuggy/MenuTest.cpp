@@ -55,6 +55,7 @@
 #include "SmallShapes.h"
 #include "Surprises.h"
 #include "TowTower.h"
+#include "Tutorial.h"
 #include "TowerActor.h"
 #include "Trucks.h"
 #include "UnrealClient.h"
@@ -72,6 +73,8 @@ void AMenuTest::Begin(const FString& InName)
 {
 	Name = InName;
 	FNonstop::bByHand = true; // every step here starts its own wave
+	// These save files start empty, and Play would ask each of them about the tutorial. Only the tests about somebody new want that.
+	if (Name != TEXT("firsthour") && Name != TEXT("newcomer") && Name != TEXT("first")) FFirstHour::AskedOn = 0;
 	FParse::Value(FCommandLine::Get(), TEXT("MenuTag="), Tag);
 	FString Video, FFmpeg;
 	// The riders' film starts with its wave, not with the title.
@@ -1036,31 +1039,47 @@ void AMenuTest::Fill()
 	if (Name == TEXT("firsthour"))
 	{
 		// The gentler first hour as somebody new gets it. Start it with -ProfileDir=<empty folder>, -Waves=Normal and a -TuneFile in which the F1 switch "FirstHour" is on, or with -FirstHourOn, which switches it on here.
-		// Pictures of the map's card, of the short round's result with its two cards, and of the F1 page.
+		// Pictures of the question before the first map, of the tutorial's tips, pause page and result, of the map after it, and of the F1 page.
 		const auto Says = [this](const TCHAR* When)
 		{
-			const FName List = Menu->ShownList("Coast");
-			UE_LOG(LogTemp, Display, TEXT("MENU: %s: the switch is %s, this save is %s, its short round is %s, the coast's next round has the list %s with %d waves, %d points"), When, FFirstHour::On() ? TEXT("on") : TEXT("off"),
-				Me().IsNewStart() ? TEXT("a new start") : TEXT("as always"), Me().ShortRoundDone() ? TEXT("done") : TEXT("still to come"), *List.ToString(), FGameData::Get().Waves(ARoundGame::WaveList("Coast", List), "Coast").Num(), Me().Points());
+			UE_LOG(LogTemp, Display, TEXT("MENU: %s: the switch is %s, this save is %s, its first points are %s, Play %s, the coast has %d waves, %d points"), When, FFirstHour::On() ? TEXT("on") : TEXT("off"),
+				Me().IsNewStart() ? TEXT("a new start") : TEXT("as always"), Me().OwesStart() ? TEXT("still to come") : TEXT("there"), Me().OffersTutorial() ? TEXT("asks") : TEXT("goes on"), FGameData::Get().Waves(ARoundGame::WaveList("Coast"), "Coast").Num(), Me().Points());
 		};
 		const auto Panel = [this] { return GetGameInstance()->GetSubsystem<UTunePanel>(); };
 		Stops = {
 			{ TEXT("save"), 1.f, [] { if (FParse::Param(FCommandLine::Get(), TEXT("FirstHourOn"))) FFirstHour::AskedOn = 1; }, [Says] { Says(TEXT("at the start")); return FFirstHour::On(); }, false },
-			{ TEXT("map_card"), 1.5f, [this] { Menu->Open(EMenu::Map); Menu->ShowMap("Coast"); }, [this, Says] { Says(TEXT("on the map's card")); return Me().IsNewStart() && Menu->ShownList("Coast") == FFirstHour::Waves(); } },
-			{ TEXT("start"), 3.f, [this] { Menu->Pick.Map = "Coast"; Menu->StartRound(); }, [this]
+			{ TEXT("title"), 1.5f, [this] { Menu->Open(EMenu::Title); }, Is(EMenu::Title) },
+			{ TEXT("offer"), 1.f, Keys({ EKeys::Enter }), [this, Says] { Says(TEXT("at the question")); return Menu->bAsking && Me().OffersTutorial(); } },
+			{ TEXT("offer_pad"), .8f, Keys({ EKeys::Gamepad_DPad_Right }), [this] { return Menu->bAsking && Menu->Spots.Is("Yes"); } },
+			{ TEXT("offer_back"), .6f, Keys({ EKeys::Gamepad_FaceButton_Right }), [this] { return !Menu->bAsking && Menu->Current() == EMenu::Title && Me().OffersTutorial(); }, false },
+			{ TEXT("map_card"), 1.5f, [this] { Menu->Open(EMenu::Map); Menu->ShowMap("Coast"); }, Is(EMenu::Map) },
+			{ TEXT("title_again"), .8f, [this] { Menu->Open(EMenu::Title); }, Is(EMenu::Title), false },
+			{ TEXT("start"), 3.f, [this] { Press(EKeys::Enter); Then([this] { Press(EKeys::Enter); }); }, [this]
 				{
 					UE_LOG(LogTemp, Display, TEXT("MENU: the round has the list %s with %d waves"), *Round->PlayedList().ToString(), Round->WaveCount());
-					return !Menu->IsOpen() && Round->PlayedList() == FFirstHour::Waves() && Round->WaveCount() == 5;
-				}, false },
+					return !Menu->IsOpen() && FTutorial::Is(Round) && Round->WaveCount() == 5;
+				} },
+			{ TEXT("pause"), .9f, Keys({ EKeys::Escape }), Is(EMenu::Pause) },
+			{ TEXT("pause_skip"), .8f, [this] { Point("LeaveRound"); Press(EKeys::Enter); }, [this] { return Menu->bAsking; } },
+			{ TEXT("pause_back"), .8f, Keys({ EKeys::Escape, EKeys::Escape }), [this] { return !Menu->IsOpen(); }, false },
+			// Every tip once, at the bottom of the screen.
+			{ TEXT("tip_1"), 1.f, [] { FTutorial::ShowNext(); }, {} }, { TEXT("tip_2"), 1.f, [] { FTutorial::ShowNext(); }, {} }, { TEXT("tip_3"), 1.f, [] { FTutorial::ShowNext(); }, {} }, { TEXT("tip_4"), 1.f, [] { FTutorial::ShowNext(); }, {} },
+			{ TEXT("tip_5"), 1.f, [] { FTutorial::ShowNext(); }, {} }, { TEXT("tip_6"), 1.f, [] { FTutorial::ShowNext(); }, {} }, { TEXT("tip_7"), 1.f, [] { FTutorial::ShowNext(); }, {} }, { TEXT("tip_8"), 1.f, [] { FTutorial::ShowNext(); }, {} },
 			// Somebody plays it, and the tank can't fall, because the pictures after a win are what this is for.
 			{ TEXT("played"), 900.f, [this] { Round->bEndlessHealth = true; ARoundTest* Driver = GetWorld()->SpawnActor<ARoundTest>(); Driver->bGuest = true; Driver->Begin(TEXT("mixed")); }, [this] { return Round->IsOver(); }, true, true },
 			{ TEXT("end"), 6.f, [] {}, [this] { return Menu->Current() == EMenu::Result || Menu->Current() == EMenu::Meet; } },
 			{ TEXT("two_cards"), 6.f, [this] { while (Me().NewDrivers().Num() > 1) Me().Met(Me().NewDrivers()[0]); if (Me().NewDrivers().Num()) Menu->Greeted(Me().NewDrivers()[0]); },
-				[this, Says] { Says(TEXT("after the short round")); return Menu->Current() == EMenu::Result && Round->GetPhase() == ERoundPhase::Won && Me().ShortRoundDone(); } },
+				[this, Says] { Says(TEXT("after the tutorial")); return Menu->Current() == EMenu::Result && Round->GetPhase() == ERoundPhase::Won && !Me().OwesStart(); } },
 			{ TEXT("two_cards_later"), 3.f, nullptr, Is(EMenu::Result) },
 			// There's no third button here, so its key does nothing, and the second card leads to the garage.
 			{ TEXT("no_third"), .6f, Keys({ EKeys::Three }), Is(EMenu::Result), false },
 			{ TEXT("card_garage"), 1.5f, Keys({ EKeys::Two }), Is(EMenu::Garage) },
+			{ TEXT("title_after"), 1.f, [this] { Menu->Open(EMenu::Title); }, Is(EMenu::Title) },
+			// The whole map, won right away, and the page that says what stays in endless.
+			{ TEXT("whole_map"), 2.f, [this] { Menu->Open(EMenu::Towers); Then([this] { Menu->StartRound(); }); }, [this] { return !Menu->IsOpen() && Round->WaveCount() == 30; } },
+			{ TEXT("whole_won"), 4.f, [this] { Round->bEndlessHealth = false; Round->SkipTo(Round->WaveCount()); Round->StartWave(); Round->SkipQueue(); Round->Crowd()->Clear(); }, [this] { return Round->GetPhase() == ERoundPhase::Won; }, false },
+			{ TEXT("whole_page"), 5.f, [this] { while (Me().NewDrivers().Num() > 1) Me().Met(Me().NewDrivers()[0]); if (Me().NewDrivers().Num()) Menu->Greeted(Me().NewDrivers()[0]); }, Is(EMenu::Result) },
+			{ TEXT("endless"), 1.5f, Keys({ EKeys::Two }), [this] { return !Menu->IsOpen() && Round->IsEndless(); } },
 			{ TEXT("f1_page"), 1.5f, [Panel] { for (int32 i = 0; i < 200; ++i) if (const FString Shown = Panel()->ShowPage(i); Shown.IsEmpty() || Shown == TEXT("First hour")) break; }, [Panel] { return Panel()->IsOpen(); } },
 			{ TEXT("f1_shut"), .5f, [Panel] { Panel()->ShowPage(100000); }, [Panel] { return !Panel()->IsOpen(); }, false } };
 		// -FirstHourTip: what the F1 line "The next lost round shows the tip about Easy" does. A round on Medium is lost in its first wave, and the page after it offers Easy.
@@ -1868,7 +1887,8 @@ void AMenuTest::Fill()
 		const auto Wait = [] { return TFunction<void()>([] {}); };
 		Stops = {
 			{ TEXT("title"), 3.f, [this] { Me().StartFresh(); Menu->Open(EMenu::Title); }, Is(EMenu::Title) },
-			{ TEXT("map"), 1.5f, Keys({ EKeys::Enter }), Is(EMenu::Map) },
+			{ TEXT("offer"), 1.5f, Keys({ EKeys::Enter }), [this] { return Menu->bAsking; } },
+			{ TEXT("map"), 1.8f, Keys({ EKeys::Right, EKeys::Enter }), Is(EMenu::Map) }, // skipped
 			{ TEXT("how_hard"), 1.2f, Keys({ EKeys::Enter }), Is(EMenu::Hard) },
 			{ TEXT("ride"), 1.2f, Keys({ EKeys::Enter }), Is(EMenu::Ride) },
 			{ TEXT("towers"), 1.2f, Keys({ EKeys::Enter }), Is(EMenu::Towers) },

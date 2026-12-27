@@ -4,7 +4,7 @@
 
 **Why:** nothing in the game explains boost, building, loot or merging yet.
 
-**Built since, and switched off** (25 December): five short waves for a new save's first round, with today's numbers and without the tips, the skipped menus, the glowing square and the planned chest. See [first-hour.md](first-hour.md).
+**Built since:** the five short waves are [the tutorial](first-hour.md#the-tutorial), in the main menu and offered once to new players, with today's numbers and a shorter list of tips. The skipped menus, the glowing square and the planned chest aren't built.
 
 ## In short
 
