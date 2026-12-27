@@ -171,8 +171,11 @@ void ARaceController::PlayerTick(float Dt)
 		if (bMouse) { FInputModeGameAndUI Free; Free.SetHideCursorDuringCapture(false); Free.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock); SetInputMode(Free); }
 		else SetInputMode(FInputModeGameOnly());
 	}
-	// After the switch above, which may let go of everything.
-	for (const FKey& K : Held.HandOver(*this, bModal, true)) Super::InputKey(FInputKeyEventArgs::CreateSimulated(K, IE_Pressed, 1.f));
+	{
+		const FBuggyInput Still = Held.Step(*this, bModal, true);
+		// Not before the player may really drive.
+		if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->KeepHolding(Resume > 0.f ? FBuggyInput() : Still);
+	}
 	if (!bModal) { StepWait = 0.f; bStickFree = false; return; }
 	double X, Y;
 	if (!(bTune && Tune->HasMouse()) && GetMousePosition(X, Y) && FVector2D::Distance(Mouse, FVector2D(X, Y)) > 1.5)

@@ -2849,12 +2849,57 @@ namespace
 			if (bBuildView) Round->SetBuilding(false); else Menus.Resume(); // a click with the mouse
 			Frame();
 			Expect(Drives(), Who + "the page doesn't close");
-			Expect(PC->IsInputKeyDown(Hold.K) == Hold.bDrives, Who + (Hold.bDrives ? "the car doesn't get it at once" : "it counts although it was never let go"));
+			// What the car is asked for counts, and not what the engine calls down: in Unreal a flush may come a frame after the page has gone.
+			const auto Asks = [&] { const FBuggyInput In = Round->Car()->GetInput(); return Hold.K == EKeys::W || Hold.K == EKeys::Up ? In.Throttle > .9f : Hold.K == EKeys::D ? In.Steer > .9f : Hold.K == EKeys::LeftShift ? In.bBoost : Hold.K == EKeys::Gamepad_FaceButton_Left ? In.bDrift : false; };
+			const auto Idle = [&] { const FBuggyInput In = Round->Car()->GetInput(); return In.Throttle == 0.f && In.Steer == 0.f && !In.bBoost && !In.bDrift; };
+			Expect(Hold.bDrives ? Asks() : Idle(), Who + (Hold.bDrives ? "the car doesn't get it at once" : "it counts although it was never let go"));
+			PC->FlushPressedKeys();
+			for (int i = 0; i < 10; ++i) Frame();
+			Expect(Hold.bDrives ? Asks() : Idle(), Who + "a few frames and a late flush change that");
+			if (Hold.K == EKeys::D)
+			{
+				// A stick or another key goes first and is never added to it.
+				Round->Car()->Wanted.Steer = -.4f;
+				Expect(Round->Car()->GetInput().Steer == -.4f, Who + "it adds to the stick");
+				Round->Car()->Wanted.Steer = 0.f;
+				// Nobody says it any more, like after a change of cars.
+				GFrameCounter += 5;
+				Expect(Idle(), Who + "it goes on although nobody says so any more");
+				Frame();
+				Expect(Asks(), Who + "it doesn't come back");
+			}
+			if (Hold.K == EKeys::LeftShift)
+			{
+				FGameSettings::Live.bBoostToggle = true;
+				Frame();
+				Expect(Idle(), Who + "boost with \"press once\" gets a press that nobody made");
+				FGameSettings::Live.bBoostToggle = false;
+				Frame();
+			}
 			Send(Hold.K, IE_Repeat);
-			Expect(PC->IsInputKeyDown(Hold.K) == Hold.bDrives, Who + "a repeat changes that");
+			Frame();
+			Expect(Hold.bDrives ? Asks() : Idle() && !PC->IsInputKeyDown(Hold.K), Who + "a repeat changes that");
 			Send(Hold.K, IE_Released);
 			Frame();
-			Expect(!PC->IsInputKeyDown(Hold.K), Who + "the key gets stuck");
+			Expect(Idle() && !PC->IsInputKeyDown(Hold.K), Who + "the key gets stuck");
+		}
+		// Enter boosts here. The tap that closes a page doesn't, and holding on to it does.
+		if (Failures.empty())
+		{
+			Set.Reset(TEXT("Buttons"), World);
+			Set.Bind(EAct::Boost, false, EKeys::Enter);
+			Menus.PauseGame();
+			Frame();
+			Things(Menus.Spots, [&Menus] { Menus.Resume(); });
+			Send(EKeys::Enter, IE_Pressed);
+			Frame();
+			Expect(Drives() && !Round->Car()->GetInput().bBoost, "page keys: the tap that closes the page boosts");
+			Send(EKeys::Enter, IE_Repeat);
+			Frame();
+			Expect(Round->Car()->GetInput().bBoost, "page keys: boost on Enter doesn't come although it is held");
+			Send(EKeys::Enter, IE_Released);
+			Frame();
+			Expect(!Round->Car()->GetInput().bBoost, "page keys: boost on Enter gets stuck");
 		}
 		// Enter chooses and stays down. Whether it builds or sends the wave while driving, it does neither before it was let go.
 		for (const EAct A : { EAct::Build, EAct::Wave })
