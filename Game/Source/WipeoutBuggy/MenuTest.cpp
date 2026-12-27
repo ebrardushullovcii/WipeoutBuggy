@@ -1245,7 +1245,7 @@ void AMenuTest::Fill()
 				Menu->Pick.Towers = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
 				Menu->StartRound();
 			}, [this] { return !Menu->IsOpen(); }, false },
-			{ TEXT("overview"), 2.f, [this]
+			{ TEXT("overview"), 20.f, [this]
 			{
 				SRoundScreens::bStartWide = SRoundScreens::bGain = true;
 				FMerged::bAnyRound = true;
@@ -1258,7 +1258,7 @@ void AMenuTest::Fill()
 						T->Bar = T->BarSize() * (I % 5) * .19f;
 					}
 				Round->SetBuilding(true);
-			}, [this, Fits] { return Round->AllTowers().Num() == 25 && Fits(); } },
+			}, [this, Fits] { return Round->AllTowers().Num() == 25 && Fits(); }, true, true },
 			{ TEXT("hover"), .6f, [this] { Player->Screens()->MouseMoved(Player->Screens()->TestSpot("Tower0") * Player->ViewScale()); }, Fits },
 			{ TEXT("gain"), 1.5f, [this, Click] { Click("Tower0"); Then([this] { Player->Screens()->TestFocus("Tier11"); }); },
 				[this, Fits] { return Player->Screens()->IsBoardOpen() && Fits(); } },

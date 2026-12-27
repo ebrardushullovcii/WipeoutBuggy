@@ -65,7 +65,7 @@ public:
 	void Drag(FVector2f Pixels);
 	/** Below 1 goes closer. */
 	void ZoomBy(float Times);
-	static inline bool bStartWide = true, bGain = true, bMergeHints = true;
+	static inline bool bStartWide = true, bShortCards = true, bGain = true, bMergeHints = true;
 	static inline float PanSpeed = 25.f, TagScale = 100.f, CarScale = 100.f, GrowSeconds = .55f;
 	void ResetBuildView();
 	bool TestFraming() const;
@@ -173,7 +173,7 @@ private:
 
 	void BuildMap(Sign::FPainter& P);
 	bool HoverMap(FVector2f Point) const;
-	void Tag(Sign::FPainter& P, ATowerActor& T, const FVector2f& Size);
+	void Tag(Sign::FPainter& P, const Sign::FPainter& Links, ATowerActor& T, const FVector2f& Size);
 	void CarMarker(const Sign::FPainter& P, const FBox2f& Room);
 	void RangeMap(const Sign::FPainter& P, const ATowerActor& T) const;
 	float PreviewRadius(const ATowerActor& T) const;

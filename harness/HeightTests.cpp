@@ -76,7 +76,7 @@ namespace
 					const double X = W * .5 + Q.Y * K, Y = H * .5 - Q.Z * K;
 					return X >= Room.Min.X - .1 && X <= Room.Max.X + .1 && Y >= Room.Min.Y - .1 && Y <= Room.Max.Y + .1;
 				};
-				for (const float Bottom : { H - 362.f, H - 524.f })
+				for (const float Bottom : { H - 210.f, H - 340.f, H - 362.f, H - 524.f })
 				{
 					FVector Focus; float Far;
 					Overview(Low, High, W, H, Bottom, Focus, Far);

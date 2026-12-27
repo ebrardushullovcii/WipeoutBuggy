@@ -300,7 +300,8 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 float SRoundScreens::MapBottom() const
 {
 	// The space above the card rack, including the second row in Endless.
-	return H - (Round->TowerKinds().Num() > 10 ? 524.f : 362.f);
+	const bool TwoRows = Round->TowerKinds().Num() > 10;
+	return H - (bShortCards ? (TwoRows ? 340.f : 210.f) : (TwoRows ? 524.f : 362.f));
 }
 
 void SRoundScreens::MeasureMap()
@@ -1614,27 +1615,34 @@ void SRoundScreens::BuildMap(FPainter& P)
 	SpotSays = FSpotSays();
 	if (OnGround() || bHeld) Ground(P); else Reach(P);
 	const FVector2f Size = FVector2f(96, 60) * ((1.f - .34f * Far) * TagScale * .01f);
+	// Draw all leaders below the portraits and the car, even for the last tower in a crowd.
+	const FPainter Links = P;
+	P.Layer += Round->AllTowers().Num() * 5;
 	CarMarker(P, FBox2f(FVector2f(0, 145), FVector2f(W, MapBottom())));
-	for (ATowerActor* T : Round->AllTowers()) if (!MergedTowers::IsMerged(*T)) Tag(P, *T, Size);
+	for (ATowerActor* T : Round->AllTowers()) if (!MergedTowers::IsMerged(*T)) Tag(P, Links, *T, Size);
 	SaySpot(P);
 	Wallet(P, 30);
-	P.Plate(EPlate::Navy, { W * .5f - 200, -20 }, { 400, 134 });
-	P.Text(TEXT("TIME OUT!"), { W * .5f, 8 }, EFont::Sign, 42, Mustard, EAlign::Center);
-	const int32 N = Round->SurfersLeft(); // everybody still to beat in this wave, like on the pause page and the wave's sign
-	P.Text(N ? FString::Printf(TEXT("%d surfer%s waiting politely"), N, N == 1 ? TEXT(" is") : TEXT("s are")) : TEXT("Nobody around. Take your time"), { W * .5f, 62 }, EFont::Bold, 26, Cream, EAlign::Center);
+	const bool bPlacing = !Pick.IsNone() || Pad != INDEX_NONE || bHeld;
+	if (!bPlacing)
+	{
+		P.Plate(EPlate::Navy, { W * .5f - 200, -20 }, { 400, 134 });
+		P.Text(TEXT("TIME OUT!"), { W * .5f, 8 }, EFont::Sign, 42, Mustard, EAlign::Center);
+		const int32 N = Round->SurfersLeft();
+		P.Text(N ? FString::Printf(TEXT("%d surfer%s waiting politely"), N, N == 1 ? TEXT(" is") : TEXT("s are")) : TEXT("Nobody around. Take your time"), { W * .5f, 62 }, EFont::Bold, 26, Cream, EAlign::Center);
+	}
 	const FKeyName Out{ FGameSettings::Get().HintOnPage(EAct::Build, KeyBack).Key, KeyBack.Pad }; // the key that led here, or Esc when that one does something else here
 	const float LW = Measure(TEXT("Back to driving"), Font(EFont::Sign, 28)).X, KW = FPainter::KeyWidth(Out, P.bPad), BW = LW + KW + 62;
 	const FVector2f Exit(W - 30 - BW, 28);
 	if (Spots.Is("Leave")) P.FocusRing(Exit, { BW, 72 });
 	P.Plate(EPlate::Cream, Exit, { BW, 72 }); P.Key(Out, Exit + FVector2f(20, 14)); P.Text(TEXT("Back to driving"), Exit + FVector2f(36 + KW, 16), EFont::Sign, 28, Ink);
 	Spots.Add({ "Leave", Exit, { BW, 72 }, [this] { Round->SetBuilding(false); } });
-	if (!Pick.IsNone() || Pad != INDEX_NONE || bHeld)
+	if (bPlacing)
 	{
 		const bool bAny = FBuildRules::bAnywhere && FBuildRules::Knows(*Round);
 		const FTowerInfo* I = Pick.IsNone() ? nullptr : FGameData::Get().Tower(Pick);
 		const FString S = I ? FString::Printf(TEXT("%s to build your %s"), bAny ? P.bPad ? TEXT("Pick any place") : TEXT("Click any place") : P.bPad ? TEXT("Pick a square") : TEXT("Click a square"), *I->DisplayName.ToLower()) : bHeld ? TEXT("What goes here?") : TEXT("What goes on this square?");
 		const float SW = Measure(S, Font(EFont::Bold, 30)).X + 56;
-		P.Plate(EPlate::Cream, { W * .5f - SW * .5f, 138 }, { SW, 64 }); P.Text(S, { W * .5f, 150 }, EFont::Bold, 30, Ink, EAlign::Center);
+		P.Plate(EPlate::Cream, { W * .5f - SW * .5f, 32 }, { SW, 64 }); P.Text(S, { W * .5f, 44 }, EFont::Bold, 30, Ink, EAlign::Center);
 	}
 	// The cards say how high they stand, so the line above them never sits on a tower's head.
 	const float CardsTop = Cards(P);
@@ -1642,13 +1650,15 @@ void SRoundScreens::BuildMap(FPainter& P)
 	FString Guide = P.bPad ? (FBuildRules::bAnywhere ? TEXT("Choose     Right stick: aim     Left stick: squares     Triggers: zoom") : TEXT("Choose     Right stick: move     Triggers: zoom"))
 		: TEXT("Choose     Drag or W A S D: move     Mouse wheel: zoom");
 	if (Round->TowerKinds().Num() > 1) Guide += P.bPad ? TEXT("     LB RB: tower") : TEXT("     Number keys: towers");
+	if (bShortCards && Spots.Current.ToString().StartsWith(TEXT("Card")) && (!bMouse || bOver))
+		Guide = LookOf(FName(*Spots.Current.ToString().Mid(4))).Role;
 	const float KeyRoom = FPainter::KeyWidth(ChooseKey, P.bPad) + 12.f;
-	const FVector2f GuideAt((W - KeyRoom - Measure(Guide, Font(EFont::Bold, 25)).X) * .5f, FMath::Min(H - 306.f, CardsTop - 50.f));
+	const FVector2f GuideAt((W - KeyRoom - Measure(Guide, Font(EFont::Bold, 25)).X) * .5f, bShortCards ? CardsTop - 55.f : FMath::Min(H - 306.f, CardsTop - 50.f));
 	P.Key(ChooseKey, GuideAt);
 	P.Text(Guide, GuideAt + FVector2f(KeyRoom, 5), EFont::Bold, 25, Cream, EAlign::Left, 4);
 }
 
-void SRoundScreens::Tag(FPainter& P, ATowerActor& T, const FVector2f& Size)
+void SRoundScreens::Tag(FPainter& P, const FPainter& Links, ATowerActor& T, const FVector2f& Size)
 {
 	const int32 Site = T.Site - Round->Map().Sites.GetData();
 	const FName Id = SpotId(TEXT("Tower"), Site);
@@ -1670,7 +1680,7 @@ void SRoundScreens::Tag(FPainter& P, ATowerActor& T, const FVector2f& Size)
 		return;
 	}
 	// Work outward from the tower. Reserve the whole button, including the small goal/status corner.
-	const FVector2f Gap(5, 5), Want = Anchor - FVector2f(Size.X * .5f, Size.Y + 7.f);
+	const FVector2f Gap(8, 8), Want = Anchor - FVector2f(Size.X * .5f, Size.Y + 7.f);
 	const FBox2f Within(Gap + FVector2f(0, 147), FVector2f(W, MapBottom()) - Size - Gap);
 	TArray<FBox2f> Taken;
 	for (const FBox2f& B : TagBoxes) Taken.Add(FBox2f(B.Min - Size - Gap, B.Max + Gap));
@@ -1679,13 +1689,14 @@ void SRoundScreens::Tag(FPainter& P, ATowerActor& T, const FVector2f& Size)
 	const FVector2f Tip(FMath::Clamp(Anchor.X, At.X, At.X + Size.X), FMath::Clamp(Anchor.Y, At.Y, At.Y + Size.Y));
 	const bool bOn = Spots.Is(Id) && (!bMouse || bOver) && !OnGround();
 	const FLinearColor Tint = T.IsKnockedOut() ? Red : bOn ? Mustard : Cream;
-	P.Line(TArray<FVector2f>{ Anchor, Tip }, Ink, 6.f); P.Line(TArray<FVector2f>{ Anchor, Tip }, Tint, 3.f);
-	P.Circle(Anchor, 4.f, Tint, 2.f, Ink);
+	Links.Line(TArray<FVector2f>{ Anchor, Tip }, Ink, 4.f); Links.Line(TArray<FVector2f>{ Anchor, Tip }, Tint, 2.f);
+	Links.Circle(Anchor, 3.f, Tint, 1.5f, Ink);
 	TagBoxes.Add(FBox2f(At, At + Size));
 	const float K = Size.X / 96.f;
 	const FPainter Q = P.Group(At, { 96, 60 }, K, 0.f, { 0, 0 });
 	Q.Outlined({ 0, 0 }, { 96, 60 }, bOn ? Mustard : T.IsBroken() ? Red : Navy, 15, 3, bOn ? Cream : Ink);
-	Q.Standing(TowerPicture(T), { 4, 1 }, { 48, 47 });
+	// Use the same base portrait as the card, even when a late tier changes the silhouette.
+	Q.Standing(TowerPicture(T.Info->Name, 0, 0), { 1, -7 }, { 52, 54 });
 	const int32 Level = T.Tier[0] + T.Tier[1];
 	Q.Text(T.IsKnockedOut() ? TEXT("!") : FString::FromInt(Level), { 69, 4 }, EFont::Black, 33, bOn ? Ink : Cream, EAlign::Center);
 	// A narrow strip for progress and a separate corner for status. No extra floating badges.
@@ -1827,8 +1838,8 @@ float SRoundScreens::Cards(FPainter& All)
 	// Endless brings every kind you own, so past ten there are two rows.
 	const bool bSlim = N > 5;
 	const int32 Rows = N > 10 ? 2 : 1, Across = FMath::Max(FMath::DivideAndRoundUp(N, Rows), 1);
-	const FVector2f Size = bSlim ? FVector2f(222, 180) : FVector2f(400, 206);
-	const float Gap = bSlim ? 14.f : 22.f, Pitch = Size.X + Gap, Head = bSlim ? 30.f : 20.f;
+	const FVector2f Size = bShortCards ? FVector2f(298, 116) : bSlim ? FVector2f(222, 180) : FVector2f(400, 206);
+	const float Gap = bSlim ? 14.f : 22.f, Pitch = Size.X + Gap, Head = bShortCards ? 8.f : bSlim ? 30.f : 20.f;
 	const float Fit = FMath::Min(Rows > 1 ? .86f : 1.f, (W - 40.f) / FMath::Max(Across * Pitch - Gap, 1.f));
 	const float Top = H - 28 - Size.Y * Fit - (Rows - 1) * (Size.Y + Head + 8) * Fit;
 	FVector2f SignAt = FVector2f::ZeroVector; FString Sign1; bool bSignOn = false;
@@ -1848,7 +1859,18 @@ float SRoundScreens::Cards(FPainter& All)
 		const FLinearColor Text = Pick == Type && !bPoor ? Ink : Cream, Tint = bPoor ? FLinearColor(.55f, .55f, .55f) : FLinearColor::White;
 		// The number key that takes this card. Ten keys, so the eleventh card has none.
 		const FString Digit = i < 10 && !All.bPad ? FString::FromInt((i + 1) % 10) : FString();
-		if (bSlim)
+		if (bShortCards)
+		{
+			P.Standing(TowerPicture(Type, 0, 0), { 6, -7 }, { 88, 114 }, Tint);
+			const float Px = FMath::Min(28.f, 28.f * 184.f / FMath::Max(Measure(I->DisplayName, Font(EFont::Sign, 28)).X, 1.f));
+			P.Text(I->DisplayName, { 98, 15 }, EFont::Sign, Px, Text);
+			P.Piece(TEXT("xp-star"), { 98, 60 }, { 38, 38 });
+			const FString Price = bPoor ? FString::Printf(TEXT("%d more"), I->BuildXp - FClam::Purse(*Round)) : FString::FromInt(I->BuildXp);
+			P.Text(Price, { 140, 56 }, EFont::Black, bPoor ? 25 : 34, bPoor ? Mustard : Text);
+			if (!Digit.IsEmpty()) { P.Fill({ 246, 61 }, { 32, 36 }, Ink, 6); P.Text(Digit, { 262, 63 }, EFont::Black, 24, Cream, EAlign::Center); }
+			if (FFlyerFacts::bSymbol && FFlyerFacts::Always(Type)) FFlyerFacts::Kite(P, { 22, 84 }, 23);
+		}
+		else if (bSlim)
 		{
 			P.Standing(TowerPicture(Type, 0, 0), At + FVector2f(6, -Head), { 104, 136 + Head }, Tint);
 			const float PW = P.Text(FString::FromInt(I->BuildXp), At + FVector2f(208, 28), EFont::Black, 40, Text, EAlign::Right);
@@ -1873,9 +1895,11 @@ float SRoundScreens::Cards(FPainter& All)
 		All.Layer = P.Layer;
 		// For the keys, the cards are a block of their own far below everything on the map.
 		FSpot Card{ Id, Place, Size * Fit, [this, Type] { ChooseCard(Type); }, false, FVector2f(Place.X + Size.X * Fit * .5f, H + 4000.f + RowAt * 300.f) };
-		if (bSlim) { Card.DuckAt = FVector2f(124, 102) * Fit; Card.DuckSize = .52f * Fit; } // inside the card, off the sign above it and the names in the row above
+		if (bShortCards) { Card.DuckAt = FVector2f(4, 64) * Fit; Card.DuckSize = .58f * Fit; }
+		else if (bSlim) { Card.DuckAt = FVector2f(124, 102) * Fit; Card.DuckSize = .52f * Fit; } // inside the card, off the sign above it and the names in the row above
 		Spots.Add(MoveTemp(Card));
 	}
+	if (bShortCards) return Top - Head;
 	float Above = Top - (bSlim ? Head * Fit : 72.f); // a big card has the duck on top
 	if (bSignOn)
 	{
@@ -1984,7 +2008,7 @@ void SRoundScreens::SaySpot(const FPainter& P) const
 {
 	if (SpotSays.Text.IsEmpty()) return;
 	const FVector2f Mid = SpotSays.Mid, Size(Measure(SpotSays.Text, Font(EFont::Bold, 27)).X + 52.f, 58.f);
-	const FBox2f Within(FVector2f(20.f, 220.f), FVector2f(FMath::Max(W - Size.X - 20.f, 20.f), H - 430.f)); // between the signs above and the line above the cards
+	const FBox2f Within(FVector2f(20.f, 220.f), FVector2f(FMath::Max(W - Size.X - 20.f, 20.f), MapBottom() - 68.f)); // between the signs above and the line above the cards
 	TArray<FBox2f> Taken;
 	for (const FBox2f& B : TagBoxes) Taken.Add(FBox2f(B.Min - Size - FVector2f(13.f, 13.f), B.Max + FVector2f(13.f, 13.f)));
 	Taken.Add(FBox2f(Mid - FVector2f(44.f, 110.f) - Size, Mid + FVector2f(44.f, 44.f))); // the place itself, and the duck on it

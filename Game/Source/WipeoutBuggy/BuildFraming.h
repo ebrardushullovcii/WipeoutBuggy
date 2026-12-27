@@ -17,7 +17,7 @@ namespace BuildFraming
 
 	inline FBox2f MapSpace(float W, float Bottom)
 	{
-		return FBox2f(FVector2f(52.f, 232.f), FVector2f(W - 52.f, Bottom - 32.f));
+		return FBox2f(FVector2f(52.f, 158.f), FVector2f(W - 52.f, Bottom - 32.f));
 	}
 
 	/** The playable coast, including land uncovered later at the dam, plus the full roads, tank and every marked or added square. */
