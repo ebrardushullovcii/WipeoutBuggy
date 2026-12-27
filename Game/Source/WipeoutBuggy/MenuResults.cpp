@@ -5,6 +5,7 @@
 #include "BuggyPawn.h"
 #include "Crowd.h"
 #include "FirstHour.h"
+#include "Tutorial.h"
 #include "GameData.h"
 #include "LootScreen.h"
 #include "RoundScreens.h"
@@ -70,24 +71,35 @@ void SMenuScreens::SaveUnfinished()
 	if (FRoundSave::Get().IsOf(*Round)) FRoundSave::Get().Forget(&Me());
 }
 
-void SMenuScreens::ExplainForfeit(FAsk& Q, bool bShort) const
+void SMenuScreens::ExplainForfeit(FAsk& Q) const
 {
-	if (bShort && Me().IsGentle() && !Me().ShortRoundDone() && Me().LastShortTry())
-	{
-		if (!Q.Text.IsEmpty()) Q.Text += TEXT(" ");
-		Q.Text += TEXT("This uses your last warm-up try. The full round comes next.");
-	}
 	const FName Gift = Me().EarlyGift();
 	if (!Gift.IsNone()) Q.Keep += TEXT(" ") + OpensText(Gift) + TEXT(".");
+}
+
+FString SMenuScreens::TutorialGift() const
+{
+	const FName Gift = Me().OwesStart() ? Me().EarlyGift() : NAME_None;
+	return Gift.IsNone() ? FString() : OpensText(Gift, true);
+}
+
+/** Left before its first wave it pays nothing by itself, so skipping hands over what it would have brought. */
+void SMenuScreens::LeaveTutorial()
+{
+	LeaveRound();
+	Me().SkipTutorial();
+	Pick = Me().Loadout(); ShowMap(Pick.Map);
+	Open(EMenu::Map);
 }
 
 void SMenuScreens::Pause(FPainter& P)
 {
 	P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, .5f));
 	const int32 Left = Round->SurfersLeft();
-	const FString Note = Round->IsEndless() ? FString::Printf(TEXT("%s extra. Your win is safe"), *Few(Round->ExtraCleared(), TEXT("wave"), TEXT("waves"))) : Round->Wave() == 0 ? FString(TEXT("The surfers haven't landed yet"))
+	const bool bTutorial = FTutorial::Is(Round) && !Round->FromMoment(); // one from a report pays nothing and hands over nothing
+	const FString Note = (bTutorial ? TEXT("Tutorial. ") : TEXT("")) + (Round->IsEndless() ? FString::Printf(TEXT("%s extra. Your win is safe"), *Few(Round->ExtraCleared(), TEXT("wave"), TEXT("waves"))) : Round->Wave() == 0 ? FString(TEXT("The surfers haven't landed yet"))
 		: Round->GetPhase() == ERoundPhase::Ready ? FString::Printf(TEXT("%d of %d waves done"), Round->Wave(), Round->WaveCount())
-		: FString::Printf(TEXT("Wave %d of %d. %s waiting politely"), Round->Wave(), Round->WaveCount(), *Few(Left, TEXT("surfer is"), TEXT("surfers are")));
+		: FString::Printf(TEXT("Wave %d of %d. %s waiting politely"), Round->Wave(), Round->WaveCount(), *Few(Left, TEXT("surfer is"), TEXT("surfers are"))));
 	const float TW = FMath::Max(Measure(TEXT("TIME OUT!"), Font(EFont::Sign, 42)).X, Measure(Note, Font(EFont::Bold, 26)).X) + 76;
 	P.Plate(EPlate::Navy, { (W - TW) * .5f, -20 }, { TW, 134 });
 	P.Text(TEXT("TIME OUT!"), { W * .5f, 8 }, EFont::Sign, 42, Mustard, EAlign::Center);
@@ -95,29 +107,51 @@ void SMenuScreens::Pause(FPainter& P)
 
 	const FKeyName Build = FGameSettings::Get().HintOnPage(EAct::Build, { TEXT(""), TEXT("") }); // no key on the sign when that key chooses here
 	const bool bExtra = Round->IsEndless();
-	const int32 Worth = bExtra ? UProfile::PointsForExtra(Round->ExtraCleared(), Round->DifficultyName()) : UProfile::PointsFor(UProfile::Read(*Round, Round->MapName()), false), Done = bExtra ? Round->ExtraCleared() : UProfile::Read(*Round, Round->MapName()).Cleared;
-	const FString Lose = TEXT("This round: your towers and your XP."), Stays = Worth ? FString::Printf(TEXT("%s garage points for the %s you cleared."), *Number(Worth), *Few(Done, TEXT("wave"), TEXT("waves"))) : FString(TEXT("Everything in your garage."));
+	const int32 Worth = bExtra ? UProfile::PointsForExtra(Round->ExtraCleared(), Round->DifficultyName()) : Round->Wave() > 0 ? Me().WouldPay(UProfile::Read(*Round, Round->MapName())) : 0, Done = bExtra ? Round->ExtraCleared() : UProfile::Read(*Round, Round->MapName()).Cleared;
+	const FString Lose = TEXT("This round: your towers and your XP."), Stays = Worth && !Done ? Number(Worth) + TEXT(" garage points.") : Worth ? FString::Printf(TEXT("%s garage points for the %s you cleared."), *Number(Worth), *Few(Done, TEXT("wave"), TEXT("waves"))) : FString(TEXT("Everything in your garage."));
 	float Y = 234;
 	Y = Plank(P, "Resume", 58, Y, 430, bWasBuilding ? TEXT("Keep building") : TEXT("Keep driving"), [this] { Resume(); }, true, EPlate::Mustard, FString(), nullptr, 360);
 	if (!Round->IsPicking()) Y = Plank(P, "Build", 58, Y, 430, bWasBuilding ? TEXT("Back to driving") : TEXT("Build towers"), [this] { const bool b = !bWasBuilding; Open(EMenu::None); Round->SetBuilding(b); }, false, EPlate::Teal, FString(), bWasBuilding ? nullptr : *(P.bPad ? Build.Pad : Build.Key) ? &Build : nullptr);
 	Y = Plank(P, "Book", 58, Y, 430, TEXT("All upgrades"), [this] { OpenBook(); });
 	Y = Plank(P, "Settings", 58, Y, 430, TEXT("Settings"), [this] { OpenSettings(); });
 	Y = Plank(P, "Controls", 58, Y, 430, TEXT("Controls"), [this] { OpenSettings(2, "Controls"); }); // every button for both devices. A gamepad has no H
-	Y = Plank(P, "Restart", 58, Y, 430, TEXT("Start over"), [this, Lose, Stays]
+	Y = Plank(P, "Restart", 58, Y, 430, TEXT("Start over"), [this, Lose, Stays, bTutorial]
 	{
 		FAsk Q;
+		if (bTutorial)
+		{
+			Q.Title = TEXT("Start the tutorial over?"); Q.Lose = Lose; Q.Yes = TEXT("Start over"); Q.No = TEXT("Keep playing");
+			// Before the first wave nothing is paid yet, and it's still to come.
+			Q.Keep = Round->Wave() > 0 ? FTutorial::Keeps(Me().StartPoints(), TutorialGift()) : FTutorial::Keeps(0, FString());
+			Q.OnYes = [this] { LeaveRound(); StartTutorial(); };
+			Ask(MoveTemp(Q));
+			return;
+		}
 		Q.Title = TEXT("Start this round over?"); Q.Lose = Lose; Q.Keep = Stays; Q.Yes = TEXT("Start over"); Q.No = TEXT("Keep playing");
-		if (Round->Wave() > 0 && !Round->IsEndless() && !Round->FromMoment()) ExplainForfeit(Q, Round->PlayedList() == FFirstHour::Waves());
+		if (Round->Wave() > 0 && !Round->IsEndless() && !Round->FromMoment()) ExplainForfeit(Q);
 		Q.OnYes = [this] { LeaveRound(); StartRound(); };
 		Ask(MoveTemp(Q));
 	});
+	if (bTutorial)
+	{
+		// It's always one press away from the maps. Closing the game keeps it like any other round.
+		const bool bOwed = Me().OwesStart();
+		Plank(P, "LeaveRound", 58, Y, 430, bOwed ? TEXT("Skip tutorial") : TEXT("Leave tutorial"), [this, Lose, bOwed]
+		{
+			FAsk Q;
+			Q.Title = bOwed ? TEXT("Skip the tutorial?") : TEXT("Leave the tutorial?"); Q.Text = TEXT("You can play it again from the main menu."); Q.Lose = Lose;
+			Q.Keep = FTutorial::Keeps(Me().StartPoints(), TutorialGift()); Q.Yes = bOwed ? TEXT("Skip it") : TEXT("Leave"); Q.No = TEXT("Keep playing");
+			Q.OnYes = [this] { LeaveTutorial(); };
+			Ask(MoveTemp(Q));
+		});
+	}
 	const bool bWaits = CanWait();
-	Plank(P, "LeaveRound", 58, Y, 430, bWaits ? TEXT("Save and leave") : TEXT("Leave round"), [this, Lose, Stays, bWaits]
+	if (!bTutorial) Plank(P, "LeaveRound", 58, Y, 430, bWaits ? TEXT("Save and leave") : TEXT("Leave round"), [this, Lose, Stays, bWaits]
 	{
 		if (bWaits) { AskSaveAndLeave(); return; }
 		FAsk Q;
 		Q.Title = TEXT("Leave the tank alone?"); Q.Lose = Lose; Q.Keep = Stays; Q.Yes = TEXT("Leave"); Q.No = TEXT("Keep playing");
-		if (Round->Wave() > 0 && !Round->IsEndless() && !Round->FromMoment()) ExplainForfeit(Q, Round->PlayedList() == FFirstHour::Waves());
+		if (Round->Wave() > 0 && !Round->IsEndless() && !Round->FromMoment()) ExplainForfeit(Q);
 		Q.OnYes = [this] { LeaveRound(); Open(EMenu::Garage); };
 		Ask(MoveTemp(Q));
 	});
@@ -199,12 +233,12 @@ void SMenuScreens::ResultWon(FPainter& P)
 	float Y, An; Drop(T / .75f, Y, An);
 	const FPainter S = P.Group({ W * .5f - 488, -14 + Y }, { 976, 206 }, 1, An, { .5f, -1.1f });
 	S.Rope(120, 0); S.Rope(838, 0); S.Plate(EPlate::Rivets, { 0, 0 }, { 976, 206 });
-	S.Text(TEXT("THE TANK LIVES!"), { 488, 24 }, EFont::Sign, 92, Mustard, EAlign::Center);
+	S.Text(Last.bShort ? TEXT("TUTORIAL DONE!") : TEXT("THE TANK LIVES!"), { 488, 24 }, EFont::Sign, 92, Mustard, EAlign::Center);
 	S.Text(FString::Printf(TEXT("All %d waves sent home soaking wet"), Last.Waves), { 488, 138 }, EFont::Bold, 34, Cream, EAlign::Center);
 	P.Layer = S.Layer;
 
 	const FDifficultyInfo& D = Round->DifficultyInfo();
-	const bool bShort = Last.bShort; // a new player's short first round, see FirstHour.h
+	const bool bShort = Last.bShort; // the tutorial, see Tutorial.h
 	if (const float A = EaseOut((T - .5f) / .35f); A > 0.f)
 	{
 		const FPainter Q = P.Faded(A); const FVector2f At(40, 232 + (1 - A) * 60);
@@ -217,12 +251,12 @@ void SMenuScreens::ResultWon(FPainter& P)
 		const int32 Shown = FMath::RoundToInt(Pay.Points * FMath::Clamp((T - .7f) / .9f, 0.f, 1.f));
 		Q.Text(TEXT("Garage points"), L + FVector2f(0, 18), EFont::Sign, 30);
 		Q.Text(TEXT("+") + Number(Shown), L + FVector2f(436, 4), EFont::Black, 54, Mustard, EAlign::Right); Bolt(Q, L + FVector2f(446, 12), 50);
-		// The short round brings no star, and four empty ones right after a win look like something went wrong.
-		if (bShort && !Me().Stars()) Q.Text(TEXT("Win the whole map for your first star."), L + FVector2f(248, 106), EFont::Bold, 28, Cream, EAlign::Center);
+		// The tutorial brings no star, and four empty ones right after a win look like something went wrong.
+		if (bShort) Q.Text(Pay.Points > 0 ? TEXT("The maps are where you win stars.") : TEXT("The tutorial pays only once."), L + FVector2f(248, 106), EFont::Bold, 28, Cream, EAlign::Center);
 		else StarRow(Q, L + FVector2f(248, 108), 56, Pay.Stars, Pay.StarsBefore, T - .6f);
 		FPainter R = P.Faded(A);
 		Found(R, { W - 556, 232 + (1 - A) * 60 }, true);
-		// Between the garage and the two cards there is room for one line. After the short round it stands where the garage button would be.
+		// Between the garage and the two cards there is room for one line. After the tutorial it stands where the garage button would be.
 		const float HitsY = (bShort ? 560.f : 658.f) + (1 - A) * 60;
 		if (Round->News.ItemHits > 0) { R.Plate(EPlate::Navy, { W - 556, HitsY }, { 516, 74 }); Thrown(R, { W - 532, HitsY + 6 }, 468); }
 		// What the new stars opened, right under the title.
@@ -260,21 +294,24 @@ void SMenuScreens::ResultWon(FPainter& P)
 		if (const FName To = R.Name("Unlocks"); Onward.IsNone() && R.Name("Kind") == "Race" && R.Name("OpensWith") == Round->MapName() && FMenuHooks::Races(To) && Me().IsRaceOpen(To) && !Me().Owns("Map", To)) Onward = To;
 	const bool bRace = !Onward.IsNone();
 	const bool bReplay = !Harder || bHardest || (Pay.Stars & (1 << (I + 1)));
-	const FString Goal = bReplay
-		? FString::Printf(TEXT("%d of %d stars. Can you save more water or finish faster?"), Me().Stars(), UProfile::MostStars())
-		: FString::Printf(TEXT("%d of %d stars. Win here on %s for another star."), Me().Stars(), UProfile::MostStars(), *Harder->DisplayName);
-	// After a new player's short first round there is no race and no endless yet: the whole map is next, and the garage has its first points.
+	// One of these two begins from nothing and the other goes on, and both have to say so: towers that are gone without a word feel like a mistake.
+	const FString Goal = (bReplay
+		? FString::Printf(TEXT("%d of %d stars. Can you save more water?"), Me().Stars(), UProfile::MostStars())
+		: FString::Printf(TEXT("%d of %d stars. Win on %s for another one."), Me().Stars(), UProfile::MostStars(), *Harder->DisplayName)) + TEXT(" A new round, so you build new towers.");
+	// After the tutorial there is no race and no endless: the player's own map is next, and the garage has its first points.
+	const FMenuPick& Own = Me().Loadout();
+	const FDifficultyInfo* OwnHard = FGameData::Get().Difficulties.Find(Own.Difficulty);
 	const FCard Cards[2] = {
 		bShort
-			? FCard{ EPlate::Red, TEXT("late"), TEXT("Now all of Sunbreak Cay"), FString::Printf(TEXT("30 waves on %s with the same towers. Two bosses this time."), *D.DisplayName), TEXT("Start full round"), { TEXT("1"), TEXT("A") }, [this] { StartRound(); } }
+			? FCard{ EPlate::Red, TEXT("late"), TEXT("Now play ") + MapInWords(Own.Map), FString::Printf(TEXT("All %d waves on %s. It's a new round, so you build new towers."), FGameData::Get().Waves(ARoundGame::WaveList(Own.Map), Own.Map).Num(), OwnHard ? *OwnHard->DisplayName : TEXT("Easy")), TEXT("Start the map"), { TEXT("1"), TEXT("A") }, [this] { StartOwnRound(); } }
 		: bRace
 			? FCard{ EPlate::Red, TEXT("race-start"), TEXT("Race to ") + MapInWords(Onward), FString(TEXT("Finish first to open the map. ")) + RaceTip(Onward), TEXT("Race now"), { TEXT("1"), TEXT("A") }, [this, Onward] { Open(EMenu::None); FMenuHooks::Race(Round->GetWorld(), Onward); } }
 			: FCard{ EPlate::Red, TEXT("late"), bHardest ? FString(TEXT("Hard, once more")) : (bReplay ? TEXT("Replay ") : TEXT("Now try ")) + (Harder ? Harder->DisplayName : FString()), Goal, TEXT("Bring it on"), { TEXT("1"), TEXT("A") },
 				[this, To = Order[FMath::Min(I + 1, 2)]] { Pick.Difficulty = To; StartRound(); } },
 		bShort
 			? FCard{ EPlate::Teal, TEXT("buggy-side"), TEXT("Upgrade your car"), TEXT("Spend points on your car. Pick Towers above the car to swap towers."), TEXT("To the garage"), { TEXT("2"), TEXT("X") }, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Garage); } }
-		: FCard{ EPlate::Teal, TEXT("attack"), TEXT("Endless tide"), Me().StarsOn(Round->MapName()) & 8 ? FString::Printf(TEXT("Keep going with this car and these towers. Your record: %s extra waves."), *Number(Me().BestExtra(Round->MapName()))) : FString(TEXT("Keep going with this car and these towers. Your win is safe, and five more waves bring a star.")), TEXT("Stay for more points"), { TEXT("2"), TEXT("X") }, [this] { Stay(); } } };
-	// The garage is always one key away, and glows when there is something to buy. After the short round the second card leads there already.
+		: FCard{ EPlate::Teal, TEXT("attack"), TEXT("Go on in Endless"), FString(TEXT("You keep your car, weapons and all towers. Your win is safe. ")) + (Me().StarsOn(Round->MapName()) & 8 ? FString::Printf(TEXT("Your record: %s extra waves."), *Number(Me().BestExtra(Round->MapName()))) : FString(TEXT("Five more waves bring a star."))), TEXT("Keep going"), { TEXT("2"), TEXT("X") }, [this] { Stay(); } } };
+	// The garage is always one key away, and glows when there is something to buy. After the tutorial the second card leads there already.
 	if (T > 1.1f && !bShort)
 	{
 		static const FKeyName KeyGarage{ TEXT("3"), TEXT("Y") };
@@ -309,7 +346,7 @@ void SMenuScreens::ResultWon(FPainter& P)
 
 void SMenuScreens::SkipToEndless()
 {
-	if (!Round || Round->IsEndless() || (IsOpen() && Page != EMenu::Result)) return;
+	if (!Round || Round->IsEndless() || FTutorial::Is(Round) || (IsOpen() && Page != EMenu::Result)) return;
 	// The win pays, also when a lost round was just paid out. And nothing starts while somebody builds.
 	if (Round->GetPhase() != ERoundPhase::Won) { Round->SetBuilding(false); bPaidOut = false; Round->SkipTo(Round->WaveCount()); Round->StartWave(); Round->SkipQueue(); RoundClock::SendHome(*Round->Crowd()); Round->CheckEnd(); }
 	Watch(0.f); // pays for the win
@@ -462,8 +499,9 @@ void SMenuScreens::ResultLost(FPainter& P)
 	else S.Wrapped(Tip, { 170, L + 22 }, 620, EFont::Bold, 28);
 	L += 182; // room for the duck
 	const struct { FName Id; FString Text; EPlate Kind; float X, Wide; TFunction<void()> Act; } Row[3] = {
-		{ "First", Last.bShort && ShownList(Last.Map) != FFirstHour::Waves() ? TEXT("Full round") : TEXT("Try again"), EPlate::Mustard, 50, 246, [this] { StartRound(); } },
-		{ "Second", Last.Difficulty == "Easy" ? TEXT("Change towers") : TEXT("Towers / difficulty"), EPlate::Cream, 330, 270, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Towers); } },
+		{ "First", TEXT("Try again"), EPlate::Mustard, 50, 246, [this] { if (Last.bShort) StartTutorial(); else StartRound(); } },
+		// Losing the tutorial never keeps anybody from the maps.
+		{ "Second", Last.bShort ? TEXT("Pick a map") : Last.Difficulty == "Easy" ? TEXT("Change towers") : TEXT("Towers / difficulty"), EPlate::Cream, 330, 270, [this] { Sound(TEXT("ui_click"), 3); Open(Last.bShort ? EMenu::Map : EMenu::Towers); } },
 		{ "Third", TEXT("Garage"), Can > 0 ? EPlate::Teal : EPlate::Cream, 618, 192, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Garage); } } };
 	P.Layer = S.Layer;
 	if (T < .5f) return;

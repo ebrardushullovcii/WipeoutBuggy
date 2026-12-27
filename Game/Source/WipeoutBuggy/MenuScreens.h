@@ -76,6 +76,8 @@ public:
 	void SaveUnfinished();
 	/** For the F1 menu: the win is paid, and endless begins. */
 	void SkipToEndless();
+	/** The five short waves, from the title, the question before the first round, or F1. Nothing else ever starts them. */
+	void StartTutorial();
 	/** This level was opened to play right away: no title, and the round starts with the saved choice. */
 	void Arrive();
 	/** A map by the name on its card. */
@@ -118,6 +120,8 @@ private:
 		bool bPad = false;
 		const TCHAR* NoKey = TEXT("Esc");
 		const TCHAR* NoPad = TEXT("B");
+		/** Neither button is a no: Esc and B put the question away and decide nothing. */
+		bool bEscCloses = false;
 	};
 
 	// ---- pieces
@@ -146,10 +150,16 @@ private:
 	void Hop() { Sound(TEXT("ui_hop"), 6); }
 
 	// ---- title
+	/** How wide the planks are while a round waits. */
+	static constexpr float WaitingWide = 520.f;
 	void Title(Sign::FPainter& P);
 	void Credits(Sign::FPainter& P);
 	void Honk();
 	void Play();
+	/** Play goes on to the maps. */
+	void DriveOff();
+	/** Before somebody new picks their first map: the tutorial, or straight on. */
+	void OfferTutorial();
 	bool IsNew() const;
 	FString UpNext() const;
 
@@ -173,8 +183,12 @@ private:
 	void BuyPart(FName Part, FVector2f Middle);
 	/** Asks first, because a car costs many rounds. */
 	void BuyCar(int32 Which);
+	/** A map always starts with all of its waves. */
 	void StartRound();
-	FName ShownList(FName Where) const;
+	/** Asks first when another round is waiting. */
+	void StartOrAsk();
+	/** The player's own map, difficulty, car and towers, whatever was played last. */
+	void StartOwnRound() { Pick = Me().Loadout(); ShowMap(Pick.Map); StartRound(); }
 
 	// ---- new drivers
 	void Notes(Sign::FPainter& P);
@@ -222,7 +236,11 @@ private:
 	// ---- a round that waits
 	float ContinuePlanks(Sign::FPainter& P, float Y);
 	void BeginDefense();
-	void ExplainForfeit(FAsk& Q, bool bShort) const;
+	void ExplainForfeit(FAsk& Q) const;
+	/** The first tower that comes with the tutorial, as part of a sentence. Empty when this save has had it. */
+	FString TutorialGift() const;
+	/** Ends the tutorial from the pause menu, and goes on to the maps. */
+	void LeaveTutorial();
 	void AskToReplace(bool bIncompatible);
 	void AskSaveAndLeave();
 	bool KeepForLater();

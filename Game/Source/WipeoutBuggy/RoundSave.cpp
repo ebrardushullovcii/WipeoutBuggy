@@ -328,7 +328,7 @@ int32 FRoundSave::Worth(const UProfile& Me) const
 	if (!D.Table("maps").Find(Map) || !D.Difficulties.Contains(Diff)) return 0;
 	if (Yes(Held, TEXT("endless"))) { const int32 Extra = Whole(Held, TEXT("extra"), MostExtra); return Extra > 0 ? UProfile::PointsForExtra(Extra, Diff) : 0; }
 	const FRoundResult Res = ResultOf(Held);
-	return Res.Waves > 0 && Res.Cleared > 0 ? UProfile::PointsFor(Res, false) : 0;
+	return Res.Waves > 0 && Res.Cleared > 0 ? Me.WouldPay(Res) : 0;
 }
 
 void FRoundSave::CashIn(UProfile& Me)

@@ -9,6 +9,7 @@
 #include "LootScreen.h"
 #include "SignKit.h"
 #include "SignRoom.h"
+#include "Tutorial.h"
 #include "Widgets/SLeafWidget.h"
 
 class ARoundController;
@@ -146,6 +147,9 @@ private:
 	void Fixing(const Sign::FPainter& P) const;
 	/** At the open gate, between waves: the race, its key, and what happens to the round. */
 	void RaceSign(const Sign::FPainter& P) const;
+	/** In the tutorial: one line at the bottom about what helps right now. */
+	void TutorialTip(const Sign::FPainter& P) const;
+	mutable FTutorial Tutorial;
 	/** Where that sign stood and in which frame, so that the arrows at the edge can make room for it. */
 	mutable FVector2f RaceSignAt = FVector2f::ZeroVector, RaceSignSize = FVector2f::ZeroVector;
 	mutable double RaceSignSeen = -1.0;

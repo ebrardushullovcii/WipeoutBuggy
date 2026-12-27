@@ -506,6 +506,7 @@ void SRoundScreens::Drive(FPainter& P)
 		CarCorner(P);
 		if (!FSpeedLab::bHideHudWeapons) WeaponCorner(P);
 		if (!Round->IsOver() && AItemThrower::bInGame && !FSpeedLab::bHideHudItems) ItemSlots(P);
+		TutorialTip(P);
 	}
 	if (!Round->IsOver())
 	{
@@ -1063,6 +1064,27 @@ void SRoundScreens::RaceSign(const FPainter& P) const
 	Q.Text(O.Title, A + FVector2f(30 + KW, 15), EFont::Sign, 38, Mustard);
 	Q.Text(O.Line, A + FVector2f(30, 74), EFont::ExtraBold, 28);
 	P.Layer = Q.Layer;
+}
+
+/** It stands where the race's sign does, which goes first, and the arrows make the same room for it. */
+void SRoundScreens::TutorialTip(const FPainter& P) const
+{
+	if (RaceSignSeen == Now || Round->RepairProgress() > 0.f || Round->IsOver()) return;
+	const FTutorial::ETip Tip = Tutorial.Now(*Round, Now);
+	if (Tip == FTutorial::ETip::None) return;
+	constexpr float Px = 38.f, Most = 720.f;
+	EAct About = EAct::Build;
+	const FKeyName K = FTutorial::Button(Tip, About) ? HintFor(About) : FKeyName{ TEXT(""), TEXT("") };
+	const float KW = *(P.bPad ? K.Pad : K.Key) ? FPainter::KeyWidth(K, P.bPad) + 18.f : 0.f;
+	const FString S = FTutorial::Text(Tip);
+	const float Room = FMath::Min(Measure(S, Font(EFont::Bold, Px)).X + 4.f, Most - KW);
+	const float High = 74.f + P.Faded(0.f).Wrapped(S, { 0, 0 }, Room, EFont::Bold, Px), Wide = FMath::Max(KW + Room, 200.f) + 60.f;
+	const FVector2f A((W - Wide) * .5f, H - 64 - High);
+	RaceSignAt = A; RaceSignSize = { Wide, High }; RaceSignSeen = Now;
+	P.Plate(EPlate::Teal, A, { Wide, High });
+	P.Text(TEXT("Tutorial"), A + FVector2f(30, 14), EFont::Sign, 26, Mustard);
+	if (KW > 0.f) P.Key(K, A + FVector2f(30, 54));
+	P.Wrapped(S, A + FVector2f(30 + KW, 52), Room, EFont::Bold, Px);
 }
 
 /** What is where in this picture, for everything that floats over the world. */

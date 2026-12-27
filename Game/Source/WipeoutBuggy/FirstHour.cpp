@@ -7,6 +7,7 @@
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "TunePanel.h"
+#include "Tutorial.h"
 
 namespace
 {
@@ -17,7 +18,7 @@ bool FFirstHour::On() { return AskedOn >= 0 ? AskedOn > 0 : Said(TEXT("FirstHour
 int32 FFirstHour::MostPerRound() { return FMath::Clamp(AskedMost >= 0 ? AskedMost : FMath::RoundToInt(Said(TEXT("FirstHourMostPerRound"))), 1, 20); }
 bool FFirstHour::RaceCounts() { return AskedRace >= 0 ? AskedRace > 0 : Said(TEXT("FirstHourRaceCounts")) > .5f; }
 int32 FFirstHour::GiftRounds() { return FMath::Clamp(AskedGifts >= 0 ? AskedGifts : FMath::RoundToInt(Said(TEXT("FirstHourGiftRounds"))), 0, 20); }
-int32 FFirstHour::ShortTries() { return FMath::Clamp(AskedTries >= 0 ? AskedTries : FMath::RoundToInt(Said(TEXT("FirstRoundTries"))), 1, 20); }
+int32 FFirstHour::StartPoints() { return FMath::Clamp(AskedPoints >= 0 ? AskedPoints : FMath::RoundToInt(Said(TEXT("FirstHourPoints"))), 0, 100000); }
 int32 FFirstHour::TipAfter() { return FMath::Clamp(AskedTipAfter >= 0 ? AskedTipAfter : FMath::RoundToInt(Said(TEXT("FirstHourEasyTipAfter"))), 0, 20); }
 int32 FFirstHour::MostTips() { return FMath::Clamp(AskedTips >= 0 ? AskedTips : FMath::RoundToInt(Said(TEXT("FirstHourEasyTips"))), 0, 20); }
 FString FFirstHour::TipText() { return TEXT("Too hard? On Easy, surfers are fewer and much weaker."); }
@@ -41,20 +42,29 @@ namespace FirstHourPage
 			const UProfile* F = G();
 			if (!F) return FString();
 			if (!F->IsNewStart()) return FString(TEXT("as always"));
-			return FString(F->ShortRoundDone() ? TEXT("new start, short round done") : TEXT("new start, short round still to come")) + (FFirstHour::On() ? TEXT("") : TEXT(", switched off"));
+			return FString(!F->OwesStart() ? TEXT("new start, has its first points") : F->OffersTutorial() ? TEXT("new start, Play offers the tutorial") : TEXT("new start, its first points still to come")) + (FFirstHour::On() ? TEXT("") : TEXT(", switched off"));
 		});
-		P.Action(TEXT("The next round is the short first one (Enter)"), [Me] { FFirstHour::bShortNext = !FFirstHour::bShortNext; Me->Say(FFirstHour::bShortNext ? TEXT("The next round you start from the menu has the five short waves. It pays, but brings no star") : TEXT("The next round is a usual one again"), 3.f); },
-			[] { return FString(FFirstHour::bShortNext ? TEXT("yes") : TEXT("no")); });
+		P.Action(TEXT("Play the tutorial now, from any menu (Enter)"), [Me]
+		{
+			const ARoundController* C = Me->World() ? Cast<ARoundController>(Me->World()->GetFirstPlayerController()) : nullptr;
+			SMenuScreens* M = C ? C->Menu() : nullptr;
+			// Not over a round that is running: it would be gone without a question.
+			if (M && M->IsOpen() && M->Current() != EMenu::Pause) M->StartTutorial(); else Me->Say(TEXT("Go to the main menu first"), 3.f);
+		}, [] { return FString::Printf(TEXT("%d waves"), FTutorial::Waves()); });
+		P.Action(TEXT("Play on the title offers the tutorial once more, on any save (Enter)"), [Me] { FFirstHour::bOfferNext = !FFirstHour::bOfferNext; Me->Say(FFirstHour::bOfferNext ? TEXT("Press Play on the title") : TEXT("It's offered by its own rule again"), 3.f); },
+			[] { return FString(FFirstHour::bOfferNext ? TEXT("yes") : TEXT("no")); });
+		P.Number(TEXT("Garage points a new save gets once, for the tutorial or for skipping it"), TEXT(""), "FirstHourPoints", 10, 0, 2000, 0, [] { return FFirstHour::StartPoints(); }, [](double V) { FFirstHour::AskedPoints = FMath::RoundToInt(V); }).Starts(Said(TEXT("FirstHourPoints"))).EveryCar();
+		P.Switch(TEXT("Tips while driving in the tutorial"), "TutorialTips", [] { return FTutorial::bTips; }, [](bool b) { FTutorial::bTips = b; }).Starts(1).EveryCar();
+		P.Action(TEXT("Show the next of those tips now, in any round (Enter)"), [Me] { FTutorial::ShowNext(); Me->Say(TEXT("It's at the bottom for eight seconds, while you drive"), 3.f); });
 		P.Action(TEXT("This round's waves"), [] {}, [Me]
 		{
 			const ARoundController* C = Me->World() ? Cast<ARoundController>(Me->World()->GetFirstPlayerController()) : nullptr;
 			const ARoundGame* R = C ? C->GetRound() : nullptr;
-			return !R ? FString() : R->PlayedList() == FFirstHour::Waves() ? FString::Printf(TEXT("the short first round, %d waves"), R->WaveCount()) : FString::Printf(TEXT("the usual ones, %d waves"), R->WaveCount());
+			return !R ? FString() : FTutorial::Is(R) ? FString::Printf(TEXT("the tutorial, %d waves"), R->WaveCount()) : FString::Printf(TEXT("the usual ones, %d waves"), R->WaveCount());
 		});
 		P.Number(TEXT("New towers and tower spots after one round, at most"), TEXT(""), "FirstHourMost", 1, 1, 8, 0, [] { return FFirstHour::MostPerRound(); }, [](double V) { FFirstHour::AskedMost = FMath::RoundToInt(V); }).Starts(Said(TEXT("FirstHourMostPerRound"))).EveryCar();
 		P.Switch(TEXT("A race that opens is one of them"), "FirstHourRaceCounts", [] { return FFirstHour::RaceCounts(); }, [](bool b) { FFirstHour::AskedRace = b ? 1 : 0; }).Starts(Said(TEXT("FirstHourRaceCounts")) > .5f ? 1 : 0).EveryCar();
 		P.Number(TEXT("First rounds that always bring something, also lost ones"), TEXT("rounds"), "FirstHourGifts", 1, 0, 6, 0, [] { return FFirstHour::GiftRounds(); }, [](double V) { FFirstHour::AskedGifts = FMath::RoundToInt(V); }).Starts(Said(TEXT("FirstHourGiftRounds"))).EveryCar();
-		P.Number(TEXT("The short first round comes until it's won, at most"), TEXT("times"), "FirstRoundTries", 1, 1, 6, 0, [] { return FFirstHour::ShortTries(); }, [](double V) { FFirstHour::AskedTries = FMath::RoundToInt(V); }).Starts(Said(TEXT("FirstRoundTries"))).EveryCar();
 		P.Number(TEXT("The tip about Easy comes after rounds lost in a row (0 is never)"), TEXT("rounds"), "FirstHourEasyTipAfter", 1, 0, 6, 0, [] { return FFirstHour::TipAfter(); }, [](double V) { FFirstHour::AskedTipAfter = FMath::RoundToInt(V); }).Starts(Said(TEXT("FirstHourEasyTipAfter"))).EveryCar();
 		P.Number(TEXT("The tip about Easy comes in one save, at most"), TEXT("times"), "FirstHourEasyTips", 1, 0, 6, 0, [] { return FFirstHour::MostTips(); }, [](double V) { FFirstHour::AskedTips = FMath::RoundToInt(V); }).Starts(Said(TEXT("FirstHourEasyTips"))).EveryCar();
 		P.Action(TEXT("The next lost round shows the tip about Easy (Enter)"), [Me] { FFirstHour::bTipNext = !FFirstHour::bTipNext; Me->Say(FFirstHour::bTipNext ? TEXT("Lose a round on Medium or Hard, and the page after it offers Easy") : TEXT("The tip comes by its rules again"), 3.f); },

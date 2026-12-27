@@ -6,13 +6,20 @@ What's decided about the game, and what's still open. Read this before you chang
 
 **When something new is decided,** add it here with its date, and replace the old line instead of keeping both. Keep the owner's decisions apart from the ones agents made.
 
-*Last updated: 26 December 2026, 13:42 UTC, with what the five newer maps get. Before that: about 04:30 UTC, with the two trucks and F1 in the friends' copy, 25 December, about 17:00 UTC, with what we're working toward, and 01:11 UTC, with five small rules from the bug hunt, and 24 December, 19:30, with more kinds of towers per map, and 03:55, after the owner played the version from 02:52. What he said about it comes first and beats everything older. Lines marked **new** are from 23 December.*
+*Last updated: 27 December 2026, with the tutorial. Before that: 26 December, 13:42 UTC, with what the five newer maps get, and about 04:30 UTC, with the two trucks and F1 in the friends' copy, 25 December, about 17:00 UTC, with what we're working toward, and 01:11 UTC, with five small rules from the bug hunt, and 24 December, 19:30, with more kinds of towers per map, and 03:55, after the owner played the version from 02:52. What he said about it comes first and beats everything older. Lines marked **new** are from 23 December.*
 
 ## Decided by the owner
 
 ### Building · 27 December 2026
 
 - Make it possible to place and manage towers with the entire map on screen. Slow the moving camera down, identify towers by picture, mark the car, show the extra ground an upgrade covers and make merges easier to find.
+
+### Maps and the tutorial · 27 December 2026
+
+- **Starting a map always starts the whole map.** The five short waves that used to come first are a tutorial of their own, with that name, in the main menu. New players are asked once whether to play it, and it can always be skipped and played again.
+- **Whoever skips it misses nothing.** Its garage points and its tower come either way.
+- **After a win the page says that Endless keeps the car and all towers.**
+- **How it works** (the agents' choice, he hasn't played it yet): 200 garage points and the next tower, once in a save, for playing the tutorial to any end or for skipping it. It's always on Easy with the buggy, and changes none of the player's picks. One tip at a time at the bottom of the screen. See [first-hour.md](first-hour.md#the-tutorial).
 
 ### The five newer maps · 26 December 2026, 13:42 UTC
 
@@ -49,7 +56,7 @@ The owner answered both on the lead agent's cards on the PC.
 
 ### New players · 25 December 2026, 18:42 UTC
 
-- **New players get the gentler start.** The first round has 5 waves with one boss, then two cards show the way. It only affects saves that start empty. `FirstHour` in `rules.csv` is 1. See [first-hour.md](first-hour.md).
+- **New players get the gentler start.** It only affects saves that start empty. `FirstHour` in `rules.csv` is 1. The five short waves are a tutorial since 27 December, see above and [first-hour.md](first-hour.md).
 
 ### What we're working toward · 25 December 2026, about 17:00 UTC
 
@@ -344,7 +351,7 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 - **Your driver talks, in rounds and races** (26 December. The owner said yes to it on a card, the numbers are the agents'): a line at the start, at about every second boost, on jumps of 1.2 seconds or more, at a hit, and at the end, with at least 4 seconds between two. A third of the hits get an "ouch", every hit counts at 30 health or less, but never two within 12 seconds. The settings have a switch and a loudness, and F1's page about sound has every number.
 - **How the new roll, throwing out and the small signs work** (26 December, agents' choice. The owner decided that they come, but hasn't seen them): the new roll never brings one of the three cards that just hung there, unless so little is left that the old ones have to fill up the three. Only one thing goes per round, and another card takes its place at once. Something the car already has can go too, and then stays at its level. A golden chest still has its rare card after both. A roll that isn't used is gone with the wave. "Strong now" means the weapon alone, at level 1, holds at least as long as Personal wave does. Effects are strong when their first level gives a third or more of the last one. How many new rolls a wave and throw-outs a round has is in `rules.csv` and in F1, page Loot. The test robots only use it when asked, see [harness.md](harness.md).
 - **The lullaby singer doesn't sing for a tower the car stands beside** (25 December, found in the harness check of all special enemies, agreed by the lead agent): that tower woke in the same moment, so the song was for nothing and two sounds played at once. A song that ends with the car there puts nobody to sleep. The distance is the one that wakes a tower, `WakeWithin`, now also on the F1 page of the special enemies. No number changed.
-- **How the gentler first hour works** (25 December, agent's choice. The owner switched it on, but hasn't seen the details): a brand new save gets a short first round of five waves that pays and brings a tower but no star, something new after each of its first two rounds also when they're lost, at most two new towers or tower spots after one round with the rest after the next ones. Cars keep their prices: the motorcycle at 1,200 will be the first car within 90 minutes. Somebody who loses two whole rounds in a row on Medium or Hard without ever having won gets a tip on the results page that Easy is one click away, at most twice. Only a save that is empty while the switch is on ever changes. Every other save plays exactly as before, and nobody loses anything they have. `FirstHour` in `rules.csv` is 1, and the F1 page **First hour** has the switch and every number. See [first-hour.md](first-hour.md).
+- **How the gentler first hour works** (25 December, agent's choice. The owner switched it on, but hasn't seen the details): a brand new save is offered [the tutorial](first-hour.md#the-tutorial), gets something new after each of its first two rounds also when they're lost, at most two new towers or tower spots after one round with the rest after the next ones. Cars keep their prices: the motorcycle at 1,200 will be the first car within 90 minutes. Somebody who loses two whole rounds in a row on Medium or Hard without ever having won gets a tip on the results page that Easy is one click away, at most twice. Only a save that is empty while the switch is on ever changes. Every other save plays exactly as before, and nobody loses anything they have. `FirstHour` in `rules.csv` is 1, and the F1 page **First hour** has the switch and every number. See [first-hour.md](first-hour.md).
 - **Friends get one zip, and F3 makes them one to send back** (25 December, asked for by the lead agent, the owner hasn't seen it): no user name, computer name or folder path is in it, and the game sends nothing by itself. In the owner's own version the zip is off, with a switch in F1, **Problems**. See [for-friends.md](for-friends.md).
 - **The basic enemies dress for the map** (26 December, agent's choice which map gets what, the owner hasn't seen it): desert clothes only in Redwater, dam clothes only at the Dam, the coast's on all other maps, the same split as for the ten newer enemies. The rubber surfer wears the art's desert colors in Redwater. The leader has no desert clothes in the art, so there he wears the coast's. F1, **Newer enemies**, brings the coast's clothes back everywhere.
 - **The shopping cart shows up only once you own it** (26 December, agent's choice, the owner hasn't seen it): then its tile stands beside the buggy, with a picture and a garage of its own. Its fourth wheel lies on a shortcut of the Salt Rush, and only you can pick it up. It has no price, and it keeps the buggy's weapon and trick, without the surfboard.
@@ -369,7 +376,6 @@ Don't treat a suggestion in another doc as the answer to any of these.
 
 **Difficulty and progress**
 - Which version of the first minute feels best: a personal wave every 3.5 seconds, or every 5 seconds but harder.
-- What a brand-new player's first round looks like. Our suggestion, with what to build, is in [first-round.md](first-round.md).
 
 **Driving**
 - Whether a car should get round a tower or wall faster when the driver steers at it. Both ways are built and switched off, as lines on F1's page about driving: set the first to 15 degrees and switch the second on, then drive into a tower and keep steering at it. It changes how rubbing along any wall feels.
