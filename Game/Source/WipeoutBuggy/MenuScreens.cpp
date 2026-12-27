@@ -483,7 +483,7 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	else if (bCredits) My->Credits(P);
 	else if (!ListOf.IsNone()) My->Choices(P);
 	Spots.End();
-	if (Me().bUnsaved || FGameSettings::Get().bUnsaved || FRoundSave::Get().bUnsaved)
+	if (Me().HasUnwrittenProgress() || FGameSettings::Get().bUnsaved || FRoundSave::Get().bUnsaved)
 	{
 		const FString S = TEXT("The game can't save right now. Is the disk full? It keeps trying.");
 		const float SW = Measure(S, Font(EFont::Bold, 28)).X;

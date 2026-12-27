@@ -210,6 +210,10 @@ public:
 
 	/** The last try to write the file failed. It's tried again every few seconds, and the menus say so until it works. */
 	bool bUnsaved = false;
+	bool HasUnwrittenProgress() const { return bUnsaved || PendingTimes.Num() > 0; }
+	/** Keep failed records with the player across restarts and level changes. */
+	void RememberTime(FName Track, float SecondsTaken);
+	float RaceTime(FName Track) const;
 	void TryAgain(float RealDt);
 	/** Something the player should know about the file, shown once on the title. */
 	FString Notice;
@@ -255,6 +259,8 @@ private:
 	/** By map and difficulty. */
 	TMap<FName, TMap<FName, FRecord>> Records;
 	TSet<FName> RacesWon;
+	TMap<FName, float> PendingTimes;
+	void RetryTimes();
 	/** Super weapons and merged towers the player has had. */
 	TSet<FName> Album;
 	/** Most extra waves by map. */

@@ -155,6 +155,8 @@ bool ARaceController::InputKey(const FInputKeyEventArgs& Args)
 void ARaceController::PlayerTick(float Dt)
 {
 	Super::PlayerTick(Dt);
+	// A player can spend the rest of the session racing without visiting a defense menu.
+	if (UProfile* Mine = UProfile::Get(this)) Mine->TryAgain(FMath::Min(FApp::GetDeltaTime(), .05));
 	if (GetRace()) FShaderPrep::StepRace(GetWorld()); // before anybody else in this picture asks
 	if (!Panel) return;
 	const float Real = FMath::Min(FApp::GetDeltaTime(), 0.05f);

@@ -172,7 +172,7 @@ def plane_skin(L, go, l, span, h, livery, words_=True, old=False):
             if i in (1, n - 2): c.shape(oblong(1.9 * k, R * .5, .5 * k, 3, u, R * .8), mix(base, STEEL, .5), F, .05, [oblong(1.55 * k, R * .5 - .4 * k, .4 * k, 3, u, R * .8)[::-1]]); continue
             c.shape(oblong(1.35 * k, 1.65 * k, .5 * k, 3, u, R * .83), '9fb3bd', F, .05); c.shape(oblong(1.05 * k, 1.35 * k, .4 * k, 3, u, R * .83), 'ffe0a0' if i % 5 == 3 else '2c6f8e', F, .06)
             if (i * 7) % 4 == 1: c.lay([(u - .5 * k, R * .83 - .66 * k), (u + .5 * k, R * .83 - .66 * k), (u + .5 * k, R * .83 + .1 * k), (u - .5 * k, R * .83 + .1 * k)], 'fff2da', F, .07)
-        if words_: c.text(name, 2 * mid * .62, R * .2, col, lambda a, b, e=e: go(-e * a * -1. if e < 0 else -a, e * (R * .40 - b)), 0, 0, .055)
+        if words_: c.text(name, 2 * mid * .62, R * .2, col, lambda a, b, e=e: go(-e * a, e * (R * .40 - b)), 0, 0, .055)
         a = radians(38); d = R * .60; ex, ey = mid + d * cos(a), d * sin(a)                 # the cockpit: two sleepy eyes
         G = (lambda f: lambda p, q, e=e: go(f(p, q)[0], e * f(p, q)[1]))(frame(ex, ey, 38)); s = R * .30
         c.shape(oblong(s * 1.25, s * 1.7, s * .55, 6), NIGHT, G, .05); c.shape(oblong(s * 1.05, s * 1.5, s * .48, 6), 'f7fbfd', G, .06); c.shape(disc(s * .36, 14, s * .16, -s * .1), NIGHT, G, .07); c.shape(disc(s * .12, 8, s * .26, -s * .2), 'ffffff', G, .08); c.shape([(-s * .52, -s * .5), (-s * .52, s * .5), (-s * .3, s * .74), (-s * .08, s * .74), (-s * .08, -s * .74), (-s * .3, -s * .74)][::-1], second, G, .08)

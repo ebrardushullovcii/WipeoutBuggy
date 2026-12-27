@@ -3,6 +3,7 @@
 #include "BuggyPawn.h"
 #include "Crowd.h"
 #include "FxField.h"
+#include "GuestQueue.h"
 #include "MapTables.h"
 #include "MapTrick.h"
 #include "PropArt.h"
@@ -194,6 +195,10 @@ private:
 		const int32 Round_ = FMath::FloorToInt(T / Turn);
 		const float In = T - Round_ * Turn, Dt = FMath::Clamp(T - QueueAt_, 0.f, .1f);
 		QueueAt_ = T;
+		// First where everybody belongs, then who has to make room, and only then the picture.
+		const FVector2f CarFlat(CarAt.X, CarAt.Y);
+		TArray<FVector2f> Places, Wants;
+		bool bCarNear = false;
 		for (int32 i = 0; i < Guests; ++i)
 		{
 			FGuest& G = Aside[i];
@@ -208,24 +213,33 @@ private:
 				Yaw = -North;
 			}
 			else if (bMoves) At = Slot(Place + 1.f - FMath::SmoothStep(0.f, 1.f, In / Up));
-			// Nobody gets run over in a queue. They step aside and come back.
-			FVector2f Want = FVector2f::ZeroVector;
-			bool bMinds = false;
-			if (C)
-			{
-				const FVector2f Away = At - FVector2f(CarAt.X, CarAt.Y);
-				const float Gap = Away.Size();
-				bMinds = Gap < 1100.f && FMath::Abs(CarAt.Z - High(At)) < 700.;
-				if (bMinds && Gap < 420.f) Want = (Gap > 1.f ? Away / Gap : FVector2f(1.f, 0.f)) * (420.f - Gap);
-			}
-			G.Off = FMath::Vector2DInterpTo(FVector2D(G.Off), FVector2D(Want), Dt, Want.IsNearlyZero() ? 2.5f : 14.f);
-			const FName Clip = bMinds ? "Mind" : bSent || bMoves ? "Step" : "Wait";
-			Art().Put(Looks[i % 4].IsNone() ? First : Looks[i % 4], FTransform(FPropArt::Facing(Yaw), OnGround(At + FVector2f(G.Off)), FVector(Big)), Clip, T + i * 1.37f, &G.Memo);
+			const bool bMinds = C && FVector2f::Distance(At, CarFlat) < 1100.f && FMath::Abs(CarAt.Z - High(At)) < 700.;
+			bCarNear |= bMinds;
+			G.Yaw = Yaw;
+			G.Clip = bMinds ? "Mind" : bSent || bMoves ? "Step" : "Wait";
+			Places.Add(At);
+		}
+		// Nobody gets run over in a queue. They step aside, push the ones behind them along, and come back.
+		Wants = Places;
+		FGuestQueue::MakeRoom(Wants, bCarNear ? &CarFlat : nullptr, 12);
+		for (int32 i = 0; i < Guests; ++i)
+		{
+			FGuest& G = Aside[i];
+			const FVector2f Want = Wants[i] - Places[i];
+			G.Off = FMath::Vector2DInterpTo(G.Off, FVector2D(Want), Dt, Want.IsNearlyZero() ? 2.5f : 14.f);
+			Places[i] += FVector2f(G.Off);
+		}
+		// On the way there two of them could still meet.
+		FGuestQueue::MakeRoom(Places, nullptr, 6);
+		for (int32 i = 0; i < Guests; ++i)
+		{
+			FGuest& G = Aside[i];
+			Art().Put(Looks[i % 4].IsNone() ? First : Looks[i % 4], FTransform(FPropArt::Facing(G.Yaw), OnGround(Places[i]), FVector(Big)), G.Clip, T + i * 1.37f, &G.Memo);
 			++Shown;
 		}
 	}
 
-	struct FGuest { FVector2D Off = FVector2D::ZeroVector; FPropMemo Memo; };
+	struct FGuest { FVector2D Off = FVector2D::ZeroVector; float Yaw = 0.f; FName Clip; FPropMemo Memo; };
 	TArray<FGuest> Aside;
 	FVector2f Band = FVector2f::ZeroVector, BandVel = FVector2f::ZeroVector;
 	double BandHigh = 0.;
