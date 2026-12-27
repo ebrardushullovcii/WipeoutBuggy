@@ -1,25 +1,30 @@
 # A gentler first hour for new players
 
-**Built by agents, 25 December 2026. The owner switched it on the same day.** Asked whether new players should get the gentler start, he said yes. The lead agent asked for it after the report on [a new player's first hour](findings/progress.md). Every number here is an agent's choice and can change after playing.
+**Built by agents, 25 December 2026. The owner switched it on the same day.** On 27 December he decided that a map always starts the whole map, and that the five short waves are a tutorial of their own. How that works in detail is the agents' choice, and he hasn't played it yet.
 
 ## In short
 
-Somebody new gets almost nothing in their first hour today. With this switched on, a brand new save gets:
+With this switched on, a brand new save gets:
 
-1. **A short first round.** Five waves on the coast that end with the surf van, about four minutes of fighting. It pays garage points and brings the first new tower.
-2. **Something new after each of the first two rounds,** also when they're lost.
-3. **New towers a few at a time.** At most two towers or tower spots after one round, and the rest after the next rounds, instead of four to seven things on one screen.
-4. **A tip that Easy is one click away,** for somebody who keeps losing on Medium or Hard.
+1. **A question on the first press of Play: the tutorial, or straight on to the maps?** It comes once. The tutorial is five waves on the coast that end with the surf van, about 7 minutes with building.
+2. **The same start either way:** 200 garage points and the first new tower, for playing the tutorial or for skipping it.
+3. **Something new after each of the first two rounds,** also when they're lost.
+4. **New towers a few at a time.** At most two towers or tower spots after one round, and the rest after the next rounds, instead of four to seven things on one screen.
+5. **A tip that Easy is one click away,** for somebody who keeps losing on Medium or Hard.
 
-**It's one switch, and it's on:** `FirstHour` in `data/rules.csv`, or the first line of the F1 page **First hour**.
+**A map always starts with all of its waves,** for everybody, whatever this save has done before.
 
-**Only an empty save changes.** A save counts as a new start if nothing was ever played, earned, bought or opened in it while the switch was on. Every other save, the owner's included, plays exactly as before, with the switch on or off. Nobody ever loses a tower, a spot or a car they have.
+**It's one switch, and it's on:** `FirstHour` in `data/rules.csv`, or the first line of the F1 page **First hour**. The tutorial itself is in the main menu for every save, with the switch on or off.
+
+**Only an empty save changes.** A save counts as a new start if nothing was ever played, earned, bought or opened in it while the switch was on. Every other save, the owner's included, plays exactly as before. Nobody ever loses a tower, a spot or a car they have.
 
 ## What was already there
 
 **A new save already starts on Easy.** The report said Medium, but that's only the fallback for a damaged file (`Profile.cpp`, `Fix`). Since 24 December an empty save has Easy picked on the difficulty page, and Medium is one click away. A test holds that now.
 
 ## What a new player notices
+
+**Measured before 27 December.** The short round in these tables is today's tutorial. It pays 200 now, on every difficulty, instead of 180 on Easy and 270 on Medium, and somebody who skips it has the same 200 and the Decoy at 0:00.
 
 On Easy, with the times the harness measured. The short round's time is the fighting plus an estimate for building and picking.
 
@@ -52,16 +57,29 @@ Later bursts get spread the same way. The win that brings four stars' worth toda
 - A save that isn't empty never becomes one. Its file gets nothing new in it.
 - **Switched off again,** a new start plays as always: the stars open everything at once, and it keeps what it was given early. If it finishes a round that way, it's a save like any other from then on, also when the switch comes back.
 
-### The short first round
+### The tutorial
 
-- It's the list `First` in `data/waves.csv` and `data/wave_scaling.csv`: 40, 56, 76, 98 and 114 surfers, a second road from wave 3, six kite surfers in wave 4, and the map's halfway boss in wave 5 with less health than usual. On Easy about half of them come, like in every round.
-- A new start's first round on the coast is this one, whatever difficulty is picked. The map's card says 5 waves.
-- **It pays like a round:** 8 points a wave, 40 for the boss and 100 for the win, so 180 on Easy and 270 on Medium.
-- **It's no win on the map.** No star, no record, no race, and no endless afterwards. The two cards after a win lead to the whole coast and to the garage. Where the stars would be, the page says "Win the whole map for your first star.", and there's no second button to the garage. The map says "Win or lose, you get the tower Decoy". The result names new towers even on a loss.
-- **It comes until it's won, at most twice** (`FirstRoundTries`). After that the real rounds begin.
-- Once wave one starts, Start over and Leave round say which gift you keep. On the last try they warn that the full round comes next. Save and leave lets you continue without spending a try. To see both warnings quickly, use the First hour page in F1 to set the short round to one try on a fresh save, then pause during wave one.
+- **Where it starts:** the question on the first Play, the plank **Tutorial** in the main menu, or F1. No map leads into it. **Try again** after losing it plays it again.
+- **The question comes once,** and only while nothing waits under Continue. The tutorial's button is chosen, so Enter or A plays it, and one step to the right skips it. Esc or B puts the question away without an answer, so it comes again with the next Play.
+- **It brings its own picks:** the coast, Easy, the buggy, Nana and the first four towers. What the player has picked for the maps stays as it is. The garage's levels for the buggy count.
+- **Its waves** are the list `First` in `data/waves.csv` and `data/wave_scaling.csv`: 40, 56, 76, 98 and 114 surfers, a second road from wave 3, six kite surfers in wave 4, and the map's halfway boss in wave 5 with less health than usual. On Easy about half of them come.
+- **Tips while driving:** one line at the bottom, with the player's own button, and only while it helps. Build a tower, drive at them, the first chest, the first upgrade, boost, flip, repair, a goal for a tower in wave 4, and the last wave. A tip goes when it's done, or after 7 to 40 seconds. In the building view that view's own words lead on.
+- **What it pays:** `FirstHourPoints`, 200, and the next tower in line, all of it at once and once in a save. It comes when the tutorial ends, won or lost, when it's left after its first wave began, or when it's skipped. Somebody who quits it in the first wave and never comes back gets it with their first whole round. After that the tutorial pays nothing, however often it's played, and it doesn't count as one of the two rounds that always bring something.
+- **It's no win on the map:** no star, no record, no race and no endless. After it the first card starts the player's own map, and says that this is a new round with new towers. The second leads to the garage.
+- **Leaving it:** its pause page says **Skip tutorial** where other rounds have Save and leave. Closing the game keeps it under Continue all the same.
 
-**What the harness says,** 16 rounds each with a new buggy ([first-hour.txt](../harness/scenarios/first-hour.txt)):
+**All its words are in `Tutorial.cpp`.** Two of them depend on rules that may change: the upgrade tip and the one about goals on how upgrades are paid (since 27 December the tower's savings pay first, see [tower-goals.md](tower-goals.md)), and the boost tip on how boost fills. The chest tip doesn't say where chests come from, and the first tip fits every weapon that shoots by itself.
+
+**Saves from before 27 December:**
+
+| Save | What happens |
+|---|---|
+| Never played | Asked like a new one |
+| In the middle of the short round | It waits as "Tutorial, wave 3" and goes on where it was. Its end pays the 200. New round doesn't ask about the tutorial, and starting a map says what stays |
+| Lost the short round once | Asked, because nobody has asked before. It keeps what it got, and the 200 and the next tower come too |
+| Won it, or lost it twice | Nothing changes, and nobody asks |
+
+**What the harness says,** 16 rounds each with a new buggy ([first-hour.txt](../harness/scenarios/first-hour.txt)). The tutorial is always on Easy now:
 
 | Player | Won | Minutes of fighting | Tank lost, of 1,000 |
 |---|---:|---:|---:|
@@ -72,12 +90,16 @@ Later bursts get spread the same way. The win that brings four stars' worth toda
 | Medium, beginner | 16 of 16 | 5.8 | 105 |
 | Medium, average | 16 of 16 | 5.3 | 82 |
 
-**Not built from [first-round.md](first-round.md):** the tips, going straight from Play to driving, the glowing square, the planned first chest, waves that start partway down the road, and the tank that can't fall below 30%. The owner hasn't decided on that plan, and the menus stay as they are.
+**Not built from [first-round.md](first-round.md):** going straight from Play to driving, the glowing square, the planned first chest, waves that start partway down the road, and the tank that can't fall below 30%. The owner hasn't decided on that plan, and the menus stay as they are.
+
+### After a win on a whole map
+
+The result's two cards say what happens to the car and the towers. **Go on in Endless** says that car, weapons and all towers stay. The card for the next round says that it's a new one with new towers.
 
 ### New things a few at a time
 
 - For a new start, towers and tower spots don't follow the stars directly. After each round the game hands over what the stars have earned, in the order of their stars, **two at most** (`FirstHourMostPerRound`). What's left comes after the next rounds, won or lost.
-- **The first two rounds always bring one** (`FirstHourGiftRounds`): if nothing was earned, the next tower in line comes early.
+- **The first two rounds always bring one** (`FirstHourGiftRounds`), and the tutorial counts as one of them, played or skipped: if nothing was earned, the next tower in line comes early.
 - **A race that opens never waits,** because it's the way to the next map. It comes on top of the two. With `FirstHourRaceCounts` at 1 it's one of the two instead. That's off because somebody who wins every round on Easy opens a race every round, and would then get one tower a round while earning more: by the eighth map five towers would be waiting.
 - Extra waves after a win share the round's two with that win, even after closing the game and continuing later.
 - The stars and the F1 actions "Stars" and "Win Sunbreak Cay" hand over everything at once, so trying things out doesn't wait.
@@ -88,7 +110,7 @@ Later bursts get spread the same way. The win that brings four stars' worth toda
 
 Added on the lead agent's word after the first hour was played before and after ([the numbers](#what-a-new-player-notices) are older): on Medium, a new buggy didn't win the coast once in 8 rounds, and after the two rounds that always bring something every loss was empty again.
 
-- **Who gets it:** a new start that has just lost its second whole round in a row on Medium or Hard, and has never won a whole round. The short first round doesn't count either way. A round on Easy starts the count again.
+- **Who gets it:** a new start that has just lost its second whole round in a row on Medium or Hard, and has never won a whole round. The tutorial doesn't count either way. A round on Easy starts the count again.
 - **What it is:** on the page after the lost round, the box above the buttons says "Too hard? On Easy, surfers are fewer and much weaker." and has a button, **Try it on Easy**. One click starts the same map on Easy.
 - **What it isn't:** nothing changes for somebody who doesn't take it. "Try again" is still the button Enter presses, and Medium stays picked.
 - **How often:** at most twice in one save (`FirstHourEasyTips`), the second time after two more losses, and never after a first win. It only counts once the page has shown it, so a round that was left doesn't use one up.
@@ -133,13 +155,16 @@ A test holds the first and the third line (`first_car_in_time`).
 | Line | What it does |
 |---|---|
 | A gentler first hour, for saves that start empty | The switch |
-| This save | Says whether this save is a new start, and whether its short round is done |
-| The next round is the short first one | Plays the five short waves once, on any save. It pays, but brings no star. This is how to see it without a new save |
+| This save | Says whether this save is a new start, whether its first points came, and whether Play asks |
+| Play the tutorial now, from any menu | Starts it on any save |
+| Play on the title offers the tutorial once more, on any save | The question again. It only promises what this save hasn't had |
+| Garage points a new save gets once, for the tutorial or for skipping it | 200 |
+| Tips while driving in the tutorial | On |
+| Show the next of those tips now, in any round | One after the other, eight seconds each |
 | This round's waves | Which list this round has |
 | New towers and tower spots after one round, at most | 2 |
 | A race that opens is one of them | Off |
 | First rounds that always bring something, also lost ones | 2 |
-| The short first round comes until it's won, at most | 2 times |
 | The tip about Easy comes after rounds lost in a row | 2 rounds. 0 is never |
 | The tip about Easy comes in one save, at most | 2 times |
 | The next lost round shows the tip about Easy | Shows it once after the next lost round on Medium or Hard, on any save, without counting it. Also says how often this save has seen it |
@@ -152,11 +177,10 @@ A test holds the first and the third line (`first_car_in_time`).
 
 - **Tests:** `python3 harness/harness.py firsthour`, and GitHub's check runs them. They hold that a save which wasn't empty pays and opens exactly what it did, that its file is the same byte for byte after ten more steps with the switch on as with it off, that a first round is finished and paid when the switch is flipped in the middle of it, either way, that nothing is taken away when the switch goes off and on again, and everything in the lists above.
 - **The same rounds:** with the switch off, 36 rounds of eight waves and 4 full rounds with fixed seeds came out the same, number for number, as on `next` without this.
-- **Compiled in Unreal 5.9 on a cloud machine, but never on the PC, and nobody has played it.** The menus, the two cards after the short round and the F1 page have never been drawn anywhere.
+- **The tutorial's menus** are tested with keys and with a gamepad in `python3 harness/harness.py saves`: the question, both answers, skipping it inside, playing it again, a round saved in the old short round, and a map's round that waits.
+- **The tutorial's screens have never been drawn in Unreal.** `-MenuTest=firsthour` in [how-to-run.md](how-to-run.md) takes pictures of all of them.
 - **The times in the tables** are put together from measured rounds, like in the report. Nobody has played an hour of it.
 
 ## For the owner to decide
 
-1. Whether to switch it on.
-2. Whether the short round should also skip the menus, like [first-round.md](first-round.md) suggests.
-3. Whether the tip about Easy should say that Easy pays fewer points.
+1. Whether the tip about Easy should say that Easy pays fewer points.

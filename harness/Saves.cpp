@@ -15,6 +15,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Finds.h"
+#include "FirstHour.h"
 #include "GameFirst.h"
 #include "GameData.h"
 #include "GameSettings.h"
@@ -60,6 +61,7 @@
 #include "TowerActor.h"
 #include "RoundTest.h"
 #include "TunePanel.h"
+#include "Tutorial.h"
 #include "Nonstop.h"
 #include "PlayLog.h"
 #include "WeaponCalm.h"
@@ -1687,9 +1689,9 @@ namespace
 		Expect(!Menu->bAsking && !Menu->IsOpen() && P->Payouts() == Paid + 1, "no question and no extra payment when nothing waits");
 	}
 
-	// End the real five-wave warm-up between CheckEnd and the next controller tick.
+	// End the real five waves of the tutorial between CheckEnd and the next controller tick.
 	// This is earlier than the tests that kill a process while the writer is already paying.
-	static SMenuScreens* LastWarmUpWave(const std::string& Dir, ARoundGame*& R, UProfile*& P)
+	static SMenuScreens* LastTutorialWave(const std::string& Dir, ARoundGame*& R, UProfile*& P)
 	{
 		R = OpenCoastNormal(Dir, P);
 		if (!R || !P) { Expect(false, "opened Coast"); return nullptr; }
@@ -1699,8 +1701,8 @@ namespace
 		auto* M = PC->Menu();
 		M->Round = R;
 		M->Pick = P->Loadout();
-		M->BeginDefense();
-		Expect(R->WaveCount() == 5 && !R->bQuiet, "empty save starts the warm-up");
+		M->StartTutorial();
+		Expect(R->WaveCount() == 5 && !R->bQuiet, "the tutorial starts");
 		R->WaveNow = 4;
 		R->StartWave();
 		FRoundSave::Get().Finish();
@@ -1713,7 +1715,7 @@ namespace
 		const std::string Dir = TempDir("close_before_pay");
 		ARoundGame* R = nullptr;
 		UProfile* P = nullptr;
-		auto* M = LastWarmUpWave(Dir, R, P);
+		auto* M = LastTutorialWave(Dir, R, P);
 		if (!M) return;
 		if (bWin) { R->SkipQueue(); R->CheckEnd(); } else R->Lose(false);
 		Expect(R->IsOver() && !M->bPaidOut, "shutdown reaches the unpaid result");
@@ -1722,7 +1724,7 @@ namespace
 		M->SaveUnfinished();
 		ResetRoundSaveSingleton();
 		auto* Loaded = NewProfile(Repo, Dir);
-		Expect(Loaded->Points() == (bWin ? 180 : 32) && Loaded->Payouts() == 1, "one payment, including cleared waves on a loss");
+		Expect(Loaded->Points() == 200 && Loaded->Payouts() == 1, "one payment, the same for a win and a loss");
 		Expect(Loaded->Owns("Tower", "Decoy") && !FRoundSave::Get().Has(*Loaded), "the tower is kept and the checkpoint retired");
 	}
 
@@ -1732,7 +1734,7 @@ namespace
 		const std::string Dir = TempDir("blocked_pay");
 		ARoundGame* R = nullptr;
 		UProfile* P = nullptr;
-		auto* M = LastWarmUpWave(Dir, R, P);
+		auto* M = LastTutorialWave(Dir, R, P);
 		if (!M) return;
 		FRoundSave& Saved = FRoundSave::Get();
 		if (How == EFileFailure::Endless)
@@ -1789,7 +1791,7 @@ namespace
 		const std::string Dir = TempDir("leave_full");
 		ARoundGame* R = nullptr;
 		UProfile* P = nullptr;
-		auto* M = LastWarmUpWave(Dir, R, P);
+		auto* M = LastTutorialWave(Dir, R, P);
 		if (!M) return;
 		auto& Saved = FRoundSave::Get();
 		const auto Before = ReadRaw(Dir + "/Round.json");
@@ -1855,7 +1857,7 @@ namespace
 	{
 		ARoundGame* R = nullptr;
 		UProfile* P = nullptr;
-		auto* M = LastWarmUpWave(TempDir("gate_retry"), R, P);
+		auto* M = LastTutorialWave(TempDir("gate_retry"), R, P);
 		if (!M) return;
 		R->SkipQueue(); R->CheckEnd(); M->Watch(.01f);
 		M->BeginDefense(); R->WaveNow = R->WaveCount(); R->Phase = ERoundPhase::Won;
@@ -1911,25 +1913,172 @@ namespace
 		Expect(Salvaged->Points() == 81 && !Salvaged->Notice.IsEmpty() && CountMatching(Partial, "Profile.broken-") == 1, "keep usable fields and original bytes without a clean backup");
 	}
 
-	static void TestWarmUpWarnings(const std::string&)
+	/** The menus over a real round, the way the controller makes them. */
+	static SMenuScreens* MenusOver(ARoundGame* R)
 	{
-		UProfile* P = nullptr;
-		ARoundGame* R = OpenCoastNormal(TempDir("rs_warn"), P);
-		if (!R || !P) { Expect(false, "opened Coast"); return; }
 		ARoundController* PC = Cast<ARoundController>(R->GetWorld()->GetFirstPlayerController());
 		PC->Menus = MakeShared<SMenuScreens>();
 		PC->Menus->Construct(SMenuScreens::FArguments(), PC);
-		SMenuScreens* Menu = PC->Menu();
-		Menu->Round = R;
-		SMenuScreens::FAsk First, Last;
-		Menu->ExplainForfeit(First, true);
-		Expect(First.Text.IsEmpty() && First.Keep.Contains(TEXT("Decoy")), "the first attempt names Decoy without a last-try warning");
-		FRoundResult Lost;
-		Lost.bShort = true; Lost.Waves = 5; Lost.Difficulty = "Easy";
-		P->FinishRound(Lost);
-		Menu->ExplainForfeit(Last, true);
-		Expect(Last.Text.Contains(TEXT("last warm-up")) && Last.Keep.Contains(TEXT("Ramp tower")), "the second attempt names the last try and the actual gift");
-		Expect(P->Rounds() == 1 && !P->Owns("Tower", "RampTower"), "opening the warning spends nothing");
+		PC->Menu()->Round = R;
+		return PC->Menu();
+	}
+	/** Paints the open question once, so its buttons can be walked to and pressed. */
+	static void PaintQuestion(SMenuScreens& M, bool bPad)
+	{
+		FSlateWindowElementList Elements;
+		FGeometry Geometry;
+		Sign::FPainter Paint(Elements, Geometry, 0, bPad);
+		M.Spots.Begin(); M.Question(Paint); M.Spots.End();
+	}
+
+	/** A completely new player: Play asks once, and either answer leads on. With keys and with a gamepad. */
+	static void TestTutorialOffer(const std::string& Repo, bool bPad)
+	{
+		const FKey Go = bPad ? EKeys::Gamepad_FaceButton_Bottom : EKeys::Enter, Back = bPad ? EKeys::Gamepad_FaceButton_Right : EKeys::Escape, Right = bPad ? EKeys::Gamepad_DPad_Right : EKeys::Right;
+		for (const bool bSkip : { false, true })
+		{
+			const std::string Dir = TempDir(bSkip ? "offer_skip" : "offer_play");
+			UProfile* P = nullptr;
+			ARoundGame* R = OpenCoastNormal(Dir, P);
+			if (!R || !P) { Expect(false, "opened Coast"); return; }
+			auto* M = MenusOver(R);
+			M->Open(EMenu::Title);
+			M->Play();
+			Expect(M->bAsking && !M->bGoing && M->Asked.Text.Contains(TEXT("200 garage points and the tower Decoy")), "Play asks somebody new, and says what comes either way");
+			PaintQuestion(*M, bPad);
+			M->Press(Back);
+			Expect(!M->bAsking && M->Current() == EMenu::Title && P->OffersTutorial() && !P->Points(), "back decides nothing");
+			M->Play();
+			PaintQuestion(*M, bPad);
+			Expect(M->bAsking && M->Spots.Is("No"), "so it asks again, with the tutorial under the duck");
+			const FMenuPick Had = P->Loadout();
+			if (bSkip)
+			{
+				M->Press(Right);
+				Expect(M->Spots.Is("Yes"), "skipping is one step away");
+				M->Press(Go);
+				Expect(!M->bAsking && M->bGoing && P->Points() == 200 && P->Owns("Tower", "Decoy") && !P->OffersTutorial(), "skipped: on to the maps, with everything the tutorial brings");
+				M->bGoing = false;
+			}
+			else
+			{
+				M->Press(Go);
+				Expect(!M->IsOpen() && FTutorial::Is(R) && R->WaveCount() == 5 && R->DifficultyName() == "Easy" && !P->OffersTutorial(), "the tutorial starts right away");
+				Expect(P->Loadout().Map == Had.Map && P->Loadout().Difficulty == Had.Difficulty && P->Loadout().Towers == Had.Towers && !FFirstHour::bTutorialNext, "and leaves the player's picks alone");
+				R->WaveNow = 5; R->Phase = ERoundPhase::Won;
+				M->Watch(.01f);
+				Expect(M->Last.bShort && P->Points() == 200 && !P->Stars(), "its win pays once and brings no star");
+				M->StartOwnRound();
+				Expect(!FTutorial::Is(R) && R->WaveCount() == 30, "after it the whole map comes");
+				M->LeaveRound();
+			}
+			M->Open(EMenu::Title);
+			M->Play();
+			Expect(!M->bAsking && M->bGoing, "nobody is asked twice");
+			M->bGoing = false;
+			// Whatever was said: a map starts with all of its waves.
+			M->Open(EMenu::Towers);
+			M->Next();
+			Expect(!M->IsOpen() && R->WaveCount() == 30 && R->PlayedList() == "Normal", "a map is always the whole map");
+			// Won for the first time, and on into endless with everything.
+			R->Xp = 4321;
+			R->WaveNow = 30; R->Phase = ERoundPhase::Won;
+			M->Watch(.01f);
+			Expect(P->Stars() == 1 && P->CanRace("Redwater"), "the first win opens the race");
+			const int32 Serial = R->Serial;
+			M->Stay();
+			Expect(R->IsEndless() && R->Serial == Serial && R->Xp == 4321, "endless is the same round going on");
+			ResetRoundSaveSingleton();
+			auto* Loaded = NewProfile(Repo, Dir);
+			Expect(!Loaded->OffersTutorial() && !Loaded->OwesStart() && Loaded->Points() == P->Points(), "and all of it is in the file");
+		}
+	}
+
+	/** Leaving the tutorial from its pause page, before and after its first wave. */
+	static void TestTutorialSkippedInside(const std::string&)
+	{
+		for (const int32 Wave : { 0, 2 })
+		{
+			UProfile* P = nullptr;
+			ARoundGame* R = OpenCoastNormal(TempDir("skip_inside"), P);
+			if (!R || !P) { Expect(false, "opened Coast"); return; }
+			auto* M = MenusOver(R);
+			M->StartTutorial();
+			if (Wave) { R->WaveNow = Wave - 1; R->StartWave(); }
+			M->LeaveTutorial();
+			Expect(M->Current() == EMenu::Map && !FTutorial::Is(R), "it leads to the maps");
+			Expect(P->Points() == 200 && P->Owns("Tower", "Decoy") && !P->OwesStart() && !P->OffersTutorial() && !FRoundSave::Get().Has(*P), "with its points and its tower, left in wave " + std::to_string(Wave));
+			// Again from the menu, for nothing.
+			M->StartTutorial();
+			Expect(FTutorial::Is(R), "it can be played again");
+			M->LeaveTutorial();
+			Expect(P->Points() == 200, "and pays once");
+		}
+	}
+
+	/** A round saved by the version where these five waves came by themselves: it goes on, and is called what it is. */
+	static void TestOldShortRoundContinues(const std::string& Repo)
+	{
+		for (const bool bReplace : { false, true })
+		{
+			const std::string Dir = TempDir("old_short");
+			WriteRaw(Dir + "/Profile.json", R"({"version":1,"points":0,"totals":{"rounds":0},"lastChoice":{"map":"Coast","difficulty":"Medium","car":"Buggy","driver":"NanaNitro","towers":["Freezer"]},"firstHour":{"shortRounds":0,"shortRoundDone":false}})");
+			WriteRaw(Dir + "/Round.json", R"({"version":1,"rounds":0,"round":{
+				"map":"Coast","difficulty":"Medium","car":"Buggy","driver":"NanaNitro","mode":"First",
+				"picked":["Freezer"],"wave":3,"xp":413,"tank":990,"tankMax":1000,"carHealth":79,
+				"weapons":[{"name":"PersonalWave","level":2}],"result":{"waves":5,"cleared":3,"kills":90,"seconds":120}
+			}})");
+			UProfile* P = nullptr;
+			ARoundGame* R = OpenCoastNormal(Dir, P);
+			if (!R || !P) { Expect(false, "opened Coast"); return; }
+			auto* M = MenusOver(R);
+			auto& Saved = FRoundSave::Get();
+			M->Open(EMenu::Title);
+			Expect(Saved.Has(*P) && Saved.Worth(*P) == 200, "it waits, and is worth what the tutorial pays");
+			if (bReplace)
+			{
+				M->Play();
+				Expect(!M->bAsking && M->bGoing, "New round doesn't offer the tutorial to somebody who is in it");
+				M->bGoing = false;
+				M->StartRound();
+				Expect(M->bAsking && M->Asked.Text.StartsWith(TEXT("Tutorial, wave 4")) && M->Asked.Keep.Contains(TEXT("200 garage points and the tower Decoy")), "a map asks first, and says what stays");
+				M->Answer(true);
+				Expect(R->WaveCount() == 30 && R->DifficultyName() == "Medium" && P->Points() == 200 && P->Owns("Tower", "Decoy"), "then the whole map starts, and nothing is lost");
+				continue;
+			}
+			M->Continue();
+			Expect(!M->IsOpen() && FTutorial::Is(R) && R->Wave() == 3 && R->Xp == 413 && R->DifficultyName() == "Medium", "Continue goes on where it was");
+			Expect(M->Pick.Difficulty == "Medium" && M->Pick.Towers.Num() == 1, "with the player's own picks for the map after it");
+			R->WaveNow = 5; R->Phase = ERoundPhase::Won;
+			M->Watch(.01f);
+			Expect(P->Points() == 200 && P->Owns("Tower", "Decoy") && !P->OwesStart() && !P->OffersTutorial(), "it ends like the tutorial");
+			ResetRoundSaveSingleton();
+			Expect(!FRoundSave::Get().Has(*NewProfile(Repo, Dir)), "and doesn't wait any more");
+		}
+	}
+
+	/** The tutorial is started while a map's round waits. */
+	static void TestTutorialAsksForWaitingRound(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(TempDir("tutorial_asks"), P);
+		if (!R || !P) { Expect(false, "opened Coast"); return; }
+		auto* M = MenusOver(R);
+		FRoundSave::Example(*R);
+		M->SaveAndLeave();
+		Expect(FRoundSave::Get().Has(*P), "a round waits");
+		M->StartTutorial();
+		Expect(M->bAsking && !FFirstHour::bTutorialNext, "the tutorial asks first");
+		M->Answer(false);
+		Expect(FRoundSave::Get().Has(*P) && !FTutorial::Is(R), "a no keeps the round");
+		M->StartRound();
+		M->Answer(true);
+		Expect(!FTutorial::Is(R) && R->WaveCount() == 30, "and a map started afterwards is a map");
+		FRoundSave::Example(*R);
+		M->SaveAndLeave();
+		M->StartTutorial();
+		M->Answer(true);
+		Expect(FTutorial::Is(R) && R->WaveCount() == 5, "a yes starts the tutorial");
 	}
 
 	// A short win followed by a full one. The first two rounds guarantee gifts, and the win
@@ -2401,7 +2550,7 @@ namespace
 		FRoundResult R;
 		R.Map = "Coast"; R.Difficulty = "Easy"; R.bWon = R.bMidBoss = R.bShort = true; R.Cleared = R.Waves = 5;
 		P->FinishRound(R);
-		Expect(P->Stars() == 0 && P->Points() == 180 && !P->IsRaceOpen("Redwater"), "warm-up never skips the first full defense");
+		Expect(P->Stars() == 0 && P->Points() == 200 && !P->IsRaceOpen("Redwater"), "the tutorial never skips the first full defense");
 		R.Cleared = R.Waves = 30; R.bShort = false; R.bEndBoss = true;
 		for (int32 i = 0; i < Maps.Num(); ++i)
 		{
@@ -4285,7 +4434,11 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "leave_full_retry", true, [](const std::string& RepoPath) { TestLeaveOnFullDisk(RepoPath, false, false); } },
 		{ "leave_full_mid_wave", true, [](const std::string& RepoPath) { TestLeaveOnFullDisk(RepoPath, true, false); } },
 		{ "leave_full_anyway", true, [](const std::string& RepoPath) { TestLeaveOnFullDisk(RepoPath, false, true); } },
-		{ "roundsave_warmup_warnings", true, TestWarmUpWarnings },
+		{ "tutorial_offer_keys", true, [](const std::string& Root) { TestTutorialOffer(Root, false); } },
+		{ "tutorial_offer_gamepad", true, [](const std::string& Root) { TestTutorialOffer(Root, true); } },
+		{ "tutorial_skipped_inside", true, TestTutorialSkippedInside },
+		{ "tutorial_old_short_round", true, TestOldShortRoundContinues },
+		{ "tutorial_asks_for_waiting_round", true, TestTutorialAsksForWaitingRound },
 		{ "roundsave_endless_early_gift", true, [](const std::string& Root) { CheckEndlessUnlocks(Root, "Easy", 1, 1); } },
 		{ "roundsave_endless_full_allowance", true, [](const std::string& Root) { CheckEndlessUnlocks(Root, "Medium", 5, 2); } },
 		{ "roundsave_empty_and_truncated", true, TestRoundSaveEmptyAndTruncated },
