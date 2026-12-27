@@ -1,14 +1,14 @@
 # Seeded reproducer scenarios for docs/findings/every-tower-alone.md.
 # Run with: python3 harness/harness.py run harness/scenarios/every-tower-alone-findings.txt
 # All variants run at 120 FPS on Coast (Medium) with an idle car parked beside the tank
-# (place: 32 96 0, drop: PersonalWave, xp: 0) so only the tested tower deals damage.
+# (place: 32 96 0, drop: SquirtGun, xp: 0) so only the tested tower deals damage.
 name: Every tower alone - key findings
 map: Coast
 difficulty: Medium
 fps: 120
 player: idle
 xp: 0
-drop: PersonalWave, none instead
+drop: SquirtGun, none instead
 place: 32 96 0
 rounds: 1
 seed: 1

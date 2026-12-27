@@ -59,7 +59,7 @@ def tower_scenario(name, towers_lines, fps, seconds=22, merge=None):
         "waves: 6-6",
         "player: idle",
         "xp: 0",
-        "drop: PersonalWave, none instead",
+        "drop: SquirtGun, none instead",
         "place: 32 96 0",
         f"seconds: {seconds}",
         "rounds: 1",
@@ -86,7 +86,7 @@ def weapon_scenario(name, extra_lines, fps, seconds=22, waves="6-6", dense=True)
         "player: driver, towers 0, chests 0, stars 0",
         "loot: off",
         "xp: 0",
-        "drop: PersonalWave, none instead",
+        "drop: SquirtGun, none instead",
         f"seconds: {seconds}",
         "rounds: 1",
         "seed: 1",
@@ -113,7 +113,7 @@ def boss_wave_scenario(name, wave, fps, seconds=45):
         "player: driver, towers 0, chests 0, stars 0",
         "loot: off",
         "xp: 0",
-        "drop: PersonalWave, none instead",
+        "drop: SquirtGun, none instead",
         "weapon: BeachBall 5",
         f"seconds: {seconds}",
         "rounds: 1",
@@ -153,7 +153,7 @@ def main():
                 "waves: 6-6",
                 "player: idle",
                 "xp: 0",
-                "drop: PersonalWave, none instead",
+                "drop: SquirtGun, none instead",
                 "place: 32 96 0",
                 "seconds: 26",
                 "rounds: 1",
@@ -195,7 +195,11 @@ def main():
         if w == "LightningLink":
             extra += ["tower: MaxVolume 0/0 on square 11", "tower: MaxVolume 0/0 on square 12"]
             tasks.append((f"weapon:{w}", weapon_scenario(w, extra, args.fps, seconds=25), 1, maps_dir))
-        elif w in ("FireTrail", "TornadoDrift", "MeteorLanding"):
+        elif w == "TornadoDrift":
+            # The larger tank changes the route through the first wave. Give the driver
+            # several crowds to circle. A ram still cannot satisfy the weapon damage check.
+            tasks.append((f"weapon:{w}", weapon_scenario(w, extra, args.fps, seconds=210, waves="1-6", dense=False), 1, maps_dir))
+        elif w in ("FireTrail", "MeteorLanding"):
             tasks.append((f"weapon:{w}", weapon_scenario(w, extra, args.fps, seconds=50, waves="1-4", dense=False), 1, maps_dir))
         else:
             tasks.append((f"weapon:{w}", weapon_scenario(w, extra, args.fps, seconds=22), 1, maps_dir))

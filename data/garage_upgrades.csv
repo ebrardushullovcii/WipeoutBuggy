@@ -1,13 +1,13 @@
 Name,Car,Part,Level,Cost,What
 Buggy_Engine_1,Buggy,Engine,1,40,Top speed 50 to 58 km/h and pulls away 32% harder
 Buggy_Engine_2,Buggy,Engine,2,75,Boost speed 62 to 78 km/h and it kicks 49% harder
-Buggy_Engine_3,Buggy,Engine,3,115,Boost lasts 1.3 to 2.1 seconds
+Buggy_Engine_3,Buggy,Engine,3,115,Boost lasts 1.8 to 2.9 seconds
 Buggy_Engine_4,Buggy,Engine,4,165,Top speed 58 to 68 km/h and pulls away 27% harder
 Buggy_Engine_5,Buggy,Engine,5,220,Boost speed 78 to 95 km/h and it kicks 34% harder
-Buggy_Engine_6,Buggy,Engine,6,285,Boost lasts 2.1 to 3.2 seconds
+Buggy_Engine_6,Buggy,Engine,6,285,Boost lasts 2.9 to 4.5 seconds
 Buggy_Engine_7,Buggy,Engine,7,360,Top speed 68 to 76 km/h and pulls away 19% harder
 Buggy_Engine_8,Buggy,Engine,8,440,Picks up speed 15% faster
-Buggy_Engine_9,Buggy,Engine,9,530,Boost lasts 3.2 to 3.8 seconds
+Buggy_Engine_9,Buggy,Engine,9,530,Boost lasts 4.5 to 5.3 seconds
 Buggy_Engine_10,Buggy,Engine,10,650,More of everything. Top speed 76 to 79 km/h
 Buggy_Suspension_1,Buggy,Suspension,1,30,Bounces much less and grips sooner after a landing
 Buggy_Suspension_2,Buggy,Suspension,2,55,Tricks and jumps fill 36% more boost
@@ -41,13 +41,13 @@ Buggy_Armor_9,Buggy,Armor,9,530,Ramming hurts 29% more
 Buggy_Armor_10,Buggy,Armor,10,650,Car health 130 to 160
 Motorcycle_Engine_1,Motorcycle,Engine,1,40,Top speed 57 to 66 km/h and pulls away 32% harder
 Motorcycle_Engine_2,Motorcycle,Engine,2,75,Boost speed 66 to 83 km/h and it kicks 50% harder
-Motorcycle_Engine_3,Motorcycle,Engine,3,115,Boost lasts 1.6 to 2.6 seconds
+Motorcycle_Engine_3,Motorcycle,Engine,3,115,Boost lasts 2.2 to 3.6 seconds
 Motorcycle_Engine_4,Motorcycle,Engine,4,165,Top speed 66 to 77 km/h and pulls away 26% harder
 Motorcycle_Engine_5,Motorcycle,Engine,5,220,Boost speed 83 to 100 km/h and it kicks 33% harder
-Motorcycle_Engine_6,Motorcycle,Engine,6,285,Boost lasts 2.6 to 4 seconds
+Motorcycle_Engine_6,Motorcycle,Engine,6,285,Boost lasts 3.6 to 5.6 seconds
 Motorcycle_Engine_7,Motorcycle,Engine,7,360,Top speed 77 to 86 km/h and pulls away 19% harder
 Motorcycle_Engine_8,Motorcycle,Engine,8,440,Picks up speed 12% faster
-Motorcycle_Engine_9,Motorcycle,Engine,9,530,Boost lasts 4 to 4.7 seconds
+Motorcycle_Engine_9,Motorcycle,Engine,9,530,Boost lasts 5.6 to 6.6 seconds
 Motorcycle_Engine_10,Motorcycle,Engine,10,650,More of everything. Top speed 86 to 90 km/h
 Motorcycle_Suspension_1,Motorcycle,Suspension,1,30,Bounces much less and grips sooner after a landing
 Motorcycle_Suspension_2,Motorcycle,Suspension,2,55,Tricks and jumps fill 35% more boost
@@ -81,13 +81,13 @@ Motorcycle_Armor_9,Motorcycle,Armor,9,530,Ramming hurts 17% more
 Motorcycle_Armor_10,Motorcycle,Armor,10,650,Car health 94 to 110
 MonsterTruck_Engine_1,MonsterTruck,Engine,1,40,Top speed 44 to 52 km/h and pulls away 32% harder
 MonsterTruck_Engine_2,MonsterTruck,Engine,2,75,Boost speed 54 to 68 km/h and it kicks 51% harder
-MonsterTruck_Engine_3,MonsterTruck,Engine,3,115,Boost lasts 1.2 to 2 seconds
+MonsterTruck_Engine_3,MonsterTruck,Engine,3,115,Boost lasts 1.7 to 2.8 seconds
 MonsterTruck_Engine_4,MonsterTruck,Engine,4,165,Top speed 52 to 59 km/h and pulls away 28% harder
 MonsterTruck_Engine_5,MonsterTruck,Engine,5,220,Boost speed 68 to 81 km/h and it kicks 33% harder
-MonsterTruck_Engine_6,MonsterTruck,Engine,6,285,Boost lasts 2 to 3 seconds
+MonsterTruck_Engine_6,MonsterTruck,Engine,6,285,Boost lasts 2.8 to 4.2 seconds
 MonsterTruck_Engine_7,MonsterTruck,Engine,7,360,Top speed 59 to 66 km/h and pulls away 19% harder
 MonsterTruck_Engine_8,MonsterTruck,Engine,8,440,Picks up speed 12% faster
-MonsterTruck_Engine_9,MonsterTruck,Engine,9,530,Boost lasts 3 to 3.5 seconds
+MonsterTruck_Engine_9,MonsterTruck,Engine,9,530,Boost lasts 4.2 to 4.9 seconds
 MonsterTruck_Engine_10,MonsterTruck,Engine,10,650,More of everything. Top speed 66 to 68 km/h
 MonsterTruck_Suspension_1,MonsterTruck,Suspension,1,30,Bounces much less and grips sooner after a landing
 MonsterTruck_Suspension_2,MonsterTruck,Suspension,2,55,Tricks and jumps fill 35% more boost
@@ -121,13 +121,13 @@ MonsterTruck_Armor_9,MonsterTruck,Armor,9,530,Ramming hurts 43% more
 MonsterTruck_Armor_10,MonsterTruck,Armor,10,650,Car health 175 to 225
 TowTruck_Engine_1,TowTruck,Engine,1,40,Top speed 45 to 53 km/h and pulls away 33% harder
 TowTruck_Engine_2,TowTruck,Engine,2,75,Boost speed 57 to 72 km/h and it kicks 51% harder
-TowTruck_Engine_3,TowTruck,Engine,3,115,Boost lasts 1.2 to 2 seconds
+TowTruck_Engine_3,TowTruck,Engine,3,115,Boost lasts 1.7 to 2.8 seconds
 TowTruck_Engine_4,TowTruck,Engine,4,165,Top speed 53 to 61 km/h and pulls away 26% harder
 TowTruck_Engine_5,TowTruck,Engine,5,220,Boost speed 72 to 87 km/h and it kicks 33% harder
-TowTruck_Engine_6,TowTruck,Engine,6,285,Boost lasts 2 to 3.1 seconds
+TowTruck_Engine_6,TowTruck,Engine,6,285,Boost lasts 2.8 to 4.3 seconds
 TowTruck_Engine_7,TowTruck,Engine,7,360,Top speed 61 to 68 km/h and pulls away 20% harder
 TowTruck_Engine_8,TowTruck,Engine,8,440,Picks up speed 14% faster
-TowTruck_Engine_9,TowTruck,Engine,9,530,Boost lasts 3.1 to 3.6 seconds
+TowTruck_Engine_9,TowTruck,Engine,9,530,Boost lasts 4.3 to 5 seconds
 TowTruck_Engine_10,TowTruck,Engine,10,650,More of everything. Top speed 68 to 71 km/h
 TowTruck_Suspension_1,TowTruck,Suspension,1,30,Bounces much less and grips sooner after a landing
 TowTruck_Suspension_2,TowTruck,Suspension,2,55,The chain holds 8 surfers instead of 5 and for longer
@@ -161,13 +161,13 @@ TowTruck_Armor_9,TowTruck,Armor,9,530,Ramming hurts 38% more
 TowTruck_Armor_10,TowTruck,Armor,10,650,Car health 130 to 164
 IceCreamTruck_Engine_1,IceCreamTruck,Engine,1,40,Top speed 48 to 55 km/h and pulls away 32% harder
 IceCreamTruck_Engine_2,IceCreamTruck,Engine,2,75,Boost speed 59 to 75 km/h and it kicks 50% harder
-IceCreamTruck_Engine_3,IceCreamTruck,Engine,3,115,Boost lasts 1.5 to 2.4 seconds
+IceCreamTruck_Engine_3,IceCreamTruck,Engine,3,115,Boost lasts 2.1 to 3.4 seconds
 IceCreamTruck_Engine_4,IceCreamTruck,Engine,4,165,Top speed 55 to 64 km/h and pulls away 28% harder
 IceCreamTruck_Engine_5,IceCreamTruck,Engine,5,220,Boost speed 75 to 91 km/h and it kicks 33% harder
-IceCreamTruck_Engine_6,IceCreamTruck,Engine,6,285,Boost lasts 2.4 to 3.7 seconds
+IceCreamTruck_Engine_6,IceCreamTruck,Engine,6,285,Boost lasts 3.4 to 5.2 seconds
 IceCreamTruck_Engine_7,IceCreamTruck,Engine,7,360,Top speed 64 to 71 km/h and pulls away 19% harder
 IceCreamTruck_Engine_8,IceCreamTruck,Engine,8,440,Picks up speed 15% faster
-IceCreamTruck_Engine_9,IceCreamTruck,Engine,9,530,Boost lasts 3.7 to 4.3 seconds
+IceCreamTruck_Engine_9,IceCreamTruck,Engine,9,530,Boost lasts 5.2 to 6 seconds
 IceCreamTruck_Engine_10,IceCreamTruck,Engine,10,650,More of everything. Top speed 71 to 75 km/h
 IceCreamTruck_Suspension_1,IceCreamTruck,Suspension,1,30,Bounces much less and grips sooner after a landing
 IceCreamTruck_Suspension_2,IceCreamTruck,Suspension,2,55,Tricks and jumps fill 36% more boost
@@ -201,13 +201,13 @@ IceCreamTruck_Armor_9,IceCreamTruck,Armor,9,530,The music reaches 26 m instead o
 IceCreamTruck_Armor_10,IceCreamTruck,Armor,10,650,Car health 133 to 167
 Lawnmower_Engine_1,Lawnmower,Engine,1,40,Top speed 40 to 46 km/h and pulls away 31% harder
 Lawnmower_Engine_2,Lawnmower,Engine,2,75,Boost speed 53 to 65 km/h and it kicks 50% harder
-Lawnmower_Engine_3,Lawnmower,Engine,3,115,Boost lasts 1.4 to 2.3 seconds
+Lawnmower_Engine_3,Lawnmower,Engine,3,115,Boost lasts 2 to 3.2 seconds
 Lawnmower_Engine_4,Lawnmower,Engine,4,165,Top speed 46 to 52 km/h and pulls away 27% harder
 Lawnmower_Engine_5,Lawnmower,Engine,5,220,Boost speed 65 to 78 km/h and it kicks 33% harder
-Lawnmower_Engine_6,Lawnmower,Engine,6,285,Boost lasts 2.3 to 3.5 seconds
+Lawnmower_Engine_6,Lawnmower,Engine,6,285,Boost lasts 3.2 to 4.9 seconds
 Lawnmower_Engine_7,Lawnmower,Engine,7,360,Top speed 52 to 57 km/h and pulls away 19% harder
 Lawnmower_Engine_8,Lawnmower,Engine,8,440,Picks up speed 15% faster
-Lawnmower_Engine_9,Lawnmower,Engine,9,530,Boost lasts 3.5 to 4.2 seconds
+Lawnmower_Engine_9,Lawnmower,Engine,9,530,Boost lasts 4.9 to 5.9 seconds
 Lawnmower_Engine_10,Lawnmower,Engine,10,650,More of everything. Top speed 57 to 60 km/h
 Lawnmower_Suspension_1,Lawnmower,Suspension,1,30,Bounces much less and grips sooner after a landing
 Lawnmower_Suspension_2,Lawnmower,Suspension,2,55,Tricks and jumps fill 36% more boost
@@ -241,13 +241,13 @@ Lawnmower_Armor_9,Lawnmower,Armor,9,530,Ramming hurts 29% more
 Lawnmower_Armor_10,Lawnmower,Armor,10,650,Car health 120 to 148
 BumperCar_Engine_1,BumperCar,Engine,1,40,Top speed 45 to 53 km/h and pulls away 31% harder
 BumperCar_Engine_2,BumperCar,Engine,2,75,Boost speed 57 to 72 km/h and it kicks 49% harder
-BumperCar_Engine_3,BumperCar,Engine,3,115,Boost lasts 1.3 to 2.1 seconds
+BumperCar_Engine_3,BumperCar,Engine,3,115,Boost lasts 1.8 to 2.9 seconds
 BumperCar_Engine_4,BumperCar,Engine,4,165,Top speed 53 to 61 km/h and pulls away 28% harder
 BumperCar_Engine_5,BumperCar,Engine,5,220,Boost speed 72 to 87 km/h and it kicks 34% harder
-BumperCar_Engine_6,BumperCar,Engine,6,285,Boost lasts 2.1 to 3.2 seconds
+BumperCar_Engine_6,BumperCar,Engine,6,285,Boost lasts 2.9 to 4.5 seconds
 BumperCar_Engine_7,BumperCar,Engine,7,360,Top speed 61 to 68 km/h and pulls away 19% harder
 BumperCar_Engine_8,BumperCar,Engine,8,440,Picks up speed 15% faster
-BumperCar_Engine_9,BumperCar,Engine,9,530,Boost lasts 3.2 to 3.8 seconds
+BumperCar_Engine_9,BumperCar,Engine,9,530,Boost lasts 4.5 to 5.3 seconds
 BumperCar_Engine_10,BumperCar,Engine,10,650,More of everything. Top speed 68 to 71 km/h
 BumperCar_Suspension_1,BumperCar,Suspension,1,30,Bounces much less and grips sooner after a landing
 BumperCar_Suspension_2,BumperCar,Suspension,2,55,Tricks and jumps fill 36% more boost
@@ -281,13 +281,13 @@ BumperCar_Armor_9,BumperCar,Armor,9,530,Ramming hurts 29% more
 BumperCar_Armor_10,BumperCar,Armor,10,650,Car health 132 to 163
 SwanBoat_Engine_1,SwanBoat,Engine,1,40,Top speed 45 to 53 km/h and pulls away 33% harder
 SwanBoat_Engine_2,SwanBoat,Engine,2,75,Boost speed 60 to 76 km/h and it kicks 49% harder
-SwanBoat_Engine_3,SwanBoat,Engine,3,115,Boost lasts 1.5 to 2.5 seconds
+SwanBoat_Engine_3,SwanBoat,Engine,3,115,Boost lasts 2.1 to 3.5 seconds
 SwanBoat_Engine_4,SwanBoat,Engine,4,165,Top speed 53 to 61 km/h and pulls away 26% harder
 SwanBoat_Engine_5,SwanBoat,Engine,5,220,Boost speed 76 to 91 km/h and it kicks 34% harder
-SwanBoat_Engine_6,SwanBoat,Engine,6,285,Boost lasts 2.5 to 3.8 seconds
+SwanBoat_Engine_6,SwanBoat,Engine,6,285,Boost lasts 3.5 to 5.3 seconds
 SwanBoat_Engine_7,SwanBoat,Engine,7,360,Top speed 61 to 68 km/h and pulls away 20% harder
 SwanBoat_Engine_8,SwanBoat,Engine,8,440,Picks up speed 15% faster
-SwanBoat_Engine_9,SwanBoat,Engine,9,530,Boost lasts 3.8 to 4.6 seconds
+SwanBoat_Engine_9,SwanBoat,Engine,9,530,Boost lasts 5.3 to 6.4 seconds
 SwanBoat_Engine_10,SwanBoat,Engine,10,650,More of everything. Top speed 68 to 71 km/h
 SwanBoat_Suspension_1,SwanBoat,Suspension,1,30,Bounces much less and grips sooner after a landing
 SwanBoat_Suspension_2,SwanBoat,Suspension,2,55,Tricks and jumps fill 35% more boost
@@ -321,13 +321,13 @@ SwanBoat_Armor_9,SwanBoat,Armor,9,530,Ramming hurts 29% more
 SwanBoat_Armor_10,SwanBoat,Armor,10,650,Car health 114 to 141
 Dragster_Engine_1,Dragster,Engine,1,40,Top speed 63 to 73 km/h and pulls away 32% harder
 Dragster_Engine_2,Dragster,Engine,2,75,Boost speed 78 to 98 km/h and it kicks 50% harder
-Dragster_Engine_3,Dragster,Engine,3,115,Boost lasts 1 to 1.7 seconds
+Dragster_Engine_3,Dragster,Engine,3,115,Boost lasts 1.4 to 2.4 seconds
 Dragster_Engine_4,Dragster,Engine,4,165,Top speed 73 to 85 km/h and pulls away 28% harder
 Dragster_Engine_5,Dragster,Engine,5,220,Boost speed 98 to 119 km/h and it kicks 33% harder
-Dragster_Engine_6,Dragster,Engine,6,285,Boost lasts 1.7 to 2.6 seconds
+Dragster_Engine_6,Dragster,Engine,6,285,Boost lasts 2.4 to 3.6 seconds
 Dragster_Engine_7,Dragster,Engine,7,360,Top speed 85 to 94 km/h and pulls away 19% harder
 Dragster_Engine_8,Dragster,Engine,8,440,Picks up speed 15% faster
-Dragster_Engine_9,Dragster,Engine,9,530,Boost lasts 2.6 to 3 seconds
+Dragster_Engine_9,Dragster,Engine,9,530,Boost lasts 3.6 to 4.2 seconds
 Dragster_Engine_10,Dragster,Engine,10,650,More of everything. Top speed 94 to 99 km/h
 Dragster_Suspension_1,Dragster,Suspension,1,30,Bounces much less and grips sooner after a landing
 Dragster_Suspension_2,Dragster,Suspension,2,55,Tricks and jumps fill 35% more boost
@@ -361,13 +361,13 @@ Dragster_Armor_9,Dragster,Armor,9,530,Ramming hurts 29% more
 Dragster_Armor_10,Dragster,Armor,10,650,Car health 84 to 104
 StretchLimo_Engine_1,StretchLimo,Engine,1,40,Top speed 48 to 56 km/h and pulls away 33% harder
 StretchLimo_Engine_2,StretchLimo,Engine,2,75,Boost speed 61 to 77 km/h and it kicks 51% harder
-StretchLimo_Engine_3,StretchLimo,Engine,3,115,Boost lasts 1.5 to 2.5 seconds
+StretchLimo_Engine_3,StretchLimo,Engine,3,115,Boost lasts 2.1 to 3.5 seconds
 StretchLimo_Engine_4,StretchLimo,Engine,4,165,Top speed 56 to 65 km/h and pulls away 27% harder
 StretchLimo_Engine_5,StretchLimo,Engine,5,220,Boost speed 77 to 94 km/h and it kicks 33% harder
-StretchLimo_Engine_6,StretchLimo,Engine,6,285,Boost lasts 2.5 to 3.8 seconds
+StretchLimo_Engine_6,StretchLimo,Engine,6,285,Boost lasts 3.5 to 5.3 seconds
 StretchLimo_Engine_7,StretchLimo,Engine,7,360,Top speed 65 to 72 km/h and pulls away 19% harder
 StretchLimo_Engine_8,StretchLimo,Engine,8,440,Picks up speed 15% faster
-StretchLimo_Engine_9,StretchLimo,Engine,9,530,Boost lasts 3.8 to 4.6 seconds
+StretchLimo_Engine_9,StretchLimo,Engine,9,530,Boost lasts 5.3 to 6.4 seconds
 StretchLimo_Engine_10,StretchLimo,Engine,10,650,More of everything. Top speed 72 to 76 km/h
 StretchLimo_Suspension_1,StretchLimo,Suspension,1,30,Bounces much less and grips sooner after a landing
 StretchLimo_Suspension_2,StretchLimo,Suspension,2,55,Tricks and jumps fill 36% more boost
@@ -401,13 +401,13 @@ StretchLimo_Armor_9,StretchLimo,Armor,9,530,Ramming hurts 28% more
 StretchLimo_Armor_10,StretchLimo,Armor,10,650,Car health 150 to 185
 SnowCat_Engine_1,SnowCat,Engine,1,40,Top speed 44 to 51 km/h and pulls away 31% harder
 SnowCat_Engine_2,SnowCat,Engine,2,75,Boost speed 55 to 69 km/h and it kicks 51% harder
-SnowCat_Engine_3,SnowCat,Engine,3,115,Boost lasts 1.3 to 2.2 seconds
+SnowCat_Engine_3,SnowCat,Engine,3,115,Boost lasts 1.8 to 3.1 seconds
 SnowCat_Engine_4,SnowCat,Engine,4,165,Top speed 51 to 58 km/h and pulls away 29% harder
 SnowCat_Engine_5,SnowCat,Engine,5,220,Boost speed 69 to 82 km/h and it kicks 32% harder
-SnowCat_Engine_6,SnowCat,Engine,6,285,Boost lasts 2.2 to 3.3 seconds
+SnowCat_Engine_6,SnowCat,Engine,6,285,Boost lasts 3.1 to 4.6 seconds
 SnowCat_Engine_7,SnowCat,Engine,7,360,Top speed 58 to 64 km/h and pulls away 19% harder
 SnowCat_Engine_8,SnowCat,Engine,8,440,Picks up speed 13% faster
-SnowCat_Engine_9,SnowCat,Engine,9,530,Boost lasts 3.3 to 3.8 seconds
+SnowCat_Engine_9,SnowCat,Engine,9,530,Boost lasts 4.6 to 5.3 seconds
 SnowCat_Engine_10,SnowCat,Engine,10,650,More of everything. Top speed 64 to 67 km/h
 SnowCat_Suspension_1,SnowCat,Suspension,1,30,Bounces much less and grips sooner after a landing
 SnowCat_Suspension_2,SnowCat,Suspension,2,55,Tricks and jumps fill 36% more boost
@@ -441,13 +441,13 @@ SnowCat_Armor_9,SnowCat,Armor,9,530,Ramming hurts 43% more
 SnowCat_Armor_10,SnowCat,Armor,10,650,Car health 158 to 203
 PopcornHarvester_Engine_1,PopcornHarvester,Engine,1,40,Top speed 45 to 52 km/h and pulls away 32% harder
 PopcornHarvester_Engine_2,PopcornHarvester,Engine,2,75,Boost speed 56 to 71 km/h and it kicks 51% harder
-PopcornHarvester_Engine_3,PopcornHarvester,Engine,3,115,Boost lasts 1.3 to 2.2 seconds
+PopcornHarvester_Engine_3,PopcornHarvester,Engine,3,115,Boost lasts 1.8 to 3.1 seconds
 PopcornHarvester_Engine_4,PopcornHarvester,Engine,4,165,Top speed 52 to 60 km/h and pulls away 28% harder
 PopcornHarvester_Engine_5,PopcornHarvester,Engine,5,220,Boost speed 71 to 85 km/h and it kicks 32% harder
-PopcornHarvester_Engine_6,PopcornHarvester,Engine,6,285,Boost lasts 2.2 to 3.3 seconds
+PopcornHarvester_Engine_6,PopcornHarvester,Engine,6,285,Boost lasts 3.1 to 4.6 seconds
 PopcornHarvester_Engine_7,PopcornHarvester,Engine,7,360,Top speed 60 to 66 km/h and pulls away 19% harder
 PopcornHarvester_Engine_8,PopcornHarvester,Engine,8,440,Picks up speed 13% faster
-PopcornHarvester_Engine_9,PopcornHarvester,Engine,9,530,Boost lasts 3.3 to 3.8 seconds
+PopcornHarvester_Engine_9,PopcornHarvester,Engine,9,530,Boost lasts 4.6 to 5.3 seconds
 PopcornHarvester_Engine_10,PopcornHarvester,Engine,10,650,More of everything. Top speed 66 to 69 km/h
 PopcornHarvester_Suspension_1,PopcornHarvester,Suspension,1,30,Bounces much less and grips sooner after a landing
 PopcornHarvester_Suspension_2,PopcornHarvester,Suspension,2,55,Tricks and jumps fill 36% more boost
@@ -481,13 +481,13 @@ PopcornHarvester_Armor_9,PopcornHarvester,Armor,9,530,Ramming hurts 43% more
 PopcornHarvester_Armor_10,PopcornHarvester,Armor,10,650,Car health 146 to 188
 RunawayPiano_Engine_1,RunawayPiano,Engine,1,40,Top speed 49 to 57 km/h and pulls away 33% harder
 RunawayPiano_Engine_2,RunawayPiano,Engine,2,75,Boost speed 61 to 77 km/h and it kicks 51% harder
-RunawayPiano_Engine_3,RunawayPiano,Engine,3,115,Boost lasts 1.5 to 2.5 seconds
+RunawayPiano_Engine_3,RunawayPiano,Engine,3,115,Boost lasts 2.1 to 3.5 seconds
 RunawayPiano_Engine_4,RunawayPiano,Engine,4,165,Top speed 57 to 66 km/h and pulls away 26% harder
 RunawayPiano_Engine_5,RunawayPiano,Engine,5,220,Boost speed 77 to 94 km/h and it kicks 33% harder
-RunawayPiano_Engine_6,RunawayPiano,Engine,6,285,Boost lasts 2.5 to 3.8 seconds
+RunawayPiano_Engine_6,RunawayPiano,Engine,6,285,Boost lasts 3.5 to 5.3 seconds
 RunawayPiano_Engine_7,RunawayPiano,Engine,7,360,Top speed 66 to 73 km/h and pulls away 20% harder
 RunawayPiano_Engine_8,RunawayPiano,Engine,8,440,Picks up speed 16% faster
-RunawayPiano_Engine_9,RunawayPiano,Engine,9,530,Boost lasts 3.8 to 4.6 seconds
+RunawayPiano_Engine_9,RunawayPiano,Engine,9,530,Boost lasts 5.3 to 6.4 seconds
 RunawayPiano_Engine_10,RunawayPiano,Engine,10,650,More of everything. Top speed 73 to 77 km/h
 RunawayPiano_Suspension_1,RunawayPiano,Suspension,1,30,Bounces much less and grips sooner after a landing
 RunawayPiano_Suspension_2,RunawayPiano,Suspension,2,55,Tricks and jumps fill 36% more boost
@@ -521,13 +521,13 @@ RunawayPiano_Armor_9,RunawayPiano,Armor,9,530,Ramming hurts 29% more
 RunawayPiano_Armor_10,RunawayPiano,Armor,10,650,Car health 126 to 155
 LostLuggage_Engine_1,LostLuggage,Engine,1,40,Top speed 57 to 66 km/h and pulls away 32% harder
 LostLuggage_Engine_2,LostLuggage,Engine,2,75,Boost speed 71 to 89 km/h and it kicks 50% harder
-LostLuggage_Engine_3,LostLuggage,Engine,3,115,Boost lasts 1.2 to 2 seconds
+LostLuggage_Engine_3,LostLuggage,Engine,3,115,Boost lasts 1.7 to 2.8 seconds
 LostLuggage_Engine_4,LostLuggage,Engine,4,165,Top speed 66 to 77 km/h and pulls away 28% harder
 LostLuggage_Engine_5,LostLuggage,Engine,5,220,Boost speed 89 to 108 km/h and it kicks 33% harder
-LostLuggage_Engine_6,LostLuggage,Engine,6,285,Boost lasts 2 to 3.1 seconds
+LostLuggage_Engine_6,LostLuggage,Engine,6,285,Boost lasts 2.8 to 4.3 seconds
 LostLuggage_Engine_7,LostLuggage,Engine,7,360,Top speed 77 to 85 km/h and pulls away 19% harder
 LostLuggage_Engine_8,LostLuggage,Engine,8,440,Picks up speed 15% faster
-LostLuggage_Engine_9,LostLuggage,Engine,9,530,Boost lasts 3.1 to 3.6 seconds
+LostLuggage_Engine_9,LostLuggage,Engine,9,530,Boost lasts 4.3 to 5 seconds
 LostLuggage_Engine_10,LostLuggage,Engine,10,650,More of everything. Top speed 85 to 89 km/h
 LostLuggage_Suspension_1,LostLuggage,Suspension,1,30,Bounces much less and grips sooner after a landing
 LostLuggage_Suspension_2,LostLuggage,Suspension,2,55,Tricks and jumps fill 36% more boost
@@ -561,13 +561,13 @@ LostLuggage_Armor_9,LostLuggage,Armor,9,530,Ramming hurts 29% more
 LostLuggage_Armor_10,LostLuggage,Armor,10,650,Car health 105 to 130
 FlyingSaucer_Engine_1,FlyingSaucer,Engine,1,40,Top speed 49 to 57 km/h and pulls away 32% harder
 FlyingSaucer_Engine_2,FlyingSaucer,Engine,2,75,Boost speed 60 to 76 km/h and it kicks 50% harder
-FlyingSaucer_Engine_3,FlyingSaucer,Engine,3,115,Boost lasts 1.6 to 2.6 seconds
+FlyingSaucer_Engine_3,FlyingSaucer,Engine,3,115,Boost lasts 2.2 to 3.6 seconds
 FlyingSaucer_Engine_4,FlyingSaucer,Engine,4,165,Top speed 57 to 66 km/h and pulls away 28% harder
 FlyingSaucer_Engine_5,FlyingSaucer,Engine,5,220,Boost speed 76 to 93 km/h and it kicks 33% harder
-FlyingSaucer_Engine_6,FlyingSaucer,Engine,6,285,Boost lasts 2.6 to 4 seconds
+FlyingSaucer_Engine_6,FlyingSaucer,Engine,6,285,Boost lasts 3.6 to 5.6 seconds
 FlyingSaucer_Engine_7,FlyingSaucer,Engine,7,360,Top speed 66 to 73 km/h and pulls away 19% harder
 FlyingSaucer_Engine_8,FlyingSaucer,Engine,8,440,Picks up speed 12% faster
-FlyingSaucer_Engine_9,FlyingSaucer,Engine,9,530,Boost lasts 4 to 4.7 seconds
+FlyingSaucer_Engine_9,FlyingSaucer,Engine,9,530,Boost lasts 5.6 to 6.6 seconds
 FlyingSaucer_Engine_10,FlyingSaucer,Engine,10,650,More of everything. Top speed 73 to 77 km/h
 FlyingSaucer_Suspension_1,FlyingSaucer,Suspension,1,30,Bounces much less and grips sooner after a landing
 FlyingSaucer_Suspension_2,FlyingSaucer,Suspension,2,55,Tricks and jumps fill 35% more boost

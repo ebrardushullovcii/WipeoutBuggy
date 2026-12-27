@@ -1,7 +1,7 @@
 Name,Order,Kind,FromWave,Key,Words,AttachedTo,ShowWhen,AfterSeconds,DoneWhen,Ready
 BackOnTrack,1,Help,1,Reset,Back on track,Car,"On its roof, or gas held and slower than 2 m/s",2,Pressed once,True
 Drive,2,Lesson,1,Go+Left+Right,Drive at them!,Car,Slower than 2 m/s,1.5,Drove 10 m,True
-Shoot,3,Lesson,1,,Get close. It shoots by itself.,NearestSurfer,A surfer within 40 m and nobody wiped out yet,4,First wipeout,True
+Shoot,3,Lesson,1,,Get close. Your squirt gun fires automatically.,NearestSurfer,A surfer within 40 m and nobody wiped out yet,4,First wipeout,True
 Build,4,Lesson,1,Build,Build a tower,GlowingSite,Wave 1 is over,0,First tower stands,True
 PickSite,5,Help,1,,Pick the glowing square,GlowingSite,Building view open and nothing picked,4,A site is picked,True
 Boost,6,Lesson,2,Boost,Boost!,BoostBar,Bar at least half full and nobody within 60 m,1,Boosted once,True

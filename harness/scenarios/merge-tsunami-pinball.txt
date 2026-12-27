@@ -11,7 +11,7 @@ rounds: 4
 seed: 1
 set: rules.NonstopFirstSeconds = 0.5
 set: rules.ChestFirstSecond = 999
-drop: PersonalWave
+drop: SquirtGun
 
 # 1. Tsunami "The Big One" (enemy count > 40 trigger):
 # Car stands off to the side so base Tsunami ring stays idle; Road 2 surfers

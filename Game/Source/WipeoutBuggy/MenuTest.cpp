@@ -1204,6 +1204,36 @@ void AMenuTest::Fill()
 			{ TEXT("tip_later"), 2.f, nullptr, nullptr } };
 		return;
 	}
+	if (Name == TEXT("carrier"))
+	{
+		Stops = {
+			{ TEXT("starter"), 1.f, [this] { Menu->Pick.Car = "Buggy"; Menu->StartRound(); }, [this] { return Round->Arms()->Load.WeaponLevel("SquirtGun") == 1 && Round->Car()->GetBoostGain() >= 2.f; } },
+			{ TEXT("crowd"), 3.5f, [this]
+				{
+					Round->StartWave();
+					Round->SkipQueue();
+					const FRoad& Road = Round->Map().Roads[0];
+					const float Along = Road.Length() * .65f;
+					const FVector2f Here = Road.At(Along), Toward = Road.At(Along - 80.f) - Here;
+					Round->Car()->PlaceAt(FVector(Here.X, Here.Y, Round->Crowd()->GroundHere(Here) + 90.f), FVector(Toward.X, Toward.Y, 0).GetSafeNormal());
+					for (int32 i = 0; i < 250; ++i)
+						Round->Crowd()->Spawn("Surfer", 0, Along - 105.f + (i / 10) * 2.f, (i % 10 - 4.5f) * 100.f, 1.f, 0.f);
+					Round->Crowd()->Spawn("SurferKitchen", 0, Along - 80.f, 0.f, 1.f, 0.f).bChestCarrier = true;
+				},
+				[this] { return Round->Crowd()->Surfers.ContainsByPredicate([](const FSurfer& S) { return S.bChestCarrier && !S.bDead; }); } },
+			{ TEXT("overhead"), 1.5f, [this] { Round->SetBuilding(true); }, [this] { return Round->IsBuilding(); } },
+			{ TEXT("prize"), 1.5f, [this]
+				{
+					Round->SetBuilding(false);
+					for (FSurfer& S : Round->Crowd()->Surfers) if (S.bChestCarrier && !S.bDead)
+					{
+						Round->Crowd()->Hurt(S, S.MaxHealth * 100.f, { INDEX_NONE, "SquirtGun" });
+						break;
+					}
+				}, [this] { return Round->Loot()->Chests().ContainsByPredicate([](const FChest& C) { return C.Stay >= ALootField::CarrierSeconds(); }); } }
+		};
+		return;
+	}
 	if (Name == TEXT("cards"))
 	{
 		// The chest's screen with its two buttons and the small signs, with the keyboard, the mouse and a gamepad: new cards once per wave, one thing out per round,
