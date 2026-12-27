@@ -10,6 +10,9 @@
 # which looks the same and brings the ground into view.
 import os,sys
 HERE=os.path.dirname(os.path.abspath(__file__));TEXT=open(HERE+'/title.py').read()
+# The tank's stage asks for a Mac's graphics card, which stops Blender on Windows. device() below picks the right one.
+STAGE="exec(open(SRC+'/stage.py').read())";assert STAGE in TEXT
+TEXT=TEXT.replace(STAGE,STAGE[:-1]+'''.replace("pr.compute_device_type='METAL'","0"))''')
 __file__=HERE+'/title.py'
 cut=lambda a,b:TEXT[TEXT.index(a):TEXT.index(b)]
 exec(TEXT[:TEXT.index('# ---- the car')])
