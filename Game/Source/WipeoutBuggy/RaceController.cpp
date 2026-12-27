@@ -1,5 +1,6 @@
 #include "RaceController.h"
 #include "BuggyPawn.h"
+#include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"

@@ -2789,8 +2789,12 @@ namespace
 			Things(Menus.Spots, [&Menus] { Menus.Resume(); }); Chosen = 0;
 			Send(Go, IE_Pressed);
 			Expect(Chosen == 1 && Drives(), Who + "driving on from the pause page leads somewhere else");
+			Expect(!PC->IsInputKeyDown(Go), Who + "the press that closed the page counts while driving before it repeats");
+			// Held for longer, it drives if driving is what it does. Anything that happens once waits for a fresh press.
+			const EAct Does = Set.Holder(Go, bPad);
+			const bool bGoDrives = Does == EAct::Go || Does == EAct::Brake || Does == EAct::Left || Does == EAct::Right || Does == EAct::Boost || Does == EAct::Drift;
 			Send(Go, IE_Repeat);
-			Expect(Drives() && !PC->IsInputKeyDown(Go), Who + "the press that closed the page counts again while driving");
+			Expect(Drives() && PC->IsInputKeyDown(Go) == bGoDrives, Who + (bGoDrives ? "held after choosing, the key doesn't drive" : "the press that closed the page counts again while driving"));
 			Send(Go, IE_Released);
 
 			// Any key of the page on the pause page: it may choose or step, and never builds.
