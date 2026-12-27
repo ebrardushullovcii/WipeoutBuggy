@@ -180,7 +180,7 @@ void SMenuScreens::Pause(FPainter& P)
 	}
 	P.Text(TEXT("Good to know"), At + FVector2f(46, 440), EFont::Sign, 34, Mustard);
 	const FString RepairTip = FString::Printf(TEXT("The tank's garage fixes your car. Wait %d s between visits."), FMath::RoundToInt(Round->Rule("RepairCooldown")));
-	const TPair<const TCHAR*, const TCHAR*> Tips[] = { { TEXT("air-time"), TEXT("Land a trick to fill your boost. Bigger tricks fill more.") }, { TEXT("driver-tina-torque"), *RepairTip }, { TEXT("garage-bolt"), TEXT("Every cleared wave pays garage points, even when you lose.") } };
+	const TPair<const TCHAR*, const TCHAR*> Tips[] = { { TEXT("air-time"), TEXT("Land a trick to fill your boost. Bigger tricks fill more.") }, { TEXT("driver-tina-torque"), *RepairTip }, { TEXT("garage-bolt"), FTutorial::Is(Round) ? TEXT("Losing costs nothing here. The maps wait in the main menu.") : TEXT("Every cleared wave pays garage points, even when you lose.") } };
 	for (int32 i = 0; i < 3; ++i)
 	{
 		const FVector2f T = At + FVector2f(46, 500 + i * 104);
