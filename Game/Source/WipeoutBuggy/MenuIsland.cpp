@@ -78,6 +78,7 @@ void AMenuTest::FillIsland()
 		{ TEXT("island"), 8.f, [this, UI, FillTo]
 		{
 			if (!UI()->InHand().IsNone()) UI()->Press(EKeys::Escape);
+			Round->SkipTo(20); // show all the approaches, with no enemies moving under the pointer
 			FillTo(25);
 			for (int32 J = 10; J < 25; ++J) if (ATowerActor* T = Round->Tower(J))
 			{
@@ -95,6 +96,8 @@ void AMenuTest::FillIsland()
 		{
 			Click(IdOf(0)); Then([Aim] { Aim("QuickB"); });
 		}, [UI] { return UI()->IsBoardOpen() && !UI()->FullBoard() && UI()->TestFraming(52.f); } },
+		{ TEXT("road"), 1.3f, [UI] { UI()->ZoomBy(.52f); }, [UI] { return UI()->TestFraming(52.f); } },
+		{ TEXT("wide"), 1.3f, [UI] { UI()->ZoomBy(3.f); }, [UI] { return UI()->TestFraming(52.f); }, false },
 		{ TEXT("keys"), .8f, [this] { Press(EKeys::E); Press(EKeys::Q); },
 			[this] { const ATowerActor* T = Round->Tower(0); return T && T->Tier[0] == 1 && T->Tier[1] == 1 && Round->Xp == 1797 && !Round->Items()->IsHeld() && !Round->Items()->Thrown; } },
 		{ TEXT("pad"), 1.f, [this, Click, IdOf]

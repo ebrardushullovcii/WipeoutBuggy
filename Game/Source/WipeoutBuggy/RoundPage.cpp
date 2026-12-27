@@ -55,6 +55,13 @@ namespace RoundPage
 			const ARoundController* C = W ? Cast<ARoundController>(W->GetFirstPlayerController()) : nullptr;
 			if (C && C->Screens() && C->GetRound()) C->Screens()->BuildSky(C->GetRound()->IsBuilding());
 		}).Starts(1);
+		P.Switch(TEXT("Clear the distance haze only while building"), "IslandClearHaze", [] { return SRoundScreens::bClearHaze; }, [Me = &Panel](bool b)
+		{
+			SRoundScreens::bClearHaze = b;
+			const UWorld* W = Me->World();
+			const ARoundController* C = W ? Cast<ARoundController>(W->GetFirstPlayerController()) : nullptr;
+			if (C && C->Screens() && C->GetRound()) C->Screens()->BuildSky(C->GetRound()->IsBuilding());
+		}).Starts(1);
 		P.Number(TEXT("Haze beyond the edge of the map"), TEXT("%"), "BuildMapEdge", 10, 0, 100, 0, [] { return SRoundScreens::EdgeStrength; }, [](double V) { SRoundScreens::EdgeStrength = V; }).Starts(100);
 		P.Number(TEXT("Camera speed with keys or stick"), TEXT("%"), "BuildPanSpeed", 5, 5, 100, 0, [] { return SRoundScreens::PanSpeed; }, [](double V) { SRoundScreens::PanSpeed = V; }).Starts(25);
 		P.Switch(TEXT("Small tower cards to leave more room for the map"), "BuildShortCards", [] { return SRoundScreens::bShortCards; }, [Refresh](bool b) { SRoundScreens::bShortCards = b; Refresh(); }).Starts(1);

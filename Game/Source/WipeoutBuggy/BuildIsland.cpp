@@ -23,18 +23,50 @@ namespace
 		P.Shape(Edge, Navy); P.Line(Edge, Ink, 7); P.Line(Edge, Rim, 3);
 	}
 
+	struct FFigureBounds
+	{
+		const TCHAR* Name;
+		FVector2f Start, Size;
+		TArray<FVector2f> Outline;
+	};
+
+	const FFigureBounds* BoundsOf(const FString& Picture)
+	{
+		static const FFigureBounds Figures[] = {
+#include "BuildFigureBounds.inl"
+		};
+		static const TMap<FString, const FFigureBounds*> ByName = []
+		{
+			TMap<FString, const FFigureBounds*> Result;
+			for (const auto& F : Figures) Result.Add(F.Name, &F);
+			return Result;
+		}();
+		return ByName.FindRef(Picture);
+	}
+
 	void Figure(const FPainter& P, const FString& Picture, FVector2f Foot, FVector2f Size, const FLinearColor& Edge, bool bLit)
 	{
-		const FVector2f At = Foot - FVector2f(Size.X * .5f, Size.Y);
-		// Offset alpha silhouettes also work on the irregular outlines of propellers and arms.
-		for (int32 I = 0; I < 8; I += bLit ? 1 : 2)
+		if (Picture.IsEmpty()) return;
+		const FFigureBounds* Shape = BoundsOf(Picture);
+		const FVector2f Native = PictureSize(Picture), Box = Shape ? Shape->Size : Native;
+		const float Scale = FMath::Min(Size.X / Box.X, Size.Y / Box.Y);
+		const FVector2f At = Foot - FVector2f(Box.X * .5f, Box.Y) * Scale - (Shape ? Shape->Start * Scale : FVector2f::ZeroVector);
+		if (bLit && Shape && Shape->Outline.Num() > 2)
 		{
-			const float A = I * PI * .25f;
-			const FVector2f D(FMath::Cos(A), FMath::Sin(A));
-			P.Standing(Picture, At + D * (bLit ? 4.f : 2.3f), Size, bLit ? Edge * 7.f : FLinearColor::Black);
+			TArray<FVector2f> Contour;
+			for (const FVector2f& Point : Shape->Outline) Contour.Add(At + Point * Scale);
+			Contour.Add(At + Shape->Outline[0] * Scale);
+			P.Line(Contour, Ink, 13.f);
+			P.Line(Contour, Edge, 9.f);
 		}
-		P.Standing(Picture, At, Size);
+		else
+		{
+			for (const FVector2f Offset : { FVector2f(-2, 0), FVector2f(2, 0), FVector2f(0, -2), FVector2f(0, 3) })
+				P.Image(Picture, At + Offset, Native * Scale, FLinearColor::Black);
+		}
+		P.Image(Picture, At, Native * Scale);
 	}
+
 }
 
 ATowerActor* SRoundScreens::BuildGhost() const { return Ghost.Get(); }
@@ -73,12 +105,13 @@ void SRoundScreens::Figures(FPainter& P)
 		const bool bLit = bOn || (T == Chosen.Get() && !bGroup) || bTeam;
 		const FLinearColor Rim = bTeam ? Purple : bLit ? Mustard : Show.IsBroken() ? Red : Cream;
 		const FString Picture = TowerPicture(Show);
-		const FVector2f Native = Picture.IsEmpty() ? FVector2f(1, 1) : PictureSize(Picture);
+		const FFigureBounds* Bounds = BoundsOf(Picture);
+		const FVector2f Native = Bounds ? Bounds->Size : FVector2f(1, 1);
 		const float Height = bFigures ? High : 34.f;
 		const float Width = bFigures ? FMath::Clamp(Height * Native.X / FMath::Max(Native.Y, 1.f), Height * .48f, Height * .93f) : 36.f;
 		const FVector2f Size(Width, Height);
-		const float Rad = FMath::Clamp(Width * .47f, 21.f, 43.f);
-		const FVector2f Half(Width * .5f + 5.f, Height * .5f + 7.f);
+		const float Rad = FMath::Clamp(Width * .48f, 23.f, 38.f);
+		const FVector2f Half(Width * .5f + 5.f, Height * .5f + 4.f);
 		const FVector2f Want = Foot - FVector2f(0, Height * .5f - 6.f);
 		FVector2f Body = Want;
 		if (bFigures && Foot.X < Right && Foot.Y < MapBottom() + 70.f)
@@ -88,7 +121,7 @@ void SRoundScreens::Figures(FPainter& P)
 			for (int32 I = 0; I < TagBoxes.Num(); ++I)
 			{
 				const FBox2f& Box = TagBoxes[I];
-				const FVector2f Keep = I < Obstacles && Box.GetSize().X <= 11.f ? FVector2f(11, 11) : Half;
+				const FVector2f Keep = I < Obstacles && Box.GetSize().X <= 11.f ? FVector2f(10, 10) : Half;
 				if (FVector2f::Distance(Box.GetCenter(), Want) <= 4.f * Height)
 					Taken.Add(FBox2f(Box.Min - Keep, Box.Max + Keep));
 			}
@@ -102,12 +135,12 @@ void SRoundScreens::Figures(FPainter& P)
 			if (FVector2f::Distance(BaseAt, Foot) > Rad * .6f)
 			{
 				const TArray<FVector2f> Link{ Foot, BaseAt };
-				P.Line(Link, Ink, 6); P.Line(Link, Rim, 3); P.Circle(Foot, 5, Rim, 2, Ink);
+				P.Line(Link, Ink, 4); P.Line(Link, Rim, 2); P.Circle(Foot, 4, Rim, 1.5f, Ink);
 			}
 			Base(P, BaseAt, Rad, Rim);
 			Figure(P, Picture, BaseAt, Size, Rim, bLit);
 		}
-		const float K = TagScale * .01f;
+		const float K = TagScale * .009f;
 		const FVector2f Badge = BaseAt + FVector2f(Rad * .77f, 2);
 		const int32 Level = T->Tier[0] + T->Tier[1];
 		P.Circle(Badge, 15.f * K, Show.IsBroken() ? Red : Navy, 2.f * K, Rim);
@@ -119,9 +152,10 @@ void SRoundScreens::Figures(FPainter& P)
 			P.Bar(BaseAt + FVector2f(-Rad, 13), { Rad * 1.35f, 6 }, Show.Health / FMath::Max(Show.MaxHealth, 1.f), Red, 3.f, false);
 		if ((T->HasGoal() && bGoalFlags && !Whole) || bTeam)
 		{
-			const FVector2f Flag = BaseAt - FVector2f(Rad, 12);
+			const FVector2f Flag = BaseAt - FVector2f(Rad + 5, 14);
 			P.Outlined(Flag - FVector2f(2, 2), { 6, 25 }, Cream, 2, 1);
-			P.Outlined(Flag, { 21, 15 }, Purple, 3, 2);
+			const TArray<FVector2f> Pennant{ Flag, Flag + FVector2f(24, 0), Flag + FVector2f(19, 8), Flag + FVector2f(24, 16), Flag + FVector2f(0, 16), Flag };
+			P.Shape(Pennant, Purple); P.Line(Pennant, Ink, 2);
 		}
 		ATowerActor* Other = nullptr; FMergeInfo Merge;
 		const bool bMerge = MergedTowers::Offered(*Round, *T, Other, Merge);
@@ -218,4 +252,10 @@ void SRoundScreens::StepTower(FVector2f Direction)
 		if (Along > 1.f && Cost < Score) { Best = T; Score = Cost; }
 	}
 	if (Best) { PickTower(*Best); Round->Noise2D("DuckHop", .6f); }
+}
+
+
+void SRoundScreens::PanelFigure(const FPainter& P, const FString& Picture, FVector2f Foot, FVector2f Size) const
+{
+	Figure(P, Picture, Foot, Size, Ink, false);
 }

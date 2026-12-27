@@ -543,7 +543,7 @@ int32 SRoundScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSla
 	else if (Round->IsOver() && Now - PhaseAt > 1.6) { if (Round->GetPhase() == ERoundPhase::Won) Me->Won(P); else Me->Lost(P); }
 	else Me->Drive(P);
 	Spots.End();
-	if (IsModal() && !(Now - SixAt < 60.0) && !OnGround()) Spots.DrawDuck(P, Dt, Now);
+	if (IsModal() && !(Now - SixAt < 60.0) && !OnGround() && !(IsMapOpen() && bMouse)) Spots.DrawDuck(P, Dt, Now);
 	return P.Layer + 1;
 }
 
@@ -1609,6 +1609,7 @@ void SRoundScreens::Help(const FPainter& P) const
 		}
 		if (const FKeyName Every = FCalmScreen::Key(); *(P.bPad ? Every.Pad : Every.Key)) Rows.Add({ Every, TEXT("Hold: show every sign") });
 	}
+	if (bHelpAsked || !FCalmScreen::IsOn()) Rows.Add({ Set.Hint(EAct::Build), TEXT("Build or upgrade towers") });
 	const FVector2f At(30, 196);
 	// The longest key and the longest line decide how wide it gets, also with a gamepad's labels.
 	float Keys = 0, Words = 0;

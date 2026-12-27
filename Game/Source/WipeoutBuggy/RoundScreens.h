@@ -84,7 +84,7 @@ public:
 	static inline float PanSpeed = 25.f, TagScale = 100.f, CarScale = 100.f, GrowSeconds = .55f;
 	void ResetBuildView();
 	static inline float HitRadius = 26.f, RangeFill = 100.f, EdgeStrength = 100.f;
-	static inline bool bClearSky = true, bDetailsBelow = true;
+	static inline bool bClearSky = true, bClearHaze = true, bDetailsBelow = true;
 	void BuildSky(bool bOpen);
 	float MapPitch(float Distance) const;
 	bool TestFraming(float ExpectedMetres = 0.f) const;
@@ -200,6 +200,7 @@ private:
 	void BuildMap(Sign::FPainter& P);
 	bool HoverMap(FVector2f Point) const;
 	void Figures(Sign::FPainter& P);
+	void PanelFigure(const Sign::FPainter& P, const FString& Picture, FVector2f Foot, FVector2f Size) const;
 	void QuickBoard(Sign::FPainter& P);
 	void PickTower(ATowerActor& T);
 	void ChooseTier(int32 Path, int32 Tier);
@@ -223,6 +224,7 @@ private:
 	void FrameTower(const ATowerActor& T);
 	void MapEdge(const Sign::FPainter& P) const;
 	TArray<TWeakObjectPtr<class UStaticMeshComponent>> HiddenSky;
+	TArray<TWeakObjectPtr<class UExponentialHeightFogComponent>> BuildHaze;
 	FString TowerDetail;
 	float FrameRadius = 0.f;
 	FTowerSize FramedModel;

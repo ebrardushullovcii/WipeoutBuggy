@@ -41,6 +41,10 @@ Each tower covers its own steps from its savings. The preview allows for a tempo
 
 F1, page **Round**: the price of each tier, whether goals may spend your XP, how much they always leave you, 100 XP of savings for every tower, and a goal for all towers at once.
 
+## Build view illustrations
+
+The build camera uses the same whole figures as the upgrade cards. After changing the pictures in `art/screens/unreal/towers`, run `python Game/Tools/figure_bounds.py` with Pillow. It measures the visible part of each picture and traces its outline into `BuildFigureBounds.inl`. This keeps the figures the same size despite transparent margins, without reading pixels back from the GPU.
+
 ## Tests
 
 - `python3 harness/harness.py risk` has `tower_savings_and_goals`, `goal_buttons` and `tow_truck_hook_and_move`.

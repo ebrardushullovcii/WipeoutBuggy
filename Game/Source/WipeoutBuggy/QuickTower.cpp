@@ -122,7 +122,7 @@ void SRoundScreens::QuickBoard(FPainter& P)
 		Spots.Add({ Id, A, Size, MoveTemp(Act), true });
 	};
 	P.Plate(EPlate::Navy, At, { 406, 942 });
-	P.Standing(TowerPicture(T), At + FVector2f(20, 8), { 84, 117 });
+	PanelFigure(P, TowerPicture(T), At + FVector2f(62, 123), { 84, 105 });
 	Label(I.DisplayName, 118, 22, 218, 30, EFont::Sign, Cream);
 	Label(bGroup ? FString::Printf(TEXT("%d selected  /  %d total"), Order.Recipients.Num(), All.Recipients.Num()) :
 		FString::Printf(TEXT("Level %d   /   %d%% health"), T.Tier[0] + T.Tier[1], FMath::RoundToInt(100.f * T.Health / FMath::Max(1.f, T.MaxHealth))),
@@ -164,7 +164,7 @@ void SRoundScreens::QuickBoard(FPainter& P)
 		const bool bCanBuy = bOpen && !T.IsKnockedOut() && !bGroup;
 		const bool bHot = bCanBuy && bActive && SubTier == Next;
 		const FVector2f A = At + FVector2f(20 + (bActive ? ShakeOf("Buy") : 0.f), Y + 45), Size(366, 96);
-		P.Plate(bHot ? EPlate::Focus : bGroup || bCanBuy ? EPlate::Teal : EPlate::Off, A, Size);
+		P.Plate(bHot ? EPlate::Mustard : bGroup || bCanBuy ? EPlate::Teal : EPlate::Off, A, Size);
 		const FLinearColor C = bHot ? Ink : Cream;
 		if (bCanBuy)
 		{

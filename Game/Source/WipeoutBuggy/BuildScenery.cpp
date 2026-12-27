@@ -1,6 +1,8 @@
 // Scenery that looks right from the road but ends beyond the playing surface.
 #include "RoundScreens.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
+#include "Engine/ExponentialHeightFog.h"
 #include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
 #include "Framework/Application/SlateApplication.h"
@@ -13,7 +15,20 @@ void SRoundScreens::BuildSky(bool bOpen)
 {
 	for (auto& Weak : HiddenSky) if (UStaticMeshComponent* Mesh = Weak.Get()) Mesh->SetHiddenInGame(false);
 	HiddenSky.Reset();
-	if (!bOpen || !bClearSky || !Round) return;
+	for (auto& Weak : BuildHaze) if (auto* Fog = Weak.Get()) Fog->SetVisibility(true);
+	BuildHaze.Reset();
+	if (!bOpen || !Round) return;
+	// The sea haze starts 90 m away on Coast. From the build camera almost the whole
+	// island is behind it. Leave every map's density, color and weather settings alone.
+	if (bClearHaze) for (TActorIterator<AExponentialHeightFog> It(Round->GetWorld()); It; ++It)
+	{
+		if (auto* Fog = It->GetComponent(); Fog && Fog->IsVisible())
+		{
+			BuildHaze.Add(Fog);
+			Fog->SetVisibility(false);
+		}
+	}
+	if (!bClearSky) return;
 	// The map batches the distant clouds as instances. Use HiddenInGame so visibility
 	// changes by a map's own F1 page and the finale's wave survive the pause.
 	for (TActorIterator<AActor> It(Round->GetWorld()); It; ++It)
