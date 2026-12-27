@@ -24,6 +24,7 @@
 #include "RoundGame.h"
 #include "RoundPreload.h"
 #include "SoundFile.h"
+#include "SoundLimit.h"
 #include "Serialization/Csv/CsvParser.h"
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundWave.h"
@@ -179,6 +180,17 @@ namespace
 	constexpr int32 MostVoices = 24;
 }
 
+TArray<USoundBoard::FTrim>& USoundBoard::Trims()
+{
+	static TArray<FTrim> All = {
+		{ "chest_appear", TEXT("Fine-tuning: a chest appears"), "TrimChest", -1.5f, -1.5f }, // it whistles through everything
+		{ "tower_alarm", TEXT("Fine-tuning: a tower calls for help"), "TrimAlarm", 2.f, 2.f },
+		{ "car_repair", TEXT("Fine-tuning: the car gets repaired"), "TrimRepair", -2.f, -2.f }, // good news that hid the alarm
+		{ "tower_upgrade", TEXT("Fine-tuning: a tower upgrade"), "TrimUpgrade", 2.f, 2.f },
+		{ "ui_click", TEXT("Fine-tuning: a button is pressed"), "TrimClick", -1.5f, -1.5f } };
+	return All;
+}
+
 bool USoundBoard::PreviewDriver(FName Name, float Volume)
 {
 	FSound* S = Find(Name);
@@ -205,6 +217,7 @@ FName USoundBoard::PlaceName() const
 void USoundBoard::Open(AActor* InPlace, bool bRace)
 {
 	Place = InPlace;
+	FSoundLimit::Begin(Place);
 	Far = NewObject<USoundAttenuation>(this);
 	Far->Attenuation.AttenuationShapeExtents = FVector(1500.f);
 	Far->Attenuation.FalloffDistance = 10500.f;
@@ -436,6 +449,12 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 	}
 	const double Now = FSoundFile::Clock();
 	if (Now - S->Started < S->Gap) return;
+	if (Name == "surfer_bonk" || Name == "tough_hit")
+	{
+		// In a thick crowd they become one long rattle. A skipped one still counts, or the next would come a moment later instead.
+		HitsNow = HitsNow * FMath::Exp(float(HitAt - Now)) + 1.f; HitAt = Now;
+		if (HitsNow > 5.f && FMath::FRand() < ThinHits) { S->Started = Now; return; }
+	}
 	double* Talked = Groups.Find(S->Group);
 	if (Talked && S->GroupGap > 0.f && Now - *Talked < (S->Group == "Drivers" ? DriverPause : S->GroupGap)) return;
 	// In the building view the world is quiet.
@@ -486,6 +505,7 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 		for (const FVoice& V : Voices) if (V.Group == S->Group && V.Sound.IsValid()) V.Sound->FadeOut(0.05f, 0.f);
 	}
 	const float Tone = Pitch * (1.f + FMath::FRandRange(-S->Pitch, S->Pitch));
+	for (const FTrim& T : Trims()) if (T.Sound == Name) Volume *= FMath::Pow(10.f, T.Now / 20.f);
 	if (Heard) Heard(S->Files[Pick].GetAssetName(), At, Volume, Tone);
 	if (!GEngine->UseSound()) return;
 	if (USoundWave* Wave = FileIfHere(*S, Pick)) { Voice(Name, Wave, At, Volume, Tone, From); return; }
@@ -509,7 +529,8 @@ void USoundBoard::Voice(FName Name, USoundWave* Wave, const FVector* At, float V
 	FSound* S = Find(Name);
 	if (!S) return;
 	const bool bIsMusic = bFast ? S->bMusic : Name.ToString().StartsWith(TEXT("music"));
-	const float TargetVol = Volume * (At ? EffectVolume * FGameSettings::Live.Effects : (bIsMusic ? MusicVolume * FGameSettings::Live.Music : EffectVolume * FGameSettings::Live.Effects));
+	// A driver's lines come with the volume of their own slider.
+	const float TargetVol = Volume * (bIsMusic && !At ? MusicVolume * FGameSettings::Live.Music : S->Group == "Drivers" ? EffectVolume : EffectVolume * FGameSettings::Live.Effects);
 	UAudioComponent* C = nullptr;
 	if (bFast)
 	{
@@ -539,8 +560,24 @@ void USoundBoard::Voice(FName Name, USoundWave* Wave, const FVector* At, float V
 		if (!C) return;
 		C->bIsUISound = !At; // these keep playing while the game is paused for building
 	}
+	if (const float Back = Name == "cannon_flood" ? LongWaves : Name == "fan_category6" ? LongWaves * .67f : 0.f; Back != 0.f) C->AdjustVolume(1.5f, FMath::Pow(10.f, Back / 20.f));
 	S->Now.Add(C);
 	Voices.Add({ C, S->Group });
+}
+
+UAudioComponent* USoundBoard::LoopVoice(const FSound& S, USoundWave* Wave)
+{
+	const float Volume = FMath::Max(S.Level, 0.001f);
+	if (!S.bMusic) return UGameplayStatics::SpawnSound2D(Place, Wave, Volume, 1.f, 0.f, nullptr, false, false);
+	// The layers of a song only fit while they run side by side. Unreal plays 32 sounds at once and drops the quietest first, and that's always a layer that waits for its turn.
+	// It then came back from the beginning of the song, seconds beside the others. So music is never dropped.
+	Wave->VirtualizationMode = EVirtualizationMode::PlayWhenSilent;
+	UAudioComponent* C = UGameplayStatics::CreateSound2D(Place, Wave, Volume, 1.f, 0.f, nullptr, false, false);
+	if (!C) return nullptr;
+	C->bAlwaysPlay = true;
+	C->bIsUISound = true;
+	C->Play();
+	return C;
 }
 
 void USoundBoard::Loop(FName Name, float Want, float Dt, float Rate, const FVector* At, float Tone)
@@ -582,7 +619,7 @@ void USoundBoard::Loop(FName Name, float Want, float Dt, float Rate, const FVect
 			USoundWave* Wave = FileIfHere(*S, 0);
 			if (!Wave) return;
 			Wave->bLooping = true;
-			C = UGameplayStatics::SpawnSound2D(Place, Wave, FMath::Max(S->Level, 0.001f), 1.f, 0.f, nullptr, false, false);
+			C = LoopVoice(*S, Wave);
 			if (!C) return;
 			C->bIsUISound = true;
 			S->LastVol = -1.f;
@@ -601,7 +638,7 @@ void USoundBoard::Loop(FName Name, float Want, float Dt, float Rate, const FVect
 		USoundWave* Wave = FileIfHere(*S, 0);
 		if (!Wave) return;
 		Wave->bLooping = true;
-		C = UGameplayStatics::SpawnSound2D(Place, Wave, FMath::Max(S->Level, 0.001f), 1.f, 0.f, nullptr, false, false);
+		C = LoopVoice(*S, Wave);
 		if (!C) return;
 		C->bIsUISound = true;
 	}
@@ -721,20 +758,23 @@ void USoundBoard::Music(float Dt)
 		Loop(Layer, 0.f, Dt, 8.f);
 		if (const FSound* S = Find(Layer); !S || S->Level <= 0.f) FadingLayers.RemoveAtSwap(i, 1, EAllowShrinking::No);
 	}
-	// The four layers run side by side, so none of them starts before all are here.
+	// The five layers run side by side, so none of them starts before all are here, and none stops before the round is over. One that isn't wanted is only too quiet to hear.
 	bool bLayers = true;
-	if (GEngine && GEngine->UseSound()) for (int32 i = 0; i < 4; ++i) if (const FName L = FMapMusic::Layer(Piece, i); !Loops.FindRef(L)) if (const FSound* S = Find(L)) bLayers &= FileIfHere(*S, 0) != nullptr;
+	if (GEngine && GEngine->UseSound()) for (int32 i = 0; i < FMapMusic::Layers; ++i) if (const FName L = FMapMusic::Layer(Piece, i); !Loops.FindRef(L)) if (const FSound* S = Find(L)) bLayers &= FileIfHere(*S, 0) != nullptr;
+	const bool bBoss = (Round->Crowd()->Boss() || bBossEarly) && !Round->IsOver();
+	const auto Ducked = [Duck](float Level) { return Level > 0.f ? FMath::Max(Level * Duck, .0001f) : 0.f; };
 	for (int32 i = 0; i < 4; ++i)
 	{
-		const bool bOpen = bFight && Since > 2.05 && (i == 0 || bRush || Wild >= From[i]);
+		const bool bOpen = bFight && Since > 2.05 && (i == 0 || bRush || Wild >= From[i] || (bBoss && i < 3)); // a boss never comes to a half empty stage
 		if (bOpen) LayerOpened[i] = Now;
 		// A new round starts its clock at 0 again. A time from the round before then lies ahead and doesn't count.
 		const bool bHeld = bFight && (bOpen || (LayerOpened[i] > 0.0 && Now >= LayerOpened[i] && Now - LayerOpened[i] < 12.0 && LayerOpened[i] > Round->News.WaveStarted));
 		const float Level = Round->IsOver() || Round->Mood == 2 ? 0.f : Round->IsBuilding() || Round->Mood ? 0.001f : bHeld ? 1.f : 0.001f;
-		if (bLayers) Loop(FMapMusic::Layer(Piece, i), Level * Duck, Dt, Round->IsOver() ? 4.f : Round->IsBuilding() ? 1.7f : bHeld ? 8.f : .33f);
+		if (bLayers) Loop(FMapMusic::Layer(Piece, i), Ducked(Level), Dt, Round->IsOver() ? 4.f : Round->IsBuilding() ? 1.7f : bHeld ? 8.f : .33f);
 	}
 	static const FName BuildMusic(TEXT("music_build"));
-	Loop(FMapMusic::Layer(Piece, 4), (Round->Crowd()->Boss() || bBossEarly) && !Round->IsOver() ? (Round->IsBuilding() ? 0.001f : Duck) : 0.f, Dt, 1.5f);
+	// The boss's layer runs along from the start like the others. It used to begin when the boss came, in the middle of the others' song.
+	if (bLayers) Loop(FMapMusic::Layer(Piece, 4), Ducked(bBoss ? (Round->IsBuilding() ? .001f : 1.f) : Round->IsOver() || Round->Mood == 2 ? 0.f : .001f), Dt, 1.5f);
 	// The calm tune plays while building and between waves, once the all clear has rung out. When the next wave comes by itself, only before the first one: two seconds of it would be silly.
 	const bool bRest = Round->GetPhase() == ERoundPhase::Ready && !(FNonstop::Runs(*Round) && Round->Nonstop.Left() < 8.f);
 	const bool bCalm = Round->Mood == 1 || (Round->Mood == 0 && (Round->IsBuilding() || (bRest && Now - Round->News.WaveCleared > 3.0)));

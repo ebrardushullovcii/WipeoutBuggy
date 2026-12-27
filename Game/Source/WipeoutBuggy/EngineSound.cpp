@@ -22,7 +22,7 @@ float UEngineSound::Noise()
 	return (int32)Seed / 2147483648.f;
 }
 
-float UEngineSound::Recorded(const FCarVoice& V)
+float UEngineSound::Recorded(const FCarVoice& V, float Quiet, float Gas)
 {
 	// All three loops run at the same number of explosions per second, so they never beat against each other.
 	const float Fires = V.Fires(SmRpm);
@@ -35,10 +35,10 @@ float UEngineSound::Recorded(const FCarVoice& V)
 		LoopAt[i] = FMath::Fmod(LoopAt[i] + Fires / V.Fires(V.LoopRpm[i]) * C.Rate / Rate, (double)C.Samples.Num());
 		if (Part[i] > 0.001f) X += C.Loop(LoopAt[i]) * Part[i];
 	}
-	if (PassCount++ % 32 == 0) PassK = 1.f - FMath::Exp(-2.f * PI * V.LowPassNoGas * FMath::Pow(V.LowPassGas / V.LowPassNoGas, SmLoad) / Rate);
-	PassA += (X * FMath::Lerp(V.VolumeNoGas, 1.f, SmLoad) - PassA) * PassK;
+	if (PassCount++ % 32 == 0) PassK = 1.f - FMath::Exp(-2.f * PI * V.LowPassNoGas * FMath::Pow(V.LowPassGas / V.LowPassNoGas, Gas) / Rate);
+	PassA += (X * FMath::Lerp(V.VolumeNoGas, 1.f, Gas) - PassA) * PassK;
 	PassB += (PassA - PassB) * PassK;
-	float Y = PassB;
+	float Y = PassB * Quiet;
 	LoopAt[3] = FMath::Fmod(LoopAt[3] + V.Boost.Rate / Rate, (double)V.Boost.Samples.Num());
 	if (SmBoost > 0.002f) Y += V.Boost.Loop(LoopAt[3]) * SmBoost;
 	for (int32 i = Playing.Num() - 1; i >= 0; --i)
@@ -77,7 +77,8 @@ int32 UEngineSound::GenerateLocked(float* Out, int32 Num)
 	const float Ding = Chime.exchange(0.f);
 	if (Ding > 0.f) { ChimeEnv = 1.f; ChimeTime = 0.f; ChimePitch = Ding; }
 
-	const float S = 1.f - FMath::Exp(-14.f / Rate);
+	const float S = 1.f - FMath::Exp(-14.f / Rate), Down = CruiseDown.load();
+	float Quiet = 1.f;
 	for (int32 i = 0; i < Num; ++i)
 	{
 		SmRpm += (Rpm.load() - SmRpm) * S;
@@ -87,15 +88,20 @@ int32 UEngineSound::GenerateLocked(float* Out, int32 Num)
 		SmWind += (Wind.load() - SmWind) * S;
 		SmSplash += (Splash.load() - SmSplash) * S;
 
+		// At steady speed the engine gets quieter and a little duller, so it can hum for hours. The first push on the gas brings it back.
+		SmSteady += (Steady.load() - SmSteady) * S;
+		if (i % 32 == 0) Quiet = FMath::Pow(10.f, -Down * SmSteady / 20.f);
+		const float Gas = SmLoad * (1.f - FMath::Min(Down * .0875f, .9f) * SmSteady);
+
 		// A flat four with a slightly uneven beat, softened so it can run for hours without nagging.
 		const float Hz = (34.f + SmRpm * 92.f + SmBoost * 16.f) * Pitch.load();
 		Phase += Hz / Rate;
 		if (Phase >= 2.f) Phase -= 2.f;
 		const float P = Phase * 2.f * PI;
-		float Eng = FMath::Sin(P) * 0.55f + FMath::Sin(P * 2.f + 0.4f) * 0.34f + FMath::Sin(P * 0.5f) * 0.3f + FMath::Sin(P * 3.f) * (0.08f + 0.2f * SmLoad);
-		Eng = FMath::Tanh(Eng * (1.2f + 1.8f * SmLoad));
-		LowA += (Eng - LowA) * FMath::Min((420.f + 1500.f * SmLoad + 700.f * SmRpm) * 6.28f / Rate, 0.9f);
-		float Mix = V ? 0.f : LowA * (0.11f + 0.10f * SmLoad);
+		float Eng = FMath::Sin(P) * 0.55f + FMath::Sin(P * 2.f + 0.4f) * 0.34f + FMath::Sin(P * 0.5f) * 0.3f + FMath::Sin(P * 3.f) * (0.08f + 0.2f * Gas);
+		Eng = FMath::Tanh(Eng * (1.2f + 1.8f * Gas));
+		LowA += (Eng - LowA) * FMath::Min((420.f + 1500.f * Gas + 700.f * SmRpm) * 6.28f / Rate, 0.9f);
+		float Mix = V ? 0.f : LowA * (0.11f + 0.10f * Gas) * Quiet;
 
 		const float N = Noise();
 		LowB += (N - LowB) * 0.24f;           // boost roar
@@ -126,7 +132,7 @@ int32 UEngineSound::GenerateLocked(float* Out, int32 Num)
 			ChimeEnv *= FMath::Exp(-4.5f / Rate);
 		}
 		// The recordings are as loud as the buggy is in a round, where its engine is turned down to 0.4.
-		Out[i] = V ? FMath::Clamp(FMath::Tanh(Mix * 1.15f) + Recorded(*V) * 2.5f, -1.5f, 1.5f) * Volume : FMath::Tanh(Mix * 1.15f) * Volume;
+		Out[i] = V ? FMath::Clamp(FMath::Tanh(Mix * 1.15f) + Recorded(*V, Quiet, Gas) * 2.5f, -1.5f, 1.5f) * Volume : FMath::Tanh(Mix * 1.15f) * Volume;
 	}
 	return Num;
 }

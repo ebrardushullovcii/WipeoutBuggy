@@ -109,7 +109,7 @@ Up to about 2.5 kHz a late fight is full, above that there is room. So sharks, t
 
 ## Music in the game
 
-1. Start all five battle layers together and in sync, with 2 to 5 silent. Change only their volume.
+1. Start all five battle layers together and in sync, with 2 to 5 silent. Change only their volume. Unreal plays 32 sounds at once and drops the quietest first, and a layer that was dropped comes back from the beginning of the song. `LoopVoice` in `SoundBoard.cpp` keeps music from being dropped.
 2. **When:** play layer 1 on the last hit of `wave_start`, 2.05 s after it begins. Open a layer on the next bar (every 1.5 s) with a 0.05 s fade, and close it over 3 s.
 3. **How wild:** surfers near the buggy or tank ÷ 100, plus 0.3 if the tank was hit in the last 5 s. Layer 2 from 0.15, layer 3 from 0.4, layer 4 from 0.75. Keep a layer open for at least 12 s. The last rush opens all four.
    **Boss:** layer 5 comes on with the bar after `van_entrance` or `tiny_entrance`, whatever the other layers do, and keeps 1 to 3 on. It goes off over 3 s when the boss is beaten.
@@ -343,6 +343,26 @@ One for each super weapon, on top of the sounds it already has. The Use text sta
 - **The bag:** `decoy_bag_take`, then one of the throws (`decoy_purse_throw`, `decoy_bag_throw`, `decoy_bag_punch`, `decoy_bag_shop`), `bag_flies` when it's off, `bag_lands`, `bag_fight_loop`, `bag_strains_loop`, `bag_bursts`. On frame 9 of the burst `bag_pops_out` for the next one, and `bag_teeth_out`, `bag_teeth_loop`, `bag_teeth_gone` at the very end.
 - **The springboard** works for everything you'll throw: `board_out`, `board_bends_loop` while you hold, `board_fling` and `board_away`. For a tap only `board_flick`.
 - **Grandpa:** `grandpa_sleeps_loop` flies along with him, then `grandpa_lands`, `grandpa_wakes`, `grandpa_shouts`, `grandpa_folds`, `grandpa_stomps_loop`.
+
+## After listening to real play
+
+Ten recordings of 15 seconds each were heard twice, without knowing what the other round said. Only what both rounds heard was changed, in small steps, and every step has a line in F1 → Sound:
+
+| What | Change |
+|---|---|
+| `chest_appear`, it whistles through everything | -1.5 dB |
+| `tower_alarm` | +2 dB |
+| `car_repair`, it hid the alarm | -2 dB |
+| `tower_upgrade` in a fight | +2 dB |
+| `ui_click` in the quiet building view | -1.5 dB |
+| `cannon_flood` and `fan_category6`, they cover everything for seconds | Full strength at first, then -3 and -2 dB |
+| `surfer_bonk` and `tough_hit` | 40% rarer when more than five come in a second |
+| `race_overtake` and `race_overtaken` | At most every 1.5 s, and nothing if you're back in the same place |
+| The buggy's and every other car's engine | -4 dB and a little duller at steady speed, back at once when you speed up |
+
+The files stay as they are. What both rounds want to keep: the music and its level, the near silence while you choose a card or build, the drivers' voices, the soft first weapon and the first hit of every big one. Two other alarms for the towers were tried and lost to today's.
+
+**How loud a new game starts:** Everything 50%, Music 70%, Engine 60%, Weapons and fights 80%, your driver's voice 80%. A limiter (`SoundLimit.cpp`) sits behind everything, so the densest moments are held below the point where they would crackle.
 
 ## The drivers
 

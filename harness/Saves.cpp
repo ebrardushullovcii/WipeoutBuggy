@@ -965,6 +965,24 @@ namespace
 		Expect(S.KeyOf(EAct::Camera, false) != EKeys::C && S.KeyOf(EAct::Camera, false).IsValid(), "newer action got non-colliding spare key");
 	}
 
+	static void TestSettingsVolumesCarryOver(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("gs_volumes");
+		// From before the engine had its own slider: "sfx" also turned down the engine and the driver's voice.
+		WriteRaw(Dir + "/Settings.json", "{\"version\": 1, \"values\": {\"all\": 80, \"music\": 60, \"sfx\": 40, \"voice\": 50}}");
+		SetCmd(Repo, Dir);
+		FGameSettings& S = FGameSettings::Get();
+		Expect(S.Num("all") == 80 && S.Num("music") == 60 && S.Num("sfx") == 40, "older volumes stay as they were");
+		Expect(S.Num("engine") == 40, "the engine starts with the old effects volume");
+		Expect(S.Num("voice") == 20, "the driver is as loud as before: 50% of 40%");
+		S.Set("engine", 10, nullptr);
+		S.Apply(nullptr);
+		Expect(FMath::IsNearlyEqual(FGameSettings::Live.Engine, .1f) && FMath::IsNearlyEqual(FGameSettings::Live.Effects, .4f), "the engine's slider leaves the fights alone");
+		std::ifstream In(Dir + "/Settings.json");
+		const std::string Text((std::istreambuf_iterator<char>(In)), std::istreambuf_iterator<char>());
+		Expect(Text.find("\"engine\"") != std::string::npos, "the new slider is saved, so this happens only once");
+	}
+
 	static void TestSettingsInterruptedRecovery(const std::string& Repo)
 	{
 		const std::string Dir = TempDir("gs_int");
@@ -3840,6 +3858,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "settings_corrupt_and_huge", false, TestSettingsCorruptAndHuge },
 		{ "settings_older_version_and_conflict", false, TestSettingsOlderVersionAndConflict },
 		{ "settings_interrupted_recovery", false, TestSettingsInterruptedRecovery },
+		{ "settings_volumes_carry_over", false, TestSettingsVolumesCarryOver },
 		{ "settings_oversized_keybind_no_collision", false, TestSettingsOversizedKeybindNoCollision },
 		{ "tunepanel_legacy_and_roundtrip", false, TestTunePanelLegacyAndRoundtrip },
 		{ "tunepanel_interrupted_recovery", false, TestTunePanelInterruptedRecovery },

@@ -96,7 +96,7 @@ void URaceSound::Rewind()
 	for (const FName N : { FName("music_race"), FName("race_final_loop") }) { Loop(N, 0.f, 1.f, 100.f); }
 	for (const FName& N : FMapMusic::Titles()) Loop(N, 0.f, 1.f, 100.f);
 	Final = DoneFor = -1.f; FinalPitch = 1.f;
-	LastPlace = 8;
+	LastPlace = 8; PlaceAt = -10.f;
 	bCounted = bMusic = false;
 	for (float& P : Passed) P = -10.f; // the race clock starts again, so an old pass must not keep a rival silent
 }
@@ -154,11 +154,15 @@ void URaceSound::FollowRace(float Dt)
 	Loop2("race_crowd_loop", FMath::Square(FMath::Clamp((90.f - FMath::Min(ToGate, ToEnd)) / 65.f, 0.f, 1.f)), 1.f, Dt, 1.5f);
 
 	// ---- Places won and lost
-	if (bRace && Clock > 3.f && Me->Fall <= 0.f && Me->Place != LastPlace)
+	// In a scramble places change back and forth several times a second. After a call it waits a little and then says how it ended, or nothing if it's the same place again.
+	const bool bPlaces = bRace && Clock > 3.f && Me->Fall <= 0.f;
+	if (bPlaces && Me->Place != LastPlace && Clock - PlaceAt >= PlacePause)
 	{
+		PlaceAt = Clock;
 		Say(Me->Place < LastPlace ? "race_overtake" : "race_overtaken", nullptr, Me->Place == 1 ? 1.2f : 1.f);
+		LastPlace = Me->Place;
 	}
-	LastPlace = Me->Place;
+	else if (!bPlaces) LastPlace = Me->Place;
 
 	// ---- Seven motors, louder when they come from behind, and a rush of air when somebody passes fast
 	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(Race, 0);

@@ -55,6 +55,13 @@ public:
 	static inline bool bFast = true;
 	/** At least this many seconds between two lines of a driver. Only a cry of pain comes right away. */
 	static inline float DriverPause = 4.f;
+	/** Single sounds that are a little louder or quieter than their file, in decibels. Two listeners heard ten recordings of real play, and what both of them said is here. */
+	struct FTrim { FName Sound; const TCHAR* Label; const char* Key; float Usual, Now; };
+	static TArray<FTrim>& Trims();
+	/** How much rarer hits on surfers get while they rain down. The first ones always sound. */
+	static inline float ThinHits = .4f;
+	/** The water cannon's flood and the giant fan's storm arrive at full strength and then step back this far, in decibels, because they hide everything else for seconds. */
+	static inline float LongWaves = -3.f;
 	/** For films made without speakers: every sound that would start, so it can be mixed in afterwards. */
 	static inline TFunction<void(const FString& File, const FVector* At, float Volume, float Pitch)> Heard;
 	// ---- for the dam's finale
@@ -116,6 +123,7 @@ protected:
 	UAudioComponent* AcquireVoice();
 	void Start(FName Name, const FVector* At, float Volume, float Pitch = 1.f, float Delay = 0.f, float From = 0.f);
 	void Loop(FName Name, float Want, float Dt, float Rate = 3.f, const FVector* At = nullptr, float Tone = 1.f);
+	UAudioComponent* LoopVoice(const FSound& S, USoundWave* Wave);
 	void FollowNearby(float Dt, bool bFighting);
 	void AuditionTick();
 	TMap<FName, double> NextDetail;
@@ -159,6 +167,9 @@ protected:
 	bool bCrit = false;
 	int32 XpStep = 0, BumperStep = 0, FoamStep = 0;
 	double FoamAt = -100.0;
+	/** Hits on surfers in about the last second. */
+	float HitsNow = 0.f;
+	double HitAt = -100.0;
 	double XpAt = -100.0, LayerOpened[4] = {}, MusicFrom = -1.0;
 	float DuckTime = 0.f;
 	float CrowdScanTimer = 0.f;

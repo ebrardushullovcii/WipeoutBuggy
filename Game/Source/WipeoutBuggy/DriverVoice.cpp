@@ -43,7 +43,7 @@ bool UDriverVoice::Hello(UObject* World, FName Driver)
 	USoundWave* Wave = LoadObject<USoundWave>(nullptr, *FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *File, *File), nullptr, LOAD_NoWarn | LOAD_Quiet);
 	if (!Wave) return false;
 	if (Last.IsValid()) Last->FadeOut(0.05f, 0.f);
-	Last = UGameplayStatics::SpawnSound2D(World, Wave, FGameSettings::Live.Effects * FGameSettings::Live.Voice * Loud);
+	Last = UGameplayStatics::SpawnSound2D(World, Wave, FGameSettings::Live.Voice * Loud);
 	if (Last.IsValid()) Last->bIsUISound = true;
 	return true;
 }

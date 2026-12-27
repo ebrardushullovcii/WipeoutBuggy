@@ -1218,6 +1218,15 @@ void ABuggyPawn::MakeNoise(float Dt)
 	}
 	Sound->Load = FMath::Abs(In.Throttle) * (bAir ? 0.4f : 1.f);
 	Sound->Boost = State.bBoosting ? 1.f : 0.f;
+	if (Dt > 0.f)
+	{
+		NoisePush = FMath::FInterpTo(NoisePush, (Speed - NoiseSpeed) / Dt, Dt, 4.f);
+		NoiseSpeed = Speed;
+		// Quickly back when something happens, slowly away again. Below a third of the top speed the engine is quiet anyway.
+		const float Calm = State.bBoosting || bAir || Speed < T.TopSpeed * .35f ? 0.f : 1.f - FMath::Min(FMath::Abs(NoisePush) / 2.5f, 1.f);
+		NoiseSteady = FMath::FInterpTo(NoiseSteady, Calm, Dt, Calm < NoiseSteady ? 5.f : .8f);
+		Sound->Steady = NoiseSteady;
+	}
 	Sound->Skid = State.GroundedWheels && State.Ground != EBuggyGround::Water ? FMath::Clamp((FMath::Abs(State.SlipAngle) - 8.f) / 26.f, 0.f, 1.f) * FMath::Min(Speed / 10.f, 1.f) : 0.f;
 	Sound->Wind = FMath::Square(FMath::Clamp(Speed / 30.f, 0.f, 1.f)) + (bAir ? 0.12f : 0.f);
 	const float Wet = State.Ground == EBuggyGround::Water ? FMath::Min(Speed / 14.f, 1.f) * 0.7f : 0.f;
