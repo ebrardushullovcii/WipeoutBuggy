@@ -2261,7 +2261,7 @@ void SRoundScreens::TierSix(const FPainter& P)
 		const FKeyName K{ TEXT("Enter"), TEXT("A") };
 		const FString Next = TEXT("Keep building");
 		const float KW = FPainter::KeyWidth(K, P.bPad), KX = W * .5f - (KW + 16.f + Measure(Next, Font(EFont::Sign, 30)).X) * .5f;
-		P.Key(K, { KX, H - 64 }); P.Text(Next, { KX + KW + 16.f, H - 64 }, EFont::Sign, 30, Cream, EAlign::Left, 5);
+		P.Key(K, { KX, H - 74 }); P.Text(Next, { KX + KW + 16.f, H - 74 }, EFont::Sign, 30, Cream, EAlign::Left, 5);
 	}
 	if (T < .5f) P.Fill({ 0, 0 }, { W, H }, FLinearColor(1, 1, 1, 1.f - T * 2.f));
 }

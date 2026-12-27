@@ -473,7 +473,8 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	return P.Layer + 1;
 }
 
-void SMenuScreens::Frames(const FPainter& P) const { P.Text(FString::FromInt(FMath::RoundToInt(1.f / FMath::Max(FrameTime, .001f))), { W * .5f, H - 46 }, EFont::Black, 30, Cream, EAlign::Center, 4.5f); }
+/** In the strip along the bottom edge that every page and sign leaves free: its outline starts 24 pixels above the edge. Cards end 28 above it, the race's sign 33 at its smallest. */
+void SMenuScreens::Frames(const FPainter& P) const { P.Text(FString::FromInt(FMath::RoundToInt(1.f / FMath::Max(FrameTime, .001f))), { W * .5f, H - 27 }, EFont::Black, 22, Cream, EAlign::Center, 3.f); }
 
 // ---------------------------------------------------------------- title
 
