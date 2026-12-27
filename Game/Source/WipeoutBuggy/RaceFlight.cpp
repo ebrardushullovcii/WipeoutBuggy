@@ -169,11 +169,27 @@ void ARaceFlight::StartCircle(EFlight Kind, int32 Who)
 	}
 }
 
+void ARaceFlight::MakeRoom(const AActor& Who)
+{
+	if (!bRoom) return;
+	const FVector Ahead = Who.GetActorForwardVector().GetSafeNormal2D(), Side = FVector::CrossProduct(FVector::UpVector, Ahead);
+	for (const FRacer& X : Race->GetRacers())
+	{
+		AActor* Other = X.Actor();
+		if (!Other || Other == &Who || Other->IsHidden()) continue;
+		const FVector To = Other->GetActorLocation() - Who.GetActorLocation();
+		if (FMath::Abs(To | Ahead) > 440. || FMath::Abs(To | Side) > 260. || FMath::Abs(To.Z) > 300.) continue; // about one car's length and width
+		Other->SetActorHiddenInGame(true);
+		Away.Add(Other);
+	}
+}
+
 void ARaceFlight::FlyAround(float Dt)
 {
 	const APlayerController* PC = Player();
 	if (!Race->GetRacers().IsValidIndex(Star) || !PC) { Stop(); return; }
 	const AActor* Who = Race->GetRacers()[Star].Actor();
+	if (Flight == EFlight::Winner) MakeRoom(*Who);
 	const FVector Look = Who->GetActorLocation() + FVector(0, 0, 50);
 	Angle -= Turn * Dt;
 	FVector Eye = Free(Look + FRotator(0, Angle, 0).Vector() * Reach + FVector(0, 0, FMath::Max(Height * 100.f - 50.f, 0.f)), Look);
@@ -230,6 +246,8 @@ void ARaceFlight::Stop()
 	if (Flight == EFlight::None) return;
 	if (Flight == EFlight::Grid) Race->SetActorTickEnabled(true);
 	Flight = EFlight::None;
+	for (const TWeakObjectPtr<AActor>& Other : Away) if (Other.IsValid()) Other->SetActorHiddenInGame(false);
+	Away.Reset();
 	APlayerController* PC = Player();
 	if (!PC) return;
 	PC->SetViewTarget(PC->GetPawn());
@@ -275,6 +293,7 @@ static FTunePageMaker RaceExtras(TEXT("Race extras"), 39, [](FTunePage& P, UTune
 	P.Number(TEXT("How long that takes"), TEXT("s"), "RaceGridSeconds", 0.5, 2, 12, 1, [] { return (double)ARaceFlight::GridSeconds; }, [](double V) { ARaceFlight::GridSeconds = V; }).Starts(4).EveryCar();
 	P.Action(TEXT("Fly over the grid now"), [Me] { if (ARaceFlight* F = ARaceFlight::Of(Me->World())) F->Again(); });
 	P.Switch(TEXT("Fly around the winner"), "RaceWinnerFlight", [] { return ARaceFlight::bWinner; }, [](bool b) { ARaceFlight::bWinner = b; });
+	P.Switch(TEXT("Cars that stand in the winner leave the picture"), "RaceWinnerRoom", [] { return ARaceFlight::bRoom; }, [](bool b) { ARaceFlight::bRoom = b; }).Starts(1).EveryCar();
 	P.Number(TEXT("How fast it circles"), TEXT("°/s"), "RaceCircleTurn", 2, -60, 60, 0, [] { return (double)ARaceFlight::Turn; }, [](double V) { ARaceFlight::Turn = V; }).Starts(16).EveryCar();
 	P.Number(TEXT("How far away"), TEXT("m"), "RaceCircleFar", 0.5, 3, 25, 1, [] { return (double)ARaceFlight::Distance; }, [](double V) { ARaceFlight::Distance = V; }).Starts(6.5).EveryCar();
 	P.Number(TEXT("How high"), TEXT("m"), "RaceCircleHigh", 0.2, 0.6, 15, 1, [] { return (double)ARaceFlight::Height; }, [](double V) { ARaceFlight::Height = V; }).Starts(2.2).EveryCar();
