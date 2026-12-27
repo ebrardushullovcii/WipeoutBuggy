@@ -130,11 +130,15 @@ Import `unreal/plate-*.png` as a Box brush. The PNG is 424 × 424 at 2× with 52
 | Logo | top left 40, 20 | 806 wide | Falls in on ropes in 0.8 s. The pupils move 17 px towards the selected plank and blink every 3 to 6 s |
 | Planks | left 58, top 452 | 386 wide, 82 high, 20 apart | Play is mustard and 112 high. Planks tilt −0.9° and +0.8° in turn and hang from short ropes |
 | Under "Play" | in the plank | 26 px | Only when there is something to continue, such as "Next: race to Redwater" |
-| Honk | bottom left | | H or Y. It honks and a word slams in. No other use, just fun. The car stands still in the game, because its water is in the same picture |
+| Honk | bottom left | | H or Y. The car jumps higher and lands with a bigger splash. No other use, just fun |
 | Version | bottom right 30, 24 | 26 px | |
 
+- **The car in the game is a rendered animation,** a loop of 52 pictures at 30 a second: it lands, hops, ducks and jumps, with springs, turning wheels and water that stays where it was thrown. The top of the hop is the still picture, and the calm setting stops it there.
+  - `work/title-alive.py` renders it from the same scene as `work/title.py`, and `work/title-alive-pack.py` packs it into four textures and a small JSON file. How it moves is in `work/title_motion.py`, and `TitleCar.cpp` has the same numbers, so change both.
+  - **The finished textures aren't in Git.** They're in the draft release `workshop-files` as `title-alive.zip`. Unpack it into `art/screens/alive`, then run `Game/Tools/Import-Art.ps1 -Only screens`. Without them the title shows the still car.
+  - The layers from back to front: `ground` hides the old car's shadow in the background, `back` has the shadow, the puddle and the water behind the car, then come `car` and `front`. The game moves only `car`.
 - First start has no Garage plank, because there are no points yet. The 5-wave version never has one.
-- **Play** makes the car charge at the camera, then water washes over the screen (0.76 s in total) and the map opens.
+- **Play** makes the car charge at the camera, without its water, then water washes over the screen (0.76 s in total) and the map opens.
 - B or Esc on the title asks before quitting. "Stay" is selected.
 - **Credits** name the fonts and Unreal Engine. The line for borrowed icons is gone, because none are left.
 - "Main menu" with Esc or B now also exists on the map screen and after a round.
@@ -316,7 +320,7 @@ Prompts switch the moment the other device is used. Everything can be reached wi
 | Super weapon | three stickers fly together 0.9 s, result pops 0.55 s, name at 1.15 s | |
 | Logo drops in | 0.8 s | falls, overshoots 22 px, settles |
 | Car idles on the title | 1.15 s | bounces 11 px, loops |
-| Honk | 0.8 s | word slams in and stays. The prototype's car also jumps 52 px, the game's doesn't |
+| Honk | 0.8 s | word slams in and stays. In the game the car jumps 0.66 m higher than usual, in the prototype 52 px |
 | Can't afford | 0.38 s | shake 12 px |
 
 HUD animation runs on game time while driving. In building and loot the world is paused, so run the UI on real time. The setting "Flashing and pulsing" turns off shaking, the pulsing screen edge and rotating rays.
