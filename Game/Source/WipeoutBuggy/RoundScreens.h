@@ -59,6 +59,7 @@ public:
 	void BuildView(FVector& Focus, float& Distance, float& Yaw, FVector2f& Shift) const;
 	/** At the start few signs show only the first keys, and then H brings the rest instead of taking them away. */
 	void ToggleHelp() { bHelp = bHelpAsked = !bHelp || (FCalmScreen::IsOn() && !bHelpAsked); HelpFade = 1.f; }
+	void HideHelp() { bHelp = bHelpAsked = false; }
 	void Pan(FVector2f By) { PanBy = By; if (!By.IsNearlyZero() && !bMouse) bCentre = true; }
 	/** Pulls the building view along with the mouse, in screen pixels. */
 	void Drag(FVector2f Pixels);
