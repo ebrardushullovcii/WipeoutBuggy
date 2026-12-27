@@ -1,0 +1,135 @@
+#include "MenuTest.h"
+#include "BuildRules.h"
+#include "GameData.h"
+#include "InputKeyEventArgs.h"
+#include "Items.h"
+#include "MenuScreens.h"
+#include "Profile.h"
+#include "RoundController.h"
+#include "RoundGame.h"
+#include "RoundScreens.h"
+#include "TowerActor.h"
+
+// -MenuTest=island on any round map. Use the same coordinates and press/release route as the player.
+void AMenuTest::FillIsland()
+{
+	const auto UI = [this] { return Player->Screens(); };
+	const auto Aim = [this, UI](FName Id) { UI()->MouseMoved(UI()->TestSpot(Id) * Player->ViewScale()); };
+	const auto Click = [Aim, UI](FName Id) { Aim(Id); UI()->Click(); };
+	const auto Input = [this](FKey K, bool bDown)
+	{
+		Player->InputKey(FInputKeyEventArgs::CreateSimulated(K, bDown ? IE_Pressed : IE_Released, bDown ? 1.f : 0.f));
+	};
+	const auto NextPad = [this]
+	{
+		for (int32 I = 0; I < Round->Map().OwnSites; ++I)
+			if (Round->CanBuild(I, "WaterCannon")) return FName(*FString::Printf(TEXT("Pad%d"), I));
+		return NAME_None;
+	};
+	const auto IdOf = [this](int32 N)
+	{
+		const ATowerActor* T = Round->Tower(N);
+		return T ? FName(*FString::Printf(TEXT("Tower%d"), int32(T->Site - Round->Map().Sites.GetData()))) : NAME_None;
+	};
+	const auto FillTo = [this, UI](int32 Goal)
+	{
+		const auto Next = [this]() -> FName
+		{
+			const int32 Count = Round->AllTowers().Num();
+			const FName Others[] = { "GiantFan", "Freezer", "LightningTower" };
+			return Count < 10 ? FName("WaterCannon") : Others[Count % 3];
+		};
+		for (int32 I = 0; I < Round->Map().OwnSites && Round->AllTowers().Num() < Goal; ++I) Round->Build(I, Next());
+		// Even maps with few squares can hold forty with free placement. Grow around the roads first.
+		for (const FRoad& Road : Round->Map().Roads)
+			for (int32 I = 15; I < Road.Points.Num() && Round->AllTowers().Num() < Goal; I += 17)
+				for (float Side : { 2000.f, -2000.f, 3700.f, -3700.f })
+				{
+					if (Round->AllTowers().Num() >= Goal) break;
+					const FBuildSpot Place = FBuildRules::Check(*Round, Road.At(float(I), Side), Next());
+					if (Place.bOk) Round->BuildAt(Place, Next());
+				}
+		UI()->ResetBuildView();
+	};
+	Stops = {
+		{ TEXT("start"), 2.f, [this]
+		{
+			Me().UnlockEverything();
+			Menu->Pick.Map = Round->MapName();
+			Menu->Pick.Towers = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
+			Menu->StartRound();
+		}, [this] { return !Menu->IsOpen(); }, false },
+		{ TEXT("ready"), 1.f, [this] { Round->Xp = 5000; Round->SetBuilding(true); }, [UI] { return UI()->IsMapOpen(); }, false },
+		{ TEXT("drag"), .6f, [this, UI, Aim, NextPad]
+		{
+			Aim("CardWaterCannon");
+			UI()->DragCard(UI()->CardUnderMouse(), UI()->TestSpot(NextPad()) * Player->ViewScale());
+		}, [UI] { return UI()->InHand() == "WaterCannon"; } },
+		{ TEXT("one"), 2.f, [this, UI, NextPad]
+		{
+			UI()->DropCard(UI()->TestSpot(NextPad()) * Player->ViewScale());
+		}, [this, UI] { return Round->AllTowers().Num() == 1 && UI()->InHand().IsNone() && UI()->TestFraming(); }, true, true },
+		{ TEXT("five"), 2.f, [this, Input, Click, NextPad]
+		{
+			Input(EKeys::One, true);
+			for (int32 J = 0; J < 4; ++J) Then([Click, NextPad] { Click(NextPad()); });
+			Then([Input] { Input(EKeys::One, false); });
+		}, [this] { return Round->AllTowers().Num() == 5; } },
+		{ TEXT("island"), 8.f, [this, UI, FillTo]
+		{
+			if (!UI()->InHand().IsNone()) UI()->Press(EKeys::Escape);
+			FillTo(25);
+			for (int32 J = 10; J < 25; ++J) if (ATowerActor* T = Round->Tower(J))
+			{
+				for (int32 K = 0; K < J % 5; ++K) Round->PayUpgrade(*T, J % 2);
+				if (J % 5 == 0) Round->ToggleGoal(*T, 0, 5);
+			}
+			if (ATowerActor* T = Round->Tower(0)) T->Bar = 17;
+			if (ATowerActor* T = Round->Tower(7)) T->bFree = true;
+			if (ATowerActor* T = Round->Tower(8)) T->HurtTower(1.e6f);
+			if (ATowerActor* T = Round->Tower(9)) Round->ToggleGoal(*T, 1, 3);
+			Round->Xp = 1840;
+			UI()->MouseMoved({ 1, 1 });
+		}, [this, UI] { return Round->AllTowers().Num() == 25 && UI()->TestFraming(); }, true, true },
+		{ TEXT("pressure"), 1.4f, [this, Click, IdOf, Aim]
+		{
+			Click(IdOf(0)); Then([Aim] { Aim("QuickB"); });
+		}, [UI] { return UI()->IsBoardOpen() && !UI()->FullBoard() && UI()->TestFraming(52.f); } },
+		{ TEXT("keys"), .8f, [this] { Press(EKeys::E); Press(EKeys::Q); },
+			[this] { const ATowerActor* T = Round->Tower(0); return T && T->Tier[0] == 1 && T->Tier[1] == 1 && Round->Xp == 1797 && !Round->Items()->IsHeld() && !Round->Items()->Thrown; } },
+		{ TEXT("pad"), 1.f, [this, Click, IdOf]
+		{
+			Click(IdOf(1)); Press(EKeys::Gamepad_LeftShoulder); Press(EKeys::Gamepad_RightShoulder);
+		}, [this] { const ATowerActor* T = Round->Tower(1); return T && T->Tier[0] == 1 && T->Tier[1] == 1 && !Round->Items()->Thrown; } },
+		{ TEXT("all_tiers"), 1.6f, [Click] { Click("Details"); }, [UI] { return UI()->FullBoard(); } },
+		{ TEXT("back"), 1.2f, [this] { Press(EKeys::Gamepad_FaceButton_Right); }, [UI] { return !UI()->FullBoard() && UI()->IsBoardOpen(); }, false },
+		{ TEXT("group"), 1.f, [this, Click]
+		{
+			Click("Group"); Then([Click] { Click("Tier13"); });
+		}, [UI, this] { return UI()->GroupOpen() && UI()->GroupCost() == 1740 && Round->Xp == 1737 && Round->Tower(0) && !Round->Tower(0)->HasGoal(); } },
+		{ TEXT("cancel"), .5f, [Click] { Click("CancelGroup"); }, [this, UI] { return !UI()->GroupOpen() && Round->Tower(0) && !Round->Tower(0)->HasGoal(); }, false },
+		{ TEXT("confirm"), 1.2f, [this, Click, UI, Aim]
+		{
+			Aim("CardWaterCannon"); UI()->Press(EKeys::RightMouseButton);
+			Then([Click] { Click("Tier13"); });
+			Press(EKeys::Gamepad_FaceButton_Bottom);
+		}, [this, UI]
+		{
+			if (UI()->GroupOpen() || Round->Xp != 1737 || !Round->Tower(7) || !Round->Tower(7)->bFree) return false;
+			for (int32 J = 0; J < 10; ++J)
+			{
+				const ATowerActor* T = Round->Tower(J);
+				if (!T || T->GoalTier != 3 || T->GoalPath != 1) return false;
+			}
+			return true;
+		} },
+		{ TEXT("forty"), 8.f, [this, UI, FillTo]
+		{
+			UI()->Press(EKeys::Escape); Round->Xp = 3000; FillTo(40);
+		}, [this, UI] { return Round->AllTowers().Num() == 40 && UI()->TestFraming(); }, true, true },
+		{ TEXT("drive"), .8f, [this, Click, IdOf, Input]
+		{
+			Click(IdOf(0)); Then([Input] { Input(EKeys::Q, true); }); Press(EKeys::B); Then([Input] { Input(EKeys::Q, false); });
+		}, [this, UI] { return !Round->IsBuilding() && !UI()->IslandFigures() && !Round->Items()->IsHeld() && Round->Items()->Thrown == 0; } }
+	};
+}

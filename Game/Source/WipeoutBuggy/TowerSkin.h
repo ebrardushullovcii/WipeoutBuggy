@@ -77,6 +77,12 @@ public:
 	/** Once per frame, after all towers have moved: sends the rows that changed to the graphics card. */
 	void EndFrame();
 
+	/** Build camera only. Leave every instance and its driving visibility intact. */
+	template<class F> void VisitMeshes(const F& Visit) const
+	{
+		for (const FShown& S : Meshes) if (auto* C = S.Mesh.Get()) Visit(C);
+	}
+
 private:
 	/** A part's place in the world, ready for the shader. */
 	struct FPlace { FVector3f X = FVector3f::ZeroVector, Y = FVector3f::ZeroVector, Z = FVector3f::ZeroVector; FVector At = FVector::ZeroVector; };

@@ -22,6 +22,7 @@ public:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	virtual void PlayerTick(float Dt) override;
+	virtual void UpdateHiddenComponents(const FVector& ViewLocation, TSet<FPrimitiveComponentId>& Hidden) override;
 	virtual bool InputKey(const FInputKeyEventArgs& Args) override;
 
 	ARoundGame* GetRound() const { return Round; }
@@ -56,7 +57,8 @@ private:
 	bool bMouseInMenus = false;
 	bool bPadNow = false, bWasBuilding = false, bWasStopped = false, bWasPicking = false, bStickFree = false;
 	float Lift = 0.f, StepWait = 0.f, Dragged = 0.f;
-	bool bDrag = false;
+	bool bDrag = false, bFromTray = false;
+	FName DragType;
 	FHeldKeys Held;
 	/** Moves the ring while an item is held: the mouse stays in one place meanwhile, so it never meets the edge of the window. */
 	void AimItem(float Dt, bool bMayAim);
