@@ -1778,6 +1778,13 @@ namespace
 		Expect(FMoments::Start(*Round, Saved, Why), "One of a flood: can't go on from the save");
 		S = Plain();
 		Expect(S && FMath::Abs(S->Part - Want) < .001f, "One of a flood: after going on he is a whole surfer");
+		// A whole island of them gets through a file.
+		Round->SkipQueue();
+		const auto Many = [&] { int32 N = 0; for (const FSurfer& X : Round->Crowd()->Surfers) N += !X.bDead; return N; };
+		while (Many() < 1100) Round->Crowd()->Spawn("Surfer", 0, 20.f + Many() % 60, 0.f, 1.f, 1.f);
+		const int32 Had = Many();
+		const auto Full = FRoundSave::Snap(*Round, *Me);
+		Expect(FMoments::Start(*Round, Full, Why) && Many() == Had, "One of a flood: " + std::to_string(Many()) + " of " + std::to_string(Had) + " surfers come back from a save");
 	}
 
 	// ================================================================ A later map is tougher for everybody, once (RoundGame.cpp, NewerEnemies.cpp)

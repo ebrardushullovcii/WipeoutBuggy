@@ -1102,7 +1102,7 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 		MW->Water.Clock = Now;
 		MW->ApplyRestored(R);
 	}
-	int32 Room = 700;
+	int32 Room = 1600; // more than F1 allows at once, so nobody gets lost on the way through a file
 	TArray<int32> LoadedSurferIds;
 	if (!R.Roads.Roads.IsEmpty())
 	for (const TSharedPtr<FJsonObject>& One : Parts(M, TEXT("surfers")))
