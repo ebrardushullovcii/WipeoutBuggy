@@ -18,6 +18,8 @@
 #include "BuggyPawn.h"
 #include "CarTrick.h"
 #include "Crowd.h"
+#include "CrowdArrow.h"
+#include "CalmScreen.h"
 #include "Endless.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -1249,6 +1251,171 @@ namespace
 		}
 	}
 
+	/** A parked, unarmed car on Coast, coming back from building in a live wave. */
+	static void TestRiderReturn()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		if (!OpenCleanCoast(Round, Car, 53) || !Round || !Car) return;
+		ACrowd& C = *Round->Crowd();
+		Round->SkipTo(14);
+		Round->StartWave();
+		Car->PlaceAt(FVector(8100., 7900., 1610.), FVector::ForwardVector);
+		for (int32 i = 0; i < 1314; ++i) Round->Fight(1.f / 60.f);
+		Round->SetBuilding(true);
+		Round->SetBuilding(false);
+		int32 Sent = 0;
+		for (int32 i = 0; i <= 360; ++i)
+		{
+			if (i) Round->Fight(1.f / 60.f);
+			int32 Boards = 0, Close = 0, CloseRiders = 0;
+			for (const FSurfer& S : C.Surfers)
+			{
+				if (S.bDead) continue;
+				if (S.bSurfsToCar)
+				{
+					++Boards;
+					if (i && S.MoodTime < .02f) ++Sent;
+				}
+				if (FVector::DistSquared2D(S.Pos, Car->GetActorLocation()) < 4000. * 4000.)
+				{
+					++Close;
+					if (S.bRodeToCar) ++CloseRiders;
+				}
+			}
+			if (i % 60 == 0) std::fprintf(stderr, "Build +%ds wave %d, %d riding, %d sent since exit, within 40m %d (%d riders)\n",
+				i / 60, Round->Wave(), Boards, Sent, Close, CloseRiders);
+			Expect(Round->Wave() == 14, "return changed the running wave");
+			if (i == 0) Expect(Boards > 0, "wave 14 did not send the first group");
+			Expect(Boards <= 8, "more than eight riders");
+			if (i < 300) Expect(!Sent && CloseRiders <= 8, "new launch or riders stacked during build grace");
+		}
+	}
+
+	static void TestRiderAttack()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 54);
+		if (!Round || !Car) return;
+		ACrowd& C = *Round->Crowd();
+		Round->SkipTo(14);
+		FNonstop::bByHand = false;
+		FNonstop::bRobots = true;
+		FNonstop::bOn = true;
+		Round->Nonstop.Wait(false);
+		Expect(!Round->Nonstop.Advance(*Round, 2.95f), "setup before countdown expiry");
+		Round->SetBuilding(true);
+		Round->SetBuilding(false);
+		Expect(Round->Nonstop.Left() >= 3.f && !Round->Nonstop.Advance(*Round, 2.99f), "short countdown survived building");
+		Expect(Round->Nonstop.Advance(*Round, .02f), "automatic wave failed to resume");
+		Round->StartWave();
+		FVector Ahead;
+		PlaceCarAndCrowd(W, Round, Car, 180.f, 0.f, 0.f, 0, false, false, Ahead);
+		const auto Fill = [&](int32 Count)
+		{
+			for (int32 i = 0; i < Count; ++i)
+			{
+				FSurfer& S = C.Spawn("SurferNoodles", 0, 10.f, 0.f, 1.f, 1.f);
+				S.Pos = S.Was = Car->GetActorLocation() + FVector(8000. + i * 10., 0., 0.);
+				S.Left = 120.f;
+			}
+		};
+		Fill(3);
+		Expect(!FCrowdArrow::CanSearch(*Round), "search arrow before the last landing");
+		Fill(397);
+		FCrowdArrow Arrow;
+		for (int32 i = 0; i < 20; ++i) Arrow.Step(*Round, Car->GetActorLocation(), .2f);
+		Expect(!Arrow.Shown() && !FCrowdArrow::AtTank(C), "ordinary crowd got an arrow");
+		for (int32 i = 0; i < 50; ++i) C.Surfers[300 + i].Mood = ESurferMood::HitTank;
+		Expect(FCrowdArrow::AtTank(C) == 50 && !FCrowdArrow::CanSearch(*Round), "tank alert must group all fifty, without a search arrow");
+		Expect(FCrowdArrow::RecentHit(10., 8.) && !FCrowdArrow::RecentHit(10., 7.) && !FCrowdArrow::RecentHit(10., 11.), "tower warning lifetime");
+		for (int32 Limit : { 2, 3 })
+		{
+			FCalmScreen::FEdgeRoom Room(Limit);
+			Expect(Room.Take(false) && Room.Take(false) && !Room.Take(false) && Room.Take(true) && !Room.Take(true), "two ordinary arrows plus the boss");
+		}
+		Round->SkipQueue();
+		Expect(!FCrowdArrow::CanSearch(*Round), "hundreds left after last landing");
+		C.CarDrawCm = 6000.f;
+		C.SurfSeconds = FNonstop::Num("SurfSeconds");
+		const auto CountBoards = [&]()
+		{
+			int32 N = 0;
+			for (const FSurfer& S : C.Surfers) if (!S.bDead && S.bSurfsToCar) ++N;
+			return N;
+		};
+		for (int32 Modal = 0; Modal < 3; ++Modal)
+		{
+			if (Modal == 1) { Round->Freeze(true); Round->Freeze(false); }
+			if (Modal == 2) { Round->SetPaused(true); Round->SetPaused(false); }
+			C.PassTime(4.99f);
+			C.SendRiders();
+			Expect(!CountBoards(), "new group before five driving seconds");
+			C.PassTime(.02f);
+			Expect(Round->Nonstop.CanSendRiders(C.Clock()), "grace did not expire");
+		}
+		C.SendRiders();
+		Expect(CountBoards() == 8 && Round->Nonstop.Warning(C.Clock()) == 8, "first group and warning");
+		Expect(!Round->Nonstop.Warning(C.Clock() + 3.) && !Round->Nonstop.CanSendRiders(C.Clock() + 11.), "warning or cooldown duration");
+		C.PassTime(13.f);
+		C.SendRiders();
+		Expect(CountBoards() == 8, "second group stacked on first");
+		C.Surfers[0].Mood = ESurferMood::Chase;
+		C.Surfers[0].bSurfsToCar = false;
+		C.SendRiders();
+		Expect(CountBoards() == 7, "chasing rider replaced early");
+
+		// Let one real rider come all the way in on a stretch of open road.
+		C.Clear();
+		Round->Nonstop.Wait(true);
+		Fill(8);
+		C.SendRiders();
+		if (CountBoards() != 8) { Expect(false, "could not start test attack"); return; }
+		for (int32 i = 1; i < 8; ++i) C.Hurt(C.Surfers[i], 1000.f, { INDEX_NONE, "SquirtGun" });
+		const int32 RiderId = C.Surfers[0].Id;
+		constexpr float Dt = 1.f / 60.f;
+		C.PassTime(Dt); C.Advance(Dt);
+		FSurfer* Rider = C.Find(RiderId);
+		if (!Rider || !Rider->bSurfsToCar) { Expect(false, "lost rider"); return; }
+		Expect(FMath::IsNearlyEqual(C.Hurt(*Rider, 4.f, { INDEX_NONE, "SquirtGun" }), 4.f, .001f), "board reduced weapon damage");
+		Expect(FMath::IsNearlyEqual(C.Force(*Rider), 1.f, .001f), "rider attack not at full strength");
+		// The lead must change direction without adding a moving car's velocity to the ride.
+		PlaceCarAndCrowd(W, Round, Car, 180.f, 20.f, 0.f, 0, false, false, Ahead);
+		Rider->Pos = Car->GetActorLocation() - Car->GetActorForwardVector() * 800.;
+		const FVector NearStart = Rider->Pos;
+		C.SurfToCar(*Rider, Dt);
+		Expect(FVector::Dist2D(NearStart, Rider->Pos) / Dt <= 901., "board inherited car velocity");
+		PlaceCarAndCrowd(W, Round, Car, 180.f, 0.f, 0.f, 0, false, false, Ahead);
+		const FVector Direction = (Ahead - Car->GetActorLocation()).GetSafeNormal2D();
+		Rider->Pos = Rider->Was = Car->GetActorLocation() + Direction * 3000.;
+		const float Before = Round->News.CarLost;
+		bool bLanded = false;
+		for (int32 i = 0; i < 420 && Round->News.CarLost == Before; ++i)
+		{
+			const FVector Was = Rider->Pos;
+			C.PassTime(Dt); C.Advance(Dt);
+			Rider = C.Find(RiderId);
+			if (!Rider) break;
+			if (Rider->bSurfsToCar)
+			{
+				const double Speed = FVector::Dist2D(Was, Rider->Pos) / Dt;
+				Expect(Speed <= 901. && Speed <= Car->CouldDrive() * .75 + 1., "board outpaced the car speed limit");
+				if (FVector::Dist2D(Was, Car->GetActorLocation()) > 1000.) Expect(Speed > 500., "rider stalled before the dismount");
+			}
+			else bLanded |= Rider->Mood == ESurferMood::Chase;
+		}
+		Expect(bLanded && Round->News.CarLost >= Before + 1.49f, "surviving rider did not land and hit the parked car");
+
+		C.Clear();
+		Fill(3);
+		for (int32 i = 0; i < 20; ++i) Arrow.Step(*Round, Car->GetActorLocation(), .2f);
+		Expect(Arrow.Shown() && Arrow.Count() == 3, "last distant surfers have no direction");
+		Fill(397);
+		Arrow.Step(*Round, Car->GetActorLocation(), .01f);
+		Expect(!Arrow.Shown(), "search arrow lingered into a crowd");
+	}
+
 	/** Sending riders to the car and bringing back whoever is stuck each happen once a second, and never in the same picture. */
 	static void TestCrowdSecondJobsApart()
 	{
@@ -2284,6 +2451,8 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 	}
 
 	const std::vector<FCase> Cases = {
+		{ "rider_attack", TestRiderAttack },
+		{ "rider_return", TestRiderReturn },
 		{ "OriginalGrounds", TestOriginalGrounds },
 		{ "car_tricks_base_5", TestAllCarTricksGroup1 },
 		{ "car_tricks_new_5", TestAllCarTricksGroup2 },

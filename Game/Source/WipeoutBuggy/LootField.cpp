@@ -1,4 +1,5 @@
 #include "LootField.h"
+#include "CalmScreen.h"
 #include "Endless.h"
 #include "MapActors.h"
 #include "Arsenal.h"
@@ -249,7 +250,7 @@ void ALootField::Advance(float Dt)
 			B.bLanded = true;
 			Round->Noise("LootDrop", B.At);
 			Fx->Burst(B.At, 14, 0.9f, FLinearColor(0.7f, 0.5f, 0.3f), LootGold, 0.4f);
-			Fx->Ring(B.At, 500.f, LootPurple, 0.5f);
+			Fx->Ring(B.At, 500.f, (FCalmScreen::bGoldChests || B.bGold) ? LootGold : LootPurple, 0.5f);
 		}
 		if (!B.bLanded) continue;
 		// It keeps its eyes on you.
@@ -488,7 +489,7 @@ void ALootField::Draw(FPropArt& Art, float Dt)
 		// A column of light, so you find it from across the gorge. Thin enough not to hide anything.
 		const float Pulse = 1.f + 0.18f * FMath::Sin(float(T) * 3.f), Fade = FMath::Clamp(FMath::Min(Age * 2.f, Left), 0.f, 1.f);
 		// It burns down like a candle: the shorter it is, the less time is left.
-		const FLinearColor Light = B.bGold ? LootGold : LootPurple;
+		const FLinearColor Light = (FCalmScreen::bGoldChests || B.bGold) ? LootGold : LootPurple;
 		const float High2 = (B.bGold ? 6200.f : 4200.f) * (0.12f + 0.88f * FMath::Clamp(Left / FMath::Max(B.Stay, 1.f), 0.f, 1.f));
 		const FVector Low = B.At + FVector(0, 0, 160.f), Top = B.At + FVector(0, 0, 160.f + High2);
 		const double Eye = Round->Car() ? FVector::Dist2D(B.At, Round->Car()->GetActorLocation()) : 0.;

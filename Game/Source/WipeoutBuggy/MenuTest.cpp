@@ -777,6 +777,7 @@ void AMenuTest::Fill()
 		FString Asked; FParse::Value(FCommandLine::Get(), TEXT("RidePath="), Asked, false);
 		TArray<FString> Points; Asked.ParseIntoArray(Points, TEXT("/"));
 		for (const FString& One : Points) { FString X, Y; if (One.Split(TEXT(":"), &X, &Y)) Path->Add(FVector2D(FCString::Atod(*X), FCString::Atod(*Y)) * 100.); }
+		const bool bRideBuild = FParse::Param(FCommandLine::Get(), TEXT("RideBuild"));
 		int32 Wave = 20; float Seconds = 30.f, Throttle = .7f;
 		FParse::Value(FCommandLine::Get(), TEXT("RideWave="), Wave); FParse::Value(FCommandLine::Get(), TEXT("RideSeconds="), Seconds); FParse::Value(FCommandLine::Get(), TEXT("RideThrottle="), Throttle);
 		const TSharedRef<int32> Next = MakeShared<int32>(1);
@@ -832,11 +833,12 @@ void AMenuTest::Fill()
 		};
 		Stops = {
 			{ TEXT("start"), 1.5f, [this] { const FName Map = Round->MapName(); Me().Unlock("Map", Map); Menu->Pick.Map = Map; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
-			{ TEXT("wave"), 1.f, [this, Path, Wave, Follow]
+			{ TEXT("wave"), bRideBuild ? .25f : 1.f, [this, Path, Wave, Follow, bRideBuild]
 				{
 					Round->bEndlessHealth = true;
 					FLoadout& L = Round->Arms()->Load; L.Clear();
-					for (const FName W : { FName("SharkPack"), FName("CoconutMortar"), FName("BeachBall"), FName("LoudSpeakers") }) L.Give(W, 3);
+					// Leave the car unarmed in the return test so the first group can reach it.
+					if (!bRideBuild) for (const FName W : { FName("SharkPack"), FName("CoconutMortar"), FName("BeachBall"), FName("LoudSpeakers") }) L.Give(W, 3);
 					// -RideCar=TowTruck films another car, with the weapon it starts with on top of the four.
 					FString RideCar;
 					if (FParse::Value(FCommandLine::Get(), TEXT("RideCar="), RideCar))
@@ -854,7 +856,7 @@ void AMenuTest::Fill()
 						Round->bEndlessHealth = false; Round->HurtTank(FMath::Max(Round->TankNow() - Full * TankLeft / 100.f, 0.f), FVector::ZeroVector); Round->bEndlessHealth = true;
 						UE_LOG(LogTemp, Display, TEXT("MENU: the tank is at %.0f %%"), Round->TankShare() * 100.f);
 					}
-					// -RideSet=SurfGuard:0/SurfSpeed:30 tries other numbers of the F1 page Crowd.
+					// -RideSet=SurfSpeed:7/SurfQuiet:8 tries other numbers of the F1 page Crowd.
 					FString Set; FParse::Value(FCommandLine::Get(), TEXT("RideSet="), Set, false);
 					TArray<FString> Pairs; Set.ParseIntoArray(Pairs, TEXT("/"));
 					for (const FString& Pair : Pairs) { FString Key, To; if (Pair.Split(TEXT(":"), &Key, &To)) { FNonstop::SetNum(FName(*Key), FCString::Atof(*To)); UE_LOG(LogTemp, Display, TEXT("MENU: %s is %s"), *Key, *To); } }
@@ -869,6 +871,24 @@ void AMenuTest::Fill()
 					FString Video, FFmpeg;
 					if (FParse::Value(FCommandLine::Get(), TEXT("MenuVideo="), Video) && FParse::Value(FCommandLine::Get(), TEXT("FFmpeg="), FFmpeg)) { Tape.Start(Video, FFmpeg); Film = 0.; Since = 0.; Sign::FilmTime = 0; }
 				}, [this, Wave] { return Round->GetPhase() == ERoundPhase::Fighting && Round->Wave() == Wave; }, false } };
+		// Optional stationary return from building. The clock starts again after the resume countdown.
+		if (bRideBuild)
+		{
+			Stops.Add({ TEXT("build_in_wave"), .5f, [this] { Round->SetBuilding(true); }, [this] { return Round->IsBuilding(); } });
+			Stops.Add({ TEXT("back_driving"), 4.f, [this] { Round->SetBuilding(false); }, [this]
+			{
+				return Round->CountDown() <= 0.f && !Round->IsBuilding() && !Round->Nonstop.CanSendRiders(Round->Crowd()->Clock());
+			}, true, true });
+			Stops.Add({ TEXT("still_quiet"), 4.f, nullptr, [this, Wave]
+			{
+				return Round->Wave() == Wave && !Round->Nonstop.CanSendRiders(Round->Crowd()->Clock()) && !Round->Nonstop.Warning(Round->Crowd()->Clock());
+			} });
+			Stops.Add({ TEXT("riders_announced"), 12.f, nullptr, [this]
+			{
+				const int32 N = Round->Nonstop.Warning(Round->Crowd()->Clock());
+				return N == 8 && Round->Crowd()->Surfers.ContainsByPredicate([](const FSurfer& S) { return !S.bDead && S.bSurfsToCar; });
+			}, true, true });
+		}
 		// A real screenshot every five seconds, to judge the film against.
 		for (float At = 5.f; At <= Seconds + .01f; At += 5.f) Stops.Add({ FString::Printf(TEXT("ride_%02d"), FMath::RoundToInt(At)), 5.f, nullptr, nullptr });
 		return;
@@ -1387,7 +1407,9 @@ void AMenuTest::Fill()
 		Stops.Append({
 			// Building stops the countdown.
 			{ TEXT("clock_stood"), .3f, [this] { Then([this] { Round->SetBuilding(false); }); }, [this] { return !Round->IsBuilding() && FMath::Abs(Round->Nonstop.Left() - ChestTime) < 1.f; }, false },
-			{ TEXT("last_seconds"), 25.f, nullptr, [this] { return Round->Nonstop.Left() < 2.8f; }, true, true },
+			{ TEXT("last_seconds"), 25.f, nullptr, [this] { return Round->Nonstop.Left() < 1.f; }, true, true },
+			{ TEXT("late_build"), .5f, [this] { Round->SetBuilding(true); }, [this] { return Round->IsBuilding(); }, false },
+			{ TEXT("time_to_drive"), .3f, [this] { Round->SetBuilding(false); }, [this, Counts] { return Counts() && Round->Nonstop.Left() > 2.f; } },
 			{ TEXT("wave_1"), 5.f, nullptr, Fights, true, true },
 			{ TEXT("wave_1_later"), 2.5f, nullptr, Fights },
 			{ TEXT("dustin_falls"), .35f, [this, Dustin] { FDustin::Scatter(*Round, 100); if (FDustin* D = Dustin()) D->PutAhead(*Round); }, [Dustin] { return Dustin() && Dustin()->IsWaiting(); } },
