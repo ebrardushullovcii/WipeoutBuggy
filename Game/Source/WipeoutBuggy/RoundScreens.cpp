@@ -956,7 +956,7 @@ void SRoundScreens::RaceSign(const FPainter& P) const
 	const float Wide = FMath::Max(KW + Measure(O.Title, Font(EFont::Sign, 38)).X, Measure(O.Line, Font(EFont::ExtraBold, 28)).X * 1.04f) + 60.f;
 	const FPainter Q = P.Faded(Gate->Sign());
 	const FVector2f A((W - Wide) * .5f, H - 64 - 124);
-	RaceSignAt = A; RaceSignSize = { Wide, 124 }; RaceSignSeen = Now;
+	RaceSignAt = A; RaceSignSize = { Wide, 124 }; RaceSignSeen = Now; bRaceHasIt = true;
 	Q.Plate(O.bOpen ? EPlate::Teal : EPlate::Navy, A, { Wide, 124 });
 	if (O.bOpen) Q.Key(K, A + FVector2f(30, 17));
 	Q.Text(O.Title, A + FVector2f(30 + KW, 15), EFont::Sign, 38, Mustard);
@@ -967,7 +967,7 @@ void SRoundScreens::RaceSign(const FPainter& P) const
 /** It stands where the race's sign does, which goes first, and the arrows make the same room for it. */
 void SRoundScreens::TutorialTip(const FPainter& P) const
 {
-	if (RaceSignSeen == Now || Round->RepairProgress() > 0.f || Round->IsOver()) return;
+	if ((bRaceHasIt && RaceSignSeen == Now) || Round->RepairProgress() > 0.f || Round->IsOver()) return;
 	const FTutorial::ETip Tip = Tutorial.Now(*Round, Now);
 	if (Tip == FTutorial::ETip::None) return;
 	constexpr float Px = 38.f, Most = 720.f;
@@ -978,7 +978,7 @@ void SRoundScreens::TutorialTip(const FPainter& P) const
 	const float Room = FMath::Min(Measure(S, Font(EFont::Bold, Px)).X + 4.f, Most - KW);
 	const float High = 74.f + P.Faded(0.f).Wrapped(S, { 0, 0 }, Room, EFont::Bold, Px), Wide = FMath::Max(KW + Room, 200.f) + 60.f;
 	const FVector2f A((W - Wide) * .5f, H - 64 - High);
-	RaceSignAt = A; RaceSignSize = { Wide, High }; RaceSignSeen = Now;
+	RaceSignAt = A; RaceSignSize = { Wide, High }; RaceSignSeen = Now; bRaceHasIt = false;
 	P.Plate(EPlate::Teal, A, { Wide, High });
 	P.Text(TEXT("Tutorial"), A + FVector2f(30, 14), EFont::Sign, 26, Mustard);
 	if (KW > 0.f) P.Key(K, A + FVector2f(30, 54));
