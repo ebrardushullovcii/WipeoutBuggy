@@ -83,11 +83,12 @@ namespace TowersPage
 			if (ARoundGame* R = G()) { for (ATowerActor* T : R->AllTowers()) if (T) T->TakeNumbers(); R->LinkTowers(); }
 		}).Starts(1);
 		P.Switch(TEXT("The round's time stays exact, also after hours"), "RoundTimeExact", [] { return ARoundGame::bExactTime; }, [](bool b) { ARoundGame::bExactTime = b; }).Starts(1);
+		static const TCHAR* const Names[6] = { TEXT("Towers: what an upgrade to tier 1 costs"), TEXT("Towers: what an upgrade to tier 2 costs"), TEXT("Towers: what an upgrade to tier 3 costs"), TEXT("Towers: what an upgrade to tier 4 costs"), TEXT("Towers: what an upgrade to tier 5 costs"), TEXT("Towers: what an upgrade to tier 6 costs") };
 		static const TCHAR* const Ids[6] = { TEXT("TierPrice1"), TEXT("TierPrice2"), TEXT("TierPrice3"), TEXT("TierPrice4"), TEXT("TierPrice5"), TEXT("TierPrice6") };
 		// The table has the same prices for every tower, so the first one speaks for all.
 		const auto Usual = [](int32 i) { const FTowerInfo* I = FGameData::Get().Tower("WaterCannon"); return I ? double(I->Upgrades[0][i].XpCost) : 0.0; };
 		for (int32 i = 0; i < 6; ++i)
-			P.Number(FString::Printf(TEXT("Towers: what an upgrade to tier %d costs"), i + 1), TEXT("XP"), Ids[i], 10, 0, 3000, 0, [i, Usual] { return ATowerActor::TierPrice[i] >= 0.f ? double(ATowerActor::TierPrice[i]) : Usual(i); },
+			P.Number(Names[i], TEXT("XP"), Ids[i], 10, 0, 3000, 0, [i, Usual] { return ATowerActor::TierPrice[i] >= 0.f ? double(ATowerActor::TierPrice[i]) : Usual(i); },
 				[i, Usual](double V) { ATowerActor::TierPrice[i] = FMath::IsNearlyEqual(V, Usual(i), 0.001) ? -1.f : float(V); }).Starts(Usual(i)); // the table's price isn't kept, so later changes there still count
 		P.Switch(TEXT("Towers with a goal also spend your XP"), "GoalsTakeXp", [] { return ARoundGame::bGoalsTakeXp; }, [](bool b) { ARoundGame::bGoalsTakeXp = b; }).Starts(1);
 		P.Number(TEXT("Towers with a goal always leave you"), TEXT("XP"), "GoalsLeave", 50, 0, 5000, 0, [] { return ARoundGame::GoalsLeave; }, [](double V) { ARoundGame::GoalsLeave = float(V); }).Starts(0);
