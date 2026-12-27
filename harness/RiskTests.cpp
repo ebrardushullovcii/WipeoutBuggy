@@ -2826,6 +2826,51 @@ namespace
 			// One mistake would only repeat itself from here on.
 			if (!Failures.empty()) break;
 		}
+		// What is still held when a page closes: driving goes on at once, and whatever happens only once waits until the key was let go.
+		const auto Frame = [&] { StepWorld(World, 1.f / 60.f); };
+		struct FHold { FKey K; bool bDrives; const char* What; };
+		for (const bool bBuildView : { false, true }) for (const FHold& Hold : { FHold{ EKeys::W, true, "gas" }, FHold{ EKeys::D, true, "steering" }, FHold{ EKeys::LeftShift, true, "boost" }, FHold{ EKeys::Up, true, "gas on the arrow" }, FHold{ EKeys::Gamepad_FaceButton_Left, true, "drifting on X" },
+			FHold{ EKeys::R, false, "back on track" }, FHold{ EKeys::F, false, "the trick" }, FHold{ EKeys::Q, false, "a throw" } }) for (const bool bBefore : { false, true })
+		{
+			if (!Failures.empty()) break;
+			Set.Reset(TEXT("Buttons"), World);
+			const std::string Who = std::string(Hold.What) + (bBefore ? " held since before " : " pressed on ") + (bBuildView ? "the building view: " : "the pause page: ");
+			if (bBefore && !Hold.bDrives) continue; // pressing those while driving does something, as it should
+			if (bBefore) Send(Hold.K, IE_Pressed);
+			if (bBuildView) Round->SetBuilding(true); else Menus.PauseGame();
+			Frame();
+			Expect(!Drives(), Who + "the page doesn't open");
+			if (!bBefore) Send(Hold.K, IE_Pressed);
+			Signs.Chosen = nullptr; Signs.Pick = NAME_None; Signs.Pad = INDEX_NONE; Signs.bHeld = false;
+			if (bBuildView) Round->SetBuilding(false); else Menus.Resume(); // a click with the mouse
+			Frame();
+			Expect(Drives(), Who + "the page doesn't close");
+			Expect(PC->IsInputKeyDown(Hold.K) == Hold.bDrives, Who + (Hold.bDrives ? "the car doesn't get it at once" : "it counts although it was never let go"));
+			Send(Hold.K, IE_Repeat);
+			Expect(PC->IsInputKeyDown(Hold.K) == Hold.bDrives, Who + "a repeat changes that");
+			Send(Hold.K, IE_Released);
+			Frame();
+			Expect(!PC->IsInputKeyDown(Hold.K), Who + "the key gets stuck");
+		}
+		// Enter chooses and stays down. Whether it builds or sends the wave while driving, it does neither before it was let go.
+		for (const EAct A : { EAct::Build, EAct::Wave })
+		{
+			if (!Failures.empty()) break;
+			Set.Reset(TEXT("Buttons"), World);
+			Set.Bind(A, false, EKeys::Enter);
+			const ERoundPhase Phase = Round->GetPhase(); const int32 Wave = Round->Wave();
+			Menus.PauseGame();
+			Frame();
+			Things(Menus.Spots, [&Menus] { Menus.Resume(); });
+			Send(EKeys::Enter, IE_Pressed);
+			for (int i = 0; i < 5; ++i) { Frame(); Send(EKeys::Enter, IE_Repeat); }
+			Expect(Drives() && Round->GetPhase() == Phase && Round->Wave() == Wave, "page keys: Enter still held after choosing builds or starts a wave");
+			Send(EKeys::Enter, IE_Released);
+			Send(EKeys::Enter, IE_Pressed); Send(EKeys::Enter, IE_Released);
+			Expect(A == EAct::Build ? Round->IsBuilding() : Round->GetPhase() != Phase || Round->Wave() != Wave || !Round->CanStartWave(), "page keys: a fresh press on Enter does nothing");
+			if (Round->IsBuilding()) Round->SetBuilding(false);
+			Frame();
+		}
 		std::printf("    page keys: %d actions on keys tried\n", Tried);
 		Expect(Tried > 150, "page keys: too few were tried");
 		Set.Reset(TEXT("Buttons"), World);

@@ -127,13 +127,7 @@ bool ARaceController::InputKey(const FInputKeyEventArgs& Args)
 	const bool bDown = Args.Event == IE_Pressed || (Args.Event == IE_DoubleClick && Args.Key == EKeys::LeftMouseButton);
 	if (bDown) bPadNow = Args.Key.IsGamepadKey();
 	else if (Args.Key.IsGamepadKey() && FMath::Abs(Args.AmountDepressed) > 0.4f) bPadNow = true;
-	{
-		// The same as in a round: what is left of a press on a page does nothing once the page is closed.
-		const bool bPage = Panel && Panel->IsModal();
-		if (Args.Event == IE_Released || (bDown && !bPage)) PageKeys.Remove(Args.Key);
-		else if (bDown) PageKeys.AddUnique(Args.Key);
-		else if (Args.Event == IE_Repeat && !bPage && PageKeys.Contains(Args.Key)) return true;
-	}
+	if (Held.Eats(Args, Panel && Panel->IsModal(), true)) return true;
 	// Sticks still have to reach the engine, or the page could not ask where they are.
 	if (Panel && Panel->SettingsInput(Args.Key, Args.Event)) return Args.Key.IsAxis1D() || Args.Key.IsAxis2D() ? Super::InputKey(Args) : true;
 	if (bDown && Panel)
@@ -176,6 +170,8 @@ void ARaceController::PlayerTick(float Dt)
 		if (bMouse) { FInputModeGameAndUI Free; Free.SetHideCursorDuringCapture(false); Free.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock); SetInputMode(Free); }
 		else SetInputMode(FInputModeGameOnly());
 	}
+	// After the switch above, which may let go of everything.
+	for (const FKey& K : Held.HandOver(*this, bModal, true)) Super::InputKey(FInputKeyEventArgs::CreateSimulated(K, IE_Pressed, 1.f));
 	if (!bModal) { StepWait = 0.f; bStickFree = false; return; }
 	double X, Y;
 	if (!(bTune && Tune->HasMouse()) && GetMousePosition(X, Y) && FVector2D::Distance(Mouse, FVector2D(X, Y)) > 1.5)

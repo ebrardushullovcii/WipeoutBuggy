@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
+#include "HeldKeys.h"
 #include "RoundController.generated.h"
 
 class ACameraActor;
@@ -55,8 +56,7 @@ private:
 	bool bPadNow = false, bWasBuilding = false, bWasStopped = false, bWasPicking = false, bStickFree = false;
 	float Lift = 0.f, StepWait = 0.f, Dragged = 0.f;
 	bool bDrag = false;
-	/** Pressed on a page and not let go yet. When the page closes, what is left of that press does nothing. */
-	TArray<FKey> PageKeys;
+	FHeldKeys Held;
 	/** Moves the ring while an item is held: the mouse stays in one place meanwhile, so it never meets the edge of the window. */
 	void AimItem(float Dt, bool bMayAim);
 	bool bMouseHeld = false;

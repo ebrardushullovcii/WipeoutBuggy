@@ -119,13 +119,7 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 	else if (Args.Key.IsGamepadKey() && FMath::Abs(Args.AmountDepressed) > 0.4f) bPadNow = true;
 	if (Args.Key == EKeys::MouseX) Looked.X += Args.AmountDepressed; else if (Args.Key == EKeys::MouseY) Looked.Y += Args.AmountDepressed;
 	const FGameSettings& Set = FGameSettings::Get();
-	{
-		// A key that is held repeats. On a page that is the page's business, but behind it the same press must not count a second time.
-		const bool bPage = (Menus && Menus->IsOpen()) || (Round && Panel && Panel->IsModal());
-		if (Args.Event == IE_Released || (bDown && !bPage)) PageKeys.Remove(Args.Key);
-		else if (bDown) PageKeys.AddUnique(Args.Key);
-		else if (Args.Event == IE_Repeat && !bPage && PageKeys.Contains(Args.Key)) return true;
-	}
+	if (Held.Eats(Args, (Menus && Menus->IsOpen()) || (Round && Panel && Panel->IsModal()), false)) return true;
 	if (Menus && Round)
 	{
 		if (Args.Event == IE_Released && Args.Key == EKeys::LeftMouseButton) Menus->MouseUp();
@@ -250,6 +244,8 @@ void ARoundController::PlayerTick(float Dt)
 		if (bMouse) { FInputModeGameAndUI Free; Free.SetHideCursorDuringCapture(false); Free.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock); SetInputMode(Free); }
 		else SetInputMode(FInputModeGameOnly());
 	}
+	// After the switch above, which may let go of everything.
+	for (const FKey& K : Held.HandOver(*this, bModal, false)) Super::InputKey(FInputKeyEventArgs::CreateSimulated(K, IE_Pressed, 1.f));
 	LookAround(!bMouse && !Round->IsPicking() && Round->CountDown() <= 0.f);
 	double X, Y;
 	if (bModal && !(bTune && Tune->HasMouse()) && GetMousePosition(X, Y))
