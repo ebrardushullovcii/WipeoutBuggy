@@ -1716,6 +1716,13 @@ void ACrowd::Stop(FSurfer& S, float Seconds, bool bFrozen, int32 ByTower, bool b
 	if (ByTower != INDEX_NONE) { S.HeldBy = ByTower; S.HeldUntil = Now + 3.0; }
 }
 
+void ACrowd::Iced(FSurfer& S, float Seconds, int32 ByTower) const
+{
+	const float Rest = Round->IceHoldRest();
+	if (Rest <= 0.f) { S.IcedBy = INDEX_NONE; return; }
+	S.IcedBy = ByTower; S.IceRest = Now + Seconds + Rest;
+}
+
 void ACrowd::Chill(FSurfer& S, float Share, float Seconds, int32 ByTower)
 {
 	if (!IsFoe(S)) return;

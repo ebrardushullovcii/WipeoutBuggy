@@ -44,26 +44,26 @@ R07,Redwater,7,2,1.243,0.5131,2.40,0,0,The first tower breakers
 R08,Redwater,8,2,1.386,0.675,2.40,1,0,Busy roads
 R09,Redwater,9,2,1.726,0.8962,1.79,0,0,More kite surfers
 R10,Redwater,10,2,2.149,1.19,1.79,1,0,"Same wind, more people"
-R11,Redwater,11,2,3.089,1.318,0.98,0,0,First car hunters
-R12,Redwater,12,2,4.404,1.46,0.98,1,0,The hunters know your car now
-R13,Redwater,13,3,5.129,1.49,1.34,0,0,Crowd carriers and the first chain
-R14,Redwater,14,3,5.936,1.52,1.34,1,0,Nobody wants to miss this
-R15,Redwater,15,3,6.823,1.559,1.18,1,0,The calm before the boss
-R16,Redwater,16,3,7.808,1.6,1.18,0,0,Halfway boss
-R17,Redwater,17,3,8.546,1.549,0.76,1,0,Goose stampede
-R18,Redwater,18,3,9.349,1.5,0.76,1,0,It doesn't stop
-R19,Redwater,19,4,10.21,1.485,0.77,1,0,Lots of easy surfers
-R20,Redwater,20,4,11.14,1.47,0.77,1,0,Even more easy surfers
-R21,Redwater,21,4,15.54,1.689,0.63,1,0,Everything bounces off
-R22,Redwater,22,4,21.7,1.94,0.63,1,0,No break for you
-R23,Redwater,23,4,26.86,1.8,0.39,1,0,Air raid
-R24,Redwater,24,4,33.25,1.67,0.39,1,0,And they brought cousins
-R25,Redwater,25,4,30.8,1.655,0.18,1,0,More easy surfers
-R26,Redwater,26,4,28.54,1.64,0.18,1,0,You can't see the end of the line
-R27,Redwater,27,4,50.18,1.934,0.16,1,0,Everything at once
-R28,Redwater,28,4,88.22,2.28,0.16,1,0,"Everything at once, again"
-R29,Redwater,29,4,97.64,2.178,0.17,2,0,Nobody stayed at home
-R30,Redwater,30,4,108,2.08,0.17,2,0,Final boss
+R11,Redwater,11,2,2.904,1.239,0.98,0,0,First car hunters
+R12,Redwater,12,2,3.876,1.285,0.98,1,0,The hunters know your car now
+R13,Redwater,13,3,4.514,1.311,1.34,0,0,Crowd carriers and the first chain
+R14,Redwater,14,3,5.224,1.338,1.34,1,0,Nobody wants to miss this
+R15,Redwater,15,3,6.004,1.372,1.18,1,0,The calm before the boss
+R16,Redwater,16,3,6.871,1.408,1.18,0,0,Halfway boss
+R17,Redwater,17,3,7.52,1.363,0.76,1,0,Goose stampede
+R18,Redwater,18,3,8.227,1.32,0.76,1,0,It doesn't stop
+R19,Redwater,19,4,8.985,1.307,0.77,1,0,Lots of easy surfers
+R20,Redwater,20,4,9.803,1.294,0.77,1,0,Even more easy surfers
+R21,Redwater,21,4,13.68,1.486,0.63,1,0,Everything bounces off
+R22,Redwater,22,4,19.1,1.707,0.63,1,0,No break for you
+R23,Redwater,23,4,23.64,1.584,0.39,1,0,Air raid
+R24,Redwater,24,4,29.26,1.47,0.39,1,0,And they brought cousins
+R25,Redwater,25,4,27.1,1.456,0.18,1,0,More easy surfers
+R26,Redwater,26,4,25.12,1.443,0.18,1,0,You can't see the end of the line
+R27,Redwater,27,4,44.16,1.702,0.16,1,0,Everything at once
+R28,Redwater,28,4,77.63,2.006,0.16,1,0,"Everything at once, again"
+R29,Redwater,29,4,85.92,1.917,0.17,2,0,Nobody stayed at home
+R30,Redwater,30,4,95.04,1.83,0.17,2,0,Final boss
 D01,Dam,1,1,0.363,0.225,1.05,1,0,The lake is still full
 D02,Dam,2,1,0.363,0.225,1.05,0,0,They brought friends
 D03,Dam,3,1,0.3983,0.225,1.19,0,0,More of the same and the first breaker
@@ -104,26 +104,26 @@ S07,Ship,7,2,0.9286,0.5035,1.85,0,0,Nobody checks tickets there either
 S08,Ship,8,2,1.037,0.65,1.85,1,0,"Two gangways, twice the noise"
 S09,Ship,9,2,1.374,0.8683,1.7,0,0,Nine kids in one captain's coat
 S10,Ship,10,2,1.82,1.16,1.7,1,0,And ten more under the coat
-S11,Ship,11,2,2.296,1.288,0.89,0,0,First kite surfers
-S12,Ship,12,2,2.891,1.43,1.097,1,0,The wind is on their side
-S13,Ship,13,3,2.23,1.46,1.449,0,0,The first car hunters
-S14,Ship,14,3,2.291,1.49,1.446,1,0,They found your car
-S15,Ship,15,3,2.363,1.525,1.218,1,0,Passengers make room on the gangway
-S16,Ship,16,3,2.434,1.56,1.668,0,0,The kite captain finally has a ship
-S17,Ship,17,3,2.779,1.514,1.157,1,0,Something white on the horizon. It gets bigger
-S18,Ship,18,3,3.174,1.47,1.153,1,0,It is really close now
-S19,Ship,19,3,3.313,1.455,0.9964,1,0,The Ice Cube. We are unsinkable
-S20,Ship,20,3,3.456,1.44,0.9979,1,0,"The ice cube, from close up"
-S21,Ship,21,4,4.386,1.508,0.7651,1,0,A calmer moment
-S22,Ship,22,4,5.566,1.58,0.7641,1,0,No more calm moment
-S23,Ship,23,4,7.894,1.764,0.4409,1,0,The buffet is open
-S24,Ship,24,4,11.2,1.97,0.4406,1,0,They went back for seconds
-S25,Ship,25,4,9.961,1.781,0.2385,1,0,Napkins in the sky
-S26,Ship,26,4,8.861,1.61,0.2386,1,0,The napkins come down again
-S27,Ship,27,4,16.02,1.891,0.2001,1,0,Everybody on deck
-S28,Ship,28,4,28.95,2.22,0.2,1,0,The deck is full. They keep coming
-S29,Ship,29,4,32.97,2.149,0.2021,2,0,The band plays on
-S30,Ship,30,4,37.56,2.08,0.2023,2,0,Dinner is served. It bites back
+S11,Ship,11,2,2.526,1.352,0.89,0,0,First kite surfers
+S12,Ship,12,2,3.469,1.573,1.097,1,0,The wind is on their side
+S13,Ship,13,3,2.676,1.606,1.449,0,0,The first car hunters
+S14,Ship,14,3,2.749,1.639,1.446,1,0,They found your car
+S15,Ship,15,3,2.836,1.677,1.218,1,0,Passengers make room on the gangway
+S16,Ship,16,3,2.921,1.716,1.668,0,0,The kite captain finally has a ship
+S17,Ship,17,3,3.335,1.665,1.157,1,0,Something white on the horizon. It gets bigger
+S18,Ship,18,3,3.809,1.617,1.153,1,0,It is really close now
+S19,Ship,19,3,3.976,1.601,0.9964,1,0,The Ice Cube. We are unsinkable
+S20,Ship,20,3,4.147,1.584,0.9979,1,0,"The ice cube, from close up"
+S21,Ship,21,4,5.263,1.659,0.7651,1,0,A calmer moment
+S22,Ship,22,4,6.679,1.738,0.7641,1,0,No more calm moment
+S23,Ship,23,4,9.473,1.94,0.4409,1,0,The buffet is open
+S24,Ship,24,4,13.44,2.167,0.4406,1,0,They went back for seconds
+S25,Ship,25,4,11.95,1.959,0.2385,1,0,Napkins in the sky
+S26,Ship,26,4,10.63,1.771,0.2386,1,0,The napkins come down again
+S27,Ship,27,4,19.22,2.08,0.2001,1,0,Everybody on deck
+S28,Ship,28,4,34.74,2.442,0.2,1,0,The deck is full. They keep coming
+S29,Ship,29,4,39.56,2.364,0.2021,2,0,The band plays on
+S30,Ship,30,4,45.07,2.288,0.2023,2,0,Dinner is served. It bites back
 M01,Moon,1,1,0.363,0.225,1.5,1,0,Low gravity on the craters. One road open
 M02,Moon,2,1,0.363,0.225,1.484,0,0,They brought friends
 M03,Moon,3,1,0.3983,0.225,1.573,0,0,More of the same and the first breaker

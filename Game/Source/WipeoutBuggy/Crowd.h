@@ -193,6 +193,9 @@ struct FSurfer
 	double CarAgain = 0;
 	int32 Tower = INDEX_NONE, CheckedTower = INDEX_NONE;
 
+	double IceRest = 0;
+	/** The freezer whose snowmen or Ice Age held them last. */
+	int32 IcedBy = INDEX_NONE;
 	double AngryUntil = 0, SlowUntil = 0, StopUntil = 0, StopRest = 0, FrozenUntil = 0, WetUntil = 0, PushRest = 0, BurnUntil = 0, NextAttack = 0, HeldUntil = 0, RammedUntil = 0;
 	float Slow = 0.f, Burn = 0.f, Brittle = 1.f, ShatterShare = 0.f, ShatterRadius = 0.f;
 	int32 HeldBy = INDEX_NONE, BurnBy = INDEX_NONE, FrozenBy = INDEX_NONE;
@@ -306,6 +309,9 @@ public:
 	void Push(FSurfer& S, float Metres, const FVector2f& Direction, int32 ByTower = INDEX_NONE, bool bForce = false);
 	void Stop(FSurfer& S, float Seconds, bool bFrozen, int32 ByTower = INDEX_NONE, bool bForce = false);
 	/** Whether a normal stop would work on it right now. */
+	/** Snowmen and Ice Ages stop everybody, also those who are still resting from the last stop. With several freezers that never ended. So whoever one freezer held this way is safe from the snowmen and Ice Ages of all the others for a while. The same freezer may always hold them again. */
+	bool CanIce(const FSurfer& S, int32 ByTower) const { return S.IcedBy == INDEX_NONE || S.IcedBy == ByTower || Now >= S.IceRest; }
+	void Iced(FSurfer& S, float Seconds, int32 ByTower) const;
 	bool CanStop(const FSurfer& S) const { return Now >= (S.Info->bBoss ? FMath::Max(S.StaggerRest, S.StopUntil) : S.StopRest); }
 	void Chill(FSurfer& S, float Share, float Seconds, int32 ByTower = INDEX_NONE);
 	void KnockDown(FSurfer& S, const FVector& Speed);

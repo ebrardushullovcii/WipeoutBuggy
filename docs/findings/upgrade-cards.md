@@ -429,9 +429,9 @@ Every Ready tower was measured solo on Coast `square 11` against 4 staggered pac
 | `Blizzard` T1 | **Deep chill**: Slows more | Damage `1.25→1.7` (+36.0%), Slow `0.3→0.45` (+50.0%), SlowSeconds `2.5→3` (+20.0%) | `124` | OK |
 | `Blizzard` T2 | **Icy roads**: The road around it is always slippery | Damage `1.7→2.35` (+38.2%), IceRoadSlow=`0.25` | `188` | OK |
 | `Blizzard` T3 | **Giant snowballs**: Throws giant snowballs that really hurt | Damage `2.35→9.15` (+289.4%), Push=`1`, SplashRadius `4.5→6` (+33.3%) | `954` | OK |
-| `Blizzard` T4 | **Snowmen**: Snowmen block the road | Damage `9.15→14.64` (+60.0%), SnowmanEvery=`9`, SnowmanHolds=`20`, SnowmanSeconds=`4` | `2030` | OK |
+| `Blizzard` T4 | **Snowmen**: Snowmen block the road | Damage `9.15→14.64` (+60.0%), SnowmanEvery=`9`, SnowmanHolds=`12`, SnowmanSeconds=`4` | `2030` | OK |
 | `Blizzard` T5 | **Snowstorm**: Everyone in range is always slowed and hurt | IceRoadSlow `0.25→0.45` (+80.0%), StormDps=`2.3` | `2709` | OK |
-| `Blizzard` T6 | **Ice Age**: Freezes the whole map for a few seconds | Damage `14.64→36.6` (+150.0%), IceAgeEvery=`20`, IceAgeSeconds=`4`, StormDps `2.3→11.5` (+400.0%) | `3353` | OK |
+| `Blizzard` T6 | **Ice Age**: Freezes the whole map for a few seconds | Damage `14.64→36.6` (+150.0%), IceAgeEvery=`20`, IceAgeSeconds=`3`, StormDps `2.3→11.5` (+400.0%) | `3353` | OK |
 | `IceBeam` T1 | **Spyglass**: Reaches farther | Damage `1.25→1.46` (+16.8%), Range `31→43` (+38.7%) | `127` | OK |
 | `IceBeam` T2 | **Longer freeze**: Frozen for longer | Damage `1.46→2.08` (+42.5%), FreezeSeconds `0.8→1.6` (+100.0%) | `162` | OK |
 | `IceBeam` T3 | **Constant beam**: Holds one enemy frozen and hurts it | BeamDps=`11.3`, Damage `2.08→2.82` (+35.6%) | `381` | OK |

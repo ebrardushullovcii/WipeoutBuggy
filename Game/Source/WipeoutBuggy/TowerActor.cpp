@@ -1179,8 +1179,8 @@ void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 	// They take turns: the whole map never freezes again right after it has thawed, however many freezers can do it.
 	if (const float IceAgeEvery = Stat(N_IceAgeEvery); IceAgeEvery > 0.f && C->Alive() > 8 && Round->IceAgeCanCome() && Every(N_Age, IceAgeEvery / Rate))
 	{
-		const float IceAgeSec = Stat(N_IceAgeSeconds);
-		for (FSurfer& S : C->Surfers) if (ACrowd::IsFoe(S)) Freeze(S, IceAgeSec, !S.Info->bBoss);
+		const float IceAgeSec = ARoundGame::IceAgeLastsTry >= 0.f ? ARoundGame::IceAgeLastsTry : Stat(N_IceAgeSeconds);
+		for (FSurfer& S : C->Surfers) if (ACrowd::IsFoe(S) && C->CanIce(S, Index)) { Freeze(S, IceAgeSec, !S.Info->bBoss); C->Iced(S, IceAgeSec, Index); }
 		Round->IceAge(GetActorLocation());
 	}
 	if (bHasBossFreeze && C->Boss())
@@ -1212,12 +1212,12 @@ void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 	}
 	if (const float SnowmanEvery = Stat(N_SnowmanEvery); SnowmanEvery > 0.f && InRange.Num() > 3 && Every(N_Man, SnowmanEvery / Rate))
 	{
-		int32 Left = FMath::RoundToInt(Stat(N_SnowmanHolds));
+		int32 Left = FMath::RoundToInt(ARoundGame::SnowmenHoldTry >= 0.f ? ARoundGame::SnowmenHoldTry : Stat(N_SnowmanHolds));
 		const float SnowmanSec = Stat(N_SnowmanSeconds);
 		TArray<FSurfer*> Row = InRange;
 		Row.Sort([](const FSurfer& A, const FSurfer& B) { return A.Along > B.Along; });
 		if (Row.Num()) Round->PlaceSnowmen(Row[0]->Road, Row[0]->Along + 1.5f, SnowmanSec);
-		for (FSurfer* S : Row) if (Left > 0 && !S->bDead && !S->Info->bFlies) { --Left; C->Stop(*S, SnowmanSec, false, Index, !S->Info->bBoss); }
+		for (FSurfer* S : Row) if (Left > 0 && !S->bDead && !S->Info->bFlies && C->CanIce(*S, Index)) { --Left; C->Stop(*S, SnowmanSec, false, Index, !S->Info->bBoss); C->Iced(*S, SnowmanSec, Index); }
 	}
 	if (InRange.IsEmpty()) { LockId = INDEX_NONE; return; }
 	const float BeamDps = Stat(N_BeamDps);
