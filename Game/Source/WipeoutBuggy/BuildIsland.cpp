@@ -37,6 +37,8 @@ namespace
 	}
 }
 
+ATowerActor* SRoundScreens::BuildGhost() const { return Ghost.Get(); }
+
 void SRoundScreens::Figures(FPainter& P)
 {
 	TowerButtons.Reset();

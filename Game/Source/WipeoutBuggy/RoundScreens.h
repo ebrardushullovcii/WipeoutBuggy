@@ -57,6 +57,7 @@ public:
 	void Released(const FKey& Key);
 	bool FullBoard() const { return Chosen.IsValid() && (bAllTiers || !bQuick); }
 	bool IslandFigures() const { return IsMapOpen() && bFigures; }
+	ATowerActor* BuildGhost() const;
 	static inline bool bQuick = true, bFigures = true, bDirections = true, bGroupGoals = true, bDragCards = true, bRepeat = true;
 	static inline float FigureHeight = 96.f;
 	int32 GroupCost() const;

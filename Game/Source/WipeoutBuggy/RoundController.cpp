@@ -387,6 +387,7 @@ void ARoundController::UpdateHiddenComponents(const FVector& ViewLocation, TSet<
 	const auto Hide = [&Hidden](UPrimitiveComponent* C) { if (C->IsRegistered()) Hidden.Add(C->GetPrimitiveSceneId()); };
 	if (const FTowerArt* Art = Round->TowerVisualsOrNull()) Art->VisitMeshes(Hide);
 	for (ATowerActor* T : Round->AllTowers()) T->ForEachComponent<UPrimitiveComponent>(false, Hide);
+	if (ATowerActor* T = Panel->BuildGhost()) T->ForEachComponent<UPrimitiveComponent>(false, Hide);
 }
 
 void ARoundController::MoveView(float Dt)

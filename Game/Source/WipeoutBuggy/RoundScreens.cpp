@@ -1550,10 +1550,10 @@ void SRoundScreens::Banner(const FPainter& P) const
 		Q.Text(TEXT("Bring them on"), At + FVector2f(42 + KW, 157 + More), EFont::Bold, 30);
 		// The next boss is on the sign from the first wave on, so there is time to get ready.
 		// An enemy nobody has met yet is more urgent than a boss who is still far away.
-		const bool bQuick = Round->Wave() == 0 && !Round->HasSetup(); // that place is taken in a quick test
-		const float NewHigh = bQuick ? 0.f : NewEnemy(Q, At.Y + 238 + More), Down = NewHigh > 0.f ? NewHigh + 12.f : 0.f;
+		const bool bQuickTest = Round->Wave() == 0 && !Round->HasSetup(); // that place is taken in a quick test
+		const float NewHigh = bQuickTest ? 0.f : NewEnemy(Q, At.Y + 238 + More), Down = NewHigh > 0.f ? NewHigh + 12.f : 0.f;
 		Reaches(280.f, At.Y + 226 + More);
-		if (bBossShown && !bQuick)
+		if (bBossShown && !bQuickTest)
 			for (const TPair<FName, int32>& Boss : BossesIn(All)) if (Boss.Value >= Info->Number)
 			{
 				const int32 Later = Boss.Value - Info->Number;
