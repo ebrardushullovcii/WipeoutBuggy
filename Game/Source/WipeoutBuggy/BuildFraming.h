@@ -8,7 +8,8 @@ namespace BuildFraming
 {
 	constexpr float Pitch = 68.f, Fov = 50.f;
 	inline float OverviewPitch = 43.f;
-	inline float Margin = 45.f; // metres of building ground beyond the routes and squares
+	inline float MenuPercent = 21.f;
+	inline float Margin = 15.f; // metres of building ground beyond the routes and squares
 	inline float Focal(float Width) { return .5f * Width / FMath::Tan(FMath::DegreesToRadians(Fov * .5f)); }
 
 	inline FBox2f PanelSpace(float W, float H, bool bLeft)
@@ -19,7 +20,7 @@ namespace BuildFraming
 
 	inline FBox2f MapSpace(float W, float Bottom)
 	{
-		return FBox2f(FVector2f(32.f, 122.f), FVector2f(W - 32.f, Bottom + 14.f));
+		return FBox2f(FVector2f(32.f, 122.f), FVector2f(W * (1.f - MenuPercent * .01f) - 32.f, Bottom + 14.f));
 	}
 
 	/** The battle area and enough dry ground to place another row of towers around it.

@@ -43,7 +43,8 @@ namespace RoundPage
 		P.Switch(TEXT("Show the whole map when building starts"), "BuildOverview", [] { return SRoundScreens::bStartWide; }, [Refresh](bool b) { SRoundScreens::bStartWide = b; Refresh(); }).Starts(1);
 		P.Number(TEXT("Starting distance with whole map off"), TEXT("m"), "BuildHeight", 20, 70, 520, 0, [] { return SRoundScreens::StartZoom; }, [Refresh](double V) { SRoundScreens::StartZoom = V; Refresh(); }).Starts(260);
 		P.Number(TEXT("Overview camera angle down"), TEXT("deg"), "BuildMapPitch", 2, 35, 75, 0, [] { return BuildFraming::OverviewPitch; }, [Refresh](double V) { BuildFraming::OverviewPitch = V; Refresh(); }).Starts(43);
-		P.Number(TEXT("Building ground beyond roads and squares"), TEXT("m"), "BuildMapMargin", 5, 0, 350, 0, [] { return BuildFraming::Margin; }, [Refresh](double V) { BuildFraming::Margin = V; Refresh(); }).Starts(45);
+		P.Number(TEXT("Building ground beyond roads and squares"), TEXT("m"), "BuildMapMargin", 5, 0, 350, 0, [] { return BuildFraming::Margin; }, [Refresh](double V) { BuildFraming::Margin = V; Refresh(); }).Starts(15);
+		P.Number(TEXT("Room for the menu on the right"), TEXT("%"), "BuildMenuRoom", 1, 0, 35, 0, [] { return BuildFraming::MenuPercent; }, [Refresh](double V) { BuildFraming::MenuPercent = V; Refresh(); }).Starts(21);
 		P.Number(TEXT("Click distance around a tower"), TEXT("px"), "BuildHitRadius", 2, 12, 46, 0, [] { return SRoundScreens::HitRadius; }, [](double V) { SRoundScreens::HitRadius = V; }).Starts(26);
 		P.Number(TEXT("Largest range fills this much of the tower view"), TEXT("%"), "BuildRangeFill", 5, 70, 100, 0, [] { return SRoundScreens::RangeFill; }, [](double V) { SRoundScreens::RangeFill = V; }).Starts(100);
 		P.Switch(TEXT("Tower details below the map"), "BuildDetailsBelow", [] { return SRoundScreens::bDetailsBelow; }, [](bool b) { SRoundScreens::bDetailsBelow = b; }).Starts(1);
