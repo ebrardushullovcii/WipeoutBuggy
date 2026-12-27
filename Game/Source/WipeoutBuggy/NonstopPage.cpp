@@ -26,6 +26,7 @@ namespace NonstopPage
 		const auto G = [Me] { return Round(Me->World()); };
 		P.Switch(TEXT("Waves start by themselves"), NAME_None, [] { return FNonstop::bOn; }, [G](bool b) { FNonstop::bOn = b; if (ARoundGame* R = G()) FGameSettings::Get().Set("nonstop", b, R->GetWorld()); }).Starts(1); // the same as in the settings
 		Line(P, TEXT("Time before the first wave"), TEXT("s"), "NonstopFirstSeconds", 5, 0, 120, 1, 20);
+		Line(P, TEXT("Minimum countdown after building"), TEXT("s"), "NonstopAfterBuild", 1, 0, 10, 1, 3);
 		Line(P, TEXT("Time between two waves"), TEXT("s"), "NonstopNextSeconds", 1, 0, 60, 1, 6);
 		Line(P, TEXT("The next wave comes when this many are left"), TEXT("%"), "NonstopShareLeft", 5, 0, 100, 100, 10);
 		Line(P, TEXT("In the last wave the last ones give up when this many are left (0: beat them all)"), TEXT(""), "LastWaveGivesUp", 5, 0, 300, 1, 0);

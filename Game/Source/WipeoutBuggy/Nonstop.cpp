@@ -36,7 +36,24 @@ bool FNonstop::IsNearlyOver(const ARoundGame& Round)
 	return Round.Crowd()->Alive() <= FMath::FloorToInt(Round.SurfersInWave() * Num("NonstopShareLeft"));
 }
 
-void FNonstop::Wait(bool bLong) { Seconds = Whole = FMath::Max(double(Num(bLong ? "NonstopFirstSeconds" : "NonstopNextSeconds")), 0.0); }
+void FNonstop::Wait(bool bLong)
+{
+	Seconds = Whole = FMath::Max(double(Num(bLong ? "NonstopFirstSeconds" : "NonstopNextSeconds")), 0.0);
+	if (bLong) { LastResume = LastRide = -1000.; Riders = 0; }
+}
+
+void FNonstop::Resume(double Now, bool bLeftBuild)
+{
+	LastResume = Now;
+	if (!bLeftBuild) return;
+	Seconds = FMath::Max(Seconds, double(Num("NonstopAfterBuild")));
+	Whole = FMath::Max(Whole, Seconds);
+}
+
+bool FNonstop::CanSendRiders(double Now) const
+{
+	return Now - LastResume >= Num("SurfQuiet") && Now - LastRide >= Num("SurfInterval");
+}
 
 bool FNonstop::Advance(ARoundGame& Round, float Dt)
 {
