@@ -165,6 +165,14 @@ public:
 	static inline bool bDriverBonus = true;
 	/** From the F1 menu: how many surfers come, and how much more they take. 1 is what the data says. */
 	static inline float MoreSurfers = 1.f, TougherSurfers = 1.f, TougherBosses = 1.f, TowerPower = 1.f;
+	/** From the F1 menu: so many times the plain surfers, but as strong as before all together. Each of them has that much less health, hits that much softer and is worth that much less.
+	    The special ones and bosses stay as they are. For a computer that has too many surfers to draw, or can take more. */
+	static inline float CrowdSize = 1.f;
+	/** How many of this group come, on this difficulty and with what the F1 menu says. */
+	int32 HowMany(const FWaveGroup& G) const;
+	/** What one of them counts for next to the usual one, in health, hits and XP. It changes with a new wave, together with the number. */
+	float OneOf(const FEnemyInfo& Who) const { return Who.bCrowd ? 1.f / FMath::Max(CrowdNow, .1f) : 1.f; }
+	float CrowdNow = 1.f;
 	/** F1: a harder end to try, in place of the difficulty's own numbers. 0: the difficulty's own. */
 	static inline float LateHealthTry = 0.f; static inline int32 LateFromTry = 0;
 	/** So many waves lead up to it, each by the same share, or surfers would take four times as much from one wave to the next. 1 is all at once. */
@@ -379,7 +387,7 @@ public:
 	/** The wave that is running, or the next one between waves. */
 	const FWaveInfo* WaveInfo() const;
 	/** What a surfer of the wave that is on is worth, compared with the numbers in enemies.csv. */
-	float XpShare() const { return Waves.IsValidIndex(WaveNow - 1) ? Waves[WaveNow - 1].XpMultiplier : 1.f; }
+	float XpShare(const FEnemyInfo& Who) const { return (Waves.IsValidIndex(WaveNow - 1) ? Waves[WaveNow - 1].XpMultiplier : 1.f) * OneOf(Who); }
 	int32 RoadsOpen() const;
 	int32 SurfersLeft() const;
 	int32 SurfersInWave() const { return WaveSize; }

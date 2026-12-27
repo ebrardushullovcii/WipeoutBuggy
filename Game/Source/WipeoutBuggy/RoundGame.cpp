@@ -359,6 +359,12 @@ float ARoundGame::HunterShare(int32 OfWave)
 	return (Hunters >= 0.f ? Hunters : FGameData::Get().Rule("HunterShare")) * FMath::Clamp((OfWave - From + 1.f) / 5.f, 0.f, 1.f); // over five waves
 }
 
+int32 ARoundGame::HowMany(const FWaveGroup& G) const
+{
+	const FEnemyInfo& Who = FGameData::Get().Enemy(G.Enemy);
+	return FMath::Max(FMath::RoundToInt(G.Count * DifficultyInfo().EnemyCount * (Who.bBoss ? 1.f : MoreSurfers) * (Who.bCrowd ? CrowdSize : 1.f)), 1);
+}
+
 void ARoundGame::StartWave()
 {
 	if (!CanStartWave()) return;
@@ -369,6 +375,7 @@ void ARoundGame::StartWave()
 	bCrowned = false;
 	TankWas = News.TankBy; DoneWas = News.DoneBy;
 	Queue.Reset();
+	CrowdNow = CrowdSize;
 	RiderCredit = 0.f;
 	WaveSize = Surfers->Alive(); // whoever is left of the last one, when waves start by themselves
 	bShield = bSetup && bDriverBonus && FGameData::Get().Table("drivers").Get(Acting).Name("Stat") == "IgnoreFirstHit";
@@ -380,7 +387,7 @@ void ARoundGame::StartWave()
 	const float Stretch = bEscort ? FMath::Max(1.f, FNonstop::Num(WaveNow == WaveCount() ? "SurfFinale" : "SurfEscort")) : 1.f;
 	for (const FWaveGroup& G : Surfers->Special.InWave(W.Groups))
 	{
-		const int32 Count = FMath::Max(FMath::RoundToInt(G.Count * DifficultyInfo().EnemyCount * (FGameData::Get().Enemy(G.Enemy).bBoss ? 1.f : MoreSurfers)), 1);
+		const int32 Count = HowMany(G);
 		const bool bSpread = Stretch > 1.f && (G.Enemy == "Surfer" || G.Enemy == "SurferNoodles");
 		const int32 LandingSize = bSpread ? FMath::Min(G.GroupSize, Riders) : G.GroupSize;
 		const int32 Groups = FMath::Max(FMath::DivideAndRoundUp(Count, LandingSize), 1);
@@ -597,7 +604,8 @@ void ARoundGame::Fight(float Dt)
 			{
 				const FGroup G = Queue[Popped++];
 				const FWaveInfo& W = Waves[WaveNow - 1];
-				const bool bBoss = FGameData::Get().Enemy(G.Enemy).bBoss;
+				const FEnemyInfo& Who = FGameData::Get().Enemy(G.Enemy);
+				const bool bBoss = Who.bBoss;
 				const FVector2f Ship = Roads.Roads[G.Road].At(4.f);
 				if (Roads.Roads.IsValidIndex(G.TurnedFrom))
 				{
@@ -606,7 +614,7 @@ void ARoundGame::Fight(float Dt)
 				}
 				Noise("Arrive", FVector(Ship.X, Ship.Y, 300.));
 				for (int32 i = 0; i < G.Count; ++i)
-					Surfers->Spawn(G.Enemy, G.Road, Dice.FRand() * 6.f, Dice.FRandRange(-500.f, 500.f), Surfers->Newer.Health(G.Enemy, W.HealthMultiplier * (bBoss ? DifficultyInfo().BossHealth * TougherBosses : DifficultyInfo().EnemyHealth * TougherSurfers)), W.DamageMultiplier * DifficultyInfo().EnemyDamage).bChestCarrier = G.bChest && i == 0;
+					Surfers->Spawn(G.Enemy, G.Road, Dice.FRand() * 6.f, Dice.FRandRange(-500.f, 500.f), Surfers->Newer.Health(G.Enemy, W.HealthMultiplier * (bBoss ? DifficultyInfo().BossHealth * TougherBosses : DifficultyInfo().EnemyHealth * TougherSurfers)) * OneOf(Who), W.DamageMultiplier * DifficultyInfo().EnemyDamage * OneOf(Who)).bChestCarrier = G.bChest && i == 0;
 			}
 			if (Popped > 0) Queue.RemoveAt(0, Popped, EAllowShrinking::No);
 		}
@@ -922,7 +930,7 @@ void ARoundGame::SurferHurt(FSurfer& S, float Real, const FDamageFrom& From)
 		const bool bWings = S.Info->Name == "SurferNoodles" || Surfers->Newer.Dress.Outfits.FindRef(S.Id) == 1;
 		if (!bWings || !Detail("tough_hit", S.Pos, .28f)) Noise(Cry ? *Cry : FName("WaterHit"), S.Pos);
 	}
-	const float Share = Real / FMath::Max(S.MaxHealth, 0.01f) * S.Info->TowerXp * XpShare();
+	const float Share = Real / FMath::Max(S.MaxHealth, 0.01f) * S.Info->TowerXp * XpShare(*S.Info);
 	// When the car beats a rider, pass the unused tower XP to towers still defending the roads this wave.
 	if (S.bRodeToCar && From.IsCar()) RiderCredit += Share * FNonstop::Num("SurfTowerShare");
 	if (ATowerActor* T = Tower(From.Tower))
@@ -945,14 +953,14 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 		if (const FDataRow* Place = FGameData::Get().Table("maps").Find(MapName()); Place && Place->Flag("EndBossEndsRound") && S.Info->Name == Place->Name("EndBoss")) bCrowned = true;
 	if (S.Info->bBoss && !Surfers->Boss()) ReleaseEscort();
 	++News.Kills; ++News.WaveKills;
-	const float KillXp = S.Info->KillXp * XpShare() * FNewCars::Worth(*this, From);
+	const float KillXp = S.Info->KillXp * XpShare(*S.Info) * FNewCars::Worth(*this, From);
 	XpBank += KillXp;
 	News.XpEarned += KillXp;
 	FNewCars::Beaten(*this, S, From);
 	const int32 Whole = FMath::FloorToInt(XpBank);
 	Xp += Whole; XpBank -= Whole;
 	// Whoever always drops a star can't drop more than one, so in waves with extra XP that star is worth more.
-	const float Chance = S.Info->DropChance * XpShare();
+	const float Chance = S.Info->DropChance * XpShare(*S.Info);
 	if (Dice.FRand() < Chance)
 	{
 		// A boss or airborne surfer can be beaten high above the ground (hops, launches, tornadoes, Moon WHY), where no car reaches a star. Never higher than the surfer, so nothing lands on a bridge above them.
@@ -964,7 +972,7 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 		Drops.Add({ Down, S.Info->DropXp * FMath::Max(Chance, 1.f), 0.f, bFollow ? 0.f : -1.f, Down });
 	}
 	// A mark guarantees a drop, whoever landed the last hit. A leader or boss never pays twice.
-	const float Share = ALootField::bCarriers ? XpShare() * ALootField::LooseFraction() : XpShare();
+	const float Share = ALootField::bCarriers ? XpShare(*S.Info) * ALootField::LooseFraction() : XpShare(*S.Info);
 	const int32 Usual = S.Info->bBoss ? FMath::RoundToInt(Rule("BossChests")) : Surfers->Newer.Chests(S, Dice.FRand(), Share);
 	const int32 Boxes = S.bChestCarrier ? FMath::Max(1, Usual) : Usual;
 	Chests->EnemyDrops += Boxes;

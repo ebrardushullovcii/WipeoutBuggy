@@ -64,11 +64,13 @@
 #include "WeaponMapShow.h"
 #include "WeaponMerge.h"
 #include "WhistlerAct.h"
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <functional>
+#include <map>
 #include <string>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -1631,6 +1633,52 @@ namespace
 		Expect(Share(Grown, 19) > 1.2f && Share(Grown, 20) > Share(Grown, 19) + 0.2f && Share(Grown, 21) > Share(Grown, 20) + 0.2f && Share(Grown, 21) < 3.8f, "Harder end: waves 19 to 21 don't lead up to it: " + std::to_string(Share(Grown, 19)) + ", " + std::to_string(Share(Grown, 20)) + ", " + std::to_string(Share(Grown, 21)));
 		Expect(FMath::Abs(Share(Grown, 22) - 4.f) < 0.01f && FMath::Abs(Share(Grown, Plain.size()) - 4.f) < 0.01f, "Harder end: it isn't all there from wave 22 to the last one");
 		Expect(FMath::Abs(Share(AtOnce, 21) - 1.f) < 0.01f && FMath::Abs(Share(AtOnce, 22) - 4.f) < 0.01f, "Harder end: over one wave it doesn't come all at once");
+	}
+
+	// ================================================================ F1's crowd size changes how many plain surfers come, not how strong they are together (RoundGame.cpp)
+
+	static void TestCrowdSizeKeepsStrength()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 135, "crowd_size");
+		if (!Round || !Car) return;
+		const float Was = ARoundGame::CrowdSize;
+		struct FSum { int32 Crowd = 0, Others = 0; float Health = 0, Hits = 0, Xp = 0, OneOther = 0; };
+		const auto Wave = [&](float Size)
+		{
+			ARoundGame::CrowdSize = Size;
+			Round->Crowd()->Clear(); Round->SkipQueue();
+			Round->SkipTo(12); Round->StartWave();
+			FSum Out;
+			for (const auto& G : Round->Queue) (FGameData::Get().Enemy(G.Enemy).bCrowd ? Out.Crowd : Out.Others) += G.Count;
+			// The first of each kind that lands says what one of them is worth.
+			std::map<std::string, std::array<float, 3>> One;
+			for (int32 i = 0; i < 400 && One.size() < 2; ++i)
+			{
+				StepWorld(World, 0.1f);
+				for (const FSurfer& S : Round->Crowd()->Surfers) if (!S.bDead && S.Info)
+				{
+					if (S.Info->Name == "Surfer" || S.Info->Name == "SurferNoodles") One[TCHAR_TO_UTF8(*S.Info->Name.ToString())] = { S.MaxHealth, S.Hits, Round->XpShare(*S.Info) };
+					else if (!S.Info->bCrowd) Out.OneOther = S.MaxHealth;
+				}
+			}
+			Expect(One.size() == 2, "Crowd size: no plain surfers landed in wave 12, so this test checks nothing");
+			for (const auto& X : One) { Out.Health += X.second[0]; Out.Hits += X.second[1]; Out.Xp += X.second[2]; }
+			return Out;
+		};
+		const FSum Usual = Wave(1.f), Twice = Wave(2.f), Half = Wave(.5f);
+		ARoundGame::CrowdSize = Was;
+		Round->Crowd()->Clear(); Round->SkipQueue();
+		for (const auto& X : { std::pair<const FSum*, float>(&Twice, 2.f), { &Half, .5f } })
+		{
+			const FSum& S = *X.first;
+			const std::string At = "Crowd size " + std::to_string(X.second) + ": ";
+			Expect(Usual.Crowd > 100 && FMath::Abs(S.Crowd - Usual.Crowd * X.second) <= 4.f, At + std::to_string(S.Crowd) + " plain surfers instead of " + std::to_string(Usual.Crowd * X.second));
+			Expect(S.Others == Usual.Others, At + std::to_string(S.Others) + " special ones instead of " + std::to_string(Usual.Others));
+			for (const auto& Y : { std::pair<float, float>(S.Health, Usual.Health), { S.Hits, Usual.Hits }, { S.Xp, Usual.Xp } })
+				Expect(FMath::Abs(Y.first * X.second - Y.second) < 0.01f * Y.second, At + "one of them has " + std::to_string(Y.first) + " where the usual one has " + std::to_string(Y.second));
+		}
 	}
 
 	// ================================================================ The early rise grows in by equal steps, leaves the waves before it alone, and multiplies with the harder end (RoundGame.cpp)
@@ -3306,6 +3354,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "giant_kick_keeps_longer_stop", TestGiantKickKeepsLongerStop },
 		{ "freezers_take_turns", TestFreezersTakeTurns },
 		{ "early_rise_grows_in", TestEarlyRiseGrowsIn },
+		{ "crowd_size_keeps_strength", TestCrowdSizeKeepsStrength },
 		{ "second_start_is_told", TestSecondStartIsTold },
 		{ "any_button_after_the_gamepad_was_gone", TestAnyButtonAfterTheGamepadWasGone },
 		{ "gate_buttons", TestGateButtons },
