@@ -41,7 +41,7 @@ public:
 	// Boost
 	UPROPERTY(Config) float BoostTopSpeed = 26.4f;
 	UPROPERTY(Config) float BoostAccel = 19.f;
-	UPROPERTY(Config) float BoostSeconds = 3.2f;
+	UPROPERTY(Config) float BoostSeconds = 4.5f;
 	/** How strong boost is in the air, as a share of the ground. It pushes wherever the nose points, so nose up climbs. */
 	UPROPERTY(Config) float BoostAir = 1.f;
 	UPROPERTY(Config) float StartBoost = 0.5f;

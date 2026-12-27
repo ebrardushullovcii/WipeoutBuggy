@@ -40,7 +40,7 @@ def measure(name):
     print(f"{name} {n} rounds: {total('chests_seen') / n:.2f} seen, {total('chests') / n:.2f} opened, "
           f"{total('map_drops') / n:.2f} random, {total('enemy_drops') / n:.2f} from enemies "
           f"({total('enemy_drops') / total('chests_seen'):.1%}), "
-          f"boosting {total('boost_seconds') / total('fight_seconds'):.2%} of fighting time")
+          f"{total('marked_drops') / n:.2f} marked, boosting {total('boost_seconds') / total('fight_seconds'):.2%} of fighting time")
     for wave in (10, 20, 30):
         reached = [r for r in rows if str(wave) in r["weapon_levels"]]
         if reached:

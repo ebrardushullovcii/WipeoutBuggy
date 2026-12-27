@@ -256,7 +256,7 @@ public:
 	void LandSurfers(int32 Count);
 	/** Somebody else picks it up: everything within Reach cm, until they have at least Room. Returns how much XP that was. */
 	float TakeXp(const FVector& At, float Reach, float Room);
-	void DropSurfers(int32 Count, FName Enemy = "Surfer");
+	void DropSurfers(int32 Count, FName Enemy = "Surfer", bool bChest = false);
 	/** Sends nobody else this wave, so it ends with whoever is here. */
 	void SkipQueue() { Queue.Reset(); }
 	/** Level of the weapon the car came with. */
@@ -416,7 +416,7 @@ private:
 	friend class FDustin; // sucks in all stars at once
 	/** The list of waves this round uses, however the switch in F1 stands now. */
 	FName PlayedMode = Mode;
-	struct FGroup { double At; FName Enemy; int32 Count; int32 Road; float EscortDelay = 0.f; int32 TurnedFrom = INDEX_NONE; };
+	struct FGroup { double At; FName Enemy; int32 Count; int32 Road; float EscortDelay = 0.f; int32 TurnedFrom = INDEX_NONE; bool bChest = false; };
 	void Fight(float Dt);
 	void ReleaseEscort();
 	void DriveIntoSurfers(float Dt);

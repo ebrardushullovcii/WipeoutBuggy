@@ -13,7 +13,7 @@ rounds: 1
 seed: 1
 set: rules.NonstopFirstSeconds = 0.5
 set: rules.ChestFirstSecond = 999
-drop: PersonalWave
+drop: SquirtGun
 place: -115 -33 0
 set: enemies.SurferNoodles.Health = 50000
 wave 6: 35 SurferNoodles in groups of 7 on road 1 from 0 over 10

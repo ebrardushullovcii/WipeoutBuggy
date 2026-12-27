@@ -72,12 +72,12 @@ namespace ArsenalPage
 			{ TEXT("Personal wave"), TEXT("PersonalWave"), 5 }, { TEXT("Shark pack"), TEXT("SharkPack"), 5 }, { TEXT("Beach ball"), TEXT("BeachBall"), 5 }, { TEXT("Coconut mortar"), TEXT("CoconutMortar"), 5 }, { TEXT("Rubber duck army"), TEXT("RubberDuckArmy"), 5 },
 			{ TEXT("Boomerang surfboard"), TEXT("BoomerangSurfboard"), 5 }, { TEXT("Tornado drift: drift for 2 seconds"), TEXT("TornadoDrift"), 5 }, { TEXT("Meteor landing: jump"), TEXT("MeteorLanding"), 5 }, { TEXT("Fire trail: boost"), TEXT("FireTrail"), 5 }, { TEXT("Bubble blower"), TEXT("BubbleBlower"), 5 },
 			{ TEXT("Loud speakers"), TEXT("LoudSpeakers"), 5 }, { TEXT("Disco ball"), TEXT("DiscoBall"), 5 }, { TEXT("Harpoon chain"), TEXT("HarpoonChain"), 5 }, { TEXT("Giant octopus"), TEXT("GiantOctopus"), 5 }, { TEXT("Inflatable flamingo"), TEXT("InflatableFlamingo"), 5 } };
-		for (const auto& W : All) Line(P, Me, W.Text, W.Name, W.Most, false, FName(W.Name) == "PersonalWave" ? 1 : 0);
+		for (const auto& W : All) Line(P, Me, W.Text, W.Name, W.Most, false, 0);
 		// Weapons in their own files bring their lines along.
 		for (const FWeaponActMaker* M : FWeaponActMaker::All()) for (const FDataRow& R : FGameData::Get().Table("weapons").Rows) if (R.Cells[0] == M->Weapon)
 		{
 			const bool bSuper = R.Text("Kind") == TEXT("Super");
-			Line(P, Me, *((bSuper ? TEXT("SUPER: ") : TEXT("")) + R.Text("DisplayName")), FName(M->Weapon), bSuper ? 1 : 5, false, 0);
+			Line(P, Me, *((bSuper ? TEXT("SUPER: ") : TEXT("")) + R.Text("DisplayName")), FName(M->Weapon), bSuper ? 1 : 5, false, FName(M->Weapon) == "SquirtGun" ? 1 : 0);
 		}
 		P.Action(TEXT("Take everything off the car"), [Me] { Fill(Round(Me->World()), {}, {}); }, [Me] { const ARoundGame* R = Round(Me->World()); return FString::Printf(TEXT("%d of 6 slots used"), R ? R->Arms()->Load.Weapons.Num() : 0); });
 	}, Shown);
@@ -137,7 +137,30 @@ namespace ArsenalPage
 				return FString::Printf(TEXT("%d and %d left, out: %s"), R->Loot()->RollsLeft(), R->Loot()->ThrowsLeft(), Out.IsEmpty() ? TEXT("nothing") : *Out);
 			});
 		P.Switch(TEXT("Small signs on the cards"), "CardSigns", [] { return FCardSigns::bShow; }, [](bool b) { FCardSigns::bShow = b; }).Starts(1).EveryCar();
-		P.Number(TEXT("Chests per wave"), TEXT("%"), "ChestCount", 50, 0, 600, 0, [] { return ALootField::ChestScale * 100.0; }, [](double V) { ALootField::ChestScale = V / 100.0; }).Starts(100);
+		const float Gain = FGameData::Get().Rule("RoundBoostGain");
+		P.Number(TEXT("Boost from drifts and landings in rounds"), TEXT("%"), "RoundBoostGain", 10, 10, 500, 0, [] { return AArsenal::RoundBoostGain() * 100.; }, [G, Gain](double V)
+		{
+			AArsenal::BoostGainOverride = FMath::IsNearlyEqual(float(V * .01), Gain) ? -1.f : float(V * .01);
+			if (ARoundGame* R = G()) R->Arms()->RefreshBoost();
+		}).Starts(Gain * 100.).EveryCar();
+		P.Switch(TEXT("Hunt a chest carrier from the next wave"), "ChestCarriers", [] { return ALootField::bCarriers; }, [](bool b) { ALootField::bCarriers = b; }).Starts(1).EveryCar();
+		P.Switch(TEXT("Show the carrier and chest badge"), "ShowCarriers", [] { return ALootField::bShowCarriers; }, [](bool b) { ALootField::bShowCarriers = b; }).Starts(1).EveryCar();
+		P.Action(TEXT("Bring a marked armored surfer near the car"), [G] { if (ARoundGame* R = G()) R->DropSurfers(1, "SurferKitchen", true); }, [G]
+		{
+			int32 N = 0;
+			if (const ARoundGame* R = G()) for (const FSurfer& S : R->Crowd()->Surfers) N += S.bChestCarrier && !S.bDead;
+			return FString::Printf(TEXT("%d marked"), N);
+		});
+		const auto ShareLine = [&P](const TCHAR* Title, FName Key, float& Override)
+		{
+			const float Usual = FGameData::Get().Rule(Key);
+			P.Number(Title, TEXT("%"), Key, 1, 0, 100, 0, [&Override, Usual] { return (Override < 0.f ? Usual : Override) * 100.; },
+				[&Override, Usual](double V) { Override = FMath::IsNearlyEqual(float(V), Usual * 100.f) ? -1.f : float(V * .01); }).Starts(Usual * 100.).EveryCar();
+		};
+		ShareLine(TEXT("Random map chests kept over the round"), "MapChestShare", ALootField::MapShare);
+		ShareLine(TEXT("Bonus chest chance kept for ordinary surfers"), "LooseChestShare", ALootField::LooseShare);
+		P.Number(TEXT("A marked enemy's chest stays for"), TEXT("s"), "CarrierSeconds", 5, 5, 300, 0, [] { return ALootField::CarrierSeconds(); }, [](double V) { ALootField::CarrierStay = float(V); }).Starts(FGameData::Get().Rule("CarrierSeconds")).EveryCar();
+		P.Number(TEXT("Map chests per wave after the share"), TEXT("%"), "ChestCount", 50, 0, 600, 0, [] { return ALootField::ChestScale * 100.0; }, [](double V) { ALootField::ChestScale = V / 100.0; }).Starts(100);
 		P.Number(TEXT("Chests stay for, 0 is the usual time"), TEXT("s"), "ChestStay", 15, 0, 300, 0, [] { return ALootField::StaySeconds; }, [](double V) { ALootField::StaySeconds = V; }).Starts(0);
 		P.Number(TEXT("Extra luck in golden chests"), TEXT("%"), "GoldLuck", 20, 0, 400, 0, [] { return ALootField::GoldLuck * 100.0; }, [](double V) { ALootField::GoldLuck = V / 100.0; }).Starts(120);
 		P.Number(TEXT("Damage of all weapons"), TEXT("%"), "WeaponDamage", 10, 0, 1000, 0, [] { return AArsenal::DamageScale * 100.0; }, [](double V) { AArsenal::DamageScale = V / 100.0; }).Starts(100);

@@ -560,7 +560,7 @@ namespace
 			for (const auto& X : Parts(Job, TEXT("first"))) Do(X->AsObject());
 			// No car is without a weapon in the game: a start file with an empty list gets the car's own at level 1 (RoundSave.cpp). So the same here,
 			// or the real game does damage that this side doesn't have. A standing car that should do none carries FireTrail, which only burns while boosting.
-			// "drop: PersonalWave, none instead" keeps a car bare, for scenes that measure something else and never go to the real game.
+			// "drop: SquirtGun, none instead" keeps a car bare, for scenes that measure something else and never go to the real game.
 			if (FLoadout& Load = Game->Weapons->Load; Load.Weapons.IsEmpty() && !bBare)
 			{
 				Load.Give(Game->CarInfo.StartingWeapon, 1); Game->Weapons->Refresh();
@@ -810,6 +810,7 @@ namespace
 			if (bBegan)
 			{
 				All->SetNumberField(TEXT("enemy_drops"), Game->Loot()->EnemyDrops);
+				All->SetNumberField(TEXT("marked_drops"), Game->Loot()->MarkedDrops);
 				All->SetNumberField(TEXT("map_drops"), Game->Loot()->MapDrops);
 				All->SetNumberField(TEXT("fight_seconds"), FightingSeconds);
 				All->SetNumberField(TEXT("boost_seconds"), BoostSeconds);

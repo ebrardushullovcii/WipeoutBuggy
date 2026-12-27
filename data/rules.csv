@@ -8,6 +8,10 @@ LureRestSeconds,5,seconds,After following the ice cream truck a surfer ignores i
 DragDamageShare,1,share,Damage each second on the harpoon chain while the car moves as a share of the hit
 CarHitLimit,8,surfers,Most surfers that can hit the car at the same moment
 XpDropSeconds,25,seconds,How long XP lies on the ground
+RoundBoostGain,2,times,Boost from drifts and clean landings in defence only
+MapChestShare,0.333333,share,How many of the map spots planned by waves still get a chest
+LooseChestShare,0.2,share,Remaining chance of a bonus chest from an unmarked ordinary enemy
+CarrierSeconds,105,seconds,How long a chest from a marked enemy stays
 ChestSeconds,75,seconds,How long a chest on the map stays
 ChestFirstSecond,8,seconds,First map chest of a wave appears after this
 NonstopFirstSeconds,20,seconds,Waves start by themselves: time to build before the first one and after a round was continued

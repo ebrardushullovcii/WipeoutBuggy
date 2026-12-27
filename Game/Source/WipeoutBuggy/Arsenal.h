@@ -55,6 +55,9 @@ public:
 	void Setup(ARoundGame* InRound);
 	/** Empties the car and starts over with this weapon alone. */
 	void Start(FName StartingWeapon);
+	static inline float BoostGainOverride = -1.f;
+	static float RoundBoostGain() { return BoostGainOverride >= 0.f ? BoostGainOverride : FGameData::Get().Rule("RoundBoostGain"); }
+	void RefreshBoost();
 	/** Fires and moves everything. The round calls it, so pausing stops it. */
 	void Advance(float Dt);
 	/** Shows everything, also while paused. */

@@ -37,7 +37,7 @@ def table(name):
 
 
 def scene(name, lines, seconds=20, player="idle", fps=60):
-    return "\n".join([f"name: {name}", "map: Coast", "difficulty: Medium", f"fps: {fps}", "waves: 6-6", f"player: {player}", "loot: off", "xp: 0", "drop: PersonalWave, none instead",
+    return "\n".join([f"name: {name}", "map: Coast", "difficulty: Medium", f"fps: {fps}", "waves: 6-6", f"player: {player}", "loot: off", "xp: 0", "drop: SquirtGun, none instead",
                       f"seconds: {seconds}", "rounds: 1", "seed: 1", "set: rules.NonstopFirstSeconds = 0.5", *lines]) + "\n"
 
 
@@ -78,7 +78,7 @@ def main():
         for w in weapons:
             for seed in range(1, args.rounds + 1):
                 tasks.append((f"alone {w} {seed}", "\n".join([f"name: {w}", "map: Coast", "difficulty: Medium", "waves: all", "car: Buggy", "driver: NanaNitro", "garage: 1", "fps: 120", "loot: off",
-                                                             "player: driver, towers 0, chests 0, stars 0", "drop: PersonalWave, none instead", "rounds: 1", f"weapon: {w} 1"]) + "\n", seed, maps_dir))
+                                                             "player: driver, towers 0, chests 0, stars 0", "drop: SquirtGun, none instead", "rounds: 1", f"weapon: {w} 1"]) + "\n", seed, maps_dir))
     with concurrent.futures.ProcessPoolExecutor(max_workers=args.workers) as pool:
         got = dict(pool.map(smoke_check.run_job, tasks))
 

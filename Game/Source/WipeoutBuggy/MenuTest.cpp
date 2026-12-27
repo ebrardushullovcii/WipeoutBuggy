@@ -1165,6 +1165,25 @@ void AMenuTest::Fill()
 			{ TEXT("tip_later"), 2.f, nullptr, nullptr } };
 		return;
 	}
+	if (Name == TEXT("carrier"))
+	{
+		Stops = {
+			{ TEXT("starter"), 1.f, [this] { Menu->Pick.Car = "Buggy"; Menu->StartRound(); }, [this] { return Round->Arms()->Load.WeaponLevel("SquirtGun") == 1 && Round->Car()->GetBoostGain() >= 2.f; } },
+			{ TEXT("crowd"), 1.4f, [this] { Round->StartWave(); Round->SkipQueue(); Round->DropSurfers(250); Round->DropSurfers(1, "SurferKitchen", true); },
+				[this] { return Round->Crowd()->Surfers.ContainsByPredicate([](const FSurfer& S) { return S.bChestCarrier && !S.bDead; }); } },
+			{ TEXT("overhead"), 1.5f, [this] { Round->SetBuilding(true); }, [this] { return Round->IsBuilding(); } },
+			{ TEXT("prize"), 1.5f, [this]
+				{
+					Round->SetBuilding(false);
+					for (FSurfer& S : Round->Crowd()->Surfers) if (S.bChestCarrier && !S.bDead)
+					{
+						Round->Crowd()->Hurt(S, S.MaxHealth * 100.f, { INDEX_NONE, "SquirtGun" });
+						break;
+					}
+				}, [this] { return Round->Loot()->Chests().ContainsByPredicate([](const FChest& C) { return C.Stay >= ALootField::CarrierSeconds(); }); } }
+		};
+		return;
+	}
 	if (Name == TEXT("cards"))
 	{
 		// The chest's screen with its two buttons and the small signs, with the keyboard, the mouse and a gamepad: new cards once per wave, one thing out per round,

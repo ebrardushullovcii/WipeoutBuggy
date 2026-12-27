@@ -12,7 +12,7 @@ seed: 1
 waves: 6-6
 seconds: 80
 place: 32 96 0
-drop: PersonalWave
+drop: SquirtGun
 set: rules.NonstopFirstSeconds = 0.5
 set: enemies.Surfer.Health = *100
 set: enemies.Surfer.TankDamage = 0
@@ -24,4 +24,4 @@ wave 6: 5 Surfer in groups of 1 on road 1 from 96 over 4
 [Fire trail]
 weapon: FireTrail
 [Own at 1]
-weapon: PersonalWave 1
+weapon: SquirtGun 1

@@ -98,7 +98,13 @@ void AArsenal::Refresh()
 	for (const FCarried& C : Load.Weapons) if (!Guns.Contains(C.Name)) { FGun& G = Guns.Add(C.Name); G.Next = Now() + 0.6; G.BornWave = Round->Wave(); Preload(C.Name); }
 	PlaceParts();
 	FirstLookIn = 2;
-	if (ABuggyPawn* Car = Round->Car()) { Car->SetSize(Load.Power.CarSize); Car->SetBoostTank(Load.Power.BoostSeconds, Load.Power.BoostRefill); }
+	if (ABuggyPawn* Car = Round->Car()) { Car->SetSize(Load.Power.CarSize); RefreshBoost(); }
+}
+
+void AArsenal::RefreshBoost()
+{
+	// The meter stores fractions of a full tank. Keep driver and loot bonuses proportional.
+	if (ABuggyPawn* Car = Round->Car()) Car->SetBoostTank(Load.Power.BoostSeconds, RoundBoostGain() * (1.f + Load.Power.BoostRefill) - 1.f);
 }
 
 void AArsenal::Welcome(FName Weapon)

@@ -38,8 +38,7 @@ def tower_job(tower, a, b, fps):
 def weapon_job(weapon, fps):
     lines = [f"name: {weapon}", "map: Coast", "difficulty: Medium", f"fps: {fps}", "waves: 6-6", "player: car", "loot: off", "seconds: 42", "rounds: 1", "seed: 1", *KITES,
              "in wave 6 after 24.5: enemies 18 KiteSurfer on road 1 at 212 health 1.05", "in wave 6 after 30.5: enemies 18 KiteSurfer on road 1 at 212 health 1.05"]
-    if weapon != "PersonalWave":
-        lines.append(f"weapon: {weapon} 1")
+    lines.extend(["drop: SquirtGun", f"weapon: {weapon} 1"])
     return "\n".join(lines) + "\n"
 
 

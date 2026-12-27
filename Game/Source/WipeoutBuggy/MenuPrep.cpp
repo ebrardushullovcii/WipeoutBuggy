@@ -62,18 +62,18 @@ namespace
 		{ "ScaredyCrow", TEXT("driver-scaredy-crow"), TEXT("A scarecrow who is afraid of crows. One moved in.") }, { "BellaForte", TEXT("driver-bella-forte"), TEXT("Sings everything. Even directions.") }, { "CaptainJetlag", TEXT("driver-captain-jetlag"), TEXT("Is still on yesterday's time.") },
 		{ "Brrnard", TEXT("driver-brrnard"), TEXT("The only yeti who is always cold.") }, { "AuntieGravity", TEXT("driver-auntie-gravity"), TEXT("Three eyes, and none of them on the road.") } };
 
-	struct FCarFace { FName Name; const TCHAR* Title; const TCHAR* Icon; const TCHAR* Feel; const TCHAR* Weapon; };
+	struct FCarFace { FName Name; const TCHAR* Title; const TCHAR* Icon; const TCHAR* Feel; };
 	const FCarFace Cars[] = {
-		{ "Buggy", TEXT("Buggy"), TEXT("buggy"), TEXT("Good at everything"), TEXT("Personal wave") }, { "Motorcycle", TEXT("Motorcycle"), TEXT("car-motorcycle"), TEXT("Very fast, very fragile"), TEXT("Fire trail") },
-		{ "MonsterTruck", TEXT("Monster truck"), TEXT("car-monster-truck"), TEXT("Slow and tough"), TEXT("Meteor landing") }, { "TowTruck", TEXT("Tow truck"), TEXT("car-tow-truck"), TEXT("Heavy, drags surfers"), TEXT("Harpoon chain") },
-		{ "IceCreamTruck", TEXT("Ice cream truck"), TEXT("car-ice-cream-truck"), TEXT("Its music attracts surfers"), TEXT("Loud speakers") },
-		{ "Lawnmower", TEXT("Lawnmower"), TEXT("car-lawnmower"), TEXT("Small, slow and hungry"), TEXT("Saw wheels") }, { "BumperCar", TEXT("Bumper car"), TEXT("car-bumper-car"), TEXT("Bounces off everything"), TEXT("Lightning link") },
-		{ "SwanBoat", TEXT("Swan pedal boat"), TEXT("car-swan-boat"), TEXT("Slides a lot, loves water"), TEXT("Rubber duck army") }, { "Dragster", TEXT("Dragster"), TEXT("car-dragster"), TEXT("Fastest of all, hates corners"), TEXT("Ghost cars") },
-		{ "StretchLimo", TEXT("Stretch limo"), TEXT("car-stretch-limo"), TEXT("Long, tough, sweeps in drifts"), TEXT("Disco ball") },
-		{ "SnowCat", TEXT("Snow cat"), TEXT("car-snow-cat"), TEXT("Slow, but never slips on ice"), TEXT("Frost exhaust") }, { "PopcornHarvester", TEXT("Popcorn harvester"), TEXT("car-popcorn-harvester"), TEXT("Corn and mud don't slow it"), TEXT("Seagull swarm") },
-		{ "RunawayPiano", TEXT("Runaway piano"), TEXT("car-runaway-piano"), TEXT("Drifts well, even on a tilting ship"), TEXT("Giant octopus") }, { "LostLuggage", TEXT("Lost luggage"), TEXT("car-lost-luggage"), TEXT("Races on belts, hates sand"), TEXT("Beach ball") },
-		{ "FlyingSaucer", TEXT("Flying saucer"), TEXT("car-flying-saucer"), TEXT("Glides far, lands softly"), TEXT("UFO") },
-		{ "ShoppingCart", TEXT("Shopping cart"), TEXT("car-shopping-cart"), TEXT("One wheel pulls to the left"), TEXT("Personal wave") } };
+		{ "Buggy", TEXT("Buggy"), TEXT("buggy"), TEXT("Good at everything") }, { "Motorcycle", TEXT("Motorcycle"), TEXT("car-motorcycle"), TEXT("Very fast, very fragile") },
+		{ "MonsterTruck", TEXT("Monster truck"), TEXT("car-monster-truck"), TEXT("Slow and tough") }, { "TowTruck", TEXT("Tow truck"), TEXT("car-tow-truck"), TEXT("Heavy, drags surfers") },
+		{ "IceCreamTruck", TEXT("Ice cream truck"), TEXT("car-ice-cream-truck"), TEXT("Its music attracts surfers") },
+		{ "Lawnmower", TEXT("Lawnmower"), TEXT("car-lawnmower"), TEXT("Small, slow and hungry") }, { "BumperCar", TEXT("Bumper car"), TEXT("car-bumper-car"), TEXT("Bounces off everything") },
+		{ "SwanBoat", TEXT("Swan pedal boat"), TEXT("car-swan-boat"), TEXT("Slides a lot, loves water") }, { "Dragster", TEXT("Dragster"), TEXT("car-dragster"), TEXT("Fastest of all, hates corners") },
+		{ "StretchLimo", TEXT("Stretch limo"), TEXT("car-stretch-limo"), TEXT("Long, tough, sweeps in drifts") },
+		{ "SnowCat", TEXT("Snow cat"), TEXT("car-snow-cat"), TEXT("Slow, but never slips on ice") }, { "PopcornHarvester", TEXT("Popcorn harvester"), TEXT("car-popcorn-harvester"), TEXT("Corn and mud don't slow it") },
+		{ "RunawayPiano", TEXT("Runaway piano"), TEXT("car-runaway-piano"), TEXT("Drifts well, even on a tilting ship") }, { "LostLuggage", TEXT("Lost luggage"), TEXT("car-lost-luggage"), TEXT("Races on belts, hates sand") },
+		{ "FlyingSaucer", TEXT("Flying saucer"), TEXT("car-flying-saucer"), TEXT("Glides far, lands softly") },
+		{ "ShoppingCart", TEXT("Shopping cart"), TEXT("car-shopping-cart"), TEXT("One wheel pulls to the left") } };
 	/** The first five are always there, also while they are still coming soon. The others show up once they are in the game, and a secret one once this player has found it. */
 	TArray<int32> CarTiles(const UProfile& Me)
 	{
@@ -633,7 +633,8 @@ void SMenuScreens::Ride(FPainter& P)
 			OneOrTwoLines(P, Says.What, L + FVector2f(12, 163), Room - 24, EFont::Bold, 25, Cream);
 
 			// The same three pictures as in the book of all upgrades.
-			const TPair<FString, FString> Facts[] = { { FLootScreen::Icon(FGameData::Get().Table("cars").Get(K.Name).Name("StartingWeapon")), FString(TEXT("Starts with: ")) + K.Weapon }, { TEXT("big-tank"), GroundInShort(Says.Ground) }, { TEXT("tower-lighthouse"), Says.Towers } };
+			const FName FirstWeapon = FGameData::Get().Table("cars").Get(K.Name).Name("StartingWeapon");
+			const TPair<FString, FString> Facts[] = { { FLootScreen::Icon(FirstWeapon), FString(TEXT("Starts with: ")) + FGameData::Get().Table("weapons").Get(FirstWeapon).Text("DisplayName") }, { TEXT("big-tank"), GroundInShort(Says.Ground) }, { TEXT("tower-lighthouse"), Says.Towers } };
 			for (int32 i = 0; i < 3; ++i)
 			{
 				const FVector2f At = L + FVector2f(0, 234 + i * 35);

@@ -10,7 +10,7 @@ seconds: 25
 rounds: 1
 seed: 1
 set: rules.NonstopFirstSeconds = 0.5
-drop: PersonalWave
+drop: SquirtGun
 
 # 1. GhostArmy Babysitter stays up and keeps firing after GhostArmy is dropped at 9 s
 [GhostArmy_SwapOut]

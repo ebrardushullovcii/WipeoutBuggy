@@ -77,8 +77,15 @@ void ALootField::Clear()
 	Plan.Reset(); Boxes.Reset(); Signs.Reset(); Merges.Reset(); Rested.Reset(); PendingPreloads.Reset(); Picks.Reset();
 	bPicking = bTook = false;
 	TimeBefore = 0;
-	Opened = Missed = Seen = EnemyDrops = MapDrops = Incoming = 0;
+	Opened = Missed = Seen = EnemyDrops = MarkedDrops = MapDrops = Incoming = 0;
 	RolledIn = -1; Rolled = ThrownOuts = 0;
+}
+
+int32 ALootField::MapCount(int32 Previous, int32 Count) const
+{
+	if (!bCarriers) return Count;
+	const float Fraction = MapFraction();
+	return FMath::RoundToInt((Previous + Count) * Fraction) - FMath::RoundToInt(Previous * Fraction);
 }
 
 void ALootField::PlanWave(int32 Count)
@@ -440,6 +447,18 @@ void ALootField::Draw(FPropArt& Art, float Dt)
 	KeepTime();
 	const double T = Now();
 	AFxField* Fx = Round->Fx();
+	// Keep the prize above the crowd. Leaders already have the chest on their back.
+	if (bShowCarriers) for (const FSurfer& S : Round->Crowd()->Surfers)
+	{
+		if (!S.bChestCarrier || S.bDead || S.bOurs) continue;
+		const float Radius = S.Info->bBoss ? 670.f : 235.f;
+		Fx->Disc(S.Pos + FVector(0, 0, 20), Radius, LootGold, .45f);
+		if (!S.Info->bBoss && S.Info->Name != "SurferLeader")
+		{
+			const FVector Above = S.Pos + FVector(0, 0, 310. + 20. * FMath::Sin(T * 4.));
+			Art.Put("LootBox", FTransform(FPropArt::Facing(S.Yaw), Above, FVector(1.25)), "Loot_Idle", float(T));
+		}
+	}
 	for (FChest& B : Boxes)
 	{
 		const float Age = float(T - B.Born), Left = float(B.Until - T), Gone = B.bLeaving ? float(T - B.Until) / LeaveSeconds : 0.f;

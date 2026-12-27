@@ -87,7 +87,7 @@ void FNewerEnemies::Advance(float Dt)
 	for (FSurfer& S : Crowd->Surfers)
 	{
 		if (bListen && !S.bDead) Nearby.Listen(*Round, S, Car);
-		if (S.Info->Name != LeaderName || S.bDead || S.Mood != ESurferMood::HitTank || Robbed.Contains(S.Id)) continue;
+		if (S.Info->Name != LeaderName || S.bChestCarrier || S.bDead || S.Mood != ESurferMood::HitTank || Robbed.Contains(S.Id)) continue;
 		// He got through. The chest has seen enough and leaves without him.
 		Robbed.Add(S.Id);
 		if (S.Kind) S.Model = 1;
