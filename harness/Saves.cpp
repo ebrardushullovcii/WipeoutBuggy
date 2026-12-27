@@ -1877,6 +1877,13 @@ namespace
 		WriteRaw(Dir + "/Profile.json", R"({"version":12,"points":37,"garage":{"FutureCar":false},"unknown":[13]})");
 		auto* Future = NewProfile(Repo, Dir);
 		Expect(Future->Points() == 37 && Future->Notice.IsEmpty(), "missing or unknown fields never send a good save to backup");
+		WriteRaw(Dir + "/Profile.json", R"({"version":1,"points":"unreadable"})");
+		FSafeFile::bPretendFull = true;
+		auto* Gone = NewProfile(Repo, Dir);
+		FSafeFile::bPretendFull = false;
+		fs::remove(Dir + "/Profile.json");
+		Gone->Keep();
+		Expect(!Gone->bUnsaved && fs::exists(Dir + "/Profile.json"), "a rejected file that vanished never stops the next save");
 		const auto Partial = TempDir("partial_profile");
 		WriteRaw(Partial + "/Profile.json", R"({"version":1,"points":81,"records":{"Coast":{"Easy":{"won":"no"}}}})");
 		auto* Salvaged = NewProfile(Repo, Partial);

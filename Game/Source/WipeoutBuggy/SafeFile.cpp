@@ -47,6 +47,8 @@ bool FSafeFile::KeepRejected()
 	while (Rejected.Num())
 	{
 		if (bPretendFull) return false;
+		// Gone already, perhaps a virus scanner took it. Nothing left to keep, and it mustn't stop every save after it.
+		if (!Files.FileExists(*Rejected.Last())) { Rejected.Pop(); continue; }
 		const FString Stamp = FDateTime::Now().ToString(TEXT("%Y%m%d-%H%M%S"));
 		FString Destination = Path(*(TEXT(".broken-") + Stamp));
 		for (int32 i = 2; Files.FileExists(*Destination); ++i)
