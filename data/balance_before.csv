@@ -1,13 +1,17 @@
 Name,Table,Row,Column,Before,Now,Why
-difficulties_Easy_EnemyHealth,difficulties,Easy,EnemyHealth,0.75,0.12,"Easy stays easy, also for somebody who picks badly"
-difficulties_Easy_BossHealth,difficulties,Easy,BossHealth,0.7,0.2,"Easy stays easy, also for somebody who picks badly"
-difficulties_Easy_EnemyDamage,difficulties,Easy,EnemyDamage,0.7,0.15,"Easy stays easy, also for somebody who picks badly"
-difficulties_Easy_EnemyCount,difficulties,Easy,EnemyCount,0.9,0.5,"Easy stays easy, also for somebody who picks badly"
-difficulties_Medium_EnemyHealth,difficulties,Medium,EnemyHealth,1,1.05,A good setup wins a bit less than half on medium
-difficulties_Hard_EnemyHealth,difficulties,Hard,EnemyHealth,1.4,1.5,Hard is really hard: a good plan wins about one round in five
-difficulties_Hard_BossHealth,difficulties,Hard,BossHealth,1.4,1.5,Hard is really hard: a good plan wins about one round in five
-difficulties_Hard_EnemyDamage,difficulties,Hard,EnemyDamage,1.15,1.6,Hard is really hard: a good plan wins about one round in five
-difficulties_Hard_EnemyCount,difficulties,Hard,EnemyCount,1.1,1.2,Hard is really hard: a good plan wins about one round in five
+difficulties_Easy_EnemyHealth,difficulties,Easy,EnemyHealth,0.75,0.1,"Version 13: more surfers here too, and still easy for somebody who picks badly"
+difficulties_Easy_BossHealth,difficulties,Easy,BossHealth,0.7,0.2,"Version 13: more surfers here too, and still easy for somebody who picks badly"
+difficulties_Easy_EnemyDamage,difficulties,Easy,EnemyDamage,0.7,0.12,"Version 13: more surfers here too, and still easy for somebody who picks badly"
+difficulties_Easy_EnemyCount,difficulties,Easy,EnemyCount,0.9,0.7,"Version 13: more surfers here too, and still easy for somebody who picks badly"
+difficulties_Medium_EnemyHealth,difficulties,Medium,EnemyHealth,1,0.78,Version 13: a flood of weaker surfers that a player with an empty garage can beat on the first map
+difficulties_Medium_BossHealth,difficulties,Medium,BossHealth,1,0.7,Version 13: a flood of weaker surfers that a player with an empty garage can beat on the first map
+difficulties_Medium_EnemyDamage,difficulties,Medium,EnemyDamage,1,0.75,Version 13: a flood of weaker surfers that a player with an empty garage can beat on the first map
+difficulties_Medium_EnemyCount,difficulties,Medium,EnemyCount,1,1.4,Version 13: a flood of weaker surfers that a player with an empty garage can beat on the first map
+difficulties_Medium_StartXp,difficulties,Medium,StartXp,140,170,Version 13: a flood of weaker surfers that a player with an empty garage can beat on the first map
+difficulties_Hard_EnemyHealth,difficulties,Hard,EnemyHealth,1.4,1.15,"Version 13: a bit harder than Medium was before it, with the same flood"
+difficulties_Hard_BossHealth,difficulties,Hard,BossHealth,1.4,1.3,"Version 13: a bit harder than Medium was before it, with the same flood"
+difficulties_Hard_EnemyDamage,difficulties,Hard,EnemyDamage,1.15,1.1,"Version 13: a bit harder than Medium was before it, with the same flood"
+difficulties_Hard_EnemyCount,difficulties,Hard,EnemyCount,1.1,1.45,"Version 13: a bit harder than Medium was before it, with the same flood"
 enemies_Surfer_Health,enemies,Surfer,Health,9,6,A new buggy's ram still wipes out a plain surfer
 enemies_Surfer_Speed,enemies,Surfer,Speed,4,6,A side without enough towers now costs water
 enemies_Surfer_TowerXp,enemies,Surfer,TowerXp,4,2.2,"More surfers fill the towers' own bars as fast as before, all together"
@@ -88,53 +92,53 @@ wave_scaling_N04_XpMultiplier,wave_scaling,N04,XpMultiplier,0.667,1.74,Pays 720 
 wave_scaling_N05_RoadsOpen,wave_scaling,N05,RoadsOpen,2,1,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_N05_HealthMultiplier,wave_scaling,N05,HealthMultiplier,2.6,0.6576,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_N05_DamageMultiplier,wave_scaling,N05,DamageMultiplier,1.37,0.2902,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_N05_XpMultiplier,wave_scaling,N05,XpMultiplier,1.053,1.85,Pays 890 XP instead of 718
+wave_scaling_N05_XpMultiplier,wave_scaling,N05,XpMultiplier,1.053,1.815,Pays 890 XP instead of 718
 wave_scaling_N05_MapChests,wave_scaling,N05,MapChests,1,0,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_N06_RoadsOpen,wave_scaling,N06,RoadsOpen,2,1,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_N06_HealthMultiplier,wave_scaling,N06,HealthMultiplier,3.06,0.8316,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_N06_DamageMultiplier,wave_scaling,N06,DamageMultiplier,1.43,0.39,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_N06_XpMultiplier,wave_scaling,N06,XpMultiplier,0.928,1.85,Pays 1060 XP instead of 1027
+wave_scaling_N06_DamageMultiplier,wave_scaling,N06,DamageMultiplier,1.43,0.3831,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_N06_XpMultiplier,wave_scaling,N06,XpMultiplier,0.928,1.781,Pays 1060 XP instead of 1027
 wave_scaling_N07_RoadsOpen,wave_scaling,N07,RoadsOpen,3,2,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_N07_HealthMultiplier,wave_scaling,N07,HealthMultiplier,3.58,0.9286,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_N07_DamageMultiplier,wave_scaling,N07,DamageMultiplier,1.49,0.5035,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_N07_XpMultiplier,wave_scaling,N07,XpMultiplier,0.996,1.85,Pays 1230 XP instead of 908
+wave_scaling_N07_DamageMultiplier,wave_scaling,N07,DamageMultiplier,1.49,0.5032,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_N07_XpMultiplier,wave_scaling,N07,XpMultiplier,0.996,1.932,Pays 1230 XP instead of 908
 wave_scaling_N07_MapChests,wave_scaling,N07,MapChests,2,0,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_N08_RoadsOpen,wave_scaling,N08,RoadsOpen,3,2,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_N08_HealthMultiplier,wave_scaling,N08,HealthMultiplier,4.16,1.037,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_N08_DamageMultiplier,wave_scaling,N08,DamageMultiplier,1.56,0.65,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_N08_XpMultiplier,wave_scaling,N08,XpMultiplier,1.042,1.85,Pays 1600 XP instead of 1503
+wave_scaling_N08_DamageMultiplier,wave_scaling,N08,DamageMultiplier,1.56,0.66,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_N08_XpMultiplier,wave_scaling,N08,XpMultiplier,1.042,1.786,Pays 1600 XP instead of 1503
 wave_scaling_N09_RoadsOpen,wave_scaling,N09,RoadsOpen,3,2,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_N09_HealthMultiplier,wave_scaling,N09,HealthMultiplier,5.255,1.374,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_N09_DamageMultiplier,wave_scaling,N09,DamageMultiplier,1.467,0.8683,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_N09_XpMultiplier,wave_scaling,N09,XpMultiplier,0.861,1.70,Pays 1570 XP instead of 1479
+wave_scaling_N09_DamageMultiplier,wave_scaling,N09,DamageMultiplier,1.467,0.8539,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_N09_XpMultiplier,wave_scaling,N09,XpMultiplier,0.861,1.694,Pays 1570 XP instead of 1479
 wave_scaling_N09_MapChests,wave_scaling,N09,MapChests,1,0,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_N10_RoadsOpen,wave_scaling,N10,RoadsOpen,3,2,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_N10_HealthMultiplier,wave_scaling,N10,HealthMultiplier,5.616,1.82,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_N10_DamageMultiplier,wave_scaling,N10,DamageMultiplier,1.436,1.16,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_N10_XpMultiplier,wave_scaling,N10,XpMultiplier,0.881,1.70,Pays 1740 XP instead of 1398
+wave_scaling_N10_HealthMultiplier,wave_scaling,N10,HealthMultiplier,5.616,1.893,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_N10_DamageMultiplier,wave_scaling,N10,DamageMultiplier,1.436,1.068,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_N10_XpMultiplier,wave_scaling,N10,XpMultiplier,0.881,1.438,Pays 1740 XP instead of 1398
 wave_scaling_N10_MapChests,wave_scaling,N10,MapChests,0,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_N11_RoadsOpen,wave_scaling,N11,RoadsOpen,4,2,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_N11_HealthMultiplier,wave_scaling,N11,HealthMultiplier,7.962,2.642,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_N11_DamageMultiplier,wave_scaling,N11,DamageMultiplier,1.584,1.288,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_N11_XpMultiplier,wave_scaling,N11,XpMultiplier,1.103,0.89,Pays 1910 XP instead of 2241
+wave_scaling_N11_HealthMultiplier,wave_scaling,N11,HealthMultiplier,7.962,2.596,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_N11_DamageMultiplier,wave_scaling,N11,DamageMultiplier,1.584,1.25,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_N11_XpMultiplier,wave_scaling,N11,XpMultiplier,1.103,1.092,Pays 1910 XP instead of 2241
 wave_scaling_N11_MapChests,wave_scaling,N11,MapChests,1,0,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_N12_RoadsOpen,wave_scaling,N12,RoadsOpen,4,2,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_N12_HealthMultiplier,wave_scaling,N12,HealthMultiplier,12.6,3.796,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_N12_DamageMultiplier,wave_scaling,N12,DamageMultiplier,1.966,1.43,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_N12_XpMultiplier,wave_scaling,N12,XpMultiplier,1.288,0.89,Pays 2080 XP instead of 3959
+wave_scaling_N12_HealthMultiplier,wave_scaling,N12,HealthMultiplier,12.6,3.454,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_N12_DamageMultiplier,wave_scaling,N12,DamageMultiplier,1.966,1.378,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_N12_XpMultiplier,wave_scaling,N12,XpMultiplier,1.288,1.019,Pays 2080 XP instead of 3959
 wave_scaling_N13_RoadsOpen,wave_scaling,N13,RoadsOpen,4,3,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_N13_HealthMultiplier,wave_scaling,N13,HealthMultiplier,9.18,4.428,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_N13_DamageMultiplier,wave_scaling,N13,DamageMultiplier,1.606,1.46,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_N13_XpMultiplier,wave_scaling,N13,XpMultiplier,1.109,1.19,Pays 2250 XP instead of 5301
+wave_scaling_N13_HealthMultiplier,wave_scaling,N13,HealthMultiplier,9.18,4.314,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_N13_DamageMultiplier,wave_scaling,N13,DamageMultiplier,1.606,1.447,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_N13_XpMultiplier,wave_scaling,N13,XpMultiplier,1.109,1.062,Pays 2250 XP instead of 5301
 wave_scaling_N13_MapChests,wave_scaling,N13,MapChests,1,0,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_N14_RoadsOpen,wave_scaling,N14,RoadsOpen,4,3,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_N14_HealthMultiplier,wave_scaling,N14,HealthMultiplier,27.3,5.132,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_N14_DamageMultiplier,wave_scaling,N14,DamageMultiplier,2.223,1.49,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_N14_XpMultiplier,wave_scaling,N14,XpMultiplier,0.887,1.19,Pays 2420 XP instead of 6390
+wave_scaling_N14_HealthMultiplier,wave_scaling,N14,HealthMultiplier,27.3,5.126,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_N14_DamageMultiplier,wave_scaling,N14,DamageMultiplier,2.223,1.492,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_N14_XpMultiplier,wave_scaling,N14,XpMultiplier,0.887,1.061,Pays 2420 XP instead of 6390
 wave_scaling_N15_RoadsOpen,wave_scaling,N15,RoadsOpen,4,3,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_N15_HealthMultiplier,wave_scaling,N15,HealthMultiplier,36.741,5.949,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_N15_DamageMultiplier,wave_scaling,N15,DamageMultiplier,2.08,1.525,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_N15_XpMultiplier,wave_scaling,N15,XpMultiplier,0.84,0.97,Pays 2590 XP instead of 6410
+wave_scaling_N15_HealthMultiplier,wave_scaling,N15,HealthMultiplier,36.741,5.93,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_N15_DamageMultiplier,wave_scaling,N15,DamageMultiplier,2.08,1.516,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_N15_XpMultiplier,wave_scaling,N15,XpMultiplier,0.84,1.052,Pays 2590 XP instead of 6410
 wave_scaling_N15_MapChests,wave_scaling,N15,MapChests,2,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_N16_Mode,wave_scaling,N16,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_N17_Mode,wave_scaling,N17,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -173,53 +177,53 @@ wave_scaling_R04_XpMultiplier,wave_scaling,R04,XpMultiplier,0.667,1.87,Pays 720 
 wave_scaling_R05_RoadsOpen,wave_scaling,R05,RoadsOpen,2,1,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_R05_HealthMultiplier,wave_scaling,R05,HealthMultiplier,3.07,0.8294,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_R05_DamageMultiplier,wave_scaling,R05,DamageMultiplier,1.4,0.2902,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_R05_XpMultiplier,wave_scaling,R05,XpMultiplier,1.098,2.41,Pays 890 XP instead of 770
+wave_scaling_R05_XpMultiplier,wave_scaling,R05,XpMultiplier,1.098,2.206,Pays 890 XP instead of 770
 wave_scaling_R05_MapChests,wave_scaling,R05,MapChests,1,0,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_R06_RoadsOpen,wave_scaling,R06,RoadsOpen,2,1,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_R06_HealthMultiplier,wave_scaling,R06,HealthMultiplier,3.6,1.115,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_R06_DamageMultiplier,wave_scaling,R06,DamageMultiplier,1.46,0.39,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_R06_XpMultiplier,wave_scaling,R06,XpMultiplier,0.936,2.41,Pays 1060 XP instead of 1110
+wave_scaling_R06_DamageMultiplier,wave_scaling,R06,DamageMultiplier,1.46,0.3863,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R06_XpMultiplier,wave_scaling,R06,XpMultiplier,0.936,2.324,Pays 1060 XP instead of 1110
 wave_scaling_R07_RoadsOpen,wave_scaling,R07,RoadsOpen,3,2,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_R07_HealthMultiplier,wave_scaling,R07,HealthMultiplier,4.24,1.243,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_R07_DamageMultiplier,wave_scaling,R07,DamageMultiplier,1.52,0.5131,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_R07_XpMultiplier,wave_scaling,R07,XpMultiplier,1.013,2.40,Pays 1230 XP instead of 981
+wave_scaling_R07_DamageMultiplier,wave_scaling,R07,DamageMultiplier,1.52,0.5124,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R07_XpMultiplier,wave_scaling,R07,XpMultiplier,1.013,2.473,Pays 1230 XP instead of 981
 wave_scaling_R07_MapChests,wave_scaling,R07,MapChests,2,0,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_R08_RoadsOpen,wave_scaling,R08,RoadsOpen,3,2,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_R08_HealthMultiplier,wave_scaling,R08,HealthMultiplier,4.88,1.386,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_R08_DamageMultiplier,wave_scaling,R08,DamageMultiplier,1.6,0.675,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_R08_XpMultiplier,wave_scaling,R08,XpMultiplier,1.081,2.40,Pays 1600 XP instead of 1671
+wave_scaling_R08_DamageMultiplier,wave_scaling,R08,DamageMultiplier,1.6,0.6778,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R08_XpMultiplier,wave_scaling,R08,XpMultiplier,1.081,2.102,Pays 1600 XP instead of 1671
 wave_scaling_R09_RoadsOpen,wave_scaling,R09,RoadsOpen,3,2,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_R09_HealthMultiplier,wave_scaling,R09,HealthMultiplier,5.661,1.726,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_R09_DamageMultiplier,wave_scaling,R09,DamageMultiplier,1.503,0.8962,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_R09_XpMultiplier,wave_scaling,R09,XpMultiplier,0.662,1.79,Pays 1570 XP instead of 1633
+wave_scaling_R09_DamageMultiplier,wave_scaling,R09,DamageMultiplier,1.503,0.8732,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R09_XpMultiplier,wave_scaling,R09,XpMultiplier,0.662,2.056,Pays 1570 XP instead of 1633
 wave_scaling_R09_MapChests,wave_scaling,R09,MapChests,1,0,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_R10_RoadsOpen,wave_scaling,R10,RoadsOpen,3,2,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_R10_HealthMultiplier,wave_scaling,R10,HealthMultiplier,6.616,2.149,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_R10_DamageMultiplier,wave_scaling,R10,DamageMultiplier,1.47,1.19,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_R10_XpMultiplier,wave_scaling,R10,XpMultiplier,0.902,1.79,Pays 1740 XP instead of 1566
+wave_scaling_R10_HealthMultiplier,wave_scaling,R10,HealthMultiplier,6.616,2.226,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R10_DamageMultiplier,wave_scaling,R10,DamageMultiplier,1.47,1.068,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R10_XpMultiplier,wave_scaling,R10,XpMultiplier,0.902,1.618,Pays 1740 XP instead of 1566
 wave_scaling_R10_MapChests,wave_scaling,R10,MapChests,0,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_R11_RoadsOpen,wave_scaling,R11,RoadsOpen,4,2,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_R11_HealthMultiplier,wave_scaling,R11,HealthMultiplier,11.351,2.904,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_R11_DamageMultiplier,wave_scaling,R11,DamageMultiplier,1.944,1.239,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_R11_XpMultiplier,wave_scaling,R11,XpMultiplier,0.796,0.98,Pays 1910 XP instead of 2613
+wave_scaling_R11_HealthMultiplier,wave_scaling,R11,HealthMultiplier,11.351,2.871,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R11_DamageMultiplier,wave_scaling,R11,DamageMultiplier,1.944,1.202,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R11_XpMultiplier,wave_scaling,R11,XpMultiplier,0.796,1.17,Pays 1910 XP instead of 2613
 wave_scaling_R11_MapChests,wave_scaling,R11,MapChests,1,0,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_R12_RoadsOpen,wave_scaling,R12,RoadsOpen,4,2,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_R12_HealthMultiplier,wave_scaling,R12,HealthMultiplier,13.668,3.876,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_R12_DamageMultiplier,wave_scaling,R12,DamageMultiplier,1.674,1.285,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_R12_XpMultiplier,wave_scaling,R12,XpMultiplier,1.777,0.98,Pays 2080 XP instead of 4204
+wave_scaling_R12_HealthMultiplier,wave_scaling,R12,HealthMultiplier,13.668,3.641,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R12_DamageMultiplier,wave_scaling,R12,DamageMultiplier,1.674,1.275,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R12_XpMultiplier,wave_scaling,R12,XpMultiplier,1.777,1.109,Pays 2080 XP instead of 4204
 wave_scaling_R13_RoadsOpen,wave_scaling,R13,RoadsOpen,4,3,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_R13_HealthMultiplier,wave_scaling,R13,HealthMultiplier,10.812,4.514,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_R13_DamageMultiplier,wave_scaling,R13,DamageMultiplier,1.64,1.311,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_R13_XpMultiplier,wave_scaling,R13,XpMultiplier,0.928,1.34,Pays 2250 XP instead of 5630
+wave_scaling_R13_HealthMultiplier,wave_scaling,R13,HealthMultiplier,10.812,4.43,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R13_DamageMultiplier,wave_scaling,R13,DamageMultiplier,1.64,1.31,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R13_XpMultiplier,wave_scaling,R13,XpMultiplier,0.928,1.203,Pays 2250 XP instead of 5630
 wave_scaling_R13_MapChests,wave_scaling,R13,MapChests,1,0,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_R14_RoadsOpen,wave_scaling,R14,RoadsOpen,4,3,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_R14_HealthMultiplier,wave_scaling,R14,HealthMultiplier,30.422,5.224,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_R14_DamageMultiplier,wave_scaling,R14,DamageMultiplier,2.28,1.338,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_R14_XpMultiplier,wave_scaling,R14,XpMultiplier,0.854,1.34,Pays 2420 XP instead of 6652
+wave_scaling_R14_HealthMultiplier,wave_scaling,R14,HealthMultiplier,30.422,5.202,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R14_DamageMultiplier,wave_scaling,R14,DamageMultiplier,2.28,1.341,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R14_XpMultiplier,wave_scaling,R14,XpMultiplier,0.854,1.207,Pays 2420 XP instead of 6652
 wave_scaling_R15_RoadsOpen,wave_scaling,R15,RoadsOpen,4,3,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_R15_HealthMultiplier,wave_scaling,R15,HealthMultiplier,38.63,6.004,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_R15_DamageMultiplier,wave_scaling,R15,DamageMultiplier,2.08,1.372,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_R15_XpMultiplier,wave_scaling,R15,XpMultiplier,0.765,1.18,Pays 2590 XP instead of 6592
+wave_scaling_R15_HealthMultiplier,wave_scaling,R15,HealthMultiplier,38.63,5.958,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R15_DamageMultiplier,wave_scaling,R15,DamageMultiplier,2.08,1.364,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R15_XpMultiplier,wave_scaling,R15,XpMultiplier,0.765,1.263,Pays 2590 XP instead of 6592
 wave_scaling_R15_MapChests,wave_scaling,R15,MapChests,2,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_R16_Mode,wave_scaling,R16,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_R17_Mode,wave_scaling,R17,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -253,55 +257,55 @@ wave_scaling_D04_XpMultiplier,wave_scaling,D04,XpMultiplier,0.667,1.19,Pays 720 
 wave_scaling_D05_RoadsOpen,wave_scaling,D05,RoadsOpen,2,1,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_D05_HealthMultiplier,wave_scaling,D05,HealthMultiplier,1.819,0.5857,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_D05_DamageMultiplier,wave_scaling,D05,DamageMultiplier,1.302,0.3052,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_D05_XpMultiplier,wave_scaling,D05,XpMultiplier,1.434,1.63,Pays 890 XP instead of 777
+wave_scaling_D05_XpMultiplier,wave_scaling,D05,XpMultiplier,1.434,1.503,Pays 890 XP instead of 777
 wave_scaling_D05_MapChests,wave_scaling,D05,MapChests,1,0,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_D06_RoadsOpen,wave_scaling,D06,RoadsOpen,2,1,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_D06_HealthMultiplier,wave_scaling,D06,HealthMultiplier,2.15,0.785,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_D06_DamageMultiplier,wave_scaling,D06,DamageMultiplier,1.355,0.414,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_D06_XpMultiplier,wave_scaling,D06,XpMultiplier,0.993,1.63,Pays 1060 XP instead of 1117
+wave_scaling_D06_DamageMultiplier,wave_scaling,D06,DamageMultiplier,1.355,0.4076,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_D06_XpMultiplier,wave_scaling,D06,XpMultiplier,0.993,1.572,Pays 1060 XP instead of 1117
 wave_scaling_D07_RoadsOpen,wave_scaling,D07,RoadsOpen,3,2,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_D07_HealthMultiplier,wave_scaling,D07,HealthMultiplier,2.499,0.8728,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_D07_DamageMultiplier,wave_scaling,D07,DamageMultiplier,1.408,0.5422,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_D07_XpMultiplier,wave_scaling,D07,XpMultiplier,1.163,1.47,Pays 1230 XP instead of 989
+wave_scaling_D07_DamageMultiplier,wave_scaling,D07,DamageMultiplier,1.408,0.5373,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_D07_XpMultiplier,wave_scaling,D07,XpMultiplier,1.163,1.519,Pays 1230 XP instead of 989
 wave_scaling_D07_MapChests,wave_scaling,D07,MapChests,2,0,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_D08_RoadsOpen,wave_scaling,D08,RoadsOpen,3,2,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_D08_HealthMultiplier,wave_scaling,D08,HealthMultiplier,2.941,0.9704,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_D08_DamageMultiplier,wave_scaling,D08,DamageMultiplier,1.478,0.71,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_D08_XpMultiplier,wave_scaling,D08,XpMultiplier,1.074,1.47,Pays 1600 XP instead of 1672
+wave_scaling_D08_DamageMultiplier,wave_scaling,D08,DamageMultiplier,1.478,0.6955,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_D08_XpMultiplier,wave_scaling,D08,XpMultiplier,1.074,1.361,Pays 1600 XP instead of 1672
 wave_scaling_D08_MapChests,wave_scaling,D08,MapChests,2,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_D09_RoadsOpen,wave_scaling,D09,RoadsOpen,3,2,On more roads the crowd is a danger to the tank and not only to the car
 wave_scaling_D09_HealthMultiplier,wave_scaling,D09,HealthMultiplier,3.998,1.111,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_D09_DamageMultiplier,wave_scaling,D09,DamageMultiplier,1.663,0.8877,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_D09_XpMultiplier,wave_scaling,D09,XpMultiplier,0.63,1.40,Pays 1570 XP instead of 1773
+wave_scaling_D09_DamageMultiplier,wave_scaling,D09,DamageMultiplier,1.663,0.8709,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_D09_XpMultiplier,wave_scaling,D09,XpMultiplier,0.63,1.417,Pays 1570 XP instead of 1773
 wave_scaling_D09_MapChests,wave_scaling,D09,MapChests,1,0,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_D10_RoadsOpen,wave_scaling,D10,RoadsOpen,3,2,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_D10_HealthMultiplier,wave_scaling,D10,HealthMultiplier,3.917,1.273,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_D10_DamageMultiplier,wave_scaling,D10,DamageMultiplier,1.361,1.11,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_D10_XpMultiplier,wave_scaling,D10,XpMultiplier,1.048,1.40,Pays 1740 XP instead of 1762
+wave_scaling_D10_HealthMultiplier,wave_scaling,D10,HealthMultiplier,3.917,1.409,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_D10_DamageMultiplier,wave_scaling,D10,DamageMultiplier,1.361,1.05,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_D10_XpMultiplier,wave_scaling,D10,XpMultiplier,1.048,1.218,Pays 1740 XP instead of 1762
 wave_scaling_D10_MapChests,wave_scaling,D10,MapChests,0,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_D11_RoadsOpen,wave_scaling,D11,RoadsOpen,4,2,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_D11_HealthMultiplier,wave_scaling,D11,HealthMultiplier,6.177,1.837,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_D11_DamageMultiplier,wave_scaling,D11,DamageMultiplier,1.489,1.224,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_D11_XpMultiplier,wave_scaling,D11,XpMultiplier,1.546,0.75,Pays 1910 XP instead of 2944
+wave_scaling_D11_HealthMultiplier,wave_scaling,D11,HealthMultiplier,6.177,1.834,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_D11_DamageMultiplier,wave_scaling,D11,DamageMultiplier,1.489,1.197,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_D11_XpMultiplier,wave_scaling,D11,XpMultiplier,1.546,0.9349,Pays 1910 XP instead of 2944
 wave_scaling_D11_MapChests,wave_scaling,D11,MapChests,1,0,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_D12_RoadsOpen,wave_scaling,D12,RoadsOpen,4,2,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_D12_HealthMultiplier,wave_scaling,D12,HealthMultiplier,8.8,2.631,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_D12_DamageMultiplier,wave_scaling,D12,DamageMultiplier,1.647,1.35,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_D12_XpMultiplier,wave_scaling,D12,XpMultiplier,1.322,0.75,Pays 2080 XP instead of 5138
+wave_scaling_D12_HealthMultiplier,wave_scaling,D12,HealthMultiplier,8.8,2.389,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_D12_DamageMultiplier,wave_scaling,D12,DamageMultiplier,1.647,1.305,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_D12_XpMultiplier,wave_scaling,D12,XpMultiplier,1.322,0.8849,Pays 2080 XP instead of 5138
 wave_scaling_D13_RoadsOpen,wave_scaling,D13,RoadsOpen,4,3,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_D13_HealthMultiplier,wave_scaling,D13,HealthMultiplier,6.365,3.042,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_D13_DamageMultiplier,wave_scaling,D13,DamageMultiplier,1.511,1.38,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_D13_XpMultiplier,wave_scaling,D13,XpMultiplier,1.029,1.08,Pays 2250 XP instead of 7298
+wave_scaling_D13_HealthMultiplier,wave_scaling,D13,HealthMultiplier,6.365,2.967,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_D13_DamageMultiplier,wave_scaling,D13,DamageMultiplier,1.511,1.369,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_D13_XpMultiplier,wave_scaling,D13,XpMultiplier,1.029,0.9361,Pays 2250 XP instead of 7298
 wave_scaling_D13_MapChests,wave_scaling,D13,MapChests,1,0,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_D14_RoadsOpen,wave_scaling,D14,RoadsOpen,4,3,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_D14_HealthMultiplier,wave_scaling,D14,HealthMultiplier,18.659,3.498,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_D14_DamageMultiplier,wave_scaling,D14,DamageMultiplier,2.107,1.41,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_D14_XpMultiplier,wave_scaling,D14,XpMultiplier,0.98,1.08,Pays 2420 XP instead of 8356
+wave_scaling_D14_HealthMultiplier,wave_scaling,D14,HealthMultiplier,18.659,3.511,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_D14_DamageMultiplier,wave_scaling,D14,DamageMultiplier,2.107,1.412,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_D14_XpMultiplier,wave_scaling,D14,XpMultiplier,0.98,0.9312,Pays 2420 XP instead of 8356
 wave_scaling_D14_MapChests,wave_scaling,D14,MapChests,2,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_D15_RoadsOpen,wave_scaling,D15,RoadsOpen,4,3,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_D15_HealthMultiplier,wave_scaling,D15,HealthMultiplier,22.658,4.066,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_D15_DamageMultiplier,wave_scaling,D15,DamageMultiplier,1.892,1.445,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_D15_XpMultiplier,wave_scaling,D15,XpMultiplier,0.853,0.82,Pays 2590 XP instead of 7996
+wave_scaling_D15_HealthMultiplier,wave_scaling,D15,HealthMultiplier,22.658,4.073,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_D15_DamageMultiplier,wave_scaling,D15,DamageMultiplier,1.892,1.45,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_D15_XpMultiplier,wave_scaling,D15,XpMultiplier,0.853,0.9007,Pays 2590 XP instead of 7996
 wave_scaling_D15_MapChests,wave_scaling,D15,MapChests,3,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_D16_Mode,wave_scaling,D16,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_D17_Mode,wave_scaling,D17,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -450,13 +454,13 @@ waves_N04_Noodles_Count,waves,N04_Noodles,Count,23,7,Many more surfers for three
 waves_N04_Noodles_GroupSize,waves,N04_Noodles,GroupSize,6,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N04_Noodles_OverSeconds,waves,N04_Noodles,OverSeconds,28,23,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N04_Leader_Mode,waves,N04_Leader,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N05_Surfer_Count,waves,N05_Surfer,Count,23,58,Many more surfers for three times as many towers
+waves_N05_Surfer_Count,waves,N05_Surfer,Count,23,62,Many more surfers for three times as many towers
 waves_N05_Surfer_GroupSize,waves,N05_Surfer,GroupSize,4,10,About a dozen groups so they keep coming
 waves_N05_Surfer_OverSeconds,waves,N05_Surfer,OverSeconds,30,26,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N05_Noodles_Count,waves,N05_Noodles,Count,34,21,Many more surfers for three times as many towers
+waves_N05_Noodles_Count,waves,N05_Noodles,Count,34,16,Many more surfers for three times as many towers
 waves_N05_Noodles_OverSeconds,waves,N05_Noodles,OverSeconds,30,26,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N05_Kite_Mode,waves,N05_Kite,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N06_Surfer_Count,waves,N06_Surfer,Count,30,63,Many more surfers for three times as many towers
+waves_N06_Surfer_Count,waves,N06_Surfer,Count,30,65,Many more surfers for three times as many towers
 waves_N06_Surfer_GroupSize,waves,N06_Surfer,GroupSize,4,10,About a dozen groups so they keep coming
 waves_N06_Surfer_OverSeconds,waves,N06_Surfer,OverSeconds,32,26,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N06_Noodles_Count,waves,N06_Noodles,Count,44,23,"Kitchen armor comes in gradually, or wave 9 is a wall"
@@ -468,12 +472,12 @@ waves_N06_Breaker_Count,waves,N06_Breaker,Count,4,2,"Special ones grow far less 
 waves_N06_Breaker_StartSecond,waves,N06_Breaker,StartSecond,14,12,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N06_Breaker_OverSeconds,waves,N06_Breaker,OverSeconds,12,9,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N06_Leader_Mode,waves,N06_Leader,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N07_Surfer_Count,waves,N07_Surfer,Count,34,67,Many more surfers for three times as many towers
+waves_N07_Surfer_Count,waves,N07_Surfer,Count,34,65,Many more surfers for three times as many towers
 waves_N07_Surfer_GroupSize,waves,N07_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
 waves_N07_Surfer_Road,waves,N07_Surfer,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_N07_Surfer_OverSeconds,waves,N07_Surfer,OverSeconds,33,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N07_Surfer_2_Mode,waves,N07_Surfer_2,Mode,Off,Normal,"The second road opens slowly, so the first towers there get a moment"
-waves_N07_Noodles_Count,waves,N07_Noodles,Count,48,33,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_N07_Noodles_Count,waves,N07_Noodles,Count,48,31,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_N07_Noodles_GroupSize,waves,N07_Noodles,GroupSize,4,6,About a dozen groups so they keep coming
 waves_N07_Noodles_Road,waves,N07_Noodles,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_N07_Noodles_OverSeconds,waves,N07_Noodles,OverSeconds,33,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -483,12 +487,12 @@ waves_N07_Carrier_Mode,waves,N07_Carrier,Mode,Normal,Off,"30 waves that roll in 
 waves_N07_Chain_Mode,waves,N07_Chain,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N07_Kite_Mode,waves,N07_Kite,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N08_Boss_Mode,waves,N08_Boss,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N08_Surfer_Count,waves,N08_Surfer,Count,35,67,Many more surfers for three times as many towers
+waves_N08_Surfer_Count,waves,N08_Surfer,Count,35,63,Many more surfers for three times as many towers
 waves_N08_Surfer_GroupSize,waves,N08_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
 waves_N08_Surfer_Road,waves,N08_Surfer,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_N08_Surfer_OverSeconds,waves,N08_Surfer,OverSeconds,35,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N08_Surfer_2_Mode,waves,N08_Surfer_2,Mode,Off,Normal,"The second road opens slowly, so the first towers there get a moment"
-waves_N08_Noodles_Count,waves,N08_Noodles,Count,40,33,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_N08_Noodles_Count,waves,N08_Noodles,Count,40,38,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_N08_Noodles_GroupSize,waves,N08_Noodles,GroupSize,4,6,About a dozen groups so they keep coming
 waves_N08_Noodles_Road,waves,N08_Noodles,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_N08_Noodles_OverSeconds,waves,N08_Noodles,OverSeconds,35,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -496,12 +500,12 @@ waves_N08_Noodles_2_Mode,waves,N08_Noodles_2,Mode,Off,Normal,"The second road op
 waves_N08_Leader_Mode,waves,N08_Leader,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N08_Kitchen_Mode,waves,N08_Kitchen,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N08_Chain_Mode,waves,N08_Chain,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N09_Surfer_Count,waves,N09_Surfer,Count,36,54,Many more surfers for three times as many towers
+waves_N09_Surfer_Count,waves,N09_Surfer,Count,36,60,Many more surfers for three times as many towers
 waves_N09_Surfer_GroupSize,waves,N09_Surfer,GroupSize,4,10,About a dozen groups so they keep coming
 waves_N09_Surfer_Road,waves,N09_Surfer,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_N09_Surfer_OverSeconds,waves,N09_Surfer,OverSeconds,37,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N09_Surfer_2_Mode,waves,N09_Surfer_2,Mode,Off,Normal,"The second road opens slowly, so the first towers there get a moment"
-waves_N09_Noodles_Count,waves,N09_Noodles,Count,48,54,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_N09_Noodles_Count,waves,N09_Noodles,Count,48,49,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_N09_Noodles_GroupSize,waves,N09_Noodles,GroupSize,4,10,About a dozen groups so they keep coming
 waves_N09_Noodles_Road,waves,N09_Noodles,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_N09_Noodles_OverSeconds,waves,N09_Noodles,OverSeconds,37,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -513,11 +517,11 @@ waves_N09_Kite_StartSecond,waves,N09_Kite,StartSecond,6,10,"30 waves that roll i
 waves_N09_Kite_OverSeconds,waves,N09_Kite,OverSeconds,27,14,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N10_Kite_Mode,waves,N10_Kite,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N09_Leader_Mode,waves,N09_Leader,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N10_Surfer_Count,waves,N10_Surfer,Count,124,51,Many more surfers for three times as many towers
+waves_N10_Surfer_Count,waves,N10_Surfer,Count,124,60,Many more surfers for three times as many towers
 waves_N10_Surfer_Road,waves,N10_Surfer,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_N10_Surfer_OverSeconds,waves,N10_Surfer,OverSeconds,39,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N10_Surfer_2_Mode,waves,N10_Surfer_2,Mode,Off,Normal,"The second road opens slowly, so the first towers there get a moment"
-waves_N10_Noodles_Count,waves,N10_Noodles,Count,56,51,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_N10_Noodles_Count,waves,N10_Noodles,Count,56,60,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_N10_Noodles_GroupSize,waves,N10_Noodles,GroupSize,4,10,About a dozen groups so they keep coming
 waves_N10_Noodles_Road,waves,N10_Noodles,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_N10_Noodles_OverSeconds,waves,N10_Noodles,OverSeconds,39,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -526,10 +530,10 @@ waves_N10_Kitchen_Mode,waves,N10_Kitchen,Mode,Normal,Off,"30 waves that roll in 
 waves_N10_Leader_Mode,waves,N10_Leader,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N10_Carrier_Mode,waves,N10_Carrier,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N10_Rubber_Mode,waves,N10_Rubber,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N11_Surfer_Count,waves,N11_Surfer,Count,38,133,Many more surfers for three times as many towers
+waves_N11_Surfer_Count,waves,N11_Surfer,Count,38,111,Many more surfers for three times as many towers
 waves_N11_Surfer_GroupSize,waves,N11_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
 waves_N11_Surfer_OverSeconds,waves,N11_Surfer,OverSeconds,40,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N11_Noodles_Count,waves,N11_Noodles,Count,42,169,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_N11_Noodles_Count,waves,N11_Noodles,Count,42,130,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_N11_Noodles_GroupSize,waves,N11_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
 waves_N11_Noodles_OverSeconds,waves,N11_Noodles,OverSeconds,40,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N11_Kitchen_Count,waves,N11_Kitchen,Count,15,1,"Kitchen armor comes in gradually, or wave 9 is a wall"
@@ -543,23 +547,23 @@ waves_N12_Hunter_Mode,waves,N12_Hunter,Mode,Off,Normal,"30 waves that roll in on
 waves_N11_Breaker_Mode,waves,N11_Breaker,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N12_Breaker_Mode,waves,N12_Breaker,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N11_Leader_Mode,waves,N11_Leader,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N12_Surfer_Count,waves,N12_Surfer,Count,40,145,Many more surfers for three times as many towers
+waves_N12_Surfer_Count,waves,N12_Surfer,Count,40,124,Many more surfers for three times as many towers
 waves_N12_Surfer_GroupSize,waves,N12_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
 waves_N12_Surfer_OverSeconds,waves,N12_Surfer,OverSeconds,42,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N12_Noodles_Count,waves,N12_Noodles,Count,37,184,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_N12_Noodles_Count,waves,N12_Noodles,Count,37,152,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_N12_Noodles_GroupSize,waves,N12_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
 waves_N12_Noodles_OverSeconds,waves,N12_Noodles,OverSeconds,42,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N12_Kitchen_Count,waves,N12_Kitchen,Count,23,2,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_N12_Kitchen_Count,waves,N12_Kitchen,Count,23,1,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_N12_Kitchen_GroupSize,waves,N12_Kitchen,GroupSize,4,1,About a dozen groups so they keep coming
 waves_N12_Kitchen_OverSeconds,waves,N12_Kitchen,OverSeconds,42,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N12_Rubber_Mode,waves,N12_Rubber,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N13_Surfer_Count,waves,N13_Surfer,Count,195,115,Many more surfers for three times as many towers
+waves_N13_Surfer_Count,waves,N13_Surfer,Count,195,129,Many more surfers for three times as many towers
 waves_N13_Surfer_GroupSize,waves,N13_Surfer,GroupSize,13,12,About a dozen groups so they keep coming
 waves_N13_Surfer_OverSeconds,waves,N13_Surfer,OverSeconds,44,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N13_Noodles_Count,waves,N13_Noodles,Count,56,141,Many more surfers for three times as many towers
+waves_N13_Noodles_Count,waves,N13_Noodles,Count,56,159,Many more surfers for three times as many towers
 waves_N13_Noodles_GroupSize,waves,N13_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
 waves_N13_Noodles_OverSeconds,waves,N13_Noodles,OverSeconds,44,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N13_Kitchen_Count,waves,N13_Kitchen,Count,49,1,Many more surfers for three times as many towers
+waves_N13_Kitchen_Count,waves,N13_Kitchen,Count,49,2,Many more surfers for three times as many towers
 waves_N13_Kitchen_GroupSize,waves,N13_Kitchen,GroupSize,4,1,About a dozen groups so they keep coming
 waves_N13_Kitchen_OverSeconds,waves,N13_Kitchen,OverSeconds,44,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N13_Leader_Mode,waves,N13_Leader,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -570,10 +574,10 @@ waves_N13_Chain_OverSeconds,waves,N13_Chain,OverSeconds,16,1,"30 waves that roll
 waves_N13_Kite_Count,waves,N13_Kite,Count,10,2,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_N13_Kite_GroupSize,waves,N13_Kite,GroupSize,5,3,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N13_Kite_OverSeconds,waves,N13_Kite,OverSeconds,10,11,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N14_Surfer_Count,waves,N14_Surfer,Count,79,124,Many more surfers for three times as many towers
+waves_N14_Surfer_Count,waves,N14_Surfer,Count,79,133,Many more surfers for three times as many towers
 waves_N14_Surfer_GroupSize,waves,N14_Surfer,GroupSize,5,12,About a dozen groups so they keep coming
 waves_N14_Surfer_OverSeconds,waves,N14_Surfer,OverSeconds,46,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N14_Noodles_Count,waves,N14_Noodles,Count,54,152,Many more surfers for three times as many towers
+waves_N14_Noodles_Count,waves,N14_Noodles,Count,54,162,Many more surfers for three times as many towers
 waves_N14_Noodles_GroupSize,waves,N14_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
 waves_N14_Noodles_OverSeconds,waves,N14_Noodles,OverSeconds,46,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N14_Kitchen_Count,waves,N14_Kitchen,Count,92,2,Many more surfers for three times as many towers
@@ -596,11 +600,11 @@ waves_N14_Chain_GroupSize,waves,N14_Chain,GroupSize,10,8,"30 waves that roll in 
 waves_N14_Chain_StartSecond,waves,N14_Chain,StartSecond,26,14,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N14_Leader_Mode,waves,N14_Leader,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N15_Boss_Mode,waves,N15_Boss,Mode,Normal,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N15_Surfer_Count,waves,N15_Surfer,Count,105,150,Many more surfers for three times as many towers
+waves_N15_Surfer_Count,waves,N15_Surfer,Count,105,145,Many more surfers for three times as many towers
 waves_N15_Surfer_GroupSize,waves,N15_Surfer,GroupSize,6,12,About a dozen groups so they keep coming
 waves_N15_Surfer_OverSeconds,waves,N15_Surfer,OverSeconds,51,35,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N16_Surfer_Mode,waves,N16_Surfer,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_N15_Noodles_Count,waves,N15_Noodles,Count,43,178,Many more surfers for three times as many towers
+waves_N15_Noodles_Count,waves,N15_Noodles,Count,43,179,Many more surfers for three times as many towers
 waves_N15_Noodles_GroupSize,waves,N15_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
 waves_N15_Noodles_OverSeconds,waves,N15_Noodles,OverSeconds,51,35,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_N16_Noodles_Mode,waves,N16_Noodles,Mode,Off,Normal,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -734,10 +738,10 @@ waves_R04_Noodles_GroupSize,waves,R04_Noodles,GroupSize,6,1,About a dozen groups
 waves_R04_Noodles_OverSeconds,waves,R04_Noodles,OverSeconds,28,24,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R04_Breaker_Mode,waves,R04_Breaker,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R04_Leader_Mode,waves,R04_Leader,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R05_Surfer_Count,waves,R05_Surfer,Count,23,48,Many more surfers for three times as many towers
+waves_R05_Surfer_Count,waves,R05_Surfer,Count,23,53,Many more surfers for three times as many towers
 waves_R05_Surfer_GroupSize,waves,R05_Surfer,GroupSize,4,9,About a dozen groups so they keep coming
 waves_R05_Surfer_OverSeconds,waves,R05_Surfer,OverSeconds,30,26,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R05_Noodles_Count,waves,R05_Noodles,Count,34,13,Many more surfers for three times as many towers
+waves_R05_Noodles_Count,waves,R05_Noodles,Count,34,11,Many more surfers for three times as many towers
 waves_R05_Noodles_GroupSize,waves,R05_Noodles,GroupSize,4,2,About a dozen groups so they keep coming
 waves_R05_Noodles_OverSeconds,waves,R05_Noodles,OverSeconds,30,26,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R05_Kitchen_Mode,waves,R05_Kitchen,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -746,7 +750,7 @@ waves_R05_Kite_GroupSize,waves,R05_Kite,GroupSize,2,1,"30 waves that roll in one
 waves_R05_Kite_StartSecond,waves,R05_Kite,StartSecond,10,12,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R05_Kite_OverSeconds,waves,R05_Kite,OverSeconds,14,10,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R06_Kite_Mode,waves,R06_Kite,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R06_Surfer_Count,waves,R06_Surfer,Count,30,53,Many more surfers for three times as many towers
+waves_R06_Surfer_Count,waves,R06_Surfer,Count,30,55,Many more surfers for three times as many towers
 waves_R06_Surfer_GroupSize,waves,R06_Surfer,GroupSize,4,9,About a dozen groups so they keep coming
 waves_R06_Surfer_OverSeconds,waves,R06_Surfer,OverSeconds,32,26,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R06_Noodles_Count,waves,R06_Noodles,Count,43,14,"Kitchen armor comes in gradually, or wave 9 is a wall"
@@ -756,12 +760,12 @@ waves_R06_Kitchen_Mode,waves,R06_Kitchen,Mode,Redwater,Off,"30 waves that roll i
 waves_R06_Hunter_Mode,waves,R06_Hunter,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R06_Breaker_Mode,waves,R06_Breaker,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R06_Leader_Mode,waves,R06_Leader,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R07_Surfer_Count,waves,R07_Surfer,Count,34,56,Many more surfers for three times as many towers
+waves_R07_Surfer_Count,waves,R07_Surfer,Count,34,54,Many more surfers for three times as many towers
 waves_R07_Surfer_GroupSize,waves,R07_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
 waves_R07_Surfer_Road,waves,R07_Surfer,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_R07_Surfer_OverSeconds,waves,R07_Surfer,OverSeconds,33,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R07_Surfer_2_Mode,waves,R07_Surfer_2,Mode,Off,Redwater,"The second road opens slowly, so the first towers there get a moment"
-waves_R07_Noodles_Count,waves,R07_Noodles,Count,47,17,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_R07_Noodles_Count,waves,R07_Noodles,Count,47,18,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_R07_Noodles_GroupSize,waves,R07_Noodles,GroupSize,4,3,About a dozen groups so they keep coming
 waves_R07_Noodles_Road,waves,R07_Noodles,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_R07_Noodles_OverSeconds,waves,R07_Noodles,OverSeconds,33,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -771,12 +775,12 @@ waves_R07_Carrier_Mode,waves,R07_Carrier,Mode,Redwater,Off,"30 waves that roll i
 waves_R07_Chain_Mode,waves,R07_Chain,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R07_Kite_Mode,waves,R07_Kite,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R08_Boss_Mode,waves,R08_Boss,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R08_Surfer_Count,waves,R08_Surfer,Count,35,54,Many more surfers for three times as many towers
+waves_R08_Surfer_Count,waves,R08_Surfer,Count,35,52,Many more surfers for three times as many towers
 waves_R08_Surfer_GroupSize,waves,R08_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
 waves_R08_Surfer_Road,waves,R08_Surfer,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_R08_Surfer_OverSeconds,waves,R08_Surfer,OverSeconds,35,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R08_Surfer_2_Mode,waves,R08_Surfer_2,Mode,Off,Redwater,"The second road opens slowly, so the first towers there get a moment"
-waves_R08_Noodles_Count,waves,R08_Noodles,Count,39,16,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_R08_Noodles_Count,waves,R08_Noodles,Count,39,24,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_R08_Noodles_GroupSize,waves,R08_Noodles,GroupSize,4,3,About a dozen groups so they keep coming
 waves_R08_Noodles_Road,waves,R08_Noodles,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_R08_Noodles_OverSeconds,waves,R08_Noodles,OverSeconds,35,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -786,12 +790,12 @@ waves_R08_Breaker_Mode,waves,R08_Breaker,Mode,Off,Redwater,"30 waves that roll i
 waves_R08_Leader_Mode,waves,R08_Leader,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R08_Kitchen_Mode,waves,R08_Kitchen,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R08_Chain_Mode,waves,R08_Chain,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R09_Surfer_Count,waves,R09_Surfer,Count,38,48,Many more surfers for three times as many towers
+waves_R09_Surfer_Count,waves,R09_Surfer,Count,38,52,Many more surfers for three times as many towers
 waves_R09_Surfer_GroupSize,waves,R09_Surfer,GroupSize,4,10,About a dozen groups so they keep coming
 waves_R09_Surfer_Road,waves,R09_Surfer,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_R09_Surfer_OverSeconds,waves,R09_Surfer,OverSeconds,37,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R09_Surfer_2_Mode,waves,R09_Surfer_2,Mode,Off,Redwater,"The second road opens slowly, so the first towers there get a moment"
-waves_R09_Noodles_Count,waves,R09_Noodles,Count,48,54,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_R09_Noodles_Count,waves,R09_Noodles,Count,48,38,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_R09_Noodles_GroupSize,waves,R09_Noodles,GroupSize,4,11,About a dozen groups so they keep coming
 waves_R09_Noodles_Road,waves,R09_Noodles,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_R09_Noodles_OverSeconds,waves,R09_Noodles,OverSeconds,37,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -799,11 +803,11 @@ waves_R09_Noodles_2_Mode,waves,R09_Noodles_2,Mode,Off,Redwater,"The second road 
 waves_R09_Kitchen_Mode,waves,R09_Kitchen,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R09_Hunter_Mode,waves,R09_Hunter,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R09_Leader_Mode,waves,R09_Leader,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R10_Surfer_Count,waves,R10_Surfer,Count,124,45,Many more surfers for three times as many towers
+waves_R10_Surfer_Count,waves,R10_Surfer,Count,124,53,Many more surfers for three times as many towers
 waves_R10_Surfer_Road,waves,R10_Surfer,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_R10_Surfer_OverSeconds,waves,R10_Surfer,OverSeconds,39,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R10_Surfer_2_Mode,waves,R10_Surfer_2,Mode,Off,Redwater,"The second road opens slowly, so the first towers there get a moment"
-waves_R10_Noodles_Count,waves,R10_Noodles,Count,53,51,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_R10_Noodles_Count,waves,R10_Noodles,Count,53,54,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_R10_Noodles_GroupSize,waves,R10_Noodles,GroupSize,4,11,About a dozen groups so they keep coming
 waves_R10_Noodles_Road,waves,R10_Noodles,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_R10_Noodles_OverSeconds,waves,R10_Noodles,OverSeconds,39,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -816,19 +820,19 @@ waves_R10_Kite_Mode,waves,R10_Kite,Mode,Off,Redwater,"30 waves that roll in one 
 waves_R10_Leader_Mode,waves,R10_Leader,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R10_Carrier_Mode,waves,R10_Carrier,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R10_Rubber_Mode,waves,R10_Rubber,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R11_Surfer_Count,waves,R11_Surfer,Count,40,118,Many more surfers for three times as many towers
+waves_R11_Surfer_Count,waves,R11_Surfer,Count,40,98,Many more surfers for three times as many towers
 waves_R11_Surfer_GroupSize,waves,R11_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
 waves_R11_Surfer_OverSeconds,waves,R11_Surfer,OverSeconds,40,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R11_Noodles_Count,waves,R11_Noodles,Count,40,147,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_R11_Noodles_Count,waves,R11_Noodles,Count,40,118,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_R11_Noodles_GroupSize,waves,R11_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
 waves_R11_Noodles_OverSeconds,waves,R11_Noodles,OverSeconds,40,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R11_Kitchen_Mode,waves,R11_Kitchen,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R11_Rubber_Mode,waves,R11_Rubber,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R11_Leader_Mode,waves,R11_Leader,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R12_Surfer_Count,waves,R12_Surfer,Count,36,127,Many more surfers for three times as many towers
+waves_R12_Surfer_Count,waves,R12_Surfer,Count,36,109,Many more surfers for three times as many towers
 waves_R12_Surfer_GroupSize,waves,R12_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
 waves_R12_Surfer_OverSeconds,waves,R12_Surfer,OverSeconds,42,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R12_Noodles_Count,waves,R12_Noodles,Count,28,160,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_R12_Noodles_Count,waves,R12_Noodles,Count,28,133,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_R12_Noodles_GroupSize,waves,R12_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
 waves_R12_Noodles_OverSeconds,waves,R12_Noodles,OverSeconds,42,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R12_Kitchen_Count,waves,R12_Kitchen,Count,26,1,"Kitchen armor comes in gradually, or wave 9 is a wall"
@@ -839,10 +843,10 @@ waves_R12_Hunter_Mode,waves,R12_Hunter,Mode,Off,Redwater,"30 waves that roll in 
 waves_R11_Breaker_Mode,waves,R11_Breaker,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R12_Breaker_Mode,waves,R12_Breaker,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R12_Kite_Mode,waves,R12_Kite,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R13_Surfer_Count,waves,R13_Surfer,Count,195,101,Many more surfers for three times as many towers
+waves_R13_Surfer_Count,waves,R13_Surfer,Count,195,114,Many more surfers for three times as many towers
 waves_R13_Surfer_GroupSize,waves,R13_Surfer,GroupSize,13,12,About a dozen groups so they keep coming
 waves_R13_Surfer_OverSeconds,waves,R13_Surfer,OverSeconds,44,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R13_Noodles_Count,waves,R13_Noodles,Count,45,120,Many more surfers for three times as many towers
+waves_R13_Noodles_Count,waves,R13_Noodles,Count,45,133,Many more surfers for three times as many towers
 waves_R13_Noodles_GroupSize,waves,R13_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
 waves_R13_Noodles_OverSeconds,waves,R13_Noodles,OverSeconds,44,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R13_Kitchen_Mode,waves,R13_Kitchen,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -854,10 +858,10 @@ waves_R13_Chain_OverSeconds,waves,R13_Chain,OverSeconds,16,1,"30 waves that roll
 waves_R13_Kite_Count,waves,R13_Kite,Count,10,2,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_R13_Kite_GroupSize,waves,R13_Kite,GroupSize,5,3,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R13_Kite_OverSeconds,waves,R13_Kite,OverSeconds,10,11,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R14_Surfer_Count,waves,R14_Surfer,Count,79,110,Many more surfers for three times as many towers
+waves_R14_Surfer_Count,waves,R14_Surfer,Count,79,118,Many more surfers for three times as many towers
 waves_R14_Surfer_GroupSize,waves,R14_Surfer,GroupSize,5,12,About a dozen groups so they keep coming
 waves_R14_Surfer_OverSeconds,waves,R14_Surfer,OverSeconds,46,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R14_Noodles_Count,waves,R14_Noodles,Count,42,130,Many more surfers for three times as many towers
+waves_R14_Noodles_Count,waves,R14_Noodles,Count,42,127,Many more surfers for three times as many towers
 waves_R14_Noodles_GroupSize,waves,R14_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
 waves_R14_Noodles_OverSeconds,waves,R14_Noodles,OverSeconds,46,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R13_Carrier_Mode,waves,R13_Carrier,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -878,11 +882,11 @@ waves_R14_Chain_GroupSize,waves,R14_Chain,GroupSize,10,8,"30 waves that roll in 
 waves_R14_Chain_StartSecond,waves,R14_Chain,StartSecond,26,14,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R14_Leader_Mode,waves,R14_Leader,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R15_Boss_Mode,waves,R15_Boss,Mode,Redwater,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R15_Surfer_Count,waves,R15_Surfer,Count,105,132,Many more surfers for three times as many towers
+waves_R15_Surfer_Count,waves,R15_Surfer,Count,105,129,Many more surfers for three times as many towers
 waves_R15_Surfer_GroupSize,waves,R15_Surfer,GroupSize,6,12,About a dozen groups so they keep coming
 waves_R15_Surfer_OverSeconds,waves,R15_Surfer,OverSeconds,51,35,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R16_Surfer_Mode,waves,R16_Surfer,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_R15_Noodles_Count,waves,R15_Noodles,Count,35,117,Many more surfers for three times as many towers
+waves_R15_Noodles_Count,waves,R15_Noodles,Count,35,131,Many more surfers for three times as many towers
 waves_R15_Noodles_GroupSize,waves,R15_Noodles,GroupSize,4,10,About a dozen groups so they keep coming
 waves_R15_Noodles_OverSeconds,waves,R15_Noodles,OverSeconds,51,35,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R16_Noodles_Mode,waves,R16_Noodles,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -895,6 +899,7 @@ waves_R15_Chain_Count,waves,R15_Chain,Count,10,6,"Special ones grow far less tha
 waves_R15_Chain_GroupSize,waves,R15_Chain,GroupSize,10,9,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R15_Chain_StartSecond,waves,R15_Chain,StartSecond,30,22,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R16_Chain_Mode,waves,R16_Chain,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_R16_SurferKitchen_Mode,waves,R16_SurferKitchen,Mode,Off,Redwater,"Version 13: waves grow without steps, and everybody comes in bigger numbers"
 waves_R17_Surfer_Mode,waves,R17_Surfer,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R18_Surfer_Mode,waves,R18_Surfer,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_R17_Noodles_Mode,waves,R17_Noodles,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -1015,10 +1020,10 @@ waves_D04_Breaker_Count,waves,D04_Breaker,Count,4,2,"Special ones grow far less 
 waves_D04_Breaker_OverSeconds,waves,D04_Breaker,OverSeconds,10,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D04_Hunter_Mode,waves,D04_Hunter,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D04_Leader_Mode,waves,D04_Leader,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D05_Surfer_Count,waves,D05_Surfer,Count,35,75,Many more surfers for three times as many towers
+waves_D05_Surfer_Count,waves,D05_Surfer,Count,35,82,Many more surfers for three times as many towers
 waves_D05_Surfer_GroupSize,waves,D05_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
 waves_D05_Surfer_OverSeconds,waves,D05_Surfer,OverSeconds,30,26,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D05_Noodles_Count,waves,D05_Noodles,Count,24,20,Many more surfers for three times as many towers
+waves_D05_Noodles_Count,waves,D05_Noodles,Count,24,17,Many more surfers for three times as many towers
 waves_D05_Noodles_GroupSize,waves,D05_Noodles,GroupSize,4,3,About a dozen groups so they keep coming
 waves_D05_Noodles_OverSeconds,waves,D05_Noodles,OverSeconds,30,26,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D05_Kite_Count,waves,D05_Kite,Count,2,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -1026,21 +1031,21 @@ waves_D05_Kite_GroupSize,waves,D05_Kite,GroupSize,2,1,"30 waves that roll in one
 waves_D05_Kite_StartSecond,waves,D05_Kite,StartSecond,10,12,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D05_Kite_OverSeconds,waves,D05_Kite,OverSeconds,14,8,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D06_Kite_Mode,waves,D06_Kite,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D06_Surfer_Count,waves,D06_Surfer,Count,37,82,Many more surfers for three times as many towers
+waves_D06_Surfer_Count,waves,D06_Surfer,Count,37,87,Many more surfers for three times as many towers
 waves_D06_Surfer_GroupSize,waves,D06_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
 waves_D06_Surfer_OverSeconds,waves,D06_Surfer,OverSeconds,32,26,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D06_Noodles_Count,waves,D06_Noodles,Count,37,22,Many more surfers for three times as many towers
+waves_D06_Noodles_Count,waves,D06_Noodles,Count,37,21,Many more surfers for three times as many towers
 waves_D06_Noodles_GroupSize,waves,D06_Noodles,GroupSize,4,3,About a dozen groups so they keep coming
 waves_D06_Noodles_OverSeconds,waves,D06_Noodles,OverSeconds,32,26,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D06_Hunter_Mode,waves,D06_Hunter,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D06_Breaker_Mode,waves,D06_Breaker,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D06_Leader_Mode,waves,D06_Leader,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D07_Surfer_Count,waves,D07_Surfer,Count,34,92,Many more surfers for three times as many towers
+waves_D07_Surfer_Count,waves,D07_Surfer,Count,34,89,Many more surfers for three times as many towers
 waves_D07_Surfer_GroupSize,waves,D07_Surfer,GroupSize,4,14,About a dozen groups so they keep coming
 waves_D07_Surfer_Road,waves,D07_Surfer,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_D07_Surfer_OverSeconds,waves,D07_Surfer,OverSeconds,33,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D07_Surfer_2_Mode,waves,D07_Surfer_2,Mode,Off,Dam,"The second road opens slowly, so the first towers there get a moment"
-waves_D07_Noodles_Count,waves,D07_Noodles,Count,52,25,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_D07_Noodles_Count,waves,D07_Noodles,Count,52,26,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_D07_Noodles_GroupSize,waves,D07_Noodles,GroupSize,5,4,About a dozen groups so they keep coming
 waves_D07_Noodles_Road,waves,D07_Noodles,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_D07_Noodles_OverSeconds,waves,D07_Noodles,OverSeconds,33,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -1054,7 +1059,7 @@ waves_D08_Surfer_GroupSize,waves,D08_Surfer,GroupSize,4,14,About a dozen groups 
 waves_D08_Surfer_Road,waves,D08_Surfer,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_D08_Surfer_OverSeconds,waves,D08_Surfer,OverSeconds,35,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D08_Surfer_2_Mode,waves,D08_Surfer_2,Mode,Off,Dam,"The second road opens slowly, so the first towers there get a moment"
-waves_D08_Noodles_Count,waves,D08_Noodles,Count,42,26,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_D08_Noodles_Count,waves,D08_Noodles,Count,42,30,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_D08_Noodles_Road,waves,D08_Noodles,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_D08_Noodles_OverSeconds,waves,D08_Noodles,OverSeconds,35,28,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D08_Noodles_2_Mode,waves,D08_Noodles_2,Mode,Off,Dam,"The second road opens slowly, so the first towers there get a moment"
@@ -1065,12 +1070,12 @@ waves_D08_Hunter_Mode,waves,D08_Hunter,Mode,Off,Dam,"30 waves that roll in one a
 waves_D08_Leader_Mode,waves,D08_Leader,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D08_Kitchen_Mode,waves,D08_Kitchen,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D08_Chain_Mode,waves,D08_Chain,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D09_Surfer_Count,waves,D09_Surfer,Count,40,93,Many more surfers for three times as many towers
+waves_D09_Surfer_Count,waves,D09_Surfer,Count,40,94,Many more surfers for three times as many towers
 waves_D09_Surfer_GroupSize,waves,D09_Surfer,GroupSize,4,15,About a dozen groups so they keep coming
 waves_D09_Surfer_Road,waves,D09_Surfer,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_D09_Surfer_OverSeconds,waves,D09_Surfer,OverSeconds,37,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D09_Surfer_2_Mode,waves,D09_Surfer_2,Mode,Off,Dam,"The second road opens slowly, so the first towers there get a moment"
-waves_D09_Noodles_Count,waves,D09_Noodles,Count,57,42,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_D09_Noodles_Count,waves,D09_Noodles,Count,57,39,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_D09_Noodles_GroupSize,waves,D09_Noodles,GroupSize,5,7,About a dozen groups so they keep coming
 waves_D09_Noodles_Road,waves,D09_Noodles,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_D09_Noodles_OverSeconds,waves,D09_Noodles,OverSeconds,37,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -1078,12 +1083,12 @@ waves_D09_Noodles_2_Mode,waves,D09_Noodles_2,Mode,Off,Dam,"The second road opens
 waves_D09_Kitchen_Mode,waves,D09_Kitchen,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D09_Rubber_Mode,waves,D09_Rubber,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D09_Leader_Mode,waves,D09_Leader,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D10_Surfer_Count,waves,D10_Surfer,Count,124,88,Many more surfers for three times as many towers
+waves_D10_Surfer_Count,waves,D10_Surfer,Count,124,95,Many more surfers for three times as many towers
 waves_D10_Surfer_GroupSize,waves,D10_Surfer,GroupSize,10,15,About a dozen groups so they keep coming
 waves_D10_Surfer_Road,waves,D10_Surfer,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_D10_Surfer_OverSeconds,waves,D10_Surfer,OverSeconds,39,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D10_Surfer_2_Mode,waves,D10_Surfer_2,Mode,Off,Dam,"The second road opens slowly, so the first towers there get a moment"
-waves_D10_Noodles_Count,waves,D10_Noodles,Count,61,39,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_D10_Noodles_Count,waves,D10_Noodles,Count,61,52,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_D10_Noodles_GroupSize,waves,D10_Noodles,GroupSize,5,7,About a dozen groups so they keep coming
 waves_D10_Noodles_Road,waves,D10_Noodles,Road,0,1,"The second road opens slowly, so the first towers there get a moment"
 waves_D10_Noodles_OverSeconds,waves,D10_Noodles,OverSeconds,39,30,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -1094,20 +1099,20 @@ waves_D10_Kitchen_Mode,waves,D10_Kitchen,Mode,Dam,Off,"30 waves that roll in one
 waves_D10_Leader_Mode,waves,D10_Leader,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D10_Carrier_Mode,waves,D10_Carrier,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D10_Rubber_Mode,waves,D10_Rubber,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D11_Surfer_Count,waves,D11_Surfer,Count,44,185,Many more surfers for three times as many towers
+waves_D11_Surfer_Count,waves,D11_Surfer,Count,44,162,Many more surfers for three times as many towers
 waves_D11_Surfer_GroupSize,waves,D11_Surfer,GroupSize,4,13,About a dozen groups so they keep coming
 waves_D11_Surfer_OverSeconds,waves,D11_Surfer,OverSeconds,40,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D11_Noodles_Count,waves,D11_Noodles,Count,55,180,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_D11_Noodles_Count,waves,D11_Noodles,Count,55,124,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_D11_Noodles_GroupSize,waves,D11_Noodles,GroupSize,4,13,About a dozen groups so they keep coming
 waves_D11_Noodles_OverSeconds,waves,D11_Noodles,OverSeconds,40,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D11_Kitchen_Mode,waves,D11_Kitchen,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D11_Kite_Mode,waves,D11_Kite,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D11_Leader_Mode,waves,D11_Leader,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D11_Chain_Mode,waves,D11_Chain,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D12_Surfer_Count,waves,D12_Surfer,Count,40,201,Many more surfers for three times as many towers
+waves_D12_Surfer_Count,waves,D12_Surfer,Count,40,165,Many more surfers for three times as many towers
 waves_D12_Surfer_GroupSize,waves,D12_Surfer,GroupSize,4,13,About a dozen groups so they keep coming
 waves_D12_Surfer_OverSeconds,waves,D12_Surfer,OverSeconds,42,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D12_Noodles_Count,waves,D12_Noodles,Count,45,196,"Kitchen armor comes in gradually, or wave 9 is a wall"
+waves_D12_Noodles_Count,waves,D12_Noodles,Count,45,157,"Kitchen armor comes in gradually, or wave 9 is a wall"
 waves_D12_Noodles_GroupSize,waves,D12_Noodles,GroupSize,4,13,About a dozen groups so they keep coming
 waves_D12_Noodles_OverSeconds,waves,D12_Noodles,OverSeconds,42,32,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D11_Hunter_Mode,waves,D11_Hunter,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -1119,10 +1124,10 @@ waves_D12_Breaker_GroupSize,waves,D12_Breaker,GroupSize,3,1,"30 waves that roll 
 waves_D12_Breaker_StartSecond,waves,D12_Breaker,StartSecond,6,14,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D12_Breaker_OverSeconds,waves,D12_Breaker,OverSeconds,26,12,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D12_Carrier_Mode,waves,D12_Carrier,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D13_Surfer_Count,waves,D13_Surfer,Count,198,130,Many more surfers for three times as many towers
+waves_D13_Surfer_Count,waves,D13_Surfer,Count,198,157,Many more surfers for three times as many towers
 waves_D13_Surfer_GroupSize,waves,D13_Surfer,GroupSize,14,12,About a dozen groups so they keep coming
 waves_D13_Surfer_OverSeconds,waves,D13_Surfer,OverSeconds,44,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D13_Noodles_Count,waves,D13_Noodles,Count,74,155,Many more surfers for three times as many towers
+waves_D13_Noodles_Count,waves,D13_Noodles,Count,74,175,Many more surfers for three times as many towers
 waves_D13_Noodles_GroupSize,waves,D13_Noodles,GroupSize,5,14,About a dozen groups so they keep coming
 waves_D13_Noodles_OverSeconds,waves,D13_Noodles,OverSeconds,44,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D13_Kitchen_Mode,waves,D13_Kitchen,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -1133,10 +1138,10 @@ waves_D13_Chain_StartSecond,waves,D13_Chain,StartSecond,12,14,"30 waves that rol
 waves_D13_Chain_OverSeconds,waves,D13_Chain,OverSeconds,16,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D13_Kite_Count,waves,D13_Kite,Count,3,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D13_Kite_OverSeconds,waves,D13_Kite,OverSeconds,10,11,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D14_Surfer_Count,waves,D14_Surfer,Count,81,140,Many more surfers for three times as many towers
+waves_D14_Surfer_Count,waves,D14_Surfer,Count,81,157,Many more surfers for three times as many towers
 waves_D14_Surfer_GroupSize,waves,D14_Surfer,GroupSize,5,12,About a dozen groups so they keep coming
 waves_D14_Surfer_OverSeconds,waves,D14_Surfer,OverSeconds,46,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D14_Noodles_Count,waves,D14_Noodles,Count,88,168,Many more surfers for three times as many towers
+waves_D14_Noodles_Count,waves,D14_Noodles,Count,88,182,Many more surfers for three times as many towers
 waves_D14_Noodles_GroupSize,waves,D14_Noodles,GroupSize,6,14,About a dozen groups so they keep coming
 waves_D14_Noodles_OverSeconds,waves,D14_Noodles,OverSeconds,46,33,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D13_Carrier_Mode,waves,D13_Carrier,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -1158,11 +1163,11 @@ waves_D14_Chain_GroupSize,waves,D14_Chain,GroupSize,10,8,"30 waves that roll in 
 waves_D14_Chain_StartSecond,waves,D14_Chain,StartSecond,26,14,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D14_Leader_Mode,waves,D14_Leader,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D15_Boss_Mode,waves,D15_Boss,Mode,Dam,Off,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D15_Surfer_Count,waves,D15_Surfer,Count,108,179,Many more surfers for three times as many towers
+waves_D15_Surfer_Count,waves,D15_Surfer,Count,108,173,Many more surfers for three times as many towers
 waves_D15_Surfer_GroupSize,waves,D15_Surfer,GroupSize,6,12,About a dozen groups so they keep coming
 waves_D15_Surfer_OverSeconds,waves,D15_Surfer,OverSeconds,51,35,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D16_Surfer_Mode,waves,D16_Surfer,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
-waves_D15_Noodles_Count,waves,D15_Noodles,Count,109,207,Many more surfers for three times as many towers
+waves_D15_Noodles_Count,waves,D15_Noodles,Count,109,205,Many more surfers for three times as many towers
 waves_D15_Noodles_GroupSize,waves,D15_Noodles,GroupSize,6,14,About a dozen groups so they keep coming
 waves_D15_Noodles_OverSeconds,waves,D15_Noodles,OverSeconds,51,35,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D16_Noodles_Mode,waves,D16_Noodles,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -1174,7 +1179,9 @@ waves_D15_Rubber_Mode,waves,D15_Rubber,Mode,Dam,Off,"30 waves that roll in one a
 waves_D15_Chain_Count,waves,D15_Chain,Count,10,6,"Special ones grow far less than the crowd, or they alone wreck the car"
 waves_D15_Chain_GroupSize,waves,D15_Chain,GroupSize,10,9,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D15_Chain_StartSecond,waves,D15_Chain,StartSecond,30,22,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D15_SurferKitchen_Mode,waves,D15_SurferKitchen,Mode,Off,Dam,"Version 13: waves grow without steps, and everybody comes in bigger numbers"
 waves_D16_Chain_Mode,waves,D16_Chain,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
+waves_D16_SurferKitchen_Mode,waves,D16_SurferKitchen,Mode,Off,Dam,"Version 13: waves grow without steps, and everybody comes in bigger numbers"
 waves_D17_Surfer_Mode,waves,D17_Surfer,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D18_Surfer_Mode,waves,D18_Surfer,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 waves_D17_Noodles_Mode,waves,D17_Noodles,Mode,Off,Dam,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
