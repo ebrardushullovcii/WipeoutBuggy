@@ -200,7 +200,7 @@ jobs:
           chmod +x harness/build/play
           python3 harness/loot_drive.py Coast
       - run: |
-          printf '/art/race-coast/source/*.py\n/art/race-canyon/source/*.py\n/art/race-coast/race-coast.blend\n/art/race-canyon/race-canyon.blend\n/art/plants/*.blend\n' | git sparse-checkout add --stdin
+          printf '/art/race-coast/source/*.py\n/art/race-canyon/source/*.py\n/art/race-canyon/pieces/**\n/art/plants-dam/*.blend\n/art/map-redwater/look/plants/*.blend\n/art/race-coast/race-coast.blend\n/art/race-canyon/race-canyon.blend\n/art/plants/*.blend\n' | git sparse-checkout add --stdin
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends libgl1 libx11-6 libxrender1 libxi6 libxxf86vm1 libxfixes3 libxkbcommon0 libsm6
           python3 -m pip install -q uv

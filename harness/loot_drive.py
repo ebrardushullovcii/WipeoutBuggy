@@ -12,10 +12,12 @@ import scenario
 from worker_limits import default_workers
 
 
-def measure(name):
+def measure(name, original=False):
     defence = name == "Coast"
     setup = ("map: Coast\ndifficulty: Easy\nwaves: all\nplayer: expert\ngarage: 2\nfps: 30"
              if defence else f"race: {name}\nplayer: good")
+    if original:
+        setup += "\nset: cars.Buggy.BoostSeconds = 1.3"
     n = 12 if defence else 32
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / f"loot-drive-{name}.txt"
@@ -31,7 +33,7 @@ def measure(name):
         result = race.look(job, rows)
         if len(result["places"]) != n:
             raise RuntimeError(f"{name}: missing races, first result {rows[0]}")
-        print(f"{name}: {result['time'][0]:.2f}s, {result['won']}/{n} wins")
+        print(f"{name} {'old' if original else 'new'}: {result['time'][0]:.2f}s, {result['won']}/{n} wins")
         return
 
     def total(key):
@@ -51,4 +53,6 @@ def measure(name):
 
 if __name__ == "__main__":
     for track in sys.argv[1:] or ["Coast"]:
+        if track != "Coast":
+            measure(track, original=True)
         measure(track)
