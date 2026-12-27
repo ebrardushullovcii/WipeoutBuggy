@@ -1381,9 +1381,15 @@ void AMenuTest::Fill()
 				}
 			}, [this, Fits] { return Round->AllTowers().Num() == 25 && Fits(); }, true, true },
 			{ TEXT("hover"), .6f, [this] { Player->Screens()->MouseMoved(Player->Screens()->TestSpot("Tower0") * Player->ViewScale()); }, Fits },
-			{ TEXT("gain"), 1.5f, [this, Click] { Click("Tower0"); Then([this] { Player->Screens()->TestFocus("Tier11"); }); },
+			{ TEXT("gain"), 1.5f, [this]
+			{
+				SRoundScreens* UI = Player->Screens();
+				UI->MouseMoved(UI->TestTowerBody("Tower0") * Player->ViewScale());
+				UI->Click();
+				Then([this] { Player->Screens()->TestFocus("Tier11"); });
+			},
 				[this, Fits] { return Player->Screens()->IsBoardOpen() && Fits(); } },
-			{ TEXT("bought"), .9f, [Click] { Click("Tier11"); }, [this, Fits] { return Round->TowerAt(0) && Round->TowerAt(0)->Tier[1] == 1 && Fits(); } },
+			{ TEXT("bought"), .9f, [this, Click] { KillsWas = FMath::RoundToInt32(Player->PlayerCameraManager->GetCameraLocation().Z); Click("Tier11"); }, [this, Fits] { return Round->TowerAt(0) && Round->TowerAt(0)->Tier[1] == 1 && Fits(); } },
 			{ TEXT("goal"), 1.5f, [this]
 			{
 				if (ATowerActor* T = Round->TowerAt(0)) T->Bar = 17.f;
@@ -1394,7 +1400,8 @@ void AMenuTest::Fill()
 			}, [this]
 			{
 				const ATowerActor* T = Round->TowerAt(0);
-				return T && T->GoalPath == 1 && T->GoalTier == 5 && T->Tier[1] == 1 && Player->Screens()->TestFraming(72.8f);
+				return T && T->GoalPath == 1 && T->GoalTier == 5 && T->Tier[1] == 1 && Player->Screens()->TestFraming(72.8f)
+					&& FMath::Abs(Player->PlayerCameraManager->GetCameraLocation().Z - KillsWas) < 10.;
 			} },
 			{ TEXT("back"), 1.5f, [this]
 			{

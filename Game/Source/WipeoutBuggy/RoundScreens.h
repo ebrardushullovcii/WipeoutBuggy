@@ -9,6 +9,7 @@
 #include "LootScreen.h"
 #include "SignKit.h"
 #include "SignRoom.h"
+#include "TowerSize.h"
 #include "Tutorial.h"
 #include "Widgets/SLeafWidget.h"
 
@@ -69,7 +70,12 @@ public:
 	static inline bool bStartWide = true, bShortCards = true, bGoalFlags = true, bGain = true, bMergeHints = true;
 	static inline float PanSpeed = 25.f, TagScale = 100.f, CarScale = 100.f, GrowSeconds = .55f;
 	void ResetBuildView();
+	static inline float HitRadius = 26.f, RangeFill = 100.f, EdgeStrength = 100.f;
+	static inline bool bClearSky = true, bDetailsBelow = true;
+	void BuildSky(bool bOpen);
+	float MapPitch(float Distance) const;
 	bool TestFraming(float ExpectedMetres = 0.f) const;
+	FVector2f TestTowerBody(FName Id) const;
 	/** How far away the building view starts, in metres. From the F1 menu. */
 	static inline float StartZoom = 260.f;
 	/** Whether the sign of the waiting wave shrinks while driving. From the F1 menu. */
@@ -180,10 +186,19 @@ private:
 
 	void BuildMap(Sign::FPainter& P);
 	bool HoverMap(FVector2f Point) const;
-	void Tag(Sign::FPainter& P, const Sign::FPainter& Links, ATowerActor& T, const FVector2f& Size);
+	void Tag(Sign::FPainter& P, ATowerActor& T, const FVector2f& Size);
+	struct FTowerButton { FName Id; FVector2f Centre; float Radius; };
+	TArray<FTowerButton> TowerButtons;
 	void CarMarker(const Sign::FPainter& P, const FBox2f& Room);
 	void RangeMap(const Sign::FPainter& P, const ATowerActor& T) const;
 	float PreviewRadius(const ATowerActor& T) const;
+	float TierRadius(const ATowerActor& T, int32 Path, int32 Tier) const;
+	void FrameTower(const ATowerActor& T);
+	void MapEdge(const Sign::FPainter& P) const;
+	TArray<TWeakObjectPtr<class UStaticMeshComponent>> HiddenSky;
+	FString TowerDetail;
+	float FrameRadius = 0.f;
+	FTowerSize FramedModel;
 	float MapBottom() const;
 	void MeasureMap();
 	/** The towers you brought, along the bottom. Returns how high they stand, with the sign above them. */

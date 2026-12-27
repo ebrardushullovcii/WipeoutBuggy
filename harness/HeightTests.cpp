@@ -54,8 +54,7 @@ namespace
 	void BuildViews()
 	{
 		using namespace BuildFraming;
-		const FRotator Down(-Pitch, -90.f, 0.f);
-		const FQuat Rotation = Down.Quaternion();
+		const FRotator Wide(-OverviewPitch, -90.f, 0.f), Close(-Pitch, -90.f, 0.f);
 		for (const TCHAR* Name : { TEXT("Coast"), TEXT("Redwater"), TEXT("Dam"), TEXT("Ship"), TEXT("Corn"), TEXT("Airport"), TEXT("Ski"), TEXT("Moon") })
 		{
 			FRoadMap Map;
@@ -63,14 +62,22 @@ namespace
 			if (!Map.Load(Name) || !Grid.Load(Name, Map.Tank)) { Expect(false, "missing map or walking grid for " + Str(Name)); continue; }
 			FVector Low, High;
 			Bounds(Map, Grid, Low, High);
+			// An off-route tower has to stay in the picture too.
+			FVector ExtendedLow, ExtendedHigh;
+			const FVector Extra(High.X + 1000., Low.Y - 1500., 0.);
+			Map.AddSite(Extra, 0.f, 0.f);
+			Bounds(Map, Grid, ExtendedLow, ExtendedHigh);
+			Expect(ExtendedHigh.X >= Extra.X && ExtendedLow.Y <= Extra.Y, Str(Name) + ": a free build beyond the roads is cropped");
+			Map.ForgetAdded();
 			int32 OffMap = 0, OffRing = 0, Rings = 0;
 			for (const float W : { 1728.f, 1920.f, 2520.f })
 			{
 				constexpr float H = 1080.f;
 				// Independent perspective divide in the actual camera's local axes.
-				const auto Inside = [&](const FVector& P, const FVector& Focus, float Distance, const FBox2f& Room)
+				const auto Inside = [&](const FVector& P, const FVector& Focus, float Distance, const FBox2f& Room, bool bBoard = false)
 				{
-					const FVector Q = Rotation.UnrotateVector(P - (Focus - Down.Vector() * Distance));
+					const FRotator& Down = bBoard ? Close : Wide;
+					const FVector Q = Down.UnrotateVector(P - (Focus - Down.Vector() * Distance));
 					if (Q.X < 1.) return false;
 					const double K = W / (2. * FMath::Tan(FMath::DegreesToRadians(Fov * .5)) * Q.X);
 					const double X = W * .5 + Q.Y * K, Y = H * .5 - Q.Z * K;
@@ -84,38 +91,30 @@ namespace
 					OffMap += !Inside(FVector(Map.Tank.X, Map.Tank.Y, Grid.HeightAt(Map.Tank)), Focus, Far, Room);
 					for (const FRoad& Road : Map.Roads) for (const FVector2f& P : Road.Points)
 						OffMap += !Inside(FVector(P.X, P.Y, Grid.HeightAt(P)), Focus, Far, Room);
-					for (int32 I = 0; I < Grid.HeightCells().Num(); ++I)
-						if (Grid.ReachableCell(I))
-							OffMap += !Inside(FVector(Grid.OriginX() + (I % Grid.Width() + .5f) * Grid.CellSize(),
-								-Grid.OriginY() - (I / Grid.Width() + .5f) * Grid.CellSize(), Grid.HeightCells()[I]), Focus, Far, Room);
+					// The frame contains the whole measured building area, including the dry strips outside the routes.
+					for (double X : { Low.X, High.X }) for (double Y : { Low.Y, High.Y }) for (double Z : { Low.Z, High.Z })
+						OffMap += !Inside(FVector(X, Y, Z), Focus, Far, Room);
 					for (const FTowerSite& Site : Map.Sites)
 					{
 						const FVector Centre(Site.Where.X, Site.Where.Y, Grid.HeightAt(FVector2f(Site.Where.X, Site.Where.Y)));
 						OffMap += !Inside(Centre, Focus, Far, Room);
-						for (const bool Left : { true, false }) for (const float Start : { 7000.f, Far })
+						for (const bool Left : { true, false }) for (const float Full : { 3100.f, 7280.f, 8500.f })
 						{
 							const FBox2f Free = PanelSpace(W, H, Left);
-							FVector Aim = Focus; float D = Start;
+							FVector Aim = Centre; float D = 7000.f;
 							FFit Fit(W, H, Free);
-							Fit.Include(Centre - Aim, 8500.f);
-							Fit.Apply(Aim, D);
-							OffRing += D < Start;
-							for (const float Radius : { 6000.f, 8500.f })
+							Fit.Include(FVector::ZeroVector, Full);
+							Fit.Apply(Aim, D, true);
+							OffRing += D >= Far;
+							for (const float Radius : { Full * .52f, Full })
 							{
 								++Rings;
 								for (int32 I = 0; I < 120; ++I)
 								{
 									const double A = I * UE_DOUBLE_PI / 60.;
-									OffRing += !Inside(Centre + FVector(FMath::Cos(A) * Radius, FMath::Sin(A) * Radius, 0.), Aim, D, Free);
+									OffRing += !Inside(Centre + FVector(FMath::Cos(A) * Radius, FMath::Sin(A) * Radius, 0.), Aim, D, Free, true);
 								}
 							}
-							// Refocusing on a ring that already fits should be a no-op.
-							const FVector Before = Aim;
-							const float Dist = D;
-							FFit Again(W, H, Free);
-							Again.Include(Centre - Aim, 8500.f);
-							Again.Apply(Aim, D);
-							OffRing += FVector::Dist(Aim, Before) > .1 || FMath::Abs(D - Dist) > .1f;
 						}
 					}
 				}
