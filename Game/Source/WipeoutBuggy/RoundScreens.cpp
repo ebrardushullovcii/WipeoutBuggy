@@ -2083,7 +2083,9 @@ void SRoundScreens::Ground(const FPainter& P)
 void SRoundScreens::SaySpot(const FPainter& P) const
 {
 	if (SpotSays.Text.IsEmpty()) return;
-	const FVector2f Mid = SpotSays.Mid, Size(Measure(SpotSays.Text, Font(EFont::Bold, 27)).X + 52.f, 58.f);
+	// At 720p rounded glyph widths add up over a long goal and savings line.
+	const float TextWidth = Measure(SpotSays.Text, Font(EFont::Bold, 27)).X;
+	const FVector2f Mid = SpotSays.Mid, Size(TextWidth * (Scale < 1.f ? 1.08f : 1.f) + 52.f, 58.f);
 	const FBox2f Within(FVector2f(20.f, 220.f), FVector2f(FMath::Max(W - Size.X - 20.f, 20.f), MapBottom() - 68.f)); // between the signs above and the line above the cards
 	TArray<FBox2f> Taken;
 	for (const FBox2f& B : TagBoxes) Taken.Add(FBox2f(B.Min - Size - FVector2f(13.f, 13.f), B.Max + FVector2f(13.f, 13.f)));
