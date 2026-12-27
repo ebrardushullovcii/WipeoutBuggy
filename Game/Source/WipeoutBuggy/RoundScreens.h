@@ -171,6 +171,8 @@ private:
 	/** Where that sign stood and in which frame, so that the arrows at the edge can make room for it. */
 	mutable FVector2f RaceSignAt = FVector2f::ZeroVector, RaceSignSize = FVector2f::ZeroVector;
 	mutable double RaceSignSeen = -1.0;
+	/** Whether that place belongs to the race's sign in this picture, or to the tutorial's tip. A picture can be painted twice, and the tip must not make way for itself then. */
+	mutable bool bRaceHasIt = false;
 	/** Seconds left over every chest you can see. */
 	void ChestTags(const Sign::FPainter& P) const;
 	void CarrierTags(const Sign::FPainter& P, TArray<FBox2f>* BuildBoxes = nullptr) const;
