@@ -374,13 +374,22 @@ bool SRoundScreens::TestFraming() const
 		}
 		return Radius > 0.f;
 	}
-	for (const FTowerSite& S : Round->Map().Sites) if (!Visible(S.Where)) return false;
+	const FName Before = Spots.Current;
+	ON_SCOPE_EXIT { Spots.Focus(Before); };
+	for (int32 I = 0; I < Round->Map().Sites.Num(); ++I)
+	{
+		if (!Visible(Round->Map().Sites[I].Where)) return false;
+		if (Round->Map().Sites[I].bAdded || Round->TowerAt(I) || Round->IsCrowded(I)) continue;
+		const FName Id = SpotId(TEXT("Pad"), I);
+		if (!HoverMap(TestSpot(Id)) || !Spots.Is(Id)) return false;
+	}
 	for (const FRoad& Road : Round->Map().Roads) for (const FVector2f& A : Road.Points) if (!Visible(FVector(A.X, A.Y, Round->Crowd()->Grid.HeightAt(A)))) return false;
 	for (const ATowerActor* T : Round->AllTowers())
 	{
 		const int32 Site = T->Site - Round->Map().Sites.GetData();
-		const FVector2f At = TestSpot(SpotId(TEXT("Tower"), Site));
-		if (At.X < 0 || At.X > W || At.Y < 0 || At.Y > MapBottom()) return false;
+		const FName Id = SpotId(TEXT("Tower"), Site);
+		const FVector2f At = TestSpot(Id);
+		if (At.X < 0 || At.X > W || At.Y < 0 || At.Y > MapBottom() || !HoverMap(At) || !Spots.Is(Id)) return false;
 	}
 	return bOverview;
 }
@@ -2613,11 +2622,29 @@ void SRoundScreens::Drag(FVector2f Pixels)
 
 void SRoundScreens::Step(FVector2f D) { bMouse = bCentre = false; bFollow = true; Spots.Step(D); if (Round) Round->Noise2D("DuckHop", .6f); }
 
+bool SRoundScreens::HoverMap(FVector2f Point) const
+{
+	if (!Spots.Hover(Point)) return false;
+	if (!IsMapOpen() || !Spots.Current.ToString().StartsWith(TEXT("Pad"))) return true;
+	// At full zoom neighbouring pads can be closer than one button width.
+	// Break the tie by distance to the painted plus, independently of draw order.
+	float Best = FVector2f::DistSquared(Point, Spots.MiddleOf(Spots.Current));
+	for (int32 I = 0; I < Round->Map().OwnSites; ++I)
+	{
+		const FName Id = SpotId(TEXT("Pad"), I);
+		const FVector2f Mid = Spots.MiddleOf(Id);
+		if (Mid.X < 0 || Mid.Y < 0) continue;
+		const float D = FVector2f::DistSquared(Point, Mid);
+		if (D < Best) { Best = D; Spots.Focus(Id); }
+	}
+	return true;
+}
+
 void SRoundScreens::MouseMoved(FVector2f Pixels)
 {
 	bMouse = true; MousePx = Pixels;
 	const FName Was = Spots.Current;
-	bOver = Spots.Hover(Pixels / FMath::Max(Owner->ViewScale(), .01f));
+	bOver = HoverMap(Pixels / FMath::Max(Owner->ViewScale(), .01f));
 	if (bOver && Was != Spots.Current && Round) Round->Noise2D("DuckHop", .5f);
 }
 
@@ -2643,7 +2670,7 @@ void SRoundScreens::Click()
 	}
 	if (Now - SixAt < 60.0) { if (Now - SixAt > SixWait) SixAt = -100; return; }
 	// The map may have glided under a stationary pointer since the last mouse move.
-	if (bMouse && IsMapOpen()) bOver = Spots.Hover(MousePx / FMath::Max(Owner->ViewScale(), .01f));
+	if (bMouse && IsMapOpen()) bOver = HoverMap(MousePx / FMath::Max(Owner->ViewScale(), .01f));
 	if (OnGround()) { ChooseGround(); return; }
 	// Another place, while the card still waits for the last one
 	if (bMouse && !bOver && IsMapOpen() && FBuildRules::bAnywhere && FBuildRules::Knows(*Round)) { bHeld = false; Pad = INDEX_NONE; ChooseGround(); return; }

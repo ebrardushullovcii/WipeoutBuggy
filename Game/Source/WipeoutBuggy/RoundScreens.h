@@ -172,6 +172,7 @@ private:
 	void Help(const Sign::FPainter& P) const;
 
 	void BuildMap(Sign::FPainter& P);
+	bool HoverMap(FVector2f Point) const;
 	void Tag(Sign::FPainter& P, ATowerActor& T, const FVector2f& Size);
 	void CarMarker(const Sign::FPainter& P, const FBox2f& Room);
 	void RangeMap(const Sign::FPainter& P, const ATowerActor& T) const;

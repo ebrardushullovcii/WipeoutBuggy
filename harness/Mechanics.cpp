@@ -683,10 +683,13 @@ namespace
 		ATowerActor* Other = nullptr;
 		FMergeInfo Becomes;
 		FMerged::RoundChance = 100.f;
+		const FString Early = MergedTowers::Hint(*Round, *Firsts[0]);
+		Expect(Early.Contains(TEXT("Slushie Machine")) && Early.Contains(TEXT("0/6 and 0/6")), "Merge preview names the recipe and shows both unfinished paths");
 		Expect(!MergedTowers::Offered(*Round, *Firsts[0], Other, Becomes), "Merge in normal rounds: offered before the towers are finished");
 		for (const TArray<ATowerActor*>* All : { &Firsts, &Seconds }) for (ATowerActor* T : *All) while (T->Tier[0] < 6 && T->CanUpgrade(0)) T->Upgrade(0);
 
 		FMerged::RoundChance = 0.f;
+		Expect(MergedTowers::Hint(*Round, *Firsts[0]).Contains(TEXT("No merge available")), "Merge preview explains a round without a merge");
 		Expect(!MergedTowers::Offered(*Round, *Firsts[0], Other, Becomes), "Merge in normal rounds: offered although MergeChance is 0");
 		FMerged::RoundChance = 100.f;
 		Expect(MergedTowers::Offered(*Round, *Firsts[0], Other, Becomes) && Becomes.Name == "SlushieMachine", "Merge in normal rounds: not offered although MergeChance is 100");
@@ -703,10 +706,12 @@ namespace
 		const int32 Price = MergedTowers::Price(*Round);
 		Expect(Price == FMath::RoundToInt(Round->Rule("MergeRoundXp")), "Merge in normal rounds: not the price for normal rounds");
 		Round->Xp = Price - 1;
+		Expect(MergedTowers::Hint(*Round, *Firsts[0]).Contains(TEXT("1 more XP")), "Merge preview includes missing XP");
 		Expect(!MergedTowers::Buy(*Round, *Firsts[0]), "Merge in normal rounds: merged without enough XP");
 		Round->Xp = Price;
 		Expect(MergedTowers::Buy(*Round, *Firsts[0]) && Round->Xp == 0, "Merge in normal rounds: Buy() failed or took the wrong price");
 		Round->Xp = 100000;
+		Expect(MergedTowers::Hint(*Round, *Firsts[1]).Contains(TEXT("No merge available")), "Merge preview respects the one-pair limit");
 		Expect(!MergedTowers::Offered(*Round, *Firsts[1], Other, Becomes) && !MergedTowers::Buy(*Round, *Firsts[1]), "Merge in normal rounds: a second pair could merge");
 		Round->bEndless = true;
 		Expect(MergedTowers::Offered(*Round, *Firsts[1], Other, Becomes), "Merge in normal rounds: endless doesn't offer the second pair");
