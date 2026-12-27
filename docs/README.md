@@ -90,6 +90,7 @@ What other games, players and tests show, with sources. **Nothing in here is dec
 | [map-smoothness.md](map-smoothness.md) | Where cars get stuck, bump or miss a jump on three maps and in both races, with a fix for each spot, by test drives on 23 December. Suggestions |
 | [balance.md](balance.md) | Why the numbers are what they are, and how to run the simulation in `sim` |
 | [balance-proposal.md](balance-proposal.md) | The balancing of 23 December: half a page in plain words, how it plays now, what changed and why, and what's still open |
+| [tower-goals.md](tower-goals.md) | What tower upgrades cost, how towers save, the goals they work towards by themselves, and rounds counted before and after. 27 December |
 | [balance-goals.md](balance-goals.md) | Who should win how often and how a round should feel, as numbers the simulation checks. Suggested by agents, 23 December |
 | [harness.md](harness.md) | Playing hundreds of whole rounds of the real game's code without Unreal, from small scenario files. Built by agents on 23 December |
 | [real-game-scenes.md](real-game-scenes.md) | Scenes the real game and the harness play the same way, with the harness's numbers: ten weapons, all towers, a boss wave and a wave of special enemies. For the PC to play and compare |

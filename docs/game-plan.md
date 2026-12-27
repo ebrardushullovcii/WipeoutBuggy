@@ -296,8 +296,9 @@ A quick tap drops the item behind the car. Holding the button shows where it wil
 There's no money. XP builds and upgrades towers, and never upgrades your car.
 
 - **Your XP:** a little from every kill, plus more from driving over drops. Spend it on any tower.
-- **Tower XP:** each tower fills its own bar by fighting, then gets a free upgrade. What's left over, and what it earns while that upgrade waits, counts for the next one.
-- **The choice:** wait for the free upgrade, or spend your own XP to get it sooner. Paying resets the tower's own bar to zero, so you lose the progress it had. The upgrade screen has to make that clear.
+- **Tower XP:** each tower saves what it earns by fighting, for any of its upgrades. Every tier has one fixed price, and higher tiers cost more.
+- **The choice:** the tower's savings always pay first. Let it save the rest too, or pay the rest with your XP to get it sooner. Nothing is lost either way.
+- **Goals:** make any upgrade a tower's goal, and it buys the steps there by itself while you drive, from its savings and then from your XP. See [tower-goals.md](tower-goals.md).
 
 ## Knowing what's going on
 
