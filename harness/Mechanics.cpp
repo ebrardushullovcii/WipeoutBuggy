@@ -1249,6 +1249,44 @@ namespace
 		}
 	}
 
+	/** A parked, unarmed car on Coast, coming back from building in a live wave. */
+	static void TestRiderReturn()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		if (!OpenCleanCoast(Round, Car, 53) || !Round || !Car) return;
+		ACrowd& C = *Round->Crowd();
+		Round->SkipTo(14);
+		Round->StartWave();
+		Car->PlaceAt(FVector(8100., 7900., 1610.), FVector::ForwardVector);
+		for (int32 i = 0; i < 1314; ++i) Round->Fight(1.f / 60.f);
+		Round->SetBuilding(true);
+		Round->SetBuilding(false);
+		int32 Sent = 0;
+		for (int32 i = 0; i <= 360; ++i)
+		{
+			if (i) Round->Fight(1.f / 60.f);
+			int32 Boards = 0, Close = 0, CloseRiders = 0;
+			for (const FSurfer& S : C.Surfers)
+			{
+				if (S.bDead) continue;
+				if (S.bSurfsToCar)
+				{
+					++Boards;
+					if (i && S.MoodTime < .02f) ++Sent;
+				}
+				if (FVector::DistSquared2D(S.Pos, Car->GetActorLocation()) < 4000. * 4000.)
+				{
+					++Close;
+					if (S.bRodeToCar) ++CloseRiders;
+				}
+			}
+			if (i % 60 == 0) std::fprintf(stderr, "Build +%ds wave %d, %d riding, %d sent since exit, within 40m %d (%d riders)\\n",
+				i / 60, Round->Wave(), Boards, Sent, Close, CloseRiders);
+			Expect(Round->Wave() == 14, "return changed the running wave");
+		}
+	}
+
 	/** Sending riders to the car and bringing back whoever is stuck each happen once a second, and never in the same picture. */
 	static void TestCrowdSecondJobsApart()
 	{
@@ -2284,6 +2322,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 	}
 
 	const std::vector<FCase> Cases = {
+		{ "rider_return", TestRiderReturn },
 		{ "OriginalGrounds", TestOriginalGrounds },
 		{ "car_tricks_base_5", TestAllCarTricksGroup1 },
 		{ "car_tricks_new_5", TestAllCarTricksGroup2 },
