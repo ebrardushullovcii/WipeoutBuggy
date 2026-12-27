@@ -1227,6 +1227,49 @@ void AMenuTest::Fill()
 				[this, Car] { UE_LOG(LogTemp, Display, TEXT("MENU: %s: %s, the save %s it"), *Car.ToString(), Me().CanUse("Car", Car) ? TEXT("can be driven") : TEXT("can't be driven yet"), Me().Owns("Car", Car) ? TEXT("owns") : TEXT("doesn't own")); return Menu->Current() == EMenu::Garage; } });
 		return;
 	}
+	if (Name == TEXT("buildview"))
+	{
+		// Start on any round map. The first pair on the coast can become a Slushie Machine.
+		const auto Click = [this](FName Id)
+		{
+			SRoundScreens* UI = Player->Screens();
+			UI->MouseMoved(UI->TestSpot(Id) * Player->ViewScale());
+			UI->Click();
+		};
+		const auto Fits = [this] { return Player->Screens()->TestFraming(); };
+		Stops = {
+			{ TEXT("start"), 2.f, [this]
+			{
+				Me().UnlockEverything();
+				Menu->Pick.Map = Round->MapName();
+				Menu->Pick.Towers = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
+				Menu->StartRound();
+			}, [this] { return !Menu->IsOpen(); }, false },
+			{ TEXT("overview"), 2.f, [this]
+			{
+				SRoundScreens::bStartWide = SRoundScreens::bGain = true;
+				FMerged::bAnyRound = true;
+				Round->Xp = 100000;
+				const FName Kinds[] = { "WaterCannon", "Freezer", "GiantFan", "LightningTower", "MaxVolume", "Lighthouse", "Whirlpool" };
+				for (int32 I = 0; I < Round->Map().OwnSites && Round->AllTowers().Num() < 25; ++I)
+					if (ATowerActor* T = Round->Build(I, Kinds[I % 7]))
+					{
+						for (int32 N = 0; N < I % 6; ++N) Round->PayUpgrade(*T, 0);
+						T->Bar = T->BarSize() * (I % 5) * .19f;
+					}
+				Round->SetBuilding(true);
+			}, [this, Fits] { return Round->AllTowers().Num() == 25 && Fits(); } },
+			{ TEXT("hover"), .6f, [this] { Player->Screens()->MouseMoved(Player->Screens()->TestSpot("Tower0") * Player->ViewScale()); }, Fits },
+			{ TEXT("gain"), 1.5f, [this, Click] { Click("Tower0"); Then([this] { Player->Screens()->TestFocus("Tier11"); }); },
+				[this, Fits] { return Player->Screens()->IsBoardOpen() && Fits(); } },
+			{ TEXT("bought"), .9f, [Click] { Click("Tier11"); }, [this, Fits] { return Round->TowerAt(0) && Round->TowerAt(0)->Tier[1] == 1 && Fits(); } },
+			{ TEXT("back"), 1.5f, Keys({ EKeys::Escape }), [this, Fits] { return Player->Screens()->IsMapOpen() && Fits(); } },
+			{ TEXT("near"), 1.5f, [this] { Player->Screens()->ZoomBy(.05f); }, nullptr },
+			{ TEXT("fullring"), 1.8f, [this] { Player->Screens()->Select(Round->TowerAt(0), 1); Player->Screens()->TestFocus("Tier15"); },
+				[this, Fits] { return Player->Screens()->IsBoardOpen() && Fits(); } },
+			{ TEXT("wide"), 1.8f, [this] { Player->Screens()->Press(EKeys::Escape); Player->Screens()->ZoomBy(100.f); }, Fits } };
+		return;
+	}
 	if (Name == TEXT("pathlines"))
 	{
 		// The line under each upgrade path's name (data/path_lines.csv): the upgrade view of the Lighthouse and of Max Volume, whose line is the longest,

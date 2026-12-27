@@ -1,6 +1,7 @@
 // The round's shared height map, looked at from outside: is it right on every map, and does it stay right when the ground changes.
 // Run with: python3 harness/harness.py heights
 #include "Stage.h"
+#include "BuildFraming.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
@@ -47,6 +48,82 @@ namespace
 		H.R->Restart();
 		if (Wave > 0) H.R->SkipTo(Wave);
 		return H;
+	}
+
+	// Does not need a collision bake. Even CI jobs with only Coast installed read every real ground grid.
+	void BuildViews()
+	{
+		using namespace BuildFraming;
+		const FRotator Down(-Pitch, -90.f, 0.f);
+		const FQuat Rotation = Down.Quaternion();
+		for (const TCHAR* Name : { TEXT("Coast"), TEXT("Redwater"), TEXT("Dam"), TEXT("Ship"), TEXT("Corn"), TEXT("Airport"), TEXT("Ski"), TEXT("Moon") })
+		{
+			FRoadMap Map;
+			FWalkGrid Grid;
+			if (!Map.Load(Name) || !Grid.Load(Name, Map.Tank)) { Expect(false, "missing map or walking grid for " + Str(Name)); continue; }
+			FVector Low, High;
+			Bounds(Map, Grid, Low, High);
+			int32 OffMap = 0, OffRing = 0, Rings = 0;
+			for (const float W : { 1728.f, 1920.f, 2520.f })
+			{
+				constexpr float H = 1080.f;
+				// Independent perspective divide in the actual camera's local axes.
+				const auto Inside = [&](const FVector& P, const FVector& Focus, float Distance, const FBox2f& Room)
+				{
+					const FVector Q = Rotation.UnrotateVector(P - (Focus - Down.Vector() * Distance));
+					if (Q.X < 1.) return false;
+					const double K = W / (2. * FMath::Tan(FMath::DegreesToRadians(Fov * .5)) * Q.X);
+					const double X = W * .5 + Q.Y * K, Y = H * .5 - Q.Z * K;
+					return X >= Room.Min.X - .1 && X <= Room.Max.X + .1 && Y >= Room.Min.Y - .1 && Y <= Room.Max.Y + .1;
+				};
+				for (const float Bottom : { H - 362.f, H - 524.f })
+				{
+					FVector Focus; float Far;
+					Overview(Low, High, W, H, Bottom, Focus, Far);
+					const FBox2f Room = MapSpace(W, Bottom);
+					OffMap += !Inside(FVector(Map.Tank.X, Map.Tank.Y, Grid.HeightAt(Map.Tank)), Focus, Far, Room);
+					for (const FRoad& Road : Map.Roads) for (const FVector2f& P : Road.Points)
+						OffMap += !Inside(FVector(P.X, P.Y, Grid.HeightAt(P)), Focus, Far, Room);
+					for (int32 I = 0; I < Grid.HeightCells().Num(); ++I)
+						if (Grid.ReachableCell(I))
+							OffMap += !Inside(FVector(Grid.OriginX() + (I % Grid.Width() + .5f) * Grid.CellSize(),
+								-Grid.OriginY() - (I / Grid.Width() + .5f) * Grid.CellSize(), Grid.HeightCells()[I]), Focus, Far, Room);
+					for (const FTowerSite& Site : Map.Sites)
+					{
+						const FVector Centre(Site.Where.X, Site.Where.Y, Grid.HeightAt(FVector2f(Site.Where.X, Site.Where.Y)));
+						OffMap += !Inside(Centre, Focus, Far, Room);
+						for (const bool Left : { true, false }) for (const float Start : { 7000.f, Far })
+						{
+							const FBox2f Free = PanelSpace(W, H, Left);
+							FVector Aim = Focus; float D = Start;
+							FFit Fit(W, H, Free);
+							Fit.Include(Centre - Aim, 8500.f);
+							Fit.Apply(Aim, D);
+							OffRing += D < Start;
+							for (const float Radius : { 6000.f, 8500.f })
+							{
+								++Rings;
+								for (int32 I = 0; I < 120; ++I)
+								{
+									const double A = I * UE_DOUBLE_PI / 60.;
+									OffRing += !Inside(Centre + FVector(FMath::Cos(A) * Radius, FMath::Sin(A) * Radius, 0.), Aim, D, Free);
+								}
+							}
+							// Refocusing on a ring that already fits should be a no-op.
+							const FVector Before = Aim;
+							const float Dist = D;
+							FFit Again(W, H, Free);
+							Again.Include(Centre - Aim, 8500.f);
+							Again.Apply(Aim, D);
+							OffRing += FVector::Dist(Aim, Before) > .1 || FMath::Abs(D - Dist) > .1f;
+						}
+					}
+				}
+			}
+			std::printf("        %-9s %d sites, %d rings, %d ground and %d ring failures\n", Str(Name).c_str(), Map.Sites.Num(), Rings, OffMap, OffRing);
+			Expect(!OffMap, Str(Name) + ": the far zoom clips the map");
+			Expect(Rings > 0 && !OffRing, Str(Name) + ": a ring is clipped or moves when already framed");
+		}
 	}
 
 	/** What a ray straight down from far above finds, the way the map itself measures a square metre. */
@@ -513,7 +590,7 @@ int TestHeights(const std::string& Repo, const std::string& Maps)
 	FGameData::Reload();
 	FHeightCache::bEnabled = true; // the shared map ships switched off, and these tests are about it
 	struct FCase { const char* Name; std::function<void()> Run; };
-	const std::vector<FCase> Cases = { { "prefilled_heights_are_the_real_ground", [&] { Prefilled(Maps); } }, { "new_surfers_start_on_the_ground", [&] { Starts(Maps); } }, { "thrown_surfers_come_out_of_the_mountain", [&] { Thrown(Maps); } }, { "the_plane_leaves_the_ground_alone", [&] { Plane(Maps); } }, { "weapons_below_a_bridge_stand_on_the_ground", [&] { BelowBridges(Maps); } } };
+	const std::vector<FCase> Cases = { { "whole_map_and_upgrade_rings_fit", BuildViews }, { "prefilled_heights_are_the_real_ground", [&] { Prefilled(Maps); } }, { "new_surfers_start_on_the_ground", [&] { Starts(Maps); } }, { "thrown_surfers_come_out_of_the_mountain", [&] { Thrown(Maps); } }, { "the_plane_leaves_the_ground_alone", [&] { Plane(Maps); } }, { "weapons_below_a_bridge_stand_on_the_ground", [&] { BelowBridges(Maps); } } };
 	int32 Bad = 0;
 	for (const FCase& C : Cases)
 	{

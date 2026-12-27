@@ -30,6 +30,25 @@ namespace RoundPage
 	static TArray<FName> Types() { const FGameData& D = FGameData::Get(); return D.TowerOrder.FilterByPredicate([&D](FName N) { return D.Tower(N) && D.Tower(N)->bReady; }); }
 	static FName Picked() { const TArray<FName> L = Types(); return L.IsValidIndex(Tower) ? L[Tower] : FName("WaterCannon"); }
 
+	static FTunePageMaker BuildView(TEXT("Build view"), 42, [](FTunePage& P, UTunePanel& Panel)
+	{
+		P.Group = ETuneGroup::Towers;
+		const auto Refresh = [Me = &Panel]
+		{
+			const UWorld* W = Me->World();
+			const ARoundController* C = W ? Cast<ARoundController>(W->GetFirstPlayerController()) : nullptr;
+			if (C && C->Screens() && C->GetRound() && C->GetRound()->IsBuilding()) C->Screens()->ResetBuildView();
+		};
+		P.Switch(TEXT("Show the whole map when building starts"), "BuildOverview", [] { return SRoundScreens::bStartWide; }, [Refresh](bool b) { SRoundScreens::bStartWide = b; Refresh(); }).Starts(1);
+		P.Number(TEXT("Starting distance with whole map off"), TEXT("m"), "BuildHeight", 20, 70, 520, 0, [] { return SRoundScreens::StartZoom; }, [Refresh](double V) { SRoundScreens::StartZoom = V; Refresh(); }).Starts(260);
+		P.Number(TEXT("Camera speed with keys or stick"), TEXT("%"), "BuildPanSpeed", 5, 5, 100, 0, [] { return SRoundScreens::PanSpeed; }, [](double V) { SRoundScreens::PanSpeed = V; }).Starts(25);
+		P.Number(TEXT("Tower tag size"), TEXT("%"), "BuildTagSize", 5, 70, 140, 0, [] { return SRoundScreens::TagScale; }, [](double V) { SRoundScreens::TagScale = V; }).Starts(100);
+		P.Number(TEXT("Your car marker (0 hides it)"), TEXT("%"), "BuildCarSize", 10, 0, 160, 0, [] { return SRoundScreens::CarScale; }, [](double V) { SRoundScreens::CarScale = V; }).Starts(100);
+		P.Switch(TEXT("Preview the extra range of an upgrade"), "BuildRangeGain", [] { return SRoundScreens::bGain; }, [](bool b) { SRoundScreens::bGain = b; }).Starts(1);
+		P.Number(TEXT("Time for the range ring to grow"), TEXT("s"), "BuildRangeTime", .05, 0, 2, 2, [] { return SRoundScreens::GrowSeconds; }, [](double V) { SRoundScreens::GrowSeconds = V; }).Starts(.55);
+		P.Switch(TEXT("Show what nearby towers need to merge"), "BuildMergeHints", [] { return SRoundScreens::bMergeHints; }, [](bool b) { SRoundScreens::bMergeHints = b; }).Starts(1);
+	}, [](UWorld* W) { return Round(W) != nullptr; });
+
 	static FTunePageMaker Page(TEXT("Round"), 40, [](FTunePage& P, UTunePanel& Panel)
 	{
 		UTunePanel* Me = &Panel;
@@ -66,7 +85,6 @@ namespace RoundPage
 		P.Number(TEXT("Fast means at least"), TEXT("km/h"), "FastFrom", 2, 10, 100, 0, [] { return ACrowd::FastFrom * 3.6; }, [](double V) { ACrowd::FastFrom = V / 3.6; }).Starts(43.2);
 		P.Number(TEXT("Geese run at most, compared with your car"), TEXT("%"), "GoosePace", 5, 20, 200, 0, [] { return ACrowd::GoosePace * 100.0; }, [](double V) { ACrowd::GoosePace = V / 100.0; }).Starts(85);
 		P.Number(TEXT("Personal wave, how big it looks"), TEXT("%"), "WaveLook", 10, 20, 250, 0, [] { return ARoundGame::WaveSizeShown / 0.75 * 100.0; }, [](double V) { ARoundGame::WaveSizeShown = V / 100.0 * 0.75; }).Starts(100);
-		P.Number(TEXT("Height of the building view"), TEXT("m"), "BuildHeight", 20, 70, 520, 0, [] { return SRoundScreens::StartZoom; }, [](double V) { SRoundScreens::StartZoom = V; }).Starts(260);
 		P.Switch(TEXT("Lit road for the tower you choose"), "ReachShown", [] { return SRoundScreens::bReachShown; }, [](bool b) { SRoundScreens::bReachShown = b; });
 		P.Switch(TEXT("Lines where surfers will walk, while building"), "TrailsShown", [] { return SRoundScreens::bTrailsShown; }, [](bool b) { SRoundScreens::bTrailsShown = b; });
 		P.Number(TEXT("Arrows for bosses and crowds from this far on"), TEXT("m"), "WarnFrom", 10, 0, 300, 0, [] { return SRoundScreens::WarnFrom; }, [](double V) { SRoundScreens::WarnFrom = V; }).Starts(60);

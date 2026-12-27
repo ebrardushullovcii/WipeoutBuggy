@@ -1,4 +1,5 @@
 #include "RoundController.h"
+#include "BuildFraming.h"
 #include "Endless.h"
 #include "MapActors.h"
 #include "MapGate.h"
@@ -338,6 +339,8 @@ void ARoundController::MoveView(float Dt)
 	Lift = FMath::FInterpConstantTo(Lift, bBuild ? 1.f : 0.f, Dt, bBuild ? 2.6f : 3.4f);
 	const ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn());
 	if (!Car || !Sky) return;
+	Sky->GetCameraComponent()->bOverrideAspectRatioAxisConstraint = bBuild || !Watch.IsSet();
+	Sky->GetCameraComponent()->SetAspectRatioAxisConstraint(AspectRatio_MaintainXFOV);
 	if (Watch.IsSet() && !bBuild)
 	{
 		const FTransform OldSkyTf = Sky->GetActorTransform();
@@ -368,18 +371,14 @@ void ARoundController::MoveView(float Dt)
 		}
 		return;
 	}
-	FVector Focus; float Distance, Yaw; FVector2f Shift;
-	Panel->BuildView(Focus, Distance, Yaw, Shift);
-	if (Lift < 0.06f) { SkyAt = Focus; SkyDistance = Distance; SkyShift = Shift; }
-	SkyAt = FMath::VInterpTo(SkyAt, Focus, Dt, 7.f);
-	SkyDistance = FMath::FInterpTo(SkyDistance, Distance, Dt, 6.f);
-	SkyShift.X = FMath::FInterpTo(SkyShift.X, Shift.X, Dt, 6.f);
-	const float Close = FMath::Clamp((11500.f - SkyDistance) / 7300.f, 0.f, 1.f);
-	const FRotator Down(FMath::Lerp(FMath::GetMappedRangeValueClamped(FVector2f(11500.f, 30000.f), FVector2f(-58.f, -64.f), SkyDistance), -24.f, Close), Yaw, 0.f);
-	const float Fov = 50.f;
-	// Moving the camera sideways puts the tower beside the board instead of behind it.
-	const FVector Side = FRotationMatrix(Down).GetUnitAxis(EAxis::Y) * (-SkyShift.X * 2.f * SkyDistance * FMath::Tan(FMath::DegreesToRadians(Fov * 0.5f)));
-	const FVector At = SkyAt - Down.Vector() * SkyDistance + Side;
+	FVector Focus; float Distance;
+	Panel->BuildView(Focus, Distance);
+	if (Lift < .06f) { SkyAt = Focus; SkyDistance = Distance; }
+	SkyAt = FMath::VInterpTo(SkyAt, Focus, Dt, 8.f);
+	SkyDistance = FMath::FInterpTo(SkyDistance, Distance, Dt, 8.f);
+	const FRotator Down(-BuildFraming::Pitch, -90.f, 0.f);
+	const float Fov = BuildFraming::Fov;
+	const FVector At = SkyAt - Down.Vector() * SkyDistance;
 	const float A = FMath::InterpEaseInOut(0.f, 1.f, Lift, 2.4f);
 	const FTransform From = Car->CameraPlace();
 	Sky->SetActorLocationAndRotation(FMath::Lerp(From.GetLocation(), At, A) + FVector(0, 0, FMath::Sin(A * PI) * 500.f), FQuat::Slerp(From.GetRotation(), Down.Quaternion(), A));
