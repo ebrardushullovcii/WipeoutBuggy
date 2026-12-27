@@ -1579,7 +1579,7 @@ void SRoundScreens::Tag(FPainter& P, ATowerActor& T)
 	else
 	{
 		for (int32 p = 0; p < 2; ++p) for (int32 i = 0; i < 6; ++i) P.Fill(At + FVector2f(80 + i * 17, 14 + p * 18), { 14, 14 }, i < T.Tier[p] ? FMath::Lerp(PathColor(T.Info->Name, p), FLinearColor::White, .28f) : T.GoalPath == p && i < T.GoalTier ? Purple : Hex(0x4A6680), 3); // purple: the way to its goal
-		P.Bar(At + FVector2f(188, 19), { 70, 22 }, T.bFree ? 1.f : T.Bar / FMath::Max(T.BarSize(), 1.f), Purple, 7);
+		P.Bar(At + FVector2f(188, 19), { 70, 22 }, T.bFree ? 1.f : T.bSaves ? T.Bar / FMath::Max(T.BarSize(), 1.f) : 0.f, Purple, 7);
 		ATowerActor* Other = nullptr; FMergeInfo MergeOut;
 		if (T.bFree) TagBadges.Add({ At, false });
 		else if (MergedTowers::Offered(*Round, T, Other, MergeOut)) TagBadges.Add({ At, true });

@@ -1594,7 +1594,7 @@ ATowerActor* ARoundGame::Build(int32 SiteIndex, FName Type)
 	return T;
 }
 
-bool ARoundGame::PayUpgrade(ATowerActor& T, int32 Path)
+bool ARoundGame::PayUpgrade(ATowerActor& T, int32 Path, bool bByItself)
 {
 	// A free one waits for the player, so nobody pays by mistake. A tower with a goal goes on with its savings meanwhile.
 	if ((T.bFree && !bByItself) || T.IsKnockedOut() || !T.CanUpgrade(Path)) return false;
@@ -1630,7 +1630,7 @@ void ARoundGame::TowersBuy(float Dt)
 	int32 Least = MAX_int32;
 	for (ATowerActor* T : Towers)
 	{
-		T->bSaves = T->NextPath() != INDEX_NONE; // endless opens the second path again
+		T->bSaves = T->NextPath() != INDEX_NONE && !MergedTowers::Whole(*this, *T); // endless opens the second path again, and half of a merged tower has nothing to buy
 		if (T->HasGoal() && !T->CanReach(T->GoalPath, T->GoalTier)) T->DropGoal();
 		if (T->IsKnockedOut()) continue;
 		if (!T->HasGoal())
@@ -1641,7 +1641,7 @@ void ARoundGame::TowersBuy(float Dt)
 			continue;
 		}
 		const int32 Pays = T->Missing(T->GoalPath);
-		if (Pays >= Least || (Pays > 0 && (!bGoalsTakeXp || Xp - GoalsLeave < Pays)) || MergedTowers::Whole(*this, *T)) continue;
+		if (Pays >= Least || (Pays > 0 && (!bGoalsTakeXp || Xp - GoalsLeave < Pays)) || !T->bSaves) continue; // while merged, a goal only waits
 		Best = T; Least = Pays;
 	}
 	if (!Best) return;
@@ -1691,7 +1691,7 @@ bool ARoundGame::HasAffordable() const
 	{
 		if (T->IsKnockedOut()) { if (T->IsBroken() && Have >= RepairPrice(*T)) return true; continue; }
 		if (MergedTowers::Offered(*this, *T, Mate, MergeOut) && Have >= MergedTowers::Price(*this)) return true;
-		for (int32 p = 0; p < 2; ++p) if (T->CanUpgrade(p) && (T->bFree || (!T->HasGoal() && Have >= T->Missing(p)))) return true; // one with a goal buys by itself
+		for (int32 p = 0; p < 2; ++p) if (T->CanUpgrade(p) && (T->bFree || (!T->HasGoal() && (T->Missing(p) == 0 || Have >= T->Missing(p))))) return true; // one with a goal buys by itself
 	}
 	if (FBuildRules::Count(*this) < FBuildRules::Most(*this)) for (const FName N : Kinds) if (const FTowerInfo* I = FGameData::Get().Tower(N); I && Have >= I->BuildXp) return true;
 	return false;

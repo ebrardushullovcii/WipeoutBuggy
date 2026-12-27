@@ -783,7 +783,7 @@ float ATowerActor::BarSize() const { const int32 Path = NextPath(); return Path 
 bool ATowerActor::IsReady() const
 {
 	if (bFree) return true;
-	const int32 Path = HasGoal() ? INDEX_NONE : NextPath();
+	const int32 Path = HasGoal() || !bSaves ? INDEX_NONE : NextPath();
 	return Path != INDEX_NONE && Missing(Path) == 0;
 }
 
