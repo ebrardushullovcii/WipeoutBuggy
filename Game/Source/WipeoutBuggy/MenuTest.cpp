@@ -1292,6 +1292,23 @@ void AMenuTest::Fill()
 		{
 			Stops.Add({ TEXT("place"), 1.f, [this, Click] { Click("CardWaterCannon"); Then([Click] { Click("Pad25"); }); },
 				[this, Fits] { return Round->TowerAt(25) && Round->TowerAt(25)->Info->Name == "WaterCannon" && Fits(); } });
+			Stops.Add({ TEXT("free_ground"), 1.f, [this, Click]
+			{
+				Click("CardWaterCannon");
+				Then([this]
+				{
+					// Look for open land away from the 26 towers. Send the projected point through the real pointer ray.
+					for (int32 Y = -100; Y <= 300; Y += 12) for (int32 X = -240; X <= 240; X += 12)
+					{
+						const FBuildSpot Spot = FBuildRules::Check(*Round, ToGame(X, Y), "WaterCannon");
+						FVector2D Pixel;
+						if (!Spot.bOk || !Player->ProjectWorldLocationToScreen(Spot.Where, Pixel)) continue;
+						Player->Screens()->MouseMoved(FVector2f(Pixel));
+						Player->Screens()->Click();
+						return; // one click, with no retry on a miss
+					}
+				});
+			}, [this, Fits] { return Round->AllTowers().Num() == 27 && Round->AllTowers().Last()->Site->bAdded && Fits(); } });
 			Stops.Add({ TEXT("repair"), 1.5f, [this, Click] { if (ATowerActor* T = Round->TowerAt(25)) T->HurtTower(1.e6f); Then([Click] { Click("Tower25"); }); },
 				[this, Fits] { return Player->Screens()->IsBoardOpen() && Round->TowerAt(25) && Round->TowerAt(25)->IsBroken() && Fits(); } });
 			Stops.Add({ TEXT("fixed"), 1.5f, [this, Click] { Click("Fix"); Then([this] { Player->Screens()->Press(EKeys::Escape); }); },

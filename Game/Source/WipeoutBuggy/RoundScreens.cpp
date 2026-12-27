@@ -226,11 +226,11 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 		{
 			// The same, but on any ground: it follows the pointer, green where it may stand and red where it can't.
 			const FString Id = Spots.Current.ToString();
-			const FName Type = !Pick.IsNone() ? Pick : bHeld && Id.StartsWith(TEXT("Card")) ? FName(*Id.Mid(4)) : NAME_None;
 			FVector2f At = HeldAt;
 			const bool bSomewhere = bHeld || PointedAt(At);
+			const FName Type = !bSomewhere ? NAME_None : !Pick.IsNone() ? Pick : bHeld && Id.StartsWith(TEXT("Card")) ? FName(*Id.Mid(4)) : NAME_None;
 			const FName For = !Type.IsNone() ? Type : Round->TowerKinds().Num() ? Round->TowerKinds()[0] : NAME_None;
-			if (bSomewhere) Aim = FBuildRules::Check(*Round, At, For); else { Aim = FBuildSpot(); Aim.Why = TEXT("Off the map"); }
+			Aim = bSomewhere ? FBuildRules::Check(*Round, At, For) : FBuildSpot();
 			const FTowerInfo* I = FGameData::Get().Tower(Type);
 			const bool bOk = Aim.bOk && I && FClam::Purse(*Round) >= I->BuildXp;
 			const bool bMoved = !AimSite.Where.Equals(Aim.Where, 1.) || Type != GhostType || !bGhostFree;
@@ -238,7 +238,7 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 			// With what it will stand on. Beside the map and over cliffs that would only be a very long pole.
 			AimSite.Base = Aim.Base < 1500.f ? Aim.Base : 0.f;
 			// Some turn on their place, like the ramp.
-			if (bMoved) { Round->Map().Measure(AimSite); AimStand = TowerFit::Stand(*Round, AimSite, Type); }
+			if (bSomewhere && bMoved) { Round->Map().Measure(AimSite); AimStand = TowerFit::Stand(*Round, AimSite, Type); }
 			if (!bGhostFree || Type != GhostType)
 			{
 				if (Ghost.IsValid()) Ghost->Destroy();
@@ -266,6 +266,8 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 			const float Radius = FMax::Reach(*Chosen);
 			if (Growing.Get() != Chosen.Get()) { Growing = Chosen; GrowthAt = -100.; }
 			else if (Radius > LastRadius + 1.f) { FromRadius = LastRadius; GrowthAt = Now; }
+			// The tier-six celebration covers the map. Grow the ring when the map is visible again.
+			if (Now - SixAt < 60. && GrowthAt >= SixAt) GrowthAt = Now;
 			LastRadius = Radius;
 		}
 		else
@@ -1630,7 +1632,12 @@ void SRoundScreens::BuildMap(FPainter& P)
 		: TEXT("Choose     Drag or W A S D: move     Mouse wheel: zoom");
 	if (Round->TowerKinds().Num() > 1) Guide += P.bPad ? TEXT("     LB RB: tower") : TEXT("     Number keys: towers");
 	if (bShortCards && Spots.Current.ToString().StartsWith(TEXT("Card")) && (!bMouse || bOver))
-		Guide = LookOf(FName(*Spots.Current.ToString().Mid(4))).Role;
+	{
+		const FName Card(*Spots.Current.ToString().Mid(4));
+		Guide = LookOf(Card).Role;
+		if (const FTowerInfo* Info = FGameData::Get().Tower(Card); Info && Info->BuildXp > FClam::Purse(*Round))
+			Guide += FString::Printf(TEXT("     Need %d more XP"), Info->BuildXp - FClam::Purse(*Round));
+	}
 	const float KeyRoom = FPainter::KeyWidth(ChooseKey, P.bPad) + 12.f;
 	const FVector2f GuideAt((W - KeyRoom - Measure(Guide, Font(EFont::Bold, 25)).X) * .5f, bShortCards ? CardsTop - 55.f : FMath::Min(H - 306.f, CardsTop - 50.f));
 	P.Key(ChooseKey, GuideAt);
@@ -1844,8 +1851,7 @@ float SRoundScreens::Cards(FPainter& All)
 			const float Px = FMath::Min(28.f, 28.f * 184.f / FMath::Max(Measure(I->DisplayName, Font(EFont::Sign, 28)).X, 1.f));
 			P.Text(I->DisplayName, { 98, 15 }, EFont::Sign, Px, Text);
 			P.Piece(TEXT("xp-star"), { 98, 60 }, { 38, 38 });
-			const FString Price = bPoor ? FString::Printf(TEXT("%d more"), I->BuildXp - FClam::Purse(*Round)) : FString::FromInt(I->BuildXp);
-			P.Text(Price, { 140, 56 }, EFont::Black, bPoor ? 25 : 34, bPoor ? Mustard : Text);
+			P.Text(FString::FromInt(I->BuildXp), { 140, 56 }, EFont::Black, 34, bPoor ? Mustard : Text);
 			if (!Digit.IsEmpty()) { P.Fill({ 246, 61 }, { 32, 36 }, Ink, 6); P.Text(Digit, { 262, 63 }, EFont::Black, 24, Cream, EAlign::Center); }
 			if (FFlyerFacts::bSymbol && FFlyerFacts::Always(Type)) FFlyerFacts::Kite(P, { 22, 84 }, 23);
 		}
@@ -1961,6 +1967,8 @@ bool SRoundScreens::BuildHere(FName Type)
 /** Everything about a place away from the squares: its outline in green or red, why not, the reach, and a tower it could merge with. */
 void SRoundScreens::Ground(const FPainter& P)
 {
+	// A pointer over the sky has no world position. Never mark the map origin instead.
+	if (!Aim.bOk && Aim.Why.IsEmpty()) return;
 	const FString On = Spots.Current.ToString();
 	const FName Kind = !Pick.IsNone() ? Pick : bHeld && On.StartsWith(TEXT("Card")) ? FName(*On.Mid(4)) : NAME_None;
 	const FLinearColor C = Aim.bOk ? Hex(0x7ED957) : Red;
@@ -2104,6 +2112,8 @@ void SRoundScreens::RangeMap(const FPainter& P, const ATowerActor& T) const
 		: bGrowing ? FString::Printf(TEXT("+%.1f m gained"), (Current - FromRadius) * .01f) : TEXT("Current reach");
 	P.Text(Delta, Key + FVector2f(24, 62), EFont::ExtraBold, FitPx(Delta, KeyW - 48.f, 1, EFont::ExtraBold, 27.f), Next > Current || bGrowing ? Mint : Cream);
 	if (!bMergeHints) return;
+	ATowerActor* Mate = nullptr; FMergeInfo Recipe;
+	if (SubTier <= T.Tier[SubPath] && MergedTowers::Offered(*Round, T, Mate, Recipe) && FClam::Purse(*Round) >= MergedTowers::Price(*Round)) return;
 	const FString Hint = MergedTowers::Hint(*Round, T);
 	if (Hint.IsEmpty()) return;
 	const FVector2f At(Start, H - 128.f);
