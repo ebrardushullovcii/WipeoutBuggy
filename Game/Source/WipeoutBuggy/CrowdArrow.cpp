@@ -1,5 +1,6 @@
 #include "CrowdArrow.h"
 #include "Crowd.h"
+#include "RoundGame.h"
 
 namespace CrowdArrowRules
 {
@@ -68,10 +69,27 @@ bool FCrowdArrow::HasCompany(const ACrowd& Crowd, const FVector2f& Car)
 	return Close >= FMath::Clamp(FMath::CeilToInt32(Heads * Share), 1, Plenty);
 }
 
-void FCrowdArrow::Step(const ACrowd& Crowd, const FVector& Car, float Dt)
+int32 FCrowdArrow::AtTank(const ACrowd& Crowd)
+{
+	int32 Attackers = 0;
+	for (const FSurfer& S : Crowd.Surfers)
+		if (CrowdArrowRules::Counts(S) && S.Mood == ESurferMood::HitTank) ++Attackers;
+	return Attackers;
+}
+
+bool FCrowdArrow::CanSearch(const ARoundGame& Round)
+{
+	const ACrowd& Crowd = *Round.Crowd();
+	if (!bOn || Round.GetPhase() != ERoundPhase::Fighting || Round.QueueLeft() || Crowd.Alive() > LastFew || !Crowd.Alive()) return false;
+	// Never send the driver to find the same surfers already marked at a target.
+	return !AtTank(Crowd) && !RecentHit(Crowd.Clock(), Round.News.TowerHit);
+}
+
+void FCrowdArrow::Step(const ARoundGame& Round, const FVector& Car, float Dt)
 {
 	using namespace CrowdArrowRules;
-	if (!bOn) { Reset(); return; }
+	if (!CanSearch(Round)) { if (Heads || Alone || !bCompany || Alpha) Reset(); return; }
+	const ACrowd& Crowd = *Round.Crowd();
 	Alone = bCompany ? 0.f : Alone + Dt;
 	if ((Wait -= Dt) <= 0.f)
 	{
