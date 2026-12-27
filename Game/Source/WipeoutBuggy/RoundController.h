@@ -68,6 +68,5 @@ private:
 	FVector2D MouseWas = FVector2D::ZeroVector;
 	FVector2D Mouse = FVector2D::ZeroVector;
 	FVector SkyAt = FVector::ZeroVector;
-	FVector2f SkyShift = FVector2f::ZeroVector;
 	float SkyDistance = 11500.f;
 };

@@ -20,14 +20,9 @@ struct FTowerSize
 	/** This tower as it looks right now. A tower inside a merged one gives the merged one, because that is what stands there. */
 	static FTowerSize Of(const ARoundGame& Round, const ATowerActor& Tower);
 
-	/** What the tower window's camera looks at and from how far. All of the tower is in the picture, and the camera is well outside it. Never closer than it was. */
-	void View(FVector& Focus, float& Distance) const;
-
 	// ---- for the F1 menu
-	/** Off: 9 m up and 42 m away for every tower, as it was. */
+	/** Let the tower model, as well as the reach on the ground, set the minimum distance. */
 	static inline bool bFit = true;
-	/** How much of the picture the tower may fill, in percent: of its height, and of the width between the tower and the picture's edge. */
+	/** How much of the space beside the panel the model may fill, in percent. */
 	static inline float Fill = 85.f;
-	/** What it was for every tower, in cm. */
-	static constexpr double OldUp = 900., OldFar = 4200.;
 };
