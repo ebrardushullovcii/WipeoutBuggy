@@ -192,14 +192,16 @@ namespace
 		Switch(1);
 		const std::string Dir = TempDir("skip");
 		UProfile* S = Open(Repo, Dir);
-		UProfile* W = Open(Repo, TempDir("skip-not"));
-		const FPay Skip = S->SkipTutorial(), Won = W->FinishRound(Short(true));
-		Expect(Skip.Points == 200 && Won.Points == 200 && S->Points() == W->Points(), "skipped or won, the same points");
-		Expect(Skip.Opened == Won.Opened && Skip.Opened.Num() == 1 && S->Owns("Tower", "Decoy"), "and the same tower, got " + Names(Skip.Opened));
+		const FPay Skip = S->SkipTutorial();
 		Expect(S->Rounds() == 0 && S->IsGentle() && !S->OffersTutorial() && !S->OwesStart(), "skipping is no round played, and the question is over");
 		Expect(S->SkipTutorial().Points == 0 && S->Points() == 200, "skipping twice brings nothing more");
 		S = Open(Repo, Dir);
 		Expect(S->Points() == 200 && S->Owns("Tower", "Decoy") && !S->OffersTutorial() && !S->OwesStart() && S->EarlyGift() == "Tower_RampTower", "all of it comes back from the file");
+		// Whoever plays it instead. Only now, because every open profile saves into the folder that was opened last.
+		UProfile* W = Open(Repo, TempDir("skip-not"));
+		const FPay Won = W->FinishRound(Short(true));
+		Expect(Skip.Points == 200 && Won.Points == 200 && S->Points() == W->Points(), "skipped or won, the same points");
+		Expect(Skip.Opened == Won.Opened && Skip.Opened.Num() == 1 && S->Owns("Tower", "Decoy"), "and the same tower, got " + Names(Skip.Opened));
 		// From here on both saves get the same from the same rounds.
 		for (const FRoundResult& R : { Full("Easy", false, 20), Full("Easy", true), Full("Easy", false, 10) })
 		{

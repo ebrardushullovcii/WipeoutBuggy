@@ -11,6 +11,7 @@ XpDropSeconds,25,seconds,How long XP lies on the ground
 ChestSeconds,75,seconds,How long a chest on the map stays
 ChestFirstSecond,8,seconds,First map chest of a wave appears after this
 NonstopFirstSeconds,20,seconds,Waves start by themselves: time to build before the first one and after a round was continued
+NonstopAfterBuild,3,seconds,At least this much of the automatic countdown remains when building ends
 NonstopNextSeconds,3,seconds,Waves start by themselves: from the end of one wave to the start of the next
 NonstopShareLeft,0.3,share,Waves start by themselves: a wave counts as done when everybody has landed and at most this share of it is left. Not for the last wave and not while a boss is there
 LastWaveGivesUp,40,surfers,In the last wave: once everybody has landed and no boss is left the last ones give up and leave when at most this many are left. 0 means every one has to be beaten and switches it off. 40 as the owner said yes to on 25 December
@@ -132,20 +133,25 @@ OutOfReachSeconds,8,seconds,Whoever stands this long where no way leads to the t
 OutOfReachClimbs,40,m,Out of reach: land this close is climbed. Further away the surfer is gone and counts as beaten. Bosses come back from any distance
 SurfOn,1,switch,Ride from the landings towards the car. Off sends current riders back to the tank on foot
 SurfFromWave,14,wave,Start sending small groups on their boards to cut across the car's path
-SurfPerSecond,8,surfers,Most plain or noodle surfers to send each second. Zero stops new rides
-SurfLimit,55,surfers,Most on their way to the car on boards at once
-SurfSpeed,48,m/s,Top speed on the way in
-SurfLead,1.5,s,How far ahead of the car to aim
-SurfBrake,28,m,Where the ride slows to a walk
-SurfLand,10,m,Where riders get off and give chase on foot
-SurfSeconds,23,s,Longest ride before giving chase on foot
-SurfGuard,48000,damage,Damage to beat a surfer on the crest. Normal damage again on foot
-SurfRamp,4,waves,Waves to reach the full number of riders per second
+SurfPerSecond,8,surfers,Size of a group of plain or noodle riders. Zero stops new rides
+SurfLimit,8,surfers,Most riding or chasing on foot at once
+SurfInterval,12,s,Minimum time between groups
+SurfQuiet,5,s,No new riders for this long after building or picking a card or pausing
+SurfWarning,2.5,s,Show the incoming rider count for this long
+SurfWake,0.5,x,Size of the crest under each rider
+SurfSpeed,9,m/s,Top speed on the way in
+SurfPace,0.75,x,At most this share of the current car top speed
+SurfLead,0.7,s,How far ahead of the car to aim
+SurfBrake,9,m,Where the board starts easing into the run
+SurfLand,5,m,Where riders get off and give chase on foot
+SurfSeconds,40,s,Longest ride before giving chase on foot
+SurfGuard,0,damage,Minimum effective health on the board. Zero uses ordinary health
+SurfRamp,1,waves,Waves to reach full group size
 SurfEscort,3,x,Spread plain and noodle groups this much longer while an earlier boss fights
 SurfFinale,7,x,Spread plain and noodle groups this much longer while the last boss fights
 SurfTowerShare,1,x,Share of the rider's unused tower XP that other tower hits can earn in the same wave
 SurfStars,40,m,Stars from riders beaten by the car fly to it within this distance
-SurfHitShare,0.25,x,Share of normal attack and collision damage left after a ride
+SurfHitShare,1,x,Share of normal attack and collision damage left after a ride
 GateNearCar,0,x,Whoever leaves the road picks a way in around the tank. The ones on the side where the car has been lately are this much likelier on top: 0 is no difference and switches it off and 3 is four times as likely as the far side. From wave CarDrawFromWave on. 3 is the value that was tried
 LeaveRoadShare,0.75,share,The part of the basic surfers who leave their road and come from all sides. Nobody on the main road does
 LeaveRoadFromWave,8,wave,The first wave in which somebody leaves the road. Before it a few towers beside the roads are enough

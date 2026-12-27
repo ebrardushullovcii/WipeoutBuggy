@@ -28,21 +28,19 @@ The signs are cut out of the running game, on design pictures as background. The
 | Weapons | One row of pictures when something about them changes. Levels and effects are on every chest and with Tab |
 | The two throws, the car's trick | From wave 2 on: when they're ready, and while you use them |
 | XP and the build key | Between two waves, when you can afford something new, and when you stand still |
-| Arrows | Two at most instead of three. The one to the surfers only comes when hardly anybody is around you: to the biggest crowd, with how many are in it |
+| Arrows | Up to two directions, plus the boss. Both HUD settings use the same rules |
 
 So the first wave starts with your health, one line about the next wave and three keys. H shows all keys.
 
 The sign that drops down when a wave starts is about half as big. Arrows at the left edge now make room for words there, like "Dustin is here!", also with every sign on.
 
-### The arrow to the biggest crowd
+### When to turn around
 
-On big maps there can be hundreds of surfers and still nobody near the car, only empty hills. After one second without company, a small arrow points to the biggest crowd and says how many are in it. It fades out as soon as enough surfers are within 60 m.
+An attack on the tank gets one arrow with a count. A hit on a standing tower gets three seconds, and a sleeping tower gets a reminder while you can wake it. These take priority over a chest. A boss keeps a separate place even when two warnings are up. Nearby targets you can see need no arrow.
 
-- **It counts where surfers really are,** not where roads run. A crowd is whoever fits into a circle of 40 m around its middle.
-- **A straggler doesn't hide it.** Enough means a quarter of the biggest crowd, at least 1 and at most 8. So early on two surfers hide the arrow to a group of 5, and late in a round it takes 8. A boss is always enough.
-- **It stays with its crowd** and only turns to another one that's 30% bigger. Of crowds about as big as each other, the closer one wins.
-- **It comes before chests,** and after a boss or a tank under attack, if there are more arrows than places.
-- **F1, page "Signs":** switch it off, and say how close surfers have to be for it to go and how big a part of the crowd that takes. At 0% a single surfer is enough. With "Everything", the old arrows for each side of the tank are there instead.
+A crowd crossing the map stays on the small map. After the last landing, with five or fewer left in an active wave, a second without company brings up one direction to the biggest remaining group. It goes as soon as you have company or another wave starts. F1 → Signs sets the count, distance, share nearby, tower warning time and chest colour. Both Few and Everything follow these rules.
+
+Look for gold from the edge of the screen all the way to the chest. A rare chest has a larger diamond on the map and says “Rare” beside its timer.
 
 ## In a race
 

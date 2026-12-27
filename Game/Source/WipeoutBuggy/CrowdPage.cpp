@@ -34,18 +34,24 @@ namespace CrowdPage
 			P.Number(Label, Unit, Key, Step, Low, High, Step < 0.1 ? 2 : Step < 1 ? 1 : 0, [Key] { return double(FNonstop::Num(Key)); },
 				[Key](double V) { FNonstop::SetNum(Key, float(V)); }).Starts(FGameData::Get().Rule(Key));
 		};
-		P.Switch(TEXT("Ride towards the car"), "SurfOn", [] { return FNonstop::Num("SurfOn") > 0.f; },
+		// A new saved switch for the new attack. Retire just the old opt-out, never reset the tuning file.
+		P.Switch(TEXT("Ride towards the car"), "SurfAttackOn", [] { return FNonstop::Num("SurfOn") > 0.f; },
 			[](bool b) { FNonstop::SetNum("SurfOn", b ? 1.f : 0.f); }).Starts(FGameData::Get().Rule("SurfOn"));
 		Surf("SurfFromWave", TEXT("First wave with riders"), TEXT(""), 1, 1, 31);
-		Surf("SurfPerSecond", TEXT("Most who set out each second"), TEXT(""), 1, 0, 30);
-		Surf("SurfLimit", TEXT("Most riding towards the car at once"), TEXT(""), 5, 0, 200);
+		Surf("SurfPerSecond", TEXT("Riders per group"), TEXT(""), 1, 0, 30);
+		Surf("SurfLimit", TEXT("Most riding or chasing at once"), TEXT(""), 1, 0, 200);
+		Surf("SurfInterval", TEXT("Minimum time between groups"), TEXT("s"), 1, 1, 60);
+		Surf("SurfQuiet", TEXT("No new group after building, cards or pause for"), TEXT("s"), 1, 0, 20);
+		Surf("SurfWarning", TEXT("Incoming rider warning"), TEXT("s"), 0.5, 0, 6);
+		Surf("SurfWake", TEXT("Size of the wave under each board"), TEXT("x"), 0.05, 0, 1.5);
+		Surf("SurfPace", TEXT("Board speed limit as a share of car top speed"), TEXT("x"), 0.05, 0.25, 2);
 		Surf("SurfSpeed", TEXT("Top speed on the board"), TEXT("m/s"), 1, 5, 65);
 		Surf("SurfLead", TEXT("How far ahead of the car they aim"), TEXT("s"), 0.1, 0, 4);
 		Surf("SurfBrake", TEXT("Slow down near the car"), TEXT("m"), 1, 5, 40);
 		Surf("SurfLand", TEXT("Get off the board this close"), TEXT("m"), 1, 3, 25);
 		Surf("SurfSeconds", TEXT("Longest ride"), TEXT("s"), 1, 1, 45);
-		Surf("SurfGuard", TEXT("Damage to beat a rider on the board"), TEXT(""), 1000, 0, 80000);
-		Surf("SurfRamp", TEXT("Waves to reach the full rate"), TEXT("waves"), 1, 1, 10);
+		Surf("SurfGuard", TEXT("Minimum board health (0 uses normal health)"), TEXT(""), 1000, 0, 80000);
+		Surf("SurfRamp", TEXT("Waves to reach full group size"), TEXT("waves"), 1, 1, 10);
 		Surf("SurfEscort", TEXT("Stretch groups in earlier boss waves"), TEXT("x"), 0.1, 1, 5);
 		Surf("SurfFinale", TEXT("Stretch groups in the last boss wave"), TEXT("x"), 0.1, 1, 12);
 		Surf("SurfTowerShare", TEXT("Tower XP passed on when the car hits riders"), TEXT("x"), 0.05, 0, 1);

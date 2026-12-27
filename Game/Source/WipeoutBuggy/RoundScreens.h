@@ -25,7 +25,7 @@ public:
 	/** "Kite surfers" */
 	static FString Many(FName Enemy);
 	/** From the F1 menu. */
-	/** Arrows for bosses and crowds only point at what is farther away than this, in metres. What's close is up to the driver. */
+	/** The boss arrow only points at what is farther away than this, in metres. What's close is up to the driver. */
 	static inline float WarnFrom = 60.f;
 	/** Thin lines in the building view where surfers will walk. */
 	static inline bool bTrailsShown = true;
@@ -281,10 +281,6 @@ private:
 	mutable TArray<FVector3f> MiniCacheDots;
 	mutable TMap<FIntPoint, TPair<FVector2f, int32>> MiniScratchGroups;
 
-	// Edge-arrow crowd sector cache (20 Hz, zero atan2/sqrt per frame).
-	struct FEdgeSideCache { float Front = MAX_flt; FVector2f Sum = FVector2f::ZeroVector; int32 N = 0; };
-	mutable double EdgeCacheTime = -100.0;
-	mutable FEdgeSideCache EdgeCacheSides[8];
 	float PaintAccum = 0.f;
 	bool bWasNoHud = false;
 };

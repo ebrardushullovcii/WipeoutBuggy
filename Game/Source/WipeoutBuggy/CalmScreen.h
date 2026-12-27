@@ -24,6 +24,21 @@ public:
 	static inline float Size = .65f, Stay = 4.f;
 	/** Most arrows at the edge of the screen. */
 	static inline int32 Arrows = 2;
+	/** Leave room for the boss independently of the two other directions. Zero still hides every arrow. */
+	struct FEdgeRoom
+	{
+		int32 Left;
+		bool bBoss;
+		explicit FEdgeRoom(int32 Wanted) : Left(FMath::Clamp(Wanted, 0, 2)), bBoss(Left > 0) {}
+		bool Take(bool bForBoss)
+		{
+			if (bForBoss && bBoss) { bBoss = false; return true; }
+			if (bForBoss || !Left) return false;
+			--Left;
+			return true;
+		}
+	};
+	static inline bool bGoldChests = true;
 	/** The first wave in which some signs come by themselves, so they are met one after the other. */
 	static inline int32 ButtonsFrom = 2, MapFrom = 3;
 	/** Pixels between the line "Garage points" and the buttons below it on a race's end card, so the duck on the chosen button covers no words. */
