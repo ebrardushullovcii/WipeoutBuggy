@@ -181,8 +181,8 @@ void SRoundScreens::QuickBoard(FPainter& P)
 		else
 		{
 			float Px = 18;
-			while (Px > 12 && P.Faded(0.f).Wrapped(What, { 0, 0 }, Room, EFont::Bold, Px, 1.f) > 2.1f * Px) --Px;
-			P.Wrapped(What, At + FVector2f(Begin, Y + 91), Room, EFont::Bold, Px, 1.f);
+			while (Px > 12 && P.Faded(0.f).Wrapped(What, { 0, 0 }, Room, EFont::Bold, Px, C, 1.f) > 2.1f * Px) --Px;
+			P.Wrapped(What, At + FVector2f(Begin, Y + 91), Room, EFont::Bold, Px, C, 1.f);
 		}
 		for (int32 N = 1; N <= 6; ++N)
 		{

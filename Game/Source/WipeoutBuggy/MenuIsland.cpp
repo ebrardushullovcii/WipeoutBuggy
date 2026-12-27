@@ -20,7 +20,7 @@ void AMenuTest::FillIsland()
 	{
 		Player->InputKey(FInputKeyEventArgs::CreateSimulated(K, bDown ? IE_Pressed : IE_Released, bDown ? 1.f : 0.f));
 	};
-	const auto NextPad = [this]
+	const auto NextPad = [this]() -> FName
 	{
 		for (int32 I = 0; I < Round->Map().OwnSites; ++I)
 			if (Round->CanBuild(I, "WaterCannon")) return FName(*FString::Printf(TEXT("Pad%d"), I));

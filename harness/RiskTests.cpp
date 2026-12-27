@@ -1352,6 +1352,55 @@ namespace
 		Round->SetBuilding(false);
 	}
 
+	static void TestIslandOrders()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 111, "island_orders");
+		if (!Round || !Car) return;
+		ARoundController* PC = Cast<ARoundController>(World->GetFirstPlayerController());
+		if (!PC || !PC->Panel) { Expect(false, "island: no controls"); return; }
+		SRoundScreens& UI = *PC->Panel;
+		UI.Owner = PC; UI.Round = Round;
+		Round->Xp = 10000;
+		TArray<ATowerActor*> Cannons;
+		for (int32 S = 0; S < Round->Map().OwnSites && Cannons.Num() < 10; ++S)
+			if (ATowerActor* T = Round->Build(S, "WaterCannon")) Cannons.Add(T);
+		if (Cannons.Num() != 10) { Expect(false, "island: ten cannons"); return; }
+		Round->SetBuilding(true);
+		const auto Wallet = Round->Xp;
+		Cannons[0]->Bar = 17;
+		Cannons[1]->Bar = 420;  // more than enough for itself, none of that pays for anyone else
+		Cannons[2]->bFree = true;
+		Cannons[3]->SetGoal(1, 3);
+		for (int32 N = 0; N < 3; ++N) Cannons[4]->Upgrade(0);
+		Cannons[4]->SetGoal(0, 6);
+		Cannons[5]->HurtTower(1.e6f);
+		UI.PickTower(*Cannons[0]);
+		UI.BeginGroup("WaterCannon");
+		UI.ChooseTier(1, 3);
+		Expect(UI.GroupCost() == 8 * (30 + 50 + 100) - 17, "island: maximum uses each tower's own savings only");
+		UI.Press(EKeys::Q);
+		UI.Press(EKeys::Gamepad_RightShoulder);
+		UI.Press(EKeys::Escape);
+		Expect(!UI.GroupOpen() && !Cannons[0]->HasGoal() && Round->Xp == Wallet, "island: reviewing and canceling never buys or sets goals");
+		UI.BeginGroup("WaterCannon");
+		UI.ChooseTier(1, 3);
+		UI.ApplyGroup();
+		for (int32 J = 0; J < Cannons.Num(); ++J)
+		{
+			const ATowerActor& T = *Cannons[J];
+			Expect(J == 4 ? T.GoalPath == 0 && T.GoalTier == 6 : T.GoalPath == 1 && T.GoalTier == 3,
+				"island: existing, locked and knocked-out towers keep the correct goal");
+		}
+		Expect(Cannons[2]->bFree && Round->Xp == Wallet && Cannons[1]->Bar == 420, "island: no spending or taking free upgrades on confirm");
+		UI.Press(EKeys::E);
+		UI.Press(EKeys::Gamepad_LeftShoulder);
+		Expect(Cannons[0]->Tier[0] == 1 && Cannons[0]->Tier[1] == 1 && Round->Xp == Wallet - 43,
+			"island: one purchase per button with savings first");
+		Round->SetBuilding(false);
+	}
+
 	static void TestTowTruckHookAndMove()
 	{
 		ARoundGame* Round = nullptr;
@@ -3324,6 +3373,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "merged_towers_effect", TestMergedTowerCombatEffect },
 		{ "tower_savings_and_goals", TestTowerSavingsAndGoals },
 		{ "goal_buttons", TestGoalButtons },
+		{ "island_orders", TestIslandOrders },
 		{ "tow_truck_hook_and_move", TestTowTruckHookAndMove },
 		{ "finds_wheel_cart_gnorman", TestFindsWheelCartGnorman },
 		{ "marked_chest_carrier", TestChestCarriers },
