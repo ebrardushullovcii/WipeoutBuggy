@@ -2640,6 +2640,7 @@ namespace
 		// As the game comes: H belongs to the controls.
 		Expect(FGameSettings::Get().Holder(EKeys::H, false) == EAct::Count, "H key: H already does something else as the game comes");
 		SRoundScreens& Signs = *PC->Panel;
+		Signs.Owner = PC; // the small engine makes the signs without their Construct. Without an owner their Tick finds no round and does nothing
 		const auto Press = [&] { return !ReachesTheCar(EKeys::H); };
 		const auto Fresh = [&](int32 AllSigns) { FGameSettings::Get().Set("signs", AllSigns, World, false); Signs.bHelp = true; Signs.bHelpAsked = false; Signs.HelpFade = 1.f; };
 		// Few signs start with the first keys only. H brings all of them, the next H hides them, and the one after that brings them back.
