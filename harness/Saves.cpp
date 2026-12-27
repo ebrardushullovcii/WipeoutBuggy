@@ -2248,6 +2248,7 @@ namespace
 		Expect(Old && Goal, "built two WaterCannons");
 		if (!Old || !Goal) return;
 		for (int i = 0; i < 4; ++i) Old->Upgrade(0);
+		R->WaveNow = 4; // nothing is saved before the first wave
 		// These two fields are all an old file has: "free" and "bar". It knows no goal.
 		Old->bFree = true; Old->Bar = 61.f;
 		Goal->Bar = 44.f; Goal->SetGoal(1, 5);
