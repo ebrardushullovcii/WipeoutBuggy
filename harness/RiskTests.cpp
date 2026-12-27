@@ -1515,13 +1515,16 @@ namespace
 				{
 					const float Scale = R->Waves[Wave - 1].HealthMultiplier * R->DifficultyInfo().EnemyHealth * R->TougherSurfers;
 					const auto Health = [&](FName Name) { return FGameData::Get().Enemy(Name).Health * R->Crowd()->Newer.Health(Name, Scale); };
-					for (const auto& Other : R->Queue) Expect(Health(G.Enemy) >= Health(Other.Enemy), "a tougher surfer was passed over");
+					const int32 Parts = ALootField::Prizes(Wave) - Loot.Plan.Num(), Is = int32(&G - R->Queue.GetData()), Part = ((Is + 1) * Parts - 1) / R->Queue.Num();
+					for (int32 i = R->Queue.Num() * Part / Parts; i < R->Queue.Num() * (Part + 1) / Parts; ++i) Expect(Health(G.Enemy) >= Health(R->Queue[i].Enemy), "a tougher surfer was passed over");
 				}
 			}
-			Expect(Marked == (Boss || Loot.Plan.IsEmpty() ? 1 : 0), "one mark on each hunt, including boss waves");
+			const int32 Want = Boss ? 1 : FMath::Max(ALootField::Prizes(Wave) - Loot.Plan.Num(), 0);
+			Expect(Marked == Want, "wave " + std::to_string(Wave) + " has " + std::to_string(Marked) + " marks instead of " + std::to_string(Want));
+			if (Wave >= 4 && Wave <= 18 && !Boss) Expect(Marked + Loot.Plan.Num() == 2, "two prizes in wave " + std::to_string(Wave));
 			Hunts += Marked;
 		}
-		Expect(Stops == 8 && Hunts >= 22 && Bosses == 2, "eight map chests, most waves marked, both bosses marked");
+		Expect(Stops == 8 && Hunts >= 34 && Bosses == 2, "eight map chests, a second hunt in the middle of the round, both bosses marked");
 
 		ALootField::bCarriers = false;
 		R->SkipTo(1);

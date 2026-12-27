@@ -425,21 +425,28 @@ void ARoundGame::StartWave()
 	for (int32 i = 0; i < WaveNow - 1; ++i) Previous += Waves[i].Chests;
 	const int32 OnMap = Chests->MapCount(Previous, W.Chests);
 	Chests->PlanWave(OnMap);
-	// A map stop replaces the hunt on that wave. Bosses always carry their existing prize.
-	// Pick from the final queue, after substitutions and rerouting. Ties go to the first arrival.
+	// A chest on the map takes the place of one hunt. A boss always carries the prize alone.
+	// Pick from the final queue, after substitutions and rerouting. With several hunts each part of the wave has its own, so the next one comes when the first is over. Ties go to the first arrival.
 	if (ALootField::bCarriers && !Queue.IsEmpty())
 	{
-		FGroup* Best = nullptr;
-		float MostHealth = -1.f;
-		for (FGroup& G : Queue)
+		if (FGroup* Boss = Queue.FindByPredicate([](const FGroup& G) { return FGameData::Get().Enemy(G.Enemy).bBoss; })) Boss->bChest = true;
+		else
 		{
-			const FEnemyInfo& Info = FGameData::Get().Enemy(G.Enemy);
-			if (Info.bBoss) { Best = &G; break; }
-			if (OnMap) continue;
-			const float Hp = Info.Health * Surfers->Newer.Health(G.Enemy, W.HealthMultiplier * DifficultyInfo().EnemyHealth * TougherSurfers);
-			if (Hp > MostHealth) { Best = &G; MostHealth = Hp; }
+			const int32 Hunts = FMath::Min(ALootField::Prizes(WaveNow) - OnMap, Queue.Num());
+			for (int32 h = 0; h < Hunts; ++h)
+			{
+				FGroup* Best = nullptr;
+				float MostHealth = -1.f;
+				for (int32 i = Queue.Num() * h / Hunts; i < Queue.Num() * (h + 1) / Hunts; ++i)
+				{
+					FGroup& G = Queue[i];
+					const FEnemyInfo& Info = FGameData::Get().Enemy(G.Enemy);
+					const float Hp = Info.Health * Surfers->Newer.Health(G.Enemy, W.HealthMultiplier * DifficultyInfo().EnemyHealth * TougherSurfers);
+					if (Hp > MostHealth) { Best = &G; MostHealth = Hp; }
+				}
+				if (Best) Best->bChest = true;
+			}
 		}
-		if (Best) Best->bChest = true;
 	}
 	Thrower->Fill();
 	for (ATowerActor* T : Towers) { T->Charge = 0.f; T->bReleased = T->bBeamOn = false; T->RainUntil = 0.; }
@@ -807,9 +814,18 @@ void ARoundGame::KeepGoing()
 	Noise2D("WaveClear");
 }
 
+float ARoundGame::MapTougher() const
+{
+	if (MapTougherTry > 0.f) return MapTougherTry;
+	const FDataRow* Place = FGameData::bOldNumbers ? nullptr : FGameData::Get().Table("maps").Find(MapName());
+	const float Own = Place && Place->Columns->Contains("Tougher") ? Place->Num("Tougher") : 1.f;
+	return Own > 0.f ? Own : 1.f;
+}
+
 void ARoundGame::HarderEnd(TArray<FWaveInfo>& List) const
 {
 	const FDifficultyInfo& D = DifficultyInfo();
+	if (const float Map = MapTougher(); Map != 1.f) for (FWaveInfo& W : List) { W.HealthMultiplier *= Map; W.DamageMultiplier *= FMath::Sqrt(Map); }
 	// The early rise. A wave with none of it isn't touched at all, so it comes out to the last digit as the table has it.
 	// The numbers from before the balancing had neither rise.
 	const float MoreHealth = GrowHealthTry > 0.f ? GrowHealthTry : FGameData::bOldNumbers ? 1.f : D.GrowHealth, MoreDamage = GrowDamageTry > 0.f ? GrowDamageTry : FGameData::bOldNumbers ? 1.f : D.GrowDamage;

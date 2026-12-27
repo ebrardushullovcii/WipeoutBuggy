@@ -179,7 +179,11 @@ public:
 	static inline int32 LateOver = 4;
 	/** F1: an early rise to try, in place of the difficulty's own numbers. 0: the difficulty's own. */
 	static inline float GrowHealthTry = 0.f, GrowDamageTry = 0.f; static inline int32 GrowFromTry = 0, GrowFullTry = 0;
-	/** The difficulty's two rises, put into a list of waves. They multiply.
+	/** Who gets to a later map has a better car and more towers by then, so everybody there has this much more health, bosses too, and hits harder by its square root.
+	    It is Tougher in maps.csv, 1 on the first map, and it goes into every wave's numbers. F1 can try another one. 0: the map's own. */
+	float MapTougher() const;
+	static inline float MapTougherTry = 0.f;
+	/** What the map adds, and the difficulty's two rises, put into a list of waves. They multiply.
 	    The early one: health times GrowHealth and damage times GrowDamage from wave GrowFullWave on, growing in by equal steps from wave GrowFromWave.
 	    The harder end: health times LateHealth from wave LateFromWave on, and a growing part of it in the waves right before.
 	    Bosses take the wave's health number, so they get both, and endless waves start from the last wave's numbers, so they carry both along. */
