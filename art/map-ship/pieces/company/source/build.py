@@ -148,16 +148,17 @@ W = empty('Sweeper'); p, h, r, l = person(W, 'Curler', (0, 0, 0), 0, skins[0], h
 clip(W, 'Sweep', 16, lambda t: {p: ((.05 * sin(tau * t), 0, .03 * abs(sin(tau * t))), (.38, .05 * sin(tau * t), 0)), h: ((0, 0, 0), (-.20, 0, .10 * sin(tau * t))), r: ((.10 * sin(tau * 2 * t), -.10 * cos(tau * 2 * t), 0), (0, 0, .28 * sin(tau * 2 * t))), l: ((.06 * sin(tau * 2 * t), 0, 0), (0, 0, .18 * sin(tau * 2 * t)))}, 1)
 
 
-# ---------------------------------------------------------------- the ice cube's umbrella. It comes down under it, and later the whole deck sees where the cube is
+# ---------------------------------------------------------------- the ice cube's umbrella. It comes down under it, and later the whole deck sees where the cube is.
+# From the stern the cube is pale on a pale sky. So the stick is thick, and the olives sit right on the ice: higher up they seemed to float
 b = Batch('keep'); n, foot, top = 24, V((0, 4.95, 10.6)), V((0, 9.6, 47.)); d = (top - foot).normalized(); e = d.cross(X).normalized(); f = e.cross(d); at = lambda r, a, z: top + f * r * cos(a) + e * r * sin(a) + d * z
-b.pole(foot, top, .34, 'f0cf95', .26, 10); prof = [(0, 1.0), (4.6, .15), (9.2, -1.9), (13.6, -5.2)]
+b.pole(foot, top, .60, 'e0b670', .45, 10); prof = [(0, 1.0), (4.6, .15), (9.2, -1.9), (13.6, -5.2)]
 for i in range(n):
     a0, a1 = tau * i / n, tau * (i + 1) / n; am = (a0 + a1) / 2
     for j, ((r0, z0), (r1, z1)) in enumerate(zip(prof, prof[1:])):
         c = gold if j == 1 and i % 2 else [coral, white][i // 2 % 2] if j < 2 else [coral, white][i // 2 % 2]; q = [at(r0, a0, z0), at(r1, a0, z1), at(r1, a1, z1), at(r0, a1, z0)]; q = q[1:] if r0 == 0 else q
         b.add(q, [tuple(range(len(q)))], c); b.add([v - d * .12 for v in q], [tuple(range(len(q)))[::-1]], k.mix(c, 'c98d5a', .35))
     b.pole(at(.5, a0, -.6), at(13.4, a0, -5.35), .09, 'e2b878', .05, 5)
-b.sheet = 'both'; b.ball(top + d * 1.5, 1.1, red, 12, 7); b.ball(foot + d * 6.5, (1.9, 1.9, 2.1), '86a83a', 14, 8); b.ball(foot + d * 6.5 - X * 1.75, .55, red, 9, 5); b.ball(foot + d * 10.2, (1.9, 1.9, 2.1), '86a83a', 14, 8); b.ball(foot + d * 10.2 + X * 1.75, .55, red, 9, 5)
+b.sheet = 'both'; b.ball(top + d * 1.5, 1.1, red, 12, 7); b.ball(foot + d * 2.8, (1.9, 1.9, 2.1), '86a83a', 14, 8); b.ball(foot + d * 2.8 - X * 1.75, .55, red, 9, 5); b.ball(foot + d * 6.5, (1.9, 1.9, 2.1), '86a83a', 14, 8); b.ball(foot + d * 6.5 + X * 1.75, .55, red, 9, 5)
 mesh('Ice umbrella', b, empty('Ice_Umbrella'))
 
 
