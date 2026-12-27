@@ -199,26 +199,26 @@ wave_scaling_R10_DamageMultiplier,wave_scaling,R10,DamageMultiplier,1.47,1.19,"T
 wave_scaling_R10_XpMultiplier,wave_scaling,R10,XpMultiplier,0.902,1.79,Pays 1740 XP instead of 1566
 wave_scaling_R10_MapChests,wave_scaling,R10,MapChests,0,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_R11_RoadsOpen,wave_scaling,R11,RoadsOpen,4,2,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_R11_HealthMultiplier,wave_scaling,R11,HealthMultiplier,11.351,3.089,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_R11_DamageMultiplier,wave_scaling,R11,DamageMultiplier,1.944,1.318,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R11_HealthMultiplier,wave_scaling,R11,HealthMultiplier,11.351,2.904,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R11_DamageMultiplier,wave_scaling,R11,DamageMultiplier,1.944,1.239,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_R11_XpMultiplier,wave_scaling,R11,XpMultiplier,0.796,0.98,Pays 1910 XP instead of 2613
 wave_scaling_R11_MapChests,wave_scaling,R11,MapChests,1,0,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_R12_RoadsOpen,wave_scaling,R12,RoadsOpen,4,2,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_R12_HealthMultiplier,wave_scaling,R12,HealthMultiplier,13.668,4.404,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_R12_DamageMultiplier,wave_scaling,R12,DamageMultiplier,1.674,1.46,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R12_HealthMultiplier,wave_scaling,R12,HealthMultiplier,13.668,3.876,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R12_DamageMultiplier,wave_scaling,R12,DamageMultiplier,1.674,1.285,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_R12_XpMultiplier,wave_scaling,R12,XpMultiplier,1.777,0.98,Pays 2080 XP instead of 4204
 wave_scaling_R13_RoadsOpen,wave_scaling,R13,RoadsOpen,4,3,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_R13_HealthMultiplier,wave_scaling,R13,HealthMultiplier,10.812,5.129,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_R13_DamageMultiplier,wave_scaling,R13,DamageMultiplier,1.64,1.49,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R13_HealthMultiplier,wave_scaling,R13,HealthMultiplier,10.812,4.514,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R13_DamageMultiplier,wave_scaling,R13,DamageMultiplier,1.64,1.311,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_R13_XpMultiplier,wave_scaling,R13,XpMultiplier,0.928,1.34,Pays 2250 XP instead of 5630
 wave_scaling_R13_MapChests,wave_scaling,R13,MapChests,1,0,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_R14_RoadsOpen,wave_scaling,R14,RoadsOpen,4,3,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_R14_HealthMultiplier,wave_scaling,R14,HealthMultiplier,30.422,5.936,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_R14_DamageMultiplier,wave_scaling,R14,DamageMultiplier,2.28,1.52,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R14_HealthMultiplier,wave_scaling,R14,HealthMultiplier,30.422,5.224,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R14_DamageMultiplier,wave_scaling,R14,DamageMultiplier,2.28,1.338,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_R14_XpMultiplier,wave_scaling,R14,XpMultiplier,0.854,1.34,Pays 2420 XP instead of 6652
 wave_scaling_R15_RoadsOpen,wave_scaling,R15,RoadsOpen,4,3,On more roads the crowd is a danger to the tank and not only to the car
-wave_scaling_R15_HealthMultiplier,wave_scaling,R15,HealthMultiplier,38.63,6.823,"The first waves are nearly free, so a good start can pay off later"
-wave_scaling_R15_DamageMultiplier,wave_scaling,R15,DamageMultiplier,2.08,1.559,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R15_HealthMultiplier,wave_scaling,R15,HealthMultiplier,38.63,6.004,"The first waves are nearly free, so a good start can pay off later"
+wave_scaling_R15_DamageMultiplier,wave_scaling,R15,DamageMultiplier,2.08,1.372,"The first waves are nearly free, so a good start can pay off later"
 wave_scaling_R15_XpMultiplier,wave_scaling,R15,XpMultiplier,0.765,1.18,Pays 2590 XP instead of 6592
 wave_scaling_R15_MapChests,wave_scaling,R15,MapChests,2,1,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
 wave_scaling_R16_Mode,wave_scaling,R16,Mode,Off,Redwater,"30 waves that roll in one after the other instead of 15, with about ten times the surfers"
@@ -1873,9 +1873,10 @@ tower_stats_Freezer_Blizzard_1_Damage_Value,tower_stats,Freezer_Blizzard_1_Damag
 tower_stats_Freezer_Blizzard_2_IceRoadSlow_Value,tower_stats,Freezer_Blizzard_2_IceRoadSlow,Value,0.35,0.25,With the freezer at the front a good setup won twice as often as with the whirlpool
 tower_stats_Freezer_Blizzard_2_Damage_Value,tower_stats,Freezer_Blizzard_2_Damage,Value,22,0.65,"Three times as many towers stand now, so each one does less"
 tower_stats_Freezer_Blizzard_3_Damage_Value,tower_stats,Freezer_Blizzard_3_Damage,Value,230,6.8,"Three times as many towers stand now, so each one does less"
+tower_stats_Freezer_Blizzard_4_SnowmanHolds_Value,tower_stats,Freezer_Blizzard_4_SnowmanHolds,Value,20,12,Three freezers held nearly the whole crowd and won far more often than any other setup
 tower_stats_Freezer_Blizzard_5_StormDps_Value,tower_stats,Freezer_Blizzard_5_StormDps,Value,160,2.3,"Three times as many towers stand now, so each one does less"
 tower_stats_Freezer_Blizzard_5_IceRoadSlow_Value,tower_stats,Freezer_Blizzard_5_IceRoadSlow,Value,0.6,0.45,With the freezer at the front a good setup won twice as often as with the whirlpool
-tower_stats_Freezer_Blizzard_6_IceAgeSeconds_Value,tower_stats,Freezer_Blizzard_6_IceAgeSeconds,Value,5,4,With the freezer at the front a good setup won twice as often as with the whirlpool
+tower_stats_Freezer_Blizzard_6_IceAgeSeconds_Value,tower_stats,Freezer_Blizzard_6_IceAgeSeconds,Value,5,3,With the freezer at the front a good setup won twice as often as with the whirlpool
 tower_stats_Freezer_IceBeam_1_Damage_Value,tower_stats,Freezer_IceBeam_1_Damage,Value,7,0.21,"Three times as many towers stand now, so each one does less"
 tower_stats_Freezer_IceBeam_2_FreezeSeconds_Value,tower_stats,Freezer_IceBeam_2_FreezeSeconds,Value,1,0.8,With the freezer at the front a good setup won twice as often as with the whirlpool
 tower_stats_Freezer_IceBeam_2_Damage_Value,tower_stats,Freezer_IceBeam_2_Damage,Value,21,0.62,"Three times as many towers stand now, so each one does less"
@@ -1903,8 +1904,8 @@ tower_stats_LightningTower_Storm_4_CloudDamage_Value,tower_stats,LightningTower_
 tower_stats_LightningTower_Storm_5_CloudDamage_Value,tower_stats,LightningTower_Storm_5_CloudDamage,Value,2,1.6,Won 18 points more often than the average path
 tower_stats_LightningTower_Storm_6_BigBangDamage_Value,tower_stats,LightningTower_Storm_6_BigBangDamage,Value,1000,8.7,"Three times as many towers stand now, so each one does less"
 tower_stats_LightningTower_Overcharge_1_Interval_Value,tower_stats,LightningTower_Overcharge_1_Interval,Value,0.7,0.55,Won 22 points less often than the average path
-tower_stats_LightningTower_Overcharge_3_Jumps_Value,tower_stats,LightningTower_Overcharge_3_Jumps,Value,1,0,One huge bolt has no jump after the first hit
 tower_stats_LightningTower_Overcharge_3_Damage_Value,tower_stats,LightningTower_Overcharge_3_Damage,Value,7,10,Won 22 points less often than the average path
+tower_stats_LightningTower_Overcharge_3_Jumps_Value,tower_stats,LightningTower_Overcharge_3_Jumps,Value,1,0,One huge bolt has no jump after the first hit
 tower_stats_LightningTower_Overcharge_4_Damage_Value,tower_stats,LightningTower_Overcharge_4_Damage,Value,1.6,2,Won 22 points less often than the average path
 tower_stats_Decoy_Base_0_Damage_Value,tower_stats,Decoy_Base_0_Damage,Value,24,1.58,"Three times as many towers stand now, so each one does less"
 tower_stats_Decoy_Base_0_LureHolds_Value,tower_stats,Decoy_Base_0_LureHolds,Value,7,5,Won 15 points more often than the average tower. Not in the game yet

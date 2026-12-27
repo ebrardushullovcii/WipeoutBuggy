@@ -301,6 +301,8 @@ public:
 	double LastIceAge = -1000.;
 	/** From the F1 menu, in seconds. Below 0 it's the number from rules.csv. */
 	static inline float IceAgeApart = -1.f, IceHoldTry = -1.f;
+	/** From the F1 menu, for every freezer that can do it: how long an Ice Age lasts, and how many surfers snowmen stop. Below 0 it's the number from tower_stats.csv. */
+	static inline float IceAgeLastsTry = -1.f, SnowmenHoldTry = -1.f;
 	/** From the F1 menu. Off: the round's time is a float that adds up every frame, as it was, and runs seconds wrong in a long round. */
 	static inline bool bExactTime = true;
 	void BossSmashed(const FVector& At);

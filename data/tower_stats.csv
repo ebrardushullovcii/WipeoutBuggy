@@ -54,13 +54,13 @@ Freezer_Blizzard_3_Damage,Freezer,Blizzard,3,Damage,Add,6.8
 Freezer_Blizzard_3_SplashRadius,Freezer,Blizzard,3,SplashRadius,Set,6
 Freezer_Blizzard_3_Push,Freezer,Blizzard,3,Push,Set,1
 Freezer_Blizzard_4_SnowmanEvery,Freezer,Blizzard,4,SnowmanEvery,Set,9
-Freezer_Blizzard_4_SnowmanHolds,Freezer,Blizzard,4,SnowmanHolds,Set,20
+Freezer_Blizzard_4_SnowmanHolds,Freezer,Blizzard,4,SnowmanHolds,Set,12
 Freezer_Blizzard_4_SnowmanSeconds,Freezer,Blizzard,4,SnowmanSeconds,Set,4
 Freezer_Blizzard_4_Damage,Freezer,Blizzard,4,Damage,Multiply,1.6
 Freezer_Blizzard_5_StormDps,Freezer,Blizzard,5,StormDps,Set,2.3
 Freezer_Blizzard_5_IceRoadSlow,Freezer,Blizzard,5,IceRoadSlow,Set,0.45
 Freezer_Blizzard_6_IceAgeEvery,Freezer,Blizzard,6,IceAgeEvery,Set,20
-Freezer_Blizzard_6_IceAgeSeconds,Freezer,Blizzard,6,IceAgeSeconds,Set,4
+Freezer_Blizzard_6_IceAgeSeconds,Freezer,Blizzard,6,IceAgeSeconds,Set,3
 Freezer_Blizzard_6_StormDps,Freezer,Blizzard,6,StormDps,Multiply,5
 Freezer_Blizzard_6_Damage,Freezer,Blizzard,6,Damage,Multiply,2.5
 Freezer_IceBeam_1_Range,Freezer,IceBeam,1,Range,Add,12

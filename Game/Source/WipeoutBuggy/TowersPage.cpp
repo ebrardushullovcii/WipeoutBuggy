@@ -63,10 +63,19 @@ namespace TowersPage
 			// The number from the table isn't kept, so later changes there still count.
 			ARoundGame::IceAgeApart = FMath::IsNearlyEqual(float(V), FGameData::Get().Rule("IceAgeRestSeconds"), 0.001f) ? -1.f : float(V);
 		}).Starts(FGameData::Get().Rule("IceAgeRestSeconds"));
-		P.Number(TEXT("Freezers: so long a surfer is safe from the other freezers' snowmen and Ice Ages after one held them (0 = no rest)"), TEXT("s"), "IceHoldRest", 1, 0, 60, 0, [G] { const ARoundGame* R = G(); return R ? R->IceHoldRest() : 0.f; }, [](double V)
+		P.Number(TEXT("Freezers: so long a surfer is safe from the other freezers' snowmen and Ice Ages after one held them (0 = no rest)"), TEXT("s"), "IceHoldRest", 1, 0, 60, 0, [] { return double(ARoundGame::IceHoldTry >= 0.f ? ARoundGame::IceHoldTry : FGameData::Get().Rule("IceHoldRestSeconds")); }, [](double V)
 		{
 			ARoundGame::IceHoldTry = FMath::IsNearlyEqual(float(V), FGameData::Get().Rule("IceHoldRestSeconds"), 0.001f) ? -1.f : float(V);
 		}).Starts(FGameData::Get().Rule("IceHoldRestSeconds"));
+		const auto InTable = [](FName Row) { const FDataRow* R = FGameData::Get().Table("tower_stats").Find(Row); return R ? R->Num("Value") : 0.f; };
+		P.Number(TEXT("Freezers: how long an Ice Age holds everyone"), TEXT("s"), "IceAgeLasts", 0.5, 0, 10, 1, [InTable] { return double(ARoundGame::IceAgeLastsTry >= 0.f ? ARoundGame::IceAgeLastsTry : InTable("Freezer_Blizzard_6_IceAgeSeconds")); }, [InTable](double V)
+		{
+			ARoundGame::IceAgeLastsTry = FMath::IsNearlyEqual(float(V), InTable("Freezer_Blizzard_6_IceAgeSeconds"), 0.001f) ? -1.f : float(V);
+		}).Starts(InTable("Freezer_Blizzard_6_IceAgeSeconds"));
+		P.Number(TEXT("Freezers: how many surfers their snowmen stop at once"), TEXT(""), "SnowmenHold", 1, 0, 60, 0, [InTable] { return double(ARoundGame::SnowmenHoldTry >= 0.f ? ARoundGame::SnowmenHoldTry : InTable("Freezer_Blizzard_4_SnowmanHolds")); }, [InTable](double V)
+		{
+			ARoundGame::SnowmenHoldTry = FMath::IsNearlyEqual(float(V), InTable("Freezer_Blizzard_4_SnowmanHolds"), 0.001f) ? -1.f : float(V);
+		}).Starts(InTable("Freezer_Blizzard_4_SnowmanHolds"));
 		P.Switch(TEXT("One huge bolt stops at the first surfer"), "OverchargeSingle", [] { return FGameData::bSingleBolt; }, [](bool b) { FGameData::bSingleBolt = b; }).Starts(1);
 		P.Switch(TEXT("Upgrades never undo a better one of the other path or a lower tier"), "BetterUpgradeWins", [] { return FGameData::bBetterUpgradeWins; }, [G](bool b)
 		{
