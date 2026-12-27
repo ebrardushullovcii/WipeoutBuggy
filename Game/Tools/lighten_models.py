@@ -41,6 +41,7 @@ LETTERS = {
     # the Dam's finale
     'Fin_SoapSurfer': 'KING SIZE', 'Fin_RideRing': 'the words around the ring', 'Fin_LiftFridge': 'BRRR',
     **{f'Fin_Lift{n}': 'the sign on its beacon' for n in ('Jetty', 'Sofa', 'Bathtub', 'Washer', 'Roof')},
+    'Fin_DamLeak': 'TEMPORARY FIX 1974 on the plaster', 'Fin_DamBurst': 'GUARD on his bed, and the plaster', 'Fin_PlugholeToys': 'UNSINKABLE 7', 'Fin_TollBooth': 'TOLL, and GUARD: ASLEEP', 'Fin_TollPaper': 'the word on the barrier', 'Fin_PipeTub': 'H2O!',
     # weapons
     'StrikeSign': 'STRIKE', 'BurpWord': 'BURP', 'Boo_Word': 'BOO!',
     # signs that weapons, finds and towers put up. Where the words are only painted this costs nothing but a few triangles
@@ -48,8 +49,13 @@ LETTERS = {
     # the ship and the ski slope
     'Quartet': 'BY REQUEST: ANOTHER WALTZ, and TIPS', 'Sweeper': 'ICE on the vest', **{f'Ice_Cube_{i}': 'PROPERTY OF THE BAR' for i in range(5)},
     'Slope_Pennant': 'SHH!', **{f'Ski_Pupil_{n}': 'the L plate' for n in 'ABC'},
+    # the corn field
+    'Critics': 'ART CRITICS', 'Farm_Board': 'BEST CIRCLE OF THE EVENING', 'Combine': 'HOLY COMBINE, and MOO 1', 'Kelvin_Job': 'ASSISTANT', 'Hat_TinFoil': 'NICE TRY, MARTIANS', 'Hat_HensNest': 'OCCUPIED',
+    # the moon's hats
+    'Hat_MoonBoot': 'ONE GIANT LEFT', 'Hat_TinfoilHat': 'THEY ARE CHEESE', 'Hat_FishBowl': 'MAYOR',
 }
-LETTER_STARTS = ('GhostPrice_',)  # the ghost shopping cart's -50%, one model for each of its parts
+# The ghost shopping cart's -50%, one model for each of its parts. The critics' and Big Cheese's score cards. The boards that cars ride on in the Dam's finale, most have a joke on them.
+LETTER_STARTS = ('GhostPrice_', 'Critics_Card_', 'Show_Score', 'Fin_Board_')
 LETTER_DOTS = .25
 # These stand once on a map, close to where the car starts, and their letters are small. They keep only their full model.
 FULL_ONLY = {'Show_Barry': 'the sea forecast in letters 23 cm high, 12 m from the garage', 'Queue_Sign': 'QUEUE STARTS HERE in letters 22 cm high'}

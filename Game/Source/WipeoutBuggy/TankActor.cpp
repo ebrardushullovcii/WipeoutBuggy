@@ -12,6 +12,7 @@
 #include "Serialization/JsonSerializer.h"
 #include "TankHats.h"
 #include "TowerArt.h"
+#include "TunePanel.h"
 #include "UObject/UObjectIterator.h"
 
 ATankActor::ATankActor()
@@ -133,7 +134,7 @@ void ATankActor::SyncMobility()
 
 int32 ATankActor::Piece(const TCHAR* Ending) const { return Pieces.IndexOfByPredicate([Ending](const FPiece& P) { return P.Name.EndsWith(Ending); }); }
 
-void ATankActor::Reset() { Look = 0; Level = 1.f; bWorking = false; Wobble = 0.f; bVisualsInit = false; bWasBusy = false; bWasBlinking = false; bTankCulled = false; LastColScaleZ = -1.f; LastDial = 1e9f; LastDoor = -1.f; Show(); }
+void ATankActor::Reset() { Look = 0; Level = 1.f; bWorking = false; Wobble = 0.f; bVisualsInit = false; bWasBusy = false; bWasBlinking = false; bTankCulled = false; LastColScaleZ = -1.f; LastDial = 1e9f; LastDoor[0] = LastDoor[1] = -1.f; Show(); }
 void ATankActor::SetLook(int32 State) { if (State == Look) return; Look = State; Wobble = 1.f; Show(); }
 
 void ATankActor::Show()
@@ -171,8 +172,9 @@ void ATankActor::Animate(float Dt, ARoundGame& Round, const FTowerView* View)
 	const bool bBlinkNow = Look < 3 && NextBlink < 0.f;
 	if (NextBlink < -0.1f) NextBlink = FMath::FRandRange(1.6f, 4.5f);
 
-	// Doors close behind the car while the arms and brushes work.
-	Door = FMath::FInterpConstantTo(Door, bWorking ? 0.f : 1.f, Dt, bWorking ? 3.5f : 4.5f);
+	// Doors close while the arms and brushes work. The one behind the car waits until the camera is through as well, or all you'd see of the repair is that door.
+	const FVector Eye = GetActorTransform().InverseTransformPosition(View && View->bHasCam ? View->CamLoc : Round.Car() ? Round.Car()->CameraSpot() : Here);
+	Gates.Step(Dt, bWorking, Eye.Y);
 	Busy = FMath::FInterpTo(Busy, bWorking ? 1.f : 0.f, Dt, 5.f);
 
 	if (View && View->bHasCam)
@@ -204,10 +206,11 @@ void ATankActor::Animate(float Dt, ARoundGame& Round, const FTowerView* View)
 	for (const int32 E : Eyes) Place(E, FVector::ZeroVector, FRotator(0, Side + FMath::Sin(Clock * .9f) * 4.f, 0));
 	if (Blink != INDEX_NONE && bBlinkNow != bWasBlinking) { bWasBlinking = bBlinkNow; Pieces[Blink].Part->SetVisibility(bBlinkNow); }
 
-	if (FMath::Abs(Door - LastDoor) > 0.0005f)
+	for (int32 i = 0; i < 2; ++i) if (FMath::Abs(Gates.Now[i] - LastDoor[i]) > 0.0005f)
 	{
-		LastDoor = Door;
-		for (int32 i = 0; i < 4; ++i) Place(Doors[i], FVector(0, 0, (Door - 1.f) * (i < 2 ? 250.f : 560.f)), FRotator::ZeroRotator);
+		LastDoor[i] = Gates.Now[i];
+		Place(Doors[i], FVector(0, 0, (Gates.Now[i] - 1.f) * 250.f), FRotator::ZeroRotator); // its upper half, then the lower one
+		Place(Doors[i + 2], FVector(0, 0, (Gates.Now[i] - 1.f) * 560.f), FRotator::ZeroRotator);
 	}
 	const bool bBusyNow = Busy > 0.001f;
 	if (bBusyNow || bWasBusy)
@@ -223,3 +226,8 @@ void ATankActor::Animate(float Dt, ARoundGame& Round, const FTowerView* View)
 		}
 	}
 }
+
+static FTunePageMaker GarageDoorLine(TEXT("Camera"), 21, [](FTunePage& P, UTunePanel&)
+{
+	P.Switch(TEXT("The tank's garage door waits for the camera before it closes"), "GarageDoorWaits", [] { return FGarageDoors::bWait; }, [](bool b) { FGarageDoors::bWait = b; }).Starts(1).EveryCar();
+});

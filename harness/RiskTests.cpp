@@ -30,7 +30,9 @@
 #include "FirstHour.h"
 #include "FreshBosses.h"
 #include "GameData.h"
+#include "GarageDoors.h"
 #include "GarageLight.h"
+#include "GuestQueue.h"
 #include "HeightCache.h"
 #include "Loadout.h"
 #include "LootField.h"
@@ -1874,6 +1876,77 @@ namespace
 		FGarageLight::Share = Was;
 	}
 
+	/**
+	 * The garage's doors stop no camera, so none may hang between it and the car during a repair. Drives in from both sides, with the usual camera and with one as far away as
+	 * in a thick crowd, and looks in every step. With the F1 line off the same drives have to show the mistake, or this checks nothing.
+	 */
+	static void TestGarageDoorWaitsForTheCamera()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 137, "garage_doors");
+		if (!Round || !Car) return;
+		const bool bWas = FGarageDoors::bWait;
+		const FVector2f T = Round->Map().Tank;
+		int32 Hidden[2] = { 0, 0 }, Repairs = 0, ShutBehind = 0;
+		for (const bool bWait : { false, true }) for (const float Side : { 1.f, -1.f }) for (const float Farther : { 0.f, 400.f })
+		{
+			FGarageDoors::bWait = bWait;
+			Round->Crowd()->Clear();
+			Round->Health = Round->MaxHealth * .4f; Round->RepairReady = 0.;
+			const FVector2f From = T + FVector2f(0.f, Side * 2400.f);
+			Car->PlaceAt(FVector(From.X, From.Y, Round->Crowd()->Ground(From, Car->GetActorLocation().Z + 1500.f) + 100.f), FVector(0, -Side, 0), 9.f);
+			FGarageDoors Doors;
+			bool bWorked = false, bShut = false;
+			for (int32 i = 0; i < 60 * 14; ++i)
+			{
+				Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); Car->AutoInput.Throttle = .6f;
+				StepWorld(World, 1.f / 60.f);
+				const bool bWorking = Round->RepairProgress() > 0.f;
+				if (bWorked && !bWorking) break;
+				bWorked |= bWorking;
+				const double CarY = Car->GetActorLocation().Y - T.Y, EyeY = Car->CameraSpot().Y - T.Y;
+				const double Eye = EyeY + FMath::Sign(EyeY - CarY) * Farther;
+				Doors.Step(1.f / 60.f, bWorking, Eye);
+				// From 11.05 to 11.93 m, and a door that is less than half way down still leaves the car in the picture.
+				for (int32 k = 0; k < 2; ++k)
+				{
+					const double Way = k ? -1. : 1.;
+					if (bWorking && Doors.Now[k] < .5f && Eye * Way > 1090. && CarY * Way < 1105.) ++Hidden[bWait];
+					bShut |= Doors.Now[k] < .01f;
+				}
+			}
+			Expect(bWorked, "garage doors: the car drove in and was repaired");
+			Repairs += bWorked; if (bWait) ShutBehind += bShut;
+		}
+		FGarageDoors::bWait = bWas;
+		Expect(Repairs == 8, "garage doors: " + std::to_string(Repairs) + " of 8 repairs");
+		Expect(Hidden[0] > 0, "garage doors: without waiting no door ever hid the car, so this test checks nothing");
+		Expect(Hidden[1] == 0, "garage doors: a door hid the car for " + std::to_string(Hidden[1]) + " steps");
+		Expect(ShutBehind == 4, "garage doors: at least the one ahead still shuts, but only did in " + std::to_string(ShutBehind) + " of 4 repairs");
+	}
+
+	/** The guests in the ship's buffet queue never stand inside each other, wherever the car is, and still make room for it. */
+	static void TestBuffetQueueStaysApart()
+	{
+		float Closest = 1e9f, ToCar = 1e9f;
+		for (const int32 Guests : { 2, 8, 12 }) for (int32 x = -6; x <= 6; ++x) for (int32 y = -4; y <= 28; ++y)
+		{
+			TArray<FVector2f> At;
+			for (int32 i = 0; i < Guests; ++i) At.Add(FVector2f(50.f * FMath::Sin(i * 1.9f), 210.f * i));
+			const FVector2f Car(x * 100.f, y * 100.f);
+			FGuestQueue::MakeRoom(At, &Car, 12);
+			FGuestQueue::MakeRoom(At, nullptr, 6);
+			for (int32 i = 0; i < Guests; ++i)
+			{
+				ToCar = FMath::Min(ToCar, FVector2f::Distance(At[i], Car));
+				for (int32 k = 0; k < i; ++k) Closest = FMath::Min(Closest, FVector2f::Distance(At[i], At[k]));
+			}
+		}
+		Expect(Closest > 150.f, "buffet queue: two guests stand " + std::to_string(Closest) + " cm apart");
+		Expect(ToCar > 200.f, "buffet queue: a guest stands " + std::to_string(ToCar) + " cm from the car's middle");
+	}
+
 	static void TestTowedGnormanIsDrawn()
 	{
 		ARoundGame* Round = nullptr;
@@ -2778,6 +2851,8 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "moving_prop_at_edge", TestMovingPropAtEdge },
 		{ "no_sun_is_looked_for_once_a_second", TestNoSunIsLookedForOnceASecond },
 		{ "garage_lamps_only_on_the_moon", TestGarageLampsOnlyOnTheMoon },
+		{ "garage_door_waits_for_the_camera", TestGarageDoorWaitsForTheCamera },
+		{ "buffet_queue_stays_apart", TestBuffetQueueStaysApart },
 		{ "held_from_driving_leaves_the_duck", TestHeldFromDrivingLeavesTheDuck },
 		// The classic bosses were known failures while the harness had no model data. Since it plays with the real crowd.json
 		// (pull request 434) they have their kinds and clip lengths, and both cases pass.
