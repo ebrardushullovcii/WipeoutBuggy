@@ -149,6 +149,7 @@ public:
 	float GetBest() const { return BestTime; }
 	/** The best time on any course, 0 when there is none. For the menus. */
 	static float BestOn(FName Course);
+	static bool WriteBest(FName Course, float SecondsTaken);
 	/** This win opened the next map just now. */
 	bool HasOpenedMap() const { return bOpenedMap; }
 	bool IsNewBest() const { return bNewBest; }
@@ -226,7 +227,6 @@ private:
 	void WipeOut(FRacer& R, const FVector& Push);
 	/** A line on the right, and garage points if this kind of hit pays. */
 	void Award(FName Key, const FString& Sub = FString(), const FString& Worth = FString());
-	void Remember();
 	void Landed(FRacer& R, const FBuggyLanding& L);
 	void Splash(const FVector& At, float Size, const FLinearColor& Color, int32 Count = 26);
 	void Bits(const FVector& At, float Size, const FLinearColor& Color, int32 Count, float Up);

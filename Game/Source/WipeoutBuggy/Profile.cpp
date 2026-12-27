@@ -12,6 +12,7 @@
 #include "Misc/PackageName.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "RoundGame.h"
+#include "RaceDirector.h"
 #include "RoundSave.h"
 #include "SaveWriter.h"
 #include "TankHats.h"
@@ -218,6 +219,8 @@ void UProfile::Deinitialize()
 {
 	FSaveWriter::Get().Wait(); // it still holds the file
 	Hear();
+	if (bUnsaved) Save();
+	RetryTimes();
 	Super::Deinitialize();
 }
 
@@ -287,6 +290,24 @@ void UProfile::Save(bool bWritesBeside)
 	Hear();
 }
 
+float UProfile::RaceTime(FName Track) const
+{
+	if (const float* Waiting = PendingTimes.Find(Track)) return *Waiting;
+	return ARaceDirector::BestOn(Track);
+}
+
+void UProfile::RememberTime(FName Track, float SecondsTaken)
+{
+	if (ARaceDirector::WriteBest(Track, SecondsTaken)) PendingTimes.Remove(Track);
+	else PendingTimes.Add(Track, SecondsTaken);
+}
+
+void UProfile::RetryTimes()
+{
+	for (auto It = PendingTimes.CreateIterator(); It; ++It)
+		if (ARaceDirector::WriteBest(It.Key(), It.Value())) It.RemoveCurrent();
+}
+
 void UProfile::TryAgain(float RealDt)
 {
 	Hear();
@@ -294,6 +315,7 @@ void UProfile::TryAgain(float RealDt)
 	if (SinceTry < 5.f || FSaveWriter::Get().IsBusy()) return;
 	SinceTry = 0.f;
 	if (bUnsaved) Save(true);
+	RetryTimes();
 	if (FGameSettings::Get().bUnsaved) FGameSettings::Get().Keep();
 }
 
