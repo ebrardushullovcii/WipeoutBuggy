@@ -1,6 +1,8 @@
 // The pages of the F1 menu that belong to the car and the island. See TuneMenu.h for how to add more.
 #include "GameSettings.h"
 #include "BuggyPawn.h"
+#include "Arsenal.h"
+#include "RoundGame.h"
 #include "BuggyTuning.h"
 #include "CarModels.h"
 #include "GameData.h"
@@ -38,6 +40,14 @@ namespace TunePages
 		P.Choice(TEXT("Setup (F2)"), NAME_None, [] { return TArray<FString>{ TEXT("1"), TEXT("2"), TEXT("3") }; }, [Me] { return Me->PickedSetup(); }, [Me](int32 I) { Me->PickSetup(I); });
 		P.Tuning(TEXT("Top speed"), TEXT("km/h"), "TopSpeed", 2, 30, 140, 0, Kmh, Mps);
 		P.Tuning(TEXT("Top speed with boost"), TEXT("km/h"), "BoostTopSpeed", 1, 40, 160, 0, Kmh, Mps);
+		P.Tuning(TEXT("A full boost lasts"), TEXT("s"), "BoostSeconds", 0.1, 0.5, 12, 1);
+		const float Gain = FGameData::Get().Rule("RoundBoostGain");
+		P.Number(TEXT("Boost from drifts and landings in rounds"), TEXT("%"), "RoundBoostGain", 10, 10, 500, 0, [] { return AArsenal::RoundBoostGain() * 100.; }, [Me, Gain](double V)
+		{
+			AArsenal::BoostGainOverride = FMath::IsNearlyEqual(float(V * .01), Gain) ? -1.f : float(V * .01);
+			const ARoundController* PC = Me->World() ? Cast<ARoundController>(Me->World()->GetFirstPlayerController()) : nullptr;
+			if (ARoundGame* R = PC ? PC->GetRound() : nullptr; R && R->Arms()) R->Arms()->RefreshBoost();
+		}).Starts(Gain * 100.).EveryCar();
 		P.Tuning(TEXT("Boost in the air"), TEXT("% of the ground"), "BoostAir", 10, 0, 300, 0, Percent, Share);
 		P.Tuning(TEXT("Acceleration"), TEXT("m/s²"), "EngineAccel", 1, 3, 40, 0);
 		P.Tuning(TEXT("Grip in corners"), TEXT("%"), "SideGrip", 5, 20, 200, 0, [](double V) { return V / 29.0 * 100.0; }, [](double V) { return V / 100.0 * 29.0; });
@@ -48,7 +58,7 @@ namespace TunePages
 		P.Tuning(TEXT("Switching drift sides"), TEXT("s"), "DriftSwitchSeconds", 0.1, 0.2, 5, 1);
 		P.Tuning(TEXT("Drift angle"), TEXT("°"), "DriftAngle", 2, 14, 70, 0);
 		P.Tuning(TEXT("A drift slows you down to"), TEXT("km/h"), "DriftHoldSpeed", 2, 20, 76, 0, Kmh, Mps);
-		P.Tuning(TEXT("Drifting for a full boost bar"), TEXT("s"), "DriftBoostPerSecond", 0.5, 2, 40, 1, [](double V) { return 1.0 / FMath::Max(V, 0.001); }, [](double V) { return 1.0 / FMath::Max(V, 0.001); });
+		P.Tuning(TEXT("Base drift time for a full boost bar"), TEXT("s"), "DriftBoostPerSecond", 0.5, 2, 40, 1, [](double V) { return 1.0 / FMath::Max(V, 0.001); }, [](double V) { return 1.0 / FMath::Max(V, 0.001); });
 		P.Tuning(TEXT("Jumps, floaty to heavy"), TEXT("%"), "Gravity", 5, 30, 250, 0, [](double V) { return V / 9.81 * 100.0; }, [](double V) { return V / 100.0 * 9.81; });
 		P.Tuning(TEXT("Speed of flips"), TEXT("turns/s"), "FlipRate", 0.05, 0.2, 2, 2, [](double V) { return V / (2.0 * PI); }, [](double V) { return V * 2.0 * PI; });
 		P.Tuning(TEXT("Shortest jump that flips"), TEXT("s"), "FlipMinAir", 0.05, 0.7, 4, 2);

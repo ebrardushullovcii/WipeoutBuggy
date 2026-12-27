@@ -173,7 +173,7 @@ Each car has its own starting weapon, handling, favorite ground, tower bonus and
 
 | Car | Feel | Starting weapon | Its trick |
 |---|---|---|---|
-| Buggy | All-rounder | Personal wave | **Crowd surfing:** puts its roof surfboard under the wheels and rides over everyone's heads |
+| Buggy | All-rounder | Squirt gun | **Crowd surfing:** puts its roof surfboard under the wheels and rides over everyone's heads |
 | Motorcycle | Very fast and weak | Fire trail | **Wheelie:** weapons fire 50% faster while you balance. Hold it too long and you fall on your back |
 | Monster truck | Slow and tough | Meteor landing | **Belly flop:** slams down out of a jump and leaves a crater |
 | Tow truck | Heavy, drags crowds | Harpoon chain | **Hammer throw:** spins on the spot with everyone on its chain, then lets go |
@@ -326,7 +326,7 @@ By default surfers go for the water tank. Attack them and they can turn on you, 
 - **Crowd carriers:** nine small surfers in one coat, pretending to be an adult until they burst out
 
 - **Rubber surfers:** wrapped in thick rubber, so small hits bounce off. Strong hits, burning and the car all work.
-- **Surfer leaders:** carry a chest on their back. Beat one and it's yours. Some of the chests that used to appear by themselves are now with them.
+- **Surfer leaders:** carry a chest on their back. An unmarked leader loses his prize at the tank. A marked carrier always drops a chest when beaten.
 - **Surfer chains:** link arms around your car. Drive through at the weakest spot, or jump over them.
 
 **Ten more are planned,** so that it's about 20. Which ones is our suggestion, not the owner's choice: [new-enemies.md](new-enemies.md).
@@ -433,7 +433,7 @@ Beach Buggy Racing's kind of theme, but modern and much higher quality: chunky s
 Build it in Unreal on the PC:
 
 - One hilly map with a water tank
-- The buggy with its personal wave
+- The buggy with its squirt gun
 - Two towers: water cannon and freezer
 - Basic surfers and five waves
 - Pausing to build from the eagle-eye view

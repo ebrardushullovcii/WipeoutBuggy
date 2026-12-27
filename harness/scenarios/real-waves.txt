@@ -16,7 +16,7 @@ rounds: 2
 seed: 1
 waves: 6-6
 seconds: 90
-drop: PersonalWave
+drop: SquirtGun
 weapon: FireTrail
 set: rules.NonstopFirstSeconds = 0.5
 # Car Hunters run at the car as always, but a car that stands still would be wrecked and the round over, so their hits do nothing here.

@@ -15,7 +15,7 @@ set: rules.NonstopFirstSeconds = 0.5
 set: rules.ChestFirstSecond = 999
 set: enemies.SurferNoodles.Health = 50000
 wave 6: 40 SurferNoodles in groups of 8 on road 1 from 0 over 15
-drop: PersonalWave
+drop: SquirtGun
 place: -115 -33 0
 
 # ---- InflatableFlamingo (fixed: FasterFiring scales orbit & hit rest; base speed unchanged across levels)

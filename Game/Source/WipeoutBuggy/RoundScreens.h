@@ -151,6 +151,7 @@ private:
 	mutable double RaceSignSeen = -1.0;
 	/** Seconds left over every chest you can see. */
 	void ChestTags(const Sign::FPainter& P) const;
+	void CarrierTags(const Sign::FPainter& P) const;
 	SignRoom::FArrows MakeRoom() const;
 	FString CallText() const;
 	/** What the tags over chests cover in this picture, and how wide the sign of a new trick is. Arrows keep off both. */

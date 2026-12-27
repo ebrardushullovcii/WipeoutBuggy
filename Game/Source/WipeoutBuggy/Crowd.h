@@ -160,6 +160,8 @@ struct FSurfer
 	// These come first and side by side, because everybody who looks for somebody reads them of the whole crowd.
 	int32 Id = 0;
 	bool bDead = false;
+	/** Stays with this surfer if the next wave starts before he falls. */
+	bool bChestCarrier = false;
 	/** Wears a shirt from Tank Topps and is on your team. He holds it, nobody finds it with Near or Gather, and nobody can hurt it. */
 	bool bOurs = false;
 	const FEnemyInfo* Info = nullptr;
