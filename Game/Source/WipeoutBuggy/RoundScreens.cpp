@@ -1729,8 +1729,14 @@ void SRoundScreens::BuildMap(FPainter& P)
 		TagBoxes.Add(FBox2f(Body - Keep, Body + Keep));
 		if (Spots.Is(Id) && (!bMouse || bOver) && Pick.IsNone() && !OnGround())
 		{
-			P.Circle(Body, Radius + 3, Mustard.CopyWithNewOpacity(.18f), 6, Ink);
-			P.Circle(Body, Radius + 3, Mustard.CopyWithNewOpacity(.05f), 3, Mustard);
+			TArray<FVector2f> Halo;
+			for (int32 I = 0; I <= 32; ++I)
+			{
+				const float A = I * PI / 16.f;
+				Halo.Add(Body + FVector2f(FMath::Cos(A), FMath::Sin(A)) * (Radius + 3.f));
+			}
+			P.Line(Halo, Ink, 7.f);
+			P.Line(Halo, Mustard, 4.f);
 		}
 	}
 	for (ATowerActor* T : Round->AllTowers()) if (!MergedTowers::IsMerged(*T)) Tag(P, *T, Size);
