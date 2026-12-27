@@ -1372,6 +1372,12 @@ void ARoundGame::DrawWater()
 		const float Rise = FMath::Clamp(FMath::Min(W.Life * 5.f, (W.At - W.To) / 4.f), 0.f, 1.f);
 		Effects->Wave({ FVector(P.X, P.Y, Surfers->RoadGround(W.Road, W.At)), FMath::RadiansToDegrees(FMath::Atan2(F.Y, F.X)), W.Size * 1.15f, Rise });
 	}
+	// Draw once for both crowd renderers, at the same interpolated poses as the riders.
+	const float Crest = FNonstop::Num("SurfWake");
+	if (Crest > 0.f && !FSpeedLab::bNoSurferDraw)
+		for (const FSurfer& S : Surfers->Surfers)
+			if (S.bSurfsToCar && !S.bDead)
+				Effects->Wave({ S.Pos - FVector(0, 0, 65), S.Yaw, Crest, 0.8f });
 	for (const FJet& J : Jets)
 	{
 		const float A = J.Time / 0.3f, W = 90.f * (1.f - A);
@@ -1510,6 +1516,7 @@ void ARoundGame::SetBuilding(bool bOn)
 	if (bOn && IsOver()) return;
 	const bool bWas = bBuilding || bMenu;
 	if (bOn != bBuilding) Noise2D(bOn ? "BuildOpen" : "BuildClose");
+	if (bBuilding && !bOn && Surfers) Nonstop.Resume(Surfers->Clock(), Phase == ERoundPhase::Ready);
 	bBuilding = bOn;
 	Hold(bWas);
 }
@@ -1518,6 +1525,7 @@ void ARoundGame::SetPaused(bool bOn)
 {
 	const bool bWas = bBuilding || bMenu;
 	if (bOn != bMenu && Mood < 2) Noise2D(bOn ? "BuildOpen" : "BuildClose");
+	if (bMenu && !bOn && Surfers) Nonstop.Resume(Surfers->Clock(), false);
 	bMenu = bOn;
 	Hold(bWas);
 }
@@ -1532,6 +1540,7 @@ void ARoundGame::Hold(bool bWas)
 
 void ARoundGame::Freeze(bool bOn)
 {
+	if (bLooting && !bOn && Surfers) Nonstop.Resume(Surfers->Clock(), false);
 	bLooting = bOn;
 	const bool bStop = bBuilding || bMenu || bLooting;
 	// Just a breath after a chest, not the whole 3, 2, 1: there are many of them.

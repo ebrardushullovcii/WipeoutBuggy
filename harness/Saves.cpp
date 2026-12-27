@@ -60,6 +60,7 @@
 #include "TowerActor.h"
 #include "RoundTest.h"
 #include "TunePanel.h"
+#include "Nonstop.h"
 #include "PlayLog.h"
 #include "WeaponCalm.h"
 #include <cmath>
@@ -1051,6 +1052,21 @@ namespace
 		// Save and verify file is written cleanly.
 		P->Save();
 		Expect(fs::exists(File), "DrivingTune.json written");
+	}
+
+	static void TestRiderSwitch(const std::string& Repo)
+	{
+		const std::string File = TempDir("tp_riders") + "/DrivingTune.json";
+		WriteRaw(File, R"({"other":{"SurfOn":{"value":0},"SurfStars":{"value":25},"MapSurroundingsVolume":{"value":150}}})");
+		UTunePanel* P = NewTunePanel(Repo, File);
+		Expect(FNonstop::Num("SurfOn") == 1.f && FNonstop::Num("SurfStars") == 25.f, "only the old rider opt-out is retired");
+		for (FTunePage& Page : P->Pages) for (FTuneLine& L : Page.Lines) if (L.Key == "SurfAttackOn") L.Set(0.);
+		P->Save();
+		FNonstop::SetNum("SurfOn", 1.f);
+		FNonstop::SetNum("SurfStars", 40.f);
+		FMapMusic::Volume = 1.f;
+		NewTunePanel(Repo, File);
+		Expect(FNonstop::Num("SurfOn") == 0.f && FNonstop::Num("SurfStars") == 25.f && FMath::IsNearlyEqual(FMapMusic::Volume, 1.5f, .01f), "new opt-out and unrelated choices survive");
 	}
 
 	static void TestTunePanelInterruptedRecovery(const std::string& Repo)
@@ -4288,6 +4304,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "settings_volumes_missing", false, TestSettingsVolumesMissing },
 		{ "settings_volumes_none", false, TestSettingsVolumesNone },
 		{ "settings_oversized_keybind_no_collision", false, TestSettingsOversizedKeybindNoCollision },
+		{ "rider_switch", false, TestRiderSwitch },
 		{ "tunepanel_legacy_and_roundtrip", false, TestTunePanelLegacyAndRoundtrip },
 		{ "tunepanel_interrupted_recovery", false, TestTunePanelInterruptedRecovery },
 		{ "tunepanel_wrong_and_huge_values", false, TestTunePanelWrongAndHugeValues },
