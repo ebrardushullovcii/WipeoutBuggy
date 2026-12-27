@@ -94,9 +94,9 @@ public:
 	const UBuggyTuning& Tuning() const;
 	/** Bolts a piece of art onto the body, for weapons. The place is in the art's own axes, in cm. */
 	void Wear(const TCHAR* Mesh, const FVector& At);
-	void ForgetKeys() { Wanted = FBuggyInput(); bBoostOn = bBoostHeld = false; }
+	void ForgetKeys() { Wanted = StillHeld = FBuggyInput(); bBoostOn = bBoostHeld = false; }
 	/** Whether somebody is driving right now, or just sitting there. */
-	bool IsTouched() const { const FBuggyInput& I = bAutoDrive ? AutoInput : Wanted; return FMath::Abs(I.Throttle) > .1f || FMath::Abs(I.Steer) > .1f || I.bBoost || I.bDrift; }
+	bool IsTouched() const { const FBuggyInput I = GetInput(); return FMath::Abs(I.Throttle) > .1f || FMath::Abs(I.Steer) > .1f || I.bBoost || I.bDrift; }
 	/** Who sits behind the wheel, by the name in data/drivers.csv. */
 	void SetDriver(FName Name);
 	/** Takes the surfboard off the roof and rides on it, up on the heads of the crowd. Only looks: the wheels still drive on the ground. */
@@ -159,7 +159,22 @@ public:
 	void SetOthers(const TArray<const AActor*>& Racers);
 	/** Waiting for the start: the engine revs, the car stays. */
 	bool bHold = false;
-	const FBuggyInput& GetInput() const { return bAutoDrive ? AutoInput : Wanted; }
+	/** What the player, or whoever drives instead, asks for. */
+	FBuggyInput GetInput() const
+	{
+		if (bAutoDrive) return AutoInput;
+		FBuggyInput In = Wanted;
+		// Old news ends by itself, whatever happened to the controller or to this car.
+		if (GFrameCounter > StillHeldAt + 2) return In;
+		// It never adds to a stick or another key: those are newer and go first.
+		if (FMath::Abs(In.Throttle) < .05f) In.Throttle = StillHeld.Throttle;
+		if (FMath::Abs(In.Steer) < .05f) In.Steer = StillHeld.Steer;
+		In.bBoost |= StillHeld.bBoost;
+		In.bDrift |= StillHeld.bDrift;
+		return In;
+	}
+	/** From keys that were held through a page. The controller says it again every frame, see HeldKeys.h. */
+	void KeepHolding(const FBuggyInput& In) { StillHeld = In; StillHeldAt = GFrameCounter; }
 	UPuffField* GetPuffs() const { return Puffs; }
 	/** Shakes the camera, 0 to 1. */
 	void Jolt(float Power) { CamKick = FMath::Max(CamKick, Power); }
@@ -263,6 +278,7 @@ private:
 	bool bReady = false;
 
 	FBuggyState State;
+	FBuggyInput StillHeld; uint64 StillHeldAt = 0;
 	FBuggyInput Wanted, Used; // what the player asks for, and what the car gets after automatic gas, holding and so on
 	bool bHasDriven = false, bWrecked = false, bHeld = false;
 	FVector HoldSpot = FVector::ZeroVector;

@@ -249,8 +249,11 @@ void ARoundController::PlayerTick(float Dt)
 		if (bMouse) { FInputModeGameAndUI Free; Free.SetHideCursorDuringCapture(false); Free.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock); SetInputMode(Free); }
 		else SetInputMode(FInputModeGameOnly());
 	}
-	// After the switch above, which may let go of everything.
-	for (const FKey& K : Held.HandOver(*this, bModal, false)) Super::InputKey(FInputKeyEventArgs::CreateSimulated(K, IE_Pressed, 1.f));
+	{
+		const FBuggyInput Still = Held.Step(*this, bModal, false);
+		// Not before the player may really drive.
+		if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->KeepHolding(Round->CountDown() > 0.f || Round->bSettling ? FBuggyInput() : Still);
+	}
 	LookAround(!bMouse && !Round->IsPicking() && Round->CountDown() <= 0.f);
 	double X, Y;
 	if (bModal && !(bTune && Tune->HasMouse()) && GetMousePosition(X, Y))

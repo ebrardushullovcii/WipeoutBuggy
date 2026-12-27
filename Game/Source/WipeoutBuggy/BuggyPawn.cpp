@@ -301,7 +301,7 @@ void ABuggyPawn::ReadInput(float Dt)
 		MapKeys();
 		if (const APlayerController* PC = Cast<APlayerController>(GetController())) if (auto* Sub = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer())) Sub->RequestRebuildControlMappings();
 	}
-	FBuggyInput Now = bAutoDrive ? AutoInput : Wanted;
+	FBuggyInput Now = GetInput();
 	if (!bAutoDrive)
 	{
 		if (FGameSettings::Live.bAutoGas && FMath::Abs(Now.Throttle) < 0.1f) Now.Throttle = 1.f;
@@ -492,7 +492,7 @@ void ABuggyPawn::ResetState()
 	for (float& WT : WheelTurn) WT = 0.f;
 	bWasWet = false;
 	CornSays = 1.f; MapSays = FMapForces();
-	Wanted = Used = FBuggyInput();
+	Wanted = StillHeld = Used = FBuggyInput();
 	FScopeLock Lock(&Guard);
 	Sim.ResetAll();
 	SharedInput = FBuggyInput();
@@ -1035,7 +1035,7 @@ void ABuggyPawn::MoveParts(float Dt)
 	JawSpeed += (-JawOpen * 190.f - JawSpeed * 9.f) * Dt;
 	JawOpen = FMath::Clamp(JawOpen + JawSpeed * Dt, 0.f, 16.f);
 	if (JawOpen <= 0.f) JawSpeed = FMath::Max(JawSpeed, 0.f);
-	const float Puff = State.bBoosting ? 55.f : FMath::Abs(Wanted.Throttle) * (16.f + 9.f * FMath::Sin(CamClock * 31.f));
+	const float Puff = State.bBoosting ? 55.f : FMath::Abs(GetInput().Throttle) * (16.f + 9.f * FMath::Sin(CamClock * 31.f));
 	FlapOpen = FMath::FInterpTo(FlapOpen, Puff, Dt, 14.f);
 
 	for (const FPart& P : Parts)
@@ -1198,7 +1198,7 @@ void ABuggyPawn::MakeEffects(float Dt)
 void ABuggyPawn::MakeNoise(float Dt)
 {
 	const UBuggyTuning& T = Tuning();
-	const FBuggyInput& In = bAutoDrive ? AutoInput : Wanted;
+	const FBuggyInput In = GetInput();
 	const float Speed = State.Velocity.Size() * 0.01f;
 	// Three fake gears, so the note climbs and drops as you speed up.
 	// Electricity, pedals and a very polite automatic have no gears you could hear.
