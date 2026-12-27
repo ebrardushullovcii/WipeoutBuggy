@@ -83,32 +83,32 @@ car: SnowCat
 
 [SnowCat_Hairball_On]
 car: SnowCat
-in wave 6 after 1: f1 Snow Cat / Its trick: now, on any car
+in wave 6 after 1: f1 Snow cat / Its trick: now, on any car
 
 [PopcornHarvester_HotPopcorn_Off]
 car: PopcornHarvester
 
 [PopcornHarvester_HotPopcorn_On]
 car: PopcornHarvester
-in wave 6 after 1: f1 Popcorn Harvester / Its trick: now, on any car
+in wave 6 after 1: f1 Popcorn harvester / Its trick: now, on any car
 
 [RunawayPiano_HighNote_Off]
 car: RunawayPiano
 
 [RunawayPiano_HighNote_On]
 car: RunawayPiano
-in wave 6 after 1: f1 Runaway Piano / Its trick: now, on any car
+in wave 6 after 1: f1 Runaway piano / Its trick: now, on any car
 
 [LostLuggage_DirtyLaundry_Off]
 car: LostLuggage
 
 [LostLuggage_DirtyLaundry_On]
 car: LostLuggage
-in wave 6 after 1: f1 Lost Luggage / Its trick: now, on any car
+in wave 6 after 1: f1 Lost luggage / Its trick: now, on any car
 
 [FlyingSaucer_TeaTime_Off]
 car: FlyingSaucer
 
 [FlyingSaucer_TeaTime_On]
 car: FlyingSaucer
-in wave 6 after 1: f1 Flying Saucer / Its trick: now, on any car
+in wave 6 after 1: f1 Flying saucer / Its trick: now, on any car

@@ -233,7 +233,7 @@ void AWeaponTest::Tick(float Dt)
 	if (!bReady)
 	{
 		bReady = true;
-		if (Player() && Player()->Screens()) Player()->Screens()->ToggleHelp(); // the list of keys would cover the crowd
+		if (Player() && Player()->Screens()) Player()->Screens()->HideHelp(); // the list of keys would cover the crowd
 		if (Mode.IsEmpty()) Next();
 		else if (Mode == TEXT("chaos"))
 		{

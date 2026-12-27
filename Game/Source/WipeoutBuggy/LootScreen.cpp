@@ -29,6 +29,10 @@ namespace
 		const FString* W = Words.Find(Weapon);
 		return W ? *W : TEXT("Shots");
 	}
+	/** Some names bring their own exclamation mark. */
+	FString WithBang(const FString& S) { return S.EndsWith(TEXT("!")) ? S : S + TEXT("!"); }
+	/** The middle of a slot, from the corner of the box: weapons above, effects below, both rows in its middle and their badges clear of the frame. */
+	FVector2f SlotSpot(bool bEffect, int32 i) { return bEffect ? FVector2f(56.f + i * 68.f + 29.f, 128.f) : FVector2f(22.f + i * 79.f + 36.f, 50.f); }
 	FString MorePercent(float Share) { return FString::Printf(TEXT("%s%d%%"), Share < 0.f ? TEXT("−") : TEXT("+"), FMath::RoundToInt(FMath::Abs(Share) * 100.f)); }
 	const FLinearColor BitColors[5] = { Mustard, Red, Teal, Cream, Hex(0x6FC6FF) };
 }
@@ -83,7 +87,7 @@ FString FLootScreen::TrickLine(const FLoadout& Load, const FOffer& O)
 	const FEffectInfo* K = Load.Effect(O.Key);
 	const FWeaponInfo* W = Load.Weapon(O.Evolves);
 	if (!E || !K || !W) return FString();
-	if (O.bEvolves) return FString::Printf(TEXT("New trick now: %s!"), *E->DisplayName);
+	if (O.bEvolves) return TEXT("New trick now: ") + WithBang(E->DisplayName);
 	// What is still missing, seen from what is on this sign
 	return FString::Printf(TEXT("%s at the last level: %s"), O.bEffect ? *W->DisplayName : *(TEXT("With ") + K->DisplayName), *E->DisplayName);
 }
@@ -100,7 +104,7 @@ FVector2f FLootScreen::SlotMiddle(const FLoadout& Load, const FOffer& O, float I
 	if (i == INDEX_NONE) i = FMath::Min(In.Num(), 5);
 	const FVector2f At(InW - 28.f - 516.f, InH - 28.f - 178.f);
 	Size = O.bEffect ? 58.f : 72.f;
-	return O.bEffect ? At + FVector2f(100.f + i * 68.f + 29.f, 128.f) : At + FVector2f(16.f + i * 82.f + 36.f, 50.f);
+	return At + SlotSpot(O.bEffect, i);
 }
 
 void FLootScreen::Slots(const FPainter& P, const ARoundGame& Round, float InW, float InH, double InNow, const FOffer* Hot)
@@ -123,7 +127,7 @@ void FLootScreen::Slots(const FPainter& P, const ARoundGame& Round, float InW, f
 			if (Hot && Hot->bEffect == (Row == 1)) { Glow = In.IndexOfByPredicate([&](const FCarried& C) { return C.Name == Hot->Name; }); if (Glow == INDEX_NONE) Glow = In.Num(); }
 			for (int32 i = 0; i < 6; ++i)
 			{
-				const FVector2f Mid = Row ? At + FVector2f(100.f + i * 68.f + 29.f, 128.f) : At + FVector2f(16.f + i * 82.f + 36.f, 50.f);
+				const FVector2f Mid = At + SlotSpot(Row == 1, i);
 				if (i == Glow) { const float R = Size * .5f + 6.f + 2.f * FMath::Sin(InNow * 9.0); P.Circle(Mid, R + 4.f, Ink); P.Circle(Mid, R, Mustard); }
 				if (!In.IsValidIndex(i))
 				{
@@ -165,7 +169,7 @@ void FLootScreen::Slots(const FPainter& P, const ARoundGame& Round, float InW, f
 		if (Hot && Hot->bEffect == (Row == 1)) { Glow = In.IndexOfByPredicate([&](const FCarried& C) { return C.Name == Hot->Name; }); if (Glow == INDEX_NONE) Glow = In.Num(); }
 		for (int32 i = 0; i < 6; ++i)
 		{
-			const FVector2f Mid = Row ? At + FVector2f(100.f + i * 68.f + 29.f, 128.f) : At + FVector2f(16.f + i * 82.f + 36.f, 50.f);
+			const FVector2f Mid = At + SlotSpot(Row == 1, i);
 			if (i == Glow) { const float R = Size * .5f + 6.f + 2.f * FMath::Sin(InNow * 9.0); P.Circle(Mid, R + 4.f, Ink); P.Circle(Mid, R, Mustard); }
 			if (!In.IsValidIndex(i))
 			{
@@ -234,7 +238,7 @@ void FLootScreen::Card(const FPainter& P, const ARoundGame& Round, const FOffer&
 	if (!bThrowing) // then something bigger hangs here
 	{
 		// The longest ones get a little smaller, so they stay on the card.
-		const FPainter Q = P.Group({ CardW * .5f - Wide * .5f, ChipY }, { Wide, 50 }, FMath::Min(1.f, (CardW - 36.f) / Wide));
+		const FPainter Q = P.Group({ CardW * .5f - Wide * .5f, ChipY }, { Wide, 50 }, FMath::Min(1.f, (CardW - 60.f) / Wide));
 		float X = 18.f;
 		Q.Fill({ 0, 0 }, { Wide, 50 }, Ink, 10);
 		if (O.From)
@@ -274,7 +278,7 @@ void FLootScreen::Card(const FPainter& P, const ARoundGame& Round, const FOffer&
 		const FWeaponInfo* Super = Load.Weapon(R->Name);
 		// The trick comes first and the merge after it, so it's the second line.
 		const bool bBoth = Trick.Len() > 0;
-		const FString Title = O.bCompletes ? FString::Printf(TEXT("Soon in a chest: %s!"), *Super->DisplayName) : FString::Printf(TEXT("Leads to: %s"), *Super->DisplayName);
+		const FString Title = O.bCompletes ? TEXT("Soon in a chest: ") + WithBang(Super->DisplayName) : FString::Printf(TEXT("Leads to: %s"), *Super->DisplayName);
 		if (bBoth) TrickText(At + FVector2f(Box.X * .5f, 13), Box.X - 24.f);
 		P.Text(Title, At + FVector2f(Box.X * .5f, bBoth ? 43 : 16), EFont::ExtraBold, bBoth ? 24 : 26, Mustard, EAlign::Center);
 		const int32 Max = FMath::RoundToInt(Round.Rule("WeaponMaxLevel"));
@@ -292,7 +296,7 @@ void FLootScreen::Card(const FPainter& P, const ARoundGame& Round, const FOffer&
 				const float Half = Cell * .54f;
 				P.Image(Icon(R->Effect), { Px + 2, Py + 2 }, { Half, Half }, FLinearColor(.16f, .18f, .2f, .75f));
 				P.Image(Icon(R->Effect2), { Px + Cell - Half - 2, Py + Cell - Half - 2 }, { Half, Half }, FLinearColor(.16f, .18f, .2f, .75f));
-				P.Text(TEXT("or"), { Px + Cell * .5f, Py + Cell * .5f - 13 }, EFont::Black, 20, Cream, EAlign::Center, 3);
+				P.Text(TEXT("or"), { Px + Cell * .78f, Py + 2 }, EFont::Black, 20, Cream, EAlign::Center, 3);
 			}
 			else P.Image(Icon(Parts[i]), { Px, Py }, { Cell, Cell }, Level ? FLinearColor::White : FLinearColor(.16f, .18f, .2f, .75f));
 			if (Level >= Need) P.Piece(TEXT("check"), { Px + Cell - 26, Py + Cell - 28 }, { 32, 32 });

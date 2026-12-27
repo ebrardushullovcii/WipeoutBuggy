@@ -111,15 +111,15 @@ void SRoundScreens::DriveCalm(const FPainter& P)
 	// Top middle, one under the other: the tank, the boss, and the next wave
 	const float TankIn = Signs.Room(ESign::Tank);
 	float Below = (bLeaks ? 222.f : 140.f) * TankIn;
-	if (!FSpeedLab::bHideHudTank) On(Top, 0.f, Signs.Shown(ESign::Tank), [this](const FPainter& Q) { TankBar(Q); }, K);
 	if (!FSpeedLab::bHideHudBoss) On(Top, Below + 34.f - (bLeaks ? 250.f : 178.f), 1.f, [this](const FPainter& Q) { BossBar(Q); }, K);
 	if (Round->Crowd()->Boss()) Below += 122.f;
 	if (!FSpeedLab::bHideHudChests)
 	{
 		if (bWaits) On(Top, Below + 20.f - (SignSize >= .5f ? 172.f : bLeaks ? 232.f : 160.f), 1.f, [this](const FPainter& Q) { Banner(Q); }, K);
-		else { const float Small = K * .8f; On(Top, (Below + 20.f) * K / Small - 186.f, 1.f, [this](const FPainter& Q) { Banner(Q); }, Small); }
+		else { const float Small = K * .8f; On(Top, (Below + 20.f) * K / Small - 186.f, 1.f, [this](const FPainter& Q) { Banner(Q); }, Small); } // it drops down behind the tank's bar
 		if (Round->GetPhase() == ERoundPhase::Fighting) On(Top, Below + 20.f, 1.f, [this](const FPainter& Q) { NewEnemy(Q, 0.f); }, K);
 	}
+	if (!FSpeedLab::bHideHudTank) On(Top, 0.f, Signs.Shown(ESign::Tank), [this](const FPainter& Q) { TankBar(Q); }, K);
 
 	// Top right: the map
 	const float MapIn = Signs.Room(ESign::Map);

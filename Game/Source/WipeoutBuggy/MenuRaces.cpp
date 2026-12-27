@@ -92,7 +92,7 @@ void SMenuScreens::RaceCard(FPainter& P, FName Race, FVector2f At, float Turn)
 	// The start line, so nobody takes it for a map.
 	for (int32 i = 0; i < 36; ++i) Q.Fill({ 12.f + i % 18 * 12.f, 124.f + i / 18 * 12.f }, { 12, 12 }, (i % 18 + i / 18) % 2 ? Ink : Cream);
 	if (bLocked) Lock(Q, { 120, 68 }, 62);
-	Tight(Q, T->Title, { 120, 158 }, 212, 24, Cream, EAlign::Center);
+	Tight(Q, T->Title, { 120, 158 }, CardWords, 24, Cream, EAlign::Center);
 	P.Layer = Q.Layer;
 	Add(Id, At, Size, [this, Race] { PickRace(Race); }, false, .78f);
 }

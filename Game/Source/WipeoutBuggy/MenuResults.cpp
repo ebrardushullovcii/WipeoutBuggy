@@ -129,7 +129,7 @@ void SMenuScreens::Pause(FPainter& P)
 	const FGameSettings& S = FGameSettings::Get();
 	struct FLine { TArray<EAct> Acts; const TCHAR* What; };
 	TArray<FLine, TInlineAllocator<12>> Lines = { { { EAct::Go }, TEXT("Go. Hold it in the air to flip") }, { { EAct::Left, EAct::Right }, TEXT("Steer") }, { { EAct::Brake }, TEXT("Brake and reverse") }, { { EAct::Boost }, TEXT("Boost") },
-		{ { EAct::Drift }, TEXT("Brake. With steering: drift") }, { { EAct::Trick }, Round->Trick.Exists() ? Round->Trick.Title() : TEXT("The car's trick") }, { { EAct::Build }, TEXT("Build towers") }, { { EAct::Wave }, TEXT("Start the next wave") }, { { EAct::Reset }, TEXT("Back on track") }, { { EAct::Camera, EAct::Watch }, TEXT("Change the camera. Hold: watch the surfers") }, { { EAct::Item1, EAct::Item2 }, TEXT("Hold: aim. Let go: throw") } };
+		{ { EAct::Drift }, TEXT("Brake. With steering: drift") }, { { EAct::Trick }, Round->Trick.Exists() ? Round->Trick.Title() : TEXT("The car's trick") }, { { EAct::Build }, TEXT("Build towers") }, { { EAct::Wave }, TEXT("Start the next wave") }, { { EAct::Reset }, TEXT("Back on track") }, { { EAct::Camera, EAct::Watch }, TEXT("Camera. Hold: watch surfers") }, { { EAct::Item1, EAct::Item2 }, TEXT("Hold: aim. Let go: throw") } };
 	const FKeyName Every = FCalmScreen::Key();
 	if (FCalmScreen::IsOn() && *(P.bPad ? Every.Pad : Every.Key)) Lines.Add({ {}, TEXT("Hold: show every sign") }); // the only line whose key isn't in the settings
 	constexpr float High = 56.f;

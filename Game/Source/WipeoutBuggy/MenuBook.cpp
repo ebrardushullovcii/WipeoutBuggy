@@ -213,15 +213,15 @@ struct FUpgradeBook
 
 	// ---------------------------------------------------------------- pieces
 
-	/** Something to pick. Looking at it is enough, there is nothing to press. */
-	bool Tile(FPainter& P, FName Name, FVector2f At, FVector2f Size, EPlate Kind)
+	/** Something to pick. Looking at it is enough. Only a car can be pressed too: then the garage below is about that one. */
+	bool Tile(FPainter& P, FName Name, FVector2f At, FVector2f Size, EPlate Kind, TFunction<void()> Act = nullptr)
 	{
 		const FName Id = SpotOf(Name);
 		if (Menu.On(Id)) Picked[Tab] = Name;
 		const bool bHere = Picked[Tab] == Name;
 		if (bHere) P.FocusRing(At, Size);
 		P.Plate(Kind, At, Size);
-		Menu.Add(Id, At, Size, [this] { Menu.Hop(); }, true);
+		Menu.Add(Id, At, Size, [this, Act] { Menu.Hop(); if (Act) Act(); }, true);
 		return bHere;
 	}
 	/** The effect that opens a merge. With two that work, both with "or" between them. */
@@ -488,7 +488,13 @@ struct FUpgradeBook
 		const float Was = Y + 16;
 		Y = MergesOf(P, { In.X, Was }, N);
 		// A weapon learns its trick with the same effect that opens its merge.
-		if (Y > Was) Fitted(P, TEXT("It also teaches these weapons a new trick."), { In.X, Y + 10 }, Width, EFont::Bold, 27, Lilac);
+		TArray<FName> Learn;
+		for (const FName Of : Tables.WeaponNames()) if (const FEvolution* Trick = FLoadout::Evolution(Of); Trick && (Trick->bReady || bUnfinished) && Tables.KeysOf(Of).Contains(N)) Learn.Add(Of);
+		if (Y <= Was || Learn.IsEmpty()) return;
+		Fitted(P, Learn.Num() == 1 ? TEXT("It also teaches this weapon a new trick:") : TEXT("It also teaches these weapons a new trick:"), { In.X, Y + 10 }, Width, EFont::Bold, 27, Lilac);
+		// As big as the sign has room for, all in one row
+		const float Cell = FMath::Clamp(FMath::Min(Bottom - 24.f - (Y + 52.f), (Width - (Learn.Num() - 1) * 14.f) / Learn.Num()), 30.f, 84.f);
+		for (int32 i = 0; i < Learn.Num(); ++i) P.Image(FLootScreen::Icon(Learn[i]), { In.X + i * (Cell + 14.f), Y + 52.f }, { Cell, Cell });
 	}
 
 	// ---------------------------------------------------------------- towers
@@ -508,7 +514,7 @@ struct FUpgradeBook
 			P.Standing(TowerPicture(N), At + FVector2f(14, 14), { TileW - 28, High - 62 });
 			if (!Menu.Me().Owns("Tower", N)) Menu.Lock(P, At + FVector2f(TileW - 28, 30), 34);
 			if (const int32 Many = Built(N)) { P.Outlined(At + FVector2f(TileW - 54, High - 78), { 44, 30 }, Mustard, 8, 3); P.Text(FString::Printf(TEXT("%d\u00D7"), Many), At + FVector2f(TileW - 32, High - 80), EFont::Black, 25, Ink, EAlign::Center); }
-			Fitted(P, Data().Tower(N)->DisplayName, At + FVector2f(TileW * .5f, High - 44), TileW - 32, EFont::ExtraBold, 25, Cream, EAlign::Center);
+			Fitted(P, Data().Tower(N)->DisplayName, At + FVector2f(TileW * .5f, High - 44), TileW - 46, EFont::ExtraBold, 25, Cream, EAlign::Center);
 		}
 		const FTowerInfo* T = Data().Tower(Picked[Tab]);
 		if (!T) return;
@@ -578,13 +584,21 @@ struct FUpgradeBook
 		{
 			const FName N = All[i];
 			const FVector2f At(X0 + i % Across * (TileW + Gap), Top + i / Across * StepY);
-			if (Tile(P, N, At, { TileW, High }, CarShown == N ? EPlate::Teal : EPlate::Navy)) CarShown = N;
+			// Looking doesn't choose, or the way down to the parts would lead through other cars and end at one of theirs.
+			Tile(P, N, At, { TileW, High }, CarShown == N ? EPlate::Teal : EPlate::Navy, [this, N] { CarShown = N; });
 			P.Standing(CarPicture(N), At + FVector2f(20, 10), { TileW - 40, High - 64 });
 			if (!Menu.Me().Owns("Car", N)) Menu.Lock(P, At + FVector2f(TileW - 30, 32), 36);
-			Fitted(P, Title(N), At + FVector2f(TileW * .5f, High - 44), TileW - 32, EFont::ExtraBold, 27, Cream, EAlign::Center);
+			Fitted(P, Title(N), At + FVector2f(TileW * .5f, High - 44), TileW - 46, EFont::ExtraBold, 27, Cream, EAlign::Center);
 		}
 		const float PartsY = Top + Rows * StepY + 10;
-		P.Text(FString::Printf(TEXT("Garage: %s"), *Title(CarShown)), { X0 + 4, PartsY }, EFont::Sign, 32, Mustard, EAlign::Left, 5);
+		const float HeadW = P.Text(FString::Printf(TEXT("Garage: %s"), *Title(CarShown)), { X0 + 4, PartsY }, EFont::Sign, 32, Mustard, EAlign::Left, 5);
+		if (Picked[Tab] != CarShown && !Four.Contains(Picked[Tab]))
+		{
+			const FKeyName PickKey{ TEXT("Enter"), TEXT("A") };
+			const float KX = X0 + 4 + HeadW + 34.f, KW = P.Key(PickKey, { KX, PartsY });
+			const FString Other = FString::Printf(TEXT("Show the %s"), *Title(Picked[Tab]).ToLower());
+			P.Text(Other, { KX + KW + 14.f, PartsY + 3 }, EFont::ExtraBold, FMath::Min(28.f, 28.f * (X0 + Left - KX - KW - 14.f) / FMath::Max(Measure(Other, Font(EFont::ExtraBold, 28, 4)).X, 1.f)), Cream, EAlign::Left, 4);
+		}
 		const float PartW = (Left - Gap) * .5f;
 		for (int32 i = 0; i < Four.Num(); ++i)
 		{
@@ -820,7 +834,8 @@ void AMenuTest::FillBook()
 		{ TEXT("tower"), 1.f, Pick(TowerList, TEXT("WaterCannon")), Here(TowerList) },
 		{ TEXT("tower_last"), 1.f, Pick(TowerList, TEXT("Bank")), Here(TowerList) },
 		{ TEXT("car"), 1.f, Pick(CarList, TEXT("Buggy")), Here(CarList) },
-		{ TEXT("part"), 1.f, Pick(CarList, TEXT("Tires")), Here(CarList) },
+		// On the way down to the parts another car gets looked at. The parts stay the Buggy's.
+		{ TEXT("part"), 1.f, [this, Pick] { Menu->UpgradeSigns->CarShown = "Buggy"; Pick(CarList, TEXT("Motorcycle"))(); Then([this] { Point(SpotOf("Tires")); }); }, [this, Here] { return Here(CarList)() && Menu->UpgradeSigns->Picked[CarList] == "Tires" && Menu->UpgradeSigns->CarShown == "Buggy"; } },
 		{ TEXT("enemy"), 1.f, Pick(EnemyList, TEXT("TowerBreaker")), Here(EnemyList) },
 		{ TEXT("enemy_boss"), 1.f, Pick(EnemyList, TEXT("SurfVan")), Here(EnemyList) },
 		{ TEXT("round_trip"), .6f, [this] { Press(EKeys::E); Press(EKeys::Q); Press(EKeys::Gamepad_RightShoulder); }, Here(WeaponMerges), false },

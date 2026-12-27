@@ -22,6 +22,7 @@
 #include "TankHats.h"
 #include "GameSettings.h"
 #include "BuggySim.h"
+#include "CalmScreen.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -50,6 +51,7 @@
 #include "RoundSave.h"
 #include "RoundScreens.h"
 #include "ShoreKit.h"
+#include "SignRoom.h"
 #include "SunShadows.h"
 #include "SpeedSwitches.h"
 #include "TankActor.h"
@@ -197,6 +199,42 @@ namespace
 		Expect(!FOneGame::Asks(), "a test doesn't ask");
 		FCommandLine::Set(TEXT("-ProfileDir=/tmp/somewhere"));
 		Expect(!FOneGame::Asks(), "a run with its own save folder doesn't ask");
+	}
+
+	/** Arrows at the edge of the screen and tags over chests: whatever direction, window and HUD size, none lies on another one or on the signs at the top middle. */
+	static void TestArrowsKeepApart()
+	{
+		int Tried = 0, Left = 0, OnArrow = 0, OnSign = 0, Out = 0, Lost = 0, LeftBare = 0;
+		const auto Hit = [](const FBox2f& A, const FBox2f& B, float Slack) { return A.Min.X < B.Max.X - Slack && B.Min.X < A.Max.X - Slack && A.Min.Y < B.Max.Y - Slack && B.Min.Y < A.Max.Y - Slack; };
+		for (const float Hud : { .8f, 1.f, 1.2f }) for (const bool bFew : { false, true }) for (int State = 0; State < 32; ++State)
+			for (int A = 0; A < 360; A += 12) for (const int Beside : { 0, 7, 25, 180 }) for (const int Third : { 3, 90 })
+			{
+				SignRoom::FArrows Room;
+				Room.Wide = 1920.f / Hud; Room.High = 1080.f / Hud; Room.bFew = bFew; Room.K = bFew ? .65f : 1.f;
+				// Nothing, the boss, the waiting wave with a new enemy, the wave's own sign
+				const FVector2f Tops[4] = { { 0.f, 0.f }, { 324.f, 278.f }, { 320.f, 614.f }, { 490.f, 516.f } };
+				Room.Top = Tops[State % 4] * Room.K;
+				Room.Call = State & 4 ? 1370.f : 0.f; Room.bTold = (State & 8) != 0; Room.Learned = State & 16 ? 560.f : 0.f;
+				if (State % 8 == 1) { FVector2f T; Room.Tag(FVector2f(Room.Wide * .8f, Room.High * .5f), 70.f, 44.f, 66.f, T); Room.Tag(FVector2f(Room.Wide * .8f + 30.f, Room.High * .5f + 10.f), 70.f, 44.f, 66.f, T); }
+				for (const float Degrees : { float(A), float((A + Beside) % 360), float((A + Beside + Third) % 360) })
+				{
+					++Tried;
+					FVector2f At;
+					const float Half = 92.f * Room.K, Above = 114.f * Room.K, Below = 104.f * Room.K;
+					if (!Room.Put(Degrees, Half, Above, Below, At)) { ++Left; LeftBare += State == 0; continue; }
+					const FBox2f Mine(At - FVector2f(Half, Above), At + FVector2f(Half, Below));
+					Out += At.X < 100.f * Room.K || At.X > Room.Wide - 100.f * Room.K || At.Y < 100.f * Room.K || At.Y > Room.High - 100.f * Room.K;
+					if (Room.Drawn > 1) OnSign += Room.Top.Y > 0.f && Hit(Mine, FBox2f(FVector2f(Room.Wide * .5f - Room.Top.X, 0.f), FVector2f(Room.Wide * .5f + Room.Top.X, Room.Top.Y)), .5f);
+				}
+				Lost += Room.Drawn == 0;
+				for (int i = 0; i < Room.Placed.Num(); ++i) for (int j = 0; j < i; ++j) OnArrow += Hit(Room.Placed[i], Room.Placed[j], 6.5f); // each box has a gap of up to 6 around it
+			}
+		std::printf("    arrows: %d tried, %d left out, %d on another, %d on a sign, %d off the screen\n", Tried, Left, OnArrow, OnSign, Out);
+		Expect(!OnArrow, "no arrow or tag lies on another one");
+		Expect(!OnSign, "none lies on the signs at the top middle");
+		Expect(!Out, "all of them are on the screen");
+		Expect(!LeftBare, "without signs in the way, no arrow is left out");
+		Expect(!Lost, "the most urgent arrow is always there");
 	}
 
 	static void TestGateButtons()
@@ -2601,14 +2639,52 @@ namespace
 
 		// As the game comes: H belongs to the controls.
 		Expect(FGameSettings::Get().Holder(EKeys::H, false) == EAct::Count, "H key: H already does something else as the game comes");
-		bool bShown = PC->Panel->bHelp;
-		Expect(!ReachesTheCar(EKeys::H) && PC->Panel->bHelp != bShown, "H key: as the game comes, H must show and hide the controls");
+		SRoundScreens& Signs = *PC->Panel;
+		Signs.Owner = PC; // the small engine makes the signs without their Construct. Without an owner their Tick finds no round and does nothing
+		const auto Press = [&] { return !ReachesTheCar(EKeys::H); };
+		const auto Fresh = [&](int32 AllSigns) { FGameSettings::Get().Set("signs", AllSigns, World, false); Signs.bHelp = true; Signs.bHelpAsked = false; Signs.HelpFade = 1.f; };
+		// Few signs start with the first keys only. H brings all of them, the next H hides them, and the one after that brings them back.
+		Fresh(0);
+		Expect(FCalmScreen::IsOn(), "H key: few signs are on");
+		Expect(Press() && Signs.bHelp && Signs.bHelpAsked, "H key: with few signs, the first H must show all keys");
+		Expect(Press() && !Signs.bHelp, "H key: with few signs, the second H must hide the controls");
+		Expect(Press() && Signs.bHelp && Signs.bHelpAsked, "H key: with few signs, the third H must show all keys again");
+		// With all signs every key is there from the start, so the first H hides them.
+		Fresh(1);
+		Expect(!FCalmScreen::IsOn(), "H key: all signs are on");
+		Expect(Press() && !Signs.bHelp, "H key: with all signs, the first H must hide the controls");
+		Expect(Press() && Signs.bHelp && Signs.bHelpAsked, "H key: with all signs, the second H must show them again");
+		// Nobody asked: a few seconds of driving and the controls go by themselves. Whoever asked for them keeps them.
+		ABuggyPawn* Car = PC->GetRound()->Car();
+		Expect(Car != nullptr, "H key: there is a car");
+		if (!Car) return;
+		Car->bAutoDrive = true;
+		Car->AutoInput = FBuggyInput();
+		Car->AutoInput.Throttle = .7f; Car->AutoInput.Steer = .25f; // round in circles, so nothing stops it for long
+		StepWorld(World, 1.5f);
+		for (const bool bAsked : { false, true })
+		{
+			Fresh(0);
+			if (bAsked) Press();
+			float Fast = 0.f;
+			for (int i = 0; i < (bAsked ? 100 : 300) && (bAsked || Signs.bHelp); ++i)
+			{
+				StepWorld(World, .1f);
+				Fast = FMath::Max(Fast, float(Car->GetState().Velocity.Size()));
+				Car->State.Velocity = FVector(600., 0., 0.); // a wall may stop it, and this is about the signs
+				Signs.Tick(FGeometry(), World->GetTimeSeconds(), .1f);
+			}
+			Expect(bAsked || Fast > 200.f, "H key: the car drives");
+			if (PC->GetRound()->GetPhase() == ERoundPhase::Ready) Expect(Signs.bHelp == bAsked, bAsked ? "H key: controls somebody asked for must stay while driving" : "H key: the first controls must go by themselves while driving");
+		}
+		Car->bAutoDrive = false;
+		Fresh(0);
 
 		// Boost moved to H: now it is the car's.
 		FGameSettings::Get().Bind(EAct::Boost, false, EKeys::H);
-		bShown = PC->Panel->bHelp;
+		const bool bShown = Signs.bHelp, bAll = Signs.bHelpAsked;
 		Expect(ReachesTheCar(EKeys::H), "H key: boost was moved to H, and the round kept the press for itself");
-		Expect(PC->Panel->bHelp == bShown, "H key: boost on H also showed or hid the controls");
+		Expect(Signs.bHelp == bShown && Signs.bHelpAsked == bAll, "H key: boost on H also showed or hid the controls");
 	}
 
 	struct FCase { const char* Name; std::function<void()> Fn; };
@@ -2680,6 +2756,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "second_start_is_told", TestSecondStartIsTold },
 		{ "any_button_after_the_gamepad_was_gone", TestAnyButtonAfterTheGamepadWasGone },
 		{ "gate_buttons", TestGateButtons },
+		{ "arrows_keep_apart", TestArrowsKeepApart },
 		{ "driver_promises", TestDriverPromises },
 		{ "profile_rewards_and_unlocks", TestProfileRewardsAndUnlocks },
 		{ "profile_endless_and_stickers", TestProfileEndlessAndStickers },

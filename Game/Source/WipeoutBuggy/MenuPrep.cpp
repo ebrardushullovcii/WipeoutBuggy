@@ -70,9 +70,9 @@ namespace
 		{ "Lawnmower", TEXT("Lawnmower"), TEXT("car-lawnmower"), TEXT("Small, slow and hungry"), TEXT("Saw wheels") }, { "BumperCar", TEXT("Bumper car"), TEXT("car-bumper-car"), TEXT("Bounces off everything"), TEXT("Lightning link") },
 		{ "SwanBoat", TEXT("Swan pedal boat"), TEXT("car-swan-boat"), TEXT("Slides a lot, loves water"), TEXT("Rubber duck army") }, { "Dragster", TEXT("Dragster"), TEXT("car-dragster"), TEXT("Fastest of all, hates corners"), TEXT("Ghost cars") },
 		{ "StretchLimo", TEXT("Stretch limo"), TEXT("car-stretch-limo"), TEXT("Long, tough, sweeps in drifts"), TEXT("Disco ball") },
-		{ "SnowCat", TEXT("Snow Cat"), TEXT("car-snow-cat"), TEXT("Slow, but never slips on ice"), TEXT("Frost exhaust") }, { "PopcornHarvester", TEXT("Popcorn Harvester"), TEXT("car-popcorn-harvester"), TEXT("Corn and mud don't slow it"), TEXT("Seagull swarm") },
-		{ "RunawayPiano", TEXT("Runaway Piano"), TEXT("car-runaway-piano"), TEXT("Drifts well, even on a tilting ship"), TEXT("Giant octopus") }, { "LostLuggage", TEXT("Lost Luggage"), TEXT("car-lost-luggage"), TEXT("Races on belts, hates sand"), TEXT("Beach ball") },
-		{ "FlyingSaucer", TEXT("Flying Saucer"), TEXT("car-flying-saucer"), TEXT("Glides far, lands softly"), TEXT("UFO") },
+		{ "SnowCat", TEXT("Snow cat"), TEXT("car-snow-cat"), TEXT("Slow, but never slips on ice"), TEXT("Frost exhaust") }, { "PopcornHarvester", TEXT("Popcorn harvester"), TEXT("car-popcorn-harvester"), TEXT("Corn and mud don't slow it"), TEXT("Seagull swarm") },
+		{ "RunawayPiano", TEXT("Runaway piano"), TEXT("car-runaway-piano"), TEXT("Drifts well, even on a tilting ship"), TEXT("Giant octopus") }, { "LostLuggage", TEXT("Lost luggage"), TEXT("car-lost-luggage"), TEXT("Races on belts, hates sand"), TEXT("Beach ball") },
+		{ "FlyingSaucer", TEXT("Flying saucer"), TEXT("car-flying-saucer"), TEXT("Glides far, lands softly"), TEXT("UFO") },
 		{ "ShoppingCart", TEXT("Shopping cart"), TEXT("car-shopping-cart"), TEXT("One wheel pulls to the left"), TEXT("Personal wave") } };
 	/** The first five are always there, also while they are still coming soon. The others show up once they are in the game, and a secret one once this player has found it. */
 	TArray<int32> CarTiles(const UProfile& Me)
@@ -104,7 +104,7 @@ namespace
 	/** Where the lines from the four signs end on each car, in the order of PartCards. */
 	struct FCarView { FName Name; const TCHAR* Side; const TCHAR* Photo; FVector2f Dot[4], Bend[4]; };
 	const FCarView Views[] = {
-		// Thirteen side views leave room for the four signs. The bumper car's and the Flying Saucer's are older and fit as they are.
+		// Thirteen side views leave room for the four signs. The bumper car's and the Flying saucer's are older and fit as they are.
 		// The points of the thirteen are the ones in art/screens/cars/points.json, and only fit those pictures.
 		{ "Buggy", TEXT("side-buggy"), TEXT("photo-buggy"), { { 600, 640 }, { 1330, 600 }, { 705, 690 }, { 1345, 835 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
 		{ "Motorcycle", TEXT("side-motorcycle"), TEXT("photo-motorcycle"), { { 640, 545 }, { 1065, 710 }, { 822, 655 }, { 1395, 860 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
@@ -365,8 +365,8 @@ void SMenuScreens::Map(FPainter& P)
 		if (C.Small && HasPicture(C)) Q.Image(C.Small, { 12, 12 }, { 216, 134 }, bLocked ? FLinearColor(.35f, .37f, .42f) : FLinearColor::White);
 		if (bLocked) Lock(Q, { 120, 79 }, 66);
 		FString Title = C.Title;
-		if (Measure(Title, Font(EFont::Sign, 24)).X > 212 * 1.4f) Title.Split(TEXT(" "), &Title, nullptr, ESearchCase::CaseSensitive, ESearchDir::FromEnd); // too long to read here, and the sign above has it whole
-		Fitted(Q, Title, { 120, 158 }, 212, EFont::Sign, 24, Ink, EAlign::Center);
+		if (Measure(Title, Font(EFont::Sign, 24)).X > 297.f) Title.Split(TEXT(" "), &Title, nullptr, ESearchCase::CaseSensitive, ESearchDir::FromEnd); // too long to read here, and the sign above has it whole
+		Fitted(Q, Title, { 120, 158 }, CardWords, EFont::Sign, 24, Ink, EAlign::Center);
 		P.Layer = Q.Layer;
 		Add(Id, At, Size, [this, i] { ShownMap = i; ShownRace = NAME_None; Next(); }, false, .78f); // the duck sits beside the words above the row
 	}
@@ -885,7 +885,10 @@ void SMenuScreens::GaragePage(FPainter& P)
 		P.Text(FSpelled::Of(C.Name), At + FVector2f(106, 34), EFont::Sign, 30);
 		P.Text(FString::Printf(TEXT("%d/%d"), Level, UProfile::MostLevels), At + FVector2f(396, 32), EFont::Black, 32, Cream, EAlign::Right);
 		// The two lines keep their room, so the four signs stay the same size.
-		P.Wrapped(bFull ? FString(TEXT("Fully upgraded: ")) + C.Finished : TEXT("Next: ") + Small(O.What), At + FVector2f(28, 96), 368, EFont::Bold, 28, bFull ? Cream : Mustard, 1.1f);
+		const FString Says = bFull ? FString(TEXT("Fully upgraded: ")) + C.Finished : TEXT("Next: ") + Small(O.What);
+		float Px = 28.f;
+		while (Px > 16.f && LineCount(Says, 368, Font(EFont::Bold, Px)) * Px * 1.1f > 68.f) Px -= 1.f; // a long one gets three smaller lines and never runs behind the bar
+		P.Wrapped(Says, At + FVector2f(28, 96), 368, EFont::Bold, Px, bFull ? Cream : Mustard, 1.1f);
 		for (int32 i = 0; i < UProfile::MostLevels; ++i)
 		{
 			FLinearColor L = i < Level ? Cream : i == Level ? Mustard : Ink;

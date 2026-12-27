@@ -8,6 +8,7 @@
 #include "RoadMap.h"
 #include "LootScreen.h"
 #include "SignKit.h"
+#include "SignRoom.h"
 #include "Widgets/SLeafWidget.h"
 
 class ARoundController;
@@ -56,7 +57,9 @@ public:
 	int32 CloseToRoad(const FVector& From) const;
 	/** Where the build camera should look, and how close. */
 	void BuildView(FVector& Focus, float& Distance, float& Yaw, FVector2f& Shift) const;
-	void ToggleHelp() { bHelp = bHelpAsked = !bHelp; HelpFade = 1.f; }
+	/** At the start few signs show only the first keys, and then H brings the rest instead of taking them away. */
+	void ToggleHelp() { bHelp = bHelpAsked = !bHelp || (FCalmScreen::IsOn() && !bHelpAsked); HelpFade = 1.f; }
+	void HideHelp() { bHelp = bHelpAsked = false; }
 	void Pan(FVector2f By) { PanBy = By; if (!By.IsNearlyZero() && !bMouse) bCentre = true; }
 	/** Pulls the building view along with the mouse, in screen pixels. */
 	void Drag(FVector2f Pixels);
@@ -111,6 +114,12 @@ private:
 	void Reach(const Sign::FPainter& P) const;
 	/** In the building view: where people away from the roads will walk. */
 	void Trails(const Sign::FPainter& P) const;
+	/** The words about the place in hand. They are painted after the towers' tags and keep clear of them. */
+	struct FSpotSays { FString Text; FVector2f Mid = FVector2f::ZeroVector; bool bGood = true; float Shake = 0.f; };
+	mutable FSpotSays SpotSays;
+	/** Where the towers' own tags are in this picture. */
+	TArray<FBox2f> TagBoxes;
+	void SaySpot(const Sign::FPainter& P) const;
 	FString StoryIcon(const struct FWaveStory& S) const;
 	void TankBar(const Sign::FPainter& P) const;
 	void BossBar(const Sign::FPainter& P);
@@ -138,6 +147,11 @@ private:
 	mutable double RaceSignSeen = -1.0;
 	/** Seconds left over every chest you can see. */
 	void ChestTags(const Sign::FPainter& P) const;
+	SignRoom::FArrows MakeRoom() const;
+	FString CallText() const;
+	/** What the tags over chests cover in this picture, and how wide the sign of a new trick is. Arrows keep off both. */
+	mutable TArray<FBox2f> ChestTagBoxes;
+	mutable float LearnedWide = 0.f;
 	void Edges(const Sign::FPainter& P) const;
 public:
 	/** For the test: the arrows at the edge in the last frame, and how many of them lay on the sign at the race's gate. */
@@ -235,6 +249,8 @@ private:
 	FName Pick;
 	TWeakObjectPtr<ATowerActor> Chosen;
 	int32 SubPath = 0, SubTier = 1;
+	/** The big picture of a finished or merged tower takes no button before this many seconds, and names one from then on. */
+	static constexpr float SixWait = 1.f;
 	double SixAt = -100;
 	FString SixTag, SixPicture, SixName, SixWhat;
 	TWeakObjectPtr<ATowerActor> Ghost;
