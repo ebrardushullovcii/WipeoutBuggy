@@ -14,6 +14,8 @@ public:
 	/** By hand: all penguins slide and all pelicans fly up. */
 	void Startle() { bStartle = true; }
 	int32 Sliding() const { int32 N = 0; for (const FPenguin& P : Penguins) N += P.Mood == EMood::Slides; return N; }
+	/** For a test that counts them: everybody sits, and nobody takes off alone for a minute. */
+	void SettlePelicans() { for (FPelican& P : Pelicans) { P.Air = -1.f; P.Rest = 60.f; } }
 	int32 Flying() const { int32 N = 0; for (const FPelican& P : Pelicans) N += P.Air >= 0.f; return N; }
 	FVector PenguinAt() const { return Penguins.Num() ? OnGround(Penguins[0].At) : FVector::ZeroVector; }
 
