@@ -10,6 +10,10 @@ What's decided about the game, and what's still open. Read this before you chang
 
 ## Decided by the owner
 
+### Building · 27 December 2026
+
+- Make it possible to place and manage towers with the entire map on screen. Slow the moving camera down, identify towers by picture, mark the car, show the extra ground an upgrade covers and make merges easier to find.
+
 ### Maps and the tutorial · 27 December 2026
 
 - **Starting a map always starts the whole map.** The five short waves that used to come first are a tutorial of their own, with that name, in the main menu. New players are asked once whether to play it, and it can always be skipped and played again.
@@ -263,6 +267,14 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 - **New:** opening it shows the mouse cursor, everything in it can be clicked, and the game keeps running.
 
 ## Decided by agents, not confirmed by the owner
+
+### Building · 27 December 2026
+
+- B opens on the playable area, including land that comes out of the water later. Zooming all the way out brings that framing back. Keys and the stick pan at 25% of the camera distance per second, down from 62%. Dragging still follows the pointer.
+- The shorter row of cards leaves more space for the map. The number on a tower counts upgrades on both paths. Point at it for the split and savings. A purple flag marks a goal and reopening that tower previews the goal tier. A mint arrow shows the car's heading and a separate pointer leads to it off screen.
+- The upgrade window keeps the player's view wherever the range fits. A solid gold ring shows current reach and a dashed mint one shows a larger reach. The solid ring takes 0.55 seconds to grow after a purchase, instantly with calm motion. The merge note checks nearby pairs against the same space, round and tier rules as the offer. See F1 → Build view.
+
+### Other changes on 27 December 2026
 
 - **Chest hunts and boost** (27 December). One third of the map chests stay. On the other waves the surfer with the most starting health carries the prize. Bosses always get the mark and keep their usual payout. Marked drops wait 105 seconds for the car. Leaders keep their own chest and other unmarked surfers have a fifth of their former chance of a bonus one. A full boost lasts about 40% longer at each garage level. Drifts and clean landings fill twice as much of the bar in defense. In races only the tank grows. The shopping cart inherits the buggy's squirt gun.
 
