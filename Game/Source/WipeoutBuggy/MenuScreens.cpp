@@ -18,6 +18,7 @@
 #include "RoundGame.h"
 #include "RoundSave.h"
 #include "Sound/SoundWave.h"
+#include "Tutorial.h"
 
 using namespace Sign;
 
@@ -95,7 +96,7 @@ void SMenuScreens::Watch(float RealDt)
 	{
 		Pick = Me().Loadout(); Pick.Map = Round->MapName(); ShowMap(Pick.Map);
 		bArriving = false; ArrivedAt = 0.;
-		StartRound();
+		StartOrAsk(); // what was started on the map before, so also the tutorial
 	}
 	if (!LeaveTo.IsNone() && Now - LeftAt > .75)
 	{
@@ -189,6 +190,7 @@ bool SMenuScreens::Press(const FKey& K, bool bRepeat)
 	if (Page == EMenu::Result && !bAsking && !ResultReady()) return true;
 	if (K == EKeys::LeftMouseButton) { Click(); return true; }
 	const bool bBack = K == EKeys::Escape || K == EKeys::Gamepad_FaceButton_Right || K == EKeys::RightMouseButton, bGo = K == EKeys::Enter || K == EKeys::SpaceBar || K == EKeys::Gamepad_FaceButton_Bottom;
+	if (bAsking && bBack && Asked.bEscCloses) { bAsking = false; Spots.Focus(Before); Sound(TEXT("ui_back"), 2); return true; }
 	if (bAsking) { if (bBack) Answer(false); else if (bGo) Spots.Act(); return true; }
 	if (bCredits) { if (bBack || bGo) { bCredits = false; Spots.Focus("Credits"); Sound(TEXT("ui_back"), 2); } return true; }
 
@@ -440,8 +442,10 @@ void SMenuScreens::Question(FPainter& P)
 		return;
 	}
 	const float Wide = Q.Yes.IsEmpty() ? 816.f : 396.f;
-	Button(P, "No", EPlate::Mustard, { At.X + 52, Y }, { Wide, 92 }, Q.No, 32, [this] { Answer(false); }, &No);
-	if (!Q.Yes.IsEmpty()) Button(P, "Yes", Q.YesKind, { At.X + 472, Y }, { 396, 92 }, Q.Yes, 32, [this] { Answer(true); });
+	// Without a no, the key stands on whichever button the duck sits on.
+	const FKeyName Take{ TEXT("Enter"), TEXT("A") };
+	Button(P, "No", EPlate::Mustard, { At.X + 52, Y }, { Wide, 92 }, Q.No, 32, [this] { Answer(false); }, !Q.bEscCloses ? &No : On("No") ? &Take : nullptr);
+	if (!Q.Yes.IsEmpty()) Button(P, "Yes", Q.YesKind, { At.X + 472, Y }, { 396, 92 }, Q.Yes, 32, [this] { Answer(true); }, Q.bEscCloses && On("Yes") ? &Take : nullptr);
 }
 
 // ---------------------------------------------------------------- painting
@@ -530,8 +534,27 @@ void SMenuScreens::Honk()
 void SMenuScreens::Play()
 {
 	if (bGoing) return;
+	// Never in front of a round that waits: whoever has one knows the game, and there is room for one.
+	if (Me().OffersTutorial() && !FRoundSave::Get().Has(Me())) { OfferTutorial(); return; }
+	DriveOff();
+}
+
+void SMenuScreens::DriveOff()
+{
 	bGoing = true; GoAt = Now;
 	Sound(TEXT("ui_click"), 3);
+}
+
+void SMenuScreens::OfferTutorial()
+{
+	FAsk Q;
+	Q.Title = FTutorial::OfferTitle();
+	Q.Text = FTutorial::OfferText(Me().StartPoints(), TutorialGift());
+	Q.No = TEXT("Play tutorial"); Q.Yes = TEXT("Skip it"); Q.YesKind = EPlate::Teal;
+	Q.bEscCloses = true;
+	Q.OnNo = [this] { StartTutorial(); };
+	Q.OnYes = [this] { Me().SkipTutorial(); DriveOff(); };
+	Ask(MoveTemp(Q));
 }
 
 void SMenuScreens::Title(FPainter& P)
@@ -592,21 +615,29 @@ void SMenuScreens::Title(FPainter& P)
 		const bool bFirst = IsNew();
 		float Y = (bFirst ? 462.f : 452.f) + (1.f - Rise) * 60.f;
 		const bool bWaits = FRoundSave::Get().Has(Me());
+		// With a round that waits there is one plank more than fits, so two rows are shared and all of them get wider.
+		const float Wide = bWaits ? WaitingWide : 386.f;
 		if (bWaits) Y = ContinuePlanks(Q, Y);
-		else Y = Plank(Q, "Play", 58, Y, 386, TEXT("Play"), [this] { Play(); }, true, EPlate::Mustard, bFirst ? FString() : UpNext());
+		else Y = Plank(Q, "Play", 58, Y, Wide, TEXT("Play"), [this] { Play(); }, true, EPlate::Mustard, bFirst ? FString() : UpNext());
+		const auto Tutorial = [&](float X, float At, float Size) { return Plank(Q, "Tutorial", X, At, Size, TEXT("Tutorial"), [this] { StartTutorial(); }); };
+		// Right under Play for somebody new, and out of the way for everybody else.
+		if (bFirst && !bWaits) Y = Tutorial(58, Y, Wide);
 		if (!bFirst)
 		{
 			const float At = Y;
-			Y = Plank(Q, "Garage", 58, Y, 386, TEXT("Garage"), [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Garage); });
+			Y = Plank(Q, "Garage", 58, Y, Wide, TEXT("Garage"), [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Garage); });
 			const FString N = Number(Me().Points());
-			const float NW = Q.Text(N, { 418, At + 21 }, EFont::Black, 32, Cream, EAlign::Right);
-			Bolt(Q, { 418 - NW - 46, At + 22 }, 36);
+			const float Right = 32.f + Wide, NW = Q.Text(N, { Right, At + 21 }, EFont::Black, 32, Cream, EAlign::Right);
+			Bolt(Q, { Right - NW - 46, At + 22 }, 36);
 		}
-		Y = Plank(Q, "Book", 58, Y, 386, TEXT("All upgrades"), [this] { OpenBook(); });
+		const float Books = Y;
+		Y = Plank(Q, "Book", 58, Y, bWaits ? Wide - 230 : Wide, TEXT("All upgrades"), [this] { OpenBook(); });
+		if (bWaits) Tutorial(58 + Wide - 210, Books, 210); else if (!bFirst) Y = Tutorial(58, Y, Wide);
 		// With one plank more, the last two share a row.
+		const bool bShare = bWaits || !bFirst;
 		const float Low = Y;
-		Y = Plank(Q, "Settings", 58, Y, bWaits ? 214 : 386, TEXT("Settings"), [this] { OpenSettings(); });
-		Y = Plank(Q, "Quit", bWaits ? 292 : 58, bWaits ? Low : Y, bWaits ? 152 : 386, TEXT("Quit"), [this] { Press(EKeys::Escape); });
+		Y = Plank(Q, "Settings", 58, Y, bShare ? Wide - 172 : Wide, TEXT("Settings"), [this] { OpenSettings(); });
+		Y = Plank(Q, "Quit", bShare ? 58 + Wide - 152 : 58, bShare ? Low : Y, bShare ? 152 : Wide, TEXT("Quit"), [this] { Press(EKeys::Escape); });
 		P.Layer = Q.Layer;
 	}
 	const float KW = P.Key(KeyHonk, { 58, H - 68 });

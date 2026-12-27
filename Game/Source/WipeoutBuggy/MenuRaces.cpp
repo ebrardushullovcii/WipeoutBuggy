@@ -116,7 +116,7 @@ FString SMenuScreens::WhyClosed(FName Race) const
 	if (Me().CanRace(T->OpensMap)) return FString();
 	const FName Start = UProfile::RaceFrom(T->OpensMap);
 	if (!Me().Owns("Map", Start)) return FString::Printf(TEXT("Open %s first, then win there."), *MapInWords(Start));
-	return UProfile::StarsForRace() == 1 ? FString::Printf(TEXT("Win the full round on %s to open it."), *MapInWords(Start)) : FString::Printf(TEXT("Get %d stars on %s to open this race."), UProfile::StarsForRace(), *MapInWords(Start));
+	return UProfile::StarsForRace() == 1 ? FString::Printf(TEXT("Win on %s to open it."), *MapInWords(Start)) : FString::Printf(TEXT("Get %d stars on %s to open this race."), UProfile::StarsForRace(), *MapInWords(Start));
 }
 
 void SMenuScreens::RaceInfo(FPainter& P)
