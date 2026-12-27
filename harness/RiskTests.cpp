@@ -1755,13 +1755,13 @@ namespace
 			Expect(FMath::Abs(P.X) < 1.f && P.Z > 250.f && P.Z < 600.f, "garage lamps: they hang on the bay's middle line, below its ceiling");
 			Expect(P.Z + L->AttenuationRadius < 1270.f, "garage lamps: their light ends below the tank's water");
 			Expect(L->AttenuationRadius < 800.f && FMath::Abs(P.Y) + L->AttenuationRadius < 1325.f, "garage lamps: their light ends inside the building");
-			Expect(FMath::IsNearlyEqual(L->Intensity, 4.f, 0.01f), "garage lamps: at 100 % they are as bright as planned, but are " + std::to_string(L->Intensity));
+			Expect(FMath::IsNearlyEqual(L->Intensity, 12.f, 0.01f), "garage lamps: at 100 % they are as bright as planned, but are " + std::to_string(L->Intensity));
 		}
 
 		FGarageLight::Share = 0.5f;
 		FGarageLight::Fit(World);
 		Expect(Count() == 2, "garage lamps: at 50 % there are still two");
-		for (const UPointLightComponent* L : FGarageLight::Lamps(World)) Expect(FMath::IsNearlyEqual(L->Intensity, 2.f, 0.01f), "garage lamps: at 50 % they are half as bright, but are " + std::to_string(L->Intensity));
+		for (const UPointLightComponent* L : FGarageLight::Lamps(World)) Expect(FMath::IsNearlyEqual(L->Intensity, 6.f, 0.01f), "garage lamps: at 50 % they are half as bright, but are " + std::to_string(L->Intensity));
 
 		FGarageLight::Share = 0.f;
 		FGarageLight::Fit(World);

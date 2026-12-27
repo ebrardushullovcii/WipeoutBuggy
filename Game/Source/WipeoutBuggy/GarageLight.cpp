@@ -16,8 +16,8 @@ namespace GarageLightLocal
 	static constexpr float Reach = 750.f;
 	/** Farther from the camera than this, in cm, they are off. */
 	static constexpr float Seen = 15000.f;
-	/** As bright as this at Share 1, next to a sun of 6.6 on the moon. A guess from the numbers, to be set by eye on the PC. */
-	static constexpr float Full = 4.f;
+	/** As bright as this at Share 1, next to a sun of 6.6 on the moon. Seen on the PC: with 4 and with 16 the walls stayed dark, because the light had faded before it got there. */
+	static constexpr float Full = 12.f;
 	/** The warm white of the model's ceiling lamps. */
 	static const FLinearColor Warm(1.f, 0.87f, 0.68f);
 
@@ -60,7 +60,7 @@ void FGarageLight::Fit(UWorld* World)
 			// No shadows: those are what a light costs. The plain falloff ends exactly at Reach, and its brightness counts like the sun's.
 			L->SetCastShadows(false);
 			L->bUseInverseSquaredFalloff = false;
-			L->LightFalloffExponent = 2.f;
+			L->LightFalloffExponent = 1.f; // 2 lit the car and left the walls in the dark
 			L->AttenuationRadius = Reach;
 			L->bAffectTranslucentLighting = false;
 			L->VolumetricScatteringIntensity = 0.f;
