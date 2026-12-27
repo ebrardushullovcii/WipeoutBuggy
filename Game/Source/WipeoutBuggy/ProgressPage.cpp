@@ -54,6 +54,20 @@ namespace ProgressPage
 			if (SMenuScreens* M = Menu(Me->World())) M->Open(EMenu::Title);
 		}, [G] { const UProfile* F = G(); return FString::Printf(TEXT("%d rounds played"), F ? F->Rounds() : 0); });
 		P.Action(TEXT("Back to the title"), [Me] { if (SMenuScreens* M = Menu(Me->World())) M->Open(EMenu::Title); });
+		P.Action(TEXT("Sir Floats: try a tiny hit"), [Me]
+		{
+			const ARoundController* C = Cast<ARoundController>(Me->World()->GetFirstPlayerController());
+			ARoundGame* R = C ? C->GetRound() : nullptr;
+			if (!R || R->bQuiet || R->IsOver() || R->ActingDriver() != "SirFloats") { Me->Say(TEXT("Start a round with Sir Floats first")); return; }
+			const float Before = R->CarHealth();
+			R->HurtCar(.1f);
+			Me->Say(R->CarHealth() < Before ? TEXT("The car took the hit") : TEXT("The car lost no health"));
+		}, [Me]
+		{
+			const ARoundController* C = Cast<ARoundController>(Me->World()->GetFirstPlayerController());
+			const ARoundGame* R = C ? C->GetRound() : nullptr;
+			return R && !R->bQuiet ? FString::Printf(TEXT("%.2f health, %d flips"), R->CarHealth(), R->News.TricksLanded) : FString();
+		});
 		P.Action(TEXT("End this round: win"), [Me] { const ARoundController* C = Cast<ARoundController>(Me->World()->GetFirstPlayerController()); if (C && C->GetRound() && !C->GetRound()->IsOver() && !C->Menu()->IsOpen()) { ARoundGame* R = C->GetRound(); R->SetBuilding(false); R->SkipTo(R->WaveCount()); R->StartWave(); R->SkipQueue(); } });
 		P.Action(TEXT("Win and stay for endless"), [Me] { const ARoundController* C = Cast<ARoundController>(Me->World()->GetFirstPlayerController()); if (C && C->Menu()) C->Menu()->SkipToEndless(); });
 		P.Action(TEXT("End this round: tank bursts"), [Me] { const ARoundController* C = Cast<ARoundController>(Me->World()->GetFirstPlayerController()); if (C && C->GetRound() && !C->Menu()->IsOpen()) C->GetRound()->HurtTank(1000000.f, FVector::ZeroVector); });

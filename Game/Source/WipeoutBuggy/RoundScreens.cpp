@@ -897,9 +897,15 @@ void SRoundScreens::RaceSign(const FPainter& P) const
 	const UMapGate* Gate = UMapGate::Get(Round->GetWorld());
 	const SMenuScreens* Menu = Owner->Menu();
 	if (!Gate || !Menu || Gate->Sign() < .01f || Round->RepairProgress() > 0.f) return;
-	const SMenuScreens::FRaceOffer O = Menu->OfferRace();
-	const FString Pc = FGameSettings::Label(SMenuScreens::RaceKey(false)), Con = FGameSettings::Label(SMenuScreens::RaceKey(true));
-	const FKeyName K{ *Pc, *Con };
+	SMenuScreens::FRaceOffer O = Menu->OfferRace();
+	const FKey Shortcut = SMenuScreens::RaceKey(P.bPad);
+	if (O.bOpen && !Shortcut.IsValid())
+	{
+		O.bOpen = false;
+		O.Line = TEXT("No free button. Pick the race on the map.");
+	}
+	const FString Label = O.bOpen ? FGameSettings::Label(Shortcut) : FString();
+	const FKeyName K{ *Label, *Label };
 	const float KW = O.bOpen ? FPainter::KeyWidth(K, P.bPad) + 18.f : 0.f;
 	const float Wide = FMath::Max(KW + Measure(O.Title, Font(EFont::Sign, 38)).X, Measure(O.Line, Font(EFont::ExtraBold, 28)).X * 1.04f) + 60.f;
 	const FPainter Q = P.Faded(Gate->Sign());

@@ -110,7 +110,13 @@ void UProfile::ReadAll()
 	Names(Raw, TEXT("racesWon"), RacesWon);
 	Names(Raw, TEXT("stickers"), Album);
 	if (const TSharedPtr<FJsonObject> Tried = Look(Raw, TEXT("challenges")))
-		for (const FDataRow& R : FGameData::Get().Table("drivers").Rows) if (const int32 N = Whole(Tried, *R.Cells[0])) Challenges.Add(FName(*R.Cells[0]), N);
+		for (const FDataRow& R : FGameData::Get().Table("drivers").Rows)
+		{
+			// Jump records and time spent drifting can include fractions of a second.
+			double Value = 0.;
+			if (Tried->TryGetNumberField(*R.Cells[0], Value) && FMath::IsFinite(Value) && Value > 0.)
+				Challenges.Add(FName(*R.Cells[0]), float(FMath::Min(Value, 1.e8)));
+		}
 	if (const TSharedPtr<FJsonObject> Most = Look(Raw, TEXT("endless")))
 		for (const FDataRow& R : FGameData::Get().Table("maps").Rows) if (const int32 N = Whole(Most, *R.Cells[0], 100000)) Extras.Add(FName(*R.Cells[0]), N);
 	TSet<FName> New; Names(Raw, TEXT("newDrivers"), New);
@@ -195,7 +201,7 @@ void UProfile::Save(bool bWritesBeside)
 	const TSharedRef<FJsonObject> Tried = Child(Root, TEXT("challenges"));
 	// What is gone here has to go there too. Names this version doesn't know stay.
 	for (const FDataRow& R : FGameData::Get().Table("drivers").Rows) Tried->RemoveField(*R.Cells[0]);
-	for (const TPair<FName, float>& C : Challenges) Tried->SetNumberField(C.Key.ToString(), FMath::FloorToInt(C.Value));
+	for (const TPair<FName, float>& C : Challenges) Tried->SetNumberField(C.Key.ToString(), C.Value);
 	List(Root, TEXT("newDrivers"), Welcome, false);
 	const TSharedRef<FJsonObject> Most = Child(Root, TEXT("endless"));
 	for (const FDataRow& R : FGameData::Get().Table("maps").Rows) Most->RemoveField(*R.Cells[0]);

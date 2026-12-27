@@ -209,10 +209,13 @@ SMenuScreens::FRaceOffer SMenuScreens::OfferRace() const
 
 FKey SMenuScreens::RaceKey(bool bPad)
 {
-	const TArray<FKey> Tries = bPad ? TArray<FKey>{ EKeys::Gamepad_DPad_Left, EKeys::Gamepad_DPad_Right, EKeys::Gamepad_FaceButton_Left } : TArray<FKey>{ EKeys::G, EKeys::J, EKeys::K };
-	// In the endless waves one of them opens the page for swapping things.
-	for (const FKey& K : Tries) if (FGameSettings::Get().Holder(K, bPad) == EAct::Count && K != SEndlessScreen::OpenKey(bPad)) return K;
-	return Tries.Last();
+	// D-pad left and Tab show all the signs. Keep those and the endless swap button free.
+	static const TArray<FKey> Pad = { EKeys::Gamepad_FaceButton_Left, EKeys::Gamepad_DPad_Right, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_DPad_Up,
+		EKeys::Gamepad_LeftShoulder, EKeys::Gamepad_RightShoulder, EKeys::Gamepad_LeftThumbstick, EKeys::Gamepad_RightThumbstick, EKeys::Gamepad_FaceButton_Top };
+	static const TArray<FKey> Keys = { EKeys::G, EKeys::J, EKeys::K, EKeys::F, EKeys::Q, EKeys::E, EKeys::B, EKeys::R };
+	const FKey SwapKey = SEndlessScreen::OpenKey(bPad);
+	for (const FKey& K : (bPad ? Pad : Keys)) if (K != SwapKey && FGameSettings::Get().Holder(K, bPad) == EAct::Count) return K;
+	return FKey();
 }
 
 void SMenuScreens::TakeRace()

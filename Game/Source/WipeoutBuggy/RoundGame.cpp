@@ -1035,7 +1035,7 @@ void ARoundGame::HurtCar(float Damage, const FString& By, const FSurfer* Who)
 	if (IsOver() || Damage <= 0.f || Surfers->Clock() < FCarSafe::Until) return; // thrown by the Fire tornado
 	if (Who) Weapons->Extras().HitTheCar(*Who);
 	Damage *= FMath::Max(1.f + Weapons->Power().DamageTaken, 0.2f);
-	if (bShield && Damage > 0.2f) // early surfers do less than 1
+	if (bShield) // Even the smallest positive hit counts, including the first wave on Easy.
 	{
 		// A knight in pool floats doesn't feel the first one.
 		bShield = false;
@@ -1217,7 +1217,7 @@ void ARoundGame::CarLanded(const FBuggyLanding& L, float Earned)
 		News.TrickText = Name;
 		News.TrickWorth = FString::Printf(TEXT("+%d%% boost"), FMath::RoundToInt(FMath::Min(Earned, 1.f) * 100.f)) + Verdict;
 	}
-	if (Flips) ++News.TricksLanded;
+	News.TricksLanded += Flips; // A clean double counts twice. Landings still counts jumps.
 	if (Earned > News.BestTrickWorth) { News.BestTrickWorth = Earned; News.BestTrick = Name; }
 	Noise2D("Trick");
 }
