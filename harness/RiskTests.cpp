@@ -1513,6 +1513,66 @@ namespace
 		Round->SetBuilding(false);
 	}
 
+	static void TestLandingCounts()
+	{
+		ARoundGame* R = nullptr;
+		ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(R, Car, 284, "landing_counts");
+		if (!R || !Car) return;
+		// The harness ships one collision scene. The spawn queue uses each island's road data,
+		// schedule and bosses directly, without moving any actors or requiring the other scenes.
+		int32 Checked = 0, Shared = 0, Different = 0;
+		for (const FName Map : { FName("Coast"), FName("Redwater"), FName("Dam"), FName("Ship"),
+			FName("Corn"), FName("Airport"), FName("Ski"), FName("Moon") })
+		{
+			if (!R->Roads.Load(Map)) { Expect(false, "landing: missing roads"); continue; }
+			R->Waves = FGameData::Get().Waves(ARoundGame::WaveList(Map, "Normal"), Map);
+			R->HarderEnd(R->Waves);
+			R->UsualWaves = R->Waves.Num();
+			Expect(R->UsualWaves == 30, "landing: 30 normal waves on each island");
+			for (int32 Number = 1; Number <= R->UsualWaves; ++Number)
+			{
+				R->SkipTo(Number);
+				// Reproduce the Ship case where the preselected road gets only a small scripted group.
+				if (Map == "Ship" && Number == 21) R->MainRoads.Add(Number, 3);
+				TowerSigns::FBoard Forecast;
+				Forecast.Read(*R);
+				R->StartWave();
+				TArray<int32> Counts;
+				Counts.Init(0, R->Map().Roads.Num());
+				for (const auto& G : R->Queue)
+				{
+					if (!Counts.IsValidIndex(G.Road)) { Expect(false, "landing: nonexistent road in queue"); continue; }
+					Counts[G.Road] += G.Count;
+				}
+				int32 Max = 0;
+				for (int32 N : Counts) Max = FMath::Max(Max, N);
+				int32 Close = 0, Leader = INDEX_NONE;
+				for (int32 I = 0; I < Counts.Num(); ++I)
+				{
+					if (Counts[I] == Max) Leader = I;
+					if (Max - Counts[I] <= Max / 20) ++Close;
+				}
+				Expect(Max > 0 && R->Wave() == Number && Forecast.Wave == Number, "landing: forecast and real queue are for the same wave");
+				const int32 Planned = R->MainRoad();
+				if (Counts.IsValidIndex(Planned) && Max - Counts[Planned] > Max / 20) ++Different;
+				if (Close > 1)
+				{
+					++Shared;
+					Expect(Forecast.MainRoad == INDEX_NONE && Forecast.LandingCount == 0 && Forecast.RoadName == TEXT("All roads"),
+						"landing: a close finish has no individual tint or landing badge");
+				}
+				else if (Leader != INDEX_NONE)
+				{
+					Expect(Forecast.MainRoad == Leader && Forecast.LandingCount == Max && Forecast.RoadName == R->Map().Roads[Leader].DisplayName,
+						"landing: label, tint, count and range filter follow the busiest real arrival");
+				}
+				++Checked;
+			}
+		}
+		Expect(Checked == 240 && Shared > 0 && Different > 0, "landing: all waves, including close calls and scripted overrides");
+	}
+
 	static void TestTowerSigns()
 	{
 		ARoundGame* R = nullptr;
@@ -1529,7 +1589,7 @@ namespace
 		R->SkipTo(21);
 		TowerSigns::FBoard Board;
 		Board.Read(*R);
-		Expect(Board.Wave == 21 && Board.MainRoad == R->MainRoad(), "board: main road of the coming wave");
+		Expect(Board.Wave == 21 && Board.MainRoad != INDEX_NONE, "board: distinct busiest landing on Coast wave 21");
 		Expect(Board.Island[TowerSigns::Strong] == 1 && Board.Island[TowerSigns::Far] == 1 && Board.Island[TowerSigns::Slow] == 1,
 			"board: both uses of the upgraded cannon count, plus the freezer");
 		B->HurtTower(1.e6f);
@@ -3991,6 +4051,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "island_orders", TestIslandOrders },
 		{ "sell_and_plan", TestTwoGoalsAndSale },
 		{ "tower_signs", TestTowerSigns },
+		{ "landing_counts", TestLandingCounts },
 		{ "build_undo", TestBuildUndo },
 		{ "tow_truck_hook_and_move", TestTowTruckHookAndMove },
 		{ "finds_wheel_cart_gnorman", TestFindsWheelCartGnorman },
