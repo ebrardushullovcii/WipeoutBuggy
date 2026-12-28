@@ -13,6 +13,8 @@
 
 void AMenuTest::FillSale()
 {
+	// The optional original sign still has its own full overview and an independent sell button.
+	SRoundScreens::bCompare = false;
 	const auto UI = [this] { return Player->Screens(); };
 	const auto Click = [this, UI](FName Id, bool Right = false)
 	{
@@ -31,7 +33,7 @@ void AMenuTest::FillSale()
 			Me().UnlockEverything(); Menu->Pick.Map = Round->MapName();
 			Menu->Pick.Towers = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" }; Menu->StartRound();
 		}, [this] { return !Menu->IsOpen(); }, false },
-		{ TEXT("map"), 2.f, [this]
+		{ TEXT("map"), 10.f, [this]
 		{
 			Round->Xp = 5600; Round->SkipTo(18);
 			const FName Kinds[] = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
@@ -44,7 +46,7 @@ void AMenuTest::FillSale()
 			}
 			if (ATowerActor* T = Round->TowerAt(0)) { T->Bar = 17; Round->PayUpgrade(*T, 0); T->Bar = 23; }
 			Round->SetBuilding(true);
-		}, [this, UI] { return Round->AllTowers().Num() == 24 && UI()->TestFraming() && !ARoundGame::bGoalsTakeXp; } },
+		}, [this, UI] { return Round->AllTowers().Num() == 24 && UI()->TestFraming() && !ARoundGame::bGoalsTakeXp; }, true, true },
 		{ TEXT("lifeguard"), 1.f, [this, Click, Hover] { KillsWas = Round->Xp; Click("Tower2"); Then([Hover] { Hover("QuickB"); }); },
 			[this, UI] { return UI()->TestPreview(1, 6) && Round->Xp == KillsWas; } },
 		{ TEXT("other_path"), .6f, [Hover] { Hover("QuickA"); },

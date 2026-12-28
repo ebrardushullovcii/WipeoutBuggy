@@ -34,14 +34,14 @@ namespace
 		return bNext;
 	}
 
-	FGroupOrder OrderFor(ARoundGame& Game, FName Type, const int32* Goals = nullptr)
+	FGroupOrder OrderFor(ARoundGame& Game, FName Type, const int32* Goals = nullptr, const TArray<TWeakObjectPtr<ATowerActor>>* Selected = nullptr)
 	{
 		FGroupOrder Order;
 		const AFinds* Finds = AFinds::Of(&Game);
 		const int32 Side = AEndless::SideTiers(&Game, FMath::RoundToInt(Game.Rule("OffPathTiers")));
 		for (ATowerActor* T : Game.AllTowers())
 		{
-			if (!T || T->Info->Name != Type || !Eligible(*T, Goals) || MergedTowers::Whole(Game, *T)) continue;
+			if (!T || (Selected && Selected->Num() ? !Selected->Contains(T) : T->Info->Name != Type) || !Eligible(*T, Goals) || MergedTowers::Whole(Game, *T)) continue;
 			Order.Recipients.Add(T);
 			if (!Goals) continue;
 			Order.Waiting += T->IsKnockedOut();
@@ -80,12 +80,17 @@ namespace
 
 bool SRoundScreens::InGroup(const ATowerActor& T) const
 {
-	return bGroup && Chosen.IsValid() && T.Info == Chosen->Info && Eligible(T, GroupGoals);
+	return bGroup && Chosen.IsValid() && (Selected.IsEmpty() ? T.Info == Chosen->Info : Selected.ContainsByPredicate([&T](const auto& Member) { return Member.Get() == &T; })) && Eligible(T, GroupGoals);
+}
+
+int32 SRoundScreens::GroupSize() const
+{
+	return bGroup && Chosen.IsValid() ? OrderFor(*Round, Chosen->Info->Name, GroupGoals, &Selected).Recipients.Num() : 0;
 }
 
 int32 SRoundScreens::GroupCost() const
 {
-	return bGroup && Chosen.IsValid() ? OrderFor(*Round, Chosen->Info->Name, GroupGoals).Cost : 0;
+	return bGroup && Chosen.IsValid() ? OrderFor(*Round, Chosen->Info->Name, GroupGoals, &Selected).Cost : 0;
 }
 
 void SRoundScreens::BeginGroup(FName Type)
@@ -94,14 +99,14 @@ void SRoundScreens::BeginGroup(FName Type)
 	const FGroupOrder All = OrderFor(*Round, Type);
 	if (All.Recipients.IsEmpty()) { Shake("Group"); return; }
 	if (!Chosen.IsValid() || Chosen->Info->Name != Type) PickTower(*All.Recipients[0]);
-	bGroup = true; GroupGoals[0] = GroupGoals[1] = 0;
+	Selected.Reset(); bGroup = true; GroupGoals[0] = GroupGoals[1] = 0;
 	Spots.Focus(TierId(0, 1));
 }
 
 void SRoundScreens::ApplyGroup()
 {
 	if (!bGroup || !Chosen.IsValid() || !HasGroupGoal() || !bGroupGoals) return;
-	const FGroupOrder Order = OrderFor(*Round, Chosen->Info->Name, GroupGoals);
+	const FGroupOrder Order = OrderFor(*Round, Chosen->Info->Name, GroupGoals, &Selected);
 	if (Order.Recipients.IsEmpty()) { Shake("ConfirmGroup"); return; }
 	for (ATowerActor* T : Order.Recipients)
 		for (int32 P : { 0, 1 }) if (GroupGoals[P] > T->Tier[P] && T->Goals[P] != GroupGoals[P])

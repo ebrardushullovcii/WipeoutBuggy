@@ -46,7 +46,7 @@ namespace RoundPage
 		P.Number(TEXT("Starting distance with whole map off"), TEXT("m"), "BuildHeight", 20, 70, 520, 0, [] { return SRoundScreens::StartZoom; }, [Refresh](double V) { SRoundScreens::StartZoom = V; Refresh(); }).Starts(260);
 		P.Number(TEXT("Overview camera angle down"), TEXT("deg"), "BuildMapPitch", 2, 35, 75, 0, [] { return BuildFraming::OverviewPitch; }, [Refresh](double V) { BuildFraming::OverviewPitch = V; Refresh(); }).Starts(43);
 		P.Number(TEXT("Building ground beyond roads and squares"), TEXT("m"), "BuildMapMargin", 5, 0, 350, 0, [] { return BuildFraming::Margin; }, [Refresh](double V) { BuildFraming::Margin = V; Refresh(); }).Starts(15);
-		P.Number(TEXT("Room for the menu on the right"), TEXT("%"), "BuildMenuRoom", 1, 0, 35, 0, [] { return BuildFraming::MenuPercent; }, [Refresh](double V) { BuildFraming::MenuPercent = V; Refresh(); }).Starts(21);
+		P.Number(TEXT("Room for the fixed side menu"), TEXT("%"), "BuildMenuRoom", 1, 0, 35, 0, [] { return BuildFraming::MenuPercent; }, [Refresh](double V) { BuildFraming::MenuPercent = V; Refresh(); }).Starts(21);
 		P.Number(TEXT("Click distance around a tower"), TEXT("px"), "BuildHitRadius", 2, 12, 46, 0, [] { return SRoundScreens::HitRadius; }, [](double V) { SRoundScreens::HitRadius = V; }).Starts(26);
 		P.Number(TEXT("Largest range fills this much of the tower view"), TEXT("%"), "BuildRangeFill", 5, 70, 100, 0, [] { return SRoundScreens::RangeFill; }, [](double V) { SRoundScreens::RangeFill = V; }).Starts(100);
 		P.Switch(TEXT("Tower details below the map"), "BuildDetailsBelow", [] { return SRoundScreens::bDetailsBelow; }, [](bool b) { SRoundScreens::bDetailsBelow = b; }).Starts(1);
@@ -68,6 +68,13 @@ namespace RoundPage
 		P.Number(TEXT("Camera speed with keys or stick"), TEXT("%"), "BuildPanSpeed", 5, 5, 100, 0, [] { return SRoundScreens::PanSpeed; }, [](double V) { SRoundScreens::PanSpeed = V; }).Starts(25);
 		P.Switch(TEXT("Small tower cards to leave more room for the map"), "BuildShortCards", [] { return SRoundScreens::bShortCards; }, [Refresh](bool b) { SRoundScreens::bShortCards = b; Refresh(); }).Starts(1);
 		P.Switch(TEXT("Purple flags on towers with a goal"), "BuildGoalFlags", [] { return SRoundScreens::bGoalFlags; }, [](bool b) { SRoundScreens::bGoalFlags = b; }).Starts(1);
+		P.Switch(TEXT("Grow tower figures with their tier"), "BuildGrowth", [] { return SRoundScreens::bGrowFigures; }, [](bool b) { SRoundScreens::bGrowFigures = b; }).Starts(1);
+		P.Switch(TEXT("Light up the main road and its landing"), "BuildLanding", [] { return SRoundScreens::bLanding; }, [](bool b) { SRoundScreens::bLanding = b; }).Starts(1);
+		P.Switch(TEXT("Show where crowds pass while placing"), "BuildCrowdMap", [] { return SRoundScreens::bRoadCrowds; }, [](bool b) { SRoundScreens::bRoadCrowds = b; }).Starts(1);
+		P.Switch(TEXT("Compare two upgrades beside a tower"), "BuildCompare", [] { return SRoundScreens::bCompare; }, [Refresh](bool b) { SRoundScreens::bCompare = b; Refresh(); }).Starts(1);
+		P.Switch(TEXT("Show what each path does with symbols"), "BuildPurpose", [] { return SRoundScreens::bPurpose; }, [](bool b) { SRoundScreens::bPurpose = b; }).Starts(1);
+		P.Switch(TEXT("Show the next wave on the map"), "BuildForecast", [] { return SRoundScreens::bForecast; }, [](bool b) { SRoundScreens::bForecast = b; }).Starts(1);
+		P.Switch(TEXT("Count towers on the main road and island"), "BuildCensus", [] { return SRoundScreens::bCensus; }, [](bool b) { SRoundScreens::bCensus = b; }).Starts(1);
 		P.Switch(TEXT("Show full tower figures on the map"), "IslandFigures", [] { return SRoundScreens::bFigures; }, [](bool b) { SRoundScreens::bFigures = b; }).Starts(1);
 		P.Number(TEXT("Height of tower figures on the map"), TEXT("px"), "IslandHeight", 4, 60, 140, 0, [] { return SRoundScreens::FigureHeight; }, [](double V) { SRoundScreens::FigureHeight = V; }).Starts(96);
 		P.Number(TEXT("Size of close neighbours when zoomed out"), TEXT("%"), "IslandNeighbourSize", 2, 45, 100, 0,

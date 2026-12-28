@@ -10,6 +10,7 @@
 #include "SignKit.h"
 #include "SignRoom.h"
 #include "TowerSize.h"
+#include "TowerSigns.h"
 #include "Tutorial.h"
 #include "Widgets/SLeafWidget.h"
 
@@ -59,8 +60,11 @@ public:
 	bool IslandFigures() const { return IsMapOpen() && bFigures; }
 	ATowerActor* BuildGhost() const;
 	static inline bool bQuick = true, bFigures = true, bDirections = true, bGroupGoals = true, bDragCards = true, bRepeat = true;
+	static inline bool bGrowFigures = true, bLanding = true, bRoadCrowds = true;
+	static inline bool bCompare = true, bPurpose = true, bForecast = true, bCensus = true;
 	static inline float FigureHeight = 96.f, NeighbourSize = 66.f;
 	int32 GroupCost() const;
+	int32 GroupSize() const;
 	bool GroupOpen() const { return bGroup; }
 	bool TestPreview(int32 Path, int32 Tier) const { return bPreviewTier && SubPath == Path && SubTier == Tier; }
 	bool Selling() const { return SaleTarget.IsValid() && SaleTarget == Chosen && !bGroup; }
@@ -204,11 +208,31 @@ private:
 	void Help(const Sign::FPainter& P) const;
 
 	void BuildMap(Sign::FPainter& P);
+	void Landing(const Sign::FPainter& P) const;
+	void LandingCard(const Sign::FPainter& P) const;
+	mutable int32 Nearby = INDEX_NONE;
+	mutable FVector2f NearPoint = FVector2f::ZeroVector;
+	mutable FName NearKind;
 	bool HoverMap(FVector2f Point) const;
 	void Figures(Sign::FPainter& P);
 	void PanelFigure(const Sign::FPainter& P, const FString& Picture, FVector2f Foot, FVector2f Size) const;
 	void QuickBoard(Sign::FPainter& P);
+	void Compare(Sign::FPainter& P);
+	void Overview(Sign::FPainter& P);
+	void WaveBoard(const Sign::FPainter& P);
+	void Census(const Sign::FPainter& P);
+	float Tray(Sign::FPainter& P);
+	TowerSigns::FBoard Forecast;
+	int32 HoverRole = INDEX_NONE;
+	FBox2f CompareArea{ ForceInit };
+	FName HoveredTower;
+	bool bCardLeft = false;
+	bool bExtendSelection = false;
+	TArray<TWeakObjectPtr<ATowerActor>> Selected;
+	bool MultiSelect(ATowerActor& T);
+	void CompareMeters(const Sign::FPainter& P, const ATowerActor& T, FVector2f At, int32 Path, int32 Tier) const;
 	void QuickPreview();
+	void HoverRange(const Sign::FPainter& P, const ATowerActor& T) const;
 	void TierStats(const Sign::FPainter& P, const ATowerActor& T, FVector2f At, bool bSmall, bool bPreview, int32 Path, int32 Tier) const;
 	bool bPreviewTier = false;
 	bool SellButton(const Sign::FPainter& P, FVector2f At, float Width);
@@ -238,7 +262,7 @@ private:
 	FString GoalNotice;
 	double GoalNoticeAt = -100;
 	FBox2f QuickRoom() const;
-	float RackWidth() const { return Chosen.IsValid() && !FullBoard() ? W - 430.f : W; }
+	float RackWidth() const { return !bCompare && Chosen.IsValid() && !FullBoard() ? W - 430.f : W; }
 	struct FTowerButton { FName Id; FVector2f Centre; float Radius; FVector2f Foot; };
 	TArray<FTowerButton> TowerButtons;
 	void CarMarker(const Sign::FPainter& P, const FBox2f& Room);
