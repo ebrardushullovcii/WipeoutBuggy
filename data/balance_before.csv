@@ -3,7 +3,7 @@ difficulties_Easy_EnemyHealth,difficulties,Easy,EnemyHealth,0.75,0.1,"Version 13
 difficulties_Easy_BossHealth,difficulties,Easy,BossHealth,0.7,0.2,"Version 13: more surfers here too, and still easy for somebody who picks badly"
 difficulties_Easy_EnemyDamage,difficulties,Easy,EnemyDamage,0.7,0.12,"Version 13: more surfers here too, and still easy for somebody who picks badly"
 difficulties_Easy_EnemyCount,difficulties,Easy,EnemyCount,0.9,0.7,"Version 13: more surfers here too, and still easy for somebody who picks badly"
-difficulties_Medium_EnemyHealth,difficulties,Medium,EnemyHealth,1,0.46,Version 13: a flood of weaker surfers that a player with an empty garage can beat on the first map
+difficulties_Medium_EnemyHealth,difficulties,Medium,EnemyHealth,1,0.53,Version 13: a flood of weaker surfers that a player with an empty garage can beat on the first map
 difficulties_Medium_BossHealth,difficulties,Medium,BossHealth,1,0.45,Version 13: a flood of weaker surfers that a player with an empty garage can beat on the first map
 difficulties_Medium_EnemyDamage,difficulties,Medium,EnemyDamage,1,0.63,Version 13: a flood of weaker surfers that a player with an empty garage can beat on the first map
 difficulties_Medium_EnemyCount,difficulties,Medium,EnemyCount,1,1.4,Version 13: a flood of weaker surfers that a player with an empty garage can beat on the first map
@@ -2210,7 +2210,7 @@ rules_StunRestSeconds_Value,rules,StunRestSeconds,Value,2.5,5,So many towers fro
 rules_MostEnemiesAlive_Value,rules,MostEnemiesAlive,Value,700,950,"The owner wants to be flooded, and his PC shows 1,000 at 140 pictures a second"
 rules_MergeXp_Value,rules,MergeXp,Value,1500,3500,Costs as much of a late wave as before
 rules_TowerHitMost_Value,rules,TowerHitMost,Value,1000,0.6,The board giant knocked full towers out in one hit
-rules_TankLastsAtLeast_Value,rules,TankLastsAtLeast,Value,0,60,"A crowd at the tank took half of it in 16 seconds, too quick to drive back"
+rules_TankLastsAtLeast_Value,rules,TankLastsAtLeast,Value,0,90,"A crowd at the tank took half of it in 16 seconds, too quick to drive back"
 rules_ArmorLeast_Value,rules,ArmorLeast,Value,1,0.2,Pots and pans are the reason to finish towers and weapons instead of spreading XP thinly
 rules_MainRoadShare_Value,rules,MainRoadShare,Value,0,0.5,One big crowd in every later wave instead of four thin ones
 rules_SurfOn_Value,rules,SurfOn,Value,0,1,Small groups ride from the landings to intercept the car between the big crowds

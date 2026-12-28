@@ -1229,7 +1229,7 @@ void ACrowd::RideIn(int32 Road, int32 Count)
 		if (S.bDead || !S.Info->bCrowd || S.bChestCarrier) continue;
 		const float A = Dice.FRand() * 2.f * PI, Wide = 1100.f * FMath::Sqrt(Dice.FRand());
 		S.RideTo = Goal + FVector2f(FMath::Cos(A), FMath::Sin(A)) * Wide;
-		if (!Grid.CanWalk(S.RideTo)) S.RideTo = Goal;
+		if (!Grid.CanWalk(S.RideTo) || Grid.Left(S.RideTo) < 0.f) S.RideTo = Goal; // never on a roof or behind a fence with no way on
 		SetMood(S, ESurferMood::Ride);
 		S.bSurfsToCar = S.bRidesIn = true; // towers and weapons treat the board like any other
 		S.bFree = true; S.LeaveAt = 0.f; S.Gate = INDEX_NONE;
@@ -1246,7 +1246,7 @@ void ACrowd::RidingIn(FSurfer& S, float Dt)
 	// Nobody gets off right in front of the car. Then the board runs on along the way to the tank for a bit.
 	if (To.Size() < 150.f || FVector2f::DotProduct(To, FVector2f(S.Vel.X, S.Vel.Y)) < 0.f || S.MoodTime > SurfSeconds)
 	{
-		if (Grid.CanWalk(S.Flat()) && (!bAtCar || S.MoodTime > SurfSeconds || Grid.Left(S.Flat()) < 45.f))
+		if (Grid.CanWalk(S.Flat()) && Grid.Left(S.Flat()) >= 0.f && (!bAtCar || S.MoodTime > SurfSeconds || Grid.Left(S.Flat()) < 45.f))
 		{
 			S.StuckAt = S.Flat(); S.StuckTime = 0.f; S.Vel = FVector::ZeroVector;
 			SetMood(S, ESurferMood::Roam);
@@ -1920,7 +1920,7 @@ float ACrowd::RoomToSlide(const FSurfer& S, FVector2f& Way, float Metres)
 		for (const float Turn : { 0.f, 35.f, -35.f })
 		{
 			const FVector2f D = Straight.GetRotated(S.Look < .5f ? Turn : -Turn), To = From + D * (Metres * Share * 100.f);
-			if (Grid.IsLoaded() && !Grid.CanWalk(To)) continue; // the sea and walls would stop them all on the same line
+			if (Grid.IsLoaded() && (!Grid.CanWalk(To) || (Turn != 0.f && Grid.Left(To) < 0.f))) continue; // the sea and walls would stop them all on the same line
 			if (!TakeRoom(S, To)) continue;
 			Way = D;
 			return Metres * Share;

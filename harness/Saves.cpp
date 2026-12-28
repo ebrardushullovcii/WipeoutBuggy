@@ -3738,7 +3738,9 @@ namespace
 				while (R->GetPhase() == ERoundPhase::Fighting && ++Steps < 24000) W->Step(2 * 0.008333f);
 				if (R->GetPhase() != ERoundPhase::Ready || R->Wave() != Wave)
 				{
-					WriteRaw(OutPath, "FAIL wave=" + std::to_string(Wave) + " gotWave=" + std::to_string(R->Wave()) + " phase=" + std::to_string((int)R->GetPhase()) + " tank=" + std::to_string((int)R->TankHealth) + " car=" + std::to_string((int)R->Health) + " alive=" + std::to_string(R->Surfers->Alive()) + " steps=" + std::to_string(Steps));
+					std::string Who;
+					for (const FSurfer& X : R->Surfers->Surfers) if (!X.bDead && Who.size() < 600) Who += " " + ToUtf8(*X.Info->Name.ToString()) + "@" + std::to_string(int(X.Pos.X / 100)) + "," + std::to_string(int(X.Pos.Y / 100)) + "," + std::to_string(int(X.Pos.Z / 100)) + " mood " + std::to_string(int(X.Mood)) + " for " + std::to_string(int(X.MoodTime)) + " s, left " + std::to_string(int(R->Surfers->Grid.Left(X.Flat()))) + ", health " + std::to_string(X.Health) + ";";
+					WriteRaw(OutPath, "FAIL" + Who + " wave=" + std::to_string(Wave) + " gotWave=" + std::to_string(R->Wave()) + " phase=" + std::to_string((int)R->GetPhase()) + " tank=" + std::to_string((int)R->TankHealth) + " car=" + std::to_string((int)R->Health) + " alive=" + std::to_string(R->Surfers->Alive()) + " steps=" + std::to_string(Steps));
 					return 2;
 				}
 				if (bSaveEveryWave && Wave < 13)
