@@ -59,7 +59,7 @@ CrowdTimes,2.2,times,The flood: so many times the plain surfers of the waves tab
 CrowdTimesLate,0.9,times,The same at the end of the round. Those waves have thousands of their own and more would only wait on the ship
 CrowdTimesFallFrom,16,wave,Up to this wave it is CrowdTimes
 CrowdTimesFallTo,25,wave,From this one on CrowdTimesLate. In between it falls by equal steps
-LandingRoom,60,surfers,A group lands only where at most this many stand in the fullest 10 metres behind the landing. Otherwise it takes another open landing or waits. 0 switches it off
+LandingRoom,60,surfers,A group lands only where at most this many stand in the fullest square of 10 metres near the landing. Otherwise it takes another open landing or waits. 0 switches it off
 LandingDeep,16,m,Plain surfers of a group are spread over this much of the road behind the landing
 LandNearCar,0.5,share,Groups of plain surfers that look for the landing on the side where the car has been lately
 MainRoadLeaves,0.6,share,On the wave's main road this much of the usual share leaves the road. 0 keeps everybody on it
@@ -67,7 +67,7 @@ RideInShare,0,share,Groups of plain surfers that take their boards over the firs
 RideInMetres,45,m,They like places this close to the car. Never closer than 35 when they choose and nobody gets off within 25
 CrowdTimesFrom,6,wave,The first wave with some of the flood
 CrowdTimesFull,7,wave,All of it from this wave on
-CrowdArrival,0.45,share,How much of the time in the waves table the plain surfers take to land once the flood is all there
+CrowdArrival,0.8,share,How much of the time in the waves table the plain surfers take to land once the flood is all there
 LastBossTankHits,0.25,share,What a boss in the last wave does to the tank. Nobody holds bosses back there
 EndlessHealthGrowth,1.16,multiplier,Enemy health per endless wave
 EndlessCountGrowth,1.05,multiplier,Enemy count per endless wave
@@ -139,7 +139,7 @@ ViewIce,0.5,share,How much of the ice blue a frozen surfer gets. 1 hides most of
 ViewCold,0.15,share,The same for somebody who is only slow from the cold
 ViewSplashes,12,splashes,So many splashes and puffs of foam in a second stay as big as they are. With more of them each one gets smaller
 BossTowerHeight,8,m,A boss's hit only reaches towers at most this much higher or lower than he is
-MainRoadShare,0.65,share,The part of a wave that comes along its main road. It is another road every wave. 0 spreads everybody evenly
+MainRoadShare,0.5,share,The part of a wave that comes along its main road. It is another road every wave. 0 spreads everybody evenly
 MainRoadFromWave,11,wave,The first wave with a main road
 MainRoadNearCar,0,share,How often a wave's main road is the open road nearest to where the car has been lately. Otherwise it's any other road. Never the same road twice in a row. Switched off at 0: measured over 48 rounds it brought no more surfers near the car. 0.8 is the value that was tried
 HunterShare,0,share,The part of the normal surfers in a wave that car hunters replace
