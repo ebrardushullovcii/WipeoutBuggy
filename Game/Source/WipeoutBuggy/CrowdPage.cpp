@@ -32,6 +32,7 @@ namespace CrowdPage
 		P.Switch(TEXT("Who rides in follows the road and walks on along it"), "RideAlongRoad", [] { return ARoundGame::Try(ARoundGame::RideRoadTry, "RideAlongRoad") > 0.f; }, [](bool b) { ARoundGame::RideRoadTry = b ? 1.f : 0.f; }).Starts(FGameData::Get().Rule("RideAlongRoad"));
 		Flood(TEXT("They get off after at least this much of a road"), TEXT("%"), "RideInFrom", ARoundGame::RideFromTry, 100, 5, 95);
 		Flood(TEXT("They get off after at most this much of a road"), TEXT("%"), "RideInTo", ARoundGame::RideToTry, 100, 5, 95);
+		Flood(TEXT("What plain surfers take from the car and its weapons (below 100 a crowd lasts longer around the car)"), TEXT("%"), "CrowdFromCar", ARoundGame::FromCarTry, 100, 5, 200);
 		Flood(TEXT("Has just arrived for so long after landing or getting off the board"), TEXT("s"), "GraceSeconds", ARoundGame::GraceTry, 1, 1, 60);
 		Flood(TEXT("What towers do to somebody who rides in or has just arrived (below 100 they can't push or stop them either)"), TEXT("%"), "GraceTowers", ARoundGame::GraceTowersTry, 100, 5, 100);
 		Flood(TEXT("Whoever a tower sent back isn't sent back again for (0: every tower for itself)"), TEXT("s"), "BackRestSeconds", ARoundGame::BackRestTry, 1, 1, 120);

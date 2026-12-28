@@ -1792,6 +1792,7 @@ float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 	if (S.Info->bBoss && S.Kind) Damage = BossTakes(S, Damage, From);
 	if (!From.bEnvironment && !From.IsCar() && From.Item.IsNone()) Damage *= ARoundGame::TowerPower;
 	if (!From.bEnvironment && !From.IsCar() && From.Item.IsNone() && IsFresh(S)) Damage *= ARoundGame::Try(ARoundGame::GraceTowersTry, "GraceTowers");
+	if (From.IsCar() && S.Info->bCrowd && !S.bRodeToCar && !FGameData::bOldNumbers) Damage *= FMath::Lerp(1.f, ARoundGame::Try(ARoundGame::FromCarTry, "CrowdFromCar"), ARoundGame::FloodShare(Round->Wave()));
 	Damage *= FStripped::Times(S.Id, Now) * (From.IsCar() ? 1.f : FPluggedIn::ShareOf(From.Tower)); // Alien abduction and Storm grid
 	Damage = Special.Takes(S, From.bEnvironment ? Damage : Newer.Takes(S, Damage, From), From);
 	Damage = Fresh.Takes(S, Damage, From) * (From.bEnvironment ? 1.f : FTrucks::Queued(*Round, S, From));
