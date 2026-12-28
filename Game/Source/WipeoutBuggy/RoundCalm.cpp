@@ -35,7 +35,7 @@ void SRoundScreens::Watch(float Pace)
 	Signs.Want(ESign::Health, IsNews(News.CarHit, .3) || Round->CarHealth() < Round->CarMax() * .5f);
 	Signs.Want(ESign::Tank, IsNews(News.TankHit, .3) || Round->TankLook() >= 2);
 	// When it starts, and the last few
-	Signs.Want(ESign::Wave, bFights && (IsNews(News.WaveStarted, 1.) || Round->SurfersLeft() <= FMath::Max(5, Round->SurfersInWave() / 10)));
+	Signs.Want(ESign::Wave, (bWaits && CornerNotes()) || (bFights && (IsNews(News.WaveStarted, 1.) || Round->SurfersLeft() <= FMath::Max(5, Round->SurfersInWave() / 10))));
 
 	const float Boost = Round->Car()->GetState().Boost;
 	Signs.Want(ESign::Boost, Boost < BoostWas - .0001f || (Boost > .99f && BoostWas <= .99f));
@@ -105,7 +105,11 @@ void SRoundScreens::DriveCalm(const FPainter& P)
 	// Top left: the wave, and what the last one was like. Whatever is missing makes room.
 	const float WaveIn = Signs.Room(ESign::Wave);
 	if (!FSpeedLab::bHideHudWave) On(TopLeft, 0.f, Signs.Shown(ESign::Wave), [this](const FPainter& Q) { WaveLine(Q); }, K);
-	if (!FSpeedLab::bHideHudChests) On(TopLeft, 76.f * WaveIn - 154.f, 1.f, [this](const FPainter& Q) { Story(Q); }, K);
+	if (!FSpeedLab::bHideHudChests)
+	{
+		if (CornerNotes()) Notes(P, (28.f + 76.f * WaveIn) * K);
+		else On(TopLeft, 76.f * WaveIn - 154.f, 1.f, [this](const FPainter& Q) { Story(Q); }, K);
+	}
 	if (bHelp && !FSpeedLab::bHideHudChests) On(TopLeft, 76.f * WaveIn - 168.f, FMath::Clamp(HelpFade * 4.f, 0.f, 1.f), [this](const FPainter& Q) { Help(Q); }, FMath::Min(K * 1.2f, 1.f));
 
 	// Top middle, one under the other: the tank, the boss, and the next wave
@@ -117,7 +121,7 @@ void SRoundScreens::DriveCalm(const FPainter& P)
 	{
 		if (bWaits) On(Top, Below + 20.f - (SignSize >= .5f ? 172.f : bLeaks ? 232.f : 160.f), 1.f, [this](const FPainter& Q) { Banner(Q); }, K);
 		else { const float Small = K * .8f; On(Top, (Below + 20.f) * K / Small - 186.f, 1.f, [this](const FPainter& Q) { Banner(Q); }, Small); } // it drops down behind the tank's bar
-		if (Round->GetPhase() == ERoundPhase::Fighting) On(Top, Below + 20.f, 1.f, [this](const FPainter& Q) { NewEnemy(Q, 0.f); }, K);
+		if (Round->GetPhase() == ERoundPhase::Fighting && !CornerNotes()) On(Top, Below + 20.f, 1.f, [this](const FPainter& Q) { NewEnemy(Q, 0.f); }, K);
 	}
 	if (!FSpeedLab::bHideHudTank) On(Top, 0.f, Signs.Shown(ESign::Tank), [this](const FPainter& Q) { TankBar(Q); }, K);
 
@@ -127,8 +131,11 @@ void SRoundScreens::DriveCalm(const FPainter& P)
 	if (Round->IsEndless() && !FSpeedLab::bHideHudEndless)
 	{
 		if (bWaits || bAll) On(TopRight, 308.f * (MapIn - 1.f), 1.f, [this](const FPainter& Q) { Record(Q); }, K);
-		On({ 0.f, .5f }, 0.f, 1.f, [this](const FPainter& Q) { ToGo(Q); }, K);
+		if (!CornerNotes()) On({ 0.f, .5f }, 0.f, 1.f, [this](const FPainter& Q) { ToGo(Q); }, K);
 	}
+
+	// Full size: it's small already, and at the size of the others its words were too small to read while driving.
+	On({ 0.f, .5f }, 0.f, 1.f, [this](const FPainter& Q) { CurseNote(Q); }, 1.f);
 
 	// Bottom left: the car
 	const float BoostIn = Signs.Room(ESign::Boost), BuildIn = Signs.Room(ESign::Build);
@@ -159,8 +166,10 @@ void SRoundScreens::DriveCalm(const FPainter& P)
 void SRoundScreens::WaveLine(const FPainter& P) const
 {
 	const bool bExtra = Round->IsEndless();
+	// Between two waves: which one comes, and in how many seconds.
+	const bool bReady = Round->GetPhase() == ERoundPhase::Ready, bCounts = bReady && FNonstop::Runs(*Round);
 	const int32 Left = Round->SurfersLeft();
-	const FString N = FString::FromInt(FMath::Clamp(Round->Wave(), 1, bExtra ? 9999 : Round->WaveCount())), Of = bExtra ? FString() : FString::Printf(TEXT("/%d"), Round->WaveCount());
+	const FString N = FString::FromInt(FMath::Clamp(Round->Wave() + int32(bReady), 1, bExtra ? 9999 : Round->WaveCount())), Of = bExtra ? FString() : FString::Printf(TEXT("/%d"), Round->WaveCount());
 	const float Nw = Measure(N, Font(EFont::Sign, 34)).X, Ow = Of.IsEmpty() ? 0.f : Measure(Of, Font(EFont::ExtraBold, 26)).X;
 	const float Wide = 22.f + Nw + Ow + 20.f + 46.f + 8.f + Measure(Number(FMath::Max(Left, 100)), Font(EFont::Black, 36)).X + 24.f; // the width of three digits, so it doesn't jump
 	const FVector2f At(30.f, 28.f);
@@ -168,6 +177,13 @@ void SRoundScreens::WaveLine(const FPainter& P) const
 	P.Text(N, At + FVector2f(22.f, 8.f), EFont::Sign, 34, Mustard);
 	if (!Of.IsEmpty()) P.Text(Of, At + FVector2f(23.f + Nw, 17.f), EFont::ExtraBold, 26);
 	const float X = 22.f + Nw + Ow + 20.f;
+	if (bReady)
+	{
+		const float Mid = At.X + X + (Wide - X - 22.f) * .5f;
+		P.Text(bCounts ? FString::Printf(TEXT("in %d s"), FMath::CeilToInt(Round->Nonstop.Left())) : FString(TEXT("next")), { Mid, At.Y + 12.f }, EFont::ExtraBold, 30, Cream, EAlign::Center);
+		if (bCounts) P.Fill(At + FVector2f(14.f, 55.f), { (Wide - 28.f) * FMath::Clamp(Round->Nonstop.Share(), 0.f, 1.f), 4.f }, Mustard, 2.f);
+		return;
+	}
 	P.Image(TEXT("enemy-surfer"), At + FVector2f(X, 7.f), { 46.f, 46.f });
 	P.Text(Number(Left), At + FVector2f(X + 54.f, 7.f), EFont::Black, 36);
 	P.Fill(At + FVector2f(14.f, 55.f), { (Wide - 28.f) * FMath::Clamp((float)Left / FMath::Max(Round->SurfersInWave(), 1), 0.f, 1.f), 4.f }, Mustard, 2.f);

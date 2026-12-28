@@ -57,6 +57,10 @@ public:
 	void Start(FName StartingWeapon);
 	static inline float BoostGainOverride = -1.f;
 	static float RoundBoostGain() { return BoostGainOverride >= 0.f ? BoostGainOverride : FGameData::Get().Rule("RoundBoostGain"); }
+	/** Seconds at good speed until an empty tank is full, 0 is never, and the share of a tank for each metre of a clean jump. Below 0 it's what the table says. */
+	static inline float DriveRefillOverride = -1.f, JumpRefillOverride = -1.f;
+	static float RoundDriveRefill() { return DriveRefillOverride >= 0.f ? DriveRefillOverride : FGameData::Get().Rule("RoundDriveRefill"); }
+	static float RoundJumpRefill() { return JumpRefillOverride >= 0.f ? JumpRefillOverride : FGameData::Get().Rule("RoundJumpRefill"); }
 	void RefreshBoost();
 	/** Fires and moves everything. The round calls it, so pausing stops it. */
 	void Advance(float Dt);

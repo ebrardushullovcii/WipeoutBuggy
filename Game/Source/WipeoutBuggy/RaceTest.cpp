@@ -46,6 +46,12 @@ void ARaceTest::Prepare(ARaceDirector& InRace, int32 Races)
 	Who = TEXT("average");
 	const TCHAR* Line = FCommandLine::Get();
 	FParse::Value(Line, TEXT("RacePlayer="), Who);
+	if (FParse::Param(Line, TEXT("RaceOldLandings")))
+	{
+		FBuggySim::CalmLanding = 0.f;
+		ABuggyPawn::bUprightWaits = false;
+		FBuggyLanding::BigAirMetres = 0.f;
+	}
 	FParse::Value(Line, TEXT("RaceSeed="), InRace.Seed);
 	FParse::Value(Line, TEXT("RaceTag="), Tag);
 	FParse::Value(Line, TEXT("RaceVideo="), Video);

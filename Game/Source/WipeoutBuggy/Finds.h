@@ -73,6 +73,9 @@ public:
 	bool IsNear(const FVector2f& At, float Metres) const { return Spots.ContainsByPredicate([&](const FFindSpot& S) { return FVector2f::DistSquared(FVector2f(S.At.X, S.At.Y), At) < FMath::Square(Metres * 100.f); }); }
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	void Setup(ARoundGame* InRound);
+	/** Keep the buried edges of the finds below the road, even on a slope. */
+	static inline bool bFitGround = true;
+	void FitGround();
 	/** Called by the round, so pausing stops it. */
 	void Advance(float Dt);
 	/** Shows everything, also while paused. */
@@ -151,11 +154,18 @@ public:
 	void FishNow();
 	FString DuckText() const;
 	FString WheelText() const;
+	/** For the screens: the curse that's on, how many waves it still has (0 without one), and that in words. */
+	FString CurseName() const;
+	int32 CurseLeft() const;
+	FString CurseStays() const;
+	/** The small plate at the edge while a curse is on. From the F1 menu. */
+	static inline bool bShowCurse = true;
 	FString CastleText() const;
 	FString LeapText() const;
 	FString GnormanText() const;
 
 private:
+	friend struct FBuildUndo;
 	enum class EDuck : uint8 { Nest, Roof, Leaps, Swims };
 	enum class EWheel : uint8 { Waits, FirstSpin, Blesses, SecondSpin, Cheats, Curses, Done };
 	enum class EPay : uint8 { Epic, Tower, Weapon };
@@ -166,7 +176,7 @@ private:
 	const FFindSpot* Spot(FName Kind, int32 Number = 0) const;
 	void ReadSpots();
 	/** Invisible shapes to drive on or bump into, once they are imported. */
-	void Solid(const TCHAR* Mesh, const FVector& At, const FQuat& Turn);
+	UStaticMeshComponent* Solid(const TCHAR* Mesh, const FVector& At, const FQuat& Turn);
 	void NewRound();
 	bool MayStart(const FString& What);
 	/** The line where tricks show up. */
@@ -208,6 +218,15 @@ private:
 
 	UPROPERTY() TObjectPtr<ARoundGame> Round;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Solids;
+	struct FFoot
+	{
+		UStaticMeshComponent* Mesh;
+		FTransform Original, Fitted;
+	};
+	TArray<FFoot> Feet;
+	FTransform Hill = FTransform::Identity;
+	double WheelDrop = 0., NestDrop = 0.;
+	double RimDrop(const FVector& At, double Radius) const;
 	TWeakObjectPtr<ABuggyPawn> Felt;
 	TArray<FFindSpot> Spots;
 	TMap<int32, FPropMemo> Memos;
@@ -239,7 +258,9 @@ private:
 	double WheelSince = 0, Invited = -100;
 	float Turn = 0, TurnFrom = 0, TurnTo = 0;
 	int32 Blessing = INDEX_NONE, Curse = INDEX_NONE, CurseEnds = 0;
-	bool bCheatHeard = false;
+	bool bCheatHeard = false, bWarned = false;
+	/** How long a curse lasts from now. */
+	int32 CurseWaves(int32 Field) const;
 	const FWheelField* Active(FName Name) const;
 	int32 WavesDone() const;
 	double FieldNext = 0, SlipUntil = 0, RobbedAt = -100;

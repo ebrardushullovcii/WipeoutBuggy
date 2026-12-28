@@ -100,6 +100,7 @@ public:
 	int32 Index = INDEX_NONE;
 	int32 Tier[2] = { 0, 0 };
 	/** Bar is what it has saved. */
+	int32 PlacedIn = 0;
 	float Bar = 0.f, Earned = 0.f, EarnedAtWaveStart = 0.f, EarnedLastWave = 0.f;
 	/** One upgrade of any size for nothing: from the crown, from Clamantha, or from a round saved before towers had savings. */
 	bool bFree = false;
@@ -196,6 +197,7 @@ public:
 	bool IsUsingSkin() const { return SkinRow != INDEX_NONE; }
 
 private:
+	friend struct FBuildUndo;
 	void LoadPieces();
 	void CacheStats();
 	bool TimerDue(FName Key) const;

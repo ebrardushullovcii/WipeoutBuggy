@@ -14,6 +14,29 @@ The signs are cut out of the running game, on design pictures as background. The
 - **Settings, Comfort, "Signs while driving"** brings back the old screen: "Everything".
 - **F1, page "Signs"** changes the size, the seconds, how many arrows there are, and for every sign: when it matters, always, or only with Tab.
 
+## What a wave says
+
+Since 28 December everything about waves is one small plate under the wave's counter, top left, with few signs and with every sign on. The big sign that dropped down when a wave started and the preview in the middle covered half the road.
+
+- **One message at a time,** the most important one, and each goes by itself:
+
+| When | What | How long |
+|---|---|---|
+| A wave starts | Its number and its line, or the road that opens. "Last wave!" is a bit bigger | 2.6 s |
+| Then | The boss of this wave and what helps against him, a bit bigger | 3.5 s |
+| Then | Somebody who is new, or a word about the car's own weapon | 7 s each |
+| The rush at the end of a wave | How many more come | 4 s |
+| Any time | "Dustin is here!" | 4.5 s |
+| A wave is over | What got through and what helped most, in Endless how far it is to the record, who comes next or the next boss, and which towers hit flyers | 4.5, 3.5, 5 and 6 s |
+
+- **With a short break they share the time,** so who comes next is always said.
+- **Few words, big enough to read while driving:** a plate shows only the first sentence about a newcomer. A boss keeps his whole tip, because it says how to beat him. The rest is behind Tab.
+- **The whole preview is where there's time:** behind Tab, before the first drive, on the building view's own board, and on the pause page under "What's coming".
+- **Calls after a trick are smaller** (70%), and "8 riders ahead!" is at the lower edge instead of behind the car.
+- F1, page **Signs**, switches back to the old place and size, changes how big the plate is and shows every kind of message.
+
+The code is in `WaveNotes.cpp`. `-MenuTest=wavesigns` drives through the end of a wave and the start of the next and takes pictures, with `-WaveNotes=old` for the signs from before.
+
 ## In a round
 
 | Sign | When it comes |
@@ -21,8 +44,8 @@ The signs are cut out of the running game, on design pictures as background. The
 | Health | Always |
 | Boost | While you use it, and when it's full again |
 | Tank | When it's hit, and as long as it's leaking |
-| Wave and how many are left | When a wave starts, and for the last tenth of it |
-| Next wave | One slim line between two waves. The big sign with the next boss comes when you stand still for 2.5 seconds, or with Tab |
+| Wave and how many are left | When a wave starts, for the last tenth of it, and between two waves with the seconds until the next |
+| Next wave | See above. The big sign with the next boss comes with Tab |
 | Boss | As long as he's there |
 | Small map | From wave 3 on: when a wave starts, a road opens, a chest lands, or Dustin comes |
 | Weapons | One row of pictures when something about them changes. Levels and effects are on every chest and with Tab |
@@ -32,7 +55,7 @@ The signs are cut out of the running game, on design pictures as background. The
 
 So the first wave starts with your health, one line about the next wave and three keys. H shows all keys.
 
-The sign that drops down when a wave starts is about half as big. Arrows at the left edge now make room for words there, like "Dustin is here!", also with every sign on.
+Arrows at the left edge now make room for words there, like "Dustin is here!", also with every sign on.
 
 ### When to turn around
 

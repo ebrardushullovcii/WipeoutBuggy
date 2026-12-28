@@ -89,6 +89,7 @@ void SRoundScreens::Census(const FPainter& P)
 float SRoundScreens::Tray(FPainter& P)
 {
 	const auto& Types = Round->TowerKinds();
+	const int32 Purse = FClam::Purse(*Round);
 	const int32 N = Types.Num(), Rows = N > 6 ? 2 : 1, Across = FMath::Max(1, FMath::DivideAndRoundUp(N, Rows));
 	const float Right = W - (bCensus && bPurpose ? FMath::Min(655.f, W * .372f) + 65.f : 42.f);
 	const float Gap = 12.f, Width = FMath::Min(265.f, (Right - 22.f) / Across - Gap);
@@ -100,7 +101,7 @@ float SRoundScreens::Tray(FPainter& P)
 		if (!Info) continue;
 		const FName Id(*(TEXT("Card") + Type.ToString()));
 		const FVector2f At(31 + (I % Across) * (Width + Gap) + ShakeOf(Id), Top + (I / Across) * 121.f);
-		const bool ChosenCard = Pick == Type, Poor = FClam::Purse(*Round) < Info->BuildXp;
+		const bool ChosenCard = Pick == Type, Poor = Purse < Info->BuildXp;
 		const FLinearColor C = ChosenCard && !Poor ? Ink : Cream;
 		if (Spots.Is(Id) && (!bMouse || bOver)) P.FocusRing(At, { Width, 109 });
 		P.Plate(Poor ? EPlate::Off : ChosenCard ? EPlate::Mustard : EPlate::Navy, At, { Width, 109 });
@@ -108,8 +109,20 @@ float SRoundScreens::Tray(FPainter& P)
 		PanelFigure(P, TowerPicture(Type, 0, 0), At + FVector2f(ImageW * .5f + 7, 98), { ImageW, 115 });
 		const float Left = ImageW + 13.f;
 		Fit(P, Info->DisplayName, At + FVector2f(Left, 10), Width - Left - 13.f, EFont::Sign, 22, C);
-		P.Piece(TEXT("xp-star"), At + FVector2f(Left, 40), { 27, 27 });
-		Fit(P, Number(Info->BuildXp), At + FVector2f(Left + 30, 38), Width - Left - 61.f, EFont::Black, 24, C);
+		const float Wide = Width - Left - (I < 10 && !P.bPad ? 44.f : 12.f);
+		if (bPrices)
+		{
+			const FString Label = Poor ? Number(Info->BuildXp - Purse) + TEXT(" more") : Number(Info->BuildXp);
+			P.Fill(At + FVector2f(Left, 39), { Wide, 31 }, Poor ? Ink : Mustard, 7);
+			const float Icon = Wide >= 86 ? 27.f : 0.f;
+			if (Icon) P.Piece(TEXT("xp-star"), At + FVector2f(Left + 3, 41), { Icon, Icon });
+			Fit(P, Label, At + FVector2f(Left + (Wide + Icon) * .5f, 40), Wide - Icon - 8, EFont::Black, 22, Poor ? Cream : Ink, EAlign::Center);
+		}
+		else
+		{
+			P.Piece(TEXT("xp-star"), At + FVector2f(Left, 40), { 27, 27 });
+			Fit(P, Number(Info->BuildXp), At + FVector2f(Left + 30, 38), Width - Left - 61.f, EFont::Black, 24, C);
+		}
 		if (I < 10 && !P.bPad)
 		{
 			P.Fill(At + FVector2f(Width - 37, 43), { 26, 30 }, Ink, 6);
@@ -128,6 +141,14 @@ void SRoundScreens::Overview(FPainter& P)
 	P.Plate(EPlate::Navy, WalletAt, { 272, 96 });
 	P.Piece(TEXT("xp-star"), WalletAt + FVector2f(18, 17), { 61, 61 });
 	Fit(P, Number(Round->Xp), WalletAt + FVector2f(86, 12), 169, EFont::Black, 55, Cream);
+	if (Purchases.Available() && !bExtendSelection)
+	{
+		const FVector2f A(32, 126), Size(212, 56);
+		if (Spots.Is("Undo")) P.FocusRing(A, Size);
+		P.Plate(EPlate::Navy, A, Size);
+		Fit(P, P.bPad ? TEXT("View + X   Undo") : TEXT("Z   Undo"), A + FVector2f(106, 12), 178, EFont::Black, 24, Cream, EAlign::Center);
+		Spots.Add({ "Undo", A, Size, [this] { UndoBuild(); }, true });
+	}
 	if (bSold)
 	{
 		P.Plate(EPlate::Teal, { W * .5f - 320.f, 24.f }, { 640, 76 });
@@ -179,35 +200,54 @@ void SRoundScreens::LandingCard(const FPainter& P) const
 	P.Text(TEXT("later"), At + FVector2f(253, 116), EFont::Black, 22, Cream);
 }
 
-void SRoundScreens::Landing(const FPainter& P) const
+void SRoundScreens::Landing(const FPainter& P, bool bSign)
 {
 	const int32 Lane = Forecast.MainRoad;
 	if (!Round->Map().Roads.IsValidIndex(Lane) || !Forecast.LandingCount) return;
 	const FRoad& Road = Round->Map().Roads[Lane];
-	TArray<FVector2f> Points;
-	const auto Flush = [&]
+	if (!bSign)
 	{
-		if (Points.Num() > 1)
+		TArray<FVector2f> Points;
+		const auto Flush = [&]
 		{
-			P.Line(Points, Ink.CopyWithNewOpacity(.39f), 29.f);
-			P.Line(Points, Hex(0xF66A29).CopyWithNewOpacity(.72f), 23.f);
+			if (Points.Num() > 1)
+			{
+				P.Line(Points, Ink.CopyWithNewOpacity(.39f), 29.f);
+				P.Line(Points, Hex(0xF66A29).CopyWithNewOpacity(.72f), 23.f);
+			}
+			Points.Reset();
+		};
+		for (int32 I = 0; I < Road.Points.Num(); I += 3)
+		{
+			const FVector2f A = Road.Points[I];
+			FVector2f Screen;
+			if (Project(FVector(A.X, A.Y, Round->Crowd()->RoadGround(Lane, float(I)) + 45.f), Screen)) Points.Add(Screen);
+			else Flush();
 		}
-		Points.Reset();
-	};
-	for (int32 I = 0; I < Road.Points.Num(); I += 3)
-	{
-		const FVector2f A = Road.Points[I];
-		FVector2f Screen;
-		if (Project(FVector(A.X, A.Y, Round->Crowd()->RoadGround(Lane, float(I)) + 45.f), Screen)) Points.Add(Screen);
-		else Flush();
+		Flush();
+		return;
 	}
-	Flush();
 	const FVector2f Beach = Road.At(0.f);
 	FVector2f At;
 	if (!Project(FVector(Beach.X, Beach.Y, Round->Crowd()->RoadGround(Lane, 0.f) + 45.f), At)) return;
 	if (At.X < 0 || At.X > W || At.Y < 0 || At.Y > MapBottom() + 20) return;
-	At.X = FMath::Clamp(At.X, 72.f, W - 72.f);
-	At.Y = FMath::Clamp(At.Y, 188.f, MapBottom() - 65.f);
+	// Prefer the outward continuation of the road when its first few metres are already occupied.
+	const FVector2f Where = At;
+	const FBox2f Limits(FVector2f(65, 194), FVector2f(W - 65.f, MapBottom() - 65.f));
+	TArray<FBox2f> Blocked;
+	for (const FBox2f& Box : TagBoxes) Blocked.Add(FBox2f(Box.Min - FVector2f(56, 58), Box.Max + FVector2f(56, 58)));
+	FVector2f In;
+	const FVector2f Inland = Road.At(18.f);
+	if (!SignRoom::IsFree(At, Blocked) && Project(FVector(Inland.X, Inland.Y, Round->Crowd()->RoadGround(Lane, 18.f)), In))
+		At += (Where - In).GetSafeNormal() * 64.f;
+	const FVector2f Want = At;
+	if (!SignRoom::Nearest(Want, Limits, Blocked, At)) At = Where;
+	TagBoxes.Add(FBox2f(At - FVector2f(55, 58), At + FVector2f(55, 58)));
+	if (FVector2f::Distance(At, Where) > 50)
+	{
+		P.Line(TArray<FVector2f>{ Where, At }, Ink, 12);
+		P.Line(TArray<FVector2f>{ Where, At }, Mustard, 6);
+	}
 	P.Circle(At, 52, Red, 7, Ink);
 	P.Circle(At, 49, Red, 3, Cream);
 	if (Forecast.Coming.Num()) P.Image(EnemyIcon(Forecast.Coming[0].Name), At - FVector2f(42, 58), { 84, 84 });

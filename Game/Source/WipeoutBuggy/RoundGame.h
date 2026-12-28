@@ -463,6 +463,7 @@ public:
 	bool bQuiet = false;
 
 private:
+	friend struct FBuildUndo;
 	friend class AEndless; // sells and moves towers
 	friend class FRoundSave;
 	friend class FDustin; // sucks in all stars at once

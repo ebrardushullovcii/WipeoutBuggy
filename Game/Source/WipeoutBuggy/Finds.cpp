@@ -101,10 +101,35 @@ void AFinds::Setup(ARoundGame* InRound)
 	Round = InRound;
 	LastFinds = this;
 	ReadSpots();
-	if (const FFindSpot* S = Spot("GoldenDuck")) Solid(TEXT("Nest_Col_Step"), S->At, FPropArt::Facing(S->Yaw));
-	if (const FFindSpot* S = Spot("Wheel")) for (const TCHAR* M : { TEXT("Wheel_Col_Platform"), TEXT("Wheel_Col_Booth"), TEXT("Wheel_Col_Disc") }) Solid(M, S->At, DriveAt(S->Yaw));
-	// The dam has its own hill.
-	if (const FFindSpot* S = Spot("Sandcastle"); S && !S->bMarker) Solid(TEXT("Hill_Col_Ground"), S->At, FQuat::Identity);
+	// The centres can be a metre higher than the approach. Sink the skirt into
+	// the lowest road it meets. Recover at most 10% in height on the hill:
+	// stretching all the way back to the old summit made a second jump
+	// on the way up. Move the objective and the crown with the summit.
+	const auto Base = [this](const TCHAR* Mesh, const FTransform& At, double Drop, double Height)
+	{
+		if (UStaticMeshComponent* C = Solid(Mesh, At.GetLocation(), At.GetRotation()))
+		{
+			const FVector Scale(1., 1., Height > 0. ? 1. + FMath::Min(.1, Drop / Height) : 1.);
+			Feet.Add({ C, At, FTransform(At.GetRotation(), At.GetLocation() - FVector(0, 0, Drop), Scale) });
+		}
+	};
+	if (const FFindSpot* S = Spot("GoldenDuck"))
+	{
+		NestDrop = RimDrop(S->At, 152.);
+		Base(TEXT("Nest_Col_Step"), FTransform(FPropArt::Facing(S->Yaw), S->At), NestDrop, 0.);
+	}
+	if (const FFindSpot* S = Spot("Wheel"))
+	{
+		WheelDrop = RimDrop(S->At, 650.);
+		for (const TCHAR* M : { TEXT("Wheel_Col_Platform"), TEXT("Wheel_Col_Booth"), TEXT("Wheel_Col_Disc") })
+			Base(M, FTransform(DriveAt(S->Yaw), S->At), WheelDrop, 0.);
+	}
+	if (const FFindSpot* S = Spot("Sandcastle"); S && !S->bMarker)
+	{
+		Hill = FTransform(S->At);
+		Base(TEXT("Hill_Col_Ground"), Hill, RimDrop(S->At, 1500.), HillHeight);
+	}
+	FitGround();
 	HangHoops();
 	if (bJury) for (const TCHAR* M : { TEXT("Jury_Col_Counter"), TEXT("Jury_Col_Bench") }) Solid(M, Jury.GetLocation(), Jury.GetRotation());
 }
@@ -180,13 +205,41 @@ bool AFinds::IsTaken(const FVector2f& At, float Pad) const
 	return false;
 }
 
-void AFinds::Solid(const TCHAR* Mesh, const FVector& At, const FQuat& Turned)
+double AFinds::RimDrop(const FVector& At, double Radius) const
+{
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(FindRim), true, this);
+	if (Round->Car()) Q.AddIgnoredActor(Round->Car());
+	double Drop = 0.;
+	// A 72-sided hill. Trace only at setup, before the car or a tower
+	// can obscure the approach. Never chase a hole down to a lower deck.
+	for (int32 i = 0; i < 72; ++i)
+	{
+		const FVector P = At + FVector(Radius, 0, 0).RotateAngleAxis(i * 5., FVector::UpVector);
+		FHitResult Hit;
+		if (GetWorld()->LineTraceSingleByChannel(Hit, P + FVector(0, 0, 300), P - FVector(0, 0, 200), ECC_Vehicle, Q))
+			Drop = FMath::Max(Drop, At.Z - Hit.ImpactPoint.Z);
+	}
+	return Drop > 2. ? FMath::Min(Drop + 4., Radius * .12) : 0.;
+}
+
+void AFinds::FitGround()
+{
+	const FFindSpot* S = Spot("Sandcastle");
+	for (const FFoot& F : Feet)
+	{
+		const FTransform& At = bFitGround ? F.Fitted : F.Original;
+		F.Mesh->SetWorldTransform(At);
+		if (S && F.Original.GetLocation().Equals(S->At)) Hill = At;
+	}
+}
+
+UStaticMeshComponent* AFinds::Solid(const TCHAR* Mesh, const FVector& At, const FQuat& Turned)
 {
 	// The shapes come with the art import. Until then the finds work without them.
 	const FString Path = FString(TEXT("/Game/Art/Finds/")) + Mesh;
-	if (!FPackageName::DoesPackageExist(Path)) return;
+	if (!FPackageName::DoesPackageExist(Path)) return nullptr;
 	UStaticMesh* Shape = Cast<UStaticMesh>(FSoftObjectPath(Path + TEXT(".") + Mesh).TryLoad());
-	if (!Shape) return;
+	if (!Shape) return nullptr;
 	UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this);
 	C->SetStaticMesh(Shape);
 	C->SetupAttachment(RootComponent);
@@ -195,6 +248,7 @@ void AFinds::Solid(const TCHAR* Mesh, const FVector& At, const FQuat& Turned)
 	C->SetHiddenInGame(true);
 	C->RegisterComponent();
 	Solids.Add(C);
+	return C;
 }
 
 bool AFinds::GoTo(FName Kind, int32 Number)
@@ -532,7 +586,7 @@ void AFinds::DrawDuck(FPropArt& Art)
 	if (!Nest || !Pond) return;
 	AFxField* Fx = Round->Fx();
 	const float T = float(Now());
-	const FTransform AtNest(FPropArt::Facing(Nest->Yaw), Nest->At), AtPond(FPropArt::Facing(Pond->Yaw), Pond->At);
+	const FTransform AtNest(FPropArt::Facing(Nest->Yaw), Nest->At - FVector(0, 0, bFitGround ? NestDrop : 0.)), AtPond(FPropArt::Facing(Pond->Yaw), Pond->At);
 	Put(Art, "Find_Nest", AtNest);
 	Put(Art, "Find_Pond", AtPond, "Greet", FMath::Clamp(Since(Greeted), 0.f, 1.2f));
 	if (!Art.Has("Find_Pond")) Fx->Disc(Pond->At, 485.f, FLinearColor(0.1f, 0.6f, 0.9f), 0.8f);
@@ -582,14 +636,15 @@ void AFinds::DrawDuck(FPropArt& Art)
 FVector AFinds::CastleTop() const
 {
 	const FFindSpot* S = Spot("Sandcastle");
-	return S ? S->At + FVector(0, 0, S->bMarker ? 0.f : HillHeight) : FVector::ZeroVector;
+	if (!S) return FVector::ZeroVector;
+	return S->bMarker ? S->At : Hill.TransformPosition(FVector(0, 0, HillHeight));
 }
 
 FVector AFinds::SoftPlace(int32 i) const
 {
 	const FFindSpot* S = Spot("Sandcastle");
 	const FSoft& O = Softs[i];
-	if (!S->bMarker) return S->At + FromArt(O.X, O.Y, O.Z);
+	if (!S->bMarker) return Hill.TransformPosition(FromArt(O.X, O.Y, O.Z));
 	const FVector P = S->At + FVector(O.X, -O.Y, 0).GetSafeNormal() * DamTowers * 100.;
 	return FVector(P.X, P.Y, Round->Arms()->Floor(FVector2f(P.X, P.Y), S->At.Z + 300.f));
 }
@@ -679,7 +734,7 @@ void AFinds::DrawCastle(FPropArt& Art)
 	if (!S) return;
 	const double T = Now();
 	const FVector Top = CastleTop();
-	if (!S->bMarker) Put(Art, "Find_Hill", FTransform(S->At));
+	if (!S->bMarker) Put(Art, "Find_Hill", Hill);
 	const float Whole = FMath::Max(Num("CastleSeconds"), 1.f);
 	for (int32 i = 0; i < (S->bMarker ? 4 : 12); ++i)
 	{

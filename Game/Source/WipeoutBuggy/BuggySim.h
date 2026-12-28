@@ -34,6 +34,9 @@ struct FBuggyLanding
 {
 	float AirTime = 0.f;
 	float Impact = 0.f;
+	float Distance = 0.f; // horizontal displacement, metres
+	static inline float BigAirMetres = 15.f;
+	bool BigAir() const { return AirTime >= 1.4f && Distance >= BigAirMetres; }
 	float Flips = 0.f; // turns, positive is a front flip
 	float Spins = 0.f; // turns
 	bool bClean = false;
@@ -107,6 +110,17 @@ public:
 	/** Boost while the nose of a flipping car points down. 0 pushes, 1 waits only if the flip is short on time, 2 always waits, which flies a lot farther. */
 	static inline int32 BoostInFlips = 1;
 
+	/** Along and Into are speeds along the road and into it at touchdown, in m/s.
+	 * Keep the bounce of a shallow jump, even when the car is slow. At high
+	 * speed leave the suspension alone even after a steep fall. */
+	static inline float CalmLanding = 1.f, CalmFrom = 5.f, CalmUntil = 14.f;
+	static float CalmAt(float Along, float Into)
+	{
+		const float Full = FMath::Min(CalmFrom, Into * .6f);
+		const float End = FMath::Min(CalmUntil, Into * 1.6f);
+		return FMath::Clamp(CalmLanding, 0.f, 2.f) * (1.f - FMath::SmoothStep(Full, FMath::Max(End, Full + .1f), Along));
+	}
+
 	FBuggyState State;
 	/** Share of gravity that counts while no wheel touches the ground. */
 	float AirGravity = 1.f;
@@ -121,6 +135,12 @@ public:
 	float Through = 1.f;
 	/** From the big tank: seconds on top of the tuning, and how much more every reward gives. */
 	float ExtraBoostSeconds = 0.f, BoostGain = 1.f;
+	/** Share of a full tank a second for driving at good speed, and for each metre of a clean jump beyond JumpFrom. Only defence rounds set them, so races stay as they are. */
+	float DriveRefill = 0.f, JumpRefill = 0.f;
+	/** Good speed: the refill starts at the first share of the car's own top speed and is full from the second. */
+	static constexpr float RefillFrom = 0.5f, RefillFull = 0.9f, JumpFrom = 8.f, JumpMost = 0.3f;
+	/** What a clean jump of so many metres fills. Suspension is the car's AirReward against the usual one. */
+	static float ForJump(float Far, float Each, float Suspension) { return FMath::Min(FMath::Max(Far - JumpFrom, 0.f) * Each * Suspension, JumpMost); }
 	/** From a trick: this many times its top speed and push. Boost gets half of it. 1 for as long as no trick asks. */
 	float Pace = 1.f;
 	/** From the map: a ship that leans, belts, the moon. Does nothing on all other maps. */
@@ -137,6 +157,9 @@ private:
 	float RumblePhase = 0.f;
 	float ClimbSpeed = 0.f;
 	float LandGrace = 0.f;
+	/** Seconds after a landing in which the springs may still throw the car up again. */
+	float CalmTime = 0.f, LandingCalm = 0.f;
+	FVector Takeoff = FVector::ZeroVector;
 	float GroundEta = 10.f, HighUp = 0.f; // metres above whatever is below, while in the air
 	FVector EtaNormal = FVector::UpVector;
 	int32 EtaCountdown = 0;

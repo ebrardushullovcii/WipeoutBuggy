@@ -73,7 +73,9 @@ void SRoundScreens::ConfirmSale()
 	if (!Ledger || !Sale.First || Sale.Refund != SaleQuote) { CancelSale(); Shake("Sell"); return; }
 	const FString Name = (Sale.Whole ? Sale.Whole : Sale.First)->Info->DisplayName;
 	const int32 Site = int32(Sale.First->Site - Round->Map().Sites.GetData());
+	auto Prior = Purchases.Before(*Round, FBuildUndo::EAction::Sell, *Sale.First);
 	if (!Ledger->SellInBuild(*Sale.First, SaleQuote)) { CancelSale(); return; }
+	Purchases.Done(MoveTemp(Prior));
 	Goodbye = FString::Printf(TEXT("%s went on holiday!   +%s XP"), *Name, *Number(Sale.Refund));
 	SoldAt = Now;
 	SaleTarget.Reset(); Chosen.Reset(); Growing.Reset();

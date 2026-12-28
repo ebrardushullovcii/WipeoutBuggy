@@ -1,6 +1,7 @@
 // Keep both next steps visible. The card moves around the tower, never the other way around.
 #include "RoundScreens.h"
 #include "Endless.h"
+#include "ClamAct.h"
 #include "GameData.h"
 #include "MergedTowers.h"
 #include "PathLines.h"
@@ -37,8 +38,17 @@ void SRoundScreens::Compare(FPainter& P)
 {
 	ATowerActor& T = *Chosen;
 	const auto& Info = *T.Info;
+	const int32 Purse = FClam::Purse(*Round);
+	const auto Missing = [](int32 Amount) { return Number(Amount) + TEXT(" more"); };
 	const ATowerActor* Whole = MergedTowers::Whole(*Round, T);
-	const FVector2f Size(572, 675);
+	FMergeInfo Recipe;
+	const ATowerActor* Mate = !bGroup && !Whole && !T.IsBroken() && MergedTowers::AllowedThisRound(*Round)
+		? MergedTowers::PreviewPair(*Round, T, Recipe) : nullptr;
+	ATowerActor* BuyWith = nullptr;
+	const bool Ready = Mate && MergedTowers::Offered(*Round, T, BuyWith, Recipe);
+	const bool ShowPair = Mate && (Ready || bMergeHints);
+	const float Trim = ShowPair && Round->TowerKinds().Num() > 6 ? 54.f : 0.f;
+	const FVector2f Size(572, 675 + (ShowPair ? 54.f : 0.f) - Trim);
 	FVector2f Body;
 	if (!Project((Whole ? Whole : &T)->GetActorLocation(), Body)) Body = { W * .5f, H * .5f };
 	// The board is anchored to the true foot. The chosen side stays fixed throughout a hover.
@@ -97,7 +107,7 @@ void SRoundScreens::Compare(FPainter& P)
 	for (int32 Path : { 0, 1 })
 	{
 		const FVector2f A = At + FVector2f(23 + 267 * Path, 74);
-		const FVector2f Box(259, 373);
+		const FVector2f Box(259, 373 - Trim);
 		const bool Open = T.CanUpgrade(Path) && !Whole;
 		const int32 Next = FMath::Min(T.Tier[Path] + 1, 6);
 		const bool Inspect = bPreviewTier && SubPath == Path && Spots.Is(TierButton(Path, SubTier));
@@ -126,9 +136,9 @@ void SRoundScreens::Compare(FPainter& P)
 			Caption(P, Goal ? FString::Printf(TEXT("Goal %d"), Goal) : FString(TEXT("Pick a tier")), A + FVector2f(129, 320), 220, EFont::Black, 24, Mint, EAlign::Center);
 			continue;
 		}
-		P.Fill(A, { 259, 129 }, Hex(0xA9D3EE), 13);
-		P.Fill(A + FVector2f(0, 95), { 259, 41 }, Hex(0xECD9AD));
-		PanelFigure(P, Whole ? TowerPicture(*Whole) : TowerPicture(Info.Name, Path, Preview), A + FVector2f(123, 132), { 143, 140 });
+		P.Fill(A, { 259, 129 - Trim }, Hex(0xA9D3EE), 13);
+		P.Fill(A + FVector2f(0, 95 - Trim), { 259, 41 }, Hex(0xECD9AD));
+		PanelFigure(P, Whole ? TowerPicture(*Whole) : TowerPicture(Info.Name, Path, Preview), A + FVector2f(123, 132 - Trim), { 143, 140 - Trim });
 		if (!bGroup) P.Key(Path ? FKeyName{ TEXT("E"), TEXT("RB") } : FKeyName{ TEXT("Q"), TEXT("LB") }, A + FVector2f(9, 12), .97f);
 		const int32 Role = TowerSigns::Path(Info, Path);
 		if (bPurpose && Role != INDEX_NONE)
@@ -140,35 +150,39 @@ void SRoundScreens::Compare(FPainter& P)
 			{
 				const FString Many = Number(Forecast.Traffic[Role]) + (Forecast.Traffic[Role] == 1 ? TEXT(" comes") : TEXT(" come"));
 				const float LabelPx = 21.f * FMath::Min(1.f, 124.f / FMath::Max(1.f, Measure(Many, Font(EFont::Black, 21)).X));
-				P.Text(Many, A + FVector2f(249, 74), EFont::Black, LabelPx, Cream, EAlign::Right, 3);
+				P.Text(Many, A + FVector2f(249, 74 - Trim * .42f), EFont::Black, LabelPx, Cream, EAlign::Right, 3);
 			}
 		}
 		const bool Locks = !bGroup && !AEndless::BothPaths(Round) && T.Tier[1 - Path] == 2 && T.Tier[Path] <= 2;
 		if (Locks)
 		{
-			P.Fill(A + FVector2f(0, 133), { 259, 29 }, Ink);
+			P.Fill(A + FVector2f(0, 133 - Trim), { 259, 29 }, Ink);
 			Caption(P, Path ? (P.bPad ? TEXT("Tier 3 closes if you buy LB") : TEXT("Tier 3 closes if you buy Q")) :
 				(P.bPad ? TEXT("Tier 3 closes if you buy RB") : TEXT("Tier 3 closes if you buy E")),
-				A + FVector2f(129, 134), 240, EFont::Black, 19, Cream, EAlign::Center);
+				A + FVector2f(129, 134 - Trim), 240, EFont::Black, 19, Cream, EAlign::Center);
 		}
-		else Caption(P, FPathLines::DisplayName(Info.Paths[Path]), A + FVector2f(129, 136), 229, EFont::Black, 19, Foam, EAlign::Center);
-		Caption(P, U.DisplayName, A + FVector2f(10, 163), 239, EFont::Sign, 24, Cream);
+		else Caption(P, FPathLines::DisplayName(Info.Paths[Path]), A + FVector2f(129, 136 - Trim), 229, EFont::Black, 19, Foam, EAlign::Center);
+		Caption(P, U.DisplayName, A + FVector2f(10, 163 - Trim), 239, EFont::Sign, 24, Cream);
 		float Px = 19.f;
 		while (Px > 13 && P.Faded(0).Wrapped(U.What, { 0, 0 }, 239, EFont::Bold, Px, Cream, 1.f) > 2.1f * Px) --Px;
-		P.Wrapped(U.What, A + FVector2f(10, 198), 239, EFont::Bold, Px, Cream, 1.f);
-		CompareMeters(P, T, A + FVector2f(10, 242), Path, Preview);
-		const FVector2f Pay = A + FVector2f(10, 316);
+		P.Wrapped(U.What, A + FVector2f(10, 198 - Trim), 239, EFont::Bold, Px, Cream, 1.f);
+		CompareMeters(P, T, A + FVector2f(10, 242 - Trim), Path, Preview);
+		const FVector2f Pay = A + FVector2f(10, 316 - Trim);
 		const bool bCan = !bGroup && Open && !T.IsKnockedOut();
 		const bool bShownNext = Preview == Next && Open;
+		// A fully saved step is payable even when the wallet is negative.
+		const int32 Due = bCan && !T.bFree ? T.Missing(Path) : 0;
+		const bool Poor = bPrices && Due > 0 && Due > Purse;
+		const bool Gold = bCan && bShownNext && !Poor;
 		const FString Price = bGroup ? (Goal ? FString::Printf(TEXT("Goal %d"), Goal) : FString(TEXT("Pick a tier"))) :
 			!Open ? (T.Tier[Path] >= 6 ? TEXT("Complete") : TEXT("Closed")) : T.IsKnockedOut() ? TEXT("Waiting") :
-			!bShownNext ? (Preview <= T.Tier[Path] ? TEXT("Owned") : TEXT("Preview")) : T.bFree ? TEXT("Free") : FString::Printf(TEXT("%s XP"), *Number(T.Missing(Path)));
-		P.Outlined(Pay, { 239, 47 }, bCan && bShownNext ? Mustard : Ink, 11, 2);
-		Caption(P, Price, Pay + FVector2f(119, 5), 210, EFont::Black, 28, bCan && bShownNext ? Ink : Cream, EAlign::Center);
+			!bShownNext ? (Preview <= T.Tier[Path] ? TEXT("Owned") : TEXT("Preview")) : T.bFree ? TEXT("Free") : Poor ? Missing(Due - Purse) : FString::Printf(TEXT("%s XP"), *Number(Due));
+		P.Outlined(Pay, { 239, 47 }, Gold ? Mustard : Ink, 11, 2);
+		Caption(P, Price, Pay + FVector2f(119, 5), 210, EFont::Black, 28, Gold ? Ink : Cream, EAlign::Center);
 		if (bCan) Spots.Add({ Id, A, Box, [this, Path] { BuyNext(Path); }, true });
 	}
 
-	const FVector2f Footer = At + FVector2f(22, 459);
+	const FVector2f Footer = At + FVector2f(22, 459 - Trim);
 	P.Fill(Footer, { 528, 100 }, Ink, 12);
 	P.Text(TEXT("Goals"), Footer + FVector2f(10, 31), EFont::Black, 22);
 	for (int32 Path : { 0, 1 }) for (int32 N = 1; N <= 6; ++N)
@@ -183,25 +197,45 @@ void SRoundScreens::Compare(FPainter& P)
 	}
 	if (bGroup)
 	{
-		Caption(P, FString::Printf(TEXT("Up to %s of your XP"), *Number(GroupCost())), Footer + FVector2f(516, 29), 151, EFont::Black, 21, Mint, EAlign::Right);
+		// Goals can be assigned ahead of time. They never borrow and leave the chosen reserve untouched.
+		const int32 Need = GroupCost(true);
+		const int32 Budget = Round->bGoalsTakeXp ? FMath::FloorToInt(Round->Xp - Round->GoalsLeave) : 0;
+		const int32 Gap = bPrices && HasGroupGoal() && Need > 0 ? FMath::Max(0, Need - Budget) : 0;
+		const FString GoalLimit = FString::Printf(TEXT("Up to %s of your XP"), *Number(GroupCost()));
+		Caption(P, GoalLimit, Footer + FVector2f(516, Gap ? 15 : 29), 151, EFont::Black, 21, Mint, EAlign::Right);
+		if (Gap) Caption(P, Missing(Gap), Footer + FVector2f(516, 47), 150, EFont::Black, 23, Cream, EAlign::Right);
 		Button("CancelGroup", At + FVector2f(390, 17), { 106, 45 }, EPlate::Cream, TEXT("Cancel"), [this] { Close(); });
-		if (HasGroupGoal() && GroupSize()) Button("ConfirmGroup", At + FVector2f(382, 578), { 163, 53 }, EPlate::Mustard, FString::Printf(TEXT("Apply to %d"), GroupSize()), [this] { ApplyGroup(); });
+		if (HasGroupGoal() && GroupSize()) Button("ConfirmGroup", At + FVector2f(382, 578 - Trim), { 163, 53 }, Gap ? EPlate::Navy : EPlate::Mustard, FString::Printf(TEXT("Apply to %d"), GroupSize()), [this] { ApplyGroup(); });
 		else Caption(P, TEXT("Pick a tier"), At + FVector2f(462, 590), 152, EFont::Black, 22, Foam, EAlign::Center);
 	}
 	else
 	{
 		Caption(P, FString::Printf(TEXT("%s XP saved"), *Number(FMath::FloorToInt(T.Bar))), Footer + FVector2f(515, 4), 147, EFont::Black, 21, Mint, EAlign::Right);
 		SellButton(P, Footer + FVector2f(366, 39), 149);
-		if (bGroupGoals) Button("Group", At + FVector2f(382, 578), { 163, 53 }, EPlate::Teal, TEXT("Group goals"), [this, Type = Info.Name] { BeginGroup(Type); });
+		if (bGroupGoals) Button("Group", At + FVector2f(382, 578 - Trim), { 163, 53 }, EPlate::Teal, TEXT("Group goals"), [this, Type = Info.Name] { BeginGroup(Type); });
 	}
-	WalletSwitch(P, At + FVector2f(23, 578), 347);
-	const FVector2f Last = At + FVector2f(25, 636);
-	ATowerActor* Other = nullptr; FMergeInfo Recipe;
+	WalletSwitch(P, At + FVector2f(23, 578 - Trim), 347);
+	const FVector2f Last = At + FVector2f(25, 636 - Trim);
 	if (T.IsBroken() && !bGroup) Button("Fix", Last - FVector2f(0, 4), { 520, 34 }, EPlate::Red,
-		FString::Printf(TEXT("Repair for %d XP"), Round->RepairPrice(T)), [this, &T] { if (!Round->PayRepair(T)) Shake("Fix"); });
-	else if (!bGroup && MergedTowers::Offered(*Round, T, Other, Recipe))
-		Button("Merge", Last - FVector2f(0, 4), { 520, 34 }, EPlate::Mustard,
-			FString::Printf(TEXT("Merge into %s   %s XP"), *Recipe.DisplayName, *Number(MergedTowers::Price(*Round))), [this, &T, Recipe] { MergeNow(T, Recipe); });
-	else Caption(P, Now - GoalNoticeAt < 3. ? GoalNotice : bGroup ? FString(TEXT("Choose a tier on either or both paths")) :
-		bMergeHints ? MergedTowers::Hint(*Round, T) : FString(), Last, 519, EFont::Bold, 19, Cream);
+		FString::Printf(TEXT("Repair for %d XP"), Round->RepairPrice(T)), [this, &T] { BuyRepair(T); });
+	else if (ShowPair)
+	{
+		const FVector2f Box(522, 71);
+		if (Ready && Spots.Is("Merge")) P.FocusRing(Last, Box);
+		const int32 Fee = MergedTowers::Price(*Round);
+		const bool Poor = bPrices && Ready && Purse < Fee;
+		P.Outlined(Last, Box, Ready && !Poor ? Mustard : Ink, 12, 2, Poor ? NavyLight : Mustard);
+		PanelFigure(P, MergedPicture(Recipe.Name), Last + FVector2f(40, 65), { 71, 68 });
+		const FLinearColor TextColor = Ready && !Poor ? Ink : Cream;
+		Caption(P, Recipe.DisplayName, Last + FVector2f(82, 4), 275, EFont::Black, 24, TextColor);
+		const int32 A = FMath::Max(T.Tier[0], T.Tier[1]), B = FMath::Max(Mate->Tier[0], Mate->Tier[1]);
+		const FString State = Poor ? Missing(Fee - Purse) : Ready ? FString::Printf(TEXT("%s XP"), *Number(Fee)) : FString::Printf(TEXT("%d/6  +  %d/6"), A, B);
+		Caption(P, State, Last + FVector2f(504, 4), 141, EFont::Black, 24, Ready ? TextColor : Mustard, EAlign::Right);
+		const FString Help = Mate->bTowed ? FString(TEXT("Set your partner down first")) : Mate->IsBroken() ? FString(TEXT("Repair your partner first")) :
+			Ready ? FString::Printf(TEXT("%s   Merge with %s"), P.bPad ? TEXT("View + RB") : TEXT("M"), *Mate->Info->DisplayName) :
+			FString::Printf(TEXT("With %s, both to tier 6"), *Mate->Info->DisplayName);
+		Caption(P, Help, Last + FVector2f(82, 35), 419, EFont::Bold, 22, TextColor);
+		if (Ready) Spots.Add({ "Merge", Last, Box, [this, &T, Recipe] { MergeNow(T, Recipe); }, true });
+	}
+	else Caption(P, Now - GoalNoticeAt < 3. ? GoalNotice : bGroup ? FString(TEXT("Choose a tier on either or both paths")) : FString(), Last, 519, EFont::Bold, 19, Cream);
 }

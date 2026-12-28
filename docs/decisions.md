@@ -10,6 +10,16 @@ What's decided about the game, and what's still open. Read this before you chang
 
 ## Decided by the owner
 
+### Wave signs · 28 December 2026
+
+- **Nothing about waves lies over the road while driving.** The signs at a wave's start and end were far too big.
+- **How is the agents' choice:** one small plate under the wave's counter, one message at a time, and the full preview behind Tab, in the building view and on the pause page. He hasn't seen it yet. See [calm-screen.md](calm-screen.md#what-a-wave-says).
+
+### Jumps on the spot · 28 December 2026
+
+- **Keep the spring in jumps that carry the car forward.** A mostly vertical landing should settle quickly.
+- **The agents chose the numbers.** Extra damping lasts 0.45 seconds and depends on the angle of the landing. See [bouncing.md](bouncing.md).
+
 ### Tower positions, goals and selling · 28 December 2026
 
 - Keep every tower on its actual site as the build camera moves. A tower can have a goal on each path. Players can choose whether goals may spend their XP. Normal rounds allow selling for much less than the purchase price.
@@ -210,6 +220,8 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 ### The buggy, boost and chests · 27 December 2026
 
 - The buggy starts new rounds with the squirt gun. A saved round keeps the weapons it had.
+- **A new car's boost has to be clearly felt** (28 December). The agents chose 74 km/h instead of 62 and 3 seconds instead of 1.8 for the new buggy, with about three times the first push. From engine level 6 on nothing changes. See [car-upgrades.md](car-upgrades.md).
+- **Boost also comes without tricks in rounds** (28 December). The agents chose driving at good speed and clean jumps with some distance, and drifts stay the faster way. See [car-upgrades.md](car-upgrades.md).
 - More boost fits in the car and it is easier to earn. Most chests should fall where strong enemies go down, with a few still scattered around the map.
 - **A chest is never empty** (28 December). When nothing on the car can get better, it has three cards: XP for towers, a few garage points, or repairs for the tank, the car and the towers. One of them can be taken without asking for the rest of the round, and the pause menu changes that. The amounts are the agents' choice: 150 XP and 10 more for each wave after 20, 8 garage points times the difficulty, which is as much as one cleared wave, and 10% of the tank with half of the car and the towers. The points count even in a lost round.
 - **A chest may be a small challenge, never a trap** (28 December). A new buggy gets there without boost, and has room to land and drive on inside the map.
@@ -309,7 +321,7 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 
 - B frames the roads, tank, tower squares and nearby dry building ground at a 43 degree angle. Leave 21% of the width for a menu on the right and look up to 15 m beyond the routes and squares for building sites. Panning reaches the rest and a tower built there joins the overview. Zooming all the way out brings that framing back. Keys and the stick pan at 25% of the camera distance per second, down from 62%. Dragging still follows the pointer.
 - The number counts upgrades on both paths. Level and goal markers stay at the base. Point at the model or tag to see the tower’s name, paths and savings in place of the key guide. Flags mark the goals on both paths and reopening a tower previews its cheaper next goal path. A mint arrow shows the car's heading and a separate pointer leads to it off screen.
-- Selecting a tower keeps the camera still and places both upgrades on the less crowded side of the figure. Pointing shows the name and range. The five symbols for Crowds, Strong, Slow, Flyers and Far connect the next wave, the two paths in the tray and the main path at the tower’s feet. The board counts towers reaching the main road and towers on the island. It includes the off-road walking trails for that landing. A solid gold ring shows current reach and a dashed mint one shows a larger reach. The solid ring takes 0.55 seconds to grow after a purchase, instantly with calm motion. The merge note checks nearby pairs against the same space, round and tier rules as the offer. The build view hides horizon clouds and the dam’s distant wave, with a soft edge where the land runs out. See F1 → Build view.
+- Selecting a tower keeps the camera still and places both upgrades on the less crowded side of the figure. Pointing shows the name and range. The five symbols for Crowds, Strong, Slow, Flyers and Far connect the next wave, the two paths in the tray and the main path at the tower’s feet. The board counts towers reaching the main road and towers on the island. It includes the off-road walking trails for that landing. A solid gold ring shows current reach and a dashed mint one shows a larger reach. The solid ring takes 0.55 seconds to grow after a purchase, instantly with calm motion. The merge note checks nearby pairs against the same space, round and tier rules as the offer. In an eligible round a gold line connects compatible neighbours from tier 4. A finished pair shows its result and price on the map. Tab cycles through towers with a repair, a merge, an upgrade ready or no earnings in the last full wave. New towers and helpers skip the idle mark. The build view hides horizon clouds and the dam’s distant wave, with a soft edge where the land runs out. See F1 → Build view.
 
 ### Other changes on 27 December 2026
 

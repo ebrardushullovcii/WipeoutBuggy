@@ -277,9 +277,9 @@ The first time a player gets a super weapon or merges a pair of towers, they get
 |---|---|---:|---:|---:|---|
 | Engine | `TopSpeed` | 14 | **21** | 22 | 1: 16.2, 4: 18.9, 7: 21, 10: 22 |
 | Engine | `EngineAccel` | 6.5 | **13** | 16.5 | 1: 8.6, 4: 10.9, 7: 13, 8: 15, 10: 16.5 |
-| Engine | `BoostTopSpeed` | 17.3 | **26.4** | 27.5 | 2: 21.8, 5: 26.4, 10: 27.5 |
-| Engine | `BoostAccel` | 9.5 | **19** | 21 | 2: 14.2, 5: 19, 10: 21 |
-| Engine | `BoostSeconds` | 1.3 | **3.2** | 3.8 | 3: 2.1, 6: 3.2, 9: 3.8 |
+| Engine | `BoostTopSpeed` | 20.5 | **26.4** | 27.5 | 2: 23.3, 5: 26.4, 10: 27.5 |
+| Engine | `BoostAccel` | 14 | **19** | 21 | 2: 16.2, 5: 19, 10: 21 |
+| Engine | `BoostSeconds` | 3 | **4.5** | 5.3 | 3: 3.8, 6: 4.5, 9: 5.3 |
 | Engine | `SteerAngleFast` | 22.667 | **15** | 13.905 | 1: 20.257, 4: 17.3, 7: 15, 10: 13.905 |
 | Engine | `DriftHoldSpeed` | 10.667 | **16** | 16.762 | 1: 12.343, 4: 14.4, 7: 16, 10: 16.762 |
 | Suspension | `DampingIn` | 0.16 | **0.32** | 0.368 | 1: 0.24, 5: 0.32, 8: 0.368 |
@@ -318,9 +318,9 @@ New buggy:
 ```ini
 TopSpeed=14
 EngineAccel=6.5
-BoostTopSpeed=17.3
-BoostAccel=9.5
-BoostSeconds=1.3
+BoostTopSpeed=20.5
+BoostAccel=14
+BoostSeconds=3
 SteerAngleFast=22.667
 DriftHoldSpeed=10.667
 DampingIn=0.16
@@ -349,7 +349,7 @@ TopSpeed=22
 EngineAccel=16.5
 BoostTopSpeed=27.5
 BoostAccel=21
-BoostSeconds=3.8
+BoostSeconds=5.3
 SteerAngleFast=13.905
 DriftHoldSpeed=16.762
 DampingIn=0.368

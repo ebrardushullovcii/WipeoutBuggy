@@ -1,5 +1,9 @@
 #include "MenuTest.h"
 #include "BuildRules.h"
+#include "ClamAct.h"
+#include "Arsenal.h"
+#include "LootField.h"
+#include "TowerSale.h"
 #include "GameData.h"
 #include "InputKeyEventArgs.h"
 #include "Misc/App.h"
@@ -9,6 +13,7 @@
 #include "Crowd.h"
 #include "Items.h"
 #include "MenuScreens.h"
+#include "MergedTowers.h"
 #include "Profile.h"
 #include "RoundController.h"
 #include "RoundGame.h"
@@ -56,6 +61,170 @@ void AMenuTest::FillIsland()
 				}
 		UI()->ResetBuildView();
 	};
+	if (Name == TEXT("prices"))
+	{
+		const auto Set = [this, UI, FillTo](int32 Wave, int32 Count, int32 Cash)
+		{
+			Round->Xp = 90000; Round->SkipTo(Wave);
+			if (!Round->TowerAt(0)) Round->Build(0, "WaterCannon");
+			if (!Round->TowerAt(1)) Round->Build(1, "Freezer");
+			FillTo(Count);
+			for (int32 I = 0; I < Count; ++I) if (ATowerActor* T = Round->Tower(I))
+			{
+				const int32 Level = Wave == 1 ? 0 : I < 2 ? (Wave == 10 ? 2 : 6) : I % (Wave == 10 ? 3 : 6);
+				const int32 Path = I < 2 ? 0 : I % 2;
+				while (T->Tier[Path] < Level && Round->PayUpgrade(*T, Path)) {}
+				if (I > 1 && I % 4 == 0) T->Bar = 19;
+			}
+			Round->Xp = Cash;
+			Round->SetBuilding(true);
+			UI()->MouseMoved({ 1, 1 });
+		};
+		Stops = {
+			{ TEXT("start"), 1.5f, [this]
+			{
+				Me().UnlockEverything(); Menu->Pick.Map = Round->MapName(); Menu->Pick.Difficulty = "Medium";
+				Menu->Pick.Towers = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" }; Menu->StartRound();
+			}, [this] { return !Menu->IsOpen(); }, false },
+			{ TEXT("wave1"), 12.f, [Set] { Set(1, 2, 50); }, [this, UI] { return Round->AllTowers().Num() == 2 && Round->Xp == 50 && UI()->TestFraming(); }, true, true },
+			{ TEXT("first_card"), .7f, [Click] { Click("Tower0"); }, [UI] { return UI()->IsBoardOpen(); } },
+			{ TEXT("wave10"), 1.f, [Set, UI] { UI()->Press(EKeys::Escape); Set(10, 10, 45); }, [this, UI] { return Round->AllTowers().Num() == 10 && UI()->TestFraming(); } },
+			{ TEXT("almost"), .7f, [Click, this] { Round->Xp = 95; Click("Tower0"); }, [this, UI] { return UI()->IsBoardOpen() && Round->TowerAt(0)->Missing(0) == 100; } },
+			{ TEXT("rich"), .7f, [this] { Round->Xp = 1900; }, [UI] { return UI()->IsBoardOpen(); } },
+			{ TEXT("poor"), .7f, [this] { Round->Xp = -95; Press(EKeys::Q); }, [this] { return Round->Xp == -95 && Round->TowerAt(0)->Tier[0] == 2; } },
+			{ TEXT("free"), .6f, [this] { Round->TowerAt(0)->bFree = true; }, [this] { return Round->Xp == -95; } },
+			{ TEXT("group"), .7f, [this, Click]
+			{
+				Round->TowerAt(0)->bFree = false; Round->Xp = 95;
+				Click("Group"); Then([Click] { Click("Tier4"); });
+			}, [UI] { return UI()->GroupOpen() && UI()->GroupCost(true) > 95; } },
+			{ TEXT("top_up"), .7f, [this] { Press(EKeys::P); }, [UI] { return UI()->GroupCost() > 95; } },
+			{ TEXT("wave28"), 1.f, [this, UI, Set]
+			{
+				UI()->Press(EKeys::P); UI()->Press(EKeys::Escape); UI()->Press(EKeys::Escape);
+				FMerged::bAnyRound = true; Set(28, 28, 1450);
+			}, [this, UI] { return Round->AllTowers().Num() == 28 && UI()->TestFraming() && UI()->TestSpot("MergeNow").X >= 0; } },
+			{ TEXT("merge_card"), .7f, [Click] { Click("Tower0"); }, [UI] { return UI()->TestSpot("Merge").X >= 0; } },
+			{ TEXT("merge_rich"), .7f, [this, UI] { UI()->Press(EKeys::Escape); Round->Xp = 1500; }, [UI] { return UI()->TestSpot("MergeNow").X >= 0; } },
+			{ TEXT("credit"), .9f, [this, Click]
+			{
+				FMerged::bAnyRound = false;
+				for (int32 Site = 0; Site < Round->Map().OwnSites; ++Site) if (ATowerActor* Bank = Round->Build(Site, "Bank"))
+				{
+					Round->PayUpgrade(*Bank, 1); Round->PayUpgrade(*Bank, 1); break;
+				}
+				Round->Xp = 5; Then([Click] { Click("Tower2"); });
+			}, [this, UI] { return FClam::Purse(*Round) == 155 && UI()->IsBoardOpen(); } }
+		};
+		return;
+	}
+	if (Name == TEXT("guides"))
+	{
+		const auto Wallet = [this](const TCHAR* Step, int32 Expected)
+		{
+			UE_LOG(LogTemp, Display, TEXT("MENU: wallet %s %d XP (expected %d)"), Step, Round->Xp, Expected);
+			return Round->Xp == Expected;
+		};
+		const auto PairRefund = MakeShared<int32>(0);
+		Stops = {
+			{ TEXT("start"), 1.5f, [this]
+			{
+				Me().UnlockEverything(); Menu->Pick.Map = Round->MapName();
+				Menu->Pick.Towers = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
+				Menu->StartRound();
+			}, [this] { return !Menu->IsOpen(); }, false },
+			{ TEXT("early"), 12.f, [this, FillTo]
+			{
+				FMerged::bAnyRound = true; Round->Xp = 30000; Round->SkipTo(21);
+				Round->Build(0, "WaterCannon"); Round->Build(1, "Freezer"); FillTo(25);
+				for (int32 I = 0; I < 25; ++I) if (ATowerActor* T = Round->Tower(I))
+				{
+					for (int32 N = 0; N < (I < 2 ? 4 : I % 5); ++N) Round->PayUpgrade(*T, I < 2 ? 0 : I % 2);
+					if (I == 3 || I == 9) T->PlacedIn = 2;
+				}
+				if (auto* T = Round->Tower(0)) T->Bar = 12.75f;
+				Round->SetBuilding(true); KillsWas = Round->Xp;
+			}, [this, UI] { return Round->TowerAt(0) && Round->TowerAt(1) && MergedTowers::GrowingPair(*Round, *Round->TowerAt(0), *Round->TowerAt(1)) && UI()->TestFraming(); }, true, true },
+			{ TEXT("how"), .6f, [Aim] { Aim("MergeIntro"); }, [UI] { return UI()->TestSpot("MergeIntro").X >= 0; } },
+			{ TEXT("traffic"), 1.f, [this, NextPad, Click, Aim] { Click("CardFreezer"); Then([NextPad, Aim] { Aim(NextPad()); }); },
+				[UI] { return UI()->InHand() == "Freezer" && UI()->TestNearby() >= 0 && UI()->TestNearby() <= 100; } },
+			{ TEXT("placed"), .7f, [NextPad, Click] { Click(NextPad()); }, [this, Wallet] { return Wallet(TEXT("placed"), KillsWas - 45) && Round->AllTowers().Num() == 26; } },
+			{ TEXT("undo_place"), .5f, [this] { Press(EKeys::Z); }, [this, Wallet] { return Wallet(TEXT("undo placement"), KillsWas) && Round->AllTowers().Num() == 25; } },
+			{ TEXT("idle"), .8f, [this] { Press(EKeys::Tab); }, [UI] { return UI()->IsBoardOpen(); } },
+			{ TEXT("buy"), .23f, [this, Click, UI] { UI()->Press(EKeys::Escape); Then([Click] { Click("Tower0"); }); Press(EKeys::Q); },
+				[this, Wallet] { return Wallet(TEXT("buy"), KillsWas - 418) && Round->TowerAt(0) && Round->TowerAt(0)->Tier[0] == 5; } },
+			{ TEXT("undo_buy"), .6f, [this] { Press(EKeys::Z); }, [this, Wallet] { return Wallet(TEXT("undo purchase"), KillsWas) && Round->TowerAt(0) && Round->TowerAt(0)->Bar == 12.75f && Round->TowerAt(0)->Tier[0] == 4; } },
+			{ TEXT("sale"), .7f, [this] { Press(EKeys::Delete); Press(EKeys::Delete); }, [this, Wallet] { return Wallet(TEXT("sold"), KillsWas + 141) && !Round->TowerAt(0); } },
+			{ TEXT("undo_sale"), .8f, [this, Input]
+			{
+				Input(EKeys::Gamepad_Special_Left, true); Press(EKeys::Gamepad_FaceButton_Left);
+				Then([Input] { Input(EKeys::Gamepad_Special_Left, false); });
+			}, [this, Wallet] { return Wallet(TEXT("undo sale"), KillsWas) && Round->TowerAt(0) && Round->TowerAt(0)->Bar == 12.75f; } },
+			{ TEXT("pair"), 1.f, [this, UI]
+			{
+				UI()->Press(EKeys::Escape);
+				for (int32 I : { 0, 1 }) if (ATowerActor* T = Round->TowerAt(I)) { Round->PayUpgrade(*T, 0); Round->PayUpgrade(*T, 0); }
+				KillsWas = Round->Xp;
+			}, [UI] { return UI()->TestSpot("MergeNow").X >= 0; } },
+			{ TEXT("merged"), 1.f, [this] { Press(EKeys::M); }, [this, Wallet] { return Wallet(TEXT("merge"), KillsWas - MergedTowers::Price(*Round)) && Round->TowerAt(0) && MergedTowers::Whole(*Round, *Round->TowerAt(0)); } },
+			{ TEXT("back_to_map"), 2.8f, [] {}, [UI] { return UI()->IsMapOpen(); }, true, true },
+			{ TEXT("sell_pair"), .7f, [this, Click, UI, PairRefund]
+			{
+				if (ATowerActor* First = Round->TowerAt(0)) *PairRefund = FTowerSale::Quote(*Round, *First).Refund;
+				Click(UI()->TestSpot("Tower1").X > 0 ? "Tower1" : "Tower0");
+				Press(EKeys::Delete); Press(EKeys::Delete);
+			}, [this, PairRefund, Wallet] { return Wallet(TEXT("sold pair"), KillsWas - MergedTowers::Price(*Round) + *PairRefund) && !Round->TowerAt(0) && !Round->TowerAt(1); } },
+			{ TEXT("undo_pair_sale"), .8f, [this] { Press(EKeys::Z); },
+				[this, Wallet] { return Wallet(TEXT("undo pair sale"), KillsWas - MergedTowers::Price(*Round)) && Round->TowerAt(0) && Round->TowerAt(1) && MergedTowers::Whole(*Round, *Round->TowerAt(0)); } },
+			{ TEXT("undo_merge"), 1.f, [this] { Press(EKeys::Z); }, [this, Wallet] { return Wallet(TEXT("undo merge"), KillsWas) && Round->TowerAt(0) && !MergedTowers::Whole(*Round, *Round->TowerAt(0)); } },
+			{ TEXT("credit_ready"), .9f, [this, UI, Click]
+			{
+				UI()->Press(EKeys::Escape);
+				for (int32 Site = 0; Site < Round->Map().OwnSites; ++Site) if (ATowerActor* Bank = Round->Build(Site, "Bank"))
+				{
+					Round->PayUpgrade(*Bank, 1); Round->PayUpgrade(*Bank, 1); break;
+				}
+				Round->Xp = 5;
+				Then([Click] { Click("Tower2"); });
+			}, [this, UI, Wallet]
+			{
+				UE_LOG(LogTemp, Display, TEXT("MENU: after opening credit tower, available %d XP, card %d"), FClam::Purse(*Round), int32(UI()->IsBoardOpen()));
+				return Wallet(TEXT("credit start"), 5) && FClam::Purse(*Round) == 155 && UI()->IsBoardOpen();
+			} },
+			{ TEXT("credit"), .7f, [this] { Press(EKeys::Q); },
+				[this, Wallet] { return Wallet(TEXT("on credit"), -95) && Round->TowerAt(2) && Round->TowerAt(2)->Tier[0] == 3; } },
+			{ TEXT("undo_credit"), .8f, [Click] { Click("Undo"); },
+				[this, Wallet] { return Wallet(TEXT("undo credit"), 5) && FClam::Purse(*Round) == 155 && Round->TowerAt(2) && Round->TowerAt(2)->Tier[0] == 2; } },
+			{ TEXT("free"), .7f, [this] { if (ATowerActor* T = Round->TowerAt(2)) T->bFree = true; Press(EKeys::Q); },
+				[this, Wallet] { return Wallet(TEXT("free tier"), 5) && Round->TowerAt(2) && Round->TowerAt(2)->Tier[0] == 3 && !Round->TowerAt(2)->bFree; } },
+			{ TEXT("undo_free"), .7f, [this] { Press(EKeys::Z); },
+				[this, Wallet] { return Wallet(TEXT("undo free tier"), 5) && Round->TowerAt(2) && Round->TowerAt(2)->Tier[0] == 2 && Round->TowerAt(2)->bFree; } },
+			{ TEXT("chest"), 1.3f, [this]
+			{
+				Round->SetBuilding(false);
+				if (auto* T = Round->TowerAt(2)) T->bFree = false;
+				FLoadout& Load = Round->Arms()->Load;
+				Load.Clear();
+				for (const TCHAR* Weapon : { TEXT("InflatableFlamingo"), TEXT("LightningLink"), TEXT("CoconutMortar"), TEXT("MeteorLanding"), TEXT("SunscreenSlick"), TEXT("FrostExhaust") }) Load.Give(Weapon, 5);
+				for (const TCHAR* Effect : { TEXT("ShowOff"), TEXT("AirTime"), TEXT("GiantMode"), TEXT("BigTank"), TEXT("ChainReaction"), TEXT("SpeedIsPower") }) Load.Give(Effect, 3);
+				Round->Arms()->Refresh();
+				Round->Loot()->Open();
+				if (Round->Loot()->Asks().Num()) Round->Loot()->Answer(NAME_None);
+				KillsWas = Round->Xp + Round->Loot()->XpNow();
+			}, [this] { return Round->Loot()->IsFullChest(); } },
+			{ TEXT("chest_paid"), 2.f, [this] { Press(EKeys::One); },
+				[this, Wallet] { return !Round->IsPicking() && Wallet(TEXT("chest payout"), KillsWas); }, false, true },
+			{ TEXT("spend_chest"), 1.f, [this, Click]
+			{
+				Round->SetBuilding(true);
+				Then([Click] { Click("Tower2"); }); Press(EKeys::Q);
+			}, [this, Wallet] { return Wallet(TEXT("spent chest"), KillsWas - 100) && Round->TowerAt(2) && Round->TowerAt(2)->Tier[0] == 3; } },
+			{ TEXT("undo_chest"), .7f, [this] { Press(EKeys::Z); },
+				[this, UI, Wallet] { return Wallet(TEXT("undo after chest"), KillsWas) && Round->TowerAt(2) && Round->TowerAt(2)->Tier[0] == 2 && UI()->TestSpot("Undo").X < 0; } },
+			{ TEXT("leave"), .5f, [this] { FMerged::bAnyRound = false; Round->SetBuilding(false); }, [this] { return !Round->IsBuilding(); }, false }
+		};
+		return;
+	}
 	if (Name == TEXT("board"))
 	{
 		// Optional local replay of a played layout. Coordinates are map metres, one row per tower.
