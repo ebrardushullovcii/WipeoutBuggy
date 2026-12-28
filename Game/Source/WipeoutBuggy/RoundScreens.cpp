@@ -573,10 +573,10 @@ void SRoundScreens::Drive(FPainter& P)
 		if (!FSpeedLab::bHideHudMinimap) Minimap(P);
 		if (Round->IsEndless() && !FSpeedLab::bHideHudEndless) { Record(P); ToGo(P); }
 		if (!FSpeedLab::bHideHudChests) Story(P);
-		CurseNote(P);
 		CarCorner(P);
 		if (!FSpeedLab::bHideHudWeapons) WeaponCorner(P);
 		if (!Round->IsOver() && AItemThrower::bInGame && !FSpeedLab::bHideHudItems) ItemSlots(P);
+		CurseNote(P);
 		TutorialTip(P);
 	}
 	if (!Round->IsOver())
