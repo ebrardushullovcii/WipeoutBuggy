@@ -34,8 +34,10 @@ FSeeCar::FView FSeeCar::Look(const UWorld* World)
 /** Written while the crowd loads, and only read afterwards. */
 static TMap<FName, FBox>& Known() { static TMap<FName, FBox> All; return All; }
 
-void FSeeCar::Learn(FName Who, const FBox& Box)
+void FSeeCar::Learn(FName Who, const FBox& Whole)
 {
+	// The box of a model has room for everything he ever does with his arms and his board. What stands there is a bit more than half as big, measured on pictures of three of them.
+	const FBox Box(Whole.Min * BodyShare, Whole.Max * BodyShare);
 	if (!Box.IsValid || Box.Max.Z < 100.) return;
 	Known().Add(Who, Box);
 	UE_LOG(LogTemp, Display, TEXT("SeeCar: %s is %.1f m long, %.1f m wide and %.1f m high, his middle %.1f, %.1f"), *Who.ToString(), Box.GetSize().X / 100., Box.GetSize().Y / 100., Box.Max.Z / 100., Box.GetCenter().X / 100., Box.GetCenter().Y / 100.);

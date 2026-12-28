@@ -34,7 +34,8 @@ struct FSeeCar
 	/** The body of a boss: where he stands, which way he looks, and half his length, half his width and his height in cm. */
 	struct FBody { FVector At = FVector::ZeroVector; FVector2f Way = FVector2f(1.f, 0.f); float Long = 300.f, Wide = 300.f, Tall = 800.f; };
 	/** How big a boss is drawn, from his model as it's loaded. Without it the sizes in BodyOf count. Box is in his own directions: ahead, right, up. */
-	static void Learn(FName Who, const FBox& Box);
+	static void Learn(FName Who, const FBox& Whole);
+	static constexpr double BodyShare = 0.57;
 	static FBody BodyOf(const FSurfer& S);
 	/** How much of the way from one place to another is free of him, from 0 to 1. Grow makes him that much bigger all around. */
 	static float FreeOf(const FBody& Body, const FVector& From, const FVector& To, float Grow);
