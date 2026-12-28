@@ -1492,6 +1492,9 @@ namespace
 			Expect(Queued == X.Many, "board: counts include actual hunter replacements and specials");
 			Sum += X.Many;
 		}
+		int32 AtLanding = 0;
+		for (const auto& G : R->Queue) if (G.Road == Board.MainRoad) AtLanding += G.Count;
+		Expect(AtLanding > 0 && AtLanding == Board.LandingCount, "board: landing sign matches the real wave 21 on Medium");
 		Expect(Sum && Sum == R->SurfersInWave(), "board: total matches the whole spawn queue");
 	}
 

@@ -68,6 +68,9 @@ namespace RoundPage
 		P.Number(TEXT("Camera speed with keys or stick"), TEXT("%"), "BuildPanSpeed", 5, 5, 100, 0, [] { return SRoundScreens::PanSpeed; }, [](double V) { SRoundScreens::PanSpeed = V; }).Starts(25);
 		P.Switch(TEXT("Small tower cards to leave more room for the map"), "BuildShortCards", [] { return SRoundScreens::bShortCards; }, [Refresh](bool b) { SRoundScreens::bShortCards = b; Refresh(); }).Starts(1);
 		P.Switch(TEXT("Purple flags on towers with a goal"), "BuildGoalFlags", [] { return SRoundScreens::bGoalFlags; }, [](bool b) { SRoundScreens::bGoalFlags = b; }).Starts(1);
+		P.Switch(TEXT("Grow tower figures with their tier"), "BuildGrowth", [] { return SRoundScreens::bGrowFigures; }, [](bool b) { SRoundScreens::bGrowFigures = b; }).Starts(1);
+		P.Switch(TEXT("Light up the main road and its landing"), "BuildLanding", [] { return SRoundScreens::bLanding; }, [](bool b) { SRoundScreens::bLanding = b; }).Starts(1);
+		P.Switch(TEXT("Show where crowds pass while placing"), "BuildCrowdMap", [] { return SRoundScreens::bRoadCrowds; }, [](bool b) { SRoundScreens::bRoadCrowds = b; }).Starts(1);
 		P.Switch(TEXT("Compare two upgrades beside a tower"), "BuildCompare", [] { return SRoundScreens::bCompare; }, [Refresh](bool b) { SRoundScreens::bCompare = b; Refresh(); }).Starts(1);
 		P.Switch(TEXT("Show what each path does with symbols"), "BuildPurpose", [] { return SRoundScreens::bPurpose; }, [](bool b) { SRoundScreens::bPurpose = b; }).Starts(1);
 		P.Switch(TEXT("Show the next wave on the map"), "BuildForecast", [] { return SRoundScreens::bForecast; }, [](bool b) { SRoundScreens::bForecast = b; }).Starts(1);

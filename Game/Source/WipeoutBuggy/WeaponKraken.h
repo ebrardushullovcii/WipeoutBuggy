@@ -11,7 +11,7 @@ class ARoundGame;
 struct FBouncer
 {
 	/** Which landing place closes, and where its surfers go instead. False if nothing closes in this wave. */
-	static bool Pick(const ARoundGame& Round, int32 PlacesOpen, int32& Closed, int32& Instead);
+	static bool Pick(const ARoundGame& Round, int32 PlacesOpen, int32& Closed, int32& Instead, bool bRecord = true);
 	/** So many seconds later than planned. */
 	static float Late();
 

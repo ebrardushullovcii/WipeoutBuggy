@@ -1710,6 +1710,7 @@ void SRoundScreens::BuildMap(FPainter& P)
 	const float Far = FMath::Clamp((Zoom - 26000.f) / FMath::Max(MaxZoom - 26000.f, 1.f), 0.f, 1.f);
 	TagBoxes.Reset();
 	// Let the sand, snow or tarmac itself show the road. The chevrons run from landing to tank.
+	if (bCompare && bLanding) Landing(P);
 	if (bDirections) for (int32 i = 0; i < FMath::Min(Round->RoadsOpen(), M.Roads.Num()); ++i)
 	{
 		const FRoad& Road = M.Roads[i];
@@ -1761,7 +1762,7 @@ void SRoundScreens::BuildMap(FPainter& P)
 		Spots.Add({ Id, Mid - FVector2f(Hw, Hw) * .5f, { Hw, Hw }, [this, i] { ChooseSite(i); }, false, Flat(S.Where) });
 	}
 	// After the squares, so no plus covers the reason
-	SpotSays = FSpotSays(); TowerDetail.Reset();
+	SpotSays = FSpotSays(); TowerDetail.Reset(); Nearby = INDEX_NONE;
 	if (Chosen.IsValid()) QuickPreview();
 	if (Chosen.IsValid() && !bGroup) RangeMap(P, *Chosen);
 	else if (OnGround() || bHeld) Ground(P);
@@ -1770,7 +1771,7 @@ void SRoundScreens::BuildMap(FPainter& P)
 	CarrierTags(P, &TagBoxes);
 	CarMarker(P, FBox2f(FVector2f(0, 145), FVector2f(RackWidth(), MapBottom())));
 	SaySpot(P);
-	if (bCompare) { Overview(P); return; }
+	if (bCompare) { LandingCard(P); Overview(P); return; }
 	Wallet(P, 30);
 	const bool bPlacing = !Pick.IsNone() || Pad != INDEX_NONE || bHeld;
 	if (!bPlacing && !Chosen.IsValid() && Now - SoldAt < 2.2)
@@ -1869,7 +1870,7 @@ void SRoundScreens::CarMarker(const FPainter& P, const FBox2f& Room)
 		P.Shape(TArray<FVector2f>{ At + Out * (41.f * K), At + (Out * 26.f + Across * 10.f) * K, At + (Out * 26.f - Across * 10.f) * K }, Mint);
 	}
 	const float Offset = Factor > 1.f && D.Y > 0.f ? -49.f : 22.f;
-	P.Text(TEXT("YOU"), At + FVector2f(0, Offset * K), EFont::Black, 21.f * K, Mint, EAlign::Center, 4);
+	if (!bCompare) P.Text(TEXT("YOU"), At + FVector2f(0, Offset * K), EFont::Black, 21.f * K, Mint, EAlign::Center, 4);
 }
 
 void SRoundScreens::Trails(const FPainter& P) const
@@ -1911,6 +1912,7 @@ void SRoundScreens::Reach(const FPainter& P, const FVector& Where, FName Kind, b
 		SpotSays = { S, Mid, bGood, 0.f };
 	};
 	// He reaches towers, not roads.
+	if (bCompare && Pick.IsNone() && !bHeld) return;
 	if (const FString S = FMax::Promise(*Round, Where, Kind); !S.IsEmpty()) { Label(S, FMax::Worth(*Round, Where, Kind) > 0.f); return; }
 	const FDataRow* Row = FGameData::Get().Table("tower_stats").Find(FName(*(Kind.ToString() + TEXT("_Base_0_Range"))));
 	if (!Row) return;
@@ -1956,7 +1958,11 @@ void SRoundScreens::Reach(const FPainter& P, const FVector& Where, FName Kind, b
 	if (!I) return;
 	const FString S = Free ? FString::Printf(TEXT("%s sees %d of %d surfers"), *I->DisplayName, Seen, People.Num()) : Metres && Later ? FString::Printf(TEXT("%s: %d m of road, %d m later"), *I->DisplayName, Metres, Later) : Metres ? FString::Printf(TEXT("%s: %d m of road"), *I->DisplayName, Metres)
 		: Later ? FString::Printf(TEXT("%s: no road yet, %d m later"), *I->DisplayName, Later) : FString::Printf(TEXT("%s reaches no road from here"), *I->DisplayName);
-	Label(S, (Free ? Seen : Metres + Later) > 0);
+	if (bCompare && bRoadCrowds && bAllowed && People.Num() == 100 && Project(Where, NearPoint))
+	{
+		NearKind = Kind; Nearby = Seen;
+	}
+	else Label(S, (Free ? Seen : Metres + Later) > 0);
 }
 
 float SRoundScreens::Cards(FPainter& All)

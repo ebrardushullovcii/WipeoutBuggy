@@ -56,12 +56,12 @@ namespace TowerSigns
 		return Path(*T.Info, Main(T)) == Kind || Path(*T.Info, Main(T), true) == Kind;
 	}
 
-	void Draw(const FPainter& P, int32 Kind, FVector2f Centre, float Radius)
+	void Draw(const FPainter& P, int32 Kind, FVector2f Centre, float Radius, bool bDisc)
 	{
 		if (Kind < 0 || Kind >= Count) return;
 		const auto At = [Centre, Radius](float X, float Y) { return Centre + FVector2f(X, Y) * (Radius / 20.f); };
 		const float Stroke = FMath::Max(1.7f, Radius * .15f);
-		P.Circle(Centre, Radius, Color(Kind), Stroke, Ink);
+		if (bDisc) P.Circle(Centre, Radius, Color(Kind), Stroke, Ink);
 		if (Kind == Crowds)
 		{
 			for (float X : { -8.f, 8.f, 0.f })
@@ -83,10 +83,13 @@ namespace TowerSigns
 			}
 			else
 			{
+				// Three separated flight feathers and the rounded shoulder of the wing.
+				P.Circle(At(-7, 5), Radius * .30f, Cream);
 				for (int32 I = 0; I < 3; ++I)
 				{
-					const float Y = -9.f + 5.f * I, X = 14.f - 4.f * I;
-					P.Shape(TArray<FVector2f>{ At(-12, 7), At(-3, Y + 1), At(X, Y), At(X - 5, Y + 5), At(-4, 9) }, Cream);
+					const float Y = -12.f + 7.f * I, X = 14.f - 2.f * I;
+					P.Shape(TArray<FVector2f>{ At(-11, 3 + 3 * I), At(-6, Y + 4), At(X, Y), At(X - 4, Y + 5), At(-3, Y + 8) }, Cream);
+					if (I < 2) P.Line(TArray<FVector2f>{ At(-2, Y + 8), At(X - 2, Y + 5) }, Color(Kind), Stroke * .8f);
 				}
 			}
 		}
@@ -125,14 +128,23 @@ namespace TowerSigns
 		Wave = Next->Number;
 		MainRoad = Next->RoadsOpen == 1 ? 0 : R.MainRoad(Wave);
 		RoadName = R.Map().Roads.IsValidIndex(MainRoad) ? R.Map().Roads[MainRoad].DisplayName : FString(TEXT("All roads"));
-		R.PreviewArrivals(*Next, [this](FName NameOfEnemy, int32 Many)
+		R.PreviewArrivals(*Next, [this](FName NameOfEnemy, int32 Many, int32 Lane)
 		{
+			if (Lane == MainRoad) LandingCount += Many;
 			if (FArrival* Found = Coming.FindByPredicate([NameOfEnemy](const FArrival& X) { return X.Name == NameOfEnemy; })) Found->Many += Many;
 			else Coming.Add({ NameOfEnemy, Many });
 			const int32 Kind = Enemy(NameOfEnemy);
 			if (Kind != None) Traffic[Kind] += Many;
 		});
-		Coming.StableSort([](const FArrival& A, const FArrival& B) { return A.Many > B.Many; });
+		Coming.StableSort([](const FArrival& A, const FArrival& B)
+		{
+			const auto Priority = [](const FArrival& X)
+			{
+				const auto& E = FGameData::Get().Enemy(X.Name);
+				return E.bBoss ? 2 : E.bFlies ? 1 : 0;
+			};
+			return Priority(A) == Priority(B) ? A.Many > B.Many : Priority(A) > Priority(B);
+		});
 		for (int32 I = Wave - 1; Waves.IsValidIndex(I) && !(NextFlyers && NextBoss); ++I)
 		{
 			for (const FWaveGroup& G : Waves[I].Groups)

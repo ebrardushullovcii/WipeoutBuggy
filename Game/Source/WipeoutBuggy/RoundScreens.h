@@ -60,6 +60,7 @@ public:
 	bool IslandFigures() const { return IsMapOpen() && bFigures; }
 	ATowerActor* BuildGhost() const;
 	static inline bool bQuick = true, bFigures = true, bDirections = true, bGroupGoals = true, bDragCards = true, bRepeat = true;
+	static inline bool bGrowFigures = true, bLanding = true, bRoadCrowds = true;
 	static inline bool bCompare = true, bPurpose = true, bForecast = true, bCensus = true;
 	static inline float FigureHeight = 96.f, NeighbourSize = 66.f;
 	int32 GroupCost() const;
@@ -207,6 +208,11 @@ private:
 	void Help(const Sign::FPainter& P) const;
 
 	void BuildMap(Sign::FPainter& P);
+	void Landing(const Sign::FPainter& P) const;
+	void LandingCard(const Sign::FPainter& P) const;
+	mutable int32 Nearby = INDEX_NONE;
+	mutable FVector2f NearPoint = FVector2f::ZeroVector;
+	mutable FName NearKind;
 	bool HoverMap(FVector2f Point) const;
 	void Figures(Sign::FPainter& P);
 	void PanelFigure(const Sign::FPainter& P, const FString& Picture, FVector2f Foot, FVector2f Size) const;

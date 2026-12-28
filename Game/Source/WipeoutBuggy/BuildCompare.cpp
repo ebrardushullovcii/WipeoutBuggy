@@ -82,15 +82,16 @@ void SRoundScreens::Compare(FPainter& P)
 	const bool Mixed = bGroup && Selected.ContainsByPredicate([&](const auto& Other) { return Other.IsValid() && Other->Info != T.Info; });
 	const FString Who = Mixed ? FString(TEXT("Mixed towers")) : Whole ? Whole->Info->DisplayName : Info.DisplayName;
 	Caption(P, Who, At + FVector2f(24, 17), 266, EFont::Sign, 28, Cream);
+	const auto Earned = [this](const ATowerActor& A) { return Round->GetPhase() == ERoundPhase::Ready ? A.Earned - A.EarnedAtWaveStart : A.EarnedLastWave; };
 	int32 Rank = 1, Total = 0;
 	for (const ATowerActor* Other : Round->AllTowers()) if (Other && !MergedTowers::IsMerged(*Other))
 	{
 		++Total;
-		Rank += Other->EarnedLastWave > T.EarnedLastWave;
+		Rank += Earned(*Other) > Earned(T);
 	}
 	const FLinearColor Mint = Hex(0x53FFCE);
-	const FString Record = bGroup ? FString::Printf(TEXT("%d selected"), GroupSize()) : T.EarnedLastWave > 0.f ?
-		FString::Printf(TEXT("#%d of %d last wave"), Rank, Total) : FString::Printf(TEXT("%d XP saved"), FMath::FloorToInt(T.Bar));
+	const FString Record = bGroup ? FString::Printf(TEXT("%d selected"), GroupSize()) : Earned(T) > 0.f ?
+		FString::Printf(TEXT("#%d of %d last wave"), Rank, Total) : FString::Printf(TEXT("Tiers %d + %d"), T.Tier[0], T.Tier[1]);
 	Caption(P, Record, At + FVector2f(bGroup ? 382 : 485, 23), bGroup ? 90.f : 189.f, EFont::Black, 21, Mint, EAlign::Right);
 
 	for (int32 Path : { 0, 1 })
@@ -136,7 +137,11 @@ void SRoundScreens::Compare(FPainter& P)
 			const int32 Also = TowerSigns::Path(Info, Path, true);
 			if (Also != INDEX_NONE) TowerSigns::Draw(P, Also, A + FVector2f(181, 27), 15);
 			if (Forecast.Traffic[Role])
-				P.Text(Number(Forecast.Traffic[Role]), A + FVector2f(224, 67), EFont::Black, 24, Cream, EAlign::Center, 3);
+			{
+				const FString Many = Number(Forecast.Traffic[Role]) + (Forecast.Traffic[Role] == 1 ? TEXT(" comes") : TEXT(" come"));
+				const float LabelPx = 21.f * FMath::Min(1.f, 124.f / FMath::Max(1.f, Measure(Many, Font(EFont::Black, 21)).X));
+				P.Text(Many, A + FVector2f(249, 74), EFont::Black, LabelPx, Cream, EAlign::Right, 3);
+			}
 		}
 		const bool Locks = !bGroup && !AEndless::BothPaths(Round) && T.Tier[1 - Path] == 2 && T.Tier[Path] <= 2;
 		if (Locks)

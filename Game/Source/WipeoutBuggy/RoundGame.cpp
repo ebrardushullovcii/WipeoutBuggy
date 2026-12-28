@@ -438,27 +438,38 @@ namespace
 		bool Spread(const FWaveGroup& G) const { return Stretch > 1.f && (G.Enemy == "Surfer" || G.Enemy == "SurferNoodles"); }
 		int32 Size(const FWaveGroup& G) const { return FMath::Max(1, Spread(G) ? FMath::Min(G.GroupSize, Riders) : G.GroupSize); }
 		static bool Turn(int32 Group, float Share) { return FMath::FloorToInt((Group + 1) * Share + .5f) > FMath::FloorToInt(Group * Share + .5f); }
+		static int32 Landing(const FWaveGroup& G, int32 Main, int32 Open, int32 N, int32 Shift, int32& Others)
+		{
+			if (G.Road) return G.Road - 1;
+			if (Main == INDEX_NONE || FGameData::Get().Enemy(G.Enemy).bBoss) return (N + Shift) % Open;
+			return Turn(N, ARoundGame::MainRoadShare()) ? Main : (Main + 1 + Others++ % (Open - 1)) % Open;
+		}
 		static int32 Hunters(int32 K, float Rate) { return FMath::Max(FMath::RoundToInt(K * Rate), 1); }
 	};
 }
 
-void ARoundGame::PreviewArrivals(const FWaveInfo& W, TFunctionRef<void(FName, int32)> Send) const
+void ARoundGame::PreviewArrivals(const FWaveInfo& W, TFunctionRef<void(FName, int32, int32)> Send) const
 {
 	const FLandingPlan Plan(*this, W);
+	FRandomStream PreviewDice = Dice;
+	const int32 Main = W.RoadsOpen > 1 ? MainRoad(W.Number) : INDEX_NONE;
+	int32 Shut = INDEX_NONE, To = INDEX_NONE;
+	const bool Reroute = FBouncer::Pick(*this, W.RoadsOpen, Shut, To, false);
 	for (const FWaveGroup& G : Surfers->Special.InWave(W.Groups))
 	{
-		const int32 Many = HowMany(G, W.Number);
+		const int32 Shift = PreviewDice.RandRange(0, FMath::Max(W.RoadsOpen - 1, 0));
+		int32 Others = Shift;
 		const float Hunt = G.Enemy == "Surfer" ? HunterShare(W.Number) : 0.f;
-		if (Hunt <= 0.f) { Send(G.Enemy, Many); continue; }
-		int32 Ordinary = 0, Birds = 0;
-		for (int32 N = 0, Left = Many; Left > 0; ++N)
+		for (int32 N = 0, Left = HowMany(G, W.Number); Left > 0; ++N)
 		{
 			const int32 Size = FMath::Min(Plan.Size(G), Left);
-			if (FLandingPlan::Turn(N, Hunt)) Birds += FLandingPlan::Hunters(Size, Rule("HuntersPerSurfer")); else Ordinary += Size;
+			int32 Road = FLandingPlan::Landing(G, Main, W.RoadsOpen, N, Shift, Others);
+			const bool HuntersHere = FLandingPlan::Turn(N, Hunt);
+			const FName Who = HuntersHere ? FName("CarHunter") : G.Enemy;
+			if (Reroute && Road == Shut && !FGameData::Get().Enemy(Who).bBoss) Road = To;
+			Send(Who, HuntersHere ? FLandingPlan::Hunters(Size, Rule("HuntersPerSurfer")) : Size, Road);
 			Left -= Size;
 		}
-		if (Ordinary) Send(G.Enemy, Ordinary);
-		if (Birds) Send("CarHunter", Birds);
 	}
 }
 
@@ -489,7 +500,6 @@ void ARoundGame::StartWave()
 		const int32 LandingSize = Plan.Size(G);
 		const int32 Groups = FMath::Max(FMath::DivideAndRoundUp(Count, LandingSize), 1);
 		const int32 Shift = Dice.RandRange(0, FMath::Max(W.RoadsOpen - 1, 0));
-		const bool bToMain = Main != INDEX_NONE && !G.Road && !FGameData::Get().Enemy(G.Enemy).bBoss;
 		const float Hunt = G.Enemy == "Surfer" ? HunterShare(WaveNow) : 0.f;
 		// Every so many groups, spread evenly over the wave.
 		const auto Turn = FLandingPlan::Turn;
@@ -498,8 +508,7 @@ void ARoundGame::StartWave()
 		{
 			int32 K = FMath::Min(LandingSize, Left);
 			Left -= K;
-			int32 Road = G.Road ? G.Road - 1 : (g + Shift) % W.RoadsOpen;
-			if (bToMain) Road = Turn(g, MainRoadShare()) ? Main : (Main + 1 + Others++ % (W.RoadsOpen - 1)) % W.RoadsOpen;
+			const int32 Road = FLandingPlan::Landing(G, Main, W.RoadsOpen, g, Shift, Others);
 			FName Who = G.Enemy;
 			if (Turn(Rest++, Hunt))
 			{

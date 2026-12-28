@@ -1,6 +1,7 @@
 #include "RoundScreens.h"
 #include "BuildFraming.h"
 #include "ClamAct.h"
+#include "Crowd.h"
 #include "GameData.h"
 #include "GameSettings.h"
 #include "RoundGame.h"
@@ -20,23 +21,35 @@ namespace
 void SRoundScreens::WaveBoard(const FPainter& P)
 {
 	if (!bForecast || !Forecast.Wave) return;
-	const float Width = FMath::Min(960.f, W - 675.f);
+	const float Width = FMath::Min(1120.f, W - 655.f);
 	const FVector2f At((W - Width) * .5f, -13.f);
 	P.Plate(EPlate::Navy, At, { Width, 139 });
 	Fit(P, FString::Printf(TEXT("Wave %d"), Forecast.Wave), At + FVector2f(23, 25), 206, EFont::Sign, 40, Mustard);
 	Fit(P, Forecast.MainRoad != INDEX_NONE ? TEXT("Most at ") + Forecast.RoadName : Forecast.RoadName,
 		At + FVector2f(24, 80), 208, EFont::ExtraBold, 26, Cream);
-	const float Room = Width - 476.f;
-	const int32 N = Forecast.Coming.Num();
+	int32 Special = 0;
+	for (const auto& Arrival : Forecast.Coming)
+	{
+		const auto& Enemy = FGameData::Get().Enemy(Arrival.Name);
+		if (Enemy.bBoss || Enemy.bFlies) ++Special;
+	}
+	const int32 N = FMath::Min(Forecast.Coming.Num(), FMath::Max(Special, Forecast.Coming.Num() > 5 ? 4 : 5));
+	const int32 Extra = Forecast.Coming.Num() - N;
+	const float Room = Width - 476.f - (Extra ? 84.f : 0.f);
 	const float Gap = Room / FMath::Max(N, 1);
+	if (Extra)
+	{
+		Fit(P, FString::Printf(TEXT("+%d"), Extra), At + FVector2f(Width - 274, 34), 68, EFont::Black, 31, Mustard, EAlign::Center);
+		Fit(P, TEXT("more"), At + FVector2f(Width - 274, 72), 69, EFont::Bold, 22, Cream, EAlign::Center);
+	}
 	for (int32 I = 0; I < N; ++I)
 	{
 		const auto& Arrival = Forecast.Coming[I];
 		const FVector2f A = At + FVector2f(240 + I * Gap, 30);
-		const float Icon = FMath::Min(58.f, Gap * .45f);
+		const float Icon = FMath::Min(62.f, Gap * .46f);
 		P.Image(EnemyIcon(Arrival.Name), A, { Icon, Icon });
-		Fit(P, Number(Arrival.Many), A + FVector2f(Icon, 5), Gap - Icon - 4, EFont::Black, 33, Cream);
-		if (bPurpose) TowerSigns::Draw(P, TowerSigns::Enemy(Arrival.Name), A + FVector2f(Icon * .5f, 72.f), 15.f);
+		Fit(P, Number(Arrival.Many), A + FVector2f(Icon - 5, 23), Gap - Icon + 1, EFont::Black, 32, Cream);
+		if (bPurpose) TowerSigns::Draw(P, TowerSigns::Enemy(Arrival.Name), A + FVector2f(Icon * .5f, 72.f), 18.f);
 	}
 	const FVector2f Edge = At + FVector2f(Width - 222.f, 31);
 	P.Fill(Edge, { 3, 78 }, NavyLight);
@@ -138,4 +151,66 @@ void SRoundScreens::Overview(FPainter& P)
 		Fit(P, TowerDetail, Bar + FVector2f(Width * .5f, 9), Width - 44.f, EFont::Bold, 25, Cream, EAlign::Center);
 	}
 	if (Chosen.IsValid() && !bExtendSelection) Compare(P);
+}
+
+void SRoundScreens::LandingCard(const FPainter& P) const
+{
+	const auto* Info = FGameData::Get().Tower(NearKind);
+	if (Nearby < 0 || !Info || Pick.IsNone() || !SpotSays.Text.IsEmpty()) return;
+	const FVector2f Size(351, bPurpose ? 175 : 105);
+	const FVector2f At(FMath::Clamp(NearPoint.X + (NearPoint.X >= W * .55f ? -Size.X - 131 : 131), 25.f, W - Size.X - 25),
+		FMath::Clamp(NearPoint.Y - Size.Y - 48, 147.f, MapBottom() - Size.Y - 12));
+	P.Outlined(At, Size, Ink, 21, 4, Cream);
+	P.Outlined(At + FVector2f(7, 7), Size - FVector2f(14, 14), Nearby >= 45 ? Hex(0x215D36) : Nearby >= 20 ? Hex(0x956012) : Hex(0x913A29), 16, 3, Cream);
+	P.Text(Number(Nearby), At + FVector2f(73, 14), EFont::Black, Nearby < 100 ? 62 : 50, Cream, EAlign::Center);
+	P.Text(TEXT("of 100 surfers"), At + FVector2f(142, 22), EFont::Black, 24, Cream);
+	P.Text(TEXT("pass here"), At + FVector2f(142, 51), EFont::Bold, 23, Cream);
+	if (!bPurpose) return;
+	P.Fill(At + FVector2f(25, 96), { 301, 2 }, Cream.CopyWithNewOpacity(.6f));
+	for (int32 Path : { 0, 1 })
+	{
+		const FVector2f A = At + FVector2f(50 + Path * 123, 131);
+		TowerSigns::Draw(P, TowerSigns::Path(*Info, Path), A, 23);
+		const int32 Also = TowerSigns::Path(*Info, Path, true);
+		if (Also != INDEX_NONE) TowerSigns::Draw(P, Also, A + FVector2f(42, 0), 19);
+	}
+	P.Text(TEXT("or"), At + FVector2f(111, 116), EFont::Black, 21, Cream);
+	P.Text(TEXT("later"), At + FVector2f(253, 116), EFont::Black, 22, Cream);
+}
+
+void SRoundScreens::Landing(const FPainter& P) const
+{
+	const int32 Lane = Forecast.MainRoad;
+	if (!Round->Map().Roads.IsValidIndex(Lane) || !Forecast.LandingCount) return;
+	const FRoad& Road = Round->Map().Roads[Lane];
+	TArray<FVector2f> Points;
+	const auto Flush = [&]
+	{
+		if (Points.Num() > 1)
+		{
+			P.Line(Points, Ink.CopyWithNewOpacity(.39f), 29.f);
+			P.Line(Points, Hex(0xF66A29).CopyWithNewOpacity(.72f), 23.f);
+		}
+		Points.Reset();
+	};
+	for (int32 I = 0; I < Road.Points.Num(); I += 3)
+	{
+		const FVector2f A = Road.Points[I];
+		FVector2f Screen;
+		if (Project(FVector(A.X, A.Y, Round->Crowd()->RoadGround(Lane, float(I)) + 45.f), Screen)) Points.Add(Screen);
+		else Flush();
+	}
+	Flush();
+	const FVector2f Beach = Road.At(0.f);
+	FVector2f At;
+	if (!Project(FVector(Beach.X, Beach.Y, Round->Crowd()->RoadGround(Lane, 0.f) + 45.f), At)) return;
+	if (At.X < 0 || At.X > W || At.Y < 0 || At.Y > MapBottom() + 20) return;
+	At.X = FMath::Clamp(At.X, 72.f, W - 72.f);
+	At.Y = FMath::Clamp(At.Y, 188.f, MapBottom() - 65.f);
+	P.Circle(At, 52, Red, 7, Ink);
+	P.Circle(At, 49, Red, 3, Cream);
+	if (Forecast.Coming.Num()) P.Image(EnemyIcon(Forecast.Coming[0].Name), At - FVector2f(42, 58), { 84, 84 });
+	const FString Many = Number(Forecast.LandingCount);
+	const float Px = 34.f * FMath::Min(1.f, 95.f / FMath::Max(1.f, Measure(Many, Font(EFont::Black, 34)).X));
+	P.Text(Many, At + FVector2f(0, 14), EFont::Black, Px, Cream, EAlign::Center, 4);
 }

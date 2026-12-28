@@ -113,7 +113,20 @@ void AMenuTest::FillIsland()
 				Then([Input] { Input(EKeys::LeftShift, false); });
 			}, [UI] { return UI()->GroupOpen() && UI()->GroupSize() == 2; } },
 			{ TEXT("place"), 1.f, [this, Click, Aim, NextPad] { Click("CardFreezer"); Then([Aim, NextPad] { Aim(NextPad()); }); },
-				[UI] { return UI()->InHand() == "Freezer"; } }
+				[UI] { return UI()->InHand() == "Freezer"; } },
+			{ TEXT("arrivals"), .4f, [this]
+			{
+				TowerSigns::FBoard Preview; Preview.Read(*Round);
+				KillsWas = 0;
+				for (const auto& Row : Preview.Coming)
+				{
+					KillsWas += Row.Many;
+					UE_LOG(LogTemp, Display, TEXT("MENU: incoming %s x%d"), *Row.Name.ToString(), Row.Many);
+				}
+				Round->SetBuilding(false);
+				Round->StartWave();
+				UE_LOG(LogTemp, Display, TEXT("MENU: wave %d forecast %d, spawned %d, landing %d"), Round->Wave(), int32(KillsWas), Round->SurfersInWave(), Preview.LandingCount);
+			}, [this] { return KillsWas > 0 && KillsWas == Round->SurfersInWave(); }, false }
 		};
 		return;
 	}

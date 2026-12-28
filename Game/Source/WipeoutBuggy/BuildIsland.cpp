@@ -74,6 +74,8 @@ ATowerActor* SRoundScreens::BuildGhost() const { return Ghost.Get(); }
 void SRoundScreens::Figures(FPainter& P)
 {
 	TowerButtons.Reset();
+	struct FFootSign { int32 Index, Kind, Level; FVector2f Foot; bool bBright, bBroken, bSelect; };
+	TArray<FFootSign, TInlineAllocator<48>> Marks;
 	const float CloseUp = FMath::Clamp((MaxZoom / FMath::Max(Zoom, 1.f) - 1.f) * .65f, 0.f, 1.f);
 	const float High = FigureHeight * (1.f + .73f * CloseUp);
 	const bool bPlace = !Pick.IsNone() && FBuildRules::bAnywhere;
@@ -137,7 +139,9 @@ void SRoundScreens::Figures(FPainter& P)
 			Distance = FMath::Min(Distance, float(FVector::Dist2D(World, There)));
 		}
 		const float Tight = FMath::Clamp((3500.f - Distance) / 1900.f, 0.f, 1.f);
-		const float Height = bFigures ? High * (1.f - Tight * (1.f - NeighbourSize * .01f) * (1.f - CloseUp)) : 34.f;
+		const int32 Level = bCompare ? FMath::Max(Show.Tier[0], Show.Tier[1]) : T->Tier[0] + T->Tier[1];
+		const float Growth = bCompare && bGrowFigures ? .65f + .066f * Level : 1.f - Tight * (1.f - NeighbourSize * .01f) * (1.f - CloseUp);
+		const float Height = bFigures ? High * Growth : 34.f;
 		const float Width = bFigures ? FMath::Clamp(Height * Native.X / FMath::Max(Native.Y, 1.f), Height * .48f, Height * .93f) : 36.f;
 		const FVector2f Size(Width, Height);
 		const float Rad = FMath::Clamp(Width * .45f, 16.f, 38.f);
@@ -155,17 +159,25 @@ void SRoundScreens::Figures(FPainter& P)
 					++TestFootSamples;
 				}
 			}
-			Base(P, BaseAt, Rad, Rim);
-			Figure(P, Picture, BaseAt, Size, Rim, bLit);
+			const FPainter Layer = P.Faded(HoverRole == INDEX_NONE || bRole ? 1.f : .22f);
+			if (bCompare && T == Chosen.Get() && !bGroup)
+			{
+				P.Circle(Body, Height * .58f, Mustard.CopyWithNewOpacity(.36f), 7.f, Ink);
+				P.Circle(Body, Height * .58f, Ink.CopyWithNewOpacity(0.f), 4.f, Mustard);
+			}
+			Base(Layer, BaseAt, Rad, Rim);
+			Figure(Layer, Picture, BaseAt, Size, Rim, bLit);
 		}
 		const float K = TagScale * .009f * FMath::Clamp(Height / 85.f, .79f, 1.f);
 		const FVector2f Badge = BaseAt + FVector2f(Rad * .77f, 2);
 		const int32 Main = TowerSigns::Main(*T);
-		const int32 Level = bCompare ? T->Tier[Main] : T->Tier[0] + T->Tier[1];
 		if (bCompare && bPurpose && !Whole)
-			TowerSigns::Draw(P, TowerSigns::Path(*T->Info, Main), BaseAt + FVector2f(-4, 2), 15.f * K);
-		P.Circle(Badge, 15.f * K, Show.IsBroken() ? Red : Navy, 2.f * K, Rim);
-		P.Text(Show.IsBroken() ? TEXT("!") : FString::FromInt(Level), Badge - FVector2f(0, 13) * K, EFont::Black, 21.f * K, Cream, EAlign::Center);
+			Marks.Add({ T->Index, TowerSigns::Path(*T->Info, Main), Level, BaseAt, HoverRole == INDEX_NONE || bRole, Show.IsBroken(), T == Chosen.Get() && !bGroup });
+		else
+		{
+			P.Circle(Badge, 15.f * K, Show.IsBroken() ? Red : Navy, 2.f * K, Rim);
+			P.Text(Show.IsBroken() ? TEXT("!") : FString::FromInt(Level), Badge - FVector2f(0, 13) * K, EFont::Black, 21.f * K, Cream, EAlign::Center);
+		}
 		const float Cost = T->bSaves && !Whole ? T->BarSize() : 0.f;
 		if (Cost > 0 && T->Bar > 0)
 			P.Bar(BaseAt + FVector2f(-Rad, 6), { Rad * 1.35f, 6 }, FMath::Clamp(T->Bar / Cost, 0.f, 1.f), Hex(0xC79AFF), 3.f, false);
@@ -203,6 +215,27 @@ void SRoundScreens::Figures(FPainter& P)
 		TagBoxes.Add(FBox2f(Body - Half, Body + Half));
 		TowerButtons.Add({ Id, Body, HitRadius, BaseAt });
 		if (!bPlace) Spots.Add({ Id, Body - Half, Half * 2.f, Open, true, Virtual });
+	}
+	// Foot signs come last and use stable tower order. A hover changes paint order only.
+	Marks.Sort([](const FFootSign& A, const FFootSign& B) { return A.Index < B.Index; });
+	TArray<FBox2f> Occupied;
+	const float ScaleOfMark = TagScale * .01f;
+	const FVector2f HalfSign = FVector2f(27, 18) * ScaleOfMark;
+	for (const FFootSign& Mark : Marks)
+	{
+		const FVector2f Want = Mark.Foot + FVector2f(6, 4) * ScaleOfMark;
+		FVector2f At = Want;
+		const FBox2f Room(HalfSign, FVector2f(W, MapBottom()) - HalfSign);
+		if (!SignRoom::Nearest(Want, Room, Occupied, At)) At = Want;
+		if (Mark.Foot.Y > MapBottom() + 18.f) continue;
+		Occupied.Add(FBox2f(At - HalfSign * 2.f, At + HalfSign * 2.f));
+		const FPainter Layer = P.Faded(Mark.bBright ? 1.f : .17f);
+		if (FVector2f::Distance(At, Want) > 16.f) Layer.Line(TArray<FVector2f>{ Mark.Foot, At }, Ink, 4);
+		const FLinearColor C = Mark.bBroken ? Red : TowerSigns::Color(Mark.Kind);
+		Layer.Outlined(At - HalfSign, HalfSign * 2.f, C, 17.f * ScaleOfMark, 3.f, Mark.bSelect ? Mustard : Ink);
+		TowerSigns::Draw(Layer, Mark.Kind, At - FVector2f(9, 0) * ScaleOfMark, 17.f * ScaleOfMark, false);
+		Layer.Text(Mark.bBroken ? TEXT("!") : Number(Mark.Level), At + FVector2f(13, -15) * ScaleOfMark, EFont::Black, 23.f * ScaleOfMark, Cream, EAlign::Center, 2);
+		TagBoxes.Add(FBox2f(At - HalfSign, At + HalfSign));
 	}
 	if (bFigures && !Pick.IsNone() && Ghost.IsValid() && (OnGround() || Spots.Current.ToString().StartsWith(TEXT("Pad"))))
 	{
