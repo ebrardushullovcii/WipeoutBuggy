@@ -23,6 +23,8 @@ SpeedFarAhead,0.92,share,And this share once they're EaseMetres ahead
 SpeedBehind,1.35,share,Rivals behind the player get up to this share of the player's usual speed
 CatchUpMetres,45,m,Rivals this far behind get all of SpeedBehind. Closer ones get less
 CatchUpCurve,0.8,,How that grows with the distance: 1 evenly. Below 1 it starts right behind the player and above 1 only far back
+ChaseAtOnce,2,rivals,So many chase the player with all of this: the ones that are nearest behind
+ChaseRest,0.3,share,How much of it the others behind them do
 ChasePull,1.35,times,How much harder the engine of a rival pulls that is CatchUpMetres behind the player. Without it the speed is allowed but never reached
 ChaseGrip,1.3,times,How much more it dares in bends then
 ChaseMistakes,0.4,share,How many of its mistakes are left then

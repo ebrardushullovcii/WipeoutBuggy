@@ -124,6 +124,8 @@ namespace RacePage
 		Rule(P, TEXT("Rivals behind: their speed next to yours, at most"), TEXT("%"), "SpeedBehind", 5, 100, 250, 0, 100);
 		Rule(P, TEXT("How far behind they need to be for that"), TEXT(" m"), "CatchUpMetres", 10, 10, 400, 0, 1);
 		Rule(P, TEXT("How soon that starts: below 1 right behind you, above 1 only far back"), TEXT(""), "CatchUpCurve", 0.1, 0.3, 3, 1, 1);
+		Rule(P, TEXT("Rivals chasing you: how many at once with all they have"), TEXT(""), "ChaseAtOnce", 1, 0, 7, 0, 1);
+		Rule(P, TEXT("Rivals chasing you: how much of that the others do"), TEXT("%"), "ChaseRest", 5, 0, 100, 0, 100);
 		Rule(P, TEXT("Rivals chasing you: how hard their engines pull"), TEXT("%"), "ChasePull", 5, 100, 250, 0, 100);
 		Rule(P, TEXT("Rivals chasing you: how much speed they dare in bends"), TEXT("%"), "ChaseGrip", 5, 100, 250, 0, 100);
 		Rule(P, TEXT("Rivals chasing you: how many of their mistakes are left"), TEXT("%"), "ChaseMistakes", 10, 0, 100, 0, 100);

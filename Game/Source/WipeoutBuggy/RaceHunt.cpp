@@ -94,6 +94,12 @@ void FRaceHunt::Step(TArray<FRacer>& All, const ARaceTrack& Road, int32 PlayerId
 		if (Best) { Begin(*Best, *Me, How); Next = Num(TEXT("HuntGap")) / FMath::Clamp(Fight, 0.2f, 3.f); }
 	}
 
+	// All seven at once would be a pack that nobody gets away from. The nearest ones chase, and the others only keep up.
+	for (FRacer& X : All)
+	{
+		X.InLine = 0;
+		if (!X.bPlayer) for (const FRacer& O : All) X.InLine += !O.bPlayer && O.Id != X.Id && !O.bFinished && O.Spot.S > X.Spot.S && O.Spot.S < Middle;
+	}
 	for (FRacer& X : All) if (!X.bPlayer) SetSpeed(X, Me, Road, Middle, Level, Dt);
 }
 
@@ -127,7 +133,8 @@ void FRaceHunt::SetSpeed(FRacer& X, const FRacer* Me, const ARaceTrack& Road, fl
 	const float Far = FMath::Lerp(Ahead, FMath::Min(Num(TEXT("SpeedFarAhead")), Ahead), FRaceData::Get().Track(Road.TrackName).RivalWait);
 	// Who is behind comes back: the nearer the player is, the less it takes, but it starts right behind the bumper. Not on the last stretch, see below.
 	const float Fade = Me ? FMath::SmoothStep(1.f - FMath::Clamp(Num(TEXT("LastStretch")), 0.01f, 1.f), 1.f, Me->Spot.S / FMath::Max(Road.Length, 1.f)) : 1.f;
-	const float Chase = Gap < 0.f ? FMath::Pow(FMath::Min(-Gap / FMath::Max(Num(TEXT("CatchUpMetres")), 1.f), 1.f), FMath::Max(Num(TEXT("CatchUpCurve")), 0.1f)) : 0.f;
+	const float Part = X.InLine < FMath::RoundToInt(Num(TEXT("ChaseAtOnce"))) ? 1.f : FMath::Clamp(Num(TEXT("ChaseRest")), 0.f, 1.f);
+	const float Chase = Gap < 0.f ? Part * FMath::Pow(FMath::Min(-Gap / FMath::Max(Num(TEXT("CatchUpMetres")), 1.f), 1.f), FMath::Max(Num(TEXT("CatchUpCurve")), 0.1f)) : 0.f;
 	X.Eager = Me ? Chase * (1.f - Fade) : 0.f;
 	// A mistake of the player's slows down whoever is ahead, so it can be made up for. Whoever is behind doesn't wait for anybody and drives past.
 	const float Base = Me && Gap < 0.f ? Normal : Pace;
