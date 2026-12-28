@@ -71,12 +71,12 @@ namespace TunePages
 
 	/** Ready-made views. They are shares of the car's own numbers, because a monster truck is already seen from farther away than a buggy. */
 	struct FView { double Distance, Height, Turn, Fov, Widen; };
-	/** As the game comes, as it came until 28 December, and closer. Written for the buggy, whose distance and height today are what 1 stands for. */
-	static constexpr int32 ReadyViews = 3;
+	/** As the game comes, as in version 13, as it came until 28 December, and closer. Written for the buggy, whose distance and height today are what 1 stands for. */
+	static constexpr int32 ReadyViews = 4;
 	static FView ReadyView(int32 Which)
 	{
 		const double Far = UBuggyTuning::Plain().CamDistance, High = UBuggyTuning::Plain().CamHeight;
-		return Which == 0 ? FView{ 1, 1, 1, 0, 0 } : Which == 1 ? FView{ 8.4 / Far, 4.7 / High, 1, 0, 0 } : FView{ 6.6 / Far, 2.9 / High, 1 / 0.8, 78, 1 };
+		return Which == 0 ? FView{ 1, 1, 1, 0, 0 } : Which == 1 ? FView{ 10.4 / Far, 5.8 / High, 1, 0, 0 } : Which == 2 ? FView{ 8.4 / Far, 4.7 / High, 1, 0, 0 } : FView{ 6.6 / Far, 2.9 / High, 1 / 0.8, 78, 1 };
 	}
 	static const FName ViewFields[5] = { "CamDistance", "CamHeight", "CamTurn", "CamFov", "CamWiden" };
 	/** What the player had put together before picking a ready-made one, per car. It stays on offer. */
@@ -109,7 +109,7 @@ namespace TunePages
 		// The five lines below follow. Each of them can still be changed on its own.
 		P.Choice(TEXT("View"), NAME_None, [Me]
 			{
-				TArray<FString> L = { TEXT("Far and high"), TEXT("A bit closer, as it was until 28 December"), TEXT("Closer and lower") };
+				TArray<FString> L = { TEXT("Far and high"), TEXT("A bit closer, as in version 13"), TEXT("Closer, as until 28 December"), TEXT("Closest and lower") };
 				if (WhichView(*Me) == ReadyViews || OwnViews.Contains(Me->Vehicle())) L.Add(TEXT("Your own"));
 				return L;
 			},
