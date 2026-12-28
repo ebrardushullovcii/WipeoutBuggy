@@ -1467,9 +1467,11 @@ void ABuggyPawn::MoveCamera(float Dt)
 void ABuggyPawn::AdvanceKick(float Dt)
 {
 	// Tapping the button doesn't kick again and again.
-	if (State.bBoosting && BoostRest > 0.8f) BoostKick = 1.f;
+	if (State.bBoosting && BoostRest > 1.5f) KickLeft = 1.f;
 	BoostRest = State.bBoosting ? 0.f : BoostRest + Dt;
-	BoostKick = FMath::Max(BoostKick - Dt * 1.6f, 0.f);
+	KickLeft = FMath::Max(KickLeft - Dt * 1.6f, 0.f);
+	// In within a sixth of a second, never in one picture: that would be a jump of the camera.
+	BoostKick = bCutCamera ? KickLeft : FMath::FInterpConstantTo(BoostKick, KickLeft, Dt, 6.f);
 }
 
 void ABuggyPawn::PlaceCamera(float Dt, FVector Eye, const FVector& ViewDir, const FVector& Look)

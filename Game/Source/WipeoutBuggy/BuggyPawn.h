@@ -311,7 +311,7 @@ private:
 	float BikeLean = 0.f, WeightUp = 0.f, WeightSpeed = 0.f, JawOpen = 0.f, JawSpeed = 0.f, FlapOpen = 0.f;
 	float WheelTurn[4] = {};
 	/** How much of a boost's kick is left on the picture, 1 to 0, and seconds since the last boost. */
-	float BoostKick = 0.f, BoostRest = 9.f;
+	float BoostKick = 0.f, KickLeft = 0.f, BoostRest = 9.f;
 	void AdvanceKick(float Dt);
 	float DustDebt = 0.f, FlameDebt = 0.f, Size = 1.f, WantSize = 1.f;
 	bool bWasWet = false;
