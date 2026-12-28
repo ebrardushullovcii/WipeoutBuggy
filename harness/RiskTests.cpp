@@ -1733,6 +1733,55 @@ namespace
 		}
 	}
 
+	// ================================================================ A crowd can't empty the car at once, and a group only lands where there is room (RoundGame.cpp)
+
+	static void TestCarLasts()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 139, "car_lasts");
+		if (!Round || !Car) return;
+		Round->SkipTo(12); Round->StartWave();
+		Round->Queue.Reset(); Round->Crowd()->Clear();
+		const float Lasts = Round->CarLasts(), Full = Round->CarMax();
+		Expect(Lasts >= 6.f && Lasts <= 12.f, "Car lasts: Medium's limit is " + std::to_string(Lasts) + " s");
+		// A hundred hits in every tenth of a second, as from a crowd without end.
+		const double Began = Round->Crowd()->Clock();
+		float Lowest = Full;
+		while (!Round->IsOver() && Round->Crowd()->Clock() - Began < Lasts * .5f)
+		{
+			for (int32 i = 0; i < 100 && !Round->IsOver(); ++i) Round->HurtCar(5.f, i % 2 ? TEXT("SurferKitchen") : TEXT("CrowdCarrier rammed"));
+			StepWorld(World, 0.1f);
+			Lowest = Round->CarHealth();
+		}
+		Expect(!Round->IsOver() && Lowest > Full * .2f && Lowest < Full * .65f, "Car lasts: after half the time " + std::to_string(Lowest) + " of " + std::to_string(Full) + " is left");
+		const float Was = Round->CarHealth();
+		Round->HurtCar(Was * .5f, TEXT("SurfVan"));
+		Expect(FMath::Abs(Round->CarHealth() - Was * .5f) < .01f, "Car lasts: a boss isn't held back");
+	}
+
+	static void TestLandingRoom()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 140, "landing_room");
+		if (!Round || !Car) return;
+		Round->SkipTo(26); Round->StartWave();
+		// Nobody shoots here, so the island fills up as far as the landings let it.
+		const int32 Room = FMath::RoundToInt(FGameData::Get().Rule("LandingRoom"));
+		int32 Top = 0, Most = 0;
+		for (int32 i = 0; i < 500; ++i)
+		{
+			StepWorld(World, 0.1f);
+			if (Round->IsOver()) break;
+			TArray<int32> Full; Round->Crowd()->FullestAtLandings(Full);
+			for (const int32 N : Full) Top = FMath::Max(Top, N);
+			Most = FMath::Max(Most, Round->Crowd()->Alive());
+		}
+		Expect(Most > 300, "Landing room: only " + std::to_string(Most) + " came ashore");
+		Expect(Top <= Room * 2, "Landing room: " + std::to_string(Top) + " stood in 10 m of a road, with room for " + std::to_string(Room));
+	}
+
 	// ================================================================ A boss in the last wave hits the tank softer, everybody else and every other wave don't (RoundGame.cpp)
 
 	static void TestLastBossAtTank()
@@ -3491,6 +3540,8 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "tougher_map", TestTougherMap },
 		{ "last_boss_at_tank", TestLastBossAtTank },
 		{ "one_of_flood", TestOneOfFlood },
+		{ "car_lasts", TestCarLasts },
+		{ "landing_room", TestLandingRoom },
 		{ "second_start_is_told", TestSecondStartIsTold },
 		{ "any_button_after_the_gamepad_was_gone", TestAnyButtonAfterTheGamepadWasGone },
 		{ "gate_buttons", TestGateButtons },

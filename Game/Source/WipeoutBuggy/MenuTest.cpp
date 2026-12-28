@@ -837,7 +837,7 @@ void AMenuTest::Fill()
 					Passes->Sent = T;
 					Passes->bMet = false;
 					for (const FSurfer& S : Crowd.Surfers)
-						if (S.bSurfsToCar && !S.bDead && S.MoodTime < .5f) Passes->Ids.Add(S.Id);
+						if (S.bSurfsToCar && S.bRodeToCar && !S.bDead && S.MoodTime < .5f) Passes->Ids.Add(S.Id);
 					++Passes->Calls;
 					UE_LOG(LogTemp, Display, TEXT("MENU: rider call %d at film %.2f s, %d boards, car %.1f m/s"), Passes->Calls, Film, Passes->Ids.Num(), Speed);
 				}
@@ -863,7 +863,7 @@ void AMenuTest::Fill()
 			for (const FSurfer& S : Round->Crowd()->Surfers)
 			{
 				if (S.bDead) continue;
-				OnBoards += S.bSurfsToCar ? 1 : 0; Rode += S.bRodeToCar ? 1 : 0; Close += FVector::DistSquared2D(S.Pos, Here) < FMath::Square(4000.) ? 1 : 0;
+				OnBoards += S.bSurfsToCar && S.bRodeToCar ? 1 : 0; Rode += S.bRodeToCar ? 1 : 0; Close += FVector::DistSquared2D(S.Pos, Here) < FMath::Square(4000.) ? 1 : 0;
 			}
 			// How many pictures the last second really took. Only says something without -benchmark -UseFixedTimeStep.
 			static double CountedAt = 0.; static uint64 CountedFrame = 0;
@@ -928,7 +928,7 @@ void AMenuTest::Fill()
 			Stops.Add({ TEXT("riders_announced"), 60.f, nullptr, [this]
 			{
 				const int32 N = Round->Nonstop.Warning(Round->Crowd()->Clock());
-				return N == 8 && Round->Crowd()->Surfers.ContainsByPredicate([](const FSurfer& S) { return !S.bDead && S.bSurfsToCar; });
+				return N == 8 && Round->Crowd()->Surfers.ContainsByPredicate([](const FSurfer& S) { return !S.bDead && S.bSurfsToCar && S.bRodeToCar; });
 			}, true, true });
 		}
 		// A real screenshot every five seconds, to judge the film against.

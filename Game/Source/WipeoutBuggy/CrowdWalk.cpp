@@ -54,12 +54,13 @@ void ACrowd::LeaveCar(FSurfer& S)
 
 float ACrowd::ShareOf(const FEnemyInfo& Who, int32 Road) const
 {
-	if (Road == Round->MainRoad()) return 0.f; // the big crowd of a wave stays together, the others come from all sides
+	const float OnMain = Road == Round->MainRoad() ? (FGameData::bOldNumbers ? 0.f : FGameData::Get().Rule("MainRoadLeaves")) : 1.f; // most of the big crowd stays together, the others come from all sides
+	if (OnMain <= 0.f) return 0.f;
 	if (!Grid.IsLoaded() || Who.bBoss || Who.bFlies || Who.bHuntsCar || !Who.bRoams) return 0.f;
 	// The first waves keep to the roads, so a new player learns those first and a few towers are enough. Then more leave with every wave.
 	const float From = FGameData::Get().Rule("LeaveRoadFromWave"), Over = FMath::Max(FGameData::Get().Rule("LeaveRoadOverWaves"), 1.f);
 	const float Calm = bCalmStart ? FMath::Clamp((Round->Wave() - From + 1.f) / Over, 0.f, 1.f) : 1.f;
-	return FMath::Clamp((Who.Name == "SmallSurfer" ? Leaving() / SureShare : Leaving()) * Calm, 0.f, 1.f);
+	return FMath::Clamp((Who.Name == "SmallSurfer" ? Leaving() / SureShare : Leaving()) * Calm * OnMain, 0.f, 1.f);
 }
 
 void ACrowd::PlanWalk(FSurfer& S)
@@ -73,7 +74,8 @@ void ACrowd::PlanWalk(FSurfer& S)
 	{
 		P.Left = FMath::Max(GroupSize, 1); P.Until = Now + 6.0;
 		P.bFree = Dice.FRand() < Share;
-		P.LeaveAt = Map->Roads[S.Road].Length() * Dice.FRandRange(0.03f, 0.5f);
+		// Half of them leave right behind the landing, before the crowd there gets thick.
+		P.LeaveAt = Map->Roads[S.Road].Length() * (Dice.FRand() < .5f ? Dice.FRandRange(0.02f, 0.12f) : Dice.FRandRange(0.03f, 0.5f));
 		P.Gate = P.bFree ? PickGate(S.Road, P.LeaveAt, Dice) : INDEX_NONE;
 	}
 	--P.Left;

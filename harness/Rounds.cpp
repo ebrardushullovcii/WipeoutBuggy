@@ -633,6 +633,29 @@ namespace
 		}
 		FBossWatch Bosses; FSpecialWatch Specials; FSurpriseWatch Surprised;
 		double FightingSeconds = 0, BoostSeconds = 0;
+		/** How thick the crowd stands and how much of it is where the player is, for each wave: samples, the sum and the most of the fullest 10 m square away from the tank,
+		    the sum and the most within 40 m of the car, samples with more than 50 there, the sum of those in front of the car within 90 m, everybody, and how many squares held more than 80. */
+		std::map<int32, std::array<double, 9>> Dense;
+		double NextDense = 0;
+		void SeeCrowd()
+		{
+			if (Game->News.RoundSeconds < NextDense) return;
+			NextDense = Game->News.RoundSeconds + 1.0;
+			std::map<std::pair<int32, int32>, int32> Cells;
+			const FVector2f C(Car->GetActorLocation().X, Car->GetActorLocation().Y), F(Car->GetActorForwardVector().X, Car->GetActorForwardVector().Y);
+			int32 All = 0, Near = 0, Seen = 0, Top = 0;
+			for (const FSurfer& S : Game->Surfers->Surfers)
+			{
+				if (S.bDead || S.bOurs) continue;
+				++All;
+				const FVector2f P = S.Flat(), To = P - C;
+				const float Far = To.Size();
+				Near += Far < 4000.f; Seen += Far < 9000.f && FVector2f::DotProduct(To, F) > .7f * Far;
+				if (FVector2f::Distance(P, Game->Map().Tank) > 2500.f) Top = FMath::Max(Top, ++Cells[{ FMath::FloorToInt(P.X / 1000.f), FMath::FloorToInt(P.Y / 1000.f) }]);
+			}
+			std::array<double, 9>& D = Dense.try_emplace(Game->Wave(), std::array<double, 9>{}).first->second;
+			D[0] += 1; D[1] += Top; D[2] = FMath::Max(D[2], double(Top)); D[3] += Near; D[4] = FMath::Max(D[4], double(Near)); D[5] += Near > 50; D[6] += Seen; D[7] += All; D[8] += Top > 80;
+		}
 		std::map<int32, int32> WeaponLevels;
 		void Watch(float Dt)
 		{
@@ -642,6 +665,7 @@ namespace
 			Shop(); if (Game->Wave() > 0) Stood[Game->Wave()] = Count();
 			if (bFights)
 			{
+				SeeCrowd();
 				FightingSeconds += Dt;
 				if (Car->GetState().bBoosting) BoostSeconds += Dt;
 				int32 LevelsNow = 0;
@@ -820,6 +844,7 @@ namespace
 				FJson LevelsByWave = MakeShared<FJsonObject>();
 				for (const auto& X : WeaponLevels) LevelsByWave->SetNumberField(FString::FromInt(X.first), X.second);
 				All->SetObjectField(TEXT("weapon_levels"), LevelsByWave);
+				{ FList L; for (const auto& X : Dense) { FList Row; Row.Add(MakeShared<FJsonValueNumber>(X.first)); for (const double V : X.second) Row.Add(MakeShared<FJsonValueNumber>(R1(V))); L.Add(MakeShared<FJsonValueArray>(Row)); } All->SetArrayField(TEXT("dense"), L); }
 				FList Rows; for (const auto& X : Stood) { FList L; L.Add(MakeShared<FJsonValueNumber>(X.first)); for (const int32 V : X.second) L.Add(MakeShared<FJsonValueNumber>(V)); Rows.Add(MakeShared<FJsonValueArray>(L)); } All->SetArrayField(TEXT("stood"), Rows);
 				Rows.Reset(); for (const auto& X : Beat) { const FJson O = MakeShared<FJsonObject>(), By = MakeShared<FJsonObject>(); O->SetNumberField(TEXT("wave"), X.first.first); O->SetNumberField(TEXT("road"), X.first.second + 1); for (const auto& Y : X.second) By->SetNumberField(Y.first == -1 ? FString(TEXT("car")) : Y.first == -2 ? FString(TEXT("ram")) : Y.first == -3 ? FString(TEXT("item")) : FString::FromInt(Y.first + 1), Y.second); O->SetObjectField(TEXT("by"), By); Rows.Add(MakeShared<FJsonValueObject>(O)); } All->SetArrayField(TEXT("sides"), Rows);
 				{ const FJson By = MakeShared<FJsonObject>(); for (const auto& X : CarBeat) By->SetNumberField(X.Key.ToString(), X.Value); All->SetObjectField(TEXT("car_beat"), By); }

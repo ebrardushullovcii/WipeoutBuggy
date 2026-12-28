@@ -245,6 +245,9 @@ struct FSurfer
 	float SwingTime = 0.f;
 	bool bSwingAtCar = false;
 	bool bRodeToCar = false, bSurfsToCar = false; // own board, as opposed to being swept away by a weapon
+	/** On a board over the first part of the way, to a place on the way to the tank that was chosen before setting off. Has nothing to do with the car. */
+	bool bRidesIn = false;
+	FVector2f RideTo = FVector2f::ZeroVector;
 	float RideSide = 0.f;
 	/** Own-board attacks commit to one crossing. A dodge can take the car out of reach. */
 	float RideCrossing = 0.f;
@@ -629,6 +632,11 @@ public:
 	FRandomStream& Luck() { return Dice; }
 	/** Later groups wait on the ship while this many are alive. From the F1 menu, and 0 there means the number in rules.csv. */
 	static int32 MostAtOnce();
+	/** For each road, how many stand in its fullest 10 metres near the landing. */
+	void FullestAtLandings(TArray<int32>& Out) const;
+	/** The last Count who landed on this road take their boards over the first part of the way. */
+	void RideIn(int32 Road, int32 Count);
+	void RidingIn(FSurfer& S, float Dt);
 	inline static int32 MostHere = 0;
 	double Clock() const { return Now; }
 	float Ground(const FVector2f& At, float FromZ);

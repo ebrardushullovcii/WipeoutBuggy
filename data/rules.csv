@@ -56,6 +56,15 @@ BallMostRadius,3.5,m,Beach balls stop growing at this size before Bigger area
 MostEnemiesAlive,950,enemies,Later groups wait on the ship when this many are alive
 MostEnemiesFast,600,enemies,The same with the picture quality Fast
 CrowdTimes,2.2,times,The flood: so many times the plain surfers of the waves table come. Each has that much less health and hits that much softer and is worth that much less
+CrowdTimesLate,0.9,times,The same at the end of the round. Those waves have thousands of their own and more would only wait on the ship
+CrowdTimesFallFrom,16,wave,Up to this wave it is CrowdTimes
+CrowdTimesFallTo,25,wave,From this one on CrowdTimesLate. In between it falls by equal steps
+LandingRoom,60,surfers,A group lands only where at most this many stand in the fullest 10 metres behind the landing. Otherwise it takes another open landing or waits. 0 switches it off
+LandingDeep,16,m,Plain surfers of a group are spread over this much of the road behind the landing
+LandNearCar,0.5,share,Groups of plain surfers that look for the landing on the side where the car has been lately
+MainRoadLeaves,0.6,share,On the wave's main road this much of the usual share leaves the road. 0 keeps everybody on it
+RideInShare,0,share,Groups of plain surfers that take their boards over the first part of the way. They have a fixed goal on the way to the tank and never follow the car
+RideInMetres,45,m,They like places this close to the car. Never closer than 35 when they choose and nobody gets off within 25
 CrowdTimesFrom,6,wave,The first wave with some of the flood
 CrowdTimesFull,7,wave,All of it from this wave on
 CrowdArrival,0.45,share,How much of the time in the waves table the plain surfers take to land once the flood is all there
@@ -141,7 +150,7 @@ CarDrawMeters,60,m,The car has to come this close for them to turn to it. They g
 CarDrawSeconds,8,seconds,How long they stay with the car before they walk on to the tank
 CarDrawRestSeconds,12,seconds,After that they leave the car alone for this long
 CarDrawPace,1.4,x,They run this much faster than usual while they come for the car
-CarDrawFromWave,11,wave,Before this wave nobody turns to the car by themselves
+CarDrawFromWave,8,wave,Before this wave nobody turns to the car by themselves
 OutOfReachSeconds,8,seconds,Whoever stands this long where no way leads to the tank (in the water behind a landing or behind a fence) climbs out at the closest place with a way. Bosses always come back. 0 switches it off
 OutOfReachClimbs,40,m,Out of reach: land this close is climbed. Further away the surfer is gone and counts as beaten. Bosses come back from any distance
 SurfOn,1,switch,Ride from the landings towards the car. Off sends current riders back to the tank on foot
@@ -172,7 +181,7 @@ SurfFinale,7,x,Spread plain and noodle groups this much longer while the last bo
 SurfTowerShare,1,x,Share of the rider's unused tower XP that other tower hits can earn in the same wave
 SurfStars,40,m,Stars from riders beaten by the car fly to it within this distance
 SurfHitShare,1,x,Share of normal attack and collision damage left after a ride
-GateNearCar,0,x,Whoever leaves the road picks a way in around the tank. The ones on the side where the car has been lately are this much likelier on top: 0 is no difference and switches it off and 3 is four times as likely as the far side. From wave CarDrawFromWave on. 3 is the value that was tried
+GateNearCar,2,x,Whoever leaves the road picks a way in around the tank. The ones on the side where the car has been lately are this much likelier on top: 0 is no difference and switches it off and 3 is four times as likely as the far side. From wave CarDrawFromWave on
 LeaveRoadShare,0.75,share,The part of the basic surfers who leave their road and come from all sides. Nobody on the main road does
 LeaveRoadFromWave,8,wave,The first wave in which somebody leaves the road. Before it a few towers beside the roads are enough
 LeaveRoadOverWaves,8,waves,It takes this many waves until the whole LeaveRoadShare leaves. F1 can switch this slow start off
