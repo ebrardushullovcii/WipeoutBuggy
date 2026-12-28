@@ -7,4 +7,4 @@ waves: all
 rounds: 32
 
 [Mixed driver with two goals and a shopping break]
-player: mixed, skill 0.6, goal paths 2, goal wallet 0, between waves 1
+player: goal builder

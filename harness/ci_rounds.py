@@ -8,7 +8,7 @@ import results
 import scenario
 from worker_limits import default_workers
 
-SCENARIOS = ("first-look", "against-unreal", "goal-breaks")
+SCENARIOS = ("first-look", "against-unreal", "goal-version-13")
 PARTS = 4
 
 
