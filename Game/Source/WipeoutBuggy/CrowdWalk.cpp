@@ -83,6 +83,16 @@ void ACrowd::PlanWalk(FSurfer& S)
 	S.LeaveAt = FMath::Max(P.LeaveAt + Dice.FRandRange(-4.f, 4.f), S.Along);
 }
 
+void ACrowd::Scatter(FSurfer& S, float Seconds)
+{
+	if (!IsFoe(S) || S.Info->bBoss || S.Info->bFlies) return;
+	S.PushRest = FMath::Max(S.PushRest, Now + Seconds);
+	S.StopRest = FMath::Max(S.StopRest, Now + Seconds);
+	if (!Grid.IsLoaded() || !S.Info->bRoams || S.Info->bHuntsCar || !Map->Roads.IsValidIndex(S.Road)) return;
+	S.LeaveAt = S.Along + Dice.FRandRange(0.f, 12.f);
+	S.bFree = true; S.Gate = PickGate(S.Road, S.LeaveAt, Dice);
+}
+
 int32 ACrowd::PickGate(int32 Road, float LeaveAt, FRandomStream& Luck) const
 {
 	const FVector2f From = Map->Roads[Road].At(LeaveAt);

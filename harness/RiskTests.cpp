@@ -1840,6 +1840,20 @@ namespace
 		}
 		Expect(Longest > 150, "Hurricane: only " + std::to_string(Longest) + " were blown back at once");
 		Expect(Heap <= 85, "Hurricane: " + std::to_string(Heap) + " in 10 m afterwards");
+		// Who survives a Tsunami lies in one heap at the sea, and scatters within a few seconds.
+		Round->Crowd()->Clear();
+		for (int32 i = 0; i < 300; ++i) Round->Crowd()->Spawn("SurferKitchen", Road, 14.f * i / 300.f, (i % 9 - 4) * 90.f, 100000.f, 0.f);
+		const auto Fullest = [&]
+		{
+			std::map<std::pair<int32, int32>, int32> Heaps;
+			int32 Is = 0;
+			for (const FSurfer& S : Round->Crowd()->Surfers) if (ACrowd::IsFoe(S)) Is = FMath::Max(Is, ++Heaps[{ FMath::FloorToInt(S.Pos.X / 1000.f), FMath::FloorToInt(S.Pos.Y / 1000.f) }]);
+			return Is;
+		};
+		const int32 AtFirst = Fullest();
+		for (FSurfer& S : Round->Crowd()->Surfers) Round->Crowd()->Scatter(S, 6.f);
+		for (int32 t = 0; t < 100; ++t) StepWorld(World, 0.1f);
+		Expect(AtFirst > 100 && Fullest() <= 85, "Tsunami: " + std::to_string(Fullest()) + " of a heap of " + std::to_string(AtFirst) + " are still together after ten seconds");
 	}
 
 	// ================================================================ A boss in the last wave hits the tank softer, everybody else and every other wave don't (RoundGame.cpp)

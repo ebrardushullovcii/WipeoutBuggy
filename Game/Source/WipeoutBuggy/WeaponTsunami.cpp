@@ -549,9 +549,13 @@ private:
 		for (const int32 Id : Big.Heaped)
 		{
 			FSurfer* S = Who(Id);
-			if (!S || Seconds <= 0.f || S->Mood == ESurferMood::Held) continue;
-			Daze(*S, Seconds);
-			if (Crowd().Has(*S, ESurferClip::Dazed)) S->StopClip = ESurferClip::Dazed;
+			if (!S || S->Mood == ESurferMood::Held) continue;
+			if (Seconds > 0.f)
+			{
+				Daze(*S, Seconds);
+				if (Crowd().Has(*S, ESurferClip::Dazed)) S->StopClip = ESurferClip::Dazed;
+			}
+			Crowd().Scatter(*S, FMath::Max(Seconds, 0.f) + 6.f); // the heap was the joke, a clump that stays isn't
 		}
 		Big.Heaped.Reset();
 	}

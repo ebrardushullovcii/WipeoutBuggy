@@ -336,6 +336,8 @@ public:
 	void BlowToSea(FSurfer& S, float Along);
 	/** Where along the road the wind drops this one when it blows Together back at once, over the whole width: 14 metres as always for a few, and a longer stretch the more they are. Never further up than they were. */
 	float PlaceAtSea(FSurfer& S, int32 Together);
+	/** After a heap: everybody goes a way of their own, and for so many seconds nobody holds them or pushes them together again. */
+	void Scatter(FSurfer& S, float Seconds);
 	/** The one rule for everything that sends people back: is there room in the 10 metres where this one would come down? Then the place is taken. */
 	bool TakeRoom(const FSurfer& S, const FVector2f& To);
 	/** So many of these metres back as there is room for, by BackFrom. */
