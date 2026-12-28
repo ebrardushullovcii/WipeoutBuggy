@@ -187,7 +187,7 @@ void ARoundTest::Tick(float Dt)
 		else if (Round->IsPicking())
 		{
 			ALootField* Loot = Round->Loot();
-			if (Loot->Asks().IsEmpty() || Loot->Answer(Loot->Asks()[0])) Loot->Take(PickLoot(Loot->Offers()));
+			if (Loot->Asks().IsEmpty() || Loot->Answer(Loot->Asks()[0])) { if (Loot->IsFullChest()) Loot->TakeFull(Loot->BestFull()); else Loot->Take(PickLoot(Loot->Offers())); }
 		}
 	}
 	if (Tape.IsOn()) Tape.Frame(GetWorld());

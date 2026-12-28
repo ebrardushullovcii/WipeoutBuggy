@@ -8,5 +8,3 @@ NameWithin,60,m,Only reactions this close to the car show their name
 ReplacedLevel,1,level,Level of a weapon or an effect that replaces another one
 EndlessOffPathTiers,6,tiers,How far the second path of a tower goes in endless
 EndlessRefundShare,1,share,Part of the XP that comes back when you sell a tower
-EndlessFullChestXp,40,XP,What a chest gives when nothing is left to improve
-EndlessFullChestHealth,25,health,Goes to the car together with that XP
