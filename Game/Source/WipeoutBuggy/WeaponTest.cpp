@@ -290,12 +290,12 @@ void AWeaponTest::Tick(float Dt)
 		ATowerActor* Whole = nullptr;
 		for (float Far = 3000.f; M && Far < 12000.f && !Whole; Far += 1000.f) for (const float Off : { 1600.f, -1600.f, 2600.f, -2600.f, 3600.f, -3600.f })
 		{
-			const FVector2f At = Here + To * Far + Across * Off;
-			const FBuildSpot A = Whole ? FBuildSpot() : FBuildRules::Check(*Round, At, M->From[0]);
+			const FVector2f Place = Here + To * Far + Across * Off;
+			const FBuildSpot A = Whole ? FBuildSpot() : FBuildRules::Check(*Round, Place, M->From[0]);
 			if (!A.bOk) continue;
 			ATowerActor* One = Round->BuildAt(A, M->From[0]);
 			for (int32 i = 0; i < 12 && One && !Whole; ++i)
-				if (const FBuildSpot B = FBuildRules::Check(*Round, At + FVector2f(FMath::Cos(i * PI / 6.f), FMath::Sin(i * PI / 6.f)) * 1900.f, M->From[1]); B.bOk)
+				if (const FBuildSpot B = FBuildRules::Check(*Round, Place + FVector2f(FMath::Cos(i * PI / 6.f), FMath::Sin(i * PI / 6.f)) * 1900.f, M->From[1]); B.bOk)
 					if (ATowerActor* Two = Round->BuildAt(B, M->From[1])) { Round->LinkTowers(); Whole = MergedTowers::Merge(*Round, *One, *Two); break; }
 			if (Whole) break;
 		}
