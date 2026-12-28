@@ -74,7 +74,7 @@ void ACrowd::PlanWalk(FSurfer& S)
 	{
 		P.Left = FMath::Max(GroupSize, 1); P.Until = Now + 6.0;
 		P.bFree = Dice.FRand() < Share;
-		// Half of them leave soon behind the landing, before the crowd there gets thick. Not on the first metres: that is often a pier or a gangway with another floor below.
+		// Half of them leave soon behind the landing, before the crowd there gets thick. Not on the first metres, where everybody has just landed.
 		P.LeaveAt = FMath::Max(Map->Roads[S.Road].Length() * (Dice.FRand() < .5f ? Dice.FRandRange(0.08f, 0.16f) : Dice.FRandRange(0.08f, 0.5f)), 28.f);
 		P.Gate = P.bFree ? PickGate(S.Road, P.LeaveAt, Dice) : INDEX_NONE;
 	}

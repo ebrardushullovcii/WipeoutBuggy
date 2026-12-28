@@ -676,7 +676,7 @@ namespace
 				const FJson O = MakeShared<FJsonObject>();
 				O->SetNumberField(TEXT("wave"), Game->Wave()); O->SetNumberField(TEXT("n"), Top); O->SetNumberField(TEXT("x"), Where.first * 10); O->SetNumberField(TEXT("y"), -Where.second * 10); O->SetNumberField(TEXT("left"), R1(Left / Top)); O->SetNumberField(TEXT("along"), R1(Along / Top)); O->SetNumberField(TEXT("over ground"), R1(High / Top)); O->SetNumberField(TEXT("mood seconds"), R1(Long / Top)); O->SetNumberField(TEXT("up"), R1(Up / Top));
 				for (const auto& X : Why) O->SetNumberField(FString(X.first.c_str()), X.second);
-				// Hanging over the ground is no pile but a mistake: then the heights of three of them say why.
+				// A pile high over the ground is what a Tsunami carries. The heights of three of them tell that from a mistake.
 				if (High / Top > 3.0)
 				{
 					FList Heights; int32 Told = 0;
