@@ -134,6 +134,9 @@ void SRoundScreens::DriveCalm(const FPainter& P)
 		if (!CornerNotes()) On({ 0.f, .5f }, 0.f, 1.f, [this](const FPainter& Q) { ToGo(Q); }, K);
 	}
 
+	// Full size: it's small already, and at the size of the others its words were too small to read while driving.
+	On({ 0.f, .5f }, 0.f, 1.f, [this](const FPainter& Q) { CurseNote(Q); }, 1.f);
+
 	// Bottom left: the car
 	const float BoostIn = Signs.Room(ESign::Boost), BuildIn = Signs.Room(ESign::Build);
 	if (!FSpeedLab::bHideHudCar) On(LowLeft, 0.f, Signs.Shown(ESign::Health), [this](const FPainter& Q) { LifeRing(Q); }, K);

@@ -25,6 +25,18 @@ struct FChest
 	FPropMemo Memo;
 };
 
+/** What a chest brings when nothing on the car can get better any more. In this order on the cards, and by number in a saved round. */
+enum class EFullPrize : uint8 { None, Xp, Points, Repair };
+
+struct FFullOffer
+{
+	EFullPrize Kind = EFullPrize::None;
+	FString Name, What;
+	/** What it does right now, in numbers. */
+	TArray<FString> Lines;
+	bool bBest = false;
+};
+
 /**
  * Loot: chests that drop onto the map's loot spots during a wave and run out, and the pick of 1 of 3.
  * The world stands still while the player picks. What the pick does is up to the Loadout.
@@ -45,10 +57,33 @@ public:
 	static inline bool bCarriers = true, bShowCarriers = true;
 	/** Prizes a wave plans, on the map and on marked enemies together. One, and more in the middle of the round, where the car is built. F1 changes how many that is, below 0 is rules.csv. */
 	static inline float ManyPrizes = -1.f;
+	/** F1: the last wave with several prizes. Below 0 it is PrizesToWave in rules.csv. */
+	static inline float LastPrizes = -1.f;
+	// ---- a chest when everything is full, see FullChest.cpp
+	/** From F1, and below 0 it is what rules.csv says, or garage_points.csv for the points. The last three are percent of a whole one. */
+	static inline float FullXp = -1.f, FullPoints = -1.f, FullTank = -1.f, FullCar = -1.f, FullTowers = -1.f;
+	/** The screen shows the three cards for a full car. */
+	bool IsFullChest() const { return bPicking && bFull; }
+	TArray<FFullOffer> FullOffers() const;
+	/** The one that helps most right now. */
+	EFullPrize BestFull() const;
+	/** Takes one of them. bAlways: from now on without asking, until the round is over. */
+	void TakeFull(EFullPrize Kind, bool bAlways = false);
+	/** Gives it right here, without a card. */
+	void GiveFull(EFullPrize Kind);
+	/** Taken without asking for the rest of this round. None asks. */
+	EFullPrize Always = EFullPrize::None;
+	static const TCHAR* NameOf(EFullPrize Kind);
+	int32 XpNow() const;
+	int32 PointsNow() const;
+	/** Garage points from chests in this round. They are in the profile already. */
+	int32 Points = 0;
+	/** So many chests of this round found nothing left to improve. */
+	int32 FullOnes = 0;
 	static int32 Prizes(int32 Wave)
 	{
 		const FGameData& D = FGameData::Get();
-		return Wave >= D.Rule("PrizesFromWave") && Wave <= D.Rule("PrizesToWave") ? FMath::Max(FMath::RoundToInt(ManyPrizes >= 0.f ? ManyPrizes : D.Rule("PrizesPerWave")), 1) : 1;
+		return Wave >= D.Rule("PrizesFromWave") && Wave <= (LastPrizes >= 0.f ? LastPrizes : D.Rule("PrizesToWave")) ? FMath::Max(FMath::RoundToInt(ManyPrizes >= 0.f ? ManyPrizes : D.Rule("PrizesPerWave")), 1) : 1;
 	}
 	static inline float MapShare = -1.f, LooseShare = -1.f, CarrierStay = -1.f;
 	static float MapFraction() { return MapShare >= 0.f ? MapShare : FGameData::Get().Rule("MapChestShare"); }
@@ -131,6 +166,8 @@ public:
 
 	/** A test decides by itself, without the screen and without a pause. */
 	TFunction<int32(const TArray<FOffer>&)> Decide;
+	/** Without it, a test takes the card for a full car that helps most. */
+	TFunction<EFullPrize()> DecideFull;
 	/** Without it, a test says yes to the first merge. */
 	TFunction<FName(const TArray<FName>&)> DecideMerge;
 	/** Without these, a test never rolls again and throws nothing out, so its rounds stay what they were. The second one says which sign goes, or none. */
@@ -184,6 +221,8 @@ private:
 	TMap<FName, double> Rested;
 	TArray<FName> PendingPreloads;
 	bool bPicking = false;
+	/** Nothing was left to improve, so this chest has the other three cards. */
+	bool bFull = false;
 	/** The sign is in the car already, and the screen closes in a moment. A save from here must not bring the signs back. */
 	bool bTook = false;
 	FRandomStream Dice;

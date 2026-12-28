@@ -52,15 +52,32 @@ void AFinds::AddUp()
 	Round->Arms()->Refresh();
 }
 
+int32 AFinds::CurseWaves(int32 Field) const
+{
+	const bool bMirror = AllFields.IsValidIndex(Field) && AllFields[Field].Name == "MirroredSteering";
+	return FMath::Max(FMath::RoundToInt(Num(bMirror ? "WheelMirrorWaves" : "WheelCurseWaves")), 1);
+}
+
+FString AFinds::CurseName() const { return AllFields.IsValidIndex(Curse) ? AllFields[Curse].DisplayName : FString(); }
+int32 AFinds::CurseLeft() const { return Curse == INDEX_NONE ? 0 : FMath::Max(CurseEnds - WavesDone(), 0); }
+
+FString AFinds::CurseStays() const
+{
+	const int32 Left = CurseLeft();
+	// The wave that's on the road is the last one with it.
+	if (Left == 1 && Round->GetPhase() == ERoundPhase::Fighting) return TEXT("until this wave is over");
+	return FString::Printf(TEXT("%d more wave%s"), Left, Left == 1 ? TEXT("") : TEXT("s"));
+}
+
 void AFinds::Take(int32 Field)
 {
 	if (!Fields().IsValidIndex(Field)) return;
 	const FWheelField& F = AllFields[Field];
-	if (F.bCurse) { Curse = Field; CurseEnds = WavesDone() + FMath::Max(FMath::RoundToInt(Num("WheelCurseWaves")), 1); }
+	if (F.bCurse) { Curse = Field; CurseEnds = WavesDone() + CurseWaves(Field); }
 	else Blessing = Field;
 	FieldNext = Now() + 2.; SlipUntil = 0;
 	AddUp();
-	Shout(F.DisplayName, F.bCurse ? FString::Printf(TEXT("A curse for %.0f waves"), Num("WheelCurseWaves")) : FString(TEXT("A blessing for this round")));
+	Shout(F.DisplayName, F.bCurse ? TEXT("A curse: ") + CurseStays() : FString(TEXT("A blessing for this round")));
 }
 
 void AFinds::EndWheel()
@@ -82,6 +99,7 @@ void AFinds::StartSpin(bool bSecond)
 	const float Want = -FieldAngle * Field, Least = Turn - 360.f * FMath::Max(Num("WheelTurns"), 1.f);
 	TurnTo = Want - 360.f * FMath::CeilToFloat((Want - Least) / 360.f);
 	bCheatHeard = false;
+	if (!bSecond) bWarned = false;
 	Set(bSecond ? EWheel::SecondSpin : EWheel::FirstSpin);
 }
 
@@ -122,6 +140,13 @@ void AFinds::MoveWheel(float Dt)
 		break;
 	}
 	case EWheel::Blesses:
+		// Before he spins again: a curse comes next, and for how long.
+		if (T > ShowSeconds * .5f && !bWarned)
+		{
+			bWarned = true;
+			const int32 Waves = CurseWaves(INDEX_NONE), Mirror = FMath::Max(FMath::RoundToInt(Num("WheelMirrorWaves")), 1);
+			Shout(TEXT("Now for a curse!"), FString::Printf(TEXT("It lasts %d wave%s"), Waves, Waves == 1 ? TEXT("") : TEXT("s")) + (Mirror < Waves ? FString::Printf(TEXT(", mirrored steering only %d"), Mirror) : FString()));
+		}
 		if (T > ShowSeconds) StartSpin(true);
 		break;
 	case EWheel::Cheats:

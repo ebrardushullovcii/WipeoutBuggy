@@ -734,6 +734,7 @@ int PlayLongEndless(const std::string& Repo, const std::string& Maps, const std:
 			if (Game->Chests && Game->Chests->IsPicking())
 			{
 				if (Game->Chests->Offers().Num()) Game->Chests->Take(0);
+				else if (Game->Chests->IsFullChest()) Game->Chests->TakeFull(EFullPrize::Repair);
 			}
 			if (Game->Towers.Num() < 12 && Game->Xp >= 300)
 			{
@@ -989,6 +990,7 @@ int PlayLongRounds(const std::string& Repo, const std::string& Maps, const std::
 						NextPick = RoundSec + 4.0;
 						if (Round->Chests && Round->Chests->IsPicking() && Round->Chests->Offers().Num())
 							Round->Chests->Take(0);
+						else if (Round->Chests) Round->Chests->TakeFull(EFullPrize::Repair);
 					}
 					if (CumGameSec >= TargetSec) break;
 				}

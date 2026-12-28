@@ -50,6 +50,12 @@ DustinStaySeconds,60,seconds,Dustin: how long he waits for the car. The time bet
 DustinSuckSeconds,3,seconds,Dustin: how long the stars keep coming in
 DustinFadedShare,0.1,share,Dustin: so much of the XP that faded since his last visit comes back. Everything that still lies there counts in full
 DustinSize,1,times,Dustin: how big he is
+LittlePerRound,12,times,Little Dustins: about so many come in 30 waves
+LittleFirstWave,2,wave,Little Dustins: none before this wave
+LittleTwoFromWave,14,wave,Little Dustins: from this wave on two come together and far apart
+LittleStaySeconds,90,seconds,Little Dustins: how long one waits for the car. The time between two waves does not count
+LittleMetres,110,metres,Little Dustins: every star within this distance flies to the car. What has faded does not come back
+LittleSize,0.6,times,Little Dustins: how big they are next to the big one
 MiceSeconds,18,seconds,Crater Mice: how long the mice keep looking out of their holes
 MiceCount,3,mice,Crater Mice: how many holes there are
 MiceXp,10,XP,Crater Mice: what each mouse spits out when its helmet is tapped

@@ -179,35 +179,54 @@ void SRoundScreens::LandingCard(const FPainter& P) const
 	P.Text(TEXT("later"), At + FVector2f(253, 116), EFont::Black, 22, Cream);
 }
 
-void SRoundScreens::Landing(const FPainter& P) const
+void SRoundScreens::Landing(const FPainter& P, bool bSign)
 {
 	const int32 Lane = Forecast.MainRoad;
 	if (!Round->Map().Roads.IsValidIndex(Lane) || !Forecast.LandingCount) return;
 	const FRoad& Road = Round->Map().Roads[Lane];
-	TArray<FVector2f> Points;
-	const auto Flush = [&]
+	if (!bSign)
 	{
-		if (Points.Num() > 1)
+		TArray<FVector2f> Points;
+		const auto Flush = [&]
 		{
-			P.Line(Points, Ink.CopyWithNewOpacity(.39f), 29.f);
-			P.Line(Points, Hex(0xF66A29).CopyWithNewOpacity(.72f), 23.f);
+			if (Points.Num() > 1)
+			{
+				P.Line(Points, Ink.CopyWithNewOpacity(.39f), 29.f);
+				P.Line(Points, Hex(0xF66A29).CopyWithNewOpacity(.72f), 23.f);
+			}
+			Points.Reset();
+		};
+		for (int32 I = 0; I < Road.Points.Num(); I += 3)
+		{
+			const FVector2f A = Road.Points[I];
+			FVector2f Screen;
+			if (Project(FVector(A.X, A.Y, Round->Crowd()->RoadGround(Lane, float(I)) + 45.f), Screen)) Points.Add(Screen);
+			else Flush();
 		}
-		Points.Reset();
-	};
-	for (int32 I = 0; I < Road.Points.Num(); I += 3)
-	{
-		const FVector2f A = Road.Points[I];
-		FVector2f Screen;
-		if (Project(FVector(A.X, A.Y, Round->Crowd()->RoadGround(Lane, float(I)) + 45.f), Screen)) Points.Add(Screen);
-		else Flush();
+		Flush();
+		return;
 	}
-	Flush();
 	const FVector2f Beach = Road.At(0.f);
 	FVector2f At;
 	if (!Project(FVector(Beach.X, Beach.Y, Round->Crowd()->RoadGround(Lane, 0.f) + 45.f), At)) return;
 	if (At.X < 0 || At.X > W || At.Y < 0 || At.Y > MapBottom() + 20) return;
-	At.X = FMath::Clamp(At.X, 72.f, W - 72.f);
-	At.Y = FMath::Clamp(At.Y, 188.f, MapBottom() - 65.f);
+	// Prefer the outward continuation of the road when its first few metres are already occupied.
+	const FVector2f Where = At;
+	const FBox2f Limits(FVector2f(65, 194), FVector2f(W - 65.f, MapBottom() - 65.f));
+	TArray<FBox2f> Blocked;
+	for (const FBox2f& Box : TagBoxes) Blocked.Add(FBox2f(Box.Min - FVector2f(56, 58), Box.Max + FVector2f(56, 58)));
+	FVector2f In;
+	const FVector2f Inland = Road.At(18.f);
+	if (!SignRoom::IsFree(At, Blocked) && Project(FVector(Inland.X, Inland.Y, Round->Crowd()->RoadGround(Lane, 18.f)), In))
+		At += (Where - In).GetSafeNormal() * 64.f;
+	const FVector2f Want = At;
+	if (!SignRoom::Nearest(Want, Limits, Blocked, At)) At = Where;
+	TagBoxes.Add(FBox2f(At - FVector2f(55, 58), At + FVector2f(55, 58)));
+	if (FVector2f::Distance(At, Where) > 50)
+	{
+		P.Line(TArray<FVector2f>{ Where, At }, Ink, 12);
+		P.Line(TArray<FVector2f>{ Where, At }, Mustard, 6);
+	}
 	P.Circle(At, 52, Red, 7, Ink);
 	P.Circle(At, 49, Red, 3, Cream);
 	if (Forecast.Coming.Num()) P.Image(EnemyIcon(Forecast.Coming[0].Name), At - FVector2f(42, 58), { 84, 84 });
