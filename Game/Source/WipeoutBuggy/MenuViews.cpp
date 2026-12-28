@@ -157,7 +157,9 @@ void AMenuTest::FillBossWay()
 			const FSurfer& S = Round->Crowd()->Surfers[i];
 			const float Free = FSeeCar::FreeOf(FSeeCar::BodyOf(S), Car->GetActorLocation() + FVector(0, 0, 90), Car->CameraSpot(), 0.f);
 			UE_LOG(LogTemp, Display, TEXT("MENU: %s, %.0f%% of the way to the camera is free, he is drawn at %.2f, the camera has risen %.0f degrees"), *S.Info->Name.ToString(), Free * 100.f, S.ViewSize, Car->View.Lifted());
-			bGood &= (Free >= 1.f && S.ViewSize == 1.f) || S.ViewSize == 0.f;
+			// Whoever is behind the lens isn't drawn at all, and nobody updates how much of him is seen.
+			const bool bBehindLens = ((S.Pos - Car->CameraSpot()) | Car->CameraPlace().GetUnitAxis(EAxis::X)) < 0.;
+			bGood &= (Free >= 1.f && S.ViewSize == 1.f) || S.ViewSize == 0.f || bBehindLens;
 			// The road ahead stays in the picture: the lens never looks down much steeper than the usual view.
 			const double Down = -Car->CameraPlace().Rotator().Pitch;
 			UE_LOG(LogTemp, Display, TEXT("MENU: it looks %.0f degrees down and stands %.0f aside"), Down, Car->View.BossAside());

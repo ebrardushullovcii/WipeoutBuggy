@@ -372,10 +372,10 @@ void FDriveCamera::MakeWay(const ABuggyPawn& Car, const FVector& Aim, bool bCut,
 		{
 			WantBossUp = bFound ? BestUp : 0.f; WantBossSide = bFound ? BestSide : 0.f;
 			// Neither over nor past him: down again and in front of him.
-			BossPull = bFound ? 1.f : FMath::Max(Usual, .3f);
+			BossPull = bFound ? 1.f : FMath::Max(Usual, .22f);
 			BossCalm = 0.f;
 		}
-		else if (BossPull < 1.f) BossPull = FMath::Max(Usual, .3f);
+		else if (BossPull < 1.f) BossPull = FMath::Max(Usual, .22f);
 	}
 	if (bCut) { BossUp = WantBossUp; BossSide = WantBossSide; BossUpRate = BossSideRate = 0.f; }
 	else
