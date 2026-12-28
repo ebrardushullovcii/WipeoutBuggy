@@ -187,7 +187,7 @@ void ARoundTest::Tick(float Dt)
 		else if (Round->IsPicking())
 		{
 			ALootField* Loot = Round->Loot();
-			if (Loot->Asks().IsEmpty() || Loot->Answer(Loot->Asks()[0])) Loot->Take(PickLoot(Loot->Offers()));
+			if (Loot->Asks().IsEmpty() || Loot->Answer(Loot->Asks()[0])) { if (Loot->IsFullChest()) Loot->TakeFull(Loot->BestFull()); else Loot->Take(PickLoot(Loot->Offers())); }
 		}
 	}
 	if (Tape.IsOn()) Tape.Frame(GetWorld());
@@ -537,6 +537,12 @@ void ARoundTest::Decide()
 	// Dustin brings all XP at once, so he is worth a trip like a chest.
 	if (const ASurprises* S = ASurprises::Of(Round); S && S->Dustin.IsWaiting())
 		if (const float Eta = FVector::Dist2D(S->Dustin.Where(), C) / 100.f / V; Eta < S->Dustin.SecondsLeft()) Offer((Style.Chest + Style.Xp) * 2.f / (1.f + Eta / 10.f), FVector2f(S->Dustin.Where().X, S->Dustin.Where().Y), 0.f);
+	if (const ASurprises* S = ASurprises::Of(Round); S)
+		S->Little.Each([&](const FLittleDustins::FOne& O)
+		{
+			const float Eta = FVector::Dist2D(O.At, C) / 100.f / V;
+			if (Eta < O.Left && FLittleDustins::Around(*Round, O.At) >= 8) Offer((Style.Chest + Style.Xp) * 1.3f / (1.f + Eta / 8.f), FVector2f(O.At.X, O.At.Y), 0.f);
+		});
 	// The front on every road, and of those who left the roads the front on each of eight sides of the tank.
 	const int32 Lanes = Round->Map().Roads.Num();
 	const auto Lane = [&](const FSurfer& S) { if (S.Mood != ESurferMood::Roam) return S.Road; const FVector2f D = S.Flat() - Tank; return Lanes + FMath::Clamp(FMath::FloorToInt((FMath::Atan2(D.Y, D.X) / PI + 1.f) * 4.f), 0, 7); };

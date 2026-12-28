@@ -69,8 +69,6 @@ public:
 	/** The path that decides about that, INDEX_NONE while both are short. A saved round keeps it and gives it back. */
 	static int32 LeadOf(const ARoundGame* Game, const ATowerActor& T);
 	static void SetLead(const ARoundGame* Game, ATowerActor& T, int32 Path);
-	/** A chest found nothing left to improve. */
-	static void FullChest(ARoundGame* Game);
 	/** Somebody has just been hurt. Remembers what the hit left on them, and plans a reaction. */
 	static void Touched(const ARoundGame* Game, const FSurfer& S, const FDamageFrom& From);
 

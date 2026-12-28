@@ -537,6 +537,11 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 	if (R.Chests->Rolled > 0) { O->SetNumberField(TEXT("rolledIn"), R.Chests->RolledIn); O->SetNumberField(TEXT("rolled"), R.Chests->Rolled); }
 	if (R.Chests->ThrownOuts > 0) O->SetNumberField(TEXT("thrownOuts"), R.Chests->ThrownOuts);
 	if (!Load.ThrownOut.IsEmpty()) PutNames(O, TEXT("thrownOut"), Load.ThrownOut.Array());
+	// What a full car gets: the open cards, what is taken without asking, and the garage points this round has had.
+	if (bOpen && R.Chests->bFull) O->SetBoolField(TEXT("fullChest"), true);
+	if (R.Chests->Always != EFullPrize::None) O->SetNumberField(TEXT("fullAlways"), int32(R.Chests->Always));
+	if (R.Chests->Points > 0) O->SetNumberField(TEXT("chestPoints"), R.Chests->Points);
+	if (R.Chests->FullOnes > 0) O->SetNumberField(TEXT("fullChests"), R.Chests->FullOnes);
 	// A chest that still waits for an answer about a merge has no signs yet.
 	O->SetBoolField(TEXT("asks"), bOpen && R.Chests->Merges.Num() > 0);
 	if (!R.Chests->Rested.IsEmpty())
@@ -856,7 +861,9 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 	});
 	if (bAlreadyTaken) R.Chests->Signs.Reset();
 	R.Chests->OpenLuck = float(Num(O, TEXT("openLuck"), -1.0, 10000.0, -1.0));
-	if (Yes(O, TEXT("asks"))) R.Chests->Open(Yes(O, TEXT("goldSigns")), R.Chests->OpenLuck); // asks again, or shows its signs
+	R.Chests->Always = EFullPrize(Whole(O, TEXT("fullAlways"), 3)); R.Chests->Points = Whole(O, TEXT("chestPoints"), 1000000); R.Chests->FullOnes = Whole(O, TEXT("fullChests"), 100000);
+	// The cards for a full car depend on nothing but the round, so they are simply dealt again.
+	if (Yes(O, TEXT("asks")) || Yes(O, TEXT("fullChest"))) R.Chests->Open(Yes(O, TEXT("goldSigns")), R.Chests->OpenLuck); // asks again, or shows its signs
 	else if (R.Chests->Signs.Num())
 	{
 		// The same three signs as before, so nobody leaves to roll them again.
