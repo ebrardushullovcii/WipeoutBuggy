@@ -196,6 +196,7 @@ def main():
     a.add_argument("--results", nargs="+", metavar="FILE", help="real: reports from the real game to compare with")
     a.add_argument("--together", action="store_true", help="real: one start of the game for all variants that share their tables, robot and time")
     a.add_argument("--find", action="store_true", help="chests: look for the nearest better place for each spot that fails")
+    a.add_argument("--write", action="store_true", help="chests: note in data/loot-checked.json what passed")
     m = a.add_argument_group("mixes")
     m.add_argument("--name", default="now", help="one name for each version of the numbers")
     m.add_argument("--data", type=Path, help="a folder with other tables than the ones in data/")
@@ -236,8 +237,8 @@ def main():
             r = subprocess.run([str(BUILD / "play"), "loot", str(REPO), str(maps())])
             sys.exit(r.returncode)
         if o.what == "chests":
-            r = subprocess.run([str(BUILD / "play"), "chests", str(REPO), str(maps()), *o.files, *(["--find"] if o.find else [])])
-            sys.exit(r.returncode)
+            import chests
+            sys.exit(chests.main(sys.modules[__name__], o.files, o.find, o.write, o.workers))
         if o.what == "specials":
             r = subprocess.run([str(BUILD / "play"), "specials", str(REPO), str(maps())])
             sys.exit(r.returncode)
