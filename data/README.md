@@ -98,7 +98,13 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 
 **Tougher maps.** `Tougher` in `maps` multiplies everybody's health on that map, bosses too, on every difficulty and in endless mode. What they do to the tank, the car and towers is multiplied by its square root. The first map is 1. It isn't a list of how hard the maps are: some maps are easier to defend, so they need more of it for the same round. See [numbers-13.md](../docs/numbers-13.md).
 
-**The flood.** From wave `CrowdTimesFull` on, `CrowdTimes` as many plain surfers (`Kind` `Basic`) come as `waves` says, and they land in `CrowdArrival` of the time. Each has that much less health, hits that much softer and brings that much less XP and fewer chests, so together they are as strong. It grows in from `CrowdTimesFrom`. Riders get their usual strength back when they set off. Special surfers and bosses aren't multiplied. The older simulation in `sim` doesn't know the flood.
+**The flood.** From wave `CrowdTimesFull` on, `CrowdTimes` as many plain surfers (`Kind` `Basic`) come as `waves` says, and they land in `CrowdArrival` of the time. From wave `CrowdTimesFallFrom` to `CrowdTimesFallTo` that falls to `CrowdTimesLate`, because late waves have thousands of their own and more would only wait on the ship. Each has that much less health, hits that much softer and brings that much less XP and fewer chests, so together they are as strong. It grows in from `CrowdTimesFrom`. Riders get their usual strength back when they set off. Special surfers and bosses aren't multiplied. The older simulation in `sim` doesn't know the flood.
+
+**Where the flood stands.** A group lands only where at most `LandingRoom` stand in the fullest square of 10 metres near the landing. Otherwise it takes another open landing or waits, and the next group has a look. `LandNearCar` of the plain groups look for the landing on the side where the car has been lately. `MainRoadLeaves` is how much of the usual share leaves the wave's main road.
+
+**Riding in.** `RideInShare` of the plain groups take their boards over the first part of the way, at `SurfSpeed`. Each group has one goal, chosen when it sets off: a place on or beside a road, on the way to the tank, near where the car has been in the last half minute (`RideInMetres`), at least 35 m from the car. They never follow the car, nobody sets off in the first `SurfQuiet` seconds after a pause, and nobody gets off within 25 m of the car. On foot they are surfers like all others. The eight announced riders who attack are something else, see above.
+
+**The car's limit.** `CarLasts` in `difficulties` is how many seconds a full car lasts at least, however many surround or ram it. Bosses aren't held back.
 
 **The last boss.** `LastBossTankHits` is what a boss in the last wave does to the tank. Nobody holds bosses back at the tank, so one who got there used to empty it alone.
 

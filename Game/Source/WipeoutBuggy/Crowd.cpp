@@ -1170,19 +1170,24 @@ void ACrowd::FullestAtLandings(TArray<int32>& Out) const
 	constexpr float Close = 7500.f; // from the landing, where the towers hold them up
 	const int32 N = Map->Roads.Num();
 	TMap<FIntPoint, int32> Squares;
-	Out.Init(0, N);
+	TArray<int32> Beach;
+	Out.Init(0, N); Beach.Init(0, N);
 	for (const FSurfer& S : Surfers)
 	{
 		if (S.bDead || S.bOurs || S.Info->bFlies || S.Mood == ESurferMood::Ride) continue;
 		const FVector2f P = S.Flat();
 		for (int32 r = 0; r < N; ++r)
 		{
-			if (FVector2f::DistSquared(P, Map->Roads[r].At(0.f)) > FMath::Square(Close)) continue;
+			const float Far = FVector2f::DistSquared(P, Map->Roads[r].At(0.f));
+			if (Far > FMath::Square(Close)) continue;
+			if (Far < FMath::Square(2500.f)) ++Beach[r];
 			int32& There = Squares.FindOrAdd(FIntPoint(FMath::FloorToInt(P.X / 1000.f), FMath::FloorToInt(P.Y / 1000.f)));
 			Out[r] = FMath::Max(Out[r], ++There);
 			break; // no two landings are that close
 		}
 	}
+	// Several half full squares slide together into one as soon as something holds them up. So everybody within 25 metres of the landing counts too, with room for two full squares.
+	for (int32 r = 0; r < N; ++r) Out[r] = FMath::Max(Out[r], Beach[r] / 2);
 }
 
 void ACrowd::RideIn(int32 Road, int32 Count)
