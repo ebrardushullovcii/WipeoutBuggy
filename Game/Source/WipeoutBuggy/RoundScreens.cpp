@@ -1878,6 +1878,7 @@ void SRoundScreens::BuildMap(FPainter& P)
 
 void SRoundScreens::PickTower(ATowerActor& T)
 {
+	if (UProfile* Me = UProfile::Get(Round)) Me->LearnedBuild(UProfile::EBuildLesson::Select);
 	Selected.Reset(); CompareArea = FBox2f(ForceInit);
 	Chosen = &T; GoalNoticeAt = -100.; SaleTarget.Reset();
 	bGroup = bAllTiers = bReturnQuick = bPinned = bCentre = bRepeated = false;

@@ -62,11 +62,12 @@ public:
 	ATowerActor* BuildGhost() const;
 	static inline bool bQuick = true, bFigures = true, bDirections = true, bGroupGoals = true, bDragCards = true, bRepeat = true;
 	static inline bool bGrowFigures = true, bLanding = true, bRoadCrowds = true, bPairLines = true, bAttention = true, bBuyPulse = true;
-	static inline bool bPrices = true, bCompare = true, bPurpose = true, bForecast = true, bCensus = true;
+	static inline bool bBuildHelp = true, bPrices = true, bCompare = true, bPurpose = true, bForecast = true, bCensus = true;
 	static inline float FigureHeight = 96.f, NeighbourSize = 66.f;
 	int32 GroupCost(bool bAllSavings = false) const;
 	int32 GroupSize() const;
 	bool GroupOpen() const { return bGroup; }
+	static bool IdleAfterWave(const ARoundGame& Game, const ATowerActor& T);
 	int32 TestNearby() const { return Nearby; }
 	bool TestPreview(int32 Path, int32 Tier) const { return bPreviewTier && SubPath == Path && SubTier == Tier; }
 	bool Selling() const { return SaleTarget.IsValid() && SaleTarget == Chosen && !bGroup; }
@@ -325,6 +326,7 @@ private:
 	void BuyRepair(ATowerActor& T);
 	FBuildUndo Purchases;
 	bool Sleeping(const ATowerActor& T) const;
+	double TabHintAt = -100.;
 	TWeakObjectPtr<ATowerActor> Offer, Celebrated;
 	double CelebrateAt = -100.;
 	float PreviewRadius(const ATowerActor& T) const;

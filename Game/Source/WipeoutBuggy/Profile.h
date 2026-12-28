@@ -184,6 +184,10 @@ public:
 	void SawFinishTip();
 	bool HasSeenFinishTip() const { return bFinishSeen; }
 
+	enum class EBuildLesson : uint8 { Place = 1, Select = 2, Idle = 4 };
+	bool KnowsBuild(EBuildLesson Lesson) const { return (BuildLessons & static_cast<int32>(Lesson)) != 0; }
+	void LearnedBuild(EBuildLesson Lesson);
+
 	// ---- earning
 	FPay FinishRound(const FRoundResult& R, const ARoundGame* Source = nullptr);
 	/** The extra waves after a win. The win itself was paid already. */
@@ -255,6 +259,7 @@ private:
 	/** After a lost whole round: counts it, and decides whether the tip about Easy comes now. */
 	void WeighTip(const FRoundResult& R);
 	bool bGentle = false, bShortDone = false, bOffered = false, bSkipped = false, bTipNow = false, bTipOwed = false, bFinishNow = false, bFinishOwed = false, bFinishSeen = false;
+	int32 BuildLessons = 0;
 	int32 ShortPlayed = 0, GivenNow = 0, LostInRow = 0, TipsSeen = 0;
 
 	TUniquePtr<FSafeFile> File;

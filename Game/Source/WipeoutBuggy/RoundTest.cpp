@@ -18,6 +18,7 @@
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "RoundScreens.h"
+#include "MergedTowers.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
 #include "Surprises.h"
@@ -263,6 +264,20 @@ void ARoundTest::Tick(float Dt)
 		W->SetNumberField(TEXT("car"), R1(Round->CarHealth()));
 		W->SetNumberField(TEXT("xp"), Round->Xp);
 		W->SetNumberField(TEXT("towers"), Round->AllTowers().Num());
+		if (FParse::Param(FCommandLine::Get(), TEXT("CountIdle")) && Round->GetPhase() != ERoundPhase::Lost)
+		{
+			int32 Shown = 0, Idle = 0;
+			for (const ATowerActor* T : Round->AllTowers()) if (T && !MergedTowers::Whole(*Round, *T))
+			{
+				++Shown;
+				ATowerActor* Partner = nullptr; FMergeInfo Recipe;
+				if (!MergedTowers::IsMerged(*T) && SRoundScreens::IdleAfterWave(*Round, *T) && !T->IsReady()
+					&& !MergedTowers::Offered(*Round, *T, Partner, Recipe)) ++Idle;
+			}
+			W->SetNumberField(TEXT("figures"), Shown);
+			W->SetNumberField(TEXT("idle"), Idle);
+			UE_LOG(LogTemp, Display, TEXT("RoundTest: wave %d, %d of %d towers idle"), SeenWave, Idle, Shown);
+		}
 		W->SetNumberField(TEXT("kills"), Round->News.Kills - KillsWas);
 		KillsWas = Round->News.Kills;
 		W->SetNumberField(TEXT("peak"), WavePeak); WavePeak = 0;
