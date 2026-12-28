@@ -108,6 +108,7 @@ void AMenuTest::Fill()
 	if (Name == TEXT("newcomer")) { FillNewcomer(); return; }
 	if (Name == TEXT("gate")) { FillGate(); return; }
 	if (Name == TEXT("views")) { FillViews(); return; }
+	if (Name == TEXT("wavesigns")) { FillWaveSigns(); return; }
 	if (Name == TEXT("crowded")) { FillCrowded(); return; }
 	if (Name == TEXT("towerwindow")) { FillTowerWindow(); return; }
 	if (Name == TEXT("finishtip")) { FillFinishTip(); return; }
@@ -1367,7 +1368,7 @@ void AMenuTest::Fill()
 		return;
 	}
 	if (Name == TEXT("sell")) { FillSale(); return; }
-	if (Name == TEXT("island") || Name == TEXT("anchors") || Name == TEXT("board") || Name == TEXT("guides")) { FillIsland(); return; }
+	if (Name == TEXT("island") || Name == TEXT("anchors") || Name == TEXT("board") || Name == TEXT("guides") || Name == TEXT("prices")) { FillIsland(); return; }
 	if (Name == TEXT("buildview"))
 	{
 		// Start on any round map. The first pair on the coast can become a Slushie Machine.

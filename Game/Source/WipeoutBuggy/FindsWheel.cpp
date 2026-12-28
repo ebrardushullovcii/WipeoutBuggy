@@ -278,7 +278,7 @@ void AFinds::DrawWheel(FPropArt& Art)
 	}
 	const FFindSpot* S = Spot("Wheel");
 	if (!S) return;
-	const FTransform At(Towards(S->Yaw), S->At);
+	const FTransform At(Towards(S->Yaw), S->At - FVector(0, 0, bFitGround ? WheelDrop : 0.));
 	const float T = Since(WheelSince), All = float(Now());
 	FName Clip = "Idle"; float Time = All; bool bLoop = true;
 	if (Wheel == EWheel::FirstSpin || Wheel == EWheel::SecondSpin) { Clip = "Spin"; Time = T; }
