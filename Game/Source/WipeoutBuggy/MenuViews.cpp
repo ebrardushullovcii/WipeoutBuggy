@@ -37,10 +37,10 @@ void AMenuTest::FillViews()
 	Stops = {
 		{ TEXT("start"), 1.5f, [this] { Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
 		{ TEXT("wave"), .5f, [this] { Round->bEndlessHealth = true; Round->StartWave(); Round->SkipQueue(); }, nullptr, false } };
-	for (const FString& Name : Names)
+	for (const FString& Whose : Names)
 	{
-		const FName Car(*Name);
-		Stops.Add({ Name + TEXT("_ready"), 1.6f, [this, Car, Level, Place]
+		const FName Car(*Whose);
+		Stops.Add({ Whose + TEXT("_ready"), 1.6f, [this, Car, Level, Place]
 		{
 			if (Round->Car()->Model().Name != Car) Round->Car()->DriveThis(Car);
 			Round->Arms()->Load.Clear();
@@ -52,13 +52,13 @@ void AMenuTest::FillViews()
 		{
 			FString Far, High;
 			if (!One.Split(TEXT(":"), &Far, &High)) continue;
-			Stops.Add({ Name + TEXT("_") + Far.Replace(TEXT("."), TEXT("-")), .25f, [Far, High]
+			Stops.Add({ Whose + TEXT("_") + Far.Replace(TEXT("."), TEXT("-")), .25f, [Far, High]
 			{
 				FDriveCamera::TestFar = FCString::Atof(*Far) / UBuggyTuning::Plain().CamDistance;
 				FDriveCamera::TestHigh = FCString::Atof(*High) / UBuggyTuning::Plain().CamHeight;
 			}, [this, Car] { return Round->Car()->Model().Name == Car; } });
 		}
-		Stops.Add({ Name + TEXT("_behind"), .3f, [] { FDriveCamera::bHoldBehind = true; }, [this] { return Round->Car()->View.IsBehind(); } });
-		Stops.Add({ Name + TEXT("_over"), .1f, [] { FDriveCamera::bHoldBehind = false; FDriveCamera::TestFar = FDriveCamera::TestHigh = 1.f; }, [this] { return !Round->Car()->View.IsBehind(); }, false });
+		Stops.Add({ Whose + TEXT("_behind"), .3f, [] { FDriveCamera::bHoldBehind = true; }, [this] { return Round->Car()->View.IsBehind(); } });
+		Stops.Add({ Whose + TEXT("_over"), .1f, [] { FDriveCamera::bHoldBehind = false; FDriveCamera::TestFar = FDriveCamera::TestHigh = 1.f; }, [this] { return !Round->Car()->View.IsBehind(); }, false });
 	}
 }
