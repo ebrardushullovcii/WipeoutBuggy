@@ -228,7 +228,7 @@ const FWaveInfo* SRoundScreens::NextWave(const ARoundGame& Game)
 {
 	const FWaveInfo* Info = Game.WaveInfo();
 	if (!Info || Game.GetPhase() != ERoundPhase::Fighting) return Info;
-	return Game.AllWaves().FindByPredicate([Info](const FWaveInfo& W) { return W.Number == Info->Number + 1; });
+	return Game.AllWaves().FindByPredicate([Info](const FWaveInfo& One) { return One.Number == Info->Number + 1; });
 }
 
 FString SRoundScreens::StoryWords(const ARoundGame& Game)
