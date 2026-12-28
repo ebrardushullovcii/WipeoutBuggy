@@ -15,6 +15,7 @@
 #include "SmallSurprises.h"
 #include "Surprises.h"
 #include "LootField.h"
+#include "TankActor.h"
 #include <cstdio>
 #include <map>
 #include <string>
