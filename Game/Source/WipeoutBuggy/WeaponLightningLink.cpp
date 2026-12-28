@@ -338,7 +338,7 @@ private:
 	static inline const FLinearColor Volts = FLinearColor(1.f, 0.55f, 0.02f);
 
 	/** Thinner close to the camera, so it never hides the car or somebody in front of it. Everywhere else it looks about equally thick. */
-	float Thin(const FVector& At, const FVector& Eye) const { return FLinkLook::Wide * FMath::Clamp(float(FVector::Dist(At, Eye)) / 2200.f, 0.22f, 1.3f); }
+	float Thin(const FVector& At, const FVector& Eye) const { return FLinkLook::Wide * FMath::Clamp(float(FVector::Dist(At, Eye)) / 1800.f, 0.42f, 1.5f); }
 
 	/**
 	 * Real lightning from one place to another: a thin white core with many short jags of uneven length, a soft glow around it and small forks that come and go.
@@ -361,24 +361,24 @@ private:
 		for (int32 Again = 0; Again < 2; ++Again)
 		{
 			float Sum = 0.f, Piece[MostJags];
-			for (int32 i = 0; i < N; ++i) Sum += Piece[i] = Share[i] * (float(FVector::Dist(From + Way * double(Upto[i]), Eye)) + 350.f);
+			for (int32 i = 0; i < N; ++i) Sum += Piece[i] = Share[i] * (float(FVector::Dist(From + Way * double(Upto[i]), Eye)) + 120.f);
 			for (int32 i = 0; i < N; ++i) Upto[i + 1] = Upto[i] + Piece[i] / Sum;
 		}
 		Upto[N] = 1.f;
 		// The whole bolt leans one way and back, and the jags sit on top of that.
 		const float Lean = Shape.FRandRange(-0.8f, 0.8f) * Swing, Light = FGameSettings::Live.bCalm ? 1.f : Shape.FRandRange(0.6f, 1.25f);
-		FVector Was = From, Glows = From;
+		FVector Was = From;
 		for (int32 i = 1; i <= N; ++i)
 		{
 			const float U = Upto[i], Piece = (Upto[i] - Upto[i - 1]) * Long, Off = FMath::Min(Swing, Piece * 0.55f);
 			const FVector At = i == N ? End : From + Way * double(U) + Side * (Shape.FRandRange(-1.f, 1.f) * Off + Lean * FMath::Sin(U * PI)) + Skyward(Shape.FRandRange(-0.6f, 0.8f) * Off);
 			const float Slim = Thin((Was + At) * 0.5, Eye);
 			const bool bFlash = U >= Lit.X && Upto[i - 1] <= Lit.Y;
-			Fx().Beam(Was, At, (bFlash ? 7.f : 3.6f) * Slim * Light, Froth, bFlash ? 14.f : 8.f);
-			if (bGlow && (i % 2 == 0 || i == N)) { Fx().LightBeam(Glows, At, 30.f * Slim, Volts, 1.6f * Light, 0.3f); Glows = At; }
+			Fx().Beam(Was, At, (bFlash ? 12.f : 7.f) * Slim * Light, Froth, bFlash ? 14.f : 8.f);
+			if (bGlow) Fx().LightBeam(Was, At, 34.f * Slim, Volts, 2.f * Light, 0.5f);
 			// A small fork off some of the corners, gone again with the next shape.
 			if (bGlow && i < N && i % 3 == 1 && Shape.FRand() < 0.7f)
-				Fx().Beam(At, At + Way / Long * double(Piece * Shape.FRandRange(0.3f, 0.9f)) + Side * double(Shape.FRandRange(-0.8f, 0.8f) * Piece) + Skyward(Shape.FRandRange(-0.3f, 0.6f) * Piece), 2.f * Slim, Volts, 5.f);
+				Fx().Beam(At, At + Way / Long * double(Piece * Shape.FRandRange(0.3f, 0.9f)) + Side * double(Shape.FRandRange(-0.8f, 0.8f) * Piece) + Skyward(Shape.FRandRange(-0.3f, 0.6f) * Piece), 4.f * Slim, Volts, 5.f);
 			Was = At;
 		}
 	}
@@ -391,7 +391,7 @@ private:
 	}
 
 	/** The wire itself. It hits a wider strip on higher levels. That shows in how far it swings, not in how thick it is. */
-	void Crackle(const FLink& K, const FVector& End, float Thick, int32 c) const { Jag(K.From, End, 20, 60.f * Thick, Flicker(c) * 31 + c * 977, true, FlashAt(LineLong(K))); }
+	void Crackle(const FLink& K, const FVector& End, float Thick, int32 c) const { Jag(K.From, End, 17, 60.f * Thick, Flicker(c) * 31 + c * 977, true, FlashAt(LineLong(K))); }
 
 	/** Sparks around the balloon on the car, so one sees where the lightning comes from. */
 	void Spit(const FLink& K) const

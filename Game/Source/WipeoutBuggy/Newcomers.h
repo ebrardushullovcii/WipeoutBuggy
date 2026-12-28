@@ -28,7 +28,7 @@ public:
 	/** The car's own weapon that wants a word right now, or nobody: the lightning link when its first wire holds on to a tower. Many took it for something the tower does. */
 	FName Weapon(const ARoundGame& Round);
 	/** Its name is in the weapons table. This is what the sign says under it. */
-	static const TCHAR* WeaponTip() { return TEXT("Your weapon, from your car to nearby towers. Drive so that surfers are in between."); }
+	static const TCHAR* WeaponTip() { return TEXT("Your weapon shocks surfers between your car and nearby towers."); }
 	static bool KnowsWeapon(FName Which);
 
 	/** Who the sign is about right now, or nobody. In waits for this wave, and in its first seconds after the wave's own sign is gone. */
