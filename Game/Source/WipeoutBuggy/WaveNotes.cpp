@@ -20,7 +20,7 @@ namespace
 {
 	/** Seconds each kind stays. After a wave they share the time until the next one, so nothing is cut off when that is short. */
 	constexpr float StartStays = 2.6f, RushStays = 4.f, BossStays = 3.5f, GuestStays = 4.5f, StoryFrom = .4f, StoryStays2 = 4.5f, ToGoStays = 3.5f, NextStays = 5.f, FlyerStays = 6.f;
-	/** How big the words are. The plate stays as wide as the wave's counter, so they are few: only the first sentence. The rest is behind Tab and in the building view. */
+	/** How big the words are. The plate stays as wide as the wave's counter, so they are few: only the first sentence, except for a boss, where how to beat him counts. The rest is behind Tab and in the building view. */
 	constexpr float WordPx = 32.f;
 	FString First(const FString& All) { const int32 End = All.Find(TEXT(". ")); return End > 0 ? All.Left(End + 1) : All; }
 	const TCHAR* DustinSays() { return TEXT("Dustin is here"); }
@@ -69,7 +69,7 @@ bool SRoundScreens::FillNote(ENote Kind, FNote& N) const
 	{
 		if (Bosses.IsEmpty() || !bBossShown) return false;
 		const FName Who = Bosses[0].Key;
-		N.Icon = EnemyIcon(Who); N.Title = (Kind == ENote::NextBoss ? TEXT("Next: ") : TEXT("")) + Data.Enemy(Who).DisplayName; N.Text = Data.Table("boss_tips").Get(Who).Text("Tip"); N.Text = First(N.Text); N.Plate = EPlate::Red; N.bBig = true;
+		N.Icon = EnemyIcon(Who); N.Title = (Kind == ENote::NextBoss ? TEXT("Next: ") : TEXT("")) + Data.Enemy(Who).DisplayName; N.Text = Data.Table("boss_tips").Get(Who).Text("Tip"); N.Plate = EPlate::Red; N.bBig = true;
 		return true;
 	}
 	case ENote::Next:
