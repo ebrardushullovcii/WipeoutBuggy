@@ -105,7 +105,7 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 
 **Riding in.** `RideInEarly` of the plain groups take their boards over the first part of the way, at `SurfSpeed`, and `RideInShare` at the end of a round. Groups with a boss's escort don't. With `RideAlongRoad` they follow their own road and get off somewhere between `RideInFrom` and `RideInTo` of it, so a river of people forms along the road. `LeaveRoadShare` of the groups cross the hills instead: about `RideInTogether` who land one after the other share one goal on the way to the tank. Nobody follows the car, nobody sets off in the first `SurfQuiet` seconds after a pause, and nobody gets off within 25 m of the car.
 
-**Past the first towers.** While they ride in and for `GraceSeconds` after they arrive, towers do only `GraceTowers` of their damage to surfers and can't push or stop them. Whoever a tower has sent back isn't sent back by any tower for `BackRestSeconds`. With `HurricaneShared` all finished giant fans blow at the same moment, and each only takes those within its own reach.
+**Past the first towers.** While they ride in and for `GraceSeconds` after they arrive, towers do only `GraceTowers` of their damage to surfers and can't push or stop them. Whoever a tower has sent back by 8 m or more isn't sent back like that by any tower for `BackRestSeconds`. Small gusts and splashes don't count. With `HurricaneShared` all finished giant fans blow at the same moment, and each only takes those within its own reach.
 
 **The car's limit.** `CarLasts` in `difficulties` is how many seconds a full car lasts at least, however many surround or ram it. Bosses aren't held back. The plane at the airport and the combine in the corn count like surfers.
 

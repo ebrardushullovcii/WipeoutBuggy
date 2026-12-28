@@ -2002,7 +2002,9 @@ void ACrowd::Push(FSurfer& S, float Metres, const FVector2f& Direction, int32 By
 	if (!IsFoe(S) || (Now < S.PushRest && !bForce) || S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Ride || S.Mood == ESurferMood::Held) return;
 	const float P = Metres * S.Info->PushTaken;
 	if (P <= 0.05f) return;
-	if (ByTower != INDEX_NONE && (IsFresh(S) || !MaySendBack(S))) return;
+	// Only a real throw back counts for the towers' shared rest. If a gust of a few metres did, everybody a fan reaches would be safe from its hurricane.
+	constexpr float ThrowsBack = 8.f;
+	if (ByTower != INDEX_NONE && (IsFresh(S) || (Metres >= ThrowsBack && !MaySendBack(S)))) return;
 	if (Fresh.Pushed(S, P, Direction, ByTower, bForce)) { bRoadDirty = true; return; }
 	if (S.Info->bBoss) { S.PushRest = Now + Round->Rule("PushRestSeconds"); if (S.Mood == ESurferMood::Walk) { S.Along = FMath::Max(S.Along - P, 0.f); bRoadDirty = true; } return; } // a boss only loses a little ground
 	S.PushRest = Now + Round->Rule("PushRestSeconds");

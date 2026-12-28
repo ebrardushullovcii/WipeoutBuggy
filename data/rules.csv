@@ -72,7 +72,7 @@ RideInSpread,70,m,Those of one group who ride along the road get off up to this 
 CrowdFromCar,1,share,What plain surfers take from the car and its weapons once the flood is all there. Below 1 a crowd lasts longer around the car
 GraceSeconds,4,s,So long after landing or getting off the board a surfer has just arrived
 GraceTowers,0.3,share,What towers do to somebody who rides in or has just arrived. Below 1 towers can't push or stop them either
-BackRestSeconds,20,s,Whoever a tower has thrown or pushed back isn't sent back by any tower again for this long. 0: every tower for itself
+BackRestSeconds,20,s,Whoever a tower has thrown or pushed back by 8 m or more isn't sent back like that by any tower again for this long. 0: every tower for itself
 HurricaneShared,1,switch,1: all finished giant fans blow at the same moment and each only takes those within its own reach. 0: each by itself and a whole road
 RideInTogether,50,surfers,So many who land one after the other ride to the same part of the island
 CrowdTougher,4.5,times,Health of one of the flood next to an even share up to the wave in CrowdTimesFallFrom. They hit the tank that much softer. By CrowdTimesFallTo it is an even share
