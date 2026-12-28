@@ -1132,8 +1132,9 @@ void AMenuTest::Fill()
 			{ TEXT("two_cards"), 6.f, [this] { while (Me().NewDrivers().Num() > 1) Me().Met(Me().NewDrivers()[0]); if (Me().NewDrivers().Num()) Menu->Greeted(Me().NewDrivers()[0]); },
 				[this, Says] { Says(TEXT("after the tutorial")); return Menu->Current() == EMenu::Result && Round->GetPhase() == ERoundPhase::Won && !Me().OwesStart(); } },
 			{ TEXT("two_cards_later"), 3.f, nullptr, Is(EMenu::Result) },
-			// There's no third button here, so its key does nothing, and the second card leads to the garage.
-			{ TEXT("no_third"), .6f, Keys({ EKeys::Three }), Is(EMenu::Result), false },
+			// The map after it is proposed on Medium. The third key leads to the other difficulties, and the second card to the garage.
+			{ TEXT("other_level"), 1.5f, Keys({ EKeys::Three }), [this] { return Menu->Current() == EMenu::Hard && Menu->Pick.Difficulty == "Medium"; } },
+			{ TEXT("two_cards_again"), 3.f, [this] { Menu->Open(EMenu::Result); }, Is(EMenu::Result), false },
 			{ TEXT("card_garage"), 1.5f, Keys({ EKeys::Two }), Is(EMenu::Garage) },
 			{ TEXT("title_after"), 1.f, [this] { Menu->Open(EMenu::Title); }, Is(EMenu::Title) },
 			// The whole map, won right away, and the page that says what stays in endless.
