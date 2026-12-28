@@ -102,13 +102,14 @@ void AFinds::Setup(ARoundGame* InRound)
 	LastFinds = this;
 	ReadSpots();
 	// The centres can be a metre higher than the approach. Sink the skirt into
-	// the lowest road it meets. Stretch the sand hill down from its flat top
-	// so the crown, the objective and the view from the top stay where they were.
+	// the lowest road it meets. Recover at most 10% in height on the hill:
+	// stretching all the way back to the old summit made a second jump
+	// on the way up. Move the objective and the crown with the summit.
 	const auto Base = [this](const TCHAR* Mesh, const FTransform& At, double Drop, double Height)
 	{
 		if (UStaticMeshComponent* C = Solid(Mesh, At.GetLocation(), At.GetRotation()))
 		{
-			const FVector Scale(1., 1., Height > 0. ? 1. + Drop / Height : 1.);
+			const FVector Scale(1., 1., Height > 0. ? 1. + FMath::Min(.1, Drop / Height) : 1.);
 			Feet.Add({ C, At, FTransform(At.GetRotation(), At.GetLocation() - FVector(0, 0, Drop), Scale) });
 		}
 	};
@@ -627,7 +628,8 @@ void AFinds::DrawDuck(FPropArt& Art)
 FVector AFinds::CastleTop() const
 {
 	const FFindSpot* S = Spot("Sandcastle");
-	return S ? S->At + FVector(0, 0, S->bMarker ? 0.f : HillHeight) : FVector::ZeroVector;
+	if (!S) return FVector::ZeroVector;
+	return S->bMarker ? S->At : Hill.TransformPosition(FVector(0, 0, HillHeight));
 }
 
 FVector AFinds::SoftPlace(int32 i) const

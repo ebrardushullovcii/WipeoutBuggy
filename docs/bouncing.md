@@ -4,7 +4,7 @@
 
 The wooden stairs and the soft towers have no collision. The hill has a smooth approach up to its 15 m radius, then a steep skirt that should stay underground. On uneven ground the height under the centre can leave the skirt sticking out of the road. Changing wheel travel or making every wall slippery would leave that edge in place.
 
-At setup the game measures the ground around the foot. The collision and the visible sand stretch down together, keeping the flat top at its original height. The soft towers follow the new slope. The Dam has its own hill. The nest and the wheel sink as one piece where their bases would otherwise stick out. The switch on F1's Finds page puts all three back for comparison.
+At setup the game measures the ground around the foot. The collision and visible sand move together. The hill grows at most 10% taller to avoid turning the entrance into a jump. The crown and objective follow the summit. The soft towers follow the new slope. The Dam has its own hill. The nest and the wheel sink as one piece where their bases would otherwise stick out. The switch on F1's Finds page puts all three back for comparison.
 
 Giant mode changes the picture, the camera and the reach of attacks. The wheels and chassis keep the same dimensions so the car still fits through gates. The bumper car alone has an extra kick off a wall.
 
