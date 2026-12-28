@@ -160,6 +160,31 @@ The real game had fewer near the car in the early waves than the simulation. Ear
 
 **The last wave is a finale and not a wall.** A boss in the last wave hits the tank with a quarter of his strength (`LastBossTankHits`), or he would stand there and empty it alone.
 
+## Past the first towers (13.1)
+
+*Added on 28 December, for the version after 13. Simulated players on the coast, the dam and the moon, Medium, 24 rounds for each variant. Their giant fans have the hurricane, and in half of the rounds the car gets a Tsunami in wave 13, like in the real game.*
+
+The goal was that in waves 10 to 30 fewer than 10 surfers are near the car in less than a third of the time. **None of the variants came close.** Won rounds only, waves 10 to 30:
+
+| | Won | Fewer than 10 within 40 m | Near, on average |
+|---|---:|---:|---:|
+| Version 13 (48 rounds) | 32 of 48 | 75 % | 12.6 |
+| Along the roads, fewer and sturdier | 18 of 24 | 74 % | 12.4 |
+| The same, strung out along the road (these are the values now) | 18 of 24 | 76 % | 10.7 |
+| The same, all four roads used more evenly | 16 of 24 | 75 % | 12.0 |
+| Along the roads, the car does half to plain surfers | 11 of 24 | 78 % | 10.9 |
+| Along the roads, the car does a quarter | 13 of 24 | 64 % | 19.1 |
+| Along the roads, the car does a tenth | 10 of 24 | 62 % | 22.8 |
+
+**What did change** in waves 25 to 30, version 13 (24 rounds) → now: surfers get 94 m from the landing instead of 46 and live 30 s instead of 23. 42 % are beaten in the first 75 m instead of 76 %. About 300 are on the roads past the beach instead of 90, and a crowd stands along 55 % of the road instead of 28 %.
+
+**Why the player's surroundings stay empty:**
+
+- **Hills are too big.** 480 people spread over them are 6 to 16 within 40 m, on the roads they'd be 37 to 50. So about four of five stay on the roads.
+- **The car clears a place faster than people arrive.** At the places the robot drives to, there was a crowd 5 seconds earlier in almost half of the time.
+- **The roads have gaps,** and the robot spends a third of the late waves near the tank.
+- **More hits by the crowd don't lose more rounds, the tank's limit does:** a crowd at the tank always reaches it. It's 240 seconds for a full tank now.
+
 ## Towers, chests and weapons
 
 **More XP:** the player has 170 at the start of Medium instead of 140, and about 40 % more comes in. On the coast that's 4,750 by wave 10 instead of 3,400, and 13,200 by wave 20 instead of 9,600. The robot builds as many towers as before, because its plan sets the number, and has more of them finished: 5 to 8 after wave 20 instead of 3 to 5.
