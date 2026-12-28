@@ -10,6 +10,7 @@
 #include "LootField.h"
 #include "MapActors.h"
 #include "Misc/CommandLine.h"
+#include "Nonstop.h"
 #include "RouteFinder.h"
 #include "RoundController.h"
 #include "RoundGame.h"
@@ -50,11 +51,12 @@ namespace
 		bool Open(const std::string& Maps, const FString& Name)
 		{
 			if (!std::ifstream(Maps + "/" + TCHAR_TO_UTF8(*Name) + ".json") || !FStage::LoadMap(Maps, Name)) return false;
-			W = FStage::Open(TEXT("-RoundTest=idle -OwnWaves -Waves=Normal -Difficulty=Medium"), 5);
+			W = FStage::Open(TEXT("-RoundTest=idle -Waves=Normal -Difficulty=Medium"), 5);
 			for (TActorIterator<AActor> It(W); It; ++It) if (It->GetClass()->CppName == "ARoundTest") It->Destroy();
 			const ARoundController* PC = Cast<ARoundController>(W->GetFirstPlayerController());
 			R = PC ? PC->GetRound() : nullptr;
 			if (!R) return false;
+			FNonstop::bByHand = true; // nobody comes while the car is being tried
 			FRoundSetup S; S.Map = FName(*Name); S.Difficulty = "Medium"; S.Car = "Buggy"; // no garage levels at all
 			R->UseSetup(S); R->Restart();
 			Car = R->Car();
