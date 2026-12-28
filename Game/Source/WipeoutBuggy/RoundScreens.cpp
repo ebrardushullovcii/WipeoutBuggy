@@ -351,8 +351,23 @@ void SRoundScreens::ZoomBy(float Times)
 	}
 	bOverview = false;
 	const float Next = FMath::Clamp(Zoom * Times, 7000.f, MaxZoom);
-	// Zoom towards the place under the mouse instead of losing it off the edge.
-	if (bMouse && Owner.IsValid() && Round && Times < 1.f && MousePx.Y < MapBottom() * Owner->ViewScale())
+	// A wheel over the card must not zoom into whatever happens to be behind it.
+	// Keep the selected foot at the same pixel as the camera pitch changes. That also
+	// keeps the card and the range preview beneath a stationary pointer.
+	if (bCompare && Chosen.IsValid() && !FullBoard())
+	{
+		const FVector Anchor = Chosen->GetActorLocation();
+		const FVector Delta = Anchor - LookAt;
+		const float OldTilt = FMath::DegreesToRadians(MapPitch(Zoom)), Tilt = FMath::DegreesToRadians(MapPitch(Next));
+		const float Depth = FMath::Max(1.f, float(Zoom - FMath::Cos(OldTilt) * Delta.Y - FMath::Sin(OldTilt) * Delta.Z));
+		const float Row = (FMath::Sin(OldTilt) * Delta.Y - FMath::Cos(OldTilt) * Delta.Z) / Depth;
+		const float S = FMath::Sin(Tilt), C = FMath::Cos(Tilt);
+		const double Y = (Row * (Next - S * Delta.Z) + C * Delta.Z) / FMath::Max(.1f, S + C * Row);
+		LookAt.X = Anchor.X - Delta.X * (Next - C * Y - S * Delta.Z) / Depth;
+		LookAt.Y = Anchor.Y - Y;
+	}
+	// On the open map zoom towards the place under the mouse.
+	else if (bMouse && Owner.IsValid() && Round && Times < 1.f && MousePx.Y < MapBottom() * Owner->ViewScale())
 	{
 		FVector2f GroundAt;
 		if (PointedAt(GroundAt))
