@@ -231,7 +231,7 @@ void UPlayLog::Begin(const ARoundGame& R, const ABuggyPawn& Car)
 	O->SetStringField(TEXT("map"), R.MapName().ToString()); O->SetStringField(TEXT("difficulty"), R.DifficultyName().ToString()); O->SetStringField(TEXT("driver"), R.DriverName().ToString()); O->SetStringField(TEXT("car"), Car.Model().Name.ToString());
 	O->SetNumberField(TEXT("seed"), R.Seed()); O->SetNumberField(TEXT("waves"), R.WaveCount()); O->SetNumberField(TEXT("from_wave"), R.Wave() + 1); O->SetNumberField(TEXT("xp"), R.Xp);
 	O->SetBoolField(TEXT("from_moment"), FRoundSave::Get().HasGuest());
-	TArray<TSharedPtr<FJsonValue>> Kinds, F1, Rules;
+	TArray<TSharedPtr<FJsonValue>> Kinds, F1, F1Rules;
 	for (const FName K : R.TowerKinds()) Kinds.Add(MakeShared<FJsonValueString>(K.ToString()));
 	O->SetArrayField(TEXT("tower_kinds"), Kinds);
 	bCheats = false;
@@ -240,9 +240,9 @@ void UPlayLog::Begin(const ARoundGame& R, const ABuggyPawn& Car)
 		{
 			const FString Says = D.Page + TEXT(": ") + D.Name + TEXT(" = ") + D.Text;
 			F1.Add(MakeShared<FJsonValueString>(Says));
-			if (D.bRules) { bCheats = true; Rules.Add(MakeShared<FJsonValueString>(Says)); }
+			if (D.bRules) { bCheats = true; F1Rules.Add(MakeShared<FJsonValueString>(Says)); }
 		}
-	O->SetArrayField(TEXT("f1"), F1); O->SetArrayField(TEXT("f1_rules"), Rules); // the second list: only those that change how a round goes
+	O->SetArrayField(TEXT("f1"), F1); O->SetArrayField(TEXT("f1_rules"), F1Rules); // the second list: only those that change how a round goes
 	Standing(R, *O);
 	Line(O);
 	Flush();
