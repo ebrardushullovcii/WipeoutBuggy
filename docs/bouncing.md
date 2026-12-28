@@ -23,3 +23,28 @@ F1's Driving page sets the landing strength, both speed caps, the upright recove
 - The harness case `calm_landings` compares a buggy, a motorcycle and a monster truck on level ground and two slopes. It checks the same launch with and without extra damping.
 - `python Game/Tools/landing_drives.py Coast > Coast.json` prepares the Unreal drives. Run the Coast with `-RoundTest=drives -DriveFile=<absolute path to Coast.json> -DriveTag=Coast -CarStage=0 -benchmark -UseFixedTimeStep -FPS=60`. A round includes the real finds. Repeat with the other map names. `python Game/Tools/landing_drives.py Coast Game/Saved/DriveTests/Coast` reads both output files and flags misses. Start with an isolated test profile.
 - The first run can include `towers` as a list of [kind, square, path, tier] or [kind, x, y, path, tier] and any run can include `give` as a list of [card, level]. For race comparisons add `-RaceOldLandings` to one of two otherwise identical race tests.
+
+## Unreal results
+
+On Coast, 72 approaches with the starting buggy used six starting speeds, four sizes and three lines. 28 reached the summit before the change and all 72 did afterwards. All 16 vehicle types crossed the stair entrance at 15 m/s in all four sizes. The giant buggy and the regular one have the same contact points.
+
+The table shows the lowest horizontal speed in the six metres around the foot, divided by the speed entering those six metres, with the accelerator down. Each entry is the range over the four sizes, rounded to whole percentages. Above the car's normal top speed it also slows on level ground.
+
+| Start, m/s | Stairs before → after | Sand before → after | Diagonal before → after |
+|---:|---:|---:|---:|
+| 5 | 18–20 → 100 | 100 → 100 | 31–32 → 100 |
+| 10 | 1 → 99 | 96 → 97 | 29 → 100 |
+| 15 | 1–2 → 89 | 87 → 91 | 20 → 92 |
+| 20 | 8–9 → 84 | 82 → 89 | 20 → 87 |
+| 25 | 14–16 → 84 | 79 → 88 | 22 → 87 |
+| 30 | 17 → 88 | 74 → 88 | 25 → 93 |
+
+For the landing test the buggy starts above a flat plate with 8.5 m/s upward velocity. Each entry gives every rebound peak in metres above normal ride height, before → after. A dash means no rebound. Count only flights with all wheels off the ground for at least 0.08 seconds. The initial launch is excluded.
+
+| Start, m/s | Normal | 1.25× | 1.5× | 1.8× |
+|---:|---:|---:|---:|---:|
+| 0 | 1.43, 0.38 → — | 1.42, 0.38 → — | 1.52, 0.40 → — | 1.43, 0.38 → — |
+| 5 | 1.13 → — | 1.13 → — | 1.13 → — | 1.13 → — |
+| 10 | 1.11 → 0.38 | 1.11 → 0.38 | 1.11 → 0.39 | 1.11 → 0.38 |
+| 15 | 1.11 → 1.11 | 1.11 → 1.11 | 1.11 → 1.11 | 1.11 → 1.11 |
+| 20, 25 and 30 | 1.10 → 1.10 | 1.10 → 1.10 | 1.10 → 1.10 | 1.10 → 1.10 |

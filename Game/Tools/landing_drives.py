@@ -1,6 +1,7 @@
 """Generate and score -RoundTest=drives runs. See docs/bouncing.md."""
 import csv
 import json
+import itertools
 import math
 import sys
 from pathlib import Path
@@ -59,7 +60,20 @@ def runs(level):
                    props=[['plate', cm, pitch]], time=1.45)
 
 
+def rebounds(trace):
+    # DriveTest's summary skips hops shorter than .25 s. Use the wheel
+    # contacts instead, measuring peaks above the buggy's resting height.
+    flights = []
+    for up, rows in itertools.groupby(trace, lambda r: r['wheels'] == 0):
+        if up:
+            samples = list(rows)
+            if samples[-1]['t'] - samples[0]['t'] >= .08:
+                flights.append(round(max(p['z'] for p in samples) - 150.82, 2))
+    return flights[1:]  # leave out the launch
+
+
 def score(level, base):
+    places = spots(level)
     rows = {}
     with base.with_suffix('.csv').open(encoding='utf-8-sig') as f:
         for r in csv.DictReader(f):
@@ -77,10 +91,17 @@ def score(level, base):
             if not jumps or report['recoveries']:
                 bad.append(name)
                 continue
-            again = jumps[1:]
-            print(name, len(again), max((j['rise'] for j in again), default=0))
-            if run['calm'] and run['v0'] <= 5 and (again or (run['v0'] == 0 and jumps[0]['big_air'])):
-                bad.append(name)
+            again = rebounds(trace)
+            print(name, len(again), again)
+            if run['calm']:
+                v = run['v0']
+                before = rebounds(rows[name[:-1] + '0'])
+                if v <= 5 and (again or not before or (v == 0 and jumps[0]['big_air'])):
+                    bad.append(name)
+                if v == 10 and not (before and len(again) == 1 and 0 < again[0] < before[0]):
+                    bad.append(name)
+                if v >= 15 and (len(again) != len(before) or not again or abs(again[0] - before[0]) > .08):
+                    bad.append(name)
             continue
         (x, y), (tx, ty) = run['path']
         dx, dy = tx - x, ty - y
@@ -94,7 +115,9 @@ def score(level, base):
             print(name, round(kept, 3), round(reached, 2), report['contact'])
             if not run['fit']:
                 continue
-            if kept < .55 or reached < 16 or report['recoveries']:
+            cx, cy = places['Sandcastle']
+            near = min(math.hypot(p['x'] - cx, p['y'] - cy) for p in trace)
+            if kept < .75 or near > 5.6 or report['recoveries']:
                 bad.append(name)
         elif reached < (15 if group == 'hill' else 8) or report['recoveries']:
             print('Inspect', name, round(reached, 2), report['contact'])
