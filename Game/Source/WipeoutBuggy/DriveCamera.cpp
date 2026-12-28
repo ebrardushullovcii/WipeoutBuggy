@@ -319,7 +319,7 @@ void FDriveCamera::Move(const ABuggyPawn& Car, const FUsual& Usual, bool bCut, f
 	if (bCut) Thick = ThickRate = InTheWay = 0.f;
 	const float Around = ThickFull > ThickFrom ? FMath::Clamp((Close - ThickFrom) / (ThickFull - ThickFrom), 0.f, 1.f) : 0.f;
 	// A few are no reason to move the camera: they get small. It starts with the third.
-	Glide(Thick, ThickRate, FMath::Max(Around, FMath::Clamp((InTheWay - 2.f) / FMath::Max(FSeeCar::RiseAt - 2.f, 1.f), 0.f, 1.f)), ThickSoft, 2.f, Real);
+	Glide(Thick, ThickRate, FMath::Max(Around, FMath::Clamp((InTheWay - 2.f) / FMath::Max(FSeeCar::RiseAt - 2.f, 1.f), 0.f, 1.f) * FSeeCar::Rise), ThickSoft, 2.f, Real);
 
 	const float WantShare = Which == EDriveCamera::Crowd ? ShareFor(WantYaw) : 0.f;
 	Glide(Share, ShareRate, WantShare, FMath::Max(Soft, 0.3f), 1.5f, Real);

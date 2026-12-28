@@ -21,10 +21,12 @@ struct FSeeCar
 	static inline float Room = 1.1f;
 	/** Bosses keep their size and turn see-through down to this, because one who suddenly is small would look beaten. */
 	static inline float Boss = 0.4f;
-	/** With so many in the way at once, the camera has risen all the way, as in a thick crowd. */
-	static inline float RiseAt = 14.f;
+	/** With so many in the way at once, the camera has risen as far as it does for them: this share of what it does in a thick crowd. From higher up more is in the picture, and that costs. */
+	static inline float RiseAt = 14.f, Rise = 0.5f;
 	/** How many are in the way right now. */
 	static inline int32 Now = 0;
+	/** For measuring: everybody is only counted and keeps their size. */
+	static inline bool bOnlyCounts = false;
 
 	/** Where the lens and the car are in this picture. Asked once, and then for every surfer. */
 	struct FView
