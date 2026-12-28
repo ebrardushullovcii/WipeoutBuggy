@@ -12,5 +12,9 @@ namespace LyingHopLines
 	static FTunePageMaker Page(TEXT("Driving"), 15, [](FTunePage& P, UTunePanel&)
 	{
 		P.Number(TEXT("No hop for a slow car in the air: from this high above the ground"), TEXT("m"), "LyingHigh", 0.5, 0.5, 30, 1, [] { return double(ABuggyPawn::LyingHigh); }, [](double V) { ABuggyPawn::LyingHigh = float(V); }).Starts(2.5).EveryCar();
+		P.Switch(TEXT("No hop for a car that is upright and in a bounce"), "UprightWaits", [] { return ABuggyPawn::bUprightWaits; }, [](bool b) { ABuggyPawn::bUprightWaits = b; }).Starts(1).EveryCar();
+		P.Number(TEXT("Lands without bouncing up again when it's slow (0 is how it was)"), TEXT("%"), "CalmLanding", 10, 0, 200, 0, [] { return FBuggySim::CalmLanding * 100.0; }, [](double V) { FBuggySim::CalmLanding = float(V / 100.0); }).Starts(100).EveryCar();
+		P.Number(TEXT("That counts in full below"), TEXT("km/h"), "CalmFrom", 2, 0, 80, 0, [] { return FBuggySim::CalmFrom * 3.6; }, [](double V) { FBuggySim::CalmFrom = float(V / 3.6); }).Starts(14.4).EveryCar();
+		P.Number(TEXT("And not at all from"), TEXT("km/h"), "CalmUntil", 2, 2, 120, 0, [] { return FBuggySim::CalmUntil * 3.6; }, [](double V) { FBuggySim::CalmUntil = float(V / 3.6); }).Starts(43.2).EveryCar();
 	});
 }

@@ -10,6 +10,11 @@ What's decided about the game, and what's still open. Read this before you chang
 
 ## Decided by the owner
 
+### Jumps on the spot · 28 December 2026
+
+- **Standing or slow, a car doesn't bounce about:** it settles after one landing. With speed or off a hill, jumps stay exactly as they are.
+- **The agents chose the rest:** firm dampers for 1.2 seconds after a landing, in full below 14 km/h and none at all above 43. See [bouncing.md](bouncing.md).
+
 ### The driving camera · 28 December 2026
 
 - **A button to look behind,** above all in races.

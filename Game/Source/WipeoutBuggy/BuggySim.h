@@ -107,6 +107,15 @@ public:
 	/** Boost while the nose of a flipping car points down. 0 pushes, 1 waits only if the flip is short on time, 2 always waits, which flies a lot farther. */
 	static inline int32 BoostInFlips = 1;
 
+	/**
+	 * After a landing without speed the car settles instead of bouncing up again. A bare car has only half the damping of an upgraded one, and dropped on the spot
+	 * from 5 m it went back up more than a metre. The springs damp at least this much then: all of it below CalmFrom, nothing above CalmUntil, in m/s along the ground.
+	 * So a jump with speed or down a hill lands as lively as ever. 0 is how it was until 28 December. See docs/bouncing.md.
+	 */
+	static inline float CalmLanding = 1.f, CalmFrom = 4.f, CalmUntil = 12.f;
+	/** How much of that damping counts at this speed. */
+	static float CalmAt(float Speed) { return FMath::Clamp(CalmLanding, 0.f, 2.f) * (1.f - FMath::SmoothStep(CalmFrom, FMath::Max(CalmUntil, CalmFrom + 0.1f), Speed)); }
+
 	FBuggyState State;
 	/** Share of gravity that counts while no wheel touches the ground. */
 	float AirGravity = 1.f;
@@ -137,6 +146,8 @@ private:
 	float RumblePhase = 0.f;
 	float ClimbSpeed = 0.f;
 	float LandGrace = 0.f;
+	/** Seconds after a landing in which the springs may still throw the car up again. */
+	float CalmTime = 0.f;
 	float GroundEta = 10.f, HighUp = 0.f; // metres above whatever is below, while in the air
 	FVector EtaNormal = FVector::UpVector;
 	int32 EtaCountdown = 0;

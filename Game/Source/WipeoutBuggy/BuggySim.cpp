@@ -95,6 +95,7 @@ void FBuggySim::ResetAll()
 	State.bBoosting = false;
 	State.Steps = 0;
 	RumblePhase = 0.f;
+	CalmTime = 0.f;
 	AirGravity = 1.f;
 	bFly = false; FlyZ = 0.f;
 	Guide = 0.f;
@@ -145,6 +146,9 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 	FBuggySurface Mix; Mix.Grip = Mix.Accel = Mix.TopSpeed = Mix.Drag = Mix.Rumble = 0.f;
 	int32 Votes[8] = {};
 	RumblePhase += Vel.Size() * Dt * 0.011f;
+	// Only from the first touch until it has settled, so nothing changes about driving over bumps. On the moon everybody bounces, that's what it's for.
+	CalmTime = FMath::Max(CalmTime - Dt, 0.f);
+	const bool bLanding = (bAirborne || CalmTime > 0.f) && Place.AirGravity > 0.9f && AirGravity > 0.9f;
 
 	for (int32 i = 0; i < 4; ++i)
 	{
@@ -176,13 +180,16 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 
 			const FVector Arm = W.Contact - Com;
 			const float Closing = -((Vel + (Spin ^ Arm)) | W.Normal);
-			const float C = 2.f * (Closing > 0 ? T.DampingIn : T.DampingOut) / FMath::Max(T.Bounciness, 0.05f) * Quarter * Omega;
+			const float Calm = bLanding ? CalmAt(float(FVector::VectorPlaneProject(Vel, W.Normal).Size()) / Metre) : 0.f;
+			const float Usual = (Closing > 0 ? T.DampingIn : T.DampingOut) / FMath::Max(T.Bounciness, 0.05f), Settles = Closing > 0 ? 0.40f : 0.45f;
+			const float C = 2.f * (Usual + FMath::Max(Settles - Usual, 0.f) * Calm) * Quarter * Omega;
 			float F = K * Squeeze + C * Closing;
 
 			// Last part of the travel: soak up hard landings instead of slamming the body into the ground.
 			const float Deep = FMath::Clamp((Lift - Travel * 0.62f) / (Travel * 0.38f), 0.f, 1.3f);
-			if (Deep > 0 && Closing > 0) F += Deep * T.LandingAbsorb * Quarter * Closing / Dt;
-			if (Deep > 0) F += K * 1.6f * Deep * Deep * Travel * 0.38f;
+			if (Deep > 0 && Closing > 0) F += Deep * (T.LandingAbsorb + FMath::Max(0.16f - T.LandingAbsorb, 0.f) * FMath::Min(Calm, 1.f)) * Quarter * Closing / Dt;
+			// What stops the body at the end of the travel would also throw it up again.
+			if (Deep > 0) F += K * 1.6f * Deep * Deep * Travel * 0.38f * (Closing > 0 ? 1.f : 1.f - FMath::Min(Calm, 1.f));
 			F = FMath::Max(F, 0.f);
 
 			W.Load = F;
@@ -522,6 +529,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 			L.bClean = bUpright && !bBailed;
 			L.bTrickHeld = bTrickHeld;
 			ClearAir();
+			CalmTime = 1.2f;
 			Landings.Add(L);
 		}
 	}
