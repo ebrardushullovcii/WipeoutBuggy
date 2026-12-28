@@ -859,6 +859,8 @@ void SRoundScreens::Minimap(const FPainter& P) const
 			P.Discs(Stars, Mustard, 0.f, Cream, 10);
 		}
 		else S->Dustin.EachStar([&](const FVector& Star) { P.Circle(At + MapDot(FVector2f(Star.X, Star.Y)), 3.f, Mustard, 0); });
+		// His little ones: the same pink, smaller and without the star.
+		S->Little.Each([&](const FLittleDustins::FOne& O) { const FVector2f D = At + MapDot(FVector2f(O.At.X, O.At.Y)); P.Circle(D, 9.f, Cream, 0); P.Circle(D, 7.f, DustinPink, 0); });
 		if (S->Dustin.IsWaiting())
 		{
 			const FVector2f D = At + MapDot(FVector2f(S->Dustin.Where().X, S->Dustin.Where().Y));

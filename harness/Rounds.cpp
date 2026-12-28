@@ -884,6 +884,7 @@ namespace
 				All->SetNumberField(TEXT("enemy_drops"), Game->Loot()->EnemyDrops);
 				All->SetNumberField(TEXT("marked_drops"), Game->Loot()->MarkedDrops);
 				All->SetNumberField(TEXT("map_drops"), Game->Loot()->MapDrops);
+				if (const ASurprises* Odd = ASurprises::Of(Game)) { FList L; for (const double V : { double(Odd->Little.Came), double(Odd->Little.Taken), double(Odd->Little.Stars), double(Odd->Little.Pulled) }) L.Add(MakeShared<FJsonValueNumber>(R1(V))); All->SetArrayField(TEXT("little"), L); }
 				All->SetNumberField(TEXT("fight_seconds"), FightingSeconds);
 				All->SetNumberField(TEXT("boost_seconds"), BoostSeconds);
 				FJson LevelsByWave = MakeShared<FJsonObject>();

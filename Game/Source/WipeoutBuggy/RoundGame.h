@@ -60,6 +60,8 @@ struct FXpDrop
 	FVector FlyFrom = FVector::ZeroVector;
 	/** The water reached it once. Since then it goes up and down with it. */
 	bool bAfloat = false;
+	/** How much of its way to the car it does in a second. From far away it takes longer, so many of them are a stream. */
+	float Pace = 4.5f;
 };
 
 /** What the menus give a round. Without one, so in tests, a round picks for itself. */
@@ -434,6 +436,8 @@ public:
 	FWaveStory WholeRound() const { return Tell({}, {}); }
 	FString NameOf(const FWaveStory& S) const;
 	const TArray<FXpDrop>& Stars() const { return Drops; }
+	/** Every star within so many cm sets off to the car. Returns what they are worth. */
+	float PullStars(const FVector& At, float Reach, int32& Count);
 
 	int32 QueueLeft() const { return Queue.Num(); }
 	/** The tower kinds of this round, in the order of their numbers. */
@@ -537,6 +541,7 @@ private:
 	bool bInGarage = false;
 	TArray<FRollingWave> Waters;
 	TArray<FXpDrop> Drops;
+	double PickupHeard = -1.;
 	struct FJet { FVector From, To; float Time; bool bHot; };
 	TArray<FJet> Jets;
 	struct FSnowRow { FVector At, Side; float Time, Seconds; float Yaw; };

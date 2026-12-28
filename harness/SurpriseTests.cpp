@@ -189,6 +189,65 @@ namespace
 		}
 	}
 
+	/** His little ones: about as many as planned, two at once late and far apart, never twice in a row at the same spot, and one that is driven over brings the stars around it. */
+	void LittleOnes(const std::string& Maps)
+	{
+		if (!FStage::LoadMap(Maps, TEXT("Coast"))) return;
+		FRoundHere H = Open("Coast", 1, 5);
+		if (!H.R || !H.S) return;
+		H.R->bEndlessHealth = true;
+		FLittleDustins& L = H.S->Little;
+		std::vector<FVector> Places;
+		int32 Together = 0;
+		for (int32 Wave = 2; Wave <= 29; ++Wave)
+		{
+			H.R->SkipTo(Wave); H.R->StartWave(); H.R->SkipQueue();
+			L.TakeAway();
+			// Just the clock of the little ones. The wave itself would take a minute each.
+			for (int32 i = 0; i < 200; ++i) L.Advance(*H.R, 0.1f);
+			std::vector<FVector> Now;
+			L.Each([&](const FLittleDustins::FOne& O) { Now.push_back(O.At); });
+			Together += Now.size() >= 2;
+			for (size_t a = 0; a < Now.size(); ++a)
+			{
+				Expect(FVector::Dist2D(Now[a], H.R->WaterTank ? H.R->WaterTank->GetActorLocation() : FVector::ZeroVector) > 3500., "one stands at the tank");
+				Expect(H.R->Crowd()->Grid.Left(FVector2f(Now[a].X, Now[a].Y)) >= 0.f, "one stands where nobody gets to");
+				for (size_t b = 0; b < a; ++b) Expect(FVector::Dist2D(Now[a], Now[b]) > 3500., "two wait only " + std::to_string(int(FVector::Dist2D(Now[a], Now[b]) / 100)) + " m apart");
+				if (Places.size()) Expect(FVector::Dist2D(Now[a], Places.back()) > 1000., "one comes back to the spot of the last");
+			}
+			Places.insert(Places.end(), Now.begin(), Now.end());
+		}
+		const float Want = ASurprises::Num(TEXT("LittlePerRound"));
+		Expect(Places.size() >= Want - 3 && Places.size() <= Want + 3, std::to_string(Places.size()) + " came, and " + std::to_string(int(Want)) + " are planned");
+		Expect(Together >= 2, "two at once only " + std::to_string(Together) + " times");
+		// Driven over: what lies within reach comes, what lies farther stays.
+		L.TakeAway(); H.R->Drops.Reset();
+		L.PutAhead(*H.R);
+		for (int32 i = 0; i < 8; ++i) L.Advance(*H.R, 0.1f);
+		FVector At = FVector::ZeroVector;
+		L.Each([&](const FLittleDustins::FOne& O) { At = O.At; });
+		H.R->Car()->SetActorLocation(At + FVector(0, 0, 80));
+		L.Advance(*H.R, 0.02f);
+		Expect(!L.Taken, "without a star around it stays");
+		const float Reach = ASurprises::Num(TEXT("LittleMetres")) * 100.f;
+		for (int32 i = 0; i < 300; ++i) H.R->DropXp(At + FVector(Reach * .9f * (i + 1) / 300.f, 0, 0), 2.f);
+		H.R->DropXp(At + FVector(Reach * 1.3f, 0, 0), 50.f);
+		const float Had = H.R->News.XpEarned;
+		L.Advance(*H.R, 0.02f);
+		Expect(L.Taken == 1 && L.Stars == 300, "it took " + std::to_string(L.Stars) + " stars");
+		for (int32 i = 0; i < 90; ++i) H.R->MoveDrops(1.f / 30.f);
+		Expect(H.R->Stars().Num() == 1 && FMath::Abs(H.R->News.XpEarned - Had - 600.f) < 1.f, std::to_string(H.R->Stars().Num()) + " stars are left, and " + std::to_string(int(H.R->News.XpEarned - Had)) + " XP came in");
+		// And a saved round goes on with those that wait.
+		L.PutAhead(*H.R); for (int32 i = 0; i < 8; ++i) L.Advance(*H.R, 0.1f);
+		const TSharedRef<FJsonObject> Kept = MakeShared<FJsonObject>();
+		int32 Waits = 0, Again = 0;
+		H.R->Drops.Reset();
+		L.Each([&](const FLittleDustins::FOne& O) { Waits += O.Left > 0.f; });
+		L.Save(*Kept); L.TakeAway(); L.Load(*Kept);
+		L.Each([&](const FLittleDustins::FOne&) { ++Again; });
+		Expect(Waits > 0 && Again == Waits, std::to_string(Again) + " of " + std::to_string(Waits) + " are there after loading");
+	}
+
 	/** Dustin the vacuum: he waits, and leaves by himself. And he is gone when the round ends or starts again. */
 	void Dustin(const std::string& Maps)
 	{
@@ -401,7 +460,7 @@ int TestSurprises(const std::string& Repo, const std::string& Maps)
 		Bad += !Failed.empty();
 	}
 	struct FCase { const char* Name; void (*Run)(const std::string&); };
-	for (const FCase& C : { FCase{ "Runaway chest", &Chest }, FCase{ "Dustin the vacuum", &Dustin }, FCase{ "Tank hats", &Hats }, FCase{ "Nothing of a surprise for the next round", &NextRound }, FCase{ "The inspection's queue", &Queue }, FCase{ "The mirage lets go of who can't dive", &MirageLetsGo }, FCase{ "A lunch cut short keeps a longer stop", &LunchKeepsLongerStop } })
+	for (const FCase& C : { FCase{ "Runaway chest", &Chest }, FCase{ "Dustin the vacuum", &Dustin }, FCase{ "The little Dustins", &LittleOnes }, FCase{ "Tank hats", &Hats }, FCase{ "Nothing of a surprise for the next round", &NextRound }, FCase{ "The inspection's queue", &Queue }, FCase{ "The mirage lets go of who can't dive", &MirageLetsGo }, FCase{ "A lunch cut short keeps a longer stop", &LunchKeepsLongerStop } })
 	{
 		Failed.clear();
 		C.Run(Maps);
