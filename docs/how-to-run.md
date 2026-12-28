@@ -100,7 +100,7 @@ The short list of 5 waves only has normal surfers. Switch to all 30 waves on the
 
 You lose when the tank is empty or the buggy is wrecked.
 
-B on the keyboard or Y on the gamepad pauses the round and frames the roads, tank, nearby ground and towers. Arrows run from each open landing to the tank. The mint arrow shows where the car is facing, also at the edge when it is out of view. Drag the ground, use W A S D or move the right stick to pan. The wheel or triggers zoom. Zoom all the way out to see the island again.
+B on the keyboard or Y on the gamepad pauses the round and frames the roads, tank, nearby ground and towers. Arrows run from each open landing to the tank. The extra colored walking trails are off by default. Turn them on in F1 → Round. The mint arrow shows where the car is facing, also at the edge when it is out of view. Drag the ground, use W A S D or move the right stick to pan. The wheel or triggers zoom. Zoom all the way out to see the island again.
 
 - **Place one.** Drag a tower card onto the map, or pick the card and click the ground. Picking a site first still works. Green means it fits. A red outline says why it cannot go there. With a pad, use LB and RB to take a card, aim with the right stick or step between squares with the left stick and press A.
 - **Place several.** Hold a number key while clicking each place. The cards run from 1 to 9, then 0 for the tenth. With a card in hand, X on a pad switches repeat on and off. Esc or pad B puts it down.

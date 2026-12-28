@@ -29,7 +29,7 @@ public:
 	/** The boss arrow only points at what is farther away than this, in metres. What's close is up to the driver. */
 	static inline float WarnFrom = 60.f;
 	/** Thin lines in the building view where surfers will walk. */
-	static inline bool bTrailsShown = true;
+	static inline bool bTrailsShown = false;
 	static inline bool bBossShown = true;
 	/** The bosses of a list of waves, with the wave they come in. */
 	static TArray<TPair<FName, int32>> BossesIn(const TArray<FWaveInfo>& Waves);

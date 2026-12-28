@@ -6,7 +6,7 @@
 #include "GameData.h"
 #include "MergedTowers.h"
 #include "MaxAct.h"
-#include "NameSpelling.h"
+#include "PathLines.h"
 #include "RoundGame.h"
 #include "RoundController.h"
 #include "TowerActor.h"
@@ -187,7 +187,7 @@ void SRoundScreens::QuickBoard(FPainter& P)
 		const FVector2f A = At + FVector2f(X + ShakeOf(Id), Y), Size(Wide, High);
 		if (Spots.Is(Id)) P.FocusRing(A, Size, 16);
 		P.Plate(Kind, A, Size);
-		Label(Title, X + Wide * .5f, Y + High * .5f - 17.f, Wide - 18, 23, Wide < 155 ? EFont::Black : EFont::Sign, Kind == EPlate::Cream || Kind == EPlate::Mustard ? Ink : Cream, EAlign::Center);
+		Label(Title, X + Wide * .5f, Y + High * .5f - (Wide < 155 ? 14.f : 17.f), Wide - 18, 23, Wide < 155 ? EFont::Black : EFont::Sign, Kind == EPlate::Cream || Kind == EPlate::Mustard ? Ink : Cream, EAlign::Center);
 		Spots.Add({ Id, A, Size, MoveTemp(Act), true });
 	};
 	P.Plate(EPlate::Navy, At, { 406, 942 });
@@ -233,11 +233,11 @@ void SRoundScreens::QuickBoard(FPainter& P)
 		const int32 Show = bGroup ? (Goal ? Goal : 1) : Next;
 		const bool bCanBuy = bOpen && !T.IsKnockedOut() && !bGroup;
 		const bool bHot = bCanBuy && SubPath == Path && SubTier == Next && bTier;
-		const FVector2f A = At + FVector2f(21 + (SubPath == Path ? ShakeOf("Buy") : 0.f), Y), Size(364, 73);
+		const FVector2f A = At + FVector2f(21 + (SubPath == Path ? ShakeOf("Buy") : 0.f), Y), Size(364, 76);
 		P.Plate(bHot ? EPlate::Mustard : bGroup || bCanBuy ? EPlate::Teal : EPlate::Off, A, Size);
 		const FLinearColor C = bHot ? Ink : Cream;
 		const float Begin = bCanBuy ? 82 : 39;
-		Label(FSpelled::Of(I.Paths[Path]).ToUpper(), Begin, Y + 8, 167, 19, EFont::Black, C);
+		Label(FPathLines::DisplayName(I.Paths[Path]).ToUpper(), Begin, Y + 7, 167, 18, EFont::Black, C);
 		const FString Price = bGroup ? (Goal ? FString::Printf(TEXT("Goal %d"), Goal) : FString(TEXT("Choose"))) :
 			!bOpen ? (T.Tier[Path] == 6 ? TEXT("Complete") : TEXT("Closed")) : !bCanBuy ? TEXT("Waiting") : T.bFree ? TEXT("Free") :
 			FString::Printf(TEXT("%s XP"), *Number(T.Missing(Path)));
@@ -248,7 +248,7 @@ void SRoundScreens::QuickBoard(FPainter& P)
 			Spots.Add({ BuyId, A, Size, [this, Path] { BuyNext(Path); }, true });
 		}
 		Label(!bOpen && !bGroup && T.Tier[Path] < 6 ? FString(TEXT("Path closed")) : I.Upgrades[Path][Show - 1].DisplayName,
-			Begin, Y + 33, 368 - Begin, 25, EFont::Sign, C);
+			Begin, Y + 26, 368 - Begin, 24, EFont::Sign, C);
 		for (int32 N = 1; N <= 6; ++N)
 		{
 			const FName Id = TierId(Path, N);
@@ -271,7 +271,7 @@ void SRoundScreens::QuickBoard(FPainter& P)
 	else for (int32 Path : { 0, 1 }) if (T.Goals[Path])
 	{
 		if (!Guide.IsEmpty()) Guide += TEXT("    /    ");
-		Guide += FString::Printf(TEXT("%s %d"), *FSpelled::Of(I.Paths[Path]), T.Goals[Path]);
+		Guide += FString::Printf(TEXT("%s %d"), *FPathLines::DisplayName(I.Paths[Path]), T.Goals[Path]);
 	}
 	Label(Guide, 203, 497, 354, 21, EFont::ExtraBold, HasPlan ? Hex(0xE0BCFF) : Cream, EAlign::Center);
 
@@ -319,7 +319,7 @@ void SRoundScreens::QuickBoard(FPainter& P)
 		Wrap(Line, 26, 755, 354, 21, 4, Cream);
 	}
 	const bool Group = bGroupGoals && All.Recipients.Num() > 1 && !Whole;
-	const bool Sale = SellButton(P, At + FVector2f(Group ? 251 : 194, 854), Group ? 134 : 191);
-	Button("Details", 21, 851, Group ? 97 : 163, 58, EPlate::Cream, TEXT("All tiers"), [this] { bAllTiers = bReturnQuick = true; Spots.Focus(TierId(SubPath, SubTier)); });
-	if (Group) Button("Group", 126, 851, Sale ? 116 : 258, 58, EPlate::Teal, FString::Printf(TEXT("Goals for all %d"), All.Recipients.Num()), [this, Type = I.Name] { BeginGroup(Type); });
+	const bool Sale = SellButton(P, At + FVector2f(Group ? 277 : 194, 854), Group ? 108 : 191);
+	Button("Details", 21, 851, Group ? 91 : 163, 58, EPlate::Cream, TEXT("All tiers"), [this] { bAllTiers = bReturnQuick = true; Spots.Focus(TierId(SubPath, SubTier)); });
+	if (Group) Button("Group", 120, 851, Sale ? 149 : 264, 58, EPlate::Teal, FString::Printf(TEXT("Goals for %d"), All.Recipients.Num()), [this, Type = I.Name] { BeginGroup(Type); });
 }

@@ -63,13 +63,7 @@ namespace
 	};
 	const FTowerLook* FindLook(FName Type) { for (const FTowerLook& L : Looks) if (Type == L.Name) return &L; return nullptr; }
 	const FTowerLook& LookOf(FName Type) { const FTowerLook* Found = FindLook(Type); return Found ? *Found : Looks[0]; }
-	FString PathName(const FTowerInfo& I, int32 Path) 
-	{
-		// "StuntShow" reads as "Stunt show".
-		FString Out;
-		for (const TCHAR C : FSpelled::Of(I.Paths[Path])) { if (Out.Len() && FChar::IsUpper(C)) { Out += TEXT(' '); Out += FChar::ToLower(C); } else Out += C; }
-		return Out;
-	}
+	FString PathName(const FTowerInfo& I, int32 Path) { return FPathLines::DisplayName(I.Paths[Path]); }
 	FName SpotId(const TCHAR* Kind, int32 N) { return FName(*FString::Printf(TEXT("%s%d"), Kind, N)); }
 	/** Which square of 40 m somebody is in. Both maps count crowds by them. */
 	FIntPoint SquareOf(const FSurfer& S) { return FIntPoint(FMath::FloorToInt(S.Pos.X / 4000.), FMath::FloorToInt(S.Pos.Y / 4000.)); }
