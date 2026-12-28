@@ -1,6 +1,6 @@
 # What tower upgrades cost, and towers that upgrade themselves
 
-*27 December 2026. The owner decided that every upgrade has a fixed price, that higher ones cost more, and that a tower can work towards an upgrade by itself. How it works in detail is agents' choice, and the owner hasn't played it yet.*
+*28 December 2026. Each tower can work toward a goal on each path. Automatic purchases use only the tower’s own XP unless the player switches on top-ups. The switch applies to every tower and carries over to later rounds.*
 
 ## Prices
 
@@ -14,36 +14,66 @@ Every tower has the same prices, on both paths. They're `XpCost` in `data/tower_
 ## Savings
 
 - **A tower saves what it earns by fighting,** for any of its upgrades. The bar on its tag shows how far that gets it towards the next step.
-- **Its savings pay first,** and the player's XP pays the rest. What's left over stays with the tower, so paying never costs anything extra.
+- **For manual buys,** savings pay first and the player's XP pays the rest. What's left over stays with the tower, so paying never costs anything extra.
 - **Before,** a full bar was one free upgrade of any size, and paying emptied the bar. The table `tower_bars` is gone.
 - **Free upgrades** only come from the King of the Sandcastle's crown and from Clamantha's Dividend Day. They're still good for any open tier and leave the savings alone.
 - **Old saved rounds** lose nothing: a waiting free upgrade is still one of any size, and the bar becomes savings.
 - **In endless,** savings count for all twelve upgrades. Selling a tower only pays back what the player paid, not its savings.
 
-## Goals
+## Two goals
 
-- **Right-click any upgrade** in the upgrade panel, or press G, or X on a gamepad. The same again removes the goal. Beside the upgrades, the right mouse button still goes back.
-- **The tower buys every step there** as soon as its savings and the player's XP are enough together. One step every half second, and the tower that needs the least XP goes first.
-- **The player's XP is only spent by itself for goals the player set,** and never on Clamantha's credit.
-- **Nothing is bought while the building view is open,** so a wrong click can be taken back.
-- **A goal stays** through saving and going on, moving and towing. A knocked-out tower waits with it. When its tower gets merged it waits too, and comes back if the two are split again.
-- **A goal ends** when it's reached, or when the other path goes past tier 2 and closes the way.
-- **A free upgrade waits for the player** and isn't used for a goal. Only the last upgrade a tower can get takes Clamantha's, because nobody could use it afterwards.
-- **The "Build" sign on the screen** says how many towers have saved enough. Towers with a goal don't count, because nobody has to stop for them.
+- **Right-click a tier** on either path, or focus it and use G or pad X. Repeat to clear that path. Each path gets its own goal. The two rows on the card mark goals with gold stars.
+- **Pick the main path** by setting a goal above tier 2. A conflicting goal on the other side drops to 2, or clears if it is already there. A notice tells you which goal changed. Once a tower actually owns tier 3, the opposite path stops at 2. Endless normally allows 6 and 6.
+- **Cheaper next step first.** One tower has one savings balance. With two goals the tower prefers its cheaper next step, then the lower tier, then the top row. Across the map the tower needing the least player XP buys first, one step per half second. Purchases wait while building. Clearing or finishing one path leaves the other in place.
+- **Choose who pays.** The switch on either panel, P or pad L3 changes all goals. The same choice is under Comfort in Settings and Round in F1. Tower XP only is the default, including when loading an older round. Also your XP lets towers pay the difference from your wallet while you drive. They never borrow on Clamantha’s credit and respect the reserve set in F1. Manual purchases still show what you will pay.
+- **Keep both goals** across saves, moves and towing. A knocked-out tower waits and a merged pair keeps each half’s goals until it splits. Older saves with one goal still load. A free upgrade waits for the player. The last possible step can take Clamantha’s dividend, while a crown remains available to other towers.
 
-## A goal for several towers
+## Group goals
 
-Select a tower and choose **Select all**, or right-click its tray card. Pick one of the twelve numbered tiers. A purple outline and flag show which towers would get the goal. The sign shows how many would change an existing goal and how much of your XP they could spend. Confirm to set the goals or cancel to leave them all alone. A tower already going there keeps that goal.
+Choose **Group goals** or right-click the tray card to select a type. Hold Shift to see the whole map, then click individual towers or use arrows and Enter. On a controller, hold View and use the stick and A. Release to see the group card. A mixed group lists the path names and counts for each type. Pick a tier on one or both paths, then confirm or cancel. The purple outlines show eligible towers. The count excludes towers that cannot follow the order. Leaving a path blank preserves its compatible goals. Already reached tiers stay bought.
 
-Each tower covers its own steps from its savings. The preview allows for a temporary coupon going away and for the special last step of a tower with a free upgrade waiting. A crown remains available to the player. A knocked-out or towed tower waits, and a merged pair keeps its original goals. The order never borrows on Clamantha's credit.
+The preview includes retained goals, counts each tower’s savings just once, allows temporary coupons to expire and never transfers surplus savings from one tower to another. With tower XP only it shows **0 of your XP**. Changing the wallet switch changes the policy for all goals immediately, independently of confirming an order.
+
+## Selling in a normal round
+
+Choose **Sell**, Delete or pad R3. The offer shows the amount you get back. Confirm separately or use Esc or pad B to keep the tower. A confirmed sale frees the spot and tower slot immediately. It cannot be undone. The command is for a single tower or a merged pair, never a group. Put a towed tower down first. Damage and knockouts do not change the price.
+
+The normal refund is 30% of the XP the player actually paid, rounded once. A 50 XP cannon and a 30 XP upgrade with 17 saved cost the player 63 XP. Selling returns 19 XP. Coupons, free upgrades and tower savings never turn into a refund. A merge includes both towers and its fee. The pair goes together. Clamantha returns the separate contents of her vault as usual. XP goes back into the same wallet, including any outstanding debt. Endless retains its separate full-refund swap screen.
+
+The sold tower loses its goals, unused dividend and remaining savings. A shared crown stays with the other recipients or returns through the usual gift queue. The round log records a sale and the amount paid and refunded. Saves remember actual spending and keep the previous price adjustment for older files.
 
 ## Trying it
 
-F1, page **Round**: the price of each tier, whether goals may spend your XP, how much they always leave you, 100 XP of savings for every tower, and a goal for all towers at once.
+F1 → Build view adjusts the normal sale percentage, figure height and the size of close neighbours. F1 → Round sets upgrade prices, the wallet switch, a reserve, extra savings and test goals.
 
 ## Build view illustrations
 
-The build camera uses the same whole figures as the upgrade cards. After changing the pictures in `art/screens/unreal/towers`, run `python Game/Tools/figure_bounds.py` with Pillow. It measures the visible part of each picture and traces its outline into `BuildFigureBounds.inl`. This keeps the figures the same size despite transparent margins, without reading pixels back from the GPU.
+The build camera uses the same whole figures as the upgrade cards. Point at a buy button or a tier to preview the model, description, current ratings and gold gains without opening All tiers. The artwork on the map stays at the owned tier and its feet stay on the ground. After changing the pictures in `art/screens/unreal/towers`, run `python Game/Tools/figure_bounds.py` with Pillow. It measures the visible part of each picture and traces its outline into `BuildFigureBounds.inl`. This keeps the figures the same size despite transparent margins, without reading pixels back from the GPU.
+
+## Medium with manual spending, 28 December
+
+Use `player: goal builder` in a harness scenario for a mixed driver at skill 0.6. The robot chooses a mix of towers, assigns goals to its own purchases and spends the wallet on new towers and affordable upgrades between waves. It saves for an offered merge. In the actual game the player chooses goals explicitly for each tower or group.
+
+The two runs used the same 32 seeds, 1 through 32, on Coast with the version 13 balance tables, Medium and an empty garage. The version 13 comparison uses one goal and wallet top-ups. The new default uses two goals paid from tower savings. Both use the same manual shopping routine.
+
+| Scenario in harness/scenarios | Wins | Towers at finish | Upgrades per tower | Average player XP left |
+|---|---:|---:|---:|---:|
+| goal-version-13.txt | 12/32 (38%) | 28 | 6.8 | 155 |
+| goal-breaks.txt | 17/32 (53%) | 29 | 6.3 | 1,567 |
+
+The new default won five more rounds. With 32 trials each, the estimates remain uncertain. The interval for the new win rate is 36–69%. This is a comparison of goal settings within the same build, before tuning the rest of 13.1.
+
+## A small Medium comparison, 28 December
+
+Eight matching Coast seeds per setting, Medium, empty garage and the mixed driver at skill 0.6. Run `python3 harness/harness.py run harness/scenarios/goal-wallet.txt` to repeat it. This player gives new towers goals and leaves paid upgrades to them. It still builds, collects, repairs and accepts free upgrades. There are no sales in this comparison.
+
+| Goal plan | Wins | Towers at finish | Upgrades per tower | Player XP left |
+|---|---:|---:|---:|---:|
+| One goal, player XP allowed | 2/8 | 28 | 6.4 | 170 |
+| Two goals, player XP allowed | 7/8 | 30 | 6.8 | 218 |
+| Two goals, tower XP only | 2/8 | 23 | 2.2 | 13,110 |
+
+The default and the former plan won equally often in this small sample. The savings-only player left much more XP unused and finished with fewer upgrades. A person spending the difference manually may do better. The two-goal plan with top-ups won more often. Eight seeds cannot establish a stable win rate. No difficulty values changed.
 
 ## Tests
 

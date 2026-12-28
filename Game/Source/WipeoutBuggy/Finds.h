@@ -114,6 +114,7 @@ public:
 	bool IsGift(const ATowerActor& T) const;
 	/** In endless a tower that moves is a new one on another square. The crown's offer goes with it, or it would keep a free upgrade that nobody takes back. */
 	void GiftMoved(const ATowerActor& Old, ATowerActor& New);
+	void GiftSold(ATowerActor& T);
 
 	// ---- for the F1 menu
 	/** A number from data/finds.csv, or what the menu made of it. */

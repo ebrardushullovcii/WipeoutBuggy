@@ -226,9 +226,9 @@ static FMergeEffect Bouncer(TEXT("Kraken"), TEXT("one landing place is closed, f
 
 float FBouncer::Late() { return FMergeNumbers::Get("Kraken", "LateSeconds"); }
 
-bool FBouncer::Pick(const ARoundGame& Round, int32 PlacesOpen, int32& Closed, int32& Instead)
+bool FBouncer::Pick(const ARoundGame& Round, int32 PlacesOpen, int32& Closed, int32& Instead, bool bRecord)
 {
-	Shut = INDEX_NONE;
+	if (bRecord) Shut = INDEX_NONE;
 	const TArray<FRoad>& Roads = Round.Map().Roads;
 	const int32 Open = FMath::Min(PlacesOpen, Roads.Num());
 	if (Open < 2 || !Round.Arms() || !Round.Arms()->Load.WeaponLevel("Kraken") || !FMergeNumbers::On("Kraken")) return false;
@@ -249,6 +249,6 @@ bool FBouncer::Pick(const ARoundGame& Round, int32 PlacesOpen, int32& Closed, in
 		if (Strength[i] > Strength[Instead]) Instead = i;
 	}
 	if (Closed == Instead) Instead = (Closed + 1) % Open; // all the same, so simply the next one
-	Shut = Closed; Wave = Round.Wave(); Serial = Round.Serial;
+	if (bRecord) { Shut = Closed; Wave = Round.Wave(); Serial = Round.Serial; }
 	return true;
 }

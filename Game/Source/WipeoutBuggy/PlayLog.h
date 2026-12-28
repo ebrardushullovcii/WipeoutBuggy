@@ -47,6 +47,7 @@ public:
 	void WriteNow() { if (bOpen) Flush(); }
 	/** A line in the round's file, with when and where. */
 	void Tell(const FString& What, const TSharedRef<FJsonObject>& More);
+	void TowerSold(const class ATowerActor& Tower, int32 Paid, int32 Refund, int32 Vault, int32 Left);
 
 	// ---- for the F1 menu
 	static inline bool bOn = true;

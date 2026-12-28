@@ -1,7 +1,19 @@
 // One honest line per upgrade path: the rows of data/path_lines.csv and the F1 page "Path lines". See PathLines.h.
 #include "PathLines.h"
 #include "GameData.h"
+#include "NameSpelling.h"
 #include "TunePanel.h"
+
+FString FPathLines::DisplayName(FName Path)
+{
+	FString Out;
+	for (const TCHAR C : FSpelled::Of(Path))
+	{
+		if (Out.Len() && FChar::IsUpper(C)) { Out += TEXT(' '); Out += FChar::ToLower(C); }
+		else Out += C;
+	}
+	return Out;
+}
 
 FString FPathLines::Of(FName Tower, FName Path)
 {
