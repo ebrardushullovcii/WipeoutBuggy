@@ -22,7 +22,7 @@ Hardly, and that was the goal: they're an extra. Counted with the harness on 28 
 | | Medium won | Hard won | People hit in a round, Medium | Share of all damage, Medium |
 |---|---:|---:|---:|---:|
 | The items of version 13 | 73% | 28% | 490 | 0.4% |
-| **Now** | **70%** | **29%** | **1,740** | **2.6%** |
+| **Now** | **70%** | **32%** | **1,710** | **2.6%** |
 | A stronger herd (12 butts each) | 78% | 31% | 2,240 | 3.6% |
 
 An earlier count without any items was won 59% on Medium and 19% on Hard, the old items 66% and 19% there (96 rounds, other seeds). **The goats decide it, not Grandpa:** he clears the picture, they keep people away from the tank. So be careful with `Uses`, `ButtReach` and `Recharge`.
