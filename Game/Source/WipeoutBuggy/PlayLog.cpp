@@ -137,7 +137,7 @@ bool UPlayLog::Tick(float)
 	if (!bListens)
 	{
 		bListens = true;
-		if (UTunePanel* Panel = GetGameInstance()->GetSubsystem<UTunePanel>()) Panel->OnUsed = [Me = TWeakObjectPtr<UPlayLog>(this)](const FString& Page, const FString& Name) { if (Me.IsValid()) Me->Used(Page, Name); };
+		if (UTunePanel* Panel = GetGameInstance()->GetSubsystem<UTunePanel>()) Panel->OnUsed = [Me = TWeakObjectPtr<UPlayLog>(this)](const FString& Page, const FString& Name, bool bRules) { if (Me.IsValid()) Me->Used(Page, Name, bRules); };
 	}
 	FProblems::Tick(W, Real);
 	const APlayerController* C = W ? W->GetFirstPlayerController() : nullptr;
@@ -231,13 +231,18 @@ void UPlayLog::Begin(const ARoundGame& R, const ABuggyPawn& Car)
 	O->SetStringField(TEXT("map"), R.MapName().ToString()); O->SetStringField(TEXT("difficulty"), R.DifficultyName().ToString()); O->SetStringField(TEXT("driver"), R.DriverName().ToString()); O->SetStringField(TEXT("car"), Car.Model().Name.ToString());
 	O->SetNumberField(TEXT("seed"), R.Seed()); O->SetNumberField(TEXT("waves"), R.WaveCount()); O->SetNumberField(TEXT("from_wave"), R.Wave() + 1); O->SetNumberField(TEXT("xp"), R.Xp);
 	O->SetBoolField(TEXT("from_moment"), FRoundSave::Get().HasGuest());
-	TArray<TSharedPtr<FJsonValue>> Kinds, F1;
+	TArray<TSharedPtr<FJsonValue>> Kinds, F1, F1Rules;
 	for (const FName K : R.TowerKinds()) Kinds.Add(MakeShared<FJsonValueString>(K.ToString()));
 	O->SetArrayField(TEXT("tower_kinds"), Kinds);
 	bCheats = false;
 	if (const UTunePanel* Panel = GetGameInstance()->GetSubsystem<UTunePanel>())
-		for (const FTuneDifference& D : Panel->Differences()) { F1.Add(MakeShared<FJsonValueString>(D.Page + TEXT(": ") + D.Name + TEXT(" = ") + D.Text)); bCheats |= !IsHarmless(D.Page); }
-	O->SetArrayField(TEXT("f1"), F1);
+		for (const FTuneDifference& D : Panel->Differences())
+		{
+			const FString Says = D.Page + TEXT(": ") + D.Name + TEXT(" = ") + D.Text;
+			F1.Add(MakeShared<FJsonValueString>(Says));
+			if (D.bRules) { bCheats = true; F1Rules.Add(MakeShared<FJsonValueString>(Says)); }
+		}
+	O->SetArrayField(TEXT("f1"), F1); O->SetArrayField(TEXT("f1_rules"), F1Rules); // the second list: only those that change how a round goes
 	Standing(R, *O);
 	Line(O);
 	Flush();
@@ -509,22 +514,14 @@ void UPlayLog::WatchRules(const ARoundGame& R, const ABuggyPawn& Car)
 
 // ---------------------------------------------------------------- the F1 menu
 
-bool UPlayLog::IsHarmless(const FString& Page)
-{
-	using namespace PlayLines;
-	// Looks, sound and tests. Everything else can change how a round goes.
-	static const TSet<FString> Names = { TEXT("Camera"), TEXT("World"), TEXT("Trees and plants"), TEXT("Desert"), TEXT("Snow"), TEXT("Maps"), TEXT("Strips"), TEXT("Every strip"), TEXT("Animals"), TEXT("Beside the road"), TEXT("Weapon sizes"), TEXT("Sound"), TEXT("Speed test"), TEXT("What costs speed"), TEXT("Your rounds"), TEXT("Problems"), TEXT("Saved round") };
-	return Names.Contains(Page);
-}
-
-void UPlayLog::Used(const FString& Page, const FString& Name)
+void UPlayLog::Used(const FString& Page, const FString& Name, bool bRules)
 {
 	using namespace PlayLines;
 	if (!bOpen || UsedLines.Contains(Page + Name)) return;
 	UsedLines.Add(Page + Name);
-	bCheats |= !IsHarmless(Page);
+	bCheats |= bRules;
 	const FJson O = MakeShared<FJsonObject>();
-	O->SetStringField(TEXT("page"), Page); O->SetStringField(TEXT("name"), Name);
+	O->SetStringField(TEXT("page"), Page); O->SetStringField(TEXT("name"), Name); O->SetBoolField(TEXT("rules"), bRules);
 	Tell(TEXT("f1"), O);
 }
 

@@ -11,8 +11,8 @@ struct FDataRow;
 /** What a player brings to a round. Remembered, so the next one starts with a few presses of Enter. */
 struct FMenuPick
 {
-	/** Somebody new starts on easy. After that it's whatever they played last. */
-	FName Map = "Coast", Difficulty = "Easy", Driver = "NanaNitro", Car = "Buggy";
+	/** Medium until somebody picks another one, then whatever they played last. The tutorial is on Easy and leaves this alone, see FTutorial::Pick. */
+	FName Map = "Coast", Difficulty = "Medium", Driver = "NanaNitro", Car = "Buggy";
 	TArray<FName> Towers;
 };
 

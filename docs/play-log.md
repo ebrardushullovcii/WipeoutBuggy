@@ -55,7 +55,7 @@ One file per round in `Runs`, one JSON object per line. `python play_report.py` 
 | `spike` | Written automatically by the always-on 10-second black box (<0.05 ms/frame) whenever a frame is much slower than its neighbours: timings (frame, game, draw, GPU, RHI, wait, top parts), counts (surfers alive/seen, towers, shots, effects, instances, proxy rebuilds, draw calls, triangles, memory), events (wave, boss, chest, merge, evolution, loading, shader, GC, menu), and the likely reason |
 | `end` | Won, lost by the car, lost by the tank or left, with the totals, plus the round's full FPS spread (`fps_spread`) and the 20 worst moments with their diagnosed reasons (`worst_20_moments`) |
 
-- **`counts` is false once F1 changed the rules of that round,** so those don't mix with real ones. Camera, sound and looks don't matter.
+- **`counts` is false once F1 changed the rules of that round,** so those don't mix with real ones. Each line of the menu decides that for itself: camera, sound, signs, looks and numbers that are only shown don't matter. `f1_rules` in the `start` line lists what did, and every `f1` event says it as `rules`.
 - **It costs almost nothing:** it looks four times a second and writes a few lines when a wave is over. The page "Your rounds" in F1 switches it off.
 - **The number that matters most is car damage per minute.** Every simulated win rate depends on it.
 - Robots write the same files with `-RoundTest=mixed -PlayLog`, into `Game/Saved/Runs`. That's how a robot and a person can be compared.

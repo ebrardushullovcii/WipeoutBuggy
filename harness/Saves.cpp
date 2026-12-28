@@ -1089,6 +1089,31 @@ namespace
 		Expect(fs::exists(File), "DrivingTune.json written");
 	}
 
+	/** Only lines that change the game make a round one that doesn't count. */
+	static void TestTunePanelRules(const std::string& Repo)
+	{
+		UTunePanel* P = NewTunePanel(Repo, TempDir("tp_rules") + "/DrivingTune.json");
+		const auto Rules = [P](const TCHAR* Page, const TCHAR* Line) -> int32
+		{
+			for (const FTunePage& Q : P->Pages) if (Q.Name == Page) for (const FTuneLine& L : Q.Lines) if (L.Name == Line) return UTunePanel::ChangesRules(Q, L);
+			return -1;
+		};
+		Expect(Rules(TEXT("Round"), TEXT("3, 2, 1 after a pause")) == 0, "the count after a pause changes nothing");
+		Expect(Rules(TEXT("Round"), TEXT("Health never runs out")) == 1, "endless health does, on the same page");
+		Expect(Rules(TEXT("Round"), TEXT("Surfers' speed")) == 1, "and so does the surfers' speed");
+		Expect(Rules(TEXT("Signs"), TEXT("Signs while driving")) == 0 && Rules(TEXT("Engine & picture"), TEXT("Render resolution scale")) == 0, "signs and the picture don't");
+		Expect(Rules(TEXT("Driver's view"), TEXT("All weapons on the car")) == 1, "setting all weapons does");
+		for (const FTunePage& Q : P->Pages) if (Q.Name == TEXT("Loading & memory")) for (const FTuneLine& L : Q.Lines) Expect(!UTunePanel::ChangesRules(Q, L), "a number that is only shown doesn't: " + std::string(TCHAR_TO_UTF8(*L.Name)));
+		// Nobody touched anything, whatever the lines that show a state say. One of them reads from the round, and there is none here.
+		const auto NeedsRound = [](const FTuneDifference& D) { return D.Name.StartsWith(TEXT("Freezers: time between two Ice Ages")); };
+		for (const FTuneDifference& D : P->Differences()) Expect(!D.bRules || NeedsRound(D), "untouched, but counted as changed: " + std::string(TCHAR_TO_UTF8(*(D.Page + TEXT(": ") + D.Name))));
+		for (FTunePage& Q : P->Pages) for (FTuneLine& L : Q.Lines) if (L.Key == "SurferSpeed") L.Set(L.Get() + 50.);
+		int32 Found = 0;
+		for (const FTuneDifference& D : P->Differences()) Found += D.bRules && !NeedsRound(D);
+		Expect(Found == 1, "one changed rule is one, got " + std::to_string(Found));
+		for (FTunePage& Q : P->Pages) for (FTuneLine& L : Q.Lines) if (L.Key == "SurferSpeed") L.Set(L.Default.GetValue());
+	}
+
 	static void TestRiderSwitch(const std::string& Repo)
 	{
 		const std::string File = TempDir("tp_riders") + "/DrivingTune.json";
@@ -2002,7 +2027,7 @@ namespace
 				M->Watch(.01f);
 				Expect(M->Last.bShort && P->Points() == 200 && !P->Stars(), "its win pays once and brings no star");
 				M->StartOwnRound();
-				Expect(!FTutorial::Is(R) && R->WaveCount() == 30, "after it the whole map comes");
+				Expect(!FTutorial::Is(R) && R->WaveCount() == 30 && R->DifficultyName() == "Medium", "after it the whole map comes, on Medium");
 				M->LeaveRound();
 			}
 			M->Open(EMenu::Title);
@@ -2017,7 +2042,7 @@ namespace
 			R->Xp = 4321;
 			R->WaveNow = 30; R->Phase = ERoundPhase::Won;
 			M->Watch(.01f);
-			Expect(P->Stars() == 1 && P->CanRace("Redwater"), "the first win opens the race");
+			Expect(P->HasWon("Coast", "Medium") && P->CanRace("Redwater"), "the first win opens the race, and it was on Medium");
 			const int32 Serial = R->Serial;
 			M->Stay();
 			Expect(R->IsEndless() && R->Serial == Serial && R->Xp == 4321, "endless is the same round going on");
@@ -4495,6 +4520,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "settings_oversized_keybind_no_collision", false, TestSettingsOversizedKeybindNoCollision },
 		{ "rider_switch", false, TestRiderSwitch },
 		{ "tunepanel_legacy_and_roundtrip", false, TestTunePanelLegacyAndRoundtrip },
+		{ "tunepanel_rules", false, TestTunePanelRules },
 		{ "tunepanel_interrupted_recovery", false, TestTunePanelInterruptedRecovery },
 		{ "tunepanel_wrong_and_huge_values", false, TestTunePanelWrongAndHugeValues },
 		{ "tunepanel_camfov_empty_and_lifecycle", false, TestTunePanelCamFovEmptyAndLifecycle },

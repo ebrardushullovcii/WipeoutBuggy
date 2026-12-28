@@ -70,7 +70,8 @@ bool FTutorial::Is(const ARoundGame* Round) { return Round && Round->PlayedList(
 
 FMenuPick FTutorial::Pick()
 {
-	FMenuPick P; // the coast on Easy with Nana and the buggy
+	FMenuPick P; // the coast with Nana and the buggy
+	P.Difficulty = "Easy";
 	for (const FName T : FGameData::Get().TowerOrder) if (P.Towers.Num() < 4 && UProfile::InGame("Tower", T)) P.Towers.Add(T);
 	return P;
 }

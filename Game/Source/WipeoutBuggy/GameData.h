@@ -165,6 +165,8 @@ public:
 	TMap<FName, FTowerInfo> Towers;
 	TArray<FName> TowerOrder;
 	TMap<FName, FDifficultyInfo> Difficulties;
+	/** What a player reads for "Easy", "Medium" or "Hard". */
+	FString LevelName(FName Difficulty) const { const FDifficultyInfo* D = Difficulties.Find(Difficulty); return D ? D->DisplayName : Difficulty.ToString(); }
 	/** A car with this many levels of each part: Engine, Suspension, Tires, Armor. */
 	FCarInfo Car(FName Name, const TMap<FName, int32>& Levels) const;
 	/** Tank looks: state number and the share of health it starts at, healthiest first. */

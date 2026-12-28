@@ -782,7 +782,7 @@ void SMenuScreens::Towers(FPainter& P)
 		FFlyerFacts::Kite(P, At + FVector2f(24, 90), 24);
 		P.Text(TEXT("Hits flyers"), At + FVector2f(46, 73), EFont::ExtraBold, 26, Cream, EAlign::Left, 4.5f);
 	}
-	Button(P, "Go", bNone ? EPlate::Off : EPlate::Red, { W - 390, H - 134 }, { 360, 104 }, bNone ? FString(TEXT("Pick a tower")) : FString(TEXT("Start!")), bNone ? 34 : 42, [this] { Next(); }, bNone || (!P.bPad && !On("Go")) ? nullptr : &KeyNext);
+	Button(P, "Go", bNone ? EPlate::Off : EPlate::Red, { W - 530, H - 134 }, { 500, 104 }, bNone ? FString(TEXT("Pick a tower")) : FString::Printf(TEXT("Start on %s!"), *FGameData::Get().LevelName(Pick.Difficulty)), bNone ? 34 : 42, [this] { Next(); }, bNone || (!P.bPad && !On("Go")) ? nullptr : &KeyNext);
 	for (int32 i = 0; i < (int32)UE_ARRAY_COUNT(TowerFaces); ++i)
 	{
 		const FTowerFace& T = TowerFaces[i];

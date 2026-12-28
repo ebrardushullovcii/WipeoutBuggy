@@ -101,7 +101,7 @@ namespace
 		const std::string Dir = TempDir("off");
 		UProfile* P = Open(Repo, Dir);
 		Expect(!P->IsNewStart() && !P->IsGentle() && !P->OffersTutorial(), "off: an empty save is no new start and is offered no tutorial");
-		Expect(P->Loadout().Difficulty == "Easy", "an empty save has Easy picked, got " + std::string(TCHAR_TO_UTF8(*P->Loadout().Difficulty.ToString())));
+		Expect(P->Loadout().Difficulty == "Medium", "an empty save has Medium picked, got " + std::string(TCHAR_TO_UTF8(*P->Loadout().Difficulty.ToString())));
 		const FPay Lost = P->FinishRound(Full("Medium", false, 23));
 		Expect(Lost.Opened.IsEmpty() && Lost.Points == 336, "off: a lost first round opens nothing and pays 336, got " + std::to_string(Lost.Points) + " and " + Names(Lost.Opened));
 		const FPay Won = P->FinishRound(Full("Medium", true));
@@ -148,7 +148,7 @@ namespace
 		Switch(1);
 		UProfile* P = Open(Repo, Dir);
 		Expect(P->IsNewStart() && P->IsGentle(), "on: an empty save is a new start");
-		Expect(P->Loadout().Difficulty == "Easy", "a new start has Easy picked");
+		Expect(P->Loadout().Difficulty == "Medium", "a new start has Medium picked");
 		Expect(P->OffersTutorial() && P->OwesStart(), "a new start is offered the tutorial");
 		Expect(P->Loadout().Towers.Num() == 4 && P->TowerSpots() == 4 && !P->Owns("Tower", "Decoy"), "a new start begins with the same four towers");
 		P->AnswerOffer();
