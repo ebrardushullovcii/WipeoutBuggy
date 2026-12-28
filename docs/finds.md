@@ -74,7 +74,7 @@ The rest of the patch is for the import scripts: `Import-Art.ps1`, `Import-Weapo
 | Find | How it goes | What you win |
 |---|---|---|
 | **Golden Duck** | Drive to her nest and she's on your roof. Everybody within 80 m comes after you until she's in her pond. Hard landings offend her | A chest with three epic choices |
-| **Wheel of Misfortune** | Stop on the turntable. The first spin brings a blessing. The second also stops on a blessing, then he shoves it one field further | The blessing stays for the round, the curse for two waves |
+| **Wheel of Misfortune** | Stop on the turntable. The first spin brings a blessing. The second also stops on a blessing, then he shoves it one field further | The blessing stays for the round, the curse for two waves, and mirrored steering for one. A small plate at the left edge and the pause menu say what is on and for how long |
 | **King of the Sandcastle** | Stay on the flat top for 30 seconds while they shove. The four flags are the clock. Pushed off? Try again | A free upgrade for any one tower |
 | **Leap of Shame** | Five hoops in one jump, made for a car with 66 km/h. Miss one and the gulls laugh. Try as often as you like | One of your weapons goes to its highest level |
 | **Shopping cart** | Find four wheels: coast, Redwater, dam and race track | The cart. It squeaks and pulls to the left |
