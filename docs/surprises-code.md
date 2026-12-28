@@ -107,6 +107,14 @@ Hot dogs stay where they are, and he brings no XP of his own.
 | `data/surprises.csv` | His numbers, the rows that start with Dustin |
 | `sim/dustin.mjs` | The same rules in the simulation |
 
+### The little ones
+
+Dustin comes two or three times in a round and empties the whole map. In between, little ones (28 December) stand on the map from wave 2 on, about twelve in a round. Drive over one, and every star within 110 m flies to the car. What has already faded stays gone.
+
+- **Where:** beside a road, never at the spot of the last few, more than 35 m from the tank, and always where a car can get to. From wave 14 on two wait at once, far apart. They're on the small map.
+- **How long:** 90 seconds, without the time between two waves.
+- **Where in the code:** `LittleDustins.h` and `LittleDustins.cpp`. Their numbers are the rows that start with `Little` in `data/surprises.csv`, and their lines are on Dustin's F1 page.
+
 **Try him:** F1, page "Dustin, the XP vacuum". Scatter 100 stars, put him 25 m ahead and drive into him. Do the stars reach his hose, also at full speed and in the air? Does he sit well on every car? Then "Let him come where he would" about ten times: can you always get there?
 
 **He's the only thing that moves every star at once,** so look at the frame time with 400 stars in the air. The faded ones are bundled, so it's about 420 at most, unless more than that are lying there already.
