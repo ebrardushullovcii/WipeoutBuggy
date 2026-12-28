@@ -34,7 +34,7 @@ void AMenuTest::FillThrows()
 		// Which way the ring lies, in degrees from the car's nose, and in the world
 		const auto Beside = [this] { const FVector To = Round->Items()->Spot() - Round->Car()->GetActorLocation(); return FMath::FindDeltaAngleDegrees(float(Round->Car()->GetActorRotation().Yaw), float(To.Rotation().Yaw)); };
 		const auto Says = [this, Beside](const TCHAR* What) { UE_LOG(LogTemp, Display, TEXT("MENU: %s: aiming %d, the view is at %.0f, the ring at %.0f"), What, Round->Items()->IsAiming(), Round->Car()->View.Turned(), Beside()); return Round->Items()->IsAiming(); };
-		const auto Turn = [this](float Degrees) { ABuggyPawn* Car = Round->Car(); Car->PlaceAt(Car->GetActorLocation(), Car->GetActorForwardVector().RotateAngleAxis(Degrees, FVector::UpVector)); };
+		const auto Turn = [this](float Degrees) { ABuggyPawn* Car = Round->Car(); Car->PlaceAt(Car->GetActorLocation(), Car->GetActorForwardVector().RotateAngleAxis(Degrees, FVector::UpVector), 0.f, false); };
 		const TSharedRef<float> Was = MakeShared<float>(0.f);
 		const auto World = [this, Beside] { return Beside() + float(Round->Car()->GetActorRotation().Yaw); };
 		Stops = {
