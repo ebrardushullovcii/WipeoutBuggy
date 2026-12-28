@@ -1206,13 +1206,14 @@ void ACrowd::RideIn(int32 Road, int32 Count)
 	{
 		// Along their own road past the first towers, a group together. From there they walk on along it like everybody on a road.
 		const float Long = Map->Roads[Road].Length(), To = Long * Dice.FRandRange(ARoundGame::Try(ARoundGame::RideFromTry, "RideInFrom"), ARoundGame::Try(ARoundGame::RideToTry, "RideInTo"));
+		const float Apart = ARoundGame::Try(ARoundGame::RideSpreadTry, "RideInSpread");
 		for (int32 i = Surfers.Num() - 1, n = 0; i >= 0 && n < Count; --i, ++n)
 		{
 			FSurfer& S = Surfers[i];
 			if (S.bDead || !S.Info->bCrowd || S.bChestCarrier) continue;
 			SetMood(S, ESurferMood::Ride);
 			S.bSurfsToCar = S.bRidesIn = true;
-			S.RideAlong = FMath::Clamp(To + Dice.FRandRange(-10.f, 10.f), S.Along, Long - 25.f);
+			S.RideAlong = FMath::Clamp(To + Dice.FRandRange(-Apart, Apart), FMath::Max(S.Along, Long * .2f), Long - 25.f);
 			S.bFree = false; S.LeaveAt = 0.f; S.Gate = INDEX_NONE;
 			Play(S, ESurferClip::Ride);
 		}

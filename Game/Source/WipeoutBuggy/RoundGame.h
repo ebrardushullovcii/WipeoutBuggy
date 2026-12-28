@@ -205,7 +205,7 @@ public:
 	float CarLasts() const { return CarLastsFor >= 0.f ? CarLastsFor : FGameData::bOldNumbers ? 0.f : DifficultyInfo().CarLasts; }
 	/** How many may stand in 10 metres of a road before the next group goes somewhere else or waits on the ship. 0 is no limit. */
 	static inline float LandingTry = -1.f, LandNearTry = -1.f, RideInTry = -1.f, RideEarlyTry = -1.f, RideOffTry = -1.f, TankHitsTry = -1.f, ToughTry = -1.f;
-	static inline float RideFromTry = -1.f, RideToTry = -1.f, GraceTry = -1.f, GraceTowersTry = -1.f, BackRestTry = -1.f, HurricaneTry = -1.f, RideRoadTry = -1.f, FromCarTry = -1.f;
+	static inline float RideFromTry = -1.f, RideToTry = -1.f, GraceTry = -1.f, GraceTowersTry = -1.f, BackRestTry = -1.f, HurricaneTry = -1.f, RideRoadTry = -1.f, FromCarTry = -1.f, RideSpreadTry = -1.f;
 	/** When all finished giant fans blow next, and when they last did. */
 	double HurricaneNext = 0., HurricaneLast = -1.;
 	static float Try(float F1, FName Name) { return F1 >= 0.f ? F1 : FGameData::Get().Rule(Name); }
