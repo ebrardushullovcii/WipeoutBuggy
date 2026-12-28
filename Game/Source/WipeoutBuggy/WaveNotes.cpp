@@ -20,6 +20,9 @@ namespace
 {
 	/** Seconds each kind stays. After a wave they share the time until the next one, so nothing is cut off when that is short. */
 	constexpr float StartStays = 2.6f, RushStays = 4.f, BossStays = 3.5f, GuestStays = 4.5f, StoryFrom = .4f, StoryStays2 = 4.5f, ToGoStays = 3.5f, NextStays = 5.f, FlyerStays = 6.f;
+	/** How big the words are. The plate stays as wide as the wave's counter, so they are few: only the first sentence. The rest is behind Tab and in the building view. */
+	constexpr float WordPx = 32.f;
+	FString First(const FString& All) { const int32 End = All.Find(TEXT(". ")); return End > 0 ? All.Left(End + 1) : All; }
 	const TCHAR* DustinSays() { return TEXT("Dustin is here"); }
 }
 
@@ -66,7 +69,7 @@ bool SRoundScreens::FillNote(ENote Kind, FNote& N) const
 	{
 		if (Bosses.IsEmpty() || !bBossShown) return false;
 		const FName Who = Bosses[0].Key;
-		N.Icon = EnemyIcon(Who); N.Title = (Kind == ENote::NextBoss ? TEXT("Next: ") : TEXT("")) + Data.Enemy(Who).DisplayName; N.Text = Data.Table("boss_tips").Get(Who).Text("Tip"); N.Plate = EPlate::Red; N.bBig = true;
+		N.Icon = EnemyIcon(Who); N.Title = (Kind == ENote::NextBoss ? TEXT("Next: ") : TEXT("")) + Data.Enemy(Who).DisplayName; N.Text = Data.Table("boss_tips").Get(Who).Text("Tip"); N.Text = First(N.Text); N.Plate = EPlate::Red; N.bBig = true;
 		return true;
 	}
 	case ENote::Next:
@@ -78,7 +81,7 @@ bool SRoundScreens::FillNote(ENote Kind, FNote& N) const
 		const FWaveStory& S = Round->LastWave();
 		if (!bStoryShown || !S.Wave || S.Best.IsNone()) return false;
 		N.Icon = S.Worst.IsNone() ? FString(TEXT("tank-face-calm")) : FString(EnemyIcon(S.Worst)); N.Title = FString::Printf(TEXT("Wave %d: done!"), S.Wave);
-		N.Text = StoryWords(*Round);
+		N.Text = First(StoryWords(*Round));
 		return true;
 	}
 	case ENote::ToGo:
@@ -92,7 +95,7 @@ bool SRoundScreens::FillNote(ENote Kind, FNote& N) const
 		return true;
 	}
 	case ENote::Flyers:
-		N.Title = TEXT("They fly!"); N.Text = FFlyerFacts::TipText(*Round); N.bKite = true;
+		N.Title = TEXT("They fly!"); N.Text = FFlyerFacts::TipText(*Round, true); N.bKite = true;
 		return true;
 	case ENote::Dustin:
 		N.Title = TEXT("Dustin is here!"); N.Text = Round->News.TrickText == DustinSays() ? Round->News.TrickWorth : FString(TEXT("Fetch him, and he sucks in all XP")); N.bStar = true; N.Plate = EPlate::Teal;
@@ -104,7 +107,7 @@ bool SRoundScreens::FillNote(ENote Kind, FNote& N) const
 		const FWeaponInfo* Tool = Mine.IsNone() ? nullptr : Round->Arms()->Load.Weapon(Mine);
 		N.Icon = Mine.IsNone() ? FString(EnemyIcon(Who)) : FString(FLootScreen::Icon(Mine));
 		N.Title = TEXT("New: ") + (Mine.IsNone() ? Data.Enemy(Who).DisplayName : Tool ? Tool->DisplayName : Mine.ToString());
-		N.Text = Mine.IsNone() ? FNewcomers::Tip(Who) : FString(FNewcomers::WeaponTip()); N.Plate = EPlate::Teal;
+		N.Text = Mine.IsNone() ? First(FNewcomers::Tip(Who)) : First(FNewcomers::WeaponTip()); N.Plate = EPlate::Teal;
 		return true;
 	}
 	case ENote::Key:
@@ -171,7 +174,7 @@ float SRoundScreens::Notes(const FPainter& P, float Top) const
 	const FString Id = FString::FromInt(int32(N.Kind)) + N.Title;
 	if (Id != NoteSeen) { NoteSeen = Id; NoteAt = Now; }
 	// Small, but never too small to read: 14 real pixels for the words, on small screens too.
-	const float By = FMath::Clamp(FMath::Max(NoteSize, 14.f / (26.f * FMath::Max(HudScale * Scale, .1f))), .4f, 1.3f) * (N.bBig ? 1.12f : 1.f);
+	const float By = FMath::Clamp(FMath::Max(NoteSize, 14.f / (WordPx * FMath::Max(HudScale * Scale, .1f))), .4f, 1.3f) * (N.bBig ? 1.12f : 1.f);
 	const FPainter G = P.Group({ 0.f, Top }, { W, H }, By, 0.f, { 0.f, 0.f });
 	const float X0 = 30.f / By, Wide = 520.f, Gap = 18.f;
 	const float In = FGameSettings::Live.bCalm ? 1.f : EaseOut(float(Now - NoteAt) / .22f), Out = FMath::Clamp(N.Left / .25f, 0.f, 1.f);
@@ -181,29 +184,29 @@ float SRoundScreens::Notes(const FPainter& P, float Top) const
 	{
 		const FKeyName K = FGameSettings::Get().Hint(EAct::Wave);
 		const float KW = FPainter::KeyWidth(K, P.bPad);
-		Q.Plate(EPlate::Navy, At, { KW + Measure(N.Title, Font(EFont::Bold, 26)).X + 56.f, 62.f });
-		Q.Key(K, At + FVector2f(18, 10));
-		Q.Text(N.Title, At + FVector2f(32 + KW, 14), EFont::Bold, 26);
-		NoteLow = Top + 62.f * By;
+		Q.Plate(EPlate::Navy, At, { KW + Measure(N.Title, Font(EFont::Bold, WordPx)).X + 56.f, 66.f });
+		Q.Key(K, At + FVector2f(18, 12));
+		Q.Text(N.Title, At + FVector2f(32 + KW, 12), EFont::Bold, WordPx);
+		NoteLow = Top + 66.f * By;
 		P.Layer = Q.Layer;
 		return NoteLow;
 	}
 	const bool bPicture = N.bKite || N.bStar || !N.Icon.IsEmpty();
 	const float TextX = bPicture ? 98.f : 24.f, Room = Wide - TextX - 24.f;
-	const float Words = N.Text.IsEmpty() ? 0.f : P.Faded(0.f).Wrapped(N.Text, { 0, 0 }, Room, EFont::Bold, 26, Cream, 1.1f);
-	const float Row = N.Coming.Num() ? 50.f : 0.f, High = FMath::Max(16.f + 38.f + Words + Row + (N.bStripes ? 24.f : 14.f), bPicture ? 92.f : 0.f);
+	const float Words = N.Text.IsEmpty() ? 0.f : P.Faded(0.f).Wrapped(N.Text, { 0, 0 }, Room, EFont::Bold, WordPx, Cream, 1.1f);
+	const float Row = N.Coming.Num() ? 60.f : 0.f, High = FMath::Max(16.f + 42.f + Words + Row + (N.bStripes ? 24.f : 14.f), bPicture ? 92.f : 0.f);
 	Q.Plate(N.Plate, At, { Wide, High });
 	const FVector2f Mid = At + FVector2f(54.f, FMath::Min(High * .5f, 58.f));
 	if (N.bKite) FFlyerFacts::Kite(Q, Mid - FVector2f(0, 4), 36.f);
 	else if (N.bStar) { Q.Circle(Mid, 30.f, Cream, 0); Q.Circle(Mid, 26.f, Hex(0xFF4FA8), 0); Q.Star(Mid, 19.f, Mustard); }
 	else if (bPicture) Q.Image(N.Icon, Mid - FVector2f(34, 34), { 68, 68 });
-	Q.Text(N.Title, At + FVector2f(TextX, 12), EFont::Sign, FMath::Min(29.f, 29.f * Room / FMath::Max(Measure(N.Title, Font(EFont::Sign, 29)).X, 1.f)), Mustard);
-	if (Words > 0.f) Q.Wrapped(N.Text, At + FVector2f(TextX, 52), Room, EFont::Bold, 26, Cream, 1.1f);
+	Q.Text(N.Title, At + FVector2f(TextX, 12), EFont::Sign, FMath::Min(33.f, 33.f * Room / FMath::Max(Measure(N.Title, Font(EFont::Sign, 33)).X, 1.f)), Mustard);
+	if (Words > 0.f) Q.Wrapped(N.Text, At + FVector2f(TextX, 55), Room, EFont::Bold, WordPx, Cream, 1.1f);
 	if (Row > 0.f)
 	{
 		// Three kinds with four digits are wider than the plate, and get smaller then.
-		const float Need = Chips(P.Faded(0.f), { 0, 0 }, N.Coming, 42.f, 28.f, Gap), K = FMath::Min(1.f, Room / FMath::Max(Need, 1.f));
-		Chips(Q, At + FVector2f(TextX, 54.f + Words), N.Coming, 42.f * K, 28.f * K, Gap * K);
+		const float Need = Chips(P.Faded(0.f), { 0, 0 }, N.Coming, 50.f, 34.f, Gap), K = FMath::Min(1.f, Room / FMath::Max(Need, 1.f));
+		Chips(Q, At + FVector2f(TextX, 58.f + Words), N.Coming, 50.f * K, 34.f * K, Gap * K);
 	}
 	if (N.bStripes) Q.Hazard(At + FVector2f(16, High - 19.f), { Wide - 32.f, 8.f });
 	P.Layer = Q.Layer;
