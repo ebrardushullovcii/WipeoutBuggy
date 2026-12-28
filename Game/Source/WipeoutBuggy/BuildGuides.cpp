@@ -75,7 +75,16 @@ void SRoundScreens::LinkPairs(const FPainter& P)
 			for (const FVector2f End : { Left, Right }) P.Circle(End, 7.f, Mustard, 3.f, Ink);
 			P.Star(Peak, 10, Cream);
 			if (Explain) for (const FVector2f End : { A, B })
-				P.Circle(End - FVector2f(0, 32), 36.f, Mustard.CopyWithNewOpacity(.16f), 4.f, Mustard);
+			{
+				// Open outlines keep the tower art visible even when one tower has two partners.
+				TArray<FVector2f> Rim;
+				for (int32 Segment = 0; Segment <= 24; ++Segment)
+				{
+					const float Angle = Segment * PI / 12.f;
+					Rim.Add(End - FVector2f(0, 34) + FVector2f(34 * FMath::Cos(Angle), 39 * FMath::Sin(Angle)));
+				}
+				P.Line(Rim, Ink, 6.f); P.Line(Rim, Mustard, 3.f);
+			}
 		}
 		ATowerActor* Mate = nullptr;
 		FMergeInfo Recipe;
