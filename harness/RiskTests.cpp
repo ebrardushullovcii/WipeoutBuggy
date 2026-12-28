@@ -1885,7 +1885,9 @@ namespace
 		if (Beyond > 20.f) for (int32 i = 0; i < 30; ++i) FarOnes.Add(Round->Crowd()->Spawn("SurferKitchen", Road, Beyond, (i % 9 - 4) * 90.f, 100000.f, 0.f).Id);
 		int32 Wrong = 0;
 		int32 Heap = 0, Thrown = 0, Longest = 0, Before = 0;
-		TSet<int32> Blown; // everybody the wind took, to see where they come down
+		TSet<int32> Blown; // everybody the wind took somewhere else, to see where they come down. A normal gust only lifts them on the spot
+		TMap<int32, FVector2f> Stood;
+		for (const FSurfer& S : Round->Crowd()->Surfers) Stood.Add(S.Id, S.Flat());
 		{
 			std::map<std::pair<int32, int32>, int32> Heaps;
 			for (const FSurfer& S : Round->Crowd()->Surfers) if (ACrowd::IsFoe(S)) Before = FMath::Max(Before, ++Heaps[{ FMath::FloorToInt(S.Pos.X / 1000.f), FMath::FloorToInt(S.Pos.Y / 1000.f) }]);
@@ -1894,7 +1896,7 @@ namespace
 		{
 			StepWorld(World, 0.05f);
 			int32 Up = 0;
-			for (const FSurfer& S : Round->Crowd()->Surfers) { const bool bBlown = !S.bDead && S.HeldBy == Fan->Index && S.Mood == ESurferMood::Fly; Up += bBlown; if (bBlown) Blown.Add(S.Id); if (t < 20 && bBlown && FarOnes.Contains(S.Id)) ++Wrong; }
+			for (const FSurfer& S : Round->Crowd()->Surfers) { const bool bBlown = !S.bDead && S.HeldBy == Fan->Index && S.Mood == ESurferMood::Fly; Up += bBlown; if (const FVector2f* From = bBlown ? Stood.Find(S.Id) : nullptr; From && FVector2f::Distance(*From, S.Flat()) > 1000.f) Blown.Add(S.Id); if (t < 20 && bBlown && FarOnes.Contains(S.Id)) ++Wrong; }
 			Longest = FMath::Max(Longest, Up);
 			if (Up > 150) Thrown = t;
 			if (!Thrown || t > Thrown + 60) continue;
