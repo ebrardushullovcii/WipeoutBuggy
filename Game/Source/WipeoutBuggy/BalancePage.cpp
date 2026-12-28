@@ -58,6 +58,8 @@ namespace BalancePage
 		}).Starts(0);
 		Share(P, TEXT("How many surfers come, from the next wave on"), "MoreSurfers", ARoundGame::MoreSurfers);
 		P.Number(TEXT("Crowd size, as hard as before: more surfers who are weaker and worth less each, or fewer and stronger ones, from the next wave on"), TEXT("%"), "CrowdSize", 10, 25, 300, 0, [] { return ARoundGame::CrowdSize * 100.0; }, [](double V) { ARoundGame::CrowdSize = float(V / 100.0); }).Starts(100);
+		P.Number(TEXT("How fast the plain surfers land, from the next wave on: so much of the time in the waves table"), TEXT("%"), "CrowdArrival", 5, 20, 200, 0, [] { return (ARoundGame::ArrivalTry >= 0.f ? ARoundGame::ArrivalTry : FGameData::Get().Rule("CrowdArrival")) * 100.0; }, [](double V) { ARoundGame::ArrivalTry = float(V / 100.0); }).Starts(FGameData::Get().Rule("CrowdArrival") * 100.0);
+		P.Number(TEXT("How hard a boss hits the tank in the last wave"), TEXT("%"), "LastBossHits", 10, 0, 300, 0, [] { return (ARoundGame::LastBossTry >= 0.f ? ARoundGame::LastBossTry : FGameData::Get().Rule("LastBossTankHits")) * 100.0; }, [](double V) { ARoundGame::LastBossTry = float(V / 100.0); }).Starts(FGameData::Get().Rule("LastBossTankHits") * 100.0);
 		Share(P, TEXT("Health of everyone who lands from now on"), "TougherSurfers", ARoundGame::TougherSurfers);
 		Share(P, TEXT("Health of the next boss"), "TougherBosses", ARoundGame::TougherBosses);
 		P.Number(TEXT("A harder end: everyone's health times this from the wave below on, bosses too (0: the difficulty's own number)"), TEXT("x"), "LateHealthTry", 0.25, 0, 10, 2, [] { return double(ARoundGame::LateHealthTry); }, [Me](double V) { ARoundGame::LateHealthTry = float(V); if (ARoundGame* R = Round(Me->World())) R->NumbersChanged(); }).Starts(0);

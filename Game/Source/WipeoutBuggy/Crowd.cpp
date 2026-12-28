@@ -4,6 +4,7 @@
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "BossMoves.h"
 #include "Endless.h"
+#include "FastMode.h"
 #include "MaxAct.h"
 #include "BuggyPawn.h"
 #include "Camera/PlayerCameraManager.h"
@@ -81,7 +82,12 @@ namespace
 	constexpr float SlotWidth = 118.f;
 }
 
-int32 ACrowd::MostAtOnce() { return MostHere > 0 ? MostHere : FMath::RoundToInt(FGameData::Get().Rule("MostEnemiesAlive")); }
+int32 ACrowd::MostAtOnce()
+{
+	if (MostHere > 0) return MostHere;
+	const FGameData& D = FGameData::Get();
+	return FMath::RoundToInt(FFastMode::IsEnabled() ? FMath::Min(D.Rule("MostEnemiesAlive"), D.Rule("MostEnemiesFast")) : D.Rule("MostEnemiesAlive"));
+}
 
 ACrowd::ACrowd()
 {
@@ -1148,6 +1154,9 @@ void ACrowd::SendRiders()
 			SetMood(S, ESurferMood::Ride);
 			S.bRodeToCar = S.bSurfsToCar = true;
 			S.CarAgain = Now + SurfSeconds;
+			// A rider is one of eight and not of a flood: worth a hit, and as tough as a surfer was before there were so many.
+			const float Whole = 1.f / FMath::Max(S.Part, .01f);
+			S.Health *= Whole; S.MaxHealth *= Whole; S.Hits *= Whole; S.Part = 1.f;
 			S.bFree = true; S.LeaveAt = 0.f; S.Gate = INDEX_NONE;
 			Play(S, ESurferClip::Ride);
 		}

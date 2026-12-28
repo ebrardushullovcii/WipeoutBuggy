@@ -53,7 +53,13 @@ RepairCostShare,0.25,share,Price to repair a knocked-out tower from the pause vi
 LifeguardsPerEntrance,1,towers,So many lifeguard posts can stand for every place where enemies come in
 DriveRepairSeconds,3,seconds,Or park next to a knocked-out tower this long and it is repaired for free
 BallMostRadius,3.5,m,Beach balls stop growing at this size before Bigger area
-MostEnemiesAlive,600,enemies,Later groups wait on the ship when this many are alive
+MostEnemiesAlive,950,enemies,Later groups wait on the ship when this many are alive
+MostEnemiesFast,600,enemies,The same with the picture quality Fast
+CrowdTimes,2.2,times,The flood: so many times the plain surfers of the waves table come. Each has that much less health and hits that much softer and is worth that much less
+CrowdTimesFrom,6,wave,The first wave with some of the flood
+CrowdTimesFull,7,wave,All of it from this wave on
+CrowdArrival,0.45,share,How much of the time in the waves table the plain surfers take to land once the flood is all there
+LastBossTankHits,0.25,share,What a boss in the last wave does to the tank. Nobody holds bosses back there
 EndlessHealthGrowth,1.16,multiplier,Enemy health per endless wave
 EndlessCountGrowth,1.05,multiplier,Enemy count per endless wave
 EndlessDamageGrowth,1.08,multiplier,Enemy damage per endless wave

@@ -71,7 +71,7 @@ The owner's words after playing a whole round on 24 December: like Vampire Survi
 | | At the start | At the end |
 |---|---|---|
 | Waves | 45 plain surfers in wave 1 | More than 2,500 in wave 30, in a steady stream. The next wave rolls in while the last ones are still there |
-| Surfers at once | Under 100 | 400 to 650. The owner's PC runs best below 700, so the ship waits at `MostEnemiesAlive` 600 |
+| Surfers at once | Under 100 | 900 to 1,000 since 27 December, before it was 400 to 650. The ship waits at `MostEnemiesAlive` 950 |
 | The car's shots | One every three seconds | 40 or more a second |
 | Its weapons | One. A second from wave 3, a third from wave 7, then one more every 4 waves (`SecondWeaponWave`, `NextWeaponWaves`) | Six, or merged ones |
 

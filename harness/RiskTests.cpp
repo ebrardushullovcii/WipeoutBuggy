@@ -1711,7 +1711,7 @@ namespace
 				StepWorld(World, 0.1f);
 				for (const FSurfer& S : Round->Crowd()->Surfers) if (!S.bDead && S.Info)
 				{
-					if (S.Info->Name == "Surfer" || S.Info->Name == "SurferNoodles") One[TCHAR_TO_UTF8(*S.Info->Name.ToString())] = { S.MaxHealth, S.Hits, Round->XpShare(*S.Info) };
+					if (S.Info->Name == "Surfer" || S.Info->Name == "SurferNoodles") One[TCHAR_TO_UTF8(*S.Info->Name.ToString())] = { S.MaxHealth, S.Hits, Round->XpShare(S) };
 					else if (!S.Info->bCrowd) Out.OneOther = S.MaxHealth;
 				}
 			}
@@ -1731,6 +1731,60 @@ namespace
 			for (const auto& Y : { std::pair<float, float>(S.Health, Usual.Health), { S.Hits, Usual.Hits }, { S.Xp, Usual.Xp } })
 				Expect(FMath::Abs(Y.first * X.second - Y.second) < 0.01f * Y.second, At + "one of them has " + std::to_string(Y.first) + " where the usual one has " + std::to_string(Y.second));
 		}
+	}
+
+	// ================================================================ A boss in the last wave hits the tank softer, everybody else and every other wave don't (RoundGame.cpp)
+
+	static void TestLastBossAtTank()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 137, "last_boss");
+		if (!Round || !Car) return;
+		const auto Lost = [&](int32 Wave, const TCHAR* By)
+		{
+			Round->SkipTo(Wave); Round->StartWave();
+			const float Was = Round->TankNow();
+			Round->HurtTank(20.f, FVector::ZeroVector, By);
+			return Was - Round->TankNow();
+		};
+		const float Share = FGameData::Get().Rule("LastBossTankHits");
+		Expect(FMath::Abs(Lost(16, TEXT("SurfVan")) - 20.f) < .01f, "Last boss: a boss in wave 16 hits as always");
+		Expect(FMath::Abs(Lost(Round->WaveCount(), TEXT("BoardGiant")) - 20.f * Share) < .01f, "Last boss: the last wave's boss doesn't hit softer");
+		Expect(FMath::Abs(Lost(Round->WaveCount(), TEXT("CrowdCarrier")) - 20.f) < .01f, "Last boss: the crowd of the last wave hits as always");
+		Expect(ARoundGame::CrowdTimes(5) == 1.f && ARoundGame::CrowdTimes(7) == FGameData::Get().Rule("CrowdTimes"), "the flood starts after wave 5 and is all there in wave 7");
+	}
+
+	// ================================================================ One of a flood costs the car less when rammed, is saved as one of a flood, and is a whole surfer again as a rider (RoundGame.cpp, RoundSave.cpp, Crowd.cpp)
+
+	static void TestOneOfFlood()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 138, "one_of_flood");
+		if (!Round || !Car) return;
+		const UProfile* Me = UProfile::Get(Round);
+		Round->SkipTo(12); Round->StartWave();
+		const auto Plain = [&] { return Round->Crowd()->Surfers.FindByPredicate([](const FSurfer& S) { return !S.bDead && S.Info && S.Info->Name == "SurferNoodles"; }); };
+		for (int32 i = 0; i < 400 && !Plain(); ++i) StepWorld(World, 0.1f);
+		const FSurfer* S = Plain();
+		Expect(S != nullptr, "One of a flood: nobody with noodles landed in wave 12");
+		if (!S || !Me) return;
+		const float Want = 1.f / ARoundGame::CrowdTimes(12);
+		Expect(FMath::Abs(S->Part - Want) < .001f, "One of a flood: he is " + std::to_string(S->Part) + " of a surfer instead of " + std::to_string(Want));
+		for (const FSurfer& X : Round->Crowd()->Surfers) if (X.Info && !X.Info->bCrowd) Expect(X.Part == 1.f, "One of a flood: a special surfer is only a part of one");
+		FString Why;
+		const auto Saved = FRoundSave::Snap(*Round, *Me);
+		Expect(FMoments::Start(*Round, Saved, Why), "One of a flood: can't go on from the save");
+		S = Plain();
+		Expect(S && FMath::Abs(S->Part - Want) < .001f, "One of a flood: after going on he is a whole surfer");
+		// A whole island of them gets through a file.
+		Round->SkipQueue();
+		const auto Many = [&] { int32 N = 0; for (const FSurfer& X : Round->Crowd()->Surfers) N += !X.bDead; return N; };
+		while (Many() < 1100) Round->Crowd()->Spawn("Surfer", 0, 20.f + Many() % 60, 0.f, 1.f, 1.f);
+		const int32 Had = Many();
+		const auto Full = FRoundSave::Snap(*Round, *Me);
+		Expect(FMoments::Start(*Round, Full, Why) && Many() == Had, "One of a flood: " + std::to_string(Many()) + " of " + std::to_string(Had) + " surfers come back from a save");
 	}
 
 	// ================================================================ A later map is tougher for everybody, once (RoundGame.cpp, NewerEnemies.cpp)
@@ -3435,6 +3489,8 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "early_rise_grows_in", TestEarlyRiseGrowsIn },
 		{ "crowd_size_keeps_strength", TestCrowdSizeKeepsStrength },
 		{ "tougher_map", TestTougherMap },
+		{ "last_boss_at_tank", TestLastBossAtTank },
+		{ "one_of_flood", TestOneOfFlood },
 		{ "second_start_is_told", TestSecondStartIsTold },
 		{ "any_button_after_the_gamepad_was_gone", TestAnyButtonAfterTheGamepadWasGone },
 		{ "gate_buttons", TestGateButtons },
