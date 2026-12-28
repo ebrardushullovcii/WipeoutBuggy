@@ -105,6 +105,8 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 
 **Riding in.** `RideInEarly` of the plain groups take their boards over the first part of the way, at `SurfSpeed`, and `RideInShare` at the end of a round. Groups with a boss's escort don't. Each group has one goal, chosen when it sets off, and about `RideInTogether` who land one after the other share it: a place on or beside a road, on the way to the tank, near where the car has been in the last half minute (`RideInMetres`), at least 28 m from the car. They never follow the car, nobody sets off in the first `SurfQuiet` seconds after a pause, and nobody gets off within 25 m of the car. On foot they are surfers like all others. The eight announced riders who attack are something else, see above.
 
+**What stars are worth.** `StarXp` in `difficulties` is the share of `DropXp` a surfer's star brings. It's a little lower on Medium and Hard, because the little Dustins bring in more of them.
+
 **The car's limit.** `CarLasts` in `difficulties` is how many seconds a full car lasts at least, however many surround or ram it. Bosses aren't held back. The plane at the airport and the combine in the corn count like surfers.
 
 **The last boss.** `LastBossTankHits` is what a boss in the last wave does to the tank. Nobody holds bosses back at the tank, so one who got there used to empty it alone.

@@ -29,7 +29,7 @@ void FLittleDustins::Plan(const ARoundGame& Game)
 	Rolled = Game.Wave();
 	Due.Reset();
 	const int32 First = FMath::RoundToInt(Of(TEXT("LittleFirstWave")));
-	if (!bOn || Rolled < First) return;
+	if (!bOn || Rolled < First || Of(TEXT("LittlePerRound")) <= 0.f) return;
 	// So many in a round, evenly, with some luck in when. Late in a round they save up and two come at once.
 	Credit += Of(TEXT("LittlePerRound")) / FMath::Max(Game.WaveCount() - First, 1);
 	const int32 Two = Rolled >= Of(TEXT("LittleTwoFromWave")) ? 2 : 1;
