@@ -97,6 +97,9 @@ public:
 	void MakeWay(const ABuggyPawn& Car, const FVector& Aim, bool bCut, TFunctionRef<FVector()> Eye);
 	/** How much of the way to the camera is left for it, when rising alone doesn't do. */
 	float BossRoom() const { return BossPull; }
+	/** For a boss: how far it has risen and how far it stands aside, in degrees. */
+	float BossRisen() const { return BossUp; }
+	float BossAside() const { return bBehind ? 0.f : BossSide; }
 	/** How often it went from one group to another. */
 	int32 Changes = 0;
 	/** -DriveCamera=look or crowd, for test rounds, which don't read the player's settings. -DriveCameraStick=0.5 also holds the stick there. */
@@ -132,4 +135,5 @@ private:
 	float InTheWay = 0.f;
 	/** For a boss: how far it has risen, how far it wants to, and how close it comes. */
 	float BossUp = 0.f, BossUpRate = 0.f, WantBossUp = 0.f, BossPull = 1.f, BossAgain = 0.f;
+	float BossSide = 0.f, BossSideRate = 0.f, WantBossSide = 0.f, BossCalm = 0.f;
 };

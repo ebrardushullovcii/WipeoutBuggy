@@ -381,6 +381,7 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 			UStaticMesh* M = LoadCrowdMesh(FString::Printf(TEXT("%s_%d"), *Dressed, L));
 			if (L == 0 && !M) break;
 			if (L == 0) { K.Looks.AddDefaulted(); bAnyLook = true; }
+			if (L == 0 && M && K.Looks.Num() == 1 && FGameData::Get().Enemy(K.Name).bBoss) FSeeCar::Learn(K.Name, M->GetBoundingBox().TransformBy(FTransform(FRotator(0, -90, 0)))); // the model faces +Y
 			if (!M) continue;
 			const int32 SeedCap = K.Name == "Surfer" ? (L == 0 ? 16 : L == 1 ? 24 : 48) : (L < 2 ? 4 : 8);
 			UInstancedStaticMeshComponent* C = FInstancePool::Make(this, M, 9, L < 3, L < 2, SeedCap);
