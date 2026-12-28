@@ -10,6 +10,7 @@ class FJsonValue;
 /**
  * Runs races by itself and writes down what happened.
  * -RaceTest=5 -RacePlayer=average|careful|good|none -RaceSeed=1 -RaceTag=name. Results go to Saved/RaceTests.
+ * -RaceBehind=20-26 looks behind between those seconds.
  * -RaceVideo=file.mp4 -FFmpeg=ffmpeg.exe films it, -RaceFilm=20-60 only those seconds. -RaceShots=12.5+40 saves pictures at those seconds,
  * -RaceShotsAt=795+905 when the player is that far along the road, and also of every bridge that falls in front of them.
  */
@@ -42,7 +43,12 @@ private:
 	/** Which bridges have been photographed, and when the next one is at its best. */
 	TSet<int32> SeenFall;
 	float FallShot = -1.f;
-	void Picture(const FString& Name) const;
+	void Picture(const FString& Name);
+	/** -RaceViews=8.4:4.7+10.4:5.8: every picture from these distances and heights, and one looking behind, right after each other. */
+	TArray<FVector2f> Views;
+	TArray<TPair<FString, FVector2f>> Queue;
+	int32 QueueWait = 0;
+	void NextView();
 	float NextNote = 0.f, FilmFrom = -100.f, FilmTo = 1e6f, Near = 0.f, NearAll = 0.f;
 	double Started = 0.0;
 	int32 Frames = 0;
@@ -54,7 +60,7 @@ private:
 	void NoteSpeeds(float Dt);
 	FString Cues;
 	bool bPlaced = false, bFullBoost = false;
-	float StandFrom = -1.f, StandTo = -1.f;
+	float StandFrom = -1.f, StandTo = -1.f, BehindFrom = -1.f, BehindTo = -1.f;
 	struct FFlight { float S = 0.f, U = 0.f, Speed = 0.f, Air = 0.f; bool bHit = false; };
 	TMap<int32, FFlight> Flights;
 	FString Air;

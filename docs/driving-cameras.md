@@ -1,24 +1,56 @@
 # The three cameras for driving
 
-In a round you can pick how the camera looks at the car while you drive. The owner asked for this because they often want to see their projectiles jump through a crowd, but turning the car towards it means taking damage.
+In a round and in a race you can pick how the camera looks at the car while you drive. The owner asked for this because they often want to see their projectiles jump through a crowd, but turning the car towards it means taking damage.
 
 | Camera | What it does |
 |---|---|
-| **Behind the car** | The camera as it always was. Still the default |
-| **Free look** | The mouse or the right stick turns the view around the car, while the car goes on where you steer it. After 1.5 seconds without a touch it swings back. In the settings you can change that, up to "never" |
-| **Watch the crowd** | The view turns by itself, so the car and the biggest group nearby are both in the picture |
+| **Behind the car** | The camera follows and nothing else turns it |
+| **Free look** | **How a new game comes** since 28 December. The mouse or the right stick turns the view around the car, while the car goes on where you steer it. After 1.5 seconds without a touch it swings back. In the settings you can change that, up to "never" |
+| **Watch the crowd** | The view turns by itself, so the car and the biggest group nearby are both in the picture. Only in rounds: in a race it is the same as "Behind the car" |
 
 **Switching:** C, or down on the D-pad, goes to the next camera. **Holding V**, or pressing the left stick in, watches the crowd for as long as you hold it, whichever camera is on. Both can be changed on the page with the buttons.
+
+## How far away
+
+**10.4 m behind the buggy and 5.8 m above it,** since 28 December. Before that it was 8.4 and 4.7. Other cars keep their own share of that: the motorcycle is seen from closer, the trucks from farther. Chosen from pictures of the same moment at 8.4, 9.4 and 10.4 m, for four cars with six big weapons and in races. 9.4 m was hard to tell from before. The width of the view stays 90 degrees.
+
+Whoever changed the distance in F1 keeps their own. F1's **Camera** page has the old one as a ready-made view.
+
+## Looking behind
+
+**Hold X, the mouse wheel, or X on the gamepad,** in rounds and races. The view is there at once and back at once, with no swing in between.
+
+- **The camera sits over the car's tail and looks straight back,** 2.9 m above the car. So whoever hangs on the bumper is in the picture, and the car with everything on its roof is behind the lens.
+- **Steering stays as it is.** Left is the car's left.
+- **What you throw goes where you look:** the ring in a round, and the water balloon in a race, which then looks for somebody behind you. The banana board lands behind you anyway, the mini wave keeps rolling ahead, and the seagull finds its own way.
+- **The arrows at the edge of a race** point the way things are in the picture.
+- **Afterwards free look starts behind the car again.**
+- X on the gamepad used to drift as a second button. B still does, and RB in a race. Between waves, X at the open race gate takes the race.
+- A hint comes once, in the first race, when somebody is close behind. `Settings.json` remembers it.
+
+## Who gets which camera
+
+A new game comes with free look, 40% for the mouse, 100% for the stick, back after 1.5 seconds and 90 degrees. **A settings file that exists keeps its camera,** because the file always held every setting, so nobody can tell a choice from what the game came with. The stick has its own speed now. In an older file it takes over the one that counted for both.
 
 ## What never changes
 
 - **Steering doesn't know about the camera.** Left is always the car's left, and nothing in the driving was touched.
-- **"Behind the car" is exactly the old camera**, to the last digit, with each car's own distance, height, speed and width from the F1 menu. The other two start from the same values. The one exception is the middle of a thick crowd, see below.
-- **Races, the garage and the finale keep their own cameras**, and so does every menu.
+- **All three start from the same distance, height, speed and width,** each car's own, from the F1 menu. With nobody touching the mouse, free look is exactly "Behind the car". The one exception is the middle of a thick crowd, see below.
+- **The garage and the finale keep their own cameras**, and so do every menu and the two flights of a race.
 - **While you aim an item**, the mouse and the right stick move its ring, and free look waits. The ring starts where the camera looks, so with the crowd camera it lands on the crowd you're watching.
 - **The clear view, the arrows on the screen and the weapons** follow whichever camera is on.
 - **Towers have no wall for the camera,** or 45 of them would push it about all round long. A tower the camera sits in, or looks through from close by, gets small instead and grows back when the camera is past (`InTheWay.cpp`, a look a few times a second). Only its picture shrinks: it reaches and hits as always.
 - **Big map pieces without a wall turn see-through like houses,** such as a parked plane's tail or a line of pennants. They never push the camera, because a jump through them only takes a moment. `InTheWay.cpp` picks them when a level opens: pieces of 6 to 60 m that nothing bumps into and that stand alone, with the paint a house has. The log names them in a line that starts with `In the way:`. Both have a switch on F1's **Camera** page.
+
+## How free look behaves
+
+- **A bumped mouse turns nothing.** Straight ahead it needs 3 degrees at once, and then nothing of the movement is lost.
+- **It holds still while the car turns below it, but only when you look to the side,** from 20 degrees on. Looking nearly ahead goes along with the car, or the view would leave the road in every bend.
+- **Taking the mouse again while it swings home** goes on from where the view is.
+- **Beside a wall it goes up,** 15 or 30 degrees, when there's more room higher up. In a tunnel it stays down.
+- **The left and right mouse button** throw in a round, and use your item in a race.
+
+All of it is on the F1 page "Look around", which is there in races too.
 
 ## How the crowd camera decides
 
@@ -35,7 +67,7 @@ All these numbers are on the F1 page "Look around". While its key is held, the c
 Late in a round the car can sit in the middle of a hundred surfers. Then the camera was inside the crowd, and one surfer's pole filled the picture. So every camera now lifts and pulls back with the number of surfers right around the car:
 
 - Four times a second it counts the surfers within 14 m of the car.
-- Below 12 nothing changes. From there it lifts, and at 60 it's all the way: 30% farther away and 55% higher. For the usual buggy that's 11 m behind and 7 m up instead of 8.4 and 4.7.
+- Below 12 nothing changes. From there it lifts, and at 60 it's all the way: 24% farther away and 45% higher. For the usual buggy that's 13 m behind and 8.4 m up instead of 10.4 and 5.8.
 - It moves softly, over a bit more than a second, so one group running past doesn't make the picture bob.
 
 All six numbers are on the F1 page "Look around", with the count and how far it has lifted right now. It was built without a screen, like the cameras above, so the numbers are a first guess.
@@ -44,13 +76,17 @@ All six numbers are on the F1 page "Look around", with the count and how far it 
 
 - The makers of Wheels of Destruction gave up on a camera that turns with the right stick, because people looked sideways and drove into walls ([more here](road-items.md#nobody-can-stop-to-aim)). That's why free look swings back by itself, and why the crowd can also be watched with a held key. If the crowd camera turns too far when it's always on, lower "Crowd: turns at most" in the F1 menu.
 - When the view looks back, left on the screen is the car's right. For a quick look that's fine, for a long drive it takes getting used to.
-- **Nobody has felt these cameras yet.** They were built and measured on a computer without a screen. The default stays "Behind the car" until the owner has tried them out.
+- **The owner has felt free look** and wants it as the standard, a bit farther out. Nobody has felt the crowd camera or looking behind yet.
 
 ## Testing
 
 | What | How |
 |---|---|
-| Keys, mouse, stick, swinging back, aiming, menus and the crowd in the picture | `-MenuTest=cameras -MenuTag=name` |
+| Keys, mouse, stick, swinging back, looking behind, aiming, menus and the crowd in the picture | `-MenuTest=cameras -MenuTag=name` |
 | A robot's round with one of the cameras | Add `-DriveCamera=look` or `-DriveCamera=crowd` to any `-RoundTest`. With `-DriveCameraStick=0.5` free look turns all the time |
+
+| Pictures of the same moment from several distances, for several cars with big weapons, and one looking behind | `-MenuTest=views -ViewCars=Buggy+MonsterTruck -Views=8.4:4.7+10.4:5.8` |
+| The same in a race | `Test-Race.ps1 -Races 1 -Shots 30+60 -Views 8.4:4.7+10.4:5.8` |
+| Looking behind during some seconds of a race | `Test-Race.ps1 -Behind 29-31` |
 
 The code is in `DriveCamera.h`, `DriveCamera.cpp` and `DriveCameraPage.cpp`. `ABuggyPawn::MoveCamera` asks it how far to turn.

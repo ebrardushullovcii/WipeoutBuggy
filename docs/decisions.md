@@ -10,6 +10,13 @@ What's decided about the game, and what's still open. Read this before you chang
 
 ## Decided by the owner
 
+### The driving camera · 28 December 2026
+
+- **A button to look behind,** above all in races.
+- **Free look is how a new game comes,** as he played it: 40% for the mouse, back after 1.5 seconds, 90 degrees wide. It also works in races.
+- **Every driving camera sits a bit farther back,** so more of the road, the surfers and the rivals is in the picture.
+- **The agents chose the rest:** X, the mouse wheel, and X on the gamepad to look behind, and 10.4 m back and 5.8 m up instead of 8.4 and 4.7. He hasn't tried either yet. See [driving-cameras.md](driving-cameras.md).
+
 ### How hard the game is · 27 December 2026
 
 This replaces everything below about how hard Medium and Hard should be.
@@ -243,7 +250,7 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 ### Driving and cars · 23 December 2026
 
 - **New: boost pushes where the car's nose points,** also in the air. Nose up makes you fly up, nose down makes you dive. It doesn't just throw you straight ahead.
-- **New, for now: his own camera is the standard.** It's farther back (8.4 m), higher (4.7 m) and wider (90 degrees), follows a little slower (80%) and widens less at speed (60%). The old one stays as a choice in F1.
+- **New, for now: his own camera is the standard.** It was farther back (8.4 m, since 28 December 10.4), higher (4.7 m, now 5.8) and wider (90 degrees), follows a little slower (80%) and widens less at speed (60%). The old one stays as a choice in F1.
 - **On the motorcycle the camera is farther away** (24 December, as he left it in F1): 10 m back, 5.4 m up and 100 degrees wide. The other cars keep the one above.
 - **The sea has higher waves and clearer water** (24 December, as he left it in F1): 250% and 200% of how it was built.
 - **The driving is approved** as it was in the third test version. That's a buggy with 60 to 70% of its upgrades, so a new one is clearly weaker.

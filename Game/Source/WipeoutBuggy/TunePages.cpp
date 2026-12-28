@@ -71,30 +71,36 @@ namespace TunePages
 
 	/** Ready-made views. They are shares of the car's own numbers, because a monster truck is already seen from farther away than a buggy. */
 	struct FView { double Distance, Height, Turn, Fov, Widen; };
-	static const FView Views[2] = { { 1, 1, 1, 0, 0 }, { 6.6 / 8.4, 2.9 / 4.7, 1 / 0.8, 78, 1 } };
+	/** As the game comes, as it came until 28 December, and closer. Written for the buggy, whose distance and height today are what 1 stands for. */
+	static constexpr int32 ReadyViews = 3;
+	static FView ReadyView(int32 Which)
+	{
+		const double Far = UBuggyTuning::Plain().CamDistance, High = UBuggyTuning::Plain().CamHeight;
+		return Which == 0 ? FView{ 1, 1, 1, 0, 0 } : Which == 1 ? FView{ 8.4 / Far, 4.7 / High, 1, 0, 0 } : FView{ 6.6 / Far, 2.9 / High, 1 / 0.8, 78, 1 };
+	}
 	static const FName ViewFields[5] = { "CamDistance", "CamHeight", "CamTurn", "CamFov", "CamWiden" };
 	/** What the player had put together before picking a ready-made one, per car. It stays on offer. */
 	static TMap<FName, TArray<double>> OwnViews;
 
 	static TArray<double> ViewOf(const UTunePanel& Me, int32 Which)
 	{
-		const FView& V = Views[Which];
+		const FView V = ReadyView(Which);
 		const auto Usual = [&Me](int32 i) { return Me.UsualField(ViewFields[i]); };
 		return { Usual(0) * V.Distance, Usual(1) * V.Height, Usual(2) * V.Turn, V.Fov > 0 ? V.Fov : Usual(3), V.Widen > 0 ? V.Widen : Usual(4) };
 	}
 	static TArray<double> ViewNow(const UTunePanel& Me) { TArray<double> L; for (const FName F : ViewFields) L.Add(Me.Field(F)); return L; }
-	/** Which ready-made view the five lines add up to. 2 is the player's own mix. */
+	/** Which ready-made view the five lines add up to. The number after the last one is the player's own mix. */
 	static int32 WhichView(const UTunePanel& Me)
 	{
 		const TArray<double> Now = ViewNow(Me);
-		for (int32 v = 0; v < 2; ++v)
+		for (int32 v = 0; v < ReadyViews; ++v)
 		{
 			const TArray<double> Of = ViewOf(Me, v);
 			bool bSame = true;
 			for (int32 i = 0; i < 5; ++i) bSame &= FMath::Abs(Now[i] - Of[i]) <= 0.011 * FMath::Max(FMath::Abs(Of[i]), 0.01);
 			if (bSame) return v;
 		}
-		return 2;
+		return ReadyViews;
 	}
 
 	static FTunePageMaker View(TEXT("Camera"), 20, [](FTunePage& P, UTunePanel& Panel)
@@ -103,17 +109,17 @@ namespace TunePages
 		// The five lines below follow. Each of them can still be changed on its own.
 		P.Choice(TEXT("View"), NAME_None, [Me]
 			{
-				TArray<FString> L = { TEXT("Far and high"), TEXT("Closer and lower") };
-				if (WhichView(*Me) == 2 || OwnViews.Contains(Me->Vehicle())) L.Add(TEXT("Your own"));
+				TArray<FString> L = { TEXT("Far and high"), TEXT("A bit closer, as it was until 28 December"), TEXT("Closer and lower") };
+				if (WhichView(*Me) == ReadyViews || OwnViews.Contains(Me->Vehicle())) L.Add(TEXT("Your own"));
 				return L;
 			},
 			[Me] { return WhichView(*Me); },
 			[Me](int32 I)
 			{
-				if (WhichView(*Me) == 2) OwnViews.Add(Me->Vehicle(), ViewNow(*Me));
+				if (WhichView(*Me) == ReadyViews) OwnViews.Add(Me->Vehicle(), ViewNow(*Me));
 				const TArray<double>* Own = OwnViews.Find(Me->Vehicle());
-				if (I == 2 && !Own) return;
-				const TArray<double> To = I == 2 ? *Own : ViewOf(*Me, I);
+				if (I == ReadyViews && !Own) return;
+				const TArray<double> To = I == ReadyViews ? *Own : ViewOf(*Me, I);
 				for (int32 i = 0; i < 5; ++i) Me->SetField(ViewFields[i], To[i], true);
 				Me->Save();
 			});

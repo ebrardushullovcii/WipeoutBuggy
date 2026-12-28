@@ -28,6 +28,8 @@ public:
 	bool IsStopped() const { return bStopped; }
 	bool LostPad() const { return bPadGone; }
 	void PauseForPad();
+	/** Somebody drives, so the mouse and the right stick may turn the view. */
+	bool MayLook() const;
 	/** Seconds of the 3, 2, 1 that are left after a pause. */
 	float ResumeLeft() const { return Resume; }
 	/** bAskAgain opens the pause with the question whether to start over. */
@@ -49,6 +51,9 @@ private:
 	void PauseForWindow(const TCHAR* Why);
 	bool bPadGone = false;
 	FHeldKeys Held;
+	/** How far the mouse has moved since the last look around, see DriveCamera.h. */
+	FVector2f Looked = FVector2f::ZeroVector;
+	void LookAround(bool bMayLook);
 	bool bPadNow = false, bStopped = false, bStickFree = false;
 	/** The mouse belongs to a menu right now, and not to the driving. */
 	bool bMouseInMenus = false;

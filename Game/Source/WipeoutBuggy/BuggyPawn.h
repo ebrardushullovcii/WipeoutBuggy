@@ -314,6 +314,10 @@ private:
 	FVector CamFocus = FVector::ZeroVector;
 	float CamAir = 0.f, CamSlope = 0.f, CamBack = 0.f, CamPull = 1.f, CamKick = 0.f, CamClock = 0.f, CamLift = 0.f;
 	bool bCutCamera = true;
+	/** The way the car goes, for looking straight back. */
+	FVector CamBehind = FVector::ForwardVector;
+	/** The last step of every driving camera: below bridges, the shake, and the width. */
+	void PlaceCamera(float Dt, FVector Eye, const FVector& ViewDir, const FVector& Look);
 	float CamCeiling = 1e9f, CamDuck = 0.f;
 	TArray<const AActor*> RacersNearby;
 	struct FThinWall { TWeakObjectPtr<UStaticMeshComponent> Is; float Seen = 1.f, Hold = 0.f; };

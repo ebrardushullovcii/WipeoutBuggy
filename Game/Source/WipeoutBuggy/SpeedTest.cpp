@@ -1645,7 +1645,7 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
 	{
 		const bool bFreeVideoCam = !Session.SpeedVideoPath.IsEmpty() && !Session.bSpeedVideoLockedCam && Scene.Like != "towers_35";
 		if (!Session.WeaponShadowShotsDir.IsEmpty() || bFreeVideoCam) PC->Watch.Reset();
-		else if (bLockCamera || !Session.bFromMenu) PC->Watch = FTransform((Focus - Eye).Rotation(), Eye);
+		else if ((bLockCamera || !Session.bFromMenu) && !FParse::Param(FCommandLine::Get(), TEXT("SpeedOwnCamera"))) PC->Watch = FTransform((Focus - Eye).Rotation(), Eye);
 		else PC->Watch.Reset();
 	}
 	if (!Session.FastShotsDir.IsEmpty())

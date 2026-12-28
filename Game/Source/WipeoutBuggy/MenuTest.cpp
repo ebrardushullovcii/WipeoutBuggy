@@ -107,6 +107,7 @@ void AMenuTest::Fill()
 	if (Name == TEXT("presses")) { FillPresses(); return; }
 	if (Name == TEXT("newcomer")) { FillNewcomer(); return; }
 	if (Name == TEXT("gate")) { FillGate(); return; }
+	if (Name == TEXT("views")) { FillViews(); return; }
 	if (Name == TEXT("towerwindow")) { FillTowerWindow(); return; }
 	if (Name == TEXT("finishtip")) { FillFinishTip(); return; }
 	if (Name == TEXT("mergeonce")) { FillMergeOnce(); return; }
@@ -375,20 +376,33 @@ void AMenuTest::Fill()
 		const auto CrowdSeen = [this, Seen] { return Round->Car()->View.Watched() >= 10 && Seen(Round->Car()->View.WatchedAt(), TEXT("the crowd")); };
 		const auto IsHome = [Turned] { return FMath::Abs(Turned()) < 1.f; };
 		Stops = {
-			{ TEXT("start"), 1.5f, [this, Pick] { Pick(0); FGameSettings::Get().Set("camback", 15, GetWorld()); Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
-			{ TEXT("behind"), 1.f, [this, Place, Move] { Round->bEndlessHealth = true; Round->StartWave(); Round->SkipQueue(); Place(75.f, 14.f); Move(400.f, 0.f); }, [this, Turned] { return Turned() == 0.f && Round->Car()->View.Lifted() == 0.f && Round->Car()->View.Away() == 1.f && !Round->Car()->View.Watched(); } },
+			{ TEXT("comes_with"), .1f, nullptr, [] { const FGameSettings& S = FGameSettings::Get(); return S.Num("cam") == 1 && S.Num("camback") == 15 && S.Num("camspeed") == 40 && S.Num("camstick") == 100 && S.Num("view") == 90; }, false },
+			{ TEXT("start"), 1.5f, [this, Pick] { Pick(0); FGameSettings::Get().Set("camback", 15, GetWorld()); FGameSettings::Get().Set("camspeed", 100, GetWorld()); Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
+			{ TEXT("behind"), 1.f, [this, Place, Move] { Round->bEndlessHealth = true; Round->StartWave(); Round->SkipQueue(); Place(75.f, 14.f); Move(400.f, 0.f); }, [this, Turned] { return Turned() == 0.f && Round->Car()->View.Lifted() == 0.f && FMath::IsNearlyEqual(Round->Car()->View.Away(), 1.f + FDriveCamera::ThickFarther * Round->Car()->View.LiftedForCrowd(), .001f) && !Round->Car()->View.Watched(); } },
 			// Free look
 			{ TEXT("key_c"), .3f, [this, Send] { Send(EKeys::C, true); Send(EKeys::C, false); }, [] { return FGameSettings::Get().Num("cam") == 1; }, false },
 			{ TEXT("look_side"), .6f, [Place, Move] { Place(75.f, 14.f); Move(-500.f, -100.f); }, [this, Turned, CarSeen] { return FMath::IsNearlyEqual(Turned(), -60.f, 6.f) && Round->Car()->View.Lifted() > 5.f && CarSeen(); } },
 			{ TEXT("look_pad"), .5f, [this] { Player->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Gamepad_RightX, IE_Axis, 1.f, 1)); ChestTime = Round->Car()->View.Turned(); }, [this, Turned] { Player->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Gamepad_RightX, IE_Axis, 0.f, 1)); return Turned() > ChestTime + 20.f; }, false },
 			{ TEXT("look_back"), 3.2f, nullptr, IsHome, false },
+			// A mouse that was only bumped turns nothing, and a hand that takes the view on its way home gets it from where it is.
+			{ TEXT("look_bumped"), .3f, [Move] { Move(15.f, 10.f); }, [this, Turned] { return Turned() == 0.f && Round->Car()->View.Lifted() == 0.f; }, false },
+			{ TEXT("look_far"), 1.95f, [Move] { Move(1100.f, 0.f); }, [this, Turned] { ChestTime = Turned(); return ChestTime > 40.f && ChestTime < 128.f; }, false },
+			{ TEXT("look_caught"), .15f, [Move] { Move(40.f, 0.f); }, [this, Turned] { UE_LOG(LogTemp, Display, TEXT("MENU: on its way home at %.0f, caught at %.0f"), ChestTime, Turned()); return Turned() > 15.f; }, false },
+			{ TEXT("look_home"), 3.2f, nullptr, IsHome, false },
 			{ TEXT("look_waits"), .9f, [this, Send, Move] { Move(300.f, 0.f); Then([this, Send] { Round->Items()->Fill(); Send(EKeys::LeftMouseButton, true); }); }, [this, Turned, Move] { ChestTime = Turned(); Move(500.f, 0.f); return Round->Items()->IsAiming() && ChestTime > 25.f; }, false },
 			{ TEXT("look_waited"), 1.6f, nullptr, [this, Turned, Send] { const float Now = Turned(); Send(EKeys::LeftMouseButton, false); return FMath::Abs(Now - ChestTime) < 2.f; }, false },
 			{ TEXT("look_paused"), .6f, [this, Move] { Press(EKeys::Escape); Then([Move] { Move(700.f, 0.f); }); }, [this, Turned] { return Menu->Current() == EMenu::Pause && Turned() < 60.f; }, false },
 			{ TEXT("look_goes_on"), 5.f, [this] { Press(EKeys::Escape); }, [this, IsHome] { return !Menu->IsOpen() && IsHome(); }, false },
+			// Looking behind: at once with the key, the mouse wheel or the gamepad, over free look, with the crowd in the picture and the car behind the lens
+			{ TEXT("behind_key"), .25f, [Place, Send, Move] { Place(0.f, 14.f); Move(-500.f, 0.f); Send(EKeys::X, true); }, [this] { const FVector C = Round->Car()->GetActorLocation(); const FTransform Lens = Round->Car()->CameraPlace(); return Round->Car()->View.IsBehind() && (Lens.GetUnitAxis(EAxis::X) | Round->Car()->GetActorForwardVector()) < -.9 && ((C - Lens.GetLocation()) | Lens.GetUnitAxis(EAxis::X)) < 0.; } },
+			{ TEXT("behind_throws"), .5f, [this, Send] { Round->Items()->Fill(); Send(EKeys::LeftMouseButton, true); }, [this] { const FVector C = Round->Car()->GetActorLocation(); return Round->Items()->IsAiming() && ((Round->Items()->Spot() - C) | Round->Car()->GetActorForwardVector()) < 0.; } },
+			{ TEXT("behind_let_go"), .1f, [Send] { Send(EKeys::LeftMouseButton, false); Send(EKeys::X, false); }, [this, Turned] { return Turned() == 0.f && (Round->Car()->CameraPlace().GetUnitAxis(EAxis::X) | Round->Car()->GetActorForwardVector()) > .8; } },
+			{ TEXT("behind_wheel"), .15f, [Send] { Send(EKeys::MiddleMouseButton, true); }, [this] { return Round->Car()->View.IsBehind(); }, false },
+			{ TEXT("behind_pad"), .15f, [Send] { Send(EKeys::MiddleMouseButton, false); Send(EKeys::Gamepad_FaceButton_Left, true); }, [this] { return Round->Car()->View.IsBehind(); }, false },
+			{ TEXT("behind_over"), .15f, [Send] { Send(EKeys::Gamepad_FaceButton_Left, false); }, [this] { return !Round->Car()->View.IsBehind(); }, false },
 			// The crowd camera, first for as long as its key is down
 			{ TEXT("hold_v"), 2.2f, [Place, Pick, Send] { Pick(0); Place(90.f, 14.f); Send(EKeys::V, true); }, [Turned, CarSeen, CrowdSeen] { return FMath::Abs(Turned()) > 15.f && CarSeen() && CrowdSeen(); } },
-			{ TEXT("let_go"), 2.5f, [Send] { Send(EKeys::V, false); }, [this, Turned] { return Turned() == 0.f && Round->Car()->View.Away() == 1.f; }, false },
+			{ TEXT("let_go"), 2.5f, [Send] { Send(EKeys::V, false); }, [this, Turned] { return Turned() == 0.f && FMath::IsNearlyEqual(Round->Car()->View.Away(), 1.f + FDriveCamera::ThickFarther * Round->Car()->View.LiftedForCrowd(), .001f); }, false },
 			{ TEXT("crowd_side"), 2.5f, [Place, Pick] { Pick(2); Place(-90.f, 18.f); }, [CarSeen, CrowdSeen] { return CarSeen() && CrowdSeen(); } },
 			{ TEXT("crowd_behind"), 2.5f, [Place] { Place(0.f, 16.f); }, [Turned, CarSeen, CrowdSeen] { return FMath::Abs(Turned()) > 60.f && CarSeen() && CrowdSeen(); } },
 			{ TEXT("crowd_drive"), 1.8f, [Drive] { Drive(1.f, 0.f); }, [CarSeen, CrowdSeen] { return CarSeen() && CrowdSeen(); } },

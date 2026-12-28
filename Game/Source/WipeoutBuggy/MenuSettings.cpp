@@ -214,7 +214,8 @@ void SMenuScreens::Buttons(FPainter& P)
 			}
 			FPainter Q = P; Q.bPad = p == 1;
 			const float KW = FPainter::KeyWidth(K, Q.bPad);
-			Q.Key(K, C + FVector2f(115 - KW * .5f - (bFixed ? 22 : 0), Size.Y * .5f - 21));
+			const float Low = FMath::Min(1.f, Size.Y / 42.f); // with many actions the rows are lower than a key cap
+			Q.Key(K, C + FVector2f(115 - KW * Low * .5f - (bFixed ? 22 : 0), Size.Y * .5f - 21 * Low), Low);
 			if (bFixed) Lock(Q, C + FVector2f(115 + KW * .5f + 6, Size.Y * .5f), 32);
 			P.Layer = Q.Layer;
 		}

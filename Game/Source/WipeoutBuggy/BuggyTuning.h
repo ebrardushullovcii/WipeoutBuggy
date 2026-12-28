@@ -121,8 +121,8 @@ public:
 	UPROPERTY(Config) FBuggySurface Wood;
 
 	// Camera
-	UPROPERTY(Config) float CamDistance = 8.4f;
-	UPROPERTY(Config) float CamHeight = 4.7f;
+	UPROPERTY(Config) float CamDistance = 10.4f;
+	UPROPERTY(Config) float CamHeight = 5.8f;
 	UPROPERTY(Config) float CamFov = 90.f;
 	UPROPERTY(Config) float CamFovFast = 94.f;
 	UPROPERTY(Config) float CamFovBoost = 104.f;

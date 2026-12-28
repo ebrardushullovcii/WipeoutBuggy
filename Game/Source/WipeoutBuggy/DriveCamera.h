@@ -23,6 +23,14 @@ public:
 	/** Free look: the view stays on what you look at while the car turns below it, until it swings back. */
 	static inline bool bHoldStill = true;
 	static inline float BackSoft = 0.45f;
+	/** Free look holds still against the car's turning from this many degrees on. Looking nearly straight ahead goes along with the car, or a mouse bumped in a bend would leave the road. */
+	static inline float StillFrom = 20.f;
+	/** Free look: a hand that only rests on the mouse moves nothing. The view starts to turn after this many degrees at once. */
+	static inline float Bump = 3.f;
+	/** Free look: where a wall or a rock takes the room, the camera looks for more of it higher up. */
+	static inline bool bOverWalls = true;
+	/** Look behind: how far above the car the camera sits and how far behind its tail, both in metres, and how much it looks down. The car and its weapons are behind the lens then. */
+	static inline float BehindHigh = 2.9f, BehindBack = 0.2f, BehindDown = 9.f;
 	/** Crowd: how far away a group may be, how many make one, how far and how fast the view turns, and how softly. */
 	static inline float Range = 65.f, Fewest = 5.f, MostTurn = 180.f, TurnSpeed = 100.f, Soft = 0.5f, Glance = 1.8f;
 	/** Where the group ends up in the picture: 0 in the middle, 1 at the edge. Farther out means less turning. */
@@ -36,7 +44,7 @@ public:
 
 	/** In the middle of a thick crowd every camera lifts and pulls back, so no surfer stands in front of the lens. Surfers within so many metres count:
 	 *  it starts at ThickFrom of them and is all the way at ThickFull. Then the camera is this much farther away and higher. */
-	static inline float ThickWithin = 14.f, ThickFrom = 12.f, ThickFull = 60.f, ThickFarther = 0.3f, ThickHigher = 0.55f, ThickSoft = 1.2f;
+	static inline float ThickWithin = 14.f, ThickFrom = 12.f, ThickFull = 60.f, ThickFarther = 0.24f, ThickHigher = 0.45f, ThickSoft = 1.2f;
 
 	static const TCHAR* NameOf(EDriveCamera Which);
 	/** The one the player picked, or the crowd one for as long as its key is down. */
@@ -47,6 +55,12 @@ public:
 	// ---- from the controller, every frame. All false and 0 while a menu has the mouse
 	/** The key for the crowd camera is down. */
 	bool bCrowdKey = false;
+	/** The key for looking behind is down. It counts in rounds and races, whichever camera is on. */
+	bool bBehindKey = false;
+	/** For tests and the F1 menu: as if that key was held. */
+	static inline bool bHoldBehind = false;
+	/** For tests that compare views: so many times the distance and the height. */
+	static inline float TestFar = 1.f, TestHigh = 1.f;
 	/** Something is being thrown, so the mouse and the stick belong to its ring. The view waits. */
 	bool bAiming = false;
 	/** Mouse points to the right and up, and the right stick from -1 to 1. */
@@ -58,8 +72,13 @@ public:
 	/** Room says how much of the way from the car to the camera is free when it is turned this far, from 0 to 1. */
 	void Move(const ABuggyPawn& Car, const FUsual& Usual, bool bCut, float Dt, TFunctionRef<float(float)> Room);
 	/** Degrees around the car, right is positive, and up. */
-	float Turned() const { return Yaw; }
-	float Lifted() const { return Up; }
+	float Turned() const { return bBehind ? 180.f : Yaw; }
+	float Lifted() const { return Up + Over; }
+	/** The camera looks straight back right now. It began or ended in this picture when that's a cut. */
+	bool IsBehind() const { return bBehind; }
+	bool IsCut() const { return bFlipped; }
+	/** Whoever throws something now means those behind the car. */
+	bool LooksBack() const { return FMath::Abs(Turned()) > 110.f; }
 	/** For the camera's distance and height. */
 	float Away() const { return 1.f + Farther * Share + ThickFarther * Thick; }
 	float High() const { return 1.f + Higher * Share + ThickHigher * Thick; }
@@ -91,8 +110,12 @@ private:
 
 	float Yaw = 0.f, YawRate = 0.f, Up = 0.f, UpRate = 0.f, Share = 0.f, ShareRate = 0.f;
 	FVector Lead = FVector::ZeroVector;
-	/** Free look: where the player wants it, and since when nobody touched it. */
+	/** Free look: where the player wants it, since when nobody touched it, and what a resting mouse has moved so far. */
 	float WantYaw = 0.f, WantUp = 0.f, Idle = 100.f;
+	FVector2f Bumped = FVector2f::ZeroVector;
+	/** How much higher it goes to look over a wall. */
+	float Over = 0.f, OverRate = 0.f, WantOver = 0.f, OverAgain = 0.f;
+	bool bBehind = false, bFlipped = false;
 	float WasHeading = 0.f;
 
 	bool bHasGroup = false;

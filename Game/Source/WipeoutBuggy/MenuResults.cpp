@@ -162,11 +162,11 @@ void SMenuScreens::Pause(FPainter& P)
 	P.Text(TEXT("How to drive this thing"), At + FVector2f(46, 34), EFont::Sign, 34, Mustard);
 	const FGameSettings& S = FGameSettings::Get();
 	struct FLine { TArray<EAct> Acts; const TCHAR* What; };
-	TArray<FLine, TInlineAllocator<12>> Lines = { { { EAct::Go }, TEXT("Go. Hold it in the air to flip") }, { { EAct::Left, EAct::Right }, TEXT("Steer") }, { { EAct::Brake }, TEXT("Brake and reverse") }, { { EAct::Boost }, TEXT("Boost") },
-		{ { EAct::Drift }, TEXT("Brake. With steering: drift") }, { { EAct::Trick }, Round->Trick.Exists() ? Round->Trick.Title() : TEXT("The car's trick") }, { { EAct::Build }, TEXT("Build or upgrade towers") }, { { EAct::Wave }, TEXT("Start the next wave") }, { { EAct::Reset }, TEXT("Back on track") }, { { EAct::Camera, EAct::Watch }, TEXT("Camera. Hold: watch surfers") }, { { EAct::Item1, EAct::Item2 }, TEXT("Hold: aim. Let go: throw") } };
+	TArray<FLine, TInlineAllocator<13>> Lines = { { { EAct::Go }, TEXT("Go. Hold it in the air to flip") }, { { EAct::Left, EAct::Right }, TEXT("Steer") }, { { EAct::Brake }, TEXT("Brake and reverse") }, { { EAct::Boost }, TEXT("Boost") },
+		{ { EAct::Drift }, TEXT("Brake. With steering: drift") }, { { EAct::Trick }, Round->Trick.Exists() ? Round->Trick.Title() : TEXT("The car's trick") }, { { EAct::Build }, TEXT("Build or upgrade towers") }, { { EAct::Wave }, TEXT("Start the next wave") }, { { EAct::Reset }, TEXT("Back on track") }, { { EAct::Camera, EAct::Watch }, TEXT("Camera. Hold: watch surfers") }, { { EAct::Behind }, TEXT("Hold: look behind") }, { { EAct::Item1, EAct::Item2 }, TEXT("Hold: aim. Let go: throw") } };
 	const FKeyName Every = FCalmScreen::Key();
 	if (FCalmScreen::IsOn() && *(P.bPad ? Every.Pad : Every.Key)) Lines.Add({ {}, TEXT("Hold: show every sign") }); // the only line whose key isn't in the settings
-	constexpr float High = 56.f;
+	const float High = FMath::Min(56.f, 326.f / ((Lines.Num() + 1) / 2)); // above "Good to know"
 	const float Col = (Size.X - 132) * .5f;
 	for (int32 i = 0; i < Lines.Num(); ++i)
 	{

@@ -9,7 +9,7 @@
 class UWorld;
 
 /** Things a key or button can do. The order is the one on the settings page. */
-enum class EAct : uint8 { Go, Brake, Left, Right, Boost, Drift, Trick, Item1, Item2, Build, Wave, Camera, Watch, Reset, Menu, Count };
+enum class EAct : uint8 { Go, Brake, Left, Right, Boost, Drift, Trick, Item1, Item2, Build, Wave, Camera, Watch, Behind, Reset, Menu, Count };
 
 /** One line of the settings screen. */
 struct FSettingRow
@@ -36,9 +36,9 @@ struct FLiveSettings
 	float Shake = 1.f, Fov = 0.f, Dead = .16f, Hud = 1.f, Vibration = .7f, Music = 1.f, Effects = 1.f, Engine = 1.f, Voice = 1.f, Speed = 1.f;
 	bool bTalk = true, bLevel = false, bCalm = false, bBoostToggle = false, bAutoGas = false, bSymbols = false, bCountdown = true, bNonstop = true, bFrames = false, bFewSigns = true;
 	FLinearColor Danger = Sign::Red;
-	/** While driving in a round, see DriveCamera.h: which camera, after how many seconds free look swings back (0 never), and how fast it turns. */
-	int32 Camera = 0;
-	float LookBack = 1.5f, LookSpeed = 1.f;
+	/** While driving in a round, see DriveCamera.h: which camera, after how many seconds free look swings back (0 never), and how fast the mouse and the stick turn it. */
+	int32 Camera = 1;
+	float LookBack = 1.5f, LookSpeed = .4f, StickSpeed = 1.f;
 	bool bLookFlipped = false;
 };
 
@@ -60,6 +60,9 @@ public:
 	/** Several at once, so the picture only changes one time. */
 	void SetAll(const TMap<FName, int32>& To, UWorld* World, bool bKeep);
 	void Keep() { Save(); }
+	/** Hints that come only once on this computer. They stay in the same file. */
+	bool WasTold(const TCHAR* Hint) const;
+	void Tell(const TCHAR* Hint, bool bWas = true);
 	/** The last try to write the file failed. */
 	bool bUnsaved = false;
 	/** The page goes back to how the game came. */

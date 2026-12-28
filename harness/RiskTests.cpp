@@ -287,14 +287,15 @@ namespace
 		for (const bool Pad : { false, true })
 		{
 			const FKey K = SMenuScreens::RaceKey(Pad);
-			Expect(K.IsValid() && Keys.Holder(K, Pad) == EAct::Count && K != SEndlessScreen::OpenKey(Pad) && K != EKeys::Gamepad_DPad_Left && K != EKeys::Tab, "the gate leaves the HUD, swap and rebound controls alone");
+			const EAct Has = Keys.Holder(K, Pad);
+			Expect(K.IsValid() && (Has == EAct::Count || (Pad && Has == EAct::Behind)) && K != SEndlessScreen::OpenKey(Pad) && K != EKeys::Gamepad_DPad_Left && K != EKeys::Tab, "the gate leaves the HUD, swap and rebound controls alone");
 		}
 		// Leave no available button among the candidates. Never advertise Build or steal a trigger.
 		Keys.Bind(EAct::Trick, true, EKeys::Gamepad_FaceButton_Top);
 		Keys.Bind(EAct::Watch, true, EKeys::Gamepad_RightThumbstick);
 		Keys.Bind(EAct::Boost, true, EKeys::Gamepad_LeftThumbstick);
 		Keys.Bind(EAct::Drift, true, EKeys::Gamepad_DPad_Right);
-		Expect(!SMenuScreens::RaceKey(true).IsValid(), "no spare shortcut");
+		Expect(SMenuScreens::RaceKey(true) == Keys.KeyOf(EAct::Behind, true), "with no button left, the one for looking behind takes the race");
 	}
 
 	static void TestDriverPromises()
@@ -3441,6 +3442,7 @@ namespace
 		{
 			if (!Failures.empty()) break;
 			Set.Reset(TEXT("Buttons"), World);
+			if (Hold.K == EKeys::Gamepad_FaceButton_Left) Set.Bind(EAct::Behind, true, EKeys::Gamepad_DPad_Right); // X drifts once nothing else has it
 			const std::string Who = std::string(Hold.What) + (bBefore ? " held since before " : " pressed on ") + (bBuildView ? "the building view: " : "the pause page: ");
 			if (bBefore && !Hold.bDrives) continue; // pressing those while driving does something, as it should
 			if (bBefore) Send(Hold.K, IE_Pressed);
