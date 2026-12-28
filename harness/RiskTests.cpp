@@ -66,6 +66,7 @@
 #include "WeaponMapShow.h"
 #include "WeaponMerge.h"
 #include "WhistlerAct.h"
+#include <set>
 #include <array>
 #include <cmath>
 #include <cstdio>
@@ -275,6 +276,55 @@ namespace
 		std::printf("    tower tags: %d groups, %d bars on another, %d badges on something, moved %.0f at most\n", Tried, Bars, Badges, Farthest);
 		Expect(!Bars, "no bar lies on another one");
 		Expect(!Badges, "no badge lies on a bar or another badge");
+	}
+
+	/** What a wave says while driving: the wave's own word first, then who is new, and in the break how it went and who comes next, also when the break is short. */
+	static void TestWaveNotes()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 112, "wave_notes");
+		if (!Round || !Car) return;
+		ARoundController* PC = Cast<ARoundController>(World->GetFirstPlayerController());
+		Expect(PC && PC->Panel, "wave notes: the round has its signs");
+		if (!PC || !PC->Panel) return;
+		SRoundScreens& Signs = *PC->Panel;
+		using ENote = SRoundScreens::ENote;
+		Signs.Round = Round; Signs.bHelp = false;
+		Round->bEndlessHealth = true;
+		const auto Kind = [&] { SRoundScreens::FNote N; return Signs.PickNote(N) ? N.Kind : ENote::Count; };
+		for (const float Break : { 20.f, 4.f })
+		{
+			const std::string Who = "wave notes, " + std::to_string(int(Break)) + " s break: ";
+			Round->SkipTo(6);
+			Round->StartWave();
+			StepWorld(World, .5f);
+			Expect(Kind() == ENote::Start, Who + "a wave doesn't say its name first");
+			StepWorld(World, 9.f);
+			const ENote Later = Kind();
+			Expect(Later != ENote::Start && Later != ENote::Next && Later != ENote::Story, Who + "a word about the wave stays in the fight");
+			Round->SkipQueue(); Round->Crowd()->Clear();
+			for (int i = 0; i < 240 && Round->GetPhase() != ERoundPhase::Ready; ++i) StepWorld(World, 1.f / 60.f);
+			Expect(Round->GetPhase() == ERoundPhase::Ready, Who + "the wave doesn't end");
+			const bool bRobots = FNonstop::bRobots;
+			FNonstop::bRobots = true;
+			Round->Nonstop.Seconds = Round->Nonstop.Whole = Break;
+			std::map<int, float> Seen;
+			ENote Last = ENote::Count;
+			int Back = 0;
+			std::set<int> Gone;
+			for (int i = 0; i < int(Break * 60.f) - 5 && Round->GetPhase() == ERoundPhase::Ready; ++i)
+			{
+				const ENote Is = Kind();
+				if (Is != Last) { Back += Gone.count(int(Is)) ? 1 : 0; Gone.insert(int(Last)); Last = Is; }
+				Seen[int(Is)] += 1.f / 60.f;
+				StepWorld(World, 1.f / 60.f);
+			}
+			const float Next = Seen[int(ENote::Next)] + Seen[int(ENote::NextBoss)];
+			Expect(Next > FMath::Min(Break * .3f, 4.f), Who + "who comes next is only there for " + std::to_string(Next) + " s");
+			Expect(Back == 0, Who + "a message comes back after another one");
+			FNonstop::bRobots = bRobots;
+		}
 	}
 
 	static void TestGateButtons()
@@ -3714,6 +3764,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "report_during_race_pause", TestReportDuringRacePause },
 		{ "key_moved_to_h_still_drives", TestKeyMovedToHStillDrives },
 		{ "page_keys_win", TestPageKeysWin },
+		{ "wave_notes", TestWaveNotes },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 
