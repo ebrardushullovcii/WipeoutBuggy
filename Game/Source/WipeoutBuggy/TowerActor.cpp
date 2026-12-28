@@ -771,9 +771,31 @@ bool ATowerActor::CanReach(int32 Path, int32 Goal) const
 	return Goal <= Side || Tier[1 - Path] <= Side;
 }
 
+void ATowerActor::SetGoal(int32 Path, int32 Goal)
+{
+	if (Path < 0 || Path > 1 || !CanReach(Path, Goal)) return;
+	Goals[Path] = Goal;
+	const int32 Side = AEndless::SideTiers(Round, FMath::RoundToInt(FGameData::Get().Rule("OffPathTiers")));
+	if (Goal > Side && Goals[1 - Path] > Side)
+		Goals[1 - Path] = Tier[1 - Path] < Side ? Side : 0;
+}
+
+void ATowerActor::CheckGoals()
+{
+	for (int32 P : { 0, 1 }) if (Goals[P] && !CanReach(P, Goals[P])) Goals[P] = 0;
+}
+
+int32 ATowerActor::GoalPath() const
+{
+	const bool A = Goals[0] && CanReach(0, Goals[0]), B = Goals[1] && CanReach(1, Goals[1]);
+	if (!A || !B) return A ? 0 : B ? 1 : INDEX_NONE;
+	const int32 Difference = Price(0) - Price(1);
+	return Difference ? int32(Difference > 0) : int32(Tier[1] < Tier[0]);
+}
+
 int32 ATowerActor::NextPath() const
 {
-	if (HasGoal() && CanUpgrade(GoalPath)) return GoalPath;
+	if (const int32 Path = GoalPath(); Path != INDEX_NONE) return Path;
 	const int32 Main = Tier[1] > Tier[0] ? 1 : 0;
 	return CanUpgrade(Main) ? Main : CanUpgrade(1 - Main) ? 1 - Main : INDEX_NONE;
 }
@@ -796,7 +818,7 @@ void ATowerActor::Upgrade(int32 Path)
 {
 	if (!CanUpgrade(Path)) return;
 	++Tier[Path];
-	if (HasGoal() && !CanReach(GoalPath, GoalTier)) DropGoal(); // it's there, or this step closed the way
+	CheckGoals();
 	bSaves = NextPath() != INDEX_NONE;
 	Stats = FGameData::Get().TowerStats(Info->Name, Tier[0], Tier[1]);
 	CacheStats();
@@ -1031,7 +1053,6 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 {
 	ACrowd* C = Round->Crowd();
 	const double Now = C->Clock();
-	const FDamageFrom Me{ Index, NAME_None };
 
 	if (bHasFlood && InRange.Num() && Every(N_Flood, Stat(N_RoadFloodEvery) / Rate))
 	{
@@ -1092,7 +1113,7 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 			const float Hot = D * Burn;
 			if (HitNow >= S.BurnUntil || Hot >= S.Burn) { S.Burn = Hot; S.BurnUntil = HitNow + BurnSec; S.BurnBy = Index; }
 		}
-		K->Hurt(S, D, Me);
+		K->Hurt(S, D, { Index, NAME_None });
 	};
 	TArray<FVector2f> Used;
 	const int32 Shots = FMath::Max(FMath::RoundToInt(Stat(N_Shots, 1.f)), 1);
@@ -1131,7 +1152,7 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 			BeamHits.Reset();
 			continue;
 		}
-		FFxShot Shot;
+		FFxShot Shot; Shot.FiredBy = this;
 		Shot.From = From; Shot.To = T->Pos; Shot.Flight = Flight; Shot.Arch = 160.f; Shot.Size = 95.f; Shot.Trail = 9;
 		Shot.Follow = [this, Id, Last = T->Pos]() mutable { if (const FSurfer* S = Round->Crowd()->Find(Id)) Last = S->Pos + FVector(0, 0, 60); return Last; };
 		const float Radius = Stat(N_SplashRadius, 4.f) * 100.f, WaveLength = Stat(N_WaveLength);
@@ -1165,7 +1186,6 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 {
 	ACrowd* C = Round->Crowd();
-	const FDamageFrom Me{ Index, NAME_None };
 	const float FrozenTaken = Stat(N_FrozenDamageTaken, 1.f);
 	const float ShatterShare = Stat(N_ShatterShare);
 	const float ShatterRad = Stat(N_ShatterRadius);
@@ -1268,7 +1288,7 @@ void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 	if (BeamDps <= 0.f) AimAt(T->Pos);
 	const bool bGiant = Tier[0] >= 3;
 	const int32 Id = T->Id;
-	FFxShot Shot;
+	FFxShot Shot; Shot.FiredBy = this;
 	Shot.From = bGiant ? Stand() + FVector(0, 0, 1750.f) : Muzzle();
 	Shot.To = T->Pos; Shot.Look = EFxLook::Snow;
 	Shot.Flight = bGiant ? 0.55f : FMath::Clamp(FVector::Dist(Stand() + FVector(0, 0, 1200.f), T->Pos) / 5500.f, 0.12f, 0.5f);
@@ -1292,7 +1312,7 @@ void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 			}
 			K->Chill(*S, Slow, SlowFor, Index);
 			if (PushBy > 0.f) K->Push(*S, PushBy, FVector2f::ZeroVector, Index);
-			K->Hurt(*S, Damage, Me);
+			K->Hurt(*S, Damage, { Index, NAME_None });
 		}
 	};
 	Round->Fx()->Throw(MoveTemp(Shot));
