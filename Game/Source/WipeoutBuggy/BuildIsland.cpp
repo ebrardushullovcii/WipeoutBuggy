@@ -5,6 +5,7 @@
 #include "GameData.h"
 #include "GameSettings.h"
 #include "MergedTowers.h"
+#include "Profile.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
@@ -235,6 +236,15 @@ void SRoundScreens::Figures(FPainter& P)
 			if (Cost > 0) State += FString::Printf(TEXT("   /   %d of %d XP saved"), FMath::FloorToInt(T->Bar), FMath::RoundToInt(Cost));
 			TowerDetail = bCompare ? Show.Info->DisplayName : Show.Info->DisplayName + TEXT("   /   ") + State;
 			if (bCompare && bPurpose && !Whole) TowerDetail += FString::Printf(TEXT("   /   %s %d"), TowerSigns::Name(TowerSigns::Path(*T->Info, Main)), Level);
+			if (bCompare && bBuildHelp && bAttention && !Whole && !bMerge && !T->IsReady() && Sleeping(*T))
+			{
+				TowerDetail += TEXT("   /   0 XP last wave");
+				if (UProfile* Me = UProfile::Get(Round); Me && !Me->KnowsBuild(UProfile::EBuildLesson::Idle))
+				{
+					TabHintAt = Now; Me->LearnedBuild(UProfile::EBuildLesson::Idle);
+				}
+				if (Now - TabHintAt < 4.) TowerDetail += P.bPad ? TEXT("   /   View + Y for next") : TEXT("   /   Tab for next");
+			}
 			if (!bDetailsBelow) SpotSays = { TowerDetail, Body, true, 0.f };
 		}
 		TagBoxes.Add(FBox2f(Body - Half, Body + Half));
@@ -329,6 +339,7 @@ void SRoundScreens::Released(const FKey& Key)
 
 void SRoundScreens::AfterBuild(ATowerActor* T)
 {
+	if (UProfile* Me = UProfile::Get(Round)) Me->LearnedBuild(UProfile::EBuildLesson::Place);
 	Purchases.Placed(*Round, *T);
 	Celebrate(*T);
 	bHeld = false; Pad = INDEX_NONE;

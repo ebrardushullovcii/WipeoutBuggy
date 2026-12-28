@@ -4,6 +4,7 @@
 #include "Crowd.h"
 #include "GameData.h"
 #include "GameSettings.h"
+#include "Profile.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
 
@@ -35,12 +36,13 @@ void SRoundScreens::WaveBoard(const FPainter& P)
 	}
 	const int32 N = FMath::Min(Forecast.Coming.Num(), FMath::Max(Special, Forecast.Coming.Num() > 5 ? 4 : 5));
 	const int32 Extra = Forecast.Coming.Num() - N;
-	const float Room = Width - 476.f - (Extra ? 84.f : 0.f);
+	const float EdgeWidth = bBuildHelp ? 283.f : 222.f;
+	const float Room = Width - EdgeWidth - 254.f - (Extra ? 84.f : 0.f);
 	const float Gap = Room / FMath::Max(N, 1);
 	if (Extra)
 	{
-		Fit(P, FString::Printf(TEXT("+%d"), Extra), At + FVector2f(Width - 274, 34), 68, EFont::Black, 31, Mustard, EAlign::Center);
-		Fit(P, TEXT("more"), At + FVector2f(Width - 274, 72), 69, EFont::Bold, 22, Cream, EAlign::Center);
+		Fit(P, FString::Printf(TEXT("+%d"), Extra), At + FVector2f(Width - EdgeWidth - 52, 34), 68, EFont::Black, 31, Mustard, EAlign::Center);
+		Fit(P, TEXT("more"), At + FVector2f(Width - EdgeWidth - 52, 72), 69, EFont::Bold, 22, Cream, EAlign::Center);
 	}
 	for (int32 I = 0; I < N; ++I)
 	{
@@ -51,17 +53,32 @@ void SRoundScreens::WaveBoard(const FPainter& P)
 		Fit(P, Number(Arrival.Many), A + FVector2f(Icon - 5, 23), Gap - Icon + 1, EFont::Black, 32, Cream);
 		if (bPurpose) TowerSigns::Draw(P, TowerSigns::Enemy(Arrival.Name), A + FVector2f(Icon * .5f, 72.f), 18.f);
 	}
-	const FVector2f Edge = At + FVector2f(Width - 222.f, 31);
+	if (bBuildHelp && N == 1 && !Chosen.IsValid() && !bHeld && Pick.IsNone())
+	{
+		if (const UProfile* Me = UProfile::Get(Round))
+		{
+			const bool Place = Round->AllTowers().IsEmpty();
+			const auto Lesson = Place ? UProfile::EBuildLesson::Place : UProfile::EBuildLesson::Select;
+			if (!Me->KnowsBuild(Lesson))
+			{
+				const FString Hint = Place ? (P.bPad ? TEXT("Pick a tower, then press A on the ground.") : TEXT("Pick a tower, then click the ground.")) :
+					(P.bPad ? TEXT("Press A on a tower to upgrade it.") : TEXT("Click a tower to upgrade it."));
+				Fit(P, Hint, At + FVector2f(392, 54), Room - 159, EFont::ExtraBold, 24, Cream);
+			}
+		}
+	}
+	const FVector2f Edge = At + FVector2f(Width - EdgeWidth, 31);
 	P.Fill(Edge, { 3, 78 }, NavyLight);
 	const auto Upcoming = [&](int32 Wave, int32 Kind, float Y, const TCHAR* What)
 	{
 		if (bPurpose) TowerSigns::Draw(P, Kind, Edge + FVector2f(30, Y + 17), 17);
-		const FString Line = Wave ? FString::Printf(TEXT("%s %d"), What, Wave) : FString::Printf(TEXT("%s -"), What);
-		Fit(P, Line, Edge + FVector2f(53, Y), 92, EFont::Black, 23, Cream);
+		const FString Line = !Wave ? FString::Printf(TEXT("%s -"), What) : !bBuildHelp ? FString::Printf(TEXT("%s %d"), What, Wave) :
+			Wave == Forecast.Wave ? FString::Printf(TEXT("%s now"), What) : FString::Printf(TEXT("%s: wave %d"), What, Wave);
+		Fit(P, Line, Edge + FVector2f(53, Y), EdgeWidth - 130, EFont::Black, 23, Cream);
 	};
 	Upcoming(Forecast.NextFlyers, TowerSigns::Flyers, 0, TEXT("Flyers"));
 	Upcoming(Forecast.NextBoss, TowerSigns::Strong, 43, TEXT("Boss"));
-	if (!Forecast.Boss.IsNone()) P.Image(EnemyIcon(Forecast.Boss), Edge + FVector2f(144, 6), { 68, 68 });
+	if (!Forecast.Boss.IsNone()) P.Image(EnemyIcon(Forecast.Boss), Edge + FVector2f(EdgeWidth - 78, 6), { 68, 68 });
 }
 
 void SRoundScreens::Census(const FPainter& P)
@@ -71,7 +88,8 @@ void SRoundScreens::Census(const FPainter& P)
 	const FVector2f At(W - Width - 24, H - 143);
 	P.Plate(EPlate::Navy, At, { Width, 118 });
 	const float Label = Width * .17f;
-	Fit(P, Forecast.RoadName, At + FVector2f(18, 21), Label - 21, EFont::Black, 23, Cream);
+	if (bBuildHelp) Fit(P, TEXT("In range"), At + FVector2f(18, 13), Label - 21, EFont::Black, 21, Cream);
+	Fit(P, Forecast.RoadName, At + FVector2f(18, bBuildHelp ? 38 : 21), Label - 21, EFont::Black, bBuildHelp ? 18 : 23, Cream);
 	Fit(P, TEXT("Island"), At + FVector2f(18, 71), Label - 21, EFont::ExtraBold, 21, Foam);
 	const float Gap = (Width - Label - 16.f) / float(TowerSigns::Count);
 	for (int32 I = 0; I < TowerSigns::Count; ++I)
@@ -112,7 +130,8 @@ float SRoundScreens::Tray(FPainter& P)
 		const float Wide = Width - Left - (I < 10 && !P.bPad ? 44.f : 12.f);
 		if (bPrices)
 		{
-			const FString Label = Poor ? Number(Info->BuildXp - Purse) + TEXT(" more") : Number(Info->BuildXp);
+			const FString Label = Poor ? Number(Info->BuildXp - Purse) + TEXT(" more") :
+				bBuildHelp && Info->BuildXp > Round->Xp ? TEXT("Borrow ") + Number(Info->BuildXp - Round->Xp) : Number(Info->BuildXp);
 			P.Fill(At + FVector2f(Left, 39), { Wide, 31 }, Poor ? Ink : Mustard, 7);
 			const float Icon = Wide >= 86 ? 27.f : 0.f;
 			if (Icon) P.Piece(TEXT("xp-star"), At + FVector2f(Left + 3, 41), { Icon, Icon });

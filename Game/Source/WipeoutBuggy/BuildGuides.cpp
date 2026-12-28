@@ -143,7 +143,8 @@ void SRoundScreens::MergeSign(const FPainter& P)
 	const float Px = 23.f * FMath::Min(1.f, 240.f / FMath::Max(Measure(Recipe.DisplayName, Font(EFont::Black, 23)).X, 1.f));
 	P.Text(Recipe.DisplayName, At + FVector2f(103, 13), EFont::Black, Px, TextColor);
 	P.Piece(TEXT("xp-star"), At + FVector2f(103, 51), { 34, 34 });
-	const FString Price = Poor ? Number(Fee - Purse) + TEXT(" more") : Number(Fee);
+	const FString Price = Poor ? Number(Fee - Purse) + TEXT(" more") :
+		bBuildHelp && Fee > 0 && Fee > Round->Xp ? TEXT("Borrow ") + Number(Fee - Round->Xp) : Number(Fee);
 	const float PricePx = 27.f * FMath::Min(1.f, (P.bPad ? 100.f : 147.f) / FMath::Max(1.f, Measure(Price, Font(EFont::Black, 27)).X));
 	P.Text(Price, At + FVector2f(142, 49), EFont::Black, PricePx, TextColor);
 	if (P.bPad) P.Text(TEXT("View + RB"), At + FVector2f(345, 54), EFont::Black, 19, TextColor, EAlign::Right);
@@ -151,11 +152,13 @@ void SRoundScreens::MergeSign(const FPainter& P)
 	Spots.Add({ "MergeNow", At, Size, [this, Recipe] { if (Offer.IsValid()) MergeNow(*Offer, Recipe); }, true });
 }
 
-bool SRoundScreens::Sleeping(const ATowerActor& T) const
+bool SRoundScreens::Sleeping(const ATowerActor& T) const { return IdleAfterWave(*Round, T); }
+
+bool SRoundScreens::IdleAfterWave(const ARoundGame& Game, const ATowerActor& T)
 {
 	// Use the last complete wave. A tower built after the start never had a full chance.
-	const bool Between = Round->GetPhase() == ERoundPhase::Ready;
-	const int32 Completed = Round->Wave() - (Between ? 0 : 1);
+	const bool Between = Game.GetPhase() != ERoundPhase::Fighting;
+	const int32 Completed = Game.Wave() - (Between ? 0 : 1);
 	if (Completed <= T.PlacedIn || !T.bSaves || T.IsKnockedOut() || T.bFree || !T.Info) return false;
 	const FName Type = T.Info->Name;
 	if (Type == "Bank" || Type == "MaxVolume" || Type == "Signpost" || Type == "LifeguardPost" || Type == "Decoy" ||

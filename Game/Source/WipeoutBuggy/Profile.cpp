@@ -191,6 +191,7 @@ void UProfile::ReadAll()
 		// Saves from before the tutorial had its name say the same with these: a short round that was won, or lost twice, brought its points.
 		if (Start) { Start->TryGetBoolField(TEXT("shortRoundDone"), bShortDone); Start->TryGetBoolField(TEXT("tutorialOffered"), bOffered); Start->TryGetBoolField(TEXT("tutorialSkipped"), bSkipped); }
 	}
+	BuildLessons = Whole(Raw, TEXT("buildLessons"), 7);
 	bFinishSeen = bFinishNow = bFinishOwed = false;
 	if (Raw) Raw->TryGetBoolField(TEXT("finishTipSeen"), bFinishSeen);
 	Adopt();
@@ -283,6 +284,7 @@ void UProfile::Save(bool bWritesBeside)
 	// Only a new start has this. Every other file stays as it always was.
 	if (bGentle) { const TSharedRef<FJsonObject> Start = Child(Root, TEXT("firstHour")); Start->SetBoolField(TEXT("shortRoundDone"), bShortDone); Start->SetNumberField(TEXT("shortRounds"), ShortPlayed); if (bOffered) Start->SetBoolField(TEXT("tutorialOffered"), true); else Start->RemoveField(TEXT("tutorialOffered")); if (bSkipped) Start->SetBoolField(TEXT("tutorialSkipped"), true); else Start->RemoveField(TEXT("tutorialSkipped")); if (LostInRow) Start->SetNumberField(TEXT("lostInRow"), LostInRow); else Start->RemoveField(TEXT("lostInRow")); if (TipsSeen) Start->SetNumberField(TEXT("easyTips"), TipsSeen); else Start->RemoveField(TEXT("easyTips")); }
 	else Root->RemoveField(TEXT("firstHour"));
+	if (BuildLessons) Root->SetNumberField(TEXT("buildLessons"), BuildLessons); else Root->RemoveField(TEXT("buildLessons"));
 	if (bFinishSeen) Root->SetBoolField(TEXT("finishTipSeen"), true); else Root->RemoveField(TEXT("finishTipSeen"));
 	FString ForFile = FSafeFile::MakeText(Root);
 	TextMs = float((FPlatformTime::Seconds() - From) * 1000.0);
@@ -670,6 +672,13 @@ void UProfile::SawEasyTip()
 	++TipsSeen;
 	LostInRow = 0;
 	Save();
+}
+
+void UProfile::LearnedBuild(EBuildLesson Lesson)
+{
+	if (KnowsBuild(Lesson)) return;
+	BuildLessons |= static_cast<int32>(Lesson);
+	Save(true);
 }
 
 void UProfile::SawFinishTip()
