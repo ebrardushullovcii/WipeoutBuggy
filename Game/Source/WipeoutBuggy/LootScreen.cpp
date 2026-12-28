@@ -708,13 +708,11 @@ void FLootScreen::Full(FPainter& P, ARoundGame& Round, FSpots& Spots)
 	const float In = bGone ? 1.f - FMath::Clamp((T - .4f) / .2f, 0.f, 1.f) : FMath::Clamp(T / .18f, 0.f, 1.f);
 	const FPainter S = Behind(P, Round, In, bGone ? 1.f : FMath::Clamp((T - BurstAt) / .25f, 0.f, 1.f));
 	if (!bTold && T >= BurstAt) { bTold = true; Confetti({ W * .5f, H - 220.f }, 34); }
-	const FString Head = TEXT("EVERYTHING IS MAXED! PICK ONE!");
-	const float HeadW = Measure(Head, Font(EFont::Sign, 50)).X + 108.f;
-	S.Plate(EPlate::Navy, { W * .5f - HeadW * .5f, -26.f - 120.f * (1.f - In) }, { HeadW, 122 });
-	S.Text(Head, { W * .5f, 12.f - 120.f * (1.f - In) }, EFont::Sign, 50, Mustard, EAlign::Center);
 	const float X0 = W * .5f - (All.Num() * CardW + (All.Num() - 1) * CardGap) * .5f;
 	const bool bReady = !bGone && T > ReadyAt - .25f;
 	int32 Last = S.Layer;
+	struct FHung { int32 i; FPainter C; bool bFocus; };
+	TArray<FHung, TInlineAllocator<3>> Hung;
 	for (int32 i = 0; i < All.Num(); ++i)
 	{
 		const FName Id(*FString::Printf(TEXT("Loot%d"), i));
@@ -737,26 +735,34 @@ void FLootScreen::Full(FPainter& P, ARoundGame& Round, FSpots& Spots)
 			if (i == Chosen) At.Y -= 900.f * U * U * U; else { At.Y += 1000.f * U * U; Turn = (i < Chosen ? -1.f : 1.f) * 46.f * U; }
 		}
 		FPainter C = P.Group(At, { CardW, CardH }, Size, Turn, { .5f, .2f }).Faded(Fade);
-		C.Layer = Last;
-		FullCard(C, All[i], i + 1, bFocus);
-		Last = C.Layer;
+		Hung.Add({ i, C, bFocus });
 	}
+	// The ropes go behind the headline, and the cards hang in front of it, like with the usual three.
+	for (const FHung& One : Hung) { One.C.Layer = Last; Ropes(One.C); Last = One.C.Layer; }
+	S.Layer = FMath::Max(Last, S.Layer);
+	const FString Head = TEXT("EVERYTHING IS MAXED! PICK ONE!");
+	const float HeadW = Measure(Head, Font(EFont::Sign, 50)).X + 108.f;
+	S.Plate(EPlate::Navy, { W * .5f - HeadW * .5f, -26.f - 120.f * (1.f - In) }, { HeadW, 122 });
+	S.Text(Head, { W * .5f, 12.f - 120.f * (1.f - In) }, EFont::Sign, 50, Mustard, EAlign::Center);
+	Last = S.Layer;
+	for (const FHung& One : Hung) { One.C.Layer = Last; FullCard(One.C, All[One.i], One.i + 1, One.bFocus); Last = One.C.Layer; }
 	P.Layer = Last;
 	if (bReady)
 	{
 		const FString Text = TEXT("Always take this for the rest of the round"), More = bAlways ? TEXT("Such chests won't stop you any more. The pause menu can change it") : TEXT("Turn it on, then pick a card");
 		const FKeyName K{ TEXT("R"), TEXT("X") };
 		constexpr float Box = 48.f;
-		const float KW = FPainter::KeyWidth(K, P.bPad) + 18.f, Wide = KW + Box + 18.f + FMath::Max(Measure(Text, Font(EFont::Sign, 32)).X, Measure(More, Font(EFont::Bold, 25)).X) + 60.f;
-		const FVector2f At(W * .5f - Wide * .5f, CardTop + CardH + 44.f), Size(Wide, 98);
+		const float KW = FPainter::KeyWidth(K, P.bPad) + 18.f, Wide = KW + Box + 18.f + FMath::Max(Measure(Text, Font(EFont::Sign, 30)).X, Measure(More, Font(EFont::Bold, 24)).X) + 60.f;
+		// Between the keys under the cards and the slots in the corner.
+		const FVector2f At(W * .5f - Wide * .5f, CardTop + CardH + 36.f), Size(Wide, 90);
 		if (Spots.Is("LootAlways")) P.FocusRing(At, Size, 18);
 		P.Plate(bAlways ? EPlate::Mustard : EPlate::Teal, At, Size);
-		P.Key(K, At + FVector2f(28, 28));
-		const FVector2f B = At + FVector2f(28 + KW, 25);
+		P.Key(K, At + FVector2f(28, 24));
+		const FVector2f B = At + FVector2f(28 + KW, 21);
 		P.Outlined(B, { Box, Box }, bAlways ? Teal : Ink, 10, 4, Cream);
 		if (bAlways) P.Piece(TEXT("check"), B + FVector2f(4, 4), { Box - 8, Box - 8 });
-		P.Text(Text, At + FVector2f(46 + KW + Box, 13), EFont::Sign, 32, bAlways ? Ink : Cream);
-		P.Text(More, At + FVector2f(46 + KW + Box, 54), EFont::Bold, 25, bAlways ? Ink : Cream);
+		P.Text(Text, At + FVector2f(46 + KW + Box, 10), EFont::Sign, 30, bAlways ? Ink : Cream);
+		P.Text(More, At + FVector2f(46 + KW + Box, 49), EFont::Bold, 24, bAlways ? Ink : Cream);
 		Spots.Add({ "LootAlways", At, Size, [this, &Round] { TurnAlways(Round); }, true });
 	}
 	Slots(P, Round, W, H, Now);
@@ -767,22 +773,21 @@ void FLootScreen::Full(FPainter& P, ARoundGame& Round, FSpots& Spots)
 
 void FLootScreen::FullCard(const FPainter& P, const FFullOffer& O, int32 Number, bool bFocus) const
 {
-	Ropes(P);
 	const FVector2f Size(CardW, CardH);
 	if (bFocus) P.FocusRing({ 0, 0 }, Size, 18);
 	P.Plate(O.Kind == EFullPrize::Repair ? EPlate::Teal : O.Kind == EFullPrize::Points ? EPlate::Navy : EPlate::Red, { 0, 0 }, Size);
 	if (O.bBest)
 	{
 		const FString Tag = TEXT("GOOD NOW");
-		const float TW = Measure(Tag, Font(EFont::ExtraBold, 25)).X + 26.f;
-		P.Outlined({ CardW - 22 - TW, 22 }, { TW, 38 }, Mustard, 8, 3);
-		P.Text(Tag, { CardW - 22 - TW * .5f, 26 }, EFont::ExtraBold, 25, Ink, EAlign::Center);
+		const float TW = Measure(Tag, Font(EFont::ExtraBold, 28)).X + 34.f;
+		P.Outlined({ (CardW - TW) * .5f, 300 }, { TW, 46 }, Mustard, 8, 3);
+		P.Text(Tag, { CardW * .5f, 306 }, EFont::ExtraBold, 28, Ink, EAlign::Center);
 	}
 	const float Big = 190.f * (bFocus ? 1.f + .04f * FMath::Sin(Now * 8.0) : 1.f);
 	const FVector2f Mid(CardW * .5f, 12.f);
-	if (O.Kind == EFullPrize::Xp) { P.Star(Mid, Big * .56f, Ink); P.Star(Mid, Big * .5f, Mustard); }
+	if (O.Kind == EFullPrize::Xp) P.Piece(TEXT("xp-star"), Mid - FVector2f(Big, Big) * .5f, { Big, Big });
 	else if (O.Kind == EFullPrize::Points) P.Piece(TEXT("garage-bolt"), Mid - FVector2f(Big, Big) * .5f, { Big, Big });
-	else P.Image(TEXT("big-tank"), Mid - FVector2f(Big, Big) * .5f, { Big, Big });
+	else P.Image(TEXT("driver-tina-torque"), Mid - FVector2f(Big, Big) * .5f, { Big, Big });
 	P.Text(O.Name, { CardW * .5f, 126 }, EFont::Sign, 44, Mustard, EAlign::Center);
 	P.Wrapped(O.What, { 34, 196 }, CardW - 68.f, EFont::Bold, 29, Cream, 1.17f, EAlign::Center);
 	// What it does right now, the first line the largest.

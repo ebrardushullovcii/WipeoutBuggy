@@ -116,7 +116,7 @@ void ALootField::GiveFull(EFullPrize Kind)
 		Got = FString::Printf(TEXT("+%d XP for towers"), More);
 	}
 	// In the line where tricks show up.
-	Round->News.Trick = Clock; Round->News.TrickText = TEXT("Chest: everything is maxed"); Round->News.TrickWorth = Got;
+	Round->News.Trick = Clock; Round->News.TrickText = TEXT("Full chest"); Round->News.TrickWorth = Got;
 	Picks.Add(FString::Printf(TEXT("%d full chest, %s"), WaveNow(), *Got));
 	Round->Noise2D("RepairDone");
 }
