@@ -1167,7 +1167,7 @@ void ACrowd::SendRiders()
 void ACrowd::FullestAtLandings(TArray<int32>& Out) const
 {
 	// Squares of 10 metres, by where they really stand: whoever left the road or was thrown beside it takes room there too.
-	constexpr float Near = 7500.f; // from the landing, where the towers hold them up
+	constexpr float Close = 7500.f; // from the landing, where the towers hold them up
 	const int32 N = Map->Roads.Num();
 	TMap<FIntPoint, int32> Squares;
 	Out.Init(0, N);
@@ -1177,7 +1177,7 @@ void ACrowd::FullestAtLandings(TArray<int32>& Out) const
 		const FVector2f P = S.Flat();
 		for (int32 r = 0; r < N; ++r)
 		{
-			if (FVector2f::DistSquared(P, Map->Roads[r].At(0.f)) > FMath::Square(Near)) continue;
+			if (FVector2f::DistSquared(P, Map->Roads[r].At(0.f)) > FMath::Square(Close)) continue;
 			int32& There = Squares.FindOrAdd(FIntPoint(FMath::FloorToInt(P.X / 1000.f), FMath::FloorToInt(P.Y / 1000.f)));
 			Out[r] = FMath::Max(Out[r], ++There);
 			break; // no two landings are that close
@@ -1194,7 +1194,7 @@ void ACrowd::RideIn(int32 Road, int32 Count)
 	if (Far < 0.f) return;
 	// A place on some road or beside it, well on the way to the tank, where not many are yet. Of a few tries the one that lies best in the part of the island where the player has been
 	// for the last half minute, but never right at the car. The way there never changes afterwards, whatever the car does.
-	const FVector2f Around = Round->CarHaunt();
+	const FVector2f Lately = Round->CarHaunt();
 	FVector2f Goal = FVector2f::ZeroVector;
 	float Best = -MAX_flt;
 	for (int32 Try = 0; Try < 60; ++Try)
@@ -1205,7 +1205,7 @@ void ACrowd::RideIn(int32 Road, int32 Count)
 		if (Left < 45.f || Left > Far - 50.f || ToCar < 3500.f || FVector2f::Distance(P, From) > 22000.f) continue;
 		int32 There = 0;
 		for (const FSurfer& S : Surfers) There += !S.bDead && FVector2f::DistSquared(S.bRidesIn ? S.RideTo : S.Flat(), P) < FMath::Square(1200.f);
-		const float Score = -FMath::Max(FVector2f::Distance(P, Around) - Off, 0.f) / 100.f - .5f * There;
+		const float Score = -FMath::Max(FVector2f::Distance(P, Lately) - Off, 0.f) / 100.f - .5f * There;
 		if (Score > Best) { Best = Score; Goal = P; }
 	}
 	if (Best == -MAX_flt) return;
