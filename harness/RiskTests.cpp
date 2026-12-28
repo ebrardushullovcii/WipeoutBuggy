@@ -64,6 +64,8 @@
 #include "TowerActor.h"
 #include "TowerSale.h"
 #include "TowerSigns.h"
+#include "BuildUndo.h"
+#include "TowerAct.h"
 #include "ViewCull.h"
 #include "WeaponMapShow.h"
 #include "WeaponMerge.h"
@@ -1496,6 +1498,76 @@ namespace
 		for (const auto& G : R->Queue) if (G.Road == Board.MainRoad) AtLanding += G.Count;
 		Expect(AtLanding > 0 && AtLanding == Board.LandingCount, "board: landing sign matches the real wave 21 on Medium");
 		Expect(Sum && Sum == R->SurfersInWave(), "board: total matches the whole spawn queue");
+	}
+
+	static void TestBuildUndo()
+	{
+		ARoundGame* R = nullptr;
+		ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(R, Car, 3371, "build_undo");
+		if (!R || !Car) return;
+		AEndless* E = AEndless::Of(R);
+		FBuildUndo U;
+		using Action = FBuildUndo::EAction;
+		R->Xp = 20000;
+		R->SetBuilding(true);
+		ATowerActor* A = R->Build(0, "WaterCannon");
+		ATowerActor* B = R->Build(1, "Freezer");
+		if (!A || !B || !E) { Expect(false, "undo: first towers"); return; }
+		const int32 Start = R->Xp;
+		A->Bar = 17.5f;
+		A->SetGoal(0, 1); A->SetGoal(1, 2);
+		auto Old = U.Before(*R, Action::Upgrade, *A);
+		Expect(R->PayUpgrade(*A, 0), "undo: buy with fractional savings");
+		U.Done(Old);
+		const int32 Paid = R->Xp, Price = E->PaidFor(*A);
+		Old = U.Before(*R, Action::Sell, *A);
+		Expect(E->SellInBuild(*A, FTowerSale::Quote(*R, *A).Refund), "undo: sale");
+		U.Done(Old);
+		ATowerActor* Replacement = R->Build(0, "GiantFan");
+		if (!Replacement) { Expect(false, "undo: reuse site"); return; }
+		U.Placed(*R, *Replacement);
+		ATowerActor* Back = nullptr;
+		Expect(U.Restore(*R, Back) && !R->TowerAt(0) && !Back, "undo: only the replacement leaves");
+		Expect(U.Restore(*R, Back) && R->Xp == Paid && Back && E->PaidFor(*Back) == Price && Back->Tier[0] == 1,
+			"undo: original purchase ledger, tiers and post-upgrade wallet");
+		Expect(U.Restore(*R, A) && A && A->Tier[0] == 0 && A->Goals[0] == 1 && A->Goals[1] == 2 && A->Bar == 17.5f &&
+			E->PaidFor(*A) == 50 && R->Xp == Start, "undo: tier, both goals, savings, cost and wallet");
+		if (!A) return;
+		Expect(!U.Restore(*R, Back), "undo: no earlier step");
+		A->HurtTower(1.e6f);
+		Old = U.Before(*R, Action::Fix, *A);
+		Expect(R->PayRepair(*A), "undo: repair"); U.Done(Old);
+		Expect(U.Restore(*R, Back) && A->IsBroken() && R->Xp == Start, "undo: repair payment and condition");
+		A->Repair();
+		if (AFinds* Finds = AFinds::Of(R))
+		{
+			Finds->Gift.Reset(); Finds->Gift.Add(A); Finds->Gift.Add(B); A->bFree = B->bFree = true;
+			Old = U.Before(*R, Action::Upgrade, *A);
+			Expect(R->FreeUpgrade(*A, 0), "undo: crown"); U.Done(Old); Finds->WatchGift();
+			Expect(U.Restore(*R, Back) && Finds->IsGift(*A) && Finds->IsGift(*B) && E->PaidFor(*A) == 50, "undo: one shared crown restored");
+			Finds->DropGift();
+		}
+		for (ATowerActor* Part : { A, B }) while (Part->Tier[0] < 6 && R->PayUpgrade(*Part, 0)) {}
+		FMerged::bAnyRound = true;
+		const int32 PairXp = R->Xp;
+		Old = U.Before(*R, Action::Merge, *A, B);
+		Expect(MergedTowers::Buy(*R, *A), "undo: merge"); U.Done(Old);
+		const int32 After = R->Xp;
+		Old = U.Before(*R, Action::Sell, *B);
+		Expect(E->SellInBuild(*B, FTowerSale::Quote(*R, *B).Refund), "undo: sell a pair"); U.Done(Old);
+		Expect(U.Restore(*R, Back) && R->Xp == After && Back && MergedTowers::Whole(*R, *Back), "undo: pair restored");
+		Expect(U.Restore(*R, Back) && R->Xp == PairXp && Back && !MergedTowers::Whole(*R, *Back) && R->AllTowers().Num() == 2,
+			"undo: split into the two towers and restore fee once");
+		ATowerActor* Bank = R->Build(2, "Bank");
+		if (!Bank || !Bank->Character()) { Expect(false, "undo: bank"); return; }
+		Bank->Character()->PutBack(20.f);
+		const float Vault = Bank->Character()->Savings();
+		R->Xp = -5;
+		Old = U.Before(*R, Action::Sell, *Bank);
+		Expect(E->SellInBuild(*Bank, FTowerSale::Quote(*R, *Bank).Refund), "undo: bank sale"); U.Done(Old);
+		Expect(U.Restore(*R, Back) && Back && Back->Character()->Savings() == Vault && R->Xp == -5, "undo: deposits and negative wallet");
+		R->SetBuilding(false);
 	}
 
 	static void TestTwoGoalsAndSale()
@@ -3837,6 +3909,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "island_orders", TestIslandOrders },
 		{ "sell_and_plan", TestTwoGoalsAndSale },
 		{ "tower_signs", TestTowerSigns },
+		{ "build_undo", TestBuildUndo },
 		{ "tow_truck_hook_and_move", TestTowTruckHookAndMove },
 		{ "finds_wheel_cart_gnorman", TestFindsWheelCartGnorman },
 		{ "marked_chest_carrier", TestChestCarriers },

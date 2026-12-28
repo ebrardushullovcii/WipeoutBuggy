@@ -305,7 +305,7 @@ void SRoundScreens::QuickBoard(FPainter& P)
 	if (T.bTowed) Label(TEXT("Set it down to upgrade or sell"), 203, 779, 344, 23, EFont::ExtraBold, Cream, EAlign::Center);
 	else if (T.IsBroken())
 	{
-		Button("Fix", 22, 756, 362, 53, EPlate::Red, FString::Printf(TEXT("Repair   %d XP"), Round->RepairPrice(T)), [this, &T] { if (!Round->PayRepair(T)) Shake("Fix"); });
+		Button("Fix", 22, 756, 362, 53, EPlate::Red, FString::Printf(TEXT("Repair   %d XP"), Round->RepairPrice(T)), [this, &T] { BuyRepair(T); });
 		Label(FString::Printf(TEXT("Or park beside it for %d s"), FMath::RoundToInt(Round->Rule("DriveRepairSeconds"))), 203, 811, 336, 20, EFont::Bold, Cream, EAlign::Center);
 	}
 	else if (MergedTowers::Offered(*Round, T, Mate, Recipe))

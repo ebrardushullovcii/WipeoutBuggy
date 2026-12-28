@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "BuildRules.h"
+#include "BuildUndo.h"
 #include "CalmScreen.h"
 #include "Newcomers.h"
 #include "CrowdArrow.h"
@@ -277,6 +278,9 @@ private:
 	void MergeSign(const Sign::FPainter& P);
 	void NextAlert();
 	void Celebrate(ATowerActor& T);
+	void UndoBuild();
+	void BuyRepair(ATowerActor& T);
+	FBuildUndo Purchases;
 	bool Sleeping(const ATowerActor& T) const;
 	TWeakObjectPtr<ATowerActor> Offer, Celebrated;
 	double CelebrateAt = -100.;

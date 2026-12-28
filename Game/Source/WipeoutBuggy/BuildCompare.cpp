@@ -204,7 +204,7 @@ void SRoundScreens::Compare(FPainter& P)
 	WalletSwitch(P, At + FVector2f(23, 578 - Trim), 347);
 	const FVector2f Last = At + FVector2f(25, 636 - Trim);
 	if (T.IsBroken() && !bGroup) Button("Fix", Last - FVector2f(0, 4), { 520, 34 }, EPlate::Red,
-		FString::Printf(TEXT("Repair for %d XP"), Round->RepairPrice(T)), [this, &T] { if (!Round->PayRepair(T)) Shake("Fix"); });
+		FString::Printf(TEXT("Repair for %d XP"), Round->RepairPrice(T)), [this, &T] { BuyRepair(T); });
 	else if (ShowPair)
 	{
 		const FVector2f Box(522, 71);

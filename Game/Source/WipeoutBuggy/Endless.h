@@ -137,6 +137,7 @@ public:
 	static bool WantsMouse(const ARoundGame* Game);
 
 private:
+	friend struct FBuildUndo;
 	void RemoveSold(ATowerActor& T);
 	struct FMarks { double Until[(int32)ESurferState::Num] = {}; double Rest = 0; int32 Used = 0; };
 	struct FSpark { EReaction Kind = EReaction::Num; int32 Who = 0; FDamageFrom From; FVector At = FVector::ZeroVector; };

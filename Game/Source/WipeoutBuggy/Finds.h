@@ -162,6 +162,7 @@ public:
 	FString GnormanText() const;
 
 private:
+	friend struct FBuildUndo;
 	enum class EDuck : uint8 { Nest, Roof, Leaps, Swims };
 	enum class EWheel : uint8 { Waits, FirstSpin, Blesses, SecondSpin, Cheats, Curses, Done };
 	enum class EPay : uint8 { Epic, Tower, Weapon };

@@ -120,8 +120,19 @@ void SRoundScreens::MergeSign(const FPainter& P)
 	if (!MergedTowers::Offered(*Round, *Offer, Mate, Recipe)) return;
 	FVector2f Mid;
 	if (!Project((Offer->GetActorLocation() + Mate->GetActorLocation()) * .5, Mid)) return;
-	const FVector2f At(FMath::Clamp(Mid.X + (Mid.X > W * .55f ? -495.f : 128.f), 22.f, W - 392.f), FMath::Clamp(Mid.Y - 83, 157.f, MapBottom() - 121));
 	const FVector2f Size(370, 108);
+	const FBox2f Limits(FVector2f(22, 155), FVector2f(W - Size.X - 22, MapBottom() - Size.Y - 13));
+	// Keep the offer close to the pair, without stealing a click meant for a neighbour.
+	TArray<FBox2f> Blocked;
+	for (const FBox2f& Box : TagBoxes)
+		Blocked.Add(FBox2f(Box.Min - Size - FVector2f(12, 32), Box.Max + FVector2f(12, 12)));
+	const FVector2f Want(Mid.X - Size.X * .5f, Mid.Y - 93);
+	FVector2f At;
+	if (!SignRoom::Nearest(Want, Limits, Blocked, At))
+	{
+		// In a packed corner a key still works. Buying by mouse remains available in either partner's card.
+		return;
+	}
 	if (Spots.Is("MergeNow")) P.FocusRing(At, Size);
 	P.Plate(EPlate::Mustard, At, Size);
 	PanelFigure(P, MergedPicture(Recipe.Name), At + FVector2f(54, 90), { 85, 86 });
@@ -173,4 +184,27 @@ void SRoundScreens::Celebrate(ATowerActor& T)
 {
 	CelebrateAt = Now;
 	Celebrated = &T;
+}
+
+void SRoundScreens::BuyRepair(ATowerActor& T)
+{
+	auto Prior = Purchases.Before(*Round, FBuildUndo::EAction::Fix, T);
+	if (!Round->PayRepair(T)) { Shake("Fix"); return; }
+	Purchases.Done(MoveTemp(Prior));
+	Celebrate(T);
+}
+
+void SRoundScreens::UndoBuild()
+{
+	ATowerActor* Back = nullptr;
+	if (!Purchases.Restore(*Round, Back)) { Shake("Undo"); return; }
+	// Forget every action capturing an actor that may just have been removed.
+	Spots.Begin(); Spots.End(); TowerButtons.Reset(); Selected.Reset(); Offer.Reset();
+	Chosen.Reset(); Growing.Reset(); Celebrated.Reset(); SaleTarget.Reset();
+	CompareArea = FBox2f(ForceInit); Forecast = TowerSigns::FBoard();
+	bGroup = bAllTiers = bReturnQuick = bHeld = bCentre = bPinned = bFollow = bOver = bDraggingCard = bExtendSelection = false;
+	Pad = INDEX_NONE; Pick = NAME_None; SixAt = SoldAt = GoalNoticeAt = -100.;
+	if (Back) PickTower(*Back);
+	if (bOverview) MeasureMap();
+	Round->Noise2D("Click");
 }
