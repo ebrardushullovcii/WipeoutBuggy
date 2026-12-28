@@ -195,6 +195,13 @@ void ARoundTest::Tick(float Dt)
 	if (ShotEvery > 0.f && Clock >= NextShot)
 	{
 		FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / FString::Printf(TEXT("RoundTests/shots/%s_%d_%s_%06.1f.png"), *Tag, Index, *Now, Clock), true, false);
+		// What a picture can't say by itself: how many are really around the car.
+		const FVector C = Car->GetActorLocation();
+		int32 Near = 0;
+		for (const FSurfer& S : Round->Crowd()->Surfers) Near += !S.bDead && FVector2f::DistSquared(S.Flat(), FVector2f(C.X, C.Y)) < FMath::Square(4000.f);
+		FString Carries;
+		for (const FCarried& X : Round->Arms()->Load.Weapons) Carries += FString::Printf(TEXT(" %s-%d"), *X.Name.ToString(), X.Level);
+		UE_LOG(LogTemp, Display, TEXT("RoundTest picture %s_%d_%s_%06.1f: wave %d, %d within 40 m, %d on the map, car %.0f, tank %.0f%%, carries%s"), *Tag, Index, *Now, Clock, Round->Wave(), Near, Round->Crowd()->Alive(), Round->CarHealth(), Round->TankShare() * 100, *Carries);
 		NextShot = Clock + ShotEvery;
 	}
 	if (Now == TEXT("crowd")) { Crowd(Dt); return; }
