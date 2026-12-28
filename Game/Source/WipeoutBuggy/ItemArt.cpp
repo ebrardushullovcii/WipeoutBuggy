@@ -169,7 +169,7 @@ void AItemThrower::DrawPreview()
 {
 	const int32 Crew = CrewOf(Held);
 	const float Yaw = ToCamera();
-	const auto Put = [&](int32 k, const FVector2f& P, FName Clip, float Time, bool bRings) { DrawModel(Held, Clip, Time, FTransform(FPropArt::Facing(Yaw), FVector(P.X, P.Y, Height(P, At.Z))), GhostMemo[k], .8f, bRings); };
+	const auto Put = [&](int32 k, const FVector2f& P, FName Clip, float Time, bool bRings) { DrawModel(Held, Clip, Time, FTransform(FPropArt::Facing(Yaw), FVector(P.X, P.Y, Height(P, At.Z)), FVector(Held ? GoatBig() : 1.f)), GhostMemo[k], .8f, bRings); };
 	if (!Held)
 	{
 		// They shout again and again without a sound, and the rings run as far as the real ones will.
@@ -301,7 +301,7 @@ void AItemThrower::Draw(float Dt)
 	{
 		if (!B.bUsed || B.Clip.IsNone()) continue;
 		// On the board it moves with the car, in the air it turns to the camera, and on the ground it goes its own way.
-		FTransform Where(FPropArt::Facing(B.Yaw), B.At, FVector(B.Size));
+		FTransform Where(FPropArt::Facing(B.Yaw), B.At, FVector(B.Size * (B.Slot ? GoatBig() : 1.f)));
 		if (!B.bDown && B.T < 0.f) Where = Seat();
 		else if (!B.bDown) Where.SetRotation(FQuat::Slerp(B.Turn, Where.GetRotation(), FMath::Min(B.T * 3.f, 1.f)));
 		DrawModel(B.Slot, B.Clip, B.Time, Where, B.Memo[0]);
@@ -313,7 +313,7 @@ void AItemThrower::Draw(float Dt)
 			const bool bLoops = B.Clip == Does::Sleep || B.Clip == Does::Stir || B.Clip == Does::Stomp;
 			DrawModel(0, B.Clip, bLoops ? B.Time + .37f * k : FMath::Max(B.Time - .05f * k, 0.f), FTransform(Where.GetRotation(), FVector(P.X, P.Y, B.bDown ? Height(P, B.At.Z) : B.At.Z), Where.GetScale3D()), B.Memo[k], 1.f, false);
 		}
-		if (B.StarAge < .2f) Art.Put("Goat_Star", FTransform(FPropArt::Facing(ToCamera()), B.StarAt, FVector(FMath::Lerp(.3f, 1.f, FMath::Min(B.StarAge * 15.f, 1.f)))));
+		if (B.StarAge < .35f) Art.Put("Goat_Star", FTransform(FPropArt::Facing(ToCamera()), B.StarAt, FVector(FMath::Lerp(.3f, 1.4f, FMath::Min(B.StarAge * 15.f, 1.f)) * GoatBig())));
 	}
 	DrawTry(bStill ? 0.f : Dt);
 	Art.End();

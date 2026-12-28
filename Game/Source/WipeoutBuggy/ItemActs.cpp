@@ -182,6 +182,7 @@ const FSurfer* AItemThrower::PickPrey(const FVector& From, int32 Shunned, const 
 void AItemThrower::GoatRuns(FThrown& B, float Dt)
 {
 	B.Clock += Dt; B.Life += Dt;
+	const float Reaches = Horns * GoatBig();
 	const float Wakes = GoatAfter >= 0.f ? GoatAfter : InData(1, "WorksAfter");
 	const bool bOver = Round->GetPhase() != ERoundPhase::Fighting || B.Uses >= FMath::Max(FMath::RoundToInt(InStep(1, "Uses") * GoatButts), 1) || B.Life > GoatSeconds;
 	const auto Find = [this, &B]() -> FSurfer* { FSurfer* S = Round->Crowd()->Find(B.Prey); return S && !S->bUnder && S->Mood != ESurferMood::Fly && S->Mood != ESurferMood::Held ? S : nullptr; };
@@ -202,18 +203,18 @@ void AItemThrower::GoatRuns(FThrown& B, float Dt)
 	{
 		Show(B, "Goat_Butt", B.Clock);
 		FSurfer* S = B.bHit ? nullptr : Find();
-		if (S && B.Clock < ButtHits) RunAt(S->Flat() - Flat(B.At), Horns);
+		if (S && B.Clock < ButtHits) RunAt(S->Flat() - Flat(B.At), Reaches);
 		if (!B.bHit && B.Clock >= ButtHits)
 		{
 			B.bHit = true;
 			// Somebody else got him first, or he flew off.
-			if (!S || FVector2f::Distance(S->Flat(), Flat(B.At)) > Horns * 2.f) B.Shunned = B.Prey;
+			if (!S || FVector2f::Distance(S->Flat(), Flat(B.At)) > Reaches * 2.f) B.Shunned = B.Prey;
 			else
 			{
 				B.Butted.Add(B.Prey, Round->Crowd()->Clock());
 				++B.Uses;
 				const FVector Front = FRotator(0, B.Yaw, 0).Vector();
-				B.StarAt = B.At + Front * 200. + FVector(0, 0, 130); B.StarAge = 0.f;
+				B.StarAt = B.At + (Front * 200. + FVector(0, 0, 130)) * GoatBig(); B.StarAge = 0.f;
 				// Back the way he came, on the road and off it
 				const FVector2f Way = Round->Crowd()->Uphill(*S), Middle = S->Flat();
 				LastButt = Flat(B.At);
@@ -227,7 +228,7 @@ void AItemThrower::GoatRuns(FThrown& B, float Dt)
 						B.Butted.Add(O->Id, Round->Crowd()->Clock());
 						Hit(1, *O, (Way + (O->Flat() - Middle).GetSafeNormal() * .6f).GetSafeNormal());
 					}
-				Round->Fx()->Burst(B.StarAt, 10, .8f, Star, FLinearColor::White, 2.f, 300.f);
+				Round->Fx()->Burst(B.StarAt, 10, .8f * GoatBig(), Star, FLinearColor::White, 2.f, 300.f);
 			}
 		}
 		if (B.Clock < ButtPause) return;
@@ -255,7 +256,7 @@ void AItemThrower::GoatRuns(FThrown& B, float Dt)
 	}
 	const FVector2f To = Prey->Flat() - Flat(B.At);
 	const float Far = To.Size();
-	if (Far < Horns + GoatSpeed * 100.f * ButtHits)
+	if (Far < Reaches + GoatSpeed * 100.f * ButtHits)
 	{
 		B.Act = EAct2::Butt; B.Clock = 0.f; B.bHit = false;
 		Show(B, "Goat_Butt", 0.f);
