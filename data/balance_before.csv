@@ -3,7 +3,7 @@ difficulties_Easy_EnemyHealth,difficulties,Easy,EnemyHealth,0.75,0.1,"Version 13
 difficulties_Easy_BossHealth,difficulties,Easy,BossHealth,0.7,0.2,"Version 13: more surfers here too, and still easy for somebody who picks badly"
 difficulties_Easy_EnemyDamage,difficulties,Easy,EnemyDamage,0.7,0.12,"Version 13: more surfers here too, and still easy for somebody who picks badly"
 difficulties_Easy_EnemyCount,difficulties,Easy,EnemyCount,0.9,0.7,"Version 13: more surfers here too, and still easy for somebody who picks badly"
-difficulties_Medium_EnemyHealth,difficulties,Medium,EnemyHealth,1,0.78,Version 13: a flood of weaker surfers that a player with an empty garage can beat on the first map
+difficulties_Medium_EnemyHealth,difficulties,Medium,EnemyHealth,1,0.9,Version 13: a flood of weaker surfers that a player with an empty garage can beat on the first map
 difficulties_Medium_BossHealth,difficulties,Medium,BossHealth,1,0.7,Version 13: a flood of weaker surfers that a player with an empty garage can beat on the first map
 difficulties_Medium_EnemyDamage,difficulties,Medium,EnemyDamage,1,0.75,Version 13: a flood of weaker surfers that a player with an empty garage can beat on the first map
 difficulties_Medium_EnemyCount,difficulties,Medium,EnemyCount,1,1.4,Version 13: a flood of weaker surfers that a player with an empty garage can beat on the first map

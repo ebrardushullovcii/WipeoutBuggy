@@ -59,7 +59,7 @@ CrowdTimes,2.2,times,The flood: so many times the plain surfers of the waves tab
 CrowdTimesFrom,6,wave,The first wave with some of the flood
 CrowdTimesFull,7,wave,All of it from this wave on
 CrowdArrival,0.45,share,How much of the time in the waves table the plain surfers take to land once the flood is all there
-LastBossTankHits,0.35,share,What a boss in the last wave does to the tank. Nobody holds bosses back there
+LastBossTankHits,0.25,share,What a boss in the last wave does to the tank. Nobody holds bosses back there
 EndlessHealthGrowth,1.16,multiplier,Enemy health per endless wave
 EndlessCountGrowth,1.05,multiplier,Enemy count per endless wave
 EndlessDamageGrowth,1.08,multiplier,Enemy damage per endless wave
