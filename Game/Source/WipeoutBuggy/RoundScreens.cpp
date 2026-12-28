@@ -1019,10 +1019,10 @@ void SRoundScreens::ItemSlots(const FPainter& P) const
 		const TCHAR* Face = i ? TEXT("item-goat") : TEXT("item-grandpa");
 		// As many as will come: one, three, or a whole group. The one in front is drawn last.
 		static const FVector3f One[] = { { 0, -8, 96 } }, Three[] = { { -25, -20, 56 }, { 25, -20, 56 }, { 0, 0, 72 } }, Many[] = { { -20, -31, 44 }, { 20, -31, 44 }, { -32, -4, 50 }, { 32, -4, 50 }, { 0, 0, 64 } };
-		const int32 Step = AItemThrower::StepOf(i);
-		for (const FVector3f& F : Step == 0 ? TConstArrayView<FVector3f>(One) : Step == 1 ? TConstArrayView<FVector3f>(Three) : TConstArrayView<FVector3f>(Many)) P.Image(Face, C + FVector2f(F.X - F.Z * .5f, F.Y - F.Z * .5f), { F.Z, F.Z }, Tint);
+		const int32 Grows = AItemThrower::StepOf(i);
+		for (const FVector3f& F : Grows == 0 ? TConstArrayView<FVector3f>(One) : Grows == 1 ? TConstArrayView<FVector3f>(Three) : TConstArrayView<FVector3f>(Many)) P.Image(Face, C + FVector2f(F.X - F.Z * .5f, F.Y - F.Z * .5f), { F.Z, F.Z }, Tint);
 		// What it does, without a word: his shout runs out to both sides, and the goat goes for somebody and hits.
-		const FLinearColor Sign = bReady ? ItemColor(i) : Hex(0x6C7E8E);
+		const FLinearColor Mark = bReady ? ItemColor(i) : Hex(0x6C7E8E);
 		if (!i)
 		{
 			const float Beat = bReady && bMoves ? FMath::Fmod(float(Now) * 1.2f, 1.f) : 1.f;
@@ -1031,13 +1031,13 @@ void SRoundScreens::ItemSlots(const FPainter& P) const
 				TArray<FVector2f, TInlineAllocator<8>> Arc;
 				for (int32 a = -3; a <= 3; ++a) { const float A = a * .13f; Arc.Add(C + FVector2f(FMath::Cos(A) * Way, FMath::Sin(A)) * (R + 13.f + 9.f * k)); }
 				const float Full = FMath::Clamp(Beat * 3.f - k, .35f, 1.f);
-				P.Line(Arc, Ink.CopyWithNewOpacity(Full), 9.f); P.Line(Arc, Sign.CopyWithNewOpacity(Full), 5.f);
+				P.Line(Arc, Ink.CopyWithNewOpacity(Full), 9.f); P.Line(Arc, Mark.CopyWithNewOpacity(Full), 5.f);
 			}
 		}
 		else
 		{
 			const FVector2f Hit = C + FVector2f(R - 4.f, -R + 10.f);
-			P.Star(Hit, 19.f, bReady ? Mustard : Sign, bReady && bMoves ? 14.f * FMath::Sin(float(Now) * 5.f) : 0.f);
+			P.Star(Hit, 19.f, bReady ? Mustard : Mark, bReady && bMoves ? 14.f * FMath::Sin(float(Now) * 5.f) : 0.f);
 		}
 		// How long it still takes, in the middle where the eye already is
 		if (const float After = AItemThrower::AgainOf(i); !bReady && After > 0.f && Round->GetPhase() == ERoundPhase::Fighting) P.Text(FString::FromInt(FMath::CeilToInt(After * (1.f - T->Charge(i)))), C - FVector2f(0, 26), EFont::Black, 36, Cream, EAlign::Center, 6);
@@ -1060,12 +1060,12 @@ void SRoundScreens::ItemSlots(const FPainter& P) const
 	{
 		if (!T->IsTelling(i)) continue;
 		const bool bMore = AItemThrower::CrewOf(i) > 1;
-		const FString Who = i ? (bMore ? TEXT("Goats: ") : TEXT("Goat: ")) : (bMore ? TEXT("Grandpas: ") : TEXT("Grandpa: ")), Line = Who + Number(T->Told(i)) + (i ? TEXT(" butted away") : TEXT(" sent flying"));
-		const float Wide = Measure(Line, Font(EFont::Black, 30)).X + 40.f;
+		const FString Who = i ? (bMore ? TEXT("Goats: ") : TEXT("Goat: ")) : (bMore ? TEXT("Grandpas: ") : TEXT("Grandpa: ")), Says = Who + Number(T->Told(i)) + (i ? TEXT(" butted away") : TEXT(" sent flying"));
+		const float Wide = Measure(Says, Font(EFont::Black, 30)).X + 40.f;
 		const FPainter Q = P.Faded(FMath::Clamp((AItemThrower::TellsFor - T->SinceTold(i)) * 3.f, 0.f, 1.f));
 		const FVector2f A(W - 28 - 170 - 60 - 47 - 40 - Wide, Y);
 		Q.Plate(EPlate::Navy, A, { Wide, 50 });
-		Q.Text(Line, A + FVector2f(20, 6), EFont::Black, 30, ItemColor(i));
+		Q.Text(Says, A + FVector2f(20, 6), EFont::Black, 30, ItemColor(i));
 		Y -= 58.f;
 	}
 }
