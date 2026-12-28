@@ -18,7 +18,7 @@ namespace
 	struct FGroupOrder
 	{
 		TArray<ATowerActor*> Recipients;
-		int32 Cost = 0, Saved = 0, Replaced = 0, Waiting = 0;
+		int32 Cost = 0, StillNeeded = 0, Saved = 0, Replaced = 0, Waiting = 0;
 	};
 
 	bool Eligible(const ATowerActor& T, const int32* Goals)
@@ -70,6 +70,7 @@ namespace
 			}
 			const int32 Saved = FMath::Clamp(FMath::FloorToInt(T->Bar), 0, Total);
 			Order.Saved += Saved;
+			Order.StillNeeded += Total - Saved;
 			if (Game.bGoalsTakeXp) Order.Cost += Total - Saved;
 		}
 		return Order;
@@ -88,9 +89,11 @@ int32 SRoundScreens::GroupSize() const
 	return bGroup && Chosen.IsValid() ? OrderFor(*Round, Chosen->Info->Name, GroupGoals, &Selected).Recipients.Num() : 0;
 }
 
-int32 SRoundScreens::GroupCost() const
+int32 SRoundScreens::GroupCost(bool bAllSavings) const
 {
-	return bGroup && Chosen.IsValid() ? OrderFor(*Round, Chosen->Info->Name, GroupGoals, &Selected).Cost : 0;
+	if (!bGroup || !Chosen.IsValid()) return 0;
+	const FGroupOrder Order = OrderFor(*Round, Chosen->Info->Name, GroupGoals, &Selected);
+	return bAllSavings ? Order.StillNeeded : Order.Cost;
 }
 
 void SRoundScreens::BeginGroup(FName Type)

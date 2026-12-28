@@ -62,9 +62,9 @@ public:
 	ATowerActor* BuildGhost() const;
 	static inline bool bQuick = true, bFigures = true, bDirections = true, bGroupGoals = true, bDragCards = true, bRepeat = true;
 	static inline bool bGrowFigures = true, bLanding = true, bRoadCrowds = true, bPairLines = true, bAttention = true, bBuyPulse = true;
-	static inline bool bCompare = true, bPurpose = true, bForecast = true, bCensus = true;
+	static inline bool bPrices = true, bCompare = true, bPurpose = true, bForecast = true, bCensus = true;
 	static inline float FigureHeight = 96.f, NeighbourSize = 66.f;
-	int32 GroupCost() const;
+	int32 GroupCost(bool bAllSavings = false) const;
 	int32 GroupSize() const;
 	bool GroupOpen() const { return bGroup; }
 	int32 TestNearby() const { return Nearby; }
