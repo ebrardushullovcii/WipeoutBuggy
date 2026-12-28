@@ -140,7 +140,7 @@ void SRoundScreens::Figures(FPainter& P)
 		}
 		const float Tight = FMath::Clamp((3500.f - Distance) / 1900.f, 0.f, 1.f);
 		const int32 Level = bCompare ? FMath::Max(Show.Tier[0], Show.Tier[1]) : T->Tier[0] + T->Tier[1];
-		const float Growth = bCompare && bGrowFigures ? .65f + .066f * Level : 1.f - Tight * (1.f - NeighbourSize * .01f) * (1.f - CloseUp);
+		const float Growth = bCompare && bGrowFigures ? .81f + .042f * Level : 1.f - Tight * (1.f - NeighbourSize * .01f) * (1.f - CloseUp);
 		const float Height = bFigures ? High * Growth : 34.f;
 		const float Width = bFigures ? FMath::Clamp(Height * Native.X / FMath::Max(Native.Y, 1.f), Height * .48f, Height * .93f) : 36.f;
 		const FVector2f Size(Width, Height);
@@ -220,13 +220,14 @@ void SRoundScreens::Figures(FPainter& P)
 	// Foot signs come last and use stable tower order. A hover changes paint order only.
 	Marks.Sort([](const FFootSign& A, const FFootSign& B) { return A.Index < B.Index; });
 	TArray<FBox2f> Occupied;
-	const float ScaleOfMark = TagScale * .01f;
+	const float ScaleOfMark = TagScale * .0085f;
 	const FVector2f HalfSign = FVector2f(27, 18) * ScaleOfMark;
 	for (const FFootSign& Mark : Marks)
 	{
-		const FVector2f Want = Mark.Foot + FVector2f(6, 4) * ScaleOfMark;
+		const FVector2f Want = Mark.Foot + FVector2f(0, 17) * ScaleOfMark;
 		FVector2f At = Want;
-		const FBox2f Room(HalfSign, FVector2f(W, MapBottom()) - HalfSign);
+		const FBox2f Room(FVector2f(HalfSign.X, FMath::Clamp(Mark.Foot.Y + HalfSign.Y - 3.f, HalfSign.Y, MapBottom() - HalfSign.Y)),
+			FVector2f(W, MapBottom()) - HalfSign);
 		if (!SignRoom::Nearest(Want, Room, Occupied, At)) At = Want;
 		if (Mark.Foot.Y > MapBottom() + 18.f) continue;
 		Occupied.Add(FBox2f(At - HalfSign * 2.f, At + HalfSign * 2.f));

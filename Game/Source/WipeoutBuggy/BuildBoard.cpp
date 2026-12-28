@@ -158,8 +158,9 @@ void SRoundScreens::LandingCard(const FPainter& P) const
 	const auto* Info = FGameData::Get().Tower(NearKind);
 	if (Nearby < 0 || !Info || Pick.IsNone() || !SpotSays.Text.IsEmpty()) return;
 	const FVector2f Size(351, bPurpose ? 175 : 105);
-	const FVector2f At(FMath::Clamp(NearPoint.X + (NearPoint.X >= W * .55f ? -Size.X - 131 : 131), 25.f, W - Size.X - 25),
-		FMath::Clamp(NearPoint.Y - Size.Y - 48, 147.f, MapBottom() - Size.Y - 12));
+	// Stay below Drive again. Only cross to the other corner if the cursor itself enters that area.
+	const bool Opposite = NearPoint.X > W - Size.X - 96.f && NearPoint.Y < 180.f + Size.Y;
+	const FVector2f At(Opposite ? 26.f : W - Size.X - 26.f, 142.f);
 	P.Outlined(At, Size, Ink, 21, 4, Cream);
 	P.Outlined(At + FVector2f(7, 7), Size - FVector2f(14, 14), Nearby >= 45 ? Hex(0x215D36) : Nearby >= 20 ? Hex(0x956012) : Hex(0x913A29), 16, 3, Cream);
 	P.Text(Number(Nearby), At + FVector2f(73, 14), EFont::Black, Nearby < 100 ? 62 : 50, Cream, EAlign::Center);
