@@ -1,6 +1,7 @@
 // The estimate, the coloured ground and the road board all read the same walking trails.
 #include "RoundScreens.h"
 #include "Crowd.h"
+#include "ClamAct.h"
 #include "GameData.h"
 #include "GameSettings.h"
 #include "MergedTowers.h"
@@ -134,13 +135,18 @@ void SRoundScreens::MergeSign(const FPainter& P)
 		return;
 	}
 	if (Spots.Is("MergeNow")) P.FocusRing(At, Size);
-	P.Plate(EPlate::Mustard, At, Size);
+	const int32 Fee = MergedTowers::Price(*Round), Purse = FClam::Purse(*Round);
+	const bool Poor = bPrices && Purse < Fee;
+	const FLinearColor TextColor = Poor ? Cream : Ink;
+	P.Plate(Poor ? EPlate::Navy : EPlate::Mustard, At, Size);
 	PanelFigure(P, MergedPicture(Recipe.Name), At + FVector2f(54, 90), { 85, 86 });
 	const float Px = 23.f * FMath::Min(1.f, 240.f / FMath::Max(Measure(Recipe.DisplayName, Font(EFont::Black, 23)).X, 1.f));
-	P.Text(Recipe.DisplayName, At + FVector2f(103, 13), EFont::Black, Px, Ink);
+	P.Text(Recipe.DisplayName, At + FVector2f(103, 13), EFont::Black, Px, TextColor);
 	P.Piece(TEXT("xp-star"), At + FVector2f(103, 51), { 34, 34 });
-	P.Text(Number(MergedTowers::Price(*Round)), At + FVector2f(146, 49), EFont::Black, 27, Ink);
-	if (P.bPad) P.Text(TEXT("View + RB"), At + FVector2f(345, 54), EFont::Black, 19, Ink, EAlign::Right);
+	const FString Price = Poor ? Number(Fee - Purse) + TEXT(" more") : Number(Fee);
+	const float PricePx = 27.f * FMath::Min(1.f, (P.bPad ? 100.f : 147.f) / FMath::Max(1.f, Measure(Price, Font(EFont::Black, 27)).X));
+	P.Text(Price, At + FVector2f(142, 49), EFont::Black, PricePx, TextColor);
+	if (P.bPad) P.Text(TEXT("View + RB"), At + FVector2f(345, 54), EFont::Black, 19, TextColor, EAlign::Right);
 	else P.Key({ TEXT("M"), TEXT("RB") }, At + FVector2f(297, 45), .91f);
 	Spots.Add({ "MergeNow", At, Size, [this, Recipe] { if (Offer.IsValid()) MergeNow(*Offer, Recipe); }, true });
 }
