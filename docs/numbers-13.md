@@ -170,13 +170,16 @@ The goal was that in waves 10 to 30 fewer than 10 surfers are near the car in le
 |---|---:|---:|---:|
 | Version 13 (48 rounds) | 32 of 48 | 75 % | 12.6 |
 | Along the roads, fewer and sturdier | 18 of 24 | 74 % | 12.4 |
-| The same, strung out along the road (these are the values now) | 18 of 24 | 76 % | 10.7 |
+| The same, strung out along the road | 18 of 24 | 76 % | 10.7 |
+| **The values now:** the same with a hurricane that blows (36 rounds, 24 with a Tsunami) | 27 of 36 | 77 % | 10.3 |
 | The same, all four roads used more evenly | 16 of 24 | 75 % | 12.0 |
 | Along the roads, the car does half to plain surfers | 11 of 24 | 78 % | 10.9 |
 | Along the roads, the car does a quarter | 13 of 24 | 64 % | 19.1 |
 | Along the roads, the car does a tenth | 10 of 24 | 62 % | 22.8 |
 
-**What did change** in waves 25 to 30, version 13 (24 rounds) → now: surfers get 94 m from the landing instead of 46 and live 30 s instead of 23. 42 % are beaten in the first 75 m instead of 76 %. About 300 are on the roads past the beach instead of 90, and a crowd stands along 55 % of the road instead of 28 %.
+**In all other rows of the road version the giant fans' hurricane hardly carried anybody off.** The fan's own small gusts had used up the rest that protects surfers from being thrown back twice. That is repaired, and only the row with the values now has it.
+
+**What did change** in waves 25 to 30, version 13 (24 rounds) → the values now: surfers get 88 m from the landing instead of 46 and live 31 s instead of 23. 47 % are beaten in the first 75 m instead of 76 %. About 275 are on the roads past the beach instead of 90, and a crowd stands along 53 % of the road instead of 28 %. On Hard 2 of 12 rounds were won.
 
 **Why the player's surroundings stay empty:**
 
