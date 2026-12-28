@@ -72,6 +72,7 @@ FName FNewcomers::Weapon(const ARoundGame& Round)
 	if (WeaponFrom < 0. || T < WeaponFrom)
 	{
 		WeaponFrom = -1.;
+		if (T < Round.News.WaveStarted + After) return NAME_None; // the wave's own sign hangs there first
 		if (FLinkLook::Feet.IsEmpty() || (!bWeaponNext && KnowsWeapon(Link))) return NAME_None;
 		WeaponFrom = T; bWeaponNext = false;
 	}
