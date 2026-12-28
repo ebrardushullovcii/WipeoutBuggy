@@ -41,8 +41,8 @@ void SRoundScreens::Compare(FPainter& P)
 	FMergeInfo Recipe;
 	const ATowerActor* Mate = !bGroup && !Whole && !T.IsBroken() && MergedTowers::AllowedThisRound(*Round)
 		? MergedTowers::PreviewPair(*Round, T, Recipe) : nullptr;
-	ATowerActor* Other = nullptr;
-	const bool Ready = Mate && MergedTowers::Offered(*Round, T, Other, Recipe);
+	ATowerActor* BuyWith = nullptr;
+	const bool Ready = Mate && MergedTowers::Offered(*Round, T, BuyWith, Recipe);
 	const bool ShowPair = Mate && (Ready || bMergeHints);
 	const float Trim = ShowPair && Round->TowerKinds().Num() > 6 ? 54.f : 0.f;
 	const FVector2f Size(572, 675 + (ShowPair ? 54.f : 0.f) - Trim);
