@@ -522,10 +522,10 @@ namespace
 			Thrower->Aim(FVector2f::ZeroVector, .25f);
 			Expect(Thrower->IsAiming(), "Items: not aiming after a quarter of a second");
 			Thrower->bByHand = true;
-			const FVector2f Before = Thrower->Offset;
+			const FVector2f Before = Thrower->FromCar;
 			Car->PlaceAt(Car->GetActorLocation(), Car->GetActorForwardVector().RotateAngleAxis(10., FVector::UpVector), 0.f);
 			Thrower->Aim(FVector2f::ZeroVector, .01f);
-			Expect(FVector2f::Distance(Before, Thrower->Offset) < 50.f, "Items: the car's turning moved the ring");
+			Expect(FVector2f::Distance(Before, Thrower->FromCar) < 50.f, "Items: the car's turning moved the ring");
 			Thrower->Cancel();
 		}
 	}

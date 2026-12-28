@@ -38,15 +38,15 @@ float AItemThrower::InData(int32 Slot, FName Column)
 
 namespace
 {
-	const FName StepRows[AItemThrower::Slots][AItemThrower::Steps] = { { "Grandpa1", "Grandpa2", "Grandpa3" }, { "Goat1", "Goat2", "Goat3" } };
+	const FName StepRows[AItemThrower::Slots][AItemThrower::StepCount] = { { "Grandpa1", "Grandpa2", "Grandpa3" }, { "Goat1", "Goat2", "Goat3" } };
 }
 
 int32 AItemThrower::StepAt(int32 Slot, int32 Wave)
 {
-	if (ForcedStep > 0) return FMath::Min(ForcedStep, Steps) - 1;
+	if (ForcedStep > 0) return FMath::Min(ForcedStep, StepCount) - 1;
 	const FDataTableFile& T = FGameData::Get().Table("item_steps");
 	int32 Is = 0;
-	for (int32 i = 1; i < Steps; ++i) if (const FDataRow* R = T.Find(StepRows[Slot][i]); R && Wave >= R->Int("FromWave")) Is = i;
+	for (int32 i = 1; i < StepCount; ++i) if (const FDataRow* R = T.Find(StepRows[Slot][i]); R && Wave >= R->Int("FromWave")) Is = i;
 	return Is;
 }
 
@@ -285,8 +285,8 @@ void AItemThrower::Settle(const FVector2f& Want, bool bJump, float Dt)
 	// Everything but a jump follows without any delay, or the ring would trail behind a fast car.
 	if (bJump) Blend = Point - Want;
 	Blend *= FMath::Exp(-14.f * Dt);
-	Offset = (Want + Blend - Car).GetClampedToMaxSize(ReachOf(Held) * 100.f);
-	Point = Car + Offset;
+	FromCar = (Want + Blend - Car).GetClampedToMaxSize(ReachOf(Held) * 100.f);
+	Point = Car + FromCar;
 	At = Stand(Point, bBlocked);
 	ACrowd* Crowd = Round->Crowd();
 	if (!Crowd) return;
@@ -345,19 +345,19 @@ void AItemThrower::AimFree(const FVector2f& Nudge, float Dt, bool bFirst)
 	const auto Seek = [&] { Anchor = INDEX_NONE; if (!LookForCrowd()) { Free = View * FMath::Min(1500.f, Far); bByHand = false; } };
 	if (bFirst)
 	{
-		Still = LookWait = 0.f; Pull = Offset = FVector2f::ZeroVector; TiltWas = Tilt; Tilted = 100.f; bWasLooking = false;
+		Still = LookWait = 0.f; Pull = FromCar = FVector2f::ZeroVector; TiltWas = Tilt; Tilted = 100.f; bWasLooking = false;
 		Seek();
 		Round->Noise2D("Click", .6f);
 	}
 	else if (!Nudge.IsNearlyZero())
 	{
 		// A camera that doesn't follow the mouse: it moves the ring over the ground.
-		Free = (Offset + RightOf(View) * Nudge.X + View * Nudge.Y).GetClampedToMaxSize(Far);
+		Free = (FromCar + RightOf(View) * Nudge.X + View * Nudge.Y).GetClampedToMaxSize(Far);
 		Anchor = INDEX_NONE; Blend = FVector2f::ZeroVector; bByHand = true; Still = 0.f;
 	}
 	else if (bLooking)
 	{
-		if (!bWasLooking) { Dist = Offset.Size(); Pull = FVector2f::ZeroVector; bJump = true; }
+		if (!bWasLooking) { Dist = FromCar.Size(); Pull = FVector2f::ZeroVector; bJump = true; }
 		// 30 degrees of looking down bring it all the way in.
 		if (const float By = Tilt - TiltWas; FMath::Abs(By) > .01f) { Dist -= By / 30.f * Far; Tilted = 0.f; }
 		Dist = FMath::Clamp(Dist, FMath::Min(300.f, Far), Far);
@@ -375,7 +375,7 @@ void AItemThrower::AimFree(const FVector2f& Nudge, float Dt, bool bFirst)
 
 	const FSurfer* Who = Anchored();
 	// Beaten: it stays right there and takes whoever is beside them.
-	if (Anchor != INDEX_NONE && !Who) { Anchor = INDEX_NONE; Free = Offset; bByHand = true; Still = 1.f; LookWait = 0.f; }
+	if (Anchor != INDEX_NONE && !Who) { Anchor = INDEX_NONE; Free = FromCar; bByHand = true; Still = 1.f; LookWait = 0.f; }
 	if (!bFirst && !bLooking && Nudge.IsNearlyZero() && (LookWait -= Dt) <= 0.f)
 	{
 		LookWait = .15f;

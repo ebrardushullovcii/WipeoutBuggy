@@ -18,7 +18,7 @@ class AItemThrower : public AActor
 	GENERATED_BODY()
 
 public:
-	static constexpr int32 Slots = 2, Steps = 3, MostCrew = 6;
+	static constexpr int32 Slots = 2, StepCount = 3, MostCrew = 6;
 
 	AItemThrower();
 	void Setup(ARoundGame* InRound);
@@ -234,7 +234,7 @@ private:
 	float LookFresh = 0.f, Dist = 1500.f, TiltWas = 0.f, Tilted = 100.f;
 	bool bWasLooking = false;
 	/** Where the ring is, seen from the car. */
-	FVector2f Offset = FVector2f::ZeroVector, Pull = FVector2f::ZeroVector, LastButt = FVector2f::ZeroVector;
+	FVector2f FromCar = FVector2f::ZeroVector, Pull = FVector2f::ZeroVector, LastButt = FVector2f::ZeroVector;
 	TArray<int32> Marked;
 	float MarkWait = 0.f;
 	int32 Tally[Slots] = { 0, 0 };
