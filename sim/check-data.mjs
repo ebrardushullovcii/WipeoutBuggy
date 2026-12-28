@@ -561,6 +561,26 @@ for (const m of table('maps')) {
   else need(print(file) === ok.mapFile, ok.map, 'It has changed since its ground was checked for steep places.', again);
 }
 
+// ---------------------------------------------------------------- the chests on the maps
+
+// Every spot has to be driven at with a new buggy before it counts, see harness/ChestTests.cpp. This only needs the tables, so it looks at all maps everywhere.
+const driven = JSON.parse(text(path.join(DATA, 'loot-checked.json')) || '{}');
+for (const m of table('maps')) {
+  const spots = table('map_loot_spots').filter(r => r.Map === m.Name), was = driven[m.Name], again = `Run python3 harness/harness.py chests ${m.Name} --write with the map's solid shapes. --find looks for a better place nearby.`;
+  if (!spots.length) continue;
+  if (!was) { need(false, at('map_loot_spots', spots[0]), `Nobody has driven at the chests of ${m.Name}.`, again); continue; }
+  const grid = path.join(DATA, `ground-${m.Name.toLowerCase()}.bin.gz`);
+  if (fs.existsSync(grid)) need(print(grid) === was.grid, 'data/loot-checked.json', `The ground of ${m.Name} has changed since somebody drove at its chests.`, again);
+  spots.forEach((r, i) => {
+    const w = was.spots[i];
+    const same = !!w && Math.hypot(w.x - r.X, w.y - r.Y) < .3 && Math.abs(w.z - r.Z) < .6;
+    need(same, at('map_loot_spots', r), "Nobody has driven at this chest where it stands now.", again); if (!same) return;
+    need(w.border >= 60, at('map_loot_spots', r), `It's only ${w.border} m from the border, so whoever fetches it fast is off the map.`, 'Keep 60 m.');
+    need(w.reached >= 6 && w.reached * 4 >= w.starts && w.stayed * 10 >= w.reached * 9, at('map_loot_spots', r), 'A new buggy hardly gets there, or gets into trouble after it.', again);
+    for (const o of spots.slice(0, i)) need(Math.hypot(o.X - r.X, o.Y - r.Y) >= 25, at('map_loot_spots', r), `It stands right beside ${o.DisplayName}.`, 'Keep 25 m between two chests.');
+  });
+}
+
 // ---------------------------------------------------------------- the numbers from before the balancing
 for (const b of table('balance_before')) {
   const r = row(b.Table, b.Row), again = 'Run node sim/balance-before.mjs. It writes this table again and keeps the reasons.';

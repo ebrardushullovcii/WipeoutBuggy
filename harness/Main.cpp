@@ -18,6 +18,7 @@ int TestFirstHour(const std::string& Repo, const std::string& Maps);
 int TestProblemZip(const std::string& Place);
 int TestFlyers(const std::string& Repo, const std::string& Maps);
 int TestLoot(const std::string& Repo, const std::string& Maps);
+int TestChests(const std::string& Repo, const std::string& Maps, const std::vector<std::string>& Args);
 int TestSpecials(const std::string& Repo, const std::string& Maps);
 int TestHeights(const std::string& Repo, const std::string& Maps);
 int TestSurprises(const std::string& Repo, const std::string& Maps);
@@ -129,6 +130,7 @@ int main(int N, char** A)
 	if ((N == 4 || (N == 5 && std::string(A[4]).rfind("--case=", 0) == 0)) && std::string(A[1]) == "mechanics") return TestMechanics(A[2], A[3], N == 5 ? std::string(A[4]).substr(7) : std::string());
 	if (N == 4 && std::string(A[1]) == "flyers") return TestFlyers(A[2], A[3]);
 	if (N == 4 && std::string(A[1]) == "loot") return TestLoot(A[2], A[3]);
+	if (N >= 4 && std::string(A[1]) == "chests") return TestChests(A[2], A[3], std::vector<std::string>(A + 4, A + N));
 	if (N == 4 && std::string(A[1]) == "specials") return TestSpecials(A[2], A[3]);
 	if (N == 4 && std::string(A[1]) == "heights") return TestHeights(A[2], A[3]);
 	if (N == 4 && std::string(A[1]) == "surprises") return TestSurprises(A[2], A[3]);

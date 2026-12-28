@@ -1,97 +1,97 @@
-Name,Map,DisplayName,X,Y
-Coast_Loot_01,Coast,Pearl Key,131,-52
-Coast_Loot_02,Coast,Gull Key,-126,249
-Coast_Loot_03,Coast,Net Loft,-111,66
-Coast_Loot_04,Coast,Sun Loft,128,191
-Coast_Loot_05,Coast,Light Ledge,69,-52
-Coast_Loot_06,Coast,Gorge Flight,8,-44
-Coast_Loot_07,Coast,Spray,13,-12.6
-Coast_Loot_08,Coast,North Cut,-25,61
-Coast_Loot_09,Coast,West Bluff,-106,29
-Coast_Loot_10,Coast,Spring,1,18
-Coast_Loot_11,Coast,East Knoll,94,28
-Coast_Loot_12,Coast,Windmill,66,202
-Redwater_Loot_01,Redwater,Copper table,-117,10
-Redwater_Loot_02,Redwater,Kiln table,111,54
-Redwater_Loot_03,Redwater,Mill roof,-48,-107
-Redwater_Loot_04,Redwater,Pay office,16,-131
-Redwater_Loot_05,Redwater,Mine floor,-132,67
-Redwater_Loot_06,Redwater,Red bend,-10,156
-Redwater_Loot_07,Redwater,Lee dune,-160,-196
-Redwater_Loot_08,Redwater,Sail rock,168,176
-Redwater_Loot_09,Redwater,Cannon landing,141,24
-Redwater_Loot_10,Redwater,North rim,-72,198
-Redwater_Loot_11,Redwater,West wind,-256,-38
-Redwater_Loot_12,Redwater,Long jump,-12,-203
-Dam_Loot_01,Dam,West lookout,-325,165
-Dam_Loot_02,Dam,Drowned island,-236,232
-Dam_Loot_03,Dam,Lonely island,-38,238
-Dam_Loot_04,Dam,First roof,-64,98
-Dam_Loot_05,Dam,Last roof,-58,146
-Dam_Loot_06,Dam,Plughole rim,212,238
-Dam_Loot_07,Dam,Under the bridge,157.3,-172.3
-Dam_Loot_08,Dam,Over the bridge,-319.5,-70.9
-Dam_Loot_09,Dam,Plughole landing,108,-96
-Dam_Loot_10,Dam,East lookout,290,62
-Dam_Loot_11,Dam,Far shore,302,205
-Dam_Loot_12,Dam,Long jump,52.9,-243.2
-Ship_Loot_01,Ship,Dry pool,-92,-62
-Ship_Loot_02,Ship,Cake top,126,0
-Ship_Loot_03,Ship,Helipad,246,0
-Ship_Loot_04,Ship,First cabin,-241.3,24.6
-Ship_Loot_05,Ship,Last cabin,-274.6,73.5
-Ship_Loot_06,Ship,Starboard cabin,-274.6,-73.5
-Ship_Loot_07,Ship,In the net to port,20,162.5
-Ship_Loot_08,Ship,In the net to starboard,60,-162.5
-Ship_Loot_09,Ship,Bow,294,0
-Ship_Loot_10,Ship,Sun deck,250,62
-Ship_Loot_11,Ship,Stern,-292,40
-Ship_Loot_12,Ship,Slide landing,-112,3
-Corn_Loot_01,Corn,West barn,-146,8
-Corn_Loot_02,Corn,Tank barn,62,-76
-Corn_Loot_03,Corn,South barn,-46,-164
-Corn_Loot_04,Corn,Third greenhouse,35.2,140.8
-Corn_Loot_05,Corn,Long jump,30,214
-Corn_Loot_06,Corn,Not this one,-134,200
-Corn_Loot_07,Corn,Bull's eye,166,20
-Corn_Loot_08,Corn,Aliens were here,-206,-178
-Corn_Loot_09,Corn,West ditch,-255,-74
-Corn_Loot_10,Corn,East ditch,250,-100
-Corn_Loot_11,Corn,Scarecrow,112,-177
-Corn_Loot_12,Corn,Far corner,240,116
-Airport_Loot_01,Airport,Gate 1,-54,168
-Airport_Loot_02,Airport,Gate 2,0,174
-Airport_Loot_03,Airport,Gate 3,54,168
-Airport_Loot_04,Airport,Oversize baggage,-160,188
-Airport_Loot_05,Airport,Boarding,228,16
-Airport_Loot_06,Airport,East plane,104,-16
-Airport_Loot_07,Airport,West plane,-206,8
-Airport_Loot_08,Airport,South plane,-96,-206
-Airport_Loot_09,Airport,Runway hump,98,-132
-Airport_Loot_10,Airport,Nothing to declare,139,-3
-Airport_Loot_11,Airport,Lost property,206,-148
-Airport_Loot_12,Airport,Fragile,126,200
-Ski_Loot_01,Ski,Room 3,184,-4
-Ski_Loot_02,Ski,Room 7,227,-26
-Ski_Loot_03,Ski,Room 9,184,-64
-Ski_Loot_04,Ski,Penalty spot,-92,-22
-Ski_Loot_05,Ski,Long jump,107.5,168.7
-Ski_Loot_06,Ski,West lip,-220.3,69.5
-Ski_Loot_07,Ski,East lip,237,69.7
-Ski_Loot_08,Ski,South lip,-62.9,-205.6
-Ski_Loot_09,Ski,Moguls,12,-178
-Ski_Loot_10,Ski,Under the snowman,-46,226
-Ski_Loot_11,Ski,Lost ski,222,-99
-Ski_Loot_12,Ski,Far corner,-244,108
-Moon_Loot_01,Moon,Left eye,-108,100
-Moon_Loot_02,Moon,Right eye,108,100
-Moon_Loot_03,Moon,Left eyebrow,-111.1,178
-Moon_Loot_04,Moon,Right eyebrow,111.1,178
-Moon_Loot_05,Moon,Long jump,64,-206
-Moon_Loot_06,Moon,Middle tooth,17.1,-155.3
-Moon_Loot_07,Moon,Left corner of the mouth,-150.3,-85.8
-Moon_Loot_08,Moon,Right corner of the mouth,151,-85
-Moon_Loot_09,Moon,Foot of the lever,156,-36
-Moon_Loot_10,Moon,Left temple,-212,130
-Moon_Loot_11,Moon,Right temple,206,134
-Moon_Loot_12,Moon,Dark side,214,-94
+Name,Map,DisplayName,X,Y,Z
+Coast_Loot_01,Coast,Pearl Key,131,-52,5.2
+Coast_Loot_02,Coast,Gull Key,-126,249,5.3
+Coast_Loot_03,Coast,Net Loft,-111,66,11.2
+Coast_Loot_04,Coast,Sun Loft,136.6,179.9,5.6
+Coast_Loot_05,Coast,Light Ledge,69,-69,13.9
+Coast_Loot_06,Coast,Gorge Flight,27.9,-45.3,8.7
+Coast_Loot_07,Coast,Spray,13,-9.9,12.9
+Coast_Loot_08,Coast,North Cut,-25,61,15.6
+Coast_Loot_09,Coast,West Bluff,-106,29,16.2
+Coast_Loot_10,Coast,Spring,1,18,15.1
+Coast_Loot_11,Coast,East Knoll,94,28,16.1
+Coast_Loot_12,Coast,Windmill,66,221,11.2
+Redwater_Loot_01,Redwater,Copper table,-117,10,21
+Redwater_Loot_02,Redwater,Kiln table,111,54,22
+Redwater_Loot_03,Redwater,Mill roof,-48,-107,11
+Redwater_Loot_04,Redwater,Pay office,16,-131,9.6
+Redwater_Loot_05,Redwater,Mine floor,-132,67,14.1
+Redwater_Loot_06,Redwater,Red bend,-10,156,3.7
+Redwater_Loot_07,Redwater,Lee dune,-160,-196,8.5
+Redwater_Loot_08,Redwater,Sail rock,168,176,21
+Redwater_Loot_09,Redwater,Cannon landing,141,24,9.6
+Redwater_Loot_10,Redwater,North rim,-72,198,22
+Redwater_Loot_11,Redwater,West wind,-256,-38,15.4
+Redwater_Loot_12,Redwater,Long jump,-13.9,-189.1,5.3
+Dam_Loot_01,Dam,West lookout,-325,165,38
+Dam_Loot_02,Dam,Drowned island,-236,232,32
+Dam_Loot_03,Dam,Lonely shore,48,104,23.3
+Dam_Loot_04,Dam,First roof,-64,98,24.7
+Dam_Loot_05,Dam,Last roof,-29,98.1,25.1
+Dam_Loot_06,Dam,East shore,288,128,21.1
+Dam_Loot_07,Dam,Under the bridge,157.3,-172.3,31.4
+Dam_Loot_08,Dam,Over the bridge,-319.5,-70.9,45.1
+Dam_Loot_09,Dam,Plughole landing,108,-96,23.4
+Dam_Loot_10,Dam,East lookout,290,62,38
+Dam_Loot_11,Dam,Far shore,302,205,36
+Dam_Loot_12,Dam,Long jump,59.8,-244.6,26.8
+Ship_Loot_01,Ship,Dry pool,-92,-62,8.8
+Ship_Loot_02,Ship,Cake top,126,0,26
+Ship_Loot_03,Ship,Helipad,246,0,18.2
+Ship_Loot_04,Ship,First cabin,-241.3,24.6,22.4
+Ship_Loot_05,Ship,Last cabin,-274.6,73.5,20.6
+Ship_Loot_06,Ship,Starboard cabin,-274.6,-73.5,20.6
+Ship_Loot_07,Ship,In the net to port,20,162.5,8.4
+Ship_Loot_08,Ship,In the net to starboard,60,-162.5,8.4
+Ship_Loot_09,Ship,Bow,294,0,13.8
+Ship_Loot_10,Ship,Sun deck,250,62,16.7
+Ship_Loot_11,Ship,Stern,-292,40,14.8
+Ship_Loot_12,Ship,Slide landing,-112,3,13.1
+Corn_Loot_01,Corn,West barn,-146,8,16.3
+Corn_Loot_02,Corn,Tank barn,62,-76,12.4
+Corn_Loot_03,Corn,South barn,-46,-164,14.9
+Corn_Loot_04,Corn,Third greenhouse,35.2,140.8,10
+Corn_Loot_05,Corn,Long jump,30,214,9.2
+Corn_Loot_06,Corn,Not this one,-134,200,8.3
+Corn_Loot_07,Corn,Bull's eye,166,20,5.6
+Corn_Loot_08,Corn,Aliens were here,-206,-178,10
+Corn_Loot_09,Corn,West ditch,-255,-74,5.3
+Corn_Loot_10,Corn,East ditch,250,-100,5.3
+Corn_Loot_11,Corn,Scarecrow,112,-177,10.3
+Corn_Loot_12,Corn,Far corner,240,116,7.3
+Airport_Loot_01,Airport,Gate 1,-54,168,14.8
+Airport_Loot_02,Airport,Gate 2,0,174,14.8
+Airport_Loot_03,Airport,Gate 3,54,168,14.8
+Airport_Loot_04,Airport,Oversize baggage,-160,188,12.6
+Airport_Loot_05,Airport,Boarding,228,16,7
+Airport_Loot_06,Airport,East plane,104,-16,15.4
+Airport_Loot_07,Airport,West plane,-206,8,14.9
+Airport_Loot_08,Airport,South plane,-96,-206,10.1
+Airport_Loot_09,Airport,Runway hump,98,-132,10
+Airport_Loot_10,Airport,Nothing to declare,139,-3,7
+Airport_Loot_11,Airport,Lost property,206,-148,6
+Airport_Loot_12,Airport,Fragile,126,200,15.7
+Ski_Loot_01,Ski,Room 3,184,-4,26.1
+Ski_Loot_02,Ski,Room 7,227,-26,34.6
+Ski_Loot_03,Ski,Room 9,184,-64,28.7
+Ski_Loot_04,Ski,Penalty spot,-92,-22,6.6
+Ski_Loot_05,Ski,Long jump,109.4,154.8,24.2
+Ski_Loot_06,Ski,West lip,-220.3,69.5,36.4
+Ski_Loot_07,Ski,East lip,237,69.7,39.6
+Ski_Loot_08,Ski,South lip,-62.9,-205.6,38.1
+Ski_Loot_09,Ski,Moguls,12,-178,25.4
+Ski_Loot_10,Ski,Under the snowman,-44.1,212.1,35.9
+Ski_Loot_11,Ski,Lost ski,222,-99,34.7
+Ski_Loot_12,Ski,Far corner,-244,108,40
+Moon_Loot_01,Moon,Left eye,-108,100,6.2
+Moon_Loot_02,Moon,Right eye,108,100,5.4
+Moon_Loot_03,Moon,Left eyebrow,-111.1,178,24.2
+Moon_Loot_04,Moon,Right eyebrow,111.1,178,22.9
+Moon_Loot_05,Moon,Long jump,64,-206,15.2
+Moon_Loot_06,Moon,Middle tooth,17.1,-155.3,13.4
+Moon_Loot_07,Moon,Left corner of the mouth,-150.3,-85.8,6.9
+Moon_Loot_08,Moon,Right corner of the mouth,151,-85,7.4
+Moon_Loot_09,Moon,Foot of the lever,156,-36,17.4
+Moon_Loot_10,Moon,Left temple,-212,130,11.2
+Moon_Loot_11,Moon,Right temple,206,134,11.8
+Moon_Loot_12,Moon,Dark side,214,-94,10.9

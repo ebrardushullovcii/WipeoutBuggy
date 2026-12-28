@@ -2,6 +2,8 @@
 
 Findings from a systematic agent audit on 25 December 2026 across all 8 maps (`Coast`, `Redwater`, `Dam`, `Ship`, `Corn`, `Airport`, `Ski`, `Moon`). Nothing in here changes map layouts or `data/` balance tables; the seven code bugs found during this audit are fixed in [PR #390](https://github.com/ebrardushullovcii/WipeoutBuggy/pull/390), and all map-layout and wave-schedule issues are reported below with coordinates, seeds, and reproduction steps.
 
+> **The chests are repaired since 28 December.** All 96 spots were driven at with a new buggy, 14 moved, and the game goes by `data/map_loot_spots.csv` now. The spot numbers and places of chests below are the old ones.
+
 ## Scope and method
 
 Every check ran on the headless C++ harness (`harness/build/play`) against all 8 exported solid-ground maps (`harness/maps/*.bin`) and all 9 walking grids (`data/ground-*.bin.gz`, including `ground-airport-flight9.bin.gz`):

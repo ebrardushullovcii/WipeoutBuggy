@@ -1,6 +1,7 @@
 #include "WeaponTells.h"
 #include "WeaponAlienAbduction.h"
 #include "WeaponKraken.h"
+#include "WeaponLightningLink.h"
 #include "WeaponMapShow.h"
 #include "WeaponMerge.h"
 #include "WeaponStormGrid.h"
@@ -14,6 +15,7 @@ void FWeaponTells::Clear()
 	FPluggedIn::Unplug();
 	FStripped::Until.Reset();
 	FBouncer::Shut = INDEX_NONE;
+	FLinkLook::Feet.Reset();
 }
 
 FString FWeaponTells::Left()
@@ -26,5 +28,6 @@ FString FWeaponTells::Left()
 	if (FPluggedIn::Exits.Num() || FPluggedIn::Sent.Num()) Out.Add(TEXT("towers plugged together"));
 	if (FStripped::Until.Num()) Out.Add(TEXT("a boss without its hat"));
 	if (FBouncer::Shut != INDEX_NONE) Out.Add(TEXT("a closed landing place"));
+	if (FLinkLook::Feet.Num()) Out.Add(TEXT("a lightning link"));
 	return FString::Join(Out, TEXT(", "));
 }

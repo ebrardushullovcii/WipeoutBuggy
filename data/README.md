@@ -60,7 +60,8 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `card_signs` | The small signs on a chest's card. `Does`: what a player has to do for it, `None` is nothing. `AtFirst`: `Strong` or `Grows`, for effects the game works it out. `Flyers`: only for effects that hurt somebody themselves, a weapon's sign comes from what its shots hit. Things without a row work by themselves. `python3 harness/card_signs_check.py` fails when a row isn't true, and `--strength` measures `AtFirst` |
 | `surprises` | One number of the chest that runs away, of the tank's hats or of Dustin the vacuum cleaner, see [surprises-code.md](../docs/surprises-code.md) |
 | `tank_hats` | One hat for the water tank: its map, what you have to do for it and how often, its icon. `Ready` is False while something it needs isn't in the game |
-| `maps`, `map_roads`, `map_road_points`, `map_sites`, `map_loot_spots` | The coast and Redwater, copied from the map project |
+| `maps`, `map_roads`, `map_road_points`, `map_sites` | The coast and Redwater, copied from the map project |
+| `map_loot_spots` | Where chests stand, in meters. `Z` is the height of the ground there, or of the chest where it hangs in the air. The game goes by this table and no longer by the markers in the maps. Every spot has to be driven at before it counts, see [the harness](../docs/harness.md) |
 | `wildlife` | One animal that lives on a map: how many, how shy and how fast. See [the animals](../docs/animals.md) |
 | `finale` | One number of the giant dam's finale, see [finale-code.md](../docs/finale-code.md) |
 | `map_events` | One big event of a map. `Kind` is `Water` for a flood with its height, seconds and sounds, see [moving-water.md](../docs/moving-water.md), or `Show` for the newer maps, see [map-tricks.md](../docs/map-tricks.md) |
