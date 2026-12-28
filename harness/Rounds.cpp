@@ -935,6 +935,7 @@ namespace
 				All->SetNumberField(TEXT("enemy_drops"), Game->Loot()->EnemyDrops);
 				All->SetNumberField(TEXT("marked_drops"), Game->Loot()->MarkedDrops);
 				All->SetNumberField(TEXT("map_drops"), Game->Loot()->MapDrops);
+				if (const ASurprises* Odd = ASurprises::Of(Game)) { FList L; for (const double V : { double(Odd->Little.Came), double(Odd->Little.Taken), double(Odd->Little.Stars), double(Odd->Little.Pulled) }) L.Add(MakeShared<FJsonValueNumber>(R1(V))); All->SetArrayField(TEXT("little"), L); }
 				All->SetNumberField(TEXT("fight_seconds"), FightingSeconds);
 				All->SetNumberField(TEXT("boost_seconds"), BoostSeconds);
 				FJson LevelsByWave = MakeShared<FJsonObject>();
@@ -947,7 +948,7 @@ namespace
 				{ const FJson By = MakeShared<FJsonObject>(); for (const auto& X : CarBeat) By->SetNumberField(X.Key.ToString(), X.Value); All->SetObjectField(TEXT("car_beat"), By); }
 				{ FList L; for (const ATowerActor* X : Game->Towers) { const FJson O = MakeShared<FJsonObject>(); O->SetStringField(TEXT("kind"), X->Info->Name.ToString()); O->SetNumberField(TEXT("square"), X->Site->Id); O->SetNumberField(TEXT("earned"), R1(X->Earned)); L.Add(MakeShared<FJsonValueObject>(O)); } All->SetArrayField(TEXT("stands"), L); }
 				All->SetNumberField(TEXT("pair_from"), PairFrom); All->SetNumberField(TEXT("merged_in"), MergedIn); if (MergedIn) All->SetStringField(TEXT("merged_into"), MergedInto.ToString());
-				All->SetNumberField(TEXT("least_car"), R1(LeastCar * 100)); All->SetNumberField(TEXT("xp_left"), Game->Xp); All->SetNumberField(TEXT("extra_waves"), Game->ExtraCleared());
+				All->SetNumberField(TEXT("least_car"), R1(LeastCar * 100)); All->SetNumberField(TEXT("xp_left"), Game->Xp); All->SetNumberField(TEXT("xp_earned"), R1(Game->News.XpEarned)); All->SetNumberField(TEXT("extra_waves"), Game->ExtraCleared());
 				if (Game->Items()) { All->SetNumberField(TEXT("items_thrown"), Game->Items()->Thrown); All->SetNumberField(TEXT("item_hits"), Game->News.ItemHits); }
 				// What the game's own log wrote about every wave, and what happened in it.
 				if (UPlayLog* L = UPlayLog::Get(Game)) { if (L->bInWave) L->EndWave(); L->Flush(); FString S; FList Waves, Events; if (FFileHelper::LoadFileToString(S, *L->File)) { TArray<FString> Lines; S.ParseIntoArrayLines(Lines); for (const FString& X : Lines) if (const FJson O = Parsed(X)) { const FString Kind = Text(O, TEXT("line")); if (Kind == TEXT("event")) Events.Add(MakeShared<FJsonValueObject>(O)); if (Kind == TEXT("wave")) { FJson By = MakeShared<FJsonObject>(); for (const auto& R : Reached[int32(Num(O, TEXT("wave"), 0))]) By->SetNumberField(FString(R.first.c_str()), R.second); O->SetObjectField(TEXT("reached_tank"), By); FList At; for (const int32 N : Fell[int32(Num(O, TEXT("wave"), 0))]) At.Add(MakeShared<FJsonValueNumber>(N)); O->SetArrayField(TEXT("fell_at"), At); Waves.Add(MakeShared<FJsonValueObject>(O)); } } } All->SetArrayField(TEXT("waves"), Waves); All->SetArrayField(TEXT("events"), Events); }

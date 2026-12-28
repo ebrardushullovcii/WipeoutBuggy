@@ -62,7 +62,9 @@ void FDustin::Plan(const ARoundGame& Game)
 	if (Dice.FRand() < Tuned(TEXT("DustinChance"))) ComesIn = Dice.FRandRange(5.f, 30.f);
 }
 
-bool FDustin::FindPlace(ARoundGame& Game, FVector& At)
+bool FDustin::FindPlace(ARoundGame& Game, FVector& At) { return Place(Game, Dice, {}, At); }
+
+bool FDustin::Place(ARoundGame& Game, FRandomStream& Dice, TConstArrayView<TPair<FVector2f, float>> Not, FVector& At)
 {
 	const TArray<FRoad>& Roads = Game.Map().Roads;
 	const FWalkGrid& Grid = Game.Crowd()->Grid;
@@ -72,6 +74,7 @@ bool FDustin::FindPlace(ARoundGame& Game, FVector& At)
 	if (Open < 1) return false;
 	// What nobody should have to share: chests and the places they come down, and towers.
 	TArray<TPair<FVector2f, float>> Taken;
+	for (const TPair<FVector2f, float>& N : Not) Taken.Add(N);
 	const auto Keep = [&Taken](const FVector& Of, float Metres) { Taken.Add({ FVector2f(Of.X, Of.Y), Metres * 100.f }); };
 	for (const FTransform& T : Game.Loot()->AllPlaces()) Keep(T.GetLocation(), 25.f);
 	for (const FChest& C : Game.Loot()->Chests()) Keep(C.At, 25.f);

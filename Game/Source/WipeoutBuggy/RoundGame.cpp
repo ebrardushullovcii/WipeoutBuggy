@@ -1555,19 +1555,34 @@ void ARoundGame::MoveDrops(float Dt)
 		if (D.Fly < 0.f && Buggy && !IsOver() && FVector::Dist2D(D.At, C) < Reach && FMath::Abs(D.At.Z - C.Z) < 900.f) { D.Fly = 0.f; D.FlyFrom = D.At; }
 		if (D.Fly >= 0.f)
 		{
-			D.Fly += Dt * 4.5f;
+			D.Fly += Dt * D.Pace;
 			const float A = FMath::Min(D.Fly, 1.f);
 			D.At = FMath::Lerp(D.FlyFrom, C, A * A) + FVector(0, 0, 160.f * FMath::Sin(A * PI));
 			if (D.Fly >= 1.f)
 			{
 				TakeStars(D.Xp, 1);
-				Noise2D("XpPickup");
+				// Hundreds can arrive together, and nobody hears more than so many.
+				if (const double T = Surfers->Clock(); T < PickupHeard || T > PickupHeard + .03) { PickupHeard = T; Noise2D("XpPickup"); }
 				Drops.RemoveAtSwap(i);
 			}
 		}
 		else if (D.Age > Life) { ASurprises::StarFaded(this, D.At, D.Xp); Drops.RemoveAtSwap(i); }
 		else if (D.Age > Life - FClam::Before && FClam::Takes(*this, D.At, D.Xp)) Drops.RemoveAtSwap(i);
 	}
+}
+
+float ARoundGame::PullStars(const FVector& At, float Reach, int32& Count)
+{
+	float Worth = 0.f;
+	const FVector C = Buggy ? Buggy->GetActorLocation() : At;
+	for (FXpDrop& D : Drops)
+	{
+		if (D.Fly >= 0.f || FVector::DistSquared2D(D.At, At) > FMath::Square((double)Reach)) continue;
+		D.Fly = 0.f; D.FlyFrom = D.At;
+		D.Pace = 1.f / FMath::Lerp(.35f, 1.4f, FMath::Clamp(float(FVector::Dist2D(D.At, C)) / FMath::Max(Reach, 1.f), 0.f, 1.f));
+		Worth += D.Xp; ++Count;
+	}
+	return Worth;
 }
 
 void ARoundGame::TakeStars(float Worth, int32 Count)
