@@ -22,7 +22,7 @@ Every tower has the same prices, on both paths. They're `XpCost` in `data/tower_
 
 ## Two goals
 
-- **Right-click a tier** on either path, or focus it and use G or pad X. Repeat to clear that path. Each path gets its own goal. Both show on the figure’s flag and both panels.
+- **Right-click a tier** on either path, or focus it and use G or pad X. Repeat to clear that path. Each path gets its own goal. The two rows on the card mark goals with gold stars.
 - **Pick the main path** by setting a goal above tier 2. A conflicting goal on the other side drops to 2, or clears if it is already there. A notice tells you which goal changed. Once a tower actually owns tier 3, the opposite path stops at 2. Endless normally allows 6 and 6.
 - **Cheaper next step first.** One tower has one savings balance. With two goals the tower prefers its cheaper next step, then the lower tier, then the top row. Across the map the tower needing the least player XP buys first, one step per half second. Purchases wait while building. Clearing or finishing one path leaves the other in place.
 - **Choose who pays.** The switch on either panel, P or pad L3 changes all goals. The same choice is under Comfort in Settings and Round in F1. Tower XP only is the default, including when loading an older round. Also your XP lets towers pay the difference from your wallet while you drive. They never borrow on Clamantha’s credit and respect the reserve set in F1. Manual purchases still show what you will pay.
@@ -30,7 +30,7 @@ Every tower has the same prices, on both paths. They're `XpCost` in `data/tower_
 
 ## Group goals
 
-Choose **Select all** or right-click the tray card. Pick a tier on one or both paths, then confirm or cancel. The purple outlines show eligible towers. The count excludes towers that cannot follow the order. Leaving a path blank preserves its compatible goals. Already reached tiers stay bought.
+Choose **Group goals** or right-click the tray card to select a type. Shift-click individual towers for a smaller group. Pick a tier on one or both paths, then confirm or cancel. The purple outlines show eligible towers. The count excludes towers that cannot follow the order. Leaving a path blank preserves its compatible goals. Already reached tiers stay bought.
 
 The preview includes retained goals, counts each tower’s savings just once, allows temporary coupons to expire and never transfers surplus savings from one tower to another. With tower XP only it shows **0 of your XP**. Changing the wallet switch changes the policy for all goals immediately, independently of confirming an order.
 

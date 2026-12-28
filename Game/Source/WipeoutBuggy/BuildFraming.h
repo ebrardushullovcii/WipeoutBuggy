@@ -8,7 +8,7 @@ namespace BuildFraming
 {
 	constexpr float Pitch = 68.f, Fov = 50.f;
 	inline float OverviewPitch = 43.f;
-	inline float MenuPercent = 21.f;
+	inline float MenuPercent = 0.f;
 	inline float Margin = 15.f; // metres of building ground beyond the routes and squares
 	inline float Focal(float Width) { return .5f * Width / FMath::Tan(FMath::DegreesToRadians(Fov * .5f)); }
 

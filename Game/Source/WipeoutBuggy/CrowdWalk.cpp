@@ -123,11 +123,13 @@ int32 ACrowd::PickGate(int32 Road, float LeaveAt, FRandomStream& Luck) const
 	return INDEX_NONE;
 }
 
-const TArray<ACrowd::FTrail>& ACrowd::Trails()
+const TArray<ACrowd::FTrail>& ACrowd::Trails(int32 ForWave)
 {
 	Grid.Update(); // the building view stops the clock, but the other thread may be done by now
-	const int32 Open = FMath::Clamp(Round->RoadsOpen(), 1, Map->Roads.Num());
-	const int32 Main = Open > 1 ? Round->MainRoad() : INDEX_NONE;
+	const auto& Schedule = Round->AllWaves();
+	const bool bPreview = Schedule.IsValidIndex(ForWave - 1);
+	const int32 Open = FMath::Clamp(bPreview ? Schedule[ForWave - 1].RoadsOpen : Round->RoadsOpen(), 1, Map->Roads.Num());
+	const int32 Main = Open > 1 ? (bPreview ? Round->MainRoad(ForWave) : Round->MainRoad()) : INDEX_NONE;
 	const float Share = ShareOf(FGameData::Get().Enemy("Surfer"), INDEX_NONE - 1), Most = Main == INDEX_NONE ? 0.f : ARoundGame::MainRoadShare();
 	uint32 Key = HashCombine(HashCombine(GetTypeHash(Open), GetTypeHash(Share)), HashCombine(GetTypeHash(Main), GetTypeHash(Most)));
 	for (const float V : { Around, Detour }) Key = HashCombine(Key, GetTypeHash(V));

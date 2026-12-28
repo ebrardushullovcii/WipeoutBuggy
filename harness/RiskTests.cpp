@@ -63,6 +63,7 @@
 #include "TowTower.h"
 #include "TowerActor.h"
 #include "TowerSale.h"
+#include "TowerSigns.h"
 #include "ViewCull.h"
 #include "WeaponMapShow.h"
 #include "WeaponMerge.h"
@@ -1458,6 +1459,40 @@ namespace
 		Expect(Cannons[0]->Tier[0] == 1 && Cannons[0]->Tier[1] == 1 && Round->Xp == Wallet - 43,
 			"island: one purchase per button with savings first");
 		Round->SetBuilding(false);
+	}
+
+	static void TestTowerSigns()
+	{
+		ARoundGame* R = nullptr;
+		ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(R, Car, 284, "tower_signs");
+		if (!R || !Car) return;
+		const auto& D = FGameData::Get();
+		for (const FName Kind : D.TowerOrder) if (const auto* I = D.Tower(Kind); I && I->bReady)
+			for (int32 Path : { 0, 1 }) Expect(TowerSigns::Path(*I, Path) != TowerSigns::None, "board: a symbol on each path");
+		ATowerActor* A = R->Build(0, "WaterCannon");
+		ATowerActor* B = R->Build(1, "Freezer");
+		if (!A || !B) { Expect(false, "board: two towers"); return; }
+		A->Upgrade(1); B->Upgrade(0);
+		R->SkipTo(21);
+		TowerSigns::FBoard Board;
+		Board.Read(*R);
+		Expect(Board.Wave == 21 && Board.MainRoad == R->MainRoad(), "board: main road of the coming wave");
+		Expect(Board.Island[TowerSigns::Strong] == 1 && Board.Island[TowerSigns::Far] == 1 && Board.Island[TowerSigns::Slow] == 1,
+			"board: both uses of the upgraded cannon count, plus the freezer");
+		B->HurtTower(1.e6f);
+		Board.Read(*R);
+		Expect(!Board.Island[TowerSigns::Slow], "board: a broken tower cannot cover a road");
+		R->StartWave();
+		int32 Sum = 0;
+		for (const auto& X : Board.Coming)
+		{
+			int32 Queued = 0;
+			for (const auto& G : R->Queue) if (G.Enemy == X.Name) Queued += G.Count;
+			Expect(Queued == X.Many, "board: counts include actual hunter replacements and specials");
+			Sum += X.Many;
+		}
+		Expect(Sum && Sum == R->SurfersInWave(), "board: total matches the whole spawn queue");
 	}
 
 	static void TestTwoGoalsAndSale()
@@ -3774,6 +3809,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "goal_buttons", TestGoalButtons },
 		{ "island_orders", TestIslandOrders },
 		{ "sell_and_plan", TestTwoGoalsAndSale },
+		{ "tower_signs", TestTowerSigns },
 		{ "tow_truck_hook_and_move", TestTowTruckHookAndMove },
 		{ "finds_wheel_cart_gnorman", TestFindsWheelCartGnorman },
 		{ "marked_chest_carrier", TestChestCarriers },

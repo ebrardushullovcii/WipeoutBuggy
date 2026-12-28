@@ -1,0 +1,182 @@
+// Keep both next steps visible. The card moves around the tower, never the other way around.
+#include "RoundScreens.h"
+#include "Endless.h"
+#include "GameData.h"
+#include "MergedTowers.h"
+#include "PathLines.h"
+#include "RoundController.h"
+#include "RoundGame.h"
+#include "TowerActor.h"
+
+using namespace Sign;
+
+namespace
+{
+	FName TierButton(int32 P, int32 N) { return FName(*FString::Printf(TEXT("Tier%d"), P * 10 + N)); }
+	void Caption(const FPainter& P, FString S, FVector2f A, float Width, EFont Face, float Px, FLinearColor Color, EAlign Align = EAlign::Left)
+	{
+		const float Scaled = Px * FMath::Min(1.f, Width / FMath::Max(1.f, Measure(S, Font(Face, Px)).X * 1.045f));
+		P.Text(S, A + FVector2f(0, (Px - Scaled) * .5f), Face, Scaled, Color, Align);
+	}
+}
+
+bool SRoundScreens::MultiSelect(ATowerActor& T)
+{
+	if (!bCompare || !bGroupGoals || !bExtendSelection || MergedTowers::Whole(*Round, T) || T.NextPath() == INDEX_NONE) return false;
+	if (!Chosen.IsValid()) PickTower(T);
+	if (Selected.IsEmpty() && Chosen.Get() != &T && Chosen->NextPath() != INDEX_NONE) Selected.Add(Chosen);
+	if (Selected.Contains(&T)) Selected.Remove(&T); else Selected.Add(&T);
+	if (Selected.IsEmpty()) { bGroup = false; PickTower(T); return true; }
+	Chosen = Selected[0]; bGroup = true;
+	GroupGoals[0] = GroupGoals[1] = 0;
+	Spots.Focus(TierButton(0, 1));
+	return true;
+}
+
+void SRoundScreens::Compare(FPainter& P)
+{
+	ATowerActor& T = *Chosen;
+	const auto& Info = *T.Info;
+	const ATowerActor* Whole = MergedTowers::Whole(*Round, T);
+	const FVector2f Size(572, 675);
+	FVector2f Body;
+	if (!Project((Whole ? Whole : &T)->GetActorLocation(), Body)) Body = { W * .5f, H * .5f };
+	// The board is anchored to the true foot. The chosen side stays fixed throughout a hover.
+	const float Bottom = H - (Round->TowerKinds().Num() > 6 ? 277.f : 155.f);
+	const float Top = Round->TowerKinds().Num() > 6 ? 129.f : 142.f;
+	const float Y = FMath::Clamp(Body.Y - 360.f, Top, FMath::Max(Top, Bottom - Size.Y));
+	const auto Candidate = [&](bool Left)
+	{
+		return FVector2f(FMath::Clamp(Body.X + (Left ? -Size.X - 119.f : 119.f), 22.f, W - Size.X - 22.f), Y);
+	};
+	const auto Weight = [&](bool Left)
+	{
+		const FVector2f A = Candidate(Left);
+		if (Body.X >= A.X - 72.f && Body.X <= A.X + Size.X + 72.f) return 10000;
+		int32 Hits = 0;
+		for (const auto& B : TowerButtons)
+			if (B.Centre.X > A.X - 27 && B.Centre.X < A.X + Size.X + 27 && B.Centre.Y > A.Y - 45 && B.Centre.Y < A.Y + Size.Y + 45) ++Hits;
+		return Hits;
+	};
+	if (!CompareArea.bIsValid || Weight(bCardLeft) == 10000)
+	{
+		const int32 L = Weight(true), R = Weight(false);
+		bCardLeft = L == R ? Body.X > W * .5f : L < R;
+	}
+	const FVector2f At = Candidate(bCardLeft);
+	CompareArea = FBox2f(At, At + Size);
+	const float Edge = bCardLeft ? At.X + Size.X : At.X, Dir = bCardLeft ? 1.f : -1.f;
+	const float Tip = FMath::Clamp(Body.Y - 44.f, Y + 53.f, Y + Size.Y - 50.f);
+	const TArray<FVector2f> Point{ { Edge, Tip - 29.f }, { Edge + Dir * 43.f, Tip }, { Edge, Tip + 29.f } };
+	P.Shape(Point, Navy); P.Line(Point, Ink, 7);
+	P.Plate(EPlate::Navy, At, Size);
+	const auto Button = [&](FName Id, FVector2f A, FVector2f Box, EPlate Kind, FString Label, TFunction<void()> Action)
+	{
+		if (Spots.Is(Id)) P.FocusRing(A, Box, 11);
+		P.Plate(Kind, A, Box);
+		Caption(P, Label, A + FVector2f(Box.X * .5f, Box.Y * .5f - 15), Box.X - 18, EFont::Black, 23,
+			Kind == EPlate::Cream || Kind == EPlate::Mustard ? Ink : Cream, EAlign::Center);
+		Spots.Add({ Id, A, Box, MoveTemp(Action), true });
+	};
+	Button("Close", At + FVector2f(505, 17), { 46, 45 }, EPlate::Cream, TEXT("X"), [this] { Close(); });
+	const FString Who = bGroup && !Selected.IsEmpty() ? FString(TEXT("Selected towers")) : Whole ? Whole->Info->DisplayName : Info.DisplayName;
+	Caption(P, Who, At + FVector2f(24, 17), 266, EFont::Sign, 28, Cream);
+	int32 Rank = 1, Total = 0;
+	for (const ATowerActor* Other : Round->AllTowers()) if (Other && !MergedTowers::IsMerged(*Other))
+	{
+		++Total;
+		Rank += Other->EarnedLastWave > T.EarnedLastWave;
+	}
+	const FLinearColor Mint = Hex(0x53FFCE);
+	const FString Record = bGroup ? FString::Printf(TEXT("%d selected"), GroupSize()) : T.EarnedLastWave > 0.f ?
+		FString::Printf(TEXT("#%d of %d last wave"), Rank, Total) : FString::Printf(TEXT("%d XP saved"), FMath::FloorToInt(T.Bar));
+	Caption(P, Record, At + FVector2f(485, 23), 189, EFont::Black, 21, Mint, EAlign::Right);
+
+	for (int32 Path : { 0, 1 })
+	{
+		const FVector2f A = At + FVector2f(23 + 267 * Path, 74);
+		const FVector2f Box(259, 373);
+		const bool Open = T.CanUpgrade(Path) && !Whole;
+		const int32 Next = FMath::Min(T.Tier[Path] + 1, 6);
+		const bool Inspect = bPreviewTier && SubPath == Path && Spots.Is(TierButton(Path, SubTier));
+		const int32 Goal = bGroup ? GroupGoals[Path] : T.Goals[Path];
+		const int32 Preview = Inspect ? SubTier : bGroup && Goal ? Goal : Next;
+		const auto& U = Info.Upgrades[Path][Preview - 1];
+		const FName Id = Path ? FName("QuickB") : FName("QuickA");
+		const bool Hot = Spots.Is(Id) || Inspect;
+		if (Hot) P.Outlined(A - FVector2f(5, 5), Box + FVector2f(10, 10), Mustard, 17, 3);
+		P.Outlined(A, Box, NavyLight, 13, 3);
+		P.Fill(A, { 259, 129 }, Hex(0xA9D3EE), 13);
+		P.Fill(A + FVector2f(0, 95), { 259, 41 }, Hex(0xECD9AD));
+		PanelFigure(P, Whole ? TowerPicture(*Whole) : TowerPicture(Info.Name, Path, Preview), A + FVector2f(123, 132), { 143, 140 });
+		if (!bGroup) P.Key(Path ? FKeyName{ TEXT("E"), TEXT("RB") } : FKeyName{ TEXT("Q"), TEXT("LB") }, A + FVector2f(9, 12), .97f);
+		const int32 Role = TowerSigns::Path(Info, Path);
+		if (bPurpose && Role != INDEX_NONE)
+		{
+			TowerSigns::Draw(P, Role, A + FVector2f(222, 37), 28);
+			const int32 Also = TowerSigns::Path(Info, Path, true);
+			if (Also != INDEX_NONE) TowerSigns::Draw(P, Also, A + FVector2f(181, 27), 15);
+			if (Forecast.Traffic[Role])
+				P.Text(Number(Forecast.Traffic[Role]), A + FVector2f(224, 67), EFont::Black, 24, Cream, EAlign::Center, 3);
+		}
+		const bool Locks = !bGroup && !AEndless::BothPaths(Round) && T.Tier[1 - Path] == 2 && T.Tier[Path] <= 2;
+		if (Locks)
+		{
+			P.Fill(A + FVector2f(0, 133), { 259, 29 }, Ink);
+			Caption(P, Path ? (P.bPad ? TEXT("Tier 3 closes if you buy LB") : TEXT("Tier 3 closes if you buy Q")) :
+				(P.bPad ? TEXT("Tier 3 closes if you buy RB") : TEXT("Tier 3 closes if you buy E")),
+				A + FVector2f(129, 134), 240, EFont::Black, 19, Cream, EAlign::Center);
+		}
+		else Caption(P, FPathLines::DisplayName(Info.Paths[Path]), A + FVector2f(129, 136), 229, EFont::Black, 19, Foam, EAlign::Center);
+		Caption(P, U.DisplayName, A + FVector2f(10, 163), 239, EFont::Sign, 24, Cream);
+		float Px = 19.f;
+		while (Px > 13 && P.Faded(0).Wrapped(U.What, { 0, 0 }, 239, EFont::Bold, Px, Cream, 1.f) > 2.1f * Px) --Px;
+		P.Wrapped(U.What, A + FVector2f(10, 198), 239, EFont::Bold, Px, Cream, 1.f);
+		CompareMeters(P, T, A + FVector2f(10, 242), Path, Preview);
+		const FVector2f Pay = A + FVector2f(10, 316);
+		const bool bCan = !bGroup && Open && !T.IsKnockedOut();
+		const bool bShownNext = Preview == Next && Open;
+		const FString Price = bGroup ? (Goal ? FString::Printf(TEXT("Goal %d"), Goal) : FString(TEXT("Pick a tier"))) :
+			!Open ? (T.Tier[Path] >= 6 ? TEXT("Complete") : TEXT("Closed")) : T.IsKnockedOut() ? TEXT("Waiting") :
+			!bShownNext ? (Preview <= T.Tier[Path] ? TEXT("Owned") : TEXT("Preview")) : T.bFree ? TEXT("Free") : FString::Printf(TEXT("%s XP"), *Number(T.Missing(Path)));
+		P.Outlined(Pay, { 239, 47 }, bCan && bShownNext ? Mustard : Ink, 11, 2);
+		Caption(P, Price, Pay + FVector2f(119, 5), 210, EFont::Black, 28, bCan && bShownNext ? Ink : Cream, EAlign::Center);
+		if (bCan) Spots.Add({ Id, A, Box, [this, Path] { BuyNext(Path); }, true });
+	}
+
+	const FVector2f Footer = At + FVector2f(22, 459);
+	P.Fill(Footer, { 528, 100 }, Ink, 12);
+	P.Text(TEXT("Goals"), Footer + FVector2f(10, 31), EFont::Black, 22);
+	for (int32 Path : { 0, 1 }) for (int32 N = 1; N <= 6; ++N)
+	{
+		const FName Id = TierButton(Path, N);
+		const FVector2f Tile = Footer + FVector2f(77 + 46 * (N - 1), 8 + Path * 46);
+		const bool Goal = (bGroup ? GroupGoals[Path] : T.Goals[Path]) == N, Own = !bGroup && N <= T.Tier[Path];
+		P.Outlined(Tile, { 39, 38 }, Goal ? Purple : Own ? PathColor(Info.Name, Path) : NavyLight, 7, 2, Spots.Is(Id) ? Mustard : Ink);
+		P.Text(Number(N), Tile + FVector2f(19, 4), EFont::Black, 23, Cream, EAlign::Center);
+		if (Goal) P.Star(Tile + FVector2f(35, 0), 8, Mustard);
+		Spots.Add({ Id, Tile, { 39, 38 }, [this, Path, N] { ChooseTier(Path, N); }, true });
+	}
+	if (bGroup)
+	{
+		Caption(P, FString::Printf(TEXT("Up to %s of your XP"), *Number(GroupCost())), Footer + FVector2f(516, 29), 151, EFont::Black, 21, Mint, EAlign::Right);
+		if (HasGroupGoal() && GroupSize()) Button("ConfirmGroup", At + FVector2f(382, 578), { 163, 53 }, EPlate::Mustard, FString::Printf(TEXT("Apply to %d"), GroupSize()), [this] { ApplyGroup(); });
+		else Button("CancelGroup", At + FVector2f(382, 578), { 163, 53 }, EPlate::Cream, TEXT("Cancel"), [this] { Close(); });
+	}
+	else
+	{
+		Caption(P, FString::Printf(TEXT("%s XP saved"), *Number(FMath::FloorToInt(T.Bar))), Footer + FVector2f(515, 4), 147, EFont::Black, 21, Mint, EAlign::Right);
+		SellButton(P, Footer + FVector2f(366, 39), 149);
+		if (bGroupGoals) Button("Group", At + FVector2f(382, 578), { 163, 53 }, EPlate::Teal, TEXT("Group goals"), [this, Type = Info.Name] { BeginGroup(Type); });
+	}
+	WalletSwitch(P, At + FVector2f(23, 578), 347);
+	const FVector2f Last = At + FVector2f(25, 636);
+	ATowerActor* Other = nullptr; FMergeInfo Recipe;
+	if (T.IsBroken() && !bGroup) Button("Fix", Last - FVector2f(0, 4), { 520, 34 }, EPlate::Red,
+		FString::Printf(TEXT("Repair for %d XP"), Round->RepairPrice(T)), [this, &T] { if (!Round->PayRepair(T)) Shake("Fix"); });
+	else if (!bGroup && MergedTowers::Offered(*Round, T, Other, Recipe))
+		Button("Merge", Last - FVector2f(0, 4), { 520, 34 }, EPlate::Mustard,
+			FString::Printf(TEXT("Merge into %s   %s XP"), *Recipe.DisplayName, *Number(MergedTowers::Price(*Round))), [this, &T, Recipe] { MergeNow(T, Recipe); });
+	else Caption(P, Now - GoalNoticeAt < 3. ? GoalNotice : bGroup ? FString(TEXT("Choose a tier on either or both paths")) :
+		bMergeHints ? MergedTowers::Hint(*Round, T) : FString(), Last, 519, EFont::Bold, 19, Cream);
+}

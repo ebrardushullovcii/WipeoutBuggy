@@ -170,6 +170,8 @@ public:
 	static inline float CrowdSize = 1.f;
 	/** How many of this group come, on this difficulty and with what the F1 menu says. */
 	int32 HowMany(const FWaveGroup& G, int32 OfWave) const;
+	/** Number of each enemy scheduled to land, including groups replaced by hunters. No random draws. */
+	void PreviewArrivals(const FWaveInfo& W, TFunctionRef<void(FName, int32)> Send) const;
 	/** The flood: so many times the plain surfers in that wave, as strong as before all together. CrowdTimes in rules.csv, growing in from CrowdTimesFrom to CrowdTimesFull, times F1's crowd size. */
 	static float CrowdTimes(int32 OfWave);
 	static float FloodShare(int32 OfWave);

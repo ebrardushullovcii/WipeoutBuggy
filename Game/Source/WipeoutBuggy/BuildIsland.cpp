@@ -112,7 +112,7 @@ void SRoundScreens::Figures(FPainter& P)
 		const FName Id = Entry.Id;
 		const FVector World = Show.GetActorLocation();
 		const FVector2f Virtual((World.X - LookAt.X) * .11f + W * .5f, (World.Y - LookAt.Y) * .11f + H * .45f);
-		const auto Open = [this, T] { PickTower(*T); };
+		const auto Open = [this, T] { if (!MultiSelect(*T)) PickTower(*T); };
 		FVector2f Foot;
 		if (!Project(World, Foot) || Foot.X < 0 || Foot.X > W || Foot.Y < 0 || Foot.Y > H)
 		{
@@ -121,8 +121,10 @@ void SRoundScreens::Figures(FPainter& P)
 		}
 		const bool bOn = Spots.Is(Id) && (!bMouse || bOver) && !OnGround() && !bPlace;
 		const bool bTeam = !Whole && InGroup(*T);
-		const bool bLit = bOn || (T == Chosen.Get() && !bGroup) || bTeam;
-		const FLinearColor Rim = bTeam ? Purple : bLit ? Mustard : Show.IsBroken() ? Red : Cream;
+		const bool bRole = bCompare && !Whole && TowerSigns::Matches(*T, HoverRole);
+		const bool bLit = bOn || (T == Chosen.Get() && !bGroup) || bTeam || bRole;
+		if (bCompare && bOn && !Chosen.IsValid() && !bHeld) HoverRange(P, Show);
+		const FLinearColor Rim = bRole ? TowerSigns::Color(HoverRole) : bTeam ? Purple : bLit ? Mustard : Show.IsBroken() ? Red : Cream;
 		const FString Picture = TowerPicture(Show);
 		const FFigureBounds* Bounds = BoundsOf(Picture);
 		const FVector2f Native = Bounds ? Bounds->Size : FVector2f(1, 1);
@@ -158,7 +160,10 @@ void SRoundScreens::Figures(FPainter& P)
 		}
 		const float K = TagScale * .009f * FMath::Clamp(Height / 85.f, .79f, 1.f);
 		const FVector2f Badge = BaseAt + FVector2f(Rad * .77f, 2);
-		const int32 Level = T->Tier[0] + T->Tier[1];
+		const int32 Main = TowerSigns::Main(*T);
+		const int32 Level = bCompare ? T->Tier[Main] : T->Tier[0] + T->Tier[1];
+		if (bCompare && bPurpose && Level > 0 && !Whole)
+			TowerSigns::Draw(P, TowerSigns::Path(*T->Info, Main), BaseAt + FVector2f(-4, 2), 15.f * K);
 		P.Circle(Badge, 15.f * K, Show.IsBroken() ? Red : Navy, 2.f * K, Rim);
 		P.Text(Show.IsBroken() ? TEXT("!") : FString::FromInt(Level), Badge - FVector2f(0, 13) * K, EFont::Black, 21.f * K, Cream, EAlign::Center);
 		const float Cost = T->bSaves && !Whole ? T->BarSize() : 0.f;
@@ -172,7 +177,7 @@ void SRoundScreens::Figures(FPainter& P)
 			P.Outlined(Flag - FVector2f(2, 2), { 6, 25 }, Cream, 2, 1);
 			const TArray<FVector2f> Pennant{ Flag, Flag + FVector2f(24, 0), Flag + FVector2f(19, 8), Flag + FVector2f(24, 16), Flag + FVector2f(0, 16), Flag };
 			P.Shape(Pennant, Purple); P.Line(Pennant, Ink, 2);
-			for (int32 Path : { 0, 1 })
+			if (!bCompare) for (int32 Path : { 0, 1 })
 			{
 				const int32 Goal = bTeam && GroupGoals[Path] ? GroupGoals[Path] : T->Goals[Path];
 				if (!Goal || Goal <= T->Tier[Path]) continue;
@@ -191,7 +196,8 @@ void SRoundScreens::Figures(FPainter& P)
 			if (!Whole) for (int32 Path : { 0, 1 }) if (T->Goals[Path])
 				State += FString::Printf(TEXT("   /   Goal %d: %s"), T->Goals[Path], *T->Info->Upgrades[Path][T->Goals[Path] - 1].DisplayName);
 			if (Cost > 0) State += FString::Printf(TEXT("   /   %d of %d XP saved"), FMath::FloorToInt(T->Bar), FMath::RoundToInt(Cost));
-			TowerDetail = Show.Info->DisplayName + TEXT("   /   ") + State;
+			TowerDetail = bCompare ? Show.Info->DisplayName : Show.Info->DisplayName + TEXT("   /   ") + State;
+			if (bCompare && !Whole && Level > 0) TowerDetail += FString::Printf(TEXT("   /   %s %d"), TowerSigns::Name(TowerSigns::Path(*T->Info, Main)), Level);
 			if (!bDetailsBelow) SpotSays = { TowerDetail, Body, true, 0.f };
 		}
 		TagBoxes.Add(FBox2f(Body - Half, Body + Half));
@@ -242,6 +248,7 @@ void SRoundScreens::DropCard(FVector2f Pixels)
 
 void SRoundScreens::Released(const FKey& Key)
 {
+	if (Key == EKeys::LeftShift || Key == EKeys::RightShift || Key == EKeys::Gamepad_Special_Left) bExtendSelection = false;
 	if (RepeatKey != Key) return;
 	RepeatKey = FKey();
 	if (bRepeated && !bPinned) Pick = NAME_None;
@@ -261,7 +268,7 @@ void SRoundScreens::AfterBuild(ATowerActor* T)
 
 void SRoundScreens::StepTower(FVector2f Direction)
 {
-	if (!IsMapOpen() || !Chosen.IsValid() || bGroup || Selling()) { Step(Direction); return; }
+	if (!IsMapOpen() || !Chosen.IsValid() || bGroup || Selling() || bExtendSelection) { Step(Direction); return; }
 	// The stick changes tower, D-pad explores its controls. Never buy on a stick movement.
 	bMouse = bCentre = false;
 	const FVector Start = Chosen->GetActorLocation();
