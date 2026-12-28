@@ -52,6 +52,8 @@ public:
 	virtual void Draw() {}
 	/** A new round: forget everything. Things that hold surfers don't have to let go, they are gone too. */
 	virtual void Clear() {}
+	/** The remaining towers after this index have moved up one place. */
+	virtual void ForgetTower(int32 Index) {}
 	/** Loads any extra materials or pools once when the weapon is preloaded, never on the first combat frame. */
 	virtual void Prewarm() {}
 

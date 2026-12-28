@@ -211,19 +211,6 @@ float SRoundScreens::Notes(const FPainter& P, float Top) const
 	return NoteLow;
 }
 
-/** For the building view: who comes next, beside the sign at the top. */
-void SRoundScreens::NextLine(const FPainter& P, FVector2f At, float Room) const
-{
-	const FWaveInfo* Info = NextWave(*Round);
-	if (!Info || Room < 200.f) return;
-	const TArray<TPair<FName, int32>> Coming = WhoComes(*Round, *Info);
-	const FString Words = FString::Printf(TEXT("Wave %d: "), Info->Number) + WaveWords(*Round, *Info);
-	P.Plate(EPlate::Navy, At, { Room, 104.f });
-	P.Text(Words, At + FVector2f(22, 12), EFont::Bold, FMath::Min(25.f, 25.f * (Room - 44.f) / FMath::Max(Measure(Words, Font(EFont::Bold, 25)).X, 1.f)), Mustard);
-	const float K = FMath::Min(1.f, (Room - 44.f) / FMath::Max(Chips(P.Faded(0.f), { 0, 0 }, Coming, 42.f, 28.f, 18.f), 1.f));
-	Chips(P, At + FVector2f(22, 48), Coming, 42.f * K, 28.f * K, 18.f * K);
-}
-
 const FWaveInfo* SRoundScreens::NextWave(const ARoundGame& Game)
 {
 	const FWaveInfo* Info = Game.WaveInfo();

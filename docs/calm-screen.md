@@ -30,7 +30,7 @@ Since 28 December everything about waves is one small plate under the wave's cou
 | A wave is over | What got through and what helped most, in Endless how far it is to the record, who comes next or the next boss, and which towers hit flyers | 4.5, 3.5, 5 and 6 s |
 
 - **With a short break they share the time,** so who comes next is always said.
-- **The whole preview is where there's time:** behind Tab, before the first drive, beside the sign at the top of the building view, and on the pause page under "What's coming".
+- **The whole preview is where there's time:** behind Tab, before the first drive, on the building view's own board, and on the pause page under "What's coming".
 - **Calls after a trick are smaller** (70%), and "8 riders ahead!" is at the lower edge instead of behind the car.
 - F1, page **Signs**, switches back to the old place and size, changes how big the plate is and shows every kind of message.
 

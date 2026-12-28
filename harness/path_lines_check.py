@@ -25,6 +25,10 @@ def main():
     stats = {}
     for r in table("tower_stats"):
         stats.setdefault((r["Tower"], r["Path"], r["Stat"]), []).append((int(r["Tier"]), r["Op"], float(r["Value"])))
+    signs = {"Crowds", "Strong", "Slow", "Flyers", "Far"}
+    for enemy in table("enemies"):
+        if enemy.get("BuildSign") not in signs:
+            wrong.append(f"{enemy['Name']}: missing or unknown wave symbol")
     lines = table("path_lines")
     have = {(r["Tower"], r["Path"]) for r in lines}
     for name, t in towers.items():
@@ -33,6 +37,8 @@ def main():
                 wrong.append(f"{name}'s path {path} has no line in data/path_lines.csv")
     for r in lines:
         at, line = r["Name"], r["Line"].strip()
+        if r.get("Sign") not in signs or (r.get("Also") and (r["Also"] not in signs or r["Also"] == r["Sign"])):
+            wrong.append(f"{at}: missing, repeated or unknown path symbol")
         if r["Tower"] not in towers or r["Path"] not in (towers[r["Tower"]]["PathA"], towers[r["Tower"]]["PathB"]):
             wrong.append(f"{at}: {r['Tower']} is no Ready tower with a path {r['Path']}")
             continue

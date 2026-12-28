@@ -1358,7 +1358,8 @@ void AMenuTest::Fill()
 				[this, Car] { UE_LOG(LogTemp, Display, TEXT("MENU: %s: %s, the save %s it"), *Car.ToString(), Me().CanUse("Car", Car) ? TEXT("can be driven") : TEXT("can't be driven yet"), Me().Owns("Car", Car) ? TEXT("owns") : TEXT("doesn't own")); return Menu->Current() == EMenu::Garage; } });
 		return;
 	}
-	if (Name == TEXT("island")) { FillIsland(); return; }
+	if (Name == TEXT("sell")) { FillSale(); return; }
+	if (Name == TEXT("island") || Name == TEXT("anchors") || Name == TEXT("board")) { FillIsland(); return; }
 	if (Name == TEXT("buildview"))
 	{
 		// Start on any round map. The first pair on the coast can become a Slushie Machine.
@@ -1408,7 +1409,9 @@ void AMenuTest::Fill()
 				Then([this] { Player->Screens()->TestFocus("Tier11"); });
 			},
 				[this, Fits] { return Player->Screens()->IsBoardOpen() && Fits(); } },
-			{ TEXT("bought"), .9f, [this, Click] { KillsWas = FMath::RoundToInt32(Player->PlayerCameraManager->GetCameraLocation().Z); Click("Tier11"); }, [this, Fits] { return Round->TowerAt(0) && Round->TowerAt(0)->Tier[1] == 1 && Fits(); } },
+			{ TEXT("preview_only"), .3f, [this, Click] { KillsWas = Round->Xp; Click("Tier11"); },
+				[this] { return Round->TowerAt(0) && !Round->TowerAt(0)->Tier[1] && Round->Xp == KillsWas && Player->Screens()->TestPreview(1, 1); }, false },
+			{ TEXT("bought"), .9f, [this, Click] { KillsWas = FMath::RoundToInt32(Player->PlayerCameraManager->GetCameraLocation().Z); Click("QuickB"); }, [this, Fits] { return Round->TowerAt(0) && Round->TowerAt(0)->Tier[1] == 1 && Fits(); } },
 			{ TEXT("goal"), 1.5f, [this]
 			{
 				if (ATowerActor* T = Round->TowerAt(0)) T->Bar = 17.f;
@@ -1419,7 +1422,7 @@ void AMenuTest::Fill()
 			}, [this]
 			{
 				const ATowerActor* T = Round->TowerAt(0);
-				return T && T->GoalPath == 1 && T->GoalTier == 5 && T->Tier[1] == 1 && Player->Screens()->TestFraming(72.8f)
+				return T && T->Goals[1] == 5 && T->Tier[1] == 1 && Player->Screens()->TestFraming(72.8f)
 					&& FMath::Abs(Player->PlayerCameraManager->GetCameraLocation().Z - KillsWas) < 10.;
 			} },
 			{ TEXT("back"), 1.5f, [this]

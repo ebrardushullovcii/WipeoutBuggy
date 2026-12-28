@@ -10,6 +10,7 @@
 #include "SignKit.h"
 #include "SignRoom.h"
 #include "TowerSize.h"
+#include "TowerSigns.h"
 #include "Tutorial.h"
 #include "Widgets/SLeafWidget.h"
 
@@ -29,7 +30,7 @@ public:
 	/** The boss arrow only points at what is farther away than this, in metres. What's close is up to the driver. */
 	static inline float WarnFrom = 60.f;
 	/** Thin lines in the building view where surfers will walk. */
-	static inline bool bTrailsShown = true;
+	static inline bool bTrailsShown = false;
 	static inline bool bBossShown = true;
 	/** The bosses of a list of waves, with the wave they come in. */
 	static TArray<TPair<FName, int32>> BossesIn(const TArray<FWaveInfo>& Waves);
@@ -59,9 +60,14 @@ public:
 	bool IslandFigures() const { return IsMapOpen() && bFigures; }
 	ATowerActor* BuildGhost() const;
 	static inline bool bQuick = true, bFigures = true, bDirections = true, bGroupGoals = true, bDragCards = true, bRepeat = true;
-	static inline float FigureHeight = 96.f;
+	static inline bool bGrowFigures = true, bLanding = true, bRoadCrowds = true;
+	static inline bool bCompare = true, bPurpose = true, bForecast = true, bCensus = true;
+	static inline float FigureHeight = 96.f, NeighbourSize = 66.f;
 	int32 GroupCost() const;
+	int32 GroupSize() const;
 	bool GroupOpen() const { return bGroup; }
+	bool TestPreview(int32 Path, int32 Tier) const { return bPreviewTier && SubPath == Path && SubTier == Tier; }
+	bool Selling() const { return SaleTarget.IsValid() && SaleTarget == Chosen && !bGroup; }
 	bool IsModal() const;
 	bool IsThrowingLoot() const { return Loot.IsThrowing(); }
 	bool IsBoardOpen() const { return Chosen.IsValid(); }
@@ -89,6 +95,10 @@ public:
 	float MapPitch(float Distance) const;
 	bool TestFraming(float ExpectedMetres = 0.f) const;
 	FVector2f TestTowerBody(FName Id) const;
+	/** Compare every painted base with Unreal's independent projection during a recorded camera sweep. */
+	bool bTestFeet = false;
+	float TestFootError = 0.f;
+	int32 TestFootSamples = 0;
 	/** How far away the building view starts, in metres. From the F1 menu. */
 	static inline float StartZoom = 260.f;
 	/** Whether the sign of the waiting wave shrinks while driving. From the F1 menu. */
@@ -164,7 +174,6 @@ private:
 	bool FillNote(ENote Kind, FNote& N) const;
 	bool PickNote(FNote& N) const;
 	float Notes(const Sign::FPainter& P, float Top) const;
-	void NextLine(const Sign::FPainter& P, FVector2f At, float Room) const;
 	/** Somebody has arrived, and the corner says so instead of a call. */
 	bool IsArrival() const;
 	mutable FString NoteSeen;
@@ -242,10 +251,42 @@ private:
 	void Help(const Sign::FPainter& P) const;
 
 	void BuildMap(Sign::FPainter& P);
+	void Landing(const Sign::FPainter& P) const;
+	void LandingCard(const Sign::FPainter& P) const;
+	mutable int32 Nearby = INDEX_NONE;
+	mutable FVector2f NearPoint = FVector2f::ZeroVector;
+	mutable FName NearKind;
 	bool HoverMap(FVector2f Point) const;
 	void Figures(Sign::FPainter& P);
 	void PanelFigure(const Sign::FPainter& P, const FString& Picture, FVector2f Foot, FVector2f Size) const;
 	void QuickBoard(Sign::FPainter& P);
+	void Compare(Sign::FPainter& P);
+	void Overview(Sign::FPainter& P);
+	void WaveBoard(const Sign::FPainter& P);
+	void Census(const Sign::FPainter& P);
+	float Tray(Sign::FPainter& P);
+	TowerSigns::FBoard Forecast;
+	int32 HoverRole = INDEX_NONE;
+	FBox2f CompareArea{ ForceInit };
+	FName HoveredTower;
+	bool bCardLeft = false;
+	bool bExtendSelection = false;
+	TArray<TWeakObjectPtr<ATowerActor>> Selected;
+	bool MultiSelect(ATowerActor& T);
+	void CompareMeters(const Sign::FPainter& P, const ATowerActor& T, FVector2f At, int32 Path, int32 Tier) const;
+	void QuickPreview();
+	void HoverRange(const Sign::FPainter& P, const ATowerActor& T) const;
+	void TierStats(const Sign::FPainter& P, const ATowerActor& T, FVector2f At, bool bSmall, bool bPreview, int32 Path, int32 Tier) const;
+	bool bPreviewTier = false;
+	bool SellButton(const Sign::FPainter& P, FVector2f At, float Width);
+	void AskSale();
+	void SalePrompt(const Sign::FPainter& P);
+	void CancelSale();
+	void ConfirmSale();
+	TWeakObjectPtr<ATowerActor> SaleTarget;
+	int32 SaleQuote = 0;
+	FString Goodbye;
+	double SoldAt = -100.;
 	void PickTower(ATowerActor& T);
 	void ChooseTier(int32 Path, int32 Tier);
 	void BuyNext(int32 Path);
@@ -256,10 +297,16 @@ private:
 	bool bAllTiers = false, bReturnQuick = false, bGroup = false, bPinned = false, bDraggingCard = false;
 	FKey RepeatKey;
 	bool bRepeated = false;
-	int32 GroupPath = 0, GroupTier = 0;
+	int32 GroupGoals[2] = {};
+	bool HasGroupGoal() const { return GroupGoals[0] || GroupGoals[1]; }
+	bool InGroup(const ATowerActor& T) const;
+	void WalletSwitch(const Sign::FPainter& P, FVector2f At, float Width);
+	void SwitchGoalWallet();
+	FString GoalNotice;
+	double GoalNoticeAt = -100;
 	FBox2f QuickRoom() const;
-	float RackWidth() const { return Chosen.IsValid() && !FullBoard() ? W - 430.f : W; }
-	struct FTowerButton { FName Id; FVector2f Centre; float Radius; };
+	float RackWidth() const { return !bCompare && Chosen.IsValid() && !FullBoard() ? W - 430.f : W; }
+	struct FTowerButton { FName Id; FVector2f Centre; float Radius; FVector2f Foot; };
 	TArray<FTowerButton> TowerButtons;
 	void CarMarker(const Sign::FPainter& P, const FBox2f& Room);
 	void RangeMap(const Sign::FPainter& P, const ATowerActor& T) const;

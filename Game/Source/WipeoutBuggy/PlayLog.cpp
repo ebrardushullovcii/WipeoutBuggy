@@ -428,6 +428,21 @@ void UPlayLog::WatchChests(const ARoundGame& R)
 	bPicking = false;
 }
 
+void UPlayLog::TowerSold(const ATowerActor& Tower, int32 Paid, int32 Refund, int32 Vault, int32 Left)
+{
+	if (!bOpen) return;
+	const auto Sale = MakeShared<FJsonObject>();
+	Sale->SetStringField(TEXT("tower"), Tower.Info->Name.ToString());
+	Sale->SetNumberField(TEXT("paid_xp"), Paid);
+	Sale->SetNumberField(TEXT("refund_xp"), Refund);
+	Sale->SetNumberField(TEXT("vault_xp"), Vault);
+	Sale->SetNumberField(TEXT("xp_left"), Left);
+	Sale->SetNumberField(TEXT("tower_x"), PlayLines::R1(Tower.GetActorLocation().X / 100.));
+	Sale->SetNumberField(TEXT("tower_y"), PlayLines::R1(-Tower.GetActorLocation().Y / 100.));
+	Tell(TEXT("sold"), Sale);
+	Towers.RemoveAll([&Tower](const FStands& S) { return S.Is.Get() == &Tower; });
+}
+
 void UPlayLog::WatchTowers(const ARoundGame& R)
 {
 	using namespace PlayLines;
