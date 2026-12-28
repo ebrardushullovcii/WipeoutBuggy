@@ -22,6 +22,7 @@
 
 namespace
 {
+	bool bKeepWinnerInView = true;
 	/** When the winner's flight begins, and when the result sign falls in on the right. Seconds after the finish. */
 	constexpr float WinnerFrom = 0.9f, SignFrom = 1.2f;
 	/** What the result sign takes up on the right, in design pixels. */
@@ -202,7 +203,9 @@ void ARaceFlight::FlyAround(float Dt)
 	const bool bSign = Flight == EFlight::Winner && Race->GetDoneAge() > SignFrom;
 	Aside = FMath::FInterpTo(Aside, bSign ? SignWide * 0.5f / W : 0.f, Dt, bFromCar ? 2.5f : 100.f);
 	const FVector Shifted = Eye + Turned.GetRightVector() * (Aside * 2.f * FVector::Dist(Eye, Look) * FMath::Tan(FMath::DegreesToRadians(Fov * 0.5f)));
-	Eye = Free(Shifted, Eye);
+	// Making room for the result sign can take the camera past the edge of the plane ramp.
+	// Check the final line of sight from the winner, even if both legs of the move are clear.
+	Eye = Free(Shifted, bKeepWinnerInView && bSign ? Look : Eye);
 
 	float Wide = Fov;
 	const ABuggyPawn* Car = Cast<ABuggyPawn>(Race->GetPlayer()->Actor());
@@ -293,6 +296,7 @@ static FTunePageMaker RaceExtras(TEXT("Race extras"), 39, [](FTunePage& P, UTune
 	P.Number(TEXT("How long that takes"), TEXT("s"), "RaceGridSeconds", 0.5, 2, 12, 1, [] { return (double)ARaceFlight::GridSeconds; }, [](double V) { ARaceFlight::GridSeconds = V; }).Starts(4).EveryCar();
 	P.Action(TEXT("Fly over the grid now"), [Me] { if (ARaceFlight* F = ARaceFlight::Of(Me->World())) F->Again(); });
 	P.Switch(TEXT("Fly around the winner"), "RaceWinnerFlight", [] { return ARaceFlight::bWinner; }, [](bool b) { ARaceFlight::bWinner = b; });
+	P.Switch(TEXT("Check the view from the winner after moving the camera for the sign"), "RaceWinnerSight", [] { return bKeepWinnerInView; }, [](bool b) { bKeepWinnerInView = b; }).Starts(1).EveryCar();
 	P.Switch(TEXT("Cars that stand in the winner leave the picture"), "RaceWinnerRoom", [] { return ARaceFlight::bRoom; }, [](bool b) { ARaceFlight::bRoom = b; }).Starts(1).EveryCar();
 	P.Number(TEXT("How fast it circles"), TEXT("°/s"), "RaceCircleTurn", 2, -60, 60, 0, [] { return (double)ARaceFlight::Turn; }, [](double V) { ARaceFlight::Turn = V; }).Starts(16).EveryCar();
 	P.Number(TEXT("How far away"), TEXT("m"), "RaceCircleFar", 0.5, 3, 25, 1, [] { return (double)ARaceFlight::Distance; }, [](double V) { ARaceFlight::Distance = V; }).Starts(6.5).EveryCar();
