@@ -1204,14 +1204,14 @@ void ACrowd::RideIn(int32 Road, int32 Count)
 	FVector2f Goal = FVector2f::ZeroVector;
 	float Best = -MAX_flt;
 	// A few groups that land one after the other go to the same part of the island, so it's a crowd that comes and not one here and one there.
-	const bool bTogether = Now < RideGoalUntil && RideGoalLeft >= Count && FVector2f::Distance(RideGoal, Car) >= 3500.f && FVector2f::Distance(RideGoal, From) < 22000.f && Grid.Left(RideGoal) < Far - 50.f;
+	const bool bTogether = Now < RideGoalUntil && RideGoalLeft >= Count && FVector2f::Distance(RideGoal, Car) >= 2800.f && FVector2f::Distance(RideGoal, From) < 22000.f && Grid.Left(RideGoal) < Far - 50.f;
 	if (bTogether) { Goal = RideGoal; Best = 0.f; }
 	for (int32 Try = 0; Try < 60 && !bTogether; ++Try)
 	{
 		const FRoad& R = Map->Roads[Dice.RandRange(0, FMath::Max(FMath::Min(Round->RoadsOpen(), Map->Roads.Num()) - 1, 0))];
 		const FVector2f P = R.At(R.Length() * Dice.FRandRange(.25f, .7f), Dice.FRandRange(-2500.f, 2500.f));
 		const float Left = Grid.CanWalk(P) ? Grid.Left(P) : -1.f, ToCar = FVector2f::Distance(P, Car);
-		if (Left < 45.f || Left > Far - 50.f || ToCar < 3500.f || FVector2f::Distance(P, From) > 22000.f) continue;
+		if (Left < 45.f || Left > Far - 50.f || ToCar < 2800.f || FVector2f::Distance(P, From) > 22000.f) continue;
 		int32 There = 0;
 		for (const FSurfer& S : Surfers) There += !S.bDead && FVector2f::DistSquared(S.bRidesIn ? S.RideTo : S.Flat(), P) < FMath::Square(1200.f);
 		// Best if their own way on to the tank leads past where the player has been.
