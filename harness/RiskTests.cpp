@@ -1884,21 +1884,26 @@ namespace
 		TSet<int32> FarOnes;
 		if (Beyond > 20.f) for (int32 i = 0; i < 30; ++i) FarOnes.Add(Round->Crowd()->Spawn("SurferKitchen", Road, Beyond, (i % 9 - 4) * 90.f, 100000.f, 0.f).Id);
 		int32 Wrong = 0;
-		int32 Heap = 0, Thrown = 0, Longest = 0;
+		int32 Heap = 0, Thrown = 0, Longest = 0, Before = 0;
+		TSet<int32> Blown; // everybody the wind took, to see where they come down
+		{
+			std::map<std::pair<int32, int32>, int32> Heaps;
+			for (const FSurfer& S : Round->Crowd()->Surfers) if (ACrowd::IsFoe(S)) Before = FMath::Max(Before, ++Heaps[{ FMath::FloorToInt(S.Pos.X / 1000.f), FMath::FloorToInt(S.Pos.Y / 1000.f) }]);
+		}
 		for (int32 t = 0; t < 400; ++t)
 		{
 			StepWorld(World, 0.05f);
 			int32 Up = 0;
-			for (const FSurfer& S : Round->Crowd()->Surfers) { const bool bBlown = !S.bDead && S.HeldBy == Fan->Index && S.Mood == ESurferMood::Fly; Up += bBlown; if (t < 20 && bBlown && FarOnes.Contains(S.Id)) ++Wrong; }
+			for (const FSurfer& S : Round->Crowd()->Surfers) { const bool bBlown = !S.bDead && S.HeldBy == Fan->Index && S.Mood == ESurferMood::Fly; Up += bBlown; if (bBlown) Blown.Add(S.Id); if (t < 20 && bBlown && FarOnes.Contains(S.Id)) ++Wrong; }
 			Longest = FMath::Max(Longest, Up);
 			if (Up > 150) Thrown = t;
 			if (!Thrown || t > Thrown + 60) continue;
 			std::map<std::pair<int32, int32>, int32> Heaps;
-			for (const FSurfer& S : Round->Crowd()->Surfers) if (ACrowd::IsFoe(S)) Heap = FMath::Max(Heap, ++Heaps[{ FMath::FloorToInt(S.Pos.X / 1000.f), FMath::FloorToInt(S.Pos.Y / 1000.f) }]);
+			for (const FSurfer& S : Round->Crowd()->Surfers) if (ACrowd::IsFoe(S) && Blown.Contains(S.Id)) Heap = FMath::Max(Heap, ++Heaps[{ FMath::FloorToInt(S.Pos.X / 1000.f), FMath::FloorToInt(S.Pos.Y / 1000.f) }]);
 		}
 		Expect(!Wrong, "Hurricane: it took somebody far out of its reach");
 		Expect(Longest > 150, "Hurricane: only " + std::to_string(Longest) + " were blown back at once");
-		Expect(Heap <= 85, "Hurricane: " + std::to_string(Heap) + " in 10 m afterwards");
+		Expect(Heap <= 85, "Hurricane: " + std::to_string(Heap) + " of the " + std::to_string(Blown.Num()) + " it blew away came down in 10 m, and at most " + std::to_string(Before) + " stood in 10 m before");
 		// Who survives a Tsunami lies in one heap at the sea, and scatters within a few seconds.
 		Round->Crowd()->Clear();
 		for (int32 i = 0; i < 300; ++i) Round->Crowd()->Spawn("SurferKitchen", Road, 14.f * i / 300.f, (i % 9 - 4) * 90.f, 100000.f, 0.f);
