@@ -230,6 +230,19 @@ void ARaceDirector::DressPlayer()
 		if (TestCar.IsNone() && TestDriver.IsNone()) { Bonuses = FRaceBonuses(); return; }
 		const FName CarName = TestCar.IsNone() ? Me.Car->Model().Name : TestCar;
 		RaceLevels = FCarModel::Levels(TestStage);
+		if (TestPoints >= 0)
+		{
+			RaceLevels.Reset();
+			for (int32 Left = TestPoints; ; )
+			{
+				const FDataRow* Next = nullptr;
+				for (const FDataRow& U : FGameData::Get().Table("garage_upgrades").Rows)
+					if (U.Name("Car") == CarName && U.Int("Level") == RaceLevels.FindRef(U.Name("Part")) + 1 && (!Next || U.Int("Cost") < Next->Int("Cost"))) Next = &U;
+				if (!Next || Next->Int("Cost") > Left) break;
+				Left -= Next->Int("Cost");
+				RaceLevels.Add(Next->Name("Part"), Next->Int("Level"));
+			}
+		}
 		FCarInfo CarInfo = FGameData::Get().Car(CarName, RaceLevels);
 		const FDataRow* DriverRow = TestDriver.IsNone() ? nullptr : FGameData::Get().Table("drivers").Find(TestDriver);
 		if (DriverRow)

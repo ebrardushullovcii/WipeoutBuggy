@@ -57,7 +57,8 @@ void ARaceTest::Prepare(ARaceDirector& InRace, int32 Races)
 		for (float* V : { &Tune->TopSpeed, &Tune->BoostTopSpeed, &Tune->EngineAccel, &Tune->BoostAccel, &Tune->DriftHoldSpeed }) *V *= Car;
 	}
 	// -RaceGarage=Buggy:new races with that car as it stands in the garage, brand new or full, with its own grip, steering and health.
-	if (FString Text; FParse::Value(Line, TEXT("RaceGarage="), Text)) { FString Name, Stage; if (!Text.Split(TEXT(":"), &Name, &Stage)) Name = Text; InRace.TestCar = *Name; InRace.TestStage = Stage == TEXT("full") ? 2 : 0; }
+	// -RaceGarage=Buggy:1400 is the same car with 1,400 garage points spent on it, always on the cheapest upgrade.
+	if (FString Text; FParse::Value(Line, TEXT("RaceGarage="), Text)) { FString Name, Stage; if (!Text.Split(TEXT(":"), &Name, &Stage)) Name = Text; InRace.TestCar = *Name; InRace.TestStage = Stage == TEXT("full") ? 2 : 0; if (Stage.IsNumeric()) InRace.TestPoints = FCString::Atoi(*Stage); }
 	if (FString DriverText; FParse::Value(Line, TEXT("RaceDriver="), DriverText)) InRace.TestDriver = *DriverText;
 	FParse::Value(Line, TEXT("RaceRivals="), ARaceDirector::RivalCount);
 	ARaceDirector::bBrakes = !FParse::Param(Line, TEXT("RaceNoBrakes"));
