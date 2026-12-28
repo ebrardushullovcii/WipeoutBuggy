@@ -30,13 +30,14 @@ namespace
 	}
 }
 
-// What the farther camera costs: -SpeedTest=race_saltrush -SpeedCompare=CameraCloser, or with -SpeedOwnCamera in a round's scene. -SpeedOn=CameraCloser holds any other test there.
+// What the farther camera costs: -SpeedTest=race_saltrush -SpeedCompare=CameraCloser, or with -SpeedOwnCamera in a round's scene. -SpeedOn=CameraCloser holds any other test there, like a drive test.
 static FDelayedAutoRegisterHelper CameraSwitch(EDelayedRegisterRunPhase::ObjectSystemReady, []
 {
 	FCoreDelegates::GetOnPostEngineInit().AddLambda([]
 	{
 		FSpeedSwitch& Sw = FSpeedSwitches::All().AddDefaulted_GetRef();
 		Sw.Key = "CameraCloser"; Sw.Category = TEXT("Camera"); Sw.Title = TEXT("The driving camera as close as it was until 28 December");
+		Sw.bOffFirst = true;
 		Sw.bPrice = true; // only to compare, never saved. For good it's a ready-made view on the page Camera
 		Sw.Choices = { { TEXT("Off"), 0.f }, { TEXT("On"), 1.f } };
 		Sw.Apply = [](float V) { FDriveCamera::TestFar = V > 0.5f ? 8.4f / 10.4f : 1.f; FDriveCamera::TestHigh = V > 0.5f ? 4.7f / 5.8f : 1.f; };
