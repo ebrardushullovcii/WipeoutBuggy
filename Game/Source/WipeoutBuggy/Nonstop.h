@@ -37,6 +37,8 @@ public:
 	/** Only play time counts. Existing riders keep moving after a pause. */
 	void Resume(double Now, bool bLeftBuild);
 	bool CanSendRiders(double Now) const;
+	/** Right after building, a chest or a pause nobody sets off on a board. */
+	bool IsQuiet(double Now) const { return Now - LastResume < Num("SurfQuiet"); }
 	void Announce(double Now, int32 Count) { LastRide = Now; Riders = Count; }
 	int32 Warning(double Now) const { return Now >= LastRide && Now - LastRide < Num("SurfWarning") ? Riders : 0; }
 	/** True when the next wave should start now. */

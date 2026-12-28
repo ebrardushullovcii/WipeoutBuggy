@@ -1784,6 +1784,130 @@ namespace
 		}
 	}
 
+	// ================================================================ A crowd can't empty the car at once, and a group only lands where there is room (RoundGame.cpp)
+
+	static void TestCarLasts()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 139, "car_lasts");
+		if (!Round || !Car) return;
+		Round->SkipTo(12); Round->StartWave();
+		Round->Queue.Reset(); Round->Crowd()->Clear();
+		const float Lasts = Round->CarLasts(), Full = Round->CarMax();
+		Expect(Lasts >= 6.f && Lasts <= 12.f, "Car lasts: Medium's limit is " + std::to_string(Lasts) + " s");
+		// A hundred hits in every tenth of a second, as from a crowd without end.
+		const double Began = Round->Crowd()->Clock();
+		float Lowest = Full;
+		while (!Round->IsOver() && Round->Crowd()->Clock() - Began < Lasts * .5f)
+		{
+			for (int32 i = 0; i < 100 && !Round->IsOver(); ++i) Round->HurtCar(5.f, i % 2 ? TEXT("SurferKitchen") : TEXT("CrowdCarrier rammed"));
+			StepWorld(World, 0.1f);
+			Lowest = Round->CarHealth();
+		}
+		Expect(!Round->IsOver() && Lowest > Full * .2f && Lowest < Full * .65f, "Car lasts: after half the time " + std::to_string(Lowest) + " of " + std::to_string(Full) + " is left");
+		const float Was = Round->CarHealth();
+		Round->HurtCar(Was * .5f, TEXT("SurfVan"));
+		Expect(FMath::Abs(Round->CarHealth() - Was * .5f) < .01f, "Car lasts: a boss isn't held back");
+		const float Then = Round->CarHealth();
+		Round->HurtCar(Full * 3.f, TEXT("Flight 9"));
+		Expect(!Round->IsOver() && Then - Round->CarHealth() <= Full / Lasts + .01f, "Car lasts: the plane took " + std::to_string(Then - Round->CarHealth()) + " at once");
+	}
+
+	static void TestLandingRoom()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 140, "landing_room");
+		if (!Round || !Car) return;
+		Round->SkipTo(26); Round->StartWave();
+		// Nobody shoots here, so the island fills up as far as the landings let it.
+		const int32 Room = FMath::RoundToInt(FGameData::Get().Rule("LandingRoom"));
+		int32 Top = 0, Most = 0;
+		for (int32 i = 0; i < 500; ++i)
+		{
+			StepWorld(World, 0.1f);
+			if (Round->IsOver()) break;
+			TArray<int32> Full; Round->Crowd()->FullestAtLandings(Full);
+			for (const int32 N : Full) Top = FMath::Max(Top, N);
+			Most = FMath::Max(Most, Round->Crowd()->Alive());
+		}
+		Expect(Most > 300, "Landing room: only " + std::to_string(Most) + " came ashore");
+		// A flood down every whole road, as from a finished water cannon, doesn't sweep them all into one heap at the sea.
+		for (FSurfer& S : Round->Crowd()->Surfers) if (ACrowd::IsFoe(S)) { S.PushRest = 0.; Round->Crowd()->Push(S, 25.f, FVector2f::ZeroVector, INDEX_NONE); }
+		for (int32 i = 0; i < 30; ++i) StepWorld(World, 0.1f);
+		const auto Heap = [&]
+		{
+			std::map<std::pair<int32, int32>, int32> Heaps;
+			int32 Is = 0;
+			for (const FSurfer& S : Round->Crowd()->Surfers) if (ACrowd::IsFoe(S) && !S.Info->bFlies && S.Mood != ESurferMood::Ride) Is = FMath::Max(Is, ++Heaps[{ FMath::FloorToInt(S.Pos.X / 1000.f), FMath::FloorToInt(S.Pos.Y / 1000.f) }]);
+			return Is;
+		};
+		const int32 Swept = Heap();
+		Expect(Swept <= Room * 2, "Landing room: a flood swept " + std::to_string(Swept) + " into 10 m, with room for " + std::to_string(Room));
+		// Nor does a finished giant fan, which blows a whole road back at once.
+		std::map<int32, int32> OnRoad;
+		for (const FSurfer& S : Round->Crowd()->Surfers) OnRoad[S.Road] += ACrowd::IsFoe(S);
+		for (FSurfer& S : Round->Crowd()->Surfers) if (ACrowd::IsFoe(S)) Round->Crowd()->BlowToSea(S, Round->Crowd()->PlaceAtSea(S, OnRoad[S.Road]));
+		for (int32 i = 0; i < 20; ++i) StepWorld(World, 0.1f);
+		const int32 Blown = Heap();
+		Expect(Blown <= Room * 2, "Landing room: the wind blew " + std::to_string(Blown) + " into 10 m, with room for " + std::to_string(Room));
+		Expect(Top <= Room * 2, "Landing room: " + std::to_string(Top) + " stood in 10 m of a road, with room for " + std::to_string(Room));
+	}
+
+	// ================================================================ A finished giant fan blows 300 back at once and doesn't make one heap of them (StormTowers.cpp)
+
+	static void TestHurricaneLeavesNoHeap()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 141, "hurricane_heap");
+		if (!Round || !Car) return;
+		Round->SkipTo(26); Round->StartWave();
+		Round->SkipQueue(); Round->Crowd()->Clear();
+		int32 A = INDEX_NONE, B = INDEX_NONE;
+		FindLinkedSites(*Round, "GiantFan", "Freezer", A, B);
+		ATowerActor* Fan = A != INDEX_NONE ? Round->Build(A, "GiantFan") : nullptr;
+		Expect(Fan != nullptr, "Hurricane: no fan");
+		if (!Fan) return;
+		while (Fan->Tier[0] < 6 && Fan->CanUpgrade(0)) Fan->Upgrade(0);
+		Expect(Fan->Stat("HurricaneEvery") > 0.f, "Hurricane: the fan has none");
+		// 300 along one road, tough enough to live through it.
+		int32 Road = 0; float Closest = 1e9f;
+		for (int32 r = 0; r < Fan->Site->Near.Num(); ++r) if (Fan->Site->Near[r].X < Closest) { Closest = Fan->Site->Near[r].X; Road = r; }
+		const float Long = Round->Map().Roads[Road].Length();
+		for (int32 i = 0; i < 300; ++i) Round->Crowd()->Spawn("SurferKitchen", Road, 15.f + (Long * .75f - 15.f) * i / 300.f, (i % 9 - 4) * 90.f, 100000.f, 0.f);
+		int32 Heap = 0, Thrown = 0, Longest = 0;
+		for (int32 t = 0; t < 400; ++t)
+		{
+			StepWorld(World, 0.05f);
+			int32 Up = 0;
+			for (const FSurfer& S : Round->Crowd()->Surfers) Up += !S.bDead && S.HeldBy == Fan->Index && S.Mood == ESurferMood::Fly;
+			Longest = FMath::Max(Longest, Up);
+			if (Up > 150) Thrown = t;
+			if (!Thrown || t > Thrown + 60) continue;
+			std::map<std::pair<int32, int32>, int32> Heaps;
+			for (const FSurfer& S : Round->Crowd()->Surfers) if (ACrowd::IsFoe(S)) Heap = FMath::Max(Heap, ++Heaps[{ FMath::FloorToInt(S.Pos.X / 1000.f), FMath::FloorToInt(S.Pos.Y / 1000.f) }]);
+		}
+		Expect(Longest > 150, "Hurricane: only " + std::to_string(Longest) + " were blown back at once");
+		Expect(Heap <= 85, "Hurricane: " + std::to_string(Heap) + " in 10 m afterwards");
+		// Who survives a Tsunami lies in one heap at the sea, and scatters within a few seconds.
+		Round->Crowd()->Clear();
+		for (int32 i = 0; i < 300; ++i) Round->Crowd()->Spawn("SurferKitchen", Road, 14.f * i / 300.f, (i % 9 - 4) * 90.f, 100000.f, 0.f);
+		const auto Fullest = [&]
+		{
+			std::map<std::pair<int32, int32>, int32> Heaps;
+			int32 Is = 0;
+			for (const FSurfer& S : Round->Crowd()->Surfers) if (ACrowd::IsFoe(S)) Is = FMath::Max(Is, ++Heaps[{ FMath::FloorToInt(S.Pos.X / 1000.f), FMath::FloorToInt(S.Pos.Y / 1000.f) }]);
+			return Is;
+		};
+		const int32 AtFirst = Fullest();
+		for (FSurfer& S : Round->Crowd()->Surfers) Round->Crowd()->Scatter(S, 6.f);
+		for (int32 t = 0; t < 100; ++t) StepWorld(World, 0.1f);
+		const int32 AtLast = Fullest();
+		Expect(AtFirst > 100 && AtLast <= 85, "Tsunami: " + std::to_string(AtLast) + " of a heap of " + std::to_string(AtFirst) + " are still together after ten seconds");
+	}
+
 	// ================================================================ A boss in the last wave hits the tank softer, everybody else and every other wave don't (RoundGame.cpp)
 
 	static void TestLastBossAtTank()
@@ -3542,6 +3666,9 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "tougher_map", TestTougherMap },
 		{ "last_boss_at_tank", TestLastBossAtTank },
 		{ "one_of_flood", TestOneOfFlood },
+		{ "car_lasts", TestCarLasts },
+		{ "landing_room", TestLandingRoom },
+		{ "hurricane_leaves_no_heap", TestHurricaneLeavesNoHeap },
 		{ "second_start_is_told", TestSecondStartIsTold },
 		{ "any_button_after_the_gamepad_was_gone", TestAnyButtonAfterTheGamepadWasGone },
 		{ "gate_buttons", TestGateButtons },

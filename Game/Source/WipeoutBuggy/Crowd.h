@@ -245,6 +245,9 @@ struct FSurfer
 	float SwingTime = 0.f;
 	bool bSwingAtCar = false;
 	bool bRodeToCar = false, bSurfsToCar = false; // own board, as opposed to being swept away by a weapon
+	/** On a board over the first part of the way, to a place on the way to the tank that was chosen before setting off. Has nothing to do with the car. */
+	bool bRidesIn = false;
+	FVector2f RideTo = FVector2f::ZeroVector;
 	float RideSide = 0.f;
 	/** Own-board attacks commit to one crossing. A dodge can take the car out of reach. */
 	float RideCrossing = 0.f;
@@ -331,6 +334,14 @@ public:
 	void Anger(FSurfer& S);
 	/** Back to the very start of its road, near the ship. */
 	void BlowToSea(FSurfer& S, float Along);
+	/** Where along the road the wind drops this one when it blows Together back at once, over the whole width: 14 metres as always for a few, and a longer stretch the more they are. Never further up than they were. */
+	float PlaceAtSea(FSurfer& S, int32 Together);
+	/** After a heap: everybody goes a way of their own, and for so many seconds nobody holds them or pushes them together again. */
+	void Scatter(FSurfer& S, float Seconds);
+	/** The one rule for everything that sends people back: is there room in the 10 metres where this one would come down? Then the place is taken. */
+	bool TakeRoom(const FSurfer& S, const FVector2f& To);
+	/** So many of these metres back as there is room for, by BackFrom. */
+	float RoomBack(const FSurfer& S, float Metres);
 	/** Brings a flyer down to the ground for a while. */
 	void Ground(FSurfer& S, float Seconds, float Taken = 1.f);
 	/** Out of reach for water on the road and for anyone who isn't jumping. */
@@ -629,6 +640,18 @@ public:
 	FRandomStream& Luck() { return Dice; }
 	/** Later groups wait on the ship while this many are alive. From the F1 menu, and 0 there means the number in rules.csv. */
 	static int32 MostAtOnce();
+	/** For each road, how many stand in its fullest 10 metres near the landing. */
+	void FullestAtLandings(TArray<int32>& Out) const;
+	/** How far a push really throws somebody, and which way: never into 10 metres that are full already. 0 if there's no room anywhere on the way. */
+	float RoomToSlide(const FSurfer& S, FVector2f& Way, float Metres);
+	TMap<FIntPoint, int32> Standing; // who stands or will come to rest in each 10 metres, for TakeRoom
+	double StandingAt = -1.;
+	/** The last Count who landed on this road take their boards over the first part of the way. */
+	void RideIn(int32 Road, int32 Count);
+	void RidingIn(FSurfer& S, float Dt);
+	FVector2f RideGoal = FVector2f::ZeroVector; // where the last group went, for the ones who land right after it
+	double RideGoalUntil = -1.;
+	int32 RideGoalLeft = 0;
 	inline static int32 MostHere = 0;
 	double Clock() const { return Now; }
 	float Ground(const FVector2f& At, float FromZ);

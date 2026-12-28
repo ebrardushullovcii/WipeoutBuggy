@@ -323,11 +323,12 @@ private:
 		{
 			// Whoever hasn't got there yet just goes on.
 			if (S->bDead || Crowd.InAir(*S) || FVector::DistSquared2D(S->Pos, Waits) > FMath::Square(900.)) continue;
-			FVector2f Home = Crowd.BackFrom(*S, Back) - S->Flat();
+			const float Far = Crowd.RoomBack(*S, Back); // not all on one spot
+			FVector2f Home = Crowd.BackFrom(*S, Far) - S->Flat();
 			Home = Home.IsNearlyZero() ? -Ahead : Home.GetSafeNormal();
-			Crowd.SetBack(*S, Back);
+			Crowd.SetBack(*S, Far);
 			// So fast that the way back takes 0.65 s.
-			Crowd.KnockDown(*S, Raise(Home * Back * 100.f / 0.65f, 480.));
+			Crowd.KnockDown(*S, Raise(Home * Far * 100.f / 0.65f, 480.));
 			++Flung;
 		}
 		Found.Reset();

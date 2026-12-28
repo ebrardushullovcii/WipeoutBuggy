@@ -65,7 +65,7 @@ class FTsunamiAct : public FSendBackAct
 		TArray<int32> Late;
 		/** Everybody who came down in the heap, and when they have had time to get up and be dizzy. */
 		TArray<int32> Heaped;
-		double DizzyAt = -1.0;
+		double DizzyAt = -1.0, ScatterAt = -1.0;
 		/** The ground under the ends of the wave's pieces. */
 		float Ground[Spans + 1] = {};
 		FPropMemo Memo[10];
@@ -405,6 +405,7 @@ private:
 	void MoveBigOne(float Dt)
 	{
 		if (Big.DizzyAt >= 0.0 && Now() >= Big.DizzyAt) Dizzy();
+		if (Big.ScatterAt >= 0.0 && Now() >= Big.ScatterAt) Apart();
 		if (Big.Stage == 0) return;
 		const float Before = Big.Time;
 		Big.Time += Dt; Big.Age += Dt;
@@ -601,6 +602,14 @@ private:
 			Daze(*S, Seconds);
 			if (Crowd().Has(*S, ESurferClip::Dazed)) S->StopClip = ESurferClip::Dazed;
 		}
+		Big.ScatterAt = Now() + FMath::Max(Seconds, 0.f);
+	}
+
+	/** The heap was the joke, a clump that stays isn't: the last of the water carries them apart, and everybody goes on by themselves. */
+	void Apart()
+	{
+		Big.ScatterAt = -1.0;
+		for (const int32 Id : Big.Heaped) if (FSurfer* S = Who(Id)) Crowd().Scatter(*S, 6.f);
 		Big.Heaped.Reset();
 	}
 
@@ -608,7 +617,7 @@ private:
 	void CallOff()
 	{
 		Flop = FFlop();
-		if (Big.Stage == 0 && Big.DizzyAt < 0.0) return;
+		if (Big.Stage == 0 && Big.DizzyAt < 0.0 && Big.ScatterAt < 0.0) return;
 		FBigWaveShow::Clear();
 		for (const FRider& R : Big.Riders) if (FSurfer* S = Who(R.Id); S && S->Mood == ESurferMood::Held) Crowd().LetGo(*S, FVector::ZeroVector);
 		Big = FBigOne();

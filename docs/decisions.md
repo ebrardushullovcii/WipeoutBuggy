@@ -15,7 +15,7 @@ What's decided about the game, and what's still open. Read this before you chang
 This replaces everything below about how hard Medium and Hard should be.
 
 - **Medium is winnable with an empty garage on the first map,** for somebody who drives decently and builds many towers. What Medium was until now is roughly what Hard should feel like, and on the first map Hard may be a bit harder than that.
-- **More surfers and more towers. It should be a flood,** judged by how many are on the island at once. The limit is 950 instead of 600, and 600 stays for the picture quality Fast.
+- **More surfers and more towers. It should be a flood,** judged by how many are on the island at once. The limit is 950 instead of 600, and 600 stays for the picture quality Fast. **He has to meet them wherever he drives,** and nobody may follow him around without attacking. So groups land where there is room, and up to the middle of a round the groups of plain ones ride over the first part of the way to a fixed place on the way to the tank, later half of them.
 - **Each map is a bit harder than the one before,** because players own more by then: garage levels, cars, towers.
 - **About ten more chests in a round,** so that a merged weapon and a last level work out within it.
 - **The numbers are the agents' choice,** counted with simulated players, and he hasn't played them yet. What changed, what players are assumed to own on each map, and how it was counted: [numbers-13.md](numbers-13.md).
@@ -85,7 +85,7 @@ The owner answered both on the lead agent's cards on the PC.
 
 ### The tank · 25 December 2026, 01:12 UTC
 
-- **A full tank lasts at least 60 seconds against a crowd.** However many surfers stand at it, together they need that long. Bosses aren't held back. Before, a crowd took half a tank in 16 seconds in the middle lost round, too quick to drive back. The robot wins as often with the rule (29 against 28 of 72 medium rounds), so it changes how a round is lost, not how hard it is. `TankLastsAtLeast` in `rules.csv`, and the F1 page Balance.
+- **A full tank lasts at least 60 seconds against a crowd.** However many surfers stand at it, together they need that long. Bosses aren't held back. Before, a crowd took half a tank in 16 seconds in the middle lost round, too quick to drive back. The robot wins as often with the rule (29 against 28 of 72 medium rounds), so it changes how a round is lost, not how hard it is. `TankLastsAtLeast` in `rules.csv`, and the F1 page Balance. Since 28 December it is 90 seconds, an agent's choice: surfers hit the tank harder now, and the big crowd stands there more often.
 
 ### Five small rules from the bug hunt · 25 December 2026, 01:11 UTC
 

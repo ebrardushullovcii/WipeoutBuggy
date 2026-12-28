@@ -77,6 +77,8 @@ namespace BalancePage
 		P.Number(TEXT("How tough everybody is on this map, next to the first map: health times this, hits times its square root (0: the map's own number)"), TEXT("x"), "MapTougherTry", 0.05, 0, 5, 2, [] { return double(ARoundGame::MapTougherTry); }, [Me](double V) { ARoundGame::MapTougherTry = float(V); if (ARoundGame* R = Round(Me->World())) R->NumbersChanged(); }).Starts(0);
 		Share(P, TEXT("How hard towers hit"), "TowerPower", ARoundGame::TowerPower);
 		P.Number(TEXT("A full tank lasts at least this long, however many surfers are at it (0: no limit, bosses never wait)"), TEXT("s"), "TankLasts", 5, 0, 300, 0, [] { return double(ARoundGame::TankLasts()); }, [](double V) { ARoundGame::TankLastsFor = float(V); }).Starts(FGameData::Get().Rule("TankLastsAtLeast"));
+		P.Number(TEXT("How hard surfers hit the tank, next to what they do to the car and to towers"), TEXT("%"), "CrowdTankHits", 10, 0, 1000, 0, [] { return ARoundGame::Try(ARoundGame::TankHitsTry, "CrowdTankHits") * 100.0; }, [](double V) { ARoundGame::TankHitsTry = float(V / 100.0); }).Starts(FGameData::Get().Rule("CrowdTankHits") * 100.0);
+		P.Number(TEXT("A full car lasts at least this long, however many surround it (below 0: the difficulty's own number, 0: no limit, bosses never wait)"), TEXT("s"), "CarLasts", .5, -1, 60, 1, [] { return double(ARoundGame::CarLastsFor); }, [](double V) { ARoundGame::CarLastsFor = float(V); }).Starts(-1);
 		P.Action(TEXT("Try the end of a map: 30 towers, 4 finished weapons and the last wave"), [Me] { EndOfMap(Round(Me->World())); }, [Me] { const ARoundGame* R = Round(Me->World()); return FString::Printf(TEXT("%d towers"), R ? R->AllTowers().Num() : 0); });
 	}, [](UWorld* W) { return Round(W) != nullptr; });
 }

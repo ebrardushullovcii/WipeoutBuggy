@@ -120,6 +120,8 @@ struct FDifficultyInfo
 	/** A rise early in the round: health times GrowHealth and what a surfer costs the tank and the car times GrowDamage, all of it from wave GrowFullWave on.
 	    It grows in by equal steps from wave GrowFromWave, the first wave that has any of it. Every wave before that stays as it is. 1, or wave 0: nothing changes. */
 	float GrowHealth = 1, GrowDamage = 1; int32 GrowFromWave = 0, GrowFullWave = 0;
+	/** However many surround the car, a full one lasts at least this many seconds. Bosses are not held back. 0 is no limit. */
+	float CarLasts = 0;
 	/** How much of the early rise wave Number has, from 0 to 1. With GrowFromWave 6 and GrowFullWave 10: 0.2, 0.4, 0.6, 0.8 and then 1. */
 	static float GrowShare(int32 Number, int32 From, int32 Full) { return From <= 0 || Number < From ? 0.f : Number >= Full ? 1.f : float(Number - From + 1) / float(Full - From + 1); }
 };

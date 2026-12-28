@@ -123,9 +123,10 @@ namespace
 			Expect(H.Runs(), "it starts: " + Str(Said));
 			if (!H.Runs()) return;
 			float Took = 0.f;
-			while (H.Runs() && Took < 90.f && H.R->GetPhase() == ERoundPhase::Fighting) { H.Step(0.5f); Took += 0.5f; }
+			while (H.Runs() && Took < 300.f && // what the gulls keep comes back with the end of the wave, and in the flood that takes a while
+				 H.R->GetPhase() == ERoundPhase::Fighting) { H.Step(0.5f); Took += 0.5f; }
 			std::printf("        %-22s %-8s ran %.1f s%s\n", Title.c_str(), Str(Map.ToString()).c_str(), Took, H.S->Small.bStandIn[(int32)Which] ? ", in plain shapes" : "");
-			Expect(!H.Runs() || H.R->GetPhase() != ERoundPhase::Fighting, "it ends by itself within 90 seconds");
+			Expect(!H.Runs() || H.R->GetPhase() != ERoundPhase::Fighting, "it ends by itself within 300 seconds");
 			if (H.R->GetPhase() == ERoundPhase::Fighting) Clean(H, "after its own end", true);
 		}
 		// 2. The wave is skipped, the round is lost, or the player starts again, 4 seconds into it.
@@ -326,7 +327,7 @@ namespace
 	{
 		FRoundHere H = Open("Coast", 9, 3);
 		if (!H.R || !H.S) return;
-		H.Step(15.f);
+		H.Step(30.f); // the first ones ride in and are on their feet by then
 		Begin(H, ESmall::Lunch);
 		Expect(H.Runs(), "Lunch Break: it starts");
 		if (!H.Runs()) return;

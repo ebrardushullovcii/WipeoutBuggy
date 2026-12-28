@@ -54,12 +54,13 @@ void ACrowd::LeaveCar(FSurfer& S)
 
 float ACrowd::ShareOf(const FEnemyInfo& Who, int32 Road) const
 {
-	if (Road == Round->MainRoad()) return 0.f; // the big crowd of a wave stays together, the others come from all sides
+	const float OnMain = Road == Round->MainRoad() ? (FGameData::bOldNumbers ? 0.f : FGameData::Get().Rule("MainRoadLeaves")) : 1.f; // most of the big crowd stays together, the others come from all sides
+	if (OnMain <= 0.f) return 0.f;
 	if (!Grid.IsLoaded() || Who.bBoss || Who.bFlies || Who.bHuntsCar || !Who.bRoams) return 0.f;
 	// The first waves keep to the roads, so a new player learns those first and a few towers are enough. Then more leave with every wave.
 	const float From = FGameData::Get().Rule("LeaveRoadFromWave"), Over = FMath::Max(FGameData::Get().Rule("LeaveRoadOverWaves"), 1.f);
 	const float Calm = bCalmStart ? FMath::Clamp((Round->Wave() - From + 1.f) / Over, 0.f, 1.f) : 1.f;
-	return FMath::Clamp((Who.Name == "SmallSurfer" ? Leaving() / SureShare : Leaving()) * Calm, 0.f, 1.f);
+	return FMath::Clamp((Who.Name == "SmallSurfer" ? Leaving() / SureShare : Leaving()) * Calm * OnMain, 0.f, 1.f);
 }
 
 void ACrowd::PlanWalk(FSurfer& S)
@@ -73,12 +74,28 @@ void ACrowd::PlanWalk(FSurfer& S)
 	{
 		P.Left = FMath::Max(GroupSize, 1); P.Until = Now + 6.0;
 		P.bFree = Dice.FRand() < Share;
-		P.LeaveAt = Map->Roads[S.Road].Length() * Dice.FRandRange(0.03f, 0.5f);
+		// Half of them leave soon behind the landing, before the crowd there gets thick. Not on the first metres, where everybody has just landed.
+		P.LeaveAt = FMath::Max(Map->Roads[S.Road].Length() * (Dice.FRand() < .5f ? Dice.FRandRange(0.08f, 0.16f) : Dice.FRandRange(0.08f, 0.5f)), 28.f);
 		P.Gate = P.bFree ? PickGate(S.Road, P.LeaveAt, Dice) : INDEX_NONE;
 	}
 	--P.Left;
 	S.bFree = P.bFree; S.Gate = P.Gate;
 	S.LeaveAt = FMath::Max(P.LeaveAt + Dice.FRandRange(-4.f, 4.f), S.Along);
+}
+
+void ACrowd::Scatter(FSurfer& S, float Seconds)
+{
+	if (!IsFoe(S) || S.Info->bBoss || S.Info->bFlies) return;
+	if (IsWalking(S) && Map->Roads.IsValidIndex(S.Road))
+	{
+		S.PushRest = 0.;
+		Push(S, Dice.FRandRange(4.f, 24.f), Map->Roads[S.Road].Forward(S.Along).GetRotated(Dice.FRandRange(-70.f, 70.f)));
+	}
+	S.PushRest = FMath::Max(S.PushRest, Now + Seconds);
+	S.StopRest = FMath::Max(S.StopRest, Now + Seconds);
+	if (!Grid.IsLoaded() || !S.Info->bRoams || S.Info->bHuntsCar || !Map->Roads.IsValidIndex(S.Road)) return;
+	S.LeaveAt = S.Along + Dice.FRandRange(0.f, 12.f);
+	S.bFree = true; S.Gate = PickGate(S.Road, S.LeaveAt, Dice);
 }
 
 int32 ACrowd::PickGate(int32 Road, float LeaveAt, FRandomStream& Luck) const

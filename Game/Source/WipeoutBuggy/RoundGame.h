@@ -173,6 +173,10 @@ public:
 	/** The flood: so many times the plain surfers in that wave, as strong as before all together. CrowdTimes in rules.csv, growing in from CrowdTimesFrom to CrowdTimesFull, times F1's crowd size. */
 	static float CrowdTimes(int32 OfWave);
 	static float FloodShare(int32 OfWave);
+	/** From 0 in the waves where the flood is at its biggest to 1 at the end of the round, when the waves have thousands of their own. */
+	static float FloodFalls(int32 OfWave);
+	/** Health of one of the flood next to an even share: more than that while the flood is at its biggest, so the car doesn't clear them faster than they come. */
+	static float FloodTough(int32 OfWave);
 	/** F1: how much of the usual time the plain ones take to land once the flood is all there, and how hard a boss hits the tank in the last wave. Below 0 it's rules.csv. */
 	static inline float ArrivalTry = -1.f, LastBossTry = -1.f;
 	/** What one of them counts for next to the usual one, in health, hits and XP. It changes with a new wave, together with the number. */
@@ -196,6 +200,12 @@ public:
 	/** However many surfers stand at the tank, a full one lasts at least this many seconds, so there's time to come and help. Bosses aren't held back. Below 0 it's TankLastsAtLeast in rules.csv, and 0 is no limit. */
 	static inline float TankLastsFor = -1.f;
 	static float TankLasts();
+	/** F1: how long a full car lasts at least in a crowd. Below 0 it is the difficulty's own, 0 is no limit. */
+	static inline float CarLastsFor = -1.f;
+	float CarLasts() const { return CarLastsFor >= 0.f ? CarLastsFor : FGameData::bOldNumbers ? 0.f : DifficultyInfo().CarLasts; }
+	/** How many may stand in 10 metres of a road before the next group goes somewhere else or waits on the ship. 0 is no limit. */
+	static inline float LandingTry = -1.f, LandNearTry = -1.f, RideInTry = -1.f, RideEarlyTry = -1.f, RideOffTry = -1.f, TankHitsTry = -1.f, ToughTry = -1.f;
+	static float Try(float F1, FName Name) { return F1 >= 0.f ? F1 : FGameData::Get().Rule(Name); }
 	/** 0 in a round, 1 paused, 2 in a menu that covers everything. For the music. */
 	uint8 Mood = 0;
 	/** The loading screen is still in front of the first pictures: the round's clock and the car wait. See FSettle. */
@@ -442,7 +452,9 @@ private:
 	friend class FDustin; // sucks in all stars at once
 	/** The list of waves this round uses, however the switch in F1 stands now. */
 	FName PlayedMode = Mode;
-	struct FGroup { double At; FName Enemy; int32 Count; int32 Road; float EscortDelay = 0.f; int32 TurnedFrom = INDEX_NONE; bool bChest = false; };
+	struct FGroup { double At; FName Enemy; int32 Count; int32 Road; float EscortDelay = 0.f; int32 TurnedFrom = INDEX_NONE; bool bChest = false, bRidesIn = false, bLooked = false; };
+	/** Finds a landing with room for this group, and says no when there is none right now. */
+	bool LandingFor(FGroup& G, const TArray<int32>& Full, float Room);
 	void Fight(float Dt);
 	void ReleaseEscort();
 	void DriveIntoSurfers(float Dt);
@@ -517,6 +529,9 @@ private:
 	/** What the crowd may still take from the tank right now, and when that was counted last. */
 	float TankSpare = 0.f;
 	double TankSpareAt = 0.;
+	/** The same for the car. */
+	float CarSpare = 0.f;
+	double CarSpareAt = 0.;
 	double RepairReady = 0;
 	float RepairTime = 0;
 	bool bInGarage = false;
