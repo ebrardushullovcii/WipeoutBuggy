@@ -301,6 +301,8 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
 
 	// ---- Off the gas, or on the brake, before a crest that would throw it off the road
 	float Limit = 1e3f;
+	// Whoever chases the player brakes later for bends.
+	const float Holds = 0.45f * (Me.bPlayer ? 1.f : FMath::Lerp(1.f, FRaceData::Get().Rule(TEXT("ChaseGrip")), Me.Eager));
 	if (!bOnCut && !bToCut && ARaceDirector::bBrakes && B.BackTime <= 0.f)
 		for (float D = 0.f; D < 56.f; D += 2.f) Limit = FMath::Min(Limit, FMath::Sqrt(FMath::Square(T.SafeAt(P.S + D) * (0.94f + 0.12f * Who.Brave)) + 2.f * 11.f * FMath::Max(D - 3.f, 0.f)));
 	// Bends count too once it goes faster than the road was made for: only so much holds a car on its line.
@@ -317,8 +319,6 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
 	}
 	else
 #endif
-	// Whoever chases the player brakes later for them.
-	const float Holds = 0.45f * (Me.bPlayer ? 1.f : FMath::Lerp(1.f, FRaceData::Get().Rule(TEXT("ChaseGrip")), Me.Eager));
 	if (!Me.bPlayer && !bOnCut && B.BackTime <= 0.f && Speed > 22.f)
 		for (float D = 4.f; D < 72.f; D += 4.f) if (const float Round = FMath::Abs(T.BendAt(P.S + D)); Round > 0.004f) Limit = FMath::Min(Limit, FMath::Sqrt(Holds * Me.Type.SideGrip / Round + 2.f * 8.f * FMath::Max(D - 8.f, 0.f)));
 	if (B.BackTime <= 0.f && Speed > Limit && S.GroundedWheels && B.Slip == FRaceBrain::ESlip::None) In.Throttle = FMath::Min(In.Throttle, Speed > Limit + 1.f ? -0.7f : 0.f);
