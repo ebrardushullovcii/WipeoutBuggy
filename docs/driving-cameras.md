@@ -70,6 +70,8 @@ Late in a round the car can sit in the middle of a hundred surfers. Then the cam
 - Below 12 nothing changes. From there it lifts, and at 60 it's all the way: 24% farther away and 45% higher. For the usual buggy that's 13 m behind and 8.4 m up instead of 10.4 and 5.8.
 - It moves softly, over a bit more than a second, so one group running past doesn't make the picture bob.
 
+**The car always stays in the picture.** Whoever stands between the lens and the car shrinks to 30% of their size, with everything they wear and carry, and grows back softly once they're out of the way (`SeeCar.h`). They stay solid and where they are, so you still see who is at your back. The corridor is as wide as the car at the car and narrows towards the lens. Nobody beside or ahead of the car changes. Bosses keep their size and turn see-through instead. Looking behind, only those right in front of the lens shrink. With more than two of them in the way, every camera rises, half as far as in a thick crowd. The building view shows everybody as they are, and nothing in play knows about any of it. F1's page **Camera** has the lines.
+
 All six numbers are on the F1 page "Look around", with the count and how far it has lifted right now. It was built without a screen, like the cameras above, so the numbers are a first guess.
 
 ## What to watch out for
@@ -87,6 +89,7 @@ All six numbers are on the F1 page "Look around", with the count and how far it 
 
 | Pictures of the same moment from several distances, for several cars with big weapons, and one looking behind | `-MenuTest=views -ViewCars=Buggy+MonsterTruck -Views=8.4:4.7+10.4:5.8` |
 | The same in a race | `Test-Race.ps1 -Races 1 -Shots 30+60 -Views 8.4:4.7+10.4:5.8` |
+| A hundred surfers around the car, with that rule and without | `-MenuTest=crowded -Around=100`, and what it costs with `-SpeedTest=crowd_1000 -SpeedOwnCamera -SpeedCompare=CarHidden` |
 | Looking behind during some seconds of a race | `Test-Race.ps1 -Behind 29-31` |
 
 The code is in `DriveCamera.h`, `DriveCamera.cpp` and `DriveCameraPage.cpp`. `ABuggyPawn::MoveCamera` asks it how far to turn.

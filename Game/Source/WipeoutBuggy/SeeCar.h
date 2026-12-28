@@ -1,0 +1,62 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+class UWorld;
+struct FSurfer;
+
+/**
+ * You always see your own car. Late in a round a hundred surfers stand around it, and those between the camera and the car used to hide it completely.
+ * Whoever is in the way gets small until they aren't any more, with everything they wear and carry, like a tower in the way (InTheWay.cpp). They stay solid and where they are,
+ * so you still see who is at your back. Nobody beside the car or ahead of it ever changes, and nothing plays differently: only the picture knows.
+ * Looking behind, the car isn't in the picture. Then only those right in front of the lens get small.
+ */
+struct FSeeCar
+{
+	// ---- F1, page "Camera"
+	static inline bool bOn = true;
+	/** So much of their size they keep. */
+	static inline float Small = 0.3f;
+	/** How big the car counts, next to its body. More also clears what stands close beside the line to it. */
+	static inline float Room = 1.1f;
+	/** Bosses keep their size and turn see-through down to this, because one who suddenly is small would look beaten. */
+	static inline float Boss = 0.4f;
+	/** With so many in the way at once, the camera has risen as far as it does for them: this share of what it does in a thick crowd. From higher up more is in the picture, and that costs. */
+	static inline float RiseAt = 14.f, Rise = 0.5f;
+	/** How many are in the way right now. */
+	static inline int32 Now = 0;
+	/** For measuring: everybody is only counted and keeps their size. */
+	static inline bool bOnlyCounts = false;
+
+	/** Where the lens and the car are in this picture. Asked once, and then for every surfer. */
+	struct FView
+	{
+		bool bAny = false, bCar = false;
+		FVector Eye = FVector::ZeroVector;
+		FVector2f Way = FVector2f::ZeroVector; // from the lens to the car, seen from above
+		float Far = 1.f, Drop = 0.f, Until = 0.f, Radius = 0.f;
+	};
+	/** From the camera behind the car. Any other one, like the building view, sees everybody as they are. */
+	static FView Look(const UWorld* World);
+	/** For one place. bCar is off when the car isn't in the picture. */
+	static FView From(const FVector& Eye, const FVector& Car, float CarSize, bool bCar);
+
+	/** Does somebody stand between the lens and the car, or right in front of the lens? Foot is where they stand, Half and Tall in cm. */
+	static bool Hides(const FView& View, const FVector& Foot, float Half, float Tall)
+	{
+		const FVector To = Foot - View.Eye;
+		const FVector2f P{ FVector2D(To) };
+		const float Low = float(To.Z), Top = Low + Tall, Flat = P.Size();
+		if (Flat - Half < 190.f && Low < 80.f && Top > -80.f) return true;
+		if (!View.bCar) return false;
+		const float Along = P | View.Way;
+		if (Along <= 0.f || Along >= View.Until) return false; // behind the lens, or as far away as the car
+		const float Share = Along / View.Far, Line = View.Drop * Share;
+		const float Side = FMath::Max(FMath::Abs(P.X * View.Way.Y - P.Y * View.Way.X) - Half, 0.f), Over = FMath::Max3(Low - Line, Line - Top, 0.f);
+		return Side * Side + Over * Over < FMath::Square(View.Radius * Share);
+	}
+	/** How much of them is seen in this picture. Moves softly, and waits a moment before it grows back, so nobody at the edge flickers. Writes only to this surfer, so workers may call it. */
+	static float Keep(const FView& View, FSurfer& S, const FVector& Foot, float Wide, float Dt);
+	/** Makes somebody that small, for their place now and for the one before. Fade is how see-through they are. */
+	static void Apply(const FSurfer& S, float Keep, FTransform& At, FTransform& Was, float& Fade);
+};

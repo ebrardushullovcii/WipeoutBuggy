@@ -257,6 +257,8 @@ struct FSurfer
 	/** Bosses shrug off short stops: whatever they are doing pauses for a blink, and goes on. */
 	double StaggerUntil = 0, StaggerRest = 0;
 	float ClipTime = 0.f, LastClipTime = 0.f, ClipBlend = 1.f, ClipRate = 1.f, WasFrame = 0.f;
+	/** Only for the picture: how big they are drawn while they stand between the camera and the car, and how long that lasts at least. See SeeCar.h. */
+	float ViewSize = 1.f, ViewHold = 0.f;
 	float Flash = 0.f, Look = 0.f, Size = 1.f;
 	/** Until then no other hit turns them white, see FClearFight. */
 	double FlashRest = 0;

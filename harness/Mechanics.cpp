@@ -32,6 +32,7 @@
 #include "Moments.h"
 #include "NewCars.h"
 #include "Profile.h"
+#include "SeeCar.h"
 #include "RoundGame.h"
 #include "RoundSave.h"
 #include "RouteFinder.h"
@@ -1997,6 +1998,37 @@ namespace
 		Expect(!PC->LostPad(), "Race: notice stuck after resuming");
 	}
 
+	/** Whoever stands between the lens and the car gets small, nobody else does, and nobody at the edge flickers. */
+	static void TestSeeCar()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 819);
+		if (!Round || !Car) return;
+		const FVector Eye(-1040, 0, 580), Middle(0, 0, 50);
+		const FSeeCar::FView View = FSeeCar::From(Eye, Middle, 158.f, true), Back = FSeeCar::From(Eye, Middle, 158.f, false);
+		const auto Hides = [](const FSeeCar::FView& V, double X, double Y, double Z = 0.) { return FSeeCar::Hides(V, FVector(X, Y, Z), 55.f, 300.f); };
+		Expect(Hides(View, -400, 0) && Hides(View, -250, 90), "See the car: somebody between the lens and the car counts as clear");
+		Expect(!Hides(View, 0, 300) && !Hides(View, 250, 0) && !Hides(View, 600, 60), "See the car: somebody beside or ahead of the car gets small");
+		Expect(!Hides(View, -400, 400) && !Hides(View, -900, 0) && !Hides(View, -1400, 0), "See the car: somebody who hides nothing gets small");
+		Expect(Hides(View, -1040, 0, 300) && Hides(Back, -1040, 0, 300), "See the car: somebody right in front of the lens stays");
+		Expect(!Hides(Back, -400, 0), "See the car: somebody gets small although the car isn't in the picture");
+
+		FSurfer& S = Round->Crowd()->Spawn("Surfer", 0, 60.f, 0.f, 1.f, 1.f);
+		const FVector In(-400, 0, 0), Out(-400, 600, 0);
+		const auto Step = [&](const FVector& At) { return FSeeCar::Keep(View, S, At, 1.f, 1.f / 60.f); };
+		Expect(Step(Out) == 1.f, "See the car: a clear surfer isn't drawn in full");
+		for (int32 i = 0; i < 30; ++i) Step(In);
+		Expect(FMath::IsNearlyEqual(S.ViewSize, FSeeCar::Small, .02f), "See the car: half a second isn't enough to get out of the way");
+		float Most = 0.f;
+		for (int32 i = 0; i < 120; ++i) Most = FMath::Max(Most, Step(i % 12 ? Out : In));
+		Expect(Most < FSeeCar::Small + .05f, "See the car: somebody at the edge of the way flickers");
+		for (int32 i = 0; i < 150; ++i) Step(Out);
+		Expect(S.ViewSize == 1.f, "See the car: a surfer never gets his whole size back");
+		for (int32 i = 0; i < 30; ++i) Step(In);
+		for (int32 i = 0; i < 150; ++i) FSeeCar::Keep(FSeeCar::FView(), S, In, 1.f, 1.f / 60.f);
+		Expect(S.ViewSize == 1.f, "See the car: another camera leaves somebody small");
+	}
+
 	/** Looking behind: at once there and at once back, with the car behind the lens, over free look, and with the steering as always. */
 	static void TestLookBehind()
 	{
@@ -2578,6 +2610,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "RaceGarageAndDrivers", TestRaceGarageAndDrivers },
 		{ "RaceControls", TestRaceControls },
 		{ "LookBehind", TestLookBehind },
+		{ "SeeCar", TestSeeCar },
 		{ "cars_get_round_towers", TestCarsGetRoundTowers },
 		{ "put_back_never_lands_behind_the_tanks_walls", TestPutBackNeverLandsBehindTheTanksWalls },
 			{ "put_back_never_lands_inside_a_town_house", TestPutBackNeverLandsInsideATownHouse },
