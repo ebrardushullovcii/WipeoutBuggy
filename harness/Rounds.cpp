@@ -676,6 +676,18 @@ namespace
 				const FJson O = MakeShared<FJsonObject>();
 				O->SetNumberField(TEXT("wave"), Game->Wave()); O->SetNumberField(TEXT("n"), Top); O->SetNumberField(TEXT("x"), Where.first * 10); O->SetNumberField(TEXT("y"), -Where.second * 10); O->SetNumberField(TEXT("left"), R1(Left / Top)); O->SetNumberField(TEXT("along"), R1(Along / Top)); O->SetNumberField(TEXT("over ground"), R1(High / Top)); O->SetNumberField(TEXT("mood seconds"), R1(Long / Top)); O->SetNumberField(TEXT("up"), R1(Up / Top));
 				for (const auto& X : Why) O->SetNumberField(FString(X.first.c_str()), X.second);
+				// Hanging over the ground is no pile but a mistake: then the heights of three of them say why.
+				if (High / Top > 3.0)
+				{
+					FList Heights; int32 Told = 0;
+					for (const FSurfer& S : Game->Surfers->Surfers) if (Told < 3 && !S.bDead && !S.bOurs && FMath::FloorToInt(S.Pos.X / 1000.f) == Where.first && FMath::FloorToInt(S.Pos.Y / 1000.f) == Where.second)
+					{
+						++Told;
+						FList L; for (const double V : { double(S.Mood), S.Pos.Z, double(Game->Surfers->Ground(S.Flat(), S.Pos.Z)), double(Game->Surfers->Ground(S.Flat(), S.Pos.Z + 50.f)), double(Game->Surfers->RoadGround(S.Road, S.Along, S.Off)), double(Game->Surfers->Grid.HeightAt(S.Flat())), double(Game->Surfers->Grid.CanWalk(S.Flat())), double(S.Along), double(S.Off) }) L.Add(MakeShared<FJsonValueNumber>(R1(V)));
+						Heights.Add(MakeShared<FJsonValueArray>(L));
+					}
+					O->SetArrayField(TEXT("mood z ground ground+50 road grid walk along off"), Heights);
+				}
 				Piles.Add(MakeShared<FJsonValueObject>(O));
 			}
 			std::array<double, 9>& D = Dense.try_emplace(Game->Wave(), std::array<double, 9>{}).first->second;

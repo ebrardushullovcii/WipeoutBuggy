@@ -1277,7 +1277,7 @@ namespace
 			for (const FSurfer& S : C.Surfers)
 			{
 				if (S.bDead) continue;
-				if (S.bSurfsToCar)
+				if (S.bSurfsToCar && S.bRodeToCar)
 				{
 					++Boards;
 					if (i && S.MoodTime < .02f) ++Sent;
