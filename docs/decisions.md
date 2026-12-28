@@ -10,6 +10,11 @@ What's decided about the game, and what's still open. Read this before you chang
 
 ## Decided by the owner
 
+### Wave signs · 28 December 2026
+
+- **Nothing about waves lies over the road while driving.** The signs at a wave's start and end were far too big.
+- **How is the agents' choice:** one small plate under the wave's counter, one message at a time, and the full preview behind Tab, in the building view and on the pause page. He hasn't seen it yet. See [calm-screen.md](calm-screen.md#what-a-wave-says).
+
 ### Jumps on the spot · 28 December 2026
 
 - **Keep the spring in jumps that carry the car forward.** A mostly vertical landing should settle quickly.

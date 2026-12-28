@@ -197,7 +197,8 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 	if (Pace > 2.f && Round->Car()->HasDriven() && bHelp && !bHelpAsked) { HelpFade -= Dt / 6.f; if (HelpFade <= 0.f) bHelp = false; }
 	// Big while you stand and right after a wave. On the move the road matters more.
 	Watch(Pace);
-	const bool bBig = FCalmScreen::IsOn() ? Signs.IsPeeking() || StoodFor > 2.5f : !bSlimSign || StoodFor > (SignSize > .5f ? 0.f : 1.2f) || (Round->Wave() > 0 && Now - PhaseAt < 3.0);
+	if (bNextNote) { bNextNote = false; DemoUntil = Now + 5.; FNote Try; for (int32 i = 0; i < int32(ENote::Count); ++i) { Demo = (Demo + 1) % int32(ENote::Count); if (FillNote(ENote(Demo), Try)) break; } }
+	const bool bBig = CornerNotes() ? Signs.IsPeeking() || (Round->Wave() == 0 && !Round->Car()->HasDriven()) : FCalmScreen::IsOn() ? Signs.IsPeeking() || StoodFor > 2.5f : !bSlimSign || StoodFor > (SignSize > .5f ? 0.f : 1.2f) || (Round->Wave() > 0 && Now - PhaseAt < 3.0);
 	SignSize = FMath::FInterpConstantTo(SignSize, bBig ? 1.f : 0.f, Dt, 3.5f);
 	if ((int32)Round->GetPhase() != LastPhase) { LastPhase = (int32)Round->GetPhase(); PhaseAt = Now; if (Round->GetPhase() == ERoundPhase::Fighting) bHelp = false; /* the wave sign needs the room, and H brings it back */ if (Round->IsOver()) Spots.Focus("First"); }
 	if (!Round->IsPaused()) Asking = 0;
@@ -600,8 +601,8 @@ void SRoundScreens::Drive(FPainter& P)
 		if (bDrops && !FSpeedLab::bHideHudChests) Banner(P);
 		if (!FSpeedLab::bHideHudTank) TankBar(P);
 		if (!FSpeedLab::bHideHudMinimap) Minimap(P);
-		if (Round->IsEndless() && !FSpeedLab::bHideHudEndless) { Record(P); ToGo(P); }
-		if (!FSpeedLab::bHideHudChests) Story(P);
+		if (Round->IsEndless() && !FSpeedLab::bHideHudEndless) { Record(P); if (!CornerNotes()) ToGo(P); }
+		if (!FSpeedLab::bHideHudChests) { if (CornerNotes()) Notes(P, 172.f); else Story(P); }
 		CarCorner(P);
 		if (!FSpeedLab::bHideHudWeapons) WeaponCorner(P);
 		if (!Round->IsOver() && AItemThrower::bInGame && !FSpeedLab::bHideHudItems) ItemSlots(P);
@@ -618,7 +619,10 @@ void SRoundScreens::Drive(FPainter& P)
 			if (const int32 Group = Round->Nonstop.Warning(Round->Crowd()->Clock()); Group && FNonstop::Num("SurfOn") > 0.f)
 			{
 				const FString Call = FString::Printf(TEXT("%d %s %s!"), Group, Group == 1 ? TEXT("rider") : TEXT("riders"), Round->Car()->GetState().Velocity.Size2D() >= 100. ? TEXT("ahead") : TEXT("incoming"));
-				P.Text(Call, { W * .5f, H - 188.f }, EFont::Black, 36, Mustard, EAlign::Center, 6);
+				// Below the car and at the edge, unless a sign is there already.
+				const bool bTaken = Round->RepairProgress() > 0.f || RaceSignSeen == Now;
+				if (CornerNotes()) P.Text(Call, { W * .5f, H - (bTaken ? 236.f : 62.f) }, EFont::Black, 32, Mustard, EAlign::Center, 6);
+				else P.Text(Call, { W * .5f, H - 188.f }, EFont::Black, 36, Mustard, EAlign::Center, 6);
 			}
 		}
 	}
@@ -630,10 +634,10 @@ void SRoundScreens::Drive(FPainter& P)
 		P.Layer = G.Layer;
 	}
 	// Above the build hint: which towers reach the flyers that come next, when none of the player's does. See FlyerFacts.h. Also on the calm screen, which is how the game comes.
-	if (!Round->IsOver()) FFlyerFacts::PaintTip(P, *Round, FVector2f(26, H - 26 - 208 - 22 - 78 - 12), Now);
+	if (!Round->IsOver() && !CornerNotes()) FFlyerFacts::PaintTip(P, *Round, FVector2f(26, H - 26 - 208 - 22 - 78 - 12), Now);
 	if (bFew) return;
 	if (!FSpeedLab::bHideHudChests && Round->GetPhase() != ERoundPhase::Fighting) Banner(P);
-	if (!FSpeedLab::bHideHudChests && Round->GetPhase() == ERoundPhase::Fighting) NewEnemy(P, Round->Crowd()->Boss() ? 290.f : 186.f);
+	if (!FSpeedLab::bHideHudChests && !CornerNotes() && Round->GetPhase() == ERoundPhase::Fighting) NewEnemy(P, Round->Crowd()->Boss() ? 290.f : 186.f);
 	if (bHelp && !FSpeedLab::bHideHudChests) Help(P.Faded(FMath::Clamp(HelpFade * 4.f, 0.f, 1.f)));
 }
 
@@ -676,11 +680,13 @@ void SRoundScreens::WaveSign(const FPainter& P) const
 	const bool bReady = Round->GetPhase() == ERoundPhase::Ready;
 	// How long until the next one comes by itself. Right after a wave the good news goes first.
 	const bool bCounts = bReady && FNonstop::Runs(*Round) && !(Round->Wave() && Now - PhaseAt < 1.4);
+	// The wave that is done keeps its number for that moment, then the next one is up.
+	const bool bClear = bReady && !bCounts && Round->Wave() && Now - PhaseAt < 3.;
 	const int32 Left = bCounts ? FMath::CeilToInt(Round->Nonstop.Left()) : Round->SurfersLeft();
 	const bool bExtra = Round->IsEndless();
 	P.Plate(bExtra ? EPlate::Teal : EPlate::Red, At, { 428, 134 });
 	P.Text(bExtra ? TEXT("ENDLESS") : TEXT("WAVE"), At + FVector2f(24, 15), EFont::ExtraBold, 26);
-	const FString N = FString::FromInt(FMath::Clamp(bReady ? Round->Wave() + 1 : Round->Wave(), 1, bExtra ? 9999 : Round->WaveCount()));
+	const FString N = FString::FromInt(FMath::Clamp(bReady && !bClear ? Round->Wave() + 1 : Round->Wave(), 1, bExtra ? 9999 : Round->WaveCount()));
 	// "11/30" and endless waves with three digits get smaller together, on the same line, so nothing runs under the dark half.
 	const FString Of = bExtra ? FString() : FString::Printf(TEXT("/%d"), Round->WaveCount());
 	const float Needs = Measure(N, Font(EFont::Sign, 68)).X + (bExtra ? 0.f : 2.f + Measure(Of, Font(EFont::ExtraBold, 32)).X), Fit = FMath::Min(1.f, 134.f / FMath::Max(Needs, 1.f));
@@ -689,8 +695,8 @@ void SRoundScreens::WaveSign(const FPainter& P) const
 	P.Fill(At + FVector2f(167, 10), { 5, 114 }, Cream);
 	P.Fill(At + FVector2f(172, 10), { 246, 114 }, Navy, 9);
 	P.Image(TEXT("enemy-surfer"), At + FVector2f(182, 14), { 78, 78 });
-	if (bReady && !bCounts) P.Text(Round->Wave() ? TEXT("CLEAR!") : TEXT("READY?"), At + FVector2f(264, 34), EFont::Sign, 32);
-	else { P.Text(Number(Left), At + FVector2f(266, 10), EFont::Black, 58); P.Text(bCounts ? Left == 1 ? TEXT("SECOND") : TEXT("SECONDS") : TEXT("LEFT"), At + FVector2f(266, 66), EFont::ExtraBold, 24); }
+	if (bReady && !bCounts) P.Text(bClear ? TEXT("CLEAR!") : TEXT("READY?"), At + FVector2f(264, 34), EFont::Sign, 32);
+	else { P.Text(Number(Left), At + FVector2f(266, 10), EFont::Black, 58); P.Text(bCounts ? Left == 1 ? TEXT("SECOND") : TEXT("SECONDS") : TEXT("LEFT"), At + FVector2f(266, 70), EFont::ExtraBold, 24); }
 	P.Bar(At + FVector2f(184, 101), { 220, 12 }, bCounts ? Round->Nonstop.Share() : bReady ? 0.f : (float)Left / FMath::Max(Round->SurfersInWave(), 1), Mustard);
 }
 
@@ -1008,9 +1014,9 @@ void SRoundScreens::TrickCall(const FPainter& P) const
 {
 	// Trick call, by the boost bar it fills
 	const float T = Round->Crowd()->Clock() - Round->News.Trick, Stay = Round->News.TrickText == AFinds::CartWords ? 6.f : CallStay();
-	if (T < Stay)
+	if (T < Stay && !IsArrival())
 	{
-		float Angle; const float Sc = Slam(T / .32f, Angle);
+		float Angle; const float Sc = Slam(T / .32f, Angle) * (CornerNotes() ? CallSize : 1.f);
 		// Above the signs for building and the trick, so nothing covers anything
 		const FPainter C = P.Group({ 34, H - 446 - 110 }, { 900, 110 }, Sc, Angle - 4.f, { 0, 1 }).Faded(FMath::Clamp((Stay - T) * 5.f, 0.f, 1.f));
 		C.Text(CallText(), { 0, -6 }, EFont::Sign, 68, Mustard, EAlign::Left, 7, 6);
@@ -1206,11 +1212,11 @@ SignRoom::FArrows SRoundScreens::MakeRoom() const
 	Room.Wide = W; Room.High = H; Room.bFew = FCalmScreen::IsOn(); Room.Top = SignsWere;
 	// Few signs are smaller, and so is the room they need in the corners.
 	Room.K = Room.bFew ? FCalmScreen::Size : 1.f;
-	if (HasCall()) Room.Call = 34.f + FMath::Max(Measure(CallText(), Font(EFont::Sign, 68, 7)).X, Measure(Round->News.TrickWorth, Font(EFont::Black, 40, 5)).X) + 20.f;
+	if (HasCall() && !IsArrival()) Room.Call = 34.f + FMath::Max(Measure(CallText(), Font(EFont::Sign, 68, 7)).X, Measure(Round->News.TrickWorth, Font(EFont::Black, 40, 5)).X) * (CornerNotes() ? CallSize : 1.f) + 20.f;
 	Room.Learned = LearnedWide;
 	// The things to throw stand on the loadout. With few signs they come and go, and sit lower while the weapons take less room, see DriveCalm.
 	if (Round->Items() && AItemThrower::bInGame && !FSpeedLab::bHideHudItems && (!Room.bFew || Signs.Shown(FCalmScreen::Throws) > .01f)) Room.Items = 364.f - (!Room.bFew || Signs.IsPeeking() ? 0.f : 178.f - 90.f * Signs.Room(FCalmScreen::Weapons));
-	Room.bTold = HasStory(); Room.bLeaks = Round->TankLook() >= 2;
+	Room.bTold = CornerNotes() ? NoteLow > 0.f : HasStory(); Room.bLeaks = Round->TankLook() >= 2;
 	Room.bRecord = Round->IsEndless() && (!Room.bFew || Round->GetPhase() == ERoundPhase::Ready || Signs.IsPeeking());
 	// The sign is drawn before the arrows, so this frame's place is known. With few signs the whole sheet shrinks towards the bottom middle, and the sign with it.
 	Room.bGate = RaceSignSeen == Now && UMapGate::bArrowsMakeRoom;
@@ -1464,10 +1470,38 @@ float SRoundScreens::NewEnemy(const FPainter& P, float Top) const
 	return High;
 }
 
+TArray<TPair<FName, int32>> SRoundScreens::WhoComes(const ARoundGame& Game, const FWaveInfo& Info)
+{
+	// Every kind that is coming, with how many. Bosses come alone, so they need no number.
+	TArray<TPair<FName, int32>> Coming;
+	for (const FWaveGroup& G : Game.Crowd()->Special.InWave(Info.Groups))
+	{
+		const int32 N = FGameData::Get().Enemy(G.Enemy).bBoss ? 0 : Game.HowMany(G, Info.Number);
+		if (TPair<FName, int32>* Had = Coming.FindByPredicate([&](const TPair<FName, int32>& C) { return C.Key == G.Enemy; })) Had->Value += N; else Coming.Add({ G.Enemy, N });
+	}
+	// Three pictures are enough: bosses first, then whoever wasn't here before, then whoever is special, then the big crowd.
+	const auto IsNew = [&](FName Enemy) { return !Game.AllWaves().ContainsByPredicate([&](const FWaveInfo& Old) { return Old.Number < Info.Number && Old.Groups.ContainsByPredicate([&](const FWaveGroup& G) { return G.Enemy == Enemy; }); }); };
+	const auto Weight = [&](const TPair<FName, int32>& C) { return !C.Value ? 0 : C.Key == "Surfer" || C.Key == "SmallSurfer" ? 3 : IsNew(C.Key) ? 1 : 2; };
+	Coming.StableSort([&](const TPair<FName, int32>& A, const TPair<FName, int32>& B) { return Weight(A) != Weight(B) ? Weight(A) < Weight(B) : A.Value > B.Value; });
+	if (Coming.Num() > 3) Coming.SetNum(3);
+	return Coming;
+}
+
+FString SRoundScreens::WaveWords(const ARoundGame& Game, const FWaveInfo& Info)
+{
+	const TArray<FWaveInfo>& All = Game.AllWaves();
+	const FWaveInfo* Before = All.IsValidIndex(Info.Number - 2) ? &All[Info.Number - 2] : nullptr;
+	const bool bOpens = Info.Number > 1 && Info.RoadsOpen > 1 && (!Before || Before->RoadsOpen < Info.RoadsOpen) && Game.Map().Roads.IsValidIndex(Info.RoadsOpen - 1);
+	const FString Road = bOpens ? RoadOpens(Game.Map().Roads[Info.RoadsOpen - 1].DisplayName) : FString();
+	return bOpens && !Info.Theme.IsEmpty() ? Road + TEXT(". ") + Info.Theme : bOpens ? Road : Info.Theme;
+}
+
 void SRoundScreens::Banner(const FPainter& P) const
 {
 	const FWaveInfo* Info = Round->WaveInfo();
 	if (!Info) return;
+	// On the move the corner says it, see WaveNotes.cpp. Only the big preview is left here, for whoever holds Tab or hasn't driven off yet.
+	if (CornerNotes() && (Round->GetPhase() != ERoundPhase::Ready || SignSize < .5f)) return;
 	const FKeyName KeyStart = HintFor(EAct::Wave);
 	const int32 New = Info->Number > 1 && Info->RoadsOpen > 1 ? Info->RoadsOpen : 0;
 	const FWaveInfo* Before = nullptr;
@@ -1486,15 +1520,8 @@ void SRoundScreens::Banner(const FPainter& P) const
 		if (bOpens) { const FVector2f C(X + Flag * .5f, Mid.Y + Px * .62f); Q.Circle(C, Flag * .5f + 8, Cream); Q.Circle(C, Flag * .5f + 4, Ink); Q.Circle(C, Flag * .5f, RoadTints[(New - 1) % 4]); Q.Text(FString::FromInt(New), C - FVector2f(0, Flag * .36f), EFont::Sign, Flag * .55f, Ink, EAlign::Center); X += Flag + 20; }
 		Q.Text(S, { X, Mid.Y }, EFont::Sign, Px);
 	};
-	// Every kind that is coming, with how many. Bosses come alone, so they need no number.
 	const TArray<FWaveGroup> Planned = Round->Crowd()->Special.InWave(Info->Groups);
-	TArray<TPair<FName, int32>> Coming;
-	for (const FWaveGroup& G : Planned)
-	{
-		const int32 N = FGameData::Get().Enemy(G.Enemy).bBoss ? 0 : Round->HowMany(G, Info->Number);
-		if (TPair<FName, int32>* Had = Coming.FindByPredicate([&](const TPair<FName, int32>& C) { return C.Key == G.Enemy; })) Had->Value += N; else Coming.Add({ G.Enemy, N });
-	}
-	// Three pictures are enough: bosses first, then whoever wasn't here before, then whoever is special, then the big crowd.
+	const TArray<TPair<FName, int32>> Coming = WhoComes(*Round, *Info);
 	TMap<FName, TArray<int32>> Where;
 	for (const FWaveGroup& G : Planned)
 	{
@@ -1503,10 +1530,6 @@ void SRoundScreens::Banner(const FPainter& P) const
 		if (G.Road > 0) On.AddUnique(G.Road); else for (int32 r = 1; r <= Info->RoadsOpen; ++r) On.AddUnique(r);
 		On.Sort();
 	}
-	const auto IsNew = [&](FName Enemy) { return !All.ContainsByPredicate([&](const FWaveInfo& Old) { return Old.Number < Info->Number && Old.Groups.ContainsByPredicate([&](const FWaveGroup& G) { return G.Enemy == Enemy; }); }); };
-	const auto Weight = [&](const TPair<FName, int32>& C) { return !C.Value ? 0 : C.Key == "Surfer" || C.Key == "SmallSurfer" ? 3 : IsNew(C.Key) ? 1 : 2; };
-	Coming.StableSort([&](const TPair<FName, int32>& A, const TPair<FName, int32>& B) { return Weight(A) != Weight(B) ? Weight(A) < Weight(B) : A.Value > B.Value; });
-	if (Coming.Num() > 3) Coming.SetNum(3);
 	const auto Chips = [&](const FPainter& Q, FVector2f At, float Icon, float Px, float Space, bool bMiddle)
 	{
 		float All3 = -Space;

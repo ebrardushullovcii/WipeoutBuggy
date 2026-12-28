@@ -107,6 +107,27 @@ public:
 	static FString CurseLine(const ARoundGame* Game);
 	/** Whether the sign of the waiting wave shrinks while driving. From the F1 menu. */
 	static inline bool bSlimSign = true;
+	// ---- what a wave says while you drive, in WaveNotes.cpp
+	/** One small plate under the wave's counter. Off is how it was until 28 December: a sign almost as wide as the road. */
+	static inline bool bCorner = true;
+	/** How big that plate is, and the calls after a trick, next to how they were drawn. */
+	static inline float NoteSize = .8f, CallSize = .7f;
+	static bool CornerNotes() { return bCorner; }
+	/** For the F1 menu and tests: the next kind of message for five seconds, whatever the round is doing. */
+	static void ShowNextNote() { bNextNote = true; }
+	/** The lower edge of the plate in this picture, or 0. */
+	float NoteLowest() const { return NoteLow; }
+	float SheetHigh() const { return H; }
+	/** Who comes in a wave, at most three kinds: bosses first, then whoever is new. Bosses have no number. */
+	static TArray<TPair<FName, int32>> WhoComes(const ARoundGame& Game, const FWaveInfo& Info);
+	/** "Kiln Bend road opens. Bigger groups" */
+	static FString WaveWords(const ARoundGame& Game, const FWaveInfo& Info);
+	/** What got through in the last wave, and what helped most. Empty without one. */
+	static FString StoryWords(const ARoundGame& Game);
+	/** The wave that comes after what's on the road now, or null after the last. */
+	static const FWaveInfo* NextWave(const ARoundGame& Game);
+	/** A row of enemies with how many. Returns how wide it is. */
+	static float Chips(const Sign::FPainter& P, FVector2f At, const TArray<TPair<FName, int32>>& Coming, float Icon, float Px, float Space);
 	/** A call with more than 20 letters stays this many seconds longer for each further one. 0: every call stays 1.6 s. From the F1 menu. */
 	static inline float CallPerLetter = .05f;
 	/** F1: the waiting sign breaks a wave's line in two when one line would need letters smaller than this. 0 = never. */
@@ -143,6 +164,28 @@ private:
 	/** How long a call stays: 1.6 s, and longer the more there is to read, up to 5 s. */
 	float CallStay() const;
 	bool HasStory() const;
+	/** The order only matters for the F1 menu, which goes through them. */
+	enum class ENote : uint8 { Start, Boss, Newcomer, Rush, Dustin, Story, ToGo, Next, NextBoss, Flyers, Key, Count };
+	struct FNote
+	{
+		ENote Kind = ENote::Count;
+		FString Icon, Title, Text;
+		Sign::EPlate Plate = Sign::EPlate::Navy;
+		TArray<TPair<FName, int32>> Coming;
+		bool bBig = false, bStripes = false, bKite = false, bStar = false;
+		float Left = 10.f;
+	};
+	bool FillNote(ENote Kind, FNote& N) const;
+	bool PickNote(FNote& N) const;
+	float Notes(const Sign::FPainter& P, float Top) const;
+	/** Somebody has arrived, and the corner says so instead of a call. */
+	bool IsArrival() const;
+	mutable FString NoteSeen;
+	mutable double NoteAt = 0;
+	mutable float NoteLow = 0.f;
+	static inline bool bNextNote = false;
+	int32 Demo = -1;
+	double DemoUntil = 0;
 	void WaveSign(const Sign::FPainter& P) const;
 	void Record(const Sign::FPainter& P) const;
 	void ToGo(const Sign::FPainter& P) const;
