@@ -189,10 +189,10 @@ public:
 	static inline bool bCleanBuggy = true;
 	/** Metres. A car higher above the ground than this is in a jump, not lying on its roof or side, so it gets no hop. F1, page Driving. */
 	static inline float LyingHigh = 2.5f;
-	/** A car that is the right way up and moving up or down is in a bounce, and gets no such hop either. It made every bounce on the spot half as high again. F1, page Driving. */
+	/** A car that is the right way up and moving up or down is in a bounce, and gets no such hop either. F1, page Driving. */
 	static inline bool bUprightWaits = true;
 	/** Touching something with its body starts the air time anew, so a car that hangs on an edge or rubs along a wall is in no bounce and still gets its hop. */
-	static bool InBounce(const FBuggyState& S, double UpZ) { return bUprightWaits && UpZ > 0.7 && S.AirTime > 0.1f && S.AirTime < 1.5f && FMath::Abs(S.Velocity.Z) > 30.; }
+	static bool InBounce(const FBuggyState& S, double UpZ) { return bUprightWaits && UpZ > 0.7 && S.AirTime > 0.1f && FMath::Abs(S.Velocity.Z) > 30.; }
 	/** F1 "Camera": the motorcycle is small, so its camera comes closer. A share of the distance and height the player has set, which stay as they are. */
 	static inline float BikeCamera = 0.8f;
 	void SyncCleanBuggy();

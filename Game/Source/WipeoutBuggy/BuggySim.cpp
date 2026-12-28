@@ -74,7 +74,7 @@ void FBuggySim::ResetMotion(const FVector& Vel, float SignedForward, bool bKeepS
 	State.SteerAngle = Steer;
 	State.bDrifting = bKeepDrift;
 	for (float& L : PrevLift) L = 0.f;
-	ClimbSpeed = 0.f;
+	ClimbSpeed = CalmTime = 0.f;
 	LandGrace = 0.f;
 	GroundEta = 10.f; HighUp = 0.f;
 	EtaNormal = FVector::UpVector;
@@ -95,7 +95,6 @@ void FBuggySim::ResetAll()
 	State.bBoosting = false;
 	State.Steps = 0;
 	RumblePhase = 0.f;
-	CalmTime = 0.f;
 	AirGravity = 1.f;
 	bFly = false; FlyZ = 0.f;
 	Guide = 0.f;
@@ -146,11 +145,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 	FBuggySurface Mix; Mix.Grip = Mix.Accel = Mix.TopSpeed = Mix.Drag = Mix.Rumble = 0.f;
 	int32 Votes[8] = {};
 	RumblePhase += Vel.Size() * Dt * 0.011f;
-	// Only from the first touch until it has settled, so nothing changes about driving over bumps. On the moon everybody bounces, that's what it's for.
 	CalmTime = FMath::Max(CalmTime - Dt, 0.f);
-	// A fan changes AirGravity even on the Coast. Its wind should help the
-	// flight without amplifying the rebound. Only the map opts out.
-	const bool bLanding = (State.AirTime > .18f || CalmTime > 0.f) && Place.AirGravity > .9f;
 
 	for (int32 i = 0; i < 4; ++i)
 	{
@@ -182,7 +177,16 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 
 			const FVector Arm = W.Contact - Com;
 			const float Closing = -((Vel + (Spin ^ Arm)) | W.Normal);
-			const float Calm = bLanding ? CalmAt(float(FVector::VectorPlaneProject(Vel, W.Normal).Size()) / Metre) : 0.f;
+			// Measure the incoming motion once, before the front springs can change
+			// it. Use the road plane so following a downhill slope isn't a drop.
+			// A fan changes AirGravity even on the Coast. Only the map opts out.
+			if (!Grounded && !State.GroundedWheels && State.AirTime > .18f && Place.AirGravity > .9f)
+			{
+				const float Into = FMath::Max(-float(Vel | W.Normal) / Metre, 0.f);
+				LandingCalm = CalmAt(float(FVector::VectorPlaneProject(Vel, W.Normal).Size()) / Metre, Into);
+				CalmTime = .45f;
+			}
+			const float Calm = CalmTime > 0.f ? LandingCalm : 0.f;
 			const float Usual = (Closing > 0 ? T.DampingIn : T.DampingOut) / FMath::Max(T.Bounciness, 0.05f), Settles = Closing > 0 ? 0.40f : 0.45f;
 			const float C = 2.f * (Usual + FMath::Max(Settles - Usual, 0.f) * Calm) * Quarter * Omega;
 			float F = K * Squeeze + C * Closing;
@@ -532,7 +536,6 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 			L.Spins = State.AirSpins;
 			L.bClean = bUpright && !bBailed;
 			L.bTrickHeld = bTrickHeld;
-			if (L.AirTime > .18f) CalmTime = .55f;
 			ClearAir();
 			Landings.Add(L);
 		}

@@ -1814,7 +1814,7 @@ namespace
 					FHopSeen Seen[2];
 					for (int32 Calm = 0; Calm < 2; ++Calm)
 					{
-						FBuggySim::CalmLanding = float(Calm); ABuggyPawn::bUprightWaits = Calm > 0;
+						FBuggySim::CalmLanding = 0.f; ABuggyPawn::bUprightWaits = false;
 						FHopSeen& S = Seen[Calm];
 						Car->PlaceAt(Mid + Ahead * (Floor.Tilt > 0. ? -9000. : 0.) + FVector(0, 0, 300.), Ahead, Speed);
 						const auto Step = [&]
@@ -1823,9 +1823,10 @@ namespace
 							FBuggyInput In; In.Throttle = Speed > 0.f && Now < Speed ? 0.5f : 0.f;
 							Round->Crowd()->Clear(); Car->bAutoDrive = true; Car->AutoInput = In; W->Step(Dt);
 						};
-						// PlaceAt drops the car onto the plate. Let both suspensions
-						// come to rest before giving them the same impulse.
-						for (int32 i = 0; i < 240; ++i) Step();
+						// Both runs have the very same approach, including the small
+						// drop when the car is placed on the road.
+						for (int32 i = 0; i < 60; ++i) Step();
+						FBuggySim::CalmLanding = float(Calm); ABuggyPawn::bUprightWaits = Calm > 0;
 						S.Rest = Clear();
 						const FVector From = Car->GetActorLocation(); const int32 PutBacks = Car->Recoveries;
 						Car->Hop(850.f); // as high as the double jump throws it
@@ -1848,7 +1849,7 @@ namespace
 					const FString Where = FString::Printf(TEXT("Calm landing: %hs, %hs at %.0f m/s: "), Model, Floor.Name, Speed);
 					ExpectText(!Old.bAway && !New.bAway, Where + TEXT("the car didn't stay on the floor, so this measured nothing"));
 					ExpectText(Old.Top > 1.f && FMath::Abs(New.Top - Old.Top) < 0.06f, Where + FString::Printf(TEXT("the first hop went %.2f m high and now goes %.2f m"), Old.Top, New.Top));
-					if (Speed <= 10.f && Floor.Tilt == 0.) ExpectText(New.Again < 0.12f && New.Bounces <= 1, Where + FString::Printf(TEXT("it came up %.2f m again, %d times, and was to settle"), New.Again, New.Bounces));
+					if (Speed <= 5.f && Floor.Tilt == 0.) ExpectText(New.Again < 0.12f && New.Bounces <= 1, Where + FString::Printf(TEXT("it came up %.2f m again, %d times, and was to settle"), New.Again, New.Bounces));
 					ExpectText(New.Again <= Old.Again + 0.05f, Where + FString::Printf(TEXT("it comes up higher than before, %.2f m instead of %.2f m"), New.Again, Old.Again));
 					if (Speed >= 20.f) ExpectText(FMath::Abs(New.Again - Old.Again) < 0.03f && FMath::Abs(New.Way - Old.Way) < 0.3f && New.Bounces == Old.Bounces, Where + TEXT("the landing isn't what it was"));
 				}
@@ -1861,6 +1862,9 @@ namespace
 		Expect(ABuggyPawn::InBounce(S, 1.) && !ABuggyPawn::InBounce(S, 0.2) && !ABuggyPawn::InBounce(S, -1.), "Calm landing: only a car that is the right way up is in a bounce");
 		S.Velocity = FVector::ZeroVector;
 		Expect(!ABuggyPawn::InBounce(S, 1.), "Calm landing: a car that hangs still on an edge is in no bounce, it needs its hop");
+		Expect(FBuggySim::CalmAt(5.f, 9.f) > .99f && FBuggySim::CalmAt(5.f, 2.f) == 0.f, "At the same speed a shallow landing should still bounce");
+		Expect(FBuggySim::CalmAt(10.f, 9.f) > 0.f && FBuggySim::CalmAt(10.f, 9.f) < .5f, "A moving car keeps some spring");
+		Expect(FBuggySim::CalmAt(20.f, 25.f) == 0.f, "A fast landing keeps all its spring");
 		FBuggyLanding L;
 		L.AirTime = 2.f;
 		Expect(!L.BigAir(), "A long bounce on the spot is not big air");

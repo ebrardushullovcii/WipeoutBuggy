@@ -3,6 +3,7 @@
 #include "BuggyPawn.h"
 #include "Finds.h"
 #include "BuildRules.h"
+#include "Arsenal.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
@@ -190,6 +191,25 @@ void ADriveTest::PlaceProps(const TArray<TSharedPtr<FJsonValue>>& List)
 	for (const TSharedPtr<FJsonValue>& V : List)
 	{
 		const TArray<TSharedPtr<FJsonValue>>& P = V->AsArray();
+		// A level test track above the map. Optionally put a kerb or a
+		// short ramp across it, independent of the terrain beneath.
+		if (P[0]->AsString() == TEXT("plate"))
+		{
+			const FVector Origin = Path[0] + FVector(0, 0, 15000);
+			const auto Box = [&](const FVector& At, const FVector& Size, float Pitch)
+			{
+				AStaticMeshActor* A = GetWorld()->SpawnActor<AStaticMeshActor>(At, FRotator(Pitch, Along.Rotation().Yaw, 0));
+				A->SetMobility(EComponentMobility::Movable);
+				A->GetStaticMeshComponent()->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
+				A->SetActorScale3D(Size);
+				A->GetStaticMeshComponent()->SetCollisionProfileName(TEXT("BlockAll"));
+				Props.Add(A);
+			};
+			Box(Origin + Along * 8000. - FVector(0, 0, 50), FVector(200, 20, 1), 0);
+			const double Height = P[1]->AsNumber();
+			if (Height > 0.) Box(Origin + Along * 1300. + FVector(0, 0, Height - 50.), FVector(10, 18, 1), P[2]->AsNumber());
+			continue;
+		}
 		const bool bBank = P[0]->AsString() == TEXT("bank");
 		const float Side = P[2]->AsNumber(), Turn = P[3]->AsNumber();
 		FVector At = Path[0] + Along * P[1]->AsNumber() * 100. + Right * Side * (bBank ? 215. : 105.);
@@ -221,19 +241,36 @@ void ADriveTest::StartRun()
 	if (ARoundController* PC = Cast<ARoundController>(GetWorld()->GetFirstPlayerController()))
 	{
 		ARoundGame* Round = PC->GetRound();
-		if (Round && Index == 0 && FParse::Param(FCommandLine::Get(), TEXT("DriveFans")))
+		// Optional round fixtures, set once. [kind, x, y, path, tier]
+		// or [kind, site number, path, tier] for a marked square.
+		const TArray<TSharedPtr<FJsonValue>>* List;
+		if (Round && Index == 0 && Run->TryGetArrayField(TEXT("towers"), List))
 		{
-			// The wind at the two ends of the Coast's striped ramp.
+			const int32 Was = Round->Xp;
 			Round->Xp = 100000;
-			ATowerActor* Wind = Round->BuildAt(FBuildRules::Check(*Round, FVector2f(8500, -11170), "GiantFan"), "GiantFan");
-			ATowerActor* Fan = Round->Build(0, "GiantFan");
-			for (int32 Tier = 0; Tier < 4; ++Tier)
+			for (const TSharedPtr<FJsonValue>& Value : *List)
 			{
-				if (Wind) Round->PayUpgrade(*Wind, 1);
-				if (Fan) Round->PayUpgrade(*Fan, 0);
+				const auto& Row = Value->AsArray();
+				if (Row.Num() != 4 && Row.Num() != 5) continue;
+				const FName Kind(*Row[0]->AsString());
+				const int32 Branch = int32(Row[Row.Num() - 2]->AsNumber());
+				const int32 Tier = int32(Row.Last()->AsNumber());
+				if (Branch < 0 || Branch > 1 || Tier < 0 || Tier > 6) continue;
+				ATowerActor* T = Row.Num() == 4 ? Round->Build(int32(Row[1]->AsNumber()) - 1, Kind)
+					: Round->BuildAt(FBuildRules::Check(*Round, ToGame(Row[1]->AsNumber(), Row[2]->AsNumber()), Kind), Kind);
+				if (T) for (int32 k = 0; k < Tier; ++k) Round->PayUpgrade(*T, Branch);
+				if (!T || T->Tier[Branch] != Tier) UE_LOG(LogTemp, Error, TEXT("DriveTest: missing tower %s"), *Kind.ToString());
 			}
-			if (!Wind || !Fan || Wind->Tier[1] != 4 || Fan->Tier[0] != 4)
-				UE_LOG(LogTemp, Error, TEXT("DriveTest: missing Coast fans"));
+			Round->Xp = Was;
+		}
+		if (Round && Run->TryGetArrayField(TEXT("give"), List))
+		{
+			for (const TSharedPtr<FJsonValue>& Value : *List)
+			{
+				const auto& Row = Value->AsArray();
+				if (Row.Num() == 2) Round->Arms()->Load.Give(FName(*Row[0]->AsString()), int32(Row[1]->AsNumber()));
+			}
+			Round->Arms()->Refresh();
 		}
 		if (Run->HasField(TEXT("fit")))
 		{
@@ -241,15 +278,16 @@ void ADriveTest::StartRun()
 			if (AFinds* F = AFinds::Of(Round)) F->FitGround();
 		}
 	}
-	if (Run->HasField(TEXT("car"))) Car->DriveThis(FName(*Run->GetStringField(TEXT("car"))));
+	if (Run->HasField(TEXT("car")) && Car->Model().Name != FName(*Run->GetStringField(TEXT("car"))))
+		Car->DriveThis(FName(*Run->GetStringField(TEXT("car"))));
 	if (Run->HasField(TEXT("size"))) Car->SetSize(Num(Run, TEXT("size"), 1));
 	if (Run->HasField(TEXT("calm")))
 	{
 		FBuggySim::CalmLanding = Num(Run, TEXT("calm"), 1);
 		ABuggyPawn::bUprightWaits = FBuggySim::CalmLanding > 0.f;
+		FBuggyLanding::BigAirMetres = Num(Run, TEXT("big_air_metres"), FBuggySim::CalmLanding > 0.f ? 15. : 0.);
 	}
 	Car->Touched.Reset();
-	Car->AutoInput = FBuggyInput();
 	for (const TSharedPtr<FJsonValue>& V : Run->GetArrayField(TEXT("path")))
 	{
 		const TArray<TSharedPtr<FJsonValue>>& P = V->AsArray();
@@ -272,6 +310,12 @@ void ADriveTest::StartRun()
 	if (!Flag(Run, TEXT("continue")))
 	{
 		Car->PlaceAt(Start, Path[1] - Path[0], Num(Run, TEXT("v0"), 0));
+		if (Run->HasField(TEXT("gas")))
+		{
+			Car->AutoInput = FBuggyInput();
+			Car->AutoInput.Throttle = Num(Run, TEXT("gas"), 0);
+			Car->LatchAutoInput();
+		}
 		Car->AddBoost(-1.f);
 		Car->AddBoost(Num(Run, TEXT("boost"), 0));
 	}
@@ -595,6 +639,7 @@ void ADriveTest::EndRun(const TCHAR* Why)
 {
 	TSharedPtr<FJsonObject> R = MakeShared<FJsonObject>();
 	R->SetStringField(TEXT("contact"), Car->Touched);
+	R->SetNumberField(TEXT("size"), R2(Car->GetSize()));
 	R->SetStringField(TEXT("name"), Runs[Index]->GetStringField(TEXT("name")));
 	R->SetStringField(TEXT("result"), Why);
 	R->SetNumberField(TEXT("time"), R2(Clock));

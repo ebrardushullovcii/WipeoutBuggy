@@ -110,14 +110,16 @@ public:
 	/** Boost while the nose of a flipping car points down. 0 pushes, 1 waits only if the flip is short on time, 2 always waits, which flies a lot farther. */
 	static inline int32 BoostInFlips = 1;
 
-	/**
-	 * After a landing without speed the car settles instead of bouncing up again. A bare car has only half the damping of an upgraded one, and dropped on the spot
-	 * from 5 m it went back up more than a metre. The springs damp at least this much then: all of it below CalmFrom, nothing above CalmUntil, in m/s along the ground.
-	 * So a jump with speed or down a hill lands as lively as ever. 0 is how it was until 28 December. See docs/bouncing.md.
-	 */
-	static inline float CalmLanding = 1.f, CalmFrom = 10.f, CalmUntil = 16.f;
-	/** How much of that damping counts at this speed. */
-	static float CalmAt(float Speed) { return FMath::Clamp(CalmLanding, 0.f, 2.f) * (1.f - FMath::SmoothStep(CalmFrom, FMath::Max(CalmUntil, CalmFrom + 0.1f), Speed)); }
+	/** Along and Into are speeds along the road and into it at touchdown, in m/s.
+	 * Keep the bounce of a shallow jump, even when the car is slow. At high
+	 * speed leave the suspension alone even after a steep fall. */
+	static inline float CalmLanding = 1.f, CalmFrom = 5.f, CalmUntil = 14.f;
+	static float CalmAt(float Along, float Into)
+	{
+		const float Full = FMath::Min(CalmFrom, Into * .6f);
+		const float End = FMath::Min(CalmUntil, Into * 1.6f);
+		return FMath::Clamp(CalmLanding, 0.f, 2.f) * (1.f - FMath::SmoothStep(Full, FMath::Max(End, Full + .1f), Along));
+	}
 
 	FBuggyState State;
 	/** Share of gravity that counts while no wheel touches the ground. */
@@ -150,7 +152,7 @@ private:
 	float ClimbSpeed = 0.f;
 	float LandGrace = 0.f;
 	/** Seconds after a landing in which the springs may still throw the car up again. */
-	float CalmTime = 0.f;
+	float CalmTime = 0.f, LandingCalm = 0.f;
 	FVector Takeoff = FVector::ZeroVector;
 	float GroundEta = 10.f, HighUp = 0.f; // metres above whatever is below, while in the air
 	FVector EtaNormal = FVector::UpVector;
