@@ -1145,10 +1145,12 @@ void ABuggyPawn::MakeEffects(float Dt)
 	{
 		const FVector Side(1, Shape->bOnePipe || FMath::RandBool() ? 1.f : -1.f, 1), Pipe = (Shape->Exhaust + Shape->NextPipe * FMath::RandRange(0, Shape->Pipes - 1)) * Side;
 		FPuff P;
-		P.Pos = GetActorTransform().TransformPosition(Pipe) + FMath::VRand() * 5.f;
-		P.Vel = State.Velocity * 0.9f + GetActorQuat().RotateVector(Shape->FlameWay * Side) * FMath::FRandRange(500.f, 950.f) * (1.f + 0.9f * BoostKick * KickShown) + FMath::VRand() * 60.f;
+		// Giant mode grows the car from the ground up, and its pipes with it.
+		const FVector Foot(0, 0, -Shape->HullHeight);
+		P.Pos = GetActorTransform().TransformPosition(Foot + (Pipe - Foot) * Size) + FMath::VRand() * 5.f;
+		P.Vel = State.Velocity * 0.9f + GetActorQuat().RotateVector(Shape->FlameWay * Side) * FMath::FRandRange(500.f, 950.f) * (1.f + 0.9f * BoostKick * KickShown) * Size + FMath::VRand() * 60.f;
 		// Seen from farther away they are as big on the picture as they were from 8.4 m.
-		P.Size = FMath::FRandRange(16.f, 34.f) * Shape->FlameSize * FMath::Lerp(1.f, FMath::Clamp(Tuning().CamDistance / 8.4f, 1.f, 1.6f) * (1.f + 0.35f * BoostKick), FMath::Min(KickShown, 1.f));
+		P.Size = FMath::FRandRange(16.f, 34.f) * Size * Shape->FlameSize * FMath::Lerp(1.f, FMath::Clamp(Tuning().CamDistance / 8.4f, 1.f, 1.6f) * (1.f + 0.35f * BoostKick), FMath::Min(KickShown, 1.f));
 		P.Grow = 0.35f;
 		P.Life = FMath::FRandRange(0.10f, 0.24f);
 		P.Drag = 1.f;

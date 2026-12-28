@@ -238,6 +238,8 @@ void ADriveTest::StartRun()
 		Car->AddBoost(-1.f);
 		Car->AddBoost(Num(Run, TEXT("boost"), 0));
 	}
+	// -DriveSize=1.8 is the car in Giant mode at its last level.
+	if (float Big = 1.f; FParse::Value(FCommandLine::Get(), TEXT("DriveSize="), Big)) Car->SetSize(Big);
 	if (const double Up = Num(Run, TEXT("toss"), 0)) GasAtTakeoff = 0.f, Car->Toss((Path[1] - Path[0]).GetSafeNormal2D() * Num(Run, TEXT("v0"), 0) * 100. + FVector(0, 0, Up * 100.));
 	StartRecoveries = Car->Recoveries;
 	StartTroubles = Car->Troubles.Num();
