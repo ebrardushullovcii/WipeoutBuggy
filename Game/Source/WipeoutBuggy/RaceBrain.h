@@ -77,6 +77,8 @@ struct FRacer
 	float RoamAge = 0.f;
 	/** Its vehicle's own top speeds next to this player's car, and what it may do right now, all in m/s. Keeps is how much of a top speed is left on average on this road. */
 	float CarTop = 21.f, CarBoost = 26.f, Want = 0.f, Top = 21.f, BoostTop = 26.f, Keeps = 0.93f;
+	/** How much of a chase it is on, from 0 to 1: behind the player it pulls harder, takes bends faster and makes fewer mistakes. FRaceHunt says so. */
+	float Eager = 0.f;
 	int32 WasCut = -1;
 
 	// For the reports
