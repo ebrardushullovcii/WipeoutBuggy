@@ -79,6 +79,8 @@ namespace FirstHourPage
 		// What the save has seen is kept, so a switched off line comes back where it was. These count for every save.
 		P.Switch(TEXT("A line about each enemy the first time he comes"), "NewEnemyLines", [] { return FNewcomers::bLines; }, [](bool b) { FNewcomers::bLines = b; }).Starts(1).EveryCar();
 		P.Action(TEXT("Show the next of those lines now (Enter)"), [] { FNewcomers::ShowNext(); }, [] { return FString::Printf(TEXT("this save has met %d"), FNewcomers::HowManyMet()); });
+		P.Switch(TEXT("The lightning link says whose it is, at its first wire"), "NewWeaponLine", [] { return FNewcomers::bWeapons; }, [](bool b) { FNewcomers::bWeapons = b; }).Starts(1).EveryCar();
+		P.Action(TEXT("It says so again at its next wire (Enter)"), [Me] { FNewcomers::bWeaponNext = !FNewcomers::bWeaponNext; Me->Say(FNewcomers::bWeaponNext ? TEXT("Drive near a tower with the lightning link") : TEXT("Only the first time again"), 3.f); }, [] { return FString(FNewcomers::bWeaponNext ? TEXT("yes") : FNewcomers::KnowsWeapon("LightningLink") ? TEXT("this save has seen it") : TEXT("still to come")); });
 		P.Switch(TEXT("The first chests' arrows say \"Chest\""), "ChestWord", [] { return FNewcomers::bChests; }, [](bool b) { FNewcomers::bChests = b; }).Starts(1).EveryCar();
 		P.Switch(TEXT("Without a hat, the garage says how to win one"), "HatHint", [] { return FNewcomers::bHats; }, [](bool b) { FNewcomers::bHats = b; }).Starts(1).EveryCar();
 		P.Action(TEXT("Start over with the enemies and chests this save has seen (Enter)"), [Me] { FNewcomers::ForgetAll(); Me->Say(TEXT("Every line comes once more"), 3.f); });
