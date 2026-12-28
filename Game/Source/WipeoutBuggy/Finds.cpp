@@ -478,6 +478,14 @@ void AFinds::PayOut()
 	Round->SetBuilding(true);
 }
 
+void AFinds::GiftSold(ATowerActor& T)
+{
+	// Resolve a gift just spent before this frame's WatchGift. Selling never spends it.
+	WatchGift();
+	if (Gift.RemoveAll([&T](const TWeakObjectPtr<ATowerActor>& G) { return G.Get() == &T; }) && Gift.IsEmpty())
+		Pay(EPay::Tower); // offer it again, or give the usual chest when nobody can take it
+}
+
 void AFinds::WatchGift()
 {
 	if (Gift.IsEmpty()) return;

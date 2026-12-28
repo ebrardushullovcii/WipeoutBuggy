@@ -255,8 +255,19 @@ bool UTunePanel::Changed(const FTuneLine& L) const { return (!L.Key.IsNone() || 
 TArray<FTuneDifference> UTunePanel::Differences() const
 {
 	TArray<FTuneDifference> Out;
-	for (const FTunePage& P : Pages) for (const FTuneLine& L : P.Lines) if (!L.bKeep && Changed(L)) Out.Add({ P.Name, L.Name, L.Text ? L.Text() : FString::SanitizeFloat(L.Get()) });
+	for (const FTunePage& P : Pages) for (const FTuneLine& L : P.Lines) if (!L.bKeep && Changed(L)) Out.Add({ P.Name, L.Name, L.Text ? L.Text() : FString::SanitizeFloat(L.Get()), !L.bLive && ChangesRules(P, L) });
 	return Out;
+}
+
+bool UTunePanel::ChangesRules(const FTunePage& P, const FTuneLine& L)
+{
+	if (!L.Change && !L.Slide && !L.Press) return false; // nobody can do anything with it
+	if (L.bRules.IsSet()) return L.bRules.GetValue();
+	// Pages for looks, sound, signs, menus and measuring. A new page changes the rules until it stands here, and single lines say it themselves with Looks() or Rules().
+	static const TSet<FString> Harmless = { TEXT("Camera"), TEXT("Look around"), TEXT("Build view"), TEXT("Driver's view"), TEXT("World"), TEXT("Trees and plants"), TEXT("Desert"), TEXT("Snow"), TEXT("Maps"), TEXT("Strips"), TEXT("Every strip"), TEXT("Animals"), TEXT("Beside the road"),
+		TEXT("Weapon sizes"), TEXT("Sound"), TEXT("Signs"), TEXT("Path lines"), TEXT("Title screen"), TEXT("Car pages"), TEXT("All upgrades"), TEXT("First hour"), TEXT("F1 menu"), TEXT("Engine & picture"), TEXT("Light & shadows"), TEXT("Fast mode"), TEXT("Loading & memory"), TEXT("Map speed"),
+		TEXT("Speed test"), TEXT("What costs speed"), TEXT("Your rounds"), TEXT("Problems"), TEXT("Saved round"), TEXT("Airport look"), TEXT("Abandon Ship: what you see"), TEXT("Black Run: what you see"), TEXT("Moon: what you see"), TEXT("Final Boarding Call: the look"), TEXT("Down the Drain: the look") };
+	return !Harmless.Contains(P.Name);
 }
 
 FString UTunePanel::PutBack(FName Key)

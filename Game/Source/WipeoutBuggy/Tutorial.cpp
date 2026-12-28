@@ -24,7 +24,7 @@ const TCHAR* FTutorial::Text(ETip Tip)
 	case ETip::Upgrade: return TEXT("Pick the tower itself. Buy the next step on either path.");                // how an upgrade is paid isn't said
 	case ETip::Boost: return TEXT("Boost! Drift or land a trick to earn more.");        // how the boost fills
 	case ETip::Flip: return TEXT("Jump and hold this in the air to flip.");
-	case ETip::Goal: return TEXT("Set a tier goal. The tower buys it as you drive.");     // the panel says which button
+	case ETip::Goal: return TEXT("Set goals on both paths. Towers use their own XP first.");     // the panel says which button
 	case ETip::Last: return TEXT("Last wave! Keep them away from the tank.");
 	default: return TEXT("");
 	}
@@ -70,7 +70,8 @@ bool FTutorial::Is(const ARoundGame* Round) { return Round && Round->PlayedList(
 
 FMenuPick FTutorial::Pick()
 {
-	FMenuPick P; // the coast on Easy with Nana and the buggy
+	FMenuPick P; // the coast with Nana and the buggy
+	P.Difficulty = "Easy";
 	for (const FName T : FGameData::Get().TowerOrder) if (P.Towers.Num() < 4 && UProfile::InGame("Tower", T)) P.Towers.Add(T);
 	return P;
 }

@@ -117,6 +117,7 @@ public:
 	bool IsGift(const ATowerActor& T) const;
 	/** In endless a tower that moves is a new one on another square. The crown's offer goes with it, or it would keep a free upgrade that nobody takes back. */
 	void GiftMoved(const ATowerActor& Old, ATowerActor& New);
+	void GiftSold(ATowerActor& T);
 
 	// ---- for the F1 menu
 	/** A number from data/finds.csv, or what the menu made of it. */
@@ -153,11 +154,18 @@ public:
 	void FishNow();
 	FString DuckText() const;
 	FString WheelText() const;
+	/** For the screens: the curse that's on, how many waves it still has (0 without one), and that in words. */
+	FString CurseName() const;
+	int32 CurseLeft() const;
+	FString CurseStays() const;
+	/** The small plate at the edge while a curse is on. From the F1 menu. */
+	static inline bool bShowCurse = true;
 	FString CastleText() const;
 	FString LeapText() const;
 	FString GnormanText() const;
 
 private:
+	friend struct FBuildUndo;
 	enum class EDuck : uint8 { Nest, Roof, Leaps, Swims };
 	enum class EWheel : uint8 { Waits, FirstSpin, Blesses, SecondSpin, Cheats, Curses, Done };
 	enum class EPay : uint8 { Epic, Tower, Weapon };
@@ -250,7 +258,9 @@ private:
 	double WheelSince = 0, Invited = -100;
 	float Turn = 0, TurnFrom = 0, TurnTo = 0;
 	int32 Blessing = INDEX_NONE, Curse = INDEX_NONE, CurseEnds = 0;
-	bool bCheatHeard = false;
+	bool bCheatHeard = false, bWarned = false;
+	/** How long a curse lasts from now. */
+	int32 CurseWaves(int32 Field) const;
 	const FWheelField* Active(FName Name) const;
 	int32 WavesDone() const;
 	double FieldNext = 0, SlipUntil = 0, RobbedAt = -100;

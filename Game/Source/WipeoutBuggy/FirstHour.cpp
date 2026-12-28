@@ -28,6 +28,8 @@ FString FFirstHour::FinishText() { return TEXT("Finish one weapon first. That wi
 
 namespace FirstHourPage
 {
+	static const FName Levels[] = { "Easy", "Medium", "Hard" };
+
 	static FTunePageMaker Page(TEXT("First hour"), 46, [](FTunePage& P, UTunePanel& Panel)
 	{
 		UTunePanel* Me = &Panel;
@@ -54,6 +56,9 @@ namespace FirstHourPage
 		P.Action(TEXT("Play on the title offers the tutorial once more, on any save (Enter)"), [Me] { FFirstHour::bOfferNext = !FFirstHour::bOfferNext; Me->Say(FFirstHour::bOfferNext ? TEXT("Press Play on the title") : TEXT("It's offered by its own rule again"), 3.f); },
 			[] { return FString(FFirstHour::bOfferNext ? TEXT("yes") : TEXT("no")); });
 		P.Number(TEXT("Garage points a new save gets once, for the tutorial or for skipping it"), TEXT(""), "FirstHourPoints", 10, 0, 2000, 0, [] { return FFirstHour::StartPoints(); }, [](double V) { FFirstHour::AskedPoints = FMath::RoundToInt(V); }).Starts(Said(TEXT("FirstHourPoints"))).EveryCar();
+		P.Choice(TEXT("Difficulty this save proposes for the next map. A new save starts with Medium"), NAME_None, [] { TArray<FString> Names; for (const FName L : Levels) Names.Add(FGameData::Get().LevelName(L)); return Names; },
+			[G] { const UProfile* F = G(); return FMath::Max(MakeArrayView(Levels).Find(F ? F->Loadout().Difficulty : FName("Medium")), 0); },
+			[G](int32 I) { if (UProfile* F = G()) { FMenuPick To = F->Loadout(); To.Difficulty = Levels[FMath::Clamp(I, 0, 2)]; F->Choose(To); } }).Careful();
 		P.Switch(TEXT("Tips while driving in the tutorial"), "TutorialTips", [] { return FTutorial::bTips; }, [](bool b) { FTutorial::bTips = b; }).Starts(1).EveryCar();
 		P.Action(TEXT("Show the next of those tips now, in any round (Enter)"), [Me] { FTutorial::ShowNext(); Me->Say(TEXT("It's at the bottom for eight seconds, while you drive"), 3.f); });
 		P.Action(TEXT("This round's waves"), [] {}, [Me]

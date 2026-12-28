@@ -1,6 +1,7 @@
 // The page of the F1 menu for the towers with a character of their own.
 #include "BuggyPawn.h"
 #include "GameData.h"
+#include "GameSettings.h"
 #include "KickerAct.h"
 #include "NewCars.h"
 #include "RoundController.h"
@@ -90,7 +91,8 @@ namespace TowersPage
 		for (int32 i = 0; i < 6; ++i)
 			P.Number(Names[i], TEXT("XP"), Ids[i], 10, 0, 3000, 0, [i, Usual] { return ATowerActor::TierPrice[i] >= 0.f ? double(ATowerActor::TierPrice[i]) : Usual(i); },
 				[i, Usual](double V) { ATowerActor::TierPrice[i] = FMath::IsNearlyEqual(V, Usual(i), 0.001) ? -1.f : float(V); }).Starts(Usual(i)); // the table's price isn't kept, so later changes there still count
-		P.Switch(TEXT("Towers with a goal also spend your XP"), "GoalsTakeXp", [] { return ARoundGame::bGoalsTakeXp; }, [](bool b) { ARoundGame::bGoalsTakeXp = b; }).Starts(1);
+		P.Switch(TEXT("Towers with goals may also spend your XP"), NAME_None, [] { return ARoundGame::bGoalsTakeXp; },
+			[Me](bool b) { FGameSettings::Get().Set("goalwallet", b, Me->World()); }).Starts(0);
 		P.Number(TEXT("Towers with a goal always leave you"), TEXT("XP"), "GoalsLeave", 50, 0, 5000, 0, [] { return ARoundGame::GoalsLeave; }, [](double V) { ARoundGame::GoalsLeave = float(V); }).Starts(0);
 		P.Action(TEXT("Every tower saves 100 XP"), [G] { if (ARoundGame* R = G()) for (ATowerActor* T : R->AllTowers()) T->Feed(100.f); },
 			[G] { const ARoundGame* R = G(); int32 Ready = 0; if (R) for (const ATowerActor* T : R->AllTowers()) Ready += T->IsReady(); return FString::Printf(TEXT("%d could upgrade now"), Ready); });

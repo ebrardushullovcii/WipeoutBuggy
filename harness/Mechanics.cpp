@@ -649,13 +649,14 @@ namespace
 			}
 		}
 
-		// FullChest in endless awards both XP and car health.
+		// The cards for a full car in endless: XP and repairs.
 		Round->Health = Round->MaxHealth - 100.f;
 		const int32 XpBeforeChest = Round->Xp;
 		const float HpBeforeChest = Round->Health;
-		AEndless::FullChest(Round);
-		Expect(Round->Xp > XpBeforeChest, "Endless: FullChest did not grant XP");
-		Expect(Round->Health > HpBeforeChest, "Endless: FullChest did not heal car");
+		Round->Loot()->GiveFull(EFullPrize::Xp);
+		Expect(Round->Xp > XpBeforeChest, "Endless: a full chest did not grant XP");
+		Round->Loot()->GiveFull(EFullPrize::Repair);
+		Expect(Round->Health > HpBeforeChest, "Endless: a full chest did not heal car");
 
 		CheckAllFinite(*Round, "Endless");
 	}

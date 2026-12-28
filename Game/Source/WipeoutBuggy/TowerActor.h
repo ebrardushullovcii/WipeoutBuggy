@@ -48,9 +48,13 @@ public:
 	/** The price of that step, so Bar / BarSize() is how far its savings are. 0 when nothing is left to buy. */
 	float BarSize() const;
 	/** The upgrade it works towards by itself, see ARoundGame::TowersBuy(). */
-	bool HasGoal() const { return GoalPath != INDEX_NONE; }
-	void SetGoal(int32 Path, int32 Goal) { GoalPath = Path; GoalTier = Goal; }
-	void DropGoal() { SetGoal(INDEX_NONE, 0); }
+	bool HasGoal() const { return Goals[0] || Goals[1]; }
+	/** Next reachable goal step, cheapest first. The two paths share a single bar. */
+	int32 GoalPath() const;
+	/** A new main path caps the other goal at the last reachable side tier. */
+	void SetGoal(int32 Path, int32 Goal);
+	void DropGoal() { Goals[0] = Goals[1] = 0; }
+	void CheckGoals();
 	/** Something waits here for the player: a free upgrade, or savings for the next step without a goal to spend them on. */
 	bool IsReady() const;
 	bool Every(FName Key, float Seconds);
@@ -96,10 +100,11 @@ public:
 	int32 Index = INDEX_NONE;
 	int32 Tier[2] = { 0, 0 };
 	/** Bar is what it has saved. */
+	int32 PlacedIn = 0;
 	float Bar = 0.f, Earned = 0.f, EarnedAtWaveStart = 0.f, EarnedLastWave = 0.f;
 	/** One upgrade of any size for nothing: from the crown, from Clamantha, or from a round saved before towers had savings. */
 	bool bFree = false;
-	int32 GoalPath = INDEX_NONE, GoalTier = 0;
+	int32 Goals[2] = {};
 	/** Is there still something to save for? And does the player know that it has saved enough? */
 	bool bSaves = true, bToldReady = false;
 	float Health = 100.f, MaxHealth = 100.f;
@@ -192,6 +197,7 @@ public:
 	bool IsUsingSkin() const { return SkinRow != INDEX_NONE; }
 
 private:
+	friend struct FBuildUndo;
 	void LoadPieces();
 	void CacheStats();
 	bool TimerDue(FName Key) const;

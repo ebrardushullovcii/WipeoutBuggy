@@ -542,6 +542,14 @@ namespace
 					Loot->Close();
 				}
 			}
+			else if (Op == TEXT("card_full"))
+			{
+				if (ALootField* Loot = Game->Loot(); Loot && Loot->IsFullChest())
+				{
+					Loot->TakeFull(EFullPrize(1 + FMath::Clamp(int32(Num(A, TEXT("index"), 0)), 0, 2)), Yes(A, TEXT("always")));
+					Loot->Close();
+				}
+			}
 			else if (Op == TEXT("card_roll"))
 			{
 				if (ALootField* Loot = Game->Loot(); Loot && Loot->IsPicking() && Loot->Asks().IsEmpty()) Loot->Roll();
@@ -735,6 +743,13 @@ namespace
 						A->SetStringField(TEXT("name"), Loot->Asks()[RandInt(0, N - 1)].ToString());
 					else
 						A->SetStringField(TEXT("name"), TEXT(""));
+					Emit(A);
+				}
+				else if (Loot->IsFullChest())
+				{
+					TSharedRef<FJsonObject> A = MakeOp(TEXT("card_full"));
+					A->SetNumberField(TEXT("index"), RandInt(0, 2));
+					A->SetBoolField(TEXT("always"), Chance(0.2f));
 					Emit(A);
 				}
 				else if (Loot->CanRoll() && Chance(0.35f)) Emit(MakeOp(TEXT("card_roll")));
@@ -1184,7 +1199,7 @@ namespace
 			{
 				if (Game->IsPicking() != Loot->IsPicking())
 					Fail("picking_flag_mismatch", "Game->IsPicking()=" + std::to_string(Game->IsPicking()) + " != Loot->IsPicking()=" + std::to_string(Loot->IsPicking()));
-				if (Loot->IsPicking() && Loot->Asks().IsEmpty() && Loot->Offers().IsEmpty())
+				if (Loot->IsPicking() && Loot->Asks().IsEmpty() && Loot->Offers().IsEmpty() && !Loot->IsFullChest())
 					Fail("empty_loot_screen", "Loot->IsPicking() is true with both Asks and Offers empty");
 			}
 			const bool bShouldBePaused = Game->IsPaused() || Game->IsBuilding() || Game->IsPicking() || Game->CountDown() > 0.f || Game->bSettling;

@@ -2,6 +2,7 @@
 #include "MenuScreens.h"
 #include "CalmScreen.h"
 #include "Arsenal.h"
+#include "LootField.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
 #include "FirstHour.h"
@@ -97,13 +98,14 @@ void SMenuScreens::Pause(FPainter& P)
 	P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, .5f));
 	const int32 Left = Round->SurfersLeft();
 	const bool bTutorial = FTutorial::Is(Round) && !Round->FromMoment(); // one from a report pays nothing and hands over nothing
-	const FString Note = (bTutorial ? TEXT("Tutorial. ") : TEXT("")) + (Round->IsEndless() ? FString::Printf(TEXT("%s extra. Your win is safe"), *Few(Round->ExtraCleared(), TEXT("wave"), TEXT("waves"))) : Round->Wave() == 0 ? FString(TEXT("The surfers haven't landed yet"))
+	const FString Note = (bTutorial ? TEXT("Tutorial on ") : TEXT("On ")) + Round->DifficultyInfo().DisplayName + TEXT(". ") + (Round->IsEndless() ? FString::Printf(TEXT("%s extra. Your win is safe"), *Few(Round->ExtraCleared(), TEXT("wave"), TEXT("waves"))) : Round->Wave() == 0 ? FString(TEXT("The surfers haven't landed yet"))
 		: Round->GetPhase() == ERoundPhase::Ready ? FString::Printf(TEXT("%d of %d waves done"), Round->Wave(), Round->WaveCount())
 		: FString::Printf(TEXT("Wave %d of %d. %s waiting politely"), Round->Wave(), Round->WaveCount(), *Few(Left, TEXT("surfer is"), TEXT("surfers are"))));
 	const float TW = FMath::Max(Measure(TEXT("TIME OUT!"), Font(EFont::Sign, 42)).X, Measure(Note, Font(EFont::Bold, 26)).X) + 76;
 	P.Plate(EPlate::Navy, { (W - TW) * .5f, -20 }, { TW, 134 });
 	P.Text(TEXT("TIME OUT!"), { W * .5f, 8 }, EFont::Sign, 42, Mustard, EAlign::Center);
 	P.Text(Note, { W * .5f, 66 }, EFont::Bold, 26, Cream, EAlign::Center);
+	if (const FString Curse = SRoundScreens::CurseLine(Round); !Curse.IsEmpty()) P.Text(Curse, { W * .5f, 124 }, EFont::Bold, 26, Mustard, EAlign::Center, 4);
 
 	const FKeyName Build = FGameSettings::Get().HintOnPage(EAct::Build, { TEXT(""), TEXT("") }); // no key on the sign when that key chooses here
 	const bool bExtra = Round->IsEndless();
@@ -115,6 +117,9 @@ void SMenuScreens::Pause(FPainter& P)
 	Y = Plank(P, "Book", 58, Y, 430, TEXT("All upgrades"), [this] { OpenBook(); });
 	Y = Plank(P, "Settings", 58, Y, 430, TEXT("Settings"), [this] { OpenSettings(); });
 	Y = Plank(P, "Controls", 58, Y, 430, TEXT("Controls"), [this] { OpenSettings(2, "Controls"); }); // every button for both devices. A gamepad has no H
+	// Only once there was such a chest. Enter goes through the three and back to asking.
+	if (ALootField* Chests = Round->Loot(); Chests && !bTutorial && (Chests->FullOnes > 0 || Chests->Always != EFullPrize::None))
+		Y = Plank(P, "FullChests", 58, Y, 430, FString(TEXT("Full chests: ")) + ALootField::NameOf(Chests->Always), [this, Chests] { Sound(TEXT("ui_click"), 3); Chests->Always = EFullPrize((int32(Chests->Always) + 1) % 4); }, false, Chests->Always == EFullPrize::None ? EPlate::Navy : EPlate::Teal);
 	Y = Plank(P, "Restart", 58, Y, 430, TEXT("Start over"), [this, Lose, Stays, bTutorial]
 	{
 		FAsk Q;
@@ -234,7 +239,7 @@ void SMenuScreens::ResultWon(FPainter& P)
 	const FPainter S = P.Group({ W * .5f - 488, -14 + Y }, { 976, 206 }, 1, An, { .5f, -1.1f });
 	S.Rope(120, 0); S.Rope(838, 0); S.Plate(EPlate::Rivets, { 0, 0 }, { 976, 206 });
 	S.Text(Last.bShort ? TEXT("TUTORIAL DONE!") : TEXT("THE TANK LIVES!"), { 488, 24 }, EFont::Sign, 92, Mustard, EAlign::Center);
-	S.Text(FString::Printf(TEXT("All %d waves sent home soaking wet"), Last.Waves), { 488, 138 }, EFont::Bold, 34, Cream, EAlign::Center);
+	S.Text(FString::Printf(TEXT("Won on %s. All %d waves sent home soaking wet"), *Round->DifficultyInfo().DisplayName, Last.Waves), { 488, 138 }, EFont::Bold, 34, Cream, EAlign::Center);
 	P.Layer = S.Layer;
 
 	const FDifficultyInfo& D = Round->DifficultyInfo();
@@ -300,10 +305,10 @@ void SMenuScreens::ResultWon(FPainter& P)
 		: FString::Printf(TEXT("%d of %d stars. Win on %s for another one."), Me().Stars(), UProfile::MostStars(), *Harder->DisplayName)) + TEXT(" A new round, so you build new towers.");
 	// After the tutorial there is no race and no endless: the player's own map is next, and the garage has its first points.
 	const FMenuPick& Own = Me().Loadout();
-	const FDifficultyInfo* OwnHard = FGameData::Get().Difficulties.Find(Own.Difficulty);
+	const FString OwnLevel = FGameData::Get().LevelName(Own.Difficulty);
 	const FCard Cards[2] = {
 		bShort
-			? FCard{ EPlate::Red, TEXT("late"), TEXT("Now play ") + MapInWords(Own.Map), FString::Printf(TEXT("All %d waves on %s. It's a new round, so you build new towers."), FGameData::Get().Waves(ARoundGame::WaveList(Own.Map), Own.Map).Num(), OwnHard ? *OwnHard->DisplayName : TEXT("Easy")), TEXT("Start the map"), { TEXT("1"), TEXT("A") }, [this] { StartOwnRound(); } }
+			? FCard{ EPlate::Red, TEXT("late"), TEXT("Now play ") + MapInWords(Own.Map), FString::Printf(TEXT("All %d waves on %s. It's a new round, so you build new towers."), FGameData::Get().Waves(ARoundGame::WaveList(Own.Map), Own.Map).Num(), *OwnLevel), TEXT("Start on ") + OwnLevel, { TEXT("1"), TEXT("A") }, [this] { StartOwnRound(); } }
 		: bRace
 			? FCard{ EPlate::Red, TEXT("race-start"), TEXT("Race to ") + MapInWords(Onward), FString(TEXT("Finish first to open the map. ")) + RaceTip(Onward), TEXT("Race now"), { TEXT("1"), TEXT("A") }, [this, Onward] { Open(EMenu::None); FMenuHooks::Race(Round->GetWorld(), Onward); } }
 			: FCard{ EPlate::Red, TEXT("late"), bHardest ? FString(TEXT("Hard, once more")) : (bReplay ? TEXT("Replay ") : TEXT("Now try ")) + (Harder ? Harder->DisplayName : FString()), Goal, TEXT("Bring it on"), { TEXT("1"), TEXT("A") },
@@ -316,6 +321,12 @@ void SMenuScreens::ResultWon(FPainter& P)
 	{
 		static const FKeyName KeyGarage{ TEXT("3"), TEXT("Y") };
 		Button(P, "Third", Can > 0 ? EPlate::Mustard : EPlate::Cream, { W - 556, 560 }, { 516, 92 }, Can > 0 && Offer.Level ? FString::Printf(TEXT("Garage: %s %d"), *FSpelled::Of(Offer.Part), Offer.Level) : FString(TEXT("Garage")), 32, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Garage); }, &KeyGarage);
+	}
+	// The tutorial was on Easy and the map isn't, so another difficulty is one key away too. Below the line about what was thrown.
+	if (T > 1.1f && bShort)
+	{
+		static const FKeyName KeyLevel{ TEXT("3"), TEXT("Y") };
+		Button(P, "Third", EPlate::Cream, { W - 556, 644 }, { 516, 82 }, TEXT("Another difficulty"), 32, [this] { Pick = Me().Loadout(); ShowMap(Pick.Map); Sound(TEXT("ui_click"), 3); Open(EMenu::Hard); }, &KeyLevel);
 	}
 	const float Cw = (W - 80 - 32) * .5f;
 	for (int32 i = 0; i < 2; ++i)
@@ -463,7 +474,7 @@ void SMenuScreens::ResultLost(FPainter& P)
 	S.Rope(130, 0); S.Rope(712, 0); S.Plate(EPlate::Navy, { 0, 0 }, { 860, 806 + More });
 	for (const FVector2f& O : { FVector2f(-6, 0), FVector2f(6, 0), FVector2f(0, -6), FVector2f(0, 6), FVector2f(-4, -4), FVector2f(4, 4), FVector2f(-4, 4), FVector2f(4, -4) }) S.Text(TEXT("WIPEOUT!"), FVector2f(50, 30) + O, EFont::Sign, 108, Cream);
 	S.Text(TEXT("WIPEOUT!"), { 50, 30 }, EFont::Sign, 108, Red);
-	const FString Why = bCar ? FString::Printf(TEXT("Your car got wrecked on wave %d of %d."), Round->Wave(), Last.Waves) : FString::Printf(TEXT("The tank burst on wave %d of %d."), Round->Wave(), Last.Waves);
+	const FString Why = bCar ? FString::Printf(TEXT("Your car got wrecked on wave %d of %d, on %s."), Round->Wave(), Last.Waves, *Round->DifficultyInfo().DisplayName) : FString::Printf(TEXT("The tank burst on wave %d of %d, on %s."), Round->Wave(), Last.Waves, *Round->DifficultyInfo().DisplayName);
 	float L = 168 + S.Wrapped(Why, { 50, 168 }, 764, EFont::Sign, FMath::Min(36.f, 36.f * 750.f / FMath::Max(Measure(Why, Font(EFont::Sign, 36)).X, 1.f))) + 14;
 	if (Story.Worst.IsNone() && Story.Best.IsNone()) L += Dotted(S, { 50, L }, 760, TEXT("Surfers wiped out"), Number(Last.Kills));
 	L += Dotted(S, { 50, L }, 760, TEXT("Waves cleared"), FString::FromInt(Last.Cleared) + (Pay.bBestWave && Last.Cleared > 0 ? TEXT(", your best") : TEXT("")));
