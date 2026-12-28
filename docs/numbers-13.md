@@ -271,4 +271,13 @@ Hard, 64 rounds each on the coast, Redwater, the dam and the moon:
 | Only 12 seconds | 13 | 8 of 51 |
 | **12 seconds and `RamCrowd` 0.15** | 12 | **4 of 52** |
 
-On Medium, 32 rounds each, 0 or 1 rounds were lost by the car with any of them. Counted with 10 seconds there, not yet with 12.
+On Medium, 32 rounds each, 0 or 1 rounds were lost by the car with any of them, with up to 10 seconds there.
+
+**Counted again with 12 seconds on both,** after the build view, the cards for a full car, the little Dustins and the proposed difficulty had been merged (64 rounds each, the same maps):
+
+| | Won | Lost by the car |
+|---|---:|---:|
+| Medium | 49 (77 %) | 0 of 15 |
+| Hard | 18 (28 %) | 5 of 46, 2 of them by the coast's last boss |
+
+Both are easier now than the goal of 60 to 67 % and 15 to 20 %. That is tuned once, when everything that helps the player is in.
