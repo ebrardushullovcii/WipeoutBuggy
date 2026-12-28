@@ -152,7 +152,7 @@ void ADriveTest::PressButtons(float Dt)
 		{ TEXT("R puts the car back"), { { EKeys::R, 1 } }, 0.3f, false, [&] { return Car->Recoveries > 0; } },
 		{ TEXT("Right trigger drives"), { { EKeys::Gamepad_RightTriggerAxis, 1 } }, 2.f, true, [&] { return Speed() > 8; } },
 		{ TEXT("Left stick turns right"), { { EKeys::Gamepad_RightTriggerAxis, 1 }, { EKeys::Gamepad_LeftX, 1 } }, 0.9f, false, [&] { return Turned() > 25; } },
-		{ TEXT("X drifts"), { { EKeys::Gamepad_RightTriggerAxis, 1 }, { EKeys::Gamepad_LeftX, -1 }, { EKeys::Gamepad_FaceButton_Left, 1 } }, 0.9f, false, [&] { return Car->GetState().bDrifting; } },
+		{ TEXT("B drifts"), { { EKeys::Gamepad_RightTriggerAxis, 1 }, { EKeys::Gamepad_LeftX, -1 }, { EKeys::Gamepad_FaceButton_Right, 1 } }, 0.9f, false, [&] { return Car->GetState().bDrifting; } },
 		{ TEXT("A boosts"), { { EKeys::Gamepad_RightTriggerAxis, 1 }, { EKeys::Gamepad_FaceButton_Bottom, 1 } }, 0.6f, true, [&] { return Car->GetState().bBoosting; } },
 		{ TEXT("Left trigger brakes and reverses"), { { EKeys::Gamepad_LeftTriggerAxis, 1 } }, 3.f, false, [&] { return Speed() < -3; } },
 	};

@@ -56,9 +56,10 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 			{ "vib", TEXT("Vibration"), TEXT("How hard the gamepad shakes."), 0, 100, 10, 70, TEXT("%") },
 			{ "boost", TEXT("Boost"), TEXT("Press once boosts until you press again or the board is empty."), 0, 1, 1, 0, TEXT(""), { { 0, TEXT("Hold") }, { 1, TEXT("Press once") } } },
 			{ "gas", TEXT("Automatic gas"), TEXT("The car drives by itself. You steer, brake and boost."), 0, 1, 1, 0, TEXT(""), OnOff },
-			{ "cam", TEXT("Camera"), TEXT("Free look: mouse or right stick turn the view. Watch the surfers: it turns to the biggest group. Steering never changes."), 0, 2, 1, 0, TEXT(""), { { 0, TEXT("Behind the car") }, { 1, TEXT("Free look") }, { 2, TEXT("Watch the surfers") } } },
+			{ "cam", TEXT("Camera"), TEXT("Free look: mouse or right stick turn the view. Watch the surfers: it turns to the biggest group. Steering never changes."), 0, 2, 1, 1, TEXT(""), { { 0, TEXT("Behind the car") }, { 1, TEXT("Free look") }, { 2, TEXT("Watch the surfers") } } },
 			{ "camback", TEXT("Free look swings back"), TEXT("How long after you let go the view returns behind the car."), 0, 0, 1, 15, TEXT(""), { { 5, TEXT("After 0.5 s") }, { 10, TEXT("After 1 s") }, { 15, TEXT("After 1.5 s") }, { 30, TEXT("After 3 s") }, { 60, TEXT("After 6 s") }, { 0, TEXT("Never") } } },
-			{ "camspeed", TEXT("Free look speed"), TEXT("How fast the mouse and the right stick turn the view."), 20, 300, 20, 100, TEXT("%") },
+			{ "camspeed", TEXT("Free look with the mouse"), TEXT("How fast the mouse turns the view."), 20, 300, 20, 40, TEXT("%") },
+			{ "camstick", TEXT("Free look with the stick"), TEXT("How fast the right stick turns the view."), 20, 300, 20, 100, TEXT("%") },
 			{ "camflip", TEXT("Free look up and down"), TEXT("Flipped: moving the mouse or stick up looks down."), 0, 1, 1, 0, TEXT(""), { { 0, TEXT("Normal") }, { 1, TEXT("Flipped") } } },
 			{ "sym", TEXT("Gamepad buttons show"), TEXT("Positions show where the button sits, so they are right on every gamepad."), 0, 1, 1, 0, TEXT(""), { { 0, TEXT("Letters") }, { 1, TEXT("Positions") } } } } },
 		{ TEXT("Picture"), {
@@ -130,6 +131,8 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 		Values["motorvol"] = Values["sfx"];
 		Values["voice"] = FMath::RoundToInt32(Values["sfx"] * Values["voice"] / 100.f);
 	}
+	// Until the stick got its own line, one speed counted for both.
+	if (bHasValues && (*Is)->HasField(FName("camspeed").ToString()) && !(*Is)->HasField(FName("camstick").ToString())) Values["camstick"] = Values["camspeed"];
 	TArray<TPair<int32, int32>> Unknown;
 	if (Raw->TryGetObjectField(TEXT("buttons"), Is))
 		for (int32 a = 0; a < (int32)EAct::Count; ++a) for (int32 p = 0; p < 2; ++p)
@@ -151,7 +154,7 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 		bool bTaken = false;
 		for (int32 a = 0; a < (int32)EAct::Count; ++a) bTaken |= a != U.Key && Keys[a][U.Value] == Keys[U.Key][U.Value];
 		if (!bTaken) continue;
-		static const FKey Spare[2][8] = { { EKeys::F, EKeys::G, EKeys::T, EKeys::V, EKeys::C, EKeys::X, EKeys::LeftShift, EKeys::SpaceBar }, { EKeys::Gamepad_RightThumbstick, EKeys::Gamepad_LeftThumbstick, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_FaceButton_Left } };
+		static const FKey Spare[2][9] = { { EKeys::F, EKeys::G, EKeys::T, EKeys::V, EKeys::C, EKeys::X, EKeys::Z, EKeys::LeftShift, EKeys::SpaceBar }, { EKeys::Gamepad_RightThumbstick, EKeys::Gamepad_LeftThumbstick, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_FaceButton_Left, EKeys::Gamepad_DPad_Right, EKeys::Gamepad_DPad_Left } };
 		for (const FKey& K : Spare[U.Value]) if (K.IsValid() && Holder(K, U.Value == 1) == EAct::Count) { Keys[U.Key][U.Value] = K; break; }
 	}
 	Raw->TryGetBoolField(TEXT("ownPicture"), bPicture);
@@ -176,6 +179,15 @@ void FGameSettings::Save()
 	Raw->SetObjectField(TEXT("buttons"), B);
 	Raw->SetBoolField(TEXT("ownPicture"), bPicture);
 	bUnsaved = !File.Save(Raw.ToSharedRef());
+}
+
+bool FGameSettings::WasTold(const TCHAR* Hint) const { bool bWas = false; return Raw->TryGetBoolField(FString(TEXT("told")) + Hint, bWas) && bWas; }
+
+void FGameSettings::Tell(const TCHAR* Hint, bool bWas)
+{
+	if (WasTold(Hint) == bWas) return;
+	Raw->SetBoolField(FString(TEXT("told")) + Hint, bWas);
+	Save();
 }
 
 void FGameSettings::Set(FName Key, int32 To, UWorld* World, bool bKeep)
@@ -317,6 +329,7 @@ void FGameSettings::Apply(UWorld* World)
 	Live.Camera = Num("cam");
 	Live.LookBack = Num("camback") / 10.f;
 	Live.LookSpeed = Num("camspeed") / 100.f;
+	Live.StickSpeed = Num("camstick") / 100.f;
 	Live.bLookFlipped = Num("camflip") != 0;
 	Live.Music = Num("music") / 100.f;
 	Live.Effects = Num("sfx") / 100.f;
@@ -334,11 +347,11 @@ void FGameSettings::Apply(UWorld* World)
 /** The names in the settings file. They stay as they are, whatever the screen calls them. */
 const TCHAR* FGameSettings::IdOf(EAct A)
 {
-	static const TCHAR* Names[] = { TEXT("Go"), TEXT("Brake and reverse"), TEXT("Steer left"), TEXT("Steer right"), TEXT("Boost"), TEXT("Drift"), TEXT("Trick"), TEXT("Item 1"), TEXT("Item 2"), TEXT("Build towers"), TEXT("Start the next wave"), TEXT("Change the camera"), TEXT("Watch the crowd"), TEXT("Back on track"), TEXT("Pause menu") };
+	static const TCHAR* Names[] = { TEXT("Go"), TEXT("Brake and reverse"), TEXT("Steer left"), TEXT("Steer right"), TEXT("Boost"), TEXT("Drift"), TEXT("Trick"), TEXT("Item 1"), TEXT("Item 2"), TEXT("Build towers"), TEXT("Start the next wave"), TEXT("Change the camera"), TEXT("Watch the crowd"), TEXT("Look behind"), TEXT("Back on track"), TEXT("Pause menu") };
 	return A < EAct::Count ? Names[(int32)A] : TEXT("");
 }
 
-const TCHAR* FGameSettings::NameOf(EAct A) { return A == EAct::Drift ? TEXT("Brake and drift") : A == EAct::Item1 ? TEXT("Throw item 1") : A == EAct::Item2 ? TEXT("Throw item 2") : A == EAct::Watch ? TEXT("Hold: watch the surfers") : IdOf(A); }
+const TCHAR* FGameSettings::NameOf(EAct A) { return A == EAct::Drift ? TEXT("Brake and drift") : A == EAct::Item1 ? TEXT("Throw item 1") : A == EAct::Item2 ? TEXT("Throw item 2") : A == EAct::Watch ? TEXT("Hold: watch the surfers") : A == EAct::Behind ? TEXT("Hold: look behind") : IdOf(A); }
 
 const TArray<FGameSettings::FRaceButton>& FGameSettings::RaceButtons()
 {
@@ -370,7 +383,7 @@ void FGameSettings::DefaultKeys()
 	const FKey Usual[(int32)EAct::Count][2] = {
 		{ EKeys::W, EKeys::Gamepad_RightTrigger }, { EKeys::S, EKeys::Gamepad_LeftTrigger }, { EKeys::A, EKeys::Gamepad_LeftX }, { EKeys::D, EKeys::Gamepad_LeftX },
 		{ EKeys::LeftShift, EKeys::Gamepad_FaceButton_Bottom }, { EKeys::SpaceBar, EKeys::Gamepad_FaceButton_Right }, { EKeys::F, EKeys::Gamepad_RightThumbstick }, { EKeys::Q, EKeys::Gamepad_LeftShoulder }, { EKeys::E, EKeys::Gamepad_RightShoulder }, { EKeys::B, EKeys::Gamepad_FaceButton_Top },
-		{ EKeys::Enter, EKeys::Gamepad_Special_Left }, { EKeys::C, EKeys::Gamepad_DPad_Down }, { EKeys::V, EKeys::Gamepad_LeftThumbstick }, { EKeys::R, EKeys::Gamepad_DPad_Up }, { EKeys::Escape, EKeys::Gamepad_Special_Right } };
+		{ EKeys::Enter, EKeys::Gamepad_Special_Left }, { EKeys::C, EKeys::Gamepad_DPad_Down }, { EKeys::V, EKeys::Gamepad_LeftThumbstick }, { EKeys::X, EKeys::Gamepad_FaceButton_Left }, { EKeys::R, EKeys::Gamepad_DPad_Up }, { EKeys::Escape, EKeys::Gamepad_Special_Right } };
 	for (int32 a = 0; a < (int32)EAct::Count; ++a) for (int32 p = 0; p < 2; ++p) Keys[a][p] = Usual[a][p];
 }
 

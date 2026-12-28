@@ -8,6 +8,7 @@
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "RaceController.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "TunePanel.h"
@@ -70,7 +71,9 @@ EDriveCamera FDriveCamera::Now() const
 void FDriveCamera::Next(const ABuggyPawn& Car)
 {
 	FGameSettings& S = FGameSettings::Get();
-	const int32 To = (S.Num("cam") + 1) % (int32)EDriveCamera::Count;
+	// A race has no crowd to watch, so there it goes between the other two.
+	const bool bRace = Cast<ARaceController>(Car.GetController()) != nullptr;
+	const int32 To = bRace ? int32(S.Num("cam") == (int32)EDriveCamera::Look ? EDriveCamera::Behind : EDriveCamera::Look) : (S.Num("cam") + 1) % (int32)EDriveCamera::Count;
 	S.Set("cam", To, Car.GetWorld());
 	if (const UGameInstance* G = Car.GetGameInstance()) if (UTunePanel* Panel = G->GetSubsystem<UTunePanel>()) Panel->Say(FString::Printf(TEXT("Camera: %s"), *FString(NameOf((EDriveCamera)To)).ToLower()));
 }
@@ -181,15 +184,28 @@ void FDriveCamera::LookAround(float Real, float CarTurned)
 	{ EDriveCamera Which; float Held; if (Forced(Which, Held) && Held != 0.f) Hold.X = Held; }
 	const float Push = Hold.Size();
 	const FVector2f Pad = Push > 0.2f ? Hold / Push * FMath::Square(FMath::Min((Push - 0.2f) / 0.8f, 1.f)) : FVector2f::ZeroVector;
-	FVector2f By = (Mouse * MouseTurns + Pad * StickTurns * Real) * FGameSettings::Live.LookSpeed;
+	FVector2f By = Mouse * MouseTurns * FGameSettings::Live.LookSpeed;
+	// Straight ahead, a mouse has to mean it. What it moved until then isn't lost.
+	if (WantYaw == 0.f && WantUp == 0.f && FMath::Abs(Yaw) < 1.f && FMath::Abs(Up) < 1.f)
+	{
+		Bumped = Bumped * FMath::Exp(-4.f * Real) + By;
+		By = Bumped.Size() >= Bump ? Bumped : FVector2f::ZeroVector;
+	}
+	if (!By.IsZero()) Bumped = FVector2f::ZeroVector;
+	By += Pad * StickTurns * FGameSettings::Live.StickSpeed * Real;
 	if (FGameSettings::Live.bLookFlipped) By.Y = -By.Y;
 	const bool bTouched = !By.IsNearlyZero(0.001f);
-	if (bTouched) Idle = 0.f; else if (!bAiming) Idle += Real;
-
 	const float Back = FGameSettings::Live.LookBack;
+	// Touched on its way home: it goes on from where it is, and not from behind the car.
+	if (bTouched && Back > 0.f && Idle > Back) { WantYaw = Yaw; WantUp = Up; }
+	if (bTouched) Idle = 0.f; else if (!bAiming) Idle += Real;
 	const bool bHome = Back > 0.f && Idle > Back;
 	// Holding still means turning against the car. Without that, the view turns along with it.
-	if (bHoldStill && !bHome && Idle < (Back > 0.f ? Back : 1.f)) { WantYaw -= CarTurned; Yaw -= CarTurned; }
+	if (bHoldStill && !bHome && Idle < (Back > 0.f ? Back : 1.f))
+	{
+		const float Still = CarTurned * (StillFrom > 0.f ? FMath::SmoothStep(StillFrom * 0.25f, StillFrom, FMath::Abs(WantYaw)) : 1.f);
+		WantYaw -= Still; Yaw -= Still;
+	}
 	if (bHome) WantYaw = WantUp = 0.f;
 	WantYaw += By.X; WantUp -= By.Y;
 	// Once around the car is the same as not at all.
@@ -207,15 +223,27 @@ void FDriveCamera::Move(const ABuggyPawn& Car, const FUsual& Usual, bool bCut, f
 	if (bCut)
 	{
 		Yaw = YawRate = Up = UpRate = Share = ShareRate = WantYaw = WantUp = 0.f; Idle = 100.f; Blocked = 180.f;
-		Lead = FVector::ZeroVector; bHasGroup = false; LookAgain = Alone = 0.f;
+		Lead = FVector::ZeroVector; bHasGroup = false; LookAgain = Alone = 0.f; Over = OverRate = WantOver = 0.f;
 	}
 
-	// Only while driving in a round. The garage, races, menus and the endings have their own ways.
+	// Only while driving in a round or a race. The garage, menus and the endings have their own ways.
 	const ARoundController* Player = Cast<ARoundController>(Car.GetController());
 	const ARoundGame* Game = Player ? Player->GetRound() : nullptr;
 	const ADamFinale* Finale = Game ? ADamFinale::Get(Car.GetWorld()) : nullptr;
 	const bool bMay = Game && !Game->IsOver() && Car.IsFree() && !(Player->Menu() && Player->Menu()->IsOpen()) && !(Finale && Finale->Act() != EFinaleAct::None);
-	const EDriveCamera Which = bMay ? Now() : EDriveCamera::Behind;
+	const ARaceController* Racer = Cast<ARaceController>(Car.GetController());
+	const bool bRace = Racer && Racer->MayLook() && Car.IsFree();
+	EDriveCamera Which = bMay || bRace ? Now() : EDriveCamera::Behind;
+	if (bRace && Which == EDriveCamera::Crowd) Which = EDriveCamera::Behind; // nobody to watch there
+	const bool bWasBehind = bBehind;
+	bBehind = (bMay || bRace) && (bBehindKey || bHoldBehind);
+	bFlipped = bBehind != bWasBehind;
+	if (bBehind && Which == EDriveCamera::Look)
+	{
+		// Afterwards the road ahead is what everybody wants to see, and not where free look was before.
+		Which = EDriveCamera::Behind;
+		Yaw = YawRate = Up = UpRate = Over = OverRate = WantOver = 0.f;
+	}
 	const FVector Spot = Car.GetActorLocation();
 	const FVector2f CarAt(Spot.X, Spot.Y);
 
@@ -226,10 +254,28 @@ void FDriveCamera::Move(const ABuggyPawn& Car, const FUsual& Usual, bool bCut, f
 		// Not below the ground, and not straight from above.
 		const float Usually = FMath::RadiansToDegrees(FMath::Atan2(Usual.Height - 70.f, FMath::Max(Usual.Distance, 1.f)));
 		WantUp = FMath::Clamp(WantUp, FMath::Min(4.f - Usually, 0.f), FMath::Max(70.f - Usually, 0.f));
+		// Beside a wall there's little room for the camera, and higher up often more. Where it's the same everywhere, like in a tunnel, it stays down.
+		if ((OverAgain -= Real) <= 0.f)
+		{
+			OverAgain = 0.15f; WantOver = 0.f;
+			if (bOverWalls && FMath::Abs(Yaw) > 20.f)
+			{
+				const float Is = Over;
+				Over = 0.f;
+				float Most = Room(Yaw);
+				for (const float Try : { 15.f, 30.f })
+				{
+					if (Most > 0.75f) break;
+					Over = Try;
+					if (const float There = Room(Yaw); There > Most + 0.1f) { Most = There; WantOver = Try; }
+				}
+				Over = Is;
+			}
+		}
 	}
 	else
 	{
-		WantYaw = WantUp = 0.f; Idle = 100.f;
+		WantYaw = WantUp = WantOver = 0.f; Idle = 100.f; Bumped = FVector2f::ZeroVector;
 		if (Which == EDriveCamera::Crowd)
 		{
 			const bool bAsk = LookAgain - Dt <= 0.f;
@@ -259,6 +305,7 @@ void FDriveCamera::Move(const ABuggyPawn& Car, const FUsual& Usual, bool bCut, f
 		Glide(Yaw, YawRate, To, Soft / Faster, TurnSpeed * Faster, Real);
 		Glide(Up, UpRate, 0.f, Soft / Faster, TurnSpeed * Faster, Real);
 	}
+	Glide(Over, OverRate, WantOver, 0.35f, 90.f, Real);
 	// In the middle of a thick crowd: up and back, whichever camera it is.
 	CountAgain -= Real;
 	if (!bMay) Close = 0;
@@ -275,6 +322,6 @@ void FDriveCamera::Move(const ABuggyPawn& Car, const FUsual& Usual, bool bCut, f
 	const FVector Going = Car.GetState().Velocity * FVector(1, 1, 0);
 	Lead = FMath::VInterpTo(Lead, (Going * RoadSeconds).GetClampedToMaxSize(1500.) * Share, Dt, 5.f);
 	// Exactly the usual camera again, not just nearly.
-	if (Which == EDriveCamera::Behind && FMath::Abs(Yaw) < 0.02f && FMath::Abs(Up) < 0.02f && Share < 0.001f) { Yaw = YawRate = Up = UpRate = Share = ShareRate = 0.f; Lead = FVector::ZeroVector; }
+	if (Which == EDriveCamera::Behind && FMath::Abs(Yaw) < 0.02f && FMath::Abs(Up) < 0.02f && FMath::Abs(Over) < 0.02f && Share < 0.001f) { Yaw = YawRate = Up = UpRate = Over = OverRate = Share = ShareRate = 0.f; Lead = FVector::ZeroVector; }
 	Mouse = FVector2f::ZeroVector;
 }

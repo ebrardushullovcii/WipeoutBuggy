@@ -501,7 +501,7 @@ void ARaceDirector::PlayerKeys(float Dt)
 		const bool bGas = Me.Car->GetInput().Throttle > 0.5f;
 		GasAge = bGas ? (GasAge < 0.f ? 0.f : GasAge + Dt) : -1.f;
 	}
-	if (Phase == ERacePhase::Race && !Me.bFinished && Pressed({ EKeys::E, EKeys::Gamepad_FaceButton_Top, EKeys::Gamepad_LeftShoulder })) UseItem(Me);
+	if (Phase == ERacePhase::Race && !Me.bFinished && Pressed({ EKeys::E, EKeys::LeftMouseButton, EKeys::RightMouseButton, EKeys::Gamepad_FaceButton_Top, EKeys::Gamepad_LeftShoulder })) UseItem(Me);
 }
 
 void ARaceDirector::Drive(float Dt)
@@ -1102,7 +1102,9 @@ void ARaceDirector::UseItem(FRacer& X)
 	{
 		// The closest one roughly ahead. Nobody there: it just flies forward.
 		float Best = 1e9f;
-		const FVector Fwd = X.Vel.Size2D() > 300.f ? X.Vel.GetSafeNormal2D() : X.Actor()->GetActorForwardVector();
+		// A player who looks behind throws behind.
+		const float Way = X.bPlayer && X.Car->View.LooksBack() ? -1.f : 1.f;
+		const FVector Fwd = (X.Vel.Size2D() > 300.f ? X.Vel.GetSafeNormal2D() : X.Actor()->GetActorForwardVector()) * Way;
 		for (const FRacer& O : Racers)
 		{
 			const FVector To = O.Pos - X.Pos;
@@ -1114,7 +1116,7 @@ void ARaceDirector::UseItem(FRacer& X)
 		}
 		const float Dist = T.Target >= 0 ? FVector::Dist2D(Racers[T.Target].Pos, X.Pos) * 0.01f : 38.f;
 		T.Life = FMath::Clamp(Dist / Row.Speed + 0.35f, 0.5f, 1.7f);
-		T.To = T.Target >= 0 ? Racers[T.Target].Pos : Track->At(X.Spot.S + 38.f + X.Vel.Size2D() * 0.006f, X.Spot.U * 0.8f);
+		T.To = T.Target >= 0 ? Racers[T.Target].Pos : Track->At(FMath::Max(X.Spot.S + Way * 38.f + X.Vel.Size2D() * 0.006f, 0.f), X.Spot.U * 0.8f);
 		break;
 	}
 	case ERaceItem::Banana:
@@ -1465,7 +1467,8 @@ void ARaceDirector::MakeWarnings()
 	if (PlayerId < 0 || Phase != ERacePhase::Race) return;
 	const FRacer& Me = Racers[PlayerId];
 	if (Me.Down > 0.f || Me.Fall > 0.f || Me.bFinished) return;
-	const FVector Fwd = Me.Vel.Size2D() > 300.f ? Me.Vel.GetSafeNormal2D() : Me.Car->GetActorForwardVector();
+	// The arrows point the way things are in the picture, also when the view is turned.
+	const FVector Fwd = (Me.Vel.Size2D() > 300.f ? Me.Vel.GetSafeNormal2D() : Me.Car->GetActorForwardVector()).RotateAngleAxis(Me.Car->View.Turned(), FVector::UpVector);
 	const auto AngleTo = [&](const FVector& P) { return FMath::FindDeltaAngleDegrees(Fwd.Rotation().Yaw, (P - Me.Pos).Rotation().Yaw); };
 	for (const FRaceThing& T : Things)
 	{

@@ -37,6 +37,9 @@ public:
 	/** F1: the sign at the end says this place, only to look at it. 0 is the real one. */
 	static inline int32 ShowPlace = 0;
 
+	/** The hint about looking behind, by its name in the settings file. It comes once, in the first race. */
+	static constexpr const TCHAR* BehindHint = TEXT("LookBehind");
+
 	void Paused(bool bAskAgain = false) { Asking = bAskAgain ? EAsk::Again : EAsk::Nothing; Spots.Focus("Resume"); }
 
 private:
@@ -45,6 +48,9 @@ private:
 	void RacingCalm(const Sign::FPainter& P) const;
 	void Watch();
 	void Call(const Sign::FPainter& P) const;
+	void Behind(const Sign::FPainter& P) const;
+	/** Seconds since that hint came up, below 0 while it isn't there, and how long the key has been held meanwhile. */
+	float BehindFor = -1.f, BehindHeld = 0.f;
 	void WrongWay(const Sign::FPainter& P) const;
 	void Feed(const Sign::FPainter& P, float Right, float Top, bool bBeside, int32 Most) const;
 	void LifeRing(const Sign::FPainter& P) const;

@@ -10,10 +10,12 @@
   .\Test-Race.ps1 -FullBoost -Stand 40-60    # a player with endless boost, who stands still for 20 seconds
   .\Test-Race.ps1 -Races 1 -Video D:\race.mp4 -Film 0-60
   .\Test-Race.ps1 -Track PipeDream -Races 1 -ShotsAt 795+905  # pictures at these metres along the road, and of every falling bridge. -Size 1280x720 for a small screen
+  .\Test-Race.ps1 -Races 1 -Shots 30+60 -Behind 29-31        # looks behind between these seconds
+  .\Test-Race.ps1 -Races 1 -Shots 30 -Views 8.4:4.7+10.4:5.8  # each picture from several camera distances and heights in metres, and one looking behind
 #>
 param([int]$Races = 4, [ValidateSet('average', 'careful', 'good', 'steady', 'none')][string]$Player = 'average', [int]$Seed = 1, [string]$Tag = 'last', [string]$Set, [double]$Car = 1,
   [string]$Video, [string]$Film, [string]$Shots, [string]$ShotsAt, [string]$Size = '1920x1080', [string]$FFmpeg = $(if ($env:FFMPEG) { $env:FFMPEG } else { 'ffmpeg' }), [string]$Engine = $env:UE_ROOT,
-  [string]$Track = 'SaltRush', [switch]$NoBrakes, [int]$From, [int]$Rivals = 7, [switch]$FullBoost, [string]$Stand, [string]$Garage, [string]$Art = $(if ($env:WB_ART) { $env:WB_ART } else { Join-Path $PSScriptRoot '..\..\art' }))
+  [string]$Track = 'SaltRush', [switch]$NoBrakes, [int]$From, [int]$Rivals = 7, [switch]$FullBoost, [string]$Stand, [string]$Behind, [string]$Views, [string]$Garage, [string]$Art = $(if ($env:WB_ART) { $env:WB_ART } else { Join-Path $PSScriptRoot '..\..\art' }))
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Common.ps1')
 $Engine = Find-Engine $Engine
@@ -25,6 +27,8 @@ if ($Rivals -ne 7) { $a += "-RaceRivals=$Rivals" }
 if ($FullBoost) { $a += '-RaceFullBoost' }
 if ($Garage) { $a += "-RaceGarage=$Garage" }
 if ($Stand) { $a += "-RaceStand=$Stand" }
+if ($Behind) { $a += "-RaceBehind=$Behind" }
+if ($Views) { $a += "-RaceViews=$Views" }
 if ($Car -ne 1) { $a += "-RaceCar=$Car" }
 if ($Video -or $Shots -or $ShotsAt) { $a += '-RenderOffscreen', '-windowed', "-ResX=$($Size.Split('x')[0])", "-ResY=$($Size.Split('x')[1])" } else { $a += '-nullrhi' }
 if ($Shots) { $a += "-RaceShots=$Shots" }

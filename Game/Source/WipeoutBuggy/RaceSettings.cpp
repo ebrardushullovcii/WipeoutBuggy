@@ -19,7 +19,7 @@ namespace
 	/** Rows that change nothing in a race. When the race learns one of them, take it out here and it shows up. */
 	bool InRace(FName Key)
 	{
-		for (const FName Idle : { FName("calm"), FName("danger"), FName("speed"), FName("vib"), FName("ctr"), FName("nonstop"), FName("cam"), FName("camback"), FName("camspeed"), FName("camflip") }) if (Key == Idle) return false;
+		for (const FName Idle : { FName("calm"), FName("danger"), FName("speed"), FName("vib"), FName("ctr"), FName("nonstop") }) if (Key == Idle) return false;
 		return true;
 	}
 	FName RowId(FName Key) { return FName(*(TEXT("Row_") + Key.ToString())); }
@@ -429,16 +429,18 @@ void FRaceSettings::Buttons(FPainter& P)
 	const FGameSettings& S = FGameSettings::Get();
 	P.Text(TEXT("KEYBOARD"), { 734, 160 }, EFont::ExtraBold, 26, Cream, EAlign::Center);
 	P.Text(TEXT("GAMEPAD"), { 978, 160 }, EFont::ExtraBold, 26, Cream, EAlign::Center);
-	int32 Line = 0;
+	int32 Line = 0, Lines = FGameSettings::RaceButtons().Num();
+	for (int32 a = 0; a < (int32)EAct::Count; ++a) Lines += FGameSettings::InRace((EAct)a);
+	const float Row = FMath::Min(69.f, 748.f / Lines); // above "Reset this page"
 	/** Act is -1 for the race's own buttons. */
 	const auto Entry = [&](const TCHAR* Name, int32 Act, const FKeyName& Shown)
 	{
-		const FVector2f R(124, 200 + Line * 69);
-		if (Line++ % 2 == 0) P.Fill(R, { 964, 69 }, Hex(0x0E1B28, .34f), 12);
+		const FVector2f R(124, 200 + Line * Row);
+		if (Line++ % 2 == 0) P.Fill(R, { 964, Row }, Hex(0x0E1B28, .34f), 12);
 		P.Text(Name, R + FVector2f(26, 16), EFont::Bold, 31);
 		for (int32 p = 0; p < 2; ++p)
 		{
-			const FVector2f C = R + FVector2f(495 + p * 244, 5), Size(230, 59);
+			const FVector2f C = R + FVector2f(495 + p * 244, 5), Size(230, Row - 10);
 			const bool bFixed = Act < 0 || FGameSettings::IsFixed((EAct)Act, p == 1);
 			const FName Id = KeyId(Act, p);
 			if (!bFixed)
@@ -536,7 +538,7 @@ void FRaceSettings::Preview(FPainter& P, const FSettingRow* Row) const
 			for (int32 i = 0; i < 4; ++i) Q.Key(K[i], Box + FVector2f(92 + i * 134, 148), 2.1f);
 			P.Layer = Q.Layer;
 		}
-		else Pad(P, Box + FVector2f(92, 20), 500, Key == "gas" ? TEXT("rt") : Key == "boost" ? TEXT("a") : nullptr);
+		else Pad(P, Box + FVector2f(92, 20), 500, Key == "gas" ? TEXT("rt") : Key == "boost" ? TEXT("a") : Key == "cam" ? TEXT("d") : Key.ToString().StartsWith(TEXT("cam")) ? TEXT("rs") : nullptr);
 	}
 	else
 	{

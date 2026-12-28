@@ -67,6 +67,18 @@ void SRaceScreens::Watch()
 	Signs.Want(ESign::Points, Race->GetScoreAge() < .3f);
 	Signs.Want(ESign::Item, Me->Item != ERaceItem::None);
 	Signs.Step(Owner.Get(), Dt, !IsModal());
+
+	// Once, in the first race: somebody is close behind, and there's a key to see them. After 25 seconds also with nobody there.
+	if (IsModal() || Race->GetPhase() != ERacePhase::Race) return;
+	if (BehindFor < 0.f)
+	{
+		const bool bClose = Race->GetRacers().ContainsByPredicate([this](const FRacer& X) { const float Gap = Me->Spot.S - X.Spot.S; return !X.bPlayer && Gap > 3.f && Gap < 25.f; });
+		if ((Clock > 8.f && bClose) || Clock > 25.f) if (!Me->bFinished && Left > 200.f && !FGameSettings::Get().WasTold(BehindHint)) { BehindFor = 0.f; BehindHeld = 0.f; }
+		return;
+	}
+	BehindFor += Dt;
+	if (Me->Car->View.IsBehind()) BehindHeld += Dt;
+	if (BehindFor > 9.f || BehindHeld > 1.f || Me->bFinished) { BehindFor = -1.f; FGameSettings::Get().Tell(BehindHint); }
 }
 
 int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const
@@ -134,6 +146,7 @@ void SRaceScreens::Racing(const FPainter& P) const
 	Edges(P);
 	Count(P);
 	Call(P);
+	Behind(P);
 	WrongWay(P);
 }
 
@@ -166,7 +179,23 @@ void SRaceScreens::RacingCalm(const FPainter& P) const
 	On({ .5f, 0.f }, 60.f, 1.f, [this](const FPainter& Q) { WrongWay(Q); }, K);
 	On(LowRight, 0.f, Signs.Shown(ESign::Item), [this](const FPainter& Q) { Item(Q); }, K * .9f);
 	Edges(P);
+	Behind(P);
 	Count(P);
+}
+
+void SRaceScreens::Behind(const FPainter& P) const
+{
+	if (BehindFor < 0.f) return;
+	const FKeyName K = FGameSettings::Get().Hint(EAct::Behind);
+	const TCHAR* const What = P.bPad ? TEXT("Hold it to look behind") : TEXT("or hold the mouse wheel to look behind");
+	constexpr float Px = 34.f;
+	const float Kw = FPainter::KeyWidth(K, P.bPad), Wide = Kw + Measure(What, Font(EFont::Bold, Px)).X + 74.f;
+	const FVector2f A((W - Wide) * .5f, H - 150.f);
+	const FPainter Q = P.Faded(FMath::Clamp(FMath::Min(BehindFor, 9.f - BehindFor) * 4.f, 0.f, 1.f));
+	Q.Plate(EPlate::Teal, A, { Wide, 78 });
+	Q.Key(K, A + FVector2f(28, 18));
+	Q.Text(What, A + FVector2f(46 + Kw, 16), EFont::Bold, Px);
+	P.Layer = Q.Layer;
 }
 
 void SRaceScreens::Call(const FPainter& P) const
@@ -511,9 +540,10 @@ void SRaceScreens::Controls(const FPainter& P, FVector2f At, float Size) const
 		{ TEXT("Gas"), One(EAct::Go, false), One(EAct::Go, true) }, { TEXT("Brake, reverse"), One(EAct::Brake, false), One(EAct::Brake, true) },
 		{ TEXT("Steer"), Two(EAct::Left, EAct::Right, false), One(EAct::Left, true), false }, { TEXT("Boost"), One(EAct::Boost, false), One(EAct::Boost, true) },
 		{ TEXT("Brake and drift"), One(EAct::Drift, false), Drifts }, { TEXT("Hold to flip in the air"), Two(EAct::Go, EAct::Brake, false), Two(EAct::Go, EAct::Brake, true) },
-		{ TEXT("Use your item"), { TEXT("E") }, { TEXT("Y"), TEXT("LB") } }, { TEXT("Back on track"), One(EAct::Reset, false), One(EAct::Reset, true) },
+		{ TEXT("Use your item"), { TEXT("E") }, { TEXT("Y"), TEXT("LB") } }, { TEXT("Hold to look behind"), One(EAct::Behind, false), One(EAct::Behind, true) }, { TEXT("Back on track"), One(EAct::Reset, false), One(EAct::Reset, true) },
 		{ TEXT("Pause"), One(EAct::Menu, false), One(EAct::Menu, true) }, { TEXT("Race again"), { TEXT("Backspace") }, { TEXT("View") } } };
 	constexpr int32 ItemRow = 6;
+	const float High = 582.f / Rows.Num();
 	const FPainter Q = P.Group(At, { 660, 744 }, Size, 0.f, { 0.f, 0.f });
 	Q.Plate(EPlate::Rivets, { 0, 0 }, { 660, 744 });
 	Q.Text(TEXT("How to race"), { 48, 22 }, EFont::Sign, 44, Mustard);
@@ -539,15 +569,15 @@ void SRaceScreens::Controls(const FPainter& P, FVector2f At, float Size) const
 	};
 	for (int32 i = 0; i < Rows.Num(); ++i)
 	{
-		const float Y = 130.f + i * 58.f;
+		const float Y = 130.f + i * High;
 		const bool bItem = i == ItemRow;
-		if (bItem) Q.Outlined({ 34, Y }, { 592, 58 }, Mustard, 12, 4); else if (i % 2 == 0) Q.Fill({ 34, Y }, { 592, 58 }, Hex(0x0E1B28, .34f), 12);
+		if (bItem) Q.Outlined({ 34, Y }, { 592, High }, Mustard, 12, 4); else if (i % 2 == 0) Q.Fill({ 34, Y }, { 592, High }, Hex(0x0E1B28, .34f), 12);
 		const FLinearColor C = bItem ? Ink : Cream;
 		const EFont Face = bItem ? EFont::Sign : EFont::Bold;
 		const float Px = bItem ? 27.f : 30.f;
-		Q.Text(Rows[i].What, { 50, Y + 29.f - Px * .66f }, Face, FMath::Min(Px, Px * 264.f / FMath::Max(Measure(Rows[i].What, Font(Face, Px)).X, 1.f)), C);
-		Put(Rows[i].Pc, false, Rows[i].bOr, { 393, Y + 28 }, 138, C);
-		Put(Rows[i].Con, true, Rows[i].bOr, { 546, Y + 28 }, 152, C);
+		Q.Text(Rows[i].What, { 50, Y + High * .5f - Px * .66f }, Face, FMath::Min(Px, Px * 264.f / FMath::Max(Measure(Rows[i].What, Font(Face, Px)).X, 1.f)), C);
+		Put(Rows[i].Pc, false, Rows[i].bOr, { 393, Y + High * .5f - 1 }, 138, C);
+		Put(Rows[i].Con, true, Rows[i].bOr, { 546, Y + High * .5f - 1 }, 152, C);
 	}
 	P.Layer = Q.Layer;
 }

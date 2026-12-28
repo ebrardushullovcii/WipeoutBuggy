@@ -123,8 +123,28 @@ void ARaceController::Leave(bool bGarage)
 	UGameplayStatics::OpenLevel(this, TEXT("/Game/Maps/Coast"));
 }
 
+bool ARaceController::MayLook() const
+{
+	const ARaceDirector* Race = GetRace();
+	return Race && Race->GetPhase() != ERacePhase::Done && !bStopped;
+}
+
+void ARaceController::LookAround(bool bMayLook)
+{
+	const FVector2f By = Looked;
+	Looked = FVector2f::ZeroVector;
+	ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn());
+	if (!Car) return;
+	const FGameSettings& Set = FGameSettings::Get();
+	Car->View.bBehindKey = bMayLook && (IsInputKeyDown(Set.KeyOf(EAct::Behind, false)) || IsInputKeyDown(Set.KeyOf(EAct::Behind, true)) || IsInputKeyDown(EKeys::MiddleMouseButton));
+	// The car may take a frame longer to look, so points add up until it does.
+	Car->View.Mouse = bMayLook ? Car->View.Mouse + By : FVector2f::ZeroVector;
+	Car->View.Stick = bMayLook ? FVector2f(GetInputAnalogKeyState(EKeys::Gamepad_RightX), GetInputAnalogKeyState(EKeys::Gamepad_RightY)) : FVector2f::ZeroVector;
+}
+
 bool ARaceController::InputKey(const FInputKeyEventArgs& Args)
 {
+	if (Args.Key == EKeys::MouseX) Looked.X += Args.AmountDepressed; else if (Args.Key == EKeys::MouseY) Looked.Y += Args.AmountDepressed;
 	const bool bDown = Args.Event == IE_Pressed || (Args.Event == IE_DoubleClick && Args.Key == EKeys::LeftMouseButton);
 	if (bDown) bPadNow = Args.Key.IsGamepadKey();
 	else if (Args.Key.IsGamepadKey() && FMath::Abs(Args.AmountDepressed) > 0.4f) bPadNow = true;
@@ -143,6 +163,11 @@ bool ARaceController::InputKey(const FInputKeyEventArgs& Args)
 			if (Panel->Press(K)) return true;
 		}
 		else if ((K == EKeys::Escape || K == EKeys::Gamepad_Special_Right) && Resume <= 0.f) { Stop(true); return true; }
+		else if (const FGameSettings& Set = FGameSettings::Get(); Resume <= 0.f && !FGameSettings::RaceButton(K) && (K == Set.KeyOf(EAct::Camera, false) || K == Set.KeyOf(EAct::Camera, true)))
+		{
+			if (const ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) FDriveCamera::Next(*Car);
+			return true;
+		}
 	}
 	return Super::InputKey(Args);
 }
@@ -177,6 +202,7 @@ void ARaceController::PlayerTick(float Dt)
 		// Not before the player may really drive.
 		if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->KeepHolding(Resume > 0.f ? FBuggyInput() : Still);
 	}
+	LookAround(!bMouse && MayLook() && Resume <= 0.f);
 	if (!bModal) { StepWait = 0.f; bStickFree = false; return; }
 	double X, Y;
 	if (!(bTune && Tune->HasMouse()) && GetMousePosition(X, Y) && Pointer.Moved(FVector2D(X, Y)))

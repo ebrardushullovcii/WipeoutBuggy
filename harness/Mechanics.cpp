@@ -1997,6 +1997,34 @@ namespace
 		Expect(!PC->LostPad(), "Race: notice stuck after resuming");
 	}
 
+	/** Looking behind: at once there and at once back, with the car behind the lens, over free look, and with the steering as always. */
+	static void TestLookBehind()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 818);
+		APlayerController* PC = W ? W->GetFirstPlayerController() : nullptr;
+		if (!Round || !Car || !PC) { Failures.push_back("Look behind: no round, car or player"); return; }
+		FGameSettings& S = FGameSettings::Get();
+		S.DefaultKeys();
+		S.Set("cam", 1, W, false);
+		for (int32 i = 0; i < 60; ++i) W->Step(1.f / 60.f);
+		const auto Send = [&](const FKey& K, bool bDown) { PC->InputKey(FInputKeyEventArgs::CreateSimulated(K, bDown ? IE_Pressed : IE_Released, bDown ? 1.f : 0.f)); };
+		const auto Ahead = [&] { return float(Car->CameraPlace().GetUnitAxis(EAxis::X).GetSafeNormal2D() | Car->GetActorForwardVector().GetSafeNormal2D()); };
+		Expect(Ahead() > .9f, "Look behind: the camera doesn't start behind the car");
+		for (const FKey& K : { EKeys::X, EKeys::MiddleMouseButton, EKeys::Gamepad_FaceButton_Left })
+		{
+			Send(K, true);
+			for (int32 i = 0; i < 2; ++i) W->Step(1.f / 60.f);
+			const FTransform Lens = Car->CameraPlace();
+			Expect(Car->View.IsBehind() && Ahead() < -.9f, "Look behind: not at once");
+			Expect(((Car->GetActorLocation() - Lens.GetLocation()) | Lens.GetUnitAxis(EAxis::X)) < 0., "Look behind: the car is in the picture");
+			Send(K, false);
+			for (int32 i = 0; i < 2; ++i) W->Step(1.f / 60.f);
+			Expect(!Car->View.IsBehind() && Ahead() > .9f, "Look behind: not back at once");
+		}
+		Expect(FMath::IsNearlyZero(Car->GetInput().Steer), "Look behind: it steers");
+	}
+
 	static void TestCarsGetRoundTowers()
 	{
 		if (!FStage::LoadMap(MapsFolder, "Coast")) { Failures.push_back("Towers: can't load the Coast"); return; }
@@ -2549,6 +2577,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "every_invisible_wall_stands", TestEveryInvisibleWallStands },
 		{ "RaceGarageAndDrivers", TestRaceGarageAndDrivers },
 		{ "RaceControls", TestRaceControls },
+		{ "LookBehind", TestLookBehind },
 		{ "cars_get_round_towers", TestCarsGetRoundTowers },
 		{ "put_back_never_lands_behind_the_tanks_walls", TestPutBackNeverLandsBehindTheTanksWalls },
 			{ "put_back_never_lands_inside_a_town_house", TestPutBackNeverLandsInsideATownHouse },

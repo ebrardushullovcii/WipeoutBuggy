@@ -375,6 +375,8 @@ void ARoundController::LookAround(bool bMayLook)
 	const FGameSettings& Set = FGameSettings::Get();
 	Car->View.bAiming = Round->Items() && Round->Items()->IsAiming();
 	Car->View.bCrowdKey = bMayLook && (IsInputKeyDown(Set.KeyOf(EAct::Watch, false)) || IsInputKeyDown(Set.KeyOf(EAct::Watch, true)));
+	// The mouse wheel always looks behind, like the other two mouse buttons always throw.
+	Car->View.bBehindKey = bMayLook && (IsInputKeyDown(Set.KeyOf(EAct::Behind, false)) || IsInputKeyDown(Set.KeyOf(EAct::Behind, true)) || IsInputKeyDown(EKeys::MiddleMouseButton));
 	const bool bLook = bMayLook && !Car->View.bAiming;
 	// The car may take a frame longer to look, so points add up until it does.
 	Car->View.Mouse = bLook ? Car->View.Mouse + By : FVector2f::ZeroVector;

@@ -1,6 +1,7 @@
 #include "RaceTest.h"
 #include "Audio.h"
 #include "BuggyPawn.h"
+#include "BuggyTuning.h"
 #include "CarModels.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Containers/Ticker.h"
@@ -65,6 +66,12 @@ void ARaceTest::Prepare(ARaceDirector& InRace, int32 Races)
 	bFullBoost = FParse::Param(Line, TEXT("RaceFullBoost"));
 	FString Text;
 	if (FParse::Value(Line, TEXT("RaceStand="), Text)) { FString A, B; if (Text.Split(TEXT("-"), &A, &B)) { StandFrom = FCString::Atof(*A); StandTo = FCString::Atof(*B); } }
+	if (FParse::Value(Line, TEXT("RaceViews="), Text))
+	{
+		TArray<FString> Parts; Text.ParseIntoArray(Parts, TEXT("+"));
+		for (const FString& P : Parts) { FString A, B; if (P.Split(TEXT(":"), &A, &B)) Views.Add(FVector2f(FCString::Atof(*A), FCString::Atof(*B))); }
+	}
+	if (FParse::Value(Line, TEXT("RaceBehind="), Text)) { FString A, B; if (Text.Split(TEXT("-"), &A, &B)) { BehindFrom = FCString::Atof(*A); BehindTo = FCString::Atof(*B); } }
 	if (FParse::Value(Line, TEXT("RaceFilm="), Text)) { FString A, B; if (Text.Split(TEXT("-"), &A, &B)) { FilmFrom = FCString::Atof(*A); FilmTo = FCString::Atof(*B); } }
 	if (FParse::Value(Line, TEXT("RaceShots="), Text)) { TArray<FString> Parts; Text.ParseIntoArray(Parts, TEXT("+")); for (const FString& P : Parts) Shots.Add(FCString::Atof(*P)); }
 
@@ -165,8 +172,31 @@ void ARaceTest::NoteSpeeds(float Dt)
 	}
 }
 
-void ARaceTest::Picture(const FString& Name) const
+void ARaceTest::NextView()
 {
+	if (Queue.IsEmpty() || --QueueWait > 0) return;
+	// Four pictures for each view: the change, two for the edges to settle, and the one that is kept.
+	const auto Set = [](const FVector2f& V) { FDriveCamera::bHoldBehind = V.X < 0.f; if (V.X > 0.f) { FDriveCamera::TestFar = V.X / UBuggyTuning::Plain().CamDistance; FDriveCamera::TestHigh = V.Y / UBuggyTuning::Plain().CamHeight; } };
+	if (QueueWait == 0)
+	{
+		FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("RaceTests/shots") / Queue[0].Key + TEXT(".png")), true, false);
+		QueueWait = -1;
+		return;
+	}
+	Queue.RemoveAt(0);
+	if (Queue.Num()) { Set(Queue[0].Value); QueueWait = 4; } else { FDriveCamera::bHoldBehind = false; FDriveCamera::TestFar = FDriveCamera::TestHigh = 1.f; }
+}
+
+void ARaceTest::Picture(const FString& Name)
+{
+	if (Views.Num())
+	{
+		const bool bStarts = Queue.IsEmpty();
+		if (bStarts) { Queue.Add({ FString(), FVector2f::ZeroVector }); QueueWait = 0; }
+		for (const FVector2f& V : Views) Queue.Add({ FString::Printf(TEXT("%s_%s_%.1f"), *Tag, *Name, V.X), V });
+		Queue.Add({ Tag + TEXT("_") + Name + TEXT("_behind"), FVector2f(-1.f, 0.f) });
+		return;
+	}
 	FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("RaceTests/shots") / Tag + TEXT("_") + Name + TEXT(".png")), true, false);
 }
 
@@ -177,6 +207,8 @@ void ARaceTest::Tick(float Dt)
 	if (float From = 0.f; !bPlaced && FParse::Value(FCommandLine::Get(), TEXT("RaceFrom="), From)) { bPlaced = true; Race->StartFrom(From); return; }
 	const float T = Race->GetClock();
 	if (bFullBoost) if (const FRacer* Me = Race->GetPlayer()) Me->Car->AddBoost(1.f);
+	if (Views.IsEmpty()) FDriveCamera::bHoldBehind = T > BehindFrom && T < BehindTo;
+	NextView();
 	Race->bBotStands = T > StandFrom && T < StandTo;
 	if (Shots.Num() && T >= Shots[0])
 	{

@@ -1330,8 +1330,8 @@ void ABuggyPawn::MoveCamera(float Dt)
 	const float Fast = FMath::Clamp(Speed / T.TopSpeed, 0.f, 1.f);
 	// The bike is small on the picture from where a car is watched, so for it alone everything comes closer by the same share. The player's own distance and height are multiplied, not replaced.
 	const float BikeNear = Model().bBike ? BikeCamera : 1.f;
-	const float Dist = (T.CamDistance + 0.7f * Fast + 1.5f * CamAir + (State.bBoosting ? 0.5f : 0.f) + FMapTrick::BackFor()) * 100.f * FMath::Lerp(1.f, Size, 0.7f) * BikeNear;
-	const float High = T.CamHeight * 100.f * FMath::Lerp(1.f, Size, 0.7f) * BikeNear;
+	const float Dist = (T.CamDistance * FDriveCamera::TestFar + 0.7f * Fast + 1.5f * CamAir + (State.bBoosting ? 0.5f : 0.f) + FMapTrick::BackFor()) * 100.f * FMath::Lerp(1.f, Size, 0.7f) * BikeNear;
+	const float High = T.CamHeight * FDriveCamera::TestHigh * 100.f * FMath::Lerp(1.f, Size, 0.7f) * BikeNear;
 	const FVector Aim = CamFocus + FVector(0, 0, 70.f);
 	// Where the camera looks when it's turned around the car by so many degrees, and where it sits then. 0 is right behind the car.
 	const auto WayFor = [&](float Turn) { return Turn == 0.f ? CamDir : CamDir.RotateAngleAxis(Turn, FVector::UpVector); };
@@ -1382,6 +1382,33 @@ void ABuggyPawn::MoveCamera(float Dt)
 		}
 		return 1.f;
 	});
+	if (View.IsBehind())
+	{
+		// Straight back, over the car's tail: whoever hangs on its bumper is in the picture, and the car with everything on its roof is behind the lens.
+		// While it drives backwards, "behind" is where its tail doesn't go.
+		const FVector Goes = CamBack > 1.1f ? Nose : CamDir;
+		if (View.IsCut() || bCutCamera) CamBehind = Goes;
+		else CamBehind = CamBehind.RotateAngleAxis(FMath::Clamp(float(FMath::FindDeltaAngleDegrees(CamBehind.Rotation().Yaw, Goes.Rotation().Yaw)) * (1.f - FMath::Exp(-2.f * T.CamTurn * Dt)), -230.f * Dt, 230.f * Dt), FVector::UpVector);
+		const FVector Back = -CamBehind;
+		const float Tilt = FMath::DegreesToRadians(CamSlope);
+		// Up first and then back, each only as far as there's room. A house on the way turns see-through instead.
+		const auto Reach = [&](const FVector& From, const FVector& To)
+		{
+			FCollisionQueryParams Past = Q;
+			for (int32 i = 0; i < 6 && FirstWall(From, To, 30.f, Past); ++i)
+			{
+				if (!MayFade(Hit.GetComponent())) return FMath::Lerp(From, To, double(Hit.Time));
+				Past.AddIgnoredComponent(Hit.GetComponent());
+			}
+			return To;
+		};
+		const FVector Top = Reach(Aim, CamFocus + FVector(0, 0, FDriveCamera::BehindHigh * 100.f * FMath::Lerp(1.f, Size, 0.7f)));
+		const FVector Eye = Reach(Top, Top + Back * (Shape->Hull.X * Size + FDriveCamera::BehindBack * 100.f));
+		if (View.IsCut()) bCutCamera = true;
+		FadeWalls(Dt, Aim, Eye, Back);
+		PlaceCamera(Dt, Eye, Back, Eye + (Back * FMath::Cos(Tilt) - FVector::UpVector * (FMath::Sin(Tilt) + FMath::Tan(FMath::DegreesToRadians(FDriveCamera::BehindDown)))) * 1000.f);
+		return;
+	}
 	const FVector ViewDir = WayFor(View.Turned());
 	FVector Eye = EyeFor(View.Turned());
 	const float Nearest = FMath::Clamp(T.CamNearest, 0.2f, 1.f);
@@ -1405,7 +1432,9 @@ void ABuggyPawn::MoveCamera(float Dt)
 	float Soon = 1.f;
 	if (!bCutCamera && !GetWorld()->LineTraceTestByChannel(Aim, Aim + Next, ECC_Camera, Q)) Soon = Room(Next, 60.f, FMath::Max(0.3f, Closest), House);
 	Soon = FMath::Min(Soon, House);
-	CamPull = Pull < CamPull ? FMath::FInterpTo(CamPull, Pull, Dt, 18.f) : Soon < CamPull ? FMath::FInterpTo(CamPull, Soon, Dt, 6.f) : FMath::FInterpTo(CamPull, FMath::Min(Pull, Soon), Dt, 2.5f);
+	// Back from looking behind everything is where it belongs at once, like after a cut.
+	if (View.IsCut()) { CamPull = FMath::Min(Pull, House); bCutCamera = true; }
+	else CamPull = Pull < CamPull ? FMath::FInterpTo(CamPull, Pull, Dt, 18.f) : Soon < CamPull ? FMath::FInterpTo(CamPull, Soon, Dt, 6.f) : FMath::FInterpTo(CamPull, FMath::Min(Pull, Soon), Dt, 2.5f);
 	Eye = FMath::Lerp(Aim, Eye, CamPull);
 	FadeWalls(Dt, Aim, Eye, ViewDir);
 	// Keep a little height above the ground. Look for it from just above the camera only: anything higher is a roof, a beam
@@ -1421,17 +1450,22 @@ void ABuggyPawn::MoveCamera(float Dt)
 		Eye += GetWorld()->SweepSingleByChannel(Hit, Eye, Eye + Up, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(20.f), Q) && !Hit.bStartPenetrating ? Up * Hit.Time : Up;
 	}
 
+	PlaceCamera(Dt, Eye, ViewDir, Aim + View.Ahead() * CamPull + ViewDir * (180.f + 160.f * Fast) + FVector(0, 0, (Car.Z - CamFocus.Z) * 0.55f));
+}
+
+void ABuggyPawn::PlaceCamera(float Dt, FVector Eye, const FVector& ViewDir, const FVector& Look)
+{
+	const UBuggyTuning& T = Tuning();
 	CamDuck = FMath::FInterpTo(CamDuck, FMath::Max(float(Eye.Z) - CamCeiling, 0.f), Dt, 16.f); CamCeiling = 1e9f;
 	Eye.Z -= CamDuck;
 
 	const float Shake = T.CamShake * FGameSettings::Live.Shake * (CamKick * CamKick * 22.f + (State.bBoosting ? 1.6f : 0.f));
 	Eye += FVector(0, 0, FMath::PerlinNoise1D(CamClock * 17.f)) * Shake + (ViewDir ^ FVector::UpVector) * FMath::PerlinNoise1D(CamClock * 14.f + 31.f) * Shake * 0.7f;
-	const FVector Look = Aim + View.Ahead() * CamPull + ViewDir * (180.f + 160.f * Fast) + FVector(0, 0, (Car.Z - CamFocus.Z) * 0.55f);
 	FRotator Turned = (Look - Eye).Rotation();
 	Turned.Roll += FMapTrick::RollFor(ViewDir);
 	Camera->SetWorldLocationAndRotation(Eye, Turned);
 
-	const float Fov = State.bBoosting ? FMath::Clamp(T.CamFov + (T.CamFovBoost - T.CamFov) * T.CamWiden, 40.f, 150.f) : FMath::Lerp(T.CamFov, FMath::Clamp(T.CamFov + (T.CamFovFast - T.CamFov) * T.CamWiden, 40.f, 150.f), FMath::Pow(FMath::Clamp(Speed / T.BoostTopSpeed, 0.f, 1.f), 1.3f));
+	const float Fov = State.bBoosting ? FMath::Clamp(T.CamFov + (T.CamFovBoost - T.CamFov) * T.CamWiden, 40.f, 150.f) : FMath::Lerp(T.CamFov, FMath::Clamp(T.CamFov + (T.CamFovFast - T.CamFov) * T.CamWiden, 40.f, 150.f), FMath::Pow(FMath::Clamp(float(State.Velocity.Size2D()) * 0.01f / T.BoostTopSpeed, 0.f, 1.f), 1.3f));
 	const float Wide = Fov + FGameSettings::Live.Fov + View.Wide();
 	Camera->SetFieldOfView(bCutCamera ? Wide : FMath::FInterpTo(Camera->FieldOfView, Wide, Dt, State.bBoosting ? 5.f : 2.6f));
 	if (bCutCamera) FViewCull::NotifyCameraCut(GetWorld(), 1, true);

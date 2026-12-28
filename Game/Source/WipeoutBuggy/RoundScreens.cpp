@@ -1596,7 +1596,7 @@ void SRoundScreens::Help(const FPainter& P) const
 	struct FRow { FKeyName K; const TCHAR* What; };
 	TArray<FRow, TInlineAllocator<8>> Rows = {
 		{ { *Gas, *GasPad }, TEXT("Gas, brake. Hold in the air to flip") }, { { *Turn, TEXT("L") }, TEXT("Steer") }, { Set.Hint(EAct::Boost), TEXT("Boost") },
-		{ Set.Hint(EAct::Drift), TEXT("Brake. With steering: drift") }, { Set.Hint(EAct::Trick), Round->Trick.Exists() ? Round->Trick.Title() : TEXT("The car's trick") }, { { *Throws, *ThrowsPad }, TEXT("Hold: aim. Let go: throw") }, { Set.Hint(EAct::Reset), TEXT("Back on track") } };
+		{ Set.Hint(EAct::Drift), TEXT("Brake. With steering: drift") }, { Set.Hint(EAct::Trick), Round->Trick.Exists() ? Round->Trick.Title() : TEXT("The car's trick") }, { { *Throws, *ThrowsPad }, TEXT("Hold: aim. Let go: throw") }, { Set.Hint(EAct::Behind), TEXT("Hold: look behind") }, { Set.Hint(EAct::Reset), TEXT("Back on track") } };
 	if (FCalmScreen::IsOn())
 	{
 		// At the start only what it takes to drive off. H brings all of it.

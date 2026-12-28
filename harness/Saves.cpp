@@ -973,6 +973,39 @@ namespace
 		Expect(S.KeyOf(EAct::Camera, false) != EKeys::C && S.KeyOf(EAct::Camera, false).IsValid(), "newer action got non-colliding spare key");
 	}
 
+	/** Free look is how a new game comes. Whoever has a file keeps what is in it, also when that is what the game came with before. */
+	static void TestSettingsCameras(const std::string& Repo)
+	{
+		const std::string New = TempDir("gs_cam_new");
+		SetCmd(Repo, New);
+		{
+			const FGameSettings S;
+			Expect(S.Num("cam") == 1 && S.Num("camback") == 15 && S.Num("camspeed") == 40 && S.Num("camstick") == 100 && S.Num("view") == 90, "a new game comes with free look");
+			Expect(S.KeyOf(EAct::Behind, false) == EKeys::X && S.KeyOf(EAct::Behind, true) == EKeys::Gamepad_FaceButton_Left, "X looks behind, on both");
+			Expect(FGameSettings::InRace(EAct::Behind), "looking behind works in a race");
+		}
+		const std::string Old = TempDir("gs_cam_old");
+		WriteRaw(Old + "/Settings.json", "{\"version\": 1, \"values\": {\"cam\": 0, \"camback\": 30, \"camspeed\": 80, \"camflip\": 1, \"view\": 100}, \"buttons\": {\"Trick, keyboard\": \"X\", \"Trick, gamepad\": \"Gamepad_FaceButton_Left\"}}");
+		SetCmd(Repo, Old);
+		{
+			FGameSettings S;
+			Expect(S.Num("cam") == 0 && S.Num("camback") == 30 && S.Num("camspeed") == 80 && S.Num("camflip") == 1 && S.Num("view") == 100, "an older file keeps its camera");
+			Expect(S.Num("camstick") == 80, "the stick is as fast as when both had one line");
+			Expect(S.KeyOf(EAct::Trick, false) == EKeys::X && S.KeyOf(EAct::Trick, true) == EKeys::Gamepad_FaceButton_Left, "a button somebody chose stays theirs");
+			for (const bool bPad : { false, true })
+			{
+				const FKey K = S.KeyOf(EAct::Behind, bPad);
+				Expect(K.IsValid() && S.Holder(K, bPad) == EAct::Behind, "looking behind gets a button nobody uses");
+			}
+			Expect(!S.WasTold(TEXT("LookBehind")), "nobody saw the hint yet");
+			S.Set("camstick", 120, nullptr);
+			S.Tell(TEXT("LookBehind"));
+		}
+		FSaveWriter::Get().Wait();
+		const FGameSettings Next;
+		Expect(Next.WasTold(TEXT("LookBehind")) && Next.Num("camstick") == 120 && Next.Num("camspeed") == 80 && Next.Num("cam") == 0, "the second start changes nothing, and the hint doesn't come again");
+	}
+
 	static void TestSettingsVolumesCarryOver(const std::string& Repo)
 	{
 		const std::string Dir = TempDir("gs_volumes");
@@ -4453,6 +4486,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "settings_corrupt_and_huge", false, TestSettingsCorruptAndHuge },
 		{ "settings_older_version_and_conflict", false, TestSettingsOlderVersionAndConflict },
 		{ "settings_interrupted_recovery", false, TestSettingsInterruptedRecovery },
+		{ "settings_cameras", false, TestSettingsCameras },
 		{ "settings_volumes_carry_over", false, TestSettingsVolumesCarryOver },
 		{ "settings_volumes_missing", false, TestSettingsVolumesMissing },
 		{ "settings_volumes_none", false, TestSettingsVolumesNone },
