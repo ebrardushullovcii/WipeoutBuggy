@@ -84,8 +84,7 @@ private:
 	void Line(const TSharedRef<FJsonObject>& What);
 	void Flush();
 	/** Somebody used a line of the F1 menu. */
-	void Used(const FString& Page, const FString& Name);
-	static bool IsHarmless(const FString& Page);
+	void Used(const FString& Page, const FString& Name, bool bRules);
 
 	bool bListens = false, bLogs = false, bRobot = false, bOpen = false, bEnded = false, bInWave = false, bCheats = false, bPicking = false;
 	TWeakObjectPtr<const ARoundGame> Game;

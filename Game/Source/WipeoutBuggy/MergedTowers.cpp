@@ -148,17 +148,25 @@ namespace MergedTowers
 		return Luck.FRand() * 100.f < Of100;
 	}
 
-	static bool AllowedThisRound(const ARoundGame& Round)
+	bool AllowedThisRound(const ARoundGame& Round)
 	{
 		return !Round.IsOver() && (Round.IsEndless() || FMerged::bAnyRound ||
 			(IsLucky(Round) && !Round.AllTowers().ContainsByPredicate([](const ATowerActor* T) { return T && IsMerged(*T); })));
 	}
 
-	FString Hint(const ARoundGame& Round, const ATowerActor& Tower)
+	bool GrowingPair(const ARoundGame& Round, const ATowerActor& One, const ATowerActor& Two, bool bAllLevels)
 	{
-		if (!Tower.Site || Whole(Round, Tower)) return {};
+		if (&One == &Two || !One.Site || !Two.Site || !Linked(*One.Site, *Two.Site)) return false;
+		for (const ATowerActor* T : { &One, &Two })
+			if ((!bAllLevels && FMath::Max(T->Tier[0], T->Tier[1]) < 4) || T->bTowed || T->IsKnockedOut() || IsMerged(*T) || Whole(Round, *T)) return false;
+		const TOptional<FMergeInfo> Pair = Of(One.Info->Name, Two.Info->Name);
+		return Pair && (Pair->bReady || FMerged::bAnyRound) && HasRoom(One, Two, Pair->Name);
+	}
+
+	const ATowerActor* PreviewPair(const ARoundGame& Round, const ATowerActor& Tower, FMergeInfo& M)
+	{
+		if (!Tower.Site || Whole(Round, Tower)) return nullptr;
 		// Prefer the very pair that Buy would make, even with several matching neighbours.
-		FMergeInfo M;
 		const ATowerActor* Mate = Partner(Round, Tower, &M);
 		if (!Mate) for (const ATowerActor* Other : Round.AllTowers())
 		{
@@ -168,7 +176,14 @@ namespace MergedTowers
 			Mate = Other; M = *Pair;
 			break;
 		}
-		if (!Mate || (!M.bReady && !FMerged::bAnyRound)) return {};
+		return Mate && (M.bReady || FMerged::bAnyRound) ? Mate : nullptr;
+	}
+
+	FString Hint(const ARoundGame& Round, const ATowerActor& Tower)
+	{
+		FMergeInfo M;
+		const ATowerActor* Mate = PreviewPair(Round, Tower, M);
+		if (!Mate) return {};
 		const FString Who = FString::Printf(TEXT("Merge with %s into %s. "), *Mate->Info->DisplayName, *M.DisplayName);
 		if (!AllowedThisRound(Round)) return Who + TEXT("No merge available this round.");
 		if (Tower.bTowed || Mate->bTowed) return Who + TEXT("Set the tower down first.");

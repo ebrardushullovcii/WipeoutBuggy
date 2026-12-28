@@ -9,6 +9,7 @@
 #include "Crowd.h"
 #include "Items.h"
 #include "MenuScreens.h"
+#include "MergedTowers.h"
 #include "Profile.h"
 #include "RoundController.h"
 #include "RoundGame.h"
@@ -56,6 +57,46 @@ void AMenuTest::FillIsland()
 				}
 		UI()->ResetBuildView();
 	};
+	if (Name == TEXT("guides"))
+	{
+		Stops = {
+			{ TEXT("start"), 1.5f, [this]
+			{
+				Me().UnlockEverything(); Menu->Pick.Map = Round->MapName();
+				Menu->Pick.Towers = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
+				Menu->StartRound();
+			}, [this] { return !Menu->IsOpen(); }, false },
+			{ TEXT("early"), 12.f, [this, FillTo]
+			{
+				FMerged::bAnyRound = true; Round->Xp = 30000; Round->SkipTo(21);
+				Round->Build(0, "WaterCannon"); Round->Build(1, "Freezer"); FillTo(25);
+				for (int32 I = 0; I < 25; ++I) if (ATowerActor* T = Round->Tower(I))
+				{
+					for (int32 N = 0; N < (I < 2 ? 4 : I % 5); ++N) Round->PayUpgrade(*T, I < 2 ? 0 : I % 2);
+					if (I == 3 || I == 9) T->PlacedIn = 2;
+				}
+				if (auto* T = Round->Tower(0)) T->Bar = 12.75f;
+				Round->SetBuilding(true); KillsWas = Round->Xp;
+			}, [this, UI] { return Round->TowerAt(0) && Round->TowerAt(1) && MergedTowers::GrowingPair(*Round, *Round->TowerAt(0), *Round->TowerAt(1)) && UI()->TestFraming(); }, true, true },
+			{ TEXT("how"), .6f, [Aim] { Aim("MergeIntro"); }, [UI] { return UI()->TestSpot("MergeIntro").X >= 0; } },
+			{ TEXT("traffic"), 1.f, [this, NextPad, Click, Aim] { Click("CardFreezer"); Then([NextPad, Aim] { Aim(NextPad()); }); },
+				[UI] { return UI()->InHand() == "Freezer" && UI()->TestNearby() >= 0 && UI()->TestNearby() <= 100; } },
+			{ TEXT("placed"), .7f, [NextPad, Click] { Click(NextPad()); }, [this] { return Round->AllTowers().Num() == 26 && Round->Xp == KillsWas - 45; } },
+			{ TEXT("idle"), .8f, [this] { Press(EKeys::Tab); }, [UI] { return UI()->IsBoardOpen(); } },
+			{ TEXT("buy"), .23f, [this, Click, UI] { UI()->Press(EKeys::Escape); Then([Click] { Click("Tower0"); }); Press(EKeys::Q); },
+				[this] { return Round->TowerAt(0) && Round->TowerAt(0)->Tier[0] == 5; } },
+			{ TEXT("pair"), 1.f, [this, UI]
+			{
+				UI()->Press(EKeys::Escape);
+				for (int32 I : { 0, 1 }) if (ATowerActor* T = Round->TowerAt(I)) { Round->PayUpgrade(*T, 0); Round->PayUpgrade(*T, 0); }
+				KillsWas = Round->Xp;
+			}, [UI] { return UI()->TestSpot("MergeNow").X >= 0; } },
+			{ TEXT("merged"), 1.f, [this] { Press(EKeys::M); }, [this] { return Round->TowerAt(0) && MergedTowers::Whole(*Round, *Round->TowerAt(0)); } },
+			{ TEXT("back_to_map"), 2.8f, [] {}, [UI] { return UI()->IsMapOpen(); }, true, true },
+			{ TEXT("leave"), .5f, [this] { FMerged::bAnyRound = false; Round->SetBuilding(false); }, [this] { return !Round->IsBuilding(); }, false }
+		};
+		return;
+	}
 	if (Name == TEXT("board"))
 	{
 		// Optional local replay of a played layout. Coordinates are map metres, one row per tower.

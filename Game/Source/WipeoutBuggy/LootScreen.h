@@ -17,11 +17,11 @@ public:
 	/** The next card that's chosen goes out instead of coming along. */
 	bool IsThrowing() const { return bThrowing; }
 	/** The signs or the question about a merge are up, so a click has to hit one of them. */
-	bool IsChoosing() const { return Step == EStep::Signs || Step == EStep::Ask; }
+	bool IsChoosing() const { return Step == EStep::Signs || Step == EStep::Ask || Step == EStep::Full; }
 	/** Mouse, Enter and gamepad A. */
 	void Act(ARoundGame& Round, Sign::FSpots& Spots);
 	/** Nobody is picking. Also when a round was left in the middle of it, so the next chest starts from the beginning. */
-	void Reset() { Step = EStep::Closed; bThrowing = bAgain = false; Newest = INDEX_NONE; NewestSince = 0; Gone.Reset(); }
+	void Reset() { Step = EStep::Closed; bThrowing = bAgain = bAlways = false; Newest = INDEX_NONE; NewestSince = 0; Gone.Reset(); }
 
 	/** Six weapons and six effects, bottom right. The slot a sign would fill glows. */
 	static void Slots(const Sign::FPainter& P, const ARoundGame& Round, float W, float H, double Now, const FOffer* Hot = nullptr);
@@ -32,11 +32,16 @@ public:
 
 private:
 	friend struct FUpgradeBook;
-	enum class EStep : uint8 { Closed, Ask, Signs, Chosen, Merge };
+	enum class EStep : uint8 { Closed, Ask, Signs, Chosen, Merge, Full, FullChosen };
 	void Choose(int32 Sign, ARoundGame& Round);
 	/** Yes to one of the merges, or none to keep both weapons. */
 	void Answer(FName Super, ARoundGame& Round);
 	void Ask(Sign::FPainter& P, ARoundGame& Round, Sign::FSpots& Spots);
+	/** Three other cards when nothing on the car can get better, and the switch that takes one of them for the rest of the round. */
+	void Full(Sign::FPainter& P, ARoundGame& Round, Sign::FSpots& Spots);
+	void FullCard(const Sign::FPainter& P, const struct FFullOffer& O, int32 Number, bool bFocus) const;
+	void ChooseFull(int32 Card, ARoundGame& Round);
+	void TurnAlways(ARoundGame& Round);
 	void AskCard(const Sign::FPainter& P, const ARoundGame& Round, FName Super, int32 Number, bool bFocus) const;
 	/** The world behind it goes soft, light comes from below, and the chest looks up. Returns the painter for what fades with it. */
 	Sign::FPainter Behind(const Sign::FPainter& P, ARoundGame& Round, float Soft, float Lid) const;
@@ -64,6 +69,8 @@ private:
 	double Since = 0;
 	int32 Chosen = INDEX_NONE;
 	bool bTaken = false, bTold = false;
+	/** The next card for a full car counts for the rest of the round. */
+	bool bAlways = false;
 	/** Choosing what goes instead of what comes along. */
 	bool bThrowing = false;
 	/** The signs hang a second time, so the chest is already up. */

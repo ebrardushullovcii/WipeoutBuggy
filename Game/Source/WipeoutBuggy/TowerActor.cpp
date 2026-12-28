@@ -224,6 +224,7 @@ ATowerActor::ATowerActor()
 void ATowerActor::Build(ARoundGame* InRound, FName Type, const FTowerSite* InSite, int32 InIndex)
 {
 	Round = InRound;
+	PlacedIn = InRound->Wave();
 	Site = InSite;
 	Index = InIndex;
 	bInstanced = (InIndex != INDEX_NONE) && FTowerArt::bEnabled;

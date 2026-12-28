@@ -144,7 +144,7 @@ int32 SRoundScreens::CloseToRoad(const FVector& From) const
 
 void SRoundScreens::Opened()
 {
-	OpenedAt = Now; Forecast = TowerSigns::FBoard(); Selected.Reset(); bExtendSelection = false; CompareArea = FBox2f(ForceInit); SaleTarget.Reset(); SoldAt = GoalNoticeAt = -100.;
+	OpenedAt = Now; Offer.Reset(); Celebrated.Reset(); Forecast = TowerSigns::FBoard(); Selected.Reset(); bExtendSelection = false; CompareArea = FBox2f(ForceInit); SaleTarget.Reset(); SoldAt = GoalNoticeAt = -100.;
 	bGroup = bAllTiers = bReturnQuick = bPinned = bDraggingCard = false;
 	RepeatKey = FKey(); bRepeated = false;
 	Pick = NAME_None; Pad = INDEX_NONE; Chosen = nullptr; bHeld = bCentre = false;
@@ -182,6 +182,7 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 	const bool bHudRestored = bWasNoHud;
 	bWasNoHud = false;
 	Now = Sign::Clock(Time); Dt = Sign::FrameStep(InDt);
+	if (SixTag == TEXT("MERGED!") && Now - SixAt >= 2.5) SixAt = -100.;
 	Round = Owner.IsValid() ? Owner->GetRound() : nullptr;
 	W = Geo.GetLocalSize().X; H = Geo.GetLocalSize().Y; Scale = Geo.Scale;
 	if (!Round || !Round->Car()) return;
@@ -605,6 +606,7 @@ void SRoundScreens::Drive(FPainter& P)
 		CarCorner(P);
 		if (!FSpeedLab::bHideHudWeapons) WeaponCorner(P);
 		if (!Round->IsOver() && AItemThrower::bInGame && !FSpeedLab::bHideHudItems) ItemSlots(P);
+		CurseNote(P);
 		TutorialTip(P);
 	}
 	if (!Round->IsOver())
@@ -898,6 +900,8 @@ void SRoundScreens::Minimap(const FPainter& P) const
 			P.Discs(Stars, Mustard, 0.f, Cream, 10);
 		}
 		else S->Dustin.EachStar([&](const FVector& Star) { P.Circle(At + MapDot(FVector2f(Star.X, Star.Y)), 3.f, Mustard, 0); });
+		// His little ones: the same pink, smaller and without the star.
+		S->Little.Each([&](const FLittleDustins::FOne& O) { const FVector2f D = At + MapDot(FVector2f(O.At.X, O.At.Y)); P.Circle(D, 14.f, Ink, 0); P.Circle(D, 11.5f, DustinPink, 0); P.Star(D, 10.f, Cream); }); // the dark ring and the star keep it apart from the red crowds
 		if (S->Dustin.IsWaiting())
 		{
 			const FVector2f D = At + MapDot(FVector2f(S->Dustin.Where().X, S->Dustin.Where().Y));
@@ -1736,7 +1740,7 @@ void SRoundScreens::BuildMap(FPainter& P)
 	const float Far = FMath::Clamp((Zoom - 26000.f) / FMath::Max(MaxZoom - 26000.f, 1.f), 0.f, 1.f);
 	TagBoxes.Reset();
 	// Let the sand, snow or tarmac itself show the road. The chevrons run from landing to tank.
-	if (bCompare && bLanding) Landing(P);
+	if (bCompare && bLanding) Landing(P, false);
 	if (bDirections) for (int32 i = 0; i < FMath::Min(Round->RoadsOpen(), M.Roads.Num()); ++i)
 	{
 		const FRoad& Road = M.Roads[i];
@@ -1757,6 +1761,7 @@ void SRoundScreens::BuildMap(FPainter& P)
 		}
 	}
 	Trails(P);
+	LandingHeat(P);
 	TMap<FIntPoint, TPair<FVector, int32>> Groups;
 	for (const FSurfer& S : Round->Crowd()->Surfers) if (!S.bDead) { auto& G = Groups.FindOrAdd(SquareOf(S)); G.Key += S.Pos; ++G.Value; }
 	for (const auto& G : Groups)
@@ -1794,10 +1799,12 @@ void SRoundScreens::BuildMap(FPainter& P)
 	else if (OnGround() || bHeld) Ground(P);
 	else if (!Chosen.IsValid()) Reach(P);
 	Figures(P);
+	LinkPairs(P);
+	if (bCompare && bLanding) Landing(P, true);
 	CarrierTags(P, &TagBoxes);
 	CarMarker(P, FBox2f(FVector2f(0, 145), FVector2f(RackWidth(), MapBottom())));
 	SaySpot(P);
-	if (bCompare) { LandingCard(P); Overview(P); return; }
+	if (bCompare) { LandingCard(P); MergeSign(P); Overview(P); return; }
 	Wallet(P, 30);
 	const bool bPlacing = !Pick.IsNone() || Pad != INDEX_NONE || bHeld;
 	if (!bPlacing && !Chosen.IsValid() && Now - SoldAt < 2.2)
@@ -2144,6 +2151,7 @@ bool SRoundScreens::BuildHere(FName Type)
 void SRoundScreens::Ground(const FPainter& P)
 {
 	// A pointer over the sky has no world position. Never mark the map origin instead.
+	if (bCompare && Pick.IsNone() && !bHeld) return;
 	if (!Aim.bOk && Aim.Why.IsEmpty()) return;
 	const FString On = Spots.Current.ToString();
 	const FName Kind = !Pick.IsNone() ? Pick : bHeld && On.StartsWith(TEXT("Card")) ? FName(*On.Mid(4)) : NAME_None;
@@ -2653,8 +2661,8 @@ void SRoundScreens::ToggleGoal()
 void SRoundScreens::MergeNow(ATowerActor& T, const FMergeInfo& Recipe)
 {
 	if (!MergedTowers::Buy(*Round, T)) { Shake("Merge"); return; }
-	bReturnQuick = false;
-	Close();
+	Offer.Reset(); bReturnQuick = false;
+	if (Chosen.IsValid()) Close();
 	SixAt = Now;
 	SixTag = TEXT("MERGED!");
 	SixPicture = MergedPicture(Recipe.Name);
@@ -2670,6 +2678,7 @@ void SRoundScreens::Buy()
 	if (SubTier != NextTier(T, SubPath)) return;
 	const int32 Path = SubPath, Tier = SubTier;
 	if (!Round->PayUpgrade(T, Path)) { Shake("Buy"); return; }
+	Celebrate(T);
 	if (Tier == 6)
 	{
 		SixAt = Now; SixTag = TEXT("TIER 6");
@@ -2689,6 +2698,7 @@ void SRoundScreens::TakeFree()
 	if (SubTier != NextTier(T, SubPath)) return;
 	const int32 Path = SubPath, Tier = SubTier;
 	if (!Round->FreeUpgrade(T, Path)) return;
+	Celebrate(T);
 	if (Tier == 6)
 	{
 		SixAt = Now; SixTag = TEXT("TIER 6");
@@ -2800,6 +2810,7 @@ void SRoundScreens::Pause(FPainter& P)
 		Y += 128;
 	}
 	if (!Spots.Get()) Spots.Focus(Asking ? "Keep" : "Resume");
+	if (const FString Curse = CurseLine(Round); !Curse.IsEmpty()) P.Text(Curse, { W * .5f, 206 }, EFont::Bold, 28, Mustard, EAlign::Center, 4);
 	if (!P.bPad) P.Text(TEXT("H: show the controls"), { W * .5f, H - 70 }, EFont::Bold, 26, Cream, EAlign::Center, 4);
 }
 
@@ -2975,7 +2986,7 @@ void SRoundScreens::Click()
 		Loot.Act(*Round, Spots);
 		return;
 	}
-	if (Now - SixAt < 60.0) { if (Now - SixAt > SixWait) SixAt = -100; return; }
+	if (Now - SixAt < 60.0) { if (SixTag == TEXT("MERGED!") || Now - SixAt > SixWait) SixAt = -100; return; }
 	if (Selling())
 	{
 		if (bMouse && !Spots.Hover(MousePx / FMath::Max(Owner->ViewScale(), .01f))) return;
@@ -3003,7 +3014,23 @@ bool SRoundScreens::Press(const FKey& K)
 {
 	if (!Round) return false;
 	if (Round->IsPicking()) return Loot.Press(K, *Round, Spots);
-	if (Now - SixAt < 60.0) { if (Now - SixAt > SixWait) SixAt = -100; return true; }
+	if (Now - SixAt < 60.0) { if ((SixTag == TEXT("MERGED!") && (K == EKeys::Enter || K == EKeys::Gamepad_FaceButton_Bottom)) || Now - SixAt > SixWait) SixAt = -100; return true; }
+	if (bCompare && IsMapOpen() && !Selling() && !bGroup)
+	{
+		if (bAttention && (K == EKeys::Tab || (bExtendSelection && K == EKeys::Gamepad_FaceButton_Top)))
+		{
+			bExtendSelection = false;
+			NextAlert(); return true;
+		}
+		if (bPairLines && Offer.IsValid() && (K == EKeys::M || (bExtendSelection && K == EKeys::Gamepad_RightShoulder)))
+		{
+			bExtendSelection = false;
+			if (Chosen.IsValid() && Offer != Chosen) return true;
+			ATowerActor* Mate = nullptr; FMergeInfo Recipe;
+			if (MergedTowers::Offered(*Round, *Offer, Mate, Recipe)) MergeNow(*Offer, Recipe);
+			return true;
+		}
+	}
 	if (bCompare && IsMapOpen() && !Selling() && (K == EKeys::LeftShift || K == EKeys::RightShift || K == EKeys::Gamepad_Special_Left))
 	{
 		bExtendSelection = true;

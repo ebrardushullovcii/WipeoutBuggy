@@ -11,8 +11,8 @@ struct FDataRow;
 /** What a player brings to a round. Remembered, so the next one starts with a few presses of Enter. */
 struct FMenuPick
 {
-	/** Somebody new starts on easy. After that it's whatever they played last. */
-	FName Map = "Coast", Difficulty = "Easy", Driver = "NanaNitro", Car = "Buggy";
+	/** Medium until somebody picks another one, then whatever they played last. The tutorial is on Easy and leaves this alone, see FTutorial::Pick. */
+	FName Map = "Coast", Difficulty = "Medium", Driver = "NanaNitro", Car = "Buggy";
 	TArray<FName> Towers;
 };
 
@@ -187,6 +187,8 @@ public:
 	// ---- earning
 	FPay FinishRound(const FRoundResult& R, const ARoundGame* Source = nullptr);
 	/** The extra waves after a win. The win itself was paid already. */
+	/** Garage points from chests, paid while the round goes on. Total is what this round has had so far, so going on from an older save never pays the same ones twice. Returns what came in. */
+	int32 PayChests(int32 Seed, int32 Total);
 	FPay FinishEndless(FName Map, FName Difficulty, int32 Extra);
 	static int32 PointsForExtra(int32 Extra, FName Difficulty);
 	/** For the race: pays, and the first win opens the next map. */
@@ -262,6 +264,8 @@ private:
 
 	int32 SavedPayouts = 0;
 	int32 Bank = 0, Played = 0, Wins = 0, Kills = 0, Flips = 0, Earned = 0, EndlessPaid = 0;
+	/** The last round that paid garage points from chests, by its seed, and how many. */
+	int32 ChestRound = 0, ChestPaid = 0;
 	float Seconds = 0, SinceTry = 0, TextMs = 0;
 	bool bWroteBeside = false;
 	TMap<FName, TMap<FName, int32>> Garage;
