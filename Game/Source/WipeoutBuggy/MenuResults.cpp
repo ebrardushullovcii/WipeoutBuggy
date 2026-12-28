@@ -178,15 +178,36 @@ void SMenuScreens::Pause(FPainter& P)
 		P.Text(Lines[i].What, R + FVector2f(X, 8), EFont::Bold, FMath::Min(30.f, 30.f * Room / FMath::Max(TW2, 1.f)));
 		for (float x = 0; x < Col; x += 9) P.Fill(R + FVector2f(x, High - 3), { 4, 4 }, Hex(0xFBF0D0, .25f), 2);
 	}
-	P.Text(TEXT("Good to know"), At + FVector2f(46, 440), EFont::Sign, 34, Mustard);
+	// What driving only says in short: who comes next, how the last wave went, and the next boss. Tips fill what's left.
+	struct FRow { FString Icon, Text; TArray<TPair<FName, int32>> Coming; };
+	TArray<FRow> Rows;
+	if (!bTutorial && !Round->IsOver())
+	{
+		const FWaveInfo* After = SRoundScreens::NextWave(*Round);
+		if (After) { const FString Words = SRoundScreens::WaveWords(*Round, *After); Rows.Add({ TEXT("enemy-surfer"), FString::Printf(TEXT("Wave %d"), After->Number) + (Words.IsEmpty() ? TEXT("") : TEXT(": ")) + Words, SRoundScreens::WhoComes(*Round, *After) }); }
+		const TArray<TPair<FName, int32>> Bosses = SRoundScreens::BossesIn(Round->AllWaves());
+		if (const TPair<FName, int32>* Boss = After ? Bosses.FindByPredicate([After](const TPair<FName, int32>& B) { return B.Value >= After->Number; }) : nullptr)
+			Rows.Add({ SRoundScreens::EnemyIcon(Boss->Key), FString::Printf(TEXT("%s in wave %d. "), *FGameData::Get().Enemy(Boss->Key).DisplayName, Boss->Value) + FGameData::Get().Table("boss_tips").Get(Boss->Key).Text("Tip"), {} });
+		if (const FString Told = SRoundScreens::StoryWords(*Round); !Told.IsEmpty()) Rows.Add({ TEXT("tank-face-calm"), TEXT("Last wave: ") + Told, {} });
+	}
+	P.Text(Rows.Num() ? TEXT("What's coming") : TEXT("Good to know"), At + FVector2f(46, 440), EFont::Sign, 34, Mustard);
 	const FString RepairTip = FString::Printf(TEXT("The tank's garage fixes your car. Wait %d s between visits."), FMath::RoundToInt(Round->Rule("RepairCooldown")));
 	const TPair<const TCHAR*, const TCHAR*> Tips[] = { { TEXT("air-time"), TEXT("Land a trick to fill your boost. Bigger tricks fill more.") }, { TEXT("driver-tina-torque"), *RepairTip }, { TEXT("garage-bolt"), FTutorial::Is(Round) ? TEXT("Losing costs nothing here. The maps wait in the main menu.") : TEXT("Every cleared wave pays garage points, even when you lose.") } };
 	for (int32 i = 0; i < 3; ++i)
 	{
 		const FVector2f T = At + FVector2f(46, 500 + i * 104);
 		P.Fill(T, { Size.X - 92, 90 }, NavyLight, 12);
-		P.Image(Tips[i].Key, T + FVector2f(22, 8), { 74, 74 });
-		P.Text(Tips[i].Value, T + FVector2f(118, 26), EFont::Bold, 30);
+		if (!Rows.IsValidIndex(i))
+		{
+			P.Image(Tips[i].Key, T + FVector2f(22, 8), { 74, 74 });
+			P.Text(Tips[i].Value, T + FVector2f(118, 26), EFont::Bold, 30);
+			continue;
+		}
+		const FRow& R = Rows[i];
+		P.Image(R.Icon, T + FVector2f(22, 8), { 74, 74 });
+		const float Right = R.Coming.Num() ? SRoundScreens::Chips(P.Faded(0.f), { 0, 0 }, R.Coming, 52.f, 32.f, 22.f) + 30.f : 0.f, Free = Size.X - 92 - 118 - 30 - Right;
+		if (Right > 0.f) SRoundScreens::Chips(P, T + FVector2f(Size.X - 92 - Right, 19), R.Coming, 52.f, 32.f, 22.f);
+		P.Text(R.Text, T + FVector2f(118, 26), EFont::Bold, FMath::Min(30.f, 30.f * Free / FMath::Max(Measure(R.Text, Font(EFont::Bold, 30)).X, 1.f)));
 	}
 }
 
