@@ -28,6 +28,8 @@ When a boost starts, the view also opens wider for a moment, the car gets away f
 
 Big tank and Bella Forte make both faster. The numbers are `RoundDriveRefill` and `RoundJumpRefill` in `data/rules.csv`, and both are on the F1 page Driving. By calculation on that same drive, a tank comes about every 25 seconds and the car boosts 12% of the time.
 
+**Counted with simulated drivers.** Rounds won of 72 each, before and with everything new: Coast on Medium 38 and 29, on Hard 4 and 12, Dam on Medium 38 and 38, on Hard 9 and 8. That goes in no clear direction, but 72 rounds can be off by about 12 points. The good driver won 311 of 560 races before and 319 now, 80 on each track and Salt Rush with a new car. With the stronger boost a new buggy got into trouble after eight chests that were fine before, four on the Coast and four on the Dam. They moved by 1 to 11 m, on the same level, and pass again.
+
 ## The two cars
 
 The price in garage points is in brackets. The prices come from the new balance, see [balance.md](balance.md).
