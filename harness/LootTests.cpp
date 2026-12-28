@@ -172,9 +172,63 @@ namespace
 		Expect(Load.Possible(All).IsEmpty(), "nothing can get better");
 		const int32 Full = Loot.FullOnes;
 		Open();
-		Expect(!Loot.IsPicking() && Loot.FullOnes == Full + 1, "there is nothing to pick");
-		Expect(R->Xp == Xp + FMath::RoundToInt(D.Rule("FullChestXp")), "it brings " + std::to_string(R->Xp - Xp) + " XP");
-		Expect(Str(R->News.TrickWorth).find(std::to_string(R->Xp - Xp)) != std::string::npos && !R->News.TrickText.IsEmpty(), "and says so: " + Str(R->News.TrickText) + " " + Str(R->News.TrickWorth));
+		Expect(Loot.IsFullChest() && R->IsPicking() && Loot.FullOnes == Full + 1 && Loot.Offers().IsEmpty() && Loot.FullOffers().Num() == 3, "three other cards");
+		Expect(!Loot.CanRoll() && !Loot.CanThrow(0), "nothing to roll or throw out");
+		const int32 More = Loot.XpNow();
+		Expect(More >= FMath::RoundToInt(D.Rule("FullChestXp")), "worth at least the rule's XP");
+		Loot.TakeFull(EFullPrize::Xp);
+		Loot.TakeFull(EFullPrize::Xp);
+		Expect(R->Xp == Xp + More, "it brings its XP once, " + std::to_string(R->Xp - Xp));
+		Loot.Close();
+		Expect(!Loot.IsPicking() && !R->IsPicking(), "and the round goes on");
+		Expect(Str(R->News.TrickWorth).find(std::to_string(More)) != std::string::npos && !R->News.TrickText.IsEmpty(), "and says so: " + Str(R->News.TrickText) + " " + Str(R->News.TrickWorth));
+
+		// Repairs: the card says what they do.
+		R->HurtCar(R->CarMax() * .5f); R->FillTank(1e9f); R->HurtTank(R->TankNow() * .5f, FVector::ZeroVector);
+		const float Tank = R->TankShare(), Car = R->CarHealth();
+		Expect(Loot.BestFull() == EFullPrize::Repair, "half a tank: repairs help most");
+		Open();
+		const FString Says = Loot.FullOffers()[2].Lines[0];
+		Loot.TakeFull(EFullPrize::Repair); Loot.Close();
+		Expect(FMath::Abs(R->TankShare() - Tank - D.Rule("FullChestTank") * .01f) < .002f && R->CarHealth() > Car, "tank and car are better, " + Str(Says));
+		Expect(Str(Says).find(std::to_string(FMath::RoundToInt(R->TankShare() * 100.f))) != std::string::npos, "and it's what the card said: " + Str(Says));
+
+		// Garage points: in the profile right away, and never twice for the same ones.
+		UProfile* Me = UProfile::Get(R);
+		if (!Me) { Expect(false, "somebody's profile"); return; }
+		const int32 Bank = Me->Points(), Each = Loot.PointsNow();
+		Expect(Each == FMath::RoundToInt(D.Table("garage_points").Get("FullChest").Num("Points") * R->DifficultyInfo().GaragePoints) && Each > 0, "a chest pays " + std::to_string(Each));
+		Open(); Loot.TakeFull(EFullPrize::Points, true); Loot.Close();
+		Expect(Me->Points() == Bank + Each && Loot.Points == Each, "paid while the round goes on");
+		Expect(Me->PayChests(R->Seed(), Each) == 0 && Me->Points() == Bank + Each, "going on from an older save pays nothing twice");
+
+		// From now on without asking.
+		Open();
+		Expect(!R->IsPicking() && Me->Points() == Bank + 2 * Each && Loot.Points == 2 * Each, "the next one doesn't stop anybody");
+		// Kept in a saved round, and an open chest comes back open.
+		FString Why;
+		const TSharedPtr<FJsonObject> Auto = FRoundSave::Snap(*R, *Me);
+		Loot.Always = EFullPrize::None;
+		Open();
+		Expect(Loot.IsFullChest(), "it asks again");
+		const TSharedPtr<FJsonObject> Asking = FRoundSave::Snap(*R, *Me);
+		Loot.Close();
+		// Something new to pick: the usual cards, whatever is taken without asking.
+		Loot.Always = EFullPrize::Xp;
+		const FName Gone = Load.Weapons.Last().Name;
+		Load.Weapons.RemoveAll([Gone](const FCarried& C) { return C.Name == Gone; });
+		Open();
+		Expect(Loot.IsPicking() && !Loot.IsFullChest() && Loot.Offers().Num() > 0, "a free place brings the usual cards back");
+		Loot.Take(0); Loot.Close();
+		R->Restart(); R->StartWave();
+		Expect(R->Loot()->Always == EFullPrize::None && !R->Loot()->Points, "a new round asks");
+		if (!Auto || !Asking) { Expect(false, "pictures of the round"); return; }
+		Expect(FMoments::Start(*R, Auto.ToSharedRef(), Why) && R->Loot()->Always == EFullPrize::Points && R->Loot()->Points == 2 * Each, "a saved round keeps it: " + Str(Why));
+		Expect(FMoments::Start(*R, Asking.ToSharedRef(), Why) && R->Loot()->IsFullChest() && R->Loot()->Always == EFullPrize::None, "an open one comes back open: " + Str(Why));
+		Expect(R->Loot()->PointsNow() == 0, "practice pays nothing");
+		R->Loot()->TakeFull(EFullPrize::Xp); R->Loot()->Close();
+		Auto->SetNumberField(TEXT("fullAlways"), 1e300); Auto->SetNumberField(TEXT("chestPoints"), -5); Auto->SetNumberField(TEXT("fullChests"), 1e300);
+		Expect(FMoments::Start(*R, Auto.ToSharedRef(), Why) && int32(R->Loot()->Always) <= 3 && R->Loot()->Points >= 0, "a broken file opens too");
 	}
 
 	void ThrownOut()

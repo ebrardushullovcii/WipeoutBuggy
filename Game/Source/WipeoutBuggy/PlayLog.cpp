@@ -415,6 +415,7 @@ void UPlayLog::WatchChests(const ARoundGame& R)
 		bPicking = true; SignsOf = Loot.SignsChanged;
 		Signs.Reset();
 		for (const FOffer& X : Loot.Offers()) Signs.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%s %d"), *X.Name.ToString(), X.To)));
+		if (Loot.IsFullChest()) for (const FFullOffer& X : Loot.FullOffers()) Signs.Add(MakeShared<FJsonValueString>(X.Name + TEXT(": ") + FString::Join(X.Lines, TEXT(", "))));
 	}
 	if (Loot.IsPicking()) return;
 	for (; PicksSeen < Loot.Picks.Num(); ++PicksSeen)

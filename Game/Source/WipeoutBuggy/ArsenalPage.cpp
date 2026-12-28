@@ -145,7 +145,25 @@ namespace ArsenalPage
 		P.Number(TEXT("The last wave with several prizes, from the next wave on (-1: what the difficulty says)"), TEXT(""), "PrizesToWave", 1, -1, 30, 0, [] { return double(ALootField::LastPrizes); }, [](double V) { ALootField::LastPrizes = float(V); }).Starts(-1).EveryCar();
 		P.Number(*FString::Printf(TEXT("Prizes in each wave from wave %d to the last one above, on the map and on marked enemies (every other wave has one)"), FMath::RoundToInt(FGameData::Get().Rule("PrizesFromWave"))), TEXT(""), "PrizesPerWave", 1, 1, 5, 0,
 			[] { return ALootField::ManyPrizes >= 0.f ? ALootField::ManyPrizes : FGameData::Get().Rule("PrizesPerWave"); }, [](double V) { ALootField::ManyPrizes = float(V); }).Starts(FGameData::Get().Rule("PrizesPerWave")).EveryCar();
-		P.Number(TEXT("XP for towers from a chest when everything on the car is maxed"), TEXT("XP"), "FullChestXp", 25, 0, 1000, 0, [] { return ALootField::FullXp >= 0.f ? ALootField::FullXp : FGameData::Get().Rule("FullChestXp"); }, [](double V) { ALootField::FullXp = float(V); }).Starts(FGameData::Get().Rule("FullChestXp")).EveryCar();
+		// A chest when everything on the car is maxed, see FullChest.cpp.
+		P.Action(TEXT("Everything on the car to its last level, and open a chest (Enter)"), [G, Me]
+		{
+			ARoundGame* R = G();
+			if (!R || !R->Arms() || R->IsPicking() || R->IsOver()) { Me->Say(TEXT("Only while a round is running"), 3.f); return; }
+			FLoadout& L = R->Arms()->Load;
+			const int32 Top = FMath::RoundToInt(R->Rule("WeaponMaxLevel")), Slots = FMath::RoundToInt(R->Rule("WeaponSlots")), EffectTop = FMath::RoundToInt(R->Rule("EffectMaxLevel")), EffectSlots = FMath::RoundToInt(R->Rule("EffectSlots"));
+			for (const FName N : L.WeaponNames()) if (const FWeaponInfo* I = L.Weapon(N); I && I->bReady && !I->bSuper && (L.WeaponLevel(N) || L.Weapons.Num() < Slots)) L.Give(N, Top);
+			for (const FName N : L.EffectNames()) if (L.EffectLevel(N) || L.Effects.Num() < EffectSlots) L.Give(N, EffectTop);
+			R->Arms()->Refresh();
+			R->Loot()->Open();
+		});
+		P.Number(TEXT("Full chest: XP for towers"), TEXT("XP"), "FullChestXp", 25, 0, 1000, 0, [] { return ALootField::FullXp >= 0.f ? ALootField::FullXp : FGameData::Get().Rule("FullChestXp"); }, [](double V) { ALootField::FullXp = float(V); }).Starts(FGameData::Get().Rule("FullChestXp")).EveryCar();
+		P.Number(TEXT("Full chest: garage points, on Easy"), TEXT(""), "FullChestPoints", 1, 0, 500, 0, [] { return ALootField::FullPoints >= 0.f ? ALootField::FullPoints : FGameData::Get().Table("garage_points").Get("FullChest").Num("Points"); }, [](double V) { ALootField::FullPoints = float(V); }).Starts(FGameData::Get().Table("garage_points").Get("FullChest").Num("Points")).EveryCar();
+		P.Number(TEXT("Full chest: repairs so much of the tank"), TEXT("%"), "FullChestTank", 5, 0, 100, 0, [] { return ALootField::FullTank >= 0.f ? ALootField::FullTank : FGameData::Get().Rule("FullChestTank"); }, [](double V) { ALootField::FullTank = float(V); }).Starts(FGameData::Get().Rule("FullChestTank")).EveryCar();
+		P.Number(TEXT("Full chest: and of the car"), TEXT("%"), "FullChestCar", 5, 0, 100, 0, [] { return ALootField::FullCar >= 0.f ? ALootField::FullCar : FGameData::Get().Rule("FullChestCar"); }, [](double V) { ALootField::FullCar = float(V); }).Starts(FGameData::Get().Rule("FullChestCar")).EveryCar();
+		P.Number(TEXT("Full chest: and of each damaged tower"), TEXT("%"), "FullChestTowers", 5, 0, 100, 0, [] { return ALootField::FullTowers >= 0.f ? ALootField::FullTowers : FGameData::Get().Rule("FullChestTowers"); }, [](double V) { ALootField::FullTowers = float(V); }).Starts(FGameData::Get().Rule("FullChestTowers")).EveryCar();
+		P.Choice(TEXT("Full chest: without asking, for this round"), NAME_None, [] { TArray<FString> All; for (int32 i = 0; i < 4; ++i) All.Add(ALootField::NameOf(EFullPrize(i))); return All; },
+			[G] { const ARoundGame* R = G(); return R && R->Loot() ? int32(R->Loot()->Always) : 0; }, [G](int32 I) { if (ARoundGame* R = G()) if (R->Loot()) R->Loot()->Always = EFullPrize(FMath::Clamp(I, 0, 3)); });
 		P.Switch(TEXT("Show the carrier and chest badge"), "ShowCarriers", [] { return ALootField::bShowCarriers; }, [](bool b) { ALootField::bShowCarriers = b; }).Starts(1).EveryCar();
 		P.Action(TEXT("Bring a marked armored surfer near the car"), [G] { if (ARoundGame* R = G()) R->DropSurfers(1, "SurferKitchen", true); }, [G]
 		{
