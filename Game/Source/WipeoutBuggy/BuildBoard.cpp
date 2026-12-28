@@ -89,6 +89,7 @@ void SRoundScreens::Census(const FPainter& P)
 float SRoundScreens::Tray(FPainter& P)
 {
 	const auto& Types = Round->TowerKinds();
+	const int32 Purse = FClam::Purse(*Round);
 	const int32 N = Types.Num(), Rows = N > 6 ? 2 : 1, Across = FMath::Max(1, FMath::DivideAndRoundUp(N, Rows));
 	const float Right = W - (bCensus && bPurpose ? FMath::Min(655.f, W * .372f) + 65.f : 42.f);
 	const float Gap = 12.f, Width = FMath::Min(265.f, (Right - 22.f) / Across - Gap);
@@ -100,7 +101,7 @@ float SRoundScreens::Tray(FPainter& P)
 		if (!Info) continue;
 		const FName Id(*(TEXT("Card") + Type.ToString()));
 		const FVector2f At(31 + (I % Across) * (Width + Gap) + ShakeOf(Id), Top + (I / Across) * 121.f);
-		const bool ChosenCard = Pick == Type, Poor = FClam::Purse(*Round) < Info->BuildXp;
+		const bool ChosenCard = Pick == Type, Poor = Purse < Info->BuildXp;
 		const FLinearColor C = ChosenCard && !Poor ? Ink : Cream;
 		if (Spots.Is(Id) && (!bMouse || bOver)) P.FocusRing(At, { Width, 109 });
 		P.Plate(Poor ? EPlate::Off : ChosenCard ? EPlate::Mustard : EPlate::Navy, At, { Width, 109 });
@@ -108,8 +109,20 @@ float SRoundScreens::Tray(FPainter& P)
 		PanelFigure(P, TowerPicture(Type, 0, 0), At + FVector2f(ImageW * .5f + 7, 98), { ImageW, 115 });
 		const float Left = ImageW + 13.f;
 		Fit(P, Info->DisplayName, At + FVector2f(Left, 10), Width - Left - 13.f, EFont::Sign, 22, C);
-		P.Piece(TEXT("xp-star"), At + FVector2f(Left, 40), { 27, 27 });
-		Fit(P, Number(Info->BuildXp), At + FVector2f(Left + 30, 38), Width - Left - 61.f, EFont::Black, 24, C);
+		const float Wide = Width - Left - (I < 10 && !P.bPad ? 44.f : 12.f);
+		if (bPrices)
+		{
+			const FString Label = Poor ? Number(Info->BuildXp - Purse) + TEXT(" more") : Number(Info->BuildXp);
+			P.Fill(At + FVector2f(Left, 39), { Wide, 31 }, Poor ? Ink : Mustard, 7);
+			const float Icon = Wide >= 86 ? 27.f : 0.f;
+			if (Icon) P.Piece(TEXT("xp-star"), At + FVector2f(Left + 3, 41), { Icon, Icon });
+			Fit(P, Label, At + FVector2f(Left + (Wide + Icon) * .5f, 40), Wide - Icon - 8, EFont::Black, 22, Poor ? Cream : Ink, EAlign::Center);
+		}
+		else
+		{
+			P.Piece(TEXT("xp-star"), At + FVector2f(Left, 40), { 27, 27 });
+			Fit(P, Number(Info->BuildXp), At + FVector2f(Left + 30, 38), Width - Left - 61.f, EFont::Black, 24, C);
+		}
 		if (I < 10 && !P.bPad)
 		{
 			P.Fill(At + FVector2f(Width - 37, 43), { 26, 30 }, Ink, 6);
