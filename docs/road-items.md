@@ -14,6 +14,18 @@
 - **Ready again** with every new wave, and within a wave after `Recharge` seconds of fighting in [`data/items.csv`](../data/items.csv).
 - **The two pictures** show how many will come and what they do: shout waves to both sides, or a star. While one recharges it's gray, with a rim that fills up and the seconds. Beside them stands what the last throw did, like "Grandpa: 143 sent flying".
 
+## Do they change who wins?
+
+Hardly, and that was the goal: they're an extra. Counted with the harness on 28 December 2026, all eight maps, 128 rounds each, on the same seeds, give or take 4 points. The robot throws whenever it makes sense, so a person gets a little less out of them.
+
+| | Medium won | Hard won | People hit in a round, Medium | Share of all damage, Medium |
+|---|---:|---:|---:|---:|
+| The items of version 13 | 73% | 28% | 490 | 0.4% |
+| **Now** | **70%** | **29%** | **1,740** | **2.6%** |
+| A stronger herd (12 butts each) | 78% | 31% | 2,240 | 3.6% |
+
+An earlier count without any items was won 59% on Medium and 19% on Hard, the old items 66% and 19% there (96 rounds, other seeds). **The goats decide it, not Grandpa:** he clears the picture, they keep people away from the tank. So be careful with `Uses`, `ButtReach` and `Recharge`.
+
 # The plan before that
 
 **This is the plan to build from.** It replaces the old one, where items lay on a road and waited. Surfers come from all sides now, so an item that waits in one place mostly waits for nobody.
