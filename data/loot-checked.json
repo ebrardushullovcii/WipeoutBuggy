@@ -1,0 +1,906 @@
+{
+ "Coast": {
+  "grid": "bf0eea4730df0feba0ed67423f93b102041a8721ab4895aa75ab1d587f85b1fc",
+  "spots": [
+   {
+    "x": 131.0,
+    "y": -52.0,
+    "z": 5.2,
+    "border": 98.0,
+    "starts": 20,
+    "reached": 19,
+    "stayed": 19
+   },
+   {
+    "x": -126.0,
+    "y": 249.0,
+    "z": 5.3,
+    "border": 181.0,
+    "starts": 17,
+    "reached": 14,
+    "stayed": 14
+   },
+   {
+    "x": -111.0,
+    "y": 66.0,
+    "z": 11.2,
+    "border": 216.0,
+    "starts": 31,
+    "reached": 24,
+    "stayed": 24
+   },
+   {
+    "x": 136.6,
+    "y": 179.9,
+    "z": 5.6,
+    "border": 231.0,
+    "starts": 31,
+    "reached": 22,
+    "stayed": 22
+   },
+   {
+    "x": 69.0,
+    "y": -69.0,
+    "z": 13.9,
+    "border": 81.0,
+    "starts": 22,
+    "reached": 18,
+    "stayed": 18
+   },
+   {
+    "x": 27.9,
+    "y": -45.3,
+    "z": 8.7,
+    "border": 105.0,
+    "starts": 23,
+    "reached": 19,
+    "stayed": 19
+   },
+   {
+    "x": 13.0,
+    "y": -9.9,
+    "z": 12.9,
+    "border": 140.0,
+    "starts": 27,
+    "reached": 23,
+    "stayed": 22
+   },
+   {
+    "x": -25.0,
+    "y": 61.0,
+    "z": 15.6,
+    "border": 211.0,
+    "starts": 30,
+    "reached": 16,
+    "stayed": 16
+   },
+   {
+    "x": -106.0,
+    "y": 29.0,
+    "z": 16.2,
+    "border": 179.0,
+    "starts": 32,
+    "reached": 31,
+    "stayed": 31
+   },
+   {
+    "x": 1.0,
+    "y": 18.0,
+    "z": 15.1,
+    "border": 168.0,
+    "starts": 29,
+    "reached": 22,
+    "stayed": 22
+   },
+   {
+    "x": 94.0,
+    "y": 28.0,
+    "z": 16.1,
+    "border": 178.0,
+    "starts": 32,
+    "reached": 32,
+    "stayed": 32
+   },
+   {
+    "x": 66.0,
+    "y": 221.0,
+    "z": 11.2,
+    "border": 209.0,
+    "starts": 29,
+    "reached": 29,
+    "stayed": 29
+   }
+  ]
+ },
+ "Redwater": {
+  "grid": "fa446f16b7b3db9d405baa014ff94840712b28512222e3c2694abd56e130090e",
+  "spots": [
+   {
+    "x": -117.0,
+    "y": 10.0,
+    "z": 21.0,
+    "border": 229.0,
+    "starts": 31,
+    "reached": 31,
+    "stayed": 31
+   },
+   {
+    "x": 111.0,
+    "y": 54.0,
+    "z": 22.0,
+    "border": 232.0,
+    "starts": 32,
+    "reached": 32,
+    "stayed": 32
+   },
+   {
+    "x": -48.0,
+    "y": -107.0,
+    "z": 11.0,
+    "border": 155.0,
+    "starts": 30,
+    "reached": 18,
+    "stayed": 18
+   },
+   {
+    "x": 16.0,
+    "y": -131.0,
+    "z": 9.6,
+    "border": 131.0,
+    "starts": 32,
+    "reached": 25,
+    "stayed": 25
+   },
+   {
+    "x": -132.0,
+    "y": 67.0,
+    "z": 14.1,
+    "border": 214.0,
+    "starts": 31,
+    "reached": 25,
+    "stayed": 25
+   },
+   {
+    "x": -10.0,
+    "y": 156.0,
+    "z": 3.7,
+    "border": 130.0,
+    "starts": 31,
+    "reached": 20,
+    "stayed": 20
+   },
+   {
+    "x": -160.0,
+    "y": -196.0,
+    "z": 8.5,
+    "border": 66.0,
+    "starts": 30,
+    "reached": 29,
+    "stayed": 29
+   },
+   {
+    "x": 168.0,
+    "y": 176.0,
+    "z": 21.0,
+    "border": 110.0,
+    "starts": 32,
+    "reached": 31,
+    "stayed": 31
+   },
+   {
+    "x": 141.0,
+    "y": 24.0,
+    "z": 9.6,
+    "border": 205.0,
+    "starts": 30,
+    "reached": 30,
+    "stayed": 30
+   },
+   {
+    "x": -72.0,
+    "y": 198.0,
+    "z": 22.0,
+    "border": 88.0,
+    "starts": 32,
+    "reached": 31,
+    "stayed": 31
+   },
+   {
+    "x": -256.0,
+    "y": -38.0,
+    "z": 15.4,
+    "border": 90.0,
+    "starts": 32,
+    "reached": 32,
+    "stayed": 32
+   },
+   {
+    "x": -13.9,
+    "y": -189.1,
+    "z": 5.3,
+    "border": 73.0,
+    "starts": 32,
+    "reached": 32,
+    "stayed": 32
+   }
+  ]
+ },
+ "Dam": {
+  "grid": "7ab7447b08b891de920277f74f1d3248e4b590fc75e7117c02a26f8c671de974",
+  "spots": [
+   {
+    "x": -325.0,
+    "y": 165.0,
+    "z": 38.0,
+    "border": 61.0,
+    "starts": 26,
+    "reached": 26,
+    "stayed": 26
+   },
+   {
+    "x": -236.0,
+    "y": 232.0,
+    "z": 32.0,
+    "border": 106.0,
+    "starts": 20,
+    "reached": 20,
+    "stayed": 20
+   },
+   {
+    "x": 48.0,
+    "y": 104.0,
+    "z": 23.3,
+    "border": 234.0,
+    "starts": 15,
+    "reached": 15,
+    "stayed": 15
+   },
+   {
+    "x": -64.0,
+    "y": 98.0,
+    "z": 24.7,
+    "border": 240.0,
+    "starts": 14,
+    "reached": 14,
+    "stayed": 14
+   },
+   {
+    "x": -29.0,
+    "y": 98.1,
+    "z": 25.1,
+    "border": 240.0,
+    "starts": 17,
+    "reached": 13,
+    "stayed": 13
+   },
+   {
+    "x": 288.0,
+    "y": 128.0,
+    "z": 21.1,
+    "border": 98.0,
+    "starts": 27,
+    "reached": 27,
+    "stayed": 27
+   },
+   {
+    "x": 157.3,
+    "y": -172.3,
+    "z": 31.4,
+    "border": 158.0,
+    "starts": 31,
+    "reached": 19,
+    "stayed": 19
+   },
+   {
+    "x": -319.5,
+    "y": -70.9,
+    "z": 45.1,
+    "border": 66.0,
+    "starts": 30,
+    "reached": 12,
+    "stayed": 12
+   },
+   {
+    "x": 108.0,
+    "y": -96.0,
+    "z": 23.4,
+    "border": 234.0,
+    "starts": 32,
+    "reached": 32,
+    "stayed": 32
+   },
+   {
+    "x": 290.0,
+    "y": 62.0,
+    "z": 38.0,
+    "border": 96.0,
+    "starts": 31,
+    "reached": 31,
+    "stayed": 31
+   },
+   {
+    "x": 302.0,
+    "y": 205.0,
+    "z": 36.0,
+    "border": 84.0,
+    "starts": 25,
+    "reached": 25,
+    "stayed": 25
+   },
+   {
+    "x": 59.8,
+    "y": -244.6,
+    "z": 26.8,
+    "border": 85.0,
+    "starts": 31,
+    "reached": 31,
+    "stayed": 31
+   }
+  ]
+ },
+ "Ship": {
+  "grid": "4b9e0055c92f5a1b7ced87e009db21f5cb076c128a9801fe57c9f39993025e91",
+  "spots": [
+   {
+    "x": -92.0,
+    "y": -62.0,
+    "z": 8.8,
+    "border": 172.0,
+    "starts": 32,
+    "reached": 32,
+    "stayed": 32
+   },
+   {
+    "x": 126.0,
+    "y": -0.0,
+    "z": 26.0,
+    "border": 234.0,
+    "starts": 32,
+    "reached": 32,
+    "stayed": 32
+   },
+   {
+    "x": 246.0,
+    "y": -0.0,
+    "z": 18.2,
+    "border": 148.0,
+    "starts": 32,
+    "reached": 32,
+    "stayed": 32
+   },
+   {
+    "x": -241.3,
+    "y": 24.6,
+    "z": 22.4,
+    "border": 153.0,
+    "starts": 31,
+    "reached": 10,
+    "stayed": 10
+   },
+   {
+    "x": -274.6,
+    "y": 73.5,
+    "z": 20.6,
+    "border": 119.0,
+    "starts": 28,
+    "reached": 26,
+    "stayed": 26
+   },
+   {
+    "x": -274.6,
+    "y": -73.5,
+    "z": 20.6,
+    "border": 119.0,
+    "starts": 28,
+    "reached": 23,
+    "stayed": 23
+   },
+   {
+    "x": 20.0,
+    "y": 162.5,
+    "z": 8.4,
+    "border": 72.0,
+    "starts": 21,
+    "reached": 8,
+    "stayed": 8
+   },
+   {
+    "x": 60.0,
+    "y": -162.5,
+    "z": 8.4,
+    "border": 72.0,
+    "starts": 20,
+    "reached": 8,
+    "stayed": 8
+   },
+   {
+    "x": 294.0,
+    "y": -0.0,
+    "z": 13.8,
+    "border": 100.0,
+    "starts": 28,
+    "reached": 27,
+    "stayed": 27
+   },
+   {
+    "x": 250.0,
+    "y": 62.0,
+    "z": 16.7,
+    "border": 144.0,
+    "starts": 31,
+    "reached": 31,
+    "stayed": 31
+   },
+   {
+    "x": -292.0,
+    "y": 40.0,
+    "z": 14.8,
+    "border": 102.0,
+    "starts": 24,
+    "reached": 23,
+    "stayed": 23
+   },
+   {
+    "x": -112.0,
+    "y": 3.0,
+    "z": 13.1,
+    "border": 231.0,
+    "starts": 31,
+    "reached": 31,
+    "stayed": 31
+   }
+  ]
+ },
+ "Corn": {
+  "grid": "3e945b49be9ead84ecc64f0dfc0a9ab84deff293003ef16d913cf7b2e8910218",
+  "spots": [
+   {
+    "x": -146.0,
+    "y": 8.0,
+    "z": 16.3,
+    "border": 188.0,
+    "starts": 32,
+    "reached": 32,
+    "stayed": 32
+   },
+   {
+    "x": 62.0,
+    "y": -76.0,
+    "z": 12.4,
+    "border": 208.0,
+    "starts": 32,
+    "reached": 32,
+    "stayed": 32
+   },
+   {
+    "x": -46.0,
+    "y": -164.0,
+    "z": 14.9,
+    "border": 120.0,
+    "starts": 31,
+    "reached": 31,
+    "stayed": 31
+   },
+   {
+    "x": 35.2,
+    "y": 140.8,
+    "z": 10.0,
+    "border": 143.0,
+    "starts": 30,
+    "reached": 30,
+    "stayed": 30
+   },
+   {
+    "x": 30.0,
+    "y": 214.0,
+    "z": 9.2,
+    "border": 70.0,
+    "starts": 27,
+    "reached": 27,
+    "stayed": 27
+   },
+   {
+    "x": -134.0,
+    "y": 200.0,
+    "z": 8.3,
+    "border": 84.0,
+    "starts": 32,
+    "reached": 32,
+    "stayed": 32
+   },
+   {
+    "x": 166.0,
+    "y": 20.0,
+    "z": 5.6,
+    "border": 168.0,
+    "starts": 32,
+    "reached": 32,
+    "stayed": 32
+   },
+   {
+    "x": -206.0,
+    "y": -178.0,
+    "z": 10.0,
+    "border": 106.0,
+    "starts": 31,
+    "reached": 31,
+    "stayed": 31
+   },
+   {
+    "x": -255.0,
+    "y": -74.0,
+    "z": 5.3,
+    "border": 79.0,
+    "starts": 32,
+    "reached": 32,
+    "stayed": 32
+   },
+   {
+    "x": 250.0,
+    "y": -100.0,
+    "z": 5.3,
+    "border": 84.0,
+    "starts": 30,
+    "reached": 30,
+    "stayed": 30
+   },
+   {
+    "x": 112.0,
+    "y": -177.0,
+    "z": 10.3,
+    "border": 107.0,
+    "starts": 32,
+    "reached": 31,
+    "stayed": 31
+   },
+   {
+    "x": 240.0,
+    "y": 116.0,
+    "z": 7.3,
+    "border": 94.0,
+    "starts": 30,
+    "reached": 30,
+    "stayed": 30
+   }
+  ]
+ },
+ "Airport": {
+  "grid": "65299fc3a3ac570d6480fa0f9f69aa9b6c99afcbe7b4b253db0d508f420e73e3",
+  "spots": [
+   {
+    "x": -54.0,
+    "y": 168.0,
+    "z": 14.8,
+    "border": 116.0,
+    "starts": 31,
+    "reached": 29,
+    "stayed": 29
+   },
+   {
+    "x": 0.0,
+    "y": 174.0,
+    "z": 14.8,
+    "border": 110.0,
+    "starts": 32,
+    "reached": 31,
+    "stayed": 31
+   },
+   {
+    "x": 54.0,
+    "y": 168.0,
+    "z": 14.8,
+    "border": 116.0,
+    "starts": 32,
+    "reached": 32,
+    "stayed": 32
+   },
+   {
+    "x": -160.0,
+    "y": 188.0,
+    "z": 12.6,
+    "border": 96.0,
+    "starts": 32,
+    "reached": 32,
+    "stayed": 32
+   },
+   {
+    "x": 228.0,
+    "y": 16.0,
+    "z": 7.0,
+    "border": 106.0,
+    "starts": 30,
+    "reached": 30,
+    "stayed": 30
+   },
+   {
+    "x": 104.0,
+    "y": -16.0,
+    "z": 15.4,
+    "border": 230.0,
+    "starts": 32,
+    "reached": 32,
+    "stayed": 32
+   },
+   {
+    "x": -206.0,
+    "y": 8.0,
+    "z": 14.9,
+    "border": 128.0,
+    "starts": 32,
+    "reached": 32,
+    "stayed": 32
+   },
+   {
+    "x": -96.0,
+    "y": -206.0,
+    "z": 10.1,
+    "border": 78.0,
+    "starts": 32,
+    "reached": 32,
+    "stayed": 32
+   },
+   {
+    "x": 98.0,
+    "y": -132.0,
+    "z": 10.0,
+    "border": 152.0,
+    "starts": 32,
+    "reached": 32,
+    "stayed": 32
+   },
+   {
+    "x": 139.0,
+    "y": -3.0,
+    "z": 7.0,
+    "border": 195.0,
+    "starts": 30,
+    "reached": 30,
+    "stayed": 30
+   },
+   {
+    "x": 206.0,
+    "y": -148.0,
+    "z": 6.0,
+    "border": 128.0,
+    "starts": 31,
+    "reached": 31,
+    "stayed": 31
+   },
+   {
+    "x": 126.0,
+    "y": 200.0,
+    "z": 15.7,
+    "border": 84.0,
+    "starts": 32,
+    "reached": 32,
+    "stayed": 32
+   }
+  ]
+ },
+ "Ski": {
+  "grid": "0e0da50f9b04b0ec19fb5314289de03c6991bc213b285f2f0d726f4e9caf1cb9",
+  "spots": [
+   {
+    "x": 184.0,
+    "y": -4.0,
+    "z": 26.1,
+    "border": 150.0,
+    "starts": 32,
+    "reached": 32,
+    "stayed": 32
+   },
+   {
+    "x": 227.0,
+    "y": -26.0,
+    "z": 34.6,
+    "border": 107.0,
+    "starts": 31,
+    "reached": 31,
+    "stayed": 31
+   },
+   {
+    "x": 184.0,
+    "y": -64.0,
+    "z": 28.7,
+    "border": 150.0,
+    "starts": 31,
+    "reached": 31,
+    "stayed": 31
+   },
+   {
+    "x": -92.0,
+    "y": -22.0,
+    "z": 6.6,
+    "border": 242.0,
+    "starts": 32,
+    "reached": 32,
+    "stayed": 32
+   },
+   {
+    "x": 109.4,
+    "y": 154.8,
+    "z": 24.2,
+    "border": 129.0,
+    "starts": 30,
+    "reached": 30,
+    "stayed": 30
+   },
+   {
+    "x": -220.3,
+    "y": 69.5,
+    "z": 36.4,
+    "border": 114.0,
+    "starts": 32,
+    "reached": 32,
+    "stayed": 32
+   },
+   {
+    "x": 237.0,
+    "y": 69.7,
+    "z": 39.6,
+    "border": 97.0,
+    "starts": 31,
+    "reached": 31,
+    "stayed": 31
+   },
+   {
+    "x": -62.9,
+    "y": -205.6,
+    "z": 38.1,
+    "border": 78.0,
+    "starts": 31,
+    "reached": 31,
+    "stayed": 31
+   },
+   {
+    "x": 12.0,
+    "y": -178.0,
+    "z": 25.4,
+    "border": 106.0,
+    "starts": 32,
+    "reached": 31,
+    "stayed": 31
+   },
+   {
+    "x": -44.1,
+    "y": 212.1,
+    "z": 35.9,
+    "border": 72.0,
+    "starts": 32,
+    "reached": 31,
+    "stayed": 31
+   },
+   {
+    "x": 222.0,
+    "y": -99.0,
+    "z": 34.7,
+    "border": 112.0,
+    "starts": 31,
+    "reached": 31,
+    "stayed": 31
+   },
+   {
+    "x": -244.0,
+    "y": 108.0,
+    "z": 40.0,
+    "border": 90.0,
+    "starts": 31,
+    "reached": 31,
+    "stayed": 31
+   }
+  ]
+ },
+ "Moon": {
+  "grid": "551842f14a1f1c53fcb9aac8df35e0b503a27c97c0de3fcdd6fdc09da6aabdc6",
+  "spots": [
+   {
+    "x": -108.0,
+    "y": 100.0,
+    "z": 6.2,
+    "border": 184.0,
+    "starts": 32,
+    "reached": 32,
+    "stayed": 32
+   },
+   {
+    "x": 108.0,
+    "y": 100.0,
+    "z": 5.4,
+    "border": 184.0,
+    "starts": 32,
+    "reached": 32,
+    "stayed": 32
+   },
+   {
+    "x": -111.1,
+    "y": 178.0,
+    "z": 24.2,
+    "border": 106.0,
+    "starts": 32,
+    "reached": 32,
+    "stayed": 32
+   },
+   {
+    "x": 111.1,
+    "y": 178.0,
+    "z": 22.9,
+    "border": 106.0,
+    "starts": 32,
+    "reached": 32,
+    "stayed": 32
+   },
+   {
+    "x": 64.0,
+    "y": -206.0,
+    "z": 15.2,
+    "border": 78.0,
+    "starts": 32,
+    "reached": 32,
+    "stayed": 32
+   },
+   {
+    "x": 17.1,
+    "y": -155.3,
+    "z": 13.4,
+    "border": 129.0,
+    "starts": 32,
+    "reached": 31,
+    "stayed": 31
+   },
+   {
+    "x": -150.3,
+    "y": -85.8,
+    "z": 6.9,
+    "border": 184.0,
+    "starts": 32,
+    "reached": 31,
+    "stayed": 31
+   },
+   {
+    "x": 151.0,
+    "y": -85.0,
+    "z": 7.4,
+    "border": 183.0,
+    "starts": 32,
+    "reached": 31,
+    "stayed": 31
+   },
+   {
+    "x": 156.0,
+    "y": -36.0,
+    "z": 17.4,
+    "border": 178.0,
+    "starts": 32,
+    "reached": 31,
+    "stayed": 31
+   },
+   {
+    "x": -212.0,
+    "y": 130.0,
+    "z": 11.2,
+    "border": 122.0,
+    "starts": 31,
+    "reached": 31,
+    "stayed": 31
+   },
+   {
+    "x": 206.0,
+    "y": 134.0,
+    "z": 11.8,
+    "border": 128.0,
+    "starts": 32,
+    "reached": 31,
+    "stayed": 31
+   },
+   {
+    "x": 214.0,
+    "y": -94.0,
+    "z": 10.9,
+    "border": 120.0,
+    "starts": 32,
+    "reached": 32,
+    "stayed": 32
+   }
+  ]
+ }
+}
