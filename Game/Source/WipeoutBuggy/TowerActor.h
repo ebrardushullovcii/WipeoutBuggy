@@ -197,6 +197,7 @@ public:
 	bool IsUsingSkin() const { return SkinRow != INDEX_NONE; }
 
 private:
+	friend struct FBuildUndo;
 	void LoadPieces();
 	void CacheStats();
 	bool TimerDue(FName Key) const;

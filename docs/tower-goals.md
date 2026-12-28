@@ -28,6 +28,10 @@ Every tower has the same prices, on both paths. They're `XpCost` in `data/tower_
 - **Choose who pays.** The switch on either panel, P or pad L3 changes all goals. The same choice is under Comfort in Settings and Round in F1. Tower XP only is the default, including when loading an older round. Also your XP lets towers pay the difference from your wallet while you drive. They never borrow on Clamantha’s credit and respect the reserve set in F1. Manual purchases still show what you will pay.
 - **Keep both goals** across saves, moves and towing. A knocked-out tower waits and a merged pair keeps each half’s goals until it splits. Older saves with one goal still load. A free upgrade waits for the player. The last possible step can take Clamantha’s dividend, while a crown remains available to other towers.
 
+## Undo during a visit
+
+Use Z, View + X or the Undo button under the wallet. Each press takes back one placement, purchase, repair, merge or sale in reverse order. Undo uses the wallet and tower balance at the time of the action. It restores a shared crown to its original recipients, returns a bank deposit to the bank and brings both members of a sold pair back together. A sale at a loss can be undone for its original price. History ends when driving resumes.
+
 ## Group goals
 
 Choose **Group goals** or right-click the tray card to select a type. Hold Shift to see the whole map, then click individual towers or use arrows and Enter. On a controller, hold View and use the stick and A. Release to see the group card. A mixed group lists the path names and counts for each type. Pick a tier on one or both paths, then confirm or cancel. The purple outlines show eligible towers. The count excludes towers that cannot follow the order. Leaving a path blank preserves its compatible goals. Already reached tiers stay bought.

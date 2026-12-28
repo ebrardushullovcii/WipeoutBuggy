@@ -74,7 +74,7 @@ void FBuggySim::ResetMotion(const FVector& Vel, float SignedForward, bool bKeepS
 	State.SteerAngle = Steer;
 	State.bDrifting = bKeepDrift;
 	for (float& L : PrevLift) L = 0.f;
-	ClimbSpeed = 0.f;
+	ClimbSpeed = CalmTime = 0.f;
 	LandGrace = 0.f;
 	GroundEta = 10.f; HighUp = 0.f;
 	EtaNormal = FVector::UpVector;
@@ -145,6 +145,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 	FBuggySurface Mix; Mix.Grip = Mix.Accel = Mix.TopSpeed = Mix.Drag = Mix.Rumble = 0.f;
 	int32 Votes[8] = {};
 	RumblePhase += Vel.Size() * Dt * 0.011f;
+	CalmTime = FMath::Max(CalmTime - Dt, 0.f);
 
 	for (int32 i = 0; i < 4; ++i)
 	{
@@ -176,13 +177,25 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 
 			const FVector Arm = W.Contact - Com;
 			const float Closing = -((Vel + (Spin ^ Arm)) | W.Normal);
-			const float C = 2.f * (Closing > 0 ? T.DampingIn : T.DampingOut) / FMath::Max(T.Bounciness, 0.05f) * Quarter * Omega;
+			// Measure the incoming motion once, before the front springs can change
+			// it. Use the road plane so following a downhill slope isn't a drop.
+			// A fan changes AirGravity even on the Coast. Only the map opts out.
+			if (!Grounded && !State.GroundedWheels && State.AirTime > .18f && Place.AirGravity > .9f)
+			{
+				const float Into = FMath::Max(-float(Vel | W.Normal) / Metre, 0.f);
+				LandingCalm = CalmAt(float(FVector::VectorPlaneProject(Vel, W.Normal).Size()) / Metre, Into);
+				CalmTime = .45f;
+			}
+			const float Calm = CalmTime > 0.f ? LandingCalm : 0.f;
+			const float Usual = (Closing > 0 ? T.DampingIn : T.DampingOut) / FMath::Max(T.Bounciness, 0.05f), Settles = Closing > 0 ? 0.40f : 0.45f;
+			const float C = 2.f * (Usual + FMath::Max(Settles - Usual, 0.f) * Calm) * Quarter * Omega;
 			float F = K * Squeeze + C * Closing;
 
 			// Last part of the travel: soak up hard landings instead of slamming the body into the ground.
 			const float Deep = FMath::Clamp((Lift - Travel * 0.62f) / (Travel * 0.38f), 0.f, 1.3f);
-			if (Deep > 0 && Closing > 0) F += Deep * T.LandingAbsorb * Quarter * Closing / Dt;
-			if (Deep > 0) F += K * 1.6f * Deep * Deep * Travel * 0.38f;
+			if (Deep > 0 && Closing > 0) F += Deep * (T.LandingAbsorb + FMath::Max(0.16f - T.LandingAbsorb, 0.f) * FMath::Min(Calm, 1.f)) * Quarter * Closing / Dt;
+			// What stops the body at the end of the travel would also throw it up again.
+			if (Deep > 0) F += K * 1.6f * Deep * Deep * Travel * 0.38f * (Closing > 0 ? 1.f : 1.f - FMath::Min(Calm, 1.f));
 			F = FMath::Max(F, 0.f);
 
 			W.Load = F;
@@ -496,6 +509,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 		{
 			ClearAir();
 			bAirborne = true;
+			Takeoff = Pos;
 			EtaCountdown = 0;
 		}
 		if (bScraped)
@@ -516,6 +530,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 		{
 			FBuggyLanding L;
 			L.AirTime = State.AirTime;
+			L.Distance = float(FVector::Dist2D(Takeoff, Pos) / Metre);
 			L.Impact = FMath::Max(-ClimbSpeed, 0.f) / Metre;
 			L.Flips = State.AirFlips;
 			L.Spins = State.AirSpins;
