@@ -72,7 +72,12 @@ void ADriveGameMode::StartPlay()
 	FWalkTape::Start(GetWorld());
 	FLevelChangeTest::Start(GetWorld());
 	if (FParse::Value(FCommandLine::Get(), TEXT("MenuTest="), Tests)) GetWorld()->SpawnActor<AMenuTest>()->Begin(Tests);
-	if (FParse::Value(FCommandLine::Get(), TEXT("RoundTest="), Tests)) GetWorld()->SpawnActor<ARoundTest>()->Begin(Tests);
+	if (FParse::Value(FCommandLine::Get(), TEXT("RoundTest="), Tests))
+	{
+		// Use the same scripted drives with the round's finds, towers and effects present.
+		if (Tests == TEXT("drives")) GetWorld()->SpawnActor<ADriveTest>()->Begin(TEXT("all"));
+		else GetWorld()->SpawnActor<ARoundTest>()->Begin(Tests);
+	}
 	if (FParse::Value(FCommandLine::Get(), TEXT("SpeedTest="), Tests)) ASpeedTest::Start(GetWorld(), Tests);
 	else ASpeedTest::Resume(GetWorld());
 	if (FParse::Value(FCommandLine::Get(), TEXT("TowerTest="), Tests)) GetWorld()->SpawnActor<ATowerTest>()->Begin(Tests);
