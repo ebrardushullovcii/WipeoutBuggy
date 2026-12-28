@@ -1058,7 +1058,7 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 		const FVector Down(S.Pos.X, S.Pos.Y, S.Info->bFlies ? StarFloor : FMath::Min((float)S.Pos.Z, StarFloor));
 		// The usual star follows the car that beat its rider, even if it has already driven past.
 		const bool bFollow = S.bRodeToCar && From.IsCar() && Buggy && FVector::DistSquared2D(Buggy->GetActorLocation(), Down) < FMath::Square(FNonstop::Num("SurfStars") * 100.f);
-		Drops.Add({ Down, S.Info->DropXp * FMath::Max(Chance, 1.f), 0.f, bFollow ? 0.f : -1.f, Down });
+		Drops.Add({ Down, S.Info->DropXp * StarXp() * FMath::Max(Chance, 1.f), 0.f, bFollow ? 0.f : -1.f, Down });
 	}
 	// A mark guarantees a drop, whoever landed the last hit. A leader or boss never pays twice.
 	const float Share = ALootField::bCarriers ? XpShare(S) * ALootField::LooseFraction() : XpShare(S);

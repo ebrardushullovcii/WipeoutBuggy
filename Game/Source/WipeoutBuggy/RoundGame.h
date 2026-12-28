@@ -203,6 +203,9 @@ public:
 	static inline float TankLastsFor = -1.f;
 	static float TankLasts();
 	/** F1: how long a full car lasts at least in a crowd. Below 0 it is the difficulty's own, 0 is no limit. */
+	/** F1: what a star is worth. Below 0 the difficulty says it. */
+	static inline float StarXpFor = -1.f;
+	float StarXp() const { return StarXpFor >= 0.f ? StarXpFor : FGameData::bOldNumbers ? 1.f : DifficultyInfo().StarXp; }
 	static inline float CarLastsFor = -1.f;
 	float CarLasts() const { return CarLastsFor >= 0.f ? CarLastsFor : FGameData::bOldNumbers ? 0.f : DifficultyInfo().CarLasts; }
 	/** How many may stand in 10 metres of a road before the next group goes somewhere else or waits on the ship. 0 is no limit. */

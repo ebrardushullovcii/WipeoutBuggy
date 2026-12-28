@@ -111,6 +111,8 @@ Hot dogs stay where they are, and he brings no XP of his own.
 
 Dustin comes two or three times in a round and empties the whole map. In between, little ones (28 December) stand on the map from wave 2 on, about twelve in a round. Drive over one, and every star within 110 m flies to the car. What has already faded stays gone.
 
+They bring more XP. So that Medium and Hard stay as hard as they were, a surfer's star is worth 92% of its number there (`StarXp` in `data/difficulties.csv`). Easy keeps the whole star.
+
 - **Where:** beside a road, never at the spot of the last few, more than 35 m from the tank, and always where a car can get to. From wave 14 on two wait at once, far apart. They're on the small map.
 - **How long:** 90 seconds, without the time between two waves.
 - **Where in the code:** `LittleDustins.h` and `LittleDustins.cpp`. Their numbers are the rows that start with `Little` in `data/surprises.csv`, and their lines are on Dustin's F1 page.
