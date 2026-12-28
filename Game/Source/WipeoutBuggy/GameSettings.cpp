@@ -1,4 +1,5 @@
 #include "GameSettings.h"
+#include "RoundGame.h"
 #include "AudioDevice.h"
 #include "Dom/JsonObject.h"
 #include "Engine/Engine.h"
@@ -49,6 +50,7 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 			{ "hud", TEXT("HUD size"), TEXT("Signs and gauges while driving. The game keeps them from touching each other."), 80, 120, 5, 100, TEXT("%") },
 			{ "danger", TEXT("Danger color"), TEXT("For surfers on the map and the screen edge. Pick what you see best on green."), 0, 2, 1, 0, TEXT(""), { { 0, TEXT("Red") }, { 1, TEXT("Pink") }, { 2, TEXT("White") } } },
 			{ "speed", TEXT("Game speed"), TEXT("Slows everything down in tower defense. You still earn all your points."), 70, 100, 10, 100, TEXT(""), { { 70, TEXT("70%") }, { 80, TEXT("80%") }, { 90, TEXT("90%") }, { 100, TEXT("100%") } } },
+			{ "goalwallet", TEXT("Tower goals"), TEXT("All towers use their own savings first. Let them spend your XP too?"), 0, 1, 1, 0, TEXT(""), { { 0, TEXT("Tower XP only") }, { 1, TEXT("Also my XP") } } },
 			{ "count", TEXT("Countdown after a pause"), TEXT("A short 3, 2, 1 before the surfers move again."), 0, 1, 1, 1, TEXT(""), OnOff },
 			{ "nonstop", TEXT("Next wave"), TEXT("By itself: a few seconds after most of the last one is beaten. Or it waits until you send it."), 0, 1, 1, 1, TEXT(""), { { 0, TEXT("When I say so") }, { 1, TEXT("By itself") } } } } },
 		{ TEXT("Driving"), {
@@ -318,6 +320,7 @@ void FGameSettings::Apply(UWorld* World)
 	Live.Danger = Num("danger") == 1 ? Hex(0xFF4FA8) : Num("danger") == 2 ? FLinearColor::White : Sign::Red;
 	Live.Speed = Num("speed") / 100.f;
 	Live.bCountdown = Num("count") != 0;
+	ARoundGame::bGoalsTakeXp = Num("goalwallet") != 0;
 	Live.bNonstop = Num("nonstop") != 0;
 	Live.Dead = Num("dead") / 100.f;
 	Live.Vibration = Num("vib") / 100.f;
@@ -363,7 +366,8 @@ const TArray<FGameSettings::FRaceButton>& FGameSettings::RaceButtons()
 
 bool FGameSettings::IsPageKey(const FKey& K)
 {
-	static const TArray<FKey> All = { EKeys::Enter, EKeys::SpaceBar, EKeys::Escape, EKeys::Up, EKeys::Down, EKeys::Left, EKeys::Right, EKeys::W, EKeys::A, EKeys::S, EKeys::D,
+	static const TArray<FKey> All = { EKeys::Tab, EKeys::M, EKeys::Z, EKeys::LeftShift, EKeys::RightShift, EKeys::Gamepad_Special_Left,
+		EKeys::Enter, EKeys::SpaceBar, EKeys::Escape, EKeys::Up, EKeys::Down, EKeys::Left, EKeys::Right, EKeys::W, EKeys::A, EKeys::S, EKeys::D,
 		EKeys::LeftMouseButton, EKeys::RightMouseButton, EKeys::MiddleMouseButton, EKeys::MouseScrollUp, EKeys::MouseScrollDown,
 		EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine, EKeys::Zero,
 		EKeys::NumPadOne, EKeys::NumPadTwo, EKeys::NumPadThree, EKeys::NumPadFour, EKeys::NumPadFive, EKeys::NumPadSix, EKeys::NumPadSeven, EKeys::NumPadEight, EKeys::NumPadNine, EKeys::NumPadZero,

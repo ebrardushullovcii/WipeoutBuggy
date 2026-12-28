@@ -62,10 +62,15 @@
 #include "Newcomers.h"
 #include "TowTower.h"
 #include "TowerActor.h"
+#include "TowerSale.h"
+#include "TowerSigns.h"
+#include "BuildUndo.h"
+#include "TowerAct.h"
 #include "ViewCull.h"
 #include "WeaponMapShow.h"
 #include "WeaponMerge.h"
 #include "WhistlerAct.h"
+#include <set>
 #include <array>
 #include <cmath>
 #include <cstdio>
@@ -275,6 +280,55 @@ namespace
 		std::printf("    tower tags: %d groups, %d bars on another, %d badges on something, moved %.0f at most\n", Tried, Bars, Badges, Farthest);
 		Expect(!Bars, "no bar lies on another one");
 		Expect(!Badges, "no badge lies on a bar or another badge");
+	}
+
+	/** What a wave says while driving: the wave's own word first, then who is new, and in the break how it went and who comes next, also when the break is short. */
+	static void TestWaveNotes()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 112, "wave_notes");
+		if (!Round || !Car) return;
+		ARoundController* PC = Cast<ARoundController>(World->GetFirstPlayerController());
+		Expect(PC && PC->Panel, "wave notes: the round has its signs");
+		if (!PC || !PC->Panel) return;
+		SRoundScreens& Signs = *PC->Panel;
+		using ENote = SRoundScreens::ENote;
+		Signs.Owner = PC; Signs.Round = Round; Signs.bHelp = false;
+		Round->bEndlessHealth = true;
+		const auto Kind = [&] { SRoundScreens::FNote N; return Signs.PickNote(N) ? N.Kind : ENote::Count; };
+		for (const float Break : { 20.f, 4.f })
+		{
+			const std::string Who = "wave notes, " + std::to_string(int(Break)) + " s break: ";
+			Round->SkipTo(6);
+			Round->StartWave();
+			StepWorld(World, .5f);
+			Expect(Kind() == ENote::Start, Who + "a wave doesn't say its name first");
+			StepWorld(World, 9.f);
+			const ENote Later = Kind();
+			Expect(Later != ENote::Start && Later != ENote::Next && Later != ENote::Story, Who + "a word about the wave stays in the fight");
+			Round->SkipQueue(); Round->Crowd()->Clear();
+			for (int i = 0; i < 240 && Round->GetPhase() != ERoundPhase::Ready; ++i) StepWorld(World, 1.f / 60.f);
+			Expect(Round->GetPhase() == ERoundPhase::Ready, Who + "the wave doesn't end");
+			const bool bRobots = FNonstop::bRobots;
+			FNonstop::bRobots = true;
+			Round->Nonstop.Seconds = Round->Nonstop.Whole = Break;
+			std::map<int, float> Seen;
+			ENote Last = ENote::Count;
+			int Back = 0;
+			std::set<int> Gone;
+			for (int i = 0; i < int(Break * 60.f) - 5 && Round->GetPhase() == ERoundPhase::Ready; ++i)
+			{
+				const ENote Is = Kind();
+				if (Is != Last) { Back += Gone.count(int(Is)) ? 1 : 0; Gone.insert(int(Last)); Last = Is; }
+				Seen[int(Is)] += 1.f / 60.f;
+				StepWorld(World, 1.f / 60.f);
+			}
+			const float Next = Seen[int(ENote::Next)] + Seen[int(ENote::NextBoss)];
+			Expect(Next > FMath::Min(Break * .3f, 4.f), Who + "who comes next is only there for " + std::to_string(Next) + " s");
+			Expect(Back == 0, Who + "a message comes back after another one");
+			FNonstop::bRobots = bRobots;
+		}
 	}
 
 	static void TestGateButtons()
@@ -1395,7 +1449,7 @@ namespace
 		Sign::FSpot Tile;
 		Tile.Id = "Tier4"; Tile.At = { 400, 400 }; Tile.Size = { 100, 100 };
 		Signs.Spots.All = { Tile }; Signs.Spots.Current = "Tier4";
-		const auto Is = [&] { return T->GoalPath == 0 && T->GoalTier == 4; };
+		const auto Is = [&] { return T->Goals[0] == 4; };
 		Signs.bOver = true;
 		Expect(Signs.Press(EKeys::RightMouseButton) && Is() && Signs.Chosen.IsValid(), "goal buttons: the right mouse button on an upgrade makes it the goal");
 		Expect(Signs.Press(EKeys::RightMouseButton) && !T->HasGoal() && Signs.Chosen.IsValid(), "goal buttons: once more removes it");
@@ -1433,6 +1487,8 @@ namespace
 		UI.PickTower(*Cannons[0]);
 		UI.BeginGroup("WaterCannon");
 		UI.ChooseTier(1, 3);
+		Expect(UI.GroupCost() == 0, "island: default uses none of the wallet");
+		ARoundGame::bGoalsTakeXp = true;
 		Expect(UI.GroupCost() == 8 * (30 + 50 + 100) - 17, "island: maximum uses each tower's own savings only");
 		UI.Press(EKeys::Q);
 		UI.Press(EKeys::Gamepad_RightShoulder);
@@ -1444,15 +1500,212 @@ namespace
 		for (int32 J = 0; J < Cannons.Num(); ++J)
 		{
 			const ATowerActor& T = *Cannons[J];
-			Expect(J == 4 ? T.GoalPath == 0 && T.GoalTier == 6 : T.GoalPath == 1 && T.GoalTier == 3,
+			Expect(J == 4 ? T.Goals[0] == 6 : T.Goals[1] == 3,
 				"island: existing, locked and knocked-out towers keep the correct goal");
 		}
 		Expect(Cannons[2]->bFree && Round->Xp == Wallet && Cannons[1]->Bar == 420, "island: no spending or taking free upgrades on confirm");
+		UI.ChooseTier(0, 1); UI.ChooseTier(1, 1);
+		Expect(!Cannons[0]->Tier[0] && !Cannons[0]->Tier[1] && Round->Xp == Wallet, "island: a tier number only previews");
 		UI.Press(EKeys::E);
 		UI.Press(EKeys::Gamepad_LeftShoulder);
 		Expect(Cannons[0]->Tier[0] == 1 && Cannons[0]->Tier[1] == 1 && Round->Xp == Wallet - 43,
 			"island: one purchase per button with savings first");
 		Round->SetBuilding(false);
+	}
+
+	static void TestTowerSigns()
+	{
+		ARoundGame* R = nullptr;
+		ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(R, Car, 284, "tower_signs");
+		if (!R || !Car) return;
+		const auto& D = FGameData::Get();
+		for (const FName Kind : D.TowerOrder) if (const auto* I = D.Tower(Kind); I && I->bReady)
+			for (int32 Path : { 0, 1 }) Expect(TowerSigns::Path(*I, Path) != TowerSigns::None, "board: a symbol on each path");
+		ATowerActor* A = R->Build(0, "WaterCannon");
+		ATowerActor* B = R->Build(1, "Freezer");
+		if (!A || !B) { Expect(false, "board: two towers"); return; }
+		A->Upgrade(1); B->Upgrade(0);
+		R->SkipTo(21);
+		TowerSigns::FBoard Board;
+		Board.Read(*R);
+		Expect(Board.Wave == 21 && Board.MainRoad == R->MainRoad(), "board: main road of the coming wave");
+		Expect(Board.Island[TowerSigns::Strong] == 1 && Board.Island[TowerSigns::Far] == 1 && Board.Island[TowerSigns::Slow] == 1,
+			"board: both uses of the upgraded cannon count, plus the freezer");
+		B->HurtTower(1.e6f);
+		Board.Read(*R);
+		Expect(!Board.Island[TowerSigns::Slow], "board: a broken tower cannot cover a road");
+		R->StartWave();
+		int32 Sum = 0;
+		for (const auto& X : Board.Coming)
+		{
+			int32 Queued = 0;
+			for (const auto& G : R->Queue) if (G.Enemy == X.Name) Queued += G.Count;
+			Expect(Queued == X.Many, "board: counts include actual hunter replacements and specials");
+			Sum += X.Many;
+		}
+		int32 AtLanding = 0;
+		for (const auto& G : R->Queue) if (G.Road == Board.MainRoad) AtLanding += G.Count;
+		Expect(AtLanding > 0 && AtLanding == Board.LandingCount, "board: landing sign matches the real wave 21 on Medium");
+		Expect(Sum && Sum == R->SurfersInWave(), "board: total matches the whole spawn queue");
+	}
+
+	static void TestBuildUndo()
+	{
+		ARoundGame* R = nullptr;
+		ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(R, Car, 3371, "build_undo");
+		if (!R || !Car) return;
+		AEndless* E = AEndless::Of(R);
+		FBuildUndo U;
+		using Action = FBuildUndo::EAction;
+		R->Xp = 20000;
+		R->SetBuilding(true);
+		ATowerActor* A = R->Build(0, "WaterCannon");
+		ATowerActor* B = R->Build(1, "Freezer");
+		if (!A || !B || !E) { Expect(false, "undo: first towers"); return; }
+		const int32 Start = R->Xp;
+		A->Bar = 17.5f;
+		A->SetGoal(0, 1); A->SetGoal(1, 2);
+		auto Old = U.Before(*R, Action::Upgrade, *A);
+		Expect(R->PayUpgrade(*A, 0), "undo: buy with fractional savings");
+		U.Done(Old);
+		const int32 Paid = R->Xp, Price = E->PaidFor(*A);
+		Old = U.Before(*R, Action::Sell, *A);
+		Expect(E->SellInBuild(*A, FTowerSale::Quote(*R, *A).Refund), "undo: sale");
+		U.Done(Old);
+		ATowerActor* Replacement = R->Build(0, "GiantFan");
+		if (!Replacement) { Expect(false, "undo: reuse site"); return; }
+		U.Placed(*R, *Replacement);
+		ATowerActor* Back = nullptr;
+		Expect(U.Restore(*R, Back) && !R->TowerAt(0) && !Back, "undo: only the replacement leaves");
+		Expect(U.Restore(*R, Back) && R->Xp == Paid && Back && E->PaidFor(*Back) == Price && Back->Tier[0] == 1,
+			"undo: original purchase ledger, tiers and post-upgrade wallet");
+		Expect(U.Restore(*R, A) && A && A->Tier[0] == 0 && A->Goals[0] == 1 && A->Goals[1] == 2 && A->Bar == 17.5f &&
+			E->PaidFor(*A) == 50 && R->Xp == Start, "undo: tier, both goals, savings, cost and wallet");
+		if (!A) return;
+		Expect(!U.Restore(*R, Back), "undo: no earlier step");
+		A->HurtTower(1.e6f);
+		Old = U.Before(*R, Action::Fix, *A);
+		Expect(R->PayRepair(*A), "undo: repair"); U.Done(Old);
+		Expect(U.Restore(*R, Back) && A->IsBroken() && R->Xp == Start, "undo: repair payment and condition");
+		A->Repair();
+		if (AFinds* Finds = AFinds::Of(R))
+		{
+			Finds->Gift.Reset(); Finds->Gift.Add(A); Finds->Gift.Add(B); A->bFree = B->bFree = true;
+			Old = U.Before(*R, Action::Upgrade, *A);
+			Expect(R->FreeUpgrade(*A, 0), "undo: crown"); U.Done(Old); Finds->WatchGift();
+			Expect(U.Restore(*R, Back) && Finds->IsGift(*A) && Finds->IsGift(*B) && E->PaidFor(*A) == 50, "undo: one shared crown restored");
+			Finds->DropGift();
+		}
+		for (ATowerActor* Part : { A, B }) while (Part->Tier[0] < 6 && R->PayUpgrade(*Part, 0)) {}
+		FMerged::bAnyRound = true;
+		const int32 PairXp = R->Xp;
+		Old = U.Before(*R, Action::Merge, *A, B);
+		Expect(MergedTowers::Buy(*R, *A), "undo: merge"); U.Done(Old);
+		const int32 After = R->Xp;
+		Old = U.Before(*R, Action::Sell, *B);
+		Expect(E->SellInBuild(*B, FTowerSale::Quote(*R, *B).Refund), "undo: sell a pair"); U.Done(Old);
+		Expect(U.Restore(*R, Back) && R->Xp == After && Back && MergedTowers::Whole(*R, *Back), "undo: pair restored");
+		Expect(U.Restore(*R, Back) && R->Xp == PairXp && Back && !MergedTowers::Whole(*R, *Back) && R->AllTowers().Num() == 2,
+			"undo: split into the two towers and restore fee once");
+		ATowerActor* Bank = R->Build(2, "Bank");
+		if (!Bank || !Bank->Character()) { Expect(false, "undo: bank"); return; }
+		Bank->Character()->PutBack(20.f);
+		const float Vault = Bank->Character()->Savings();
+		R->Xp = -5;
+		Old = U.Before(*R, Action::Sell, *Bank);
+		Expect(E->SellInBuild(*Bank, FTowerSale::Quote(*R, *Bank).Refund), "undo: bank sale"); U.Done(Old);
+		Expect(U.Restore(*R, Back) && Back && Back->Character()->Savings() == Vault && R->Xp == -5, "undo: deposits and negative wallet");
+		R->SetBuilding(false);
+	}
+
+	static void TestTwoGoalsAndSale()
+	{
+		ARoundGame* R = nullptr;
+		ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(R, Car, 114, "sell_and_plan");
+		if (!R || !Car) return;
+		AEndless* E = AEndless::Of(R);
+		ATowerActor* A = R->Build(0, "WaterCannon");
+		ATowerActor* B = R->Build(1, "Freezer");
+		if (!E || !A || !B) { Expect(false, "sell: missing pair or purchase record"); return; }
+		Expect(!R->bGoalsTakeXp, "wallet: new games start with tower savings only");
+		R->ToggleGoal(*A, 0, 6); R->ToggleGoal(*A, 1, 2);
+		const int32 Have = R->Xp;
+		R->TowersBuy(1.f);
+		Expect(R->Xp == Have && !A->Tier[0] && !A->Tier[1], "wallet: no savings means no purchase");
+		A->Bar = 160;
+		for (int I = 0; I < 4; ++I) R->TowersBuy(1.f);
+		Expect(A->Tier[0] == 2 && A->Tier[1] == 2 && A->Goals[0] == 6 && !A->Goals[1] && A->Bar == 0 && R->Xp == Have,
+			"dual goals: buy 30, 30, 50, 50, then keep the main goal");
+		R->ToggleGoal(*B, 0, 6); R->ToggleGoal(*B, 1, 5);
+		Expect(B->Goals[0] == 2 && B->Goals[1] == 5, "dual goals: a new main path keeps the side reachable");
+		R->ToggleGoal(*B, 1, 5);
+		Expect(B->Goals[0] == 2 && !B->Goals[1], "dual goals: remove just one");
+		// Two tier-six goals remain valid throughout Endless.
+		R->bEndless = true;
+		B->SetGoal(0, 6); B->SetGoal(1, 6);
+		Expect(B->Goals[0] == 6 && B->Goals[1] == 6, "dual goals: both paths reach six in Endless");
+		B->DropGoal();
+		R->bEndless = false;
+		A->Bar = 37;
+		Expect(R->PayUpgrade(*A, 0) && E->PaidFor(*A) == 113, "sell: only 63 of the 100 XP tier came from the wallet");
+		A->bFree = true;
+		Expect(R->FreeUpgrade(*A, 0) && E->PaidFor(*A) == 113, "sell: a free tier adds nothing");
+		Expect(!E->SellInBuild(*A, 34), "sell: no sale outside build mode");
+		R->SetBuilding(true);
+		A->bTowed = true;
+		Expect(!FTowerSale::Quote(*R, *A).First && !E->SellInBuild(*A, 34), "sell: put it down first");
+		A->bTowed = false;
+		A->HurtTower(1.e6f); A->Bar = 777;
+		const FTowerSale Offer = FTowerSale::Quote(*R, *A);
+		Expect(Offer.Refund == 34 && Offer.bGoal, "sell: broken towers quote the same partial refund and lose their goals");
+		Expect(!E->SellInBuild(*A, 33) && R->TowerAt(0) == A, "sell: a stale offer cannot commit");
+		FSurfer& S = R->Crowd()->Spawn("SurferKitchen", 0, 25.f, 0.f, 1.f, 1.f);
+		S.Tower = A->Index; S.CheckedTower = B->Index; S.BurnBy = B->Index;
+		R->News.DamageByTowerIndex.Add(B->Index, 321.f);
+		R->Xp = -20;
+		Expect(E->SellInBuild(*A, Offer.Refund) && R->Xp == 14 && !R->TowerAt(0), "sell: repay debt, discard savings and release the site");
+		Expect(S.Tower == INDEX_NONE && S.CheckedTower == B->Index && S.BurnBy == B->Index && R->News.DamageByTowerIndex.FindRef(B->Index) == 321.f,
+			"sell: attacks, burns and damage follow reindexed towers");
+		R->Xp = 20000;
+		A = R->Build(0, "WaterCannon");
+		if (!A) { Expect(false, "sell: immediate rebuild"); return; }
+		if (AFinds* Finds = AFinds::Of(R))
+		{
+			Finds->Gift.Reset(); Finds->Gift.Add(A); Finds->Gift.Add(B);
+			A->bFree = B->bFree = true;
+			Expect(E->SellInBuild(*A, 15) && Finds->IsGift(*B), "sell: shared crown remains with another recipient");
+			Expect(R->FreeUpgrade(*B, 0), "sell: consume the crown once");
+			Finds->WatchGift();
+			A = R->Build(0, "WaterCannon");
+			if (!A) { Expect(false, "sell: rebuild after crown"); return; }
+		}
+		FMerged::bAnyRound = true;
+		for (ATowerActor* X : { A, B })
+			while (X->Tier[0] < 3 && R->PayUpgrade(*X, 0)) {}
+		Expect(!MergedTowers::GrowingPair(*R, *A, *B), "merge guides: tier 3 is too early");
+		R->PayUpgrade(*A, 0); R->PayUpgrade(*B, 0);
+		ATowerActor* Neighbour = nullptr;
+		FMergeInfo Result;
+		Expect(MergedTowers::GrowingPair(*R, *A, *B) && !MergedTowers::Offered(*R, *A, Neighbour, Result),
+			"merge guides: the gold line comes before the offer");
+		A->bTowed = true;
+		Expect(!MergedTowers::GrowingPair(*R, *A, *B), "merge guides: a tower on the hook cannot connect");
+		A->bTowed = false;
+		for (ATowerActor* X : { A, B })
+			while (X->Tier[0] < 6 && R->PayUpgrade(*X, 0)) {}
+		const int32 Before = E->PaidFor(*A) + E->PaidFor(*B);
+		const int32 Fee = MergedTowers::Price(*R);
+		Expect(MergedTowers::Buy(*R, *A), "sell: buy the linked merge");
+		const FTowerSale Pair = FTowerSale::Quote(*R, *B);
+		Expect(Pair.Whole && Pair.Paid == Before + Fee && Pair.Refund == FMath::RoundToInt((Before + Fee) * .3f),
+			"sell: include both halves and the fee exactly once");
+		const int32 Wallet = R->Xp;
+		Expect(E->SellInBuild(*B, Pair.Refund) && R->Xp == Wallet + Pair.Refund && !R->TowerAt(0) && !R->TowerAt(1) && R->AllTowers().IsEmpty(),
+			"sell: remove the whole pair, freeing both slots");
+		R->SetBuilding(false);
 	}
 
 	static void TestTowTruckHookAndMove()
@@ -1517,7 +1770,7 @@ namespace
 		ATowerActor* Moved = Round->TowerAt(SiteB);
 		Expect(Moved != nullptr, "TowTower: SiteB empty after SetDown");
 		if (Moved) Expect(Moved->Tier[0] == 3 && Moved->Tier[1] == 2, "TowTower: moved tower lost 3/2 upgrades");
-		if (Moved) Expect(Moved->Bar == 77.f && Moved->GoalPath == 0 && Moved->GoalTier == 6, "TowTower: moved tower lost its savings or its goal");
+		if (Moved) Expect(Moved->Bar == 77.f && Moved->Goals[0] == 6, "TowTower: moved tower lost its savings or its goal");
 	}
 
 	// ================================================================ 18. Finds: Wheel blessings/curses, 4-wheel Cart unlock, Gnorman
@@ -1546,6 +1799,19 @@ namespace
 		SteerCheck.Steer = 0.75f;
 		AFinds::Steer(Car, SteerCheck);
 		Expect(SteerCheck.Steer < -0.5f, "Finds: MirroredSteering curse did not invert Steer in AFinds::Steer() (got " + std::to_string(SteerCheck.Steer) + ")");
+		// It's by far the hardest one, so it's the shortest. The others last as long as the table says, and every one says how long it stays.
+		const int32 Mirror = FMath::RoundToInt(FGameData::Get().Table("finds").Find("WheelMirrorWaves")->Num("Value")), Usual = FMath::RoundToInt(FGameData::Get().Table("finds").Find("WheelCurseWaves")->Num("Value"));
+		Expect(Mirror < Usual, "Finds: mirrored steering isn't shorter than the other curses");
+		Expect(Finds->CurseLeft() == Mirror && Finds->CurseName() == "Mirrored steering" && !Finds->CurseStays().IsEmpty(), "Finds: mirrored steering stays for " + std::to_string(Finds->CurseLeft()) + " waves");
+		Finds->Take(1);
+		Expect(Finds->CurseLeft() == Usual, "Finds: square wheels stay for " + std::to_string(Finds->CurseLeft()) + " waves");
+		// A round that was saved with a curse, also one from before with a longer one, goes on with it and loses it in time.
+		FFindsKept Kept = Finds->Kept();
+		Kept.CurseEnds += 2;
+		Finds->EndWheel();
+		Expect(!Finds->CurseLeft() && Finds->CurseName().IsEmpty(), "Finds: the curse is still there after the wheel's end");
+		Finds->PutBack(Kept);
+		Expect(Finds->CurseLeft() == Usual + 2 && Finds->CurseName() == "Square wheels", "Finds: a saved curse comes back with " + std::to_string(Finds->CurseLeft()) + " waves");
 		Finds->EndWheel();
 
 		// 3. Lost wheels 1..4 unlock ShoppingCart only when all 4 are found.
@@ -3691,6 +3957,9 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "tower_savings_and_goals", TestTowerSavingsAndGoals },
 		{ "goal_buttons", TestGoalButtons },
 		{ "island_orders", TestIslandOrders },
+		{ "sell_and_plan", TestTwoGoalsAndSale },
+		{ "tower_signs", TestTowerSigns },
+		{ "build_undo", TestBuildUndo },
 		{ "tow_truck_hook_and_move", TestTowTruckHookAndMove },
 		{ "finds_wheel_cart_gnorman", TestFindsWheelCartGnorman },
 		{ "marked_chest_carrier", TestChestCarriers },
@@ -3714,6 +3983,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "report_during_race_pause", TestReportDuringRacePause },
 		{ "key_moved_to_h_still_drives", TestKeyMovedToHStillDrives },
 		{ "page_keys_win", TestPageKeysWin },
+		{ "wave_notes", TestWaveNotes },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 

@@ -4,6 +4,7 @@
 #include "Crowd.h"
 #include "GameData.h"
 #include "GameSettings.h"
+#include "Endless.h"
 #include "MenuPointer.h"
 #include "Profile.h"
 #include "RaceGameMode.h"
@@ -45,7 +46,7 @@ namespace RoundPage
 		P.Number(TEXT("Starting distance with whole map off"), TEXT("m"), "BuildHeight", 20, 70, 520, 0, [] { return SRoundScreens::StartZoom; }, [Refresh](double V) { SRoundScreens::StartZoom = V; Refresh(); }).Starts(260);
 		P.Number(TEXT("Overview camera angle down"), TEXT("deg"), "BuildMapPitch", 2, 35, 75, 0, [] { return BuildFraming::OverviewPitch; }, [Refresh](double V) { BuildFraming::OverviewPitch = V; Refresh(); }).Starts(43);
 		P.Number(TEXT("Building ground beyond roads and squares"), TEXT("m"), "BuildMapMargin", 5, 0, 350, 0, [] { return BuildFraming::Margin; }, [Refresh](double V) { BuildFraming::Margin = V; Refresh(); }).Starts(15);
-		P.Number(TEXT("Room for the menu on the right"), TEXT("%"), "BuildMenuRoom", 1, 0, 35, 0, [] { return BuildFraming::MenuPercent; }, [Refresh](double V) { BuildFraming::MenuPercent = V; Refresh(); }).Starts(21);
+		P.Number(TEXT("Room for the fixed side menu"), TEXT("%"), "BuildMenuRoom", 1, 0, 35, 0, [] { return BuildFraming::MenuPercent; }, [Refresh](double V) { BuildFraming::MenuPercent = V; Refresh(); }).Starts(21);
 		P.Number(TEXT("Click distance around a tower"), TEXT("px"), "BuildHitRadius", 2, 12, 46, 0, [] { return SRoundScreens::HitRadius; }, [](double V) { SRoundScreens::HitRadius = V; }).Starts(26);
 		P.Number(TEXT("Largest range fills this much of the tower view"), TEXT("%"), "BuildRangeFill", 5, 70, 100, 0, [] { return SRoundScreens::RangeFill; }, [](double V) { SRoundScreens::RangeFill = V; }).Starts(100);
 		P.Switch(TEXT("Tower details below the map"), "BuildDetailsBelow", [] { return SRoundScreens::bDetailsBelow; }, [](bool b) { SRoundScreens::bDetailsBelow = b; }).Starts(1);
@@ -67,10 +68,25 @@ namespace RoundPage
 		P.Number(TEXT("Camera speed with keys or stick"), TEXT("%"), "BuildPanSpeed", 5, 5, 100, 0, [] { return SRoundScreens::PanSpeed; }, [](double V) { SRoundScreens::PanSpeed = V; }).Starts(25);
 		P.Switch(TEXT("Small tower cards to leave more room for the map"), "BuildShortCards", [] { return SRoundScreens::bShortCards; }, [Refresh](bool b) { SRoundScreens::bShortCards = b; Refresh(); }).Starts(1);
 		P.Switch(TEXT("Purple flags on towers with a goal"), "BuildGoalFlags", [] { return SRoundScreens::bGoalFlags; }, [](bool b) { SRoundScreens::bGoalFlags = b; }).Starts(1);
+		P.Switch(TEXT("Grow tower figures with their tier"), "BuildGrowth", [] { return SRoundScreens::bGrowFigures; }, [](bool b) { SRoundScreens::bGrowFigures = b; }).Starts(1);
+		P.Switch(TEXT("Light up the main road and its landing"), "BuildLanding", [] { return SRoundScreens::bLanding; }, [](bool b) { SRoundScreens::bLanding = b; }).Starts(1);
+		P.Switch(TEXT("Show where crowds pass while placing"), "BuildCrowdMap", [] { return SRoundScreens::bRoadCrowds; }, [](bool b) { SRoundScreens::bRoadCrowds = b; }).Starts(1);
+		P.Switch(TEXT("Undo purchases during a build visit"), "BuildUndo", [] { return FBuildUndo::bEnabled; }, [](bool b) { FBuildUndo::bEnabled = b; }).Starts(1);
+		P.Switch(TEXT("Join nearby merge partners from tier 4"), "BuildPairs", [] { return SRoundScreens::bPairLines; }, [](bool b) { SRoundScreens::bPairLines = b; }).Starts(1);
+		P.Switch(TEXT("Mark idle towers and cycle with Tab"), "BuildAlerts", [] { return SRoundScreens::bAttention; }, [](bool b) { SRoundScreens::bAttention = b; }).Starts(1);
+		P.Switch(TEXT("Gold burst on purchase"), "BuildPulse", [] { return SRoundScreens::bBuyPulse; }, [](bool b) { SRoundScreens::bBuyPulse = b; }).Starts(1);
+		P.Switch(TEXT("Compare two upgrades beside a tower"), "BuildCompare", [] { return SRoundScreens::bCompare; }, [Refresh](bool b) { SRoundScreens::bCompare = b; Refresh(); }).Starts(1);
+		P.Switch(TEXT("Show what each path does with symbols"), "BuildPurpose", [] { return SRoundScreens::bPurpose; }, [](bool b) { SRoundScreens::bPurpose = b; }).Starts(1);
+		P.Switch(TEXT("Show the next wave on the map"), "BuildForecast", [] { return SRoundScreens::bForecast; }, [](bool b) { SRoundScreens::bForecast = b; }).Starts(1);
+		P.Switch(TEXT("Count towers on the main road and island"), "BuildCensus", [] { return SRoundScreens::bCensus; }, [](bool b) { SRoundScreens::bCensus = b; }).Starts(1);
 		P.Switch(TEXT("Show full tower figures on the map"), "IslandFigures", [] { return SRoundScreens::bFigures; }, [](bool b) { SRoundScreens::bFigures = b; }).Starts(1);
 		P.Number(TEXT("Height of tower figures on the map"), TEXT("px"), "IslandHeight", 4, 60, 140, 0, [] { return SRoundScreens::FigureHeight; }, [](double V) { SRoundScreens::FigureHeight = V; }).Starts(96);
+		P.Number(TEXT("Size of close neighbours when zoomed out"), TEXT("%"), "IslandNeighbourSize", 2, 45, 100, 0,
+			[] { return SRoundScreens::NeighbourSize; }, [](double V) { SRoundScreens::NeighbourSize = V; }).Starts(66);
 		P.Switch(TEXT("Road arrows pointing to the tank"), "IslandRoads", [] { return SRoundScreens::bDirections; }, [](bool b) { SRoundScreens::bDirections = b; }).Starts(1);
 		P.Switch(TEXT("Open the slim tower menu first"), "IslandQuick", [] { return SRoundScreens::bQuick; }, [](bool b) { SRoundScreens::bQuick = b; }).Starts(1);
+		P.Number(TEXT("Tower sale refund in normal rounds"), TEXT("%"), "TowerSalePercent", 5, 0, 100, 0,
+			[] { return AEndless::SalePercent; }, [](double V) { AEndless::SalePercent = V; }).Starts(30);
 		P.Switch(TEXT("Give matching towers a goal together"), "IslandGroup", [] { return SRoundScreens::bGroupGoals; }, [](bool b) { SRoundScreens::bGroupGoals = b; }).Starts(1);
 		P.Switch(TEXT("Drag a tower card onto the map"), "IslandDrag", [] { return SRoundScreens::bDragCards; }, [](bool b) { SRoundScreens::bDragCards = b; }).Starts(1);
 		P.Switch(TEXT("Keep placing the same tower"), "IslandRepeat", [] { return SRoundScreens::bRepeat; }, [](bool b) { SRoundScreens::bRepeat = b; }).Starts(1);
@@ -116,18 +132,18 @@ namespace RoundPage
 		P.Number(TEXT("Hits on the monster truck while it's fast"), TEXT("%"), "CrusherHits", 10, 0, 200, 0, [] { return ACrowd::CrusherHits * 100.0; }, [](double V) { ACrowd::CrusherHits = V / 100.0; }).Starts(50);
 		P.Number(TEXT("Fast means at least"), TEXT("km/h"), "FastFrom", 2, 10, 100, 0, [] { return ACrowd::FastFrom * 3.6; }, [](double V) { ACrowd::FastFrom = V / 3.6; }).Starts(43.2);
 		P.Number(TEXT("Geese run at most, compared with your car"), TEXT("%"), "GoosePace", 5, 20, 200, 0, [] { return ACrowd::GoosePace * 100.0; }, [](double V) { ACrowd::GoosePace = V / 100.0; }).Starts(85);
-		P.Number(TEXT("Personal wave, how big it looks"), TEXT("%"), "WaveLook", 10, 20, 250, 0, [] { return ARoundGame::WaveSizeShown / 0.75 * 100.0; }, [](double V) { ARoundGame::WaveSizeShown = V / 100.0 * 0.75; }).Starts(100);
-		P.Switch(TEXT("Lit road for the tower you choose"), "ReachShown", [] { return SRoundScreens::bReachShown; }, [](bool b) { SRoundScreens::bReachShown = b; });
-		P.Switch(TEXT("Lines where surfers will walk, while building"), "TrailsShown", [] { return SRoundScreens::bTrailsShown; }, [](bool b) { SRoundScreens::bTrailsShown = b; });
-		P.Number(TEXT("Boss arrow from this far on"), TEXT("m"), "WarnFrom", 10, 0, 300, 0, [] { return SRoundScreens::WarnFrom; }, [](double V) { SRoundScreens::WarnFrom = V; }).Starts(60);
-		P.Switch(TEXT("Bosses in the preview"), "BossShown", [] { return SRoundScreens::bBossShown; }, [](bool b) { SRoundScreens::bBossShown = b; });
-		P.Switch(TEXT("Two lines after every wave"), "StoryShown", [] { return SRoundScreens::bStoryShown; }, [](bool b) { SRoundScreens::bStoryShown = b; });
-		P.Switch(TEXT("Roads under the pictures before a wave"), "RoadsShown", [] { return SRoundScreens::bRoadsShown; }, [](bool b) { SRoundScreens::bRoadsShown = b; });
-		P.Switch(TEXT("Wave sign shrinks while you drive"), "SlimSign", [] { return SRoundScreens::bSlimSign; }, [](bool b) { SRoundScreens::bSlimSign = b; });
-		P.Number(TEXT("Calls stay longer for each letter past 20"), TEXT("s"), "CallPerLetter", .01, 0, .2, 2, [] { return SRoundScreens::CallPerLetter; }, [](double V) { SRoundScreens::CallPerLetter = V; }).Starts(.05);
-		P.Number(TEXT("The waiting sign breaks a long wave line in two below this letter size"), TEXT("px"), "WaveLineTwo", 1, 0, 26, 0, [] { return SRoundScreens::WaveLineTwo; }, [](double V) { SRoundScreens::WaveLineTwo = V; }).Starts(20);
-		P.Switch(TEXT("Keep gamepad focus when a menu opens until the mouse moves"), "KeepPadFocus", [] { return FMenuPointer::bKeepPadFocus; }, [](bool b) { FMenuPointer::bKeepPadFocus = b; }).Starts(1);
-		P.Switch(TEXT("3, 2, 1 after a pause"), NAME_None, [] { return ARoundGame::bCountDown; }, [G](bool b) { ARoundGame::bCountDown = b; if (ARoundGame* R = G()) FGameSettings::Get().Set("count", b, R->GetWorld()); }); // the same as in the settings
+		P.Number(TEXT("Personal wave, how big it looks"), TEXT("%"), "WaveLook", 10, 20, 250, 0, [] { return ARoundGame::WaveSizeShown / 0.75 * 100.0; }, [](double V) { ARoundGame::WaveSizeShown = V / 100.0 * 0.75; }).Starts(100).Looks();
+		P.Switch(TEXT("Lit road for the tower you choose"), "ReachShown", [] { return SRoundScreens::bReachShown; }, [](bool b) { SRoundScreens::bReachShown = b; }).Looks();
+		P.Switch(TEXT("Lines where surfers will walk, while building"), "TrailsShown", [] { return SRoundScreens::bTrailsShown; }, [](bool b) { SRoundScreens::bTrailsShown = b; }).Starts(0).Looks();
+		P.Number(TEXT("Boss arrow from this far on"), TEXT("m"), "WarnFrom", 10, 0, 300, 0, [] { return SRoundScreens::WarnFrom; }, [](double V) { SRoundScreens::WarnFrom = V; }).Starts(60).Looks();
+		P.Switch(TEXT("Bosses in the preview"), "BossShown", [] { return SRoundScreens::bBossShown; }, [](bool b) { SRoundScreens::bBossShown = b; }).Looks();
+		P.Switch(TEXT("Two lines after every wave"), "StoryShown", [] { return SRoundScreens::bStoryShown; }, [](bool b) { SRoundScreens::bStoryShown = b; }).Looks();
+		P.Switch(TEXT("Roads under the pictures before a wave"), "RoadsShown", [] { return SRoundScreens::bRoadsShown; }, [](bool b) { SRoundScreens::bRoadsShown = b; }).Looks();
+		P.Switch(TEXT("Wave sign shrinks while you drive"), "SlimSign", [] { return SRoundScreens::bSlimSign; }, [](bool b) { SRoundScreens::bSlimSign = b; }).Looks();
+		P.Number(TEXT("Calls stay longer for each letter past 20"), TEXT("s"), "CallPerLetter", .01, 0, .2, 2, [] { return SRoundScreens::CallPerLetter; }, [](double V) { SRoundScreens::CallPerLetter = V; }).Starts(.05).Looks();
+		P.Number(TEXT("The waiting sign breaks a long wave line in two below this letter size"), TEXT("px"), "WaveLineTwo", 1, 0, 26, 0, [] { return SRoundScreens::WaveLineTwo; }, [](double V) { SRoundScreens::WaveLineTwo = V; }).Starts(20).Looks();
+		P.Switch(TEXT("Keep gamepad focus when a menu opens until the mouse moves"), "KeepPadFocus", [] { return FMenuPointer::bKeepPadFocus; }, [](bool b) { FMenuPointer::bKeepPadFocus = b; }).Starts(1).Looks();
+		P.Switch(TEXT("3, 2, 1 after a pause"), NAME_None, [] { return ARoundGame::bCountDown; }, [G](bool b) { ARoundGame::bCountDown = b; if (ARoundGame* R = G()) FGameSettings::Get().Set("count", b, R->GetWorld()); }).Looks(); // the same as in the settings
 		P.Action(TEXT("Start the round over"), [G] { if (ARoundGame* R = G()) R->Restart(); });
 	}, [](UWorld* W) { return Round(W) != nullptr; });
 

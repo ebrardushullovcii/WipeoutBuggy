@@ -108,6 +108,7 @@ void AMenuTest::Fill()
 	if (Name == TEXT("newcomer")) { FillNewcomer(); return; }
 	if (Name == TEXT("gate")) { FillGate(); return; }
 	if (Name == TEXT("views")) { FillViews(); return; }
+	if (Name == TEXT("wavesigns")) { FillWaveSigns(); return; }
 	if (Name == TEXT("crowded")) { FillCrowded(); return; }
 	if (Name == TEXT("towerwindow")) { FillTowerWindow(); return; }
 	if (Name == TEXT("finishtip")) { FillFinishTip(); return; }
@@ -315,7 +316,7 @@ void AMenuTest::Fill()
 			{ TEXT("tap"), .15f, [this, Send, Place, Drive] { Round->bEndlessHealth = true; Round->StartWave(); Round->SkipQueue(); Place(14.f, 30); Send(EKeys::LeftMouseButton, true); Then([Send] { Send(EKeys::LeftMouseButton, false); }); }, [this] { return !Round->Items()->IsHeld() && Round->Items()->Thrown == 1; }, false },
 			{ TEXT("dropped"), 1.f, [] {}, [this] { const auto& H = Round->Items()->Hits; const FVector To = H.Num() ? H[0].At - Round->Car()->GetActorLocation() : FVector::ZeroVector; return Round->Items()->Thrown == 1 && Round->Items()->Left(0) == 0 && H.Num() == 1 && (To | Round->Car()->GetActorForwardVector()) < 0. && To.Size2D() < 900.; } },
 			{ TEXT("empty"), .2f, [this, Send] { KillsWas = Round->Items()->Refused; Send(EKeys::Q, true); Send(EKeys::Q, false); }, [this] { return Round->Items()->Refused == KillsWas + 1 && Round->Items()->Thrown == 1; } },
-			{ TEXT("aim_wide"), .8f, [this, Send, Place] { Round->Items()->Fill(); Place(17.f, 40); Send(EKeys::LeftMouseButton, true); }, [this, Far] { return Round->Items()->IsAiming() && Far() <= AItemThrower::ReachOf(0) + .1 && Far() > 2.5; } },
+			{ TEXT("aim_wide"), .8f, [this, Send, Place] { Round->Items()->Fill(); Place(17.f, 40); Send(EKeys::LeftMouseButton, true); }, [this, Far] { UE_LOG(LogTemp, Display, TEXT("MENU: aiming %d, the ring is %.2f m away, the reach is %.2f"), Round->Items()->IsAiming(), Far(), AItemThrower::ReachOf(0)); return Round->Items()->IsAiming() && Far() <= AItemThrower::ReachOf(0) + .1 && Far() > 2.5; } },
 			// The plan says: holding and letting go, without moving the ring, is already a good throw.
 			{ TEXT("wide_lands"), 1.35f, [this, Send] { ChestTime = Round->Items()->Spot().X; Left2 = Round->Items()->Spot().Y; Send(EKeys::LeftMouseButton, false); }, [this] { const auto& H = Round->Items()->Hits; UE_LOG(LogTemp, Display, TEXT("MENU: Grandpa, %d people inside, %.2f m beside the ring"), H.Num() ? H[0].People : -1, H.Num() ? FVector2D::Distance(FVector2D(H[0].At), FVector2D(ChestTime, Left2)) / 100. : -1.); return H.Num() == 1 && H[0].People >= 25 && FVector2D::Distance(FVector2D(H[0].At), FVector2D(ChestTime, Left2)) < 1.; } },
 			{ TEXT("aim_fast"), 1.5f, [this, Send, Place, Drive] { Place(42.f, 40); Drive(1.f); FTimerHandle T; GetWorld()->GetTimerManager().SetTimer(T, [Send] { Send(EKeys::RightMouseButton, true); }, .8f, false); }, [this, Far] { UE_LOG(LogTemp, Display, TEXT("MENU: aiming at %.0f km/h, the ring is %.1f m away"), Round->Car()->GetVelocity().Size() * .036, Far()); return Round->Items()->IsAiming() && Round->Items()->HeldSlot() == 1 && Far() <= 30.1; } },
@@ -1145,8 +1146,9 @@ void AMenuTest::Fill()
 			{ TEXT("two_cards"), 6.f, [this] { while (Me().NewDrivers().Num() > 1) Me().Met(Me().NewDrivers()[0]); if (Me().NewDrivers().Num()) Menu->Greeted(Me().NewDrivers()[0]); },
 				[this, Says] { Says(TEXT("after the tutorial")); return Menu->Current() == EMenu::Result && Round->GetPhase() == ERoundPhase::Won && !Me().OwesStart(); } },
 			{ TEXT("two_cards_later"), 3.f, nullptr, Is(EMenu::Result) },
-			// There's no third button here, so its key does nothing, and the second card leads to the garage.
-			{ TEXT("no_third"), .6f, Keys({ EKeys::Three }), Is(EMenu::Result), false },
+			// The map after it is proposed on Medium. The third key leads to the other difficulties, and the second card to the garage.
+			{ TEXT("other_level"), 1.5f, Keys({ EKeys::Three }), [this] { return Menu->Current() == EMenu::Hard && Menu->Pick.Difficulty == "Medium"; } },
+			{ TEXT("two_cards_again"), 3.f, [this] { Menu->Open(EMenu::Result); }, Is(EMenu::Result), false },
 			{ TEXT("card_garage"), 1.5f, Keys({ EKeys::Two }), Is(EMenu::Garage) },
 			{ TEXT("title_after"), 1.f, [this] { Menu->Open(EMenu::Title); }, Is(EMenu::Title) },
 			// The whole map, won right away, and the page that says what stays in endless.
@@ -1358,7 +1360,15 @@ void AMenuTest::Fill()
 			{ TEXT("full"), 2.4f, [this, Loot] { FLoadout& L = Round->Arms()->Load; L.Clear(); for (const TCHAR* W : { TEXT("InflatableFlamingo"), TEXT("LightningLink"), TEXT("CoconutMortar"), TEXT("MeteorLanding"), TEXT("SunscreenSlick"), TEXT("FrostExhaust") }) L.Give(W, 4); for (const TCHAR* E : { TEXT("ShowOff"), TEXT("AirTime"), TEXT("GiantMode"), TEXT("BigTank"), TEXT("ChainReaction"), TEXT("SpeedIsPower") }) L.Give(E, 2); Round->Arms()->Refresh(); Loot()->GiveBack(); Loot()->Open(); }, [this] { return Round->IsPicking() && Round->Arms()->Load.IsFull(); } },
 			{ TEXT("full_rolled"), 2.f, Keys({ EKeys::R }), [Loot] { return Loot()->RollsLeft() == 0; } },
 			{ TEXT("no_signs"), .4f, [] { FCardSigns::bShow = false; }, nullptr },
-			{ TEXT("end"), 1.8f, [this] { FCardSigns::bShow = true; Press(EKeys::One); }, [this] { return !Round->IsPicking(); }, false } };
+			{ TEXT("end"), 1.8f, [this] { FCardSigns::bShow = true; Press(EKeys::One); }, [this] { return !Round->IsPicking(); }, false },
+			// Nothing left to improve: the three other cards, one of them for the rest of the round, and the pause page that changes it.
+			{ TEXT("maxed"), 2.4f, [this, Loot] { FLoadout& L = Round->Arms()->Load; for (const FCarried& C : TArray<FCarried>(L.Weapons)) L.Give(C.Name, 5); for (const FCarried& C : TArray<FCarried>(L.Effects)) L.Give(C.Name, 3); Round->Arms()->Refresh(); Loot()->Open(); if (Loot()->Asks().Num()) Loot()->Answer(NAME_None); }, [Loot] { return Loot()->IsFullChest(); } },
+			{ TEXT("maxed_always"), .8f, Keys({ EKeys::R }), [Loot] { return Loot()->IsFullChest(); } },
+			{ TEXT("maxed_taken"), 1.6f, Keys({ EKeys::Two }), [this, Loot] { return !Round->IsPicking() && Loot()->Always == EFullPrize::Points; } },
+			{ TEXT("maxed_silent"), 1.f, [Loot] { Loot()->Open(); }, [this, Loot] { return !Round->IsPicking() && Loot()->FullOnes >= 2; } },
+			{ TEXT("maxed_pause"), 1.f, Keys({ EKeys::Escape }), Is(EMenu::Pause) },
+			{ TEXT("maxed_changed"), .6f, [this] { Point("FullChests"); Press(EKeys::Enter); }, [Loot] { return Loot()->Always == EFullPrize::Repair; } },
+			{ TEXT("maxed_back"), .6f, Keys({ EKeys::Escape }), [this] { return !Menu->IsOpen(); }, false } };
 		return;
 	}
 	if (Name == TEXT("forsale"))
@@ -1370,7 +1380,8 @@ void AMenuTest::Fill()
 				[this, Car] { UE_LOG(LogTemp, Display, TEXT("MENU: %s: %s, the save %s it"), *Car.ToString(), Me().CanUse("Car", Car) ? TEXT("can be driven") : TEXT("can't be driven yet"), Me().Owns("Car", Car) ? TEXT("owns") : TEXT("doesn't own")); return Menu->Current() == EMenu::Garage; } });
 		return;
 	}
-	if (Name == TEXT("island")) { FillIsland(); return; }
+	if (Name == TEXT("sell")) { FillSale(); return; }
+	if (Name == TEXT("island") || Name == TEXT("anchors") || Name == TEXT("board") || Name == TEXT("guides")) { FillIsland(); return; }
 	if (Name == TEXT("buildview"))
 	{
 		// Start on any round map. The first pair on the coast can become a Slushie Machine.
@@ -1420,7 +1431,9 @@ void AMenuTest::Fill()
 				Then([this] { Player->Screens()->TestFocus("Tier11"); });
 			},
 				[this, Fits] { return Player->Screens()->IsBoardOpen() && Fits(); } },
-			{ TEXT("bought"), .9f, [this, Click] { KillsWas = FMath::RoundToInt32(Player->PlayerCameraManager->GetCameraLocation().Z); Click("Tier11"); }, [this, Fits] { return Round->TowerAt(0) && Round->TowerAt(0)->Tier[1] == 1 && Fits(); } },
+			{ TEXT("preview_only"), .3f, [this, Click] { KillsWas = Round->Xp; Click("Tier11"); },
+				[this] { return Round->TowerAt(0) && !Round->TowerAt(0)->Tier[1] && Round->Xp == KillsWas && Player->Screens()->TestPreview(1, 1); }, false },
+			{ TEXT("bought"), .9f, [this, Click] { KillsWas = FMath::RoundToInt32(Player->PlayerCameraManager->GetCameraLocation().Z); Click("QuickB"); }, [this, Fits] { return Round->TowerAt(0) && Round->TowerAt(0)->Tier[1] == 1 && Fits(); } },
 			{ TEXT("goal"), 1.5f, [this]
 			{
 				if (ATowerActor* T = Round->TowerAt(0)) T->Bar = 17.f;
@@ -1431,7 +1444,7 @@ void AMenuTest::Fill()
 			}, [this]
 			{
 				const ATowerActor* T = Round->TowerAt(0);
-				return T && T->GoalPath == 1 && T->GoalTier == 5 && T->Tier[1] == 1 && Player->Screens()->TestFraming(72.8f)
+				return T && T->Goals[1] == 5 && T->Tier[1] == 1 && Player->Screens()->TestFraming(72.8f)
 					&& FMath::Abs(Player->PlayerCameraManager->GetCameraLocation().Z - KillsWas) < 10.;
 			} },
 			{ TEXT("back"), 1.5f, [this]

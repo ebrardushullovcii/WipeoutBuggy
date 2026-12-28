@@ -23,7 +23,7 @@ The code is written but not hooked in yet, see [endless-code.md](endless-code.md
 ### Chests
 7. **Chests keep giving levels,** with the usual chance for two or three at once.
 8. **Chests work like always.** The game pauses as soon as you touch one, you pick something, and it goes on where it left off.
-9. **If everything is full,** a chest gives 40 XP and 25 health.
+9. **If everything is full,** a chest has three other cards, like in a normal round: XP for towers, garage points or repairs. One of them can be taken without asking for the rest of the round.
 10. **No extra help for new weapons.** There are about 3 to 4 chests per wave, so one new weapon is nearly full after one wave. Doubling the levels made no real difference, so it's left out.
 
 ### Towers
@@ -84,7 +84,7 @@ Reactions start **only in endless**, so normal rounds and their balance stay as 
 | `towers` | Column `Leaves` | The same |
 | `reactions` (new table) | `Name, DisplayName, State1, State2, DamageShare, NeighborShare, Radius, BossShare, Ready, What` | 15 rows. All start with 0.1, 0.04, 4 m and 0.015 |
 | `rules` | `StateSeconds` 4, `ReactionRestSeconds` 0.75 | How long a state stays, and the shortest time between two reactions on one surfer |
-| `rules` | `EndlessOffPathTiers` 6, `EndlessRefundShare` 1, `EndlessFullChestXp` 40, `EndlessFullChestHealth` 25, `ReplacedLevel` 1 | |
+| `rules` | `EndlessOffPathTiers` 6, `EndlessRefundShare` 1, `ReplacedLevel` 1 | |
 
 **Who leaves what**
 

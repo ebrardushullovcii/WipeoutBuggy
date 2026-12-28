@@ -80,6 +80,7 @@ public:
 	bool Crush(FSurfer& S);
 	/** Call after anything in the loadout has changed. */
 	void Refresh();
+	void ForgetTower(int32 Index);
 	/** New things pop onto the car with a bit of show. */
 	void Welcome(FName Weapon);
 	/** Loads the models of a weapon while the loot screen is open, so nothing stutters later. */

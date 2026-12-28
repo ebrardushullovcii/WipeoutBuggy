@@ -83,6 +83,21 @@ namespace
 					const double X = W * .5 + Q.Y * K, Y = H * .5 - Q.Z * K;
 					return X >= Room.Min.X - .1 && X <= Room.Max.X + .1 && Y >= Room.Min.Y - .1 && Y <= Room.Max.Y + .1;
 				};
+				// The comparison card floats beside its tower without changing zoom. The original fixed panel
+				// still has its own framing checks below, including the closer view of the maximum ring.
+				for (const float Bottom : { H - 150.f, H - 271.f })
+				{
+					FVector Focus; float Far;
+					Overview(Low, High, W, H, Bottom, Focus, Far, false);
+					const FBox2f Room = MapSpace(W, Bottom, false);
+					OffMap += !Inside(FVector(Map.Tank.X, Map.Tank.Y, Grid.HeightAt(Map.Tank)), Focus, Far, Room);
+					for (const FRoad& Road : Map.Roads) for (const FVector2f& P : Road.Points)
+						OffMap += !Inside(FVector(P.X, P.Y, Grid.HeightAt(P)), Focus, Far, Room);
+					for (const FTowerSite& Site : Map.Sites)
+						OffMap += !Inside(FVector(Site.Where.X, Site.Where.Y, Grid.HeightAt(FVector2f(Site.Where.X, Site.Where.Y))), Focus, Far, Room);
+					for (double X : { Low.X, High.X }) for (double Y : { Low.Y, High.Y }) for (double Z : { Low.Z, High.Z })
+						OffMap += !Inside(FVector(X, Y, Z), Focus, Far, Room);
+				}
 				for (const float Bottom : { H - 210.f, H - 340.f, H - 362.f, H - 524.f })
 				{
 					FVector Focus; float Far;
