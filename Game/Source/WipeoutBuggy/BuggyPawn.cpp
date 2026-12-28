@@ -1,4 +1,5 @@
 #include "BuggyPawn.h"
+#include "SeeCar.h"
 #include "PutBack.h"
 #include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
