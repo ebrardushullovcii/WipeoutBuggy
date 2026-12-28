@@ -58,6 +58,8 @@
 #include "SunShadows.h"
 #include "SpeedSwitches.h"
 #include "TankActor.h"
+#include "WeaponLightningLink.h"
+#include "Newcomers.h"
 #include "TowTower.h"
 #include "TowerActor.h"
 #include "ViewCull.h"
@@ -648,6 +650,52 @@ namespace
 		Expect(!FRoundSave::Get().Has(*Prof), "RoundSave: Has() still true after CashIn()");
 		FRoundSave::Get().CashIn(*Prof);
 		Expect(Prof->Points() == BankBeforeCashIn + Worth, "RoundSave: second CashIn double-paid");
+	}
+
+	// ================================================================ the lightning link: one wire for a merged tower, and its sign
+
+	static void TestLightningLinkWires()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 77, "loadout");
+		if (!Round || !Car) return;
+		int32 SiteA = INDEX_NONE, SiteB = INDEX_NONE;
+		FindLinkedSites(*Round, "WaterCannon", "Freezer", SiteA, SiteB);
+		ATowerActor* A = SiteA == INDEX_NONE ? nullptr : Round->Build(SiteA, "WaterCannon"); ATowerActor* B = SiteB == INDEX_NONE ? nullptr : Round->Build(SiteB, "Freezer");
+		if (!A || !B) { Expect(false, "link: two towers side by side"); return; }
+		while (A->Tier[0] < 6 && A->CanUpgrade(0)) A->Upgrade(0);
+		while (B->Tier[0] < 6 && B->CanUpgrade(0)) B->Upgrade(0);
+		Round->LinkTowers();
+		const FVector Mid = (A->GetActorLocation() + B->GetActorLocation()) * 0.5;
+		Round->Arms()->Load.Clear(); Round->Arms()->Load.Give("LightningLink", 5); Round->Arms()->Refresh();
+		Round->StartWave();
+		const auto Stand = [&](const FVector& At) { Car->PlaceAt(At, FVector(1, 0, 0), 0.f); StepWorld(World, 0.3f); };
+		const FVector Side = (B->GetActorLocation() - A->GetActorLocation()).GetSafeNormal2D();
+		Stand(Mid + Side * 2600. + FVector(0, 0, 300));
+		Expect(FLinkLook::Feet.Num() == 2, "link: two single towers take two wires, not " + std::to_string(FLinkLook::Feet.Num()));
+
+		FNewcomers Signs;
+		FNewcomers::ForgetAll();
+		Expect(Signs.Weapon(*Round) == "LightningLink", "link: the first wire brings its sign");
+		StepWorld(World, 5.f); Signs.Weapon(*Round);
+		Expect(FNewcomers::KnowsWeapon("LightningLink"), "link: after some seconds the save knows it");
+		StepWorld(World, 4.f); Signs.Weapon(*Round);
+		Expect(Signs.Weapon(*Round).IsNone(), "link: the sign goes away and doesn't come twice");
+
+		Expect(MergedTowers::Merge(*Round, *A, *B) != nullptr, "link: the two merge");
+		const ATowerActor* Whole = MergedTowers::Whole(*Round, *A);
+		if (!Whole) return;
+		const FVector Axis = Whole->GetActorRotation().RotateVector(FVector(1, 0, 0));
+		for (const double Way : { 1., -1. })
+		{
+			Stand(Whole->GetActorLocation() + Axis * Way * 2600. + FVector(0, 0, 300));
+			Expect(FLinkLook::Feet.Num() == 1, "link: a merged tower takes one wire, not " + std::to_string(FLinkLook::Feet.Num()));
+			if (FLinkLook::Feet.Num()) Expect(((FLinkLook::Feet[0] - Whole->GetActorLocation()) | Axis) * Way > 400., "link: it holds on to the half on the car's side");
+		}
+		FLinkLook::bMergedOnce = false;
+		StepWorld(World, 0.3f);
+		Expect(FLinkLook::Feet.Num() == 3, "link: switched off in F1 it's as before, three wires, not " + std::to_string(FLinkLook::Feet.Num()));
+		FLinkLook::bMergedOnce = true;
 	}
 
 	// ================================================================ 8. Loadout evolutions, merges & 2-minute "Keep both" cooldown
@@ -3503,6 +3551,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "garage_upgrades_and_scaling", TestGarageUpgradesAndScaling },
 		{ "roundsave_fidelity_and_cashin", TestRoundSaveFidelityAndCashIn },
 		{ "loadout_evolutions_merges_cooldown", TestLoadoutEvolutionsMergesCooldown },
+		{ "lightning_link_wires", TestLightningLinkWires },
 		{ "round_tank_cap_and_lifeguard", TestTankCapAndLifeguardRescue },
 		{ "round_endboss_ends_round", TestEndBossEndsRound },
 		{ "boss_fresh_5_combat_phases", TestFreshBossesCombatPhases },
