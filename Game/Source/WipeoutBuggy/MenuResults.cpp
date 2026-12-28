@@ -166,7 +166,7 @@ void SMenuScreens::Pause(FPainter& P)
 		{ { EAct::Drift }, TEXT("Brake. With steering: drift") }, { { EAct::Trick }, Round->Trick.Exists() ? Round->Trick.Title() : TEXT("The car's trick") }, { { EAct::Build }, TEXT("Build or upgrade towers") }, { { EAct::Wave }, TEXT("Start the next wave") }, { { EAct::Reset }, TEXT("Back on track") }, { { EAct::Camera, EAct::Watch }, TEXT("Camera. Hold: watch surfers") }, { { EAct::Behind }, TEXT("Hold: look behind") }, { { EAct::Item1, EAct::Item2 }, TEXT("Hold: aim. Let go: throw") } };
 	const FKeyName Every = FCalmScreen::Key();
 	if (FCalmScreen::IsOn() && *(P.bPad ? Every.Pad : Every.Key)) Lines.Add({ {}, TEXT("Hold: show every sign") }); // the only line whose key isn't in the settings
-	const float High = FMath::Min(56.f, 340.f / ((Lines.Num() + 1) / 2)); // above "Good to know"
+	const float High = FMath::Min(56.f, 326.f / ((Lines.Num() + 1) / 2)); // above "Good to know"
 	const float Col = (Size.X - 132) * .5f;
 	for (int32 i = 0; i < Lines.Num(); ++i)
 	{
