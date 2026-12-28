@@ -321,7 +321,7 @@ void SRoundScreens::MeasureMap()
 {
 	MeasuredWidth = W;
 	BuildFraming::Bounds(Round->Map(), Round->Crowd()->Grid, MapMin, MapMax);
-	BuildFraming::Overview(MapMin, MapMax, W, H, MapBottom(), MapFocus, MaxZoom);
+	BuildFraming::Overview(MapMin, MapMax, W, H, MapBottom(), MapFocus, MaxZoom, !bCompare);
 	// Panning can still reach valid ground outside the opening frame.
 	const FWalkGrid& Grid = Round->Crowd()->Grid;
 	if (Grid.IsLoaded())
@@ -406,7 +406,7 @@ bool SRoundScreens::TestFraming(float ExpectedMetres) const
 {
 	Lens = MakeLens();
 	ON_SCOPE_EXIT { Lens.Reset(); };
-	const FBox2f Room = FullBoard() ? BuildFraming::PanelSpace(W, H, bLeftSide) : Chosen.IsValid() ? QuickRoom() : BuildFraming::MapSpace(W, MapBottom());
+	const FBox2f Room = FullBoard() ? BuildFraming::PanelSpace(W, H, bLeftSide) : Chosen.IsValid() ? QuickRoom() : BuildFraming::MapSpace(W, MapBottom(), !bCompare);
 	const auto Visible = [&](const FVector& Point)
 	{
 		FVector2f A;
