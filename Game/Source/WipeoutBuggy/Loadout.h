@@ -9,6 +9,8 @@ struct FWeaponInfo
 	FName Name, Pattern, Trigger, LongerStat;
 	FString DisplayName, What;
 	bool bSuper = false, bReady = false;
+	/** Also beats plain surfers far from the car, see CarBeatsWithin in rules.csv. */
+	bool bBeatsFar = false;
 	float FlyerDamage = 1.f, LongerShare = 0.f, MoreDamage = 0.f;
 };
 

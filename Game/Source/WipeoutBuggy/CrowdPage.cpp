@@ -33,6 +33,9 @@ namespace CrowdPage
 		Flood(TEXT("Those of one group get off up to this far apart along the road (more: a river, less: clumps)"), TEXT("m"), "RideInSpread", ARoundGame::RideSpreadTry, 1, 5, 150);
 		Flood(TEXT("They get off after at least this much of a road"), TEXT("%"), "RideInFrom", ARoundGame::RideFromTry, 100, 5, 95);
 		Flood(TEXT("They get off after at most this much of a road"), TEXT("%"), "RideInTo", ARoundGame::RideToTry, 100, 5, 95);
+		Flood(TEXT("The car beats plain surfers only this close, and farther away it wears them down (0: everywhere, as in version 13)"), TEXT("m"), "CarBeatsWithin", ARoundGame::BeatsWithinTry, 1, 5, 150);
+		Flood(TEXT("So much of their health its hits leave them farther away"), TEXT("%"), "CarLeavesFar", ARoundGame::LeavesFarTry, 100, 5, 100);
+		Flood(TEXT("How hard its weapons hit plain surfers up close, next to version 13"), TEXT("%"), "CarNearMore", ARoundGame::NearMoreTry, 100, 5, 400);
 		Flood(TEXT("What plain surfers take from the car and its weapons (below 100 a crowd lasts longer around the car)"), TEXT("%"), "CrowdFromCar", ARoundGame::FromCarTry, 100, 5, 200);
 		Flood(TEXT("Has just arrived for so long after landing or getting off the board"), TEXT("s"), "GraceSeconds", ARoundGame::GraceTry, 1, 1, 60);
 		Flood(TEXT("What towers do to somebody who rides in or has just arrived (below 100 they can't push or stop them either)"), TEXT("%"), "GraceTowers", ARoundGame::GraceTowersTry, 100, 5, 100);

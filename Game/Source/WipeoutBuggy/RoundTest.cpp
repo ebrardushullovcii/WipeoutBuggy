@@ -75,6 +75,7 @@ void ARoundTest::Begin(const FString& Names)
 	FParse::Value(FCommandLine::Get(), TEXT("RoundSeconds="), MostSeconds);
 	FString Video, FFmpeg;
 	if (FParse::Value(FCommandLine::Get(), TEXT("RoundVideo="), Video) && FParse::Value(FCommandLine::Get(), TEXT("FFmpeg="), FFmpeg)) Tape.Start(Video, FFmpeg);
+	if (FString Log; FParse::Value(FCommandLine::Get(), TEXT("DriveLog="), Log) && !Drives.Load(Log)) UE_LOG(LogTemp, Warning, TEXT("DriveLog: can't read %s"), *Log);
 	TArray<FString> List;
 	Names.ParseIntoArray(List, TEXT("+"));
 	bPlaysOn = bMoments;
@@ -285,7 +286,8 @@ void ARoundTest::Tick(float Dt)
 		if (!FNonstop::Runs(*Round) && Round->Crowd()->Clock() - Round->News.WaveCleared > 6.0 && Clock > 2.f) Round->StartWave();
 	}
 	else if (bShops && Clock >= NextShop) { NextShop = Clock + 14.f - 6.f * Skill; Shop(); }
-	if (bPlays) Drive(Dt);
+	if (Drives.IsOn()) Drives.Step(*Round, *Car, Dt);
+	else if (bPlays) Drive(Dt);
 }
 
 // ---------------------------------------------------------------- pictures of the moments worth looking at
@@ -1104,6 +1106,7 @@ void ARoundTest::Tour(float Dt)
 
 void ARoundTest::EndRound(const TCHAR* Why)
 {
+	if (Drives.IsOn()) Drives.Save(FPaths::ProjectSavedDir() / TEXT("RoundTests") / Tag + TEXT("_seconds.json"));
 	const FRoundNews& N = Round->News;
 	TSharedPtr<FJsonObject> R = MakeShared<FJsonObject>();
 	R->SetStringField(TEXT("style"), Now);

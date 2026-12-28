@@ -11,7 +11,7 @@ void FLoadout::Reset(FName Starting)
 		FWeaponInfo W;
 		W.Name = FName(*R.Cells[0]); W.DisplayName = R.Text("DisplayName"); W.What = R.Text("What");
 		W.Pattern = R.Name("Pattern"); W.Trigger = R.Name("Trigger"); W.LongerStat = R.Name("LongerLastingStat");
-		W.bSuper = R.Text("Kind") == TEXT("Super"); W.bReady = R.Flag("Ready");
+		W.bSuper = R.Text("Kind") == TEXT("Super"); W.bReady = R.Flag("Ready"); W.bBeatsFar = R.Flag("BeatsFar");
 		W.FlyerDamage = R.Num("FlyerDamage"); W.LongerShare = R.Num("LongerLastingShare"); W.MoreDamage = R.Num("MoreAtOnceDamage");
 		WeaponOrder.Add(W.Name); Kinds.Add(W.Name, W);
 	}

@@ -63,8 +63,8 @@ DriveRepairSeconds,3,seconds,Or park next to a knocked-out tower this long and i
 BallMostRadius,3.5,m,Beach balls stop growing at this size before Bigger area
 MostEnemiesAlive,950,enemies,Later groups wait on the ship when this many are alive
 MostEnemiesFast,600,enemies,The same with the picture quality Fast
-CrowdTimes,3,times,The flood: so many times the plain surfers of the waves table come. Each has that much less health and hits that much softer and is worth that much less
-CrowdTimesLate,0.4,times,The same at the end of the round. Those waves have thousands of their own and more would only wait on the ship
+CrowdTimes,5,times,The flood: so many times the plain surfers of the waves table come. Each has that much less health and hits that much softer and is worth that much less
+CrowdTimesLate,0.9,times,The same at the end of the round. Those waves have thousands of their own and more would only wait on the ship
 CrowdTimesFallFrom,16,wave,Up to this wave it is CrowdTimes
 CrowdTimesFallTo,25,wave,From this one on CrowdTimesLate. In between it falls by equal steps
 LandingRoom,70,surfers,A group lands only where at most this many stand in the fullest square of 10 metres near the landing. Otherwise it takes another open landing or waits. 0 switches it off
@@ -78,6 +78,9 @@ RideInTo,0.8,share,And after at most this share of it
 RideAlongRoad,1,switch,1: who rides in follows the own road and walks on along it. Only the groups that LeaveRoadShare picks cross the hills together. 0: straight across the island to a place near where the car has been
 RideInSpread,70,m,Those of one group who ride along the road get off up to this far before and behind each other. More makes a river and less makes clumps
 RamCrowd,0.15,share,Driving into many at once: each surfer costs the car so much less for every other one it hit in the last two seconds or so. 0 and all cost the same. Bosses always cost the same
+CarBeatsWithin,25,m,The car beats plain surfers only this close. Farther away its weapons wear them down and a crowd gets to the car before it falls. Over the next 10 m it goes over. Bosses and special ones and flyers and whoever hits the tank or a tower can be beaten from anywhere. 0 is as in version 13
+CarLeavesFar,0.4,share,So much of their health the hits leave to plain surfers farther away
+CarNearMore,1.25,times,What the weapons do to plain surfers within CarBeatsWithin
 CrowdFromCar,1,share,What plain surfers take from the car and its weapons once the flood is all there. Below 1 a crowd lasts longer around the car
 GraceSeconds,4,s,So long after landing or getting off the board a surfer has just arrived
 GraceTowers,0.3,share,What towers do to somebody who rides in or has just arrived. Below 1 towers can't push or stop them either

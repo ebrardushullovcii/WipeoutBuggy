@@ -1784,6 +1784,23 @@ void ACrowd::Play(FSurfer& S, ESurferClip Clip, float Rate, bool bRestart)
 	S.ClipTime = Kind(S).Clips[(int32)Clip].bLoop ? S.Look * 1.7f : 0.f;
 }
 
+float ACrowd::CarLeaves(const FSurfer& S, const FDamageFrom& From, float& NearMore) const
+{
+	NearMore = 1.f;
+	// Only the plain ones, and only while they are on their way. Whoever hits the tank or a tower, carries a chest or rides at the car can be beaten from anywhere.
+	if (!From.IsCar() || !S.Info->bCrowd || S.bRodeToCar || S.bChestCarrier || S.Mood == ESurferMood::HitTank || S.Mood == ESurferMood::HitTower || FGameData::bOldNumbers) return 0.f;
+	const float Within = ARoundGame::Try(ARoundGame::BeatsWithinTry, "CarBeatsWithin") * 100.f, Flood = ARoundGame::FloodShare(Round->Wave());
+	const ABuggyPawn* Car = Round->Car();
+	if (Within <= 0.f || Flood <= 0.f || !Car) return 0.f;
+	const FVector C = Car->GetActorLocation();
+	const float Far = FVector2f::Distance(S.Flat(), FVector2f(C.X, C.Y));
+	if (Far <= Within) { NearMore = FMath::Lerp(1.f, ARoundGame::Try(ARoundGame::NearMoreTry, "CarNearMore"), Flood); return 0.f; }
+	// A few weapons are about one big thing far away. A meteor that lands in a crowd and beats nobody would look broken.
+	const FWeaponInfo* Tool = Round->Arms() ? Round->Arms()->Load.Weapon(From.Weapon) : nullptr;
+	if (Tool && Tool->bBeatsFar) return 0.f;
+	return ARoundGame::Try(ARoundGame::LeavesFarTry, "CarLeavesFar") * Flood * FMath::Clamp((Far - Within) / 1000.f, 0.f, 1.f);
+}
+
 float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 {
 	if (!IsFoe(S) || Damage <= 0.f) return 0.f;
@@ -1799,9 +1816,12 @@ float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 	Damage = Fresh.Takes(S, Damage, From) * (From.bEnvironment ? 1.f : FTrucks::Queued(*Round, S, From));
 	// While the board takes the hits, keep health and rewards in the original units. Losing it never heals its rider.
 	if (S.bSurfsToCar && SurfGuard > S.MaxHealth) Damage *= S.MaxHealth / SurfGuard;
-	const float Real = From.bPlughole && !S.Info->bBoss ? S.Health : FMath::Min(S.Health, Damage);
+	float NearMore = 1.f;
+	const float Leaves = CarLeaves(S, From, NearMore);
+	Damage *= NearMore;
+	const float Real = From.bPlughole && !S.Info->bBoss ? S.Health : FMath::Min(FMath::Max(S.Health - Leaves * S.MaxHealth, 0.f), Damage);
 	S.Health -= Real;
-	if (Real > S.MaxHealth * 0.02f) FClearFight::Hit(S.Flash, Now, S.FlashRest);
+	if ((Leaves > 0.f ? Damage : Real) > S.MaxHealth * 0.02f) FClearFight::Hit(S.Flash, Now, S.FlashRest);
 	if (!From.bEnvironment) Round->SurferHurt(S, Real, From);
 	AEndless::Touched(Round, S, From);
 	if (From.IsCar() && Dice.FRand() < S.Info->TurnsOnCarChance) Anger(S);

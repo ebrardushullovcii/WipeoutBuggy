@@ -2086,6 +2086,38 @@ namespace
 
 	// ================================================================ A crowd can't empty the car at once, and a group only lands where there is room (RoundGame.cpp)
 
+	/** Far from the car plain surfers are worn down but not beaten, and up close they fall. Everybody else falls anywhere. */
+	static void TestCarBeatsClose()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 139, "car_beats_close");
+		if (!Round || !Car) return;
+		Round->SkipTo(12); Round->StartWave();
+		Round->Queue.Reset(); Round->Crowd()->Clear();
+		StepWorld(World, 0.1f);
+		const float Within = FGameData::Get().Rule("CarBeatsWithin"), Leaves = FGameData::Get().Rule("CarLeavesFar");
+		Expect(Within > 5.f && Leaves > 0.f && Leaves < 1.f, "Far: the rule is on");
+		const FVector C = Car->GetActorLocation();
+		// Beaten with a hit that is ten times too much?
+		const auto Falls = [&](FName Kind, float Metres, FName Weapon, ESurferMood Mood = ESurferMood::Walk, int32 Tower = INDEX_NONE)
+		{
+			Round->Crowd()->Clear();
+			FSurfer& S = Round->Crowd()->Spawn(Kind, 0, 20.f, 0.f, 1.f, 1.f);
+			S.Pos = S.Was = C + FVector(Metres * 100., 0, 0); S.Mood = Mood;
+			const float Full = S.MaxHealth;
+			for (int32 i = 0; i < 10; ++i) if (!S.bDead) Round->Crowd()->Hurt(S, Full, { Tower, Weapon });
+			return S.bDead ? 0.f : S.Health / Full;
+		};
+		Expect(Falls("Surfer", Within * .5f, "StormGrid") == 0.f, "Far: up close a plain one falls");
+		const float Left = Falls("Surfer", Within + 30.f, "StormGrid");
+		Expect(FMath::Abs(Left - Leaves) < .02f, "Far: farther away a plain one keeps " + std::to_string(Left) + " of its health");
+		Expect(Falls("Surfer", Within + 30.f, "StormGrid", ESurferMood::HitTank) == 0.f && Falls("Surfer", Within + 30.f, "StormGrid", ESurferMood::HitTower) == 0.f, "Far: whoever hits the tank or a tower falls anywhere");
+		Expect(Falls("CarHunter", Within + 30.f, "StormGrid") == 0.f && Falls("KiteSurfer", Within + 30.f, "StormGrid") == 0.f, "Far: special ones and flyers fall anywhere");
+		Expect(Falls("Surfer", Within + 30.f, NAME_None, ESurferMood::Walk, 0) == 0.f, "Far: a tower beats them anywhere");
+		{ const TGuardValue<float> Off(ARoundGame::BeatsWithinTry, 0.f); Expect(Falls("Surfer", Within + 30.f, "StormGrid") == 0.f, "Far: 0 in F1 is version 13"); }
+	}
+
 	/** One bump costs what it always did, and the twentieth in a row much less. A boss is never gentler. */
 	static void TestRamCrowd()
 	{
@@ -4013,6 +4045,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "one_of_flood", TestOneOfFlood },
 		{ "car_lasts", TestCarLasts },
 		{ "ram_crowd", TestRamCrowd },
+		{ "car_beats_close", TestCarBeatsClose },
 		{ "landing_room", TestLandingRoom },
 		{ "hurricane_leaves_no_heap", TestHurricaneLeavesNoHeap },
 		{ "second_start_is_told", TestSecondStartIsTold },

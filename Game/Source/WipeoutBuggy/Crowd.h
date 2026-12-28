@@ -320,6 +320,8 @@ public:
 	void DrawBothWays(float Dt, TFunctionRef<void(bool bFast, int32 PoolIndex, const FInstancePool& Pool)> Show);
 
 	// ---- things that happen to surfers. All take an index from Near or Alive.
+	/** The car beats plain surfers only close by. Farther away its hits wear them down and leave this share of their health, so a crowd gets to the car before it falls. 0: beaten as ever. */
+	float CarLeaves(const FSurfer& S, const FDamageFrom& From, float& NearMore) const;
 	float Hurt(FSurfer& S, float Damage, const FDamageFrom& From);
 	/** Slides them back. Direction zero means back down the road. */
 	void Push(FSurfer& S, float Metres, const FVector2f& Direction, int32 ByTower = INDEX_NONE, bool bForce = false);

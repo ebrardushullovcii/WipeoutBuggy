@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "DriveLog.h"
 #include "FilmTape.h"
 #include "GameFramework/Actor.h"
 #include "BuggySim.h"
@@ -91,6 +92,8 @@ private:
 	FVector Beside = FVector::ZeroVector;
 	FBuggyInput TourKeys;
 	FFilmTape Tape;
+	/** A round somebody has played, driven again. */
+	FDriveLog Drives;
 	// ---- pictures of the moments worth looking at
 	void Moment(const FString& What);
 	void WatchMoments();
