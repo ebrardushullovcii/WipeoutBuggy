@@ -290,7 +290,14 @@ void AItemThrower::Settle(const FVector2f& Want, bool bJump, float Dt)
 	At = Stand(Point, bBlocked);
 	ACrowd* Crowd = Round->Crowd();
 	if (!Crowd) return;
-	Crowd->Near(FVector2f(At.X, At.Y), RingOf(Held) * 100.f, [](FSurfer& S) { S.Flash = FMath::Max(S.Flash, .55f); });
+	// In a big crowd a glow on everybody would only be a white field. So it runs outward with the shout in the preview.
+	const FVector2f Middle(At.X, At.Y);
+	const float Wide = RingOf(Held) * 100.f, Front = Held || !bPreview ? -1.f : PreviewFront() * Wide;
+	Crowd->Near(Middle, Wide, [&](FSurfer& S)
+	{
+		const bool bOn = Held || !bPreview || (Front >= 0.f && FMath::Abs(FVector2f::Distance(S.Flat(), Middle) - Front) < 300.f);
+		if (bOn) S.Flash = FMath::Max(S.Flash, .5f);
+	});
 	if (!Held || !bPreview) { Marked.Reset(); return; }
 	// The goats run to somebody, so those get the mark and not only the few in the ring.
 	if ((MarkWait -= Dt) <= 0.f)
@@ -478,7 +485,7 @@ void AItemThrower::Advance(float Dt)
 		}
 		B.bDown = true; B.T = 1.f; B.Age = 0.f; B.At = B.To;
 		int32 People = 0;
-		Round->Crowd()->Near(FVector2f(B.To.X, B.To.Y), RingOf(B.Slot) * 100.f, [&People](FSurfer& S) { ++People; S.Flash = 1.f; });
+		Round->Crowd()->Near(FVector2f(B.To.X, B.To.Y), RingOf(B.Slot) * 100.f, [&People](FSurfer& S) { ++People; S.Flash = FMath::Max(S.Flash, .35f); });
 		if (!B.bFriend) Hits.Add({ B.To, People, 0.f, B.Slot });
 		if (!B.bFriend) Round->Fx()->Ring(B.To + FVector(0, 0, 20), RingOf(B.Slot) * 100.f, Paint[B.Slot], .45f);
 		for (int32 k = 0; k < 8; ++k) Round->Fx()->Puff(B.To + FVector(FMath::FRandRange(-90.f, 90.f), FMath::FRandRange(-90.f, 90.f), 30.f), 70.f, FLinearColor(.85f, .72f, .5f), .5f, .6f, .05f, FVector(FMath::FRandRange(-260.f, 260.f), FMath::FRandRange(-260.f, 260.f), 90.f));
@@ -537,6 +544,7 @@ namespace ItemsPage
 		P.Number(TEXT("Grandpa: sleeps on when fewer are near than"), TEXT(""), "GrandpaSleeps", 1, 0, 20, 0, [] { return AItemThrower::SleepsBelow; }, [](double V) { AItemThrower::SleepsBelow = FMath::RoundToInt(V); }).Starts(4);
 		P.Number(TEXT("Goat: charges after"), TEXT("s"), "GoatAfter", 0.1, 0, 5, 1, [] { return AItemThrower::GoatAfter >= 0.f ? AItemThrower::GoatAfter : AItemThrower::InData(1, "WorksAfter"); }, [](double V) { AItemThrower::GoatAfter = V; }).Starts(AItemThrower::InData(1, "WorksAfter"));
 		P.Number(TEXT("Goat: butts"), TEXT("%"), "GoatButtShare", 10, 10, 500, 0, [] { return AItemThrower::GoatButts * 100.0; }, [](double V) { AItemThrower::GoatButts = V / 100.0; }).Starts(100);
+		P.Number(TEXT("Goat: looks around himself first, within"), TEXT("m"), "GoatStays", 2, 0, 60, 0, [] { return AItemThrower::GoatStays; }, [](double V) { AItemThrower::GoatStays = V; }).Starts(18);
 		P.Number(TEXT("Goat: stays for"), TEXT("s"), "GoatSeconds", 5, 5, 120, 0, [] { return AItemThrower::GoatSeconds; }, [](double V) { AItemThrower::GoatSeconds = V; }).Starts(30);
 		P.Number(TEXT("Goat: speed"), TEXT("m/s"), "GoatSpeed", 1, 4, 30, 0, [] { return AItemThrower::GoatSpeed; }, [](double V) { AItemThrower::GoatSpeed = V; }).Starts(14);
 		P.Switch(TEXT("Springboard on the car"), "ItemBoard", [] { return AItemThrower::bBoard; }, [](bool b) { AItemThrower::bBoard = b; });

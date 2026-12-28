@@ -1017,10 +1017,10 @@ void SRoundScreens::ItemSlots(const FPainter& P) const
 		}
 		const FLinearColor Tint = bReady ? FLinearColor::White : FLinearColor(.35f, .38f, .42f, .8f);
 		const TCHAR* Face = i ? TEXT("item-goat") : TEXT("item-grandpa");
-		// As many as will come: one, three, or a whole group. The one in front is drawn last.
-		static const FVector3f One[] = { { 0, -8, 96 } }, Three[] = { { -25, -20, 56 }, { 25, -20, 56 }, { 0, 0, 72 } }, Many[] = { { -20, -31, 44 }, { 20, -31, 44 }, { -32, -4, 50 }, { 32, -4, 50 }, { 0, 0, 64 } };
+		// One, or a group with its number, because five small pictures are only a heap. The one in front is drawn last.
+		static const FVector3f One[] = { { 0, -8, 96 } }, Three[] = { { -23, -20, 62 }, { 23, -20, 62 }, { 0, -4, 82 } };
 		const int32 Grows = AItemThrower::StepOf(i);
-		for (const FVector3f& F : Grows == 0 ? TConstArrayView<FVector3f>(One) : Grows == 1 ? TConstArrayView<FVector3f>(Three) : TConstArrayView<FVector3f>(Many)) P.Image(Face, C + FVector2f(F.X - F.Z * .5f, F.Y - F.Z * .5f), { F.Z, F.Z }, Tint);
+		for (const FVector3f& F : Grows == 0 ? TConstArrayView<FVector3f>(One) : TConstArrayView<FVector3f>(Three)) P.Image(Face, C + FVector2f(F.X - F.Z * .5f, F.Y - F.Z * .5f), { F.Z, F.Z }, Tint);
 		// What it does, without a word: his shout runs out to both sides, and the goat goes for somebody and hits.
 		const FLinearColor Mark = bReady ? ItemColor(i) : Hex(0x6C7E8E);
 		if (!i)
@@ -1039,6 +1039,7 @@ void SRoundScreens::ItemSlots(const FPainter& P) const
 			const FVector2f Hit = C + FVector2f(R - 4.f, -R + 10.f);
 			P.Star(Hit, 19.f, bReady ? Mustard : Mark, bReady && bMoves ? 14.f * FMath::Sin(float(Now) * 5.f) : 0.f);
 		}
+		if (Grows > 0) P.Text(FString::Printf(TEXT("%d"), AItemThrower::CrewOf(i)), C + FVector2f(-R + 9.f, -R - 14.f), EFont::Black, 38, bReady ? Cream : Mark, EAlign::Center, 6);
 		// How long it still takes, in the middle where the eye already is
 		if (const float After = AItemThrower::AgainOf(i); !bReady && After > 0.f && Round->GetPhase() == ERoundPhase::Fighting) P.Text(FString::FromInt(FMath::CeilToInt(After * (1.f - T->Charge(i)))), C - FVector2f(0, 26), EFont::Black, 36, Cream, EAlign::Center, 6);
 		if (T->Left(i) > 1) P.Text(FString::Printf(TEXT("%d"), T->Left(i)), C + FVector2f(34, -52), EFont::Black, 34, Cream, EAlign::Center, 5);

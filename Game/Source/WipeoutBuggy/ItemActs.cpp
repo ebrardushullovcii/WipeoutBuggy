@@ -172,8 +172,9 @@ const FSurfer* AItemThrower::PickPrey(const FVector& From, int32 Shunned, const 
 		// Car hunters and flyers are somebody else's business.
 		if (S.bDead || S.bUnder || S.Info->bHuntsCar || S.Info->bFlies || S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Held || S.Id == Shunned || Taken.Contains(S.Id)) continue;
 		if (const double* When = Butted ? Butted->Find(S.Id) : nullptr; When && Now - *When < 3.0) continue;
-		// Protects the tank, but doesn't run across the whole map for one step.
-		if (const float Far = S.Left + .5f * FVector2f::Distance(S.Flat(), Flat(From)) / 100.f; Far < Least) { Least = Far; Best = &S; }
+		// He fights where he was thrown. Once nobody is left there, he protects the tank, but doesn't run across the whole map for one step.
+		const float Away = FVector2f::Distance(S.Flat(), Flat(From)) / 100.f;
+		if (const float Far = S.Left + .5f * Away + (Away > GoatStays ? 10000.f : 0.f); Far < Least) { Least = Far; Best = &S; }
 	}
 	return Best;
 }

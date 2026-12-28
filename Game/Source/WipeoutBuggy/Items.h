@@ -115,6 +115,10 @@ public:
 	static inline float ShoutAfter = -1.f;
 	static inline int32 SleepsBelow = 4;
 	static inline float GoatAfter = -1.f, GoatButts = 1.f, GoatSeconds = 30.f, GoatSpeed = 14.f;
+	/** Metres around him in which the goat looks first. Only when nobody is left there he runs to whoever is closest to the tank. */
+	static inline float GoatStays = 18.f;
+	/** How far the shout in the preview has run, from 0 to 1. Below zero between two shouts. */
+	float PreviewFront() const;
 	/** How many people each of them has hit in this round. */
 	int32 Beaten[Slots] = { 0, 0 };
 	/** The rope of floats while aiming. Off: lines drawn on the screen. */

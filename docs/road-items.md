@@ -9,6 +9,7 @@
 - **The ring shows what will happen.** Grandpa's shout runs outward again and again. The goats' first targets get a star, and a trail of dots runs to them.
 - **People fly.** The shout runs outward at 45 m/s and throws them as it reaches them. Whoever stands on the tank's side flies at most a third as far, so nobody gets a free ride.
 - **They grow by themselves,** in [`data/item_steps.csv`](../data/item_steps.csv): one, then three from wave 8, then five Grandpas and six goats from wave 18. After wave 30 they get 2% stronger per wave, up to 50%. The step only depends on the wave, so a saved round needs nothing new.
+- **A goat fights where it lands first,** within 18 m of itself, and there it takes whoever is closest to the tank. Only when nobody is left around it does it run farther.
 - **In a herd every goat runs right through:** everybody close to the one it butts goes flying too.
 - **Ready again** with every new wave, and within a wave after `Recharge` seconds of fighting in [`data/items.csv`](../data/items.csv).
 - **The two pictures** show how many will come and what they do: shout waves to both sides, or a star. While one recharges it's gray, with a rim that fills up and the seconds. Beside them stands what the last throw did, like "Grandpa: 143 sent flying".

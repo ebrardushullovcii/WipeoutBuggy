@@ -159,11 +159,17 @@ void AItemThrower::DrawModel(int32 Slot, FName Clip, float Time, const FTransfor
 	}
 }
 
+float AItemThrower::PreviewFront() const
+{
+	const float Long = Seconds(Does::Shout), Time = FMath::Fmod(ArtClock * 1.15f, Long + .15f) - .6f;
+	return Time < 0.f || Time > .6f ? -1.f : Time / .6f;
+}
+
 void AItemThrower::DrawPreview()
 {
 	const int32 Crew = CrewOf(Held);
 	const float Yaw = ToCamera();
-	const auto Put = [&](int32 k, const FVector2f& P, FName Clip, float Time, bool bRings) { DrawModel(Held, Clip, Time, FTransform(FPropArt::Facing(Yaw), FVector(P.X, P.Y, Height(P, At.Z))), GhostMemo[k], .5f, bRings); };
+	const auto Put = [&](int32 k, const FVector2f& P, FName Clip, float Time, bool bRings) { DrawModel(Held, Clip, Time, FTransform(FPropArt::Facing(Yaw), FVector(P.X, P.Y, Height(P, At.Z))), GhostMemo[k], .8f, bRings); };
 	if (!Held)
 	{
 		// They shout again and again without a sound, and the rings run as far as the real ones will.
