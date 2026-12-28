@@ -2,8 +2,10 @@
 #include "Engine/World.h"
 #include "InputCoreTypes.h"
 #include "MenuScreens.h"
+#include "MenuPointer.h"
 #include "MenuTest.h"
 #include "Profile.h"
+#include "RoundController.h"
 #include "RoundGame.h"
 
 void AMenuTest::FillPresses()
@@ -15,9 +17,20 @@ void AMenuTest::FillPresses()
 	const auto Back = [this] { return Menu->Current() == EMenu::Pause && Menu->Spots.Is("Controls"); };
 	const FKey Down = EKeys::Gamepad_DPad_Down, A = EKeys::Gamepad_FaceButton_Bottom, B = EKeys::Gamepad_FaceButton_Right;
 	Stops = {
+		{ TEXT("pointer"), 0.f, nullptr, []
+		{
+			FMenuPointer Pointer;
+			Pointer.Open(true);
+			const FVector2D Parked(128, 260);
+			return !Pointer.Moved(Parked) && !Pointer.Moved(Parked) && Pointer.Moved(Parked + FVector2D(2, 0));
+		}, false },
 		{ TEXT("start"), 1.5f, [this] { Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
-		// All the lines have to fit on the page.
-		{ TEXT("pause"), 1.f, Keys({ EKeys::Gamepad_Special_Right }), [this] { return Menu->Current() == EMenu::Pause && Menu->Spots.MiddleOf("Controls").X > 0 && Menu->Spots.MiddleOf("LeaveRound").Y + 41.f < Menu->H; } },
+		// A parked mouse must not take the first selection, even if the pointer rests on Resume.
+		{ TEXT("pause"), 1.f, Keys({ EKeys::Gamepad_Special_Right }), [this]
+		{
+			return Menu->Current() == EMenu::Pause && Player->UsingGamepad() && Menu->Spots.Is("Resume")
+				&& Menu->Spots.MiddleOf("Controls").X > 0 && Menu->Spots.MiddleOf("LeaveRound").Y + 41.f < Menu->H;
+		} },
 		{ TEXT("pad"), 1.f, Keys({ Down, Down, Down, Down, A }), Controls },
 		{ TEXT("pad_back"), .8f, Keys({ B }), Back },
 		{ TEXT("keys"), .8f, Keys({ EKeys::Enter }), Controls },

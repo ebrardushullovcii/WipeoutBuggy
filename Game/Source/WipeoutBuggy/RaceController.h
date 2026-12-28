@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
 #include "HeldKeys.h"
+#include "MenuPointer.h"
 #include "RaceController.generated.h"
 
 class ARaceDirector;
@@ -52,5 +53,5 @@ private:
 	/** The mouse belongs to a menu right now, and not to the driving. */
 	bool bMouseInMenus = false;
 	float Resume = 0.f, StepWait = 0.f;
-	FVector2D Mouse = FVector2D::ZeroVector;
+	FMenuPointer Pointer;
 };

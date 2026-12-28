@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
 #include "HeldKeys.h"
+#include "MenuPointer.h"
 #include "RoundController.generated.h"
 
 class ACameraActor;
@@ -68,7 +69,7 @@ private:
 	FVector2f Looked = FVector2f::ZeroVector;
 	float SeenAim = 1.f;
 	FVector2D MouseWas = FVector2D::ZeroVector;
-	FVector2D Mouse = FVector2D::ZeroVector;
+	FMenuPointer Pointer;
 	FVector SkyAt = FVector::ZeroVector;
 	float SkyDistance = 11500.f, SkyPitch = 68.f;
 };

@@ -9,7 +9,7 @@ difficulties_Medium_EnemyDamage,difficulties,Medium,EnemyDamage,1,0.87,Version 1
 difficulties_Medium_EnemyCount,difficulties,Medium,EnemyCount,1,1.4,Version 13: a flood of weaker surfers that a player with an empty garage can beat on the first map
 difficulties_Medium_StartXp,difficulties,Medium,StartXp,140,170,Version 13: a flood of weaker surfers that a player with an empty garage can beat on the first map
 difficulties_Hard_EnemyHealth,difficulties,Hard,EnemyHealth,1.4,1.6,"Version 13: a bit harder than Medium was before it, with the same flood"
-difficulties_Hard_BossHealth,difficulties,Hard,BossHealth,1.4,1,
+difficulties_Hard_BossHealth,difficulties,Hard,BossHealth,1.4,1,"A boss is a fight, not a siege"
 difficulties_Hard_EnemyDamage,difficulties,Hard,EnemyDamage,1.15,1.35,"Version 13: a bit harder than Medium was before it, with the same flood"
 difficulties_Hard_EnemyCount,difficulties,Hard,EnemyCount,1.1,1.45,"Version 13: a bit harder than Medium was before it, with the same flood"
 enemies_Surfer_Health,enemies,Surfer,Health,9,6,A new buggy's ram still wipes out a plain surfer
