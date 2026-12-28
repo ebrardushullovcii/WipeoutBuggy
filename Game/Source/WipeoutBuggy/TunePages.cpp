@@ -129,6 +129,7 @@ namespace TunePages
 		P.Tuning(TEXT("How quickly it follows"), TEXT("%"), "CamTurn", 10, 20, 400, 0, [](double V) { return V / 4.2 * 100.0; }, [](double V) { return V / 100.0 * 4.2; }).EveryCar();
 		P.Tuning(TEXT("Width of the view"), TEXT("°"), "CamFov", 2, 50, 120, 0, [](double V) { return V + FGameSettings::Live.Fov; }, [](double V) { return V - FGameSettings::Live.Fov; }).EveryCar();
 		P.Tuning(TEXT("Gets wider at speed"), TEXT("%"), "CamWiden", 10, 0, 250, 0, Percent, Share).EveryCar();
+		P.Number(TEXT("The kick you see when a boost starts (0 is without)"), TEXT("%"), "BoostKickShown", 25, 0, 200, 0, [] { return ABuggyPawn::KickShown * 100.0; }, [](double V) { ABuggyPawn::KickShown = float(V / 100.0); }).Starts(100).EveryCar();
 		P.Tuning(TEXT("Shake"), TEXT("%"), "CamShake", 10, 0, 400, 0, Percent, Share).EveryCar();
 		P.Tuning(TEXT("Houses in the way stay visible"), TEXT("%"), "CamWallSeen", 10, 0, 100, 0, Percent, Share).EveryCar();
 		P.Tuning(TEXT("Houses push the camera in to"), TEXT("%"), "CamNearest", 5, 20, 100, 0, Percent, Share).EveryCar();

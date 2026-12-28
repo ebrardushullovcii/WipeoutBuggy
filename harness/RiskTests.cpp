@@ -1597,7 +1597,18 @@ namespace
 		Expect(FMath::IsNearlyEqual(Car->GetBoostGain(), 1.f), "the refill switch works mid-round");
 		AArsenal::BoostGainOverride = -1.f;
 		R->Arms()->RefreshBoost();
-		Expect(FMath::IsNearlyEqual(FGameData::Get().Car("Buggy", {}).Stats.FindRef("BoostSeconds"), 1.8f), "larger tank on the stock buggy");
+		Expect(FMath::IsNearlyEqual(FGameData::Get().Car("Buggy", {}).Stats.FindRef("BoostSeconds"), 3.f), "larger tank on the stock buggy");
+		{
+			// The F1 line for comparing brings the old boost back for new cars, and leaves the levels from 5 and 6 on alone.
+			const TMap<FName, int32> Half = { { "Engine", 6 } };
+			const auto Boost = [](const TMap<FName, int32>& Levels, const char* Stat) { return FGameData::Get().Car("Buggy", Levels).Stats.FindRef(Stat); };
+			const float Fast = Boost(Half, "BoostSpeed"), Long = Boost(Half, "BoostSeconds");
+			Expect(FMath::IsNearlyEqual(Boost({}, "BoostSpeed"), 20.5f) && FMath::IsNearlyEqual(Boost({}, "BoostAcceleration"), 14.f), "a new buggy's boost can be felt");
+			FCarStart::bOldBoost = true;
+			Expect(FMath::IsNearlyEqual(Boost({}, "BoostSpeed"), 17.3f, .01f) && FMath::IsNearlyEqual(Boost({}, "BoostAcceleration"), 9.5f, .01f) && FMath::IsNearlyEqual(Boost({}, "BoostSeconds"), 1.8f, .01f), "F1 brings the old boost back");
+			Expect(Boost(Half, "BoostSpeed") == Fast && Boost(Half, "BoostSeconds") == Long, "the old boost leaves the upgraded car alone");
+			FCarStart::bOldBoost = false;
+		}
 
 		int32 Stops = 0, Hunts = 0, Bosses = 0;
 		for (int32 Wave = 1; Wave <= R->WaveCount(); ++Wave)

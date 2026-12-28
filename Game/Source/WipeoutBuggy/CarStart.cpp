@@ -8,6 +8,17 @@
 float FCarStart::Strength = 1.f;
 float FCarStart::Share[FCarStart::HowMany] = { 1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f };
 int32 FCarStart::Try = -1;
+bool FCarStart::bOldBoost = false;
+
+float FCarStart::OldBoost(FName Stat, int32 Level)
+{
+	// The buggy's numbers. The other cars have the same shares to within a few percent.
+	if (!bOldBoost) return 1.f;
+	if (Stat == "BoostSpeed") return Level == 0 ? 17.3f / 20.5f : Level == 2 ? 21.8f / 23.3f : 1.f;
+	if (Stat == "BoostAcceleration") return Level == 0 ? 9.5f / 14.f : Level == 2 ? 14.2f / 16.2f : 1.f;
+	if (Stat == "BoostSeconds") return Level == 0 ? 1.8f / 3.f : Level == 3 ? 2.9f / 3.8f : 1.f;
+	return 1.f;
+}
 
 bool FCarStart::IsUsual()
 {
@@ -75,6 +86,7 @@ namespace CarStartPage
 		Line(P, Me, TEXT("New car: acceleration"), "NewCarPull", FCarStart::Pull, TEXT("Acceleration"), TEXT("m/s²"), 1.f, 1);
 		Line(P, Me, TEXT("New car: speed and push of the boost"), "NewCarBoostFast", FCarStart::BoostFast, TEXT("BoostSpeed"), TEXT("km/h"), 3.6f, 0);
 		Line(P, Me, TEXT("New car: a full boost lasts"), "NewCarBoostLong", FCarStart::BoostLong, TEXT("BoostSeconds"), TEXT("s"), 1.f, 1);
+		P.Switch(TEXT("New car: the weak boost it had until 28 December"), "NewCarOldBoost", [] { return FCarStart::bOldBoost; }, [](bool b) { FCarStart::bOldBoost = b; bMoved = true; }).Starts(0).EveryCar();
 		Line(P, Me, TEXT("New car: grip in corners"), "NewCarGrip", FCarStart::Grip, TEXT("CornerGrip"), TEXT("of 1"), 1.f, 2);
 		Line(P, Me, TEXT("New car: how quickly it steers"), "NewCarSteer", FCarStart::Steer, TEXT("Steering"), TEXT("of 1"), 1.f, 2);
 		Line(P, Me, TEXT("New car: brakes"), "NewCarBrakes", FCarStart::Brakes, TEXT("BrakePower"), TEXT("of 1"), 1.f, 2);

@@ -18,6 +18,10 @@ struct FCarStart
 	/** For trying out how an upgrade feels: every part at this level. Below 0 it's the player's own garage. */
 	static int32 Try;
 
+	/** For comparing in F1: every new car's boost as it was until 28 December 2026. Its speed, push and seconds, up to the engine levels 5 and 6. */
+	static bool bOldBoost;
+	/** What the old boost was of today's, for this number at this engine level. 1 when it's the same. */
+	static float OldBoost(FName Stat, int32 Level);
 	static bool IsUsual();
 	/** From this level of a part on, nothing here changes it any more. */
 	static int32 SameFrom(FName Part) { return Part == "Engine" ? 7 : 8; }
