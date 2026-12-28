@@ -1156,7 +1156,8 @@ void ACrowd::SendRiders()
 			S.CarAgain = Now + SurfSeconds;
 			// A rider is one of eight and not of a flood: worth a hit, and as tough as a surfer was before there were so many.
 			const float Whole = 1.f / FMath::Max(S.Part, .01f);
-			S.Health *= Whole; S.MaxHealth *= Whole; S.Hits *= Whole; S.Part = 1.f;
+			const float Sturdy = S.Info->bCrowd ? Whole / ARoundGame::FloodTough(Round->Wave()) : Whole;
+			S.Health *= Sturdy; S.MaxHealth *= Sturdy; S.Hits *= Whole; S.Part = 1.f;
 			S.bFree = true; S.LeaveAt = 0.f; S.Gate = INDEX_NONE;
 			Play(S, ESurferClip::Ride);
 		}

@@ -326,7 +326,7 @@ namespace
 	{
 		FRoundHere H = Open("Coast", 9, 3);
 		if (!H.R || !H.S) return;
-		H.Step(15.f);
+		H.Step(30.f); // the first ones ride in and are on their feet by then
 		Begin(H, ESmall::Lunch);
 		Expect(H.Runs(), "Lunch Break: it starts");
 		if (!H.Runs()) return;

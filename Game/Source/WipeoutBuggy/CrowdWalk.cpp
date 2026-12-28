@@ -86,6 +86,11 @@ void ACrowd::PlanWalk(FSurfer& S)
 void ACrowd::Scatter(FSurfer& S, float Seconds)
 {
 	if (!IsFoe(S) || S.Info->bBoss || S.Info->bFlies) return;
+	if (IsWalking(S) && Map->Roads.IsValidIndex(S.Road))
+	{
+		S.PushRest = 0.;
+		Push(S, Dice.FRandRange(4.f, 24.f), Map->Roads[S.Road].Forward(S.Along).GetRotated(Dice.FRandRange(-70.f, 70.f)));
+	}
 	S.PushRest = FMath::Max(S.PushRest, Now + Seconds);
 	S.StopRest = FMath::Max(S.StopRest, Now + Seconds);
 	if (!Grid.IsLoaded() || !S.Info->bRoams || S.Info->bHuntsCar || !Map->Roads.IsValidIndex(S.Road)) return;

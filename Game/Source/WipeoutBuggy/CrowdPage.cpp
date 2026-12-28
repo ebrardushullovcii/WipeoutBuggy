@@ -29,6 +29,7 @@ namespace CrowdPage
 		Flood(TEXT("Groups that ride over the first part of the way in the first half of a round, from the next wave on"), TEXT("%"), "RideInEarly", ARoundGame::RideEarlyTry, 100, 5, 100);
 		Flood(TEXT("The same at the end of a round"), TEXT("%"), "RideInShare", ARoundGame::RideInTry, 100, 5, 100);
 		Flood(TEXT("They like places this close to the car, but never follow it"), TEXT("m"), "RideInMetres", ARoundGame::RideOffTry, 1, 5, 150);
+		P.Number(TEXT("Health of plain surfers up to the middle of a round, next to an even share of the crowd's"), TEXT("%"), "CrowdTougher", 10, 10, 1000, 0, [] { return ARoundGame::Try(ARoundGame::ToughTry, "CrowdTougher") * 100.0; }, [](double V) { ARoundGame::ToughTry = float(V / 100.0); }).Starts(FGameData::Get().Rule("CrowdTougher") * 100.0);
 		// These count for everybody who lands from now on.
 		P.Number(TEXT("Who leaves the road"), TEXT("%"), "CrowdFree", 5, 0, 100, 0, [] { return ACrowd::Leaving() * 100.0; }, [](double V) { ACrowd::FreeShare = V / 100.0; }).Starts(FGameData::Get().Rule("LeaveRoadShare") * 100.0);
 		// These two count from the next wave on.

@@ -406,6 +406,8 @@ float ARoundGame::FloodFalls(int32 OfWave)
 	return FMath::Clamp((OfWave - From) / (To - From), 0.f, 1.f);
 }
 
+float ARoundGame::FloodTough(int32 OfWave) { return FMath::Lerp(1.f, FMath::Lerp(FMath::Max(Try(ToughTry, "CrowdTougher"), .1f), 1.f, FloodFalls(OfWave)), FloodShare(OfWave)); }
+
 float ARoundGame::CrowdTimes(int32 OfWave)
 {
 	const FGameData& D = FGameData::Get();
@@ -687,7 +689,7 @@ void ARoundGame::Fight(float Dt)
 				Noise("Arrive", FVector(Ship.X, Ship.Y, 300.));
 				for (int32 i = 0; i < G.Count; ++i)
 				{
-					FSurfer& S = Surfers->Spawn(G.Enemy, G.Road, Dice.FRand() * (Who.bCrowd && Room > 0.f ? FMath::Max(Rule("LandingDeep"), 6.f) : 6.f), Dice.FRandRange(-500.f, 500.f), Surfers->Newer.Health(G.Enemy, W.HealthMultiplier * (bBoss ? DifficultyInfo().BossHealth * TougherBosses : DifficultyInfo().EnemyHealth * TougherSurfers)) * OneOf(Who), W.DamageMultiplier * DifficultyInfo().EnemyDamage * OneOf(Who));
+					FSurfer& S = Surfers->Spawn(G.Enemy, G.Road, Dice.FRand() * (Who.bCrowd && Room > 0.f ? FMath::Max(Rule("LandingDeep"), 6.f) : 6.f), Dice.FRandRange(-500.f, 500.f), Surfers->Newer.Health(G.Enemy, W.HealthMultiplier * (bBoss ? DifficultyInfo().BossHealth * TougherBosses : DifficultyInfo().EnemyHealth * TougherSurfers)) * OneOf(Who) * (Who.bCrowd ? FloodTough(WaveNow) : 1.f), W.DamageMultiplier * DifficultyInfo().EnemyDamage * OneOf(Who));
 					S.bChestCarrier = G.bChest && i == 0;
 					S.Part = OneOf(Who);
 				}
@@ -1170,8 +1172,8 @@ void ARoundGame::HurtCar(float Damage, const FString& By, const FSurfer* Who)
 	// Everybody around the car together can only take so much of it in a second, so there is always time to drive out. What they didn't take is kept for one second.
 	static const FString RammedToo(TEXT(" rammed"));
 	const FName Kind(*(By.EndsWith(RammedToo) ? By.LeftChop(RammedToo.Len()) : By));
-	// The plane and the combine count too. "Other" is only the F1 menu and the tests.
-	if (const FEnemyInfo* Its = FGameData::Get().Enemies.Find(Kind); Its ? !Its->bBoss : By != TEXT("Other"))
+	// The maps' own two that hit the car, the plane and the combine, count too.
+	if (const FEnemyInfo* Its = FGameData::Get().Enemies.Find(Kind); Its ? !Its->bBoss : By == TEXT("Flight 9") || By == TEXT("The combine"))
 		if (const float Lasts = CarLasts(); Lasts > 0.f)
 		{
 			const double Now = Surfers->Clock();

@@ -1853,7 +1853,8 @@ namespace
 		const int32 AtFirst = Fullest();
 		for (FSurfer& S : Round->Crowd()->Surfers) Round->Crowd()->Scatter(S, 6.f);
 		for (int32 t = 0; t < 100; ++t) StepWorld(World, 0.1f);
-		Expect(AtFirst > 100 && Fullest() <= 85, "Tsunami: " + std::to_string(Fullest()) + " of a heap of " + std::to_string(AtFirst) + " are still together after ten seconds");
+		const int32 AtLast = Fullest();
+		Expect(AtFirst > 100 && AtLast <= 85, "Tsunami: " + std::to_string(AtLast) + " of a heap of " + std::to_string(AtFirst) + " are still together after ten seconds");
 	}
 
 	// ================================================================ A boss in the last wave hits the tank softer, everybody else and every other wave don't (RoundGame.cpp)
