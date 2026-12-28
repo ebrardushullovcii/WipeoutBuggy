@@ -48,7 +48,10 @@ void ATowerActor::ThinkFan(float Dt, TArray<FSurfer*>& InRange)
 			{
 				if (S->bDead || S->Mood == ESurferMood::Held || C->IsFresh(*S)) continue;
 				S->HeldBy = Index; S->HeldUntil = Now + 3.;
-				if (!C->InAir(*S) && Round->Map().Roads.IsValidIndex(S->Road) && C->MaySendBack(*S)) C->BlowToSea(*S, C->PlaceAtSea(*S, Together));
+				if (!C->InAir(*S) && Round->Map().Roads.IsValidIndex(S->Road) && C->MaySendBack(*S))
+				{
+					if (const float To = C->PlaceAtSea(*S, Together); To >= 0.f) C->BlowToSea(*S, To);
+				}
 				C->Hurt(*S, HurricaneDmg, Me);
 			}
 			if (Together)
@@ -73,7 +76,7 @@ void ATowerActor::ThinkFan(float Dt, TArray<FSurfer*>& InRange)
 			if (!ACrowd::IsFoe(S) || S.Road != Road || S.Mood == ESurferMood::Held) continue;
 			S.HeldBy = Index; S.HeldUntil = HoldUntil;
 			if (C->InAir(S)) { C->Hurt(S, HurricaneDmg, Me); continue; }
-			C->BlowToSea(S, C->PlaceAtSea(S, Together));
+			if (const float To = C->PlaceAtSea(S, Together); To >= 0.f) C->BlowToSea(S, To);
 			C->Hurt(S, HurricaneDmg, Me);
 		}
 		for (float A = 10.f; A < R.Length(); A += 16.f) { const FVector2f P = R.At(A); Round->Fx()->Ring(FVector(P.X, P.Y, C->RoadGround(Road, A) + 80.f), 900.f, Wind, 0.7f); }

@@ -340,7 +340,7 @@ public:
 	void Anger(FSurfer& S);
 	/** Back to the very start of its road, near the ship. */
 	void BlowToSea(FSurfer& S, float Along);
-	/** Where along the road the wind drops this one when it blows Together back at once, over the whole width: 14 metres as always for a few, and a longer stretch the more they are. Never further up than they were. */
+	/** Where along the road the wind drops this one when it blows Together back at once, over the whole width: 14 metres as always for a few, and a longer stretch the more they are. Never further up than they were, and below 0 if there is no room anywhere: then they stay where they are. */
 	float PlaceAtSea(FSurfer& S, int32 Together);
 	/** After a heap: everybody goes a way of their own, and for so many seconds nobody holds them or pushes them together again. */
 	void Scatter(FSurfer& S, float Seconds);

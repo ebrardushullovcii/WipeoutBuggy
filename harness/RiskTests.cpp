@@ -1850,7 +1850,7 @@ namespace
 		// Nor does a finished giant fan, which blows a whole road back at once.
 		std::map<int32, int32> OnRoad;
 		for (const FSurfer& S : Round->Crowd()->Surfers) OnRoad[S.Road] += ACrowd::IsFoe(S);
-		for (FSurfer& S : Round->Crowd()->Surfers) if (ACrowd::IsFoe(S)) Round->Crowd()->BlowToSea(S, Round->Crowd()->PlaceAtSea(S, OnRoad[S.Road]));
+		for (FSurfer& S : Round->Crowd()->Surfers) if (ACrowd::IsFoe(S)) if (const float To = Round->Crowd()->PlaceAtSea(S, OnRoad[S.Road]); To >= 0.f) Round->Crowd()->BlowToSea(S, To);
 		for (int32 i = 0; i < 20; ++i) StepWorld(World, 0.1f);
 		const int32 Blown = Heap();
 		Expect(Blown <= Room * 2, "Landing room: the wind blew " + std::to_string(Blown) + " into 10 m, with room for " + std::to_string(Room));

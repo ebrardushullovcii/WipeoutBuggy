@@ -1814,15 +1814,17 @@ float ACrowd::PlaceAtSea(FSurfer& S, int32 Together)
 	const FRoad& R = Map->Roads[S.Road];
 	if (Most <= 0.f) return Dice.FRand() * 14.f;
 	const float Was = FVector2f::Distance(S.Flat(), R.At(0.f)) / 100.f, Longest = FMath::Max(R.Length() * .5f, 14.f);
+	const float WasOff = S.Off, WasWant = S.WantOff;
 	float Deep = FMath::Clamp(Together * 15.f / Most, 14.f, Longest), Along = 0.f;
 	for (int32 Try = 0; Try < 12; ++Try, Deep = FMath::Min(Deep * 1.15f, Longest))
 	{
 		Along = Dice.FRand() * FMath::Min(Deep, FMath::Max(Was, 14.f));
 		const float Wide = Room(S.Road, Along);
 		S.Off = S.WantOff = Dice.FRandRange(-Wide, Wide);
-		if (TakeRoom(S, R.At(Along, S.Off))) break;
+		if (TakeRoom(S, R.At(Along, S.Off))) return Along;
 	}
-	return Along;
+	S.Off = WasOff; S.WantOff = WasWant;
+	return -1.f;
 }
 
 void ACrowd::BlowToSea(FSurfer& S, float Along)
