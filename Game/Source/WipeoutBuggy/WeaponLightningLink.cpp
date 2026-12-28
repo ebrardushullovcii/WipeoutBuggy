@@ -306,7 +306,7 @@ private:
 		{
 			DrawLine(K, c, Age);
 			// The washing line is live, so a thin bolt winds around it.
-			if (FLinkLook::bElectric && Age > 0.2f) Jag(K.From, K.To - (K.To - K.From).GetSafeNormal() * Wrist, 10, 45.f, Flicker(c) * 31 + c * 977, false, FlashAt(LineLong(K)));
+			if (FLinkLook::bElectric && Age > 0.2f) Jag(K.From, K.To - (K.To - K.From).GetSafeNormal() * Wrist, 13, 60.f, Flicker(c) * 31 + c * 977, true, FlashAt(LineLong(K)));
 			return;
 		}
 		// Pieces of two metres, end to end, stretched a little so that a whole number fits. The first moment it shoots out from the cat.
