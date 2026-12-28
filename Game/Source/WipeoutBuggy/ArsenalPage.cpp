@@ -144,6 +144,7 @@ namespace ArsenalPage
 		P.Switch(TEXT("Hunt a chest carrier from the next wave"), "ChestCarriers", [] { return ALootField::bCarriers; }, [](bool b) { ALootField::bCarriers = b; }).Starts(1).EveryCar();
 		P.Number(*FString::Printf(TEXT("Prizes in each of waves %d to %d, on the map and on marked enemies (every other wave has one)"), FMath::RoundToInt(FGameData::Get().Rule("PrizesFromWave")), FMath::RoundToInt(FGameData::Get().Rule("PrizesToWave"))), TEXT(""), "PrizesPerWave", 1, 1, 5, 0,
 			[] { return ALootField::ManyPrizes >= 0.f ? ALootField::ManyPrizes : FGameData::Get().Rule("PrizesPerWave"); }, [](double V) { ALootField::ManyPrizes = float(V); }).Starts(FGameData::Get().Rule("PrizesPerWave")).EveryCar();
+		P.Number(TEXT("XP for towers from a chest when everything on the car is maxed"), TEXT("XP"), "FullChestXp", 25, 0, 1000, 0, [] { return ALootField::FullXp >= 0.f ? ALootField::FullXp : FGameData::Get().Rule("FullChestXp"); }, [](double V) { ALootField::FullXp = float(V); }).Starts(FGameData::Get().Rule("FullChestXp")).EveryCar();
 		P.Switch(TEXT("Show the carrier and chest badge"), "ShowCarriers", [] { return ALootField::bShowCarriers; }, [](bool b) { ALootField::bShowCarriers = b; }).Starts(1).EveryCar();
 		P.Action(TEXT("Bring a marked armored surfer near the car"), [G] { if (ARoundGame* R = G()) R->DropSurfers(1, "SurferKitchen", true); }, [G]
 		{

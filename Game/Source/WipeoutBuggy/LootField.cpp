@@ -337,7 +337,15 @@ void ALootField::Open(bool bGold, float Luck)
 }
 
 int32 ALootField::WaveNow() const { return Round ? Round->Wave() : 0; }
-int32 ALootField::MostWeapons() const { return Round->IsEndless() ? MAX_int32 : FLoadout::WeaponsBy(FMath::Max(Round->Wave(), 1)); }
+int32 ALootField::MostWeapons() const
+{
+	if (Round->IsEndless()) return MAX_int32;
+	// Whoever has everything they may have by now gets the next place early. A chest that has nothing to offer is no prize.
+	const int32 All = FMath::RoundToInt(FGameData::Get().Rule("WeaponSlots"));
+	int32 Most = FLoadout::WeaponsBy(FMath::Max(Round->Wave(), 1));
+	while (Most < All && Round->Arms()->Load.Possible(Most).IsEmpty()) ++Most;
+	return Most;
+}
 
 TArray<FOffer> ALootField::DrawSigns(bool bRareForSure, TConstArrayView<FName> NotThese, int32 Count)
 {
@@ -355,8 +363,9 @@ bool ALootField::Deal()
 	Signs = DrawSigns(bOpenGold);
 	if (Signs.IsEmpty())
 	{
-		// Nothing left to improve: the chest fixes the car instead.
+		// Nothing left to improve: XP for the towers instead, and it says so.
 		AEndless::FullChest(Round);
+		++FullOnes;
 		Round->Noise2D("RepairDone");
 		return false;
 	}

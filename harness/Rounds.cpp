@@ -636,7 +636,7 @@ namespace
 		/** How thick the crowd stands and how much of it is where the player is, for each wave: samples, the sum and the most of the fullest 10 m square away from the tank,
 		    the sum and the most within 40 m of the car, samples with more than 50 there, the sum of those in front of the car within 90 m, everybody, and how many squares held more than 80. */
 		std::map<int32, std::array<double, 15>> Dense;
-		double NextDense = 0, PileAt = 0;
+		double NextDense = 0, PileAt = 0, NextLadder = 0;
 		FList Piles;
 		void SeeCrowd()
 		{
@@ -702,6 +702,8 @@ namespace
 			D[0] += 1; D[1] += Top; D[2] = FMath::Max(D[2], double(Top)); D[3] += Near; D[4] = FMath::Max(D[4], double(Near)); D[5] += Near > 50; D[6] += Seen; D[7] += All; D[8] += Top > 80; D[9] += TopShore; D[10] = FMath::Max(D[10], double(TopShore)); D[11] += TopShore > 120; D[12] = FMath::Max(D[12], double(TopLand)); D[13] += TopLand > 80; D[14] += Near > 15;
 		}
 		std::map<int32, int32> WeaponLevels;
+		/** At the end of each wave: chests opened, weapons, their levels, merged ones, effects, their levels, what could still get better with the places open by then, and with all of them, and chests that found nothing. */
+		std::map<int32, std::array<int32, 9>> Ladder;
 		void Watch(float Dt)
 		{
 			if (bNoLoot) { Game->Loot()->Plan.Reset(); Game->Loot()->Boxes.Reset(); }
@@ -716,6 +718,14 @@ namespace
 				int32 LevelsNow = 0;
 				for (const FCarried& C : Game->Weapons->Load.Weapons) LevelsNow += C.Level;
 				WeaponLevels[Game->Wave()] = LevelsNow;
+				if (Game->News.RoundSeconds >= NextLadder)
+				{
+					NextLadder = Game->News.RoundSeconds + 0.5;
+					const FLoadout& L = Game->Weapons->Load; int32 Supers = 0, Effects = 0;
+					for (const FCarried& C : L.Weapons) { const FWeaponInfo* W = L.Weapon(C.Name); Supers += W && W->bSuper; }
+					for (const FCarried& C : L.Effects) Effects += C.Level;
+					Ladder[Game->Wave()] = { Game->Loot()->Opened, L.Weapons.Num(), LevelsNow, Supers, L.Effects.Num(), Effects, L.Possible(FLoadout::WeaponsBy(Game->Wave())).Num(), L.Possible(6).Num(), Game->Loot()->FullOnes };
+				}
 			}
 			Bosses.See(Game, Game->Surfers, Dt); Specials.See(Game->Surfers, Car, Dt); Surprised.See(Game);
 			if (!PlanWeapons && Player->SavedSite != SiteWas)
@@ -889,6 +899,7 @@ namespace
 				FJson LevelsByWave = MakeShared<FJsonObject>();
 				for (const auto& X : WeaponLevels) LevelsByWave->SetNumberField(FString::FromInt(X.first), X.second);
 				All->SetObjectField(TEXT("weapon_levels"), LevelsByWave);
+				{ FList L; for (const auto& X : Ladder) { FList Row; Row.Add(MakeShared<FJsonValueNumber>(X.first)); for (const int32 V : X.second) Row.Add(MakeShared<FJsonValueNumber>(V)); L.Add(MakeShared<FJsonValueArray>(Row)); } All->SetArrayField(TEXT("ladder"), L); }
 				{ FList L; for (const auto& X : Dense) { FList Row; Row.Add(MakeShared<FJsonValueNumber>(X.first)); for (const double V : X.second) Row.Add(MakeShared<FJsonValueNumber>(R1(V))); L.Add(MakeShared<FJsonValueArray>(Row)); } All->SetArrayField(TEXT("dense"), L); All->SetArrayField(TEXT("piles"), Piles); }
 				FList Rows; for (const auto& X : Stood) { FList L; L.Add(MakeShared<FJsonValueNumber>(X.first)); for (const int32 V : X.second) L.Add(MakeShared<FJsonValueNumber>(V)); Rows.Add(MakeShared<FJsonValueArray>(L)); } All->SetArrayField(TEXT("stood"), Rows);
 				Rows.Reset(); for (const auto& X : Beat) { const FJson O = MakeShared<FJsonObject>(), By = MakeShared<FJsonObject>(); O->SetNumberField(TEXT("wave"), X.first.first); O->SetNumberField(TEXT("road"), X.first.second + 1); for (const auto& Y : X.second) By->SetNumberField(Y.first == -1 ? FString(TEXT("car")) : Y.first == -2 ? FString(TEXT("ram")) : Y.first == -3 ? FString(TEXT("item")) : FString::FromInt(Y.first + 1), Y.second); O->SetObjectField(TEXT("by"), By); Rows.Add(MakeShared<FJsonValueObject>(O)); } All->SetArrayField(TEXT("sides"), Rows);

@@ -45,6 +45,10 @@ public:
 	static inline bool bCarriers = true, bShowCarriers = true;
 	/** Prizes a wave plans, on the map and on marked enemies together. One, and more in the middle of the round, where the car is built. F1 changes how many that is, below 0 is rules.csv. */
 	static inline float ManyPrizes = -1.f;
+	/** XP from a chest when everything is full. From F1, and below 0 it is FullChestXp in rules.csv. */
+	static inline float FullXp = -1.f;
+	/** So many chests of this round found nothing left to improve. */
+	int32 FullOnes = 0;
 	static int32 Prizes(int32 Wave)
 	{
 		const FGameData& D = FGameData::Get();

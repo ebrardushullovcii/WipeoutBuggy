@@ -19,6 +19,7 @@
 #include "RoundTest.h"
 #include <cstdio>
 #include <functional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -138,6 +139,44 @@ namespace
 		Loot.Close();
 	}
 
+	/** Everything at the top before the next weapon place is due, as in the owner's first round on version 13. */
+	void NeverEmpty()
+	{
+		ARoundGame* R = Coast();
+		if (!R) return;
+		ALootField& Loot = *R->Loot();
+		FLoadout& Load = R->Arms()->Load;
+		const FGameData& D = FGameData::Get();
+		const int32 All = FMath::RoundToInt(D.Rule("WeaponSlots")), Top = FMath::RoundToInt(D.Rule("WeaponMaxLevel")), EffectTop = FMath::RoundToInt(D.Rule("EffectMaxLevel"));
+		int32 Wave = R->Wave();
+		while (FLoadout::WeaponsBy(Wave) < All - 1) ++Wave;
+		R->SkipTo(Wave); R->StartWave();
+		Expect(FLoadout::WeaponsBy(R->Wave()) == All - 1, "one place is still closed in wave " + std::to_string(R->Wave()));
+		const auto Fill = [&](int32 Many)
+		{
+			for (const FName N : Load.WeaponNames()) if (const FWeaponInfo* I = Load.Weapon(N); I && I->bReady && !I->bSuper && (Load.WeaponLevel(N) || Load.Weapons.Num() < Many)) Load.Give(N, Top);
+			for (const FName N : Load.EffectNames()) if (Load.EffectLevel(N) || Load.Effects.Num() < D.Rule("EffectSlots")) Load.Give(N, EffectTop);
+		};
+		Fill(All - 1);
+		Expect(Load.Weapons.Num() == All - 1 && Load.Possible(All - 1).IsEmpty(), "everything that's allowed so far is at the top");
+		// No merge may be asked here, only what a chest without one does.
+		const auto Open = [&] { Loot.Open(); if (Loot.IsPicking() && Loot.Asks().Num() && !Loot.Answer(NAME_None)) Loot.Close(); };
+		const int32 Xp = R->Xp;
+		Open();
+		Expect(Loot.IsPicking() && Loot.Offers().Num() > 0, "the chest offers something");
+		for (const FOffer& O : Loot.Offers()) Expect(!O.bEffect && !O.From, Str(O.Name) + " is a new weapon for the last place");
+		Loot.Take(0); Loot.Close();
+		Expect(Load.Weapons.Num() == All, "the car has " + std::to_string(Load.Weapons.Num()) + " weapons");
+		// Now really everything.
+		Fill(All);
+		Expect(Load.Possible(All).IsEmpty(), "nothing can get better");
+		const int32 Full = Loot.FullOnes;
+		Open();
+		Expect(!Loot.IsPicking() && Loot.FullOnes == Full + 1, "there is nothing to pick");
+		Expect(R->Xp == Xp + FMath::RoundToInt(D.Rule("FullChestXp")), "it brings " + std::to_string(R->Xp - Xp) + " XP");
+		Expect(Str(R->News.TrickWorth).find(std::to_string(R->Xp - Xp)) != std::string::npos && !R->News.TrickText.IsEmpty(), "and says so: " + Str(R->News.TrickText) + " " + Str(R->News.TrickWorth));
+	}
+
 	void ThrownOut()
 	{
 		ARoundGame* R = Coast();
@@ -150,6 +189,13 @@ namespace
 		Expect(Loot.ThrowsLeft() == 1 && Loot.CanThrow(1) && Loot.ThrowOut(1), "one can go");
 		Expect(Loot.Offers().Num() == 3 && Loot.Offers()[0].Name == Before[0].Name && Loot.Offers()[2].Name == Before[2].Name && !Names(Before).Contains(Loot.Offers()[1].Name), "the others stay and something new takes its place: " + Listed(Before) + " became " + Listed(Loot.Offers()));
 		Expect(Loot.ThrowsLeft() == 0 && !Loot.CanThrow(0) && !Loot.ThrowOut(0), "only one in a round");
+		// Only that one card is gone. Every place stays, and so does everything else that could hang there.
+		{
+			const auto Could = [&](bool bWithout) { std::set<std::string> Out; const TSet<FName> Was = Load.ThrownOut; if (!bWithout) Load.ThrownOut.Reset(); for (const FOffer& X : Load.Possible(6)) Out.insert(Str(X.Name) + " " + std::to_string(X.From)); Load.ThrownOut = Was; return Out; };
+			std::set<std::string> All = Could(false), Left = Could(true);
+			Expect(All.size() == Left.size() + 1, "of " + std::to_string(All.size()) + " cards " + std::to_string(Left.size()) + " are left");
+			for (const std::string& N : Left) Expect(All.count(N) == 1, N + " wasn't there before");
+		}
 		Loot.Take(0); Loot.Close();
 		FRandomStream Dice(3);
 		bool bBack = false;
@@ -327,7 +373,7 @@ int TestLoot(const std::string& Repo, const std::string& Maps)
 	FGameData::Reload();
 	const bool bHaveMap = !Maps.empty() && FStage::LoadMap(Maps, TEXT("Coast"));
 	struct FCase { const char* Name; std::function<void()> Run; bool bMap; };
-	const std::vector<FCase> Cases = { { "a_new_roll_once_per_wave", OncePerWave, true }, { "thrown_out_for_the_round", ThrownOut, true }, { "nearly_everything_full", NearlyEmpty, true }, { "save_and_continue", SaveAndContinue, true }, { "lost_where_a_car_gets", LostWhereACarGets, true }, { "robots_only_when_asked", RobotsOnlyWhenAsked, true }, { "every_card_has_its_signs", Signs, false } };
+	const std::vector<FCase> Cases = { { "a_new_roll_once_per_wave", OncePerWave, true }, { "thrown_out_for_the_round", ThrownOut, true }, { "a_chest_is_never_empty", NeverEmpty, true }, { "nearly_everything_full", NearlyEmpty, true }, { "save_and_continue", SaveAndContinue, true }, { "lost_where_a_car_gets", LostWhereACarGets, true }, { "robots_only_when_asked", RobotsOnlyWhenAsked, true }, { "every_card_has_its_signs", Signs, false } };
 	int32 Bad = 0;
 	for (const FCase& C : Cases)
 	{

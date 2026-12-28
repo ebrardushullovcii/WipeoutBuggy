@@ -33,6 +33,7 @@ PairOfferWeight,1.5,times,Once you own both weapons of a super weapon their next
 WeaponSlots,6,slots,
 SecondWeaponWave,3,wave,Chests can bring a second weapon from this wave on. Until then the one you start with has to do
 NextWeaponWaves,4,waves,After that the car gets room for one more weapon every so many waves until all slots are open. 0 opens them all at once. Endless waves always have all of them
+FullChestXp,150,XP,What a chest brings for towers when nothing on the car can get better any more. It also fixes the car a bit. Endless mode has its own number
 EffectSlots,6,slots,
 WeaponMaxLevel,5,levels,
 EffectMaxLevel,3,levels,
