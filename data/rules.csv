@@ -66,7 +66,7 @@ MainRoadLeaves,0.6,share,On the wave's main road this much of the usual share le
 RideInShare,0.5,share,Groups of plain surfers that take their boards over the first part of the way. They have a fixed goal on the way to the tank and never follow the car
 RideInEarly,1,share,The same up to the wave in CrowdTimesFallFrom. From there it goes over to RideInShare by CrowdTimesFallTo
 RideInTogether,50,surfers,So many who land one after the other ride to the same part of the island
-CrowdTougher,4.5,times,Health of one of the flood next to an even share up to the wave in CrowdTimesFallFrom. By CrowdTimesFallTo it is an even share
+CrowdTougher,4.5,times,Health of one of the flood next to an even share up to the wave in CrowdTimesFallFrom. They hit the tank that much softer. By CrowdTimesFallTo it is an even share
 CrowdTankHits,3,times,How hard surfers hit the tank next to what they do to the car and to towers
 RideInMetres,28,m,They like places this close to the car. Never closer than 28 when they choose and nobody gets off within 25
 CrowdTimesFrom,6,wave,The first wave with some of the flood
