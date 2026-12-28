@@ -43,21 +43,48 @@ void SRoundScreens::LinkPairs(const FPainter& P)
 {
 	Offer.Reset();
 	if (!bCompare || !bPairLines || bGroup || !Pick.IsNone() || !MergedTowers::AllowedThisRound(*Round)) return;
+	const bool Explain = Spots.Is("MergeIntro") && (!bMouse || bOver);
+	const auto Above = [this](const ATowerActor& T, FVector2f Point)
+	{
+		for (const auto& Button : TowerButtons)
+		{
+			if (FVector2f::DistSquared(Button.Foot, Point) > .01f) continue;
+			const float Tall = 2.f * (Point.Y - Button.Centre.Y) + 12.f;
+			return Point - FVector2f(0, Tall + ((T.bFree || T.IsReady() || Sleeping(T) || T.HasGoal() || T.Tier[0] == 6 || T.Tier[1] == 6) ? 36.f : 5.f));
+		}
+		return Point - FVector2f(0, 95);
+	};
 	const auto& Towers = Round->AllTowers();
 	for (int32 I = 0; I < Towers.Num(); ++I)
 	{
 		ATowerActor* T = Towers[I];
-		if (!T || !T->Site || MergedTowers::IsMerged(*T) || FMath::Max(T->Tier[0], T->Tier[1]) < 4) continue;
+		if (!T || !T->Site || MergedTowers::IsMerged(*T) || (!Explain && FMath::Max(T->Tier[0], T->Tier[1]) < 4)) continue;
 		FVector2f A;
 		if (!Project(T->GetActorLocation(), A)) continue;
 		for (int32 J = I + 1; J < Towers.Num(); ++J)
 		{
 			ATowerActor* Other = Towers[J];
-			if (!Other || !MergedTowers::GrowingPair(*Round, *T, *Other)) continue;
+			if (!Other || !MergedTowers::GrowingPair(*Round, *T, *Other, Explain)) continue;
 			FVector2f B;
 			if (!Project(Other->GetActorLocation(), B)) continue;
-			const TArray<FVector2f> Line{ A, B };
+			const FVector2f Left = Above(*T, A), Right = Above(*Other, B);
+			const float Top = FMath::Min(Left.Y, Right.Y) - 18.f;
+			const FVector2f Peak((Left.X + Right.X) * .5f + (FMath::Abs(Left.X - Right.X) < 28 ? 34.f : 0.f), Top);
+			const TArray<FVector2f> Line{ Left, Peak, Right };
 			P.Line(Line, Ink, 12); P.Line(Line, Mustard, 6);
+			for (const FVector2f End : { Left, Right }) P.Circle(End, 7.f, Mustard, 3.f, Ink);
+			P.Star(Peak, 10, Cream);
+			if (Explain) for (const FVector2f End : { A, B })
+			{
+				// Open outlines keep the tower art visible even when one tower has two partners.
+				TArray<FVector2f> Rim;
+				for (int32 Segment = 0; Segment <= 24; ++Segment)
+				{
+					const float Angle = Segment * PI / 12.f;
+					Rim.Add(End - FVector2f(0, 34) + FVector2f(34 * FMath::Cos(Angle), 39 * FMath::Sin(Angle)));
+				}
+				P.Line(Rim, Ink, 6.f); P.Line(Rim, Mustard, 3.f);
+			}
 		}
 		ATowerActor* Mate = nullptr;
 		FMergeInfo Recipe;
@@ -73,8 +100,17 @@ void SRoundScreens::MergeSign(const FPainter& P)
 	{
 		if (!Chosen.IsValid() && !Round->IsEndless())
 		{
-			P.Plate(EPlate::Mustard, { W - 310, 111 }, { 285, 60 });
+			const FVector2f At(W - 310, 111);
+			const bool Explain = Spots.Is("MergeIntro") && (!bMouse || bOver);
+			P.Plate(EPlate::Mustard, At, { 285, 60 });
 			P.Text(TEXT("Merge round!"), { W - 168, 123 }, EFont::Sign, 25, Ink, EAlign::Center);
+			Spots.Add({ "MergeIntro", At, { 285, 60 }, [] {}, true });
+			if (Explain)
+			{
+				P.Plate(EPlate::Navy, { W - 487, 177 }, { 462, 98 });
+				P.Text(TEXT("Bring a path to tier 6 on each"), { W - 256, 191 }, EFont::Black, 24, Cream, EAlign::Center);
+				P.Text(TEXT("linked tower to merge them."), { W - 256, 224 }, EFont::Black, 24, Mustard, EAlign::Center);
+			}
 		}
 		return;
 	}

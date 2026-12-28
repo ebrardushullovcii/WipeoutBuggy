@@ -90,7 +90,8 @@ namespace MergedTowers
 	bool IsLucky(const ARoundGame& Round);
 	bool AllowedThisRound(const ARoundGame& Round);
 	/** Early connection on the building map. Buying still checks the finished pair. */
-	bool GrowingPair(const ARoundGame& Round, const ATowerActor& One, const ATowerActor& Two);
+	bool GrowingPair(const ARoundGame& Round, const ATowerActor& One, const ATowerActor& Two, bool bAllLevels = false);
+	const ATowerActor* PreviewPair(const ARoundGame& Round, const ATowerActor& Tower, FMergeInfo& Recipe);
 	/** Whether the build screen should offer it: in endless mode, or once in a lucky normal round, and only when the merge is Ready in the data. */
 	bool Offered(const ARoundGame& Round, const ATowerActor& Tower, ATowerActor*& Other, FMergeInfo& Becomes);
 	/** A linked pair, even before either half reaches tier six. Empty when there's no recipe here. */
