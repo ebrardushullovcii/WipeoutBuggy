@@ -73,6 +73,7 @@ namespace RoundPage
 		P.Switch(TEXT("Show where crowds pass while placing"), "BuildCrowdMap", [] { return SRoundScreens::bRoadCrowds; }, [](bool b) { SRoundScreens::bRoadCrowds = b; }).Starts(1);
 		P.Switch(TEXT("Undo purchases during a build visit"), "BuildUndo", [] { return FBuildUndo::bEnabled; }, [](bool b) { FBuildUndo::bEnabled = b; }).Starts(1);
 		P.Switch(TEXT("Join nearby merge partners from tier 4"), "BuildPairs", [] { return SRoundScreens::bPairLines; }, [](bool b) { SRoundScreens::bPairLines = b; }).Starts(1);
+		P.Switch(TEXT("Wait for first earnings before marking idle in early waves"), "BuildIdleGrace", [] { return SRoundScreens::bIdleGrace; }, [](bool b) { SRoundScreens::bIdleGrace = b; }).Starts(1);
 		P.Switch(TEXT("Mark idle towers and cycle with Tab"), "BuildAlerts", [] { return SRoundScreens::bAttention; }, [](bool b) { SRoundScreens::bAttention = b; }).Starts(1);
 		P.Switch(TEXT("Gold burst on purchase"), "BuildPulse", [] { return SRoundScreens::bBuyPulse; }, [](bool b) { SRoundScreens::bBuyPulse = b; }).Starts(1);
 		P.Switch(TEXT("First steps, goal labels and borrowing hints"), "BuildHelp", [] { return SRoundScreens::bBuildHelp; }, [](bool b) { SRoundScreens::bBuildHelp = b; }).Starts(1);

@@ -160,6 +160,8 @@ bool SRoundScreens::IdleAfterWave(const ARoundGame& Game, const ATowerActor& T)
 	const bool Between = Game.GetPhase() != ERoundPhase::Fighting;
 	const int32 Completed = Game.Wave() - (Between ? 0 : 1);
 	if (Completed <= T.PlacedIn || !T.bSaves || T.IsKnockedOut() || T.bFree || !T.Info) return false;
+	// In the opening, a tower can be waiting for its first landing on a road that is still closed.
+	if (bIdleGrace && Completed < Game.Rule("MainRoadFromWave") && (Between ? T.Earned : T.EarnedAtWaveStart) <= 0.f) return false;
 	const FName Type = T.Info->Name;
 	if (Type == "Bank" || Type == "MaxVolume" || Type == "Signpost" || Type == "LifeguardPost" || Type == "Decoy" ||
 		Type == "ShirtCannon" || (Type == "GiantFan" && T.Tier[1] > T.Tier[0])) return false;
