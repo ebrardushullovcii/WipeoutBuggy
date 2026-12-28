@@ -47,6 +47,7 @@ public:
 	void WriteNow() { if (bOpen) Flush(); }
 	/** A line in the round's file, with when and where. */
 	void Tell(const FString& What, const TSharedRef<FJsonObject>& More);
+	void TowerSold(const class ATowerActor& Tower, int32 Paid, int32 Refund, int32 Vault, int32 Left);
 
 	// ---- for the F1 menu
 	static inline bool bOn = true;
@@ -83,8 +84,7 @@ private:
 	void Line(const TSharedRef<FJsonObject>& What);
 	void Flush();
 	/** Somebody used a line of the F1 menu. */
-	void Used(const FString& Page, const FString& Name);
-	static bool IsHarmless(const FString& Page);
+	void Used(const FString& Page, const FString& Name, bool bRules);
 
 	bool bListens = false, bLogs = false, bRobot = false, bOpen = false, bEnded = false, bInWave = false, bCheats = false, bPicking = false;
 	TWeakObjectPtr<const ARoundGame> Game;

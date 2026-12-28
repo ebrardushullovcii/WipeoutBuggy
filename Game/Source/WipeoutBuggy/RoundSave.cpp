@@ -419,12 +419,22 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 		if (const int32 Lead = AEndless::LeadOf(&R, *T); Lead != INDEX_NONE) One->SetNumberField(TEXT("lead"), Lead);
 		const bool bGift = Finds && Finds->IsGift(*T); // the crown's upgrade is kept with the finds, or every tower would get one
 		Put(One, TEXT("bar"), T->Bar); One->SetBoolField(TEXT("free"), T->bFree && !bGift);
-		if (T->HasGoal()) { One->SetNumberField(TEXT("goalPath"), T->GoalPath); One->SetNumberField(TEXT("goalTier"), T->GoalTier); }
+		if (const int32 Path = T->GoalPath(); Path != INDEX_NONE)
+		{
+			// Version 13 can still read the next goal, and 13.1 keeps the other path too.
+			One->SetNumberField(TEXT("goalPath"), Path);
+			One->SetNumberField(TEXT("goalTier"), T->Goals[Path]);
+			if (T->Goals[1 - Path]) One->SetNumberField(TEXT("otherGoal"), T->Goals[1 - Path]);
+		}
 		Put(One, TEXT("earned"), T->Earned); Put(One, TEXT("earnedAtStart"), T->EarnedAtWaveStart); Put(One, TEXT("earnedLast"), T->EarnedLastWave);
 		Put(One, TEXT("health"), T->Health); One->SetBoolField(TEXT("out"), T->IsBroken());
 		Put(One, TEXT("saved"), T->Character() ? T->Character()->Savings() : 0.f); // what lies in Clamantha's bank, or when Whistler rescues again
 		One->SetNumberField(TEXT("dice"), T->Dice.GetCurrentSeed());
-		if (const AEndless* E = AEndless::Of(&R)) One->SetNumberField(TEXT("worth"), E->AddedWorth(*T)); // what a merge cost, less what coupons saved
+		if (const AEndless* E = AEndless::Of(&R))
+		{
+			One->SetNumberField(TEXT("worth"), E->AddedWorth(*T));
+			One->SetNumberField(TEXT("spent"), E->PaidFor(*T)); // keep the original price across balance changes
+		}
 		All.Add(MakeShared<FJsonValueObject>(One));
 	}
 	O->SetArrayField(TEXT("towers"), All);
@@ -526,6 +536,11 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 	if (R.Chests->Rolled > 0) { O->SetNumberField(TEXT("rolledIn"), R.Chests->RolledIn); O->SetNumberField(TEXT("rolled"), R.Chests->Rolled); }
 	if (R.Chests->ThrownOuts > 0) O->SetNumberField(TEXT("thrownOuts"), R.Chests->ThrownOuts);
 	if (!Load.ThrownOut.IsEmpty()) PutNames(O, TEXT("thrownOut"), Load.ThrownOut.Array());
+	// What a full car gets: the open cards, what is taken without asking, and the garage points this round has had.
+	if (bOpen && R.Chests->bFull) O->SetBoolField(TEXT("fullChest"), true);
+	if (R.Chests->Always != EFullPrize::None) O->SetNumberField(TEXT("fullAlways"), int32(R.Chests->Always));
+	if (R.Chests->Points > 0) O->SetNumberField(TEXT("chestPoints"), R.Chests->Points);
+	if (R.Chests->FullOnes > 0) O->SetNumberField(TEXT("fullChests"), R.Chests->FullOnes);
 	// A chest that still waits for an answer about a merge has no signs yet.
 	O->SetBoolField(TEXT("asks"), bOpen && R.Chests->Merges.Num() > 0);
 	if (!R.Chests->Rested.IsEmpty())
@@ -697,7 +712,9 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 		Here.Add(nullptr);
 		const FTowerInfo* I = D.Tower(RoundFile::Word(One, TEXT("kind")));
 		if (!I) continue;
-		const int32 Want[2] = { Whole(One, TEXT("a"), 6), Whole(One, TEXT("b"), 6) }, Id = Whole(One, TEXT("square"), MAX_int32), Worth = Whole(One, TEXT("worth"), 100000000, -100000000);
+		const int32 Want[2] = { Whole(One, TEXT("a"), 6), Whole(One, TEXT("b"), 6) }, Id = Whole(One, TEXT("square"), MAX_int32);
+		const int32 Worth = One->HasField(TEXT("spent")) ? Whole(One, TEXT("spent")) - CostOf(*I, Want[0], Want[1])
+			: Whole(One, TEXT("worth"), 100000000, -100000000);
 		const FVector At = Place(One);
 		int32 Site = INDEX_NONE;
 		if (Yes(One, TEXT("anywhere"))) Site = R.Roads.AddSite(At, (float)Num(One, TEXT("yaw"), -360.0, 360.0), (float)Num(One, TEXT("base"), 0.0, 5000.0)); // exactly where it stood
@@ -723,7 +740,9 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 		// Files from before this was kept: the longer path.
 		if (const int32 Lead = (int32)Num(One, TEXT("lead"), 0.0, 1.0, Want[0] >= Want[1] ? 0.0 : 1.0); T->Tier[Lead] > 2) AEndless::SetLead(&R, *T, Lead);
 		T->bFree = Yes(One, TEXT("free")); T->Bar = (float)Num(One, TEXT("bar"), 0.0, 1e6); // from before towers had savings, both can be there: the free upgrade that waited is still one, and the bar is savings now
-		if (const int32 Path = Whole(One, TEXT("goalPath"), 1), Goal = Whole(One, TEXT("goalTier"), 6); Goal > 0 && T->CanReach(Path, Goal)) T->SetGoal(Path, Goal);
+		const int32 GoalPath = Whole(One, TEXT("goalPath"), 1);
+		T->SetGoal(1 - GoalPath, Whole(One, TEXT("otherGoal"), 6));
+		T->SetGoal(GoalPath, Whole(One, TEXT("goalTier"), 6));
 		T->bToldReady = T->IsReady();
 		T->Earned = (float)Num(One, TEXT("earned"), 0.0, 1e9); T->EarnedAtWaveStart = (float)Num(One, TEXT("earnedAtStart"), 0.0, 1e9); T->EarnedLastWave = (float)Num(One, TEXT("earnedLast"), 0.0, 1e9);
 		if (Yes(One, TEXT("out"))) { T->Health = 0.f; T->HurtTower(1.f); }
@@ -840,7 +859,9 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 	});
 	if (bAlreadyTaken) R.Chests->Signs.Reset();
 	R.Chests->OpenLuck = float(Num(O, TEXT("openLuck"), -1.0, 10000.0, -1.0));
-	if (Yes(O, TEXT("asks"))) R.Chests->Open(Yes(O, TEXT("goldSigns")), R.Chests->OpenLuck); // asks again, or shows its signs
+	R.Chests->Always = EFullPrize(Whole(O, TEXT("fullAlways"), 3)); R.Chests->Points = Whole(O, TEXT("chestPoints"), 1000000); R.Chests->FullOnes = Whole(O, TEXT("fullChests"), 100000);
+	// The cards for a full car depend on nothing but the round, so they are simply dealt again.
+	if (Yes(O, TEXT("asks")) || Yes(O, TEXT("fullChest"))) R.Chests->Open(Yes(O, TEXT("goldSigns")), R.Chests->OpenLuck); // asks again, or shows its signs
 	else if (R.Chests->Signs.Num())
 	{
 		// The same three signs as before, so nobody leaves to roll them again.

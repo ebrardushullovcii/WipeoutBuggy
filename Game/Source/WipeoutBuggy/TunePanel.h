@@ -14,7 +14,7 @@ class UBuggyTuning;
 struct FTuneFound { int32 Page = INDEX_NONE, Line = INDEX_NONE; };
 
 /** One line that isn't at its default. */
-struct FTuneDifference { FString Page, Name, Text; };
+struct FTuneDifference { FString Page, Name, Text; /** It can change how a round goes, and somebody set it. */ bool bRules = false; };
 
 /**
  * F1: the menu for trying things out while playing. Its pages come from TuneMenu.h, and any file can add one.
@@ -89,8 +89,10 @@ public:
 	TArray<FTuneDifference> Differences() const;
 	/** For robots that play: puts one line, by its key, back to the game's own value until the game closes. Nothing is saved, because a test never writes the player's file. Returns the line as the reports name it if it was changed, or nothing. */
 	FString PutBack(FName Key);
-	/** Told whenever somebody changes a line or presses Enter on it, with the names of the page and the line. */
-	TFunction<void(const FString&, const FString&)> OnUsed;
+	/** Told whenever somebody changes a line or presses Enter on it, with the names of the page and the line, and whether the line can change how a round goes. */
+	TFunction<void(const FString&, const FString&, bool)> OnUsed;
+	/** Whether using this line can change how a round goes. Looks, sound, signs and numbers that are only shown never do. */
+	static bool ChangesRules(const FTunePage& P, const FTuneLine& L);
 
 private:
 	friend class FTunePage;
@@ -118,7 +120,7 @@ private:
 	/** One step on a line, from the keys, a button or the wheel. */
 	void ChangeLine(int32 Line, int32 Way);
 	void ResetLine(int32 Line);
-	void Tell(const FTuneLine& L) { if (!Pages.IsValidIndex(Page)) return; Use(Page); if (OnUsed) OnUsed(Pages[Page].Name, L.Name); }
+	void Tell(const FTuneLine& L) { if (!Pages.IsValidIndex(Page)) return; Use(Page); if (OnUsed) OnUsed(Pages[Page].Name, L.Name, ChangesRules(Pages[Page], L)); }
 	void SlideTo(const FVector2D& At);
 	/** Remembers what the player changed on this car, and fills in all numbers for the picked car, stage and setup. */
 	void KeepSetup();

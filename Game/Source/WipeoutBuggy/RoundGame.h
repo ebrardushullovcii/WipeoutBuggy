@@ -60,6 +60,8 @@ struct FXpDrop
 	FVector FlyFrom = FVector::ZeroVector;
 	/** The water reached it once. Since then it goes up and down with it. */
 	bool bAfloat = false;
+	/** How much of its way to the car it does in a second. From far away it takes longer, so many of them are a stream. */
+	float Pace = 4.5f;
 };
 
 /** What the menus give a round. Without one, so in tests, a round picks for itself. */
@@ -170,6 +172,8 @@ public:
 	static inline float CrowdSize = 1.f;
 	/** How many of this group come, on this difficulty and with what the F1 menu says. */
 	int32 HowMany(const FWaveGroup& G, int32 OfWave) const;
+	/** Number of each enemy scheduled to land, including groups replaced by hunters. No random draws. */
+	void PreviewArrivals(const FWaveInfo& W, TFunctionRef<void(FName, int32, int32)> Send) const;
 	/** The flood: so many times the plain surfers in that wave, as strong as before all together. CrowdTimes in rules.csv, growing in from CrowdTimesFrom to CrowdTimesFull, times F1's crowd size. */
 	static float CrowdTimes(int32 OfWave);
 	static float FloodShare(int32 OfWave);
@@ -203,6 +207,9 @@ public:
 	/** F1: how long a full car lasts at least in a crowd. Below 0 it is the difficulty's own, 0 is no limit. */
 	/** F1: how much gentler each one gets when the car drives into many at once. Below 0 is RamCrowd in rules.csv. */
 	static inline float RamCrowdTry = -1.f;
+	/** F1: what a star is worth. Below 0 the difficulty says it. */
+	static inline float StarXpFor = -1.f;
+	float StarXp() const { return StarXpFor >= 0.f ? StarXpFor : FGameData::bOldNumbers ? 1.f : DifficultyInfo().StarXp; }
 	static inline float CarLastsFor = -1.f;
 	float CarLasts() const { return CarLastsFor >= 0.f ? CarLastsFor : FGameData::bOldNumbers ? 0.f : DifficultyInfo().CarLasts; }
 	/** How many may stand in 10 metres of a road before the next group goes somewhere else or waits on the ship. 0 is no limit. */
@@ -271,7 +278,7 @@ public:
 	/** This upgrade becomes what the tower works towards. The same one again: no goal any more. No when it can't get there. */
 	bool ToggleGoal(ATowerActor& T, int32 Path, int32 Tier);
 	/** For the F1 menu: may goals spend the player's XP, and how much do they always leave? */
-	static inline bool bGoalsTakeXp = true;
+	static inline bool bGoalsTakeXp = false;
 	static inline float GoalsLeave = 0.f;
 	bool FreeUpgrade(ATowerActor& T, int32 Path);
 	bool PayRepair(ATowerActor& T);
@@ -439,12 +446,16 @@ public:
 	FWaveStory WholeRound() const { return Tell({}, {}); }
 	FString NameOf(const FWaveStory& S) const;
 	const TArray<FXpDrop>& Stars() const { return Drops; }
+	/** Every star within so many cm sets off to the car. Returns what they are worth. */
+	float PullStars(const FVector& At, float Reach, int32& Count);
 
 	int32 QueueLeft() const { return Queue.Num(); }
 	/** The tower kinds of this round, in the order of their numbers. */
 	const TArray<FName>& TowerKinds() const { return Kinds; }
 	/** Towers help each other: longer reach and faster fire. Call after any change. */
 	void LinkTowers();
+	/** After splitting or selling, the tower that follows moves into the gap. */
+	void RemoveTower(ATowerActor& T);
 	TArray<FTornado> Tornadoes;
 	int32 Xp = 0;
 	FRoundNews News;
@@ -545,6 +556,7 @@ private:
 	bool bInGarage = false;
 	TArray<FRollingWave> Waters;
 	TArray<FXpDrop> Drops;
+	double PickupHeard = -1.;
 	struct FJet { FVector From, To; float Time; bool bHot; };
 	TArray<FJet> Jets;
 	struct FSnowRow { FVector At, Side; float Time, Seconds; float Yaw; };

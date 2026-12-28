@@ -1,0 +1,14 @@
+# Same seeds and placement plan. The robot repairs, takes free upgrades and gives new towers goals.
+name: Tower goals and the player wallet
+map: Coast
+difficulty: Medium
+garage: 0
+waves: all
+rounds: 8
+
+[One goal with player XP]
+player: mixed, skill 0.6, goal paths 1, goal wallet 1
+[Two goals with player XP]
+player: mixed, skill 0.6, goal paths 2, goal wallet 1
+[Two goals with savings only]
+player: mixed, skill 0.6, goal paths 2, goal wallet 0

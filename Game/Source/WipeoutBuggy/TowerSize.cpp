@@ -12,8 +12,8 @@ namespace
 {
 	static FTunePageMaker Window(TEXT("Round"), 40, [](FTunePage& P, UTunePanel&)
 	{
-		P.Switch(TEXT("Tower window: the camera steps back for big towers"), "TowerWindowFits", [] { return FTowerSize::bFit; }, [](bool b) { FTowerSize::bFit = b; }).Starts(1).EveryCar();
-		P.Number(TEXT("Tower window: how much of the picture a big tower may fill"), TEXT("%"), "TowerWindowFill", 5, 30, 100, 0, [] { return double(FTowerSize::Fill); }, [](double V) { FTowerSize::Fill = float(FMath::Clamp(V, 30.0, 100.0)); }).Starts(85).EveryCar();
+		P.Switch(TEXT("Tower window: the camera steps back for big towers"), "TowerWindowFits", [] { return FTowerSize::bFit; }, [](bool b) { FTowerSize::bFit = b; }).Starts(1).EveryCar().Looks();
+		P.Number(TEXT("Tower window: how much of the picture a big tower may fill"), TEXT("%"), "TowerWindowFill", 5, 30, 100, 0, [] { return double(FTowerSize::Fill); }, [](double V) { FTowerSize::Fill = float(FMath::Clamp(V, 30.0, 100.0)); }).Starts(85).EveryCar().Looks();
 	});
 }
 

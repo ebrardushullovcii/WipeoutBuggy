@@ -109,11 +109,13 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 
 **Driving into a crowd.** `RamCrowd` in `rules` makes each ram cheaper the more there were just before: the cost is divided by 1 plus `RamCrowd` for each of them, and they're forgotten within a few seconds. The first bump costs all of it. Hits by surfers and bosses don't change.
 
+**What stars are worth.** `StarXp` in `difficulties` is the share of `DropXp` a surfer's star brings. It's a little lower on Medium and Hard, because the little Dustins bring in more of them.
+
 **The car's limit.** `CarLasts` in `difficulties` is how many seconds a full car lasts at least, however many surround or ram it. Bosses aren't held back. The plane at the airport and the combine in the corn count like surfers.
 
 **The last boss.** `LastBossTankHits` is what a boss in the last wave does to the tank. Nobody holds bosses back at the tank, so one who got there used to empty it alone.
 
-**Prizes.** `PrizesPerWave` in `rules` is how many chests each wave from `PrizesFromWave` to `PrizesToWave` plans. Those that aren't on the map are on marked enemies, one in each part of the wave. All other waves plan one, and a boss carries his alone.
+**Prizes.** `PrizesPerWave` in `rules` is how many chests each wave from `PrizesFromWave` to `PrizesToWave` plans. A weapon place opens early for a car that has everything else at the top. If really everything is full, a chest has three other cards: XP for towers (`FullChestXp`, and `FullChestXpMore` for each wave after `FullChestXpFrom`), garage points (`FullChest` in `garage_points`) or repairs (`FullChestTank`, `FullChestCar`, `FullChestTowers`). Those that aren't on the map are on marked enemies, one in each part of the wave. All other waves plan one, and a boss carries his alone.
 
 **Surfer leaders** always drop a chest (`ChestChance` 1), where they fall. If one gets through to the tank, the chest is lost. `MapChests` is lower in waves with leaders, so the total stays about the same.
 

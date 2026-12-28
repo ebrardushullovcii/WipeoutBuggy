@@ -21,6 +21,8 @@ struct FFxShot
 	/** Whose it is and how much show it may make when it lands, see WeaponShow.h. Throw() fills them in. */
 	FName Of;
 	float Show = 1.f;
+	/** Callbacks of a cannon or freezer capture that tower. Leave other shots in flight. */
+	const class ATowerActor* FiredBy = nullptr;
 };
 
 struct FFxWave
@@ -43,6 +45,7 @@ public:
 	void Clear();
 
 	void Throw(FFxShot Shot);
+	void ForgetTower(const ATowerActor& T) { Shots.RemoveAll([&T](const FFxShot& S) { return S.FiredBy == &T; }); }
 	void Splash(const FVector& At, float Power, EFxLook Look = EFxLook::Water, const FVector& Drift = FVector::ZeroVector, TOptional<float> KnownGroundZ = {});
 	void Foam(const FVector& At, float Power);
 	void Confetti(const FVector& At, int32 Count);
