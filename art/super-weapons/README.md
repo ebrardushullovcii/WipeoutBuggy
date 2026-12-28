@@ -109,6 +109,8 @@ A round can have two super weapons, several normal ones and 300 surfers on scree
 
 ## Tsunami in the game
 
+**Since 28 December the game draws something else:** the whole whale of the whale drop leaps out of the waves, rolls over and dives back in. The ring's water is one closed wave made in code, see `RingPiece()` in `WaveFoot.cpp`. `FloWave` and `BigFlo` below, only a head and flippers, are what the F1 switch "whole whales" brings back. The game had squashed them to about half their height, and the calm view shrank each tenth of the ring on its own, so the ring fell apart into flat tiles.
+
 - Spawn ten `FloWave` around the car, 36° apart. The origin is on the ground under Flo and the car is in her −Y direction. At distance `r` from the car, place each at that distance and scale it evenly by `r / 30`. Then the ten always close the ring.
 - Go from `r` = 3 to 30 in about 2 seconds. A new ring starts every 1.5 seconds, so a baby ring and a big ring are visible together. Hit surfers when the ring reaches them. At the end, sink it into the ground.
 - Start each clip `i / 10` later than its neighbour. Then the arms go round the ring like in a stadium.

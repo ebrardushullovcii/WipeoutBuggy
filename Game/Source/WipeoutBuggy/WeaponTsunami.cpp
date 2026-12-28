@@ -1,21 +1,26 @@
 #include "BuggyPawn.h"
+#include "Engine/World.h"
 #include "FxField.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
 #include "WaveFoot.h"
+#include "WeaponDriversView.h"
 #include "WeaponMapShow.h"
 #include "WeaponSendBack.h"
 
 /**
- * Tsunami: personal wave and whale drop. A giant ring of ten whales rolls out from the car, carrying crowds along.
+ * Tsunami: personal wave and whale drop. A closed ring of water rolls out from the car, carrying crowds along, and whales leap out of it, roll over and dive back in.
  * Round effect, the Big One: once per wave, when everybody has landed and more than Enemies are alive, or when the tank has lost
  * more than TankLost health in this wave. A siren, then one closed wave as wide as the map with giant Flos on it. It starts behind
  * the tank and carries everybody on its crest to the beach of the road with the most towers, where they land in one heap: soaked, dizzy,
  * calm and weak. Flyers near the tank are carried out and stay on the ground, and bosses on the ground lose BossMetres of their road.
+ * Whales burst out of its face all the way, and the last one belly flops beside the heap.
+ * All of them are the whole whale of the whale drop, always in her own proportions: Leaping(). The older Flo, only a head and flippers that sat on the wave, is still there in F1 to compare.
  * It does no damage of its own, and its numbers are the Tsunami rows of data/merge_effect_stats.csv.
  */
 class FTsunamiAct : public FSendBackAct
 {
+	static constexpr int32 MostRingWhales = 8;
 	struct FTide
 	{
 		FShot W;
@@ -25,7 +30,19 @@ class FTsunamiAct : public FSendBackAct
 		TSet<int32> Done;
 		TArray<int32> Riders;
 		FPropMemo Memo[10];
+		/** The way the car looked when it set off, and to which side the first whale leaps. */
+		float Yaw = 0.f, Side = 1.f;
+		FPropMemo Whale[MostRingWhales];
+		/** Where the pieces of the ring were in the last frame. */
+		FTransform Was[FWaveFoot::RingParts];
+		uint64 WasAt = 0;
 	};
+	/** A whale in the air or half in the water: the middle of her body, and how she's turned. */
+	struct FLeaper { FVector Mid = FVector::ZeroVector; float Yaw = 0.f, Tip = 0.f, Roll = 0.f, Size = 1.f, Stretch = 0.f; };
+	/** One whale of the Big One. Side is her place along the wave, Phase where in her round of leaping and diving she starts. */
+	struct FLane { float Side = 0.f, Phase = 0.f, Size = 1.f, Turn = 0.f, Seen = 1.f; FPropMemo Memo; };
+	/** The last whale of the Big One. She leaps off the crest over the heap and belly flops beyond it. T is her own clock, and below 0 there's none. */
+	struct FFlop { FVector From = FVector::ZeroVector, To = FVector::ZeroVector; float T = -1.f, Yaw = 0.f, Size = 1.f, Seen = 1.f; bool bLanded = false; FPropMemo Memo; };
 	/** Somebody the Big One has not reached yet, and how far along its way that one stands, in cm. */
 	struct FAhead { float Along = 0.f; int32 Id = 0; };
 	/** Somebody on the crest. Side and Back are where that one rides, HeapAlong and HeapSide where it comes down, all in cm seen from the heap. Flyers get off earlier. */
@@ -52,9 +69,16 @@ class FTsunamiAct : public FSendBackAct
 		/** The ground under the ends of the wave's pieces. */
 		float Ground[Spans + 1] = {};
 		FPropMemo Memo[10];
+		TArray<FLane> Lanes;
+		bool bFlopped = false;
 	};
 
 	TArray<FTide> Tides;
+	FFlop Flop;
+	/** The water of the car's own rings. */
+	FInstancePool RingWater;
+	bool bRingShown = false;
+	int32 RingsSoFar = 0;
 	/** A boss on his way back, and how high his own wave has lifted him by now, in cm. */
 	struct FBossRide : FWayBack { float Up = 0.f; };
 	TArray<FBossRide> Sending;
@@ -90,13 +114,19 @@ class FTsunamiAct : public FSendBackAct
 	static constexpr float RollStep = 380.f, RollsFar = 10500.f, RollThick = 0.10f;
 
 public:
-	virtual TArray<FName> Pieces() const override { return { "FloWave", "BigWave", "BigWaveEnd_L", "BigWaveEnd_R", "BigFlo", "BigFoam" }; }
+	virtual TArray<FName> Pieces() const override { return { "FloWave", "BigWave", "BigWaveEnd_L", "BigWaveEnd_R", "BigFlo", "BigFoam", "Whale", "Splash" }; }
 	virtual FPartClips Part() const override { return { TEXT(""), TEXT("Flippers_Wave"), 1.f }; }
-	virtual void Prewarm() override { if (!FootRolls.Mesh && Arms) FootRolls.Mesh = FWaveFoot::MakeRoll(Arms); }
+	virtual void Prewarm() override
+	{
+		if (!FootRolls.Mesh && Arms) FootRolls.Mesh = FWaveFoot::MakeRoll(Arms);
+		if (!RingWater.Mesh && Arms) RingWater.Mesh = FWaveFoot::MakeRing(Arms);
+	}
 	virtual void Clear() override
 	{
 		FSendBackAct::Clear();
 		Tides.Reset();
+		Flop = FFlop();
+		RingsSoFar = 0;
 		FBigWaveShow::Clear();
 		SetDown();
 		Big = FBigOne();
@@ -118,6 +148,8 @@ public:
 		Tide.Vel = Car() ? Car()->GetState().Velocity * 0.7f : FVector::ZeroVector;
 		Tide.Time = -0.2f;
 		Tide.bSeen = SeenNow < MostSeen;
+		Tide.Yaw = YawAlong(Ahead());
+		Tide.Side = ++RingsSoFar % 2 ? 1.f : -1.f;
 		Tides.Add(MoveTemp(Tide));
 		Say("TsunamiWave", CarAt());
 		if (Dice().FRand() < 0.2f) After(0.6f, [this] { if (Car()) Say("TsunamiCheer", CarAt()); });
@@ -126,7 +158,16 @@ public:
 
 	virtual void Move(float Dt) override
 	{
+		if (bRingNow)
+		{
+			bRingNow = false;
+			const bool bAsUsual = AArsenal::bAlways;
+			AArsenal::bAlways = true;
+			Fire(Shot());
+			AArsenal::bAlways = bAsUsual;
+		}
 		MoveTides(Dt);
+		MoveFlop(Dt);
 		if (!EffectOn() || Round().IsOver())
 		{
 			SetDown();
@@ -173,6 +214,7 @@ public:
 	{
 		DrawTides();
 		DrawBigOne();
+		DrawFlop();
 		DrawRolls();
 	}
 
@@ -184,6 +226,7 @@ private:
 		for (int32 k = 0; k < Tides.Num(); ++k)
 		{
 			FTide& Tide = Tides[k];
+			const float Before = Tide.Time;
 			Tide.Time += Dt;
 			Tide.At += FVector(Tide.Vel.X, Tide.Vel.Y, 0) * Dt;
 			Tide.Vel *= FMath::Exp(-0.5f * Dt);
@@ -191,6 +234,7 @@ private:
 			Tide.Front = FMath::Lerp(300.f, Tide.W.Reach, FMath::Min(Tide.Time / 2.f, 1.f));
 			const FVector2f Center(Tide.At.X, Tide.At.Y);
 			const bool bEnd = Tide.Time >= 2.f;
+			if (Tide.bSeen && RealWhales()) RingSplashes(Tide, Before);
 			const FShot TideShot = Tide.W;
 			for (FSurfer* Surfer : Near(Center, Tide.Front + 60.f, TideShot))
 			{
@@ -227,6 +271,7 @@ private:
 				const FVector2f FlatAt = Center + FVector2f(FMath::Cos(FMath::DegreesToRadians(Ang)), FMath::Sin(FMath::DegreesToRadians(Ang))) * Tide.Front;
 				const FTransform Flo(FPropArt::Facing(Ang + 180.f), FVector(FlatAt.X, FlatAt.Y, Floor(FlatAt, Tide.At.Z)), FVector(Scale));
 				Surfer->Pos = Flo.TransformPosition(RiderSpots[i % 4]);
+				if (RealWhales()) Surfer->Pos.Z = Flo.GetLocation().Z + RingHigh(Tide) * 1.05f; // on the crest that is there now
 				Surfer->Yaw = Ang + 180.f;
 				if (!bEnd) continue;
 				FBlow Blow;
@@ -352,6 +397,7 @@ private:
 		// Somebody behind where it starts would be left out.
 		if (Big.Ahead.Num() && Big.Ahead[0].Along - Behind < Big.Start) Big.Start = Big.Front = Big.Ahead[0].Along - Behind;
 		Big.Next = 0;
+		PlanLanes();
 		Say("bigone_wave", CarAt());
 		Shake(CarAt(), 0.35f);
 	}
@@ -373,6 +419,8 @@ private:
 
 		const float Gone = FMath::Min(Big.Time / Crosses, 1.f);
 		Big.Front = Big.Start * (1.f - Gone);
+		LaneSplashes(Before);
+		if (!Big.bFlopped && RealWhales() && Big.Time >= Crosses - FlopFrom) StartFlop();
 		for (int32 i = 0; i <= Spans; ++i) Big.Ground[i] = FMath::FInterpTo(Big.Ground[i], Floor(OnWay(Big.Front, EndSide(i)), Big.Sky), Dt, 5.f);
 		while (Big.Next < Big.Ahead.Num() && Big.Ahead[Big.Next].Along <= Big.Front) Take(Big.Ahead[Big.Next++].Id);
 		Carry();
@@ -559,14 +607,272 @@ private:
 	/** The effect was switched off, or the round is over: whoever is on the crest comes down where they are. */
 	void CallOff()
 	{
+		Flop = FFlop();
 		if (Big.Stage == 0 && Big.DizzyAt < 0.0) return;
 		FBigWaveShow::Clear();
 		for (const FRider& R : Big.Riders) if (FSurfer* S = Who(R.Id); S && S->Mood == ESurferMood::Held) Crowd().LetGo(*S, FVector::ZeroVector);
 		Big = FBigOne();
 	}
 
+	// ---- the whales
+
+	/** The whole whale instead of the old Flo, if her model and the ring's water are there. */
+	bool RealWhales() const { return bRealWhales && RingWater.Mesh && Arms->Art().HasModel("Whale"); }
+
+	/** Her middle on a leap that lasts from U = 0 to 1. She starts and ends Low under the water and gets High above it. Rise is how steep the way up is there, per U. */
+	static float LeapUp(float U, float Low, float High, float* Rise = nullptr)
+	{
+		if (Rise) *Rise = (High + Low) * 4.f * (1.f - 2.f * U);
+		return (High + Low) * 4.f * U * (1.f - U) - Low;
+	}
+	/** A big body moves slower than a small one. */
+	static float Beat(float Size) { return 0.75f / FMath::Sqrt(FMath::Clamp(Size, 0.3f, 4.f)); }
+
+	/** A place on the map, without its height. */
+	static FVector2f Below(const FVector& P) { return FVector2f(float(P.X), float(P.Y)); }
+
+	/** Always the same scale in all directions, but for a little squash and stretch along her body. */
+	void PutWhale(const FLeaper& L, float Time, FPropMemo* Memo, float Fade = 1.f, FName Clip = "Whale_Fall_Loop") const
+	{
+		const FQuat Turn = FQuat(FRotator(L.Tip, L.Yaw, L.Roll)) * FPropArt::Facing(0.f);
+		const FVector Scale = FVector(1.f - 0.5f * L.Stretch, 1.f + L.Stretch, 1.f - 0.5f * L.Stretch) * L.Size;
+		Put("Whale", FTransform(Turn, L.Mid - Turn.RotateVector(Skyward(WhaleMiddle * float(Scale.Z))), Scale), Clip, Time, Memo, Fade);
+	}
+
+	// ---- the car's own ring
+
+	/** How high its water stands now, in cm. It grows with the ring, and never so high that the road behind it is gone. */
+	float RingHigh(const FTide& Tide) const { return FMath::Min(25.f + 0.05f * Tide.Front, RingHighest * 100.f) * (1.f - Eased((Tide.Time - 2.f) / 0.4f)); }
+	static float RingWhaleSize(const FTide& Tide) { return RingWhale * FMath::Lerp(0.35f, 1.f, FMath::Clamp(Tide.Front / FMath::Max(Tide.W.Reach, 1.f), 0.f, 1.f)); }
+	static int32 RingCount() { return FMath::Clamp(FMath::RoundToInt(RingWhales), 0, MostRingWhales); }
+	/** Every whale leaps once while her ring rolls, one after the other. This is how far she is: 0 when she comes out and 1 when she's back in. */
+	static float RingLeap(float Time, int32 i) { return (Time - 0.28f - 0.17f * (i % 4)) / RingFlight; }
+	/** The way from the middle of the ring to where she comes out. The first two are ahead of the car, one beside each edge of the road, and the others go round. */
+	static float RingYaw(const FTide& Tide, int32 i, int32 Count) { return Tide.Yaw + Tide.Side * (i == 0 ? 30.f : i == 1 ? -38.f : 30.f + 292.f * (i - 1) / FMath::Max(Count - 1, 1)); }
+
+	/** Where she is at U. She leaps along the crest, away from the road, while the ring carries her outwards. */
+	FLeaper RingLeaper(const FTide& Tide, int32 i, int32 Count, float U) const
+	{
+		FLeaper L;
+		L.Size = RingWhaleSize(Tide);
+		const float Way = i % 2 ? -Tide.Side : Tide.Side, Yaw = RingYaw(Tide, i, Count), Long = 1150.f * L.Size;
+		const FVector Side = Toward(Yaw + 90.f * Way);
+		const FVector2f Flat = Below(Tide.At + Toward(Yaw) * (Tide.Front + 0.2f * RingHigh(Tide)) + Side * (Long * (U - 0.3f) * 2.f));
+		float Rise = 0.f;
+		const float Up = LeapUp(U, 330.f * L.Size, 700.f * L.Size, &Rise);
+		L.Mid = FVector(Flat.X, Flat.Y, Floor(Flat, Tide.At.Z) + RingHigh(Tide) * 0.5f + Up);
+		// Seen from the side, so you see all of her.
+		L.Yaw = Yaw + 68.f * Way;
+		L.Tip = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(Rise, Long * 2.4f)), -62.f, 62.f);
+		// She leans over on the way, so you see that she is round.
+		L.Roll = Way * 28.f * FMath::Sin(UE_PI * FMath::Clamp(U, 0.f, 1.f));
+		L.Stretch = 0.10f * FMath::Cos(UE_TWO_PI * FMath::Clamp(U, 0.f, 1.f));
+		return L;
+	}
+
+	/** Water flies where she breaks out and where she goes back in, and all along the front when the wave breaks. */
+	void RingSplashes(const FTide& Tide, float Before) const
+	{
+		const int32 Count = RingCount();
+		for (int32 i = 0; i < Count; ++i)
+			for (const float U : { 0.13f, 0.87f })
+			{
+				if (RingLeap(Before, i) >= U || RingLeap(Tide.Time, i) < U) continue;
+				const FLeaper L = RingLeaper(Tide, i, Count, U);
+				const FVector At(L.Mid.X, L.Mid.Y, Floor(Below(L.Mid), Tide.At.Z) + RingHigh(Tide));
+				Fx().Splash(At, (U < 0.5f ? 1.5f : 2.2f) * L.Size * 2.f, EFxLook::Water, Toward(Tide.Yaw) * 150.);
+				Fx().Foam(At, 1.6f * L.Size);
+				if (i == 0 && U > 0.5f) { Say("WhaleFlop", At, 0.35f, 1.3f); Shake(At, 0.12f); }
+			}
+		if (Before < 2.f && Tide.Time >= 2.f)
+			for (int32 k = -2; k <= 2; ++k)
+			{
+				const FVector2f P = Below(Tide.At + Toward(Tide.Yaw + k * 17.f) * Tide.Front);
+				Fx().Splash(FVector(P.X, P.Y, Floor(P, Tide.At.Z) + 60.f), 1.3f);
+			}
+	}
+
+	void DrawRing(FTide& Tide)
+	{
+		constexpr int32 Parts = FWaveFoot::RingParts;
+		const float High = RingHigh(Tide), Wide = Tide.Front / FWaveFoot::RingWide, Step = 360.f / Parts;
+		if (High < 2.f) return;
+		// The water runs round while the ring grows. The pieces meet on the ground between them, so there's never a gap, on slopes neither.
+		const float Spin = Tide.Side * Tide.Time * 22.f;
+		FVector Edges[Parts];
+		for (int32 i = 0; i < Parts; ++i)
+		{
+			const FVector2f P = Below(Tide.At + Toward(Spin + (i + 0.5f) * Step) * Tide.Front);
+			Edges[i] = FVector(P.X, P.Y, Floor(P, Tide.At.Z));
+		}
+		const bool bKnown = Tide.WasAt + 1 >= GFrameCounter;
+		for (int32 i = 0; i < Parts; ++i)
+		{
+			const FVector &Last = Edges[(i + Parts - 1) % Parts], &Next = Edges[i], Out = Toward(Spin + i * Step);
+			const FVector2f P = Below(Tide.At + Out * Tide.Front);
+			const FQuat Lean(Out, FMath::Atan2(float(Next.Z - Last.Z), float(FVector::Dist2D(Next, Last))));
+			const FTransform Now(Lean * FPropArt::Facing(Spin + i * Step + 180.f), FVector(P.X, P.Y, (Last.Z + Next.Z) * 0.5), FVector(Wide, Wide, High / 100.f));
+			RingWater.Add(Now, bKnown ? Tide.Was[i] : Now);
+			Tide.Was[i] = Now;
+		}
+		Tide.WasAt = GFrameCounter;
+	}
+
+	void DrawRealTides()
+	{
+		RingWater.Begin();
+		if (!Round().IsOver() && Car())
+		{
+			const FDriversView View(*Car());
+			// She has her own rules for staying out of the way. The calm view would shrink her to a toy whenever there's a lot going on.
+			const TGuardValue<bool> Clearly(FWeaponShow::bSolid, true);
+			for (FTide& Tide : Tides)
+			{
+				if (!Tide.bSeen || Tide.Time < 0.f) continue;
+				DrawRing(Tide);
+				const int32 Count = RingCount();
+				for (int32 i = 0; i < Count; ++i)
+				{
+					const float U = RingLeap(Tide.Time, i);
+					if (U <= 0.f || U >= 1.f) continue;
+					const FLeaper L = RingLeaper(Tide, i, Count, U);
+					PutWhale(L, Tide.Time * Beat(L.Size) + i * 0.13f, &Tide.Whale[i], View.Hides(L.Mid, 480.f * L.Size) ? 0.45f : 1.f);
+				}
+			}
+		}
+		RingWater.End();
+	}
+
+	// ---- the Big One's whales
+
+	/** Every whale is under water for a part of her round. In seconds, for one of this size. */
+	static float LaneRound(const FLane& L) { return 1.25f + 0.55f * L.Size; }
+	static constexpr float LaneAir = 0.8f;
+	/** How far she is on her leap. Below 0 or above 1 she's in the wave. */
+	static float LaneLeap(const FLane& L, float Time) { return FMath::Frac(Time / LaneRound(L) + L.Phase) / LaneAir; }
+
+	/** Mothers and calves by turns, all over the wave. The one closest to the car leaps just as the wave gets there, and none comes down on it. */
+	void PlanLanes()
+	{
+		Big.Lanes.Reset();
+		const float Grown = FMath::Clamp(Tall() * 0.42f, 0.7f, 2.1f) * BigWhale, CarSide = SideOf(CarFlat());
+		const int32 Count = FMath::Clamp(FMath::RoundToInt(Big.Total / (1600.f * Grown)), 4, 16);
+		const float Each = Big.Total / Count, Reaches = Big.Start < -1.f ? Crosses * FMath::Clamp(1.f - AlongOf(CarFlat()) / Big.Start, 0.f, 1.f) : 0.f;
+		int32 Closest = 0;
+		for (int32 i = 0; i < Count; ++i)
+		{
+			FLane& L = Big.Lanes.AddDefaulted_GetRef();
+			L.Side = Big.Middle + (i + 0.5f - Count * 0.5f) * Each;
+			L.Size = Grown * (i % 2 ? 0.55f : 1.f);
+			L.Phase = FMath::Frac(i * 0.618f);
+			L.Turn = i % 2 ? -1.f : 1.f;
+			if (FMath::Abs(L.Side - CarSide) < FMath::Abs(Big.Lanes[Closest].Side - CarSide)) Closest = i;
+		}
+		for (int32 i = 0; i < Count; ++i)
+		{
+			FLane& L = Big.Lanes[i];
+			if (i == Closest) L.Size = FMath::Min(Grown, 1.5f * BigWhale); // or she wouldn't fit into the picture
+			const float Free = 620.f * L.Size + 350.f, Off = L.Side - CarSide;
+			if (FMath::Abs(Off) < Free) L.Side = CarSide + (Off < 0.f ? -Free : Free);
+			if (i == Closest) L.Phase = FMath::Frac(0.5f * LaneAir - (Reaches - 0.8f) / LaneRound(L) + 8.f);
+		}
+	}
+
+	FLeaper LaneLeaper(const FLane& L, float U, float Down) const
+	{
+		FLeaper Out;
+		Out.Size = L.Size;
+		// She bursts out of the wave's face, below the lip and its foam, and dives into the water at its foot. Up on the crest she'd be hidden by the foam from afar, and above the picture from close by.
+		const float Unit = CrestUp() / 1.02f, Long = 0.6f * Unit + 1100.f * L.Size, Side = L.Side + L.Turn * Long * 0.4f * (U - 0.5f);
+		const FVector2f P = OnWay(Big.Front + 0.4f * Unit + Long * U, Side);
+		const float From = 0.2f * CrestUp(), To = -330.f * L.Size, Rise = To - From + 620.f * L.Size * 4.f * (1.f - 2.f * U);
+		Out.Mid = FVector(P.X, P.Y, GroundAt(Side) - Down + FMath::Lerp(From, To, U) + 620.f * L.Size * 4.f * U * (1.f - U));
+		Out.Yaw = YawAlong(FVector(Big.Way.X, Big.Way.Y, 0.f)) + L.Turn * 34.f;
+		Out.Tip = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(Rise, Long * 1.7f)), -58.f, 58.f);
+		Out.Roll = L.Turn * 38.f * FMath::Sin(UE_PI * FMath::Clamp(U, 0.f, 1.f));
+		Out.Stretch = 0.08f * FMath::Cos(UE_TWO_PI * FMath::Clamp(U, 0.f, 1.f));
+		return Out;
+	}
+
+	void LaneSplashes(float Before)
+	{
+		if (!RealWhales()) return;
+		for (const FLane& L : Big.Lanes)
+			for (const float U : { 0.12f, 0.86f })
+			{
+				if (LaneLeap(L, Before) >= U || LaneLeap(L, Big.Time) < U) continue;
+				FVector At = LaneLeaper(L, U, 0.f).Mid;
+				if (U > 0.5f) At.Z = GroundAt(L.Side) + 100.f;
+				Fx().Splash(At, 2.6f * L.Size, EFxLook::Water, FVector(Big.Way.X, Big.Way.Y, 0.3f) * 500.f);
+				Fx().Foam(At, 2.2f * L.Size);
+				if (U > 0.5f && FVector::Dist2D(At, CarAt()) < 5000.) { Say("WhaleFlop", At, 0.7f, 1.05f); Shake(At, 0.4f); }
+			}
+	}
+
+	// ---- the last whale
+
+	/** She leaves the crest this long before the wave is at the beach, flies for FlopFlight, and lies there until her blowhole has been and gone. */
+	static constexpr float FlopFrom = 1.0f, FlopFlight = 1.4f, FlopLies = 1.95f, FlopSinks = 0.7f;
+	void StartFlop()
+	{
+		Big.bFlopped = true;
+		Flop = FFlop();
+		Flop.T = 0.f;
+		Flop.Size = FMath::Clamp(Tall() * 0.48f, 0.9f, 2.3f) * BigWhale;
+		// Beside the heap, on the side away from the car, so she never comes down on anybody you want to see.
+		const float Side = (SideOf(CarFlat()) > 0.f ? -1.f : 1.f) * (HeapMetres() * 50.f + 950.f * Flop.Size);
+		const FVector2f From = OnWay(Big.Front + CrestAt(), Side), To = OnWay(200.f, Side);
+		Flop.From = FVector(From.X, From.Y, GroundAt(Side) + CrestUp());
+		Flop.To = FVector(To.X, To.Y, Floor(To, Big.Sky));
+		// She lands with her face to the driver.
+		Flop.Yaw = YawAlong(CarAt() - Flop.To);
+		Say("WhaleFall", Flop.From, 1.f, 0.8f);
+		Fx().Splash(Flop.From, 3.f);
+	}
+	void MoveFlop(float Dt)
+	{
+		if (Flop.T < 0.f) return;
+		Flop.T += Dt;
+		if (Flop.T > FlopFlight + FlopLies + FlopSinks) { Flop = FFlop(); return; }
+		if (Flop.bLanded || Flop.T < FlopFlight) return;
+		Flop.bLanded = true;
+		const float Wide = 800.f * Flop.Size;
+		Show("Splash", "Splash_Burst", FTransform(FPropArt::Facing(Flop.Yaw), Flop.To, FVector(Flop.Size * 1.1f)), 1.2f, 0.2f);
+		for (int32 k = 0; k < 6; ++k) Fx().Splash(Flop.To + Toward(k * 60.f) * (Wide * 0.8f) + Skyward(60), 2.4f, EFxLook::Water, Toward(k * 60.f) * 500.);
+		Fx().Foam(Flop.To + Skyward(40), 3.f);
+		Fx().Ring(Flop.To + Skyward(30), Wide * 2.f, Froth, 0.7f);
+		Say("WhaleFlop", Flop.To, 1.f, 0.75f);
+		Shake(Flop.To, 1.f);
+		// The whole beach feels her, less the farther away the car is.
+		Shake(CarAt(), 0.45f * FMath::Clamp(1.f - float(FVector::Dist2D(CarAt(), Flop.To)) / 16000.f, 0.25f, 1.f));
+	}
+	void DrawFlop()
+	{
+		if (Flop.T < 0.f || !RealWhales() || !Car()) return;
+		const TGuardValue<bool> Clearly(FWeaponShow::bSolid, true);
+		FLeaper L;
+		L.Size = Flop.Size; L.Yaw = Flop.Yaw;
+		if (Flop.T < FlopFlight)
+		{
+			const float U = Flop.T / FlopFlight, High = 1500.f * Flop.Size;
+			const FVector To = Flop.To + Skyward(WhaleMiddle * Flop.Size);
+			L.Mid = FMath::Lerp(Flop.From, To, double(U)) + Skyward(High * 4.f * U * (1.f - U));
+			// One slow somersault, and flat on her belly in time.
+			L.Tip = 0.f; L.Roll = 360.f * Eased(U / 0.85f);
+			L.Stretch = 0.08f * (1.f - U);
+			PutWhale(L, Flop.T * Beat(L.Size), &Flop.Memo, FDriversView(*Car()).Soften(Flop.Seen, L.Mid, 560.f * L.Size, Round().GetWorld()->GetDeltaSeconds()));
+			return;
+		}
+		// Her own clip has the wobble, the peg that pops off and the jet of water.
+		const float Lies = Flop.T - FlopFlight;
+		L.Mid = Flop.To + Skyward(WhaleMiddle * Flop.Size - 950.f * Flop.Size * Eased((Lies - FlopLies) / FlopSinks));
+		PutWhale(L, Lies, &Flop.Memo, 1.f, "Whale_Flop");
+	}
+
 	void DrawTides()
 	{
+		if (RealWhales()) { bRingShown = true; DrawRealTides(); return; }
+		if (bRingShown) { RingWater.Begin(); RingWater.End(); bRingShown = !RingWater.IsDormant(); }
 		static FVector2f RingDir[20];
 		static bool bRingInit = false;
 		if (!bRingInit)
@@ -591,7 +897,7 @@ private:
 			{
 				const float Ang = i * 36.f;
 				const FVector Pos = GroundDir(RingDir[i * 2]), LeftP = Edges[(i + 9) % 10], RightP = Edges[i];
-				const FQuat Lean(FVector(RingDir[i * 2].X, RingDir[i * 2].Y, 0.f), -FMath::Atan2(float(RightP.Z - LeftP.Z), float(FVector::Dist2D(RightP, LeftP))));
+				const FQuat Lean(FVector(RingDir[i * 2].X, RingDir[i * 2].Y, 0.f), FMath::Atan2(float(RightP.Z - LeftP.Z), float(FVector::Dist2D(RightP, LeftP))));
 				Put("FloWave", FTransform(Lean * FPropArt::Facing(Ang + 180.f), Pos - Skyward(500.f * Scale * Sink), FVector(Scale, Scale * FMath::Max(Tide.W.Look, 0.6f), Scale * Tide.W.Look)), "Flo_StadiumWave", Tide.Time + i * 0.08f, &Tide.Memo[i]);
 			}
 		}
@@ -627,7 +933,7 @@ private:
 		{
 			const FVector2f P = OnWay(Big.Front, (EndSide(i) + EndSide(i + 1)) * 0.5f);
 			const float Low = Big.Ground[i], Next = Big.Ground[i + 1], Long = FMath::Sqrt(FMath::Square(Next - Low) + FMath::Square(Big.Wide));
-			const FQuat Lean(Rolls, -FMath::Atan2(Next - Low, Big.Wide));
+			const FQuat Lean(Rolls, FMath::Atan2(Next - Low, Big.Wide));
 			const float Fat = Size * (i % 2 ? Outer : 1.f);
 			const FTransform Span(Lean * Turn, FVector(P.X, P.Y, (Low + Next) * 0.5f - Down), FVector(Long * Overlap / SpanWide, Fat, Fat));
 			Put("BigWave", Span);
@@ -646,6 +952,22 @@ private:
 		const auto EndFoams = [&](float FromSide, float ToSide) { return FWaveFoot::bOn ? 1.f : Foams(FromSide, ToSide); };
 		Put("BigWaveEnd_R", FTransform(Turn, FVector(Right.X, Right.Y, GroundAt(EndSide(0) + In) - Down), FVector(Size * Outer)), NAME_None, 0.f, nullptr, EndFoams(EndSide(0) - EndLong, EndSide(0)));
 		Put("BigWaveEnd_L", FTransform(Turn, FVector(Left.X, Left.Y, GroundAt(EndSide(Spans) - In) - Down), FVector(Size, Size, Size)), NAME_None, 0.f, nullptr, EndFoams(EndSide(Spans), EndSide(Spans) + EndLong));
+		if (RealWhales())
+		{
+			// While the siren howls the wave is still coming out of the ground, and nobody leaps.
+			if (Big.Stage == 1 || !Car()) return;
+			const FDriversView View(*Car());
+			const float Time = Big.Stage == 3 ? Crosses + Big.Time : Big.Time;
+			for (FLane& L : Big.Lanes)
+			{
+				const float U = LaneLeap(L, Time);
+				// Once the wave sinks, nobody comes out any more.
+				if (U >= 1.f || (Big.Stage == 3 && U * LaneAir * LaneRound(L) < Big.Time)) continue;
+				const FLeaper Leaps = LaneLeaper(L, U, Down);
+				PutWhale(Leaps, Big.Age * Beat(L.Size) + L.Phase, &L.Memo, FMath::Max(View.Soften(L.Seen, Leaps.Mid, 480.f * L.Size, Round().GetWorld()->GetDeltaSeconds()), 0.5f));
+			}
+			return;
+		}
 		const int32 Count = FloCount();
 		for (int32 i = 0; i < Count; ++i)
 		{
@@ -764,7 +1086,7 @@ private:
 		{
 			const float From = Big.Middle + (i - 5) * Each, Low = GroundAt(From), Next = GroundAt(From + Each);
 			const FVector2f P = OnWay(Big.Front, From + Each * 0.5f);
-			const FQuat Lean(Rolls, -FMath::Atan2(Next - Low, Each));
+			const FQuat Lean(Rolls, FMath::Atan2(Next - Low, Each));
 			Put("FloWave", FTransform(Lean * FPropArt::Facing(Yaw), FVector(P.X, P.Y, (Low + Next) * 0.5f - 520.f * High * (1.f - Up)), FVector(Each / FloWide, High, High)), "Flo_StadiumWave", Big.Age + i * 0.08f, &Big.Memo[i]);
 		}
 	}
@@ -772,6 +1094,14 @@ private:
 public:
 	/** F1: how many times bigger the Big One's Flos and their wave are than the ring's would be on this map. */
 	static inline float FloSize = 2.f;
+	/** The middle of the whale's body above her belly at size 1, in cm, and how long a leap out of the ring lasts, in seconds. */
+	static constexpr float WhaleMiddle = 350.f, RingFlight = 1.1f;
+	/** F1: the whole whale leaps out of the waves. Off, the old Flo sits on them. */
+	static inline bool bRealWhales = true;
+	/** F1: size of the ring's whales when it is widest, how many there are in one ring, how high its water gets at most in metres, and the size of the Big One's whales. */
+	static inline float RingWhale = 0.65f, RingWhales = 5.f, RingHighest = 1.6f, BigWhale = 1.f;
+	/** F1: a ring sets off right now. */
+	static inline bool bRingNow = false;
 	/** F1: the car's own ring holds its fire from the siren until the wave has landed. */
 	static inline bool bHoldRing = true;
 	/** F1: the foot of the wave lifts everybody it reaches and carries them up to the crest, instead of them being up there at once. Only what you see. */
@@ -788,12 +1118,18 @@ static FMergeEffect BigOneEffect(TEXT("Tsunami"), TEXT("once a wave, everybody g
 static FTunePageMaker BigOneSizeLine(TEXT("Merge numbers"), 48, [](FTunePage& P, UTunePanel&)
 {
 	P.Number(TEXT("Tsunami, Big One: size of the Flos and their wave"), TEXT("x"), "BigOneFloSize", 0.1, 0.5, 3, 1, [] { return double(FTsunamiAct::FloSize); }, [](double V) { FTsunamiAct::FloSize = float(V); }).Starts(2);
+	P.Number(TEXT("Tsunami: size of the whales in the car's ring"), TEXT("x"), "TsunamiRingWhale", 0.05, 0.1, 1.2, 2, [] { return double(FTsunamiAct::RingWhale); }, [](double V) { FTsunamiAct::RingWhale = float(V); }).Starts(0.65);
+	P.Number(TEXT("Tsunami: whales in one ring"), TEXT(""), "TsunamiRingWhales", 1, 0, 8, 0, [] { return double(FTsunamiAct::RingWhales); }, [](double V) { FTsunamiAct::RingWhales = float(V); }).Starts(5);
+	P.Number(TEXT("Tsunami: how high the ring's water gets"), TEXT("m"), "TsunamiRingHigh", 0.2, 0.6, 5, 1, [] { return double(FTsunamiAct::RingHighest); }, [](double V) { FTsunamiAct::RingHighest = float(V); }).Starts(1.6);
+	P.Number(TEXT("Tsunami, Big One: size of its whales, from the next one on"), TEXT("x"), "BigOneWhale", 0.1, 0.3, 2, 1, [] { return double(FTsunamiAct::BigWhale); }, [](double V) { FTsunamiAct::BigWhale = float(V); }).Starts(1);
 	P.Number(TEXT("Tsunami, Big One: its foam shrinks away this close to the camera"), TEXT("m"), "BigOneFoamAway", 1, 0, 40, 0, [] { return double(FTsunamiAct::FoamAway); }, [](double V) { FTsunamiAct::FoamAway = float(V); }).Starts(12);
 	P.Number(TEXT("Tsunami, Big One: how thick the foam is where it meets the ground"), TEXT("x"), "BigOneFootFoam", 0.1, 0, 3, 1, [] { return double(FWaveFoot::Foam); }, [](double V) { FWaveFoot::Foam = float(V); }).Starts(1);
 }, FTricks::Shown);
 
 static FTunePageMaker BigOneRingLine(TEXT("Merge effects"), 47, [](FTunePage& P, UTunePanel&)
 {
+	P.Action(TEXT("Tsunami: a ring rolls out right now, with the Tsunami on the car"), [] { FTsunamiAct::bRingNow = true; });
+	P.Switch(TEXT("Tsunami: whole whales leap out of its waves (off: Flo sits on them, as before)"), "TsunamiRealWhales", [] { return FTsunamiAct::bRealWhales; }, [](bool b) { FTsunamiAct::bRealWhales = b; }).Starts(1);
 	P.Switch(TEXT("Tsunami, Big One: the car's ring waits while the siren and the wave run"), "BigOneHoldRing", [] { return FTsunamiAct::bHoldRing; }, [](bool b) { FTsunamiAct::bHoldRing = b; }).Starts(1);
 	P.Switch(TEXT("Tsunami, Big One: the foot of the wave picks everybody up and carries them to the crest"), "BigOnePickUp", [] { return FTsunamiAct::bPickUp; }, [](bool b) { FTsunamiAct::bPickUp = b; }).Starts(1);
 	P.Switch(TEXT("Tsunami, Big One: the wave stays whole when it fills the picture"), "BigOneWhole", [] { return FTsunamiAct::bWhole; }, [](bool b) { FTsunamiAct::bWhole = b; }).Starts(1);

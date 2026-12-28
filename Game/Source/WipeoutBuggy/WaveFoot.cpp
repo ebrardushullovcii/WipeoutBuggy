@@ -187,6 +187,48 @@ namespace WaveFootShape
 		return S.Build(TEXT("WaveFootRoll"));
 	}
 
+	/** The closed wave around the car, a piece of it. The same cut as the wave's own model: up its back, which is a gentle swell here because the driver looks at it, over the lip that curls outwards, and down its face to the foot, with a skirt on both sides that stays under the ground. */
+	UStaticMesh* RingPiece()
+	{
+		// Out is away from the car, both in heights of the wave. V as above.
+		static constexpr FCut Profile[] = {
+			{ -1.75f, -1.30f, 0.02f }, { -1.35f, 0.f, 0.10f }, { -0.95f, 0.14f, 0.20f }, { -0.55f, 0.42f, 0.34f }, { -0.24f, 0.74f, 0.47f }, { 0.04f, 0.95f, 0.60f }, { 0.26f, 1.02f, 0.70f }, { 0.48f, 0.97f, 0.82f },
+			{ 0.64f, 0.83f, 0.92f }, { 0.69f, 0.66f, 0.95f }, { 0.44f, 0.70f, 0.84f }, { 0.24f, 0.50f, 0.65f }, { 0.23f, 0.28f, 0.44f }, { 0.40f, 0.12f, 0.30f }, { 1.05f, 0.f, 0.12f }, { 1.90f, -1.30f, 0.02f } };
+		constexpr int32 Rows = UE_ARRAY_COUNT(Profile), Columns = 6;
+		// The wave is flatter than wide: a height of 100 goes with this much width, on a ring of RingWide.
+		constexpr float High = 100.f, Wide = 78.f, Half = UE_PI / FWaveFoot::RingParts;
+		// One swell for each piece, and all of them the same height where they meet.
+		const auto Tall = [](float T) { return 1.f + 0.09f * FMath::Cos(UE_TWO_PI * T) + 0.05f * FMath::Cos(2.f * UE_TWO_PI * T); };
+		const auto On = [&](float T, float Out, float Up)
+		{
+			const float Angle = (2.f * T - 1.f) * Half * 1.02f, Far = FWaveFoot::RingWide + Out * Wide;
+			return FVector3f(FMath::Sin(Angle) * Far, FWaveFoot::RingWide - FMath::Cos(Angle) * Far, Up * High * (Up > 0.f ? Tall(T) : 1.f));
+		};
+		FSheet S;
+		S.Add(Columns, Rows, [&](int32 c, int32 r, FVector3f& Place, FVector3f& Outside, FVector2f& Paint)
+		{
+			const float T = float(c) / (Columns - 1);
+			const FCut& Now = Profile[r]; const FCut& Last = Profile[FMath::Max(r - 1, 0)]; const FCut& Next = Profile[FMath::Min(r + 1, Rows - 1)];
+			Place = On(T, Now.Out, Now.Up);
+			// To the left of the way along the cut
+			const FVector2f Off(-(Next.Up - Last.Up), Next.Out - Last.Out);
+			Outside = FVector3f(0, -Off.X, Off.Y);
+			Paint = FVector2f(T * 0.5f, 1.f - Now.V);
+		});
+		// Rolls of foam on the lip, on the crest and along the foot. The top rows of the picture are white.
+		struct FFoam { float Out, Up, Thick; };
+		constexpr int32 Along = 9, Around = 6;
+		for (const FFoam& F : { FFoam{ 0.62f, 0.78f, 0.17f }, FFoam{ 0.12f, 1.00f, 0.10f }, FFoam{ 1.05f, 0.05f, 0.13f }, FFoam{ -1.30f, 0.03f, 0.10f } })
+			S.Add(Along, Around, [&](int32 c, int32 r, FVector3f& Place, FVector3f& Outside, FVector2f& Paint)
+			{
+				const float T = float(c) / (Along - 1), A = UE_TWO_PI * (r % (Around - 1)) / (Around - 1), Fat = F.Thick * (1.f + 0.38f * FMath::Cos(4.f * UE_TWO_PI * T + F.Out * 9.f));
+				Place = On(T, F.Out + FMath::Cos(A) * Fat, F.Up + FMath::Sin(A) * Fat);
+				Outside = FVector3f(0, -FMath::Cos(A), FMath::Sin(A));
+				Paint = FVector2f(T * 0.5f, 0.025f);
+			});
+		return S.Build(TEXT("WaveRing"));
+	}
+
 	UInstancedStaticMeshComponent* Pool(AActor* Owner, UStaticMesh* Shape, UTexture* Picture, bool bPrevTransforms, int32 Many)
 	{
 		// The towers' water is solid and bends with nothing, so it's cheaper than what the wave itself wears, and as bright.
@@ -200,6 +242,24 @@ namespace WaveFootShape
 	}
 }
 
+/** The wave's own picture. Flo has a material of her own on the ring's piece, so look for the water by its name. */
+static UTexture* WaterPicture(const UStaticMesh& Wave)
+{
+	UTexture* Picture = nullptr;
+	for (const FStaticMaterial& Worn : Wave.GetStaticMaterials())
+		if (const UMaterialInterface* Paint = Worn.MaterialInterface; Paint && Paint->GetName().Contains(TEXT("Water")) && Paint->GetTextureParameterValue(FMaterialParameterInfo("Base"), Picture) && Picture) return Picture;
+	return nullptr;
+}
+
+UInstancedStaticMeshComponent* FWaveFoot::MakeRing(AActor* Owner)
+{
+	const UStaticMesh* Wave = Owner ? LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Art/Props/FloWave.FloWave")) : nullptr;
+	UTexture* Picture = Wave ? WaterPicture(*Wave) : nullptr;
+	if (!Picture) return nullptr;
+	static TStrongObjectPtr<UStaticMesh> Mesh(WaveFootShape::RingPiece());
+	return Mesh ? WaveFootShape::Pool(Owner, Mesh.Get(), Picture, true, RingParts * 3) : nullptr;
+}
+
 UInstancedStaticMeshComponent* FWaveFoot::Make(AActor* Owner, FName Piece, const UStaticMesh* Wave, bool bPrevTransforms)
 {
 	using namespace WaveFootShape;
@@ -210,10 +270,7 @@ UInstancedStaticMeshComponent* FWaveFoot::Make(AActor* Owner, FName Piece, const
 	else if (Piece == "BigWaveEnd_R") { static TStrongObjectPtr<UStaticMesh> Mesh(End(-1.f, TEXT("WaveFootEndR"))); Shape = Mesh.Get(); }
 	else if (Piece == "FloWave") { static TStrongObjectPtr<UStaticMesh> Mesh(Bent()); Shape = Mesh.Get(); }
 	if (!Shape) return nullptr;
-	// The wave's own picture. Flo has a material of her own on the ring's piece, so look for the water by its name.
-	UTexture* Picture = nullptr;
-	for (const FStaticMaterial& Worn : Wave->GetStaticMaterials())
-		if (const UMaterialInterface* Paint = Worn.MaterialInterface; Paint && Paint->GetName().Contains(TEXT("Water")) && Paint->GetTextureParameterValue(FMaterialParameterInfo("Base"), Picture) && Picture) break;
+	UTexture* Picture = WaterPicture(*Wave);
 	if (!Picture) { UE_LOG(LogTemp, Warning, TEXT("WaveFoot: %s has no water picture, so its foot stays as it was"), *Piece.ToString()); return nullptr; }
 	return Pool(Owner, Shape, Picture, bPrevTransforms, 20);
 }
