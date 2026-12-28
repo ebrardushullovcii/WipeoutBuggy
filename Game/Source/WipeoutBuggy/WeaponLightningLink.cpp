@@ -352,7 +352,7 @@ private:
 		const FVector Way = End - From;
 		const float Long = float(Way.Size());
 		if (Long < 30.f || !Car()) return;
-		const FVector Eye = Car()->CameraPlace().GetLocation(), Side = FVector::CrossProduct(Way, FVector::UpVector).GetSafeNormal(UE_SMALL_NUMBER, FVector::RightVector);
+		const FVector Eye = Car()->CameraPlace().GetLocation(), Side = FVector::CrossProduct(Way, FVector::UpVector).GetSafeNormal();
 		FRandomStream Shape(Seed); // only looks, so never the round's own dice
 		float Share[MostJags], Upto[MostJags + 1];
 		for (int32 i = 0; i < N; ++i) { Share[i] = Shape.FRandRange(0.35f, 1.9f); Upto[i] = float(i) / N; }
