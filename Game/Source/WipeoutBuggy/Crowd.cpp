@@ -1202,7 +1202,8 @@ void ACrowd::RideIn(int32 Road, int32 Count)
 	if (Far < 0.f) return;
 	// A place on some road or beside it, well on the way to the tank, where not many are yet. Of a few tries the one that lies best in the part of the island where the player has been
 	// for the last half minute, but never right at the car. The way there never changes afterwards, whatever the car does.
-	if (!FGameData::bOldNumbers && ARoundGame::Try(ARoundGame::RideRoadTry, "RideAlongRoad") > 0.f)
+	// Most follow their road. Whole groups of the others cross the hills together, so there is something to see between the roads too.
+	if (!FGameData::bOldNumbers && ARoundGame::Try(ARoundGame::RideRoadTry, "RideAlongRoad") > 0.f && Dice.FRand() >= ShareOf(FGameData::Get().Enemy("Surfer"), Road))
 	{
 		// Along their own road past the first towers, a group together. From there they walk on along it like everybody on a road.
 		const float Long = Map->Roads[Road].Length(), To = Long * Dice.FRandRange(ARoundGame::Try(ARoundGame::RideFromTry, "RideInFrom"), ARoundGame::Try(ARoundGame::RideToTry, "RideInTo"));
