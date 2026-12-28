@@ -290,7 +290,7 @@ namespace
 		if (!PC || !PC->Panel) return;
 		SRoundScreens& Signs = *PC->Panel;
 		using ENote = SRoundScreens::ENote;
-		Signs.Round = Round; Signs.bHelp = false;
+		Signs.Owner = PC; Signs.Round = Round; Signs.bHelp = false;
 		Round->bEndlessHealth = true;
 		const auto Kind = [&] { SRoundScreens::FNote N; return Signs.PickNote(N) ? N.Kind : ENote::Count; };
 		for (const float Break : { 20.f, 4.f })
