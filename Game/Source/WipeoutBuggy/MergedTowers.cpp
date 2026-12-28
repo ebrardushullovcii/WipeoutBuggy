@@ -247,14 +247,7 @@ namespace MergedTowers
 
 	void Split(ARoundGame& Round, ATowerActor& Merged)
 	{
-		// Towers go by their place in the list, so this one's place is closed properly.
-		Round.Fx()->Clear(); // shots in the air still belong to it
-		TArray<TObjectPtr<ATowerActor>>& Towers = List(Round);
-		const int32 Gone = Merged.Index;
-		Towers.Remove(&Merged);
-		Merged.Destroy();
-		for (int32 i = 0; i < Towers.Num(); ++i) Towers[i]->Index = i;
-		Round.Crowd()->ForgetTower(Gone);
+		Round.RemoveTower(Merged);
 		Round.LinkTowers();
 	}
 }

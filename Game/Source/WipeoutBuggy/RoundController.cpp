@@ -163,7 +163,7 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 		const FKey& K = Args.Key;
 		if (Panel->IsModal())
 		{
-			if (Panel->IsMapOpen())
+			if (Panel->IsMapOpen() && !Panel->Selling())
 			{
 				if (K == EKeys::MouseScrollUp || K == EKeys::MouseScrollDown) { Panel->ZoomBy(K == EKeys::MouseScrollUp ? 0.86f : 1.16f); return true; }
 				// Pressing may be the start of a drag, so on the map a click counts when the button comes up again.
@@ -323,7 +323,7 @@ void ARoundController::PlayerTick(float Dt)
 		else if (bStickFree) { if (StepWait <= 0.f) { const FVector2f Way = FMath::Abs(L.X) > FMath::Abs(L.Y) ? FVector2f(FMath::Sign(L.X), 0) : FVector2f(0, FMath::Sign(L.Y)); if (bMenu) Menus->Step(Way); else Panel->StepTower(Way); StepWait = StepWait == 0.f ? 0.32f : 0.13f; } StepWait -= Real; if (StepWait == 0.f) StepWait = -0.001f; }
 		FVector2f Pan(GetInputAnalogKeyState(EKeys::Gamepad_RightX), -GetInputAnalogKeyState(EKeys::Gamepad_RightY));
 		if (Pan.Size() < 0.2f) Pan = FVector2f::ZeroVector;
-		if (!bMenu && Panel->IsMapOpen())
+		if (!bMenu && Panel->IsMapOpen() && !Panel->Selling())
 		{
 			const auto Down = [this](const FKey& K) { return IsInputKeyDown(K) ? 1.f : 0.f; };
 			Pan += FVector2f(Down(EKeys::D) - Down(EKeys::A), Down(EKeys::S) - Down(EKeys::W));

@@ -979,12 +979,7 @@ ATowerActor* ARoundGame::FreeTower(FName Type, int32 TierA, int32 TierB)
 	if (Best == INDEX_NONE) return nullptr;
 	if (ATowerActor* Old = TowerAt(Best))
 	{
-		// Towers go by their place in the list, so the old one's place is closed properly.
-		Effects->Clear(); // shots in the air still belong to it
-		const int32 Gone = Old->Index;
-		Towers.Remove(Old); Old->Destroy();
-		for (int32 i = 0; i < Towers.Num(); ++i) Towers[i]->Index = i;
-		Surfers->ForgetTower(Gone);
+		RemoveTower(*Old);
 	}
 	Xp += I->BuildXp;
 	ATowerActor* T = Build(Best, Type);
@@ -992,6 +987,8 @@ ATowerActor* ARoundGame::FreeTower(FName Type, int32 TierA, int32 TierB)
 	// The shorter path first, or the longer one would close it.
 	const int32 First = TierA <= TierB ? 0 : 1, Want[2] = { TierA, TierB };
 	for (const int32 Path : { First, 1 - First }) while (T->Tier[Path] < Want[Path] && T->CanUpgrade(Path)) T->Upgrade(Path);
+	// A free placement never earns XP at resale, including its initial tiers.
+	if (AEndless* Ledger = AEndless::Of(this)) Ledger->AddWorth(*T, -Ledger->PaidFor(*T));
 	LinkTowers();
 	return T;
 }
@@ -1360,6 +1357,34 @@ void ARoundGame::CarLanded(const FBuggyLanding& L, float Earned)
 	News.TricksLanded += Flips; // A clean double counts twice. Landings still counts jumps.
 	if (Earned > News.BestTrickWorth) { News.BestTrickWorth = Earned; News.BestTrick = Name; }
 	Noise2D("Trick");
+}
+
+void ARoundGame::RemoveTower(ATowerActor& T)
+{
+	const int32 Gone = T.Index;
+	check(Tower(Gone) == &T);
+	Effects->ForgetTower(T);
+	Towers.RemoveAt(Gone);
+	T.Destroy();
+	News.DamageByTowerIndex.Remove(Gone);
+	for (int32 I = Gone; I < Towers.Num(); ++I)
+	{
+		Towers[I]->Index = I;
+		if (const float* Damage = News.DamageByTowerIndex.Find(I + 1))
+		{
+			const float Value = *Damage;
+			News.DamageByTowerIndex.Remove(I + 1);
+			News.DamageByTowerIndex.Add(I, Value);
+		}
+	}
+	Tornadoes.RemoveAll([Gone](const FTornado& V) { return V.Tower == Gone; });
+	Waters.RemoveAll([Gone](const FRollingWave& V) { return V.Tower == Gone; });
+	for (auto& V : Tornadoes) if (V.Tower > Gone) --V.Tower;
+	for (auto& V : Waters) if (V.Tower > Gone) --V.Tower;
+	if (LaunchedBy == Gone) LaunchedBy = INDEX_NONE;
+	else if (LaunchedBy > Gone) --LaunchedBy;
+	Surfers->ForgetTower(Gone);
+	if (Weapons) Weapons->ForgetTower(Gone);
 }
 
 void ARoundGame::LinkTowers()
@@ -1761,8 +1786,9 @@ bool ARoundGame::PayUpgrade(ATowerActor& T, int32 Path, bool bByItself)
 
 bool ARoundGame::ToggleGoal(ATowerActor& T, int32 Path, int32 Tier)
 {
-	if (T.GoalPath == Path && T.GoalTier == Tier) { T.DropGoal(); return true; }
-	if (Path < 0 || Path > 1 || !T.CanReach(Path, Tier) || MergedTowers::Whole(*this, T)) return false;
+	if (Path < 0 || Path > 1 || Tier < 1 || Tier > 6 || MergedTowers::Whole(*this, T)) return false;
+	if (T.Goals[Path] == Tier) { T.Goals[Path] = 0; return true; }
+	if (!T.CanReach(Path, Tier)) return false;
 	T.SetGoal(Path, Tier);
 	return true;
 }
@@ -1772,11 +1798,13 @@ void ARoundGame::TowersBuy(float Dt)
 	if ((NextBuy -= Dt) > 0.f) return;
 	NextBuy = .5f; // several at once would be one big noise
 	ATowerActor* Best = nullptr;
+	bool bUseFree = false;
+	const AFinds* Finds = AFinds::Of(this);
 	int32 Least = MAX_int32;
 	for (ATowerActor* T : Towers)
 	{
-		T->bSaves = T->NextPath() != INDEX_NONE && !MergedTowers::Whole(*this, *T); // endless opens the second path again, and half of a merged tower has nothing to buy
-		if (T->HasGoal() && !T->CanReach(T->GoalPath, T->GoalTier)) T->DropGoal();
+		T->CheckGoals();
+		T->bSaves = T->NextPath() != INDEX_NONE && !MergedTowers::Whole(*this, *T);
 		if (T->IsKnockedOut()) continue;
 		if (!T->HasGoal())
 		{
@@ -1785,19 +1813,19 @@ void ARoundGame::TowersBuy(float Dt)
 			T->bToldReady = bReady;
 			continue;
 		}
-		const int32 Pays = T->Missing(T->GoalPath);
-		if (Pays >= Least || (Pays > 0 && (!bGoalsTakeXp || Xp - GoalsLeave < Pays)) || !T->bSaves) continue; // while merged, a goal only waits
-		Best = T; Least = Pays;
+		const int32 Next = T->GoalPath();
+		if (!T->bSaves || Next == INDEX_NONE) continue;
+		// A local dividend can pay the final possible step even with an empty bar.
+		// A shared crown always stays with the player.
+		const bool bLastFree = T->bFree && !(Finds && Finds->IsGift(*T)) &&
+			!T->CanReach(Next, T->Tier[Next] + 2) && !T->CanUpgrade(1 - Next);
+		const int32 Pays = bLastFree ? 0 : T->Missing(Next);
+		if (Pays >= Least || (Pays > 0 && (!bGoalsTakeXp || Xp - GoalsLeave < Pays))) continue;
+		Best = T; Least = Pays; bUseFree = bLastFree;
 	}
 	if (!Best) return;
-	const int32 Path = Best->GoalPath;
-	// The very last upgrade uses a free one that still waits here, or nobody could ever take that. The crown's is for any tower, so it goes to another one.
-	const AFinds* Finds = AFinds::Of(this);
-	++Best->Tier[Path];
-	const bool bLast = Best->NextPath() == INDEX_NONE;
-	--Best->Tier[Path];
-	const bool bUseFree = Best->bFree && bLast && !(Finds && Finds->IsGift(*Best));
-	if (!(bUseFree ? FreeUpgrade(*Best, Path) : PayUpgrade(*Best, Path, true)) || Best->HasGoal()) return;
+	const int32 Path = Best->GoalPath();
+	if (!(bUseFree ? FreeUpgrade(*Best, Path) : PayUpgrade(*Best, Path, true)) || Best->Goals[Path]) return;
 	News.Trick = Surfers->Clock(); News.TrickText = Best->Info->Upgrades[Path][Best->Tier[Path] - 1].DisplayName;
 	News.TrickWorth = FString::Printf(TEXT("%s reached its goal"), *Best->Info->DisplayName);
 }

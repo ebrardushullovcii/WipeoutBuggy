@@ -12,6 +12,8 @@ struct FPathLines
 {
 	/** The line for this path of this kind of tower. Empty without a row, and then the few words from TowerLooks.inl stand there. */
 	static FString Of(FName Tower, FName Path);
+	/** Turn BeachPatrol into Beach patrol in every build panel. */
+	static FString DisplayName(FName Path);
 
 	// ---- the F1 page "Path lines"
 	static inline bool bOn = true;
