@@ -394,7 +394,7 @@ static FTunePageMaker Page(TEXT("Moving water"), 37, [](FTunePage& P, UTunePanel
 	P.Action(TEXT("Storm tide or flood now"), Do([](AMovingWater& W) { W.Try(true); }));
 	P.Action(TEXT("Let it fall now"), Do([](AMovingWater& W) { W.Try(false); }));
 	// These two start fresh every time, or a game could open under water.
-	P.Number(TEXT("Height of the water by hand"), TEXT("m"), NAME_None, .25, -7, 8, 2, [Here] { const AMovingWater* W = Here(); return W ? (double)W->Wanted() : 0.; }, [Here](double V) { if (AMovingWater* W = Here()) if (W->HasRise()) W->SetHand(V); });
+	P.Number(TEXT("Height of the water by hand"), TEXT("m"), NAME_None, .25, -7, 8, 2, [Here] { const AMovingWater* W = Here(); return W ? (double)W->Wanted() : 0.; }, [Here](double V) { if (AMovingWater* W = Here()) if (W->HasRise()) W->SetHand(V); }).Live();
 	P.Action(TEXT("Let the round decide again"), Do([](AMovingWater& W) { W.LetGo(); }), [Here] { const AMovingWater* W = Here(); return FString(W && W->IsByHand() ? TEXT("It stays where you put it") : TEXT("The round decides")); });
 	// ---- how it was made
 	P.Switch(TEXT("The water rises in its wave"), "WaterRises", [] { return AMovingWater::Wish.bOn; }, [](bool b) { AMovingWater::Wish.bOn = b; }).Starts(1).EveryCar();

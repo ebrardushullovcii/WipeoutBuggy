@@ -62,7 +62,7 @@ static FTunePageMaker DriversViewLines(TEXT("Driver's view"), 45, [](FTunePage& 
 	// The first two keep their places, because the menu saves the number.
 	P.Choice(TEXT("Weapons while driving"), "ViewCalm", [] { return TArray<FString>{ TEXT("Small at first, huge at the end"), TEXT("As they were on 23 December"), TEXT("The first calm version: only smaller") }; },
 		[] { return !FCalmView::bOn ? 1 : FCalmView::bGrows ? 0 : 2; }, [](int32 I) { FCalmView::bOn = I != 1; FCalmView::bGrows = I != 2; }).Starts(0);
-	P.Choice(TEXT("All weapons on the car"), NAME_None, [] { return TArray<FString>{ TEXT("level 1"), TEXT("level 2"), TEXT("level 3"), TEXT("level 4"), TEXT("level 5"), TEXT("mini evolutions"), TEXT("mixed") }; }, [Me] { return AllAt(Me); }, [Me](int32 I) { SetAll(Me, I); });
+	P.Choice(TEXT("All weapons on the car"), NAME_None, [] { return TArray<FString>{ TEXT("level 1"), TEXT("level 2"), TEXT("level 3"), TEXT("level 4"), TEXT("level 5"), TEXT("mini evolutions"), TEXT("mixed") }; }, [Me] { return AllAt(Me); }, [Me](int32 I) { SetAll(Me, I); }).Rules().Live();
 	P.Choice(TEXT("The limits below, as if the round were"), "ViewPretend", [] { return TArray<FString>{ TEXT("as far as it is"), TEXT("at the start"), TEXT("in the middle"), TEXT("at the end") }; },
 		[] { return FCalmView::Pretend < 0.f ? 0 : 1 + FMath::RoundToInt(FCalmView::Pretend * 2.f); }, [](int32 I) { FCalmView::Pretend = I < 1 ? -1.f : (I - 1) * 0.5f; }).Starts(0);
 	P.Number(TEXT("Weapons take so much of the picture right now"), TEXT("%"), NAME_None, 1, 0, 100, 0, [] { return FCalmView::Takes * 100.0; }, [](double) {}).OnlyShown();
