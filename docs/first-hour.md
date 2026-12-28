@@ -20,7 +20,7 @@ With this switched on, a brand new save gets:
 
 ## What was already there
 
-**A new save already starts on Easy.** The report said Medium, but that's only the fallback for a damaged file (`Profile.cpp`, `Fix`). Since 24 December an empty save has Easy picked on the difficulty page, and Medium is one click away. A test holds that now.
+**The maps propose Medium, and the tutorial is on Easy** (28 December). Until then an empty save had Easy picked. The tutorial leaves that pick alone, so the button after it started the whole map on Easy, and the word was easy to miss. Now Medium is proposed until somebody picks another one, the page after the tutorial has **Another difficulty** as its third button, and the difficulty stands on the start button, under **Continue**, on the pause page and on the result. A test holds it. A save that already has a pick keeps it.
 
 ## What a new player notices
 

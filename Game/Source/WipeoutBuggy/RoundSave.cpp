@@ -426,6 +426,7 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 			One->SetNumberField(TEXT("goalTier"), T->Goals[Path]);
 			if (T->Goals[1 - Path]) One->SetNumberField(TEXT("otherGoal"), T->Goals[1 - Path]);
 		}
+		Put(One, TEXT("placedIn"), T->PlacedIn);
 		Put(One, TEXT("earned"), T->Earned); Put(One, TEXT("earnedAtStart"), T->EarnedAtWaveStart); Put(One, TEXT("earnedLast"), T->EarnedLastWave);
 		Put(One, TEXT("health"), T->Health); One->SetBoolField(TEXT("out"), T->IsBroken());
 		Put(One, TEXT("saved"), T->Character() ? T->Character()->Savings() : 0.f); // what lies in Clamantha's bank, or when Whistler rescues again
@@ -536,6 +537,11 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 	if (R.Chests->Rolled > 0) { O->SetNumberField(TEXT("rolledIn"), R.Chests->RolledIn); O->SetNumberField(TEXT("rolled"), R.Chests->Rolled); }
 	if (R.Chests->ThrownOuts > 0) O->SetNumberField(TEXT("thrownOuts"), R.Chests->ThrownOuts);
 	if (!Load.ThrownOut.IsEmpty()) PutNames(O, TEXT("thrownOut"), Load.ThrownOut.Array());
+	// What a full car gets: the open cards, what is taken without asking, and the garage points this round has had.
+	if (bOpen && R.Chests->bFull) O->SetBoolField(TEXT("fullChest"), true);
+	if (R.Chests->Always != EFullPrize::None) O->SetNumberField(TEXT("fullAlways"), int32(R.Chests->Always));
+	if (R.Chests->Points > 0) O->SetNumberField(TEXT("chestPoints"), R.Chests->Points);
+	if (R.Chests->FullOnes > 0) O->SetNumberField(TEXT("fullChests"), R.Chests->FullOnes);
 	// A chest that still waits for an answer about a merge has no signs yet.
 	O->SetBoolField(TEXT("asks"), bOpen && R.Chests->Merges.Num() > 0);
 	if (!R.Chests->Rested.IsEmpty())
@@ -739,6 +745,7 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 		T->SetGoal(1 - GoalPath, Whole(One, TEXT("otherGoal"), 6));
 		T->SetGoal(GoalPath, Whole(One, TEXT("goalTier"), 6));
 		T->bToldReady = T->IsReady();
+		if (One->HasField(TEXT("placedIn"))) T->PlacedIn = Whole(One, TEXT("placedIn"));
 		T->Earned = (float)Num(One, TEXT("earned"), 0.0, 1e9); T->EarnedAtWaveStart = (float)Num(One, TEXT("earnedAtStart"), 0.0, 1e9); T->EarnedLastWave = (float)Num(One, TEXT("earnedLast"), 0.0, 1e9);
 		if (Yes(One, TEXT("out"))) { T->Health = 0.f; T->HurtTower(1.f); }
 		else T->Health = (float)Num(One, TEXT("health"), 1.0, T->MaxHealth, T->MaxHealth);
@@ -854,7 +861,9 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 	});
 	if (bAlreadyTaken) R.Chests->Signs.Reset();
 	R.Chests->OpenLuck = float(Num(O, TEXT("openLuck"), -1.0, 10000.0, -1.0));
-	if (Yes(O, TEXT("asks"))) R.Chests->Open(Yes(O, TEXT("goldSigns")), R.Chests->OpenLuck); // asks again, or shows its signs
+	R.Chests->Always = EFullPrize(Whole(O, TEXT("fullAlways"), 3)); R.Chests->Points = Whole(O, TEXT("chestPoints"), 1000000); R.Chests->FullOnes = Whole(O, TEXT("fullChests"), 100000);
+	// The cards for a full car depend on nothing but the round, so they are simply dealt again.
+	if (Yes(O, TEXT("asks")) || Yes(O, TEXT("fullChest"))) R.Chests->Open(Yes(O, TEXT("goldSigns")), R.Chests->OpenLuck); // asks again, or shows its signs
 	else if (R.Chests->Signs.Num())
 	{
 		// The same three signs as before, so nobody leaves to roll them again.

@@ -1132,8 +1132,9 @@ void AMenuTest::Fill()
 			{ TEXT("two_cards"), 6.f, [this] { while (Me().NewDrivers().Num() > 1) Me().Met(Me().NewDrivers()[0]); if (Me().NewDrivers().Num()) Menu->Greeted(Me().NewDrivers()[0]); },
 				[this, Says] { Says(TEXT("after the tutorial")); return Menu->Current() == EMenu::Result && Round->GetPhase() == ERoundPhase::Won && !Me().OwesStart(); } },
 			{ TEXT("two_cards_later"), 3.f, nullptr, Is(EMenu::Result) },
-			// There's no third button here, so its key does nothing, and the second card leads to the garage.
-			{ TEXT("no_third"), .6f, Keys({ EKeys::Three }), Is(EMenu::Result), false },
+			// The map after it is proposed on Medium. The third key leads to the other difficulties, and the second card to the garage.
+			{ TEXT("other_level"), 1.5f, Keys({ EKeys::Three }), [this] { return Menu->Current() == EMenu::Hard && Menu->Pick.Difficulty == "Medium"; } },
+			{ TEXT("two_cards_again"), 3.f, [this] { Menu->Open(EMenu::Result); }, Is(EMenu::Result), false },
 			{ TEXT("card_garage"), 1.5f, Keys({ EKeys::Two }), Is(EMenu::Garage) },
 			{ TEXT("title_after"), 1.f, [this] { Menu->Open(EMenu::Title); }, Is(EMenu::Title) },
 			// The whole map, won right away, and the page that says what stays in endless.
@@ -1345,7 +1346,15 @@ void AMenuTest::Fill()
 			{ TEXT("full"), 2.4f, [this, Loot] { FLoadout& L = Round->Arms()->Load; L.Clear(); for (const TCHAR* W : { TEXT("InflatableFlamingo"), TEXT("LightningLink"), TEXT("CoconutMortar"), TEXT("MeteorLanding"), TEXT("SunscreenSlick"), TEXT("FrostExhaust") }) L.Give(W, 4); for (const TCHAR* E : { TEXT("ShowOff"), TEXT("AirTime"), TEXT("GiantMode"), TEXT("BigTank"), TEXT("ChainReaction"), TEXT("SpeedIsPower") }) L.Give(E, 2); Round->Arms()->Refresh(); Loot()->GiveBack(); Loot()->Open(); }, [this] { return Round->IsPicking() && Round->Arms()->Load.IsFull(); } },
 			{ TEXT("full_rolled"), 2.f, Keys({ EKeys::R }), [Loot] { return Loot()->RollsLeft() == 0; } },
 			{ TEXT("no_signs"), .4f, [] { FCardSigns::bShow = false; }, nullptr },
-			{ TEXT("end"), 1.8f, [this] { FCardSigns::bShow = true; Press(EKeys::One); }, [this] { return !Round->IsPicking(); }, false } };
+			{ TEXT("end"), 1.8f, [this] { FCardSigns::bShow = true; Press(EKeys::One); }, [this] { return !Round->IsPicking(); }, false },
+			// Nothing left to improve: the three other cards, one of them for the rest of the round, and the pause page that changes it.
+			{ TEXT("maxed"), 2.4f, [this, Loot] { FLoadout& L = Round->Arms()->Load; for (const FCarried& C : TArray<FCarried>(L.Weapons)) L.Give(C.Name, 5); for (const FCarried& C : TArray<FCarried>(L.Effects)) L.Give(C.Name, 3); Round->Arms()->Refresh(); Loot()->Open(); if (Loot()->Asks().Num()) Loot()->Answer(NAME_None); }, [Loot] { return Loot()->IsFullChest(); } },
+			{ TEXT("maxed_always"), .8f, Keys({ EKeys::R }), [Loot] { return Loot()->IsFullChest(); } },
+			{ TEXT("maxed_taken"), 1.6f, Keys({ EKeys::Two }), [this, Loot] { return !Round->IsPicking() && Loot()->Always == EFullPrize::Points; } },
+			{ TEXT("maxed_silent"), 1.f, [Loot] { Loot()->Open(); }, [this, Loot] { return !Round->IsPicking() && Loot()->FullOnes >= 2; } },
+			{ TEXT("maxed_pause"), 1.f, Keys({ EKeys::Escape }), Is(EMenu::Pause) },
+			{ TEXT("maxed_changed"), .6f, [this] { Point("FullChests"); Press(EKeys::Enter); }, [Loot] { return Loot()->Always == EFullPrize::Repair; } },
+			{ TEXT("maxed_back"), .6f, Keys({ EKeys::Escape }), [this] { return !Menu->IsOpen(); }, false } };
 		return;
 	}
 	if (Name == TEXT("forsale"))
@@ -1358,7 +1367,7 @@ void AMenuTest::Fill()
 		return;
 	}
 	if (Name == TEXT("sell")) { FillSale(); return; }
-	if (Name == TEXT("island") || Name == TEXT("anchors") || Name == TEXT("board")) { FillIsland(); return; }
+	if (Name == TEXT("island") || Name == TEXT("anchors") || Name == TEXT("board") || Name == TEXT("guides")) { FillIsland(); return; }
 	if (Name == TEXT("buildview"))
 	{
 		// Start on any round map. The first pair on the coast can become a Slushie Machine.

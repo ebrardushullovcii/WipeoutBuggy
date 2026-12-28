@@ -60,12 +60,13 @@ public:
 	bool IslandFigures() const { return IsMapOpen() && bFigures; }
 	ATowerActor* BuildGhost() const;
 	static inline bool bQuick = true, bFigures = true, bDirections = true, bGroupGoals = true, bDragCards = true, bRepeat = true;
-	static inline bool bGrowFigures = true, bLanding = true, bRoadCrowds = true;
+	static inline bool bGrowFigures = true, bLanding = true, bRoadCrowds = true, bPairLines = true, bAttention = true, bBuyPulse = true;
 	static inline bool bCompare = true, bPurpose = true, bForecast = true, bCensus = true;
 	static inline float FigureHeight = 96.f, NeighbourSize = 66.f;
 	int32 GroupCost() const;
 	int32 GroupSize() const;
 	bool GroupOpen() const { return bGroup; }
+	int32 TestNearby() const { return Nearby; }
 	bool TestPreview(int32 Path, int32 Tier) const { return bPreviewTier && SubPath == Path && SubTier == Tier; }
 	bool Selling() const { return SaleTarget.IsValid() && SaleTarget == Chosen && !bGroup; }
 	bool IsModal() const;
@@ -101,6 +102,8 @@ public:
 	int32 TestFootSamples = 0;
 	/** How far away the building view starts, in metres. From the F1 menu. */
 	static inline float StartZoom = 260.f;
+	/** "Mirrored steering, 1 more wave. A curse from the Wheel of Misfortune", or nothing. For the pause menus. */
+	static FString CurseLine(const ARoundGame* Game);
 	/** Whether the sign of the waiting wave shrinks while driving. From the F1 menu. */
 	static inline bool bSlimSign = true;
 	/** A call with more than 20 letters stays this many seconds longer for each further one. 0: every call stays 1.6 s. From the F1 menu. */
@@ -142,6 +145,8 @@ private:
 	void WaveSign(const Sign::FPainter& P) const;
 	void Record(const Sign::FPainter& P) const;
 	void ToGo(const Sign::FPainter& P) const;
+	/** The wheel's curse while it's on, in CurseNote.cpp. */
+	void CurseNote(const Sign::FPainter& P) const;
 	/** After a wave: what got through to the tank, and what helped most. */
 	void Story(const Sign::FPainter& P) const;
 	/** In the building view: the piece of road a tower on this square would reach. */
@@ -208,7 +213,7 @@ private:
 	void Help(const Sign::FPainter& P) const;
 
 	void BuildMap(Sign::FPainter& P);
-	void Landing(const Sign::FPainter& P) const;
+	void Landing(const Sign::FPainter& P, bool bSign);
 	void LandingCard(const Sign::FPainter& P) const;
 	mutable int32 Nearby = INDEX_NONE;
 	mutable FVector2f NearPoint = FVector2f::ZeroVector;
@@ -267,6 +272,14 @@ private:
 	TArray<FTowerButton> TowerButtons;
 	void CarMarker(const Sign::FPainter& P, const FBox2f& Room);
 	void RangeMap(const Sign::FPainter& P, const ATowerActor& T) const;
+	void LandingHeat(const Sign::FPainter& P) const;
+	void LinkPairs(const Sign::FPainter& P);
+	void MergeSign(const Sign::FPainter& P);
+	void NextAlert();
+	void Celebrate(ATowerActor& T);
+	bool Sleeping(const ATowerActor& T) const;
+	TWeakObjectPtr<ATowerActor> Offer, Celebrated;
+	double CelebrateAt = -100.;
 	float PreviewRadius(const ATowerActor& T) const;
 	float TierRadius(const ATowerActor& T, int32 Path, int32 Tier) const;
 	void FrameTower(const ATowerActor& T);

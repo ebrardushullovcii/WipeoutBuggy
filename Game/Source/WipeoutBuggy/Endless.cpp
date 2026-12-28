@@ -10,6 +10,7 @@
 #include "FxField.h"
 #include "DamFinale.h"
 #include "GameData.h"
+#include "LootField.h"
 #include "MergedTowers.h"
 #include "Profile.h"
 #include "RoundController.h"
@@ -24,8 +25,8 @@ namespace
 	/** What counts when data/endless.csv isn't there. The numbers of docs/endless.md. */
 	const TMap<FName, float>& Usual()
 	{
-		static const TMap<FName, float> Map = { { "StateSeconds", 4.f }, { "ReactionRestSeconds", 0.75f }, { "EndlessOffPathTiers", 6.f }, { "EndlessRefundShare", 1.f }, { "EndlessFullChestXp", 40.f },
-			{ "EndlessFullChestHealth", 25.f }, { "ReplacedLevel", 1.f }, { "ChainSeconds", 2.f }, { "NameSeconds", 1.6f }, { "NameWithin", 60.f }, { "MostReactions", 24.f } };
+		static const TMap<FName, float> Map = { { "StateSeconds", 4.f }, { "ReactionRestSeconds", 0.75f }, { "EndlessOffPathTiers", 6.f }, { "EndlessRefundShare", 1.f },
+			{ "ReplacedLevel", 1.f }, { "ChainSeconds", 2.f }, { "NameSeconds", 1.6f }, { "NameWithin", 60.f }, { "MostReactions", 24.f } };
 		return Map;
 	}
 	float FromTable(FName Name)
@@ -320,16 +321,6 @@ bool AEndless::Place(ATowerActor& T, int32 Site, bool bQuiet)
 	Round->Fx()->Confetti(S.Where + FVector(0, 0, 500.f), 30);
 	Round->Noise2D("Build");
 	return true;
-}
-
-void AEndless::FullChest(ARoundGame* Game)
-{
-	if (!Game->IsEndless()) { Game->HealCar(25.f); return; }
-	const int32 More = FMath::RoundToInt(Num("EndlessFullChestXp"));
-	Game->HealCar(Num("EndlessFullChestHealth"));
-	Game->Xp += More;
-	Game->News.XpEarned += More;
-	Game->News.XpGained = Game->Crowd()->Clock();
 }
 
 // ---------------------------------------------------------------- replacing

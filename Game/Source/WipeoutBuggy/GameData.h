@@ -122,6 +122,8 @@ struct FDifficultyInfo
 	float GrowHealth = 1, GrowDamage = 1; int32 GrowFromWave = 0, GrowFullWave = 0;
 	/** However many surround the car, a full one lasts at least this many seconds. Bosses are not held back. 0 is no limit. */
 	float CarLasts = 0;
+	/** What a star that a surfer leaves is worth, next to its number in enemies.csv. The little Dustins bring more of them in, and this holds a harder difficulty where it was. */
+	float StarXp = 1;
 	/** How much of the early rise wave Number has, from 0 to 1. With GrowFromWave 6 and GrowFullWave 10: 0.2, 0.4, 0.6, 0.8 and then 1. */
 	static float GrowShare(int32 Number, int32 From, int32 Full) { return From <= 0 || Number < From ? 0.f : Number >= Full ? 1.f : float(Number - From + 1) / float(Full - From + 1); }
 };
@@ -165,6 +167,8 @@ public:
 	TMap<FName, FTowerInfo> Towers;
 	TArray<FName> TowerOrder;
 	TMap<FName, FDifficultyInfo> Difficulties;
+	/** What a player reads for "Easy", "Medium" or "Hard". */
+	FString LevelName(FName Difficulty) const { const FDifficultyInfo* D = Difficulties.Find(Difficulty); return D ? D->DisplayName : Difficulty.ToString(); }
 	/** A car with this many levels of each part: Engine, Suspension, Tires, Armor. */
 	FCarInfo Car(FName Name, const TMap<FName, int32>& Levels) const;
 	/** Tank looks: state number and the share of health it starts at, healthiest first. */

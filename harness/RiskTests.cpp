@@ -1560,9 +1560,20 @@ namespace
 			A = R->Build(0, "WaterCannon");
 			if (!A) { Expect(false, "sell: rebuild after crown"); return; }
 		}
+		FMerged::bAnyRound = true;
+		for (ATowerActor* X : { A, B })
+			while (X->Tier[0] < 3 && R->PayUpgrade(*X, 0)) {}
+		Expect(!MergedTowers::GrowingPair(*R, *A, *B), "merge guides: tier 3 is too early");
+		R->PayUpgrade(*A, 0); R->PayUpgrade(*B, 0);
+		ATowerActor* Neighbour = nullptr;
+		FMergeInfo Result;
+		Expect(MergedTowers::GrowingPair(*R, *A, *B) && !MergedTowers::Offered(*R, *A, Neighbour, Result),
+			"merge guides: the gold line comes before the offer");
+		A->bTowed = true;
+		Expect(!MergedTowers::GrowingPair(*R, *A, *B), "merge guides: a tower on the hook cannot connect");
+		A->bTowed = false;
 		for (ATowerActor* X : { A, B })
 			while (X->Tier[0] < 6 && R->PayUpgrade(*X, 0)) {}
-		FMerged::bAnyRound = true;
 		const int32 Before = E->PaidFor(*A) + E->PaidFor(*B);
 		const int32 Fee = MergedTowers::Price(*R);
 		Expect(MergedTowers::Buy(*R, *A), "sell: buy the linked merge");
@@ -1666,6 +1677,19 @@ namespace
 		SteerCheck.Steer = 0.75f;
 		AFinds::Steer(Car, SteerCheck);
 		Expect(SteerCheck.Steer < -0.5f, "Finds: MirroredSteering curse did not invert Steer in AFinds::Steer() (got " + std::to_string(SteerCheck.Steer) + ")");
+		// It's by far the hardest one, so it's the shortest. The others last as long as the table says, and every one says how long it stays.
+		const int32 Mirror = FMath::RoundToInt(FGameData::Get().Table("finds").Find("WheelMirrorWaves")->Num("Value")), Usual = FMath::RoundToInt(FGameData::Get().Table("finds").Find("WheelCurseWaves")->Num("Value"));
+		Expect(Mirror < Usual, "Finds: mirrored steering isn't shorter than the other curses");
+		Expect(Finds->CurseLeft() == Mirror && Finds->CurseName() == "Mirrored steering" && !Finds->CurseStays().IsEmpty(), "Finds: mirrored steering stays for " + std::to_string(Finds->CurseLeft()) + " waves");
+		Finds->Take(1);
+		Expect(Finds->CurseLeft() == Usual, "Finds: square wheels stay for " + std::to_string(Finds->CurseLeft()) + " waves");
+		// A round that was saved with a curse, also one from before with a longer one, goes on with it and loses it in time.
+		FFindsKept Kept = Finds->Kept();
+		Kept.CurseEnds += 2;
+		Finds->EndWheel();
+		Expect(!Finds->CurseLeft() && Finds->CurseName().IsEmpty(), "Finds: the curse is still there after the wheel's end");
+		Finds->PutBack(Kept);
+		Expect(Finds->CurseLeft() == Usual + 2 && Finds->CurseName() == "Square wheels", "Finds: a saved curse comes back with " + std::to_string(Finds->CurseLeft()) + " waves");
 		Finds->EndWheel();
 
 		// 3. Lost wheels 1..4 unlock ShoppingCart only when all 4 are found.
