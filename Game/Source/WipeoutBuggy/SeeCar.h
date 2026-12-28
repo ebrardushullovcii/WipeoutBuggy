@@ -45,7 +45,7 @@ struct FSeeCar
 		const FVector To = Foot - View.Eye;
 		const FVector2f P{ FVector2D(To) };
 		const float Low = float(To.Z), Top = Low + Tall, Flat = P.Size();
-		if (Flat - Half < 130.f && Low < 80.f && Top > -80.f) return true;
+		if (Flat - Half < 190.f && Low < 80.f && Top > -80.f) return true;
 		if (!View.bCar) return false;
 		const float Along = P | View.Way;
 		if (Along <= 0.f || Along >= View.Until) return false; // behind the lens, or as far away as the car

@@ -17,7 +17,7 @@ FSeeCar::FView FSeeCar::From(const FVector& Eye, const FVector& Car, float CarSi
 	V.Far = FMath::Max(Flat.Size(), 1.f);
 	V.Way = Flat / V.Far;
 	V.Drop = float(To.Z);
-	V.Radius = CarSize * Room;
+	V.Radius = FMath::Max(CarSize, 160.f) * Room; // the motorcycle is small, and needs as much room as a buggy to be found
 	V.Until = V.Far - CarSize * 0.6f;
 	V.bCar = bCar && V.Until > 0.f;
 	return V;
@@ -34,9 +34,9 @@ FSeeCar::FView FSeeCar::Look(const UWorld* World)
 float FSeeCar::Keep(const FView& View, FSurfer& S, const FVector& Foot, float Wide, float Dt)
 {
 	if (!View.bAny && S.ViewSize >= 1.f) return 1.f;
-	// Up to the end of what they hold up: noodles, flags and boards.
+	// With what they hold: a board beside them, and noodles or a flag above.
 	const float Broad = FMath::Max(Wide, 1.f);
-	if (View.bAny && Hides(View, Foot, 55.f * Broad * S.Size, 300.f * FMath::Min(Broad, 2.f) * S.Size)) S.ViewHold = 0.4f; else S.ViewHold -= Dt;
+	if (View.bAny && Hides(View, Foot, 75.f * Broad * S.Size, 300.f * FMath::Min(Broad, 2.f) * S.Size)) S.ViewHold = 0.4f; else S.ViewHold -= Dt;
 	const float Least = FMath::Clamp(S.Info->bBoss ? Boss : Small, 0.f, 1.f), To = S.ViewHold > 0.f ? Least : 1.f;
 	S.ViewSize = FMath::FInterpTo(S.ViewSize, To, Dt, To < S.ViewSize ? 12.f : 4.f);
 	if (FMath::Abs(S.ViewSize - To) < 0.01f) S.ViewSize = To;
