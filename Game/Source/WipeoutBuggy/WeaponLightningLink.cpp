@@ -218,7 +218,7 @@ public:
 			if (K.Gone < 0.0) bLinked = bBalloon[c] = true;
 			DrawLink(K, c, Thick, bCling);
 		}
-		if (FLinkLook::bStrikes) for (const FStrike& S : Strikes) Fx().Bolt(S.From, S.To, 8.f * FLinkLook::Wide, Volts, S.Seed + Flicker());
+		if (FLinkLook::bStrikes) for (const FStrike& S : Strikes) Jag(S.From, S.To, 5, 40.f, S.Seed + Flicker(S.Seed) * 7, false);
 		for (FHang& H : Hangs) DrawPeg(H);
 		if (!PartShown()) return;
 		FName Clip = CatClip(bLinked, bCling);
@@ -238,8 +238,8 @@ private:
 	{
 		for (int32 c = 0; ; ++c) if (!Links.ContainsByPredicate([c](const FLink& K) { return K.Color == c; })) return c;
 	}
-	/** Goes up whenever the lightning takes another shape. Slowly for whoever asked for calm. */
-	int32 Flicker() const { return FMath::FloorToInt(Clock() * (FGameSettings::Live.bCalm ? 3.f : 16.f)); }
+	/** Goes up whenever this wire's lightning takes another shape: 24 times a second, however many pictures there are, and no two wires together. Slowly for whoever asked for calm. */
+	int32 Flicker(int32 Of) const { return FMath::FloorToInt((Clock() + 0.37f * (Of % 8)) * (FGameSettings::Live.bCalm ? 3.f : 24.f)); }
 
 	/** Where a wire holds on to this tower. On a merged one that's a half, the one it has or the nearer one if Half is none. */
 	FVector Hold(const ATowerActor& X, int32& Half)
@@ -302,8 +302,13 @@ private:
 		if (K.Gone >= 0.0) return;
 
 		if (FLinkLook::bElectric) Spit(K);
-		if (FLinkLook::bStrikes) Flash(K);
-		if (bCling) { DrawLine(K, c, Age); return; }
+		if (bCling)
+		{
+			DrawLine(K, c, Age);
+			// The washing line is live, so a thin bolt winds around it.
+			if (FLinkLook::bElectric && Age > 0.2f) Jag(K.From, K.To - (K.To - K.From).GetSafeNormal() * Wrist, 10, 45.f, Flicker(c) * 31 + c * 977, false, FlashAt(LineLong(K)));
+			return;
+		}
 		// Pieces of two metres, end to end, stretched a little so that a whole number fits. The first moment it shoots out from the cat.
 		const FVector Dir = (K.To - K.From).GetSafeNormal(), End = K.To - Dir * Wrist;
 		const float Long = FVector::Dist(K.From, End);
@@ -332,49 +337,68 @@ private:
 	/** Deeper than the weapons' usual yellow, which turns to cream when it glows. */
 	static inline const FLinearColor Volts = FLinearColor(1.f, 0.55f, 0.02f);
 
-	/** Real lightning: thin, crooked, white inside and never the same for long, with a second fine strand around it. A longer wire has longer pieces, not more. */
-	void Crackle(const FLink& K, const FVector& End, float Thick, int32 c) const
+	/** Thinner close to the camera, so it never hides the car or somebody in front of it. Everywhere else it looks about equally thick. */
+	float Thin(const FVector& At, const FVector& Eye) const { return FLinkLook::Wide * FMath::Clamp(float(FVector::Dist(At, Eye)) / 2200.f, 0.22f, 1.3f); }
+
+	/**
+	 * Real lightning from one place to another: a thin white core with many short jags of uneven length, a soft glow around it and small forks that come and go.
+	 * Near the camera the jags are shorter, or one would see long straight sticks there. N is how many there are, also on a long way, so it always costs the same.
+	 * Lit is the part where the flash is right now, from 0 to 1.
+	 */
+	void Jag(const FVector& From, const FVector& End, int32 N, float Swing, int32 Seed, bool bGlow, const FVector2f& Lit = FVector2f(-1.f, -1.f)) const
 	{
-		const FVector Way = End - K.From;
+		constexpr int32 MostJags = 20;
+		N = FMath::Clamp(N, 2, MostJags);
+		const FVector Way = End - From;
 		const float Long = float(Way.Size());
-		if (Long < 50.f) return;
-		const FVector Side = FVector::CrossProduct(Way, FVector::UpVector).GetSafeNormal();
-		const int32 N = FMath::Clamp(FMath::RoundToInt(Long / 210.f), 4, 14);
-		// It hits a wider strip on higher levels. That shows in how far it swings, not in how thick it is.
-		const float Wide = FLinkLook::Wide * FMath::Lerp(0.8f, 1.2f, FMath::Clamp(Thick - 1.f, 0.f, 1.f));
-		for (int32 Strand = 0; Strand < 2; ++Strand)
+		if (Long < 30.f || !Car()) return;
+		const FVector Eye = Car()->CameraPlace().GetLocation(), Side = FVector::CrossProduct(Way, FVector::UpVector).GetSafeNormal(UE_SMALL_NUMBER, FVector::RightVector);
+		FRandomStream Shape(Seed); // only looks, so never the round's own dice
+		float Share[MostJags], Upto[MostJags + 1];
+		for (int32 i = 0; i < N; ++i) { Share[i] = Shape.FRandRange(0.35f, 1.9f); Upto[i] = float(i) / N; }
+		Upto[N] = 1.f;
+		// Twice, because how long a jag may be depends on where it lands.
+		for (int32 Again = 0; Again < 2; ++Again)
 		{
-			FRandomStream Shape(Flicker() * 31 + c * 977 + Strand * 7919); // only looks, so never the round's own dice
-			const float Swing = Thick * (Strand ? 1.5f : 1.f);
-			FVector Was = K.From;
-			for (int32 i = 1; i <= N; ++i)
-			{
-				// Mostly to the sides. Up and down only a little, or it dips into the road.
-				const FVector At = i == N ? End : K.From + Way * ((i + Shape.FRandRange(-0.3f, 0.3f)) / N) + Side * Shape.FRandRange(-75.f, 75.f) * Swing + Skyward(Shape.FRandRange(-40.f, 65.f) * Swing);
-				if (Strand) Fx().Beam(Was, At, 3.5f * Wide, Volts, 2.5f);
-				else
-				{
-					Fx().Beam(Was, At, 11.f * Wide, Volts, 1.6f);
-					Fx().Beam(Was, At, 4.5f * Wide, Froth, 8.f);
-				}
-				Was = At;
-			}
+			float Sum = 0.f, Piece[MostJags];
+			for (int32 i = 0; i < N; ++i) Sum += Piece[i] = Share[i] * (float(FVector::Dist(From + Way * double(Upto[i]), Eye)) + 350.f);
+			for (int32 i = 0; i < N; ++i) Upto[i + 1] = Upto[i] + Piece[i] / Sum;
+		}
+		Upto[N] = 1.f;
+		// The whole bolt leans one way and back, and the jags sit on top of that.
+		const float Lean = Shape.FRandRange(-0.8f, 0.8f) * Swing, Light = FGameSettings::Live.bCalm ? 1.f : Shape.FRandRange(0.6f, 1.25f);
+		FVector Was = From, Glows = From;
+		for (int32 i = 1; i <= N; ++i)
+		{
+			const float U = Upto[i], Piece = (Upto[i] - Upto[i - 1]) * Long, Off = FMath::Min(Swing, Piece * 0.55f);
+			const FVector At = i == N ? End : From + Way * double(U) + Side * (Shape.FRandRange(-1.f, 1.f) * Off + Lean * FMath::Sin(U * PI)) + Skyward(Shape.FRandRange(-0.6f, 0.8f) * Off);
+			const float Slim = Thin((Was + At) * 0.5, Eye);
+			const bool bFlash = U >= Lit.X && Upto[i - 1] <= Lit.Y;
+			Fx().Beam(Was, At, (bFlash ? 7.f : 3.6f) * Slim * Light, Froth, bFlash ? 14.f : 8.f);
+			if (bGlow && (i % 2 == 0 || i == N)) { Fx().LightBeam(Glows, At, 30.f * Slim, Volts, 1.6f * Light, 0.3f); Glows = At; }
+			// A small fork off some of the corners, gone again with the next shape.
+			if (bGlow && i < N && i % 3 == 1 && Shape.FRand() < 0.7f)
+				Fx().Beam(At, At + Way / Long * double(Piece * Shape.FRandRange(0.3f, 0.9f)) + Side * double(Shape.FRandRange(-0.8f, 0.8f) * Piece) + Skyward(Shape.FRandRange(-0.3f, 0.6f) * Piece), 2.f * Slim, Volts, 5.f);
+			Was = At;
 		}
 	}
+
+	/** Where the flash of the last shock is on a wire this long, from 0 at the car to 1 at the tower. */
+	FVector2f FlashAt(float Long) const
+	{
+		const float Head = float(Now() - LastShock) * FlashSpeed;
+		return FLinkLook::bStrikes && Head > 0.f && Head - FlashLong < Long ? FVector2f(FMath::Max(Head - FlashLong, 0.f), Head) / Long : FVector2f(-1.f, -1.f);
+	}
+
+	/** The wire itself. It hits a wider strip on higher levels. That shows in how far it swings, not in how thick it is. */
+	void Crackle(const FLink& K, const FVector& End, float Thick, int32 c) const { Jag(K.From, End, 20, 60.f * Thick, Flicker(c) * 31 + c * 977, true, FlashAt(LineLong(K))); }
 
 	/** Sparks around the balloon on the car, so one sees where the lightning comes from. */
 	void Spit(const FLink& K) const
 	{
-		FRandomStream Shape(Flicker() * 13 + K.Color * 59);
-		for (int32 i = 0; i < 3; ++i) Fx().Beam(K.From, K.From + Shape.VRand() * Shape.FRandRange(45.f, 95.f), 3.5f * FLinkLook::Wide, i ? Volts : Froth, 4.f);
-	}
-
-	/** With every shock a flash runs along the wire, always from the car to the tower. */
-	void Flash(const FLink& K) const
-	{
-		const float Long = LineLong(K), Head = float(Now() - LastShock) * FlashSpeed;
-		if (Long < 50.f || Head <= 0.f || Head - FlashLong >= Long) return;
-		Fx().Beam(LineAt(K, FMath::Max(Head - FlashLong, 0.f) / Long), LineAt(K, FMath::Min(Head / Long, 1.f)), 16.f * FLinkLook::Wide, Froth, 10.f);
+		FRandomStream Shape(Flicker(K.Color) * 13 + K.Color * 59);
+		const float Slim = Car() ? Thin(K.From, Car()->CameraPlace().GetLocation()) : 1.f;
+		for (int32 i = 0; i < 3; ++i) Fx().Beam(K.From, K.From + Shape.VRand() * Shape.FRandRange(35.f, 80.f), 5.f * Slim, i ? Volts : Froth, 4.f);
 	}
 
 	// ---------------------------------------------------------------- the washing line

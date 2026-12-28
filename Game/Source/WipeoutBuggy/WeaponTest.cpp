@@ -12,6 +12,7 @@
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "RoundScreens.h"
+#include "MergedTowers.h"
 #include "TowerActor.h"
 #include "UnrealClient.h"
 #include "WeaponAct.h"
@@ -279,6 +280,29 @@ void AWeaponTest::Tick(float Dt)
 		if (Built) for (int32 p = 0; p < 2; ++p) while (Built->Tier[p] < 6 && Built->CanUpgrade(p)) Built->Upgrade(p);
 		UE_LOG(LogTemp, Display, TEXT("WeaponTest gold crown: %s, tiers %d and %d"), Built ? *CrownOn : TEXT("no room for a tower"), Built ? Built->Tier[0] : 0, Built ? Built->Tier[1] : 0);
 	}
+	static const FString MergeOf = [] { FString M; FParse::Value(FCommandLine::Get(), TEXT("MergedTower="), M); return M; }();
+	static bool bMergeTried = false, bWaveTried = false;
+	if (!MergeOf.IsEmpty() && !bMergeTried && Clock > 1.f && Round->Car())
+	{
+		bMergeTried = true; Round->Xp = FMath::Max(Round->Xp, 100000);
+		const TOptional<FMergeInfo> M = MergedTowers::Info(FName(*MergeOf));
+		const FVector2f Here(Round->Car()->GetActorLocation().X, Round->Car()->GetActorLocation().Y), To(Round->Car()->GetActorForwardVector().X, Round->Car()->GetActorForwardVector().Y), Across(-To.Y, To.X);
+		ATowerActor* Whole = nullptr;
+		for (float Far = 3000.f; M && Far < 12000.f && !Whole; Far += 1000.f) for (const float Off : { 1600.f, -1600.f, 2600.f, -2600.f, 3600.f, -3600.f })
+		{
+			const FVector2f At = Here + To * Far + Across * Off;
+			const FBuildSpot A = Whole ? FBuildSpot() : FBuildRules::Check(*Round, At, M->From[0]);
+			if (!A.bOk) continue;
+			ATowerActor* One = Round->BuildAt(A, M->From[0]);
+			for (int32 i = 0; i < 12 && One && !Whole; ++i)
+				if (const FBuildSpot B = FBuildRules::Check(*Round, At + FVector2f(FMath::Cos(i * PI / 6.f), FMath::Sin(i * PI / 6.f)) * 1900.f, M->From[1]); B.bOk)
+					if (ATowerActor* Two = Round->BuildAt(B, M->From[1])) { Round->LinkTowers(); Whole = MergedTowers::Merge(*Round, *One, *Two); break; }
+			if (Whole) break;
+		}
+		UE_LOG(LogTemp, Display, TEXT("WeaponTest merged tower: %s"), Whole ? *MergeOf : TEXT("no room for it"));
+	}
+	static const bool bFirstWave = FParse::Param(FCommandLine::Get(), TEXT("FirstWave"));
+	if (bFirstWave && !bWaveTried && Clock > 2.f) { bWaveTried = true; Round->StartWave(); }
 	if (Every <= 0.f && Real > 0.025f) UE_LOG(LogTemp, Display, TEXT("WeaponTest slow frame: %.0f ms, %.1f s into %s"), Real * 1000.f, Clock, Mode.IsEmpty() && Items.IsValidIndex(At) ? *Items[At].Weapon.ToString() : *Mode);
 	if (Tape.IsOn()) Tape.Frame(GetWorld());
 	if (Mode == TEXT("loot") || Mode == TEXT("parts")) { Loot(Dt); return; }
