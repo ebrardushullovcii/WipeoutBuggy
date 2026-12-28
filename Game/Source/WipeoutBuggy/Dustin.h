@@ -39,6 +39,8 @@ public:
 	static inline bool bOn = true, bArrow = true;
 	/** F1: on the car he stays below the line of sight to the road. */
 	static inline bool bLow = true;
+	/** A flat, dry and reachable place beside an open road, away from chests, towers, shrines and the car, and from whatever else is in Not (with its distance in cm). */
+	static bool Place(ARoundGame& Game, FRandomStream& Dice, TConstArrayView<TPair<FVector2f, float>> Not, FVector& At);
 	/** 25 m in front of the car, right now. */
 	void PutAhead(ARoundGame& Game);
 	/** Where he would come by himself, right now. */
