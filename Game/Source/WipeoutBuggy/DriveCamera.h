@@ -73,7 +73,7 @@ public:
 	void Move(const ABuggyPawn& Car, const FUsual& Usual, bool bCut, float Dt, TFunctionRef<float(float)> Room);
 	/** Degrees around the car, right is positive, and up. */
 	float Turned() const { return bBehind ? 180.f : Yaw; }
-	float Lifted() const { return Up + Over; }
+	float Lifted() const { return Up + Over + BossUp; }
 	/** The camera looks straight back right now. It began or ended in this picture when that's a cut. */
 	bool IsBehind() const { return bBehind; }
 	bool IsCut() const { return bFlipped; }
@@ -93,6 +93,10 @@ public:
 	/** Surfers right around the car, counted four times a second, and how far the camera has lifted for them, from 0 to 1. */
 	int32 AroundCar() const { return Close; }
 	float LiftedForCrowd() const { return Thick; }
+	/** After Move: makes way for a boss between the car and the camera. Eye says where the camera sits right now, with everything that turns and lifts it. */
+	void MakeWay(const ABuggyPawn& Car, const FVector& Aim, bool bCut, TFunctionRef<FVector()> Eye);
+	/** How much of the way to the camera is left for it, when rising alone doesn't do. */
+	float BossRoom() const { return BossPull; }
 	/** How often it went from one group to another. */
 	int32 Changes = 0;
 	/** -DriveCamera=look or crowd, for test rounds, which don't read the player's settings. -DriveCameraStick=0.5 also holds the stick there. */
@@ -126,4 +130,6 @@ private:
 	float Thick = 0.f, ThickRate = 0.f, CountAgain = 0.f;
 	/** The most surfers lately who stood between the camera and the car. It sinks slowly, or the camera would come down as soon as it sees over them, and go up again. */
 	float InTheWay = 0.f;
+	/** For a boss: how far it has risen, how far it wants to, and how close it comes. */
+	float BossUp = 0.f, BossUpRate = 0.f, WantBossUp = 0.f, BossPull = 1.f, BossAgain = 0.f;
 };

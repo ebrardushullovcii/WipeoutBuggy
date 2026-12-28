@@ -85,6 +85,7 @@ private:
 	/** In MenuViews.cpp. */
 	void FillViews();
 	void FillCrowded();
+	void FillBossWay();
 	/** In MenuTowerWindow.cpp. */
 	void FillTowerWindow();
 	/** In MenuFinishTip.cpp. */

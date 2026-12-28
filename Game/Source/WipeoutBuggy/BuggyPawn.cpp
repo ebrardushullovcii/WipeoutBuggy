@@ -1382,6 +1382,7 @@ void ABuggyPawn::MoveCamera(float Dt)
 		}
 		return 1.f;
 	});
+	View.MakeWay(*this, Aim, bCutCamera, [&] { return EyeFor(View.Turned()); });
 	if (View.IsBehind())
 	{
 		// Straight back, over the car's tail: whoever hangs on its bumper is in the picture, and the car with everything on its roof is behind the lens.
@@ -1431,7 +1432,7 @@ void ABuggyPawn::MoveCamera(float Dt)
 	const FVector Next = Vel * 0.25f;
 	float Soon = 1.f;
 	if (!bCutCamera && !GetWorld()->LineTraceTestByChannel(Aim, Aim + Next, ECC_Camera, Q)) Soon = Room(Next, 60.f, FMath::Max(0.3f, Closest), House);
-	Soon = FMath::Min(Soon, House);
+	Soon = FMath::Min3(Soon, House, View.BossRoom());
 	// Back from looking behind everything is where it belongs at once, like after a cut.
 	if (View.IsCut()) { CamPull = FMath::Min(Pull, House); bCutCamera = true; }
 	// These speeds were made for 8.4 m. From farther away the same share of the way is more metres, so it takes a little longer and moves as calmly as from there.

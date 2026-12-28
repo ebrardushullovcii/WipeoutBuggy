@@ -19,8 +19,21 @@ struct FSeeCar
 	static inline float Small = 0.3f;
 	/** How big the car counts, next to its body. More also clears what stands close beside the line to it. */
 	static inline float Room = 1.1f;
-	/** Bosses keep their size and turn see-through down to this, because one who suddenly is small would look beaten. */
+	/**
+	 * A boss is far too big for that, and one who suddenly is small would look beaten. So the camera makes way: it rises over him, and where that isn't enough
+	 * it slips in between him and the car, as with a wall. Only when he leaves no room at all he isn't drawn, and a round sign with his face shows where he stands.
+	 * Off is how it was on 28 December: he turned into dots all over the picture.
+	 */
+	static inline bool bOverBoss = true;
+	/** So many degrees it may rise for him, and so long he may stand in the picture before he isn't drawn. */
+	static inline float BossRise = 45.f, BossWait = 0.7f;
+	/** The old dots: how much of him was left. */
 	static inline float Boss = 0.4f;
+	/** The body of a boss: where he stands, which way he looks, and half his length, half his width and his height in cm. */
+	struct FBody { FVector At = FVector::ZeroVector; FVector2f Way = FVector2f(1.f, 0.f); float Long = 300.f, Wide = 300.f, Tall = 800.f; };
+	static FBody BodyOf(const FSurfer& S);
+	/** How much of the way from one place to another is free of him, from 0 to 1. Grow makes him that much bigger all around. */
+	static float FreeOf(const FBody& Body, const FVector& From, const FVector& To, float Grow);
 	/** With so many in the way at once, the camera has risen as far as it does for them: this share of what it does in a thick crowd. From higher up more is in the picture, and that costs. */
 	static inline float RiseAt = 14.f, Rise = 0.5f;
 	/** How many are in the way right now. */

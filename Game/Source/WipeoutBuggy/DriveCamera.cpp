@@ -329,3 +329,45 @@ void FDriveCamera::Move(const ABuggyPawn& Car, const FUsual& Usual, bool bCut, f
 	if (Which != EDriveCamera::Crowd && WantYaw == 0.f && WantUp == 0.f && WantOver == 0.f && FMath::Abs(Yaw) < 0.02f && FMath::Abs(Up) < 0.02f && FMath::Abs(Over) < 0.02f && Share < 0.001f) { Yaw = YawRate = Up = UpRate = Over = OverRate = Share = ShareRate = 0.f; Lead = FVector::ZeroVector; }
 	Mouse = FVector2f::ZeroVector;
 }
+
+void FDriveCamera::MakeWay(const ABuggyPawn& Car, const FVector& Aim, bool bCut, TFunctionRef<FVector()> Eye)
+{
+	const float Real = FMath::Min(float(FApp::GetDeltaTime()), 0.05f);
+	const ARoundController* Player = Cast<ARoundController>(Car.GetController());
+	ARoundGame* Game = Player ? Player->GetRound() : nullptr;
+	ACrowd* Crowd = Game && FSeeCar::bOn && FSeeCar::bOverBoss && !Game->IsOver() && Car.IsFree() && !bBehind ? Game->Crowd() : nullptr;
+	if (!Crowd || Crowd->BossIndices().IsEmpty()) { WantBossUp = 0.f; BossPull = 1.f; BossAgain = 0.f; }
+	else if (bCut || (BossAgain -= Real) <= 0.f)
+	{
+		BossAgain = 0.1f;
+		const auto Free = [&]
+		{
+			float Most = 1.f;
+			for (const int32 i : Crowd->BossIndices())
+			{
+				if (!Crowd->Surfers.IsValidIndex(i)) continue;
+				const FSurfer& S = Crowd->Surfers[i];
+				if (S.bDead || S.bUnder || !S.Info->bBoss) continue;
+				Most = FMath::Min(Most, FSeeCar::FreeOf(FSeeCar::BodyOf(S), Aim, Eye(), 60.f));
+			}
+			return Most;
+		};
+		// The least it has to rise, in steps, so a boss who walks doesn't move the camera all the time.
+		const float Is = BossUp;
+		WantBossUp = 0.f; BossPull = 1.f;
+		float First = 1.f;
+		for (float Try = 0.f; Try <= FSeeCar::BossRise + 0.1f; Try += 7.5f)
+		{
+			BossUp = Try;
+			const float There = Free();
+			if (Try == 0.f) First = There;
+			if (There >= 1.f) { WantBossUp = Try; break; }
+			// Not over him at all: down again and in front of him.
+			if (Try + 7.5f > FSeeCar::BossRise + 0.1f) { WantBossUp = 0.f; BossPull = FMath::Max(First, 0.3f); }
+		}
+		BossUp = Is;
+	}
+	if (bCut) { BossUp = WantBossUp; BossUpRate = 0.f; }
+	// Up quickly, down slowly.
+	else Glide(BossUp, BossUpRate, WantBossUp, WantBossUp > BossUp ? 0.3f : 0.9f, 160.f, Real);
+}
