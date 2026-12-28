@@ -562,7 +562,8 @@ for (const m of table('maps')) {
   if (fs.existsSync(grid)) need(print(grid) === was.grid, 'data/loot-checked.json', `The ground of ${m.Name} has changed since somebody drove at its chests.`, again);
   spots.forEach((r, i) => {
     const w = was.spots[i];
-    if (!need(w && Math.hypot(w.x - r.X, w.y - r.Y) < .3 && Math.abs(w.z - r.Z) < .6, at('map_loot_spots', r), "Nobody has driven at this chest where it stands now.", again)) return;
+    const same = !!w && Math.hypot(w.x - r.X, w.y - r.Y) < .3 && Math.abs(w.z - r.Z) < .6;
+    need(same, at('map_loot_spots', r), "Nobody has driven at this chest where it stands now.", again); if (!same) return;
     need(w.border >= 60, at('map_loot_spots', r), `It's only ${w.border} m from the border, so whoever fetches it fast is off the map.`, 'Keep 60 m.');
     need(w.reached >= 6 && w.reached * 4 >= w.starts && w.stayed * 10 >= w.reached * 9, at('map_loot_spots', r), 'A new buggy hardly gets there, or gets into trouble after it.', again);
     for (const o of spots.slice(0, i)) need(Math.hypot(o.X - r.X, o.Y - r.Y) >= 25, at('map_loot_spots', r), `It stands right beside ${o.DisplayName}.`, 'Keep 25 m between two chests.');
