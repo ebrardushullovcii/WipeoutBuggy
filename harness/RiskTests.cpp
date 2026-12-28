@@ -677,6 +677,9 @@ namespace
 
 		FNewcomers Signs;
 		FNewcomers::ForgetAll();
+		Expect(Signs.Weapon(*Round).IsNone(), "link: its sign waits while the wave's own one is up");
+		StepWorld(World, 3.5f);
+		Stand(Mid + Side * 2600. + FVector(0, 0, 300));
 		Expect(Signs.Weapon(*Round) == "LightningLink", "link: the first wire brings its sign");
 		StepWorld(World, 5.f); Signs.Weapon(*Round);
 		Expect(FNewcomers::KnowsWeapon("LightningLink"), "link: after some seconds the save knows it");

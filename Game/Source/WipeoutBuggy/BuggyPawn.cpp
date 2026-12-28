@@ -1434,7 +1434,9 @@ void ABuggyPawn::MoveCamera(float Dt)
 	Soon = FMath::Min(Soon, House);
 	// Back from looking behind everything is where it belongs at once, like after a cut.
 	if (View.IsCut()) { CamPull = FMath::Min(Pull, House); bCutCamera = true; }
-	else CamPull = Pull < CamPull ? FMath::FInterpTo(CamPull, Pull, Dt, 18.f) : Soon < CamPull ? FMath::FInterpTo(CamPull, Soon, Dt, 6.f) : FMath::FInterpTo(CamPull, FMath::Min(Pull, Soon), Dt, 2.5f);
+	// These speeds were made for 8.4 m. From farther away the same share of the way is more metres, so it takes a little longer and moves as calmly as from there.
+	const float Calm = FMath::Min(8.4f / FMath::Max(T.CamDistance * FDriveCamera::TestFar, 1.f), 1.f);
+	if (!View.IsCut()) CamPull = Pull < CamPull ? FMath::FInterpTo(CamPull, Pull, Dt, 18.f * Calm) : Soon < CamPull ? FMath::FInterpTo(CamPull, Soon, Dt, 6.f * Calm) : FMath::FInterpTo(CamPull, FMath::Min(Pull, Soon), Dt, 2.5f);
 	Eye = FMath::Lerp(Aim, Eye, CamPull);
 	FadeWalls(Dt, Aim, Eye, ViewDir);
 	// Keep a little height above the ground. Look for it from just above the camera only: anything higher is a roof, a beam
