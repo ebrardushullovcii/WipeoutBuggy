@@ -1867,8 +1867,16 @@ namespace
 		if (!Round || !Car) return;
 		Round->SkipTo(26); Round->StartWave();
 		Round->SkipQueue(); Round->Crowd()->Clear();
-		int32 A = INDEX_NONE, B = INDEX_NONE;
-		FindLinkedSites(*Round, "GiantFan", "Freezer", A, B);
+		// A place well up a road. Right behind the beach there is no room to blow anybody to.
+		int32 A = INDEX_NONE;
+		float Nearest = 1e9f;
+		for (int32 s = 0; s < Round->Map().Sites.Num(); ++s)
+		{
+			const FTowerSite& Site = Round->Map().Sites[s];
+			if (Round->TowerAt(s) || !TowerFit::Fits(*Round, Site, "GiantFan")) continue;
+			for (int32 r = 0; r < Site.Near.Num(); ++r)
+				if (Site.Near[r].Y > 110.f && Site.Near[r].Y < Round->Map().Roads[r].Length() - 70.f && Site.Near[r].X < Nearest) { Nearest = Site.Near[r].X; A = s; }
+		}
 		ATowerActor* Fan = A != INDEX_NONE ? Round->Build(A, "GiantFan") : nullptr;
 		Expect(Fan != nullptr, "Hurricane: no fan");
 		if (!Fan) return;
@@ -1898,14 +1906,15 @@ namespace
 				if (const FVector2f* From = S.bDead ? nullptr : Was.Find(S.Id); From && FVector2f::Distance(*From, S.Flat()) > 500.f) { Now.Add(S.Id); Wrong += t < 20 && FarOnes.Contains(S.Id); }
 				Was.Add(S.Id, S.Flat());
 			}
-			if (Now.Num() > 20) { Blown = Now; Since = 0; Longest = FMath::Max(Longest, Now.Num()); }
+			Longest = FMath::Max(Longest, Now.Num());
+			if (Now.Num() > 20) { Blown = Now; Since = 0; }
 			// While they fall and in the second after it. Later they walk on, and that is another matter.
 			if (++Since > 30) continue;
 			std::map<std::pair<int32, int32>, int32> Heaps;
 			for (const FSurfer& S : Round->Crowd()->Surfers) if (ACrowd::IsFoe(S) && Blown.Contains(S.Id)) Heap = FMath::Max(Heap, ++Heaps[{ FMath::FloorToInt(S.Pos.X / 1000.f), FMath::FloorToInt(S.Pos.Y / 1000.f) }]);
 		}
 		Expect(!Wrong, "Hurricane: it took somebody far out of its reach");
-		Expect(Longest > 100, "Hurricane: only " + std::to_string(Longest) + " were blown back at once");
+		Expect(Longest > 100, "Hurricane: only " + std::to_string(Longest) + " were blown back at once, by a fan " + std::to_string(Closest) + " m from the road and " + std::to_string(Beside) + " m up it");
 		Expect(Heap <= 85, "Hurricane: " + std::to_string(Heap) + " of the " + std::to_string(Longest) + " it took at once came down in 10 m");
 		// Who survives a Tsunami lies in one heap at the sea, and scatters within a few seconds.
 		Round->Crowd()->Clear();
