@@ -366,7 +366,7 @@ const TArray<FGameSettings::FRaceButton>& FGameSettings::RaceButtons()
 
 bool FGameSettings::IsPageKey(const FKey& K)
 {
-	static const TArray<FKey> All = { EKeys::Tab, EKeys::M, EKeys::LeftShift, EKeys::RightShift, EKeys::Gamepad_Special_Left,
+	static const TArray<FKey> All = { EKeys::Tab, EKeys::M, EKeys::Z, EKeys::LeftShift, EKeys::RightShift, EKeys::Gamepad_Special_Left,
 		EKeys::Enter, EKeys::SpaceBar, EKeys::Escape, EKeys::Up, EKeys::Down, EKeys::Left, EKeys::Right, EKeys::W, EKeys::A, EKeys::S, EKeys::D,
 		EKeys::LeftMouseButton, EKeys::RightMouseButton, EKeys::MiddleMouseButton, EKeys::MouseScrollUp, EKeys::MouseScrollDown,
 		EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine, EKeys::Zero,

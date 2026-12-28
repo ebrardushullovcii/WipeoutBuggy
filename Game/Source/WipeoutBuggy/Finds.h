@@ -73,6 +73,9 @@ public:
 	bool IsNear(const FVector2f& At, float Metres) const { return Spots.ContainsByPredicate([&](const FFindSpot& S) { return FVector2f::DistSquared(FVector2f(S.At.X, S.At.Y), At) < FMath::Square(Metres * 100.f); }); }
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	void Setup(ARoundGame* InRound);
+	/** Keep the buried edges of the finds below the road, even on a slope. */
+	static inline bool bFitGround = true;
+	void FitGround();
 	/** Called by the round, so pausing stops it. */
 	void Advance(float Dt);
 	/** Shows everything, also while paused. */
@@ -162,6 +165,7 @@ public:
 	FString GnormanText() const;
 
 private:
+	friend struct FBuildUndo;
 	enum class EDuck : uint8 { Nest, Roof, Leaps, Swims };
 	enum class EWheel : uint8 { Waits, FirstSpin, Blesses, SecondSpin, Cheats, Curses, Done };
 	enum class EPay : uint8 { Epic, Tower, Weapon };
@@ -172,7 +176,7 @@ private:
 	const FFindSpot* Spot(FName Kind, int32 Number = 0) const;
 	void ReadSpots();
 	/** Invisible shapes to drive on or bump into, once they are imported. */
-	void Solid(const TCHAR* Mesh, const FVector& At, const FQuat& Turn);
+	UStaticMeshComponent* Solid(const TCHAR* Mesh, const FVector& At, const FQuat& Turn);
 	void NewRound();
 	bool MayStart(const FString& What);
 	/** The line where tricks show up. */
@@ -214,6 +218,15 @@ private:
 
 	UPROPERTY() TObjectPtr<ARoundGame> Round;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Solids;
+	struct FFoot
+	{
+		UStaticMeshComponent* Mesh;
+		FTransform Original, Fitted;
+	};
+	TArray<FFoot> Feet;
+	FTransform Hill = FTransform::Identity;
+	double WheelDrop = 0., NestDrop = 0.;
+	double RimDrop(const FVector& At, double Radius) const;
 	TWeakObjectPtr<ABuggyPawn> Felt;
 	TArray<FFindSpot> Spots;
 	TMap<int32, FPropMemo> Memos;

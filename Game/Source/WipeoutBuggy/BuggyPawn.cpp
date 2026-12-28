@@ -532,7 +532,7 @@ void ABuggyPawn::HandleLanding(const FBuggyLanding& L)
 	{
 		FScopeLock Lock(&Guard);
 		Earned *= Sim.BoostGain;
-		if (L.bClean) Earned += FBuggySim::ForJump(L.Far, Sim.JumpRefill, T.AirReward / 0.03f);
+		if (L.bClean) Earned += FBuggySim::ForJump(L.Distance, Sim.JumpRefill, T.AirReward / 0.03f);
 	}
 	if (Earned > 0.f) AddBoost(Earned);
 
@@ -553,7 +553,7 @@ void ABuggyPawn::HandleLanding(const FBuggyLanding& L)
 
 	if (const APlayerController* PC = Cast<APlayerController>(GetController()))
 	{
-		if (ADriveHud* H = PC->GetHUD<ADriveHud>(); H && L.bClean && (Tricks || L.AirTime > 1.4f))
+		if (ADriveHud* H = PC->GetHUD<ADriveHud>(); H && L.bClean && (Tricks || L.BigAir()))
 		{
 			static const TCHAR* Times[] = { TEXT(""), TEXT(""), TEXT("DOUBLE "), TEXT("TRIPLE "), TEXT("QUAD ") };
 			FString Name;
@@ -773,7 +773,7 @@ void ABuggyPawn::WatchForTrouble(float Dt)
 	// The same goes for a jump straight up anywhere: at the top the car is slow for longer than the hop waits, and it got the hop metres above the ground.
 	// A car that hangs on an edge with the ground far below doesn't move, and that one does get its hop.
 	const bool bHangs = State.AirTime > 0.3f && (Sim.Place.AirGravity < 0.9f ? Up.Z >= 0.4f || Speed > 50.f : State.HighUp > LyingHigh && Speed > 50.f);
-	const bool bLying = State.GroundedWheels < 2 && Speed < 350.f && !bHangs;
+	const bool bLying = State.GroundedWheels < 2 && Speed < 350.f && !bHangs && !InBounce(State, Up.Z);
 	LyingTime = bLying ? LyingTime + Dt : 0.f;
 	if (LyingTime > 0.55f)
 	{

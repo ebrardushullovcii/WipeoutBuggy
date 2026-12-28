@@ -71,9 +71,11 @@ namespace RoundPage
 		P.Switch(TEXT("Grow tower figures with their tier"), "BuildGrowth", [] { return SRoundScreens::bGrowFigures; }, [](bool b) { SRoundScreens::bGrowFigures = b; }).Starts(1);
 		P.Switch(TEXT("Light up the main road and its landing"), "BuildLanding", [] { return SRoundScreens::bLanding; }, [](bool b) { SRoundScreens::bLanding = b; }).Starts(1);
 		P.Switch(TEXT("Show where crowds pass while placing"), "BuildCrowdMap", [] { return SRoundScreens::bRoadCrowds; }, [](bool b) { SRoundScreens::bRoadCrowds = b; }).Starts(1);
+		P.Switch(TEXT("Undo purchases during a build visit"), "BuildUndo", [] { return FBuildUndo::bEnabled; }, [](bool b) { FBuildUndo::bEnabled = b; }).Starts(1);
 		P.Switch(TEXT("Join nearby merge partners from tier 4"), "BuildPairs", [] { return SRoundScreens::bPairLines; }, [](bool b) { SRoundScreens::bPairLines = b; }).Starts(1);
 		P.Switch(TEXT("Mark idle towers and cycle with Tab"), "BuildAlerts", [] { return SRoundScreens::bAttention; }, [](bool b) { SRoundScreens::bAttention = b; }).Starts(1);
 		P.Switch(TEXT("Gold burst on purchase"), "BuildPulse", [] { return SRoundScreens::bBuyPulse; }, [](bool b) { SRoundScreens::bBuyPulse = b; }).Starts(1);
+		P.Switch(TEXT("Darken prices and show the XP still needed"), "BuildPrices", [] { return SRoundScreens::bPrices; }, [](bool b) { SRoundScreens::bPrices = b; }).Starts(1);
 		P.Switch(TEXT("Compare two upgrades beside a tower"), "BuildCompare", [] { return SRoundScreens::bCompare; }, [Refresh](bool b) { SRoundScreens::bCompare = b; Refresh(); }).Starts(1);
 		P.Switch(TEXT("Show what each path does with symbols"), "BuildPurpose", [] { return SRoundScreens::bPurpose; }, [](bool b) { SRoundScreens::bPurpose = b; }).Starts(1);
 		P.Switch(TEXT("Show the next wave on the map"), "BuildForecast", [] { return SRoundScreens::bForecast; }, [](bool b) { SRoundScreens::bForecast = b; }).Starts(1);

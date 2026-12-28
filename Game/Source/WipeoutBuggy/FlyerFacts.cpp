@@ -72,7 +72,7 @@ bool FFlyerFacts::WantsTip(const ARoundGame& Round)
 	return true;
 }
 
-FString FFlyerFacts::TipText(const ARoundGame& Round)
+FString FFlyerFacts::TipText(const ARoundGame& Round, bool bShort)
 {
 	// The ones that always do come first, then the ones that need a path.
 	TArray<FString> Names;
@@ -82,8 +82,9 @@ FString FFlyerFacts::TipText(const ARoundGame& Round)
 			const FTowerInfo* I = FGameData::Get().Tower(Kind);
 			const FFact F = Of(Kind);
 			if (!I || Names.Num() >= 2 || F.Hits == EHits::Never || (F.Hits == EHits::Always) != bSure) continue;
-			Names.Add(bSure ? I->DisplayName : FString::Printf(TEXT("%s (%s, tier %d)"), *I->DisplayName, *I->Upgrades[F.Path][F.FromTier - 1].DisplayName, F.FromTier));
+			Names.Add(bSure || bShort ? I->DisplayName : FString::Printf(TEXT("%s (%s, tier %d)"), *I->DisplayName, *I->Upgrades[F.Path][F.FromTier - 1].DisplayName, F.FromTier));
 		}
+	if (bShort) return Names.Num() == 2 ? FString::Printf(TEXT("%s and %s reach them"), *Names[0], *Names[1]) : Names.Num() ? FString::Printf(TEXT("%s reaches them"), *Names[0]) : FString(TEXT("Only your car's weapons reach them"));
 	if (Names.Num() == 2) return FString::Printf(TEXT("Flyers are coming, and no tower of yours reaches them. %s and %s do."), *Names[0], *Names[1]);
 	if (Names.Num() == 1) return FString::Printf(TEXT("Flyers are coming, and no tower of yours reaches them. %s does."), *Names[0]);
 	return TEXT("Flyers are coming, and none of your towers reaches them. Your car's weapons do.");
