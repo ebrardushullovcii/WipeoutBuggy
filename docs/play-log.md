@@ -50,7 +50,7 @@ One file per round in `Runs`, one JSON object per line. `python play_report.py` 
 | Line | What's in it |
 |---|---|
 | `start` | Version, map, difficulty, driver, car, seed, tower kinds, what differs in F1 |
-| `wave` | Seconds of fighting and of building before it, tank and car with who hurt them, damage by weapon and tower, XP before and after, repairs, chests, speed, boost, drift and air, slow pictures with their place, and the way you drove, one point per second |
+| `wave` | Seconds of fighting and of building before it, tank and car with who hurt them, damage by weapon and tower, XP before and after, repairs, chests, speed, boost, drift and air, slow pictures with their place, how many surfers were within 40 m of the car (on average, percent of the time with fewer than 10, longest dry spell), and the way you drove, one point per second |
 | `event` | A chest with what it offered, what you took and how long you thought. A tower built, upgraded or gone. A hard hit, a leak in the tank, stuck, put back on the road, an F1 line you used, a broken rule |
 | `spike` | Written automatically by the always-on 10-second black box (<0.05 ms/frame) whenever a frame is much slower than its neighbours: timings (frame, game, draw, GPU, RHI, wait, top parts), counts (surfers alive/seen, towers, shots, effects, instances, proxy rebuilds, draw calls, triangles, memory), events (wave, boss, chest, merge, evolution, loading, shader, GC, menu), and the likely reason |
 | `end` | Won, lost by the car, lost by the tank or left, with the totals, plus the round's full FPS spread (`fps_spread`) and the 20 worst moments with their diagnosed reasons (`worst_20_moments`) |

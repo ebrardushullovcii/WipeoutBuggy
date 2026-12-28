@@ -96,6 +96,9 @@ private:
 	// since the wave began
 	float Drove = 0.f, Boosted = 0.f, Drifted = 0.f, Flew = 0.f, Metres = 0.f, Paused = 0.f;
 	int32 Peak = 0, Frames = 0, SlowFrames = 0;
+	/** Surfers within 40 m of the car right now, and for this wave: seconds looked at, their sum over time, seconds with fewer than 10, and the dry spell that runs and the longest one. */
+	int32 Around = 0;
+	float AroundTime = 0.f, AroundSum = 0.f, AroundFew = 0.f, AroundDry = 0.f, AroundDriest = 0.f, AroundAt = -1.f;
 	int32 Taken[101] = {}; // pictures by how many milliseconds they took
 	TArray<FSlow> Slowest;
 	TArray<TSharedPtr<FJsonValue>> Path, Signs;
