@@ -62,6 +62,7 @@ public:
 	static inline float FigureHeight = 96.f;
 	int32 GroupCost() const;
 	bool GroupOpen() const { return bGroup; }
+	bool Selling() const { return SaleTarget.IsValid() && SaleTarget == Chosen && !bGroup; }
 	bool IsModal() const;
 	bool IsThrowingLoot() const { return Loot.IsThrowing(); }
 	bool IsBoardOpen() const { return Chosen.IsValid(); }
@@ -89,6 +90,10 @@ public:
 	float MapPitch(float Distance) const;
 	bool TestFraming(float ExpectedMetres = 0.f) const;
 	FVector2f TestTowerBody(FName Id) const;
+	/** Compare every painted base with Unreal's independent projection during a recorded camera sweep. */
+	bool bTestFeet = false;
+	float TestFootError = 0.f;
+	int32 TestFootSamples = 0;
 	/** How far away the building view starts, in metres. From the F1 menu. */
 	static inline float StartZoom = 260.f;
 	/** Whether the sign of the waiting wave shrinks while driving. From the F1 menu. */
@@ -202,6 +207,15 @@ private:
 	void Figures(Sign::FPainter& P);
 	void PanelFigure(const Sign::FPainter& P, const FString& Picture, FVector2f Foot, FVector2f Size) const;
 	void QuickBoard(Sign::FPainter& P);
+	bool SellButton(const Sign::FPainter& P, FVector2f At, float Width);
+	void AskSale();
+	void SalePrompt(const Sign::FPainter& P);
+	void CancelSale();
+	void ConfirmSale();
+	TWeakObjectPtr<ATowerActor> SaleTarget;
+	int32 SaleQuote = 0;
+	FString Goodbye;
+	double SoldAt = -100.;
 	void PickTower(ATowerActor& T);
 	void ChooseTier(int32 Path, int32 Tier);
 	void BuyNext(int32 Path);
@@ -212,10 +226,16 @@ private:
 	bool bAllTiers = false, bReturnQuick = false, bGroup = false, bPinned = false, bDraggingCard = false;
 	FKey RepeatKey;
 	bool bRepeated = false;
-	int32 GroupPath = 0, GroupTier = 0;
+	int32 GroupGoals[2] = {};
+	bool HasGroupGoal() const { return GroupGoals[0] || GroupGoals[1]; }
+	bool InGroup(const ATowerActor& T) const;
+	void WalletSwitch(const Sign::FPainter& P, FVector2f At, float Width);
+	void SwitchGoalWallet();
+	FString GoalNotice;
+	double GoalNoticeAt = -100;
 	FBox2f QuickRoom() const;
 	float RackWidth() const { return Chosen.IsValid() && !FullBoard() ? W - 430.f : W; }
-	struct FTowerButton { FName Id; FVector2f Centre; float Radius; };
+	struct FTowerButton { FName Id; FVector2f Centre; float Radius; FVector2f Foot; };
 	TArray<FTowerButton> TowerButtons;
 	void CarMarker(const Sign::FPainter& P, const FBox2f& Room);
 	void RangeMap(const Sign::FPainter& P, const ATowerActor& T) const;

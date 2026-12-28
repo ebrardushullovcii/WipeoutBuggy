@@ -92,6 +92,11 @@ void AArsenal::Start(FName Starting)
 	Refresh();
 }
 
+void AArsenal::ForgetTower(int32 Index)
+{
+	for (const auto& Pair : Acts) Pair.Value->ForgetTower(Index);
+}
+
 void AArsenal::Refresh()
 {
 	for (auto It = Guns.CreateIterator(); It; ++It) if (!Load.WeaponLevel(It.Key())) It.RemoveCurrent();

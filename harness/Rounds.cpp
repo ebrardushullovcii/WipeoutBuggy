@@ -83,6 +83,7 @@ namespace
 		/** Who came close to the tank, by where they landed and by kind, for each wave. */
 		std::map<int32, std::map<std::string, int32>> Reached; TSet<int32> Near; struct FWalker { int32 Road; float Left; int32 Seen; }; std::map<int32, FWalker> Walkers; std::map<int32, float> Longest; std::map<int32, std::array<int32, 10>> Fell; int32 Look = 0; float LeastCar = 1e9f, Careless = 0; int32 SiteWas = INDEX_NONE;
 		/** What a player who plans wants by the end: this many towers finished and the others half, and this many weapons with their mini evolution. 0 weapons: no plan at all, the robot decides. */
+		int32 GoalPaths = 0;
 		int32 PlanFull = 0, PlanWeapons = 0, PlanSite = INDEX_NONE, PlanTowers = 0; float PlanPerWave = 0, NextBuy = 0; FName PlanType; std::map<int32, std::array<int32, 6>> Stood;
 		/** How that player goes about it. The words are in docs/harness.md, "Who plays". */
 		FString Place = TEXT("robot"), Next = TEXT("even"), Order = TEXT("half"), Cards = TEXT("plan"), HoldAt, HoldNear; /** Where each kind goes: start, middle, end, or behind the ones that have another place. */ TMap<FName, FString> Spots; /** At most so many of a kind. */ TMap<FName, int32> AtMost; /** Before this wave: only three towers, and all XP into finishing one of them. */ int32 Lean = 0; /** The second tower of the round, for example the one that invests. */ FName Second; TArray<FName> Wants; /** Kinds that don't fit anywhere right now. */ TSet<FName> NoRoom; /** Where they walked, in squares of 6 m, for whoever plans with it. */ TMap<FIntPoint, float> SeenAt; int32 SeenSum = 0;
@@ -237,6 +238,8 @@ namespace
 			Careless = float(Num(P, TEXT("careless"), Careless)); T.Style.Towers = int32(Num(P, TEXT("towers"), T.Style.Towers)); T.Style.PerWave = float(Num(P, TEXT("per_wave"), T.Style.PerWave)); T.Style.Xp = float(Num(P, TEXT("stars"), T.Style.Xp));
 			T.Style.Fight = float(Num(P, TEXT("fight"), T.Style.Fight)); T.Style.KeepAway = float(Num(P, TEXT("keep_away"), T.Style.KeepAway)); T.Style.Crowd = float(Num(P, TEXT("to_crowd"), T.Style.Crowd)); T.Style.Chest = float(Num(P, TEXT("chests"), T.Style.Chest));
 			const auto KindOf = [](FName N) { static const FName First[4] = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" }; for (int32 i = 0; i < 4; ++i) if (First[i] == N) return i; return FMath::Clamp(FGameData::Get().TowerOrder.Find(N), 0, 14); };
+			GoalPaths = FMath::Clamp(int32(Num(P, TEXT("goal_paths"), GoalPaths)), 0, 2);
+			if (P->HasField(TEXT("goal_wallet"))) Game->bGoalsTakeXp = Num(P, TEXT("goal_wallet"), 0) != 0;
 			PlanFull = int32(Num(P, TEXT("full"), PlanFull)); PlanWeapons = int32(Num(P, TEXT("weapons"), PlanWeapons)); PlanTowers = T.Style.Towers; PlanPerWave = T.Style.PerWave;
 			for (const auto& X : { std::make_pair(TEXT("place"), &Place), std::make_pair(TEXT("next"), &Next), std::make_pair(TEXT("order"), &Order), std::make_pair(TEXT("cards"), &Cards), std::make_pair(TEXT("hold_at"), &HoldAt), std::make_pair(TEXT("hold_near"), &HoldNear) }) if (P->HasField(X.first)) *X.second = Text(P, X.first);
 			if (P->HasField(TEXT("reroll"))) Reroll(Yes(P, TEXT("reroll")));
@@ -380,8 +383,22 @@ namespace
 					const bool bRandom = Order == TEXT("random"); if (All.Num() < Goal && (!bRandom || All.IsEmpty() || T.Dice.FRand() < 0.5f))
 					{
 						if (PlanSite == INDEX_NONE || Game->TowerAt(PlanSite)) { PlanType = Kind(); PlanSite = PlanType.IsNone() ? INDEX_NONE : Square(PlanType); if (PlanSite == INDEX_NONE && !PlanType.IsNone()) { NoRoom.Add(PlanType); continue; } }
-						if (PlanSite != INDEX_NONE) { const FTowerInfo* Planned = FGameData::Get().Tower(PlanType); if (!Planned) { PlanSite = INDEX_NONE; NoRoom.Add(PlanType); continue; } if (FClam::Purse(*Game) < Planned->BuildXp) break; const bool bBuilt = Game->Build(PlanSite, PlanType) != nullptr; PlanSite = INDEX_NONE; if (!bBuilt) NoRoom.Add(PlanType); continue; }
+						if (PlanSite != INDEX_NONE) { const FTowerInfo* Planned = FGameData::Get().Tower(PlanType); if (!Planned) { PlanSite = INDEX_NONE; NoRoom.Add(PlanType); continue; } if (FClam::Purse(*Game) < Planned->BuildXp) break; ATowerActor* Built = Game->Build(PlanSite, PlanType);
+							PlanSite = INDEX_NONE;
+							if (!Built) NoRoom.Add(PlanType);
+							else if (GoalPaths)
+							{
+								const int32 Main = T.NextPath(*Built, true);
+								if (Main != INDEX_NONE)
+								{
+									Game->ToggleGoal(*Built, Main, 6);
+									if (GoalPaths == 2) Game->ToggleGoal(*Built, 1 - Main, 2);
+								}
+							}
+							continue;
+						}
 					}
+					if (GoalPaths) break; // leave paid upgrades to the goals, spend on placement and repairs
 					int32 Started = 0; for (const ATowerActor* X : All) Started += Finished(*X) || FMath::Max(X->Tier[0], X->Tier[1]) > 3; float Top = 0; const auto Two = Couple();
 					for (ATowerActor* X : All)
 					{

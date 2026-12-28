@@ -2,6 +2,7 @@
 #include "BuildRules.h"
 #include "GameData.h"
 #include "InputKeyEventArgs.h"
+#include "Misc/App.h"
 #include "Items.h"
 #include "MenuScreens.h"
 #include "Profile.h"
@@ -51,6 +52,42 @@ void AMenuTest::FillIsland()
 				}
 		UI()->ResetBuildView();
 	};
+	if (Name == TEXT("anchors"))
+	{
+		const auto Sweep = [this, UI, FillTo](int32 Count)
+		{
+			FillTo(Count);
+			UI()->TestFootSamples = 0; UI()->TestFootError = 0; UI()->bTestFeet = true;
+			Always = [this, UI, Phase = 0.f, Previous = FVector2f::ZeroVector, Magnification = 1.f]() mutable
+			{
+				const float Dt = FMath::Min(.08f, float(FApp::GetDeltaTime()));
+				Phase = FMath::Min(1.f, Phase + Dt / 5.5f);
+				const float A = Phase * 2.f * PI;
+				const float Amount = .5f - .5f * FMath::Cos(A);
+				const float Zoom = 1.f - Amount * .52f;
+				UI()->ZoomBy(Zoom / Magnification);
+				Magnification = Zoom;
+				const FVector2f Pan(235.f * FMath::Sin(A), 120.f * FMath::Sin(2.f * A));
+				UI()->Drag((Pan - Previous) * Player->ViewScale());
+				Previous = Pan;
+			};
+		};
+		const auto Check = [this, UI](int32 Count)
+		{
+			Always = nullptr; UI()->bTestFeet = false;
+			UE_LOG(LogTemp, Display, TEXT("MENU: %d towers, %d base projections, max error %.5f px"), Count, UI()->TestFootSamples, UI()->TestFootError);
+			UI()->ZoomBy(10.f);
+			return Round->AllTowers().Num() == Count && UI()->TestFootSamples > Count * 10 && UI()->TestFootError < .01f;
+		};
+		Stops = {
+			{ TEXT("start"), 1.f, [this] { Me().UnlockEverything(); Menu->Pick.Map = Round->MapName(); Menu->Pick.Towers = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" }; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
+			{ TEXT("overview"), 1.1f, [this, FillTo] { Round->Xp = 10000; Round->SkipTo(20); Round->SetBuilding(true); FillTo(27); }, [UI] { return UI()->TestFraming(); } },
+			{ TEXT("pan27"), 5.7f, [Sweep] { Sweep(27); }, [Check] { return Check(27); } },
+			{ TEXT("pan40"), 5.7f, [Sweep] { Sweep(40); }, [Check] { return Check(40); } },
+			{ TEXT("back"), 1.f, [] {}, [UI] { return UI()->TestFraming(); } }
+		};
+		return;
+	}
 	Stops = {
 		{ TEXT("start"), 2.f, [this]
 		{
@@ -109,7 +146,7 @@ void AMenuTest::FillIsland()
 		{ TEXT("group"), 1.f, [this, Click]
 		{
 			Click("Group"); Then([Click] { Click("Tier13"); });
-		}, [UI, this] { return UI()->GroupOpen() && UI()->GroupCost() == 1740 && Round->Xp == 1737 && Round->Tower(0) && !Round->Tower(0)->HasGoal(); } },
+		}, [UI, this] { return UI()->GroupOpen() && UI()->GroupCost() == (ARoundGame::bGoalsTakeXp ? 1740 : 0) && Round->Xp == 1737 && Round->Tower(0) && !Round->Tower(0)->HasGoal(); } },
 		{ TEXT("cancel"), .5f, [Click] { Click("CancelGroup"); }, [this, UI] { return !UI()->GroupOpen() && Round->Tower(0) && !Round->Tower(0)->HasGoal(); }, false },
 		{ TEXT("confirm"), 1.2f, [this, Click, UI, Aim]
 		{
@@ -122,7 +159,7 @@ void AMenuTest::FillIsland()
 			for (int32 J = 0; J < 10; ++J)
 			{
 				const ATowerActor* T = Round->Tower(J);
-				if (!T || T->GoalTier != 3 || T->GoalPath != 1) return false;
+				if (!T || T->Goals[1] != 3) return false;
 			}
 			return true;
 		} },

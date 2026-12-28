@@ -266,7 +266,7 @@ public:
 	/** This upgrade becomes what the tower works towards. The same one again: no goal any more. No when it can't get there. */
 	bool ToggleGoal(ATowerActor& T, int32 Path, int32 Tier);
 	/** For the F1 menu: may goals spend the player's XP, and how much do they always leave? */
-	static inline bool bGoalsTakeXp = true;
+	static inline bool bGoalsTakeXp = false;
 	static inline float GoalsLeave = 0.f;
 	bool FreeUpgrade(ATowerActor& T, int32 Path);
 	bool PayRepair(ATowerActor& T);
@@ -440,6 +440,8 @@ public:
 	const TArray<FName>& TowerKinds() const { return Kinds; }
 	/** Towers help each other: longer reach and faster fire. Call after any change. */
 	void LinkTowers();
+	/** After splitting or selling, the tower that follows moves into the gap. */
+	void RemoveTower(ATowerActor& T);
 	TArray<FTornado> Tornadoes;
 	int32 Xp = 0;
 	FRoundNews News;

@@ -1,0 +1,74 @@
+// -MenuTest=sell on Coast. Only simulated input affects the sign.
+#include "MenuTest.h"
+#include "BuildRules.h"
+#include "Endless.h"
+#include "GameData.h"
+#include "MenuScreens.h"
+#include "Profile.h"
+#include "RoundController.h"
+#include "RoundGame.h"
+#include "RoundScreens.h"
+#include "TowerActor.h"
+#include "TowerSale.h"
+
+void AMenuTest::FillSale()
+{
+	const auto UI = [this] { return Player->Screens(); };
+	const auto Click = [this, UI](FName Id, bool Right = false)
+	{
+		UI()->MouseMoved(UI()->TestSpot(Id) * Player->ViewScale());
+		if (Right) UI()->Press(EKeys::RightMouseButton); else UI()->Click();
+	};
+	const auto Goals = [this]
+	{
+		const ATowerActor* T = Round->TowerAt(0);
+		return T && T->Goals[0] == 6 && T->Goals[1] == 2;
+	};
+	Stops = {
+		{ TEXT("start"), 2.f, [this]
+		{
+			Me().UnlockEverything(); Menu->Pick.Map = Round->MapName();
+			Menu->Pick.Towers = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" }; Menu->StartRound();
+		}, [this] { return !Menu->IsOpen(); }, false },
+		{ TEXT("map"), 2.f, [this]
+		{
+			Round->Xp = 4000; Round->SkipTo(18);
+			const FName Kinds[] = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
+			for (int32 I = 0; I < 24; ++I) Round->Build(I, Kinds[I % 4]);
+			if (ATowerActor* T = Round->TowerAt(0)) { T->Bar = 17; Round->PayUpgrade(*T, 0); T->Bar = 23; }
+			Round->SetBuilding(true);
+		}, [this, UI] { return Round->AllTowers().Num() == 24 && UI()->TestFraming() && !ARoundGame::bGoalsTakeXp; } },
+		{ TEXT("two_goals"), .8f, [this, Click]
+		{
+			Click("Tower0"); Then([Click] { Click("Tier6", true); }); Then([Click] { Click("Tier12", true); });
+		}, [this, Goals] { return Goals() && FTowerSale::Quote(*Round, *Round->TowerAt(0)).Refund == 19; } },
+		{ TEXT("also_yours"), .7f, [Click] { Click("GoalWallet"); }, [Goals] { return Goals() && ARoundGame::bGoalsTakeXp; } },
+		{ TEXT("full_panel"), 1.4f, [this, Click] { Click("Details"); Press(EKeys::P); },
+			[UI, Goals] { return UI()->FullBoard() && Goals() && !ARoundGame::bGoalsTakeXp; } },
+		{ TEXT("full_cancel"), .6f, [this, Click] { Click("Sell"); Press(EKeys::Escape); },
+			[UI, Goals] { return UI()->FullBoard() && !UI()->Selling() && Goals(); }, false },
+		{ TEXT("group"), 1.f, [this, Click]
+		{
+			Click("Close"); Then([Click] { Click("Group"); });
+			Then([Click] { Click("Tier6"); }); Then([Click] { Click("Tier12"); });
+		}, [UI] { return UI()->GroupOpen() && UI()->GroupCost() == 0 && UI()->TestSpot("Sell").X < 0; } },
+		{ TEXT("gamepad"), 1.f, [this] { Press(EKeys::Gamepad_FaceButton_Bottom); Press(EKeys::Gamepad_LeftThumbstick); },
+			[this, Goals] { const auto* T = Round->TowerAt(4); return Goals() && T && T->Goals[0] == 6 && T->Goals[1] == 2 && ARoundGame::bGoalsTakeXp; } },
+		{ TEXT("offer"), .7f, [this, Click] { KillsWas = Round->Xp; Click("GoalWallet"); Click("Sell"); },
+			[UI, Goals] { return UI()->Selling() && Goals() && !ARoundGame::bGoalsTakeXp; } },
+		{ TEXT("cancel"), .6f, [this, Click] { Click("CancelSale"); },
+			[this, UI, Goals] { return !UI()->Selling() && Goals() && KillsWas == Round->Xp; }, false },
+		{ TEXT("sold"), .8f, [this, Click] { Click("Sell"); Then([Click] { Click("ConfirmSale"); }); },
+			[this, UI] { return !UI()->IsBoardOpen() && !Round->TowerAt(0) && Round->Xp == KillsWas + 19 && FBuildRules::Count(*Round) == 23; } },
+		{ TEXT("rebuild"), 1.f, [this, Click] { Click("CardWaterCannon"); Then([Click] { Click("Pad0"); }); },
+			[this] { const auto* T = Round->TowerAt(0); return T && !T->HasGoal() && T->Bar == 0 && Round->Xp == KillsWas - 31; } },
+		{ TEXT("keyboard"), .8f, [this, Click] { Click("Tower0"); Press(EKeys::I); Press(EKeys::Delete); },
+			[UI] { return UI()->FullBoard() && UI()->Selling(); } },
+		{ TEXT("key_sold"), .8f, [this] { Press(EKeys::Delete); },
+			[this] { return !Round->TowerAt(0) && Round->Xp == KillsWas - 16; }, false },
+		{ TEXT("pad_offer"), .7f, [this, Click] { Click("Tower1"); Press(EKeys::Gamepad_RightThumbstick); },
+			[UI] { return UI()->Selling(); } },
+		{ TEXT("pad_sold"), .8f, [this] { Press(EKeys::Gamepad_RightThumbstick); },
+			[this, UI] { return !UI()->Selling() && !Round->TowerAt(1) && Round->Xp == KillsWas - 2; } }
+	};
+}

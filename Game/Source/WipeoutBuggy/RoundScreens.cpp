@@ -149,7 +149,7 @@ int32 SRoundScreens::CloseToRoad(const FVector& From) const
 
 void SRoundScreens::Opened()
 {
-	OpenedAt = Now;
+	OpenedAt = Now; SaleTarget.Reset(); SoldAt = GoalNoticeAt = -100.;
 	bGroup = bAllTiers = bReturnQuick = bPinned = bDraggingCard = false;
 	RepeatKey = FKey(); bRepeated = false;
 	Pick = NAME_None; Pad = INDEX_NONE; Chosen = nullptr; bHeld = bCentre = false;
@@ -539,7 +539,18 @@ int32 SRoundScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSla
 	if (Round->IsPicking()) Me->Loot.Paint(P, *Round, Spots, W, H, Now, Dt);
 	else if (Round->IsPaused()) Me->Pause(P);
 	else if (Now - SixAt < 60.0 && Round->IsBuilding()) Me->TierSix(P);
-	else if (Round->IsBuilding()) { MapEdge(P); if (FullBoard()) { CarrierTags(P); Me->Board(P); } else Me->BuildMap(P); }
+	else if (Round->IsBuilding())
+	{
+		MapEdge(P);
+		if (FullBoard()) { CarrierTags(P); Me->Board(P); } else Me->BuildMap(P);
+		if (Selling()) Me->SalePrompt(P);
+		else if (FullBoard() && Now - GoalNoticeAt < 3.)
+		{
+			const FVector2f A(bLeftSide ? W - 650.f : 36.f, 165.f);
+			P.Plate(EPlate::Navy, A, { 610, 66 });
+			P.Text(GoalNotice, A + FVector2f(305, 14), EFont::ExtraBold, 26, Mustard, EAlign::Center);
+		}
+	}
 	else if (Round->IsOver() && Now - PhaseAt > 1.6) { if (Round->GetPhase() == ERoundPhase::Won) Me->Won(P); else Me->Lost(P); }
 	else Me->Drive(P);
 	Spots.End();
@@ -1735,7 +1746,7 @@ void SRoundScreens::BuildMap(FPainter& P)
 		const FName Id = SpotId(TEXT("Pad"), i);
 		const bool bOn = (Spots.Is(Id) && !OnGround()) || Pad == i;
 		if (bOn || (!Pick.IsNone() && Far < .65f)) { P.Line(Q, bOn ? Ink : Cream, 9); P.Line(Q, bOn ? Mustard : Teal, 5); }
-		const float Size = FMath::Clamp(FVector2f::Distance(Q[0], Q[1]) * .55f, 30.f - Far * 12.f, 58.f) * (1.f + .06f * Beat(Now * 4.5 + i));
+		const float Size = FMath::Clamp(FVector2f::Distance(Q[0], Q[1]) * .55f, 30.f - Far * 12.f, 58.f);
 		if (!Chosen.IsValid() && (!Pick.IsNone() || bOn || Round->AllTowers().IsEmpty())) { P.Circle(Mid, Size * .5f, Mustard, 4, Ink); P.Fill(Mid - FVector2f(Size * .27f, Size * .07f), { Size * .54f, Size * .14f }, Ink); P.Fill(Mid - FVector2f(Size * .07f, Size * .27f), { Size * .14f, Size * .54f }, Ink); }
 		const float Hw = FMath::Max(Size, 60.f - Far * 39.f);
 		TagBoxes.Add(FBox2f(Mid - FVector2f(5, 5), Mid + FVector2f(5, 5)));
@@ -1746,13 +1757,19 @@ void SRoundScreens::BuildMap(FPainter& P)
 	if (Chosen.IsValid() && !bGroup) RangeMap(P, *Chosen);
 	else if (OnGround() || bHeld) Ground(P);
 	else if (!Chosen.IsValid()) Reach(P);
+	Figures(P);
 	CarrierTags(P, &TagBoxes);
 	CarMarker(P, FBox2f(FVector2f(0, 145), FVector2f(RackWidth(), MapBottom())));
-	Figures(P);
 	SaySpot(P);
 	Wallet(P, 30);
 	const bool bPlacing = !Pick.IsNone() || Pad != INDEX_NONE || bHeld;
-	if (!bPlacing && !Chosen.IsValid())
+	if (!bPlacing && !Chosen.IsValid() && Now - SoldAt < 2.2)
+	{
+		P.Plate(EPlate::Teal, { W * .5f - 320.f, 24.f }, { 640, 76 });
+		const float Px = 28.f * FMath::Min(1.f, 575.f / FMath::Max(1.f, Measure(Goodbye, Font(EFont::Black, 28)).X));
+		P.Text(Goodbye, { W * .5f, 42.f }, EFont::Black, Px, Cream, EAlign::Center);
+	}
+	else if (!bPlacing && !Chosen.IsValid())
 	{
 		P.Plate(EPlate::Navy, { W * .5f - 200, -20 }, { 400, 134 });
 		P.Text(TEXT("TIME OUT!"), { W * .5f, 8 }, EFont::Sign, 42, Mustard, EAlign::Center);
@@ -1805,13 +1822,13 @@ void SRoundScreens::BuildMap(FPainter& P)
 
 void SRoundScreens::PickTower(ATowerActor& T)
 {
-	Chosen = &T;
+	Chosen = &T; GoalNoticeAt = -100.; SaleTarget.Reset();
 	bGroup = bAllTiers = bReturnQuick = bPinned = bCentre = bRepeated = false;
 	FrameTower(T);
 	ATowerActor* Mate = nullptr; FMergeInfo Becomes;
 	const bool bMerge = !T.IsKnockedOut() && MergedTowers::Offered(*Round, T, Mate, Becomes);
 	if (bMerge || MergedTowers::Whole(*Round, T)) { SubPath = T.Tier[0] >= 6 ? 0 : 1; SubTier = 6; }
-	else if (T.HasGoal() && T.CanReach(T.GoalPath, T.GoalTier)) { SubPath = T.GoalPath; SubTier = T.GoalTier; }
+	else if (const int32 Planned = T.GoalPath(); Planned != INDEX_NONE) { SubPath = Planned; SubTier = T.Goals[Planned]; }
 	else { const int32 Main = T.Tier[1] > T.Tier[0] ? 1 : 0; SubPath = NextTier(T, Main) ? Main : 1 - Main; SubTier = FMath::Max(NextTier(T, SubPath), 1); }
 	Pick = NAME_None; Pad = INDEX_NONE; bHeld = false;
 	FVector2f S; bLeftSide = !Project(T.GetActorLocation(), S) || S.X > W * .5f;
@@ -2253,7 +2270,10 @@ void SRoundScreens::Board(FPainter& P)
 	const float CW = Measure(TEXT("Close"), Font(EFont::Sign, 26)).X, KW = FPainter::KeyWidth(KeyBack, P.bPad), BW = CW + KW + 54;
 	const FVector2f C(At.X + 1096 - BW, At.Y + 38);
 	// The name and the sentence end before the Close button and its frame. A sentence that is too long for one line gets two, and the name moves up for it.
-	const float HeadWide = C.X - 24.f - (At.X + 142.f), OnePx = FitPx(I.What, HeadWide, 1, EFont::Bold, 28.f, 25.f);
+	const float ToolsAt = C.X - 309.f;
+	WalletSwitch(P, { ToolsAt, At.Y + 14 }, 287);
+	SellButton(P, { ToolsAt, At.Y + 72 }, 287);
+	const float HeadWide = ToolsAt - 18.f - (At.X + 142.f), OnePx = FitPx(I.What, HeadWide, 1, EFont::Bold, 28.f, 25.f);
 	const bool bOneLine = FitsIn(I.What, HeadWide, 1, EFont::Bold, OnePx);
 	P.Text(I.DisplayName, At + FVector2f(142, bOneLine ? 26.f : 12.f), EFont::Sign, FitPx(I.DisplayName, HeadWide, 1, EFont::Sign, bOneLine ? 46.f : 42.f));
 	if (bOneLine) P.Text(I.What, At + FVector2f(142, 82), EFont::Bold, OnePx);
@@ -2320,7 +2340,7 @@ void SRoundScreens::PathRow(FPainter& P, ATowerActor& T, int32 Path, FVector2f A
 		const FName Id = SpotId(TEXT("Tier"), Path * 10 + N);
 		const FVector2f A = At + FVector2f(i * 180.f, Tiles), Size(168, TileHigh);
 		const bool bOn = Spots.Is(Id) || (SubPath == Path && SubTier == N);
-		const bool bGoal = T.GoalPath == Path && T.GoalTier == N, bOnTheWay = T.GoalPath == Path && N > T.Tier[Path] && N <= T.GoalTier;
+		const bool bGoal = T.Goals[Path] == N, bOnTheWay = N > T.Tier[Path] && N <= T.Goals[Path];
 		if (bOnTheWay && !bNext && !bOn) P.Fill(A - FVector2f(8, 8), Size + FVector2f(16, 16), Purple, 22);
 		if (bNext && !bOn) { P.Fill(A - FVector2f(12, 12), Size + FVector2f(24, 24), Ink, 26); P.Fill(A - FVector2f(9, 9), Size + FVector2f(18, 18), Mustard, 23); }
 		if (bOn) P.FocusRing(A, Size, 14, Cream);
@@ -2502,7 +2522,7 @@ void SRoundScreens::Choice(FPainter& P, ATowerActor& T, FVector2f At)
 
 void SRoundScreens::GoalSign(FPainter& P, ATowerActor& T, FVector2f At)
 {
-	const bool bIs = T.GoalPath == SubPath && T.GoalTier == SubTier;
+	const bool bIs = T.Goals[SubPath] == SubTier;
 	const FVector2f B = At + FVector2f(ShakeOf("Goal"), 0);
 	if (Spots.Is("Goal")) P.FocusRing(B, { 502, 166 }, 18, Cream);
 	P.Plate(bIs ? EPlate::Navy : EPlate::Teal, B, { 502, 166 });
@@ -2527,7 +2547,15 @@ void SRoundScreens::GoalSign(FPainter& P, ATowerActor& T, FVector2f At)
 void SRoundScreens::ToggleGoal()
 {
 	if (!Chosen.IsValid()) return;
-	if (Round->ToggleGoal(*Chosen, SubPath, SubTier)) Round->Noise2D("Click"); else Shake("Goal");
+	const int32 Other = 1 - SubPath, Before = Chosen->Goals[Other];
+	if (!Round->ToggleGoal(*Chosen, SubPath, SubTier)) { Shake("Goal"); return; }
+	if (Before != Chosen->Goals[Other])
+	{
+		GoalNotice = PathName(*Chosen->Info, Other) + (Chosen->Goals[Other] ?
+			FString::Printf(TEXT(" goal limited to tier %d"), Chosen->Goals[Other]) : FString(TEXT(" goal cleared")));
+		GoalNoticeAt = Now;
+	}
+	Round->Noise2D("Click");
 }
 
 void SRoundScreens::MergeNow(ATowerActor& T, const FMergeInfo& Recipe)
@@ -2584,6 +2612,7 @@ void SRoundScreens::TakeFree()
 void SRoundScreens::Close()
 {
 	if (Now - SixAt < 60.0) { SixAt = -100; return; }
+	if (Selling()) { CancelSale(); return; }
 	if (bGroup) { bGroup = false; Spots.Focus("Group"); return; }
 	if (bReturnQuick && FullBoard() && bQuick) { bReturnQuick = bAllTiers = false; Spots.Focus("Details"); return; }
 	bPinned = bDraggingCard = false;
@@ -2792,7 +2821,7 @@ void SRoundScreens::Step(FVector2f D) { bMouse = bCentre = false; bFollow = true
 bool SRoundScreens::HoverMap(FVector2f Point) const
 {
 	const bool bHit = Spots.Hover(Point);
-	if (!IsMapOpen()) return bHit;
+	if (!IsMapOpen() || Selling()) return bHit;
 	if (Chosen.IsValid() && Point.X >= W - 428.f)
 		return bHit && !Spots.Current.ToString().StartsWith(TEXT("Tower")) && !Spots.Current.ToString().StartsWith(TEXT("Pad"));
 	const bool bPad = bHit && Spots.Current.ToString().StartsWith(TEXT("Pad"));
@@ -2811,7 +2840,8 @@ bool SRoundScreens::HoverMap(FVector2f Point) const
 	if (Pick.IsNone() || !FBuildRules::bAnywhere)
 		for (const FTowerButton& Button : TowerButtons)
 		{
-			const float D = FVector2f::DistSquared(Point, Button.Centre);
+			// Both the face and the base count. A pad centre still wins while placing.
+			const float D = FMath::Min(FVector2f::DistSquared(Point, Button.Centre), FVector2f::DistSquared(Point, Button.Foot) + 1.f);
 			if (D < Best && (bTower || D <= FMath::Square(Button.Radius))) { Best = D; Spots.Focus(Button.Id); }
 		}
 	return Best < MAX_flt;
@@ -2846,6 +2876,12 @@ void SRoundScreens::Click()
 		return;
 	}
 	if (Now - SixAt < 60.0) { if (Now - SixAt > SixWait) SixAt = -100; return; }
+	if (Selling())
+	{
+		if (bMouse && !Spots.Hover(MousePx / FMath::Max(Owner->ViewScale(), .01f))) return;
+		Spots.Act();
+		return;
+	}
 	// The map may have glided under a stationary pointer since the last mouse move.
 	if (bMouse && IsMapOpen()) bOver = HoverMap(MousePx / FMath::Max(Owner->ViewScale(), .01f));
 	if (OnGround()) { ChooseGround(); return; }
@@ -2866,6 +2902,19 @@ bool SRoundScreens::Press(const FKey& K)
 	if (!Round) return false;
 	if (Round->IsPicking()) return Loot.Press(K, *Round, Spots);
 	if (Now - SixAt < 60.0) { if (Now - SixAt > SixWait) SixAt = -100; return true; }
+	if (Round->IsBuilding() && !Round->IsPaused() && Chosen.IsValid())
+	{
+		const bool bSell = K == EKeys::Delete || K == EKeys::Gamepad_RightThumbstick;
+		if (Selling())
+		{
+			if (bSell) ConfirmSale();
+			else if (K == EKeys::Escape || K == EKeys::Gamepad_FaceButton_Right || K == EKeys::RightMouseButton) CancelSale();
+			else if (K == EKeys::Enter || K == EKeys::Gamepad_FaceButton_Bottom) Spots.Act();
+			return true;
+		}
+		if (bSell) { AskSale(); return true; }
+		if (K == EKeys::P || K == EKeys::Gamepad_LeftThumbstick) { SwitchGoalWallet(); return true; }
+	}
 	if (K == EKeys::Enter || K == EKeys::Gamepad_FaceButton_Bottom) { if (OnGround()) ChooseGround(); else Spots.Act(); return true; }
 	if (Round->IsPaused())
 	{

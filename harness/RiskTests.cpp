@@ -1395,7 +1395,7 @@ namespace
 		Sign::FSpot Tile;
 		Tile.Id = "Tier4"; Tile.At = { 400, 400 }; Tile.Size = { 100, 100 };
 		Signs.Spots.All = { Tile }; Signs.Spots.Current = "Tier4";
-		const auto Is = [&] { return T->GoalPath == 0 && T->GoalTier == 4; };
+		const auto Is = [&] { return T->Goals[0] == 4; };
 		Signs.bOver = true;
 		Expect(Signs.Press(EKeys::RightMouseButton) && Is() && Signs.Chosen.IsValid(), "goal buttons: the right mouse button on an upgrade makes it the goal");
 		Expect(Signs.Press(EKeys::RightMouseButton) && !T->HasGoal() && Signs.Chosen.IsValid(), "goal buttons: once more removes it");
@@ -1433,6 +1433,8 @@ namespace
 		UI.PickTower(*Cannons[0]);
 		UI.BeginGroup("WaterCannon");
 		UI.ChooseTier(1, 3);
+		Expect(UI.GroupCost() == 0, "island: default uses none of the wallet");
+		ARoundGame::bGoalsTakeXp = true;
 		Expect(UI.GroupCost() == 8 * (30 + 50 + 100) - 17, "island: maximum uses each tower's own savings only");
 		UI.Press(EKeys::Q);
 		UI.Press(EKeys::Gamepad_RightShoulder);
@@ -1444,7 +1446,7 @@ namespace
 		for (int32 J = 0; J < Cannons.Num(); ++J)
 		{
 			const ATowerActor& T = *Cannons[J];
-			Expect(J == 4 ? T.GoalPath == 0 && T.GoalTier == 6 : T.GoalPath == 1 && T.GoalTier == 3,
+			Expect(J == 4 ? T.Goals[0] == 6 : T.Goals[1] == 3,
 				"island: existing, locked and knocked-out towers keep the correct goal");
 		}
 		Expect(Cannons[2]->bFree && Round->Xp == Wallet && Cannons[1]->Bar == 420, "island: no spending or taking free upgrades on confirm");
@@ -1517,7 +1519,7 @@ namespace
 		ATowerActor* Moved = Round->TowerAt(SiteB);
 		Expect(Moved != nullptr, "TowTower: SiteB empty after SetDown");
 		if (Moved) Expect(Moved->Tier[0] == 3 && Moved->Tier[1] == 2, "TowTower: moved tower lost 3/2 upgrades");
-		if (Moved) Expect(Moved->Bar == 77.f && Moved->GoalPath == 0 && Moved->GoalTier == 6, "TowTower: moved tower lost its savings or its goal");
+		if (Moved) Expect(Moved->Bar == 77.f && Moved->Goals[0] == 6, "TowTower: moved tower lost its savings or its goal");
 	}
 
 	// ================================================================ 18. Finds: Wheel blessings/curses, 4-wheel Cart unlock, Gnorman

@@ -4,6 +4,7 @@
 #include "Crowd.h"
 #include "GameData.h"
 #include "GameSettings.h"
+#include "Endless.h"
 #include "MenuPointer.h"
 #include "Profile.h"
 #include "RaceGameMode.h"
@@ -71,6 +72,8 @@ namespace RoundPage
 		P.Number(TEXT("Height of tower figures on the map"), TEXT("px"), "IslandHeight", 4, 60, 140, 0, [] { return SRoundScreens::FigureHeight; }, [](double V) { SRoundScreens::FigureHeight = V; }).Starts(96);
 		P.Switch(TEXT("Road arrows pointing to the tank"), "IslandRoads", [] { return SRoundScreens::bDirections; }, [](bool b) { SRoundScreens::bDirections = b; }).Starts(1);
 		P.Switch(TEXT("Open the slim tower menu first"), "IslandQuick", [] { return SRoundScreens::bQuick; }, [](bool b) { SRoundScreens::bQuick = b; }).Starts(1);
+		P.Number(TEXT("Tower sale refund in normal rounds"), TEXT("%"), "TowerSalePercent", 5, 0, 100, 0,
+			[] { return AEndless::SalePercent; }, [](double V) { AEndless::SalePercent = V; }).Starts(30);
 		P.Switch(TEXT("Give matching towers a goal together"), "IslandGroup", [] { return SRoundScreens::bGroupGoals; }, [](bool b) { SRoundScreens::bGroupGoals = b; }).Starts(1);
 		P.Switch(TEXT("Drag a tower card onto the map"), "IslandDrag", [] { return SRoundScreens::bDragCards; }, [](bool b) { SRoundScreens::bDragCards = b; }).Starts(1);
 		P.Switch(TEXT("Keep placing the same tower"), "IslandRepeat", [] { return SRoundScreens::bRepeat; }, [](bool b) { SRoundScreens::bRepeat = b; }).Starts(1);

@@ -2463,7 +2463,7 @@ namespace
 		Expect(Old2 && Goal2, "both towers are back");
 		if (!Old2 || !Goal2) return;
 		Expect(Old2->bFree && FMath::IsNearlyEqual(Old2->Bar, 61.f, .1f) && !Old2->HasGoal(), "the waiting free upgrade and the bar are both still there");
-		Expect(Goal2->GoalPath == 1 && Goal2->GoalTier == 5 && FMath::IsNearlyEqual(Goal2->Bar, 44.f, .1f) && !Goal2->bFree, "goal and savings came back");
+		Expect(Goal2->Goals[1] == 5 && Goal2->Goals[0] == 0 && FMath::IsNearlyEqual(Goal2->Bar, 44.f, .1f) && !Goal2->bFree, "goal and savings came back");
 		// And the free one is still good for a big upgrade, whatever that costs now.
 		Expect(R->FreeUpgrade(*Old2, 0) && Old2->Tier[0] == 5 && R->Xp == 7 && FMath::IsNearlyEqual(Old2->Bar, 61.f, .1f), "the old free upgrade buys tier 5 for nothing");
 	}

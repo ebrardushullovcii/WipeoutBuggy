@@ -76,20 +76,40 @@ void SRoundScreens::Figures(FPainter& P)
 	TowerButtons.Reset();
 	const float CloseUp = FMath::Clamp((MaxZoom / FMath::Max(Zoom, 1.f) - 1.f) * .65f, 0.f, 1.f);
 	const float High = FigureHeight * (1.f + .73f * CloseUp);
-	const float Right = RackWidth();
 	const bool bPlace = !Pick.IsNone() && FBuildRules::bAnywhere;
-	const int32 Obstacles = TagBoxes.Num();
+	struct FStanding
+	{
+		ATowerActor* Part;
+		const ATowerActor* Whole;
+		FName Id;
+		float Depth;
+		int32 Layer;
+	};
+	TArray<FStanding, TInlineAllocator<48>> Visible;
 	TSet<const ATowerActor*> Merged;
 	for (ATowerActor* T : Round->AllTowers())
 	{
 		if (!T || !T->Site || MergedTowers::IsMerged(*T)) continue;
 		const ATowerActor* Whole = MergedTowers::Whole(*Round, *T);
-		// A merged pair keeps both sites but appears only once, at its shared base.
 		if (Whole && Merged.Contains(Whole)) continue;
 		if (Whole) Merged.Add(Whole);
+		const FName Id(*FString::Printf(TEXT("Tower%d"), int32(T->Site - Round->Map().Sites.GetData())));
+		const bool Hover = Spots.Is(Id) && (!bMouse || bOver) && !OnGround() && !bPlace;
+		Visible.Add({ T, Whole, Id, float((Whole ? Whole : T)->GetActorLocation().Y), Hover ? 2 : Chosen.Get() == T && !bGroup ? 1 : 0 });
+	}
+	// North is up. Lift the hovered figure through its neighbours in paint order only.
+	Visible.Sort([](const FStanding& A, const FStanding& B)
+	{
+		if (A.Layer != B.Layer) return A.Layer < B.Layer;
+		if (A.Depth != B.Depth) return A.Depth < B.Depth;
+		return A.Part->Index < B.Part->Index;
+	});
+	for (const FStanding& Entry : Visible)
+	{
+		ATowerActor* T = Entry.Part;
+		const ATowerActor* Whole = Entry.Whole;
 		const ATowerActor& Show = Whole ? *Whole : *T;
-		const int32 Site = T->Site - Round->Map().Sites.GetData();
-		const FName Id(*FString::Printf(TEXT("Tower%d"), Site));
+		const FName Id = Entry.Id;
 		const FVector World = Show.GetActorLocation();
 		const FVector2f Virtual((World.X - LookAt.X) * .11f + W * .5f, (World.Y - LookAt.Y) * .11f + H * .45f);
 		const auto Open = [this, T] { PickTower(*T); };
@@ -100,47 +120,43 @@ void SRoundScreens::Figures(FPainter& P)
 			continue;
 		}
 		const bool bOn = Spots.Is(Id) && (!bMouse || bOver) && !OnGround() && !bPlace;
-		const bool bTeam = bGroup && Chosen.IsValid() && !Whole && T->Info == Chosen->Info &&
-			(GroupTier ? T->CanReach(GroupPath, GroupTier) : T->NextPath() != INDEX_NONE);
+		const bool bTeam = !Whole && InGroup(*T);
 		const bool bLit = bOn || (T == Chosen.Get() && !bGroup) || bTeam;
 		const FLinearColor Rim = bTeam ? Purple : bLit ? Mustard : Show.IsBroken() ? Red : Cream;
 		const FString Picture = TowerPicture(Show);
 		const FFigureBounds* Bounds = BoundsOf(Picture);
 		const FVector2f Native = Bounds ? Bounds->Size : FVector2f(1, 1);
-		const float Height = bFigures ? High : 34.f;
+		// Shrink close neighbours at island scale. Their spacing in the world, not
+		// the screen edges or anything moving past, determines the size.
+		float Distance = 3500.f;
+		for (const FStanding& Other : Visible) if (Other.Part != T)
+		{
+			const FVector There = (Other.Whole ? Other.Whole : Other.Part)->GetActorLocation();
+			Distance = FMath::Min(Distance, float(FVector::Dist2D(World, There)));
+		}
+		const float Tight = FMath::Clamp((3500.f - Distance) / 1900.f, 0.f, 1.f);
+		const float Height = bFigures ? High * (1.f - Tight * .34f * (1.f - CloseUp)) : 34.f;
 		const float Width = bFigures ? FMath::Clamp(Height * Native.X / FMath::Max(Native.Y, 1.f), Height * .48f, Height * .93f) : 36.f;
 		const FVector2f Size(Width, Height);
-		const float Rad = FMath::Clamp(Width * .48f, 23.f, 38.f);
+		const float Rad = FMath::Clamp(Width * .45f, 16.f, 38.f);
 		const FVector2f Half(Width * .5f + 5.f, Height * .5f + 4.f);
-		const FVector2f Want = Foot - FVector2f(0, Height * .5f - 6.f);
-		FVector2f Body = Want;
-		if (bFigures && Foot.X < Right && Foot.Y < MapBottom() + 70.f)
-		{
-			// The previous figures occupy rectangles. Keep the exact centres of empty pads clickable.
-			TArray<FBox2f> Taken;
-			for (int32 I = 0; I < TagBoxes.Num(); ++I)
-			{
-				const FBox2f& Box = TagBoxes[I];
-				const FVector2f Keep = I < Obstacles && Box.GetSize().X <= 11.f ? FVector2f(10, 10) : Half;
-				if (FVector2f::Distance(Box.GetCenter(), Want) <= 4.f * Height)
-					Taken.Add(FBox2f(Box.Min - Keep, Box.Max + Keep));
-			}
-			const FBox2f Room({ Half.X + 4.f, 128.f + Half.Y }, { Right - Half.X - 4.f, MapBottom() + 18.f - Half.Y });
-			FVector2f Free;
-			if (SignRoom::Nearest(Want, Room, Taken, Free) && FVector2f::Distance(Want, Free) <= Height * 1.45f) Body = Free;
-		}
-		const FVector2f BaseAt = Body + FVector2f(0, Height * .5f - 6.f);
+		const FVector2f BaseAt = Foot;
+		const FVector2f Body = BaseAt - FVector2f(0, Height * .5f - 6.f);
 		if (bFigures)
 		{
-			if (FVector2f::Distance(BaseAt, Foot) > Rad * .6f)
+			if (bTestFeet)
 			{
-				const TArray<FVector2f> Link{ Foot, BaseAt };
-				P.Line(Link, Ink, 4); P.Line(Link, Rim, 2); P.Circle(Foot, 4, Rim, 1.5f, Ink);
+				FVector2D Actual;
+				if (Owner->ProjectWorldLocationToScreen(World, Actual))
+				{
+					TestFootError = FMath::Max(TestFootError, FVector2f::Distance(BaseAt, FVector2f(Actual) / Owner->ViewScale()));
+					++TestFootSamples;
+				}
 			}
 			Base(P, BaseAt, Rad, Rim);
 			Figure(P, Picture, BaseAt, Size, Rim, bLit);
 		}
-		const float K = TagScale * .009f;
+		const float K = TagScale * .009f * FMath::Clamp(Height / 85.f, .79f, 1.f);
 		const FVector2f Badge = BaseAt + FVector2f(Rad * .77f, 2);
 		const int32 Level = T->Tier[0] + T->Tier[1];
 		P.Circle(Badge, 15.f * K, Show.IsBroken() ? Red : Navy, 2.f * K, Rim);
@@ -152,10 +168,18 @@ void SRoundScreens::Figures(FPainter& P)
 			P.Bar(BaseAt + FVector2f(-Rad, 13), { Rad * 1.35f, 6 }, Show.Health / FMath::Max(Show.MaxHealth, 1.f), Red, 3.f, false);
 		if ((T->HasGoal() && bGoalFlags && !Whole) || bTeam)
 		{
-			const FVector2f Flag = BaseAt - FVector2f(Rad + 5, 14);
+			const FVector2f Flag = BaseAt - FVector2f(Rad + 6, 17);
 			P.Outlined(Flag - FVector2f(2, 2), { 6, 25 }, Cream, 2, 1);
 			const TArray<FVector2f> Pennant{ Flag, Flag + FVector2f(24, 0), Flag + FVector2f(19, 8), Flag + FVector2f(24, 16), Flag + FVector2f(0, 16), Flag };
 			P.Shape(Pennant, Purple); P.Line(Pennant, Ink, 2);
+			for (int32 Path : { 0, 1 })
+			{
+				const int32 Goal = bTeam && GroupGoals[Path] ? GroupGoals[Path] : T->Goals[Path];
+				if (!Goal || Goal <= T->Tier[Path]) continue;
+				const FVector2f BadgeAt = Flag + FVector2f(10, Path == 0 ? -3.f : 16.f);
+				P.Circle(BadgeAt, 10.f, PathColor(T->Info->Name, Path), 2.f, Purple);
+				P.Text(FString::FromInt(Goal), BadgeAt - FVector2f(0, 10), EFont::Black, 16, Cream, EAlign::Center, 1);
+			}
 		}
 		ATowerActor* Other = nullptr; FMergeInfo Merge;
 		const bool bMerge = MergedTowers::Offered(*Round, *T, Other, Merge);
@@ -164,13 +188,14 @@ void SRoundScreens::Figures(FPainter& P)
 		{
 			FString State = T->bTowed ? TEXT("On the hook") : Show.IsBroken() ? TEXT("Repair") : bMerge ? TEXT("Merge") :
 				T->bFree && !Whole ? TEXT("Free upgrade") : FString::Printf(TEXT("Tiers %d + %d"), T->Tier[0], T->Tier[1]);
-			if (T->HasGoal() && !Whole) State += FString::Printf(TEXT("   /   Goal: %s"), *T->Info->Upgrades[T->GoalPath][T->GoalTier - 1].DisplayName);
+			if (!Whole) for (int32 Path : { 0, 1 }) if (T->Goals[Path])
+				State += FString::Printf(TEXT("   /   Goal %d: %s"), T->Goals[Path], *T->Info->Upgrades[Path][T->Goals[Path] - 1].DisplayName);
 			if (Cost > 0) State += FString::Printf(TEXT("   /   %d of %d XP saved"), FMath::FloorToInt(T->Bar), FMath::RoundToInt(Cost));
 			TowerDetail = Show.Info->DisplayName + TEXT("   /   ") + State;
 			if (!bDetailsBelow) SpotSays = { TowerDetail, Body, true, 0.f };
 		}
 		TagBoxes.Add(FBox2f(Body - Half, Body + Half));
-		TowerButtons.Add({ Id, Body, HitRadius });
+		TowerButtons.Add({ Id, Body, HitRadius, BaseAt });
 		if (!bPlace) Spots.Add({ Id, Body - Half, Half * 2.f, Open, true, Virtual });
 	}
 	if (bFigures && !Pick.IsNone() && Ghost.IsValid() && (OnGround() || Spots.Current.ToString().StartsWith(TEXT("Pad"))))
@@ -189,7 +214,7 @@ void SRoundScreens::Figures(FPainter& P)
 
 FName SRoundScreens::CardUnderMouse() const
 {
-	if (!bDragCards || !bMouse || !bOver || !IsMapOpen()) return NAME_None;
+	if (!bDragCards || !bMouse || !bOver || !IsMapOpen() || Selling()) return NAME_None;
 	const FString On = Spots.Current.ToString();
 	return On.StartsWith(TEXT("Card")) ? FName(*On.Mid(4)) : NAME_None;
 }
@@ -236,7 +261,7 @@ void SRoundScreens::AfterBuild(ATowerActor* T)
 
 void SRoundScreens::StepTower(FVector2f Direction)
 {
-	if (!IsMapOpen() || !Chosen.IsValid() || bGroup) { Step(Direction); return; }
+	if (!IsMapOpen() || !Chosen.IsValid() || bGroup || Selling()) { Step(Direction); return; }
 	// The stick changes tower, D-pad explores its controls. Never buy on a stick movement.
 	bMouse = bCentre = false;
 	const FVector Start = Chosen->GetActorLocation();
