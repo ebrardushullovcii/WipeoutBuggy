@@ -5,7 +5,7 @@
 **The owner's wish of 28 December 2026:** understand them without reading, look around freely while aiming, and have them matter late in a round. The numbers and the way they grow are agents' suggestions. Where this part and the plan below differ, this part counts.
 
 - **You look around as always while you aim,** also to the back. The ring lies where you look and is pulled up to 6 m toward the thickest crowd there. Looking farther down brings it closer. Stop looking, and it stays with its crowd while the car turns. It only finds a new one when it's out of the picture or out of reach.
-- **Grandpa's ring lies where the crowd will be.** From letting go to his shout takes about 2.6 seconds, and in that time people walk 10 m and more. Without this, half of them had already passed him. The goat runs after them by himself and doesn't need it.
+- **Grandpa's ring lies ahead of the crowd,** by 60% of the way it still walks. From letting go to his shout takes about 2.6 seconds, and in that time people walk 10 m and more. Without this, half of them had already passed him. The goat runs after them by himself and doesn't need it.
 - **The two cameras that don't follow the mouse** still let mouse and right stick move the ring, and the car's turning doesn't drag it along. The old way is a switch in F1.
 - **The ring shows what will happen.** Grandpa's shout runs outward again and again. The goats' first targets get a star, and a trail of dots runs to them.
 - **People fly.** The shout runs outward at 45 m/s and throws them as it reaches them. Whoever stands on the tank's side flies at most a third as far, so nobody gets a free ride.

@@ -97,6 +97,8 @@ public:
 	static inline bool bFreeLook = true;
 	/** The ring lies where the crowd will be when it matters, and not where it is now. */
 	static inline bool bLeads = true;
+	/** How much of their way. The shout is wide, so they don't have to end up in its middle, and the ring stays with the people the player means. */
+	static inline float LeadShare = .6f;
 	/** Whether they get ready again within a wave, and how long that takes as a share of the table. */
 	static inline bool bAgain = true;
 	static inline float AgainScale = 1.f;

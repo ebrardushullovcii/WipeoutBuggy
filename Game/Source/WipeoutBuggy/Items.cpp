@@ -294,7 +294,7 @@ FVector2f AItemThrower::WalksOn(const FVector2f& P) const
 		const FVector Goes = Round->Arms()->Lead(S, Until);
 		Sum += FVector2f(Goes.X, Goes.Y) - S.Flat(); ++N;
 	});
-	return N ? (Sum / N).GetClampedToMaxSize(1500.f) : FVector2f::ZeroVector;
+	return N ? (Sum / N).GetClampedToMaxSize(1500.f) * LeadShare : FVector2f::ZeroVector;
 }
 
 void AItemThrower::Settle(const FVector2f& Goal, bool bJump, float Dt)
@@ -541,6 +541,7 @@ namespace ItemsPage
 		P.Switch(TEXT("Mouse and right stick keep turning the view while aiming. Off: they move the ring, as before"), "ItemFreeLook", [] { return AItemThrower::bFreeLook; }, [](bool b) { AItemThrower::bFreeLook = b; });
 		P.Choice(TEXT("How many there are"), "ItemStep", [] { return TArray<FString>{ TEXT("Grows with the waves"), TEXT("One"), TEXT("Three"), TEXT("Five Grandpas, six goats") }; }, [] { return AItemThrower::ForcedStep; }, [](int32 k) { AItemThrower::ForcedStep = k; });
 		P.Switch(TEXT("The ring lies where the crowd will be. Off: where it is now"), "ItemLeads", [] { return AItemThrower::bLeads; }, [](bool b) { AItemThrower::bLeads = b; });
+		P.Number(TEXT("How far ahead of the crowd, as a share of its way"), TEXT("%"), "ItemLeadShare", 10, 0, 100, 0, [] { return AItemThrower::LeadShare * 100.0; }, [](double V) { AItemThrower::LeadShare = V / 100.0; }).Starts(60);
 		P.Number(TEXT("Stronger with every wave after 30"), TEXT("%"), "ItemGrowsLate", 1, 0, 10, 0, [] { return AItemThrower::GrowsLate * 100.0; }, [](double V) { AItemThrower::GrowsLate = V / 100.0; }).Starts(2);
 		P.Switch(TEXT("Ready again within a wave. Off: only with a new wave"), "ItemRecharge", [] { return AItemThrower::bAgain; }, [](bool b) { AItemThrower::bAgain = b; });
 		P.Number(TEXT("How long until the next one is ready"), TEXT("%"), "ItemRechargeTime", 10, 0, 400, 0, [] { return AItemThrower::AgainScale * 100.0; }, [](double V) { AItemThrower::AgainScale = V / 100.0; }).Starts(100);
