@@ -33,7 +33,6 @@ namespace NonstopPage
 		P.Switch(TEXT("The next wave waits for a boss"), "NonstopBoss", [] { return FNonstop::bWaitsForBoss; }, [](bool b) { FNonstop::bWaitsForBoss = b; }).Starts(1);
 		Line(P, TEXT("Chests can bring a second weapon from wave"), TEXT(""), "SecondWeaponWave", 1, 1, 30, 1, 3);
 		Line(P, TEXT("Room for one more weapon every so many waves (0: all at once)"), TEXT("waves"), "NextWeaponWaves", 1, 0, 10, 1, 4);
-		Line(P, TEXT("The last weapon place opens no earlier than wave"), TEXT(""), "LastWeaponWave", 1, 1, 30, 1, 24);
 		P.Action(TEXT("Start the next wave now"), [G, Me]
 		{
 			ARoundGame* R = G();

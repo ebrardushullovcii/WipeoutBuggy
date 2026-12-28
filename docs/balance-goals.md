@@ -73,7 +73,7 @@ The owner's words after playing a whole round on 24 December: like Vampire Survi
 | Waves | 45 plain surfers in wave 1 | More than 2,500 in wave 30, in a steady stream. The next wave rolls in while the last ones are still there |
 | Surfers at once | Under 100 | 900 to 1,000 since 27 December, before it was 400 to 650. The ship waits at `MostEnemiesAlive` 950 |
 | The car's shots | One every three seconds | 40 or more a second |
-| Its weapons | One. A second from wave 3, a third from wave 7, then one more every 4 waves, and the sixth from wave 24 (`SecondWeaponWave`, `NextWeaponWaves`, `LastWeaponWave`) | Six, or merged ones |
+| Its weapons | One. A second from wave 3, a third from wave 7, then one more every 4 waves (`SecondWeaponWave`, `NextWeaponWaves`) | Six, or merged ones |
 
 Early hits are strong and rare. Fire rate and the number of projectiles come with the levels, so a finished weapon looks and feels different from a new one. **A weapon's reach has to feel earned,** so nothing on the car shoots across the whole map: the farthest one is the coconut mortar with 90 m at level 5.
 

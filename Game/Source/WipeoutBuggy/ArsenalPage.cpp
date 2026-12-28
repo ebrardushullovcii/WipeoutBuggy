@@ -142,7 +142,7 @@ namespace ArsenalPage
 			});
 		P.Switch(TEXT("Small signs on the cards"), "CardSigns", [] { return FCardSigns::bShow; }, [](bool b) { FCardSigns::bShow = b; }).Starts(1).EveryCar();
 		P.Switch(TEXT("Hunt a chest carrier from the next wave"), "ChestCarriers", [] { return ALootField::bCarriers; }, [](bool b) { ALootField::bCarriers = b; }).Starts(1).EveryCar();
-		P.Number(TEXT("The last wave with several prizes, from the next wave on (-1: what the difficulty says)"), TEXT(""), "PrizesToWave", 1, -1, 30, 0, [] { return double(ALootField::LastPrizes); }, [](double V) { ALootField::LastPrizes = float(V); }).Starts(-1).EveryCar();
+		P.Number(TEXT("The last wave with several prizes, from the next wave on"), TEXT(""), "PrizesToWave", 1, 0, 30, 0, [] { return double(ALootField::LastPrizes >= 0.f ? ALootField::LastPrizes : FGameData::Get().Rule("PrizesToWave")); }, [](double V) { ALootField::LastPrizes = float(V); }).Starts(FGameData::Get().Rule("PrizesToWave")).EveryCar();
 		P.Number(*FString::Printf(TEXT("Prizes in each wave from wave %d to the last one above, on the map and on marked enemies (every other wave has one)"), FMath::RoundToInt(FGameData::Get().Rule("PrizesFromWave"))), TEXT(""), "PrizesPerWave", 1, 1, 5, 0,
 			[] { return ALootField::ManyPrizes >= 0.f ? ALootField::ManyPrizes : FGameData::Get().Rule("PrizesPerWave"); }, [](double V) { ALootField::ManyPrizes = float(V); }).Starts(FGameData::Get().Rule("PrizesPerWave")).EveryCar();
 		// A chest when everything on the car is maxed, see FullChest.cpp.
