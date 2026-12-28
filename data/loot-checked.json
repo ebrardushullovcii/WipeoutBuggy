@@ -3,22 +3,22 @@
   "grid": "bf0eea4730df0feba0ed67423f93b102041a8721ab4895aa75ab1d587f85b1fc",
   "spots": [
    {
-    "x": 131.0,
-    "y": -52.0,
-    "z": 5.2,
-    "border": 98.0,
+    "x": 132.5,
+    "y": -52.3,
+    "z": 5.3,
+    "border": 98,
     "starts": 20,
     "reached": 19,
     "stayed": 19
    },
    {
-    "x": -126.0,
-    "y": 249.0,
-    "z": 5.3,
-    "border": 181.0,
-    "starts": 17,
-    "reached": 14,
-    "stayed": 14
+    "x": -127.1,
+    "y": 246.2,
+    "z": 5.2,
+    "border": 184,
+    "starts": 19,
+    "reached": 19,
+    "stayed": 19
    },
    {
     "x": -111.0,
@@ -39,22 +39,22 @@
     "stayed": 22
    },
    {
-    "x": 69.0,
-    "y": -69.0,
-    "z": 13.9,
-    "border": 81.0,
-    "starts": 22,
-    "reached": 18,
-    "stayed": 18
+    "x": 70.5,
+    "y": -63.2,
+    "z": 13.8,
+    "border": 87,
+    "starts": 23,
+    "reached": 22,
+    "stayed": 22
    },
    {
-    "x": 27.9,
-    "y": -45.3,
-    "z": 8.7,
-    "border": 105.0,
-    "starts": 23,
-    "reached": 19,
-    "stayed": 19
+    "x": 27.4,
+    "y": -43.9,
+    "z": 8.8,
+    "border": 106,
+    "starts": 24,
+    "reached": 20,
+    "stayed": 20
    },
    {
     "x": 13.0,
@@ -238,40 +238,40 @@
     "stayed": 26
    },
    {
-    "x": -236.0,
-    "y": 232.0,
+    "x": -234.5,
+    "y": 231.7,
     "z": 32.0,
-    "border": 106.0,
-    "starts": 20,
-    "reached": 20,
-    "stayed": 20
+    "border": 106,
+    "starts": 21,
+    "reached": 21,
+    "stayed": 21
    },
    {
-    "x": 48.0,
-    "y": 104.0,
+    "x": 49.1,
+    "y": 103.0,
     "z": 23.3,
-    "border": 234.0,
-    "starts": 15,
+    "border": 235,
+    "starts": 16,
+    "reached": 16,
+    "stayed": 16
+   },
+   {
+    "x": -60.4,
+    "y": 89.7,
+    "z": 24.6,
+    "border": 248,
+    "starts": 16,
     "reached": 15,
     "stayed": 15
    },
    {
-    "x": -64.0,
-    "y": 98.0,
-    "z": 24.7,
-    "border": 240.0,
-    "starts": 14,
-    "reached": 14,
-    "stayed": 14
-   },
-   {
-    "x": -29.0,
-    "y": 98.1,
-    "z": 25.1,
-    "border": 240.0,
-    "starts": 17,
-    "reached": 13,
-    "stayed": 13
+    "x": -26.8,
+    "y": 87.8,
+    "z": 24.3,
+    "border": 250,
+    "starts": 20,
+    "reached": 20,
+    "stayed": 20
    },
    {
     "x": 288.0,

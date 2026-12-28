@@ -1,10 +1,10 @@
 Name,Map,DisplayName,X,Y,Z
-Coast_Loot_01,Coast,Pearl Key,131,-52,5.2
-Coast_Loot_02,Coast,Gull Key,-126,249,5.3
+Coast_Loot_01,Coast,Pearl Key,132.5,-52.3,5.3
+Coast_Loot_02,Coast,Gull Key,-127.1,246.2,5.2
 Coast_Loot_03,Coast,Net Loft,-111,66,11.2
 Coast_Loot_04,Coast,Sun Loft,136.6,179.9,5.6
-Coast_Loot_05,Coast,Light Ledge,69,-69,13.9
-Coast_Loot_06,Coast,Gorge Flight,27.9,-45.3,8.7
+Coast_Loot_05,Coast,Light Ledge,70.5,-63.2,13.8
+Coast_Loot_06,Coast,Gorge Flight,27.4,-43.9,8.8
 Coast_Loot_07,Coast,Spray,13,-9.9,12.9
 Coast_Loot_08,Coast,North Cut,-25,61,15.6
 Coast_Loot_09,Coast,West Bluff,-106,29,16.2
@@ -24,10 +24,10 @@ Redwater_Loot_10,Redwater,North rim,-72,198,22
 Redwater_Loot_11,Redwater,West wind,-256,-38,15.4
 Redwater_Loot_12,Redwater,Long jump,-13.9,-189.1,5.3
 Dam_Loot_01,Dam,West lookout,-325,165,38
-Dam_Loot_02,Dam,Drowned island,-236,232,32
-Dam_Loot_03,Dam,Lonely shore,48,104,23.3
-Dam_Loot_04,Dam,First roof,-64,98,24.7
-Dam_Loot_05,Dam,Last roof,-29,98.1,25.1
+Dam_Loot_02,Dam,Drowned island,-234.5,231.7,32
+Dam_Loot_03,Dam,Lonely shore,49.1,103,23.3
+Dam_Loot_04,Dam,First roof,-60.4,89.7,24.6
+Dam_Loot_05,Dam,Last roof,-26.8,87.8,24.3
 Dam_Loot_06,Dam,East shore,288,128,21.1
 Dam_Loot_07,Dam,Under the bridge,157.3,-172.3,31.4
 Dam_Loot_08,Dam,Over the bridge,-319.5,-70.9,45.1

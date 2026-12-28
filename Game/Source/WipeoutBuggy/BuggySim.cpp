@@ -270,6 +270,9 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 	if (State.bBoosting) State.Boost = FMath::Max(State.Boost - Dt / (T.BoostSeconds + ExtraBoostSeconds), 0.f);
 
 	const bool bOnGround = Grounded >= 2;
+	// Slower than drifting, which has its own, and nothing for standing about, for flying or while boosting.
+	if (DriveRefill > 0.f && bOnGround && !State.bBoosting && !State.bDrifting)
+		AddBoost(DriveRefill * FMath::Clamp((float(Vel.Size2D()) / FMath::Max(T.TopSpeed * Metre, 1.f) - RefillFrom) / (RefillFull - RefillFrom), 0.f, 1.f) * Dt);
 	if (Grounded)
 	{
 		const float Contact = Grounded * 0.25f;

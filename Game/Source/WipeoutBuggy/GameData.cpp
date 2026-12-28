@@ -349,7 +349,7 @@ FCarInfo FGameData::Car(FName Name, const TMap<FName, int32>& Levels) const
 	FCarInfo C;
 	const FDataRow* R = Table("cars").Find(Name);
 	if (!R) return C;
-	for (const TPair<FName, int32>& Column : *R->Columns) if (R->Cells.IsValidIndex(Column.Value) && R->Cells[Column.Value].IsNumeric()) C.Stats.Add(Column.Key, R->Num(Column.Key));
+	for (const TPair<FName, int32>& Column : *R->Columns) if (R->Cells.IsValidIndex(Column.Value) && R->Cells[Column.Value].IsNumeric()) C.Stats.Add(Column.Key, R->Num(Column.Key) * FCarStart::OldBoost(Column.Key, 0));
 	// Every owned level replaces the number before it. The table lists levels in order.
 	const bool bUsual = FCarStart::IsUsual();
 	const TMap<FName, float> New = bUsual ? TMap<FName, float>() : C.Stats;
@@ -357,7 +357,7 @@ FCarInfo FGameData::Car(FName Name, const TMap<FName, int32>& Levels) const
 	for (const FDataRow& L : Table("garage_stats").Rows)
 	{
 		if (L.Name("Car") != Name) continue;
-		if (L.Int("Level") <= Levels.FindRef(L.Name("Part"))) C.Stats.Add(L.Name("Stat"), L.Num("Value"));
+		if (L.Int("Level") <= Levels.FindRef(L.Name("Part"))) C.Stats.Add(L.Name("Stat"), L.Num("Value") * FCarStart::OldBoost(L.Name("Stat"), L.Int("Level")));
 		if (!bUsual && L.Int("Level") <= FCarStart::SameFrom(L.Name("Part"))) Later.Add(L.Name("Stat"), L.Num("Value"));
 	}
 	if (!bUsual) FCarStart::Change(C.Stats, New, Later);

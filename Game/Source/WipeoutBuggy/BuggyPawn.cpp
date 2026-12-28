@@ -529,7 +529,11 @@ void ABuggyPawn::HandleLanding(const FBuggyLanding& L)
 		if (L.AirTime > 0.7f) Earned += T.AirReward * L.AirTime;
 		if (Tricks) Earned += (Flips * T.FlipReward + Spins * T.SpinReward) * FMath::Pow((float)Tricks, T.ComboPower - 1.f);
 	}
-	{ FScopeLock Lock(&Guard); Earned *= Sim.BoostGain; }
+	{
+		FScopeLock Lock(&Guard);
+		Earned *= Sim.BoostGain;
+		if (L.bClean) Earned += FBuggySim::ForJump(L.Distance, Sim.JumpRefill, T.AirReward / 0.03f);
+	}
 	if (Earned > 0.f) AddBoost(Earned);
 
 	if (L.Impact > 1.5f)
@@ -1145,9 +1149,12 @@ void ABuggyPawn::MakeEffects(float Dt)
 	{
 		const FVector Side(1, Shape->bOnePipe || FMath::RandBool() ? 1.f : -1.f, 1), Pipe = (Shape->Exhaust + Shape->NextPipe * FMath::RandRange(0, Shape->Pipes - 1)) * Side;
 		FPuff P;
-		P.Pos = GetActorTransform().TransformPosition(Pipe) + FMath::VRand() * 5.f;
-		P.Vel = State.Velocity * 0.9f + GetActorQuat().RotateVector(Shape->FlameWay * Side) * FMath::FRandRange(500.f, 950.f) + FMath::VRand() * 60.f;
-		P.Size = FMath::FRandRange(16.f, 34.f) * Shape->FlameSize;
+		// Giant mode grows the car from the ground up, and its pipes with it.
+		const FVector Foot(0, 0, -Shape->HullHeight);
+		P.Pos = GetActorTransform().TransformPosition(Foot + (Pipe - Foot) * Size) + FMath::VRand() * 5.f;
+		P.Vel = State.Velocity * 0.9f + GetActorQuat().RotateVector(Shape->FlameWay * Side) * FMath::FRandRange(500.f, 950.f) * (1.f + 0.9f * BoostKick * KickShown) * Size + FMath::VRand() * 60.f;
+		// Seen from farther away they are as big on the picture as they were from 8.4 m.
+		P.Size = FMath::FRandRange(16.f, 34.f) * Size * Shape->FlameSize * FMath::Lerp(1.f, FMath::Clamp(Tuning().CamDistance / 8.4f, 1.f, 1.6f) * (1.f + 0.35f * BoostKick), FMath::Min(KickShown, 1.f));
 		P.Grow = 0.35f;
 		P.Life = FMath::FRandRange(0.10f, 0.24f);
 		P.Drag = 1.f;
@@ -1228,7 +1235,7 @@ void ABuggyPawn::MakeNoise(float Dt)
 		Sound->Steady = NoiseSteady;
 	}
 	Sound->Skid = State.GroundedWheels && State.Ground != EBuggyGround::Water ? FMath::Clamp((FMath::Abs(State.SlipAngle) - 8.f) / 26.f, 0.f, 1.f) * FMath::Min(Speed / 10.f, 1.f) : 0.f;
-	Sound->Wind = FMath::Square(FMath::Clamp(Speed / 30.f, 0.f, 1.f)) + (bAir ? 0.12f : 0.f);
+	Sound->Wind = FMath::Square(FMath::Clamp(Speed / 30.f, 0.f, 1.f)) + (bAir ? 0.12f : 0.f) + 0.3f * BoostKick * KickShown;
 	const float Wet = State.Ground == EBuggyGround::Water ? FMath::Min(Speed / 14.f, 1.f) * 0.7f : 0.f;
 	Sound->Splash = FMath::Max(Wet, Sound->Splash.load() - Dt * 2.2f);
 }
@@ -1326,11 +1333,13 @@ void ABuggyPawn::MoveCamera(float Dt)
 	CamAir = FMath::FInterpTo(CamAir, bAir ? 1.f : 0.f, Dt, bAir ? 2.2f : 3.5f);
 	CamKick = FMath::Max(CamKick - Dt * 2.6f, 0.f);
 	CamClock += Dt;
+	AdvanceKick(Dt);
+	const float KickNow = BoostKick * KickShown * FMath::Min(FGameSettings::Live.Shake, 1.f);
 
 	const float Fast = FMath::Clamp(Speed / T.TopSpeed, 0.f, 1.f);
 	// The bike is small on the picture from where a car is watched, so for it alone everything comes closer by the same share. The player's own distance and height are multiplied, not replaced.
 	const float BikeNear = Model().bBike ? BikeCamera : 1.f;
-	const float Dist = (T.CamDistance * FDriveCamera::TestFar + 0.7f * Fast + 1.5f * CamAir + (State.bBoosting ? 0.5f : 0.f) + FMapTrick::BackFor()) * 100.f * FMath::Lerp(1.f, Size, 0.7f) * BikeNear;
+	const float Dist = (T.CamDistance * FDriveCamera::TestFar + 0.7f * Fast + 1.5f * CamAir + (State.bBoosting ? 0.5f : 0.f) + 1.4f * KickNow + FMapTrick::BackFor()) * 100.f * FMath::Lerp(1.f, Size, 0.7f) * BikeNear;
 	const float High = T.CamHeight * FDriveCamera::TestHigh * 100.f * FMath::Lerp(1.f, Size, 0.7f) * BikeNear;
 	const FVector Aim = CamFocus + FVector(0, 0, 70.f);
 	// Where the camera looks when it's turned around the car by so many degrees, and where it sits then. 0 is right behind the car.
@@ -1455,21 +1464,31 @@ void ABuggyPawn::MoveCamera(float Dt)
 	PlaceCamera(Dt, Eye, ViewDir, Aim + View.Ahead() * CamPull + ViewDir * (180.f + 160.f * Fast) + FVector(0, 0, (Car.Z - CamFocus.Z) * 0.55f));
 }
 
+void ABuggyPawn::AdvanceKick(float Dt)
+{
+	// Tapping the button doesn't kick again and again.
+	if (State.bBoosting && BoostRest > 1.5f) KickLeft = 1.f;
+	BoostRest = State.bBoosting ? 0.f : BoostRest + Dt;
+	KickLeft = FMath::Max(KickLeft - Dt * 1.6f, 0.f);
+	// In within a sixth of a second, never in one picture: that would be a jump of the camera.
+	BoostKick = bCutCamera ? KickLeft : FMath::FInterpConstantTo(BoostKick, KickLeft, Dt, 6.f);
+}
+
 void ABuggyPawn::PlaceCamera(float Dt, FVector Eye, const FVector& ViewDir, const FVector& Look)
 {
 	const UBuggyTuning& T = Tuning();
 	CamDuck = FMath::FInterpTo(CamDuck, FMath::Max(float(Eye.Z) - CamCeiling, 0.f), Dt, 16.f); CamCeiling = 1e9f;
 	Eye.Z -= CamDuck;
 
-	const float Shake = T.CamShake * FGameSettings::Live.Shake * (CamKick * CamKick * 22.f + (State.bBoosting ? 1.6f : 0.f));
+	const float Shake = T.CamShake * FGameSettings::Live.Shake * (CamKick * CamKick * 22.f + (State.bBoosting ? 1.6f + 5.f * BoostKick * KickShown : 0.f));
 	Eye += FVector(0, 0, FMath::PerlinNoise1D(CamClock * 17.f)) * Shake + (ViewDir ^ FVector::UpVector) * FMath::PerlinNoise1D(CamClock * 14.f + 31.f) * Shake * 0.7f;
 	FRotator Turned = (Look - Eye).Rotation();
 	Turned.Roll += FMapTrick::RollFor(ViewDir);
 	Camera->SetWorldLocationAndRotation(Eye, Turned);
 
 	const float Fov = State.bBoosting ? FMath::Clamp(T.CamFov + (T.CamFovBoost - T.CamFov) * T.CamWiden, 40.f, 150.f) : FMath::Lerp(T.CamFov, FMath::Clamp(T.CamFov + (T.CamFovFast - T.CamFov) * T.CamWiden, 40.f, 150.f), FMath::Pow(FMath::Clamp(float(State.Velocity.Size2D()) * 0.01f / T.BoostTopSpeed, 0.f, 1.f), 1.3f));
-	const float Wide = Fov + FGameSettings::Live.Fov + View.Wide();
-	Camera->SetFieldOfView(bCutCamera ? Wide : FMath::FInterpTo(Camera->FieldOfView, Wide, Dt, State.bBoosting ? 5.f : 2.6f));
+	const float Wide = Fov + FGameSettings::Live.Fov + View.Wide() + 7.f * T.CamWiden * BoostKick * KickShown * FMath::Min(FGameSettings::Live.Shake, 1.f);
+	Camera->SetFieldOfView(bCutCamera ? Wide : FMath::FInterpTo(Camera->FieldOfView, Wide, Dt, State.bBoosting ? 5.f + 4.f * BoostKick * KickShown : 2.6f));
 	if (bCutCamera) FViewCull::NotifyCameraCut(GetWorld(), 1, true);
 	bCutCamera = false;
 }
