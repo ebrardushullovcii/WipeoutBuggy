@@ -159,14 +159,15 @@ void SRoundScreens::Figures(FPainter& P)
 					++TestFootSamples;
 				}
 			}
-			const FPainter Layer = P.Faded(HoverRole == INDEX_NONE || bRole ? 1.f : .22f);
 			if (bCompare && T == Chosen.Get() && !bGroup)
 			{
 				P.Circle(Body, Height * .58f, Mustard.CopyWithNewOpacity(.36f), 7.f, Ink);
 				P.Circle(Body, Height * .58f, Ink.CopyWithNewOpacity(0.f), 4.f, Mustard);
 			}
+			const FPainter Layer = P.Faded(HoverRole == INDEX_NONE || bRole ? 1.f : .16f);
 			Base(Layer, BaseAt, Rad, Rim);
 			Figure(Layer, Picture, BaseAt, Size, Rim, bLit);
+			P.Layer = Layer.Layer;
 		}
 		const float K = TagScale * .009f * FMath::Clamp(Height / 85.f, .79f, 1.f);
 		const FVector2f Badge = BaseAt + FVector2f(Rad * .77f, 2);
@@ -235,6 +236,7 @@ void SRoundScreens::Figures(FPainter& P)
 		Layer.Outlined(At - HalfSign, HalfSign * 2.f, C, 17.f * ScaleOfMark, 3.f, Mark.bSelect ? Mustard : Ink);
 		TowerSigns::Draw(Layer, Mark.Kind, At - FVector2f(9, 0) * ScaleOfMark, 17.f * ScaleOfMark, false);
 		Layer.Text(Mark.bBroken ? TEXT("!") : Number(Mark.Level), At + FVector2f(13, -15) * ScaleOfMark, EFont::Black, 23.f * ScaleOfMark, Cream, EAlign::Center, 2);
+		P.Layer = Layer.Layer;
 		TagBoxes.Add(FBox2f(At - HalfSign, At + HalfSign));
 	}
 	if (bFigures && !Pick.IsNone() && Ghost.IsValid() && (OnGround() || Spots.Current.ToString().StartsWith(TEXT("Pad"))))
