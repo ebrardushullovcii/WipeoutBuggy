@@ -89,6 +89,7 @@ private:
 	void FillThrows();
 	/** In MenuWaves.cpp. */
 	void FillWaveSigns();
+	void FillBoost();
 	void FillCrowded();
 	/** In MenuTowerWindow.cpp. */
 	void FillTowerWindow();

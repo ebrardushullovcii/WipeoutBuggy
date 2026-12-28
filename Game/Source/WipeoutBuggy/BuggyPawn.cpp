@@ -1,6 +1,8 @@
 #include "BuggyPawn.h"
 #include "PutBack.h"
 #include "SpeedSwitches.h"
+#include "Misc/CoreDelegates.h"
+#include "Misc/DelayedAutoRegister.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "GameSettings.h"
 #include "RaceController.h"
@@ -1143,7 +1145,19 @@ void ABuggyPawn::MakeEffects(float Dt)
 		(P.Solid < 1.f ? Dust : Puffs)->Add(P);
 	}
 
-	// Flames from the exhausts
+	// Flames from the exhausts: a jet out of each pipe, twice as long for a moment when the boost starts, and little ones around it.
+	if ((State.bBoosting || bJetsAlways) && KickShown > 0.f)
+	{
+		const FVector Foot(0, 0, -Shape->HullHeight);
+		// A better engine burns longer: 14 m/s² is what a new buggy has, 21 a full one.
+		const float Engine = FMath::Clamp(Tuning().BoostAccel / 14.f, 0.8f, 1.6f);
+		const float Long = FMath::Min(KickShown, 2.f) * Size * Shape->FlameSize * Engine * FMath::Clamp(Tuning().CamDistance / 8.4f, 1.f, 1.6f) * (1.f + 0.8f * BoostKick);
+		for (int32 i = 0; i < (Shape->bOnePipe ? 1 : 2); ++i)
+		{
+			const FVector Side(1, i ? -1.f : 1.f, 1);
+			Jet(this, GetActorTransform().TransformPosition(Foot + (Shape->Exhaust * Side - Foot) * Size), GetActorQuat().RotateVector(Shape->FlameWay * Side).GetSafeNormal(), CamClock + i * 0.13f, BoostKick > 0.45f, Long);
+		}
+	}
 	FlameDebt = State.bBoosting ? FlameDebt + Dt * 110.f * FMath::Sqrt(float(Shape->Pipes)) : 0.f;
 	for (; FlameDebt >= 1.f; FlameDebt -= 1.f)
 	{
@@ -1339,7 +1353,7 @@ void ABuggyPawn::MoveCamera(float Dt)
 	const float Fast = FMath::Clamp(Speed / T.TopSpeed, 0.f, 1.f);
 	// The bike is small on the picture from where a car is watched, so for it alone everything comes closer by the same share. The player's own distance and height are multiplied, not replaced.
 	const float BikeNear = Model().bBike ? BikeCamera : 1.f;
-	const float Dist = (T.CamDistance * FDriveCamera::TestFar + 0.7f * Fast + 1.5f * CamAir + (State.bBoosting ? 0.5f : 0.f) + 1.4f * KickNow + FMapTrick::BackFor()) * 100.f * FMath::Lerp(1.f, Size, 0.7f) * BikeNear;
+	const float Dist = (T.CamDistance * FDriveCamera::TestFar + 0.7f * Fast + 1.5f * CamAir + (State.bBoosting ? 0.5f : 0.f) + 2.4f * KickNow + FMapTrick::BackFor()) * 100.f * FMath::Lerp(1.f, Size, 0.7f) * BikeNear;
 	const float High = T.CamHeight * FDriveCamera::TestHigh * 100.f * FMath::Lerp(1.f, Size, 0.7f) * BikeNear;
 	const FVector Aim = CamFocus + FVector(0, 0, 70.f);
 	// Where the camera looks when it's turned around the car by so many degrees, and where it sits then. 0 is right behind the car.
@@ -1464,10 +1478,34 @@ void ABuggyPawn::MoveCamera(float Dt)
 	PlaceCamera(Dt, Eye, ViewDir, Aim + View.Ahead() * CamPull + ViewDir * (180.f + 160.f * Fast) + FVector(0, 0, (Car.Z - CamFocus.Z) * 0.55f));
 }
 
+void ABuggyPawn::Jet(const UObject* Where, const FVector& Pipe, const FVector& Way, float Clock, bool bBlue, float Long)
+{
+	StripFx::Boost(Where, Pipe, Way, Clock, bBlue, Long);
+}
+
+// Worst case for the jets: all eight cars of a race burn all the time. -SpeedTest=race_saltrush -SpeedCompare=BoostJets
+static FDelayedAutoRegisterHelper BoostJetsSwitch(EDelayedRegisterRunPhase::ObjectSystemReady, []
+{
+	FCoreDelegates::GetOnPostEngineInit().AddLambda([]
+	{
+		FSpeedSwitch& Sw = FSpeedSwitches::All().AddDefaulted_GetRef();
+		Sw.Key = "BoostJets"; Sw.Category = TEXT("Cars"); Sw.Title = TEXT("Every car's boost jets burn all the time");
+		Sw.bOffFirst = true;
+		Sw.bPrice = true;
+		Sw.Choices = { { TEXT("Off"), 0.f }, { TEXT("On"), 1.f } };
+		Sw.Apply = [](float V) { ABuggyPawn::bJetsAlways = V > 0.5f; };
+	});
+});
+
 void ABuggyPawn::AdvanceKick(float Dt)
 {
 	// Tapping the button doesn't kick again and again.
-	if (State.bBoosting && BoostRest > 1.5f) KickLeft = 1.f;
+	if (State.bBoosting && BoostRest > 1.5f)
+	{
+		KickLeft = 1.f;
+		// And the back wheels throw up the ground.
+		if (KickShown > 0.f) for (int32 i = 2; i < 4; ++i) if (State.Wheels[i].bGrounded) Burst(State.Wheels[i].Contact, State.Wheels[i].Ground, 14, 0.8f);
+	}
 	BoostRest = State.bBoosting ? 0.f : BoostRest + Dt;
 	KickLeft = FMath::Max(KickLeft - Dt * 1.6f, 0.f);
 	// In within a sixth of a second, never in one picture: that would be a jump of the camera.
@@ -1487,7 +1525,7 @@ void ABuggyPawn::PlaceCamera(float Dt, FVector Eye, const FVector& ViewDir, cons
 	Camera->SetWorldLocationAndRotation(Eye, Turned);
 
 	const float Fov = State.bBoosting ? FMath::Clamp(T.CamFov + (T.CamFovBoost - T.CamFov) * T.CamWiden, 40.f, 150.f) : FMath::Lerp(T.CamFov, FMath::Clamp(T.CamFov + (T.CamFovFast - T.CamFov) * T.CamWiden, 40.f, 150.f), FMath::Pow(FMath::Clamp(float(State.Velocity.Size2D()) * 0.01f / T.BoostTopSpeed, 0.f, 1.f), 1.3f));
-	const float Wide = Fov + FGameSettings::Live.Fov + View.Wide() + 7.f * T.CamWiden * BoostKick * KickShown * FMath::Min(FGameSettings::Live.Shake, 1.f);
+	const float Wide = Fov + FGameSettings::Live.Fov + View.Wide() + 15.f * T.CamWiden * BoostKick * KickShown * FMath::Min(FGameSettings::Live.Shake, 1.f);
 	Camera->SetFieldOfView(bCutCamera ? Wide : FMath::FInterpTo(Camera->FieldOfView, Wide, Dt, State.bBoosting ? 5.f + 4.f * BoostKick * KickShown : 2.6f));
 	if (bCutCamera) FViewCull::NotifyCameraCut(GetWorld(), 1, true);
 	bCutCamera = false;
