@@ -70,6 +70,8 @@ namespace RoundPage
 		P.Switch(TEXT("Purple flags on towers with a goal"), "BuildGoalFlags", [] { return SRoundScreens::bGoalFlags; }, [](bool b) { SRoundScreens::bGoalFlags = b; }).Starts(1);
 		P.Switch(TEXT("Show full tower figures on the map"), "IslandFigures", [] { return SRoundScreens::bFigures; }, [](bool b) { SRoundScreens::bFigures = b; }).Starts(1);
 		P.Number(TEXT("Height of tower figures on the map"), TEXT("px"), "IslandHeight", 4, 60, 140, 0, [] { return SRoundScreens::FigureHeight; }, [](double V) { SRoundScreens::FigureHeight = V; }).Starts(96);
+		P.Number(TEXT("Size of close neighbours when zoomed out"), TEXT("%"), "IslandNeighbourSize", 2, 45, 100, 0,
+			[] { return SRoundScreens::NeighbourSize; }, [](double V) { SRoundScreens::NeighbourSize = V; }).Starts(66);
 		P.Switch(TEXT("Road arrows pointing to the tank"), "IslandRoads", [] { return SRoundScreens::bDirections; }, [](bool b) { SRoundScreens::bDirections = b; }).Starts(1);
 		P.Switch(TEXT("Open the slim tower menu first"), "IslandQuick", [] { return SRoundScreens::bQuick; }, [](bool b) { SRoundScreens::bQuick = b; }).Starts(1);
 		P.Number(TEXT("Tower sale refund in normal rounds"), TEXT("%"), "TowerSalePercent", 5, 0, 100, 0,

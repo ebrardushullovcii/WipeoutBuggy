@@ -1798,6 +1798,8 @@ void ARoundGame::TowersBuy(float Dt)
 	if ((NextBuy -= Dt) > 0.f) return;
 	NextBuy = .5f; // several at once would be one big noise
 	ATowerActor* Best = nullptr;
+	bool bUseFree = false;
+	const AFinds* Finds = AFinds::Of(this);
 	int32 Least = MAX_int32;
 	for (ATowerActor* T : Towers)
 	{
@@ -1811,18 +1813,18 @@ void ARoundGame::TowersBuy(float Dt)
 			T->bToldReady = bReady;
 			continue;
 		}
-		const int32 Pays = T->Missing(T->GoalPath());
-		if (Pays >= Least || (Pays > 0 && (!bGoalsTakeXp || Xp - GoalsLeave < Pays)) || !T->bSaves) continue; // while merged, a goal only waits
-		Best = T; Least = Pays;
+		const int32 Next = T->GoalPath();
+		if (!T->bSaves || Next == INDEX_NONE) continue;
+		// A local dividend can pay the final possible step even with an empty bar.
+		// A shared crown always stays with the player.
+		const bool bLastFree = T->bFree && !(Finds && Finds->IsGift(*T)) &&
+			!T->CanReach(Next, T->Tier[Next] + 2) && !T->CanUpgrade(1 - Next);
+		const int32 Pays = bLastFree ? 0 : T->Missing(Next);
+		if (Pays >= Least || (Pays > 0 && (!bGoalsTakeXp || Xp - GoalsLeave < Pays))) continue;
+		Best = T; Least = Pays; bUseFree = bLastFree;
 	}
 	if (!Best) return;
 	const int32 Path = Best->GoalPath();
-	// The very last upgrade uses a free one that still waits here, or nobody could ever take that. The crown's is for any tower, so it goes to another one.
-	const AFinds* Finds = AFinds::Of(this);
-	++Best->Tier[Path];
-	const bool bLast = Best->NextPath() == INDEX_NONE;
-	--Best->Tier[Path];
-	const bool bUseFree = Best->bFree && bLast && !(Finds && Finds->IsGift(*Best));
 	if (!(bUseFree ? FreeUpgrade(*Best, Path) : PayUpgrade(*Best, Path, true)) || Best->Goals[Path]) return;
 	News.Trick = Surfers->Clock(); News.TrickText = Best->Info->Upgrades[Path][Best->Tier[Path] - 1].DisplayName;
 	News.TrickWorth = FString::Printf(TEXT("%s reached its goal"), *Best->Info->DisplayName);

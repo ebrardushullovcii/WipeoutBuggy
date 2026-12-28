@@ -19,6 +19,7 @@ void AMenuTest::FillSale()
 		UI()->MouseMoved(UI()->TestSpot(Id) * Player->ViewScale());
 		if (Right) UI()->Press(EKeys::RightMouseButton); else UI()->Click();
 	};
+	const auto Hover = [this, UI](FName Id) { UI()->MouseMoved(UI()->TestSpot(Id) * Player->ViewScale()); };
 	const auto Goals = [this]
 	{
 		const ATowerActor* T = Round->TowerAt(0);
@@ -32,12 +33,24 @@ void AMenuTest::FillSale()
 		}, [this] { return !Menu->IsOpen(); }, false },
 		{ TEXT("map"), 2.f, [this]
 		{
-			Round->Xp = 4000; Round->SkipTo(18);
+			Round->Xp = 5600; Round->SkipTo(18);
 			const FName Kinds[] = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
-			for (int32 I = 0; I < 24; ++I) Round->Build(I, Kinds[I % 4]);
+			for (int32 I = 0; I < 24; ++I) Round->Build(I, I == 2 ? FName("LifeguardPost") : Kinds[I % 4]);
+			for (int32 I : { 2, 3 }) if (ATowerActor* T = Round->TowerAt(I))
+			{
+				Round->PayUpgrade(*T, 0);
+				for (int32 N = 0; N < 5; ++N) Round->PayUpgrade(*T, 1);
+				T->Bar = 23; Round->ToggleGoal(*T, 0, 2); Round->ToggleGoal(*T, 1, 6);
+			}
 			if (ATowerActor* T = Round->TowerAt(0)) { T->Bar = 17; Round->PayUpgrade(*T, 0); T->Bar = 23; }
 			Round->SetBuilding(true);
 		}, [this, UI] { return Round->AllTowers().Num() == 24 && UI()->TestFraming() && !ARoundGame::bGoalsTakeXp; } },
+		{ TEXT("lifeguard"), 1.f, [this, Click, Hover] { KillsWas = Round->Xp; Click("Tower2"); Then([Hover] { Hover("QuickB"); }); },
+			[this, UI] { return UI()->TestPreview(1, 6) && Round->Xp == KillsWas; } },
+		{ TEXT("other_path"), .6f, [Hover] { Hover("QuickA"); },
+			[this, UI] { return UI()->TestPreview(0, 2) && Round->Xp == KillsWas; } },
+		{ TEXT("lightning"), .8f, [this, Click, Hover] { Click("Tower3"); Then([Hover] { Hover("Tier16"); }); },
+			[this, UI] { return UI()->TestPreview(1, 6) && Round->Xp == KillsWas; } },
 		{ TEXT("two_goals"), .8f, [this, Click]
 		{
 			Click("Tower0"); Then([Click] { Click("Tier6", true); }); Then([Click] { Click("Tier12", true); });

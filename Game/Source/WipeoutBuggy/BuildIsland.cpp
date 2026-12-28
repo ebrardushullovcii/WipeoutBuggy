@@ -135,7 +135,7 @@ void SRoundScreens::Figures(FPainter& P)
 			Distance = FMath::Min(Distance, float(FVector::Dist2D(World, There)));
 		}
 		const float Tight = FMath::Clamp((3500.f - Distance) / 1900.f, 0.f, 1.f);
-		const float Height = bFigures ? High * (1.f - Tight * .34f * (1.f - CloseUp)) : 34.f;
+		const float Height = bFigures ? High * (1.f - Tight * (1.f - NeighbourSize * .01f) * (1.f - CloseUp)) : 34.f;
 		const float Width = bFigures ? FMath::Clamp(Height * Native.X / FMath::Max(Native.Y, 1.f), Height * .48f, Height * .93f) : 36.f;
 		const FVector2f Size(Width, Height);
 		const float Rad = FMath::Clamp(Width * .45f, 16.f, 38.f);

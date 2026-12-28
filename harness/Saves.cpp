@@ -59,6 +59,8 @@
 #include "TankHats.h"
 #include "TowerAct.h"
 #include "TowerActor.h"
+#include "Endless.h"
+#include "TowerSale.h"
 #include "RoundTest.h"
 #include "TunePanel.h"
 #include "Tutorial.h"
@@ -2466,6 +2468,18 @@ namespace
 		Expect(Goal2->Goals[1] == 5 && Goal2->Goals[0] == 0 && FMath::IsNearlyEqual(Goal2->Bar, 44.f, .1f) && !Goal2->bFree, "goal and savings came back");
 		// And the free one is still good for a big upgrade, whatever that costs now.
 		Expect(R->FreeUpgrade(*Old2, 0) && Old2->Tier[0] == 5 && R->Xp == 7 && FMath::IsNearlyEqual(Old2->Bar, 61.f, .1f), "the old free upgrade buys tier 5 for nothing");
+		Goal2->SetGoal(0, 2);
+		R->SetBuilding(true);
+		AEndless* E = AEndless::Of(R);
+		const FTowerSale Quote = FTowerSale::Quote(*R, *Old2);
+		Expect(E && E->SellInBuild(*Old2, Quote.Refund), "sold the first tower");
+		const int32 Wallet = R->Xp;
+		R->SetBuilding(false);
+		KeepNow(*R, *P); ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().Load(*R, *P), "load after sale");
+		const ATowerActor* Remaining = R->Tower(0);
+		Expect(R->AllTowers().Num() == 1 && R->Xp == Wallet && Remaining && Remaining->Goals[0] == 2 && Remaining->Goals[1] == 5 &&
+			FMath::IsNearlyEqual(Remaining->Bar, 44.f, .1f), "both goals and the wallet persist without bringing a sold tower back");
 	}
 
 	static void TestContinueMidWaveSnapFidelity(const std::string&)

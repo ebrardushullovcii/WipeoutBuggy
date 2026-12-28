@@ -59,9 +59,10 @@ public:
 	bool IslandFigures() const { return IsMapOpen() && bFigures; }
 	ATowerActor* BuildGhost() const;
 	static inline bool bQuick = true, bFigures = true, bDirections = true, bGroupGoals = true, bDragCards = true, bRepeat = true;
-	static inline float FigureHeight = 96.f;
+	static inline float FigureHeight = 96.f, NeighbourSize = 66.f;
 	int32 GroupCost() const;
 	bool GroupOpen() const { return bGroup; }
+	bool TestPreview(int32 Path, int32 Tier) const { return bPreviewTier && SubPath == Path && SubTier == Tier; }
 	bool Selling() const { return SaleTarget.IsValid() && SaleTarget == Chosen && !bGroup; }
 	bool IsModal() const;
 	bool IsThrowingLoot() const { return Loot.IsThrowing(); }
@@ -207,6 +208,9 @@ private:
 	void Figures(Sign::FPainter& P);
 	void PanelFigure(const Sign::FPainter& P, const FString& Picture, FVector2f Foot, FVector2f Size) const;
 	void QuickBoard(Sign::FPainter& P);
+	void QuickPreview();
+	void TierStats(const Sign::FPainter& P, const ATowerActor& T, FVector2f At, bool bSmall, bool bPreview, int32 Path, int32 Tier) const;
+	bool bPreviewTier = false;
 	bool SellButton(const Sign::FPainter& P, FVector2f At, float Width);
 	void AskSale();
 	void SalePrompt(const Sign::FPainter& P);

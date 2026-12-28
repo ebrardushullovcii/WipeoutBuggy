@@ -1754,6 +1754,7 @@ void SRoundScreens::BuildMap(FPainter& P)
 	}
 	// After the squares, so no plus covers the reason
 	SpotSays = FSpotSays(); TowerDetail.Reset();
+	if (Chosen.IsValid()) QuickPreview();
 	if (Chosen.IsValid() && !bGroup) RangeMap(P, *Chosen);
 	else if (OnGround() || bHeld) Ground(P);
 	else if (!Chosen.IsValid()) Reach(P);
@@ -2258,6 +2259,33 @@ void SRoundScreens::RangeMap(const FPainter& P, const ATowerActor& T) const
 	P.Wrapped(Hint, At + FVector2f(24, 17), Wide - 48.f, EFont::ExtraBold, FitPx(Hint, Wide - 48.f, 2, EFont::ExtraBold, 27.f), Cream, 1.14f);
 }
 
+/** Both panels use the same ten-point ratings. Never advertise an increase on a closed path. */
+void SRoundScreens::TierStats(const FPainter& P, const ATowerActor& T, FVector2f At, bool bSmall, bool bPreview, int32 PreviewPath, int32 PreviewTier) const
+{
+	const FTowerLook* M = FindLook(T.Info->Name);
+	if (!M) return;
+	const bool bGainShown = bPreview && T.CanReach(PreviewPath, PreviewTier);
+	for (int32 I = 0; I < 3; ++I)
+	{
+		const auto Value = [&](int32 Path) { return T.Tier[Path] ? M->Path[Path].Tier[T.Tier[Path] - 1][I] : M->Base[I]; };
+		const int32 Was = FMath::Max(Value(0), Value(1));
+		const int32 Then = bGainShown ? FMath::Max(Was, M->Path[PreviewPath].Tier[PreviewTier - 1][I]) : Was;
+		const FVector2f L = At + FVector2f(0, I * (bSmall ? 32.f : 31.f));
+		const float Px = bSmall ? FitPx(M->Meters[I], 88.f, 1, EFont::ExtraBold, 22.f) : 26.f;
+		P.Text(M->Meters[I], L + FVector2f(0, -4), EFont::ExtraBold, Px);
+		if (bSmall) P.Text(FString::FromInt(Was), L + FVector2f(108, -4), EFont::Black, 21, Cream, EAlign::Right);
+		for (int32 K = 0; K < 10; ++K)
+		{
+			FLinearColor Col = K < Was ? Cream : K < Then ? Mustard : bSmall ? NavyLight : Ink;
+			if (!bSmall && K >= Was && K < Then) Col.A = .65f + .35f * Beat(Now * 7.0);
+			const float X = bSmall ? 118.f + K * 17.f : 154.f + K * 29.4f;
+			P.Fill(L + FVector2f(X, 3), bSmall ? FVector2f(14, 16) : FVector2f(25.4f, 21), Col, 4);
+		}
+		if (Then > Was) P.Text(FString::Printf(TEXT("+%d"), Then - Was), L + FVector2f(bSmall ? 298 : 460, -4),
+			EFont::Black, bSmall ? 22 : 26, Mustard);
+	}
+}
+
 void SRoundScreens::Board(FPainter& P)
 {
 	ATowerActor& T = *Chosen;
@@ -2294,16 +2322,7 @@ void SRoundScreens::Board(FPainter& P)
 	const FVector2f R = D + FVector2f(200, 0);
 	P.Text(U.DisplayName, R + FVector2f(0, -8), EFont::Sign, FitPx(U.DisplayName, 866.f, 1, EFont::Sign, 37.f));
 	P.Wrapped(U.What, R + FVector2f(0, 44), 344, EFont::Bold, FitPx(U.What, 344.f, 3, EFont::Bold, 28.f), Cream, 1.12f);
-	const FTowerLook& M = LookOf(I.Name);
-	for (int32 i = 0; i < 3; ++i)
-	{
-		const auto Of = [&](int32 a, int32 b) { return FMath::Max(a ? M.Path[0].Tier[a - 1][i] : M.Base[i], b ? M.Path[1].Tier[b - 1][i] : M.Base[i]); };
-		const int32 Was = Of(T.Tier[0], T.Tier[1]), Then = FMath::Max(Was, M.Path[SubPath].Tier[SubTier - 1][i]);
-		const FVector2f L = R + FVector2f(366, 48.f + i * 31.f);
-		P.Text(M.Meters[i], L + FVector2f(0, -4), EFont::ExtraBold, 26);
-		for (int32 k = 0; k < 10; ++k) { FLinearColor Col = k < Was ? Cream : k < Then ? Mustard : Ink; if (k >= Was && k < Then) Col.A = .65f + .35f * Beat(Now * 7.0); P.Fill(L + FVector2f(154 + k * 29.4f, 3), { 25.4f, 21 }, Col, 4); }
-		if (Then > Was) P.Text(FString::Printf(TEXT("+%d"), Then - Was), L + FVector2f(460, -4), EFont::ExtraBold, 26, Mustard);
-	}
+	TierStats(P, T, R + FVector2f(366, 48.f), false, true, SubPath, SubTier);
 	if (SubTier == 3 && NextTier(T, SubPath) == 3 && !AEndless::BothPaths(Round))
 	{
 		const FString Locks = FString::Printf(TEXT("Makes %s the main path. %s then stops at tier 2."), *PathName(I, SubPath), *PathName(I, 1 - SubPath));
