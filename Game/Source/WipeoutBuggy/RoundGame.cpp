@@ -692,6 +692,7 @@ void ARoundGame::Fight(float Dt)
 					FSurfer& S = Surfers->Spawn(G.Enemy, G.Road, Dice.FRand() * (Who.bCrowd && Room > 0.f ? FMath::Max(Rule("LandingDeep"), 6.f) : 6.f), Dice.FRandRange(-500.f, 500.f), Surfers->Newer.Health(G.Enemy, W.HealthMultiplier * (bBoss ? DifficultyInfo().BossHealth * TougherBosses : DifficultyInfo().EnemyHealth * TougherSurfers)) * OneOf(Who) * (Who.bCrowd ? FloodTough(WaveNow) : 1.f), W.DamageMultiplier * DifficultyInfo().EnemyDamage * OneOf(Who));
 					S.bChestCarrier = G.bChest && i == 0;
 					S.Part = OneOf(Who);
+					S.FreshUntil = Now + Try(GraceTry, "GraceSeconds"); // off the ship, not out of a coat or from the F1 menu
 				}
 				if (Full.IsValidIndex(G.Road)) Full[G.Road] += G.Count;
 				if (Who.bCrowd && G.bRidesIn) Surfers->RideIn(G.Road, G.Count);

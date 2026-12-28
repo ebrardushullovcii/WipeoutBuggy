@@ -628,7 +628,6 @@ FSurfer& ACrowd::Spawn(FName Enemy, int32 Road, float Along, float Off, float He
 	if (!S.Info->bFlies) S.Off = FMath::Clamp(S.Off, -Room(S.Road, Along), Room(S.Road, Along));
 	S.Health = S.MaxHealth = S.Info->Health * HealthScale;
 	S.Hits = HitScale;
-	S.FreshUntil = Now + ARoundGame::Try(ARoundGame::GraceTry, "GraceSeconds");
 	S.Look = Dice.FRand();
 	S.Size = Dice.FRandRange(0.94f, 1.08f) * (S.Kind == 0 && S.Info->bBoss ? 3.2f : 1.f); // a boss without a model yet is at least a giant
 	S.ClipTime = Dice.FRand() * 2.f;
@@ -1177,7 +1176,7 @@ void ACrowd::FullestAtLandings(TArray<int32>& Out) const
 	Out.Init(0, N); Beach.Init(0, N);
 	for (const FSurfer& S : Surfers)
 	{
-		if (S.bDead || S.bOurs || S.Info->bFlies || S.Mood == ESurferMood::Ride) continue;
+		if (S.bDead || S.bOurs || S.Info->bFlies || (S.Mood == ESurferMood::Ride && !(S.bRidesIn && S.RideAlong >= 0.f))) continue; // whoever rides up the road needs room there too, or hundreds set off at once
 		const FVector2f P = S.Flat();
 		for (int32 r = 0; r < N; ++r)
 		{
@@ -2054,7 +2053,7 @@ void ACrowd::Iced(FSurfer& S, float Seconds, int32 ByTower) const
 
 void ACrowd::Chill(FSurfer& S, float Share, float Seconds, int32 ByTower)
 {
-	if (!IsFoe(S)) return;
+	if (!IsFoe(S) || (ByTower != INDEX_NONE && IsFresh(S))) return;
 	Share = FMath::Min(Round->Rule("MostSlow"), Share * S.Info->SlowTaken);
 	if (Now >= S.SlowUntil || Share >= S.Slow) { S.Slow = Share; S.SlowUntil = Now + Seconds; }
 	if (ByTower != INDEX_NONE) { S.HeldBy = ByTower; S.HeldUntil = Now + 3.0; }
