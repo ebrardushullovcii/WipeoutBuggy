@@ -192,7 +192,7 @@ bool FGameData::Load(const FString& From)
 	}
 	for (const FDataRow& R : Files["difficulties"].Rows)
 		Difficulties.Add(FName(*R.Cells[0]), { R.Text("DisplayName"), R.Num("EnemyHealth"), R.Num("BossHealth"), R.Num("EnemyDamage"), R.Num("EnemyCount"), R.Num("StartXp"), R.Num("GaragePoints"), R.Num("LateHealth") > 0.f ? R.Num("LateHealth") : 1.f, R.Int("LateFromWave"),
-			R.Num("GrowHealth") > 0.f ? R.Num("GrowHealth") : 1.f, R.Num("GrowDamage") > 0.f ? R.Num("GrowDamage") : 1.f, R.Int("GrowFromWave"), R.Int("GrowFullWave"), R.Num("CarLasts") });
+			R.Num("GrowHealth") > 0.f ? R.Num("GrowHealth") : 1.f, R.Num("GrowDamage") > 0.f ? R.Num("GrowDamage") : 1.f, R.Int("GrowFromWave"), R.Int("GrowFullWave"), R.Num("CarLasts"), R.Num("PrizesToWave") });
 	for (const FDataRow& R : Files["weapon_levels"].Rows)
 	{
 		FWeaponLevelInfo L;

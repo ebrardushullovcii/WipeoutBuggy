@@ -200,7 +200,10 @@ int32 FLoadout::WeaponsBy(int32 Wave)
 {
 	const int32 All = FMath::RoundToInt(FGameData::Get().Rule("WeaponSlots")), Second = FMath::RoundToInt(FNonstop::Num("SecondWeaponWave")), Every = FMath::RoundToInt(FNonstop::Num("NextWeaponWaves"));
 	if (Wave < Second) return 1;
-	return Every < 1 ? All : FMath::Min(All, 2 + (Wave - Second) / Every);
+	if (Every < 1) return All;
+	// The last place is something to look forward to until late. Whoever is full before gets it early, see ALootField::MostWeapons.
+	const int32 Many = FMath::Min(All, 2 + (Wave - Second) / Every);
+	return Many == All && Wave < FMath::RoundToInt(FNonstop::Num("LastWeaponWave")) ? All - 1 : Many;
 }
 
 bool FLoadout::IsOpen(const FRecipe& R) const

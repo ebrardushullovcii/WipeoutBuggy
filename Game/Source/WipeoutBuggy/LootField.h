@@ -45,14 +45,17 @@ public:
 	static inline bool bCarriers = true, bShowCarriers = true;
 	/** Prizes a wave plans, on the map and on marked enemies together. One, and more in the middle of the round, where the car is built. F1 changes how many that is, below 0 is rules.csv. */
 	static inline float ManyPrizes = -1.f;
+	/** F1: the last wave with several prizes. Below 0 the difficulty says it. */
+	static inline float LastPrizes = -1.f;
 	/** XP from a chest when everything is full. From F1, and below 0 it is FullChestXp in rules.csv. */
 	static inline float FullXp = -1.f;
 	/** So many chests of this round found nothing left to improve. */
 	int32 FullOnes = 0;
-	static int32 Prizes(int32 Wave)
+	/** To: the difficulty's last wave with that many. 0 is PrizesToWave in rules.csv. */
+	static int32 Prizes(int32 Wave, int32 To = 0)
 	{
 		const FGameData& D = FGameData::Get();
-		return Wave >= D.Rule("PrizesFromWave") && Wave <= D.Rule("PrizesToWave") ? FMath::Max(FMath::RoundToInt(ManyPrizes >= 0.f ? ManyPrizes : D.Rule("PrizesPerWave")), 1) : 1;
+		return Wave >= D.Rule("PrizesFromWave") && Wave <= (LastPrizes >= 0.f ? LastPrizes : To > 0 ? float(To) : D.Rule("PrizesToWave")) ? FMath::Max(FMath::RoundToInt(ManyPrizes >= 0.f ? ManyPrizes : D.Rule("PrizesPerWave")), 1) : 1;
 	}
 	static inline float MapShare = -1.f, LooseShare = -1.f, CarrierStay = -1.f;
 	static float MapFraction() { return MapShare >= 0.f ? MapShare : FGameData::Get().Rule("MapChestShare"); }

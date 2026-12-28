@@ -122,6 +122,8 @@ struct FDifficultyInfo
 	float GrowHealth = 1, GrowDamage = 1; int32 GrowFromWave = 0, GrowFullWave = 0;
 	/** However many surround the car, a full one lasts at least this many seconds. Bosses are not held back. 0 is no limit. */
 	float CarLasts = 0;
+	/** The last wave with several prizes. Weaker surfers fall faster and bring more chests by themselves, so Easy needs fewer. 0: PrizesToWave in rules.csv. */
+	float PrizesToWave = 0;
 	/** How much of the early rise wave Number has, from 0 to 1. With GrowFromWave 6 and GrowFullWave 10: 0.2, 0.4, 0.6, 0.8 and then 1. */
 	static float GrowShare(int32 Number, int32 From, int32 Full) { return From <= 0 || Number < From ? 0.f : Number >= Full ? 1.f : float(Number - From + 1) / float(Full - From + 1); }
 };

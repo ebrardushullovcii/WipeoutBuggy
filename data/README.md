@@ -109,7 +109,7 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 
 **The last boss.** `LastBossTankHits` is what a boss in the last wave does to the tank. Nobody holds bosses back at the tank, so one who got there used to empty it alone.
 
-**Prizes.** `PrizesPerWave` in `rules` is how many chests each wave from `PrizesFromWave` to `PrizesToWave` plans. Those that aren't on the map are on marked enemies, one in each part of the wave. All other waves plan one, and a boss carries his alone.
+**Prizes.** `PrizesPerWave` in `rules` is how many chests each wave from `PrizesFromWave` to `PrizesToWave` plans. Each difficulty has its own `PrizesToWave` in `difficulties`, because weaker surfers fall faster and bring more chests by themselves. The sixth weapon place opens in `LastWeaponWave`, and any place opens early for a car that has everything else at the top. If really everything is full, a chest brings `FullChestXp` for towers. Those that aren't on the map are on marked enemies, one in each part of the wave. All other waves plan one, and a boss carries his alone.
 
 **Surfer leaders** always drop a chest (`ChestChance` 1), where they fall. If one gets through to the tank, the chest is lost. `MapChests` is lower in waves with leaders, so the total stays about the same.
 

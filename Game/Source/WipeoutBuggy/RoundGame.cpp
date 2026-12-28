@@ -492,7 +492,7 @@ void ARoundGame::StartWave()
 		if (FGroup* Boss = Queue.FindByPredicate([](const FGroup& G) { return FGameData::Get().Enemy(G.Enemy).bBoss; })) Boss->bChest = true;
 		else
 		{
-			const int32 Hunts = FMath::Min(ALootField::Prizes(WaveNow) - OnMap, Queue.Num());
+			const int32 Hunts = FMath::Min(ALootField::Prizes(WaveNow, FGameData::bOldNumbers ? 0 : FMath::RoundToInt(DifficultyInfo().PrizesToWave)) - OnMap, Queue.Num());
 			for (int32 h = 0; h < Hunts; ++h)
 			{
 				FGroup* Best = nullptr;

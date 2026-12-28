@@ -30,6 +30,7 @@ OwnedOfferWeight,8,times,Weapons and effects you already have are offered this m
 RecipeOfferWeight,3,times,The missing weapon or effect of a super weapon is offered this many times as often once you own one of its weapons. Only for super weapons that are Ready
 OtherRecipeOfferWeight,6,times,Used instead of RecipeOfferWeight when the super weapon doesn't need the car's starting weapon. Otherwise everyone gets the same one
 PairOfferWeight,1.5,times,Once you own both weapons of a super weapon their next levels are offered this many times as often as other levels
+LastWeaponWave,24,wave,The last weapon place opens no earlier than this. Whoever has everything else at the top gets it before
 WeaponSlots,6,slots,
 SecondWeaponWave,3,wave,Chests can bring a second weapon from this wave on. Until then the one you start with has to do
 NextWeaponWaves,4,waves,After that the car gets room for one more weapon every so many waves until all slots are open. 0 opens them all at once. Endless waves always have all of them
