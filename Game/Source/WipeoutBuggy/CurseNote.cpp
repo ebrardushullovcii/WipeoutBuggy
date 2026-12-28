@@ -11,14 +11,17 @@ void SRoundScreens::CurseNote(const FPainter& P) const
 	const AFinds* Finds = AFinds::Of(Round);
 	if (!AFinds::bShowCurse || !Finds || !Finds->CurseLeft() || Round->IsOver()) return;
 	const FString Name = Finds->CurseName(), Stays = Finds->CurseStays();
-	const float Wide = 64.f + FMath::Max(Measure(Name, Font(EFont::ExtraBold, 24)).X, Measure(Stays, Font(EFont::Bold, 20)).X) + 18.f;
+	// Large enough to read at a glance while driving: whoever is cursed has to know why the car does that.
+	const float Wide = 98.f + FMath::Max(Measure(Name, Font(EFont::ExtraBold, 33)).X, Measure(Stays, Font(EFont::Bold, 27)).X) + 24.f;
 	// Under the wave's corner and what it says there, and above the calls after a trick.
 	const FVector2f At(30.f, 392.f);
-	const FPainter Q = P.Faded(.9f);
-	Q.Fill(At, { Wide, 64.f }, Hex(0x2A1238, .8f), 14.f);
-	Q.Image(TEXT("wheel-of-misfortune"), At + FVector2f(10.f, 11.f), { 42.f, 42.f });
-	Q.Text(Name, At + FVector2f(62.f, 7.f), EFont::ExtraBold, 24, Cream);
-	Q.Text(Stays, At + FVector2f(62.f, 35.f), EFont::Bold, 20, Mustard);
+	const FPainter Q = P.Faded(.95f);
+	Q.Outlined(At, { Wide, 92.f }, Hex(0x2A1238, .9f), 16.f, 4.f, Purple);
+	const FVector2f Mid = At + FVector2f(48.f, 46.f);
+	Q.Circle(Mid, 38.f, Purple); Q.Circle(Mid, 34.f, Cream);
+	Q.Image(TEXT("wheel-of-misfortune"), Mid - FVector2f(33.f, 33.f), { 66.f, 66.f });
+	Q.Text(Name, At + FVector2f(98.f, 9.f), EFont::ExtraBold, 33, Cream);
+	Q.Text(Stays, At + FVector2f(98.f, 49.f), EFont::Bold, 27, Mustard);
 }
 
 FString SRoundScreens::CurseLine(const ARoundGame* Game)
