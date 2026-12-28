@@ -127,7 +127,9 @@ public:
 	void SetSize(float To) { WantSize = To; }
 	float GetSize() const { return Size; }
 	/** The big tank: more seconds of boost, and every reward fills more of it. */
-	void SetBoostTank(float ExtraSeconds, float ExtraRefill) { FScopeLock Lock(&Guard); Sim.ExtraBoostSeconds = ExtraSeconds; Sim.BoostGain = 1.f + ExtraRefill; }
+	void SetBoostTank(float ExtraSeconds, float ExtraRefill) { FScopeLock Lock(&Guard); Sim.ExtraBoostSeconds = ExtraSeconds; Sim.BoostGain = 1.f + ExtraRefill; Sim.DriveRefill = Sim.JumpRefill = 0.f; }
+	/** Boost without tricks: a share of the tank for each second at good speed, and for each metre of a clean jump. Defence rounds set it after the tank. */
+	void SetEasyBoost(float Driving, float Jumping) { FScopeLock Lock(&Guard); Sim.DriveRefill = Driving; Sim.JumpRefill = Jumping; }
 	float GetBoostGain() const { FScopeLock Lock(&Guard); return Sim.BoostGain; }
 	/** Something thick to drive through, like corn: the share of speed and push it leaves. 1 is nothing in the way. */
 	void SetThrough(float Share);
@@ -195,6 +197,8 @@ public:
 	static bool InBounce(const FBuggyState& S, double UpZ) { return bUprightWaits && UpZ > 0.7 && S.AirTime > 0.1f && FMath::Abs(S.Velocity.Z) > 30.; }
 	/** F1 "Camera": the motorcycle is small, so its camera comes closer. A share of the distance and height the player has set, which stay as they are. */
 	static inline float BikeCamera = 0.8f;
+	/** What you see when a boost starts: the view opens wider for a moment, the car gets away from the camera, and the flames are long. 0 is without, as until 28 December. Less shake means less of it. F1, page Camera. */
+	static inline float KickShown = 1.f;
 	void SyncCleanBuggy();
 
 	DECLARE_MULTICAST_DELEGATE_TwoParams(FOnBuggyLanded, const FBuggyLanding&, float /*Boost earned*/);
@@ -310,6 +314,9 @@ private:
 	float NoiseSpeed = 0.f, NoisePush = 0.f, NoiseSteady = 0.f;
 	float BikeLean = 0.f, WeightUp = 0.f, WeightSpeed = 0.f, JawOpen = 0.f, JawSpeed = 0.f, FlapOpen = 0.f;
 	float WheelTurn[4] = {};
+	/** How much of a boost's kick is left on the picture, 1 to 0, and seconds since the last boost. */
+	float BoostKick = 0.f, KickLeft = 0.f, BoostRest = 9.f;
+	void AdvanceKick(float Dt);
 	float DustDebt = 0.f, FlameDebt = 0.f, Size = 1.f, WantSize = 1.f;
 	bool bWasWet = false;
 	FWheelStrips WheelStrips;

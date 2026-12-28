@@ -9,6 +9,8 @@ DragDamageShare,1,share,Damage each second on the harpoon chain while the car mo
 CarHitLimit,8,surfers,Most surfers that can hit the car at the same moment
 XpDropSeconds,25,seconds,How long XP lies on the ground
 RoundBoostGain,2,times,Boost from drifts and clean landings in defence only
+RoundDriveRefill,35,seconds,Driving at good speed fills an empty boost tank in this time in defence only. 0 is never
+RoundJumpRefill,0.02,share,Boost for each metre a clean jump goes beyond 8 m in defence only. A new car gets half of it and the suspension raises that
 MapChestShare,0.333333,share,How many of the map spots planned by waves still get a chest
 LooseChestShare,0.2,share,Remaining chance of a bonus chest from an unmarked ordinary enemy
 PrizesPerWave,2,prizes,Chests a wave plans in the middle of the round: what is not on the map is on marked enemies. Every other wave plans one. A boss carries alone

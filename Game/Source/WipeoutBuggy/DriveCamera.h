@@ -44,7 +44,7 @@ public:
 
 	/** In the middle of a thick crowd every camera lifts and pulls back, so no surfer stands in front of the lens. Surfers within so many metres count:
 	 *  it starts at ThickFrom of them and is all the way at ThickFull. Then the camera is this much farther away and higher. */
-	static inline float ThickWithin = 14.f, ThickFrom = 12.f, ThickFull = 60.f, ThickFarther = 0.24f, ThickHigher = 0.45f, ThickSoft = 1.2f;
+	static inline float ThickWithin = 14.f, ThickFrom = 12.f, ThickFull = 60.f, ThickFarther = 0.19f, ThickHigher = 0.31f, ThickSoft = 1.2f;
 
 	static const TCHAR* NameOf(EDriveCamera Which);
 	/** The one the player picked, or the crowd one for as long as its key is down. */

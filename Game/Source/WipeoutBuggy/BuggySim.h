@@ -135,6 +135,12 @@ public:
 	float Through = 1.f;
 	/** From the big tank: seconds on top of the tuning, and how much more every reward gives. */
 	float ExtraBoostSeconds = 0.f, BoostGain = 1.f;
+	/** Share of a full tank a second for driving at good speed, and for each metre of a clean jump beyond JumpFrom. Only defence rounds set them, so races stay as they are. */
+	float DriveRefill = 0.f, JumpRefill = 0.f;
+	/** Good speed: the refill starts at the first share of the car's own top speed and is full from the second. */
+	static constexpr float RefillFrom = 0.5f, RefillFull = 0.9f, JumpFrom = 8.f, JumpMost = 0.3f;
+	/** What a clean jump of so many metres fills. Suspension is the car's AirReward against the usual one. */
+	static float ForJump(float Far, float Each, float Suspension) { return FMath::Min(FMath::Max(Far - JumpFrom, 0.f) * Each * Suspension, JumpMost); }
 	/** From a trick: this many times its top speed and push. Boost gets half of it. 1 for as long as no trick asks. */
 	float Pace = 1.f;
 	/** From the map: a ship that leans, belts, the moon. Does nothing on all other maps. */

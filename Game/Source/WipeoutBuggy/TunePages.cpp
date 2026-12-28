@@ -48,6 +48,22 @@ namespace TunePages
 			const ARoundController* PC = Me->World() ? Cast<ARoundController>(Me->World()->GetFirstPlayerController()) : nullptr;
 			if (ARoundGame* R = PC ? PC->GetRound() : nullptr; R && R->Arms()) R->Arms()->RefreshBoost();
 		}).Starts(Gain * 100.).EveryCar();
+		const auto Refresh = [Me]
+		{
+			const ARoundController* PC = Me->World() ? Cast<ARoundController>(Me->World()->GetFirstPlayerController()) : nullptr;
+			if (ARoundGame* R = PC ? PC->GetRound() : nullptr; R && R->Arms()) R->Arms()->RefreshBoost();
+		};
+		const float DriveUsual = FGameData::Get().Rule("RoundDriveRefill"), JumpUsual = FGameData::Get().Rule("RoundJumpRefill");
+		P.Number(TEXT("Driving fast fills the boost in rounds in (0 is never)"), TEXT("s"), "RoundDriveRefill", 5, 0, 200, 0, [] { return double(AArsenal::RoundDriveRefill()); }, [DriveUsual, Refresh](double V)
+		{
+			AArsenal::DriveRefillOverride = FMath::IsNearlyEqual(float(V), DriveUsual) ? -1.f : float(V);
+			Refresh();
+		}).Starts(DriveUsual).EveryCar();
+		P.Number(TEXT("Boost for each metre of a jump beyond 8 m in rounds"), TEXT("%"), "RoundJumpRefill", 0.5, 0, 10, 1, [] { return AArsenal::RoundJumpRefill() * 100.; }, [JumpUsual, Refresh](double V)
+		{
+			AArsenal::JumpRefillOverride = FMath::IsNearlyEqual(float(V * .01), JumpUsual, 0.0001f) ? -1.f : float(V * .01);
+			Refresh();
+		}).Starts(JumpUsual * 100.).EveryCar();
 		P.Tuning(TEXT("Boost in the air"), TEXT("% of the ground"), "BoostAir", 10, 0, 300, 0, Percent, Share);
 		P.Tuning(TEXT("Acceleration"), TEXT("m/s²"), "EngineAccel", 1, 3, 40, 0);
 		P.Tuning(TEXT("Grip in corners"), TEXT("%"), "SideGrip", 5, 20, 200, 0, [](double V) { return V / 29.0 * 100.0; }, [](double V) { return V / 100.0 * 29.0; });
@@ -71,12 +87,12 @@ namespace TunePages
 
 	/** Ready-made views. They are shares of the car's own numbers, because a monster truck is already seen from farther away than a buggy. */
 	struct FView { double Distance, Height, Turn, Fov, Widen; };
-	/** As the game comes, as it came until 28 December, and closer. Written for the buggy, whose distance and height today are what 1 stands for. */
-	static constexpr int32 ReadyViews = 3;
+	/** As the game comes, as in version 13, as it came until 28 December, and closer. Written for the buggy, whose distance and height today are what 1 stands for. */
+	static constexpr int32 ReadyViews = 4;
 	static FView ReadyView(int32 Which)
 	{
 		const double Far = UBuggyTuning::Plain().CamDistance, High = UBuggyTuning::Plain().CamHeight;
-		return Which == 0 ? FView{ 1, 1, 1, 0, 0 } : Which == 1 ? FView{ 8.4 / Far, 4.7 / High, 1, 0, 0 } : FView{ 6.6 / Far, 2.9 / High, 1 / 0.8, 78, 1 };
+		return Which == 0 ? FView{ 1, 1, 1, 0, 0 } : Which == 1 ? FView{ 10.4 / Far, 5.8 / High, 1, 0, 0 } : Which == 2 ? FView{ 8.4 / Far, 4.7 / High, 1, 0, 0 } : FView{ 6.6 / Far, 2.9 / High, 1 / 0.8, 78, 1 };
 	}
 	static const FName ViewFields[5] = { "CamDistance", "CamHeight", "CamTurn", "CamFov", "CamWiden" };
 	/** What the player had put together before picking a ready-made one, per car. It stays on offer. */
@@ -109,7 +125,7 @@ namespace TunePages
 		// The five lines below follow. Each of them can still be changed on its own.
 		P.Choice(TEXT("View"), NAME_None, [Me]
 			{
-				TArray<FString> L = { TEXT("Far and high"), TEXT("A bit closer, as it was until 28 December"), TEXT("Closer and lower") };
+				TArray<FString> L = { TEXT("Far and high"), TEXT("A bit closer, as in version 13"), TEXT("Closer, as until 28 December"), TEXT("Closest and lower") };
 				if (WhichView(*Me) == ReadyViews || OwnViews.Contains(Me->Vehicle())) L.Add(TEXT("Your own"));
 				return L;
 			},
@@ -129,6 +145,7 @@ namespace TunePages
 		P.Tuning(TEXT("How quickly it follows"), TEXT("%"), "CamTurn", 10, 20, 400, 0, [](double V) { return V / 4.2 * 100.0; }, [](double V) { return V / 100.0 * 4.2; }).EveryCar();
 		P.Tuning(TEXT("Width of the view"), TEXT("°"), "CamFov", 2, 50, 120, 0, [](double V) { return V + FGameSettings::Live.Fov; }, [](double V) { return V - FGameSettings::Live.Fov; }).EveryCar();
 		P.Tuning(TEXT("Gets wider at speed"), TEXT("%"), "CamWiden", 10, 0, 250, 0, Percent, Share).EveryCar();
+		P.Number(TEXT("The kick you see when a boost starts (0 is without)"), TEXT("%"), "BoostKickShown", 25, 0, 200, 0, [] { return ABuggyPawn::KickShown * 100.0; }, [](double V) { ABuggyPawn::KickShown = float(V / 100.0); }).Starts(100).EveryCar();
 		P.Tuning(TEXT("Shake"), TEXT("%"), "CamShake", 10, 0, 400, 0, Percent, Share).EveryCar();
 		P.Tuning(TEXT("Houses in the way stay visible"), TEXT("%"), "CamWallSeen", 10, 0, 100, 0, Percent, Share).EveryCar();
 		P.Tuning(TEXT("Houses push the camera in to"), TEXT("%"), "CamNearest", 5, 20, 100, 0, Percent, Share).EveryCar();
