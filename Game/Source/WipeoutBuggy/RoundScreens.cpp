@@ -591,7 +591,7 @@ void SRoundScreens::Drive(FPainter& P)
 	if (!Round->IsOver() && AItemThrower::bInGame && !FSpeedLab::bHideHudItems) ItemAim(P);
 	const bool bFew = FCalmScreen::IsOn();
 	SignsWere = SignsNow; SignsNow = FVector2f(0.f, 0.f);
-	LearnedWide = 0.f; ChestTagBoxes.Reset();
+	LearnedWide = TallyWide = 0.f; ChestTagBoxes.Reset();
 	if (bFew) DriveCalm(P);
 	else
 	{
@@ -605,7 +605,7 @@ void SRoundScreens::Drive(FPainter& P)
 		if (!FSpeedLab::bHideHudChests) { if (CornerNotes()) Notes(P, 172.f); else Story(P); }
 		CarCorner(P);
 		if (!FSpeedLab::bHideHudWeapons) WeaponCorner(P);
-		if (!Round->IsOver() && AItemThrower::bInGame && !FSpeedLab::bHideHudItems) ItemSlots(P);
+		if (!Round->IsOver() && AItemThrower::bInGame && !FSpeedLab::bHideHudItems) { ItemSlots(P); ItemTally(P, ItemsTop); }
 		CurseNote(P);
 		TutorialTip(P);
 	}
@@ -1039,18 +1039,58 @@ void SRoundScreens::ItemSlots(const FPainter& P) const
 	for (int32 i = 0; i < AItemThrower::Slots; ++i)
 	{
 		const bool bReady = T->Left(i) > 0, bInHand = T->HeldSlot() == i;
-		const float Hop = T->SinceFilled(i) < .45f && !FGameSettings::Live.bCalm ? FMath::Sin(T->SinceFilled(i) / .45f * PI) * 22.f : 0.f, R = bInHand ? 53.f : 47.f;
+		// More of them than before: it hops a second time and swells for a moment.
+		const float Grew = T->SinceGrown(i), Since = Grew < .9f ? FMath::Fmod(Grew, .45f) : T->SinceFilled(i);
+		const bool bMoves = !FGameSettings::Live.bCalm;
+		const float Hop = Since < .45f && bMoves ? FMath::Sin(Since / .45f * PI) * 22.f : 0.f, R = (bInHand ? 53.f : 47.f) + (Grew < .9f && bMoves ? 7.f * FMath::Sin(Grew / .9f * PI) : 0.f);
 		// Above the weapons, side by side
-		const FVector2f C(W - 28 - 170 - 60 + i * 122 + ShakeOf(i ? FName("Item1") : FName("Item0")), H - 28 - 178 - 74 - Hop);
+		const FVector2f C(W - 28 - 186 - 60 + i * 138 + ShakeOf(i ? FName("Item1") : FName("Item0")), H - 28 - 178 - 74 - Hop);
+		// Ready is a bright disc that breathes, waiting is a dark one with a clock around it. That's enough for the corner of an eye.
+		if (bReady && !bInHand) P.Circle(C, R + 9.f + (bMoves ? 5.f * FMath::Sin(float(Now) * 4.f) : 0.f), ItemColor(i).CopyWithNewOpacity(.4f));
 		P.Circle(C, R + 5.f, Ink);
-		P.Circle(C, R, bInHand ? ItemColor(i) : NavyLight, 4.f, bReady ? Cream : Hex(0x6C7E8E));
-		if (!bReady && T->Charge(i) > 0.f)
+		P.Circle(C, R, bInHand ? Cream : bReady ? ItemColor(i) : NavyLight, bInHand ? 7.f : 4.f, bInHand ? ItemColor(i) : bReady ? Cream : Hex(0x6C7E8E));
+		if (!bReady && AItemThrower::AgainOf(i) > 0.f)
 		{
-			TArray<FVector2f> Rim;
-			for (int32 k = 0; k <= FMath::RoundToInt(28 * T->Charge(i)); ++k) { const float A = -PI * .5f + k * PI / 14.f; Rim.Add(C + FVector2f(FMath::Cos(A), FMath::Sin(A)) * (R - 2.f)); }
-			if (Rim.Num() > 1) P.Line(Rim, ItemColor(i), 6.f);
+			const auto Around = [&](float Share)
+			{
+				TArray<FVector2f, TInlineAllocator<48>> Rim;
+				const int32 Dots = FMath::Max(FMath::CeilToInt(40.f * Share), 1);
+				for (int32 k = 0; k <= Dots; ++k) { const float A = -PI * .5f + 2.f * PI * Share * k / Dots; Rim.Add(C + FVector2f(FMath::Cos(A), FMath::Sin(A)) * (R + 5.f)); }
+				return Rim;
+			};
+			P.Line(Around(1.f), Ink, 19.f);
+			if (T->Charge(i) > .01f) P.Line(Around(T->Charge(i)), ItemColor(i), 12.f);
 		}
-		P.Image(i ? TEXT("item-goat") : TEXT("item-grandpa"), C - FVector2f(48, 56), { 96, 96 }, bReady ? FLinearColor::White : FLinearColor(.35f, .38f, .42f, .8f));
+		const FLinearColor Tint = bReady ? FLinearColor::White : FLinearColor(.35f, .38f, .42f, .8f);
+		const TCHAR* Face = i ? TEXT("item-goat") : TEXT("item-grandpa");
+		// One, or a group with its number, because five small pictures are only a heap. The one in front is drawn last.
+		static const FVector3f One[] = { { 0, -8, 96 } }, Three[] = { { -23, -20, 62 }, { 23, -20, 62 }, { 0, -4, 82 } };
+		const int32 Grows = AItemThrower::StepOf(i);
+		for (const FVector3f& F : Grows == 0 ? TConstArrayView<FVector3f>(One) : TConstArrayView<FVector3f>(Three)) P.Image(Face, C + FVector2f(F.X - F.Z * .5f, F.Y - F.Z * .5f), { F.Z, F.Z }, Tint);
+		// What it does, without a word: his shout runs out to both sides, and the goat goes for somebody and hits.
+		const FLinearColor Mark = bReady ? ItemColor(i) : Hex(0x6C7E8E);
+		if (!i && bReady)
+		{
+			const float Beat = bReady && bMoves ? FMath::Fmod(float(Now) * 1.2f, 1.f) : 1.f;
+			for (int32 k = 0; k < 2; ++k) for (const float Way : { -1.f, 1.f })
+			{
+				TArray<FVector2f, TInlineAllocator<8>> Arc;
+				for (int32 a = -3; a <= 3; ++a) { const float A = a * .13f; Arc.Add(C + FVector2f(FMath::Cos(A) * Way, FMath::Sin(A)) * (R + 11.f + 8.f * k)); }
+				const float Full = FMath::Clamp(Beat * 3.f - k, .35f, 1.f);
+				P.Line(Arc, Ink.CopyWithNewOpacity(Full), 9.f); P.Line(Arc, Mark.CopyWithNewOpacity(Full), 5.f);
+			}
+		}
+		else if (i && bReady)
+		{
+			const FVector2f Hit = C + FVector2f(R - 4.f, -R + 10.f);
+			P.Star(Hit, 22.f, bReady ? Mustard : Mark, bReady && bMoves ? 14.f * FMath::Sin(float(Now) * 5.f) : 0.f);
+		}
+		if (Grows > 0)
+		{
+			const FVector2f B = C + FVector2f(-R + 8.f, -R + 10.f);
+			P.Circle(B, 24.f, bReady ? Red : Hex(0x6C7E8E), 4.f, Cream);
+			P.Text(FString::FromInt(AItemThrower::CrewOf(i)), B - FVector2f(0, 23), EFont::Black, 38, Cream, EAlign::Center);
+		}
 		if (T->Left(i) > 1) P.Text(FString::Printf(TEXT("%d"), T->Left(i)), C + FVector2f(34, -52), EFont::Black, 34, Cream, EAlign::Center, 5);
 		if (P.bPad) { const FKeyName K = HintFor(i ? EAct::Item2 : EAct::Item1); P.Key(K, C + FVector2f(-FPainter::KeyWidth(K, true) * .5f, R - 24)); }
 		else
@@ -1062,6 +1102,36 @@ void SRoundScreens::ItemSlots(const FPainter& P) const
 			P.Fill(M + FVector2f(5, 22), { 24, 3 }, Ink);
 			P.Fill(M + FVector2f(15.5f, 4), { 3, 19 }, Ink);
 		}
+	}
+}
+
+float SRoundScreens::TallyHigh() const
+{
+	const AItemThrower* T = Round->Items();
+	return !T || FSpeedLab::bNoNumbers || !AItemThrower::bInGame ? 0.f : 94.f * (T->IsTelling(0) + T->IsTelling(1));
+}
+
+void SRoundScreens::ItemTally(const FPainter& P, float Above) const
+{
+	const AItemThrower* T = Round->Items();
+	if (!T || FSpeedLab::bNoNumbers) return;
+	// It counts up while they're still at it, and goes soon after.
+	float Y = H - Above - 94.f;
+	for (int32 i = AItemThrower::Slots - 1; i >= 0; --i)
+	{
+		if (!T->IsTelling(i)) continue;
+		const bool bMore = AItemThrower::CrewOf(i) > 1;
+		const FString Who = i ? (bMore ? TEXT("Goats: ") : TEXT("Goat: ")) : (bMore ? TEXT("Grandpas: ") : TEXT("Grandpa: ")), Many = Number(T->Told(i)), Does = i ? TEXT(" butted away") : TEXT(" sent flying");
+		const float A = Measure(Who, Font(EFont::Black, 40)).X, B = Measure(Many, Font(EFont::Sign, 56)).X, C = Measure(Does, Font(EFont::Black, 40)).X, Wide = A + B + C + 56.f;
+		const FPainter Q = P.Faded(FMath::Clamp((AItemThrower::TellsFor - T->SinceTold(i)) * 3.f, 0.f, 1.f));
+		const FVector2f At(W - 28.f - Wide, Y);
+		Q.Plate(EPlate::Navy, At, { Wide, 84 });
+		TallyWide = FMath::Max(TallyWide, Wide);
+		Q.Text(Who, At + FVector2f(28, 17), EFont::Black, 40);
+		Q.Text(Many, At + FVector2f(28 + A, 6), EFont::Sign, 56, ItemColor(i));
+		Q.Text(Does, At + FVector2f(28 + A + B, 17), EFont::Black, 40);
+		P.Layer = Q.Layer;
+		Y -= 94.f;
 	}
 }
 
@@ -1133,7 +1203,7 @@ void SRoundScreens::Evolved(const FPainter& P) const
 		const FString Name = Trick->DisplayName + (Trick->DisplayName.EndsWith(TEXT("!")) ? TEXT("") : TEXT("!")), Whose = Info->DisplayName + TEXT(" has learned a new trick");
 		const float Wide = FMath::Max(Measure(Name, Font(EFont::Sign, 46)).X, Measure(Whose, Font(EFont::Bold, 28)).X) + 166.f;
 		LearnedWide = Wide;
-		const float Above = !Round->IsOver() && AItemThrower::bInGame && Round->Items() ? 132.f : 0.f;
+		const float Above = !Round->IsOver() && AItemThrower::bInGame && Round->Items() ? 142.f + TallyHigh() : 0.f;
 		float Angle; const float Sc = Slam(T / .32f, Angle);
 		const FPainter G = P.Group({ W - 28.f - Wide, H - 28.f - 178.f - 18.f - 126.f - Above }, { Wide, 126 }, Sc, Angle, { 1.f, 1.f }).Faded(FMath::Clamp((4.f - T) * 4.f, 0.f, 1.f));
 		G.Plate(EPlate::Navy, { 0, 0 }, { Wide, 126 });
@@ -1215,7 +1285,17 @@ SignRoom::FArrows SRoundScreens::MakeRoom() const
 	if (HasCall() && !IsArrival()) Room.Call = 34.f + FMath::Max(Measure(CallText(), Font(EFont::Sign, 68, 7)).X, Measure(Round->News.TrickWorth, Font(EFont::Black, 40, 5)).X) * (CornerNotes() ? CallSize : 1.f) + 20.f;
 	Room.Learned = LearnedWide;
 	// The things to throw stand on the loadout. With few signs they come and go, and sit lower while the weapons take less room, see DriveCalm.
-	if (Round->Items() && AItemThrower::bInGame && !FSpeedLab::bHideHudItems && (!Room.bFew || Signs.Shown(FCalmScreen::Throws) > .01f)) Room.Items = 364.f - (!Room.bFew || Signs.IsPeeking() ? 0.f : 178.f - 90.f * Signs.Room(FCalmScreen::Weapons));
+	if (Round->Items() && AItemThrower::bInGame && !FSpeedLab::bHideHudItems && (!Room.bFew || Signs.Shown(FCalmScreen::Throws) > .01f)) 
+	{
+		const bool bSmall = Room.bFew;
+		const float Up = !bSmall || Signs.IsPeeking() ? 0.f : 178.f - 90.f * Signs.Room(FCalmScreen::Weapons);
+		// In pixels of the small sheet, on which the pictures are bigger than everything else
+		Room.Items = bSmall ? (ItemsTop + 8.f - ItemsDown(Up)) * ItemsBigger : ItemsTop + 8.f;
+		Room.ItemsWide = 356.f * (bSmall ? ItemsBigger : 1.f);
+		// The count is at full size either way, and a learned trick stands above it.
+		if (TallyWide > 0.f) { Room.Tally = (28.f + TallyWide) / Room.K; Room.TallyTop = Room.Items + TallyHigh() / Room.K; }
+		Room.LearnedTop = FMath::Max(490.f, Room.Items + TallyHigh() / Room.K + 140.f);
+	}
 	Room.bTold = CornerNotes() ? NoteLow > 0.f : HasStory(); Room.bLeaks = Round->TankLook() >= 2;
 	Room.bRecord = Round->IsEndless() && (!Room.bFew || Round->GetPhase() == ERoundPhase::Ready || Signs.IsPeeking());
 	// The sign is drawn before the arrows, so this frame's place is known. With few signs the whole sheet shrinks towards the bottom middle, and the sign with it.

@@ -28,16 +28,28 @@ int32 AItemThrower::PeopleNear(const FVector& Where, float Metres) const
 }
 
 /** Off his feet and away, with a share of his health gone. Bosses only lose a little and stay where they are. */
-void AItemThrower::Hit(int32 Slot, FSurfer& S, const FVector2f& Way)
+void AItemThrower::Hit(int32 Slot, FSurfer& S, FVector2f Way)
 {
 	ACrowd* C = Round->Crowd();
 	const FDamageFrom By{ INDEX_NONE, NAME_None, Slot ? FName("Goat") : FName("Grandpa") };
-	++Beaten[Slot];
-	C->Hurt(S, S.MaxHealth * InData(Slot, S.Info->bBoss ? FName("BossShare") : FName("HealthShare")) * Power[Slot], By);
+	++Beaten[Slot]; ++Tally[Slot]; TallyAge[Slot] = 0.f;
+	C->Hurt(S, S.MaxHealth * FMath::Min(InStep(Slot, S.Info->bBoss ? FName("BossShare") : FName("HealthShare")) * Grown(), .9f) * Power[Slot], By);
 	if (S.bDead || S.Info->bBoss) return;
-	const float Metres = InData(Slot, "PushBack") * PushScale[Slot], Dazed = InData(Slot, "StopSeconds");
+	if (Way.IsNearlyZero()) Way = C->Uphill(S);
+	// Nobody gets a free ride to the tank: whoever stands on that side doesn't fly as far.
+	const float Helps = FMath::Max(Way | (Round->Map().Tank - S.Flat()).GetSafeNormal(), 0.f);
+	const float Metres = InStep(Slot, "PushBack") * Grown() * PushScale[Slot] * (1.f - .7f * Helps), Dazed = InStep(Slot, "StopSeconds");
 	// Flyers can't be pushed. They fall out of the sky instead.
 	if (C->InAir(S)) { C->Ground(S, Dazed + 2.f); return; }
+	// Up and away, and the rest of the way on the bottom. The heavy ones only slide.
+	if (bFly && Metres > 1.f && S.Info->PushTaken >= .8f && S.Mood != ESurferMood::Held)
+	{
+		const float Up = (440.f + 14.f * Metres + 160.f * FMath::Frac(S.Look * 13.f)) * FMath::Sqrt(FMath::Max(FlyHigh, .05f)), Air = 2.f * Up / 1500.f;
+		const float Fast = 1500.f * (FMath::Sqrt(Air * Air + Metres * 100.f / 750.f) - Air);
+		C->KnockDown(S, FVector(Way.X * Fast, Way.Y * Fast, Up));
+		C->Stop(S, Dazed + Air + Fast / 1500.f, false, INDEX_NONE, true);
+		return;
+	}
 	C->Push(S, Metres, Way, INDEX_NONE, true);
 	// Sitting there dazed starts when the sliding ends.
 	C->Stop(S, Dazed + FMath::Sqrt(2.f * Metres * 100.f / 1500.f), false, INDEX_NONE, true);
@@ -46,9 +58,9 @@ void AItemThrower::Hit(int32 Slot, FSurfer& S, const FVector2f& Way)
 void AItemThrower::Land(FThrown& B)
 {
 	B.Clock = B.Quiet = B.Life = 0.f; B.Uses = 0; B.Prey = INDEX_NONE; B.Near = MAX_flt; B.NoGain = 0.f; B.bWoken = false; B.Butted.Reset();
-	B.At = B.To;
+	B.At = B.To; B.Front = -1.f;
 	if (!bReal) { B.Act = EAct2::Dummy; return; }
-	if (B.Slot) { B.Act = EAct2::Mad; B.Life = 0.f; Round->Noise("GoatLands", B.At); return; }
+	if (B.Slot) { B.Act = EAct2::Mad; B.Life = 0.f; if (!B.bFriend) Round->Noise("GoatLands", B.At); return; }
 	B.Act = EAct2::Sleep;
 	// Too few people for a shout? Then he goes on sleeping, so a bad throw isn't lost.
 	B.bWoken = PeopleNear(B.At, RingOf(0)) >= SleepsBelow;
@@ -56,8 +68,40 @@ void AItemThrower::Land(FThrown& B)
 	Round->Noise("GrandpaLands", B.At);
 }
 
+FVector2f AItemThrower::PlaceOf(int32 Friend, float Yaw)
+{
+	// A row across the picture, a chair apart: right, left, right, left. The outer ones stand a little closer to whoever looks at them.
+	if (Friend <= 0) return FVector2f::ZeroVector;
+	const FVector F = FRotator(0, Yaw, 0).Vector();
+	const float Out = (Friend + 1) / 2, Side = Friend % 2 ? 1.f : -1.f;
+	return FVector2f(-F.Y, F.X) * (Side * Out * 440.f) + FVector2f(F.X, F.Y) * (Out * Out * 70.f);
+}
+
+void AItemThrower::RunShout(FThrown& B, float Dt)
+{
+	const float Wide = RingOf(0) * 100.f, Was = B.Front;
+	B.Front = FMath::Min(B.Front + 4500.f * Dt, Wide);
+	for (FSurfer* S : Round->Crowd()->Gather(Flat(B.At), B.Front))
+	{
+		if (S->bDead || B.Butted.Contains(S->Id)) continue;
+		// Somebody who has flown off already may not be hit again by the end of the same shout.
+		B.Butted.Add(S->Id, 0.);
+		Hit(0, *S, (S->Flat() - Flat(B.At)).GetSafeNormal());
+	}
+	// The sand jumps up where the shout is right now.
+	const int32 Clouds = FMath::Clamp(FMath::CeilToInt((B.Front - Was) / 25.f), 1, 8);
+	for (int32 k = 0; k < Clouds; ++k)
+	{
+		const float A = FMath::FRandRange(0.f, 2.f * PI);
+		const FVector Out(FMath::Cos(A), FMath::Sin(A), 0.);
+		Round->Fx()->Puff(B.At + Out * B.Front + FVector(0, 0, 50), 130.f, Sand, .55f, .6f, .05f, Out * 700. + FVector(0, 0, 220));
+	}
+	if (B.Front >= Wide) B.Front = -1.f;
+}
+
 void AItemThrower::Grandpa(FThrown& B, float Dt)
 {
+	if (B.Front >= 0.f) RunShout(B, Dt);
 	const bool bFight = Round->GetPhase() == ERoundPhase::Fighting;
 	const float Jump = Seconds("Grandpa_Wake"), After = ShoutAfter >= 0.f ? ShoutAfter : InData(0, "WorksAfter");
 	// The breath keeps its length, so it fits the sound. Lying there and jumping up share the rest.
@@ -95,12 +139,16 @@ void AItemThrower::Grandpa(FThrown& B, float Dt)
 			return;
 		}
 		B.Act = EAct2::Shout; B.Clock = 0.f;
-		for (FSurfer* S : Round->Crowd()->Gather(Flat(B.At), RingOf(0) * 100.f)) if (!S->bDead) Hit(0, *S, (S->Flat() - Flat(B.At)).GetSafeNormal());
+		B.Butted.Reset(); B.Front = 0.f;
+		RunShout(B, Dt);
+		Round->Fx()->Burst(B.At + FVector(0, 0, 260), 10 + 6 * B.Crew, 1.f + .15f * B.Crew, FLinearColor(1.f, .5f, .04f), FLinearColor::White, 1.f, 500.f);
 		if (Round->Car()) Round->Car()->Shake(FMath::GetMappedRangeValueClamped(FVector2f(600.f, 3000.f), FVector2f(.7f, 0.f), (float)FVector::Dist2D(Round->Car()->GetActorLocation(), B.At)));
 	}
 	if (B.Act == EAct2::Shout)
 	{
 		Show(B, "Grandpa_Shout", Breath + B.Clock);
+		// One ring for a single Grandpa, three for a choir
+		for (int32 k = 0; k < FMath::Min(B.Crew, 3); ++k) if (Now(.02f + .16f * k)) Round->Fx()->Ring(B.At + FVector(0, 0, 25), RingOf(0) * 100.f, FLinearColor(1.f, .5f, .04f), .6f);
 		if (B.Clock > Seconds("Grandpa_Shout") - Breath) { B.Act = EAct2::Fold; B.Clock = 0.f; }
 		return;
 	}
@@ -115,17 +163,18 @@ void AItemThrower::Grandpa(FThrown& B, float Dt)
 	Show(B, "Grandpa_Stomp", Walks, FMath::Min(1.f, (Stomps - Walks) * 4.f));
 }
 
-const FSurfer* AItemThrower::PickPrey(const FThrown& B) const
+const FSurfer* AItemThrower::PickPrey(const FVector& From, int32 Shunned, const TMap<int32, double>* Butted, TConstArrayView<int32> Taken) const
 {
 	const double Now = Round->Crowd()->Clock();
 	const FSurfer* Best = nullptr; float Least = MAX_flt;
 	for (const FSurfer& S : Round->Crowd()->Surfers)
 	{
 		// Car hunters and flyers are somebody else's business.
-		if (S.bDead || S.bUnder || S.Info->bHuntsCar || S.Info->bFlies || S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Held || S.Id == B.Shunned) continue;
-		if (const double* When = B.Butted.Find(S.Id); When && Now - *When < 3.0) continue;
-		// Protects the tank, but doesn't run across the whole map for one step.
-		if (const float Far = S.Left + .5f * FVector2f::Distance(S.Flat(), Flat(B.At)) / 100.f; Far < Least) { Least = Far; Best = &S; }
+		if (S.bDead || S.bUnder || S.Info->bHuntsCar || S.Info->bFlies || S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Held || S.Id == Shunned || Taken.Contains(S.Id)) continue;
+		if (const double* When = Butted ? Butted->Find(S.Id) : nullptr; When && Now - *When < 3.0) continue;
+		// He fights where he was thrown. Once nobody is left there, he protects the tank, but doesn't run across the whole map for one step.
+		const float Away = FVector2f::Distance(S.Flat(), Flat(From)) / 100.f;
+		if (const float Far = S.Left + .5f * Away + (Away > GoatStays ? 10000.f : 0.f); Far < Least) { Least = Far; Best = &S; }
 	}
 	return Best;
 }
@@ -133,8 +182,9 @@ const FSurfer* AItemThrower::PickPrey(const FThrown& B) const
 void AItemThrower::GoatRuns(FThrown& B, float Dt)
 {
 	B.Clock += Dt; B.Life += Dt;
+	const float Reaches = Horns * GoatBig();
 	const float Wakes = GoatAfter >= 0.f ? GoatAfter : InData(1, "WorksAfter");
-	const bool bOver = Round->GetPhase() != ERoundPhase::Fighting || B.Uses >= FMath::RoundToInt(GoatButts) || B.Life > GoatSeconds;
+	const bool bOver = Round->GetPhase() != ERoundPhase::Fighting || B.Uses >= FMath::Max(FMath::RoundToInt(InStep(1, "Uses") * GoatButts), 1) || B.Life > GoatSeconds;
 	const auto Find = [this, &B]() -> FSurfer* { FSurfer* S = Round->Crowd()->Find(B.Prey); return S && !S->bUnder && S->Mood != ESurferMood::Fly && S->Mood != ESurferMood::Held ? S : nullptr; };
 	const auto RunAt = [&](const FVector2f& To, float Stop)
 	{
@@ -153,21 +203,32 @@ void AItemThrower::GoatRuns(FThrown& B, float Dt)
 	{
 		Show(B, "Goat_Butt", B.Clock);
 		FSurfer* S = B.bHit ? nullptr : Find();
-		if (S && B.Clock < ButtHits) RunAt(S->Flat() - Flat(B.At), Horns);
+		if (S && B.Clock < ButtHits) RunAt(S->Flat() - Flat(B.At), Reaches);
 		if (!B.bHit && B.Clock >= ButtHits)
 		{
 			B.bHit = true;
 			// Somebody else got him first, or he flew off.
-			if (!S || FVector2f::Distance(S->Flat(), Flat(B.At)) > Horns * 2.f) B.Shunned = B.Prey;
+			if (!S || FVector2f::Distance(S->Flat(), Flat(B.At)) > Reaches * 2.f) B.Shunned = B.Prey;
 			else
 			{
 				B.Butted.Add(B.Prey, Round->Crowd()->Clock());
 				++B.Uses;
 				const FVector Front = FRotator(0, B.Yaw, 0).Vector();
-				B.StarAt = B.At + Front * 200. + FVector(0, 0, 130); B.StarAge = 0.f;
+				B.StarAt = B.At + (Front * 200. + FVector(0, 0, 130)) * GoatBig(); B.StarAge = 0.f;
 				// Back the way he came, on the road and off it
-				Hit(1, *S, Round->Crowd()->Uphill(*S));
-				Round->Fx()->Burst(B.StarAt, 10, .8f, Star, FLinearColor::White, 2.f, 300.f);
+				const FVector2f Way = Round->Crowd()->Uphill(*S), Middle = S->Flat();
+				LastButt = Flat(B.At);
+				Hit(1, *S, Way);
+				// In a herd each of them runs right through: everybody close by goes flying too, a little to the side.
+				if (const float Wide = InStep(1, "ButtReach") * 100.f; Wide > 0.f)
+					for (FSurfer* O : Round->Crowd()->Gather(Middle, Wide))
+					{
+						if (O->bDead || O->Id == B.Prey) continue;
+						if (const double* When = B.Butted.Find(O->Id); When && Round->Crowd()->Clock() - *When < 3.) continue;
+						B.Butted.Add(O->Id, Round->Crowd()->Clock());
+						Hit(1, *O, (Way + (O->Flat() - Middle).GetSafeNormal() * .6f).GetSafeNormal());
+					}
+				Round->Fx()->Burst(B.StarAt, 10, .8f * GoatBig(), Star, FLinearColor::White, 2.f, 300.f);
 			}
 		}
 		if (B.Clock < ButtPause) return;
@@ -179,7 +240,10 @@ void AItemThrower::GoatRuns(FThrown& B, float Dt)
 	{
 		B.Act = EAct2::Mad;
 		if (B.Life < Wakes) { Show(B, "Goat_Land", InAir + B.Life); return; }
-		Prey = PickPrey(B);
+		// Two goats never run for the same one.
+		TArray<int32, TInlineAllocator<24>> Taken;
+		for (const FThrown& O : Flying) if (&O != &B && O.bUsed && O.bDown && O.Slot && (O.Act == EAct2::Run || O.Act == EAct2::Butt)) Taken.Add(O.Prey);
+		Prey = PickPrey(B.At, B.Shunned, &B.Butted, Taken);
 		B.Shunned = INDEX_NONE;
 		// Nobody there: he stands and scrapes the ground.
 		if (!Prey)
@@ -192,7 +256,7 @@ void AItemThrower::GoatRuns(FThrown& B, float Dt)
 	}
 	const FVector2f To = Prey->Flat() - Flat(B.At);
 	const float Far = To.Size();
-	if (Far < Horns + GoatSpeed * 100.f * ButtHits)
+	if (Far < Reaches + GoatSpeed * 100.f * ButtHits)
 	{
 		B.Act = EAct2::Butt; B.Clock = 0.f; B.bHit = false;
 		Show(B, "Goat_Butt", 0.f);
@@ -203,7 +267,8 @@ void AItemThrower::GoatRuns(FThrown& B, float Dt)
 	if (Far < B.Near - 40.f) { B.Near = Far; B.NoGain = 0.f; } else if ((B.NoGain += Dt) > 1.f) { B.Shunned = B.Prey; B.Prey = INDEX_NONE; B.Act = EAct2::Mad; B.Clock = Wakes; }
 	RunAt(To, 0.f);
 	const float Rate = GoatSpeed / Gallop;
-	if (FMath::Fmod(B.Life * Rate, Seconds("Goat_Run")) < Dt * Rate) Round->Fx()->Puff(B.At, 40.f, Sand, .35f, .5f, .05f);
+	// Three clouds for every jump, and they stay long enough to be a trail.
+	if (FMath::Fmod(B.Life * Rate, Seconds("Goat_Run") / 3.f) < Dt * Rate) Round->Fx()->Puff(B.At + FVector(0, 0, 30), (bGoatMark ? 85.f : 40.f) * GoatBig(), bGoatMark ? FLinearColor(1.f, .94f, .78f) : Sand, bGoatMark ? .8f : .35f, .6f, .05f, FVector(0, 0, 60));
 	Show(B, "Goat_Run", B.Life * Rate);
 }
 

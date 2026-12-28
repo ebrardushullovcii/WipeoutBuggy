@@ -66,6 +66,8 @@ private:
 	bool bMouseHeld = false;
 	/** Tells the car's camera what the mouse, the right stick and its key do, unless something else needs them. */
 	void LookAround(bool bMayLook);
+	/** The mouse and the right stick turn the view while something is being thrown. */
+	bool LooksWhileAiming() const;
 	FVector2f Looked = FVector2f::ZeroVector;
 	float SeenAim = 1.f;
 	FVector2D MouseWas = FVector2D::ZeroVector;
