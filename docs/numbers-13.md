@@ -1,10 +1,10 @@
 # How hard version 13 is
 
-*27 December 2026. The owner decided the direction (see [decisions.md](decisions.md)), the numbers are the agents' choice. Everything here comes from simulated players in the game's own code, and nobody has played it yet.*
+*27 and 28 December 2026. The owner decided the direction (see [decisions.md](decisions.md)), the numbers are the agents' choice. Everything here comes from simulated players in the game's own code, and nobody has played it yet.*
 
 ## In short
 
-- **Medium is a flood of weaker surfers.** About 35 % more come over a round, each with about a quarter less health than before and softer hits. A decent player with an empty garage wins the first map in about seven of ten rounds. Before, that player never did.
+- **Medium is a flood of weaker surfers.** At least one and a half times as many as in version 12 are on the island at once from wave 9 on, up to about 1,000. Together they are weaker than before, see [The flood](#the-flood). A decent player with an empty garage wins the first map in about seven of ten rounds. Before, that player never did.
 - **Hard is about what Medium was,** a bit harder on the first map.
 - **Easy stays easy,** with more surfers too.
 - **Waves grow without steps.** The jumps in waves 11, 17, 21, 23, 25 and 27 are gone.
@@ -76,7 +76,7 @@ Before, only the few rounds that got far count for the late waves.
 
 **The last wave decides.** On Medium 111 of 240 lost rounds end in wave 30, and hardly any before wave 23. Bosses cost 6 to 35 % of what the tank loses, most on the coast and in the ski valley.
 
-## How many surfers
+## How many surfers, before the flood
 
 | Map | In a whole round, Medium | Most at once: waves 1 to 10 | Waves 11 to 20 | Whole round | Highest of any round |
 |---|---|---|---|---|---|
@@ -89,9 +89,61 @@ Before, only the few rounds that got far count for the late waves.
 | Ski valley | 24,000 → 32,300 | 52 → 58 | 214 → 274 | 648 → 656 | 717 → 719 |
 | Moon | 37,500 → 50,400 | 73 → 98 | 483 → 621 | 634 → 638 | 646 → 690 |
 
-- **The usual peak stays the same,** because the ship still waits at 600 (`MostEnemiesAlive`). More surfers means more to beat per minute and a fuller island from wave 10 to 24, not a new record. A few rounds go over 800 for a moment, when crowd carriers burst on a full island. That already happened before, once with 1,037.
-- **It's inside what [speed-map.md](speed-map.md) measured:** 700 surfers are its biggest scene.
 - **F1, page Balance, Crowd size** makes the crowd bigger or smaller and keeps the round as hard: at 200 % twice as many plain surfers come, each with half the health, half the hits and half the XP. For a slower computer turn it down, together with "Most surfers at once" on the page Crowd.
+
+## The flood
+
+*Added on 28 December. The counts above are from before it, and the difficulty is the same with it.*
+
+The owner judges a flood by how many are on the island at once, and that had hardly grown: surfers fell as fast as they landed, and the ship waited at 600. Now:
+
+- **2.2 times as many plain surfers from wave 7 on,** half of that step in wave 6. Each has that much less health, hits that much softer, costs the car that much less when rammed and brings that much less XP. Riders are whole surfers again. The special ones and bosses aren't multiplied.
+- **They land in 45 % of the time.**
+- **Up to 950 wait for nobody** (`MostEnemiesAlive`), and 600 with the picture quality Fast.
+- **On the coast 90,800 surfers come in a round on Medium,** next to 31,500 in version 12.
+
+**Most at once in each wave,** the middle of all rounds, Medium, before → now. The coast is version 12 with an empty garage. The other maps are the numbers of version 12 with the riders and chests of version 13.
+
+| Wave | Coast | Redwater | Dam | Ship | Corn | Airport | Ski valley | Moon |
+|---|---|---|---|---|---|---|---|---|
+| 8 | 54 → 72 | 30 → 58 | 50 → 130 | 59 → 252 | 32 → 54 | 37 → 62 | 33 → 54 | 43 → 142 |
+| 9 | 56 → 122 | 52 → 133 | 67 → 276 | 71 → 342 | 43 → 88 | 42 → 120 | 42 → 98 | 68 → 192 |
+| 10 | 71 → 219 | 72 → 230 | 104 → 390 | 100 → 458 | 40 → 130 | 50 → 210 | 50 → 134 | 68 → 298 |
+| 11 | 154 → 404 | 96 → 313 | 198 → 712 | 228 → 682 | 54 → 171 | 81 → 326 | 43 → 114 | 116 → 323 |
+| 12 | 171 → 358 | 90 → 273 | 230 → 602 | 190 → 666 | 64 → 190 | 68 → 234 | 42 → 88 | 110 → 322 |
+| 13 | 189 → 689 | 156 → 524 | 226 → 854 | 147 → 606 | 106 → 439 | 143 → 582 | 110 → 445 | 166 → 729 |
+| 14 | 137 → 408 | 84 → 292 | 170 → 723 | 156 → 683 | 60 → 190 | 85 → 388 | 66 → 150 | 98 → 396 |
+| 15 | 150 → 418 | 86 → 246 | 198 → 656 | 189 → 608 | 76 → 216 | 84 → 292 | 60 → 134 | 120 → 482 |
+| 16 | 112 → 579 | 84 → 358 | 124 → 646 | 136 → 430 | 151 → 254 | 148 → 266 | 74 → 290 | 112 → 392 |
+| 17 | 187 → 505 | 116 → 328 | 302 → 892 | 166 → 689 | 108 → 315 | 118 → 412 | 82 → 126 | 228 → 651 |
+| 18 | 216 → 380 | 132 → 428 | 364 → 963 | 201 → 726 | 111 → 358 | 132 → 441 | 95 → 219 | 274 → 834 |
+| 19 | 369 → 970 | 236 → 961 | 537 → 974 | 250 → 800 | 216 → 604 | 200 → 714 | 191 → 459 | 386 → 973 |
+| 20 | 344 → 973 | 300 → 960 | 568 → 974 | 237 → 856 | 216 → 534 | 200 → 768 | 172 → 444 | 418 → 973 |
+| 21 | 472 → 964 | 258 → 757 | 615 → 967 | 286 → 962 | 235 → 738 | 238 → 879 | 193 → 410 | 502 → 964 |
+| 22 | 450 → 963 | 298 → 856 | 615 → 967 | 323 → 966 | 256 → 714 | 260 → 960 | 202 → 584 | 503 → 966 |
+| 23 | 618 → 968 | 614 → 965 | 616 → 968 | 500 → 968 | 506 → 964 | 536 → 967 | 441 → 960 | 615 → 965 |
+| 24 | 618 → 971 | 614 → 965 | 620 → 980 | 611 → 968 | 580 → 967 | 574 → 968 | 494 → 968 | 618 → 970 |
+| 25 | 634 → 985 | 634 → 984 | 634 → 982 | 634 → 987 | 634 → 984 | 634 → 984 | 634 → 984 | 632 → 981 |
+| 26 | 634 → 984 | 633 → 983 | 627 → 977 | 634 → 984 | 634 → 984 | 634 → 984 | 634 → 984 | 627 → 977 |
+| 27 | 639 → 989 | 633 → 983 | 636 → 980 | 639 → 989 | 639 → 989 | 641 → 989 | 639 → 989 | 630 → 980 |
+| 28 | 639 → 993 | 636 → 991 | 636 → 988 | 646 → 995 | 643 → 989 | 641 → 995 | 642 → 994 | 634 → 984 |
+| 29 | 646 → 1002 | 639 → 1000 | 632 → 984 | 651 → 1001 | 648 → 1000 | 654 → 1002 | 651 → 1002 | 630 → 981 |
+| 30 | 662 → 1011 | 638 → 996 | 632 → 988 | 646 → 1002 | 649 → 1004 | 654 → 1008 | 648 → 1004 | 632 → 982 |
+
+That's at least 1.5 times as many everywhere, except in wave 8 on the coast (1.3 times). The highest of any round was 1,203.
+
+**Rounds won with the flood:**
+
+| | Before the flood | With it |
+|---|---:|---:|
+| Medium, all eight maps | 368 of 608, 61 % | 99 of 160, 62 % |
+| Hard, all eight maps | 31 of 232, 13 % | 10 of 80, 13 % |
+
+- **By map on Medium,** 20 rounds each, so only a hint: Coast 9, Redwater 15, Dam 14, Ship 14, Corn 9, Airport 15, ski valley 15, Moon 8. The coast was between 9 of 20 and 24 of 32 in the counts on the way here.
+- **XP up to wave 20 and chests in a won round** stay within 4 % and 4 chests of what they were.
+- **Easy** won 16 of 16 on all maps, with the bosses as they still are there.
+
+**The last wave is a finale and not a wall.** Of the rounds that get to wave 30, 86 % win it. It ends 10 % of all rounds on Medium instead of 18 %, because the final boss used to stand at the tank and empty it alone. Now a boss in the last wave hits the tank with a quarter of his strength (`LastBossTankHits`), all bosses have about a third less health, and 40 % fewer of the big special surfers come with him. The waves before make up for it.
 
 ## Towers, chests and weapons
 
@@ -138,17 +190,18 @@ Before, only the few rounds that got far count for the late waves.
 | | Easy | Medium | Hard |
 |---|---|---|---|
 | Surfers | 0.5 → 0.7 | 1 → 1.4 | 1.2 → 1.45 |
-| Health | 0.12 → 0.1 | 1.05 → 0.78 | 1.5 → 1.15 |
-| Bosses' health | 0.2 | 1 → 0.7 | 1.5 → 1.3 |
-| Damage | 0.15 → 0.12 | 1 → 0.75 | 1.6 → 1.1 |
+| Health | 0.12 → 0.1 | 1.05 → 1.06 | 1.5 → 1.6 |
+| Bosses' health | 0.2 | 1 → 0.45 | 1.5 → 1 |
+| Damage | 0.15 → 0.12 | 1 → 0.87 | 1.6 → 1.35 |
 | XP at the start | 170 | 140 → 170 | 140 |
-| Harder end from wave 22 | none | 4 → 2.5 times | 4 → 3.75 times |
+| Harder end from wave 22 | none | 4 → 2.95 times | 4 → 4.5 times |
 | Rise from wave 6, health and damage | none | 1.2 and 1.3 → 1.1 and 1.1 | 1.1 and 1.15 → 1.2 and 1.3 |
 
 - **`waves.csv`:** the numbers of plain, noodle and kitchen surfers in waves 5 to 30 are a weighted mean of the wave and its two neighbors on each side, on a log scale, on every map. Special surfers who came in big numbers for the first time come in fewer. One leader per wave at most.
 - **`wave_scaling.csv`:** health, damage and XP per wave are smoothed the same way, and XP so that a wave pays what it did for the old number of surfers.
 - **`Tougher` in `maps.csv`:** everybody's health on that map, and the square root of it for their hits. It counts on every difficulty. Coast 1, Redwater 1.3, Dam 1.7, Ship 2.7, Corn 1.4, Airport 1.7, ski valley 1.8, Moon 2.4. It doesn't rise from map to map, because some maps are easier to defend. The Ship has only half the surfers.
-- **`rules.csv`:** two prizes in each of waves 4 to 18, and unmarked surfers bring fewer.
+- **Plain surfers have this health and damage divided by 2.2** once the flood is there. The table above is for all others.
+- **`rules.csv`:** the flood and the last boss, two prizes in each of waves 4 to 18, and unmarked surfers bring fewer.
 
 ## What isn't proven
 
