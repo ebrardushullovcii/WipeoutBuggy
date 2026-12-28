@@ -17,15 +17,15 @@
 
 ## Do they change who wins?
 
-Hardly, and that was the goal: they're an extra. Counted with the harness on 28 December 2026, all eight maps, 128 rounds each, on the same seeds, give or take 4 points. The robot throws whenever it makes sense, so a person gets a little less out of them.
+Not on Medium, and a little on Hard. They're meant to be an extra. Counted with the harness on 28 December 2026 on all eight maps, 128 rounds each on the same seeds, give or take 4 points. The robot throws whenever it makes sense, so a person gets a little less out of them.
 
 | | Medium won | Hard won | People hit in a round, Medium | Share of all damage, Medium |
 |---|---:|---:|---:|---:|
-| The items of version 13 | 73% | 28% | 490 | 0.4% |
-| **Now** | **70%** | **32%** | **1,710** | **2.6%** |
-| A stronger herd (12 butts each) | 78% | 31% | 2,240 | 3.6% |
+| Without items | 59% | 18% | 0 | 0% |
+| The items of version 13 | 70% | 17% | 490 | 0.4% |
+| **Now** | **70%** | **26%** | **1,780** | **2.7%** |
 
-An earlier count without any items was won 59% on Medium and 19% on Hard, the old items 66% and 19% there (96 rounds, other seeds). **The goats decide it, not Grandpa:** he clears the picture, they keep people away from the tank. So be careful with `Uses`, `ButtReach` and `Recharge`.
+An earlier count on other seeds had 73% and 70% on Medium and 28% and 32% on Hard, before and now. Both together, Hard is won about 6 points more often. **If that's too much, take it from the goats,** not from Grandpa: he clears the picture, they keep people away from the tank. With 12 butts each instead of 8 and 7 Medium went up to 78%, with 5 and 4 it fell to 62%. So be careful with `Uses`, `ButtReach` and `Recharge`.
 
 # The plan before that
 
