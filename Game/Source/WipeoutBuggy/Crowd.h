@@ -334,6 +334,8 @@ public:
 	void Anger(FSurfer& S);
 	/** Back to the very start of its road, near the ship. */
 	void BlowToSea(FSurfer& S, float Along);
+	/** How far up the road the wind drops this one when it blows Together back at once: 14 metres as always for a few, and a longer stretch the more they are, so they aren't one heap. Never further up than they were. */
+	float PlaceAtSea(const FSurfer& S, int32 Together);
 	/** Brings a flyer down to the ground for a while. */
 	void Ground(FSurfer& S, float Seconds, float Taken = 1.f);
 	/** Out of reach for water on the road and for anyone who isn't jumping. */

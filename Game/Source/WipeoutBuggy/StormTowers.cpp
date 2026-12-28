@@ -41,13 +41,15 @@ void ATowerActor::ThinkFan(float Dt, TArray<FSurfer*>& InRange)
 		const FRoad& R = Round->Map().Roads[Road];
 		const float HurricaneDmg = Stat(N_HurricaneDamage);
 		const double HoldUntil = Now + 3.0;
+		int32 Together = 0;
+		for (const FSurfer& S : C->Surfers) Together += ACrowd::IsFoe(S) && S.Road == Road && S.Mood != ESurferMood::Held && !C->InAir(S);
 		for (int32 i = 0; i < C->Surfers.Num(); ++i)
 		{
 			FSurfer& S = C->Surfers[i];
 			if (!ACrowd::IsFoe(S) || S.Road != Road || S.Mood == ESurferMood::Held) continue;
 			S.HeldBy = Index; S.HeldUntil = HoldUntil;
 			if (C->InAir(S)) { C->Hurt(S, HurricaneDmg, Me); continue; }
-			C->BlowToSea(S, Dice.FRandRange(0.f, 14.f));
+			C->BlowToSea(S, C->PlaceAtSea(S, Together));
 			C->Hurt(S, HurricaneDmg, Me);
 		}
 		for (float A = 10.f; A < R.Length(); A += 16.f) { const FVector2f P = R.At(A); Round->Fx()->Ring(FVector(P.X, P.Y, C->RoadGround(Road, A) + 80.f), 900.f, Wind, 0.7f); }

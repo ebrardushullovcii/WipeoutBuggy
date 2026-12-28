@@ -1785,10 +1785,22 @@ namespace
 		// A flood down every whole road, as from a finished water cannon, doesn't sweep them all into one heap at the sea.
 		for (FSurfer& S : Round->Crowd()->Surfers) if (ACrowd::IsFoe(S)) { S.PushRest = 0.; Round->Crowd()->Push(S, 25.f, FVector2f::ZeroVector, INDEX_NONE); }
 		for (int32 i = 0; i < 30; ++i) StepWorld(World, 0.1f);
-		std::map<std::pair<int32, int32>, int32> Heaps;
-		int32 Heap = 0;
-		for (const FSurfer& S : Round->Crowd()->Surfers) if (ACrowd::IsFoe(S) && !S.Info->bFlies && S.Mood != ESurferMood::Ride) Heap = FMath::Max(Heap, ++Heaps[{ FMath::FloorToInt(S.Pos.X / 1000.f), FMath::FloorToInt(S.Pos.Y / 1000.f) }]);
-		Expect(Heap <= Room * 2, "Landing room: a flood swept " + std::to_string(Heap) + " into 10 m, with room for " + std::to_string(Room));
+		const auto Heap = [&]
+		{
+			std::map<std::pair<int32, int32>, int32> Heaps;
+			int32 Is = 0;
+			for (const FSurfer& S : Round->Crowd()->Surfers) if (ACrowd::IsFoe(S) && !S.Info->bFlies && S.Mood != ESurferMood::Ride) Is = FMath::Max(Is, ++Heaps[{ FMath::FloorToInt(S.Pos.X / 1000.f), FMath::FloorToInt(S.Pos.Y / 1000.f) }]);
+			return Is;
+		};
+		const int32 Swept = Heap();
+		Expect(Swept <= Room * 2, "Landing room: a flood swept " + std::to_string(Swept) + " into 10 m, with room for " + std::to_string(Room));
+		// Nor does a finished giant fan, which blows a whole road back at once.
+		std::map<int32, int32> OnRoad;
+		for (const FSurfer& S : Round->Crowd()->Surfers) OnRoad[S.Road] += ACrowd::IsFoe(S);
+		for (FSurfer& S : Round->Crowd()->Surfers) if (ACrowd::IsFoe(S)) Round->Crowd()->BlowToSea(S, Round->Crowd()->PlaceAtSea(S, OnRoad[S.Road]));
+		for (int32 i = 0; i < 20; ++i) StepWorld(World, 0.1f);
+		const int32 Blown = Heap();
+		Expect(Blown <= Room * 2, "Landing room: the wind blew " + std::to_string(Blown) + " into 10 m, with room for " + std::to_string(Room));
 		Expect(Top <= Room * 2, "Landing room: " + std::to_string(Top) + " stood in 10 m of a road, with room for " + std::to_string(Room));
 	}
 

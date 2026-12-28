@@ -1763,6 +1763,14 @@ float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 	return Real;
 }
 
+float ACrowd::PlaceAtSea(const FSurfer& S, int32 Together)
+{
+	const float Most = FGameData::bOldNumbers ? 0.f : ARoundGame::Try(ARoundGame::LandingTry, "LandingRoom");
+	const FRoad& R = Map->Roads[S.Road];
+	const float Deep = Most > 0.f ? FMath::Clamp(Together * 10.f / Most, 14.f, FMath::Max(R.Length() * .5f, 14.f)) : 14.f;
+	return Dice.FRand() * (Deep > 14.f ? FMath::Clamp(FVector2f::Distance(S.Flat(), R.At(0.f)) / 100.f, 14.f, Deep) : Deep);
+}
+
 void ACrowd::BlowToSea(FSurfer& S, float Along)
 {
 	if (!IsFoe(S) || InAir(S) || S.Info->bBoss || S.Mood == ESurferMood::Held) return;
