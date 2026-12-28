@@ -2,9 +2,12 @@
 #include "BuggyPawn.h"
 #include "DriveCamera.h"
 #include "GameSettings.h"
+#include "Misc/CoreDelegates.h"
+#include "Misc/DelayedAutoRegister.h"
 #include "RaceController.h"
 #include "RaceScreens.h"
 #include "RoundController.h"
+#include "SpeedSwitches.h"
 #include "TunePanel.h"
 
 namespace
@@ -26,6 +29,19 @@ namespace
 		P.Number(Text, Unit, Key, Step, Least, Most, Digits, [&Is] { return double(Is); }, [&Is](double V) { Is = float(V); }).Starts(Usual);
 	}
 }
+
+// What the farther camera costs: -SpeedTest=race_saltrush -SpeedCompare=CameraCloser, or with -SpeedOwnCamera in a round's scene. -SpeedOn=CameraCloser holds any other test there.
+static FDelayedAutoRegisterHelper CameraSwitch(EDelayedRegisterRunPhase::ObjectSystemReady, []
+{
+	FCoreDelegates::GetOnPostEngineInit().AddLambda([]
+	{
+		FSpeedSwitch& Sw = FSpeedSwitches::All().AddDefaulted_GetRef();
+		Sw.Key = "CameraCloser"; Sw.Category = TEXT("Camera"); Sw.Title = TEXT("The driving camera as close as it was until 28 December");
+		Sw.bPrice = true; // only to compare, never saved. For good it's a ready-made view on the page Camera
+		Sw.Choices = { { TEXT("Off"), 0.f }, { TEXT("On"), 1.f } };
+		Sw.Apply = [](float V) { FDriveCamera::TestFar = V > 0.5f ? 8.4f / 10.4f : 1.f; FDriveCamera::TestHigh = V > 0.5f ? 4.7f / 5.8f : 1.f; };
+	});
+});
 
 static FTunePageMaker DriveCameras(TEXT("Look around"), 21, [](FTunePage& P, UTunePanel& Panel)
 {
@@ -58,8 +74,8 @@ static FTunePageMaker DriveCameras(TEXT("Look around"), 21, [](FTunePage& P, UTu
 	Plain(P, TEXT("In a thick crowd: counts surfers within"), TEXT("m"), "ThickCamWithin", C::ThickWithin, 1, 4, 40, 0, 14);
 	Plain(P, TEXT("In a thick crowd: starts to lift at"), TEXT("surfers"), "ThickCamFrom", C::ThickFrom, 1, 0, 100, 0, 12);
 	Plain(P, TEXT("In a thick crowd: all the way at"), TEXT("surfers"), "ThickCamFull", C::ThickFull, 5, 5, 300, 0, 60);
-	Share(P, TEXT("In a thick crowd: farther away"), "ThickCamFar", C::ThickFarther, 5, 150, 30);
-	Share(P, TEXT("In a thick crowd: higher"), "ThickCamHigh", C::ThickHigher, 5, 300, 55);
+	Share(P, TEXT("In a thick crowd: farther away"), "ThickCamFar", C::ThickFarther, 5, 150, 24);
+	Share(P, TEXT("In a thick crowd: higher"), "ThickCamHigh", C::ThickHigher, 5, 300, 45);
 	Plain(P, TEXT("In a thick crowd: how softly it moves"), TEXT("s"), "ThickCamSoft", C::ThickSoft, 0.1, 0.1, 5, 1, 1.2);
 
 	P.Number(TEXT("Crowd (hold V): surfers it watches right now"), TEXT(""), NAME_None, 1, 0, 100, 0, [View] { const C* V = View(); return V ? double(V->Watched()) : 0.0; }, [](double) {}).OnlyShown();

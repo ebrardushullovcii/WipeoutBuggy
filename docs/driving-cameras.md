@@ -10,6 +10,12 @@ In a round and in a race you can pick how the camera looks at the car while you 
 
 **Switching:** C, or down on the D-pad, goes to the next camera. **Holding V**, or pressing the left stick in, watches the crowd for as long as you hold it, whichever camera is on. Both can be changed on the page with the buttons.
 
+## How far away
+
+**10.4 m behind the buggy and 5.8 m above it,** since 28 December. Before that it was 8.4 and 4.7. Other cars keep their own share of that: the motorcycle is seen from closer, the trucks from farther. Chosen from pictures of the same moment at 8.4, 9.4 and 10.4 m, for four cars with six big weapons and in races. 9.4 m was hard to tell from before. The width of the view stays 90 degrees.
+
+Whoever changed the distance in F1 keeps their own. F1's **Camera** page has the old one as a ready-made view.
+
 ## Looking behind
 
 **Hold X, the mouse wheel, or X on the gamepad,** in rounds and races. The view is there at once and back at once, with no swing in between.
@@ -61,7 +67,7 @@ All these numbers are on the F1 page "Look around". While its key is held, the c
 Late in a round the car can sit in the middle of a hundred surfers. Then the camera was inside the crowd, and one surfer's pole filled the picture. So every camera now lifts and pulls back with the number of surfers right around the car:
 
 - Four times a second it counts the surfers within 14 m of the car.
-- Below 12 nothing changes. From there it lifts, and at 60 it's all the way: 30% farther away and 55% higher. For the usual buggy that's 11 m behind and 7 m up instead of 8.4 and 4.7.
+- Below 12 nothing changes. From there it lifts, and at 60 it's all the way: 24% farther away and 45% higher. For the usual buggy that's 13 m behind and 8.4 m up instead of 10.4 and 5.8.
 - It moves softly, over a bit more than a second, so one group running past doesn't make the picture bob.
 
 All six numbers are on the F1 page "Look around", with the count and how far it has lifted right now. It was built without a screen, like the cameras above, so the numbers are a first guess.

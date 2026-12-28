@@ -190,7 +190,8 @@ void SRaceScreens::Behind(const FPainter& P) const
 	const TCHAR* const What = P.bPad ? TEXT("Hold it to look behind") : TEXT("or hold the mouse wheel to look behind");
 	constexpr float Px = 34.f;
 	const float Kw = FPainter::KeyWidth(K, P.bPad), Wide = Kw + Measure(What, Font(EFont::Bold, Px)).X + 74.f;
-	const FVector2f A((W - Wide) * .5f, H - 150.f);
+	// At the top: at the bottom are the car, whoever is behind it, and the arrows that warn of them.
+	const FVector2f A((W - Wide) * .5f, FCalmScreen::IsOn() && MapSpot != MapMiddle ? 40.f : 300.f);
 	const FPainter Q = P.Faded(FMath::Clamp(FMath::Min(BehindFor, 9.f - BehindFor) * 4.f, 0.f, 1.f));
 	Q.Plate(EPlate::Teal, A, { Wide, 78 });
 	Q.Key(K, A + FVector2f(28, 18));

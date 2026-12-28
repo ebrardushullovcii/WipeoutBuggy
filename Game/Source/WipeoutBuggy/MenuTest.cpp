@@ -378,7 +378,7 @@ void AMenuTest::Fill()
 		Stops = {
 			{ TEXT("comes_with"), .1f, nullptr, [] { const FGameSettings& S = FGameSettings::Get(); return S.Num("cam") == 1 && S.Num("camback") == 15 && S.Num("camspeed") == 40 && S.Num("camstick") == 100 && S.Num("view") == 90; }, false },
 			{ TEXT("start"), 1.5f, [this, Pick] { Pick(0); FGameSettings::Get().Set("camback", 15, GetWorld()); FGameSettings::Get().Set("camspeed", 100, GetWorld()); Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
-			{ TEXT("behind"), 1.f, [this, Place, Move] { Round->bEndlessHealth = true; Round->StartWave(); Round->SkipQueue(); Place(75.f, 14.f); Move(400.f, 0.f); }, [this, Turned] { return Turned() == 0.f && Round->Car()->View.Lifted() == 0.f && Round->Car()->View.Away() == 1.f && !Round->Car()->View.Watched(); } },
+			{ TEXT("behind"), 1.f, [this, Place, Move] { Round->bEndlessHealth = true; Round->StartWave(); Round->SkipQueue(); Place(75.f, 14.f); Move(400.f, 0.f); }, [this, Turned] { return Turned() == 0.f && Round->Car()->View.Lifted() == 0.f && FMath::IsNearlyEqual(Round->Car()->View.Away(), 1.f + FDriveCamera::ThickFarther * Round->Car()->View.LiftedForCrowd(), .001f) && !Round->Car()->View.Watched(); } },
 			// Free look
 			{ TEXT("key_c"), .3f, [this, Send] { Send(EKeys::C, true); Send(EKeys::C, false); }, [] { return FGameSettings::Get().Num("cam") == 1; }, false },
 			{ TEXT("look_side"), .6f, [Place, Move] { Place(75.f, 14.f); Move(-500.f, -100.f); }, [this, Turned, CarSeen] { return FMath::IsNearlyEqual(Turned(), -60.f, 6.f) && Round->Car()->View.Lifted() > 5.f && CarSeen(); } },
@@ -402,7 +402,7 @@ void AMenuTest::Fill()
 			{ TEXT("behind_over"), .15f, [Send] { Send(EKeys::Gamepad_FaceButton_Left, false); }, [this] { return !Round->Car()->View.IsBehind(); }, false },
 			// The crowd camera, first for as long as its key is down
 			{ TEXT("hold_v"), 2.2f, [Place, Pick, Send] { Pick(0); Place(90.f, 14.f); Send(EKeys::V, true); }, [Turned, CarSeen, CrowdSeen] { return FMath::Abs(Turned()) > 15.f && CarSeen() && CrowdSeen(); } },
-			{ TEXT("let_go"), 2.5f, [Send] { Send(EKeys::V, false); }, [this, Turned] { return Turned() == 0.f && Round->Car()->View.Away() == 1.f; }, false },
+			{ TEXT("let_go"), 2.5f, [Send] { Send(EKeys::V, false); }, [this, Turned] { return Turned() == 0.f && FMath::IsNearlyEqual(Round->Car()->View.Away(), 1.f + FDriveCamera::ThickFarther * Round->Car()->View.LiftedForCrowd(), .001f); }, false },
 			{ TEXT("crowd_side"), 2.5f, [Place, Pick] { Pick(2); Place(-90.f, 18.f); }, [CarSeen, CrowdSeen] { return CarSeen() && CrowdSeen(); } },
 			{ TEXT("crowd_behind"), 2.5f, [Place] { Place(0.f, 16.f); }, [Turned, CarSeen, CrowdSeen] { return FMath::Abs(Turned()) > 60.f && CarSeen() && CrowdSeen(); } },
 			{ TEXT("crowd_drive"), 1.8f, [Drive] { Drive(1.f, 0.f); }, [CarSeen, CrowdSeen] { return CarSeen() && CrowdSeen(); } },
