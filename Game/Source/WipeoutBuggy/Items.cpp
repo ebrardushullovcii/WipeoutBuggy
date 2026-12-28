@@ -300,7 +300,11 @@ FVector2f AItemThrower::WalksOn(const FVector2f& P) const
 void AItemThrower::Settle(const FVector2f& Goal, bool bJump, float Dt)
 {
 	const FVector2f Car = CarAt();
-	const FVector2f Goes = WalksOn(Goal);
+	FVector2f Goes = WalksOn(Goal);
+	// They may walk right past the car in that time. The ring stays on the side where the player sees them, 3 m away at least.
+	const FVector2f Side = (Goal - Car).GetSafeNormal();
+	const float Room = FMath::Max(FVector2f::Distance(Goal, Car) - 300.f, 0.f), Back = -(Goes | Side);
+	if (Back > Room) Goes *= Room / Back;
 	WalkOn += (Goes - WalkOn) * (bLed ? 1.f - FMath::Exp(-6.f * Dt) : 1.f);
 	bLed = true;
 	const FVector2f Want = Goal + WalkOn;
