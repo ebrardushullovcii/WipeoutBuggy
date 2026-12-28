@@ -252,3 +252,23 @@ The goal was that in waves 10 to 30 fewer than 10 surfers are near the car in le
 - The buggy is the only car that was counted, and Nana the only driver.
 - What players own is an assumption, not a measurement.
 - Goals for towers aren't used by the robot.
+
+### The car in the flood
+
+With the flood around it, the car became the end of many rounds: 14 of 50 lost rounds on Hard and 4 of 18 on Medium, and none in version 13. Three quarters of what it lost came from driving into them, mostly armored surfers and crowd carriers. Some broke within the first 15 seconds of a wave. Two changes together fix it, and the flood is as thick as before:
+
+- **Driving into many costs less for each** (`RamCrowd` 0.15 in `rules.csv`). The first bump costs all of it.
+- **A full car lasts at least 12 seconds in the thickest crowd** on Medium and Hard (`CarLasts` in `difficulties.csv`), instead of 8 and 6.5. That's the time to drive out.
+
+Hard, 64 rounds each on the coast, Redwater, the dam and the moon:
+
+| | Won | Lost by the car |
+|---|---:|---:|
+| Neither | 14 | 13 of 50 |
+| Only `RamCrowd` 0.15 | 15 | 12 of 49 |
+| Only `RamCrowd` 0.3 | 14 | 10 of 50 |
+| 9 seconds and `RamCrowd` 0.15 | 12 | 11 of 52 |
+| Only 12 seconds | 13 | 8 of 51 |
+| **12 seconds and `RamCrowd` 0.15** | 12 | **4 of 52** |
+
+On Medium, 32 rounds each, 0 or 1 rounds were lost by the car with any of them. Counted with 10 seconds there, not yet with 12.

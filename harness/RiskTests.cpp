@@ -1798,6 +1798,8 @@ namespace
 		Round->SkipTo(12); Round->StartWave();
 		Round->Queue.Reset(); Round->Crowd()->Clear();
 		const auto Costs = [&](const TCHAR* By) { const float Was = Round->CarHealth(); Round->HurtCar(1.f, By); const float Cost = Was - Round->CarHealth(); Round->HealCar(1000.f); return Cost; };
+		// What the car can lose in a second has to fill up first.
+		StepWorld(World, 2.f);
 		const float First = Costs(TEXT("SurferKitchen rammed"));
 		for (int32 i = 0; i < 18; ++i) { Costs(TEXT("SurferKitchen rammed")); StepWorld(World, 0.05f); }
 		const float Late = Costs(TEXT("SurferKitchen rammed")), Swing = Costs(TEXT("SurferKitchen")), Boss = Costs(TEXT("BoardGiant rammed"));
