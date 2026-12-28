@@ -201,6 +201,8 @@ public:
 	static inline float TankLastsFor = -1.f;
 	static float TankLasts();
 	/** F1: how long a full car lasts at least in a crowd. Below 0 it is the difficulty's own, 0 is no limit. */
+	/** F1: how much gentler each one gets when the car drives into many at once. Below 0 is RamCrowd in rules.csv. */
+	static inline float RamCrowdTry = -1.f;
 	static inline float CarLastsFor = -1.f;
 	float CarLasts() const { return CarLastsFor >= 0.f ? CarLastsFor : FGameData::bOldNumbers ? 0.f : DifficultyInfo().CarLasts; }
 	/** How many may stand in 10 metres of a road before the next group goes somewhere else or waits on the ship. 0 is no limit. */
@@ -534,6 +536,9 @@ private:
 	double TankSpareAt = 0.;
 	/** The same for the car. */
 	float CarSpare = 0.f;
+	/** How many the car has driven into just now. Half of them are forgotten after about a second and a half. */
+	float RamRecent = 0.f;
+	double RamAt = 0.;
 	double CarSpareAt = 0.;
 	double RepairReady = 0;
 	float RepairTime = 0;

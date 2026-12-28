@@ -14,9 +14,9 @@ Everybody in it is a simulated player. Real ones will play better and worse than
 
 ## Who should win how often
 
-**Replaced on 27 December:** a player with an empty garage should win the first map on Medium in about two of three rounds, each later map a bit less often with what players own by then, and Hard rarely. See [numbers-13.md](numbers-13.md). The table below is from before.
+**The goal now** (27 December, made exact on 28 December): on Medium the strong simulated player wins roughly 60 to 67 of 100 rounds, with an empty garage on the first map and on later maps with what players own by then. On Hard it's 15 to 20 of 100, and Easy stays as it was in version 13. See [numbers-13.md](numbers-13.md). The table below is from before.
 
-**The owner's goal of 24 December:** on medium and a normal map, a good setup played by the simulation wins **about 50 of 100, rather a bit less than more**. Real players will squeeze everything out of it and get close to 100 with that.
+**The goal of 24 December, no longer in use:** on medium and a normal map, a good setup played by the simulation wins **about 50 of 100, rather a bit less than more**. Real players will squeeze everything out of it and get close to 100 with that.
 
 **A good setup on a normal map,** in the owner's words turned into an order along the road:
 

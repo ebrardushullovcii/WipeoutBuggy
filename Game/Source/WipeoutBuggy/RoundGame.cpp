@@ -242,7 +242,7 @@ void ARoundGame::Restart(bool bKeepSeed)
 	Xp = FMath::RoundToInt(DifficultyInfo().StartXp);
 	XpBank = 0;
 	TankMax = TankHealth = Rule("TankHealth");
-	TankSpare = 0.f; TankSpareAt = 0.; CarSpare = 0.f; CarSpareAt = 0.;
+	TankSpare = 0.f; TankSpareAt = 0.; CarSpare = 0.f; CarSpareAt = 0.; RamRecent = 0.f; RamAt = 0.;
 	MaxHealth = Health = CarInfo.Health;
 	Phase = ERoundPhase::Ready;
 	WaveNow = 0; WaveSize = 0; bWrecked = bInGarage = false;
@@ -1173,6 +1173,16 @@ void ARoundGame::HurtCar(float Damage, const FString& By, const FSurfer* Who)
 	// Everybody around the car together can only take so much of it in a second, so there is always time to drive out. What they didn't take is kept for one second.
 	static const FString RammedToo(TEXT(" rammed"));
 	const FName Kind(*(By.EndsWith(RammedToo) ? By.LeftChop(RammedToo.Len()) : By));
+	const FEnemyInfo* Rams = By.EndsWith(RammedToo) ? FGameData::Get().Enemies.Find(Kind) : nullptr;
+	if (Rams && !Rams->bBoss && !FGameData::bOldNumbers)
+	{
+		// The first bump costs what it always did. In a flood they come many a second, and then each costs less, so driving through it isn't what wrecks the car.
+		const double Now = Surfers->Clock();
+		RamRecent = Now < RamAt ? 0.f : RamRecent * FMath::Exp(-float(Now - RamAt) / 2.f);
+		RamAt = Now;
+		Damage /= 1.f + RamRecent * Try(RamCrowdTry, "RamCrowd");
+		RamRecent += 1.f;
+	}
 	// The maps' own two that hit the car, the plane and the combine, count too.
 	if (const FEnemyInfo* Its = FGameData::Get().Enemies.Find(Kind); Its ? !Its->bBoss : By == TEXT("Flight 9") || By == TEXT("The combine"))
 		if (const float Lasts = CarLasts(); Lasts > 0.f)

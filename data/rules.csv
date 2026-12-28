@@ -69,6 +69,7 @@ RideInFrom,0.25,share,They get off after at least this share of a road
 RideInTo,0.8,share,And after at most this share of it
 RideAlongRoad,1,switch,1: who rides in follows the own road and walks on along it. Only the groups that LeaveRoadShare picks cross the hills together. 0: straight across the island to a place near where the car has been
 RideInSpread,70,m,Those of one group who ride along the road get off up to this far before and behind each other. More makes a river and less makes clumps
+RamCrowd,0.15,share,Driving into many at once: each surfer costs the car so much less for every other one it hit in the last two seconds or so. 0 and all cost the same. Bosses always cost the same
 CrowdFromCar,1,share,What plain surfers take from the car and its weapons once the flood is all there. Below 1 a crowd lasts longer around the car
 GraceSeconds,4,s,So long after landing or getting off the board a surfer has just arrived
 GraceTowers,0.3,share,What towers do to somebody who rides in or has just arrived. Below 1 towers can't push or stop them either

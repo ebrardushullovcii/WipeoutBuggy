@@ -1788,6 +1788,25 @@ namespace
 
 	// ================================================================ A crowd can't empty the car at once, and a group only lands where there is room (RoundGame.cpp)
 
+	/** One bump costs what it always did, and the twentieth in a row much less. A boss is never gentler. */
+	static void TestRamCrowd()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 139, "ram_crowd");
+		if (!Round || !Car) return;
+		Round->SkipTo(12); Round->StartWave();
+		Round->Queue.Reset(); Round->Crowd()->Clear();
+		const auto Costs = [&](const TCHAR* By) { const float Was = Round->CarHealth(); Round->HurtCar(1.f, By); const float Cost = Was - Round->CarHealth(); Round->HealCar(1000.f); return Cost; };
+		const float First = Costs(TEXT("SurferKitchen rammed"));
+		for (int32 i = 0; i < 18; ++i) { Costs(TEXT("SurferKitchen rammed")); StepWorld(World, 0.05f); }
+		const float Late = Costs(TEXT("SurferKitchen rammed")), Swing = Costs(TEXT("SurferKitchen")), Boss = Costs(TEXT("BoardGiant rammed"));
+		Expect(First > .5f && Late < First * .7f && Late > 0.f, "Rams: the first costs " + std::to_string(First) + ", in the middle of many " + std::to_string(Late));
+		Expect(Swing > First * .9f && Boss > First * .9f, "Rams: a hit costs " + std::to_string(Swing) + " and a boss " + std::to_string(Boss) + " all the same");
+		StepWorld(World, 12.f);
+		Expect(Costs(TEXT("SurferKitchen rammed")) > First * .9f, "Rams: after a while the first one counts in full again");
+	}
+
 	static void TestCarLasts()
 	{
 		ARoundGame* Round = nullptr;
@@ -3693,6 +3712,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "last_boss_at_tank", TestLastBossAtTank },
 		{ "one_of_flood", TestOneOfFlood },
 		{ "car_lasts", TestCarLasts },
+		{ "ram_crowd", TestRamCrowd },
 		{ "landing_room", TestLandingRoom },
 		{ "hurricane_leaves_no_heap", TestHurricaneLeavesNoHeap },
 		{ "second_start_is_told", TestSecondStartIsTold },

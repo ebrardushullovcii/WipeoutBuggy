@@ -107,6 +107,8 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 
 **Past the first towers.** While they ride in and for `GraceSeconds` after they arrive, towers do only `GraceTowers` of their damage to surfers and can't push or stop them. Whoever a tower has sent back by 8 m or more isn't sent back like that by any tower for `BackRestSeconds`. Small gusts and splashes don't count. With `HurricaneShared` all finished giant fans blow at the same moment, and each only takes those within its own reach.
 
+**Driving into a crowd.** `RamCrowd` in `rules` makes each ram cheaper the more there were just before: the cost is divided by 1 plus `RamCrowd` for each of them, and they're forgotten within a few seconds. The first bump costs all of it. Hits by surfers and bosses don't change.
+
 **The car's limit.** `CarLasts` in `difficulties` is how many seconds a full car lasts at least, however many surround or ram it. Bosses aren't held back. The plane at the airport and the combine in the corn count like surfers.
 
 **The last boss.** `LastBossTankHits` is what a boss in the last wave does to the tank. Nobody holds bosses back at the tank, so one who got there used to empty it alone.
