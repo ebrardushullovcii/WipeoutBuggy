@@ -50,6 +50,19 @@ F1 → Build view adjusts the normal sale percentage, figure height and the size
 
 The build camera uses the same whole figures as the upgrade cards. Point at a buy button or a tier to preview the model, description, current ratings and gold gains without opening All tiers. The artwork on the map stays at the owned tier and its feet stay on the ground. After changing the pictures in `art/screens/unreal/towers`, run `python Game/Tools/figure_bounds.py` with Pillow. It measures the visible part of each picture and traces its outline into `BuildFigureBounds.inl`. This keeps the figures the same size despite transparent margins, without reading pixels back from the GPU.
 
+## Medium with manual spending, 28 December
+
+Use `player: goal builder` in a harness scenario for a mixed driver at skill 0.6. The robot chooses a mix of towers, assigns goals to its own purchases and spends the wallet on new towers and affordable upgrades between waves. It saves for an offered merge. In the actual game the player chooses goals explicitly for each tower or group.
+
+The two runs used the same 32 seeds, 1 through 32, on Coast with the version 13 balance tables, Medium and an empty garage. The version 13 comparison uses one goal and wallet top-ups. The new default uses two goals paid from tower savings. Both use the same manual shopping routine.
+
+| Scenario in harness/scenarios | Wins | Towers at finish | Upgrades per tower | Average player XP left |
+|---|---:|---:|---:|---:|
+| goal-version-13.txt | 12/32 (38%) | 28 | 6.8 | 155 |
+| goal-breaks.txt | 17/32 (53%) | 29 | 6.3 | 1,567 |
+
+The new default won five more rounds. With 32 trials each, the estimates remain uncertain. The interval for the new win rate is 36–69%. This is a comparison of goal settings within the same build, before tuning the rest of 13.1.
+
 ## A small Medium comparison, 28 December
 
 Eight matching Coast seeds per setting, Medium, empty garage and the mixed driver at skill 0.6. Run `python3 harness/harness.py run harness/scenarios/goal-wallet.txt` to repeat it. This player gives new towers goals and leaves paid upgrades to them. It still builds, collects, repairs and accepts free upgrades. There are no sales in this comparison.
