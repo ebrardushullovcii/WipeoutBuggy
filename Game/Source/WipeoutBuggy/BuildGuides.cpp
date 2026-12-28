@@ -1,0 +1,140 @@
+// The estimate, the coloured ground and the road board all read the same walking trails.
+#include "RoundScreens.h"
+#include "Crowd.h"
+#include "GameData.h"
+#include "GameSettings.h"
+#include "MergedTowers.h"
+#include "RoundGame.h"
+#include "TowerActor.h"
+
+using namespace Sign;
+
+void SRoundScreens::LandingHeat(const FPainter& P) const
+{
+	if (!bCompare || !bRoadCrowds || Pick.IsNone()) return;
+	// One sample per trail per cell. A detour winding round a boulder cannot count as a second person.
+	struct FCell { FVector Total = FVector::ZeroVector; int32 People = 0, Last = -1; };
+	TMap<FIntPoint, FCell> Density;
+	const auto& Routes = Round->Crowd()->Trails(Forecast.Wave);
+	for (int32 I = 0; I < Routes.Num(); ++I)
+	{
+		for (const FVector& V : Routes[I].Points)
+		{
+			FCell& Cell = Density.FindOrAdd(FIntPoint(FMath::FloorToInt(V.X / 950.), FMath::FloorToInt(V.Y / 950.)));
+			if (Cell.Last == I) continue;
+			Cell.Last = I; ++Cell.People; Cell.Total += V;
+		}
+	}
+	for (const auto& Pair : Density)
+	{
+		const FCell& C = Pair.Value;
+		if (C.People < 3) continue;
+		const FVector Centre = C.Total / C.People;
+		FVector2f A, B;
+		if (!Project(Centre, A) || !Project(Centre + FVector(780, 0, 0), B)) continue;
+		const float Intensity = FMath::Min(C.People / 32.f, 1.f);
+		const float Size = FMath::Clamp(FVector2f::Distance(A, B), 6.f, 105.f);
+		P.Circle(A, Size * 1.55f, Mustard.CopyWithNewOpacity(.033f + .069f * Intensity));
+		P.Circle(A, Size, Mustard.CopyWithNewOpacity(.05f + .15f * Intensity));
+	}
+}
+
+void SRoundScreens::LinkPairs(const FPainter& P)
+{
+	Offer.Reset();
+	if (!bCompare || !bPairLines || bGroup || !Pick.IsNone() || !MergedTowers::AllowedThisRound(*Round)) return;
+	const auto& Towers = Round->AllTowers();
+	for (int32 I = 0; I < Towers.Num(); ++I)
+	{
+		ATowerActor* T = Towers[I];
+		if (!T || !T->Site || MergedTowers::IsMerged(*T) || FMath::Max(T->Tier[0], T->Tier[1]) < 4) continue;
+		FVector2f A;
+		if (!Project(T->GetActorLocation(), A)) continue;
+		for (int32 J = I + 1; J < Towers.Num(); ++J)
+		{
+			ATowerActor* Other = Towers[J];
+			if (!Other || !MergedTowers::GrowingPair(*Round, *T, *Other)) continue;
+			FVector2f B;
+			if (!Project(Other->GetActorLocation(), B)) continue;
+			const TArray<FVector2f> Line{ A, B };
+			P.Line(Line, Ink, 12); P.Line(Line, Mustard, 6);
+		}
+		ATowerActor* Mate = nullptr;
+		FMergeInfo Recipe;
+		if ((!Chosen.IsValid() || Chosen.Get() == T) && !Offer.IsValid() && MergedTowers::Offered(*Round, *T, Mate, Recipe) && !Mate->bTowed && !T->bTowed)
+			Offer = T;
+	}
+}
+
+void SRoundScreens::MergeSign(const FPainter& P)
+{
+	if (!bPairLines || !Pick.IsNone() || bGroup || bExtendSelection || !MergedTowers::AllowedThisRound(*Round)) return;
+	if (!Offer.IsValid())
+	{
+		if (!Chosen.IsValid() && !Round->IsEndless())
+		{
+			P.Plate(EPlate::Mustard, { W - 310, 111 }, { 285, 60 });
+			P.Text(TEXT("Merge round!"), { W - 168, 123 }, EFont::Sign, 25, Ink, EAlign::Center);
+		}
+		return;
+	}
+	if (Chosen.IsValid()) return; // The same action is on the card.
+	ATowerActor* Mate = nullptr;
+	FMergeInfo Recipe;
+	if (!MergedTowers::Offered(*Round, *Offer, Mate, Recipe)) return;
+	FVector2f Mid;
+	if (!Project((Offer->GetActorLocation() + Mate->GetActorLocation()) * .5, Mid)) return;
+	const FVector2f At(FMath::Clamp(Mid.X + (Mid.X > W * .55f ? -495.f : 128.f), 22.f, W - 392.f), FMath::Clamp(Mid.Y - 83, 157.f, MapBottom() - 121));
+	const FVector2f Size(370, 108);
+	if (Spots.Is("MergeNow")) P.FocusRing(At, Size);
+	P.Plate(EPlate::Mustard, At, Size);
+	PanelFigure(P, MergedPicture(Recipe.Name), At + FVector2f(54, 90), { 85, 86 });
+	const float Px = 23.f * FMath::Min(1.f, 240.f / FMath::Max(Measure(Recipe.DisplayName, Font(EFont::Black, 23)).X, 1.f));
+	P.Text(Recipe.DisplayName, At + FVector2f(103, 13), EFont::Black, Px, Ink);
+	P.Piece(TEXT("xp-star"), At + FVector2f(103, 51), { 34, 34 });
+	P.Text(Number(MergedTowers::Price(*Round)), At + FVector2f(146, 49), EFont::Black, 27, Ink);
+	if (P.bPad) P.Text(TEXT("View + RB"), At + FVector2f(345, 54), EFont::Black, 19, Ink, EAlign::Right);
+	else P.Key({ TEXT("M"), TEXT("RB") }, At + FVector2f(297, 45), .91f);
+	Spots.Add({ "MergeNow", At, Size, [this, Recipe] { if (Offer.IsValid()) MergeNow(*Offer, Recipe); }, true });
+}
+
+bool SRoundScreens::Sleeping(const ATowerActor& T) const
+{
+	// Use the last complete wave. A tower built after the start never had a full chance.
+	const bool Between = Round->GetPhase() == ERoundPhase::Ready;
+	const int32 Completed = Round->Wave() - (Between ? 0 : 1);
+	if (Completed <= T.PlacedIn || !T.bSaves || T.IsKnockedOut() || T.bFree || !T.Info) return false;
+	const FName Type = T.Info->Name;
+	if (Type == "Bank" || Type == "MaxVolume" || Type == "Signpost" || Type == "LifeguardPost" || Type == "Decoy" ||
+		Type == "ShirtCannon" || (Type == "GiantFan" && T.Tier[1] > T.Tier[0])) return false;
+	return (Between ? T.Earned - T.EarnedAtWaveStart : T.EarnedLastWave) <= 0.f;
+}
+
+void SRoundScreens::NextAlert()
+{
+	const int32 N = Round->AllTowers().Num(), Start = Chosen.IsValid() ? Chosen->Index : -1;
+	for (int32 I = 1; I <= N; ++I)
+	{
+		ATowerActor* T = Round->Tower((Start + I) % N);
+		if (!T || T->bTowed || MergedTowers::IsMerged(*T) || MergedTowers::Whole(*Round, *T)) continue;
+		ATowerActor* Mate = nullptr; FMergeInfo Recipe;
+		if (T->IsBroken() || T->bFree || T->IsReady() || Sleeping(*T) || MergedTowers::Offered(*Round, *T, Mate, Recipe))
+		{
+			FVector2f Body;
+			if (!Project(T->GetActorLocation(), Body) || Body.X < 60 || Body.X > W - 60 || Body.Y < 225 || Body.Y > MapBottom() - 40)
+			{
+				bOverview = false;
+				LookAt = T->GetActorLocation();
+			}
+			PickTower(*T); Round->Noise2D("DuckHop", .6f);
+			return;
+		}
+	}
+	Round->Noise2D("Click");
+}
+
+void SRoundScreens::Celebrate(ATowerActor& T)
+{
+	CelebrateAt = Now;
+	Celebrated = &T;
+}

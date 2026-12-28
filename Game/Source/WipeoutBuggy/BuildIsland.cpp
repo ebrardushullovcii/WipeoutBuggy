@@ -3,6 +3,7 @@
 #include "RoundScreens.h"
 #include "ClamAct.h"
 #include "GameData.h"
+#include "GameSettings.h"
 #include "MergedTowers.h"
 #include "RoundController.h"
 #include "RoundGame.h"
@@ -141,7 +142,10 @@ void SRoundScreens::Figures(FPainter& P)
 		const float Tight = FMath::Clamp((3500.f - Distance) / 1900.f, 0.f, 1.f);
 		const int32 Level = bCompare ? FMath::Max(Show.Tier[0], Show.Tier[1]) : T->Tier[0] + T->Tier[1];
 		const float Growth = bCompare && bGrowFigures ? .81f + .042f * Level : 1.f - Tight * (1.f - NeighbourSize * .01f) * (1.f - CloseUp);
-		const float Height = bFigures ? High * Growth : 34.f;
+		const float Age = float(Now - CelebrateAt);
+		const bool Pulse = bCompare && bBuyPulse && !FGameSettings::Live.bCalm && Celebrated.Get() == T && Age >= 0 && Age < .46f;
+		const float Bounce = Pulse ? 1.f + .12f * FMath::Sin(Age / .46f * PI) : 1.f;
+		const float Height = bFigures ? High * Growth * Bounce : 34.f;
 		const float Width = bFigures ? FMath::Clamp(Height * Native.X / FMath::Max(Native.Y, 1.f), Height * .48f, Height * .93f) : 36.f;
 		const FVector2f Size(Width, Height);
 		const float Rad = FMath::Clamp(Width * .45f, 16.f, 38.f);
@@ -157,6 +161,15 @@ void SRoundScreens::Figures(FPainter& P)
 				{
 					TestFootError = FMath::Max(TestFootError, FVector2f::Distance(BaseAt, FVector2f(Actual) / Owner->ViewScale()));
 					++TestFootSamples;
+				}
+			}
+			if (Pulse)
+			{
+				const FVector2f Centre = BaseAt - FVector2f(0, Height * .5f);
+				for (int32 I = 0; I < 8; ++I)
+				{
+					const float Angle = I * PI * .25f;
+					P.Star(Centre + FVector2f(FMath::Sin(Angle), FMath::Cos(Angle)) * (Height * (.32f + Age)), 10.f * (1.f - Age / .46f), Mustard);
 				}
 			}
 			if (bCompare && T == Chosen.Get() && !bGroup)
@@ -184,7 +197,7 @@ void SRoundScreens::Figures(FPainter& P)
 			P.Bar(BaseAt + FVector2f(-Rad, 6), { Rad * 1.35f, 6 }, FMath::Clamp(T->Bar / Cost, 0.f, 1.f), Hex(0xC79AFF), 3.f, false);
 		if (Show.Health < Show.MaxHealth && !Show.IsBroken())
 			P.Bar(BaseAt + FVector2f(-Rad, 13), { Rad * 1.35f, 6 }, Show.Health / FMath::Max(Show.MaxHealth, 1.f), Red, 3.f, false);
-		if ((T->HasGoal() && bGoalFlags && !Whole) || bTeam)
+		if ((!bCompare && T->HasGoal() && bGoalFlags && !Whole) || bTeam)
 		{
 			const FVector2f Flag = BaseAt - FVector2f(Rad + 6, 17);
 			P.Outlined(Flag - FVector2f(2, 2), { 6, 25 }, Cream, 2, 1);
@@ -201,7 +214,16 @@ void SRoundScreens::Figures(FPainter& P)
 		}
 		ATowerActor* Other = nullptr; FMergeInfo Merge;
 		const bool bMerge = MergedTowers::Offered(*Round, *T, Other, Merge);
-		if ((T->bFree && !Whole) || bMerge) P.Star(BaseAt - FVector2f(Rad, 32), 13, bMerge ? Mustard : Hex(0xBA91FF));
+		if (bCompare && bAttention && !bTeam && !Whole && !bPlace)
+		{
+			const FVector2f Mark = BaseAt - FVector2f(0, Height + 10);
+			if (T->IsBroken()) { P.Circle(Mark, 16, Red, 3, Ink); P.Text(TEXT("!"), Mark - FVector2f(0, 15), EFont::Black, 23, Cream, EAlign::Center); }
+			else if (bMerge) P.Star(Mark, 17, Mustard);
+			else if (T->bFree || T->IsReady()) P.Star(Mark, 15, Hex(0xCFABFF));
+			else if (Sleeping(*T)) P.Text(TEXT("Zzz"), Mark - FVector2f(0, 19), EFont::Black, 26, Cream, EAlign::Center, 4);
+			else if (bGoalFlags && T->HasGoal()) P.Star(Mark, 11, Purple);
+		}
+		else if (!bCompare && ((T->bFree && !Whole) || bMerge)) P.Star(BaseAt - FVector2f(Rad, 32), 13, bMerge ? Mustard : Hex(0xBA91FF));
 		if (bOn && !bHeld)
 		{
 			FString State = T->bTowed ? TEXT("On the hook") : Show.IsBroken() ? TEXT("Repair") : bMerge ? TEXT("Merge") :
@@ -297,6 +319,7 @@ void SRoundScreens::Released(const FKey& Key)
 
 void SRoundScreens::AfterBuild(ATowerActor* T)
 {
+	Celebrate(*T);
 	bHeld = false; Pad = INDEX_NONE;
 	const bool Repeat = bRepeat && (bPinned || RepeatKey.IsValid() || bExtendSelection || (Owner.IsValid() &&
 		(Owner->IsInputKeyDown(EKeys::LeftShift) || Owner->IsInputKeyDown(EKeys::RightShift))));

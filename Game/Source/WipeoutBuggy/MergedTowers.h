@@ -88,6 +88,9 @@ namespace MergedTowers
 	int32 RoundPrice();
 	/** This normal round is one of those. It goes by the round's own seed, so it stays the same when the round is saved, and nobody else's dice change. */
 	bool IsLucky(const ARoundGame& Round);
+	bool AllowedThisRound(const ARoundGame& Round);
+	/** Early connection on the building map. Buying still checks the finished pair. */
+	bool GrowingPair(const ARoundGame& Round, const ATowerActor& One, const ATowerActor& Two);
 	/** Whether the build screen should offer it: in endless mode, or once in a lucky normal round, and only when the merge is Ready in the data. */
 	bool Offered(const ARoundGame& Round, const ATowerActor& Tower, ATowerActor*& Other, FMergeInfo& Becomes);
 	/** A linked pair, even before either half reaches tier six. Empty when there's no recipe here. */

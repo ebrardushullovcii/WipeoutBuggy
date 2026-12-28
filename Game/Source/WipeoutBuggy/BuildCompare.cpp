@@ -201,7 +201,7 @@ void SRoundScreens::Compare(FPainter& P)
 		FString::Printf(TEXT("Repair for %d XP"), Round->RepairPrice(T)), [this, &T] { if (!Round->PayRepair(T)) Shake("Fix"); });
 	else if (!bGroup && MergedTowers::Offered(*Round, T, Other, Recipe))
 		Button("Merge", Last - FVector2f(0, 4), { 520, 34 }, EPlate::Mustard,
-			FString::Printf(TEXT("Merge into %s   %s XP"), *Recipe.DisplayName, *Number(MergedTowers::Price(*Round))), [this, &T, Recipe] { MergeNow(T, Recipe); });
+			FString::Printf(TEXT("%s   Merge into %s   %s XP"), P.bPad ? TEXT("View + RB") : TEXT("M"), *Recipe.DisplayName, *Number(MergedTowers::Price(*Round))), [this, &T, Recipe] { MergeNow(T, Recipe); });
 	else Caption(P, Now - GoalNoticeAt < 3. ? GoalNotice : bGroup ? FString(TEXT("Choose a tier on either or both paths")) :
 		bMergeHints ? MergedTowers::Hint(*Round, T) : FString(), Last, 519, EFont::Bold, 19, Cream);
 }

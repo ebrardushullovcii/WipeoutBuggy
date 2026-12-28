@@ -148,10 +148,19 @@ namespace MergedTowers
 		return Luck.FRand() * 100.f < Of100;
 	}
 
-	static bool AllowedThisRound(const ARoundGame& Round)
+	bool AllowedThisRound(const ARoundGame& Round)
 	{
 		return !Round.IsOver() && (Round.IsEndless() || FMerged::bAnyRound ||
 			(IsLucky(Round) && !Round.AllTowers().ContainsByPredicate([](const ATowerActor* T) { return T && IsMerged(*T); })));
+	}
+
+	bool GrowingPair(const ARoundGame& Round, const ATowerActor& One, const ATowerActor& Two)
+	{
+		if (&One == &Two || !One.Site || !Two.Site || !Linked(*One.Site, *Two.Site)) return false;
+		for (const ATowerActor* T : { &One, &Two })
+			if (FMath::Max(T->Tier[0], T->Tier[1]) < 4 || T->bTowed || T->IsKnockedOut() || IsMerged(*T) || Whole(Round, *T)) return false;
+		const TOptional<FMergeInfo> Pair = Of(One.Info->Name, Two.Info->Name);
+		return Pair && (Pair->bReady || FMerged::bAnyRound) && HasRoom(One, Two, Pair->Name);
 	}
 
 	FString Hint(const ARoundGame& Round, const ATowerActor& Tower)
