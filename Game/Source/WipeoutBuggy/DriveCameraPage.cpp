@@ -12,8 +12,9 @@ namespace
 	/** The settings have these too, and keep them. So the lines have no key of their own, or the two files would argue. */
 	int32 Setting(const TCHAR* Key) { return FGameSettings::Get().Num(Key); }
 	void Setting(const TCHAR* Key, int32 To, const UTunePanel& Panel) { FGameSettings::Get().Set(Key, To, Panel.World()); }
-	/** How the game comes. */
-	double Comes(const TCHAR* Key) { const FSettingRow* R = FGameSettings::Get().Row(Key); return R ? R->Default : 0; }
+	/** How the game comes, as in GameSettings.cpp. Written again, because this page is built before the tables are read, and asking the settings then would write
+	 *  their names first: "Boost" on a card would show as "boost", see NameSpelling.h. */
+	constexpr double ComesCamera = 1, ComesMouse = 40, ComesStick = 100;
 
 	/** A number of the crowd camera that is a share. */
 	void Share(FTunePage& P, const TCHAR* Text, FName Key, float& Is, double Step, double Most, double Usual)
@@ -32,7 +33,7 @@ static FTunePageMaker DriveCameras(TEXT("Look around"), 21, [](FTunePage& P, UTu
 	UTunePanel* Me = &Panel;
 	const auto View = [Me]() -> const C* { const ABuggyPawn* Car = Me->Buggy(); return Car ? &Car->View : nullptr; };
 	P.Choice(TEXT("Camera (C switches while driving)"), NAME_None, [] { TArray<FString> L; for (int32 i = 0; i < (int32)EDriveCamera::Count; ++i) L.Add(C::NameOf((EDriveCamera)i)); return L; },
-		[] { return Setting(TEXT("cam")); }, [Me](int32 I) { Setting(TEXT("cam"), I, *Me); }).Starts(Comes(TEXT("cam")));
+		[] { return Setting(TEXT("cam")); }, [Me](int32 I) { Setting(TEXT("cam"), I, *Me); }).Starts(ComesCamera);
 	P.Switch(TEXT("Look behind right now (while driving: hold X or the mouse wheel, X on the gamepad)"), NAME_None, [] { return C::bHoldBehind; }, [](bool b) { C::bHoldBehind = b; }).Starts(0);
 	Plain(P, TEXT("Look behind: the camera sits above the car"), TEXT("m"), "BehindHigh", C::BehindHigh, 0.1, 1, 8, 1, 2.9);
 	Plain(P, TEXT("Look behind: and behind its tail"), TEXT("m"), "BehindBack", C::BehindBack, 0.1, -3, 6, 1, 0.2);
@@ -42,8 +43,8 @@ static FTunePageMaker DriveCameras(TEXT("Look around"), 21, [](FTunePage& P, UTu
 	P.Choice(TEXT("Free look: swings back"), NAME_None, [] { TArray<FString> L; if (const FSettingRow* R = FGameSettings::Get().Row("camback")) for (const auto& O : R->Options) L.Add(O.Value); return L; },
 		[] { const FSettingRow* R = FGameSettings::Get().Row("camback"); return R ? R->Options.IndexOfByPredicate([](const auto& O) { return O.Key == Setting(TEXT("camback")); }) : 0; },
 		[Me](int32 I) { const FSettingRow* R = FGameSettings::Get().Row("camback"); if (R && R->Options.IsValidIndex(I)) Setting(TEXT("camback"), R->Options[I].Key, *Me); }).Starts(2);
-	P.Number(TEXT("Free look: speed of the mouse"), TEXT("%"), NAME_None, 20, 20, 300, 0, [] { return double(Setting(TEXT("camspeed"))); }, [Me](double V) { Setting(TEXT("camspeed"), FMath::RoundToInt32(V), *Me); }).Starts(Comes(TEXT("camspeed")));
-	P.Number(TEXT("Free look: speed of the stick"), TEXT("%"), NAME_None, 20, 20, 300, 0, [] { return double(Setting(TEXT("camstick"))); }, [Me](double V) { Setting(TEXT("camstick"), FMath::RoundToInt32(V), *Me); }).Starts(Comes(TEXT("camstick")));
+	P.Number(TEXT("Free look: speed of the mouse"), TEXT("%"), NAME_None, 20, 20, 300, 0, [] { return double(Setting(TEXT("camspeed"))); }, [Me](double V) { Setting(TEXT("camspeed"), FMath::RoundToInt32(V), *Me); }).Starts(ComesMouse);
+	P.Number(TEXT("Free look: speed of the stick"), TEXT("%"), NAME_None, 20, 20, 300, 0, [] { return double(Setting(TEXT("camstick"))); }, [Me](double V) { Setting(TEXT("camstick"), FMath::RoundToInt32(V), *Me); }).Starts(ComesStick);
 	P.Switch(TEXT("Free look: up looks down"), NAME_None, [] { return Setting(TEXT("camflip")) != 0; }, [Me](bool b) { Setting(TEXT("camflip"), b ? 1 : 0, *Me); }).Starts(0);
 	Plain(P, TEXT("Free look: the stick pushed all the way, at 100%"), TEXT("°/s"), "LookStick", C::StickTurns, 10, 30, 400, 0, 170);
 	P.Switch(TEXT("Free look: holds still while the car turns"), "LookStill", [] { return C::bHoldStill; }, [](bool b) { C::bHoldStill = b; }).Starts(1);
