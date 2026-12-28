@@ -100,9 +100,10 @@ void SRoundScreens::Compare(FPainter& P)
 		Rank += Earned(*Other) > Earned(T);
 	}
 	const FLinearColor Mint = Hex(0x53FFCE);
-	const FString Record = bGroup ? FString::Printf(TEXT("%d selected"), GroupSize()) : Earned(T) > 0.f ?
+	const bool Explain = bBuildHelp && !bGroup && bPreviewTier && Spots.Is(TierButton(SubPath, SubTier));
+	const FString Record = Explain ? FString(P.bPad ? TEXT("X sets a goal") : TEXT("Right-click sets a goal")) : bGroup ? FString::Printf(TEXT("%d selected"), GroupSize()) : Earned(T) > 0.f ?
 		FString::Printf(TEXT("#%d of %d last wave"), Rank, Total) : FString::Printf(TEXT("Tiers %d + %d"), T.Tier[0], T.Tier[1]);
-	Caption(P, Record, At + FVector2f(bGroup ? 382 : 485, 23), bGroup ? 90.f : 189.f, EFont::Black, 21, Mint, EAlign::Right);
+	Caption(P, Record, At + FVector2f(bGroup ? 382 : 485, 23), bGroup ? 90.f : 193.f, EFont::Black, 21, Explain ? Mustard : Mint, EAlign::Right);
 
 	for (int32 Path : { 0, 1 })
 	{
@@ -176,7 +177,8 @@ void SRoundScreens::Compare(FPainter& P)
 		const bool Gold = bCan && bShownNext && !Poor;
 		const FString Price = bGroup ? (Goal ? FString::Printf(TEXT("Goal %d"), Goal) : FString(TEXT("Pick a tier"))) :
 			!Open ? (T.Tier[Path] >= 6 ? TEXT("Complete") : TEXT("Closed")) : T.IsKnockedOut() ? TEXT("Waiting") :
-			!bShownNext ? (Preview <= T.Tier[Path] ? TEXT("Owned") : TEXT("Preview")) : T.bFree ? TEXT("Free") : Poor ? Missing(Due - Purse) : FString::Printf(TEXT("%s XP"), *Number(Due));
+			!bShownNext ? (Preview <= T.Tier[Path] ? TEXT("Owned") : TEXT("Preview")) : T.bFree ? TEXT("Free") : Poor ? Missing(Due - Purse) :
+			bBuildHelp && Due > 0 && Due > Round->Xp ? TEXT("Borrow ") + Number(Due - Round->Xp) : FString::Printf(TEXT("%s XP"), *Number(Due));
 		P.Outlined(Pay, { 239, 47 }, Gold ? Mustard : Ink, 11, 2);
 		Caption(P, Price, Pay + FVector2f(119, 5), 210, EFont::Black, 28, Gold ? Ink : Cream, EAlign::Center);
 		if (bCan) Spots.Add({ Id, A, Box, [this, Path] { BuyNext(Path); }, true });
@@ -184,7 +186,12 @@ void SRoundScreens::Compare(FPainter& P)
 
 	const FVector2f Footer = At + FVector2f(22, 459 - Trim);
 	P.Fill(Footer, { 528, 100 }, Ink, 12);
-	P.Text(TEXT("Goals"), Footer + FVector2f(10, 31), EFont::Black, 22);
+	const bool SignsAtGoals = bBuildHelp && bPurpose && !Mixed;
+	if (SignsAtGoals)
+	{
+		for (int32 Path : { 0, 1 }) TowerSigns::Draw(P, TowerSigns::Path(Info, Path), Footer + FVector2f(41, 26 + Path * 46), 18);
+	}
+	else P.Text(TEXT("Goals"), Footer + FVector2f(10, 31), EFont::Black, 22);
 	for (int32 Path : { 0, 1 }) for (int32 N = 1; N <= 6; ++N)
 	{
 		const FName Id = TierButton(Path, N);
@@ -201,9 +208,10 @@ void SRoundScreens::Compare(FPainter& P)
 		const int32 Need = GroupCost(true);
 		const int32 Budget = Round->bGoalsTakeXp ? FMath::FloorToInt(Round->Xp - Round->GoalsLeave) : 0;
 		const int32 Gap = bPrices && HasGroupGoal() && Need > 0 ? FMath::Max(0, Need - Budget) : 0;
-		const FString GoalLimit = FString::Printf(TEXT("Up to %s of your XP"), *Number(GroupCost()));
-		Caption(P, GoalLimit, Footer + FVector2f(516, Gap ? 15 : 29), 151, EFont::Black, 21, Mint, EAlign::Right);
-		if (Gap) Caption(P, Missing(Gap), Footer + FVector2f(516, 47), 150, EFont::Black, 23, Cream, EAlign::Right);
+		const bool SaveOnly = bBuildHelp && !Round->bGoalsTakeXp && HasGroupGoal();
+		const FString GoalLimit = SaveOnly ? FString(TEXT("Towers still need")) : FString::Printf(TEXT("Up to %s of your XP"), *Number(GroupCost()));
+		Caption(P, GoalLimit, Footer + FVector2f(516, Gap || SaveOnly ? 15 : 29), 151, EFont::Black, 21, Mint, EAlign::Right);
+		if (Gap || SaveOnly) Caption(P, SaveOnly ? Number(Need) + TEXT(" XP") : Missing(Gap), Footer + FVector2f(516, 47), 150, EFont::Black, 23, Cream, EAlign::Right);
 		Button("CancelGroup", At + FVector2f(390, 17), { 106, 45 }, EPlate::Cream, TEXT("Cancel"), [this] { Close(); });
 		if (HasGroupGoal() && GroupSize()) Button("ConfirmGroup", At + FVector2f(382, 578 - Trim), { 163, 53 }, Gap ? EPlate::Navy : EPlate::Mustard, FString::Printf(TEXT("Apply to %d"), GroupSize()), [this] { ApplyGroup(); });
 		else Caption(P, TEXT("Pick a tier"), At + FVector2f(462, 590), 152, EFont::Black, 22, Foam, EAlign::Center);
@@ -229,7 +237,7 @@ void SRoundScreens::Compare(FPainter& P)
 		const FLinearColor TextColor = Ready && !Poor ? Ink : Cream;
 		Caption(P, Recipe.DisplayName, Last + FVector2f(82, 4), 275, EFont::Black, 24, TextColor);
 		const int32 A = FMath::Max(T.Tier[0], T.Tier[1]), B = FMath::Max(Mate->Tier[0], Mate->Tier[1]);
-		const FString State = Poor ? Missing(Fee - Purse) : Ready ? FString::Printf(TEXT("%s XP"), *Number(Fee)) : FString::Printf(TEXT("%d/6  +  %d/6"), A, B);
+		const FString State = Poor ? Missing(Fee - Purse) : Ready && bBuildHelp && Fee > 0 && Fee > Round->Xp ? TEXT("Borrow ") + Number(Fee - Round->Xp) : Ready ? FString::Printf(TEXT("%s XP"), *Number(Fee)) : FString::Printf(TEXT("%d/6  +  %d/6"), A, B);
 		Caption(P, State, Last + FVector2f(504, 4), 141, EFont::Black, 24, Ready ? TextColor : Mustard, EAlign::Right);
 		const FString Help = Mate->bTowed ? FString(TEXT("Set your partner down first")) : Mate->IsBroken() ? FString(TEXT("Repair your partner first")) :
 			Ready ? FString::Printf(TEXT("%s   Merge with %s"), P.bPad ? TEXT("View + RB") : TEXT("M"), *Mate->Info->DisplayName) :

@@ -460,6 +460,77 @@ namespace
 		CheckAllFinite(*Round, "Goat");
 	}
 
+	/** They grow with the waves, get ready again within one, and the car's turning leaves the ring where it is. */
+	static void TestItemsGrowAndStay()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 23);
+		if (!Round || !Car) return;
+		AItemThrower* Thrower = Round->Items();
+		if (!Thrower) { Failures.push_back("Items grow: Round->Items() is null"); return; }
+		Expect(AItemThrower::StepAt(0, 1) == 0 && AItemThrower::StepAt(0, 7) == 0 && AItemThrower::StepAt(0, 8) == 1 && AItemThrower::StepAt(1, 17) == 1 && AItemThrower::StepAt(1, 18) == 2 && AItemThrower::StepAt(0, 60) == 2, "Items grow: wrong steps for the waves");
+		Round->StartWave();
+		StepWorld(W, 0.1f);
+
+		// The same sixty people for one Grandpa and for five. A tougher crowd, so nobody is beaten before the count.
+		int32 Hit[2] = { 0, 0 };
+		for (int32 Big = 0; Big < 2; ++Big)
+		{
+			AItemThrower::ForcedStep = Big ? 3 : 1;
+			Round->Crowd()->Clear(); Round->SkipQueue(); Thrower->Reset();
+			FVector Center;
+			PlaceCarAndCrowd(W, Round, Car, 60.f, 0.f, 0.f, 0, false, false, Center);
+			for (int32 i = 0; i < 60; ++i)
+			{
+				const float A = i * 2.4f, Far = 200.f + i * 35.f;
+				const FVector2f P(Center.X + FMath::Cos(A) * Far, Center.Y + FMath::Sin(A) * Far);
+				FSurfer& S = Round->Crowd()->Spawn("SurferNoodles", 0, 66.f, 0.f, 50.f, 0.1f);
+				S.Pos = S.Was = FVector(P.X, P.Y, Round->Crowd()->Ground(P, 1500.f) + S.Lift);
+				++Round->WaveSize;
+			}
+			Thrower->Throw(0, Center, false);
+			StepWorld(W, 4.5f);
+			Hit[Big] = Thrower->Beaten[0];
+			Expect(Thrower->Told(0) == Hit[Big], "Items grow: the count beside the picture isn't what he hit");
+			// Six goats at most, and all of them gone again in the end
+			Thrower->Throw(1, Center, false);
+			int32 Goats = 0;
+			for (const auto& B : Thrower->Flying) Goats += B.bUsed && B.Slot == 1;
+			Expect(Goats == (Big ? 6 : 1), "Items grow: " + std::to_string(Goats) + " goats");
+			StepWorld(W, 6.f);
+			Expect(Thrower->Beaten[1] > 0, "Items grow: the goats hit nobody");
+			CheckAllFinite(*Round, "Items grow");
+		}
+		Expect(Hit[0] >= 10 && Hit[1] > Hit[0], "Items grow: one Grandpa hit " + std::to_string(Hit[0]) + ", five hit " + std::to_string(Hit[1]));
+		AItemThrower::ForcedStep = 0;
+
+		// Ready again within the wave
+		if (Round->Crowd()->Alive() > 0 && Round->GetPhase() == ERoundPhase::Fighting)
+		{
+			Thrower->Reset(); Thrower->Throw(0, Car->GetActorLocation(), false);
+			Expect(Thrower->Left(0) == 0, "Items: still one left after the throw");
+			Thrower->Wait[0] = AItemThrower::AgainOf(0) - .5f;
+			StepWorld(W, 1.f);
+			Expect(Round->GetPhase() != ERoundPhase::Fighting || Thrower->Left(0) == 1, "Items: not ready again after its time");
+		}
+
+		// Nobody around: the car turns a little under the ring, and the ring stays on its side of the world.
+		Round->Crowd()->Clear(); Thrower->Reset();
+		if (Thrower->MayThrow())
+		{
+			Thrower->Press(1, EKeys::E);
+			Thrower->Aim(FVector2f::ZeroVector, .25f);
+			Expect(Thrower->IsAiming(), "Items: not aiming after a quarter of a second");
+			Thrower->bByHand = true;
+			const FVector2f Before = Thrower->FromCar;
+			Car->PlaceAt(Car->GetActorLocation(), Car->GetActorForwardVector().RotateAngleAxis(10., FVector::UpVector), 0.f);
+			Thrower->Aim(FVector2f::ZeroVector, .01f);
+			Expect(FVector2f::Distance(Before, Thrower->FromCar) < 50.f, "Items: the car's turning moved the ring");
+			Thrower->Cancel();
+		}
+	}
+
 	// ================================================================ 3. Endless rules (Endless.cpp)
 
 	static void TestSubletShipping()
@@ -2713,6 +2784,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "shopping_cart_drive", TestShoppingCartDrivesCleanly },
 		{ "item_grandpa_sleep_and_wake", TestGrandpaSleepAndWake },
 		{ "item_goat_chase_and_butt", TestGoatChaseAndButt },
+		{ "items_grow_and_stay", TestItemsGrowAndStay },
 		{ "SubletShipping", TestSubletShipping },
 		{ "endless_swaps_undo_towers", TestEndlessSwapsUndoAndTowers },
 		{ "merge_in_normal_rounds", TestMergeInNormalRounds },

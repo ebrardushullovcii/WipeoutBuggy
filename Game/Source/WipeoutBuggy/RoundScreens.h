@@ -62,11 +62,12 @@ public:
 	ATowerActor* BuildGhost() const;
 	static inline bool bQuick = true, bFigures = true, bDirections = true, bGroupGoals = true, bDragCards = true, bRepeat = true;
 	static inline bool bGrowFigures = true, bLanding = true, bRoadCrowds = true, bPairLines = true, bAttention = true, bBuyPulse = true;
-	static inline bool bPrices = true, bCompare = true, bPurpose = true, bForecast = true, bCensus = true;
+	static inline bool bBuildHelp = true, bPrices = true, bCompare = true, bPurpose = true, bForecast = true, bCensus = true;
 	static inline float FigureHeight = 96.f, NeighbourSize = 66.f;
 	int32 GroupCost(bool bAllSavings = false) const;
 	int32 GroupSize() const;
 	bool GroupOpen() const { return bGroup; }
+	static bool IdleAfterWave(const ARoundGame& Game, const ATowerActor& T);
 	int32 TestNearby() const { return Nearby; }
 	bool TestPreview(int32 Path, int32 Tier) const { return bPreviewTier && SubPath == Path && SubTier == Tier; }
 	bool Selling() const { return SaleTarget.IsValid() && SaleTarget == Chosen && !bGroup; }
@@ -218,6 +219,15 @@ private:
 	void TrickCall(const Sign::FPainter& P) const;
 	/** The two items the car can throw, and while one is held, where it will land. */
 	void ItemSlots(const Sign::FPainter& P) const;
+	/** "Grandpas: 112 sent flying", big and above the two pictures. Above is how far up their top is, in pixels of this painter. */
+	void ItemTally(const Sign::FPainter& P, float Above) const;
+	/** How much room those lines take right now, for whatever else stands there. */
+	float TallyHigh() const;
+	/** With few signs everything shrinks to about two thirds, and these two would be too small to notice. So they keep more of their size, and this moves them so that they still stand right above the weapons. */
+	static constexpr float ItemsBigger = 1.35f;
+	static float ItemsDown(float Up) { return 205.f - (205.f - Up) / ItemsBigger; }
+	/** The top of the two pictures, from the bottom of the sheet at full size. */
+	static constexpr float ItemsTop = 356.f;
 	void ItemAim(const Sign::FPainter& P) const;
 	mutable int32 SeenNoItem = 0;
 	void WeaponCorner(const Sign::FPainter& P) const;
@@ -241,6 +251,8 @@ private:
 	/** What the tags over chests cover in this picture, and how wide the sign of a new trick is. Arrows keep off both. */
 	mutable TArray<FBox2f> ChestTagBoxes;
 	mutable float LearnedWide = 0.f;
+	/** The same for the count of the last throw. */
+	mutable float TallyWide = 0.f;
 	void Edges(const Sign::FPainter& P) const;
 public:
 	/** For the test: the arrows at the edge in the last frame, and how many of them lay on the sign at the race's gate. */
@@ -325,6 +337,7 @@ private:
 	void BuyRepair(ATowerActor& T);
 	FBuildUndo Purchases;
 	bool Sleeping(const ATowerActor& T) const;
+	double TabHintAt = -100.;
 	TWeakObjectPtr<ATowerActor> Offer, Celebrated;
 	double CelebrateAt = -100.;
 	float PreviewRadius(const ATowerActor& T) const;

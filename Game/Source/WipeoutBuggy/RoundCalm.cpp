@@ -59,9 +59,9 @@ void SRoundScreens::Watch(float Pace)
 	if (const AItemThrower* T = Round->Items())
 	{
 		uint32 Ready = 0;
-		for (int32 i = 0; i < AItemThrower::Slots; ++i) Ready = Ready * 100 + T->Left(i) + 1;
+		for (int32 i = 0; i < AItemThrower::Slots; ++i) Ready = Ready * 100 + T->Left(i) + 1 + 10 * AItemThrower::StepOf(i);
 		Signs.Watch(ESign::Throws, HashCombine(bButtons ? Ready : 0u, uint32(T->Refused)));
-		Signs.Want(ESign::Throws, T->IsHeld());
+		Signs.Want(ESign::Throws, T->IsHeld() || T->IsTelling(0) || T->IsTelling(1));
 	}
 	const FCarTrick& Trick = Round->Trick;
 	Signs.Watch(ESign::Trick, HashCombine(bButtons && Trick.Charge() >= 1.f ? 1u : 0u, uint32(Trick.Refused)));
@@ -155,8 +155,18 @@ void SRoundScreens::DriveCalm(const FPainter& P)
 	// Bottom right: the weapons in one row, and the throws above them
 	const float ArmsIn = Signs.Room(ESign::Weapons), ThrowsIn = Signs.Room(ESign::Throws), Up = bAll ? 0.f : 178.f - 90.f * ArmsIn;
 	if (!FSpeedLab::bHideHudWeapons) On(LowRight, 0.f, Signs.Shown(ESign::Weapons), [this, bAll](const FPainter& Q) { if (bAll) FLootScreen::Slots(Q, *Round, W, H, Now); else WeaponRow(Q); }, K);
-	if (!Round->IsOver() && AItemThrower::bInGame && !FSpeedLab::bHideHudItems) On(LowRight, Up, Signs.Shown(ESign::Throws), [this](const FPainter& Q) { ItemSlots(Q); }, K);
-	if (!FSpeedLab::bHideHudChests && !FSpeedLab::bNoNumbers) On(LowRight, Up + 132.f * (1.f - ThrowsIn), 1.f, [this](const FPainter& Q) { Evolved(Q); }, K);
+	if (!Round->IsOver() && AItemThrower::bInGame && !FSpeedLab::bHideHudItems) 
+	{
+		On(LowRight, ItemsDown(Up), Signs.Shown(ESign::Throws), [this](const FPainter& Q) { ItemSlots(Q); }, K * ItemsBigger);
+		// At full size: it's there for two seconds, and nobody has time to look for it.
+		On(LowRight, 0.f, 1.f, [this, Up, K](const FPainter& Q) { ItemTally(Q, (ItemsTop - ItemsDown(Up)) * K * ItemsBigger); }, 1.f);
+	}
+	if (!FSpeedLab::bHideHudChests && !FSpeedLab::bNoNumbers) 
+	{
+		// A learned trick stands above both, or right on the weapons while the throws are away. Its own place is 366 above the bottom, and higher by whatever Evolved() leaves for the count.
+		const float Tally = TallyHigh(), Above = 366.f + Tally - ((ItemsTop - ItemsDown(Up)) * K * ItemsBigger + Tally + 8.f) / K;
+		On(LowRight, FMath::Lerp(Up + 142.f + Tally, Above, FMath::Max(ThrowsIn, Tally > 0.f ? 1.f : 0.f)), 1.f, [this](const FPainter& Q) { Evolved(Q); }, K);
+	}
 	if (!FSpeedLab::bHideHudChests) On({ .5f, 1.f }, 0.f, 1.f, [this](const FPainter& Q) { Fixing(Q); }, K);
 	On({ .5f, 1.f }, 0.f, 1.f, [this](const FPainter& Q) { RaceSign(Q); }, K);
 	On({ .5f, 1.f }, 0.f, 1.f, [this](const FPainter& Q) { TutorialTip(Q); }, K);

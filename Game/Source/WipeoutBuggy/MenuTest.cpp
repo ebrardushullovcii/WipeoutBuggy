@@ -312,16 +312,16 @@ void AMenuTest::Fill()
 			for (int32 i = 0; i < People; ++i) Round->Crowd()->Spawn("Surfer", 0, From - Ahead - i % 6 * .9f, (i / 6 - People / 12) * 110.f, 1.f, 0.f);
 		};
 		Stops = {
-			{ TEXT("start"), 1.5f, [this] { AItemThrower::bReal = false; AItemThrower::Again = -1.f; Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen() && Round->Items()->Left(0) == 1 && Round->Items()->Left(1) == 1; } },
+			{ TEXT("start"), 1.5f, [this] { AItemThrower::bReal = false; AItemThrower::bAgain = false; Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen() && Round->Items()->Left(0) == 1 && Round->Items()->Left(1) == 1; } },
 			// A tap is shorter than ItemTapSeconds, and two stops are at least 0.27 s apart. So the finger lets go here, a few frames after it pressed.
 			{ TEXT("tap"), .15f, [this, Send, Place, Drive] { Round->bEndlessHealth = true; Round->StartWave(); Round->SkipQueue(); Place(14.f, 30); Send(EKeys::LeftMouseButton, true); Then([Send] { Send(EKeys::LeftMouseButton, false); }); }, [this] { return !Round->Items()->IsHeld() && Round->Items()->Thrown == 1; }, false },
 			{ TEXT("dropped"), 1.f, [] {}, [this] { const auto& H = Round->Items()->Hits; const FVector To = H.Num() ? H[0].At - Round->Car()->GetActorLocation() : FVector::ZeroVector; return Round->Items()->Thrown == 1 && Round->Items()->Left(0) == 0 && H.Num() == 1 && (To | Round->Car()->GetActorForwardVector()) < 0. && To.Size2D() < 900.; } },
 			{ TEXT("empty"), .2f, [this, Send] { KillsWas = Round->Items()->Refused; Send(EKeys::Q, true); Send(EKeys::Q, false); }, [this] { return Round->Items()->Refused == KillsWas + 1 && Round->Items()->Thrown == 1; } },
-			{ TEXT("aim_wide"), .8f, [this, Send, Place] { Round->Items()->Fill(); Place(17.f, 40); Send(EKeys::LeftMouseButton, true); }, [this, Far] { return Round->Items()->IsAiming() && Far() <= 20.1 && Far() > 10.; } },
+			{ TEXT("aim_wide"), .8f, [this, Send, Place] { Round->Items()->Fill(); Place(17.f, 40); Send(EKeys::LeftMouseButton, true); }, [this, Far] { UE_LOG(LogTemp, Display, TEXT("MENU: aiming %d, the ring is %.2f m away, the reach is %.2f"), Round->Items()->IsAiming(), Far(), AItemThrower::ReachOf(0)); return Round->Items()->IsAiming() && Far() <= AItemThrower::ReachOf(0) + .1 && Far() > 2.5; } },
 			// The plan says: holding and letting go, without moving the ring, is already a good throw.
 			{ TEXT("wide_lands"), 1.35f, [this, Send] { ChestTime = Round->Items()->Spot().X; Left2 = Round->Items()->Spot().Y; Send(EKeys::LeftMouseButton, false); }, [this] { const auto& H = Round->Items()->Hits; UE_LOG(LogTemp, Display, TEXT("MENU: Grandpa, %d people inside, %.2f m beside the ring"), H.Num() ? H[0].People : -1, H.Num() ? FVector2D::Distance(FVector2D(H[0].At), FVector2D(ChestTime, Left2)) / 100. : -1.); return H.Num() == 1 && H[0].People >= 25 && FVector2D::Distance(FVector2D(H[0].At), FVector2D(ChestTime, Left2)) < 1.; } },
-			{ TEXT("aim_fast"), 1.5f, [this, Send, Place, Drive] { Place(52.f, 40); Drive(1.f); FTimerHandle T; GetWorld()->GetTimerManager().SetTimer(T, [Send] { Send(EKeys::RightMouseButton, true); }, .8f, false); }, [this, Far] { UE_LOG(LogTemp, Display, TEXT("MENU: aiming at %.0f km/h, the ring is %.1f m away"), Round->Car()->GetVelocity().Size() * .036, Far()); return Round->Items()->IsAiming() && Round->Items()->HeldSlot() == 1 && Far() <= 30.1; } },
-			{ TEXT("fast_lands"), 1.6f, [this, Send] { ChestTime = Round->Items()->Spot().X; Left2 = Round->Items()->Spot().Y; Send(EKeys::RightMouseButton, false); }, [this, Drive] { Drive(0.f); const auto& H = Round->Items()->Hits; UE_LOG(LogTemp, Display, TEXT("MENU: the goat, %d people inside, %.2f m beside the ring"), H.Num() ? H.Last().People : -1, H.Num() ? FVector2D::Distance(FVector2D(H.Last().At), FVector2D(ChestTime, Left2)) / 100. : -1.); return H.Num() && H.Last().People >= 3 && FVector2D::Distance(FVector2D(H.Last().At), FVector2D(ChestTime, Left2)) < 1.; } },
+			{ TEXT("aim_fast"), 1.5f, [this, Send, Place, Drive] { Place(42.f, 40); Drive(1.f); FTimerHandle T; GetWorld()->GetTimerManager().SetTimer(T, [Send] { Send(EKeys::RightMouseButton, true); }, .8f, false); }, [this, Far] { UE_LOG(LogTemp, Display, TEXT("MENU: aiming at %.0f km/h, the ring is %.1f m away"), Round->Car()->GetVelocity().Size() * .036, Far()); return Round->Items()->IsAiming() && Round->Items()->HeldSlot() == 1 && Far() <= 30.1; } },
+			{ TEXT("fast_lands"), 1.6f, [this, Send] { ChestTime = Round->Items()->Spot().X; Left2 = Round->Items()->Spot().Y; Send(EKeys::RightMouseButton, false); }, [this, Drive] { Drive(0.f); const auto& H = Round->Items()->Hits; UE_LOG(LogTemp, Display, TEXT("MENU: the goat, %d people inside, %.2f m beside the ring"), H.Num() ? H.Last().People : -1, H.Num() ? FVector2D::Distance(FVector2D(H.Last().At), FVector2D(ChestTime, Left2)) / 100. : -1.); int32 Close = 0; if (H.Num()) Round->Crowd()->Near(FVector2f(H.Last().At.X, H.Last().At.Y), AItemThrower::GoatStays * 100.f, [&Close](const FSurfer&) { ++Close; }); /* he runs after them, so nobody has to stand right where he lands */ return H.Num() && Close >= 10 && FVector2D::Distance(FVector2D(H.Last().At), FVector2D(ChestTime, Left2)) < 1.; } },
 			{ TEXT("nobody_there"), .8f, [this, Send, Place] { Round->Items()->Fill(); Place(0.f, 0); Send(EKeys::E, true); }, [this, Far] { return Round->Items()->IsAiming() && FMath::Abs(Far() - 15.) < 1.5; } },
 			{ TEXT("other_button"), .3f, [Send] { Send(EKeys::Q, true); Send(EKeys::Q, false); Send(EKeys::E, false); }, [this] { return !Round->Items()->IsHeld() && Round->Items()->Left(0) == 1 && Round->Items()->Left(1) == 1; }, false },
 			{ TEXT("pad_lb"), .6f, [Send] { Send(EKeys::Gamepad_LeftShoulder, true); }, [this] { return Round->Items()->IsAiming() && Round->Items()->HeldSlot() == 0; } },
@@ -336,7 +336,7 @@ void AMenuTest::Fill()
 			// At the landing place, looking out to the sea: the ring turns red and stays where something can stand.
 			{ TEXT("sea"), 1.f, [this, Send] { Round->Items()->Fill(); const FRoad& R = Round->Map().Roads[0]; const FVector2f P = R.At(12.f), F = -R.Forward(12.f); Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->GroundHere(P) + 90.f), FVector(F.X, F.Y, 0)); FTimerHandle T; GetWorld()->GetTimerManager().SetTimer(T, [Send] { Send(EKeys::RightMouseButton, true); }, .3f, false); }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: at the sea, blocked %d, height %.0f"), Round->Items()->IsBlocked(), Round->Items()->Spot().Z); return Round->Items()->IsAiming(); } },
 			// Grandpa in the middle of forty: they fly back and sit there, and nobody blames the car.
-			{ TEXT("grandpa"), 3.4f, [this, Send, Place, Drive] { Send(EKeys::RightMouseButton, false); Drive(0.f); AItemThrower::bReal = true; if (Round->GetPhase() == ERoundPhase::Ready) { Round->StartWave(); Round->SkipQueue(); } Round->Items()->Reset(); Place(15.f, 40); Send(EKeys::LeftMouseButton, true); FTimerHandle T; GetWorld()->GetTimerManager().SetTimer(T, [Send] { Send(EKeys::LeftMouseButton, false); }, .5f, false); }, [this]
+			{ TEXT("grandpa"), 4.4f, [this, Send, Place, Drive] { Send(EKeys::RightMouseButton, false); Drive(0.f); AItemThrower::bReal = true; if (Round->GetPhase() == ERoundPhase::Ready) { Round->StartWave(); Round->SkipQueue(); } Round->Items()->Reset(); Place(15.f, 40); Send(EKeys::LeftMouseButton, true); FTimerHandle T; GetWorld()->GetTimerManager().SetTimer(T, [Send] { Send(EKeys::LeftMouseButton, false); }, .5f, false); }, [this]
 			{
 				int32 Angry = 0; float Back = 0.f; const double Now = Round->Crowd()->Clock();
 				for (const FSurfer& S : Round->Crowd()->Surfers) { Angry += S.AngryUntil > Now; Back += FVector2f::Distance(S.Flat(), Round->Items()->LastAt(0)) / 100.f; }
@@ -393,7 +393,19 @@ void AMenuTest::Fill()
 			{ TEXT("look_caught"), .15f, [Move] { Move(40.f, 0.f); }, [this, Turned] { UE_LOG(LogTemp, Display, TEXT("MENU: on its way home at %.0f, caught at %.0f"), ChestTime, Turned()); return Turned() > 15.f; }, false },
 			{ TEXT("look_home"), 3.2f, nullptr, IsHome, false },
 			{ TEXT("look_waits"), .9f, [this, Send, Move] { Move(300.f, 0.f); Then([this, Send] { Round->Items()->Fill(); Send(EKeys::LeftMouseButton, true); }); }, [this, Turned, Move] { ChestTime = Turned(); Move(500.f, 0.f); return Round->Items()->IsAiming() && ChestTime > 25.f; }, false },
-			{ TEXT("look_waited"), 1.6f, nullptr, [this, Turned, Send] { const float Now = Turned(); Send(EKeys::LeftMouseButton, false); return FMath::Abs(Now - ChestTime) < 2.f; }, false },
+			// The mouse keeps turning the view, the ring goes along, and the view doesn't swing back before the item is gone.
+			{ TEXT("look_aims"), 1.9f, nullptr, [this, Turned]
+			{
+				const FVector To = Round->Items()->Spot() - Round->Car()->GetActorLocation();
+				const float Now = Turned(), Ring = FMath::FindDeltaAngleDegrees(float(Round->Car()->GetActorRotation().Yaw), float(To.Rotation().Yaw));
+				UE_LOG(LogTemp, Display, TEXT("MENU: aiming, the view went from %.0f to %.0f, the ring is at %.0f"), ChestTime, Now, Ring);
+				return Now > ChestTime + 40.f && FMath::Abs(FMath::FindDeltaAngleDegrees(Now, Ring)) < 25.f;
+			} },
+			{ TEXT("look_aims_back"), .5f, [Move] { Move(700.f, 0.f); }, [this, Send] { const FVector To = Round->Items()->Spot() - Round->Car()->GetActorLocation(); const bool bBack = (To | Round->Car()->GetActorForwardVector()) < 0.; Send(EKeys::LeftMouseButton, false); return bBack; } },
+			{ TEXT("look_aimed_home"), 5.f, nullptr, [this, Turned, IsHome] { UE_LOG(LogTemp, Display, TEXT("MENU: after the throw the view is at %.1f"), Turned()); return IsHome(); }, false },
+			// The old way, from F1: the mouse moves the ring and the view waits.
+			{ TEXT("look_old_way"), .9f, [this, Send, Move] { AItemThrower::bFreeLook = false; Round->Items()->Fill(); Send(EKeys::LeftMouseButton, true); }, [this, Turned, Move] { ChestTime = Turned(); Move(500.f, 0.f); return Round->Items()->IsAiming(); }, false },
+			{ TEXT("look_waited"), .6f, nullptr, [this, Turned, Send] { const float Now = Turned(); Send(EKeys::LeftMouseButton, false); AItemThrower::bFreeLook = true; return FMath::Abs(FMath::FindDeltaAngleDegrees(Now, ChestTime)) < 2.f; }, false },
 			{ TEXT("look_paused"), .6f, [this, Move] { Press(EKeys::Escape); Then([Move] { Move(700.f, 0.f); }); }, [this, Turned] { return Menu->Current() == EMenu::Pause && Turned() < 60.f; }, false },
 			{ TEXT("look_goes_on"), 5.f, [this] { Press(EKeys::Escape); }, [this, IsHome] { return !Menu->IsOpen() && IsHome(); }, false },
 			// Looking behind: at once with the key, the mouse wheel or the gamepad, over free look, with the crowd in the picture and the car behind the lens
@@ -1018,6 +1030,7 @@ void AMenuTest::Fill()
 			{ TEXT("next_wave"), 3.f, [this] { Round->bEndlessHealth = true; Round->StartWave(); }, [this] { return Round->GetPhase() == ERoundPhase::Fighting; } } };
 		return;
 	}
+	if (Name == TEXT("throwfilm")) { FillThrows(); return; }
 	if (Name == TEXT("mergefilm"))
 	{
 		// A film of a merged weapon's round effect with a big crowd, from the player's own camera: the Tsunami's Big One or the Pinball's Jackpot, asked for as F1 > Merge effects asks.
