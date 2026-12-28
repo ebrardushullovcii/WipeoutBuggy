@@ -2093,7 +2093,14 @@ void AMenuTest::Fill()
 			{ TEXT("first_wave"), 90.f, Wait(), [this] { return Round->GetPhase() == ERoundPhase::Fighting; }, true, true } };
 		for (int32 i = 1; i <= 10; ++i) Stops.Add({ FString::Printf(TEXT("drive_%02ds"), i * 6), 6.f, [this] { bDrive = true; }, {} });
 		Stops.Append({
-			{ TEXT("chest"), 1.8f, [this] { bDrive = false; Round->Loot()->Open(); }, [this] { return Round->IsPicking(); } },
+			{ TEXT("chest"), 1.8f, [this]
+			{
+				bDrive = false;
+				// A pickup in the last seconds of the drive can already have the cards open.
+				// Keep those cards and give this stop its full look before the driver auto-picks.
+				Picking = 0.;
+				if (!Round->IsPicking()) Round->Loot()->Open();
+			}, [this] { return Round->IsPicking(); } },
 			{ TEXT("chest_taken"), 2.6f, Keys({ EKeys::Enter }), [this] { return !Round->IsPicking(); } },
 			{ TEXT("wave_over"), 2.f, [this] { Round->SkipQueue(); Round->Crowd()->Clear(); }, {} },
 			{ TEXT("wave_over_6s"), 4.f, Wait(), {} },
