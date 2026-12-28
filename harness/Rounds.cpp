@@ -638,8 +638,9 @@ namespace
 		std::map<int32, std::array<double, 15>> Dense;
 		/** For each wave who was beaten in it: how many, seconds they lived, metres from the landing, share of the way done, by towers, within 25 and 75 m of a landing, and within 40 m of the car. */
 		std::map<int32, std::array<double, 8>> Lives; std::map<int32, double> BornAt;
-		/** For each wave: samples, and where they are: within 25 and 75 m of a landing, farther, at the tank, riding in, stopped or slid or thrown. */
-		std::map<int32, std::array<double, 7>> Places;
+		/** For each wave: samples, and where they are: within 25 and 75 m of a landing, farther, at the tank, riding in, stopped or slid or thrown.
+			Then the share of the roads past the beach that has 10 or more within 40 m, samples with the car within 40 m of a road, those of them with fewer than 10 around it, and who is inland within 15 m of a road. */
+		std::map<int32, std::array<double, 11>> Places;
 		double FromLanding(const FSurfer& S) const { double D = 1e9; for (const FRoad& R : Game->Map().Roads) D = std::min(D, double(FVector2f::Distance(R.At(0.f), S.Flat())) / 100.0); return D; }
 		double NextDense = 0, PileAt = 0;
 		FList Piles;
@@ -656,7 +657,7 @@ namespace
 				if (S.bDead || S.bOurs) continue;
 				++All;
 				{
-					std::array<double, 7>& P7 = Places[Game->Wave()];
+					std::array<double, 11>& P7 = Places[Game->Wave()];
 					const double L = FromLanding(S);
 					++P7[FVector2f::Distance(S.Flat(), Game->Map().Tank) < 3000.f ? 4 : L < 25 ? 1 : L < 75 ? 2 : 3];
 					P7[5] += S.bRidesIn; P7[6] += Game->Surfers->Clock() < S.StopUntil || S.Mood == ESurferMood::Slide || S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::GetUp;
@@ -708,6 +709,25 @@ namespace
 					O->SetArrayField(TEXT("mood z ground ground+50 road grid walk along off"), Heights);
 				}
 				Piles.Add(MakeShared<FJsonValueObject>(O));
+			}
+			{
+				// How much of the roads has a crowd, wherever the car is.
+				std::map<std::pair<int32, int32>, std::vector<FVector2f>> Near40;
+				for (const FSurfer& S : Game->Surfers->Surfers) if (!S.bDead && !S.bOurs) Near40[{ FMath::FloorToInt(S.Pos.X / 4000.f), FMath::FloorToInt(S.Pos.Y / 4000.f) }].push_back(S.Flat());
+				double Spots = 0, Full = 0, ToRoad = 1e12;
+				std::vector<FVector2f> OnRoads;
+				for (const FRoad& R : Game->Map().Roads) for (float M = 0.f; M < R.Length(); M += 10.f)
+				{
+					const FVector2f P = R.At(M); ToRoad = std::min(ToRoad, double(FVector2f::DistSquared(P, C)));
+					if (M < 75.f || M > R.Length() - 30.f) continue;
+					OnRoads.push_back(P); int32 N = 0;
+					const int32 X = FMath::FloorToInt(P.X / 4000.f), Y = FMath::FloorToInt(P.Y / 4000.f);
+					for (int32 x = X - 1; x <= X + 1 && N < 10; ++x) for (int32 y = Y - 1; y <= Y + 1 && N < 10; ++y) if (const auto It = Near40.find({ x, y }); It != Near40.end()) for (const FVector2f& Q : It->second) N += FVector2f::DistSquared(P, Q) < FMath::Square(4000.f);
+					++Spots; Full += N >= 10;
+				}
+				std::array<double, 11>& P11 = Places[Game->Wave()];
+				P11[7] += Spots ? Full / Spots : 0.; if (ToRoad < FMath::Square(4000.0)) { ++P11[8]; P11[9] += Near < 10; }
+				for (const FSurfer& S : Game->Surfers->Surfers) if (!S.bDead && !S.bOurs && FromLanding(S) > 75) for (const FVector2f& P : OnRoads) if (FVector2f::DistSquared(P, S.Flat()) < FMath::Square(1500.f)) { ++P11[10]; break; }
 			}
 			std::array<double, 15>& D = Dense.try_emplace(Game->Wave(), std::array<double, 15>{}).first->second;
 			D[0] += 1; D[1] += Top; D[2] = FMath::Max(D[2], double(Top)); D[3] += Near; D[4] = FMath::Max(D[4], double(Near)); D[5] += Near > 50; D[6] += Seen; D[7] += All; D[8] += Top > 80; D[9] += TopShore; D[10] = FMath::Max(D[10], double(TopShore)); D[11] += TopShore > 120; D[12] = FMath::Max(D[12], double(TopLand)); D[13] += TopLand > 80; D[14] += Near > 15;

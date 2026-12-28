@@ -248,6 +248,8 @@ struct FSurfer
 	/** On a board over the first part of the way, to a place on the way to the tank that was chosen before setting off. Has nothing to do with the car. */
 	bool bRidesIn = false;
 	FVector2f RideTo = FVector2f::ZeroVector;
+	/** Rides along the own road up to here, in metres. Below 0: across the island to RideTo. */
+	float RideAlong = -1.f;
 	float RideSide = 0.f;
 	/** Own-board attacks commit to one crossing. A dodge can take the car out of reach. */
 	float RideCrossing = 0.f;

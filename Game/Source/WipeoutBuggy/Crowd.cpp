@@ -1202,6 +1202,22 @@ void ACrowd::RideIn(int32 Road, int32 Count)
 	if (Far < 0.f) return;
 	// A place on some road or beside it, well on the way to the tank, where not many are yet. Of a few tries the one that lies best in the part of the island where the player has been
 	// for the last half minute, but never right at the car. The way there never changes afterwards, whatever the car does.
+	if (!FGameData::bOldNumbers && ARoundGame::Try(ARoundGame::RideRoadTry, "RideAlongRoad") > 0.f)
+	{
+		// Along their own road past the first towers, a group together. From there they walk on along it like everybody on a road.
+		const float Long = Map->Roads[Road].Length(), To = Long * Dice.FRandRange(ARoundGame::Try(ARoundGame::RideFromTry, "RideInFrom"), ARoundGame::Try(ARoundGame::RideToTry, "RideInTo"));
+		for (int32 i = Surfers.Num() - 1, n = 0; i >= 0 && n < Count; --i, ++n)
+		{
+			FSurfer& S = Surfers[i];
+			if (S.bDead || !S.Info->bCrowd || S.bChestCarrier) continue;
+			SetMood(S, ESurferMood::Ride);
+			S.bSurfsToCar = S.bRidesIn = true;
+			S.RideAlong = FMath::Clamp(To + Dice.FRandRange(-10.f, 10.f), S.Along, Long - 25.f);
+			S.bFree = false; S.LeaveAt = 0.f; S.Gate = INDEX_NONE;
+			Play(S, ESurferClip::Ride);
+		}
+		return;
+	}
 	const FVector2f Lately = Round->CarHaunt();
 	FVector2f Goal = FVector2f::ZeroVector;
 	float Best = -MAX_flt;
@@ -1230,6 +1246,7 @@ void ACrowd::RideIn(int32 Road, int32 Count)
 		FSurfer& S = Surfers[i];
 		if (S.bDead || !S.Info->bCrowd || S.bChestCarrier) continue;
 		const float A = Dice.FRand() * 2.f * PI, Wide = 1100.f * FMath::Sqrt(Dice.FRand());
+		S.RideAlong = -1.f;
 		S.RideTo = Goal + FVector2f(FMath::Cos(A), FMath::Sin(A)) * Wide;
 		if (!Grid.CanWalk(S.RideTo) || Grid.Left(S.RideTo) < 0.f) S.RideTo = Goal; // never on a roof or behind a fence with no way on
 		SetMood(S, ESurferMood::Ride);
@@ -1245,6 +1262,27 @@ void ACrowd::RidingIn(FSurfer& S, float Dt)
 	const FVector2f To = S.RideTo - S.Flat();
 	const float Speed = FNonstop::Num("SurfSpeed") * 100.f * FMath::Clamp(SpeedScale, 0.f, 1.f), Go = Speed * Dt * (Now < S.SlowUntil ? 1.f - S.Slow : 1.f);
 	const bool bAtCar = Buggy && FVector2f::DistSquared(S.Flat(), FVector2f(Buggy->GetActorLocation().X, Buggy->GetActorLocation().Y)) < FMath::Square(2500.f);
+	if (S.RideAlong >= 0.f && Map->Roads.IsValidIndex(S.Road))
+	{
+		const FRoad& R = Map->Roads[S.Road];
+		const float Last = R.Length() - 25.f;
+		S.Along = FMath::Min(S.Along + Go / 100.f, Last); bRoadDirty = true;
+		// The same here: nobody gets off right in front of the car, only a bit farther on.
+		if (S.Along >= Last || (S.Along >= S.RideAlong && !bAtCar) || S.MoodTime > SurfSeconds)
+		{
+			S.RideAlong = -1.f; S.Vel = FVector::ZeroVector;
+			S.FreshUntil = Now + ARoundGame::Try(ARoundGame::GraceTry, "GraceSeconds");
+			SetMood(S, ESurferMood::Walk);
+			return;
+		}
+		const float Side = Room(S.Road, S.Along);
+		const FVector2f P = R.At(S.Along, FMath::Clamp(S.Off, -Side, Side)), F = R.Forward(S.Along);
+		S.Vel = FVector(F.X, F.Y, 0.) * Speed;
+		S.Yaw = FMath::RadiansToDegrees(FMath::Atan2(F.Y, F.X));
+		S.Pos = FVector(P.X, P.Y, RoadGround(S.Road, S.Along, S.Off) + 60.f);
+		Play(S, ESurferClip::Ride);
+		return;
+	}
 	// Nobody gets off right in front of the car. Then the board runs on along the way to the tank for a bit.
 	if (To.Size() < 150.f || FVector2f::DotProduct(To, FVector2f(S.Vel.X, S.Vel.Y)) < 0.f || S.MoodTime > SurfSeconds)
 	{

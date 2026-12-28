@@ -29,6 +29,7 @@ namespace CrowdPage
 		Flood(TEXT("Groups that ride over the first part of the way in the first half of a round, from the next wave on"), TEXT("%"), "RideInEarly", ARoundGame::RideEarlyTry, 100, 5, 100);
 		Flood(TEXT("The same at the end of a round"), TEXT("%"), "RideInShare", ARoundGame::RideInTry, 100, 5, 100);
 		Flood(TEXT("They like places this close to the car, but never follow it"), TEXT("m"), "RideInMetres", ARoundGame::RideOffTry, 1, 5, 150);
+		P.Switch(TEXT("Who rides in follows the road and walks on along it"), "RideAlongRoad", [] { return ARoundGame::Try(ARoundGame::RideRoadTry, "RideAlongRoad") > 0.f; }, [](bool b) { ARoundGame::RideRoadTry = b ? 1.f : 0.f; }).Starts(FGameData::Get().Rule("RideAlongRoad"));
 		Flood(TEXT("They get off after at least this much of a road"), TEXT("%"), "RideInFrom", ARoundGame::RideFromTry, 100, 5, 95);
 		Flood(TEXT("They get off after at most this much of a road"), TEXT("%"), "RideInTo", ARoundGame::RideToTry, 100, 5, 95);
 		Flood(TEXT("Has just arrived for so long after landing or getting off the board"), TEXT("s"), "GraceSeconds", ARoundGame::GraceTry, 1, 1, 60);
