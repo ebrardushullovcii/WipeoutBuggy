@@ -179,7 +179,9 @@ void UTunePanel::KeepSetup()
 	{
 		// A new or fully upgraded car has fixed numbers. Only the shared lines, like the camera, can have changed there.
 		if (!L.bSetup || (Car != 1 && !L.bAnyCar)) continue;
-		if (Changed(L)) Kept.Add(L.Key, Field(L.Key)); else Kept.Remove(L.Key);
+		if (Changed(L)) { Kept.Add(L.Key, Field(L.Key)); continue; }
+		// A new version may come with just the number somebody had picked for themselves. It stays theirs, or it would go along with the next version's default. Only resetting a line takes it away.
+		if (const double* Had = Kept.Find(L.Key); Had && FMath::Abs(*Had - Field(L.Key)) > FMath::Max(L.Tiny, 1e-4)) Kept.Remove(L.Key);
 	}
 }
 

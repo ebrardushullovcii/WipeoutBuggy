@@ -1074,6 +1074,30 @@ namespace
 		return Panel;
 	}
 
+	/** Somebody put the camera at 13.2 and 8.4 m, and a later version comes with the same numbers. They stay in the file as theirs, and resetting still takes them out. */
+	static void TestTunePanelKeepsWhatBecameUsual(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("tp_became_usual"), File = Dir + "/DrivingTune.json";
+		const double Far = UBuggyTuning::Plain().CamDistance, High = UBuggyTuning::Plain().CamHeight;
+		WriteRaw(File, "{\"setup\": 1, \"setups\": [{\"CamDistance\": {\"value\": " + std::to_string(Far) + "}, \"CamHeight\": {\"value\": " + std::to_string(High) + "}, \"CamTurn\": {\"value\": 5.0}}, {}, {}]}");
+		const auto Kept = [&](UTunePanel* P, const char* Key) { return P->Mine().Contains(FName(UTF8_TO_TCHAR(Key))); };
+		for (int32 i = 0; i < 2; ++i) // the second start reads what the first one saved
+		{
+			UTunePanel* P = NewTunePanel(Repo, File);
+			Expect(Kept(P, "CamDistance") && Kept(P, "CamHeight") && Kept(P, "CamTurn"), "a value that has become the default is loaded, start " + std::to_string(i + 1));
+			P->PickSetup(1); P->PickSetup(0);
+			P->Save();
+			Expect(Kept(P, "CamDistance") && Kept(P, "CamHeight"), "changing setups and saving keep a value that has become the default, start " + std::to_string(i + 1));
+			Expect(FMath::IsNearlyEqual(P->Field("CamDistance"), Far, .01) && FMath::IsNearlyEqual(P->Field("CamHeight"), High, .01), "the camera stays where it was put");
+			P->Deinitialize();
+		}
+		UTunePanel* P = NewTunePanel(Repo, File);
+		P->SetField("CamDistance", Far - 2., true); P->Save();
+		P->SetField("CamDistance", Far, true); P->Save();
+		Expect(!Kept(P, "CamDistance") && Kept(P, "CamHeight"), "back to the default by hand counts as reset");
+		P->Deinitialize();
+	}
+
 	static void TestTunePanelLegacyAndRoundtrip(const std::string& Repo)
 	{
 		// Legacy v0 format with "changed" instead of "setups" (no "version" field).
@@ -4495,6 +4519,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "settings_oversized_keybind_no_collision", false, TestSettingsOversizedKeybindNoCollision },
 		{ "rider_switch", false, TestRiderSwitch },
 		{ "tunepanel_legacy_and_roundtrip", false, TestTunePanelLegacyAndRoundtrip },
+		{ "tune_panel_keeps_what_became_usual", false, TestTunePanelKeepsWhatBecameUsual },
 		{ "tunepanel_interrupted_recovery", false, TestTunePanelInterruptedRecovery },
 		{ "tunepanel_wrong_and_huge_values", false, TestTunePanelWrongAndHugeValues },
 		{ "tunepanel_camfov_empty_and_lifecycle", false, TestTunePanelCamFovEmptyAndLifecycle },
