@@ -61,9 +61,9 @@ CrowdTimesFallFrom,16,wave,Up to this wave it is CrowdTimes
 CrowdTimesFallTo,25,wave,From this one on CrowdTimesLate. In between it falls by equal steps
 LandingRoom,60,surfers,A group lands only where at most this many stand in the fullest square of 10 metres near the landing. Otherwise it takes another open landing or waits. 0 switches it off
 LandingDeep,16,m,Plain surfers of a group are spread over this much of the road behind the landing
-LandNearCar,0.5,share,Groups of plain surfers that look for the landing on the side where the car has been lately
+LandNearCar,0.8,share,Groups of plain surfers that look for the landing on the side where the car has been lately
 MainRoadLeaves,0.6,share,On the wave's main road this much of the usual share leaves the road. 0 keeps everybody on it
-RideInShare,0.5,share,Groups of plain surfers that take their boards over the first part of the way. They have a fixed goal on the way to the tank and never follow the car
+RideInShare,0.8,share,Groups of plain surfers that take their boards over the first part of the way. They have a fixed goal on the way to the tank and never follow the car
 RideInEarly,1,share,The same up to the wave in CrowdTimesFallFrom. From there it goes over to RideInShare by CrowdTimesFallTo
 RideInTogether,50,surfers,So many who land one after the other ride to the same part of the island
 CrowdTougher,3.5,times,Health of one of the flood next to an even share up to the wave in CrowdTimesFallFrom. By CrowdTimesFallTo it is an even share
