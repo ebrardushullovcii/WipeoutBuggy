@@ -104,7 +104,11 @@ void AArsenal::Refresh()
 void AArsenal::RefreshBoost()
 {
 	// The meter stores fractions of a full tank. Keep driver and loot bonuses proportional.
-	if (ABuggyPawn* Car = Round->Car()) Car->SetBoostTank(Load.Power.BoostSeconds, RoundBoostGain() * (1.f + Load.Power.BoostRefill) - 1.f);
+	ABuggyPawn* Car = Round->Car();
+	if (!Car) return;
+	const float More = 1.f + Load.Power.BoostRefill, Seconds = RoundDriveRefill();
+	Car->SetBoostTank(Load.Power.BoostSeconds, RoundBoostGain() * More - 1.f);
+	Car->SetEasyBoost(Seconds > 0.f ? More / Seconds : 0.f, RoundJumpRefill() * More);
 }
 
 void AArsenal::Welcome(FName Weapon)

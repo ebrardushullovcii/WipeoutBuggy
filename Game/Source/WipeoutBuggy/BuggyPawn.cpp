@@ -529,7 +529,11 @@ void ABuggyPawn::HandleLanding(const FBuggyLanding& L)
 		if (L.AirTime > 0.7f) Earned += T.AirReward * L.AirTime;
 		if (Tricks) Earned += (Flips * T.FlipReward + Spins * T.SpinReward) * FMath::Pow((float)Tricks, T.ComboPower - 1.f);
 	}
-	{ FScopeLock Lock(&Guard); Earned *= Sim.BoostGain; }
+	{
+		FScopeLock Lock(&Guard);
+		Earned *= Sim.BoostGain;
+		if (L.bClean) Earned += FBuggySim::ForJump(L.Far, Sim.JumpRefill, T.AirReward / 0.03f);
+	}
 	if (Earned > 0.f) AddBoost(Earned);
 
 	if (L.Impact > 1.5f)

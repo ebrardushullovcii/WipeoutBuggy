@@ -127,7 +127,9 @@ public:
 	void SetSize(float To) { WantSize = To; }
 	float GetSize() const { return Size; }
 	/** The big tank: more seconds of boost, and every reward fills more of it. */
-	void SetBoostTank(float ExtraSeconds, float ExtraRefill) { FScopeLock Lock(&Guard); Sim.ExtraBoostSeconds = ExtraSeconds; Sim.BoostGain = 1.f + ExtraRefill; }
+	void SetBoostTank(float ExtraSeconds, float ExtraRefill) { FScopeLock Lock(&Guard); Sim.ExtraBoostSeconds = ExtraSeconds; Sim.BoostGain = 1.f + ExtraRefill; Sim.DriveRefill = Sim.JumpRefill = 0.f; }
+	/** Boost without tricks: a share of the tank for each second at good speed, and for each metre of a clean jump. Defence rounds set it after the tank. */
+	void SetEasyBoost(float Driving, float Jumping) { FScopeLock Lock(&Guard); Sim.DriveRefill = Driving; Sim.JumpRefill = Jumping; }
 	float GetBoostGain() const { FScopeLock Lock(&Guard); return Sim.BoostGain; }
 	/** Something thick to drive through, like corn: the share of speed and push it leaves. 1 is nothing in the way. */
 	void SetThrough(float Share);

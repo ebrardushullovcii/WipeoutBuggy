@@ -21,6 +21,13 @@
 
 When a boost starts, the view also opens wider for a moment, the car gets away from the camera and the flames are long. The setting for less shake turns that down too. F1: "New car: the weak boost it had until 28 December" on the page Brand new cars, and "The kick you see when a boost starts" on the page Camera.
 
+**Boost without tricks, 28 December.** In rounds, drifts and flips used to be nearly the only way to get boost, and somebody who does neither boosted 31 seconds in 20 minutes. Now two more things fill the tank there. Races stay as they were.
+
+- **Driving at good speed:** it starts at half of the car's own top speed and is full from 90% on. An empty tank takes 35 seconds then. Not while boosting, drifting or flying. A steady drift does it in about 14 seconds in a new buggy.
+- **Clean jumps that go somewhere:** 1% of the tank for each metre beyond 8 in a new buggy, up to 30% for one jump. The suspension's boost upgrades raise it. A hop on the spot gives nothing.
+
+Big tank and Bella Forte make both faster. The numbers are `RoundDriveRefill` and `RoundJumpRefill` in `data/rules.csv`, and both are on the F1 page Driving. By calculation on that same drive, a tank comes about every 25 seconds and the car boosts 12% of the time.
+
 ## The two cars
 
 The price in garage points is in brackets. The prices come from the new balance, see [balance.md](balance.md).

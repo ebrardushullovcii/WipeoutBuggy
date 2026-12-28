@@ -206,6 +206,7 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 
 - The buggy starts new rounds with the squirt gun. A saved round keeps the weapons it had.
 - **A new car's boost has to be clearly felt** (28 December). The agents chose 74 km/h instead of 62 and 3 seconds instead of 1.8 for the new buggy, with about three times the first push. From engine level 6 on nothing changes. See [car-upgrades.md](car-upgrades.md).
+- **Boost also comes without tricks in rounds** (28 December). The agents chose driving at good speed and clean jumps with some distance, and drifts stay the faster way. See [car-upgrades.md](car-upgrades.md).
 - More boost fits in the car and it is easier to earn. Most chests should fall where strong enemies go down, with a few still scattered around the map.
 - **A chest may be a small challenge, never a trap** (28 December). A new buggy gets there without boost, and has room to land and drive on inside the map.
 

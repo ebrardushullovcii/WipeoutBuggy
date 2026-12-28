@@ -48,6 +48,22 @@ namespace TunePages
 			const ARoundController* PC = Me->World() ? Cast<ARoundController>(Me->World()->GetFirstPlayerController()) : nullptr;
 			if (ARoundGame* R = PC ? PC->GetRound() : nullptr; R && R->Arms()) R->Arms()->RefreshBoost();
 		}).Starts(Gain * 100.).EveryCar();
+		const auto Refresh = [Me]
+		{
+			const ARoundController* PC = Me->World() ? Cast<ARoundController>(Me->World()->GetFirstPlayerController()) : nullptr;
+			if (ARoundGame* R = PC ? PC->GetRound() : nullptr; R && R->Arms()) R->Arms()->RefreshBoost();
+		};
+		const float DriveUsual = FGameData::Get().Rule("RoundDriveRefill"), JumpUsual = FGameData::Get().Rule("RoundJumpRefill");
+		P.Number(TEXT("Driving fast fills the boost in rounds in (0 is never)"), TEXT("s"), "RoundDriveRefill", 5, 0, 200, 0, [] { return double(AArsenal::RoundDriveRefill()); }, [DriveUsual, Refresh](double V)
+		{
+			AArsenal::DriveRefillOverride = FMath::IsNearlyEqual(float(V), DriveUsual) ? -1.f : float(V);
+			Refresh();
+		}).Starts(DriveUsual).EveryCar();
+		P.Number(TEXT("Boost for each metre of a jump beyond 8 m in rounds"), TEXT("%"), "RoundJumpRefill", 0.5, 0, 10, 1, [] { return AArsenal::RoundJumpRefill() * 100.; }, [JumpUsual, Refresh](double V)
+		{
+			AArsenal::JumpRefillOverride = FMath::IsNearlyEqual(float(V * .01), JumpUsual, 0.0001f) ? -1.f : float(V * .01);
+			Refresh();
+		}).Starts(JumpUsual * 100.).EveryCar();
 		P.Tuning(TEXT("Boost in the air"), TEXT("% of the ground"), "BoostAir", 10, 0, 300, 0, Percent, Share);
 		P.Tuning(TEXT("Acceleration"), TEXT("m/s²"), "EngineAccel", 1, 3, 40, 0);
 		P.Tuning(TEXT("Grip in corners"), TEXT("%"), "SideGrip", 5, 20, 200, 0, [](double V) { return V / 29.0 * 100.0; }, [](double V) { return V / 100.0 * 29.0; });

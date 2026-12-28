@@ -1597,6 +1597,27 @@ namespace
 		Expect(FMath::IsNearlyEqual(Car->GetBoostGain(), 1.f), "the refill switch works mid-round");
 		AArsenal::BoostGainOverride = -1.f;
 		R->Arms()->RefreshBoost();
+		{
+			// Without a trick: a jump that goes somewhere fills the boost, a hop on the spot doesn't, and no jump fills it all.
+			Expect(FBuggySim::ForJump(3.f, .02f, .5f) == 0.f && FMath::IsNearlyEqual(FBuggySim::ForJump(18.f, .02f, .5f), .1f, .001f) && FBuggySim::ForJump(200.f, .02f, 1.15f) == FBuggySim::JumpMost, "boost for clean jumps goes by their distance");
+			// Two seconds at the same speed: with the refill the bar rises, without it, as in races, it stays.
+			const auto Earned = [&](float Speed, float Seconds)
+			{
+				AArsenal::DriveRefillOverride = Seconds;
+				R->Arms()->RefreshBoost();
+				const FVector At = Car->GetActorLocation(), Ahead = Car->GetActorForwardVector();
+				Car->PlaceAt(At, Ahead, Speed); Car->AddBoost(-1.f);
+				for (int32 i = 0; i < 120; ++i) { FBuggyInput In; In.Throttle = Speed > 0.f ? 1.f : 0.f; Car->bAutoDrive = true; Car->AutoInput = In; R->GetWorld()->Step(1.f / 60.f); }
+				const float Got = Car->GetState().Boost;
+				Car->bAutoDrive = false; Car->PlaceAt(At, Ahead, 0.f); Car->AddBoost(-1.f); Car->AddBoost(.5f);
+				return Got;
+			};
+			const float Fast = Earned(13.f, 10.f), Still = Earned(0.f, 10.f), Off = Earned(13.f, 0.f);
+			Expect(Fast > .08f && Fast < .35f && Still < .001f, "driving fast fills the boost, standing doesn't: " + std::to_string(Fast) + " and " + std::to_string(Still));
+			Expect(Off < Fast * .5f, "without the refill there's hardly any: " + std::to_string(Off));
+			AArsenal::DriveRefillOverride = -1.f;
+			R->Arms()->RefreshBoost();
+		}
 		Expect(FMath::IsNearlyEqual(FGameData::Get().Car("Buggy", {}).Stats.FindRef("BoostSeconds"), 3.f), "larger tank on the stock buggy");
 		{
 			// The F1 line for comparing brings the old boost back for new cars, and leaves the levels from 5 and 6 on alone.
