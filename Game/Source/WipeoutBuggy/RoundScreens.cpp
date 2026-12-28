@@ -1001,7 +1001,10 @@ void SRoundScreens::ItemSlots(const FPainter& P) const
 	for (int32 i = 0; i < AItemThrower::Slots; ++i)
 	{
 		const bool bReady = T->Left(i) > 0, bInHand = T->HeldSlot() == i;
-		const float Hop = T->SinceFilled(i) < .45f && !FGameSettings::Live.bCalm ? FMath::Sin(T->SinceFilled(i) / .45f * PI) * 22.f : 0.f, R = bInHand ? 53.f : 47.f;
+		// More of them than before: it hops a second time and swells for a moment.
+		const float Grew = T->SinceGrown(i), Since = Grew < .9f ? FMath::Fmod(Grew, .45f) : T->SinceFilled(i);
+		const bool bMoves = !FGameSettings::Live.bCalm;
+		const float Hop = Since < .45f && bMoves ? FMath::Sin(Since / .45f * PI) * 22.f : 0.f, R = (bInHand ? 53.f : 47.f) + (Grew < .9f && bMoves ? 7.f * FMath::Sin(Grew / .9f * PI) : 0.f);
 		// Above the weapons, side by side
 		const FVector2f C(W - 28 - 170 - 60 + i * 122 + ShakeOf(i ? FName("Item1") : FName("Item0")), H - 28 - 178 - 74 - Hop);
 		P.Circle(C, R + 5.f, Ink);
@@ -1010,9 +1013,34 @@ void SRoundScreens::ItemSlots(const FPainter& P) const
 		{
 			TArray<FVector2f> Rim;
 			for (int32 k = 0; k <= FMath::RoundToInt(28 * T->Charge(i)); ++k) { const float A = -PI * .5f + k * PI / 14.f; Rim.Add(C + FVector2f(FMath::Cos(A), FMath::Sin(A)) * (R - 2.f)); }
-			if (Rim.Num() > 1) P.Line(Rim, ItemColor(i), 6.f);
+			if (Rim.Num() > 1) P.Line(Rim, ItemColor(i), 10.f);
 		}
-		P.Image(i ? TEXT("item-goat") : TEXT("item-grandpa"), C - FVector2f(48, 56), { 96, 96 }, bReady ? FLinearColor::White : FLinearColor(.35f, .38f, .42f, .8f));
+		const FLinearColor Tint = bReady ? FLinearColor::White : FLinearColor(.35f, .38f, .42f, .8f);
+		const TCHAR* Face = i ? TEXT("item-goat") : TEXT("item-grandpa");
+		// As many as will come: one, three, or a whole group. The one in front is drawn last.
+		static const FVector3f One[] = { { 0, -8, 96 } }, Three[] = { { -25, -20, 56 }, { 25, -20, 56 }, { 0, 0, 72 } }, Many[] = { { -20, -31, 44 }, { 20, -31, 44 }, { -32, -4, 50 }, { 32, -4, 50 }, { 0, 0, 64 } };
+		const int32 Step = AItemThrower::StepOf(i);
+		for (const FVector3f& F : Step == 0 ? TConstArrayView<FVector3f>(One) : Step == 1 ? TConstArrayView<FVector3f>(Three) : TConstArrayView<FVector3f>(Many)) P.Image(Face, C + FVector2f(F.X - F.Z * .5f, F.Y - F.Z * .5f), { F.Z, F.Z }, Tint);
+		// What it does, without a word: his shout runs out to both sides, and the goat goes for somebody and hits.
+		const FLinearColor Sign = bReady ? ItemColor(i) : Hex(0x6C7E8E);
+		if (!i)
+		{
+			const float Beat = bReady && bMoves ? FMath::Fmod(float(Now) * 1.2f, 1.f) : 1.f;
+			for (int32 k = 0; k < 2; ++k) for (const float Way : { -1.f, 1.f })
+			{
+				TArray<FVector2f, TInlineAllocator<8>> Arc;
+				for (int32 a = -3; a <= 3; ++a) { const float A = a * .13f; Arc.Add(C + FVector2f(FMath::Cos(A) * Way, FMath::Sin(A)) * (R + 13.f + 9.f * k)); }
+				const float Full = FMath::Clamp(Beat * 3.f - k, .35f, 1.f);
+				P.Line(Arc, Ink.CopyWithNewOpacity(Full), 9.f); P.Line(Arc, Sign.CopyWithNewOpacity(Full), 5.f);
+			}
+		}
+		else
+		{
+			const FVector2f Hit = C + FVector2f(R - 4.f, -R + 10.f);
+			P.Star(Hit, 19.f, bReady ? Mustard : Sign, bReady && bMoves ? 14.f * FMath::Sin(float(Now) * 5.f) : 0.f);
+		}
+		// How long it still takes, in the middle where the eye already is
+		if (const float After = AItemThrower::AgainOf(i); !bReady && After > 0.f && Round->GetPhase() == ERoundPhase::Fighting) P.Text(FString::FromInt(FMath::CeilToInt(After * (1.f - T->Charge(i)))), C - FVector2f(0, 26), EFont::Black, 36, Cream, EAlign::Center, 6);
 		if (T->Left(i) > 1) P.Text(FString::Printf(TEXT("%d"), T->Left(i)), C + FVector2f(34, -52), EFont::Black, 34, Cream, EAlign::Center, 5);
 		if (P.bPad) { const FKeyName K = HintFor(i ? EAct::Item2 : EAct::Item1); P.Key(K, C + FVector2f(-FPainter::KeyWidth(K, true) * .5f, R - 24)); }
 		else
@@ -1024,6 +1052,21 @@ void SRoundScreens::ItemSlots(const FPainter& P) const
 			P.Fill(M + FVector2f(5, 22), { 24, 3 }, Ink);
 			P.Fill(M + FVector2f(15.5f, 4), { 3, 19 }, Ink);
 		}
+	}
+	// What the last throw did, beside its picture. It counts up while it's still at it.
+	if (FSpeedLab::bNoNumbers) return;
+	float Y = H - 28 - 178 - 74 - 24;
+	for (int32 i = AItemThrower::Slots - 1; i >= 0; --i)
+	{
+		if (!T->IsTelling(i)) continue;
+		const bool bMore = AItemThrower::CrewOf(i) > 1;
+		const FString Who = i ? (bMore ? TEXT("Goats: ") : TEXT("Goat: ")) : (bMore ? TEXT("Grandpas: ") : TEXT("Grandpa: ")), Line = Who + Number(T->Told(i)) + (i ? TEXT(" butted away") : TEXT(" sent flying"));
+		const float Wide = Measure(Line, Font(EFont::Black, 30)).X + 40.f;
+		const FPainter Q = P.Faded(FMath::Clamp((AItemThrower::TellsFor - T->SinceTold(i)) * 3.f, 0.f, 1.f));
+		const FVector2f A(W - 28 - 170 - 60 - 47 - 40 - Wide, Y);
+		Q.Plate(EPlate::Navy, A, { Wide, 50 });
+		Q.Text(Line, A + FVector2f(20, 6), EFont::Black, 30, ItemColor(i));
+		Y -= 58.f;
 	}
 }
 

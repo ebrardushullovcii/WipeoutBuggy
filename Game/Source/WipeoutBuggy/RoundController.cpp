@@ -342,7 +342,9 @@ void ARoundController::AimItem(float Dt, bool bMayAim)
 	if (!T) return;
 	if (!bMayAim) T->Cancel();
 	FVector2f Nudge = FVector2f::ZeroVector;
-	if (T->IsAiming())
+	// With free look the ring goes where the player looks. The other cameras don't follow the mouse, so there it still moves the ring.
+	const bool bRing = !LooksWhileAiming();
+	if (T->IsAiming() && bRing)
 	{
 		const FVector2f Pad(GetInputAnalogKeyState(EKeys::Gamepad_RightX), GetInputAnalogKeyState(EKeys::Gamepad_RightY));
 		if (Pad.Size() > .2f) Nudge += Pad * AItemThrower::StickSpeed * 100.f * Dt;
@@ -350,7 +352,7 @@ void ARoundController::AimItem(float Dt, bool bMayAim)
 	// Tests run beside somebody who works on this computer, so those leave the mouse alone.
 	FSlateApplication& App = FSlateApplication::Get();
 	const TSharedPtr<SViewport> View = GetWorld()->GetGameViewport() ? GetWorld()->GetGameViewport()->GetGameViewportWidget() : nullptr;
-	const bool bMouse = T->IsAiming() && !T->HeldByPad() && !FApp::IsUnattended() && View && App.IsActive();
+	const bool bMouse = T->IsAiming() && bRing && !T->HeldByPad() && !FApp::IsUnattended() && View && App.IsActive();
 	if (bMouse)
 	{
 		const FGeometry& G = View->GetCachedGeometry();
@@ -377,10 +379,17 @@ void ARoundController::LookAround(bool bMayLook)
 	Car->View.bCrowdKey = bMayLook && (IsInputKeyDown(Set.KeyOf(EAct::Watch, false)) || IsInputKeyDown(Set.KeyOf(EAct::Watch, true)));
 	// The mouse wheel always looks behind, like the other two mouse buttons always throw.
 	Car->View.bBehindKey = bMayLook && (IsInputKeyDown(Set.KeyOf(EAct::Behind, false)) || IsInputKeyDown(Set.KeyOf(EAct::Behind, true)) || IsInputKeyDown(EKeys::MiddleMouseButton));
-	const bool bLook = bMayLook && !Car->View.bAiming;
+	const bool bLook = bMayLook && (!Car->View.bAiming || LooksWhileAiming());
 	// The car may take a frame longer to look, so points add up until it does.
 	Car->View.Mouse = bLook ? Car->View.Mouse + By : FVector2f::ZeroVector;
 	Car->View.Stick = bLook ? FVector2f(GetInputAnalogKeyState(EKeys::Gamepad_RightX), GetInputAnalogKeyState(EKeys::Gamepad_RightY)) : FVector2f::ZeroVector;
+	if (bLook && Car->View.bAiming && (!By.IsNearlyZero(.01f) || Car->View.Stick.Size() > .2f)) Round->Items()->LooksAround();
+}
+
+bool ARoundController::LooksWhileAiming() const
+{
+	const ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn());
+	return AItemThrower::bFreeLook && Car && Car->View.Now() == EDriveCamera::Look;
 }
 
 void ARoundController::UpdateHiddenComponents(const FVector& ViewLocation, TSet<FPrimitiveComponentId>& Hidden)

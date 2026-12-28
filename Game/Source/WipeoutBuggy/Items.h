@@ -18,7 +18,7 @@ class AItemThrower : public AActor
 	GENERATED_BODY()
 
 public:
-	static constexpr int32 Slots = 2;
+	static constexpr int32 Slots = 2, Steps = 3, MostCrew = 6;
 
 	AItemThrower();
 	void Setup(ARoundGame* InRound);
@@ -34,6 +34,8 @@ public:
 	void Cancel() { Held = INDEX_NONE; }
 	/** Once per frame, in real seconds. Nudge moves the ring over the ground, in cm to the right and away from you. */
 	void Aim(const FVector2f& Nudge, float Dt);
+	/** The player is turning the view right now, so the ring goes along with it. */
+	void LooksAround() { LookFresh = .2f; }
 	/** What's in the air, what's lying around, and what gets ready again. */
 	void Advance(float Dt);
 	/** Models, springboard and marks, once per frame after the car has moved. */
@@ -52,11 +54,31 @@ public:
 	/** Where the item sits before it flies. */
 	FVector Hand() const;
 	float ArchTo(const FVector& To) const;
-	static float ReachOf(int32 Slot) { return (Reach[Slot] >= 0.f ? Reach[Slot] : InData(Slot, "Reach")) * ReachScale; }
-	static float RingOf(int32 Slot) { return Ring[Slot] >= 0.f ? Ring[Slot] : InData(Slot, "Ring"); }
+	static float ReachOf(int32 Slot) { return InStep(Slot, "Reach") * Reach[Slot] * ReachScale; }
+	static float RingOf(int32 Slot) { return InStep(Slot, "Ring") * Ring[Slot]; }
+
+	// ---- how they grow with the waves: data/item_steps.csv
+	/** 0, 1 or 2. It only depends on the wave, so a saved round needs no number of its own. */
+	static int32 StepAt(int32 Slot, int32 Wave);
+	static int32 StepOf(int32 Slot) { return StepAt(Slot, WaveSeen); }
+	static float InStep(int32 Slot, FName Column);
+	static int32 CrewOf(int32 Slot) { return FMath::Clamp(FMath::RoundToInt(InStep(Slot, "Crew")), 1, MostCrew); }
+	/** Endless goes on far beyond the last step, so they get a little stronger with every wave there. */
+	static float Grown() { return 1.f + FMath::Clamp(GrowsLate * (WaveSeen - 30), 0.f, .5f); }
+	/** Seconds since one of them grew. */
+	float SinceGrown(int32 Slot) const { return GrownFor[Slot]; }
+	/** How many the last throw has hit so far, and seconds since the last of them. */
+	int32 Told(int32 Slot) const { return Tally[Slot]; }
+	float SinceTold(int32 Slot) const { return TallyAge[Slot]; }
+	static constexpr float TellsFor = 4.f;
+	bool IsTelling(int32 Slot) const { return bTells && Tally[Slot] > 0 && TallyAge[Slot] < TellsFor; }
+	/** Who the goats go for first if they land where the ring is now. */
+	const TArray<int32>& Targets() const { return Marked; }
+	/** Seconds from one to the next within a wave. Below zero only a new wave brings one. */
+	static float AgainOf(int32 Slot) { return bAgain ? InData(Slot, "Recharge") * AgainScale : -1.f; }
 	int32 Left(int32 Slot) const { return Count[Slot]; }
 	/** Where the last one of these is, so people fall away from it and not from the car. */
-	FVector2f LastAt(int32 Slot) const { const FThrown* L = nullptr; for (const FThrown& B : Flying) if (B.bUsed && B.bDown && B.Slot == Slot && (!L || B.Age < L->Age)) L = &B; return L ? FVector2f(L->At.X, L->At.Y) : FVector2f::ZeroVector; }
+	FVector2f LastAt(int32 Slot) const { if (Slot && !LastButt.IsZero()) return LastButt; const FThrown* L = nullptr; for (const FThrown& B : Flying) if (B.bUsed && B.bDown && B.Slot == Slot && (!L || B.Age < L->Age)) L = &B; return L ? FVector2f(L->At.X, L->At.Y) : FVector2f::ZeroVector; }
 	/** From 0 to 1 until the next one is ready. */
 	float Charge(int32 Slot) const;
 	/** Seconds since a new wave filled this one up. */
@@ -69,10 +91,22 @@ public:
 	int32 Thrown = 0, Refused = 0, RefusedSlot = 0;
 
 	/** For the F1 menu. */
-	/** Metres. Below zero means what data/items.csv says. */
-	static inline float Reach[Slots] = { -1.f, -1.f }, Ring[Slots] = { -1.f, -1.f };
+	/** Shares of what data/item_steps.csv says. */
+	static inline float Reach[Slots] = { 1.f, 1.f }, Ring[Slots] = { 1.f, 1.f };
+	/** The mouse and the stick keep turning the view while aiming, and the ring goes where the player looks. Off: they move the ring, as before. */
+	static inline bool bFreeLook = true;
+	/** Whether they get ready again within a wave, and how long that takes as a share of the table. */
+	static inline bool bAgain = true;
+	static inline float AgainScale = 1.f;
+	/** 0: by the wave. 1 to 3: that step, for trying them out. */
+	static inline int32 ForcedStep = 0;
+	static inline float GrowsLate = .02f;
+	static inline int32 WaveSeen = 1;
+	/** The preview in the ring, the count beside the pictures, people flying instead of sliding, and how high. */
+	static inline bool bPreview = true, bTells = true, bFly = true;
+	static inline float FlyHigh = 1.f;
 	static float InData(int32 Slot, FName Column);
-	static inline float ReachScale = 1.f, FlightScale = 1.f, Stick = 6.f, StickSpeed = 25.f, MouseScale = 1.f, AimTime = 1.f, Again = -1.f;
+	static inline float ReachScale = 1.f, FlightScale = 1.f, Stick = 6.f, StickSpeed = 25.f, MouseScale = 1.f, AimTime = 1.f;
 	static inline int32 PerWave = 1;
 	/** Off: they only lie there for a while, for trying out how it feels to aim. */
 	static inline bool bReal = true;
@@ -80,7 +114,7 @@ public:
 	/** Grandpa shouts this many seconds after he lands, below zero what the data says. He sleeps on when fewer people are near than this. */
 	static inline float ShoutAfter = -1.f;
 	static inline int32 SleepsBelow = 4;
-	static inline float GoatAfter = -1.f, GoatButts = 15.f, GoatSeconds = 30.f, GoatSpeed = 14.f;
+	static inline float GoatAfter = -1.f, GoatButts = 1.f, GoatSeconds = 30.f, GoatSpeed = 14.f;
 	/** How many people each of them has hit in this round. */
 	int32 Beaten[Slots] = { 0, 0 };
 	/** The rope of floats while aiming. Off: lines drawn on the screen. */
@@ -91,7 +125,7 @@ public:
 	static TConstArrayView<const TCHAR*> Clips();
 	/** The rope is there, so nobody has to draw lines. */
 	bool HasFloats() const { return bFloats && Art.Has("Aim_Float"); }
-	static inline bool bLooks = true, bFlipped = false, bShowHits = true, bInGame = true;
+	static inline bool bLooks = true, bFlipped = false, bShowHits = false, bInGame = true;
 
 private:
 	friend class FRoundSave;
@@ -110,15 +144,29 @@ private:
 		/** What Draw shows. */
 		FName Clip; float Time = 0.f, Size = 1.f;
 		FVector StarAt; float StarAge = 10.f;
-		FPropMemo Memo[5];
+		/** Grandpa's friends stand around him. The goats each go their own way, so every goat is a throw of its own. */
+		int32 Crew = 1;
+		/** How he stood when he landed, so their row doesn't turn with him when they leave. */
+		float Stands = 0.f;
+		/** One of the herd, but not the first. */
+		bool bFriend = false;
+		/** How far the shout has run already, in cm. It throws people as it gets to them. */
+		float Front = -1.f;
+		FPropMemo Memo[MostCrew][5];
 	};
 	/** The goat starts landing this long before he touches the ground. */
 	static constexpr float InAir = .1f;
 	void Land(FThrown& B);
 	void Grandpa(FThrown& B, float Dt);
 	void GoatRuns(FThrown& B, float Dt);
-	const struct FSurfer* PickPrey(const FThrown& B) const;
-	void Hit(int32 Slot, struct FSurfer& S, const FVector2f& Way);
+	/** Whoever is closest to the tank and nobody else's. Shunned and Butted may be empty. */
+	const struct FSurfer* PickPrey(const FVector& From, int32 Shunned, const TMap<int32, double>* Butted, TConstArrayView<int32> Taken) const;
+	void Hit(int32 Slot, struct FSurfer& S, FVector2f Way);
+	/** Everybody the shout has reached by now. */
+	void RunShout(FThrown& B, float Dt);
+	/** Where one of Grandpa's friends stands, in cm from him. */
+	static FVector2f PlaceOf(int32 Friend, float Yaw);
+	void SeeWave();
 	int32 PeopleNear(const FVector& Where, float Metres) const;
 	void Gone(FThrown& B);
 	static void Show(FThrown& B, FName Clip, float Time, float Size = 1.f) { B.Clip = Clip; B.Time = Time; B.Size = Size; }
@@ -134,7 +182,9 @@ private:
 	FTransform BoardAt() const;
 	FTransform Seat() const;
 	void ReadBoard();
-	void DrawModel(int32 Slot, FName Clip, float Time, const FTransform& Where, FPropMemo* Memo);
+	void DrawModel(int32 Slot, FName Clip, float Time, const FTransform& Where, FPropMemo* Memo, float Fade = 1.f, bool bRings = true);
+	/** Shows what will happen: the shout running outward, or a mark over everybody the goats go for first. */
+	void DrawPreview();
 	void DrawAim();
 	void DrawTry(float Dt);
 	void Hum();
@@ -144,6 +194,14 @@ private:
 	void Throw(int32 Slot, const FVector& To, bool bDrop);
 	/** Sticks the ring to the thickest crowd ahead. False when there's none within reach. */
 	bool LookForCrowd();
+	/** The ring goes where the player looks, a little toward the thickest crowd there, and stays with it. */
+	void AimFree(const FVector2f& Nudge, float Dt, bool bFirst);
+	/** Whether a spot on the ground is in the picture, or nearly. */
+	bool InPicture(const FVector2f& P) const;
+	/** Puts the ring there. A jump is a quick slide, and everything else follows without any delay. */
+	void Settle(const FVector2f& Want, bool bJump, float Dt);
+	/** The distance with the most people in this direction, in cm. Below zero without any. */
+	float BestDistance(const FVector2f& Way, float Far) const;
 	void StickTo(int32 Surfer, const FVector2f& Offset);
 	const struct FSurfer* Anchored() const;
 	/** The closest place where something can stand. */
@@ -166,12 +224,21 @@ private:
 	FName BoardCar, Bars;
 	FVector BoardSpot = FVector::ZeroVector;
 	float BoardSize = 1.f, BarsWide = 1.f;
-	FPropMemo BoardMemo, BarsMemo, HeldMemo[5], TryMemo[5];
+	FPropMemo BoardMemo, BarsMemo, HeldMemo[5], TryMemo[5], GhostMemo[MostCrew][5];
 
 	int32 Held = INDEX_NONE;
 	FKey HeldKey;
 	bool bAiming = false, bBlocked = false, bByHand = false, bWasAhead = false;
 	float HoldTime = 0.f, Still = 0.f, LookWait = 0.f;
+	/** Free look: how long the view still counts as turning, how far away the ring is, how high the view was, and the pull toward the crowd. */
+	float LookFresh = 0.f, Dist = 1500.f, TiltWas = 0.f, Tilted = 100.f;
+	bool bWasLooking = false;
+	/** Where the ring is, seen from the car. */
+	FVector2f Offset = FVector2f::ZeroVector, Pull = FVector2f::ZeroVector, LastButt = FVector2f::ZeroVector;
+	TArray<int32> Marked;
+	float MarkWait = 0.f;
+	int32 Tally[Slots] = { 0, 0 };
+	float TallyAge[Slots] = { 100.f, 100.f }, GrownFor[Slots] = { 100.f, 100.f };
 	/** The surfer the ring sticks to and how far beside them it is. Without one, the ring moves along with the car: Free is to the right and ahead. */
 	int32 Anchor = INDEX_NONE;
 	FVector2f Beside = FVector2f::ZeroVector, Free = FVector2f::ZeroVector, Blend = FVector2f::ZeroVector, Point = FVector2f::ZeroVector;

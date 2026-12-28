@@ -33,6 +33,7 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `cars` | One car as you get it, before any upgrades |
 | `car_extras` | One car's favorite ground, tower bonus and unique trick |
 | `items` | One item the car can throw, see [docs/road-items.md](../docs/road-items.md) |
+| `item_steps` | One of the three steps in which a thrown item grows with the waves: from which wave, how many come, how far, how wide, how hard |
 | `towers`, `tower_upgrades` | One tower, and one of its 12 upgrades with price and text |
 | `tower_stats` | One number of a tower or upgrade |
 | `handbags` | One size of Nana's Handbag that Big Phony throws (`FromTier`, `Holds`, `Health`, `HealthPerWave`, `Shares`), see [docs/big-phony.md](../docs/big-phony.md) |

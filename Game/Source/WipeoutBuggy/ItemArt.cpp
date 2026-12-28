@@ -136,26 +136,65 @@ FTransform AItemThrower::Seat() const
 
 // ---------------------------------------------------------------- everything you see
 
-void AItemThrower::DrawModel(int32 Slot, FName Clip, float Time, const FTransform& Where, FPropMemo* Memo)
+void AItemThrower::DrawModel(int32 Slot, FName Clip, float Time, const FTransform& Where, FPropMemo* Memo, float Fade, bool bRings)
 {
 	if (Slot)
 	{
-		Art.Put("Goat", Where, Clip, Time, &Memo[0]);
+		Art.Put("Goat", Where, Clip, Time, &Memo[0], Fade);
 		if (Clip == Does::Leave) Art.Put("Goat_Thread", Where, Clip, Time, &Memo[1]);
 		return;
 	}
-	Art.Put("Grandpa", Where, Clip, Time, &Memo[0]);
+	Art.Put("Grandpa", Where, Clip, Time, &Memo[0], Fade);
 	// The small parts are only drawn while they can be seen.
 	const bool bAsleep = Clip == Does::Sleep || Clip == Does::Stir || Clip == Does::Drop;
 	if (bAsleep || (Clip == Does::Wake && Time < 21.f / 30.f)) Art.Put("Grandpa_Paper", Where, Clip, Time, &Memo[1]);
 	if (bAsleep || (Clip == Does::Wake && Time < 4.f / 30.f)) Art.Put("Grandpa_Zzz", Where, Clip, Time, &Memo[2]);
 	if (Clip == Does::Stomp || (Clip == Does::Fold && Time > 26.f / 30.f)) Art.Put("Grandpa_Grumble", Where, Clip, Time, &Memo[3]);
-	if (Clip == Does::Shout && Time > .6f)
+	if (bRings && Clip == Does::Shout && Time > .6f)
 	{
 		// The rings end where the shout ends.
 		FTransform Wide = Where;
 		Wide.SetScale3D(Where.GetScale3D() * RingOf(0) / ShoutWide);
-		Art.Put("Grandpa_Shout", Wide, Clip, Time, &Memo[4]);
+		Art.Put("Grandpa_Shout", Wide, Clip, Time, &Memo[4], Fade);
+	}
+}
+
+void AItemThrower::DrawPreview()
+{
+	const int32 Crew = CrewOf(Held);
+	const float Yaw = ToCamera();
+	const auto Put = [&](int32 k, const FVector2f& P, FName Clip, float Time, bool bRings) { DrawModel(Held, Clip, Time, FTransform(FPropArt::Facing(Yaw), FVector(P.X, P.Y, Height(P, At.Z))), GhostMemo[k], .5f, bRings); };
+	if (!Held)
+	{
+		// They shout again and again without a sound, and the rings run as far as the real ones will.
+		const float Long = Seconds(Does::Shout), Time = FMath::Fmod(ArtClock * 1.15f, Long + .15f);
+		for (int32 k = 0; k < Crew; ++k) Put(k, FVector2f(At.X, At.Y) + PlaceOf(k, Yaw), Does::Shout, FMath::Min(Time, Long - .01f), k == 0);
+		return;
+	}
+	for (int32 k = 0; k < Crew; ++k)
+	{
+		const float A = k * 2.f * PI / FMath::Max(Crew - 1, 1);
+		Put(k, FVector2f(At.X, At.Y) + (k ? FVector2f(FMath::Cos(A), FMath::Sin(A)) * 330.f : FVector2f::ZeroVector), "Goat_Mad", ArtClock + k * .4f, false);
+	}
+	// A star over everybody they go for first, and a trail of dots that runs there
+	for (const int32 Id : Marked)
+	{
+		const FSurfer* S = Round->Crowd()->Find(Id);
+		if (!S) continue;
+		Art.Put("Goat_Star", FTransform(FPropArt::Facing(Yaw), S->Pos + FVector(0, 0, 270. + 25. * FMath::Sin(ArtClock * 7.f)), FVector(.8f)));
+		const FVector2f From(At.X, At.Y), To = S->Flat();
+		const float Far = FVector2f::Distance(From, To);
+		if (Far < 200.f) continue;
+		const FQuat Along = FRotationMatrix::MakeFromYZ(FVector(To.X - From.X, To.Y - From.Y, 0.), FVector::UpVector).ToQuat();
+		// At most 24 of them, however far away he is
+		const float Gap = FMath::Max(180.f, Far / 24.f);
+		float Z = At.Z;
+		for (float D = FMath::Fmod(ArtClock * 600.f, Gap); D < Far; D += Gap)
+		{
+			const FVector2f P = FMath::Lerp(From, To, D / Far);
+			Z = Height(P, Z);
+			Art.Put("Aim_Float_White", FTransform(Along, FVector(P.X, P.Y, Z + 25.f), FVector(FloatSize)));
+		}
 	}
 }
 
@@ -251,14 +290,23 @@ void AItemThrower::Draw(float Dt)
 	}
 	if (IsHeld()) DrawModel(Held, Held ? FName("Goat_Hold") : Does::Sleep, ArtClock, Seat(), HeldMemo);
 	if (IsAiming() && HasFloats()) DrawAim();
+	if (IsAiming() && bPreview && !bBlocked) DrawPreview();
 	for (FThrown& B : Flying)
 	{
-		if (!B.bUsed) continue;
+		if (!B.bUsed || B.Clip.IsNone()) continue;
 		// On the board it moves with the car, in the air it turns to the camera, and on the ground it goes its own way.
 		FTransform Where(FPropArt::Facing(B.Yaw), B.At, FVector(B.Size));
 		if (!B.bDown && B.T < 0.f) Where = Seat();
 		else if (!B.bDown) Where.SetRotation(FQuat::Slerp(B.Turn, Where.GetRotation(), FMath::Min(B.T * 3.f, 1.f)));
-		DrawModel(B.Slot, B.Clip, B.Time, Where, B.Memo);
+		DrawModel(B.Slot, B.Clip, B.Time, Where, B.Memo[0]);
+		// Grandpa's friends come out of the same throw: they spread on the way and do everything he does, each a blink later.
+		const float Apart = B.bDown ? 1.f : FMath::SmoothStep(.15f, 1.f, B.T);
+		if (Apart > 0.f) for (int32 k = 1; k < B.Crew; ++k)
+		{
+			const FVector2f To = PlaceOf(k, B.Stands) * Apart, P(B.At.X + To.X, B.At.Y + To.Y);
+			const bool bLoops = B.Clip == Does::Sleep || B.Clip == Does::Stir || B.Clip == Does::Stomp;
+			DrawModel(0, B.Clip, bLoops ? B.Time + .37f * k : FMath::Max(B.Time - .05f * k, 0.f), FTransform(Where.GetRotation(), FVector(P.X, P.Y, B.bDown ? Height(P, B.At.Z) : B.At.Z), Where.GetScale3D()), B.Memo[k], 1.f, false);
+		}
 		if (B.StarAge < .2f) Art.Put("Goat_Star", FTransform(FPropArt::Facing(ToCamera()), B.StarAt, FVector(FMath::Lerp(.3f, 1.f, FMath::Min(B.StarAge * 15.f, 1.f)))));
 	}
 	DrawTry(bStill ? 0.f : Dt);

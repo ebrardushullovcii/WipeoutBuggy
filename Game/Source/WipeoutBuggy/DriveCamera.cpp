@@ -204,7 +204,7 @@ void FDriveCamera::LookAround(float Real, float CarTurned)
 	// Holding still means turning against the car. Without that, the view turns along with it.
 	if (bHoldStill && !bHome && Idle < (Back > 0.f ? Back : 1.f))
 	{
-		const float Still = CarTurned * (StillFrom > 0.f ? FMath::SmoothStep(StillFrom * 0.25f, StillFrom, FMath::Abs(WantYaw)) : 1.f);
+		const float Still = CarTurned * (StillFrom > 0.f && !(bAiming && Idle <= 0.f) ? FMath::SmoothStep(StillFrom * 0.25f, StillFrom, FMath::Abs(WantYaw)) : 1.f);
 		WantYaw -= Still; Yaw -= Still;
 	}
 	if (bHome) WantYaw = WantUp = 0.f;

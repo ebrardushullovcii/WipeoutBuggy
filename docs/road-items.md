@@ -1,5 +1,20 @@
 # Items you throw from the car
 
+## How they work since version 13.1
+
+**The owner's wish of 28 December 2026:** understand them without reading, look around freely while aiming, and have them matter late in a round. The numbers and the way they grow are agents' suggestions. Where this part and the plan below differ, this part counts.
+
+- **You look around as always while you aim,** also to the back. The ring lies where you look and is pulled up to 6 m toward the thickest crowd there. Looking farther down brings it closer. Stop looking, and it stays with its crowd while the car turns. It only finds a new one when it's out of the picture or out of reach.
+- **The two cameras that don't follow the mouse** still let mouse and right stick move the ring, and the car's turning doesn't drag it along. The old way is a switch in F1.
+- **The ring shows what will happen.** Grandpa's shout runs outward again and again. The goats' first targets get a star, and a trail of dots runs to them.
+- **People fly.** The shout runs outward at 45 m/s and throws them as it reaches them. Whoever stands on the tank's side flies at most a third as far, so nobody gets a free ride.
+- **They grow by themselves,** in [`data/item_steps.csv`](../data/item_steps.csv): one, then three from wave 8, then five Grandpas and six goats from wave 18. After wave 30 they get 2% stronger per wave, up to 50%. The step only depends on the wave, so a saved round needs nothing new.
+- **In a herd every goat runs right through:** everybody close to the one it butts goes flying too.
+- **Ready again** with every new wave, and within a wave after `Recharge` seconds of fighting in [`data/items.csv`](../data/items.csv).
+- **The two pictures** show how many will come and what they do: shout waves to both sides, or a star. While one recharges it's gray, with a rim that fills up and the seconds. Beside them stands what the last throw did, like "Grandpa: 143 sent flying".
+
+# The plan before that
+
 **This is the plan to build from.** It replaces the old one, where items lay on a road and waited. Surfers come from all sides now, so an item that waits in one place mostly waits for nobody.
 
 **Decided by the owner on 23 December 2026:** you throw items from the car, like with a catapult. You see where they will land, and how far they fly depends on the item. You bring two kinds to each map, next to your four towers, and each has its own button.

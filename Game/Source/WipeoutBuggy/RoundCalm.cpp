@@ -59,9 +59,9 @@ void SRoundScreens::Watch(float Pace)
 	if (const AItemThrower* T = Round->Items())
 	{
 		uint32 Ready = 0;
-		for (int32 i = 0; i < AItemThrower::Slots; ++i) Ready = Ready * 100 + T->Left(i) + 1;
+		for (int32 i = 0; i < AItemThrower::Slots; ++i) Ready = Ready * 100 + T->Left(i) + 1 + 10 * AItemThrower::StepOf(i);
 		Signs.Watch(ESign::Throws, HashCombine(bButtons ? Ready : 0u, uint32(T->Refused)));
-		Signs.Want(ESign::Throws, T->IsHeld());
+		Signs.Want(ESign::Throws, T->IsHeld() || T->IsTelling(0) || T->IsTelling(1));
 	}
 	const FCarTrick& Trick = Round->Trick;
 	Signs.Watch(ESign::Trick, HashCombine(bButtons && Trick.Charge() >= 1.f ? 1u : 0u, uint32(Trick.Refused)));
