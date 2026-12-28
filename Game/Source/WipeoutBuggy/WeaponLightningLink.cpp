@@ -218,7 +218,7 @@ public:
 			if (K.Gone < 0.0) bLinked = bBalloon[c] = true;
 			DrawLink(K, c, Thick, bCling);
 		}
-		if (FLinkLook::bStrikes) for (const FStrike& S : Strikes) Fx().Bolt(S.From, S.To, 22.f, Sun, S.Seed + Flicker());
+		if (FLinkLook::bStrikes) for (const FStrike& S : Strikes) Fx().Bolt(S.From, S.To, 8.f * FLinkLook::Wide, Volts, S.Seed + Flicker());
 		for (FHang& H : Hangs) DrawPeg(H);
 		if (!PartShown()) return;
 		FName Clip = CatClip(bLinked, bCling);
@@ -329,24 +329,36 @@ private:
 		}
 	}
 
-	/** Real lightning: crooked, white inside, never the same for long, with a few short branches. Not more pieces for a longer wire, only longer ones. */
+	/** Deeper than the weapons' usual yellow, which turns to cream when it glows. */
+	static inline const FLinearColor Volts = FLinearColor(1.f, 0.55f, 0.02f);
+
+	/** Real lightning: thin, crooked, white inside and never the same for long, with a second fine strand around it. A longer wire has longer pieces, not more. */
 	void Crackle(const FLink& K, const FVector& End, float Thick, int32 c) const
 	{
 		const FVector Way = End - K.From;
 		const float Long = float(Way.Size());
 		if (Long < 50.f) return;
 		const FVector Side = FVector::CrossProduct(Way, FVector::UpVector).GetSafeNormal();
-		const int32 N = FMath::Clamp(FMath::RoundToInt(Long / 330.f), 3, 12);
-		FRandomStream Shape(Flicker() * 31 + c * 977); // only looks, so never the round's own dice
-		FVector Was = K.From;
-		for (int32 i = 1; i <= N; ++i)
+		const int32 N = FMath::Clamp(FMath::RoundToInt(Long / 210.f), 4, 14);
+		// It hits a wider strip on higher levels. That shows in how far it swings, not in how thick it is.
+		const float Wide = FLinkLook::Wide * FMath::Lerp(0.8f, 1.2f, FMath::Clamp(Thick - 1.f, 0.f, 1.f));
+		for (int32 Strand = 0; Strand < 2; ++Strand)
 		{
-			// Mostly to the sides. Up and down only a little, or it dips into the road.
-			const FVector At = i == N ? End : K.From + Way * (double(i) / N) + Side * Shape.FRandRange(-90.f, 90.f) * Thick + Skyward(Shape.FRandRange(-45.f, 70.f) * Thick);
-			Fx().Beam(Was, At, 26.f * Thick, Sun, 4.f);
-			Fx().Beam(Was, At, 11.f * Thick, Froth, 9.f);
-			if (i < N && i % 4 == 2) Fx().Beam(At, At + (Side * Shape.FRandRange(-1.f, 1.f) + Way / Long + Skyward(Shape.FRandRange(-0.2f, 0.7f))) * 170.f * Thick, 9.f * Thick, Sun, 6.f);
-			Was = At;
+			FRandomStream Shape(Flicker() * 31 + c * 977 + Strand * 7919); // only looks, so never the round's own dice
+			const float Swing = Thick * (Strand ? 1.5f : 1.f);
+			FVector Was = K.From;
+			for (int32 i = 1; i <= N; ++i)
+			{
+				// Mostly to the sides. Up and down only a little, or it dips into the road.
+				const FVector At = i == N ? End : K.From + Way * ((i + Shape.FRandRange(-0.3f, 0.3f)) / N) + Side * Shape.FRandRange(-75.f, 75.f) * Swing + Skyward(Shape.FRandRange(-40.f, 65.f) * Swing);
+				if (Strand) Fx().Beam(Was, At, 3.5f * Wide, Volts, 2.5f);
+				else
+				{
+					Fx().Beam(Was, At, 11.f * Wide, Volts, 1.6f);
+					Fx().Beam(Was, At, 4.5f * Wide, Froth, 8.f);
+				}
+				Was = At;
+			}
 		}
 	}
 
@@ -354,7 +366,7 @@ private:
 	void Spit(const FLink& K) const
 	{
 		FRandomStream Shape(Flicker() * 13 + K.Color * 59);
-		for (int32 i = 0; i < 3; ++i) Fx().Beam(K.From, K.From + Shape.VRand() * Shape.FRandRange(45.f, 95.f), 7.f, i ? Sun : Froth, 8.f);
+		for (int32 i = 0; i < 3; ++i) Fx().Beam(K.From, K.From + Shape.VRand() * Shape.FRandRange(45.f, 95.f), 3.5f * FLinkLook::Wide, i ? Volts : Froth, 4.f);
 	}
 
 	/** With every shock a flash runs along the wire, always from the car to the tower. */
@@ -362,7 +374,7 @@ private:
 	{
 		const float Long = LineLong(K), Head = float(Now() - LastShock) * FlashSpeed;
 		if (Long < 50.f || Head <= 0.f || Head - FlashLong >= Long) return;
-		Fx().Beam(LineAt(K, FMath::Max(Head - FlashLong, 0.f) / Long), LineAt(K, FMath::Min(Head / Long, 1.f)), 40.f, Froth, 10.f);
+		Fx().Beam(LineAt(K, FMath::Max(Head - FlashLong, 0.f) / Long), LineAt(K, FMath::Min(Head / Long, 1.f)), 16.f * FLinkLook::Wide, Froth, 10.f);
 	}
 
 	// ---------------------------------------------------------------- the washing line
@@ -535,6 +547,7 @@ static FTunePageMaker LightningLinkLines(TEXT("Mini evolutions"), 46, [](FTunePa
 static FTunePageMaker LightningLinkLook(TEXT("Weapon habits"), 44, [](FTunePage& P, UTunePanel&)
 {
 	P.Switch(TEXT("Lightning link: real lightning. Off, each tower has a wire of its own color"), "LinkElectric", [] { return FLinkLook::bElectric; }, [](bool b) { FLinkLook::bElectric = b; }).Starts(1).EveryCar();
+	P.Number(TEXT("Lightning link: how thick that lightning is"), TEXT("%"), "LinkWide", 10, 30, 400, 0, [] { return FLinkLook::Wide * 100.f; }, [](double V) { FLinkLook::Wide = float(V) / 100.f; }).Starts(100).EveryCar();
 	P.Switch(TEXT("Lightning link: bolts to whoever it hits, and a flash from the car to the tower"), "LinkStrikes", [] { return FLinkLook::bStrikes; }, [](bool b) { FLinkLook::bStrikes = b; }).Starts(1).EveryCar();
 	P.Switch(TEXT("Lightning link: a merged tower takes one wire, at its nearer half"), "LinkMergedOnce", [] { return FLinkLook::bMergedOnce; }, [](bool b) { FLinkLook::bMergedOnce = b; }).Starts(1).EveryCar();
 }, FTricks::Shown);
