@@ -21,7 +21,7 @@ namespace
 {
 	/** What waits: "Sunbreak Cay, wave 9", or "Tutorial, wave 3", also for one from before it was called that. */
 	bool TutorialWaits() { return FRoundSave::Get().Word(TEXT("mode")) == FFirstHour::Waves(); }
-	FString WhatWaits() { return (TutorialWaits() ? FString(TEXT("Tutorial")) : SMenuScreens::MapTitle(FRoundSave::Get().Word(TEXT("map")))) + TEXT(", ") + FGameData::Get().LevelName(FRoundSave::Get().Word(TEXT("difficulty"))) + TEXT(", ") + FRoundSave::Get().Line(); }
+	FString WhatWaits() { return (TutorialWaits() ? FString(TEXT("Tutorial")) : SMenuScreens::MapTitle(FRoundSave::Get().Word(TEXT("map"))) + TEXT(", ") + FGameData::Get().LevelName(FRoundSave::Get().Word(TEXT("difficulty")))) + TEXT(", ") + FRoundSave::Get().Line(); }
 }
 
 bool SMenuScreens::CanWait() const { return Round && FRoundSave::Get().CanWait(*Round, Me()); }

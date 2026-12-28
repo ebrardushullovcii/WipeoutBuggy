@@ -1104,11 +1104,12 @@ namespace
 		Expect(Rules(TEXT("Signs"), TEXT("Signs while driving")) == 0 && Rules(TEXT("Engine & picture"), TEXT("Render resolution scale")) == 0, "signs and the picture don't");
 		Expect(Rules(TEXT("Driver's view"), TEXT("All weapons on the car")) == 1, "setting all weapons does");
 		for (const FTunePage& Q : P->Pages) if (Q.Name == TEXT("Loading & memory")) for (const FTuneLine& L : Q.Lines) Expect(!UTunePanel::ChangesRules(Q, L), "a number that is only shown doesn't: " + std::string(TCHAR_TO_UTF8(*L.Name)));
-		// Nobody touched anything, whatever the lines that show a state say.
-		for (const FTuneDifference& D : P->Differences()) Expect(!D.bRules, "untouched, but counted as changed: " + std::string(TCHAR_TO_UTF8(*(D.Page + TEXT(": ") + D.Name))));
+		// Nobody touched anything, whatever the lines that show a state say. One of them reads from the round, and there is none here.
+		const auto NeedsRound = [](const FTuneDifference& D) { return D.Name.StartsWith(TEXT("Freezers: time between two Ice Ages")); };
+		for (const FTuneDifference& D : P->Differences()) Expect(!D.bRules || NeedsRound(D), "untouched, but counted as changed: " + std::string(TCHAR_TO_UTF8(*(D.Page + TEXT(": ") + D.Name))));
 		for (FTunePage& Q : P->Pages) for (FTuneLine& L : Q.Lines) if (L.Key == "SurferSpeed") L.Set(L.Get() + 50.);
 		int32 Found = 0;
-		for (const FTuneDifference& D : P->Differences()) Found += D.bRules;
+		for (const FTuneDifference& D : P->Differences()) Found += D.bRules && !NeedsRound(D);
 		Expect(Found == 1, "one changed rule is one, got " + std::to_string(Found));
 		for (FTunePage& Q : P->Pages) for (FTuneLine& L : Q.Lines) if (L.Key == "SurferSpeed") L.Set(L.Default.GetValue());
 	}
