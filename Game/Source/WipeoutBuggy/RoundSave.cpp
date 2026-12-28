@@ -426,6 +426,7 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 			One->SetNumberField(TEXT("goalTier"), T->Goals[Path]);
 			if (T->Goals[1 - Path]) One->SetNumberField(TEXT("otherGoal"), T->Goals[1 - Path]);
 		}
+		Put(One, TEXT("placedIn"), T->PlacedIn);
 		Put(One, TEXT("earned"), T->Earned); Put(One, TEXT("earnedAtStart"), T->EarnedAtWaveStart); Put(One, TEXT("earnedLast"), T->EarnedLastWave);
 		Put(One, TEXT("health"), T->Health); One->SetBoolField(TEXT("out"), T->IsBroken());
 		Put(One, TEXT("saved"), T->Character() ? T->Character()->Savings() : 0.f); // what lies in Clamantha's bank, or when Whistler rescues again
@@ -744,6 +745,7 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 		T->SetGoal(1 - GoalPath, Whole(One, TEXT("otherGoal"), 6));
 		T->SetGoal(GoalPath, Whole(One, TEXT("goalTier"), 6));
 		T->bToldReady = T->IsReady();
+		if (One->HasField(TEXT("placedIn"))) T->PlacedIn = Whole(One, TEXT("placedIn"));
 		T->Earned = (float)Num(One, TEXT("earned"), 0.0, 1e9); T->EarnedAtWaveStart = (float)Num(One, TEXT("earnedAtStart"), 0.0, 1e9); T->EarnedLastWave = (float)Num(One, TEXT("earnedLast"), 0.0, 1e9);
 		if (Yes(One, TEXT("out"))) { T->Health = 0.f; T->HurtTower(1.f); }
 		else T->Health = (float)Num(One, TEXT("health"), 1.0, T->MaxHealth, T->MaxHealth);

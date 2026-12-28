@@ -1560,9 +1560,20 @@ namespace
 			A = R->Build(0, "WaterCannon");
 			if (!A) { Expect(false, "sell: rebuild after crown"); return; }
 		}
+		FMerged::bAnyRound = true;
+		for (ATowerActor* X : { A, B })
+			while (X->Tier[0] < 3 && R->PayUpgrade(*X, 0)) {}
+		Expect(!MergedTowers::GrowingPair(*R, *A, *B), "merge guides: tier 3 is too early");
+		R->PayUpgrade(*A, 0); R->PayUpgrade(*B, 0);
+		ATowerActor* Neighbour = nullptr;
+		FMergeInfo Result;
+		Expect(MergedTowers::GrowingPair(*R, *A, *B) && !MergedTowers::Offered(*R, *A, Neighbour, Result),
+			"merge guides: the gold line comes before the offer");
+		A->bTowed = true;
+		Expect(!MergedTowers::GrowingPair(*R, *A, *B), "merge guides: a tower on the hook cannot connect");
+		A->bTowed = false;
 		for (ATowerActor* X : { A, B })
 			while (X->Tier[0] < 6 && R->PayUpgrade(*X, 0)) {}
-		FMerged::bAnyRound = true;
 		const int32 Before = E->PaidFor(*A) + E->PaidFor(*B);
 		const int32 Fee = MergedTowers::Price(*R);
 		Expect(MergedTowers::Buy(*R, *A), "sell: buy the linked merge");
