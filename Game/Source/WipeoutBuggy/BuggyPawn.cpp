@@ -1,6 +1,8 @@
 #include "BuggyPawn.h"
 #include "PutBack.h"
 #include "SpeedSwitches.h"
+#include "Misc/CoreDelegates.h"
+#include "Misc/DelayedAutoRegister.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "GameSettings.h"
 #include "RaceController.h"
@@ -1144,14 +1146,16 @@ void ABuggyPawn::MakeEffects(float Dt)
 	}
 
 	// Flames from the exhausts: a jet out of each pipe, twice as long for a moment when the boost starts, and little ones around it.
-	if (State.bBoosting && KickShown > 0.f)
+	if ((State.bBoosting || bJetsAlways) && KickShown > 0.f)
 	{
 		const FVector Foot(0, 0, -Shape->HullHeight);
-		const float Long = FMath::Min(KickShown, 2.f) * Size * Shape->FlameSize * FMath::Clamp(Tuning().CamDistance / 8.4f, 1.f, 1.6f) * (1.f + 0.8f * BoostKick);
+		// A better engine burns longer: 14 m/s² is what a new buggy has, 21 a full one.
+		const float Engine = FMath::Clamp(Tuning().BoostAccel / 14.f, 0.8f, 1.6f);
+		const float Long = FMath::Min(KickShown, 2.f) * Size * Shape->FlameSize * Engine * FMath::Clamp(Tuning().CamDistance / 8.4f, 1.f, 1.6f) * (1.f + 0.8f * BoostKick);
 		for (int32 i = 0; i < (Shape->bOnePipe ? 1 : 2); ++i)
 		{
 			const FVector Side(1, i ? -1.f : 1.f, 1);
-			StripFx::Boost(this, GetActorTransform().TransformPosition(Foot + (Shape->Exhaust * Side - Foot) * Size), GetActorQuat().RotateVector(Shape->FlameWay * Side).GetSafeNormal(), CamClock + i * 0.13f, BoostKick > 0.45f, Long);
+			Jet(this, GetActorTransform().TransformPosition(Foot + (Shape->Exhaust * Side - Foot) * Size), GetActorQuat().RotateVector(Shape->FlameWay * Side).GetSafeNormal(), CamClock + i * 0.13f, BoostKick > 0.45f, Long);
 		}
 	}
 	FlameDebt = State.bBoosting ? FlameDebt + Dt * 110.f * FMath::Sqrt(float(Shape->Pipes)) : 0.f;
@@ -1473,6 +1477,25 @@ void ABuggyPawn::MoveCamera(float Dt)
 
 	PlaceCamera(Dt, Eye, ViewDir, Aim + View.Ahead() * CamPull + ViewDir * (180.f + 160.f * Fast) + FVector(0, 0, (Car.Z - CamFocus.Z) * 0.55f));
 }
+
+void ABuggyPawn::Jet(const UObject* Where, const FVector& Pipe, const FVector& Way, float Clock, bool bBlue, float Long)
+{
+	StripFx::Boost(Where, Pipe, Way, Clock, bBlue, Long);
+}
+
+// Worst case for the jets: all eight cars of a race burn all the time. -SpeedTest=race_saltrush -SpeedCompare=BoostJets
+static FDelayedAutoRegisterHelper BoostJetsSwitch(EDelayedRegisterRunPhase::ObjectSystemReady, []
+{
+	FCoreDelegates::GetOnPostEngineInit().AddLambda([]
+	{
+		FSpeedSwitch& Sw = FSpeedSwitches::All().AddDefaulted_GetRef();
+		Sw.Key = "BoostJets"; Sw.Category = TEXT("Cars"); Sw.Title = TEXT("Every car's boost jets burn all the time");
+		Sw.bOffFirst = true;
+		Sw.bPrice = true;
+		Sw.Choices = { { TEXT("Off"), 0.f }, { TEXT("On"), 1.f } };
+		Sw.Apply = [](float V) { ABuggyPawn::bJetsAlways = V > 0.5f; };
+	});
+});
 
 void ABuggyPawn::AdvanceKick(float Dt)
 {

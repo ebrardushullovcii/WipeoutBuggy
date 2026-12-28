@@ -110,6 +110,7 @@ void AMenuTest::Fill()
 	if (Name == TEXT("views")) { FillViews(); return; }
 	if (Name == TEXT("wavesigns")) { FillWaveSigns(); return; }
 	if (Name == TEXT("crowded")) { FillCrowded(); return; }
+	if (Name == TEXT("boost")) { FillBoost(); return; }
 	if (Name == TEXT("towerwindow")) { FillTowerWindow(); return; }
 	if (Name == TEXT("finishtip")) { FillFinishTip(); return; }
 	if (Name == TEXT("mergeonce")) { FillMergeOnce(); return; }
