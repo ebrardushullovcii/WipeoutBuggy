@@ -1451,6 +1451,8 @@ namespace
 				"island: existing, locked and knocked-out towers keep the correct goal");
 		}
 		Expect(Cannons[2]->bFree && Round->Xp == Wallet && Cannons[1]->Bar == 420, "island: no spending or taking free upgrades on confirm");
+		UI.ChooseTier(0, 1); UI.ChooseTier(1, 1);
+		Expect(!Cannons[0]->Tier[0] && !Cannons[0]->Tier[1] && Round->Xp == Wallet, "island: a tier number only previews");
 		UI.Press(EKeys::E);
 		UI.Press(EKeys::Gamepad_LeftShoulder);
 		Expect(Cannons[0]->Tier[0] == 1 && Cannons[0]->Tier[1] == 1 && Round->Xp == Wallet - 43,

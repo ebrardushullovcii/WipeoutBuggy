@@ -1408,7 +1408,9 @@ void AMenuTest::Fill()
 				Then([this] { Player->Screens()->TestFocus("Tier11"); });
 			},
 				[this, Fits] { return Player->Screens()->IsBoardOpen() && Fits(); } },
-			{ TEXT("bought"), .9f, [this, Click] { KillsWas = FMath::RoundToInt32(Player->PlayerCameraManager->GetCameraLocation().Z); Click("Tier11"); }, [this, Fits] { return Round->TowerAt(0) && Round->TowerAt(0)->Tier[1] == 1 && Fits(); } },
+			{ TEXT("preview_only"), .3f, [this, Click] { KillsWas = Round->Xp; Click("Tier11"); },
+				[this] { return Round->TowerAt(0) && !Round->TowerAt(0)->Tier[1] && Round->Xp == KillsWas && Player->Screens()->TestPreview(1, 1); }, false },
+			{ TEXT("bought"), .9f, [this, Click] { KillsWas = FMath::RoundToInt32(Player->PlayerCameraManager->GetCameraLocation().Z); Click("QuickB"); }, [this, Fits] { return Round->TowerAt(0) && Round->TowerAt(0)->Tier[1] == 1 && Fits(); } },
 			{ TEXT("goal"), 1.5f, [this]
 			{
 				if (ATowerActor* T = Round->TowerAt(0)) T->Bar = 17.f;

@@ -125,8 +125,8 @@ void SRoundScreens::ChooseTier(int32 Path, int32 Tier)
 		if (HasGroupGoal()) Spots.Focus("ConfirmGroup");
 		return;
 	}
+	// Number tiles are safe to compare, even when the tier is affordable.
 	SubPath = Path; SubTier = Tier;
-	if (Tier == Chosen->Tier[Path] + 1) Buy();
 }
 
 void SRoundScreens::BuyNext(int32 Path)
@@ -136,7 +136,8 @@ void SRoundScreens::BuyNext(int32 Path)
 	{
 		Shake("Buy"); return;
 	}
-	ChooseTier(Path, Chosen->Tier[Path] + 1);
+	SubPath = Path; SubTier = Chosen->Tier[Path] + 1;
+	Buy();
 }
 
 void SRoundScreens::QuickPreview()
