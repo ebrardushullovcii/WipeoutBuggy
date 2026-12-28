@@ -640,8 +640,9 @@ FVector FMergedAct::BackSpeed(const FSurfer& S, float Metres, float& Back) const
 void FMergedAct::ThrowBack(FSurfer& S, float Metres)
 {
 	if (S.bDead || S.Info->bBoss || S.Info->bFlies || S.Info->PushTaken <= 0.05f) return;
+	const float Taken = FMath::Max(S.Info->PushTaken, .05f);
 	float Back;
-	const FVector Speed = BackSpeed(S, Metres, Back);
+	const FVector Speed = BackSpeed(S, C->RoomBack(S, Metres * Taken) / Taken, Back);
 	C->SetBack(S, Back);
 	if (S.Mood == ESurferMood::Held) C->LetGo(S, Speed, FlyClip(S)); else C->KnockDown(S, Speed);
 	S.HeldBy = Either().Tower; S.HeldUntil = C->Clock() + 3.0;

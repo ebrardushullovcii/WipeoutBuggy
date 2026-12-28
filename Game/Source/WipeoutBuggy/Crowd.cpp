@@ -1763,12 +1763,21 @@ float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 	return Real;
 }
 
-float ACrowd::PlaceAtSea(const FSurfer& S, int32 Together)
+float ACrowd::PlaceAtSea(FSurfer& S, int32 Together)
 {
 	const float Most = FGameData::bOldNumbers ? 0.f : ARoundGame::Try(ARoundGame::LandingTry, "LandingRoom");
 	const FRoad& R = Map->Roads[S.Road];
-	const float Deep = Most > 0.f ? FMath::Clamp(Together * 10.f / Most, 14.f, FMath::Max(R.Length() * .5f, 14.f)) : 14.f;
-	return Dice.FRand() * (Deep > 14.f ? FMath::Clamp(FVector2f::Distance(S.Flat(), R.At(0.f)) / 100.f, 14.f, Deep) : Deep);
+	if (Most <= 0.f) return Dice.FRand() * 14.f;
+	const float Was = FVector2f::Distance(S.Flat(), R.At(0.f)) / 100.f, Longest = FMath::Max(R.Length() * .5f, 14.f);
+	float Deep = FMath::Clamp(Together * 15.f / Most, 14.f, Longest), Along = 0.f;
+	for (int32 Try = 0; Try < 12; ++Try, Deep = FMath::Min(Deep * 1.15f, Longest))
+	{
+		Along = Dice.FRand() * FMath::Min(Deep, FMath::Max(Was, 14.f));
+		const float Wide = Room(S.Road, Along);
+		S.Off = S.WantOff = Dice.FRandRange(-Wide, Wide);
+		if (TakeRoom(S, R.At(Along, S.Off))) break;
+	}
+	return Along;
 }
 
 void ACrowd::BlowToSea(FSurfer& S, float Along)
@@ -1875,10 +1884,10 @@ void ACrowd::Ground(FSurfer& S, float Seconds, float Taken)
 	S.DownTaken = FMath::Max(S.DownTaken, Taken);
 }
 
-float ACrowd::RoomToSlide(const FSurfer& S, FVector2f& Way, float Metres)
+bool ACrowd::TakeRoom(const FSurfer& S, const FVector2f& To)
 {
 	const int32 Most = FGameData::bOldNumbers ? 0 : FMath::RoundToInt(ARoundGame::Try(ARoundGame::LandingTry, "LandingRoom"));
-	if (Most <= 0 || S.Info->bFlies) return Metres;
+	if (Most <= 0 || S.Info->bFlies || S.Info->bBoss) return true;
 	const auto Square = [](const FVector2f& P) { return FIntPoint(FMath::FloorToInt(P.X / 1000.f), FMath::FloorToInt(P.Y / 1000.f)); };
 	if (Now < StandingAt || Now > StandingAt + .25)
 	{
@@ -1887,28 +1896,40 @@ float ACrowd::RoomToSlide(const FSurfer& S, FVector2f& Way, float Metres)
 		for (const FSurfer& O : Surfers)
 		{
 			if (O.bDead || O.bOurs || O.Info->bFlies || O.Mood == ESurferMood::Ride) continue;
+			// Whoever slides or flies counts where they come down.
 			const FVector2f V(O.Vel.X, O.Vel.Y);
-			++Standing.FindOrAdd(Square(O.Mood == ESurferMood::Slide ? O.Flat() + V * (V.Size() / 3000.f) : O.Flat()));
+			const float Goes = O.Mood == ESurferMood::Slide ? V.Size() / 3000.f : O.Mood == ESurferMood::Fly ? FMath::Max(float(O.Vel.Z), 0.f) / 750.f : 0.f;
+			++Standing.FindOrAdd(Square(O.Flat() + V * Goes));
 		}
 	}
+	const FIntPoint Here = Square(S.Flat()), There = Square(To);
+	if (There == Here) return true;
+	int32& Has = Standing.FindOrAdd(There);
+	if (Has >= Most) return false;
+	++Has;
+	if (int32* Left = Standing.Find(Here)) *Left = FMath::Max(*Left - 1, 0);
+	return true;
+}
+
+float ACrowd::RoomToSlide(const FSurfer& S, FVector2f& Way, float Metres)
+{
 	const FVector2f From = S.Flat(), Straight = Way;
-	const FIntPoint Here = Square(From);
 	// As far as it goes, else a bit to the side, else less far. So a wave down the whole road leaves them all along it and not in one heap at the sea.
 	for (const float Share : { 1.f, .75f, .5f, .25f })
 		for (const float Turn : { 0.f, 35.f, -35.f })
 		{
 			const FVector2f D = Straight.GetRotated(S.Look < .5f ? Turn : -Turn), To = From + D * (Metres * Share * 100.f);
-			const FIntPoint There = Square(To);
-			if (There != Here)
-			{
-				const int32* Has = Standing.Find(There);
-				if ((Has && *Has >= Most) || (Grid.IsLoaded() && !Grid.CanWalk(To))) continue;
-				++Standing.FindOrAdd(There);
-				if (int32* Left = Standing.Find(Here)) *Left = FMath::Max(*Left - 1, 0);
-			}
+			if (Grid.IsLoaded() && !Grid.CanWalk(To)) continue; // the sea and walls would stop them all on the same line
+			if (!TakeRoom(S, To)) continue;
 			Way = D;
 			return Metres * Share;
 		}
+	return 0.f;
+}
+
+float ACrowd::RoomBack(const FSurfer& S, float Metres)
+{
+	for (const float Share : { 1.f, .85f, .7f, .55f, .4f, .25f, .1f }) if (TakeRoom(S, BackFrom(S, Metres * Share))) return Metres * Share;
 	return 0.f;
 }
 

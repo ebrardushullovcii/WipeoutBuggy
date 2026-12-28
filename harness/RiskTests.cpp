@@ -1804,6 +1804,44 @@ namespace
 		Expect(Top <= Room * 2, "Landing room: " + std::to_string(Top) + " stood in 10 m of a road, with room for " + std::to_string(Room));
 	}
 
+	// ================================================================ A finished giant fan blows 300 back at once and doesn't make one heap of them (StormTowers.cpp)
+
+	static void TestHurricaneLeavesNoHeap()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 141, "hurricane_heap");
+		if (!Round || !Car) return;
+		Round->SkipTo(26); Round->StartWave();
+		Round->SkipQueue(); Round->Crowd()->Clear();
+		int32 A = INDEX_NONE, B = INDEX_NONE;
+		FindLinkedSites(*Round, "GiantFan", "Freezer", A, B);
+		ATowerActor* Fan = A != INDEX_NONE ? Round->Build(A, "GiantFan") : nullptr;
+		Expect(Fan != nullptr, "Hurricane: no fan");
+		if (!Fan) return;
+		while (Fan->Tier[0] < 6 && Fan->CanUpgrade(0)) Fan->Upgrade(0);
+		Expect(Fan->Stat("HurricaneEvery") > 0.f, "Hurricane: the fan has none");
+		// 300 along one road, tough enough to live through it.
+		int32 Road = 0; float Closest = 1e9f;
+		for (int32 r = 0; r < Fan->Site->Near.Num(); ++r) if (Fan->Site->Near[r].X < Closest) { Closest = Fan->Site->Near[r].X; Road = r; }
+		const float Long = Round->Map().Roads[Road].Length();
+		for (int32 i = 0; i < 300; ++i) Round->Crowd()->Spawn("SurferKitchen", Road, 15.f + (Long * .75f - 15.f) * i / 300.f, (i % 9 - 4) * 90.f, 100000.f, 0.f);
+		int32 Heap = 0, Thrown = 0, Longest = 0;
+		for (int32 t = 0; t < 400; ++t)
+		{
+			StepWorld(World, 0.05f);
+			int32 Up = 0;
+			for (const FSurfer& S : Round->Crowd()->Surfers) Up += !S.bDead && S.HeldBy == Fan->Index && S.Mood == ESurferMood::Fly;
+			Longest = FMath::Max(Longest, Up);
+			if (Up > 150) Thrown = t;
+			if (!Thrown || t > Thrown + 60) continue;
+			std::map<std::pair<int32, int32>, int32> Heaps;
+			for (const FSurfer& S : Round->Crowd()->Surfers) if (ACrowd::IsFoe(S)) Heap = FMath::Max(Heap, ++Heaps[{ FMath::FloorToInt(S.Pos.X / 1000.f), FMath::FloorToInt(S.Pos.Y / 1000.f) }]);
+		}
+		Expect(Longest > 150, "Hurricane: only " + std::to_string(Longest) + " were blown back at once");
+		Expect(Heap <= 85, "Hurricane: " + std::to_string(Heap) + " in 10 m afterwards");
+	}
+
 	// ================================================================ A boss in the last wave hits the tank softer, everybody else and every other wave don't (RoundGame.cpp)
 
 	static void TestLastBossAtTank()
@@ -3564,6 +3602,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "one_of_flood", TestOneOfFlood },
 		{ "car_lasts", TestCarLasts },
 		{ "landing_room", TestLandingRoom },
+		{ "hurricane_leaves_no_heap", TestHurricaneLeavesNoHeap },
 		{ "second_start_is_told", TestSecondStartIsTold },
 		{ "any_button_after_the_gamepad_was_gone", TestAnyButtonAfterTheGamepadWasGone },
 		{ "gate_buttons", TestGateButtons },
