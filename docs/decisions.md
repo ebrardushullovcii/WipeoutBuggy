@@ -10,6 +10,11 @@ What's decided about the game, and what's still open. Read this before you chang
 
 ## Decided by the owner
 
+### Wave signs · 28 December 2026
+
+- **Nothing about waves lies over the road while driving.** The signs at a wave's start and end were far too big.
+- **How is the agents' choice:** one small plate under the wave's counter, one message at a time, and the full preview behind Tab, in the building view and on the pause page. He hasn't seen it yet. See [calm-screen.md](calm-screen.md#what-a-wave-says).
+
 ### Tower positions, goals and selling · 28 December 2026
 
 - Keep every tower on its actual site as the build camera moves. A tower can have a goal on each path. Players can choose whether goals may spend their XP. Normal rounds allow selling for much less than the purchase price.
