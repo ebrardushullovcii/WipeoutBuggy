@@ -185,6 +185,8 @@ public:
 	/** For tests: the simulated player gets this car from the garage, 0 brand new or 2 fully upgraded. None for the usual one. */
 	FName TestCar;
 	int32 TestStage = 0;
+	/** For tests: what somebody owns who has spent this many garage points, always on the cheapest upgrade. Below 0 is the stage above. */
+	int32 TestPoints = -1;
 	/** For tests: the simulated player gets this driver's race bonus. None for the usual one. */
 	FName TestDriver;
 	/** Leaves the player out, for races between rivals only. */

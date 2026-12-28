@@ -57,7 +57,8 @@ void ARaceTest::Prepare(ARaceDirector& InRace, int32 Races)
 		for (float* V : { &Tune->TopSpeed, &Tune->BoostTopSpeed, &Tune->EngineAccel, &Tune->BoostAccel, &Tune->DriftHoldSpeed }) *V *= Car;
 	}
 	// -RaceGarage=Buggy:new races with that car as it stands in the garage, brand new or full, with its own grip, steering and health.
-	if (FString Text; FParse::Value(Line, TEXT("RaceGarage="), Text)) { FString Name, Stage; if (!Text.Split(TEXT(":"), &Name, &Stage)) Name = Text; InRace.TestCar = *Name; InRace.TestStage = Stage == TEXT("full") ? 2 : 0; }
+	// -RaceGarage=Buggy:1400 is the same car with 1,400 garage points spent on it, always on the cheapest upgrade.
+	if (FString Text; FParse::Value(Line, TEXT("RaceGarage="), Text)) { FString Name, Stage; if (!Text.Split(TEXT(":"), &Name, &Stage)) Name = Text; InRace.TestCar = *Name; InRace.TestStage = Stage == TEXT("full") ? 2 : 0; if (Stage.IsNumeric()) InRace.TestPoints = FCString::Atoi(*Stage); }
 	if (FString DriverText; FParse::Value(Line, TEXT("RaceDriver="), DriverText)) InRace.TestDriver = *DriverText;
 	FParse::Value(Line, TEXT("RaceRivals="), ARaceDirector::RivalCount);
 	ARaceDirector::bBrakes = !FParse::Param(Line, TEXT("RaceNoBrakes"));
@@ -156,12 +157,15 @@ void ARaceTest::NoteSpeeds(float Dt)
 	// Somebody who has just crashed is no measure for the others.
 	if (Me->Fall > 0.f || Me->Down > 0.f || Me->State().bSpinning || Mine < Usual * 0.55f) return;
 	Usual += (Mine - Usual) * Dt / 5.f;
+	const bool bClean = Race->GetHunt().GetPace() > Race->GetHunt().GetNormal() * 0.99f;
 	for (const FRacer& X : Race->GetRacers())
 	{
 		if (X.bPlayer || X.bFinished || X.Fall > 0.f || X.Down > 0.f || X.State().GroundedWheels < 3 || Usual < 3.f || T < 12.f) continue;
 		const float Speed = float(X.Vel | X.Spot.Dir) * 0.01f, Gap = X.Spot.S - Me->Spot.S;
 		if (X.HitAge > 2.f && Gap > 10.f) AheadOf.Add(Speed / Usual);
 		if (X.HitAge > 2.f && Gap < -40.f) BehindOf.Add(Speed / Usual);
+		if (bClean && X.HitAge > 2.f && Gap > 10.f) AheadClean.Add(Speed / Usual);
+		if (bClean && X.HitAge > 2.f && Gap < -10.f && X.InLine == 0) ChaserClean.Add(Speed / Usual);
 	}
 }
 
@@ -251,6 +255,7 @@ void ARaceTest::Tick(float Dt)
 		Of.Reset();
 	};
 	Speeds(TEXT("speed_ahead"), AheadOf); Speeds(TEXT("speed_behind"), BehindOf);
+	Speeds(TEXT("clean_ahead"), AheadClean); Speeds(TEXT("clean_chaser"), ChaserClean);
 	R->SetField(TEXT("usual"), N(Usual));
 	const FRaceHunt& Hunt = Race->GetHunt();
 	TSharedRef<FJsonObject> Attacks = MakeShared<FJsonObject>(), Hits = MakeShared<FJsonObject>();

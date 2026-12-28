@@ -114,6 +114,16 @@ public:
 	const TArray<FChest>& Chests() const { return Boxes; }
 	/** Where chests can land. These are the map's hidden places. */
 	const TArray<FTransform>& AllPlaces() const { return Places; }
+	/** Where the chests of this map stand, from the table. Again when F1 switches to the old places. */
+	void ReadPlaces();
+	/** F1: the places from before version 13, from the markers in the map. */
+	static inline bool bOldPlaces = false;
+	/** F1: a chest that somebody lost lands where a car can fetch it, and at least this many metres from the border. */
+	static inline bool bLand = true;
+	static inline float FromBorder = 25.f;
+	/** Where a chest lost here lands: right here if a car gets there, or else at the nearest such place. */
+	FVector Landing(const FVector& Where) const;
+	static constexpr float LandReach = 12000.f;
 	float SecondsLeft(const FChest& C) const;
 	int32 Spots() const { return Places.Num(); }
 	int32 GoldSpots() const { int32 N = 0; for (const bool b : Hard) N += b; return N; }

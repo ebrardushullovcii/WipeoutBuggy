@@ -94,6 +94,12 @@ void FRaceHunt::Step(TArray<FRacer>& All, const ARaceTrack& Road, int32 PlayerId
 		if (Best) { Begin(*Best, *Me, How); Next = Num(TEXT("HuntGap")) / FMath::Clamp(Fight, 0.2f, 3.f); }
 	}
 
+	// All seven at once would be a pack that nobody gets away from. The nearest ones chase, and the others only keep up.
+	for (FRacer& X : All)
+	{
+		X.InLine = 0;
+		if (!X.bPlayer) for (const FRacer& O : All) X.InLine += !O.bPlayer && O.Id != X.Id && !O.bFinished && O.Spot.S > X.Spot.S && O.Spot.S < Middle;
+	}
 	for (FRacer& X : All) if (!X.bPlayer) SetSpeed(X, Me, Road, Middle, Level, Dt);
 }
 
@@ -125,15 +131,22 @@ void FRaceHunt::SetSpeed(FRacer& X, const FRacer* Me, const ARaceTrack& Road, fl
 	const float Ease = FMath::Max(Num(TEXT("EaseMetres")), 1.f), Lost = FMath::Max(Num(TEXT("LostMetres")), Ease + 1.f);
 	// Each course says how much of that waiting it wants: where little goes wrong for the player, full waiting makes the race too easy.
 	const float Far = FMath::Lerp(Ahead, FMath::Min(Num(TEXT("SpeedFarAhead")), Ahead), FRaceData::Get().Track(Road.TrackName).RivalWait);
+	// Who is behind comes back: the nearer the player is, the less it takes, but it starts right behind the bumper. Not on the last stretch, see below.
+	const float Fade = Me ? FMath::SmoothStep(1.f - FMath::Clamp(Num(TEXT("LastStretch")), 0.01f, 1.f), 1.f, Me->Spot.S / FMath::Max(Road.Length, 1.f)) : 1.f;
+	const float Part = X.InLine < FMath::RoundToInt(Num(TEXT("ChaseAtOnce"))) ? 1.f : FMath::Clamp(Num(TEXT("ChaseRest")), 0.f, 1.f);
+	const float Chase = Gap < 0.f ? Part * FMath::Pow(FMath::Min(-Gap / FMath::Max(Num(TEXT("CatchUpMetres")), 1.f), 1.f), FMath::Max(Num(TEXT("CatchUpCurve")), 0.1f)) : 0.f;
+	X.Eager = Me ? Chase * (1.f - Fade) : 0.f;
+	// A mistake of the player's slows down whoever is ahead, so it can be made up for. Whoever is behind doesn't wait for anybody and drives past.
+	const float Base = Me && Gap < 0.f ? Normal : Pace;
 	float Share = Gap > 0.f ? FMath::Lerp(Ahead, Far, FMath::SmoothStep(0.f, Ease, Gap) - FMath::SmoothStep(FMath::Max(Lost * 0.5f, Ease), Lost, Gap))
-		: FMath::Lerp(Ahead, Behind, FMath::Pow(FMath::Min(-Gap / FMath::Max(Num(TEXT("CatchUpMetres")), 1.f), 1.f), 1.5f)); // hardly anything for the first metres, so a small lead stays one
+		: FMath::Lerp(Ahead, Behind, Chase);
 	Share *= X.Row.Pace;
 	if (Gap > 0.f) Share = FMath::Min(Share, Ahead);
-	float Want = Pace * Share;
+	float Want = Base * Share;
 	// What this rival can do without any of that. On the last stretch that's all it gets, so whoever drives better wins.
 	const float Own = X.CarTop * Level * X.Row.Pace;
 	if (!Me) Want = Own * FMath::GetMappedRangeValueClamped(FVector2f(-80.f, 80.f), FVector2f(1.08f, 0.92f), Gap);
-	else Want = FMath::Lerp(Want, FMath::Min(Want, Own), FMath::SmoothStep(1.f - FMath::Clamp(Num(TEXT("LastStretch")), 0.01f, 1.f), 1.f, Me->Spot.S / FMath::Max(Road.Length, 1.f)));
+	else Want = FMath::Lerp(Want, FMath::Min(Want, Own), Fade);
 	// Slowly up and down, so nobody sees it happen
 	X.Want = X.Want <= 0.f ? Want : FMath::FInterpConstantTo(X.Want, Want, Dt, Num(TEXT("SpeedChange")));
 
@@ -146,7 +159,7 @@ void FRaceHunt::SetSpeed(FRacer& X, const FRacer* Me, const ARaceTrack& Road, fl
 		X.Keeps = FMath::Clamp(X.Keeps + (Along(X) / X.Top - X.Keeps) * Dt / 6.f, 0.85f, bFlood ? FMath::Max(Num(TEXT("CarriedMost")), 1.f) : 1.f);
 	}
 	float Top = X.Want / X.Keeps;
-	const float Most = Pace * Behind / X.Keeps;
+	const float Most = Base * Behind / X.Keeps;
 	const FRaceAttack& H = X.Brain.Hunt;
 	// An attack needs that speed now and not on average, so it asks for a little more until it has it.
 	if (H.IsOn()) Top = FMath::Clamp(H.Speed * 1.04f + FMath::Max(H.Speed - Along(X), 0.f), 6.f, Most);

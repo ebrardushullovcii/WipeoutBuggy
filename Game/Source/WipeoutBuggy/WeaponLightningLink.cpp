@@ -1,4 +1,7 @@
+#include "WeaponLightningLink.h"
 #include "FxField.h"
+#include "GameSettings.h"
+#include "MergedTowers.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
 #include "TunePanel.h"
@@ -6,7 +9,8 @@
 
 /**
  * Lightning link. A cat full of static electricity, wired to the nearest towers. Whoever walks into the wire gets a shock.
- * Every tower she is linked to has a colour of its own: the balloon on her fur, the lightning, and the balloon at the paw that holds on to the tower.
+ * It has to be clear that this is the car's own weapon: the lightning starts at her with sparks, a flash runs from her to the tower with every shock,
+ * and a bolt jumps to everybody who is hit. The balloon on her fur and the one at the paw on the tower have the same color, the lightning is always yellow.
  *
  * Mini evolution, Static Cling: she puffs up into a ball of fur, and the wire is a washing line. Whoever walks into it is bitten by a peg and hangs there
  * like a sock from the dryer. When the wire breaks, they all drop, one after the other. Bosses and flyers only get the shock.
@@ -14,7 +18,7 @@
 class FLinkAct : public FCarPartAct
 {
 	/** One wire. The color stays as long as the tower stays linked. Gone is when it let go, or below 0. */
-	struct FLink { int32 Tower = 0, Color = 0; double Born = 0, Gone = -1; FVector From = FVector::ZeroVector, To = FVector::ZeroVector; TArray<FPropMemo> Wire; FPropMemo Paw, Balloon, Sock, Mice[16]; };
+	struct FLink { int32 Tower = 0, Color = 0; double Born = 0, Gone = -1; /** The place it holds on to: the tower, or the nearer half of a merged one. */ FVector Foot = FVector::ZeroVector; int32 Half = 0; FVector From = FVector::ZeroVector, To = FVector::ZeroVector; TArray<FPropMemo> Wire; FPropMemo Paw, Balloon, Sock, Mice[16]; };
 	/** Somebody on the line. U is where, from 0 at the cat to 1 at the tower. Let is when the peg opens, or below 0. */
 	struct FHang
 	{
@@ -27,6 +31,13 @@ class FLinkAct : public FCarPartAct
 		FPropMemo Memo;
 	};
 	struct FTouch { FSurfer* S; int32 Tower; float U; };
+	/** A bolt from the wire to somebody it hit. */
+	struct FStrike { FVector From = FVector::ZeroVector, To = FVector::ZeroVector; double Until = 0; int32 Seed = 0; };
+	/** Where the two towers stand in the model of a merged one, in cm. */
+	struct FHalves { FName Merged; float Place[2] = { 0.f, 0.f }; };
+	TArray<FStrike> Strikes;
+	TArray<FHalves> Models;
+	double LastShock = -100.0;
 	TArray<FHang> Hangs;
 	TArray<FLink> Links;
 	FPropMemo Body, Balloons[4];
@@ -34,6 +45,11 @@ class FLinkAct : public FCarPartAct
 	/** The paw sits on the tower's wall, this far from its middle and this high. The wire ends a bit in front of it. */
 	static constexpr float Wall = 240.f, High = 260.f, Wrist = 60.f;
 	static constexpr float MouseSpeed = 1200.f, MouseGap = 800.f;
+	/** The flash of a shock runs from the cat to the tower this fast. The strikes at surfers last this long, and never more of them at once. */
+	static constexpr float FlashSpeed = 9000.f, FlashLong = 500.f, StrikeSeconds = 0.18f;
+	static constexpr int32 MostStrikes = 10;
+	/** The other half of a merged tower only takes over once it is this much nearer. */
+	static constexpr float HalfNearer = 300.f;
 	/** The washing line: the paw holds on higher up, or heads would scrape over the ground. Pegs hang this far apart, and bite this far below the line at size 1. */
 	static constexpr float HighLine = 540.f, Sag = 30.f, HeavySag = 75.f, Gap = 130.f, Bite = 102.f, Bites = 0.25f, Opens = 0.083f;
 	static constexpr int32 LongestLine = 7; // pieces. A long line has longer pieces, not more
@@ -54,7 +70,7 @@ public:
 		return { "Cat_Body", "Cat_Balloon_1", "Cat_Balloon_2", "Cat_Balloon_3", "Cat_Balloon_4", "Bolt_1", "Bolt_2", "Bolt_3", "Bolt_4", "Link_Paw", "Paw_Balloon_1", "Paw_Balloon_2", "Paw_Balloon_3", "Paw_Balloon_4", "Spark_Mouse",
 			"Fluff_Body", "Fluff_Balloon_1", "Fluff_Balloon_2", "Fluff_Balloon_3", "Fluff_Balloon_4", "ClingLine_1", "ClingLine_2", "ClingLine_3", "ClingLine_4", "ClingPeg_1", "ClingPeg_2", "ClingPeg_3", "ClingPeg_4", "OddSock" };
 	}
-	virtual void Clear() override { Links.Reset(); Hangs.Reset(); NextMeow = 0; }
+	virtual void Clear() override { Links.Reset(); Hangs.Reset(); Strikes.Reset(); Models.Reset(); NextMeow = 0; LastShock = -100.0; FLinkLook::Feet.Reset(); }
 
 	virtual bool Fire(const FShot& W) override
 	{
@@ -105,7 +121,7 @@ private:
 		{
 			const ATowerActor* T = K.Gone < 0.0 ? Round().Tower(K.Tower) : nullptr;
 			if (!T) continue;
-			const FVector E = T->GetActorLocation();
+			const FVector E = K.Foot;
 			const FVector2f B(E.X, E.Y), Way = B - A;
 			for (FSurfer* S : Near((A + B) * 0.5f, Way.Size() * 0.5f + W.Radius, W))
 			{
@@ -118,8 +134,9 @@ private:
 		return Hit;
 	}
 
-	void Shock(const TArray<FTouch>& Hit, const FShot& W) const
+	void Shock(const TArray<FTouch>& Hit, const FShot& W)
 	{
+		LastShock = Now();
 		if (!W.bEvolved) Say("link_zap", Hit[0].S->Pos); // with pegs on the line it is the peg that bites
 		int32 Seen = 0;
 		for (const FTouch& X : Hit)
@@ -127,6 +144,7 @@ private:
 			FSurfer* S = X.S;
 			const FVector At = S->Pos;
 			if (++Seen <= 8) Fx().Burst(At + Skyward(110), 4, 0.7f, Sun, Froth, 2.5f, 500.f);
+			if (const FLink* K = Find(X.Tower); K && Strikes.Num() < MostStrikes) Strikes.Add({ LineAt(*K, X.U), At + Skyward(110), Now() + StrikeSeconds, Dice().RandRange(0, 9999) });
 			// Stiff as a board, straight up.
 			FBlow Blow; Blow.End = ESurferClip::Blasted;
 			Blow.Kick = FVector(Dice().FRandRange(-250.f, 250.f), Dice().FRandRange(-250.f, 250.f), Dice().FRandRange(800.f, 1150.f));
@@ -141,6 +159,8 @@ public:
 		if (WatchPart()) Say("cling_poof", CarAt());
 		const double T = Now();
 		Links.RemoveAll([&](const FLink& K) { return (K.Gone >= 0.0 && T - K.Gone > ClipSeconds("Link_Paw", "Paw_Let_Go")) || !Round().Tower(K.Tower); });
+		Strikes.RemoveAll([T](const FStrike& S) { return T >= S.Until; });
+		FLinkLook::Feet.Reset();
 		if (!Car()) return;
 
 		TArray<ATowerActor*> Want;
@@ -151,9 +171,14 @@ public:
 			const auto Far = [&](const ATowerActor* X)
 			{
 				const FLink* K = Find(X->Index);
-				return float(FVector::Dist2D(X->GetActorLocation(), CarAt())) * (K && K->Gone < 0.0 ? 0.92f : 1.f);
+				int32 Half = K ? K->Half : INDEX_NONE;
+				return float(FVector::Dist2D(Hold(*X, Half), CarAt())) * (K && K->Gone < 0.0 ? 0.92f : 1.f);
 			};
-			for (const TObjectPtr<ATowerActor>& X : Round().AllTowers()) if (X && !X->IsKnockedOut() && Far(X.Get()) <= W.Reach) Want.Add(X.Get());
+			// The halves of a merged tower are still in the list, but nobody sees them any more. The merged one stands for both.
+			TArray<const ATowerActor*, TInlineAllocator<8>> Inside;
+			if (FLinkLook::bMergedOnce) for (const TObjectPtr<ATowerActor>& X : Round().AllTowers())
+				if (X && MergedTowers::IsMerged(*X)) for (int32 i = 0; i < 2; ++i) Inside.Add(static_cast<const FMergedAct*>(X->Character())->Part(i));
+			for (const TObjectPtr<ATowerActor>& X : Round().AllTowers()) if (X && !X->IsKnockedOut() && !Inside.Contains(X.Get()) && Far(X.Get()) <= W.Reach) Want.Add(X.Get());
 			Want.Sort([&](const ATowerActor& X, const ATowerActor& Y) { return Far(&X) < Far(&Y); });
 			if (Want.Num() > W.Count) Want.SetNum(W.Count);
 		}
@@ -170,13 +195,13 @@ public:
 		{
 			if (Find(X->Index)) continue;
 			FLink K;
-			K.Tower = X->Index; K.Born = T; K.Color = FreeColor();
+			K.Tower = X->Index; K.Born = T; K.Color = FreeColor(); K.Half = INDEX_NONE;
 			Links.Add(MoveTemp(K)); ++On;
 			// Mrrow. Not at every single tower on a fast lap.
 			if (T >= NextMeow) { Say("link_cat", CarAt()); NextMeow = T + 5.0; }
 		}
 		if (On && T >= NextMeow + 9.0) { Say("link_cat", CarAt()); NextMeow = T + 5.0; }
-		for (FLink& K : Links) Stretch(K);
+		for (FLink& K : Links) { Stretch(K); if (K.Gone < 0.0) FLinkLook::Feet.Add(K.Foot); }
 		MoveHangs(Dt);
 		if (On) Hum("link_loop", CarAt(), FMath::Pow(10.f, FMath::Min(On - 1, 6) / 20.f)); // 1 dB more for every tower
 	}
@@ -193,6 +218,7 @@ public:
 			if (K.Gone < 0.0) bLinked = bBalloon[c] = true;
 			DrawLink(K, c, Thick, bCling);
 		}
+		if (FLinkLook::bStrikes) for (const FStrike& S : Strikes) Fx().Bolt(S.From, S.To, 8.f * FLinkLook::Wide, Volts, S.Seed + Flicker());
 		for (FHang& H : Hangs) DrawPeg(H);
 		if (!PartShown()) return;
 		FName Clip = CatClip(bLinked, bCling);
@@ -212,11 +238,35 @@ private:
 	{
 		for (int32 c = 0; ; ++c) if (!Links.ContainsByPredicate([c](const FLink& K) { return K.Color == c; })) return c;
 	}
+	/** Goes up whenever the lightning takes another shape. Slowly for whoever asked for calm. */
+	int32 Flicker() const { return FMath::FloorToInt(Clock() * (FGameSettings::Live.bCalm ? 3.f : 16.f)); }
+
+	/** Where a wire holds on to this tower. On a merged one that's a half, the one it has or the nearer one if Half is none. */
+	FVector Hold(const ATowerActor& X, int32& Half)
+	{
+		const FVector Foot = X.GetActorLocation();
+		if (!FLinkLook::bMergedOnce || !MergedTowers::IsMerged(X)) { Half = 0; return Foot; }
+		const FHalves* M = Models.FindByPredicate([&X](const FHalves& H) { return H.Merged == X.Info->Name; });
+		if (!M)
+		{
+			FHalves New;
+			New.Merged = X.Info->Name;
+			if (const TOptional<FMergeInfo> Info = MergedTowers::Info(New.Merged)) for (int32 i = 0; i < 2; ++i) New.Place[i] = Info->Place[i];
+			M = &Models.Add_GetRef(New);
+		}
+		const FTransform Here(X.GetActorRotation(), Foot);
+		const FVector At[2] = { Here.TransformPosition(FVector(M->Place[0], 0, 0)), Here.TransformPosition(FVector(M->Place[1], 0, 0)) };
+		const float Far[2] = { float(FVector::Dist2D(At[0], CarAt())), float(FVector::Dist2D(At[1], CarAt())) };
+		if (Half < 0 || Half > 1) Half = Far[1] < Far[0] ? 1 : 0;
+		else if (Far[1 - Half] + HalfNearer < Far[Half]) Half = 1 - Half;
+		return At[Half];
+	}
+
 	static FName CatClip(bool bLinked, bool bCling) { return bCling ? (bLinked ? FName("Fluff_Zap") : FName("Fluff_Grumble")) : bLinked ? FName("Cat_Zap") : FName("Cat_Sulk"); }
 	float CatTime(FName Clip, bool bCling) const { return FMath::Fmod(Clock(), FMath::Max(ClipSeconds(bCling ? FName("Fluff_Body") : FName("Cat_Body"), Clip), 0.1f)); }
 
 	/** Both ends of the wire. The paw slides around the tower to stay on the car's side. */
-	void Stretch(FLink& K) const
+	void Stretch(FLink& K)
 	{
 		const ATowerActor* X = Round().Tower(K.Tower);
 		if (!X) return;
@@ -225,7 +275,16 @@ private:
 		const FName Clip = CatClip(true, bCling);
 		const FVector Knot = Spot(bCling ? FName("Fluff_Body") : FName("Cat_Body"), bCling ? Clings[K.Color % 4] : Knots[K.Color % 4], Clip, CatTime(Clip, bCling)).GetLocation();
 		K.From = (Level() > 0 ? PartNow() : PartPlace()).TransformPosition(Knot.IsNearlyZero() ? FVector(0, 0, 60) : Knot);
-		const FVector Foot = X->GetActorLocation();
+		// Whoever hangs on the line would be swung across the road, so it stays at its half until they are gone.
+		int32 Half = K.Half;
+		FVector Foot = Hold(*X, Half);
+		if (K.Half != INDEX_NONE && Half != K.Half)
+		{
+			if (Hangs.ContainsByPredicate([&K](const FHang& H) { return H.Tower == K.Tower; })) Foot = K.Foot;
+			else { K.Half = Half; K.Born = Now(); } // lets go and shoots out again
+		}
+		else K.Half = Half;
+		K.Foot = Foot;
 		K.To = Foot + (K.From - Foot).GetSafeNormal2D() * Wall + Skyward(bCling ? HighLine : High);
 	}
 
@@ -242,6 +301,8 @@ private:
 		Put(Ends[c], Hand, Clip, Time, &K.Balloon);
 		if (K.Gone >= 0.0) return;
 
+		if (FLinkLook::bElectric) Spit(K);
+		if (FLinkLook::bStrikes) Flash(K);
 		if (bCling) { DrawLine(K, c, Age); return; }
 		// Pieces of two metres, end to end, stretched a little so that a whole number fits. The first moment it shoots out from the cat.
 		const FVector Dir = (K.To - K.From).GetSafeNormal(), End = K.To - Dir * Wrist;
@@ -251,8 +312,9 @@ private:
 		const FQuat Way = Along(Dir);
 		const FVector Piece = (End - K.From) / Count;
 		const float Whole = FMath::Max(ClipSeconds(Bolts[c], "Bolt_Crackle"), 0.05f);
-		K.Wire.SetNum(Count);
-		for (int32 i = 0; i < Shown; ++i)
+		if (FLinkLook::bElectric) Crackle(K, K.From + Piece * Shown, Thick, c);
+		else K.Wire.SetNum(Count);
+		for (int32 i = 0; i < Shown && !FLinkLook::bElectric; ++i)
 		{
 			// A piece starts at its origin. Neighbours crackle at different times and lie differently, or one sees the pattern.
 			const FQuat Roll(FVector::RightVector, FMath::DegreesToRadians(float((i * 137 + c * 50) % 360)));
@@ -265,6 +327,54 @@ private:
 			const float D = FMath::Fmod(Run + m * MouseGap, MouseGap * 16.f);
 			if (FWeaponShow::Extras() && D < Long && Age > 0.15f) Put("Spark_Mouse", FTransform(Way, K.From + Dir * D + Skyward(16.f * Thick), FVector(1.5)), "Mouse_Run", Trot, &K.Mice[m]);
 		}
+	}
+
+	/** Deeper than the weapons' usual yellow, which turns to cream when it glows. */
+	static inline const FLinearColor Volts = FLinearColor(1.f, 0.55f, 0.02f);
+
+	/** Real lightning: thin, crooked, white inside and never the same for long, with a second fine strand around it. A longer wire has longer pieces, not more. */
+	void Crackle(const FLink& K, const FVector& End, float Thick, int32 c) const
+	{
+		const FVector Way = End - K.From;
+		const float Long = float(Way.Size());
+		if (Long < 50.f) return;
+		const FVector Side = FVector::CrossProduct(Way, FVector::UpVector).GetSafeNormal();
+		const int32 N = FMath::Clamp(FMath::RoundToInt(Long / 210.f), 4, 14);
+		// It hits a wider strip on higher levels. That shows in how far it swings, not in how thick it is.
+		const float Wide = FLinkLook::Wide * FMath::Lerp(0.8f, 1.2f, FMath::Clamp(Thick - 1.f, 0.f, 1.f));
+		for (int32 Strand = 0; Strand < 2; ++Strand)
+		{
+			FRandomStream Shape(Flicker() * 31 + c * 977 + Strand * 7919); // only looks, so never the round's own dice
+			const float Swing = Thick * (Strand ? 1.5f : 1.f);
+			FVector Was = K.From;
+			for (int32 i = 1; i <= N; ++i)
+			{
+				// Mostly to the sides. Up and down only a little, or it dips into the road.
+				const FVector At = i == N ? End : K.From + Way * ((i + Shape.FRandRange(-0.3f, 0.3f)) / N) + Side * Shape.FRandRange(-75.f, 75.f) * Swing + Skyward(Shape.FRandRange(-40.f, 65.f) * Swing);
+				if (Strand) Fx().Beam(Was, At, 3.5f * Wide, Volts, 2.5f);
+				else
+				{
+					Fx().Beam(Was, At, 11.f * Wide, Volts, 1.6f);
+					Fx().Beam(Was, At, 4.5f * Wide, Froth, 8.f);
+				}
+				Was = At;
+			}
+		}
+	}
+
+	/** Sparks around the balloon on the car, so one sees where the lightning comes from. */
+	void Spit(const FLink& K) const
+	{
+		FRandomStream Shape(Flicker() * 13 + K.Color * 59);
+		for (int32 i = 0; i < 3; ++i) Fx().Beam(K.From, K.From + Shape.VRand() * Shape.FRandRange(45.f, 95.f), 3.5f * FLinkLook::Wide, i ? Volts : Froth, 4.f);
+	}
+
+	/** With every shock a flash runs along the wire, always from the car to the tower. */
+	void Flash(const FLink& K) const
+	{
+		const float Long = LineLong(K), Head = float(Now() - LastShock) * FlashSpeed;
+		if (Long < 50.f || Head <= 0.f || Head - FlashLong >= Long) return;
+		Fx().Beam(LineAt(K, FMath::Max(Head - FlashLong, 0.f) / Long), LineAt(K, FMath::Min(Head / Long, 1.f)), 16.f * FLinkLook::Wide, Froth, 10.f);
 	}
 
 	// ---------------------------------------------------------------- the washing line
@@ -432,4 +542,12 @@ static FTunePageMaker LightningLinkLines(TEXT("Mini evolutions"), 46, [](FTunePa
 	FTricks::Line(P, TEXT("Link, Static Cling: surfers on one line"), TEXT(""), TEXT("LightningLink"), FLinkAct::HangsPerLink, 1, 1, 12, 0);
 	FTricks::Line(P, TEXT("Link, Static Cling: surfers on all lines"), TEXT(""), TEXT("LightningLink"), FLinkAct::HangsAtOnce, 1, 1, 40, 0);
 	P.Action(TEXT("Link, Static Cling: everybody drops"), [] { FLinkAct::bDropNow = true; });
+}, FTricks::Shown);
+
+static FTunePageMaker LightningLinkLook(TEXT("Weapon habits"), 44, [](FTunePage& P, UTunePanel&)
+{
+	P.Switch(TEXT("Lightning link: real lightning. Off, each tower has a wire of its own color"), "LinkElectric", [] { return FLinkLook::bElectric; }, [](bool b) { FLinkLook::bElectric = b; }).Starts(1).EveryCar();
+	P.Number(TEXT("Lightning link: how thick that lightning is"), TEXT("%"), "LinkWide", 10, 30, 400, 0, [] { return FLinkLook::Wide * 100.f; }, [](double V) { FLinkLook::Wide = float(V) / 100.f; }).Starts(100).EveryCar();
+	P.Switch(TEXT("Lightning link: bolts to whoever it hits, and a flash from the car to the tower"), "LinkStrikes", [] { return FLinkLook::bStrikes; }, [](bool b) { FLinkLook::bStrikes = b; }).Starts(1).EveryCar();
+	P.Switch(TEXT("Lightning link: a merged tower takes one wire, at its nearer half"), "LinkMergedOnce", [] { return FLinkLook::bMergedOnce; }, [](bool b) { FLinkLook::bMergedOnce = b; }).Starts(1).EveryCar();
 }, FTricks::Shown);

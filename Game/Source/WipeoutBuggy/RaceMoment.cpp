@@ -314,7 +314,7 @@ void FRaceMoment::State(ARaceDirector& D, FJsonObject& Data, bool bRead)
 		else
 		{
 			Move(*X.Rival);
-			X.Rival->SetSpeed(X.Top * ARaceDirector::RivalSpeed, X.BoostTop * ARaceDirector::RivalSpeed);
+			X.Rival->SetSpeed(X.Top * ARaceDirector::RivalSpeed, X.BoostTop * ARaceDirector::RivalSpeed, FMath::Lerp(1.f, FRaceData::Get().Rule(TEXT("ChasePull")), X.Eager));
 			X.Rival->SetGhost(X.Ghost > 0.f || X.bFinished);
 			X.Rival->LatchInput();
 		}

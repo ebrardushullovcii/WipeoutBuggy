@@ -38,7 +38,7 @@ public:
 	void AddBoost(float Amount);
 	void SetOthers(const TArray<const AActor*>& Racers);
 	/** How fast it may go right now without and with boost, in m/s, from the race director. */
-	void SetSpeed(float InTop, float InBoostTop);
+	void SetSpeed(float InTop, float InBoostTop, float InPull = 1.f);
 	/** Its own top speeds next to the player's car, in m/s. */
 	float OwnTop() const { return BaseTop; }
 	float OwnBoost() const { return BaseBoost; }
@@ -84,7 +84,7 @@ private:
 	FBuggySim Sim;
 	FBuggyInput Shared;
 	bool bReady = false;
-	float BaseTop = 21.f, BaseBoost = 30.f, NowTop = 21.f, NowBoost = 30.f;
+	float BaseTop = 21.f, BaseAccel = 0.f, BaseBoost = 30.f, NowTop = 21.f, NowBoost = 30.f;
 
 	FBuggyState State;
 	TArray<const AActor*> Racers;
