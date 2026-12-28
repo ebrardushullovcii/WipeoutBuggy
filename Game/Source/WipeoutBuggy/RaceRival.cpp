@@ -1,4 +1,5 @@
 #include "RaceRival.h"
+#include "BuggyPawn.h"
 #include "PutBack.h"
 #include "FrameCost.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -173,7 +174,7 @@ void ARaceRival::Tick(float Dt)
 	}
 	for (const FBuggyLanding& L : Landed) OnLand.ExecuteIfBound(this, L);
 	// On its roof or side: hop, and the car rights itself in the air, the same as the player's buggy.
-	const bool bLying = !bHold && !bDown && State.GroundedWheels < 2 && State.Velocity.Size() < 350.f;
+	const bool bLying = !bHold && !bDown && State.GroundedWheels < 2 && State.Velocity.Size() < 350.f && !ABuggyPawn::InBounce(State, GetActorUpVector().Z);
 	LyingTime = bLying ? LyingTime + Dt : 0.f;
 	if (LyingTime > 0.55f)
 	{

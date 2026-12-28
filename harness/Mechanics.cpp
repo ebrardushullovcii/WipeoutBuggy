@@ -16,6 +16,7 @@
 #include "ShoreKit.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
+#include "Components/BoxComponent.h"
 #include "CarTrick.h"
 #include "Crowd.h"
 #include "CrowdArrow.h"
@@ -1846,6 +1847,104 @@ namespace
 		PutBack::Further = FurtherWas; PutBack::SamePlace = SameWas;
 	}
 
+	// ================================================================ Calm landings (FBuggySim::CalmLanding, docs/bouncing.md)
+
+	/** What one hop did: how high it went, how high the car came up again after landing, how often it left the ground again, and how far it had driven and how fast it was 4 seconds later. */
+	struct FHopSeen { float Top = 0.f, Again = 0.f, Rest = 0.f, Way = 0.f, Fast = 0.f; int32 Bounces = 0, Landings = 0; bool bAway = false; };
+
+	/**
+	 * The lightest car, the first one and the heaviest hop on a flat floor, down a hill and up a ramp, at five speeds, with the calm landing and without it.
+	 * Standing or slow, a car settles after one landing. At 20 m/s and more nothing at all may have changed, and the first hop is the same at every speed.
+	 */
+	static void TestCalmLandings()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 1228);
+		if (!Round || !Car) return;
+		Round->bEndlessHealth = true;
+		constexpr float Dt = 1.f / 120.f;
+		const FVector Mid = Car->GetActorLocation() + FVector(0, 0, 15000.);
+		const float CalmWas = FBuggySim::CalmLanding; const bool bWaitsWas = ABuggyPawn::bUprightWaits;
+		struct FFloor { const char* Name; double Tilt; }; // degrees, down is minus
+		for (const FFloor& Floor : { FFloor{ "flat", 0. }, FFloor{ "hill", -12. }, FFloor{ "ramp", 12. } })
+		{
+			AActor* Plate = W->SpawnActor<AActor>();
+			UBoxComponent* Box = NewObject<UBoxComponent>(Plate);
+			Box->SetBoxExtent(FVector(40000., 3000., 100.));
+			Box->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics); Box->SetCollisionObjectType(ECC_WorldStatic); Box->SetCollisionResponseToAllChannels(ECR_Block);
+			Plate->SetRootComponent(Box); Box->RegisterComponent();
+			Plate->SetActorLocationAndRotation(Mid, FRotator(Floor.Tilt, 0., 0.));
+			const FVector Normal = Plate->GetActorUpVector(), Ahead = Plate->GetActorForwardVector();
+			const auto Clear = [&] { return float(((Car->GetActorLocation() - Mid) | Normal) / 100.) - 1.f; };
+			for (const char* Model : { "Motorcycle", "Buggy", "MonsterTruck" })
+			{
+				Car->DriveThis(FName(Model));
+				const FCarInfo Info = FGameData::Get().Car(FName(Model), FCarModel::Levels(0)); // as new, without any upgrade
+				Car->SetTuning([&](UBuggyTuning& T) { Info.Drive(T); });
+				for (const float Speed : { 0.f, 5.f, 10.f, 20.f, 30.f })
+				{
+					FHopSeen Seen[2];
+					for (int32 Calm = 0; Calm < 2; ++Calm)
+					{
+						FBuggySim::CalmLanding = 0.f; ABuggyPawn::bUprightWaits = false;
+						FHopSeen& S = Seen[Calm];
+						Car->PlaceAt(Mid + Ahead * (Floor.Tilt > 0. ? -9000. : 0.) + FVector(0, 0, 300.), Ahead, Speed);
+						const auto Step = [&]
+						{
+							const float Now = float(Car->GetState().Velocity.Size()) / 100.f;
+							FBuggyInput In; In.Throttle = Speed > 0.f && Now < Speed ? 0.5f : 0.f;
+							Round->Crowd()->Clear(); Car->bAutoDrive = true; Car->AutoInput = In; W->Step(Dt);
+						};
+						// Both runs have the very same approach, including the small
+						// drop when the car is placed on the road.
+						for (int32 i = 0; i < 60; ++i) Step();
+						FBuggySim::CalmLanding = float(Calm); ABuggyPawn::bUprightWaits = Calm > 0;
+						S.Rest = Clear();
+						const FVector From = Car->GetActorLocation(); const int32 PutBacks = Car->Recoveries;
+						Car->Hop(850.f); // as high as the double jump throws it
+						bool bUp = false, bDown = false, bAir = false; float Peak = 0.f, AirFor = 0.f;
+						for (int32 i = 0; i < 480; ++i)
+						{
+							Step();
+							const bool bOff = Car->GetState().GroundedWheels == 0;
+							const float High = Clear() - S.Rest;
+							if (!bDown) { S.Top = FMath::Max(S.Top, High); bUp |= bOff; if (bUp && !bOff) { bDown = true; ++S.Landings; } continue; }
+							if (bOff) { AirFor = bAir ? AirFor + Dt : 0.f; Peak = bAir ? FMath::Max(Peak, High) : High; bAir = true; }
+							else if (bAir) { bAir = false; ++S.Landings; if (Peak > 0.05f && AirFor > 0.08f) { ++S.Bounces; S.Again = FMath::Max(S.Again, Peak); } Peak = AirFor = 0.f; }
+						}
+						S.Way = float(FVector::Dist(Car->GetActorLocation(), From) / 100.); S.Fast = float(Car->GetState().Velocity.Size() / 100.);
+						S.bAway = Car->Recoveries != PutBacks || Clear() < S.Rest - 1.f;
+					}
+					const FHopSeen& Old = Seen[0]; const FHopSeen& New = Seen[1];
+					std::printf("  CALM %-5s %-12s %4.0f m/s | first hop %.2f -> %.2f m | up again %.2f -> %.2f m | bounces %d -> %d | after 4 s %.1f -> %.1f m, %.1f -> %.1f m/s%s\n", Floor.Name, Model, Speed,
+						Old.Top, New.Top, Old.Again, New.Again, Old.Bounces, New.Bounces, Old.Way, New.Way, Old.Fast, New.Fast, Old.bAway || New.bAway ? " (left the floor)" : "");
+					const FString Where = FString::Printf(TEXT("Calm landing: %hs, %hs at %.0f m/s: "), Model, Floor.Name, Speed);
+					ExpectText(!Old.bAway && !New.bAway, Where + TEXT("the car didn't stay on the floor, so this measured nothing"));
+					ExpectText(Old.Top > 1.f && FMath::Abs(New.Top - Old.Top) < 0.06f, Where + FString::Printf(TEXT("the first hop went %.2f m high and now goes %.2f m"), Old.Top, New.Top));
+					if (Speed <= 5.f && Floor.Tilt == 0.) ExpectText(New.Again < 0.12f && New.Bounces <= 1, Where + FString::Printf(TEXT("it came up %.2f m again, %d times, and was to settle"), New.Again, New.Bounces));
+					ExpectText(New.Again <= Old.Again + 0.05f, Where + FString::Printf(TEXT("it comes up higher than before, %.2f m instead of %.2f m"), New.Again, Old.Again));
+					if (Speed >= 20.f) ExpectText(FMath::Abs(New.Again - Old.Again) < 0.03f && FMath::Abs(New.Way - Old.Way) < 0.3f && New.Bounces == Old.Bounces, Where + TEXT("the landing isn't what it was"));
+				}
+			}
+			Plate->Destroy();
+		}
+		// On its side a car still gets its hop, and one in the air the right way up doesn't.
+		FBuggyState S; S.AirTime = 0.4f; S.Velocity = FVector(0, 0, 200);
+		ABuggyPawn::bUprightWaits = true;
+		Expect(ABuggyPawn::InBounce(S, 1.) && !ABuggyPawn::InBounce(S, 0.2) && !ABuggyPawn::InBounce(S, -1.), "Calm landing: only a car that is the right way up is in a bounce");
+		S.Velocity = FVector::ZeroVector;
+		Expect(!ABuggyPawn::InBounce(S, 1.), "Calm landing: a car that hangs still on an edge is in no bounce, it needs its hop");
+		Expect(FBuggySim::CalmAt(5.f, 9.f) > .99f && FBuggySim::CalmAt(5.f, 2.f) == 0.f, "At the same speed a shallow landing should still bounce");
+		Expect(FBuggySim::CalmAt(10.f, 9.f) > 0.f && FBuggySim::CalmAt(10.f, 9.f) < .5f, "A moving car keeps some spring");
+		Expect(FBuggySim::CalmAt(20.f, 25.f) == 0.f, "A fast landing keeps all its spring");
+		FBuggyLanding L;
+		L.AirTime = 2.f;
+		Expect(!L.BigAir(), "A long bounce on the spot is not big air");
+		L.Distance = 30.f;
+		Expect(L.BigAir(), "A long jump still counts");
+		FBuggySim::CalmLanding = CalmWas; ABuggyPawn::bUprightWaits = bWaitsWas;
+	}
+
 	// ================================================================ Invisible walls for cars (TankGuards, TownGuards, CreekGuards, MapGuards)
 
 	/** One map's part of the test below. The map is loaded. */
@@ -2681,6 +2780,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "airport_runway", TestAirportRunway },
 		{ "every_invisible_wall_stands", TestEveryInvisibleWallStands },
 		{ "RaceGarageAndDrivers", TestRaceGarageAndDrivers },
+		{ "calm_landings", TestCalmLandings },
 		{ "RaceControls", TestRaceControls },
 		{ "LookBehind", TestLookBehind },
 		{ "SeeCar", TestSeeCar },
