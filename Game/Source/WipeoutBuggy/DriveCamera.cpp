@@ -322,6 +322,6 @@ void FDriveCamera::Move(const ABuggyPawn& Car, const FUsual& Usual, bool bCut, f
 	const FVector Going = Car.GetState().Velocity * FVector(1, 1, 0);
 	Lead = FMath::VInterpTo(Lead, (Going * RoadSeconds).GetClampedToMaxSize(1500.) * Share, Dt, 5.f);
 	// Exactly the usual camera again, not just nearly.
-	if (Which == EDriveCamera::Behind && FMath::Abs(Yaw) < 0.02f && FMath::Abs(Up) < 0.02f && FMath::Abs(Over) < 0.02f && Share < 0.001f) { Yaw = YawRate = Up = UpRate = Over = OverRate = Share = ShareRate = 0.f; Lead = FVector::ZeroVector; }
+	if (Which != EDriveCamera::Crowd && WantYaw == 0.f && WantUp == 0.f && WantOver == 0.f && FMath::Abs(Yaw) < 0.02f && FMath::Abs(Up) < 0.02f && FMath::Abs(Over) < 0.02f && Share < 0.001f) { Yaw = YawRate = Up = UpRate = Over = OverRate = Share = ShareRate = 0.f; Lead = FVector::ZeroVector; }
 	Mouse = FVector2f::ZeroVector;
 }

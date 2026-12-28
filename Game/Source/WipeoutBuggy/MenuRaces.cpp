@@ -214,9 +214,9 @@ FKey SMenuScreens::RaceKey(bool bPad)
 		EKeys::Gamepad_LeftShoulder, EKeys::Gamepad_RightShoulder, EKeys::Gamepad_LeftThumbstick, EKeys::Gamepad_RightThumbstick, EKeys::Gamepad_FaceButton_Top };
 	static const TArray<FKey> Keys = { EKeys::G, EKeys::J, EKeys::K, EKeys::F, EKeys::Q, EKeys::E, EKeys::B, EKeys::R };
 	const FKey SwapKey = SEndlessScreen::OpenKey(bPad);
-	// X looks behind as the game comes, and every other button has a job too. At the sign there's nothing behind to look at, so there X takes the race.
-	const auto IsFree = [bPad](const FKey& K) { const EAct Has = FGameSettings::Get().Holder(K, bPad); return Has == EAct::Count || (Has == EAct::Behind && K == EKeys::Gamepad_FaceButton_Left); };
-	for (const FKey& K : (bPad ? Pad : Keys)) if (K != SwapKey && IsFree(K)) return K;
+	for (const FKey& K : (bPad ? Pad : Keys)) if (K != SwapKey && FGameSettings::Get().Holder(K, bPad) == EAct::Count) return K;
+	// A gamepad has no button left as the game comes. At the sign nobody needs to look behind, so the button for that, X, takes the race there.
+	if (const FKey Behind = FGameSettings::Get().KeyOf(EAct::Behind, true); bPad && Behind != SwapKey) return Behind;
 	return FKey();
 }
 
