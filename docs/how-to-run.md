@@ -408,7 +408,7 @@ Every line below goes to Unreal Editor after `Game/WipeoutBuggy.uproject` and th
 | The tip after a lost round to finish one weapon first: only when it's true, once, and again when F1 asks for it | `/Game/Maps/Coast -MenuTest=finishtip -MenuTag=name`, with an empty `-ProfileDir=` |
 | Merged towers in normal rounds: the offer, the key, the price, no second pair, Save and Continue, and rounds with and without luck | `/Game/Maps/Coast -MenuTest=mergeonce -MenuTag=name`, with an empty `-ProfileDir=` |
 | Pan and zoom over 27 and 40 towers, checking their feet against world coordinates in every picture | `-MenuTest=anchors` on Coast. Add `-MenuVideo=anchors.mp4 -FFmpeg=ffmpeg -benchmark -UseFixedTimeStep -FPS=30` to record |
-| See a tier 4 pair, place in busy traffic, find an idle tower, buy a tier, sell, merge a finished pair and undo each action | `-MenuTest=guides` on Coast |
+| See a tier 4 pair, place in busy traffic, find an idle tower, buy a tier, sell, merge a finished pair, spend on credit, use a free tier and spend a full chest’s reward, then undo each action | `-MenuTest=guides` on Coast |
 | Check the wave forecast, compare next steps, preview a tier, highlight one role and fill the map with 40 towers | `-MenuTest=board` at 1280×720 and 1920×1080 |
 | Set two goals, change who pays, cancel a sale, sell and rebuild with mouse, keyboard and gamepad | `-MenuTest=sell` on Coast at 1280×720 and 1920×1080 |
 | Drag and repeat, select and buy with keys and pad, cancel and confirm ten goals, switch between quick and full menus, return to driving with an item key down. Checks 1, 5, 25 and 40 towers | `-MenuTest=island -MenuTag=name` on each round map at 1280×720 and 1920×1080 |

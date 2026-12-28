@@ -75,7 +75,7 @@ ATowerActor* SRoundScreens::BuildGhost() const { return Ghost.Get(); }
 void SRoundScreens::Figures(FPainter& P)
 {
 	TowerButtons.Reset();
-	struct FFootSign { int32 Index, Kind, Level; FVector2f Foot; bool bBright, bBroken, bSelect; };
+	struct FFootSign { int32 Index, Kind, Level; FVector2f Foot; bool bBright, bBroken, bSelect, bMerged; };
 	TArray<FFootSign, TInlineAllocator<48>> Marks;
 	const float CloseUp = FMath::Clamp((MaxZoom / FMath::Max(Zoom, 1.f) - 1.f) * .65f, 0.f, 1.f);
 	const float High = FigureHeight * (1.f + .73f * CloseUp);
@@ -145,8 +145,10 @@ void SRoundScreens::Figures(FPainter& P)
 		const float Age = float(Now - CelebrateAt);
 		const bool Pulse = bCompare && bBuyPulse && !FGameSettings::Live.bCalm && Celebrated.Get() == T && Age >= 0 && Age < .46f;
 		const float Bounce = Pulse ? 1.f + .12f * FMath::Sin(Age / .46f * PI) : 1.f;
-		const float Height = bFigures ? High * Growth * Bounce : 34.f;
-		const float Width = bFigures ? FMath::Clamp(Height * Native.X / FMath::Max(Native.Y, 1.f), Height * .48f, Height * .93f) : 36.f;
+		// Merges use one wide illustration for two sites. Let the full silhouette fill that space.
+		const bool Special = Whole && bCompare && bGrowFigures;
+		const float Height = bFigures ? High * (Special ? 1.44f : Growth) * Bounce : 34.f;
+		const float Width = bFigures ? FMath::Clamp(Height * Native.X / FMath::Max(Native.Y, 1.f), Height * .48f, Height * (Special ? 1.65f : .93f)) : 36.f;
 		const FVector2f Size(Width, Height);
 		const float Rad = FMath::Clamp(Width * .45f, 16.f, 38.f);
 		const FVector2f Half(Width * .5f + 5.f, Height * .5f + 4.f);
@@ -185,8 +187,8 @@ void SRoundScreens::Figures(FPainter& P)
 		const float K = TagScale * .009f * FMath::Clamp(Height / 85.f, .79f, 1.f);
 		const FVector2f Badge = BaseAt + FVector2f(Rad * .77f, 2);
 		const int32 Main = TowerSigns::Main(*T);
-		if (bCompare && bPurpose && !Whole)
-			Marks.Add({ T->Index, TowerSigns::Path(*T->Info, Main), Level, BaseAt, HoverRole == INDEX_NONE || bRole, Show.IsBroken(), T == Chosen.Get() && !bGroup });
+		if (bCompare && bPurpose)
+			Marks.Add({ T->Index, TowerSigns::Path(*T->Info, Main), Level, BaseAt, HoverRole == INDEX_NONE || bRole, Show.IsBroken(), T == Chosen.Get() && !bGroup, Whole != nullptr });
 		else
 		{
 			P.Circle(Badge, 15.f * K, Show.IsBroken() ? Red : Navy, 2.f * K, Rim);
@@ -243,9 +245,9 @@ void SRoundScreens::Figures(FPainter& P)
 	Marks.Sort([](const FFootSign& A, const FFootSign& B) { return A.Index < B.Index; });
 	TArray<FBox2f> Occupied;
 	const float ScaleOfMark = TagScale * .0085f;
-	const FVector2f HalfSign = FVector2f(27, 18) * ScaleOfMark;
 	for (const FFootSign& Mark : Marks)
 	{
+		const FVector2f HalfSign = FVector2f(Mark.bMerged ? 47.f : 27.f, 18) * ScaleOfMark;
 		const FVector2f Want = Mark.Foot + FVector2f(0, 17) * ScaleOfMark;
 		FVector2f At = Want;
 		const FBox2f Room(FVector2f(HalfSign.X, FMath::Clamp(Mark.Foot.Y + HalfSign.Y - 3.f, HalfSign.Y, MapBottom() - HalfSign.Y)),
@@ -255,10 +257,18 @@ void SRoundScreens::Figures(FPainter& P)
 		Occupied.Add(FBox2f(At - HalfSign * 2.f, At + HalfSign * 2.f));
 		const FPainter Layer = P.Faded(Mark.bBright ? 1.f : .17f);
 		if (FVector2f::Distance(At, Want) > 16.f) Layer.Line(TArray<FVector2f>{ Mark.Foot, At }, Ink, 4);
-		const FLinearColor C = Mark.bBroken ? Red : TowerSigns::Color(Mark.Kind);
+		const FLinearColor C = Mark.bBroken ? Red : Mark.bMerged ? Mustard : TowerSigns::Color(Mark.Kind);
 		Layer.Outlined(At - HalfSign, HalfSign * 2.f, C, 17.f * ScaleOfMark, 3.f, Mark.bSelect ? Mustard : Ink);
-		TowerSigns::Draw(Layer, Mark.Kind, At - FVector2f(9, 0) * ScaleOfMark, 17.f * ScaleOfMark, false);
-		Layer.Text(Mark.bBroken ? TEXT("!") : Number(Mark.Level), At + FVector2f(13, -15) * ScaleOfMark, EFont::Black, 23.f * ScaleOfMark, Cream, EAlign::Center, 2);
+		if (Mark.bMerged)
+		{
+			Layer.Star(At - FVector2f(30, 0) * ScaleOfMark, 11.f * ScaleOfMark, Cream);
+			Layer.Text(Mark.bBroken ? TEXT("Repair") : TEXT("Merged"), At + FVector2f(10, -10) * ScaleOfMark, EFont::Black, 16.f * ScaleOfMark, Ink, EAlign::Center);
+		}
+		else
+		{
+			TowerSigns::Draw(Layer, Mark.Kind, At - FVector2f(9, 0) * ScaleOfMark, 17.f * ScaleOfMark, false);
+			Layer.Text(Mark.bBroken ? TEXT("!") : Number(Mark.Level), At + FVector2f(13, -15) * ScaleOfMark, EFont::Black, 23.f * ScaleOfMark, Cream, EAlign::Center, 2);
+		}
 		P.Layer = Layer.Layer;
 		TagBoxes.Add(FBox2f(At - HalfSign, At + HalfSign));
 	}

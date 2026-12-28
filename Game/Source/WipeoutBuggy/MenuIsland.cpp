@@ -1,6 +1,8 @@
 #include "MenuTest.h"
 #include "BuildRules.h"
 #include "ClamAct.h"
+#include "Arsenal.h"
+#include "LootField.h"
 #include "TowerSale.h"
 #include "GameData.h"
 #include "InputKeyEventArgs.h"
@@ -136,6 +138,28 @@ void AMenuTest::FillIsland()
 				[this, Wallet] { return Wallet(TEXT("free tier"), 5) && Round->TowerAt(2) && Round->TowerAt(2)->Tier[0] == 3 && !Round->TowerAt(2)->bFree; } },
 			{ TEXT("undo_free"), .7f, [this] { Press(EKeys::Z); },
 				[this, Wallet] { return Wallet(TEXT("undo free tier"), 5) && Round->TowerAt(2) && Round->TowerAt(2)->Tier[0] == 2 && Round->TowerAt(2)->bFree; } },
+			{ TEXT("chest"), 1.3f, [this]
+			{
+				Round->SetBuilding(false);
+				if (auto* T = Round->TowerAt(2)) T->bFree = false;
+				FLoadout& Load = Round->Arms()->Load;
+				Load.Clear();
+				for (const TCHAR* Weapon : { TEXT("InflatableFlamingo"), TEXT("LightningLink"), TEXT("CoconutMortar"), TEXT("MeteorLanding"), TEXT("SunscreenSlick"), TEXT("FrostExhaust") }) Load.Give(Weapon, 5);
+				for (const TCHAR* Effect : { TEXT("ShowOff"), TEXT("AirTime"), TEXT("GiantMode"), TEXT("BigTank"), TEXT("ChainReaction"), TEXT("SpeedIsPower") }) Load.Give(Effect, 3);
+				Round->Arms()->Refresh();
+				Round->Loot()->Open();
+				if (Round->Loot()->Asks().Num()) Round->Loot()->Answer(NAME_None);
+				KillsWas = Round->Xp + Round->Loot()->XpNow();
+			}, [this] { return Round->Loot()->IsFullChest(); } },
+			{ TEXT("chest_paid"), 2.f, [this] { Press(EKeys::One); },
+				[this, Wallet] { return !Round->IsPicking() && Wallet(TEXT("chest payout"), KillsWas); }, false, true },
+			{ TEXT("spend_chest"), 1.f, [this, Click]
+			{
+				Round->SetBuilding(true);
+				Then([Click] { Click("Tower2"); }); Press(EKeys::Q);
+			}, [this, Wallet] { return Wallet(TEXT("spent chest"), KillsWas - 100) && Round->TowerAt(2) && Round->TowerAt(2)->Tier[0] == 3; } },
+			{ TEXT("undo_chest"), .7f, [this] { Press(EKeys::Z); },
+				[this, UI, Wallet] { return Wallet(TEXT("undo after chest"), KillsWas) && Round->TowerAt(2) && Round->TowerAt(2)->Tier[0] == 2 && UI()->TestSpot("Undo").X < 0; } },
 			{ TEXT("leave"), .5f, [this] { FMerged::bAnyRound = false; Round->SetBuilding(false); }, [this] { return !Round->IsBuilding(); }, false }
 		};
 		return;
