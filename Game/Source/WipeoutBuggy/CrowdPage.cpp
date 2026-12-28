@@ -29,6 +29,12 @@ namespace CrowdPage
 		Flood(TEXT("Groups that ride over the first part of the way in the first half of a round, from the next wave on"), TEXT("%"), "RideInEarly", ARoundGame::RideEarlyTry, 100, 5, 100);
 		Flood(TEXT("The same at the end of a round"), TEXT("%"), "RideInShare", ARoundGame::RideInTry, 100, 5, 100);
 		Flood(TEXT("They like places this close to the car, but never follow it"), TEXT("m"), "RideInMetres", ARoundGame::RideOffTry, 1, 5, 150);
+		Flood(TEXT("They get off after at least this much of a road"), TEXT("%"), "RideInFrom", ARoundGame::RideFromTry, 100, 5, 95);
+		Flood(TEXT("They get off after at most this much of a road"), TEXT("%"), "RideInTo", ARoundGame::RideToTry, 100, 5, 95);
+		Flood(TEXT("Has just arrived for so long after landing or getting off the board"), TEXT("s"), "GraceSeconds", ARoundGame::GraceTry, 1, 1, 60);
+		Flood(TEXT("What towers do to somebody who rides in or has just arrived (below 100 they can't push or stop them either)"), TEXT("%"), "GraceTowers", ARoundGame::GraceTowersTry, 100, 5, 100);
+		Flood(TEXT("Whoever a tower sent back isn't sent back again for (0: every tower for itself)"), TEXT("s"), "BackRestSeconds", ARoundGame::BackRestTry, 1, 1, 120);
+		P.Switch(TEXT("All finished giant fans blow at the same moment, each within its reach"), "HurricaneShared", [] { return ARoundGame::Try(ARoundGame::HurricaneTry, "HurricaneShared") > 0.f; }, [](bool b) { ARoundGame::HurricaneTry = b ? 1.f : 0.f; }).Starts(FGameData::Get().Rule("HurricaneShared"));
 		P.Number(TEXT("Health of plain surfers up to the middle of a round, next to an even share of the crowd's"), TEXT("%"), "CrowdTougher", 10, 10, 1000, 0, [] { return ARoundGame::Try(ARoundGame::ToughTry, "CrowdTougher") * 100.0; }, [](double V) { ARoundGame::ToughTry = float(V / 100.0); }).Starts(FGameData::Get().Rule("CrowdTougher") * 100.0);
 		// These count for everybody who lands from now on.
 		P.Number(TEXT("Who leaves the road"), TEXT("%"), "CrowdFree", 5, 0, 100, 0, [] { return ACrowd::Leaving() * 100.0; }, [](double V) { ACrowd::FreeShare = V / 100.0; }).Starts(FGameData::Get().Rule("LeaveRoadShare") * 100.0);

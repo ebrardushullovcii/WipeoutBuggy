@@ -256,6 +256,8 @@ struct FSurfer
 	ESurferClip Clip = ESurferClip::Run, LastClip = ESurferClip::Run;
 	/** Bosses shrug off short stops: whatever they are doing pauses for a blink, and goes on. */
 	double StaggerUntil = 0, StaggerRest = 0;
+	/** Has just arrived until then, and no tower sends them back before the second. */
+	double FreshUntil = 0, BackAgain = 0;
 	float ClipTime = 0.f, LastClipTime = 0.f, ClipBlend = 1.f, ClipRate = 1.f, WasFrame = 0.f;
 	/** Only for the picture: how big they are drawn while they stand between the camera and the car, and how long that lasts at least. See SeeCar.h. */
 	float ViewSize = 1.f, ViewHold = 0.f;
@@ -343,7 +345,11 @@ public:
 	/** The one rule for everything that sends people back: is there room in the 10 metres where this one would come down? Then the place is taken. */
 	bool TakeRoom(const FSurfer& S, const FVector2f& To);
 	/** So many of these metres back as there is room for, by BackFrom. */
-	float RoomBack(const FSurfer& S, float Metres);
+	float RoomBack(FSurfer& S, float Metres);
+	/** Rides in or has just arrived, and towers go easy on them. */
+	bool IsFresh(const FSurfer& S) const;
+	/** Towers share this: false if one of them has sent this surfer back lately, else it counts from now. */
+	bool MaySendBack(FSurfer& S);
 	/** Brings a flyer down to the ground for a while. */
 	void Ground(FSurfer& S, float Seconds, float Taken = 1.f);
 	/** Out of reach for water on the road and for anyone who isn't jumping. */

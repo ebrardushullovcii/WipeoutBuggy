@@ -65,6 +65,12 @@ LandNearCar,0.5,share,Groups of plain surfers that look for the landing on the s
 MainRoadLeaves,0.6,share,On the wave's main road this much of the usual share leaves the road. 0 keeps everybody on it
 RideInShare,0.5,share,Groups of plain surfers that take their boards over the first part of the way. They have a fixed goal on the way to the tank and never follow the car
 RideInEarly,1,share,The same up to the wave in CrowdTimesFallFrom. From there it goes over to RideInShare by CrowdTimesFallTo
+RideInFrom,0.25,share,They get off after at least this share of a road
+RideInTo,0.7,share,And after at most this share of it
+GraceSeconds,0,s,So long after landing or getting off the board a surfer has just arrived
+GraceTowers,1,share,What towers do to somebody who rides in or has just arrived. Below 1 towers can't push or stop them either
+BackRestSeconds,0,s,Whoever a tower has thrown or pushed back isn't sent back by any tower again for this long. 0: every tower for itself
+HurricaneShared,0,switch,1: all finished giant fans blow at the same moment and each only takes those within its own reach. 0: each by itself and a whole road
 RideInTogether,50,surfers,So many who land one after the other ride to the same part of the island
 CrowdTougher,4.5,times,Health of one of the flood next to an even share up to the wave in CrowdTimesFallFrom. They hit the tank that much softer. By CrowdTimesFallTo it is an even share
 CrowdTankHits,3,times,How hard surfers hit the tank next to what they do to the car and to towers

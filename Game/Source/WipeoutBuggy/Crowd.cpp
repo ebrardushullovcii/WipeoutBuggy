@@ -628,6 +628,7 @@ FSurfer& ACrowd::Spawn(FName Enemy, int32 Road, float Along, float Off, float He
 	if (!S.Info->bFlies) S.Off = FMath::Clamp(S.Off, -Room(S.Road, Along), Room(S.Road, Along));
 	S.Health = S.MaxHealth = S.Info->Health * HealthScale;
 	S.Hits = HitScale;
+	S.FreshUntil = Now + ARoundGame::Try(ARoundGame::GraceTry, "GraceSeconds");
 	S.Look = Dice.FRand();
 	S.Size = Dice.FRandRange(0.94f, 1.08f) * (S.Kind == 0 && S.Info->bBoss ? 3.2f : 1.f); // a boss without a model yet is at least a giant
 	S.ClipTime = Dice.FRand() * 2.f;
@@ -1210,7 +1211,7 @@ void ACrowd::RideIn(int32 Road, int32 Count)
 	for (int32 Try = 0; Try < 60 && !bTogether; ++Try)
 	{
 		const FRoad& R = Map->Roads[Dice.RandRange(0, FMath::Max(FMath::Min(Round->RoadsOpen(), Map->Roads.Num()) - 1, 0))];
-		const FVector2f P = R.At(R.Length() * Dice.FRandRange(.25f, .7f), Dice.FRandRange(-2500.f, 2500.f));
+		const FVector2f P = R.At(R.Length() * Dice.FRandRange(ARoundGame::Try(ARoundGame::RideFromTry, "RideInFrom"), ARoundGame::Try(ARoundGame::RideToTry, "RideInTo")), Dice.FRandRange(-2500.f, 2500.f));
 		const float Left = Grid.CanWalk(P) ? Grid.Left(P) : -1.f, ToCar = FVector2f::Distance(P, Car);
 		if (Left < 45.f || Left > Far - 50.f || ToCar < 2800.f || FVector2f::Distance(P, From) > 22000.f) continue;
 		int32 There = 0;
@@ -1250,6 +1251,7 @@ void ACrowd::RidingIn(FSurfer& S, float Dt)
 		if (Grid.CanWalk(S.Flat()) && Grid.Left(S.Flat()) >= 0.f && (!bAtCar || S.MoodTime > SurfSeconds || Grid.Left(S.Flat()) < 45.f))
 		{
 			S.StuckAt = S.Flat(); S.StuckTime = 0.f; S.Vel = FVector::ZeroVector;
+			S.FreshUntil = Now + ARoundGame::Try(ARoundGame::GraceTry, "GraceSeconds");
 			SetMood(S, ESurferMood::Roam);
 			return;
 		}
@@ -1751,6 +1753,7 @@ float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 	if (S.Info->bFlies && Now < S.DownUntil) Damage *= S.DownTaken;
 	if (S.Info->bBoss && S.Kind) Damage = BossTakes(S, Damage, From);
 	if (!From.bEnvironment && !From.IsCar() && From.Item.IsNone()) Damage *= ARoundGame::TowerPower;
+	if (!From.bEnvironment && !From.IsCar() && From.Item.IsNone() && IsFresh(S)) Damage *= ARoundGame::Try(ARoundGame::GraceTowersTry, "GraceTowers");
 	Damage *= FStripped::Times(S.Id, Now) * (From.IsCar() ? 1.f : FPluggedIn::ShareOf(From.Tower)); // Alien abduction and Storm grid
 	Damage = Special.Takes(S, From.bEnvironment ? Damage : Newer.Takes(S, Damage, From), From);
 	Damage = Fresh.Takes(S, Damage, From) * (From.bEnvironment ? 1.f : FTrucks::Queued(*Round, S, From));
@@ -1930,8 +1933,23 @@ float ACrowd::RoomToSlide(const FSurfer& S, FVector2f& Way, float Metres)
 	return 0.f;
 }
 
-float ACrowd::RoomBack(const FSurfer& S, float Metres)
+bool ACrowd::IsFresh(const FSurfer& S) const
 {
+	return !FGameData::bOldNumbers && !S.Info->bBoss && (S.bRidesIn || Now < S.FreshUntil) && ARoundGame::Try(ARoundGame::GraceTowersTry, "GraceTowers") < 1.f;
+}
+
+bool ACrowd::MaySendBack(FSurfer& S)
+{
+	const float Rest = FGameData::bOldNumbers || S.Info->bBoss ? 0.f : ARoundGame::Try(ARoundGame::BackRestTry, "BackRestSeconds");
+	if (Rest <= 0.f) return true;
+	if (Now < S.BackAgain) return false;
+	S.BackAgain = Now + Rest;
+	return true;
+}
+
+float ACrowd::RoomBack(FSurfer& S, float Metres)
+{
+	if (!MaySendBack(S)) return 0.f;
 	for (const float Share : { 1.f, .85f, .7f, .55f, .4f, .25f, .1f }) if (TakeRoom(S, BackFrom(S, Metres * Share))) return Metres * Share;
 	return 0.f;
 }
@@ -1942,6 +1960,7 @@ void ACrowd::Push(FSurfer& S, float Metres, const FVector2f& Direction, int32 By
 	if (!IsFoe(S) || (Now < S.PushRest && !bForce) || S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Ride || S.Mood == ESurferMood::Held) return;
 	const float P = Metres * S.Info->PushTaken;
 	if (P <= 0.05f) return;
+	if (ByTower != INDEX_NONE && (IsFresh(S) || !MaySendBack(S))) return;
 	if (Fresh.Pushed(S, P, Direction, ByTower, bForce)) { bRoadDirty = true; return; }
 	if (S.Info->bBoss) { S.PushRest = Now + Round->Rule("PushRestSeconds"); if (S.Mood == ESurferMood::Walk) { S.Along = FMath::Max(S.Along - P, 0.f); bRoadDirty = true; } return; } // a boss only loses a little ground
 	S.PushRest = Now + Round->Rule("PushRestSeconds");
@@ -1965,7 +1984,7 @@ void ACrowd::Push(FSurfer& S, float Metres, const FVector2f& Direction, int32 By
 
 void ACrowd::Stop(FSurfer& S, float Seconds, bool bFrozen, int32 ByTower, bool bForce)
 {
-	if (!IsFoe(S) || (!bForce && !CanStop(S))) return;
+	if (!IsFoe(S) || (!bForce && !CanStop(S)) || (ByTower != INDEX_NONE && IsFresh(S))) return;
 	if (S.Info->bBoss && !bForce)
 	{
 		S.StaggerUntil = FMath::Max(S.StaggerUntil, Now + Seconds * 0.1);
