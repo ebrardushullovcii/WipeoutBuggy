@@ -1,5 +1,34 @@
 # Items you throw from the car
 
+## How they work since version 13.1
+
+**The owner's wish of 28 December 2026:** understand them without reading, look around freely while aiming, and have them matter late in a round. The numbers and the way they grow are agents' suggestions. Where this part and the plan below differ, this part counts.
+
+- **You look around as always while you aim,** also to the back. The ring lies where you look and is pulled up to 6 m toward the thickest crowd there. Looking farther down brings it closer. Stop looking, and it stays with its crowd while the car turns. It only finds a new one when it's out of the picture or out of reach.
+- **Grandpa's ring lies ahead of the crowd,** by 60% of the way it still walks. From letting go to his shout takes about 2.6 seconds, and in that time people walk 10 m and more. Without this, half of them had already passed him. The goat runs after them by himself and doesn't need it.
+- **The two cameras that don't follow the mouse** still let mouse and right stick move the ring, and the car's turning doesn't drag it along. The old way is a switch in F1.
+- **The ring shows what will happen.** Grandpa's shout runs outward again and again. The goats' first targets get a star, and a trail of dots runs to them.
+- **People fly.** The shout runs outward at 45 m/s and throws them as it reaches them. Whoever stands on the tank's side flies at most a third as far, so nobody gets a free ride.
+- **They grow by themselves,** in [`data/item_steps.csv`](../data/item_steps.csv): one, then three from wave 8, then five Grandpas and six goats from wave 18. After wave 30 they get 2% stronger per wave, up to 50%. The step only depends on the wave, so a saved round needs nothing new.
+- **A goat fights where it lands first,** within 18 m of itself, and there it takes whoever is closest to the tank. Only when nobody is left around it does it run farther.
+- **In a herd every goat runs right through:** everybody close to the one it butts goes flying too. With every step they are 30% bigger, each stands on a bright mark and leaves a trail of dust, so you find them in a crowd.
+- **Ready again** with every new wave, and within a wave after `Recharge` seconds of fighting in [`data/items.csv`](../data/items.csv).
+- **The two pictures** show how many will come and what they do: shout waves to both sides, or a star. Ready is a bright disc, waiting is a dark one with a clock around it. For two and a half seconds the last throw's count stands big above them, like "Grandpa: 143 sent flying".
+
+## Do they change who wins?
+
+Not on Medium, and a little on Hard. They're meant to be an extra. Counted with the harness on 28 December 2026 on all eight maps, 128 rounds each on the same seeds, give or take 4 points. The robot throws whenever it makes sense, so a person gets a little less out of them.
+
+| | Medium won | Hard won | People hit in a round, Medium | Share of all damage, Medium |
+|---|---:|---:|---:|---:|
+| Without items | 59% | 18% | 0 | 0% |
+| The items of version 13 | 70% | 17% | 490 | 0.4% |
+| **Now** | **70%** | **26%** | **1,780** | **2.7%** |
+
+An earlier count on other seeds had 73% and 70% on Medium and 28% and 32% on Hard, before and now. Both together, Hard is won about 6 points more often. **If that's too much, take it from the goats,** not from Grandpa: he clears the picture, they keep people away from the tank. With 12 butts each instead of 8 and 7 Medium went up to 78%, with 5 and 4 it fell to 62%. So be careful with `Uses`, `ButtReach` and `Recharge`.
+
+# The plan before that
+
 **This is the plan to build from.** It replaces the old one, where items lay on a road and waited. Surfers come from all sides now, so an item that waits in one place mostly waits for nobody.
 
 **Decided by the owner on 23 December 2026:** you throw items from the car, like with a catapult. You see where they will land, and how far they fly depends on the item. You bring two kinds to each map, next to your four towers, and each has its own button.

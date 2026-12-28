@@ -219,6 +219,15 @@ private:
 	void TrickCall(const Sign::FPainter& P) const;
 	/** The two items the car can throw, and while one is held, where it will land. */
 	void ItemSlots(const Sign::FPainter& P) const;
+	/** "Grandpas: 112 sent flying", big and above the two pictures. Above is how far up their top is, in pixels of this painter. */
+	void ItemTally(const Sign::FPainter& P, float Above) const;
+	/** How much room those lines take right now, for whatever else stands there. */
+	float TallyHigh() const;
+	/** With few signs everything shrinks to about two thirds, and these two would be too small to notice. So they keep more of their size, and this moves them so that they still stand right above the weapons. */
+	static constexpr float ItemsBigger = 1.35f;
+	static float ItemsDown(float Up) { return 205.f - (205.f - Up) / ItemsBigger; }
+	/** The top of the two pictures, from the bottom of the sheet at full size. */
+	static constexpr float ItemsTop = 356.f;
 	void ItemAim(const Sign::FPainter& P) const;
 	mutable int32 SeenNoItem = 0;
 	void WeaponCorner(const Sign::FPainter& P) const;
@@ -242,6 +251,8 @@ private:
 	/** What the tags over chests cover in this picture, and how wide the sign of a new trick is. Arrows keep off both. */
 	mutable TArray<FBox2f> ChestTagBoxes;
 	mutable float LearnedWide = 0.f;
+	/** The same for the count of the last throw. */
+	mutable float TallyWide = 0.f;
 	void Edges(const Sign::FPainter& P) const;
 public:
 	/** For the test: the arrows at the edge in the last frame, and how many of them lay on the sign at the race's gate. */

@@ -61,7 +61,7 @@ public:
 	static inline bool bHoldBehind = false;
 	/** For tests that compare views: so many times the distance and the height. */
 	static inline float TestFar = 1.f, TestHigh = 1.f;
-	/** Something is being thrown, so the mouse and the stick belong to its ring. The view waits. */
+	/** Something is being thrown. The view doesn't swing back until it's gone, and once the player turns it, the car's own turning no longer moves it. */
 	bool bAiming = false;
 	/** Mouse points to the right and up, and the right stick from -1 to 1. */
 	FVector2f Mouse = FVector2f::ZeroVector, Stick = FVector2f::ZeroVector;
@@ -74,6 +74,8 @@ public:
 	/** Degrees around the car, right is positive, and up. */
 	float Turned() const { return bBehind ? 180.f : Yaw; }
 	float Lifted() const { return Up + Over; }
+	/** Only what the player did, without the help over walls. */
+	float Tilted() const { return Up; }
 	/** The camera looks straight back right now. It began or ended in this picture when that's a cut. */
 	bool IsBehind() const { return bBehind; }
 	bool IsCut() const { return bFlipped; }
