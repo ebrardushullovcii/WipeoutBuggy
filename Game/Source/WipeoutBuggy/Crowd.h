@@ -248,6 +248,8 @@ struct FSurfer
 	/** On a board over the first part of the way, to a place on the way to the tank that was chosen before setting off. Has nothing to do with the car. */
 	bool bRidesIn = false;
 	FVector2f RideTo = FVector2f::ZeroVector;
+	/** Rides along the own road up to here, in metres. Below 0: across the island to RideTo. */
+	float RideAlong = -1.f;
 	float RideSide = 0.f;
 	/** Own-board attacks commit to one crossing. A dodge can take the car out of reach. */
 	float RideCrossing = 0.f;
@@ -256,6 +258,8 @@ struct FSurfer
 	ESurferClip Clip = ESurferClip::Run, LastClip = ESurferClip::Run;
 	/** Bosses shrug off short stops: whatever they are doing pauses for a blink, and goes on. */
 	double StaggerUntil = 0, StaggerRest = 0;
+	/** Has just arrived until then, and no tower sends them back before the second. */
+	double FreshUntil = 0, BackAgain = 0;
 	float ClipTime = 0.f, LastClipTime = 0.f, ClipBlend = 1.f, ClipRate = 1.f, WasFrame = 0.f;
 	/** Only for the picture: how big they are drawn while they stand between the camera and the car, and how long that lasts at least. See SeeCar.h. */
 	float ViewSize = 1.f, ViewHold = 0.f;
@@ -336,14 +340,18 @@ public:
 	void Anger(FSurfer& S);
 	/** Back to the very start of its road, near the ship. */
 	void BlowToSea(FSurfer& S, float Along);
-	/** Where along the road the wind drops this one when it blows Together back at once, over the whole width: 14 metres as always for a few, and a longer stretch the more they are. Never further up than they were. */
+	/** Where along the road the wind drops this one when it blows Together back at once, over the whole width: 14 metres as always for a few, and a longer stretch the more they are. Never further up than they were, and below 0 if there is no room anywhere: then they stay where they are. */
 	float PlaceAtSea(FSurfer& S, int32 Together);
 	/** After a heap: everybody goes a way of their own, and for so many seconds nobody holds them or pushes them together again. */
 	void Scatter(FSurfer& S, float Seconds);
 	/** The one rule for everything that sends people back: is there room in the 10 metres where this one would come down? Then the place is taken. */
 	bool TakeRoom(const FSurfer& S, const FVector2f& To);
 	/** So many of these metres back as there is room for, by BackFrom. */
-	float RoomBack(const FSurfer& S, float Metres);
+	float RoomBack(FSurfer& S, float Metres);
+	/** Rides in or has just arrived, and towers go easy on them. */
+	bool IsFresh(const FSurfer& S) const;
+	/** Towers share this: false if one of them has sent this surfer back lately, else it counts from now. */
+	bool MaySendBack(FSurfer& S);
 	/** Brings a flyer down to the ground for a while. */
 	void Ground(FSurfer& S, float Seconds, float Taken = 1.f);
 	/** Out of reach for water on the road and for anyone who isn't jumping. */

@@ -250,6 +250,15 @@ void UPlayLog::Look(const ARoundGame& R, const ABuggyPawn& Car)
 	Now.Tank = R.TankShare(); Now.Car = R.CarHealth(); Now.CarMax = R.CarMax(); Now.Xp = R.Xp; Now.Wave = R.Wave(); Now.Alive = R.Crowd()->Alive();
 	Now.Opened = R.Loot()->Opened; Now.Missed = R.Loot()->Missed; Now.Recoveries = Car.Recoveries; Now.Phase = R.GetPhase(); Now.At = Car.GetActorLocation();
 	Peak = FMath::Max(Peak, Now.Alive);
+	// How many are around the car, for whether a player meets the crowds. Four times a second, only while the world runs.
+	if (!bInWave || R.GetWorld()->IsPaused()) { AroundAt = -1.f; return; }
+	Around = 0;
+	for (const FSurfer& S : R.Crowd()->Surfers) Around += !S.bDead && FVector::DistSquared2D(S.Pos, Now.At) < FMath::Square(4000.);
+	const float T = R.News.RoundSeconds, Dt = AroundAt >= 0.f ? FMath::Clamp(T - AroundAt, 0.f, 1.f) : 0.f;
+	AroundAt = T;
+	AroundTime += Dt; AroundSum += Around * Dt;
+	if (Around < 10) { AroundFew += Dt; AroundDry += Dt; AroundDriest = FMath::Max(AroundDriest, AroundDry); }
+	else AroundDry = 0.f;
 }
 
 void UPlayLog::EveryFrame(const ARoundGame& R, const ABuggyPawn& Car, float Real)
@@ -337,6 +346,7 @@ void UPlayLog::BeginWave()
 	Peak = Frames = SlowFrames = 0; FMemory::Memzero(Taken);
 	Slowest.Reset(); Path.Reset(); UsedLines.Reset();
 	NextPath = 0.f; Settled = Last + 1.0;
+	AroundTime = AroundSum = AroundFew = AroundDry = AroundDriest = 0.f; AroundAt = -1.f;
 }
 
 void UPlayLog::EndWave()
@@ -370,7 +380,8 @@ void UPlayLog::EndWave()
 	Slowest.Sort([](const FSlow& A, const FSlow& B) { return A.Ms > B.Ms; });
 	for (const FSlow& S : Slowest) Slow.Add(MakeShared<FJsonValueArray>(TArray<TSharedPtr<FJsonValue>>{ N(R1(S.Ms)), N(R1(S.Game)), N(R1(S.Draw)), N(R1(S.T)), N(R1(S.At.X / 100)), N(R1(-S.At.Y / 100)), N(S.Alive) }));
 	O->SetArrayField(TEXT("slow"), Slow); // milliseconds, of those the game and the drawing, when, x, y, surfers
-	O->SetArrayField(TEXT("path"), Path); // seconds, x, y, speed in m/s, the car's health, the tank in percent
+	O->SetArrayField(TEXT("path"), Path); // seconds, x, y, speed in m/s, the car's health, the tank in percent, surfers within 40 m
+	if (AroundTime > 0.f) O->SetArrayField(TEXT("near"), TArray<TSharedPtr<FJsonValue>>{ N(R1(AroundSum / AroundTime)), N(R1(AroundFew / AroundTime * 100.f)), N(R1(AroundDriest)) }); // within 40 m of the car: on average, percent of the time with fewer than 10, longest dry spell in seconds
 	Line(O);
 	Flush();
 	Between = 0.f;
@@ -459,7 +470,7 @@ void UPlayLog::WatchCar(const ARoundGame& R, const ABuggyPawn& Car)
 	if (bInWave && T >= NextPath)
 	{
 		NextPath = T + 1.f;
-		Path.Add(MakeShared<FJsonValueArray>(TArray<TSharedPtr<FJsonValue>>{ N(FMath::RoundToInt(T)), N(R1(Now.At.X / 100)), N(R1(-Now.At.Y / 100)), N(FMath::RoundToInt(Car.GetState().Velocity.Size() / 100)), N(FMath::RoundToInt(Now.Car)), N(FMath::RoundToInt(Now.Tank * 100)) }));
+		Path.Add(MakeShared<FJsonValueArray>(TArray<TSharedPtr<FJsonValue>>{ N(FMath::RoundToInt(T)), N(R1(Now.At.X / 100)), N(R1(-Now.At.Y / 100)), N(FMath::RoundToInt(Car.GetState().Velocity.Size() / 100)), N(FMath::RoundToInt(Now.Car)), N(FMath::RoundToInt(Now.Tank * 100)), N(Around) }));
 	}
 	if (Car.Troubles.Num() && Now.Recoveries > PutBack) { PutBack = Now.Recoveries; const FJson O = MakeShared<FJsonObject>(); O->SetStringField(TEXT("why"), Car.Troubles.Last()); Tell(TEXT("put back"), O); }
 	// Gas or reverse, and still no way out.

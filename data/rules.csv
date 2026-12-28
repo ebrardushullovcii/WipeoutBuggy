@@ -55,19 +55,28 @@ DriveRepairSeconds,3,seconds,Or park next to a knocked-out tower this long and i
 BallMostRadius,3.5,m,Beach balls stop growing at this size before Bigger area
 MostEnemiesAlive,950,enemies,Later groups wait on the ship when this many are alive
 MostEnemiesFast,600,enemies,The same with the picture quality Fast
-CrowdTimes,5,times,The flood: so many times the plain surfers of the waves table come. Each has that much less health and hits that much softer and is worth that much less
-CrowdTimesLate,0.9,times,The same at the end of the round. Those waves have thousands of their own and more would only wait on the ship
+CrowdTimes,3,times,The flood: so many times the plain surfers of the waves table come. Each has that much less health and hits that much softer and is worth that much less
+CrowdTimesLate,0.4,times,The same at the end of the round. Those waves have thousands of their own and more would only wait on the ship
 CrowdTimesFallFrom,16,wave,Up to this wave it is CrowdTimes
 CrowdTimesFallTo,25,wave,From this one on CrowdTimesLate. In between it falls by equal steps
-LandingRoom,60,surfers,A group lands only where at most this many stand in the fullest square of 10 metres near the landing. Otherwise it takes another open landing or waits. 0 switches it off
+LandingRoom,70,surfers,A group lands only where at most this many stand in the fullest square of 10 metres near the landing. Otherwise it takes another open landing or waits. 0 switches it off
 LandingDeep,16,m,Plain surfers of a group are spread over this much of the road behind the landing
 LandNearCar,0.5,share,Groups of plain surfers that look for the landing on the side where the car has been lately
 MainRoadLeaves,0.6,share,On the wave's main road this much of the usual share leaves the road. 0 keeps everybody on it
-RideInShare,0.5,share,Groups of plain surfers that take their boards over the first part of the way. They have a fixed goal on the way to the tank and never follow the car
+RideInShare,1,share,Groups of plain surfers that take their boards over the first part of the way. They have a fixed goal on the way to the tank and never follow the car
 RideInEarly,1,share,The same up to the wave in CrowdTimesFallFrom. From there it goes over to RideInShare by CrowdTimesFallTo
+RideInFrom,0.25,share,They get off after at least this share of a road
+RideInTo,0.8,share,And after at most this share of it
+RideAlongRoad,1,switch,1: who rides in follows the own road and walks on along it. Only the groups that LeaveRoadShare picks cross the hills together. 0: straight across the island to a place near where the car has been
+RideInSpread,70,m,Those of one group who ride along the road get off up to this far before and behind each other. More makes a river and less makes clumps
+CrowdFromCar,1,share,What plain surfers take from the car and its weapons once the flood is all there. Below 1 a crowd lasts longer around the car
+GraceSeconds,4,s,So long after landing or getting off the board a surfer has just arrived
+GraceTowers,0.3,share,What towers do to somebody who rides in or has just arrived. Below 1 towers can't push or stop them either
+BackRestSeconds,20,s,Whoever a tower has thrown or pushed back by 8 m or more isn't sent back like that by any tower again for this long. 0: every tower for itself
+HurricaneShared,1,switch,1: all finished giant fans blow at the same moment and each only takes those within its own reach. 0: each by itself and a whole road
 RideInTogether,50,surfers,So many who land one after the other ride to the same part of the island
 CrowdTougher,4.5,times,Health of one of the flood next to an even share up to the wave in CrowdTimesFallFrom. They hit the tank that much softer. By CrowdTimesFallTo it is an even share
-CrowdTankHits,3,times,How hard surfers hit the tank next to what they do to the car and to towers
+CrowdTankHits,1,times,How hard surfers hit the tank next to what they do to the car and to towers
 RideInMetres,28,m,They like places this close to the car. Never closer than 28 when they choose and nobody gets off within 25
 CrowdTimesFrom,6,wave,The first wave with some of the flood
 CrowdTimesFull,7,wave,All of it from this wave on
@@ -101,7 +110,7 @@ ChainHoldSeconds,1.5,seconds,How long a closed ring holds the car
 ChainHoldHits,0.35,hits,Damage of a closed ring as a share of one hit from every surfer in it
 ChainRestSeconds,12,seconds,Then the chain can try again
 TowerHitMost,0.6,share,One hit from an enemy takes at most this share of a tower's full health
-TankLastsAtLeast,90,seconds,However many surfers stand at the tank and hit it they need at least this long for a full one. Bosses are not held back. 0 is no limit and switches it off
+TankLastsAtLeast,240,seconds,However many surfers stand at the tank and hit it they need at least this long for a full one. Bosses are not held back. 0 is no limit and switches it off
 ArmorLeast,0.2,share,This much of a hit gets through kitchen armor when the tower or the weapon has no upgrades. Every upgrade on the longer path adds the same part
 ArmorTier,5,upgrades,From this many upgrades on one path a tower gets fully through kitchen armor. Weapons at their last level
 WhaleBelly,0.6,share,Whoever is within this share of a whale's ring lies under her belly and takes all the damage
@@ -186,7 +195,7 @@ SurfTowerShare,1,x,Share of the rider's unused tower XP that other tower hits ca
 SurfStars,40,m,Stars from riders beaten by the car fly to it within this distance
 SurfHitShare,1,x,Share of normal attack and collision damage left after a ride
 GateNearCar,2,x,Whoever leaves the road picks a way in around the tank. The ones on the side where the car has been lately are this much likelier on top: 0 is no difference and switches it off and 3 is four times as likely as the far side. From wave CarDrawFromWave on
-LeaveRoadShare,0.75,share,The part of the basic surfers who leave their road and come from all sides. Nobody on the main road does
+LeaveRoadShare,0.2,share,The part of the basic surfers who leave their road and come from all sides. Nobody on the main road does
 LeaveRoadFromWave,8,wave,The first wave in which somebody leaves the road. Before it a few towers beside the roads are enough
 LeaveRoadOverWaves,8,waves,It takes this many waves until the whole LeaveRoadShare leaves. F1 can switch this slow start off
 TowerKinds,8,kinds,Most kinds of towers you can bring to a round. The first four spots are open from the start and the TowerSpot rows of unlocks say how many stars each of the others takes

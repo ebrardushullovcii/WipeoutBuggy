@@ -816,8 +816,9 @@ namespace
 		}
 		StepWorld(World, 5.0f);
 		const float CrowdLoss = Round->TankMax - Round->TankHealth;
-		Expect(CrowdLoss > 20.f, "TankCap: 40 surfers at tank dealt almost no damage (" + std::to_string(CrowdLoss) + ")");
-		Expect(CrowdLoss < Round->TankMax * 0.25f, "TankCap: 40 surfers drained " + std::to_string(CrowdLoss) + " / 1000 HP in 5s, violating TankLastsAtLeast=60s");
+		const float Fair = Round->TankMax * 5.f / ARoundGame::TankLasts();
+		Expect(CrowdLoss > Fair * .4f, "TankCap: 40 surfers at tank dealt almost no damage (" + std::to_string(CrowdLoss) + ")");
+		Expect(CrowdLoss < Fair * 1.6f, "TankCap: 40 surfers drained " + std::to_string(CrowdLoss) + " / 1000 HP in 5s, and the limit allows " + std::to_string(Fair) + " and two seconds more");
 
 		// Bosses bypass the crowd cap: a SurfVan hitting the tank with huge damage multiplier deals far more than 5/60.
 		// Keep TankMax high enough that the tank survives for the Lifeguard subtest below.
@@ -1849,7 +1850,7 @@ namespace
 		// Nor does a finished giant fan, which blows a whole road back at once.
 		std::map<int32, int32> OnRoad;
 		for (const FSurfer& S : Round->Crowd()->Surfers) OnRoad[S.Road] += ACrowd::IsFoe(S);
-		for (FSurfer& S : Round->Crowd()->Surfers) if (ACrowd::IsFoe(S)) Round->Crowd()->BlowToSea(S, Round->Crowd()->PlaceAtSea(S, OnRoad[S.Road]));
+		for (FSurfer& S : Round->Crowd()->Surfers) if (ACrowd::IsFoe(S)) if (const float To = Round->Crowd()->PlaceAtSea(S, OnRoad[S.Road]); To >= 0.f) Round->Crowd()->BlowToSea(S, To);
 		for (int32 i = 0; i < 20; ++i) StepWorld(World, 0.1f);
 		const int32 Blown = Heap();
 		Expect(Blown <= Room * 2, "Landing room: the wind blew " + std::to_string(Blown) + " into 10 m, with room for " + std::to_string(Room));
@@ -1866,32 +1867,55 @@ namespace
 		if (!Round || !Car) return;
 		Round->SkipTo(26); Round->StartWave();
 		Round->SkipQueue(); Round->Crowd()->Clear();
-		int32 A = INDEX_NONE, B = INDEX_NONE;
-		FindLinkedSites(*Round, "GiantFan", "Freezer", A, B);
+		// A place well up a road. Right behind the beach there is no room to blow anybody to.
+		int32 A = INDEX_NONE;
+		float Nearest = 1e9f;
+		for (int32 s = 0; s < Round->Map().Sites.Num(); ++s)
+		{
+			const FTowerSite& Site = Round->Map().Sites[s];
+			if (Round->TowerAt(s) || !TowerFit::Fits(*Round, Site, "GiantFan")) continue;
+			for (int32 r = 0; r < Site.Near.Num(); ++r)
+				if (Site.Near[r].Y > 110.f && Site.Near[r].Y < Round->Map().Roads[r].Length() - 70.f && Site.Near[r].X < Nearest) { Nearest = Site.Near[r].X; A = s; }
+		}
 		ATowerActor* Fan = A != INDEX_NONE ? Round->Build(A, "GiantFan") : nullptr;
 		Expect(Fan != nullptr, "Hurricane: no fan");
 		if (!Fan) return;
 		while (Fan->Tier[0] < 6 && Fan->CanUpgrade(0)) Fan->Upgrade(0);
 		Expect(Fan->Stat("HurricaneEvery") > 0.f, "Hurricane: the fan has none");
-		// 300 along one road, tough enough to live through it.
+		// 300 on one road within the fan's reach, tough enough to live through it, and 30 far beyond it, who must not be taken along.
 		int32 Road = 0; float Closest = 1e9f;
 		for (int32 r = 0; r < Fan->Site->Near.Num(); ++r) if (Fan->Site->Near[r].X < Closest) { Closest = Fan->Site->Near[r].X; Road = r; }
 		const float Long = Round->Map().Roads[Road].Length();
-		for (int32 i = 0; i < 300; ++i) Round->Crowd()->Spawn("SurferKitchen", Road, 15.f + (Long * .75f - 15.f) * i / 300.f, (i % 9 - 4) * 90.f, 100000.f, 0.f);
-		int32 Heap = 0, Thrown = 0, Longest = 0;
+		const float Beside = Fan->Site->Near[Road].Y, Reach = FMath::Sqrt(FMath::Max(FMath::Square(Fan->Range() / 100.f) - FMath::Square(Closest), 100.f)) * .8f;
+		for (int32 i = 0; i < 300; ++i) Round->Crowd()->Spawn("SurferKitchen", Road, FMath::Clamp(Beside - Reach + 2.f * Reach * i / 300.f, 15.f, Long - 40.f), (i % 9 - 4) * 90.f, 100000.f, 0.f);
+		const float Beyond = Beside + Fan->Range() / 100.f + 40.f < Long - 40.f ? Beside + Fan->Range() / 100.f + 40.f : Beside - Fan->Range() / 100.f - 40.f;
+		TSet<int32> FarOnes;
+		if (Beyond > 20.f) for (int32 i = 0; i < 30; ++i) FarOnes.Add(Round->Crowd()->Spawn("SurferKitchen", Road, Beyond, (i % 9 - 4) * 90.f, 100000.f, 0.f).Id);
+		int32 Wrong = 0;
+		// The wind puts them down somewhere else in one step. Nobody walks 5 metres in a twentieth of a second, so that tells who it took.
+		int32 Heap = 0, Longest = 0, Since = 1000;
+		TMap<int32, FVector2f> Was;
+		TSet<int32> Blown;
+		for (const FSurfer& S : Round->Crowd()->Surfers) Was.Add(S.Id, S.Flat());
 		for (int32 t = 0; t < 400; ++t)
 		{
 			StepWorld(World, 0.05f);
-			int32 Up = 0;
-			for (const FSurfer& S : Round->Crowd()->Surfers) Up += !S.bDead && S.HeldBy == Fan->Index && S.Mood == ESurferMood::Fly;
-			Longest = FMath::Max(Longest, Up);
-			if (Up > 150) Thrown = t;
-			if (!Thrown || t > Thrown + 60) continue;
+			TSet<int32> Now;
+			for (const FSurfer& S : Round->Crowd()->Surfers)
+			{
+				if (const FVector2f* From = S.bDead ? nullptr : Was.Find(S.Id); From && FVector2f::Distance(*From, S.Flat()) > 500.f) { Now.Add(S.Id); Wrong += t < 20 && FarOnes.Contains(S.Id); }
+				Was.Add(S.Id, S.Flat());
+			}
+			Longest = FMath::Max(Longest, Now.Num());
+			if (Now.Num() > 20) { Blown = Now; Since = 0; }
+			// While they fall and in the second after it. Later they walk on, and that is another matter.
+			if (++Since > 30) continue;
 			std::map<std::pair<int32, int32>, int32> Heaps;
-			for (const FSurfer& S : Round->Crowd()->Surfers) if (ACrowd::IsFoe(S)) Heap = FMath::Max(Heap, ++Heaps[{ FMath::FloorToInt(S.Pos.X / 1000.f), FMath::FloorToInt(S.Pos.Y / 1000.f) }]);
+			for (const FSurfer& S : Round->Crowd()->Surfers) if (ACrowd::IsFoe(S) && Blown.Contains(S.Id)) Heap = FMath::Max(Heap, ++Heaps[{ FMath::FloorToInt(S.Pos.X / 1000.f), FMath::FloorToInt(S.Pos.Y / 1000.f) }]);
 		}
-		Expect(Longest > 150, "Hurricane: only " + std::to_string(Longest) + " were blown back at once");
-		Expect(Heap <= 85, "Hurricane: " + std::to_string(Heap) + " in 10 m afterwards");
+		Expect(!Wrong, "Hurricane: it took somebody far out of its reach");
+		Expect(Longest > 100, "Hurricane: only " + std::to_string(Longest) + " were blown back at once, by a fan " + std::to_string(Closest) + " m from the road and " + std::to_string(Beside) + " m up it");
+		Expect(Heap <= 85, "Hurricane: " + std::to_string(Heap) + " of the " + std::to_string(Longest) + " it took at once came down in 10 m");
 		// Who survives a Tsunami lies in one heap at the sea, and scatters within a few seconds.
 		Round->Crowd()->Clear();
 		for (int32 i = 0; i < 300; ++i) Round->Crowd()->Spawn("SurferKitchen", Road, 14.f * i / 300.f, (i % 9 - 4) * 90.f, 100000.f, 0.f);

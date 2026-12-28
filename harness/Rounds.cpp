@@ -48,6 +48,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <deque>
 #include <map>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -636,12 +637,20 @@ namespace
 		/** How thick the crowd stands and how much of it is where the player is, for each wave: samples, the sum and the most of the fullest 10 m square away from the tank,
 		    the sum and the most within 40 m of the car, samples with more than 50 there, the sum of those in front of the car within 90 m, everybody, and how many squares held more than 80. */
 		std::map<int32, std::array<double, 15>> Dense;
+		/** For each wave who was beaten in it: how many, seconds they lived, metres from the landing, share of the way done, by towers, within 25 and 75 m of a landing, and within 40 m of the car. */
+		std::map<int32, std::array<double, 8>> Lives; std::map<int32, double> BornAt;
+		/** For each wave: samples, and where they are: within 25 and 75 m of a landing, farther, at the tank, riding in, stopped or slid or thrown.
+			Then the share of the roads past the beach that has 10 or more within 40 m, samples with the car within 40 m of a road, those of them with fewer than 10 around it, and who is inland within 15 m of a road.
+			Last: samples in which 10 or more stood where the car is now 5 and 10 seconds ago, those of them that have fewer than 10 now, and samples with the car within 75 m of a landing and within 60 m of the tank. */
+		std::map<int32, std::array<double, 16>> Places;
+		std::deque<std::vector<FVector2f>> Before; // where everybody was, one second apart
+		double FromLanding(const FSurfer& S) const { double D = 1e9; for (const FRoad& R : Game->Map().Roads) D = std::min(D, double(FVector2f::Distance(R.At(0.f), S.Flat())) / 100.0); return D; }
 		double NextDense = 0, PileAt = 0;
 		FList Piles;
 		void SeeCrowd()
 		{
 			if (Game->News.RoundSeconds < NextDense) return;
-			NextDense = Game->News.RoundSeconds + 1.0;
+			NextDense = Game->News.RoundSeconds + 1.0; Places[Game->Wave()][0] += 1;
 			std::map<std::pair<int32, int32>, int32> Cells;
 			const FVector2f C(Car->GetActorLocation().X, Car->GetActorLocation().Y), F(Car->GetActorForwardVector().X, Car->GetActorForwardVector().Y);
 			int32 All = 0, Near = 0, Seen = 0, Top = 0, TopShore = 0, TopLand = 0;
@@ -650,6 +659,12 @@ namespace
 			{
 				if (S.bDead || S.bOurs) continue;
 				++All;
+				{
+					std::array<double, 16>& P7 = Places[Game->Wave()];
+					const double L = FromLanding(S);
+					++P7[FVector2f::Distance(S.Flat(), Game->Map().Tank) < 3000.f ? 4 : L < 25 ? 1 : L < 75 ? 2 : 3];
+					P7[5] += S.bRidesIn; P7[6] += Game->Surfers->Clock() < S.StopUntil || S.Mood == ESurferMood::Slide || S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::GetUp;
+				}
 				const FVector2f P = S.Flat(), To = P - C;
 				const float Far = To.Size();
 				Near += Far < 4000.f; Seen += Far < 9000.f && FVector2f::DotProduct(To, F) > .7f * Far;
@@ -698,6 +713,33 @@ namespace
 				}
 				Piles.Add(MakeShared<FJsonValueObject>(O));
 			}
+			{
+				// How much of the roads has a crowd, wherever the car is.
+				std::map<std::pair<int32, int32>, std::vector<FVector2f>> Near40;
+				for (const FSurfer& S : Game->Surfers->Surfers) if (!S.bDead && !S.bOurs) Near40[{ FMath::FloorToInt(S.Pos.X / 4000.f), FMath::FloorToInt(S.Pos.Y / 4000.f) }].push_back(S.Flat());
+				double Spots = 0, Full = 0, ToRoad = 1e12;
+				std::vector<FVector2f> OnRoads;
+				for (const FRoad& R : Game->Map().Roads) for (float M = 0.f; M < R.Length(); M += 10.f)
+				{
+					const FVector2f P = R.At(M); ToRoad = std::min(ToRoad, double(FVector2f::DistSquared(P, C)));
+					if (M < 75.f || M > R.Length() - 30.f) continue;
+					OnRoads.push_back(P); int32 N = 0;
+					const int32 X = FMath::FloorToInt(P.X / 4000.f), Y = FMath::FloorToInt(P.Y / 4000.f);
+					for (int32 x = X - 1; x <= X + 1 && N < 10; ++x) for (int32 y = Y - 1; y <= Y + 1 && N < 10; ++y) if (const auto It = Near40.find({ x, y }); It != Near40.end()) for (const FVector2f& Q : It->second) N += FVector2f::DistSquared(P, Q) < FMath::Square(4000.f);
+					++Spots; Full += N >= 10;
+				}
+				std::array<double, 16>& P11 = Places[Game->Wave()];
+				P11[7] += Spots ? Full / Spots : 0.; if (ToRoad < FMath::Square(4000.0)) { ++P11[8]; P11[9] += Near < 10; }
+				// Who stood here before the car came? That tells a place nobody goes to from one the car has just cleared.
+				const auto Then = [&](size_t Ago) { int32 N = 0; if (Before.size() >= Ago) for (const FVector2f& Q : Before[Before.size() - Ago]) N += FVector2f::DistSquared(Q, C) < FMath::Square(4000.f); return N; };
+				const bool b5 = Then(5) >= 10, b10 = Then(10) >= 10;
+				P11[11] += b5; P11[12] += b10; P11[13] += (b5 || b10) && Near < 10;
+				double ToShore = 1e12; for (const FRoad& R : Game->Map().Roads) ToShore = std::min(ToShore, double(FVector2f::DistSquared(R.At(0.f), C)));
+				P11[14] += ToShore < FMath::Square(7500.0); P11[15] += FVector2f::DistSquared(Game->Map().Tank, C) < FMath::Square(6000.f);
+				Before.emplace_back(); for (const FSurfer& S : Game->Surfers->Surfers) if (!S.bDead && !S.bOurs) Before.back().push_back(S.Flat());
+				if (Before.size() > 12) Before.pop_front();
+				for (const FSurfer& S : Game->Surfers->Surfers) if (!S.bDead && !S.bOurs && FromLanding(S) > 75) for (const FVector2f& P : OnRoads) if (FVector2f::DistSquared(P, S.Flat()) < FMath::Square(1500.f)) { ++P11[10]; break; }
+			}
 			std::array<double, 15>& D = Dense.try_emplace(Game->Wave(), std::array<double, 15>{}).first->second;
 			D[0] += 1; D[1] += Top; D[2] = FMath::Max(D[2], double(Top)); D[3] += Near; D[4] = FMath::Max(D[4], double(Near)); D[5] += Near > 50; D[6] += Seen; D[7] += All; D[8] += Top > 80; D[9] += TopShore; D[10] = FMath::Max(D[10], double(TopShore)); D[11] += TopShore > 120; D[12] = FMath::Max(D[12], double(TopLand)); D[13] += TopLand > 80; D[14] += Near > 15;
 		}
@@ -744,11 +786,20 @@ namespace
 			}
 			if (Every > 0 && Game->News.RoundSeconds >= NextFrame) { NextFrame = Game->News.RoundSeconds + Every; Film(); }
 		}
-		void Beaten(const FSurfer& S, const FDamageFrom& From) { const int32 Who = !From.Item.IsNone() ? -3 : From.IsCar() ? (From.Weapon == "Ram" ? -2 : -1) : From.Tower; ++Beat[{ Game->Wave(), S.Road }][Who]; if (Who == -1 || Who == -2) ++CarBeat.FindOrAdd(From.Weapon); }
+		void Beaten(const FSurfer& S, const FDamageFrom& From)
+		{
+			if (const auto B = BornAt.find(S.Id); B != BornAt.end())
+			{
+				std::array<double, 8>& L = Lives[Game->Wave()]; const double Far = FromLanding(S);
+				if (!S.Info->bBoss) { L[0] += 1; L[1] += Game->Surfers->Clock() - B->second; L[2] += Far; L[3] += FMath::Clamp(1.f - S.Left / FMath::Max(Longest[S.Road], 1.f), 0.f, 1.f); L[4] += !From.IsCar() && From.Item.IsNone(); L[5] += Far < 25; L[6] += Far < 75; L[7] += FVector2f::Distance(S.Flat(), FVector2f(Car->GetActorLocation().X, Car->GetActorLocation().Y)) < 4000.f; }
+				BornAt.erase(B);
+			}
+			const int32 Who = !From.Item.IsNone() ? -3 : From.IsCar() ? (From.Weapon == "Ram" ? -2 : -1) : From.Tower; ++Beat[{ Game->Wave(), S.Road }][Who]; if (Who == -1 || Who == -2) ++CarBeat.FindOrAdd(From.Weapon);
+		}
 		/** How far everybody got, in tenths of their road from the sea to the tank. */
 		void SeeWhoFell()
 		{
-			for (const FSurfer& S : Game->Surfers->Surfers) if (!S.bDead && !S.bOurs) { Walkers[S.Id] = { S.Road, S.Left, Look }; float& Whole = Longest[S.Road]; Whole = FMath::Max(Whole, S.Left); }
+			for (const FSurfer& S : Game->Surfers->Surfers) if (!S.bDead && !S.bOurs) { BornAt.try_emplace(S.Id, Game->Surfers->Clock()); Walkers[S.Id] = { S.Road, S.Left, Look }; float& Whole = Longest[S.Road]; Whole = FMath::Max(Whole, S.Left); }
 			for (auto It = Walkers.begin(); It != Walkers.end();)
 			{
 				if (It->second.Seen == Look) { ++It; continue; }
@@ -890,6 +941,7 @@ namespace
 				for (const auto& X : WeaponLevels) LevelsByWave->SetNumberField(FString::FromInt(X.first), X.second);
 				All->SetObjectField(TEXT("weapon_levels"), LevelsByWave);
 				{ FList L; for (const auto& X : Dense) { FList Row; Row.Add(MakeShared<FJsonValueNumber>(X.first)); for (const double V : X.second) Row.Add(MakeShared<FJsonValueNumber>(R1(V))); L.Add(MakeShared<FJsonValueArray>(Row)); } All->SetArrayField(TEXT("dense"), L); All->SetArrayField(TEXT("piles"), Piles); }
+				{ const auto Tell = [&](const TCHAR* Name, const auto& From) { FList L; for (const auto& X : From) { FList Row; Row.Add(MakeShared<FJsonValueNumber>(X.first)); for (const double V : X.second) Row.Add(MakeShared<FJsonValueNumber>(R1(V))); L.Add(MakeShared<FJsonValueArray>(Row)); } All->SetArrayField(Name, L); }; Tell(TEXT("lives"), Lives); Tell(TEXT("places"), Places); }
 				FList Rows; for (const auto& X : Stood) { FList L; L.Add(MakeShared<FJsonValueNumber>(X.first)); for (const int32 V : X.second) L.Add(MakeShared<FJsonValueNumber>(V)); Rows.Add(MakeShared<FJsonValueArray>(L)); } All->SetArrayField(TEXT("stood"), Rows);
 				Rows.Reset(); for (const auto& X : Beat) { const FJson O = MakeShared<FJsonObject>(), By = MakeShared<FJsonObject>(); O->SetNumberField(TEXT("wave"), X.first.first); O->SetNumberField(TEXT("road"), X.first.second + 1); for (const auto& Y : X.second) By->SetNumberField(Y.first == -1 ? FString(TEXT("car")) : Y.first == -2 ? FString(TEXT("ram")) : Y.first == -3 ? FString(TEXT("item")) : FString::FromInt(Y.first + 1), Y.second); O->SetObjectField(TEXT("by"), By); Rows.Add(MakeShared<FJsonValueObject>(O)); } All->SetArrayField(TEXT("sides"), Rows);
 				{ const FJson By = MakeShared<FJsonObject>(); for (const auto& X : CarBeat) By->SetNumberField(X.Key.ToString(), X.Value); All->SetObjectField(TEXT("car_beat"), By); }
