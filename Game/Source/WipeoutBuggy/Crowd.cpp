@@ -26,6 +26,7 @@
 #include "RoundArt.h"
 #include "RoundGame.h"
 #include "RoundPreload.h"
+#include "SeeCar.h"
 #include "SpeedSwitches.h"
 #include "SmallSurprises.h"
 #include "SpeedSwitches.h"
@@ -2101,6 +2102,8 @@ void ACrowd::Draw(float Dt)
 	const bool bFarCards = FSpeedLab::bStandInCrowdCards && StandInCards.Mesh != nullptr;
 	static const FQuat Art(FRotator(0, -90, 0)); // the model faces +Y once it is in Unreal
 	FrozenLook = FClearFight::Frozen(); ColdLook = FClearFight::Chilled();
+	const FSeeCar::FView CarView = FSeeCar::Look(GetWorld());
+	int32 InTheWay = 0;
 	for (FSurfer& S : Surfers)
 	{
 		if (Now < S.FlatUntil || (S.bUnder && S.Boss.Act == EBossAct::Under)) continue;
@@ -2173,6 +2176,7 @@ void ACrowd::Draw(float Dt)
 		const float Left = S.bDead ? FMath::Clamp((float)(S.GoneAt - Now) * 5.f, 0.f, 1.f) : 1.f;
 		float Fade = Left;
 		if (Fade < 1.f && FClearFight::Shrinks()) FClearFight::Shrink(Fade, Tf, &Was);
+		if (const float Keep = FSeeCar::Keep(CarView, S, At, K.Wide, bStill ? 0.f : Dt); Keep < 1.f) { FSeeCar::Apply(S, Keep, Tf, Was, Fade); InTheWay += S.ViewHold > 0.f && !S.bDead; }
 		const float Ice = Icy(S);
 		if (bBlobShadows && !S.Info->bBoss && RawDist < 9000.f)
 		{
@@ -2222,6 +2226,7 @@ void ACrowd::Draw(float Dt)
 		}
 		S.WasFrame = B;
 	}
+	FSeeCar::Now = InTheWay;
 	if (!bNoBoss) Fresh.Draw();
 	EndCrowdDrawPools();
 }

@@ -13,6 +13,7 @@
 #include "RoundClock.h"
 #include "RoundController.h"
 #include "RoundGame.h"
+#include "SeeCar.h"
 
 void AMenuTest::FillViews()
 {
@@ -60,5 +61,50 @@ void AMenuTest::FillViews()
 		}
 		Stops.Add({ Whose + TEXT("_behind"), .3f, [] { FDriveCamera::bHoldBehind = true; }, [this] { return Round->Car()->View.IsBehind(); } });
 		Stops.Add({ Whose + TEXT("_over"), .1f, [] { FDriveCamera::bHoldBehind = false; FDriveCamera::TestFar = FDriveCamera::TestHigh = 1.f; }, [this] { return !Round->Car()->View.IsBehind(); }, false });
+	}
+}
+
+/**
+ * -MenuTest=crowded: a hundred surfers all around the car, with the rule that keeps the car in the picture and without it, and looking behind. -Around=100 -ViewCars=Buggy+Motorcycle+StretchLimo
+ */
+void AMenuTest::FillCrowded()
+{
+	FString Cars = TEXT("Buggy+Motorcycle");
+	int32 Around = 100;
+	FParse::Value(FCommandLine::Get(), TEXT("ViewCars="), Cars);
+	FParse::Value(FCommandLine::Get(), TEXT("Around="), Around);
+	TArray<FString> Each;
+	Cars.ParseIntoArray(Each, TEXT("+"));
+	const auto Place = [this, Around]
+	{
+		const FRoad& R = Round->Map().Roads[0]; const float From = R.Length() * .55f;
+		const FVector2f P = R.At(From), F = R.Forward(From);
+		RoundClock::SendHome(*Round->Crowd());
+		Round->Car()->bAutoDrive = true; Round->Car()->AutoInput = FBuggyInput();
+		Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->GroundHere(P) + 90.f), FVector(-F.X, -F.Y, 0));
+		// Rows of ten across the road, from ten metres ahead of the car to nine behind it, with room for the car itself. Every second row holds up noodles.
+		for (int32 i = 0, Row = 0; i < Around; ++Row)
+		{
+			const float Along = -10.f + Row * 19.f / FMath::Max(Around / 10 - 1, 1);
+			for (int32 k = 0; k < 10 && i < Around; ++k, ++i)
+			{
+				const float Side = (k - 4.5f) * 105.f;
+				if (FMath::Abs(Along) < 2.6f && FMath::Abs(Side) < 190.f) continue;
+				Round->Crowd()->Spawn(Row % 2 ? "SurferNoodles" : "Surfer", 0, From + Along, Side, 30.f, 0.f);
+			}
+		}
+	};
+	const auto Shown = [this] { UE_LOG(LogTemp, Display, TEXT("MENU: %d surfers in the way, the camera has lifted by %.0f%%"), FSeeCar::Now, Round->Car()->View.LiftedForCrowd() * 100.f); };
+	Stops = {
+		{ TEXT("start"), 1.5f, [this] { Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
+		{ TEXT("wave"), .5f, [this] { Round->bEndlessHealth = true; Round->StartWave(); Round->SkipQueue(); }, nullptr, false } };
+	for (const FString& Whose : Each)
+	{
+		const FName Car(*Whose);
+		Stops.Append(TArray<FStop>{
+			{ Whose + TEXT("_before"), 1.3f, [this, Car, Place] { if (Round->Car()->Model().Name != Car) Round->Car()->DriveThis(Car); Round->Arms()->Load.Clear(); Round->Arms()->Refresh(); FSeeCar::bOn = false; Place(); }, [] { return FSeeCar::Now == 0; } },
+			{ Whose + TEXT("_after"), 1.3f, [Place] { FSeeCar::bOn = true; Place(); }, [Shown] { Shown(); return FSeeCar::Now > 0; } },
+			{ Whose + TEXT("_behind"), .6f, [] { FDriveCamera::bHoldBehind = true; }, [Shown, this] { Shown(); return Round->Car()->View.IsBehind(); } },
+			{ Whose + TEXT("_over"), .2f, [] { FDriveCamera::bHoldBehind = false; }, nullptr, false } });
 	}
 }

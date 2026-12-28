@@ -124,4 +124,6 @@ private:
 	float LookAgain = 0.f, With = 0.f, Alone = 0.f, Rival = 0.f, Blocked = 180.f, Quick = 0.f;
 	int32 Close = 0;
 	float Thick = 0.f, ThickRate = 0.f, CountAgain = 0.f;
+	/** The most surfers lately who stood between the camera and the car. It sinks slowly, or the camera would come down as soon as it sees over them, and go up again. */
+	float InTheWay = 0.f;
 };

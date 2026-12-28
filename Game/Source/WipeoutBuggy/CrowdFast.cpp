@@ -11,6 +11,7 @@
 #include "MovingWater.h"
 #include "RoundGame.h"
 #include "SmallSurprises.h"
+#include "SeeCar.h"
 #include "SpeedSwitches.h"
 #include "ViewCull.h"
 #include "WeaponClear.h"
@@ -606,6 +607,8 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 	FSurfer* SurferPtr = Crowd.Surfers.GetData();
 	const ACrowd::FKind* KindPtr = Crowd.Kinds.GetData();
 	FDrawPrep* PrepPtr = Scratch.GetData();
+	const FSeeCar::FView CarView = FSeeCar::Look(Crowd.GetWorld());
+	int32 InTheWay = 0;
 
 	Crowd.Workers.Run(TEXT("WB_Crowd_DrawWorkers"), Count, bStill ? INDEX_NONE : FCrowdWorkers::Draw, [&](int32 Idx)
 	{
@@ -718,6 +721,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		P.Data[6] = CrowdNow < S.WetUntil ? 1.f : 0.f;
 		P.Data[7] = Lod < 2 || bNeedsSpecialPos ? Crowd.FaceOf(S) : 0.f;
 		P.Data[8] = Fade;
+		P.Keep = FSeeCar::Keep(CarView, S, At, K.Wide, bStill ? 0.f : Dt);
 		P.bFixup = bHasMapTrick || bNeedsSpecialPos || (!bNoAnim && ((bHasFresh && S.Info->bBoss) || bHasChains || (bHasBoings && S.Kind != 0)));
 	});
 
@@ -807,6 +811,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		if (S.bDead) Crowd.RestWipeout(S, P.Tf, P.Was);
 		const float Left = P.Data[8];
 		if (Left < 1.f && bShrinks) FClearFight::Shrink(P.Data[8], P.Tf, &P.Was);
+		if (P.Keep < 1.f) { FSeeCar::Apply(S, P.Keep, P.Tf, P.Was, P.Data[8]); InTheWay += S.ViewHold > 0.f && !S.bDead; }
 		const TConstArrayView<float> Nums(P.Data, 9);
 		const FVector AtPos = P.Tf.GetLocation();
 		const float DistSqF = bBlobShadows || bFarCards ? float(FVector::DistSquared(Eye, AtPos)) : 0.f;
@@ -880,6 +885,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		S.WasFrame = P.Data[1];
 	}
 
+	FSeeCar::Now = InTheWay;
 	if (!bNoBoss) Crowd.Fresh.Draw();
 	Crowd.EndCrowdDrawPools();
 }
