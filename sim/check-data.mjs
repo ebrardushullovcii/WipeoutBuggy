@@ -537,6 +537,17 @@ else {
     });
   }
 }
+// ---------------------------------------------------------------- the rivals in races
+
+// What the owner decided on 28 December about how fast rivals may be, see docs/decisions.md. The rest is counted, see docs/balance.md.
+{
+  const rule = n => table('race_rules').find(r => r.Name === n), hold = (n, ok, what, fix) => { const r = rule(n); if (r) need(ok(r.Value), at('race_rules', r), what, fix); };
+  hold('SpeedAhead', v => v >= .98 && v <= 1.02, 'Rivals ahead race properly, about as fast as the player.', 'Keep it near 1.');
+  hold('SpeedFarAhead', v => v >= .88, 'Rivals far ahead would wait for the player again.', 'Keep at least 0.88. Use RivalPace in race_tracks to make a race easier.');
+  hold('SpeedBehind', v => v >= 1.2 && v <= 1.5, 'Rivals behind have to come back, but never faster than 150% of the player.', 'Keep it from 1.2 to 1.5.');
+  hold('PaceTrouble', v => v <= .8, 'After a mistake the player has to be able to catch up again.', 'Keep at most 0.8.');
+}
+
 // ---------------------------------------------------------------- the maps' ground
 
 // Everything a car can reach has to be drivable. grid.py measures that before it writes a walking grid, and notes which files passed.

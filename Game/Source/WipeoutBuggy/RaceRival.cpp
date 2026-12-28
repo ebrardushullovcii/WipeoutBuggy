@@ -126,7 +126,7 @@ void ARaceRival::TuneTo(const FRaceType& What, const UBuggyTuning& Car)
 	BaseBoost = What.BoostSpeed * Car.BoostTopSpeed;
 	Tuning->TopSpeed = BaseTop;
 	Tuning->BoostTopSpeed = BaseBoost;
-	Tuning->EngineAccel = What.Accel * Car.EngineAccel;
+	Tuning->EngineAccel = BaseAccel = What.Accel * Car.EngineAccel;
 	Tuning->BoostAccel = What.Accel * Car.BoostAccel;
 	Tuning->BoostSeconds = What.BoostSeconds;
 	Tuning->DriftHoldSpeed = Car.DriftHoldSpeed;
@@ -193,7 +193,12 @@ void ARaceRival::LatchInput()
 	Tuning->BoostTopSpeed = NowBoost;
 }
 
-void ARaceRival::SetSpeed(float InTop, float InBoostTop) { NowTop = InTop; NowBoost = InBoostTop; }
+void ARaceRival::SetSpeed(float InTop, float InBoostTop, float InPull)
+{
+	NowTop = InTop; NowBoost = InBoostTop;
+	FScopeLock Lock(&Guard);
+	Tuning->EngineAccel = BaseAccel * InPull;
+}
 
 void ARaceRival::AddBoost(float Amount)
 {

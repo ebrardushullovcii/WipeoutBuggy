@@ -49,6 +49,8 @@ private:
 	/** How fast the player and the rivals really go, next to the player's average over the last seconds. */
 	float Usual = 0.f;
 	TArray<float> AheadOf, BehindOf;
+	/** The same while the player drives cleanly, so nobody waits for a mistake: the ones ahead, and the nearest one behind. */
+	TArray<float> AheadClean, ChaserClean;
 	void NoteSpeeds(float Dt);
 	FString Cues;
 	bool bPlaced = false, bFullBoost = false;
