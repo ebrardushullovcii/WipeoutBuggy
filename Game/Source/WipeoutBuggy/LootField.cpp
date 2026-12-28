@@ -28,8 +28,17 @@ void ALootField::Setup(ARoundGame* InRound)
 {
 	Round = InRound;
 	Dice.Initialize(int32(uint32(Round->Seed()) * 13u + 5u));
-	// The level's own markers know how high a roof is. The list in data only knows where it is from above.
+	ReadPlaces();
+}
+
+void ALootField::ReadPlaces()
+{
+	// The table says where they stand. harness/ChestTests.cpp drives a new buggy at every one of its spots.
+	// The level's own markers are where they stood before that, some of them hanging far up in the air. They still count for a map without heights in the table.
 	Places.Reset(); Hard.Reset();
+	const FDataTableFile& Table = FGameData::Get().Table("map_loot_spots");
+	const FName Here = ADriveMap::NameOf(GetWorld());
+	const bool bTable = !bOldPlaces && Table.Columns.Contains("Z") && Table.Rows.ContainsByPredicate([Here](const FDataRow& R) { return R.Name("Map") == Here; });
 	ON_SCOPE_EXIT
 	{
 		for (FTransform& P : Places)
@@ -41,13 +50,13 @@ void ALootField::Setup(ARoundGame* InRound)
 			if (GetWorld()->LineTraceSingleByObjectType(Hit, At + FVector(0, 0, 30), At - FVector(0, 0, 200), FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(LootSpot), true)) && !Hit.bStartPenetrating) P.SetLocation(Hit.ImpactPoint);
 		}
 	};
-	for (TActorIterator<ATargetPoint> It(GetWorld()); It; ++It) if (It->Tags.Num() && It->Tags[0] == "Loot") Places.Add(It->GetActorTransform());
+	if (!bTable) for (TActorIterator<ATargetPoint> It(GetWorld()); It; ++It) if (It->Tags.Num() && It->Tags[0] == "Loot") Places.Add(It->GetActorTransform());
 	if (Places.Num()) return;
-	for (const FDataRow& R : FGameData::Get().Table("map_loot_spots").Rows)
+	for (const FDataRow& R : Table.Rows)
 	{
-		if (R.Name("Map") != ADriveMap::NameOf(GetWorld())) continue;
+		if (R.Name("Map") != Here) continue;
 		const FVector2f P = ToGame(R.Num("X"), R.Num("Y"));
-		Places.Add(FTransform(FVector(P.X, P.Y, Round->Arms()->Floor(P, 9000.f))));
+		Places.Add(FTransform(FVector(P.X, P.Y, bTable ? R.Num("Z") * 100.f : Round->Arms()->Floor(P, 9000.f))));
 	}
 }
 
@@ -133,11 +142,32 @@ float ALootField::Closest() const
 	return Boxes.Num() > 1 ? float(FMath::Sqrt(Best) / 100.) : 0.f;
 }
 
+FVector ALootField::Landing(const FVector& Where) const
+{
+	const FWalkGrid& Grid = Round->Crowd()->Grid;
+	if (!bLand || !Grid.IsLoaded()) return Where;
+	FVector2f At(Where.X, Where.Y);
+	// Not beside the border: whoever fetches it at full speed would be off the map and put back.
+	if (TActorIterator<ADriveMap> It(GetWorld()); It)
+	{
+		const double Room = FromBorder * 100.;
+		At.X = float(FMath::Clamp(double(At.X), It->PlayMin.X + Room, FMath::Max(It->PlayMax.X - Room, It->PlayMin.X + Room)));
+		At.Y = float(FMath::Clamp(double(At.Y), It->PlayMin.Y + Room, FMath::Max(It->PlayMax.Y - Room, It->PlayMin.Y + Room)));
+	}
+	// The grid knows from where a way leads to the tank, over dry ground that isn't steep.
+	const bool bMoved = FVector2f::Distance(At, FVector2f(Where.X, Where.Y)) > 1.f;
+	if (!bMoved && Grid.Left(At) >= 0.f) return Where; // also on a bridge above it
+	FVector2f Near;
+	if (!Grid.Nearest(At, LandReach, Near)) return Where;
+	return FVector(Near.X, Near.Y, Round->Arms()->Floor(Near, Grid.HeightAt(Near) + 100.f, true));
+}
+
 void ALootField::Drop(const FVector& Where, bool bJump, float CustomStay, bool bQuiet)
 {
 	// First, for the same reason as in PlanWave(): a chest born right after the clock started again was moved back with the old ones, and left at once.
 	KeepTime();
-	const FVector At = Beside(Where);
+	// The map's own spots have been checked. Everybody else's chest may have been lost in the sea, behind a fence or at the border.
+	const FVector At = Beside(bJump ? Where : Landing(Where));
 	FChest C;
 	C.At = At; C.Floor = At.Z; C.Born = Now(); C.bJump = bJump;
 	const int32 Place = bJump ? Places.IndexOfByPredicate([&](const FTransform& P) { return FVector::Dist2D(P.GetLocation(), Where) < 50.; }) : INDEX_NONE;
