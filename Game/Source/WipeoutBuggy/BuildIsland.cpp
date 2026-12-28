@@ -319,6 +319,7 @@ void SRoundScreens::Released(const FKey& Key)
 
 void SRoundScreens::AfterBuild(ATowerActor* T)
 {
+	Purchases.Placed(*Round, *T);
 	Celebrate(*T);
 	bHeld = false; Pad = INDEX_NONE;
 	const bool Repeat = bRepeat && (bPinned || RepeatKey.IsValid() || bExtendSelection || (Owner.IsValid() &&

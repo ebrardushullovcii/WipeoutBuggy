@@ -198,7 +198,7 @@ void SRoundScreens::Compare(FPainter& P)
 	const FVector2f Last = At + FVector2f(25, 636);
 	ATowerActor* Other = nullptr; FMergeInfo Recipe;
 	if (T.IsBroken() && !bGroup) Button("Fix", Last - FVector2f(0, 4), { 520, 34 }, EPlate::Red,
-		FString::Printf(TEXT("Repair for %d XP"), Round->RepairPrice(T)), [this, &T] { if (!Round->PayRepair(T)) Shake("Fix"); });
+		FString::Printf(TEXT("Repair for %d XP"), Round->RepairPrice(T)), [this, &T] { BuyRepair(T); });
 	else if (!bGroup && MergedTowers::Offered(*Round, T, Other, Recipe))
 		Button("Merge", Last - FVector2f(0, 4), { 520, 34 }, EPlate::Mustard,
 			FString::Printf(TEXT("%s   Merge into %s   %s XP"), P.bPad ? TEXT("View + RB") : TEXT("M"), *Recipe.DisplayName, *Number(MergedTowers::Price(*Round))), [this, &T, Recipe] { MergeNow(T, Recipe); });

@@ -128,6 +128,14 @@ void SRoundScreens::Overview(FPainter& P)
 	P.Plate(EPlate::Navy, WalletAt, { 272, 96 });
 	P.Piece(TEXT("xp-star"), WalletAt + FVector2f(18, 17), { 61, 61 });
 	Fit(P, Number(Round->Xp), WalletAt + FVector2f(86, 12), 169, EFont::Black, 55, Cream);
+	if (Purchases.Available() && !bExtendSelection)
+	{
+		const FVector2f A(32, 126), Size(212, 56);
+		if (Spots.Is("Undo")) P.FocusRing(A, Size);
+		P.Plate(EPlate::Navy, A, Size);
+		Fit(P, P.bPad ? TEXT("View + X   Undo") : TEXT("Z   Undo"), A + FVector2f(106, 12), 178, EFont::Black, 24, Cream, EAlign::Center);
+		Spots.Add({ "Undo", A, Size, [this] { UndoBuild(); }, true });
+	}
 	if (bSold)
 	{
 		P.Plate(EPlate::Teal, { W * .5f - 320.f, 24.f }, { 640, 76 });

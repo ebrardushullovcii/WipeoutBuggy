@@ -81,9 +81,17 @@ void AMenuTest::FillIsland()
 			{ TEXT("traffic"), 1.f, [this, NextPad, Click, Aim] { Click("CardFreezer"); Then([NextPad, Aim] { Aim(NextPad()); }); },
 				[UI] { return UI()->InHand() == "Freezer" && UI()->TestNearby() >= 0 && UI()->TestNearby() <= 100; } },
 			{ TEXT("placed"), .7f, [NextPad, Click] { Click(NextPad()); }, [this] { return Round->AllTowers().Num() == 26 && Round->Xp == KillsWas - 45; } },
+			{ TEXT("undo_place"), .5f, [this] { Press(EKeys::Z); }, [this] { return Round->AllTowers().Num() == 25 && Round->Xp == KillsWas; }, false },
 			{ TEXT("idle"), .8f, [this] { Press(EKeys::Tab); }, [UI] { return UI()->IsBoardOpen(); } },
 			{ TEXT("buy"), .23f, [this, Click, UI] { UI()->Press(EKeys::Escape); Then([Click] { Click("Tower0"); }); Press(EKeys::Q); },
 				[this] { return Round->TowerAt(0) && Round->TowerAt(0)->Tier[0] == 5; } },
+			{ TEXT("undo_buy"), .6f, [this] { Press(EKeys::Z); }, [this] { return Round->Xp == KillsWas && Round->TowerAt(0) && Round->TowerAt(0)->Bar == 12.75f && Round->TowerAt(0)->Tier[0] == 4; } },
+			{ TEXT("sale"), .7f, [this] { Press(EKeys::Delete); Press(EKeys::Delete); }, [this] { return !Round->TowerAt(0); } },
+			{ TEXT("undo_sale"), .8f, [this, Input]
+			{
+				Input(EKeys::Gamepad_Special_Left, true); Press(EKeys::Gamepad_FaceButton_Left);
+				Then([Input] { Input(EKeys::Gamepad_Special_Left, false); });
+			}, [this] { return Round->Xp == KillsWas && Round->TowerAt(0) && Round->TowerAt(0)->Bar == 12.75f; } },
 			{ TEXT("pair"), 1.f, [this, UI]
 			{
 				UI()->Press(EKeys::Escape);
@@ -91,6 +99,7 @@ void AMenuTest::FillIsland()
 				KillsWas = Round->Xp;
 			}, [UI] { return UI()->TestSpot("MergeNow").X >= 0; } },
 			{ TEXT("merged"), 1.f, [this] { Press(EKeys::M); }, [this] { return Round->TowerAt(0) && MergedTowers::Whole(*Round, *Round->TowerAt(0)); } },
+			{ TEXT("undo_merge"), 1.f, [this] { Press(EKeys::Z); }, [this] { return Round->TowerAt(0) && !MergedTowers::Whole(*Round, *Round->TowerAt(0)) && Round->Xp == KillsWas; } },
 			{ TEXT("leave"), .5f, [this] { FMerged::bAnyRound = false; Round->SetBuilding(false); }, [this] { return !Round->IsBuilding(); }, false }
 		};
 		return;

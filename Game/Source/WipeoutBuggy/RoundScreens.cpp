@@ -143,7 +143,7 @@ int32 SRoundScreens::CloseToRoad(const FVector& From) const
 
 void SRoundScreens::Opened()
 {
-	OpenedAt = Now; Offer.Reset(); Celebrated.Reset(); Forecast = TowerSigns::FBoard(); Selected.Reset(); bExtendSelection = false; CompareArea = FBox2f(ForceInit); SaleTarget.Reset(); SoldAt = GoalNoticeAt = -100.;
+	OpenedAt = Now; Purchases.Clear(); Offer.Reset(); Celebrated.Reset(); Forecast = TowerSigns::FBoard(); Selected.Reset(); bExtendSelection = false; CompareArea = FBox2f(ForceInit); SaleTarget.Reset(); SoldAt = GoalNoticeAt = -100.;
 	bGroup = bAllTiers = bReturnQuick = bPinned = bDraggingCard = false;
 	RepeatKey = FKey(); bRepeated = false;
 	Pick = NAME_None; Pad = INDEX_NONE; Chosen = nullptr; bHeld = bCentre = false;
@@ -2492,7 +2492,7 @@ void SRoundScreens::Choice(FPainter& P, ATowerActor& T, FVector2f At)
 	if (T.IsKnockedOut())
 	{
 		const int32 Cost = Round->RepairPrice(T);
-		Wide(EPlate::Red, TEXT("Fix this tower"), FString::Printf(TEXT("Surfers knocked it out. Or park next to it for %d seconds and it's free."), FMath::RoundToInt(Round->Rule("DriveRepairSeconds"))), Cost, "Fix", [this, &T] { if (!Round->PayRepair(T)) Shake("Fix"); });
+		Wide(EPlate::Red, TEXT("Fix this tower"), FString::Printf(TEXT("Surfers knocked it out. Or park next to it for %d seconds and it's free."), FMath::RoundToInt(Round->Rule("DriveRepairSeconds"))), Cost, "Fix", [this, &T] { BuyRepair(T); });
 		return;
 	}
 	if (SubTier <= T.Tier[SubPath])
@@ -2645,7 +2645,9 @@ void SRoundScreens::ToggleGoal()
 
 void SRoundScreens::MergeNow(ATowerActor& T, const FMergeInfo& Recipe)
 {
+	auto Prior = Purchases.Before(*Round, FBuildUndo::EAction::Merge, T, MergedTowers::Partner(*Round, T));
 	if (!MergedTowers::Buy(*Round, T)) { Shake("Merge"); return; }
+	Purchases.Done(MoveTemp(Prior));
 	Offer.Reset(); bReturnQuick = false;
 	if (Chosen.IsValid()) Close();
 	SixAt = Now;
@@ -2662,7 +2664,9 @@ void SRoundScreens::Buy()
 	if (T.bFree) { TakeFree(); return; }
 	if (SubTier != NextTier(T, SubPath)) return;
 	const int32 Path = SubPath, Tier = SubTier;
+	auto Prior = Purchases.Before(*Round, FBuildUndo::EAction::Upgrade, T);
 	if (!Round->PayUpgrade(T, Path)) { Shake("Buy"); return; }
+	Purchases.Done(MoveTemp(Prior));
 	Celebrate(T);
 	if (Tier == 6)
 	{
@@ -2682,7 +2686,9 @@ void SRoundScreens::TakeFree()
 	ATowerActor& T = *Chosen;
 	if (SubTier != NextTier(T, SubPath)) return;
 	const int32 Path = SubPath, Tier = SubTier;
+	auto Prior = Purchases.Before(*Round, FBuildUndo::EAction::Upgrade, T);
 	if (!Round->FreeUpgrade(T, Path)) return;
+	Purchases.Done(MoveTemp(Prior));
 	Celebrate(T);
 	if (Tier == 6)
 	{
@@ -2998,6 +3004,8 @@ bool SRoundScreens::Press(const FKey& K)
 {
 	if (!Round) return false;
 	if (Round->IsPicking()) return Loot.Press(K, *Round, Spots);
+	if (Round->IsBuilding() && !Round->IsPaused() && !Selling() && Purchases.Available() &&
+		(K == EKeys::Z || (bExtendSelection && K == EKeys::Gamepad_FaceButton_Left))) { UndoBuild(); return true; }
 	if (Now - SixAt < 60.0) { if (Now - SixAt > SixWait) SixAt = -100; return true; }
 	if (bCompare && IsMapOpen() && !Selling() && !bGroup)
 	{

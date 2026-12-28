@@ -138,3 +138,26 @@ void SRoundScreens::Celebrate(ATowerActor& T)
 	CelebrateAt = Now;
 	Celebrated = &T;
 }
+
+void SRoundScreens::BuyRepair(ATowerActor& T)
+{
+	auto Prior = Purchases.Before(*Round, FBuildUndo::EAction::Fix, T);
+	if (!Round->PayRepair(T)) { Shake("Fix"); return; }
+	Purchases.Done(MoveTemp(Prior));
+	Celebrate(T);
+}
+
+void SRoundScreens::UndoBuild()
+{
+	ATowerActor* Back = nullptr;
+	if (!Purchases.Restore(*Round, Back)) { Shake("Undo"); return; }
+	// Forget every action capturing an actor that may just have been removed.
+	Spots.Begin(); Spots.End(); TowerButtons.Reset(); Selected.Reset(); Offer.Reset();
+	Chosen.Reset(); Growing.Reset(); Celebrated.Reset(); SaleTarget.Reset();
+	CompareArea = FBox2f(ForceInit); Forecast = TowerSigns::FBoard();
+	bGroup = bAllTiers = bReturnQuick = bHeld = bCentre = bPinned = bFollow = bOver = bDraggingCard = bExtendSelection = false;
+	Pad = INDEX_NONE; Pick = NAME_None; SixAt = SoldAt = GoalNoticeAt = -100.;
+	if (Back) PickTower(*Back);
+	if (bOverview) MeasureMap();
+	Round->Noise2D("Click");
+}
