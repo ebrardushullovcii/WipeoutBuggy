@@ -78,6 +78,7 @@ void AMenuTest::FillIsland()
 				if (auto* T = Round->Tower(0)) T->Bar = 12.75f;
 				Round->SetBuilding(true); KillsWas = Round->Xp;
 			}, [this, UI] { return Round->TowerAt(0) && Round->TowerAt(1) && MergedTowers::GrowingPair(*Round, *Round->TowerAt(0), *Round->TowerAt(1)) && UI()->TestFraming(); }, true, true },
+			{ TEXT("how"), .6f, [Aim] { Aim("MergeIntro"); }, [UI] { return UI()->TestSpot("MergeIntro").X >= 0; } },
 			{ TEXT("traffic"), 1.f, [this, NextPad, Click, Aim] { Click("CardFreezer"); Then([NextPad, Aim] { Aim(NextPad()); }); },
 				[UI] { return UI()->InHand() == "Freezer" && UI()->TestNearby() >= 0 && UI()->TestNearby() <= 100; } },
 			{ TEXT("placed"), .7f, [NextPad, Click] { Click(NextPad()); }, [this] { return Round->AllTowers().Num() == 26 && Round->Xp == KillsWas - 45; } },
@@ -91,6 +92,7 @@ void AMenuTest::FillIsland()
 				KillsWas = Round->Xp;
 			}, [UI] { return UI()->TestSpot("MergeNow").X >= 0; } },
 			{ TEXT("merged"), 1.f, [this] { Press(EKeys::M); }, [this] { return Round->TowerAt(0) && MergedTowers::Whole(*Round, *Round->TowerAt(0)); } },
+			{ TEXT("back_to_map"), 2.8f, [] {}, [UI] { return UI()->IsMapOpen(); }, true, true },
 			{ TEXT("leave"), .5f, [this] { FMerged::bAnyRound = false; Round->SetBuilding(false); }, [this] { return !Round->IsBuilding(); }, false }
 		};
 		return;

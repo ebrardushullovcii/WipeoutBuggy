@@ -181,6 +181,7 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 	const bool bHudRestored = bWasNoHud;
 	bWasNoHud = false;
 	Now = Sign::Clock(Time); Dt = Sign::FrameStep(InDt);
+	if (SixTag == TEXT("MERGED!") && Now - SixAt >= 2.5) SixAt = -100.;
 	Round = Owner.IsValid() ? Owner->GetRound() : nullptr;
 	W = Geo.GetLocalSize().X; H = Geo.GetLocalSize().Y; Scale = Geo.Scale;
 	if (!Round || !Round->Car()) return;
@@ -1783,8 +1784,8 @@ void SRoundScreens::BuildMap(FPainter& P)
 	if (Chosen.IsValid() && !bGroup) RangeMap(P, *Chosen);
 	else if (OnGround() || bHeld) Ground(P);
 	else if (!Chosen.IsValid()) Reach(P);
-	LinkPairs(P);
 	Figures(P);
+	LinkPairs(P);
 	if (bCompare && bLanding) Landing(P, true);
 	CarrierTags(P, &TagBoxes);
 	CarMarker(P, FBox2f(FVector2f(0, 145), FVector2f(RackWidth(), MapBottom())));
@@ -2970,7 +2971,7 @@ void SRoundScreens::Click()
 		Loot.Act(*Round, Spots);
 		return;
 	}
-	if (Now - SixAt < 60.0) { if (Now - SixAt > SixWait) SixAt = -100; return; }
+	if (Now - SixAt < 60.0) { if (SixTag == TEXT("MERGED!") || Now - SixAt > SixWait) SixAt = -100; return; }
 	if (Selling())
 	{
 		if (bMouse && !Spots.Hover(MousePx / FMath::Max(Owner->ViewScale(), .01f))) return;
@@ -2998,7 +2999,7 @@ bool SRoundScreens::Press(const FKey& K)
 {
 	if (!Round) return false;
 	if (Round->IsPicking()) return Loot.Press(K, *Round, Spots);
-	if (Now - SixAt < 60.0) { if (Now - SixAt > SixWait) SixAt = -100; return true; }
+	if (Now - SixAt < 60.0) { if ((SixTag == TEXT("MERGED!") && (K == EKeys::Enter || K == EKeys::Gamepad_FaceButton_Bottom)) || Now - SixAt > SixWait) SixAt = -100; return true; }
 	if (bCompare && IsMapOpen() && !Selling() && !bGroup)
 	{
 		if (bAttention && (K == EKeys::Tab || (bExtendSelection && K == EKeys::Gamepad_FaceButton_Top)))
