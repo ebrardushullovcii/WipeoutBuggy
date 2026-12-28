@@ -84,6 +84,8 @@ private:
 	void FillGate();
 	/** In MenuViews.cpp. */
 	void FillViews();
+	/** In MenuThrows.cpp. */
+	void FillThrows();
 	void FillCrowded();
 	/** In MenuTowerWindow.cpp. */
 	void FillTowerWindow();
