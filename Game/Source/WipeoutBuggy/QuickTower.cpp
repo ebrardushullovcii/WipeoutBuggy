@@ -80,7 +80,7 @@ namespace
 
 bool SRoundScreens::InGroup(const ATowerActor& T) const
 {
-	return bGroup && Chosen.IsValid() && (Selected.IsEmpty() ? T.Info == Chosen->Info : Selected.ContainsByPredicate([&T](const auto& W) { return W.Get() == &T; })) && Eligible(T, GroupGoals);
+	return bGroup && Chosen.IsValid() && (Selected.IsEmpty() ? T.Info == Chosen->Info : Selected.ContainsByPredicate([&T](const auto& Member) { return Member.Get() == &T; })) && Eligible(T, GroupGoals);
 }
 
 int32 SRoundScreens::GroupSize() const

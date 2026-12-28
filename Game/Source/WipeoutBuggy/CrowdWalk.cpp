@@ -52,14 +52,15 @@ void ACrowd::LeaveCar(FSurfer& S)
 	S.StuckAt = S.Flat(); S.StuckTime = 0.f;
 }
 
-float ACrowd::ShareOf(const FEnemyInfo& Who, int32 Road) const
+float ACrowd::ShareOf(const FEnemyInfo& Who, int32 Road, int32 ForWave) const
 {
-	const float OnMain = Road == Round->MainRoad() ? (FGameData::bOldNumbers ? 0.f : FGameData::Get().Rule("MainRoadLeaves")) : 1.f; // most of the big crowd stays together, the others come from all sides
+	const int32 Main = ForWave > 0 ? Round->MainRoad(ForWave) : Round->MainRoad();
+	const float OnMain = Road == Main ? (FGameData::bOldNumbers ? 0.f : FGameData::Get().Rule("MainRoadLeaves")) : 1.f; // most of the big crowd stays together, the others come from all sides
 	if (OnMain <= 0.f) return 0.f;
 	if (!Grid.IsLoaded() || Who.bBoss || Who.bFlies || Who.bHuntsCar || !Who.bRoams) return 0.f;
 	// The first waves keep to the roads, so a new player learns those first and a few towers are enough. Then more leave with every wave.
 	const float From = FGameData::Get().Rule("LeaveRoadFromWave"), Over = FMath::Max(FGameData::Get().Rule("LeaveRoadOverWaves"), 1.f);
-	const float Calm = bCalmStart ? FMath::Clamp((Round->Wave() - From + 1.f) / Over, 0.f, 1.f) : 1.f;
+	const float Calm = bCalmStart ? FMath::Clamp(((ForWave > 0 ? ForWave : Round->Wave()) - From + 1.f) / Over, 0.f, 1.f) : 1.f;
 	return FMath::Clamp((Who.Name == "SmallSurfer" ? Leaving() / SureShare : Leaving()) * Calm * OnMain, 0.f, 1.f);
 }
 
@@ -130,9 +131,12 @@ const TArray<ACrowd::FTrail>& ACrowd::Trails(int32 ForWave)
 	const bool bPreview = Schedule.IsValidIndex(ForWave - 1);
 	const int32 Open = FMath::Clamp(bPreview ? Schedule[ForWave - 1].RoadsOpen : Round->RoadsOpen(), 1, Map->Roads.Num());
 	const int32 Main = Open > 1 ? (bPreview ? Round->MainRoad(ForWave) : Round->MainRoad()) : INDEX_NONE;
-	const float Share = ShareOf(FGameData::Get().Enemy("Surfer"), INDEX_NONE - 1), Most = Main == INDEX_NONE ? 0.f : ARoundGame::MainRoadShare();
+	const auto& Walker = FGameData::Get().Enemy("Surfer");
+	const float Share = ShareOf(Walker, INDEX_NONE - 1, ForWave);
+	const float MainShare = Main == INDEX_NONE ? Share : ShareOf(Walker, Main, ForWave);
+	const float Most = Main == INDEX_NONE ? 0.f : ARoundGame::MainRoadShare();
 	uint32 Key = HashCombine(HashCombine(GetTypeHash(Open), GetTypeHash(Share)), HashCombine(GetTypeHash(Main), GetTypeHash(Most)));
-	for (const float V : { Around, Detour }) Key = HashCombine(Key, GetTypeHash(V));
+	for (const float V : { Around, Detour, MainShare }) Key = HashCombine(Key, GetTypeHash(V));
 	Key = HashCombine(Key, PointerHash(Grid.Version())) | 1u;
 	if (Key == GuessedFor) return Guesses;
 	GuessedFor = Key;
@@ -140,15 +144,19 @@ const TArray<ACrowd::FTrail>& ACrowd::Trails(int32 ForWave)
 	constexpr int32 People = 100;
 	constexpr float Step = 300.f;
 	FRandomStream Luck(Round->Seed() + Open); // the same guesses every time you look
+	TArray<int32> Landed;
+	Landed.Init(0, Open);
 	for (int32 i = 0; i < People; ++i)
 	{
 		FTrail& T = Guesses.AddDefaulted_GetRef();
 		const bool bMain = Main != INDEX_NONE && i < Most * People;
 		T.Road = bMain ? Main : Main != INDEX_NONE ? (Main + 1 + i % (Open - 1)) % Open : i % Open;
 		const FRoad& Lane = Map->Roads[T.Road];
-		// Whoever stays on the road is spread evenly, so the share is right on every road.
-		T.bFree = !bMain && Share > 0.f && FMath::Frac((i / Open + 0.5f) * Share) < Share;
-		T.LeaveAt = T.bFree ? Lane.Length() * Luck.FRandRange(0.03f, 0.5f) : Lane.Length();
+		// Spread the walkers evenly within each landing, including people leaving the main road.
+		const float Leave = bMain ? MainShare : Share;
+		const int32 N = Landed[T.Road]++;
+		T.bFree = FMath::RoundToInt((N + 1) * Leave) > FMath::RoundToInt(N * Leave);
+		T.LeaveAt = T.bFree ? FMath::Max(Lane.Length() * (Luck.FRand() < .5f ? Luck.FRandRange(.08f, .16f) : Luck.FRandRange(.08f, .5f)), 28.f) : Lane.Length();
 		for (float M = 0.f; M <= T.LeaveAt; M += Step / 100.f) { const FVector2f P = Lane.At(M); T.Points.Add(FVector(P.X, P.Y, Grid.HeightAt(P) + 45.)); }
 		if (!T.bFree) continue;
 		int32 Gate = PickGate(T.Road, T.LeaveAt, Luck);

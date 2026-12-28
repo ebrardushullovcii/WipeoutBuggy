@@ -2876,13 +2876,18 @@ void SRoundScreens::Drag(FVector2f Pixels)
 	bFollow = false;
 }
 
-void SRoundScreens::Step(FVector2f D) { bMouse = bCentre = false; bFollow = true; Spots.Step(D); if (Round) Round->Noise2D("DuckHop", .6f); }
+void SRoundScreens::Step(FVector2f D)
+{
+	if (bExtendSelection && IsMapOpen() && Chosen.IsValid() && !Selling()) { StepTower(D); return; }
+	bMouse = bCentre = false; bFollow = true; Spots.Step(D);
+	if (Round) Round->Noise2D("DuckHop", .6f);
+}
 
 bool SRoundScreens::HoverMap(FVector2f Point) const
 {
 	const bool bHit = Spots.Hover(Point);
 	if (!IsMapOpen() || Selling()) return bHit;
-	if (bCompare && Chosen.IsValid() && CompareArea.bIsValid && Point.X >= CompareArea.Min.X && Point.X <= CompareArea.Max.X &&
+	if (bCompare && !bExtendSelection && Chosen.IsValid() && CompareArea.bIsValid && Point.X >= CompareArea.Min.X && Point.X <= CompareArea.Max.X &&
 		Point.Y >= CompareArea.Min.Y && Point.Y <= CompareArea.Max.Y)
 		return bHit && !Spots.Current.ToString().StartsWith(TEXT("Tower")) && !Spots.Current.ToString().StartsWith(TEXT("Pad"));
 	if (!bCompare && Chosen.IsValid() && Point.X >= W - 428.f)

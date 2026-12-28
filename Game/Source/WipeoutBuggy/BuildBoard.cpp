@@ -42,12 +42,13 @@ void SRoundScreens::WaveBoard(const FPainter& P)
 	P.Fill(Edge, { 3, 78 }, NavyLight);
 	const auto Upcoming = [&](int32 Wave, int32 Kind, float Y, const TCHAR* What)
 	{
-		TowerSigns::Draw(P, Kind, Edge + FVector2f(33, Y + 17), 17);
+		if (bPurpose) TowerSigns::Draw(P, Kind, Edge + FVector2f(30, Y + 17), 17);
 		const FString Line = Wave ? FString::Printf(TEXT("%s %d"), What, Wave) : FString::Printf(TEXT("%s -"), What);
-		Fit(P, Line, Edge + FVector2f(58, Y), 139, EFont::Black, 24, Cream);
+		Fit(P, Line, Edge + FVector2f(53, Y), 92, EFont::Black, 23, Cream);
 	};
 	Upcoming(Forecast.NextFlyers, TowerSigns::Flyers, 0, TEXT("Flyers"));
 	Upcoming(Forecast.NextBoss, TowerSigns::Strong, 43, TEXT("Boss"));
+	if (!Forecast.Boss.IsNone()) P.Image(EnemyIcon(Forecast.Boss), Edge + FVector2f(144, 6), { 68, 68 });
 }
 
 void SRoundScreens::Census(const FPainter& P)
@@ -136,5 +137,5 @@ void SRoundScreens::Overview(FPainter& P)
 		P.Plate(EPlate::Navy, Bar, { Width, 50 });
 		Fit(P, TowerDetail, Bar + FVector2f(Width * .5f, 9), Width - 44.f, EFont::Bold, 25, Cream, EAlign::Center);
 	}
-	if (Chosen.IsValid()) Compare(P);
+	if (Chosen.IsValid() && !bExtendSelection) Compare(P);
 }

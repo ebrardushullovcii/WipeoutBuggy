@@ -162,7 +162,7 @@ void SRoundScreens::Figures(FPainter& P)
 		const FVector2f Badge = BaseAt + FVector2f(Rad * .77f, 2);
 		const int32 Main = TowerSigns::Main(*T);
 		const int32 Level = bCompare ? T->Tier[Main] : T->Tier[0] + T->Tier[1];
-		if (bCompare && bPurpose && Level > 0 && !Whole)
+		if (bCompare && bPurpose && !Whole)
 			TowerSigns::Draw(P, TowerSigns::Path(*T->Info, Main), BaseAt + FVector2f(-4, 2), 15.f * K);
 		P.Circle(Badge, 15.f * K, Show.IsBroken() ? Red : Navy, 2.f * K, Rim);
 		P.Text(Show.IsBroken() ? TEXT("!") : FString::FromInt(Level), Badge - FVector2f(0, 13) * K, EFont::Black, 21.f * K, Cream, EAlign::Center);
@@ -197,7 +197,7 @@ void SRoundScreens::Figures(FPainter& P)
 				State += FString::Printf(TEXT("   /   Goal %d: %s"), T->Goals[Path], *T->Info->Upgrades[Path][T->Goals[Path] - 1].DisplayName);
 			if (Cost > 0) State += FString::Printf(TEXT("   /   %d of %d XP saved"), FMath::FloorToInt(T->Bar), FMath::RoundToInt(Cost));
 			TowerDetail = bCompare ? Show.Info->DisplayName : Show.Info->DisplayName + TEXT("   /   ") + State;
-			if (bCompare && !Whole && Level > 0) TowerDetail += FString::Printf(TEXT("   /   %s %d"), TowerSigns::Name(TowerSigns::Path(*T->Info, Main)), Level);
+			if (bCompare && bPurpose && !Whole) TowerDetail += FString::Printf(TEXT("   /   %s %d"), TowerSigns::Name(TowerSigns::Path(*T->Info, Main)), Level);
 			if (!bDetailsBelow) SpotSays = { TowerDetail, Body, true, 0.f };
 		}
 		TagBoxes.Add(FBox2f(Body - Half, Body + Half));
@@ -248,7 +248,11 @@ void SRoundScreens::DropCard(FVector2f Pixels)
 
 void SRoundScreens::Released(const FKey& Key)
 {
-	if (Key == EKeys::LeftShift || Key == EKeys::RightShift || Key == EKeys::Gamepad_Special_Left) bExtendSelection = false;
+	if (Key == EKeys::LeftShift || Key == EKeys::RightShift || Key == EKeys::Gamepad_Special_Left)
+	{
+		bExtendSelection = false;
+		if (bGroup && !bMouse) Spots.Focus("Tier1");
+	}
 	if (RepeatKey != Key) return;
 	RepeatKey = FKey();
 	if (bRepeated && !bPinned) Pick = NAME_None;
@@ -258,7 +262,7 @@ void SRoundScreens::Released(const FKey& Key)
 void SRoundScreens::AfterBuild(ATowerActor* T)
 {
 	bHeld = false; Pad = INDEX_NONE;
-	const bool Repeat = bRepeat && (bPinned || RepeatKey.IsValid() || (Owner.IsValid() &&
+	const bool Repeat = bRepeat && (bPinned || RepeatKey.IsValid() || bExtendSelection || (Owner.IsValid() &&
 		(Owner->IsInputKeyDown(EKeys::LeftShift) || Owner->IsInputKeyDown(EKeys::RightShift))));
 	Pick = Repeat && FClam::Purse(*Round) >= T->Info->BuildXp ? T->Info->Name : NAME_None;
 	bRepeated = !Pick.IsNone() && RepeatKey.IsValid();
@@ -268,22 +272,33 @@ void SRoundScreens::AfterBuild(ATowerActor* T)
 
 void SRoundScreens::StepTower(FVector2f Direction)
 {
-	if (!IsMapOpen() || !Chosen.IsValid() || bGroup || Selling() || bExtendSelection) { Step(Direction); return; }
+	if (!IsMapOpen() || !Chosen.IsValid() || (bGroup && !bExtendSelection) || Selling()) { Step(Direction); return; }
 	// The stick changes tower, D-pad explores its controls. Never buy on a stick movement.
 	bMouse = bCentre = false;
-	const FVector Start = Chosen->GetActorLocation();
+	const ATowerActor* From = Chosen.Get();
+	if (bExtendSelection && Spots.Current.ToString().StartsWith(TEXT("Tower")))
+	{
+		const int32 Site = FCString::Atoi(*Spots.Current.ToString().Mid(5));
+		if (Round->Map().Sites.IsValidIndex(Site)) if (ATowerActor* Focus = Round->TowerAt(Site)) From = Focus;
+	}
+	const FVector Start = From->GetActorLocation();
 	const FVector2f Across(-Direction.Y, Direction.X);
 	ATowerActor* Best = nullptr;
 	float Score = MAX_flt;
 	for (ATowerActor* T : Round->AllTowers())
 	{
-		if (!T || T == Chosen.Get() || MergedTowers::IsMerged(*T)) continue;
+		if (!T || T == From || MergedTowers::IsMerged(*T)) continue;
 		const FVector Diff = T->GetActorLocation() - Start;
 		const FVector2f D(Diff.X, Diff.Y);
 		const float Along = D | Direction, Cost = Along + 2.6f * FMath::Abs(D | Across);
 		if (Along > 1.f && Cost < Score) { Best = T; Score = Cost; }
 	}
-	if (Best) { PickTower(*Best); Round->Noise2D("DuckHop", .6f); }
+	if (Best)
+	{
+		if (bExtendSelection) Spots.Focus(FName(*FString::Printf(TEXT("Tower%d"), int32(Best->Site - Round->Map().Sites.GetData()))));
+		else PickTower(*Best);
+		Round->Noise2D("DuckHop", .6f);
+	}
 }
 
 

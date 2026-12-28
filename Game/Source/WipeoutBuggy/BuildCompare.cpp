@@ -29,7 +29,7 @@ bool SRoundScreens::MultiSelect(ATowerActor& T)
 	if (Selected.IsEmpty()) { bGroup = false; PickTower(T); return true; }
 	Chosen = Selected[0]; bGroup = true;
 	GroupGoals[0] = GroupGoals[1] = 0;
-	Spots.Focus(TierButton(0, 1));
+	Spots.Focus(FName(*FString::Printf(TEXT("Tower%d"), int32(T.Site - Round->Map().Sites.GetData()))));
 	return true;
 }
 
@@ -79,7 +79,8 @@ void SRoundScreens::Compare(FPainter& P)
 		Spots.Add({ Id, A, Box, MoveTemp(Action), true });
 	};
 	Button("Close", At + FVector2f(505, 17), { 46, 45 }, EPlate::Cream, TEXT("X"), [this] { Close(); });
-	const FString Who = bGroup && !Selected.IsEmpty() ? FString(TEXT("Selected towers")) : Whole ? Whole->Info->DisplayName : Info.DisplayName;
+	const bool Mixed = bGroup && Selected.ContainsByPredicate([&](const auto& Other) { return Other.IsValid() && Other->Info != T.Info; });
+	const FString Who = Mixed ? FString(TEXT("Mixed towers")) : Whole ? Whole->Info->DisplayName : Info.DisplayName;
 	Caption(P, Who, At + FVector2f(24, 17), 266, EFont::Sign, 28, Cream);
 	int32 Rank = 1, Total = 0;
 	for (const ATowerActor* Other : Round->AllTowers()) if (Other && !MergedTowers::IsMerged(*Other))
@@ -90,7 +91,7 @@ void SRoundScreens::Compare(FPainter& P)
 	const FLinearColor Mint = Hex(0x53FFCE);
 	const FString Record = bGroup ? FString::Printf(TEXT("%d selected"), GroupSize()) : T.EarnedLastWave > 0.f ?
 		FString::Printf(TEXT("#%d of %d last wave"), Rank, Total) : FString::Printf(TEXT("%d XP saved"), FMath::FloorToInt(T.Bar));
-	Caption(P, Record, At + FVector2f(485, 23), 189, EFont::Black, 21, Mint, EAlign::Right);
+	Caption(P, Record, At + FVector2f(bGroup ? 382 : 485, 23), bGroup ? 90.f : 189.f, EFont::Black, 21, Mint, EAlign::Right);
 
 	for (int32 Path : { 0, 1 })
 	{
@@ -106,6 +107,24 @@ void SRoundScreens::Compare(FPainter& P)
 		const bool Hot = Spots.Is(Id) || Inspect;
 		if (Hot) P.Outlined(A - FVector2f(5, 5), Box + FVector2f(10, 10), Mustard, 17, 3);
 		P.Outlined(A, Box, NavyLight, 13, 3);
+		if (Mixed)
+		{
+			Caption(P, Path ? TEXT("Right path") : TEXT("Left path"), A + FVector2f(129, 19), 230, EFont::Sign, 27, Cream, EAlign::Center);
+			int32 AtRow = 0;
+			const float Gap = FMath::Min(39.f, 236.f / FMath::Max(1, Round->TowerKinds().Num()));
+			for (FName Kind : Round->TowerKinds())
+			{
+				int32 Many = 0;
+				for (const auto& One : Selected) if (One.IsValid() && One->Info->Name == Kind && InGroup(*One)) ++Many;
+				const FTowerInfo* Which = FGameData::Get().Tower(Kind);
+				if (!Many || !Which) continue;
+				const FVector2f Line = A + FVector2f(10, 71 + Gap * AtRow++);
+				if (bPurpose) TowerSigns::Draw(P, TowerSigns::Path(*Which, Path), Line + FVector2f(18, Gap * .4f), FMath::Min(16.f, Gap * .42f));
+				Caption(P, FString::Printf(TEXT("%d  %s"), Many, *FPathLines::DisplayName(Which->Paths[Path])), Line + FVector2f(43, 0), 192, EFont::Black, FMath::Min(21.f, Gap * .77f), Cream);
+			}
+			Caption(P, Goal ? FString::Printf(TEXT("Goal %d"), Goal) : FString(TEXT("Pick a tier")), A + FVector2f(129, 320), 220, EFont::Black, 24, Mint, EAlign::Center);
+			continue;
+		}
 		P.Fill(A, { 259, 129 }, Hex(0xA9D3EE), 13);
 		P.Fill(A + FVector2f(0, 95), { 259, 41 }, Hex(0xECD9AD));
 		PanelFigure(P, Whole ? TowerPicture(*Whole) : TowerPicture(Info.Name, Path, Preview), A + FVector2f(123, 132), { 143, 140 });
@@ -160,8 +179,9 @@ void SRoundScreens::Compare(FPainter& P)
 	if (bGroup)
 	{
 		Caption(P, FString::Printf(TEXT("Up to %s of your XP"), *Number(GroupCost())), Footer + FVector2f(516, 29), 151, EFont::Black, 21, Mint, EAlign::Right);
+		Button("CancelGroup", At + FVector2f(390, 17), { 106, 45 }, EPlate::Cream, TEXT("Cancel"), [this] { Close(); });
 		if (HasGroupGoal() && GroupSize()) Button("ConfirmGroup", At + FVector2f(382, 578), { 163, 53 }, EPlate::Mustard, FString::Printf(TEXT("Apply to %d"), GroupSize()), [this] { ApplyGroup(); });
-		else Button("CancelGroup", At + FVector2f(382, 578), { 163, 53 }, EPlate::Cream, TEXT("Cancel"), [this] { Close(); });
+		else Caption(P, TEXT("Pick a tier"), At + FVector2f(462, 590), 152, EFont::Black, 22, Foam, EAlign::Center);
 	}
 	else
 	{

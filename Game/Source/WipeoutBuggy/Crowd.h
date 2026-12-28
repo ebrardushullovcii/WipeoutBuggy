@@ -675,7 +675,7 @@ private:
 	// ---- away from the roads, in CrowdWalk.cpp
 	struct FPlan { int32 Left = 0, Gate = INDEX_NONE; double Until = 0; bool bFree = false; float LeaveAt = 0.f; };
 	TMap<FString, FPlan> Plans;
-	float ShareOf(const FEnemyInfo& Who, int32 Road) const;
+	float ShareOf(const FEnemyInfo& Who, int32 Road, int32 ForWave = 0) const;
 	void PlanWalk(FSurfer& S);
 	int32 PickGate(int32 Road, float LeaveAt, FRandomStream& Luck) const;
 	TArray<FTrail> Guesses;

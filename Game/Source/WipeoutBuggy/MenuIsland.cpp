@@ -70,7 +70,7 @@ void AMenuTest::FillIsland()
 				Me().UnlockEverything(); Menu->Pick.Map = Round->MapName(); Menu->Pick.Difficulty = "Medium";
 				Menu->Pick.Towers = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" }; Menu->StartRound();
 			}, [this] { return !Menu->IsOpen(); }, false },
-			{ TEXT("overview"), 3.f, [this, UI, Lines, FillTo]
+			{ TEXT("overview"), 12.f, [this, UI, Lines, FillTo]
 			{
 				Round->Xp = 100000; Round->SkipTo(21);
 				for (const FString& Row : Lines)
@@ -85,17 +85,33 @@ void AMenuTest::FillIsland()
 					const int32 A = FCString::Atoi(*W[3]), B = FCString::Atoi(*W[4]);
 					for (int32 Path : { 0, 1 }) for (int32 N = 0; N < (Path ? B : A); ++N) Round->PayUpgrade(*T, Path);
 				}
-				if (Lines.IsEmpty()) FillTo(28);
+				if (Lines.IsEmpty())
+				{
+					for (int32 I = 0; I < Round->Map().OwnSites && !Round->AllTowers().Num(); ++I) Round->Build(I, "LifeguardPost");
+					FillTo(28);
+					for (int32 I = 0; I < Round->AllTowers().Num(); ++I)
+					{
+						ATowerActor* T = Round->Tower(I);
+						for (int32 N = 0; N < (I == 0 ? 5 : I % 6); ++N) Round->PayUpgrade(*T, I ? I % 2 : 1);
+					}
+				}
 				Round->Xp = 1840; Round->SetBuilding(true);
 				UI()->MouseMoved({ 1, 1 });
-			}, [this, UI, Lines, bReplay] { return Round->AllTowers().Num() == (bReplay ? Lines.Num() : 28) && UI()->TestFraming(); } },
-			{ TEXT("compare"), 1.f, [this, Click, IdOf] { Click(IdOf(Round->AllTowers().Num()-1)); },
+			}, [this, UI, Lines, bReplay] { return Round->AllTowers().Num() == (bReplay ? Lines.Num() : 28) && UI()->TestFraming(); }, true, true },
+			{ TEXT("compare"), 1.f, [this, Click, IdOf, bReplay] { Click(IdOf(bReplay ? Round->AllTowers().Num()-1 : 0)); },
 				[UI] { return UI()->IsBoardOpen() && UI()->TestFraming(); } },
 			{ TEXT("tiers"), .6f, [Aim] { Aim("Tier15"); }, [UI] { return UI()->TestPreview(1, 5); } },
 			{ TEXT("roles"), .8f, [this, UI, Aim] { UI()->Press(EKeys::Escape); Then([Aim] { Aim("Role0"); }); },
 				[UI] { return UI()->TestSpot("Role0").X >= 0 && !UI()->IsBoardOpen(); } },
 			{ TEXT("forty"), 2.f, [this, FillTo, UI] { Round->Xp = 5000; FillTo(40); UI()->MouseMoved({ 1, 1 }); },
 				[this, UI] { return Round->AllTowers().Num() == 40 && UI()->TestFraming(); } },
+			{ TEXT("subset"), 1.f, [this, Click, IdOf, Input]
+			{
+				Input(EKeys::LeftShift, true);
+				Then([Click, IdOf] { Click(IdOf(0)); });
+				Then([Click, IdOf] { Click(IdOf(11)); });
+				Then([Input] { Input(EKeys::LeftShift, false); });
+			}, [UI] { return UI()->GroupOpen() && UI()->GroupSize() == 2; } },
 			{ TEXT("place"), 1.f, [this, Click, Aim, NextPad] { Click("CardFreezer"); Then([Aim, NextPad] { Aim(NextPad()); }); },
 				[UI] { return UI()->InHand() == "Freezer"; } }
 		};

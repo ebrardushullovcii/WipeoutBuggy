@@ -52,7 +52,7 @@ namespace TowerSigns
 
 	bool Matches(const ATowerActor& T, int32 Kind)
 	{
-		if (Kind < 0 || Kind >= Count || T.IsKnockedOut() || !T.Tier[Main(T)]) return false;
+		if (Kind < 0 || Kind >= Count || T.IsKnockedOut()) return false;
 		return Path(*T.Info, Main(T)) == Kind || Path(*T.Info, Main(T), true) == Kind;
 	}
 
@@ -146,7 +146,7 @@ namespace TowerSigns
 		const auto& Trails = R.Crowd()->Trails(Wave);
 		for (const ATowerActor* T : R.AllTowers())
 		{
-			if (!T || T->IsKnockedOut() || MergedTowers::IsMerged(*T) || !T->Tier[Main(*T)]) continue;
+			if (!T || T->IsKnockedOut() || MergedTowers::IsMerged(*T)) continue;
 			const FVector Where = FShore::Middle(*T);
 			const FVector2f Centre(Where.X, Where.Y);
 			const float Radius = FMax::Reach(*T);

@@ -30,7 +30,7 @@ Every tower has the same prices, on both paths. They're `XpCost` in `data/tower_
 
 ## Group goals
 
-Choose **Group goals** or right-click the tray card to select a type. Shift-click individual towers for a smaller group. Pick a tier on one or both paths, then confirm or cancel. The purple outlines show eligible towers. The count excludes towers that cannot follow the order. Leaving a path blank preserves its compatible goals. Already reached tiers stay bought.
+Choose **Group goals** or right-click the tray card to select a type. Hold Shift to see the whole map, then click individual towers or use arrows and Enter. On a controller, hold View and use the stick and A. Release to see the group card. A mixed group lists the path names and counts for each type. Pick a tier on one or both paths, then confirm or cancel. The purple outlines show eligible towers. The count excludes towers that cannot follow the order. Leaving a path blank preserves its compatible goals. Already reached tiers stay bought.
 
 The preview includes retained goals, counts each tower’s savings just once, allows temporary coupons to expire and never transfers surplus savings from one tower to another. With tower XP only it shows **0 of your XP**. Changing the wallet switch changes the policy for all goals immediately, independently of confirming an order.
 
