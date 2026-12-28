@@ -61,6 +61,7 @@ void AMenuTest::FillWaveSigns()
 	if (bOld) return;
 	// Each kind of message once, also those this round doesn't bring, and then where the whole story is.
 	for (int32 i = 0; i < 10; ++i) Stops.Add({ FString::Printf(TEXT("kind_%02d"), i), .8f, [] { SRoundScreens::ShowNextNote(); }, [this, InCorner] { return Player->Screens()->NoteLowest() > 0.f && InCorner(); } });
+	if (From >= 29) return; // after the last wave the round is won, and the winner's screen is no part of this
 	const auto Send = [this](const FKey& K, bool bDown) { if (Player.IsValid()) Player->InputKey(FInputKeyEventArgs::CreateSimulated(K, bDown ? IE_Pressed : IE_Released, bDown ? 1.f : 0.f)); };
 	Stops.Append(TArray<FStop>{
 		{ TEXT("over_again"), 5.5f, [this] { Round->SkipQueue(); RoundClock::SendHome(*Round->Crowd()); }, nullptr, false },
