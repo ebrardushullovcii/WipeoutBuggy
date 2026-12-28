@@ -21,6 +21,13 @@ public:
 	/** A roll of foam, 100 cm long along X and as thick as Thick, for the line where the water meets the ground. */
 	static UInstancedStaticMeshComponent* MakeRoll(AActor* Owner);
 	static constexpr float Thick = 84.f;
+	/**
+	 * A piece of the closed wave around the car, without anybody on it: one RingParts-th of a ring with a radius of RingWide, 100 cm high. It casts no shadow, like the Big One.
+	 * It stands like FloWave: its place is the ground under its middle, and the car is at +Y. Scale X and Y with the ring and Z with the wave's height.
+	 */
+	static UInstancedStaticMeshComponent* MakeRing(AActor* Owner);
+	static constexpr int32 RingParts = 20;
+	static constexpr float RingWide = 1000.f;
 	/** The wave is this high at size 1, in cm. Everything about the foot is measured in it. */
 	static constexpr float Unit = 330.f;
 	/** Around an end the wave's foot is half an ellipse: this far along the wave, in cm at size 1, and FootOut units to its front and back. */
