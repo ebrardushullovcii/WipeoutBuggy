@@ -70,7 +70,7 @@ public:
 	/** How many the last throw has hit so far, and seconds since the last of them. */
 	int32 Told(int32 Slot) const { return Tally[Slot]; }
 	float SinceTold(int32 Slot) const { return TallyAge[Slot]; }
-	static constexpr float TellsFor = 4.f;
+	static constexpr float TellsFor = 2.5f;
 	bool IsTelling(int32 Slot) const { return bTells && Tally[Slot] > 0 && TallyAge[Slot] < TellsFor; }
 	/** Who the goats go for first if they land where the ring is now. */
 	const TArray<int32>& Targets() const { return Marked; }
@@ -119,9 +119,10 @@ public:
 	static inline float GoatAfter = -1.f, GoatButts = 1.f, GoatSeconds = 30.f, GoatSpeed = 14.f;
 	/** Metres around him in which the goat looks first. Only when nobody is left there he runs to whoever is closest to the tank. */
 	static inline float GoatStays = 18.f;
-	/** The more surfers there are, the easier a goat gets lost among them, so a herd has bigger ones: a quarter more with every step. */
+	/** The more surfers there are, the easier a goat gets lost among them, so a herd has bigger ones: 30% more with every step. And each stands on a bright mark. */
+	static inline bool bGoatMark = true;
 	static inline float GoatSize = 1.f;
-	static float GoatBig() { return (1.f + .25f * StepOf(1)) * GoatSize; }
+	static float GoatBig() { return (1.f + .3f * StepOf(1)) * GoatSize; }
 	/** How far the shout in the preview has run, from 0 to 1. Below zero between two shouts. */
 	float PreviewFront() const;
 	/** How many people each of them has hit in this round. */

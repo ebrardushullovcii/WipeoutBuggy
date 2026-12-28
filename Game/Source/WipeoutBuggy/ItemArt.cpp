@@ -313,6 +313,8 @@ void AItemThrower::Draw(float Dt)
 			const bool bLoops = B.Clip == Does::Sleep || B.Clip == Does::Stir || B.Clip == Does::Stomp;
 			DrawModel(0, B.Clip, bLoops ? B.Time + .37f * k : FMath::Max(B.Time - .05f * k, 0.f), FTransform(Where.GetRotation(), FVector(P.X, P.Y, B.bDown ? Height(P, B.At.Z) : B.At.Z), Where.GetScale3D()), B.Memo[k], 1.f, false);
 		}
+		// Among eight hundred people of his size, this is what you see first. It lies on the ground, so it covers nothing.
+		if (bGoatMark && B.Slot && B.bDown && B.Act != EAct2::Leave && B.Act != EAct2::Dummy) Art.Put("Aim_Mark", FTransform(FPropArt::Facing(ToCamera()), B.At + FVector(0, 0, 16), FVector(1.5f * GoatBig(), 1.5f * GoatBig(), 1.f)));
 		if (B.StarAge < .35f) Art.Put("Goat_Star", FTransform(FPropArt::Facing(ToCamera()), B.StarAt, FVector(FMath::Lerp(.3f, 1.4f, FMath::Min(B.StarAge * 15.f, 1.f)) * GoatBig())));
 	}
 	DrawTry(bStill ? 0.f : Dt);

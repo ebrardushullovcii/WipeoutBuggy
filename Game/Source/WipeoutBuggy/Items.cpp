@@ -545,7 +545,7 @@ namespace ItemsPage
 		P.Switch(TEXT("Ready again within a wave. Off: only with a new wave"), "ItemRecharge", [] { return AItemThrower::bAgain; }, [](bool b) { AItemThrower::bAgain = b; });
 		P.Number(TEXT("How long until the next one is ready"), TEXT("%"), "ItemRechargeTime", 10, 0, 400, 0, [] { return AItemThrower::AgainScale * 100.0; }, [](double V) { AItemThrower::AgainScale = V / 100.0; }).Starts(100);
 		P.Switch(TEXT("The ring shows what will happen"), "ItemPreview", [] { return AItemThrower::bPreview; }, [](bool b) { AItemThrower::bPreview = b; });
-		P.Switch(TEXT("Count beside the pictures how many it hit"), "ItemTells", [] { return AItemThrower::bTells; }, [](bool b) { AItemThrower::bTells = b; });
+		P.Switch(TEXT("Count above the pictures how many it hit"), "ItemTells", [] { return AItemThrower::bTells; }, [](bool b) { AItemThrower::bTells = b; });
 		P.Switch(TEXT("People fly through the air. Off: they slide"), "ItemFly", [] { return AItemThrower::bFly; }, [](bool b) { AItemThrower::bFly = b; });
 		P.Number(TEXT("How high they fly"), TEXT("%"), "ItemFlyHigh", 10, 20, 300, 0, [] { return AItemThrower::FlyHigh * 100.0; }, [](double V) { AItemThrower::FlyHigh = V / 100.0; }).Starts(100);
 		P.Number(TEXT("How many per wave"), TEXT(""), "ItemsPerWave", 1, 1, 10, 0, [] { return AItemThrower::PerWave; }, [I](double V) { AItemThrower::PerWave = FMath::RoundToInt(V); if (AItemThrower* T = I()) T->Fill(); }).Starts(1);
@@ -573,6 +573,7 @@ namespace ItemsPage
 		P.Number(TEXT("Goat: charges after"), TEXT("s"), "GoatAfter", 0.1, 0, 5, 1, [] { return AItemThrower::GoatAfter >= 0.f ? AItemThrower::GoatAfter : AItemThrower::InData(1, "WorksAfter"); }, [](double V) { AItemThrower::GoatAfter = V; }).Starts(AItemThrower::InData(1, "WorksAfter"));
 		P.Number(TEXT("Goat: butts"), TEXT("%"), "GoatButtShare", 10, 10, 500, 0, [] { return AItemThrower::GoatButts * 100.0; }, [](double V) { AItemThrower::GoatButts = V / 100.0; }).Starts(100);
 		P.Number(TEXT("Goat: looks around himself first, within"), TEXT("m"), "GoatStays", 2, 0, 60, 0, [] { return AItemThrower::GoatStays; }, [](double V) { AItemThrower::GoatStays = V; }).Starts(18);
+		P.Switch(TEXT("Goat: a bright mark under every one, and a trail of dust"), "GoatMark", [] { return AItemThrower::bGoatMark; }, [](bool b) { AItemThrower::bGoatMark = b; });
 		P.Number(TEXT("Goat: size"), TEXT("%"), "GoatSize", 10, 50, 300, 0, [] { return AItemThrower::GoatSize * 100.0; }, [](double V) { AItemThrower::GoatSize = V / 100.0; }).Starts(100);
 		P.Number(TEXT("Goat: stays for"), TEXT("s"), "GoatSeconds", 5, 5, 120, 0, [] { return AItemThrower::GoatSeconds; }, [](double V) { AItemThrower::GoatSeconds = V; }).Starts(30);
 		P.Number(TEXT("Goat: speed"), TEXT("m/s"), "GoatSpeed", 1, 4, 30, 0, [] { return AItemThrower::GoatSpeed; }, [](double V) { AItemThrower::GoatSpeed = V; }).Starts(14);

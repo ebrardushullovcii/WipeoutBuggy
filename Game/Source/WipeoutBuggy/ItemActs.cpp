@@ -267,7 +267,8 @@ void AItemThrower::GoatRuns(FThrown& B, float Dt)
 	if (Far < B.Near - 40.f) { B.Near = Far; B.NoGain = 0.f; } else if ((B.NoGain += Dt) > 1.f) { B.Shunned = B.Prey; B.Prey = INDEX_NONE; B.Act = EAct2::Mad; B.Clock = Wakes; }
 	RunAt(To, 0.f);
 	const float Rate = GoatSpeed / Gallop;
-	if (FMath::Fmod(B.Life * Rate, Seconds("Goat_Run")) < Dt * Rate) Round->Fx()->Puff(B.At, 40.f, Sand, .35f, .5f, .05f);
+	// Three clouds for every jump, and they stay long enough to be a trail.
+	if (FMath::Fmod(B.Life * Rate, Seconds("Goat_Run") / 3.f) < Dt * Rate) Round->Fx()->Puff(B.At + FVector(0, 0, 30), (bGoatMark ? 85.f : 40.f) * GoatBig(), bGoatMark ? FLinearColor(1.f, .94f, .78f) : Sand, bGoatMark ? .8f : .35f, .6f, .05f, FVector(0, 0, 60));
 	Show(B, "Goat_Run", B.Life * Rate);
 }
 
