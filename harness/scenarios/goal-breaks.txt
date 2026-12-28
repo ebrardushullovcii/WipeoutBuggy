@@ -1,0 +1,10 @@
+# Tower savings run both goals during play. The driver spends the wallet between waves.
+name: Goals with manual purchases between waves
+map: Coast
+difficulty: Medium
+garage: 0
+waves: all
+rounds: 32
+
+[Mixed driver with two goals and a shopping break]
+player: goal builder
