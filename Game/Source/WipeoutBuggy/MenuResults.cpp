@@ -2,6 +2,7 @@
 #include "MenuScreens.h"
 #include "CalmScreen.h"
 #include "Arsenal.h"
+#include "LootField.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
 #include "FirstHour.h"
@@ -115,6 +116,9 @@ void SMenuScreens::Pause(FPainter& P)
 	Y = Plank(P, "Book", 58, Y, 430, TEXT("All upgrades"), [this] { OpenBook(); });
 	Y = Plank(P, "Settings", 58, Y, 430, TEXT("Settings"), [this] { OpenSettings(); });
 	Y = Plank(P, "Controls", 58, Y, 430, TEXT("Controls"), [this] { OpenSettings(2, "Controls"); }); // every button for both devices. A gamepad has no H
+	// Only once there was such a chest. Enter goes through the three and back to asking.
+	if (ALootField* Chests = Round->Loot(); Chests && !bTutorial && (Chests->FullOnes > 0 || Chests->Always != EFullPrize::None))
+		Y = Plank(P, "FullChests", 58, Y, 430, FString(TEXT("Full chests: ")) + ALootField::NameOf(Chests->Always), [this, Chests] { Sound(TEXT("ui_click"), 3); Chests->Always = EFullPrize((int32(Chests->Always) + 1) % 4); }, false, Chests->Always == EFullPrize::None ? EPlate::Navy : EPlate::Teal);
 	Y = Plank(P, "Restart", 58, Y, 430, TEXT("Start over"), [this, Lose, Stays, bTutorial]
 	{
 		FAsk Q;

@@ -211,6 +211,7 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 
 - The buggy starts new rounds with the squirt gun. A saved round keeps the weapons it had.
 - More boost fits in the car and it is easier to earn. Most chests should fall where strong enemies go down, with a few still scattered around the map.
+- **A chest is never empty** (28 December). When nothing on the car can get better, it has three cards: XP for towers, a few garage points, or repairs for the tank, the car and the towers. One of them can be taken without asking for the rest of the round, and the pause menu changes that. The amounts are the agents' choice: 150 XP and 10 more for each wave after 20, 8 garage points times the difficulty, which is as much as one cleared wave, and 10% of the tank with half of the car and the towers. The points count even in a lost round.
 - **A chest may be a small challenge, never a trap** (28 December). A new buggy gets there without boost, and has room to land and drive on inside the map.
 
 ### Car weapons · 23 December 2026

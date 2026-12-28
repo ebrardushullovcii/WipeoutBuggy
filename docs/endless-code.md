@@ -8,7 +8,7 @@ Replacing weapons and effects, selling and moving towers, both paths to tier 6, 
 
 | File | What's in it |
 |---|---|
-| `Endless.h`, `Endless.cpp` | The rules: replacing, undoing, selling, moving, both paths, all unlocked towers, full chests |
+| `Endless.h`, `Endless.cpp` | The rules: replacing, undoing, selling, moving, both paths, all unlocked towers |
 | `EndlessReactions.cpp` | The six states, the 15 reactions and the crown on towers with two long paths |
 | `EndlessScreen.h`, `EndlessScreen.cpp` | The button beside the next wave's sign, the swap screen, and the big name of a reaction |
 | `EndlessPage.cpp` | The F1 page "Endless" |
@@ -34,8 +34,7 @@ It also applies cleanly after the patch of the [six finds](https://github.com/eb
 | | `Fight`, before `Effects->Advance(Dt);` | `if (AEndless* E = AEndless::Of(this)) E->Advance(Dt);` |
 | | `KeepGoing`, after `bEndless = true;` | `AEndless::AddKinds(this, Kinds);` |
 | `Crowd.cpp` | `Hurt`, after `Round->SurferHurt(S, Real, From);` | `AEndless::Touched(Round, S, From);` |
-| `LootField.cpp` | `Open`, instead of `Round->HealCar(25.f);` | `AEndless::FullChest(Round);` |
-| | `Draw`, first line | `if (AEndless* E = AEndless::Of(Round)) E->Draw(Art, Dt);` |
+| `LootField.cpp` | `Draw`, first line | `if (AEndless* E = AEndless::Of(Round)) E->Draw(Art, Dt);` |
 | `TowerActor.cpp` | `CanUpgrade`, the last line | `return Tier[Path] < AEndless::SideTiers(Round, Side) \|\| Tier[1 - Path] <= AEndless::SideTiers(Round, Side);` |
 | | `Upgrade`, instead of `ShowTiers(Tier[0], Tier[1]);` | `const FIntPoint Look = AEndless::LookOf(Round, *this); ShowTiers(Look.X, Look.Y);` |
 | `GameData.cpp` | `Load`, in the list of tables after `TEXT("rules")` | `TEXT("endless"), TEXT("reactions"), TEXT("leaves"),` |
@@ -66,7 +65,7 @@ The swap screen hears its keys by itself, before the game does, so `InputKey` st
 
 F1, page **Endless**.
 
-1. **First of all:** the game starts, no table is reported missing, and a normal round plays as before. No reactions, one main path per tower, a full chest heals 25.
+1. **First of all:** the game starts, no table is reported missing, and a normal round plays as before. No reactions, one main path per tower.
 2. **All 15 reactions:** "Set off a reaction near the car", pick one and press Enter. If nobody is near, 16 surfers drop in first. Is each one easy to recognize? Is the sticker beside its name, and not a pink box?
 3. **On a boss:** drop one in and do the same. He takes damage and isn't moved, held or turned into ice.
 4. **For real:** "Reactions in normal waves too", then hit wet surfers with a cold tower. Watch the speed of the game with a big crowd. "Most reactions at once" is the brake.
