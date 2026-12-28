@@ -1,6 +1,11 @@
 #include "DriveTest.h"
 #include "InTheWay.h"
 #include "BuggyPawn.h"
+#include "Finds.h"
+#include "BuildRules.h"
+#include "RoundController.h"
+#include "RoundGame.h"
+#include "TowerActor.h"
 #include "PutBack.h"
 #include "EngineSound.h"
 #include "EngineUtils.h"
@@ -213,6 +218,38 @@ void ADriveTest::StartRun()
 	}
 	const TSharedPtr<FJsonObject>& Run = Runs[Index];
 	Path.Reset(); Speeds.Reset(); Jumps.Reset(); Pending.Reset();
+	if (ARoundController* PC = Cast<ARoundController>(GetWorld()->GetFirstPlayerController()))
+	{
+		ARoundGame* Round = PC->GetRound();
+		if (Round && Index == 0 && FParse::Param(FCommandLine::Get(), TEXT("DriveFans")))
+		{
+			// The wind at the two ends of the Coast's striped ramp.
+			Round->Xp = 100000;
+			ATowerActor* Wind = Round->BuildAt(FBuildRules::Check(*Round, FVector2f(8500, -11170), "GiantFan"), "GiantFan");
+			ATowerActor* Fan = Round->Build(0, "GiantFan");
+			for (int32 Tier = 0; Tier < 4; ++Tier)
+			{
+				if (Wind) Round->PayUpgrade(*Wind, 1);
+				if (Fan) Round->PayUpgrade(*Fan, 0);
+			}
+			if (!Wind || !Fan || Wind->Tier[1] != 4 || Fan->Tier[0] != 4)
+				UE_LOG(LogTemp, Error, TEXT("DriveTest: missing Coast fans"));
+		}
+		if (Run->HasField(TEXT("fit")))
+		{
+			AFinds::bFitGround = Flag(Run, TEXT("fit"));
+			if (AFinds* F = AFinds::Of(Round)) F->FitGround();
+		}
+	}
+	if (Run->HasField(TEXT("car"))) Car->DriveThis(FName(*Run->GetStringField(TEXT("car"))));
+	if (Run->HasField(TEXT("size"))) Car->SetSize(Num(Run, TEXT("size"), 1));
+	if (Run->HasField(TEXT("calm")))
+	{
+		FBuggySim::CalmLanding = Num(Run, TEXT("calm"), 1);
+		ABuggyPawn::bUprightWaits = FBuggySim::CalmLanding > 0.f;
+	}
+	Car->Touched.Reset();
+	Car->AutoInput = FBuggyInput();
 	for (const TSharedPtr<FJsonValue>& V : Run->GetArrayField(TEXT("path")))
 	{
 		const TArray<TSharedPtr<FJsonValue>>& P = V->AsArray();
@@ -260,6 +297,7 @@ void ADriveTest::StartRun()
 		J->SetNumberField(TEXT("flips"), R2(L.Flips));
 		J->SetNumberField(TEXT("spins"), R2(L.Spins));
 		J->SetBoolField(TEXT("clean"), L.bClean);
+		J->SetBoolField(TEXT("big_air"), L.bClean && L.BigAir());
 		J->SetNumberField(TEXT("earned"), R2(Earned));
 		J->SetNumberField(TEXT("speed_at_landing"), R2(Car->GetState().Velocity.Size() / 100));
 		Jumps.Add(MakeShared<FJsonValueObject>(J));
@@ -273,6 +311,14 @@ void ADriveTest::Steer(float Dt)
 	const FBuggyState& S = Car->GetState();
 	const FVector At = Car->GetActorLocation();
 	const float Speed = S.Velocity.Size2D() / 100;
+
+	double Gas;
+	if (Run->TryGetNumberField(TEXT("gas"), Gas))
+	{
+		Car->AutoInput = FBuggyInput();
+		Car->AutoInput.Throttle = Gas;
+		return;
+	}
 
 	double Seed;
 	if (Run->TryGetNumberField(TEXT("random"), Seed))
@@ -548,6 +594,7 @@ void ADriveTest::Tick(float Dt)
 void ADriveTest::EndRun(const TCHAR* Why)
 {
 	TSharedPtr<FJsonObject> R = MakeShared<FJsonObject>();
+	R->SetStringField(TEXT("contact"), Car->Touched);
 	R->SetStringField(TEXT("name"), Runs[Index]->GetStringField(TEXT("name")));
 	R->SetStringField(TEXT("result"), Why);
 	R->SetNumberField(TEXT("time"), R2(Clock));

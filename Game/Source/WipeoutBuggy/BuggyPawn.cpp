@@ -549,7 +549,7 @@ void ABuggyPawn::HandleLanding(const FBuggyLanding& L)
 
 	if (const APlayerController* PC = Cast<APlayerController>(GetController()))
 	{
-		if (ADriveHud* H = PC->GetHUD<ADriveHud>(); H && L.bClean && (Tricks || L.AirTime > 1.4f))
+		if (ADriveHud* H = PC->GetHUD<ADriveHud>(); H && L.bClean && (Tricks || L.BigAir()))
 		{
 			static const TCHAR* Times[] = { TEXT(""), TEXT(""), TEXT("DOUBLE "), TEXT("TRIPLE "), TEXT("QUAD ") };
 			FString Name;

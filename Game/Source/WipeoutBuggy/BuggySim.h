@@ -34,6 +34,9 @@ struct FBuggyLanding
 {
 	float AirTime = 0.f;
 	float Impact = 0.f;
+	float Distance = 0.f; // horizontal displacement, metres
+	static inline float BigAirMetres = 15.f;
+	bool BigAir() const { return AirTime >= 1.4f && Distance >= BigAirMetres; }
 	float Flips = 0.f; // turns, positive is a front flip
 	float Spins = 0.f; // turns
 	bool bClean = false;
@@ -112,7 +115,7 @@ public:
 	 * from 5 m it went back up more than a metre. The springs damp at least this much then: all of it below CalmFrom, nothing above CalmUntil, in m/s along the ground.
 	 * So a jump with speed or down a hill lands as lively as ever. 0 is how it was until 28 December. See docs/bouncing.md.
 	 */
-	static inline float CalmLanding = 1.f, CalmFrom = 4.f, CalmUntil = 12.f;
+	static inline float CalmLanding = 1.f, CalmFrom = 10.f, CalmUntil = 16.f;
 	/** How much of that damping counts at this speed. */
 	static float CalmAt(float Speed) { return FMath::Clamp(CalmLanding, 0.f, 2.f) * (1.f - FMath::SmoothStep(CalmFrom, FMath::Max(CalmUntil, CalmFrom + 0.1f), Speed)); }
 
@@ -148,6 +151,7 @@ private:
 	float LandGrace = 0.f;
 	/** Seconds after a landing in which the springs may still throw the car up again. */
 	float CalmTime = 0.f;
+	FVector Takeoff = FVector::ZeroVector;
 	float GroundEta = 10.f, HighUp = 0.f; // metres above whatever is below, while in the air
 	FVector EtaNormal = FVector::UpVector;
 	int32 EtaCountdown = 0;

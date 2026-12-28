@@ -148,7 +148,9 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 	RumblePhase += Vel.Size() * Dt * 0.011f;
 	// Only from the first touch until it has settled, so nothing changes about driving over bumps. On the moon everybody bounces, that's what it's for.
 	CalmTime = FMath::Max(CalmTime - Dt, 0.f);
-	const bool bLanding = (bAirborne || CalmTime > 0.f) && Place.AirGravity > 0.9f && AirGravity > 0.9f;
+	// A fan changes AirGravity even on the Coast. Its wind should help the
+	// flight without amplifying the rebound. Only the map opts out.
+	const bool bLanding = (State.AirTime > .18f || CalmTime > 0.f) && Place.AirGravity > .9f;
 
 	for (int32 i = 0; i < 4; ++i)
 	{
@@ -503,6 +505,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 		{
 			ClearAir();
 			bAirborne = true;
+			Takeoff = Pos;
 			EtaCountdown = 0;
 		}
 		if (bScraped)
@@ -523,13 +526,14 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 		{
 			FBuggyLanding L;
 			L.AirTime = State.AirTime;
+			L.Distance = float(FVector::Dist2D(Takeoff, Pos) / Metre);
 			L.Impact = FMath::Max(-ClimbSpeed, 0.f) / Metre;
 			L.Flips = State.AirFlips;
 			L.Spins = State.AirSpins;
 			L.bClean = bUpright && !bBailed;
 			L.bTrickHeld = bTrickHeld;
+			if (L.AirTime > .18f) CalmTime = .55f;
 			ClearAir();
-			CalmTime = 1.2f;
 			Landings.Add(L);
 		}
 	}

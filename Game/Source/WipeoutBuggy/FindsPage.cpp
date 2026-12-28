@@ -71,6 +71,7 @@ namespace FindsPage
 		Line(P, TEXT("Wheel: seconds per spin"), TEXT("s"), "WheelSpinSeconds", 0.5, 1, 12, 1);
 		Line(P, TEXT("Wheel: waves until the curse is over"), TEXT(""), "WheelCurseWaves", 1, 1, 10, 0);
 
+		P.Switch(TEXT("Fit the sandcastle, wheel and nest to the ground"), "FindFitGround", [] { return AFinds::bFitGround; }, [G](bool b) { AFinds::bFitGround = b; if (AFinds* F = G()) F->FitGround(); }).Starts(1);
 		// ---- the King of the Sandcastle
 		P.Action(TEXT("Sandcastle: its reward, a free tower upgrade"), [G] { if (AFinds* F = G()) F->WinCastle(); }, [G] { const AFinds* F = G(); return F ? F->CastleText() : FString(); });
 		Line(P, TEXT("Sandcastle: seconds on top"), TEXT("s"), "CastleSeconds", 5, 5, 90, 0);

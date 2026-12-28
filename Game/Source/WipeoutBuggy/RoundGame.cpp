@@ -1345,7 +1345,7 @@ void ARoundGame::CarLanded(const FBuggyLanding& L, float Earned)
 	const int32 Flips = FMath::FloorToInt(FMath::Abs(L.Flips) + 0.3f);
 	FString Verdict;
 	for (ATowerActor* T : Towers) if (T->Character() && !T->IsKnockedOut()) Verdict += T->Character()->CarLanded(L, Flips);
-	if (!L.bClean || (Flips == 0 && L.AirTime < 1.4f)) return;
+	if (!L.bClean || (Flips == 0 && !L.BigAir())) return;
 	Weapons->Extras().TrickDone(Flips);
 	static const TCHAR* Times[] = { TEXT(""), TEXT(""), TEXT("Double "), TEXT("Triple "), TEXT("Quad ") };
 	FString Name = Flips ? FString(Times[FMath::Min(Flips, 4)]) + (L.Flips > 0 ? TEXT("front flip") : TEXT("backflip")) : FString(TEXT("Big air"));
