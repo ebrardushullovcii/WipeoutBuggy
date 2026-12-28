@@ -352,17 +352,28 @@ private:
 		const FVector Way = End - From;
 		const float Long = float(Way.Size());
 		if (Long < 30.f || !Car()) return;
-		const FVector Eye = Car()->CameraPlace().GetLocation(), Side = FVector::CrossProduct(Way, FVector::UpVector).GetSafeNormal();
+		const FTransform Camera = Car()->CameraPlace();
+		const FVector Eye = Camera.GetLocation(), Look = Camera.GetRotation().GetForwardVector(), Side = FVector::CrossProduct(Way, FVector::UpVector).GetSafeNormal();
 		FRandomStream Shape(Seed); // only looks, so never the round's own dice
-		float Share[MostJags], Upto[MostJags + 1];
-		for (int32 i = 0; i < N; ++i) { Share[i] = Shape.FRandRange(0.35f, 1.9f); Upto[i] = float(i) / N; }
-		Upto[N] = 1.f;
-		// Twice, because how long a jag may be depends on where it lands.
-		for (int32 Again = 0; Again < 2; ++Again)
+		// How many jags belong where: many close to the camera, few far away, and hardly any behind it, where a wire to a tower at the car's back spends most of its way.
+		constexpr int32 Steps = 32;
+		float Crowded[Steps + 1], Upto[MostJags + 1];
+		Crowded[0] = 0.f;
+		for (int32 i = 0; i < Steps; ++i)
 		{
-			float Sum = 0.f, Piece[MostJags];
-			for (int32 i = 0; i < N; ++i) Sum += Piece[i] = Share[i] * (float(FVector::Dist(From + Way * double(Upto[i]), Eye)) + 120.f);
-			for (int32 i = 0; i < N; ++i) Upto[i + 1] = Upto[i] + Piece[i] / Sum;
+			const FVector To = From + Way * ((i + 0.5) / Steps) - Eye;
+			const float Far = float(To.Size());
+			Crowded[i + 1] = Crowded[i] + ((To | Look) < Far * 0.35 ? 0.1f : 1.f) / (Far + 150.f);
+		}
+		float Sum = 0.f, Share[MostJags];
+		for (int32 i = 0; i < N; ++i) Sum += Share[i] = Shape.FRandRange(0.35f, 1.9f);
+		Upto[0] = 0.f;
+		for (int32 i = 0, k = 0; i < N; ++i)
+		{
+			Share[i] = Share[i] / Sum + (i ? Share[i - 1] : 0.f); // from here on all shares up to this one
+			const float Want = Share[i] * Crowded[Steps];
+			while (k < Steps - 1 && Crowded[k + 1] < Want) ++k;
+			Upto[i + 1] = FMath::Clamp((k + (Want - Crowded[k]) / (Crowded[k + 1] - Crowded[k])) / Steps, Upto[i], 1.f);
 		}
 		Upto[N] = 1.f;
 		// The whole bolt leans one way and back, and the jags sit on top of that.
