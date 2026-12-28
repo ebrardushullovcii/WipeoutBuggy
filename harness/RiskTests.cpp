@@ -1758,6 +1758,9 @@ namespace
 		const float Was = Round->CarHealth();
 		Round->HurtCar(Was * .5f, TEXT("SurfVan"));
 		Expect(FMath::Abs(Round->CarHealth() - Was * .5f) < .01f, "Car lasts: a boss isn't held back");
+		const float Then = Round->CarHealth();
+		Round->HurtCar(Full * 3.f, TEXT("Flight 9"));
+		Expect(!Round->IsOver() && Then - Round->CarHealth() <= Full / Lasts + .01f, "Car lasts: the plane took " + std::to_string(Then - Round->CarHealth()) + " at once");
 	}
 
 	static void TestLandingRoom()
@@ -1779,6 +1782,13 @@ namespace
 			Most = FMath::Max(Most, Round->Crowd()->Alive());
 		}
 		Expect(Most > 300, "Landing room: only " + std::to_string(Most) + " came ashore");
+		// A flood down every whole road, as from a finished water cannon, doesn't sweep them all into one heap at the sea.
+		for (FSurfer& S : Round->Crowd()->Surfers) if (ACrowd::IsFoe(S)) { S.PushRest = 0.; Round->Crowd()->Push(S, 25.f, FVector2f::ZeroVector, INDEX_NONE); }
+		for (int32 i = 0; i < 30; ++i) StepWorld(World, 0.1f);
+		std::map<std::pair<int32, int32>, int32> Heaps;
+		int32 Heap = 0;
+		for (const FSurfer& S : Round->Crowd()->Surfers) if (ACrowd::IsFoe(S) && !S.Info->bFlies && S.Mood != ESurferMood::Ride) Heap = FMath::Max(Heap, ++Heaps[{ FMath::FloorToInt(S.Pos.X / 1000.f), FMath::FloorToInt(S.Pos.Y / 1000.f) }]);
+		Expect(Heap <= Room * 2, "Landing room: a flood swept " + std::to_string(Heap) + " into 10 m, with room for " + std::to_string(Room));
 		Expect(Top <= Room * 2, "Landing room: " + std::to_string(Top) + " stood in 10 m of a road, with room for " + std::to_string(Room));
 	}
 

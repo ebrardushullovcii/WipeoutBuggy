@@ -634,9 +634,16 @@ public:
 	static int32 MostAtOnce();
 	/** For each road, how many stand in its fullest 10 metres near the landing. */
 	void FullestAtLandings(TArray<int32>& Out) const;
+	/** How far a push really throws somebody, and which way: never into 10 metres that are full already. 0 if there's no room anywhere on the way. */
+	float RoomToSlide(const FSurfer& S, FVector2f& Way, float Metres);
+	TMap<FIntPoint, int32> Standing; // who stands or will come to rest in each 10 metres, for RoomToSlide
+	double StandingAt = -1.;
 	/** The last Count who landed on this road take their boards over the first part of the way. */
 	void RideIn(int32 Road, int32 Count);
 	void RidingIn(FSurfer& S, float Dt);
+	FVector2f RideGoal = FVector2f::ZeroVector; // where the last group went, for the ones who land right after it
+	double RideGoalUntil = -1.;
+	int32 RideGoalLeft = 0;
 	inline static int32 MostHere = 0;
 	double Clock() const { return Now; }
 	float Ground(const FVector2f& At, float FromZ);

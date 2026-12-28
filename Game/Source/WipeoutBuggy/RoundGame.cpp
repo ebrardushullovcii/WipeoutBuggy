@@ -399,12 +399,18 @@ float ARoundGame::FloodShare(int32 OfWave)
 	return FGameData::bOldNumbers ? 0.f : FDifficultyInfo::GrowShare(OfWave, FMath::RoundToInt(D.Rule("CrowdTimesFrom")), FMath::RoundToInt(D.Rule("CrowdTimesFull")));
 }
 
+float ARoundGame::FloodFalls(int32 OfWave)
+{
+	const FGameData& D = FGameData::Get();
+	const float From = D.Rule("CrowdTimesFallFrom"), To = FMath::Max(D.Rule("CrowdTimesFallTo"), From + 1.f);
+	return FMath::Clamp((OfWave - From) / (To - From), 0.f, 1.f);
+}
+
 float ARoundGame::CrowdTimes(int32 OfWave)
 {
 	const FGameData& D = FGameData::Get();
 	// Late waves have thousands of their own. Many more would only wait on the ship.
-	const float From = D.Rule("CrowdTimesFallFrom"), To = FMath::Max(D.Rule("CrowdTimesFallTo"), From + 1.f);
-	const float Times = FMath::Lerp(D.Rule("CrowdTimes"), D.Rule("CrowdTimesLate"), FMath::Clamp((OfWave - From) / (To - From), 0.f, 1.f));
+	const float Times = FMath::Lerp(D.Rule("CrowdTimes"), D.Rule("CrowdTimesLate"), FloodFalls(OfWave));
 	return CrowdSize * (1.f + (FMath::Max(Times, .1f) - 1.f) * FloodShare(OfWave));
 }
 
@@ -425,7 +431,7 @@ void ARoundGame::StartWave()
 	TankWas = News.TankBy; DoneWas = News.DoneBy;
 	Queue.Reset();
 	CrowdNow = CrowdTimes(WaveNow);
-	const float RidesIn = Try(RideInTry, "RideInShare") * FloodShare(WaveNow);
+	const float RidesIn = FMath::Lerp(Try(RideEarlyTry, "RideInEarly"), Try(RideInTry, "RideInShare"), FloodFalls(WaveNow)) * FloodShare(WaveNow);
 	const float Arrive = FMath::Lerp(1.f, ArrivalTry >= 0.f ? ArrivalTry : Rule("CrowdArrival"), FloodShare(WaveNow));
 	RiderCredit = 0.f;
 	WaveSize = Surfers->Alive(); // whoever is left of the last one, when waves start by themselves
@@ -1108,6 +1114,7 @@ float ARoundGame::TankLasts() { return TankLastsFor >= 0.f ? TankLastsFor : FGam
 void ARoundGame::HurtTank(float Damage, const FVector& From, const FString& By, bool bCrowd)
 {
 	if (IsOver()) return;
+	if (bCrowd && !FGameData::bOldNumbers) Damage *= Try(TankHitsTry, "CrowdTankHits");
 	if (const float Lasts = bCrowd ? TankLasts() : 0.f; Lasts > 0.f)
 	{
 		// What they didn't take is kept for two seconds, so the first hits after a quiet while count whole.
@@ -1163,7 +1170,8 @@ void ARoundGame::HurtCar(float Damage, const FString& By, const FSurfer* Who)
 	// Everybody around the car together can only take so much of it in a second, so there is always time to drive out. What they didn't take is kept for one second.
 	static const FString RammedToo(TEXT(" rammed"));
 	const FName Kind(*(By.EndsWith(RammedToo) ? By.LeftChop(RammedToo.Len()) : By));
-	if (const FEnemyInfo* Its = FGameData::Get().Enemies.Find(Kind); Its && !Its->bBoss)
+	// The plane and the combine count too. "Other" is only the F1 menu and the tests.
+	if (const FEnemyInfo* Its = FGameData::Get().Enemies.Find(Kind); Its ? !Its->bBoss : By != TEXT("Other"))
 		if (const float Lasts = CarLasts(); Lasts > 0.f)
 		{
 			const double Now = Surfers->Clock();

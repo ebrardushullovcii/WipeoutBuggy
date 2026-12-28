@@ -635,7 +635,7 @@ namespace
 		double FightingSeconds = 0, BoostSeconds = 0;
 		/** How thick the crowd stands and how much of it is where the player is, for each wave: samples, the sum and the most of the fullest 10 m square away from the tank,
 		    the sum and the most within 40 m of the car, samples with more than 50 there, the sum of those in front of the car within 90 m, everybody, and how many squares held more than 80. */
-		std::map<int32, std::array<double, 9>> Dense;
+		std::map<int32, std::array<double, 14>> Dense;
 		double NextDense = 0, PileAt = 0;
 		FList Piles;
 		void SeeCrowd()
@@ -644,7 +644,7 @@ namespace
 			NextDense = Game->News.RoundSeconds + 1.0;
 			std::map<std::pair<int32, int32>, int32> Cells;
 			const FVector2f C(Car->GetActorLocation().X, Car->GetActorLocation().Y), F(Car->GetActorForwardVector().X, Car->GetActorForwardVector().Y);
-			int32 All = 0, Near = 0, Seen = 0, Top = 0;
+			int32 All = 0, Near = 0, Seen = 0, Top = 0, TopShore = 0, TopLand = 0;
 			std::pair<int32, int32> Where{ 0, 0 };
 			for (const FSurfer& S : Game->Surfers->Surfers)
 			{
@@ -658,6 +658,14 @@ namespace
 					const std::pair<int32, int32> Cell{ FMath::FloorToInt(P.X / 1000.f), FMath::FloorToInt(P.Y / 1000.f) };
 					if (const int32 N = ++Cells[Cell]; N > Top) { Top = N; Where = Cell; }
 				}
+			}
+			// Right at a landing and everywhere else, by the middle of the square.
+			for (const auto& [Cell, N] : Cells)
+			{
+				const FVector2f Mid(Cell.first * 1000.f + 500.f, Cell.second * 1000.f + 500.f);
+				bool bShore = false;
+				for (const FRoad& R : Game->Map().Roads) bShore |= FVector2f::Distance(R.At(0.f), Mid) < 2500.f;
+				(bShore ? TopShore : TopLand) = FMath::Max(bShore ? TopShore : TopLand, N);
 			}
 			// A real pile says where it is and what holds it together.
 			if (Top > 150 && Piles.Num() < 12 && Game->News.RoundSeconds > PileAt)
@@ -690,8 +698,8 @@ namespace
 				}
 				Piles.Add(MakeShared<FJsonValueObject>(O));
 			}
-			std::array<double, 9>& D = Dense.try_emplace(Game->Wave(), std::array<double, 9>{}).first->second;
-			D[0] += 1; D[1] += Top; D[2] = FMath::Max(D[2], double(Top)); D[3] += Near; D[4] = FMath::Max(D[4], double(Near)); D[5] += Near > 50; D[6] += Seen; D[7] += All; D[8] += Top > 80;
+			std::array<double, 14>& D = Dense.try_emplace(Game->Wave(), std::array<double, 14>{}).first->second;
+			D[0] += 1; D[1] += Top; D[2] = FMath::Max(D[2], double(Top)); D[3] += Near; D[4] = FMath::Max(D[4], double(Near)); D[5] += Near > 50; D[6] += Seen; D[7] += All; D[8] += Top > 80; D[9] += TopShore; D[10] = FMath::Max(D[10], double(TopShore)); D[11] += TopShore > 120; D[12] = FMath::Max(D[12], double(TopLand)); D[13] += TopLand > 80;
 		}
 		std::map<int32, int32> WeaponLevels;
 		void Watch(float Dt)

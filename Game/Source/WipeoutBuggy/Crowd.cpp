@@ -1202,7 +1202,10 @@ void ACrowd::RideIn(int32 Road, int32 Count)
 	const FVector2f Lately = Round->CarHaunt();
 	FVector2f Goal = FVector2f::ZeroVector;
 	float Best = -MAX_flt;
-	for (int32 Try = 0; Try < 60; ++Try)
+	// A few groups that land one after the other go to the same part of the island, so it's a crowd that comes and not one here and one there.
+	const bool bTogether = Now < RideGoalUntil && RideGoalLeft >= Count && FVector2f::Distance(RideGoal, Car) >= 3500.f && FVector2f::Distance(RideGoal, From) < 22000.f && Grid.Left(RideGoal) < Far - 50.f;
+	if (bTogether) { Goal = RideGoal; Best = 0.f; }
+	for (int32 Try = 0; Try < 60 && !bTogether; ++Try)
 	{
 		const FRoad& R = Map->Roads[Dice.RandRange(0, FMath::Max(FMath::Min(Round->RoadsOpen(), Map->Roads.Num()) - 1, 0))];
 		const FVector2f P = R.At(R.Length() * Dice.FRandRange(.25f, .7f), Dice.FRandRange(-2500.f, 2500.f));
@@ -1210,10 +1213,15 @@ void ACrowd::RideIn(int32 Road, int32 Count)
 		if (Left < 45.f || Left > Far - 50.f || ToCar < 3500.f || FVector2f::Distance(P, From) > 22000.f) continue;
 		int32 There = 0;
 		for (const FSurfer& S : Surfers) There += !S.bDead && FVector2f::DistSquared(S.bRidesIn ? S.RideTo : S.Flat(), P) < FMath::Square(1200.f);
-		const float Score = -FMath::Max(FVector2f::Distance(P, Lately) - Off, 0.f) / 100.f - .5f * There;
+		// Best if their own way on to the tank leads past where the player has been.
+		const FVector2f On = (Map->Tank - P).GetClampedToMaxSize(8000.f);
+		const FVector2f Pass = P + On * FMath::Clamp(FVector2f::DotProduct(Lately - P, On) / FMath::Max(On.SizeSquared(), 1.f), 0.f, 1.f);
+		const float Score = -FMath::Max(FVector2f::Distance(P, Lately) - Off, 0.f) / 100.f - .5f * FVector2f::Distance(Pass, Lately) / 100.f - .5f * There;
 		if (Score > Best) { Best = Score; Goal = P; }
 	}
 	if (Best == -MAX_flt) return;
+	if (!bTogether) { RideGoal = Goal; RideGoalUntil = Now + 10.; RideGoalLeft = FMath::RoundToInt(Round->Rule("RideInTogether")); }
+	RideGoalLeft -= Count;
 	for (int32 i = Surfers.Num() - 1, n = 0; i >= 0 && n < Count; --i, ++n)
 	{
 		FSurfer& S = Surfers[i];
@@ -1859,6 +1867,43 @@ void ACrowd::Ground(FSurfer& S, float Seconds, float Taken)
 	S.DownTaken = FMath::Max(S.DownTaken, Taken);
 }
 
+float ACrowd::RoomToSlide(const FSurfer& S, FVector2f& Way, float Metres)
+{
+	const int32 Most = FGameData::bOldNumbers ? 0 : FMath::RoundToInt(ARoundGame::Try(ARoundGame::LandingTry, "LandingRoom"));
+	if (Most <= 0 || S.Info->bFlies) return Metres;
+	const auto Square = [](const FVector2f& P) { return FIntPoint(FMath::FloorToInt(P.X / 1000.f), FMath::FloorToInt(P.Y / 1000.f)); };
+	if (Now < StandingAt || Now > StandingAt + .25)
+	{
+		StandingAt = Now;
+		Standing.Reset();
+		for (const FSurfer& O : Surfers)
+		{
+			if (O.bDead || O.bOurs || O.Info->bFlies || O.Mood == ESurferMood::Ride) continue;
+			const FVector2f V(O.Vel.X, O.Vel.Y);
+			++Standing.FindOrAdd(Square(O.Mood == ESurferMood::Slide ? O.Flat() + V * (V.Size() / 3000.f) : O.Flat()));
+		}
+	}
+	const FVector2f From = S.Flat(), Straight = Way;
+	const FIntPoint Here = Square(From);
+	// As far as it goes, else a bit to the side, else less far. So a wave down the whole road leaves them all along it and not in one heap at the sea.
+	for (const float Share : { 1.f, .75f, .5f, .25f })
+		for (const float Turn : { 0.f, 35.f, -35.f })
+		{
+			const FVector2f D = Straight.GetRotated(S.Look < .5f ? Turn : -Turn), To = From + D * (Metres * Share * 100.f);
+			const FIntPoint There = Square(To);
+			if (There != Here)
+			{
+				const int32* Has = Standing.Find(There);
+				if ((Has && *Has >= Most) || (Grid.IsLoaded() && !Grid.CanWalk(To))) continue;
+				++Standing.FindOrAdd(There);
+				if (int32* Left = Standing.Find(Here)) *Left = FMath::Max(*Left - 1, 0);
+			}
+			Way = D;
+			return Metres * Share;
+		}
+	return 0.f;
+}
+
 void ACrowd::Push(FSurfer& S, float Metres, const FVector2f& Direction, int32 ByTower, bool bForce)
 {
 	if (InAir(S)) { const ATowerActor* T = Round->Tower(ByTower); if (!T || !T->Info || T->Info->Name != "GiantFan") return; }
@@ -1876,12 +1921,14 @@ void ACrowd::Push(FSurfer& S, float Metres, const FVector2f& Direction, int32 By
 		D = D.GetRotated((S.Look - .5f) * 50.f);
 		Slides *= .65f + .35f * FMath::Frac(S.Look * 7.f);
 	}
+	if (!bForce) Slides = RoomToSlide(S, D, Slides);
+	if (ByTower != INDEX_NONE) { S.HeldBy = ByTower; S.HeldUntil = Now + 3.0; }
+	if (Slides <= 0.05f) return;
 	const float V = FMath::Sqrt(2.f * 1500.f * Slides * 100.f); // stops exactly that many metres away
 	S.Vel = FVector(D.X * V, D.Y * V, 0);
 	SetMood(S, ESurferMood::Slide);
 	Play(S, ESurferClip::Slide, 1.f, true);
 	Round->Noise("Slide", S.Pos);
-	if (ByTower != INDEX_NONE) { S.HeldBy = ByTower; S.HeldUntil = Now + 3.0; }
 }
 
 void ACrowd::Stop(FSurfer& S, float Seconds, bool bFrozen, int32 ByTower, bool bForce)

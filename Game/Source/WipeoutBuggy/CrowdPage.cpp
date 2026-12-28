@@ -24,9 +24,10 @@ namespace CrowdPage
 		{
 			P.Number(Name, Unit, Key, Step, 0, Most, 0, [&Value, Key, Times] { return ARoundGame::Try(Value, Key) * Times; }, [&Value, Times](double V) { Value = float(V / Times); }).Starts(FGameData::Get().Rule(Key) * Times);
 		};
-		Flood(TEXT("A group lands only where at most so many stand in 10 m of road (0: anywhere)"), TEXT(""), "LandingRoom", ARoundGame::LandingTry, 1, 10, 500);
+		Flood(TEXT("A group lands, and a push throws people, only where at most so many stand in 10 m (0: anywhere)"), TEXT(""), "LandingRoom", ARoundGame::LandingTry, 1, 10, 500);
 		Flood(TEXT("Groups that land on the side where the car is"), TEXT("%"), "LandNearCar", ARoundGame::LandNearTry, 100, 5, 100);
-		Flood(TEXT("Groups that ride over the first part of the way, from the next wave on"), TEXT("%"), "RideInShare", ARoundGame::RideInTry, 100, 5, 100);
+		Flood(TEXT("Groups that ride over the first part of the way in the first half of a round, from the next wave on"), TEXT("%"), "RideInEarly", ARoundGame::RideEarlyTry, 100, 5, 100);
+		Flood(TEXT("The same at the end of a round"), TEXT("%"), "RideInShare", ARoundGame::RideInTry, 100, 5, 100);
 		Flood(TEXT("They like places this close to the car, but never follow it"), TEXT("m"), "RideInMetres", ARoundGame::RideOffTry, 1, 5, 150);
 		// These count for everybody who lands from now on.
 		P.Number(TEXT("Who leaves the road"), TEXT("%"), "CrowdFree", 5, 0, 100, 0, [] { return ACrowd::Leaving() * 100.0; }, [](double V) { ACrowd::FreeShare = V / 100.0; }).Starts(FGameData::Get().Rule("LeaveRoadShare") * 100.0);

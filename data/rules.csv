@@ -55,15 +55,18 @@ DriveRepairSeconds,3,seconds,Or park next to a knocked-out tower this long and i
 BallMostRadius,3.5,m,Beach balls stop growing at this size before Bigger area
 MostEnemiesAlive,950,enemies,Later groups wait on the ship when this many are alive
 MostEnemiesFast,600,enemies,The same with the picture quality Fast
-CrowdTimes,3,times,The flood: so many times the plain surfers of the waves table come. Each has that much less health and hits that much softer and is worth that much less
+CrowdTimes,5,times,The flood: so many times the plain surfers of the waves table come. Each has that much less health and hits that much softer and is worth that much less
 CrowdTimesLate,0.9,times,The same at the end of the round. Those waves have thousands of their own and more would only wait on the ship
-CrowdTimesFallFrom,12,wave,Up to this wave it is CrowdTimes
+CrowdTimesFallFrom,16,wave,Up to this wave it is CrowdTimes
 CrowdTimesFallTo,25,wave,From this one on CrowdTimesLate. In between it falls by equal steps
 LandingRoom,60,surfers,A group lands only where at most this many stand in the fullest square of 10 metres near the landing. Otherwise it takes another open landing or waits. 0 switches it off
 LandingDeep,16,m,Plain surfers of a group are spread over this much of the road behind the landing
 LandNearCar,0.5,share,Groups of plain surfers that look for the landing on the side where the car has been lately
 MainRoadLeaves,0.6,share,On the wave's main road this much of the usual share leaves the road. 0 keeps everybody on it
 RideInShare,0.5,share,Groups of plain surfers that take their boards over the first part of the way. They have a fixed goal on the way to the tank and never follow the car
+RideInEarly,1,share,The same up to the wave in CrowdTimesFallFrom. From there it goes over to RideInShare by CrowdTimesFallTo
+RideInTogether,50,surfers,So many who land one after the other ride to the same part of the island
+CrowdTankHits,1,times,How hard surfers hit the tank next to what they do to the car and to towers
 RideInMetres,35,m,They like places this close to the car. Never closer than 35 when they choose and nobody gets off within 25
 CrowdTimesFrom,6,wave,The first wave with some of the flood
 CrowdTimesFull,7,wave,All of it from this wave on
