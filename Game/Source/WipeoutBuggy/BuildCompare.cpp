@@ -201,8 +201,8 @@ void SRoundScreens::Compare(FPainter& P)
 		const int32 Need = GroupCost(true);
 		const int32 Budget = Round->bGoalsTakeXp ? FMath::FloorToInt(Round->Xp - Round->GoalsLeave) : 0;
 		const int32 Gap = bPrices && HasGroupGoal() && Need > 0 ? FMath::Max(0, Need - Budget) : 0;
-		const FString Total = FString::Printf(TEXT("Up to %s of your XP"), *Number(GroupCost()));
-		Caption(P, Total, Footer + FVector2f(516, Gap ? 15 : 29), 151, EFont::Black, 21, Mint, EAlign::Right);
+		const FString GoalLimit = FString::Printf(TEXT("Up to %s of your XP"), *Number(GroupCost()));
+		Caption(P, GoalLimit, Footer + FVector2f(516, Gap ? 15 : 29), 151, EFont::Black, 21, Mint, EAlign::Right);
 		if (Gap) Caption(P, Missing(Gap), Footer + FVector2f(516, 47), 150, EFont::Black, 23, Cream, EAlign::Right);
 		Button("CancelGroup", At + FVector2f(390, 17), { 106, 45 }, EPlate::Cream, TEXT("Cancel"), [this] { Close(); });
 		if (HasGroupGoal() && GroupSize()) Button("ConfirmGroup", At + FVector2f(382, 578 - Trim), { 163, 53 }, Gap ? EPlate::Navy : EPlate::Mustard, FString::Printf(TEXT("Apply to %d"), GroupSize()), [this] { ApplyGroup(); });
