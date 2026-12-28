@@ -213,8 +213,8 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 		{
 			// A quick flick can begin and end between ticks. Use the release point for a card drag.
 			double X, Y;
-			const FVector2f Drop = !DragType.IsNone() && GetMousePosition(X, Y) ? FVector2f(X, Y) : FVector2f(Mouse);
-			if (!DragType.IsNone() && !bFromTray && FVector2f::Distance(Drop, FVector2f(Mouse)) >= 9.f)
+			const FVector2f Drop = !DragType.IsNone() && GetMousePosition(X, Y) ? FVector2f(X, Y) : FVector2f(Pointer.Position);
+			if (!DragType.IsNone() && !bFromTray && FVector2f::Distance(Drop, FVector2f(Pointer.Position)) >= 9.f)
 			{
 				Dragged = 9.f;
 				bFromTray = Panel->DragCard(DragType, Drop);
@@ -284,6 +284,7 @@ void ARoundController::PlayerTick(float Dt)
 	{
 		// While driving, the engine holds on to the mouse and hides it. In menus it has to let go completely.
 		bMouseInMenus = bMouse;
+		if (bMouse) Pointer.Open(bPadNow);
 		if (bMouse) { FInputModeGameAndUI Free; Free.SetHideCursorDuringCapture(false); Free.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock); SetInputMode(Free); }
 		else SetInputMode(FInputModeGameOnly());
 	}
@@ -296,17 +297,18 @@ void ARoundController::PlayerTick(float Dt)
 	double X, Y;
 	if (bModal && !(bTune && Tune->HasMouse()) && GetMousePosition(X, Y))
 	{
-		if (FVector2D::Distance(Mouse, FVector2D(X, Y)) > 1.5) {
-			const FVector2D By = FVector2D(X, Y) - Mouse;
-			Mouse = FVector2D(X, Y); bPadNow = false;
+		const FVector2D By = FVector2D(X, Y) - Pointer.Position;
+		if (Pointer.Moved(FVector2D(X, Y)))
+		{
+			bPadNow = false;
 			if (bDrag)
 			{
 				Dragged += By.Size();
 				if (Dragged >= 9.f && Panel->IsMapOpen())
 				{
 					if (DragType.IsNone()) Panel->Drag(FVector2f(By));
-					else if (!bFromTray) bFromTray = Panel->DragCard(DragType, FVector2f(Mouse));
-					else Panel->MouseMoved(FVector2f(Mouse));
+					else if (!bFromTray) bFromTray = Panel->DragCard(DragType, FVector2f(Pointer.Position));
+					else Panel->MouseMoved(FVector2f(Pointer.Position));
 				}
 			}
 			else if (bMenu) Menus->MouseMoved(FVector2f(X, Y)); else Panel->MouseMoved(FVector2f(X, Y));

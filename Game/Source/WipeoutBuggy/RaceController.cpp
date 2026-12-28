@@ -168,6 +168,7 @@ void ARaceController::PlayerTick(float Dt)
 	{
 		// While driving, the engine holds on to the mouse and hides it. In menus it has to let go completely.
 		bMouseInMenus = bMouse;
+		if (bMouse) Pointer.Open(bPadNow);
 		if (bMouse) { FInputModeGameAndUI Free; Free.SetHideCursorDuringCapture(false); Free.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock); SetInputMode(Free); }
 		else SetInputMode(FInputModeGameOnly());
 	}
@@ -178,10 +179,10 @@ void ARaceController::PlayerTick(float Dt)
 	}
 	if (!bModal) { StepWait = 0.f; bStickFree = false; return; }
 	double X, Y;
-	if (!(bTune && Tune->HasMouse()) && GetMousePosition(X, Y) && FVector2D::Distance(Mouse, FVector2D(X, Y)) > 1.5)
+	if (!(bTune && Tune->HasMouse()) && GetMousePosition(X, Y) && Pointer.Moved(FVector2D(X, Y)))
 	{
 		int32 Vx = 0, Vy = 0; GetViewportSize(Vx, Vy);
-		Mouse = FVector2D(X, Y); bPadNow = false;
+		bPadNow = false;
 		Panel->MouseMoved(FVector2f(X, Y) * (1080.f / FMath::Max(Vy, 1)));
 	}
 	const FVector2f L(GetInputAnalogKeyState(EKeys::Gamepad_LeftX), -GetInputAnalogKeyState(EKeys::Gamepad_LeftY));
