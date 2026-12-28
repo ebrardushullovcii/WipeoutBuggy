@@ -605,6 +605,7 @@ void SRoundScreens::Drive(FPainter& P)
 		CarCorner(P);
 		if (!FSpeedLab::bHideHudWeapons) WeaponCorner(P);
 		if (!Round->IsOver() && AItemThrower::bInGame && !FSpeedLab::bHideHudItems) ItemSlots(P);
+		CurseNote(P);
 		TutorialTip(P);
 	}
 	if (!Round->IsOver())
@@ -2804,6 +2805,7 @@ void SRoundScreens::Pause(FPainter& P)
 		Y += 128;
 	}
 	if (!Spots.Get()) Spots.Focus(Asking ? "Keep" : "Resume");
+	if (const FString Curse = CurseLine(Round); !Curse.IsEmpty()) P.Text(Curse, { W * .5f, 206 }, EFont::Bold, 28, Mustard, EAlign::Center, 4);
 	if (!P.bPad) P.Text(TEXT("H: show the controls"), { W * .5f, H - 70 }, EFont::Bold, 26, Cream, EAlign::Center, 4);
 }
 

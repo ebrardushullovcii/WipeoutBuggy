@@ -105,6 +105,7 @@ void SMenuScreens::Pause(FPainter& P)
 	P.Plate(EPlate::Navy, { (W - TW) * .5f, -20 }, { TW, 134 });
 	P.Text(TEXT("TIME OUT!"), { W * .5f, 8 }, EFont::Sign, 42, Mustard, EAlign::Center);
 	P.Text(Note, { W * .5f, 66 }, EFont::Bold, 26, Cream, EAlign::Center);
+	if (const FString Curse = SRoundScreens::CurseLine(Round); !Curse.IsEmpty()) P.Text(Curse, { W * .5f, 124 }, EFont::Bold, 26, Mustard, EAlign::Center, 4);
 
 	const FKeyName Build = FGameSettings::Get().HintOnPage(EAct::Build, { TEXT(""), TEXT("") }); // no key on the sign when that key chooses here
 	const bool bExtra = Round->IsEndless();
