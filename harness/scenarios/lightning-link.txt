@@ -1,0 +1,23 @@
+# How much the lightning link does next to other finished weapons, in whole rounds with a player who builds as usual.
+name: Is the lightning link too weak?
+map: Coast
+difficulty: Medium
+waves: all
+car: Buggy
+driver: NanaNitro
+garage: 0
+player: expert
+rounds: 8
+seed: 40
+
+[Lightning link]
+weapon: LightningLink 5
+[Lightning link, evolved]
+weapon: LightningLink 5
+effect: LongerLasting 1
+[Shark pack]
+weapon: SharkPack 5
+[Beach ball]
+weapon: BeachBall 5
+[Popcorn cannon]
+weapon: PopcornCannon 5
