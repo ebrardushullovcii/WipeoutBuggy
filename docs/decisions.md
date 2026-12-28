@@ -10,17 +10,15 @@ What's decided about the game, and what's still open. Read this before you chang
 
 ## Decided by the owner
 
-<<<<<<< HEAD
 ### Jumps on the spot · 28 December 2026
 
 - **Keep the spring in jumps that carry the car forward.** A mostly vertical landing should settle quickly.
 - **The agents chose the numbers.** Extra damping lasts 0.45 seconds and depends on the angle of the landing. See [bouncing.md](bouncing.md).
-=======
+
 ### Tower positions, goals and selling · 28 December 2026
 
 - Keep every tower on its actual site as the build camera moves. A tower can have a goal on each path. Players can choose whether goals may spend their XP. Normal rounds allow selling for much less than the purchase price.
 - **Implementation choices.** Towers in close groups get smaller at island zoom. Hover brings the figure forward without shifting its feet. Pointing at either buy button compares its next step. A numbered tier only previews or sets a goal. The cheaper next step goes first. New main goals cap the opposite goal at the side limit. All goals share one saved spending switch, initially tower savings only. Normal sales require confirmation and return 30% of actual player spending, adjustable in F1. A merged pair sells together. Endless keeps full refunds. See [tower goals](tower-goals.md).
->>>>>>> origin/next
 
 ### The driving camera · 28 December 2026
 
