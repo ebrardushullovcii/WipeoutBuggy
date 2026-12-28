@@ -95,6 +95,8 @@ public:
 	static inline float Reach[Slots] = { 1.f, 1.f }, Ring[Slots] = { 1.f, 1.f };
 	/** The mouse and the stick keep turning the view while aiming, and the ring goes where the player looks. Off: they move the ring, as before. */
 	static inline bool bFreeLook = true;
+	/** The ring lies where the crowd will be when it matters, and not where it is now. */
+	static inline bool bLeads = true;
 	/** Whether they get ready again within a wave, and how long that takes as a share of the table. */
 	static inline bool bAgain = true;
 	static inline float AgainScale = 1.f;
@@ -202,6 +204,8 @@ private:
 	void AimFree(const FVector2f& Nudge, float Dt, bool bFirst);
 	/** Whether a spot on the ground is in the picture, or nearly. */
 	bool InPicture(const FVector2f& P) const;
+	/** Where the crowd around this spot goes until the item is there and does something. */
+	FVector2f WalksOn(const FVector2f& P) const;
 	/** Puts the ring there. A jump is a quick slide, and everything else follows without any delay. */
 	void Settle(const FVector2f& Want, bool bJump, float Dt);
 	/** The distance with the most people in this direction, in cm. Below zero without any. */
@@ -239,6 +243,9 @@ private:
 	bool bWasLooking = false;
 	/** Where the ring is, seen from the car. */
 	FVector2f FromCar = FVector2f::ZeroVector, Pull = FVector2f::ZeroVector, LastButt = FVector2f::ZeroVector;
+	/** How far the crowd under the ring walks until the item does something. It changes slowly, so the ring stays calm. */
+	FVector2f WalkOn = FVector2f::ZeroVector;
+	bool bLed = false;
 	TArray<int32> Marked;
 	float MarkWait = 0.f;
 	int32 Tally[Slots] = { 0, 0 };

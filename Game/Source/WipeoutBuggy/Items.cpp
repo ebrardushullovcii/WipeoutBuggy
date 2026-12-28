@@ -132,7 +132,7 @@ void AItemThrower::Press(int32 Slot, const FKey& Key)
 	if (Count[Slot] <= 0) { ++Refused; RefusedSlot = Slot; Round->Noise2D("Denied"); return; }
 	Held = Slot; HeldKey = Key; HoldTime = 0.f;
 	bAiming = bBlocked = bByHand = false; Anchor = INDEX_NONE; Blend = FVector2f::ZeroVector;
-	Marked.Reset(); MarkWait = 0.f;
+	Marked.Reset(); MarkWait = 0.f; bLed = false;
 }
 
 void AItemThrower::Release(int32 Slot, const FKey& Key)
@@ -279,14 +279,37 @@ void AItemThrower::Aim(const FVector2f& Nudge, float Dt)
 	Settle(Want, bJump, Dt);
 }
 
-void AItemThrower::Settle(const FVector2f& Want, bool bJump, float Dt)
+FVector2f AItemThrower::WalksOn(const FVector2f& P) const
+{
+	// The goat runs after them by himself, so only Grandpa needs it.
+	if (!bLeads || !bFreeLook || Held || !Round->Crowd()) return FVector2f::ZeroVector;
+	// The flight, and what Grandpa needs to wake up and shout. People keep walking all that time.
+	const float Far = FVector2f::Distance(CarAt(), P) / 100.f;
+	const float Until = (Rule("ItemFlightSeconds", .7f) + Far / FMath::Max(Rule("ItemFlightSpeed", 50.f), 1.f)) * FlightScale + (ShoutAfter >= 0.f ? ShoutAfter : InData(0, "WorksAfter"));
+	FVector2f Sum = FVector2f::ZeroVector; int32 N = 0;
+	// Twelve of them know where they are all going.
+	Round->Crowd()->Near(P, 700.f, [&](const FSurfer& S)
+	{
+		if (N >= 12 || S.bDead || S.Info->bFlies) return;
+		const FVector Goes = Round->Arms()->Lead(S, Until);
+		Sum += FVector2f(Goes.X, Goes.Y) - S.Flat(); ++N;
+	});
+	return N ? (Sum / N).GetClampedToMaxSize(1500.f) : FVector2f::ZeroVector;
+}
+
+void AItemThrower::Settle(const FVector2f& Goal, bool bJump, float Dt)
 {
 	const FVector2f Car = CarAt();
+	const FVector2f Goes = WalksOn(Goal);
+	WalkOn += (Goes - WalkOn) * (bLed ? 1.f - FMath::Exp(-6.f * Dt) : 1.f);
+	bLed = true;
+	const FVector2f Want = Goal + WalkOn;
 	// Everything but a jump follows without any delay, or the ring would trail behind a fast car.
 	if (bJump) Blend = Point - Want;
 	Blend *= FMath::Exp(-14.f * Dt);
-	FromCar = (Want + Blend - Car).GetClampedToMaxSize(ReachOf(Held) * 100.f);
-	Point = Car + FromCar;
+	// Kept without the way they still walk, or that would be added again and again.
+	FromCar = (Goal + Blend - Car).GetClampedToMaxSize(ReachOf(Held) * 100.f);
+	Point = Car + (FromCar + WalkOn).GetClampedToMaxSize(ReachOf(Held) * 100.f);
 	At = Stand(Point, bBlocked);
 	ACrowd* Crowd = Round->Crowd();
 	if (!Crowd) return;
@@ -513,6 +536,7 @@ namespace ItemsPage
 			[Me] { const ARoundController* C = Me->World() ? Cast<ARoundController>(Me->World()->GetFirstPlayerController()) : nullptr; return C && C->GetRound() ? FString::Printf(TEXT("%d so far"), C->GetRound()->News.ItemHits) : FString(); });
 		P.Switch(TEXT("Mouse and right stick keep turning the view while aiming. Off: they move the ring, as before"), "ItemFreeLook", [] { return AItemThrower::bFreeLook; }, [](bool b) { AItemThrower::bFreeLook = b; });
 		P.Choice(TEXT("How many there are"), "ItemStep", [] { return TArray<FString>{ TEXT("Grows with the waves"), TEXT("One"), TEXT("Three"), TEXT("Five Grandpas, six goats") }; }, [] { return AItemThrower::ForcedStep; }, [](int32 k) { AItemThrower::ForcedStep = k; });
+		P.Switch(TEXT("The ring lies where the crowd will be. Off: where it is now"), "ItemLeads", [] { return AItemThrower::bLeads; }, [](bool b) { AItemThrower::bLeads = b; });
 		P.Number(TEXT("Stronger with every wave after 30"), TEXT("%"), "ItemGrowsLate", 1, 0, 10, 0, [] { return AItemThrower::GrowsLate * 100.0; }, [](double V) { AItemThrower::GrowsLate = V / 100.0; }).Starts(2);
 		P.Switch(TEXT("Ready again within a wave. Off: only with a new wave"), "ItemRecharge", [] { return AItemThrower::bAgain; }, [](bool b) { AItemThrower::bAgain = b; });
 		P.Number(TEXT("How long until the next one is ready"), TEXT("%"), "ItemRechargeTime", 10, 0, 400, 0, [] { return AItemThrower::AgainScale * 100.0; }, [](double V) { AItemThrower::AgainScale = V / 100.0; }).Starts(100);
