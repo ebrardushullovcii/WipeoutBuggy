@@ -63,7 +63,7 @@ LandingRoom,60,surfers,A group lands only where at most this many stand in the f
 LandingDeep,16,m,Plain surfers of a group are spread over this much of the road behind the landing
 LandNearCar,0.5,share,Groups of plain surfers that look for the landing on the side where the car has been lately
 MainRoadLeaves,0.6,share,On the wave's main road this much of the usual share leaves the road. 0 keeps everybody on it
-RideInShare,0,share,Groups of plain surfers that take their boards over the first part of the way. They have a fixed goal on the way to the tank and never follow the car
+RideInShare,0.5,share,Groups of plain surfers that take their boards over the first part of the way. They have a fixed goal on the way to the tank and never follow the car
 RideInMetres,45,m,They like places this close to the car. Never closer than 35 when they choose and nobody gets off within 25
 CrowdTimesFrom,6,wave,The first wave with some of the flood
 CrowdTimesFull,7,wave,All of it from this wave on

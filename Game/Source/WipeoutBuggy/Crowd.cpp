@@ -1863,8 +1863,15 @@ void ACrowd::Push(FSurfer& S, float Metres, const FVector2f& Direction, int32 By
 	if (Fresh.Pushed(S, P, Direction, ByTower, bForce)) { bRoadDirty = true; return; }
 	if (S.Info->bBoss) { S.PushRest = Now + Round->Rule("PushRestSeconds"); if (S.Mood == ESurferMood::Walk) { S.Along = FMath::Max(S.Along - P, 0.f); bRoadDirty = true; } return; } // a boss only loses a little ground
 	S.PushRest = Now + Round->Rule("PushRestSeconds");
-	const FVector2f D = Direction.IsNearlyZero() ? Uphill(S) : Direction.GetSafeNormal();
-	const float V = FMath::Sqrt(2.f * 1500.f * P * 100.f); // stops exactly P metres away
+	FVector2f D = Direction.IsNearlyZero() ? Uphill(S) : Direction.GetSafeNormal();
+	float Slides = P;
+	if (S.Part < 1.f && ByTower != INDEX_NONE && Direction.IsNearlyZero())
+	{
+		// One of a flood slides a bit his own way. Otherwise a wave down the road leaves hundreds on the same few metres of beach.
+		D = D.GetRotated((S.Look - .5f) * 50.f);
+		Slides *= .65f + .35f * FMath::Frac(S.Look * 7.f);
+	}
+	const float V = FMath::Sqrt(2.f * 1500.f * Slides * 100.f); // stops exactly that many metres away
 	S.Vel = FVector(D.X * V, D.Y * V, 0);
 	SetMood(S, ESurferMood::Slide);
 	Play(S, ESurferClip::Slide, 1.f, true);

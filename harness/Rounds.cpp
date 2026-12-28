@@ -664,16 +664,17 @@ namespace
 			{
 				PileAt = Game->News.RoundSeconds + 20.0;
 				std::map<std::string, int32> Why;
-				double Left = 0, Along = 0;
+				double Left = 0, Along = 0, High = 0, Long = 0, Up = 0;
 				for (const FSurfer& S : Game->Surfers->Surfers) if (!S.bDead && !S.bOurs && FMath::FloorToInt(S.Pos.X / 1000.f) == Where.first && FMath::FloorToInt(S.Pos.Y / 1000.f) == Where.second)
 				{
 					const double Now = Game->Surfers->Clock();
-					Left += S.Left; Along += S.Along;
+					Left += S.Left; Along += S.Along; High += (S.Pos.Z - Game->Surfers->Ground(S.Flat(), S.Pos.Z)) / 100.0; Long += S.MoodTime; Up += S.Vel.Z / 100.0;
+					if (const ATowerActor* T = S.HeldBy != INDEX_NONE ? Game->Tower(S.HeldBy) : nullptr) ++Why["held by " + ToUtf8(*T->Info->Name.ToString())];
 					++Why["mood " + std::to_string(int32(S.Mood))]; ++Why[ToUtf8(*S.Info->Name.ToString())];
 					if (Now < S.StopUntil) ++Why["stopped"]; if (Now < S.SlowUntil) ++Why["slowed"]; if (S.Lure) ++Why["lured"]; if (S.Gate >= 0) ++Why["gate"];
 				}
 				const FJson O = MakeShared<FJsonObject>();
-				O->SetNumberField(TEXT("wave"), Game->Wave()); O->SetNumberField(TEXT("n"), Top); O->SetNumberField(TEXT("x"), Where.first * 10); O->SetNumberField(TEXT("y"), -Where.second * 10); O->SetNumberField(TEXT("left"), R1(Left / Top)); O->SetNumberField(TEXT("along"), R1(Along / Top));
+				O->SetNumberField(TEXT("wave"), Game->Wave()); O->SetNumberField(TEXT("n"), Top); O->SetNumberField(TEXT("x"), Where.first * 10); O->SetNumberField(TEXT("y"), -Where.second * 10); O->SetNumberField(TEXT("left"), R1(Left / Top)); O->SetNumberField(TEXT("along"), R1(Along / Top)); O->SetNumberField(TEXT("over ground"), R1(High / Top)); O->SetNumberField(TEXT("mood seconds"), R1(Long / Top)); O->SetNumberField(TEXT("up"), R1(Up / Top));
 				for (const auto& X : Why) O->SetNumberField(FString(X.first.c_str()), X.second);
 				Piles.Add(MakeShared<FJsonValueObject>(O));
 			}
