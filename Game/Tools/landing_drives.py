@@ -31,6 +31,9 @@ def crossing(name, centre, radius, angle, speed=15, size=1.8, offset=0, **extra)
 
 
 def runs(level):
+    if level == 'DamDry':
+        yield from (run for run in runs('Dam') if run['name'].startswith('platform_'))
+        return
     places = spots(level)
     hill = places['Sandcastle']
     if level == 'Coast':
@@ -72,13 +75,24 @@ def rebounds(trace):
     return flights[1:]  # leave out the launch
 
 
-def score(level, base):
-    places = spots(level)
+def read_result(base):
     rows = {}
     with base.with_suffix('.csv').open(encoding='utf-8-sig') as f:
         for r in csv.DictReader(f):
             rows.setdefault(r.pop('run'), []).append({k: float(v) for k, v in r.items()})
     reports = {r['name']: r for r in json.loads(base.with_suffix('.json').read_text(encoding='utf-8-sig'))['runs']}
+    return rows, reports
+
+
+def score(level, base, dry=None):
+    places = spots(level)
+    rows, reports = read_result(base)
+    if level == 'Dam' and dry:
+        dry_rows, dry_reports = read_result(dry)
+        for name, report in reports.items():
+            if name.startswith('platform_') and any(t.startswith('deep water') for t in report['troubles']):
+                print(name, 'flooded at the start, using the drained approach')
+                rows[name], reports[name] = dry_rows[name], dry_reports[name]
     bad = []
     counts = {}
     for run in runs(level):
@@ -130,4 +144,4 @@ if __name__ == '__main__':
     if len(sys.argv) == 2:
         print(json.dumps(dict(runs=list(runs(sys.argv[1]))), indent=1))
     else:
-        sys.exit(score(sys.argv[1], Path(sys.argv[2])))
+        sys.exit(score(sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3]) if len(sys.argv) > 3 else None))

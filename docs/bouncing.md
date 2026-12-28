@@ -22,6 +22,7 @@ F1's Driving page sets the landing strength, both speed caps, the upright recove
 
 - The harness case `calm_landings` compares a buggy, a motorcycle and a monster truck on level ground and two slopes. It checks the same launch with and without extra damping.
 - `python Game/Tools/landing_drives.py Coast > Coast.json` prepares the Unreal drives. Run the Coast with `-RoundTest=drives -DriveFile=<absolute path to Coast.json> -DriveTag=Coast -CarStage=0 -benchmark -UseFixedTimeStep -FPS=60`. A round includes the real finds. Repeat with the other map names. `python Game/Tools/landing_drives.py Coast Game/Saved/DriveTests/Coast` reads both output files and flags misses. Start with an isolated test profile.
+- On the Dam some tower sites open only as the lake empties. Generate the extra runs with `python Game/Tools/landing_drives.py DamDry` and drive the Dam again with `-DriveTest=all -DriveWater=-50 -Car=new -DriveTag=DamDry` and that file. Pass the path to the DamDry result as the final argument when scoring Dam. The scorer prints each flooded start before using its dry run.
 - The first run can include `towers` as a list of [kind, square, path, tier] or [kind, x, y, path, tier] and any run can include `give` as a list of [card, level]. For race comparisons add `-RaceOldLandings` to one of two otherwise identical race tests.
 
 ## Unreal results
@@ -48,3 +49,7 @@ For the landing test the buggy starts above a flat plate with 8.5 m/s upward vel
 | 10 | 1.11 → 0.38 | 1.11 → 0.38 | 1.11 → 0.39 | 1.11 → 0.38 |
 | 15 | 1.11 → 1.11 | 1.11 → 1.11 | 1.11 → 1.11 | 1.11 → 1.11 |
 | 20, 25 and 30 | 1.10 → 1.10 | 1.10 → 1.10 | 1.10 → 1.10 | 1.10 → 1.10 |
+
+The giant buggy also drove 12 lines towards the castle, four each towards the wheel and the duck nest, and one across each marked tower site on all eight maps. The 296 tower sites include the Dam's three starts that needed a drained lake. Every approach cleared. The lowest horizontal speed on a 15 m/s approach to any nest or wheel was 12.1 m/s. On a separate test plate on each level it kept at least 14.2 m/s over a 12 cm kerb and a 25 cm step, and 11.7 m/s over a 20° ramp. These are samples of approaches, not a survey of every edge on the maps.
+
+With a new buggy, a steady solo driver and the same seed at 60 fps, Salt Rush took 155.51 → 155.64 seconds and Pipe Dream took 171.90 → 171.66. Both differences are below 0.15%. One pair per course checks for a large change and cannot establish identical times.
