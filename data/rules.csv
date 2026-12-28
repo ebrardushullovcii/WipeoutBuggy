@@ -10,7 +10,7 @@ CarHitLimit,8,surfers,Most surfers that can hit the car at the same moment
 XpDropSeconds,25,seconds,How long XP lies on the ground
 RoundBoostGain,2,times,Boost from drifts and clean landings in defence only
 MapChestShare,0.333333,share,How many of the map spots planned by waves still get a chest
-LooseChestShare,0.12,share,Remaining chance of a bonus chest from an unmarked ordinary enemy
+LooseChestShare,0.2,share,Remaining chance of a bonus chest from an unmarked ordinary enemy
 PrizesPerWave,2,prizes,Chests a wave plans in the middle of the round: what is not on the map is on marked enemies. Every other wave plans one. A boss carries alone
 PrizesFromWave,4,wave,The first wave with that many
 PrizesToWave,18,wave,The last one
@@ -55,16 +55,16 @@ DriveRepairSeconds,3,seconds,Or park next to a knocked-out tower this long and i
 BallMostRadius,3.5,m,Beach balls stop growing at this size before Bigger area
 MostEnemiesAlive,950,enemies,Later groups wait on the ship when this many are alive
 MostEnemiesFast,600,enemies,The same with the picture quality Fast
-CrowdTimes,2.2,times,The flood: so many times the plain surfers of the waves table come. Each has that much less health and hits that much softer and is worth that much less
+CrowdTimes,3,times,The flood: so many times the plain surfers of the waves table come. Each has that much less health and hits that much softer and is worth that much less
 CrowdTimesLate,0.9,times,The same at the end of the round. Those waves have thousands of their own and more would only wait on the ship
-CrowdTimesFallFrom,16,wave,Up to this wave it is CrowdTimes
+CrowdTimesFallFrom,12,wave,Up to this wave it is CrowdTimes
 CrowdTimesFallTo,25,wave,From this one on CrowdTimesLate. In between it falls by equal steps
 LandingRoom,60,surfers,A group lands only where at most this many stand in the fullest square of 10 metres near the landing. Otherwise it takes another open landing or waits. 0 switches it off
 LandingDeep,16,m,Plain surfers of a group are spread over this much of the road behind the landing
 LandNearCar,0.5,share,Groups of plain surfers that look for the landing on the side where the car has been lately
 MainRoadLeaves,0.6,share,On the wave's main road this much of the usual share leaves the road. 0 keeps everybody on it
 RideInShare,0.5,share,Groups of plain surfers that take their boards over the first part of the way. They have a fixed goal on the way to the tank and never follow the car
-RideInMetres,45,m,They like places this close to the car. Never closer than 35 when they choose and nobody gets off within 25
+RideInMetres,35,m,They like places this close to the car. Never closer than 35 when they choose and nobody gets off within 25
 CrowdTimesFrom,6,wave,The first wave with some of the flood
 CrowdTimesFull,7,wave,All of it from this wave on
 CrowdArrival,0.8,share,How much of the time in the waves table the plain surfers take to land once the flood is all there
