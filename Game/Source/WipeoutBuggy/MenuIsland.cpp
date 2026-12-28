@@ -129,7 +129,11 @@ void AMenuTest::FillIsland()
 				}
 				Round->Xp = 5;
 				Then([Click] { Click("Tower2"); });
-			}, [this, UI, Wallet] { return Wallet(TEXT("credit start"), 5) && FClam::Purse(*Round) == 155 && UI()->IsBoardOpen(); } },
+			}, [this, UI, Wallet]
+			{
+				UE_LOG(LogTemp, Display, TEXT("MENU: after opening credit tower, available %d XP, card %d"), FClam::Purse(*Round), int32(UI()->IsBoardOpen()));
+				return Wallet(TEXT("credit start"), 5) && FClam::Purse(*Round) == 155 && UI()->IsBoardOpen();
+			} },
 			{ TEXT("credit"), .7f, [this] { Press(EKeys::Q); },
 				[this, Wallet] { return Wallet(TEXT("on credit"), -95) && Round->TowerAt(2) && Round->TowerAt(2)->Tier[0] == 3; } },
 			{ TEXT("undo_credit"), .8f, [Click] { Click("Undo"); },
