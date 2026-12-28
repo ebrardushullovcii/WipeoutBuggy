@@ -7,6 +7,9 @@ car: Buggy
 driver: NanaNitro
 garage: 0
 player: expert
+# No chests, so each weapon stays what it is and is never merged away.
+loot: off
+drop: SquirtGun, none instead
 rounds: 8
 seed: 40
 
