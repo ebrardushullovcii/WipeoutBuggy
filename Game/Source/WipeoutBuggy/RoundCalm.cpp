@@ -130,6 +130,8 @@ void SRoundScreens::DriveCalm(const FPainter& P)
 		On({ 0.f, .5f }, 0.f, 1.f, [this](const FPainter& Q) { ToGo(Q); }, K);
 	}
 
+	On({ 0.f, .5f }, 0.f, 1.f, [this](const FPainter& Q) { CurseNote(Q); }, K);
+
 	// Bottom left: the car
 	const float BoostIn = Signs.Room(ESign::Boost), BuildIn = Signs.Room(ESign::Build);
 	if (!FSpeedLab::bHideHudCar) On(LowLeft, 0.f, Signs.Shown(ESign::Health), [this](const FPainter& Q) { LifeRing(Q); }, K);

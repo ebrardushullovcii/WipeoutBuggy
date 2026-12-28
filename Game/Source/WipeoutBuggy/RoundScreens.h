@@ -91,6 +91,8 @@ public:
 	FVector2f TestTowerBody(FName Id) const;
 	/** How far away the building view starts, in metres. From the F1 menu. */
 	static inline float StartZoom = 260.f;
+	/** "Mirrored steering, 1 more wave. A curse from the Wheel of Misfortune", or nothing. For the pause menus. */
+	static FString CurseLine(const ARoundGame* Game);
 	/** Whether the sign of the waiting wave shrinks while driving. From the F1 menu. */
 	static inline bool bSlimSign = true;
 	/** A call with more than 20 letters stays this many seconds longer for each further one. 0: every call stays 1.6 s. From the F1 menu. */
@@ -132,6 +134,8 @@ private:
 	void WaveSign(const Sign::FPainter& P) const;
 	void Record(const Sign::FPainter& P) const;
 	void ToGo(const Sign::FPainter& P) const;
+	/** The wheel's curse while it's on, in CurseNote.cpp. */
+	void CurseNote(const Sign::FPainter& P) const;
 	/** After a wave: what got through to the tank, and what helped most. */
 	void Story(const Sign::FPainter& P) const;
 	/** In the building view: the piece of road a tower on this square would reach. */
