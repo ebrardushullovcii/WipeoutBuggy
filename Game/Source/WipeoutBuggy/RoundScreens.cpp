@@ -678,11 +678,13 @@ void SRoundScreens::WaveSign(const FPainter& P) const
 	const bool bReady = Round->GetPhase() == ERoundPhase::Ready;
 	// How long until the next one comes by itself. Right after a wave the good news goes first.
 	const bool bCounts = bReady && FNonstop::Runs(*Round) && !(Round->Wave() && Now - PhaseAt < 1.4);
+	// The wave that is done keeps its number for that moment, then the next one is up.
+	const bool bClear = bReady && !bCounts && Round->Wave() && Now - PhaseAt < 3.;
 	const int32 Left = bCounts ? FMath::CeilToInt(Round->Nonstop.Left()) : Round->SurfersLeft();
 	const bool bExtra = Round->IsEndless();
 	P.Plate(bExtra ? EPlate::Teal : EPlate::Red, At, { 428, 134 });
 	P.Text(bExtra ? TEXT("ENDLESS") : TEXT("WAVE"), At + FVector2f(24, 15), EFont::ExtraBold, 26);
-	const FString N = FString::FromInt(FMath::Clamp(bReady ? Round->Wave() + 1 : Round->Wave(), 1, bExtra ? 9999 : Round->WaveCount()));
+	const FString N = FString::FromInt(FMath::Clamp(bReady && !bClear ? Round->Wave() + 1 : Round->Wave(), 1, bExtra ? 9999 : Round->WaveCount()));
 	// "11/30" and endless waves with three digits get smaller together, on the same line, so nothing runs under the dark half.
 	const FString Of = bExtra ? FString() : FString::Printf(TEXT("/%d"), Round->WaveCount());
 	const float Needs = Measure(N, Font(EFont::Sign, 68)).X + (bExtra ? 0.f : 2.f + Measure(Of, Font(EFont::ExtraBold, 32)).X), Fit = FMath::Min(1.f, 134.f / FMath::Max(Needs, 1.f));
@@ -691,8 +693,8 @@ void SRoundScreens::WaveSign(const FPainter& P) const
 	P.Fill(At + FVector2f(167, 10), { 5, 114 }, Cream);
 	P.Fill(At + FVector2f(172, 10), { 246, 114 }, Navy, 9);
 	P.Image(TEXT("enemy-surfer"), At + FVector2f(182, 14), { 78, 78 });
-	if (bReady && !bCounts) P.Text(Round->Wave() ? TEXT("CLEAR!") : TEXT("READY?"), At + FVector2f(264, 34), EFont::Sign, 32);
-	else { P.Text(Number(Left), At + FVector2f(266, 10), EFont::Black, 58); P.Text(bCounts ? Left == 1 ? TEXT("SECOND") : TEXT("SECONDS") : TEXT("LEFT"), At + FVector2f(266, 66), EFont::ExtraBold, 24); }
+	if (bReady && !bCounts) P.Text(bClear ? TEXT("CLEAR!") : TEXT("READY?"), At + FVector2f(264, 34), EFont::Sign, 32);
+	else { P.Text(Number(Left), At + FVector2f(266, 10), EFont::Black, 58); P.Text(bCounts ? Left == 1 ? TEXT("SECOND") : TEXT("SECONDS") : TEXT("LEFT"), At + FVector2f(266, 70), EFont::ExtraBold, 24); }
 	P.Bar(At + FVector2f(184, 101), { 220, 12 }, bCounts ? Round->Nonstop.Share() : bReady ? 0.f : (float)Left / FMath::Max(Round->SurfersInWave(), 1), Mustard);
 }
 
