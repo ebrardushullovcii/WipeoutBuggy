@@ -34,11 +34,20 @@ struct FTuneLine
 	bool bKeep = false;
 	/** Changes the real save, so neither the wheel nor any reset touches it by accident. */
 	bool bCareful = false;
+	/** Whether it can change how a round goes. Unset: what its page says, see UTunePanel::ChangesRules. */
+	TOptional<bool> bRules;
+	/** Shows how something is right now, so it moves away from its start without anybody touching it. */
+	bool bLive = false;
 
 	FTuneLine& Starts(double V) { Default = V; return *this; }
 	FTuneLine& OnEnter(TFunction<void()> Do) { Press = MoveTemp(Do); return *this; }
 	FTuneLine& Kept() { bKeep = true; return *this; }
 	FTuneLine& Careful() { bKeep = bCareful = true; return *this; }
+	/** Only looks, sound or signs, on a page where other lines change the game. */
+	FTuneLine& Looks() { bRules = false; return *this; }
+	/** Changes the game, on a page where the others are only for the eye. */
+	FTuneLine& Rules() { bRules = true; return *this; }
+	FTuneLine& Live() { bLive = true; return *this; }
 	FTuneLine& EveryCar() { bAnyCar = true; return *this; }
 	/** Nobody can change it, only reset it. */
 	FTuneLine& OnlyShown() { Change = nullptr; Slide = nullptr; Where = nullptr; return *this; }

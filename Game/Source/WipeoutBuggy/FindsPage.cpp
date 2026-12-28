@@ -70,6 +70,8 @@ namespace FindsPage
 		P.Action(TEXT("Wheel: end the blessing and the curse"), [G] { if (AFinds* F = G()) F->EndWheel(); });
 		Line(P, TEXT("Wheel: seconds per spin"), TEXT("s"), "WheelSpinSeconds", 0.5, 1, 12, 1);
 		Line(P, TEXT("Wheel: waves until the curse is over"), TEXT(""), "WheelCurseWaves", 1, 1, 10, 0);
+		Line(P, TEXT("Wheel: waves until mirrored steering is over"), TEXT(""), "WheelMirrorWaves", 1, 1, 10, 0);
+		P.Switch(TEXT("Wheel: a small plate at the left edge while a curse is on"), "ShowCurse", [] { return AFinds::bShowCurse; }, [](bool b) { AFinds::bShowCurse = b; }).Starts(1);
 
 		// ---- the King of the Sandcastle
 		P.Action(TEXT("Sandcastle: its reward, a free tower upgrade"), [G] { if (AFinds* F = G()) F->WinCastle(); }, [G] { const AFinds* F = G(); return F ? F->CastleText() : FString(); });

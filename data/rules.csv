@@ -35,6 +35,12 @@ PairOfferWeight,1.5,times,Once you own both weapons of a super weapon their next
 WeaponSlots,6,slots,
 SecondWeaponWave,3,wave,Chests can bring a second weapon from this wave on. Until then the one you start with has to do
 NextWeaponWaves,4,waves,After that the car gets room for one more weapon every so many waves until all slots are open. 0 opens them all at once. Endless waves always have all of them
+FullChestXp,150,XP,A chest when nothing on the car can get better any more has three cards. This is the one with XP for towers. The one with garage points is in garage_points.csv
+FullChestXpFrom,20,wave,After this wave that XP grows
+FullChestXpMore,10,XP,So much for each wave after that one. Endless waves count too
+FullChestTank,10,%,The card with repairs: so much of a whole tank
+FullChestCar,50,%,and so much of the car's health
+FullChestTowers,50,%,and so much of each damaged tower's health. A broken one stands up again
 EffectSlots,6,slots,
 WeaponMaxLevel,5,levels,
 EffectMaxLevel,3,levels,

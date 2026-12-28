@@ -13,3 +13,4 @@ RaceFinish,10,race,Also when you lose
 RaceStyleHit,4,hit,Ramming or landing on a rival and dropping things on them
 RaceMostStyleHits,10,hits,A limit and not points. Later hits in the same race pay nothing
 NewSticker,100,once,The first time you get a super weapon or merge a pair of towers
+FullChest,8,chest,A chest when everything on the car is maxed and the player takes the points. Paid right away and kept after a loss. Times the difficulty like the others

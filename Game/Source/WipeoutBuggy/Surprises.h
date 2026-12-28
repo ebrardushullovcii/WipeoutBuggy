@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Dustin.h"
+#include "LittleDustins.h"
 #include "GameFramework/Actor.h"
 #include "RunawayChest.h"
 #include "SmallSurprises.h"
@@ -59,6 +60,7 @@ public:
 	FTankHats Hats;
 	void BossBeaten(FName Enemy);
 	FDustin Dustin;
+	FLittleDustins Little;
 	FRandomStream& Luck() { return Dice; }
 
 private:

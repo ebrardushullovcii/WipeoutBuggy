@@ -85,7 +85,8 @@ void ALootField::Clear()
 {
 	if (Round) Dice.Initialize(int32(uint32(Round->Seed()) * 13u + 5u));
 	Plan.Reset(); Boxes.Reset(); Signs.Reset(); Merges.Reset(); Rested.Reset(); PendingPreloads.Reset(); Picks.Reset();
-	bPicking = bTook = false;
+	bPicking = bTook = bFull = false;
+	Always = EFullPrize::None; Points = FullOnes = 0;
 	TimeBefore = 0;
 	Opened = Missed = Seen = EnemyDrops = MarkedDrops = MapDrops = Incoming = 0;
 	RolledIn = -1; Rolled = ThrownOuts = 0;
@@ -312,7 +313,7 @@ void ALootField::Touch(int32 i)
 
 void ALootField::Open(bool bGold, float Luck)
 {
-	bOpenGold = bGold; OpenLuck = Luck; bTook = false;
+	bOpenGold = bGold; OpenLuck = Luck; bTook = bFull = false;
 	Signs.Reset();
 	// Even with everything full, a merge can still be waiting.
 	Merges = Round->Arms()->Load.CanMerge();
@@ -337,7 +338,15 @@ void ALootField::Open(bool bGold, float Luck)
 }
 
 int32 ALootField::WaveNow() const { return Round ? Round->Wave() : 0; }
-int32 ALootField::MostWeapons() const { return Round->IsEndless() ? MAX_int32 : FLoadout::WeaponsBy(FMath::Max(Round->Wave(), 1)); }
+int32 ALootField::MostWeapons() const
+{
+	if (Round->IsEndless()) return MAX_int32;
+	// Whoever has everything they may have by now gets the next place early. A chest that has nothing to offer is no prize.
+	const int32 All = FMath::RoundToInt(FGameData::Get().Rule("WeaponSlots"));
+	int32 Most = FLoadout::WeaponsBy(FMath::Max(Round->Wave(), 1));
+	while (Most < All && Round->Arms()->Load.Possible(Most).IsEmpty()) ++Most;
+	return Most;
+}
 
 TArray<FOffer> ALootField::DrawSigns(bool bRareForSure, TConstArrayView<FName> NotThese, int32 Count)
 {
@@ -355,10 +364,11 @@ bool ALootField::Deal()
 	Signs = DrawSigns(bOpenGold);
 	if (Signs.IsEmpty())
 	{
-		// Nothing left to improve: the chest fixes the car instead.
-		AEndless::FullChest(Round);
-		Round->Noise2D("RepairDone");
-		return false;
+		// Nothing left to improve: XP, garage points or repairs, see FullChest.cpp.
+		++FullOnes;
+		if (Decide) { GiveFull(DecideFull ? DecideFull() : BestFull()); return false; }
+		if (Always != EFullPrize::None) { GiveFull(Always); return false; }
+		return bFull = true;
 	}
 	PreloadSigns();
 	return true;
@@ -460,7 +470,7 @@ void ALootField::Take(int32 Sign)
 void ALootField::Close()
 {
 	if (!bPicking) return;
-	bPicking = bTook = false;
+	bPicking = bTook = bFull = false;
 	Signs.Reset(); Merges.Reset(); PendingPreloads.Reset();
 	Round->Freeze(false);
 	ASurprises::PickDone(Round); // the chest that ran away gives more than one

@@ -168,6 +168,8 @@ void UProfile::ReadAll()
 		}
 	Names(Raw, TEXT("racesWon"), RacesWon);
 	Names(Raw, TEXT("stickers"), Album);
+	ChestRound = ChestPaid = 0;
+	if (const TSharedPtr<FJsonObject> Paid = Look(Raw, TEXT("chestPoints"))) { ChestRound = Whole(Paid, TEXT("round")); ChestPaid = Whole(Paid, TEXT("paid")); }
 	if (const TSharedPtr<FJsonObject> Tried = Look(Raw, TEXT("challenges")))
 		for (const FDataRow& R : FGameData::Get().Table("drivers").Rows)
 		{
@@ -262,6 +264,7 @@ void UProfile::Save(bool bWritesBeside)
 	}
 	List(Root, TEXT("racesWon"), RacesWon.Array());
 	List(Root, TEXT("stickers"), Album.Array());
+	if (ChestPaid) { const TSharedRef<FJsonObject> Paid = Child(Root, TEXT("chestPoints")); Paid->SetNumberField(TEXT("round"), ChestRound); Paid->SetNumberField(TEXT("paid"), ChestPaid); }
 	const TSharedRef<FJsonObject> Tried = Child(Root, TEXT("challenges"));
 	// What is gone here has to go there too. Names this version doesn't know stay.
 	for (const FDataRow& R : FGameData::Get().Table("drivers").Rows) Tried->RemoveField(*R.Cells[0]);
@@ -735,6 +738,17 @@ int32 UProfile::GiveSticker(FName What)
 	Bank += Points; Earned += Points;
 	Save(true);
 	return Points;
+}
+
+int32 UProfile::PayChests(int32 Seed, int32 Total)
+{
+	if (Seed != ChestRound) { ChestRound = Seed; ChestPaid = 0; }
+	const int32 More = FMath::Max(Total - ChestPaid, 0);
+	if (!More) return 0;
+	ChestPaid = Total;
+	Bank += More; Earned += More;
+	Save(true);
+	return More;
 }
 
 void UProfile::Choose(const FMenuPick& L)

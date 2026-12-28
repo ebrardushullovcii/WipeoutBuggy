@@ -68,6 +68,7 @@ void ASurprises::NewRound()
 	Small.Reset(*Round, Dice);
 	Dustin.Reset(Dice);
 	Hats.Reset();
+	Little.Reset(Dice); // last, so the others keep their luck
 }
 
 void ASurprises::BossBeaten(FName Enemy)
@@ -86,6 +87,7 @@ void ASurprises::Advance(float Dt)
 	Chest.Advance(*Round, Dt);
 	Small.Advance(*Round, Dt);
 	Dustin.Advance(*Round, Dt);
+	Little.Advance(*Round, Dt);
 	Hats.Advance(*Round);
 }
 
@@ -101,6 +103,7 @@ void ASurprises::Draw(FPropArt& Art)
 	Chest.Draw(*Round, Art);
 	Small.Draw(*Round, Art);
 	Dustin.Draw(*Round, Art);
+	Little.Draw(*Round, Art);
 	Hats.Draw(*Round, Art);
 	AWaterShow::DrawWith(Round, Art);
 }
@@ -155,7 +158,7 @@ bool ASurprises::IsQuietWave(const ARoundGame& Game)
 TSharedRef<FJsonObject> ASurprises::Picture(const ARoundGame& Game)
 {
 	const TSharedRef<FJsonObject> O = MakeShared<FJsonObject>();
-	if (ASurprises* S = Of(&Game)) { S->NewRound(); O->SetNumberField(TEXT("dice"), S->Dice.GetCurrentSeed()); S->Chest.Save(*O); S->Small.Save(*O); S->Dustin.Save(*O); S->Hats.Save(*O); }
+	if (ASurprises* S = Of(&Game)) { S->NewRound(); O->SetNumberField(TEXT("dice"), S->Dice.GetCurrentSeed()); S->Chest.Save(*O); S->Small.Save(*O); S->Dustin.Save(*O); S->Little.Save(*O); S->Hats.Save(*O); }
 	return O;
 }
 
@@ -169,6 +172,6 @@ void ASurprises::Load(const ARoundGame& Game, const TSharedPtr<FJsonObject>& Fro
 	{
 		if (double V = 0.0; From->TryGetNumberField(TEXT("dice"), V) && FMath::IsFinite(V))
 			S->Dice.Initialize((int32)FMath::RoundToInt64(FMath::Clamp(V, double(MIN_int32), double(MAX_int32))));
-		S->Chest.Load(*S->Round, *From); S->Small.Load(*From); S->Dustin.Load(*S->Round, *From); S->Hats.Load(*From);
+		S->Chest.Load(*S->Round, *From); S->Small.Load(*From); S->Dustin.Load(*S->Round, *From); S->Little.Load(*From); S->Hats.Load(*From);
 	}
 }

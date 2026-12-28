@@ -1101,7 +1101,7 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 		const FVector Down(S.Pos.X, S.Pos.Y, S.Info->bFlies ? StarFloor : FMath::Min((float)S.Pos.Z, StarFloor));
 		// The usual star follows the car that beat its rider, even if it has already driven past.
 		const bool bFollow = S.bRodeToCar && From.IsCar() && Buggy && FVector::DistSquared2D(Buggy->GetActorLocation(), Down) < FMath::Square(FNonstop::Num("SurfStars") * 100.f);
-		Drops.Add({ Down, S.Info->DropXp * FMath::Max(Chance, 1.f), 0.f, bFollow ? 0.f : -1.f, Down });
+		Drops.Add({ Down, S.Info->DropXp * StarXp() * FMath::Max(Chance, 1.f), 0.f, bFollow ? 0.f : -1.f, Down });
 	}
 	// A mark guarantees a drop, whoever landed the last hit. A leader or boss never pays twice.
 	const float Share = ALootField::bCarriers ? XpShare(S) * ALootField::LooseFraction() : XpShare(S);
@@ -1626,19 +1626,34 @@ void ARoundGame::MoveDrops(float Dt)
 		if (D.Fly < 0.f && Buggy && !IsOver() && FVector::Dist2D(D.At, C) < Reach && FMath::Abs(D.At.Z - C.Z) < 900.f) { D.Fly = 0.f; D.FlyFrom = D.At; }
 		if (D.Fly >= 0.f)
 		{
-			D.Fly += Dt * 4.5f;
+			D.Fly += Dt * D.Pace;
 			const float A = FMath::Min(D.Fly, 1.f);
 			D.At = FMath::Lerp(D.FlyFrom, C, A * A) + FVector(0, 0, 160.f * FMath::Sin(A * PI));
 			if (D.Fly >= 1.f)
 			{
 				TakeStars(D.Xp, 1);
-				Noise2D("XpPickup");
+				// Hundreds can arrive together, and nobody hears more than so many.
+				if (const double T = Surfers->Clock(); T < PickupHeard || T > PickupHeard + .03) { PickupHeard = T; Noise2D("XpPickup"); }
 				Drops.RemoveAtSwap(i);
 			}
 		}
 		else if (D.Age > Life) { ASurprises::StarFaded(this, D.At, D.Xp); Drops.RemoveAtSwap(i); }
 		else if (D.Age > Life - FClam::Before && FClam::Takes(*this, D.At, D.Xp)) Drops.RemoveAtSwap(i);
 	}
+}
+
+float ARoundGame::PullStars(const FVector& At, float Reach, int32& Count)
+{
+	float Worth = 0.f;
+	const FVector C = Buggy ? Buggy->GetActorLocation() : At;
+	for (FXpDrop& D : Drops)
+	{
+		if (D.Fly >= 0.f || FVector::DistSquared2D(D.At, At) > FMath::Square((double)Reach)) continue;
+		D.Fly = 0.f; D.FlyFrom = D.At;
+		D.Pace = 1.f / FMath::Lerp(.35f, 1.4f, FMath::Clamp(float(FVector::Dist2D(D.At, C)) / FMath::Max(Reach, 1.f), 0.f, 1.f));
+		Worth += D.Xp; ++Count;
+	}
+	return Worth;
 }
 
 void ARoundGame::TakeStars(float Worth, int32 Count)
