@@ -2192,7 +2192,7 @@ namespace
 		FBox Box(ForceInit); Box += FVector(-200, -100, 0); Box += FVector(600, 100, 500);
 		FSeeCar::Learn("SurfVan", Box);
 		const FSeeCar::FBody Is = FSeeCar::BodyOf(S);
-		Expect(FMath::IsNearlyEqual(Is.Long, 400.f * float(FSeeCar::BodyShare) * S.Size, 1.f) && FMath::IsNearlyEqual(Is.Tall, 500.f * float(FSeeCar::BodyShare) * S.Size, 1.f) && FMath::IsNearlyEqual(float(Is.At.Y - S.Pos.Y), 200.f * float(FSeeCar::BodyShare) * S.Size, 1.f), "Boss in the way: his body isn't where his model is");
+		Expect(FMath::IsNearlyEqual(Is.Long, 400.f * FSeeCar::BodyShare * S.Size, 1.f) && FMath::IsNearlyEqual(Is.Tall, 500.f * FSeeCar::BodyShare * S.Size, 1.f) && FMath::IsNearlyEqual(float(Is.At.Y - S.Pos.Y), 200.f * FSeeCar::BodyShare * S.Size, 1.f), "Boss in the way: his body isn't where his model is");
 	}
 
 	/** Whoever stands between the lens and the car gets small, nobody else does, and nobody at the edge flickers. */

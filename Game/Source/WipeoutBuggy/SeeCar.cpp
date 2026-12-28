@@ -34,10 +34,8 @@ FSeeCar::FView FSeeCar::Look(const UWorld* World)
 /** Written while the crowd loads, and only read afterwards. */
 static TMap<FName, FBox>& Known() { static TMap<FName, FBox> All; return All; }
 
-void FSeeCar::Learn(FName Who, const FBox& Whole)
+void FSeeCar::Learn(FName Who, const FBox& Box)
 {
-	// The box of a model has room for everything he ever does with his arms and his board. What stands there is a bit more than half as big, measured on pictures of three of them.
-	const FBox Box(Whole.Min * BodyShare, Whole.Max * BodyShare);
 	if (!Box.IsValid || Box.Max.Z < 100.) return;
 	Known().Add(Who, Box);
 	UE_LOG(LogTemp, Display, TEXT("SeeCar: %s is %.1f m long, %.1f m wide and %.1f m high, his middle %.1f, %.1f"), *Who.ToString(), Box.GetSize().X / 100., Box.GetSize().Y / 100., Box.Max.Z / 100., Box.GetCenter().X / 100., Box.GetCenter().Y / 100.);
@@ -54,8 +52,8 @@ FSeeCar::FBody FSeeCar::BodyOf(const FSurfer& S)
 	FVector2f Mid = FVector2f::ZeroVector;
 	if (const FBox* Is = Known().Find(Who))
 	{
-		const FVector Half = Is->GetExtent(), At = Is->GetCenter();
-		B.Long = float(Half.X); B.Wide = float(Half.Y); B.Tall = float(Is->Max.Z); Mid = FVector2f(float(At.X), float(At.Y)) * S.Size;
+		const FVector Half = Is->GetExtent() * BodyShare, At = Is->GetCenter() * BodyShare;
+		B.Long = float(Half.X); B.Wide = float(Half.Y); B.Tall = float(Is->Max.Z) * BodyShare; Mid = FVector2f(float(At.X), float(At.Y)) * S.Size;
 	}
 	B.Long *= S.Size; B.Wide *= S.Size; B.Tall *= S.Size;
 	B.At = S.Pos;
@@ -135,6 +133,7 @@ static FTunePageMaker SeeCarLines(TEXT("Camera"), 20, [](FTunePage& P, UTunePane
 	P.Switch(TEXT("The camera makes way for a boss between it and your car. Off: he turns into dots, as on 28 December"), "SeeCarOver", [] { return FSeeCar::bOverBoss; }, [](bool b) { FSeeCar::bOverBoss = b; }).Starts(1).EveryCar();
 	P.Number(TEXT("So far it rises over a boss, before it comes closer instead"), TEXT("°"), "SeeCarBossRise", 5, 0, 60, 0, [] { return double(FSeeCar::BossRise); }, [](double V) { FSeeCar::BossRise = float(V); }).Starts(18).EveryCar();
 	P.Number(TEXT("So far it steps aside for a boss"), TEXT("°"), "SeeCarBossSide", 3, 0, 60, 0, [] { return double(FSeeCar::BossSide); }, [](double V) { FSeeCar::BossSide = float(V); }).Starts(18).EveryCar();
+	P.Number(TEXT("How big a boss counts for that, of the room his moves need"), TEXT("%"), "SeeCarBossBody", 5, 30, 120, 0, [] { return FSeeCar::BodyShare * 100.0; }, [](double V) { FSeeCar::BodyShare = float(V / 100.0); }).Starts(75).EveryCar();
 	P.Number(TEXT("So far below the middle of the picture your car gets then, so you still see ahead"), TEXT("°"), "SeeCarBossLow", 2, 0, 28, 0, [] { return double(FSeeCar::BossLow); }, [](double V) { FSeeCar::BossLow = float(V); }).Starts(18).EveryCar();
 	P.Number(TEXT("A boss with no room beside him isn't drawn after"), TEXT("s"), "SeeCarBossWait", 0.1, 0, 5, 1, [] { return double(FSeeCar::BossWait); }, [](double V) { FSeeCar::BossWait = float(V); }).Starts(0.7).EveryCar();
 	P.Number(TEXT("The dots: so much of a boss in the way stays visible"), TEXT("%"), "SeeCarBoss", 5, 0, 100, 0, [] { return FSeeCar::Boss * 100.0; }, [](double V) { FSeeCar::Boss = float(V / 100.0); }).Starts(40).EveryCar();
