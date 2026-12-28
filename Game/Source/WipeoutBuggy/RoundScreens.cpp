@@ -1823,7 +1823,6 @@ void SRoundScreens::BuildMap(FPainter& P)
 		const int32 N = Round->SurfersLeft();
 		P.Text(N ? FString::Printf(TEXT("%d surfer%s waiting politely"), N, N == 1 ? TEXT(" is") : TEXT("s are")) : TEXT("Nobody around. Take your time"), { W * .5f, 62 }, EFont::Bold, 26, Cream, EAlign::Center);
 	}
-	const bool bNext = !bPlacing && !Chosen.IsValid();
 	const FKeyName Out = FGameSettings::Get().HintOnPage(EAct::Build, KeyBack);
 	const float LW = Measure(TEXT("Back to driving"), Font(EFont::Sign, 28)).X, KW = FPainter::KeyWidth(Out, P.bPad), BW = LW + KW + 62;
 	const FVector2f Exit(W - 30 - BW, 28);
