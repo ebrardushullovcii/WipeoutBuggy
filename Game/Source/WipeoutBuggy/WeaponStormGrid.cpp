@@ -47,6 +47,13 @@ class FStormGridAct : public FMergeAct
 public:
 	virtual TArray<FName> Pieces() const override { return { "StormCat", "Wool_A", "Wool_B", "Wool_C", "WoolBall", "RedDot", "Laser_Line" }; }
 	virtual FPartClips Part() const override { return { Out() ? TEXT("LaserCat_Zap") : TEXT("LaserCat_Aim"), TEXT(""), 1.f }; }
+	virtual void ForgetTower(int32 Index) override
+	{
+		// Retie against the new list before routing any more shots. Keep the cat and prey.
+		Wires.Reset(); NextTie = 0;
+		FPluggedIn::Unplug();
+	}
+
 	virtual void Clear() override
 	{
 		FMergeAct::Clear();

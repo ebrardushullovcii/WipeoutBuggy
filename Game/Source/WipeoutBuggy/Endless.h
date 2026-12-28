@@ -81,9 +81,14 @@ public:
 	bool Replace(FName Old, FName New);
 	bool CanUndo() const;
 	bool Undo();
-	/** XP for selling it: everything that was ever paid for it, also when an upgrade was free. A coupon counts, so nobody earns XP by buying and selling. */
+	/** Net XP paid, including a merge fee, excluding coupons, free steps and tower savings. */
+	int32 PaidFor(const ATowerActor& T) const;
+	/** Refund for one half in the Endless swap screen. */
 	int32 Refund(const ATowerActor& T) const;
 	bool Sell(ATowerActor& T);
+	/** Normal rounds sell a whole merged pair together. Never act on a stale offer. */
+	static inline float SalePercent = 30.f;
+	bool SellInBuild(ATowerActor& T, int32 Quoted);
 	bool Move(ATowerActor& T, int32 Site);
 	/** The same tower on another square, or anew on its own. Doesn't ask whether it may stand there, and T is gone afterwards. Quiet leaves out the confetti. Also for the tow truck, at any time. */
 	bool Place(ATowerActor& T, int32 Site, bool bQuiet = false);
@@ -134,6 +139,7 @@ public:
 	static bool WantsMouse(const ARoundGame* Game);
 
 private:
+	void RemoveSold(ATowerActor& T);
 	struct FMarks { double Until[(int32)ESurferState::Num] = {}; double Rest = 0; int32 Used = 0; };
 	struct FSpark { EReaction Kind = EReaction::Num; int32 Who = 0; FDamageFrom From; FVector At = FVector::ZeroVector; };
 	struct FStuck { int32 Id = 0; FVector From = FVector::ZeroVector; };

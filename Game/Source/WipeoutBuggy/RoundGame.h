@@ -170,6 +170,8 @@ public:
 	static inline float CrowdSize = 1.f;
 	/** How many of this group come, on this difficulty and with what the F1 menu says. */
 	int32 HowMany(const FWaveGroup& G, int32 OfWave) const;
+	/** Number of each enemy scheduled to land, including groups replaced by hunters. No random draws. */
+	void PreviewArrivals(const FWaveInfo& W, TFunctionRef<void(FName, int32, int32)> Send) const;
 	/** The flood: so many times the plain surfers in that wave, as strong as before all together. CrowdTimes in rules.csv, growing in from CrowdTimesFrom to CrowdTimesFull, times F1's crowd size. */
 	static float CrowdTimes(int32 OfWave);
 	static float FloodShare(int32 OfWave);
@@ -266,7 +268,7 @@ public:
 	/** This upgrade becomes what the tower works towards. The same one again: no goal any more. No when it can't get there. */
 	bool ToggleGoal(ATowerActor& T, int32 Path, int32 Tier);
 	/** For the F1 menu: may goals spend the player's XP, and how much do they always leave? */
-	static inline bool bGoalsTakeXp = true;
+	static inline bool bGoalsTakeXp = false;
 	static inline float GoalsLeave = 0.f;
 	bool FreeUpgrade(ATowerActor& T, int32 Path);
 	bool PayRepair(ATowerActor& T);
@@ -440,6 +442,8 @@ public:
 	const TArray<FName>& TowerKinds() const { return Kinds; }
 	/** Towers help each other: longer reach and faster fire. Call after any change. */
 	void LinkTowers();
+	/** After splitting or selling, the tower that follows moves into the gap. */
+	void RemoveTower(ATowerActor& T);
 	TArray<FTornado> Tornadoes;
 	int32 Xp = 0;
 	FRoundNews News;

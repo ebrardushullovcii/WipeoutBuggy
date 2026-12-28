@@ -422,6 +422,57 @@ int32 ARoundGame::HowMany(const FWaveGroup& G, int32 OfWave) const
 	return FMath::Max(FMath::RoundToInt(G.Count * DifficultyInfo().EnemyCount * (Who.bBoss ? 1.f : MoreSurfers) * (Who.bCrowd ? CrowdTimes(OfWave) : 1.f)), 1);
 }
 
+namespace
+{
+	// The board and the real spawn queue must agree even on replacement groups and stretched boss waves.
+	struct FLandingPlan
+	{
+		int32 Riders;
+		float Stretch;
+		explicit FLandingPlan(const ARoundGame& Game, const FWaveInfo& W)
+		{
+			Riders = FMath::RoundToInt(FNonstop::Num("SurfPerSecond"));
+			const bool bEscort = FNonstop::Num("SurfOn") > 0.f && Riders > 0 && W.Number >= FNonstop::Num("SurfFromWave") && W.Groups.ContainsByPredicate([](const FWaveGroup& Group) { return FGameData::Get().Enemy(Group.Enemy).bBoss; });
+			Stretch = bEscort ? FMath::Max(1.f, FNonstop::Num(W.Number == Game.WaveCount() ? "SurfFinale" : "SurfEscort")) : 1.f;
+		}
+		bool Spread(const FWaveGroup& G) const { return Stretch > 1.f && (G.Enemy == "Surfer" || G.Enemy == "SurferNoodles"); }
+		int32 Size(const FWaveGroup& G) const { return FMath::Max(1, Spread(G) ? FMath::Min(G.GroupSize, Riders) : G.GroupSize); }
+		static bool Turn(int32 Group, float Share) { return FMath::FloorToInt((Group + 1) * Share + .5f) > FMath::FloorToInt(Group * Share + .5f); }
+		static int32 Landing(const FWaveGroup& G, int32 Main, int32 Open, int32 N, int32 Shift, int32& Others)
+		{
+			if (G.Road) return G.Road - 1;
+			if (Main == INDEX_NONE || FGameData::Get().Enemy(G.Enemy).bBoss) return (N + Shift) % Open;
+			return Turn(N, ARoundGame::MainRoadShare()) ? Main : (Main + 1 + Others++ % (Open - 1)) % Open;
+		}
+		static int32 Hunters(int32 K, float Rate) { return FMath::Max(FMath::RoundToInt(K * Rate), 1); }
+	};
+}
+
+void ARoundGame::PreviewArrivals(const FWaveInfo& W, TFunctionRef<void(FName, int32, int32)> Send) const
+{
+	const FLandingPlan Plan(*this, W);
+	FRandomStream PreviewDice = Dice;
+	const int32 Main = W.RoadsOpen > 1 ? MainRoad(W.Number) : INDEX_NONE;
+	int32 Shut = INDEX_NONE, To = INDEX_NONE;
+	const bool Reroute = FBouncer::Pick(*this, W.RoadsOpen, Shut, To, false);
+	for (const FWaveGroup& G : Surfers->Special.InWave(W.Groups))
+	{
+		const int32 Shift = PreviewDice.RandRange(0, FMath::Max(W.RoadsOpen - 1, 0));
+		int32 Others = Shift;
+		const float Hunt = G.Enemy == "Surfer" ? HunterShare(W.Number) : 0.f;
+		for (int32 N = 0, Left = HowMany(G, W.Number); Left > 0; ++N)
+		{
+			const int32 Size = FMath::Min(Plan.Size(G), Left);
+			int32 Road = FLandingPlan::Landing(G, Main, W.RoadsOpen, N, Shift, Others);
+			const bool HuntersHere = FLandingPlan::Turn(N, Hunt);
+			const FName Who = HuntersHere ? FName("CarHunter") : G.Enemy;
+			if (Reroute && Road == Shut && !FGameData::Get().Enemy(Who).bBoss) Road = To;
+			Send(Who, HuntersHere ? FLandingPlan::Hunters(Size, Rule("HuntersPerSurfer")) : Size, Road);
+			Left -= Size;
+		}
+	}
+}
+
 void ARoundGame::StartWave()
 {
 	if (!CanStartWave()) return;
@@ -441,35 +492,31 @@ void ARoundGame::StartWave()
 	const double Now = Surfers->Clock();
 	const int32 Main = W.RoadsOpen > 1 ? MainRoad(WaveNow) : INDEX_NONE;
 	// Keep fresh groups arriving through a boss fight, without adding anyone or holding back the armor.
-	const int32 Riders = FMath::RoundToInt(FNonstop::Num("SurfPerSecond"));
-	const bool bEscort = FNonstop::Num("SurfOn") > 0.f && Riders > 0 && WaveNow >= FNonstop::Num("SurfFromWave") && W.Groups.ContainsByPredicate([](const FWaveGroup& Group) { return FGameData::Get().Enemy(Group.Enemy).bBoss; });
-	const float Stretch = bEscort ? FMath::Max(1.f, FNonstop::Num(WaveNow == WaveCount() ? "SurfFinale" : "SurfEscort")) : 1.f;
+	const FLandingPlan Plan(*this, W);
 	for (const FWaveGroup& G : Surfers->Special.InWave(W.Groups))
 	{
 		const int32 Count = HowMany(G, WaveNow);
-		const bool bSpread = Stretch > 1.f && (G.Enemy == "Surfer" || G.Enemy == "SurferNoodles");
-		const int32 LandingSize = bSpread ? FMath::Min(G.GroupSize, Riders) : G.GroupSize;
+		const bool bSpread = Plan.Spread(G);
+		const int32 LandingSize = Plan.Size(G);
 		const int32 Groups = FMath::Max(FMath::DivideAndRoundUp(Count, LandingSize), 1);
 		const int32 Shift = Dice.RandRange(0, FMath::Max(W.RoadsOpen - 1, 0));
-		const bool bToMain = Main != INDEX_NONE && !G.Road && !FGameData::Get().Enemy(G.Enemy).bBoss;
 		const float Hunt = G.Enemy == "Surfer" ? HunterShare(WaveNow) : 0.f;
 		// Every so many groups, spread evenly over the wave.
-		const auto Turn = [](int32 g, float Share) { return FMath::FloorToInt((g + 1) * Share + 0.5f) > FMath::FloorToInt(g * Share + 0.5f); };
+		const auto Turn = FLandingPlan::Turn;
 		int32 Left = Count, Others = Shift, Rest = 0;
 		for (int32 g = 0; g < Groups; ++g)
 		{
 			int32 K = FMath::Min(LandingSize, Left);
 			Left -= K;
-			int32 Road = G.Road ? G.Road - 1 : (g + Shift) % W.RoadsOpen;
-			if (bToMain) Road = Turn(g, MainRoadShare()) ? Main : (Main + 1 + Others++ % (W.RoadsOpen - 1)) % W.RoadsOpen;
+			const int32 Road = FLandingPlan::Landing(G, Main, W.RoadsOpen, g, Shift, Others);
 			FName Who = G.Enemy;
 			if (Turn(Rest++, Hunt))
 			{
-				const int32 Birds = FMath::Max(FMath::RoundToInt(K * Rule("HuntersPerSurfer")), 1);
+				const int32 Birds = FLandingPlan::Hunters(K, Rule("HuntersPerSurfer"));
 				WaveSize -= K - Birds; K = Birds; Who = "CarHunter";
 			}
 			const float Offset = Groups > 1 ? float(g) / (Groups - 1) * G.OverSeconds * (FGameData::Get().Enemy(G.Enemy).bCrowd ? Arrive : 1.f) : 0.f;
-			const float Delay = bSpread && Who == G.Enemy ? Offset * (Stretch - 1.f) : 0.f;
+			const float Delay = bSpread && Who == G.Enemy ? Offset * (Plan.Stretch - 1.f) : 0.f;
 			Queue.Add({ Now + G.StartSecond + Offset + Delay, Who, K, Road, Delay });
 			Queue.Last().bRidesIn = RidesIn > 0.f && !bSpread && FGameData::Get().Enemy(Who).bCrowd && Turn(g, RidesIn);
 		}
@@ -979,12 +1026,7 @@ ATowerActor* ARoundGame::FreeTower(FName Type, int32 TierA, int32 TierB)
 	if (Best == INDEX_NONE) return nullptr;
 	if (ATowerActor* Old = TowerAt(Best))
 	{
-		// Towers go by their place in the list, so the old one's place is closed properly.
-		Effects->Clear(); // shots in the air still belong to it
-		const int32 Gone = Old->Index;
-		Towers.Remove(Old); Old->Destroy();
-		for (int32 i = 0; i < Towers.Num(); ++i) Towers[i]->Index = i;
-		Surfers->ForgetTower(Gone);
+		RemoveTower(*Old);
 	}
 	Xp += I->BuildXp;
 	ATowerActor* T = Build(Best, Type);
@@ -992,6 +1034,8 @@ ATowerActor* ARoundGame::FreeTower(FName Type, int32 TierA, int32 TierB)
 	// The shorter path first, or the longer one would close it.
 	const int32 First = TierA <= TierB ? 0 : 1, Want[2] = { TierA, TierB };
 	for (const int32 Path : { First, 1 - First }) while (T->Tier[Path] < Want[Path] && T->CanUpgrade(Path)) T->Upgrade(Path);
+	// A free placement never earns XP at resale, including its initial tiers.
+	if (AEndless* Ledger = AEndless::Of(this)) Ledger->AddWorth(*T, -Ledger->PaidFor(*T));
 	LinkTowers();
 	return T;
 }
@@ -1360,6 +1404,34 @@ void ARoundGame::CarLanded(const FBuggyLanding& L, float Earned)
 	News.TricksLanded += Flips; // A clean double counts twice. Landings still counts jumps.
 	if (Earned > News.BestTrickWorth) { News.BestTrickWorth = Earned; News.BestTrick = Name; }
 	Noise2D("Trick");
+}
+
+void ARoundGame::RemoveTower(ATowerActor& T)
+{
+	const int32 Gone = T.Index;
+	check(Tower(Gone) == &T);
+	Effects->ForgetTower(T);
+	Towers.RemoveAt(Gone);
+	T.Destroy();
+	News.DamageByTowerIndex.Remove(Gone);
+	for (int32 I = Gone; I < Towers.Num(); ++I)
+	{
+		Towers[I]->Index = I;
+		if (const float* Damage = News.DamageByTowerIndex.Find(I + 1))
+		{
+			const float Value = *Damage;
+			News.DamageByTowerIndex.Remove(I + 1);
+			News.DamageByTowerIndex.Add(I, Value);
+		}
+	}
+	Tornadoes.RemoveAll([Gone](const FTornado& V) { return V.Tower == Gone; });
+	Waters.RemoveAll([Gone](const FRollingWave& V) { return V.Tower == Gone; });
+	for (auto& V : Tornadoes) if (V.Tower > Gone) --V.Tower;
+	for (auto& V : Waters) if (V.Tower > Gone) --V.Tower;
+	if (LaunchedBy == Gone) LaunchedBy = INDEX_NONE;
+	else if (LaunchedBy > Gone) --LaunchedBy;
+	Surfers->ForgetTower(Gone);
+	if (Weapons) Weapons->ForgetTower(Gone);
 }
 
 void ARoundGame::LinkTowers()
@@ -1761,8 +1833,9 @@ bool ARoundGame::PayUpgrade(ATowerActor& T, int32 Path, bool bByItself)
 
 bool ARoundGame::ToggleGoal(ATowerActor& T, int32 Path, int32 Tier)
 {
-	if (T.GoalPath == Path && T.GoalTier == Tier) { T.DropGoal(); return true; }
-	if (Path < 0 || Path > 1 || !T.CanReach(Path, Tier) || MergedTowers::Whole(*this, T)) return false;
+	if (Path < 0 || Path > 1 || Tier < 1 || Tier > 6 || MergedTowers::Whole(*this, T)) return false;
+	if (T.Goals[Path] == Tier) { T.Goals[Path] = 0; return true; }
+	if (!T.CanReach(Path, Tier)) return false;
 	T.SetGoal(Path, Tier);
 	return true;
 }
@@ -1772,11 +1845,13 @@ void ARoundGame::TowersBuy(float Dt)
 	if ((NextBuy -= Dt) > 0.f) return;
 	NextBuy = .5f; // several at once would be one big noise
 	ATowerActor* Best = nullptr;
+	bool bUseFree = false;
+	const AFinds* Finds = AFinds::Of(this);
 	int32 Least = MAX_int32;
 	for (ATowerActor* T : Towers)
 	{
-		T->bSaves = T->NextPath() != INDEX_NONE && !MergedTowers::Whole(*this, *T); // endless opens the second path again, and half of a merged tower has nothing to buy
-		if (T->HasGoal() && !T->CanReach(T->GoalPath, T->GoalTier)) T->DropGoal();
+		T->CheckGoals();
+		T->bSaves = T->NextPath() != INDEX_NONE && !MergedTowers::Whole(*this, *T);
 		if (T->IsKnockedOut()) continue;
 		if (!T->HasGoal())
 		{
@@ -1785,19 +1860,19 @@ void ARoundGame::TowersBuy(float Dt)
 			T->bToldReady = bReady;
 			continue;
 		}
-		const int32 Pays = T->Missing(T->GoalPath);
-		if (Pays >= Least || (Pays > 0 && (!bGoalsTakeXp || Xp - GoalsLeave < Pays)) || !T->bSaves) continue; // while merged, a goal only waits
-		Best = T; Least = Pays;
+		const int32 Next = T->GoalPath();
+		if (!T->bSaves || Next == INDEX_NONE) continue;
+		// A local dividend can pay the final possible step even with an empty bar.
+		// A shared crown always stays with the player.
+		const bool bLastFree = T->bFree && !(Finds && Finds->IsGift(*T)) &&
+			!T->CanReach(Next, T->Tier[Next] + 2) && !T->CanUpgrade(1 - Next);
+		const int32 Pays = bLastFree ? 0 : T->Missing(Next);
+		if (Pays >= Least || (Pays > 0 && (!bGoalsTakeXp || Xp - GoalsLeave < Pays))) continue;
+		Best = T; Least = Pays; bUseFree = bLastFree;
 	}
 	if (!Best) return;
-	const int32 Path = Best->GoalPath;
-	// The very last upgrade uses a free one that still waits here, or nobody could ever take that. The crown's is for any tower, so it goes to another one.
-	const AFinds* Finds = AFinds::Of(this);
-	++Best->Tier[Path];
-	const bool bLast = Best->NextPath() == INDEX_NONE;
-	--Best->Tier[Path];
-	const bool bUseFree = Best->bFree && bLast && !(Finds && Finds->IsGift(*Best));
-	if (!(bUseFree ? FreeUpgrade(*Best, Path) : PayUpgrade(*Best, Path, true)) || Best->HasGoal()) return;
+	const int32 Path = Best->GoalPath();
+	if (!(bUseFree ? FreeUpgrade(*Best, Path) : PayUpgrade(*Best, Path, true)) || Best->Goals[Path]) return;
 	News.Trick = Surfers->Clock(); News.TrickText = Best->Info->Upgrades[Path][Best->Tier[Path] - 1].DisplayName;
 	News.TrickWorth = FString::Printf(TEXT("%s reached its goal"), *Best->Info->DisplayName);
 }

@@ -1,5 +1,7 @@
 // The rules of endless mode: replacing weapons, selling and moving towers, both paths to tier 6. The reactions are in EndlessReactions.cpp.
 #include "Endless.h"
+#include "TowerSale.h"
+#include "PlayLog.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "EndlessScreen.h"
@@ -184,11 +186,16 @@ void AEndless::SetLead(const ARoundGame* Game, ATowerActor& T, int32 Path)
 void AEndless::AddWorth(const ATowerActor& T, int32 Xp) { Worth.FindOrAdd(&T) += Xp; }
 int32 AEndless::AddedWorth(const ATowerActor& T) const { return Worth.FindRef(&T); }
 
+int32 AEndless::PaidFor(const ATowerActor& T) const
+{
+	int32 Paid = T.Info->BuildXp + Worth.FindRef(&T);
+	for (int32 p = 0; p < 2; ++p) for (int32 i = 0; i < FMath::Min(T.Tier[p], 6); ++i) Paid += T.Info->Upgrades[p][i].XpCost;
+	return FMath::Max(0, Paid);
+}
+
 int32 AEndless::Refund(const ATowerActor& T) const
 {
-	float Paid = T.Info->BuildXp + Worth.FindRef(&T);
-	for (int32 p = 0; p < 2; ++p) for (int32 i = 0; i < FMath::Min(T.Tier[p], 6); ++i) Paid += T.Info->Upgrades[p][i].XpCost;
-	return FMath::RoundToInt(Paid * Num("EndlessRefundShare"));
+	return FMath::RoundToInt(PaidFor(T) * Num("EndlessRefundShare"));
 }
 
 bool AEndless::Sell(ATowerActor& T)
@@ -199,15 +206,65 @@ bool AEndless::Sell(ATowerActor& T)
 	const FVector At = T.GetActorLocation();
 	Round->Xp += Refund(T);
 	Round->News.XpGained = Now();
-	Worth.Remove(&T); Looks.Remove(&T); Crowns.Remove(&T);
-	// Towers go by their place in the list, so shots, storms and the last launch must not point at the one that moves up.
-	Round->Fx()->Clear(); Round->Tornadoes.Reset(); Round->Waters.Reset(); Round->LaunchedBy = INDEX_NONE;
-	const int32 Gone = T.Index;
-	Round->Towers.Remove(&T); T.Destroy();
-	for (int32 i = 0; i < Round->Towers.Num(); ++i) Round->Towers[i]->Index = i;
-	Round->Crowd()->ForgetTower(Gone);
+	RemoveSold(T);
 	Round->LinkTowers();
 	Round->Fx()->Confetti(At + FVector(0, 0, 500.f), 30);
+	Round->Noise2D("XpLarge");
+	return true;
+}
+
+void AEndless::RemoveSold(ATowerActor& T)
+{
+	if (AFinds* Finds = AFinds::Of(Round)) Finds->GiftSold(T);
+	Worth.Remove(&T); Looks.Remove(&T); Crowns.Remove(&T);
+	T.DropGoal();
+	Round->RemoveTower(T);
+}
+
+FTowerSale FTowerSale::Quote(ARoundGame& Game, ATowerActor& Tower)
+{
+	const AEndless* Ledger = AEndless::Of(&Game);
+	if (!Ledger || Game.IsEndless() || !Game.IsBuilding() || Game.IsPaused() || Game.IsPicking() || Game.IsOver() ||
+		!Game.AllTowers().Contains(&Tower) || !Tower.Info || Tower.bTowed || MergedTowers::IsMerged(Tower)) return {};
+	FTowerSale Out;
+	Out.First = &Tower;
+	Out.Whole = MergedTowers::Whole(Game, Tower);
+	if (Out.Whole)
+	{
+		const FMergedAct* Pair = static_cast<const FMergedAct*>(Out.Whole->Character());
+		Out.Second = Pair->Part(Pair->Part(0) == &Tower ? 1 : 0);
+		if (!Out.Second || Out.Second->bTowed || !Game.AllTowers().Contains(Out.Second)) return {};
+	}
+	const AFinds* Finds = AFinds::Of(&Game);
+	for (const ATowerActor* Part : { Out.First, Out.Second }) if (Part)
+	{
+		Out.Paid += Ledger->PaidFor(*Part);
+		Out.bGoal |= Part->HasGoal();
+		Out.bFree |= Part->bFree && !(Finds && Finds->IsGift(*Part));
+		// A bank returns its deposits on destruction. This is separate from tower upgrade savings.
+		if (Part->Info->Name == "Bank" && Part->Character()) Out.Vault += FMath::RoundToInt(Part->Character()->Savings());
+	}
+	Out.Refund = FMath::RoundToInt(Out.Paid * FMath::Clamp(AEndless::SalePercent, 0.f, 100.f) / 100.f);
+	return Out;
+}
+
+bool AEndless::SellInBuild(ATowerActor& T, int32 Quoted)
+{
+	if (!Round) return false;
+	const FTowerSale Sale = FTowerSale::Quote(*Round, T);
+	if (!Sale.First || Sale.Refund != Quoted) return false;
+	const ATowerActor& Show = Sale.Whole ? *Sale.Whole : T;
+	const FVector At = Show.GetActorLocation();
+	if (UPlayLog* Log = UPlayLog::Get(Round))
+		Log->TowerSold(Show, Sale.Paid, Sale.Refund, Sale.Vault, Round->Xp + Sale.Refund + Sale.Vault);
+	if (Sale.Whole) MergedTowers::Split(*Round, *Sale.Whole);
+	if (Sale.Second) RemoveSold(*Sale.Second);
+	RemoveSold(T);
+	// Credit is already a negative wallet. A refund reduces that debt before it can be spent.
+	Round->Xp += Sale.Refund;
+	Round->News.XpGained = Now();
+	Round->LinkTowers();
+	Round->Fx()->Confetti(At + FVector(0, 0, 500.f), 24);
 	Round->Noise2D("XpLarge");
 	return true;
 }
@@ -248,7 +305,7 @@ bool AEndless::Place(ATowerActor& T, int32 Site, bool bQuiet)
 		Moved.T = Time;
 		Moved.bHit = bHit;
 	}
-	New->Bar = T.Bar; New->bFree = T.bFree; New->SetGoal(T.GoalPath, T.GoalTier); New->bToldReady = T.bToldReady;
+	New->Bar = T.Bar; New->bFree = T.bFree; for (int32 P : { 0, 1 }) if (T.Goals[P]) New->SetGoal(P, T.Goals[P]); New->bToldReady = T.bToldReady;
 	New->KeepClocks(T);
 	New->Earned = T.Earned; New->EarnedAtWaveStart = T.EarnedAtWaveStart; New->EarnedLastWave = T.EarnedLastWave;
 	if (T.IsBroken()) { New->Health = 0.f; New->HurtTower(1.f); Round->News.KnockedOut = Out; } // it already counted

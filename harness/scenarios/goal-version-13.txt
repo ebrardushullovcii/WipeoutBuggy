@@ -1,0 +1,11 @@
+# Version 13 used one goal per tower and allowed wallet top-ups by default.
+# Everything else matches goal-breaks.txt, including the seeds and between-wave shopping.
+name: Version 13 goals with manual purchases between waves
+map: Coast
+difficulty: Medium
+garage: 0
+waves: all
+rounds: 32
+
+[Mixed driver with one goal and a shopping break]
+player: goal builder, goal paths 1, goal wallet 1

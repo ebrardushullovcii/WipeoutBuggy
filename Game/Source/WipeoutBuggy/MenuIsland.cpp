@@ -2,6 +2,11 @@
 #include "BuildRules.h"
 #include "GameData.h"
 #include "InputKeyEventArgs.h"
+#include "Misc/App.h"
+#include "Misc/FileHelper.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "Crowd.h"
 #include "Items.h"
 #include "MenuScreens.h"
 #include "Profile.h"
@@ -51,6 +56,116 @@ void AMenuTest::FillIsland()
 				}
 		UI()->ResetBuildView();
 	};
+	if (Name == TEXT("board"))
+	{
+		// Optional local replay of a played layout. Coordinates are map metres, one row per tower.
+		FString File, Contents;
+		if (FParse::Value(FCommandLine::Get(), TEXT("BuildLayout="), File)) FFileHelper::LoadFileToString(Contents, *File);
+		TArray<FString> Lines;
+		Contents.ParseIntoArrayLines(Lines);
+		const bool bReplay = Lines.Num() > 0;
+		Stops = {
+			{ TEXT("start"), 2.f, [this]
+			{
+				Me().UnlockEverything(); Menu->Pick.Map = Round->MapName(); Menu->Pick.Difficulty = "Medium";
+				Menu->Pick.Towers = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" }; Menu->StartRound();
+			}, [this] { return !Menu->IsOpen(); }, false },
+			{ TEXT("overview"), 12.f, [this, UI, Lines, FillTo]
+			{
+				Round->Xp = 100000; Round->SkipTo(21);
+				for (const FString& Row : Lines)
+				{
+					TArray<FString> W; Row.ParseIntoArray(W, TEXT(" "));
+					if (W.Num() != 5) continue;
+					const FName Type(*W[0]);
+					const FVector2f Place = ToGame(FCString::Atof(*W[1]), FCString::Atof(*W[2]));
+					const int32 Site = Round->Map().Sites.IndexOfByPredicate([Place](const FTowerSite& S) { return FVector2f::Distance(FVector2f(S.Where.X, S.Where.Y), Place) < 20.f; });
+					ATowerActor* T = Site != INDEX_NONE ? Round->Build(Site, Type) : Round->BuildAt(FBuildRules::Check(*Round, Place, Type), Type);
+					if (!T) { UE_LOG(LogTemp, Display, TEXT("MENU: replay could not place row %d"), Round->AllTowers().Num() + 1); continue; }
+					const int32 A = FCString::Atoi(*W[3]), B = FCString::Atoi(*W[4]);
+					for (int32 Path : { 0, 1 }) for (int32 N = 0; N < (Path ? B : A); ++N) Round->PayUpgrade(*T, Path);
+				}
+				if (Lines.IsEmpty())
+				{
+					for (int32 I = 0; I < Round->Map().OwnSites && !Round->AllTowers().Num(); ++I) Round->Build(I, "LifeguardPost");
+					FillTo(28);
+					for (int32 I = 0; I < Round->AllTowers().Num(); ++I)
+					{
+						ATowerActor* T = Round->Tower(I);
+						for (int32 N = 0; N < (I == 0 ? 5 : I % 6); ++N) Round->PayUpgrade(*T, I ? I % 2 : 1);
+					}
+				}
+				Round->Xp = 1840; Round->SetBuilding(true);
+				UI()->MouseMoved({ 1, 1 });
+			}, [this, UI, Lines, bReplay] { return Round->AllTowers().Num() == (bReplay ? Lines.Num() : 28) && UI()->TestFraming(); }, true, true },
+			{ TEXT("compare"), 1.f, [this, Click, IdOf, bReplay] { Click(IdOf(bReplay ? Round->AllTowers().Num()-1 : 0)); },
+				[UI] { return UI()->IsBoardOpen() && UI()->TestFraming(); } },
+			{ TEXT("tiers"), .6f, [Aim] { Aim("Tier15"); }, [UI] { return UI()->TestPreview(1, 5); } },
+			{ TEXT("roles"), .8f, [this, UI, Aim] { UI()->Press(EKeys::Escape); Then([Aim] { Aim("Role0"); }); },
+				[UI] { return UI()->TestSpot("Role0").X >= 0 && !UI()->IsBoardOpen(); } },
+			{ TEXT("forty"), 2.f, [this, FillTo, UI] { Round->Xp = 5000; FillTo(40); UI()->MouseMoved({ 1, 1 }); },
+				[this, UI] { return Round->AllTowers().Num() == 40 && UI()->TestFraming(); } },
+			{ TEXT("subset"), 1.f, [this, Click, IdOf, Input]
+			{
+				Input(EKeys::LeftShift, true);
+				Then([Click, IdOf] { Click(IdOf(0)); });
+				Then([Click, IdOf] { Click(IdOf(11)); });
+				Then([Input] { Input(EKeys::LeftShift, false); });
+			}, [UI] { return UI()->GroupOpen() && UI()->GroupSize() == 2; } },
+			{ TEXT("place"), 1.f, [this, Click, Aim, NextPad] { Click("CardFreezer"); Then([Aim, NextPad] { Aim(NextPad()); }); },
+				[UI] { return UI()->InHand() == "Freezer"; } },
+			{ TEXT("arrivals"), .4f, [this]
+			{
+				TowerSigns::FBoard Preview; Preview.Read(*Round);
+				KillsWas = 0;
+				for (const auto& Row : Preview.Coming)
+				{
+					KillsWas += Row.Many;
+					UE_LOG(LogTemp, Display, TEXT("MENU: incoming %s x%d"), *Row.Name.ToString(), Row.Many);
+				}
+				Round->SetBuilding(false);
+				Round->StartWave();
+				UE_LOG(LogTemp, Display, TEXT("MENU: wave %d forecast %d, spawned %d, landing %d"), Round->Wave(), int32(KillsWas), Round->SurfersInWave(), Preview.LandingCount);
+			}, [this] { return KillsWas > 0 && KillsWas == Round->SurfersInWave(); }, false }
+		};
+		return;
+	}
+	if (Name == TEXT("anchors"))
+	{
+		const auto Sweep = [this, UI, FillTo](int32 Count)
+		{
+			FillTo(Count);
+			UI()->TestFootSamples = 0; UI()->TestFootError = 0; UI()->bTestFeet = true;
+			Always = [this, UI, Phase = 0.f, Previous = FVector2f::ZeroVector, Magnification = 1.f]() mutable
+			{
+				const float Dt = FMath::Min(.08f, float(FApp::GetDeltaTime()));
+				Phase = FMath::Min(1.f, Phase + Dt / 5.5f);
+				const float A = Phase * 2.f * PI;
+				const float Amount = .5f - .5f * FMath::Cos(A);
+				const float Zoom = 1.f - Amount * .52f;
+				UI()->ZoomBy(Zoom / Magnification);
+				Magnification = Zoom;
+				const FVector2f Pan(235.f * FMath::Sin(A), 120.f * FMath::Sin(2.f * A));
+				UI()->Drag((Pan - Previous) * Player->ViewScale());
+				Previous = Pan;
+			};
+		};
+		const auto Check = [this, UI](int32 Count)
+		{
+			Always = nullptr; UI()->bTestFeet = false;
+			UE_LOG(LogTemp, Display, TEXT("MENU: %d towers, %d base projections, max error %.5f px"), Count, UI()->TestFootSamples, UI()->TestFootError);
+			UI()->ZoomBy(10.f);
+			return Round->AllTowers().Num() == Count && UI()->TestFootSamples > Count * 10 && UI()->TestFootError < .01f;
+		};
+		Stops = {
+			{ TEXT("start"), 1.f, [this] { Me().UnlockEverything(); Menu->Pick.Map = Round->MapName(); Menu->Pick.Towers = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" }; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
+			{ TEXT("overview"), 1.1f, [this, FillTo] { Round->Xp = 10000; Round->SkipTo(20); Round->SetBuilding(true); FillTo(27); }, [UI] { return UI()->TestFraming(); } },
+			{ TEXT("pan27"), 5.7f, [Sweep] { Sweep(27); }, [Check] { return Check(27); } },
+			{ TEXT("pan40"), 5.7f, [Sweep] { Sweep(40); }, [Check] { return Check(40); } },
+			{ TEXT("back"), 1.f, [] {}, [UI] { return UI()->TestFraming(); } }
+		};
+		return;
+	}
 	Stops = {
 		{ TEXT("start"), 2.f, [this]
 		{
@@ -104,12 +219,11 @@ void AMenuTest::FillIsland()
 		{
 			Click(IdOf(1)); Press(EKeys::Gamepad_LeftShoulder); Press(EKeys::Gamepad_RightShoulder);
 		}, [this] { const ATowerActor* T = Round->Tower(1); return T && T->Tier[0] == 1 && T->Tier[1] == 1 && !Round->Items()->Thrown; } },
-		{ TEXT("all_tiers"), 1.6f, [Click] { Click("Details"); }, [UI] { return UI()->FullBoard(); } },
-		{ TEXT("back"), 1.2f, [this] { Press(EKeys::Gamepad_FaceButton_Right); }, [UI] { return !UI()->FullBoard() && UI()->IsBoardOpen(); }, false },
+		{ TEXT("compare_two"), .8f, [Aim] { Aim("QuickA"); }, [UI] { return UI()->TestPreview(0, 2); } },
 		{ TEXT("group"), 1.f, [this, Click]
 		{
 			Click("Group"); Then([Click] { Click("Tier13"); });
-		}, [UI, this] { return UI()->GroupOpen() && UI()->GroupCost() == 1740 && Round->Xp == 1737 && Round->Tower(0) && !Round->Tower(0)->HasGoal(); } },
+		}, [UI, this] { return UI()->GroupOpen() && UI()->GroupCost() == (ARoundGame::bGoalsTakeXp ? 1740 : 0) && Round->Xp == 1737 && Round->Tower(0) && !Round->Tower(0)->HasGoal(); } },
 		{ TEXT("cancel"), .5f, [Click] { Click("CancelGroup"); }, [this, UI] { return !UI()->GroupOpen() && Round->Tower(0) && !Round->Tower(0)->HasGoal(); }, false },
 		{ TEXT("confirm"), 1.2f, [this, Click, UI, Aim]
 		{
@@ -122,7 +236,7 @@ void AMenuTest::FillIsland()
 			for (int32 J = 0; J < 10; ++J)
 			{
 				const ATowerActor* T = Round->Tower(J);
-				if (!T || T->GoalTier != 3 || T->GoalPath != 1) return false;
+				if (!T || T->Goals[1] != 3) return false;
 			}
 			return true;
 		} },
