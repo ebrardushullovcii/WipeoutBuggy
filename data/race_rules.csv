@@ -18,30 +18,36 @@ BridgeWarn,0.2,seconds,The bridge creaks before it falls
 BridgeFall,0.55,seconds,How long it falls
 BridgeDamage,35,health,
 BridgeReach,4.4,m,Half the length of road it hits
-SpeedAhead,0.95,share,Rivals ahead of the player drive at most this share of the player's own usual speed
-SpeedFarAhead,0.78,share,And this share once they're EaseMetres ahead
-SpeedBehind,1.5,share,Rivals behind the player get up to this share of the player's usual speed
-CatchUpMetres,90,m,Rivals this far behind get all of SpeedBehind. Closer ones get less
-EaseMetres,40,m,Rivals this far ahead are down to SpeedFarAhead
+SpeedAhead,1,share,Rivals ahead of the player drive at most this share of the player's own usual speed
+SpeedFarAhead,0.9,share,And this share once they're EaseMetres ahead
+SpeedBehind,1.3,share,Rivals behind the player get up to this share of the player's usual speed
+CatchUpMetres,45,m,Rivals this far behind get all of SpeedBehind. Closer ones get less
+CatchUpCurve,0.8,power,How that grows with the distance: 1 evenly. Below 1 it starts right behind the player and above 1 only far back
+ChaseAtOnce,2,rivals,So many chase the player with all of this: the ones that are nearest behind
+ChaseRest,0.3,share,How much of it the others behind them do
+ChasePull,1.35,times,How much harder the engine of a rival pulls that is CatchUpMetres behind the player. Without it the speed is allowed but never reached
+ChaseGrip,1.3,times,How much more it dares in bends then
+ChaseMistakes,0.4,share,How many of its mistakes are left then
+EaseMetres,60,m,Rivals this far ahead are down to SpeedFarAhead
 LostMetres,160,m,Rivals this far ahead stop waiting: the player lost more than a crash costs
 CarriedMost,2.5,times,Down the Drain: the flood carries rivals faster than they want to drive and they ease off for it. This is how much faster than wanted it may carry them before that ends. 1 switches it off
 PlaneHurry,0.9,share,Final Boarding Call: rivals wait for the player as in every race. But once reaching the plane before its door closes takes this share of what a rival's car can do it stops waiting and goes for the door. Without that the plane leaves without anybody in one race of five
 PlaneSpare,1,seconds,Final Boarding Call: such a rival drives just fast enough to be at the door this long before it closes. Whoever is on board before that is ahead of it. Below 0 switches the whole thing off
 SpeedChange,3.5,m/s²,How quickly a rival's top speed may change. Low hides the help
 PaceSeconds,5,seconds,The player's usual speed is measured over about this long. Crashes and stops don't count
-PaceTrouble,0.78,share,What the rivals go by while the player lies on the ground or stands still
+PaceTrouble,0.6,share,What the rivals ahead go by while the player lies on the ground or stands still. Those behind don't slow down for it
 PaceLeast,0.6,share,The usual speed never counts as less than this share of the car's top speed
-LastStretch,0.3,share,Over this last part of the race the catching up fades away
+LastStretch,0.2,share,Over this last part of the race the catching up fades away
 Aggression,1,times,How often rivals go after the player. 0 is never
 HuntAtOnce,2,rivals,At most this many go after the player at the same time
 HuntFrom,6,seconds,Nobody goes after the player this soon after the start
 HuntWarn,0.55,seconds,How long an attack can be seen coming
 HuntGap,0.9,seconds,Between the start of one attack and the next
 HuntRest,3,seconds,Until the same rival attacks again
-HuntBreak,4,seconds,Nobody attacks for this long after the player was hit or put back on the road
+HuntBreak,6,seconds,Nobody attacks for this long after the player was hit or put back on the road
 HuntCarTop,21,m/s,Against a car with a lower top speed than this they attack less often and leave longer breaks
 HuntPower,1.1,times,A ram on purpose hits the player this much harder
-LevelPace,0.74,times,Top speed of the rivals next to your car wherever they drive at their own pace: on the last stretch and in races without a player
+LevelPace,0.68,times,Top speed of the rivals next to your car wherever they drive at their own pace: on the last stretch and in races without a player
 GiveUpSeconds,40,seconds,The race ends this long after the first one finishes
 TubSeconds,3.7,seconds,Pipe Dream's bathtub launches this long before the first car reaches the jump over the leak
 TubMetresLeast,55,m,Pipe Dream's bathtub: but never later than this far before the jump

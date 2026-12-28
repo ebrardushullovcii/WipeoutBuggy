@@ -1416,15 +1416,18 @@ float SRoundScreens::NewEnemy(const FPainter& P, float Top) const
 {
 	const FWaveInfo* Info = Round->WaveInfo();
 	const FName Who = Info ? Newcomers.Now(*Round, *Info, Now) : FName();
-	if (Who.IsNone()) return 0.f;
+	// An enemy who is new goes first. The weapon's line waits for its turn.
+	const FName Mine = Who.IsNone() ? Newcomers.Weapon(*Round) : FName();
+	if (Who.IsNone() && Mine.IsNone()) return 0.f;
 	constexpr float Wide = 640.f, High = 146.f;
 	const FVector2f At((W - Wide) * .5f, Top);
-	const FString Name = FGameData::Get().Enemy(Who).DisplayName;
+	const FWeaponInfo* Tool = Mine.IsNone() ? nullptr : Round->Arms()->Load.Weapon(Mine);
+	const FString Name = Mine.IsNone() ? FGameData::Get().Enemy(Who).DisplayName : Tool ? Tool->DisplayName : Mine.ToString();
 	P.Plate(EPlate::Teal, At, { Wide, High });
-	P.Image(EnemyIcon(Who), At + FVector2f(20, 25), { 96, 96 });
+	P.Image(Mine.IsNone() ? FString(EnemyIcon(Who)) : FString(FLootScreen::Icon(Mine)), At + FVector2f(20, 25), { 96, 96 });
 	const float New = P.Text(TEXT("New:"), At + FVector2f(134, 15), EFont::Sign, 30) + 12.f;
 	P.Text(Name, At + FVector2f(134 + New, 15), EFont::Sign, FMath::Min(30.f, 30.f * (Wide - 176.f - New) / FMath::Max(Measure(Name, Font(EFont::Sign, 30)).X, 1.f)), Mustard);
-	P.Wrapped(FNewcomers::Tip(Who), At + FVector2f(134, 58), Wide - 156, EFont::Bold, 29, Cream, 1.1f);
+	P.Wrapped(Mine.IsNone() ? FNewcomers::Tip(Who) : FString(FNewcomers::WeaponTip()), At + FVector2f(134, 58), Wide - 156, EFont::Bold, 29, Cream, 1.1f);
 	Reaches(Wide * .5f, Top + High);
 	return High;
 }

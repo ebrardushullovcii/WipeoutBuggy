@@ -537,6 +537,17 @@ else {
     });
   }
 }
+// ---------------------------------------------------------------- the rivals in races
+
+// What the owner decided on 28 December about how fast rivals may be, see docs/decisions.md. The rest is counted, see docs/balance.md.
+{
+  const rule = n => table('race_rules').find(r => r.Name === n), hold = (n, ok, what, fix) => { const r = rule(n); if (r) need(ok(r.Value), at('race_rules', r), what, fix); };
+  hold('SpeedAhead', v => v >= .98 && v <= 1.02, 'Rivals ahead race properly, about as fast as the player.', 'Keep it near 1.');
+  hold('SpeedFarAhead', v => v >= .88, 'Rivals far ahead would wait for the player again.', 'Keep at least 0.88. Use RivalPace in race_tracks to make a race easier.');
+  hold('SpeedBehind', v => v >= 1.2 && v <= 1.5, 'Rivals behind have to come back, but never faster than 150% of the player.', 'Keep it from 1.2 to 1.5.');
+  hold('PaceTrouble', v => v <= .8, 'After a mistake the player has to be able to catch up again.', 'Keep at most 0.8.');
+}
+
 // ---------------------------------------------------------------- the maps' ground
 
 // Everything a car can reach has to be drivable. grid.py measures that before it writes a walking grid, and notes which files passed.
@@ -548,6 +559,26 @@ for (const m of table('maps')) {
   need(print(grid) === ok.grid, `data/${name}`, "It isn't the grid that passed the check for steep ground.", again);
   const file = path.join(ROOT, ok.map); if (!fs.existsSync(file)) skipped.push(`whether ${ok.map} is the map that was checked for steep ground, because it isn't there`);
   else need(print(file) === ok.mapFile, ok.map, 'It has changed since its ground was checked for steep places.', again);
+}
+
+// ---------------------------------------------------------------- the chests on the maps
+
+// Every spot has to be driven at with a new buggy before it counts, see harness/ChestTests.cpp. This only needs the tables, so it looks at all maps everywhere.
+const driven = JSON.parse(text(path.join(DATA, 'loot-checked.json')) || '{}');
+for (const m of table('maps')) {
+  const spots = table('map_loot_spots').filter(r => r.Map === m.Name), was = driven[m.Name], again = `Run python3 harness/harness.py chests ${m.Name} --write with the map's solid shapes. --find looks for a better place nearby.`;
+  if (!spots.length) continue;
+  if (!was) { need(false, at('map_loot_spots', spots[0]), `Nobody has driven at the chests of ${m.Name}.`, again); continue; }
+  const grid = path.join(DATA, `ground-${m.Name.toLowerCase()}.bin.gz`);
+  if (fs.existsSync(grid)) need(print(grid) === was.grid, 'data/loot-checked.json', `The ground of ${m.Name} has changed since somebody drove at its chests.`, again);
+  spots.forEach((r, i) => {
+    const w = was.spots[i];
+    const same = !!w && Math.hypot(w.x - r.X, w.y - r.Y) < .3 && Math.abs(w.z - r.Z) < .6;
+    need(same, at('map_loot_spots', r), "Nobody has driven at this chest where it stands now.", again); if (!same) return;
+    need(w.border >= 60, at('map_loot_spots', r), `It's only ${w.border} m from the border, so whoever fetches it fast is off the map.`, 'Keep 60 m.');
+    need(w.reached >= 6 && w.reached * 4 >= w.starts && w.stayed * 10 >= w.reached * 9, at('map_loot_spots', r), 'A new buggy hardly gets there, or gets into trouble after it.', again);
+    for (const o of spots.slice(0, i)) need(Math.hypot(o.X - r.X, o.Y - r.Y) >= 25, at('map_loot_spots', r), `It stands right beside ${o.DisplayName}.`, 'Keep 25 m between two chests.');
+  });
 }
 
 // ---------------------------------------------------------------- the numbers from before the balancing

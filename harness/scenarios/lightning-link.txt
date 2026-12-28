@@ -1,0 +1,24 @@
+# How much the lightning link does next to other finished weapons, in whole rounds with a player who builds as usual.
+name: Is the lightning link too weak?
+map: Coast
+difficulty: Medium
+waves: all
+car: Buggy
+driver: NanaNitro
+garage: 0
+player: expert
+# 28 December: about 240,000 damage a round, next to 240,000 by the shark pack, 390,000 by the beach ball and 210,000 by the popcorn cannon.
+# No chests, so each weapon stays what it is and is never merged away.
+loot: off
+drop: SquirtGun, none instead
+rounds: 8
+seed: 40
+
+[Lightning link]
+weapon: LightningLink 5
+[Shark pack]
+weapon: SharkPack 5
+[Beach ball]
+weapon: BeachBall 5
+[Popcorn cannon]
+weapon: PopcornCannon 5

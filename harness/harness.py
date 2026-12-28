@@ -183,7 +183,7 @@ def main():
         import random_player
         sys.exit(random_player.main(sys.argv[2:], sys.modules[__name__]))
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument("what", choices=["build", "run", "show", "draw", "real", "mixes", "names", "saves", "mechanics", "risk", "firsthour", "problemzip", "flyers", "loot", "specials", "heights", "surprises", "random"])
+    a.add_argument("what", choices=["build", "run", "show", "draw", "real", "mixes", "names", "saves", "mechanics", "risk", "firsthour", "problemzip", "flyers", "loot", "chests", "specials", "heights", "surprises", "random"])
     a.add_argument("files", nargs="*")
     a.add_argument("-n", "--rounds", type=int, help="how many rounds for each variant, instead of what the file says")
     a.add_argument("-j", "--workers", type=int, default=default_workers())
@@ -195,6 +195,8 @@ def main():
     a.add_argument("--json", metavar="FILE", help="the numbers as a file")
     a.add_argument("--results", nargs="+", metavar="FILE", help="real: reports from the real game to compare with")
     a.add_argument("--together", action="store_true", help="real: one start of the game for all variants that share their tables, robot and time")
+    a.add_argument("--find", action="store_true", help="chests: look for the nearest better place for each spot that fails")
+    a.add_argument("--write", action="store_true", help="chests: note in data/loot-checked.json what passed")
     m = a.add_argument_group("mixes")
     m.add_argument("--name", default="now", help="one name for each version of the numbers")
     m.add_argument("--data", type=Path, help="a folder with other tables than the ones in data/")
@@ -234,6 +236,9 @@ def main():
         if o.what == "loot":
             r = subprocess.run([str(BUILD / "play"), "loot", str(REPO), str(maps())])
             sys.exit(r.returncode)
+        if o.what == "chests":
+            import chests
+            sys.exit(chests.main(sys.modules[__name__], o.files, o.find, o.write, o.workers))
         if o.what == "specials":
             r = subprocess.run([str(BUILD / "play"), "specials", str(REPO), str(maps())])
             sys.exit(r.returncode)

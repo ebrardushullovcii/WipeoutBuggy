@@ -25,11 +25,19 @@ public:
 	static bool NamesChests();
 	static void OpenedChest();
 
+	/** The car's own weapon that wants a word right now, or nobody: the lightning link when its first wire holds on to a tower. Many took it for something the tower does. */
+	FName Weapon(const ARoundGame& Round);
+	/** Its name is in the weapons table. This is what the sign says under it. */
+	static const TCHAR* WeaponTip() { return TEXT("Your weapon, from your car to nearby towers. Drive so that surfers are in between."); }
+	static bool KnowsWeapon(FName Which);
+
 	/** Who the sign is about right now, or nobody. In waits for this wave, and in its first seconds after the wave's own sign is gone. */
 	FName Now(const ARoundGame& Round, const FWaveInfo& Wave, double Time);
 
 	// ---- the F1 page "First hour"
-	static inline bool bLines = true, bChests = true, bHats = true;
+	static inline bool bLines = true, bChests = true, bHats = true, bWeapons = true;
+	/** F1: the lightning link says its line at the next wire, whether the save knows it or not. */
+	static inline bool bWeaponNext = false;
 	/** F1: the next enemy of the list gets his line right away, whether he was met or not. */
 	static void ShowNext() { bShowNext = true; }
 
@@ -41,4 +49,6 @@ private:
 	TArray<FName, TInlineAllocator<Most>> New;
 	int32 OfWave = -1, OfRound = -1, Example = -1;
 	double ShowUntil = 0.;
+	double WeaponFrom = -1.;
+	int32 WeaponRound = -1;
 };

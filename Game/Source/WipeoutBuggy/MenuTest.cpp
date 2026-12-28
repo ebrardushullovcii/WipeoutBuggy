@@ -869,8 +869,8 @@ void AMenuTest::Fill()
 				}
 			}
 			// Once a second: how many are on their boards, how many have ridden, and how many of all are within 40 m.
-			// The film's clock, or the real one when nothing is filmed (for counting pictures a second without the film's cost).
-			const double Clock = Tape.IsOn() ? Film : FPlatformTime::Seconds();
+			// Report once per second of the ride. The frame rate below still uses real time.
+			const double Clock = Film;
 			if (Clock - *Told < 1.) return;
 			*Told = Clock;
 			int32 OnBoards = 0, Rode = 0, Close = 0;
@@ -923,9 +923,10 @@ void AMenuTest::Fill()
 						Round->Car()->PlaceAt(FVector(A.X, A.Y, Round->Arms()->Floor(FVector2f((float)A.X, (float)A.Y), 5000.f) + 40.f), FVector(Dir.X, Dir.Y, 0.));
 					}
 					Always = Follow;
-					// From here on the film's clock counts, so the film is as long as asked however fast the computer is.
+					// The same route should last the same number of game seconds with or without a recording.
+					Film = Since = 0.;
 					FString Video, FFmpeg;
-					if (FParse::Value(FCommandLine::Get(), TEXT("MenuVideo="), Video) && FParse::Value(FCommandLine::Get(), TEXT("FFmpeg="), FFmpeg)) { Tape.Start(Video, FFmpeg); Film = 0.; Since = 0.; Sign::FilmTime = 0; }
+					if (FParse::Value(FCommandLine::Get(), TEXT("MenuVideo="), Video) && FParse::Value(FCommandLine::Get(), TEXT("FFmpeg="), FFmpeg)) { Tape.Start(Video, FFmpeg); Sign::FilmTime = 0; }
 				}, [this, Wave] { return Round->GetPhase() == ERoundPhase::Fighting && Round->Wave() == Wave; }, false } };
 		// Optional stationary return from building. The clock starts again after the resume countdown.
 		if (bRideBuild)
@@ -2513,9 +2514,12 @@ void AMenuTest::Tick(float)
 	// So do the pictures for somebody new, because a picture can take longer than a sign stays.
 	const bool bWalk = (Name == TEXT("first") || Name == TEXT("newcomer")) && !Tape.IsOn();
 	if (bWalk) { Film = Film > 0. ? Film + FApp::GetDeltaTime() : FSlateApplication::Get().GetCurrentTime(); Sign::FilmTime = Film; if (Menu) Drive(); }
+	// A fixed-step ride can play several seconds during one real second, including the quiet time after building.
+	const bool bRide = Name == TEXT("riders") && !Tape.IsOn();
+	if (bRide) Film += FApp::GetDeltaTime();
 	// What a test does in every picture, like steering. After the film's own driving, which would undo it.
 	if (Always && Round) Always();
-	const double Now = Tape.IsOn() || bWalk ? Film : FPlatformTime::Seconds();
+	const double Now = Tape.IsOn() || bWalk || bRide ? Film : FPlatformTime::Seconds();
 	if (!Menu)
 	{
 		Player = Cast<ARoundController>(GetWorld()->GetFirstPlayerController());
