@@ -1,5 +1,7 @@
 # Enemies off the road: how it plays and how to build it
 
+**Since 28 December most surfers stay on the roads again** (`LeaveRoadShare` is 0.2, see [decisions.md](decisions.md)). About one of five leaves them, in groups that cross the hills together. What follows is how it was before.
+
 **Built and switched on since 24 December,** in a simpler way than planned here: three of four basic surfers leave the roads (`LeaveRoadShare`), later waves have a main road whose crowd stays together, and towers kept their ranges. What was measured for that is in [balance-proposal.md](balance-proposal.md#crowds-from-all-sides-and-a-main-road). The rest of this page is the plan of 23 December 2026. What the owner decided is in [decisions.md](decisions.md). Everything else here is a suggestion from an agent.
 
 **All numbers are simulated only.** They come from whole rounds with simulated players, and nobody has played with them. They show which of two setups is harder, not how often you'd win. Most tables use the game data of 23 December in the morning (`cc24f0f`), and the last test of [everything together](#the-whole-package-together) uses `59cd6a1` from that afternoon.

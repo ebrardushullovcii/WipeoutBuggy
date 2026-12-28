@@ -92,7 +92,7 @@ The owner answered both on the lead agent's cards on the PC.
 
 ### The tank · 25 December 2026, 01:12 UTC
 
-- **A full tank lasts at least 60 seconds against a crowd.** However many surfers stand at it, together they need that long. Bosses aren't held back. Before, a crowd took half a tank in 16 seconds in the middle lost round, too quick to drive back. The robot wins as often with the rule (29 against 28 of 72 medium rounds), so it changes how a round is lost, not how hard it is. `TankLastsAtLeast` in `rules.csv`, and the F1 page Balance. Since 28 December it is 90 seconds, an agent's choice: surfers hit the tank harder now, and the big crowd stands there more often.
+- **A full tank lasts at least 60 seconds against a crowd.** However many surfers stand at it, together they need that long. Bosses aren't held back. Before, a crowd took half a tank in 16 seconds in the middle lost round, too quick to drive back. The robot wins as often with the rule (29 against 28 of 72 medium rounds), so it changes how a round is lost, not how hard it is. `TankLastsAtLeast` in `rules.csv`, and the F1 page Balance. Since 28 December it is 240 seconds, an agents' choice: many more surfers get as far as the tank, and with the old limit that alone lost the round.
 
 ### Five small rules from the bug hunt · 25 December 2026, 01:11 UTC
 
