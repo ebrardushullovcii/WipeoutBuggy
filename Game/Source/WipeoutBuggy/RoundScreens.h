@@ -250,6 +250,8 @@ private:
 	/** What the tags over chests cover in this picture, and how wide the sign of a new trick is. Arrows keep off both. */
 	mutable TArray<FBox2f> ChestTagBoxes;
 	mutable float LearnedWide = 0.f;
+	/** The same for the count of the last throw. */
+	mutable float TallyWide = 0.f;
 	void Edges(const Sign::FPainter& P) const;
 public:
 	/** For the test: the arrows at the edge in the last frame, and how many of them lay on the sign at the race's gate. */

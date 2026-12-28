@@ -84,6 +84,8 @@ namespace SignRoom
 		bool bTold = false, bRecord = false, bLeaks = false;
 		/** The two things to throw, above the loadout: how high their upper edge is over the lower edge of the sheet, or 0 when they aren't there. */
 		float Items = 0.f;
+		/** How far in they reach, the top of a learned trick, and the count of the last throw: how far in, and its top. All in pixels of the small sheet, like Items. 0: no count right now. */
+		float ItemsWide = 322.f, LearnedTop = 490.f, Tally = 0.f, TallyTop = 0.f;
 		/** The sign at the race's gate, when arrows make room for it. */
 		bool bGate = false;
 		FVector2f GateAt = FVector2f(0.f, 0.f), GateSize = FVector2f(0.f, 0.f);
@@ -141,9 +143,10 @@ namespace SignRoom
 			if (Top.Y > 0.f) Add(X0 - Top.X - Half - 3.f * K, -Far, X0 + Top.X + Half + 3.f * K, Top.Y + Above + 8.f * K);
 			if (bLeaks) Add(X0 - 215.f * K - Half, -Far, X0 + 215.f * K + Half, 222.f * K + Above + 8.f * K);
 			if (bAll && Call > 0.f) Add(-Far, High - CallTop() * K, FMath::Max(940.f * K, Call * K + Half), Far);
-			if (Learned > 0.f) Add(Wide - (28.f + Learned) * K - Half, High - 490.f * K - Below, Far, Far);
+			if (Learned > 0.f) Add(Wide - (28.f + Learned) * K - Half, High - LearnedTop * K - Below, Far, Far);
 			Add(Wide - 548.f * K - Half, High - 212.f * K - Below, Far, Far); // the loadout
-			if (Items > 0.f) Add(Wide - 322.f * K - Half, High - Items * K - Below, Far, Far);
+			if (Items > 0.f) Add(Wide - ItemsWide * K - Half, High - Items * K - Below, Far, Far);
+			if (Tally > 0.f) Add(Wide - Tally * K - Half, High - TallyTop * K - Below, Far, Far);
 			if (bAll && bTold) Add(-Far, -Far, 700.f * K, 440.f * K);
 			if (bAll && bRecord) Add(Wide - 276.f * K - Half, -Far, Far, 548.f * K + Above + 8.f * K);
 			if (bAll && bGate) Add(GateAt.X - 64.f * K, GateAt.Y - 96.f * K, GateAt.X + GateSize.X + 64.f * K, GateAt.Y + GateSize.Y + 96.f * K);
@@ -159,8 +162,9 @@ namespace SignRoom
 			const auto Add = [&No](float X1, float Y1, float X2, float Y2) { No.Add(FBox2f(FVector2f(X1, Y1), FVector2f(X2, Y2))); };
 			if (Top.Y > 0.f) Add(Wide * .5f - Top.X - Half - 8.f, -Far, Wide * .5f + Top.X + Half + 8.f, Top.Y + Above + 8.f);
 			if (Call > 0.f) Add(-Far, High - CallTop() * K - Below, Call * K + Half, High - 440.f * K + Above);
-			if (Learned > 0.f) Add(Wide - (28.f + Learned) * K - Half, High - 490.f * K - Below, Far, Far);
-			if (Items > 0.f) Add(Wide - 322.f * K - Half, High - Items * K - Below, Far, Far);
+			if (Learned > 0.f) Add(Wide - (28.f + Learned) * K - Half, High - LearnedTop * K - Below, Far, Far);
+			if (Items > 0.f) Add(Wide - ItemsWide * K - Half, High - Items * K - Below, Far, Far);
+			if (Tally > 0.f) Add(Wide - Tally * K - Half, High - TallyTop * K - Below, Far, Far);
 			for (const FBox2f& O : Placed) Add(O.Min.X - Half, O.Min.Y - Below, O.Max.X + Half, O.Max.Y + Above);
 			Out = Spot;
 			FVector2f Found;

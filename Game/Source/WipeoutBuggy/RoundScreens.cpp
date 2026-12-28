@@ -591,7 +591,7 @@ void SRoundScreens::Drive(FPainter& P)
 	if (!Round->IsOver() && AItemThrower::bInGame && !FSpeedLab::bHideHudItems) ItemAim(P);
 	const bool bFew = FCalmScreen::IsOn();
 	SignsWere = SignsNow; SignsNow = FVector2f(0.f, 0.f);
-	LearnedWide = 0.f; ChestTagBoxes.Reset();
+	LearnedWide = TallyWide = 0.f; ChestTagBoxes.Reset();
 	if (bFew) DriveCalm(P);
 	else
 	{
@@ -1126,6 +1126,7 @@ void SRoundScreens::ItemTally(const FPainter& P, float Above) const
 		const FPainter Q = P.Faded(FMath::Clamp((AItemThrower::TellsFor - T->SinceTold(i)) * 3.f, 0.f, 1.f));
 		const FVector2f At(W - 28.f - Wide, Y);
 		Q.Plate(EPlate::Navy, At, { Wide, 84 });
+		TallyWide = FMath::Max(TallyWide, Wide);
 		Q.Text(Who, At + FVector2f(28, 17), EFont::Black, 40);
 		Q.Text(Many, At + FVector2f(28 + A, 6), EFont::Sign, 56, ItemColor(i));
 		Q.Text(Does, At + FVector2f(28 + A + B, 17), EFont::Black, 40);
@@ -1289,7 +1290,11 @@ SignRoom::FArrows SRoundScreens::MakeRoom() const
 		const bool bSmall = Room.bFew;
 		const float Up = !bSmall || Signs.IsPeeking() ? 0.f : 178.f - 90.f * Signs.Room(FCalmScreen::Weapons);
 		// In pixels of the small sheet, on which the pictures are bigger than everything else
-		Room.Items = bSmall ? (ItemsTop + 8.f - ItemsDown(Up)) * ItemsBigger + TallyHigh() / Room.K : ItemsTop + 8.f + TallyHigh();
+		Room.Items = bSmall ? (ItemsTop + 8.f - ItemsDown(Up)) * ItemsBigger : ItemsTop + 8.f;
+		Room.ItemsWide = 356.f * (bSmall ? ItemsBigger : 1.f);
+		// The count is at full size either way, and a learned trick stands above it.
+		if (TallyWide > 0.f) { Room.Tally = (28.f + TallyWide) / Room.K; Room.TallyTop = Room.Items + TallyHigh() / Room.K; }
+		Room.LearnedTop = FMath::Max(490.f, Room.Items + TallyHigh() / Room.K + 140.f);
 	}
 	Room.bTold = CornerNotes() ? NoteLow > 0.f : HasStory(); Room.bLeaks = Round->TankLook() >= 2;
 	Room.bRecord = Round->IsEndless() && (!Room.bFew || Round->GetPhase() == ERoundPhase::Ready || Signs.IsPeeking());

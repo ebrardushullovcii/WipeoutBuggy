@@ -87,7 +87,7 @@ void AMenuTest::FillThrows()
 		};
 		const auto Behind = [this] { return ((Round->Items()->Spot() - Round->Car()->GetActorLocation()) | Round->Car()->GetActorForwardVector()) < 0.; };
 		Stops = {
-			{ TEXT("start"), 1.5f, [this, CamFar, CamHigh] { FDriveCamera::TestFar = CamFar; FDriveCamera::TestHigh = CamHigh; FGameSettings::Get().Set("cam", 1, GetWorld()); FGameSettings::Get().Set("camspeed", 100, GetWorld()); const FName Map = Round->MapName(); Me().Unlock("Map", Map); Menu->Pick.Map = Map; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
+			{ TEXT("start"), 1.5f, [this, CamFar, CamHigh] { FDriveCamera::TestFar = CamFar; FDriveCamera::TestHigh = CamHigh; if (FParse::Param(FCommandLine::Get(), TEXT("ThrowAllSigns"))) FGameSettings::Get().Set("signs", 1, GetWorld()); FGameSettings::Get().Set("cam", 1, GetWorld()); FGameSettings::Get().Set("camspeed", 100, GetWorld()); const FName Map = Round->MapName(); Me().Unlock("Map", Map); Menu->Pick.Map = Map; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
 			{ TEXT("drives"), Waits, [this, Wave, Drive]
 				{
 					Round->bEndlessHealth = true; Round->SkipTo(Wave); Round->StartWave();
@@ -126,7 +126,7 @@ void AMenuTest::FillThrows()
 		}
 	};
 	Stops = {
-		{ TEXT("start"), 1.5f, [this, CamFar, CamHigh] { FDriveCamera::TestFar = CamFar; FDriveCamera::TestHigh = CamHigh; FGameSettings::Get().Set("cam", 1, GetWorld()); FGameSettings::Get().Set("camspeed", 100, GetWorld()); const FName Map = Round->MapName(); Me().Unlock("Map", Map); Menu->Pick.Map = Map; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
+		{ TEXT("start"), 1.5f, [this, CamFar, CamHigh] { FDriveCamera::TestFar = CamFar; FDriveCamera::TestHigh = CamHigh; if (FParse::Param(FCommandLine::Get(), TEXT("ThrowAllSigns"))) FGameSettings::Get().Set("signs", 1, GetWorld()); FGameSettings::Get().Set("cam", 1, GetWorld()); FGameSettings::Get().Set("camspeed", 100, GetWorld()); const FName Map = Round->MapName(); Me().Unlock("Map", Map); Menu->Pick.Map = Map; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
 		{ TEXT("wave"), 3.f, [this, Wave, Place]
 			{
 				Round->bEndlessHealth = true;
