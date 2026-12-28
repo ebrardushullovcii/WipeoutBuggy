@@ -20,11 +20,17 @@ def build(one, lines, name, tables):
         switches += f" -RaceCar={float(one['speed'])}"
     if "rivals" in one:
         switches += f" -RaceRivals={int(one['rivals'])}"
+    if "garage" in one:
+        # "new", "full", or how many garage points were spent on the buggy, always on the cheapest upgrade.
+        what = one["garage"].strip()
+        if what not in ("new", "full") and not what.isdigit():
+            raise scenario.Wrong(f"in a race, garage is new, full or a number of points, not '{what}'")
+        switches += f" -RaceGarage=Buggy:{what}"
     for no, key, value in lines:
         if key == "set":
             tables.set(*scenario.split(value))
-        elif key not in ("race", "player", "speed", "rivals", "name", "data", "rounds", "seed", "fps", "frames", "checksum"):
-            raise scenario.Wrong(f"line {no}: a race doesn't know '{key}'. It knows player, speed, rivals, set, data, rounds, seed, fps, frames and checksum")
+        elif key not in ("race", "player", "speed", "garage", "rivals", "name", "data", "rounds", "seed", "fps", "frames", "checksum"):
+            raise scenario.Wrong(f"line {no}: a race doesn't know '{key}'. It knows player, speed, garage, rivals, set, data, rounds, seed, fps, frames and checksum")
     job = {"name": name, "race": track, "switches": switches, "files": tables.files()}
     if "fps" in one:
         fps = float(one["fps"])
@@ -112,6 +118,9 @@ def look(job, rows):
         out[key] = (results.mean(v), results.spread(v))
     out["best"] = results.mean(min(x["time"] for x in r["racers"] if x["time"]) for r in fine if any(x["time"] for x in r["racers"]))
     out["lead_changes"] = results.mean(r["lead_changes"] for r in fine)
+    out["last_third"], out["gap"], out["passed"] = tension(fine)
+    for key in ("clean_ahead", "clean_chaser"):
+        out[key] = results.mean([r[key] for r in fine if r.get(key)] or [0])
     out["troubles"] = Counter()
     for r in fine:
         for x in r["racers"]:
@@ -124,6 +133,25 @@ def look(job, rows):
     return out
 
 
+def tension(races):
+    """How often the lead changes in the last third, the seconds between the player and the best rival, and how many races have the player passed after half of it."""
+    changes, gaps, passed = [], [], 0
+    for r in races:
+        racers = r["racers"]
+        first, place = [], []
+        for k in range(2, max(len(x["splits"]) for x in racers)):
+            there = sorted((x["splits"][k], x["name"]) for x in racers if len(x["splits"]) > k)
+            first.append(there[0][1])
+            place.append(next((i for i, x in enumerate(there) if x[1] == "You"), len(there)))
+        changes.append(sum(a != b for a, b in zip(first[len(first) * 2 // 3:], first[len(first) * 2 // 3 + 1:])))
+        half = place[len(place) // 2:]
+        passed += any(b > a for a, b in zip(half, half[1:]))
+        me, others = next((x["time"] for x in racers if x["name"] == "You"), 0), [x["time"] for x in racers if x["time"] and x["name"] != "You"]
+        if me and others:
+            gaps.append(abs(me - min(others)))
+    return results.mean(changes or [0]), statistics.median(gaps or [0]), passed / max(len(races), 1)
+
+
 def one(x):
     n = len(x["places"])
     print(f"\n{x['name']}: {x['rounds']} races" + (f", {x['broken']} broke off and don't count" if x["broken"] else ""))
@@ -132,7 +160,10 @@ def one(x):
         print(f"  You won {x['won']} of {n}, {results.pct(p)}. The true rate is between {results.pct(lo)} and {results.pct(hi)}. On average place {results.mean(x['places']):.1f}, in the top three {results.pct(sum(v <= 3 for v in x['places']) / n)}")
         print(f"  {x['time'][0]:.1f} s, the winner took {x['best']:.1f} s. For each race {x['falls'][0]:.1f} falls, {x['stuck'][0]:.1f} times stuck, {x['wipeouts'][0]:.1f} wipeouts, {x['overtakes'][0]:.0f} overtakes, {x['cuts'][0]:.1f} shortcuts, hit others {x['hits'][0]:.0f} times and got hit {x['taken'][0]:.0f} times")
     if x["rounds"]:
-        print(f"  The lead changed {x['lead_changes']:.1f} times. Rivals by place: " + ", ".join(f"{a} {v:.1f}" for a, v in sorted(x["rivals"].items(), key=lambda k: k[1])))
+        print(f"  The lead changed {x['lead_changes']:.1f} times, {x['last_third']:.1f} of them in the last third. In {results.pct(x['passed'])} of the races somebody passed you in the second half, and {x['gap']:.1f} s lay between you and the best rival (the middle one of all races)")
+        if x["clean_ahead"]:
+            print(f"  While you drove cleanly, rivals ahead went at {results.pct(x['clean_ahead'])} of your speed and the nearest one behind at {results.pct(x['clean_chaser'])}")
+        print("  Rivals by place: " + ", ".join(f"{a} {v:.1f}" for a, v in sorted(x["rivals"].items(), key=lambda k: k[1])))
         print("  Trouble spots, everybody together: " + ", ".join(f"{t} ({k})" for t, k in x["troubles"].most_common(6)))
 
 

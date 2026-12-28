@@ -1,0 +1,28 @@
+# Every race with the car a player has by then, see docs/numbers-13.md. A good driver should win half to 60% of each.
+# Needs the seven tracks' solid shapes. -n 80 takes a few minutes on four cores.
+name: How hard the races are
+player: good
+rounds: 40
+seed: 3000
+
+[Salt Rush]
+race: SaltRush
+garage: 0
+[Pipe Dream]
+race: PipeDream
+garage: 1400
+[Down the Drain]
+race: DownTheDrain
+garage: 2600
+[Abandon Ship]
+race: AbandonShip
+garage: 3800
+[Short Cut]
+race: ShortCut
+garage: 5000
+[Final Boarding Call]
+race: FinalBoardingCall
+garage: 6200
+[Black Run]
+race: BlackRun
+garage: 7400

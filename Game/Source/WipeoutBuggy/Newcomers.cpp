@@ -5,6 +5,7 @@
 #include "Dom/JsonValue.h"
 #include "RoundGame.h"
 #include "SafeFile.h"
+#include "WeaponLightningLink.h"
 
 namespace
 {
@@ -15,7 +16,7 @@ namespace
 	struct FSeen
 	{
 		FSafeFile File{ TEXT("Newcomers"), FSafeFile::IsTest() };
-		TArray<FName> Enemies;
+		TArray<FName> Enemies, Weapons;
 		int32 Chests = 0;
 
 		FSeen()
@@ -25,6 +26,7 @@ namespace
 			const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
 			FString S;
 			if (O->TryGetArrayField(TEXT("enemies"), List)) for (const TSharedPtr<FJsonValue>& V : *List) if (V && V->TryGetString(S) && !S.IsEmpty() && S.Len() < NAME_SIZE) Enemies.AddUnique(FName(*S));
+			if (O->TryGetArrayField(TEXT("weapons"), List)) for (const TSharedPtr<FJsonValue>& V : *List) if (V && V->TryGetString(S) && !S.IsEmpty() && S.Len() < NAME_SIZE) Weapons.AddUnique(FName(*S));
 			double Many = 0.;
 			if (O->TryGetNumberField(TEXT("chests"), Many) && Many > 0.) Chests = int32(FMath::Min(Many, double(NamedChests)));
 		}
@@ -36,6 +38,9 @@ namespace
 			TArray<TSharedPtr<FJsonValue>> List;
 			for (const FName N : Enemies) List.Add(MakeShared<FJsonValueString>(N.ToString()));
 			O->SetArrayField(TEXT("enemies"), List);
+			TArray<TSharedPtr<FJsonValue>> Known;
+			for (const FName N : Weapons) Known.Add(MakeShared<FJsonValueString>(N.ToString()));
+			O->SetArrayField(TEXT("weapons"), Known);
 			O->SetNumberField(TEXT("chests"), Chests);
 			File.Save(O);
 		}
@@ -52,9 +57,30 @@ const FString& FNewcomers::Tip(FName Enemy)
 bool FNewcomers::Met(FName Enemy) { return Seen().Enemies.Contains(Enemy); }
 void FNewcomers::Meet(FName Enemy) { if (!Met(Enemy)) { Seen().Enemies.Add(Enemy); Seen().Save(); } }
 int32 FNewcomers::HowManyMet() { return Seen().Enemies.Num(); }
-void FNewcomers::ForgetAll() { Seen().Enemies.Reset(); Seen().Chests = 0; Seen().Save(); }
+void FNewcomers::ForgetAll() { Seen().Enemies.Reset(); Seen().Weapons.Reset(); Seen().Chests = 0; Seen().Save(); }
 bool FNewcomers::NamesChests() { return bChests && Seen().Chests < NamedChests; }
 void FNewcomers::OpenedChest() { if (Seen().Chests < NamedChests) { ++Seen().Chests; Seen().Save(); } }
+
+bool FNewcomers::KnowsWeapon(FName Which) { return Seen().Weapons.Contains(Which); }
+
+FName FNewcomers::Weapon(const ARoundGame& Round)
+{
+	static const FName Link = "LightningLink";
+	if (WeaponRound != Round.Serial) { WeaponRound = Round.Serial; WeaponFrom = -1.; }
+	if (!bWeapons || Round.IsOver() || Round.GetPhase() != ERoundPhase::Fighting) return NAME_None;
+	const double T = Round.Crowd()->Clock();
+	if (WeaponFrom < 0. || T < WeaponFrom)
+	{
+		WeaponFrom = -1.;
+		if (FLinkLook::Feet.IsEmpty() || (!bWeaponNext && KnowsWeapon(Link))) return NAME_None;
+		WeaponFrom = T; bWeaponNext = false;
+	}
+	// It stays for as long as an enemy's line, also when the wire breaks. Known once it has been up long enough to read.
+	if (T - WeaponFrom > .6 * Stays && !KnowsWeapon(Link)) { Seen().Weapons.Add(Link); Seen().Save(); }
+	if (T - WeaponFrom <= Stays) return Link;
+	WeaponFrom = -1.;
+	return NAME_None;
+}
 
 FName FNewcomers::Now(const ARoundGame& Round, const FWaveInfo& Wave, double Time)
 {

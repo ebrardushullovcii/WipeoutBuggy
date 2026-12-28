@@ -230,6 +230,19 @@ void ARaceDirector::DressPlayer()
 		if (TestCar.IsNone() && TestDriver.IsNone()) { Bonuses = FRaceBonuses(); return; }
 		const FName CarName = TestCar.IsNone() ? Me.Car->Model().Name : TestCar;
 		RaceLevels = FCarModel::Levels(TestStage);
+		if (TestPoints >= 0)
+		{
+			RaceLevels.Reset();
+			for (int32 Left = TestPoints; ; )
+			{
+				const FDataRow* Next = nullptr;
+				for (const FDataRow& U : FGameData::Get().Table("garage_upgrades").Rows)
+					if (U.Name("Car") == CarName && U.Int("Level") == RaceLevels.FindRef(U.Name("Part")) + 1 && (!Next || U.Int("Cost") < Next->Int("Cost"))) Next = &U;
+				if (!Next || Next->Int("Cost") > Left) break;
+				Left -= Next->Int("Cost");
+				RaceLevels.Add(Next->Name("Part"), Next->Int("Level"));
+			}
+		}
 		FCarInfo CarInfo = FGameData::Get().Car(CarName, RaceLevels);
 		const FDataRow* DriverRow = TestDriver.IsNone() ? nullptr : FGameData::Get().Table("drivers").Find(TestDriver);
 		if (DriverRow)
@@ -532,7 +545,7 @@ void ARaceDirector::Drive(float Dt)
 		if (X.bPlayer) { X.Car->bAutoDrive = true; X.Car->AutoInput = In; continue; }
 		X.Rival->Input = In;
 		if (X.bFinished) X.Rival->SetSpeed(X.CarTop, X.CarBoost);
-		else if (Phase != ERacePhase::Count) X.Rival->SetSpeed(X.Top * RivalSpeed, X.BoostTop * RivalSpeed);
+		else if (Phase != ERacePhase::Count) X.Rival->SetSpeed(X.Top * RivalSpeed, X.BoostTop * RivalSpeed, FMath::Lerp(1.f, R("ChasePull"), X.Eager));
 		const float Gap = PlayerId >= 0 ? X.Spot.S - Me : 0.f;
 		if (Phase == ERacePhase::Race && !X.bFinished && !X.State().bBoosting) X.AddBoost(X.Type.BoostPerSecond * Dt * (Gap < -Close ? 1.6f : Gap > Close ? 0.6f : 1.f));
 	}

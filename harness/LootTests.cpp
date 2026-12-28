@@ -9,6 +9,7 @@
 #include "EngineUtils.h"
 #include "GameData.h"
 #include "LootField.h"
+#include "MapActors.h"
 #include "Misc/CommandLine.h"
 #include "Moments.h"
 #include "Profile.h"
@@ -50,6 +51,42 @@ namespace
 		R->Restart();
 		R->StartWave();
 		return R;
+	}
+
+	/** Whatever an enemy loses, wherever he was beaten: a car can fetch it and stays on the map. */
+	void LostWhereACarGets()
+	{
+		ARoundGame* R = Coast();
+		if (!R) return;
+		ALootField& Loot = *R->Loot();
+		const ADriveMap* Map = nullptr;
+		for (TActorIterator<ADriveMap> It(R->GetWorld()); It; ++It) Map = *It;
+		const FWalkGrid& Grid = R->Crowd()->Grid;
+		FRandomStream Dice(11);
+		int32 Moved = 0, Bad = 0, Close = 0; const int32 Many = 400;
+		for (int32 i = 0; i < Many; ++i)
+		{
+			const FVector At(Dice.FRandRange(Map->PlayMin.X, Map->PlayMax.X), Dice.FRandRange(Map->PlayMin.Y, Map->PlayMax.Y), 300.);
+			const FVector To = Loot.Landing(At);
+			Moved += FVector::Dist2D(At, To) > 1.;
+			if (Grid.Left(FVector2f(To.X, To.Y)) >= 0.f) Close += To.X < Map->PlayMin.X + 2400. || To.X > Map->PlayMax.X - 2400. || To.Y < Map->PlayMin.Y + 2400. || To.Y > Map->PlayMax.Y - 2400.;
+			else ++Bad;
+		}
+		// Far out at sea there's nothing within reach. Nobody walks there either.
+		Expect(Moved > 0, "some of the places had to be left");
+		Expect(Close == 0, std::to_string(Close) + " chests stand at the border");
+		int32 Lost = 0, Walked = 0;
+		for (const FRoad& Road : R->Map().Roads) for (const auto& P : Road.Points)
+		{
+			++Walked;
+			const FVector To = Loot.Landing(FVector(P.X, P.Y, 300.));
+			Lost += Grid.Left(FVector2f(To.X, To.Y)) < 0.f;
+		}
+		Expect(Walked > 0 && Lost == 0, std::to_string(Lost) + " of " + std::to_string(Walked) + " places on the surfers' roads leave a chest where no way leads");
+		std::printf("        %d of %d places moved, %d too far out\n", Moved, Many, Bad);
+		// One that lies well stays exactly there, also on a bridge.
+		const FVector Fine = Loot.Landing(FVector(R->Map().Roads[0].Points[R->Map().Roads[0].Points.Num() / 2].X, R->Map().Roads[0].Points[R->Map().Roads[0].Points.Num() / 2].Y, 1234.));
+		Expect(FMath::Abs(Fine.Z - 1234.) < 1., "a good place isn't touched");
 	}
 
 	void OncePerWave()
@@ -290,7 +327,7 @@ int TestLoot(const std::string& Repo, const std::string& Maps)
 	FGameData::Reload();
 	const bool bHaveMap = !Maps.empty() && FStage::LoadMap(Maps, TEXT("Coast"));
 	struct FCase { const char* Name; std::function<void()> Run; bool bMap; };
-	const std::vector<FCase> Cases = { { "a_new_roll_once_per_wave", OncePerWave, true }, { "thrown_out_for_the_round", ThrownOut, true }, { "nearly_everything_full", NearlyEmpty, true }, { "save_and_continue", SaveAndContinue, true }, { "robots_only_when_asked", RobotsOnlyWhenAsked, true }, { "every_card_has_its_signs", Signs, false } };
+	const std::vector<FCase> Cases = { { "a_new_roll_once_per_wave", OncePerWave, true }, { "thrown_out_for_the_round", ThrownOut, true }, { "nearly_everything_full", NearlyEmpty, true }, { "save_and_continue", SaveAndContinue, true }, { "lost_where_a_car_gets", LostWhereACarGets, true }, { "robots_only_when_asked", RobotsOnlyWhenAsked, true }, { "every_card_has_its_signs", Signs, false } };
 	int32 Bad = 0;
 	for (const FCase& C : Cases)
 	{
