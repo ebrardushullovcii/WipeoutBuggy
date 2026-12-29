@@ -1,4 +1,4 @@
-// -MenuTest=fire -FireTrails: the burning line behind the car, which the usual camera leaves behind it. So it looks back. At walking speed, at full boost, in a hard turn, over a jump and as a giant.
+// -MenuTest=fire -FireTrails: the burning line behind the car, which the usual camera leaves behind it. So it looks back. With short taps from a standstill, at full boost, in a hard turn, over a jump and as a giant.
 //   -FireLevel=2 is the weapon's level.
 #include "MenuTest.h"
 
@@ -18,7 +18,7 @@
 void AMenuTest::FillTrail()
 {
 	struct FRide { const TCHAR* What; const TCHAR* Car; float Steer, Speed, Big, Boost; };
-	static const FRide Rides[] = { { TEXT("walking"), TEXT("Motorcycle"), 0.f, 1.f, 1.f, .5f }, { TEXT("full"), TEXT("Motorcycle"), 0.f, 18.f, 1.f, 9.f }, { TEXT("turn"), TEXT("Motorcycle"), 1.f, 14.f, 1.f, 9.f },
+	static const FRide Rides[] = { { TEXT("taps"), TEXT("Motorcycle"), 0.f, 0.f, 1.f, .5f }, { TEXT("full"), TEXT("Motorcycle"), 0.f, 18.f, 1.f, 9.f }, { TEXT("turn"), TEXT("Motorcycle"), 1.f, 14.f, 1.f, 9.f },
 		{ TEXT("buggy"), TEXT("Buggy"), 0.f, 18.f, 1.f, 9.f }, { TEXT("giant"), TEXT("Buggy"), .5f, 16.f, 1.8f, 9.f } };
 	int32 Level = 2;
 	FParse::Value(FCommandLine::Get(), TEXT("FireLevel="), Level);
@@ -31,8 +31,8 @@ void AMenuTest::FillTrail()
 		ABuggyPawn* Car = Round->Car();
 		Car->AddBoost(1.f);
 		Car->bAutoDrive = true; Car->AutoInput = FBuggyInput();
-		// At walking speed only short pushes, so it stays slow
-		const bool bPush = R.Boost > 1.f || Car->GetState().Velocity.Size() < 260.;
+		// From a standstill with short taps, half a second each
+		const bool bPush = R.Boost > 1.f || FMath::Fmod(*Clock, 1.f) < .5f;
 		Car->AutoInput.Steer = R.Steer; Car->AutoInput.Throttle = R.Boost > 1.f ? 1.f : 0.f; Car->AutoInput.bBoost = bPush;
 	};
 	Stops = {

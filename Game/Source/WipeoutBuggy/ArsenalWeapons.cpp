@@ -826,8 +826,9 @@ void AArsenal::MoveFire(float Dt)
 		if (!bBoostWas && !(bWholeTrail && bFireGoesOn && FVector::Dist2D(At, LastFire) < 150.)) { bFireGoesOn = false; LastFire = At; }
 		if (!bBoostWas) { if (FGun* G = Guns.Find("FireTrail")) G->Fired = T; Say("FireStart", C); }
 		const float Gone = FVector::Dist2D(At, LastFire);
-		// A jump leaves a gap. A bump that lifts the wheels for a moment doesn't.
-		const bool bFlies = State.GroundedWheels == 0 && (!bWholeTrail || State.AirTime > 0.25f);
+		// A jump leaves a gap. A hop over a crest, however fast, stays so low that the ground under it burns.
+		const float High = float(C.Z - At.Z) - Mine->Model().HullHeight;
+		const bool bFlies = State.GroundedWheels == 0 && (!bWholeTrail || (State.AirTime > 0.25f && High > 150.f));
 		if (Gone > 1200.f || bFlies) { LastFire = At; bFireGoesOn = false; }
 		else if (Gone >= 300.f)
 		{
