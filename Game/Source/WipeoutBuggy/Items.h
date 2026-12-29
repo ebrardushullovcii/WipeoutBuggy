@@ -190,8 +190,13 @@ private:
 	float LetGo(bool bDrop);
 	/** Which clip the board plays, and where. */
 	FName BoardClip(float& Time) const;
-	/** The springboard on this car, and the item's place on it. */
+public:
+	/** The springboard on this car. */
 	FTransform BoardAt() const;
+	/** On the motorcycle the springboard stays level when it leans to that side. Off: it leans along and dips into the ground. */
+	static inline bool bLevelBoard = true;
+private:
+	/** The item's place on it. */
 	FTransform Seat() const;
 	void ReadBoard();
 	void DrawModel(int32 Slot, FName Clip, float Time, const FTransform& Where, FPropMemo* Memo, float Fade = 1.f, bool bRings = true);

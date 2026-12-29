@@ -471,11 +471,26 @@ FVector ABuggyPawn::WheelFoot(int32 Wheel) const
 FVector ABuggyPawn::WheelGround(int32 Wheel) const
 {
 	const FVector Here = State.Wheels[Wheel].Contact;
-	if (!Shape->bBike && Size == 1.f) return Here;
+	const bool bUnder = bDustUnderWheels && State.Wheels[Wheel].bGrounded;
+	if (!Shape->bBike && Size == 1.f && !bUnder) return Here;
 	const FTransform Hull0(GetActorQuat(), GetActorLocation());
 	FVector In = Hull0.InverseTransformPosition(Here);
+	// The contact is from the last physics step, and the car has driven on since. Only its height counts: the wheel itself stands where the car has it.
+	if (bUnder) { In.X = Shape->Wheels[Wheel].X; In.Y = Shape->Wheels[Wheel].Y; }
 	In.X *= Size; In.Y = Shape->bBike ? 0. : In.Y * Size;
 	return Hull0.TransformPosition(In);
+}
+
+float ABuggyPawn::RoomForJet(const FJetSeen& J, float Far) const
+{
+	// One that points up never gets there.
+	if (!bJetsEndAtGround || Far < 1.f || J.Way.Z > 0.35) return 1.f;
+	double Free = Far;
+	FHitResult Hit;
+	if (GetWorld()->LineTraceSingleByObjectType(Hit, J.At, J.At + J.Way * Far, FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(JetRoom), false, this))) Free = Hit.Distance;
+	if (Sea && J.Way.Z < -0.01) if (const double Over = J.At.Z - Sea->GetActorLocation().Z; Over > 0.) Free = FMath::Min(Free, Over / -J.Way.Z);
+	// Its tip is thin and see-through, so a little of it may reach in. And something always comes out of the pipe.
+	return FMath::Clamp(float(Free / Far) * 1.1f, 0.3f, 1.f);
 }
 
 FString ABuggyPawn::DriverFolder(FName Name) { return Name == "NanaNitro" ? FString(TEXT("/Game/Art/Driver/")) : FString::Printf(TEXT("/Game/Art/Drivers/%s/"), *Name.ToString()); }
@@ -1217,7 +1232,12 @@ void ABuggyPawn::MakeEffects(float Dt)
 		for (int32 i = 0; i < Shape->JetCount(); ++i)
 		{
 			Jets[i] = { Seen.TransformPosition(Shape->PipeAt(i)), Seen.GetRotation().RotateVector(Shape->FlameWay * Shape->PipeSide(i)).GetSafeNormal(), true };
-			Jet(this, Jets[i].At, Jets[i].Way, CamClock + i * 0.13f, Blue, Long, Shape->Pipes > 1 ? BankWidth : 1.f);
+			// Shorter at once, so it never sticks in the ground, and longer again softly.
+			const float Room = RoomForJet(Jets[i], StripFx::JetLength * Long);
+			JetRoom[i] = Room < JetRoom[i] ? Room : FMath::FInterpTo(JetRoom[i], Room, Dt, 12.f);
+			Jets[i].Long = StripFx::JetLength * Long * JetRoom[i];
+			// Shorter doesn't mean slimmer.
+			Jet(this, Jets[i].At, Jets[i].Way, CamClock + i * 0.13f, Blue, Long * JetRoom[i], (Shape->Pipes > 1 ? BankWidth : 1.f) / JetRoom[i]);
 		}
 	}
 	// Beside a jet they are only sparks that tear off its tail: small, orange and dim enough to keep their color. As big and bright as they were, they lay on the pipe like white balls.

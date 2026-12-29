@@ -134,10 +134,14 @@ public:
 	/** Is this wheel up in the air in the picture although the car drives on it, as in a wheelie? */
 	bool IsWheelUp(int32 Wheel) const { return Wheel < 2 && NoseUp > 6.f; }
 	/** For tests: where the jets of flame began in the last picture, and where they went. */
-	struct FJetSeen { FVector At = FVector::ZeroVector, Way = FVector::ZeroVector; bool bBurns = false; };
+	struct FJetSeen { FVector At = FVector::ZeroVector, Way = FVector::ZeroVector; bool bBurns = false; float Long = 0.f; };
 	const FJetSeen& LastJet(int32 i) const { return Jets[i]; }
 	static inline bool bShowMyJets = false;
 	static inline float BankWidth = .35f;
+	/** A jet that would run into the ground or the sea is as short as the way there. Off: it was cut off in a straight line. */
+	static inline bool bJetsEndAtGround = true;
+	/** Dust and spray start under the wheels you see. Off: where the physics touched the ground a moment ago, up to 40 cm behind for a giant car. */
+	static inline bool bDustUnderWheels = true;
 	/** Makes the world behind a menu soft, from 0 to 1. */
 	void SetBlur(float Power);
 	/** Rattles the camera, from 0 to 1. */
@@ -342,6 +346,9 @@ private:
 	float BikeLean = 0.f, WeightUp = 0.f, WeightSpeed = 0.f, JawOpen = 0.f, JawSpeed = 0.f, FlapOpen = 0.f;
 	float WheelTurn[4] = {};
 	FJetSeen Jets[FCarModel::MaxJets];
+	/** How much of each jet has room before the ground. */
+	float JetRoom[FCarModel::MaxJets] = { 1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f };
+	float RoomForJet(const FJetSeen& J, float Far) const;
 	/** How much of a boost's kick is left on the picture, 1 to 0, and seconds since the last boost. */
 	float BoostKick = 0.f, KickLeft = 0.f, BoostRest = 9.f;
 	void AdvanceKick(float Dt);

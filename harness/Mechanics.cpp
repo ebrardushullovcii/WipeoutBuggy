@@ -1993,7 +1993,7 @@ namespace
 			{
 				Car->PlaceAt(Start, Ahead, 12.f); Car->SetSize(Scene.Big); Car->SetStunt(Scene.Nose, 0.f); Car->SetSurfing(Scene.bCrowd);
 				if (Scene.Up > 0.f) Car->Toss(Ahead * 1400. + FVector(0, 0, Scene.Up * 100.));
-				double Off = 0., Askew = 0., Low = 0., Along = 0.; int32 Seen = 0;
+				double Off = 0., Askew = 0., Low = 0., Along = 0., Late = 0., Deep = 0., Slanted = 0.; int32 Seen = 0;
 				for (int32 i = 0; i < int32(Scene.Seconds / Dt); ++i)
 				{
 					Step(Scene.Steer, 1.f, true);
@@ -2007,6 +2007,8 @@ namespace
 						// it is half a picture old, which is 22 cm at full speed and more on a giant, and on a slope a big wheel touches the ground in front of its axle.
 						const FTransform Hull(Car->GetActorQuat(), Car->GetActorLocation());
 						Along = FMath::Max(Along, FMath::Abs(Hull.InverseTransformPosition(Foot).X - M.Wheels[Rear].X * Car->GetSize()));
+						// Dust starts under the wheel in this picture, not where it was half a picture ago.
+						Late = FMath::Max(Late, FMath::Abs((Foot - Car->WheelGround(Rear)) | Car->GetActorForwardVector()));
 					}
 					for (int32 k = 0; k < Count; ++k)
 					{
@@ -2016,10 +2018,18 @@ namespace
 						++Seen;
 						const FVector From = At[k]->GetComponentLocation();
 						Off = FMath::Max(Off, FVector::Dist(From, Jet.At));
+						// A jet ends at the ground. Only its thin tip may reach in, and a stub always comes out of the pipe.
+						const FVector Tip = Jet.At + Jet.Way * Jet.Long;
+						if (Car->GetState().GroundedWheels == 4 && !Scene.bCrowd && Jet.Long > 130.f) Deep = FMath::Max(Deep, Round->Crowd()->GroundHere(FVector2f(Tip.X, Tip.Y)) - Tip.Z);
 						Askew = FMath::Max(Askew, FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp((Way[k]->GetComponentLocation() - From).GetSafeNormal() | Jet.Way, -1., 1.))));
 					}
 				}
+				// Leaning to the right, the bike's springboard stays level and out of the ground.
+				if (M.bBike && Scene.Steer > 0.9f && Round->Items()) Slanted = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(FMath::Abs(Round->Items()->BoardAt().GetUnitAxis(EAxis::X) | Car->GetActorUpVector()), 0., 1.)));
 				const std::string Tag = "Fire: " + std::string(TCHAR_TO_UTF8(*Which.ToString())) + ", " + Scene.Name + ": ";
+				Expect(Late < 10., Tag + "dust starts " + std::to_string(Late) + " cm away from the wheel");
+				Expect(Deep < 70., Tag + "a jet reaches " + std::to_string(Deep) + " cm into the ground");
+				Expect(Slanted < 5., Tag + "the springboard is " + std::to_string(Slanted) + " degrees off level");
 				Expect(Seen > 20 * Count, Tag + "no jets to look at");
 				Expect(Off < .1, Tag + "the jet starts " + std::to_string(Off) + " cm away from the pipe");
 				Expect(Low < 40., Tag + "a rear wheel you see is " + std::to_string(Low) + " cm away from the ground");
