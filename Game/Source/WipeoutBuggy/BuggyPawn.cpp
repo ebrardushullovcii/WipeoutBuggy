@@ -429,7 +429,9 @@ FTransform ABuggyPawn::Drawn() const
 FVector ABuggyPawn::WheelFoot(int32 Wheel) const
 {
 	const FVector& W = Shape->Wheels[Wheel];
-	return OnDrawn(FVector(W.X, Shape->bBike ? 0. : W.Y, W.Z - Shape->HullHeight - Shape->Radius[Wheel]));
+	// Down from its middle as far as the tire goes. A wheel is round: in a wheelie the car turns about the rear axle, and the lowest point of the tire stays under it.
+	const FVector Middle = OnDrawn(FVector(W.X, Shape->bBike ? 0. : W.Y, W.Z - Shape->HullHeight)), Axle = DrawnWay(FVector::RightVector), Up = GetActorUpVector();
+	return Middle + (Axle * (Axle | Up) - Up).GetSafeNormal() * (Shape->Radius[Wheel] * Size);
 }
 
 FVector ABuggyPawn::WheelGround(int32 Wheel) const

@@ -89,7 +89,7 @@ void AMenuTest::FillFire()
 		*Clock += GetWorld()->GetDeltaSeconds();
 		Car->AddBoost(1.f);
 		Car->bAutoDrive = true; Car->AutoInput = FBuggyInput();
-		Car->AutoInput.Throttle = *Scene == 4 ? 0.f : 1.f; Car->AutoInput.bBoost = true;
+		Car->AutoInput.Throttle = *Scene == 4 ? 0.f : 1.f; Car->AutoInput.bBoost = *Scene != 5 || *Clock > 1.8f; // after a rest it kicks again, and that starts blue
 		Car->AutoInput.Steer = *Scene == 0 ? -1.f : *Scene == 1 ? 1.f : *Scene == 2 ? (FMath::Fmod(*Clock, 1.4f) < .7f ? 1.f : -1.f) : *Scene == 4 ? .5f : 0.f;
 	};
 	const auto Place = [this, Scene, Clock](int32 Which)
@@ -123,7 +123,16 @@ void AMenuTest::FillFire()
 			Stops.Add({ Whose + TEXT("_") + Names[i], .9f, [Place, i] { Place(i); }, Stays });
 			Stops.Add({ Whose + TEXT("_") + Names[i] + TEXT("_2"), .5f, nullptr, Stays });
 		}
+		Stops.Add({ Whose + TEXT("_blue_start"), 2.05f, [Place] { FDriveCamera::TestFar = FDriveCamera::TestHigh = .7f; Place(5); }, Stays });
 		// From close by, where a few centimeters show.
 		for (int32 i = 0; i < 2; ++i) Stops.Add({ Whose + (i ? TEXT("_close_right") : TEXT("_close_left")), .9f, [Place, i] { FDriveCamera::TestFar = FDriveCamera::TestHigh = .45f; Place(i); }, Stays });
+		// The Fire Trail burns where the rear tires touch the ground, also in a turn and in a wheelie.
+		for (int32 i = 0; i < 2; ++i) Stops.Add({ Whose + (i ? TEXT("_trail_wheelie") : TEXT("_trail_left")), 1.2f, [this, Place, i]
+		{
+			FLoadout& L = Round->Arms()->Load;
+			L.Clear(); L.Give("FireTrail", 2); Round->Arms()->Refresh();
+			FDriveCamera::TestFar = FDriveCamera::TestHigh = .6f; Place(i * 3);
+		}, Stays });
+		Stops.Add({ Whose + TEXT("_done"), .2f, [this] { Round->Arms()->Load.Clear(); Round->Arms()->Refresh(); }, nullptr, false });
 	}
 }

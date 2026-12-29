@@ -55,7 +55,7 @@ FCarModel MakeLawnmower()
 	Axles(C);
 	C.Seat = FVector(0, -30, 0);
 	C.Exhaust = FVector(57, 26.5, 98); C.FlameWay = FVector(-0.73, 0, 0.68); C.bOnePipe = true; // out of the gnome's hat
-	C.FlameSize = 0.5f; C.DustSize = 0.8f; C.EnginePitch = 1.45f;
+	C.FlameSize = 1.f; C.DustSize = 0.8f; C.EnginePitch = 1.45f;
 	C.Box = FVector2f(174, 101); C.WaveSize = 0.85f;
 	C.PartsAt = FVector(0.75, 0.85, 0.9); C.PartSize = 0.62f;
 	C.Feel = [](UBuggyTuning& T)
