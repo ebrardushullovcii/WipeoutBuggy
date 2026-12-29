@@ -1558,7 +1558,7 @@ namespace
 		Expect(Miss.StopUntil > C.Clock() && Miss.StopUntil <= Miss.SoftUntil && Miss.StopClip == ESurferClip::WhichWay,
 			"the rider recovers where the board stopped");
 		FSurfer& Behind = C.Surfers[5];
-		Behind.Along = Miss.Along = Round->Map().Roads[0].Length() * .4f;
+		Behind.Along = Miss.Along = Round->Map().Roads[0].Length() * .45f;
 		const FVector2f Middle = Round->Map().Roads[0].At(Behind.Along);
 		Miss.Pos = FVector(Middle.X, Middle.Y, C.RoadGround(0, Behind.Along));
 		Behind.Pos = Miss.Pos + FVector(0., 0., 60.);

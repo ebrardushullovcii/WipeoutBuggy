@@ -1319,7 +1319,7 @@ void ACrowd::RideBreaker(FSurfer& S, float Dt)
 					// A walker normally settles on the ground on its first step.
 					// These riders may spend several seconds recovering before it.
 					const float Z = S.bFree ? Grid.HeightAt(Start) : RoadGround(S.Road, S.Along, S.Off);
-					if (FMath::Abs(Z - S.Pos.Z) <= 98.) S.Pos.Z = Z;
+					if (FMath::Abs(Z - S.Pos.Z) <= 98. && !Blocked(Start, Z)) S.Pos.Z = Z;
 					S.StopUntil = Now + FMath::Min(Saved, BreakingWaves::ExposedSeconds);
 					S.StopClip = ESurferClip::WhichWay;
 				}
@@ -1380,7 +1380,7 @@ void ACrowd::RideBreaker(FSurfer& S, float Dt)
 	{
 		// Fan out over the road. Each rider already has an independent roll
 		// from the landing. Use it to spread misses over the middle of the road.
-		const float EndAt = Road.Length() * (.22f + .36f * S.Look);
+		const float EndAt = Road.Length() * (.42f + .22f * S.Look);
 		if (S.Along >= EndAt)
 		{
 			// Leave space for a tumble, including beside another pack. Keep
@@ -1394,7 +1394,7 @@ void ACrowd::RideBreaker(FSurfer& S, float Dt)
 		if (S.MoodTime >= S.RideSide)
 		{
 			S.RideSide = S.MoodTime + .25f;
-			if (FVector2f::DistSquared(Start, Gate) < FMath::Square(14000.f)
+			if (FVector2f::DistSquared(Start, Gate) < FMath::Square(16000.f)
 				&& FMath::Abs(S.Pos.Z - Grid.HeightAt(Start)) <= 105.
 				&& ClearLane(Start, Start + (Gate - Start).GetClampedToMaxSize(900.f)))
 			{
