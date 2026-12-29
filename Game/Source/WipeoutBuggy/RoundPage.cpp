@@ -81,6 +81,7 @@ namespace RoundPage
 		P.Switch(TEXT("Compare two upgrades beside a tower"), "BuildCompare", [] { return SRoundScreens::bCompare; }, [Refresh](bool b) { SRoundScreens::bCompare = b; Refresh(); }).Starts(1);
 		P.Switch(TEXT("Show what each path does with symbols"), "BuildPurpose", [] { return SRoundScreens::bPurpose; }, [](bool b) { SRoundScreens::bPurpose = b; }).Starts(1);
 		P.Switch(TEXT("Show the next wave on the map"), "BuildForecast", [] { return SRoundScreens::bForecast; }, [](bool b) { SRoundScreens::bForecast = b; }).Starts(1);
+		P.Switch(TEXT("Show possible extra riders on the wave board"), "BuildRiderForecast", [] { return SRoundScreens::bRiderForecast; }, [](bool b) { SRoundScreens::bRiderForecast = b; }).Starts(1);
 		P.Switch(TEXT("Count towers on the main road and island"), "BuildCensus", [] { return SRoundScreens::bCensus; }, [](bool b) { SRoundScreens::bCensus = b; }).Starts(1);
 		P.Switch(TEXT("Show full tower figures on the map"), "IslandFigures", [] { return SRoundScreens::bFigures; }, [](bool b) { SRoundScreens::bFigures = b; }).Starts(1);
 		P.Number(TEXT("Height of tower figures on the map"), TEXT("px"), "IslandHeight", 4, 60, 140, 0, [] { return SRoundScreens::FigureHeight; }, [](double V) { SRoundScreens::FigureHeight = V; }).Starts(96);
