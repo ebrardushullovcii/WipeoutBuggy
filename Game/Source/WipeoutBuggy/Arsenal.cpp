@@ -246,6 +246,8 @@ void AArsenal::LoadPlaces()
 			{
 				const FVector* On = P.Needs.Num() ? OnBike.Find(P.Needs.Last()) : nullptr;
 				if (On) P.At = FVector(On->X, -On->Y, On->Z) * 100.;
+				// The list has the ants 18 cm in front of the lamps, in the air. They stand on the two hoods: art/motorcycle/source/panels.py has those 16.1 cm from the middle.
+				if (Look.Part == "Ant_L") P.At = FVector(16., 100., 122.);
 				P.Needs.Reset();
 			}
 		}
