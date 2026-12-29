@@ -29,7 +29,7 @@ The chain and the music were in the simulation and in the garage's upgrades from
 - **It's switched off on the hook.** It doesn't shoot or help other towers. Nobody can hurt, upgrade, merge or sell it by accident. That's the price: there is no XP to pay and no wait.
 - **Its old place stays taken until it's set down.** So the round always knows where it belongs. A saved round has it there, and it goes home by itself when the round ends or you change cars. The end of a wave changes nothing.
 - **Merged towers are too heavy,** and a knocked out one has to be fixed first.
-- **Only the map's squares,** not any ground, because that's what the bonus says. A tower that was built on any ground can be towed to a square.
+- **Anywhere a tower may stand,** since the old squares are ordinary ground. The truck has to be 9.5 m away before it comes down, and past 30 m the hook keeps it.
 
 How it works: `AEndless::Place` already moved towers between waves in endless mode, by building the same one anew. The truck uses it twice. Hooking up builds the tower anew on its own square and hides it, which ends whatever it was doing to anybody. Setting down builds it anew on the other one. In between it counts as knocked out for everybody else (`IsKnockedOut`), and only repairs ask `IsBroken` instead.
 
@@ -58,7 +58,7 @@ All of it on 25 December, on a computer without a graphics card. So the driving 
 | **Whole rounds in the [harness](harness.md)**, 15 waves on the coast, on Hard, new cars, 60 rounds each (`harness/scenarios/ice-cream-truck.txt`) | Ice cream truck: 57 won. Without music: 53. With the buggy's first weapon: 47. Buggy: 52. Buggy with the truck's Loud Speakers: 56 |
 | **The tricks**, each in a crowd of 30 (`-MenuTest=trucks`) | Both hit all 30 |
 | **The growing chain**, with room for 15 and a crowd on both sides of the road | 8 to 11 surfers towed within a few seconds. At the weapon's last level with its effect, where the dog ties them into a parcel, everybody in the parcel counts too: 45 to 55 in 14 seconds in the harness, about as many as one level lower. Until 26 December the number at the back left the parcel out |
-| **Towing a tower** (`-MenuTest=towing`) | All 20 checks pass: every kind of tower, a tower built and upgraded, the build view, the end of a wave, a taken square, a truck that stands on the square, shooting again afterwards, another car, a saved round, merged towers and a lost round |
+| **Towing a tower** (`-MenuTest=towing`) | 22 checks: every kind of tower, a tower built and upgraded, the build view, the end of a wave, a taken square, a truck that stands on a special square, open ground and simply driving on, shooting again afterwards, another car, a saved round, merged towers and a lost round |
 | **The music** | All 30 surfers leave their road for it. After a few seconds the first eight stood at the truck and the rest were on their way |
 | **Weapons** | All 5,627,180 sets of six have room on both trucks, together with all fifteen drivers |
 | **Menus** | Both show up in the garage with their picture, prices and upgrades, and every line of their F1 pages answers to the mouse |
