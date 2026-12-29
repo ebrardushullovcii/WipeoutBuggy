@@ -54,8 +54,8 @@ FCarModel MakeLawnmower()
 	Wheels(C, 0.62f, -0.95f, 0.30f, 0.72f, 0.85f, 0.48f);
 	Axles(C);
 	C.Seat = FVector(0, -30, 0);
-	C.Exhaust = FVector(-168, 34, -20);
-	C.FlameSize = 0.75f; C.DustSize = 0.8f; C.EnginePitch = 1.45f;
+	C.Exhaust = FVector(57, 26.5, 98); C.FlameWay = FVector(-0.73, 0, 0.68); C.bOnePipe = true; // out of the gnome's hat
+	C.FlameSize = 1.f; C.DustSize = 0.8f; C.EnginePitch = 1.45f;
 	C.Box = FVector2f(174, 101); C.WaveSize = 0.85f;
 	C.PartsAt = FVector(0.75, 0.85, 0.9); C.PartSize = 0.62f;
 	C.Feel = [](UBuggyTuning& T)
@@ -178,7 +178,7 @@ FCarModel MakeStretchLimo()
 	C.Parts.Add({ TEXT("Shaft_F"), ECarPart::Stretch, FVector(0, -1.25, .47), FVector(0, -1.81, .49), 0 });
 	C.Parts.Add({ TEXT("Shaft_R"), ECarPart::Stretch, FVector(0, 1.25, .47), FVector(0, 1.81, .49), 1 });
 	C.Seat = FVector(80, 0, 0);
-	C.Exhaust = FVector(-334, 72, -22); // two gold trumpets
+	C.Exhaust = FVector(-329, 72, -56.5); // two gold trumpets
 	C.FlameSize = 1.2f; C.DustSize = 1.2f; C.EnginePitch = 0.85f;
 	C.Box = FVector2f(330, 115); C.WaveSize = 1.3f;
 	C.Feel = [](UBuggyTuning& T)

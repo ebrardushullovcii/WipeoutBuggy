@@ -101,10 +101,11 @@ FTransform FSpecialEnemies::SeatOf(const FJob& J) const
 		return FTransform(T.GetRotation() * FQuat(FRotator(0, 90, 0)), T.GetLocation(), T.GetScale3D() * Num("RiderSize"));
 	}
 	const FCarModel& M = Car->Model();
-	const float Side = J.Seat % 2 ? 1.f : -1.f, Size = Car->GetSize();
+	const float Side = J.Seat % 2 ? 1.f : -1.f;
 	// Two stand on the bumper and hold on, two sit on the body behind the driver. In cm from the middle of the car on the ground.
 	const FVector At = J.Seat < 2 ? FVector(-M.Box.X * 0.98f, M.Box.Y * 0.42f * Side, M.HullHeight - M.Hull.Z) : FVector(-M.Hull.X * 0.62f, FMath::Min((float)M.Hull.Y, M.Box.Y) * 0.8f * Side, M.HullHeight + M.Hull.Z);
-	return FTransform(Car->GetActorQuat(), Car->GetActorLocation() + Car->GetActorQuat().RotateVector(At * Size - FVector(0, 0, M.HullHeight)), FVector(J.Walks * Num("RiderSize")));
+	const FTransform Seen = Car->Drawn();
+	return FTransform(Seen.GetRotation(), Seen.TransformPosition(At - FVector(0, 0, M.HullHeight)), FVector(J.Walks * Num("RiderSize")));
 }
 
 bool FSpecialEnemies::GetOn(FSurfer& S, FJob& J)

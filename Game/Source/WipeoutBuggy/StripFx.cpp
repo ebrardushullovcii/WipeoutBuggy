@@ -181,10 +181,12 @@ void StripFx::Burn(const UObject* Where, const FVector& At, float Size, float Se
 
 void StripFx::Bolt(const UObject* Where, const FVector& From, const FVector& To, float Clock, FName Paint, float Size) { AFxStrips::Line(Where, { "Bolt_Link", From, Size, Paint }, To, Clock); }
 
-void StripFx::Boost(const UObject* Where, const FVector& Pipe, const FVector& Way, float Clock, bool bBlue, float Size)
+void StripFx::Boost(const UObject* Where, const FVector& Pipe, const FVector& Way, float Clock, float Blue, float Size)
 {
-	const FName Paint = bBlue ? "BlueFire" : "Fire";
-	AFxStrips::Hold(Where, FStrip("Flame_Jet", Pipe, 0.45f * Size, Paint).Toward(Way), Clock);
+	// The blue start is slimmer, so there is a gap between two pipes, and it melts into the orange one.
+	const auto Burn = [&](FName Paint, float Solid, float Thin) { if (Solid > 0.02f) AFxStrips::Hold(Where, FStrip("Flame_Jet", Pipe, 0.45f * Size, Paint).Toward(Way).Faded(Solid).Slim(Thin), Clock); };
+	Burn("Fire", 1.f - Blue, 0.75f);
+	Burn("BlueFire", Blue, 0.5f);
 }
 
 // ---------------------------------------------------------------- wheels
@@ -208,8 +210,8 @@ void FWheelStrips::Advance(const ABuggyPawn* Car, const ASea* Sea, float Dt)
 		const FVector Out = i % 2 ? Right : -Right; // 0 and 2 are the left ones
 
 		// Water: one spray for each wheel that stays with it and grows with the speed.
-		const bool bWet = W.bGrounded && W.Ground == EBuggyGround::Water;
-		if (bWet) { Spot[i] = W.Contact; if (Sea) Spot[i].Z = FMath::Max<double>(Sea->GetActorLocation().Z, Spot[i].Z); }
+		const bool bWet = W.bGrounded && W.Ground == EBuggyGround::Water && !Car->IsWheelUp(i);
+		if (bWet) { Spot[i] = Car->WheelGround(i); if (Sea) Spot[i].Z = FMath::Max<double>(Sea->GetActorLocation().Z, Spot[i].Z); }
 		else Spot[i] += State.Velocity * Dt;
 		const float Want = bWet ? FMath::Clamp((Speed - 2.f) / 14.f, 0.f, 1.f) * (State.bDrifting || State.bBoosting ? 1.25f : 1.f) : 0.f;
 		Wet[i] = FMath::FInterpTo(Wet[i], Want, Dt, bWet ? 9.f : 7.f);
@@ -223,7 +225,7 @@ void FWheelStrips::Advance(const ABuggyPawn* Car, const ASea* Sea, float Dt)
 		const float Full = FMath::Clamp((Speed - 4.f) / 14.f, 0.f, 1.f), More = State.bDrifting ? 1.3f : 1.f;
 		Rest[i] = FMath::Lerp(0.26f, 0.15f, Full) / More * FMath::FRandRange(0.85f, 1.15f);
 		static const FName MudPaint("Mud");
-		AFxStrips::Play(Car, FStrip(bMud ? "Mud_Kick" : "Sand_Kick", W.Contact + Out * 15.f, (bMud ? 0.3f : 0.4f) * (0.6f + 0.4f * Full) * More * Wide, bMud ? MudPaint : SandOf(Car))
+		AFxStrips::Play(Car, FStrip(bMud ? "Mud_Kick" : "Sand_Kick", Car->WheelGround(i) + Out * 15.f, (bMud ? 0.3f : 0.4f) * (0.6f + 0.4f * Full) * More * Wide, bMud ? MudPaint : SandOf(Car))
 			.Picture(0).Toward(Out).Moving(State.Velocity * 0.8f, 0.f, 0.8f).Growing(1.25f).Faded(bMud ? 1.f : 0.8f));
 	}
 }

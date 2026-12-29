@@ -87,7 +87,7 @@ namespace
 			C.Parts.Add({ S ? TEXT("ShockRod_R") : TEXT("ShockRod_L"), ECarPart::AimLow, FVector(X * 0.321, 0.313, 0.919), FVector(X * 0.336, 0.606, 0.531), 1 });
 		}
 		C.Driver = TEXT("/Game/Art/Rider/Rider.Rider"); C.DriverMove = TEXT("/Game/Art/Rider/Nana_Ride.Nana_Ride");
-		C.Exhaust = FVector(-128, 47, 30);
+		C.Exhaust = FVector(-128, 47, 30); C.FlameWay = FVector(-0.949, 0.068, 0.309); // both pipes point up and a little out, see art/motorcycle/source/panels.py
 		C.FlameSize = 0.75f; C.DustSize = 0.7f; C.EnginePitch = 1.35f;
 		C.Box = FVector2f(140, 60); C.WaveSize = 0.8f;
 		C.PartsAt = FVector(0.36, 0.72, 0.82); C.PartSize = 0.62f; // a bike is narrow, so everything moves in and shrinks
