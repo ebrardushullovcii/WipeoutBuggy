@@ -1,4 +1,5 @@
 #include "TowerActor.h"
+#include "FloodSet.h"
 #include "Camera/PlayerCameraManager.h"
 #include "ClamAct.h"
 #include "Kismet/GameplayStatics.h"
@@ -1001,6 +1002,7 @@ void ATowerActor::Think(float Dt)
 		const bool bSpecial = Special.HasJobs();
 		for (FSurfer* S : Targets) if (!S->bSurfsToCar && (!bSpecial || !Special.Hides(*S))) Targets[Write++] = S;
 		Targets.SetNum(Write, EAllowShrinking::No);
+		FFloodSet::Aim(*Round, Targets, true);
 	}
 	else Targets.Reset();
 	const float Before = Cooldown;
@@ -1037,6 +1039,7 @@ void ATowerActor::PlugIn(float Dt, TArray<FSurfer*>& InRange)
 	int32 Write = 0;
 	for (FSurfer* S : InRange) if (!S->bSurfsToCar && !Special.Hides(*S)) InRange[Write++] = S;
 	InRange.SetNum(Write, EAllowShrinking::No);
+	FFloodSet::Aim(*Round, InRange, true);
 	if (InRange.IsEmpty()) { Lump = -1.f; return; }
 	// It goes in early enough to come out when the tower has reloaded. Beams send a new one every second.
 	if ((Lump < 0.f && Cooldown <= FPluggedIn::Travel * Rate) || Lump > FPluggedIn::Travel + 1.f)

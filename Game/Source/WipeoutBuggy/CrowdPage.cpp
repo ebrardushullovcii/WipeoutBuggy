@@ -36,6 +36,7 @@ namespace CrowdPage
 		Flood(TEXT("Boards: after losing it nothing from the car beats them further away for"), TEXT("s"), "FloodBoardSeconds", FFloodSet::SecondsTry, 1, 0.5, 10);
 		Flood(TEXT("Boards: they take a tower's hit too this close to the car (0: never)"), TEXT("m"), "FloodBoardTowers", FFloodSet::TowersTry, 1, 5, 120);
 		Flood(TEXT("Boards: how hard somebody without one still hits the tank, towers and the car"), TEXT("%"), "FloodBoardHits", FFloodSet::HitsTry, 100, 5, 100);
+		Flood(TEXT("Boards: nobody aims at somebody who can't fall while somebody else is in reach (100: on, 0: off)"), TEXT("%"), "FloodBoardAim", FFloodSet::AimTry, 100, 100, 100);
 		P.Switch(TEXT("Boards: they break in two, and whoever is hit without one hops"), "FloodBoardShow", [] { return FFloodSet::bShown; }, [](bool b) { FFloodSet::bShown = b; }).Starts(1).EveryCar();
 		Flood(TEXT("Sets: a new one comes every (0: boards always count)"), TEXT("s"), "FloodSetEvery", FFloodSet::EveryTry, 1, 5, 120);
 		Flood(TEXT("Sets: how long one lasts"), TEXT("s"), "FloodSetSeconds", FFloodSet::LastsTry, 1, 1, 60);

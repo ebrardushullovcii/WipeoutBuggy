@@ -1,4 +1,5 @@
 #include "Arsenal.h"
+#include "FloodSet.h"
 #include "FrameBlackBox.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "GlareAct.h"
@@ -570,6 +571,7 @@ TArray<FSurfer*> AArsenal::Near(const FVector2f& At, float Radius, const FShot& 
 {
 	TArray<FSurfer*> Out = Crowd->Gather(At, Radius);
 	if (W.Info && W.Info->FlyerDamage <= 0.f) Out.RemoveAll([this](const FSurfer* S) { return Crowd->InAir(*S); });
+	FFloodSet::Aim(*Round, Out, false);
 	return Out;
 }
 

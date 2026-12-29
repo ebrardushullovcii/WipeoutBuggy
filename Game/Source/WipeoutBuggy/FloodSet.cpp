@@ -16,6 +16,23 @@ bool FFloodSet::IsIn(const ARoundGame& Round, double Now)
 
 float FFloodSet::Reach(const ARoundGame& Round, double Now) { return IsIn(Round, Now) ? ARoundGame::Try(ReachTry, "FloodSetReach") : 0.f; }
 
+bool FFloodSet::IsShielded(const ARoundGame& Round, const FSurfer& S, double Now, bool bTower)
+{
+	const ABuggyPawn* Car = Round.Car();
+	if (Now >= S.BoardUntil || S.bDead || !Car) return false;
+	const FVector At = Car->GetActorLocation();
+	const float Far = FVector2f::DistSquared(FVector2f(At.X, At.Y), S.Flat());
+	return Far >= FMath::Square(ARoundGame::Try(NearTry, "FloodBoardNear") * 100.f) && (!bTower || Far <= FMath::Square(ARoundGame::Try(TowersTry, "FloodBoardTowers") * 100.f));
+}
+
+void FFloodSet::Aim(const ARoundGame& Round, TArray<FSurfer*>& List, bool bTower)
+{
+	if (List.Num() < 2 || Boards() <= 0.f || ARoundGame::Try(AimTry, "FloodBoardAim") <= 0.f || !Round.Crowd()) return;
+	const double Now = Round.Crowd()->Clock();
+	const auto Safe = [&](const FSurfer* S) { return IsShielded(Round, *S, Now, bTower); };
+	if (List.ContainsByPredicate([&](const FSurfer* S) { return !Safe(S); })) List.RemoveAll(Safe);
+}
+
 bool FFloodSet::Saves(ACrowd& Crowd, ARoundGame& Round, FSurfer& S, float Damage, const FDamageFrom& From, double Now)
 {
 	static const FName Ram("Ram");

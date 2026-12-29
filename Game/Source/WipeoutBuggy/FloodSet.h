@@ -21,7 +21,7 @@ struct FSurfer;
 struct FFloodSet
 {
 	/** From F1. Below 0 the number in rules.csv counts. */
-	static inline float BoardsTry = -1.f, NearTry = -1.f, SecondsTry = -1.f, EveryTry = -1.f, LastsTry = -1.f, ReachTry = -1.f, TowersTry = -1.f, HitsTry = -1.f;
+	static inline float BoardsTry = -1.f, NearTry = -1.f, SecondsTry = -1.f, EveryTry = -1.f, LastsTry = -1.f, ReachTry = -1.f, TowersTry = -1.f, HitsTry = -1.f, AimTry = -1.f;
 	/** The board flies off in two halves, and whoever is hit without one hops. Only the picture and the sound. */
 	static inline bool bShown = true;
 
@@ -30,6 +30,10 @@ struct FFloodSet
 	static bool IsIn(const ARoundGame& Round, double Now);
 	/** How far from the car everybody turns to it, in metres. 0 while no set is in. */
 	static float Reach(const ARoundGame& Round, double Now);
+	/** Whether a hit from the car, or from a tower, can't beat him right now because he has just lost his board. */
+	static bool IsShielded(const ARoundGame& Round, const FSurfer& S, double Now, bool bTower);
+	/** Nobody aims at somebody who can't fall while somebody else is in reach: takes the shielded ones out of the list, unless there is nobody else in it. */
+	static void Aim(const ARoundGame& Round, TArray<FSurfer*>& List, bool bTower);
 	/** True when this hit only costs him his board, or nothing at all because he lost it a moment ago. Damage is what the hit would take. */
 	static bool Saves(ACrowd& Crowd, ARoundGame& Round, FSurfer& S, float Damage, const FDamageFrom& From, double Now);
 };

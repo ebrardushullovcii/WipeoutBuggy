@@ -213,6 +213,7 @@ FloodBoardNear,12,m,Closer to the car than this every hit beats them as always
 FloodBoardSeconds,7,s,So long after losing the board nothing from the car beats them further away
 FloodBoardTowers,60,m,This close to the car the board takes the hit of a tower too. 0: towers beat them as always
 FloodBoardHits,0.3,share,How hard a surfer without his board still hits the tank and towers and the car
+FloodBoardAim,0,switch,Weapons and towers aim at somebody who has just lost his board only when nobody else is in reach
 FloodSetEvery,0,s,Boards only count while a set is in: one comes every so many seconds. 0: they always count
 FloodSetSeconds,14,s,How long a set lasts
 FloodSetReach,0,m,While a set is in every plain surfer this close to the car turns to it
