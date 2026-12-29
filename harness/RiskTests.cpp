@@ -70,6 +70,7 @@
 #include "WeaponMapShow.h"
 #include "WeaponMerge.h"
 #include "WhistlerAct.h"
+#include <csignal>
 #include <set>
 #include <array>
 #include <cmath>

@@ -19,11 +19,16 @@ GAME_FLAGS := $(filter-out -w,$(FLAGS)) -Wno-everything -Werror=shadow -Werror=s
 	-Werror=shift-overflow -Werror=float-overflow-conversion -Werror=unreachable-code-return -Werror=unreachable-code-break \
 	-Werror=reorder -Werror=delete-non-virtual-dtor -Werror=mismatched-tags -Werror=c++11-narrowing
 WRAP := -Wl,--wrap=_ZN10ARoundGame12SurferBeatenER7FSurferRK11FDamageFrom -Wl,--wrap=_ZN6ACrowd4DrawEf -Wl,--wrap=_ZN8AArsenal4DrawEf -Wl,--wrap=_ZN10UPuffField3AddERK5FPuff -Wl,--wrap=_ZN10UPuffField7AdvanceEf -Wl,--wrap=_ZN9FTowerAct4CopyE5FName -Wl,--wrap=_ZNK9FTowerAct4SpotE5FName -Wl,--wrap=_ZN10FMergedArt7SecondsE5FNameS0_ -Wl,--wrap=_ZN10FMergedArt4SpotE5FNameS0_S0_fR10FTransformf -Wl,--wrap=_ZNK8FPropArt7SecondsE5FNameS0_ -Wl,--wrap=_ZNK8FPropArt4SpotE5FNameS0_S0_f $(if $(filter write,$(PROFILE)),-fprofile-instr-generate)
+comma := ,
 GAMEOBJ := $(filter-out $(OUT)/game/PlantDraw.o $(OUT)/game/FilmTape.o $(OUT)/game/SpeedMaterials.o $(OUT)/game/PooledMeshProxy.o,$(patsubst $(GAME)/%.cpp,$(OUT)/game/%.o,$(wildcard $(GAME)/*.cpp)))
 OWNOBJ  := $(patsubst engine/%.cpp,$(OUT)/engine/%.o,$(wildcard engine/*.cpp)) $(patsubst %.cpp,$(OUT)/own/%.o,$(wildcard *.cpp))
 
 $(OUT)/play: $(GAMEOBJ) $(OWNOBJ) $(OUT)/GameClasses.o
+ifeq ($(shell uname),Darwin)
+	python3 mac_link.py $(OUT) $@ $(CXX) $(patsubst -Wl$(comma)--wrap=%,--wrap=%,$(WRAP)) $^ -lz -lpthread
+else
 	$(CXX) $^ $(WRAP) -lz -lpthread -o $@
+endif
 
 $(OUT)/stamp: engine/generate.py $(wildcard $(GAME)/*.h) $(wildcard $(GAME)/*.cpp)
 	python3 engine/generate.py $(GAME) $(OUT) && touch $@

@@ -7,7 +7,13 @@
 // What the game's speed and look code asks of Unreal. Nothing in here does anything: the harness draws nothing and loads nothing.
 #define RETURN_QUICK_DECLARE_CYCLE_STAT(Name, Group) return TStatId()
 enum EThreadPriority { TPri_Normal, TPri_AboveNormal, TPri_BelowNormal, TPri_Highest, TPri_Lowest, TPri_SlightlyBelowNormal, TPri_TimeCritical };
-struct FPlatformTLS { static uint32 GetCurrentThreadId() { return uint32(gettid()); } };
+struct FPlatformTLS { static uint32 GetCurrentThreadId() {
+#ifdef __APPLE__
+	uint64_t Id = 0; pthread_threadid_np(nullptr, &Id); return uint32(Id);
+#else
+	return uint32(gettid());
+#endif
+} };
 template <class T> struct TObjectKey { const T* P = nullptr; TObjectKey() {} TObjectKey(const T* X) : P(X) {} bool operator==(const TObjectKey& O) const { return P == O.P; } T* ResolveObjectPtr() const { return const_cast<T*>(P); } };
 template <class T> uint32 GetTypeHash(const TObjectKey<T>& K) { return GetTypeHash((const void*)K.P); }
 enum class EDelayedRegisterRunPhase : uint8 { StartOfEnginePreInit, FileSystemReady, TaskGraphSystemReady, StatSystemReady, IniSystemReady, EarliestPossiblePluginsLoaded, ShaderTypesReady, PreObjectSystemReady, ObjectSystemReady, DeviceProfileManagerReady, EndOfEngineInit };

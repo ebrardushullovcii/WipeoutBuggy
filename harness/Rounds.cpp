@@ -4,6 +4,7 @@
 #include "Stage.h"
 #include "Arsenal.h"
 #include "BossWatch.h"
+#include "FloodWatch.h"
 #include "BuildRules.h"
 #include "BuggyPawn.h"
 #include "ClamAct.h"
@@ -651,7 +652,7 @@ namespace
 				if (bWant) { T->Press(Slot, Keys[Slot]); ItemHold = 0.f; break; }
 			}
 		}
-		FBossWatch Bosses; FSpecialWatch Specials; FSurpriseWatch Surprised;
+		FFloodWatch Flood; FBossWatch Bosses; FSpecialWatch Specials; FSurpriseWatch Surprised;
 		double FightingSeconds = 0, BoostSeconds = 0;
 		/** How thick the crowd stands and how much of it is where the player is, for each wave: samples, the sum and the most of the fullest 10 m square away from the tank,
 		    the sum and the most within 40 m of the car, samples with more than 50 there, the sum of those in front of the car within 90 m, everybody, and how many squares held more than 80. */
@@ -732,7 +733,7 @@ namespace
 			Shop(); if (Game->Wave() > 0) Stood[Game->Wave()] = Count();
 			if (bFights)
 			{
-				SeeCrowd();
+				SeeCrowd(); Flood.See(*Game, *Car);
 				FightingSeconds += Dt;
 				if (Car->GetState().bBoosting) BoostSeconds += Dt;
 				int32 LevelsNow = 0;
@@ -774,7 +775,7 @@ namespace
 			}
 			if (Every > 0 && Game->News.RoundSeconds >= NextFrame) { NextFrame = Game->News.RoundSeconds + Every; Film(); }
 		}
-		void Beaten(const FSurfer& S, const FDamageFrom& From) { const int32 Who = !From.Item.IsNone() ? -3 : From.IsCar() ? (From.Weapon == "Ram" ? -2 : -1) : From.Tower; ++Beat[{ Game->Wave(), S.Road }][Who]; if (Who == -1 || Who == -2) ++CarBeat.FindOrAdd(From.Weapon); }
+		void Beaten(const FSurfer& S, const FDamageFrom& From) { const int32 Who = !From.Item.IsNone() ? -3 : From.IsCar() ? (From.Weapon == "Ram" ? -2 : -1) : From.Tower; ++Beat[{ Game->Wave(), S.Road }][Who]; if (Who == -1 || Who == -2) ++CarBeat.FindOrAdd(From.Weapon); if (Game->Phase == ERoundPhase::Fighting) Flood.Beaten(*Game, *Car, S, From); }
 		/** How far everybody got, in tenths of their road from the sea to the tank. */
 		void SeeWhoFell()
 		{
@@ -932,6 +933,7 @@ namespace
 				// What the game's own log wrote about every wave, and what happened in it.
 				if (UPlayLog* L = UPlayLog::Get(Game)) { if (L->bInWave) L->EndWave(); L->Flush(); FString S; FList Waves, Events; if (FFileHelper::LoadFileToString(S, *L->File)) { TArray<FString> Lines; S.ParseIntoArrayLines(Lines); for (const FString& X : Lines) if (const FJson O = Parsed(X)) { const FString Kind = Text(O, TEXT("line")); if (Kind == TEXT("event")) Events.Add(MakeShared<FJsonValueObject>(O)); if (Kind == TEXT("wave")) { FJson By = MakeShared<FJsonObject>(); for (const auto& R : Reached[int32(Num(O, TEXT("wave"), 0))]) By->SetNumberField(FString(R.first.c_str()), R.second); O->SetObjectField(TEXT("reached_tank"), By); FList At; for (const int32 N : Fell[int32(Num(O, TEXT("wave"), 0))]) At.Add(MakeShared<FJsonValueNumber>(N)); O->SetArrayField(TEXT("fell_at"), At); Waves.Add(MakeShared<FJsonValueObject>(O)); } } } All->SetArrayField(TEXT("waves"), Waves); All->SetArrayField(TEXT("events"), Events); }
 				if (Yes(Job, TEXT("moments")) || Moments.Num()) { TArray<FString> Files; IFileManager::Get().FindFiles(Files, *(Saved / TEXT("RoundTests/shots/*.json")), true, false); Files.Sort(); for (const FString& F : Files) if (const FJson M = FMoments::Read(Saved / TEXT("RoundTests/shots") / F)) Moments.Add(MakeShared<FJsonValueObject>(M)); All->SetArrayField(TEXT("moments"), Moments); }
+				All->SetObjectField(TEXT("flood"), Flood.Json());
 				if (Bosses.Seen.size()) All->SetArrayField(TEXT("bosses"), Bosses.Json());
 				if (Specials.Kinds.size()) All->SetObjectField(TEXT("specials"), Specials.Json());
 				if (Surprised.Any()) All->SetObjectField(TEXT("surprises"), Surprised.Json());

@@ -60,7 +60,12 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#ifdef __APPLE__
+#include <mach/mach.h>
+#include <malloc/malloc.h>
+#else
 #include <malloc.h>
+#endif
 #include <map>
 #include <memory>
 #include <string>
@@ -91,6 +96,12 @@ namespace
 	FMemStats ReadMem()
 	{
 		FMemStats M;
+#ifdef __APPLE__
+		mach_task_basic_info Info{}; mach_msg_type_number_t Count = MACH_TASK_BASIC_INFO_COUNT;
+		if (task_info(mach_task_self(), MACH_TASK_BASIC_INFO, task_info_t(&Info), &Count) == KERN_SUCCESS) M.RssKb = int64(Info.resident_size / 1024);
+		malloc_statistics_t Heap{}; malloc_zone_statistics(nullptr, &Heap);
+		M.HeapKb = int64(Heap.size_in_use / 1024);
+#else
 		if (std::ifstream F("/proc/self/status"); F)
 		{
 			std::string Line;
@@ -106,6 +117,7 @@ namespace
 		const struct mallinfo2 MI = mallinfo2();
 		M.HeapKb = int64(MI.uordblks / 1024);
 		M.MmapKb = int64(MI.hblkhd / 1024);
+#endif
 		return M;
 	}
 

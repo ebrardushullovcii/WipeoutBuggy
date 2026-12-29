@@ -2,7 +2,7 @@
 
 **Built by agents, 23 December 2026.** The owner asked for a deep harness: place enemies and towers, simulate rounds, see what does more damage and how often you win.
 
-It plays **the game's own C++** from `Game/Source`, with the real maps, physics and tables, on a small stand-in for Unreal in `harness/engine`. Nothing is rewritten, so new enemies, towers and weapons count as soon as their code is in the game. It runs on any Linux machine in the cloud, never on the owner's PC.
+It plays **the game's own C++** from `Game/Source`, with the real maps, physics and tables, on a small stand-in for Unreal in `harness/engine`. Nothing is rewritten, so new enemies, towers and weapons count as soon as their code is in the game. It runs on any Linux machine in the cloud and on a Mac with Xcode, never on the owner's PC. The Mac's linker can't reroute calls by itself, so `mac_link.py` does it there.
 
 ## Start here
 
@@ -237,6 +237,10 @@ Drives, brakes, pauses, builds (on squares and free spots), upgrades, repairs, m
 - **`around` in a round's numbers** says how much went on near the car, one line for each wave: the wave, its seconds, how many surfers were within 40 m of the car on average, the share of the time with fewer than 10 of them, everybody on the map, the biggest crowd anywhere in a square of 60 m, how far the car was from that one, the most within 40 m at one moment and the longest uninterrupted time in that wave with fewer than 10 nearby, in seconds. Samples are about half a second apart. The robot looks after the tank first, so it meets fewer than a person who drives for the crowds would.
 - **`tank_half_seconds` in a round's numbers** is the shortest time in which half a full tank went, measured twice a second while a wave is on. 0 means the tank never lost that much. It says whether a player who sees the tank going down still has time to drive back. `harness.py mixes` keeps it for every round.
 - **Damage for each XP a tower is worth** also depends on where it stands and what else shoots there. For a fair duel, use a fixed crowd as in `tower-duel.txt`.
+
+## How full it is around the car
+
+Every round's file has `flood`, wave by wave (`harness/FloodWatch.h`): twice a second how many surfers are within 20 and 40 m of the car and in view up to 90 m, and how long somebody is in view before he falls. It also takes the circle around the car as it was ten seconds earlier and says what became of everybody who stood there: beaten by which weapon or tower, how far from the car, walked out, or still there. It counts heads, not damage.
 
 ## Is it the real game?
 
