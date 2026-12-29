@@ -592,7 +592,9 @@ void SRoundScreens::Drive(FPainter& P)
 	if (!Round->IsOver() && AItemThrower::bInGame && !FSpeedLab::bHideHudItems) ItemAim(P);
 	const bool bFew = FCalmScreen::IsOn();
 	SignsWere = SignsNow; SignsNow = FVector2f(0.f, 0.f);
-	LearnedWide = TallyWide = 0.f; ChestTagBoxes.Reset();
+	SignsCovered = MoveTemp(SignsCover); SignsCover.Reset();
+	bHelpCovers = bHelp && HelpFade > .05f && !FSpeedLab::bHideHudChests;
+	LearnedWide = TallyWide = 0.f; ChestTagBoxes.Reset(); MarkedBosses.Reset(); NoteLow = 0.f;
 	if (bFew) DriveCalm(P);
 	else
 	{
@@ -605,13 +607,16 @@ void SRoundScreens::Drive(FPainter& P)
 		if (Round->IsEndless() && !FSpeedLab::bHideHudEndless) { Record(P); if (!CornerNotes()) ToGo(P); }
 		if (!FSpeedLab::bHideHudChests) { if (CornerNotes()) Notes(P, 172.f); else Story(P); }
 		CarCorner(P);
-		if (!FSpeedLab::bHideHudWeapons) WeaponCorner(P);
+		if (!FSpeedLab::bHideHudWeapons) { WeaponCorner(P); Covers({ W - 548.f, H - 212.f }, { 548.f, 212.f }); }
 		if (!Round->IsOver() && AItemThrower::bInGame && !FSpeedLab::bHideHudItems) { ItemSlots(P); ItemTally(P, ItemsTop); }
 		CurseNote(P);
 		TutorialTip(P);
 	}
 	if (!Round->IsOver())
 	{
+		if (EdgeGuide::bFollowCamera && NoteLow > 0.f)
+			ChestTagBoxes.Add(FBox2f(FVector2f(0, 0), FVector2f(NoteRight + 8.f, NoteLow + 8.f)));
+		if (EdgeGuide::bFollowCamera) ChestTagBoxes.Append(SignsCovered);
 		// A boss who stands so close behind the car that he isn't drawn: his face where he is.
 		if (FSeeCar::bOn && FSeeCar::bOverBoss) for (const int32 i : Round->Crowd()->BossIndices())
 		{
@@ -620,6 +625,7 @@ void SRoundScreens::Drive(FPainter& P)
 			if (!All.IsValidIndex(i) || All[i].bDead || !All[i].Info->bBoss || All[i].ViewSize > .5f) continue;
 			if (!Project(All[i].Pos + FVector(0, 0, 60), Spot)) Spot = FVector2f(W * .5f, H);
 			const FVector2f At(FMath::Clamp(Spot.X, W * .5f - 420.f, W * .5f + 420.f), FMath::Clamp(Spot.Y, H * .55f, H - 96.f));
+			MarkedBosses.Add(All[i].Id);
 			P.Circle(At, 50.f, Red, 5.f, Ink); P.Image(EnemyIcon(All[i].Info->Name), At - FVector2f(42, 42), { 84, 84 });
 		}
 		if (!FSpeedLab::bHideHudChests) CarrierTags(P);
@@ -718,6 +724,7 @@ void SRoundScreens::TankBar(const FPainter& P0) const
 	const FVector2f At(W * .5f - 305.f + Hit + (Mood == 2 ? Beat(Now * 28.0) * 1.5f : 0.f), 18);
 	const FPainter& P = P0;
 	const FVector2f B = At + FVector2f(170, 34);
+	Covers(At, { 600.f, Mood == 2 ? 206.f : 133.f });
 	const FLinearColor Pipe = Mood == 2 && FMath::Frac(Now / .7) > .5 ? Red : Orange;
 	P.Fill(B + FVector2f(-14, -8), { 474, 92 }, Hex(0x0E1B28, .5f), 26);
 	P.Fill(B - FVector2f(16, 16), { 472, 96 }, Ink, 28); P.Fill(B - FVector2f(12, 12), { 464, 88 }, Pipe, 24); P.Fill(B - FVector2f(5, 5), { 450, 74 }, Ink, 20); P.Fill(B, { 440, 64 }, Empty, 16);
@@ -753,6 +760,7 @@ void SRoundScreens::BossBar(const FPainter& P)
 	ShownBoss = Share > ShownBoss ? Share : FMath::FInterpTo(ShownBoss, Share, FMath::Min(float(FApp::GetDeltaTime()), 0.05f), 6.f);
 	const FVector2f At(W * .5f - 310.f, Round->TankLook() >= 2 ? 250.f : 178.f);
 	Reaches(324.f, At.Y + 100.f); // his picture sticks out
+	Covers({ W * .5f - 324.f, At.Y }, { 648.f, 100.f });
 	P.Plate(EPlate::Navy, At, { 620, 88 });
 	P.Text(B->Info->DisplayName, At + FVector2f(104, 9), EFont::Sign, 30);
 	P.Fill(At + FVector2f(100, 46), { 502, 34 }, Ink, 9);
@@ -765,6 +773,7 @@ void SRoundScreens::Minimap(const FPainter& P) const
 {
 	const FFrameCost::FScope Cost(FFrameCost::Minimap);
 	const FVector2f At(W - 380.f, 28);
+	Covers(At, { 380.f, 295.f });
 	MiniNow = MiniMapOf(Round->MapName(), Round->MapName() == "Dam" && ADriveMap::WaterAt(Round->GetWorld()) > 300.);
 	const FRoadMap& M = Round->Map();
 	const int32 Open = Round->RoadsOpen();
@@ -934,6 +943,7 @@ void SRoundScreens::Minimap(const FPainter& P) const
 
 void SRoundScreens::CarCorner(const FPainter& P) const
 {
+	Covers({ 0.f, H - 234.f }, { 540.f, 234.f });
 	if (!FSpeedLab::bHideHudCar) LifeRing(P);
 	if (!FSpeedLab::bHideHudBoost) { XpCount(P); BoostBoard(P); }
 	if (!FSpeedLab::bHideHudBuild) { BuildHint(P); TrickButton(P); }
@@ -993,6 +1003,7 @@ void SRoundScreens::BuildHint(const FPainter& P) const
 		const float KW = FPainter::KeyWidth(HintFor(EAct::Build), P.bPad), TW = Measure(S, Font(EFont::ExtraBold, 28)).X;
 		const FVector2f A(26, H - 26 - 208 - 22 - 78);
 		P.Plate(Ready || Broken ? EPlate::Mustard : EPlate::Teal, A, { KW + TW + 58, 74 });
+		Covers(A, { KW + TW + 58, 74 });
 		P.Key(HintFor(EAct::Build), A + FVector2f(20, 14));
 		P.Text(S, A + FVector2f(34 + KW, 19), EFont::ExtraBold, 28, Ready || Broken ? Ink : Cream);
 	}
@@ -1013,6 +1024,7 @@ void SRoundScreens::TrickButton(const FPainter& P) const
 		const float KW = FPainter::KeyWidth(HintFor(EAct::Trick), P.bPad), TW = Measure(S, Font(EFont::ExtraBold, 28)).X, Wide = KW + TW + 58;
 		const FVector2f A(26 + ShakeOf("Trick"), H - 26 - 208 - 22 - 78 - 86);
 		P.Plate(bReady ? EPlate::Teal : EPlate::Navy, A, { Wide, 74 });
+		Covers(A, { Wide, 74 });
 		if (!bReady) P.Fill(A + FVector2f(8, 8), { FMath::Max((Wide - 16) * Full, 4.f), 58 }, Trick.IsOn() ? Mustard : NavyLight, 9);
 		P.Key(HintFor(EAct::Trick), A + FVector2f(20, 14));
 		// While it runs, the name lies half on the yellow bar and half on the dark sign. Dark letters vanished on the dark half, so it gets an outline instead.
@@ -1331,9 +1343,16 @@ void SRoundScreens::CarrierTags(const FPainter& P, TArray<FBox2f>* BuildBoxes) c
 		FVector2f Tip;
 		if (!Project(S.Pos + FVector(0, 0, bBuild ? 100 : S.Info->bBoss ? 880 : 460), Tip)) continue;
 		if (Tip.X < 0 || Tip.X > W || Tip.Y < 0 || Tip.Y > H) continue;
+		// It belongs above him, but not on a sign.
+		if (!bBuild && EdgeGuide::bFollowCamera && !SignRoom::Beside(Tip, Radius + 6.f, 2.f * Radius + 27.f, 6.f, ChestTagBoxes, FVector2f(W, H), 260.f, Tip)) continue;
 		const FVector2f At = Tip - FVector2f(0.f, Radius + 18.f + 3.f * Beat(Now * 4.));
 		const TArray<FVector2f> Arrow = { Tip - FVector2f(13, 11), Tip, Tip + FVector2f(13, -11) };
-		if (!bBuild) ChestTagBoxes.Add(FBox2f(At - FVector2f(Radius + 6.f, Radius + 6.f), Tip + FVector2f(Radius + 6.f, 6.f)));
+		if (!bBuild)
+		{
+			const FBox2f Badge(At - FVector2f(Radius + 6.f, Radius + 6.f), Tip + FVector2f(Radius + 6.f, 6.f));
+			ChestTagBoxes.Add(Badge);
+			if (S.Info->bBoss) MarkedBosses.Add(S.Id);
+		}
 		// Reserve the whole bob so nearby tower buttons do not move up and down with it.
 		if (BuildBoxes) BuildBoxes->Add(FBox2f(Tip - FVector2f(Radius + 6.f, 2.f * Radius + 27.f), Tip + FVector2f(Radius + 6.f, 6.f)));
 		P.Line(Arrow, Ink, 12.f);
@@ -1344,6 +1363,16 @@ void SRoundScreens::CarrierTags(const FPainter& P, TArray<FBox2f>* BuildBoxes) c
 	}
 }
 
+FVector2f SRoundScreens::Glided(FIntPoint Key, FVector2f To, float Half, float Above, float Below) const
+{
+	float Size = 1.f, Turn = 0.f;
+	const FVector2f At = TagGlide.Move(Key, To, Size, Turn, Now);
+	const FBox2f Mine(At - FVector2f(Half, Above), At + FVector2f(Half, Below));
+	if (!SignsCovered.ContainsByPredicate([&](const FBox2f& Sign) { return SignRoom::Touch(Mine, Sign); })) return At;
+	TagGlide.Arrive(Key);
+	return To;
+}
+
 void SRoundScreens::ChestTags(const FPainter& P) const
 {
 	const FVector Eye = Owner->PlayerCameraManager ? Owner->PlayerCameraManager->GetCameraLocation() : FVector::ZeroVector;
@@ -1351,6 +1380,9 @@ void SRoundScreens::ChestTags(const FPainter& P) const
 	// The closest ones first: they keep their place, and the others make way.
 	SignRoom::FArrows Room = MakeRoom();
 	Room.Placed = ChestTagBoxes;
+	if (bHelpCovers) Room.TagMost = 460.f;
+	const FLens& L = Lens.GetValue();
+	const EdgeGuide::FView Camera{ L.Matrix, Eye, Round->Car()->GetActorLocation(), 0. };
 	TArray<const FChest*> Order;
 	for (const FChest& Box : Round->Loot()->Chests()) Order.Add(&Box);
 	Order.StableSort([&Eye](const FChest& A, const FChest& B) { return FVector::DistSquared(A.At, Eye) < FVector::DistSquared(B.At, Eye); });
@@ -1358,14 +1390,38 @@ void SRoundScreens::ChestTags(const FPainter& P) const
 	{
 		const FChest& C = *Box;
 		FVector2f S;
-		if (C.bLeaving || !C.bLanded || ((C.At - Eye) | Look) < 0. || !Project(C.At + FVector(0, 0, 330), S) || S.X < 90 || S.X > W - 90 || S.Y < 180 || S.Y > H - 60) continue;
+		if (C.bLeaving || !C.bLanded) continue;
+		if (EdgeGuide::bFollowCamera)
+		{
+			const auto Body = EdgeGuide::Chest(C.At, C.bGold);
+			if (!L.bOk || !Camera.InPicture(Body)) continue;
+			if (!Project(C.At + FVector(0, 0, 330), S) || S.Y < 0.f || S.Y > H || S.X < 0.f || S.X > W)
+			{
+				if (!Project(C.At + FVector(0, 0, Body.Tall * .5f), S)) continue;
+			}
+		}
+		else if (((C.At - Eye) | Look) < 0. || !Project(C.At + FVector(0, 0, 330), S) || S.X < 90 || S.X > W - 90 || S.Y < 180 || S.Y > H - 60) continue;
 		const float Left = Round->Loot()->SecondsLeft(C), Size = FMath::Clamp(60.f * 6000.f / FMath::Max(float(FVector::Dist(C.At, Eye)), 1.f), 44.f, 74.f) * (FCalmScreen::IsOn() ? .8f : 1.f);
 		const bool bHurry = Left < 10.f;
 		const float Hop = bHurry ? FMath::Abs(FMath::Sin(Now * 7.0)) * 10.f : 3.f * FMath::Sin(Now * 3.0);
 		// Under the signs at the top, not on them.
 		if (FMath::Abs(S.X - W * .5f) < SignsWere.X + Size * .5f + 8.f) S.Y = FMath::Max(S.Y, SignsWere.Y + Size * .5f + 22.f);
 		const FString Says = ChestTimer(C.bGold, Left);
-		if (FVector2f Free; Room.Tag(S, FMath::Max(Size * .5f + 4.f, Measure(Says, Font(EFont::Black, 28)).X * .5f + 6.f), Size * .5f + 14.f, Size * .5f + 36.f, Free)) S = Free; else continue;
+		if (FVector2f Free; Room.Tag(S, FMath::Max(Size * .5f + 4.f, Measure(Says, Font(EFont::Black, 28)).X * .5f + 6.f), Size * .5f + 14.f, Size * .5f + 36.f, Free, EdgeGuide::bFollowCamera))
+		{
+			// To another place beside a sign it glides.
+			S = EdgeGuide::bFollowCamera ? Glided({ 0, EdgeGuide::PlaceId(C.At) }, Free, Size * .5f + 4.f, Size * .5f + 14.f, Size * .5f + 36.f) : Free;
+		}
+		else
+		{
+			// Full timer didn't fit. A small prize still belongs here, never at the edge.
+			if (EdgeGuide::bFollowCamera && Room.Tag(S, 16.f, 16.f, 16.f, Free, true))
+			{
+				P.Circle(Free, 16.f, Ink); P.Circle(Free, 13.f, (FCalmScreen::bGoldChests || C.bGold) ? Mustard : Purple);
+				P.Image(TEXT("chest"), Free - FVector2f(11, 11), { 22, 22 });
+			}
+			continue;
+		}
 		const FVector2f At(S.X, S.Y - Hop);
 		P.Circle(At, Size * .5f + 4.f, Ink); P.Circle(At, Size * .5f, (FCalmScreen::bGoldChests || C.bGold) ? Mustard : Purple);
 		// The rim runs down with the time.
@@ -1380,50 +1436,99 @@ void SRoundScreens::ChestTags(const FPainter& P) const
 
 void SRoundScreens::Edges(const FPainter& P) const
 {
-	struct FEdge { float Angle; const TCHAR* Piece; FString Icon; int32 Count; FString Word; int32 Rank; bool bHit; FVector2f Place; float Alpha = 1.f; bool bBoss = false; };
+	struct FEdge { float Angle; const TCHAR* Piece; FString Icon; int32 Count; FString Word; int32 Rank; bool bHit; FVector2f Place; float Alpha = 1.f; bool bBoss = false; FIntPoint Key = FIntPoint(0, 0); };
 	TArray<FEdge> List;
 	const FVector Eye = Owner->PlayerCameraManager ? Owner->PlayerCameraManager->GetCameraLocation() : FVector::ZeroVector;
 	const float View = Owner->PlayerCameraManager ? Owner->PlayerCameraManager->GetCameraRotation().Yaw : 0.f;
 	const FVector Car = Round->Car()->GetActorLocation();
-	const auto Point = [&](const FVector& To, const TCHAR* Piece, const TCHAR* Icon, int32 Count, const FString& Word, int32 Rank, bool bHit, float From = 0.f, bool bBoss = false)
+	const bool bNew = EdgeGuide::bFollowCamera;
+	const FLens& L = Lens.GetValue();
+	if (bNew && !L.bOk) return;
+	const EdgeGuide::FView Camera{ L.Matrix, Eye, Car, View };
+	EdgeHistory.Begin();
+	enum { Tank, Boss, Tower, Asleep, Home, Prize, Runaway, Dustin, Group };
+	const auto Point = [&](FIntPoint Key, const FSeeCar::FBody& Body, const TCHAR* Piece, const TCHAR* Icon, int32 Count, const FString& Word, int32 Rank, bool bHit)
 	{
-		if (FVector::Dist2D(To, Car) < From * 100.f) return;
-		FVector2f S;
-		if (Project(To + FVector(0, 0, 150), S) && S.X > 120 && S.X < W - 120 && S.Y > 60 && S.Y < H - 60 && FVector::DotProduct((To - Eye).GetSafeNormal2D(), FRotator(0, View, 0).Vector()) > 0.f && FVector::Dist2D(To, Car) < 9000.f) return;
-		const FVector D = To - Car;
-		List.Add({ (float)FRotator::ClampAxis(FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)) - View), Piece, Icon, Count, Word, Rank, bHit, FVector2f(float(To.X), float(To.Y)), 1.f, bBoss });
+		const bool bBoss = Key.X == Boss;
+		const FVector& To = Body.At;
+		float Angle;
+		if (bNew)
+		{
+			if (!Camera.Arrow(Body, EdgeHistory, Key, Angle)) return;
+		}
+		else
+		{
+			if (!Camera.OldArrow(To, Key.X == Prize, W, H, [this](FVector A, FVector2f& S) { return Project(A, S); }, Angle, bBoss ? WarnFrom : 0.f)) return;
+		}
+		List.Add({ float(FRotator::ClampAxis(Angle)), Piece, Icon, Count, Word, Rank, bHit, FVector2f(float(To.X), float(To.Y)), 1.f, bBoss, Key });
 	};
 	const double Clock = Round->Crowd()->Clock();
+	const auto TankBody = EdgeGuide::Body(FVector(Round->Map().Tank.X, Round->Map().Tank.Y, bNew ? 0 : 1900), 800, 2100);
 	if (const int32 N = FCrowdArrow::AtTank(*Round->Crowd()))
-		Point(FVector(Round->Map().Tank.X, Round->Map().Tank.Y, 1900), TEXT("edge-hit"), TEXT("enemy-surfer"), N, TEXT("Hitting tank"), 0, true);
-	if (const FSurfer* Big = Round->Crowd()->Boss()) Point(Big->Pos + FVector(0, 0, 500), TEXT("edge-hit"), EnemyIcon(Big->Info->Name), 0, TEXT("Boss"), 0, true, WarnFrom, true);
-	if (FCrowdArrow::RecentHit(Clock, Round->News.TowerHit))
-		if (const ATowerActor* T = Round->Tower(Round->News.TowerHitIndex); T && !T->IsKnockedOut())
-			Point(T->GetActorLocation(), TEXT("edge-hit"), TEXT("enemy-surfer"), 0, TEXT("Hitting tower"), 1, true);
-	// A sleeping tower can be woken by driving there.
-	for (const FFarNews& F : Round->Crowd()->Special.FarAway())
-		if (F.Who == "Lullaby") Point(F.At, TEXT("edge-warn"), EnemyIcon(F.Who), 0, F.Word, 1, false);
-	if (Round->CarHealth() <= Round->CarMax() * .3f && Round->RepairWait() <= 0.f) Point(FVector(Round->Map().Tank.X, Round->Map().Tank.Y, 1900), TEXT("edge-home"), *FChallenges::Icon(Round->DriverName(), true), 0, TEXT("Repairs"), 1, false);
-	// With few signs, the way to the surfers goes before the way to a chest.
-	const int32 ToChest = FCalmScreen::IsOn() ? 4 : 2;
+		Point({ Tank, 0 }, TankBody, TEXT("edge-hit"), TEXT("enemy-surfer"), N, TEXT("Hitting tank"), 0, true);
+	// Keep the one dedicated boss slot. A visible first boss mustn't hide the next off-screen one.
+	const int32 BossSlot = List.Num();
+	int32 NextBossId = INDEX_NONE;
+	bool bBossSeen = MarkedBosses.Num() > 0;
+	for (const int32 Index : Round->Crowd()->BossIndices())
 	{
-		// The closest chest. Its tag takes over once it is in view.
-		const FChest* Best = nullptr; double Near = 1e18;
-		for (const FChest& C : Round->Loot()->Chests()) if (!C.bLeaving) if (const double D = FVector::DistSquared(C.At, Car); D < Near) { Near = D; Best = &C; }
-		FVector2f S;
-		if (Best && !(((Best->At - Eye) | FRotator(0, View, 0).Vector()) > 0. && Project(Best->At + FVector(0, 0, 330), S) && S.X > 90 && S.X < W - 90 && S.Y > 180 && S.Y < H - 60))
+		const TArray<FSurfer>& All = Round->Crowd()->Surfers;
+		if (!All.IsValidIndex(Index)) continue;
+		const FSurfer& Big = All[Index];
+		if (Big.bDead || !Big.Info->bBoss || (bNew && (Big.bOurs || MarkedBosses.Contains(Big.Id)))) continue;
+		const auto Body = bNew ? FSeeCar::BodyOf(Big) : EdgeGuide::Body(Big.Pos + FVector(0, 0, 500), 0, 0);
+		const int32 Before = List.Num();
+		Point({ Boss, Big.Id }, Body, TEXT("edge-hit"), EnemyIcon(Big.Info->Name), 0, TEXT("Boss"), 0, true);
+		if (!bNew) break;
+		if (List.Num() > Before)
 		{
-			const FVector D = Best->At - Car;
-			List.Add({ (float)FRotator::ClampAxis(FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)) - View), (FCalmScreen::bGoldChests || Best->bGold) ? TEXT("edge-warn") : TEXT("edge-loot"), TEXT("chest"), 0, ChestTimer(Best->bGold, Round->Loot()->SecondsLeft(*Best)), ToChest, false, FVector2f(float(Best->At.X), float(Best->At.Y)) });
+			// Don't abandon the boss being followed when another one leaves the picture.
+			if (Before == BossSlot || Big.Id == GuidedBoss) NextBossId = Big.Id;
+			if (Before != BossSlot)
+			{
+				if (Big.Id == GuidedBoss) List[BossSlot] = List.Last();
+				List.SetNum(Before);
+			}
+			continue;
+		}
+		bBossSeen = true;
+		// A small face stays above a distant boss even through terrain. A carrier badge or close-up face already does this job. Once he is big enough to be known by himself, it fades out.
+		FVector2f Spot, Foot;
+		if (!Project(Body.At, Foot) || !Project(Body.At + FVector(0, 0, Body.Tall), Spot)) continue;
+		const float Alpha = 1.f - FMath::SmoothStep(60.f, 90.f, FMath::Abs(Foot.Y - Spot.Y));
+		Spot.Y -= 26.f;
+		// Somebody very far away stands at the horizon, close to the upper edge, and his head may be above it.
+		Spot = FVector2f(FMath::Clamp(Spot.X, 21.f, W - 21.f), FMath::Clamp(Spot.Y, 21.f, H - 21.f));
+		if (Alpha > .02f)
+		{
+			// Behind a sign he can't be seen at all, so there the face comes out beside it.
+			if (!SignRoom::Beside(Spot, 21.f, 21.f, 21.f, ChestTagBoxes, FVector2f(W, H), 450.f, Spot)) continue;
+			ChestTagBoxes.Add(FBox2f(Spot - FVector2f(21, 21), Spot + FVector2f(21, 21)));
+			Spot = Glided({ 1, Big.Id }, Spot, 21.f, 21.f, 21.f);
+			const FPainter Q = P.Faded(Alpha);
+			Q.Circle(Spot, 18.f, Red, 3.f, Ink); Q.Image(EnemyIcon(Big.Info->Name), Spot - FVector2f(15, 15), { 30, 30 });
+			P.Layer = Q.Layer;
 		}
 	}
-	// The chest that runs away has no arrow, unless the F1 menu wants one.
-	if (FVector Runner; ASurprises::Arrow(Round, Runner)) Point(Runner, FCalmScreen::bGoldChests ? TEXT("edge-warn") : TEXT("edge-loot"), TEXT("chest"), 0, ASurprises::ArrowText(Round), ToChest, false);
+	// Looking back is a glance at who is there. With one boss in the picture, no arrow to another one.
+	if (bNew && bBossSeen && List.Num() > BossSlot && Round->Car()->View.IsBehind()) { List.SetNum(BossSlot); NextBossId = INDEX_NONE; }
+	GuidedBoss = NextBossId;
+	if (FCrowdArrow::RecentHit(Clock, Round->News.TowerHit))
+		if (const ATowerActor* T = Round->Tower(Round->News.TowerHitIndex); T && !T->IsKnockedOut())
+			Point({ Tower, Round->News.TowerHitIndex }, EdgeGuide::Body(T->GetActorLocation(), 250, 600), TEXT("edge-hit"), TEXT("enemy-surfer"), 0, TEXT("Hitting tower"), 1, true);
+	for (const FFarNews& F : Round->Crowd()->Special.FarAway())
+		if (F.Who == "Lullaby") Point({ Asleep, EdgeGuide::PlaceId(F.At) }, EdgeGuide::Body(F.At, 250, 600), TEXT("edge-warn"), EnemyIcon(F.Who), 0, F.Word, 1, false);
+	if (Round->CarHealth() <= Round->CarMax() * .3f && Round->RepairWait() <= 0.f) Point({ Home, 0 }, TankBody, TEXT("edge-home"), *FChallenges::Icon(Round->DriverName(), true), 0, TEXT("Repairs"), 1, false);
+	const int32 ToChest = FCalmScreen::IsOn() ? 4 : 2;
+	if (const FChest* Best = ChestChoice.Pick(Round->Loot()->Chests(), Car, bNew))
+		Point({ Prize, EdgeGuide::PlaceId(Best->At) }, EdgeGuide::Chest(Best->At, Best->bGold), (FCalmScreen::bGoldChests || Best->bGold) ? TEXT("edge-warn") : TEXT("edge-loot"), TEXT("chest"), 0, ChestTimer(Best->bGold, Round->Loot()->SecondsLeft(*Best)), ToChest, false);
+	if (FVector Runner; ASurprises::Arrow(Round, Runner)) Point({ Runaway, 0 }, EdgeGuide::Chest(Runner, false), FCalmScreen::bGoldChests ? TEXT("edge-warn") : TEXT("edge-loot"), TEXT("chest"), 0, ASurprises::ArrowText(Round), ToChest, false);
 	if (const ASurprises* S = ASurprises::Of(Round); S && FDustin::bArrow && S->Dustin.IsWaiting())
-		Point(S->Dustin.Where(), TEXT("edge-loot"), DustinIcon(), 0, FString::Printf(TEXT("%d s"), FMath::CeilToInt(S->Dustin.SecondsLeft())), ToChest, false);
+		Point({ Dustin, 0 }, EdgeGuide::Body(S->Dustin.Where(), 150, 300), TEXT("edge-loot"), DustinIcon(), 0, FString::Printf(TEXT("%d s"), FMath::CeilToInt(S->Dustin.SecondsLeft())), ToChest, false);
 	if (const int32 Known = List.Num(); ToCrowd.Shown() > 0.f && FCrowdArrow::CanSearch(*Round))
 	{
-		Point(FVector(ToCrowd.At().X, ToCrowd.At().Y, Car.Z), TEXT("edge-warn"), TEXT("enemy-surfer"), ToCrowd.Count(), FString(), 3, false);
+		const FVector2f XY = ToCrowd.At();
+		Point({ Group, 0 }, EdgeGuide::Body(FVector(XY.X, XY.Y, bNew ? Round->Crowd()->Grid.HeightAt(XY) : Car.Z), 100, 220), TEXT("edge-warn"), TEXT("enemy-surfer"), ToCrowd.Count(), FString(), 3, false);
 		if (List.Num() > Known) List.Last().Alpha = ToCrowd.Shown();
 	}
 	List.StableSort([](const FEdge& A, const FEdge& B) { return A.Rank != B.Rank ? A.Rank < B.Rank : A.Count > B.Count; });
@@ -1447,13 +1552,16 @@ void SRoundScreens::Edges(const FPainter& P) const
 		const bool bUp = E.Angle > 120 && E.Angle < 240, bSays = !E.Word.IsEmpty();
 		const float Half = bSays ? FMath::Max(92.f, Measure(E.Word, Font(EFont::Black, 26)).X * .5f + 6.f) : 92.f;
 		FVector2f Place;
-		if (!Room.Put(E.Angle, Half * K, (bUp && bSays ? 114.f : 92.f) * K, (!bUp && bSays ? 104.f : 92.f) * K, Place)) continue;
+		if (!Room.Put(E.Angle, Half * K, (bUp && bSays ? 114.f : 92.f) * K, (!bUp && bSays ? 104.f : 92.f) * K, Place, bNew)) continue;
+		// Below the car it is smaller, and to another place it glides.
+		float Size = bNew && E.Angle == 180.f ? .75f : 1.f, Turn = E.Angle;
+		if (bNew) Place = EdgeGlide.Move(E.Key, Place, Size, Turn, Now);
 		const float X = Place.X, Y = Place.Y;
 		++ArrowsDrawn; ArrowsOnSign += bSign && Room.OnGate(X, Y);
 		const float Pulse = E.bHit ? 1.f + .07f * Beat(Now * 14.0) : 1.f;
-		const FPainter Q = P.Group({ X, Y }, { 0, 0 }, K).Faded(E.Alpha);
+		const FPainter Q = P.Group({ X, Y }, { 0, 0 }, K * Size).Faded(E.Alpha);
 		const FVector2f C(0, 0);
-		Q.Piece(E.Piece, C - FVector2f(89, 89) * Pulse, FVector2f(178, 178) * Pulse, FLinearColor::White, E.Angle);
+		Q.Piece(E.Piece, C - FVector2f(89, 89) * Pulse, FVector2f(178, 178) * Pulse, FLinearColor::White, Turn);
 		Q.Image(E.Icon, C - FVector2f(39, 41), { 78, 78 });
 		if (E.Count > 0)
 		{
@@ -1772,6 +1880,7 @@ void SRoundScreens::Help(const FPainter& P) const
 	const float Sc = FCalmScreen::IsOn() ? 1.f : FMath::Clamp(FMath::Min(Down / Size.Y, Along / Size.X), .5f, 1.f);
 	const FPainter Q = P.Group(At, Size, Sc, 0.f, { 0.f, 0.f });
 	Q.Plate(EPlate::Navy, { 0, 0 }, Size);
+	Covers(At, Size * Sc);
 	for (int32 i = 0; i < Rows.Num(); ++i)
 	{
 		Q.Key(Rows[i].K, FVector2f(26, 24 + i * 54));

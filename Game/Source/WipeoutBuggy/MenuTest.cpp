@@ -2556,7 +2556,7 @@ void AMenuTest::Tick(float)
 		Menu = Player.IsValid() ? Player->Menu() : nullptr;
 		Round = Player.IsValid() ? Player->GetRound() : nullptr;
 		if (!Menu || !Menu->bPainted) { Menu = nullptr; return; }
-		Fill();
+		if (Name == TEXT("arrows")) FillArrows(); else Fill();
 	}
 	if (Typing.Num())
 	{

@@ -6,7 +6,7 @@ What's decided about the game, and what's still open. Read this before you chang
 
 **When something new is decided,** add it here with its date, and replace the old line instead of keeping both. Keep the owner's decisions apart from the ones agents made.
 
-*Last updated: 28 December 2026, with the next wave, path symbols, side-by-side upgrades, tower positions, sales and two goals. Before that, 27 December 2026, with how hard the game is, the island build view, the tutorial, and fixed prices and goals for towers. Before that: 26 December, 13:42 UTC, with what the five newer maps get, and about 04:30 UTC, with the two trucks and F1 in the friends' copy, 25 December, about 17:00 UTC, with what we're working toward, and 01:11 UTC, with five small rules from the bug hunt, and 24 December, 19:30, with more kinds of towers per map, and 03:55, after the owner played the version from 02:52. What he said about it comes first and beats everything older. Lines marked **new** are from 23 December.*
+*Last updated: 29 December 2026, with edge arrows. Before that, 28 December 2026, with the next wave, path symbols, side-by-side upgrades, tower positions, sales and two goals. Before that, 27 December 2026, with how hard the game is, the island build view, the tutorial, and fixed prices and goals for towers. Before that: 26 December, 13:42 UTC, with what the five newer maps get, and about 04:30 UTC, with the two trucks and F1 in the friends' copy, 25 December, about 17:00 UTC, with what we're working toward, and 01:11 UTC, with five small rules from the bug hunt, and 24 December, 19:30, with more kinds of towers per map, and 03:55, after the owner played the version from 02:52. What he said about it comes first and beats everything older. Lines marked **new** are from 23 December.*
 
 ## Decided by the owner
 
@@ -318,6 +318,10 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 - **New:** opening it shows the mouse cursor, everything in it can be clicked, and the game keeps running.
 
 ## Decided by agents, not confirmed by the owner
+
+### Edge arrows · 29 December 2026
+
+- An arrow helps you turn the camera. Once any part of the target's body is in the frame, the arrow goes away, even at long range or behind a hill. Turning away would make it harder to find. A chest keeps its tag where there's room. A distant boss without a carrier badge gets a small face above his head. See [the driving signs](calm-screen.md#edge-arrows).
 
 ### Building · 27 December 2026
 
