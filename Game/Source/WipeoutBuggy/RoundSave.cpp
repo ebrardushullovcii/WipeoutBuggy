@@ -930,6 +930,7 @@ TSharedRef<FJsonObject> FRoundSave::Snap(const ARoundGame& R, const UProfile& Me
 		Put(One, TEXT("kind"), S.Info->Name); One->SetNumberField(TEXT("road"), S.Road); Put(One, TEXT("along"), S.Along); Put(One, TEXT("off"), S.Off);
 		PutPlace(One, S.Pos);
 		if (S.bChestCarrier) One->SetBoolField(TEXT("carrier"), true);
+		if (S.bExtraRider) One->SetBoolField(TEXT("extraRider"), true);
 		// A rider has either a destination inland or a timed crossing. A surfer
 		// swept along by a weapon also has mood Ride, but owns neither route.
 		if (S.Mood == ESurferMood::Ride && S.bSurfsToCar && (S.bRidesIn || S.bRodeToCar || S.bInBreaker))
@@ -943,6 +944,7 @@ TSharedRef<FJsonObject> FRoundSave::Snap(const ARoundGame& R, const UProfile& Me
 				Put(Board, TEXT("slotX"), S.CrestSlot.X); Put(Board, TEXT("slotY"), S.CrestSlot.Y);
 				if (S.bCommitted) Board->SetBoolField(TEXT("committed"), true);
 				Put(Board, TEXT("checkAt"), S.RideSide);
+				Board->SetNumberField(TEXT("spread"), S.Look);
 				Put(Board, TEXT("turn"), S.RideTo.Y);
 			}
 			else if (S.bRidesIn) { Put(Board, TEXT("toX"), S.RideTo.X); Put(Board, TEXT("toY"), S.RideTo.Y); }
@@ -980,6 +982,7 @@ TSharedRef<FJsonObject> FRoundSave::Snap(const ARoundGame& R, const UProfile& Me
 		Put(M, TEXT("rush"), R.RushAt > 0.0 ? R.RushAt - Now : 0.0);
 		M->SetBoolField(TEXT("shield"), R.bShield);
 		M->SetNumberField(TEXT("waveSize"), R.WaveSize);
+		if (R.Surfers->NextSmallCrest > Now) Put(M, TEXT("nextCrest"), R.Surfers->NextSmallCrest - Now);
 		for (const ARoundGame::FGroup& G : R.Queue)
 		{
 			const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
@@ -1083,6 +1086,7 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 		R.WaveClock = R.News.WaveStarted = Now - Since;
 		if (Has(M, TEXT("shield"))) R.bShield = Yes(M, TEXT("shield"));
 		if (Has(M, TEXT("waveSize"))) R.WaveSize = Whole(M, TEXT("waveSize"), 100000, 0, R.WaveSize);
+		if (ACrowd::bBreakingWaves && Has(M, TEXT("nextCrest"))) R.Surfers->NextSmallCrest = Now + Num(M, TEXT("nextCrest"), 0., 19.);
 		if (Has(M, TEXT("queue")))
 		{
 			R.Queue.Reset();
@@ -1168,6 +1172,7 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 		const float Long = R.Roads.Roads[Road].Length(), Along = Has(One, TEXT("along")) || !bPlace ? (float)Num(One, TEXT("along"), 0.0, Long) : R.Roads.Roads[Road].Closest(FVector2f(At.X, At.Y));
 		FSurfer& S = R.Surfers->Spawn(Kind, Road, Along, (float)Num(One, TEXT("off"), -5000.0, 5000.0), 1.f, 1.f);
 		S.bChestCarrier = Yes(One, TEXT("carrier"));
+		S.bExtraRider = S.Info->bCrowd && !S.bChestCarrier && Yes(One, TEXT("extraRider"));
 		if (One->HasField(TEXT("part"))) S.Part = (float)Num(One, TEXT("part"), 0.01, 100.0);
 		S.MaxHealth = (float)Num(One, TEXT("most"), 0.01, 1e9, S.MaxHealth); S.Health = (float)Num(One, TEXT("health"), 0.01, S.MaxHealth, S.MaxHealth); S.Hits = (float)Num(One, TEXT("hits"), 0.0, 1000.0, 1.0);
 		if (Has(One, TEXT("free")) || bPlace) { S.bFree = Yes(One, TEXT("free")); S.LeaveAt = (float)Num(One, TEXT("leaveAt"), 0.0, Long); S.Gate = FMath::RoundToInt32(Num(One, TEXT("gate"), -1.0, FWalkGrid::Gates - 1.0, -1.0)); }
@@ -1202,6 +1207,7 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 					S.CrestSlot = FVector2f(Num(Board, TEXT("slotX"), -5000., 5000.), Num(Board, TEXT("slotY"), -1500., 1500.));
 					S.bCommitted = S.bFree && Yes(Board, TEXT("committed"));
 					S.RideSide = float(Num(Board, TEXT("checkAt"), 0., 19.));
+					if (Has(Board, TEXT("spread"))) S.Look = float(Num(Board, TEXT("spread"), 0., 1.));
 					S.RideTo.Y = float(Num(Board, TEXT("turn"), -1., 1.));
 				}
 				else if (bIn) S.RideTo = FVector2f(Num(Board, TEXT("toX"), -1e6, 1e6), Num(Board, TEXT("toY"), -1e6, 1e6));

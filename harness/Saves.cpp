@@ -2609,12 +2609,14 @@ namespace
 		R->Queue.Add({ C.Clock() + 8., "Surfer", 7, 0, 0.f, INDEX_NONE, false, true, true });
 		R->Queue.Add({ C.Clock() + 9., "Surfer", 3, 0 });
 		const TGuardValue<bool> Breakers(ACrowd::bBreakingWaves, true);
+		C.NextSmallCrest = C.Clock() + 3.5;
 		for (int i = 0; i < 3; ++i)
 		{
 			FSurfer& S = C.Spawn("Surfer", 0, 10.f + i, 0.f, 1.f, 1.f);
 			if (i == 2)
 			{
 				S.SoftUntil = C.Clock() + 2.5;
+				S.bExtraRider = true;
 				S.StopUntil = C.Clock() + 2.;
 				S.StopClip = ESurferClip::WhichWay;
 				continue;
@@ -2629,18 +2631,24 @@ namespace
 			S.RideCrossing = 5.5f;
 			S.CarAgain = C.Clock() + 10.;
 		}
+		FSurfer& OnBoard = C.Spawn("Surfer", 0, 9.f, 0.f, 1.f, 1.f);
+		OnBoard.bInBreaker = OnBoard.bSurfsToCar = true;
+		OnBoard.Mood = ESurferMood::Ride;
+		OnBoard.Look = .25f;
 		FString Text;
 		FJsonSerializer::Serialize(FRoundSave::Snap(*R, *P), TJsonWriterFactory<>::Create(&Text));
 		TSharedPtr<FJsonObject> Given;
 		if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Given) || !Given) { Expect(false, "parsed board moment"); return; }
 		Expect(FRoundSave::Get().LoadOther(*R, *P, Given.ToSharedRef()), "board moment loads");
 		Expect(R->Queue.Num() == 2 && R->Queue[0].bRidesIn && R->Queue[0].bLooked && !R->Queue[1].bRidesIn, "only the boarding group rides");
-		if (C.Surfers.Num() != 3) { Expect(false, "three surfers restored"); return; }
+		if (C.Surfers.Num() != 4) { Expect(false, "four surfers restored"); return; }
+		Expect(C.NextSmallCrest == C.Clock() + 3.5 && C.Surfers[3].bInBreaker && C.Surfers[3].Look == .25f, "the next burst and the road exit resume together");
 		const FSurfer& A = C.Surfers[0];
 		const FSurfer& B = C.Surfers[1];
 		Expect(A.Mood == ESurferMood::Ride && A.bRidesIn && A.bSurfsToCar && A.RideTo.X == 1250.f && A.RideTo.Y == -3500.f, "inland trip keeps its destination");
 		Expect(B.bRodeToCar && B.bSurfsToCar && !B.bRidesIn && B.Mood == ESurferMood::Ride && B.Vel.Y == -400. && B.MoodTime == 1.25f && B.RideCrossing == 5.5f, "crossing keeps direction and time");
 		Expect(!C.Surfers[2].bSurfsToCar, "walker stays on foot");
+		Expect(C.Surfers[2].bExtraRider && R->XpShare(C.Surfers[2]) == 0.f, "an extra rider stays unrewarded after loading");
 		Expect(C.Surfers[2].SoftUntil == C.Clock() + 2.5 && C.Surfers[2].StopUntil == C.Clock() + 2. &&
 			C.Surfers[2].StopClip == ESurferClip::WhichWay && C.Surfers[2].MoodTime == .5f, "recovery resumes partway through the tumble");
 

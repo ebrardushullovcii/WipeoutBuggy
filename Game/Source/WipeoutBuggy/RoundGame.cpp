@@ -395,7 +395,7 @@ bool ARoundGame::LandingFor(FGroup& G, const TArray<int32>& Full, float Room)
 	return true;
 }
 
-float ARoundGame::XpShare(const FSurfer& Who) const { return (Waves.IsValidIndex(WaveNow - 1) ? Waves[WaveNow - 1].XpMultiplier : 1.f) * Who.Part; }
+float ARoundGame::XpShare(const FSurfer& Who) const { return Who.bExtraRider ? 0.f : (Waves.IsValidIndex(WaveNow - 1) ? Waves[WaveNow - 1].XpMultiplier : 1.f) * Who.Part; }
 
 float ARoundGame::FloodShare(int32 OfWave)
 {
@@ -738,14 +738,19 @@ void ARoundGame::Fight(float Dt)
 					Detail("bouncer_no", FVector(Door.X, Door.Y, 300.), 4.f, true);
 				}
 				Noise("Arrive", FVector(Ship.X, Ship.Y, 300.));
-				for (int32 i = 0; i < G.Count; ++i)
+				const bool bBoarding = Who.bCrowd && G.bRidesIn;
+				int32 Extra = bBoarding && ACrowd::bBreakingWaves ? Surfers->ExtraRiders(G.Road, G.Enemy, G.Count) : 0;
+				if (Extra && Full.IsValidIndex(G.Road)) Extra = FMath::Min(Extra, FMath::Max(0, FMath::FloorToInt(Room) - Full[G.Road] - G.Count));
+				WaveSize += Extra;
+				for (int32 i = 0; i < G.Count + Extra; ++i)
 				{
 					FSurfer& S = Surfers->Spawn(G.Enemy, G.Road, Dice.FRand() * (Who.bCrowd && Room > 0.f ? FMath::Max(Rule("LandingDeep"), 6.f) : 6.f), Dice.FRandRange(-500.f, 500.f), Surfers->Newer.Health(G.Enemy, W.HealthMultiplier * (bBoss ? DifficultyInfo().BossHealth * TougherBosses : DifficultyInfo().EnemyHealth * TougherSurfers)) * OneOf(Who) * (Who.bCrowd ? FloodTough(WaveNow) : 1.f), W.DamageMultiplier * DifficultyInfo().EnemyDamage * OneOf(Who));
 					S.bChestCarrier = G.bChest && i == 0;
+					S.bExtraRider = i >= G.Count;
 					S.Part = OneOf(Who);
 				}
-				if (Full.IsValidIndex(G.Road)) Full[G.Road] += G.Count;
-				if (Who.bCrowd && G.bRidesIn) Surfers->RideIn(G.Road, G.Count);
+				if (Full.IsValidIndex(G.Road)) Full[G.Road] += G.Count + Extra;
+				if (bBoarding) Surfers->RideIn(G.Road, G.Count + Extra, Extra);
 			}
 		}
 		const FFrameCost::FScope Its(FFrameCost::Walk);

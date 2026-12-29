@@ -1197,7 +1197,18 @@ void ACrowd::FullestAtLandings(TArray<int32>& Out) const
 	for (int32 r = 0; r < N; ++r) Out[r] = FMath::Max(Out[r], Beach[r] / 2);
 }
 
-void ACrowd::RideIn(int32 Road, int32 Count)
+int32 ACrowd::ExtraRiders(int32 Road, FName Name, int32 Count) const
+{
+	const int32 Wave = Round->Wave();
+	if (!bBreakingWaves || !BreakingWaves::ExtraPercent || Wave < 10 || !BreakingWaves::InBurst(Wave, Now, NextSmallCrest)
+		|| !BreakingWaves::CanRide(Name, Wave) || !Round->Car() || Round->Nonstop.IsQuiet(Now)
+		|| !Grid.IsLoaded() || !Map->Roads.IsValidIndex(Road) || Grid.Left(Map->Roads[Road].At(0.f)) < 0.f) return 0;
+	// Leave room for the next regular groups. No backlogged extras on a full island.
+	const int32 Space = FMath::Max(0, MostAtOnce() - Alive() - Count - 60);
+	return FMath::Min(Space, FMath::RoundToInt(Count * BreakingWaves::ExtraPercent * .01f));
+}
+
+void ACrowd::RideIn(int32 Road, int32 Count, int32 Extra)
 {
 	const ABuggyPawn* Buggy = Round->Car();
 	if (!Buggy || !Grid.IsLoaded() || !Map->Roads.IsValidIndex(Road) || Round->Nonstop.IsQuiet(Now)) return;
@@ -1207,10 +1218,11 @@ void ACrowd::RideIn(int32 Road, int32 Count)
 	const int32 Wave = Round->Wave();
 	// A single middle-wave group can be just twelve riders. Let consecutive
 	// landings ride together, then leave a gap for ordinary tank pressure.
-	const double Burst = Wave >= 10 ? 1.6 : 0.;
-	if (bBreakingWaves && Wave >= BreakingWaves::FirstWave && (Wave >= 19 || Now + Burst >= NextSmallCrest))
+	if (bBreakingWaves && BreakingWaves::InBurst(Wave, Now, NextSmallCrest))
 	{
-		const int32 Riders = Wave >= 10 ? Count : FMath::Min(Count, 5 + 2 * (Wave - 6));
+		// Extra riders arrive last. For every pair, one of the original
+		// riders can keep the ordinary route towards the tank.
+		const int32 Riders = Wave >= 10 ? Count - Extra / 2 : FMath::Min(Count, 5 + 2 * (Wave - 6));
 		if (BreakingWave(Road, Riders))
 		{
 			if (Wave < 19 && Now >= NextSmallCrest) NextSmallCrest = Now + (Wave < 10 ? 25 - Wave : 4);
@@ -1256,14 +1268,13 @@ void ACrowd::RideIn(int32 Road, int32 Count)
 	}
 }
 
-// Only divert ordinary boarding groups, after the landing has been chosen and paid for.
-// No extra spawn, health or loot.
+// Only use surfers from the current landing, after its road has been chosen.
 bool ACrowd::BreakingWave(int32 Road, int32 Count)
 {
 	if (Round->Wave() < BreakingWaves::FirstWave || Count < 1 || Count > Surfers.Num()) return false;
 	const int32 First = Surfers.Num() - Count;
 	const FName Name = Surfers[First].Info->Name;
-	if (Name != "Surfer" && Name != "SurferNoodles" && !(Round->Wave() >= 10 && Name == "SurferKitchen")) return false;
+	if (!BreakingWaves::CanRide(Name, Round->Wave())) return false;
 	const FVector2f Origin = Map->Roads[Road].At(7.f);
 	const int32 Across = FMath::Min(Count, 13);
 	for (int32 i = 0; i < Count; ++i)
@@ -1299,7 +1310,11 @@ void ACrowd::RideBreaker(FSurfer& S, float Dt)
 	};
 	const float Pace = FMath::Clamp(SpeedScale, 0.f, 1.f);
 	const float Step = 3000.f * Pace * Dt * (1.f - S.Slowed(Now));
-	const bool bClose = FVector2f::DistSquared(Here, Start) < FMath::Square(520.f) && FMath::Abs(S.Pos.Z - At.Z) < 230.;
+	const auto AtCar = [&]()
+	{
+		return Car && FVector2f::DistSquared(Here, S.Flat()) < FMath::Square(520.f) && FMath::Abs(S.Pos.Z - At.Z) < 230.;
+	};
+	const bool bClose = AtCar();
 	const auto Land = [&](bool bSplash)
 	{
 		S.Vel = FVector::ZeroVector;
@@ -1469,7 +1484,13 @@ void ACrowd::RideBreaker(FSurfer& S, float Dt)
 	if (FMath::Abs(Z - S.Pos.Z) > 98. || !ClearLane(Start, P) || Blocked(P, Z)) { Land(false); return; }
 	S.Pos = FVector(P.X, P.Y, Z);
 	S.Yaw = FMath::RadiansToDegrees(FMath::Atan2(Left.Y, Left.X));
-	if (Left.SizeSquared() <= Move.SizeSquared() + 1.f) Land(S.bCommitted);
+	if (Left.SizeSquared() <= Move.SizeSquared() + 1.f)
+	{
+		// A long frame can finish a short approach leg before the next
+		// steering check. Only the final crossing ends the ride.
+		if (S.bCommitted) Land(AtCar());
+		else S.RideSide = 0.f;
+	}
 }
 
 

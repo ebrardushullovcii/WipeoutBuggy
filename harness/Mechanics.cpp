@@ -1544,6 +1544,15 @@ namespace
 			if (S.bInBreaker) Expect(S.CrestCentre == Way, "no steering after a dodge");
 		}
 		Expect(ACrowd::IsFoe(S) && S.SoftUntil > C.Clock(), "the wave breaks at the crossing");
+		Expect(S.StopUntil > C.Clock(), "a dodge costs the rider time even after a committed turn");
+		FSurfer& Approach = C.Surfers[6];
+		Approach.bFree = true;
+		Approach.Pos = FVector(InFront.X, InFront.Y, C.Grid.HeightAt(InFront) + 60.f);
+		Approach.CrestCentre = InFront + Facing * 30.f;
+		Approach.RideSide = 1.f;
+		Car->PlaceAt(Car->GetActorLocation(), FVector(-Facing.X, -Facing.Y, 0.), 0.f);
+		C.RideBreaker(Approach, .25f);
+		Expect(Approach.bInBreaker && !Approach.bCommitted && Approach.RideSide == 0.f, "finish a steering leg without losing the board");
 		C.Hurt(S, .1f, { INDEX_NONE, "SquirtGun" });
 		Expect(S.bDead && C.Alive() == 11, "one real hit sends a landed rider flying");
 		FSurfer& Miss = C.Surfers[3];
@@ -1598,6 +1607,16 @@ namespace
 		FSurfer& Ordinary = C.Surfers.Last();
 		C.Hurt(Ordinary, 1.f, { INDEX_NONE, "SquirtGun" });
 		Expect(!Ordinary.bDead, "the same rider walking normally keeps the armour");
+		{
+			const TGuardValue<int32> Extra(BreakingWaves::ExtraPercent, 50);
+			const TGuardValue<int32> Limit(ACrowd::MostHere, C.Alive() + 70);
+			Expect(C.ExtraRiders(0, "Surfer", 10) == 0, "leave the last places for ordinary groups");
+			ACrowd::MostHere += 5;
+			Expect(C.ExtraRiders(0, "Surfer", 10) == 5 && C.ExtraRiders(0, "CarHunter", 10) == 0, "only eligible groups bring extra riders");
+			Expect(Round->XpShare(Ordinary) > 0.f, "ordinary riders keep their reward");
+			Ordinary.bExtraRider = true;
+			Expect(Round->XpShare(Ordinary) == 0.f, "an extra rider adds no XP, stars or chest chance");
+		}
 	}
 
 	static void TestRiderCrossing()
