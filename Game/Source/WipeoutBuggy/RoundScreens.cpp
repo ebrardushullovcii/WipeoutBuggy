@@ -2,6 +2,7 @@
 #include "FlyerFacts.h"
 #include "NameSpelling.h"
 #include "PathLines.h"
+#include "SeeCar.h"
 #include "SpeedSwitches.h"
 #include "ViewCull.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -611,6 +612,16 @@ void SRoundScreens::Drive(FPainter& P)
 	}
 	if (!Round->IsOver())
 	{
+		// A boss who stands so close behind the car that he isn't drawn: his face where he is.
+		if (FSeeCar::bOn && FSeeCar::bOverBoss) for (const int32 i : Round->Crowd()->BossIndices())
+		{
+			const TArray<FSurfer>& All = Round->Crowd()->Surfers;
+			FVector2f Spot;
+			if (!All.IsValidIndex(i) || All[i].bDead || !All[i].Info->bBoss || All[i].ViewSize > .5f) continue;
+			if (!Project(All[i].Pos + FVector(0, 0, 60), Spot)) Spot = FVector2f(W * .5f, H);
+			const FVector2f At(FMath::Clamp(Spot.X, W * .5f - 420.f, W * .5f + 420.f), FMath::Clamp(Spot.Y, H * .55f, H - 96.f));
+			P.Circle(At, 50.f, Red, 5.f, Ink); P.Image(EnemyIcon(All[i].Info->Name), At - FVector2f(42, 42), { 84, 84 });
+		}
 		if (!FSpeedLab::bHideHudChests) CarrierTags(P);
 		if (!FSpeedLab::bHideHudChests && !FSpeedLab::bNoNumbers) ChestTags(P);
 		if (!FSpeedLab::bHideHudEdges)

@@ -91,6 +91,7 @@ private:
 	void FillWaveSigns();
 	void FillBoost();
 	void FillCrowded();
+	void FillBossWay();
 	/** In MenuTowerWindow.cpp. */
 	void FillTowerWindow();
 	/** In MenuFinishTip.cpp. */

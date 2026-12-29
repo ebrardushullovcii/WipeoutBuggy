@@ -13,7 +13,7 @@ struct FPositionVertexBuffer { bool GetAllowCPUAccess() const { return false; } 
 struct FStaticMeshVertexBuffers { FPositionVertexBuffer PositionVertexBuffer; };
 struct FStaticMeshLODResources { FStaticMeshSectionArray Sections; FStaticMeshVertexBuffers VertexBuffers; int32 GetNumVertices() const { return 0; } int32 GetNumTriangles() const { return 0; } };
 struct FPerPlatformFloat { FPerPlatformFloat() {} FPerPlatformFloat(float F) : Default(F) {} float Default = 0; float GetValue() const { return Default; } };
-struct FStaticMeshRenderData { TArray<FStaticMeshLODResources> LODResources; FPerPlatformFloat ScreenSize[8]; };
+struct FStaticMeshRenderData { FBoxSphereBounds Bounds; TArray<FStaticMeshLODResources> LODResources; FPerPlatformFloat ScreenSize[8]; };
 struct FMeshDescription; struct FBuildMeshDescriptionsParams { bool bBuildSimpleCollision = false, bFastBuild = false, bAllowCpuAccess = false, bCommitMeshDescription = true, bMarkPackageDirty = true, bUseHashAsGuid = false; };
 struct FWorldContext { int WorldType = 0; UWorld* W_ = nullptr; UWorld* World() const { return W_; } };
 struct FPrimitiveInstanceId { int32 Id = INDEX_NONE; bool IsValid() const { return Id != INDEX_NONE; } int32 GetAsIndex() const { return Id; } bool operator==(const FPrimitiveInstanceId& O) const { return Id == O.Id; } };
