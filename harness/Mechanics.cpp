@@ -3109,15 +3109,25 @@ namespace
 		{
 			const float Start = B->Road == 3 ? 52.f : (B->From + B->Until) * .5f;
 			FSurfer& S = Down("SurferLeader", B->Road - 1, Start, B->Road == 3 ? 460.f : 0.f);
-			Run(3);
-			Expect(S.Mood == ESurferMood::GoHome && S.Along > Start + 12.f && S.Along < Start + 18.f, "belt carries the return point during stun");
 			Run(2);
+			Expect(S.Mood == ESurferMood::GoHome && S.Along > Start + 8.f && S.Along < Start + 12.f, "belt carries the return point during stun");
+			Run(3);
 			Expect(S.Mood == ESurferMood::Walk && S.Along > Start + 25.f, "leader rejoins and walks on");
 		}
-		// At the ordinary belt speed a carrier is slower than the belt.
+		// At ordinary speed a belt outruns a carrier. With manual waves this
+		// one survivor can leave the player waiting for the wave to end.
+		const TGuardValue<bool> Manual(FNonstop::bByHand, true);
+		Round->StartWave();
+		Round->SkipQueue();
 		FSurfer& Carrier = Down("CrowdCarrier", 2, 52.f, 0.f);
-		Run(6);
-		Expect(Carrier.Mood == ESurferMood::Walk && Carrier.Along > 85.f, "slower carrier walks on");
+		{
+			const TGuardValue<double> Old(Rejoin->Value, 0.);
+			Run(60);
+			Round->CheckEnd();
+			Expect(Round->GetPhase() == ERoundPhase::Fighting && C.Alive() == 1 && Carrier.Mood == ESurferMood::GoHome, "control leaves the last carrier on the belt");
+		}
+		Run(3);
+		Expect(Carrier.Mood == ESurferMood::Walk && Carrier.Along > 100.f, "slower carrier walks on");
 		// Equal speeds used to leave the last walker running in place indefinitely.
 		const TGuardValue<double> SameSpeed(Speed->Value, 6.);
 		FSurfer& Last = Down("Surfer", 2, 52.f, 0.f);
