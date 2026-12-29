@@ -77,12 +77,12 @@ enemies: 40 Surfer on road 2 at 35
 enemies: 6 TowerBreaker on road 2 at 35
 set: square_kinds.*.Amount = 0
 
-[Flyers, square 22]
-tower: LightningTower 0/4 on square 22
+[Flyers, square 4]
+tower: LightningTower 0/4 on square 4
 enemies: 30 KiteSurfer on road 3 at 205
 
 [Flyers, without]
-tower: LightningTower 0/4 on square 22
+tower: LightningTower 0/4 on square 4
 enemies: 30 KiteSurfer on road 3 at 205
 set: square_kinds.*.Amount = 0
 

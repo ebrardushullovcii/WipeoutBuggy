@@ -82,12 +82,12 @@ X and Y are metres, as in `map_sites.csv`. Distances are to the middle of the ro
 
 | Square | X, Y | Kind | Why there, and what it costs |
 |---:|---|---|---|
+| 4 | -3, 103 | Flyers | 35 m from the tank, where kites from all four roads come together. The last stop for everybody else |
 | 5 | 13, 72 | Strong | The last stop: whoever is left passes here, 18 m from Orchard. Hardly anything before that is in reach |
 | 6 | -59, -35 | XP | Beside Shipwreck, the only road that is open from the start, so a tower earns from wave 1. 166 m from the tank and useless for the others |
 | 15 | 96.3, 46.7 | Far | 40 m from Shipwreck and 27 m from Beacon. Only more range covers both well |
 | 19 | 161, 6 | Slow | Slows Beacon before other towers get their turn. Useless for the other three roads |
 | 21 | -137, 170 | Crowds | A long stretch of Orchard, far out. Only from wave 13 on, and one road only |
-| 22 | -38, 83 | Flyers | Late on Orchard, so few get past, but it covers one road |
 | 28 | -33.4, 122.2 | Crowds | Beside 29, and between the same two roads. **The pair of the Coast:** merged they have Far and Crowds |
 | 29 | -30.3, 140 | Far | 39 m from Orchard and 23 m from High Tide. The bonus brings the second road into reach |
 
@@ -95,12 +95,12 @@ X and Y are metres, as in `map_sites.csv`. Distances are to the middle of the ro
 
 | Square | X, Y | Kind | Why there, and what it costs |
 |---:|---|---|---|
+| 3 | -38, 12 | Flyers | 40 m from the tank, where kites from all four roads come together. The last stop for everybody else |
 | 5 | 33, -11 | Strong | 16 m from the end of Kiln Bend, with the end of North Rim in sight. Only the last metres |
 | 6 | -219, -138 | XP | Near the first landing, on the road that is open from the start. 259 m from the tank, alone |
 | 9 | -102, -86.6 | Crowds | In the bend of Salt Flats, halfway. One road only |
 | 12 | -9, -68 | Far | 29 m from Salt Flats and 45 m from Kiln Bend. **The pair of Redwater with 14:** Far and Crowds between the first two roads |
 | 14 | 9, -68 | Crowds | 29 m from Kiln Bend, beside 12. Off both roads, so short ranges reach little |
-| 22 | -64, 29 | Flyers | Beside Old Mine, late. One road only |
 | 25 | -119, 101 | Slow | In the middle of Old Mine, early enough for others to use it |
 
 ### The giant dam (Dam)
@@ -109,11 +109,11 @@ X and Y are metres, as in `map_sites.csv`. Distances are to the middle of the ro
 |---:|---|---|---|
 | 1 | 133.5, 46.1 | Slow | Slows the Fish Ladder early. Nothing else comes by |
 | 2 | 122.5, 31.9 | Strong | 17 m off the Fish Ladder, beside 1. **The pair:** Slow and Strong, far from where bosses end up |
-| 4 | -90, 76 | Flyers | Above the bend of the Sunken Town road, by the shore |
 | 5 | -103, -28 | Crowds | Long straight of the Boat House road. One road only |
 | 7 | -254.7, 68.8 | XP | 264 m from the tank, near the first landing |
 | 10 | -123.5, 11.1 | Far | Between the Boat House road (30 m) and the Sunken Town (39 m) |
 | 29 | 61.3, 98.4 | Crowds | In the last bend but one of King's Road, which opens late |
+| 38 | -42, 19 | Flyers | 46 m from the tank. Kites from the Boat House and Sunken Town roads pass close, the others only just in reach |
 | 42 | 38, -15 | Strong | 24 m from the end of the Fish Ladder. King's Road is only just in reach |
 
 ### Unsinkable 7 (Ship)
@@ -133,13 +133,13 @@ X and Y are metres, as in `map_sites.csv`. Distances are to the middle of the ro
 
 | Square | X, Y | Kind | Why there, and what it costs |
 |---:|---|---|---|
+| 2 | 46, 11.2 | Flyers | 47 m from the tank, where kites from all four roads come together. Late for everybody else |
 | 5 | 40, -14 | Strong | 24 m from the last bend of the Bus Stop road. Barn Dance is only just in reach |
 | 7 | -213.6, 34.9 | XP | 18 m from Stranded Bow, which is open from the start. 216 m from the tank |
 | 10 | -113, 64.8 | Crowds | 13 m from Stranded Bow, halfway. One road only |
 | 11 | -95, 64.8 | Strong | 23 m off Stranded Bow, beside 10. **The pair:** Crowds and Strong, on one road only |
 | 22 | -66, 60 | Far | 20 m from County Fair, 41 m from Stranded Bow. The bonus adds the second |
 | 24 | -106.4, 169.1 | Slow | Early on County Fair, 200 m from the tank |
-| 28 | 12, 47.6 | Flyers | 49 m from the tank between County Fair and Barn Dance, where the flyers really come by |
 | 34 | 66, 40 | Crowds | 14 m from Barn Dance, which opens last |
 
 ### Lost Luggage International (Airport)
@@ -148,11 +148,11 @@ X and Y are metres, as in `map_sites.csv`. Distances are to the middle of the ro
 |---:|---|---|---|
 | 1 | -46, 3 | Far | Between the ends of Hall A (24 m) and Hall C (33 m) |
 | 3 | 44, -10 | Strong | Between the ends of Hall B and Hall D. Only the last metres of both |
+| 4 | -26, 42 | Flyers | 49 m from the tank, beside Hall A. Kites from the other three halls only just come into reach |
 | 7 | -190, 81 | XP | 27 m from Hall A, which is open from the start. 207 m from the tank |
 | 10 | -121, 54.8 | Slow | Halfway on Hall A, before the crowd spreads out |
 | 11 | -103, 54.8 | Strong | 24 m off Hall A, beside 10. **The pair:** Slow and Strong, on one road only |
 | 19 | 112, 66 | Crowds | Over the long bend of Hall B, 26 m off it |
-| 22 | -64, -38 | Flyers | Late on Hall C. One road only |
 | 34 | 74, -44 | Crowds | 26 m off Hall D, which opens last |
 
 ### Off-Piste (Ski)
@@ -196,5 +196,7 @@ X and Y are metres, as in `map_sites.csv`. Distances are to the middle of the ro
 | Far | Lightning tower | on two roads | +33% |
 
 XP always saves 40% faster. A tower that hits rarely gets little from Slow: a lightning tower on Overcharge gained nothing.
+
+**Do flyers come by, and does XP earn early?** Kites were sent down each of the four roads of every map: a lightning tower without upgrades on the Flyers square hits some from every road, and on the Dam and at the Airport it only just reaches part of them. A water cannon on each XP square hits surfers in waves 1 to 3.
 
 **Against the version before, whole rounds:** being counted. The numbers follow in the same pull request.
