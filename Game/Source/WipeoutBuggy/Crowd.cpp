@@ -1,4 +1,5 @@
 #include "Crowd.h"
+#include "BreakingWaves.h"
 #include "Arsenal.h"
 #include "CrowdClothes.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -1202,7 +1203,7 @@ void ACrowd::RideIn(int32 Road, int32 Count)
 	const FVector2f From = Map->Roads[Road].At(0.f), Car(Buggy->GetActorLocation().X, Buggy->GetActorLocation().Y);
 	const float Far = Grid.Left(From), Off = ARoundGame::Try(ARoundGame::RideOffTry, "RideInMetres") * 100.f;
 	if (Far < 0.f) return;
-	if (bBreakingWaves && Now >= NextSmallCrest)
+	if (bBreakingWaves && Round->Wave() >= BreakingWaves::FirstWave && Now >= NextSmallCrest)
 	{
 		const int32 Wave = Round->Wave();
 		const int32 Riders = Wave >= 19 ? Count : FMath::Min(Count, 5 + 2 * (Wave - 6));
@@ -1252,10 +1253,10 @@ void ACrowd::RideIn(int32 Road, int32 Count)
 }
 
 // Only divert ordinary boarding groups, after the landing has been chosen and paid for.
-// No extra spawn, health or loot. Armoured riders keep their resistance to weapon hits.
+// No extra spawn, health or loot.
 bool ACrowd::BreakingWave(int32 Road, int32 Count)
 {
-	if (Round->Wave() < 6 || Count < 1 || Count > Surfers.Num()) return false;
+	if (Round->Wave() < BreakingWaves::FirstWave || Count < 1 || Count > Surfers.Num()) return false;
 	const int32 First = Surfers.Num() - Count;
 	const FName Name = Surfers[First].Info->Name;
 	if (Name != "Surfer" && Name != "SurferNoodles" && !(Round->Wave() >= 19 && Name == "SurferKitchen")) return false;
@@ -1293,17 +1294,29 @@ void ACrowd::RideBreaker(FSurfer& S, float Dt)
 			FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(CrestRoute), true));
 	};
 	const float Pace = FMath::Clamp(SpeedScale, 0.f, 1.f);
-	const float Step = 3000.f * Pace * Dt;
+	const float Step = 3000.f * Pace * Dt * (Now < S.SlowUntil ? 1.f - S.Slow : 1.f);
 	const bool bClose = FVector2f::DistSquared(Here, Start) < FMath::Square(520.f) && FMath::Abs(S.Pos.Z - At.Z) < 230.;
 	const auto Land = [&](bool bSplash)
 	{
 		S.Vel = FVector::ZeroVector;
 		S.StuckAt = S.Flat();
 		S.StuckTime = 0.f;
-		if (bSplash)
+		if (bBreakingWaves)
 		{
-			S.SoftUntil = Now + 2.;
+			S.SoftUntil = Now + BreakingWaves::ExposedSeconds;
 			S.NextAttack = FMath::Max(S.NextAttack, S.SoftUntil);
+			// A miss must not give a group a free sprint past the outer towers.
+			// Use direct displacement so time spent circling props earns no extra stun.
+			if (!bSplash)
+			{
+				const float Normal = FMath::Max(1.f, FNonstop::Num("SurfSpeed") * 100.f);
+				const float Saved = FVector2f::Distance(Road.At(0.f), Start) / Normal - S.MoodTime;
+				if (Saved > 0.f)
+				{
+					S.StopUntil = Now + FMath::Min(Saved, BreakingWaves::MaxRecovery);
+					S.StopClip = ESurferClip::WhichWay;
+				}
+			}
 		}
 		SetMood(S, S.bFree ? ESurferMood::Roam : ESurferMood::Walk);
 		Play(S, ESurferClip::Run);
@@ -1589,7 +1602,14 @@ void ACrowd::Move(FSurfer& S, float Dt, const FVector2f* PrecomputedAway)
 	if (S.Info->bBoss && Now < S.StaggerUntil) { S.ClipRate = 0.f; return; }
 	if (Fresh.Knows(S)) { if (Fresh.Move(S, Dt)) return; }
 	else if (S.Info->bBoss && S.Kind && MoveBoss(S, Dt)) return;
-	if (Now < S.StopUntil) { if (!Stiff(S) || PopPose(S.StopClip)) Play(S, S.StopClip); else S.ClipRate = 0.f; return; }
+	if (Now < S.StopUntil)
+	{
+		if (Stiff(S) && !PopPose(S.StopClip)) S.ClipRate = 0.f;
+		else if (S.StopClip == ESurferClip::WhichWay && S.SoftUntil > Now && S.MoodTime < .7f)
+			Play(S, ESurferClip::Spun, 1.25f + .35f * S.Look);
+		else Play(S, S.StopClip);
+		return;
+	}
 
 	const bool bLow = S.Info->bFlies && !InAir(S);
 	if (S.Info->bFlies) S.Lift = FMath::FInterpTo(S.Lift, bLow ? 0.f : Special.FliesAt(S, FlyHeight(S)) + 35.f * FMath::Sin(Now * 1.3 + S.Look * 20.f), Dt, bLow ? 7.f : 1.8f);
@@ -1960,7 +1980,7 @@ float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 	Damage = Fresh.Takes(S, Damage, From) * (From.bEnvironment ? 1.f : FTrucks::Queued(*Round, S, From));
 	// While the board takes the hits, keep health and rewards in the original units. Losing it never heals its rider.
 	if (S.bSurfsToCar && SurfGuard > S.MaxHealth) Damage *= S.MaxHealth / SurfGuard;
-	const float Real = (From.bPlughole && !S.Info->bBoss) || (Now < S.SoftUntil && Damage > 0.f && (S.Info->Name != "SurferKitchen" || From.Weapon == "Ram")) ? S.Health : FMath::Min(S.Health, Damage);
+	const float Real = (From.bPlughole && !S.Info->bBoss) || (Now < S.SoftUntil && Damage > 0.f) ? S.Health : FMath::Min(S.Health, Damage);
 	S.Health -= Real;
 	if (Real > S.MaxHealth * 0.02f) FClearFight::Hit(S.Flash, Now, S.FlashRest);
 	if (!From.bEnvironment) Round->SurferHurt(S, Real, From);

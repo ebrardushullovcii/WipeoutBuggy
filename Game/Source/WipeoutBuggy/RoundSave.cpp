@@ -1,5 +1,6 @@
 // Puts a round away between two waves and brings it back. See RoundSave.h.
 #include "RoundSave.h"
+#include "BreakingWaves.h"
 #include "BossMoves.h"
 #include "RoundGame.h"
 
@@ -949,6 +950,8 @@ TSharedRef<FJsonObject> FRoundSave::Snap(const ARoundGame& R, const UProfile& Me
 			One->SetObjectField(TEXT("board"), Board);
 		}
 		if (S.SoftUntil > Now) Put(One, TEXT("soft"), S.SoftUntil - Now);
+		if (S.SoftUntil >= 0. && S.StopUntil <= S.SoftUntil + (BreakingWaves::MaxRecovery - BreakingWaves::ExposedSeconds) && S.StopUntil > Now && S.StopClip == ESurferClip::WhichWay)
+			Put(One, TEXT("wipedOut"), S.StopUntil - Now);
 		if (S.Part != 1.f) One->SetNumberField(TEXT("part"), S.Part);
 		Put(One, TEXT("health"), S.Health); Put(One, TEXT("most"), S.MaxHealth); Put(One, TEXT("hits"), S.Hits);
 		if (S.bFree) { One->SetBoolField(TEXT("free"), true); Put(One, TEXT("leaveAt"), S.LeaveAt); One->SetNumberField(TEXT("gate"), S.Gate); }
@@ -1180,7 +1183,7 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 			const bool bCrest = ACrowd::bBreakingWaves && !bIn && !bCrossing && Has(Board, TEXT("centreX")) && Has(Board, TEXT("centreY"));
 			if (ACrowd::bBreakingWaves && S.Info->bCrowd && Has(One, TEXT("soft")))
 			{
-				S.SoftUntil = Now + Num(One, TEXT("soft"), 0., 2.);
+				S.SoftUntil = Now + Num(One, TEXT("soft"), 0., BreakingWaves::ExposedSeconds);
 				S.NextAttack = FMath::Max(S.NextAttack, S.SoftUntil);
 			}
 			if (S.Info->bCrowd && (bIn || bCrossing || bCrest) && !S.bChestCarrier && R.Surfers->Grid.IsLoaded())
@@ -1209,7 +1212,17 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 				}
 				R.Surfers->Play(S, ESurferClip::Ride);
 			}
-			else R.Surfers->WalkOn(S);
+			else
+			{
+				R.Surfers->WalkOn(S);
+				if (ACrowd::bBreakingWaves && S.Info->bCrowd && Has(One, TEXT("wipedOut")))
+				{
+					S.StopUntil = Now + Num(One, TEXT("wipedOut"), 0., BreakingWaves::MaxRecovery);
+					S.StopClip = ESurferClip::WhichWay;
+					S.SoftUntil = FMath::Max(Now, S.SoftUntil);
+					S.MoodTime = float(BreakingWaves::ExposedSeconds - (S.SoftUntil - Now));
+				}
+			}
 		}
 		LoadedSurferIds.Add(S.Id);
 	}

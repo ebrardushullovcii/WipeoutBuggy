@@ -1,5 +1,6 @@
 // The crowd's page of the F1 menu: who leaves the roads, and how they walk.
 #include "Crowd.h"
+#include "BreakingWaves.h"
 #include "Arsenal.h"
 #include "GameData.h"
 #include "Nonstop.h"
@@ -18,7 +19,8 @@ namespace CrowdPage
 	static FTunePageMaker Page(TEXT("Crowd"), 42, [](FTunePage& P, UTunePanel& Panel)
 	{
 		UTunePanel* Me = &Panel;
-		P.Switch(TEXT("Breaking waves from wave 6 (makes Medium much harder)"), "BreakingWaves", [] { return ACrowd::bBreakingWaves; }, [](bool b) { ACrowd::bBreakingWaves = b; }).Starts(0).EveryCar();
+		P.Switch(TEXT("Breaking waves across the car's path"), "BreakingWaves", [] { return ACrowd::bBreakingWaves; }, [](bool b) { ACrowd::bBreakingWaves = b; }).Starts(0).EveryCar();
+		P.Number(TEXT("First wave with breaking waves"), TEXT(""), "FirstBreakingWave", 1, 6, 30, 0, [] { return BreakingWaves::FirstWave; }, [](double V) { BreakingWaves::FirstWave = FMath::RoundToInt(V); }).Starts(BreakingWaves::DefaultStart).EveryCar();
 		P.Switch(TEXT("Smaller flamingos and thinner Storm Grid"), "SmallWeapons", [] { return ACrowd::bSmallWeapons; }, [](bool b) { ACrowd::bSmallWeapons = b; }).Starts(0).EveryCar();
 		P.Switch(TEXT("Beaten surfers and things on the ground follow slopes"), "RestOnSlopes", [] { return AArsenal::bRestOnSlopes; }, [](bool b) { AArsenal::bRestOnSlopes = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("Most surfers at once"), TEXT(""), "CrowdMost", 50, 50, 1500, 0, [] { return ACrowd::MostAtOnce(); }, [](double V) { ACrowd::MostHere = FMath::RoundToInt(V); }).Starts(FGameData::Get().Rule("MostEnemiesAlive"));

@@ -8,6 +8,7 @@
 #include <map>
 #include <array>
 #include "Stage.h"
+#include "BreakingWaves.h"
 #include "Checksum.h"
 #include "SpeedSwitches.h"
 #include "LootField.h"
@@ -1499,6 +1500,7 @@ namespace
 		if (!OpenCleanCoast(Round, Car, 63) || !Round || !Car) return;
 		ACrowd& C = *Round->Crowd();
 		const TGuardValue<bool> Waves(ACrowd::bBreakingWaves, true);
+		const TGuardValue<int32> FirstWave(BreakingWaves::FirstWave, 24);
 		C.Clear();
 		C.Spawn("Surfer", 0, 3.f, 0.f, 1.f, 1.f);
 		Expect(!C.BreakingWave(0, 1), "no early crossing");
@@ -1509,6 +1511,9 @@ namespace
 		for (int i = 0; i < 12; ++i) C.Spawn("Surfer", 0, 3.f, 0.f, 1.f, 1.f);
 		C.Surfers[0].bChestCarrier = true;
 		const FVector Start = C.Surfers[1].Pos;
+		BreakingWaves::FirstWave = 27;
+		Expect(!C.BreakingWave(0, 12), "the chosen start is respected");
+		BreakingWaves::FirstWave = 24;
 		Expect(C.BreakingWave(0, 12) && C.Alive() == 12 && !C.Surfers[0].bInBreaker, "only landed riders, no extra bodies or chest carriers");
 		FSurfer& S = C.Surfers[1];
 		Expect(S.Pos == Start && S.bInBreaker && !ACrowd::IsFoe(S), "the board starts at the landing and is not a target");
@@ -1547,8 +1552,10 @@ namespace
 		Miss.Pos = FVector(Late.X, Late.Y, C.RoadGround(0, Miss.Along));
 		const FVector Before = Miss.Pos;
 		C.RideBreaker(Miss, Dt);
-		Expect(Miss.Pos == Before && ACrowd::IsFoe(Miss) && Miss.Mood == ESurferMood::Walk && !Miss.bFree && Miss.SoftUntil < C.Clock(),
-			"a missed crossing resumes the same road without a free kill");
+		Expect(Miss.Pos == Before && ACrowd::IsFoe(Miss) && Miss.Mood == ESurferMood::Walk && !Miss.bFree && Miss.SoftUntil == C.Clock() + 4.,
+			"a missed crossing leaves the rider exposed on the same road");
+		Expect(Miss.StopUntil > C.Clock() && Miss.StopUntil <= C.Clock() + 6. && Miss.StopClip == ESurferClip::WhichWay,
+			"the rider recovers where the board stopped");
 		FSurfer& Blocked = C.Surfers[4];
 		Blocked.Pos = FVector(Place.X, Place.Y, C.Grid.HeightAt(Place) + 850.f);
 		Blocked.bFree = Blocked.bCommitted = true;
@@ -1561,7 +1568,8 @@ namespace
 		C.Surfers[2].CrestCentre = Place;
 		C.Surfers[2].CrestSlot = FVector2f::ZeroVector;
 		C.RideBreaker(C.Surfers[2], Dt);
-		Expect(ACrowd::IsFoe(C.Surfers[2]), "switch off releases active riders");
+		Expect(ACrowd::IsFoe(C.Surfers[2]) && C.Surfers[2].SoftUntil <= C.Clock() && C.Surfers[2].StopUntil <= C.Clock(),
+			"switch off releases active riders without a stun");
 		ACrowd::bBreakingWaves = true;
 		C.Spawn("SurferKitchen", 0, 3.f, 0.f, 1.f, 1.f);
 		Expect(C.BreakingWave(0, 1), "armoured groups join late crossings");
@@ -1570,9 +1578,11 @@ namespace
 		C.RideBreaker(Heavy, Dt);
 		Expect(ACrowd::IsFoe(Heavy) && Heavy.SoftUntil > C.Clock(), "armoured rider dismounts in reach of the car");
 		C.Hurt(Heavy, 1.f, { INDEX_NONE, "SquirtGun" });
-		Expect(!Heavy.bDead, "armour still matters against weapons");
-		C.Hurt(Heavy, 1.f, { INDEX_NONE, "Ram" });
-		Expect(Heavy.bDead, "a ram throws even the armoured rider");
+		Expect(Heavy.bDead, "even an armoured rider is exposed when the board breaks");
+		C.Spawn("SurferKitchen", 0, 3.f, 0.f, 1.f, 1.f);
+		FSurfer& Ordinary = C.Surfers.Last();
+		C.Hurt(Ordinary, 1.f, { INDEX_NONE, "SquirtGun" });
+		Expect(!Ordinary.bDead, "the same rider walking normally keeps the armour");
 	}
 
 	static void TestRiderCrossing()

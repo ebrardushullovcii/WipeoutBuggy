@@ -2608,10 +2608,17 @@ namespace
 		R->Queue.Reset();
 		R->Queue.Add({ C.Clock() + 8., "Surfer", 7, 0, 0.f, INDEX_NONE, false, true, true });
 		R->Queue.Add({ C.Clock() + 9., "Surfer", 3, 0 });
+		const TGuardValue<bool> Breakers(ACrowd::bBreakingWaves, true);
 		for (int i = 0; i < 3; ++i)
 		{
 			FSurfer& S = C.Spawn("Surfer", 0, 10.f + i, 0.f, 1.f, 1.f);
-			if (i == 2) continue;
+			if (i == 2)
+			{
+				S.SoftUntil = C.Clock() + 3.5;
+				S.StopUntil = C.Clock() + 5.5;
+				S.StopClip = ESurferClip::WhichWay;
+				continue;
+			}
 			S.Mood = ESurferMood::Ride;
 			S.bSurfsToCar = S.bFree = true;
 			S.bRidesIn = i == 0;
@@ -2634,10 +2641,17 @@ namespace
 		Expect(A.Mood == ESurferMood::Ride && A.bRidesIn && A.bSurfsToCar && A.RideTo.X == 1250.f && A.RideTo.Y == -3500.f, "inland trip keeps its destination");
 		Expect(B.bRodeToCar && B.bSurfsToCar && !B.bRidesIn && B.Mood == ESurferMood::Ride && B.Vel.Y == -400. && B.MoodTime == 1.25f && B.RideCrossing == 5.5f, "crossing keeps direction and time");
 		Expect(!C.Surfers[2].bSurfsToCar, "walker stays on foot");
+		Expect(C.Surfers[2].SoftUntil == C.Clock() + 3.5 && C.Surfers[2].StopUntil == C.Clock() + 5.5 &&
+			C.Surfers[2].StopClip == ESurferClip::WhichWay && C.Surfers[2].MoodTime == .5f, "recovery resumes partway through the tumble");
 
 		const TSharedPtr<FJsonObject>* M = nullptr;
 		if (!Given->TryGetObjectField(TEXT("moment"), M) || !M) { Expect(false, "moment in snapshot"); return; }
-		for (const auto& V : (*M)->GetArrayField(TEXT("surfers"))) V->AsObject()->RemoveField(TEXT("board"));
+		for (const auto& V : (*M)->GetArrayField(TEXT("surfers")))
+		{
+			V->AsObject()->RemoveField(TEXT("board"));
+			V->AsObject()->RemoveField(TEXT("soft"));
+			V->AsObject()->RemoveField(TEXT("wipedOut"));
+		}
 		for (const auto& V : (*M)->GetArrayField(TEXT("queue"))) { V->AsObject()->RemoveField(TEXT("ridesIn")); V->AsObject()->RemoveField(TEXT("looked")); }
 		Expect(FRoundSave::Get().LoadOther(*R, *P, Given.ToSharedRef()), "old moment loads");
 		Expect(R->Queue.Num() == 2 && !R->Queue[0].bRidesIn && !R->Queue[0].bLooked, "old queue keeps its walking default");
