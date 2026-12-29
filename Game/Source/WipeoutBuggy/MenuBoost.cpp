@@ -76,6 +76,7 @@ void AMenuTest::FillBoost()
  */
 void AMenuTest::FillFire()
 {
+	if (FParse::Param(FCommandLine::Get(), TEXT("FireTrails"))) { FillTrail(); return; }
 	FString Cars = TEXT("Motorcycle");
 	FParse::Value(FCommandLine::Get(), TEXT("ViewCars="), Cars);
 	TArray<FName> Each;

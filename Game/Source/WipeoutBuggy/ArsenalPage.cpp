@@ -80,7 +80,7 @@ namespace ArsenalPage
 			const bool bSuper = R.Text("Kind") == TEXT("Super");
 			Line(P, Me, *((bSuper ? TEXT("SUPER: ") : TEXT("")) + R.Text("DisplayName")), FName(M->Weapon), bSuper ? 1 : 5, false, FName(M->Weapon) == Starter ? 1 : 0);
 		}
-		P.Switch(TEXT("Fire trail: one line without gaps. Off: every bump left a gap"), "WholeFireTrail", [] { return AArsenal::bWholeTrail; }, [](bool b) { AArsenal::bWholeTrail = b; }).Starts(1);
+		P.Switch(TEXT("Fire trail: one line without gaps. Off: as it was, in separate tiles"), "WholeFireTrail", [] { return AArsenal::bWholeTrail; }, [](bool b) { AArsenal::bWholeTrail = b; }).Starts(1);
 		P.Action(TEXT("Take everything off the car"), [Me] { Fill(Round(Me->World()), {}, {}); }, [Me] { const ARoundGame* R = Round(Me->World()); return FString::Printf(TEXT("%d of 6 slots used"), R ? R->Arms()->Load.Weapons.Num() : 0); });
 	}, Shown);
 

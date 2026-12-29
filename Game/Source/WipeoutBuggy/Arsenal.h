@@ -289,6 +289,8 @@ private:
 	void MoveBubbles(float Dt);
 	void MoveFire(float Dt);
 	void CloseCorner(FFire& F, float Yaw) const;
+	/** How much of a burning tile is drawn. Below 1 it is smaller. */
+	static float TrailShows(const FFire& F, double T);
 	void MoveTides(float Dt);
 	void MoveBeats(float Dt);
 	void MoveParty(float Dt);
@@ -364,10 +366,10 @@ private:
 	bool bFireGoesOn = false;
 	FFire FireHead;
 public:
-	/** The fire trail is one line. Off: every bump that lifted the wheels for a moment left a gap. */
+	/** The fire trail is one line. Off: the tiles of a weapon with a low level were drawn too short, and every bump left a gap. */
 	static inline bool bWholeTrail = true;
-	/** For tests: where the burning tiles lie, how long each is and which way it lies. */
-	void TrailTiles(TFunctionRef<void(const FVector& At, float Length, float Yaw, float Half)> Each) const { for (const FFire& F : Fires) Each(F.At, F.Length * 100.f, float(F.Turn.Rotator().Yaw), F.Radius * 1.15f); }
+	/** For tests: where the burning tiles lie, and how long each is drawn. */
+	void TrailTiles(TFunctionRef<void(const FVector& At, float Length)> Each) const;
 private:
 	bool bBoostWas = false, bBraced = false;
 	/** How high the flames at the rear wheels stand, 0 to 1. */

@@ -1946,8 +1946,8 @@ namespace
 			{
 				AArsenal::bWholeTrail = Now == 1;
 				Car->DriveThis(FName(D.Which)); Car->SetSize(D.Big); Car->PlaceAt(Start, Ahead, D.Speed);
-				Round->Arms()->Load.Clear(); Round->Arms()->Refresh(); Round->Arms()->Load.Give("FireTrail", 2); Round->Arms()->Refresh();
-				for (int32 i = 0; i < 700; ++i) { Round->Crowd()->Clear(); Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); W->Step(Dt); } // the last trail burns out
+				Round->Arms()->Load.Clear(); Round->Arms()->Start("FireTrail"); Round->Arms()->Load.Give("FireTrail", 2); Round->Arms()->Refresh(); // and no tiles from the last drive
+				for (int32 i = 0; i < 30; ++i) { Round->Crowd()->Clear(); Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); W->Step(Dt); }
 				Car->PlaceAt(Start, Ahead, D.Speed);
 				int32 Jumps = 0; bool bUp = false;
 				for (int32 i = 0; i < 180; ++i)
@@ -1960,7 +1960,7 @@ namespace
 					Jumps += bAir && !bUp; bUp = bAir;
 				}
 				FVector At = FVector::ZeroVector; float Long = 0.f;
-				Round->Arms()->TrailTiles([&](const FVector& P, float Length, float, float)
+				Round->Arms()->TrailTiles([&](const FVector& P, float Length)
 				{
 					if (Tiles[Now]++)
 					{
@@ -1974,6 +1974,7 @@ namespace
 				if (Now) Expect(Gaps[1] <= Jumps, Tag + std::to_string(Gaps[1]) + " gaps with " + std::to_string(Jumps) + " jumps, the widest " + std::to_string(Widest[1]) + " cm");
 				if (Now) Expect(Tiles[1] >= 3, Tag + "only " + std::to_string(Tiles[1]) + " tiles");
 			}
+			Expect(Gaps[0] > 0, std::string("Fire trail, ") + D.Name + ": the old way has no gaps here either, so this proves nothing");
 			std::printf("Fire trail, %s: %d tiles and %d gaps up to %.0f cm before, now %d tiles and %d gaps up to %.0f cm\n", D.Name, Tiles[0], Gaps[0], Widest[0], Tiles[1], Gaps[1], Widest[1]);
 			Expect(Tiles[1] <= Tiles[0] * 2 + 4, std::string("Fire trail, ") + D.Name + ": many more tiles than before");
 		}

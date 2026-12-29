@@ -751,6 +751,25 @@ void AArsenal::MoveBubbles(float Dt)
 
 // ---------------------------------------------------------------- fire trail
 
+float AArsenal::TrailShows(const FFire& F, double T)
+{
+	// Whatever would be see-through is drawn smaller instead (FClearFight). A tile that shrinks leaves a gap at both ends, so it does that only when it burns out.
+	// Weapons of a low level are drawn fainter, and with that each tile lost a third of its length: that is what the gaps were. A new tile lies where the last piece up to the wheels burned already.
+	const float Bye = FMath::Clamp(float(F.Until - T) * 2.f + 1.f, 0.f, 1.f);
+	return bWholeTrail ? Bye : FMath::Min(Bye, FMath::Clamp(float(T - F.Born) * 5.f, 0.f, 1.f)) * FMath::Min(FWeaponShow::Part(0.5f), 1.f);
+}
+
+void AArsenal::TrailTiles(TFunctionRef<void(const FVector& At, float Length)> Each) const
+{
+	const FWeaponShow::FScope Mine2("FireTrail", ShowOf("FireTrail"));
+	for (const FFire& F : Fires)
+	{
+		float Left = TrailShows(F, Now()); FTransform At(F.At);
+		if (Left < 1.f && FClearFight::Shrinks()) FClearFight::Shrink(Left, At);
+		Each(F.At, F.Length * 106.f * float(At.GetScale3D().Y));
+	}
+}
+
 void AArsenal::CloseCorner(FFire& F, float Yaw) const
 {
 	// In a turn two tiles would leave a wedge open on the outside. The new one reaches back over it.
@@ -1383,7 +1402,7 @@ void AArsenal::DrawWeapons()
 				Props.Put(Flame, FTransform(FPropArt::Facing(float(Mine->GetActorRotation().Yaw) + 180.f), P, FVector((i < 2 ? 0.8f : 0.6f) * Size, (i < 2 ? 0.8f : 0.6f) * Size, (i < 2 ? 1.f : 0.7f) * Size * Blaze) * Look), "Flame_Dance", Blink * 1.6f + i * 0.37f);
 			}
 		}
-		if (FireHead.Length > 0.f) Props.Put(FireHead.bBlue ? FName("Trail_Blue") : FName("Trail_Orange"), FTransform(FireHead.Turn, FireHead.At + Skyward(5), FVector(FireHead.Radius / 200.f, FireHead.Length / 2.f * 1.06f, 1.f)), NAME_None, 0.f, nullptr, FMath::Min(Blaze, FMath::Min(FWeaponShow::Part(0.5f), 1.f)));
+		if (FireHead.Length > 0.f) Props.Put(FireHead.bBlue ? FName("Trail_Blue") : FName("Trail_Orange"), FTransform(FireHead.Turn, FireHead.At + Skyward(5), FVector(FireHead.Radius / 200.f, FireHead.Length / 2.f * 1.06f, 1.f)), NAME_None, 0.f, nullptr);
 		// Burning ground: the closest tiles count, far ones are left out first.
 		if (!Fires.IsEmpty())
 		{
@@ -1395,9 +1414,9 @@ void AArsenal::DrawWeapons()
 			for (int32 n = 0; n < FMath::Min(Order.Num(), Most); ++n)
 			{
 				const FFire& F = Fires[Order[n].Value];
-				const float Age = float(T - F.Born), Bye = float(T - F.Until), Fade = FMath::Clamp(FMath::Min(Age * 5.f, -Bye * 2.f + 1.f), 0.f, 1.f);
+				const float Age = float(T - F.Born), Bye = float(T - F.Until), Fade = TrailShows(F, T);
 				const FName Trail = F.bBlue ? FName("Trail_Blue") : FName("Trail_Orange"), Flame = F.bBlue ? FName("Flame_Blue") : FName("Flame_Orange");
-				Props.Put(Trail, FTransform(F.Turn, F.At + Skyward(5), FVector(F.Radius / 200.f, F.Length / 2.f * 1.06f, 1.f)), NAME_None, 0.f, nullptr, Fade * FMath::Min(FWeaponShow::Part(0.5f), 1.f));
+				Props.Put(Trail, FTransform(F.Turn, F.At + Skyward(5), FVector(F.Radius / 200.f, F.Length / 2.f * 1.06f, 1.f)), NAME_None, 0.f, nullptr, Fade);
 				// At first a flame here and there, later a whole burning road.
 				if (F.Seed % 2 || (bGrows && F.W.L->Level < 3 && !F.W.bEvolved && F.Seed % 4)) continue;
 				const float Off = ((F.Seed % 100) / 50.f - 1.f) * F.Radius * 0.6f;
