@@ -29,10 +29,12 @@ namespace
 struct FBuildUndo::FEntry
 {
 	EAction Action = EAction::Build;
+	uint32 Visit = 0;
 	int32 Xp = 0, Paid = 0, Free = 0, Out = 0, Serial = 0, NewSite = INDEX_NONE;
 	double LastXp = -100.;
 	TArray<FPartBefore> Parts;
 	TArray<int32> Crown;
+	int32 ReplacementAt = INDEX_NONE;
 	bool bPair = false, bPairOut = false;
 	float PairHealth = 0, PairDamage = 0;
 };
@@ -42,6 +44,7 @@ FBuildUndo::FBefore FBuildUndo::Before(ARoundGame& R, EAction Action, ATowerActo
 	if (!bEnabled || !R.IsBuilding()) { Clear(); return {}; }
 	FBefore S = MakeShared<FEntry>();
 	S->Action = Action;
+	S->Visit = R.BuildVisit;
 	S->Serial = R.Serial; S->Xp = R.Xp; S->Paid = R.News.Paid; S->Free = R.News.Free;
 	S->Out = R.News.KnockedOut; S->LastXp = R.News.XpGained;
 	if (Action == EAction::Build)
@@ -51,8 +54,12 @@ FBuildUndo::FBefore FBuildUndo::Before(ARoundGame& R, EAction Action, ATowerActo
 		return S;
 	}
 	if (AFinds* Finds = AFinds::Of(&R))
+	{
 		for (const auto& W : Finds->Gift) if (W.IsValid() && W->bFree)
 			S->Crown.Add(int32(W->Site - R.Map().Sites.GetData()));
+		// Selling the last recipient appends a replacement to the paused reward queue.
+		if (Action == EAction::Sell && !S->Crown.IsEmpty()) S->ReplacementAt = Finds->Due.Num();
+	}
 	const AEndless* Ledger = AEndless::Of(&R);
 	const ATowerActor* Whole = MergedTowers::Whole(R, T);
 	const FMergedAct* Pair = Whole ? static_cast<const FMergedAct*>(Whole->Character()) : nullptr;
@@ -103,7 +110,8 @@ bool FBuildUndo::Restore(ARoundGame& R, ATowerActor*& Select)
 	if (!Available() || !R.IsBuilding() || R.IsPicking() || R.IsPaused() || R.IsOver()) return false;
 	const FEntry& S = *History.Last();
 	AEndless* Ledger = AEndless::Of(&R);
-	if (S.Serial != R.Serial || !Ledger) { Clear(); return false; }
+	// Reopening and pressing Z can both happen before the controller ticks and clears the panel.
+	if (S.Serial != R.Serial || S.Visit != R.BuildVisit || !Ledger) { Clear(); return false; }
 	if (S.Action == EAction::Build)
 	{
 		if (!R.Map().Sites.IsValidIndex(S.NewSite)) return false;
@@ -161,7 +169,16 @@ bool FBuildUndo::Restore(ARoundGame& R, ATowerActor*& Select)
 			Ledger->AddWorth(*T, B.PaidAdjustment - Ledger->AddedWorth(*T));
 			T->Bar = B.Bar; T->bFree = B.bFree; T->bSaves = B.bSaves; T->bToldReady = B.bTold;
 			T->Health = B.Health; T->ParkTime = B.Park;
-			if (T->bOut != B.bOut) { T->bOut = B.bOut; if (T->Character()) T->Character()->KnockedOut(B.bOut); }
+			if (T->bOut != B.bOut)
+			{
+				T->bOut = B.bOut;
+				if (FTowerAct* Act = T->Character())
+				{
+					// The original knockout already spilled half the vault. Restore the pose with an empty bank.
+					if (B.bOut && B.Type == "Bank") Act->PutBack(0.f);
+					Act->KnockedOut(B.bOut);
+				}
+			}
 			if (T->Character()) T->Character()->PutBack(B.Saved);
 			T->Earned = B.Earned; T->EarnedAtWaveStart = B.Start; T->EarnedLastWave = B.Last;
 			T->PlacedIn = B.PlacedIn; T->Dice = B.Dice; T->Cooldown = B.Cooldown; T->LockId = B.Lock;
@@ -189,6 +206,8 @@ bool FBuildUndo::Restore(ARoundGame& R, ATowerActor*& Select)
 		}
 		if (AFinds* Finds = AFinds::Of(&R); Finds && !S.Crown.IsEmpty())
 		{
+			if (Finds->Due.IsValidIndex(S.ReplacementAt) && Finds->Due[S.ReplacementAt] == AFinds::EPay::Tower)
+				Finds->Due.RemoveAt(S.ReplacementAt);
 			Finds->DropGift();
 			for (int32 Site : S.Crown) if (ATowerActor* T = R.TowerAt(Site)) { T->bFree = true; Finds->Gift.Add(T); }
 		}

@@ -92,7 +92,18 @@ void AMenuTest::FillIsland()
 			{ TEXT("wave1"), 12.f, [Set] { Set(1, 2, 50); }, [this, UI] { return Round->AllTowers().Num() == 2 && Round->Xp == 50 && UI()->TestFraming(); }, true, true },
 			{ TEXT("first_card"), .7f, [Click] { Click("Tower0"); }, [UI] { return UI()->IsBoardOpen(); } },
 			{ TEXT("goal_tip"), .7f, [Aim] { Aim("Tier4"); }, [this, UI] { return UI()->TestPreview(0, 4) && Me().KnowsBuild(UProfile::EBuildLesson::Select); } },
-			{ TEXT("wave10"), 1.f, [Set, UI] { UI()->Press(EKeys::Escape); Set(10, 10, 45); }, [this, UI] { return Round->AllTowers().Num() == 10 && UI()->TestFraming(); } },
+			{ TEXT("wave10"), 1.f, [this, Set, UI]
+			{
+				UI()->Press(EKeys::Escape); Set(10, 10, 45);
+				// The cannon earned XP earlier but none in wave 9. The freezer is still waiting for its first XP.
+				if (ATowerActor* T = Round->TowerAt(0)) T->Earned = T->EarnedAtWaveStart = 12.f;
+			}, [this, UI]
+			{
+				const ATowerActor* Cannon = Round->TowerAt(0);
+				const ATowerActor* Freezer = Round->TowerAt(1);
+				return Round->AllTowers().Num() == 10 && UI()->TestFraming() && Cannon && Freezer &&
+					SRoundScreens::IdleAfterWave(*Round, *Cannon) && !SRoundScreens::IdleAfterWave(*Round, *Freezer);
+			} },
 			{ TEXT("idle_tip"), .7f, [Aim] { Aim("Tower0"); }, [this] { return Me().KnowsBuild(UProfile::EBuildLesson::Idle); } },
 			{ TEXT("almost"), .7f, [Click, this] { Round->Xp = 95; Click("Tower0"); }, [this, UI] { return UI()->IsBoardOpen() && Round->TowerAt(0)->Missing(0) == 100; } },
 			{ TEXT("rich"), .7f, [this] { Round->Xp = 1900; }, [UI] { return UI()->IsBoardOpen(); } },

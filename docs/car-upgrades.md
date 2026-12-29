@@ -19,7 +19,7 @@
 | Two thirds, unchanged | 17.1 m/s² | 0.7 s | 4.5 s | 28 |
 | Full, unchanged | 19.2 m/s² | 0.7 s | 5.3 s | 33 |
 
-When a boost starts, the view also opens wider for a moment, the car gets away from the camera and the flames are long. The setting for less shake turns that down too. F1: "New car: the weak boost it had until 28 December" on the page Brand new cars, and "The kick you see when a boost starts" on the page Camera.
+When a boost starts, the view also opens wider for a moment, the car gets away from the camera a jet shoots out of each pipe, blue at first, and the back wheels throw up the ground. The jets burn as long as the boost lasts. The setting for less shake turns that down too. F1: "New car: the weak boost it had until 28 December" on the page Brand new cars, and "The kick you see when a boost starts" on the page Camera.
 
 **Boost without tricks, 28 December.** In rounds, drifts and flips used to be nearly the only way to get boost, and somebody who does neither boosted 31 seconds in 20 minutes. Now two more things fill the tank there. Races stay as they were.
 

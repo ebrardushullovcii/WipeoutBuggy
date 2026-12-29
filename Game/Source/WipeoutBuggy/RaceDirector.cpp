@@ -1569,6 +1569,9 @@ void ARaceDirector::MakeEffects(float Dt)
 			Puffs->Add(P);
 		}
 		const bool bBoard = X.Type.Name == "Board";
+		// The rivals get jets too, a bit smaller than yours.
+		if ((S.bBoosting || ABuggyPawn::bJetsAlways) && ABuggyPawn::KickShown > 0.f) for (const float Side : { 1.f, -1.f })
+			ABuggyPawn::Jet(this, T.TransformPosition(bBoard ? FVector(-120, 52 * Side, -16) : FVector(-170, 40 * Side, -20)), -T.GetUnitAxis(EAxis::X), float(GetWorld()->GetTimeSeconds()) + Side * 0.1f, false, 0.9f * FMath::Min(ABuggyPawn::KickShown, 1.f));
 		if ((bBoard || S.bBoosting) && FMath::FRand() < Dt * (S.bBoosting ? 80.f : 22.f))
 		{
 			FPuff P;

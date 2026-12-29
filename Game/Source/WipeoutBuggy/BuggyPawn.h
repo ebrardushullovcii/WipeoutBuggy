@@ -199,6 +199,10 @@ public:
 	static inline float BikeCamera = 0.8f;
 	/** What you see when a boost starts: the view opens wider for a moment, the car gets away from the camera, and the flames are long. 0 is without, as until 28 December. Less shake means less of it. F1, page Camera. */
 	static inline float KickShown = 1.f;
+	/** For measuring: every car's jets burn all the time. -SpeedCompare=BoostJets */
+	static inline bool bJetsAlways = false;
+	/** One jet of flame out of a pipe, for this one frame. Long is 1 for a buggy without upgrades, seen from 8.4 m. */
+	static void Jet(const UObject* Where, const FVector& Pipe, const FVector& Way, float Clock, bool bBlue, float Long);
 	void SyncCleanBuggy();
 
 	DECLARE_MULTICAST_DELEGATE_TwoParams(FOnBuggyLanded, const FBuggyLanding&, float /*Boost earned*/);

@@ -126,16 +126,31 @@ namespace TowerSigns
 		const FWaveInfo* Next = Waves.IsValidIndex(R.Wave()) ? &Waves[R.Wave()] : R.WaveInfo();
 		if (!Next) return;
 		Wave = Next->Number;
-		MainRoad = Next->RoadsOpen == 1 ? 0 : R.MainRoad(Wave);
-		RoadName = R.Map().Roads.IsValidIndex(MainRoad) ? R.Map().Roads[MainRoad].DisplayName : FString(TEXT("All roads"));
-		R.PreviewArrivals(*Next, [this](FName NameOfEnemy, int32 Many, int32 Lane)
+		TArray<int32> Landings;
+		Landings.Init(0, Next->RoadsOpen);
+		R.PreviewArrivals(*Next, [this, &Landings](FName NameOfEnemy, int32 Many, int32 Lane)
 		{
-			if (Lane == MainRoad) LandingCount += Many;
+			if (Landings.IsValidIndex(Lane)) Landings[Lane] += Many;
 			if (FArrival* Found = Coming.FindByPredicate([NameOfEnemy](const FArrival& X) { return X.Name == NameOfEnemy; })) Found->Many += Many;
 			else Coming.Add({ NameOfEnemy, Many });
 			const int32 Kind = Enemy(NameOfEnemy);
 			if (Kind != None) Traffic[Kind] += Many;
 		});
+		// Assigned groups and rerouting can send more people elsewhere than to the nominal main road.
+		// When the runner-up is within five percent of the leader, no single road gets the spotlight.
+		int32 Second = 0;
+		for (int32 I = 0; I < Landings.Num(); ++I)
+		{
+			if (Landings[I] > LandingCount)
+			{
+				Second = LandingCount;
+				LandingCount = Landings[I];
+				MainRoad = I;
+			}
+			else Second = FMath::Max(Second, Landings[I]);
+		}
+		if (int64(Second) * 100 >= int64(LandingCount) * 95) { MainRoad = INDEX_NONE; LandingCount = 0; }
+		RoadName = R.Map().Roads.IsValidIndex(MainRoad) ? R.Map().Roads[MainRoad].DisplayName : FString(TEXT("All roads"));
 		Coming.StableSort([](const FArrival& A, const FArrival& B)
 		{
 			const auto Priority = [](const FArrival& X)
@@ -155,6 +170,11 @@ namespace TowerSigns
 			}
 		}
 
+		if (R.AllTowers().IsEmpty()) return;
+		const auto InScope = [&](int32 Lane)
+		{
+			return Landings.IsValidIndex(Lane) && Landings[Lane] > 0 && (MainRoad == INDEX_NONE || MainRoad == Lane);
+		};
 		const auto& Trails = R.Crowd()->Trails(Wave);
 		for (const ATowerActor* T : R.AllTowers())
 		{
@@ -166,12 +186,12 @@ namespace TowerSigns
 			bool bOn = false;
 			for (const ACrowd::FTrail& Trail : Trails)
 			{
-				if (MainRoad != INDEX_NONE && MainRoad != Trail.Road) continue;
+				if (!InScope(Trail.Road)) continue;
 				if (Trail.Points.ContainsByPredicate([&](const FVector& V) { return FVector2f::DistSquared(Centre, FVector2f(V.X, V.Y)) <= Radius * Radius; }))
 				{ bOn = true; break; }
 			}
-			if (!bOn && R.Map().Roads.IsValidIndex(MainRoad) && T->Site && T->Site->Near.IsValidIndex(MainRoad))
-				bOn = T->Site->Near[MainRoad].X * 100.f <= Radius;
+			if (!bOn && T->Site) for (int32 I = 0; I < T->Site->Near.Num(); ++I)
+				if (InScope(I) && T->Site->Near[I].X * 100.f <= Radius) { bOn = true; break; }
 			for (int32 K : { Path(*T->Info, Main(*T)), Path(*T->Info, Main(*T), true) }) if (K != None)
 			{
 				++Island[K]; if (bOn) ++Road[K];
