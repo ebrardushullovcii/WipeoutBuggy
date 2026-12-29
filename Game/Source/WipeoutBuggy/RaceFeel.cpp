@@ -86,7 +86,7 @@ void FRaceFeel::MakeFaster(UBuggyTuning& T)
 float FRaceFeel::LinesNow(const ABuggyPawn& Car)
 {
 	const FNow& Now = Car.RaceNow;
-	return Now.bOn ? FMath::Clamp(Strength * Lines * (0.35f * FMath::Square(Now.Fast) + 1.1f * Now.Boost), 0.f, 1.8f) : 0.f;
+	return Now.bOn ? FMath::Clamp(Strength * Lines * (0.3f * FMath::SmoothStep(0.75f, 1.f, Now.Fast) + 1.1f * Now.Boost), 0.f, 1.8f) : 0.f;
 }
 
 void FRaceFeel::NeedBend(float Much)
