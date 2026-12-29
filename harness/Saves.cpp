@@ -1,6 +1,10 @@
 // Tests loading and saving every save file the game writes: Profile, Round, Settings, DrivingTune, Hats, and race records.
 // Covers cut-short, empty, wrong/huge values, older/newer versions, full disk, and interrupted writes.
 // Each test runs in a fresh child process so singletons (FGameSettings, FRoundSave, FTankHats) start clean from disk and crashes are caught.
+#include "BuildRules.h"
+#include "BuildUndo.h"
+#include "MergedTowers.h"
+#include "TowerSale.h"
 #include "Stage.h"
 #include "Arsenal.h"
 #include "BuildRules.h"
@@ -4475,6 +4479,8 @@ namespace
 		}
 		return false;
 	}
+
+#include "RandomBuilding.inl"
 }
 
 int TestSaves(const std::string& Repo, const std::string& Maps, const std::string& OnlyCase)
@@ -4621,6 +4627,18 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "one_drop_on_the_tap", true, TestOneDropOnTheTap, "Redwater" },
 		{ "boats_hop_over_the_car", true, TestBoatsHopOverTheCar, "Redwater" },
 		{ "restart_in_storm_tide", true, TestRestartInStormTide },
+		{ "random_building_1", true, [](const std::string&) { PlayRandomBuilding("Coast", 1); } },
+		{ "random_building_2", true, [](const std::string&) { PlayRandomBuilding("Coast", 2); } },
+		{ "random_building_endless", true, [](const std::string&) { PlayRandomBuilding("Coast", 3); } },
+		{ "random_building_pairs", true, [](const std::string&) { PlayRandomBuilding("Coast", 29); } },
+		{ "random_building_redwater", true, [](const std::string&) { PlayRandomBuilding("Redwater", 1); }, "Redwater" },
+		{ "random_building_dam", true, [](const std::string&) { PlayRandomBuilding("Dam", 5); }, "Dam" },
+		{ "random_building_airport", true, [](const std::string&) { PlayRandomBuilding("Airport", 9); }, "Airport" },
+		{ "random_building_corn", true, [](const std::string&) { PlayRandomBuilding("Corn", 11); }, "Corn" },
+		{ "random_building_moon", true, [](const std::string&) { PlayRandomBuilding("Moon", 13); }, "Moon" },
+		{ "random_building_ship", true, [](const std::string&) { PlayRandomBuilding("Ship", 17); }, "Ship" },
+		{ "random_building_ski", true, [](const std::string&) { PlayRandomBuilding("Ski", 21); }, "Ski" },
+		{ "random_building_more", true, [](const std::string&) { const char *Many = std::getenv("HARNESS_BUILDING_SEEDS"), *From = std::getenv("HARNESS_BUILDING_FROM"); const int32 First = From ? std::atoi(From) : 100; for (int32 i = 0; Many && i < std::atoi(Many) && Failures.empty(); ++i) for (const char* Map : { "Coast", "Redwater", "Dam", "Airport", "Corn", "Moon", "Ship", "Ski" }) if (Failures.empty() && fs::exists(MapsFolder + "/" + Map + ".bin")) PlayRandomBuilding(Map, First + i); } },
 		{ "continue_towers_multiwave_exact_match", true, TestContinueTowersMultiWaveExactMatch },
 	};
 
