@@ -57,9 +57,15 @@ So the first wave starts with your health, one line about the next wave and thre
 
 Arrows at the left edge now make room for words there, like "Dustin is here!", also with every sign on.
 
-### When to turn around
+### Edge arrows
 
-An attack on the tank gets one arrow with a count. A hit on a standing tower gets three seconds, and a sleeping tower gets a reminder while you can wake it. These take priority over a chest. A boss keeps a separate place even when two warnings are up. Nearby targets you can see need no arrow.
+In rounds and races, turn the view toward the arrow. Look behind with X and the directions follow that picture too. A target directly behind gets a centred down arrow. A small movement either way leaves it there. The arrow goes away as soon as the target reaches the frame and only returns once the whole body clears it by another 1% of the screen.
+
+Hills and towers don't change the direction to turn. A chest in the picture keeps its timer, or a small badge if only that fits. A boss at least 90 m from the camera gets a small face when there's room and no carrier badge. This helps find distant targets through scenery without asking you to turn past them. Chest carriers keep their own badge. Only landed chests compete for the ordinary chest arrow. It stays with the same one until it leaves or another is 10% closer.
+
+F1 → Signs → **Edge arrows follow the camera** switches back and forth while driving. Off restores the old arrows and the minimum boss distance on F1 → Round. On, a boss behind you can be close enough to hit you and still get an arrow. With several bosses, the arrow stays with the same one until you see him or he leaves.
+
+An attack on the tank gets one arrow with a count. A hit on a standing tower gets three seconds, and a sleeping tower gets a reminder while you can wake it. These take priority over a chest. A boss keeps a separate place even when two warnings are up.
 
 A crowd crossing the map stays on the small map. After the last landing, with five or fewer left in an active wave, a second without company brings up one direction to the biggest remaining group. It goes as soon as you have company or another wave starts. F1 → Signs sets the count, distance, share nearby, tower warning time and chest colour. Both Few and Everything follow these rules.
 

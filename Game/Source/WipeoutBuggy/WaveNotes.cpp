@@ -187,6 +187,7 @@ float SRoundScreens::Notes(const FPainter& P, float Top) const
 		Q.Plate(EPlate::Navy, At, { KW + Measure(N.Title, Font(EFont::Bold, WordPx)).X + 56.f, 66.f });
 		Q.Key(K, At + FVector2f(18, 12));
 		Q.Text(N.Title, At + FVector2f(32 + KW, 12), EFont::Bold, WordPx);
+		NoteRight = 30.f + (KW + Measure(N.Title, Font(EFont::Bold, WordPx)).X + 56.f) * By;
 		NoteLow = Top + 66.f * By;
 		P.Layer = Q.Layer;
 		return NoteLow;
@@ -210,6 +211,7 @@ float SRoundScreens::Notes(const FPainter& P, float Top) const
 	}
 	if (N.bStripes) Q.Hazard(At + FVector2f(16, High - 19.f), { Wide - 32.f, 8.f });
 	P.Layer = Q.Layer;
+	NoteRight = 30.f + Wide * By;
 	NoteLow = Top + High * By;
 	return NoteLow;
 }

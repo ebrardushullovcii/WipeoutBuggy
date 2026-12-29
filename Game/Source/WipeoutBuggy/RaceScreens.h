@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "CalmScreen.h"
+#include "EdgeGuide.h"
 #include "RaceSettings.h"
 #include "SignKit.h"
 #include "Widgets/SLeafWidget.h"
@@ -63,6 +64,7 @@ private:
 	void CarCorner(const Sign::FPainter& P) const;
 	void Item(const Sign::FPainter& P) const;
 	void Edges(const Sign::FPainter& P) const;
+	mutable EdgeGuide::FHistory EdgeHistory;
 	void Count(const Sign::FPainter& P) const;
 	void Pause(const Sign::FPainter& P) const;
 	void Controls(const Sign::FPainter& P, FVector2f At, float Size) const;

@@ -62,3 +62,11 @@ $(OUT)/own/RiskTests.o: RiskTests.cpp $(OUT)/game.pch
 $(OUT)/own/LongPlay.o: LongPlay.cpp $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 -include $(wildcard $(OUT)/game/*.d) $(wildcard $(OUT)/own/*.d)
+
+# One small camera test, no maps or game executable needed. Single threaded:
+# on macOS getpid stands in for Linux gettid in the unused platform stub.
+.PHONY: arrows
+arrows: $(OUT)/arrows
+	$(OUT)/arrows
+$(OUT)/arrows: tests/EdgeArrows.cpp engine/Core.cpp $(wildcard engine/*.h) $(GAME)/EdgeGuide.h $(GAME)/SeeCar.h $(GAME)/SignRoom.h | $(OUT)/stamp
+	$(CXX) $(FLAGS) $(if $(filter Darwin,$(shell uname -s)),-Dgettid=getpid) tests/EdgeArrows.cpp engine/Core.cpp -lz -o $@

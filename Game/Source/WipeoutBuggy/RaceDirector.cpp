@@ -1,5 +1,6 @@
 #include "RaceDirector.h"
 #include "RaceMoment.h"
+#include "EdgeGuide.h"
 #include "LooseThings.h"
 #include "FrameCost.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -1486,18 +1487,18 @@ void ARaceDirector::MakeWarnings()
 	for (const FRaceThing& T : Things)
 	{
 		if (T.Owner == PlayerId) continue;
-		if (T.Kind == ERaceItem::Balloon && T.Target == PlayerId) Warnings.Add({ (float)AngleTo(T.Pos), T.Kind, -1, true, TEXT("Look out!") });
-		if (T.Kind == ERaceItem::Wave && Me.Spot.S - T.S > 0.f && Me.Spot.S - T.S < 45.f && FMath::Abs(T.U - Me.Spot.U) < 5.f) Warnings.Add({ (float)AngleTo(T.Pos), T.Kind, -1, true, TEXT("Wave!") });
-		if (T.Kind == ERaceItem::Gull && T.Target == PlayerId && T.Stage == 0) Warnings.Add({ (float)AngleTo(T.Pos), T.Kind, -1, true, TEXT("Thief!") });
+		if (T.Kind == ERaceItem::Balloon && T.Target == PlayerId) Warnings.Add({ (float)AngleTo(T.Pos), T.Kind, -1, true, TEXT("Look out!"), T.Pos, T.Owner });
+		if (T.Kind == ERaceItem::Wave && Me.Spot.S - T.S > 0.f && Me.Spot.S - T.S < 45.f && FMath::Abs(T.U - Me.Spot.U) < 5.f) Warnings.Add({ (float)AngleTo(T.Pos), T.Kind, -1, true, TEXT("Wave!"), T.Pos, T.Owner });
+		if (T.Kind == ERaceItem::Gull && T.Target == PlayerId && T.Stage == 0) Warnings.Add({ (float)AngleTo(T.Pos), T.Kind, -1, true, TEXT("Thief!"), T.Pos, T.Owner });
 	}
 	for (const FRacer& X : Racers)
 	{
 		const FRaceAttack& H = X.Brain.Hunt;
 		if (X.bPlayer || !H.IsOn() || X.Down > 0.f) continue;
 		const float Angle = AngleTo(X.Pos);
-		if (FMath::Abs(Angle) > 60.f) Warnings.Add({ Angle, ERaceItem::None, X.Id, true, H.Move == EHuntMove::Squeeze ? TEXT("Pushing you off") : TEXT("About to ram you") });
+		if (EdgeGuide::bFollowCamera || FMath::Abs(Angle) > 60.f) Warnings.Add({ Angle, ERaceItem::None, X.Id, true, H.Move == EHuntMove::Squeeze ? TEXT("Pushing you off") : TEXT("About to ram you"), X.Pos, X.Id });
 	}
-	if (Warnings.Num() > 3) Warnings.SetNum(3);
+	if (!EdgeGuide::bFollowCamera && Warnings.Num() > 3) Warnings.SetNum(3);
 }
 
 void ARaceDirector::Splash(const FVector& At, float Size, const FLinearColor& Color, int32 Count)
