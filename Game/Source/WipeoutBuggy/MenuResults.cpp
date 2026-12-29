@@ -335,7 +335,7 @@ void SMenuScreens::ResultWon(FPainter& P)
 			: FCard{ EPlate::Red, TEXT("late"), bHardest ? FString(TEXT("Hard, once more")) : (bReplay ? TEXT("Replay ") : TEXT("Now try ")) + (Harder ? Harder->DisplayName : FString()), Goal, TEXT("Bring it on"), { TEXT("1"), TEXT("A") },
 				[this, To = Order[FMath::Min(I + 1, 2)]] { Pick.Difficulty = To; StartRound(); } },
 		bShort
-			? FCard{ EPlate::Teal, TEXT("buggy-side"), TEXT("Upgrade your car"), TEXT("Spend points on your car. Pick Towers above the car to swap towers."), TEXT("To the garage"), { TEXT("2"), TEXT("X") }, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Garage); } }
+			? FCard{ EPlate::Teal, TEXT("buggy-side"), TEXT("Upgrade your car"), TEXT("Choose your car and driver or spend points on upgrades."), TEXT("To the garage"), { TEXT("2"), TEXT("X") }, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Garage); } }
 		: FCard{ EPlate::Teal, TEXT("attack"), TEXT("Go on in Endless"), FString(TEXT("You keep your car, weapons and all towers. Your win is safe. ")) + (Me().StarsOn(Round->MapName()) & 8 ? FString::Printf(TEXT("Your record: %s extra waves."), *Number(Me().BestExtra(Round->MapName()))) : FString(TEXT("Five more waves bring a star."))), TEXT("Keep going"), { TEXT("2"), TEXT("X") }, [this] { Stay(); } } };
 	// The garage is always one key away, and glows when there is something to buy. After the tutorial the second card leads there already.
 	if (T > 1.1f && !bShort)
@@ -347,7 +347,7 @@ void SMenuScreens::ResultWon(FPainter& P)
 	if (T > 1.1f && bShort)
 	{
 		static const FKeyName KeyLevel{ TEXT("3"), TEXT("Y") };
-		Button(P, "Third", EPlate::Cream, { W - 556, 644 }, { 516, 82 }, TEXT("Another difficulty"), 32, [this] { Pick = Me().Loadout(); ShowMap(Pick.Map); Sound(TEXT("ui_click"), 3); Open(EMenu::Hard); }, &KeyLevel);
+		Button(P, "Third", EPlate::Cream, { W - 556, 644 }, { 516, 82 }, TEXT("Another difficulty"), 32, [this] { Pick = Me().Loadout(); ShowMap(Pick.Map); Sound(TEXT("ui_click"), 3); Open(EMenu::Map); Spots.Focus(LastLevel()); }, &KeyLevel);
 	}
 	const float Cw = (W - 80 - 32) * .5f;
 	for (int32 i = 0; i < 2; ++i)

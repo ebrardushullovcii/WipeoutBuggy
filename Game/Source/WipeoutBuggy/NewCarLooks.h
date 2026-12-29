@@ -52,7 +52,7 @@ struct FNewCarTry
 struct FNewCarLooks
 {
 	/** For the end of ABuggyPawn::WearShape. Empty for every other car. */
-	static void Wear(TSharedPtr<FNewCarLooks>& Mine, ABuggyPawn& Car);
+	static void Wear(TSharedPtr<FNewCarLooks>& Mine, ABuggyPawn& Car, bool bPortrait = false);
 	/** For ABuggyPawn::MoveParts, after the body and the wheels: how far each wheel is above its place at rest in cm, and how far it has turned. */
 	void Move(ABuggyPawn& Car, float Dt, const float (&Up)[4], const float (&Turned)[4]);
 	/** Carry the body's axes along with a moving part, removing its pivot and initial turn exactly once. */

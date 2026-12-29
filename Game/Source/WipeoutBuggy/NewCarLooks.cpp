@@ -155,11 +155,10 @@ FNewCarLooks::~FNewCarLooks()
 	for (const TWeakObjectPtr<USceneComponent>& W : Wheel) NewCarLooks::Remove(W.Get());
 }
 
-void FNewCarLooks::Wear(TSharedPtr<FNewCarLooks>& Mine, ABuggyPawn& Car)
+void FNewCarLooks::Wear(TSharedPtr<FNewCarLooks>& Mine, ABuggyPawn& Car, bool bPortrait)
 {
 	Mine.Reset();
-	FNewCarMoves::Forget();
-	FNewCarMoves::Get().Bag = 0.f;
+	if (!bPortrait) { FNewCarMoves::Forget(); FNewCarMoves::Get().Bag = 0.f; }
 	const FCarModel& Model = Car.Model();
 	const NewCarLooks::FPlain& Plain = NewCarLooks::Plain(Model.Name);
 	if (Plain.Body.IsEmpty()) return;

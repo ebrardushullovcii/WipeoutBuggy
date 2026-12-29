@@ -156,10 +156,10 @@ private:
 	void Credits(Sign::FPainter& P);
 	void Honk();
 	void Play();
-	/** Play goes on to the maps. */
 	void DriveOff();
-	/** Before somebody new picks their first map: the tutorial, or straight on. */
 	void OfferTutorial();
+	const TCHAR* TitleVehicle() const;
+	void DriverBadge(Sign::FPainter& P);
 	bool IsNew() const;
 	FString UpNext() const;
 
@@ -167,16 +167,21 @@ private:
 	bool IsPrep() const { return Page == EMenu::Map || Page == EMenu::Hard || Page == EMenu::Ride || Page == EMenu::Towers || Page == EMenu::Garage; }
 	void Shell(Sign::FPainter& P);
 	void Map(Sign::FPainter& P);
-	/** Easy, medium or hard: three big cards, and nothing else. */
+	/** Optional side-by-side comparison, reached from the map card. */
 	void HowHard(Sign::FPainter& P);
 	void StepHard(int32 Way);
-	void PickHard(int32 Which);
 	void Ride(Sign::FPainter& P);
 	void Towers(Sign::FPainter& P);
 	void GaragePage(Sign::FPainter& P);
 	/** Which hat the water tank wears, in MenuHats.cpp. */
 	void HatSign(Sign::FPainter& P, FVector2f At);
-	void Tab(int32 Way);
+	void GarageDoor();
+	EMenu GarageFrom = EMenu::Title;
+	/** Moving the mouse across the other cards must not change the map on the way to a difficulty. */
+	bool bPointing = false;
+	void DifficultyButtons(Sign::FPainter& P);
+	void ChooseLevel(int32 Which);
+	FName LastLevel() const;
 	void Next();
 	void BackOne();
 	void Keep();

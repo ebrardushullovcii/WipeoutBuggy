@@ -40,12 +40,13 @@ You can change the buttons in the settings. In a race they're in the pause menu.
 
 ## Menus
 
-Arrows, W A S D, the D-pad, the left stick and the mouse all move the duck. Enter or A picks, Esc or B goes back, and Q and E or LB and RB switch pages. When the duck sits on something you've already picked, Enter moves on.
+Arrows, W A S D, the D-pad, the left stick and the mouse all move the duck. Enter or A picks, Esc or B goes back. Q and E or LB and RB switch pages inside the garage, book and settings.
 
-- **Before a round:** the map, then how hard, then driver and car, then your towers. You start with four spots, stars open more, and eight is the most. A locked spot says how many stars it takes. You may bring fewer than you have spots for, but at least one. See [tower-spots.md](tower-spots.md). A click on a map or a difficulty goes straight on. Back is always in the top left corner.
+- **Play** opens the maps. On a brand-new save, you can play the five-wave tutorial first or skip it. Both give you the same starting reward. Your last map is already up. Pick a different one if you want, then click a difficulty to choose towers. The check mark shows your last difficulty. **Compare** shows the numbers and your best runs side by side. With keys or a pad, press Enter or A on the map to move to its difficulties. Left takes you back to the maps. The row below the maps leads to the races.
+- **Towers** remembers your picks. You start with four spots, stars open more, and eight is the most. A locked spot says how many stars it takes. You may bring fewer than you have spots for, but at least one. See [tower-spots.md](tower-spots.md). Start names the difficulty you are about to play.
 - **The mouse** has its normal pointer in every menu, while building and while a chest is open. It's gone while you drive or use a gamepad.
 - **Settings:** a click on a line shows all its choices. Screen and resolution only change when you press "Use this", and the game asks once whether you can see the new picture. If you don't answer, the old one comes back after 10 seconds. Borderless always uses your screen's own resolution, so picking another one switches to full screen.
-- **Garage:** spend points on engine, suspension, tires and armor. It counts from the next round on.
+- **Garage** shows the parts you can upgrade for points and the hats for your tank. Choose **Change car & driver** to switch either one or buy a car. Done takes you back to the parts for that car. Changes count from the next round.
 - **All upgrades,** in the main menu and the pause menu: every merge with what it takes, and what each level of every weapon, effect, tower and car part does. In a round it marks what you have. See [upgrade-book.md](upgrade-book.md).
 - **Leave and go on later:** after the first wave, "Save and leave" in the pause menu puts the round away, and closing the game does the same. "Continue" on the title starts at the wave that was next. In the middle of a fight, that wave starts again. There is room for one round, and it's gone once the round ends.
 - **Points:** every cleared wave pays, also when you lose. A saved round pays when it ends, or when you start another one. The first win on each difficulty pays extra.
@@ -366,6 +367,8 @@ Every number is in `Game\Config\DefaultBuggy.ini`, with names and defaults in `B
 ## Test the menus
 
 `.\Test-Menus.ps1` goes through every menu with keys and gamepad buttons, checks saving, breaks a saved game on purpose, and puts a picture of every page in `Game\Saved\MenuTests`. It never touches your own saved game. `.\Test-Menus.ps1 -Tests film -Video D:\menus.mp4` films the way from the title into a round, and back to the garage.
+
+Use `-MenuTest=departure` on a test profile for both a new start and a garage full of unlocks. Add `-LargeStart` to run with the largest HUD. `-MenuTest=departurecopy` checks an existing loadout in a separate copy of a profile. `-MenuTest=departurefilm` goes from the title through a car change and an upgrade into a round.
 
 ## Test every map and race
 

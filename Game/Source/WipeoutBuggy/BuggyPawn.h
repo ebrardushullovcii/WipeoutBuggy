@@ -271,6 +271,9 @@ private:
 	void WatchForTrouble(float Dt);
 	void MoveParts(float Dt);
 	void WearShape();
+	void Dress();
+	friend struct FMenuVehicle;
+	bool bPortrait = false;
 	FMapForces MapSays;
 	float CornSays = 1.f;
 	/** Leans everything visible of a bike about the line where it touches the ground. */
