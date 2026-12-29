@@ -7,6 +7,7 @@
 #include "RaceDirector.h"
 #include "RaceGameMode.h"
 #include "RaceSound.h"
+#include "RaceFeel.h"
 #include "RaceTrack.h"
 
 namespace PipeDreamFacts
@@ -31,8 +32,10 @@ namespace PipeDreamFacts
 	static constexpr double PaperX = 1047.856, PaperY = -438.601, PaperZ = 32.268, BoothX = 1043.203, BoothY = -454.118, BoothZ = 33.213;
 	static constexpr float TollYaw = 253.31f, PaperRoll = 5.37f;
 
-	static FVector ToGame(double X, double Y, double Z) { return FVector(X * 100., -Y * 100., Z * 100.); }
-	static FVector2D ToGame(double X, double Y) { return FVector2D(X * 100., -Y * 100.); }
+	/** All of these were measured on the track as it was built. With faster races it is this much longer, and so is everything that reaches over the road. */
+	static double Big() { return FRaceFeel::LongerNow; }
+	static FVector ToGame(double X, double Y, double Z) { return FVector(X * 100., -Y * 100., Z * 100.) * Big(); }
+	static FVector2D ToGame(double X, double Y) { return FVector2D(X * 100., -Y * 100.) * Big(); }
 	/** Blender turns the other way round. The art's front is -Y there and +Y here, so nothing else is needed. */
 	static FQuat Turned(float Yaw) { return FQuat(FVector::UpVector, FMath::DegreesToRadians(-Yaw)); }
 	static FVector2D FrontOf(float Yaw) { const double A = FMath::DegreesToRadians(Yaw); return FVector2D(FMath::Sin(A), FMath::Cos(A)); }
@@ -92,8 +95,8 @@ void APipeDreamShows::BeginPlay()
 	if (bToll) for (const FName N : { FName("TollBooth"), FName("TollPaper") }) Art.Need(N);
 	for (TActorIterator<AActor> It(GetWorld()); It; ++It) if (It->ActorHasTag("RockStop")) Rocks.Add(*It);
 	// In the booth's own space, from its README: from -3.65, -3.92 to 4.35, 2.61, and 8 m high.
-	Booth->SetBoxExtent(FVector(400., 326.5, 400.));
-	Booth->SetWorldLocationAndRotation(ToGame(BoothX, BoothY, BoothZ) + Turned(TollYaw).RotateVector(FVector(35., 65.5, 400.)), Turned(TollYaw));
+	Booth->SetBoxExtent(FVector(400., 326.5, 400.) * Big());
+	Booth->SetWorldLocationAndRotation(ToGame(BoothX, BoothY, BoothZ) + Turned(TollYaw).RotateVector(FVector(35., 65.5, 400.) * Big()), Turned(TollYaw));
 	Reset();
 }
 
@@ -133,24 +136,24 @@ void APipeDreamShows::Watch()
 	for (const FRacer& X : Race->GetRacers())
 	{
 		if (!Counts(X)) continue;
-		const float Speed = float(X.Vel.Size()) * 0.01f, S = X.Spot.S;
+		const float Speed = float(X.Vel.Size()) * 0.01f, S = X.Spot.S, Lip = LipStation * float(Big());
 		const bool bRoad = X.Spot.Cut < 0;
 
 		// The bathtub. The shortcut through the pipe ends just before the jump, so whoever is in there counts too, along their own way.
 		if (TubAt <= Never)
 		{
-			float ToLip = LipStation - S;
+			float ToLip = Lip - S;
 			if (!bRoad)
 			{
 				const FRaceCut& C = Track->Cuts[X.Spot.Cut];
-				ToLip = C.End > LipStation - 120.f && C.End < LipStation ? C.Length - X.Spot.CutS + LipStation - C.End : -1.f;
+				ToLip = C.End > Lip - 120.f * float(Big()) && C.End < Lip ? C.Length - X.Spot.CutS + Lip - C.End : -1.f;
 			}
 			if (ToLip > 0.f && ToLip <= FMath::Clamp(Speed * Num("TubSeconds"), Num("TubMetresLeast"), Num("TubMetresMost"))) TubAt = Clock;
 		}
 
 		if (!bRoad) continue;
 		// The firs. Only the road leads past them.
-		const float ToForest = ForestStation - S;
+		const float ToForest = ForestStation * float(Big()) - S;
 		if (ToForest > -40.f)
 		{
 			if (SneakAt <= Never && ToForest <= Sneak) SneakAt = Clock;
@@ -159,11 +162,11 @@ void APipeDreamShows::Watch()
 		}
 
 		// The guard and his paper. After it, nobody sets it off any more.
-		const float ToPaper = PaperStation - S - CarNose;
+		const float ToPaper = PaperStation * float(Big()) - S - CarNose;
 		if (ToPaper > -20.f)
 		{
 			if (WokeAt <= Never && ToPaper <= Speed * Num("TollWakeSeconds")) WokeAt = Clock;
-			if (TornAt <= Never && ToPaper <= 0.f && X.Spot.Above < PaperHigh) TornAt = Clock;
+			if (TornAt <= Never && ToPaper <= 0.f && X.Spot.Above < PaperHigh * float(Big())) TornAt = Clock;
 		}
 	}
 }
@@ -179,7 +182,7 @@ void APipeDreamShows::ShowTub()
 {
 	if (TubAt <= Never) return; // the bulge in the pipe is there from the start of the clip
 	const float T = Clock - TubAt;
-	const FTransform At(Turned(TubYaw), ToGame(TubX, TubY, TubZ), FVector(TubSize));
+	const FTransform At(Turned(TubYaw), ToGame(TubX, TubY, TubZ), FVector(TubSize * Big()));
 	const bool bFloats = T >= TubLaunch;
 	const FName Clip = bFloats ? "Tub_Float" : "Tub_Launch";
 	const float Time = bFloats ? T - TubLaunch : T;
@@ -187,14 +190,14 @@ void APipeDreamShows::ShowTub()
 	Art.Put("PipeTub", At, Clip, Time, &TubMemo);
 	Art.Put("PipeTub_Kip", At, Clip, Time, &RiderMemo);
 
-	const FVector Mouth = At.GetLocation();
+	const FVector Mouth = At.GetLocation(), Hang = HangSpot * Big(), Pool = SplashSpot * Big();
 	if (Passes(TubAt, 0.f)) Say("drain_open", Mouth);
 	if (Passes(TubAt, 0.5f)) Say("whirlpool_geyser", Mouth);
-	if (Passes(TubAt, 1.33f)) Say("castle_flag", HangSpot);
-	if (Passes(TubAt, 2.07f)) Say("walkabout_gulp", HangSpot);
-	if (Passes(TubAt, 2.47f)) Say("surfer_voice_wipeout", HangSpot);
-	if (Passes(TubAt, 3.03f)) { Say("cannon_splash", SplashSpot); Say("whirlpool_geyser", SplashSpot, 0.8f, 0.8f); }
-	if (Passes(TubAt, 5.f)) Say("surfer_voice_cheer", SplashSpot);
+	if (Passes(TubAt, 1.33f)) Say("castle_flag", Hang);
+	if (Passes(TubAt, 2.07f)) Say("walkabout_gulp", Hang);
+	if (Passes(TubAt, 2.47f)) Say("surfer_voice_wipeout", Hang);
+	if (Passes(TubAt, 3.03f)) { Say("cannon_splash", Pool); Say("whirlpool_geyser", Pool, 0.8f, 0.8f); }
+	if (Passes(TubAt, 5.f)) Say("surfer_voice_cheer", Pool);
 }
 
 // ---------------------------------------------------------------- the sneaking forest
@@ -202,7 +205,7 @@ void APipeDreamShows::ShowTub()
 float APipeDreamShows::Ground(const FVector2D& At) const
 {
 	// The road beside them says where to look.
-	const double Road = Track->At(ForestStation).Z;
+	const double Road = Track->At(ForestStation * float(Big())).Z;
 	FCollisionQueryParams Q;
 	Q.AddIgnoredActor(this);
 	for (const TWeakObjectPtr<AActor>& R : Rocks) if (R.IsValid()) Q.AddIgnoredActor(R.Get());
@@ -235,9 +238,9 @@ void APipeDreamShows::ShowFirs()
 			const float T = Clock - SneakAt;
 			const float Stops = FreezeAt > Never ? FMath::Min(FreezeAt - SneakAt + F.Late, LongestSneak) : LongestSneak;
 			const float Flees = PanicAt > Never ? FMath::Max(PanicAt - SneakAt + F.Late * 0.5f, Stops) : 1e9f;
-			const FVector2D Stopped = From + FrontOf(F.Yaw) * (F.Speed * 100. * FMath::Clamp(T, 0.f, Stops));
+			const FVector2D Stopped = From + FrontOf(F.Yaw) * (F.Speed * 100. * Big() * FMath::Clamp(T, 0.f, Stops));
 			const FVector2D Way = Goal - Stopped;
-			const float Runs = float(Way.Size()) / (F.Run * 100.f), Away = YawOf(Way);
+			const float Runs = float(Way.Size()) / (F.Run * 100.f * float(Big())), Away = YawOf(Way);
 			At = Stopped;
 			if (T < Stops) { Clip = "Fir_Sneak"; Time = T + i * 0.23f; }
 			else if (T < FMath::Min(Flees, Stops + 1.f)) { Clip = "Fir_Freeze"; Time = T - Stops; }
@@ -271,14 +274,14 @@ void APipeDreamShows::ShowToll()
 	const FVector Guard = ToGame(BoothX, BoothY, BoothZ), Paper = ToGame(PaperX, PaperY, PaperZ);
 	const float Woke = WokeAt > Never ? Clock - WokeAt : -1.f;
 	const bool bAwake = Woke >= 0.f && Woke < Art.Seconds("TollBooth", "Toll_Wake");
-	Art.Put("TollBooth", FTransform(Turned(TollYaw), Guard), bAwake ? "Toll_Wake" : "Toll_Sleep", bAwake ? Woke : Loop, &BoothMemo);
+	Art.Put("TollBooth", FTransform(Turned(TollYaw), Guard, FVector(Big())), bAwake ? "Toll_Wake" : "Toll_Sleep", bAwake ? Woke : Loop, &BoothMemo);
 
 	const float Torn = TornAt > Never ? Clock - TornAt : -1.f, Bursts = Art.Seconds("TollPaper", "Toll_Paper_Burst");
 	// The road leans a little there. This turn goes the other way in Blender's file, and that axis keeps its direction here.
-	const FTransform At(Turned(TollYaw) * FQuat(FVector::RightVector, FMath::DegreesToRadians(-PaperRoll)), Paper);
+	const FTransform At(Turned(TollYaw) * FQuat(FVector::RightVector, FMath::DegreesToRadians(-PaperRoll)), Paper, FVector(Big()));
 	Art.Put("TollPaper", At, Torn < 0.f ? "Toll_Paper" : Torn < Bursts ? "Toll_Paper_Burst" : "Toll_Paper_Torn", Torn < 0.f ? Loop : Torn < Bursts ? Torn : Torn - Bursts, &PaperMemo);
 
-	const FVector Head = Guard + FVector(0, 0, 450);
+	const FVector Head = Guard + FVector(0, 0, 450) * Big();
 	if (!bAwake && FMath::FloorToInt(Loop / 6.f) != FMath::FloorToInt((Loop - GetWorld()->GetDeltaSeconds()) / 6.f)) Say("guard_snore", Head, 0.7f);
 	if (Passes(WokeAt, 0.f)) Say("bubble_pop", Head);
 	if (Passes(WokeAt, 0.53f)) Say("boots_step", Head);

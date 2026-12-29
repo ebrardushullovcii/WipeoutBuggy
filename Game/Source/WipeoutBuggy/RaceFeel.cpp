@@ -117,7 +117,7 @@ namespace RaceFeelPage
 	{
 		UTunePanel* Me = &Panel;
 		Share(P, TEXT("ALL OF IT: how fast a race feels (0 is as it was before)"), "RaceFeel", 10, 200, FRaceFeel::Strength);
-		P.Switch(TEXT("FASTER RACES: faster cars now, and a longer Salt Rush from the next start of the race"), "RaceFast", [] { return FRaceFeel::bFast; }, [Me](bool b) { FRaceFeel::bFast = b; ++Me->Version; }).EveryCar();
+		P.Switch(TEXT("FASTER RACES: faster cars now, and longer tracks from the next time a race loads"), "RaceFast", [] { return FRaceFeel::bFast; }, [Me](bool b) { FRaceFeel::bFast = b; ++Me->Version; }).EveryCar();
 		Share(P, TEXT("Motion blur"), "RaceFeelBlur", 5, 100, FRaceFeel::Blur);
 		Share(P, TEXT("Camera height, of your own"), "RaceFeelLow", 4, 130, FRaceFeel::Low);
 		Share(P, TEXT("Camera distance, of your own"), "RaceFeelNear", 4, 130, FRaceFeel::Near);
@@ -133,7 +133,7 @@ namespace RaceFeelPage
 		P.Number(TEXT("With faster races: a new car starts so much of the way to a finished one"), TEXT("%"), "RaceFeelBase", 10, 0, 100, 0, [] { return FMath::RoundToDouble(FRaceFeel::Base * 100.0); },
 			[Me](double V) { FRaceFeel::Base = float(V / 100.0); ++Me->Version; }).Starts(FMath::RoundToDouble(FRaceFeel::Base * 100.0)).EveryCar();
 		Share(P, TEXT("With faster races: top speed, push and grip of every car"), "RaceFeelReal", 5, 200, FRaceFeel::RealSpeed);
-		P.Number(TEXT("With faster races: how long Salt Rush is, from the next time it loads"), TEXT("%"), "RaceFeelLonger", 5, 100, 160, 0, [] { return FMath::RoundToDouble(FRaceFeel::Longer * 100.0); },
+		P.Number(TEXT("With faster races: how long the tracks are, from the next time one loads"), TEXT("%"), "RaceFeelLonger", 5, 100, 160, 0, [] { return FMath::RoundToDouble(FRaceFeel::Longer * 100.0); },
 			[](double V) { FRaceFeel::Longer = float(V / 100.0); }).Starts(FMath::RoundToDouble(FRaceFeel::Longer * 100.0)).EveryCar();
 		Share(P, TEXT("Wind in your ears"), "RaceFeelAir", 10, 300, FRaceFeel::Air);
 	}, [](UWorld* W) { return W && W->GetAuthGameMode<ARaceGameMode>() != nullptr; });

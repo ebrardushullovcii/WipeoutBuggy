@@ -8,6 +8,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
+#include "RaceFeel.h"
 #include "RaceTrack.h"
 #include "Serialization/Csv/CsvParser.h"
 #include "TuneMenu.h"
@@ -81,9 +82,10 @@ void AMapGuards::BeginPlay()
 		};
 		if (Cell(TEXT("Map")) != Map) continue;
 		const auto Num = [&](const TCHAR* Column) { return FCString::Atod(*Cell(Column)); };
-		const FVector2D A(Num(TEXT("X")), Num(TEXT("Y"))), B(Num(TEXT("ToX")), Num(TEXT("ToY")));
-		if (A.Equals(B)) AddPost(A, Num(TEXT("Depth")), Num(TEXT("Ground")), Num(TEXT("Top")));
-		else AddWall(A, B, Num(TEXT("Depth")), Num(TEXT("Ground")), Num(TEXT("Top")));
+		const double Big = Race ? FRaceFeel::LongerNow : 1.; // with faster races a track can be longer than the one these were measured on
+		const FVector2D A = FVector2D(Num(TEXT("X")), Num(TEXT("Y"))) * Big, B = FVector2D(Num(TEXT("ToX")), Num(TEXT("ToY"))) * Big;
+		if (A.Equals(B)) AddPost(A, Num(TEXT("Depth")) * Big, Num(TEXT("Ground")) * Big, Num(TEXT("Top")) * Big);
+		else AddWall(A, B, Num(TEXT("Depth")) * Big, Num(TEXT("Ground")) * Big, Num(TEXT("Top")) * Big);
 	}
 	UE_LOG(LogTemp, Display, TEXT("Map guards: %d invisible walls on %s"), Walls.Num(), *Map);
 	Apply();

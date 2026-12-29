@@ -54,7 +54,8 @@ struct FRaceFeel
 	static inline float RealSpeed = 1.2f;
 	/** With faster races: how much longer the tracks are that are ready for it. Counts from the next time a race loads. */
 	static inline float Longer = 1.3f;
-	static float LongerFor(FName Track) { return bFast && Track == "SaltRush" ? Longer : 1.f; }
+	/** Short Cut keeps its length: it has laps, and it is long enough. */
+	static float LongerFor(FName Track) { return bFast && Track != "ShortCut" ? Longer : 1.f; }
 	/** How much longer the race that is loaded right now is. */
 	static inline float LongerNow = 1.f;
 	static void MakeFaster(UBuggyTuning& Tuning);

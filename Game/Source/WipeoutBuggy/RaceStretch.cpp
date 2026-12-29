@@ -2,8 +2,8 @@
 //
 // Faster cars finish sooner, and jumps that fit 60 km/h are over in a blink at 90. So a track that is ready for it gets bigger as a whole while it loads: everything moves apart and grows by
 // the same share, the road, its bends, gaps and landings too. Things smaller than 4 m keep their size and only move, so posts, cones and people still look right next to a car.
-// Only races do this, and only with faster races switched on. -RaceStretch=1.3 does it for any track, for films and measuring. What stands in metres in the tables of other tracks,
-// such as belts and corn, doesn't move along yet.
+// Only races do this, and only with faster races switched on. -RaceStretch=1.3 does it for any track, for films and measuring.
+// What the code and the tables measured on a track as it was built has to move along: multiply it by FRaceFeel::LongerNow. The corn of Short Cut doesn't yet, and that track keeps its length.
 #include "RaceFeel.h"
 #include "RaceTrack.h"
 

@@ -9,6 +9,7 @@
 #include "RaceDirector.h"
 #include "RaceGameMode.h"
 #include "RaceRival.h"
+#include "RaceFeel.h"
 #include "RaceTrack.h"
 #include "Serialization/Csv/CsvParser.h"
 #include "TunePanel.h"
@@ -75,6 +76,7 @@ TArray<FRaceBelt> ARaceBelts::Read(FName Track)
 		B.Title = Cell(TEXT("DisplayName"));
 		B.From = FCString::Atof(*Cell(TEXT("FromM"))); B.Until = FCString::Atof(*Cell(TEXT("ToM")));
 		B.Side = FCString::Atof(*Cell(TEXT("SideM"))); B.Half = FCString::Atof(*Cell(TEXT("WidthM"))) * .5f;
+		for (float* V : { &B.From, &B.Until, &B.Side, &B.Half }) *V *= FRaceFeel::LongerNow; // the table counts on the track as it was built
 		B.Speed = FCString::Atof(*Cell(TEXT("Speed")));
 	}
 	return Out;
