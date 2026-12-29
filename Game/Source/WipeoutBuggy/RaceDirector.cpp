@@ -1578,6 +1578,7 @@ void ARaceDirector::MakeEffects(float Dt)
 			P.Vel = S.Velocity * 0.9f - Seen.GetUnitAxis(EAxis::X) * FMath::FRandRange(400.f, 800.f);
 			P.Size = FMath::FRandRange(12.f, 26.f) * (S.bBoosting ? 1.2f : 0.7f); P.Grow = 0.35f; P.Life = FMath::FRandRange(0.08f, 0.2f);
 			P.Color = S.bBoosting ? FLinearColor(1.f, 0.3f, 0.03f) : FLinearColor(0.15f, 0.8f, 1.f); P.Glow = 5.f;
+			if (S.bBoosting && ABuggyPawn::KickShown > 0.f) { P.Pos -= Seen.GetUnitAxis(EAxis::X) * FMath::FRandRange(60.f, 130.f); P.Size *= 0.3f; P.Glow = 1.6f; } // only sparks beside the jet
 			Puffs->Add(P);
 		}
 	}

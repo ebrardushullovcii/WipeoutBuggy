@@ -1183,20 +1183,24 @@ void ABuggyPawn::MakeEffects(float Dt)
 			Jet(this, Jets[i].At, Jets[i].Way, CamClock + i * 0.13f, FMath::SmoothStep(0.1f, 0.6f, BoostKick), Long);
 		}
 	}
-	FlameDebt = State.bBoosting ? FlameDebt + Dt * 110.f * FMath::Sqrt(float(Shape->Pipes)) : 0.f;
+	// Beside a jet they are only sparks that tear off its tail: small, orange and dim enough to keep their color. As big and bright as they were, they lay on the pipe like white balls.
+	const bool bSparks = KickShown > 0.f;
+	FlameDebt = State.bBoosting ? FlameDebt + Dt * (bSparks ? 45.f : 110.f) * FMath::Sqrt(float(Shape->Pipes)) : 0.f;
 	for (; FlameDebt >= 1.f; FlameDebt -= 1.f)
 	{
 		const FVector Side(1, Shape->bOnePipe || FMath::RandBool() ? 1.f : -1.f, 1), Pipe = (Shape->Exhaust + Shape->NextPipe * FMath::RandRange(0, Shape->Pipes - 1)) * Side;
 		FPuff P;
 		P.Pos = OnDrawn(Pipe) + FMath::VRand() * 5.f;
+		if (bSparks) P.Pos += DrawnWay(Shape->FlameWay * Side) * (FMath::FRandRange(70.f, 150.f) * Size * Shape->FlameSize);
 		P.Vel = State.Velocity * 0.9f + DrawnWay(Shape->FlameWay * Side) * FMath::FRandRange(500.f, 950.f) * (1.f + 0.9f * BoostKick * KickShown) * Size + FMath::VRand() * 60.f;
 		// Seen from farther away they are as big on the picture as they were from 8.4 m.
 		P.Size = FMath::FRandRange(16.f, 34.f) * Size * Shape->FlameSize * FMath::Lerp(1.f, FMath::Clamp(Tuning().CamDistance / 8.4f, 1.f, 1.6f) * (1.f + 0.35f * BoostKick), FMath::Min(KickShown, 1.f));
 		P.Grow = 0.35f;
 		P.Life = FMath::FRandRange(0.10f, 0.24f);
 		P.Drag = 1.f;
-		P.Color = FMath::RandBool() ? FLinearColor(1.f, 0.30f, 0.03f) : FLinearColor(0.15f, 0.8f, 1.f);
+		P.Color = bSparks || FMath::RandBool() ? FLinearColor(1.f, 0.30f, 0.03f) : FLinearColor(0.15f, 0.8f, 1.f);
 		P.Glow = 5.f;
+		if (bSparks) { P.Size *= 0.28f; P.Glow = 1.6f; }
 		(P.Solid < 1.f ? Dust : Puffs)->Add(P);
 	}
 
