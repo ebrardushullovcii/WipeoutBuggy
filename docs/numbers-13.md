@@ -214,9 +214,21 @@ The real game had fewer near the car in the early waves than the simulation. Ear
 
 - **`waves.csv`:** the numbers of plain, noodle and kitchen surfers in waves 5 to 30 are a weighted mean of the wave and its two neighbors on each side, on a log scale, on every map. Special surfers who came in big numbers for the first time come in fewer. One leader per wave at most.
 - **`wave_scaling.csv`:** health, damage and XP per wave are smoothed the same way, and XP so that a wave pays what it did for the old number of surfers.
-- **`Tougher` in `maps.csv`:** everybody's health on that map, and the square root of it for their hits. It counts on every difficulty. Coast 1, Redwater 1.3, Dam 1.9, Ship 2.4, Corn 1.6, Airport 1.7, ski valley 1.8, Moon 1.15 (2.1 until 13.1, see [The moon after 13.1](#the-moon-after-131)). It doesn't rise from map to map, because some maps are easier to defend. The Ship has only half the surfers.
+- **`Tougher` in `maps.csv`:** everybody's health on that map, and the square root of it for their hits. It counts on every difficulty. Coast 1, Redwater 1.3, Dam 1.9, Ship 2.4, Corn 1.6, Airport 1.7, ski valley 1.8, [Moon 1.3](#moon-beach-with-breaking-waves). It doesn't rise from map to map, because some maps are easier to defend. The Ship has only half the surfers.
 - **Plain surfers have this health and damage divided by the flood's times.** The table above is for all others. The tank takes three times this damage.
 - **`rules.csv`:** the flood and the last boss, two prizes in each of waves 4 to 18, and unmarked surfers bring fewer.
+
+## Moon Beach with breaking waves
+
+On 29 December we counted again with breaking waves and special tower squares. The expert and the goal builder each played the same 24 seeds on Medium and the first eight on Hard, starting at 745000, with the garage and towers expected by the eighth map.
+
+| Moon Beach | 1.15 | 1.3 | 1.45 |
+| --- | ---: | ---: | ---: |
+| Medium wins out of 48 | 38 | 31 | 31 |
+| Mean tank left on Medium | 58.7 % | 51.7 % | 45.3 % |
+| Hard wins out of 16 | 7 | 6 | 4 |
+
+We chose **1.3**. Both increases brought Medium to 64.6 %. The smaller one left more water in the tank and kept Hard close to the Ship's five wins in 16. The factor also affects Easy.
 
 ## The moon after 13.1
 
