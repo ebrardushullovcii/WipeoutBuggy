@@ -210,7 +210,7 @@ XP always saves 40% faster. A tower that hits rarely gets little from Slow: a li
 | Medium, both players | 50.4% | 52.1% | +1.7 (±3.5) |
 | Hard, both players | 13.4% | 13.4% | 0.0 (±2.5) |
 
-All four measured differences are below 3 points. The ranges are wider than that, so a somewhat bigger difference on Medium can't be ruled out.
+The Moon has since become easier in `next`; both sides were counted before that. All four measured differences are below 3 points. The ranges are wider than that, so a somewhat bigger difference on Medium can't be ruled out.
 
 **Is a square a must?** The same strong player on Medium, 512 rounds each:
 
