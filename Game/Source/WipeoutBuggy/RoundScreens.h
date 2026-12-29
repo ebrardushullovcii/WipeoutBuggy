@@ -254,6 +254,8 @@ private:
 	mutable EdgeGuide::FChoice ChestChoice;
 	mutable EdgeGuide::FHistory EdgeHistory;
 	mutable EdgeGuide::FGlide EdgeGlide, TagGlide;
+	/** Where a tag or a face is on its way to its place. Never on a sign. */
+	FVector2f Glided(FIntPoint Key, FVector2f To, float Half, float Above, float Below) const;
 	mutable TArray<int32> MarkedBosses;
 	mutable int32 GuidedBoss = INDEX_NONE;
 	mutable float LearnedWide = 0.f;

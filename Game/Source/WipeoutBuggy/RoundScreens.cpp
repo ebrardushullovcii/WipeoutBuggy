@@ -773,7 +773,7 @@ void SRoundScreens::Minimap(const FPainter& P) const
 {
 	const FFrameCost::FScope Cost(FFrameCost::Minimap);
 	const FVector2f At(W - 380.f, 28);
-	Covers(At, { 380.f, 250.f });
+	Covers(At, { 380.f, 295.f });
 	MiniNow = MiniMapOf(Round->MapName(), Round->MapName() == "Dam" && ADriveMap::WaterAt(Round->GetWorld()) > 300.);
 	const FRoadMap& M = Round->Map();
 	const int32 Open = Round->RoadsOpen();
@@ -1363,6 +1363,16 @@ void SRoundScreens::CarrierTags(const FPainter& P, TArray<FBox2f>* BuildBoxes) c
 	}
 }
 
+FVector2f SRoundScreens::Glided(FIntPoint Key, FVector2f To, float Half, float Above, float Below) const
+{
+	float Size = 1.f, Turn = 0.f;
+	const FVector2f At = TagGlide.Move(Key, To, Size, Turn, Now);
+	const FBox2f Mine(At - FVector2f(Half, Above), At + FVector2f(Half, Below));
+	if (!SignsCovered.ContainsByPredicate([&](const FBox2f& Sign) { return SignRoom::Touch(Mine, Sign); })) return At;
+	TagGlide.Arrive(Key);
+	return To;
+}
+
 void SRoundScreens::ChestTags(const FPainter& P) const
 {
 	const FVector Eye = Owner->PlayerCameraManager ? Owner->PlayerCameraManager->GetCameraLocation() : FVector::ZeroVector;
@@ -1399,9 +1409,8 @@ void SRoundScreens::ChestTags(const FPainter& P) const
 		const FString Says = ChestTimer(C.bGold, Left);
 		if (FVector2f Free; Room.Tag(S, FMath::Max(Size * .5f + 4.f, Measure(Says, Font(EFont::Black, 28)).X * .5f + 6.f), Size * .5f + 14.f, Size * .5f + 36.f, Free, EdgeGuide::bFollowCamera))
 		{
-			// Round a sign it glides, and doesn't hop from one side of it to the other.
-			float Full = 1.f, Straight = 0.f;
-			S = EdgeGuide::bFollowCamera ? TagGlide.Move({ 0, EdgeGuide::PlaceId(C.At) }, Free, Full, Straight, Now) : Free;
+			// To another place beside a sign it glides.
+			S = EdgeGuide::bFollowCamera ? Glided({ 0, EdgeGuide::PlaceId(C.At) }, Free, Size * .5f + 4.f, Size * .5f + 14.f, Size * .5f + 36.f) : Free;
 		}
 		else
 		{
@@ -1488,13 +1497,14 @@ void SRoundScreens::Edges(const FPainter& P) const
 		if (!Project(Body.At, Foot) || !Project(Body.At + FVector(0, 0, Body.Tall), Spot)) continue;
 		const float Alpha = 1.f - FMath::SmoothStep(60.f, 90.f, FMath::Abs(Foot.Y - Spot.Y));
 		Spot.Y -= 26.f;
-		if (Alpha > .02f && Spot.X >= 19.f && Spot.X <= W - 19.f && Spot.Y >= 19.f && Spot.Y <= H - 19.f)
+		// Somebody very far away stands at the horizon, close to the upper edge, and his head may be above it.
+		Spot = FVector2f(FMath::Clamp(Spot.X, 21.f, W - 21.f), FMath::Clamp(Spot.Y, 21.f, H - 21.f));
+		if (Alpha > .02f)
 		{
 			// Behind a sign he can't be seen at all, so there the face comes out beside it.
 			if (!SignRoom::Beside(Spot, 21.f, 21.f, 21.f, ChestTagBoxes, FVector2f(W, H), 450.f, Spot)) continue;
 			ChestTagBoxes.Add(FBox2f(Spot - FVector2f(21, 21), Spot + FVector2f(21, 21)));
-			float Full = 1.f, Straight = 0.f;
-			Spot = TagGlide.Move({ 1, Big.Id }, Spot, Full, Straight, Now);
+			Spot = Glided({ 1, Big.Id }, Spot, 21.f, 21.f, 21.f);
 			const FPainter Q = P.Faded(Alpha);
 			Q.Circle(Spot, 18.f, Red, 3.f, Ink); Q.Image(EnemyIcon(Big.Info->Name), Spot - FVector2f(15, 15), { 30, 30 });
 			P.Layer = Q.Layer;

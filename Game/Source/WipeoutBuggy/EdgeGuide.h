@@ -43,6 +43,9 @@ namespace EdgeGuide
 		TArray<FOne> All;
 		static constexpr float Hop = 60.f;
 
+		// There at once, for example because a sign lies on the way.
+		void Arrive(FIntPoint Key) { if (FOne* One = All.FindByPredicate([Key](const FOne& O) { return O.Key == Key; })) One->Off = FVector2f(0.f, 0.f); }
+
 		// Size and turn (in degrees) go in as they should be and come out as they look now.
 		FVector2f Move(FIntPoint Key, FVector2f Goal, float& Size, float& Turn, double Now)
 		{

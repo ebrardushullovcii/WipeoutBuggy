@@ -213,7 +213,7 @@ static void Swaying()
 static void Readable()
 {
 	const FVector2f Sheet(1920.f, 1080.f);
-	const TArray<FBox2f> Always = { FBox2f(FVector2f(655, 18), FVector2f(1255, 151)), FBox2f(FVector2f(636, 178), FVector2f(1284, 278)), FBox2f(FVector2f(1540, 28), FVector2f(1920, 278)),
+	const TArray<FBox2f> Always = { FBox2f(FVector2f(655, 18), FVector2f(1255, 151)), FBox2f(FVector2f(636, 178), FVector2f(1284, 278)), FBox2f(FVector2f(1540, 28), FVector2f(1920, 323)),
 		FBox2f(FVector2f(26, 660), FVector2f(400, 820)), FBox2f(FVector2f(0, 846), FVector2f(540, 1080)), FBox2f(FVector2f(1372, 868), FVector2f(1920, 1080)) };
 	int Hidden = 0, Full = 0, Small = 0, Lost = 0, Faces = 0, FacesHidden = 0, FacesLost = 0;
 	for (bool Keys : {false, true}) for (int X = 0; X <= 1920; X += 24) for (int Y = 0; Y <= 1080; Y += 24)
