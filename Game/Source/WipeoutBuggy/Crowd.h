@@ -195,6 +195,8 @@ struct FSurfer
 	/** Turned to the car because it came near: how far away it may get before they give up, in m, and when they may turn to it again. 0 while they aren't. */
 	float CarLeash = 0.f;
 	double CarAgain = 0;
+	/** His board took the hit that would have beaten him: until then nothing from the car beats him far away. 0 while he still has it. See FloodSet.h. */
+	double BoardUntil = 0;
 	int32 Tower = INDEX_NONE, CheckedTower = INDEX_NONE;
 
 	double IceRest = 0;

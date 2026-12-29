@@ -7,6 +7,7 @@
 #include "FastMode.h"
 #include "MaxAct.h"
 #include "BuggyPawn.h"
+#include "FloodSet.h"
 #include "Camera/PlayerCameraManager.h"
 #include "DamFinale.h"
 #include "Dom/JsonObject.h"
@@ -892,7 +893,10 @@ void ACrowd::Advance(float Dt)
 	}
 	Swinging = 0; Widest = 1.f; Bosses.Reset(); bHasDyingBoss = false;
 	CarDrawShare = Round->Wave() >= Round->Rule("CarDrawFromWave") ? TurningToCar() : 0.f;
-	CarDrawCm = CarReach() * 100.f; CarDrawSeconds = Round->Rule("CarDrawSeconds"); CarDrawRest = Round->Rule("CarDrawRestSeconds"); CarDrawPace = FMath::Max(Round->Rule("CarDrawPace"), 0.5f);
+	CarDrawCm = CarReach() * 100.f;
+	// While a set is in, everybody around comes for the car.
+	if (const float Set = FFloodSet::Reach(*Round, Now); Set > 0.f) { CarDrawShare = 1.f; CarDrawCm = Set * 100.f; }
+	CarDrawSeconds = Round->Rule("CarDrawSeconds"); CarDrawRest = Round->Rule("CarDrawRestSeconds"); CarDrawPace = FMath::Max(Round->Rule("CarDrawPace"), 0.5f);
 	SurfSpeed = FNonstop::Num("SurfSpeed") * 100.f;
 	if (const ABuggyPawn* Driver = Round->Car()) SurfSpeed = FMath::Min(SurfSpeed, Driver->CouldDrive() * FNonstop::Num("SurfPace"));
 	SurfLead = FNonstop::Num("SurfLead"); SurfBrake = FMath::Max(1.f, FNonstop::Num("SurfBrake") * 100.f);
@@ -1756,6 +1760,7 @@ float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 	Damage = Fresh.Takes(S, Damage, From) * (From.bEnvironment ? 1.f : FTrucks::Queued(*Round, S, From));
 	// While the board takes the hits, keep health and rewards in the original units. Losing it never heals its rider.
 	if (S.bSurfsToCar && SurfGuard > S.MaxHealth) Damage *= S.MaxHealth / SurfGuard;
+	if (FFloodSet::Saves(*this, *Round, S, Damage, From, Now)) { FClearFight::Hit(S.Flash, Now, S.FlashRest); return 0.f; }
 	const float Real = From.bPlughole && !S.Info->bBoss ? S.Health : FMath::Min(S.Health, Damage);
 	S.Health -= Real;
 	if (Real > S.MaxHealth * 0.02f) FClearFight::Hit(S.Flash, Now, S.FlashRest);

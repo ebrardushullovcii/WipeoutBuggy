@@ -1,0 +1,38 @@
+#include "FloodSet.h"
+#include "BuggyPawn.h"
+#include "Crowd.h"
+#include "RoundGame.h"
+
+float FFloodSet::Boards() { return FGameData::bOldNumbers ? 0.f : ARoundGame::Try(BoardsTry, "FloodBoards"); }
+
+bool FFloodSet::IsIn(const ARoundGame& Round, double Now)
+{
+	if (Boards() <= 0.f || Round.Wave() < Round.Rule("FloodFromWave") || Round.GetPhase() != ERoundPhase::Fighting) return false;
+	const float Every = ARoundGame::Try(EveryTry, "FloodSetEvery"), Lasts = ARoundGame::Try(LastsTry, "FloodSetSeconds");
+	return Every <= 0.f || FMath::Fmod(Now, double(Every)) < Lasts;
+}
+
+float FFloodSet::Reach(const ARoundGame& Round, double Now) { return IsIn(Round, Now) ? ARoundGame::Try(ReachTry, "FloodSetReach") : 0.f; }
+
+bool FFloodSet::Saves(ACrowd& Crowd, ARoundGame& Round, FSurfer& S, float Damage, const FDamageFrom& From, double Now)
+{
+	static const FName Ram("Ram");
+	const ABuggyPawn* Car = Round.Car();
+	if (!S.Info->bCrowd || !From.Item.IsNone() || From.bEnvironment || From.bPlughole || (From.IsCar() && From.Weapon == Ram) || !Car || S.bChestCarrier || S.bRodeToCar) return false; // riders have rules of their own
+	const bool bSafe = Now < S.BoardUntil;
+	if (!bSafe && (S.BoardUntil > 0. || Damage < S.Health)) return false;
+	const FVector At = Car->GetActorLocation();
+	const FVector2f To(At.X - S.Pos.X, At.Y - S.Pos.Y);
+	if (To.SizeSquared() < FMath::Square(ARoundGame::Try(NearTry, "FloodBoardNear") * 100.f)) return false;
+	if (!From.IsCar() && To.SizeSquared() > FMath::Square(ARoundGame::Try(TowersTry, "FloodBoardTowers") * 100.f)) return false;
+	if (bSafe) return true;
+	// Always the same ones, so a share of them means the same surfers for every weapon.
+	if (!IsIn(Round, Now) || (uint32(S.Id) * 2246822519u >> 16) % 1000 >= uint32(Boards() * 1000.f)) return false;
+	S.BoardUntil = Now + ARoundGame::Try(SecondsTry, "FloodBoardSeconds");
+	S.AngryUntil = FMath::Max(S.AngryUntil, S.BoardUntil + 4.);
+	S.CarLeash = FMath::Max(S.CarLeash, 90.f);
+	Round.FoamPuff(S.Pos, 1.f); // the board goes to pieces, so the hit is seen as far away as it lands
+	const FVector2f Off = To.GetSafeNormal() * -260.f;
+	Crowd.KnockDown(S, FVector(Off.X, Off.Y, 420.f));
+	return true;
+}

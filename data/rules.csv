@@ -208,3 +208,11 @@ FirstHourEasyTips,2,times,With FirstHour: that offer comes at most so many times
 FinishTip,1,switch,"1 tells a save that has never won, once and after a lost round, to finish one weapon first. Only if the car had three or more and none near its last level"
 LootRerolls,1,per wave,New signs instead of the ones that hang there: so often in one wave for all of its chests together. 0 switches it off
 LootThrowOuts,1,per round,Something thrown out of a chest is never offered again until the round starts over: so many things. 0 switches it off
+FloodBoards,1,share,Plain surfers whose board takes the car's first hit from far away. They tumble and get up and come for the car. 0 switches boards and sets off
+FloodBoardNear,12,m,Closer to the car than this every hit beats them as always
+FloodBoardSeconds,7,s,So long after losing the board nothing from the car beats them further away
+FloodBoardTowers,60,m,This close to the car the board takes the hit of a tower too. 0: towers beat them as always
+FloodSetEvery,0,s,Boards only count while a set is in: one comes every so many seconds. 0: they always count
+FloodSetSeconds,14,s,How long a set lasts
+FloodSetReach,0,m,While a set is in every plain surfer this close to the car turns to it
+FloodFromWave,8,wave,The first wave with boards and sets
