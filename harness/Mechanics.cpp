@@ -1567,6 +1567,10 @@ namespace
 			"a missed crossing puts feet on the same road before the rider recovers");
 		Expect(Miss.StopUntil > C.Clock() && Miss.StopUntil <= Miss.SoftUntil && Miss.StopClip == ESurferClip::WhichWay,
 			"the rider recovers where the board stopped");
+		const double Saved = FVector2f::Distance(Miss.CrestStart, Miss.Flat()) / (FNonstop::Num("SurfSpeed") * 100.f);
+		Expect(FMath::Abs(Miss.StopUntil - C.Clock() + .5 * (Miss.GroggyUntil - Miss.StopUntil) - Saved) < .001,
+			"the tumble and slower walk together give back all time gained over the normal board");
+		Expect(Miss.WalkShare(Miss.StopUntil) == .5f && Miss.WalkShare(Miss.GroggyUntil) == 1.f, "ordinary pace resumes after catching breath");
 		FSurfer& Behind = C.Surfers[5];
 		Behind.Along = Miss.Along = Round->Map().Roads[0].Length() * .45f;
 		const FVector2f Middle = Round->Map().Roads[0].At(Behind.Along);
@@ -1578,6 +1582,7 @@ namespace
 		C.RideBreaker(Behind, Dt);
 		Expect(Behind.bInBreaker && Behind.Along > Miss.Along, "look for room beyond a recovering rider");
 		Miss.StopUntil = C.Clock();
+		Miss.GroggyUntil = C.Clock();
 		C.RideBreaker(Behind, Dt);
 		Expect(!Behind.bInBreaker && Behind.StopUntil > C.Clock(), "dismount in the next gap");
 		FSurfer& Blocked = C.Surfers[4];

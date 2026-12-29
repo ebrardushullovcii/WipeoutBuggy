@@ -945,6 +945,8 @@ TSharedRef<FJsonObject> FRoundSave::Snap(const ARoundGame& R, const UProfile& Me
 				if (S.bCommitted) Board->SetBoolField(TEXT("committed"), true);
 				Put(Board, TEXT("checkAt"), S.RideSide);
 				Board->SetNumberField(TEXT("spread"), S.Look);
+				Board->SetNumberField(TEXT("lane"), S.CrestLane);
+				Put(Board, TEXT("startX"), S.CrestStart.X); Put(Board, TEXT("startY"), S.CrestStart.Y);
 				Put(Board, TEXT("turn"), S.RideTo.Y);
 			}
 			else if (S.bRidesIn) { Put(Board, TEXT("toX"), S.RideTo.X); Put(Board, TEXT("toY"), S.RideTo.Y); }
@@ -952,6 +954,11 @@ TSharedRef<FJsonObject> FRoundSave::Snap(const ARoundGame& R, const UProfile& Me
 			One->SetObjectField(TEXT("board"), Board);
 		}
 		if (S.SoftUntil > Now) Put(One, TEXT("soft"), S.SoftUntil - Now);
+		if (S.GroggyUntil > Now)
+		{
+			Put(One, TEXT("groggy"), S.GroggyUntil - Now);
+			if (S.StopUntil == S.GroggyUntil && S.SoftUntil <= Now) One->SetBoolField(TEXT("waitingAtTank"), true);
+		}
 		if (S.StopUntil > Now && S.StopUntil <= S.SoftUntil && S.StopClip == ESurferClip::WhichWay)
 			Put(One, TEXT("wipedOut"), S.StopUntil - Now);
 		if (S.Part != 1.f) One->SetNumberField(TEXT("part"), S.Part);
@@ -1208,6 +1215,9 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 					S.bCommitted = S.bFree && Yes(Board, TEXT("committed"));
 					S.RideSide = float(Num(Board, TEXT("checkAt"), 0., 19.));
 					if (Has(Board, TEXT("spread"))) S.Look = float(Num(Board, TEXT("spread"), 0., 1.));
+					S.CrestLane = uint8(Whole(Board, TEXT("lane"), 4, 0, S.Id % 5));
+					const FVector2f Landing = R.Roads.Roads[Road].At(0.f);
+					S.CrestStart = FVector2f(Num(Board, TEXT("startX"), -1e6, 1e6, Landing.X), Num(Board, TEXT("startY"), -1e6, 1e6, Landing.Y));
 					S.RideTo.Y = float(Num(Board, TEXT("turn"), -1., 1.));
 				}
 				else if (bIn) S.RideTo = FVector2f(Num(Board, TEXT("toX"), -1e6, 1e6), Num(Board, TEXT("toY"), -1e6, 1e6));
@@ -1221,6 +1231,11 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 			else
 			{
 				R.Surfers->WalkOn(S);
+				if (ACrowd::bBreakingWaves && S.Info->bCrowd && Has(One, TEXT("groggy")))
+				{
+					S.GroggyUntil = Now + Num(One, TEXT("groggy"), 0., 180.);
+					if (Yes(One, TEXT("waitingAtTank"))) { S.StopUntil = S.GroggyUntil; S.StopClip = ESurferClip::WhichWay; }
+				}
 				if (S.SoftUntil > Now && Has(One, TEXT("wipedOut")))
 				{
 					S.StopUntil = Now + Num(One, TEXT("wipedOut"), 0., S.SoftUntil - Now);

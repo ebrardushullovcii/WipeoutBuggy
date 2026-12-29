@@ -1119,7 +1119,7 @@ void ACrowd::SendRiders()
 	for (int32 i = 0; i < Surfers.Num(); ++i)
 	{
 		const FSurfer& S = Surfers[i];
-		if (!IsFoe(S) || S.bChestCarrier || S.CarAgain > 0 || S.Lure || S.bSwinging || !IsWalking(S) || Now < S.StopUntil || Now < S.PushRest || S.IsSlowed(Now)) continue;
+		if (!IsFoe(S) || S.bChestCarrier || S.CarAgain > 0 || S.Lure || S.bSwinging || !IsWalking(S) || Now < S.StopUntil || Now < S.GroggyUntil || Now < S.PushRest || S.IsSlowed(Now)) continue;
 		if ((S.Info->Name != Plain && S.Info->Name != Noodles) || S.Left < CarDrawCm / 100.f) continue;
 		const FVector2f Offset = S.Flat() - Origin;
 		if (Offset.SizeSquared() > MaxRangeSq) continue;
@@ -1284,6 +1284,8 @@ bool ACrowd::BreakingWave(int32 Road, int32 Count)
 		if (S.bDead || S.bChestCarrier || S.Info->Name != Name) continue;
 		SetMood(S, ESurferMood::Ride);
 		S.bInBreaker = S.bSurfsToCar = true;
+		S.CrestLane = S.Id % 5;
+		S.CrestStart = S.Flat();
 		S.bFree = false;
 		S.LeaveAt = 0.f;
 		S.Gate = INDEX_NONE;
@@ -1330,7 +1332,7 @@ void ACrowd::RideBreaker(FSurfer& S, float Dt)
 			if (!bSplash)
 			{
 				const float Normal = FMath::Max(1.f, FNonstop::Num("SurfSpeed") * 100.f);
-				const float Saved = FVector2f::Distance(Road.At(0.f), Start) / Normal - S.MoodTime;
+				const float Saved = FVector2f::Distance(S.CrestStart, S.Flat()) / Normal - S.MoodTime;
 				if (Saved > 0.f)
 				{
 					// A walker normally settles on the ground on its first step.
@@ -1339,6 +1341,9 @@ void ACrowd::RideBreaker(FSurfer& S, float Dt)
 					if (FMath::Abs(Z - S.Pos.Z) <= 98. && !Blocked(Start, Z)) S.Pos.Z = Z;
 					S.StopUntil = Now + FMath::Min(Saved, BreakingWaves::ExposedSeconds);
 					S.StopClip = ESurferClip::WhichWay;
+					// Each second at half pace returns half a second. Measure from
+					// where this board started, including the depth of the landing.
+					S.GroggyUntil = S.StopUntil + 2. * (Saved - (S.StopUntil - Now));
 				}
 			}
 		}
@@ -1424,7 +1429,7 @@ void ACrowd::RideBreaker(FSurfer& S, float Dt)
 		{
 			const float Along = S.Along + Step * .01f;
 			const float Wide = Room(S.Road, Along);
-			const float Lane = Wide * ((S.Id % 5) * .5f - 1.f);
+			const float Lane = Wide * (S.CrestLane * .5f - 1.f);
 			const float Off = FMath::Clamp(S.Off + FMath::Clamp(Lane - S.Off, -Step * .35f, Step * .35f), -Wide, Wide);
 			const FVector2f P = Road.At(Along, Off), Dir = Road.Forward(Along);
 			const float Z = RoadGround(S.Road, Along, Off) + 60.f;
@@ -1660,7 +1665,7 @@ void ACrowd::Move(FSurfer& S, float Dt, const FVector2f* PrecomputedAway)
 
 	const bool bLow = S.Info->bFlies && !InAir(S);
 	if (S.Info->bFlies) S.Lift = FMath::FInterpTo(S.Lift, bLow ? 0.f : Special.FliesAt(S, FlyHeight(S)) + 35.f * FMath::Sin(Now * 1.3 + S.Look * 20.f), Dt, bLow ? 7.f : 1.8f);
-	const float Usual = S.Info->Speed * 100.f * SpeedScale * (1.f - S.Slowed(Now)) * (bLow ? 0.6f : 1.f) * (S.Info->bBoss ? S.Boss.Haste : Special.Pace(S)) * FMapTrick::PaceFor(S);
+	const float Usual = S.Info->Speed * 100.f * SpeedScale * S.WalkShare(Now) * (bLow ? 0.6f : 1.f) * (S.Info->bBoss ? S.Boss.Haste : Special.Pace(S)) * FMapTrick::PaceFor(S);
 	const float Pace = S.Info->bHuntsCar && Car ? FMath::Min(Usual, FMath::Max(Car->CouldDrive() * GoosePace, 300.f)) : Usual;
 	const auto Face = [&](const FVector2f& D, float Rate)
 	{
@@ -1872,6 +1877,15 @@ void ACrowd::Move(FSurfer& S, float Dt, const FVector2f* PrecomputedAway)
 		const FVector2f To = Spot - S.Flat();
 		if (To.Size() > 60.f && !S.bSwinging) { Face(To, 8.f); Play(S, ESurferClip::Run, WalkRate(Pace)); Step(To.GetSafeNormal() * FMath::Min(Pace, To.Size() * 6.f) + Away * 0.5f); return; }
 		Face(Map->Tank - S.Flat(), 8.f);
+		if (Now < S.GroggyUntil)
+		{
+			// Already at the tank. Standing still pays off the remaining time
+			// twice as fast as walking at half speed.
+			S.StopUntil = Now + .5 * (S.GroggyUntil - Now);
+			S.StopClip = ESurferClip::WhichWay;
+			S.GroggyUntil = S.StopUntil;
+			return;
+		}
 		if (S.bSwinging || Now >= S.NextAttack) Swing(S, Dt, false); else Play(S, ESurferClip::Idle);
 		return;
 	}
@@ -2006,6 +2020,11 @@ void ACrowd::SetMood(FSurfer& S, ESurferMood Mood)
 
 void ACrowd::Play(FSurfer& S, ESurferClip Clip, float Rate, bool bRestart)
 {
+	if (Clip == ESurferClip::Run && Now < S.GroggyUntil && Has(S, ESurferClip::WhichWay))
+	{
+		Clip = ESurferClip::WhichWay;
+		Rate = 1.f;
+	}
 	if (Clip == ESurferClip::Run && Now < S.HotUntil && Kind(S).Clips[(int32)ESurferClip::HotFeet].bReal) { Clip = ESurferClip::HotFeet; Rate = 1.f; }
 	S.ClipRate = Rate;
 	if (S.Clip == Clip && !bRestart) return;

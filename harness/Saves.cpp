@@ -2617,6 +2617,7 @@ namespace
 			{
 				S.SoftUntil = C.Clock() + 2.5;
 				S.bExtraRider = true;
+				S.GroggyUntil = C.Clock() + 11.5;
 				S.StopUntil = C.Clock() + 2.;
 				S.StopClip = ESurferClip::WhichWay;
 				continue;
@@ -2635,6 +2636,8 @@ namespace
 		OnBoard.bInBreaker = OnBoard.bSurfsToCar = true;
 		OnBoard.Mood = ESurferMood::Ride;
 		OnBoard.Look = .25f;
+		OnBoard.CrestLane = 2;
+		OnBoard.CrestStart = FVector2f(250.f, -340.f);
 		FString Text;
 		FJsonSerializer::Serialize(FRoundSave::Snap(*R, *P), TJsonWriterFactory<>::Create(&Text));
 		TSharedPtr<FJsonObject> Given;
@@ -2642,13 +2645,16 @@ namespace
 		Expect(FRoundSave::Get().LoadOther(*R, *P, Given.ToSharedRef()), "board moment loads");
 		Expect(R->Queue.Num() == 2 && R->Queue[0].bRidesIn && R->Queue[0].bLooked && !R->Queue[1].bRidesIn, "only the boarding group rides");
 		if (C.Surfers.Num() != 4) { Expect(false, "four surfers restored"); return; }
-		Expect(C.NextSmallCrest == C.Clock() + 3.5 && C.Surfers[3].bInBreaker && C.Surfers[3].Look == .25f, "the next burst and the road exit resume together");
+		Expect(C.NextSmallCrest == C.Clock() + 3.5 && C.Surfers[3].bInBreaker && C.Surfers[3].Look == .25f && C.Surfers[3].CrestLane == 2,
+			"the next burst, lane and road exit resume together even when rider IDs change");
 		const FSurfer& A = C.Surfers[0];
 		const FSurfer& B = C.Surfers[1];
 		Expect(A.Mood == ESurferMood::Ride && A.bRidesIn && A.bSurfsToCar && A.RideTo.X == 1250.f && A.RideTo.Y == -3500.f, "inland trip keeps its destination");
 		Expect(B.bRodeToCar && B.bSurfsToCar && !B.bRidesIn && B.Mood == ESurferMood::Ride && B.Vel.Y == -400. && B.MoodTime == 1.25f && B.RideCrossing == 5.5f, "crossing keeps direction and time");
 		Expect(!C.Surfers[2].bSurfsToCar, "walker stays on foot");
 		Expect(C.Surfers[2].bExtraRider && R->XpShare(C.Surfers[2]) == 0.f, "an extra rider stays unrewarded after loading");
+		Expect(C.Surfers[2].GroggyUntil == C.Clock() + 11.5 && C.Surfers[3].CrestStart.X == 250.f && C.Surfers[3].CrestStart.Y == -340.f,
+			"recovery time and the actual board start survive loading");
 		Expect(C.Surfers[2].SoftUntil == C.Clock() + 2.5 && C.Surfers[2].StopUntil == C.Clock() + 2. &&
 			C.Surfers[2].StopClip == ESurferClip::WhichWay && C.Surfers[2].MoodTime == .5f, "recovery resumes partway through the tumble");
 

@@ -254,6 +254,10 @@ struct FSurfer
 	bool bRidesIn = false;
 	/** The crest carries a whole landing group. The last stretch is straight, even if the driver turns. */
 	bool bInBreaker = false, bCommitted = false, bExtraRider = false;
+	uint8 CrestLane = 0;
+	FVector2f CrestStart = FVector2f::ZeroVector;
+	double GroggyUntil = -1.;
+	float WalkShare(double Clock) const { return (1.f - Slowed(Clock)) * (Clock < GroggyUntil ? .5f : 1.f); }
 	FVector2f CrestCentre = FVector2f::ZeroVector, CrestSlot = FVector2f::ZeroVector;
 	double SoftUntil = -1.;
 	FVector2f RideTo = FVector2f::ZeroVector;
