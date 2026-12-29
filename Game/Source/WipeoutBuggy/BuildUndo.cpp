@@ -161,7 +161,16 @@ bool FBuildUndo::Restore(ARoundGame& R, ATowerActor*& Select)
 			Ledger->AddWorth(*T, B.PaidAdjustment - Ledger->AddedWorth(*T));
 			T->Bar = B.Bar; T->bFree = B.bFree; T->bSaves = B.bSaves; T->bToldReady = B.bTold;
 			T->Health = B.Health; T->ParkTime = B.Park;
-			if (T->bOut != B.bOut) { T->bOut = B.bOut; if (T->Character()) T->Character()->KnockedOut(B.bOut); }
+			if (T->bOut != B.bOut)
+			{
+				T->bOut = B.bOut;
+				if (FTowerAct* Act = T->Character())
+				{
+					// The original knockout already spilled half the vault. Restore the pose with an empty bank.
+					if (B.bOut && B.Type == "Bank") Act->PutBack(0.f);
+					Act->KnockedOut(B.bOut);
+				}
+			}
 			if (T->Character()) T->Character()->PutBack(B.Saved);
 			T->Earned = B.Earned; T->EarnedAtWaveStart = B.Start; T->EarnedLastWave = B.Last;
 			T->PlacedIn = B.PlacedIn; T->Dice = B.Dice; T->Cooldown = B.Cooldown; T->LockId = B.Lock;
