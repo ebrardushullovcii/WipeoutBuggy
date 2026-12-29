@@ -199,4 +199,25 @@ XP always saves 40% faster. A tower that hits rarely gets little from Slow: a li
 
 **Do flyers come by, and does XP earn early?** Kites were sent down each of the four roads of every map: a lightning tower without upgrades on the Flyers square hits some from every road, and on the Dam and at the Airport it only just reaches part of them. A water cannon on each XP square hits surfers in waves 1 to 3.
 
-**Against the version before, whole rounds:** being counted. The numbers follow in the same pull request.
+**Against the version before, whole rounds.** The same 64 rounds on each of the eight maps, once in 13.1 and once with special squares, 512 rounds for each number:
+
+| Rounds won | 13.1 | Special squares | Difference |
+|---|---:|---:|---:|
+| Medium, `player: expert` | 55.7% | 56.4% | +0.8 (±5.1) |
+| Medium, `player: goal builder` | 45.1% | 47.7% | +2.5 (±4.7) |
+| Hard, `player: expert` | 16.4% | 17.8% | +1.4 (±3.9) |
+| Hard, `player: goal builder` | 10.4% | 9.0% | −1.4 (±3.2) |
+| Medium, both players | 50.4% | 52.1% | +1.7 (±3.5) |
+| Hard, both players | 13.4% | 13.4% | 0.0 (±2.5) |
+
+All four measured differences are below 3 points. The ranges are wider than that, so a somewhat bigger difference on Medium can't be ruled out.
+
+**Is a square a must?** The same strong player on Medium, 512 rounds each:
+
+| Special squares | Rounds won |
+|---|---:|
+| never used | 51.6% |
+| used like any other place | 56.4% |
+| always taken first | 57.6% |
+
+Taking them first instead of never is worth about 6 points (±5.1). That can be felt, and more than half of the rounds are still won without them. Single maps have only 64 rounds for each number, which is too few to judge a map alone. What each kind adds to a whole round, Far and XP for example, wasn't counted separately.
