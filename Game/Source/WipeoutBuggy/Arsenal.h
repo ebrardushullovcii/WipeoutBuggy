@@ -154,6 +154,9 @@ public:
 	static inline bool bAlways = false;
 	/** Which of the car parts and effects are left out of the picture. */
 	static inline bool bHideParts = false;
+	/** First choice for the wave taps in F1, 1-based. Zero leaves the usual order alone. */
+	static inline int32 TryTaps = 0;
+	void PlaceParts();
 	/** F1 "What costs speed": 0 real sun shadows as before, 1 soft round ground shadows under big weapons (default), 2 no weapon shadows. */
 	static inline int32 WeaponShadowMode = 1;
 	/** F1 "What costs speed": fill proven empty-air floor levels below a traced height and reuse the 1 m quad slope for soft weapon shadows. */
@@ -194,7 +197,19 @@ private:
 		int32 Place = 0;
 		FPropMemo Memo[2];
 	};
-	struct FPlace { FVector At = FVector::ZeroVector; float Turn = 0; FString Where; FName Bracket; TArray<FString> Blocked, Needs; };
+	struct FPlace
+	{
+		FVector At = FVector::ZeroVector;
+		float Turn = 0;
+		FString Where;
+		FName Bracket;
+		TArray<FString> Blocked, Needs;
+		/** Mirror across the local centre line before the fork turns or the vehicle leans. */
+		FTransform On(const FTransform& Base, bool bRight) const
+		{
+			return FTransform(FRotator(0, bRight ? -Turn : Turn, 0), bRight ? FVector(-At.X, At.Y, At.Z) : At) * Base;
+		}
+	};
 	struct FPartLook { FName Weapon, Part; TArray<FPlace> Places; };
 
 	struct FRipple { FShot W; FVector At, Vel; float Yaw = 0, Arc = 130, Front = 150; int32 Riders = 0; bool bSeen = true; TSet<int32> Done; };
@@ -250,7 +265,7 @@ private:
 	void Flatten(FSurfer& S, float Seconds, bool bGone);
 	float Boosted() const;
 	bool Airborne() const;
-	FTransform PartPlace(FName Weapon) const;
+	FTransform PartPlace(FName Weapon, bool bRight = false) const;
 	FVector PartPoint(FName Weapon, FName Spot, const FVector& Or) const;
 	void Show(FName Piece, FName Clip, const FTransform& At, float Life, float Fade = 0.4f, float Rate = 1.f);
 	/** A faint line on the ground, for this frame, as wide as something hits. For what looks smaller than that. */
@@ -301,7 +316,6 @@ private:
 	void DrawParts(float Dt);
 	void DrawWeapons();
 	void LoadPlaces();
-	void PlaceParts();
 	const FPartLook* FindLook(FName Weapon) const { const int32* Idx = LookIndex.Find(Weapon); return Idx ? &Looks[*Idx] : nullptr; }
 	int32 Seen(FName Weapon) const;
 

@@ -20,11 +20,24 @@ The rule and the format are the ones the game already reads: give each part its 
 ## What the game has to do
 
 1. **Take the buggy's 41 parts from `more-weapons/places.json`.** The game knows a part only if it's in that list, so the last four weapons and the four parts from the cloud are in there now too.
-2. **`each`: parts that sit on the car more than once.** `SawFish` (every wheel), `Ant_L` (both headlights) and `WaveTaps` (both sides) have a list with the position and turn of each copy on their first place. On their other places the second copy is the first one mirrored, left to right. The game always draws `WaveTaps` on its first place at the moment. That's wrong as soon as another one is picked (motorcycle and shopping cart), so please use the picked place.
+2. **`each`: parts that sit on the car more than once.** `SawFish` (every wheel), `Ant_L` (both headlights) and `WaveTaps` (both sides) have a list with the position and turn of each copy on their first place. On their other places the second copy is the first one mirrored, left to right. Both wave taps use the chosen place. Try pair 2 on the motorcycle or swan boat in F1 → Camera.
 3. **Motorcycle: parts are 0.62 times as big**, like in the game now. The positions are already meant for that size, so don't shrink them again.
 4. **`needs`: racks.** While a part stands on a place with `needs`, show these racks, and hide all others. The cart has its own. The motorcycle's nine are in `motorcycle-racks.blend`, on the bike's origin. `racks.py` also writes the .glb, which isn't in Git. `Rack_Tail`, `_Low` and `_Shelf` stand behind, the others left and right. All of them lean with the bike.
 5. **Shopping cart: `TsunamiFlippers`.** The first number of `at` is how far each half moves outwards, not a shift to one side.
 6. **Motorcycle: `Ant_L` turns with the handlebars**, because the headlights do. `SawFish` turns with the wheels, as everywhere.
+
+## Motorcycle rack import still needed
+
+The bike has 41 weapon parts in its list. **35 have at least one place that needs a rack.** The game currently moves those weapons onto the frame, pipes or tail when the racks are missing. No rack assets were imported for the steering and boost fixes.
+
+1. Open `art/motorcycle/motorcycle.blend` for export on the Mac or in the cloud. In `Game/Tools/export_cars.py`, load these nine mesh objects from the **separate** `art/car-places/motorcycle-racks.blend` file, collection `Motorcycle racks`, under its `Racks` empty.
+   - Behind the seat use `Rack_Tail`, `Rack_Low` and `Rack_Shelf`.
+   - On the two sides use `Rack_Front_L`, `Rack_Front_R`, `Rack_Side_L`, `Rack_Side_R`, `Rack_Rear_L` and `Rack_Rear_R`.
+2. Extend the Motorcycle moving pattern with `Rack_`. Link the nine meshes into the export scene and include them in `everything` with their original bike-space transforms. The current `more` branch assumes a sibling file and a named car collection. The bike selects descendants of `Scorchfin_Lean` instead, so adding the pattern alone misses the separate root. Keep the racks out of `Body`, the fork and the wheels. Export each around its own pivot, with its materials included in `Look.glb`.
+3. Run the car exporter with `-- Motorcycle Game/ArtCache`. Verify nine individual `Rack_*.glb` files and nine entries with rest positions and turns in `cars/Motorcycle/car.json`. Transfer the full exported Motorcycle folder to the game's art cache. For Unreal, use `Game/Tools/Import-Art.ps1 -Only cars -NoBlender`. Its cars stage imports into `/Game/Art/Cars/Motorcycle/` and writes `Content/Data/cars/Motorcycle.json` and `Motorcycle_places.json`. Check each mesh, material and the original `needs` lists.
+4. Enable the motorcycle in `FNewCarLooks::Wear` even though `Plain("Motorcycle")` has no body. Load **only** the rack entries for the bike, attached directly to its body. The pawn already owns both wheels, steering, slider, swingarm and shocks. In `Move`, skip the limo animation for this car and keep the rack visibility loop. Hide the racks before the first frame.
+5. In `AArsenal::LoadPlaces` keep the fallback until the loader has all nine usable meshes. The existing check for `Rack_Tail` alone can leave weapons floating after a partial import. Keep every selected place’s `needs` intact when ready. `PlaceParts` already sends their union through `ShowRacks`.
+6. In F1 turn on all racks from Bumper car, check the nine trays, then turn that off. Equip, move and remove several weapons, including one that needs more than one rack. Only the required racks should stay visible. Check a hard lean, a wheelie and Giant mode, with no second set of wheels and no double scaling of the 0.62-size weapons.
 
 ## Checked
 

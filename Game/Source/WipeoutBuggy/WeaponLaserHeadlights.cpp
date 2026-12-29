@@ -202,10 +202,16 @@ private:
 		if (Time < ClipSeconds(AntName(s), Clip)) return;
 		Clip = Aim[s]; Time = FMath::Fmod(Clock(), FMath::Max(ClipSeconds(AntName(s), Clip), 0.1f));
 	}
+	FTransform Lamp(int32 s) const
+	{
+		FTransform At = PartPlace(s != 0);
+		if (PartShown()) At.SetScale3D(At.GetScale3D() * PartScale());
+		return At;
+	}
 	/** On its headlight, turned a little towards what it burns. */
 	FTransform AntPlace(int32 s) const
 	{
-		const FTransform Left = PartShown() ? PartNow() : PartPlace(), Side = s ? OtherSide(Left) : Left;
+		const FTransform Side = Lamp(s);
 		const float Yaw = Rays.Num() > 1 && Set.L && Aims(Set) && Shining() ? FMath::Clamp(Rays[s].Yaw, -AntTurns, AntTurns) : 0.f;
 		return FTransform(FRotator(0, Yaw, 0)) * Side;
 	}
@@ -295,7 +301,7 @@ private:
 	}
 	FTransform MirrorPlace(int32 s) const
 	{
-		const FTransform Left = PartShown() ? PartNow() : PartPlace(), Side = s ? OtherSide(Left) : Left;
+		const FTransform Side = Lamp(s);
 		return FTransform(FRotator(0, Looks[s], 0), FVector::ZeroVector, FVector(MirrorAnt * FMath::Max(Eased(SinceEvolved() / 0.3f), 0.05f))) * Side;
 	}
 	/** The middle of an ant's mirror, where a beam starts. */

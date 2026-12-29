@@ -146,6 +146,16 @@ namespace TunePages
 		P.Tuning(TEXT("Width of the view"), TEXT("°"), "CamFov", 2, 50, 120, 0, [](double V) { return V + FGameSettings::Live.Fov; }, [](double V) { return V - FGameSettings::Live.Fov; }).EveryCar();
 		P.Tuning(TEXT("Gets wider at speed"), TEXT("%"), "CamWiden", 10, 0, 250, 0, Percent, Share).EveryCar();
 		P.Number(TEXT("The kick you see when a boost starts (0 is without)"), TEXT("%"), "BoostKickShown", 25, 0, 200, 0, [] { return ABuggyPawn::KickShown * 100.0; }, [](double V) { ABuggyPawn::KickShown = float(V / 100.0); }).Starts(100).EveryCar();
+		P.Switch(TEXT("Show my boost jets even when parked"), "ShowParkedJets", [] { return ABuggyPawn::bShowMyJets; }, [](bool b) { ABuggyPawn::bShowMyJets = b; }).Starts(0);
+		P.Number(TEXT("Dragster: width of the eight jets"), TEXT("%"), "DragsterJetWidth", 5, 10, 100, 0, [] { return ABuggyPawn::BankWidth * 100.; }, [](double V) { ABuggyPawn::BankWidth = float(V * .01); }).Starts(35);
+		P.Switch(TEXT("Motorcycle: laser headlights steer with the fork"), "BikeSteerLamps", [] { return ABuggyPawn::bSteerLamps; }, [](bool b) { ABuggyPawn::bSteerLamps = b; }).Starts(1);
+		P.Switch(TEXT("Motorcycle: saws ride the moving hubs"), "BikeSawHubs", [] { return ABuggyPawn::bRideHubs; }, [](bool b) { ABuggyPawn::bRideHubs = b; }).Starts(1);
+		P.Number(TEXT("Personal wave: preferred tap pair (0 is automatic)"), TEXT(""), "TryWaveTaps", 1, 0, 27, 0, [] { return double(AArsenal::TryTaps); }, [Me](double V)
+		{
+			AArsenal::TryTaps = FMath::RoundToInt(V);
+			const ARoundController* PC = Me->World() ? Cast<ARoundController>(Me->World()->GetFirstPlayerController()) : nullptr;
+			if (ARoundGame* R = PC ? PC->GetRound() : nullptr; R && R->Arms()) R->Arms()->PlaceParts();
+		}).Starts(0);
 		P.Tuning(TEXT("Shake"), TEXT("%"), "CamShake", 10, 0, 400, 0, Percent, Share).EveryCar();
 		P.Tuning(TEXT("Houses in the way stay visible"), TEXT("%"), "CamWallSeen", 10, 0, 100, 0, Percent, Share).EveryCar();
 		P.Tuning(TEXT("Houses push the camera in to"), TEXT("%"), "CamNearest", 5, 20, 100, 0, Percent, Share).EveryCar();

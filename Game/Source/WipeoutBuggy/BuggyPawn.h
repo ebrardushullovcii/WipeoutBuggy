@@ -120,9 +120,13 @@ public:
 	 * The picture leans into turns, does wheelies and stunts, grows in Giant mode and rides on a crowd, and the actor's own transform knows nothing about any of it.
 	 * So flames, smoke and riders ask here, never GetActorTransform. The harness test fire_stays_on_the_drawn_car checks it for every vehicle.
 	 */
-	FTransform Drawn() const;
+	FTransform Drawn(FName MovingPart = NAME_None) const;
 	FVector OnDrawn(const FVector& AtRest) const { return Drawn().TransformPosition(AtRest); }
 	FVector DrawnWay(const FVector& AtRest) const { return Drawn().GetRotation().RotateVector(AtRest); }
+	/** Weapon places use the art's axes. On the bike the lamps turn with the stem, and the saws ride the hubs without spinning with the tires. */
+	FTransform HeadlightBody() const;
+	FTransform SawHub(int32 Wheel, float Out, float Spread, float Scale) const;
+	static inline bool bSteerLamps = true, bRideHubs = true;
 	/** Where a wheel you see touches the ground. A bike has only one in front and one at the back, and a giant car's stand farther out. */
 	FVector WheelGround(int32 Wheel) const;
 	/** The lowest point of a wheel you see, also in the air and in a wheelie. */
@@ -131,7 +135,9 @@ public:
 	bool IsWheelUp(int32 Wheel) const { return Wheel < 2 && NoseUp > 6.f; }
 	/** For tests: where the jets of flame began in the last picture, and where they went. */
 	struct FJetSeen { FVector At = FVector::ZeroVector, Way = FVector::ZeroVector; bool bBurns = false; };
-	const FJetSeen& LastJet(int32 Side) const { return Jets[Side]; }
+	const FJetSeen& LastJet(int32 i) const { return Jets[i]; }
+	static inline bool bShowMyJets = false;
+	static inline float BankWidth = .35f;
 	/** Makes the world behind a menu soft, from 0 to 1. */
 	void SetBlur(float Power);
 	/** Rattles the camera, from 0 to 1. */
@@ -219,7 +225,7 @@ public:
 	/** For measuring: every car's jets burn all the time. -SpeedCompare=BoostJets */
 	static inline bool bJetsAlways = false;
 	/** One jet of flame out of a pipe, for this one frame. Long is 1 for a buggy without upgrades, seen from 8.4 m. */
-	static void Jet(const UObject* Where, const FVector& Pipe, const FVector& Way, float Clock, float Blue, float Long);
+	static void Jet(const UObject* Where, const FVector& Pipe, const FVector& Way, float Clock, float Blue, float Long, float Width = 1.f);
 	void SyncCleanBuggy();
 
 	DECLARE_MULTICAST_DELEGATE_TwoParams(FOnBuggyLanded, const FBuggyLanding&, float /*Boost earned*/);
@@ -335,7 +341,7 @@ private:
 	float NoiseSpeed = 0.f, NoisePush = 0.f, NoiseSteady = 0.f;
 	float BikeLean = 0.f, WeightUp = 0.f, WeightSpeed = 0.f, JawOpen = 0.f, JawSpeed = 0.f, FlapOpen = 0.f;
 	float WheelTurn[4] = {};
-	FJetSeen Jets[2];
+	FJetSeen Jets[FCarModel::MaxJets];
 	/** How much of a boost's kick is left on the picture, 1 to 0, and seconds since the last boost. */
 	float BoostKick = 0.f, KickLeft = 0.f, BoostRest = 9.f;
 	void AdvanceKick(float Dt);
