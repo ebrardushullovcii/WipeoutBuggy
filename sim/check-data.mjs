@@ -263,6 +263,16 @@ for (const w of table('wave_scaling')) {
 }
 for (const r of table('waves')) need(r.Count > 0 && r.GroupSize > 0, at('waves', r), 'Count and GroupSize must be above 0.', 'Correct them, or remove the row.');
 for (const s of table('map_sites')) need(!s.Group || table('map_sites').some(x => x !== s && x.Map === s.Map && x.Group === s.Group), at('map_sites', s), `Group ${s.Group} has only this one square, so its towers can never merge.`, 'Give a neighbor the same Group, or write 0 for a single square.');
+// The few special squares: six to eight on every map, one of each kind at least.
+for (const s of table('map_sites')) if (s.Kind) points('map_sites', s, 'Kind', names('square_kinds'), 'square_kinds');
+for (const m of table('maps')) { const all = table('map_sites').filter(s => s.Map === m.Name), own = all.filter(s => s.Kind);
+  if (all.length < 8) continue; // a map without squares to choose from, like the small ones in the tests
+  need(own.length >= 6 && own.length <= 8, at('maps', m), `${m.Name} has ${own.length} special squares.`, 'Give 6 to 8 of its rows in map_sites a Kind.');
+  for (const k of names('square_kinds')) need(own.some(s => s.Kind === k), at('maps', m), `${m.Name} has no special square of the kind ${k}.`, 'Give one of its rows in map_sites this Kind.');
+  // One merged pair may have two: both squares of one group, with different kinds. At most once on a map.
+  const close = own.flatMap((s, i) => own.slice(i + 1).filter(o => Math.hypot(s.X - o.X, s.Y - o.Y) < 24).map(o => [s, o]));
+  need(close.length <= 1, at('maps', m), `${m.Name} has ${close.length} pairs of special squares side by side.`, 'Leave one, or merged pairs with two of them stop being special.');
+  for (const [s, o] of close) need(s.Group && s.Group === o.Group && s.Kind !== o.Kind, at('map_sites', s), `It is close to the special square ${o.Site}, but they can't merge or give the same.`, 'Give both the same Group and different kinds, or choose another one.'); }
 for (const e of table('endless_waves')) for (const m of table('maps')) need(table('wave_scaling').some(w => w.Mode === m.WaveMode && w.Wave === e.CopyOfWave), at('endless_waves', e), `${m.Name} has no wave ${e.CopyOfWave} to copy.`, 'Correct CopyOfWave.');
 need(rule('EndlessBossEvery') === undefined || rule('EndlessBossEvery') === table('endless_waves').length, at('rules', row('rules', 'EndlessBossEvery')), `It's ${rule('EndlessBossEvery')}, but endless_waves has ${table('endless_waves').length} steps.`, 'Make them the same.');
 const sum = c => Math.round(table('loot').reduce((q, r) => q + r[c], 0)*1e6)/1e6; need(sum('BaseChance') === 1, 'data/loot.csv', `The BaseChance numbers add up to ${sum('BaseChance')}.`, 'They must add up to 1.'); need(sum('ChancePerLuck') === 0, 'data/loot.csv', `The ChancePerLuck numbers add up to ${sum('ChancePerLuck')}.`, 'They must add up to 0, or luck makes loot appear or disappear.');

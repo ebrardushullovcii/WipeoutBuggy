@@ -32,6 +32,10 @@ struct FTowerSite
 	float Base = 0.f;
 	/** Per road: distance in metres, and where along the road that is. */
 	TArray<FVector2f> Near;
+	/** What it gives a tower, see TowerSquares.h. INDEX_NONE is quiet ground. */
+	int32 Kind = INDEX_NONE;
+	/** Only a few cm above level ground, where the old stones lay. Its base is only there to be seen. */
+	bool bLip = false;
 	/** Built away from the marked squares. */
 	bool bAdded = false;
 };

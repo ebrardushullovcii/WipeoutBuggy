@@ -1,5 +1,6 @@
 #include "RoadMap.h"
 #include "GameData.h"
+#include "TowerSquares.h"
 
 FVector2f FRoad::At(float Metres, float SideCm) const
 {
@@ -69,7 +70,7 @@ bool FRoadMap::Load(FName Map)
 	{
 		if (R.Name("Map") != Map) continue;
 		FTowerSite S;
-		S.Id = R.Int("Site"); S.Group = R.Int("Group");
+		S.Id = R.Int("Site"); S.Group = R.Int("Group"); S.Kind = TowerSquares::Read(R.Name("Kind"));
 		const FVector2f P = ToGame(R.Num("X"), R.Num("Y"));
 		S.Where = FVector(P.X, P.Y, 0);
 		Measure(S);

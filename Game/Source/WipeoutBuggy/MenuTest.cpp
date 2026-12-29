@@ -1310,6 +1310,7 @@ void AMenuTest::Fill()
 		return;
 	}
 	if (Name == TEXT("sell")) { FillSale(); return; }
+	if (Name == TEXT("squares") || Name == TEXT("squarefilm")) { FillSquares(); return; }
 	if (Name == TEXT("island") || Name == TEXT("anchors") || Name == TEXT("board") || Name == TEXT("guides") || Name == TEXT("prices")) { FillIsland(); return; }
 	if (Name == TEXT("buildview"))
 	{
@@ -1396,8 +1397,8 @@ void AMenuTest::Fill()
 			{ TEXT("wide"), 1.8f, [this] { Player->Screens()->Press(EKeys::Escape); Player->Screens()->ZoomBy(100.f); }, Fits } };
 		if (Round->MapName() == "Coast")
 		{
-			Stops.Add({ TEXT("place"), 1.f, [this, Click] { Click("CardWaterCannon"); Then([Click] { Click("Pad25"); }); },
-				[this, Fits] { return Round->TowerAt(25) && Round->TowerAt(25)->Info->Name == "WaterCannon" && Fits(); } });
+			Stops.Add({ TEXT("place"), 1.f, [this, Click] { Click("CardWaterCannon"); Then([Click] { Click("Pad27"); }); },
+				[this, Fits] { return Round->TowerAt(27) && Round->TowerAt(27)->Info->Name == "WaterCannon" && Fits(); } });
 			Stops.Add({ TEXT("free_ground"), 1.f, [this, Click]
 			{
 				Click("CardWaterCannon");
@@ -1415,10 +1416,10 @@ void AMenuTest::Fill()
 					}
 				});
 			}, [this, Fits] { return Round->AllTowers().Num() == 27 && Round->AllTowers().Last()->Site->bAdded && Fits(); } });
-			Stops.Add({ TEXT("repair"), 1.5f, [this, Click] { if (ATowerActor* T = Round->TowerAt(25)) T->HurtTower(1.e6f); Then([Click] { Click("Tower25"); }); },
-				[this, Fits] { return Player->Screens()->IsBoardOpen() && Round->TowerAt(25) && Round->TowerAt(25)->IsBroken() && Fits(); } });
+			Stops.Add({ TEXT("repair"), 1.5f, [this, Click] { if (ATowerActor* T = Round->TowerAt(27)) T->HurtTower(1.e6f); Then([Click] { Click("Tower27"); }); },
+				[this, Fits] { return Player->Screens()->IsBoardOpen() && Round->TowerAt(27) && Round->TowerAt(27)->IsBroken() && Fits(); } });
 			Stops.Add({ TEXT("fixed"), 1.5f, [this, Click] { Click("Fix"); Then([this] { Player->Screens()->Press(EKeys::Escape); }); },
-				[this, Fits] { return Player->Screens()->IsMapOpen() && Round->TowerAt(25) && !Round->TowerAt(25)->IsBroken() && Fits(); } });
+				[this, Fits] { return Player->Screens()->IsMapOpen() && Round->TowerAt(27) && !Round->TowerAt(27)->IsBroken() && Fits(); } });
 			Stops.Add({ TEXT("merge"), 1.5f, [this, Click]
 			{
 				for (int32 I : { 0, 1 }) if (ATowerActor* T = Round->TowerAt(I)) while (T->Tier[0] < 6 && Round->PayUpgrade(*T, 0)) {}

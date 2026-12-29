@@ -84,7 +84,7 @@ namespace
 					}
 					Here.Add(S.Id, Feet);
 				}
-				const bool bBusy = Now < S.StopUntil || Now < S.SlowUntil || Now < S.HeldUntil || Now < S.StaggerUntil || S.Lure != 0;
+				const bool bBusy = Now < S.StopUntil || S.IsSlowed(Now) || Now < S.HeldUntil || Now < S.StaggerUntil || S.Lure != 0;
 				FTapeRow Row{ S.Id, (uint8)Kind, (uint8)S.Mood, (uint8)S.Road, (uint8)((S.bFree ? 1 : 0) | (S.Gate >= 0 ? 2 : 0) | (Now < S.EscapeUntil ? 4 : 0) | (bAir ? 8 : 0) | (bWall ? 16 : 0) | (bBusy ? 32 : 0)),
 					Small(S.Pos.X / 2.), Small(-S.Pos.Y / 2.), Small(Feet.Z), Small(Floor), (uint16)FMath::Clamp(S.Left * 10.f, 0.f, 65535.f), (uint16)FMath::Min(Now, 65535.) };
 				Out->Serialize(&Row, sizeof(Row));

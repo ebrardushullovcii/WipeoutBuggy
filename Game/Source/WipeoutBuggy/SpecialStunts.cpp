@@ -588,6 +588,7 @@ void FSpecialEnemies::KeepTogether(FSurfer& Lead, FJob& JL, FSurfer& Other, FJob
 			Warm.FrozenUntil = Cold.FrozenUntil; Warm.FrozenBy = Cold.FrozenBy; Warm.Brittle = Cold.Brittle;
 		}
 		if (Other.SlowUntil > Now && (Now >= Lead.SlowUntil || Other.Slow > Lead.Slow)) { Lead.SlowUntil = Other.SlowUntil; Lead.Slow = Other.Slow; }
+		if (Other.SquareSlowUntil > Now && (Now >= Lead.SquareSlowUntil || Other.SquareSlow > Lead.SquareSlow)) { Lead.SquareSlowUntil = Other.SquareSlowUntil; Lead.SquareSlow = Other.SquareSlow; }
 		// Both hit at the same time, so one swing counts for two.
 		Lead.Hits = JL.Force * (JO.bHangs ? 1.f : 2.f);
 

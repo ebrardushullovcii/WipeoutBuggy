@@ -1,4 +1,5 @@
 #include "Crowd.h"
+#include "TowerSquares.h"
 #include "Arsenal.h"
 #include "CrowdClothes.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -1117,7 +1118,7 @@ void ACrowd::SendRiders()
 	for (int32 i = 0; i < Surfers.Num(); ++i)
 	{
 		const FSurfer& S = Surfers[i];
-		if (!IsFoe(S) || S.bChestCarrier || S.CarAgain > 0 || S.Lure || S.bSwinging || !IsWalking(S) || Now < S.StopUntil || Now < S.PushRest || Now < S.SlowUntil) continue;
+		if (!IsFoe(S) || S.bChestCarrier || S.CarAgain > 0 || S.Lure || S.bSwinging || !IsWalking(S) || Now < S.StopUntil || Now < S.PushRest || S.IsSlowed(Now)) continue;
 		if ((S.Info->Name != Plain && S.Info->Name != Noodles) || S.Left < CarDrawCm / 100.f) continue;
 		const FVector2f Offset = S.Flat() - Origin;
 		if (Offset.SizeSquared() > MaxRangeSq) continue;
@@ -1445,7 +1446,7 @@ void ACrowd::RidingIn(FSurfer& S, float Dt)
 {
 	const ABuggyPawn* Buggy = Round->Car();
 	const FVector2f To = S.RideTo - S.Flat();
-	const float Speed = FNonstop::Num("SurfSpeed") * 100.f * FMath::Clamp(SpeedScale, 0.f, 1.f), Go = Speed * Dt * (Now < S.SlowUntil ? 1.f - S.Slow : 1.f);
+	const float Speed = FNonstop::Num("SurfSpeed") * 100.f * FMath::Clamp(SpeedScale, 0.f, 1.f), Go = Speed * Dt * (1.f - S.Slowed(Now));
 	const bool bAtCar = Buggy && FVector2f::DistSquared(S.Flat(), FVector2f(Buggy->GetActorLocation().X, Buggy->GetActorLocation().Y)) < FMath::Square(2500.f);
 	// Nobody gets off right in front of the car. Then the board runs on along the way to the tank for a bit.
 	if (To.Size() < 150.f || FVector2f::DotProduct(To, FVector2f(S.Vel.X, S.Vel.Y)) < 0.f || S.MoodTime > SurfSeconds)
@@ -1505,7 +1506,7 @@ void ACrowd::SurfToCar(FSurfer& S, float Dt)
 		Glide = To.GetSafeNormal() * Glide.Size();
 	Glide = Glide.GetClampedToMaxSize(SurfSpeed * FMath::Clamp(SpeedScale, 0.f, 1.f));
 	S.Yaw = FMath::RadiansToDegrees(FMath::Atan2(Glide.Y, Glide.X));
-	const float Step = Dt * (Now < S.SlowUntil ? 1.f - S.Slow : 1.f);
+	const float Step = Dt * (1.f - S.Slowed(Now));
 	S.Pos.X += Glide.X * Step; S.Pos.Y += Glide.Y * Step;
 	// The same height field as the walkers, including the falling water on the dam. No traces at surfing speed.
 	S.Pos.Z = FMath::Max(Grid.HeightAt(S.Flat()), Grid.Water()) + 60.f;
@@ -1593,7 +1594,7 @@ void ACrowd::Move(FSurfer& S, float Dt, const FVector2f* PrecomputedAway)
 
 	const bool bLow = S.Info->bFlies && !InAir(S);
 	if (S.Info->bFlies) S.Lift = FMath::FInterpTo(S.Lift, bLow ? 0.f : Special.FliesAt(S, FlyHeight(S)) + 35.f * FMath::Sin(Now * 1.3 + S.Look * 20.f), Dt, bLow ? 7.f : 1.8f);
-	const float Usual = S.Info->Speed * 100.f * SpeedScale * (Now < S.SlowUntil ? 1.f - S.Slow : 1.f) * (bLow ? 0.6f : 1.f) * (S.Info->bBoss ? S.Boss.Haste : Special.Pace(S)) * FMapTrick::PaceFor(S);
+	const float Usual = S.Info->Speed * 100.f * SpeedScale * (1.f - S.Slowed(Now)) * (bLow ? 0.6f : 1.f) * (S.Info->bBoss ? S.Boss.Haste : Special.Pace(S)) * FMapTrick::PaceFor(S);
 	const float Pace = S.Info->bHuntsCar && Car ? FMath::Min(Usual, FMath::Max(Car->CouldDrive() * GoosePace, 300.f)) : Usual;
 	const auto Face = [&](const FVector2f& D, float Rate)
 	{
@@ -1950,7 +1951,7 @@ void ACrowd::Play(FSurfer& S, ESurferClip Clip, float Rate, bool bRestart)
 float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 {
 	if (!IsFoe(S) || Damage <= 0.f) return 0.f;
-	Damage *= FMax::Boost(*Round, From) * Taken(S);
+	Damage *= FMax::Boost(*Round, From, &S) * TowerSquares::Hits(*Round, S, From) * Taken(S);
 	if (S.Props & SmallCrowd::HardHat) Damage *= FSmallSurprises::HatShare;
 	if (S.Info->bFlies && Now < S.DownUntil) Damage *= S.DownTaken;
 	if (S.Info->bBoss && S.Kind) Damage = BossTakes(S, Damage, From);
@@ -1965,6 +1966,7 @@ float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 	if (Real > S.MaxHealth * 0.02f) FClearFight::Hit(S.Flash, Now, S.FlashRest);
 	if (!From.bEnvironment) Round->SurferHurt(S, Real, From);
 	AEndless::Touched(Round, S, From);
+	TowerSquares::Touched(*this, *Round, S, From);
 	if (From.IsCar() && Dice.FRand() < S.Info->TurnsOnCarChance) Anger(S);
 	if (S.Health <= 0.001f && !Special.Saves(S)) Beat(S, From);
 	return Real;
@@ -2144,7 +2146,7 @@ void ACrowd::Push(FSurfer& S, float Metres, const FVector2f& Direction, int32 By
 {
 	if (InAir(S)) { const ATowerActor* T = Round->Tower(ByTower); if (!T || !T->Info || T->Info->Name != "GiantFan") return; }
 	if (!IsFoe(S) || (Now < S.PushRest && !bForce) || S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Ride || S.Mood == ESurferMood::Held) return;
-	const float P = Metres * S.Info->PushTaken;
+	const float P = Metres * S.Info->PushTaken * TowerSquares::Grip(*Round, S, ByTower);
 	if (P <= 0.05f) return;
 	if (Fresh.Pushed(S, P, Direction, ByTower, bForce)) { bRoadDirty = true; return; }
 	if (S.Info->bBoss) { S.PushRest = Now + Round->Rule("PushRestSeconds"); if (S.Mood == ESurferMood::Walk) { S.Along = FMath::Max(S.Along - P, 0.f); bRoadDirty = true; } return; } // a boss only loses a little ground
@@ -2170,6 +2172,7 @@ void ACrowd::Push(FSurfer& S, float Metres, const FVector2f& Direction, int32 By
 void ACrowd::Stop(FSurfer& S, float Seconds, bool bFrozen, int32 ByTower, bool bForce)
 {
 	if (!IsFoe(S) || (!bForce && !CanStop(S))) return;
+	Seconds *= TowerSquares::Grip(*Round, S, ByTower);
 	if (S.Info->bBoss && !bForce)
 	{
 		S.StaggerUntil = FMath::Max(S.StaggerUntil, Now + Seconds * 0.1);
@@ -2201,7 +2204,7 @@ void ACrowd::Iced(FSurfer& S, float Seconds, int32 ByTower) const
 void ACrowd::Chill(FSurfer& S, float Share, float Seconds, int32 ByTower)
 {
 	if (!IsFoe(S)) return;
-	Share = FMath::Min(Round->Rule("MostSlow"), Share * S.Info->SlowTaken);
+	Share = FMath::Min(Round->Rule("MostSlow"), Share * S.Info->SlowTaken * TowerSquares::Grip(*Round, S, ByTower));
 	if (Now >= S.SlowUntil || Share >= S.Slow) { S.Slow = Share; S.SlowUntil = Now + Seconds; }
 	if (ByTower != INDEX_NONE) { S.HeldBy = ByTower; S.HeldUntil = Now + 3.0; }
 }
@@ -2399,7 +2402,7 @@ float ACrowd::FaceOf(const FSurfer& S) const
 	}
 }
 
-float ACrowd::Icy(const FSurfer& S) const { return Stiff(S) ? FrozenLook : Now < S.FrozenUntil || Now < S.SlowUntil ? ColdLook : 0.f; }
+float ACrowd::Icy(const FSurfer& S) const { return Stiff(S) ? FrozenLook : Now < S.FrozenUntil || S.IsSlowed(Now) ? ColdLook : 0.f; }
 
 void ACrowd::EnsureStandInPools()
 {

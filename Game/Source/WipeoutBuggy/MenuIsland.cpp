@@ -19,6 +19,7 @@
 #include "RoundGame.h"
 #include "RoundScreens.h"
 #include "TowerActor.h"
+#include "TowerSquares.h"
 
 // -MenuTest=island on any round map. Use the same coordinates and press/release route as the player.
 void AMenuTest::FillIsland()
@@ -33,7 +34,7 @@ void AMenuTest::FillIsland()
 	const auto NextPad = [this]() -> FName
 	{
 		for (int32 I = 0; I < Round->Map().OwnSites; ++I)
-			if (Round->CanBuild(I, "WaterCannon")) return FName(*FString::Printf(TEXT("Pad%d"), I));
+			if (!TowerSquares::IsQuiet(Round->Map().Sites[I]) && Round->CanBuild(I, "WaterCannon")) return FName(*FString::Printf(TEXT("Pad%d"), I));
 		return NAME_None;
 	};
 	const auto IdOf = [this](int32 N)
@@ -87,9 +88,9 @@ void AMenuTest::FillIsland()
 				Menu->Pick.Towers = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" }; Menu->StartRound();
 			}, [this] { return !Menu->IsOpen(); }, false },
 			{ TEXT("first_place"), 12.f, [this] { Round->Xp = 200; Round->SetBuilding(true); }, [UI] { return UI()->IsMapOpen() && UI()->TestFraming(); }, true, true },
-			{ TEXT("first_tower"), 1.f, [this, Click] { Click("CardWaterCannon"); Then([Click] { Click("Pad0"); }); },
-				[this] { return Round->TowerAt(0) && Me().KnowsBuild(UProfile::EBuildLesson::Place); } },
-			{ TEXT("wave1"), 12.f, [Set] { Set(1, 2, 50); }, [this, UI] { return Round->AllTowers().Num() == 2 && Round->Xp == 50 && UI()->TestFraming(); }, true, true },
+			{ TEXT("first_tower"), 1.f, [this, Click, NextPad] { Click("CardWaterCannon"); Then([Click, NextPad] { Click(NextPad()); }); },
+				[this] { return Round->AllTowers().Num() == 1 && Me().KnowsBuild(UProfile::EBuildLesson::Place); } },
+			{ TEXT("wave1"), 12.f, [Set, UI] { UI()->Press(EKeys::Z); Set(1, 2, 50); }, [this, UI] { return Round->AllTowers().Num() == 2 && Round->Xp == 50 && UI()->TestFraming(); }, true, true },
 			{ TEXT("first_card"), .7f, [Click] { Click("Tower0"); }, [UI] { return UI()->IsBoardOpen(); } },
 			{ TEXT("goal_tip"), .7f, [Aim] { Aim("Tier4"); }, [this, UI] { return UI()->TestPreview(0, 4) && Me().KnowsBuild(UProfile::EBuildLesson::Select); } },
 			{ TEXT("wave10"), 1.f, [this, Set, UI]

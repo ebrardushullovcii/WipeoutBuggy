@@ -15,6 +15,7 @@ void AMenuTest::FillSale()
 {
 	// The optional original sign still has its own full overview and an independent sell button.
 	SRoundScreens::bCompare = false;
+	FBuildRules::bAnywhere = false; // the fixed-site menu keeps the original ordinary pads
 	const auto UI = [this] { return Player->Screens(); };
 	const auto Click = [this, UI](FName Id, bool Right = false)
 	{

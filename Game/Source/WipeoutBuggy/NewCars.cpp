@@ -1,5 +1,6 @@
 // The tower bonuses, favorite grounds and habits of the five newest cars, and the plain shapes for everything they leave lying around.
 #include "NewCars.h"
+#include "TowerSquares.h"
 #include "Components/BoxComponent.h"
 
 #if defined(WB_NEW_CARS)
@@ -419,6 +420,7 @@ void FNewCars::Shape(const TCHAR* Which, const FLinearColor& Color, const FTrans
 void FNewCars::Draw(ARoundGame& Round, FPropArt& Art)
 {
 	FTow::Draw(Round);
+	TowerSquares::DrawGround(Round);
 	const FName Name = NewCars::CarOf(Round);
 	FNewCarTrick* Trick = Round.Trick.Newer();
 	const bool bNeeded = Is(Name) || Trick;

@@ -1,4 +1,5 @@
 #include "MapActors.h"
+#include "TowerSquares.h"
 #include "OnePaint.h"
 #include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -179,6 +180,8 @@ void AArtInstances::PostInitializeComponents()
 		// Cache_loot, Cache_base, Cache_gold_glints and Salvage_prize. New imports leave them out already, see Tools/export_art.py.
 		const FString Name = C->GetStaticMesh() ? C->GetStaticMesh()->GetName() : FString();
 		if (Name.StartsWith(TEXT("Cache_")) || Name.StartsWith(TEXT("Salvage_"))) { C->DestroyComponent(); continue; }
+		// The old tower squares' stones. Only the special ones are left, and those are painted, see TowerSquares.h.
+		if (TowerSquares::IsStone(Name)) C->SetVisibility(TowerSquares::bOldStones);
 		C->bReceivesDecals = false;
 		C->bAffectDynamicIndirectLighting = false;
 		C->bAffectDistanceFieldLighting = false;

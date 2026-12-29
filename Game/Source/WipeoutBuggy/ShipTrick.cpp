@@ -13,6 +13,7 @@
 #include "RoundGame.h"
 #include "ShipAnimals.h"
 #include "ShipRest.h"
+#include "TowerSquares.h"
 #include "TunePanel.h"
 
 namespace ShipTrick
@@ -414,6 +415,11 @@ private:
 		{
 			const FVector2f P(Dice.FRandRange(-24000.f, 27000.f), Dice.FRandRange(-13000.f, 13000.f));
 			if (!IsFree(P, 2500.f)) continue;
+			// Leave room for the whole ring and a lounger. Loose things may still slide across later.
+			if (Round().Map().Sites.ContainsByPredicate([&P](const FTowerSite& S)
+			{
+				return TowerSquares::Of(S) != TowerSquares::None && FVector2f::DistSquared(P, FVector2f(S.Where.X, S.Where.Y)) < FMath::Square(740.f);
+			})) continue;
 			const bool bBall = Bits.Num() % 3 == 2;
 			static const FLinearColor Paints[] = { Stripe, Red, FLinearColor(.95f, .75f, .15f), White };
 			Bits.Add({ P, FVector2f::ZeroVector, Paints[Dice.RandRange(0, 3)], float(Dice.FRandRange(0.f, 360.f)), bBall });

@@ -1,5 +1,6 @@
 // Nana's Handbag and false teeth: flight, landing, attraction, nested bursts, merged tower twists, plain fallback, and RoundSave.
 #include "Handbag.h"
+#include "TowerSquares.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Camera/PlayerCameraManager.h"
@@ -381,7 +382,8 @@ namespace
 			if (!Found) return;
 			if (Found->Twist == EBagTwist::Wet) Surfer.WetUntil = FMath::Max(Surfer.WetUntil, RoundPtr->Crowd()->Clock() + 8.0);
 			const float HitDmg = FMath::Max(1.f, Surfer.Info->TowerDamage * RoundPtr->Crowd()->Force(Surfer));
-			Found->StageHp -= HitDmg;
+			// On a square for them the bag takes longer to come apart, so they fight over it longer.
+			Found->StageHp -= HitDmg / TowerSquares::Grip(*RoundPtr, Surfer, Found->Owner.IsValid() ? Found->Owner->Index : INDEX_NONE);
 		};
 		Bag.AttractionId = Crowd->Attract(MoveTemp(Pull));
 	}

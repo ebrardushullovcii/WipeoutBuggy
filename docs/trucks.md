@@ -22,12 +22,12 @@ The chain and the music were in the simulation and in the garage's upgrades from
 `MoveTower` in `car_extras.csv` was only a line of text until 25 December. Now it works:
 
 1. **Hook it up.** Stop next to a tower and press the trick button. The sign on the button says "Hook up the tower". With five or more surfers around the truck, the button stays with the hammer throw.
-2. **Drive.** A small copy of the tower swings on the hook. Light shows the free squares, and the sign says how far the closest one is.
-3. **Set it down.** Close to a free square, press the button again. If the truck stands on the square, the tower comes down as soon as it has left. The old square counts as free too.
+2. **Drive.** A small copy of the tower swings on the hook. Light shows the free special squares, and the sign says whether the tower can stand where the truck is, or why not.
+3. **Set it down.** Press the button again wherever a tower may stand. It comes down there as soon as the truck has left. Close to a free special square or its old place, it goes onto that.
 
 - **It keeps everything:** upgrades, its savings, its goal, a waiting free upgrade, health, how long until its big attacks come again, and what it's worth in endless mode.
 - **It's switched off on the hook.** It doesn't shoot or help other towers. Nobody can hurt, upgrade, merge or sell it by accident. That's the price: there is no XP to pay and no wait.
-- **Its old square stays taken until it's set down.** So the round always knows where it belongs. A saved round has it there, and it goes home by itself when the round ends or you change cars. The end of a wave changes nothing.
+- **Its old place stays taken until it's set down.** So the round always knows where it belongs. A saved round has it there, and it goes home by itself when the round ends or you change cars. The end of a wave changes nothing.
 - **Merged towers are too heavy,** and a knocked out one has to be fixed first.
 - **Only the map's squares,** not any ground, because that's what the bonus says. A tower that was built on any ground can be towed to a square.
 

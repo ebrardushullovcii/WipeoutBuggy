@@ -1,5 +1,6 @@
 // The giant fan and the lightning tower. Both follow sim/game.mjs, like the other two in TowerActor.cpp.
 #include "BuggyPawn.h"
+#include "TowerSquares.h"
 #include "Crowd.h"
 #include "FxField.h"
 #include "MaxAct.h"
@@ -215,7 +216,7 @@ void ATowerActor::ThinkLightning(float Dt, TArray<FSurfer*>& InRange)
 				{
 					if (Charge <= 0.f) break;
 					if (Shown++ < 30) Zap(Muzzle(), Up(S->Pos, 80.f), 80.f, Gold, 0.6f);
-					Charge -= C->Hurt(*S, FMath::Min(Charge, S->Health + 1.f), Me) / FMax::Boost(*Round, Me); // help from Max Volume comes on top of what was saved up
+					Charge -= C->Hurt(*S, FMath::Min(Charge, S->Health + 1.f), Me) / (FMax::Boost(*Round, Me, S) * TowerSquares::Hits(*Round, *S, Me)); // help from Max Volume comes on top of what was saved up
 				}
 				Round->Noise2D(N_Battery);
 			}
