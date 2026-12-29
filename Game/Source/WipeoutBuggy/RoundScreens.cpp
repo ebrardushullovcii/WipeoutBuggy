@@ -1491,7 +1491,7 @@ void SRoundScreens::Edges(const FPainter& P) const
 		if (Alpha > .02f && Spot.X >= 19.f && Spot.X <= W - 19.f && Spot.Y >= 19.f && Spot.Y <= H - 19.f)
 		{
 			// Behind a sign he can't be seen at all, so there the face comes out beside it.
-			if (!SignRoom::Beside(Spot, 21.f, 21.f, 21.f, ChestTagBoxes, FVector2f(W, H), 320.f, Spot)) continue;
+			if (!SignRoom::Beside(Spot, 21.f, 21.f, 21.f, ChestTagBoxes, FVector2f(W, H), 450.f, Spot)) continue;
 			ChestTagBoxes.Add(FBox2f(Spot - FVector2f(21, 21), Spot + FVector2f(21, 21)));
 			float Full = 1.f, Straight = 0.f;
 			Spot = TagGlide.Move({ 1, Big.Id }, Spot, Full, Straight, Now);

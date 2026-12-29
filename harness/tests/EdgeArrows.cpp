@@ -234,7 +234,7 @@ static void Readable()
 		if (Room.Tag(Spot, 66, 44, 66, At, true)) { ++Full; Hidden += !Clear(66, 44, 66); }
 		else if (Room.Tag(Spot, 16, 16, 16, At, true)) { ++Small; Hidden += !Clear(16, 16, 16); }
 		else ++Lost;
-		if (SignRoom::Beside(Spot, 21, 21, 21, Signs, Sheet, 320, At)) { ++Faces; FacesHidden += !Clear(21, 21, 21); }
+		if (SignRoom::Beside(Spot, 21, 21, 21, Signs, Sheet, 450, At)) { ++Faces; FacesHidden += !Clear(21, 21, 21); }
 		// Only where the keys lie over the middle of the left side is it farther to a free place.
 		else if (!Keys || X > 550) ++FacesLost;
 	}
