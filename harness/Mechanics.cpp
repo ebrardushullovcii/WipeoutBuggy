@@ -3075,6 +3075,71 @@ namespace
 		PutBack::Further = FurtherWas;
 	}
 
+	static void TestAirportBelts()
+	{
+		if (!FStage::LoadMap(MapsFolder, "Airport")) { std::printf("        (Airport ground unavailable)\n"); return; }
+		const std::string Dir = "/tmp/wb-mech-" + std::to_string(getpid()) + "-belts";
+		FHarnessFiles::Saved = Dir + "/saved/";
+		UWorld* W = FStage::Open(FString::Printf(TEXT("-RoundTest=idle -Waves=Normal -Difficulty=Hard -Seed=745005 -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str())), 745005);
+		ARoundGame* Round = FindRound(W);
+		for (int32 i = 0; i < 10 && !FMapTrick::Get(); ++i) W->Step(1.f / 60.f);
+		FMapNumber* Rejoin = FMapTables::Number("Airport", "BeltRejoin");
+		FMapNumber* Speed = FMapTables::Number("Airport", "BeltSpeed");
+		if (!Round || !FMapTrick::Get() || !Speed || !Rejoin) { Expect(false, "Airport needs its belts"); return; }
+		Expect(Rejoin->Value == 1. && Speed->Value == 5., "Airport belt defaults");
+		ACrowd& C = *Round->Crowd();
+		const auto Run = [&C](int32 Seconds)
+		{
+			for (int32 i = 0; i < 24 * Seconds; ++i) { C.PassTime(1.f / 24); C.Advance(1.f / 24); }
+		};
+		// A knockdown has ended but three seconds of stun remain. Hall C
+		// at metre 52 with a 4.6 m offset reproduces the wave 23 leader.
+		const auto Down = [&C](FName Name, int32 Road, float Along, float Off) -> FSurfer&
+		{
+			C.Clear();
+			FSurfer& S = C.Spawn(Name, Road, Along, Off, 1.f, 1.f);
+			S.bFree = false;
+			S.Mood = ESurferMood::GoHome;
+			S.StopUntil = C.Clock() + 3.;
+			return S;
+		};
+		const auto Belts = FMapTables::Zones("Airport", "Belt");
+		Expect(Belts.Num() == 6, "all six luggage belts");
+		for (const FMapZone* B : Belts)
+		{
+			const float Start = B->Road == 3 ? 52.f : (B->From + B->Until) * .5f;
+			FSurfer& S = Down("SurferLeader", B->Road - 1, Start, B->Road == 3 ? 460.f : 0.f);
+			Run(2);
+			Expect(S.Mood == ESurferMood::GoHome && S.Along > Start + 8.f && S.Along < Start + 12.f, "belt carries the return point during stun");
+			Run(3);
+			Expect(S.Mood == ESurferMood::Walk && S.Along > Start + 25.f, "leader rejoins and walks on");
+		}
+		// At ordinary speed a belt outruns a carrier. With manual waves this
+		// one survivor can leave the player waiting for the wave to end.
+		const TGuardValue<bool> Manual(FNonstop::bByHand, true);
+		Round->StartWave();
+		Round->SkipQueue();
+		FSurfer& Carrier = Down("CrowdCarrier", 2, 52.f, 0.f);
+		{
+			const TGuardValue<double> Old(Rejoin->Value, 0.);
+			Run(60);
+			Round->CheckEnd();
+			Expect(Round->GetPhase() == ERoundPhase::Fighting && C.Alive() == 1 && Carrier.Mood == ESurferMood::GoHome, "control leaves the last carrier on the belt");
+		}
+		Run(3);
+		Expect(Carrier.Mood == ESurferMood::Walk && Carrier.Along > 100.f, "slower carrier walks on");
+		// Equal speeds used to leave the last walker running in place indefinitely.
+		const TGuardValue<double> SameSpeed(Speed->Value, 6.);
+		FSurfer& Last = Down("Surfer", 2, 52.f, 0.f);
+		{
+			const TGuardValue<double> Old(Rejoin->Value, 0.);
+			Run(30);
+			Expect(Last.Mood == ESurferMood::GoHome && Last.Along == 52.f, "control still aims upstream");
+		}
+		Run(3);
+		Expect(Last.Mood == ESurferMood::Walk && Last.Along > 85.f, "live switch releases the last walker");
+	}
+
 	static void TestAirportRunway()
 	{
 		if (!FStage::LoadMap(MapsFolder, "Airport")) return;
@@ -3196,6 +3261,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "light_gas_counts_as_stuck", TestLightGasCountsAsStuck },
 		{ "names_keep_their_spelling", TestNamesKeepTheirSpelling },
 		{ "airport_runway", TestAirportRunway },
+		{ "airport_belts", TestAirportBelts },
 		{ "every_invisible_wall_stands", TestEveryInvisibleWallStands },
 		{ "RaceGarageAndDrivers", TestRaceGarageAndDrivers },
 		{ "calm_landings", TestCalmLandings },
