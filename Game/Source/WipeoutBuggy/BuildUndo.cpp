@@ -29,6 +29,7 @@ namespace
 struct FBuildUndo::FEntry
 {
 	EAction Action = EAction::Build;
+	uint32 Visit = 0;
 	int32 Xp = 0, Paid = 0, Free = 0, Out = 0, Serial = 0, NewSite = INDEX_NONE;
 	double LastXp = -100.;
 	TArray<FPartBefore> Parts;
@@ -43,6 +44,7 @@ FBuildUndo::FBefore FBuildUndo::Before(ARoundGame& R, EAction Action, ATowerActo
 	if (!bEnabled || !R.IsBuilding()) { Clear(); return {}; }
 	FBefore S = MakeShared<FEntry>();
 	S->Action = Action;
+	S->Visit = R.BuildVisit;
 	S->Serial = R.Serial; S->Xp = R.Xp; S->Paid = R.News.Paid; S->Free = R.News.Free;
 	S->Out = R.News.KnockedOut; S->LastXp = R.News.XpGained;
 	if (Action == EAction::Build)
@@ -108,7 +110,8 @@ bool FBuildUndo::Restore(ARoundGame& R, ATowerActor*& Select)
 	if (!Available() || !R.IsBuilding() || R.IsPicking() || R.IsPaused() || R.IsOver()) return false;
 	const FEntry& S = *History.Last();
 	AEndless* Ledger = AEndless::Of(&R);
-	if (S.Serial != R.Serial || !Ledger) { Clear(); return false; }
+	// Reopening and pressing Z can both happen before the controller ticks and clears the panel.
+	if (S.Serial != R.Serial || S.Visit != R.BuildVisit || !Ledger) { Clear(); return false; }
 	if (S.Action == EAction::Build)
 	{
 		if (!R.Map().Sites.IsValidIndex(S.NewSite)) return false;
