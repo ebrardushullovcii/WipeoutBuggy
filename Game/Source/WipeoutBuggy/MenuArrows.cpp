@@ -22,7 +22,7 @@
 void AMenuTest::FillArrows()
 {
 	enum EScene { Wait, Carrier, Late, Behind, Tower, Look, Chests, Horizon, HoldX, Far };
-	struct FShow { int32 Scene = Wait; float T = 0.f; FVector Spot = FVector::ZeroVector, Way = FVector::ForwardVector; };
+	struct FShow { int32 Scene = 0; float T = 0.f; FVector Spot = FVector::ZeroVector, Way = FVector::ForwardVector; };
 	const TSharedRef<FShow> Show = MakeShared<FShow>();
 	const auto Ground = [this](const FVector& P) { return FVector(P.X, P.Y, Round->Crowd()->GroundHere(FVector2f(P.X, P.Y))); };
 	const auto Stick = [this](float Right) { if (Player.IsValid()) Player->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Gamepad_RightX, IE_Axis, Right, 1)); };
@@ -91,7 +91,7 @@ void AMenuTest::FillArrows()
 	FParse::Value(FCommandLine::Get(), TEXT("Arrows="), Asked);
 	TArray<FString> Only;
 	Asked.ParseIntoArray(Only, TEXT("+"));
-	const auto Film = [this, Place, Only](const TCHAR* What, int32 Scene, int32 Pictures, TFunction<bool()> Check = nullptr)
+	const auto Shots = [this, Place, Only](const TCHAR* What, int32 Scene, int32 Pictures, TFunction<bool()> Check = nullptr)
 	{
 		if (Only.Num() && !Only.Contains(What)) return false;
 		for (int32 i = 1; i <= Pictures; ++i) Stops.Add({ FString::Printf(TEXT("%s_%d"), What, i), i == 1 ? 1.5f : 1.f, i == 1 ? TFunction<void()>([Place, Scene] { Place(Scene); }) : TFunction<void()>(), i == 1 ? Check : TFunction<bool()>() });
@@ -101,9 +101,9 @@ void AMenuTest::FillArrows()
 		{ TEXT("start"), 1.5f, [this] { Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
 		{ TEXT("wave"), .5f, [this, Hold] { Round->bEndlessHealth = true; Round->StartWave(); Round->SkipQueue(); RoundClock::SendHome(*Round->Crowd()); Always = Hold; }, nullptr, false } };
 	// Without a boss first
-	Film(TEXT("carrier"), Carrier, 7);
-	Film(TEXT("late"), Late, 9, [this] { return Round->Loot()->Chests().Num() == 1; });
-	Film(TEXT("tower"), Tower, 7, [this] { return Round->TowerAt(0) != nullptr; });
+	Shots(TEXT("carrier"), Carrier, 7);
+	Shots(TEXT("late"), Late, 9, [this] { return Round->Loot()->Chests().Num() == 1; });
+	Shots(TEXT("tower"), Tower, 7, [this] { return Round->TowerAt(0) != nullptr; });
 	Stops.Add({ TEXT("bosses"), 8.f, [this, Place]
 	{
 		Place(Wait);
@@ -111,14 +111,14 @@ void AMenuTest::FillArrows()
 		const float From = Round->Map().Roads[0].Length() * .55f;
 		for (const TCHAR* Who : { TEXT("SurfVan"), TEXT("BoardGiant") }) Round->Crowd()->Spawn(Who, 0, From + 8.f, 0.f, 30.f, 0.f);
 	}, [this] { return Round->Crowd()->BossIndices().Num() == 2; } });
-	Film(TEXT("look"), Look, 12);
-	Film(TEXT("chests"), Chests, 6, [this] { return Round->Loot()->Chests().Num() == 2; });
-	Film(TEXT("horizon"), Horizon, 6);
-	if (Film(TEXT("x"), HoldX, 1)) for (int32 i = 1; i <= 2; ++i)
+	Shots(TEXT("look"), Look, 12);
+	Shots(TEXT("chests"), Chests, 6, [this] { return Round->Loot()->Chests().Num() == 2; });
+	Shots(TEXT("horizon"), Horizon, 6);
+	if (Shots(TEXT("x"), HoldX, 1)) for (int32 i = 1; i <= 2; ++i)
 	{
 		Stops.Add({ FString::Printf(TEXT("x_held_%d"), i), 1.2f, [Send] { Send(EKeys::X, true); }, [this] { return Round->Car()->View.IsBehind(); } });
 		Stops.Add({ FString::Printf(TEXT("x_let_go_%d"), i), 1.2f, [Send] { Send(EKeys::X, false); }, [this] { return !Round->Car()->View.IsBehind(); } });
 	}
-	Film(TEXT("behind"), Behind, 12);
-	Film(TEXT("far"), Far, 9);
+	Shots(TEXT("behind"), Behind, 12);
+	Shots(TEXT("far"), Far, 9);
 }
