@@ -13,6 +13,7 @@ struct FSurfer;
  * Boards. The first hit of a car's weapon that would beat a plain surfer far from the car only smashes his board. He tumbles, gets up and comes for the car.
  * For a few seconds nothing from the car beats him out there. Close to the car every hit counts, and so does every throw and every ram.
  * Whatever hits him in those seconds is seen all the same: he hops along on hot feet, straight at the car.
+ * Without his board he also hits the tank, towers and the car softer, or everybody who lives longer would end up as damage to the tank.
  * A tower beats him as always, except around the car: there the board takes its hit too, or the towers would clear the place the car is heading for.
  *
  * Sets. Waves of the sea come in sets, with calm water in between. While a set is in, boards count and everybody around turns to the car. In between it's as before.
@@ -20,7 +21,7 @@ struct FSurfer;
 struct FFloodSet
 {
 	/** From F1. Below 0 the number in rules.csv counts. */
-	static inline float BoardsTry = -1.f, NearTry = -1.f, SecondsTry = -1.f, EveryTry = -1.f, LastsTry = -1.f, ReachTry = -1.f, TowersTry = -1.f;
+	static inline float BoardsTry = -1.f, NearTry = -1.f, SecondsTry = -1.f, EveryTry = -1.f, LastsTry = -1.f, ReachTry = -1.f, TowersTry = -1.f, HitsTry = -1.f;
 	/** The board flies off in two halves, and whoever is hit without one hops. Only the picture and the sound. */
 	static inline bool bShown = true;
 

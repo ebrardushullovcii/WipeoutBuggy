@@ -2,6 +2,7 @@
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
+#include "FxField.h"
 #include "RoundGame.h"
 
 float FFloodSet::Boards() { return FGameData::bOldNumbers ? 0.f : ARoundGame::Try(BoardsTry, "FloodBoards"); }
@@ -34,6 +35,7 @@ bool FFloodSet::Saves(ACrowd& Crowd, ARoundGame& Round, FSurfer& S, float Damage
 			S.BoardHop = Now + .5;
 			S.HotUntil = FMath::Max(S.HotUntil, Now + .7);
 			Round.Detail("tough_hit", S.Pos, .28f);
+			if (AFxField* Fx = Round.Fx()) Fx->Burst(S.Pos + FVector(0, 0, 110), 3, .6f, FLinearColor(1.f, .75f, .2f), FLinearColor(1.f, .97f, .85f), .6f);
 		}
 		return true;
 	}
@@ -42,6 +44,7 @@ bool FFloodSet::Saves(ACrowd& Crowd, ARoundGame& Round, FSurfer& S, float Damage
 	S.BoardUntil = Now + ARoundGame::Try(SecondsTry, "FloodBoardSeconds");
 	S.AngryUntil = FMath::Max(S.AngryUntil, S.BoardUntil + 4.);
 	S.CarLeash = FMath::Max(S.CarLeash, 90.f);
+	S.Hits *= ARoundGame::Try(HitsTry, "FloodBoardHits");
 	Round.FoamPuff(S.Pos, 1.f);
 	if (bShown)
 	{
