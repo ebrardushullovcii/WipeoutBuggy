@@ -94,6 +94,8 @@ private:
 	void FillFire();
 	void FillCrowded();
 	void FillBossWay();
+	/** In MenuCameras.cpp. */
+	void FillCameras();
 	/** In MenuArrows.cpp. */
 	void FillArrows();
 	/** In MenuTowerWindow.cpp. */
