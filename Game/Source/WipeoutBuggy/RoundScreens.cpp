@@ -144,7 +144,7 @@ int32 SRoundScreens::CloseToRoad(const FVector& From) const
 
 void SRoundScreens::Opened()
 {
-	OpenedAt = Now; Purchases.Clear(); Offer.Reset(); Celebrated.Reset(); Forecast = TowerSigns::FBoard(); Selected.Reset(); bExtendSelection = false; CompareArea = FBox2f(ForceInit); SaleTarget.Reset(); SoldAt = GoalNoticeAt = -100.;
+	OpenedAt = Now; Purchases.Clear(); Offer.Reset(); Celebrated.Reset(); Forecast = TowerSigns::FBoard(); Selected.Reset(); bExtendSelection = bViewHeld = false; CompareArea = FBox2f(ForceInit); SaleTarget.Reset(); SoldAt = GoalNoticeAt = -100.;
 	bGroup = bAllTiers = bReturnQuick = bPinned = bDraggingCard = false;
 	RepeatKey = FKey(); bRepeated = false;
 	Pick = NAME_None; Pad = INDEX_NONE; Chosen = nullptr; bHeld = bCentre = false;
@@ -3124,17 +3124,18 @@ bool SRoundScreens::Press(const FKey& K)
 {
 	if (!Round) return false;
 	if (Round->IsPicking()) return Loot.Press(K, *Round, Spots);
+	if (K == EKeys::Gamepad_Special_Left && Round->IsBuilding()) bViewHeld = true;
 	if (Round->IsBuilding() && !Round->IsPaused() && !Selling() && Purchases.Available() &&
-		(K == EKeys::Z || (bExtendSelection && K == EKeys::Gamepad_FaceButton_Left))) { UndoBuild(); return true; }
+		(K == EKeys::Z || (bViewHeld && K == EKeys::Gamepad_FaceButton_Left))) { UndoBuild(); return true; }
 	if (Now - SixAt < 60.0) { if ((SixTag == TEXT("MERGED!") && (K == EKeys::Enter || K == EKeys::Gamepad_FaceButton_Bottom)) || Now - SixAt > SixWait) SixAt = -100; return true; }
 	if (bCompare && IsMapOpen() && !Selling() && !bGroup)
 	{
-		if (bAttention && (K == EKeys::Tab || (bExtendSelection && K == EKeys::Gamepad_FaceButton_Top)))
+		if (bAttention && (K == EKeys::Tab || (bViewHeld && K == EKeys::Gamepad_FaceButton_Top)))
 		{
 			bExtendSelection = false;
 			NextAlert(); return true;
 		}
-		if (bPairLines && Offer.IsValid() && (K == EKeys::M || (bExtendSelection && K == EKeys::Gamepad_RightShoulder)))
+		if (bPairLines && Offer.IsValid() && (K == EKeys::M || (bViewHeld && K == EKeys::Gamepad_RightShoulder)))
 		{
 			bExtendSelection = false;
 			if (Chosen.IsValid() && Offer != Chosen) return true;
@@ -3143,6 +3144,8 @@ bool SRoundScreens::Press(const FKey& K)
 			return true;
 		}
 	}
+	// Nothing left to undo or to merge. On their own these buttons set goals, buy and drive on, and nobody who holds View means that.
+	if (bViewHeld && IsMapOpen() && !Selling() && !bGroup && (K == EKeys::Gamepad_FaceButton_Left || K == EKeys::Gamepad_FaceButton_Top || K == EKeys::Gamepad_RightShoulder)) { Round->Noise2D("Click"); return true; }
 	if (bCompare && IsMapOpen() && !Selling() && (K == EKeys::LeftShift || K == EKeys::RightShift || K == EKeys::Gamepad_Special_Left))
 	{
 		bExtendSelection = true;
