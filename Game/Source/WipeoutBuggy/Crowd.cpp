@@ -1747,7 +1747,7 @@ void ACrowd::Play(FSurfer& S, ESurferClip Clip, float Rate, bool bRestart)
 float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 {
 	if (!IsFoe(S) || Damage <= 0.f) return 0.f;
-	Damage *= FMax::Boost(*Round, From) * TowerSquares::Hits(*Round, S, From) * Taken(S);
+	Damage *= FMax::Boost(*Round, From, &S) * TowerSquares::Hits(*Round, S, From) * Taken(S);
 	if (S.Props & SmallCrowd::HardHat) Damage *= FSmallSurprises::HatShare;
 	if (S.Info->bFlies && Now < S.DownUntil) Damage *= S.DownTaken;
 	if (S.Info->bBoss && S.Kind) Damage = BossTakes(S, Damage, From);
@@ -1942,7 +1942,7 @@ void ACrowd::Push(FSurfer& S, float Metres, const FVector2f& Direction, int32 By
 {
 	if (InAir(S)) { const ATowerActor* T = Round->Tower(ByTower); if (!T || !T->Info || T->Info->Name != "GiantFan") return; }
 	if (!IsFoe(S) || (Now < S.PushRest && !bForce) || S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Ride || S.Mood == ESurferMood::Held) return;
-	const float P = Metres * S.Info->PushTaken;
+	const float P = Metres * S.Info->PushTaken * TowerSquares::Grip(*Round, S, ByTower);
 	if (P <= 0.05f) return;
 	if (Fresh.Pushed(S, P, Direction, ByTower, bForce)) { bRoadDirty = true; return; }
 	if (S.Info->bBoss) { S.PushRest = Now + Round->Rule("PushRestSeconds"); if (S.Mood == ESurferMood::Walk) { S.Along = FMath::Max(S.Along - P, 0.f); bRoadDirty = true; } return; } // a boss only loses a little ground
@@ -1968,6 +1968,7 @@ void ACrowd::Push(FSurfer& S, float Metres, const FVector2f& Direction, int32 By
 void ACrowd::Stop(FSurfer& S, float Seconds, bool bFrozen, int32 ByTower, bool bForce)
 {
 	if (!IsFoe(S) || (!bForce && !CanStop(S))) return;
+	Seconds *= TowerSquares::Grip(*Round, S, ByTower);
 	if (S.Info->bBoss && !bForce)
 	{
 		S.StaggerUntil = FMath::Max(S.StaggerUntil, Now + Seconds * 0.1);
@@ -1999,7 +2000,7 @@ void ACrowd::Iced(FSurfer& S, float Seconds, int32 ByTower) const
 void ACrowd::Chill(FSurfer& S, float Share, float Seconds, int32 ByTower)
 {
 	if (!IsFoe(S)) return;
-	Share = FMath::Min(Round->Rule("MostSlow"), Share * S.Info->SlowTaken);
+	Share = FMath::Min(Round->Rule("MostSlow"), Share * S.Info->SlowTaken * TowerSquares::Grip(*Round, S, ByTower));
 	if (Now >= S.SlowUntil || Share >= S.Slow) { S.Slow = Share; S.SlowUntil = Now + Seconds; }
 	if (ByTower != INDEX_NONE) { S.HeldBy = ByTower; S.HeldUntil = Now + 3.0; }
 }

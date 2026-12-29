@@ -1,5 +1,6 @@
 // Max Volume, the motivational speaker who really is a loudspeaker. He never shoots. Towers near him hit harder, and he throws tapes onto your roof for the ones he can't reach. Follows docs/max-volume.md.
 #include "MaxAct.h"
+#include "TowerSquares.h"
 #include "BuggyPawn.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -244,7 +245,7 @@ namespace
 			{
 				ATowerActor* M = K.Who.Get();
 				if (!M || M->IsKnockedOut()) continue;
-				const float ReachCm = M->Stat(PepRadiusName) * FMax::Far;
+				const float ReachCm = M->Stat(PepRadiusName) * FMax::Far * TowerSquares::Farther(*M);
 				if (FVector::Dist2D(M->GetActorLocation(), TLoc) > ReachCm) continue;
 				H.bNear = true;
 				const bool bLoud = Now >= K.LoudFrom && Now < K.LoudUntil;
@@ -781,7 +782,7 @@ namespace
 	TArray<const ATowerActor*> InReach(const ARoundGame& R, const FVector& Where, float Metres)
 	{
 		TArray<const ATowerActor*> Out;
-		for (const ATowerActor* T : R.AllTowers()) if (T && !Talks(*T) && FVector::Dist2D(T->GetActorLocation(), Where) <= Metres * FMax::Far) Out.Add(T); // percent of metres are cm
+		for (const ATowerActor* T : R.AllTowers()) if (T && !Talks(*T) && FVector::Dist2D(T->GetActorLocation(), Where) <= Metres * FMax::Far * TowerSquares::FartherAt(R.Map(), Where)) Out.Add(T); // percent of metres are cm
 		return Out;
 	}
 }
@@ -789,17 +790,20 @@ namespace
 float FMax::Reach(const ATowerActor& Tower)
 {
 	const float R = Tower.Stat(PepRadiusName);
-	return R > 0.f ? R * Far : Tower.Range();
+	return R > 0.f ? R * Far * TowerSquares::Farther(Tower) : Tower.Range();
 }
 
-float FMax::Boost(const ARoundGame& Round, const FDamageFrom& From)
+float FMax::Boost(const ARoundGame& Round, const FDamageFrom& From, const FSurfer* To)
 {
 	const FStage& S = StageOf(Round);
 	const double Now = Round.Crowd()->Clock();
 	if (From.IsCar()) return Now < S.CarUntil && From.Weapon != RamName && From.Weapon != TrickName ? 1.f + S.CarBy : 1.f;
 	if (S.Talkers.IsEmpty() && S.Listeners.IsEmpty()) return 1.f;
 	const ATowerActor* T = Round.Tower(From.Tower);
-	return T ? 1.f + Hear(S, *T, Now).By : 1.f;
+	if (!T) return 1.f;
+	const FHeard H = Hear(S, *T, Now);
+	// Where he stands on a square for crowds, strong ones or flyers, he helps more against those.
+	return 1.f + H.By * (To && H.From ? TowerSquares::Grip(Round, *To, H.From->Index) : 1.f);
 }
 
 void FMax::Paid(const ARoundGame& Round, const FDamageFrom& From, float Share, float Real)

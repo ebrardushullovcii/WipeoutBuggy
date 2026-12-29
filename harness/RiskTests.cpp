@@ -61,6 +61,7 @@
 #include "WeaponLightningLink.h"
 #include "Newcomers.h"
 #include "TowTower.h"
+#include "MaxAct.h"
 #include "NewCars.h"
 #include "TowerSquares.h"
 #include "TowerActor.h"
@@ -4027,7 +4028,7 @@ namespace
 			Expect(At != INDEX_NONE && Quiet != INDEX_NONE, "squares: the Coast has one for " + Name + " and quiet ground");
 			if (At == INDEX_NONE || Quiet == INDEX_NONE) continue;
 			ATowerActor* On = Round->Build(At, "WaterCannon"); ATowerActor* Off = Round->Build(Quiet, "WaterCannon");
-			Expect(On && Off && On->Square == Kind && Off->Square == TowerSquares::None, "squares: a tower knows it stands on " + Name);
+			Expect(On && Off && On->Squares == 1 << Kind && !Off->Squares, "squares: a tower knows it stands on " + Name);
 			if (!On || !Off) continue;
 			On->Feed(10.f); Off->Feed(10.f);
 			// The buggy helps towers close to it, so that is taken out.
@@ -4046,9 +4047,9 @@ namespace
 				Expect(TowerSquares::Hits(*Round, Who, From) == 1.f, "squares: quiet ground gives nothing");
 			}
 			TowerSquares::bOn = false; Round->LinkTowers();
-			Expect(On->Square == TowerSquares::None && On->Range() == Off->Range(), "squares: the F1 switch ends " + Name);
+			Expect(!On->Squares && On->Range() == Off->Range(), "squares: the F1 switch ends " + Name);
 			TowerSquares::bOn = true; Round->LinkTowers();
-			Expect(On->Square == Kind, "squares: and brings it back");
+			Expect(On->Squares == 1 << Kind, "squares: and brings it back");
 			Round->RemoveTower(*On); Round->RemoveTower(*Off); Round->LinkTowers();
 		}
 	}
@@ -4093,7 +4094,7 @@ namespace
 		Round->SetBuilding(true);
 		FBuildUndo Undo;
 		ATowerActor* T = Round->BuildAt(Close, "WaterCannon");
-		Expect(T && T->Site == &Round->Map().Sites[At] && T->Square == TowerSigns::Crowds, "square build: the tower stands on the square itself");
+		Expect(T && T->Site == &Round->Map().Sites[At] && TowerSquares::Has(*T, TowerSigns::Crowds), "square build: the tower stands on the square itself");
 		if (!T) return;
 		Undo.Placed(*Round, *T);
 		ATowerActor* Select = nullptr;
@@ -4103,7 +4104,7 @@ namespace
 		FBuildUndo::FBefore Was = Undo.Before(*Round, FBuildUndo::EAction::Sell, *T);
 		AEndless::Of(Round)->RemoveSold(*T); Round->LinkTowers(); Undo.Done(Was);
 		Expect(!Round->TowerAt(At), "square build: selling frees it");
-		Expect(Undo.Restore(*Round, Select) && Round->TowerAt(At) && Round->TowerAt(At)->Square == TowerSigns::Crowds, "square build: undoing the sale brings the tower and its square back");
+		Expect(Undo.Restore(*Round, Select) && Round->TowerAt(At) && TowerSquares::Has(*Round->TowerAt(At), TowerSigns::Crowds), "square build: undoing the sale brings the tower and its square back");
 		// Every map's special squares take every kind of tower that fits on level ground.
 		Round->SetBuilding(false);
 	}
@@ -4132,12 +4133,12 @@ namespace
 			while (A->Tier[0] < 6 && A->CanUpgrade(0)) A->Upgrade(0);
 			while (B->Tier[0] < 6 && B->CanUpgrade(0)) B->Upgrade(0);
 			Round->LinkTowers();
-			Expect(A->Square == Kind && B->Square == TowerSquares::None, "square merge: only one half stands on it");
+			Expect(A->Squares == 1 << Kind && !B->Squares, "square merge: only one half stands on it");
 			ATowerActor* Whole = MergedTowers::Merge(*Round, *B, *A);
-			Expect(Whole && Whole->Square == Kind && A->Square == Kind && B->Square == Kind, "square merge: the pair has it, whichever half came first");
+			Expect(Whole && Whole->Squares == 1 << Kind && A->Squares == 1 << Kind && B->Squares == 1 << Kind, "square merge: the pair has it, whichever half came first");
 			if (!Whole) return;
 			MergedTowers::Split(*Round, *Whole);
-			Expect(A->Square == Kind && B->Square == TowerSquares::None, "square merge: split, it belongs to that half again");
+			Expect(A->Squares == 1 << Kind && !B->Squares, "square merge: split, it belongs to that half again");
 		}
 		Expect(bTried, "square merge: a second tower fits beside at least one special square");
 	}
@@ -4176,7 +4177,7 @@ namespace
 			const bool bSame = Was && Was->GetLocation().Equals(Now.GetLocation(), 1.) && FMath::Abs(FRotator::NormalizeAxis(Was->Rotator().Yaw - Now.Rotator().Yaw)) < 1.;
 			Same += bSame;
 			Expect(bSame, What + ": this one moved: " + TCHAR_TO_UTF8(*T->Info->Name.ToString()) + " on " + std::to_string(T->Site->Id));
-			if (!MergedTowers::IsMerged(*T) && !MergedTowers::Whole(Round, *T)) Expect(T->Tier[0] == 1 && T->Goals[0] == 5 && T->Bar == 40.f && T->Square == TowerSquares::Of(*T->Site), What + ": one lost its upgrade, goal, savings or square");
+			if (!MergedTowers::IsMerged(*T) && !MergedTowers::Whole(Round, *T)) Expect(T->Tier[0] == 1 && T->Goals[0] == 5 && T->Bar == 40.f && T->Squares == (TowerSquares::Of(*T->Site) == TowerSquares::None ? 0 : 1 << TowerSquares::Of(*T->Site)), What + ": one lost its upgrade, goal, savings or square");
 		}
 		Expect(Same == Before.Num(), What + ": " + std::to_string(Same) + " of " + std::to_string(Before.Num()) + " towers came back");
 	}
@@ -4185,6 +4186,67 @@ namespace
 		TMap<FString, FTransform> Out;
 		for (const ATowerActor* T : Round.AllTowers()) Out.Add(FString::Printf(TEXT("%s %d"), *T->Info->Name.ToString(), T->Site->Id), T->GetActorTransform());
 		return Out;
+	}
+
+	/** The Coast has two squares side by side. A pair on both keeps both, its own attack and both halves. */
+	static void TestMergedPairKeepsBothSquares()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 507, "square_both");
+		if (!Round || !Car) return;
+		int32 One = INDEX_NONE, Two = INDEX_NONE;
+		const TArray<FTowerSite>& Sites = Round->Map().Sites;
+		for (int32 i = 0; i < Round->Map().OwnSites; ++i) for (int32 k = i + 1; k < Round->Map().OwnSites; ++k)
+			if (!TowerSquares::IsQuiet(Sites[i]) && !TowerSquares::IsQuiet(Sites[k]) && FVector::Dist2D(Sites[i].Where, Sites[k].Where) < 2200.) { One = i; Two = k; }
+		if (One == INDEX_NONE) { Expect(false, "square both: the Coast has two side by side"); return; }
+		ATowerActor* A = Round->Build(One, "WaterCannon"); ATowerActor* B = Round->Build(Two, "Freezer");
+		if (!A || !B) { Expect(false, "square both: both can be built on"); return; }
+		while (A->Tier[0] < 6 && A->CanUpgrade(0)) A->Upgrade(0);
+		while (B->Tier[0] < 6 && B->CanUpgrade(0)) B->Upgrade(0);
+		Round->LinkTowers();
+		const float Before = A->Range();
+		const int32 Both = A->Squares | B->Squares;
+		ATowerActor* Whole = MergedTowers::Merge(*Round, *A, *B);
+		Expect(Whole && A->Squares != 0 && Whole->Squares == Both && A->Squares == Both && B->Squares == Both, "square both: the pair and both halves have both");
+		Expect(Both == ((1 << TowerSigns::Far) | (1 << TowerSigns::Crowds)), "square both: on the Coast they are Far and Crowds");
+		Expect(A->Range() >= Before, "square both: nobody loses range by merging");
+	}
+
+	/** Towers that push, hold, slow or cheer get something from a square for crowds or strong ones too. */
+	static void TestSquaresHelpTheHelpers()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 508, "square_helpers");
+		if (!Round || !Car) return;
+		const int32 At = SquareOf(*Round, TowerSigns::Crowds);
+		ATowerActor* Fan = At == INDEX_NONE ? nullptr : Round->Build(At, "GiantFan");
+		if (!Fan) { Expect(false, "square helpers: a fan on the square for crowds"); return; }
+		Round->StartWave();
+		FSurfer* S = nullptr;
+		for (int32 i = 0; i < 300 && !(S = Somebody(*Round, "Surfer")); ++i) StepWorld(World, 0.1f);
+		if (!S) { Expect(false, "square helpers: somebody came"); return; }
+		ACrowd& Crowd = *Round->Crowd();
+		const auto Slowed = [&](int32 By) { S->SlowUntil = 0; S->Slow = 0.f; Crowd.Chill(*S, .3f, 2.f, By); return S->Slow; };
+		const auto Stopped = [&](int32 By) { S->StopUntil = S->StopRest = 0; Crowd.Stop(*S, 2.f, false, By, true); return float(S->StopUntil - Crowd.Clock()); };
+		const auto Pushed = [&](int32 By) { S->PushRest = 0; S->Vel = FVector::ZeroVector; Crowd.SetMood(*S, ESurferMood::Walk); Crowd.Push(*S, 6.f, FVector2f(1, 0), By, true); return float(S->Vel.SizeSquared()); };
+		Expect(FMath::IsNearlyEqual(Slowed(Fan->Index) / Slowed(INDEX_NONE), 1.25f, .01f), "square helpers: slows ordinary surfers a quarter more");
+		Expect(FMath::IsNearlyEqual(Stopped(Fan->Index) / Stopped(INDEX_NONE), 1.25f, .01f), "square helpers: stops them a quarter longer");
+		Expect(FMath::IsNearlyEqual(Pushed(Fan->Index) / Pushed(INDEX_NONE), 1.25f, .02f), "square helpers: pushes them a quarter farther");
+
+		// Max Volume there: whoever he cheers hits crowds even harder, and nobody else.
+		Round->RemoveTower(*Fan); Round->LinkTowers();
+		ATowerActor* Max = Round->Build(At, "MaxVolume"); ATowerActor* Near = nullptr;
+		const FVector Mid = Round->Map().Sites[At].Where;
+		for (int32 k = 0; k < 32 && Max && !Near; ++k)
+			if (const FBuildSpot Spot = FBuildRules::Check(*Round, FVector2f(Mid.X + FMath::Cos(k * PI / 16.f) * 1700.f, Mid.Y + FMath::Sin(k * PI / 16.f) * 1700.f), "WaterCannon"); Spot.bOk) Near = Round->BuildAt(Spot, "WaterCannon");
+		if (!Max || !Near) { Expect(false, "square helpers: Max Volume and a cannon beside him"); return; }
+		FDamageFrom From; From.Tower = Near->Index;
+		FSurfer Plain, Strong;
+		Plain.Info = &FGameData::Get().Enemy("Surfer"); Strong.Info = &FGameData::Get().Enemy("TowerBreaker");
+		const float Usual = FMax::Boost(*Round, From) - 1.f;
+		Expect(Usual > 0.f && FMath::IsNearlyEqual((FMax::Boost(*Round, From, &Plain) - 1.f) / Usual, 1.25f, .001f), "square helpers: Max Volume's cheer is a quarter stronger against crowds");
+		Expect(FMath::IsNearlyEqual(FMax::Boost(*Round, From, &Strong) - 1.f, Usual, .0001f), "square helpers: and as usual against strong ones");
+		Expect(!TowerSquares::Helps(TowerSigns::Slow, "MaxVolume") && !TowerSquares::Helps(TowerSigns::Flyers, "UrchinNursery") && TowerSquares::Helps(TowerSigns::Strong, "Decoy") && TowerSquares::Says(TowerSigns::Slow, "MaxVolume").StartsWith(TEXT("No help")), "square helpers: the sign says where a square can't help");
 	}
 
 	/** Towers on old squares that are only ground now come back from a file where they stood. The second file was written by the version before special squares. */
@@ -4250,7 +4312,7 @@ namespace
 		T = Carry(Free);
 		Expect(T->Site->bAdded && FVector::Dist2D(T->GetActorLocation(), Free) < 200. && T->Tier[0] == 2 && !Round->TowerAt(Quiet), "tow anywhere: it stands on open ground with its upgrades");
 		T = Carry(Round->Map().Sites[Special].Where + FVector(300, 0, 0));
-		Expect(T->Site == &Round->Map().Sites[Special] && T->Square == TowerSigns::Crowds, "tow anywhere: onto the special square");
+		Expect(T->Site == &Round->Map().Sites[Special] && TowerSquares::Has(*T, TowerSigns::Crowds), "tow anywhere: onto the special square");
 		(void)World;
 	}
 
@@ -4379,6 +4441,8 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "slow_square_slows", TestSlowSquareSlows },
 		{ "special_square_build_undo_sell", TestSpecialSquareBuildUndoSell },
 		{ "special_square_merges", TestSpecialSquareMerges },
+		{ "merged_pair_keeps_both_squares", TestMergedPairKeepsBothSquares },
+		{ "squares_help_the_helpers", TestSquaresHelpTheHelpers },
 		{ "saved_towers_stay_on_old_squares", TestSavedTowersStayOnOldSquares },
 		{ "tow_truck_sets_down_anywhere", TestTowTruckSetsDownAnywhere },
 	};

@@ -223,7 +223,7 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 					const FTowerSite& Site = Round->Map().Sites[N];
 					ATowerActor* G = Round->GetWorld()->SpawnActor<ATowerActor>(ATowerActor::StaticClass(), Round->Stand(N, Type));
 					G->Build(Round, Type, &Site, INDEX_NONE);
-					if (TowerSquares::Of(Site) == TowerSigns::Far) G->Reach = 1.f + TowerSquares::Amount(TowerSigns::Far);
+					if (const int32 Gives = TowerSquares::Of(Site); Gives != TowerSquares::None) { G->Squares = uint8(1 << Gives); G->Reach = TowerSquares::Farther(*G); }
 					G->SetGhost(true, Round->CanBuild(N, Type));
 					Ghost = G;
 				}
@@ -262,7 +262,9 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 			{
 				if (bOk != bGhostOk) { bGhostOk = bOk; Ghost->SetGhost(true, bOk); }
 				if (Ghost->MoveTo(AimStand)) Ghost->SetGhost(true, bOk);
-				Ghost->Reach = Aim.Square != INDEX_NONE && TowerSquares::Of(Round->Map().Sites[Aim.Square]) == TowerSigns::Far ? 1.f + TowerSquares::Amount(TowerSigns::Far) : 1.f;
+				const int32 Gives = Aim.Square != INDEX_NONE ? TowerSquares::Of(Round->Map().Sites[Aim.Square]) : TowerSquares::None;
+				Ghost->Squares = Gives == TowerSquares::None ? 0 : uint8(1 << Gives);
+				Ghost->Reach = TowerSquares::Farther(*Ghost);
 			}
 		}
 		else if (bGhostFree && Chosen.IsValid()) { if (Ghost.IsValid()) Ghost->Destroy(); Ghost = nullptr; GhostType = NAME_None; bGhostFree = false; }
@@ -395,7 +397,7 @@ float SRoundScreens::TierRadius(const ATowerActor& T, int32 Path, int32 Tier) co
 {
 	const auto Stats = FGameData::Get().TowerStats(T.Info->Name, Path ? T.Tier[0] : Tier, Path ? Tier : T.Tier[1]);
 	const float Pep = Stats.FindRef("PepRadius");
-	return Pep > 0.f ? Pep * FMax::Far : Stats.FindRef("Range") * 100.f * T.Reach;
+	return Pep > 0.f ? Pep * FMax::Far * TowerSquares::Farther(T) : Stats.FindRef("Range") * 100.f * T.Reach;
 }
 
 void SRoundScreens::FrameTower(const ATowerActor& T)
@@ -1951,6 +1953,7 @@ void SRoundScreens::BuildMap(FPainter& P)
 	CarrierTags(P, &TagBoxes);
 	CarMarker(P, FBox2f(FVector2f(0, 145), FVector2f(RackWidth(), MapBottom())));
 	SaySpot(P);
+	SquareGain(P);
 	if (bCompare) { LandingCard(P); MergeSign(P); Overview(P); return; }
 	Wallet(P, 30);
 	const bool bPlacing = !Pick.IsNone() || Pad != INDEX_NONE || bHeld;
@@ -2457,6 +2460,51 @@ void SRoundScreens::RangeMap(const FPainter& P, const ATowerActor& T) const
 	const FVector2f At(Start, H - 128.f);
 	P.Plate(EPlate::Navy, At, { Wide, 104 });
 	P.Wrapped(Hint, At + FVector2f(24, 17), Wide - 48.f, EFont::ExtraBold, FitPx(Hint, Wide - 48.f, 2, EFont::ExtraBold, 27.f), Cream, 1.14f);
+}
+
+/** The tower in hand on a special square: its three meters like beside an upgrade, and in gold what the square adds. The sign says against whom. */
+void SRoundScreens::SquareGain(const FPainter& P) const
+{
+	if (Pick.IsNone() || Chosen.IsValid()) return;
+	const FString On = Spots.Current.ToString();
+	const int32 Site = OnGround() || bHeld ? Aim.Square : On.StartsWith(TEXT("Pad")) && (!bMouse || bOver) ? FCString::Atoi(*On.Mid(3)) : INDEX_NONE;
+	const FRoadMap& Map = Round->Map();
+	const int32 Kind = Map.Sites.IsValidIndex(Site) && !Round->TowerAt(Site) ? TowerSquares::Of(Map.Sites[Site]) : TowerSquares::None;
+	const FTowerLook* M = FindLook(Pick);
+	FVector2f Mid;
+	if (Kind == TowerSquares::None || !M || !TowerSquares::Helps(Kind, Pick) || !Project(Map.Sites[Site].Where + FVector(0, 0, 60), Mid)) return;
+	struct FRow { FString Name; float Was, Then; };
+	TArray<FRow, TInlineAllocator<4>> Rows;
+	const float More = 1.f + TowerSquares::Amount(Kind);
+	bool bShown = false;
+	for (int32 I = 0; I < 3; ++I)
+	{
+		const FString Name = M->Meters[I];
+		// Only what really grows there: see TowerSquares::Grip().
+		static const TSet<FString> Grips = { TEXT("Damage"), TEXT("Push"), TEXT("Slow"), TEXT("Freeze time"), TEXT("Wind"), TEXT("Lure"), TEXT("Fire"), TEXT("Boost") };
+		const bool bGrows = Kind == TowerSigns::Far ? Name == TEXT("Reach") : (Kind == TowerSigns::Crowds || Kind == TowerSigns::Strong || Kind == TowerSigns::Flyers) && Grips.Contains(Name);
+		Rows.Add({ Name, float(M->Base[I]), M->Base[I] * (bGrows ? More : 1.f) });
+		bShown |= bGrows;
+	}
+	// What no meter of this tower shows gets a line of its own.
+	if (!bShown) Rows.Add({ Kind == TowerSigns::Far ? TEXT("Reach") : Kind == TowerSigns::Slow ? TEXT("Slow") : Kind == TowerSquares::Xp ? TEXT("XP") : TEXT("Damage"), Kind == TowerSigns::Slow ? 0.f : 4.f, Kind == TowerSigns::Slow ? 10.f * (More - 1.f) : 4.f * More });
+	const FVector2f Box(318.f, 26.f + 27.f * Rows.Num());
+	const bool bLeft = Mid.X + 52.f + Box.X > RackWidth() - 12.f;
+	const FVector2f At(bLeft ? Mid.X - 52.f - Box.X : Mid.X + 52.f, FMath::Clamp(Mid.Y - Box.Y - 16.f, 130.f, MapBottom() - Box.Y - 70.f));
+	P.Plate(EPlate::Navy, At, Box);
+	TowerSquares::Draw(P, Kind, At + FVector2f(34, Box.Y * .5f), 21.f);
+	for (int32 I = 0; I < Rows.Num(); ++I)
+	{
+		const FRow& R = Rows[I];
+		const FVector2f L = At + FVector2f(66, 12.f + I * 27.f);
+		P.Text(R.Name, L, EFont::ExtraBold, FitPx(R.Name, 72.f, 1, EFont::ExtraBold, 19));
+		for (int32 K = 0; K < 10; ++K)
+		{
+			P.Fill(L + FVector2f(78.f + 15.f * K, 5), { 12, 14 }, K < R.Was ? Cream : Ink, 3);
+			// A quarter of three is less than one step, so a step can be filled in part.
+			if (const float Part = FMath::Clamp(R.Then - K, 0.f, 1.f) - FMath::Clamp(R.Was - K, 0.f, 1.f); Part > 0.f) P.Fill(L + FVector2f(78.f + 15.f * K + 12.f * FMath::Clamp(R.Was - K, 0.f, 1.f), 5), { FMath::Max(12.f * Part, 4.f), 14 }, Mustard, 2);
+		}
+	}
 }
 
 /** Both panels use the same ten-point ratings. Never advertise an increase on a closed path. */

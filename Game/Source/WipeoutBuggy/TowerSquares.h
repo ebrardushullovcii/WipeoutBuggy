@@ -38,15 +38,21 @@ namespace TowerSquares
 	bool IsQuiet(const FTowerSite& Site);
 	/** 0.25 for a quarter more. */
 	float Amount(int32 Kind);
+	bool Has(const ATowerActor& T, int32 Kind);
 	/** Whether a tower like this gets anything from it. */
 	bool Helps(int32 Kind, FName Tower);
-	/** "+25% more range", or that it does nothing for this tower. */
+	/** "25% more range", or that it does nothing for this tower. */
 	FString Says(int32 Kind, FName Tower = NAME_None);
 
-	/** Tells every tower what it stands on. A merged pair has what either half stands on. Part of ARoundGame::LinkTowers(). */
+	/** Tells every tower what it stands on. Both halves of a merged pair have what either of them stands on. Part of ARoundGame::LinkTowers(). */
 	void Link(ARoundGame& Round);
-	/** Times the damage of this hit. */
+	/** Crowds, Strong and Flyers: how much stronger everything is that this tower does to them. Its damage, and how far it pushes, how long it stops and how much it slows them. */
+	float Grip(const ARoundGame& Round, const FSurfer& S, int32 ByTower);
 	float Hits(const ARoundGame& Round, const FSurfer& S, const FDamageFrom& From);
+	/** Max Volume's reach, which isn't a range. */
+	float Farther(const ATowerActor& T);
+	/** The same for a place without a tower yet. */
+	float FartherAt(const FRoadMap& Map, const FVector& Where);
 	/** After a hit: the snowflake slows. */
 	void Touched(ACrowd& Crowd, const ARoundGame& Round, FSurfer& S, const FDamageFrom& From);
 

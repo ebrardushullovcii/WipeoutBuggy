@@ -27,7 +27,7 @@ struct FMax
 	static inline bool bThrow = false, bLoud = false, bEverybody = false, bTurn = false;
 
 	/** The best boost of this damage, as a factor. For ACrowd::Hurt and nowhere else, except where somebody counts what is left of a budget. */
-	static float Boost(const ARoundGame& Round, const FDamageFrom& From);
+	static float Boost(const ARoundGame& Round, const FDamageFrom& From, const struct FSurfer* To = nullptr);
 	/** Real damage was done. He gets his share of the XP. For ARoundGame::SurferHurt. */
 	static void Paid(const ARoundGame& Round, const FDamageFrom& From, float Share, float Real);
 	/** Towers with a tape fire faster. For the end of ARoundGame::LinkTowers. */

@@ -2,7 +2,7 @@
 
 *Built 29 December 2026 for the version after 13.1. The owner decided: few squares, 6 to 8 on each map, each gives a tower something extra, and the map shows what. The kinds, places and numbers are the agents' choice. Nobody has seen or played it in Unreal yet.*
 
-Towers can stand almost anywhere, so 35 to 43 marked squares had no point any more. Now each map has seven. Building there is worth something, and each one stands where that costs you something: far from the tank, off the road, or right at the end.
+Towers can stand almost anywhere, so 35 to 43 marked squares had no point any more. Now each map has eight. Building there is worth something, and each one stands where that costs you something: far from the tank, off the road, or right at the end.
 
 ![All eight maps with their squares](special-squares/maps.svg)
 
@@ -10,24 +10,30 @@ Towers can stand almost anywhere, so 35 to 43 marked squares had no point any mo
 
 ## The six kinds
 
-Five wear the build view's own signs. Only the double arrow for XP is new.
+Five wear the build view's own signs. XP has the star from the wallet, on a pink nothing else on the map uses.
 
 | Kind | Color and sign | What a tower gets | Number |
 |---|---|---|---|
-| Crowds | blue, three people | more damage to ordinary surfers: everybody who neither flies nor wears the crown | 25% |
-| Strong | red, crown | more damage to bosses and everybody with the crown | 35% |
+| Crowds | blue, three people | stronger against ordinary surfers: everybody who neither flies nor wears the crown | 25% |
+| Strong | red, crown | stronger against bosses and everybody with the crown | 35% |
 | Slow | teal, snowflake | whoever it hits walks slower for 1.5 seconds. A stronger slow stays | 25% |
-| Flyers | green, wing | more damage to flyers. No help for towers that never hit them | 50% |
+| Flyers | green, wing | stronger against flyers. No help for towers that never hit them | 50% |
 | Far | violet, crosshair | more range | 25% |
-| XP | orange, two arrows up | saves XP faster | 40% |
+| XP | pink, the wallet's star | saves XP faster | 40% |
 
-The numbers are in `data/square_kinds.csv`, the places in the column `Kind` of `data/map_sites.csv`. `node sim/check-data.mjs` holds that every map has 6 to 8, at least one of each kind, and none closer than 24 m to another.
+The numbers are in `data/square_kinds.csv`, the places in the column `Kind` of `data/map_sites.csv`. `node sim/check-data.mjs` holds that every map has 6 to 8, at least one of each kind, and only one pair closer than 24 m.
 
-**Max Volume** has no range and no hits of his own, so only the XP square helps him. The build view says so when you hold him over another one.
+**Stronger means everything the tower does to them:** its damage, how far it pushes, how long it stops and how much it slows them. So the Freezer, the Giant Fan and the others that don't live from damage get as much from these squares as a cannon.
+
+- **Decoy:** his handbag takes longer to come apart in the hands of those surfers, so they fight over it longer.
+- **Max Volume:** his cheer is that much stronger when the others hit those surfers. On Far more towers hear him.
+- **No help at all:** Slow for Max Volume, who touches nobody, and Flyers for the towers that never hit them (Lifeguard post, Auntie Ouch, Norbert and Clamantha). The build view says so before anybody builds.
+
+**Two side by side.** One pair of squares on each map stands 18 m apart, with different kinds. Two finished towers there can merge, and the merged tower keeps both. That's a place to plan for.
 
 ## What you see
 
-- **While building:** the square in its color with its sign. Point at it and it says what it gives, like "25% more range". Under a tower the color and a small sign stay. The preview's ring already has the extra range.
+- **While building:** the square in its color with its sign. Point at it and it says what it gives, like "25% more range". With a tower in hand, its meters show beside the square like beside an upgrade, and the gain is gold. Under a tower the color and a small sign stay. The preview's ring already has the extra range.
 - **While driving:** the same color on the ground, and the sign over free squares up to 90 m away. Chests go first when there is no room.
 - **The old squares are only ground.** Their stones, chains and painted stands are hidden when a map opens.
 
@@ -35,7 +41,7 @@ The numbers are in `data/square_kinds.csv`, the places in the column `Kind` of `
 
 - **Pointing within 8 m of a free special square builds on it.** Between 8 and 14 m the build view says no, so nobody blocks one by accident.
 - **Undo and selling** free the square, and undoing a sale brings tower and square back.
-- **Merged pairs** have the square of either half, for the pair's own attack and for both halves. No two squares are close enough for one pair to have both.
+- **Merged pairs** have what either half stands on, for the pair's own attack and for both halves. On two squares they have both.
 - **Knocked out or on the tow truck's hook,** a tower gives and gets nothing. Repaired or set down, it has what its place gives.
 - **Endless:** moving a tower shows the special squares with their signs, and the old places as plain dots while you choose.
 - **The tow truck** sets a tower down anywhere a tower may stand. Close to a free special square it goes onto that.
@@ -57,7 +63,7 @@ All old squares stay in `map_sites.csv` with their numbers. So a tower from an o
 | `Tower_squares` (Ship), `Aircraft_stands` (Airport) | One model for all squares of the map | Hidden by code as a whole |
 | Color and signs | | Painted by code |
 
-The names come from the maps' Blender files. None of these models stops a car. The markers lie 15 cm above the ground, on top of the stones, so towers there now get the base that towers on a slope have.
+The names come from the maps' Blender files. None of these models stops a car. The markers lie 15 cm above the ground, on top of the stones, so towers there now get the base that towers on a slope have. Cars don't bump into that one.
 
 **Nothing has to be imported.** To check in Unreal, on every map:
 
@@ -82,6 +88,7 @@ X and Y are metres, as in `map_sites.csv`. Distances are to the middle of the ro
 | 19 | 161, 6 | Slow | Slows Beacon before other towers get their turn. Useless for the other three roads |
 | 21 | -137, 170 | XP | Learns fast far out on Orchard, but stands alone |
 | 22 | -38, 83 | Flyers | Late on Orchard, so few get past, but it covers one road |
+| 28 | -33.4, 122.2 | Crowds | Beside 29, and between the same two roads. **The pair of the Coast:** merged they have Far and Crowds |
 | 29 | -30.3, 140 | Far | 39 m from Orchard and 23 m from High Tide. The bonus brings the second road into reach |
 
 ### Redwater (Redwater)
@@ -95,12 +102,14 @@ X and Y are metres, as in `map_sites.csv`. Distances are to the middle of the ro
 | 22 | -64, 29 | Flyers | Beside Old Mine, late. One road only |
 | 25 | -119, 101 | Slow | In the middle of Old Mine, early enough for others to use it |
 | 30 | 73.3, 101.7 | Far | 25 m off North Rim, but over a double bend: a longer range pays twice |
+| 31 | 68.7, 84.3 | Crowds | 19 m off North Rim, beside 30. **The pair:** Far and Crowds, on a road that opens last |
 
 ### The giant dam (Dam)
 
 | Square | X, Y | Kind | Why there, and what it costs |
 |---:|---|---|---|
 | 1 | 133.5, 46.1 | Slow | Slows the Fish Ladder early. Nothing else comes by |
+| 2 | 122.5, 31.9 | Strong | 17 m off the Fish Ladder, beside 1. **The pair:** Slow and Strong, far from where bosses end up |
 | 4 | -90, 76 | Flyers | Above the bend of the Sunken Town road, by the shore |
 | 5 | -103, -28 | Crowds | Long straight of the Boat House road. One road only |
 | 7 | -254.7, 68.8 | XP | 264 m from the tank, near the first landing |
@@ -115,6 +124,7 @@ X and Y are metres, as in `map_sites.csv`. Distances are to the middle of the ro
 | 6 | -67, 118 | Crowds | Where Port back bends inwards. One road only |
 | 17 | 171, -83 | XP | Far out on Starboard front, 190 m from the tank |
 | 21 | -134, -36 | Crowds | Beside the long bend of Starboard back. One road only |
+| 28 | 21.6, 55.4 | Crowds | 19 m off Port front, beside 29. **The pair:** Far and Crowds, but late on the way |
 | 29 | 7.4, 44.4 | Far | 27 m from two roads at once, close to the tank, where it is late |
 | 35 | 157, 79 | Slow | Early on Port front. Nothing else comes by |
 | 36 | 15, -69 | Flyers | 26 m off Starboard front, late |
@@ -126,6 +136,7 @@ X and Y are metres, as in `map_sites.csv`. Distances are to the middle of the ro
 |---:|---|---|---|
 | 5 | 40, -14 | Strong | 24 m from the last bend of the Bus Stop road. Barn Dance is only just in reach |
 | 10 | -113, 64.8 | Crowds | 13 m from Stranded Bow, halfway. One road only |
+| 11 | -95, 64.8 | Strong | 23 m off Stranded Bow, beside 10. **The pair:** Crowds and Strong, on one road only |
 | 18 | 194, -118 | XP | Near the landing of the Bus Stop road, 227 m from the tank |
 | 19 | 118, -14 | Flyers | Halfway on the Bus Stop road |
 | 22 | -66, 60 | Far | 20 m from County Fair, 41 m from Stranded Bow. The bonus adds the second |
@@ -139,6 +150,7 @@ X and Y are metres, as in `map_sites.csv`. Distances are to the middle of the ro
 | 1 | -46, 3 | Far | Between the ends of Hall A (24 m) and Hall C (33 m) |
 | 3 | 44, -10 | Strong | Between the ends of Hall B and Hall D. Only the last metres of both |
 | 10 | -121, 54.8 | Slow | Halfway on Hall A, before the crowd spreads out |
+| 11 | -103, 54.8 | Strong | 24 m off Hall A, beside 10. **The pair:** Slow and Strong, on one road only |
 | 19 | 112, 66 | Crowds | Over the long bend of Hall B, 26 m off it |
 | 22 | -64, -38 | Flyers | Late on Hall C. One road only |
 | 31 | 145.5, -83.8 | XP | 16 m from Hall D, but 168 m from the tank |
@@ -148,6 +160,7 @@ X and Y are metres, as in `map_sites.csv`. Distances are to the middle of the ro
 
 | Square | X, Y | Kind | Why there, and what it costs |
 |---:|---|---|---|
+| 1 | 55.2, 15 | Strong | 17 m off the red run, beside 2. **The pair:** Far and Strong, between two roads |
 | 2 | 56.8, -3 | Far | 33 m from the red run and 29 m from the unnamed one |
 | 3 | -42, 2 | Strong | Between the ends of the blue and the black run. The black one is 34 m away |
 | 4 | -62, -82 | Slow | 25 m off the black run |
@@ -161,6 +174,7 @@ X and Y are metres, as in `map_sites.csv`. Distances are to the middle of the ro
 | Square | X, Y | Kind | Why there, and what it costs |
 |---:|---|---|---|
 | 1 | -47.8, -89.8 | Slow | In the bend of the Chin, with a long stretch in reach |
+| 2 | -40.2, -106.2 | Strong | 17 m off the Chin, beside 1. **The pair:** Slow and Strong, on one road only |
 | 4 | 40, 40 | Strong | 27 to 28 m from the ends of two roads. A short range hardly reaches either |
 | 5 | -46, -26 | Far | 30 m from the Chin, 43 m from the Left Cheek. The bonus adds the second |
 | 8 | -172.9, 38.4 | Crowds | Early on the Left Cheek, 177 m from the tank |

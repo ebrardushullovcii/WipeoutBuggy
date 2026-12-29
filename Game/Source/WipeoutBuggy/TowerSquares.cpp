@@ -30,15 +30,14 @@ namespace TowerSquares
 		return None;
 	}
 
-	FLinearColor Color(int32 Kind) { return Kind == Xp ? Sign::Hex(0xF07F1B) : TowerSigns::Color(Kind); }
+	FLinearColor Color(int32 Kind) { return Kind == Xp ? Sign::Hex(0xF25CB4) : TowerSigns::Color(Kind); }
 
 	void Draw(const Sign::FPainter& P, int32 Kind, FVector2f Centre, float Radius)
 	{
 		if (Kind != Xp) { TowerSigns::Draw(P, Kind, Centre, Radius); return; }
+		// The star from the wallet, on a pink nothing else on the map has.
 		P.Circle(Centre, Radius, Color(Kind), FMath::Max(1.7f, Radius * .15f), Sign::Ink);
-		// Two arrows up, for levels.
-		for (const float Y : { -.30f, .22f })
-			P.Line(TArray<FVector2f>{ Centre + FVector2f(-.46f, Y + .28f) * Radius, Centre + FVector2f(0.f, Y - .18f) * Radius, Centre + FVector2f(.46f, Y + .28f) * Radius }, Sign::Cream, FMath::Max(2.f, Radius * .2f));
+		P.Piece(TEXT("xp-star"), Centre - FVector2f(Radius, Radius) * .82f, FVector2f(Radius, Radius) * 1.64f);
 	}
 
 	int32 Of(const FTowerSite& Site) { return bOn && !Site.bAdded ? Site.Kind : None; }
@@ -52,11 +51,13 @@ namespace TowerSquares
 		return R ? R->Num("Amount") : 0.f;
 	}
 
+	bool Has(const ATowerActor& T, int32 Kind) { return Kind >= 0 && (T.Squares >> Kind & 1); }
+
 	bool Helps(int32 Kind, FName Tower)
 	{
 		if (Kind == None || Tower.IsNone()) return true;
-		// The one who only cheers has no range and no hits of his own.
-		if (Tower == "MaxVolume") return Kind == Xp;
+		// He makes others hit harder, also flyers, but he touches nobody himself.
+		if (Tower == "MaxVolume") return Kind != TowerSigns::Slow;
 		if (Kind != TowerSigns::Flyers) return true;
 		const FDataRow* R = FGameData::Get().Table("tower_flyers").Find(Tower);
 		return !R || R->Name("HitsFlyers") != "Never";
@@ -67,42 +68,58 @@ namespace TowerSquares
 		const FDataRow* R = RowOf(Kind);
 		if (!R) return FString();
 		if (!Helps(Kind, Tower)) { const FTowerInfo* I = FGameData::Get().Tower(Tower); return FString::Printf(TEXT("No help for %s"), I ? *I->DisplayName : TEXT("this tower")); }
-		return FString::Printf(TEXT("%d%% %s"), FMath::RoundToInt(Amount(Kind) * 100.f), *R->Text("Line"));
+		FString Out = FString::Printf(TEXT("%d%% %s"), FMath::RoundToInt(Amount(Kind) * 100.f), *R->Text("Line"));
+		if (Kind == TowerSigns::Flyers && !Tower.IsNone())
+			if (const FDataRow* F = FGameData::Get().Table("tower_flyers").Find(Tower); F && F->Name("HitsFlyers") == "Path") Out += FString::Printf(TEXT(", from tier %d on"), F->Int("FromTier"));
+		return Out;
 	}
 
 	void Link(ARoundGame& Round)
 	{
-		for (ATowerActor* T : Round.AllTowers()) if (T) T->Square = T->Site && !MergedTowers::IsMerged(*T) ? Of(*T->Site) : None;
+		const auto Bit = [](const FTowerSite* S) { const int32 K = S ? Of(*S) : None; return uint8(K == None ? 0 : 1 << K); };
+		for (ATowerActor* T : Round.AllTowers()) if (T) T->Squares = MergedTowers::IsMerged(*T) ? 0 : Bit(T->Site);
 		for (ATowerActor* T : Round.AllTowers()) if (T && MergedTowers::IsMerged(*T))
 		{
 			const FMergedAct* Act = static_cast<const FMergedAct*>(T->Character());
-			ATowerActor* Halves[2] = { Act->Part(0), Act->Part(1) };
-			for (const ATowerActor* H : Halves) if (H && T->Square == None) T->Square = H->Square;
-			for (ATowerActor* H : Halves) if (H) H->Square = T->Square;
+			for (int32 i = 0; i < 2; ++i) if (const ATowerActor* H = Act->Part(i)) T->Squares |= H->Squares;
+			for (int32 i = 0; i < 2; ++i) if (ATowerActor* H = Act->Part(i)) H->Squares = T->Squares;
 		}
-		for (ATowerActor* T : Round.AllTowers()) if (T && T->Square == TowerSigns::Far) T->Reach *= 1.f + Amount(TowerSigns::Far);
+		for (ATowerActor* T : Round.AllTowers()) if (T) T->Reach *= Farther(*T);
 	}
 
-	static const ATowerActor* By(const ARoundGame& Round, const FDamageFrom& From)
+	float Farther(const ATowerActor& T) { return Has(T, TowerSigns::Far) ? 1.f + Amount(TowerSigns::Far) : 1.f; }
+
+	float FartherAt(const FRoadMap& Map, const FVector& Where)
 	{
-		if (!bOn || From.Tower == INDEX_NONE) return nullptr;
-		const ATowerActor* T = Round.Tower(From.Tower);
-		return T && T->Square != None ? T : nullptr;
+		for (int32 i = 0; i < Map.OwnSites; ++i) if (Of(Map.Sites[i]) == TowerSigns::Far && FVector::Dist2D(Map.Sites[i].Where, Where) < 1.) return 1.f + Amount(TowerSigns::Far);
+		return 1.f;
 	}
 
-	float Hits(const ARoundGame& Round, const FSurfer& S, const FDamageFrom& From)
+	static const ATowerActor* By(const ARoundGame& Round, int32 Index)
 	{
-		const ATowerActor* T = By(Round, From);
+		if (!bOn || Index == INDEX_NONE) return nullptr;
+		const ATowerActor* T = Round.Tower(Index);
+		return T && T->Squares ? T : nullptr;
+	}
+
+	float Grip(const ARoundGame& Round, const FSurfer& S, int32 ByTower)
+	{
+		const ATowerActor* T = By(Round, ByTower);
 		if (!T) return 1.f;
 		const bool bStrong = S.Info->bBoss || S.Info->bStrongSign;
-		const bool bMeant = T->Square == TowerSigns::Strong ? bStrong : T->Square == TowerSigns::Flyers ? S.Info->bFlies : T->Square == TowerSigns::Crowds && !bStrong && !S.Info->bFlies;
-		return bMeant ? 1.f + Amount(T->Square) : 1.f;
+		float Times = 1.f;
+		if (bStrong && Has(*T, TowerSigns::Strong)) Times *= 1.f + Amount(TowerSigns::Strong);
+		if (S.Info->bFlies && Has(*T, TowerSigns::Flyers)) Times *= 1.f + Amount(TowerSigns::Flyers);
+		if (!bStrong && !S.Info->bFlies && Has(*T, TowerSigns::Crowds)) Times *= 1.f + Amount(TowerSigns::Crowds);
+		return Times;
 	}
+
+	float Hits(const ARoundGame& Round, const FSurfer& S, const FDamageFrom& From) { return Grip(Round, S, From.Tower); }
 
 	void Touched(ACrowd& Crowd, const ARoundGame& Round, FSurfer& S, const FDamageFrom& From)
 	{
-		const ATowerActor* T = S.bDead ? nullptr : By(Round, From);
-		if (!T || T->Square != TowerSigns::Slow) return;
+		const ATowerActor* T = S.bDead ? nullptr : By(Round, From.Tower);
+		if (!T || !Has(*T, TowerSigns::Slow)) return;
 		const float Share = Amount(TowerSigns::Slow);
 		const FDataRow* R = RowOf(TowerSigns::Slow);
 		// Never in the way of a stronger one that is still on.
@@ -131,7 +148,7 @@ namespace TowerSquares
 			float Low = MAX_flt;
 			for (int32 x = -4; x <= 4; ++x) for (int32 y = -4; y <= 4; ++y) Low = FMath::Min(Low, Grid.HeightAt(FVector2f(S.Where.X, S.Where.Y) + FVector2f(x, y).GetRotated(S.Yaw) * 100.f));
 			// Anything more is the bottom of a lake or a second floor, not the ground it stands on.
-			if (const float Gap = float(S.Where.Z) - Low; Gap > 3.f && Gap < 100.f) S.Base = Gap;
+			if (const float Gap = float(S.Where.Z) - Low; Gap > 3.f && Gap < 100.f) { S.Base = Gap; S.bLip = true; }
 		}
 	}
 
@@ -157,11 +174,11 @@ namespace TowerSquares
 		const auto Again = [G] { if (ARoundGame* R = G()) R->LinkTowers(); };
 		P.Switch(TEXT("Special squares give towers something extra"), "SquaresOn", [] { return bOn; }, [Again](bool b) { bOn = b; Again(); }).Starts(1);
 		const auto Strength = [&P, Again](const TCHAR* Text, const TCHAR* Key, int32 Kind, double Start) { P.Number(Text, TEXT("%"), Key, 5, 0, 200, 0, [Kind] { return Amount(Kind) * 100.0; }, [Kind, Again](double V) { Percent[Kind] = float(V); Again(); }).Starts(Start); };
-		Strength(TEXT("Crowds: more damage to ordinary surfers"), TEXT("SquareCrowds"), TowerSigns::Crowds, 25);
-		Strength(TEXT("Strong: more damage to bosses and strong surfers"), TEXT("SquareStrong"), TowerSigns::Strong, 35);
+		Strength(TEXT("Crowds: how much stronger it hits, pushes, stops and slows ordinary surfers"), TEXT("SquareCrowds"), TowerSigns::Crowds, 25);
+		Strength(TEXT("Strong: the same for bosses and strong surfers"), TEXT("SquareStrong"), TowerSigns::Strong, 35);
 		Strength(TEXT("Slow: how much slower whoever it hits walks"), TEXT("SquareSlow"), TowerSigns::Slow, 25);
 		P.Number(TEXT("Slow: for how long"), TEXT("s"), "SquareSlowFor", 0.5, 0, 10, 1, [] { const FDataRow* R = RowOf(TowerSigns::Slow); return SlowFor >= 0.f ? SlowFor : R ? R->Num("Seconds") : 0.f; }, [](double V) { SlowFor = float(V); }).Starts(1.5);
-		Strength(TEXT("Flyers: more damage to flyers"), TEXT("SquareFlyers"), TowerSigns::Flyers, 50);
+		Strength(TEXT("Flyers: the same for flyers"), TEXT("SquareFlyers"), TowerSigns::Flyers, 50);
 		Strength(TEXT("Far: more range"), TEXT("SquareFar"), TowerSigns::Far, 25);
 		Strength(TEXT("XP: how much faster a tower saves"), TEXT("SquareXp"), Xp, 40);
 		P.Switch(TEXT("Their signs show while driving past"), "SquareSigns", [] { return bWhileDriving; }, [](bool b) { bWhileDriving = b; }).Starts(1);

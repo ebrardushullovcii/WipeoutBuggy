@@ -5,7 +5,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 table = lambda n: list(csv.DictReader(open(REPO / "data" / f"{n}.csv", encoding="utf-8-sig")))
-COLOR = {"Crowds": "#2f8fe0", "Strong": "#e5402f", "Slow": "#17a7b8", "Flyers": "#4caf50", "Far": "#8d6be8", "Xp": "#f07f1b"}
+COLOR = {"Crowds": "#2f8fe0", "Strong": "#e5402f", "Slow": "#17a7b8", "Flyers": "#4caf50", "Far": "#8d6be8", "Xp": "#f25cb4"}
 ROAD = ["#ffd23f", "#ff8a5c", "#7ed0ff", "#b7e07a"]
 W, H, PAD = 560, 470, 26
 
@@ -18,7 +18,7 @@ def sign(kind, x, y, r=15):
     if kind == "Slow": path("M0 -13V13M-11 -6.5L11 6.5M-11 6.5L11 -6.5")
     if kind == "Flyers": path("M-12 9Q-10 -8 13 -12Q12 -6 6 -4Q9 -2 2 2Q4 4 -3 6Q-8 10 -12 9Z", "#fff6e0", 1)
     if kind == "Far": path("M8 0a8 8 0 1 0 -16 0a8 8 0 1 0 16 0M0 -14V-5M0 14V5M-14 0H-5M14 0H5")
-    if kind == "Xp": path("M-9 0L0 -9L9 0M-9 10L0 1L9 10", w=4)
+    if kind == "Xp": path("M0 -13L3.8 -4.6L13 -4L6 2.2L8 11L0 6.3L-8 11L-6 2.2L-13 -4L-3.8 -4.6Z", "#ffcf33", 1)
     return "".join(s)
 
 
@@ -52,9 +52,17 @@ def one(m, x0, y0):
     for s in sites:
         if not s["Kind"]: a = at(float(s["X"]), float(s["Y"])); out.append(f'<circle cx="{a[0]:.0f}" cy="{a[1]:.0f}" r="2.5" fill="#8c8a7c"/>')
     t = at(float(m["TankX"]), float(m["TankY"])); out.append(f'<circle cx="{t[0]:.0f}" cy="{t[1]:.0f}" r="13" fill="#fff6e0" stroke="#14203a" stroke-width="3"/><text x="{t[0]:.0f}" y="{t[1]+4:.0f}" text-anchor="middle" font-size="11">tank</text>')
+    # Two side by side stand 18 m apart, so their signs move apart to stay readable.
+    spots = {s["Site"]: list(at(float(s["X"]), float(s["Y"]))) for s in sites if s["Kind"]}
+    for a in spots.values():
+        for b in spots.values():
+            d = math.dist(a, b)
+            if a is not b and d < 33:
+                f = (33 - d) / 2 / d; dx, dy = (b[0] - a[0]) * f, (b[1] - a[1]) * f
+                a[0] -= dx; a[1] -= dy; b[0] += dx; b[1] += dy
     for s in sites:
         if s["Kind"]:
-            a = at(float(s["X"]), float(s["Y"])); out.append(sign(s["Kind"], *a) + f'<text x="{a[0]:.0f}" y="{a[1]+28:.0f}" text-anchor="middle" font-size="12" stroke="#fff6e0" stroke-width="3" paint-order="stroke">{s["Site"]}</text>')
+            a = spots[s["Site"]]; out.append(sign(s["Kind"], *a) + f'<text x="{a[0]:.0f}" y="{a[1]+28:.0f}" text-anchor="middle" font-size="12" stroke="#fff6e0" stroke-width="3" paint-order="stroke">{s["Site"]}</text>')
     return "".join(out) + f'</g><text x="{x0+6}" y="{y0+21}" font-size="19">{m["DisplayName"]}</text>'
 
 

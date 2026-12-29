@@ -13,7 +13,7 @@ What's decided about the game, and what's still open. Read this before you chang
 ### Special tower squares · 29 December 2026
 
 - **Few, but special.** About 6 to 8 squares stay on each map, and each gives a tower something extra. The map shows which one does what, so where you build is a real decision.
-- **The agents chose** six kinds, seven squares on each map and all numbers, and he hasn't seen it yet. The old squares are only ground, and towers from older rounds stay on them. See [special-squares.md](special-squares.md).
+- **The agents chose** six kinds, eight squares on each map and all numbers, and he hasn't seen it yet. The old squares are only ground, and towers from older rounds stay on them. See [special-squares.md](special-squares.md).
 
 ### Wave signs · 28 December 2026
 

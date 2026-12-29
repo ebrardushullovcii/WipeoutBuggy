@@ -1,0 +1,43 @@
+# What each kind of special square does for one tower that stands on it. The variants come in pairs: with it, and the same place without.
+# A finished water cannon on the Coast, waves 12 to 16, a tank and car that hold out, and nothing else that shoots.
+name: One tower on each kind of special square
+map: Coast
+difficulty: Medium
+waves: 12-16
+player: idle
+weapon: FireTrail
+loot: off
+tank: 5000
+health: 5000
+rounds: 16
+
+[Crowds, square 6]
+tower: WaterCannon 6/2 on square 6
+[Crowds, without]
+tower: WaterCannon 6/2 on square 6
+set: square_kinds.*.Amount = 0
+[Strong, square 5]
+tower: WaterCannon 2/6 on square 5
+[Strong, without]
+tower: WaterCannon 2/6 on square 5
+set: square_kinds.*.Amount = 0
+[Slow, square 19]
+tower: WaterCannon 6/2 on square 19
+[Slow, without]
+tower: WaterCannon 6/2 on square 19
+set: square_kinds.*.Amount = 0
+[Flyers, square 22]
+tower: WaterCannon 6/2 on square 22
+[Flyers, without]
+tower: WaterCannon 6/2 on square 22
+set: square_kinds.*.Amount = 0
+[Far, square 15]
+tower: WaterCannon 6/2 on square 15
+[Far, without]
+tower: WaterCannon 6/2 on square 15
+set: square_kinds.*.Amount = 0
+[XP, square 21]
+tower: WaterCannon 2/2 on square 21
+[XP, without]
+tower: WaterCannon 2/2 on square 21
+set: square_kinds.*.Amount = 0
