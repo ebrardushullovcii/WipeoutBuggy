@@ -242,19 +242,19 @@ void AMenuTest::FillBossWay()
 					// Six points on the car: with four of them behind him it counts as hidden. Once with the body the camera knows, once with the whole box of his model, and the truth lies between them.
 					const FTransform Hull = Car->Drawn();
 					const FVector Half(Car->Model().Hull.X * .8, Car->Model().Hull.Y * .8, 40.);
-					bool bHidden[2];
+					bool bCovers[2];
 					for (int32 k = 0; k < 2; ++k)
 					{
 						const FSeeCar::FBody Body = FSeeCar::BodyOf(S, k ? 1.f : FSeeCar::BodyShare);
 						int32 Covered = 0;
 						for (const FVector& P : { FVector(1, 1, 0), FVector(1, -1, 0), FVector(-1, 1, 0), FVector(-1, -1, 0), FVector(0, 0, 0), FVector(0, 0, 2) }) Covered += FSeeCar::FreeOf(Body, Eye, Hull.TransformPosition(P * Half), 0.f) < 1.f;
-						bHidden[k] = Covered >= 4 && S.ViewSize > .5f;
-						H.Now[k] = bHidden[k] ? H.Now[k] + Dt : 0.;
-						H.All[k] += bHidden[k] ? Dt : 0.f; H.Longest[k] = FMath::Max(H.Longest[k], H.Now[k]);
+						bCovers[k] = Covered >= 4 && S.ViewSize > .5f;
+						H.Now[k] = bCovers[k] ? H.Now[k] + Dt : 0.;
+						H.All[k] += bCovers[k] ? Dt : 0.f; H.Longest[k] = FMath::Max(H.Longest[k], H.Now[k]);
 					}
 					H.Gone += S.ViewSize <= .5f ? Dt : 0.f;
 					static const bool bLog = FParse::Param(FCommandLine::Get(), TEXT("WayLog"));
-					if (bLog) UE_LOG(LogTemp, Display, TEXT("ALONE,%s,%.3f,%.1f,%d,%d,%.2f,%.1f,%.1f,%.2f,%d"), *Who.ToString(), H.Clock, FVector::Dist2D(At, S.Pos) / 100., bHidden[0], bHidden[1], S.ViewSize, Car->View.BossRisen(), Car->View.BossAside(), Car->View.BossRoom(), int32(S.Boss.Act));
+					if (bLog) UE_LOG(LogTemp, Display, TEXT("ALONE,%s,%.3f,%.1f,%d,%d,%.2f,%.1f,%.1f,%.2f,%d"), *Who.ToString(), H.Clock, FVector::Dist2D(At, S.Pos) / 100., bCovers[0], bCovers[1], S.ViewSize, Car->View.BossRisen(), Car->View.BossAside(), Car->View.BossRoom(), int32(S.Boss.Act));
 				}
 			};
 		}, nullptr, false });
