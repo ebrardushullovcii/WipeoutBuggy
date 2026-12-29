@@ -2598,6 +2598,52 @@ namespace
 		Expect(bFoundEscort, "mid-wave LoadOther preserves Queue EscortDelay");
 	}
 
+	static void TestMomentBoards(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(TempDir("boards"), P);
+		if (!R || !P) { Expect(false, "opened Coast"); return; }
+		R->StartWave();
+		ACrowd& C = *R->Surfers;
+		R->Queue.Reset();
+		R->Queue.Add({ C.Clock() + 8., "Surfer", 7, 0, 0.f, INDEX_NONE, false, true, true });
+		R->Queue.Add({ C.Clock() + 9., "Surfer", 3, 0 });
+		for (int i = 0; i < 3; ++i)
+		{
+			FSurfer& S = C.Spawn("Surfer", 0, 10.f + i, 0.f, 1.f, 1.f);
+			if (i == 2) continue;
+			S.Mood = ESurferMood::Ride;
+			S.bSurfsToCar = S.bFree = true;
+			S.bRidesIn = i == 0;
+			S.bRodeToCar = i == 1;
+			S.RideTo = FVector2f(1250.f, -3500.f);
+			S.Vel = FVector(300., -400., 0.);
+			S.MoodTime = 1.25f;
+			S.RideCrossing = 5.5f;
+			S.CarAgain = C.Clock() + 10.;
+		}
+		FString Text;
+		FJsonSerializer::Serialize(FRoundSave::Snap(*R, *P), TJsonWriterFactory<>::Create(&Text));
+		TSharedPtr<FJsonObject> Given;
+		if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Given) || !Given) { Expect(false, "parsed board moment"); return; }
+		Expect(FRoundSave::Get().LoadOther(*R, *P, Given.ToSharedRef()), "board moment loads");
+		Expect(R->Queue.Num() == 2 && R->Queue[0].bRidesIn && R->Queue[0].bLooked && !R->Queue[1].bRidesIn, "only the boarding group rides");
+		if (C.Surfers.Num() != 3) { Expect(false, "three surfers restored"); return; }
+		const FSurfer& A = C.Surfers[0];
+		const FSurfer& B = C.Surfers[1];
+		Expect(A.Mood == ESurferMood::Ride && A.bRidesIn && A.bSurfsToCar && A.RideTo.X == 1250.f && A.RideTo.Y == -3500.f, "inland trip keeps its destination");
+		Expect(B.bRodeToCar && B.bSurfsToCar && !B.bRidesIn && B.Mood == ESurferMood::Ride && B.Vel.Y == -400. && B.MoodTime == 1.25f && B.RideCrossing == 5.5f, "crossing keeps direction and time");
+		Expect(!C.Surfers[2].bSurfsToCar, "walker stays on foot");
+
+		const TSharedPtr<FJsonObject>* M = nullptr;
+		if (!Given->TryGetObjectField(TEXT("moment"), M) || !M) { Expect(false, "moment in snapshot"); return; }
+		for (const auto& V : (*M)->GetArrayField(TEXT("surfers"))) V->AsObject()->RemoveField(TEXT("board"));
+		for (const auto& V : (*M)->GetArrayField(TEXT("queue"))) { V->AsObject()->RemoveField(TEXT("ridesIn")); V->AsObject()->RemoveField(TEXT("looked")); }
+		Expect(FRoundSave::Get().LoadOther(*R, *P, Given.ToSharedRef()), "old moment loads");
+		Expect(R->Queue.Num() == 2 && !R->Queue[0].bRidesIn && !R->Queue[0].bLooked, "old queue keeps its walking default");
+		for (const FSurfer& S : C.Surfers) Expect(!S.bSurfsToCar && S.Mood != ESurferMood::Ride, "no guessed rides in an old moment");
+	}
+
 	static void TestContinueMidWaveWaterAndEvent(const std::string&)
 	{
 		const std::string Dir = TempDir("cont_water");
@@ -4596,6 +4642,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "continue_clamantha_wave_clear", true, TestContinueClamanthaWaveClear },
 		{ "continue_tower_savings", true, TestContinueTowerSavings },
 		{ "continue_midwave_snap_fidelity", true, TestContinueMidWaveSnapFidelity },
+		{ "moment_boards", true, TestMomentBoards },
 		{ "continue_midwave_water_and_event", true, TestContinueMidWaveWaterAndEvent },
 		{ "continue_missing_map", true, TestContinueMissingMap },
 		{ "map_keeps_a_moment_in_its_event", true, TestMapKeepsAMomentInItsEvent },
