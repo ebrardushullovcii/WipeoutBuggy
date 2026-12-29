@@ -24,6 +24,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
+#include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 #include "MovingWater.h"
 #include "RoundGame.h"
@@ -239,6 +240,16 @@ void AArsenal::LoadPlaces()
 			const TSharedPtr<FJsonObject>* Mine = nullptr;
 			if ((*Parts)->TryGetObjectField(Look.Part.ToString(), Mine)) Read(**Mine, Look);
 			else UE_LOG(LogTemp, Warning, TEXT("Weapons: no place for %s on %s"), *Look.Part.ToString(), *Car->Name.ToString());
+			// The motorcycle's racks aren't in the game, and without them everything on them hung in the air. So it stands on the bike itself: on the tail, on the two fat pipes, at the frame.
+			if (!Car->bBike || FPackageName::DoesPackageExist(FString(Car->Folder) + TEXT("Rack_Tail"))) continue;
+			static const TMap<FString, FVector> OnBike = { { TEXT("Rack_Tail"), FVector(0, 1.20, 1.27) }, { TEXT("Rack_Low"), FVector(0, 1.45, 0.98) }, { TEXT("Rack_Shelf"), FVector(0, 1.20, 1.80) }, { TEXT("Rack_Side_L"), FVector(.50, .50, .90) }, { TEXT("Rack_Side_R"), FVector(-.50, .50, .90) },
+				{ TEXT("Rack_Rear_L"), FVector(.50, .86, 1.0) }, { TEXT("Rack_Rear_R"), FVector(-.50, .86, 1.0) }, { TEXT("Rack_Front_L"), FVector(.42, -.45, .55) }, { TEXT("Rack_Front_R"), FVector(-.42, -.45, .55) } };
+			for (FPlace& P : Look.Places)
+			{
+				const FVector* On = P.Needs.Num() ? OnBike.Find(P.Needs.Last()) : nullptr;
+				if (On) P.At = FVector(On->X, -On->Y, On->Z) * 100.;
+				P.Needs.Reset();
+			}
 		}
 		return;
 	}

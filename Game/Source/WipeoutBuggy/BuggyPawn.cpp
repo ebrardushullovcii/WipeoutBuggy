@@ -1,4 +1,5 @@
 #include "BuggyPawn.h"
+#include "SeeCar.h"
 #include "PutBack.h"
 #include "SpeedSwitches.h"
 #include "Misc/CoreDelegates.h"
@@ -420,6 +421,30 @@ void ABuggyPawn::SetBlur(float Power)
 
 USceneComponent* ABuggyPawn::GetBody() const { return Body; }
 
+FTransform ABuggyPawn::Drawn() const
+{
+	// The body is posed by Pose() like everything else, so it knows it all. Only its own place and turn at rest have to come off.
+	return FTransform(ArtTurn, FVector(0, 0, -Shape->HullHeight)).Inverse() * Body->GetComponentTransform();
+}
+
+FVector ABuggyPawn::WheelFoot(int32 Wheel) const
+{
+	const FVector& W = Shape->Wheels[Wheel];
+	// Down from its middle as far as the tire goes. A wheel is round: in a wheelie the car turns about the rear axle, and the lowest point of the tire stays under it.
+	const FVector Middle = OnDrawn(FVector(W.X, Shape->bBike ? 0. : W.Y, W.Z - Shape->HullHeight)), Axle = DrawnWay(FVector::RightVector), Up = GetActorUpVector();
+	return Middle + (Axle * (Axle | Up) - Up).GetSafeNormal() * (Shape->Radius[Wheel] * Size);
+}
+
+FVector ABuggyPawn::WheelGround(int32 Wheel) const
+{
+	const FVector Here = State.Wheels[Wheel].Contact;
+	if (!Shape->bBike && Size == 1.f) return Here;
+	const FTransform Hull0(GetActorQuat(), GetActorLocation());
+	FVector In = Hull0.InverseTransformPosition(Here);
+	In.X *= Size; In.Y = Shape->bBike ? 0. : In.Y * Size;
+	return Hull0.TransformPosition(In);
+}
+
 FString ABuggyPawn::DriverFolder(FName Name) { return Name == "NanaNitro" ? FString(TEXT("/Game/Art/Driver/")) : FString::Printf(TEXT("/Game/Art/Drivers/%s/"), *Name.ToString()); }
 
 void ABuggyPawn::SetDriver(FName Name)
@@ -550,7 +575,7 @@ void ABuggyPawn::HandleLanding(const FBuggyLanding& L)
 		{
 			if (Sound->HasVoice()) Sound->Cue(FCarVoice::Land, 0.25f + Power * 0.75f); else Sound->Thump = 0.25f + Power * 0.75f;
 		}
-		for (const FBuggyWheelState& W : State.Wheels) if (W.bGrounded) Burst(W.Contact, W.Ground, 5 + Power * 14, Power);
+		for (int32 i = 0; i < 4; ++i) if (const FBuggyWheelState& W = State.Wheels[i]; W.bGrounded) Burst(WheelGround(i), W.Ground, 5 + Power * 14, Power);
 	}
 
 	if (const APlayerController* PC = Cast<APlayerController>(GetController()))
@@ -1125,13 +1150,14 @@ void ABuggyPawn::MakeEffects(float Dt)
 	DustDebt += Amount * Dt;
 	for (; DustDebt >= 1.f; DustDebt -= 1.f)
 	{
-		const FBuggyWheelState& W = State.Wheels[2 + (FMath::RandBool() ? 1 : 0)];
+		const int32 Rear = 2 + (FMath::RandBool() ? 1 : 0);
+		const FBuggyWheelState& W = State.Wheels[Rear];
 		if (!W.bGrounded || FWheelStrips::Covers(this, W.Ground)) continue;
 		const EBuggyGround Under = FDrainFlood::Wets(this) ? EBuggyGround::Water : W.Ground; // the flood in "Down the Drain" lies on a dirt road
 		const bool bWet = Under == EBuggyGround::Water;
 		const bool bClod = W.Ground == EBuggyGround::Mud || (W.Ground == EBuggyGround::Grass && FMath::FRand() < 0.75f);
 		FPuff P;
-		P.Pos = W.Contact + FMath::VRand() * 14.f + FVector(0, 0, 8);
+		P.Pos = WheelGround(Rear) + FMath::VRand() * 14.f + FVector(0, 0, 8);
 		P.Vel = Back * FMath::FRandRange(60.f, 260.f) + State.Velocity * 0.22f + FMath::VRand() * 90.f + FVector(0, 0, bWet ? FMath::FRandRange(180.f, 480.f) : bClod ? 260.f : 90.f);
 		P.Size = bWet ? FMath::FRandRange(5.f, 18.f) : bClod ? FMath::FRandRange(4.f, 10.f) * Shape->DustSize : FMath::FRandRange(34.f, 66.f) * Shape->DustSize;
 		P.Grow = bWet || bClod ? 0.8f : 3.6f;
@@ -1145,35 +1171,39 @@ void ABuggyPawn::MakeEffects(float Dt)
 		(P.Solid < 1.f ? Dust : Puffs)->Add(P);
 	}
 
+	Jets[0].bBurns = Jets[1].bBurns = false;
 	// Flames from the exhausts: a jet out of each pipe, twice as long for a moment when the boost starts, and little ones around it.
 	if ((State.bBoosting || bJetsAlways) && KickShown > 0.f)
 	{
-		const FVector Foot(0, 0, -Shape->HullHeight);
+		const FTransform Seen = Drawn();
 		// A better engine burns longer: 14 m/s² is what a new buggy has, 21 a full one.
 		const float Engine = FMath::Clamp(Tuning().BoostAccel / 14.f, 0.8f, 1.6f);
-		const float Long = FMath::Min(KickShown, 2.f) * Size * Shape->FlameSize * Engine * FMath::Clamp(Tuning().CamDistance / 8.4f, 1.f, 1.6f) * (1.f + 0.8f * BoostKick);
+		const float Long = FMath::Min(KickShown, 2.f) * Size * Shape->FlameSize * Engine * FMath::Clamp(Tuning().CamDistance / 8.4f, 1.f, 1.6f) * (1.f + 0.6f * BoostKick);
 		for (int32 i = 0; i < (Shape->bOnePipe ? 1 : 2); ++i)
 		{
 			const FVector Side(1, i ? -1.f : 1.f, 1);
-			Jet(this, GetActorTransform().TransformPosition(Foot + (Shape->Exhaust * Side - Foot) * Size), GetActorQuat().RotateVector(Shape->FlameWay * Side).GetSafeNormal(), CamClock + i * 0.13f, BoostKick > 0.45f, Long);
+			Jets[i] = { Seen.TransformPosition(Shape->Exhaust * Side), Seen.GetRotation().RotateVector(Shape->FlameWay * Side).GetSafeNormal(), true };
+			Jet(this, Jets[i].At, Jets[i].Way, CamClock + i * 0.13f, FMath::SmoothStep(0.1f, 0.6f, BoostKick), Long);
 		}
 	}
-	FlameDebt = State.bBoosting ? FlameDebt + Dt * 110.f * FMath::Sqrt(float(Shape->Pipes)) : 0.f;
+	// Beside a jet they are only sparks that tear off its tail: small, orange and dim enough to keep their color. As big and bright as they were, they lay on the pipe like white balls.
+	const bool bSparks = KickShown > 0.f;
+	FlameDebt = State.bBoosting ? FlameDebt + Dt * (bSparks ? 45.f : 110.f) * FMath::Sqrt(float(Shape->Pipes)) : 0.f;
 	for (; FlameDebt >= 1.f; FlameDebt -= 1.f)
 	{
 		const FVector Side(1, Shape->bOnePipe || FMath::RandBool() ? 1.f : -1.f, 1), Pipe = (Shape->Exhaust + Shape->NextPipe * FMath::RandRange(0, Shape->Pipes - 1)) * Side;
 		FPuff P;
-		// Giant mode grows the car from the ground up, and its pipes with it.
-		const FVector Foot(0, 0, -Shape->HullHeight);
-		P.Pos = GetActorTransform().TransformPosition(Foot + (Pipe - Foot) * Size) + FMath::VRand() * 5.f;
-		P.Vel = State.Velocity * 0.9f + GetActorQuat().RotateVector(Shape->FlameWay * Side) * FMath::FRandRange(500.f, 950.f) * (1.f + 0.9f * BoostKick * KickShown) * Size + FMath::VRand() * 60.f;
+		P.Pos = OnDrawn(Pipe) + FMath::VRand() * 5.f;
+		if (bSparks) P.Pos += DrawnWay(Shape->FlameWay * Side) * (FMath::FRandRange(70.f, 150.f) * Size * Shape->FlameSize);
+		P.Vel = State.Velocity * 0.9f + DrawnWay(Shape->FlameWay * Side) * FMath::FRandRange(500.f, 950.f) * (1.f + 0.9f * BoostKick * KickShown) * Size + FMath::VRand() * 60.f;
 		// Seen from farther away they are as big on the picture as they were from 8.4 m.
 		P.Size = FMath::FRandRange(16.f, 34.f) * Size * Shape->FlameSize * FMath::Lerp(1.f, FMath::Clamp(Tuning().CamDistance / 8.4f, 1.f, 1.6f) * (1.f + 0.35f * BoostKick), FMath::Min(KickShown, 1.f));
 		P.Grow = 0.35f;
 		P.Life = FMath::FRandRange(0.10f, 0.24f);
 		P.Drag = 1.f;
-		P.Color = FMath::RandBool() ? FLinearColor(1.f, 0.30f, 0.03f) : FLinearColor(0.15f, 0.8f, 1.f);
+		P.Color = bSparks || FMath::RandBool() ? FLinearColor(1.f, 0.30f, 0.03f) : FLinearColor(0.15f, 0.8f, 1.f);
 		P.Glow = 5.f;
+		if (bSparks) { P.Size *= 0.28f; P.Glow = 1.6f; }
 		(P.Solid < 1.f ? Dust : Puffs)->Add(P);
 	}
 
@@ -1181,7 +1211,7 @@ void ABuggyPawn::MakeEffects(float Dt)
 	for (; SmokeDebt >= 1.f; SmokeDebt -= 1.f)
 	{
 		FPuff P;
-		P.Pos = GetActorTransform().TransformPosition(FVector(-120, FMath::FRandRange(-50.f, 50.f), 20));
+		P.Pos = OnDrawn(FVector(-120, FMath::FRandRange(-50.f, 50.f), 20));
 		P.Vel = FVector(FMath::FRandRange(-60.f, 60.f), FMath::FRandRange(-60.f, 60.f), FMath::FRandRange(180.f, 340.f));
 		P.Size = FMath::FRandRange(26.f, 48.f); P.Grow = 2.6f; P.Life = FMath::FRandRange(0.8f, 1.7f); P.Gravity = -60.f; P.Drag = 0.8f; P.Solid = 0.75f;
 		P.Color = FLinearColor(0.05f, 0.055f, 0.07f) * FMath::FRandRange(0.8f, 1.6f);
@@ -1193,8 +1223,8 @@ void ABuggyPawn::MakeEffects(float Dt)
 	if (Sea) for (int32 i = 0; i < 4; ++i)
 	{
 		const FBuggyWheelState& W = State.Wheels[i];
-		if (!W.bGrounded || W.Ground != EBuggyGround::Water) continue;
-		const FVector At(W.Contact.X, W.Contact.Y, Sea->GetActorLocation().Z);
+		if (!W.bGrounded || W.Ground != EBuggyGround::Water || IsWheelUp(i)) continue;
+		const FVector Under = WheelGround(i), At(Under.X, Under.Y, Sea->GetActorLocation().Z);
 		Sea->Disturb(At, State.Velocity, 48.f, 1.f, Dt * 60.f);
 		if (!FWheelStrips::Covers(this, W.Ground)) Sea->Spray(At, State.Velocity, i < 2 ? 0.8f : State.bDrifting || State.bBoosting ? 2.2f : 1.4f, Dt);
 	}
@@ -1208,7 +1238,7 @@ void ABuggyPawn::MakeEffects(float Dt)
 		const bool bStrips = StripFx::CarHitsWater(this, At, State.Velocity, Power);
 		if (Sea && bStrips) Sea->Disturb(At, FVector(1400.f * Power, 0, 0), 70.f + 70.f * Power, FMath::Min(Power * 1.6f, 2.5f)); // the ripples that come with Sea->Splash
 		else if (Sea) Sea->Splash(GetActorLocation() - FVector(0, 0, 60), State.Velocity, Power, 70);
-		else if (!bStrips) for (const FBuggyWheelState& W : State.Wheels) if (W.bGrounded) Burst(W.Contact, EBuggyGround::Water, 9, 0.7f);
+		else if (!bStrips) for (int32 i = 0; i < 4; ++i) if (State.Wheels[i].bGrounded) Burst(WheelGround(i), EBuggyGround::Water, 9, 0.7f);
 		Sound->Splash = 1.f;
 	}
 	bWasWet = bWet;
@@ -1405,6 +1435,7 @@ void ABuggyPawn::MoveCamera(float Dt)
 		}
 		return 1.f;
 	});
+	View.MakeWay(*this, Aim, bCutCamera, [&] { return EyeFor(View.Turned() + View.BossAside()); });
 	if (View.IsBehind())
 	{
 		// Straight back, over the car's tail: whoever hangs on its bumper is in the picture, and the car with everything on its roof is behind the lens.
@@ -1432,8 +1463,8 @@ void ABuggyPawn::MoveCamera(float Dt)
 		PlaceCamera(Dt, Eye, Back, Eye + (Back * FMath::Cos(Tilt) - FVector::UpVector * (FMath::Sin(Tilt) + FMath::Tan(FMath::DegreesToRadians(FDriveCamera::BehindDown)))) * 1000.f);
 		return;
 	}
-	const FVector ViewDir = WayFor(View.Turned());
-	FVector Eye = EyeFor(View.Turned());
+	const FVector ViewDir = WayFor(View.Turned() + View.BossAside());
+	FVector Eye = EyeFor(View.Turned() + View.BossAside());
 	const float Nearest = FMath::Clamp(T.CamNearest, 0.2f, 1.f);
 	const auto Room = [&](const FVector& Shift, float Ball, float Least, float& House)
 	{
@@ -1454,7 +1485,7 @@ void ABuggyPawn::MoveCamera(float Dt)
 	const FVector Next = Vel * 0.25f;
 	float Soon = 1.f;
 	if (!bCutCamera && !GetWorld()->LineTraceTestByChannel(Aim, Aim + Next, ECC_Camera, Q)) Soon = Room(Next, 60.f, FMath::Max(0.3f, Closest), House);
-	Soon = FMath::Min(Soon, House);
+	Soon = FMath::Min3(Soon, House, View.BossRoom());
 	// Back from looking behind everything is where it belongs at once, like after a cut.
 	if (View.IsCut()) { CamPull = FMath::Min(Pull, House); bCutCamera = true; }
 	// These speeds were made for 8.4 m. From farther away the same share of the way is more metres, so it takes a little longer and moves as calmly as from there.
@@ -1475,12 +1506,20 @@ void ABuggyPawn::MoveCamera(float Dt)
 		Eye += GetWorld()->SweepSingleByChannel(Hit, Eye, Eye + Up, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(20.f), Q) && !Hit.bStartPenetrating ? Up * Hit.Time : Up;
 	}
 
-	PlaceCamera(Dt, Eye, ViewDir, Aim + View.Ahead() * CamPull + ViewDir * (180.f + 160.f * Fast) + FVector(0, 0, (Car.Z - CamFocus.Z) * 0.55f));
+	FVector Look = Aim + View.Ahead() * CamPull + ViewDir * (180.f + 160.f * Fast) + FVector(0, 0, (Car.Z - CamFocus.Z) * 0.55f);
+	if (const float Risen = View.BossRisen(); Risen > 0.01f)
+	{
+		// It rose over a boss: it doesn't look down as much more, so the road ahead and the horizon stay. The car only sinks a little in the picture.
+		const auto Down = [&Eye](const FVector& To) { const FVector D = To - Eye; return FMath::RadiansToDegrees(FMath::Atan2(-D.Z, D.Size2D())); };
+		const double Was = Down(Look), Least = Down(Aim) - FSeeCar::BossLow, Tilted = FMath::Min(Was, FMath::Max(Was - Risen, Least));
+		Look.Z = Eye.Z - (Look - Eye).Size2D() * FMath::Tan(FMath::DegreesToRadians(Tilted));
+	}
+	PlaceCamera(Dt, Eye, ViewDir, Look);
 }
 
-void ABuggyPawn::Jet(const UObject* Where, const FVector& Pipe, const FVector& Way, float Clock, bool bBlue, float Long)
+void ABuggyPawn::Jet(const UObject* Where, const FVector& Pipe, const FVector& Way, float Clock, float Blue, float Long)
 {
-	StripFx::Boost(Where, Pipe, Way, Clock, bBlue, Long);
+	StripFx::Boost(Where, Pipe, Way, Clock, Blue, Long);
 }
 
 // Worst case for the jets: all eight cars of a race burn all the time. -SpeedTest=race_saltrush -SpeedCompare=BoostJets
@@ -1504,7 +1543,7 @@ void ABuggyPawn::AdvanceKick(float Dt)
 	{
 		KickLeft = 1.f;
 		// And the back wheels throw up the ground.
-		if (KickShown > 0.f) for (int32 i = 2; i < 4; ++i) if (State.Wheels[i].bGrounded) Burst(State.Wheels[i].Contact, State.Wheels[i].Ground, 14, 0.8f);
+		if (KickShown > 0.f) for (int32 i = 2; i < 4; ++i) if (State.Wheels[i].bGrounded) Burst(WheelGround(i), State.Wheels[i].Ground, 14, 0.8f);
 	}
 	BoostRest = State.bBoosting ? 0.f : BoostRest + Dt;
 	KickLeft = FMath::Max(KickLeft - Dt * 1.6f, 0.f);

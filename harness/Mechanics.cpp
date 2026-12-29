@@ -1847,6 +1847,85 @@ namespace
 		PutBack::Further = FurtherWas; PutBack::SamePlace = SameWas;
 	}
 
+	// ================================================================ What comes out of the car stays on the drawn car (ABuggyPawn::Drawn)
+
+	/**
+	 * Every vehicle with boost: straight on, steering hard to both sides, in a wheelie, in a jump with a flip, as a giant and on a crowd.
+	 * A marker hangs on the drawn body where the pipe is while the car stands still, and the jet of flame has to start there in every picture and go the same way.
+	 * On 28 December the jets went by the actor's transform, and the motorcycle leaned away from its own flames.
+	 */
+	static void TestFireStaysOnTheDrawnCar()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 1229);
+		if (!Round || !Car) return;
+		Round->bEndlessHealth = true;
+		const FVector Start = Car->GetActorLocation(), Ahead = Car->GetActorForwardVector();
+		constexpr float Dt = 1.f / 60.f;
+		int32 Cars = 0; float MostLean = 0.f;
+		for (const FName Which : FCarModel::Ready())
+		{
+			++Cars;
+			Car->DriveThis(Which); Car->SetSize(1.f); Car->SetStunt(0.f, 0.f); Car->SetSurfing(false);
+			const auto Step = [&](float Steer, float Gas, bool bBoost) { Round->Crowd()->Clear(); FBuggyInput In; In.Throttle = Gas; In.Steer = Steer; In.bBoost = bBoost; Car->bAutoDrive = true; Car->AutoInput = In; if (bBoost) Car->AddBoost(1.f); W->Step(Dt); };
+			Car->PlaceAt(Start, Ahead, 0.f);
+			for (int32 i = 0; i < 90; ++i) Step(0.f, 0.f, false);
+			const FCarModel& M = Car->Model();
+			USceneComponent* At[2]; USceneComponent* Way[2];
+			for (int32 k = 0; k < 2; ++k)
+			{
+				const FVector Side(1, k ? -1. : 1., 1), Pipe = M.Exhaust * Side;
+				const FTransform Hull(Car->GetActorQuat(), Car->GetActorLocation());
+				for (USceneComponent** Mark : { &At[k], &Way[k] })
+				{
+					*Mark = NewObject<USceneComponent>(Car); (*Mark)->SetupAttachment(Car->GetBody()); (*Mark)->RegisterComponent();
+					(*Mark)->SetWorldLocation(Hull.TransformPosition(Mark == &At[k] ? Pipe : Pipe + (M.FlameWay * Side).GetSafeNormal() * 100.));
+				}
+			}
+			struct FScene { const char* Name; float Steer, Seconds, Big, Nose, Up; bool bCrowd; };
+			for (const FScene& Scene : { FScene{ "straight on", 0.f, 1.f, 1.f, 0.f, 0.f, false }, FScene{ "hard left", -1.f, 1.5f, 1.f, 0.f, 0.f, false }, FScene{ "hard right", 1.f, 1.5f, 1.f, 0.f, 0.f, false },
+				FScene{ "wheelie", 0.4f, 1.5f, 1.f, 45.f, 0.f, false }, FScene{ "jump", 0.5f, 1.6f, 1.f, 0.f, 11.f, false }, FScene{ "giant, hard left", -1.f, 1.5f, 1.8f, 0.f, 0.f, false }, FScene{ "on a crowd", 0.5f, 1.2f, 1.f, 0.f, 0.f, true } })
+			{
+				Car->PlaceAt(Start, Ahead, 12.f); Car->SetSize(Scene.Big); Car->SetStunt(Scene.Nose, 0.f); Car->SetSurfing(Scene.bCrowd);
+				if (Scene.Up > 0.f) Car->Toss(Ahead * 1400. + FVector(0, 0, Scene.Up * 100.));
+				double Off = 0., Askew = 0., Low = 0., Along = 0.; int32 Seen = 0;
+				for (int32 i = 0; i < int32(Scene.Seconds / Dt); ++i)
+				{
+					Step(Scene.Steer, 1.f, true);
+					MostLean = FMath::Max(MostLean, float(FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Car->Drawn().GetUnitAxis(EAxis::Z) | Car->GetActorUpVector(), -1., 1.)))));
+					// The Fire Trail burns at the wheels you see, and those stand on the ground while the car does.
+					if (Car->GetState().GroundedWheels == 4 && !Scene.bCrowd) for (int32 Rear = 2; Rear < 4; ++Rear)
+					{
+						const FVector Foot = Car->WheelFoot(Rear);
+						Low = FMath::Max(Low, FMath::Abs((Foot - Car->WheelGround(Rear)) | Car->GetActorUpVector()));
+						// Forward and back it has to stay under the wheel's own place on the car, where the physics has its wheel too. The contact itself is no measure for that:
+						// it is half a picture old, which is 22 cm at full speed and more on a giant, and on a slope a big wheel touches the ground in front of its axle.
+						const FTransform Hull(Car->GetActorQuat(), Car->GetActorLocation());
+						Along = FMath::Max(Along, FMath::Abs(Hull.InverseTransformPosition(Foot).X - M.Wheels[Rear].X * Car->GetSize()));
+					}
+					for (int32 k = 0; k < (M.bOnePipe ? 1 : 2); ++k)
+					{
+						const ABuggyPawn::FJetSeen& Jet = Car->LastJet(k);
+						if (!Jet.bBurns) continue;
+						++Seen;
+						const FVector From = At[k]->GetComponentLocation();
+						Off = FMath::Max(Off, FVector::Dist(From, Jet.At));
+						Askew = FMath::Max(Askew, FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp((Way[k]->GetComponentLocation() - From).GetSafeNormal() | Jet.Way, -1., 1.))));
+					}
+				}
+				const std::string Tag = "Fire: " + std::string(TCHAR_TO_UTF8(*Which.ToString())) + ", " + Scene.Name + ": ";
+				Expect(Seen > 20, Tag + "no jets to look at");
+				Expect(Off < 5., Tag + "the jet starts " + std::to_string(Off) + " cm away from the pipe");
+				Expect(Low < 40., Tag + "a rear wheel you see is " + std::to_string(Low) + " cm away from the ground");
+				Expect(Along < 5., Tag + "a rear wheel you see touches the ground " + std::to_string(Along) + " cm in front of or behind where it should");
+				Expect(Askew < 2., Tag + "the jet points " + std::to_string(Askew) + " degrees away from the pipe");
+			}
+			for (int32 k = 0; k < 2; ++k) { At[k]->DestroyComponent(); Way[k]->DestroyComponent(); }
+		}
+		Expect(Cars >= 15, "Fire: only " + std::to_string(Cars) + " vehicles were there to drive");
+		Expect(MostLean > 20.f, "Fire: nothing ever leaned, so this proved nothing: " + std::to_string(MostLean) + " degrees at most");
+	}
+
 	// ================================================================ Calm landings (FBuggySim::CalmLanding, docs/bouncing.md)
 
 	/** What one hop did: how high it went, how high the car came up again after landing, how often it left the ground again, and how far it had driven and how fast it was 4 seconds later. */
@@ -2167,6 +2246,32 @@ namespace
 		Expect(!PC->UsingGamepad(), "Race: second mouse click ignored");
 		PC->Stop(false);
 		Expect(!PC->LostPad(), "Race: notice stuck after resuming");
+	}
+
+	/** A boss between the car and the camera: what counts as his body, and that he is solid, then gone when nothing helps, and back again, but never dots for long. */
+	static void TestBossInTheWay()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 820);
+		if (!Round || !Car) return;
+		FSeeCar::FBody Van;
+		Van.Long = 640.f; Van.Wide = 330.f; Van.Tall = 700.f; Van.Way = FVector2f(0.f, 1.f); // across
+		const FVector Aim(1000, 0, 120), Low(-700, 0, 600), High(300, 0, 1300);
+		const float Free = FSeeCar::FreeOf(Van, Aim, Low, 0.f);
+		Expect(FMath::IsNearlyEqual(Free, 670.f / 1700.f, .01f), "Boss in the way: the free part of the way is wrong");
+		Expect(FSeeCar::FreeOf(Van, Aim, High, 0.f) == 1.f && FSeeCar::FreeOf(Van, Aim, FVector(1000, 900, 600), 0.f) == 1.f, "Boss in the way: over or beside him counts as blocked");
+		FSurfer& S = Round->Crowd()->Spawn("SurfVan", 0, 60.f, 0.f, 1.f, 1.f);
+		S.Yaw = 90.f;
+		const FSeeCar::FView View = FSeeCar::From(Low, Aim, 158.f, true), Clear = FSeeCar::From(FVector(1000, 900, 600), Aim, 158.f, true);
+		const auto Step = [&](const FSeeCar::FView& V, float Seconds) { float Is = 1.f; for (int32 i = 0; i < FMath::RoundToInt(Seconds * 60.f); ++i) Is = FSeeCar::Keep(V, S, FVector::ZeroVector, 2.f, 1.f / 60.f); return Is; };
+		Expect(Step(View, .5f) == 1.f, "Boss in the way: he fades before the camera had time to rise");
+		Expect(Step(View, .6f) == 0.f, "Boss in the way: he stays between the car and the camera");
+		Expect(Step(Clear, 1.6f) == 1.f, "Boss in the way: he doesn't come back");
+		// His size comes from his model, and what sticks out on one side counts on that side only.
+		FBox Box(ForceInit); Box += FVector(-200, -100, 0); Box += FVector(600, 100, 500);
+		FSeeCar::Learn("SurfVan", Box);
+		const FSeeCar::FBody Is = FSeeCar::BodyOf(S);
+		Expect(FMath::IsNearlyEqual(Is.Long, 400.f * FSeeCar::BodyShare * S.Size, 1.f) && FMath::IsNearlyEqual(Is.Tall, 500.f * FSeeCar::BodyShare * S.Size, 1.f) && FMath::IsNearlyEqual(float(Is.At.Y - S.Pos.Y), 200.f * FSeeCar::BodyShare * S.Size, 1.f), "Boss in the way: his body isn't where his model is");
 	}
 
 	/** Whoever stands between the lens and the car gets small, nobody else does, and nobody at the edge flickers. */
@@ -2781,9 +2886,11 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "every_invisible_wall_stands", TestEveryInvisibleWallStands },
 		{ "RaceGarageAndDrivers", TestRaceGarageAndDrivers },
 		{ "calm_landings", TestCalmLandings },
+		{ "fire_stays_on_the_drawn_car", TestFireStaysOnTheDrawnCar },
 		{ "RaceControls", TestRaceControls },
 		{ "LookBehind", TestLookBehind },
 		{ "SeeCar", TestSeeCar },
+		{ "BossInTheWay", TestBossInTheWay },
 		{ "cars_get_round_towers", TestCarsGetRoundTowers },
 		{ "put_back_never_lands_behind_the_tanks_walls", TestPutBackNeverLandsBehindTheTanksWalls },
 			{ "put_back_never_lands_inside_a_town_house", TestPutBackNeverLandsInsideATownHouse },

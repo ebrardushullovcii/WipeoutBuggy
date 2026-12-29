@@ -23,6 +23,10 @@ class ARaceRival : public AActor
 	GENERATED_BODY()
 
 public:
+	/** Where the drawn ride is, with its lean and its dive. For everything that comes out of it, see ABuggyPawn::Drawn. */
+	FTransform Drawn() const;
+	/** Where the fire comes out at rest, from art/rivals/source/rides.py: the bottles of the board, the sled's outboard engine, and the boat's two flares. */
+	static FVector PipeAt(int32 Ride, float Side) { return Ride == 0 ? FVector(-146, 54 * Side, 10) : Ride == 1 ? FVector(-172, 0, 3) : FVector(-160, 60 * Side, -20); }
 	ARaceRival();
 	void Setup(const FRaceRivalRow& Who, const FRaceType& What);
 	/** Speeds are shares of the player's car, so a race stays close with a new car and with an upgraded one. */
@@ -68,6 +72,8 @@ public:
 private:
 	UFUNCTION() void Touched(UPrimitiveComponent* Mine, AActor* Other, UPrimitiveComponent* Theirs, FVector Push, const FHitResult& Hit);
 	void MoveParts(float Dt);
+	/** The rivals' jets of flame, a bit smaller than yours. Made here, after the ride has moved, so they don't trail a picture behind. */
+	void MakeJets();
 
 	UPROPERTY() TObjectPtr<UBoxComponent> Hull;
 	UPROPERTY() TObjectPtr<UCapsuleComponent> Top;

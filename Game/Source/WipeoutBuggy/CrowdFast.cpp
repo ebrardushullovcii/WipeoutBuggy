@@ -811,7 +811,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		if (S.bDead) Crowd.RestWipeout(S, P.Tf, P.Was);
 		const float Left = P.Data[8];
 		if (Left < 1.f && bShrinks) FClearFight::Shrink(P.Data[8], P.Tf, &P.Was);
-		if (P.Keep < 1.f || S.ViewHold > 0.f) { FSeeCar::Apply(S, P.Keep, P.Tf, P.Was, P.Data[8]); InTheWay += S.ViewHold > 0.f && !S.bDead; }
+		if (P.Keep < 1.f || S.ViewHold > 0.f) { FSeeCar::Apply(S, P.Keep, P.Tf, P.Was, P.Data[8]); InTheWay += S.ViewHold > 0.f && !S.bDead && !(S.Info->bBoss && FSeeCar::bOverBoss); }
 		const TConstArrayView<float> Nums(P.Data, 9);
 		const FVector AtPos = P.Tf.GetLocation();
 		const float DistSqF = bBlobShadows || bFarCards ? float(FVector::DistSquared(Eye, AtPos)) : 0.f;

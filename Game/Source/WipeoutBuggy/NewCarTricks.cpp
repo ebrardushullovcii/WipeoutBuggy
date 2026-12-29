@@ -329,7 +329,7 @@ public:
 		const FVector At = Car.GetActorLocation();
 		for (FSurfer& S : Round.Crowd()->Surfers)
 			if (S.Info->bBoss && !S.bDead && FVector2f::Distance(S.Flat(), NewCarTricks::FlatOf(At)) < 520.f && FMath::Abs(S.Pos.Z - At.Z) < 500. && Once(Round, S)) { More(Round, Car, S.Flat()); Round.Crowd()->Hurt(S, Hits(S) * (1.f + Faster()), NewCarTricks::ByTrick); break; }
-		if (Bumps > 0 && FMath::FRand() < Dt * 6.f * Bumps) Round.Fx()->Puff(At - Car.GetActorForwardVector() * 150. - FVector(0, 0, 30), 45.f, NewCarTricks::Gold, .35f, .6f, 1.2f);
+		if (Bumps > 0 && FMath::FRand() < Dt * 6.f * Bumps) Round.Fx()->Puff(Car.OnDrawn(FVector(-150, 0, -30)), 45.f, NewCarTricks::Gold, .35f, .6f, 1.2f);
 	}
 
 	virtual void Stop(ARoundGame& Round, bool bCut) override

@@ -1103,7 +1103,7 @@ void FFreshBosses::DrawFights()
 		for (const FSock& K : Socks)
 		{
 			static const FVector Places[5] = { { 90, 60, 60 }, { 110, -50, 45 }, { -70, 40, 95 }, { -100, -60, 60 }, { 10, 0, 110 } };
-			const FVector At = K.bStuck ? C->GetActorTransform().TransformPosition(Places[On % 5] * (1.f + On / 5 * .25f)) : K.At;
+			const FVector At = K.bStuck ? C->OnDrawn(Places[On % 5] * (1.f + On / 5 * .25f)) : K.At;
 			On += K.bStuck;
 			Show("Baggage_Sock", At, FQuat(FRotator((float)T * (K.bStuck ? 0.f : 500.f), On * 77.f, 0)), 1.f, 30.f, On % 2 ? Pink : FLinearColor(.05f, .6f, .55f));
 		}

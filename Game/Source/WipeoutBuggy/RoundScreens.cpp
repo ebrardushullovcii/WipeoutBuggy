@@ -2,6 +2,7 @@
 #include "FlyerFacts.h"
 #include "NameSpelling.h"
 #include "PathLines.h"
+#include "SeeCar.h"
 #include "SpeedSwitches.h"
 #include "ViewCull.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -143,7 +144,7 @@ int32 SRoundScreens::CloseToRoad(const FVector& From) const
 
 void SRoundScreens::Opened()
 {
-	OpenedAt = Now; Purchases.Clear(); Offer.Reset(); Celebrated.Reset(); Forecast = TowerSigns::FBoard(); Selected.Reset(); bExtendSelection = false; CompareArea = FBox2f(ForceInit); SaleTarget.Reset(); SoldAt = GoalNoticeAt = -100.;
+	OpenedAt = Now; Purchases.Clear(); Offer.Reset(); Celebrated.Reset(); Forecast = TowerSigns::FBoard(); Selected.Reset(); bExtendSelection = bViewHeld = false; CompareArea = FBox2f(ForceInit); SaleTarget.Reset(); SoldAt = GoalNoticeAt = -100.;
 	bGroup = bAllTiers = bReturnQuick = bPinned = bDraggingCard = false;
 	RepeatKey = FKey(); bRepeated = false;
 	Pick = NAME_None; Pad = INDEX_NONE; Chosen = nullptr; bHeld = bCentre = false;
@@ -611,6 +612,16 @@ void SRoundScreens::Drive(FPainter& P)
 	}
 	if (!Round->IsOver())
 	{
+		// A boss who stands so close behind the car that he isn't drawn: his face where he is.
+		if (FSeeCar::bOn && FSeeCar::bOverBoss) for (const int32 i : Round->Crowd()->BossIndices())
+		{
+			const TArray<FSurfer>& All = Round->Crowd()->Surfers;
+			FVector2f Spot;
+			if (!All.IsValidIndex(i) || All[i].bDead || !All[i].Info->bBoss || All[i].ViewSize > .5f) continue;
+			if (!Project(All[i].Pos + FVector(0, 0, 60), Spot)) Spot = FVector2f(W * .5f, H);
+			const FVector2f At(FMath::Clamp(Spot.X, W * .5f - 420.f, W * .5f + 420.f), FMath::Clamp(Spot.Y, H * .55f, H - 96.f));
+			P.Circle(At, 50.f, Red, 5.f, Ink); P.Image(EnemyIcon(All[i].Info->Name), At - FVector2f(42, 42), { 84, 84 });
+		}
 		if (!FSpeedLab::bHideHudChests) CarrierTags(P);
 		if (!FSpeedLab::bHideHudChests && !FSpeedLab::bNoNumbers) ChestTags(P);
 		if (!FSpeedLab::bHideHudEdges)
@@ -3113,17 +3124,18 @@ bool SRoundScreens::Press(const FKey& K)
 {
 	if (!Round) return false;
 	if (Round->IsPicking()) return Loot.Press(K, *Round, Spots);
+	if (K == EKeys::Gamepad_Special_Left && Round->IsBuilding()) bViewHeld = true;
 	if (Round->IsBuilding() && !Round->IsPaused() && !Selling() && Purchases.Available() &&
-		(K == EKeys::Z || (bExtendSelection && K == EKeys::Gamepad_FaceButton_Left))) { UndoBuild(); return true; }
+		(K == EKeys::Z || (bViewHeld && K == EKeys::Gamepad_FaceButton_Left))) { UndoBuild(); return true; }
 	if (Now - SixAt < 60.0) { if ((SixTag == TEXT("MERGED!") && (K == EKeys::Enter || K == EKeys::Gamepad_FaceButton_Bottom)) || Now - SixAt > SixWait) SixAt = -100; return true; }
 	if (bCompare && IsMapOpen() && !Selling() && !bGroup)
 	{
-		if (bAttention && (K == EKeys::Tab || (bExtendSelection && K == EKeys::Gamepad_FaceButton_Top)))
+		if (bAttention && (K == EKeys::Tab || (bViewHeld && K == EKeys::Gamepad_FaceButton_Top)))
 		{
 			bExtendSelection = false;
 			NextAlert(); return true;
 		}
-		if (bPairLines && Offer.IsValid() && (K == EKeys::M || (bExtendSelection && K == EKeys::Gamepad_RightShoulder)))
+		if (bPairLines && Offer.IsValid() && (K == EKeys::M || (bViewHeld && K == EKeys::Gamepad_RightShoulder)))
 		{
 			bExtendSelection = false;
 			if (Chosen.IsValid() && Offer != Chosen) return true;
@@ -3132,6 +3144,8 @@ bool SRoundScreens::Press(const FKey& K)
 			return true;
 		}
 	}
+	// Nothing left to undo or to merge. On their own these buttons set goals, buy and drive on, and nobody who holds View means that.
+	if (bViewHeld && IsMapOpen() && !Selling() && !bGroup && (K == EKeys::Gamepad_FaceButton_Left || K == EKeys::Gamepad_FaceButton_Top || K == EKeys::Gamepad_RightShoulder)) { Round->Noise2D("Click"); return true; }
 	if (bCompare && IsMapOpen() && !Selling() && (K == EKeys::LeftShift || K == EKeys::RightShift || K == EKeys::Gamepad_Special_Left))
 	{
 		bExtendSelection = true;

@@ -152,6 +152,7 @@ bool AFxStrips::Make(const FStrip& Strip, FLive& L) const
 	const bool bEven = FMath::Abs(S.Middle(L.Look) - 0.5f) < 0.01f;
 	L.bMirror = Strip.Mirror.IsSet() ? Strip.Mirror.GetValue() : bEven && FMath::RandBool();
 	L.bAnySize = Strip.bAnySize;
+	L.Thin = Strip.Thin;
 	return true;
 }
 
@@ -331,6 +332,7 @@ void AFxStrips::Show(const FLive& L, float Solid, const FStripEye& Eye)
 	Q.Sheet = L.Sheet; Q.Far = Deep;
 	// What lies flat floats a little above the ground, or the ground would show through.
 	Q.Where = Place(S, S.Facing == EStripFacing::Ground ? L.At + FVector(0.0, 0.0, 5.0) : L.At, Scale, L.Look, L.Way, L.Turn, L.bMirror, Eye);
+	if (L.Thin != 1.f) Q.Where.SetScale3D(Q.Where.GetScale3D() * FVector(1., L.Thin, 1.));
 	Put(Q.Data, L.Main); Q.Data[3] = L.Glow * GlowOfAll; Q.Data[4] = Solid; Q.Data[5] = float(L.Look * S.Frames + Frame);
 	Put(Q.Data + 6, L.Bright); Put(Q.Data + 9, L.Shade);
 }

@@ -1611,6 +1611,90 @@ namespace
 		Expect(Sum && Sum == R->SurfersInWave(), "board: total matches the whole spawn queue");
 	}
 
+	static void TestUndoAfterDriving()
+	{
+		ARoundGame* R = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(R, Car, 3372, "undo_after_driving");
+		if (!R || !Car) return;
+		ARoundController* PC = Cast<ARoundController>(World->GetFirstPlayerController());
+		if (!PC || !PC->Panel) { Expect(false, "undo: no controller"); return; }
+		SRoundScreens& UI = *PC->Panel;
+		UI.Owner = PC; UI.Round = R;
+		const auto Tap = [PC](FKey Key)
+		{
+			PC->InputKey(FInputKeyEventArgs::CreateSimulated(Key, IE_Pressed, 1.f));
+			PC->InputKey(FInputKeyEventArgs::CreateSimulated(Key, IE_Released, 0.f));
+		};
+		ATowerActor* A = R->Build(0, "WaterCannon");
+		ATowerActor* B = R->Build(1, "Freezer");
+		if (!A || !B) { Expect(false, "undo: two towers"); return; }
+		Tap(EKeys::B);
+		StepWorld(World, .1f);
+		UI.Chosen = A; UI.SubPath = 0; UI.SubTier = 1;
+		UI.Buy();
+		Expect(A->Tier[0] == 1 && UI.Purchases.Available(), "undo: first visit has a purchase");
+		ARoundGame::bGoalsTakeXp = true;
+		B->SetGoal(0, 1);
+		R->SetBuilding(false);
+		R->StartWave();
+		StepWorld(World, 1.f);
+		const int32 Paid = R->Xp;
+		Expect(B->Tier[0] == 1 && !R->IsBuilding(), "undo: the goal bought its tier while driving");
+		// Both key presses can arrive before the controller's next tick.
+		Tap(EKeys::B);
+		Tap(EKeys::Z);
+		Expect(R->IsBuilding() && A->Tier[0] == 1 && B->Tier[0] == 1 && R->Xp == Paid,
+			"undo: reopening the map must not rewind the wallet across a wave");
+	}
+
+	/** On a gamepad View stays held while X undoes one step after the other, and Y walks from one tower that needs something to the next. */
+	static void TestPadHoldsView()
+	{
+		ARoundGame* R = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(R, Car, 3373, "pad_holds_view");
+		if (!R || !Car) return;
+		ARoundController* PC = Cast<ARoundController>(World->GetFirstPlayerController());
+		if (!PC || !PC->Panel) { Expect(false, "pad: no controller"); return; }
+		SRoundScreens& UI = *PC->Panel;
+		UI.Owner = PC; UI.Round = R;
+		const auto Send = [PC](FKey Key, EInputEvent Event) { PC->InputKey(FInputKeyEventArgs::CreateSimulated(Key, Event, Event == IE_Pressed ? 1.f : 0.f)); };
+		const auto Tap = [&Send](FKey Key) { Send(Key, IE_Pressed); Send(Key, IE_Released); };
+		ATowerActor* A = R->Build(0, "WaterCannon");
+		ATowerActor* B = R->Build(1, "Freezer");
+		if (!A || !B) { Expect(false, "pad: two towers"); return; }
+		A->bFree = B->bFree = true; // both ask for attention
+		Tap(EKeys::Gamepad_FaceButton_Top);
+		StepWorld(World, .1f);
+		Expect(R->IsBuilding(), "pad: Y opens the build view");
+		const int32 Xp = R->Xp;
+		for (int32 i = 0; i < 2; ++i) { A->bFree = false; UI.Chosen = A; UI.SubPath = 0; UI.SubTier = i + 1; UI.Buy(); }
+		Expect(A->Tier[0] == 2 && R->Xp < Xp, "pad: two purchases");
+		Send(EKeys::Gamepad_Special_Left, IE_Pressed);
+		Tap(EKeys::Gamepad_FaceButton_Left);
+		Expect(A->Tier[0] == 1, "pad: View and X undo the last purchase");
+		Tap(EKeys::Gamepad_FaceButton_Left);
+		Expect(A->Tier[0] == 0 && R->Xp == Xp && !A->HasGoal(), "pad: with View still held, X undoes the one before and sets no goal");
+		Tap(EKeys::Gamepad_FaceButton_Left);
+		Expect(A->Tier[0] == 0 && !A->HasGoal() && !B->HasGoal(), "pad: with nothing left to undo, View and X change no goal");
+		A->bFree = true;
+		Tap(EKeys::Gamepad_FaceButton_Top);
+		const ATowerActor* First = UI.Chosen.Get();
+		Tap(EKeys::Gamepad_FaceButton_Top);
+		Expect(R->IsBuilding() && First && UI.Chosen.IsValid() && UI.Chosen.Get() != First, "pad: with View still held, Y goes on to the next tower and doesn't leave the build view");
+		A->bFree = false;
+		R->SetBuilding(true); UI.Chosen = A; UI.Offer.Reset();
+		const int32 Wallet = R->Xp, Tier = A->Tier[1];
+		Tap(EKeys::Gamepad_RightShoulder);
+		Expect(A->Tier[1] == Tier && R->Xp == Wallet, "pad: View and RB without a merge buy nothing");
+		// Let go: the buttons mean the usual again.
+		Send(EKeys::Gamepad_Special_Left, IE_Released);
+		UI.Chosen = A;
+		Tap(EKeys::Gamepad_RightShoulder);
+		Expect(A->Tier[1] == Tier + 1, "pad: RB alone buys path B");
+	}
+
 	static void TestBuildUndo()
 	{
 		ARoundGame* R = nullptr;
@@ -1682,6 +1766,25 @@ namespace
 		Expect(U.Restore(*R, Back) && R->Xp == After && Back && MergedTowers::Whole(*R, *Back), "undo: pair restored");
 		Expect(U.Restore(*R, Back) && R->Xp == PairXp && Back && !MergedTowers::Whole(*R, *Back) && R->AllTowers().Num() == 2,
 			"undo: split into the two towers and restore fee once");
+		// Merged from either half, a sold pair comes back on the square where it stood.
+		for (const bool bFromB : { false, true })
+		{
+			A = R->TowerAt(0); B = R->TowerAt(1); // a sale and its undo make new ones
+			if (!A || !B) { Expect(false, "undo: both halves"); return; }
+			R->Xp = 100000;
+			Expect(MergedTowers::Buy(*R, bFromB ? *B : *A), "undo: merge from either half");
+			const ATowerActor* Whole = MergedTowers::Whole(*R, *A);
+			if (!Whole) { Expect(false, "undo: a pair"); return; }
+			const FTowerSite* Square = Whole->Site;
+			const FVector Stood = Whole->GetActorLocation();
+			Old = U.Before(*R, Action::Sell, *A);
+			Expect(E->SellInBuild(*A, FTowerSale::Quote(*R, *A).Refund), "undo: sell the pair"); U.Done(Old);
+			Expect(U.Restore(*R, Back) && Back, "undo: the pair is back");
+			Whole = Back ? MergedTowers::Whole(*R, *Back) : nullptr;
+			Expect(Whole && Whole->Site == Square && Whole->GetActorLocation().Equals(Stood, 1.), std::string("undo: the pair stands where it stood, merged from ") + (bFromB ? "the second half" : "the first half"));
+			if (!Whole) return;
+			MergedTowers::Split(*R, const_cast<ATowerActor&>(*Whole));
+		}
 		ATowerActor* Bank = R->Build(2, "Bank");
 		if (!Bank || !Bank->Character()) { Expect(false, "undo: bank"); return; }
 		Bank->Character()->PutBack(20.f);
@@ -4080,6 +4183,8 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "tower_signs", TestTowerSigns },
 		{ "landing_counts", TestLandingCounts },
 		{ "build_undo", TestBuildUndo },
+		{ "undo_after_driving", TestUndoAfterDriving },
+		{ "pad_holds_view", TestPadHoldsView },
 		{ "tow_truck_hook_and_move", TestTowTruckHookAndMove },
 		{ "finds_wheel_cart_gnorman", TestFindsWheelCartGnorman },
 		{ "marked_chest_carrier", TestChestCarriers },
