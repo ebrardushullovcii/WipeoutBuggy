@@ -38,6 +38,19 @@ namespace NewCarLooks
 	/** A turn from a .blend, where it is w, x, y, z. The body's axes are the art's with ahead and behind changed over. */
 	static FQuat ToBody(const TArray<TSharedPtr<FJsonValue>>& Q) { return FQuat(-Q[1]->AsNumber(), Q[2]->AsNumber(), -Q[3]->AsNumber(), Q[0]->AsNumber()); }
 
+	// The same eight mouths and engine pivot even in a build without the imported dragster.
+	static TArray<FToyBit> PlainEngine()
+	{
+		TArray<FToyBit> Bits = { { Cube, Steel, FVector(0, 0, 79), FVector(78, 90, 56) } };
+		for (int32 i = 0; i < 4; ++i) for (int32 Side : { -1, 1 })
+		{
+			const FVector End(64 * Side, 35.5 - 27 * i, 140 + 12 * i);
+			const FVector Start(36 * Side, End.Y + 12, 55);
+			Bits.Add({ Tube, Gold, (Start + End) * .5, FVector(12, 12, (End - Start).Size()), FQuat::FindBetweenVectors(FVector::UpVector, End - Start).Rotator() });
+		}
+		return Bits;
+	}
+
 	// ---- all places are those of the finished models
 	static const FPlain& Plain(FName Car)
 	{
@@ -74,8 +87,7 @@ namespace NewCarLooks
 			{ "Dragster", { {
 					{ Cube, Black, FVector(0, -40, 70), FVector(84, 300, 34) }, { Cube, Pink, FVector(0, -30, 90), FVector(70, 120, 24) }, { Cube, Steel, FVector(0, -238, 126), FVector(170, 30, 6) } },
 				{ { "Nose", NAME_None, FVector(0, 1.55, .85), { { Cube, Pink, FVector(0, 300, -22), FVector(46, 230, 24) }, { Cone, Pink, FVector(0, 440, -24), FVector(44, 24, 70), FRotator(0, 0, 90) }, { Cube, Black, FVector(0, 300, -8), FVector(12, 230, 6) } } },
-					{ "Engine", NAME_None, FVector(0, 1.0, 1.05), { { Cube, Steel, FVector(0, 0, 14), FVector(78, 90, 56) }, { Tube, Gold, FVector(50, 26, 48), FVector(11, 11, 74) }, { Tube, Gold, FVector(50, 6, 48), FVector(11, 11, 74) }, { Tube, Gold, FVector(50, -14, 48), FVector(11, 11, 74) }, { Tube, Gold, FVector(50, -34, 48), FVector(11, 11, 74) },
-						{ Tube, Gold, FVector(-50, 26, 48), FVector(11, 11, 74) }, { Tube, Gold, FVector(-50, 6, 48), FVector(11, 11, 74) }, { Tube, Gold, FVector(-50, -14, 48), FVector(11, 11, 74) }, { Tube, Gold, FVector(-50, -34, 48), FVector(11, 11, 74) } } },
+					{ "Engine", NAME_None, FVector(0, .74, .40), PlainEngine() },
 					{ "Blower", "Engine", FVector(0, 1.0, 1.50), { { Cube, Red, FVector(0, 0, 8), FVector(44, 44, 16) } } },
 					{ "SunHat", "Engine", FVector(0, 1.05, 1.72), { { Tube, Straw, FVector::ZeroVector, FVector(84, 84, 4) }, { Ball, Straw, FVector(0, 0, 4), FVector(46, 46, 34) } } },
 					{ "Umbrella", NAME_None, FVector(0, 2.55, 1.0), { { Tube, Steel, FVector(0, -70, 0), FVector(5, 5, 140), Along }, { Cone, Pink, FVector(0, -122, 0), FVector(230, 230, 46), FRotator(0, 0, -90) }, { Cone, White, FVector(0, -126, 0), FVector(120, 120, 42), FRotator(0, 0, -90) } } } }, Pink } },
@@ -231,6 +243,13 @@ void FNewCarLooks::Wear(TSharedPtr<FNewCarLooks>& Mine, ABuggyPawn& Car)
 					if (const UMaterialInterface* Is = M->GetMaterial(i)) Is->GetScalarParameterValue(FHashedMaterialParameterInfo(FName("Glow")), Usual);
 					if (UMaterialInstanceDynamic* Own = M->CreateDynamicMaterialInstance(i)) L.Bulbs[Row].Add(TPair<TWeakObjectPtr<UMaterialInstanceDynamic>, float>(Own, Usual));
 				}
+}
+
+FTransform FNewCarLooks::OnPart(FName Name, const FTransform& Body) const
+{
+	const FPart* P = Parts.FindByPredicate([Name](const FPart& X) { return X.Name == Name; });
+	if (!P || !P->Is.IsValid()) return Body;
+	return FTransform(P->Rest, NewCarLooks::ToBody(P->At)).Inverse() * P->Is->GetComponentTransform();
 }
 
 FVector FNewCarLooks::Hangs(const FPart& P)

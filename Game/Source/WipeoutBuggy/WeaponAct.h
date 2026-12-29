@@ -153,7 +153,7 @@ protected:
 	/** Plays a clip once at a place and forgets it. */
 	void Show(FName Piece, FName Clip, const FTransform& At, float Life, float Fade = 0.4f, float Rate = 1.f) const;
 	/** Where the part sits on the car right now, and a point on it. */
-	FTransform PartPlace() const;
+	FTransform PartPlace(bool bRight = false) const;
 	FVector PartPoint(FName Name, const FVector& Or) const;
 	void Shake(const FVector& From, float Power) const;
 	void Say(FName Sound, const FVector& At, float Volume = 1.f, float Pitch = 1.f) const;

@@ -62,7 +62,7 @@ void FWeaponAct::Put(FName Piece, const FTransform& At, FName Clip, float Time, 
 float FWeaponAct::ClipSeconds(FName Piece, FName Clip) const { return Arms->Props.Seconds(Piece, Clip); }
 FTransform FWeaponAct::Spot(FName Piece, FName Name, FName Clip, float Time) const { return Arms->Props.Spot(Piece, Name, Clip, Time); }
 void FWeaponAct::Show(FName Piece, FName Clip, const FTransform& At, float Life, float Fade, float Rate) const { Arms->Show(Piece, Clip, At, Life, Fade, Rate); }
-FTransform FWeaponAct::PartPlace() const { return Arms->PartPlace(Weapon); }
+FTransform FWeaponAct::PartPlace(bool bRight) const { return Arms->PartPlace(Weapon, bRight); }
 FVector FWeaponAct::PartPoint(FName Name, const FVector& Or) const { return Arms->PartPoint(Weapon, Name, Or); }
 void FWeaponAct::Shake(const FVector& From, float Power) const { Arms->Shake(From, Power); }
 void FWeaponAct::Say(FName Sound, const FVector& At, float Volume, float Pitch) const { Arms->Say(Sound, At, Volume, Pitch); }

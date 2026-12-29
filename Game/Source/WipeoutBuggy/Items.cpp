@@ -535,6 +535,7 @@ namespace ItemsPage
 		const auto I = [Me] { return Items(Me->World()); };
 		P.Switch(TEXT("Throwing"), "ItemsOn", [] { return AItemThrower::bInGame; }, [](bool b) { AItemThrower::bInGame = b; });
 		P.Switch(TEXT("Grandpa and the goat do their thing. Off: they only lie there"), "ItemsReal", [] { return AItemThrower::bReal; }, [](bool b) { AItemThrower::bReal = b; });
+		P.Switch(TEXT("Motorcycle: the springboard stays level in turns. Off: it leans along"), "ItemLevelBoard", [] { return AItemThrower::bLevelBoard; }, [](bool b) { AItemThrower::bLevelBoard = b; });
 		P.Action(TEXT("Fill both up"), [I] { if (AItemThrower* T = I()) T->Fill(); }, [I] { const AItemThrower* T = I(); return T ? FString::Printf(TEXT("%d and %d ready"), T->Left(0), T->Left(1)) : FString(); });
 		P.Action(TEXT("40 more hits, for their line at the end of the round"), [Me] { if (const ARoundController* C = Cast<ARoundController>(Me->World()->GetFirstPlayerController()); C && C->GetRound()) C->GetRound()->News.ItemHits += 40; },
 			[Me] { const ARoundController* C = Me->World() ? Cast<ARoundController>(Me->World()->GetFirstPlayerController()) : nullptr; return C && C->GetRound() ? FString::Printf(TEXT("%d so far"), C->GetRound()->News.ItemHits) : FString(); });

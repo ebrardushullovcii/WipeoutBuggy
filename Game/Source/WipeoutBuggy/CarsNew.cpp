@@ -81,7 +81,8 @@ FCarModel MakeBumperCar()
 	C.Roof = FVector(-10, 0, 68); C.RoofSize = FVector2f(46, 66);
 	Wheels(C, 0.56f, -0.76f, 0.28f, 0.56f, 0.76f, 0.28f);
 	C.Seat = FVector(0, 0, -16);
-	C.Exhaust = FVector(-150, 45, -20);
+	// The two red tail lamps become little rockets. The lenses project 6.2 cm from their gold rings.
+	C.Exhaust = FVector(-127.5, 44.3, 28.8); C.FlameWay = FVector(-1, .22, .05);
 	C.FlameSize = 0.8f; C.DustSize = 0.8f; C.EnginePitch = 1.6f;
 	C.Box = FVector2f(150, 120); C.WaveSize = 0.95f;
 	C.PartsAt = FVector(0.9, 0.8, 0.9); C.PartSize = 0.62f;
@@ -107,7 +108,8 @@ FCarModel MakeSwanBoat()
 	C.Roof = FVector(-20, 0, 62); C.RoofSize = FVector2f(46, 74);
 	Wheels(C, 0.72f, -1.32f, 0.26f, 0.72f, 1.32f, 0.26f);
 	C.Seat = FVector(-22, 0, 24);
-	C.Exhaust = FVector(-235, 45, -14);
+	// One hot feather. The centre plume runs 53 cm up and back from the tail hinge.
+	C.Exhaust = FVector(-194.86, 0, 86.605); C.FlameWay = FVector(-1, 0, .2); C.bOnePipe = true; C.ExhaustPart = "Tail";
 	C.FlameSize = 0.9f; C.EnginePitch = 1.7f;
 	C.Box = FVector2f(236, 128);
 	C.PartSize = 0.62f;
@@ -142,11 +144,11 @@ FCarModel MakeDragster()
 	C.Seat = FVector(55, -29.5, -24); // the buggy's seat is off to one side, and here it's in the middle
 #if WB_NEW_CARS > 2
 	C.Exhaust = FVector(-38.5, 64, 102); C.FlameWay = FVector(-0.15, 0.19, 0.97); // the first of four pipes on each side, all pointing up and out
-	C.Pipes = 4; C.NextPipe = FVector(-27, 0, 12);
+	C.Pipes = 4; C.NextPipe = FVector(-27, 0, 12); C.ExhaustPart = "Engine";
 #else
 	C.Exhaust = FVector(-79, 64, 120); C.FlameWay = FVector(-0.15, 0, 0.97); // the middle of the pipes
 #endif
-	C.FlameSize = 1.5f; C.DustSize = 1.3f; C.EnginePitch = 0.8f;
+	C.FlameSize = 0.85f; C.DustSize = 1.3f; C.EnginePitch = 0.8f; // its pipes point up, so long jets stood over the road ahead
 	C.Box = FVector2f(320, 133); C.WaveSize = 1.2f;
 	C.PartSize = 0.62f;
 	C.Feel = [](UBuggyTuning& T)

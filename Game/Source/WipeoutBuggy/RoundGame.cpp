@@ -226,6 +226,8 @@ void ARoundGame::Restart(bool bKeepSeed)
 	Acting = WhoActs(DriverName(), &KevinDice);
 	// The menu says which car. Without it, so in tests, it stays the one that's there.
 	if (bNewSetup && Buggy) Buggy->DriveThis(Setup.Car);
+	// A test that starts straight on a map has no setup and drives the buggy. -RoundCar=Dragster picks another one, for example for -SpeedTest=crowd_1000 -SpeedCompare=BoostJets.
+	if (FString Asked; !bSetup && Buggy && FParse::Value(FCommandLine::Get(), TEXT("RoundCar="), Asked)) Buggy->DriveThis(FName(*Asked));
 	bNewSetup = false;
 	TakeCar();
 	Dice.Initialize(RoundSeed);
