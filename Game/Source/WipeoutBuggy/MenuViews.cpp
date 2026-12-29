@@ -233,7 +233,7 @@ void AMenuTest::FillBossWay()
 				{
 					const FSurfer& S = Round->Crowd()->Surfers[i];
 					if (S.Info->Name != Who || S.bDead) continue;
-					const FVector At = Car->GetActorLocation(), Eye = Car->CameraSpot();
+					const FVector At = Car->GetActorLocation(), Lens = Car->CameraSpot();
 					const auto Goal = [&] { const float A = H.Goal * 2.44f; return S.Pos + FVector(FMath::Cos(A), FMath::Sin(A), 0.) * 1500.; };
 					if (FVector::Dist2D(At, Goal()) < 500.) ++H.Goal;
 					FBuggyInput In; In.Throttle = Car->GetState().Velocity.Size() < 1500. ? .8f : 0.f;
@@ -247,7 +247,7 @@ void AMenuTest::FillBossWay()
 					{
 						const FSeeCar::FBody Body = FSeeCar::BodyOf(S, k ? 1.f : FSeeCar::BodyShare);
 						int32 Covered = 0;
-						for (const FVector& P : { FVector(1, 1, 0), FVector(1, -1, 0), FVector(-1, 1, 0), FVector(-1, -1, 0), FVector(0, 0, 0), FVector(0, 0, 2) }) Covered += FSeeCar::FreeOf(Body, Eye, Hull.TransformPosition(P * Half), 0.f) < 1.f;
+						for (const FVector& P : { FVector(1, 1, 0), FVector(1, -1, 0), FVector(-1, 1, 0), FVector(-1, -1, 0), FVector(0, 0, 0), FVector(0, 0, 2) }) Covered += FSeeCar::FreeOf(Body, Lens, Hull.TransformPosition(P * Half), 0.f) < 1.f;
 						bCovers[k] = Covered >= 4 && S.ViewSize > .5f;
 						H.Now[k] = bCovers[k] ? H.Now[k] + Dt : 0.;
 						H.All[k] += bCovers[k] ? Dt : 0.f; H.Longest[k] = FMath::Max(H.Longest[k], H.Now[k]);
