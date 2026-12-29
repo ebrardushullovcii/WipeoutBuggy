@@ -3868,8 +3868,9 @@ namespace
 		Expect(S->Card < 0 && FTankHats::Cheese == 0 && S->Pops.IsEmpty(), "a new round begins without points and popcorn (card " + std::to_string(S->Card) + ")");
 	}
 
-	static void TestContinueTowersMultiWaveExactMatch(const std::string&)
+	static void CheckContinueTowers(bool bCrossings)
 	{
+		const TGuardValue<bool> Crossings(ACrowd::bBreakingWaves, bCrossings);
 		const std::string DirA = TempDir("cont_exact_a");
 		const std::string DirB = TempDir("cont_exact_b");
 		const std::string OutA = DirA + "/res.txt";
@@ -3911,6 +3912,14 @@ namespace
 			std::string ByWave;
 			for (int32 Wave = 11; Wave <= 13; ++Wave)
 			{
+				// Continue parks the car back at the start. In the crossing
+				// case keep the same starting position on both drives, and
+				// isolate tower earnings from nearby loose star pickups.
+				if (ACrowd::bBreakingWaves)
+				{
+					R->Car()->BackToStart();
+					R->CarInfo.PickupRadius = 0.f;
+				}
 				R->StartWave();
 				int32 Steps = 0;
 				while (R->GetPhase() == ERoundPhase::Fighting && ++Steps < 24000) W->Step(2 * 0.008333f);
@@ -3925,9 +3934,14 @@ namespace
 					+ " stars=" + std::to_string(R->News.DropsTaken) + " kills=" + std::to_string(R->News.Kills);
 				if (bSaveEveryWave && Wave < 13)
 				{
+					const int32 XpBefore = R->Xp, StarsBefore = R->News.DropsTaken;
+					const int32 NextRider = R->Surfers->NextId;
+					const double Wait = R->Surfers->RiderWait;
 					KeepNow(*R, *P);
 					ResetRoundSaveSingleton();
 					if (!FRoundSave::Get().Load(*R, *P)) return 3;
+					if (R->Xp != XpBefore || R->News.DropsTaken != StarsBefore) return 4;
+					if (R->Surfers->NextId != NextRider || FMath::Abs(R->Surfers->RiderWait - Wait) > 1e-6) return 5;
 				}
 			}
 
@@ -3957,6 +3971,12 @@ namespace
 		Expect(WIFEXITED(StA) && WEXITSTATUS(StA) == 0, "continuous waves 11..13 succeeded (status=" + std::to_string(WEXITSTATUS(StA)) + " " + ResA + ")");
 		Expect(WIFEXITED(StB) && WEXITSTATUS(StB) == 0, "save-every-wave waves 11..13 succeeded (status=" + std::to_string(WEXITSTATUS(StB)) + " " + ResB + ")");
 		Expect(!ResA.empty() && ResA == ResB, "continuous vs save-every-wave exact match:\n  base: " + ResA + "\n  cont: " + ResB);
+	}
+
+	static void TestContinueTowersMultiWaveExactMatch(const std::string&)
+	{
+		CheckContinueTowers(false); // original drive, including all star pickups
+		CheckContinueTowers(true);
 	}
 
 	static void TestSafeFileStaleNewAndPreviousPreserved(const std::string& Repo)
