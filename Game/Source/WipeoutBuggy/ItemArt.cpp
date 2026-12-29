@@ -127,13 +127,13 @@ FName AItemThrower::BoardClip(float& Time) const
 FTransform AItemThrower::BoardAt() const
 {
 	const ABuggyPawn* Car = Round->Car();
-	FTransform At = FTransform(FQuat::Identity, BoardSpot, FVector(BoardSize)) * Car->GetBody()->GetComponentTransform();
-	if (!bLevelBoard || !Car->Model().bBike) return At;
+	FTransform Mount = FTransform(FQuat::Identity, BoardSpot, FVector(BoardSize)) * Car->GetBody()->GetComponentTransform();
+	if (!bLevelBoard || !Car->Model().bBike) return Mount;
 	// How far the picture of the bike leans about its long axis: below zero to the right. The body's X points to the left.
 	const FQuat Seen = Car->Drawn().GetRotation(), In = Car->GetActorQuat().Inverse() * Seen;
 	const double Lean = 2. * FMath::Atan2(In.W < 0. ? -In.X : In.X, FMath::Abs(In.W));
-	if (Lean * BoardSpot.X > 0.) At.SetRotation(FQuat(Seen.RotateVector(FVector::ForwardVector), -Lean) * At.GetRotation());
-	return At;
+	if (Lean * BoardSpot.X > 0.) Mount.SetRotation(FQuat(Seen.RotateVector(FVector::ForwardVector), -Lean) * Mount.GetRotation());
+	return Mount;
 }
 
 FTransform AItemThrower::Seat() const
