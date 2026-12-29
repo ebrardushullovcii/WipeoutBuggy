@@ -321,7 +321,7 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 
 ### Edge arrows · 29 December 2026
 
-- An arrow helps you turn the camera. Once any part of the target's body is in the frame, the arrow goes away, even at long range or behind a hill. Turning away would make it harder to find. A chest keeps its tag where there's room. A distant boss without a carrier badge gets a small face where he stands. See [the driving signs](calm-screen.md#edge-arrows).
+- An arrow helps you turn the camera. Once any part of the target's body is in the frame, the arrow goes away, even at long range or behind a hill. Turning away would make it harder to find. A chest keeps its tag where there's room. A distant boss without a carrier badge gets a small face above his head. See [the driving signs](calm-screen.md#edge-arrows).
 
 ### Building · 27 December 2026
 

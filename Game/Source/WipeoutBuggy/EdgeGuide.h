@@ -27,8 +27,39 @@ namespace EdgeGuide
 	// Remember only the last paint. Nobody who leaves the round keeps a slot.
 	struct FHistory
 	{
-		TArray<FIntPoint> Seen, Last;
-		void Begin() { Swap(Seen, Last); Seen.Reset(); }
+		TArray<FIntPoint> Seen, Last, Behind, WasBehind;
+		void Begin() { Swap(Seen, Last); Seen.Reset(); Swap(Behind, WasBehind); Behind.Reset(); }
+	};
+
+	// Somebody right behind sways from side to side as they walk. The arrow points
+	// straight down from this close to the middle, and until they are clearly on one side.
+	constexpr float BehindFrom = 6.f, BehindUntil = 15.f;
+
+	// Where an arrow has to change its place, it glides there. While it only follows
+	// the view it stays exactly where it belongs, without lagging.
+	struct FGlide
+	{
+		struct FOne { FIntPoint Key; FVector2f Goal, Off; float Size, Turn; double At; };
+		TArray<FOne> All;
+		static constexpr float Hop = 60.f;
+
+		// Size and turn (in degrees) go in as they should be and come out as they look now.
+		FVector2f Move(FIntPoint Key, FVector2f Goal, float& Size, float& Turn, double Now)
+		{
+			All.RemoveAll([Now](const FOne& O) { return Now - O.At > .25 || Now < O.At; });
+			FOne* One = All.FindByPredicate([Key](const FOne& O) { return O.Key == Key; });
+			if (!One) { All.Add({ Key, Goal, FVector2f(0.f, 0.f), Size, Turn, Now }); return Goal; }
+			const float Left = FMath::Exp(-9.f * float(Now - One->At));
+			if (FVector2f::Distance(Goal, One->Goal) > Hop) One->Off = One->Off + One->Goal - Goal;
+			One->Goal = Goal; One->At = Now;
+			One->Off = One->Off * Left;
+			One->Size = Size + (One->Size - Size) * Left;
+			// It only turns softly while it's on its way.
+			const float Behind = FMath::FindDeltaAngleDegrees(Turn, One->Turn);
+			One->Turn = One->Off.Size() > 1.f ? Turn + Behind * Left : Turn;
+			Size = One->Size; Turn = One->Turn;
+			return Goal + One->Off;
+		}
 	};
 
 	struct FView
@@ -85,7 +116,7 @@ namespace EdgeGuide
 				Degrees = Mid.Y < 0. ? 180.f : 0.f;
 			}
 			// A straight down arrow has no left/right preference across the wrap.
-			if (FMath::Abs(Degrees) >= 178.f) Degrees = 180.f;
+			if (FMath::Abs(Degrees) >= 180.f - (History.WasBehind.Contains(Key) ? BehindUntil : BehindFrom)) { Degrees = 180.f; History.Behind.Add(Key); }
 			return true;
 		}
 

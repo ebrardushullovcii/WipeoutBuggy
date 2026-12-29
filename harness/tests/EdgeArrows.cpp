@@ -164,6 +164,50 @@ static void DrivePast()
 	Require(!Bad, "slow drive past a target");
 }
 
+// Somebody who walks to and fro right behind the car. In the film of 29 December the arrow changed its place 9 times in 5 seconds.
+static void Swaying()
+{
+	int Hops = 0, Covers = 0, Rough = 0, Views = 0;
+	for (int Pixels : {1280, 1920, 2560}) for (double Hud : {.8, .9, 1., 1.2})
+	for (int Metres : {30, 45, 80, 150}) for (double Wide : {1.5, 2.2, 4., 10.})
+	{
+		const FLens Lens(0, Pixels, Hud);
+		const float SheetWide = float(Lens.Width / Lens.Scale), SheetHigh = float(Lens.Height / Lens.Scale);
+		const double Farthest = atan2(Wide, double(Metres) - 13.2) / Rad;
+		FHistory H; FGlide Glide;
+		FVector2f Before(-1.f, -1.f), Goal(-1.f, -1.f);
+		int Places = 0;
+		for (int Frame = 0; Frame < 600; ++Frame)
+		{
+			const double Now = Frame / 60.;
+			H.Begin();
+			float A = 0.f;
+			if (!Lens.Guide(Body(FVector(-Metres * 100., Wide * 100. * sin(Now * 2.4), 0.), 330, 700), false, H, A)) { ++Hops; break; }
+			SignRoom::FArrows Layout;
+			Layout.Wide = SheetWide; Layout.High = SheetHigh;
+			FVector2f Place;
+			if (!Layout.Put(float(FRotator::ClampAxis(A)), 96, 114, 104, Place, bFollowCamera)) { ++Hops; break; }
+			Places += Frame && FVector2f::Distance(Place, Goal) > 60.f;
+			Goal = Place;
+			float Size = 1.f, Turn = A;
+			if (bFollowCamera) Place = Glide.Move({ 1, 1 }, Place, Size, Turn, Now);
+			++Views;
+			// In the middle it lies below the car, which reaches down to about 330 above the lower edge from the usual distance.
+			if (A == 180.f && Goal.Y < SheetHigh - 200.f) ++Covers;
+			// A hop is up to 580 wide. No picture may move it by more than an eye can follow.
+			if (Frame && FVector2f::Distance(Place, Before) > 110.f) ++Rough;
+			Before = Place;
+		}
+		// Within the calm middle it stays where it is. Somebody who really walks from one side to the other takes it along,
+		// into the middle and out of it each time, and with a small HUD past the boost bar: 23 in these 10 seconds at most.
+		if (Farthest < 14. ? Places > 0 : Places > 24) ++Hops;
+	}
+	std::printf("%d views of somebody swaying behind the car: %d hop, %d cover the car, %d rough moves\n", Views, Hops, Covers, Rough);
+	Require(!Hops, "somebody who sways behind the car doesn't make the arrow hop");
+	Require(!Covers, "straight behind, the arrow lies below the car");
+	Require(!Rough, "an arrow glides to another place");
+}
+
 static void Regressions()
 {
 	FHistory H;
@@ -243,6 +287,7 @@ int main(int argc, char** argv)
 	bFollowCamera = !(argc > 1 && !std::strcmp(argv[1], "--old"));
 	Sweep();
 	DrivePast();
+	Swaying();
 	Regressions();
 	return Failures ? 1 : 0;
 }

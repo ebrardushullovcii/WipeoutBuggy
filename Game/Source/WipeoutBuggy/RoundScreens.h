@@ -253,6 +253,7 @@ private:
 	mutable TArray<FBox2f> ChestTagBoxes;
 	mutable EdgeGuide::FChoice ChestChoice;
 	mutable EdgeGuide::FHistory EdgeHistory;
+	mutable EdgeGuide::FGlide EdgeGlide;
 	mutable TArray<int32> MarkedBosses;
 	mutable int32 GuidedBoss = INDEX_NONE;
 	mutable float LearnedWide = 0.f;

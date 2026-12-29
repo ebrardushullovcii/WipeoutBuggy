@@ -18,6 +18,7 @@ class UProfile;
  * -MenuTest=save     plays, buys and changes settings   -MenuTest=load   a second start that has to find all of it   -MenuTest=damaged   the same after the file was broken
  * -MenuTest=drivers  every challenge, one after the other, and the entrances afterwards
  * -MenuTest=real     a whole round from the menu, played by the test driver, and what the end of it says. Takes minutes
+ * -MenuTest=arrows   the arrows at the edge of the screen for bosses and chests. -Arrows=behind+x picks scenes, see MenuArrows.cpp
  * -MenuTest=cameras  the other cameras while driving: keys, mouse, stick, and whether the crowd is in the picture
  * -MenuTest=tricks   the trick button: crowd surfing and the belly flop, with a crowd in the way
  * -MenuTest=kept     F3 in a round, back to that moment, and every chest on the map
@@ -93,6 +94,8 @@ private:
 	void FillFire();
 	void FillCrowded();
 	void FillBossWay();
+	/** In MenuArrows.cpp. */
+	void FillArrows();
 	/** In MenuTowerWindow.cpp. */
 	void FillTowerWindow();
 	/** In MenuFinishTip.cpp. */

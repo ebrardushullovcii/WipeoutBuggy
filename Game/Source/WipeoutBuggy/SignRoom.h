@@ -185,8 +185,17 @@ namespace SignRoom
 			if (bKeepSide && (Degrees == 180.f || Degrees == 0.f))
 			{
 				const float Mid = Wide * .5f;
-				const FBox2f Centre(FVector2f(Mid, Upper()), FVector2f(Mid, High - 330.f));
-				if (!Nearest(Degrees == 180.f ? Centre.Max : Centre.Min, Centre, No, Out)) return false;
+				if (Degrees == 180.f)
+				{
+					// Down there it lies below the car, at the lower edge. Only signs and other arrows push it up.
+					const FBox2f Foot(FVector2f(Mid, High - 330.f), FVector2f(Mid, High - 80.f * K));
+					if (!Nearest(Foot.Max, Foot, Taken(Half, Above, Below, false), Out)) return false;
+				}
+				else
+				{
+					const FBox2f Centre(FVector2f(Mid, Upper()), FVector2f(Mid, High - 330.f));
+					if (!Nearest(Centre.Min, Centre, No, Out)) return false;
+				}
 			}
 			else if (!IsFree(Out, No))
 			{

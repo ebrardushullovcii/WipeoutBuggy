@@ -165,6 +165,12 @@ jobs:
           python3 harness/harness.py build
           ccache -s
 
+      - name: Test the arrows at the edge of the screen
+        if: steps.scope.outputs.needed == 'true'
+        env:
+          MARCH: x86-64-v2
+        run: make -C harness CXX="$REAL_CXX" arrows
+
       - name: Save compiler cache for pull requests
         if: github.event_name == 'push' && github.ref == 'refs/heads/next' && steps.objects.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

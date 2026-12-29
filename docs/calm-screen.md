@@ -59,11 +59,11 @@ Arrows at the left edge now make room for words there, like "Dustin is here!", a
 
 ### Edge arrows
 
-In rounds and races, turn the view toward the arrow. Look behind with X and the directions follow that picture too. A target directly behind gets a centred down arrow. A small movement either way leaves it there. The arrow goes away as soon as the target reaches the frame and only returns once the whole body clears it by another 1% of the screen.
+In rounds and races, turn the view toward the arrow. Look behind with X and the directions follow that picture too. A target within 6° of straight behind gets a smaller arrow below the car, and it stays there until the target is more than 15° to one side, so somebody who sways as they walk doesn't make it hop. When an arrow has to change its place, it glides there. The arrow goes away as soon as the target reaches the frame and only returns once the whole body clears it by another 1% of the screen.
 
-Hills and towers don't change the direction to turn. A chest in the picture keeps its timer, or a small badge if only that fits. A boss at least 90 m from the camera gets a small face when there's room and no carrier badge. This helps find distant targets through scenery without asking you to turn past them. Chest carriers keep their own badge. Only landed chests compete for the ordinary chest arrow. It stays with the same one until it leaves or another is 10% closer.
+Hills and towers don't change the direction to turn. A chest in the picture keeps its timer, or a small badge if only that fits. A boss who looks small, about 75 m away or more, gets a small face above his head when there's room and no carrier badge. It fades out as he comes closer. This helps find distant targets through scenery without asking you to turn past them. Chest carriers keep their own badge. Only landed chests compete for the ordinary chest arrow. It stays with the same one until it leaves or another is 10% closer.
 
-F1 → Signs → **Edge arrows follow the camera** switches back and forth while driving. Off restores the old arrows and the minimum boss distance on F1 → Round. On, a boss behind you can be close enough to hit you and still get an arrow. With several bosses, the arrow stays with the same one until you see him or he leaves.
+F1 → Signs → **Edge arrows follow the camera** switches back and forth while driving. Off restores the old arrows and the minimum boss distance on F1 → Round. On, a boss behind you can be close enough to hit you and still get an arrow. With several bosses, the arrow stays with the same one until you see him or he leaves. Looking back with X while one of them is in the picture, there is no arrow to another.
 
 An attack on the tank gets one arrow with a count. A hit on a standing tower gets three seconds, and a sleeping tower gets a reminder while you can wake it. These take priority over a chest. A boss keeps a separate place even when two warnings are up.
 

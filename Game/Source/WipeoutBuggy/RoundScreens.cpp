@@ -1411,7 +1411,7 @@ void SRoundScreens::ChestTags(const FPainter& P) const
 
 void SRoundScreens::Edges(const FPainter& P) const
 {
-	struct FEdge { float Angle; const TCHAR* Piece; FString Icon; int32 Count; FString Word; int32 Rank; bool bHit; FVector2f Place; float Alpha = 1.f; bool bBoss = false; };
+	struct FEdge { float Angle; const TCHAR* Piece; FString Icon; int32 Count; FString Word; int32 Rank; bool bHit; FVector2f Place; float Alpha = 1.f; bool bBoss = false; FIntPoint Key = FIntPoint(0, 0); };
 	TArray<FEdge> List;
 	const FVector Eye = Owner->PlayerCameraManager ? Owner->PlayerCameraManager->GetCameraLocation() : FVector::ZeroVector;
 	const float View = Owner->PlayerCameraManager ? Owner->PlayerCameraManager->GetCameraRotation().Yaw : 0.f;
@@ -1435,7 +1435,7 @@ void SRoundScreens::Edges(const FPainter& P) const
 		{
 			if (!Camera.OldArrow(To, Key.X == Prize, W, H, [this](FVector A, FVector2f& S) { return Project(A, S); }, Angle, bBoss ? WarnFrom : 0.f)) return;
 		}
-		List.Add({ float(FRotator::ClampAxis(Angle)), Piece, Icon, Count, Word, Rank, bHit, FVector2f(float(To.X), float(To.Y)), 1.f, bBoss });
+		List.Add({ float(FRotator::ClampAxis(Angle)), Piece, Icon, Count, Word, Rank, bHit, FVector2f(float(To.X), float(To.Y)), 1.f, bBoss, Key });
 	};
 	const double Clock = Round->Crowd()->Clock();
 	const auto TankBody = EdgeGuide::Body(FVector(Round->Map().Tank.X, Round->Map().Tank.Y, bNew ? 0 : 1900), 800, 2100);
@@ -1444,6 +1444,7 @@ void SRoundScreens::Edges(const FPainter& P) const
 	// Keep the one dedicated boss slot. A visible first boss mustn't hide the next off-screen one.
 	const int32 BossSlot = List.Num();
 	int32 NextBossId = INDEX_NONE;
+	bool bBossSeen = MarkedBosses.Num() > 0;
 	for (const int32 Index : Round->Crowd()->BossIndices())
 	{
 		const TArray<FSurfer>& All = Round->Crowd()->Surfers;
@@ -1465,18 +1466,25 @@ void SRoundScreens::Edges(const FPainter& P) const
 			}
 			continue;
 		}
-		// A small face stays over a distant boss even through terrain. A carrier badge or close-up face already does this job.
-		FVector2f Spot;
-		if (FVector::Dist2D(Body.At, Eye) >= 9000. && Project(Body.At + FVector(0, 0, Body.Tall * .5f), Spot)
-			&& Spot.X >= 19.f && Spot.X <= W - 19.f && Spot.Y >= 19.f && Spot.Y <= H - 19.f)
+		bBossSeen = true;
+		// A small face stays above a distant boss even through terrain. A carrier badge or close-up face already does this job. Once he is big enough to be known by himself, it fades out.
+		FVector2f Spot, Foot;
+		if (!Project(Body.At, Foot) || !Project(Body.At + FVector(0, 0, Body.Tall), Spot)) continue;
+		const float Alpha = 1.f - FMath::SmoothStep(60.f, 90.f, FMath::Abs(Foot.Y - Spot.Y));
+		Spot.Y -= 26.f;
+		if (Alpha > .02f && Spot.X >= 19.f && Spot.X <= W - 19.f && Spot.Y >= 19.f && Spot.Y <= H - 19.f)
 		{
 			const FBox2f Badge(Spot - FVector2f(19, 19), Spot + FVector2f(19, 19));
 			if (FMath::Abs(Spot.X - W * .5f) < SignsNow.X + 19.f && Spot.Y < SignsNow.Y + 19.f) continue;
 			if (ChestTagBoxes.ContainsByPredicate([&](const FBox2f& Other) { return SignRoom::Touch(Badge, Other); })) continue;
 			ChestTagBoxes.Add(Badge);
-			P.Circle(Spot, 18.f, Red, 3.f, Ink); P.Image(EnemyIcon(Big.Info->Name), Spot - FVector2f(15, 15), { 30, 30 });
+			const FPainter Q = P.Faded(Alpha);
+			Q.Circle(Spot, 18.f, Red, 3.f, Ink); Q.Image(EnemyIcon(Big.Info->Name), Spot - FVector2f(15, 15), { 30, 30 });
+			P.Layer = Q.Layer;
 		}
 	}
+	// Looking back is a glance at who is there. With one boss in the picture, no arrow to another one.
+	if (bNew && bBossSeen && List.Num() > BossSlot && Round->Car()->View.IsBehind()) { List.SetNum(BossSlot); NextBossId = INDEX_NONE; }
 	GuidedBoss = NextBossId;
 	if (FCrowdArrow::RecentHit(Clock, Round->News.TowerHit))
 		if (const ATowerActor* T = Round->Tower(Round->News.TowerHitIndex); T && !T->IsKnockedOut())
@@ -1518,12 +1526,15 @@ void SRoundScreens::Edges(const FPainter& P) const
 		const float Half = bSays ? FMath::Max(92.f, Measure(E.Word, Font(EFont::Black, 26)).X * .5f + 6.f) : 92.f;
 		FVector2f Place;
 		if (!Room.Put(E.Angle, Half * K, (bUp && bSays ? 114.f : 92.f) * K, (!bUp && bSays ? 104.f : 92.f) * K, Place, bNew)) continue;
+		// Below the car it is smaller, and to another place it glides.
+		float Size = bNew && E.Angle == 180.f ? .75f : 1.f, Turn = E.Angle;
+		if (bNew) Place = EdgeGlide.Move(E.Key, Place, Size, Turn, Now);
 		const float X = Place.X, Y = Place.Y;
 		++ArrowsDrawn; ArrowsOnSign += bSign && Room.OnGate(X, Y);
 		const float Pulse = E.bHit ? 1.f + .07f * Beat(Now * 14.0) : 1.f;
-		const FPainter Q = P.Group({ X, Y }, { 0, 0 }, K).Faded(E.Alpha);
+		const FPainter Q = P.Group({ X, Y }, { 0, 0 }, K * Size).Faded(E.Alpha);
 		const FVector2f C(0, 0);
-		Q.Piece(E.Piece, C - FVector2f(89, 89) * Pulse, FVector2f(178, 178) * Pulse, FLinearColor::White, E.Angle);
+		Q.Piece(E.Piece, C - FVector2f(89, 89) * Pulse, FVector2f(178, 178) * Pulse, FLinearColor::White, Turn);
 		Q.Image(E.Icon, C - FVector2f(39, 41), { 78, 78 });
 		if (E.Count > 0)
 		{
