@@ -4,14 +4,16 @@
 #include "BuggyPawn.h"
 #include "BuggyTuning.h"
 #include "CarModels.h"
-#include "FastMode.h"
 #include "GameData.h"
 #include "GameSettings.h"
 #include "RaceController.h"
 #include "RaceGameMode.h"
 #include "RaceMarks.h"
 #include "SharedSettings.h"
+#include "SpeedSwitches.h"
 #include "TunePanel.h"
+#include "Misc/CoreDelegates.h"
+#include "Misc/DelayedAutoRegister.h"
 
 void FRaceFeel::Update(const ABuggyPawn& Car, FNow& Now, float Dt)
 {
@@ -131,4 +133,32 @@ namespace RaceFeelPage
 			[](double V) { FRaceFeel::Longer = float(V / 100.0); }).Starts(FMath::RoundToDouble(FRaceFeel::Longer * 100.0)).EveryCar();
 		Share(P, TEXT("Wind in your ears"), "RaceFeelAir", 10, 300, FRaceFeel::Air);
 	}, [](UWorld* W) { return W && W->GetAuthGameMode<ARaceGameMode>() != nullptr; });
+}
+
+// What the look costs: -SpeedTest=race_saltrush -SpeedOwnCamera -SpeedCompare=RaceFeelCost
+namespace RaceFeelCost
+{
+	static void Add(FName Key, const TCHAR* Title, float* Value)
+	{
+		FSpeedSwitch& Sw = FSpeedSwitches::All().AddDefaulted_GetRef();
+		Sw.Key = Key; Sw.Category = TEXT("RaceFeelCost"); Sw.Title = Title;
+		Sw.Choices = { { TEXT("As set"), 0.f }, { TEXT("Off"), 1.f } };
+		// It gives back what was set before.
+		Sw.Apply = [Value, Was = -1.f](float V) mutable
+		{
+			if (V > 0.5f && Was < 0.f) { Was = *Value; *Value = 0.f; }
+			else if (V < 0.5f && Was >= 0.f) { *Value = Was; Was = -1.f; }
+		};
+	}
+
+	static FDelayedAutoRegisterHelper Register(EDelayedRegisterRunPhase::ObjectSystemReady, []
+	{
+		FCoreDelegates::GetOnPostEngineInit().AddLambda([]
+		{
+			Add("RaceNoFeel", TEXT("Race: everything that makes it feel fast"), &FRaceFeel::Strength);
+			Add("RaceNoBlur", TEXT("Race: motion blur"), &FRaceFeel::Blur);
+			Add("RaceNoBend", TEXT("Race: the picture bends towards its edges"), &FRaceFeel::Bend);
+			Add("RaceNoMarks", TEXT("Race: marks on the road"), &FRaceMarks::Many);
+		});
+	});
 }
