@@ -187,12 +187,12 @@ X and Y are metres, as in `map_sites.csv`. Distances are to the middle of the ro
 
 | Kind | Tower | Crowd | Damage |
 |---|---|---|---:|
-| Crowds | Water cannon | mixed | +13% |
-| Crowds | Giant Fan | mixed | +18% |
-| Crowds | Freezer | mixed | +37% |
+| Crowds | Water cannon | mixed | +5% |
+| Crowds | Giant Fan | mixed | +14% |
+| Crowds | Freezer | mixed | +35% |
 | Strong | Water cannon | mixed | +13% |
 | Slow | Lighthouse | ordinary and strong | +21% |
-| Flyers | Lightning tower | only flyers | +51% |
+| Flyers | Lightning tower | only flyers | +50% |
 | Far | Lightning tower | on two roads | +33% |
 
 XP always saves 40% faster. A tower that hits rarely gets little from Slow: a lightning tower on Overcharge gained nothing.

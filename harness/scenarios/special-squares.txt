@@ -14,17 +14,17 @@ rounds: 24
 wave 12: 1 Surfer in groups of 1 on road 1 from 0 over 1
 set: enemies.*.Health = *60
 
-[Crowds, square 6]
-tower: WaterCannon 6/2 on square 6
-enemies: 40 Surfer on road 1 at 77
-enemies: 6 TowerBreaker on road 1 at 77
-enemies: 8 KiteSurfer on road 1 at 77
+[Crowds, square 21]
+tower: WaterCannon 6/2 on square 21
+enemies: 40 Surfer on road 3 at 78
+enemies: 6 TowerBreaker on road 3 at 78
+enemies: 8 KiteSurfer on road 3 at 78
 
 [Crowds, without]
-tower: WaterCannon 6/2 on square 6
-enemies: 40 Surfer on road 1 at 77
-enemies: 6 TowerBreaker on road 1 at 77
-enemies: 8 KiteSurfer on road 1 at 77
+tower: WaterCannon 6/2 on square 21
+enemies: 40 Surfer on road 3 at 78
+enemies: 6 TowerBreaker on road 3 at 78
+enemies: 8 KiteSurfer on road 3 at 78
 set: square_kinds.*.Amount = 0
 
 [Strong, square 5]
@@ -41,29 +41,29 @@ enemies: 8 KiteSurfer on road 3 at 248
 set: square_kinds.*.Amount = 0
 
 [A freezer on Crowds]
-tower: Freezer 6/2 on square 6
-enemies: 40 Surfer on road 1 at 77
-enemies: 6 TowerBreaker on road 1 at 77
-enemies: 8 KiteSurfer on road 1 at 77
+tower: Freezer 6/2 on square 21
+enemies: 40 Surfer on road 3 at 78
+enemies: 6 TowerBreaker on road 3 at 78
+enemies: 8 KiteSurfer on road 3 at 78
 
 [A freezer on Crowds, without]
-tower: Freezer 6/2 on square 6
-enemies: 40 Surfer on road 1 at 77
-enemies: 6 TowerBreaker on road 1 at 77
-enemies: 8 KiteSurfer on road 1 at 77
+tower: Freezer 6/2 on square 21
+enemies: 40 Surfer on road 3 at 78
+enemies: 6 TowerBreaker on road 3 at 78
+enemies: 8 KiteSurfer on road 3 at 78
 set: square_kinds.*.Amount = 0
 
 [A fan on Crowds]
-tower: GiantFan 6/2 on square 6
-enemies: 40 Surfer on road 1 at 77
-enemies: 6 TowerBreaker on road 1 at 77
-enemies: 8 KiteSurfer on road 1 at 77
+tower: GiantFan 6/2 on square 21
+enemies: 40 Surfer on road 3 at 78
+enemies: 6 TowerBreaker on road 3 at 78
+enemies: 8 KiteSurfer on road 3 at 78
 
 [A fan on Crowds, without]
-tower: GiantFan 6/2 on square 6
-enemies: 40 Surfer on road 1 at 77
-enemies: 6 TowerBreaker on road 1 at 77
-enemies: 8 KiteSurfer on road 1 at 77
+tower: GiantFan 6/2 on square 21
+enemies: 40 Surfer on road 3 at 78
+enemies: 6 TowerBreaker on road 3 at 78
+enemies: 8 KiteSurfer on road 3 at 78
 set: square_kinds.*.Amount = 0
 
 [Slow, square 19]
