@@ -1896,7 +1896,8 @@ namespace
 					// The Fire Trail burns at the wheels you see, and those stand on the ground while the car does.
 					if (Car->GetState().GroundedWheels == 4 && !Scene.bCrowd) for (int32 Rear = 2; Rear < 4; ++Rear)
 					{
-						const FVector Gap = Car->WheelFoot(Rear) - Car->WheelGround(Rear);
+						// The contact is from the start of the last physics step, 1/120 s ago, and the car has driven on since: 22 cm at full speed.
+						const FVector Gap = Car->WheelFoot(Rear) - Car->WheelGround(Rear) - Car->GetVelocity() / 120.;
 						Low = FMath::Max(Low, FMath::Abs(Gap | Car->GetActorUpVector())); Along = FMath::Max(Along, FMath::Abs(Gap | Car->GetActorForwardVector()));
 					}
 					for (int32 k = 0; k < (M.bOnePipe ? 1 : 2); ++k)
