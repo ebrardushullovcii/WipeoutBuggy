@@ -2,6 +2,10 @@
 #include "MenuTest.h"
 #include "BuggyPawn.h"
 #include "BuildRules.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "EngineUtils.h"
+#include "MapActors.h"
 #include "Crowd.h"
 #include "Dom/JsonObject.h"
 #include "MenuScreens.h"
@@ -46,6 +50,22 @@ void AMenuTest::FillSquares()
 		Menu->StartRound();
 	}, [this, Sites, First, Second] { return !Menu->IsOpen() && Sites.Num() >= 6 && First >= 0 && Second >= 0; }, false });
 	if (First == INDEX_NONE || Second == INDEX_NONE) return;
+	const auto StonesMatch = [this](bool Expected)
+	{
+		int32 Count = 0;
+		for (TActorIterator<AArtInstances> It(GetWorld()); It; ++It)
+		{
+			TInlineComponentArray<UInstancedStaticMeshComponent*> All(*It);
+			for (const UInstancedStaticMeshComponent* C : All)
+			{
+				if (!C->GetStaticMesh() || !TowerSquares::IsStone(C->GetStaticMesh()->GetName())) continue;
+				if (C->IsVisible() != Expected) return false;
+				++Count;
+			}
+		}
+		UE_LOG(LogTemp, Display, TEXT("PLOT old markers: %d meshes, visible %d"), Count, int32(Expected));
+		return Count > 0;
+	};
 	// Use the normal chase camera on an open road while the player can actually drive.
 	if (!CardsOnly) Stops.Add({ TEXT("moving"), 2.4f, [this]
 	{
@@ -94,7 +114,7 @@ void AMenuTest::FillSquares()
 		if (!FilmOnly) Round->Car()->BackToStart();
 		Round->SkipTo(12); Round->Xp = 6000; Round->SetBuilding(true);
 		UI()->MouseMoved({ 1, 1 });
-	}, [this, UI, Sites, Pad]
+	}, [this, UI, Sites, Pad, StonesMatch]
 	{
 		for (int32 I : Sites)
 		{
@@ -103,12 +123,12 @@ void AMenuTest::FillSquares()
 			UE_LOG(LogTemp, Display, TEXT("PLOT check: %d ok %d selected %d %s"), S.Id, int32(Spot.bOk), Spot.Square, *Spot.Why);
 			if (UI()->TestSpot(Pad(I)).X < 0 || !Spot.bOk || Spot.Square != I) return false;
 		}
-		return UI()->IsMapOpen();
+		return UI()->IsMapOpen() && StonesMatch(false);
 	} });
 	if (!FilmOnly && !CardsOnly)
 	{
-		Stops.Add({ TEXT("stones"), .45f, [this] { TowerSquares::bOldStones = true; TowerSquares::ShowStones(GetWorld()); }, nullptr });
-		Stops.Add({ TEXT("clean"), .45f, [this] { TowerSquares::bOldStones = false; TowerSquares::ShowStones(GetWorld()); }, nullptr });
+		Stops.Add({ TEXT("stones"), .45f, [this] { TowerSquares::bOldStones = true; TowerSquares::ShowStones(GetWorld()); }, [StonesMatch] { return StonesMatch(true); } });
+		Stops.Add({ TEXT("clean"), .45f, [this] { TowerSquares::bOldStones = false; TowerSquares::ShowStones(GetWorld()); }, [StonesMatch] { return StonesMatch(false); } });
 	}
 	const auto Hover = [this, UI, Pad, Aim](int32 I, float Seconds, FString Label)
 	{

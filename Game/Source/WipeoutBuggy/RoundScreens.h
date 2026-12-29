@@ -248,7 +248,7 @@ private:
 	/** Seconds left over every chest you can see. */
 	void ChestTags(const Sign::FPainter& P) const;
 	void SquareTags(const Sign::FPainter& P) const;
-	void SquareGain(const Sign::FPainter& P) const;
+	void SquareGain(const Sign::FPainter& P);
 	class ATowerActor* BuildOnSite(int32 Site, FName Type);
 	void CarrierTags(const Sign::FPainter& P, TArray<FBox2f>* BuildBoxes = nullptr) const;
 	SignRoom::FArrows MakeRoom() const;

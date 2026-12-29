@@ -1,6 +1,6 @@
 # Special tower squares
 
-*Built 29 December 2026 for the version after 13.1. The owner decided: few squares, 6 to 8 on each map, each gives a tower something extra, and the map shows what. The kinds, places and numbers are the agents' choice. Nobody has seen or played it in Unreal yet.*
+*Built 29 December 2026 for the version after 13.1. The owner decided: few squares, 6 to 8 on each map, each gives a tower something extra, and the map shows what. The kinds, places and numbers are the agents' choice. The in-game walkthrough checks the squares from the road and in the build view.*
 
 Towers can stand almost anywhere, so 35 to 43 marked squares had no point any more. Now each map has eight, Redwater seven. Building there is worth something, and each one stands where that costs you something: far from the tank, off the road, or right at the end.
 
@@ -33,9 +33,9 @@ The numbers are in `data/square_kinds.csv`, the places in the column `Kind` of `
 
 ## What you see
 
-- **While building:** the square in its color with its sign. Point at it and it says what it gives, like "25% more range". With a tower in hand, the squares that help it light up with their gain, like "+25%", and the others step back. Beside the one you point at, its meters show the gain in gold, like beside an upgrade. Under a tower the color and a small sign stay. The preview's ring already has the extra range.
+- **While building:** the square in its color with its sign. Point at it and it says what it gives, like "25% more range". With a tower in hand, the squares that help it light up with their gain, like "+25%", and the others step back. Beside the one you point at, its meters show the gain in gold, like beside an upgrade. Under a tower the color and a small sign stay. The preview's ring already has the extra range. Select a built tower to see the bonus at the bottom of its card. The card lists both bonuses after a merge.
 - **While driving:** the same color on the ground, and the sign over free squares up to 90 m away. Chests go first when there is no room.
-- **The old squares are only ground.** Their stones, chains and painted stands are hidden when a map opens.
+- **The old squares are only ground.** Their stones, chains and painted stands are hidden when a map opens. The Airport scenery controls leave those stands to the Special squares page. On Ship, loose deck chairs and beach balls start clear of the marked squares. They can still slide across them later.
 
 ## How it works with everything else
 
@@ -71,6 +71,8 @@ The names come from the maps' Blender files. None of these models stops a car. T
 2. What lies under them is finished ground, without a hole or a color that doesn't fit. If it isn't, that map needs a new import without its berths, and grass there.
 3. The colored rings lie on the ground and don't flicker, also on the Ship and in the snow.
 4. The signs are readable from the car and in the building view.
+
+Run `-MenuTest=squares` on a defence map with its usual wave list. Each approach uses the chase camera, records the distance to the nearest road and checks the ground at nine points. Returning the car to its start before trying every square catches places the car would block. The same run buys, upgrades, sells, undoes, merges and continues a saved round. The merge is enabled for this test. On Coast, `-OldSquares=<file>` accepts the old fixture listed above. Use `-SquareCards` on Coast for the six bonuses and cases in which a tower gets nothing or needs a later tier.
 
 **Later, if somebody wants more:** real models for the six signs would need one import for each map. Nothing waits for that.
 
@@ -197,7 +199,7 @@ X and Y are metres, as in `map_sites.csv`. Distances are to the middle of the ro
 
 XP always saves 40% faster. A tower that hits rarely gets little from Slow: a lightning tower on Overcharge gained nothing.
 
-**Do flyers come by, and does XP earn early?** Kites were sent down each of the four roads of every map: a lightning tower without upgrades on the Flyers square hits some from every road, and on the Dam and at the Airport it only just reaches part of them. A water cannon on each XP square hits surfers in waves 1 to 3.
+**Do flyers come by, and does XP earn early?** Before the Ship’s Flyers bonus moved from square 14 to 26, kites were sent down each of the four roads of every map. A lightning tower without upgrades on the Flyers square hit some from every road. On the Dam and at the Airport it only just reached part of them. A water cannon on each XP square hits surfers in waves 1 to 3.
 
 **Against the version before, whole rounds.** The same 64 rounds on each of the eight maps, once in 13.1 and once with special squares, 512 rounds for each number:
 

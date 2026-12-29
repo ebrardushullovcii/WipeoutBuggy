@@ -2114,8 +2114,8 @@ void SRoundScreens::BuildMap(FPainter& P)
 	if (bCompare && bLanding) Landing(P, true);
 	CarrierTags(P, &TagBoxes);
 	CarMarker(P, FBox2f(FVector2f(0, 145), FVector2f(RackWidth(), MapBottom())));
-	SaySpot(P);
 	SquareGain(P);
+	SaySpot(P);
 	if (bCompare) { LandingCard(P); MergeSign(P); Overview(P); return; }
 	Wallet(P, 30);
 	const bool bPlacing = !Pick.IsNone() || Pad != INDEX_NONE || bHeld;
@@ -2635,7 +2635,7 @@ void SRoundScreens::RangeMap(const FPainter& P, const ATowerActor& T) const
 }
 
 /** The tower in hand on a special square: its three meters like beside an upgrade, and in gold what the square adds. The sign says against whom. */
-void SRoundScreens::SquareGain(const FPainter& P) const
+void SRoundScreens::SquareGain(const FPainter& P)
 {
 	if (Pick.IsNone() || Chosen.IsValid()) return;
 	const FString On = Spots.Current.ToString();
@@ -2668,6 +2668,8 @@ void SRoundScreens::SquareGain(const FPainter& P) const
 	const FVector2f Box(318.f, 26.f + 27.f * Rows.Num());
 	const bool bLeft = Mid.X + 52.f + Box.X > RackWidth() - 12.f;
 	const FVector2f At(bLeft ? Mid.X - 52.f - Box.X : Mid.X + 52.f, FMath::Clamp(Mid.Y - Box.Y - 16.f, 130.f, MapBottom() - Box.Y - 70.f));
+	// The longer XP and slow descriptions need the same clearance as the towers themselves.
+	TagBoxes.Add(FBox2f(At, At + Box));
 	P.Plate(EPlate::Navy, At, Box);
 	TowerSquares::Draw(P, Kind, At + FVector2f(34, Box.Y * .5f), 21.f);
 	for (int32 I = 0; I < Rows.Num(); ++I)
