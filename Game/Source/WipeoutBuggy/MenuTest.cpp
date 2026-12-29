@@ -55,6 +55,7 @@
 #include "SmallShapes.h"
 #include "Surprises.h"
 #include "TowTower.h"
+#include "TowerSquares.h"
 #include "Tutorial.h"
 #include "TowerActor.h"
 #include "Trucks.h"
@@ -492,15 +493,26 @@ void AMenuTest::Fill()
 			Round->Car()->bAutoDrive = true; Round->Car()->AutoInput = FBuggyInput();
 			Round->Car()->PlaceAt(FVector(To.X, To.Y, Round->Crowd()->Ground(To, float(P.Z)) + 90.f), FVector(-Way.Y, Way.X, 0)); // sideways, or signs and the tower itself stand in the picture
 		};
-		// The two squares, and one more for a second tower: the first ones that a lightning tower fits on.
+		// Its first place, a special square with a road beside it, and two more for a second tower. The old squares are ordinary ground, so only a special one draws the tower to its middle.
 		const TSharedRef<TArray<int32>> At = MakeShared<TArray<int32>>();
 		const auto Same = [](const ATowerActor* T) { return T && T->Info->Name == "LightningTower" && T->Tier[0] == 4 && T->Tier[1] == 2 && FMath::IsNearlyEqual(T->Bar, 123.f, .5f) && FMath::IsNearlyEqual(T->Health, T->MaxHealth * .5f, 1.f); };
 		const auto Sign = [this](const TCHAR* Says) { bool b; return FTow::Sign(*Round, b).StartsWith(Says); };
+		const TSharedRef<FBuildSpot> Spot = MakeShared<FBuildSpot>();
 		Stops = { { TEXT("start"), 1.5f, [this] { Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
 			{ TEXT("build"), 1.5f, [this, At]
 				{
 					Round->bEndlessHealth = false; Round->Xp = 100000; Round->Car()->DriveThis("TowTruck"); Round->SwapDriver("TinaTorque");
-					for (int32 i = 0; i < Round->Map().OwnSites && At->Num() < 4; ++i) if (Round->CanBuild(i, "LightningTower")) At->Add(i);
+					for (int32 i = 0; i < Round->Map().OwnSites && At->Num() < 4; ++i) if (Round->CanBuild(i, "LightningTower") && TowerSquares::IsQuiet(Round->Map().Sites[i])) At->Add(i);
+					if (At->Num() == 4)
+					{
+						float Least = 1e9f;
+						for (int32 i = 0; i < Round->Map().OwnSites; ++i)
+						{
+							const FVector P = Round->Map().Sites[i].Where; const FVector2f Flat{ float(P.X), float(P.Y) };
+							if (TowerSquares::Of(Round->Map().Sites[i]) == TowerSquares::None || !Round->CanBuild(i, "LightningTower") || FVector::Dist2D(P, Round->Map().Sites[(*At)[0]].Where) < 3500. || FVector::Dist2D(P, Round->Map().Sites[(*At)[2]].Where) < 3500.) continue;
+							for (const FRoad& Road : Round->Map().Roads) if (const float Far = FVector2f::Distance(Road.At(Road.Closest(Flat)), Flat); Far < Least) { Least = Far; (*At)[1] = i; }
+						}
+					}
 					ATowerActor* T = Round->Build((*At)[0], "LightningTower");
 					for (int32 i = 0; i < 4; ++i) { if (i < 2) T->Upgrade(1); T->Upgrade(0); }
 					T->Bar = 123.f; T->Health = T->MaxHealth * .5f; T->Every("towed", 1000.f);
@@ -524,12 +536,12 @@ void AMenuTest::Fill()
 			{ TEXT("wave"), 1.f, [this] { Round->StartWave(); Round->SkipQueue(); Round->DropSurfers(5); }, [this] { return Round->GetPhase() == ERoundPhase::Fighting && FTow::Load(); }, false },
 			{ TEXT("wave_over"), 6.f, [this] { Round->SkipQueue(); Round->Crowd()->Clear(); }, [this] { return Round->GetPhase() == ERoundPhase::Ready && FTow::Load(); }, true, true },
 			{ TEXT("taken"), 1.f, [this, Beside, At] { Beside((*At)[2], 12.f); }, [this, At] { return !FTow::SetDown(*Round, (*At)[2]) && FTow::Load(); }, false },
-			// Right on the square first: it waits until the truck has left it.
-			{ TEXT("waits"), 1.f, [this, Beside, At] { Beside((*At)[1], 3.f); Press(EKeys::F); }, [this, Here, At, Sign] { return FTow::Load() && Sign(TEXT("Drive off")) && !Here((*At)[1]); } },
+			// Right on the special square first: it waits until the truck has left it.
+			{ TEXT("waits"), 1.f, [this, Beside, At] { Beside((*At)[1], 3.f); Press(EKeys::F); }, [this, Here, At, Sign] { return FTow::Load() && Sign(TEXT("Drive on")) && !Here((*At)[1]); } },
 			{ TEXT("down"), 1.5f, [Beside, At] { Beside((*At)[1], 12.f); }, [this, Here, Same, At]
 				{
 					ATowerActor* T = Here((*At)[1]);
-					return !FTow::Load() && !Here((*At)[0]) && Same(T) && !T->Every("towed", 1000.f) && !T->IsKnockedOut() && !T->IsHidden() && T->GetActorEnableCollision() && Round->AllTowers().Num() == 2 && Round->Tower(T->Index) == T;
+					return !FTow::Load() && !Here((*At)[0]) && Same(T) && T->Squares != 0 && !T->Every("towed", 1000.f) && !T->IsKnockedOut() && !T->IsHidden() && T->GetActorEnableCollision() && Round->AllTowers().Num() == 2 && Round->Tower(T->Index) == T;
 				} },
 			{ TEXT("shoots"), 8.f, [this, At]
 				{
@@ -552,6 +564,30 @@ void AMenuTest::Fill()
 					if (!Differs.IsEmpty()) UE_LOG(LogTemp, Display, TEXT("MENU: saved: %s"), *Differs);
 					return Differs.IsEmpty() && !FTow::Load() && T && !T->IsKnockedOut() && T->Tier[0] == 4;
 				}, false },
+			// Any other ground: the button, and simply driving on. It comes down where the light stood, not at the next square.
+			{ TEXT("ground"), .5f, [this, Spot]
+				{
+					*Spot = FBuildSpot();
+					Round->Car()->DriveThis("TowTruck"); Round->TakeCar();
+					for (int32 x = -90; x <= 90 && !Spot->bOk; x += 6) for (int32 y = -90; y <= 90 && !Spot->bOk; y += 6)
+					{
+						const FBuildSpot Try = FBuildRules::Check(*Round, Round->Map().Tank + FVector2f(x, y) * 100.f, "LightningTower");
+						bool bAlone = Try.bOk && Try.Square == INDEX_NONE;
+						for (int32 i = 0; bAlone && i < Round->Map().OwnSites; ++i) bAlone = FVector::Dist2D(Round->Map().Sites[i].Where, Try.Where) > 2500.;
+						if (bAlone) *Spot = Try;
+					}
+					if (!Spot->bOk || !FTow::Hook(*Round, *Round->Tower(0))) return;
+					// Away from the tank, so nothing stands in its way.
+					const FVector2f Way = (FVector2f(float(Spot->Where.X), float(Spot->Where.Y)) - Round->Map().Tank).GetSafeNormal();
+					Round->Car()->bAutoDrive = true; Round->Car()->AutoInput = FBuggyInput();
+					Round->Car()->PlaceAt(Spot->Where + FVector(0, 0, 90), FVector(Way.X, Way.Y, 0));
+					Press(EKeys::F);
+				}, [Spot, Sign] { return Spot->bOk && FTow::Load() && Sign(TEXT("Drive on")); } },
+			{ TEXT("drives_on"), 3.f, [this] { Round->Car()->AutoInput.Throttle = 1.f; }, [this, Spot]
+				{
+					const ATowerActor* T = Round->Tower(0);
+					return !FTow::Load() && T && T->Site->bAdded && FVector::Dist2D(T->GetActorLocation(), Spot->Where) < 150. && T->Tier[0] == 4 && !T->IsKnockedOut() && !T->IsHidden();
+				}, true, true },
 			// Every kind there is, one after the other: up on the hook, a few pictures there, and down on another square.
 			{ TEXT("kinds"), 60.f, [this, Beside, At] { Round->Car()->DriveThis("TowTruck"); Round->TakeCar(); Beside((*At)[1], 9.f); KillsWas = 0; ChestTime = 0.f; Differs.Reset(); }, [this]
 				{

@@ -4596,6 +4596,76 @@ namespace
 		(void)World;
 	}
 
+	/** What a player does: presses the button wherever a tower may stand and simply drives on. It comes down where the light stands, on open ground and on special squares, alone and in the middle of the flood. */
+	static void TestTowTruckDrivesOn()
+	{
+		for (const bool bFlood : { false, true })
+		{
+			FTow::Forget(); // the harness never closes the round before this one
+			ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+			UWorld* World = OpenCleanCoast(Round, Car, bFlood ? 508 : 507, "tow_drives_on");
+			if (!Round || !Car) return;
+			const std::string Where = bFlood ? "tow drives on, in the flood: " : "tow drives on: ";
+			Car->DriveThis("TowTruck"); Round->ResetTrick();
+			Round->bEndlessHealth = true;
+			const int32 Quiet = QuietSquare(*Round, "WaterCannon");
+			if (Quiet == INDEX_NONE || !Round->Build(Quiet, "WaterCannon")) { Expect(false, Where + "a tower"); return; }
+			if (bFlood)
+			{
+				Round->SkipTo(24); Round->StartWave(); StepWorld(World, 14.f);
+				Expect(ACrowd::bBreakingWaves && Round->Crowd()->Alive() > 300, Where + "the flood is there, " + std::to_string(Round->Crowd()->Alive()) + " surfers");
+			}
+			FRandomStream D(31);
+			int32 Ground = 0, Special = 0;
+			for (int32 Go = 0; Go < 400 && (Ground < 6 || Special < 6); ++Go)
+			{
+				if (Round->IsPicking()) Round->Loot()->Close();
+				Round->Trick = FCarTrick();
+				const bool bSquare = Ground >= 6 || (Go % 2 && Special < 6);
+				if (!FTow::Load() && !FTow::Hook(*Round, *Round->AllTowers()[0])) { Expect(false, Where + "hooked"); return; }
+				FVector2f At = Round->Map().Tank + FVector2f(D.FRandRange(-14000, 14000), D.FRandRange(-14000, 14000));
+				if (bSquare)
+				{
+					const FTowerSite& S = Round->Map().Sites[D.RandRange(0, Round->Map().OwnSites - 1)];
+					if (TowerSquares::Of(S) == TowerSquares::None) continue;
+					At = FVector2f(S.Where.X + D.FRandRange(-700, 700), S.Where.Y + D.FRandRange(-700, 700));
+				}
+				if (!Round->Crowd()->Grid.CanWalk(At)) continue;
+				const float Angle = D.FRandRange(0.f, 2.f * PI), Speed = Go % 3 ? 1500.f : 0.f;
+				Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); Car->AutoInput.Throttle = Speed > 0.f ? 1.f : 0.f;
+				Car->PlaceAt(FVector(At.X, At.Y, Round->Crowd()->Grid.HeightAt(At) + 100.f), FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0), Speed);
+				StepWorld(World, Speed > 0.f ? .1f : .5f);
+				// Where the sign's promise is: a square close by, or else the ground under the truck.
+				bool bReady = false; float Far = 0.f;
+				const FString Says = FTow::Sign(*Round, bReady);
+				const int32 Site = FTow::Square(*Round, Far);
+				const FVector Truck = Car->GetActorLocation();
+				const bool bNear = Site != INDEX_NONE && Far <= 1600.f;
+				const FBuildSpot Spot = FBuildRules::Check(*Round, FVector2f(Truck.X, Truck.Y), "WaterCannon", FTow::Load());
+				Expect(bReady == (bNear || Spot.bOk), Where + "the sign knows whether it can stand here: " + ToUtf8(*Says));
+				if (!bReady) { Expect(Says == Spot.Why && !Says.IsEmpty(), Where + "and says why not"); continue; }
+				const FVector Goal = bNear ? Round->Map().Sites[Site].Where : Spot.Where;
+				Expect(FTow::Press(*Round) && FTow::Sign(*Round, bReady) == TEXT("Drive on, it lands here"), Where + "the button takes it");
+				Car->AutoInput.Throttle = 1.f;
+				float Took = 0.f;
+				while (FTow::Load() && Took < 10.f) { World->Step(1.f / 60.f); Took += 1.f / 60.f; }
+				const ATowerActor* T = Round->AllTowers()[0];
+				Expect(!FTow::Load() && T && !T->bTowed && !T->IsHidden(), Where + "it comes down while driving on, after " + std::to_string(Took) + " s");
+				if (FTow::Load() || !T) return;
+				Expect(FVector::Dist2D(T->GetActorLocation(), Goal) < 1., Where + "exactly where the light stood");
+				const bool bOnSpecial = TowerSquares::Of(*T->Site) != TowerSquares::None;
+				Expect(!bOnSpecial || T->Squares != 0, Where + "a special square gives its bonus at once");
+				(bOnSpecial ? Special : Ground) += T->Site->bAdded || bOnSpecial;
+			}
+			Expect(Ground >= 6 && Special >= 6, Where + "both kinds of places, " + std::to_string(Ground) + " and " + std::to_string(Special));
+			// Starting over with one on the hook leaves nothing hanging.
+			Expect(FTow::Load() || FTow::Hook(*Round, *Round->AllTowers()[0]), Where + "hooked once more");
+			Round->Restart();
+			World->Step(1.f / 60.f);
+			Expect(!FTow::Load() && !FTow::Picture() && Round->AllTowers().IsEmpty(), Where + "a new round starts with an empty hook");
+		}
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -4733,6 +4803,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "special_square_room_and_signs", TestSpecialSquareRoomAndSigns },
 		{ "saved_towers_stay_on_old_squares", TestSavedTowersStayOnOldSquares },
 		{ "tow_truck_sets_down_anywhere", TestTowTruckSetsDownAnywhere },
+		{ "tow_truck_drives_on", TestTowTruckDrivesOn },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 
