@@ -184,4 +184,18 @@ X and Y are metres, as in `map_sites.csv`. Distances are to the middle of the ro
 
 ## Counts
 
-Being counted. The numbers follow in the same pull request.
+**What one tower gets out of it.** The same tower on the same square of the Coast with the effect and without, against the same crowd, all played in the game's own code: `python3 harness/harness.py run harness/scenarios/special-squares.txt`. 24 rounds each.
+
+| Kind | Tower | Crowd | Damage |
+|---|---|---|---:|
+| Crowds | Water cannon | mixed | +13% |
+| Crowds | Giant Fan | mixed | +18% |
+| Crowds | Freezer | mixed | +37% |
+| Strong | Water cannon | mixed | +13% |
+| Slow | Lighthouse | ordinary and strong | +21% |
+| Flyers | Lightning tower | only flyers | +51% |
+| Far | Lightning tower | on two roads | +33% |
+
+XP always saves 40% faster. A tower that hits rarely gets little from Slow: a lightning tower on Overcharge gained nothing.
+
+**Against the version before, whole rounds:** being counted. The numbers follow in the same pull request.
