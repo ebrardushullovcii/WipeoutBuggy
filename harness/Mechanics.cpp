@@ -1519,24 +1519,43 @@ namespace
 			Expect(false, "no walkable road for the crossing");
 			return;
 		}
-		Car->PlaceAt(FVector(Place.X, Place.Y, C.RoadGround(0, 45.f) + 100.), FVector::ForwardVector, 0.f);
-		S.CrestCentre = Place + FVector2f(3000.f, 0.f);
-		S.Pos = FVector(S.CrestCentre.X, S.CrestCentre.Y, 0.);
+		const FVector2f InFront = Round->Map().Roads[0].At(68.f);
+		const FVector2f Facing = (InFront - Place).GetSafeNormal();
+		Car->PlaceAt(FVector(Place.X, Place.Y, C.Grid.HeightAt(Place) + 100.), FVector(Facing.X, Facing.Y, 0.), 0.f);
+		S.CrestCentre = InFront;
+		S.Pos = FVector(InFront.X, InFront.Y, C.Grid.HeightAt(InFront) + 60.f);
+		S.bFree = true;
 		S.CrestSlot = FVector2f::ZeroVector;
 		constexpr float Dt = 1.f / 30.f;
 		C.RideBreaker(S, Dt);
-		const FVector2f Way = S.RideTo;
+		const FVector2f Way = S.CrestCentre;
 		Expect(S.bCommitted, "crest committed");
 		Car->PlaceAt(Car->GetActorLocation() + FVector(0., 2000., 0.), FVector::ForwardVector, 0.f);
 		for (int i = 0; i < 100 && S.bInBreaker; ++i)
 		{
 			S.MoodTime += Dt;
 			C.RideBreaker(S, Dt);
-			if (S.bInBreaker) Expect(S.RideTo == Way, "no steering after a dodge");
+			if (S.bInBreaker) Expect(S.CrestCentre == Way, "no steering after a dodge");
 		}
 		Expect(ACrowd::IsFoe(S) && S.SoftUntil > C.Clock(), "the wave breaks at the crossing");
 		C.Hurt(S, .1f, { INDEX_NONE, "SquirtGun" });
 		Expect(S.bDead && C.Alive() == 11, "one real hit sends a landed rider flying");
+		FSurfer& Miss = C.Surfers[3];
+		Miss.Along = Round->Map().Roads[0].Length() * .63f;
+		Miss.Off = 0.f;
+		const FVector2f Late = Round->Map().Roads[0].At(Miss.Along);
+		Miss.Pos = FVector(Late.X, Late.Y, C.RoadGround(0, Miss.Along));
+		const FVector Before = Miss.Pos;
+		C.RideBreaker(Miss, Dt);
+		Expect(Miss.Pos == Before && ACrowd::IsFoe(Miss) && Miss.Mood == ESurferMood::Walk && !Miss.bFree && Miss.SoftUntil < C.Clock(),
+			"a missed crossing resumes the same road without a free kill");
+		FSurfer& Blocked = C.Surfers[4];
+		Blocked.Pos = FVector(Place.X, Place.Y, C.Grid.HeightAt(Place) + 850.f);
+		Blocked.bFree = Blocked.bCommitted = true;
+		Blocked.CrestCentre = InFront;
+		const FVector High = Blocked.Pos;
+		C.RideBreaker(Blocked, Dt);
+		Expect(Blocked.Pos == High && ACrowd::IsFoe(Blocked), "a deck height mismatch ends the ride without dropping a floor");
 		ACrowd::bBreakingWaves = false;
 		C.Surfers[2].Pos = FVector(Place.X, Place.Y, C.Grid.HeightAt(Place));
 		C.Surfers[2].CrestCentre = Place;

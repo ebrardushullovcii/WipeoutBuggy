@@ -1266,7 +1266,8 @@ bool ACrowd::BreakingWave(int32 Road, int32 Count)
 		FSurfer& S = Surfers[First + i];
 		if (S.bDead || S.bChestCarrier || S.Info->Name != Name) continue;
 		SetMood(S, ESurferMood::Ride);
-		S.bInBreaker = S.bSurfsToCar = S.bFree = true;
+		S.bInBreaker = S.bSurfsToCar = true;
+		S.bFree = false;
 		S.LeaveAt = 0.f;
 		S.Gate = INDEX_NONE;
 		S.CrestCentre = Origin;
@@ -1280,73 +1281,132 @@ bool ACrowd::BreakingWave(int32 Road, int32 Count)
 void ACrowd::RideBreaker(FSurfer& S, float Dt)
 {
 	const ABuggyPawn* Car = Round->Car();
+	const FRoad& Road = Map->Roads[S.Road];
 	const FVector At = Car ? Car->GetActorLocation() : S.Pos;
-	const FVector2f Here(At.X, At.Y), ToCar = Here - S.CrestCentre;
+	const FVector2f Here(At.X, At.Y), Start = S.Flat();
 	const float Pace = FMath::Clamp(SpeedScale, 0.f, 1.f);
-	const float Speed = 1250.f * Pace;
-	// Reach the road ahead before turning in. A group coming from behind
-	// skirts the car instead of going straight through it on the way out.
-	const FVector Nose = Car ? Car->GetActorForwardVector() : FVector::ForwardVector;
-	const FVector2f Forward = FVector2f(Nose.X, Nose.Y).GetSafeNormal();
-	const FVector2f Right(-Forward.Y, Forward.X);
-	if (!S.bCommitted)
+	const float Step = 2500.f * Pace * Dt;
+	const bool bClose = FVector2f::DistSquared(Here, Start) < FMath::Square(520.f) && FMath::Abs(S.Pos.Z - At.Z) < 230.;
+	const auto Land = [&](bool bSplash)
 	{
-		const FVector V = Car ? Car->GetState().Velocity : FVector::ZeroVector;
-		const FVector2f Drive(V.X, V.Y);
-		const float Along = -FVector2f::DotProduct(ToCar, Forward), Across = -FVector2f::DotProduct(ToCar, Right);
-		const float Ahead = FMath::Clamp(Drive.Size() * 3.2f, 3800.f, 5200.f);
-		const bool bLinedUp = Along > 1800.f && Along < Ahead + 600.f && FMath::Abs(Across) < 1050.f;
-		S.bCommitted = bLinedUp || S.MoodTime > 17.f;
-		if (S.bCommitted)
+		S.Vel = FVector::ZeroVector;
+		S.StuckAt = S.Flat();
+		S.StuckTime = 0.f;
+		if (bSplash)
 		{
-			// Once the driver can see the line, commit. No correcting a dodge.
-			const float Lead = FMath::Min(2.f, ToCar.Size() / FMath::Max(Speed + Drive.Size(), 1.f));
-			const FVector2f Aim = ToCar + (Drive * Lead).GetClampedToMaxSize(ToCar.Size() * .68f);
-			S.RideTo = Aim.GetSafeNormal();
-			S.RideCrossing = S.MoodTime + FMath::Min(5.f, (Aim.Size() - S.CrestSlot.X) / FMath::Max(Speed, 1.f));
-			if (Now >= NextCrestSound && bLinedUp)
-			{
-				NextCrestSound = Now + 1.2;
-				Round->Noise("TsunamiWave", S.Pos + FVector(ToCar.X, ToCar.Y, 0.) * .5, .75f);
-			}
+			S.SoftUntil = Now + 2.;
+			S.NextAttack = FMath::Max(S.NextAttack, S.SoftUntil);
 		}
-		else
-		{
-			const float Pass = Along < 1100.f ? (Across < 0.f ? -2400.f : 2400.f) : 0.f;
-			S.RideTo = (ToCar + Forward * Ahead + Right * Pass).GetSafeNormal();
-		}
-	}
-	const FVector2f Dir = S.RideTo;
-	const float Glide = S.bCommitted ? Speed : 2500.f * Pace;
-	S.CrestCentre += Dir * (Glide * Dt);
-	// Spread across the road before turning, so the riders never swap sides
-	// or bunch up as the crest turns to face the driver.
-	const FVector2f Face = S.bCommitted ? Dir : -Forward, Side(-Face.Y, Face.X);
-	const FVector2f Goal = S.CrestCentre + Face * S.CrestSlot.X + Side * S.CrestSlot.Y;
-	const FVector2f Step = (Goal - S.Flat()).GetClampedToMaxSize(Glide * 1.45f * Dt);
-	S.Pos.X += Step.X;
-	S.Pos.Y += Step.Y;
-	S.Pos.Z = FMath::Max(Grid.HeightAt(S.Flat()), Grid.Water()) + 60.f;
-	S.Yaw = FMath::RadiansToDegrees(FMath::Atan2(Dir.Y, Dir.X));
-	const bool bClose = FVector2f::DistSquared(Here, S.Flat()) < FMath::Square(520.f) && FMath::Abs(S.Pos.Z - At.Z) < 230.;
-	if (bBreakingWaves && Car && !bClose && (!S.bCommitted || S.MoodTime < S.RideCrossing)) return;
-
-	S.Vel = FVector::ZeroVector;
-	if (!Grid.CanWalk(S.Flat()) || Grid.Left(S.Flat()) < 0.f)
+		SetMood(S, S.bFree ? ESurferMood::Roam : ESurferMood::Walk);
+		Play(S, ESurferClip::Run);
+	};
+	if (!bBreakingWaves || !Car || bClose || S.MoodTime >= 18.f)
 	{
-		// Continue as a normal board over water until there is somewhere to stand.
-		S.bInBreaker = false;
-		S.bRidesIn = true;
-		S.RideTo = Map->Tank;
+		Land(bBreakingWaves && bClose);
 		return;
 	}
-	S.StuckAt = S.Flat();
-	S.StuckTime = 0.f;
-	S.SoftUntil = Now + 2.;
-	S.NextAttack = FMath::Max(S.NextAttack, S.SoftUntil);
-	SetMood(S, ESurferMood::Roam);
-	Play(S, ESurferClip::Run);
+
+	// The road's measured height follows a bridge or deck, even over a second road.
+	// Only leave it where the walking surface matches. Test each rider's own lane,
+	// including the landing spot, so a row can narrow at the edge of a wall.
+	const auto ClearLane = [&](const FVector2f& From, const FVector2f& To)
+	{
+		const FVector2f D = To - From;
+		const float Len2 = D.SizeSquared();
+		if (!Grid.CanWalk(From) || !Grid.CanWalk(To) || Grid.Left(To) < 0.f) return false;
+		const int32 Steps = FMath::Max(1, FMath::CeilToInt(D.Size() / (Grid.CellSize() * .45f)));
+		float Prev = Grid.HeightAt(From);
+		for (int32 i = 1; i <= Steps; ++i)
+		{
+			const FVector2f P = From + D * (float(i) / Steps);
+			const float Z = Grid.HeightAt(P);
+			if (!Grid.CanWalk(P) || FMath::Abs(Z - Prev) > 55.f) return false;
+			Prev = Z;
+		}
+		if (bTowersDirty || BuiltForTowers != Round->AllTowers().Num()) RebuildTowers();
+		for (const FTowerSnap& T : TowerSnaps)
+		{
+			if (!T.bBlocks) continue;
+			const FVector2f Centre = T.Middle - From;
+			const FVector2f Near = D * FMath::Clamp((D | Centre) / FMath::Max(1.f, Len2), 0.f, 1.f);
+			const FVector2f Gap = Near - Centre;
+			const FVector2f Side = Gap - T.Axis * (T.bLong ? FMath::Clamp(Gap | T.Axis, -900.f, 900.f) : 0.f);
+			if (Side.SizeSquared() < FMath::Square(T.BaseRoom)) return false;
+		}
+		return true;
+	};
+	const FVector Nose = Car->GetActorForwardVector();
+	const FVector2f Forward = FVector2f(Nose.X, Nose.Y).GetSafeNormal(), Right(-Forward.Y, Forward.X);
+	const FVector V = Car->GetState().Velocity;
+	const FVector2f Drive(V.X, V.Y);
+	const FVector2f Slot = -Forward * S.CrestSlot.X - Right * S.CrestSlot.Y;
+	const float Ahead = FMath::Clamp(Drive.Size() * 3.2f, 3800.f, 5200.f);
+	const FVector2f Gate = Here + Forward * Ahead + Slot;
+	const FVector2f Finish = Here + Drive.GetClampedToMaxSize(1300.f) * 1.25f - Right * S.CrestSlot.Y;
+	if (!S.bFree)
+	{
+		// No shortcut over scenery. Stay on the original road until both legs
+		// are open. A missed opportunity becomes ordinary tank pressure.
+		if (S.Along >= Road.Length() * .62f) { Land(false); return; }
+		if (S.MoodTime >= S.RideSide)
+		{
+			S.RideSide = S.MoodTime + .25f;
+			if (FVector2f::DistSquared(Start, Gate) < FMath::Square(11000.f)
+				&& FMath::Abs(S.Pos.Z - Grid.HeightAt(Start)) <= 105.
+				&& ClearLane(Start, Gate) && ClearLane(Gate, Finish))
+			{
+				S.bFree = true;
+				S.CrestCentre = Gate;
+			}
+		}
+		if (!S.bFree)
+		{
+			const float Along = S.Along + Step * .01f;
+			const float Wide = Room(S.Road, Along);
+			const float Off = FMath::Clamp(S.Off + FMath::Clamp(S.CrestSlot.Y * .38f - S.Off, -Step * .35f, Step * .35f), -Wide, Wide);
+			const FVector2f P = Road.At(Along, Off), Dir = Road.Forward(Along);
+			const float Z = RoadGround(S.Road, Along, Off) + 60.f;
+			if (FMath::Abs(Z - S.Pos.Z) > 125.) { Land(false); return; }
+			S.Along = Along;
+			S.Off = S.WantOff = Off;
+			S.Pos = FVector(P.X, P.Y, Z);
+			S.Yaw = FMath::RadiansToDegrees(FMath::Atan2(Dir.Y, Dir.X));
+			return;
+		}
+	}
+	if (!S.bCommitted)
+	{
+		const FVector2f Centre = Start - Slot - Here;
+		const float Long = Centre | Forward;
+		if (Long > 1800.f && Long < Ahead + 600.f && FMath::Abs(Centre | Right) < 1050.f)
+		{
+			if (!ClearLane(Start, Finish)) { Land(false); return; }
+			S.bCommitted = true;
+			S.CrestCentre = Finish;
+			if (Now >= NextCrestSound)
+			{
+				NextCrestSound = Now + 1.2;
+				Round->Noise("TsunamiWave", (S.Pos + At) * .5, .75f);
+			}
+		}
+		else if (S.MoodTime >= S.RideSide)
+		{
+			S.RideSide = S.MoodTime + .25f;
+			if (ClearLane(Start, Gate)) S.CrestCentre = Gate;
+		}
+	}
+	// The destination is fixed after the turn. Recheck actual steps too:
+	// a falling water level, a new tower or a dodge must not strand a rider.
+	const FVector2f Left = S.CrestCentre - Start;
+	const FVector2f Move = Left.GetClampedToMaxSize(S.bCommitted ? Step * .5f : Step);
+	const FVector2f P = Start + Move;
+	const float Z = Grid.HeightAt(P) + 60.f;
+	if (FMath::Abs(Z - S.Pos.Z) > 115. || !ClearLane(Start, P)) { Land(false); return; }
+	S.Pos = FVector(P.X, P.Y, Z);
+	S.Yaw = FMath::RadiansToDegrees(FMath::Atan2(Left.Y, Left.X));
+	if (Left.SizeSquared() <= Move.SizeSquared() + 1.f) Land(S.bCommitted);
 }
+
 
 void ACrowd::RidingIn(FSurfer& S, float Dt)
 {
