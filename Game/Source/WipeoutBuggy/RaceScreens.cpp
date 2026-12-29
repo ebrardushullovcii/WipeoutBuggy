@@ -104,6 +104,7 @@ int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	{
 		if (!bFlight)
 		{
+			SpeedLines(P);
 			// The player's own HUD size, as in RoundScreens.
 			SRaceScreens* Self = const_cast<SRaceScreens*>(this);
 			const float Full = W, FullH = H, K = FMath::Min(FGameSettings::Live.Hud, FMath::Max(1.f, W * .5f / 779.f));
@@ -138,6 +139,25 @@ int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 }
 
 // ================================================================ racing
+
+void SRaceScreens::SpeedLines(const FPainter& P) const
+{
+	const float Show = Me && Me->Car ? FRaceFeel::LinesNow(*Me->Car) : 0.f;
+	if (Show < .02f || Race->GetPhase() != ERacePhase::Race) return;
+	// They run out from where the road goes. The middle of the picture stays free: they begin past two thirds of the way to the edge.
+	const FVector2f Mid(W * .5f, H * .42f);
+	for (int32 i = 0; i < 34; ++i)
+	{
+		const float Seed = FMath::Frac(FMath::Sin(i * 12.9898f) * 43758.547f), Beat = (float)Now * (1.7f + Seed) + Seed * 7.f, T = FMath::Frac(Beat);
+		// Every time it comes back it takes another direction.
+		const float Angle = (i + FMath::Frac(FMath::Sin((i + FMath::FloorToFloat(Beat) * 34.f) * 78.233f) * 9631.7f)) * 2.f * PI / 34.f;
+		const FVector2f Way(FMath::Cos(Angle), FMath::Sin(Angle));
+		const float Edge = FMath::Min(Way.X != 0.f ? (Way.X > 0 ? W - Mid.X : Mid.X) / FMath::Abs(Way.X) : 1e9f, Way.Y != 0.f ? (Way.Y > 0 ? H - Mid.Y : Mid.Y) / FMath::Abs(Way.Y) : 1e9f);
+		const float From = Edge * FMath::Lerp(.7f, 1.02f, T), To = From + Edge * FMath::Lerp(.05f, .22f, T);
+		FLinearColor C = Cream; C.A = FMath::Min(Show, 1.2f) * .42f * FMath::Sin(T * PI);
+		if (C.A > .01f) P.Line({ Mid + Way * From, Mid + Way * To }, C, 1.5f + 3.5f * T * (.5f + Seed));
+	}
+}
 
 void SRaceScreens::Racing(const FPainter& P) const
 {

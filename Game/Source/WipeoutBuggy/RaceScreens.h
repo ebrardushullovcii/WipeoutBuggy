@@ -44,6 +44,8 @@ public:
 	void Paused(bool bAskAgain = false) { Asking = bAskAgain ? EAsk::Again : EAsk::Nothing; Spots.Focus("Resume"); }
 
 private:
+	/** Streaks that run from the middle of the picture to its edges while it goes fast. Under every sign. */
+	void SpeedLines(const Sign::FPainter& P) const;
 	void Racing(const Sign::FPainter& P) const;
 	/** Few signs: each one comes when it changes. The rules are in CalmScreen.h. */
 	void RacingCalm(const Sign::FPainter& P) const;

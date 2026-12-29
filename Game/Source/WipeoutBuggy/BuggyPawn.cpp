@@ -1264,6 +1264,23 @@ void ABuggyPawn::MakeEffects(float Dt)
 		(P.Solid < 1.f ? Dust : Puffs)->Add(P);
 	}
 
+	// Specks in the air on both sides of the road. They stand still, and the car drives past them: the eye reads its speed from what is close.
+	if (RaceNow.bOn && !bWrecked)
+	{
+		const float Speed = float(State.Velocity.Size2D()) * 0.01f;
+		RaceNow.DebtOfSpecks = FMath::Min(RaceNow.DebtOfSpecks + Dt * Speed * 2.2f * FRaceFeel::Specks * FRaceFeel::Strength, 12.f);
+		const FVector Ahead = State.Velocity.GetSafeNormal2D(), Right(-Ahead.Y, Ahead.X, 0.);
+		for (; RaceNow.DebtOfSpecks >= 1.f; RaceNow.DebtOfSpecks -= 1.f)
+		{
+			FPuff P;
+			P.Pos = GetActorLocation() + Ahead * RaceNow.Dice.FRandRange(1800.f, 3600.f) + Right * (RaceNow.Dice.FRandRange(260.f, 900.f) * (RaceNow.Dice.FRand() < 0.5f ? 1.f : -1.f)) + FVector(0, 0, RaceNow.Dice.FRandRange(-20.f, 260.f));
+			P.Vel = RaceNow.Dice.GetUnitVector() * 40.f; P.Size = RaceNow.Dice.FRandRange(3.f, 8.f); P.Grow = 1.f; P.Life = FMath::Clamp(60.f / FMath::Max(Speed, 6.f), 1.f, 4.f); P.Gravity = 0.f; P.Drag = 0.2f;
+			P.Color = FLinearColor(0.95f, 0.88f, 0.72f); P.Glow = 0.35f;
+			P.Rot = FRotator(RaceNow.Dice.FRandRange(0.f, 360.f), RaceNow.Dice.FRandRange(0.f, 360.f), 0);
+			Puffs->Add(P);
+		}
+	}
+
 	SmokeDebt = bWrecked ? SmokeDebt + Dt * 26.f : 0.f;
 	for (; SmokeDebt >= 1.f; SmokeDebt -= 1.f)
 	{
@@ -1336,7 +1353,7 @@ void ABuggyPawn::MakeNoise(float Dt)
 		Sound->Steady = NoiseSteady;
 	}
 	Sound->Skid = State.GroundedWheels && State.Ground != EBuggyGround::Water ? FMath::Clamp((FMath::Abs(State.SlipAngle) - 8.f) / 26.f, 0.f, 1.f) * FMath::Min(Speed / 10.f, 1.f) : 0.f;
-	Sound->Wind = FMath::Square(FMath::Clamp(Speed / 30.f, 0.f, 1.f)) + (bAir ? 0.12f : 0.f) + 0.3f * BoostKick * KickShown;
+	Sound->Wind = FMath::Square(FMath::Clamp(Speed / 30.f, 0.f, 1.f)) + (bAir ? 0.12f : 0.f) + 0.3f * BoostKick * KickShown + RaceNow.Air;
 	const float Wet = State.Ground == EBuggyGround::Water ? FMath::Min(Speed / 14.f, 1.f) * 0.7f : 0.f;
 	Sound->Splash = FMath::Max(Wet, Sound->Splash.load() - Dt * 2.2f);
 }
@@ -1435,13 +1452,14 @@ void ABuggyPawn::MoveCamera(float Dt)
 	CamKick = FMath::Max(CamKick - Dt * 2.6f, 0.f);
 	CamClock += Dt;
 	AdvanceKick(Dt);
+	FRaceFeel::Update(*this, RaceNow, Dt);
 	const float KickNow = BoostKick * KickShown * FMath::Min(FGameSettings::Live.Shake, 1.f);
 
 	const float Fast = FMath::Clamp(Speed / T.TopSpeed, 0.f, 1.f);
 	// The bike is small on the picture from where a car is watched, so for it alone everything comes closer by the same share. The player's own distance and height are multiplied, not replaced.
 	const float BikeNear = Model().bBike ? BikeCamera : 1.f;
-	const float Dist = (T.CamDistance * FDriveCamera::TestFar + 0.7f * Fast + 1.5f * CamAir + (State.bBoosting ? 0.5f : 0.f) + 2.4f * KickNow + FMapTrick::BackFor()) * 100.f * FMath::Lerp(1.f, Size, 0.7f) * BikeNear;
-	const float High = T.CamHeight * FDriveCamera::TestHigh * 100.f * FMath::Lerp(1.f, Size, 0.7f) * BikeNear;
+	const float Dist = (T.CamDistance * FDriveCamera::TestFar + 0.7f * Fast + 1.5f * CamAir + (State.bBoosting ? 0.5f : 0.f) + 2.4f * KickNow + FMapTrick::BackFor()) * 100.f * FMath::Lerp(1.f, Size, 0.7f) * BikeNear * RaceNow.Near;
+	const float High = T.CamHeight * FDriveCamera::TestHigh * 100.f * FMath::Lerp(1.f, Size, 0.7f) * BikeNear * RaceNow.Low;
 	const FVector Aim = CamFocus + FVector(0, 0, 70.f);
 	// Where the camera looks when it's turned around the car by so many degrees, and where it sits then. 0 is right behind the car.
 	const auto WayFor = [&](float Turn) { return Turn == 0.f ? CamDir : CamDir.RotateAngleAxis(Turn, FVector::UpVector); };
@@ -1616,13 +1634,18 @@ void ABuggyPawn::PlaceCamera(float Dt, FVector Eye, const FVector& ViewDir, cons
 
 	const float Shake = T.CamShake * FGameSettings::Live.Shake * (CamKick * CamKick * 22.f + (State.bBoosting ? 1.6f + 5.f * BoostKick * KickShown : 0.f));
 	Eye += FVector(0, 0, FMath::PerlinNoise1D(CamClock * 17.f)) * Shake + (ViewDir ^ FVector::UpVector) * FMath::PerlinNoise1D(CamClock * 14.f + 31.f) * Shake * 0.7f;
+	if (RaceNow.Rumble > 0.f) Eye.Z += FMath::PerlinNoise1D(CamClock * 23.f) * 5.f * RaceNow.Rumble;
 	FRotator Turned = (Look - Eye).Rotation();
 	Turned.Roll += FMapTrick::RollFor(ViewDir);
 	Camera->SetWorldLocationAndRotation(Eye, Turned);
 
 	const float Fov = State.bBoosting ? FMath::Clamp(T.CamFov + (T.CamFovBoost - T.CamFov) * T.CamWiden, 40.f, 150.f) : FMath::Lerp(T.CamFov, FMath::Clamp(T.CamFov + (T.CamFovFast - T.CamFov) * T.CamWiden, 40.f, 150.f), FMath::Pow(FMath::Clamp(float(State.Velocity.Size2D()) * 0.01f / T.BoostTopSpeed, 0.f, 1.f), 1.3f));
-	const float Wide = Fov + FGameSettings::Live.Fov + View.Wide() + 15.f * T.CamWiden * BoostKick * KickShown * FMath::Min(FGameSettings::Live.Shake, 1.f);
+	const float Wide = Fov + FGameSettings::Live.Fov + View.Wide() + 15.f * T.CamWiden * BoostKick * KickShown * FMath::Min(FGameSettings::Live.Shake, 1.f) + RaceNow.Wide;
 	Camera->SetFieldOfView(bCutCamera ? Wide : FMath::FInterpTo(Camera->FieldOfView, Wide, Dt, State.bBoosting ? 5.f + 4.f * BoostKick * KickShown : 2.6f));
+	FPostProcessSettings& Lens = Camera->PostProcessSettings;
+	Lens.bOverride_MotionBlurAmount = Lens.bOverride_MotionBlurMax = Lens.bOverride_MotionBlurTargetFPS = RaceNow.bOn;
+	// As long as at 30 pictures a second, however many there are. At 170 a second it would hardly be there otherwise.
+	Lens.MotionBlurAmount = bCutCamera ? 0.f : RaceNow.Blur; Lens.MotionBlurMax = 6.f; Lens.MotionBlurTargetFPS = 30;
 	if (bCutCamera) FViewCull::NotifyCameraCut(GetWorld(), 1, true);
 	bCutCamera = false;
 }

@@ -24,6 +24,7 @@
 #include "CalmScreen.h"
 #include "Endless.h"
 #include "Engine/World.h"
+#include "EngineSound.h"
 #include "EngineUtils.h"
 #include "GameData.h"
 #include "InputCoreTypes.h"
@@ -2182,6 +2183,43 @@ namespace
 		Expect(MostLean > 20.f, "Fire: nothing ever leaned, so this proved nothing: " + std::to_string(MostLean) + " degrees at most");
 	}
 
+	// ================================================================ What makes races feel fast never reaches a round (RaceFeel.h)
+
+	/** Every race line turned up as far as it goes, and a round's camera, lens, wind and speed stay what they were. The owner wants rounds as they are. */
+	static void TestRoundsHaveNoRaceFeel()
+	{
+		const float Was[] = { FRaceFeel::Strength, FRaceFeel::Low, FRaceFeel::Near, FRaceFeel::Blur, FRaceFeel::RealSpeed };
+		struct FSeen { FVector Eye; float Fov, Wind, Top; };
+		TArray<FSeen> Drives[2];
+		for (int32 k = 0; k < 2; ++k)
+		{
+			FRaceFeel::Strength = k ? 2.f : 0.f; FRaceFeel::Low = FRaceFeel::Near = 0.3f; FRaceFeel::Blur = 1.f; FRaceFeel::RealSpeed = k ? 1.5f : 1.f;
+			ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+			UWorld* W = OpenCleanCoast(Round, Car, 1231);
+			if (!Round || !Car) return;
+			Round->bEndlessHealth = true;
+			for (int32 i = 0; i < 360; ++i)
+			{
+				Round->Crowd()->Clear();
+				FBuggyInput In; In.Throttle = 1.f; In.Steer = i > 200 ? 0.4f : 0.f; In.bBoost = i > 100 && i < 260;
+				Car->bAutoDrive = true; Car->AutoInput = In; if (In.bBoost) Car->AddBoost(1.f);
+				W->Step(1.f / 60.f);
+				Drives[k].Add({ Car->CameraPlace().GetLocation() - Car->GetActorLocation(), Car->CameraFov(), Car->GetSound() ? Car->GetSound()->Wind.load() : 0.f, Car->Tuning().TopSpeed });
+				if (Car->RaceNow.bOn || FRaceFeel::LinesNow(*Car) != 0.f) { Expect(false, "Race feel: it is on in a round"); break; }
+			}
+		}
+		double Eye = 0., Fov = 0., Wind = 0., Top = 0.;
+		for (int32 i = 0; i < FMath::Min(Drives[0].Num(), Drives[1].Num()); ++i)
+		{
+			const FSeen& A = Drives[0][i]; const FSeen& B = Drives[1][i];
+			Eye = FMath::Max(Eye, FVector::Dist(A.Eye, B.Eye)); Fov = FMath::Max(Fov, double(FMath::Abs(A.Fov - B.Fov))); Wind = FMath::Max(Wind, double(FMath::Abs(A.Wind - B.Wind))); Top = FMath::Max(Top, double(FMath::Abs(A.Top - B.Top)));
+		}
+		std::printf("Race feel in a round, off against twice as strong: camera %.3f cm, view %.4f degrees, wind %.4f, top speed %.3f apart\n", Eye, Fov, Wind, Top);
+		Expect(Drives[0].Num() == 360 && Drives[1].Num() == 360, "Race feel: a drive ended early");
+		Expect(Eye < 0.1 && Fov < 0.001 && Wind < 0.0001 && Top < 0.001, "Race feel: it changes a round");
+		FRaceFeel::Strength = Was[0]; FRaceFeel::Low = Was[1]; FRaceFeel::Near = Was[2]; FRaceFeel::Blur = Was[3]; FRaceFeel::RealSpeed = Was[4];
+	}
+
 	// ================================================================ The fire trail is one line (AArsenal::MoveFire)
 
 	/** At walking speed, at full boost, in a hard turn and as a giant. Only a real jump may leave a gap. On 29 December the bike's trail was a row of separate tiles. */
@@ -3268,6 +3306,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "moving_weapon_parts", TestMovingWeaponParts },
 		{ "fire_stays_on_the_drawn_car", TestFireStaysOnTheDrawnCar },
 		{ "fire_trail_is_one_line", TestFireTrailIsOneLine },
+		{ "rounds_have_no_race_feel", TestRoundsHaveNoRaceFeel },
 		{ "RaceControls", TestRaceControls },
 		{ "LookBehind", TestLookBehind },
 		{ "SeeCar", TestSeeCar },

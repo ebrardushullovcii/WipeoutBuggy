@@ -253,7 +253,7 @@ void ARaceDirector::DressPlayer()
 		}
 		if (!TestCar.IsNone()) Me.Car->DriveThis(TestCar);
 		Bonuses = FRaceBonuses::Apply(CarInfo, TestDriver, RacePick, Dice);
-		Me.Car->SetTuning([&CarInfo](UBuggyTuning& T) { CarInfo.Drive(T); });
+		Me.Car->SetTuning([&CarInfo](UBuggyTuning& T) { CarInfo.Drive(T); FRaceFeel::MakeFaster(T); });
 		Me.Car->SetBoostTank(0.f, Bonuses.Refill);
 		Me.Type.Toughness = CarInfo.Health;
 		return;
@@ -276,7 +276,7 @@ void ARaceDirector::DressPlayer()
 	FCarInfo Info = FGameData::Get().Car(Which, RaceLevels);
 	// Every driver is good at something. In a race that counts as far as it is about the car.
 	Bonuses = FRaceBonuses::Apply(Info, Driver, RacePick, Dice);
-	Me.Car->SetTuning([&Info, Panel, bGarage](UBuggyTuning& T) { Info.Drive(T); if (Panel && bGarage) Panel->AddChanges(T); });
+	Me.Car->SetTuning([&Info, Panel, bGarage](UBuggyTuning& T) { Info.Drive(T); if (Panel && bGarage) Panel->AddChanges(T); FRaceFeel::MakeFaster(T); });
 	Me.Car->SetBoostTank(0.f, Bonuses.Refill);
 	Me.Type.Toughness = Info.Health;
 }

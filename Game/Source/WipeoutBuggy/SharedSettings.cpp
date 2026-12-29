@@ -9,7 +9,7 @@ namespace SharedSettingsLocal
 {
 	using EOwner = FSharedSettings::EOwner;
 	constexpr int32 Owners = int32(EOwner::Count);
-	static const TCHAR* const OwnerNames[Owners] = { TEXT("Fast mode"), TEXT("sun shadows"), TEXT("soft spots"), TEXT("speed switches"), TEXT("low quality"), TEXT("look 1"), TEXT("TSR pair") };
+	static const TCHAR* const OwnerNames[Owners] = { TEXT("Fast mode"), TEXT("sun shadows"), TEXT("soft spots"), TEXT("speed switches"), TEXT("low quality"), TEXT("look 1"), TEXT("TSR pair"), TEXT("race feel") };
 	static const FName Tag(TEXT("WipeoutShared"));
 
 	/** Which of two values costs less. */
