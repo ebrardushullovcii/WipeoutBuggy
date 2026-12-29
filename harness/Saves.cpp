@@ -2614,8 +2614,8 @@ namespace
 			FSurfer& S = C.Spawn("Surfer", 0, 10.f + i, 0.f, 1.f, 1.f);
 			if (i == 2)
 			{
-				S.SoftUntil = C.Clock() + 3.5;
-				S.StopUntil = C.Clock() + 5.5;
+				S.SoftUntil = C.Clock() + 2.5;
+				S.StopUntil = C.Clock() + 2.;
 				S.StopClip = ESurferClip::WhichWay;
 				continue;
 			}
@@ -2641,7 +2641,7 @@ namespace
 		Expect(A.Mood == ESurferMood::Ride && A.bRidesIn && A.bSurfsToCar && A.RideTo.X == 1250.f && A.RideTo.Y == -3500.f, "inland trip keeps its destination");
 		Expect(B.bRodeToCar && B.bSurfsToCar && !B.bRidesIn && B.Mood == ESurferMood::Ride && B.Vel.Y == -400. && B.MoodTime == 1.25f && B.RideCrossing == 5.5f, "crossing keeps direction and time");
 		Expect(!C.Surfers[2].bSurfsToCar, "walker stays on foot");
-		Expect(C.Surfers[2].SoftUntil == C.Clock() + 3.5 && C.Surfers[2].StopUntil == C.Clock() + 5.5 &&
+		Expect(C.Surfers[2].SoftUntil == C.Clock() + 2.5 && C.Surfers[2].StopUntil == C.Clock() + 2. &&
 			C.Surfers[2].StopClip == ESurferClip::WhichWay && C.Surfers[2].MoodTime == .5f, "recovery resumes partway through the tumble");
 
 		const TSharedPtr<FJsonObject>* M = nullptr;

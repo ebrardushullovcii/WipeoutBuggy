@@ -1203,13 +1203,16 @@ void ACrowd::RideIn(int32 Road, int32 Count)
 	const FVector2f From = Map->Roads[Road].At(0.f), Car(Buggy->GetActorLocation().X, Buggy->GetActorLocation().Y);
 	const float Far = Grid.Left(From), Off = ARoundGame::Try(ARoundGame::RideOffTry, "RideInMetres") * 100.f;
 	if (Far < 0.f) return;
-	if (bBreakingWaves && Round->Wave() >= BreakingWaves::FirstWave && Now >= NextSmallCrest)
+	const int32 Wave = Round->Wave();
+	// A single middle-wave group can be just twelve riders. Let consecutive
+	// landings ride together, then leave a gap for ordinary tank pressure.
+	const double Burst = Wave >= 10 ? 1.6 : 0.;
+	if (bBreakingWaves && Wave >= BreakingWaves::FirstWave && (Wave >= 19 || Now + Burst >= NextSmallCrest))
 	{
-		const int32 Wave = Round->Wave();
-		const int32 Riders = Wave >= 19 ? Count : FMath::Min(Count, 5 + 2 * (Wave - 6));
+		const int32 Riders = Wave >= 10 ? Count : FMath::Min(Count, 5 + 2 * (Wave - 6));
 		if (BreakingWave(Road, Riders))
 		{
-			if (Wave < 19) NextSmallCrest = Now + (25 - Wave);
+			if (Wave < 19 && Now >= NextSmallCrest) NextSmallCrest = Now + (Wave < 10 ? 25 - Wave : 4);
 			if (Riders == Count) return;
 		}
 	}
@@ -1259,7 +1262,7 @@ bool ACrowd::BreakingWave(int32 Road, int32 Count)
 	if (Round->Wave() < BreakingWaves::FirstWave || Count < 1 || Count > Surfers.Num()) return false;
 	const int32 First = Surfers.Num() - Count;
 	const FName Name = Surfers[First].Info->Name;
-	if (Name != "Surfer" && Name != "SurferNoodles" && !(Round->Wave() >= 19 && Name == "SurferKitchen")) return false;
+	if (Name != "Surfer" && Name != "SurferNoodles" && !(Round->Wave() >= 10 && Name == "SurferKitchen")) return false;
 	const FVector2f Origin = Map->Roads[Road].At(7.f);
 	const int32 Across = FMath::Min(Count, 13);
 	for (int32 i = 0; i < Count; ++i)
@@ -1313,7 +1316,11 @@ void ACrowd::RideBreaker(FSurfer& S, float Dt)
 				const float Saved = FVector2f::Distance(Road.At(0.f), Start) / Normal - S.MoodTime;
 				if (Saved > 0.f)
 				{
-					S.StopUntil = Now + FMath::Min(Saved, BreakingWaves::MaxRecovery);
+					// A walker normally settles on the ground on its first step.
+					// These riders may spend several seconds recovering before it.
+					const float Z = S.bFree ? Grid.HeightAt(Start) : RoadGround(S.Road, S.Along, S.Off);
+					if (FMath::Abs(Z - S.Pos.Z) <= 98.) S.Pos.Z = Z;
+					S.StopUntil = Now + FMath::Min(Saved, BreakingWaves::ExposedSeconds);
 					S.StopClip = ESurferClip::WhichWay;
 				}
 			}
@@ -1371,9 +1378,19 @@ void ACrowd::RideBreaker(FSurfer& S, float Dt)
 	const FVector2f Finish = Here + Drive.GetClampedToMaxSize(950.f) * .85f - Right * S.CrestSlot.Y;
 	if (!S.bFree)
 	{
-		// No shortcut over scenery. Stay on the original road until both legs
-		// are open. A missed opportunity becomes ordinary tank pressure.
-		if (S.Along >= Road.Length() * .66f) { Land(false); return; }
+		// Fan out over the road. Each rider already has an independent roll
+		// from the landing. Use it to spread misses over the middle of the road.
+		const float EndAt = Road.Length() * (.22f + .36f * S.Look);
+		if (S.Along >= EndAt)
+		{
+			// Leave space for a tumble, including beside another pack. Keep
+			// riding to the next gap, but never get a free ride to the tank.
+			const bool bRoom = !AnyNear(Start, 240.f, [&](const FSurfer& Other)
+			{
+				return Other.StopUntil > Now && FMath::Abs(Other.Pos.Z - S.Pos.Z) < 200.;
+			});
+			if (bRoom || S.Along >= Road.Length() * .66f) { Land(false); return; }
+		}
 		if (S.MoodTime >= S.RideSide)
 		{
 			S.RideSide = S.MoodTime + .25f;
@@ -1390,7 +1407,8 @@ void ACrowd::RideBreaker(FSurfer& S, float Dt)
 		{
 			const float Along = S.Along + Step * .01f;
 			const float Wide = Room(S.Road, Along);
-			const float Off = FMath::Clamp(S.Off + FMath::Clamp(S.CrestSlot.Y * .38f - S.Off, -Step * .35f, Step * .35f), -Wide, Wide);
+			const float Lane = Wide * ((S.Id % 5) * .5f - 1.f);
+			const float Off = FMath::Clamp(S.Off + FMath::Clamp(Lane - S.Off, -Step * .35f, Step * .35f), -Wide, Wide);
 			const FVector2f P = Road.At(Along, Off), Dir = Road.Forward(Along);
 			const float Z = RoadGround(S.Road, Along, Off) + 60.f;
 			if (FMath::Abs(Z - S.Pos.Z) > 98. || Blocked(P, Z)) { Land(false); return; }
@@ -1605,8 +1623,14 @@ void ACrowd::Move(FSurfer& S, float Dt, const FVector2f* PrecomputedAway)
 	if (Now < S.StopUntil)
 	{
 		if (Stiff(S) && !PopPose(S.StopClip)) S.ClipRate = 0.f;
-		else if (S.StopClip == ESurferClip::WhichWay && S.SoftUntil > Now && S.MoodTime < .7f)
-			Play(S, ESurferClip::Spun, 1.25f + .35f * S.Look);
+		else if (S.StopClip == ESurferClip::WhichWay && S.StopUntil <= S.SoftUntil)
+		{
+			// Flail on the way down, kick on the ground, then get up just
+			// before running. Slide ends in the starting pose of GetUp.
+			if (S.StopUntil - Now < .65) Play(S, ESurferClip::GetUp, 1.2f);
+			else if (S.MoodTime < .65f + .35f * S.Look) Play(S, ESurferClip::Spun, 1.25f + .35f * S.Look);
+			else Play(S, ESurferClip::Slide, 1.f + .4f * S.Look);
+		}
 		else Play(S, S.StopClip);
 		return;
 	}

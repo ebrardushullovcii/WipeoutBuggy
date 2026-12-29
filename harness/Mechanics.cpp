@@ -1551,11 +1551,25 @@ namespace
 		const FVector2f Late = Round->Map().Roads[0].At(Miss.Along);
 		Miss.Pos = FVector(Late.X, Late.Y, C.RoadGround(0, Miss.Along));
 		const FVector Before = Miss.Pos;
+		Miss.Pos.Z += 60.; // board above the road
 		C.RideBreaker(Miss, Dt);
-		Expect(Miss.Pos == Before && ACrowd::IsFoe(Miss) && Miss.Mood == ESurferMood::Walk && !Miss.bFree && Miss.SoftUntil == C.Clock() + 4.,
-			"a missed crossing leaves the rider exposed on the same road");
-		Expect(Miss.StopUntil > C.Clock() && Miss.StopUntil <= C.Clock() + 6. && Miss.StopClip == ESurferClip::WhichWay,
+		Expect(Miss.Pos == Before && ACrowd::IsFoe(Miss) && Miss.Mood == ESurferMood::Walk && !Miss.bFree && Miss.SoftUntil == C.Clock() + 3.,
+			"a missed crossing puts feet on the same road before the rider recovers");
+		Expect(Miss.StopUntil > C.Clock() && Miss.StopUntil <= Miss.SoftUntil && Miss.StopClip == ESurferClip::WhichWay,
 			"the rider recovers where the board stopped");
+		FSurfer& Behind = C.Surfers[5];
+		Behind.Along = Miss.Along = Round->Map().Roads[0].Length() * .4f;
+		const FVector2f Middle = Round->Map().Roads[0].At(Behind.Along);
+		Miss.Pos = FVector(Middle.X, Middle.Y, C.RoadGround(0, Behind.Along));
+		Behind.Pos = Miss.Pos + FVector(0., 0., 60.);
+		Behind.Look = 0.f;
+		Behind.RideSide = 10.f;
+		C.FillCells();
+		C.RideBreaker(Behind, Dt);
+		Expect(Behind.bInBreaker && Behind.Along > Miss.Along, "look for room beyond a recovering rider");
+		Miss.StopUntil = C.Clock();
+		C.RideBreaker(Behind, Dt);
+		Expect(!Behind.bInBreaker && Behind.StopUntil > C.Clock(), "dismount in the next gap");
 		FSurfer& Blocked = C.Surfers[4];
 		Blocked.Pos = FVector(Place.X, Place.Y, C.Grid.HeightAt(Place) + 850.f);
 		Blocked.bFree = Blocked.bCommitted = true;

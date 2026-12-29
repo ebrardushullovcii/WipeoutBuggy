@@ -5,8 +5,7 @@
 // The Crowd menu, the live ride and mid-wave snapshots share these limits.
 namespace BreakingWaves
 {
-	inline constexpr int32 DefaultStart = 24;
+	inline constexpr int32 DefaultStart = 6;
 	inline int32 FirstWave = DefaultStart;
-	inline constexpr double ExposedSeconds = 4.;
-	inline constexpr float MaxRecovery = 6.f;
+	inline constexpr float ExposedSeconds = 3.f;
 }

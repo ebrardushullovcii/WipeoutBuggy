@@ -950,7 +950,7 @@ TSharedRef<FJsonObject> FRoundSave::Snap(const ARoundGame& R, const UProfile& Me
 			One->SetObjectField(TEXT("board"), Board);
 		}
 		if (S.SoftUntil > Now) Put(One, TEXT("soft"), S.SoftUntil - Now);
-		if (S.SoftUntil >= 0. && S.StopUntil <= S.SoftUntil + (BreakingWaves::MaxRecovery - BreakingWaves::ExposedSeconds) && S.StopUntil > Now && S.StopClip == ESurferClip::WhichWay)
+		if (S.StopUntil > Now && S.StopUntil <= S.SoftUntil && S.StopClip == ESurferClip::WhichWay)
 			Put(One, TEXT("wipedOut"), S.StopUntil - Now);
 		if (S.Part != 1.f) One->SetNumberField(TEXT("part"), S.Part);
 		Put(One, TEXT("health"), S.Health); Put(One, TEXT("most"), S.MaxHealth); Put(One, TEXT("hits"), S.Hits);
@@ -1215,11 +1215,10 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 			else
 			{
 				R.Surfers->WalkOn(S);
-				if (ACrowd::bBreakingWaves && S.Info->bCrowd && Has(One, TEXT("wipedOut")))
+				if (S.SoftUntil > Now && Has(One, TEXT("wipedOut")))
 				{
-					S.StopUntil = Now + Num(One, TEXT("wipedOut"), 0., BreakingWaves::MaxRecovery);
+					S.StopUntil = Now + Num(One, TEXT("wipedOut"), 0., S.SoftUntil - Now);
 					S.StopClip = ESurferClip::WhichWay;
-					S.SoftUntil = FMath::Max(Now, S.SoftUntil);
 					S.MoodTime = float(BreakingWaves::ExposedSeconds - (S.SoftUntil - Now));
 				}
 			}
