@@ -1341,22 +1341,26 @@ void ACrowd::RideBreaker(FSurfer& S, float Dt)
 	const FVector2f Drive(V.X, V.Y);
 	const FVector2f Slot = -Forward * S.CrestSlot.X - Right * S.CrestSlot.Y;
 	const float Ahead = FMath::Clamp(Drive.Size() * 3.2f, 3800.f, 5200.f);
-	const FVector2f Gate = Here + Forward * Ahead + Slot;
+	const FVector2f Delta = Start - Here - Slot;
+	const float Long = Delta | Forward, Across = Delta | Right;
+	const float Pass = Long < 1100.f ? (Across < 0.f ? -2100.f : 2100.f) : 0.f;
+	const FVector2f Gate = Here + Forward * Ahead + Slot + Right * Pass;
 	const FVector2f Finish = Here + Drive.GetClampedToMaxSize(1300.f) * 1.25f - Right * S.CrestSlot.Y;
 	if (!S.bFree)
 	{
 		// No shortcut over scenery. Stay on the original road until both legs
 		// are open. A missed opportunity becomes ordinary tank pressure.
-		if (S.Along >= Road.Length() * .62f) { Land(false); return; }
+		if (S.Along >= Road.Length() * .66f) { Land(false); return; }
 		if (S.MoodTime >= S.RideSide)
 		{
 			S.RideSide = S.MoodTime + .25f;
-			if (FVector2f::DistSquared(Start, Gate) < FMath::Square(11000.f)
+			if (FVector2f::DistSquared(Start, Gate) < FMath::Square(14000.f)
 				&& FMath::Abs(S.Pos.Z - Grid.HeightAt(Start)) <= 105.
-				&& ClearLane(Start, Gate) && ClearLane(Gate, Finish))
+				&& ClearLane(Start, Start + (Gate - Start).GetClampedToMaxSize(900.f)))
 			{
 				S.bFree = true;
 				S.CrestCentre = Gate;
+				S.RideSide = 0.f;
 			}
 		}
 		if (!S.bFree)
@@ -1366,7 +1370,7 @@ void ACrowd::RideBreaker(FSurfer& S, float Dt)
 			const float Off = FMath::Clamp(S.Off + FMath::Clamp(S.CrestSlot.Y * .38f - S.Off, -Step * .35f, Step * .35f), -Wide, Wide);
 			const FVector2f P = Road.At(Along, Off), Dir = Road.Forward(Along);
 			const float Z = RoadGround(S.Road, Along, Off) + 60.f;
-			if (FMath::Abs(Z - S.Pos.Z) > 125.) { Land(false); return; }
+			if (FMath::Abs(Z - S.Pos.Z) > 98.) { Land(false); return; }
 			S.Along = Along;
 			S.Off = S.WantOff = Off;
 			S.Pos = FVector(P.X, P.Y, Z);
@@ -1376,23 +1380,42 @@ void ACrowd::RideBreaker(FSurfer& S, float Dt)
 	}
 	if (!S.bCommitted)
 	{
-		const FVector2f Centre = Start - Slot - Here;
-		const float Long = Centre | Forward;
-		if (Long > 1800.f && Long < Ahead + 600.f && FMath::Abs(Centre | Right) < 1050.f)
+		// Approach over walkable ground. Re-plan only a short leg at a time.
+		// Keep each wing on its own side of an obstacle until the straight way is open.
+		if (Long > 1800.f && Long < Ahead + 600.f && FMath::Abs(Across) < 1050.f)
 		{
-			if (!ClearLane(Start, Finish)) { Land(false); return; }
-			S.bCommitted = true;
-			S.CrestCentre = Finish;
-			if (Now >= NextCrestSound)
+			const FVector2f Line = Finish - Start;
+			// The car can be parked behind a tower. Break in the clear space in front.
+			for (float Reach : { Line.Size(), 2200.f, 1200.f })
 			{
-				NextCrestSound = Now + 1.2;
-				Round->Noise("TsunamiWave", (S.Pos + At) * .5, .75f);
+				const FVector2f End = Start + Line.GetClampedToMaxSize(Reach);
+				if (!ClearLane(Start, End)) continue;
+				S.bCommitted = true;
+				S.CrestCentre = End;
+				if (Now >= NextCrestSound)
+				{
+					NextCrestSound = Now + 1.2;
+					Round->Noise("TsunamiWave", (S.Pos + At) * .5, .75f);
+				}
+				break;
 			}
 		}
-		else if (S.MoodTime >= S.RideSide)
+		if (!S.bCommitted && S.MoodTime >= S.RideSide)
 		{
-			S.RideSide = S.MoodTime + .25f;
-			if (ClearLane(Start, Gate)) S.CrestCentre = Gate;
+			S.RideSide = S.MoodTime + .16f;
+			const FVector2f Want = (Gate - Start).GetClampedToMaxSize(720.f);
+			bool bWay = false;
+			const float Side = S.RideTo.Y == 0.f ? (S.CrestSlot.Y < 0.f ? -1.f : 1.f) : S.RideTo.Y;
+			for (float Angle : { 0.f, 36.f, 72.f, 105.f, -36.f, -72.f, -105.f })
+			{
+				const FVector2f To = Start + Want.GetRotated(Angle * Side);
+				if (!ClearLane(Start, To)) continue;
+				S.CrestCentre = To;
+				S.RideTo.Y = Angle == 0.f ? 0.f : Angle > 0.f ? Side : -Side;
+				bWay = true;
+				break;
+			}
+			if (!bWay) { Land(false); return; }
 		}
 	}
 	// The destination is fixed after the turn. Recheck actual steps too:
@@ -1401,7 +1424,7 @@ void ACrowd::RideBreaker(FSurfer& S, float Dt)
 	const FVector2f Move = Left.GetClampedToMaxSize(S.bCommitted ? Step * .5f : Step);
 	const FVector2f P = Start + Move;
 	const float Z = Grid.HeightAt(P) + 60.f;
-	if (FMath::Abs(Z - S.Pos.Z) > 115. || !ClearLane(Start, P)) { Land(false); return; }
+	if (FMath::Abs(Z - S.Pos.Z) > 98. || !ClearLane(Start, P)) { Land(false); return; }
 	S.Pos = FVector(P.X, P.Y, Z);
 	S.Yaw = FMath::RadiansToDegrees(FMath::Atan2(Left.Y, Left.X));
 	if (Left.SizeSquared() <= Move.SizeSquared() + 1.f) Land(S.bCommitted);

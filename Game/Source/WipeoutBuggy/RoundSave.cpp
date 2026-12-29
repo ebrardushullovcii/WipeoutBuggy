@@ -942,6 +942,7 @@ TSharedRef<FJsonObject> FRoundSave::Snap(const ARoundGame& R, const UProfile& Me
 				Put(Board, TEXT("slotX"), S.CrestSlot.X); Put(Board, TEXT("slotY"), S.CrestSlot.Y);
 				if (S.bCommitted) Board->SetBoolField(TEXT("committed"), true);
 				Put(Board, TEXT("checkAt"), S.RideSide);
+				Put(Board, TEXT("turn"), S.RideTo.Y);
 			}
 			else if (S.bRidesIn) { Put(Board, TEXT("toX"), S.RideTo.X); Put(Board, TEXT("toY"), S.RideTo.Y); }
 			else { Put(Board, TEXT("crossing"), S.RideCrossing); Put(Board, TEXT("again"), S.CarAgain - Now); }
@@ -1198,6 +1199,7 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 					S.CrestSlot = FVector2f(Num(Board, TEXT("slotX"), -5000., 5000.), Num(Board, TEXT("slotY"), -1500., 1500.));
 					S.bCommitted = S.bFree && Yes(Board, TEXT("committed"));
 					S.RideSide = float(Num(Board, TEXT("checkAt"), 0., 19.));
+					S.RideTo.Y = float(Num(Board, TEXT("turn"), -1., 1.));
 				}
 				else if (bIn) S.RideTo = FVector2f(Num(Board, TEXT("toX"), -1e6, 1e6), Num(Board, TEXT("toY"), -1e6, 1e6));
 				else
