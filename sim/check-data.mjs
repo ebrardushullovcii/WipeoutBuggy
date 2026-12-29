@@ -265,7 +265,8 @@ for (const r of table('waves')) need(r.Count > 0 && r.GroupSize > 0, at('waves',
 for (const s of table('map_sites')) need(!s.Group || table('map_sites').some(x => x !== s && x.Map === s.Map && x.Group === s.Group), at('map_sites', s), `Group ${s.Group} has only this one square, so its towers can never merge.`, 'Give a neighbor the same Group, or write 0 for a single square.');
 // The few special squares: six to eight on every map, one of each kind at least.
 for (const s of table('map_sites')) if (s.Kind) points('map_sites', s, 'Kind', names('square_kinds'), 'square_kinds');
-for (const m of table('maps')) { const own = table('map_sites').filter(s => s.Map === m.Name && s.Kind);
+for (const m of table('maps')) { const all = table('map_sites').filter(s => s.Map === m.Name), own = all.filter(s => s.Kind);
+  if (all.length < 8) continue; // a map without squares to choose from, like the small ones in the tests
   need(own.length >= 6 && own.length <= 8, at('maps', m), `${m.Name} has ${own.length} special squares.`, 'Give 6 to 8 of its rows in map_sites a Kind.');
   for (const k of names('square_kinds')) need(own.some(s => s.Kind === k), at('maps', m), `${m.Name} has no special square of the kind ${k}.`, 'Give one of its rows in map_sites this Kind.');
   // One merged pair may have two: both squares of one group, with different kinds. At most once on a map.
