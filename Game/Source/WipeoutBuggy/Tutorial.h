@@ -28,6 +28,7 @@ public:
 	static const TCHAR* Text(ETip Tip);
 	/** The button a tip is about. False when it's about none. */
 	static bool Button(ETip Tip, EAct& Out);
+	static FString OfferTitle();
 	/** Points and Gift: what comes either way. 0 and empty when this save has had it. */
 	static FString OfferText(int32 Points, const FString& Gift);
 	/** What stays when somebody leaves it. */

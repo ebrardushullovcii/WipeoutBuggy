@@ -156,6 +156,8 @@ private:
 	void Credits(Sign::FPainter& P);
 	void Honk();
 	void Play();
+	void DriveOff();
+	void OfferTutorial();
 	const TCHAR* TitleVehicle() const;
 	void DriverBadge(Sign::FPainter& P);
 	bool IsNew() const;

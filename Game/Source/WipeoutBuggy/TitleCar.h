@@ -12,6 +12,9 @@ class FTitleCar
 public:
 	/** False if its pictures aren't there or F1 wants the old one. Then the title draws the still picture. */
 	static bool Ready();
+	/** Take one picture per chosen pair and angle, never render a second world view every frame. */
+	void Prepare(class UWorld* World, FName Car, FName Driver, bool bSide);
+	bool DrawPair(const Sign::FPainter& P, FVector2f Feet, FVector2f Room, bool bSide = false) const;
 	/** Once per picture. When bCalm it stands still. */
 	void Step(double Now, bool bCalm);
 	/** Jumps higher, right away in the air and otherwise as soon as it has ducked, and lands with a bigger splash. */
@@ -24,6 +27,7 @@ public:
 	static inline float Speed = 1.f, HonkHeight = .66f, HonkSplash = 1.5f;
 
 private:
+	TSharedPtr<struct FMenuVehicle> Pair;
 	/** Where it is in its loop, in seconds. */
 	float At = -1.f;
 	double Last = 0;

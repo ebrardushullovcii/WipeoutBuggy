@@ -50,6 +50,8 @@ void SMenuScreens::Tick(const FGeometry& Geo, const double Time, const float InD
 	const FFrameCost::FScope Cost(FFrameCost::Screens);
 	Now = Sign::Clock(Time); Dt = Sign::FrameStep(InDt);
 	Round = Owner.IsValid() ? Owner->GetRound() : nullptr;
+	if (Round && (Page == EMenu::Garage || Page == EMenu::Ride || (Page == EMenu::Title && TitleVehicle())))
+		TitleCar.Prepare(Round->GetWorld(), Pick.Car, Pick.Driver, Page == EMenu::Garage);
 	// Narrower than 16:9: everything shrinks until it fits. Wider: the corners move outward.
 	const FVector2f Size(Geo.GetLocalSize());
 	// This comes before the level's first picture, which takes the longest. Watch only runs from the second one on.
@@ -209,7 +211,11 @@ bool SMenuScreens::Press(const FKey& K, bool bRepeat)
 		if ((bLeft || bRight) && (Page == EMenu::Garage || Page == EMenu::Ride)) { GarageDoor(); return true; }
 		if (bBack) { BackOne(); return true; }
 		// The Menu button takes the main action, even when the duck is on a tile.
-		if (K == EKeys::Gamepad_Special_Right) { Next(); return true; }
+		if (K == EKeys::Gamepad_Special_Right)
+		{
+			if (Page == EMenu::Map && ShownRace.IsNone() && Spots.MiddleOf("Hard0").X >= 0.f) Spots.Focus(LastLevel());
+			Next(); return true;
+		}
 		break;
 	case EMenu::Settings:
 		if (bLeft || bRight) { Tabs = (Tabs + (bRight ? 1 : 4)) % 5; Spots.Focus(NAME_None); Sound(TEXT("ui_click"), 3); return true; }
@@ -544,10 +550,27 @@ void SMenuScreens::Honk()
 void SMenuScreens::Play()
 {
 	if (bGoing) return;
-	// Play always goes to maps. The tutorial is a choice beside it, including on the very first visit.
-	if (Me().OffersTutorial() && !FRoundSave::Get().Has(Me())) Me().SkipTutorial();
+	// Never in front of a round that waits: whoever has one knows the game, and there is room for one.
+	if (Me().OffersTutorial() && !FRoundSave::Get().Has(Me())) { OfferTutorial(); return; }
+	DriveOff();
+}
+
+void SMenuScreens::DriveOff()
+{
 	bGoing = true; GoAt = Now;
 	Sound(TEXT("ui_click"), 3);
+}
+
+void SMenuScreens::OfferTutorial()
+{
+	FAsk Q;
+	Q.Title = FTutorial::OfferTitle();
+	Q.Text = FTutorial::OfferText(Me().StartPoints(), TutorialGift());
+	Q.No = TEXT("Play tutorial"); Q.Yes = TEXT("Skip it"); Q.YesKind = EPlate::Teal;
+	Q.bEscCloses = true;
+	Q.OnNo = [this] { StartTutorial(); };
+	Q.OnYes = [this] { Me().SkipTutorial(); DriveOff(); };
+	Ask(MoveTemp(Q));
 }
 
 void SMenuScreens::Title(FPainter& P)
@@ -573,7 +596,10 @@ void SMenuScreens::Title(FPainter& P)
 		}
 		const FVector2f CarSize(1130.25f, 511.5f);
 		const FPainter Car = P.Group(Pic + (FVector2f(789.75f, 568.5f) + Move) * Z, CarSize * Z, Grow, Turn, { .45f, .7f });
-		if (Vehicle) Car.Image(Vehicle, FVector2f(142, -262) * Z, FVector2f(820, Pick.Car == "Buggy" ? 700 : 820) * Z);
+		if (Vehicle)
+		{
+			if (!TitleCar.DrawPair(Car, FVector2f(648, 477) * Z, FVector2f(748, 522) * Z)) Car.Image(Vehicle, FVector2f(375, -35) * Z, FVector2f(540, 540) * Z);
+		}
 		else Car.Image(TEXT("title-car"), { 0, 0 }, CarSize * Z);
 		P.Layer = Car.Layer;
 	}

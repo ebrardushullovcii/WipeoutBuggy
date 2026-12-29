@@ -1054,8 +1054,12 @@ void AMenuTest::Fill()
 		Stops = {
 			{ TEXT("save"), 1.f, [] { if (FParse::Param(FCommandLine::Get(), TEXT("FirstHourOn"))) FFirstHour::AskedOn = 1; }, [Says] { Says(TEXT("at the start")); return FFirstHour::On(); }, false },
 			{ TEXT("title"), 1.5f, [this] { Menu->Open(EMenu::Title); }, Is(EMenu::Title) },
-			{ TEXT("tutorial_pad"), .8f, Keys({ EKeys::Gamepad_DPad_Down }), [this] { return Menu->Spots.Is("Tutorial") && Me().OffersTutorial(); } },
-			{ TEXT("start"), 3.f, Keys({ EKeys::Gamepad_FaceButton_Bottom }), [this]
+			{ TEXT("offer"), 1.f, Keys({ EKeys::Enter }), [this, Says] { Says(TEXT("at the question")); return Menu->bAsking && Me().OffersTutorial(); } },
+			{ TEXT("offer_pad"), .8f, Keys({ EKeys::Gamepad_DPad_Right }), [this] { return Menu->bAsking && Menu->Spots.Is("Yes"); } },
+			{ TEXT("offer_back"), .6f, Keys({ EKeys::Gamepad_FaceButton_Right }), [this] { return !Menu->bAsking && Menu->Current() == EMenu::Title && Me().OffersTutorial(); }, false },
+			{ TEXT("map_card"), 1.5f, [this] { Menu->Open(EMenu::Map); Menu->ShowMap("Coast"); }, Is(EMenu::Map) },
+			{ TEXT("title_again"), .8f, [this] { Menu->Open(EMenu::Title); }, Is(EMenu::Title), false },
+			{ TEXT("start"), 3.f, [this] { Press(EKeys::Enter); Then([this] { Press(EKeys::Enter); }); }, [this]
 				{
 					UE_LOG(LogTemp, Display, TEXT("MENU: the round has the list %s with %d waves"), *Round->PlayedList().ToString(), Round->WaveCount());
 					return !Menu->IsOpen() && FTutorial::Is(Round) && Round->WaveCount() == 5;
@@ -2047,7 +2051,8 @@ void AMenuTest::Fill()
 		const auto Wait = [] { return TFunction<void()>([] {}); };
 		Stops = {
 			{ TEXT("title"), 3.f, [this] { Me().StartFresh(); Menu->Open(EMenu::Title); }, Is(EMenu::Title) },
-			{ TEXT("map"), 1.8f, Keys({ EKeys::Enter }), [this] { return Menu->Current() == EMenu::Map && !Me().OwesStart(); } },
+			{ TEXT("offer"), 1.5f, Keys({ EKeys::Enter }), [this] { return Menu->bAsking; } },
+			{ TEXT("map"), 1.8f, Keys({ EKeys::Right, EKeys::Enter }), [this] { return Menu->Current() == EMenu::Map && !Me().OwesStart(); } },
 			{ TEXT("how_hard"), 1.2f, Keys({ EKeys::Enter }), [this] { return Menu->Current() == EMenu::Map && Menu->Spots.Is(Menu->LastLevel()); } },
 			{ TEXT("towers"), 1.2f, Keys({ EKeys::Enter }), Is(EMenu::Towers) },
 			{ TEXT("start"), .8f, Keys({ EKeys::Enter }), [this] { return !Menu->IsOpen() && Round->HasSetup(); } },
@@ -2421,7 +2426,7 @@ void AMenuTest::Fill()
 		{ TEXT("after_count"), 3.f, [] {}, [this] { return Round->CountDown() <= 0.f && !GetWorld()->IsPaused(); } },
 		// Leaving in the middle of a pick, and the next chest is a fresh one.
 		{ TEXT("loot_left"), 1.8f, [this] { Round->Loot()->Open(); Then([this] { Press(EKeys::Escape); Point("LeaveRound"); Press(EKeys::Enter); Then([this] { Menu->Answer(true); }); }); }, [this] { return Menu->Current() == EMenu::Title && !Round->IsPicking(); } },
-		{ TEXT("loot_next"), 1.8f, [this] { Menu->StartRound(); Round->StartWave(); Round->Loot()->Open(); }, [this] { return Round->IsPicking() && Round->Loot()->Offers().Num() > 0; } },
+		{ TEXT("loot_next"), 1.8f, [this] { Menu->StartRound(); if (Menu->bAsking) Menu->Answer(true); Round->StartWave(); Round->Loot()->Open(); }, [this] { return !Menu->IsOpen() && Round->IsPicking() && Round->Loot()->Offers().Num() > 0; } },
 		{ TEXT("loot_next_taken"), 2.6f, Keys({ Enter }), [this] { return !Round->IsPicking() && !GetWorld()->IsPaused(); } },
 		{ TEXT("lost_tank"), 4.f, Finish(false), Is(EMenu::Result) },
 		{ TEXT("again"), 1.f, Keys({ Enter }), [this] { return !Menu->IsOpen() && Round->Wave() == 0; } },

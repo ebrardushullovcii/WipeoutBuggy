@@ -44,7 +44,7 @@ namespace FirstHourPage
 			const UProfile* F = G();
 			if (!F) return FString();
 			if (!F->IsNewStart()) return FString(TEXT("as always"));
-			return FString(!F->OwesStart() ? TEXT("new start, has its first points") : F->OffersTutorial() ? TEXT("new start, tutorial highlighted") : TEXT("new start, its first points still to come")) + (FFirstHour::On() ? TEXT("") : TEXT(", switched off"));
+			return FString(!F->OwesStart() ? TEXT("new start, has its first points") : F->OffersTutorial() ? TEXT("new start, Play offers the tutorial") : TEXT("new start, its first points still to come")) + (FFirstHour::On() ? TEXT("") : TEXT(", switched off"));
 		});
 		P.Action(TEXT("Play the tutorial now, from any menu (Enter)"), [Me]
 		{
@@ -53,7 +53,7 @@ namespace FirstHourPage
 			// Not over a round that is running: it would be gone without a question.
 			if (M && M->IsOpen() && M->Current() != EMenu::Pause) M->StartTutorial(); else Me->Say(TEXT("Go to the main menu first"), 3.f);
 		}, [] { return FString::Printf(TEXT("%d waves"), FTutorial::Waves()); });
-		P.Action(TEXT("Highlight the tutorial on the title again (Enter)"), [Me] { FFirstHour::bOfferNext = !FFirstHour::bOfferNext; Me->Say(FFirstHour::bOfferNext ? TEXT("See Tutorial under Play") : TEXT("It's offered by its own rule again"), 3.f); },
+		P.Action(TEXT("Play on the title offers the tutorial once more, on any save (Enter)"), [Me] { FFirstHour::bOfferNext = !FFirstHour::bOfferNext; Me->Say(FFirstHour::bOfferNext ? TEXT("Press Play on the title") : TEXT("It's offered by its own rule again"), 3.f); },
 			[] { return FString(FFirstHour::bOfferNext ? TEXT("yes") : TEXT("no")); });
 		P.Number(TEXT("Garage points a new save gets once, for the tutorial or for skipping it"), TEXT(""), "FirstHourPoints", 10, 0, 2000, 0, [] { return FFirstHour::StartPoints(); }, [](double V) { FFirstHour::AskedPoints = FMath::RoundToInt(V); }).Starts(Said(TEXT("FirstHourPoints"))).EveryCar();
 		P.Choice(TEXT("Difficulty this save proposes for the next map. A new save starts with Medium"), NAME_None, [] { TArray<FString> Names; for (const FName L : Levels) Names.Add(FGameData::Get().LevelName(L)); return Names; },

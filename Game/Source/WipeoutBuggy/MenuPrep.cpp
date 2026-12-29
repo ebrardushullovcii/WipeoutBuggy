@@ -103,37 +103,28 @@ namespace
 	}
 
 	/** Where the lines from the four signs end on each car, in the order of PartCards. */
-	struct FCarView { FName Name; const TCHAR* Side; const TCHAR* Photo; FVector2f Dot[4], Bend[4]; };
+	struct FCarView { FName Name; FVector2f Dot[4], Bend[4]; };
 	const FCarView Views[] = {
-		// Thirteen side views leave room for the four signs. The bumper car's and the Flying saucer's are older and fit as they are.
-		// The points of the thirteen are the ones in art/screens/cars/points.json, and only fit those pictures.
-		{ "Buggy", TEXT("side-buggy"), TEXT("photo-buggy"), { { 600, 640 }, { 1330, 600 }, { 705, 690 }, { 1345, 835 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
-		{ "Motorcycle", TEXT("side-motorcycle"), TEXT("photo-motorcycle"), { { 640, 545 }, { 1065, 710 }, { 822, 655 }, { 1395, 860 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
-		{ "MonsterTruck", TEXT("side-monster-truck"), TEXT("photo-monster-truck"), { { 580, 545 }, { 1166, 490 }, { 720, 585 }, { 1365, 815 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
+		{ "Buggy", { { 600, 640 }, { 1330, 600 }, { 705, 690 }, { 1345, 835 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
+		{ "Motorcycle", { { 640, 545 }, { 1065, 710 }, { 822, 655 }, { 1395, 860 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
+		{ "MonsterTruck", { { 580, 545 }, { 1166, 490 }, { 720, 585 }, { 1365, 815 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
 		// The tow truck's armor line comes down behind the crane, and its suspension line passes under the hook. The ice cream truck's go around the cones, the scoop at the back and the banana.
-		{ "TowTruck", TEXT("side-tow-truck"), TEXT("photo-tow-truck"), { { 876, 692 }, { 1185, 672 }, { 596, 772 }, { 1318, 800 } }, { { 876, 300 }, { 1410, 300 }, { 468, 778 }, { 1410, 700 } } },
-		{ "IceCreamTruck", TEXT("side-ice-cream-truck"), TEXT("photo-ice-cream-truck"), { { 692, 660 }, { 1100, 702 }, { 596, 760 }, { 1318, 878 } }, { { 720, 300 }, { 1410, 300 }, { 468, 770 }, { 1442, 868 } } },
-		{ "Lawnmower", TEXT("side-lawnmower"), TEXT("photo-lawnmower"), { { 600, 540 }, { 1270, 628 }, { 730, 636 }, { 1330, 858 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
-		{ "BumperCar", TEXT("side-bumper-car"), TEXT("photo-bumper-car"), { { 576, 732 }, { 1200, 672 }, { 684, 919 }, { 1212, 919 } }, { { 500, 300 }, { 1390, 300 }, { 510, 700 }, { 1410, 740 } } },
+		{ "TowTruck", { { 876, 692 }, { 1185, 672 }, { 596, 772 }, { 1318, 800 } }, { { 876, 300 }, { 1410, 300 }, { 468, 778 }, { 1410, 700 } } },
+		{ "IceCreamTruck", { { 692, 660 }, { 1100, 702 }, { 596, 760 }, { 1318, 878 } }, { { 720, 300 }, { 1410, 300 }, { 468, 770 }, { 1442, 868 } } },
+		{ "Lawnmower", { { 600, 540 }, { 1270, 628 }, { 730, 636 }, { 1330, 858 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
+		{ "BumperCar", { { 576, 732 }, { 1200, 672 }, { 684, 919 }, { 1212, 919 } }, { { 500, 300 }, { 1390, 300 }, { 510, 700 }, { 1410, 740 } } },
 		// The swan's engine is its pedals. The line comes down behind the crown, clear of head and beak.
-		{ "SwanBoat", TEXT("side-swan-boat"), TEXT("photo-swan-boat"), { { 640, 705 }, { 1125, 690 }, { 755, 850 }, { 1290, 912 } }, { { 510, 300 }, { 1230, 300 }, { 510, 700 }, { 1410, 700 } } },
+		{ "SwanBoat", { { 640, 705 }, { 1125, 690 }, { 755, 850 }, { 1290, 912 } }, { { 510, 300 }, { 1230, 300 }, { 510, 700 }, { 1410, 700 } } },
 		// The dragster's armor sits low at the back, so the suspension's line goes around under it.
-		{ "Dragster", TEXT("side-dragster"), TEXT("photo-dragster"), { { 550, 722 }, { 935, 663 }, { 712, 812 }, { 1411, 872 } }, { { 510, 300 }, { 1390, 300 }, { 470, 790 }, { 1420, 700 } } },
-		{ "StretchLimo", TEXT("side-stretch-limo"), TEXT("photo-stretch-limo"), { { 806, 702 }, { 1225, 765 }, { 634, 788 }, { 1335, 885 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
-		{ "SnowCat", TEXT("side-snow-cat"), TEXT("photo-snow-cat"), { { 760, 650 }, { 1200, 640 }, { 700, 716 }, { 1195, 840 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
-		{ "PopcornHarvester", TEXT("side-popcorn-harvester"), TEXT("photo-popcorn-harvester"), { { 542, 600 }, { 935, 682 }, { 640, 798 }, { 1112, 830 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
-		{ "RunawayPiano", TEXT("side-runaway-piano"), TEXT("photo-runaway-piano"), { { 820, 540 }, { 1325, 670 }, { 735, 752 }, { 1384, 872 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
-		{ "LostLuggage", TEXT("side-lost-luggage"), TEXT("photo-lost-luggage"), { { 700, 580 }, { 1290, 610 }, { 655, 838 }, { 1372, 872 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
-		{ "FlyingSaucer", TEXT("side-flying-saucer"), TEXT("photo-flying-saucer"), { { 840, 564 }, { 1176, 655 }, { 672, 821 }, { 1313, 821 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } },
-		{ "ShoppingCart", TEXT("side-shopping-cart"), TEXT("photo-shopping-cart"), { { 690, 520 }, { 795, 735 }, { 668, 800 }, { 1318, 885 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } } };
+		{ "Dragster", { { 550, 722 }, { 935, 663 }, { 712, 812 }, { 1411, 872 } }, { { 510, 300 }, { 1390, 300 }, { 470, 790 }, { 1420, 700 } } },
+		{ "StretchLimo", { { 806, 702 }, { 1225, 765 }, { 634, 788 }, { 1335, 885 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
+		{ "SnowCat", { { 760, 650 }, { 1200, 640 }, { 700, 716 }, { 1195, 840 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
+		{ "PopcornHarvester", { { 542, 600 }, { 935, 682 }, { 640, 798 }, { 1112, 830 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
+		{ "RunawayPiano", { { 820, 540 }, { 1325, 670 }, { 735, 752 }, { 1384, 872 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
+		{ "LostLuggage", { { 700, 580 }, { 1290, 610 }, { 655, 838 }, { 1372, 872 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } },
+		{ "FlyingSaucer", { { 840, 564 }, { 1176, 655 }, { 672, 821 }, { 1313, 821 } }, { { 520, 300 }, { 1390, 300 }, { 500, 700 }, { 1420, 700 } } },
+		{ "ShoppingCart", { { 690, 520 }, { 795, 735 }, { 668, 800 }, { 1318, 885 } }, { { 510, 300 }, { 1410, 300 }, { 510, 700 }, { 1410, 700 } } } };
 	const FCarView& ViewOf(FName Car) { for (const FCarView& V : Views) if (V.Name == Car) return V; return Views[0]; }
-	/** Whether a picture has been imported. The buggy's two are new, and a folder without them still has its old side view and shows the driver instead of a photo. */
-	bool ScreenIsThere(const TCHAR* Picture)
-	{
-		static TMap<FString, bool> Known;
-		if (const bool* Had = Known.Find(Picture)) return *Had;
-		return Known.Add(Picture, FPackageName::DoesPackageExist(FString(TEXT("/Game/Art/Screens/")) + Picture));
-	}
 
 	/** What the sign on the picking page says about a car. The F1 menu can hold one of them to look at it, and that never buys or picks anything. */
 	enum class ECarSign : uint8 { Driving, Mine, Sale, Short, Soon };
@@ -435,14 +426,15 @@ void SMenuScreens::Map(FPainter& P)
 			FString Text = FString::Printf(TEXT("%d of %d stars. "), Me().Stars(), UProfile::MostStars());
 			if (Next)
 			{
-				const FString Reward = OpensText(FName(*Next->Cells[0]), true);
+				const FString Reward = Next->Name("Kind") == "TowerSpot" ? FString(TEXT("another tower slot")) : OpensText(FName(*Next->Cells[0]), true);
 				if (bGift) Text = TEXT("Win or lose, you get ") + Reward;
 				else Text += Short > 0 ? FString::Printf(TEXT("%d more for %s"), Short, *Reward) : TEXT("Next round: ") + Reward;
 			}
 			else if (Me().Stars() == UProfile::MostStars()) Text += TEXT("That's all of them!");
-			const float TW = FMath::Min(Measure(Text, Font(EFont::ExtraBold, 26)).X, 470.f);
-			P.Plate(EPlate::Navy, { W - 90 - TW, At.Y + High + 22 }, { TW + 60, 66 });
-			Fitted(P, Text, { W - 60 - TW, At.Y + High + 37 }, 470, EFont::ExtraBold, 26, Mustard);
+			const FVector2f Award(W - 590, At.Y + High + 12);
+			P.Plate(EPlate::Navy, Award, { 560, 82 });
+			P.Star(Award + FVector2f(44, 41), 24, Mustard);
+			P.Wrapped(Text, Award + FVector2f(84, 10), 456, EFont::ExtraBold, 25, Cream, 1.16f);
 		}
 		DifficultyButtons(P);
 	}
@@ -491,8 +483,8 @@ void SMenuScreens::ChooseLevel(int32 Which)
 
 void SMenuScreens::DifficultyButtons(FPainter& P)
 {
-	const FVector2f At(W - 590, H - 484);
-	P.Plate(EPlate::Navy, At, { 560, 454 });
+	const FVector2f At(W - 590, H - 496);
+	P.Plate(EPlate::Navy, At, { 560, 354 });
 	P.Text(TEXT("Difficulty"), At + FVector2f(26, 20), EFont::Sign, 36, Mustard);
 	Button(P, "Compare", EPlate::Teal, At + FVector2f(320, 16), { 218, 58 }, TEXT("Compare"), 25, [this]
 	{
@@ -502,18 +494,22 @@ void SMenuScreens::DifficultyButtons(FPainter& P)
 	for (int32 i = 0; i < 3; ++i)
 	{
 		const FName Id = SpotId(TEXT("Hard"), i);
-		const FVector2f Row = At + FVector2f(24, 90 + i * 103), Size(512, 89);
+		const FVector2f Row = At + FVector2f(24, 86 + i * 84), Size(512, 74);
 		const bool bLast = Id == LastLevel(), bWon = (Me().StarsOn(Maps[ShownMap].Name) >> i) & 1;
 		if (On(Id)) P.FocusRing(Row, Size);
-		P.Plate(bLast ? EPlate::Mustard : EPlate::Cream, Row, Size);
-		P.Star(Row + FVector2f(48, 45), 27, Ink);
-		if (bWon) P.Star(Row + FVector2f(48, 45), 22, Mustard);
-		P.Text(FGameData::Get().LevelName(Difficulties[i]), Row + FVector2f(92, 5), EFont::Sign, 34, Ink);
-		Fitted(P, HowHardText[i], Row + FVector2f(92, 48), 390, EFont::Bold, 24, Ink);
+		P.Plate(bLast ? EPlate::Teal : EPlate::Cream, Row, Size);
+		const FLinearColor Color = bLast ? Cream : Ink;
+		P.Star(Row + FVector2f(48, 37), 27, Ink);
+		if (bWon) P.Star(Row + FVector2f(48, 37), 22, Mustard);
+		P.Text(FGameData::Get().LevelName(Difficulties[i]), Row + FVector2f(92, 2), EFont::Sign, 32, Color);
+		Fitted(P, HowHardText[i], Row + FVector2f(92, 40), 390, EFont::Bold, 24, Color);
 		if (bLast) P.Piece(TEXT("check"), Row + FVector2f(447, 11), { 38, 38 });
 		Add(Id, Row, Size, [this, i] { ChooseLevel(i); }, true);
 	}
-	P.Text(TEXT("Pick one to choose towers"), At + FVector2f(280, 397), EFont::ExtraBold, 28, Cream, EAlign::Center);
+	Button(P, "Go", EPlate::Mustard, { W - 590, H - 128 }, { 560, 98 }, TEXT("Choose towers"), 40, [this]
+	{
+		ChooseLevel(FMath::Max(0, MakeArrayView(Difficulties).Find(Pick.Difficulty)));
+	}, P.bPad || On("Go") ? &KeyNext : nullptr, true);
 }
 
 /** Left and right only ever walk through the three. */
@@ -585,10 +581,11 @@ void SMenuScreens::Ride(FPainter& P)
 	for (int32 i = 0; i < Crew; ++i) if (On(SpotId(TEXT("Driver"), i))) { ShownDriver = i; bCarInfo = false; }
 	const TArray<int32> Tiles = CarTiles(Me());
 	for (const int32 i : Tiles) if (On(SpotId(TEXT("Car"), i))) { ShownCar = i; bCarInfo = true; }
-	const FName Seen = bCarInfo ? Pick.Driver : Drivers[ShownDriver].Name;
-	const TCHAR* CarPhoto = bCarInfo && UProfile::InGame("Car", Cars[ShownCar].Name) ? ViewOf(Cars[ShownCar].Name).Photo : nullptr;
-	if (CarPhoto && !ScreenIsThere(CarPhoto)) CarPhoto = nullptr;
-	Backdrop(P, CarPhoto ? CarPhoto : *FChallenges::Photo(Seen), false, CarPhoto || Me().CanUse("Driver", Seen) ? 0.f : .5f);
+	Backdrop(P, TEXT("title"), true, .26f);
+	const FVector2f Feet(800, H - 390);
+	P.Fill(Feet - FVector2f(326, 24), { 652, 48 }, Hex(0x081725, .4f), 24);
+	if (!TitleCar.DrawPair(P, Feet, { 740, 490 }))
+		for (const FCarFace& K : Cars) if (K.Name == Pick.Car) P.Image(K.Icon, Feet - FVector2f(232, 464), { 464, 464 });
 	const auto Bonus = [this](FName D) { return Racing.IsNone() ? FGameData::Get().Table("drivers").Get(D).Text("What") : FRaceBonuses::DriverText(D); };
 
 	// Two rows of eight, and the plate grows upwards.
@@ -906,8 +903,12 @@ void SMenuScreens::BuyCar(int32 Which)
 void SMenuScreens::GaragePage(FPainter& P)
 {
 	const FCarView& View = ViewOf(Pick.Car);
-	Backdrop(P, ScreenIsThere(View.Side) ? View.Side : TEXT("buggy-side"));
+	Backdrop(P, TEXT("title"), true, .28f);
 	const FVector2f Off((W - 1920) * .5f, (H - 1080) * .5f);
+	const FVector2f Feet = Off + FVector2f(960, 862);
+	P.Fill(Feet - FVector2f(458, 34), { 916, 62 }, Hex(0x081725, .46f), 31);
+	if (!TitleCar.DrawPair(P, Feet, { 982, 542 }, true))
+		for (const FCarFace& K : Cars) if (K.Name == Pick.Car) P.Image(K.Icon, Feet - FVector2f(264, 528), { 528, 528 });
 	for (int32 i = 0; i < 4; ++i)
 	{
 		const FPartCard& C = PartCards[i];
@@ -962,11 +963,11 @@ void SMenuScreens::GaragePage(FPainter& P)
 		Add(C.Name, Off + C.At, Size, [this, Part = C.Name, Middle = At + Size * .5f] { BuyPart(Part, Middle); });
 	}
 	HatSign(P, Off + FVector2f(28, 858));
-	const FVector2f Crew(W * .5f - 460, H - 132);
+	const FVector2f Crew(W * .5f - 388, H - 132);
 	Button(P, "Crew", EPlate::Teal, Crew, { 550, 102 }, TEXT("Change car & driver"), 32, [this] { GarageDoor(); }, &KeyLeft, true);
-	for (const FFace& D : Drivers) if (D.Name == Pick.Driver) P.Image(D.Icon, Crew + FVector2f(-42, -6), { 112, 112 });
+	for (const FFace& D : Drivers) if (D.Name == Pick.Driver) P.Image(D.Icon, Crew + FVector2f(-113, -6), { 112, 112 });
 	const TCHAR* Done = !Racing.IsNone() ? TEXT("Back to race") : GarageFrom == EMenu::Map ? TEXT("Back to maps") : GarageFrom == EMenu::Towers ? TEXT("Back to towers") : TEXT("Done");
 	Button(P, "Go", EPlate::Mustard, { Crew.X + 578, Crew.Y }, { 342, 102 }, Done, 36, [this] { BackOne(); }, nullptr, true);
-	if (IsNew()) Fitted(P, TEXT("Clear waves to earn points"), { W - 240, H - 102 }, 420, EFont::ExtraBold, 28, Cream, EAlign::Center, 4);
+	if (IsNew()) Fitted(P, TEXT("Clear waves to earn points"), { W - 211, H - 102 }, 370, EFont::ExtraBold, 28, Cream, EAlign::Center, 4);
 	Shell(P);
 }
