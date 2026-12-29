@@ -2,7 +2,7 @@
 
 **Built by agents, 23 December 2026.** The owner asked for a deep harness: place enemies and towers, simulate rounds, see what does more damage and how often you win.
 
-It plays **the game's own C++** from `Game/Source`, with the real maps, physics and tables, on a small stand-in for Unreal in `harness/engine`. Nothing is rewritten, so new enemies, towers and weapons count as soon as their code is in the game. It runs on any Linux machine in the cloud, never on the owner's PC.
+It plays **the game's own C++** from `Game/Source`, with the real maps, physics and tables, on a small stand-in for Unreal in `harness/engine`. Nothing is rewritten, so new enemies, towers and weapons count as soon as their code is in the game. It runs on any Linux machine in the cloud and on a Mac with Apple's command line tools, never on the owner's PC. On a Mac the long play's memory numbers stay at 0.
 
 ## Start here
 
