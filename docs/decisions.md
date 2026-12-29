@@ -52,6 +52,7 @@ This replaces everything below about how hard Medium and Hard should be.
 - **Each map is a bit harder than the one before,** because players own more by then: garage levels, cars, towers.
 - **About ten more chests in a round,** so that a merged weapon and a last level work out within it.
 - **The numbers are the agents' choice,** counted with simulated players, and he hasn't played them yet. What changed, what players are assumed to own on each map, and how it was counted: [numbers-13.md](numbers-13.md).
+- **Redwater and the ski valley get easier, Corn a little harder** (29 December, agents' choice), now that breaking waves are on. Everybody's health there is 1 instead of 1.3 times the first map's in Redwater, 1.4 instead of 1.8 in the ski valley, and 1.7 instead of 1.6 on Corn. The goal is that the robots win 60 to 67 % on Medium, see [the counts](numbers-13.md#redwater-corn-and-the-ski-valley-with-breaking-waves).
 - **Moon Beach uses 1.3 times the usual enemy health** (29 December, agents' choice). The first cut from 2.1 to 1.15 made sense [after 13.1](numbers-13.md#the-moon-after-131). With breaking waves and special tower squares, the robots then won 38 of 48 on Medium. At 1.3 they won [31 of 48](numbers-13.md#moon-beach-with-breaking-waves), close to two thirds.
 
 ### Building · 27 December 2026
