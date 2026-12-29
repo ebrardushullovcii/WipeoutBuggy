@@ -1689,6 +1689,20 @@ namespace
 		Old = U.Before(*R, Action::Sell, *Bank);
 		Expect(E->SellInBuild(*Bank, FTowerSale::Quote(*R, *Bank).Refund), "undo: bank sale"); U.Done(Old);
 		Expect(U.Restore(*R, Back) && Back && Back->Character()->Savings() == Vault && R->Xp == -5, "undo: deposits and negative wallet");
+		if (!Back || !Back->Character()) return;
+		Bank = Back;
+		R->Xp = 1000;
+		Bank->HurtTower(1.e6f);
+		const float Left = Bank->Character()->Savings();
+		const int32 Stars = R->Stars().Num();
+		Expect(Left > 0.f && Left < Vault && Stars > 0, "undo: the real knockout spills some deposits");
+		for (int32 I = 0; I < 2; ++I)
+		{
+			Old = U.Before(*R, Action::Fix, *Bank);
+			Expect(R->PayRepair(*Bank), "undo: repair the bank"); U.Done(Old);
+			Expect(U.Restore(*R, Back) && Bank->IsBroken() && Bank->Character()->Savings() == Left && R->Xp == 1000 &&
+				R->Stars().Num() == Stars, "undo: restoring a broken bank must not spill the deposits again");
+		}
 		R->SetBuilding(false);
 	}
 
