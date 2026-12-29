@@ -214,21 +214,21 @@ The real game had fewer near the car in the early waves than the simulation. Ear
 
 - **`waves.csv`:** the numbers of plain, noodle and kitchen surfers in waves 5 to 30 are a weighted mean of the wave and its two neighbors on each side, on a log scale, on every map. Special surfers who came in big numbers for the first time come in fewer. One leader per wave at most.
 - **`wave_scaling.csv`:** health, damage and XP per wave are smoothed the same way, and XP so that a wave pays what it did for the old number of surfers.
-- **`Tougher` in `maps.csv`:** everybody's health on that map, and the square root of it for their hits. It counts on every difficulty. Coast 1, [Redwater 1](#redwater-corn-and-the-ski-valley-with-breaking-waves), Dam 1.9, Ship 2.4, [Corn 1.7](#redwater-corn-and-the-ski-valley-with-breaking-waves), Airport 1.7, [ski valley 1.4](#redwater-corn-and-the-ski-valley-with-breaking-waves), [Moon 1.3](#moon-beach-with-breaking-waves). It doesn't rise from map to map, because some maps are easier to defend. The Ship has only half the surfers.
+- **`Tougher` in `maps.csv`:** everybody's health on that map, and the square root of it for their hits. It counts on every difficulty. Coast 1, [Redwater 1](#redwater-corn-and-the-ski-valley-with-breaking-waves), Dam 1.9, Ship 2.4, Corn 1.6, Airport 1.7, [ski valley 1.4](#redwater-corn-and-the-ski-valley-with-breaking-waves), [Moon 1.3](#moon-beach-with-breaking-waves). It doesn't rise from map to map, because some maps are easier to defend. The Ship has only half the surfers.
 - **Plain surfers have this health and damage divided by the flood's times.** The table above is for all others. The tank takes three times this damage.
 - **`rules.csv`:** the flood and the last boss, two prizes in each of waves 4 to 18, and unmarked surfers bring fewer.
 
 ## Redwater, Corn and the ski valley with breaking waves
 
-Counted on 29 December like the Moon below: the expert and the goal builder, the same seeds from 745000 on, and the garage and towers expected on each map. The goal is to win 60 to 67 % on Medium. With breaking waves Redwater and the ski valley were too hard, Corn a little too easy, and the Airport was right at 32 of 48.
+Counted on 29 December like the Moon below: the expert and the goal builder, the same seeds from 745000 on, and the garage and towers expected on each map. The goal is to win 60 to 67 % on Medium. With breaking waves Redwater and the ski valley were too hard, Corn looked a little too easy, and the Airport was right at 32 of 48.
 
-| Medium, rounds won | Number before | Tried | Chosen |
+| Medium, rounds won | Number before | Also tried | Chosen |
 |---|---:|---:|---:|
 | Redwater | 1.3: 25 of 48, 52 % | 1.15: 28 of 48, 58 % | **1: 46 of 72, 64 %** |
-| Corn | 1.6: 66 of 96, 69 % | 1.9: 57 of 96, 59 % | **1.7: still being played** |
-| Ski valley | 1.8: 23 of 48, 48 % | 1.6: 43 of 72, 60 % | **1.4: 29 of 48, 60 %** |
+| Corn | 1.6: 66 of 96, 69 % | 1.7: 56 of 96, 58 % | **stays at 1.6** |
+| Ski valley | 1.8: 23 of 48, 48 % | 1.6: 43 of 72, 60 % | **1.4: 44 of 68, 65 %** |
 
-- **Corn with 2.2** was won in 54 of 96 rounds, 56 %.
+- **Corn stays as it is.** Every higher number falls below 60 %: 1.9 won 57 of 96 rounds (59 %) and 2.2 won 54 of 96 (56 %).
 - **Luck is still large:** with 48 rounds a share can be off by about 14 points, with 96 by about 10.
 - The numbers count on Easy and Hard too.
 
