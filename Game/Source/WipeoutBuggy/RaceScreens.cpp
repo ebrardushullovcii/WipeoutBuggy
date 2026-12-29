@@ -155,8 +155,11 @@ void SRaceScreens::SpeedLines(const FPainter& P) const
 		const FVector2f Way(FMath::Cos(Angle), FMath::Sin(Angle));
 		const float Edge = FMath::Min(Way.X != 0.f ? (Way.X > 0 ? W - Mid.X : Mid.X) / FMath::Abs(Way.X) : 1e9f, Way.Y != 0.f ? (Way.Y > 0 ? H - Mid.Y : Mid.Y) / FMath::Abs(Way.Y) : 1e9f);
 		const float From = Edge * FMath::Lerp(.62f, 1.f, T), To = From + Edge * FMath::Lerp(.08f, .34f, T);
-		FLinearColor C = Cream; C.A = FMath::Min(Show * .4f, .6f) * FMath::Sin(T * PI);
-		if (C.A > .01f) P.Line({ Mid + Way * From, Mid + Way * To }, C, 1.5f + 5.f * T * (.4f + Seed));
+		// Pointed at the end they come from, and paler above the horizon: thin white lines in the sky look like rain.
+		FLinearColor C = Cream; C.A = FMath::Min(Show * .4f, .6f) * FMath::Sin(T * PI) * FMath::Lerp(1.f, .4f, FMath::SmoothStep(-.1f, .6f, -Way.Y));
+		if (C.A <= .01f) continue;
+		const FVector2f A = Mid + Way * From, B = Mid + Way * To, Side = FVector2f(-Way.Y, Way.X) * (1.5f + 5.f * T * (.4f + Seed));
+		P.Shape({ A, B + Side, B + Way * Side.Size(), B - Side }, C);
 	}
 }
 
