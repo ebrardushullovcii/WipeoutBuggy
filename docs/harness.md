@@ -2,7 +2,7 @@
 
 **Built by agents, 23 December 2026.** The owner asked for a deep harness: place enemies and towers, simulate rounds, see what does more damage and how often you win.
 
-It plays **the game's own C++** from `Game/Source`, with the real maps, physics and tables, on a small stand-in for Unreal in `harness/engine`. Nothing is rewritten, so new enemies, towers and weapons count as soon as their code is in the game. It runs on any Linux machine in the cloud, never on the owner's PC.
+It plays **the game's own C++** from `Game/Source`, with the real maps, physics and tables, on a small stand-in for Unreal in `harness/engine`. Nothing is rewritten, so new enemies, towers and weapons count as soon as their code is in the game. It runs on any Linux machine in the cloud and on a Mac with Apple's command line tools, never on the owner's PC. On a Mac the long play's memory numbers stay at 0.
 
 ## Start here
 
@@ -12,6 +12,8 @@ python3 harness/harness.py run harness/scenarios/first-look.txt
 ```
 
 **The save files** have their own tests: `python3 harness/harness.py saves` loads and saves the profile, the round, the settings, the F1 file, the hats and the race times, healthy, damaged, cut short and with a full disk. Each test runs in its own process, so one crash doesn't stop the rest. Each one also runs a second time with a slow disk and a real thread that writes, and `beside_closed_in_the_middle` ends the game at 40 moments of one save. `beside_both_files_closed_in_the_middle` does it with the round and the profile in turn, and checks that neither file gets ahead of the other. GitHub's check runs them too. A fix for damaged files must leave a healthy one alone, and three of the tests hold a large healthy save against that.
+
+**Random building** is part of the save tests: `random_building_...` plays real waves with every kind of tower. In between somebody builds, buys, merges, sells and undoes at random, sets goals, and saves and continues. Every undo has to bring back exactly what stood there, a continued round has to be the same one, and nothing may stay for the next round. Each seed is always the same round, about three seconds. GitHub plays four on the Coast, and each other map has one that runs where the map is. For a long run on all maps: `HARNESS_BUILDING_SEEDS=25 harness/build/play saves . harness/maps --case=random_building_more`. It found the merged tower that came back on the wrong square.
 
 **Which towers hit flyers** is checked twice: `python3 harness/flyer_check.py` plays every tower and tier against kite surfers and compares with `data/tower_flyers.csv`, and `python3 harness/harness.py flyers` tests the tip. See [flyers.md](flyers.md).
 

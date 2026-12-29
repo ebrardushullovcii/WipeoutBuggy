@@ -46,6 +46,7 @@ This replaces everything below about how hard Medium and Hard should be.
 - **Each map is a bit harder than the one before,** because players own more by then: garage levels, cars, towers.
 - **About ten more chests in a round,** so that a merged weapon and a last level work out within it.
 - **The numbers are the agents' choice,** counted with simulated players, and he hasn't played them yet. What changed, what players are assumed to own on each map, and how it was counted: [numbers-13.md](numbers-13.md).
+- **The moon gets easier after 13.1** (29 December, agents' choice): everybody there has 1.15 times the health instead of 2.1. The simulated players won only a third of their rounds there on Medium and none on Hard, far less than on every other map. Now it's about 60 % and 20 %. Why it was so hard isn't known, see [The moon after 13.1](numbers-13.md#the-moon-after-131).
 
 ### Building · 27 December 2026
 

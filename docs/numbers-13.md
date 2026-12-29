@@ -214,9 +214,24 @@ The real game had fewer near the car in the early waves than the simulation. Ear
 
 - **`waves.csv`:** the numbers of plain, noodle and kitchen surfers in waves 5 to 30 are a weighted mean of the wave and its two neighbors on each side, on a log scale, on every map. Special surfers who came in big numbers for the first time come in fewer. One leader per wave at most.
 - **`wave_scaling.csv`:** health, damage and XP per wave are smoothed the same way, and XP so that a wave pays what it did for the old number of surfers.
-- **`Tougher` in `maps.csv`:** everybody's health on that map, and the square root of it for their hits. It counts on every difficulty. Coast 1, Redwater 1.3, Dam 1.9, Ship 2.4, Corn 1.6, Airport 1.7, ski valley 1.8, Moon 2.1. It doesn't rise from map to map, because some maps are easier to defend. The Ship has only half the surfers.
+- **`Tougher` in `maps.csv`:** everybody's health on that map, and the square root of it for their hits. It counts on every difficulty. Coast 1, Redwater 1.3, Dam 1.9, Ship 2.4, Corn 1.6, Airport 1.7, ski valley 1.8, Moon 1.15 (2.1 until 13.1, see [The moon after 13.1](#the-moon-after-131)). It doesn't rise from map to map, because some maps are easier to defend. The Ship has only half the surfers.
 - **Plain surfers have this health and damage divided by the flood's times.** The table above is for all others. The tank takes three times this damage.
 - **`rules.csv`:** the flood and the last boss, two prizes in each of waves 4 to 18, and unmarked surfers bring fewer.
+
+## The moon after 13.1
+
+Counted again on 29 December with everything in 13.1, on Medium, with two kinds of players and what they own on each map. Six maps are won in about 52 to 65 % of the rounds and the coast in about 55 %. Only the moon stood out. So its `Tougher` goes from 2.1 to 1.15, and nothing else changes.
+
+| Moon | 2.1 | 1.15 | 1 |
+|---|---:|---:|---:|
+| Medium | 20 of 64, 31 % | **40 of 64, 63 %** | 67 of 112, 60 % |
+| Hard | 0 of 32 | **15 of 64, 23 %** | 23 of 64, 36 % |
+
+- **1.15 instead of 1,** because Hard would be too easy with 1. On Medium the two are the same within luck.
+- **Between 1.3 and 2.1 the number hardly matters:** 14 to 19 of 48 rounds won on Medium, whatever it was.
+- **Why the moon is so hard isn't known.** Each of these alone changed nothing beyond luck: three roads instead of four, 30 or 50 % fewer armored surfers, weaker waves from 18 on, softer hits on the tank, and normal gravity for the car or the surfers.
+- **What stands out there:** fewer chests are opened (about half of those that appear, at the Dam about two of three), weapons evolve later and the car does less of the damage. Missed jumps aren't the reason. Most missed chests are never driven to, and at the Airport it's the same.
+- **Easy wasn't counted again.** It was won in 31 of 32 rounds with 2.1 and only gets easier.
 
 ## What isn't proven
 
