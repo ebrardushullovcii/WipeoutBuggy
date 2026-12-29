@@ -681,8 +681,8 @@ void SMenuScreens::Ride(FPainter& P)
 			// What you buy it for, with the button that does it, like the sign that shows the trick during a round.
 			const FKeyName TrickKey = FGameSettings::Get().Hint(EAct::Trick);
 			P.Fill(L + FVector2f(-6, 104), { Room + 12, 122 }, Ink, 12);
-			const float KW = P.Key(TrickKey, L + FVector2f(12, 114)), Label = P.Text(TEXT("Its trick"), L + FVector2f(Room - 12, 120), EFont::ExtraBold, 24, Hex(0xAAB4B9), EAlign::Right);
-			Fitted(P, Says.Trick, L + FVector2f(26 + KW, 112), Room - 58 - KW - Label, EFont::Sign, 31, Mustard);
+			const float KW = P.Key(TrickKey, L + FVector2f(12, 114)), LabelWidth = P.Text(TEXT("Its trick"), L + FVector2f(Room - 12, 120), EFont::ExtraBold, 24, Hex(0xAAB4B9), EAlign::Right);
+			Fitted(P, Says.Trick, L + FVector2f(26 + KW, 112), Room - 58 - KW - LabelWidth, EFont::Sign, 31, Mustard);
 			OneOrTwoLines(P, Says.What, L + FVector2f(12, 163), Room - 24, EFont::Bold, 25, Cream);
 
 			// The same three pictures as in the book of all upgrades.
