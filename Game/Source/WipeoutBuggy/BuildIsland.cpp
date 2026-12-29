@@ -331,6 +331,7 @@ void SRoundScreens::Released(const FKey& Key)
 	if (Key == EKeys::LeftShift || Key == EKeys::RightShift || Key == EKeys::Gamepad_Special_Left)
 	{
 		bExtendSelection = false;
+		if (Key == EKeys::Gamepad_Special_Left) bViewHeld = false;
 		if (bGroup && !bMouse) Spots.Focus("Tier1");
 	}
 	if (RepeatKey != Key) return;

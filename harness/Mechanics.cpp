@@ -2169,6 +2169,32 @@ namespace
 		Expect(!PC->LostPad(), "Race: notice stuck after resuming");
 	}
 
+	/** A boss between the car and the camera: what counts as his body, and that he is solid, then gone when nothing helps, and back again, but never dots for long. */
+	static void TestBossInTheWay()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 820);
+		if (!Round || !Car) return;
+		FSeeCar::FBody Van;
+		Van.Long = 640.f; Van.Wide = 330.f; Van.Tall = 700.f; Van.Way = FVector2f(0.f, 1.f); // across
+		const FVector Aim(1000, 0, 120), Low(-700, 0, 600), High(300, 0, 1300);
+		const float Free = FSeeCar::FreeOf(Van, Aim, Low, 0.f);
+		Expect(FMath::IsNearlyEqual(Free, 670.f / 1700.f, .01f), "Boss in the way: the free part of the way is wrong");
+		Expect(FSeeCar::FreeOf(Van, Aim, High, 0.f) == 1.f && FSeeCar::FreeOf(Van, Aim, FVector(1000, 900, 600), 0.f) == 1.f, "Boss in the way: over or beside him counts as blocked");
+		FSurfer& S = Round->Crowd()->Spawn("SurfVan", 0, 60.f, 0.f, 1.f, 1.f);
+		S.Yaw = 90.f;
+		const FSeeCar::FView View = FSeeCar::From(Low, Aim, 158.f, true), Clear = FSeeCar::From(FVector(1000, 900, 600), Aim, 158.f, true);
+		const auto Step = [&](const FSeeCar::FView& V, float Seconds) { float Is = 1.f; for (int32 i = 0; i < FMath::RoundToInt(Seconds * 60.f); ++i) Is = FSeeCar::Keep(V, S, FVector::ZeroVector, 2.f, 1.f / 60.f); return Is; };
+		Expect(Step(View, .5f) == 1.f, "Boss in the way: he fades before the camera had time to rise");
+		Expect(Step(View, .6f) == 0.f, "Boss in the way: he stays between the car and the camera");
+		Expect(Step(Clear, 1.6f) == 1.f, "Boss in the way: he doesn't come back");
+		// His size comes from his model, and what sticks out on one side counts on that side only.
+		FBox Box(ForceInit); Box += FVector(-200, -100, 0); Box += FVector(600, 100, 500);
+		FSeeCar::Learn("SurfVan", Box);
+		const FSeeCar::FBody Is = FSeeCar::BodyOf(S);
+		Expect(FMath::IsNearlyEqual(Is.Long, 400.f * FSeeCar::BodyShare * S.Size, 1.f) && FMath::IsNearlyEqual(Is.Tall, 500.f * FSeeCar::BodyShare * S.Size, 1.f) && FMath::IsNearlyEqual(float(Is.At.Y - S.Pos.Y), 200.f * FSeeCar::BodyShare * S.Size, 1.f), "Boss in the way: his body isn't where his model is");
+	}
+
 	/** Whoever stands between the lens and the car gets small, nobody else does, and nobody at the edge flickers. */
 	static void TestSeeCar()
 	{
@@ -2784,6 +2810,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "RaceControls", TestRaceControls },
 		{ "LookBehind", TestLookBehind },
 		{ "SeeCar", TestSeeCar },
+		{ "BossInTheWay", TestBossInTheWay },
 		{ "cars_get_round_towers", TestCarsGetRoundTowers },
 		{ "put_back_never_lands_behind_the_tanks_walls", TestPutBackNeverLandsBehindTheTanksWalls },
 			{ "put_back_never_lands_inside_a_town_house", TestPutBackNeverLandsInsideATownHouse },

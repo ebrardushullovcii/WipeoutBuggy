@@ -1742,6 +1742,7 @@ void ARoundGame::SetBuilding(bool bOn)
 	if (bOn && IsOver()) return;
 	const bool bWas = bBuilding || bMenu;
 	if (bOn != bBuilding) Noise2D(bOn ? "BuildOpen" : "BuildClose");
+	if (bOn && !bBuilding) ++BuildVisit;
 	if (bBuilding && !bOn && Surfers) Nonstop.Resume(Surfers->Clock(), Phase == ERoundPhase::Ready);
 	bBuilding = bOn;
 	Hold(bWas);

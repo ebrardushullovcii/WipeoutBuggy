@@ -329,3 +329,59 @@ void FDriveCamera::Move(const ABuggyPawn& Car, const FUsual& Usual, bool bCut, f
 	if (Which != EDriveCamera::Crowd && WantYaw == 0.f && WantUp == 0.f && WantOver == 0.f && FMath::Abs(Yaw) < 0.02f && FMath::Abs(Up) < 0.02f && FMath::Abs(Over) < 0.02f && Share < 0.001f) { Yaw = YawRate = Up = UpRate = Over = OverRate = Share = ShareRate = 0.f; Lead = FVector::ZeroVector; }
 	Mouse = FVector2f::ZeroVector;
 }
+
+void FDriveCamera::MakeWay(const ABuggyPawn& Car, const FVector& Aim, bool bCut, TFunctionRef<FVector()> Eye)
+{
+	const float Real = FMath::Min(float(FApp::GetDeltaTime()), 0.05f);
+	const ARoundController* Player = Cast<ARoundController>(Car.GetController());
+	ARoundGame* Game = Player ? Player->GetRound() : nullptr;
+	ACrowd* Crowd = Game && FSeeCar::bOn && FSeeCar::bOverBoss && !Game->IsOver() && Car.IsFree() && !bBehind ? Game->Crowd() : nullptr;
+	if (!Crowd || Crowd->BossIndices().IsEmpty()) { WantBossUp = WantBossSide = 0.f; BossPull = 1.f; BossAgain = BossCalm = 0.f; }
+	else if (bCut || (BossAgain -= Real) <= 0.f)
+	{
+		BossAgain = 0.1f;
+		const auto Free = [&]
+		{
+			float Most = 1.f;
+			for (const int32 i : Crowd->BossIndices())
+			{
+				if (!Crowd->Surfers.IsValidIndex(i)) continue;
+				const FSurfer& S = Crowd->Surfers[i];
+				if (S.bDead || S.bUnder || !S.Info->bBoss) continue;
+				Most = FMath::Min(Most, FSeeCar::FreeOf(FSeeCar::BodyOf(S), Aim, Eye(), 25.f));
+			}
+			return Most;
+		};
+		const float IsUp = BossUp, IsAside = BossSide;
+		const auto FreeAt = [&](float Rise, float Aside) { BossUp = Rise; BossSide = Aside; return Free(); };
+		// The smallest move that shows the car again: a little up, a little aside, or both. Going round him the other way costs extra, so it doesn't change its mind.
+		const float Usual = FreeAt(0.f, 0.f);
+		float Least = 1e9f, BestUp = 0.f, BestSide = 0.f;
+		if (Usual < 1.f) for (int32 u = 0; u <= 4; ++u) for (int32 a = -2; a <= 2; ++a)
+		{
+			const float Rise = FSeeCar::BossRise * u / 4.f, Aside = FSeeCar::BossSide * a / 2.f;
+			const float Price = Rise + .8f * FMath::Abs(Aside) + (Aside * WantBossSide < 0.f ? 12.f : 0.f);
+			if (Price < Least && FreeAt(Rise, Aside) >= 1.f) { Least = Price; BestUp = Rise; BestSide = Aside; }
+		}
+		const bool bFound = Usual >= 1.f || Least < 1e8f, bNowFree = BossPull >= 1.f && FreeAt(WantBossUp, WantBossSide) >= 1.f;
+		BossUp = IsUp; BossSide = IsAside;
+		// What it does now stays as long as it works, and for a moment longer: a boss who walks or a car that turns must not make the picture swing.
+		const bool bBetter = bFound && (BossPull < 1.f || BestUp + FMath::Abs(BestSide) < WantBossUp + FMath::Abs(WantBossSide) - .1f);
+		BossCalm = bBetter ? BossCalm + .1f : 0.f;
+		if (bCut || (!bNowFree && BossPull >= 1.f) || BossCalm >= .8f)
+		{
+			WantBossUp = bFound ? BestUp : 0.f; WantBossSide = bFound ? BestSide : 0.f;
+			// Neither over nor past him: down again and in front of him.
+			BossPull = bFound ? 1.f : FMath::Max(Usual, .3f);
+			BossCalm = 0.f;
+		}
+		else if (BossPull < 1.f) BossPull = FMath::Max(Usual, .3f);
+	}
+	if (bCut) { BossUp = WantBossUp; BossSide = WantBossSide; BossUpRate = BossSideRate = 0.f; }
+	else
+	{
+		// Quickly out of the way, slowly back.
+		Glide(BossUp, BossUpRate, WantBossUp, WantBossUp > BossUp ? .35f : .9f, 60.f, Real);
+		Glide(BossSide, BossSideRate, WantBossSide, FMath::Abs(WantBossSide) > FMath::Abs(BossSide) ? .4f : .9f, 50.f, Real);
+	}
+}

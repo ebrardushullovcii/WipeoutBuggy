@@ -532,6 +532,7 @@ private:
 	FName Difficulty = "Medium";
 	ERoundPhase Phase = ERoundPhase::Ready;
 	bool bBuilding = false, bWrecked = false, bMenu = false, bLooting = false;
+	uint32 BuildVisit = 0;
 	float Waiting = 0;
 	void Hold(bool bWas);
 	int32 WaveNow = 0, WaveSize = 0, RoundSeed = 1, CarStage = 1;
