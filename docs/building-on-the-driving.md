@@ -34,7 +34,9 @@ Everything is C++ in `Game/Source/WipeoutBuggy`. There are no Blueprints, and th
 
 ## What sits on the car or comes out of it
 
-**Ask `ABuggyPawn::Drawn()`, never the actor's transform.** The picture leans into turns, does wheelies and stunts, grows in Giant mode and rides on a crowd, and the actor knows nothing about any of it. `OnDrawn` takes a place on the car at rest and gives the place in the world, `DrawnWay` does the same for a direction, and `WheelGround` says where a wheel you see touches the ground. `ARaceRival::Drawn()` is the same for the rivals. The harness test `fire_stays_on_the_drawn_car` checks every vehicle, and `-MenuTest=fire -ViewCars=all` shows them.
+**Ask `ABuggyPawn::Drawn()`, never the actor's transform.** The picture leans into turns, does wheelies and stunts, grows in Giant mode and rides on a crowd, and the actor knows nothing about any of it. `OnDrawn` takes a place on the car at rest and gives the place in the world, `DrawnWay` does the same for a direction, and `WheelGround` says where a wheel you see touches the ground. `ARaceRival::Drawn()` is the same for the rivals. The harness test `fire_stays_on_the_drawn_car` checks every vehicle, and `-MenuTest=fire -ViewCars=all` shows them, including the shopping cart. Add `-BoostSize=1.8` to try them as giants.
+
+For a point on a moving part, `Drawn("Engine")` or `Drawn("Tail")` takes the same coordinates as `Drawn()`. The mount’s rest position and rotation come off before its current movement goes on. The motorcycle uses its steering mesh for the lamps and its rolling wheel meshes for the saws, with the tire spin removed. The harness test `moving_weapon_parts` checks these and the choice of both wave taps.
 
 ## Hooks that are ready
 

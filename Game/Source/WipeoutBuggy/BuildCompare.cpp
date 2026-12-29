@@ -8,6 +8,7 @@
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
+#include "TowerSquares.h"
 
 using namespace Sign;
 
@@ -47,8 +48,11 @@ void SRoundScreens::Compare(FPainter& P)
 	ATowerActor* BuyWith = nullptr;
 	const bool Ready = Mate && MergedTowers::Offered(*Round, T, BuyWith, Recipe);
 	const bool ShowPair = Mate && (Ready || bMergeHints);
-	const float Trim = ShowPair && Round->TowerKinds().Num() > 6 ? 54.f : 0.f;
-	const FVector2f Size(572, 675 + (ShowPair ? 54.f : 0.f) - Trim);
+	const ATowerActor& Standing = Whole ? *Whole : T;
+	const bool OnSquare = TowerSquares::bOn && Standing.Squares && !bGroup;
+	const float Extra = ShowPair ? (OnSquare ? 95.f : 54.f) : OnSquare ? (Whole ? 64.f : 32.f) : 0.f;
+	const float Trim = Round->TowerKinds().Num() > 6 ? Extra : 0.f;
+	const FVector2f Size(572, 675 + Extra - Trim);
 	FVector2f Body;
 	if (!Project((Whole ? Whole : &T)->GetActorLocation(), Body)) Body = { W * .5f, H * .5f };
 	// The board is anchored to the true foot. The chosen side stays fixed throughout a hover.
@@ -140,14 +144,15 @@ void SRoundScreens::Compare(FPainter& P)
 		P.Fill(A, { 259, 129 - Trim }, Hex(0xA9D3EE), 13);
 		P.Fill(A + FVector2f(0, 95 - Trim), { 259, 41 }, Hex(0xECD9AD));
 		PanelFigure(P, Whole ? TowerPicture(*Whole) : TowerPicture(Info.Name, Path, Preview), A + FVector2f(123, 132 - Trim), { 143, 140 - Trim });
-		if (!bGroup) P.Key(Path ? FKeyName{ TEXT("E"), TEXT("RB") } : FKeyName{ TEXT("Q"), TEXT("LB") }, A + FVector2f(9, 12), .97f);
+		const bool ShortArt = Trim > 54.f;
+		if (!bGroup) P.Key(Path ? FKeyName{ TEXT("E"), TEXT("RB") } : FKeyName{ TEXT("Q"), TEXT("LB") }, A + FVector2f(9, ShortArt ? 3 : 12), ShortArt ? .7f : .97f);
 		const int32 Role = TowerSigns::Path(Info, Path);
 		if (bPurpose && Role != INDEX_NONE)
 		{
-			TowerSigns::Draw(P, Role, A + FVector2f(222, 37), 28);
+			TowerSigns::Draw(P, Role, A + FVector2f(222, ShortArt ? 20 : 37), ShortArt ? 18 : 28);
 			const int32 Also = TowerSigns::Path(Info, Path, true);
-			if (Also != INDEX_NONE) TowerSigns::Draw(P, Also, A + FVector2f(181, 27), 15);
-			if (Forecast.Traffic[Role])
+			if (Also != INDEX_NONE) TowerSigns::Draw(P, Also, A + FVector2f(181, ShortArt ? 20 : 27), 15);
+			if (Forecast.Traffic[Role] && Trim < 80.f)
 			{
 				const FString Many = Number(Forecast.Traffic[Role]) + (Forecast.Traffic[Role] == 1 ? TEXT(" comes") : TEXT(" come"));
 				const float LabelPx = 21.f * FMath::Min(1.f, 124.f / FMath::Max(1.f, Measure(Many, Font(EFont::Black, 21)).X));
@@ -223,7 +228,17 @@ void SRoundScreens::Compare(FPainter& P)
 		if (bGroupGoals) Button("Group", At + FVector2f(382, 578 - Trim), { 163, 53 }, EPlate::Teal, TEXT("Group goals"), [this, Type = Info.Name] { BeginGroup(Type); });
 	}
 	WalletSwitch(P, At + FVector2f(23, 578 - Trim), 347);
-	const FVector2f Last = At + FVector2f(25, 636 - Trim);
+	FVector2f Last = At + FVector2f(25, 636 - Trim);
+	if (OnSquare)
+	{
+		for (int32 Kind = 0; Kind < TowerSquares::Kinds; ++Kind) if (TowerSquares::Has(Standing, Kind))
+		{
+			const FString Bonus = TowerSquares::Says(Kind, Whole ? NAME_None : Info.Name);
+			TowerSquares::Draw(P, Kind, Last + FVector2f(19, 18), 17);
+			Caption(P, Bonus, Last + FVector2f(46, 3), 471, EFont::Black, 22, Cream);
+			Last.Y += 36;
+		}
+	}
 	if (T.IsBroken() && !bGroup) Button("Fix", Last - FVector2f(0, 4), { 520, 34 }, EPlate::Red,
 		FString::Printf(TEXT("Repair for %d XP"), Round->RepairPrice(T)), [this, &T] { BuyRepair(T); });
 	else if (ShowPair)

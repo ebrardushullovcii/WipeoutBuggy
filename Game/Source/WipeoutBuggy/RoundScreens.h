@@ -147,6 +147,7 @@ public:
 	const FBuildSpot& TestAim() const { return Aim; }
 	void TestFocus(FName Spot) { Spots.Focus(Spot); }
 	/** Where it is, in the units things are painted in, for a test that clicks. */
+	FString TestSquareText() const { return SpotSays.Text; }
 	FVector2f TestSpot(FName Spot) const { return Spots.MiddleOf(Spot); }
 
 private:
@@ -246,6 +247,9 @@ private:
 	mutable bool bRaceHasIt = false;
 	/** Seconds left over every chest you can see. */
 	void ChestTags(const Sign::FPainter& P) const;
+	void SquareTags(const Sign::FPainter& P) const;
+	void SquareGain(const Sign::FPainter& P);
+	class ATowerActor* BuildOnSite(int32 Site, FName Type);
 	void CarrierTags(const Sign::FPainter& P, TArray<FBox2f>* BuildBoxes = nullptr) const;
 	SignRoom::FArrows MakeRoom() const;
 	FString CallText() const;

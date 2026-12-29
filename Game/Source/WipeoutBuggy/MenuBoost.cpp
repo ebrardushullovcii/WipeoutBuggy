@@ -76,10 +76,13 @@ void AMenuTest::FillBoost()
  */
 void AMenuTest::FillFire()
 {
+	if (FParse::Param(FCommandLine::Get(), TEXT("FireTrails"))) { FillTrail(); return; }
 	FString Cars = TEXT("Motorcycle");
+	float Big = 1.f;
 	FParse::Value(FCommandLine::Get(), TEXT("ViewCars="), Cars);
+	FParse::Value(FCommandLine::Get(), TEXT("BoostSize="), Big);
 	TArray<FName> Each;
-	if (Cars == TEXT("all")) Each = FCarModel::Ready();
+	if (Cars == TEXT("all")) { Each = FCarModel::Ready(); Each.AddUnique("ShoppingCart"); }
 	else { TArray<FString> Names; Cars.ParseIntoArray(Names, TEXT("+")); for (const FString& N : Names) Each.Add(FName(*N)); }
 	const TSharedRef<int32> Scene = MakeShared<int32>(0);
 	const TSharedRef<float> Clock = MakeShared<float>(0.f);
@@ -106,9 +109,14 @@ void AMenuTest::FillFire()
 		const ABuggyPawn* Car = Round->Car();
 		const FCarModel& M = Car->Model();
 		double Off = 0.;
-		for (int32 k = 0; k < (M.bOnePipe ? 1 : 2); ++k) if (Car->LastJet(k).bBurns) Off = FMath::Max(Off, FVector::Dist(Car->OnDrawn(M.Exhaust * FVector(1, k ? -1. : 1., 1)), Car->LastJet(k).At));
+		const FTransform Pipes = Car->Drawn(M.ExhaustPart);
+		for (int32 k = 0; k < M.JetCount(); ++k)
+		{
+			if (!Car->LastJet(k).bBurns) return false;
+			Off = FMath::Max(Off, FVector::Dist(Pipes.TransformPosition(M.PipeAt(k)), Car->LastJet(k).At));
+		}
 		UE_LOG(LogTemp, Display, TEXT("MENU: %s leans %.0f degrees, its jets are %.1f cm off"), *M.Name.ToString(), FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Car->Drawn().GetUnitAxis(EAxis::Z) | Car->GetActorUpVector(), -1., 1.))), Off);
-		return Car->LastJet(0).bBurns && Off < 5.;
+		return Off < 5.;
 	};
 	static const TCHAR* const Names[] = { TEXT("left"), TEXT("right"), TEXT("slalom"), TEXT("wheelie"), TEXT("jump") };
 	Stops = {
@@ -117,7 +125,7 @@ void AMenuTest::FillFire()
 	for (const FName Car : Each)
 	{
 		const FString Whose = Car.ToString();
-		Stops.Add({ Whose, .3f, [this, Car] { if (Round->Car()->Model().Name != Car) Round->Car()->DriveThis(Car); FDriveCamera::TestFar = FDriveCamera::TestHigh = 1.f; }, nullptr, false });
+		Stops.Add({ Whose, .3f, [this, Car, Big] { if (Round->Car()->Model().Name != Car) Round->Car()->DriveThis(Car); Round->Car()->SetSize(Big); FDriveCamera::TestFar = FDriveCamera::TestHigh = 1.f; }, nullptr, false });
 		for (int32 i = 0; i < 5; ++i)
 		{
 			Stops.Add({ Whose + TEXT("_") + Names[i], .9f, [Place, i] { Place(i); }, Stays });

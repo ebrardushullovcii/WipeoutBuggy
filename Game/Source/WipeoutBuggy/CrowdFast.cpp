@@ -302,7 +302,7 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRi
 
 		const FVector2f At((float)S.Pos.X, (float)S.Pos.Y);
 		const ACrowd::FKind& KindRef = KindPtr[S.Kind];
-		const float Pace = S.Info->Speed * 100.f * SpeedScaleVal * (CrowdNow < S.SlowUntil ? 1.f - S.Slow : 1.f);
+		const float Pace = S.Info->Speed * 100.f * SpeedScaleVal * (1.f - S.Slowed(CrowdNow));
 		const float Stride = KindRef.Stride > 0.f ? KindRef.Stride * 100.f : S.Kind ? S.Info->Speed * 100.f : 400.f;
 		const float WalkRateVal = FMath::Clamp(Pace / Stride, 0.25f, 1.6f);
 
@@ -363,7 +363,7 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRi
 			if (NewStuckTime > 3.f)
 			{
 				const float NeedMove = S.Info->Speed * 100.f * 0.25f * NewStuckTime;
-				const bool bStuck = FVector2f::DistSquared(At, NewStuckAt) < NeedMove * NeedMove && CrowdNow >= S.SlowUntil && CrowdNow >= S.StopUntil;
+				const bool bStuck = FVector2f::DistSquared(At, NewStuckAt) < NeedMove * NeedMove && !S.IsSlowed(CrowdNow) && CrowdNow >= S.StopUntil;
 				NewEscapeUntil = bStuck ? CrowdNow + 1.2 : 0.0;
 				NewStuckAt = At;
 				NewStuckTime = 0.f;
@@ -711,7 +711,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		const float FrameB = bNoAnim ? 0.f : FastFrame(C, S.ClipTime);
 		const float BlendVal = bNoAnim ? 1.f : S.ClipBlend;
 		const float Fade = S.bDead ? FMath::Clamp((float)(S.GoneAt - CrowdNow) * 5.f, 0.f, 1.f) : 1.f;
-		const float Ice = bStiff ? IceFrozen : CrowdNow < S.FrozenUntil || CrowdNow < S.SlowUntil ? IceCold : 0.f;
+		const float Ice = bStiff ? IceFrozen : CrowdNow < S.FrozenUntil || S.IsSlowed(CrowdNow) ? IceCold : 0.f;
 		P.Data[0] = FrameA;
 		P.Data[1] = FrameB;
 		P.Data[2] = BlendVal;

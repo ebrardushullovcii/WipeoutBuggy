@@ -98,6 +98,8 @@ public:
 	const FTowerInfo* Info = nullptr;
 	const FTowerSite* Site = nullptr;
 	int32 Index = INDEX_NONE;
+	/** The special squares it gets something from, one bit for each kind, see TowerSquares.h. LinkTowers() sets them. A merged pair can have two. */
+	uint8 Squares = 0;
 	int32 Tier[2] = { 0, 0 };
 	/** Bar is what it has saved. */
 	int32 PlacedIn = 0;

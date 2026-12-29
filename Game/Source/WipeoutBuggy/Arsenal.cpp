@@ -246,6 +246,8 @@ void AArsenal::LoadPlaces()
 			{
 				const FVector* On = P.Needs.Num() ? OnBike.Find(P.Needs.Last()) : nullptr;
 				if (On) P.At = FVector(On->X, -On->Y, On->Z) * 100.;
+				// The list has the ants 18 cm in front of the lamps, in the air. They stand on the two hoods: art/motorcycle/source/panels.py has those 16.1 cm from the middle.
+				if (Look.Part == "Ant_L") P.At = FVector(16., 100., 122.);
 				P.Needs.Reset();
 			}
 		}
@@ -284,8 +286,11 @@ void AArsenal::PlaceParts()
 	{
 		const int32 k = Got.Num();
 		if (k == List.Num()) return true;
-		for (int32 p = 0; p < List[k]->Places.Num(); ++p)
+		const int32 First = TryTaps > 0 && List[k]->Part == "WaveTaps" && List[k]->Places.IsValidIndex(TryTaps - 1) ? TryTaps - 1 : 0;
+		for (int32 j = 0; j < List[k]->Places.Num(); ++j)
 		{
+			// Try the requested pair first, then all others as usual. A blocked place still loses.
+			const int32 p = j == 0 ? First : j <= First ? j - 1 : j;
 			bool bFree = true;
 			for (int32 i = 0; i < k && bFree; ++i) bFree = !List[k]->Places[p].Blocked.Contains(Label(i));
 			if (!bFree) continue;
@@ -313,7 +318,7 @@ TArray<FString> AArsenal::PartLabels() const
 	return Out;
 }
 
-FTransform AArsenal::PartPlace(FName Weapon) const
+FTransform AArsenal::PartPlace(FName Weapon, bool bRight) const
 {
 	if (Elsewhere) return FTransform(FPropArt::Facing(Elsewhere->Rotator().Yaw), Elsewhere->GetLocation());
 	const ABuggyPawn* Car = Round->Car();
@@ -323,7 +328,7 @@ FTransform AArsenal::PartPlace(FName Weapon) const
 	const FGun* G = Guns.Find(Weapon);
 	if (!L || L->Places.IsEmpty()) return FTransform(FVector(0, 0, 150)) * Body;
 	const FPlace& P = L->Places[FMath::Clamp(G ? G->Place : 0, 0, L->Places.Num() - 1)];
-	return FTransform(FRotator(0, P.Turn, 0), P.At) * Body;
+	return P.On(Car->Model().bBike && Weapon == "LaserHeadlights" ? Car->HeadlightBody() : Body, bRight);
 }
 
 FVector AArsenal::PartPoint(FName Weapon, FName Spot, const FVector& Or) const
@@ -356,8 +361,6 @@ void AArsenal::DrawParts(float Dt)
 			Own = { Clips.Idle && *Clips.Idle ? FName(Clips.Idle) : NAME_None, Clips.Fire && *Clips.Fire ? FName(Clips.Fire) : NAME_None, Clips.Rate };
 			M = &Own;
 		}
-		const FPlace& Place = L->Places[FMath::Clamp(G->Place, 0, L->Places.Num() - 1)];
-		FTransform At = Elsewhere ? FTransform(FPropArt::Facing(Elsewhere->Rotator().Yaw), Elsewhere->GetLocation()) : FTransform(FRotator(0, Place.Turn, 0), Place.At) * CarBody;
 		// Pops up out of nothing when it is new, and jumps a little with every shot.
 		const float Age = float(T - G->Born), Shot = float(T - G->Fired);
 		float Grow = 1.f;
@@ -365,6 +368,18 @@ void AArsenal::DrawParts(float Dt)
 		const FName Fire = M ? M->Fire : NAME_None, Idle = M ? M->Idle : NAME_None;
 		if (Fire.IsNone() && Shot >= 0.f) Grow *= 1.f + 0.16f * FMath::Exp(-Shot * 9.f) * FMath::Cos(Shot * 30.f);
 		Grow *= BasePartSize * FMath::Lerp(0.7f, 1.f, FMath::Min(LookOf(C.Name), 1.f)); // the part on the car grows along
+		if (L->Part == "WaveTaps")
+		{
+			for (int32 Side = 0; Side < 2; ++Side)
+			{
+				FTransform Tap = PartPlace(C.Name, Side != 0);
+				Tap.SetScale3D(Tap.GetScale3D() * Grow);
+				Props.Put(Side ? FName("WaveTap_R") : FName("WaveTap_L"), Tap, NAME_None, 0.f, &G->Memo[Side]);
+			}
+			continue;
+		}
+		const FPlace& Place = L->Places[FMath::Clamp(G->Place, 0, L->Places.Num() - 1)];
+		FTransform At = Elsewhere ? FTransform(FPropArt::Facing(Elsewhere->Rotator().Yaw), Elsewhere->GetLocation()) : Place.On(CarBody, false);
 		At.SetScale3D(At.GetScale3D() * Grow);
 
 		float Rate = M ? M->Rate : 1.f;
@@ -379,16 +394,6 @@ void AArsenal::DrawParts(float Dt)
 		const FName Clip = bFire ? Fire : Idle;
 		if (!bFire) Time = ArtClock;
 
-		if (L->Part == "WaveTaps")
-		{
-			// Two taps, one on each sill. The list only names the left one.
-			for (int32 s = 0; s < 2; ++s)
-			{
-				const FVector P(s ? -L->Places[0].At.X : L->Places[0].At.X, L->Places[0].At.Y, L->Places[0].At.Z);
-				Props.Put(s ? FName("WaveTap_R") : FName("WaveTap_L"), FTransform(FQuat::Identity, P, FVector(Grow)) * CarBody, NAME_None, 0.f, &G->Memo[s]);
-			}
-			continue;
-		}
 		if (C.Name == "CoconutMortar")
 		{
 			// The barrel turns towards the last coconut.
@@ -626,7 +631,7 @@ FSurfer* AArsenal::Thickest(const FVector2f& At, float Reach, float Blast, const
 FVector AArsenal::Lead(const FSurfer& S, float Seconds) const
 {
 	if ((S.Mood != ESurferMood::Walk && S.Mood != ESurferMood::Roam) || Now() < S.StopUntil) return S.Pos;
-	const float Pace = S.Info->Speed * (Now() < S.SlowUntil ? 1.f - S.Slow : 1.f) * Crowd->SpeedScale; // m/s
+	const float Pace = S.Info->Speed * (1.f - S.Slowed(Now())) * Crowd->SpeedScale; // m/s
 	if (Crowd->InAir(S))
 	{
 		// Flyers don't follow the road, they go straight for the tank.

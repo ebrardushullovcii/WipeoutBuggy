@@ -83,7 +83,8 @@ FCarModel MakeRunawayPiano()
 	C.Roof = FVector(-10, 0, 66); C.RoofSize = FVector2f(50, 80);
 	PutWheels(C, 0.98f, -1.12f, 0.37f, 0.98f, 1.12f, 0.37f);
 	C.Seat = SeatAt(.299f, .02f, .30f);
-	C.Exhaust = FVector(-180, 50, -10);
+	// The metronome on the tail blows through its dial. The pendulum still ticks in front of it.
+	C.Exhaust = FVector(-144, -2, 46); C.FlameWay = FVector(-1, 0, .1); C.bOnePipe = true;
 	C.FlameSize = 0.9f; C.EnginePitch = 1.25f;
 	C.Box = FVector2f(178, 116);
 	C.PartsAt = FVector(0.92, 0.9, 1.1); C.PartSize = 0.62f;
@@ -109,7 +110,8 @@ FCarModel MakeLostLuggage()
 	C.Roof = FVector(-10, 0, 62); C.RoofSize = FVector2f(48, 74);
 	PutWheels(C, 0.93f, -1.10f, 0.35f, 0.93f, 1.12f, 0.35f);
 	C.Seat = SeatAt(.299f, -.02f, .26f);
-	C.Exhaust = FVector(-178, 52, -18);
+	// The two black sockets of the telescoping suitcase handle double as boosters.
+	C.Exhaust = FVector(-160, 46, 44); C.FlameWay = FVector(-1, .12, 0);
 	C.FlameSize = 1.2f; C.DustSize = 0.9f; C.EnginePitch = 1.5f;
 	C.Box = FVector2f(180, 117);
 	C.PartsAt = FVector(0.95, 0.9, 0.95); C.PartSize = 0.62f;
@@ -133,7 +135,8 @@ FCarModel MakeFlyingSaucer()
 	C.Roof = FVector(-10, 0, 60); C.RoofSize = FVector2f(48, 72);
 	PutWheels(C, 0.90f, -0.98f, 0.40f, 0.90f, 0.98f, 0.40f);
 	C.Seat = SeatAt(.299f, .06f, .22f);
-	C.Exhaust = FVector(-150, 45, -16);
+	// The two little jelly tail lights on the saucer rim are served flambé.
+	C.Exhaust = FVector(-114, 79, 10); C.FlameWay = FVector(-1, .22, .18);
 	C.FlameSize = 0.8f; C.DustSize = 0.8f; C.EnginePitch = 1.8f;
 	C.Box = FVector2f(158, 124); C.WaveSize = 0.95f;
 	C.PartsAt = FVector(0.95, 0.8, 1.05); C.PartSize = 0.62f;

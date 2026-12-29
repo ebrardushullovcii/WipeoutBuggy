@@ -421,10 +421,43 @@ void ABuggyPawn::SetBlur(float Power)
 
 USceneComponent* ABuggyPawn::GetBody() const { return Body; }
 
-FTransform ABuggyPawn::Drawn() const
+FTransform ABuggyPawn::Drawn(FName MovingPart) const
 {
-	// The body is posed by Pose() like everything else, so it knows it all. Only its own place and turn at rest have to come off.
-	return FTransform(ArtTurn, FVector(0, 0, -Shape->HullHeight)).Inverse() * Body->GetComponentTransform();
+	// A point measured on the parked car can ride a moving part, like the dragster's engine.
+	const FTransform& Base = Body->GetComponentTransform();
+	const FTransform Seen = !MovingPart.IsNone() && NewLooks ? NewLooks->OnPart(MovingPart, Base) : Base;
+	return FTransform(ArtTurn, FVector(0, 0, -Shape->HullHeight)).Inverse() * Seen;
+}
+
+FTransform ABuggyPawn::HeadlightBody() const
+{
+	if (Shape->bBike && bSteerLamps)
+		for (const FPart& P : Parts) if (P.Is.Kind == ECarPart::Fork)
+		{
+			// The lamp positions are measured from the ground, the Steer mesh from its stem.
+			const FVector Pivot = P.Is.At * FVector(100, -100, 100);
+			return FTransform(-Pivot) * P.Mesh->GetComponentTransform();
+		}
+	return Body->GetComponentTransform();
+}
+
+FTransform ABuggyPawn::SawHub(int32 Wheel, float Out, float Spread, float Scale) const
+{
+	const bool bRight = Wheel % 2 == 1, bFront = Wheel < 2;
+	const float Across = bRight ? -Out : Out;
+	const float Yaw = (bRight ? 180.f : 0.f) + (bFront == bRight ? -Spread : Spread);
+	const int32 Rim = bFront ? 0 : 2; // both sides share one wheel on the bike
+	if (Shape->bBike && bRideHubs && Wheels[Rim]->GetStaticMesh())
+	{
+		// In wheel art +X is left. Undo the roll about -X, keeping the slanted steering axis and the fork slide or swingarm arc.
+		const FQuat Unroll(FVector::ForwardVector, WheelTurn[Rim]);
+		return FTransform(Unroll * FQuat(FRotator(0, Yaw, 0)), FVector(Across, 0, 0), FVector(Scale)) * Wheels[Rim]->GetComponentTransform();
+	}
+	const UBuggyTuning& T = Tuning();
+	const auto Lift = [&](int32 i) { return FMath::Clamp(State.Wheels[i].Lift, 0.f, (T.TravelDown + T.TravelUp) * 100.f + 4.f) - T.TravelDown * 100.f; };
+	const float Up = Shape->bBike ? (Lift(Rim) + Lift(Rim + 1)) * .5f : Lift(Wheel);
+	const FVector& W = Shape->Wheels[Wheel];
+	return FTransform(FRotator(0, Yaw + (bFront ? State.SteerAngle : 0.f), 0), FVector(Across, W.X, W.Z + Up), FVector(Scale)) * Body->GetComponentTransform();
 }
 
 FVector ABuggyPawn::WheelFoot(int32 Wheel) const
@@ -438,11 +471,28 @@ FVector ABuggyPawn::WheelFoot(int32 Wheel) const
 FVector ABuggyPawn::WheelGround(int32 Wheel) const
 {
 	const FVector Here = State.Wheels[Wheel].Contact;
-	if (!Shape->bBike && Size == 1.f) return Here;
+	const bool bUnder = bDustUnderWheels && State.Wheels[Wheel].bGrounded;
+	if (!Shape->bBike && Size == 1.f && !bUnder) return Here;
 	const FTransform Hull0(GetActorQuat(), GetActorLocation());
 	FVector In = Hull0.InverseTransformPosition(Here);
+	// The contact is from the last physics step, and the car has driven on since. Only its height counts: the wheel itself stands where the car has it.
+	if (bUnder) { In.X = Shape->Wheels[Wheel].X; In.Y = Shape->Wheels[Wheel].Y; }
 	In.X *= Size; In.Y = Shape->bBike ? 0. : In.Y * Size;
 	return Hull0.TransformPosition(In);
+}
+
+float ABuggyPawn::RoomForJet(const FJetSeen& J, float Far) const
+{
+	// One that points up never gets there.
+	if (!bJetsEndAtGround || Far < 1.f || J.Way.Z > 0.35) return 1.f;
+	// In a wheelie the tail of a long car dips into the ground, and its pipes with it. From down there no ray finds the ground.
+	if (State.Wheels[2].bGrounded && ((J.At - WheelGround(2)) | GetActorUpVector()) < 15.) return 0.3f;
+	double Free = Far;
+	FHitResult Hit;
+	if (GetWorld()->LineTraceSingleByObjectType(Hit, J.At, J.At + J.Way * Far, FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(JetRoom), false, this))) Free = Hit.Distance;
+	if (Sea && J.Way.Z < -0.01) if (const double Over = J.At.Z - Sea->GetActorLocation().Z; Over > 0.) Free = FMath::Min(Free, Over / -J.Way.Z);
+	// Its tip is thin and see-through, so a little of it may reach in. And something always comes out of the pipe.
+	return FMath::Clamp(float(Free / Far) * 1.1f, 0.3f, 1.f);
 }
 
 FString ABuggyPawn::DriverFolder(FName Name) { return Name == "NanaNitro" ? FString(TEXT("/Game/Art/Driver/")) : FString::Printf(TEXT("/Game/Art/Drivers/%s/"), *Name.ToString()); }
@@ -1171,19 +1221,25 @@ void ABuggyPawn::MakeEffects(float Dt)
 		(P.Solid < 1.f ? Dust : Puffs)->Add(P);
 	}
 
-	Jets[0].bBurns = Jets[1].bBurns = false;
-	// Flames from the exhausts: a jet out of each pipe, twice as long for a moment when the boost starts, and little ones around it.
-	if ((State.bBoosting || bJetsAlways) && KickShown > 0.f)
+	for (FJetSeen& J : Jets) J.bBurns = false;
+	// Resolve the moving part once, even when eight pipes and a handful of sparks share it.
+	const bool bJet = (State.bBoosting || bJetsAlways || bShowMyJets) && KickShown > 0.f;
+	const FTransform Seen = bJet || State.bBoosting ? Drawn(Shape->ExhaustPart) : FTransform::Identity;
+	if (bJet)
 	{
-		const FTransform Seen = Drawn();
 		// A better engine burns longer: 14 m/s² is what a new buggy has, 21 a full one.
 		const float Engine = FMath::Clamp(Tuning().BoostAccel / 14.f, 0.8f, 1.6f);
 		const float Long = FMath::Min(KickShown, 2.f) * Size * Shape->FlameSize * Engine * FMath::Clamp(Tuning().CamDistance / 8.4f, 1.f, 1.6f) * (1.f + 0.6f * BoostKick);
-		for (int32 i = 0; i < (Shape->bOnePipe ? 1 : 2); ++i)
+		const float Blue = FMath::SmoothStep(0.1f, 0.6f, BoostKick);
+		for (int32 i = 0; i < Shape->JetCount(); ++i)
 		{
-			const FVector Side(1, i ? -1.f : 1.f, 1);
-			Jets[i] = { Seen.TransformPosition(Shape->Exhaust * Side), Seen.GetRotation().RotateVector(Shape->FlameWay * Side).GetSafeNormal(), true };
-			Jet(this, Jets[i].At, Jets[i].Way, CamClock + i * 0.13f, FMath::SmoothStep(0.1f, 0.6f, BoostKick), Long);
+			Jets[i] = { Seen.TransformPosition(Shape->PipeAt(i)), Seen.GetRotation().RotateVector(Shape->FlameWay * Shape->PipeSide(i)).GetSafeNormal(), true };
+			// Shorter at once, so it never sticks in the ground, and longer again softly.
+			const float Room = RoomForJet(Jets[i], StripFx::JetLength * Long);
+			JetRoom[i] = Room < JetRoom[i] ? Room : FMath::FInterpTo(JetRoom[i], Room, Dt, 12.f);
+			Jets[i].Long = StripFx::JetLength * Long * JetRoom[i];
+			// Shorter doesn't mean slimmer.
+			Jet(this, Jets[i].At, Jets[i].Way, CamClock + i * 0.13f, Blue, Long * JetRoom[i], (Shape->Pipes > 1 ? BankWidth : 1.f) / JetRoom[i]);
 		}
 	}
 	// Beside a jet they are only sparks that tear off its tail: small, orange and dim enough to keep their color. As big and bright as they were, they lay on the pipe like white balls.
@@ -1191,11 +1247,12 @@ void ABuggyPawn::MakeEffects(float Dt)
 	FlameDebt = State.bBoosting ? FlameDebt + Dt * (bSparks ? 45.f : 110.f) * FMath::Sqrt(float(Shape->Pipes)) : 0.f;
 	for (; FlameDebt >= 1.f; FlameDebt -= 1.f)
 	{
-		const FVector Side(1, Shape->bOnePipe || FMath::RandBool() ? 1.f : -1.f, 1), Pipe = (Shape->Exhaust + Shape->NextPipe * FMath::RandRange(0, Shape->Pipes - 1)) * Side;
+		const int32 i = FMath::RandRange(0, Shape->JetCount() - 1);
+		const FVector Way = Seen.GetRotation().RotateVector(Shape->FlameWay * Shape->PipeSide(i));
 		FPuff P;
-		P.Pos = OnDrawn(Pipe) + FMath::VRand() * 5.f;
-		if (bSparks) P.Pos += DrawnWay(Shape->FlameWay * Side) * (FMath::FRandRange(70.f, 150.f) * Size * Shape->FlameSize);
-		P.Vel = State.Velocity * 0.9f + DrawnWay(Shape->FlameWay * Side) * FMath::FRandRange(500.f, 950.f) * (1.f + 0.9f * BoostKick * KickShown) * Size + FMath::VRand() * 60.f;
+		P.Pos = Seen.TransformPosition(Shape->PipeAt(i)) + FMath::VRand() * 5.f;
+		if (bSparks) P.Pos += Way * (FMath::FRandRange(70.f, 150.f) * Size * Shape->FlameSize);
+		P.Vel = State.Velocity * 0.9f + Way * FMath::FRandRange(500.f, 950.f) * (1.f + 0.9f * BoostKick * KickShown) * Size + FMath::VRand() * 60.f;
 		// Seen from farther away they are as big on the picture as they were from 8.4 m.
 		P.Size = FMath::FRandRange(16.f, 34.f) * Size * Shape->FlameSize * FMath::Lerp(1.f, FMath::Clamp(Tuning().CamDistance / 8.4f, 1.f, 1.6f) * (1.f + 0.35f * BoostKick), FMath::Min(KickShown, 1.f));
 		P.Grow = 0.35f;
@@ -1517,9 +1574,9 @@ void ABuggyPawn::MoveCamera(float Dt)
 	PlaceCamera(Dt, Eye, ViewDir, Look);
 }
 
-void ABuggyPawn::Jet(const UObject* Where, const FVector& Pipe, const FVector& Way, float Clock, float Blue, float Long)
+void ABuggyPawn::Jet(const UObject* Where, const FVector& Pipe, const FVector& Way, float Clock, float Blue, float Long, float Width)
 {
-	StripFx::Boost(Where, Pipe, Way, Clock, Blue, Long);
+	StripFx::Boost(Where, Pipe, Way, Clock, Blue, Long, Width);
 }
 
 // Worst case for the jets: all eight cars of a race burn all the time. -SpeedTest=race_saltrush -SpeedCompare=BoostJets

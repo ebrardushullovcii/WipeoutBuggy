@@ -22,11 +22,11 @@ namespace TruckPages
 		Line(P, Car, TEXT("TrickSeconds"), TEXT("Hammer throw: how long it takes"), TEXT("s"), 0.1, 0.5, 8, 1);
 		Line(P, Car, TEXT("TrickRadius"), TEXT("Hammer throw: from how far it grabs them"), TEXT("m"), 1, 2, 40, 0);
 		Flag(P, FTow::bOn, "TowTowers", TEXT("Towers: the trick button hooks up the one next to the truck"));
-		P.Action(TEXT("Towers: hook up the closest one, or set it down on the closest free square"), [Me]
+		P.Action(TEXT("Towers: hook up the closest one, or set it down on the closest special square"), [Me]
 		{
 			ARoundGame* G = TowerTry::Round(Me->World());
 			if (!G || !G->Car()) return;
-			if (FTow::Load()) { float Far; if (!FTow::SetDown(*G, FTow::Square(*G, Far))) Me->Say(TEXT("There is no free square")); return; }
+			if (FTow::Load()) { float Far; if (!FTow::SetDown(*G, FTow::Square(*G, Far))) Me->Say(TEXT("There is no free special square")); return; }
 			ATowerActor* Best = nullptr; double Least = 1e12; FString Why = TEXT("Build a tower first");
 			for (ATowerActor* T : G->AllTowers()) if (const double Far = FVector::DistSquared2D(T->GetActorLocation(), G->Car()->GetActorLocation()); FTow::CanHook(*G, *T, &Why) && Far < Least) { Least = Far; Best = T; }
 			if (!Best) Me->Say(Why); else if (G->Car()->Model().Name != FTrucks::Tow) Me->Say(TEXT("Drive the tow truck first")); else FTow::Hook(*G, *Best);
@@ -34,7 +34,7 @@ namespace TruckPages
 		Line(P, Car, TEXT("TowerBonusRadius"), TEXT("Towers: how close the truck has to be"), TEXT("m"), 1, 4, 40, 0);
 		Line(P, FTow::Tall, "TowTall", TEXT("Towers: how tall one looks on the hook"), TEXT("m"), 0.2, 0.6, 12, 1);
 		Line(P, FTow::Crowd, "TowCrowd", TEXT("Towers: with so many surfers around, the button does the trick instead"), TEXT(""), 1, 1, 100, 0);
-		Flag(P, FTow::bLights, "TowLights", TEXT("Towers: light over the free squares while one is on the hook"));
+		Flag(P, FTow::bLights, "TowLights", TEXT("Towers: light over the special squares while one is on the hook"));
 		Rest(P, Me, Car);
 		P.Number(TEXT("Look: surfers on the counter at the back"), TEXT(""), NAME_None, 1, 0, 99, 0, [] { return double(FTruckMoves::Get().Towed % 100); }, [](double V) { FTruckMoves::Get().Towed = FMath::RoundToInt(V); }).Starts(0);
 		Line(P, FTruckMoves::Hold, "TruckHold", TEXT("Look: hold the crane at this point of a hammer throw"), TEXT("%"), 5, 0, 100, 0);

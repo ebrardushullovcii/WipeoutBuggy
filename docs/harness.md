@@ -131,6 +131,8 @@ It's the game's own test robot, and you can bend it.
 | `random`, `average`, `planner` | Everything by chance, the plan below, and somebody who looks at what comes next, builds where most enemies walk and takes cards that belong together |
 | `beginner`, `expert` | Less and more skill. The beginner also builds and chooses carelessly |
 
+**Special tower squares:** `special squares 1` takes them first, `special squares -1` never uses them, and without it the robot treats them like any other place. See [special-squares.md](special-squares.md).
+
 **New cards from a chest** are off for all of them, so older counts stay comparable. `reroll: on` in a scenario, or `MIX_REROLL=1` in front of `mixes.py`, lets them roll once per wave when nothing fits their plan, and throw out one thing they don't want per round. `python3 harness/count.py play reroll` and `average-reroll` are the count's own versions with it.
 
 **They play towards the owner's target** for the end of a map: about 30 towers, half of them fully upgraded and the rest about half, and on the car about 4 evolved weapons or 1 or 2 merged ones. `mixed` builds up to 30 towers over the round, brings all of them to half first and then finishes 15. It saves up for expensive upgrades, puts its cards into 4 weapons and takes the effects that evolve them. `tower` and `expert` do the same with 35 towers. `towers 24, towers per wave 1.5, full towers 8, weapons 3` changes the plan, and `weapons 0` leaves the shopping to the game's own robot. `car` and `beginner` have no plan and stop at 12 and 18 towers. `like the game's robot: yes` plays exactly like the robot in Unreal, which stops at 9.

@@ -154,6 +154,9 @@ public:
 	static inline bool bAlways = false;
 	/** Which of the car parts and effects are left out of the picture. */
 	static inline bool bHideParts = false;
+	/** First choice for the wave taps in F1, 1-based. Zero leaves the usual order alone. */
+	static inline int32 TryTaps = 0;
+	void PlaceParts();
 	/** F1 "What costs speed": 0 real sun shadows as before, 1 soft round ground shadows under big weapons (default), 2 no weapon shadows. */
 	static inline int32 WeaponShadowMode = 1;
 	/** F1 "What costs speed": fill proven empty-air floor levels below a traced height and reuse the 1 m quad slope for soft weapon shadows. */
@@ -194,7 +197,19 @@ private:
 		int32 Place = 0;
 		FPropMemo Memo[2];
 	};
-	struct FPlace { FVector At = FVector::ZeroVector; float Turn = 0; FString Where; FName Bracket; TArray<FString> Blocked, Needs; };
+	struct FPlace
+	{
+		FVector At = FVector::ZeroVector;
+		float Turn = 0;
+		FString Where;
+		FName Bracket;
+		TArray<FString> Blocked, Needs;
+		/** Mirror across the local centre line before the fork turns or the vehicle leans. */
+		FTransform On(const FTransform& Base, bool bRight) const
+		{
+			return FTransform(FRotator(0, bRight ? -Turn : Turn, 0), bRight ? FVector(-At.X, At.Y, At.Z) : At) * Base;
+		}
+	};
 	struct FPartLook { FName Weapon, Part; TArray<FPlace> Places; };
 
 	struct FRipple { FShot W; FVector At, Vel; float Yaw = 0, Arc = 130, Front = 150; int32 Riders = 0; bool bSeen = true; TSet<int32> Done; };
@@ -205,7 +220,7 @@ private:
 	struct FBoard { FShot W; FVector From, Dir, At, Far; float T = 0, Out = 0.8f, Bend = 0; bool bSeen = true; TSet<int32> Done[2]; FPropMemo Memo; };
 	struct FStorm { FShot W; FVector2f At; double Born = 0, Until = 0, Next = 0; float Spin = 0; int32 Caught[3] = {}; bool bSeen = true, bSaidBye = false; FPropMemo Memo; };
 	struct FBubble { FShot W; int32 Target = 0, Mood = 0; float T = 0, Yaw = 0; FVector From, At; bool bHeld = false; FPropMemo Memo; };
-	struct FFire { FVector At; FQuat Turn; double Born = 0, Until = 0, Next = 0; float Radius = 200, Length = 3; FShot W; bool bBlue = false; int32 Seed = 0; };
+	struct FFire { FVector At; FQuat Turn; double Born = 0, Until = 0, Next = 0; float Radius = 200, Length = 3; FShot W; bool bBlue = false; int32 Seed = 0; bool bBackwards = false; };
 	struct FFlat { FVector At; float Yaw = 0, T = 0, Life = 1; bool bGone = false; FPropMemo Memo; };
 	struct FTide { FShot W; FVector At, Vel; float Front = 300, T = 0; bool bSeen = true; TSet<int32> Done; TArray<int32> Riders; FPropMemo Memo[10]; };
 	struct FBeat { FShot W; FVector At; float T = 0; bool bSeen = true; TSet<int32> Done; FPropMemo Memo; };
@@ -250,7 +265,7 @@ private:
 	void Flatten(FSurfer& S, float Seconds, bool bGone);
 	float Boosted() const;
 	bool Airborne() const;
-	FTransform PartPlace(FName Weapon) const;
+	FTransform PartPlace(FName Weapon, bool bRight = false) const;
 	FVector PartPoint(FName Weapon, FName Spot, const FVector& Or) const;
 	void Show(FName Piece, FName Clip, const FTransform& At, float Life, float Fade = 0.4f, float Rate = 1.f);
 	/** A faint line on the ground, for this frame, as wide as something hits. For what looks smaller than that. */
@@ -288,6 +303,11 @@ private:
 	void MoveStorms(float Dt);
 	void MoveBubbles(float Dt);
 	void MoveFire(float Dt);
+	void CloseCorner(FFire& F, float Yaw) const;
+	void LayFire(const FVector& To, int32 Tiles);
+	void PutTrail(const FFire& F, float Fade);
+	/** How much of a burning tile is drawn. Below 1 it is smaller. */
+	static float TrailShows(const FFire& F, double T);
 	void MoveTides(float Dt);
 	void MoveBeats(float Dt);
 	void MoveParty(float Dt);
@@ -301,7 +321,6 @@ private:
 	void DrawParts(float Dt);
 	void DrawWeapons();
 	void LoadPlaces();
-	void PlaceParts();
 	const FPartLook* FindLook(FName Weapon) const { const int32* Idx = LookIndex.Find(Weapon); return Idx ? &Looks[*Idx] : nullptr; }
 	int32 Seen(FName Weapon) const;
 
@@ -358,6 +377,17 @@ private:
 	float SharkTurn = 0, DriftTime = 0, ArtClock = 0, AirWas = 0;
 	double Landed = -100;
 	FVector LastFire = FVector::ZeroVector;
+	/** The way the last burning tile lies, and the piece between it and the wheels, which is only drawn. */
+	float LastFireYaw = 0.f;
+	bool bFireGoesOn = false, bFireBackwards = false;
+	FFire FireHead;
+	FVector FireTip = FVector::ZeroVector;
+public:
+	/** The fire trail is one line. Off: the tiles of a weapon with a low level were drawn too short, and every bump left a gap. */
+	static inline bool bWholeTrail = true;
+	/** For tests: where the burning tiles lie, and how long each is drawn. */
+	void TrailTiles(TFunctionRef<void(const FVector& At, float Length)> Each) const;
+private:
 	bool bBoostWas = false, bBraced = false;
 	/** How high the flames at the rear wheels stand, 0 to 1. */
 	float Blaze = 0.f;

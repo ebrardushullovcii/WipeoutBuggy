@@ -123,8 +123,8 @@ UStaticMeshComponent* FTowerBase::Make(ATowerActor& Tower, const FTransform& Foo
 		B->SetStaticMesh(Cast<UStaticMesh>(FSoftObjectPath(TEXT("/Engine/BasicShapes/Cube.Cube")).TryLoad()));
 		if (UMaterialInterface* M = Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/MI_Marine_enamel.MI_Marine_enamel")).TryLoad())) B->SetMaterial(0, M);
 	}
-	// Only the car bumps into it, and a preview stops nobody.
-	B->SetCollisionEnabled(Tower.Index != INDEX_NONE ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+	// Only the car bumps into it, and a preview stops nobody. On level ground cars slide round the tower itself, as they always did.
+	B->SetCollisionEnabled(Tower.Index != INDEX_NONE && !(Tower.Site && Tower.Site->bLip) ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
 	B->SetCollisionObjectType(ECC_WorldDynamic);
 	B->SetCollisionResponseToAllChannels(ECR_Ignore);
 	B->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Block);

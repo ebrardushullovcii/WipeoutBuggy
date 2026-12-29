@@ -344,7 +344,7 @@ FVector2f ACrowd::Heading(FSurfer& S, float Dt)
 	S.StuckTime += Dt;
 	if (S.StuckTime > 3.f)
 	{
-		const bool bStuck = FVector2f::Distance(At, S.StuckAt) < S.Info->Speed * 100.f * 0.25f * S.StuckTime && Now >= S.SlowUntil && Now >= S.StopUntil;
+		const bool bStuck = FVector2f::Distance(At, S.StuckAt) < S.Info->Speed * 100.f * 0.25f * S.StuckTime && !S.IsSlowed(Now) && Now >= S.StopUntil;
 		S.EscapeUntil = bStuck ? Now + 1.2 : 0.0;
 		S.StuckAt = At; S.StuckTime = 0.f;
 	}

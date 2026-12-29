@@ -48,6 +48,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include "TowerSquares.h"
 #include <map>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -240,6 +241,7 @@ namespace
 			T.Style.Fight = float(Num(P, TEXT("fight"), T.Style.Fight)); T.Style.KeepAway = float(Num(P, TEXT("keep_away"), T.Style.KeepAway)); T.Style.Crowd = float(Num(P, TEXT("to_crowd"), T.Style.Crowd)); T.Style.Chest = float(Num(P, TEXT("chests"), T.Style.Chest));
 			const auto KindOf = [](FName N) { static const FName First[4] = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" }; for (int32 i = 0; i < 4; ++i) if (First[i] == N) return i; return FMath::Clamp(FGameData::Get().TowerOrder.Find(N), 0, 14); };
 			GoalPaths = FMath::Clamp(int32(Num(P, TEXT("goal_paths"), GoalPaths)), 0, 2);
+			Special = int32(Num(P, TEXT("special"), 0));
 			if (P->HasField(TEXT("buy_between"))) bBuyBetween = Num(P, TEXT("buy_between"), 0) != 0;
 			if (P->HasField(TEXT("goal_wallet"))) Game->bGoalsTakeXp = Num(P, TEXT("goal_wallet"), 0) != 0;
 			PlanFull = int32(Num(P, TEXT("full"), PlanFull)); PlanWeapons = int32(Num(P, TEXT("weapons"), PlanWeapons)); PlanTowers = T.Style.Towers; PlanPerWave = T.Style.PerWave;
@@ -295,13 +297,29 @@ namespace
 			return M && M->bReady && S.Group && S.Group == With.Site->Group && FVector::Dist2D(S.Where, With.Site->Where) <= 2236.;
 		}
 		/** The square this player takes for such a tower. random: any. robot: where it covers the most road, a bit better close to the tank. smart: where most of the coming enemies pass and the least stands so far. */
+		int32 Special = 0; /** 1 takes the special squares first, -1 never. */
 		int32 Square(FName Kind)
 		{
 			ARoundTest& T = *Player; const FRoadMap& M = Game->Map(); const bool bSmart = Place == TEXT("smart"), bHolds = Holds(Kind); const FString* Spot = Spots.Find(Kind); const FString At = Spot ? *Spot : bHolds ? HoldAt : FString(), Near = bHolds ? HoldNear : FString();
 			TArray<int32> Free; for (int32 i = 0; i < Game->Roads.OwnSites; ++i) if (!Game->TowerAt(i) && Game->Fits(i, Kind)) Free.Add(i); if (Free.IsEmpty()) return INDEX_NONE;
+			const auto Gives = [this](int32 i) { return TowerSquares::Of(Game->Roads.Sites[i]); };
+			if (Special < 0) { Free.RemoveAll([&](int32 i) { return Gives(i) != TowerSquares::None; }); if (Free.IsEmpty()) return INDEX_NONE; }
+			// Only where one of the open roads is close, and only what helps this kind of tower. Those closest to the tank first.
+			if (Special > 0)
+			{
+				int32 To = INDEX_NONE; double Least = 1e12;
+				for (const int32 i : Free)
+				{
+					const FTowerSite& S = M.Sites[i]; bool bOpen = false; for (int32 r = 0; r < FMath::Min(Game->RoadsOpen(), M.Roads.Num()); ++r) bOpen |= S.Near[r].X < 35.f;
+					if (Gives(i) == TowerSquares::None || !bOpen || !TowerSquares::Helps(Gives(i), Kind)) continue;
+					if (const double D = FVector2f::Distance(FVector2f(S.Where.X, S.Where.Y), M.Tank); D < Least) { Least = D; To = i; }
+				}
+				if (To != INDEX_NONE) return To;
+			}
 			if (Place == TEXT("random")) return Free[T.Dice.RandRange(0, Free.Num() - 1)];
 			if (bPairs && !Couple().Key) { TArray<int32> Beside = Free.FilterByPredicate([&](int32 i) { return Game->AllTowers().ContainsByPredicate([&](const ATowerActor* X) { return CanPair(Kind, Game->Map().Sites[i], *X); }); }); if (Beside.Num()) Free = MoveTemp(Beside); }
-			if (!bSmart && At.IsEmpty() && Near.IsEmpty()) return T.PickSite(Kind);
+			if (!bSmart && At.IsEmpty() && Near.IsEmpty() && !Special) return T.PickSite(Kind);
+			if (!bSmart && At.IsEmpty() && Near.IsEmpty()) { const int32 Usual = T.PickSite(Kind); if (Usual == INDEX_NONE || Special > 0 || Gives(Usual) == TowerSquares::None) return Usual; }
 			const float Range = FMath::Max(FGameData::Get().TowerStats(Kind, 0, 0).FindRef("Range"), 18.f); const int32 Ways = M.Roads.Num(); std::vector<float> Threat(Ways, bSmart ? 0.f : 1.f), Have(Ways, 0.f);
 			for (const ATowerActor* X : Game->AllTowers()) for (int32 r = 0; r < Ways; ++r) Have[r] += (X->Site->Near[r].X < 25.f) * (bSmart ? 1 + 0.5f * Levels(*X) : 1.f);
 			int32 Open = FMath::Min(Game->RoadsOpen(), Ways);

@@ -73,6 +73,7 @@ private:
 	void FillBook();
 	/** The island map, quick purchases and goal confirmation. */
 	void FillIsland();
+	void FillSquares();
 	void FillSale();
 	/** In MenuTricks.cpp. */
 	void FillTricks();
@@ -92,8 +93,12 @@ private:
 	void FillWaveSigns();
 	void FillBoost();
 	void FillFire();
+	/** In MenuTrail.cpp. */
+	void FillTrail();
 	void FillCrowded();
 	void FillBossWay();
+	/** In MenuCameras.cpp. */
+	void FillCameras();
 	/** In MenuArrows.cpp. */
 	void FillArrows();
 	/** In MenuTowerWindow.cpp. */

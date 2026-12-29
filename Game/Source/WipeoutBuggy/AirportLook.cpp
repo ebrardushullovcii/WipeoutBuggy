@@ -10,10 +10,12 @@ namespace AirportLook
 {
 	/** What art/map-airport/look puts on the map, by the start of the mesh names. Nothing here stops the car. */
 	struct FLayer { const TCHAR* Name; FName Key; TArray<FString> Starts; bool bShown = true; };
+	// Aircraft_stands is controlled by the Special squares page. Reapplying this page
+	// when a level opens must not bring back the old numbered building places.
 	static FLayer Layers[] = {
 		{ TEXT("Trees on the hills"), "AirportTrees", { TEXT("Blossom"), TEXT("Poplar") } },
 		{ TEXT("Flowers, bushes and grass"), "AirportFlowers", { TEXT("Azalea"), TEXT("Tulip"), TEXT("Meadow") } },
-		{ TEXT("Paint on the ground, planes and suitcases"), "AirportPaint", { TEXT("Runway_paint"), TEXT("Taxiway_paint"), TEXT("Button_rings"), TEXT("Aircraft_stands"), TEXT("Boarding_stairs"), TEXT("Odd_spots"), TEXT("Belt_"), TEXT("Terminal_"), TEXT("Giant_suitcase"), TEXT("Parked_plane") } },
+		{ TEXT("Paint on the ground, planes and suitcases"), "AirportPaint", { TEXT("Runway_paint"), TEXT("Taxiway_paint"), TEXT("Button_rings"), TEXT("Boarding_stairs"), TEXT("Odd_spots"), TEXT("Belt_"), TEXT("Terminal_"), TEXT("Giant_suitcase"), TEXT("Parked_plane") } },
 		{ TEXT("Signs, bags and other small things"), "AirportSmall", { TEXT("Way_sign"), TEXT("Poster"), TEXT("Windsock"), TEXT("Baggage_train"), TEXT("Seat_row"), TEXT("Water_kiosk"), TEXT("Lamp"), TEXT("Runway_lamp"), TEXT("Trolley"), TEXT("Bags_"), TEXT("Cone") } },
 		{ TEXT("Everything beyond the fence"), "AirportFar", { TEXT("Main_hall"), TEXT("Hangar"), TEXT("Radar"), TEXT("Fuel_tanks"), TEXT("Whole_plane"), TEXT("Fence_round"), TEXT("Cumulus") } },
 	};

@@ -1,4 +1,5 @@
 #include "TowerActor.h"
+#include "TowerSquares.h"
 #include "Camera/PlayerCameraManager.h"
 #include "ClamAct.h"
 #include "Kismet/GameplayStatics.h"
@@ -853,7 +854,7 @@ bool ATowerActor::TimerDue(FName Key) const
 void ATowerActor::Feed(float Xp)
 {
 	if (IsKnockedOut() || !bSaves) return;
-	Xp *= FNewCars::BarSpeed(*Round, *this);
+	Xp *= FNewCars::BarSpeed(*Round, *this) * (TowerSquares::Has(*this, TowerSquares::Xp) ? 1.f + TowerSquares::Amount(TowerSquares::Xp) : 1.f);
 	Bar += Xp; Earned += Xp;
 }
 
