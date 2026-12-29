@@ -32,6 +32,7 @@
 #include "MergedTowers.h"
 #include "Moments.h"
 #include "NewCars.h"
+#include "NewCarLooks.h"
 #include "Profile.h"
 #include "SeeCar.h"
 #include "RoundGame.h"
@@ -1492,6 +1493,89 @@ namespace
 	}
 
 	/** A real Coast road. Repeat with the same warning and steer clear on the second pass. */
+	static void TestBreakingWave()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		if (!OpenCleanCoast(Round, Car, 63) || !Round || !Car) return;
+		ACrowd& C = *Round->Crowd();
+		const TGuardValue<bool> Waves(ACrowd::bBreakingWaves, true);
+		C.Clear();
+		C.Spawn("Surfer", 0, 3.f, 0.f, 1.f, 1.f);
+		Expect(!C.BreakingWave(0, 1), "no early crossing");
+		Round->SkipTo(26);
+		Round->StartWave();
+		Round->SkipQueue();
+		C.Clear();
+		for (int i = 0; i < 12; ++i) C.Spawn("Surfer", 0, 3.f, 0.f, 1.f, 1.f);
+		C.Surfers[0].bChestCarrier = true;
+		const FVector Start = C.Surfers[1].Pos;
+		Expect(C.BreakingWave(0, 12) && C.Alive() == 12 && !C.Surfers[0].bInBreaker, "only landed riders, no extra bodies or chest carriers");
+		FSurfer& S = C.Surfers[1];
+		Expect(S.Pos == Start && S.bInBreaker && !ACrowd::IsFoe(S), "the board starts at the landing and is not a target");
+		Expect(C.Hurt(S, 100.f, { INDEX_NONE, "StormGrid" }) == 0.f && !S.bDead, "no charged hit while surfing");
+		FVector2f Place;
+		if (!C.Grid.Nearest(Round->Map().Roads[0].At(45.f), 1200.f, Place))
+		{
+			Expect(false, "no walkable road for the crossing");
+			return;
+		}
+		const FVector2f InFront = Round->Map().Roads[0].At(68.f);
+		const FVector2f Facing = (InFront - Place).GetSafeNormal();
+		Car->PlaceAt(FVector(Place.X, Place.Y, C.Grid.HeightAt(Place) + 100.), FVector(Facing.X, Facing.Y, 0.), 0.f);
+		S.CrestCentre = InFront;
+		S.Pos = FVector(InFront.X, InFront.Y, C.Grid.HeightAt(InFront) + 60.f);
+		S.bFree = true;
+		S.CrestSlot = FVector2f::ZeroVector;
+		constexpr float Dt = 1.f / 30.f;
+		C.RideBreaker(S, Dt);
+		const FVector2f Way = S.CrestCentre;
+		Expect(S.bCommitted, "crest committed");
+		Car->PlaceAt(Car->GetActorLocation() + FVector(0., 2000., 0.), FVector::ForwardVector, 0.f);
+		for (int i = 0; i < 100 && S.bInBreaker; ++i)
+		{
+			S.MoodTime += Dt;
+			C.RideBreaker(S, Dt);
+			if (S.bInBreaker) Expect(S.CrestCentre == Way, "no steering after a dodge");
+		}
+		Expect(ACrowd::IsFoe(S) && S.SoftUntil > C.Clock(), "the wave breaks at the crossing");
+		C.Hurt(S, .1f, { INDEX_NONE, "SquirtGun" });
+		Expect(S.bDead && C.Alive() == 11, "one real hit sends a landed rider flying");
+		FSurfer& Miss = C.Surfers[3];
+		Miss.Along = Round->Map().Roads[0].Length() * .7f;
+		Miss.Off = 0.f;
+		const FVector2f Late = Round->Map().Roads[0].At(Miss.Along);
+		Miss.Pos = FVector(Late.X, Late.Y, C.RoadGround(0, Miss.Along));
+		const FVector Before = Miss.Pos;
+		C.RideBreaker(Miss, Dt);
+		Expect(Miss.Pos == Before && ACrowd::IsFoe(Miss) && Miss.Mood == ESurferMood::Walk && !Miss.bFree && Miss.SoftUntil < C.Clock(),
+			"a missed crossing resumes the same road without a free kill");
+		FSurfer& Blocked = C.Surfers[4];
+		Blocked.Pos = FVector(Place.X, Place.Y, C.Grid.HeightAt(Place) + 850.f);
+		Blocked.bFree = Blocked.bCommitted = true;
+		Blocked.CrestCentre = InFront;
+		const FVector High = Blocked.Pos;
+		C.RideBreaker(Blocked, Dt);
+		Expect(Blocked.Pos == High && ACrowd::IsFoe(Blocked), "a deck height mismatch ends the ride without dropping a floor");
+		ACrowd::bBreakingWaves = false;
+		C.Surfers[2].Pos = FVector(Place.X, Place.Y, C.Grid.HeightAt(Place));
+		C.Surfers[2].CrestCentre = Place;
+		C.Surfers[2].CrestSlot = FVector2f::ZeroVector;
+		C.RideBreaker(C.Surfers[2], Dt);
+		Expect(ACrowd::IsFoe(C.Surfers[2]), "switch off releases active riders");
+		ACrowd::bBreakingWaves = true;
+		C.Spawn("SurferKitchen", 0, 3.f, 0.f, 1.f, 1.f);
+		Expect(C.BreakingWave(0, 1), "armoured groups join late crossings");
+		FSurfer& Heavy = C.Surfers.Last();
+		Heavy.Pos = Car->GetActorLocation();
+		C.RideBreaker(Heavy, Dt);
+		Expect(ACrowd::IsFoe(Heavy) && Heavy.SoftUntil > C.Clock(), "armoured rider dismounts in reach of the car");
+		C.Hurt(Heavy, 1.f, { INDEX_NONE, "SquirtGun" });
+		Expect(!Heavy.bDead, "armour still matters against weapons");
+		C.Hurt(Heavy, 1.f, { INDEX_NONE, "Ram" });
+		Expect(Heavy.bDead, "a ram throws even the armoured rider");
+	}
+
 	static void TestRiderCrossing()
 	{
 		ARoundGame* Round = nullptr;
@@ -1849,9 +1933,87 @@ namespace
 
 	// ================================================================ What comes out of the car stays on the drawn car (ABuggyPawn::Drawn)
 
+	// No car art in the harness. Give the real fork and wheels empty meshes so MoveParts poses them,
+	// and supply the mounts from the bike and swan places lists (the import normally does that).
+	static void TestMovingWeaponParts()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		if (!OpenCleanCoast(Round, Car, 1230) || !Round || !Car || !Round->Arms()) return;
+		AArsenal* A = Round->Arms();
+		Car->DriveThis("Motorcycle");
+		const FCarPart* Stem = Car->Model().Parts.FindByPredicate([](const FCarPart& P) { return P.Kind == ECarPart::Fork; });
+		Expect(Stem != nullptr, "Motorcycle has no fork");
+		if (!Stem) return;
+		UStaticMeshComponent* Fork = NewObject<UStaticMeshComponent>(Car);
+		Fork->SetupAttachment(Car->GetRootComponent()); Fork->RegisterComponent();
+		Car->Parts.Add({ Fork, *Stem });
+		for (int32 i : { 0, 2 }) Car->Wheels[i]->SetStaticMesh(NewObject<UStaticMesh>(Car));
+
+		const auto Mount = [&](FName Weapon, FName Part, TArray<FVector> Places)
+		{
+			AArsenal::FPartLook Look;
+			Look.Weapon = Weapon; Look.Part = Part;
+			for (const FVector& P : Places) Look.Places.AddDefaulted_GetRef().At = P;
+			A->LookIndex.Add(Weapon, A->Looks.Add(Look));
+			A->Guns.FindOrAdd(Weapon);
+		};
+		Mount("LaserHeadlights", "Ant_L", { FVector(17, 122, 126) });
+		for (float Big : { 1.f, 1.8f }) for (float Steer : { -40.f, 40.f })
+		{
+			Car->Size = Big; Car->SetSize(Big); Car->SetStunt(35.f, 27.f); Car->SetSurfing(true);
+			Car->State.SteerAngle = Steer;
+			for (int32 i = 0; i < 4; ++i)
+			{
+				Car->State.Wheels[i].Lift = (Steer > 0.f) == (i < 2) ? 28.f : 0.f;
+				Car->State.Wheels[i].SpinSpeed = 17.f;
+			}
+			for (int32 i = 0; i < 30; ++i) Car->MoveParts(1.f / 60.f);
+			for (int32 i = 0; i < 4; ++i)
+			{
+				const double Side = i % 2 ? -1. : 1.;
+				const FTransform Rim = Car->Wheels[i < 2 ? 0 : 2]->GetComponentTransform();
+				const FTransform Saw = Car->SawHub(i, i < 2 ? 33.5f : 42.f, 0.f, .7f);
+				const FVector Tip = Rim.TransformPosition(FVector(Side * (i < 2 ? 33.5 : 42.), 0, 0));
+				Expect(FVector::Dist(Tip, Saw.GetLocation()) < .01, "Saw missed its moving hub");
+				Expect((Saw.GetUnitAxis(EAxis::X) | Rim.GetUnitAxis(EAxis::X)) * Side > .9999, "Saw no longer points out along the axle");
+				const FQuat Unspin(FVector::ForwardVector, Car->WheelTurn[i < 2 ? 0 : 2]);
+				const FVector Top = Rim.GetRotation().RotateVector(Unspin.RotateVector(FVector::UpVector));
+				Expect((Saw.GetUnitAxis(EAxis::Z) | Top) > .9999, "Saw housing spun with the tire");
+				if (i >= 2) continue;
+				const FVector Glass = Fork->GetComponentTransform().TransformPosition(FVector(Side * 17., 122. - 66.029, 126. - 106.381));
+				Expect(FVector::Dist(Glass, A->PartPlace("LaserHeadlights", i != 0).GetLocation()) < .01, "Laser slipped off a steering lamp");
+			}
+		}
+		for (bool Bike : { true, false })
+		{
+			if (!Bike) Car->DriveThis("SwanBoat");
+			const FVector Front = Bike ? FVector(42, 45, 45) : FVector(98, 135, 83);
+			const FVector Rear = Bike ? FVector(30, -100, 122) : FVector(96, -155, 80);
+			A->Looks.Reset(); A->LookIndex.Reset();
+			A->Load.Clear(); A->Load.Give("PersonalWave", 1);
+			Car->Size = 1.8f; Car->SetSize(1.8f); Car->MoveParts(1.f / 60.f);
+			Mount("PersonalWave", "WaveTaps", { Front, Rear });
+			AArsenal::TryTaps = 2; A->PlaceParts();
+			const FTransform Body = Car->GetBody()->GetComponentTransform();
+			for (bool Right : { false, true })
+			{
+				const FVector At = Body.InverseTransformPosition(A->PartPlace("PersonalWave", Right).GetLocation());
+				Expect(FVector::Dist(At, Rear * FVector(Right ? -1 : 1, 1, 1)) < .01, "Wave taps ignored the chosen rear pair");
+			}
+			AArsenal::TryTaps = 0; A->PlaceParts();
+			Expect(FVector::Dist(Body.TransformPosition(Front), A->PartPlace("PersonalWave").GetLocation()) < .01, "Reset did not restore the front pair");
+			// With the F1 override off, occupying the first place has to move both taps.
+			A->Load.Give("LaserHeadlights", 1);
+			Mount("LaserHeadlights", "Ant_L", { FVector(17, 122, 126) });
+			A->Looks.Last().Places[0].Blocked.Add(TEXT("WaveTaps 1"));
+			A->PlaceParts();
+			Expect(FVector::Dist(Body.TransformPosition(Rear), A->PartPlace("PersonalWave").GetLocation()) < .01, "Blocked taps stayed at the front");
+		}
+	}
+
 	/**
 	 * Every vehicle with boost: straight on, steering hard to both sides, in a wheelie, in a jump with a flip, as a giant and on a crowd.
-	 * A marker hangs on the drawn body where the pipe is while the car stands still, and the jet of flame has to start there in every picture and go the same way.
+	 * A marker hangs on the body, engine or tail where the pipe is at rest, and the jet of flame has to start there in every picture and go the same way.
 	 * On 28 December the jets went by the actor's transform, and the motorcycle leaned away from its own flames.
 	 */
 	static void TestFireStaysOnTheDrawnCar()
@@ -1863,7 +2025,11 @@ namespace
 		const FVector Start = Car->GetActorLocation(), Ahead = Car->GetActorForwardVector();
 		constexpr float Dt = 1.f / 60.f;
 		int32 Cars = 0; float MostLean = 0.f;
-		for (const FName Which : FCarModel::Ready())
+		const TArray<FName> Rides = FCarModel::Ready();
+		// AddData includes the secret shopping cart. Report the name if a missing body ever hides a vehicle again.
+		for (const FDataRow& Row : FGameData::Get().Table("cars").Rows)
+			Expect(Rides.Contains(FName(*Row.Cells[0])), "Fire: missing vehicle " + std::string(TCHAR_TO_UTF8(*Row.Cells[0])));
+		for (const FName Which : Rides)
 		{
 			++Cars;
 			Car->DriveThis(Which); Car->SetSize(1.f); Car->SetStunt(0.f, 0.f); Car->SetSurfing(false);
@@ -1871,15 +2037,37 @@ namespace
 			Car->PlaceAt(Start, Ahead, 0.f);
 			for (int32 i = 0; i < 90; ++i) Step(0.f, 0.f, false);
 			const FCarModel& M = Car->Model();
-			USceneComponent* At[2]; USceneComponent* Way[2];
-			for (int32 k = 0; k < 2; ++k)
+			Expect(M.Name == Which, "Fire: a vehicle fell back to the buggy");
+			const bool Drag = Which == "Dragster", Swan = Which == "SwanBoat";
+			const int32 Count = Drag ? 8 : M.bOnePipe ? 1 : 2;
+			Expect(M.JetCount() == Count, "Fire: wrong number of outlets");
+			USceneComponent* Parent = Car->GetBody();
+			FVector Pivot = FVector::ZeroVector;
+			if (Drag || Swan)
 			{
-				const FVector Side(1, k ? -1. : 1., 1), Pipe = M.Exhaust * Side;
-				const FTransform Hull(Car->GetActorQuat(), Car->GetActorLocation());
+				const auto* Part = Car->NewLooks ? Car->NewLooks->Find(Drag ? "Engine" : "Tail") : nullptr;
+				Expect(Part && Part->Is.IsValid(), "Fire: missing engine or tail");
+				if (!Part || !Part->Is.IsValid()) return;
+				Parent = Part->Is.Get();
+				Pivot = Part->At * FVector(100, -100, 100);
+			}
+			USceneComponent* At[8]; USceneComponent* Way[8];
+			for (int32 k = 0; k < Count; ++k)
+			{
+				const double Side = k % 2 ? -1. : 1.;
+				// Check against the modelling coordinates, independently of PipeAt and Drawn.
+				FVector Place(-M.Exhaust.Y * Side, M.Exhaust.X, M.Exhaust.Z + M.HullHeight);
+				if (Drag) Place = FVector(-64 * Side, -38.5 - 27 * (k / 2), 180 + 12 * (k / 2));
+				if (Swan) Place = FVector(0, -194.86, 166.605);
+				if (Which == "BumperCar") Place = FVector(-44.3 * Side, -127.5, 92.8);
+				if (Which == "RunawayPiano") Place = FVector(2, -144, 130); // dial at +.02 m in runaway_piano.py
+				if (Which == "LostLuggage") Place = FVector(-46 * Side, -160, 124);
+				if (Which == "FlyingSaucer") Place = FVector(-79 * Side, -114, 92);
+				const FVector Dir(-M.FlameWay.Y * Side, M.FlameWay.X, M.FlameWay.Z);
 				for (USceneComponent** Mark : { &At[k], &Way[k] })
 				{
-					*Mark = NewObject<USceneComponent>(Car); (*Mark)->SetupAttachment(Car->GetBody()); (*Mark)->RegisterComponent();
-					(*Mark)->SetWorldLocation(Hull.TransformPosition(Mark == &At[k] ? Pipe : Pipe + (M.FlameWay * Side).GetSafeNormal() * 100.));
+					*Mark = NewObject<USceneComponent>(Car); (*Mark)->SetupAttachment(Parent); (*Mark)->RegisterComponent();
+					(*Mark)->SetRelativeLocation(Place - Pivot + (Mark == &At[k] ? FVector::ZeroVector : Dir.GetSafeNormal() * 100.));
 				}
 			}
 			struct FScene { const char* Name; float Steer, Seconds, Big, Nose, Up; bool bCrowd; };
@@ -1888,7 +2076,7 @@ namespace
 			{
 				Car->PlaceAt(Start, Ahead, 12.f); Car->SetSize(Scene.Big); Car->SetStunt(Scene.Nose, 0.f); Car->SetSurfing(Scene.bCrowd);
 				if (Scene.Up > 0.f) Car->Toss(Ahead * 1400. + FVector(0, 0, Scene.Up * 100.));
-				double Off = 0., Askew = 0., Low = 0., Along = 0.; int32 Seen = 0;
+				double Off = 0., Askew = 0., Low = 0., Along = 0., Late = 0., Deep = 0., Slanted = 0.; int32 Seen = 0;
 				for (int32 i = 0; i < int32(Scene.Seconds / Dt); ++i)
 				{
 					Step(Scene.Steer, 1.f, true);
@@ -1902,28 +2090,95 @@ namespace
 						// it is half a picture old, which is 22 cm at full speed and more on a giant, and on a slope a big wheel touches the ground in front of its axle.
 						const FTransform Hull(Car->GetActorQuat(), Car->GetActorLocation());
 						Along = FMath::Max(Along, FMath::Abs(Hull.InverseTransformPosition(Foot).X - M.Wheels[Rear].X * Car->GetSize()));
+						// Dust starts under the wheel in this picture, not where it was half a picture ago.
+						Late = FMath::Max(Late, FMath::Abs((Foot - Car->WheelGround(Rear)) | Car->GetActorForwardVector()));
 					}
-					for (int32 k = 0; k < (M.bOnePipe ? 1 : 2); ++k)
+					for (int32 k = 0; k < Count; ++k)
 					{
 						const ABuggyPawn::FJetSeen& Jet = Car->LastJet(k);
+						if (Jet.bBurns != Car->GetState().bBoosting) { Expect(false, "Fire: a jet did not follow boost"); return; }
 						if (!Jet.bBurns) continue;
 						++Seen;
 						const FVector From = At[k]->GetComponentLocation();
 						Off = FMath::Max(Off, FVector::Dist(From, Jet.At));
+						// A jet ends at the ground. Only its thin tip may reach in, and a stub always comes out of the pipe.
+						const FVector Tip = Jet.At + Jet.Way * Jet.Long;
+						if (Car->GetState().GroundedWheels == 4 && !Scene.bCrowd && Jet.At.Z > Round->Crowd()->GroundHere(FVector2f(Jet.At.X, Jet.At.Y)) + 20.f && Jet.Long > 130.f) Deep = FMath::Max(Deep, Round->Crowd()->GroundHere(FVector2f(Tip.X, Tip.Y)) - Tip.Z);
 						Askew = FMath::Max(Askew, FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp((Way[k]->GetComponentLocation() - From).GetSafeNormal() | Jet.Way, -1., 1.))));
 					}
 				}
+				// Leaning to the right, the bike's springboard stays level and out of the ground.
+				if (M.bBike && Scene.Steer > 0.9f && Round->Items()) Slanted = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(FMath::Abs(Round->Items()->BoardAt().GetUnitAxis(EAxis::X) | Car->GetActorUpVector()), 0., 1.)));
 				const std::string Tag = "Fire: " + std::string(TCHAR_TO_UTF8(*Which.ToString())) + ", " + Scene.Name + ": ";
-				Expect(Seen > 20, Tag + "no jets to look at");
-				Expect(Off < 5., Tag + "the jet starts " + std::to_string(Off) + " cm away from the pipe");
+				Expect(Late < 10., Tag + "dust starts " + std::to_string(Late) + " cm away from the wheel");
+				Expect(Deep < 70., Tag + "a jet reaches " + std::to_string(Deep) + " cm into the ground");
+				Expect(Slanted < 5., Tag + "the springboard is " + std::to_string(Slanted) + " degrees off level");
+				Expect(Seen > 20 * Count, Tag + "no jets to look at");
+				Expect(Off < .1, Tag + "the jet starts " + std::to_string(Off) + " cm away from the pipe");
 				Expect(Low < 40., Tag + "a rear wheel you see is " + std::to_string(Low) + " cm away from the ground");
 				Expect(Along < 5., Tag + "a rear wheel you see touches the ground " + std::to_string(Along) + " cm in front of or behind where it should");
 				Expect(Askew < 2., Tag + "the jet points " + std::to_string(Askew) + " degrees away from the pipe");
 			}
-			for (int32 k = 0; k < 2; ++k) { At[k]->DestroyComponent(); Way[k]->DestroyComponent(); }
+			for (int32 k = 0; k < Count; ++k) { At[k]->DestroyComponent(); Way[k]->DestroyComponent(); }
 		}
-		Expect(Cars >= 15, "Fire: only " + std::to_string(Cars) + " vehicles were there to drive");
+		Expect(Cars >= 16, "Fire: only " + std::to_string(Cars) + " vehicles were there to drive");
 		Expect(MostLean > 20.f, "Fire: nothing ever leaned, so this proved nothing: " + std::to_string(MostLean) + " degrees at most");
+	}
+
+	// ================================================================ The fire trail is one line (AArsenal::MoveFire)
+
+	/** At walking speed, at full boost, in a hard turn and as a giant. Only a real jump may leave a gap. On 29 December the bike's trail was a row of separate tiles. */
+	static void TestFireTrailIsOneLine()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 1230);
+		if (!Round || !Car) return;
+		Round->bEndlessHealth = true;
+		const FVector Start = Car->GetActorLocation(), Ahead = Car->GetActorForwardVector();
+		constexpr float Dt = 1.f / 60.f;
+		struct FDrive { const char* Name; const char* Which; float Steer, Speed, Big; bool bTaps = false; };
+		for (const FDrive& D : { FDrive{ "the bike at full boost", "Motorcycle", 0.f, 20.f, 1.f }, FDrive{ "the bike in a hard turn", "Motorcycle", 1.f, 14.f, 1.f }, FDrive{ "the bike at walking speed", "Motorcycle", 0.f, 2.f, 1.f }, FDrive{ "the bike with taps of half a second", "Motorcycle", 0.f, 0.f, 1.f, true },
+			FDrive{ "the buggy at full boost", "Buggy", 0.f, 20.f, 1.f }, FDrive{ "a giant buggy in a turn", "Buggy", -.6f, 16.f, 1.8f }, FDrive{ "the long limo in a turn", "StretchLimo", .6f, 14.f, 1.f } })
+		{
+			int32 Tiles[2] = {}, Gaps[2] = {}; double Widest[2] = {};
+			for (int32 Now = 0; Now < 2; ++Now)
+			{
+				AArsenal::bWholeTrail = Now == 1;
+				Car->DriveThis(FName(D.Which)); Car->SetSize(D.Big); Car->PlaceAt(Start, Ahead, D.Speed);
+				Round->Arms()->Load.Clear(); Round->Arms()->Start("FireTrail"); Round->Arms()->Load.Give("FireTrail", 2); Round->Arms()->Refresh(); // and no tiles from the last drive
+				for (int32 i = 0; i < 30; ++i) { Round->Crowd()->Clear(); Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); W->Step(Dt); }
+				Car->PlaceAt(Start, Ahead, D.Speed);
+				int32 Jumps = 0; bool bUp = false;
+				for (int32 i = 0; i < 180; ++i)
+				{
+					Round->Crowd()->Clear();
+					FBuggyInput In; In.Throttle = D.bTaps ? 0.f : 1.f; In.Steer = D.Steer; In.bBoost = !D.bTaps || i % 60 < 30;
+					Car->bAutoDrive = true; Car->AutoInput = In; Car->AddBoost(1.f);
+					W->Step(Dt);
+					const bool bAir = Car->GetState().GroundedWheels == 0 && Car->GetState().AirTime > .2f;
+					Jumps += bAir && !bUp; bUp = bAir;
+				}
+				FVector At = FVector::ZeroVector; float Long = 0.f;
+				Round->Arms()->TrailTiles([&](const FVector& P, float Length)
+				{
+					if (Tiles[Now]++)
+					{
+						const double Open = FVector::Dist2D(P, At) - (Length + Long) * .5;
+						if (Open > 40.) ++Gaps[Now];
+						Widest[Now] = FMath::Max(Widest[Now], Open);
+					}
+					At = P; Long = Length;
+				});
+				const std::string Tag = std::string("Fire trail, ") + D.Name + ": ";
+				if (Now && !D.bTaps) Expect(Gaps[1] <= Jumps, Tag + std::to_string(Gaps[1]) + " gaps with " + std::to_string(Jumps) + " jumps, the widest " + std::to_string(Widest[1]) + " cm");
+				if (Now) Expect(Tiles[1] >= 3, Tag + "only " + std::to_string(Tiles[1]) + " tiles");
+			}
+			if (D.bTaps) { Expect(Tiles[1] <= 14, "Fire trail: short taps lay too many tiles"); continue; } // between two taps nothing burns, and that's right
+			Expect(Gaps[0] > 0, std::string("Fire trail, ") + D.Name + ": the old way has no gaps here either, so this proves nothing");
+			std::printf("Fire trail, %s: %d tiles and %d gaps up to %.0f cm before, now %d tiles and %d gaps up to %.0f cm\n", D.Name, Tiles[0], Gaps[0], Widest[0], Tiles[1], Gaps[1], Widest[1]);
+			Expect(Tiles[1] <= Tiles[0] * 2 + 4, std::string("Fire trail, ") + D.Name + ": many more tiles than before");
+		}
+		AArsenal::bWholeTrail = true; Car->SetSize(1.f); Car->DriveThis("Buggy");
 	}
 
 	// ================================================================ Calm landings (FBuggySim::CalmLanding, docs/bouncing.md)
@@ -2854,6 +3109,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 
 	const std::vector<FCase> Cases = {
 		{ "rider_crossing", TestRiderCrossing },
+		{ "breaking_wave", TestBreakingWave },
 		{ "rider_attack", TestRiderAttack },
 		{ "rider_return", TestRiderReturn },
 		{ "OriginalGrounds", TestOriginalGrounds },
@@ -2886,7 +3142,9 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "every_invisible_wall_stands", TestEveryInvisibleWallStands },
 		{ "RaceGarageAndDrivers", TestRaceGarageAndDrivers },
 		{ "calm_landings", TestCalmLandings },
+		{ "moving_weapon_parts", TestMovingWeaponParts },
 		{ "fire_stays_on_the_drawn_car", TestFireStaysOnTheDrawnCar },
+		{ "fire_trail_is_one_line", TestFireTrailIsOneLine },
 		{ "RaceControls", TestRaceControls },
 		{ "LookBehind", TestLookBehind },
 		{ "SeeCar", TestSeeCar },

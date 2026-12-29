@@ -4,6 +4,9 @@
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "BuggyPawn.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/LocalPlayer.h"
+#include "SceneView.h"
 #include "Challenges.h"
 #include "GameData.h"
 #include "MapActors.h"
@@ -434,6 +437,27 @@ void SRaceScreens::Edges(const FPainter& P) const
 	const bool bFew = FCalmScreen::IsOn(), bMap = MapSpot == MapRight && (!bFew || Signs.Shown(FCalmScreen::Course) > .01f);
 	const float K = bFew ? FCalmScreen::Size : 1.f;
 	TArray<FRaceWarning> List = Race->GetWarnings();
+	EdgeHistory.Begin();
+	if (EdgeGuide::bFollowCamera && !List.IsEmpty())
+	{
+		// Use this paint's view, including a cut to the rear camera. Filter before
+		// taking the first three so a visible rival doesn't spend a warning slot.
+		const ULocalPlayer* Player = Owner->GetLocalPlayer();
+		const APlayerCameraManager* Cam = Owner->PlayerCameraManager;
+		FSceneViewProjectionData Data;
+		if (!Cam || !Player || !Player->ViewportClient || !Player->GetProjectionData(Player->ViewportClient->Viewport, Data)) return;
+		const FMatrix Matrix = Data.ComputeViewProjectionMatrix();
+		const EdgeGuide::FView Camera{ Matrix, Cam->GetCameraLocation(), Me->Pos, Cam->GetCameraRotation().Yaw };
+		List.Reset();
+		for (FRaceWarning Warning : Race->GetWarnings())
+		{
+			const bool bCar = Warning.Racer >= 0, bWave = Warning.Item == ERaceItem::Wave;
+			const float Half = bCar ? 210.f : bWave ? 350.f : 55.f;
+			const auto Body = EdgeGuide::Body(Warning.At - FVector(0, 0, bCar ? 70 : bWave ? 0 : 55), Half, bCar || bWave ? 240 : 110);
+			if (Camera.Arrow(Body, EdgeHistory, { int32(Warning.Item), Warning.Source }, Warning.Angle)) List.Add(Warning);
+		}
+		if (List.Num() > 3) List.SetNum(3);
+	}
 	if (bFew)
 	{
 		List.StableSort([](const FRaceWarning& X, const FRaceWarning& Y) { return X.bRed && !Y.bRed; });
@@ -453,10 +477,14 @@ void SRaceScreens::Edges(const FPainter& P) const
 		if (X > W - 420 * K && Y < 430 * K) Y = 430 * K;
 		if (bMap && X > W - (W - M.At.X + 95) * K) Y = FMath::Max(Y, (M.At.Y + M.Size.Y + 95) * K); // never on the map
 		if (X < 430 * K && Y < 370 * K) Y = 370 * K;
+		if (EdgeGuide::bFollowCamera && (Angle == 180.f || Angle == 0.f)) { X = X0; Y = Angle == 180.f ? H - 80.f * K : Tp; }
+		// Straight behind it lies below the car, smaller, and to another place it glides.
+		float Size = EdgeGuide::bFollowCamera && Angle == 180.f ? .75f : 1.f, Turn = Angle;
+		if (EdgeGuide::bFollowCamera) { const FVector2f Place = EdgeGlide.Move({ int32(E.Item), E.Source }, FVector2f(X, Y), Size, Turn, Now); X = Place.X; Y = Place.Y; }
 		const float Pulse = E.bRed ? 1.f + .07f * FMath::Sin(Now * 14.0) : 1.f;
-		const FPainter Q = P.Group({ X, Y }, { 0, 0 }, K);
+		const FPainter Q = P.Group({ X, Y }, { 0, 0 }, K * Size);
 		const FVector2f C(0, 0);
-		Q.Piece(E.bRed ? TEXT("edge-hit") : TEXT("edge-warn"), C - FVector2f(89, 89) * Pulse, FVector2f(178, 178) * Pulse, FLinearColor::White, Angle);
+		Q.Piece(E.bRed ? TEXT("edge-hit") : TEXT("edge-warn"), C - FVector2f(89, 89) * Pulse, FVector2f(178, 178) * Pulse, FLinearColor::White, Turn);
 		if (E.Racer >= 0) Q.Image(Face(*Race, Race->GetRacers()[E.Racer]), C - FVector2f(37, 37), { 74, 74 });
 		else Q.Image(ItemPicture(E.Item), C - FVector2f(39, 41), { 78, 78 });
 		if (!E.Tag.IsEmpty()) Q.Text(E.Tag, C + FVector2f(0, Angle > 120 && Angle < 240 ? -116 : 66), EFont::Black, 26, Cream, EAlign::Center, 4);

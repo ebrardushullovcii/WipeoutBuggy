@@ -41,7 +41,7 @@ void FSeeCar::Learn(FName Who, const FBox& Box)
 	UE_LOG(LogTemp, Display, TEXT("SeeCar: %s is %.1f m long, %.1f m wide and %.1f m high, his middle %.1f, %.1f"), *Who.ToString(), Box.GetSize().X / 100., Box.GetSize().Y / 100., Box.Max.Z / 100., Box.GetCenter().X / 100., Box.GetCenter().Y / 100.);
 }
 
-FSeeCar::FBody FSeeCar::BodyOf(const FSurfer& S)
+FSeeCar::FBody FSeeCar::BodyOf(const FSurfer& S, float Share)
 {
 	FBody B;
 	const FName Who = S.Info->Name;
@@ -52,8 +52,8 @@ FSeeCar::FBody FSeeCar::BodyOf(const FSurfer& S)
 	FVector2f Mid = FVector2f::ZeroVector;
 	if (const FBox* Is = Known().Find(Who))
 	{
-		const FVector Half = Is->GetExtent() * BodyShare, At = Is->GetCenter() * BodyShare;
-		B.Long = float(Half.X); B.Wide = float(Half.Y); B.Tall = float(Is->Max.Z) * BodyShare; Mid = FVector2f(float(At.X), float(At.Y)) * S.Size;
+		const FVector Half = Is->GetExtent() * Share, At = Is->GetCenter() * Share;
+		B.Long = float(Half.X); B.Wide = float(Half.Y); B.Tall = float(Is->Max.Z) * Share; Mid = FVector2f(float(At.X), float(At.Y)) * S.Size;
 	}
 	B.Long *= S.Size; B.Wide *= S.Size; B.Tall *= S.Size;
 	B.At = S.Pos;
@@ -79,6 +79,17 @@ float FSeeCar::FreeOf(const FBody& B, const FVector& From, const FVector& To, fl
 	return float(Enter);
 }
 
+bool FSeeCar::EdgeCovers(const FView& View, const FSurfer& S, const FVector& Foot, const FVector& ToCar)
+{
+	if (EdgeShare <= BodyShare) return false;
+	FBody Body = BodyOf(S, EdgeShare);
+	Body.At += Foot - S.Pos;
+	const FVector Side(-View.Way.Y * View.Radius * .7f, View.Way.X * View.Radius * .7f, 0.);
+	int32 Covered = 0;
+	for (int32 i = -1; i <= 1; ++i) Covered += FreeOf(Body, View.Eye, View.Eye + ToCar + Side * i, 0.f) < 1.f;
+	return Covered >= 2;
+}
+
 float FSeeCar::Keep(const FView& View, FSurfer& S, const FVector& Foot, float Wide, float Dt)
 {
 	if (S.Info->bBoss && bOverBoss)
@@ -86,8 +97,9 @@ float FSeeCar::Keep(const FView& View, FSurfer& S, const FVector& Foot, float Wi
 		// ViewHold counts how long he has been in the way. The camera needs a moment to rise, and until then he is simply there, solid.
 		FBody Body;
 		if (View.bAny) { Body = BodyOf(S); Body.At += Foot - S.Pos; }
+		const FVector ToCar = FVector(View.Way.X, View.Way.Y, 0.) * View.Until + FVector(0, 0, View.Drop);
 		const bool bInside = View.bAny && FreeOf(Body, View.Eye, View.Eye + FVector(0, 0, 1), 40.f) < 1.f;
-		const bool bBetween = View.bCar && FreeOf(Body, View.Eye, View.Eye + FVector(View.Way.X, View.Way.Y, 0.) * View.Until + FVector(0, 0, View.Drop), 0.f) < 1.f;
+		const bool bBetween = View.bCar && (FreeOf(Body, View.Eye, View.Eye + ToCar, 0.f) < 1.f || EdgeCovers(View, S, Foot, ToCar));
 		S.ViewHold = bInside ? FMath::Max(S.ViewHold + Dt, BossWait + 0.01f) : bBetween ? S.ViewHold + Dt : FMath::Max(FMath::Min(S.ViewHold, BossWait + 0.4f) - Dt, 0.f);
 		const float Goal = S.ViewHold > BossWait && !bOnlyCounts ? 0.f : 1.f;
 		S.ViewSize = FMath::FInterpConstantTo(S.ViewSize, Goal, Dt, 7.f);
@@ -134,6 +146,7 @@ static FTunePageMaker SeeCarLines(TEXT("Camera"), 20, [](FTunePage& P, UTunePane
 	P.Number(TEXT("So far it rises over a boss, before it comes closer instead"), TEXT("°"), "SeeCarBossRise", 5, 0, 60, 0, [] { return double(FSeeCar::BossRise); }, [](double V) { FSeeCar::BossRise = float(V); }).Starts(18).EveryCar();
 	P.Number(TEXT("So far it steps aside for a boss"), TEXT("°"), "SeeCarBossSide", 3, 0, 60, 0, [] { return double(FSeeCar::BossSide); }, [](double V) { FSeeCar::BossSide = float(V); }).Starts(18).EveryCar();
 	P.Number(TEXT("How big a boss counts for that, of the room his moves need"), TEXT("%"), "SeeCarBossBody", 5, 30, 120, 0, [] { return FSeeCar::BodyShare * 100.0; }, [](double V) { FSeeCar::BodyShare = float(V / 100.0); }).Starts(75).EveryCar();
+	P.Number(TEXT("And how much of him counts when most of your car is behind it"), TEXT("%"), "SeeCarBossEdge", 5, 30, 120, 0, [] { return FSeeCar::EdgeShare * 100.0; }, [](double V) { FSeeCar::EdgeShare = float(V / 100.0); }).Starts(75).EveryCar();
 	P.Number(TEXT("So far below the middle of the picture your car gets then, so you still see ahead"), TEXT("°"), "SeeCarBossLow", 2, 0, 28, 0, [] { return double(FSeeCar::BossLow); }, [](double V) { FSeeCar::BossLow = float(V); }).Starts(18).EveryCar();
 	P.Number(TEXT("A boss with no room beside him isn't drawn after"), TEXT("s"), "SeeCarBossWait", 0.1, 0, 5, 1, [] { return double(FSeeCar::BossWait); }, [](double V) { FSeeCar::BossWait = float(V); }).Starts(0.7).EveryCar();
 	P.Number(TEXT("The dots: so much of a boss in the way stays visible"), TEXT("%"), "SeeCarBoss", 5, 0, 100, 0, [] { return FSeeCar::Boss * 100.0; }, [](double V) { FSeeCar::Boss = float(V / 100.0); }).Starts(40).EveryCar();

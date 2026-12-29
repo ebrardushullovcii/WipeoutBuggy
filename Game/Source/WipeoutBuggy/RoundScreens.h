@@ -6,6 +6,7 @@
 #include "CalmScreen.h"
 #include "Newcomers.h"
 #include "CrowdArrow.h"
+#include "EdgeGuide.h"
 #include "RoadMap.h"
 #include "LootScreen.h"
 #include "SignKit.h"
@@ -28,7 +29,7 @@ public:
 	/** "Kite surfers" */
 	static FString Many(FName Enemy);
 	/** From the F1 menu. */
-	/** The boss arrow only points at what is farther away than this, in metres. What's close is up to the driver. */
+	/** With the old arrows, the boss arrow only points at what is farther away than this, in metres. What's close is up to the driver. */
 	static inline float WarnFrom = 60.f;
 	/** Thin lines in the building view where surfers will walk. */
 	static inline bool bTrailsShown = false;
@@ -183,7 +184,7 @@ private:
 	bool IsArrival() const;
 	mutable FString NoteSeen;
 	mutable double NoteAt = 0;
-	mutable float NoteLow = 0.f;
+	mutable float NoteLow = 0.f, NoteRight = 0.f;
 	static inline bool bNextNote = false;
 	int32 Demo = -1;
 	double DemoUntil = 0;
@@ -253,6 +254,13 @@ private:
 	FString CallText() const;
 	/** What the tags over chests cover in this picture, and how wide the sign of a new trick is. Arrows keep off both. */
 	mutable TArray<FBox2f> ChestTagBoxes;
+	mutable EdgeGuide::FChoice ChestChoice;
+	mutable EdgeGuide::FHistory EdgeHistory;
+	mutable EdgeGuide::FGlide EdgeGlide, TagGlide;
+	/** Where a tag or a face is on its way to its place. Never on a sign. */
+	FVector2f Glided(FIntPoint Key, FVector2f To, float Half, float Above, float Below) const;
+	mutable TArray<int32> MarkedBosses;
+	mutable int32 GuidedBoss = INDEX_NONE;
 	mutable float LearnedWide = 0.f;
 	/** The same for the count of the last throw. */
 	mutable float TallyWide = 0.f;
@@ -268,6 +276,11 @@ private:
 	/** How far the signs at the top middle reach: half their width, and their lower edge. What this picture has so far, and what the last one had, so arrows and the chests' tags stay off them. */
 	mutable FVector2f SignsNow = FVector2f(0.f, 0.f);
 	FVector2f SignsWere = FVector2f(0.f, 0.f);
+	/** What the signs cover in this picture and in the last one. Tags over chests, badges, faces and arrows keep off all of it. Some signs are painted after them, so they go by the last picture. */
+	mutable TArray<FBox2f> SignsCover;
+	TArray<FBox2f> SignsCovered;
+	bool bHelpCovers = false;
+	void Covers(FVector2f At, FVector2f Size) const { SignsCover.Add(FBox2f(At, At + Size)); }
 	void Reaches(float Half, float Low) const { SignsNow = FVector2f(FMath::Max(SignsNow.X, Half), FMath::Max(SignsNow.Y, Low)); }
 	void Help(const Sign::FPainter& P) const;
 

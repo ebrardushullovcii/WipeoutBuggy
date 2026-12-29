@@ -252,6 +252,10 @@ struct FSurfer
 	bool bRodeToCar = false, bSurfsToCar = false; // own board, as opposed to being swept away by a weapon
 	/** On a board over the first part of the way, to a place on the way to the tank that was chosen before setting off. Has nothing to do with the car. */
 	bool bRidesIn = false;
+	/** The crest carries a whole landing group. The last stretch is straight, even if the driver turns. */
+	bool bInBreaker = false, bCommitted = false;
+	FVector2f CrestCentre = FVector2f::ZeroVector, CrestSlot = FVector2f::ZeroVector;
+	double SoftUntil = -1.;
 	FVector2f RideTo = FVector2f::ZeroVector;
 	float RideSide = 0.f;
 	/** Own-board attacks commit to one crossing. A dodge can take the car out of reach. */
@@ -492,7 +496,7 @@ public:
 	void TrackExtraShadow(UInstancedStaticMeshComponent* Comp) { if (Comp) ExtraShadowPools.Add(Comp); }
 
 	/** Whether a surfer is an enemy that towers, weapons and effects may hit, hold or push. */
-	static bool IsFoe(const FSurfer& S) { return !S.bDead && !S.bOurs && !S.bUnder; }
+	static bool IsFoe(const FSurfer& S) { return !S.bDead && !S.bOurs && !S.bUnder && !S.bInBreaker; }
 
 	template <class F> void Near(const FVector2f& At, float Radius, F&& Do)
 	{
@@ -655,6 +659,10 @@ public:
 	double StandingAt = -1.;
 	/** The last Count who landed on this road take their boards over the first part of the way. */
 	void RideIn(int32 Road, int32 Count);
+	inline static bool bBreakingWaves = false, bSmallWeapons = false;
+	bool BreakingWave(int32 Road, int32 Count);
+	void RideBreaker(FSurfer& S, float Dt);
+	double NextCrestSound = 0., NextSmallCrest = 0., NextCrestImpact = 0.;
 	void RidingIn(FSurfer& S, float Dt);
 	FVector2f RideGoal = FVector2f::ZeroVector; // where the last group went, for the ones who land right after it
 	double RideGoalUntil = -1.;
