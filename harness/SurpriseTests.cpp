@@ -70,7 +70,10 @@ namespace
 			L.Props += (S.Props & (SmallCrowd::Sandwich | SmallCrowd::Bitten)) != 0;
 			L.Lured += S.Lure != 0;
 			L.Held += S.Mood == ESurferMood::Held;
-			L.Stopped += S.StopUntil > Now + 1.0;
+			// A new group can wipe out during the twelve seconds after the
+			// surprise. Its own short recovery belongs to the crossing.
+			const bool WipedOut = S.StopClip == ESurferClip::WhichWay && S.StopUntil <= S.SoftUntil;
+			L.Stopped += S.StopUntil > Now + 1.0 && !WipedOut;
 			const auto Before = Was.find(S.Id);
 			// Only those who have nothing else to do: no flyer, no boss, nobody with a job of their own.
 			if (Before == Was.end() || !SmallTools::IsNormal(S) || S.Info->Name != "Surfer" || S.Mood == ESurferMood::HitTank || S.Mood == ESurferMood::HitTower || S.Mood == ESurferMood::Roam || S.Mood == ESurferMood::Gather || S.Left < Before->second - 1.f || S.Left < 3.f) continue;

@@ -374,6 +374,12 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 	if (R.bEndless && Me.bGentle) O->SetNumberField(TEXT("givenAtWin"), Me.GivenNow);
 	O->SetNumberField(TEXT("seed"), R.RoundSeed); O->SetNumberField(TEXT("dice"), R.Dice.GetCurrentSeed()); O->SetNumberField(TEXT("lootDice"), R.Chests->Dice.GetCurrentSeed());
 	O->SetNumberField(TEXT("crowdDice"), R.Surfers->Dice.GetCurrentSeed()); O->SetNumberField(TEXT("arsenalDice"), R.Weapons->Dice.GetCurrentSeed());
+	// New riders choose their lane by ID. A checkpoint has no live crowd
+	// from which to infer the next one. Keep the cadence across waves too.
+	O->SetNumberField(TEXT("nextSurfer"), R.Surfers->NextId);
+	if (R.Surfers->NextSmallCrest > R.Surfers->Clock()) O->SetNumberField(TEXT("crestWait"), R.Surfers->NextSmallCrest - R.Surfers->Clock());
+	O->SetNumberField(TEXT("riderWait"), R.Surfers->RiderWait);
+	O->SetNumberField(TEXT("bringBackWait"), R.Surfers->BringBackWait);
 	O->SetNumberField(TEXT("xp"), R.Xp); Put(O, TEXT("xpBank"), R.XpBank);
 	Put(O, TEXT("tank"), R.TankHealth); Put(O, TEXT("tankMax"), R.TankMax);
 	Put(O, TEXT("carHealth"), R.Health); Put(O, TEXT("repairWait"), R.RepairWait());
@@ -639,6 +645,13 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 
 	R.Dice.Initialize(Whole(O, TEXT("dice"), MAX_int32, MIN_int32, R.RoundSeed)); R.Chests->Dice.Initialize(Whole(O, TEXT("lootDice"), MAX_int32, MIN_int32, (int32)((uint32)R.RoundSeed * 13u + 5u)));
 	R.Surfers->Dice.Initialize(Whole(O, TEXT("crowdDice"), MAX_int32, MIN_int32, R.RoundSeed));
+	if (!bLoadsOther)
+	{
+		R.Surfers->NextId = Whole(O, TEXT("nextSurfer"), 100000000, 1, 1);
+		R.Surfers->NextSmallCrest = Now + Num(O, TEXT("crestWait"), 0., 19.);
+		R.Surfers->RiderWait = Num(O, TEXT("riderWait"), 0., 2.);
+		R.Surfers->BringBackWait = Num(O, TEXT("bringBackWait"), 0., 2., .5);
+	}
 	if (TArray<FName> Kinds = Names(O, TEXT("kinds")); Kinds.Num()) { Kinds.RemoveAll([&D](FName K) { return !D.Tower(K) || !D.Tower(K)->bReady; }); if (Kinds.Num()) R.Kinds = Kinds; }
 	else if (bEndless) AEndless::AddKinds(&R, R.Kinds); // a save from before the kinds were kept. Endless brings every kind, like when this round went on after its win
 
