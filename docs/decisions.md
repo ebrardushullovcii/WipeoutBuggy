@@ -6,9 +6,15 @@ What's decided about the game, and what's still open. Read this before you chang
 
 **When something new is decided,** add it here with its date, and replace the old line instead of keeping both. Keep the owner's decisions apart from the ones agents made.
 
-*Last updated: 29 December 2026, with edge arrows. Before that, 28 December 2026, with the next wave, path symbols, side-by-side upgrades, tower positions, sales and two goals. Before that, 27 December 2026, with how hard the game is, the island build view, the tutorial, and fixed prices and goals for towers. Before that: 26 December, 13:42 UTC, with what the five newer maps get, and about 04:30 UTC, with the two trucks and F1 in the friends' copy, 25 December, about 17:00 UTC, with what we're working toward, and 01:11 UTC, with five small rules from the bug hunt, and 24 December, 19:30, with more kinds of towers per map, and 03:55, after the owner played the version from 02:52. What he said about it comes first and beats everything older. Lines marked **new** are from 23 December.*
+*Last updated: 29 December 2026, with breaking waves, smaller weapon effects and edge arrows. Before that, 28 December 2026, with the next wave, path symbols, side-by-side upgrades, tower positions, sales and two goals. Before that, 27 December 2026, with how hard the game is, the island build view, the tutorial, and fixed prices and goals for towers. Before that: 26 December, 13:42 UTC, with what the five newer maps get, and about 04:30 UTC, with the two trucks and F1 in the friends' copy, 25 December, about 17:00 UTC, with what we're working toward, and 01:11 UTC, with five small rules from the bug hunt, and 24 December, 19:30, with more kinds of towers per map, and 03:55, after the owner played the version from 02:52. What he said about it comes first and beats everything older. Lines marked **new** are from 23 December.*
 
 ## Decided by the owner
+
+### Breaking waves · 29 December 2026
+
+- **Start with breaking waves on** once the difficulty checks pass. Surfers ride in from the usual landings and cross the driver's path in rows. The driver can steer clear or boost through. Riders who miss get up again and continue towards the tank.
+- **Start with smaller flamingos and thinner Storm Grid lightning** so the driver can see the surfers. Both weapons keep their reach and damage. The two switches are independent on F1's Crowd page.
+- **The agents chose** the wave sizes, timing, recovery and effect sizes. See [Breaking waves on the Crowd page](how-to-run.md#breaking-waves-on-the-crowd-page).
 
 ### Special tower squares · 29 December 2026
 
@@ -42,7 +48,7 @@ What's decided about the game, and what's still open. Read this before you chang
 This replaces everything below about how hard Medium and Hard should be.
 
 - **Medium is winnable with an empty garage on the first map,** for somebody who drives decently and builds many towers. What Medium was until now is roughly what Hard should feel like, and on the first map Hard may be a bit harder than that.
-- **More surfers and more towers. It should be a flood,** judged by how many are on the island at once. The limit is 950 instead of 600, and 600 stays for the picture quality Fast. **He has to meet them wherever he drives,** and nobody may follow him around without attacking. So groups land where there is room, and up to the middle of a round the groups of plain ones ride over the first part of the way to a fixed place on the way to the tank, later half of them.
+- **More surfers and more towers.** The limit is 950 instead of 600, and 600 stays for the picture quality Fast. The driver should meet groups wherever they drive. Nobody may follow the car around without attacking.
 - **Each map is a bit harder than the one before,** because players own more by then: garage levels, cars, towers.
 - **About ten more chests in a round,** so that a merged weapon and a last level work out within it.
 - **The numbers are the agents' choice,** counted with simulated players, and he hasn't played them yet. What changed, what players are assumed to own on each map, and how it was counted: [numbers-13.md](numbers-13.md).

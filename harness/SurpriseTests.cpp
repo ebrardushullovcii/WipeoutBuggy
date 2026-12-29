@@ -58,6 +58,9 @@ namespace
 	struct FLeft { int32 Alive = 0, Props = 0, Lured = 0, Held = 0, Stopped = 0, Stood = 0; std::string Who; };
 	FLeft Look(FRoundHere& H, float Seconds)
 	{
+		// The surprise has ended. During the cleanup check, let everyone
+		// walk on without starting new knockdowns from unrelated crossings.
+		const TGuardValue<bool> WalkOn(ACrowd::bBreakingWaves, false);
 		std::map<int32, float> Was;
 		for (const FSurfer& S : H.R->Surfers->Surfers) if (!S.bDead) Was[S.Id] = S.Left;
 		H.Step(Seconds);

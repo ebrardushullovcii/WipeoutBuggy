@@ -2608,10 +2608,20 @@ namespace
 		R->Queue.Reset();
 		R->Queue.Add({ C.Clock() + 8., "Surfer", 7, 0, 0.f, INDEX_NONE, false, true, true });
 		R->Queue.Add({ C.Clock() + 9., "Surfer", 3, 0 });
+		const TGuardValue<bool> Breakers(ACrowd::bBreakingWaves, true);
+		C.NextSmallCrest = C.Clock() + 3.5;
 		for (int i = 0; i < 3; ++i)
 		{
 			FSurfer& S = C.Spawn("Surfer", 0, 10.f + i, 0.f, 1.f, 1.f);
-			if (i == 2) continue;
+			if (i == 2)
+			{
+				S.SoftUntil = C.Clock() + 2.5;
+				S.bExtraRider = true;
+				S.GroggyUntil = C.Clock() + 11.5;
+				S.StopUntil = C.Clock() + 2.;
+				S.StopClip = ESurferClip::WhichWay;
+				continue;
+			}
 			S.Mood = ESurferMood::Ride;
 			S.bSurfsToCar = S.bFree = true;
 			S.bRidesIn = i == 0;
@@ -2622,22 +2632,40 @@ namespace
 			S.RideCrossing = 5.5f;
 			S.CarAgain = C.Clock() + 10.;
 		}
+		FSurfer& OnBoard = C.Spawn("Surfer", 0, 9.f, 0.f, 1.f, 1.f);
+		OnBoard.bInBreaker = OnBoard.bSurfsToCar = true;
+		OnBoard.Mood = ESurferMood::Ride;
+		OnBoard.Look = .25f;
+		OnBoard.CrestLane = 2;
+		OnBoard.CrestStart = FVector2f(250.f, -340.f);
 		FString Text;
 		FJsonSerializer::Serialize(FRoundSave::Snap(*R, *P), TJsonWriterFactory<>::Create(&Text));
 		TSharedPtr<FJsonObject> Given;
 		if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Given) || !Given) { Expect(false, "parsed board moment"); return; }
 		Expect(FRoundSave::Get().LoadOther(*R, *P, Given.ToSharedRef()), "board moment loads");
 		Expect(R->Queue.Num() == 2 && R->Queue[0].bRidesIn && R->Queue[0].bLooked && !R->Queue[1].bRidesIn, "only the boarding group rides");
-		if (C.Surfers.Num() != 3) { Expect(false, "three surfers restored"); return; }
+		if (C.Surfers.Num() != 4) { Expect(false, "four surfers restored"); return; }
+		Expect(C.NextSmallCrest == C.Clock() + 3.5 && C.Surfers[3].bInBreaker && C.Surfers[3].Look == .25f && C.Surfers[3].CrestLane == 2,
+			"the next burst, lane and road exit resume together even when rider IDs change");
 		const FSurfer& A = C.Surfers[0];
 		const FSurfer& B = C.Surfers[1];
 		Expect(A.Mood == ESurferMood::Ride && A.bRidesIn && A.bSurfsToCar && A.RideTo.X == 1250.f && A.RideTo.Y == -3500.f, "inland trip keeps its destination");
 		Expect(B.bRodeToCar && B.bSurfsToCar && !B.bRidesIn && B.Mood == ESurferMood::Ride && B.Vel.Y == -400. && B.MoodTime == 1.25f && B.RideCrossing == 5.5f, "crossing keeps direction and time");
 		Expect(!C.Surfers[2].bSurfsToCar, "walker stays on foot");
+		Expect(C.Surfers[2].bExtraRider && R->XpShare(C.Surfers[2]) == 0.f, "an extra rider stays unrewarded after loading");
+		Expect(C.Surfers[2].GroggyUntil == C.Clock() + 11.5 && C.Surfers[3].CrestStart.X == 250.f && C.Surfers[3].CrestStart.Y == -340.f,
+			"recovery time and the actual board start survive loading");
+		Expect(C.Surfers[2].SoftUntil == C.Clock() + 2.5 && C.Surfers[2].StopUntil == C.Clock() + 2. &&
+			C.Surfers[2].StopClip == ESurferClip::WhichWay && C.Surfers[2].MoodTime == .5f, "recovery resumes partway through the tumble");
 
 		const TSharedPtr<FJsonObject>* M = nullptr;
 		if (!Given->TryGetObjectField(TEXT("moment"), M) || !M) { Expect(false, "moment in snapshot"); return; }
-		for (const auto& V : (*M)->GetArrayField(TEXT("surfers"))) V->AsObject()->RemoveField(TEXT("board"));
+		for (const auto& V : (*M)->GetArrayField(TEXT("surfers")))
+		{
+			V->AsObject()->RemoveField(TEXT("board"));
+			V->AsObject()->RemoveField(TEXT("soft"));
+			V->AsObject()->RemoveField(TEXT("wipedOut"));
+		}
 		for (const auto& V : (*M)->GetArrayField(TEXT("queue"))) { V->AsObject()->RemoveField(TEXT("ridesIn")); V->AsObject()->RemoveField(TEXT("looked")); }
 		Expect(FRoundSave::Get().LoadOther(*R, *P, Given.ToSharedRef()), "old moment loads");
 		Expect(R->Queue.Num() == 2 && !R->Queue[0].bRidesIn && !R->Queue[0].bLooked, "old queue keeps its walking default");
@@ -3840,8 +3868,9 @@ namespace
 		Expect(S->Card < 0 && FTankHats::Cheese == 0 && S->Pops.IsEmpty(), "a new round begins without points and popcorn (card " + std::to_string(S->Card) + ")");
 	}
 
-	static void TestContinueTowersMultiWaveExactMatch(const std::string&)
+	static void CheckContinueTowers(bool bCrossings)
 	{
+		const TGuardValue<bool> Crossings(ACrowd::bBreakingWaves, bCrossings);
 		const std::string DirA = TempDir("cont_exact_a");
 		const std::string DirB = TempDir("cont_exact_b");
 		const std::string OutA = DirA + "/res.txt";
@@ -3880,8 +3909,17 @@ namespace
 			R->SkipTo(11);
 
 			UWorld* W = R->GetWorld();
+			std::string ByWave;
 			for (int32 Wave = 11; Wave <= 13; ++Wave)
 			{
+				// Continue parks the car back at the start. In the crossing
+				// case keep the same starting position on both drives, and
+				// isolate tower earnings from nearby loose star pickups.
+				if (ACrowd::bBreakingWaves)
+				{
+					R->Car()->BackToStart();
+					R->CarInfo.PickupRadius = 0.f;
+				}
 				R->StartWave();
 				int32 Steps = 0;
 				while (R->GetPhase() == ERoundPhase::Fighting && ++Steps < 24000) W->Step(2 * 0.008333f);
@@ -3892,11 +3930,18 @@ namespace
 					WriteRaw(OutPath, "FAIL" + Who + " wave=" + std::to_string(Wave) + " gotWave=" + std::to_string(R->Wave()) + " phase=" + std::to_string((int)R->GetPhase()) + " tank=" + std::to_string((int)R->TankHealth) + " car=" + std::to_string((int)R->Health) + " alive=" + std::to_string(R->Surfers->Alive()) + " steps=" + std::to_string(Steps));
 					return 2;
 				}
+				ByWave += " wave " + std::to_string(Wave) + " xp=" + std::to_string(R->Xp)
+					+ " stars=" + std::to_string(R->News.DropsTaken) + " kills=" + std::to_string(R->News.Kills);
 				if (bSaveEveryWave && Wave < 13)
 				{
+					const int32 XpBefore = R->Xp, StarsBefore = R->News.DropsTaken;
+					const int32 NextRider = R->Surfers->NextId;
+					const double Wait = R->Surfers->RiderWait;
 					KeepNow(*R, *P);
 					ResetRoundSaveSingleton();
 					if (!FRoundSave::Get().Load(*R, *P)) return 3;
+					if (R->Xp != XpBefore || R->News.DropsTaken != StarsBefore) return 4;
+					if (R->Surfers->NextId != NextRider || FMath::Abs(R->Surfers->RiderWait - Wait) > 1e-6) return 5;
 				}
 			}
 
@@ -3911,7 +3956,7 @@ namespace
 				Summary += " [" + ToUtf8(*T->Info->Name.ToString()) + ":" + std::to_string(T->Tier[0]) + "/" + std::to_string(T->Tier[1]) + "]";
 			for (const FCarried& Wep : R->Weapons->Load.Weapons)
 				Summary += " (" + ToUtf8(*Wep.Name.ToString()) + ":" + std::to_string(Wep.Level) + ")";
-			WriteRaw(OutPath, Summary);
+			WriteRaw(OutPath, Summary + ByWave);
 			return 0;
 		};
 
@@ -3926,6 +3971,12 @@ namespace
 		Expect(WIFEXITED(StA) && WEXITSTATUS(StA) == 0, "continuous waves 11..13 succeeded (status=" + std::to_string(WEXITSTATUS(StA)) + " " + ResA + ")");
 		Expect(WIFEXITED(StB) && WEXITSTATUS(StB) == 0, "save-every-wave waves 11..13 succeeded (status=" + std::to_string(WEXITSTATUS(StB)) + " " + ResB + ")");
 		Expect(!ResA.empty() && ResA == ResB, "continuous vs save-every-wave exact match:\n  base: " + ResA + "\n  cont: " + ResB);
+	}
+
+	static void TestContinueTowersMultiWaveExactMatch(const std::string&)
+	{
+		CheckContinueTowers(false); // original drive, including all star pickups
+		CheckContinueTowers(true);
 	}
 
 	static void TestSafeFileStaleNewAndPreviousPreserved(const std::string& Repo)

@@ -1,5 +1,6 @@
 // Puts a round away between two waves and brings it back. See RoundSave.h.
 #include "RoundSave.h"
+#include "BreakingWaves.h"
 #include "BossMoves.h"
 #include "RoundGame.h"
 
@@ -373,6 +374,19 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 	if (R.bEndless && Me.bGentle) O->SetNumberField(TEXT("givenAtWin"), Me.GivenNow);
 	O->SetNumberField(TEXT("seed"), R.RoundSeed); O->SetNumberField(TEXT("dice"), R.Dice.GetCurrentSeed()); O->SetNumberField(TEXT("lootDice"), R.Chests->Dice.GetCurrentSeed());
 	O->SetNumberField(TEXT("crowdDice"), R.Surfers->Dice.GetCurrentSeed()); O->SetNumberField(TEXT("arsenalDice"), R.Weapons->Dice.GetCurrentSeed());
+	// New riders choose their lane by ID. A checkpoint has no live crowd
+	// from which to infer the next one. Keep the cadence across waves too.
+	O->SetNumberField(TEXT("nextSurfer"), R.Surfers->NextId);
+	if (R.Surfers->NextSmallCrest > R.Surfers->Clock()) O->SetNumberField(TEXT("crestWait"), R.Surfers->NextSmallCrest - R.Surfers->Clock());
+	O->SetNumberField(TEXT("riderWait"), R.Surfers->RiderWait);
+	O->SetNumberField(TEXT("bringBackWait"), R.Surfers->BringBackWait);
+	if (R.Surfers->RideGoalLeft > 0 && R.Surfers->RideGoalUntil > R.Surfers->Clock())
+	{
+		O->SetNumberField(TEXT("rideGoalX"), R.Surfers->RideGoal.X);
+		O->SetNumberField(TEXT("rideGoalY"), R.Surfers->RideGoal.Y);
+		O->SetNumberField(TEXT("rideGoalLeft"), R.Surfers->RideGoalLeft);
+		O->SetNumberField(TEXT("rideGoalFor"), R.Surfers->RideGoalUntil - R.Surfers->Clock());
+	}
 	O->SetNumberField(TEXT("xp"), R.Xp); Put(O, TEXT("xpBank"), R.XpBank);
 	Put(O, TEXT("tank"), R.TankHealth); Put(O, TEXT("tankMax"), R.TankMax);
 	Put(O, TEXT("carHealth"), R.Health); Put(O, TEXT("repairWait"), R.RepairWait());
@@ -638,6 +652,18 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 
 	R.Dice.Initialize(Whole(O, TEXT("dice"), MAX_int32, MIN_int32, R.RoundSeed)); R.Chests->Dice.Initialize(Whole(O, TEXT("lootDice"), MAX_int32, MIN_int32, (int32)((uint32)R.RoundSeed * 13u + 5u)));
 	R.Surfers->Dice.Initialize(Whole(O, TEXT("crowdDice"), MAX_int32, MIN_int32, R.RoundSeed));
+	if (!bLoadsOther)
+	{
+		R.Surfers->NextId = Whole(O, TEXT("nextSurfer"), 100000000, 1, 1);
+		R.Surfers->NextSmallCrest = Now + Num(O, TEXT("crestWait"), 0., 19.);
+		R.Surfers->RiderWait = Num(O, TEXT("riderWait"), 0., 2.);
+		R.Surfers->BringBackWait = Num(O, TEXT("bringBackWait"), 0., 2., .5);
+		// Restart rewinds the crowd clock. Never turn an expired destination
+		// from the previous wave back into a live one on the new clock.
+		R.Surfers->RideGoalLeft = Whole(O, TEXT("rideGoalLeft"), 10000);
+		R.Surfers->RideGoalUntil = Now + Num(O, TEXT("rideGoalFor"), 0., 10.);
+		R.Surfers->RideGoal = FVector2f(Num(O, TEXT("rideGoalX"), -1e6, 1e6), Num(O, TEXT("rideGoalY"), -1e6, 1e6));
+	}
 	if (TArray<FName> Kinds = Names(O, TEXT("kinds")); Kinds.Num()) { Kinds.RemoveAll([&D](FName K) { return !D.Tower(K) || !D.Tower(K)->bReady; }); if (Kinds.Num()) R.Kinds = Kinds; }
 	else if (bEndless) AEndless::AddKinds(&R, R.Kinds); // a save from before the kinds were kept. Endless brings every kind, like when this round went on after its win
 
@@ -929,6 +955,7 @@ TSharedRef<FJsonObject> FRoundSave::Snap(const ARoundGame& R, const UProfile& Me
 		Put(One, TEXT("kind"), S.Info->Name); One->SetNumberField(TEXT("road"), S.Road); Put(One, TEXT("along"), S.Along); Put(One, TEXT("off"), S.Off);
 		PutPlace(One, S.Pos);
 		if (S.bChestCarrier) One->SetBoolField(TEXT("carrier"), true);
+		if (S.bExtraRider) One->SetBoolField(TEXT("extraRider"), true);
 		// A rider has either a destination inland or a timed crossing. A surfer
 		// swept along by a weapon also has mood Ride, but owns neither route.
 		if (S.Mood == ESurferMood::Ride && S.bSurfsToCar && (S.bRidesIn || S.bRodeToCar || S.bInBreaker))
@@ -942,6 +969,9 @@ TSharedRef<FJsonObject> FRoundSave::Snap(const ARoundGame& R, const UProfile& Me
 				Put(Board, TEXT("slotX"), S.CrestSlot.X); Put(Board, TEXT("slotY"), S.CrestSlot.Y);
 				if (S.bCommitted) Board->SetBoolField(TEXT("committed"), true);
 				Put(Board, TEXT("checkAt"), S.RideSide);
+				Board->SetNumberField(TEXT("spread"), S.Look);
+				Board->SetNumberField(TEXT("lane"), S.CrestLane);
+				Put(Board, TEXT("startX"), S.CrestStart.X); Put(Board, TEXT("startY"), S.CrestStart.Y);
 				Put(Board, TEXT("turn"), S.RideTo.Y);
 			}
 			else if (S.bRidesIn) { Put(Board, TEXT("toX"), S.RideTo.X); Put(Board, TEXT("toY"), S.RideTo.Y); }
@@ -949,6 +979,13 @@ TSharedRef<FJsonObject> FRoundSave::Snap(const ARoundGame& R, const UProfile& Me
 			One->SetObjectField(TEXT("board"), Board);
 		}
 		if (S.SoftUntil > Now) Put(One, TEXT("soft"), S.SoftUntil - Now);
+		if (S.GroggyUntil > Now)
+		{
+			Put(One, TEXT("groggy"), S.GroggyUntil - Now);
+			if (S.StopUntil == S.GroggyUntil && S.SoftUntil <= Now) One->SetBoolField(TEXT("waitingAtTank"), true);
+		}
+		if (S.StopUntil > Now && S.StopUntil <= S.SoftUntil && S.StopClip == ESurferClip::WhichWay)
+			Put(One, TEXT("wipedOut"), S.StopUntil - Now);
 		if (S.Part != 1.f) One->SetNumberField(TEXT("part"), S.Part);
 		Put(One, TEXT("health"), S.Health); Put(One, TEXT("most"), S.MaxHealth); Put(One, TEXT("hits"), S.Hits);
 		if (S.bFree) { One->SetBoolField(TEXT("free"), true); Put(One, TEXT("leaveAt"), S.LeaveAt); One->SetNumberField(TEXT("gate"), S.Gate); }
@@ -977,6 +1014,7 @@ TSharedRef<FJsonObject> FRoundSave::Snap(const ARoundGame& R, const UProfile& Me
 		Put(M, TEXT("rush"), R.RushAt > 0.0 ? R.RushAt - Now : 0.0);
 		M->SetBoolField(TEXT("shield"), R.bShield);
 		M->SetNumberField(TEXT("waveSize"), R.WaveSize);
+		if (R.Surfers->NextSmallCrest > Now) Put(M, TEXT("nextCrest"), R.Surfers->NextSmallCrest - Now);
 		for (const ARoundGame::FGroup& G : R.Queue)
 		{
 			const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
@@ -1080,6 +1118,7 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 		R.WaveClock = R.News.WaveStarted = Now - Since;
 		if (Has(M, TEXT("shield"))) R.bShield = Yes(M, TEXT("shield"));
 		if (Has(M, TEXT("waveSize"))) R.WaveSize = Whole(M, TEXT("waveSize"), 100000, 0, R.WaveSize);
+		if (ACrowd::bBreakingWaves && Has(M, TEXT("nextCrest"))) R.Surfers->NextSmallCrest = Now + Num(M, TEXT("nextCrest"), 0., 19.);
 		if (Has(M, TEXT("queue")))
 		{
 			R.Queue.Reset();
@@ -1165,6 +1204,7 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 		const float Long = R.Roads.Roads[Road].Length(), Along = Has(One, TEXT("along")) || !bPlace ? (float)Num(One, TEXT("along"), 0.0, Long) : R.Roads.Roads[Road].Closest(FVector2f(At.X, At.Y));
 		FSurfer& S = R.Surfers->Spawn(Kind, Road, Along, (float)Num(One, TEXT("off"), -5000.0, 5000.0), 1.f, 1.f);
 		S.bChestCarrier = Yes(One, TEXT("carrier"));
+		S.bExtraRider = S.Info->bCrowd && !S.bChestCarrier && Yes(One, TEXT("extraRider"));
 		if (One->HasField(TEXT("part"))) S.Part = (float)Num(One, TEXT("part"), 0.01, 100.0);
 		S.MaxHealth = (float)Num(One, TEXT("most"), 0.01, 1e9, S.MaxHealth); S.Health = (float)Num(One, TEXT("health"), 0.01, S.MaxHealth, S.MaxHealth); S.Hits = (float)Num(One, TEXT("hits"), 0.0, 1000.0, 1.0);
 		if (Has(One, TEXT("free")) || bPlace) { S.bFree = Yes(One, TEXT("free")); S.LeaveAt = (float)Num(One, TEXT("leaveAt"), 0.0, Long); S.Gate = FMath::RoundToInt32(Num(One, TEXT("gate"), -1.0, FWalkGrid::Gates - 1.0, -1.0)); }
@@ -1180,7 +1220,7 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 			const bool bCrest = ACrowd::bBreakingWaves && !bIn && !bCrossing && Has(Board, TEXT("centreX")) && Has(Board, TEXT("centreY"));
 			if (ACrowd::bBreakingWaves && S.Info->bCrowd && Has(One, TEXT("soft")))
 			{
-				S.SoftUntil = Now + Num(One, TEXT("soft"), 0., 2.);
+				S.SoftUntil = Now + Num(One, TEXT("soft"), 0., BreakingWaves::ExposedSeconds);
 				S.NextAttack = FMath::Max(S.NextAttack, S.SoftUntil);
 			}
 			if (S.Info->bCrowd && (bIn || bCrossing || bCrest) && !S.bChestCarrier && R.Surfers->Grid.IsLoaded())
@@ -1199,6 +1239,10 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 					S.CrestSlot = FVector2f(Num(Board, TEXT("slotX"), -5000., 5000.), Num(Board, TEXT("slotY"), -1500., 1500.));
 					S.bCommitted = S.bFree && Yes(Board, TEXT("committed"));
 					S.RideSide = float(Num(Board, TEXT("checkAt"), 0., 19.));
+					if (Has(Board, TEXT("spread"))) S.Look = float(Num(Board, TEXT("spread"), 0., 1.));
+					S.CrestLane = uint8(Whole(Board, TEXT("lane"), 4, 0, S.Id % 5));
+					const FVector2f Landing = R.Roads.Roads[Road].At(0.f);
+					S.CrestStart = FVector2f(Num(Board, TEXT("startX"), -1e6, 1e6, Landing.X), Num(Board, TEXT("startY"), -1e6, 1e6, Landing.Y));
 					S.RideTo.Y = float(Num(Board, TEXT("turn"), -1., 1.));
 				}
 				else if (bIn) S.RideTo = FVector2f(Num(Board, TEXT("toX"), -1e6, 1e6), Num(Board, TEXT("toY"), -1e6, 1e6));
@@ -1209,7 +1253,21 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 				}
 				R.Surfers->Play(S, ESurferClip::Ride);
 			}
-			else R.Surfers->WalkOn(S);
+			else
+			{
+				R.Surfers->WalkOn(S);
+				if (ACrowd::bBreakingWaves && S.Info->bCrowd && Has(One, TEXT("groggy")))
+				{
+					S.GroggyUntil = Now + Num(One, TEXT("groggy"), 0., 180.);
+					if (Yes(One, TEXT("waitingAtTank"))) { S.StopUntil = S.GroggyUntil; S.StopClip = ESurferClip::WhichWay; }
+				}
+				if (S.SoftUntil > Now && Has(One, TEXT("wipedOut")))
+				{
+					S.StopUntil = Now + Num(One, TEXT("wipedOut"), 0., S.SoftUntil - Now);
+					S.StopClip = ESurferClip::WhichWay;
+					S.MoodTime = float(BreakingWaves::ExposedSeconds - (S.SoftUntil - Now));
+				}
+			}
 		}
 		LoadedSurferIds.Add(S.Id);
 	}

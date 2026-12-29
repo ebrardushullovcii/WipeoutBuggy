@@ -253,7 +253,11 @@ struct FSurfer
 	/** On a board over the first part of the way, to a place on the way to the tank that was chosen before setting off. Has nothing to do with the car. */
 	bool bRidesIn = false;
 	/** The crest carries a whole landing group. The last stretch is straight, even if the driver turns. */
-	bool bInBreaker = false, bCommitted = false;
+	bool bInBreaker = false, bCommitted = false, bExtraRider = false;
+	uint8 CrestLane = 0;
+	FVector2f CrestStart = FVector2f::ZeroVector;
+	double GroggyUntil = -1.;
+	float WalkShare(double Clock) const { return (1.f - Slowed(Clock)) * (Clock < GroggyUntil ? .5f : 1.f); }
 	FVector2f CrestCentre = FVector2f::ZeroVector, CrestSlot = FVector2f::ZeroVector;
 	double SoftUntil = -1.;
 	FVector2f RideTo = FVector2f::ZeroVector;
@@ -658,8 +662,9 @@ public:
 	TMap<FIntPoint, int32> Standing; // who stands or will come to rest in each 10 metres, for TakeRoom
 	double StandingAt = -1.;
 	/** The last Count who landed on this road take their boards over the first part of the way. */
-	void RideIn(int32 Road, int32 Count);
-	inline static bool bBreakingWaves = false, bSmallWeapons = false;
+	int32 ExtraRiders(int32 Road, FName Name, int32 Count) const;
+	void RideIn(int32 Road, int32 Count, int32 Extra = 0);
+	inline static bool bBreakingWaves = true, bSmallWeapons = true;
 	bool BreakingWave(int32 Road, int32 Count);
 	void RideBreaker(FSurfer& S, float Dt);
 	double NextCrestSound = 0., NextSmallCrest = 0., NextCrestImpact = 0.;

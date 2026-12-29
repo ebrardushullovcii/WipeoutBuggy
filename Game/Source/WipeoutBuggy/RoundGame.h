@@ -417,7 +417,8 @@ public:
 	/** What a surfer of the wave that is on is worth, compared with the numbers in enemies.csv. */
 	float XpShare(const FSurfer& Who) const;
 	int32 RoadsOpen() const;
-	int32 SurfersLeft() const;
+	/** The HUD can include spare places on incoming boards. Combat counts only definite arrivals. */
+	int32 SurfersLeft(int32* Possible = nullptr) const;
 	int32 SurfersInWave() const { return WaveSize; }
 	float TankShare() const { return TankHealth / FMath::Max(TankMax, 1.f); }
 	float TankNow() const { return TankHealth; }

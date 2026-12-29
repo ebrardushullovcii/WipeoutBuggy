@@ -302,7 +302,7 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRi
 
 		const FVector2f At((float)S.Pos.X, (float)S.Pos.Y);
 		const ACrowd::FKind& KindRef = KindPtr[S.Kind];
-		const float Pace = S.Info->Speed * 100.f * SpeedScaleVal * (1.f - S.Slowed(CrowdNow));
+		const float Pace = S.Info->Speed * 100.f * SpeedScaleVal * S.WalkShare(CrowdNow);
 		const float Stride = KindRef.Stride > 0.f ? KindRef.Stride * 100.f : S.Kind ? S.Info->Speed * 100.f : 400.f;
 		const float WalkRateVal = FMath::Clamp(Pace / Stride, 0.25f, 1.6f);
 
@@ -310,7 +310,8 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRi
 		{
 			ESurferClip WantClip = ESurferClip::Run;
 			float WantRate = WalkRateVal;
-			if (CrowdNow < S.HotUntil && KindRef.Clips[(int32)ESurferClip::HotFeet].bReal) { WantClip = ESurferClip::HotFeet; WantRate = 1.f; }
+			if (CrowdNow < S.GroggyUntil && KindRef.Clips[(int32)ESurferClip::WhichWay].bReal) { WantClip = ESurferClip::WhichWay; WantRate = 1.f; }
+			else if (CrowdNow < S.HotUntil && KindRef.Clips[(int32)ESurferClip::HotFeet].bReal) { WantClip = ESurferClip::HotFeet; WantRate = 1.f; }
 			S.ClipRate = WantRate;
 			if (S.Clip != WantClip)
 			{

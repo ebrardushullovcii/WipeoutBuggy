@@ -8,6 +8,7 @@
 #include <map>
 #include <array>
 #include "Stage.h"
+#include "BreakingWaves.h"
 #include "Checksum.h"
 #include "SpeedSwitches.h"
 #include "LootField.h"
@@ -1499,7 +1500,9 @@ namespace
 		ABuggyPawn* Car = nullptr;
 		if (!OpenCleanCoast(Round, Car, 63) || !Round || !Car) return;
 		ACrowd& C = *Round->Crowd();
+		Expect(ACrowd::bBreakingWaves && ACrowd::bSmallWeapons, "breaking waves and smaller weapons start on");
 		const TGuardValue<bool> Waves(ACrowd::bBreakingWaves, true);
+		const TGuardValue<int32> FirstWave(BreakingWaves::FirstWave, 24);
 		C.Clear();
 		C.Spawn("Surfer", 0, 3.f, 0.f, 1.f, 1.f);
 		Expect(!C.BreakingWave(0, 1), "no early crossing");
@@ -1510,6 +1513,9 @@ namespace
 		for (int i = 0; i < 12; ++i) C.Spawn("Surfer", 0, 3.f, 0.f, 1.f, 1.f);
 		C.Surfers[0].bChestCarrier = true;
 		const FVector Start = C.Surfers[1].Pos;
+		BreakingWaves::FirstWave = 27;
+		Expect(!C.BreakingWave(0, 12), "the chosen start is respected");
+		BreakingWaves::FirstWave = 24;
 		Expect(C.BreakingWave(0, 12) && C.Alive() == 12 && !C.Surfers[0].bInBreaker, "only landed riders, no extra bodies or chest carriers");
 		FSurfer& S = C.Surfers[1];
 		Expect(S.Pos == Start && S.bInBreaker && !ACrowd::IsFoe(S), "the board starts at the landing and is not a target");
@@ -1539,6 +1545,15 @@ namespace
 			if (S.bInBreaker) Expect(S.CrestCentre == Way, "no steering after a dodge");
 		}
 		Expect(ACrowd::IsFoe(S) && S.SoftUntil > C.Clock(), "the wave breaks at the crossing");
+		Expect(S.StopUntil > C.Clock(), "a dodge costs the rider time even after a committed turn");
+		FSurfer& Approach = C.Surfers[6];
+		Approach.bFree = true;
+		Approach.Pos = FVector(InFront.X, InFront.Y, C.Grid.HeightAt(InFront) + 60.f);
+		Approach.CrestCentre = InFront + Facing * 30.f;
+		Approach.RideSide = 1.f;
+		Car->PlaceAt(Car->GetActorLocation(), FVector(-Facing.X, -Facing.Y, 0.), 0.f);
+		C.RideBreaker(Approach, .25f);
+		Expect(Approach.bInBreaker && !Approach.bCommitted && Approach.RideSide == 0.f, "finish a steering leg without losing the board");
 		C.Hurt(S, .1f, { INDEX_NONE, "SquirtGun" });
 		Expect(S.bDead && C.Alive() == 11, "one real hit sends a landed rider flying");
 		FSurfer& Miss = C.Surfers[3];
@@ -1547,9 +1562,30 @@ namespace
 		const FVector2f Late = Round->Map().Roads[0].At(Miss.Along);
 		Miss.Pos = FVector(Late.X, Late.Y, C.RoadGround(0, Miss.Along));
 		const FVector Before = Miss.Pos;
+		Miss.Pos.Z += 60.; // board above the road
 		C.RideBreaker(Miss, Dt);
-		Expect(Miss.Pos == Before && ACrowd::IsFoe(Miss) && Miss.Mood == ESurferMood::Walk && !Miss.bFree && Miss.SoftUntil < C.Clock(),
-			"a missed crossing resumes the same road without a free kill");
+		Expect(Miss.Pos == Before && ACrowd::IsFoe(Miss) && Miss.Mood == ESurferMood::Walk && !Miss.bFree && Miss.SoftUntil == C.Clock() + 3.,
+			"a missed crossing puts feet on the same road before the rider recovers");
+		Expect(Miss.StopUntil > C.Clock() && Miss.StopUntil <= Miss.SoftUntil && Miss.StopClip == ESurferClip::WhichWay,
+			"the rider recovers where the board stopped");
+		const double Saved = FVector2f::Distance(Miss.CrestStart, Miss.Flat()) / (FNonstop::Num("SurfSpeed") * 100.f);
+		Expect(FMath::Abs(Miss.StopUntil - C.Clock() + .5 * (Miss.GroggyUntil - Miss.StopUntil) - Saved) < .001,
+			"the tumble and slower walk together give back all time gained over the normal board");
+		Expect(Miss.WalkShare(Miss.StopUntil) == .5f && Miss.WalkShare(Miss.GroggyUntil) == 1.f, "ordinary pace resumes after catching breath");
+		FSurfer& Behind = C.Surfers[5];
+		Behind.Along = Miss.Along = Round->Map().Roads[0].Length() * .45f;
+		const FVector2f Middle = Round->Map().Roads[0].At(Behind.Along);
+		Miss.Pos = FVector(Middle.X, Middle.Y, C.RoadGround(0, Behind.Along));
+		Behind.Pos = Miss.Pos + FVector(0., 0., 60.);
+		Behind.Look = 0.f;
+		Behind.RideSide = 10.f;
+		C.FillCells();
+		C.RideBreaker(Behind, Dt);
+		Expect(Behind.bInBreaker && Behind.Along > Miss.Along, "look for room beyond a recovering rider");
+		Miss.StopUntil = C.Clock();
+		Miss.GroggyUntil = C.Clock();
+		C.RideBreaker(Behind, Dt);
+		Expect(!Behind.bInBreaker && Behind.StopUntil > C.Clock(), "dismount in the next gap");
 		FSurfer& Blocked = C.Surfers[4];
 		Blocked.Pos = FVector(Place.X, Place.Y, C.Grid.HeightAt(Place) + 850.f);
 		Blocked.bFree = Blocked.bCommitted = true;
@@ -1562,7 +1598,8 @@ namespace
 		C.Surfers[2].CrestCentre = Place;
 		C.Surfers[2].CrestSlot = FVector2f::ZeroVector;
 		C.RideBreaker(C.Surfers[2], Dt);
-		Expect(ACrowd::IsFoe(C.Surfers[2]), "switch off releases active riders");
+		Expect(ACrowd::IsFoe(C.Surfers[2]) && C.Surfers[2].SoftUntil <= C.Clock() && C.Surfers[2].StopUntil <= C.Clock(),
+			"switch off releases active riders without a stun");
 		ACrowd::bBreakingWaves = true;
 		C.Spawn("SurferKitchen", 0, 3.f, 0.f, 1.f, 1.f);
 		Expect(C.BreakingWave(0, 1), "armoured groups join late crossings");
@@ -1571,9 +1608,29 @@ namespace
 		C.RideBreaker(Heavy, Dt);
 		Expect(ACrowd::IsFoe(Heavy) && Heavy.SoftUntil > C.Clock(), "armoured rider dismounts in reach of the car");
 		C.Hurt(Heavy, 1.f, { INDEX_NONE, "SquirtGun" });
-		Expect(!Heavy.bDead, "armour still matters against weapons");
-		C.Hurt(Heavy, 1.f, { INDEX_NONE, "Ram" });
-		Expect(Heavy.bDead, "a ram throws even the armoured rider");
+		Expect(Heavy.bDead, "even an armoured rider is exposed when the board breaks");
+		C.Spawn("SurferKitchen", 0, 3.f, 0.f, 1.f, 1.f);
+		FSurfer& Ordinary = C.Surfers.Last();
+		C.Hurt(Ordinary, 1.f, { INDEX_NONE, "SquirtGun" });
+		Expect(!Ordinary.bDead, "the same rider walking normally keeps the armour");
+		{
+			const TGuardValue<int32> Extra(BreakingWaves::ExtraPercent, 50);
+			const TGuardValue<int32> EasyExtra(BreakingWaves::EasyExtraPercent, 20);
+			Expect(BreakingWaves::Places("Surfer", 24, 10, "Easy") == 2 && BreakingWaves::Places("Surfer", 24, 10, "Hard") == 5,
+				"Easy has its own extra rider setting");
+			Round->SetDifficulty("Medium");
+			const TGuardValue<int32> Limit(ACrowd::MostHere, C.Alive() + 70);
+			Expect(C.ExtraRiders(0, "Surfer", 10) == 0, "leave the last places for ordinary groups");
+			ACrowd::MostHere += 5;
+			Expect(C.ExtraRiders(0, "Surfer", 10) == 5 && C.ExtraRiders(0, "CarHunter", 10) == 0, "only eligible groups bring extra riders");
+			Round->Queue.Add({ C.Clock() + 1., "Surfer", 10, 0, 0.f, INDEX_NONE, false, true });
+			int32 Possible = 0;
+			Expect(Round->SurfersLeft(&Possible) == Round->SurfersLeft() + 5 && Possible == 5, "HUD reserves the available extra places before landing");
+			Round->Queue.Reset();
+			Expect(Round->XpShare(Ordinary) > 0.f, "ordinary riders keep their reward");
+			Ordinary.bExtraRider = true;
+			Expect(Round->XpShare(Ordinary) == 0.f, "an extra rider adds no XP, stars or chest chance");
+		}
 	}
 
 	static void TestRiderCrossing()

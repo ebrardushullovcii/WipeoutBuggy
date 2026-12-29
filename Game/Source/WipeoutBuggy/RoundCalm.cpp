@@ -181,10 +181,12 @@ void SRoundScreens::WaveLine(const FPainter& P) const
 	const bool bExtra = Round->IsEndless();
 	// Between two waves: which one comes, and in how many seconds.
 	const bool bReady = Round->GetPhase() == ERoundPhase::Ready, bCounts = bReady && FNonstop::Runs(*Round);
-	const int32 Left = Round->SurfersLeft();
+	int32 Possible = 0;
+	const int32 Left = Round->SurfersLeft(&Possible);
+	const FString Prefix = Possible ? TEXT("UP TO ") : TEXT("");
 	const FString N = FString::FromInt(FMath::Clamp(Round->Wave() + int32(bReady), 1, bExtra ? 9999 : Round->WaveCount())), Of = bExtra ? FString() : FString::Printf(TEXT("/%d"), Round->WaveCount());
 	const float Nw = Measure(N, Font(EFont::Sign, 34)).X, Ow = Of.IsEmpty() ? 0.f : Measure(Of, Font(EFont::ExtraBold, 26)).X;
-	const float Wide = 22.f + Nw + Ow + 20.f + 46.f + 8.f + Measure(Number(FMath::Max(Left, 100)), Font(EFont::Black, 36)).X + 24.f; // the width of three digits, so it doesn't jump
+	const float Wide = 22.f + Nw + Ow + 20.f + 46.f + 8.f + Measure(Prefix + Number(FMath::Max(Left, 100)), Font(EFont::Black, 36)).X + 24.f; // the width of three digits, so it doesn't jump
 	const FVector2f At(30.f, 28.f);
 	P.Plate(bExtra ? EPlate::Teal : EPlate::Navy, At, { Wide, 66.f });
 	P.Text(N, At + FVector2f(22.f, 8.f), EFont::Sign, 34, Mustard);
@@ -198,8 +200,8 @@ void SRoundScreens::WaveLine(const FPainter& P) const
 		return;
 	}
 	P.Image(TEXT("enemy-surfer"), At + FVector2f(X, 7.f), { 46.f, 46.f });
-	P.Text(Number(Left), At + FVector2f(X + 54.f, 7.f), EFont::Black, 36);
-	P.Fill(At + FVector2f(14.f, 55.f), { (Wide - 28.f) * FMath::Clamp((float)Left / FMath::Max(Round->SurfersInWave(), 1), 0.f, 1.f), 4.f }, Mustard, 2.f);
+	P.Text(Prefix + Number(Left), At + FVector2f(X + 54.f, 7.f), EFont::Black, 36);
+	P.Fill(At + FVector2f(14.f, 55.f), { (Wide - 28.f) * FMath::Clamp((float)Left / FMath::Max(Round->SurfersInWave() + Possible, 1), 0.f, 1.f), 4.f }, Mustard, 2.f);
 }
 
 /** Only what the car really carries. Levels and effects are on every chest, in the pause menu, and one key away. */
