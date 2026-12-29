@@ -705,7 +705,8 @@ void SRoundScreens::WaveSign(const FPainter& P) const
 	const bool bCounts = bReady && FNonstop::Runs(*Round) && !(Round->Wave() && Now - PhaseAt < 1.4);
 	// The wave that is done keeps its number for that moment, then the next one is up.
 	const bool bClear = bReady && !bCounts && Round->Wave() && Now - PhaseAt < 3.;
-	const int32 Left = bCounts ? FMath::CeilToInt(Round->Nonstop.Left()) : Round->SurfersLeft();
+	int32 Possible = 0;
+	const int32 Left = bCounts ? FMath::CeilToInt(Round->Nonstop.Left()) : Round->SurfersLeft(&Possible);
 	const bool bExtra = Round->IsEndless();
 	P.Plate(bExtra ? EPlate::Teal : EPlate::Red, At, { 428, 134 });
 	P.Text(bExtra ? TEXT("ENDLESS") : TEXT("WAVE"), At + FVector2f(24, 15), EFont::ExtraBold, 26);
@@ -719,8 +720,13 @@ void SRoundScreens::WaveSign(const FPainter& P) const
 	P.Fill(At + FVector2f(172, 10), { 246, 114 }, Navy, 9);
 	P.Image(TEXT("enemy-surfer"), At + FVector2f(182, 14), { 78, 78 });
 	if (bReady && !bCounts) P.Text(bClear ? TEXT("CLEAR!") : TEXT("READY?"), At + FVector2f(264, 34), EFont::Sign, 32);
-	else { P.Text(Number(Left), At + FVector2f(266, 10), EFont::Black, 58); P.Text(bCounts ? Left == 1 ? TEXT("SECOND") : TEXT("SECONDS") : TEXT("LEFT"), At + FVector2f(266, 70), EFont::ExtraBold, 24); }
-	P.Bar(At + FVector2f(184, 101), { 220, 12 }, bCounts ? Round->Nonstop.Share() : bReady ? 0.f : (float)Left / FMath::Max(Round->SurfersInWave(), 1), Mustard);
+	else
+	{
+		const TCHAR* Label = bCounts ? (Left == 1 ? TEXT("SECOND") : TEXT("SECONDS")) : (Possible ? TEXT("MAX LEFT") : TEXT("LEFT"));
+		P.Text(Number(Left), At + FVector2f(266, 10), EFont::Black, 58);
+		P.Text(Label, At + FVector2f(266, 70), EFont::ExtraBold, 24);
+	}
+	P.Bar(At + FVector2f(184, 101), { 220, 12 }, bCounts ? Round->Nonstop.Share() : bReady ? 0.f : (float)Left / FMath::Max(Round->SurfersInWave() + Possible, 1), Mustard);
 }
 
 void SRoundScreens::TankBar(const FPainter& P0) const

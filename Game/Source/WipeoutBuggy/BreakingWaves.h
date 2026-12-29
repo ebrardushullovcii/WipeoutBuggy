@@ -18,4 +18,11 @@ namespace BreakingWaves
 	{
 		return Name == "Surfer" || Name == "SurferNoodles" || (Wave >= 10 && Name == "SurferKitchen");
 	}
+	// The preview can promise only an upper bound. Both the time between
+	// bursts and the room to land are checked again when the group arrives.
+	inline int32 Places(FName Name, int32 Wave, int32 Count)
+	{
+		if (!ExtraPercent || Wave < 10 || Wave < FirstWave || !CanRide(Name, Wave)) return 0;
+		return FMath::RoundToInt(Count * ExtraPercent * .01f);
+	}
 }

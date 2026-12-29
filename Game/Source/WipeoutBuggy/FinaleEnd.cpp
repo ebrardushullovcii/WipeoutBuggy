@@ -67,6 +67,7 @@ void ADamFinale::WinRound(bool bStay)
 	for (FSurfer& S : Crowd->Surfers)
 	{
 		// They drop their arms and turn to the wave.
+		if (S.bInBreaker) Crowd->WalkOn(S);
 		if (!Crowd->Hold(S, 30.f, ESurferClip::Idle, true)) S.StopUntil = S.StaggerUntil = Until;
 		S.Yaw = S.WasYaw = -90.f;
 	}

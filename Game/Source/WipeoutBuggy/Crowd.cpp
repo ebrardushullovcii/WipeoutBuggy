@@ -1200,12 +1200,13 @@ void ACrowd::FullestAtLandings(TArray<int32>& Out) const
 int32 ACrowd::ExtraRiders(int32 Road, FName Name, int32 Count) const
 {
 	const int32 Wave = Round->Wave();
-	if (!bBreakingWaves || !BreakingWaves::ExtraPercent || Wave < 10 || !BreakingWaves::InBurst(Wave, Now, NextSmallCrest)
-		|| !BreakingWaves::CanRide(Name, Wave) || !Round->Car() || Round->Nonstop.IsQuiet(Now)
+	const int32 Places = BreakingWaves::Places(Name, Wave, Count);
+	if (!bBreakingWaves || !Places || !BreakingWaves::InBurst(Wave, Now, NextSmallCrest)
+		|| !Round->Car() || Round->Nonstop.IsQuiet(Now)
 		|| !Grid.IsLoaded() || !Map->Roads.IsValidIndex(Road) || Grid.Left(Map->Roads[Road].At(0.f)) < 0.f) return 0;
 	// Leave room for the next regular groups. No backlogged extras on a full island.
 	const int32 Space = FMath::Max(0, MostAtOnce() - Alive() - Count - 60);
-	return FMath::Min(Space, FMath::RoundToInt(Count * BreakingWaves::ExtraPercent * .01f));
+	return FMath::Min(Space, Places);
 }
 
 void ACrowd::RideIn(int32 Road, int32 Count, int32 Extra)

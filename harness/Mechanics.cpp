@@ -1613,6 +1613,10 @@ namespace
 			Expect(C.ExtraRiders(0, "Surfer", 10) == 0, "leave the last places for ordinary groups");
 			ACrowd::MostHere += 5;
 			Expect(C.ExtraRiders(0, "Surfer", 10) == 5 && C.ExtraRiders(0, "CarHunter", 10) == 0, "only eligible groups bring extra riders");
+			Round->Queue.Add({ C.Clock() + 1., "Surfer", 10, 0, 0.f, INDEX_NONE, false, true });
+			int32 Possible = 0;
+			Expect(Round->SurfersLeft(&Possible) == Round->SurfersLeft() + 5 && Possible == 5, "HUD reserves the available extra places before landing");
+			Round->Queue.Reset();
 			Expect(Round->XpShare(Ordinary) > 0.f, "ordinary riders keep their reward");
 			Ordinary.bExtraRider = true;
 			Expect(Round->XpShare(Ordinary) == 0.f, "an extra rider adds no XP, stars or chest chance");
