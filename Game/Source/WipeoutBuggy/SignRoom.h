@@ -35,6 +35,14 @@ namespace SignRoom
 
 	inline bool Touch(const FBox2f& A, const FBox2f& B) { return A.Min.X < B.Max.X && B.Min.X < A.Max.X && A.Min.Y < B.Max.Y && B.Min.Y < A.Max.Y; }
 
+	/** The place closest to Spot where a mark that reaches so far to its sides, up and down touches no sign, never farther away than Most. */
+	inline bool Beside(FVector2f Spot, float Half, float Above, float Below, const TArray<FBox2f>& Signs, FVector2f Sheet, float Most, FVector2f& Out)
+	{
+		TArray<FBox2f> No;
+		for (const FBox2f& B : Signs) No.Add(FBox2f(B.Min - FVector2f(Half, Below), B.Max + FVector2f(Half, Above)));
+		return Nearest(Spot, FBox2f(FVector2f(Half, Above), Sheet - FVector2f(Half, Below)), No, Out) && FVector2f::Distance(Out, Spot) <= Most;
+	}
+
 	/** Signs of one size that belong to places close together, by their upper left corners. Each one moves aside for those before it, but never farther than Most: then it stays where it belongs. */
 	inline TArray<FVector2f> Apart(const TArray<FVector2f>& Want, FVector2f Size, float Gap, float Most)
 	{
@@ -92,6 +100,8 @@ namespace SignRoom
 		/** What the arrows and the tags over chests cover so far, words and all. */
 		TArray<FBox2f> Placed;
 		int32 Drawn = 0;
+		/** So far a chest's tag may stand from its place. The list of keys is wide, and the tag comes out beside it. */
+		float TagMost = 260.f;
 
 		/** Long calls climb to the right, because they hang at an angle. */
 		float CallTop() const { return 670.f + FMath::Max(0.f, Call - 940.f) * .08f; }
@@ -169,7 +179,7 @@ namespace SignRoom
 			Out = Spot;
 			FVector2f Found;
 			const bool bRoom = Nearest(Spot, FBox2f(FVector2f(Half, bStrict ? Above : 100.f), FVector2f(Wide - Half, High - (bStrict ? Below : 40.f))), No, Found);
-			if (bRoom && FVector2f::Distance(Found, Spot) < 260.f) Out = Found;
+			if (bRoom && FVector2f::Distance(Found, Spot) < TagMost) Out = Found;
 			else if (bStrict || Placed.Num()) return false;
 			Placed.Add(FBox2f(Out - FVector2f(Half + 4.f, Above + 4.f), Out + FVector2f(Half + 4.f, Below + 4.f)));
 			return true;

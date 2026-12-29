@@ -253,7 +253,7 @@ private:
 	mutable TArray<FBox2f> ChestTagBoxes;
 	mutable EdgeGuide::FChoice ChestChoice;
 	mutable EdgeGuide::FHistory EdgeHistory;
-	mutable EdgeGuide::FGlide EdgeGlide;
+	mutable EdgeGuide::FGlide EdgeGlide, TagGlide;
 	mutable TArray<int32> MarkedBosses;
 	mutable int32 GuidedBoss = INDEX_NONE;
 	mutable float LearnedWide = 0.f;
@@ -271,6 +271,11 @@ private:
 	/** How far the signs at the top middle reach: half their width, and their lower edge. What this picture has so far, and what the last one had, so arrows and the chests' tags stay off them. */
 	mutable FVector2f SignsNow = FVector2f(0.f, 0.f);
 	FVector2f SignsWere = FVector2f(0.f, 0.f);
+	/** What the signs cover in this picture and in the last one. Tags over chests, badges, faces and arrows keep off all of it. Some signs are painted after them, so they go by the last picture. */
+	mutable TArray<FBox2f> SignsCover;
+	TArray<FBox2f> SignsCovered;
+	bool bHelpCovers = false;
+	void Covers(FVector2f At, FVector2f Size) const { SignsCover.Add(FBox2f(At, At + Size)); }
 	void Reaches(float Half, float Low) const { SignsNow = FVector2f(FMath::Max(SignsNow.X, Half), FMath::Max(SignsNow.Y, Low)); }
 	void Help(const Sign::FPainter& P) const;
 

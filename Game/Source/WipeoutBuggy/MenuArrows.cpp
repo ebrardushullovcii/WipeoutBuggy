@@ -46,8 +46,8 @@ void AMenuTest::FillArrows()
 			else if (Scene == HoldX && bVan) At = Show->Spot - Show->Way * 2800.;
 			// Right behind, a little to and fro like somebody who walks there, and from the fifth second on really from one side to the other
 			else if (Scene == Behind && bVan) At = Show->Spot - Show->Way * 4500. + Side * ((T < 5.f ? 220. : 1800.) * FMath::Sin(T * (T < 5.f ? 2.4f : 1.4f)));
-			// From far away towards the car, beside the signs at the top
-			else if (Scene == Far && bVan) { const double Away = FMath::Max(16000. - 1500. * T, 3500.); At = Show->Spot + Show->Way * Away + Side * (Away * .42); }
+			// From far away towards the car, first behind the signs at the top and then beside them
+			else if (Scene == Far && bVan) { const double Away = FMath::Max(16000. - 1500. * T, 3500.); At = Show->Spot + Show->Way * Away + Side * (Away * FMath::Clamp((T - 2.) * .2, 0., .42)); }
 			S.Pos = S.Was = Ground(At); S.Yaw = float(Side.Rotation().Yaw);
 		}
 	};

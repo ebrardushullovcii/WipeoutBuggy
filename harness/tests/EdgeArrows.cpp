@@ -208,6 +208,42 @@ static void Swaying()
 	Require(!Rough, "an arrow glides to another place");
 }
 
+// The signs at 1080p with everything on: the keys, the health sign, a boss, the map, the buttons, the car's corner and the weapons. In the film of 29 December a chest's tag lay
+// on the health sign and half under the keys.
+static void Readable()
+{
+	const FVector2f Sheet(1920.f, 1080.f);
+	const TArray<FBox2f> Always = { FBox2f(FVector2f(655, 18), FVector2f(1255, 151)), FBox2f(FVector2f(636, 178), FVector2f(1284, 278)), FBox2f(FVector2f(1540, 28), FVector2f(1920, 278)),
+		FBox2f(FVector2f(26, 660), FVector2f(400, 820)), FBox2f(FVector2f(0, 846), FVector2f(540, 1080)), FBox2f(FVector2f(1372, 868), FVector2f(1920, 1080)) };
+	int Hidden = 0, Full = 0, Small = 0, Lost = 0, Faces = 0, FacesHidden = 0, FacesLost = 0;
+	for (bool Keys : {false, true}) for (int X = 0; X <= 1920; X += 24) for (int Y = 0; Y <= 1080; Y += 24)
+	{
+		TArray<FBox2f> Signs = Always;
+		if (Keys) Signs.Add(FBox2f(FVector2f(30, 196), FVector2f(550, 690)));
+		const FVector2f Spot = FVector2f(float(X), float(Y));
+		SignRoom::FArrows Room;
+		Room.Placed = Signs; if (Keys) Room.TagMost = 460.f;
+		FVector2f At;
+		const auto Clear = [&](float Half, float Above, float Below)
+		{
+			const FBox2f Mine(At - FVector2f(Half, Above) + FVector2f(.1f, .1f), At + FVector2f(Half, Below) - FVector2f(.1f, .1f));
+			bool Good = Mine.Min.X >= 0 && Mine.Min.Y >= 0 && Mine.Max.X <= Sheet.X && Mine.Max.Y <= Sheet.Y;
+			for (const FBox2f& B : Signs) Good &= !SignRoom::Touch(Mine, B);
+			return Good;
+		};
+		if (Room.Tag(Spot, 66, 44, 66, At, true)) { ++Full; Hidden += !Clear(66, 44, 66); }
+		else if (Room.Tag(Spot, 16, 16, 16, At, true)) { ++Small; Hidden += !Clear(16, 16, 16); }
+		else ++Lost;
+		if (SignRoom::Beside(Spot, 21, 21, 21, Signs, Sheet, 320, At)) { ++Faces; FacesHidden += !Clear(21, 21, 21); }
+		// Only where the keys lie over the middle of the left side is it farther to a free place.
+		else if (!Keys || X > 550) ++FacesLost;
+	}
+	std::printf("Chest tags beside the signs: %d with their time, %d small, %d without room, %d not readable. Faces: %d, %d not readable, %d missing\n", Full, Small, Lost, Hidden, Faces, FacesHidden, FacesLost);
+	Require(!Hidden && !FacesHidden, "a tag or a face lies on a sign");
+	Require(!FacesLost, "a face finds a place beside every sign");
+	Require(Lost * 50 < Full, "nearly every chest in the picture keeps its tag");
+}
+
 static void Regressions()
 {
 	FHistory H;
@@ -288,6 +324,7 @@ int main(int argc, char** argv)
 	Sweep();
 	DrivePast();
 	Swaying();
+	Readable();
 	Regressions();
 	return Failures ? 1 : 0;
 }
