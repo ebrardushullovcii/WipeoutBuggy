@@ -111,7 +111,8 @@ void AMenuTest::FillCrowded()
 
 /**
  * -MenuTest=bossway: a boss between the camera and the car, as he was on 28 December (dots) and as the camera makes way for him: farther off, close, at the bumper, and looking behind.
- * -WayBosses=SurfVan+BoardGiant+SurferKing
+ * Then he moves by himself, and the car keeps crossing close to him. That measures how long he really hides it.
+ * -WayBosses=SurfVan+BoardGiant+SurferKing   -WayAlone: only the part where he moves by himself   -WayLog: one line for every picture
  */
 void AMenuTest::FillBossWay()
 {
@@ -120,6 +121,7 @@ void AMenuTest::FillBossWay()
 	TArray<FString> Each;
 	Bosses.ParseIntoArray(Each, TEXT("+"));
 	const TSharedRef<float> Gap = MakeShared<float>(6.f);
+	const bool bAlone = FParse::Param(FCommandLine::Get(), TEXT("WayAlone"));
 	// He would walk off or ram, so he is put back in every picture: this many metres of air behind the car, across the road like somebody who has just turned.
 	const auto Hold = [this, Gap]
 	{
@@ -186,25 +188,82 @@ void AMenuTest::FillBossWay()
 		}
 		Stops.Add({ Whose + TEXT("_behind"), .8f, [Gap] { *Gap = 5.f; FDriveCamera::bHoldBehind = true; }, nullptr });
 		// He comes up from behind, stays on the bumper, falls back and comes again, while the car drives. The view must not swing.
-		const TSharedRef<FRotator> Before = MakeShared<FRotator>(FRotator::ZeroRotator);
+		// Measured over a tenth of a second, as an eye sees it: one short picture after a long one is no swing. And not where the car itself is put back or thrown, because there the view has to follow.
+		struct FSeen { double At; FQuat View; };
+		struct FTurns { TArray<FSeen> Last; FVector Car = FVector::ZeroVector; double Speed = 0., Calm = 2.; int32 Left = 0; };
+		const TSharedRef<FTurns> Turns = MakeShared<FTurns>();
 		const TSharedRef<double> Fastest = MakeShared<double>(0.), Clock = MakeShared<double>(-1.);
-		Stops.Add({ Whose + TEXT("_drive"), .1f, [this, Hold, Gap, Before, Fastest, Clock, Place, Who]
+		Stops.Add({ Whose + TEXT("_drive"), .1f, [this, Hold, Gap, Turns, Fastest, Clock, Place, Who]
 		{
-			Place(Who, 12.f, true); *Fastest = 0.; *Clock = -1.;
-			Always = [this, Hold, Gap, Before, Fastest, Clock]
+			Place(Who, 12.f, true); *Fastest = 0.; *Clock = -1.; *Turns = FTurns();
+			Always = [this, Hold, Gap, Turns, Fastest, Clock]
 			{
 				const float Dt = GetWorld()->GetDeltaSeconds();
 				*Clock += Dt;
 				*Gap = 5.75f + 5.25f * FMath::Cos(float(FMath::Max(*Clock, 0.)) * 2.f * PI / 7.f);
 				Round->Car()->AutoInput = FBuggyInput(); Round->Car()->AutoInput.Throttle = Round->Car()->GetState().Velocity.Size() < 600.f ? .5f : 0.f;
 				Hold();
-				const FRotator View = Round->Car()->CameraPlace().Rotator();
-				if (*Clock > 0. && Dt > 0.f) *Fastest = FMath::Max(*Fastest, FMath::RadiansToDegrees(View.Quaternion().AngularDistance(Before->Quaternion())) / Dt);
-				*Before = View;
+				const FQuat View = Round->Car()->CameraPlace().GetRotation();
+				const FVector At = Round->Car()->GetActorLocation(); const double Speed = Round->Car()->GetState().Velocity.Size();
+				FTurns& T = *Turns;
+				if (FVector::Dist(At, T.Car) > FMath::Max(300., 3. * Speed * Dt) || FMath::Abs(Speed - T.Speed) > 200.) { T.Calm = FMath::Max(T.Calm, *Clock + 1.5); T.Last.Reset(); ++T.Left; }
+				T.Car = At; T.Speed = Speed;
+				T.Last.Add({ *Clock, View });
+				while (T.Last.Num() > 2 && *Clock - T.Last[1].At >= .1) T.Last.RemoveAt(0);
+				if (const double Took = *Clock - T.Last[0].At; *Clock > T.Calm && Took >= .1) *Fastest = FMath::Max(*Fastest, FMath::RadiansToDegrees(View.AngularDistance(T.Last[0].View)) / Took);
 			};
 		}, nullptr, false });
 		for (int32 i = 1; i <= 14; ++i) Stops.Add({ Whose + FString::Printf(TEXT("_drive_%02d"), i), 1.f, nullptr, nullptr });
-		Stops.Add({ Whose + TEXT("_calm"), .1f, [this, Hold, Fastest] { UE_LOG(LogTemp, Display, TEXT("MENU: the view turned by %.0f degrees a second at most"), *Fastest); Always = Hold; }, [Fastest] { return *Fastest < 75.; }, false });
+		Stops.Add({ Whose + TEXT("_calm"), .1f, [this, Hold, Fastest, Turns] { UE_LOG(LogTemp, Display, TEXT("MENU: the view turned by %.0f degrees a second at most, the car was put back or thrown %d times"), *Fastest, FMath::Max(Turns->Left - 1, 0)); Always = Hold; }, [Fastest] { return *Fastest < 75.; }, false });
 		Stops.Add({ Whose + TEXT("_behind"), .8f, [Gap] { *Gap = 5.f; FDriveCamera::bHoldBehind = true; }, nullptr });
+		if (bAlone) Stops.RemoveAll([Whose](const FStop& S) { return S.Name.StartsWith(Whose) && !S.Name.EndsWith(TEXT("_arrives")); });
+		// He walks, drives and attacks as he does in a round. The car crosses close to him again and again and turns back sharply, so he gets between it and the camera from every side.
+		struct FHides { double Clock = 0., Now[2] = {}, Longest[2] = {}, All[2] = {}, Gone = 0.; int32 Goal = 0; };
+		const TSharedRef<FHides> Hides = MakeShared<FHides>();
+		Stops.Add({ Whose + TEXT("_alone"), .1f, [this, Hides, Place, Who]
+		{
+			Place(Who, 12.f, true); *Hides = FHides();
+			Always = [this, Hides, Who]
+			{
+				FHides& H = *Hides;
+				ABuggyPawn* Car = Round->Car();
+				const float Dt = GetWorld()->GetDeltaSeconds();
+				H.Clock += Dt;
+				for (const int32 i : Round->Crowd()->BossIndices())
+				{
+					const FSurfer& S = Round->Crowd()->Surfers[i];
+					if (S.Info->Name != Who || S.bDead) continue;
+					const FVector At = Car->GetActorLocation(), Eye = Car->CameraSpot();
+					const auto Goal = [&] { const float A = H.Goal * 2.44f; return S.Pos + FVector(FMath::Cos(A), FMath::Sin(A), 0.) * 1500.; };
+					if (FVector::Dist2D(At, Goal()) < 500.) ++H.Goal;
+					FBuggyInput In; In.Throttle = Car->GetState().Velocity.Size() < 1500. ? .8f : 0.f;
+					In.Steer = FMath::Clamp(FMath::FindDeltaAngleDegrees(float(Car->GetActorRotation().Yaw), float((Goal() - At).Rotation().Yaw)) / 30.f, -1.f, 1.f);
+					Car->bAutoDrive = true; Car->AutoInput = In;
+					// Six points on the car: with four of them behind him it counts as hidden. Once with the body the camera knows, once with the whole box of his model, and the truth lies between them.
+					const FTransform Hull = Car->Drawn();
+					const FVector Half(Car->Model().Hull.X * .8, Car->Model().Hull.Y * .8, 40.);
+					bool bHidden[2];
+					for (int32 k = 0; k < 2; ++k)
+					{
+						const FSeeCar::FBody Body = FSeeCar::BodyOf(S, k ? 1.f : FSeeCar::BodyShare);
+						int32 Covered = 0;
+						for (const FVector& P : { FVector(1, 1, 0), FVector(1, -1, 0), FVector(-1, 1, 0), FVector(-1, -1, 0), FVector(0, 0, 0), FVector(0, 0, 2) }) Covered += FSeeCar::FreeOf(Body, Eye, Hull.TransformPosition(P * Half), 0.f) < 1.f;
+						bHidden[k] = Covered >= 4 && S.ViewSize > .5f;
+						H.Now[k] = bHidden[k] ? H.Now[k] + Dt : 0.;
+						H.All[k] += bHidden[k] ? Dt : 0.f; H.Longest[k] = FMath::Max(H.Longest[k], H.Now[k]);
+					}
+					H.Gone += S.ViewSize <= .5f ? Dt : 0.f;
+					static const bool bLog = FParse::Param(FCommandLine::Get(), TEXT("WayLog"));
+					if (bLog) UE_LOG(LogTemp, Display, TEXT("ALONE,%s,%.3f,%.1f,%d,%d,%.2f,%.1f,%.1f,%.2f,%d"), *Who.ToString(), H.Clock, FVector::Dist2D(At, S.Pos) / 100., bHidden[0], bHidden[1], S.ViewSize, Car->View.BossRisen(), Car->View.BossAside(), Car->View.BossRoom(), int32(S.Boss.Act));
+				}
+			};
+		}, nullptr, false });
+		for (int32 i = 1; i <= 20; ++i) Stops.Add({ Whose + FString::Printf(TEXT("_alone_%02d"), i), 1.f, nullptr, nullptr });
+		Stops.Add({ Whose + TEXT("_seen"), .1f, [this, Hides, Hold]
+		{
+			const FHides& H = *Hides;
+			UE_LOG(LogTemp, Display, TEXT("MENU: in %.1f s he hid the car for %.2f s at a time at most and %.1f s in all, by the whole box of his model %.2f and %.1f s, and he wasn't drawn for %.1f s"), H.Clock, H.Longest[0], H.All[0], H.Longest[1], H.All[1], H.Gone);
+			Always = Hold; Round->Car()->AutoInput = FBuggyInput();
+		}, [Hides] { return Hides->Longest[0] < 1.; }, false });
 	}
 }

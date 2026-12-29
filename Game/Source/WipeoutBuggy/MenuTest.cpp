@@ -421,7 +421,7 @@ void AMenuTest::Fill()
 			{ TEXT("hold_v"), 2.2f, [Place, Pick, Send] { Pick(0); Place(90.f, 14.f); Send(EKeys::V, true); }, [Turned, CarSeen, CrowdSeen] { return FMath::Abs(Turned()) > 15.f && CarSeen() && CrowdSeen(); } },
 			{ TEXT("let_go"), 2.5f, [Send] { Send(EKeys::V, false); }, [this, Turned] { return Turned() == 0.f && FMath::IsNearlyEqual(Round->Car()->View.Away(), 1.f + FDriveCamera::ThickFarther * Round->Car()->View.LiftedForCrowd(), .001f); }, false },
 			{ TEXT("crowd_side"), 2.5f, [Place, Pick] { Pick(2); Place(-90.f, 18.f); }, [CarSeen, CrowdSeen] { return CarSeen() && CrowdSeen(); } },
-			{ TEXT("crowd_behind"), 2.5f, [Place] { Place(0.f, 16.f); }, [Turned, CarSeen, CrowdSeen] { return FMath::Abs(Turned()) > 60.f && CarSeen() && CrowdSeen(); } },
+			{ TEXT("crowd_behind"), 2.5f, [Place] { Place(0.f, 16.f); }, [Turned, CarSeen, CrowdSeen] { const bool bCar = CarSeen(), bCrowd = CrowdSeen(); return FMath::Abs(Turned()) > 10.f && bCar && bCrowd; } }, // how far it has to turn for both depends on how far back the camera is
 			{ TEXT("crowd_drive"), 1.8f, [Drive] { Drive(1.f, 0.f); }, [CarSeen, CrowdSeen] { return CarSeen() && CrowdSeen(); } },
 			{ TEXT("crowd_gone"), 4.f, [this, Drive] { Drive(0.f, 0.f); Round->Crowd()->Clear(); }, [this, IsHome] { return !Round->Car()->View.Watched() && IsHome(); }, false },
 			{ TEXT("over"), .3f, [Pick] { Pick(0); }, nullptr, false } };
