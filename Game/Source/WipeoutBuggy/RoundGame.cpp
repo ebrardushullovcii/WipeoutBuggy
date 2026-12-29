@@ -319,7 +319,7 @@ int32 ARoundGame::SurfersLeft(int32* Possible) const
 	for (const FGroup& G : Queue)
 	{
 		N += G.Count;
-		if (Possible && ACrowd::bBreakingWaves && G.bRidesIn) Spare += BreakingWaves::Places(G.Enemy, WaveNow, G.Count);
+		if (Possible && ACrowd::bBreakingWaves && G.bRidesIn) Spare += BreakingWaves::Places(G.Enemy, WaveNow, G.Count, Difficulty);
 	}
 	if (Possible) *Possible = Spare;
 	return N + Spare;
@@ -480,7 +480,7 @@ void ARoundGame::PreviewArrivals(const FWaveInfo& W, TFunctionRef<void(FName, in
 			const bool HuntersHere = FLandingPlan::Turn(N, Hunt);
 			const FName Who = HuntersHere ? FName("CarHunter") : G.Enemy;
 			if (Reroute && Road == Shut && !FGameData::Get().Enemy(Who).bBoss) Road = To;
-			const int32 Spare = ACrowd::bBreakingWaves && Plan.Boards(N, Plan.Spread(G), Who) ? BreakingWaves::Places(Who, W.Number, Size) : 0;
+			const int32 Spare = ACrowd::bBreakingWaves && Plan.Boards(N, Plan.Spread(G), Who) ? BreakingWaves::Places(Who, W.Number, Size, Difficulty) : 0;
 			Send(Who, HuntersHere ? FLandingPlan::Hunters(Size, Rule("HuntersPerSurfer")) : Size + Spare, Road);
 			Left -= Size;
 		}

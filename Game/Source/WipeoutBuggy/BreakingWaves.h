@@ -7,8 +7,10 @@ namespace BreakingWaves
 {
 	inline constexpr int32 DefaultStart = 6;
 	inline int32 FirstWave = DefaultStart;
-	inline constexpr int32 DefaultExtra = 30;
+	inline constexpr int32 DefaultExtra = 65;
+	inline constexpr int32 DefaultEasyExtra = 15;
 	inline int32 ExtraPercent = DefaultExtra;
+	inline int32 EasyExtraPercent = DefaultEasyExtra;
 	inline constexpr float ExposedSeconds = 3.f;
 	inline bool InBurst(int32 Wave, double Now, double Next)
 	{
@@ -20,9 +22,10 @@ namespace BreakingWaves
 	}
 	// The preview can promise only an upper bound. Both the time between
 	// bursts and the room to land are checked again when the group arrives.
-	inline int32 Places(FName Name, int32 Wave, int32 Count)
+	inline int32 Places(FName Name, int32 Wave, int32 Count, FName Difficulty)
 	{
-		if (!ExtraPercent || Wave < 10 || Wave < FirstWave || !CanRide(Name, Wave)) return 0;
-		return FMath::RoundToInt(Count * ExtraPercent * .01f);
+		const int32 Percent = Difficulty == "Easy" ? EasyExtraPercent : ExtraPercent;
+		if (!Percent || Wave < 10 || Wave < FirstWave || !CanRide(Name, Wave)) return 0;
+		return FMath::RoundToInt(Count * Percent * .01f);
 	}
 }

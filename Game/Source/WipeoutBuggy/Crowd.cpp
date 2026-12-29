@@ -1200,7 +1200,7 @@ void ACrowd::FullestAtLandings(TArray<int32>& Out) const
 int32 ACrowd::ExtraRiders(int32 Road, FName Name, int32 Count) const
 {
 	const int32 Wave = Round->Wave();
-	const int32 Places = BreakingWaves::Places(Name, Wave, Count);
+	const int32 Places = BreakingWaves::Places(Name, Wave, Count, Round->DifficultyName());
 	if (!bBreakingWaves || !Places || !BreakingWaves::InBurst(Wave, Now, NextSmallCrest)
 		|| !Round->Car() || Round->Nonstop.IsQuiet(Now)
 		|| !Grid.IsLoaded() || !Map->Roads.IsValidIndex(Road) || Grid.Left(Map->Roads[Road].At(0.f)) < 0.f) return 0;

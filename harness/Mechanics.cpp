@@ -1614,6 +1614,10 @@ namespace
 		Expect(!Ordinary.bDead, "the same rider walking normally keeps the armour");
 		{
 			const TGuardValue<int32> Extra(BreakingWaves::ExtraPercent, 50);
+			const TGuardValue<int32> EasyExtra(BreakingWaves::EasyExtraPercent, 20);
+			Expect(BreakingWaves::Places("Surfer", 24, 10, "Easy") == 2 && BreakingWaves::Places("Surfer", 24, 10, "Hard") == 5,
+				"Easy has its own extra rider setting");
+			Round->SetDifficulty("Medium");
 			const TGuardValue<int32> Limit(ACrowd::MostHere, C.Alive() + 70);
 			Expect(C.ExtraRiders(0, "Surfer", 10) == 0, "leave the last places for ordinary groups");
 			ACrowd::MostHere += 5;
