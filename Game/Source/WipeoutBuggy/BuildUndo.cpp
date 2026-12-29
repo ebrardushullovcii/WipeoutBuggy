@@ -66,7 +66,9 @@ FBuildUndo::FBefore FBuildUndo::Before(ARoundGame& R, EAction Action, ATowerActo
 	ATowerActor* First = &T;
 	if (Pair)
 	{
-		First = Pair->Part(0); Partner = Pair->Part(1);
+		// A pair stands on the square of the half it was merged from, which can be either one. That half goes first, or the pair comes back on the other square.
+		const int32 Lead = Pair->Part(1) && Pair->Part(1)->Site == Whole->Site ? 1 : 0;
+		First = Pair->Part(Lead); Partner = Pair->Part(1 - Lead);
 		S->bPair = true; S->PairHealth = Whole->Health; S->bPairOut = Whole->IsBroken();
 		S->PairDamage = R.News.DamageByTowerIndex.FindRef(Whole->Index);
 	}

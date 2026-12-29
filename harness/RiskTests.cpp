@@ -1718,6 +1718,25 @@ namespace
 		Expect(U.Restore(*R, Back) && R->Xp == After && Back && MergedTowers::Whole(*R, *Back), "undo: pair restored");
 		Expect(U.Restore(*R, Back) && R->Xp == PairXp && Back && !MergedTowers::Whole(*R, *Back) && R->AllTowers().Num() == 2,
 			"undo: split into the two towers and restore fee once");
+		// Merged from either half, a sold pair comes back on the square where it stood.
+		for (const bool bFromB : { false, true })
+		{
+			A = R->TowerAt(0); B = R->TowerAt(1); // a sale and its undo make new ones
+			if (!A || !B) { Expect(false, "undo: both halves"); return; }
+			R->Xp = 100000;
+			Expect(MergedTowers::Buy(*R, bFromB ? *B : *A), "undo: merge from either half");
+			const ATowerActor* Whole = MergedTowers::Whole(*R, *A);
+			if (!Whole) { Expect(false, "undo: a pair"); return; }
+			const FTowerSite* Square = Whole->Site;
+			const FVector Stood = Whole->GetActorLocation();
+			Old = U.Before(*R, Action::Sell, *A);
+			Expect(E->SellInBuild(*A, FTowerSale::Quote(*R, *A).Refund), "undo: sell the pair"); U.Done(Old);
+			Expect(U.Restore(*R, Back) && Back, "undo: the pair is back");
+			Whole = Back ? MergedTowers::Whole(*R, *Back) : nullptr;
+			Expect(Whole && Whole->Site == Square && Whole->GetActorLocation().Equals(Stood, 1.), std::string("undo: the pair stands where it stood, merged from ") + (bFromB ? "the second half" : "the first half"));
+			if (!Whole) return;
+			MergedTowers::Split(*R, const_cast<ATowerActor&>(*Whole));
+		}
 		ATowerActor* Bank = R->Build(2, "Bank");
 		if (!Bank || !Bank->Character()) { Expect(false, "undo: bank"); return; }
 		Bank->Character()->PutBack(20.f);
