@@ -1637,16 +1637,17 @@ void ABuggyPawn::PlaceCamera(float Dt, FVector Eye, const FVector& ViewDir, cons
 	Eye += FVector(0, 0, FMath::PerlinNoise1D(CamClock * 17.f)) * Shake + (ViewDir ^ FVector::UpVector) * FMath::PerlinNoise1D(CamClock * 14.f + 31.f) * Shake * 0.7f;
 	if (RaceNow.Rumble > 0.f) Eye.Z += FMath::PerlinNoise1D(CamClock * 23.f) * 5.f * RaceNow.Rumble;
 	FRotator Turned = (Look - Eye).Rotation();
-	Turned.Roll += FMapTrick::RollFor(ViewDir);
+	Turned.Roll += FMapTrick::RollFor(ViewDir) + RaceNow.Lean;
 	Camera->SetWorldLocationAndRotation(Eye, Turned);
 
 	const float Fov = State.bBoosting ? FMath::Clamp(T.CamFov + (T.CamFovBoost - T.CamFov) * T.CamWiden, 40.f, 150.f) : FMath::Lerp(T.CamFov, FMath::Clamp(T.CamFov + (T.CamFovFast - T.CamFov) * T.CamWiden, 40.f, 150.f), FMath::Pow(FMath::Clamp(float(State.Velocity.Size2D()) * 0.01f / T.BoostTopSpeed, 0.f, 1.f), 1.3f));
 	const float Wide = Fov + FGameSettings::Live.Fov + View.Wide() + 15.f * T.CamWiden * BoostKick * KickShown * FMath::Min(FGameSettings::Live.Shake, 1.f) + RaceNow.Wide;
-	Camera->SetFieldOfView(bCutCamera ? Wide : FMath::FInterpTo(Camera->FieldOfView, Wide, Dt, State.bBoosting ? 5.f + 4.f * BoostKick * KickShown : 2.6f));
+	const float WideNow = RaceNow.bOn ? FMath::Min(Wide, FMath::Max(FRaceFeel::Widest, Wide - RaceNow.Wide)) : Wide;
+	Camera->SetFieldOfView(bCutCamera ? WideNow : FMath::FInterpTo(Camera->FieldOfView, WideNow, Dt, State.bBoosting ? (RaceNow.bOn ? 9.f : 5.f) + 4.f * BoostKick * KickShown : RaceNow.bOn ? 5.f : 2.6f));
 	FPostProcessSettings& Lens = Camera->PostProcessSettings;
 	Lens.bOverride_MotionBlurAmount = Lens.bOverride_MotionBlurMax = Lens.bOverride_MotionBlurTargetFPS = RaceNow.bOn;
 	// As long as at 30 pictures a second, however many there are. At 170 a second it would hardly be there otherwise.
-	Lens.MotionBlurAmount = bCutCamera ? 0.f : RaceNow.Blur; Lens.MotionBlurMax = 6.f; Lens.MotionBlurTargetFPS = 30;
+	Lens.MotionBlurAmount = bCutCamera ? 0.f : RaceNow.Blur; Lens.MotionBlurMax = 10.f; Lens.MotionBlurTargetFPS = 30;
 	if (bCutCamera) FViewCull::NotifyCameraCut(GetWorld(), 1, true);
 	bCutCamera = false;
 }

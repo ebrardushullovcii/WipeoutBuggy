@@ -17,28 +17,35 @@ void FRaceFeel::Update(const ABuggyPawn& Car, FNow& Now, float Dt)
 {
 	if (Strength <= 0.f || !Cast<ARaceController>(Car.GetController()))
 	{
-		if (Now.bOn) { Now = FNow(); NeedBlur(false); ToCar = 0.f; }
+		if (Now.bOn) { Now = FNow(); NeedBlur(false); NeedBend(0.f); ToCar = 0.f; }
 		return;
 	}
 	const FBuggyState& State = Car.GetState();
 	const float Share = float(State.Velocity.Size2D()) * 0.01f / FMath::Max(Car.Tuning().TopSpeed, 1.f);
 	const float Fast = FMath::SmoothStep(0.15f, 1.f, Share);
 	// Up at once, and down a bit slower, so a bump doesn't make the picture pump.
-	Now.Fast = FMath::FInterpTo(Now.Fast, Fast, Dt, Fast > Now.Fast ? 3.f : 1.8f);
-	Now.Boost = FMath::FInterpTo(Now.Boost, State.bBoosting ? 1.f : 0.f, Dt, State.bBoosting ? 6.f : 2.2f);
+	Now.Fast = FMath::FInterpTo(Now.Fast, Fast, Dt, Fast > Now.Fast ? 4.5f : 2.f);
+	Now.Boost = FMath::FInterpTo(Now.Boost, State.bBoosting ? 1.f : 0.f, Dt, State.bBoosting ? 11.f : 2.4f);
 	Now.bOn = true;
-	Now.Near = 1.f + (FMath::Max(Near, 0.2f) - 1.f) * FMath::Min(Strength, 1.5f);
+	// With boost it also moves in: the view opens at the same time, so the car keeps its size while the road shoots away.
+	Now.Near = FMath::Max((1.f + (Near - 1.f) * FMath::Min(Strength, 1.5f)) * (1.f - 0.12f * FMath::Min(Strength, 1.f) * Now.Boost), 0.25f);
 	Now.Low = FMath::Max(1.f + (Low - 1.f) * FMath::Min(Strength, 1.5f), 0.2f);
 	Now.Wide = Strength * FMath::Lerp(WideFast * Now.Fast, WideBoost, Now.Boost);
 	// The faster the view turns, the less blur: in a bend the whole picture moves, and the road ahead and the rivals have to stay clear.
-	const float Yaw = float(Car.CameraPlace().Rotator().Yaw), Rate = Dt > 0.f ? FMath::Abs(FMath::FindDeltaAngleDegrees(Now.WasYaw, Yaw)) / Dt : 0.f;
+	const float Yaw = float(Car.CameraPlace().Rotator().Yaw), Swing = Dt > 0.f ? FMath::FindDeltaAngleDegrees(Now.WasYaw, Yaw) / Dt : 0.f, Rate = FMath::Abs(Swing);
 	Now.WasYaw = Yaw;
 	Now.Turning = FMath::FInterpTo(Now.Turning, FMath::Min(Rate, 400.f), Dt, 12.f);
-	Now.Blur = FMath::Clamp(Strength * Blur * (0.7f * Now.Fast + 0.5f * Now.Boost) / (1.f + Now.Turning / 35.f), 0.f, 1.f);
+	Now.Blur = FMath::Clamp(Strength * Blur * (0.75f * Now.Fast + 0.5f * Now.Boost) / (1.f + Now.Turning / 70.f), 0.f, 1.f);
 	const float Calm = FMath::Min(FGameSettings::Live.Shake, 1.f);
+	// Only with the bends of the road. When the player looks around, the view turns faster than any car.
+	Now.Swing = FMath::FInterpTo(Now.Swing, Rate < 110.f && State.GroundedWheels ? Swing : 0.f, Dt, 3.5f);
+	Now.Lean = Strength * Calm * Lean * Now.Fast * FMath::Clamp(Now.Swing / 45.f, -1.f, 1.f);
 	Now.Rumble = Strength * Rumble * Calm * (State.GroundedWheels ? 1.f : 0.f) * (0.35f * Now.Fast + 0.65f * Now.Boost);
 	Now.Air = Strength * Air * (0.45f * Now.Fast * Now.Fast + 0.45f * Now.Boost);
 	NeedBlur(Blur > 0.f);
+	// The step is ready all race long, so the first boost doesn't have to wait for it.
+	const float Bent = Bend > 0.f ? FMath::Clamp(Strength * Bend * FMath::GetRangePct(88.f, 130.f, Car.CameraFov()) * 0.6f, 0.02f, 0.9f) : 0.f;
+	if (FMath::Abs(Bent - Now.Bent) > 0.008f) { Now.Bent = Bent; NeedBend(Bent); }
 	const FTransform Place = Car.CameraPlace();
 	Lens = Place.GetLocation();
 	LensWay = Place.GetUnitAxis(EAxis::X).GetSafeNormal2D();
@@ -55,7 +62,7 @@ float FRaceFeel::RivalSize(const FVector& At)
 
 void FRaceFeel::Lift(FCarInfo& Info)
 {
-	if (Base <= 0.f) return;
+	if (!bFast || Base <= 0.f) return;
 	const FCarInfo Best = FGameData::Get().Car(Info.Name, FCarModel::Levels(2));
 	for (const TCHAR* Stat : { TEXT("TopSpeed"), TEXT("Acceleration"), TEXT("BoostSpeed"), TEXT("BoostAcceleration"), TEXT("CornerGrip"), TEXT("Steering"), TEXT("BrakePower"), TEXT("Damping") })
 	{
@@ -66,14 +73,20 @@ void FRaceFeel::Lift(FCarInfo& Info)
 
 void FRaceFeel::MakeFaster(UBuggyTuning& T)
 {
-	if (RealSpeed == 1.f) return;
+	if (!bFast || RealSpeed == 1.f) return;
 	for (float* V : { &T.TopSpeed, &T.BoostTopSpeed, &T.EngineAccel, &T.BoostAccel, &T.DriftHoldSpeed, &T.SideGrip, &T.BrakeAccel }) *V *= RealSpeed;
 }
 
 float FRaceFeel::LinesNow(const ABuggyPawn& Car)
 {
 	const FNow& Now = Car.RaceNow;
-	return Now.bOn ? FMath::Clamp(Strength * Lines * (0.22f * FMath::Square(Now.Fast) + 0.78f * Now.Boost), 0.f, 1.5f) : 0.f;
+	return Now.bOn ? FMath::Clamp(Strength * Lines * (0.4f * FMath::Square(Now.Fast) + 0.8f * Now.Boost), 0.f, 1.5f) : 0.f;
+}
+
+void FRaceFeel::NeedBend(float Much)
+{
+	if (Much > 0.f) FSharedSettings::Want(FSharedSettings::EOwner::RaceFeel, TEXT("r.LensDistortion.Panini.D"), FString::SanitizeFloat(Much));
+	else FSharedSettings::Drop(FSharedSettings::EOwner::RaceFeel, TEXT("r.LensDistortion.Panini.D"));
 }
 
 void FRaceFeel::NeedBlur(bool bNeed)
@@ -82,7 +95,7 @@ void FRaceFeel::NeedBlur(bool bNeed)
 	if (bNeed == bHas) return;
 	bHas = bNeed;
 	if (bNeed) FSharedSettings::Want(FSharedSettings::EOwner::RaceFeel, TEXT("r.MotionBlurQuality"), TEXT("3"));
-	else FSharedSettings::DropAll(FSharedSettings::EOwner::RaceFeel);
+	else FSharedSettings::Drop(FSharedSettings::EOwner::RaceFeel, TEXT("r.MotionBlurQuality"));
 }
 
 namespace RaceFeelPage
@@ -98,19 +111,24 @@ namespace RaceFeelPage
 	{
 		UTunePanel* Me = &Panel;
 		Share(P, TEXT("ALL OF IT: how fast a race feels (0 is as it was before)"), "RaceFeel", 10, 200, FRaceFeel::Strength);
+		P.Switch(TEXT("FASTER RACES: faster cars now, and a longer Salt Rush from the next start of the race"), "RaceFast", [] { return FRaceFeel::bFast; }, [Me](bool b) { FRaceFeel::bFast = b; ++Me->Version; }).EveryCar();
 		Share(P, TEXT("Motion blur"), "RaceFeelBlur", 5, 100, FRaceFeel::Blur);
 		Share(P, TEXT("Camera height, of your own"), "RaceFeelLow", 4, 130, FRaceFeel::Low);
 		Share(P, TEXT("Camera distance, of your own"), "RaceFeelNear", 4, 130, FRaceFeel::Near);
-		P.Number(TEXT("The view opens at full speed by"), TEXT("°"), "RaceFeelWide", 1, 0, 30, 0, [] { return FRaceFeel::WideFast; }, [](double V) { FRaceFeel::WideFast = float(V); }).Starts(FRaceFeel::WideFast).EveryCar();
-		P.Number(TEXT("And with boost by"), TEXT("°"), "RaceFeelWideBoost", 1, 0, 45, 0, [] { return FRaceFeel::WideBoost; }, [](double V) { FRaceFeel::WideBoost = float(V); }).Starts(FRaceFeel::WideBoost).EveryCar();
+		P.Number(TEXT("The view opens at full speed by"), TEXT("°"), "RaceFeelWide", 1, 0, 40, 0, [] { return FRaceFeel::WideFast; }, [](double V) { FRaceFeel::WideFast = float(V); }).Starts(FRaceFeel::WideFast).EveryCar();
+		P.Number(TEXT("And with boost by"), TEXT("°"), "RaceFeelWideBoost", 1, 0, 60, 0, [] { return FRaceFeel::WideBoost; }, [](double V) { FRaceFeel::WideBoost = float(V); }).Starts(FRaceFeel::WideBoost).EveryCar();
+		Share(P, TEXT("The picture bends towards its edges"), "RaceFeelBend", 10, 150, FRaceFeel::Bend);
+		P.Number(TEXT("The camera leans into bends by"), TEXT("°"), "RaceFeelLean", 1, 0, 12, 0, [] { return FRaceFeel::Lean; }, [](double V) { FRaceFeel::Lean = float(V); }).Starts(FRaceFeel::Lean).EveryCar();
 		Share(P, TEXT("Streaks at the edges of the picture"), "RaceFeelLines", 10, 200, FRaceFeel::Lines);
 		Share(P, TEXT("Specks that fly past beside the road"), "RaceFeelSpecks", 10, 300, FRaceFeel::Specks);
 		Share(P, TEXT("Marks on the road: paint, tire tracks and bars"), "RaceFeelMarks", 10, 200, FRaceMarks::Many);
 		Share(P, TEXT("A rival right in front of the lens keeps so much of their size"), "RaceFeelRival", 5, 100, FRaceFeel::RivalSmall);
 		Share(P, TEXT("The road shakes the picture a little"), "RaceFeelRumble", 10, 300, FRaceFeel::Rumble);
-		P.Number(TEXT("Races start from a faster car: so much of the way to a finished one"), TEXT("%"), "RaceFeelBase", 10, 0, 100, 0, [] { return FMath::RoundToDouble(FRaceFeel::Base * 100.0); },
+		P.Number(TEXT("With faster races: a new car starts so much of the way to a finished one"), TEXT("%"), "RaceFeelBase", 10, 0, 100, 0, [] { return FMath::RoundToDouble(FRaceFeel::Base * 100.0); },
 			[Me](double V) { FRaceFeel::Base = float(V / 100.0); ++Me->Version; }).Starts(FMath::RoundToDouble(FRaceFeel::Base * 100.0)).EveryCar();
-		Share(P, TEXT("Really faster: top speed, push and grip of every car"), "RaceFeelReal", 5, 200, FRaceFeel::RealSpeed);
+		Share(P, TEXT("With faster races: top speed, push and grip of every car"), "RaceFeelReal", 5, 200, FRaceFeel::RealSpeed);
+		P.Number(TEXT("With faster races: how long Salt Rush is, from the next time it loads"), TEXT("%"), "RaceFeelLonger", 5, 100, 160, 0, [] { return FMath::RoundToDouble(FRaceFeel::Longer * 100.0); },
+			[](double V) { FRaceFeel::Longer = float(V / 100.0); }).Starts(FMath::RoundToDouble(FRaceFeel::Longer * 100.0)).EveryCar();
 		Share(P, TEXT("Wind in your ears"), "RaceFeelAir", 10, 300, FRaceFeel::Air);
 	}, [](UWorld* W) { return W && W->GetAuthGameMode<ARaceGameMode>() != nullptr; });
 }
