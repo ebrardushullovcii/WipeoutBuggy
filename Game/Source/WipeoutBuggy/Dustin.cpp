@@ -138,8 +138,8 @@ FTransform FDustin::OnCar(const ARoundGame& Game) const
 	const ABuggyPawn* Car = Game.Car();
 	if (!Car) return FTransform(FPropArt::Facing(Yaw), Pos);
 	const FCarModel& M = Car->Model();
-	const FTransform T = Car->GetActorTransform();
-	return FTransform(T.GetRotation() * FPropArt::Facing(0.f), T.GetLocation() + T.GetRotation().RotateVector((M.Roof + FVector(0, 0, M.RoofSize.X - 6.f)) * Car->GetSize()));
+	const FTransform T = Car->Drawn();
+	return FTransform(T.GetRotation() * FPropArt::Facing(0.f), T.TransformPosition(M.Roof + FVector(0, 0, M.RoofSize.X - 6.f)));
 }
 
 float FDustin::Swollen() const { return 1.f + 0.55f * FMath::Clamp(Got / FMath::Max(Got + 60.f, 1.f), 0.f, 1.f) * FMath::Min(FlowAge, 1.f) + 0.08f * Bump; }

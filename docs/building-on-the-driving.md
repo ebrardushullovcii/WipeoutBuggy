@@ -31,6 +31,11 @@ Everything is C++ in `Game/Source/WipeoutBuggy`. There are no Blueprints, and th
 | `Tools/join_paints.py` | Puts the painted and the glowing part of a weapon under one material, so each costs one draw order instead of two. Runs by itself after `bake_props.py`. |
 | `Tools/build_content.py` | Imports the art and builds the whole level. |
 
+
+## What sits on the car or comes out of it
+
+**Ask `ABuggyPawn::Drawn()`, never the actor's transform.** The picture leans into turns, does wheelies and stunts, grows in Giant mode and rides on a crowd, and the actor knows nothing about any of it. `OnDrawn` takes a place on the car at rest and gives the place in the world, `DrawnWay` does the same for a direction, and `WheelGround` says where a wheel you see touches the ground. `ARaceRival::Drawn()` is the same for the rivals. The harness test `fire_stays_on_the_drawn_car` checks every vehicle, and `-MenuTest=fire -ViewCars=all` shows them.
+
 ## Hooks that are ready
 
 - **The car's state:** `ABuggyPawn::GetState()` gives speed, air time, boost, drifting, ground type and wheel contacts. That covers weapons like fire trail, tornado drift and speed is power.

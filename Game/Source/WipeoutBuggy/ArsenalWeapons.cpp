@@ -1347,11 +1347,11 @@ void AArsenal::DrawWeapons()
 		if (Blaze > 0.05f)
 		{
 			const FTransform Body = Round->Car()->GetActorTransform();
-			const float Size = Round->Car()->GetSize(), Look = LookOf("FireTrail");
+			const float Size = Round->Car()->GetSize(), Look = LookOf("FireTrail"), Apart = Round->Car()->Model().bBike ? .35f : 1.f; // the fire stands on the ground, so it doesn't lean
 			const FName Flame = Load.WeaponLevel("FireTrail") >= 4 ? FName("Flame_Blue") : FName("Flame_Orange");
 			for (int32 i = 0; i < 4; ++i)
 			{
-				const FVector P = Body.TransformPosition(FVector(i < 2 ? -140. : -235., (i % 2 ? 1. : -1.) * (i < 2 ? 165. : 125.), -55.) * Size);
+				const FVector P = Body.TransformPosition(FVector(i < 2 ? -140. : -235., (i % 2 ? 1. : -1.) * (i < 2 ? 165. : 125.) * Apart, -55.) * Size);
 				Props.Put(Flame, FTransform(FPropArt::Facing(Body.Rotator().Yaw + 180.f), P, FVector((i < 2 ? 0.8f : 0.6f) * Size, (i < 2 ? 0.8f : 0.6f) * Size, (i < 2 ? 1.f : 0.7f) * Size * Blaze) * Look), "Flame_Dance", Blink * 1.6f + i * 0.37f);
 			}
 		}

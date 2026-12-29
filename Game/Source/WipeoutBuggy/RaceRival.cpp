@@ -184,6 +184,7 @@ void ARaceRival::Tick(float Dt)
 		Sim.ClearAir();
 	}
 	MoveParts(Dt);
+	MakeJets();
 }
 
 void ARaceRival::LatchInput()
@@ -296,6 +297,17 @@ void ARaceRival::Touched(UPrimitiveComponent*, AActor* Other, UPrimitiveComponen
 	FScopeLock Lock(&Guard);
 	Sim.Scrape(Away);
 }
+
+void ARaceRival::MakeJets()
+{
+	if (bDown || (!State.bBoosting && !ABuggyPawn::bJetsAlways) || ABuggyPawn::KickShown <= 0.f) return;
+	const FTransform Seen = Drawn();
+	const bool bBoard = LeanAmount > 0.3f;
+	for (const float Side : { 1.f, -1.f })
+		ABuggyPawn::Jet(this, Seen.TransformPosition(PipeAt(bBoard, Side)), -Seen.GetUnitAxis(EAxis::X), float(GetWorld()->GetTimeSeconds()) + Side * 0.1f, false, 0.9f * FMath::Min(ABuggyPawn::KickShown, 1.f));
+}
+
+FTransform ARaceRival::Drawn() const { return FTransform(FRotator(0, -90, 0), FVector(0, 0, -HullHeight)).Inverse() * Body->GetComponentTransform(); }
 
 void ARaceRival::MoveParts(float Dt)
 {

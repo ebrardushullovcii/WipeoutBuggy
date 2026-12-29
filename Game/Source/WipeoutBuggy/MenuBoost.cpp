@@ -69,3 +69,61 @@ void AMenuTest::FillBoost()
 		Boosts(TEXT("_jump_boost"), true);
 	}
 }
+
+/**
+ * -MenuTest=fire: does everything that comes out of the car stay on it? Hard left, hard right, a slalom, a wheelie and a jump, always with boost, and once from close by.
+ * -ViewCars=Motorcycle+SwanBoat, or -ViewCars=all for every vehicle. With -MenuVideo it's a film. The numbers are checked in the harness, fire_stays_on_the_drawn_car.
+ */
+void AMenuTest::FillFire()
+{
+	FString Cars = TEXT("Motorcycle");
+	FParse::Value(FCommandLine::Get(), TEXT("ViewCars="), Cars);
+	TArray<FName> Each;
+	if (Cars == TEXT("all")) Each = FCarModel::Ready();
+	else { TArray<FString> Names; Cars.ParseIntoArray(Names, TEXT("+")); for (const FString& N : Names) Each.Add(FName(*N)); }
+	const TSharedRef<int32> Scene = MakeShared<int32>(0);
+	const TSharedRef<float> Clock = MakeShared<float>(0.f);
+	const auto Drive = [this, Scene, Clock]
+	{
+		ABuggyPawn* Car = Round->Car();
+		*Clock += GetWorld()->GetDeltaSeconds();
+		Car->AddBoost(1.f);
+		Car->bAutoDrive = true; Car->AutoInput = FBuggyInput();
+		Car->AutoInput.Throttle = *Scene == 4 ? 0.f : 1.f; Car->AutoInput.bBoost = true;
+		Car->AutoInput.Steer = *Scene == 0 ? -1.f : *Scene == 1 ? 1.f : *Scene == 2 ? (FMath::Fmod(*Clock, 1.4f) < .7f ? 1.f : -1.f) : *Scene == 4 ? .5f : 0.f;
+	};
+	const auto Place = [this, Scene, Clock](int32 Which)
+	{
+		*Scene = Which; *Clock = 0.f;
+		const FRoad& R = Round->Map().Roads[0]; const float From = R.Length() * .35f;
+		const FVector2f P = R.At(From), F = R.Forward(From);
+		Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->GroundHere(P) + 60.f), FVector(F.X, F.Y, 0), 12.f);
+		Round->Car()->SetStunt(Which == 3 ? 45.f : 0.f, 0.f);
+		if (Which == 4) Round->Car()->Toss(FVector(F.X, F.Y, 0) * 1400. + FVector(0, 0, 1000));
+	};
+	const auto Stays = [this]
+	{
+		const ABuggyPawn* Car = Round->Car();
+		const FCarModel& M = Car->Model();
+		double Off = 0.;
+		for (int32 k = 0; k < (M.bOnePipe ? 1 : 2); ++k) if (Car->LastJet(k).bBurns) Off = FMath::Max(Off, FVector::Dist(Car->OnDrawn(M.Exhaust * FVector(1, k ? -1. : 1., 1)), Car->LastJet(k).At));
+		UE_LOG(LogTemp, Display, TEXT("MENU: %s leans %.0f degrees, its jets are %.1f cm off"), *M.Name.ToString(), FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Car->Drawn().GetUnitAxis(EAxis::Z) | Car->GetActorUpVector(), -1., 1.))), Off);
+		return Car->LastJet(0).bBurns && Off < 5.;
+	};
+	static const TCHAR* const Names[] = { TEXT("left"), TEXT("right"), TEXT("slalom"), TEXT("wheelie"), TEXT("jump") };
+	Stops = {
+		{ TEXT("start"), 1.5f, [this] { Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
+		{ TEXT("wave"), .5f, [this, Drive] { Round->bEndlessHealth = true; Round->StartWave(); Round->SkipQueue(); RoundClock::SendHome(*Round->Crowd()); Always = Drive; }, nullptr, false } };
+	for (const FName Car : Each)
+	{
+		const FString Whose = Car.ToString();
+		Stops.Add({ Whose, .3f, [this, Car] { if (Round->Car()->Model().Name != Car) Round->Car()->DriveThis(Car); FDriveCamera::TestFar = FDriveCamera::TestHigh = 1.f; }, nullptr, false });
+		for (int32 i = 0; i < 5; ++i)
+		{
+			Stops.Add({ Whose + TEXT("_") + Names[i], .9f, [Place, i] { Place(i); }, Stays });
+			Stops.Add({ Whose + TEXT("_") + Names[i] + TEXT("_2"), .5f, nullptr, Stays });
+		}
+		// From close by, where a few centimeters show.
+		for (int32 i = 0; i < 2; ++i) Stops.Add({ Whose + (i ? TEXT("_close_right") : TEXT("_close_left")), .9f, [Place, i] { FDriveCamera::TestFar = FDriveCamera::TestHigh = .45f; Place(i); }, Stays });
+	}
+}
