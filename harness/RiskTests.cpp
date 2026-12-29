@@ -1657,6 +1657,18 @@ namespace
 			Expect(R->FreeUpgrade(*A, 0), "undo: crown"); U.Done(Old); Finds->WatchGift();
 			Expect(U.Restore(*R, Back) && Finds->IsGift(*A) && Finds->IsGift(*B) && E->PaidFor(*A) == 50, "undo: one shared crown restored");
 			Finds->DropGift();
+
+			// Only A had the crown when it was awarded. Selling it queues a replacement.
+			Finds->Gift.Add(A); A->bFree = true;
+			Finds->WinDuck(); // an unrelated reward must keep its place
+			const auto Due = Finds->Due;
+			Old = U.Before(*R, Action::Sell, *A);
+			Expect(E->SellInBuild(*A, FTowerSale::Quote(*R, *A).Refund), "undo: sell the last crown recipient");
+			U.Done(Old);
+			Expect(Finds->Due.Num() == Due.Num() + 1, "undo: a sale alone keeps the reward");
+			if (!U.Restore(*R, A) || !A) { Expect(false, "undo: restore the only crown recipient"); return; }
+			Expect(Finds->IsGift(*A) && Finds->Due == Due, "undo: return the crown without a second payout");
+			Finds->DropGift();
 		}
 		for (ATowerActor* Part : { A, B }) while (Part->Tier[0] < 6 && R->PayUpgrade(*Part, 0)) {}
 		FMerged::bAnyRound = true;

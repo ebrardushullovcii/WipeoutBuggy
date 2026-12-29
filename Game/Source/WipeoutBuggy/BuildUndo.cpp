@@ -33,6 +33,7 @@ struct FBuildUndo::FEntry
 	double LastXp = -100.;
 	TArray<FPartBefore> Parts;
 	TArray<int32> Crown;
+	int32 ReplacementAt = INDEX_NONE;
 	bool bPair = false, bPairOut = false;
 	float PairHealth = 0, PairDamage = 0;
 };
@@ -51,8 +52,12 @@ FBuildUndo::FBefore FBuildUndo::Before(ARoundGame& R, EAction Action, ATowerActo
 		return S;
 	}
 	if (AFinds* Finds = AFinds::Of(&R))
+	{
 		for (const auto& W : Finds->Gift) if (W.IsValid() && W->bFree)
 			S->Crown.Add(int32(W->Site - R.Map().Sites.GetData()));
+		// Selling the last recipient appends a replacement to the paused reward queue.
+		if (Action == EAction::Sell && !S->Crown.IsEmpty()) S->ReplacementAt = Finds->Due.Num();
+	}
 	const AEndless* Ledger = AEndless::Of(&R);
 	const ATowerActor* Whole = MergedTowers::Whole(R, T);
 	const FMergedAct* Pair = Whole ? static_cast<const FMergedAct*>(Whole->Character()) : nullptr;
@@ -189,6 +194,8 @@ bool FBuildUndo::Restore(ARoundGame& R, ATowerActor*& Select)
 		}
 		if (AFinds* Finds = AFinds::Of(&R); Finds && !S.Crown.IsEmpty())
 		{
+			if (Finds->Due.IsValidIndex(S.ReplacementAt) && Finds->Due[S.ReplacementAt] == AFinds::EPay::Tower)
+				Finds->Due.RemoveAt(S.ReplacementAt);
 			Finds->DropGift();
 			for (int32 Site : S.Crown) if (ATowerActor* T = R.TowerAt(Site)) { T->bFree = true; Finds->Gift.Add(T); }
 		}
