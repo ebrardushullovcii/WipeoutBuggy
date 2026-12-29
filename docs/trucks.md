@@ -29,7 +29,7 @@ The chain and the music were in the simulation and in the garage's upgrades from
 - **It's switched off on the hook.** It doesn't shoot or help other towers. Nobody can hurt, upgrade, merge or sell it by accident. That's the price: there is no XP to pay and no wait.
 - **Its old place stays taken until it's set down.** So the round always knows where it belongs. A saved round has it there, and it goes home by itself when the round ends or you change cars. The end of a wave changes nothing.
 - **Merged towers are too heavy,** and a knocked out one has to be fixed first.
-- **Only the map's squares,** not any ground, because that's what the bonus says. A tower that was built on any ground can be towed to a square.
+- **Anywhere a tower may stand,** since the old squares are ordinary ground. The truck has to be 9.5 m away before it comes down, and past 30 m the hook keeps it.
 
 How it works: `AEndless::Place` already moved towers between waves in endless mode, by building the same one anew. The truck uses it twice. Hooking up builds the tower anew on its own square and hides it, which ends whatever it was doing to anybody. Setting down builds it anew on the other one. In between it counts as knocked out for everybody else (`IsKnockedOut`), and only repairs ask `IsBroken` instead.
 
