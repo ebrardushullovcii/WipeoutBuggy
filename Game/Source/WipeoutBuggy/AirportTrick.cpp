@@ -26,6 +26,7 @@
 namespace AirportTrick
 {
 	const TCHAR* Airport = TEXT("Airport");
+	const FMapValue Rejoin(Airport, TEXT("BeltRejoin"));
 	const FMapValue Speed(Airport, TEXT("BeltSpeed")), Back(Airport, TEXT("BackSeconds")), Rest(Airport, TEXT("RestSeconds")), Sits(Airport, TEXT("Sit")), CarRides(Airport, TEXT("CarRides")), CarShare(Airport, TEXT("CarShare")),
 		Queue(Airport, TEXT("QueueSeconds")), QueueFrom(Airport, TEXT("QueueFrom")), Suitcases(Airport, TEXT("Suitcases")), PlaneHurts(Airport, TEXT("PlaneHurts")), PlaneHurtsCar(Airport, TEXT("PlaneHurtsCar")), Mood(Airport, TEXT("Mood"));
 	const FLinearColor Rubber(.07f, .08f, .09f), Arrow(.95f, .75f, .1f), Backward(.95f, .2f, .12f), Red(.9f, .06f, .05f), Grey(.4f, .4f, .42f), White(.93f, .95f, .97f), Blue(.1f, .35f, .75f);
@@ -194,7 +195,18 @@ public:
 			S.Along = FMath::Clamp(S.Along + Far, 0.f, R.Length()); Crowd().MarkRoadDirty();
 			if (Now() < S.StopUntil) bMoved = Shove(S, R.At(S.Along, S.Off) - S.Flat());
 		}
-		else if (!bEnd) bMoved = Shove(S, Push(S.Flat()) * Dt);
+		else if (!bEnd)
+		{
+			bMoved = Shove(S, Push(S.Flat()) * Dt);
+			// A stunned walker can travel many metres before taking another step.
+			// Rejoin this road alongside the belt instead of running against it
+			// to get back to the old spot. Here is measured on the belt's road.
+			if (bMoved && S.Mood == ESurferMood::GoHome && S.Road == B.Road && Rejoin.On())
+			{
+				S.Along = Here;
+				Crowd().MarkRoadDirty();
+			}
+		}
 		// One credit per surfer who actually moved back, even if the player turns the seat animation off.
 		if (bRiding && bMoved && Far < 0.f && !B.bByHand && !S.bOurs && !Round().bQuiet && !Round().IsOver() &&
 			(FTankHats::bAlways || (Round().HasSetup() && Buggy() && !Buggy()->bAutoDrive)))
@@ -712,6 +724,6 @@ static FTunePageMaker AirportPage(TEXT("Airport"), 6, [](FTunePage& P, UTunePane
 	P.Switch(TEXT("Signs over the belts that warn of the runway"), "AirportRunwaySigns", [] { return FRunwaySigns::bOn; }, [](bool b) { FRunwaySigns::bOn = b; }).Starts(1);
 	P.Number(TEXT("How far away you see those signs"), TEXT("m"), "AirportRunwaySignsSeen", 10, 50, 500, 0, [] { return FRunwaySigns::Seen; }, [](double V) { FRunwaySigns::Seen = float(V); }).Starts(170);
 	P.Action(TEXT("Flip all rows of the board now"), AMapTricks::Do<FAirportTrick>(Me, [](FAirportTrick& T) { T.FlipBoard(); }));
-	FMapTables::Lines(P, "Airport", { TEXT("BeltSpeed"), TEXT("BackSeconds"), TEXT("RestSeconds"), TEXT("Sit"), TEXT("CarRides"), TEXT("CarShare"), TEXT("QueueSeconds"), TEXT("QueueFrom"), TEXT("Mood"), TEXT("Suitcases"), TEXT("PlaneHurts"), TEXT("PlaneHurtsCar") });
+	FMapTables::Lines(P, "Airport", { TEXT("BeltSpeed"), TEXT("BeltRejoin"), TEXT("BackSeconds"), TEXT("RestSeconds"), TEXT("Sit"), TEXT("CarRides"), TEXT("CarShare"), TEXT("QueueSeconds"), TEXT("QueueFrom"), TEXT("Mood"), TEXT("Suitcases"), TEXT("PlaneHurts"), TEXT("PlaneHurtsCar") });
 	AMapTricks::WaveLines(P, TEXT("Airport"));
 }, [](UWorld* W) { return AMapTricks::IsOn(W, TEXT("Airport")); });

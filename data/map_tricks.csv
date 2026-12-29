@@ -64,6 +64,7 @@ Corn_AnimalsShy,Corn,AnimalsShy,1,x,0.1,0.2,3,1,How shy they are
 Corn_KelvinJob,Corn,KelvinJob,1,switch,1,0,1,0,King Kelvin helps the scarecrow
 Corn_CombineFlags,Corn,CombineFlags,1,switch,1,0,1,0,Flags along the combine's way
 Airport_BeltSpeed,Airport,BeltSpeed,5,m/s,1,0,15,0,How fast the belts run
+Airport_BeltRejoin,Airport,BeltRejoin,1,switch,1,0,1,0,Surfers rejoin the road where the belt takes them
 Airport_BackSeconds,Airport,BackSeconds,10,s,1,1,60,0,How long they run backward
 Airport_RestSeconds,Airport,RestSeconds,40,s,5,0,120,0,How long a button rests
 Airport_Sit,Airport,Sit,1,switch,1,0,1,0,Surfers sit down when it runs backward
