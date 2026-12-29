@@ -296,6 +296,13 @@ Robot rounds (`-RoundTest=`) play without the two cheats even then: "Health neve
 
 **Adding a page or a line:** see the example at the top of `Game/Source/WipeoutBuggy/TuneMenu.h`. A page can live in any .cpp file.
 
+### Two tests on the Crowd page
+
+Both start off. Try them separately or together on a late drive out along a road.
+
+- **Breaking waves from wave 6 (makes Medium much harder)** gives the plain and noodle groups already set to board at the landings a new destination. The first group has up to five riders. Until wave 19 the cap grows by two per wave and a shorter wait brings the next group. From wave 19 whole eligible groups can cross, including armoured kitchen surfers. Watch for rows of white water and listen for the wave. While the crest carries them they are out of reach. The riders spread up to 13 abreast and aim for open ground about 2.7 seconds ahead of the car, 30 to 43 m out. They follow their own road and can approach over walkable ground. The approach checks height changes, edges, solid scenery and tower bases as it goes. Riders still on their road two thirds of the way to the tank walk the rest. Once lined up they commit to a clear, straight crossing. If something blocks the way they dismount and walk to the tank. Steer aside or boost through. For two seconds after a successful crossing, a ram throws any rider at no cost to speed or health. A weapon hit also finishes the unarmoured riders in that time. Boost spreads the splash 2.6 m wider on each side of the bonnet against those riders. The first hit gives a short shake and splash. Survivors head for the tank. Switching off releases current groups to walk on from there.
+- **Smaller flamingos and thinner Storm Grid** leaves both weapons' reach, numbers and damage alone. The dancers look about half as big and the lightning about a third as thick.
+
 ## What you need to build it
 
 - Unreal Engine 5.9 (on this PC: `D:\Epic Games\UE_5.9`)
@@ -391,6 +398,14 @@ A line in `photos.txt` is a car's place and pose, six numbers. The word `behind`
 ## Compare two looks in a video
 
 `.\Compare-Looks.ps1` films the same 8 seconds on the coast with Ultra and with Fast, and joins both into one video with each look's frame rate on it. `-Scenes maps`, `races` or `fights` films more, and `-Looks 'Now: Ultra; No bloom: Ultra, r.BloomQuality=0'` compares any picture quality, speed switch, console setting, rule or F1 line. No window, no sound, one game at a time. The results are in `Game\Saved\Looks`: the video, each look alone, and a real screenshot of each look that the video is checked against, so a soft video can't pass for a soft look. See [compare-looks.md](compare-looks.md).
+
+### Measure how much of the film is surfers
+
+Add `-SeatMasks` to a 16:9 `-RoundTest=film` run with `-RoundVideo=drive.mp4` and `-FFmpeg=...`. Use a fresh name for each film. At 30 fps this samples twice a second. The extra depth renders and readbacks cost time, so leave it off for speed tests. Run `python Game/Tools/seat_masks.py drive.masks --pictures` with NumPy and Pillow. Match the numbered pictures to the film by frame number. Use `--fps` with another fixed film rate.
+
+Each pixel belongs to the nearest solid surface in a 640 × 360 depth capture. Green and yellow together are the estimated visible living enemies, excluding bosses. Each needs 11 pixels of visible height and 24 pixels of area. Yellow alone needs 22 and 96. Grey is the rest of the crowd, orange the car's weapon models, purple shared effects including wakes and beams, and slate the towers. The CSV gives percentages of the whole picture. Its road counts keep only bodies whose visible centre is in the middle half of the picture's width and above 56% of its height. That separates packs ahead from packs by the rear wheels with the high driving camera. It cannot say whether the car will hit them. The weapon column includes the fittings on the car. Shared effects can come from either side.
+
+The nearest upright body to a crowd pixel in 3D gets it. Overlapping people, gear and unusual poses can confuse that assignment. The depth capture omits transparent overlays, glow and HUD, and the game camera can be a frame apart. Always compare the masks to the actual film, especially during turns. The harness has no graphics card view.
 
 ## Look at things without playing
 
