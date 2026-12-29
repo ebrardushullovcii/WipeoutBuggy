@@ -1647,7 +1647,7 @@ void ABuggyPawn::PlaceCamera(float Dt, FVector Eye, const FVector& ViewDir, cons
 	FPostProcessSettings& Lens = Camera->PostProcessSettings;
 	Lens.bOverride_MotionBlurAmount = Lens.bOverride_MotionBlurMax = Lens.bOverride_MotionBlurTargetFPS = RaceNow.bOn;
 	// As long as at 30 pictures a second, however many there are. At 170 a second it would hardly be there otherwise.
-	Lens.MotionBlurAmount = bCutCamera ? 0.f : RaceNow.Blur; Lens.MotionBlurMax = 10.f; Lens.MotionBlurTargetFPS = 30;
+	Lens.MotionBlurAmount = bCutCamera ? 0.f : RaceNow.Blur; Lens.MotionBlurMax = 7.f; Lens.MotionBlurTargetFPS = 30;
 	if (bCutCamera) FViewCull::NotifyCameraCut(GetWorld(), 1, true);
 	bCutCamera = false;
 }

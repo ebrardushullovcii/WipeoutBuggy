@@ -71,7 +71,7 @@ struct FRaceFeel
 	 * F1: how small a rival gets right in front of the lens, as a share of their size. The camera sits so close that somebody right behind the player's car used to fill a corner of the picture.
 	 * They stay where they are and grow back as they pull up beside the car.
 	 */
-	static inline float RivalSmall = 0.45f;
+	static inline float RivalSmall = 0.36f;
 	static float RivalSize(const FVector& At);
 
 	/** The streaks for the race's screens: how strong they are right now, 0 to 1. */

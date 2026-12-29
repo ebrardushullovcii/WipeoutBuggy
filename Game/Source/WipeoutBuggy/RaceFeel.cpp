@@ -37,7 +37,7 @@ void FRaceFeel::Update(const ABuggyPawn& Car, FNow& Now, float Dt)
 	const float Yaw = float(Car.CameraPlace().Rotator().Yaw), Swing = Dt > 0.f ? FMath::FindDeltaAngleDegrees(Now.WasYaw, Yaw) / Dt : 0.f, Rate = FMath::Abs(Swing);
 	Now.WasYaw = Yaw;
 	Now.Turning = FMath::FInterpTo(Now.Turning, FMath::Min(Rate, 400.f), Dt, 12.f);
-	Now.Blur = FMath::Clamp(Strength * Blur * (0.75f * Now.Fast + 0.5f * Now.Boost) / (1.f + Now.Turning / 70.f), 0.f, 1.f);
+	Now.Blur = FMath::Clamp(Strength * Blur * (0.8f * Now.Fast + 0.1f * Now.Boost) / (1.f + Now.Turning / 50.f), 0.f, 1.f);
 	const float Calm = FMath::Min(FGameSettings::Live.Shake, 1.f);
 	// Only with the bends of the road. When the player looks around, the view turns faster than any car.
 	Now.Swing = FMath::FInterpTo(Now.Swing, Rate < 110.f && State.GroundedWheels ? Swing : 0.f, Dt, 3.5f);
@@ -58,8 +58,12 @@ void FRaceFeel::Update(const ABuggyPawn& Car, FNow& Now, float Dt)
 float FRaceFeel::RivalSize(const FVector& At)
 {
 	if (ToCar < 100.f || Strength <= 0.f) return 1.f;
-	const float Ahead = float((At - Lens) | LensWay) / ToCar;
-	return Ahead < -0.5f ? 1.f : FMath::Lerp(FMath::Clamp(RivalSmall, 0.05f, 1.f), 1.f, FMath::SmoothStep(0.4f, 0.82f, Ahead));
+	const FVector To = At - Lens;
+	const float Ahead = float(To | LensWay) / ToCar;
+	if (Ahead < -0.5f) return 1.f;
+	// Somebody beside the line to the car grows back early. Right behind the car they stay small until they nearly touch it, or they'd cover it from down here.
+	const float Aside = FMath::Abs(float(To.X * LensWay.Y - To.Y * LensWay.X)) / FMath::Max(Ahead, 0.3f), InLine = 1.f - FMath::SmoothStep(130.f, 330.f, Aside);
+	return FMath::Lerp(FMath::Clamp(RivalSmall, 0.05f, 1.f), 1.f, FMath::SmoothStep(0.4f, FMath::Lerp(0.78f, 0.98f, InLine), Ahead));
 }
 
 void FRaceFeel::Lift(FCarInfo& Info)
@@ -82,7 +86,7 @@ void FRaceFeel::MakeFaster(UBuggyTuning& T)
 float FRaceFeel::LinesNow(const ABuggyPawn& Car)
 {
 	const FNow& Now = Car.RaceNow;
-	return Now.bOn ? FMath::Clamp(Strength * Lines * (0.4f * FMath::Square(Now.Fast) + 0.8f * Now.Boost), 0.f, 1.5f) : 0.f;
+	return Now.bOn ? FMath::Clamp(Strength * Lines * (0.35f * FMath::Square(Now.Fast) + 1.1f * Now.Boost), 0.f, 1.8f) : 0.f;
 }
 
 void FRaceFeel::NeedBend(float Much)

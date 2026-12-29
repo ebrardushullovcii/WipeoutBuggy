@@ -84,7 +84,7 @@ void FRaceMarks::Fill()
 	const auto Piece = [&](float S, float U, float ToS, float ToU, float Wide, const FLinearColor& Color)
 	{
 		const float Mid = (S + ToS) * 0.5f, Side = (U + ToU) * 0.5f;
-		if (Track->GapAt(S, 6.f) >= 0 || Track->GapAt(ToS, 6.f) >= 0) return;
+		if (Track->GapAt(S, 6.f) >= 0 || Track->GapAt(ToS, 6.f) >= 0 || Track->ToLip(S) < 45.f) return; // ramps have arrows of their own
 		for (const FRaceBelt& B : Belts) if (Mid > B.From - 2.f && Mid < B.Until + 2.f && FMath::Abs(Side - B.Side) < B.Half + 1.f) return;
 		FVector A, B, C;
 		FVector Dir;

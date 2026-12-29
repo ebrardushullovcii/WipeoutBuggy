@@ -236,7 +236,8 @@ void ARaceTest::Tick(float Dt)
 	if (Race->GetPhase() == ERacePhase::Race) NoteSpeeds(Dt);
 	const bool bDone = Race->GetPhase() == ERacePhase::Done;
 	const FRacer* You = Race->GetPlayer();
-	if (You && FillAt >= 0.f && Race->GetPhase() == ERacePhase::Race && You->Spot.S >= FillAt) { You->Car->AddBoost(1.f); FillAt = -1.f; }
+	if (You && FillAt >= 0.f && Race->GetPhase() == ERacePhase::Race && You->Spot.S >= FillAt) { You->Car->AddBoost(1.f); FillAt = -1.f; Race->bBotBoosts = true; }
+	else if (Race->bBotBoosts && You && You->State().Boost < 0.02f) Race->bBotBoosts = false;
 	if (PlaceTo > PlaceFrom && You && !Video.IsEmpty())
 	{
 		const bool bThere = Race->GetPhase() == ERacePhase::Race && You->Spot.S >= PlaceFrom && You->Spot.S <= PlaceTo;

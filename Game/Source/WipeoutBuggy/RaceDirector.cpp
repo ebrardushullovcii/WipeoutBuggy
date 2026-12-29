@@ -548,6 +548,7 @@ void ARaceDirector::Drive(float Dt)
 			if (X.Brain.bUseItem) UseItem(X);
 		}
 		if (X.bPlayer && bBotStands) { In = FBuggyInput(); In.Throttle = (X.Vel | X.Spot.Dir) > 100.f ? -1.f : 0.f; }
+		if (X.bPlayer && bBotBoosts && !In.bDrift && In.Throttle > 0.f) In.bBoost = true;
 		if (X.bPlayer) { X.Car->bAutoDrive = true; X.Car->AutoInput = In; continue; }
 		X.Rival->Input = In;
 		if (X.bFinished) X.Rival->SetSpeed(X.CarTop, X.CarBoost);

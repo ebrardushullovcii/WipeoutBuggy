@@ -184,6 +184,8 @@ public:
 	void SetBot(const FRaceRivalRow* Who, float Human);
 	/** For tests: the simulated player brakes and stands still for as long as this is on. */
 	bool bBotStands = false;
+	/** For films: the test driver keeps the boost button down. */
+	bool bBotBoosts = false;
 	/** For tests: the simulated player gets this car from the garage, 0 brand new or 2 fully upgraded. None for the usual one. */
 	FName TestCar;
 	int32 TestStage = 0;
