@@ -62,6 +62,7 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `surprises` | One number of the chest that runs away, of the tank's hats or of Dustin the vacuum cleaner, see [surprises-code.md](../docs/surprises-code.md) |
 | `tank_hats` | One hat for the water tank: its map, what you have to do for it and how often, its icon. `Ready` is False while something it needs isn't in the game |
 | `maps`, `map_roads`, `map_road_points`, `map_sites` | The coast and Redwater, copied from the map project |
+| `square_kinds` | What a special tower square gives. `Sign` is its symbol in the build view, `None` for the one with its own. `Amount` 0.25 is a quarter, `Seconds` how long the slow lasts, `Line` stands behind the percent in the build view. Which squares they are is the column `Kind` of `map_sites`, see [special squares](../docs/special-squares.md) |
 | `map_loot_spots` | Where chests stand, in meters. `Z` is the height of the ground there, or of the chest where it hangs in the air. The game goes by this table and no longer by the markers in the maps. Every spot has to be driven at before it counts, see [the harness](../docs/harness.md) |
 | `wildlife` | One animal that lives on a map: how many, how shy and how fast. See [the animals](../docs/animals.md) |
 | `finale` | One number of the giant dam's finale, see [finale-code.md](../docs/finale-code.md) |
@@ -172,7 +173,7 @@ How fast they may be next to the player's usual speed is in `race_rules`: `Speed
 
 **Knocked-out towers.** Park next to one for `DriveRepairSeconds` to fix it for free, or pay `RepairCostShare` of its build price from the pause view.
 
-**Tower squares.** Squares in `map_sites` with the same `Group` are neighbors that can merge. Group 0 is a single square. A square can be used from the break before wave `FromWave` on. On the giant dam some are under water before that.
+**Tower squares.** Only those with a `Kind` are marked in the game, 6 to 8 on each map. The others are quiet ground: robots build there, and towers from older saved rounds stand there. Squares in `map_sites` with the same `Group` are neighbors that can merge. Group 0 is a single square. A square can be used from the break before wave `FromWave` on. On the giant dam some are under water before that.
 
 **Merged towers.** Two linked squares with a tier 6 tower each. Both keep all their numbers, and every `Every` seconds they do one more thing together. It hits the busiest road from end to end if `WholeRoad` is `True`, every wet surfer on the map if `OnlyWet` is `True`, and otherwise everyone within `Radius`. `HoldSeconds` stops them, `PushBack` throws them that many meters back, `Wet` makes them wet, `Lures` pulls them up to 12 m closer first, and `BoostFill` fills that share of your boost when you drive past within 25 m.
 

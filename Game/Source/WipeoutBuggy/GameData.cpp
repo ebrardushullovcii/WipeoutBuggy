@@ -134,7 +134,7 @@ bool FGameData::Load(const FString& From)
 {
 	for (const TCHAR* Name : { TEXT("rules"), TEXT("endless"), TEXT("reactions"), TEXT("leaves"), TEXT("difficulties"), TEXT("waves"), TEXT("wave_scaling"), TEXT("enemies"), TEXT("water_tank"), TEXT("cars"),
 		TEXT("towers"), TEXT("tower_upgrades"), TEXT("tower_stats"), TEXT("tower_flyers"), TEXT("card_signs"), TEXT("path_lines"), TEXT("handbags"), TEXT("weapons"), TEXT("weapon_levels"), TEXT("effects"), TEXT("super_weapons"), TEXT("weapon_evolutions"), TEXT("weapon_evolution_stats"), TEXT("loot"), TEXT("map_loot_spots"), TEXT("maps"), TEXT("map_roads"),
-		TEXT("map_road_points"), TEXT("map_sites"), TEXT("garage_points"), TEXT("garage_stats"), TEXT("garage_upgrades"), TEXT("drivers"), TEXT("unlocks"), TEXT("endless_waves"), TEXT("car_extras"), TEXT("items"), TEXT("item_steps"), TEXT("merged_towers"), TEXT("merged_looks"), TEXT("boss_tips"), TEXT("boss_moves"), TEXT("enemy_moves"),
+		TEXT("map_road_points"), TEXT("map_sites"), TEXT("square_kinds"), TEXT("garage_points"), TEXT("garage_stats"), TEXT("garage_upgrades"), TEXT("drivers"), TEXT("unlocks"), TEXT("endless_waves"), TEXT("car_extras"), TEXT("items"), TEXT("item_steps"), TEXT("merged_towers"), TEXT("merged_looks"), TEXT("boss_tips"), TEXT("boss_moves"), TEXT("enemy_moves"),
 		TEXT("finds"), TEXT("wheel_fields"), TEXT("find_spots"), TEXT("duck_places"), TEXT("secret_towers"), TEXT("secret_cars"), TEXT("surprises"), TEXT("tank_hats"), TEXT("storm_lanes"), TEXT("regatta_river"), TEXT("enemy_tips") })
 	{
 		TArray<FString> Lines;
@@ -170,7 +170,7 @@ bool FGameData::Load(const FString& From)
 		E.AttackSeconds = R.Num("AttackSeconds"); E.AttackRange = R.Num("AttackRange"); E.TowerAttackChance = R.Num("TowerAttackChance"); E.TurnsOnCarChance = R.Num("TurnsOnCarChance");
 		E.PushTaken = R.Num("PushTaken"); E.SlowTaken = R.Num("SlowTaken"); E.RamSpeedLoss = R.Num("RamSpeedLoss"); E.RamHurtsCar = R.Num("RamHurtsCar");
 		E.KillXp = R.Num("KillXp"); E.DropChance = R.Num("DropChance"); E.DropXp = R.Num("DropXp"); E.TowerXp = R.Num("TowerXp");
-		E.TowerAggro = R.Num("TowerAggroM"); E.bRoams = R.Flag("Roams"); E.bFlies = R.Flag("Flies"); E.bBoss = R.Text("Kind") == TEXT("Boss"); E.bCrowd = R.Text("Kind") == TEXT("Basic"); E.bHuntsCar = R.Text("FirstTarget") == TEXT("Car");
+		E.TowerAggro = R.Num("TowerAggroM"); E.bRoams = R.Flag("Roams"); E.bFlies = R.Flag("Flies"); E.bStrongSign = R.Text("BuildSign") == TEXT("Strong"); E.bBoss = R.Text("Kind") == TEXT("Boss"); E.bCrowd = R.Text("Kind") == TEXT("Basic"); E.bHuntsCar = R.Text("FirstTarget") == TEXT("Car");
 		E.ChestChance = R.Num("ChestChance"); E.bCrushed = R.Flag("GiantModeCrushes");
 		if (R.Text("BurstInto") != TEXT("None")) { E.BurstInto = R.Name("BurstInto"); E.BurstCount = R.Int("BurstCount"); }
 		Enemies.Add(E.Name, E);

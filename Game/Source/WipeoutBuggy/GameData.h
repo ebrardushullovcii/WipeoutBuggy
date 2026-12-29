@@ -39,6 +39,8 @@ struct FEnemyInfo
 	float TowerAttackChance = 0, TurnsOnCarChance = 0, PushTaken = 1, SlowTaken = 1, RamSpeedLoss = 0.1f, RamHurtsCar = 0.4f;
 	float KillXp = 1, DropChance = 0, DropXp = 0, TowerXp = 4;
 	bool bFlies = false, bBoss = false, bHuntsCar = false;
+	/** The build view gives it the crown. */
+	bool bStrongSign = false;
 	/** One of the plain ones who make up the crowd: a surfer, one with noodles or one in kitchen armor. */
 	bool bCrowd = false;
 	/** Who jumps out when this one is beaten, and how many. */

@@ -1,4 +1,5 @@
 #include "EndlessScreen.h"
+#include "TowerSquares.h"
 #include "SpeedSwitches.h"
 #include "CalmScreen.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -534,8 +535,13 @@ void SEndlessScreen::PaintTowers(FPainter& P)
 			continue;
 		}
 		const float Beat = bMoving && !FGameSettings::Live.bCalm ? 3.f * FMath::Sin(Now * 6.0) : 0.f;
-		P.Circle(C, (bMoving ? 24.f : 13.f) + Beat, bMoving ? Mustard : NavyLight, 4, Ink);
-		if (!bMoving) continue;
+		const int32 Gives = TowerSquares::Of(M.Sites[s]);
+		// Quiet ground only shows while it's a place to go.
+		const bool bGoes = bMoving && T && !Round->IsCrowded(s, T->Info->Name, T) && Round->Fits(s, T->Info->Name);
+		if (Gives != TowerSquares::None) TowerSquares::Draw(P, Gives, C, (bGoes ? 25.f : 17.f) + Beat);
+		else if (!bGoes) continue;
+		else P.Circle(C, (bMoving ? 24.f : 13.f) + Beat, bMoving ? Mustard : NavyLight, 4, Ink);
+		if (!bGoes) continue;
 		const FName Id = Spot(TEXT("Free"), s);
 		if (Spots.Is(Id)) P.Circle(C, 36, Hex(0xFDB92A, .45f));
 		Spots.Add({ Id, C - FVector2f(30, 30), { 60, 60 }, [this, s]
@@ -592,7 +598,7 @@ void SEndlessScreen::PaintTowers(FPainter& P)
 		P.Wrapped(TEXT("Merged tower. Moving or selling splits it into two."), CardAt + FVector2f(CardTextX, 46), 472.f - CardTextX, EFont::Bold, 21, Cream, 1.1f);
 	}
 	const FVector2f Low = Right + FVector2f(28, Size.Y - 196.f);
-	if (bMoving) { P.Wrapped(TEXT("Pick an empty square on the map. Its upgrades, its XP bar and its health go with it."), Low + FVector2f(0, 20), 480, EFont::Bold, 28); return; }
+	if (bMoving) { P.Wrapped(TEXT("Pick a free place on the map. Its upgrades, its XP bar and its health go with it."), Low + FVector2f(0, 20), 480, EFont::Bold, 28); return; }
 	Button(P, "Move", TEXT("Move it, for free"), FKey(), FKey(), Low, EPlate::Teal, [this]
 	{
 		if (FBuildRules::Count(*Round) >= Round->Map().Sites.Num()) { Round->Noise2D("Denied"); return; } // no empty square

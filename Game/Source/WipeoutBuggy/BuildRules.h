@@ -17,6 +17,8 @@ struct FBuildSpot
 	FString Why;
 	/** The tower it could merge with, once both are finished. */
 	int32 Partner = INDEX_NONE;
+	/** The special square it goes on, when somebody points at one or close beside it. */
+	int32 Square = INDEX_NONE;
 };
 
 /** Where towers may stand, away from the marked squares. The squares themselves are always fine. */
@@ -24,7 +26,8 @@ class FBuildRules
 {
 public:
 	/** Cheap enough for every frame. */
-	static FBuildSpot Check(const ARoundGame& Round, const FVector2f& At, FName Type);
+	/** Leaving is a tower that only moves: neither it nor the car that carries it is in its own way. */
+	static FBuildSpot Check(const ARoundGame& Round, const FVector2f& At, FName Type, const class ATowerActor* Leaving = nullptr);
 	/** Whether two finished towers of these kinds can become one. */
 	static bool CanMerge(FName A, FName B);
 	/** How many towers there may be in a round on this map. */
@@ -39,10 +42,12 @@ public:
 	/** From the F1 menu, in metres. */
 	static inline bool bAnywhere = true, bSnap = true;
 	static inline float FromTowers = 14.f, FromRoads = 12.f, FromTank = 26.f, FromShips = 25.f, Uneven = 5.f, SnapTo = 18.f;
+	/** This close to the middle of a free special square, a tower goes onto it, in metres. */
+	static constexpr float OntoSquare = 8.f;
 	/** The two that cars drive through can't stand on anything higher, or nobody gets in from below. */
 	static constexpr float UnevenForGates = 2.5f;
 	static inline int32 MostTowers = 45;
 
 private:
-	static FBuildSpot Look(const ARoundGame& Round, const FVector2f& Pointed, FName Type);
+	static FBuildSpot Look(const ARoundGame& Round, const FVector2f& Pointed, FName Type, const class ATowerActor* Leaving);
 };

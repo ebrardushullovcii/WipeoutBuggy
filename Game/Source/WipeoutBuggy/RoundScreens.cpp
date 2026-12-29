@@ -1,4 +1,5 @@
 #include "RoundScreens.h"
+#include "TowerSquares.h"
 #include "FlyerFacts.h"
 #include "NameSpelling.h"
 #include "PathLines.h"
@@ -222,6 +223,7 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 					const FTowerSite& Site = Round->Map().Sites[N];
 					ATowerActor* G = Round->GetWorld()->SpawnActor<ATowerActor>(ATowerActor::StaticClass(), Round->Stand(N, Type));
 					G->Build(Round, Type, &Site, INDEX_NONE);
+					if (TowerSquares::Of(Site) == TowerSigns::Far) G->Reach = 1.f + TowerSquares::Amount(TowerSigns::Far);
 					G->SetGhost(true, Round->CanBuild(N, Type));
 					Ghost = G;
 				}
@@ -260,6 +262,7 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 			{
 				if (bOk != bGhostOk) { bGhostOk = bOk; Ghost->SetGhost(true, bOk); }
 				if (Ghost->MoveTo(AimStand)) Ghost->SetGhost(true, bOk);
+				Ghost->Reach = Aim.Square != INDEX_NONE && TowerSquares::Of(Round->Map().Sites[Aim.Square]) == TowerSigns::Far ? 1.f + TowerSquares::Amount(TowerSigns::Far) : 1.f;
 			}
 		}
 		else if (bGhostFree && Chosen.IsValid()) { if (Ghost.IsValid()) Ghost->Destroy(); Ghost = nullptr; GhostType = NAME_None; bGhostFree = false; }
@@ -457,7 +460,7 @@ bool SRoundScreens::TestFraming(float ExpectedMetres) const
 	for (int32 I = 0; I < Round->Map().Sites.Num(); ++I)
 	{
 		if (!Visible(Round->Map().Sites[I].Where)) return false;
-		if (Round->Map().Sites[I].bAdded || Round->TowerAt(I) || Round->IsCrowded(I)) continue;
+		if (Round->Map().Sites[I].bAdded || Round->TowerAt(I) || Round->IsCrowded(I) || (FBuildRules::bAnywhere && TowerSquares::IsQuiet(Round->Map().Sites[I]))) continue;
 		const FName Id = SpotId(TEXT("Pad"), I);
 		if (!HoverMap(TestSpot(Id)) || !Spots.Is(Id)) return false;
 	}
@@ -613,6 +616,7 @@ void SRoundScreens::Drive(FPainter& P)
 	{
 		if (!FSpeedLab::bHideHudChests) CarrierTags(P);
 		if (!FSpeedLab::bHideHudChests && !FSpeedLab::bNoNumbers) ChestTags(P);
+		SquareTags(P);
 		if (!FSpeedLab::bHideHudEdges)
 		{
 			Edges(P);
@@ -1367,6 +1371,28 @@ void SRoundScreens::ChestTags(const FPainter& P) const
 	ChestTagBoxes = Room.Placed;
 }
 
+/** The sign of a free special square nearby, small, over its place. One with a tower needs none: the color around its feet says enough. */
+void SRoundScreens::SquareTags(const FPainter& P) const
+{
+	if (!TowerSquares::bWhileDriving || !Round->Car()) return;
+	const FVector Eye = Owner->PlayerCameraManager ? Owner->PlayerCameraManager->GetCameraLocation() : FVector::ZeroVector;
+	const FVector Look = Owner->PlayerCameraManager ? Owner->PlayerCameraManager->GetCameraRotation().Vector() : FVector::ForwardVector;
+	const float From = TowerSquares::SignsFrom * 100.f;
+	SignRoom::FArrows Room = MakeRoom();
+	Room.Placed = ChestTagBoxes;
+	for (int32 i = 0; i < Round->Map().OwnSites; ++i)
+	{
+		const FTowerSite& Site = Round->Map().Sites[i];
+		const int32 Kind = TowerSquares::Of(Site);
+		const float Far = float(FVector::Dist2D(Site.Where, Round->Car()->GetActorLocation()));
+		FVector2f S;
+		if (Kind == TowerSquares::None || Far > From || Round->TowerAt(i) || ((Site.Where - Eye) | Look) < 0. || !Project(Site.Where + FVector(0, 0, 420), S) || S.X < 90 || S.X > W - 90 || S.Y < 180 || S.Y > H - 60) continue;
+		const float R = FMath::GetMappedRangeValueClamped(FVector2f(1500.f, From), FVector2f(30.f, 17.f), Far);
+		// Chests come first. Without room of its own it stays away.
+		if (FVector2f Free; Room.Tag(S, R + 4.f, R + 4.f, R + 4.f, Free)) TowerSquares::Draw(P.Faded(FMath::Clamp((From - Far) / 1500.f, 0.f, 1.f)), Kind, Free, R);
+	}
+}
+
 void SRoundScreens::Edges(const FPainter& P) const
 {
 	struct FEdge { float Angle; const TCHAR* Piece; FString Icon; int32 Count; FString Word; int32 Rank; bool bHit; FVector2f Place; float Alpha = 1.f; bool bBoss = false; };
@@ -1865,10 +1891,25 @@ void SRoundScreens::BuildMap(FPainter& P)
 		P.Circle(O, R, Red, 4.f);
 		P.Text(N, O - FVector2f(0, R * .62f), EFont::Black, R * 1.05f, Cream, EAlign::Center);
 	}
+	// Under a tower its special square stays in sight: the color around its feet, and the sign beside them.
+	for (int32 i = 0; i < M.OwnSites; ++i)
+	{
+		const int32 Gives = TowerSquares::Of(M.Sites[i]);
+		if (Gives == TowerSquares::None || !Round->TowerAt(i)) continue;
+		TArray<FVector2f> Q; bool bSeen = true;
+		const FTransform T(FRotator(0, M.Sites[i].Yaw, 0), M.Sites[i].Where);
+		for (const FVector2D& C : { FVector2D(-560, -560), FVector2D(560, -560), FVector2D(560, 560), FVector2D(-560, 560), FVector2D(-560, -560) }) { FVector2f O; bSeen &= Project(T.TransformPosition(FVector(C, 20)), O); Q.Add(O); }
+		if (!bSeen) continue;
+		P.Shape(Q, TowerSquares::Color(Gives).CopyWithNewOpacity(.45f)); P.Line(Q, Ink, 7); P.Line(Q, TowerSquares::Color(Gives), 4);
+		if (FVector2f Mid; Project(M.Sites[i].Where + FVector(0, 0, 60), Mid)) TowerSquares::Draw(P, Gives, Mid - FVector2f(44.f, 2.f), 15.f);
+	}
 	for (int32 i = 0; i < M.Sites.Num(); ++i)
 	{
 		if (Round->TowerAt(i) || M.Sites[i].bAdded || Round->IsCrowded(i)) continue; // a free place without its tower is only ground again
 		const FTowerSite& S = M.Sites[i];
+		const int32 Gives = TowerSquares::Of(S);
+		// Quiet ground is no target for a pointer. Keys and the stick still step over it, because those are good places.
+		if (Gives == TowerSquares::None && bMouse && FBuildRules::bAnywhere) continue;
 		// The square itself, painted flat on the ground
 		TArray<FVector2f> Q; bool bSeen = true;
 		const FTransform T(FRotator(0, S.Yaw, 0), S.Where);
@@ -1877,9 +1918,12 @@ void SRoundScreens::BuildMap(FPainter& P)
 		if (!bSeen || !Project(S.Where + FVector(0, 0, 60), Mid)) { Spots.Add({ SpotId(TEXT("Pad"), i), { -900, -900 }, { 1, 1 }, [this, i] { ChooseSite(i); }, false, Flat(S.Where) }); continue; }
 		const FName Id = SpotId(TEXT("Pad"), i);
 		const bool bOn = (Spots.Is(Id) && !OnGround()) || Pad == i;
-		if (bOn || (!bCompare && !Pick.IsNone() && Far < .65f)) { P.Line(Q, bOn ? Ink : Cream, 9); P.Line(Q, bOn ? Mustard : Teal, 5); }
+		const bool bQuietGround = Gives == TowerSquares::None && FBuildRules::bAnywhere;
+		if (Gives != TowerSquares::None) { P.Shape(Q, TowerSquares::Color(Gives).CopyWithNewOpacity(.5f)); P.Line(Q, Ink, 7); P.Line(Q, TowerSquares::Color(Gives), 4); }
+		if (bOn || (!bQuietGround && !bCompare && !Pick.IsNone() && Far < .65f)) { P.Line(Q, bOn ? Ink : Cream, 9); P.Line(Q, bOn ? Mustard : Teal, 5); }
 		const float Size = FMath::Clamp(FVector2f::Distance(Q[0], Q[1]) * .55f, 30.f - Far * 12.f, 58.f);
-		if (!bCompare && !Chosen.IsValid() && (!Pick.IsNone() || bOn || Round->AllTowers().IsEmpty())) { P.Circle(Mid, Size * .5f, Mustard, 4, Ink); P.Fill(Mid - FVector2f(Size * .27f, Size * .07f), { Size * .54f, Size * .14f }, Ink); P.Fill(Mid - FVector2f(Size * .07f, Size * .27f), { Size * .14f, Size * .54f }, Ink); }
+		if (Gives != TowerSquares::None) TowerSquares::Draw(P, Gives, Mid, FMath::Clamp(Size * .5f, 19.f, 30.f) * (bOn ? 1.2f : 1.f));
+		else if (!bCompare && !Chosen.IsValid() && (bOn || (!bQuietGround && (!Pick.IsNone() || Round->AllTowers().IsEmpty())))) { P.Circle(Mid, Size * .5f, Mustard, 4, Ink); P.Fill(Mid - FVector2f(Size * .27f, Size * .07f), { Size * .54f, Size * .14f }, Ink); P.Fill(Mid - FVector2f(Size * .07f, Size * .27f), { Size * .14f, Size * .54f }, Ink); }
 		const float Hw = FMath::Max(Size, 60.f - Far * 39.f);
 		TagBoxes.Add(FBox2f(Mid - FVector2f(5, 5), Mid + FVector2f(5, 5)));
 		Spots.Add({ Id, Mid - FVector2f(Hw, Hw) * .5f, { Hw, Hw }, [this, i] { ChooseSite(i); }, false, Flat(S.Where) });
@@ -1890,6 +1934,17 @@ void SRoundScreens::BuildMap(FPainter& P)
 	if (Chosen.IsValid() && !bGroup) RangeMap(P, *Chosen);
 	else if (OnGround() || bHeld) Ground(P);
 	else if (!Chosen.IsValid()) Reach(P);
+	{
+		// What the special square in hand gives, before what is in reach from there.
+		const FString On = Spots.Current.ToString();
+		const int32 At = OnGround() || bHeld ? Aim.Square : Pad != INDEX_NONE ? Pad : On.StartsWith(TEXT("Pad")) && (!bMouse || bOver) ? FCString::Atoi(*On.Mid(3)) : INDEX_NONE;
+		FVector2f Mid;
+		if (M.Sites.IsValidIndex(At) && !Round->TowerAt(At) && TowerSquares::Of(M.Sites[At]) != TowerSquares::None && (SpotSays.bGood || SpotSays.Text.IsEmpty()) && Project(M.Sites[At].Where + FVector(0, 0, 60), Mid))
+		{
+			const FString Gives = TowerSquares::Says(TowerSquares::Of(M.Sites[At]), Pick);
+			SpotSays = { SpotSays.Text.IsEmpty() ? Gives : Gives + TEXT("   /   ") + SpotSays.Text, Mid, true, 0.f };
+		}
+	}
 	Figures(P);
 	LinkPairs(P);
 	if (bCompare && bLanding) Landing(P, true);
@@ -1938,7 +1993,7 @@ void SRoundScreens::BuildMap(FPainter& P)
 		return;
 	}
 	const FKeyName ChooseKey{ TEXT("Enter"), TEXT("A") };
-	FString Guide = P.bPad ? (FBuildRules::bAnywhere ? TEXT("Choose     Right stick: aim     Left stick: squares     Triggers: zoom") : TEXT("Choose     Right stick: move     Triggers: zoom"))
+	FString Guide = P.bPad ? (FBuildRules::bAnywhere ? TEXT("Choose     Right stick: aim     Left stick: good places     Triggers: zoom") : TEXT("Choose     Right stick: move     Triggers: zoom"))
 		: TEXT("Choose     Drag a card to build     Hold a number to repeat     Wheel: zoom");
 	if (P.bPad && !Pick.IsNone() && bRepeat) Guide = bPinned ? TEXT("Build again     X: stop repeating     B: cancel") : TEXT("Build     X: keep placing     Right stick: aim");
 	else if (P.bPad && Round->TowerKinds().Num() > 1) Guide += TEXT("     LB RB: tower");
@@ -2042,7 +2097,8 @@ void SRoundScreens::Reach(const FPainter& P, const FVector& Where, FName Kind, b
 	if (const FString S = FMax::Promise(*Round, Where, Kind); !S.IsEmpty()) { Label(S, FMax::Worth(*Round, Where, Kind) > 0.f); return; }
 	const FDataRow* Row = FGameData::Get().Table("tower_stats").Find(FName(*(Kind.ToString() + TEXT("_Base_0_Range"))));
 	if (!Row) return;
-	const float Far = Row->Num("Value") * 100.f;
+	const bool bLookout = M.Sites.ContainsByPredicate([&Where](const FTowerSite& S) { return TowerSquares::Of(S) == TowerSigns::Far && S.Where.Equals(Where, 1.); });
+	const float Far = Row->Num("Value") * 100.f * (bLookout ? 1.f + TowerSquares::Amount(TowerSigns::Far) : 1.f);
 	const FVector2f Here(Where.X, Where.Y);
 	int32 Metres = 0, Later = 0;
 	const float Pulse = .8f + .2f * Beat(Now * 5.0);
@@ -2594,7 +2650,7 @@ void SRoundScreens::Choice(FPainter& P, ATowerActor& T, FVector2f At)
 	};
 	if (T.bTowed)
 	{
-		Wide(EPlate::Navy, TEXT("On the tow truck's hook"), TEXT("Drive it to a free square and set it down. It keeps everything it has."), -1, NAME_None, {});
+		Wide(EPlate::Navy, TEXT("On the tow truck's hook"), TEXT("Set it down wherever a tower may stand. It keeps everything it has."), -1, NAME_None, {});
 		return;
 	}
 	if (T.IsKnockedOut())

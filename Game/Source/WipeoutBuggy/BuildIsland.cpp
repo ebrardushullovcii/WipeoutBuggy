@@ -9,6 +9,7 @@
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
+#include "TowerSquares.h"
 
 using namespace Sign;
 
@@ -236,6 +237,7 @@ void SRoundScreens::Figures(FPainter& P)
 			if (Cost > 0) State += FString::Printf(TEXT("   /   %d of %d XP saved"), FMath::FloorToInt(T->Bar), FMath::RoundToInt(Cost));
 			TowerDetail = bCompare ? Show.Info->DisplayName : Show.Info->DisplayName + TEXT("   /   ") + State;
 			if (bCompare && bPurpose && !Whole) TowerDetail += FString::Printf(TEXT("   /   %s %d"), TowerSigns::Name(TowerSigns::Path(*T->Info, Main)), Level);
+			if (T->Square != TowerSquares::None) TowerDetail += TEXT("   /   ") + TowerSquares::Says(T->Square, T->Info->Name);
 			if (bCompare && bBuildHelp && bAttention && !Whole && !bMerge && !T->IsReady() && Sleeping(*T))
 			{
 				TowerDetail += TEXT("   /   0 XP last wave");

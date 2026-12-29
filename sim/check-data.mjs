@@ -263,6 +263,12 @@ for (const w of table('wave_scaling')) {
 }
 for (const r of table('waves')) need(r.Count > 0 && r.GroupSize > 0, at('waves', r), 'Count and GroupSize must be above 0.', 'Correct them, or remove the row.');
 for (const s of table('map_sites')) need(!s.Group || table('map_sites').some(x => x !== s && x.Map === s.Map && x.Group === s.Group), at('map_sites', s), `Group ${s.Group} has only this one square, so its towers can never merge.`, 'Give a neighbor the same Group, or write 0 for a single square.');
+// The few special squares: six to eight on every map, one of each kind at least, and never two so close that one merged pair could have both.
+for (const s of table('map_sites')) if (s.Kind) points('map_sites', s, 'Kind', names('square_kinds'), 'square_kinds');
+for (const m of table('maps')) { const own = table('map_sites').filter(s => s.Map === m.Name && s.Kind);
+  need(own.length >= 6 && own.length <= 8, at('maps', m), `${m.Name} has ${own.length} special squares.`, 'Give 6 to 8 of its rows in map_sites a Kind.');
+  for (const k of names('square_kinds')) need(own.some(s => s.Kind === k), at('maps', m), `${m.Name} has no special square of the kind ${k}.`, 'Give one of its rows in map_sites this Kind.');
+  own.forEach((s, i) => own.slice(i + 1).forEach(o => need(Math.hypot(s.X - o.X, s.Y - o.Y) >= 24, at('map_sites', s), `It is less than 24 m from the special square ${o.Site}.`, 'Choose another one, so no merged pair gets both.'))); }
 for (const e of table('endless_waves')) for (const m of table('maps')) need(table('wave_scaling').some(w => w.Mode === m.WaveMode && w.Wave === e.CopyOfWave), at('endless_waves', e), `${m.Name} has no wave ${e.CopyOfWave} to copy.`, 'Correct CopyOfWave.');
 need(rule('EndlessBossEvery') === undefined || rule('EndlessBossEvery') === table('endless_waves').length, at('rules', row('rules', 'EndlessBossEvery')), `It's ${rule('EndlessBossEvery')}, but endless_waves has ${table('endless_waves').length} steps.`, 'Make them the same.');
 const sum = c => Math.round(table('loot').reduce((q, r) => q + r[c], 0)*1e6)/1e6; need(sum('BaseChance') === 1, 'data/loot.csv', `The BaseChance numbers add up to ${sum('BaseChance')}.`, 'They must add up to 1.'); need(sum('ChancePerLuck') === 0, 'data/loot.csv', `The ChancePerLuck numbers add up to ${sum('ChancePerLuck')}.`, 'They must add up to 0, or luck makes loot appear or disappear.');

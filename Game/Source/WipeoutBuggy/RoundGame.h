@@ -267,6 +267,8 @@ public:
 	bool IsCrowded(int32 Site, FName Type = NAME_None, const ATowerActor* Leaving = nullptr) const;
 	ATowerActor* Build(int32 Site, FName Type);
 	/** Away from the squares. Checks the rules once more, pays and builds. */
+	/** A place in the map's list for a tower that stands there next. */
+	int32 FreePlace(const FBuildSpot& Spot);
 	ATowerActor* BuildAt(const FBuildSpot& Spot, FName Type);
 	/** The tower's savings pay first, the player pays the rest. By itself: the tower buys it for its goal. */
 	bool PayUpgrade(ATowerActor& T, int32 Path, bool bByItself = false);

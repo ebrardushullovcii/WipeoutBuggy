@@ -1,4 +1,5 @@
 #include "Crowd.h"
+#include "TowerSquares.h"
 #include "Arsenal.h"
 #include "CrowdClothes.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -1746,7 +1747,7 @@ void ACrowd::Play(FSurfer& S, ESurferClip Clip, float Rate, bool bRestart)
 float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 {
 	if (!IsFoe(S) || Damage <= 0.f) return 0.f;
-	Damage *= FMax::Boost(*Round, From) * Taken(S);
+	Damage *= FMax::Boost(*Round, From) * TowerSquares::Hits(*Round, S, From) * Taken(S);
 	if (S.Props & SmallCrowd::HardHat) Damage *= FSmallSurprises::HatShare;
 	if (S.Info->bFlies && Now < S.DownUntil) Damage *= S.DownTaken;
 	if (S.Info->bBoss && S.Kind) Damage = BossTakes(S, Damage, From);
@@ -1761,6 +1762,7 @@ float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 	if (Real > S.MaxHealth * 0.02f) FClearFight::Hit(S.Flash, Now, S.FlashRest);
 	if (!From.bEnvironment) Round->SurferHurt(S, Real, From);
 	AEndless::Touched(Round, S, From);
+	TowerSquares::Touched(*this, *Round, S, From);
 	if (From.IsCar() && Dice.FRand() < S.Info->TurnsOnCarChance) Anger(S);
 	if (S.Health <= 0.001f && !Special.Saves(S)) Beat(S, From);
 	return Real;

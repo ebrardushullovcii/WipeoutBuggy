@@ -19,6 +19,7 @@
 #include "RoundGame.h"
 #include "RoundScreens.h"
 #include "TowerActor.h"
+#include "TowerSquares.h"
 
 // -MenuTest=island on any round map. Use the same coordinates and press/release route as the player.
 void AMenuTest::FillIsland()
@@ -33,7 +34,7 @@ void AMenuTest::FillIsland()
 	const auto NextPad = [this]() -> FName
 	{
 		for (int32 I = 0; I < Round->Map().OwnSites; ++I)
-			if (Round->CanBuild(I, "WaterCannon")) return FName(*FString::Printf(TEXT("Pad%d"), I));
+			if (!TowerSquares::IsQuiet(Round->Map().Sites[I]) && Round->CanBuild(I, "WaterCannon")) return FName(*FString::Printf(TEXT("Pad%d"), I));
 		return NAME_None;
 	};
 	const auto IdOf = [this](int32 N)

@@ -1,4 +1,5 @@
 #include "RoundGame.h"
+#include "TowerSquares.h"
 #include "Crowd.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
@@ -146,6 +147,7 @@ void ARoundGame::BeginPlay()
 		if (!Had.IsNone()) CarInfo.StartingWeapon = Had;
 	});
 	{ const FLoadBook::FStep Its(TEXT("surfers")); Surfers->Setup(this, &Roads); }
+	TowerSquares::Settle(Roads, Surfers->Grid);
 	Weapons = GetWorld()->SpawnActor<AArsenal>();
 	{ const FLoadBook::FStep Its(TEXT("weapons")); Weapons->Setup(this); }
 	Thrower = GetWorld()->SpawnActor<AItemThrower>();
@@ -1447,6 +1449,7 @@ void ARoundGame::LinkTowers()
 			T->Rate = FMath::Max(T->Rate, 1.f + H->Stat("AllyFireRate"));
 		}
 	}
+	TowerSquares::Link(*this);
 	FMax::Link(*this);
 	FNewCars::Link(*this);
 	if (Surfers) Surfers->MarkTowersDirty();
@@ -1791,6 +1794,13 @@ bool ARoundGame::CanBuild(int32 SiteIndex, FName Type) const
 	return I && Roads.Sites.IsValidIndex(SiteIndex) && !TowerAt(SiteIndex) && !IsCrowded(SiteIndex, Type) && FBuildRules::Count(*this) < FBuildRules::Most(*this) && FClam::Purse(*this) >= I->BuildXp && !IsOver() && Fits(SiteIndex, Type) && ADamFinale::IsDry(*this, SiteIndex);
 }
 
+int32 ARoundGame::FreePlace(const FBuildSpot& Spot)
+{
+	// Places whose tower was sold get used again first, or the list would run full.
+	for (int32 i = Roads.OwnSites; i < Roads.Sites.Num(); ++i) if (!TowerAt(i)) { Roads.ReuseSite(i, Spot.Where, Spot.Yaw, Spot.Base); return i; }
+	return Roads.AddSite(Spot.Where, Spot.Yaw, Spot.Base);
+}
+
 ATowerActor* ARoundGame::BuildAt(const FBuildSpot& Spot, FName Type)
 {
 	const FTowerInfo* I = FGameData::Get().Tower(Type);
@@ -1798,10 +1808,8 @@ ATowerActor* ARoundGame::BuildAt(const FBuildSpot& Spot, FName Type)
 	// Things may have moved since somebody pointed there.
 	const FBuildSpot Now = FBuildRules::Check(*this, FVector2f(Spot.Where.X, Spot.Where.Y), Type);
 	if (!Now.bOk) return nullptr;
-	// Places whose tower was sold get used again first, or the list would run full.
-	int32 At = INDEX_NONE;
-	for (int32 i = Roads.OwnSites; i < Roads.Sites.Num() && At == INDEX_NONE; ++i) if (!TowerAt(i)) At = i;
-	if (At != INDEX_NONE) Roads.ReuseSite(At, Now.Where, Now.Yaw, Now.Base); else At = Roads.AddSite(Now.Where, Now.Yaw, Now.Base);
+	if (Now.Square != INDEX_NONE) return Build(Now.Square, Type);
+	const int32 At = FreePlace(Now);
 	if (At == INDEX_NONE) return nullptr;
 	ATowerActor* T = Build(At, Type);
 	// A free place without a tower must never stay in the list.

@@ -126,7 +126,7 @@ PLAYERS = {
     "average": ("mixed", {"skill": 0.6, "careless": 0, "fight": 0.7, "chests": 0.65, "stars": 0.8, "keep_away": 7}),
     "planner": ("mixed", {"skill": 0.85, "careless": 0, "fight": 0.7, "chests": 0.65, "stars": 0.8, "keep_away": 7, "place": "smart", "next": "fits", "cards": "plan", "hold_near": "close"}),
 }
-KNOBS = {"between waves": "buy_between", "goal paths": "goal_paths", "goal wallet": "goal_wallet", "skill": "skill", "towers": "towers", "towers per wave": "per_wave", "stars": "stars", "fight": "fight", "keep away": "keep_away", "chests": "chests", "careless": "careless", "full towers": "full", "weapons": "weapons", "to crowd": "to_crowd"}
+KNOBS = {"between waves": "buy_between", "goal paths": "goal_paths", "goal wallet": "goal_wallet", "skill": "skill", "towers": "towers", "towers per wave": "per_wave", "stars": "stars", "fight": "fight", "keep away": "keep_away", "chests": "chests", "careless": "careless", "full towers": "full", "weapons": "weapons", "to crowd": "to_crowd", "special squares": "special"}
 
 
 def player(text, into):

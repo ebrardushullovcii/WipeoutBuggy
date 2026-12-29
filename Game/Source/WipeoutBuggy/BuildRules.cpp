@@ -12,10 +12,12 @@
 #include "TowerActor.h"
 #include "TowerBase.h"
 #include "TunePanel.h"
+#include "TowerSquares.h"
+#include "DamFinale.h"
 #include "WhistlerAct.h"
 
 bool FBuildRules::Knows(const ARoundGame& Round) { return Round.Crowd() && Round.Crowd()->Grid.IsLoaded(); }
-int32 FBuildRules::Most(const ARoundGame& Round) { return FMath::Max(MostTowers, Round.Map().OwnSites); }
+int32 FBuildRules::Most(const ARoundGame& Round) { return MostTowers; }
 int32 FBuildRules::Count(const ARoundGame& Round) { int32 N = 0; for (const ATowerActor* T : Round.AllTowers()) N += T && !MergedTowers::IsMerged(*T); return N; }
 
 bool FBuildRules::CanMerge(FName A, FName B)
@@ -25,21 +27,36 @@ bool FBuildRules::CanMerge(FName A, FName B)
 	return false;
 }
 
-FBuildSpot FBuildRules::Check(const ARoundGame& Round, const FVector2f& At, FName Type)
+FBuildSpot FBuildRules::Check(const ARoundGame& Round, const FVector2f& At, FName Type, const ATowerActor* Leaving)
 {
+	for (int32 i = 0; i < Round.Map().OwnSites; ++i)
+	{
+		const FTowerSite& S = Round.Map().Sites[i];
+		if (TowerSquares::Of(S) == TowerSquares::None || FVector2f::Distance(FVector2f(S.Where.X, S.Where.Y), At) > OntoSquare * 100.f) continue;
+		const ATowerActor* There = Round.TowerAt(i);
+		if (There && There != Leaving) break; // the usual rules say so
+		FBuildSpot Out;
+		Out.Where = S.Where; Out.Yaw = S.Yaw; Out.Base = S.Base; Out.Square = i;
+		if (Round.IsCrowded(i, Type, Leaving)) Out.Why = TEXT("Too close to another tower");
+		else if (!ADamFinale::IsDry(Round, i)) Out.Why = TEXT("Not in the water");
+		else if (!Leaving && Count(Round) >= Most(Round)) Out.Why = FString::Printf(TEXT("%d towers is the most"), Most(Round));
+		else if (Leaving ? !TowerFit::Fits(Round, S, Type) : !Round.Fits(i, Type)) Out.Why = TEXT("It doesn't fit here");
+		else Out.bOk = true;
+		return Out;
+	}
 	if (bSnap) for (int32 i = 0; i < Round.AllTowers().Num(); ++i)
 	{
 		const ATowerActor* T = Round.AllTowers()[i];
-		if (!T || !T->Info || !CanMerge(T->Info->Name, Type) || MergedTowers::Whole(Round, *T)) continue;
+		if (!T || T == Leaving || !T->Info || !CanMerge(T->Info->Name, Type) || MergedTowers::Whole(Round, *T)) continue;
 		const FVector2f There(T->GetActorLocation().X, T->GetActorLocation().Y), D = At - There;
 		if (FMath::Abs(D.Size() / 100.f - SnapTo) > 5.f || D.IsNearlyZero()) continue;
-		FBuildSpot S = Look(Round, There + D.GetSafeNormal() * SnapTo * 100.f, Type);
+		FBuildSpot S = Look(Round, There + D.GetSafeNormal() * SnapTo * 100.f, Type, Leaving);
 		if (S.bOk) { S.Partner = i; return S; }
 	}
-	return Look(Round, At, Type);
+	return Look(Round, At, Type, Leaving);
 }
 
-FBuildSpot FBuildRules::Look(const ARoundGame& Round, const FVector2f& Pointed, FName Type)
+FBuildSpot FBuildRules::Look(const ARoundGame& Round, const FVector2f& Pointed, FName Type, const ATowerActor* Leaving)
 {
 	// The two that cars drive through need traces to find out how they stand. On half metres that happens once per place and not in every frame.
 	const bool bGate = Type == "RampTower" || Type == "LifeguardPost";
@@ -86,13 +103,14 @@ FBuildSpot FBuildRules::Look(const ARoundGame& Round, const FVector2f& Pointed, 
 	if (High - Low > Steepest || Back > High + 100.f) return No(TEXT("Too steep"));
 	if (bBehind) return No(TEXT("Something is in the way"));
 
-	if (Count(Round) >= Most(Round)) { Out.Why = FString::Printf(TEXT("%d towers is the most"), Most(Round)); return Out; }
-	for (const ATowerActor* T : Round.AllTowers()) if (T)
+	if (!Leaving && Count(Round) >= Most(Round)) { Out.Why = FString::Printf(TEXT("%d towers is the most"), Most(Round)); return Out; }
+	for (const ATowerActor* T : Round.AllTowers()) if (T && T != Leaving)
 	{
 		// The two halves of a merged tower stand in its middle, but they come back to their own places.
 		const float Room = Between(T->Info ? T->Info->Name : NAME_None, Type) * 100.f - 1.f;
 		if (FVector::Dist2D(T->GetActorLocation(), Out.Where) < Room || (T->Site && FVector::Dist2D(T->Site->Where, Out.Where) < Room)) return No(TEXT("Too close to another tower"));
 	}
+	for (int32 i = 0; i < Map.OwnSites; ++i) if (TowerSquares::Of(Map.Sites[i]) != TowerSquares::None && !Round.TowerAt(i) && FVector::Dist2D(Map.Sites[i].Where, Out.Where) < Between(Type, NAME_None) * 100.f - 1.f) return No(TEXT("Keep the special square free, or build on it"));
 	if (Round.Crowd()->Special.IsCastle(At, 900.f)) return No(TEXT("A sandcastle is in the way"));
 	if (const AFinds* Finds = AFinds::Of(&Round); Finds && Finds->IsTaken(At, bVan ? 950.f : 600.f)) return No(TEXT("Something is in the way"));
 	for (const FRoad& R : Map.Roads)
@@ -104,8 +122,8 @@ FBuildSpot FBuildRules::Look(const ARoundGame& Round, const FVector2f& Pointed, 
 	int32 Open = 0;
 	for (int32 k = 0; k < 16; ++k) Open += Grid.CanWalk(At + FVector2f(FMath::Cos(k * PI / 8.f), FMath::Sin(k * PI / 8.f)) * 800.f);
 	if (Open < 11) return No(TEXT("Too tight, nobody could get past"));
-	if (const ABuggyPawn* Car = Round.Car(); Car && FVector::Dist2D(Car->GetActorLocation(), Out.Where) < 650.f) return No(TEXT("Your car is in the way"));
-	if (!FWhistler::Room(Round, Type)) return No(TEXT("One post for each beach is enough"));
+	if (const ABuggyPawn* Car = Leaving ? nullptr : Round.Car(); Car && FVector::Dist2D(Car->GetActorLocation(), Out.Where) < 650.f) return No(TEXT("Your car is in the way"));
+	if (!Leaving && !FWhistler::Room(Round, Type)) return No(TEXT("One post for each beach is enough"));
 	FTowerSite Site;
 	Site.Where = Out.Where; Site.Yaw = Out.Yaw; Site.Base = Out.Base; Site.bAdded = true;
 	if (!TowerFit::Fits(Round, Site, Type)) return No(TEXT("The ramp needs level ground"));
@@ -138,7 +156,7 @@ namespace BuildPage
 	{
 		UTunePanel* Me = &Panel;
 		const auto G = [Me] { const UWorld* W = Me->World(); const ARoundController* C = W ? Cast<ARoundController>(W->GetFirstPlayerController()) : nullptr; return C ? C->GetRound() : nullptr; };
-		P.Switch(TEXT("Build anywhere, not only on the squares"), "BuildAnywhere", [] { return FBuildRules::bAnywhere; }, [](bool b) { FBuildRules::bAnywhere = b; });
+		P.Switch(TEXT("Build anywhere, not only on the map's own places"), "BuildAnywhere", [] { return FBuildRules::bAnywhere; }, [](bool b) { FBuildRules::bAnywhere = b; });
 		P.Number(TEXT("Room between two towers"), TEXT("m"), "BuildRoom", 1, 8, 40, 0, [] { return FBuildRules::FromTowers; }, [](double V) { FBuildRules::FromTowers = V; }).Starts(14);
 		P.Number(TEXT("Distance to the middle of a road"), TEXT("m"), "BuildFromRoad", 1, 0, 30, 0, [] { return FBuildRules::FromRoads; }, [](double V) { FBuildRules::FromRoads = V; }).Starts(12);
 		P.Number(TEXT("Distance to the tank"), TEXT("m"), "BuildFromTank", 2, 14, 80, 0, [] { return FBuildRules::FromTank; }, [](double V) { FBuildRules::FromTank = V; }).Starts(26);
