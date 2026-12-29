@@ -1316,11 +1316,13 @@ void ACrowd::RideBreaker(FSurfer& S, float Dt)
 		if (!Grid.CanWalk(From) || !Grid.CanWalk(To) || Grid.Left(To) < 0.f) return false;
 		const int32 Steps = FMath::Max(1, FMath::CeilToInt(D.Size() / (Grid.CellSize() * .45f)));
 		float Prev = Grid.HeightAt(From);
+		const AFinds* Finds = AFinds::Of(Round);
 		for (int32 i = 1; i <= Steps; ++i)
 		{
 			const FVector2f P = From + D * (float(i) / Steps);
 			const float Z = Grid.HeightAt(P);
 			if (!Grid.CanWalk(P) || FMath::Abs(Z - Prev) > 55.f) return false;
+			if (Finds && (i == Steps || i % 5 == 0) && Finds->IsTaken(P, 30.f)) return false;
 			Prev = Z;
 		}
 		if (bTowersDirty || BuiltForTowers != Round->AllTowers().Num()) RebuildTowers();
