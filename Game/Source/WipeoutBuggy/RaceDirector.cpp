@@ -726,8 +726,8 @@ void ARaceDirector::EndRace()
 	if (bMissed) { ResultLines.Add({ TEXT("You weren't on it"), 0, TEXT("-") }); if (!bMissedPays) return; } // like running out of time: no finish, no points
 	else
 	{
-		bNewBest = !FRaceFeel::bFast && (BestTime <= 0.f || Me.Time < BestTime); // faster cars on a longer track can't be compared
-		ResultLines.Add({ bNewBest && BestTime > 0.f ? TEXT("Your time, a new record!") : BestTime > 0.f && !bNewBest && !FRaceFeel::bFast ? FString::Printf(TEXT("Your time. Best: %s"), *Clock2(BestTime)) : FString(TEXT("Your time")), 0, Clock2(Me.Time) });
+		bNewBest = !FRaceFeel::IsFast() && (BestTime <= 0.f || Me.Time < BestTime); // faster cars on a longer track can't be compared
+		ResultLines.Add({ bNewBest && BestTime > 0.f ? TEXT("Your time, a new record!") : BestTime > 0.f && !bNewBest && !FRaceFeel::IsFast() ? FString::Printf(TEXT("Your time. Best: %s"), *Clock2(BestTime)) : FString(TEXT("Your time")), 0, Clock2(Me.Time) });
 		if (bNewBest) { BestTime = Me.Time; if (Mine) Mine->RememberTime(Track->TrackName, BestTime); }
 	}
 	const bool bWon = Place == 1 && !bMissed;

@@ -54,7 +54,12 @@ namespace RaceStretch
 			It->RegisterAllComponents();
 			++Count;
 		}
-		for (TActorIterator<ADriveMap> It(W); It; ++It) It->WaterLevel *= By;
+		for (TActorIterator<ADriveMap> It(W); It; ++It)
+		{
+			It->WaterLevel *= By; It->PlayMin *= By; It->PlayMax *= By;
+			It->Start.SetLocation(It->Start.GetLocation() * By);
+			for (FTransform& R : It->Recovery) R.SetLocation(R.GetLocation() * By);
+		}
 		Track(*Road, By);
 		FRaceFeel::LongerNow = By;
 		UE_LOG(LogTemp, Display, TEXT("RaceStretch: %d things and the road, %.2f times as big. The race is %.0f m long now"), Count, By, Road->Length);

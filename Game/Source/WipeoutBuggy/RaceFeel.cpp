@@ -68,7 +68,7 @@ float FRaceFeel::RivalSize(const FVector& At)
 
 void FRaceFeel::Lift(FCarInfo& Info)
 {
-	if (!bFast || Base <= 0.f) return;
+	if (!IsFast() || Base <= 0.f) return;
 	const FCarInfo Best = FGameData::Get().Car(Info.Name, FCarModel::Levels(2));
 	for (const TCHAR* Stat : { TEXT("TopSpeed"), TEXT("Acceleration"), TEXT("BoostSpeed"), TEXT("BoostAcceleration"), TEXT("CornerGrip"), TEXT("Steering"), TEXT("BrakePower"), TEXT("Damping") })
 	{
@@ -79,7 +79,7 @@ void FRaceFeel::Lift(FCarInfo& Info)
 
 void FRaceFeel::MakeFaster(UBuggyTuning& T)
 {
-	if (!bFast || RealSpeed == 1.f) return;
+	if (!IsFast() || RealSpeed == 1.f) return;
 	for (float* V : { &T.TopSpeed, &T.BoostTopSpeed, &T.EngineAccel, &T.BoostAccel, &T.DriftHoldSpeed, &T.SideGrip, &T.BrakeAccel }) *V *= RealSpeed;
 }
 
@@ -117,7 +117,7 @@ namespace RaceFeelPage
 	{
 		UTunePanel* Me = &Panel;
 		Share(P, TEXT("ALL OF IT: how fast a race feels (0 is as it was before)"), "RaceFeel", 10, 200, FRaceFeel::Strength);
-		P.Switch(TEXT("FASTER RACES: faster cars now, and a longer Salt Rush from the next start of the race"), "RaceFast", [] { return FRaceFeel::bFast; }, [Me](bool b) { FRaceFeel::bFast = b; ++Me->Version; }).EveryCar();
+		P.Switch(TEXT("FASTER RACES: faster cars on a longer track, from the next time a race loads. So far only Salt Rush"), "RaceFast", [] { return FRaceFeel::bFast; }, [](bool b) { FRaceFeel::bFast = b; }).EveryCar();
 		Share(P, TEXT("Motion blur"), "RaceFeelBlur", 5, 100, FRaceFeel::Blur);
 		Share(P, TEXT("Camera height, of your own"), "RaceFeelLow", 4, 130, FRaceFeel::Low);
 		Share(P, TEXT("Camera distance, of your own"), "RaceFeelNear", 4, 130, FRaceFeel::Near);

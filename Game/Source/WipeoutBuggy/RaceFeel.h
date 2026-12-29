@@ -46,8 +46,8 @@ struct FRaceFeel
 	static void Update(const ABuggyPawn& Car, FNow& Now, float Dt);
 
 	/**
-	 * F1: faster races, one switch for all of it. New cars start faster, every car gets faster on top, and the tracks that are ready for it get longer, see RaceStretch.cpp.
-	 * Off, cars and tracks are as they were.
+	 * F1: faster races, one switch for all of it. New cars start faster, every car gets faster on top, and the track gets longer, see RaceStretch.cpp.
+	 * It counts from the next time a race loads, and only on tracks that are ready for it: nobody drives faster cars on a road that is too short for them.
 	 */
 	static inline bool bFast = false;
 	/** With faster races: how fast every car is, the player's and with it the rivals'. 1 is as in the garage. */
@@ -57,6 +57,8 @@ struct FRaceFeel
 	static float LongerFor(FName Track) { return bFast && Track == "SaltRush" ? Longer : 1.f; }
 	/** How much longer the race that is loaded right now is. */
 	static inline float LongerNow = 1.f;
+	/** Is it a race with faster cars? */
+	static bool IsFast() { return LongerNow > 1.f; }
 	static void MakeFaster(UBuggyTuning& Tuning);
 
 	/**
