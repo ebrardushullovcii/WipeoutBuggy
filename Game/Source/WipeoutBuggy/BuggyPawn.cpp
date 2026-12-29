@@ -1267,17 +1267,17 @@ void ABuggyPawn::MakeEffects(float Dt)
 	// Specks in the air on both sides of the road. They stand still, and the car drives past them: the eye reads its speed from what is close.
 	if (RaceNow.bOn && !bWrecked)
 	{
-		const float Speed = float(State.Velocity.Size2D()) * 0.01f;
-		RaceNow.DebtOfSpecks = FMath::Min(RaceNow.DebtOfSpecks + Dt * Speed * 2.2f * FRaceFeel::Specks * FRaceFeel::Strength, 12.f);
+		const float Pace = float(State.Velocity.Size2D()) * 0.01f;
+		RaceNow.DebtOfSpecks = FMath::Min(RaceNow.DebtOfSpecks + Dt * Pace * 2.2f * FRaceFeel::Specks * FRaceFeel::Strength, 12.f);
 		const FVector Ahead = State.Velocity.GetSafeNormal2D(), Right(-Ahead.Y, Ahead.X, 0.);
 		for (; RaceNow.DebtOfSpecks >= 1.f; RaceNow.DebtOfSpecks -= 1.f)
 		{
-			FPuff P;
-			P.Pos = GetActorLocation() + Ahead * RaceNow.Dice.FRandRange(1800.f, 3600.f) + Right * (RaceNow.Dice.FRandRange(260.f, 900.f) * (RaceNow.Dice.FRand() < 0.5f ? 1.f : -1.f)) + FVector(0, 0, RaceNow.Dice.FRandRange(-20.f, 260.f));
-			P.Vel = RaceNow.Dice.GetUnitVector() * 40.f; P.Size = RaceNow.Dice.FRandRange(3.f, 8.f); P.Grow = 1.f; P.Life = FMath::Clamp(60.f / FMath::Max(Speed, 6.f), 1.f, 4.f); P.Gravity = 0.f; P.Drag = 0.2f;
-			P.Color = FLinearColor(0.95f, 0.88f, 0.72f); P.Glow = 0.35f;
-			P.Rot = FRotator(RaceNow.Dice.FRandRange(0.f, 360.f), RaceNow.Dice.FRandRange(0.f, 360.f), 0);
-			Puffs->Add(P);
+			FPuff Speck;
+			Speck.Pos = GetActorLocation() + Ahead * RaceNow.Dice.FRandRange(1800.f, 3600.f) + Right * (RaceNow.Dice.FRandRange(260.f, 900.f) * (RaceNow.Dice.FRand() < 0.5f ? 1.f : -1.f)) + FVector(0, 0, RaceNow.Dice.FRandRange(-20.f, 260.f));
+			Speck.Vel = RaceNow.Dice.GetUnitVector() * 40.f; Speck.Size = RaceNow.Dice.FRandRange(3.f, 8.f); Speck.Grow = 1.f; Speck.Life = FMath::Clamp(60.f / FMath::Max(Pace, 6.f), 1.f, 4.f); Speck.Gravity = 0.f; Speck.Drag = 0.2f;
+			Speck.Color = FLinearColor(0.95f, 0.88f, 0.72f); Speck.Glow = 0.35f;
+			Speck.Rot = FRotator(RaceNow.Dice.FRandRange(0.f, 360.f), RaceNow.Dice.FRandRange(0.f, 360.f), 0);
+			Puffs->Add(Speck);
 		}
 	}
 
