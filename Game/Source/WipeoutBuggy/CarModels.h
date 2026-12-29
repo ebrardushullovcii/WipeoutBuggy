@@ -73,6 +73,13 @@ struct FCarModel
 	FVector NextPipe = FVector::ZeroVector;
 	/** Only the exhaust on the right, nothing on the left. */
 	bool bOnePipe = false;
+	/** Moving part carrying these outlets. None means they are fixed to the body. */
+	FName ExhaustPart;
+	static constexpr int32 MaxJets = 8;
+	int32 JetCount() const { return FMath::Clamp(Pipes * (bOnePipe ? 1 : 2), 1, MaxJets); }
+	// Right, left, then the next pair back along the engine.
+	FVector PipeSide(int32 i) const { return FVector(1, !bOnePipe && i % 2 ? -1 : 1, 1); }
+	FVector PipeAt(int32 i) const { return (Exhaust + NextPipe * (bOnePipe ? i : i / 2)) * PipeSide(i); }
 	float FlameSize = 1.f, DustSize = 1.f;
 	/** Only for cars without recordings in art/sound: below 1 a big slow engine, above 1 a small quick one. */
 	float EnginePitch = 1.f;

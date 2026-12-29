@@ -32,6 +32,8 @@ struct FRaceWarning
 	int32 Racer = -1;
 	bool bRed = true;
 	FString Tag;
+	FVector At = FVector::ZeroVector;
+	int32 Source = -1;
 };
 
 struct FRaceResultLine { FString Text; int32 Points = 0; FString Plain; };

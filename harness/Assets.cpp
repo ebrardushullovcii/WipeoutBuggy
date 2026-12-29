@@ -48,7 +48,7 @@ bool HasAsset_(const FString& Path)
 	if (Path.StartsWith(TEXT("/Game/Art/Crowd/")) && Path.EndsWith(TEXT("_0"))) return true;
 	if (Path.StartsWith(TEXT("/Game/Maps/"))) return true;
 	if (Path == TEXT("/Game/Art/Driver/Driver") || (Path.StartsWith(TEXT("/Game/Art/Drivers/")) && Path.EndsWith(TEXT("/Driver")))) return true;
-	if (Path == TEXT("/Game/Art/Buggy/Body") || (Path.StartsWith(TEXT("/Game/Art/Cars/")) && Path.EndsWith(TEXT("/Body")))) return true;
+	if (Path == TEXT("/Game/Art/Car/Body") || (Path.StartsWith(TEXT("/Game/Art/Cars/")) && Path.EndsWith(TEXT("/Body")))) return true;
 	return false;
 }
 

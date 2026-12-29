@@ -37,7 +37,13 @@ struct FSeeCar
 	static void Learn(FName Who, const FBox& Box);
 	/** The box of a model has room for everything he ever does with his arms and his board. What stands there is a bit more than half as big, and what sticks out on his roof more than that. */
 	static inline float BodyShare = 0.75f;
-	static FBody BodyOf(const FSurfer& S);
+	/**
+	 * What sticks out of him counts too once it covers most of the car: then the time until he isn't drawn runs as well. This much of his box, and the same as BodyShare is off.
+	 * More than half of the car's width has to be behind it, so he doesn't disappear only because he stands beside it.
+	 */
+	static inline float EdgeShare = 0.75f;
+	static FBody BodyOf(const FSurfer& S) { return BodyOf(S, BodyShare); }
+	static FBody BodyOf(const FSurfer& S, float Share);
 	/** How much of the way from one place to another is free of him, from 0 to 1. Grow makes him that much bigger all around. */
 	static float FreeOf(const FBody& Body, const FVector& From, const FVector& To, float Grow);
 	/** With so many in the way at once, the camera has risen as far as it does for them: this share of what it does in a thick crowd. From higher up more is in the picture, and that costs. */
@@ -74,6 +80,8 @@ struct FSeeCar
 		const float Side = FMath::Max(FMath::Abs(P.X * View.Way.Y - P.Y * View.Way.X) - Half, 0.f), Over = FMath::Max3(Low - Line, Line - Top, 0.f);
 		return Side * Side + Over * Over < FMath::Square(View.Radius * Share);
 	}
+	/** Does most of the car's width lie behind him with all that sticks out? ToCar goes from the lens to the car. */
+	static bool EdgeCovers(const FView& View, const FSurfer& S, const FVector& Foot, const FVector& ToCar);
 	/** How much of them is seen in this picture. Moves softly, and waits a moment before it grows back, so nobody at the edge flickers. Writes only to this surfer, so workers may call it. */
 	static float Keep(const FView& View, FSurfer& S, const FVector& Foot, float Wide, float Dt);
 	/** Makes somebody that small, for their place now and for the one before. Fade is how see-through they are. */

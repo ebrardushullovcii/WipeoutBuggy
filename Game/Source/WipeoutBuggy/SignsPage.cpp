@@ -1,6 +1,7 @@
 // The F1 page "Signs": which signs are on the screen while driving, in a round and in a race.
 #include "CalmScreen.h"
 #include "CrowdArrow.h"
+#include "EdgeGuide.h"
 #include "RaceGameMode.h"
 #include "RoundController.h"
 #include "TunePanel.h"
@@ -19,6 +20,7 @@ namespace SignsPage
 		P.Number(TEXT("Few: how big they are"), TEXT("%"), "SignsSize", 5, 40, 100, 0, [] { return FMath::RoundToDouble(FCalmScreen::Size * 100.0); }, [](double V) { FCalmScreen::Size = float(V / 100.0); }).Starts(65).EveryCar();
 		P.Number(TEXT("Few: how long a sign stays"), TEXT(" s"), "SignsStay", 0.5, 1, 15, 1, [] { return (double)FCalmScreen::Stay; }, [](double V) { FCalmScreen::Stay = float(V); }).Starts(4).EveryCar();
 		P.Number(TEXT("Few: edge arrows (up to two plus the boss in rounds)"), TEXT(""), "SignsArrows", 1, 0, 3, 0, [] { return (double)FCalmScreen::Arrows; }, [](double V) { FCalmScreen::Arrows = FMath::RoundToInt(V); }).Starts(2).EveryCar();
+		P.Switch(TEXT("Edge arrows follow the camera"), "SignsCameraArrows", [] { return EdgeGuide::bFollowCamera; }, [](bool b) { EdgeGuide::bFollowCamera = b; }).Starts(1).EveryCar();
 		P.Switch(TEXT("Gold chests on the road, map and edge"), "SignsGoldChests", [] { return FCalmScreen::bGoldChests; }, [](bool b) { FCalmScreen::bGoldChests = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("Keep a tower hit marked for"), TEXT("s"), "SignsTowerHit", .5, 0, 6, 1, [] { return double(FCrowdArrow::HitSeconds); }, [](double V) { FCrowdArrow::HitSeconds = float(V); }).Starts(3).EveryCar();
 		P.Number(TEXT("Look for stragglers when this many are left"), TEXT(""), "SignsLastFew", 1, 1, 12, 0, [] { return double(FCrowdArrow::LastFew); }, [](double V) { FCrowdArrow::LastFew = FMath::RoundToInt(V); }).Starts(5).EveryCar();

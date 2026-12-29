@@ -18,6 +18,8 @@ namespace CrowdPage
 	static FTunePageMaker Page(TEXT("Crowd"), 42, [](FTunePage& P, UTunePanel& Panel)
 	{
 		UTunePanel* Me = &Panel;
+		P.Switch(TEXT("Breaking waves from wave 6 (makes Medium much harder)"), "BreakingWaves", [] { return ACrowd::bBreakingWaves; }, [](bool b) { ACrowd::bBreakingWaves = b; }).Starts(0).EveryCar();
+		P.Switch(TEXT("Smaller flamingos and thinner Storm Grid"), "SmallWeapons", [] { return ACrowd::bSmallWeapons; }, [](bool b) { ACrowd::bSmallWeapons = b; }).Starts(0).EveryCar();
 		P.Switch(TEXT("Beaten surfers and things on the ground follow slopes"), "RestOnSlopes", [] { return AArsenal::bRestOnSlopes; }, [](bool b) { AArsenal::bRestOnSlopes = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("Most surfers at once"), TEXT(""), "CrowdMost", 50, 50, 1500, 0, [] { return ACrowd::MostAtOnce(); }, [](double V) { ACrowd::MostHere = FMath::RoundToInt(V); }).Starts(FGameData::Get().Rule("MostEnemiesAlive"));
 		const auto Flood = [&P](const TCHAR* Name, const TCHAR* Unit, FName Key, float& Value, double Times, double Step, double Most)

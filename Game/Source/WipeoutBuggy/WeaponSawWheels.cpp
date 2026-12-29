@@ -153,12 +153,7 @@ private:
 	/** It steers and bounces with its wheel, but it has a spin of its own. Spread turns the front ones ahead and the rear ones back. */
 	FTransform HubNow(int32 i, float Spread) const
 	{
-		float Up[4]; WheelsUp(Up);
-		const bool bRight = i % 2 == 1, bFront = i < 2;
-		FVector At = WheelAt(Car()->Model(), i, Up[i]);
-		At.X = bRight ? -HubSide(i) : HubSide(i);
-		const float Yaw = (bFront ? Car()->GetState().SteerAngle : 0.f) + (bRight ? 180.f : 0.f) + (bFront == bRight ? -Spread : Spread);
-		return FTransform(FQuat(FRotator(0, Yaw, 0)), At, FVector(HubSize())) * BodyNow();
+		return Car()->SawHub(i, HubSide(i), Spread, HubSize());
 	}
 
 	// ---------------------------------------------------------------- the round blades

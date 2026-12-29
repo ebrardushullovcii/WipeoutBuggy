@@ -226,6 +226,8 @@ void ARoundGame::Restart(bool bKeepSeed)
 	Acting = WhoActs(DriverName(), &KevinDice);
 	// The menu says which car. Without it, so in tests, it stays the one that's there.
 	if (bNewSetup && Buggy) Buggy->DriveThis(Setup.Car);
+	// A test that starts straight on a map has no setup and drives the buggy. -RoundCar=Dragster picks another one, for example for -SpeedTest=crowd_1000 -SpeedCompare=BoostJets.
+	if (FString Asked; !bSetup && Buggy && FParse::Value(FCommandLine::Get(), TEXT("RoundCar="), Asked)) Buggy->DriveThis(FName(*Asked));
 	bNewSetup = false;
 	TakeCar();
 	Dice.Initialize(RoundSeed);
@@ -1281,17 +1283,20 @@ void ARoundGame::DriveIntoSurfers(float Dt)
 	const double Now = Surfers->Clock();
 	const FVector2f Box = Buggy->Model().Box * Buggy->GetSize();
 	const FDamageFrom Ram{ INDEX_NONE, "Ram" };
-	int32 Bumps = 0;
+	int32 Bumps = 0, CrestHits = 0;
+	const float Spray = B.bBoosting && ACrowd::bBreakingWaves ? 260.f : 0.f;
 	for (int32 b = 0; b < Surfers->BossIndices().Num(); ++b)
 	{
 		const int32 Idx = Surfers->BossIndices()[b];
 		if (Surfers->Surfers.IsValidIndex(Idx)) Surfers->BossMeetsCar(Surfers->Surfers[Idx]);
 	}
-	for (FSurfer* S : Surfers->Gather(C, FMath::Max(Box.Size() + 110.f, 340.f * Buggy->GetSize())))
+	for (FSurfer* S : Surfers->Gather(C, FMath::Max(Box.Size() + 110.f, 340.f * Buggy->GetSize()) + Spray))
 	{
 		if (S->Info->bBoss || Surfers->Newer.InRing(*S)) continue;
 		const FVector L = Inv.InverseTransformPosition(S->Pos);
-		if (S->Mood == ESurferMood::Fly || S->Mood == ESurferMood::Ride || S->Mood == ESurferMood::Held || Now < S->FlatUntil || FMath::Abs(L.X) > Box.X + 40.f || FMath::Abs(L.Y) > Box.Y + 40.f || L.Z < -230.f || L.Z > (S->Info->bFlies ? 230.f : 120.f)) continue;
+		const bool bBreaking = Now < S->SoftUntil;
+		const float Wash = bBreaking && L.X > 0 && Speed > CarInfo.RamMinSpeed ? Spray : 0.f;
+		if (S->Mood == ESurferMood::Fly || S->Mood == ESurferMood::Ride || S->Mood == ESurferMood::Held || Now < S->FlatUntil || FMath::Abs(L.X) > Box.X + 40.f || FMath::Abs(L.Y) > Box.Y + 40.f + Wash || L.Z < -230.f || L.Z > (S->Info->bFlies ? 230.f : 120.f)) continue;
 		if (Trick.Meets(*this, *S)) continue;
 		if (Speed > CarInfo.RamMinSpeed * 0.8f && Now >= S->RammedUntil)
 		{
@@ -1301,10 +1306,22 @@ void ARoundGame::DriveIntoSurfers(float Dt)
 			const FVector2f Out = (S->Flat() - C).GetSafeNormal();
 			S->Vel = FVector(V.X, V.Y, 0) * 0.8;
 			const float Slow = 1.f - S->Info->RamSpeedLoss * CarInfo.RamSlowdown * S->Part; // driving through a flood costs what driving through a crowd did
-			const bool bFlat = S->bRodeToCar || (ACrowd::bFlattenSmall && Speed >= ACrowd::FastFrom && S->Info->Name == "SmallSurfer");
+			if (bBreaking)
+			{
+				// Split around the bonnet. Give every row a clear way out, even at full boost.
+				const FVector2f Aim = V.GetSafeNormal(), Side(-Aim.Y, Aim.X);
+				const float Across = FVector2f::DotProduct(Side, Out) < 0.f ? -1.f : 1.f;
+				const FVector2f Throw = V * .55f + Side * (Across * (B.bBoosting ? 1180.f : 820.f));
+				S->Kick = FVector(Throw.X, Throw.Y, 710.f + 250.f * S->Look);
+			}
+			const bool bFlat = bBreaking || S->bRodeToCar || (ACrowd::bFlattenSmall && Speed >= ACrowd::FastFrom && S->Info->Name == "SmallSurfer");
 			Surfers->Hurt(*S, FMath::Max(CarInfo.RamDamage * Speed / Buggy->Tuning().TopSpeed, bFlat ? S->Health * 1.01f : 0.f), Ram);
-			Buggy->Bump(Slow, CarInfo.RamMinSpeed);
-			HurtCar(S->Info->RamHurtsCar * CarInfo.RamDamageTaken * S->Part * (S->bRodeToCar ? FNonstop::Num("SurfHitShare") : 1.f), S->Info->Name.ToString() + TEXT(" rammed"));
+			if (bBreaking) CrestHits += int32(S->bDead);
+			else
+			{
+				Buggy->Bump(Slow, CarInfo.RamMinSpeed);
+				HurtCar(S->Info->RamHurtsCar * CarInfo.RamDamageTaken * S->Part * (S->bRodeToCar ? FNonstop::Num("SurfHitShare") : 1.f), S->Info->Name.ToString() + TEXT(" rammed"));
+			}
 			if (!S->bDead) { Surfers->Anger(*S); Surfers->KnockDown(*S, FVector(V.X * 0.75f + Out.X * 260.f, V.Y * 0.75f + Out.Y * 260.f, 380.f)); }
 			{ const FWeaponShow::FScope Fall(NAME_None, FWeaponShow::Falls); Effects->Foam(S->Pos + FVector(0, 0, 80), 0.6f); }
 			++Bumps;
@@ -1319,6 +1336,12 @@ void ARoundGame::DriveIntoSurfers(float Dt)
 		}
 	}
 	if (Bumps) Noise("Ram", At, FMath::Min(0.6f + Bumps * 0.15f, 1.2f));
+	if (CrestHits && Now >= Surfers->NextCrestImpact)
+	{
+		Surfers->NextCrestImpact = Now + .4;
+		Buggy->Shake(B.bBoosting ? .48f : .32f);
+		Noise("PersonalWave", At, .8f);
+	}
 }
 
 void ARoundGame::Garage(float Dt)
