@@ -1458,7 +1458,12 @@ void SRoundScreens::SquareTags(const FPainter& P) const
 		if (Kind == TowerSquares::None || Far > From || Round->TowerAt(i) || ((Site.Where - Eye) | Look) < 0. || !Project(Site.Where + FVector(0, 0, 420), S) || S.X < 90 || S.X > W - 90 || S.Y < 180 || S.Y > H - 60) continue;
 		const float R = FMath::GetMappedRangeValueClamped(FVector2f(1500.f, From), FVector2f(30.f, 17.f), Far);
 		// Chests come first. Without room of its own it stays away.
-		if (FVector2f Free; Room.Tag(S, R + 4.f, R + 4.f, R + 4.f, Free)) TowerSquares::Draw(P.Faded(FMath::Clamp((From - Far) / 1500.f, 0.f, 1.f)), Kind, Free, R);
+		if (FVector2f Free; Room.Tag(S, R + 4.f, R + 4.f, R + 4.f, Free))
+		{
+			const FPainter Icon = P.Faded(FMath::Clamp((From - Far) / 1500.f, 0.f, 1.f));
+			TowerSquares::Draw(Icon, Kind, Free, R);
+			P.Layer = Icon.Layer;
+		}
 	}
 }
 
@@ -2045,6 +2050,7 @@ void SRoundScreens::BuildMap(FPainter& P)
 		const bool bSuits = Gives != TowerSquares::None && !Pick.IsNone() && TowerSquares::Helps(Gives, Pick) && Round->Fits(i, Pick);
 		FPainter Own = P.Faded(Gives == TowerSquares::None || Pick.IsNone() || bSuits ? 1.f : .3f);
 		if (Gives != TowerSquares::None) { Own.Shape(Q, TowerSquares::Color(Gives).CopyWithNewOpacity(.5f)); Own.Line(Q, Ink, 7); Own.Line(Q, TowerSquares::Color(Gives), 4); }
+		P.Layer = Own.Layer;
 		if (bOn || (!bQuietGround && !bCompare && !Pick.IsNone() && Far < .65f)) { P.Line(Q, bOn ? Ink : Cream, 9); P.Line(Q, bOn ? Mustard : Teal, 5); }
 		const float Size = FMath::Clamp(FVector2f::Distance(Q[0], Q[1]) * .55f, 30.f - Far * 12.f, 58.f);
 		if (Gives != TowerSquares::None)
@@ -2078,12 +2084,16 @@ void SRoundScreens::BuildMap(FPainter& P)
 		const FString On = Spots.Current.ToString();
 		const int32 At = OnGround() || bHeld ? Aim.Square : Pad != INDEX_NONE ? Pad : On.StartsWith(TEXT("Pad")) && (!bMouse || bOver) ? FCString::Atoi(*On.Mid(3)) : INDEX_NONE;
 		FVector2f Mid;
-		if (M.Sites.IsValidIndex(At) && !Round->TowerAt(At) && TowerSquares::Of(M.Sites[At]) != TowerSquares::None && (SpotSays.bGood || SpotSays.Text.IsEmpty()) && Project(M.Sites[At].Where + FVector(0, 0, 60), Mid))
+		if (M.Sites.IsValidIndex(At) && !Round->TowerAt(At) && TowerSquares::Of(M.Sites[At]) != TowerSquares::None && Project(M.Sites[At].Where + FVector(0, 0, 60), Mid))
 		{
 			const FString Gives = TowerSquares::Says(TowerSquares::Of(M.Sites[At]), Pick);
 			const FBuildSpot Spot = Pick.IsNone() ? FBuildSpot() : FBuildRules::Check(*Round, FVector2f(M.Sites[At].Where.X, M.Sites[At].Where.Y), Pick);
 			if (!Pick.IsNone() && !Spot.bOk && !Spot.Why.IsEmpty()) SpotSays = { Spot.Why, Mid, false, 0.f };
-			else SpotSays = { SpotSays.Text.IsEmpty() ? Gives : Gives + TEXT("   /   ") + SpotSays.Text, Mid, true, 0.f };
+			else
+			{
+				const bool Suits = TowerSquares::Helps(TowerSquares::Of(M.Sites[At]), Pick);
+				SpotSays = { !Suits || SpotSays.Text.IsEmpty() ? Gives : Gives + TEXT("   /   ") + SpotSays.Text, Mid, Suits && SpotSays.bGood, 0.f };
+			}
 		}
 	}
 	Figures(P);

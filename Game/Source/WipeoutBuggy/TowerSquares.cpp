@@ -75,6 +75,7 @@ namespace TowerSquares
 			return Kind == TowerSigns::Flyers ? Who + TEXT(" doesn't aim at flyers") : TEXT("No help for ") + Who;
 		}
 		FString Out = FString::Printf(TEXT("%d%% %s"), FMath::RoundToInt(Amount(Kind) * 100.f), *R->Text("Line"));
+		if (Kind == TowerSigns::Slow) Out += FString::Printf(TEXT(" for %.1fs"), SlowFor >= 0.f ? SlowFor : R->Num("Seconds"));
 		if (Kind == TowerSigns::Flyers && I)
 			if (const FDataRow* F = FGameData::Get().Table("tower_flyers").Find(Tower); F && F->Name("HitsFlyers") == "Path")
 				Out += FString::Printf(TEXT(", from tier %d of %s"), F->Int("FromTier"), *FPathLines::DisplayName(F->Name("Path")));

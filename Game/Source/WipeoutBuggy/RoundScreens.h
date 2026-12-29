@@ -147,6 +147,7 @@ public:
 	const FBuildSpot& TestAim() const { return Aim; }
 	void TestFocus(FName Spot) { Spots.Focus(Spot); }
 	/** Where it is, in the units things are painted in, for a test that clicks. */
+	FString TestSquareText() const { return SpotSays.Text; }
 	FVector2f TestSpot(FName Spot) const { return Spots.MiddleOf(Spot); }
 
 private:

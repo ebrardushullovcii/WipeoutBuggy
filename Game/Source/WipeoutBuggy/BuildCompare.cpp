@@ -8,6 +8,7 @@
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
+#include "TowerSquares.h"
 
 using namespace Sign;
 
@@ -47,8 +48,11 @@ void SRoundScreens::Compare(FPainter& P)
 	ATowerActor* BuyWith = nullptr;
 	const bool Ready = Mate && MergedTowers::Offered(*Round, T, BuyWith, Recipe);
 	const bool ShowPair = Mate && (Ready || bMergeHints);
-	const float Trim = ShowPair && Round->TowerKinds().Num() > 6 ? 54.f : 0.f;
-	const FVector2f Size(572, 675 + (ShowPair ? 54.f : 0.f) - Trim);
+	const ATowerActor& Standing = Whole ? *Whole : T;
+	const bool OnSquare = TowerSquares::bOn && Standing.Squares && !bGroup;
+	const float Extra = ShowPair ? (OnSquare ? 95.f : 54.f) : OnSquare ? (Whole ? 64.f : 32.f) : 0.f;
+	const float Trim = Round->TowerKinds().Num() > 6 ? Extra : 0.f;
+	const FVector2f Size(572, 675 + Extra - Trim);
 	FVector2f Body;
 	if (!Project((Whole ? Whole : &T)->GetActorLocation(), Body)) Body = { W * .5f, H * .5f };
 	// The board is anchored to the true foot. The chosen side stays fixed throughout a hover.
@@ -223,7 +227,17 @@ void SRoundScreens::Compare(FPainter& P)
 		if (bGroupGoals) Button("Group", At + FVector2f(382, 578 - Trim), { 163, 53 }, EPlate::Teal, TEXT("Group goals"), [this, Type = Info.Name] { BeginGroup(Type); });
 	}
 	WalletSwitch(P, At + FVector2f(23, 578 - Trim), 347);
-	const FVector2f Last = At + FVector2f(25, 636 - Trim);
+	FVector2f Last = At + FVector2f(25, 636 - Trim);
+	if (OnSquare)
+	{
+		for (int32 Kind = 0; Kind < TowerSquares::Kinds; ++Kind) if (TowerSquares::Has(Standing, Kind))
+		{
+			const FString Bonus = TowerSquares::Says(Kind, Whole ? NAME_None : Info.Name);
+			TowerSquares::Draw(P, Kind, Last + FVector2f(19, 18), 17);
+			Caption(P, Bonus, Last + FVector2f(46, 3), 471, EFont::Black, 22, Cream);
+			Last.Y += 36;
+		}
+	}
 	if (T.IsBroken() && !bGroup) Button("Fix", Last - FVector2f(0, 4), { 520, 34 }, EPlate::Red,
 		FString::Printf(TEXT("Repair for %d XP"), Round->RepairPrice(T)), [this, &T] { BuyRepair(T); });
 	else if (ShowPair)

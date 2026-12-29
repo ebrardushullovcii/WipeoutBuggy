@@ -1310,6 +1310,7 @@ void AMenuTest::Fill()
 		return;
 	}
 	if (Name == TEXT("sell")) { FillSale(); return; }
+	if (Name == TEXT("squares") || Name == TEXT("squarefilm")) { FillSquares(); return; }
 	if (Name == TEXT("island") || Name == TEXT("anchors") || Name == TEXT("board") || Name == TEXT("guides") || Name == TEXT("prices")) { FillIsland(); return; }
 	if (Name == TEXT("buildview"))
 	{
@@ -1396,8 +1397,8 @@ void AMenuTest::Fill()
 			{ TEXT("wide"), 1.8f, [this] { Player->Screens()->Press(EKeys::Escape); Player->Screens()->ZoomBy(100.f); }, Fits } };
 		if (Round->MapName() == "Coast")
 		{
-			Stops.Add({ TEXT("place"), 1.f, [this, Click] { Click("CardWaterCannon"); Then([Click] { Click("Pad25"); }); },
-				[this, Fits] { return Round->TowerAt(25) && Round->TowerAt(25)->Info->Name == "WaterCannon" && Fits(); } });
+			Stops.Add({ TEXT("place"), 1.f, [this, Click] { Click("CardWaterCannon"); Then([Click] { Click("Pad27"); }); },
+				[this, Fits] { return Round->TowerAt(27) && Round->TowerAt(27)->Info->Name == "WaterCannon" && Fits(); } });
 			Stops.Add({ TEXT("free_ground"), 1.f, [this, Click]
 			{
 				Click("CardWaterCannon");
