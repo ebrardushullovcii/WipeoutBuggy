@@ -1,5 +1,6 @@
 // Normal rounds. The share and the exact amount are visible before either button can remove a tower.
 #include "TowerSale.h"
+#include "BuildUndo.h"
 #include "Endless.h"
 #include "GameData.h"
 #include "GameSettings.h"
@@ -108,7 +109,8 @@ void SRoundScreens::SalePrompt(const FPainter& P)
 	if (Sale.Vault) Loss += FString::Printf(TEXT("Vault returns another %s XP. "), *Number(Sale.Vault));
 	if (Sale.bFree) Loss += TEXT("Unused free upgrade lost. ");
 	if (Sale.bGoal) Loss += TEXT("Goals removed. ");
-	Loss += TEXT("Tower savings are lost. No undo.");
+	Loss += TEXT("Tower savings are lost.");
+	if (!FBuildUndo::bEnabled) Loss += TEXT(" No undo.");
 	P.Wrapped(Loss, At + FVector2f(210, 193), 514, EFont::Bold, 22, Cream, 1.06f);
 	const auto Button = [&](FName Id, float X, EPlate Kind, FKeyName Key, const FString& S, TFunction<void()> Act)
 	{
