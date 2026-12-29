@@ -122,8 +122,8 @@ X and Y are metres, as in `map_sites.csv`. Distances are to the middle of the ro
 |---:|---|---|---|
 | 6 | -67, 118 | Crowds | Where Port back bends inwards. One road only |
 | 10 | -122.4, 115.9 | XP | 17 m from Port back, which is open from the start. Halfway, 169 m from the tank |
-| 14 | 1, -41.1 | Flyers | 41 m from the tank, where flyers from two sides come together. Late for everything else |
 | 21 | -134, -36 | Crowds | Beside the long bend of Starboard back. One road only |
+| 26 | -16.5, -36.8 | Flyers | 40 m from the tank, beside the last approach and clear of the starting car. The car blocked square 14 before the player moved |
 | 28 | 21.6, 55.4 | Crowds | 19 m off Port front, beside 29. **The pair:** Far and Crowds, but late on the way |
 | 29 | 7.4, 44.4 | Far | 27 m from two roads at once, close to the tank, where it is late |
 | 35 | 157, 79 | Slow | Early on Port front. Nothing else comes by |
@@ -210,7 +210,7 @@ XP always saves 40% faster. A tower that hits rarely gets little from Slow: a li
 | Medium, both players | 50.4% | 52.1% | +1.7 (±3.5) |
 | Hard, both players | 13.4% | 13.4% | 0.0 (±2.5) |
 
-The Moon has since become easier in `next`; both sides were counted before that. All four measured differences are below 3 points. The ranges are wider than that, so a somewhat bigger difference on Medium can't be ruled out.
+The Ship’s Flyers bonus has since moved from square 14 to 26 to clear the starting car. The Moon has since become easier in `next`; both sides were counted before that. All four measured differences are below 3 points. The ranges are wider than that, so a somewhat bigger difference on Medium can't be ruled out.
 
 **Is a square a must?** The same strong player on Medium, 512 rounds each:
 

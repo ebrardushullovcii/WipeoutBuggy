@@ -22,6 +22,7 @@
 void AMenuTest::FillSquares()
 {
 	const bool FilmOnly = Name == TEXT("squarefilm");
+	const bool DriveOnly = FParse::Param(FCommandLine::Get(), TEXT("SquareDrive"));
 	const bool CardsOnly = FParse::Param(FCommandLine::Get(), TEXT("SquareCards"));
 	const auto UI = [this] { return Player->Screens(); };
 	const auto Pad = [](int32 I) { return FName(*FString::Printf(TEXT("Pad%d"), I)); };
@@ -45,7 +46,11 @@ void AMenuTest::FillSquares()
 		Menu->StartRound();
 	}, [this, Sites, First, Second] { return !Menu->IsOpen() && Sites.Num() >= 6 && First >= 0 && Second >= 0; }, false });
 	if (First == INDEX_NONE || Second == INDEX_NONE) return;
-	// Place the car on an actual approach, at least 22 metres back. Use its normal chase camera.
+	// Use the normal chase camera on an open road while the player can actually drive.
+	if (!CardsOnly) Stops.Add({ TEXT("moving"), 2.4f, [this]
+	{
+		Round->SkipTo(3); Round->StartWave();
+	}, [this] { return Round->GetPhase() == ERoundPhase::Fighting; }, false });
 	for (int32 I : Sites)
 	{
 		if (CardsOnly || (FilmOnly && I != First)) continue;
@@ -55,7 +60,7 @@ void AMenuTest::FillSquares()
 			int32 Near = 0;
 			for (int32 J = 1; J < S.Near.Num(); ++J) if (S.Near[J].X < S.Near[Near].X) Near = J;
 			const FRoad& Road = Round->Map().Roads[Near];
-			const float Back = FilmOnly ? 53.f : 26.f;
+			const float Back = FilmOnly ? 46.f : 15.f;
 			const float Along = FMath::Clamp(S.Near[Near].Y - Back, 0.f, Road.Length());
 			FVector2f From = Road.At(Along);
 			const FVector2f To(S.Where.X, S.Where.Y);
@@ -78,11 +83,12 @@ void AMenuTest::FillSquares()
 		{
 			const auto& S = Round->Map().Sites[I];
 			FVector2D At = FVector2D::ZeroVector;
-			const bool Seen = Player->ProjectWorldLocationToScreen(S.Where + FVector(0, 0, 420), At);
+			const bool Seen = Player->ProjectWorldLocationToScreen(S.Where, At);
 			UE_LOG(LogTemp, Display, TEXT("PLOT camera: %d projected %d at %.0f %.0f"), S.Id, int32(Seen), At.X, At.Y);
 			return Seen && At.X > 0 && At.Y > 0;
 		} });
 	}
+	if (DriveOnly) return;
 	Stops.Add({ TEXT("map"), FilmOnly ? 2.4f : 2.f, [this, UI, FilmOnly]
 	{
 		if (!FilmOnly) Round->Car()->BackToStart();
@@ -99,6 +105,11 @@ void AMenuTest::FillSquares()
 		}
 		return UI()->IsMapOpen();
 	} });
+	if (!FilmOnly && !CardsOnly)
+	{
+		Stops.Add({ TEXT("stones"), .45f, [this] { TowerSquares::bOldStones = true; TowerSquares::ShowStones(GetWorld()); }, nullptr });
+		Stops.Add({ TEXT("clean"), .45f, [this] { TowerSquares::bOldStones = false; TowerSquares::ShowStones(GetWorld()); }, nullptr });
+	}
 	const auto Hover = [this, UI, Pad, Aim](int32 I, float Seconds, FString Label)
 	{
 		Stops.Add({ Label, Seconds, [Aim, Pad, I] { Aim(Pad(I)); }, [this, I, UI]

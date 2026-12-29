@@ -1455,10 +1455,14 @@ void SRoundScreens::SquareTags(const FPainter& P) const
 		const int32 Kind = TowerSquares::Of(Site);
 		const float Far = float(FVector::Dist2D(Site.Where, Round->Car()->GetActorLocation()));
 		FVector2f S;
-		if (Kind == TowerSquares::None || Far > From || Round->TowerAt(i) || ((Site.Where - Eye) | Look) < 0. || !Project(Site.Where + FVector(0, 0, 420), S) || S.X < 90 || S.X > W - 90 || S.Y < 180 || S.Y > H - 60) continue;
+		if (Kind == TowerSquares::None || Far > From || Round->TowerAt(i) || ((Site.Where - Eye) | Look) < 0. ||
+			!Project(Site.Where, S) || S.X < 40 || S.X > W - 40 || S.Y < 0 || S.Y > H + 60) continue;
+		// Anchor to the visible ground. A fixed height in world space used to throw a
+		// close sign off the top of the screen while the player could still see its ring.
+		S.Y = FMath::Max(38.f, S.Y - 52.f);
 		const float R = FMath::GetMappedRangeValueClamped(FVector2f(1500.f, From), FVector2f(30.f, 17.f), Far);
 		// Chests come first. Without room of its own it stays away.
-		if (FVector2f Free; Room.Tag(S, R + 4.f, R + 4.f, R + 4.f, Free))
+		if (FVector2f Free; Room.Tag(S, R + 4.f, R + 4.f, R + 4.f, Free, true))
 		{
 			const FPainter Icon = P.Faded(FMath::Clamp((From - Far) / 1500.f, 0.f, 1.f));
 			TowerSquares::Draw(Icon, Kind, Free, R);

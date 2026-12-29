@@ -125,7 +125,7 @@ Ship_Site_10,Ship,10,-122.4,115.9,3,1,Xp
 Ship_Site_11,Ship,11,-104.5,117.8,3,1,
 Ship_Site_12,Ship,12,10.6,69.6,4,1,
 Ship_Site_13,Ship,13,-3.6,58.6,4,1,
-Ship_Site_14,Ship,14,1,-41.1,8,1,Flyers
+Ship_Site_14,Ship,14,1,-41.1,8,1,
 Ship_Site_15,Ship,15,39.2,-17.4,5,1,
 Ship_Site_16,Ship,16,48.8,-32.6,5,1,
 Ship_Site_17,Ship,17,171,-83,0,1,
@@ -137,7 +137,7 @@ Ship_Site_22,Ship,22,-177.2,-43.7,6,1,
 Ship_Site_23,Ship,23,-172.8,-26.3,6,1,
 Ship_Site_24,Ship,24,-75.5,-3.1,7,1,
 Ship_Site_25,Ship,25,-58.5,-8.9,7,1,
-Ship_Site_26,Ship,26,-16.5,-36.8,8,1,
+Ship_Site_26,Ship,26,-16.5,-36.8,8,1,Flyers
 Ship_Site_27,Ship,27,-11.5,-54.1,8,1,
 Ship_Site_28,Ship,28,21.6,55.4,4,1,Crowds
 Ship_Site_29,Ship,29,7.4,44.4,4,1,Far
