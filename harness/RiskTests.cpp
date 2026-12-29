@@ -1610,6 +1610,43 @@ namespace
 		Expect(Sum && Sum == R->SurfersInWave(), "board: total matches the whole spawn queue");
 	}
 
+	static void TestUndoAfterDriving()
+	{
+		ARoundGame* R = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(R, Car, 3372, "undo_after_driving");
+		if (!R || !Car) return;
+		ARoundController* PC = Cast<ARoundController>(World->GetFirstPlayerController());
+		if (!PC || !PC->Panel) { Expect(false, "undo: no controller"); return; }
+		SRoundScreens& UI = *PC->Panel;
+		UI.Owner = PC; UI.Round = R;
+		const auto Tap = [PC](FKey Key)
+		{
+			PC->InputKey(FInputKeyEventArgs::CreateSimulated(Key, IE_Pressed, 1.f));
+			PC->InputKey(FInputKeyEventArgs::CreateSimulated(Key, IE_Released, 0.f));
+		};
+		ATowerActor* A = R->Build(0, "WaterCannon");
+		ATowerActor* B = R->Build(1, "Freezer");
+		if (!A || !B) { Expect(false, "undo: two towers"); return; }
+		Tap(EKeys::B);
+		StepWorld(World, .1f);
+		UI.Chosen = A; UI.SubPath = 0; UI.SubTier = 1;
+		UI.Buy();
+		Expect(A->Tier[0] == 1 && UI.Purchases.Available(), "undo: first visit has a purchase");
+		ARoundGame::bGoalsTakeXp = true;
+		B->SetGoal(0, 1);
+		R->SetBuilding(false);
+		R->StartWave();
+		StepWorld(World, 1.f);
+		const int32 Paid = R->Xp;
+		Expect(B->Tier[0] == 1 && !R->IsBuilding(), "undo: the goal bought its tier while driving");
+		// Both key presses can arrive before the controller's next tick.
+		Tap(EKeys::B);
+		Tap(EKeys::Z);
+		Expect(R->IsBuilding() && A->Tier[0] == 1 && B->Tier[0] == 1 && R->Xp == Paid,
+			"undo: reopening the map must not rewind the wallet across a wave");
+	}
+
 	static void TestBuildUndo()
 	{
 		ARoundGame* R = nullptr;
@@ -4079,6 +4116,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "tower_signs", TestTowerSigns },
 		{ "landing_counts", TestLandingCounts },
 		{ "build_undo", TestBuildUndo },
+		{ "undo_after_driving", TestUndoAfterDriving },
 		{ "tow_truck_hook_and_move", TestTowTruckHookAndMove },
 		{ "finds_wheel_cart_gnorman", TestFindsWheelCartGnorman },
 		{ "marked_chest_carrier", TestChestCarriers },
