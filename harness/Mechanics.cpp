@@ -1541,7 +1541,7 @@ namespace
 		C.Hurt(S, .1f, { INDEX_NONE, "SquirtGun" });
 		Expect(S.bDead && C.Alive() == 11, "one real hit sends a landed rider flying");
 		FSurfer& Miss = C.Surfers[3];
-		Miss.Along = Round->Map().Roads[0].Length() * .63f;
+		Miss.Along = Round->Map().Roads[0].Length() * .7f;
 		Miss.Off = 0.f;
 		const FVector2f Late = Round->Map().Roads[0].At(Miss.Along);
 		Miss.Pos = FVector(Late.X, Late.Y, C.RoadGround(0, Miss.Along));
@@ -1562,6 +1562,17 @@ namespace
 		C.Surfers[2].CrestSlot = FVector2f::ZeroVector;
 		C.RideBreaker(C.Surfers[2], Dt);
 		Expect(ACrowd::IsFoe(C.Surfers[2]), "switch off releases active riders");
+		ACrowd::bBreakingWaves = true;
+		C.Spawn("SurferKitchen", 0, 3.f, 0.f, 1.f, 1.f);
+		Expect(C.BreakingWave(0, 1), "armoured groups join late crossings");
+		FSurfer& Heavy = C.Surfers.Last();
+		Heavy.Pos = Car->GetActorLocation();
+		C.RideBreaker(Heavy, Dt);
+		Expect(ACrowd::IsFoe(Heavy) && Heavy.SoftUntil > C.Clock(), "armoured rider dismounts in reach of the car");
+		C.Hurt(Heavy, 1.f, { INDEX_NONE, "SquirtGun" });
+		Expect(!Heavy.bDead, "armour still matters against weapons");
+		C.Hurt(Heavy, 1.f, { INDEX_NONE, "Ram" });
+		Expect(Heavy.bDead, "a ram throws even the armoured rider");
 	}
 
 	static void TestRiderCrossing()

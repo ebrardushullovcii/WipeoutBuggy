@@ -1252,13 +1252,13 @@ void ACrowd::RideIn(int32 Road, int32 Count)
 }
 
 // Only divert ordinary boarding groups, after the landing has been chosen and paid for.
-// No extra spawn, health or loot. The tougher groups still take the usual route to the tank.
+// No extra spawn, health or loot. Armoured riders keep their resistance to weapon hits.
 bool ACrowd::BreakingWave(int32 Road, int32 Count)
 {
 	if (Round->Wave() < 6 || Count < 1 || Count > Surfers.Num()) return false;
 	const int32 First = Surfers.Num() - Count;
 	const FName Name = Surfers[First].Info->Name;
-	if (Name != "Surfer" && Name != "SurferNoodles") return false;
+	if (Name != "Surfer" && Name != "SurferNoodles" && !(Round->Wave() >= 19 && Name == "SurferKitchen")) return false;
 	const FVector2f Origin = Map->Roads[Road].At(7.f);
 	const int32 Across = FMath::Min(Count, 13);
 	for (int32 i = 0; i < Count; ++i)
@@ -1284,8 +1284,16 @@ void ACrowd::RideBreaker(FSurfer& S, float Dt)
 	const FRoad& Road = Map->Roads[S.Road];
 	const FVector At = Car ? Car->GetActorLocation() : S.Pos;
 	const FVector2f Here(At.X, At.Y), Start = S.Flat();
+	// Small solid props and overhangs can be absent from the walking grid.
+	// Stop on the near side. Even the last step of a turn must clear the deck.
+	const auto Blocked = [&](const FVector2f& To, float Height)
+	{
+		FHitResult Hit;
+		return GetWorld()->LineTraceSingleByObjectType(Hit, S.Pos + FVector(0, 0, 65), FVector(To.X, To.Y, Height + 65.f),
+			FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(CrestRoute), true));
+	};
 	const float Pace = FMath::Clamp(SpeedScale, 0.f, 1.f);
-	const float Step = 2500.f * Pace * Dt;
+	const float Step = 3000.f * Pace * Dt;
 	const bool bClose = FVector2f::DistSquared(Here, Start) < FMath::Square(520.f) && FMath::Abs(S.Pos.Z - At.Z) < 230.;
 	const auto Land = [&](bool bSplash)
 	{
@@ -1342,12 +1350,12 @@ void ACrowd::RideBreaker(FSurfer& S, float Dt)
 	const FVector V = Car->GetState().Velocity;
 	const FVector2f Drive(V.X, V.Y);
 	const FVector2f Slot = -Forward * S.CrestSlot.X - Right * S.CrestSlot.Y;
-	const float Ahead = FMath::Clamp(Drive.Size() * 3.2f, 3800.f, 5200.f);
+	const float Ahead = FMath::Clamp(Drive.Size() * 2.7f, 3000.f, 4300.f);
 	const FVector2f Delta = Start - Here - Slot;
 	const float Long = Delta | Forward, Across = Delta | Right;
-	const float Pass = Long < 1100.f ? (Across < 0.f ? -2100.f : 2100.f) : 0.f;
+	const float Pass = Long < 750.f ? (Across < 0.f ? -1400.f : 1400.f) : 0.f;
 	const FVector2f Gate = Here + Forward * Ahead + Slot + Right * Pass;
-	const FVector2f Finish = Here + Drive.GetClampedToMaxSize(1300.f) * 1.25f - Right * S.CrestSlot.Y;
+	const FVector2f Finish = Here + Drive.GetClampedToMaxSize(950.f) * .85f - Right * S.CrestSlot.Y;
 	if (!S.bFree)
 	{
 		// No shortcut over scenery. Stay on the original road until both legs
@@ -1372,7 +1380,7 @@ void ACrowd::RideBreaker(FSurfer& S, float Dt)
 			const float Off = FMath::Clamp(S.Off + FMath::Clamp(S.CrestSlot.Y * .38f - S.Off, -Step * .35f, Step * .35f), -Wide, Wide);
 			const FVector2f P = Road.At(Along, Off), Dir = Road.Forward(Along);
 			const float Z = RoadGround(S.Road, Along, Off) + 60.f;
-			if (FMath::Abs(Z - S.Pos.Z) > 98.) { Land(false); return; }
+			if (FMath::Abs(Z - S.Pos.Z) > 98. || Blocked(P, Z)) { Land(false); return; }
 			S.Along = Along;
 			S.Off = S.WantOff = Off;
 			S.Pos = FVector(P.X, P.Y, Z);
@@ -1384,7 +1392,7 @@ void ACrowd::RideBreaker(FSurfer& S, float Dt)
 	{
 		// Approach over walkable ground. Re-plan only a short leg at a time.
 		// Keep each wing on its own side of an obstacle until the straight way is open.
-		if (Long > 1800.f && Long < Ahead + 600.f && FMath::Abs(Across) < 1050.f)
+		if (Long > 1300.f && Long < Ahead + 550.f && FMath::Abs(Across) < 850.f)
 		{
 			const FVector2f Line = Finish - Start;
 			// The car can be parked behind a tower. Break in the clear space in front.
@@ -1423,10 +1431,10 @@ void ACrowd::RideBreaker(FSurfer& S, float Dt)
 	// The destination is fixed after the turn. Recheck actual steps too:
 	// a falling water level, a new tower or a dodge must not strand a rider.
 	const FVector2f Left = S.CrestCentre - Start;
-	const FVector2f Move = Left.GetClampedToMaxSize(S.bCommitted ? Step * .5f : Step);
+	const FVector2f Move = Left.GetClampedToMaxSize(S.bCommitted ? Step * .35f : Step);
 	const FVector2f P = Start + Move;
 	const float Z = Grid.HeightAt(P) + 60.f;
-	if (FMath::Abs(Z - S.Pos.Z) > 98. || !ClearLane(Start, P)) { Land(false); return; }
+	if (FMath::Abs(Z - S.Pos.Z) > 98. || !ClearLane(Start, P) || Blocked(P, Z)) { Land(false); return; }
 	S.Pos = FVector(P.X, P.Y, Z);
 	S.Yaw = FMath::RadiansToDegrees(FMath::Atan2(Left.Y, Left.X));
 	if (Left.SizeSquared() <= Move.SizeSquared() + 1.f) Land(S.bCommitted);
@@ -1952,7 +1960,7 @@ float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 	Damage = Fresh.Takes(S, Damage, From) * (From.bEnvironment ? 1.f : FTrucks::Queued(*Round, S, From));
 	// While the board takes the hits, keep health and rewards in the original units. Losing it never heals its rider.
 	if (S.bSurfsToCar && SurfGuard > S.MaxHealth) Damage *= S.MaxHealth / SurfGuard;
-	const float Real = (From.bPlughole && !S.Info->bBoss) || (Now < S.SoftUntil && Damage > 0.f) ? S.Health : FMath::Min(S.Health, Damage);
+	const float Real = (From.bPlughole && !S.Info->bBoss) || (Now < S.SoftUntil && Damage > 0.f && (S.Info->Name != "SurferKitchen" || From.Weapon == "Ram")) ? S.Health : FMath::Min(S.Health, Damage);
 	S.Health -= Real;
 	if (Real > S.MaxHealth * 0.02f) FClearFight::Hit(S.Flash, Now, S.FlashRest);
 	if (!From.bEnvironment) Round->SurferHurt(S, Real, From);
