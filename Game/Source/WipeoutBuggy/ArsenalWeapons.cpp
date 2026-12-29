@@ -778,6 +778,38 @@ void AArsenal::CloseCorner(FFire& F, float Yaw) const
 	F.Length += More / 100.f; F.At -= Toward(Yaw) * (More * 0.5f);
 }
 
+void AArsenal::LayFire(const FVector& To, int32 N)
+{
+	const double T = Now();
+	const float Gone = FVector::Dist2D(To, LastFire);
+	const FShot W = MakeShot("FireTrail");
+	const FVector Dir = (To - LastFire).GetSafeNormal2D();
+	for (int32 i = 0; i < N; ++i)
+	{
+		FFire F;
+		F.At = FMath::Lerp(LastFire, To, (i + 0.5f) / N) - Dir * (bWholeTrail ? 0.f : 260.f);
+		F.At.Z = Floor(FVector2f(F.At.X, F.At.Y), F.At.Z);
+		F.Turn = OnSlope(F.At, YawAlong(Dir));
+		F.Born = T; F.Until = T + W.Seconds; F.Next = T + 0.1 + 0.05 * (Fires.Num() % 5); F.Radius = W.Radius; F.Length = Gone / N / 100.f; F.W = W; F.bBlue = W.L->Level >= 4; F.Seed = Dice.RandRange(0, 1000);
+		if (bWholeTrail) { bFireBackwards = !bFireBackwards; F.bBackwards = bFireBackwards; if (i == 0) CloseCorner(F, YawAlong(Dir)); }
+		if (FLateAct* X = Late("FireTrail")) X->LandedAt(F.At, W);
+		Fires.Add(MoveTemp(F));
+	}
+	LastFire = To; LastFireYaw = YawAlong(Dir); bFireGoesOn = true;
+}
+
+void AArsenal::PutTrail(const FFire& F, float Fade)
+{
+	// Every second tile lies the other way round, a centimeter higher. So the same colors meet, and nothing flickers where they overlap.
+	const FQuat Turn = F.bBackwards ? F.Turn * FQuat(FVector::UpVector, PI) : F.Turn;
+	const FTransform At(Turn, F.At + Skyward(F.bBackwards ? 6.f : 5.f), FVector(F.Radius / 200.f, F.Length / 2.f * 1.06f, 1.f));
+	// It lies flat on the ground and hides nobody. What stands close to the car is drawn smaller, and for the trail that meant gaps right behind the wheels.
+	TFunction<float(FName, const FBox&, const FTransform&, float)> Veil;
+	if (bWholeTrail) Swap(Veil, Props.Veil);
+	Props.Put(F.bBlue ? FName("Trail_Blue") : FName("Trail_Orange"), At, NAME_None, 0.f, nullptr, Fade);
+	if (bWholeTrail) Swap(Veil, Props.Veil);
+}
+
 void AArsenal::MoveFire(float Dt)
 {
 	const double T = Now();
@@ -790,28 +822,16 @@ void AArsenal::MoveFire(float Dt)
 		const ABuggyPawn* Mine = Round->Car();
 		const FVector2f Tail = CarFlat() - FVector2f(FVector2D(Mine->GetActorForwardVector().GetSafeNormal2D())) * ((120.f - float(Mine->Model().Wheels[2].X)) * Mine->GetSize());
 		const FVector At = bWholeTrail ? FVector(Tail.X, Tail.Y, Floor(Tail, C.Z)) : FVector(C.X, C.Y, Floor(CarFlat(), C.Z));
-		if (!bBoostWas) { bFireGoesOn = false; LastFire = At; if (FGun* G = Guns.Find("FireTrail")) G->Fired = T; Say("FireStart", C); }
+		// Short taps one after the other are one line too.
+		if (!bBoostWas && !(bWholeTrail && bFireGoesOn && FVector::Dist2D(At, LastFire) < 150.)) { bFireGoesOn = false; LastFire = At; }
+		if (!bBoostWas) { if (FGun* G = Guns.Find("FireTrail")) G->Fired = T; Say("FireStart", C); }
 		const float Gone = FVector::Dist2D(At, LastFire);
 		// A jump leaves a gap. A bump that lifts the wheels for a moment doesn't.
 		const bool bFlies = State.GroundedWheels == 0 && (!bWholeTrail || State.AirTime > 0.25f);
 		if (Gone > 1200.f || bFlies) { LastFire = At; bFireGoesOn = false; }
 		else if (Gone >= 300.f)
 		{
-			const FShot W = MakeShot("FireTrail");
-			const FVector Dir = (At - LastFire).GetSafeNormal2D();
-			const int32 N = FMath::Clamp(FMath::RoundToInt(Gone / 300.f), 1, 4);
-			for (int32 i = 0; i < N; ++i)
-			{
-				FFire F;
-				F.At = FMath::Lerp(LastFire, At, (i + 0.5f) / N) - Dir * (bWholeTrail ? 0.f : 260.f);
-				F.At.Z = Floor(FVector2f(F.At.X, F.At.Y), F.At.Z);
-				F.Turn = OnSlope(F.At, YawAlong(Dir));
-				F.Born = T; F.Until = T + W.Seconds; F.Next = T + 0.1 + 0.05 * (Fires.Num() % 5); F.Radius = W.Radius; F.Length = Gone / N / 100.f; F.W = W; F.bBlue = W.L->Level >= 4; F.Seed = Dice.RandRange(0, 1000);
-				if (bWholeTrail && i == 0) CloseCorner(F, YawAlong(Dir));
-				if (FLateAct* X = Late("FireTrail")) X->LandedAt(F.At, W);
-				Fires.Add(MoveTemp(F));
-			}
-			LastFire = At; LastFireYaw = YawAlong(Dir); bFireGoesOn = true;
+			LayFire(At, FMath::Clamp(FMath::RoundToInt(Gone / 300.f), 1, 4));
 		}
 		// Up to the wheels it burns already, so no gap runs behind the car. This piece is only drawn.
 		FireHead.Length = 0.f;
@@ -819,12 +839,19 @@ void AArsenal::MoveFire(float Dt)
 		{
 			const FShot W = MakeShot("FireTrail");
 			const FVector Dir = (At - LastFire).GetSafeNormal2D();
+			FireTip = At;
 			FireHead.At = (LastFire + At) * 0.5; FireHead.At.Z = Floor(FVector2f(FireHead.At.X, FireHead.At.Y), FireHead.At.Z);
 			FireHead.Turn = OnSlope(FireHead.At, YawAlong(Dir)); FireHead.Radius = W.Radius; FireHead.Length = Rest / 100.f; FireHead.bBlue = W.L->Level >= 4;
+			FireHead.bBackwards = !bFireBackwards;
 			CloseCorner(FireHead, YawAlong(Dir));
 		}
 	}
-	else FireHead.Length = 0.f;
+	else
+	{
+		// The last piece stays too, or a short boost would leave nothing.
+		if (bWholeTrail && FireHead.Length > 0.6f && Load.WeaponLevel("FireTrail") && !Round->IsOver()) LayFire(FireTip, 1);
+		FireHead.Length = 0.f;
+	}
 	float Close = 1e9f; FVector Loudest = C;
 	const float FireBase = FMath::Max(FGameData::Get().Weapon("FireTrail", 1).Interval, 0.1f);
 	const float FireRate = FMath::Max(RateNow(), 0.1f);
@@ -1402,7 +1429,7 @@ void AArsenal::DrawWeapons()
 				Props.Put(Flame, FTransform(FPropArt::Facing(float(Mine->GetActorRotation().Yaw) + 180.f), P, FVector((i < 2 ? 0.8f : 0.6f) * Size, (i < 2 ? 0.8f : 0.6f) * Size, (i < 2 ? 1.f : 0.7f) * Size * Blaze) * Look), "Flame_Dance", Blink * 1.6f + i * 0.37f);
 			}
 		}
-		if (FireHead.Length > 0.f) Props.Put(FireHead.bBlue ? FName("Trail_Blue") : FName("Trail_Orange"), FTransform(FireHead.Turn, FireHead.At + Skyward(5), FVector(FireHead.Radius / 200.f, FireHead.Length / 2.f * 1.06f, 1.f)), NAME_None, 0.f, nullptr);
+		if (FireHead.Length > 0.f) PutTrail(FireHead, 1.f);
 		// Burning ground: the closest tiles count, far ones are left out first.
 		if (!Fires.IsEmpty())
 		{
@@ -1415,8 +1442,8 @@ void AArsenal::DrawWeapons()
 			{
 				const FFire& F = Fires[Order[n].Value];
 				const float Age = float(T - F.Born), Bye = float(T - F.Until), Fade = TrailShows(F, T);
-				const FName Trail = F.bBlue ? FName("Trail_Blue") : FName("Trail_Orange"), Flame = F.bBlue ? FName("Flame_Blue") : FName("Flame_Orange");
-				Props.Put(Trail, FTransform(F.Turn, F.At + Skyward(5), FVector(F.Radius / 200.f, F.Length / 2.f * 1.06f, 1.f)), NAME_None, 0.f, nullptr, Fade);
+				const FName Flame = F.bBlue ? FName("Flame_Blue") : FName("Flame_Orange");
+				PutTrail(F, Fade);
 				// At first a flame here and there, later a whole burning road.
 				if (F.Seed % 2 || (bGrows && F.W.L->Level < 3 && !F.W.bEvolved && F.Seed % 4)) continue;
 				const float Off = ((F.Seed % 100) / 50.f - 1.f) * F.Radius * 0.6f;

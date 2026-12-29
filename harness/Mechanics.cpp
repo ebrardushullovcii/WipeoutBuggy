@@ -1937,8 +1937,8 @@ namespace
 		Round->bEndlessHealth = true;
 		const FVector Start = Car->GetActorLocation(), Ahead = Car->GetActorForwardVector();
 		constexpr float Dt = 1.f / 60.f;
-		struct FDrive { const char* Name; const char* Which; float Steer, Speed, Big; };
-		for (const FDrive& D : { FDrive{ "the bike at full boost", "Motorcycle", 0.f, 20.f, 1.f }, FDrive{ "the bike in a hard turn", "Motorcycle", 1.f, 14.f, 1.f }, FDrive{ "the bike at walking speed", "Motorcycle", 0.f, 2.f, 1.f },
+		struct FDrive { const char* Name; const char* Which; float Steer, Speed, Big; bool bTaps = false; };
+		for (const FDrive& D : { FDrive{ "the bike at full boost", "Motorcycle", 0.f, 20.f, 1.f }, FDrive{ "the bike in a hard turn", "Motorcycle", 1.f, 14.f, 1.f }, FDrive{ "the bike at walking speed", "Motorcycle", 0.f, 2.f, 1.f }, FDrive{ "the bike with short taps", "Motorcycle", 0.f, 1.f, 1.f, true },
 			FDrive{ "the buggy at full boost", "Buggy", 0.f, 20.f, 1.f }, FDrive{ "a giant buggy in a turn", "Buggy", -.6f, 16.f, 1.8f }, FDrive{ "the long limo in a turn", "StretchLimo", .6f, 14.f, 1.f } })
 		{
 			int32 Tiles[2] = {}, Gaps[2] = {}; double Widest[2] = {};
@@ -1953,7 +1953,7 @@ namespace
 				for (int32 i = 0; i < 180; ++i)
 				{
 					Round->Crowd()->Clear();
-					FBuggyInput In; In.Throttle = 1.f; In.Steer = D.Steer; In.bBoost = true;
+					FBuggyInput In; In.Throttle = D.bTaps ? 0.f : 1.f; In.Steer = D.Steer; In.bBoost = !D.bTaps || Car->GetState().Velocity.Size() < 260.;
 					Car->bAutoDrive = true; Car->AutoInput = In; Car->AddBoost(1.f);
 					W->Step(Dt);
 					const bool bAir = Car->GetState().GroundedWheels == 0 && Car->GetState().AirTime > .2f;
@@ -1974,6 +1974,7 @@ namespace
 				if (Now) Expect(Gaps[1] <= Jumps, Tag + std::to_string(Gaps[1]) + " gaps with " + std::to_string(Jumps) + " jumps, the widest " + std::to_string(Widest[1]) + " cm");
 				if (Now) Expect(Tiles[1] >= 3, Tag + "only " + std::to_string(Tiles[1]) + " tiles");
 			}
+			if (D.bTaps) { Expect(Tiles[1] <= 14, "Fire trail: short taps lay too many tiles"); continue; } // the old way left nothing at all
 			Expect(Gaps[0] > 0, std::string("Fire trail, ") + D.Name + ": the old way has no gaps here either, so this proves nothing");
 			std::printf("Fire trail, %s: %d tiles and %d gaps up to %.0f cm before, now %d tiles and %d gaps up to %.0f cm\n", D.Name, Tiles[0], Gaps[0], Widest[0], Tiles[1], Gaps[1], Widest[1]);
 			Expect(Tiles[1] <= Tiles[0] * 2 + 4, std::string("Fire trail, ") + D.Name + ": many more tiles than before");

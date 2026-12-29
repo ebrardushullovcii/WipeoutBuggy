@@ -205,7 +205,7 @@ private:
 	struct FBoard { FShot W; FVector From, Dir, At, Far; float T = 0, Out = 0.8f, Bend = 0; bool bSeen = true; TSet<int32> Done[2]; FPropMemo Memo; };
 	struct FStorm { FShot W; FVector2f At; double Born = 0, Until = 0, Next = 0; float Spin = 0; int32 Caught[3] = {}; bool bSeen = true, bSaidBye = false; FPropMemo Memo; };
 	struct FBubble { FShot W; int32 Target = 0, Mood = 0; float T = 0, Yaw = 0; FVector From, At; bool bHeld = false; FPropMemo Memo; };
-	struct FFire { FVector At; FQuat Turn; double Born = 0, Until = 0, Next = 0; float Radius = 200, Length = 3; FShot W; bool bBlue = false; int32 Seed = 0; };
+	struct FFire { FVector At; FQuat Turn; double Born = 0, Until = 0, Next = 0; float Radius = 200, Length = 3; FShot W; bool bBlue = false; int32 Seed = 0; bool bBackwards = false; };
 	struct FFlat { FVector At; float Yaw = 0, T = 0, Life = 1; bool bGone = false; FPropMemo Memo; };
 	struct FTide { FShot W; FVector At, Vel; float Front = 300, T = 0; bool bSeen = true; TSet<int32> Done; TArray<int32> Riders; FPropMemo Memo[10]; };
 	struct FBeat { FShot W; FVector At; float T = 0; bool bSeen = true; TSet<int32> Done; FPropMemo Memo; };
@@ -289,6 +289,8 @@ private:
 	void MoveBubbles(float Dt);
 	void MoveFire(float Dt);
 	void CloseCorner(FFire& F, float Yaw) const;
+	void LayFire(const FVector& To, int32 Tiles);
+	void PutTrail(const FFire& F, float Fade);
 	/** How much of a burning tile is drawn. Below 1 it is smaller. */
 	static float TrailShows(const FFire& F, double T);
 	void MoveTides(float Dt);
@@ -363,8 +365,9 @@ private:
 	FVector LastFire = FVector::ZeroVector;
 	/** The way the last burning tile lies, and the piece between it and the wheels, which is only drawn. */
 	float LastFireYaw = 0.f;
-	bool bFireGoesOn = false;
+	bool bFireGoesOn = false, bFireBackwards = false;
 	FFire FireHead;
+	FVector FireTip = FVector::ZeroVector;
 public:
 	/** The fire trail is one line. Off: the tiles of a weapon with a low level were drawn too short, and every bump left a gap. */
 	static inline bool bWholeTrail = true;
