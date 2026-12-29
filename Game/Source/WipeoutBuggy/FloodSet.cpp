@@ -1,4 +1,5 @@
 #include "FloodSet.h"
+#include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
 #include "RoundGame.h"
@@ -25,13 +26,33 @@ bool FFloodSet::Saves(ACrowd& Crowd, ARoundGame& Round, FSurfer& S, float Damage
 	const FVector2f To(At.X - S.Pos.X, At.Y - S.Pos.Y);
 	if (To.SizeSquared() < FMath::Square(ARoundGame::Try(NearTry, "FloodBoardNear") * 100.f)) return false;
 	if (!From.IsCar() && To.SizeSquared() > FMath::Square(ARoundGame::Try(TowersTry, "FloodBoardTowers") * 100.f)) return false;
-	if (bSafe) return true;
+	if (bSafe)
+	{
+		// He can't fall yet, but nobody should shoot at him for nothing: every hit makes him hop. Not wet, because that is more than a look: lightning hurts whoever is.
+		if (bShown && Now >= S.BoardHop)
+		{
+			S.BoardHop = Now + .5;
+			S.HotUntil = FMath::Max(S.HotUntil, Now + .7);
+			Round.Detail("tough_hit", S.Pos, .28f);
+		}
+		return true;
+	}
 	// Always the same ones, so a share of them means the same surfers for every weapon.
 	if (!IsIn(Round, Now) || (uint32(S.Id) * 2246822519u >> 16) % 1000 >= uint32(Boards() * 1000.f)) return false;
 	S.BoardUntil = Now + ARoundGame::Try(SecondsTry, "FloodBoardSeconds");
 	S.AngryUntil = FMath::Max(S.AngryUntil, S.BoardUntil + 4.);
 	S.CarLeash = FMath::Max(S.CarLeash, 90.f);
-	Round.FoamPuff(S.Pos, 1.f); // the board goes to pieces, so the hit is seen as far away as it lands
+	Round.FoamPuff(S.Pos, 1.f);
+	if (bShown)
+	{
+		// His surfboard is two surfboards now. Not for everybody when lightning finds thirty at once, the foam does for the others.
+		if (Now >= Crowd.NextHalves)
+		{
+			Crowd.NextHalves = Now + .05;
+			if (AArsenal* Arms = Round.Arms()) Arms->Show("HalfBoards", "Half_Fly", FTransform(FRotator(0., S.Look * 360., 0.), S.Pos + FVector(0, 0, 60)), .8f, .25f);
+		}
+		Round.Noise("saw_hit", S.Pos);
+	}
 	const FVector2f Off = To.GetSafeNormal() * -260.f;
 	Crowd.KnockDown(S, FVector(Off.X, Off.Y, 420.f));
 	return true;

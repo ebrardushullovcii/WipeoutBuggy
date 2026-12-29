@@ -196,7 +196,7 @@ struct FSurfer
 	float CarLeash = 0.f;
 	double CarAgain = 0;
 	/** His board took the hit that would have beaten him: until then nothing from the car beats him far away. 0 while he still has it. See FloodSet.h. */
-	double BoardUntil = 0;
+	double BoardUntil = 0, BoardHop = 0;
 	int32 Tower = INDEX_NONE, CheckedTower = INDEX_NONE;
 
 	double IceRest = 0;
@@ -304,6 +304,8 @@ public:
 	/** The clock runs in every picture, also when nobody moves in it. */
 	void PassTime(float Dt) { Now += Dt; }
 	FCrowdWorkers Workers;
+	/** The next time a smashed board shows its two halves, see FloodSet.h. */
+	double NextHalves = 0;
 	/** Moves everyone. Called by the round, so pausing stops them. Dt may be more than one picture, see FightBeat.h. */
 	void Advance(float Dt);
 	/** On a glide, after gameplay and before temporary display positions are installed. */

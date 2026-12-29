@@ -152,6 +152,7 @@ FCarEffects& AArsenal::Extras()
 		Extra->Arms = this; Extra->Weapon = "CarEffects";
 		Acts.Add(Extra->Weapon, Extra);
 		for (const FName N : Extra->Pieces()) Props.Need(N);
+	Props.Need("HalfBoards"); // the surfers' own, see FloodSet.h
 	}
 	return *Extra;
 }

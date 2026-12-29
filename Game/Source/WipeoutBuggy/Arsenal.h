@@ -169,7 +169,8 @@ public:
 	int32 FirstLookIn = 2;
 
 private:
-	friend class AItemThrower; // Lead
+	friend class AItemThrower;
+	friend struct FFloodSet; // Lead
 	void SampleFloorQuad(const FVector2f& At, float FromZ, float& OutH00, float& OutH10, float& OutH01, float& OutH11, float& OutFx, float& OutFy) const;
 	/** What the first look down from the top of a level of about a house's height finds. That can be a bridge's deck or a roof above whoever asks. */
 	void SampleLevelQuad(const FVector2f& At, float FromZ, float& OutH00, float& OutH10, float& OutH01, float& OutH11, float& OutFx, float& OutFy) const;

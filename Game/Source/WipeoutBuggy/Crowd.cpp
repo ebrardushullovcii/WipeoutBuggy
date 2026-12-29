@@ -560,7 +560,7 @@ void ACrowd::Clear()
 	Guesses.Reset(); GuessedFor = 0;
 	Widest = 1.f;
 	Workers = {};
-	Now = 0.0; NextId = 1; AliveCount = 0; Swinging = 0; RiderWait = 0.0; BringBackWait = 0.5;
+	Now = NextHalves = 0.0; NextId = 1; AliveCount = 0; Swinging = 0; RiderWait = 0.0; BringBackWait = 0.5;
 	if (Round) Dice.Initialize(Round->Seed());
 	Waves.Reset(); Pieces.Reset();
 	for (TPair<FName, float>& H : Hums) H.Value = 0.f;
