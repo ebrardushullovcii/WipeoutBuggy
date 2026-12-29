@@ -1,6 +1,7 @@
 #include "FilmTape.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
+#include "SeatMasks.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
@@ -68,6 +69,8 @@ void FFilmTape::Frame(UWorld* World)
 	UGameViewportClient* View = World ? World->GetGameViewport() : nullptr;
 	const TSharedPtr<SViewport> Screen = View ? View->GetGameViewportWidget() : nullptr;
 	if (!Screen) return;
+	if (FParse::Param(FCommandLine::Get(), TEXT("SeatMasks")) && Count % 15 == 0)
+		SeatMasks::Sample(World, File, Count);
 
 #if PLATFORM_MAC
 	// On macOS Metal -RenderOffscreen, Slate's TakeScreenshot redraws Slate synchronously inside Tick before

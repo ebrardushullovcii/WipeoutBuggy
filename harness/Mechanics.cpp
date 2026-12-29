@@ -1492,6 +1492,59 @@ namespace
 	}
 
 	/** A real Coast road. Repeat with the same warning and steer clear on the second pass. */
+	static void TestBreakingWave()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		if (!OpenCleanCoast(Round, Car, 63) || !Round || !Car) return;
+		ACrowd& C = *Round->Crowd();
+		const TGuardValue<bool> Waves(ACrowd::bBreakingWaves, true);
+		C.Clear();
+		C.Spawn("Surfer", 0, 3.f, 0.f, 1.f, 1.f);
+		Expect(!C.BreakingWave(0, 1), "no early crossing");
+		Round->SkipTo(26);
+		Round->StartWave();
+		Round->SkipQueue();
+		C.Clear();
+		for (int i = 0; i < 12; ++i) C.Spawn("Surfer", 0, 3.f, 0.f, 1.f, 1.f);
+		C.Surfers[0].bChestCarrier = true;
+		const FVector Start = C.Surfers[1].Pos;
+		Expect(C.BreakingWave(0, 12) && C.Alive() == 12 && !C.Surfers[0].bInBreaker, "only landed riders, no extra bodies or chest carriers");
+		FSurfer& S = C.Surfers[1];
+		Expect(S.Pos == Start && S.bInBreaker && !ACrowd::IsFoe(S), "the board starts at the landing and is not a target");
+		Expect(C.Hurt(S, 100.f, { INDEX_NONE, "StormGrid" }) == 0.f && !S.bDead, "no charged hit while surfing");
+		FVector2f Place;
+		if (!C.Grid.Nearest(Round->Map().Roads[0].At(45.f), 1200.f, Place))
+		{
+			Expect(false, "no walkable road for the crossing");
+			return;
+		}
+		Car->PlaceAt(FVector(Place.X, Place.Y, C.RoadGround(0, 45.f) + 100.), FVector::ForwardVector, 0.f);
+		S.CrestCentre = Place + FVector2f(3000.f, 0.f);
+		S.Pos = FVector(S.CrestCentre.X, S.CrestCentre.Y, 0.);
+		S.CrestSlot = FVector2f::ZeroVector;
+		constexpr float Dt = 1.f / 30.f;
+		C.RideBreaker(S, Dt);
+		const FVector2f Way = S.RideTo;
+		Expect(S.bCommitted, "crest committed");
+		Car->PlaceAt(Car->GetActorLocation() + FVector(0., 2000., 0.), FVector::ForwardVector, 0.f);
+		for (int i = 0; i < 100 && S.bInBreaker; ++i)
+		{
+			S.MoodTime += Dt;
+			C.RideBreaker(S, Dt);
+			if (S.bInBreaker) Expect(S.RideTo == Way, "no steering after a dodge");
+		}
+		Expect(ACrowd::IsFoe(S) && S.SoftUntil > C.Clock(), "the wave breaks at the crossing");
+		C.Hurt(S, .1f, { INDEX_NONE, "SquirtGun" });
+		Expect(S.bDead && C.Alive() == 11, "one real hit sends a landed rider flying");
+		ACrowd::bBreakingWaves = false;
+		C.Surfers[2].Pos = FVector(Place.X, Place.Y, C.Grid.HeightAt(Place));
+		C.Surfers[2].CrestCentre = Place;
+		C.Surfers[2].CrestSlot = FVector2f::ZeroVector;
+		C.RideBreaker(C.Surfers[2], Dt);
+		Expect(ACrowd::IsFoe(C.Surfers[2]), "switch off releases active riders");
+	}
+
 	static void TestRiderCrossing()
 	{
 		ARoundGame* Round = nullptr;
@@ -2854,6 +2907,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 
 	const std::vector<FCase> Cases = {
 		{ "rider_crossing", TestRiderCrossing },
+		{ "breaking_wave", TestBreakingWave },
 		{ "rider_attack", TestRiderAttack },
 		{ "rider_return", TestRiderReturn },
 		{ "OriginalGrounds", TestOriginalGrounds },

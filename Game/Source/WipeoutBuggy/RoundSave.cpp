@@ -931,15 +931,22 @@ TSharedRef<FJsonObject> FRoundSave::Snap(const ARoundGame& R, const UProfile& Me
 		if (S.bChestCarrier) One->SetBoolField(TEXT("carrier"), true);
 		// A rider has either a destination inland or a timed crossing. A surfer
 		// swept along by a weapon also has mood Ride, but owns neither route.
-		if (S.Mood == ESurferMood::Ride && S.bSurfsToCar && (S.bRidesIn || S.bRodeToCar))
+		if (S.Mood == ESurferMood::Ride && S.bSurfsToCar && (S.bRidesIn || S.bRodeToCar || S.bInBreaker))
 		{
 			const TSharedRef<FJsonObject> Board = MakeShared<FJsonObject>();
 			Put(Board, TEXT("age"), S.MoodTime); Put(Board, TEXT("yaw"), S.Yaw);
 			Put(Board, TEXT("vx"), S.Vel.X); Put(Board, TEXT("vy"), S.Vel.Y);
-			if (S.bRidesIn) { Put(Board, TEXT("toX"), S.RideTo.X); Put(Board, TEXT("toY"), S.RideTo.Y); }
+			if (S.bInBreaker)
+			{
+				Put(Board, TEXT("centreX"), S.CrestCentre.X); Put(Board, TEXT("centreY"), S.CrestCentre.Y);
+				Put(Board, TEXT("slotX"), S.CrestSlot.X); Put(Board, TEXT("slotY"), S.CrestSlot.Y);
+				if (S.bCommitted) Put(Board, TEXT("breakAt"), S.RideCrossing);
+			}
+			else if (S.bRidesIn) { Put(Board, TEXT("toX"), S.RideTo.X); Put(Board, TEXT("toY"), S.RideTo.Y); }
 			else { Put(Board, TEXT("crossing"), S.RideCrossing); Put(Board, TEXT("again"), S.CarAgain - Now); }
 			One->SetObjectField(TEXT("board"), Board);
 		}
+		if (S.SoftUntil > Now) Put(One, TEXT("soft"), S.SoftUntil - Now);
 		if (S.Part != 1.f) One->SetNumberField(TEXT("part"), S.Part);
 		Put(One, TEXT("health"), S.Health); Put(One, TEXT("most"), S.MaxHealth); Put(One, TEXT("hits"), S.Hits);
 		if (S.bFree) { One->SetBoolField(TEXT("free"), true); Put(One, TEXT("leaveAt"), S.LeaveAt); One->SetNumberField(TEXT("gate"), S.Gate); }
@@ -1168,7 +1175,13 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 			const TSharedPtr<FJsonObject> Board = Part(One, TEXT("board"));
 			const bool bIn = Has(Board, TEXT("toX")) && Has(Board, TEXT("toY"));
 			const bool bCrossing = !bIn && Num(Board, TEXT("crossing"), 0., 45.) > 0.;
-			if (S.Info->bCrowd && (bIn || bCrossing) && !S.bChestCarrier && R.Surfers->Grid.IsLoaded())
+			const bool bCrest = ACrowd::bBreakingWaves && !bIn && !bCrossing && Has(Board, TEXT("centreX")) && Has(Board, TEXT("centreY"));
+			if (ACrowd::bBreakingWaves && S.Info->bCrowd && Has(One, TEXT("soft")))
+			{
+				S.SoftUntil = Now + Num(One, TEXT("soft"), 0., 2.);
+				S.NextAttack = FMath::Max(S.NextAttack, S.SoftUntil);
+			}
+			if (S.Info->bCrowd && (bIn || bCrossing || bCrest) && !S.bChestCarrier && R.Surfers->Grid.IsLoaded())
 			{
 				R.Surfers->SetMood(S, ESurferMood::Ride);
 				S.bSurfsToCar = true;
@@ -1177,7 +1190,16 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 				S.MoodTime = float(Num(Board, TEXT("age"), 0., 45.));
 				S.Yaw = S.WasYaw = float(Num(Board, TEXT("yaw"), -360., 360.));
 				S.Vel = FVector(Num(Board, TEXT("vx"), -6500., 6500.), Num(Board, TEXT("vy"), -6500., 6500.), 0.);
-				if (bIn) S.RideTo = FVector2f(Num(Board, TEXT("toX"), -1e6, 1e6), Num(Board, TEXT("toY"), -1e6, 1e6));
+				if (bCrest)
+				{
+					S.bInBreaker = true;
+					S.CrestCentre = FVector2f(Num(Board, TEXT("centreX"), -1e6, 1e6), Num(Board, TEXT("centreY"), -1e6, 1e6));
+					S.CrestSlot = FVector2f(Num(Board, TEXT("slotX"), -5000., 5000.), Num(Board, TEXT("slotY"), -1500., 1500.));
+					S.bCommitted = Has(Board, TEXT("breakAt"));
+					S.RideCrossing = float(Num(Board, TEXT("breakAt"), 0., 23.));
+					S.RideTo = FVector2f(FMath::Cos(FMath::DegreesToRadians(S.Yaw)), FMath::Sin(FMath::DegreesToRadians(S.Yaw)));
+				}
+				else if (bIn) S.RideTo = FVector2f(Num(Board, TEXT("toX"), -1e6, 1e6), Num(Board, TEXT("toY"), -1e6, 1e6));
 				else
 				{
 					S.RideCrossing = float(Num(Board, TEXT("crossing"), 0., 45.));
