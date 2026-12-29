@@ -35,6 +35,14 @@ namespace SignRoom
 
 	inline bool Touch(const FBox2f& A, const FBox2f& B) { return A.Min.X < B.Max.X && B.Min.X < A.Max.X && A.Min.Y < B.Max.Y && B.Min.Y < A.Max.Y; }
 
+	/** The place closest to Spot where a mark that reaches so far to its sides, up and down touches no sign, never farther away than Most. */
+	inline bool Beside(FVector2f Spot, float Half, float Above, float Below, const TArray<FBox2f>& Signs, FVector2f Sheet, float Most, FVector2f& Out)
+	{
+		TArray<FBox2f> No;
+		for (const FBox2f& B : Signs) No.Add(FBox2f(B.Min - FVector2f(Half, Below), B.Max + FVector2f(Half, Above)));
+		return Nearest(Spot, FBox2f(FVector2f(Half, Above), Sheet - FVector2f(Half, Below)), No, Out) && FVector2f::Distance(Out, Spot) <= Most;
+	}
+
 	/** Signs of one size that belong to places close together, by their upper left corners. Each one moves aside for those before it, but never farther than Most: then it stays where it belongs. */
 	inline TArray<FVector2f> Apart(const TArray<FVector2f>& Want, FVector2f Size, float Gap, float Most)
 	{
@@ -92,6 +100,8 @@ namespace SignRoom
 		/** What the arrows and the tags over chests cover so far, words and all. */
 		TArray<FBox2f> Placed;
 		int32 Drawn = 0;
+		/** So far a chest's tag may stand from its place. The list of keys is wide, and the tag comes out beside it. */
+		float TagMost = 260.f;
 
 		/** Long calls climb to the right, because they hang at an angle. */
 		float CallTop() const { return 670.f + FMath::Max(0.f, Call - 940.f) * .08f; }
@@ -154,8 +164,8 @@ namespace SignRoom
 			return Out;
 		}
 
-		/** The tag over a chest in view. It belongs there, so it only makes way for signs in the middle and for tags that are closer, and never far. The closest chest always gets its tag. */
-		bool Tag(FVector2f Spot, float Half, float Above, float Below, FVector2f& Out)
+		/** The tag over a chest in view. It belongs there, so it only makes way for signs in the middle and for tags that are closer, and never far. Strict tags may give way to a smaller badge. */
+		bool Tag(FVector2f Spot, float Half, float Above, float Below, FVector2f& Out, bool bStrict = false)
 		{
 			const float Far = 1e5f;
 			TArray<FBox2f> No;
@@ -168,27 +178,48 @@ namespace SignRoom
 			for (const FBox2f& O : Placed) Add(O.Min.X - Half, O.Min.Y - Below, O.Max.X + Half, O.Max.Y + Above);
 			Out = Spot;
 			FVector2f Found;
-			const bool bRoom = Nearest(Spot, FBox2f(FVector2f(Half, 100.f), FVector2f(Wide - Half, High - 40.f)), No, Found);
-			if (bRoom && FVector2f::Distance(Found, Spot) < 260.f) Out = Found;
-			else if (Placed.Num()) return false;
+			const bool bRoom = Nearest(Spot, FBox2f(FVector2f(Half, bStrict ? Above : 100.f), FVector2f(Wide - Half, High - (bStrict ? Below : 40.f))), No, Found);
+			if (bRoom && FVector2f::Distance(Found, Spot) < TagMost) Out = Found;
+			else if (bStrict || Placed.Num()) return false;
 			Placed.Add(FBox2f(Out - FVector2f(Half + 4.f, Above + 4.f), Out + FVector2f(Half + 4.f, Below + 4.f)));
 			return true;
 		}
 
 		/** The next arrow, the most urgent ones first. Without any room left it says no: one arrow less is better than two on top of each other. */
-		bool Put(float Degrees, float Half, float Above, float Below, FVector2f& Out)
+		bool Put(float Degrees, float Half, float Above, float Below, FVector2f& Out, bool bKeepSide = false)
 		{
 			TArray<FBox2f> No = Taken(Half, Above, Below);
 			Out = Want(Degrees);
-			if (!IsFree(Out, No))
+			// Straight up or down means no side preference. Keep it centred
+			// even with the top sign or another arrow in the way.
+			if (bKeepSide && (Degrees == 180.f || Degrees == 0.f))
+			{
+				const float Mid = Wide * .5f;
+				if (Degrees == 180.f)
+				{
+					// Down there it lies below the car, at the lower edge. Only signs and other arrows push it up.
+					const FBox2f Foot(FVector2f(Mid, High - 330.f), FVector2f(Mid, High - 80.f * K));
+					if (!Nearest(Foot.Max, Foot, Taken(Half, Above, Below, false), Out)) return false;
+				}
+				else
+				{
+					const FBox2f Centre(FVector2f(Mid, Upper()), FVector2f(Mid, High - 330.f));
+					if (!Nearest(Centre.Min, Centre, No, Out)) return false;
+				}
+			}
+			else if (!IsFree(Out, No))
 			{
 				// Whoever moves stays out of the middle, where the road is.
 				No.Add(FBox2f(FVector2f(Wide * .5f - 330.f, -1e5f), FVector2f(Wide * .5f + 330.f, 1e5f)));
 				FVector2f Found;
-				const FBox2f Screen(FVector2f(104.f * K, 290.f * K), FVector2f(Wide - 104.f * K, High - 104.f * K));
+				const float Mid = Wide * .5f;
+				const bool bLeft = Degrees > 180.f;
+				const FBox2f Screen(FVector2f(bKeepSide && !bLeft ? Mid + Half : 104.f * K, 290.f * K),
+					FVector2f(bKeepSide && bLeft ? Mid - Half : Wide - 104.f * K, High - 104.f * K));
 				if (Nearest(Out, Screen, No, Found)) Out = Found;
-				else if (Drawn) return false;
+				else if (Drawn && !bKeepSide) return false;
 				else if (Nearest(Out, Screen, Taken(Half, Above, Below, false), Found)) Out = Found;
+				else if (bKeepSide) return false;
 			}
 			++Drawn;
 			const float Gap = 6.f * K;

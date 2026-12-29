@@ -1,4 +1,5 @@
 #include "BuggyPawn.h"
+#include "Crowd.h"
 #include "FxField.h"
 #include "WeaponWear.h"
 
@@ -175,7 +176,7 @@ private:
 	{
 		const FVector Eye = Car() ? Car()->CameraPlace().GetLocation() : CarAt();
 		const FShot W = Shot();
-		const float Size = FMath::Max(W.Look, 0.3f);
+		const float Size = FMath::Max(W.Look, 0.3f) * (ACrowd::bSmallWeapons ? .48f : 1.f);
 		for (int32 i = 0; i < All; ++i)
 		{
 			FDancer& D = Dancers[i];

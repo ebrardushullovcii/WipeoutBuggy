@@ -94,7 +94,10 @@ void SRoundScreens::DriveCalm(const FPainter& P)
 		Q.Thin = P.Thin * By;
 		const FVector2f Before = SignsNow;
 		SignsNow = FVector2f(0.f, 0.f);
+		const int32 First = SignsCover.Num();
 		Paint(Q);
+		const FVector2f Pin(Corner.X * W, Corner.Y * H), Moved(0.f, Down * By);
+		for (int32 i = First; i < SignsCover.Num(); ++i) SignsCover[i] = FBox2f(Pin + (SignsCover[i].Min - Pin) * By + Moved, Pin + (SignsCover[i].Max - Pin) * By + Moved);
 		// What it reaches, in the pixels of the big sheet
 		const FVector2f Here(SignsNow.X * By, SignsNow.Y > 0.f ? (Down + SignsNow.Y) * By : 0.f);
 		SignsNow = FVector2f(FMath::Max(Before.X, Here.X), FMath::Max(Before.Y, Here.Y));

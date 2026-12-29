@@ -72,3 +72,11 @@ $(MACREAL): $(OUT)/game/%.o: $(GAME)/%.cpp $(OUT)/game.pch
 	sed -E $(foreach s,$(WRAPPED),-e 's/(^|[^A-Za-z0-9_$$])_$(s)([^A-Za-z0-9_$$]|$$)/\1___real_$(s)\2/g') $(@:.o=.s) > $(@:.o=.real.s) && $(CXX) -c $(@:.o=.real.s) -o $@
 endif
 -include $(wildcard $(OUT)/game/*.d) $(wildcard $(OUT)/own/*.d)
+
+# One small camera test, no maps or game executable needed. Single threaded:
+# on macOS getpid stands in for Linux gettid in the unused platform stub.
+.PHONY: arrows
+arrows: $(OUT)/arrows
+	$(OUT)/arrows
+$(OUT)/arrows: tests/EdgeArrows.cpp engine/Core.cpp $(wildcard engine/*.h) $(GAME)/EdgeGuide.h $(GAME)/SeeCar.h $(GAME)/SignRoom.h | $(OUT)/stamp
+	$(CXX) $(FLAGS) $(if $(filter Darwin,$(shell uname -s)),-Dgettid=getpid) tests/EdgeArrows.cpp engine/Core.cpp -lz -o $@

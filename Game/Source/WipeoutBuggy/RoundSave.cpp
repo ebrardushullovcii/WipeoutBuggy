@@ -929,6 +929,26 @@ TSharedRef<FJsonObject> FRoundSave::Snap(const ARoundGame& R, const UProfile& Me
 		Put(One, TEXT("kind"), S.Info->Name); One->SetNumberField(TEXT("road"), S.Road); Put(One, TEXT("along"), S.Along); Put(One, TEXT("off"), S.Off);
 		PutPlace(One, S.Pos);
 		if (S.bChestCarrier) One->SetBoolField(TEXT("carrier"), true);
+		// A rider has either a destination inland or a timed crossing. A surfer
+		// swept along by a weapon also has mood Ride, but owns neither route.
+		if (S.Mood == ESurferMood::Ride && S.bSurfsToCar && (S.bRidesIn || S.bRodeToCar || S.bInBreaker))
+		{
+			const TSharedRef<FJsonObject> Board = MakeShared<FJsonObject>();
+			Put(Board, TEXT("age"), S.MoodTime); Put(Board, TEXT("yaw"), S.Yaw);
+			Put(Board, TEXT("vx"), S.Vel.X); Put(Board, TEXT("vy"), S.Vel.Y);
+			if (S.bInBreaker)
+			{
+				Put(Board, TEXT("centreX"), S.CrestCentre.X); Put(Board, TEXT("centreY"), S.CrestCentre.Y);
+				Put(Board, TEXT("slotX"), S.CrestSlot.X); Put(Board, TEXT("slotY"), S.CrestSlot.Y);
+				if (S.bCommitted) Board->SetBoolField(TEXT("committed"), true);
+				Put(Board, TEXT("checkAt"), S.RideSide);
+				Put(Board, TEXT("turn"), S.RideTo.Y);
+			}
+			else if (S.bRidesIn) { Put(Board, TEXT("toX"), S.RideTo.X); Put(Board, TEXT("toY"), S.RideTo.Y); }
+			else { Put(Board, TEXT("crossing"), S.RideCrossing); Put(Board, TEXT("again"), S.CarAgain - Now); }
+			One->SetObjectField(TEXT("board"), Board);
+		}
+		if (S.SoftUntil > Now) Put(One, TEXT("soft"), S.SoftUntil - Now);
 		if (S.Part != 1.f) One->SetNumberField(TEXT("part"), S.Part);
 		Put(One, TEXT("health"), S.Health); Put(One, TEXT("most"), S.MaxHealth); Put(One, TEXT("hits"), S.Hits);
 		if (S.bFree) { One->SetBoolField(TEXT("free"), true); Put(One, TEXT("leaveAt"), S.LeaveAt); One->SetNumberField(TEXT("gate"), S.Gate); }
@@ -962,6 +982,8 @@ TSharedRef<FJsonObject> FRoundSave::Snap(const ARoundGame& R, const UProfile& Me
 			const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
 			Put(One, TEXT("in"), G.At - Now); Put(One, TEXT("kind"), G.Enemy); One->SetNumberField(TEXT("count"), G.Count); One->SetNumberField(TEXT("road"), G.Road);
 			if (G.bChest) One->SetBoolField(TEXT("carrier"), true);
+			if (G.bRidesIn) One->SetBoolField(TEXT("ridesIn"), true);
+			if (G.bLooked) One->SetBoolField(TEXT("looked"), true);
 			if (G.TurnedFrom != INDEX_NONE) One->SetNumberField(TEXT("turnedFrom"), G.TurnedFrom);
 			if (G.EscortDelay > 0.f) Put(One, TEXT("escort"), G.EscortDelay);
 			Next.Add(MakeShared<FJsonValueObject>(One));
@@ -1065,7 +1087,12 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 				for (const TSharedPtr<FJsonObject>& One : Parts(M, TEXT("queue")))
 				{
 					if (R.Queue.Num() >= MostQueueRead) break;
-					if (const FName Kind = RoundFile::Word(One, TEXT("kind")); D.Table("enemies").Find(Kind)) R.Queue.Add({ Now + Num(One, TEXT("in"), 0.0, 10000.0), Kind, Whole(One, TEXT("count"), 200, 1), Whole(One, TEXT("road"), R.Roads.Roads.Num() - 1), (float)Num(One, TEXT("escort"), 0.0, 10000.0), Whole(One, TEXT("turnedFrom"), R.Roads.Roads.Num() - 1, INDEX_NONE, INDEX_NONE), Yes(One, TEXT("carrier")) });
+					const FName Kind = RoundFile::Word(One, TEXT("kind"));
+					if (!D.Table("enemies").Find(Kind)) continue;
+					R.Queue.Add({ Now + Num(One, TEXT("in"), 0.0, 10000.0), Kind, Whole(One, TEXT("count"), 200, 1),
+						Whole(One, TEXT("road"), R.Roads.Roads.Num() - 1), (float)Num(One, TEXT("escort"), 0.0, 10000.0),
+						Whole(One, TEXT("turnedFrom"), R.Roads.Roads.Num() - 1, INDEX_NONE, INDEX_NONE),
+						Yes(One, TEXT("carrier")), Yes(One, TEXT("ridesIn")), Yes(One, TEXT("looked")) });
 				}
 			R.Queue.Sort([](const ARoundGame::FGroup& A, const ARoundGame::FGroup& B) { return A.At < B.At; });
 		}
@@ -1145,7 +1172,45 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 		if (const double RestLeft = Num(One, TEXT("fooledRest"), 0.0, 1000.0); RestLeft > 0.0) S.FooledRest = Now + RestLeft;
 		S.Turns = Whole(One, TEXT("turns"), 10);
 		if (S.Info->bBoss) { S.Boss.Act = EBossAct::None; S.Boss.Wait[0] = 5.f; S.Boss.Wait[1] = 6.f; S.Boss.Wait[2] = 7.f; if (const float Share = S.Health / S.MaxHealth; S.Kind) S.Model = Share > FBossMoves::Of(S, TEXT("Step1"), .66f) ? 0 : Share > FBossMoves::Of(S, TEXT("Step2"), .33f) ? 1 : 2; if (FFreshBosses::Knows(S)) R.Surfers->Fresh.LoadBoss(S, Part(One, TEXT("fresh")).Get()); } // it's been here for a while, and looks like it
-		else if (bPlace) R.Surfers->WalkOn(S);
+		else if (bPlace)
+		{
+			const TSharedPtr<FJsonObject> Board = Part(One, TEXT("board"));
+			const bool bIn = Has(Board, TEXT("toX")) && Has(Board, TEXT("toY"));
+			const bool bCrossing = !bIn && Num(Board, TEXT("crossing"), 0., 45.) > 0.;
+			const bool bCrest = ACrowd::bBreakingWaves && !bIn && !bCrossing && Has(Board, TEXT("centreX")) && Has(Board, TEXT("centreY"));
+			if (ACrowd::bBreakingWaves && S.Info->bCrowd && Has(One, TEXT("soft")))
+			{
+				S.SoftUntil = Now + Num(One, TEXT("soft"), 0., 2.);
+				S.NextAttack = FMath::Max(S.NextAttack, S.SoftUntil);
+			}
+			if (S.Info->bCrowd && (bIn || bCrossing || bCrest) && !S.bChestCarrier && R.Surfers->Grid.IsLoaded())
+			{
+				R.Surfers->SetMood(S, ESurferMood::Ride);
+				S.bSurfsToCar = true;
+				S.bRidesIn = bIn;
+				S.bRodeToCar = bCrossing;
+				S.MoodTime = float(Num(Board, TEXT("age"), 0., 45.));
+				S.Yaw = S.WasYaw = float(Num(Board, TEXT("yaw"), -360., 360.));
+				S.Vel = FVector(Num(Board, TEXT("vx"), -6500., 6500.), Num(Board, TEXT("vy"), -6500., 6500.), 0.);
+				if (bCrest)
+				{
+					S.bInBreaker = true;
+					S.CrestCentre = FVector2f(Num(Board, TEXT("centreX"), -1e6, 1e6), Num(Board, TEXT("centreY"), -1e6, 1e6));
+					S.CrestSlot = FVector2f(Num(Board, TEXT("slotX"), -5000., 5000.), Num(Board, TEXT("slotY"), -1500., 1500.));
+					S.bCommitted = S.bFree && Yes(Board, TEXT("committed"));
+					S.RideSide = float(Num(Board, TEXT("checkAt"), 0., 19.));
+					S.RideTo.Y = float(Num(Board, TEXT("turn"), -1., 1.));
+				}
+				else if (bIn) S.RideTo = FVector2f(Num(Board, TEXT("toX"), -1e6, 1e6), Num(Board, TEXT("toY"), -1e6, 1e6));
+				else
+				{
+					S.RideCrossing = float(Num(Board, TEXT("crossing"), 0., 45.));
+					S.CarAgain = Now + Num(Board, TEXT("again"), 0., 45.);
+				}
+				R.Surfers->Play(S, ESurferClip::Ride);
+			}
+			else R.Surfers->WalkOn(S);
+		}
 		LoadedSurferIds.Add(S.Id);
 	}
 	if (M->HasField(TEXT("handbags")))

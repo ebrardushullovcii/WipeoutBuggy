@@ -1,4 +1,5 @@
 #include "WeaponStormGrid.h"
+#include "Crowd.h"
 #include "FxField.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
@@ -125,7 +126,8 @@ public:
 		float Sum = 0.f;
 		for (const FWire& K : Wires) Sum += FVector::Dist(K.From, K.To);
 		// Never more pieces than that. With towers far apart they are stretched instead.
-		const float Long = FMath::Max(WoolLong, Sum / FMath::Max(MostWool - Wires.Num(), 1)), Thick = FMath::Lerp(0.8f, 1.8f, FMath::Min(Shot().Look, 1.f));
+		const float Long = FMath::Max(WoolLong, Sum / FMath::Max(MostWool - Wires.Num(), 1));
+		const float Thick = FMath::Lerp(0.8f, 1.8f, FMath::Min(Shot().Look, 1.f)) * (ACrowd::bSmallWeapons ? .32f : 1.f);
 		for (int32 w = 0; w < Wires.Num(); ++w)
 		{
 			FWire& K = Wires[w];
