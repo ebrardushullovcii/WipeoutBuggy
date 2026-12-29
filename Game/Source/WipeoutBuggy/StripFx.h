@@ -26,7 +26,7 @@ namespace StripFx
 	void Burn(const UObject* Where, const FVector& At, float Size = 1.f, float Seconds = 3.f, FName Paint = "Fire");
 	/** For one frame, like AFxField::Bolt. Clock keeps it moving. */
 	void Bolt(const UObject* Where, const FVector& From, const FVector& To, float Clock, FName Paint = "Teal", float Size = 1.f);
-	void Boost(const UObject* Where, const FVector& Pipe, const FVector& Way, float Clock, bool bBlue, float Size = 1.f);
+	void Boost(const UObject* Where, const FVector& Pipe, const FVector& Way, float Clock, float Blue, float Size = 1.f);
 }
 
 /** Spray, sand and mud from the wheels. The car keeps one of these. */

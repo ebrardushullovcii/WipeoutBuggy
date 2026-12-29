@@ -426,6 +426,12 @@ FTransform ABuggyPawn::Drawn() const
 	return FTransform(ArtTurn, FVector(0, 0, -Shape->HullHeight)).Inverse() * Body->GetComponentTransform();
 }
 
+FVector ABuggyPawn::WheelFoot(int32 Wheel) const
+{
+	const FVector& W = Shape->Wheels[Wheel];
+	return OnDrawn(FVector(W.X, Shape->bBike ? 0. : W.Y, W.Z - Shape->HullHeight - Shape->Radius[Wheel]));
+}
+
 FVector ABuggyPawn::WheelGround(int32 Wheel) const
 {
 	const FVector Here = State.Wheels[Wheel].Contact;
@@ -1169,12 +1175,12 @@ void ABuggyPawn::MakeEffects(float Dt)
 		const FTransform Seen = Drawn();
 		// A better engine burns longer: 14 m/s² is what a new buggy has, 21 a full one.
 		const float Engine = FMath::Clamp(Tuning().BoostAccel / 14.f, 0.8f, 1.6f);
-		const float Long = FMath::Min(KickShown, 2.f) * Size * Shape->FlameSize * Engine * FMath::Clamp(Tuning().CamDistance / 8.4f, 1.f, 1.6f) * (1.f + 0.8f * BoostKick);
+		const float Long = FMath::Min(KickShown, 2.f) * Size * Shape->FlameSize * Engine * FMath::Clamp(Tuning().CamDistance / 8.4f, 1.f, 1.6f) * (1.f + 0.6f * BoostKick);
 		for (int32 i = 0; i < (Shape->bOnePipe ? 1 : 2); ++i)
 		{
 			const FVector Side(1, i ? -1.f : 1.f, 1);
 			Jets[i] = { Seen.TransformPosition(Shape->Exhaust * Side), Seen.GetRotation().RotateVector(Shape->FlameWay * Side).GetSafeNormal(), true };
-			Jet(this, Jets[i].At, Jets[i].Way, CamClock + i * 0.13f, BoostKick > 0.45f, Long);
+			Jet(this, Jets[i].At, Jets[i].Way, CamClock + i * 0.13f, FMath::SmoothStep(0.1f, 0.6f, BoostKick), Long);
 		}
 	}
 	FlameDebt = State.bBoosting ? FlameDebt + Dt * 110.f * FMath::Sqrt(float(Shape->Pipes)) : 0.f;
@@ -1495,9 +1501,9 @@ void ABuggyPawn::MoveCamera(float Dt)
 	PlaceCamera(Dt, Eye, ViewDir, Aim + View.Ahead() * CamPull + ViewDir * (180.f + 160.f * Fast) + FVector(0, 0, (Car.Z - CamFocus.Z) * 0.55f));
 }
 
-void ABuggyPawn::Jet(const UObject* Where, const FVector& Pipe, const FVector& Way, float Clock, bool bBlue, float Long)
+void ABuggyPawn::Jet(const UObject* Where, const FVector& Pipe, const FVector& Way, float Clock, float Blue, float Long)
 {
-	StripFx::Boost(Where, Pipe, Way, Clock, bBlue, Long);
+	StripFx::Boost(Where, Pipe, Way, Clock, Blue, Long);
 }
 
 // Worst case for the jets: all eight cars of a race burn all the time. -SpeedTest=race_saltrush -SpeedCompare=BoostJets

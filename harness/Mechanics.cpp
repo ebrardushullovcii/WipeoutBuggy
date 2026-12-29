@@ -1888,11 +1888,13 @@ namespace
 			{
 				Car->PlaceAt(Start, Ahead, 12.f); Car->SetSize(Scene.Big); Car->SetStunt(Scene.Nose, 0.f); Car->SetSurfing(Scene.bCrowd);
 				if (Scene.Up > 0.f) Car->Toss(Ahead * 1400. + FVector(0, 0, Scene.Up * 100.));
-				double Off = 0., Askew = 0.; int32 Seen = 0;
+				double Off = 0., Askew = 0., Low = 0.; int32 Seen = 0;
 				for (int32 i = 0; i < int32(Scene.Seconds / Dt); ++i)
 				{
 					Step(Scene.Steer, 1.f, true);
 					MostLean = FMath::Max(MostLean, float(FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Car->Drawn().GetUnitAxis(EAxis::Z) | Car->GetActorUpVector(), -1., 1.)))));
+					// The Fire Trail burns at the wheels you see, and those stand on the ground while the car does.
+					if (Car->GetState().GroundedWheels == 4 && !Scene.bCrowd) for (int32 Rear = 2; Rear < 4; ++Rear) Low = FMath::Max(Low, FMath::Abs((Car->WheelFoot(Rear) - Car->WheelGround(Rear)) | Car->GetActorUpVector()));
 					for (int32 k = 0; k < (M.bOnePipe ? 1 : 2); ++k)
 					{
 						const ABuggyPawn::FJetSeen& Jet = Car->LastJet(k);
@@ -1906,6 +1908,7 @@ namespace
 				const std::string Tag = "Fire: " + std::string(TCHAR_TO_UTF8(*Which.ToString())) + ", " + Scene.Name + ": ";
 				Expect(Seen > 20, Tag + "no jets to look at");
 				Expect(Off < 5., Tag + "the jet starts " + std::to_string(Off) + " cm away from the pipe");
+				Expect(Low < 40., Tag + "a rear wheel you see is " + std::to_string(Low) + " cm away from the ground");
 				Expect(Askew < 2., Tag + "the jet points " + std::to_string(Askew) + " degrees away from the pipe");
 			}
 			for (int32 k = 0; k < 2; ++k) { At[k]->DestroyComponent(); Way[k]->DestroyComponent(); }

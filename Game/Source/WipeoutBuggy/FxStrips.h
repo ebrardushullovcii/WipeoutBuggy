@@ -39,6 +39,8 @@ struct FStrip
 	/** Below 1 it is see-through. */
 	float Solid = 1.f;
 	float Speed = 1.f;
+	/** Below 1 it is narrower across its direction. For those that lie along a line with their middle on it, like a jet of flame. */
+	float Thin = 1.f;
 	/** May hide the road. Only for the test menu and for films. */
 	bool bAnySize = false;
 
@@ -53,6 +55,7 @@ struct FStrip
 	FStrip& Lasting(float V) { Seconds = V; return *this; }
 	FStrip& Later(float V) { Delay = V; return *this; }
 	FStrip& Faded(float V) { Solid = V; return *this; }
+	FStrip& Slim(float V) { Thin = V; return *this; }
 	FStrip& Faster(float V) { Speed = V; return *this; }
 	FStrip& AnySize() { bAnySize = true; return *this; }
 };
@@ -160,7 +163,7 @@ private:
 		int32 Sheet = 0, Look = 0;
 		FVector At, Vel, Way;
 		FLinearColor Main, Bright, Shade;
-		float Glow = 0.f, Solid = 1.f, Size = 1.f, Grow = 1.f, Gravity = 0.f, Drag = 0.f, Age = 0.f, Life = 1.f, Start = 0.f, Speed = 1.f, Turn = 0.f;
+		float Glow = 0.f, Solid = 1.f, Size = 1.f, Grow = 1.f, Gravity = 0.f, Drag = 0.f, Age = 0.f, Life = 1.f, Start = 0.f, Speed = 1.f, Turn = 0.f, Thin = 1.f;
 		bool bMirror = false, bAnySize = false;
 	};
 	struct FQuad { int32 Sheet; float Far; FTransform Where; float Data[12]; };

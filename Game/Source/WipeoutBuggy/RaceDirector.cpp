@@ -1574,7 +1574,7 @@ void ARaceDirector::MakeEffects(float Dt)
 		{
 			FPuff P;
 			const float Side = FMath::RandBool() ? 1.f : -1.f;
-			P.Pos = Seen.TransformPosition(ARaceRival::PipeAt(bBoard, Side));
+			P.Pos = Seen.TransformPosition(ARaceRival::PipeAt(bBoard ? 0 : X.Type.Name == "Boat" ? 2 : 1, Side));
 			P.Vel = S.Velocity * 0.9f - Seen.GetUnitAxis(EAxis::X) * FMath::FRandRange(400.f, 800.f);
 			P.Size = FMath::FRandRange(12.f, 26.f) * (S.bBoosting ? 1.2f : 0.7f); P.Grow = 0.35f; P.Life = FMath::FRandRange(0.08f, 0.2f);
 			P.Color = S.bBoosting ? FLinearColor(1.f, 0.3f, 0.03f) : FLinearColor(0.15f, 0.8f, 1.f); P.Glow = 5.f;

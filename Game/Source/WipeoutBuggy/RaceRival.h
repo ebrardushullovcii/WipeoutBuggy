@@ -25,7 +25,8 @@ class ARaceRival : public AActor
 public:
 	/** Where the drawn ride is, with its lean and its dive. For everything that comes out of it, see ABuggyPawn::Drawn. */
 	FTransform Drawn() const;
-	static FVector PipeAt(bool bBoard, float Side) { return bBoard ? FVector(-120, 52 * Side, -16) : FVector(-170, 40 * Side, -20); }
+	/** Where the fire comes out at rest, from art/rivals/source/rides.py: the bottles of the board, the sled's outboard engine, and the boat's two flares. */
+	static FVector PipeAt(int32 Ride, float Side) { return Ride == 0 ? FVector(-146, 54 * Side, 10) : Ride == 1 ? FVector(-172, 0, 3) : FVector(-160, 60 * Side, -20); }
 	ARaceRival();
 	void Setup(const FRaceRivalRow& Who, const FRaceType& What);
 	/** Speeds are shares of the player's car, so a race stays close with a new car and with an upgraded one. */

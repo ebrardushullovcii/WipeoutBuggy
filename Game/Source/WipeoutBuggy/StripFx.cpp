@@ -181,10 +181,12 @@ void StripFx::Burn(const UObject* Where, const FVector& At, float Size, float Se
 
 void StripFx::Bolt(const UObject* Where, const FVector& From, const FVector& To, float Clock, FName Paint, float Size) { AFxStrips::Line(Where, { "Bolt_Link", From, Size, Paint }, To, Clock); }
 
-void StripFx::Boost(const UObject* Where, const FVector& Pipe, const FVector& Way, float Clock, bool bBlue, float Size)
+void StripFx::Boost(const UObject* Where, const FVector& Pipe, const FVector& Way, float Clock, float Blue, float Size)
 {
-	const FName Paint = bBlue ? "BlueFire" : "Fire";
-	AFxStrips::Hold(Where, FStrip("Flame_Jet", Pipe, 0.45f * Size, Paint).Toward(Way), Clock);
+	// The blue start is slimmer, so there is a gap between two pipes, and it melts into the orange one.
+	const auto Burn = [&](FName Paint, float Solid, float Thin) { if (Solid > 0.02f) AFxStrips::Hold(Where, FStrip("Flame_Jet", Pipe, 0.45f * Size, Paint).Toward(Way).Faded(Solid).Slim(Thin), Clock); };
+	Burn("Fire", 1.f - Blue, 0.75f);
+	Burn("BlueFire", Blue, 0.5f);
 }
 
 // ---------------------------------------------------------------- wheels

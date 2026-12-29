@@ -67,7 +67,7 @@ struct FCarModel
 	const TCHAR* Driver = TEXT("/Game/Art/Driver/Driver.Driver");
 	const TCHAR* DriverMove = TEXT("/Game/Art/Driver/Nitro_Drive.Nitro_Drive");
 	/** Exhausts in cm from the middle of the box, on the right side. The left one mirrors it. */
-	FVector Exhaust = FVector(-182, 58, -14), FlameWay = FVector(-1, 0, 0);
+	FVector Exhaust = FVector(-182, 58, -14), FlameWay = FVector(-1, 0.06, 0);
 	/** More than one pipe on each side: how many, and how far it is from one to the next. FlameWay points to the right there, and the left side mirrors that too. */
 	int32 Pipes = 1;
 	FVector NextPipe = FVector::ZeroVector;

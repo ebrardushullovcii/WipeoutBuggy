@@ -125,6 +125,8 @@ public:
 	FVector DrawnWay(const FVector& AtRest) const { return Drawn().GetRotation().RotateVector(AtRest); }
 	/** Where a wheel you see touches the ground. A bike has only one in front and one at the back, and a giant car's stand farther out. */
 	FVector WheelGround(int32 Wheel) const;
+	/** The lowest point of a wheel you see, also in the air and in a wheelie. */
+	FVector WheelFoot(int32 Wheel) const;
 	/** Is this wheel up in the air in the picture although the car drives on it, as in a wheelie? */
 	bool IsWheelUp(int32 Wheel) const { return Wheel < 2 && NoseUp > 6.f; }
 	/** For tests: where the jets of flame began in the last picture, and where they went. */
@@ -217,7 +219,7 @@ public:
 	/** For measuring: every car's jets burn all the time. -SpeedCompare=BoostJets */
 	static inline bool bJetsAlways = false;
 	/** One jet of flame out of a pipe, for this one frame. Long is 1 for a buggy without upgrades, seen from 8.4 m. */
-	static void Jet(const UObject* Where, const FVector& Pipe, const FVector& Way, float Clock, bool bBlue, float Long);
+	static void Jet(const UObject* Where, const FVector& Pipe, const FVector& Way, float Clock, float Blue, float Long);
 	void SyncCleanBuggy();
 
 	DECLARE_MULTICAST_DELEGATE_TwoParams(FOnBuggyLanded, const FBuggyLanding&, float /*Boost earned*/);
