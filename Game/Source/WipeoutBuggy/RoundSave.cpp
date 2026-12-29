@@ -380,6 +380,13 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 	if (R.Surfers->NextSmallCrest > R.Surfers->Clock()) O->SetNumberField(TEXT("crestWait"), R.Surfers->NextSmallCrest - R.Surfers->Clock());
 	O->SetNumberField(TEXT("riderWait"), R.Surfers->RiderWait);
 	O->SetNumberField(TEXT("bringBackWait"), R.Surfers->BringBackWait);
+	if (R.Surfers->RideGoalLeft > 0 && R.Surfers->RideGoalUntil > R.Surfers->Clock())
+	{
+		O->SetNumberField(TEXT("rideGoalX"), R.Surfers->RideGoal.X);
+		O->SetNumberField(TEXT("rideGoalY"), R.Surfers->RideGoal.Y);
+		O->SetNumberField(TEXT("rideGoalLeft"), R.Surfers->RideGoalLeft);
+		O->SetNumberField(TEXT("rideGoalFor"), R.Surfers->RideGoalUntil - R.Surfers->Clock());
+	}
 	O->SetNumberField(TEXT("xp"), R.Xp); Put(O, TEXT("xpBank"), R.XpBank);
 	Put(O, TEXT("tank"), R.TankHealth); Put(O, TEXT("tankMax"), R.TankMax);
 	Put(O, TEXT("carHealth"), R.Health); Put(O, TEXT("repairWait"), R.RepairWait());
@@ -651,6 +658,11 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 		R.Surfers->NextSmallCrest = Now + Num(O, TEXT("crestWait"), 0., 19.);
 		R.Surfers->RiderWait = Num(O, TEXT("riderWait"), 0., 2.);
 		R.Surfers->BringBackWait = Num(O, TEXT("bringBackWait"), 0., 2., .5);
+		// Restart rewinds the crowd clock. Never turn an expired destination
+		// from the previous wave back into a live one on the new clock.
+		R.Surfers->RideGoalLeft = Whole(O, TEXT("rideGoalLeft"), 10000);
+		R.Surfers->RideGoalUntil = Now + Num(O, TEXT("rideGoalFor"), 0., 10.);
+		R.Surfers->RideGoal = FVector2f(Num(O, TEXT("rideGoalX"), -1e6, 1e6), Num(O, TEXT("rideGoalY"), -1e6, 1e6));
 	}
 	if (TArray<FName> Kinds = Names(O, TEXT("kinds")); Kinds.Num()) { Kinds.RemoveAll([&D](FName K) { return !D.Tower(K) || !D.Tower(K)->bReady; }); if (Kinds.Num()) R.Kinds = Kinds; }
 	else if (bEndless) AEndless::AddKinds(&R, R.Kinds); // a save from before the kinds were kept. Endless brings every kind, like when this round went on after its win

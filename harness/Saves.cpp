@@ -3908,6 +3908,7 @@ namespace
 			R->SkipTo(11);
 
 			UWorld* W = R->GetWorld();
+			std::string ByWave;
 			for (int32 Wave = 11; Wave <= 13; ++Wave)
 			{
 				R->StartWave();
@@ -3920,6 +3921,8 @@ namespace
 					WriteRaw(OutPath, "FAIL" + Who + " wave=" + std::to_string(Wave) + " gotWave=" + std::to_string(R->Wave()) + " phase=" + std::to_string((int)R->GetPhase()) + " tank=" + std::to_string((int)R->TankHealth) + " car=" + std::to_string((int)R->Health) + " alive=" + std::to_string(R->Surfers->Alive()) + " steps=" + std::to_string(Steps));
 					return 2;
 				}
+				ByWave += " wave " + std::to_string(Wave) + " xp=" + std::to_string(R->Xp)
+					+ " stars=" + std::to_string(R->News.DropsTaken) + " kills=" + std::to_string(R->News.Kills);
 				if (bSaveEveryWave && Wave < 13)
 				{
 					KeepNow(*R, *P);
@@ -3939,7 +3942,7 @@ namespace
 				Summary += " [" + ToUtf8(*T->Info->Name.ToString()) + ":" + std::to_string(T->Tier[0]) + "/" + std::to_string(T->Tier[1]) + "]";
 			for (const FCarried& Wep : R->Weapons->Load.Weapons)
 				Summary += " (" + ToUtf8(*Wep.Name.ToString()) + ":" + std::to_string(Wep.Level) + ")";
-			WriteRaw(OutPath, Summary);
+			WriteRaw(OutPath, Summary + ByWave);
 			return 0;
 		};
 
