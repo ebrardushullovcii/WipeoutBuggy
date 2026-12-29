@@ -434,7 +434,8 @@ void SMenuScreens::Map(FPainter& P)
 			const FVector2f Award(W - 590, At.Y + High + 12);
 			P.Plate(EPlate::Navy, Award, { 560, 82 });
 			P.Star(Award + FVector2f(44, 41), 24, Mustard);
-			P.Wrapped(Text, Award + FVector2f(84, 10), 456, EFont::ExtraBold, 25, Cream, 1.16f);
+			const float Lines = LineCount(Text, 456, Font(EFont::ExtraBold, 25));
+			P.Wrapped(Text, Award + FVector2f(84, 41 - Lines * 14.5f), 456, EFont::ExtraBold, 25, Cream, 1.16f);
 		}
 		DifficultyButtons(P);
 	}
@@ -501,8 +502,8 @@ void SMenuScreens::DifficultyButtons(FPainter& P)
 		const FLinearColor Color = bLast ? Cream : Ink;
 		P.Star(Row + FVector2f(48, 37), 27, Ink);
 		if (bWon) P.Star(Row + FVector2f(48, 37), 22, Mustard);
-		P.Text(FGameData::Get().LevelName(Difficulties[i]), Row + FVector2f(92, 2), EFont::Sign, 32, Color);
-		Fitted(P, HowHardText[i], Row + FVector2f(92, 40), 390, EFont::Bold, 24, Color);
+		P.Text(FGameData::Get().LevelName(Difficulties[i]), Row + FVector2f(92, 0), EFont::Sign, 30, Color);
+		Fitted(P, HowHardText[i], Row + FVector2f(92, 34), 390, EFont::Bold, 23, Color);
 		if (bLast) P.Piece(TEXT("check"), Row + FVector2f(447, 11), { 38, 38 });
 		Add(Id, Row, Size, [this, i] { ChooseLevel(i); }, true);
 	}
@@ -583,8 +584,7 @@ void SMenuScreens::Ride(FPainter& P)
 	for (const int32 i : Tiles) if (On(SpotId(TEXT("Car"), i))) { ShownCar = i; bCarInfo = true; }
 	Backdrop(P, TEXT("title"), true, .26f);
 	const FVector2f Feet(800, H - 390);
-	P.Fill(Feet - FVector2f(326, 24), { 652, 48 }, Hex(0x081725, .4f), 24);
-	if (!TitleCar.DrawPair(P, Feet, { 740, 490 }))
+	if (!TitleCar.DrawPair(P, Feet, { 740, 490 }, false, true))
 		for (const FCarFace& K : Cars) if (K.Name == Pick.Car) P.Image(K.Icon, Feet - FVector2f(232, 464), { 464, 464 });
 	const auto Bonus = [this](FName D) { return Racing.IsNone() ? FGameData::Get().Table("drivers").Get(D).Text("What") : FRaceBonuses::DriverText(D); };
 
@@ -906,16 +906,20 @@ void SMenuScreens::GaragePage(FPainter& P)
 	Backdrop(P, TEXT("title"), true, .28f);
 	const FVector2f Off((W - 1920) * .5f, (H - 1080) * .5f);
 	const FVector2f Feet = Off + FVector2f(960, 862);
-	P.Fill(Feet - FVector2f(458, 34), { 916, 62 }, Hex(0x081725, .46f), 31);
-	if (!TitleCar.DrawPair(P, Feet, { 982, 542 }, true))
+	const FVector2f RoomForCar(982, 542), CarSize = TitleCar.PairSize(RoomForCar, true);
+	if (!TitleCar.DrawPair(P, Feet, RoomForCar, true, true))
 		for (const FCarFace& K : Cars) if (K.Name == Pick.Car) P.Image(K.Icon, Feet - FVector2f(264, 528), { 528, 528 });
 	for (int32 i = 0; i < 4; ++i)
 	{
 		const FPartCard& C = PartCards[i];
 		const bool bLeft = C.At.X < 960;
-		const TArray<FVector2f> Wire = { Off + C.At + FVector2f(bLeft ? 424 : 0, 140), Off + View.Bend[i], Off + View.Dot[i] };
+		if (CarSize.IsZero()) continue;
+		const FVector2f Anchor = View.Dot[i] - FVector2f(960, 862);
+		const FVector2f Dot = Feet + FVector2f(FMath::Clamp(Anchor.X, -CarSize.X * .34f, CarSize.X * .34f),
+			FMath::Clamp(Anchor.Y, -CarSize.Y * .66f, -CarSize.Y * .18f));
+		const TArray<FVector2f> Wire = { Off + C.At + FVector2f(bLeft ? 424 : 0, 140), Off + View.Bend[i], Dot };
 		P.Line(Wire, Ink, 13); P.Line(Wire, Mustard, 6);
-		P.Circle(Off + View.Dot[i], 17, Mustard, 6, Ink);
+		P.Circle(Dot, 17, Mustard, 6, Ink);
 	}
 	// Which car this is and what its trick is called, over the car like the headline of the difficulty page.
 	for (const FCarFace& K : Cars)

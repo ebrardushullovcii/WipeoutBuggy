@@ -34,7 +34,7 @@ void AMenuTest::FillDeparture()
 	{
 		const auto Pad = [this](FKey K) { return TFunction<void()>([this, K] { Press(K); }); };
 		const FKey A = EKeys::Gamepad_FaceButton_Bottom, Back = EKeys::Gamepad_FaceButton_Right;
-		Stops.Add({ TEXT("full"), 1.f, Full, Is(EMenu::Title), false });
+		Stops.Add({ TEXT("full"), 2.f, Full, Is(EMenu::Title), false });
 		struct FPair { FName Car, Driver; };
 		for (const FPair Pair : { FPair{ "Buggy", "BigTuna" }, FPair{ "Motorcycle", "Pinchy" }, FPair{ "IceCreamTruck", "TinaTorque" }, FPair{ "MonsterTruck", "Kevin" } })
 		{
@@ -42,10 +42,10 @@ void AMenuTest::FillDeparture()
 			Stops.Append({
 				{ Prefix + TEXT("_title"), 1.1f, [this, Pair]
 				{
-					Menu->Pick.Car = Pair.Car; Menu->Pick.Driver = Pair.Driver; Menu->Keep(); Menu->Open(EMenu::Title);
-					Press(EKeys::Gamepad_DPad_Down);
-				}, [this, Pair] { return Menu->Spots.Is("Garage") && Menu->Pick.Car == Pair.Car && Menu->Pick.Driver == Pair.Driver; } },
-				{ Prefix + TEXT("_garage"), .8f, Pad(A), [this] { return Menu->Current() == EMenu::Garage && Menu->Spots.Get(); } },
+					Menu->Pick.Car = Pair.Car; Menu->Pick.Driver = Pair.Driver; Menu->Keep();
+					Then([this] { Press(EKeys::Gamepad_DPad_Down); });
+				}, [this, Pair] { return !Menu->TitleCar.PairSize({ 748, 522 }, false).IsZero() && Menu->Spots.Is("Garage") && Menu->Pick.Car == Pair.Car && Menu->Pick.Driver == Pair.Driver; } },
+				{ Prefix + TEXT("_garage"), .8f, Pad(A), [this] { return Menu->Current() == EMenu::Garage && Menu->Spots.Get() && !Menu->TitleCar.PairSize({ 982, 542 }, true).IsZero(); } },
 				{ Prefix + TEXT("_choose"), .8f, Pad(EKeys::Gamepad_LeftShoulder), [this] { return Menu->Current() == EMenu::Ride && Menu->Spots.Get(); } },
 				{ Prefix + TEXT("_done"), .5f, Pad(Back), Is(EMenu::Garage), false },
 				{ Prefix + TEXT("_back"), .5f, Pad(Back), Is(EMenu::Title), false }

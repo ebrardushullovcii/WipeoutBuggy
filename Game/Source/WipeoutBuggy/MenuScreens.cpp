@@ -52,6 +52,7 @@ void SMenuScreens::Tick(const FGeometry& Geo, const double Time, const float InD
 	Round = Owner.IsValid() ? Owner->GetRound() : nullptr;
 	if (Round && (Page == EMenu::Garage || Page == EMenu::Ride || (Page == EMenu::Title && TitleVehicle())))
 		TitleCar.Prepare(Round->GetWorld(), Pick.Car, Pick.Driver, Page == EMenu::Garage);
+	else TitleCar.Prepare(nullptr, NAME_None, NAME_None, false);
 	// Narrower than 16:9: everything shrinks until it fits. Wider: the corners move outward.
 	const FVector2f Size(Geo.GetLocalSize());
 	// This comes before the level's first picture, which takes the longest. Watch only runs from the second one on.

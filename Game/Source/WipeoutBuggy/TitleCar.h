@@ -14,7 +14,8 @@ public:
 	static bool Ready();
 	/** Take one picture per chosen pair and angle, never render a second world view every frame. */
 	void Prepare(class UWorld* World, FName Car, FName Driver, bool bSide);
-	bool DrawPair(const Sign::FPainter& P, FVector2f Feet, FVector2f Room, bool bSide = false) const;
+	bool DrawPair(const Sign::FPainter& P, FVector2f Feet, FVector2f Room, bool bSide = false, bool bShadow = false) const;
+	FVector2f PairSize(FVector2f Room, bool bSide) const;
 	/** Once per picture. When bCalm it stands still. */
 	void Step(double Now, bool bCalm);
 	/** Jumps higher, right away in the air and otherwise as soon as it has ducked, and lands with a bigger splash. */

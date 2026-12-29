@@ -8,6 +8,10 @@
 #include "Components/BoxComponent.h"
 #include "Components/SceneCaptureComponent2D.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "FirstLook.h"
+#include "Materials/MaterialInterface.h"
 #include "Engine/Texture2D.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "Engine/World.h"
@@ -27,9 +31,19 @@ struct FMenuVehicle
 		bool bTried = false;
 	};
 	FShot Front, Side;
+	TWeakObjectPtr<ABuggyPawn> Sitting;
+	int32 Frames = 0;
+
+	void Clear()
+	{
+		if (ABuggyPawn* Pawn = Sitting.Get()) Pawn->Destroy();
+		Sitting.Reset();
+		Frames = 0;
+	}
+	~FMenuVehicle() { Clear(); }
 
 	// No controller, driving, collisions, weapons or changes to the car in the round.
-	void Photograph(UWorld* World, bool bSide, FShot& Shot) const
+	void Sit(UWorld* World)
 	{
 		const FTransform Stand(FVector(0, 0, 16000));
 		ABuggyPawn* Model = World->SpawnActorDeferred<ABuggyPawn>(ABuggyPawn::StaticClass(), Stand, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
@@ -53,6 +67,36 @@ struct FMenuVehicle
 		Model->Driver->TickAnimation(.1f, false);
 		Model->Driver->RefreshBoneTransforms();
 
+		Sitting = Model;
+		for (UActorComponent* C : Model->GetComponents())
+			if (UPrimitiveComponent* Part = Cast<UPrimitiveComponent>(C)) Part->SetVisibleInSceneCaptureOnly(true);
+		FFirstLook::Wear(*Model, 2.f);
+	}
+
+	// With uncooked content the first frame may still have checkerboards or no body at all.
+	// Keep the pose off camera until the render proxies, shaders and paint are ready.
+	bool Ready(const ABuggyPawn& Model)
+	{
+		if (++Frames < 3) return false;
+		for (UActorComponent* C : Model.GetComponents())
+		{
+			UMeshComponent* Part = Cast<UMeshComponent>(C);
+			if (!Part) continue;
+			if (const UStaticMeshComponent* Piece = Cast<UStaticMeshComponent>(Part); Piece && Piece->GetStaticMesh() && Piece->GetStaticMesh()->IsCompiling()) return false;
+			if (Part->IsPSOPrecaching()) return false;
+			for (int32 i = 0; i < Part->GetNumMaterials(); ++i)
+				if (UMaterialInterface* Material = Part->GetMaterial(i); Material && Material->IsCompiling()) return false;
+		}
+		return Frames > 10 || !FFirstLook::Small(Model);
+	}
+
+	void Photograph(UWorld* World, bool bSide, FShot& Shot)
+	{
+		if (!Sitting.IsValid()) { Sit(World); return; }
+		ABuggyPawn* Model = Sitting.Get();
+		if (!Ready(*Model)) return;
+		const FCarModel& Shape = Model->Model();
+		const FTransform Stand = Model->GetActorTransform();
 		constexpr int32 W = 1280, H = 960;
 		USceneCaptureComponent2D* Lens = NewObject<USceneCaptureComponent2D>(Model);
 		Lens->bCaptureEveryFrame = Lens->bCaptureOnMovement = false;
@@ -73,7 +117,8 @@ struct FMenuVehicle
 		Lens->CaptureScene();
 		TArray<FLinearColor> Pixels;
 		const bool bRead = Lens->TextureTarget->GameThread_GetRenderTargetResource()->ReadLinearColorPixels(Pixels, FReadSurfaceDataFlags(RCM_MinMax));
-		Model->Destroy();
+		Clear();
+		Shot.bTried = true;
 		if (!bRead || Pixels.Num() != W * H) return;
 
 		// Depth gives a clean cut-out even with the game's sky on. The light differs from map to map.
@@ -90,8 +135,8 @@ struct FMenuVehicle
 		}
 		if (Count < 1000) return;
 		const int32 Width = Right - Left + 1, Height = Bottom - Top + 1;
-		const float Exposure = .24f / FMath::Max(.001f, float(FMath::Exp(Total / Count)));
-		const auto Tone = [Exposure](float V) { const float X = FMath::Max(0.f, V * Exposure); return X / (1.f + X); };
+		const float Exposure = .21f / FMath::Max(.001f, float(FMath::Exp(Total / Count)));
+		const auto Tone = [Exposure](float V) { const float X = FMath::Max(0.f, V * Exposure - .035f); return FMath::Min(1.f, 1.25f * X / (1.f + X)); };
 		TArray<FColor> Image;
 		Image.SetNumZeroed(Width * Height);
 		for (int32 y = Top; y <= Bottom; ++y)
@@ -99,7 +144,7 @@ struct FMenuVehicle
 			{
 				const FLinearColor& C = Pixels[y * W + x];
 				if (C.A >= Distance * .4f && C.A <= Distance * 1.6f)
-					Image[(y - Top) * Width + x - Left] = FLinearColor(Tone(C.R), Tone(C.G), Tone(C.B)).ToFColorSRGB();
+					Image[(y - Top) * Width + x - Left] = FLinearColor(Tone(C.R * 1.19f), Tone(C.G), Tone(C.B * .80f)).ToFColorSRGB();
 			}
 		Shot.Picture.Reset(UTexture2D::CreateTransient(Width, Height, PF_B8G8R8A8, NAME_None, MakeArrayView(reinterpret_cast<const uint8*>(Image.GetData()), Image.Num() * 4)));
 		if (!Shot.Picture.IsValid()) return;
@@ -114,25 +159,48 @@ struct FMenuVehicle
 void FTitleCar::Prepare(UWorld* World, FName Car, FName Driver, bool bSide)
 {
 #if !defined(WB_HARNESS)
-	if (!World || !FApp::CanEverRender() || World->bIsTearingDown) return;
+	if (!World || !FApp::CanEverRender() || World->bIsTearingDown)
+	{
+		if (Pair) Pair->Clear();
+		return;
+	}
 	if (!Pair || Pair->Car != Car || Pair->Driver != Driver)
 	{
 		Pair = MakeShared<FMenuVehicle>();
 		Pair->Car = Car; Pair->Driver = Driver;
 	}
 	FMenuVehicle::FShot& Shot = bSide ? Pair->Side : Pair->Front;
-	if (!Shot.bTried) { Shot.bTried = true; Pair->Photograph(World, bSide, Shot); }
+	if (!Shot.bTried) Pair->Photograph(World, bSide, Shot); else Pair->Clear();
 #endif
 }
 
-bool FTitleCar::DrawPair(const Sign::FPainter& P, FVector2f Feet, FVector2f Room, bool bSide) const
+FVector2f FTitleCar::PairSize(FVector2f Room, bool bSide) const
+{
+#if !defined(WB_HARNESS)
+	if (Pair)
+	{
+		const FMenuVehicle::FShot& Shot = bSide ? Pair->Side : Pair->Front;
+		if (Shot.Picture.IsValid()) return Shot.Size * FMath::Min(Room.X / Shot.Size.X, Room.Y / Shot.Size.Y);
+	}
+#endif
+	return FVector2f::ZeroVector;
+}
+
+bool FTitleCar::DrawPair(const Sign::FPainter& P, FVector2f Feet, FVector2f Room, bool bSide, bool bShadow) const
 {
 #if !defined(WB_HARNESS)
 	if (!Pair) return false;
 	const FMenuVehicle::FShot& Shot = bSide ? Pair->Side : Pair->Front;
 	if (!Shot.Picture.IsValid()) return false;
-	const FVector2f Size = Shot.Size * FMath::Min(Room.X / Shot.Size.X, Room.Y / Shot.Size.Y);
+	const FVector2f Size = PairSize(Room, bSide);
 	const FVector2f Origin = Feet - FVector2f(Size.X * .5f, Size.Y);
+	if (bShadow)
+	{
+		Sign::FPainter Shade = P;
+		Shade.Geo = P.Geo.MakeChild(Size, FSlateLayoutTransform(Feet - FVector2f(Size.X * .5f, 0)), FSlateRenderTransform(FScale2f(1, .115f)), FVector2f::ZeroVector);
+		for (int32 i = 0; i < 9; ++i) Shade.Circle({ Size.X * .5f, -74 }, Size.X * (.55f - i * .025f), FLinearColor(.01f, .015f, .03f, .085f));
+		P.Layer = Shade.Layer;
+	}
 	FSlateDrawElement::MakeBox(P.Out, ++P.Layer, P.Geo.ToPaintGeometry(Size, FSlateLayoutTransform(Origin)), &Shot.Brush, ESlateDrawEffect::None, FLinearColor(1, 1, 1, P.Fade));
 	return true;
 #else
