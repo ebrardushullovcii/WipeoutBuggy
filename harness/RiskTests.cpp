@@ -4498,6 +4498,8 @@ namespace
 		Expect(TowerSquares::Says(TowerSigns::Flyers, "LifeguardPost").Contains(TEXT("doesn't aim at flyers")), "square signs: the lifeguards don't aim at flyers, though their ring may touch one");
 		const FString Pool = TowerSquares::Says(TowerSigns::Flyers, "Whirlpool");
 		Expect(Pool.Contains(TEXT("from tier 4 of ")) && Pool.Contains(FPathLines::DisplayName("Plughole")), "square signs: the whirlpool needs its path, it says " + std::string(TCHAR_TO_UTF8(*Pool)));
+		Expect(TowerSquares::Says(TowerSquares::Xp).Contains(TEXT("tower earns 40% more XP")), "square signs: XP belongs to this tower");
+		Expect(TowerSquares::Says(TowerSigns::Slow).Contains(TEXT("Surfers it hits are 25% slower for 1.5 s")), "square signs: targets and duration of the slow");
 		Expect(TowerSquares::Short(TowerSigns::Strong) == TEXT("+35%") && TowerSquares::Short(TowerSquares::Xp) == TEXT("+40% XP") && TowerSquares::Short(TowerSigns::Slow).Contains(TEXT("1.5s")), "square signs: the short numbers");
 	}
 

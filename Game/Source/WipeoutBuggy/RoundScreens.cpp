@@ -2064,12 +2064,21 @@ void SRoundScreens::BuildMap(FPainter& P)
 			Own.Layer = P.Layer;
 			TowerSquares::Draw(Own, Gives, Mid, R);
 			P.Layer = FMath::Max(P.Layer, Own.Layer);
-			if (bSuits)
+			if (bSuits && !bOn)
 			{
-				// Beside the sign, on the side where no other square is close.
+				// Keep the gain off the car and the words describing the square in focus.
 				bool bLeftOf = false;
 				for (int32 k = 0; k < M.OwnSites; ++k) if (FVector2f There; k != i && TowerSquares::Of(M.Sites[k]) != TowerSquares::None && Project(M.Sites[k].Where + FVector(0, 0, 60), There)) bLeftOf |= There.X > Mid.X && There.X - Mid.X < 110.f && FMath::Abs(There.Y - Mid.Y) < 34.f;
-				P.Text(TowerSquares::Short(Gives), Mid + FVector2f(bLeftOf ? -R - 10.f : R + 10.f, -15.f), EFont::Black, 24, Cream, bLeftOf ? EAlign::Right : EAlign::Left, 4);
+				const FString Amount = TowerSquares::Short(Gives);
+				const float TextWide = Measure(Amount, Font(EFont::Black, 24)).X + 10.f;
+				FVector2f CarAt;
+				if (Round->Car() && Project(Round->Car()->GetActorLocation(), CarAt) && FMath::Abs(CarAt.Y - Mid.Y) < 45.f &&
+					FMath::Abs(CarAt.X - Mid.X) < TextWide + R + 38.f) bLeftOf = CarAt.X > Mid.X;
+				if (Mid.X - R - TextWide < 8.f) bLeftOf = false;
+				if (Mid.X + R + TextWide > W - 8.f) bLeftOf = true;
+				const FVector2f LabelAt = Mid + FVector2f(bLeftOf ? -R - TextWide : R + 10.f, -15.f);
+				P.Text(Amount, LabelAt, EFont::Black, 24, Cream, EAlign::Left, 4);
+				TagBoxes.Add(FBox2f(LabelAt, LabelAt + FVector2f(TextWide, 32.f)));
 			}
 		}
 		else if (!bCompare && !Chosen.IsValid() && (bOn || (!bQuietGround && (!Pick.IsNone() || Round->AllTowers().IsEmpty())))) { P.Circle(Mid, Size * .5f, Mustard, 4, Ink); P.Fill(Mid - FVector2f(Size * .27f, Size * .07f), { Size * .54f, Size * .14f }, Ink); P.Fill(Mid - FVector2f(Size * .07f, Size * .27f), { Size * .14f, Size * .54f }, Ink); }

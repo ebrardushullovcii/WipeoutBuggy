@@ -1,7 +1,7 @@
 Name,Sign,Amount,Seconds,Line
-Crowds,Crowds,0.25,0,stronger against ordinary surfers
-Strong,Strong,0.35,0,stronger against bosses and strong surfers
-Slow,Slow,0.25,1.5,slower after a hit
-Flyers,Flyers,0.5,0,stronger against flyers
-Far,Far,0.25,0,more range
-Xp,None,0.4,0,faster tower savings
+Crowds,Crowds,0.25,0,{amount}% stronger against ordinary surfers
+Strong,Strong,0.35,0,{amount}% stronger against bosses and strong surfers
+Slow,Slow,0.25,1.5,Surfers it hits are {amount}% slower for {seconds} s
+Flyers,Flyers,0.5,0,{amount}% stronger against flyers
+Far,Far,0.25,0,{amount}% more range
+Xp,None,0.4,0,This tower earns {amount}% more XP for itself

@@ -74,8 +74,9 @@ namespace TowerSquares
 			const FString Who = I ? I->DisplayName : FString(TEXT("this tower"));
 			return Kind == TowerSigns::Flyers ? Who + TEXT(" doesn't aim at flyers") : TEXT("No help for ") + Who;
 		}
-		FString Out = FString::Printf(TEXT("%d%% %s"), FMath::RoundToInt(Amount(Kind) * 100.f), *R->Text("Line"));
-		if (Kind == TowerSigns::Slow) Out += FString::Printf(TEXT(" for %.1fs"), SlowFor >= 0.f ? SlowFor : R->Num("Seconds"));
+		const FString Share = FString::FromInt(FMath::RoundToInt(Amount(Kind) * 100.f));
+		FString Out = R->Text("Line").Replace(TEXT("{amount}"), *Share);
+		if (Kind == TowerSigns::Slow) Out = Out.Replace(TEXT("{seconds}"), *FString::Printf(TEXT("%.1f"), SlowFor >= 0.f ? SlowFor : R->Num("Seconds")));
 		if (Kind == TowerSigns::Flyers && I)
 			if (const FDataRow* F = FGameData::Get().Table("tower_flyers").Find(Tower); F && F->Name("HitsFlyers") == "Path")
 				Out += FString::Printf(TEXT(", from tier %d of %s"), F->Int("FromTier"), *FPathLines::DisplayName(F->Name("Path")));

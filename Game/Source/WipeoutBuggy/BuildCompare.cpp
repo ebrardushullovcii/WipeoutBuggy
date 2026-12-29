@@ -144,14 +144,15 @@ void SRoundScreens::Compare(FPainter& P)
 		P.Fill(A, { 259, 129 - Trim }, Hex(0xA9D3EE), 13);
 		P.Fill(A + FVector2f(0, 95 - Trim), { 259, 41 }, Hex(0xECD9AD));
 		PanelFigure(P, Whole ? TowerPicture(*Whole) : TowerPicture(Info.Name, Path, Preview), A + FVector2f(123, 132 - Trim), { 143, 140 - Trim });
-		if (!bGroup) P.Key(Path ? FKeyName{ TEXT("E"), TEXT("RB") } : FKeyName{ TEXT("Q"), TEXT("LB") }, A + FVector2f(9, 12), .97f);
+		const bool ShortArt = Trim > 54.f;
+		if (!bGroup) P.Key(Path ? FKeyName{ TEXT("E"), TEXT("RB") } : FKeyName{ TEXT("Q"), TEXT("LB") }, A + FVector2f(9, ShortArt ? 3 : 12), ShortArt ? .7f : .97f);
 		const int32 Role = TowerSigns::Path(Info, Path);
 		if (bPurpose && Role != INDEX_NONE)
 		{
-			TowerSigns::Draw(P, Role, A + FVector2f(222, 37), 28);
+			TowerSigns::Draw(P, Role, A + FVector2f(222, ShortArt ? 20 : 37), ShortArt ? 18 : 28);
 			const int32 Also = TowerSigns::Path(Info, Path, true);
-			if (Also != INDEX_NONE) TowerSigns::Draw(P, Also, A + FVector2f(181, 27), 15);
-			if (Forecast.Traffic[Role])
+			if (Also != INDEX_NONE) TowerSigns::Draw(P, Also, A + FVector2f(181, ShortArt ? 20 : 27), 15);
+			if (Forecast.Traffic[Role] && Trim < 80.f)
 			{
 				const FString Many = Number(Forecast.Traffic[Role]) + (Forecast.Traffic[Role] == 1 ? TEXT(" comes") : TEXT(" come"));
 				const float LabelPx = 21.f * FMath::Min(1.f, 124.f / FMath::Max(1.f, Measure(Many, Font(EFont::Black, 21)).X));
