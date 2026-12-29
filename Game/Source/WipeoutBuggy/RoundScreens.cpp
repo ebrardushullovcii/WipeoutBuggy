@@ -2364,7 +2364,9 @@ void SRoundScreens::ChooseCard(FName Type)
 	Pick = Pick == Type ? NAME_None : Type;
 	if (Pick.IsNone()) return;
 	int32 Best = INDEX_NONE;
-	for (int32 i = 0; i < Round->Map().OwnSites; ++i) if (!Round->TowerAt(i) && (Best == INDEX_NONE || FVector::DistSquared2D(Round->Map().Sites[i].Where, LookAt) < FVector::DistSquared2D(Round->Map().Sites[Best].Where, LookAt))) Best = i;
+	// The mouse only finds the special squares, the keys and the stick also the good places between them.
+	const bool bOnlySpecial = bMouse && FBuildRules::bAnywhere;
+	for (int32 i = 0; i < Round->Map().OwnSites; ++i) if (!Round->TowerAt(i) && !(bOnlySpecial && TowerSquares::IsQuiet(Round->Map().Sites[i])) && (Best == INDEX_NONE || FVector::DistSquared2D(Round->Map().Sites[i].Where, LookAt) < FVector::DistSquared2D(Round->Map().Sites[Best].Where, LookAt))) Best = i;
 	if (Best != INDEX_NONE) Spots.Focus(SpotId(TEXT("Pad"), Best));
 }
 

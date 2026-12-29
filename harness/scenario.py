@@ -153,7 +153,7 @@ def player(text, into):
         if m:
             into["player"]["builds"] = m[1].split()
             continue
-        m = re.fullmatch(r"([a-z ]+?)\s+([\d.]+)", w, re.I)
+        m = re.fullmatch(r"([a-z ]+?)\s+(-?[\d.]+)", w, re.I)
         if m and m[1].lower() in KNOBS:
             into["player"][KNOBS[m[1].lower()]] = float(m[2])
             continue
