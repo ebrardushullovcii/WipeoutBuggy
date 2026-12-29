@@ -79,6 +79,7 @@
 #include <functional>
 #include <map>
 #include <string>
+#include <signal.h>
 #include <sys/wait.h>
 #include <unistd.h>
 #include <vector>

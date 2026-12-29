@@ -60,7 +60,9 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#if !defined(__APPLE__)
 #include <malloc.h>
+#endif
 #include <map>
 #include <memory>
 #include <string>
@@ -103,9 +105,11 @@ namespace
 				}
 			}
 		}
+#if !defined(__APPLE__)
 		const struct mallinfo2 MI = mallinfo2();
 		M.HeapKb = int64(MI.uordblks / 1024);
 		M.MmapKb = int64(MI.hblkhd / 1024);
+#endif
 		return M;
 	}
 

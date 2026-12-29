@@ -1,6 +1,7 @@
-# Builds the harness: the game's own C++ on the small engine in engine/. Needs Linux, clang 18 or newer and Python 3.
+# Builds the harness: the game's own C++ on the small engine in engine/. Needs Linux or a Mac, clang 18 or newer and Python 3.
 # make            builds build/play
 # make PROFILE=write, then PROFILE=read: a faster one, which harness.py build --fast does. It learns from a few rounds which code runs the most.
+COMMA := ,
 GAME ?= ../Game/Source/WipeoutBuggy
 OUT  ?= build
 CXX  := clang++
@@ -61,4 +62,13 @@ $(OUT)/own/RiskTests.o: RiskTests.cpp $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 $(OUT)/own/LongPlay.o: LongPlay.cpp $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
+ifeq ($(shell uname),Darwin)
+# Apple's linker has no --wrap. The files that define those functions get them under the name __real_..., and the wrapped one takes the plain name.
+WRAPPED := $(patsubst -Wl$(COMMA)--wrap=%,%,$(filter -Wl$(COMMA)--wrap=%,$(WRAP)))
+WRAP := $(foreach s,$(WRAPPED),-Wl,-alias,___wrap_$(s),_$(s)) -Wl,-U,___llvm_profile_write_file
+MACREAL := $(foreach n,RoundGame Crowd Arsenal PuffField TowerAct MergedArt PropArt,$(OUT)/game/$(n).o)
+$(MACREAL): $(OUT)/game/%.o: $(GAME)/%.cpp $(OUT)/game.pch
+	@mkdir -p $(@D); $(CXX) $(GAME_FLAGS) -MMD -MP -MF $(@:.o=.d) -MT $@ -include-pch $(OUT)/game.pch -S $< -o $(@:.o=.s)
+	sed -E $(foreach s,$(WRAPPED),-e 's/(^|[^A-Za-z0-9_$$])_$(s)([^A-Za-z0-9_$$]|$$)/\1___real_$(s)\2/g') $(@:.o=.s) > $(@:.o=.real.s) && $(CXX) -c $(@:.o=.real.s) -o $@
+endif
 -include $(wildcard $(OUT)/game/*.d) $(wildcard $(OUT)/own/*.d)
