@@ -3,10 +3,13 @@
 
 #include "BuggyPawn.h"
 #include "BuggyTuning.h"
+#include "CarModels.h"
 #include "FastMode.h"
+#include "GameData.h"
 #include "GameSettings.h"
 #include "RaceController.h"
 #include "RaceGameMode.h"
+#include "RaceMarks.h"
 #include "SharedSettings.h"
 #include "TunePanel.h"
 
@@ -14,7 +17,7 @@ void FRaceFeel::Update(const ABuggyPawn& Car, FNow& Now, float Dt)
 {
 	if (Strength <= 0.f || !Cast<ARaceController>(Car.GetController()))
 	{
-		if (Now.bOn) { Now = FNow(); NeedBlur(false); }
+		if (Now.bOn) { Now = FNow(); NeedBlur(false); ToCar = 0.f; }
 		return;
 	}
 	const FBuggyState& State = Car.GetState();
@@ -36,6 +39,29 @@ void FRaceFeel::Update(const ABuggyPawn& Car, FNow& Now, float Dt)
 	Now.Rumble = Strength * Rumble * Calm * (State.GroundedWheels ? 1.f : 0.f) * (0.35f * Now.Fast + 0.65f * Now.Boost);
 	Now.Air = Strength * Air * (0.45f * Now.Fast * Now.Fast + 0.45f * Now.Boost);
 	NeedBlur(Blur > 0.f);
+	const FTransform Place = Car.CameraPlace();
+	Lens = Place.GetLocation();
+	LensWay = Place.GetUnitAxis(EAxis::X).GetSafeNormal2D();
+	const bool bAhead = (LensWay | Car.GetActorForwardVector()) > 0.;
+	ToCar = bAhead ? float((Car.GetActorLocation() - Lens) | LensWay) : 0.f;
+}
+
+float FRaceFeel::RivalSize(const FVector& At)
+{
+	if (ToCar < 100.f || Strength <= 0.f) return 1.f;
+	const float Ahead = float((At - Lens) | LensWay) / ToCar;
+	return Ahead < -0.5f ? 1.f : FMath::Lerp(FMath::Clamp(RivalSmall, 0.05f, 1.f), 1.f, FMath::SmoothStep(0.4f, 0.82f, Ahead));
+}
+
+void FRaceFeel::Lift(FCarInfo& Info)
+{
+	if (Base <= 0.f) return;
+	const FCarInfo Best = FGameData::Get().Car(Info.Name, FCarModel::Levels(2));
+	for (const TCHAR* Stat : { TEXT("TopSpeed"), TEXT("Acceleration"), TEXT("BoostSpeed"), TEXT("BoostAcceleration"), TEXT("CornerGrip"), TEXT("Steering"), TEXT("BrakePower"), TEXT("Damping") })
+	{
+		const float* To = Best.Stats.Find(Stat);
+		if (float* Now = Info.Stats.Find(Stat); Now && To) *Now = FMath::Lerp(*Now, *To, FMath::Min(Base, 1.f));
+	}
 }
 
 void FRaceFeel::MakeFaster(UBuggyTuning& T)
@@ -79,7 +105,11 @@ namespace RaceFeelPage
 		P.Number(TEXT("And with boost by"), TEXT("°"), "RaceFeelWideBoost", 1, 0, 45, 0, [] { return FRaceFeel::WideBoost; }, [](double V) { FRaceFeel::WideBoost = float(V); }).Starts(FRaceFeel::WideBoost).EveryCar();
 		Share(P, TEXT("Streaks at the edges of the picture"), "RaceFeelLines", 10, 200, FRaceFeel::Lines);
 		Share(P, TEXT("Specks that fly past beside the road"), "RaceFeelSpecks", 10, 300, FRaceFeel::Specks);
+		Share(P, TEXT("Marks on the road: paint, tire tracks and bars"), "RaceFeelMarks", 10, 200, FRaceMarks::Many);
+		Share(P, TEXT("A rival right in front of the lens keeps so much of their size"), "RaceFeelRival", 5, 100, FRaceFeel::RivalSmall);
 		Share(P, TEXT("The road shakes the picture a little"), "RaceFeelRumble", 10, 300, FRaceFeel::Rumble);
+		P.Number(TEXT("Races start from a faster car: so much of the way to a finished one"), TEXT("%"), "RaceFeelBase", 10, 0, 100, 0, [] { return FMath::RoundToDouble(FRaceFeel::Base * 100.0); },
+			[Me](double V) { FRaceFeel::Base = float(V / 100.0); ++Me->Version; }).Starts(FMath::RoundToDouble(FRaceFeel::Base * 100.0)).EveryCar();
 		Share(P, TEXT("Really faster: top speed, push and grip of every car"), "RaceFeelReal", 5, 200, FRaceFeel::RealSpeed);
 		Share(P, TEXT("Wind in your ears"), "RaceFeelAir", 10, 300, FRaceFeel::Air);
 	}, [](UWorld* W) { return W && W->GetAuthGameMode<ARaceGameMode>() != nullptr; });

@@ -1,4 +1,5 @@
 #include "RaceDirector.h"
+#include "RaceMarks.h"
 #include "RaceMoment.h"
 #include "EdgeGuide.h"
 #include "LooseThings.h"
@@ -116,6 +117,7 @@ void ARaceDirector::BeginPlay()
 		for (TActorIterator<AActor> It(GetWorld()); It; ++It) if (It->ActorHasTag(*FString::Printf(TEXT("Lap%d"), L))) LapSigns.Add({ *It, L });
 
 	LoadCorn();
+	FRaceMarks::Lay(*this, *Track);
 
 	// ---- Everyone
 	const FRaceData& Data = FRaceData::Get();
@@ -253,6 +255,7 @@ void ARaceDirector::DressPlayer()
 		}
 		if (!TestCar.IsNone()) Me.Car->DriveThis(TestCar);
 		Bonuses = FRaceBonuses::Apply(CarInfo, TestDriver, RacePick, Dice);
+		FRaceFeel::Lift(CarInfo);
 		Me.Car->SetTuning([&CarInfo](UBuggyTuning& T) { CarInfo.Drive(T); FRaceFeel::MakeFaster(T); });
 		Me.Car->SetBoostTank(0.f, Bonuses.Refill);
 		Me.Type.Toughness = CarInfo.Health;
@@ -276,6 +279,7 @@ void ARaceDirector::DressPlayer()
 	FCarInfo Info = FGameData::Get().Car(Which, RaceLevels);
 	// Every driver is good at something. In a race that counts as far as it is about the car.
 	Bonuses = FRaceBonuses::Apply(Info, Driver, RacePick, Dice);
+	FRaceFeel::Lift(Info);
 	Me.Car->SetTuning([&Info, Panel, bGarage](UBuggyTuning& T) { Info.Drive(T); if (Panel && bGarage) Panel->AddChanges(T); FRaceFeel::MakeFaster(T); });
 	Me.Car->SetBoostTank(0.f, Bonuses.Refill);
 	Me.Type.Toughness = Info.Health;
@@ -368,6 +372,7 @@ void ARaceDirector::Tick(float Dt)
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ARaceDirector_Tick);
 	const FFrameCost::FScope Cost(FFrameCost::Race);
 	Super::Tick(Dt);
+	FRaceMarks::Tick();
 	if (Phase == ERacePhase::Count && FShaderPrep::HoldsRace()) return; // the countdown starts once the screen shows the race
 	Dt = FMath::Min(Dt, 0.05f); // the most the cars themselves move in one picture (MaxPhysicsDeltaTime), so the race never runs ahead of them
 	ScoreAge += Dt; CallAge += Dt; PlaceAge += Dt; HurtAge += Dt; UsedAge += Dt;

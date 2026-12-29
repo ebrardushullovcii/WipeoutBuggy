@@ -4,6 +4,7 @@
 
 class ABuggyPawn;
 class UBuggyTuning;
+struct FCarInfo;
 
 /**
  * Makes a race feel faster than it is, and only a race. A new buggy does 50 km/h, and the camera that was made for crowds sits 8 m above the road, where that looks like walking.
@@ -42,8 +43,28 @@ struct FRaceFeel
 	static inline float RealSpeed = 1.f;
 	static void MakeFaster(UBuggyTuning& Tuning);
 
+	/**
+	 * F1: races start from a faster car. A new buggy does 50 km/h, so everybody's first races are the slowest ones. This moves a car's driving numbers so much of the way
+	 * to those of a fully upgraded one, 0 to 1, and only in races. Upgrades still help, and nobody gets faster than the garage can make them, which is what the tracks were built for.
+	 * Rivals copy the player's car, so they come along.
+	 */
+	static inline float Base = 0.f;
+	static void Lift(FCarInfo& Info);
+
+	/**
+	 * F1: how small a rival gets right in front of the lens, as a share of their size. The camera sits so close that somebody right behind the player's car used to fill a corner of the picture.
+	 * They stay where they are and grow back as they pull up beside the car.
+	 */
+	static inline float RivalSmall = 0.45f;
+	static float RivalSize(const FVector& At);
+
 	/** The streaks for the race's screens: how strong they are right now, 0 to 1. */
 	static float LinesNow(const ABuggyPawn& Car);
 	/** Whether the engine should have motion blur ready. Races ask for it, everything else gives it back. */
 	static void NeedBlur(bool bNeed);
+
+private:
+	/** Where the lens is, which way it looks on the map, and how far ahead of it the player's car is, in cm. 0 when rivals keep their size, as when looking behind. */
+	static inline FVector Lens = FVector::ZeroVector, LensWay = FVector::ForwardVector;
+	static inline float ToCar = 0.f;
 };
