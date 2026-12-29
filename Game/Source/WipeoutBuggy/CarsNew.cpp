@@ -148,7 +148,7 @@ FCarModel MakeDragster()
 #else
 	C.Exhaust = FVector(-79, 64, 120); C.FlameWay = FVector(-0.15, 0, 0.97); // the middle of the pipes
 #endif
-	C.FlameSize = 1.5f; C.DustSize = 1.3f; C.EnginePitch = 0.8f;
+	C.FlameSize = 0.85f; C.DustSize = 1.3f; C.EnginePitch = 0.8f; // its pipes point up, so long jets stood over the road ahead
 	C.Box = FVector2f(320, 133); C.WaveSize = 1.2f;
 	C.PartSize = 0.62f;
 	C.Feel = [](UBuggyTuning& T)

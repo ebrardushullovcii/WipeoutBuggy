@@ -147,7 +147,7 @@ namespace TunePages
 		P.Tuning(TEXT("Gets wider at speed"), TEXT("%"), "CamWiden", 10, 0, 250, 0, Percent, Share).EveryCar();
 		P.Number(TEXT("The kick you see when a boost starts (0 is without)"), TEXT("%"), "BoostKickShown", 25, 0, 200, 0, [] { return ABuggyPawn::KickShown * 100.0; }, [](double V) { ABuggyPawn::KickShown = float(V / 100.0); }).Starts(100).EveryCar();
 		P.Switch(TEXT("Show my boost jets even when parked"), "ShowParkedJets", [] { return ABuggyPawn::bShowMyJets; }, [](bool b) { ABuggyPawn::bShowMyJets = b; }).Starts(0);
-		P.Number(TEXT("Dragster: width of the eight jets"), TEXT("%"), "DragsterJetWidth", 5, 10, 100, 0, [] { return ABuggyPawn::BankWidth * 100.; }, [](double V) { ABuggyPawn::BankWidth = float(V * .01); }).Starts(35);
+		P.Number(TEXT("Dragster: width of the eight jets"), TEXT("%"), "DragsterJetWidth", 5, 10, 100, 0, [] { return ABuggyPawn::BankWidth * 100.; }, [](double V) { ABuggyPawn::BankWidth = float(V * .01); }).Starts(50);
 		P.Switch(TEXT("Boost jets end where they meet the ground. Off: they are cut off there"), "JetsEndAtGround", [] { return ABuggyPawn::bJetsEndAtGround; }, [](bool b) { ABuggyPawn::bJetsEndAtGround = b; }).Starts(1);
 		P.Switch(TEXT("Dust starts right under the wheels, also in Giant mode"), "DustUnderWheels", [] { return ABuggyPawn::bDustUnderWheels; }, [](bool b) { ABuggyPawn::bDustUnderWheels = b; }).Starts(1);
 		P.Switch(TEXT("Motorcycle: laser headlights steer with the fork"), "BikeSteerLamps", [] { return ABuggyPawn::bSteerLamps; }, [](bool b) { ABuggyPawn::bSteerLamps = b; }).Starts(1);

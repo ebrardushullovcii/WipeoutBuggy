@@ -137,7 +137,7 @@ public:
 	struct FJetSeen { FVector At = FVector::ZeroVector, Way = FVector::ZeroVector; bool bBurns = false; float Long = 0.f; };
 	const FJetSeen& LastJet(int32 i) const { return Jets[i]; }
 	static inline bool bShowMyJets = false;
-	static inline float BankWidth = .35f;
+	static inline float BankWidth = .5f;
 	/** A jet that would run into the ground or the sea is as short as the way there. Off: it was cut off in a straight line. */
 	static inline bool bJetsEndAtGround = true;
 	/** Dust and spray start under the wheels you see. Off: where the physics touched the ground a moment ago, up to 40 cm behind for a giant car. */
