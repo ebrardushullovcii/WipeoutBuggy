@@ -30,7 +30,7 @@ FCarModel MakeSnowCat()
 	C.Roof = FVector(-30, 0, 62); C.RoofSize = FVector2f(50, 74);
 	PutWheels(C, 0.86f, -1.05f, 0.50f, 0.86f, 1.12f, 0.50f);
 	C.Seat = SeatAt(.299f, .42f, .25f);
-	C.Exhaust = FVector(-190, 60, -20);
+	C.Exhaust = FVector(-187, 37, -34);
 	C.FlameSize = 0.9f; C.DustSize = 1.2f; C.EnginePitch = 0.72f;
 	C.Box = FVector2f(215, 121); C.WaveSize = 1.05f;
 	C.PartsAt = FVector(0.95, 0.95, 1.05); C.PartSize = 0.62f;
@@ -57,8 +57,8 @@ FCarModel MakePopcornHarvester()
 	C.Roof = FVector(0, 0, 64); C.RoofSize = FVector2f(50, 76);
 	PutWheels(C, 0.93f, -0.82f, 0.56f, 0.84f, 1.32f, 0.38f);
 	C.Seat = SeatAt(.299f, -.22f, .28f);
-	C.Exhaust = FVector(-176, 60, -14);
-	C.FlameSize = 1.f; C.DustSize = 1.2f; C.EnginePitch = 0.8f;
+	C.Exhaust = FVector(-49, 60, 113); C.FlameWay = FVector(-0.83, 0, 0.55); C.bOnePipe = true; // the stack on its right side
+	C.FlameSize = 0.8f; C.DustSize = 1.2f; C.EnginePitch = 0.8f;
 	C.Box = FVector2f(232, 124); C.WaveSize = 1.1f;
 	C.PartsAt = FVector(1.0, 0.95, 1.1); C.PartSize = 0.62f;
 	C.Feel = [](UBuggyTuning& T)

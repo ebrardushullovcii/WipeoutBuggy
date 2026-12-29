@@ -1548,6 +1548,7 @@ void ARaceDirector::MakeEffects(float Dt)
 		const FBuggyState& S = X.State();
 		const float Speed = S.Velocity.Size() * 0.01f;
 		const FTransform& T = X.Rival->GetActorTransform();
+		const FTransform Seen = X.Rival->Drawn(); // as it leans and dives. The dust stays on the ground
 		if (S.GroundedWheels && Speed > 6.f && FMath::FRand() < Dt * (S.bDrifting ? 60.f : 16.f))
 		{
 			FPuff P;
@@ -1562,24 +1563,22 @@ void ARaceDirector::MakeEffects(float Dt)
 		{
 			FPuff P;
 			const bool bBack = X.Brain.Hunt.Move == EHuntMove::Block || X.Brain.Hunt.Move == EHuntMove::Brake;
-			P.Pos = T.TransformPosition(bBack ? FVector(-165, FMath::RandBool() ? 55 : -55, 5) : FVector(140, FMath::RandBool() ? 65 : -65, -25));
+			P.Pos = Seen.TransformPosition(bBack ? FVector(-165, FMath::RandBool() ? 55 : -55, 5) : FVector(140, FMath::RandBool() ? 65 : -65, -25));
 			P.Vel = S.Velocity * 0.95f + FMath::VRand() * 160.f + FVector(0, 0, bBack ? 20 : 180);
 			P.Size = FMath::FRandRange(9.f, 19.f); P.Grow = 0.4f; P.Life = FMath::FRandRange(0.12f, 0.3f); P.Gravity = bBack ? 0.f : 700.f;
 			P.Color = bBack ? FLinearColor(1.f, 0.02f, 0.01f) : FLinearColor(1.f, 0.55f, 0.08f); P.Glow = 7.f;
 			Puffs->Add(P);
 		}
 		const bool bBoard = X.Type.Name == "Board";
-		// The rivals get jets too, a bit smaller than yours.
-		if ((S.bBoosting || ABuggyPawn::bJetsAlways) && ABuggyPawn::KickShown > 0.f) for (const float Side : { 1.f, -1.f })
-			ABuggyPawn::Jet(this, T.TransformPosition(bBoard ? FVector(-120, 52 * Side, -16) : FVector(-170, 40 * Side, -20)), -T.GetUnitAxis(EAxis::X), float(GetWorld()->GetTimeSeconds()) + Side * 0.1f, false, 0.9f * FMath::Min(ABuggyPawn::KickShown, 1.f));
 		if ((bBoard || S.bBoosting) && FMath::FRand() < Dt * (S.bBoosting ? 80.f : 22.f))
 		{
 			FPuff P;
 			const float Side = FMath::RandBool() ? 1.f : -1.f;
-			P.Pos = T.TransformPosition(bBoard ? FVector(-120, 52 * Side, -16) : FVector(-170, 40 * Side, -20));
-			P.Vel = S.Velocity * 0.9f - T.GetUnitAxis(EAxis::X) * FMath::FRandRange(400.f, 800.f);
+			P.Pos = Seen.TransformPosition(ARaceRival::PipeAt(bBoard ? 0 : X.Type.Name == "Boat" ? 2 : 1, Side));
+			P.Vel = S.Velocity * 0.9f - Seen.GetUnitAxis(EAxis::X) * FMath::FRandRange(400.f, 800.f);
 			P.Size = FMath::FRandRange(12.f, 26.f) * (S.bBoosting ? 1.2f : 0.7f); P.Grow = 0.35f; P.Life = FMath::FRandRange(0.08f, 0.2f);
 			P.Color = S.bBoosting ? FLinearColor(1.f, 0.3f, 0.03f) : FLinearColor(0.15f, 0.8f, 1.f); P.Glow = 5.f;
+			if (S.bBoosting && ABuggyPawn::KickShown > 0.f) { P.Pos -= Seen.GetUnitAxis(EAxis::X) * FMath::FRandRange(60.f, 130.f); P.Size *= 0.3f; P.Glow = 1.6f; } // only sparks beside the jet
 			Puffs->Add(P);
 		}
 	}
