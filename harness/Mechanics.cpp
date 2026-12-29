@@ -1942,8 +1942,10 @@ namespace
 		const FVector Start = Car->GetActorLocation(), Ahead = Car->GetActorForwardVector();
 		constexpr float Dt = 1.f / 60.f;
 		int32 Cars = 0; float MostLean = 0.f;
-		TArray<FName> Rides = FCarModel::Ready();
-		Rides.AddUnique("ShoppingCart"); // the secret find isn't in cars.csv
+		const TArray<FName> Rides = FCarModel::Ready();
+		// AddData includes the secret shopping cart. Report the name if a missing body ever hides a vehicle again.
+		for (const FDataRow& Row : FGameData::Get().Table("cars").Rows)
+			Expect(Rides.Contains(FName(*Row.Cells[0])), "Fire: missing vehicle " + std::string(TCHAR_TO_UTF8(*Row.Cells[0])));
 		for (const FName Which : Rides)
 		{
 			++Cars;
@@ -1975,7 +1977,7 @@ namespace
 				if (Drag) Place = FVector(-64 * Side, -38.5 - 27 * (k / 2), 180 + 12 * (k / 2));
 				if (Swan) Place = FVector(0, -194.86, 166.605);
 				if (Which == "BumperCar") Place = FVector(-44.3 * Side, -127.5, 92.8);
-				if (Which == "RunawayPiano") Place = FVector(-2, -144, 130);
+				if (Which == "RunawayPiano") Place = FVector(2, -144, 130); // dial at +.02 m in runaway_piano.py
 				if (Which == "LostLuggage") Place = FVector(-46 * Side, -160, 124);
 				if (Which == "FlyingSaucer") Place = FVector(-79 * Side, -114, 92);
 				const FVector Dir(-M.FlameWay.Y * Side, M.FlameWay.X, M.FlameWay.Z);
@@ -1999,8 +2001,12 @@ namespace
 					// The Fire Trail burns at the wheels you see, and those stand on the ground while the car does.
 					if (Car->GetState().GroundedWheels == 4 && !Scene.bCrowd) for (int32 Rear = 2; Rear < 4; ++Rear)
 					{
-						const FVector Gap = Car->WheelFoot(Rear) - Car->WheelGround(Rear);
-						Low = FMath::Max(Low, FMath::Abs(Gap | Car->GetActorUpVector())); Along = FMath::Max(Along, FMath::Abs(Gap | Car->GetActorForwardVector()));
+						const FVector Foot = Car->WheelFoot(Rear);
+						Low = FMath::Max(Low, FMath::Abs((Foot - Car->WheelGround(Rear)) | Car->GetActorUpVector()));
+						// Forward and back it has to stay under the wheel's own place on the car, where the physics has its wheel too. The contact itself is no measure for that:
+						// it is half a picture old, which is 22 cm at full speed and more on a giant, and on a slope a big wheel touches the ground in front of its axle.
+						const FTransform Hull(Car->GetActorQuat(), Car->GetActorLocation());
+						Along = FMath::Max(Along, FMath::Abs(Hull.InverseTransformPosition(Foot).X - M.Wheels[Rear].X * Car->GetSize()));
 					}
 					for (int32 k = 0; k < Count; ++k)
 					{
@@ -2017,7 +2023,7 @@ namespace
 				Expect(Seen > 20 * Count, Tag + "no jets to look at");
 				Expect(Off < .1, Tag + "the jet starts " + std::to_string(Off) + " cm away from the pipe");
 				Expect(Low < 40., Tag + "a rear wheel you see is " + std::to_string(Low) + " cm away from the ground");
-				Expect(Along < 10., Tag + "a rear wheel you see touches the ground " + std::to_string(Along) + " cm in front of or behind where it should");
+				Expect(Along < 5., Tag + "a rear wheel you see touches the ground " + std::to_string(Along) + " cm in front of or behind where it should");
 				Expect(Askew < 2., Tag + "the jet points " + std::to_string(Askew) + " degrees away from the pipe");
 			}
 			for (int32 k = 0; k < Count; ++k) { At[k]->DestroyComponent(); Way[k]->DestroyComponent(); }
@@ -2346,6 +2352,32 @@ namespace
 		Expect(!PC->UsingGamepad(), "Race: second mouse click ignored");
 		PC->Stop(false);
 		Expect(!PC->LostPad(), "Race: notice stuck after resuming");
+	}
+
+	/** A boss between the car and the camera: what counts as his body, and that he is solid, then gone when nothing helps, and back again, but never dots for long. */
+	static void TestBossInTheWay()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 820);
+		if (!Round || !Car) return;
+		FSeeCar::FBody Van;
+		Van.Long = 640.f; Van.Wide = 330.f; Van.Tall = 700.f; Van.Way = FVector2f(0.f, 1.f); // across
+		const FVector Aim(1000, 0, 120), Low(-700, 0, 600), High(300, 0, 1300);
+		const float Free = FSeeCar::FreeOf(Van, Aim, Low, 0.f);
+		Expect(FMath::IsNearlyEqual(Free, 670.f / 1700.f, .01f), "Boss in the way: the free part of the way is wrong");
+		Expect(FSeeCar::FreeOf(Van, Aim, High, 0.f) == 1.f && FSeeCar::FreeOf(Van, Aim, FVector(1000, 900, 600), 0.f) == 1.f, "Boss in the way: over or beside him counts as blocked");
+		FSurfer& S = Round->Crowd()->Spawn("SurfVan", 0, 60.f, 0.f, 1.f, 1.f);
+		S.Yaw = 90.f;
+		const FSeeCar::FView View = FSeeCar::From(Low, Aim, 158.f, true), Clear = FSeeCar::From(FVector(1000, 900, 600), Aim, 158.f, true);
+		const auto Step = [&](const FSeeCar::FView& V, float Seconds) { float Is = 1.f; for (int32 i = 0; i < FMath::RoundToInt(Seconds * 60.f); ++i) Is = FSeeCar::Keep(V, S, FVector::ZeroVector, 2.f, 1.f / 60.f); return Is; };
+		Expect(Step(View, .5f) == 1.f, "Boss in the way: he fades before the camera had time to rise");
+		Expect(Step(View, .6f) == 0.f, "Boss in the way: he stays between the car and the camera");
+		Expect(Step(Clear, 1.6f) == 1.f, "Boss in the way: he doesn't come back");
+		// His size comes from his model, and what sticks out on one side counts on that side only.
+		FBox Box(ForceInit); Box += FVector(-200, -100, 0); Box += FVector(600, 100, 500);
+		FSeeCar::Learn("SurfVan", Box);
+		const FSeeCar::FBody Is = FSeeCar::BodyOf(S);
+		Expect(FMath::IsNearlyEqual(Is.Long, 400.f * FSeeCar::BodyShare * S.Size, 1.f) && FMath::IsNearlyEqual(Is.Tall, 500.f * FSeeCar::BodyShare * S.Size, 1.f) && FMath::IsNearlyEqual(float(Is.At.Y - S.Pos.Y), 200.f * FSeeCar::BodyShare * S.Size, 1.f), "Boss in the way: his body isn't where his model is");
 	}
 
 	/** Whoever stands between the lens and the car gets small, nobody else does, and nobody at the edge flickers. */
@@ -2965,6 +2997,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "RaceControls", TestRaceControls },
 		{ "LookBehind", TestLookBehind },
 		{ "SeeCar", TestSeeCar },
+		{ "BossInTheWay", TestBossInTheWay },
 		{ "cars_get_round_towers", TestCarsGetRoundTowers },
 		{ "put_back_never_lands_behind_the_tanks_walls", TestPutBackNeverLandsBehindTheTanksWalls },
 			{ "put_back_never_lands_inside_a_town_house", TestPutBackNeverLandsInsideATownHouse },

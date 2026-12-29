@@ -289,6 +289,8 @@ private:
 	FName HoveredTower;
 	bool bCardLeft = false;
 	bool bExtendSelection = false;
+	/** View is down on the gamepad. An undo or a step to the next tower ends the selection above, but the button is still held and X, Y and RB still belong to it. */
+	bool bViewHeld = false;
 	TArray<TWeakObjectPtr<ATowerActor>> Selected;
 	bool MultiSelect(ATowerActor& T);
 	void CompareMeters(const Sign::FPainter& P, const ATowerActor& T, FVector2f At, int32 Path, int32 Tier) const;

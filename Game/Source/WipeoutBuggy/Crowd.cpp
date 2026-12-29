@@ -11,6 +11,7 @@
 #include "DamFinale.h"
 #include "Dom/JsonObject.h"
 #include "Engine/StaticMesh.h"
+#include "StaticMeshResources.h"
 #include "Engine/World.h"
 #include "Finds.h"
 #include "GameFramework/PlayerController.h"
@@ -381,6 +382,7 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 			UStaticMesh* M = LoadCrowdMesh(FString::Printf(TEXT("%s_%d"), *Dressed, L));
 			if (L == 0 && !M) break;
 			if (L == 0) { K.Looks.AddDefaulted(); bAnyLook = true; }
+			if (L == 0 && M && K.Looks.Num() == 1 && FGameData::Get().Enemy(K.Name).bBoss) if (const FStaticMeshRenderData* Data = M->GetRenderData()) FSeeCar::Learn(K.Name, Data->Bounds.GetBox().TransformBy(FTransform(FRotator(0, -90, 0)))); // as he stands, without the room his moves need. The model faces +Y
 			if (!M) continue;
 			const int32 SeedCap = K.Name == "Surfer" ? (L == 0 ? 16 : L == 1 ? 24 : 48) : (L < 2 ? 4 : 8);
 			UInstancedStaticMeshComponent* C = FInstancePool::Make(this, M, 9, L < 3, L < 2, SeedCap);
@@ -2358,7 +2360,7 @@ void ACrowd::Draw(float Dt)
 		const float Left = S.bDead ? FMath::Clamp((float)(S.GoneAt - Now) * 5.f, 0.f, 1.f) : 1.f;
 		float Fade = Left;
 		if (Fade < 1.f && FClearFight::Shrinks()) FClearFight::Shrink(Fade, Tf, &Was);
-		if (const float Keep = FSeeCar::Keep(CarView, S, At, K.Wide, bStill ? 0.f : Dt); Keep < 1.f || S.ViewHold > 0.f) { FSeeCar::Apply(S, Keep, Tf, Was, Fade); InTheWay += S.ViewHold > 0.f && !S.bDead; }
+		if (const float Keep = FSeeCar::Keep(CarView, S, At, K.Wide, bStill ? 0.f : Dt); Keep < 1.f || S.ViewHold > 0.f) { FSeeCar::Apply(S, Keep, Tf, Was, Fade); InTheWay += S.ViewHold > 0.f && !S.bDead && !(S.Info->bBoss && FSeeCar::bOverBoss); }
 		const float Ice = Icy(S);
 		if (bBlobShadows && !S.Info->bBoss && RawDist < 9000.f)
 		{

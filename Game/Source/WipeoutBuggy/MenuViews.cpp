@@ -108,3 +108,103 @@ void AMenuTest::FillCrowded()
 			{ Whose + TEXT("_over"), .2f, [] { FDriveCamera::bHoldBehind = false; }, nullptr, false } });
 	}
 }
+
+/**
+ * -MenuTest=bossway: a boss between the camera and the car, as he was on 28 December (dots) and as the camera makes way for him: farther off, close, at the bumper, and looking behind.
+ * -WayBosses=SurfVan+BoardGiant+SurferKing
+ */
+void AMenuTest::FillBossWay()
+{
+	FString Bosses = TEXT("SurfVan+BoardGiant+SurferKing");
+	FParse::Value(FCommandLine::Get(), TEXT("WayBosses="), Bosses);
+	TArray<FString> Each;
+	Bosses.ParseIntoArray(Each, TEXT("+"));
+	const TSharedRef<float> Gap = MakeShared<float>(6.f);
+	// He would walk off or ram, so he is put back in every picture: this many metres of air behind the car, across the road like somebody who has just turned.
+	const auto Hold = [this, Gap]
+	{
+		const ABuggyPawn* Car = Round->Car();
+		for (const int32 i : Round->Crowd()->BossIndices())
+		{
+			if (!Round->Crowd()->Surfers.IsValidIndex(i)) continue;
+			FSurfer& S = Round->Crowd()->Surfers[i];
+			const FSeeCar::FBody Body = FSeeCar::BodyOf(S);
+			const FVector Back = -Car->GetActorForwardVector().GetSafeNormal2D(), At = Car->GetActorLocation() + Back * (*Gap * 100.f + Body.Wide + 160.f);
+			S.Pos = S.Was = FVector(At.X, At.Y, Round->Crowd()->GroundHere(FVector2f(At.X, At.Y)));
+			S.Yaw = float(Back.Rotation().Yaw) + 90.f;
+		}
+	};
+	// The car on its spot, and the boss once: he needs seconds to arrive, and only afterwards he is as big as he is.
+	const auto Place = [this, Gap](FName Who, float Metres, bool bOver)
+	{
+		*Gap = Metres; FSeeCar::bOverBoss = bOver; FDriveCamera::bHoldBehind = false;
+		const FRoad& R = Round->Map().Roads[0]; const float From = R.Length() * .55f;
+		const FVector2f P = R.At(From), F = R.Forward(From);
+		Round->Car()->bAutoDrive = true; Round->Car()->AutoInput = FBuggyInput();
+		Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->GroundHere(P) + 90.f), FVector(-F.X, -F.Y, 0));
+		const TArray<int32>& There = Round->Crowd()->BossIndices();
+		if (There.ContainsByPredicate([this, Who](int32 i) { return Round->Crowd()->Surfers.IsValidIndex(i) && !Round->Crowd()->Surfers[i].bDead && Round->Crowd()->Surfers[i].Info->Name == Who; })) return;
+		RoundClock::SendHome(*Round->Crowd());
+		Round->Crowd()->Spawn(Who, 0, From + 8.f, 0.f, 30.f, 0.f);
+	};
+	// The car in the picture, and nobody half there.
+	const auto Clear = [this]
+	{
+		const ABuggyPawn* Car = Round->Car();
+		bool bGood = true;
+		for (const int32 i : Round->Crowd()->BossIndices())
+		{
+			const FSurfer& S = Round->Crowd()->Surfers[i];
+			const float Free = FSeeCar::FreeOf(FSeeCar::BodyOf(S), Car->GetActorLocation() + FVector(0, 0, 90), Car->CameraSpot(), 0.f);
+			UE_LOG(LogTemp, Display, TEXT("MENU: %s, %.0f%% of the way to the camera is free, he is drawn at %.2f, the camera has risen %.0f degrees"), *S.Info->Name.ToString(), Free * 100.f, S.ViewSize, Car->View.Lifted());
+			// Whoever is behind the lens isn't drawn at all, and nobody updates how much of him is seen.
+			const bool bBehindLens = ((S.Pos - Car->CameraSpot()) | Car->CameraPlace().GetUnitAxis(EAxis::X)) < 150.;
+			bGood &= (Free >= 1.f && S.ViewSize == 1.f) || S.ViewSize == 0.f || bBehindLens;
+			// The road ahead stays in the picture: the lens never looks down much steeper than the usual view.
+			const double Down = -Car->CameraPlace().Rotator().Pitch;
+			UE_LOG(LogTemp, Display, TEXT("MENU: it looks %.0f degrees down and stands %.0f aside"), Down, Car->View.BossAside());
+			bGood &= Down < 36.;
+		}
+		return bGood;
+	};
+	Stops = {
+		{ TEXT("start"), 1.5f, [this] { Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
+		{ TEXT("wave"), .5f, [this, Hold] { Round->bEndlessHealth = true; Round->StartWave(); Round->SkipQueue(); Always = Hold; }, nullptr, false } };
+	for (const FString& Whose : Each)
+	{
+		const FName Who(*Whose);
+		Stops.Add({ Whose + TEXT("_arrives"), 8.f, [Place, Who] { Place(Who, 12.f, true); }, [this, Who]
+		{
+			for (const int32 i : Round->Crowd()->BossIndices()) if (const FSurfer& S = Round->Crowd()->Surfers[i]; S.Info->Name == Who) return S.Boss.Act != EBossAct::Arrive && !Round->IsOver();
+			return false;
+		}, false });
+		for (const float Metres : { 5.f, 2.f, .3f })
+		{
+			const FString Named = Whose + FString::Printf(TEXT("_%.0fdm"), Metres * 10.f);
+			Stops.Add({ Named + TEXT("_before"), 1.8f, [Place, Who, Metres] { Place(Who, Metres, false); }, nullptr });
+			Stops.Add({ Named + TEXT("_now"), 2.2f, [Place, Who, Metres] { Place(Who, Metres, true); }, Clear });
+		}
+		Stops.Add({ Whose + TEXT("_behind"), .8f, [Gap] { *Gap = 5.f; FDriveCamera::bHoldBehind = true; }, nullptr });
+		// He comes up from behind, stays on the bumper, falls back and comes again, while the car drives. The view must not swing.
+		const TSharedRef<FRotator> Before = MakeShared<FRotator>(FRotator::ZeroRotator);
+		const TSharedRef<double> Fastest = MakeShared<double>(0.), Clock = MakeShared<double>(-1.);
+		Stops.Add({ Whose + TEXT("_drive"), .1f, [this, Hold, Gap, Before, Fastest, Clock, Place, Who]
+		{
+			Place(Who, 12.f, true); *Fastest = 0.; *Clock = -1.;
+			Always = [this, Hold, Gap, Before, Fastest, Clock]
+			{
+				const float Dt = GetWorld()->GetDeltaSeconds();
+				*Clock += Dt;
+				*Gap = 5.75f + 5.25f * FMath::Cos(float(FMath::Max(*Clock, 0.)) * 2.f * PI / 7.f);
+				Round->Car()->AutoInput = FBuggyInput(); Round->Car()->AutoInput.Throttle = Round->Car()->GetState().Velocity.Size() < 600.f ? .5f : 0.f;
+				Hold();
+				const FRotator View = Round->Car()->CameraPlace().Rotator();
+				if (*Clock > 0. && Dt > 0.f) *Fastest = FMath::Max(*Fastest, FMath::RadiansToDegrees(View.Quaternion().AngularDistance(Before->Quaternion())) / Dt);
+				*Before = View;
+			};
+		}, nullptr, false });
+		for (int32 i = 1; i <= 14; ++i) Stops.Add({ Whose + FString::Printf(TEXT("_drive_%02d"), i), 1.f, nullptr, nullptr });
+		Stops.Add({ Whose + TEXT("_calm"), .1f, [this, Hold, Fastest] { UE_LOG(LogTemp, Display, TEXT("MENU: the view turned by %.0f degrees a second at most"), *Fastest); Always = Hold; }, [Fastest] { return *Fastest < 75.; }, false });
+		Stops.Add({ Whose + TEXT("_behind"), .8f, [Gap] { *Gap = 5.f; FDriveCamera::bHoldBehind = true; }, nullptr });
+	}
+}

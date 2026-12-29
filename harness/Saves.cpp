@@ -3359,6 +3359,9 @@ namespace
 		Expect(D && D->bUp, "The Drop's show is on");
 		if (!D || !D->bUp) return;
 		const auto Aboard = [D] { int32 N = 0; for (const auto& B : D->Fleet) N += B.bChest; return N; };
+		// Most of a wave's prizes are on marked surfers, so it may bring a single boat chest. Two show that none is lost and none comes twice.
+		Expect(Aboard() >= 1, "the wave brings a chest by boat");
+		for (int i = 0; i < 2 && Aboard() < 2; ++i) D->TryChest();
 		const int32 All = Aboard();
 		Expect(All >= 2 && R->Chests->Plan.IsEmpty() && R->Chests->Boxes.IsEmpty(), "the wave's own chests are on the boats from the start (" + std::to_string(All) + ")");
 		for (int i = 0; i < 1200; ++i) R->GetWorld()->Step(1.f / 60.f);

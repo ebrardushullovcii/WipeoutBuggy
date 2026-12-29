@@ -1,4 +1,5 @@
 #include "BuggyPawn.h"
+#include "SeeCar.h"
 #include "PutBack.h"
 #include "SpeedSwitches.h"
 #include "Misc/CoreDelegates.h"
@@ -1469,6 +1470,7 @@ void ABuggyPawn::MoveCamera(float Dt)
 		}
 		return 1.f;
 	});
+	View.MakeWay(*this, Aim, bCutCamera, [&] { return EyeFor(View.Turned() + View.BossAside()); });
 	if (View.IsBehind())
 	{
 		// Straight back, over the car's tail: whoever hangs on its bumper is in the picture, and the car with everything on its roof is behind the lens.
@@ -1496,8 +1498,8 @@ void ABuggyPawn::MoveCamera(float Dt)
 		PlaceCamera(Dt, Eye, Back, Eye + (Back * FMath::Cos(Tilt) - FVector::UpVector * (FMath::Sin(Tilt) + FMath::Tan(FMath::DegreesToRadians(FDriveCamera::BehindDown)))) * 1000.f);
 		return;
 	}
-	const FVector ViewDir = WayFor(View.Turned());
-	FVector Eye = EyeFor(View.Turned());
+	const FVector ViewDir = WayFor(View.Turned() + View.BossAside());
+	FVector Eye = EyeFor(View.Turned() + View.BossAside());
 	const float Nearest = FMath::Clamp(T.CamNearest, 0.2f, 1.f);
 	const auto Room = [&](const FVector& Shift, float Ball, float Least, float& House)
 	{
@@ -1518,7 +1520,7 @@ void ABuggyPawn::MoveCamera(float Dt)
 	const FVector Next = Vel * 0.25f;
 	float Soon = 1.f;
 	if (!bCutCamera && !GetWorld()->LineTraceTestByChannel(Aim, Aim + Next, ECC_Camera, Q)) Soon = Room(Next, 60.f, FMath::Max(0.3f, Closest), House);
-	Soon = FMath::Min(Soon, House);
+	Soon = FMath::Min3(Soon, House, View.BossRoom());
 	// Back from looking behind everything is where it belongs at once, like after a cut.
 	if (View.IsCut()) { CamPull = FMath::Min(Pull, House); bCutCamera = true; }
 	// These speeds were made for 8.4 m. From farther away the same share of the way is more metres, so it takes a little longer and moves as calmly as from there.
@@ -1539,7 +1541,15 @@ void ABuggyPawn::MoveCamera(float Dt)
 		Eye += GetWorld()->SweepSingleByChannel(Hit, Eye, Eye + Up, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(20.f), Q) && !Hit.bStartPenetrating ? Up * Hit.Time : Up;
 	}
 
-	PlaceCamera(Dt, Eye, ViewDir, Aim + View.Ahead() * CamPull + ViewDir * (180.f + 160.f * Fast) + FVector(0, 0, (Car.Z - CamFocus.Z) * 0.55f));
+	FVector Look = Aim + View.Ahead() * CamPull + ViewDir * (180.f + 160.f * Fast) + FVector(0, 0, (Car.Z - CamFocus.Z) * 0.55f);
+	if (const float Risen = View.BossRisen(); Risen > 0.01f)
+	{
+		// It rose over a boss: it doesn't look down as much more, so the road ahead and the horizon stay. The car only sinks a little in the picture.
+		const auto Down = [&Eye](const FVector& To) { const FVector D = To - Eye; return FMath::RadiansToDegrees(FMath::Atan2(-D.Z, D.Size2D())); };
+		const double Was = Down(Look), Least = Down(Aim) - FSeeCar::BossLow, Tilted = FMath::Min(Was, FMath::Max(Was - Risen, Least));
+		Look.Z = Eye.Z - (Look - Eye).Size2D() * FMath::Tan(FMath::DegreesToRadians(Tilted));
+	}
+	PlaceCamera(Dt, Eye, ViewDir, Look);
 }
 
 void ABuggyPawn::Jet(const UObject* Where, const FVector& Pipe, const FVector& Way, float Clock, float Blue, float Long, float Width)
