@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "FilmTape.h"
 #include "GameFramework/Actor.h"
 #include "RaceTest.generated.h"
 
@@ -66,5 +67,5 @@ private:
 	FString Air;
 	/** When each racer reached every 100 metres. */
 	TMap<int32, TArray<float>> Splits;
-	FILE* Pipe = nullptr;
+	FFilmTape Tape;
 };

@@ -6,9 +6,7 @@
 #include "Camera/PlayerCameraManager.h"
 #include "Containers/Ticker.h"
 #include "Dom/JsonObject.h"
-#include "Engine/GameViewportClient.h"
 #include "EngineSound.h"
-#include "Framework/Application/SlateApplication.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/App.h"
 #include "Misc/FileHelper.h"
@@ -26,7 +24,6 @@
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
 #include "UnrealClient.h"
-#include "Widgets/SViewport.h"
 
 namespace
 {
@@ -97,21 +94,9 @@ void ARaceTest::Prepare(ARaceDirector& InRace, int32 Races)
 
 void ARaceTest::Film()
 {
-#if PLATFORM_WINDOWS
-	UGameViewportClient* View = GetWorld()->GetGameViewport();
-	const TSharedPtr<SViewport> Screen = View ? View->GetGameViewportWidget() : nullptr;
-	if (!Screen) return;
-	TArray<FColor> Pixels;
-	FIntVector Size;
-	if (!FSlateApplication::Get().TakeScreenshot(Screen.ToSharedRef(), Pixels, Size) || Pixels.IsEmpty()) return;
+	if (!Tape.IsOn()) Tape.Start(Video, FFmpeg);
+	Tape.Frame(GetWorld());
 	const int32 Rate = FMath::RoundToInt(1.0 / FApp::GetFixedDeltaTime());
-	if (!Pipe)
-	{
-		const FString Command = FString::Printf(TEXT("\"\"%s\" -y -loglevel error -f rawvideo -pix_fmt bgra -s %dx%d -r %d -i - -c:v libx264 -preset veryfast -crf 16 -pix_fmt yuv420p \"%s\"\""), *FFmpeg, Size.X, Size.Y, Rate, *Video);
-		Pipe = _wpopen(*Command, L"wb");
-		if (!Pipe) { UE_LOG(LogTemp, Error, TEXT("RaceTest: cannot start %s"), *FFmpeg); Video.Reset(); return; }
-	}
-	fwrite(Pixels.GetData(), sizeof(FColor), Pixels.Num(), Pipe);
 	if (const FRacer* Me = Race->GetPlayer()) Me->Car->GetSound()->Render(Sound, 48000 / Rate, 48000);
 	const float T = float(Frames++) / Rate;
 	if (Frames % 3 == 1 && Race->GetSound())
@@ -134,14 +119,11 @@ void ARaceTest::Film()
 		}
 		Cues += FString::Printf(TEXT("%.3f,once,%s,%.3f,%.3f,%.2f\n"), float(Frames) / Rate, *File, Volume, Pitch, Pan);
 	};
-#endif
 }
 
 void ARaceTest::EndPlay(const EEndPlayReason::Type Reason)
 {
-#if PLATFORM_WINDOWS
-	if (Pipe) { _pclose(Pipe); Pipe = nullptr; }
-#endif
+	Tape.Stop();
 	USoundBoard::Heard = nullptr;
 	Super::EndPlay(Reason);
 }
