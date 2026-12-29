@@ -250,6 +250,7 @@ void AMenuTest::FillIsland()
 		TArray<FString> Lines;
 		Contents.ParseIntoArrayLines(Lines);
 		const bool bReplay = Lines.Num() > 0;
+		const auto ArrivalsMatch = MakeShared<bool>(false);
 		Stops = {
 			{ TEXT("start"), 2.f, [this]
 			{
@@ -300,19 +301,23 @@ void AMenuTest::FillIsland()
 			}, [UI] { return UI()->GroupOpen() && UI()->GroupSize() == 2; } },
 			{ TEXT("place"), 1.f, [this, Click, Aim, NextPad] { Click("CardFreezer"); Then([Aim, NextPad] { Aim(NextPad()); }); },
 				[UI] { return UI()->InHand() == "Freezer"; } },
-			{ TEXT("arrivals"), .4f, [this]
+			{ TEXT("arrivals"), .4f, [this, ArrivalsMatch]
 			{
 				TowerSigns::FBoard Preview; Preview.Read(*Round);
-				KillsWas = 0;
+				int32 Scheduled = 0;
 				for (const auto& Row : Preview.Coming)
 				{
-					KillsWas += Row.Many;
+					Scheduled += Row.Many;
 					UE_LOG(LogTemp, Display, TEXT("MENU: incoming %s x%d"), *Row.Name.ToString(), Row.Many);
 				}
 				Round->SetBuilding(false);
 				Round->StartWave();
-				UE_LOG(LogTemp, Display, TEXT("MENU: wave %d forecast %d, spawned %d, landing %d"), Round->Wave(), int32(KillsWas), Round->SurfersInWave(), Preview.LandingCount);
-			}, [this] { return KillsWas > 0 && KillsWas == Round->SurfersInWave(); }, false }
+				// Sample before the first group lands. Extra riders join the wave only as space opens up.
+				int32 Possible = 0;
+				Round->SurfersLeft(&Possible);
+				*ArrivalsMatch = Preview.Wave == Round->Wave() && Scheduled > 0 && Scheduled == Round->SurfersInWave() && Preview.ExtraRiders == Possible;
+				UE_LOG(LogTemp, Display, TEXT("MENU: wave %d forecast %d, scheduled %d, possible riders %d of %d, landing %d"), Round->Wave(), Scheduled, Round->SurfersInWave(), Preview.ExtraRiders, Possible, Preview.LandingCount);
+			}, [ArrivalsMatch] { return *ArrivalsMatch; }, false }
 		};
 		return;
 	}

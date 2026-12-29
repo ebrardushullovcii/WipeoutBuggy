@@ -100,7 +100,7 @@ void ALootField::GiveFull(EFullPrize Kind)
 		Round->HealCar(Round->CarMax() * Said(FullCar, TEXT("FullChestCar")) * .01f);
 		const TArray<ATowerActor*> Towers = Hurt(*Round);
 		const float Share = Said(FullTowers, TEXT("FullChestTowers")) * .01f;
-		if (Share > 0.f) for (ATowerActor* T : Towers) if (T->IsBroken()) T->Repair(); else T->Health = FMath::Min(T->Health + T->MaxHealth * Share, T->MaxHealth);
+		if (Share > 0.f) for (ATowerActor* T : Towers) { if (T->IsBroken()) T->Repair(); else T->Health = FMath::Min(T->Health + T->MaxHealth * Share, T->MaxHealth); }
 		if (Share > 0.f && Towers.Num()) Round->LinkTowers();
 		const auto Add = [&Got](const FString& S) { Got += (Got.IsEmpty() ? TEXT("") : TEXT(", ")) + S; };
 		if (Percent(Round->TankShare()) > TankWas) Add(FString::Printf(TEXT("Tank %d%% to %d%%"), TankWas, Percent(Round->TankShare())));

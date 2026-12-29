@@ -25,9 +25,16 @@ void SRoundScreens::WaveBoard(const FPainter& P)
 	const float Width = FMath::Min(1120.f, W - 655.f);
 	const FVector2f At((W - Width) * .5f, -13.f);
 	P.Plate(EPlate::Navy, At, { Width, 139 });
-	Fit(P, FString::Printf(TEXT("Wave %d"), Forecast.Wave), At + FVector2f(23, 25), 206, EFont::Sign, 40, Mustard);
+	const bool bRiders = bRiderForecast && Forecast.ExtraRiders > 0;
+	Fit(P, FString::Printf(TEXT("Wave %d"), Forecast.Wave), At + FVector2f(23, bRiders ? 17 : 25), 206, EFont::Sign, bRiders ? 34 : 40, Mustard);
 	Fit(P, Forecast.MainRoad != INDEX_NONE ? TEXT("Most at ") + Forecast.RoadName : Forecast.RoadName,
-		At + FVector2f(24, 80), 208, EFont::ExtraBold, 26, Cream);
+		At + FVector2f(24, bRiders ? 57 : 80), 208, EFont::ExtraBold, 26, Cream);
+	if (bRiders)
+	{
+		const FString Note = Forecast.ExtraRiders == 1 ? TEXT("One extra rider possible") :
+			TEXT("Up to ") + Number(Forecast.ExtraRiders) + TEXT(" extra riders");
+		Fit(P, Note, At + FVector2f(24, 91), 208, EFont::ExtraBold, 22, Foam);
+	}
 	int32 Special = 0;
 	for (const auto& Arrival : Forecast.Coming)
 	{

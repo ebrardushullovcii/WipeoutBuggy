@@ -25,6 +25,7 @@ namespace TowerSigns
 	{
 		struct FArrival { FName Name; int32 Many = 0; };
 		TArray<FArrival> Coming;
+		int32 ExtraRiders = 0;
 		int32 Traffic[Count] = {}, Island[Count] = {}, Road[Count] = {};
 		int32 LandingCount = 0, Wave = 0, MainRoad = INDEX_NONE, NextFlyers = 0, NextBoss = 0;
 		FName Boss;
