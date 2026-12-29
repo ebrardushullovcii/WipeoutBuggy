@@ -30,6 +30,37 @@ void AMenuTest::FillDeparture()
 		Menu->Open(EMenu::Title);
 	};
 	if (FParse::Param(FCommandLine::Get(), TEXT("LargeStart"))) FGameSettings::Get().Set("hud", 120, GetWorld());
+	if (Name == TEXT("garagepairs"))
+	{
+		const auto Pad = [this](FKey K) { return TFunction<void()>([this, K] { Press(K); }); };
+		const FKey A = EKeys::Gamepad_FaceButton_Bottom, Back = EKeys::Gamepad_FaceButton_Right;
+		Stops.Add({ TEXT("full"), 1.f, Full, Is(EMenu::Title), false });
+		struct FPair { FName Car, Driver; };
+		for (const FPair Pair : { FPair{ "Buggy", "BigTuna" }, FPair{ "Motorcycle", "Pinchy" }, FPair{ "IceCreamTruck", "TinaTorque" }, FPair{ "MonsterTruck", "Kevin" } })
+		{
+			const FString Prefix = Pair.Car.ToString();
+			Stops.Append({
+				{ Prefix + TEXT("_title"), 1.1f, [this, Pair]
+				{
+					Menu->Pick.Car = Pair.Car; Menu->Pick.Driver = Pair.Driver; Menu->Keep(); Menu->Open(EMenu::Title);
+					Press(EKeys::Gamepad_DPad_Down);
+				}, [this, Pair] { return Menu->Spots.Is("Garage") && Menu->Pick.Car == Pair.Car && Menu->Pick.Driver == Pair.Driver; } },
+				{ Prefix + TEXT("_garage"), .8f, Pad(A), [this] { return Menu->Current() == EMenu::Garage && Menu->Spots.Get(); } },
+				{ Prefix + TEXT("_choose"), .8f, Pad(EKeys::Gamepad_LeftShoulder), [this] { return Menu->Current() == EMenu::Ride && Menu->Spots.Get(); } },
+				{ Prefix + TEXT("_done"), .5f, Pad(Back), Is(EMenu::Garage), false },
+				{ Prefix + TEXT("_back"), .5f, Pad(Back), Is(EMenu::Title), false }
+			});
+		}
+		Stops.Append({
+			{ TEXT("maps_pad"), 1.5f, Pad(A), [this] { return Menu->Current() == EMenu::Map && Menu->Spots.Is("Map0"); } },
+			{ TEXT("difficulty_pad"), .7f, Pad(A), [this] { return Menu->Spots.Is(Menu->LastLevel()); } },
+			{ TEXT("compare_pad"), .7f, [this, A] { Press(EKeys::Gamepad_DPad_Up); Press(EKeys::Gamepad_DPad_Up); Press(A); }, Is(EMenu::Hard) },
+			{ TEXT("back_pad"), .5f, Pad(Back), Is(EMenu::Map), false },
+			{ TEXT("towers_pad"), 1.f, Pad(EKeys::Gamepad_Special_Right), [this] { return Menu->Current() == EMenu::Towers && Menu->Spots.Is("Go"); } },
+			{ TEXT("round_pad"), 1.5f, Pad(A), [this, Ready] { return Ready() && Round->DriverName() == "Kevin"; } }
+		});
+		return;
+	}
 	if (Name == TEXT("departurecopy"))
 	{
 		const FMenuPick P = Me().Loadout();

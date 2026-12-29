@@ -101,7 +101,7 @@ void AMenuTest::Fill()
 			else { Round->SkipTo(4); Round->StartWave(); if (bCar) Round->HurtCar(100000.f); else Round->HurtTank(1000000.f, FVector::ZeroVector); }
 		});
 	};
-	if (Name == TEXT("departure") || Name == TEXT("departurefilm") || Name == TEXT("departurecopy")) { FillDeparture(); return; }
+	if (Name == TEXT("departure") || Name == TEXT("departurefilm") || Name == TEXT("departurecopy") || Name == TEXT("garagepairs")) { FillDeparture(); return; }
 	if (Name == TEXT("book")) { FillBook(); return; }
 	if (Name == TEXT("cartricks")) { FillTricks(); return; }
 	if (Name == TEXT("f3twice")) { FillFriends(); return; }

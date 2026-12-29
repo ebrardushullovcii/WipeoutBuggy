@@ -132,8 +132,8 @@ bool FTitleCar::DrawPair(const Sign::FPainter& P, FVector2f Feet, FVector2f Room
 	const FMenuVehicle::FShot& Shot = bSide ? Pair->Side : Pair->Front;
 	if (!Shot.Picture.IsValid()) return false;
 	const FVector2f Size = Shot.Size * FMath::Min(Room.X / Shot.Size.X, Room.Y / Shot.Size.Y);
-	const FVector2f At = Feet - FVector2f(Size.X * .5f, Size.Y);
-	FSlateDrawElement::MakeBox(P.Out, ++P.Layer, P.Geo.ToPaintGeometry(Size, FSlateLayoutTransform(At)), &Shot.Brush, ESlateDrawEffect::None, FLinearColor(1, 1, 1, P.Fade));
+	const FVector2f Origin = Feet - FVector2f(Size.X * .5f, Size.Y);
+	FSlateDrawElement::MakeBox(P.Out, ++P.Layer, P.Geo.ToPaintGeometry(Size, FSlateLayoutTransform(Origin)), &Shot.Brush, ESlateDrawEffect::None, FLinearColor(1, 1, 1, P.Fade));
 	return true;
 #else
 	return false;
