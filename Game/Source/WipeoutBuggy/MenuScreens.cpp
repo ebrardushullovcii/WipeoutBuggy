@@ -156,7 +156,7 @@ void SMenuScreens::Open(EMenu To)
 	// Somebody new goes first.
 	if ((To == EMenu::Result || To == EMenu::Map || To == EMenu::Ride || To == EMenu::Garage) && Me().NewDrivers().Num()) { AfterMeet = To; To = EMenu::Meet; }
 	if (To == EMenu::Garage && Was != EMenu::Ride && Was != EMenu::Meet && Was != EMenu::Garage)
-		GarageFrom = Was == EMenu::Map || Was == EMenu::Towers ? Was : EMenu::Title;
+		GarageFrom = Was == EMenu::Towers ? EMenu::Towers : Was == EMenu::Map || (Was == EMenu::None && !ShownRace.IsNone()) ? EMenu::Map : EMenu::Title;
 	Page = To; PageAt = Now; StepKey = FKey();
 	// The pages around a round are about a car the player has. A round that goes on from its file may have driven another one, switched in from the F1 menu,
 	// and the garage would sell upgrades for a car that isn't theirs.

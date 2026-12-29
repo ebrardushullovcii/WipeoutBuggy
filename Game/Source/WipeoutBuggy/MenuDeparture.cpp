@@ -40,12 +40,12 @@ void AMenuTest::FillDeparture()
 		{
 			const FString Prefix = Pair.Car.ToString();
 			Stops.Append({
-				{ Prefix + TEXT("_title"), 1.1f, [this, Pair]
+				{ Prefix + TEXT("_title"), 1.6f, [this, Pair]
 				{
 					Menu->Pick.Car = Pair.Car; Menu->Pick.Driver = Pair.Driver; Menu->Keep();
 					Then([this] { Press(EKeys::Gamepad_DPad_Down); });
 				}, [this, Pair] { return !Menu->TitleCar.PairSize({ 748, 522 }, false).IsZero() && Menu->Spots.Is("Garage") && Menu->Pick.Car == Pair.Car && Menu->Pick.Driver == Pair.Driver; } },
-				{ Prefix + TEXT("_garage"), .8f, Pad(A), [this] { return Menu->Current() == EMenu::Garage && Menu->Spots.Get() && !Menu->TitleCar.PairSize({ 982, 542 }, true).IsZero(); } },
+				{ Prefix + TEXT("_garage"), 1.4f, Pad(A), [this] { return Menu->Current() == EMenu::Garage && Menu->Spots.Get() && !Menu->TitleCar.PairSize({ 982, 542 }, true).IsZero(); } },
 				{ Prefix + TEXT("_choose"), .8f, Pad(EKeys::Gamepad_LeftShoulder), [this] { return Menu->Current() == EMenu::Ride && Menu->Spots.Get(); } },
 				{ Prefix + TEXT("_done"), .5f, Pad(Back), Is(EMenu::Garage), false },
 				{ Prefix + TEXT("_back"), .5f, Pad(Back), Is(EMenu::Title), false }
@@ -118,9 +118,9 @@ void AMenuTest::FillDeparture()
 				}
 				else Me().StartFresh();
 				Menu->Open(EMenu::Title);
-			}, Is(EMenu::Title) },
-			{ Pre + TEXT("garage"), 1.f, Click("Garage"), Is(EMenu::Garage) },
-			{ Pre + TEXT("ride"), 1.f, Click("Crew"), Is(EMenu::Ride) },
+			}, [this, Rich] { return Menu->Current() == EMenu::Title && (!Rich || !Menu->TitleCar.PairSize({ 748, 522 }, false).IsZero()); } },
+			{ Pre + TEXT("garage"), 1.5f, Click("Garage"), [this] { return Menu->Current() == EMenu::Garage && !Menu->TitleCar.PairSize({ 982, 542 }, true).IsZero(); } },
+			{ Pre + TEXT("ride"), 1.5f, Click("Crew"), [this] { return Menu->Current() == EMenu::Ride && !Menu->TitleCar.PairSize({ 740, 490 }, false).IsZero(); } },
 			{ Pre + TEXT("parts"), .5f, Click("Go"), Is(EMenu::Garage), false },
 			{ Pre + TEXT("home"), .7f, Click("Go"), Is(EMenu::Title), false },
 			{ Pre + TEXT("map"), 1.5f, Click("Play"), Is(EMenu::Map) },

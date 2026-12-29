@@ -583,8 +583,8 @@ void SMenuScreens::Ride(FPainter& P)
 	const TArray<int32> Tiles = CarTiles(Me());
 	for (const int32 i : Tiles) if (On(SpotId(TEXT("Car"), i))) { ShownCar = i; bCarInfo = true; }
 	Backdrop(P, TEXT("title"), true, .26f);
-	const FVector2f Feet(800, H - 390);
-	if (!TitleCar.DrawPair(P, Feet, { 740, 490 }, false, true))
+	const FVector2f Feet(bCarInfo ? 626 : 922, H - 390);
+	if (!TitleCar.DrawPair(P, Feet, { bCarInfo ? 886.f : 540.f, 490 }, false, true))
 		for (const FCarFace& K : Cars) if (K.Name == Pick.Car) P.Image(K.Icon, Feet - FVector2f(232, 464), { 464, 464 });
 	const auto Bonus = [this](FName D) { return Racing.IsNone() ? FGameData::Get().Table("drivers").Get(D).Text("What") : FRaceBonuses::DriverText(D); };
 
@@ -914,10 +914,11 @@ void SMenuScreens::GaragePage(FPainter& P)
 		const FPartCard& C = PartCards[i];
 		const bool bLeft = C.At.X < 960;
 		if (CarSize.IsZero()) continue;
-		const FVector2f Anchor = View.Dot[i] - FVector2f(960, 862);
+		FVector2f Anchor = View.Dot[i] - FVector2f(960, 862);
+		if (i == 2 && Pick.Car == "Buggy") Anchor.X = -CarSize.X * .21f;
 		const FVector2f Dot = Feet + FVector2f(FMath::Clamp(Anchor.X, -CarSize.X * .34f, CarSize.X * .34f),
 			FMath::Clamp(Anchor.Y, -CarSize.Y * .66f, -CarSize.Y * .18f));
-		const TArray<FVector2f> Wire = { Off + C.At + FVector2f(bLeft ? 424 : 0, 140), Off + View.Bend[i], Dot };
+		const TArray<FVector2f> Wire = { Off + C.At + FVector2f(bLeft ? 424 : 0, 140), Off + FVector2f(View.Bend[i].X, FMath::Min(View.Bend[i].Y, 744.f)), Dot };
 		P.Line(Wire, Ink, 13); P.Line(Wire, Mustard, 6);
 		P.Circle(Dot, 17, Mustard, 6, Ink);
 	}

@@ -33,12 +33,14 @@ struct FMenuVehicle
 	FShot Front, Side;
 	TWeakObjectPtr<ABuggyPawn> Sitting;
 	int32 Frames = 0;
+	double AskedAt = 0.;
 
 	void Clear()
 	{
 		if (ABuggyPawn* Pawn = Sitting.Get()) Pawn->Destroy();
 		Sitting.Reset();
 		Frames = 0;
+		AskedAt = 0.;
 	}
 	~FMenuVehicle() { Clear(); }
 
@@ -87,7 +89,10 @@ struct FMenuVehicle
 			for (int32 i = 0; i < Part->GetNumMaterials(); ++i)
 				if (UMaterialInterface* Material = Part->GetMaterial(i); Material && Material->IsCompiling()) return false;
 		}
-		return Frames > 10 || !FFirstLook::Small(Model);
+		// Some materials only report their textures once the mesh is built. Request them again then.
+		const double Now = FPlatformTime::Seconds();
+		if (!AskedAt) { AskedAt = Now; FFirstLook::Wear(Model, 2.f); }
+		return Now - AskedAt > .75 || !FFirstLook::Small(Model);
 	}
 
 	void Photograph(UWorld* World, bool bSide, FShot& Shot)
@@ -198,7 +203,7 @@ bool FTitleCar::DrawPair(const Sign::FPainter& P, FVector2f Feet, FVector2f Room
 	{
 		Sign::FPainter Shade = P;
 		Shade.Geo = P.Geo.MakeChild(Size, FSlateLayoutTransform(Feet - FVector2f(Size.X * .5f, 0)), FSlateRenderTransform(FScale2f(1, .115f)), FVector2f::ZeroVector);
-		for (int32 i = 0; i < 9; ++i) Shade.Circle({ Size.X * .5f, -74 }, Size.X * (.55f - i * .025f), FLinearColor(.01f, .015f, .03f, .085f));
+		for (int32 i = 0; i < 16; ++i) Shade.Circle({ Size.X * .5f, -74 }, Size.X * (.55f - i * .015f), FLinearColor(.01f, .015f, .03f, .048f));
 		P.Layer = Shade.Layer;
 	}
 	FSlateDrawElement::MakeBox(P.Out, ++P.Layer, P.Geo.ToPaintGeometry(Size, FSlateLayoutTransform(Origin)), &Shot.Brush, ESlateDrawEffect::None, FLinearColor(1, 1, 1, P.Fade));
