@@ -485,6 +485,8 @@ float ABuggyPawn::RoomForJet(const FJetSeen& J, float Far) const
 {
 	// One that points up never gets there.
 	if (!bJetsEndAtGround || Far < 1.f || J.Way.Z > 0.35) return 1.f;
+	// In a wheelie the tail of a long car dips into the ground, and its pipes with it. From down there no ray finds the ground.
+	if (State.Wheels[2].bGrounded && ((J.At - WheelGround(2)) | GetActorUpVector()) < 15.) return 0.3f;
 	double Free = Far;
 	FHitResult Hit;
 	if (GetWorld()->LineTraceSingleByObjectType(Hit, J.At, J.At + J.Way * Far, FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(JetRoom), false, this))) Free = Hit.Distance;

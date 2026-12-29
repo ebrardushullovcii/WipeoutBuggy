@@ -2020,7 +2020,7 @@ namespace
 						Off = FMath::Max(Off, FVector::Dist(From, Jet.At));
 						// A jet ends at the ground. Only its thin tip may reach in, and a stub always comes out of the pipe.
 						const FVector Tip = Jet.At + Jet.Way * Jet.Long;
-						if (Car->GetState().GroundedWheels == 4 && !Scene.bCrowd && Jet.Long > 130.f) Deep = FMath::Max(Deep, Round->Crowd()->GroundHere(FVector2f(Tip.X, Tip.Y)) - Tip.Z);
+						if (Car->GetState().GroundedWheels == 4 && !Scene.bCrowd && Jet.At.Z > Round->Crowd()->GroundHere(FVector2f(Jet.At.X, Jet.At.Y)) + 20.f && Jet.Long > 130.f) Deep = FMath::Max(Deep, Round->Crowd()->GroundHere(FVector2f(Tip.X, Tip.Y)) - Tip.Z);
 						Askew = FMath::Max(Askew, FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp((Way[k]->GetComponentLocation() - From).GetSafeNormal() | Jet.Way, -1., 1.))));
 					}
 				}
