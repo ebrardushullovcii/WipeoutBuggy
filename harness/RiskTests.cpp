@@ -12,6 +12,7 @@
 #include "Stage.h"
 #include "Arsenal.h"
 #include "BossMoves.h"
+#include "BreakingWaves.h"
 #include "BuggyPawn.h"
 #include "CarStart.h"
 #include "Components/PointLightComponent.h"
@@ -1519,8 +1520,17 @@ namespace
 		Round->SetBuilding(false);
 	}
 
-	static void TestLandingCounts()
+	// Signs quote the maximum. The landing itself can still run out of room.
+	// Count eligible places on the actual queue, after hunter swaps and rerouting.
+	static int32 ExpectedLanding(const ARoundGame& R, const ARoundGame::FGroup& G)
 	{
+		return G.Count + (ACrowd::bBreakingWaves && G.bRidesIn
+			? BreakingWaves::Places(G.Enemy, R.Wave(), G.Count, R.DifficultyName()) : 0);
+	}
+
+	static void CheckLandingCounts(bool bCrossings)
+	{
+		const TGuardValue<bool> Crossings(ACrowd::bBreakingWaves, bCrossings);
 		ARoundGame* R = nullptr;
 		ABuggyPawn* Car = nullptr;
 		OpenCleanCoast(R, Car, 284, "landing_counts");
@@ -1549,7 +1559,7 @@ namespace
 				for (const auto& G : R->Queue)
 				{
 					if (!Counts.IsValidIndex(G.Road)) { Expect(false, "landing: nonexistent road in queue"); continue; }
-					Counts[G.Road] += G.Count;
+					Counts[G.Road] += ExpectedLanding(*R, G);
 				}
 				int32 Max = 0;
 				for (int32 N : Counts) Max = FMath::Max(Max, N);
@@ -1579,8 +1589,15 @@ namespace
 		Expect(Checked == 240 && Shared > 0 && Different > 0, "landing: all waves, including close calls and scripted overrides");
 	}
 
-	static void TestTowerSigns()
+	static void TestLandingCounts()
 	{
+		CheckLandingCounts(false);
+		CheckLandingCounts(true);
+	}
+
+	static void CheckTowerSigns(bool bCrossings)
+	{
+		const TGuardValue<bool> Crossings(ACrowd::bBreakingWaves, bCrossings);
 		ARoundGame* R = nullptr;
 		ABuggyPawn* Car = nullptr;
 		OpenCleanCoast(R, Car, 284, "tower_signs");
@@ -1606,14 +1623,23 @@ namespace
 		for (const auto& X : Board.Coming)
 		{
 			int32 Queued = 0;
-			for (const auto& G : R->Queue) if (G.Enemy == X.Name) Queued += G.Count;
+			for (const auto& G : R->Queue) if (G.Enemy == X.Name) Queued += ExpectedLanding(*R, G);
 			Expect(Queued == X.Many, "board: counts include actual hunter replacements and specials");
 			Sum += X.Many;
 		}
 		int32 AtLanding = 0;
-		for (const auto& G : R->Queue) if (G.Road == Board.MainRoad) AtLanding += G.Count;
+		for (const auto& G : R->Queue) if (G.Road == Board.MainRoad) AtLanding += ExpectedLanding(*R, G);
 		Expect(AtLanding > 0 && AtLanding == Board.LandingCount, "board: landing sign matches the real wave 21 on Medium");
-		Expect(Sum && Sum == R->SurfersInWave(), "board: total matches the whole spawn queue");
+		int32 Possible = 0;
+		Expect(Sum && Sum == R->SurfersLeft(&Possible), "board: total matches the HUD before landing");
+		Expect(bCrossings ? Possible > 0 : Possible == 0, "board: only breaking waves reserve rider places");
+		Expect(Sum - Possible == R->SurfersInWave(), "board: guaranteed arrivals match the whole spawn queue");
+	}
+
+	static void TestTowerSigns()
+	{
+		CheckTowerSigns(false);
+		CheckTowerSigns(true);
 	}
 
 	static void TestUndoAfterDriving()
