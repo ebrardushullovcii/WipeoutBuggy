@@ -1,4 +1,4 @@
-"""Read -SeatMasks output next to a 16:9 -RoundVideo film (NumPy, Pillow).
+"""Read -SeatMasks output next to a 16:9 -RoundVideo film (NumPy, Pillow for --pictures).
 
     python Game/Tools/seat_masks.py drive.masks --fps 30 --pictures
 
@@ -13,7 +13,6 @@ import csv
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
 
 
 def measure(path, pictures=False):
@@ -73,6 +72,8 @@ def measure(path, pictures=False):
             (cy < .56 * height * counts))
     seen = np.r_[False, visible][owner + 1]
     if pictures:
+        from PIL import Image
+
         rgb = np.zeros((*mask.shape, 3), dtype=np.uint8)
         rgb[mask == 60002] = (55, 58, 82)
         rgb[mask == 60001] = (202, 132, 255)
