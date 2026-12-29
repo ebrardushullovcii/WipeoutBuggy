@@ -297,9 +297,9 @@ Robot rounds (`-RoundTest=`) play without the two cheats even then: "Health neve
 
 **Adding a page or a line:** see the example at the top of `Game/Source/WipeoutBuggy/TuneMenu.h`. A page can live in any .cpp file.
 
-### Two tests on the Crowd page
+### Breaking waves on the Crowd page
 
-Both start off. Try them separately or together on a late drive out along a road.
+Breaking waves and smaller weapon effects both start on. Switch either off for a comparison while driving. Reset turns it back on. An explicit saved setting still wins when you update the game.
 
 - **Breaking waves across the car's path** redirects boarding groups from the usual landings. Hear the surf and look for rows of foam. Riders follow the road and walkable ground towards an open crossing 30 to 43 m ahead of the car. They spread up to 13 abreast and commit to a straight line, so you can steer aside or boost through. Their boards protect them on the way in.
 - **First wave with breaking waves** sets when the next eligible group can start, from wave 6 to 30. The default is 6. At wave 6 up to five plain or noodle surfers ride at once. The cap grows by two each wave. From wave 10 whole groups ride in bursts, including armoured kitchen surfers. From wave 19 every eligible group can cross.

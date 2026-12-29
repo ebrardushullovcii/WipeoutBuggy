@@ -1500,6 +1500,7 @@ namespace
 		ABuggyPawn* Car = nullptr;
 		if (!OpenCleanCoast(Round, Car, 63) || !Round || !Car) return;
 		ACrowd& C = *Round->Crowd();
+		Expect(ACrowd::bBreakingWaves && ACrowd::bSmallWeapons, "breaking waves and smaller weapons start on");
 		const TGuardValue<bool> Waves(ACrowd::bBreakingWaves, true);
 		const TGuardValue<int32> FirstWave(BreakingWaves::FirstWave, 24);
 		C.Clear();

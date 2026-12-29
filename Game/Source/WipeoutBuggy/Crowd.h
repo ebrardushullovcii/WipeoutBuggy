@@ -664,7 +664,7 @@ public:
 	/** The last Count who landed on this road take their boards over the first part of the way. */
 	int32 ExtraRiders(int32 Road, FName Name, int32 Count) const;
 	void RideIn(int32 Road, int32 Count, int32 Extra = 0);
-	inline static bool bBreakingWaves = false, bSmallWeapons = false;
+	inline static bool bBreakingWaves = true, bSmallWeapons = true;
 	bool BreakingWave(int32 Road, int32 Count);
 	void RideBreaker(FSurfer& S, float Dt);
 	double NextCrestSound = 0., NextSmallCrest = 0., NextCrestImpact = 0.;

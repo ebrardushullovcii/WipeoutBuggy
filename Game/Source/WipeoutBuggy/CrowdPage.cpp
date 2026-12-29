@@ -19,11 +19,11 @@ namespace CrowdPage
 	static FTunePageMaker Page(TEXT("Crowd"), 42, [](FTunePage& P, UTunePanel& Panel)
 	{
 		UTunePanel* Me = &Panel;
-		P.Switch(TEXT("Breaking waves across the car's path"), "BreakingWaves", [] { return ACrowd::bBreakingWaves; }, [](bool b) { ACrowd::bBreakingWaves = b; }).Starts(0).EveryCar();
+		P.Switch(TEXT("Breaking waves across the car's path"), "BreakingWaves", [] { return ACrowd::bBreakingWaves; }, [](bool b) { ACrowd::bBreakingWaves = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("First wave with breaking waves"), TEXT(""), "FirstBreakingWave", 1, 6, 30, 0, [] { return BreakingWaves::FirstWave; }, [](double V) { BreakingWaves::FirstWave = FMath::RoundToInt(V); }).Starts(BreakingWaves::DefaultStart).EveryCar();
 		P.Number(TEXT("Extra riders on Easy"), TEXT("%"), "BreakingWaveEasyExtras", 5, 0, 100, 0, [] { return BreakingWaves::EasyExtraPercent; }, [](double V) { BreakingWaves::EasyExtraPercent = FMath::RoundToInt(V); }).Starts(BreakingWaves::DefaultEasyExtra).EveryCar();
 		P.Number(TEXT("Extra riders on Medium and Hard"), TEXT("%"), "BreakingWaveExtras", 5, 0, 100, 0, [] { return BreakingWaves::ExtraPercent; }, [](double V) { BreakingWaves::ExtraPercent = FMath::RoundToInt(V); }).Starts(BreakingWaves::DefaultExtra).EveryCar();
-		P.Switch(TEXT("Smaller flamingos and thinner Storm Grid"), "SmallWeapons", [] { return ACrowd::bSmallWeapons; }, [](bool b) { ACrowd::bSmallWeapons = b; }).Starts(0).EveryCar();
+		P.Switch(TEXT("Smaller flamingos and thinner Storm Grid"), "SmallWeapons", [] { return ACrowd::bSmallWeapons; }, [](bool b) { ACrowd::bSmallWeapons = b; }).Starts(1).EveryCar();
 		P.Switch(TEXT("Beaten surfers and things on the ground follow slopes"), "RestOnSlopes", [] { return AArsenal::bRestOnSlopes; }, [](bool b) { AArsenal::bRestOnSlopes = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("Most surfers at once"), TEXT(""), "CrowdMost", 50, 50, 1500, 0, [] { return ACrowd::MostAtOnce(); }, [](double V) { ACrowd::MostHere = FMath::RoundToInt(V); }).Starts(FGameData::Get().Rule("MostEnemiesAlive"));
 		const auto Flood = [&P](const TCHAR* Name, const TCHAR* Unit, FName Key, float& Value, double Times, double Step, double Most)
