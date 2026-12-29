@@ -461,8 +461,9 @@ namespace
 	};
 }
 
-void ARoundGame::PreviewArrivals(const FWaveInfo& W, TFunctionRef<void(FName, int32, int32)> Send) const
+int32 ARoundGame::PreviewArrivals(const FWaveInfo& W, TFunctionRef<void(FName, int32, int32)> Send) const
 {
+	int32 Spare = 0;
 	const FLandingPlan Plan(*this, W, W.Number);
 	FRandomStream PreviewDice = Dice;
 	const int32 Main = W.RoadsOpen > 1 ? MainRoad(W.Number) : INDEX_NONE;
@@ -480,11 +481,14 @@ void ARoundGame::PreviewArrivals(const FWaveInfo& W, TFunctionRef<void(FName, in
 			const bool HuntersHere = FLandingPlan::Turn(N, Hunt);
 			const FName Who = HuntersHere ? FName("CarHunter") : G.Enemy;
 			if (Reroute && Road == Shut && !FGameData::Get().Enemy(Who).bBoss) Road = To;
-			const int32 Spare = ACrowd::bBreakingWaves && Plan.Boards(N, Plan.Spread(G), Who) ? BreakingWaves::Places(Who, W.Number, Size, Difficulty) : 0;
-			Send(Who, HuntersHere ? FLandingPlan::Hunters(Size, Rule("HuntersPerSurfer")) : Size + Spare, Road);
+			const int32 Count = HuntersHere ? FLandingPlan::Hunters(Size, Rule("HuntersPerSurfer")) : Size;
+			Send(Who, Count, Road);
+			if (ACrowd::bBreakingWaves && Plan.Boards(N, Plan.Spread(G), Who))
+				Spare += BreakingWaves::Places(Who, W.Number, Count, Difficulty);
 			Left -= Size;
 		}
 	}
+	return Spare;
 }
 
 void ARoundGame::StartWave()

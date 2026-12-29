@@ -128,7 +128,7 @@ namespace TowerSigns
 		Wave = Next->Number;
 		TArray<int32> Landings;
 		Landings.Init(0, Next->RoadsOpen);
-		R.PreviewArrivals(*Next, [this, &Landings](FName NameOfEnemy, int32 Many, int32 Lane)
+		ExtraRiders = R.PreviewArrivals(*Next, [this, &Landings](FName NameOfEnemy, int32 Many, int32 Lane)
 		{
 			if (Landings.IsValidIndex(Lane)) Landings[Lane] += Many;
 			if (FArrival* Found = Coming.FindByPredicate([NameOfEnemy](const FArrival& X) { return X.Name == NameOfEnemy; })) Found->Many += Many;
