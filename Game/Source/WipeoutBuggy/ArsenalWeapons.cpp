@@ -751,6 +751,14 @@ void AArsenal::MoveBubbles(float Dt)
 
 // ---------------------------------------------------------------- fire trail
 
+void AArsenal::CloseCorner(FFire& F, float Yaw) const
+{
+	// In a turn two tiles would leave a wedge open on the outside. The new one reaches back over it.
+	if (!bFireGoesOn) return;
+	const float Bend = FMath::Min(FMath::Abs(FMath::FindDeltaAngleDegrees(LastFireYaw, Yaw)), 60.f), More = FMath::Min(2.3f * F.Radius * FMath::Tan(FMath::DegreesToRadians(Bend * 0.5f)), 250.f);
+	F.Length += More / 100.f; F.At -= Toward(Yaw) * (More * 0.5f);
+}
+
 void AArsenal::MoveFire(float Dt)
 {
 	const double T = Now();
@@ -759,10 +767,15 @@ void AArsenal::MoveFire(float Dt)
 	Blaze = FMath::FInterpTo(Blaze, Load.WeaponLevel("FireTrail") && State.bBoosting && !Round->IsOver() ? 1.f : 0.f, Dt, 9.f);
 	if (Load.WeaponLevel("FireTrail") && State.bBoosting && !Round->IsOver())
 	{
-		const FVector At(C.X, C.Y, Floor(CarFlat(), C.Z));
-		if (!bBoostWas) { LastFire = At; if (FGun* G = Guns.Find("FireTrail")) G->Fired = T; Say("FireStart", C); }
+		// The line follows the rear wheels, so one tile ends where the next begins, also in a turn and behind a long or a giant car.
+		const ABuggyPawn* Mine = Round->Car();
+		const FVector2f Tail = CarFlat() - FVector2f(FVector2D(Mine->GetActorForwardVector().GetSafeNormal2D())) * ((120.f - float(Mine->Model().Wheels[2].X)) * Mine->GetSize());
+		const FVector At = bWholeTrail ? FVector(Tail.X, Tail.Y, Floor(Tail, C.Z)) : FVector(C.X, C.Y, Floor(CarFlat(), C.Z));
+		if (!bBoostWas) { bFireGoesOn = false; LastFire = At; if (FGun* G = Guns.Find("FireTrail")) G->Fired = T; Say("FireStart", C); }
 		const float Gone = FVector::Dist2D(At, LastFire);
-		if (Gone > 1200.f || State.GroundedWheels == 0) LastFire = At; // a jump leaves a gap
+		// A jump leaves a gap. A bump that lifts the wheels for a moment doesn't.
+		const bool bFlies = State.GroundedWheels == 0 && (!bWholeTrail || State.AirTime > 0.25f);
+		if (Gone > 1200.f || bFlies) { LastFire = At; bFireGoesOn = false; }
 		else if (Gone >= 300.f)
 		{
 			const FShot W = MakeShot("FireTrail");
@@ -771,16 +784,28 @@ void AArsenal::MoveFire(float Dt)
 			for (int32 i = 0; i < N; ++i)
 			{
 				FFire F;
-				F.At = FMath::Lerp(LastFire, At, (i + 0.5f) / N) - Dir * 260.f;
+				F.At = FMath::Lerp(LastFire, At, (i + 0.5f) / N) - Dir * (bWholeTrail ? 0.f : 260.f);
 				F.At.Z = Floor(FVector2f(F.At.X, F.At.Y), F.At.Z);
 				F.Turn = OnSlope(F.At, YawAlong(Dir));
 				F.Born = T; F.Until = T + W.Seconds; F.Next = T + 0.1 + 0.05 * (Fires.Num() % 5); F.Radius = W.Radius; F.Length = Gone / N / 100.f; F.W = W; F.bBlue = W.L->Level >= 4; F.Seed = Dice.RandRange(0, 1000);
+				if (bWholeTrail && i == 0) CloseCorner(F, YawAlong(Dir));
 				if (FLateAct* X = Late("FireTrail")) X->LandedAt(F.At, W);
 				Fires.Add(MoveTemp(F));
 			}
-			LastFire = At;
+			LastFire = At; LastFireYaw = YawAlong(Dir); bFireGoesOn = true;
+		}
+		// Up to the wheels it burns already, so no gap runs behind the car. This piece is only drawn.
+		FireHead.Length = 0.f;
+		if (const float Rest = FVector::Dist2D(At, LastFire); bWholeTrail && !bFlies && Rest > 20.f && Rest < 1200.f)
+		{
+			const FShot W = MakeShot("FireTrail");
+			const FVector Dir = (At - LastFire).GetSafeNormal2D();
+			FireHead.At = (LastFire + At) * 0.5; FireHead.At.Z = Floor(FVector2f(FireHead.At.X, FireHead.At.Y), FireHead.At.Z);
+			FireHead.Turn = OnSlope(FireHead.At, YawAlong(Dir)); FireHead.Radius = W.Radius; FireHead.Length = Rest / 100.f; FireHead.bBlue = W.L->Level >= 4;
+			CloseCorner(FireHead, YawAlong(Dir));
 		}
 	}
+	else FireHead.Length = 0.f;
 	float Close = 1e9f; FVector Loudest = C;
 	const float FireBase = FMath::Max(FGameData::Get().Weapon("FireTrail", 1).Interval, 0.1f);
 	const float FireRate = FMath::Max(RateNow(), 0.1f);
@@ -1358,6 +1383,7 @@ void AArsenal::DrawWeapons()
 				Props.Put(Flame, FTransform(FPropArt::Facing(float(Mine->GetActorRotation().Yaw) + 180.f), P, FVector((i < 2 ? 0.8f : 0.6f) * Size, (i < 2 ? 0.8f : 0.6f) * Size, (i < 2 ? 1.f : 0.7f) * Size * Blaze) * Look), "Flame_Dance", Blink * 1.6f + i * 0.37f);
 			}
 		}
+		if (FireHead.Length > 0.f) Props.Put(FireHead.bBlue ? FName("Trail_Blue") : FName("Trail_Orange"), FTransform(FireHead.Turn, FireHead.At + Skyward(5), FVector(FireHead.Radius / 200.f, FireHead.Length / 2.f * 1.06f, 1.f)), NAME_None, 0.f, nullptr, FMath::Min(Blaze, FMath::Min(FWeaponShow::Part(0.5f), 1.f)));
 		// Burning ground: the closest tiles count, far ones are left out first.
 		if (!Fires.IsEmpty())
 		{

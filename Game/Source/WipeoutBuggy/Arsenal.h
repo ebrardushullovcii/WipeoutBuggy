@@ -288,6 +288,7 @@ private:
 	void MoveStorms(float Dt);
 	void MoveBubbles(float Dt);
 	void MoveFire(float Dt);
+	void CloseCorner(FFire& F, float Yaw) const;
 	void MoveTides(float Dt);
 	void MoveBeats(float Dt);
 	void MoveParty(float Dt);
@@ -358,6 +359,16 @@ private:
 	float SharkTurn = 0, DriftTime = 0, ArtClock = 0, AirWas = 0;
 	double Landed = -100;
 	FVector LastFire = FVector::ZeroVector;
+	/** The way the last burning tile lies, and the piece between it and the wheels, which is only drawn. */
+	float LastFireYaw = 0.f;
+	bool bFireGoesOn = false;
+	FFire FireHead;
+public:
+	/** The fire trail is one line. Off: every bump that lifted the wheels for a moment left a gap. */
+	static inline bool bWholeTrail = true;
+	/** For tests: where the burning tiles lie, how long each is and which way it lies. */
+	void TrailTiles(TFunctionRef<void(const FVector& At, float Length, float Yaw, float Half)> Each) const { for (const FFire& F : Fires) Each(F.At, F.Length * 100.f, float(F.Turn.Rotator().Yaw), F.Radius * 1.15f); }
+private:
 	bool bBoostWas = false, bBraced = false;
 	/** How high the flames at the rear wheels stand, 0 to 1. */
 	float Blaze = 0.f;

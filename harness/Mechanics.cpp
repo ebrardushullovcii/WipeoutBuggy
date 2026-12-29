@@ -1926,6 +1926,60 @@ namespace
 		Expect(MostLean > 20.f, "Fire: nothing ever leaned, so this proved nothing: " + std::to_string(MostLean) + " degrees at most");
 	}
 
+	// ================================================================ The fire trail is one line (AArsenal::MoveFire)
+
+	/** At walking speed, at full boost, in a hard turn and as a giant. Only a real jump may leave a gap. On 29 December the bike's trail was a row of separate tiles. */
+	static void TestFireTrailIsOneLine()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 1230);
+		if (!Round || !Car) return;
+		Round->bEndlessHealth = true;
+		const FVector Start = Car->GetActorLocation(), Ahead = Car->GetActorForwardVector();
+		constexpr float Dt = 1.f / 60.f;
+		struct FDrive { const char* Name; const char* Which; float Steer, Speed, Big; };
+		for (const FDrive& D : { FDrive{ "the bike at full boost", "Motorcycle", 0.f, 20.f, 1.f }, FDrive{ "the bike in a hard turn", "Motorcycle", 1.f, 14.f, 1.f }, FDrive{ "the bike at walking speed", "Motorcycle", 0.f, 2.f, 1.f },
+			FDrive{ "the buggy at full boost", "Buggy", 0.f, 20.f, 1.f }, FDrive{ "a giant buggy in a turn", "Buggy", -.6f, 16.f, 1.8f }, FDrive{ "the long limo in a turn", "StretchLimo", .6f, 14.f, 1.f } })
+		{
+			int32 Tiles[2] = {}, Gaps[2] = {}; double Widest[2] = {};
+			for (int32 Now = 0; Now < 2; ++Now)
+			{
+				AArsenal::bWholeTrail = Now == 1;
+				Car->DriveThis(FName(D.Which)); Car->SetSize(D.Big); Car->PlaceAt(Start, Ahead, D.Speed);
+				Round->Arms()->Load.Clear(); Round->Arms()->Refresh(); Round->Arms()->Load.Give("FireTrail", 2); Round->Arms()->Refresh();
+				for (int32 i = 0; i < 700; ++i) { Round->Crowd()->Clear(); Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); W->Step(Dt); } // the last trail burns out
+				Car->PlaceAt(Start, Ahead, D.Speed);
+				int32 Jumps = 0; bool bUp = false;
+				for (int32 i = 0; i < 180; ++i)
+				{
+					Round->Crowd()->Clear();
+					FBuggyInput In; In.Throttle = 1.f; In.Steer = D.Steer; In.bBoost = true;
+					Car->bAutoDrive = true; Car->AutoInput = In; Car->AddBoost(1.f);
+					W->Step(Dt);
+					const bool bAir = Car->GetState().GroundedWheels == 0 && Car->GetState().AirTime > .2f;
+					Jumps += bAir && !bUp; bUp = bAir;
+				}
+				FVector At = FVector::ZeroVector; float Long = 0.f;
+				Round->Arms()->TrailTiles([&](const FVector& P, float Length, float, float)
+				{
+					if (Tiles[Now]++)
+					{
+						const double Open = FVector::Dist2D(P, At) - (Length + Long) * .5;
+						if (Open > 40.) ++Gaps[Now];
+						Widest[Now] = FMath::Max(Widest[Now], Open);
+					}
+					At = P; Long = Length;
+				});
+				const std::string Tag = std::string("Fire trail, ") + D.Name + ": ";
+				if (Now) Expect(Gaps[1] <= Jumps, Tag + std::to_string(Gaps[1]) + " gaps with " + std::to_string(Jumps) + " jumps, the widest " + std::to_string(Widest[1]) + " cm");
+				if (Now) Expect(Tiles[1] >= 3, Tag + "only " + std::to_string(Tiles[1]) + " tiles");
+			}
+			std::printf("Fire trail, %s: %d tiles and %d gaps up to %.0f cm before, now %d tiles and %d gaps up to %.0f cm\n", D.Name, Tiles[0], Gaps[0], Widest[0], Tiles[1], Gaps[1], Widest[1]);
+			Expect(Tiles[1] <= Tiles[0] * 2 + 4, std::string("Fire trail, ") + D.Name + ": many more tiles than before");
+		}
+		AArsenal::bWholeTrail = true; Car->SetSize(1.f); Car->DriveThis("Buggy");
+	}
+
 	// ================================================================ Calm landings (FBuggySim::CalmLanding, docs/bouncing.md)
 
 	/** What one hop did: how high it went, how high the car came up again after landing, how often it left the ground again, and how far it had driven and how fast it was 4 seconds later. */
@@ -2887,6 +2941,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "RaceGarageAndDrivers", TestRaceGarageAndDrivers },
 		{ "calm_landings", TestCalmLandings },
 		{ "fire_stays_on_the_drawn_car", TestFireStaysOnTheDrawnCar },
+		{ "fire_trail_is_one_line", TestFireTrailIsOneLine },
 		{ "RaceControls", TestRaceControls },
 		{ "LookBehind", TestLookBehind },
 		{ "SeeCar", TestSeeCar },
