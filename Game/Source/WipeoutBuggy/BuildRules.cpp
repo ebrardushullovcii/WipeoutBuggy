@@ -40,7 +40,9 @@ FBuildSpot FBuildRules::Check(const ARoundGame& Round, const FVector2f& At, FNam
 		if (Round.IsCrowded(i, Type, Leaving)) Out.Why = TEXT("Too close to another tower");
 		else if (!ADamFinale::IsDry(Round, i)) Out.Why = TEXT("Not in the water");
 		else if (!Leaving && Count(Round) >= Most(Round)) Out.Why = FString::Printf(TEXT("%d towers is the most"), Most(Round));
-		else if (Leaving ? !TowerFit::Fits(Round, S, Type) : !Round.Fits(i, Type)) Out.Why = TEXT("It doesn't fit here");
+		else if (const ABuggyPawn* Car = Leaving ? nullptr : Round.Car(); Car && FVector::Dist2D(Car->GetActorLocation(), Out.Where) < 650.f) Out.Why = TEXT("Your car is in the way");
+		else if (!Leaving && !FWhistler::Room(Round, Type)) Out.Why = TEXT("One post for each beach is enough");
+		else if (!TowerFit::Fits(Round, S, Type)) Out.Why = Type == "RampTower" ? TEXT("The ramp needs level ground") : TEXT("It doesn't fit here");
 		else Out.bOk = true;
 		return Out;
 	}
@@ -110,7 +112,7 @@ FBuildSpot FBuildRules::Look(const ARoundGame& Round, const FVector2f& Pointed, 
 		const float Room = Between(T->Info ? T->Info->Name : NAME_None, Type) * 100.f - 1.f;
 		if (FVector::Dist2D(T->GetActorLocation(), Out.Where) < Room || (T->Site && FVector::Dist2D(T->Site->Where, Out.Where) < Room)) return No(TEXT("Too close to another tower"));
 	}
-	for (int32 i = 0; i < Map.OwnSites; ++i) if (TowerSquares::Of(Map.Sites[i]) != TowerSquares::None && !Round.TowerAt(i) && FVector::Dist2D(Map.Sites[i].Where, Out.Where) < Between(Type, NAME_None) * 100.f - 1.f) return No(TEXT("Keep the special square free, or build on it"));
+	for (int32 i = 0; i < Map.OwnSites; ++i) if (TowerSquares::Of(Map.Sites[i]) != TowerSquares::None && !Round.TowerAt(i) && FVector::Dist2D(Map.Sites[i].Where, Out.Where) < Between(Type, "RampTower") * 100.f - 1.f) return No(TEXT("Keep the special square free, or build on it"));
 	if (Round.Crowd()->Special.IsCastle(At, 900.f)) return No(TEXT("A sandcastle is in the way"));
 	if (const AFinds* Finds = AFinds::Of(&Round); Finds && Finds->IsTaken(At, bVan ? 950.f : 600.f)) return No(TEXT("Something is in the way"));
 	for (const FRoad& R : Map.Roads)

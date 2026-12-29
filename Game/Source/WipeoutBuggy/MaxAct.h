@@ -29,7 +29,7 @@ struct FMax
 	/** The best boost of this damage, as a factor. For ACrowd::Hurt and nowhere else, except where somebody counts what is left of a budget. */
 	static float Boost(const ARoundGame& Round, const FDamageFrom& From, const struct FSurfer* To = nullptr);
 	/** Real damage was done. He gets his share of the XP. For ARoundGame::SurferHurt. */
-	static void Paid(const ARoundGame& Round, const FDamageFrom& From, float Share, float Real);
+	static void Paid(const ARoundGame& Round, const FDamageFrom& From, float Share, float Real, const struct FSurfer* To = nullptr);
 	/** Towers with a tape fire faster. For the end of ARoundGame::LinkTowers. */
 	static void Link(ARoundGame& Round);
 	/** Tapes that end or change hands, and the sweatbands. Once per step, after all towers. Calls LinkTowers itself when a tape starts or ends. */

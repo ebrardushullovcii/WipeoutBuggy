@@ -200,6 +200,11 @@ struct FSurfer
 	double IceRest = 0;
 	/** The freezer whose snowmen or Ice Age held them last. */
 	int32 IcedBy = INDEX_NONE;
+	/** The slow from a special tower square, beside any other one. Whichever is stronger at the moment counts, and each ends when it ends. */
+	float SquareSlow = 0.f;
+	double SquareSlowUntil = 0;
+	bool IsSlowed(double Clock) const { return Clock < SlowUntil || Clock < SquareSlowUntil; }
+	float Slowed(double Clock) const { return FMath::Max(Clock < SlowUntil ? Slow : 0.f, Clock < SquareSlowUntil ? SquareSlow : 0.f); }
 	double AngryUntil = 0, SlowUntil = 0, StopUntil = 0, StopRest = 0, FrozenUntil = 0, WetUntil = 0, PushRest = 0, BurnUntil = 0, NextAttack = 0, HeldUntil = 0, RammedUntil = 0;
 	float Slow = 0.f, Burn = 0.f, Brittle = 1.f, ShatterShare = 0.f, ShatterRadius = 0.f;
 	int32 HeldBy = INDEX_NONE, BurnBy = INDEX_NONE, FrozenBy = INDEX_NONE;
@@ -735,7 +740,7 @@ private:
 	struct FCarSeen { FVector2f To = FVector2f(1e6f, 0.f); float Far = 1e6f; bool bDown = false; };
 	FCarSeen SeeCar(const FSurfer& S) const;
 	void TurnBoss(FSurfer& S, const FVector2f& To, float DegreesPerSecond, float Dt);
-	float SlowedBy(const FSurfer& S) const { return Now < S.SlowUntil ? 1.f - S.Slow : 1.f; }
+	float SlowedBy(const FSurfer& S) const { return 1.f - S.Slowed(Now); }
 	/** The hit at the car, the same for everybody who has one: when it is time for it, and one step of it. */
 	bool WantsSmash(const FSurfer& S, const FCarSeen& Car) const;
 	void MoveSmash(FSurfer& S, float Dt, float Was, const FCarSeen& Car);

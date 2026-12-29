@@ -1,5 +1,7 @@
 #include "EndlessScreen.h"
 #include "TowerSquares.h"
+#include "TowerAct.h"
+#include "DamFinale.h"
 #include "SpeedSwitches.h"
 #include "CalmScreen.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -519,6 +521,18 @@ void SEndlessScreen::PaintTowers(FPainter& P)
 		const TArray<FVector2f> BarPts = { Dot(FVector2f(PartA->Site->Where.X, PartA->Site->Where.Y)), Dot(FVector2f(PartB->Site->Where.X, PartB->Site->Where.Y)) };
 		P.Line(BarPts, Ink, 16); P.Line(BarPts, Mustard, 9);
 	}
+	// Close neighbours share the room between them, so the middle of a sign always belongs to that place.
+	const auto RoomOf = [&](int32 s)
+	{
+		const FVector2f C = Dot(FVector2f(M.Sites[s].Where.X, M.Sites[s].Where.Y));
+		float Half = 30.f;
+		for (int32 k = 0; k < M.Sites.Num(); ++k) if (k != s && !Round->TowerAt(k))
+		{
+			const FVector2f D = (Dot(FVector2f(M.Sites[k].Where.X, M.Sites[k].Where.Y)) - C).GetAbs();
+			Half = FMath::Min(Half, FMath::Max(D.X, D.Y) * .5f - .5f);
+		}
+		return FMath::Max(Half, 5.f);
+	};
 	for (int32 s = 0; s < M.Sites.Num(); ++s)
 	{
 		const FVector2f C = Dot(FVector2f(M.Sites[s].Where.X, M.Sites[s].Where.Y));
@@ -537,14 +551,15 @@ void SEndlessScreen::PaintTowers(FPainter& P)
 		const float Beat = bMoving && !FGameSettings::Live.bCalm ? 3.f * FMath::Sin(Now * 6.0) : 0.f;
 		const int32 Gives = TowerSquares::Of(M.Sites[s]);
 		// Quiet ground only shows while it's a place to go.
-		const bool bGoes = bMoving && T && !Round->IsCrowded(s, T->Info->Name, T) && Round->Fits(s, T->Info->Name);
-		if (Gives != TowerSquares::None) TowerSquares::Draw(P, Gives, C, (bGoes ? 25.f : 17.f) + Beat);
+		const bool bGoes = bMoving && T && !Round->IsCrowded(s, T->Info->Name, T) && TowerFit::Fits(*Round, M.Sites[s], T->Info->Name) && ADamFinale::IsDry(*Round, s);
+		const float Half = RoomOf(s);
+		if (Gives != TowerSquares::None) TowerSquares::Draw(P, Gives, C, FMath::Clamp(Half, 13.f, bGoes ? 25.f : 17.f) + Beat);
 		else if (!bGoes) continue;
-		else P.Circle(C, (bMoving ? 24.f : 13.f) + Beat, bMoving ? Mustard : NavyLight, 4, Ink);
+		else P.Circle(C, FMath::Clamp(Half * .7f, 8.f, 20.f) + Beat, bMoving ? Mustard : NavyLight, 4, Ink);
 		if (!bGoes) continue;
 		const FName Id = Spot(TEXT("Free"), s);
-		if (Spots.Is(Id)) P.Circle(C, 36, Hex(0xFDB92A, .45f));
-		Spots.Add({ Id, C - FVector2f(30, 30), { 60, 60 }, [this, s]
+		if (Spots.Is(Id)) P.Circle(C, FMath::Clamp(Half + 7.f, 16.f, 36.f), Hex(0xFDB92A, .45f));
+		Spots.Add({ Id, C - FVector2f(Half, Half), FVector2f(Half, Half) * 2.f, [this, s]
 		{
 			AEndless* Me = Mine();
 			if (!Me || !Chosen.IsValid() || !Me->Move(*Chosen, s)) { Round->Noise2D("Denied"); return; }

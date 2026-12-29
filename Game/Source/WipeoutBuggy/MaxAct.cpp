@@ -215,14 +215,15 @@ namespace
 		return Sig;
 	}
 
-	FHeard Hear(const FStage& S, const ATowerActor& T, double Now)
+	/** With To and Round: against this surfer, when somebody who cheers stands on a special square. Then nothing is remembered. */
+	FHeard Hear(const FStage& S, const ATowerActor& T, double Now, const ARoundGame* Round = nullptr, const FSurfer* To = nullptr)
 	{
 		FHeard H;
 		if (S.Talkers.IsEmpty() && S.Listeners.IsEmpty()) return H;
 		const FVector TLoc = T.GetActorLocation();
 		const bool bTalksT = Talks(T);
 		const uint64 Sig = TalkerStateSig(S, Now);
-		if (S.HeardTower.Get() == &T && S.bHeardTalks == bTalksT
+		if (!To && S.HeardTower.Get() == &T && S.bHeardTalks == bTalksT
 			&& (!S.bHeardHadFrom || S.HeardFrom.IsValid())
 			&& S.HeardNow == Now && S.HeardRev == S.Rev && S.HeardSig == Sig
 			&& S.HeardFar == FMax::Far && S.HeardNear == FMax::Near && S.HeardTape == FMax::Tape && S.bHeardAdd == FMax::bAdd
@@ -235,8 +236,9 @@ namespace
 		if (!bTalksT) // he motivates neither himself nor another one of him
 		{
 			float Best = 0.f;
-			const auto Take = [&H, &Best](float By, ATowerActor* From, bool bLoud)
+			const auto Take = [&H, &Best, Round, To](float By, ATowerActor* From, bool bLoud)
 			{
+				if (To && Round && From) By *= TowerSquares::Grip(*Round, *To, From->Index);
 				if (By <= 0.f) return;
 				if (By > Best) { Best = By; H.From = From; H.bLoud = bLoud; }
 				H.By = FMax::bAdd ? H.By + By : Best;
@@ -253,6 +255,7 @@ namespace
 			}
 			if (const FListener* L = Listening(S, T, Now)) Take(L->Tape.Damage * FMax::Tape / 100.f, L->Tape.From.Get(), false);
 		}
+		if (To) return H;
 		S.HeardTower = &T; S.HeardFrom = H.From; S.bHeardHadFrom = H.From != nullptr; S.bHeardTalks = bTalksT;
 		S.HeardNow = Now; S.HeardRev = S.Rev; S.HeardSig = Sig;
 		S.HeardFar = FMax::Far; S.HeardNear = FMax::Near; S.HeardTape = FMax::Tape; S.bHeardAdd = FMax::bAdd;
@@ -793,6 +796,12 @@ float FMax::Reach(const ATowerActor& Tower)
 	return R > 0.f ? R * Far * TowerSquares::Farther(Tower) : Tower.Range();
 }
 
+static bool Squares(const FStage& S)
+{
+	const auto Any = [](const ATowerActor* M) { return M && M->Squares; };
+	return S.Talkers.ContainsByPredicate([&](const FTalker& K) { return Any(K.Who.Get()); }) || S.Listeners.ContainsByPredicate([&](const FListener& L) { return Any(L.Tape.From.Get()); });
+}
+
 float FMax::Boost(const ARoundGame& Round, const FDamageFrom& From, const FSurfer* To)
 {
 	const FStage& S = StageOf(Round);
@@ -801,19 +810,18 @@ float FMax::Boost(const ARoundGame& Round, const FDamageFrom& From, const FSurfe
 	if (S.Talkers.IsEmpty() && S.Listeners.IsEmpty()) return 1.f;
 	const ATowerActor* T = Round.Tower(From.Tower);
 	if (!T) return 1.f;
-	const FHeard H = Hear(S, *T, Now);
-	// Where he stands on a square for crowds, strong ones or flyers, he helps more against those.
-	return 1.f + H.By * (To && H.From ? TowerSquares::Grip(Round, *To, H.From->Index) : 1.f);
+	// On a square for crowds, strong ones or flyers he helps more against those. Every cheer counts with its own square before the best one is chosen.
+	return 1.f + Hear(S, *T, Now, &Round, Squares(S) ? To : nullptr).By;
 }
 
-void FMax::Paid(const ARoundGame& Round, const FDamageFrom& From, float Share, float Real)
+void FMax::Paid(const ARoundGame& Round, const FDamageFrom& From, float Share, float Real, const FSurfer* To)
 {
 	FStage& S = StageOf(Round);
 	const ATowerActor* T = From.IsCar() ? nullptr : Round.Tower(From.Tower);
 	if (!T) return;
 	S.Done += Real;
 	if (S.Talkers.IsEmpty() && S.Listeners.IsEmpty()) return;
-	const FHeard H = Hear(S, *T, Round.Crowd()->Clock());
+	const FHeard H = Hear(S, *T, Round.Crowd()->Clock(), &Round, Squares(S) ? To : nullptr);
 	if (H.By <= 0.f) return;
 	S.Gained += Real * H.By / (1.f + H.By);
 	if (H.From) H.From->Feed(Share * Round.Rule(AssistShareName));

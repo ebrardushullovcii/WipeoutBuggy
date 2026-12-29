@@ -10,6 +10,7 @@
 #include "FxField.h"
 #include "GameData.h"
 #include "MapActors.h"
+#include "PathLines.h"
 #include "MergedTowers.h"
 #include "RoadMap.h"
 #include "RoundController.h"
@@ -67,11 +68,24 @@ namespace TowerSquares
 	{
 		const FDataRow* R = RowOf(Kind);
 		if (!R) return FString();
-		if (!Helps(Kind, Tower)) { const FTowerInfo* I = FGameData::Get().Tower(Tower); return FString::Printf(TEXT("No help for %s"), I ? *I->DisplayName : TEXT("this tower")); }
+		const FTowerInfo* I = FGameData::Get().Tower(Tower);
+		if (!Helps(Kind, Tower))
+		{
+			const FString Who = I ? I->DisplayName : FString(TEXT("this tower"));
+			return Kind == TowerSigns::Flyers ? Who + TEXT(" doesn't aim at flyers") : TEXT("No help for ") + Who;
+		}
 		FString Out = FString::Printf(TEXT("%d%% %s"), FMath::RoundToInt(Amount(Kind) * 100.f), *R->Text("Line"));
-		if (Kind == TowerSigns::Flyers && !Tower.IsNone())
-			if (const FDataRow* F = FGameData::Get().Table("tower_flyers").Find(Tower); F && F->Name("HitsFlyers") == "Path") Out += FString::Printf(TEXT(", from tier %d on"), F->Int("FromTier"));
+		if (Kind == TowerSigns::Flyers && I)
+			if (const FDataRow* F = FGameData::Get().Table("tower_flyers").Find(Tower); F && F->Name("HitsFlyers") == "Path")
+				Out += FString::Printf(TEXT(", from tier %d of %s"), F->Int("FromTier"), *FPathLines::DisplayName(F->Name("Path")));
 		return Out;
+	}
+
+	FString Short(int32 Kind)
+	{
+		const int32 Share = FMath::RoundToInt(Amount(Kind) * 100.f);
+		if (Kind == TowerSigns::Slow) { const FDataRow* R = RowOf(Kind); return FString::Printf(TEXT("-%d%%  %.1fs"), Share, SlowFor >= 0.f ? SlowFor : R ? R->Num("Seconds") : 0.f); }
+		return Kind == Xp ? FString::Printf(TEXT("+%d%% XP"), Share) : FString::Printf(TEXT("+%d%%"), Share);
 	}
 
 	void Link(ARoundGame& Round)
@@ -99,7 +113,8 @@ namespace TowerSquares
 	{
 		if (!bOn || Index == INDEX_NONE) return nullptr;
 		const ATowerActor* T = Round.Tower(Index);
-		return T && T->Squares ? T : nullptr;
+		// What it threw before may still fly, but without the bonus.
+		return T && T->Squares && !T->IsKnockedOut() ? T : nullptr;
 	}
 
 	float Grip(const ARoundGame& Round, const FSurfer& S, int32 ByTower)
@@ -122,8 +137,9 @@ namespace TowerSquares
 		if (!T || !Has(*T, TowerSigns::Slow)) return;
 		const float Share = Amount(TowerSigns::Slow);
 		const FDataRow* R = RowOf(TowerSigns::Slow);
-		// Never in the way of a stronger one that is still on.
-		if (Share > 0.f && (Crowd.Clock() >= S.SlowUntil || S.Slow < Share * S.Info->SlowTaken + .001f)) Crowd.Chill(S, Share, FMath::Max(SlowFor >= 0.f ? SlowFor : R ? R->Num("Seconds") : 0.f, float(S.SlowUntil - Crowd.Clock())), INDEX_NONE);
+		if (Share <= 0.f || !ACrowd::IsFoe(S)) return;
+		S.SquareSlow = FMath::Min(Round.Rule("MostSlow"), Share * S.Info->SlowTaken);
+		S.SquareSlowUntil = Crowd.Clock() + (SlowFor >= 0.f ? SlowFor : R ? R->Num("Seconds") : 0.f);
 	}
 
 	void DrawGround(ARoundGame& Round)

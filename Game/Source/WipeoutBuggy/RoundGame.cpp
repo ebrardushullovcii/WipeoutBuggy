@@ -1073,7 +1073,7 @@ void ARoundGame::SurferHurt(FSurfer& S, float Real, const FDamageFrom& From)
 		RiderCredit -= Credit;
 		T->Feed(Share + Credit);
 	}
-	FMax::Paid(*this, From, Share, Real);
+	FMax::Paid(*this, From, Share, Real, &S);
 	if (S.HeldBy != INDEX_NONE && S.HeldBy != From.Tower && Surfers->Clock() < S.HeldUntil)
 		if (ATowerActor* Helper = Tower(S.HeldBy)) Helper->Feed(Share * Rule("TowerAssistShare"));
 }

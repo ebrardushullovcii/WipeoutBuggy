@@ -44,6 +44,9 @@ namespace TowerSquares
 	/** "25% more range", or that it does nothing for this tower. */
 	FString Says(int32 Kind, FName Tower = NAME_None);
 
+	/** For beside the sign: "+25%". */
+	FString Short(int32 Kind);
+
 	/** Tells every tower what it stands on. Both halves of a merged pair have what either of them stands on. Part of ARoundGame::LinkTowers(). */
 	void Link(ARoundGame& Round);
 	/** Crowds, Strong and Flyers: how much stronger everything is that this tower does to them. Its damage, and how far it pushes, how long it stops and how much it slows them. */

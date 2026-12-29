@@ -615,7 +615,7 @@ FSurfer* AArsenal::Thickest(const FVector2f& At, float Reach, float Blast, const
 FVector AArsenal::Lead(const FSurfer& S, float Seconds) const
 {
 	if ((S.Mood != ESurferMood::Walk && S.Mood != ESurferMood::Roam) || Now() < S.StopUntil) return S.Pos;
-	const float Pace = S.Info->Speed * (Now() < S.SlowUntil ? 1.f - S.Slow : 1.f) * Crowd->SpeedScale; // m/s
+	const float Pace = S.Info->Speed * (1.f - S.Slowed(Now())) * Crowd->SpeedScale; // m/s
 	if (Crowd->InAir(S))
 	{
 		// Flyers don't follow the road, they go straight for the tank.

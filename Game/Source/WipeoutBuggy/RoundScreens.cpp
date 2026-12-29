@@ -1932,10 +1932,27 @@ void SRoundScreens::BuildMap(FPainter& P)
 		const FName Id = SpotId(TEXT("Pad"), i);
 		const bool bOn = (Spots.Is(Id) && !OnGround()) || Pad == i;
 		const bool bQuietGround = Gives == TowerSquares::None && FBuildRules::bAnywhere;
-		if (Gives != TowerSquares::None) { P.Shape(Q, TowerSquares::Color(Gives).CopyWithNewOpacity(.5f)); P.Line(Q, Ink, 7); P.Line(Q, TowerSquares::Color(Gives), 4); }
+		// With a tower in hand, the squares that do something for it stand out and the others step back.
+		const bool bSuits = Gives != TowerSquares::None && !Pick.IsNone() && TowerSquares::Helps(Gives, Pick) && Round->Fits(i, Pick);
+		FPainter Own = P.Faded(Gives == TowerSquares::None || Pick.IsNone() || bSuits ? 1.f : .3f);
+		if (Gives != TowerSquares::None) { Own.Shape(Q, TowerSquares::Color(Gives).CopyWithNewOpacity(.5f)); Own.Line(Q, Ink, 7); Own.Line(Q, TowerSquares::Color(Gives), 4); }
 		if (bOn || (!bQuietGround && !bCompare && !Pick.IsNone() && Far < .65f)) { P.Line(Q, bOn ? Ink : Cream, 9); P.Line(Q, bOn ? Mustard : Teal, 5); }
 		const float Size = FMath::Clamp(FVector2f::Distance(Q[0], Q[1]) * .55f, 30.f - Far * 12.f, 58.f);
-		if (Gives != TowerSquares::None) TowerSquares::Draw(P, Gives, Mid, FMath::Clamp(Size * .5f, 19.f, 30.f) * (bOn ? 1.2f : 1.f));
+		if (Gives != TowerSquares::None)
+		{
+			const float R = FMath::Clamp(Size * .5f, 19.f, 30.f) * (bOn ? 1.2f : 1.f);
+			if (bSuits) P.Circle(Mid, R + 5.f, Mustard, 2.f, Ink);
+			Own.Layer = P.Layer;
+			TowerSquares::Draw(Own, Gives, Mid, R);
+			P.Layer = FMath::Max(P.Layer, Own.Layer);
+			if (bSuits)
+			{
+				// Beside the sign, on the side where no other square is close.
+				bool bLeftOf = false;
+				for (int32 k = 0; k < M.OwnSites; ++k) if (FVector2f There; k != i && TowerSquares::Of(M.Sites[k]) != TowerSquares::None && Project(M.Sites[k].Where + FVector(0, 0, 60), There)) bLeftOf |= There.X > Mid.X && There.X - Mid.X < 110.f && FMath::Abs(There.Y - Mid.Y) < 34.f;
+				P.Text(TowerSquares::Short(Gives), Mid + FVector2f(bLeftOf ? -R - 10.f : R + 10.f, -15.f), EFont::Black, 24, Cream, bLeftOf ? EAlign::Right : EAlign::Left, 4);
+			}
+		}
 		else if (!bCompare && !Chosen.IsValid() && (bOn || (!bQuietGround && (!Pick.IsNone() || Round->AllTowers().IsEmpty())))) { P.Circle(Mid, Size * .5f, Mustard, 4, Ink); P.Fill(Mid - FVector2f(Size * .27f, Size * .07f), { Size * .54f, Size * .14f }, Ink); P.Fill(Mid - FVector2f(Size * .07f, Size * .27f), { Size * .14f, Size * .54f }, Ink); }
 		const float Hw = FMath::Max(Size, 60.f - Far * 39.f);
 		TagBoxes.Add(FBox2f(Mid - FVector2f(5, 5), Mid + FVector2f(5, 5)));
@@ -1955,7 +1972,9 @@ void SRoundScreens::BuildMap(FPainter& P)
 		if (M.Sites.IsValidIndex(At) && !Round->TowerAt(At) && TowerSquares::Of(M.Sites[At]) != TowerSquares::None && (SpotSays.bGood || SpotSays.Text.IsEmpty()) && Project(M.Sites[At].Where + FVector(0, 0, 60), Mid))
 		{
 			const FString Gives = TowerSquares::Says(TowerSquares::Of(M.Sites[At]), Pick);
-			SpotSays = { SpotSays.Text.IsEmpty() ? Gives : Gives + TEXT("   /   ") + SpotSays.Text, Mid, true, 0.f };
+			const FBuildSpot Spot = Pick.IsNone() ? FBuildSpot() : FBuildRules::Check(*Round, FVector2f(M.Sites[At].Where.X, M.Sites[At].Where.Y), Pick);
+			if (!Pick.IsNone() && !Spot.bOk && !Spot.Why.IsEmpty()) SpotSays = { Spot.Why, Mid, false, 0.f };
+			else SpotSays = { SpotSays.Text.IsEmpty() ? Gives : Gives + TEXT("   /   ") + SpotSays.Text, Mid, true, 0.f };
 		}
 	}
 	Figures(P);
@@ -2356,12 +2375,20 @@ void SRoundScreens::SaySpot(const FPainter& P) const
 	P.Text(SpotSays.Text, At + FVector2f(26, 11), EFont::Bold, 27);
 }
 
+ATowerActor* SRoundScreens::BuildOnSite(int32 Site, FName Type)
+{
+	// A special square follows the rules of open ground, so nobody builds over the parked car.
+	const FTowerSite& S = Round->Map().Sites[Site];
+	if (TowerSquares::Of(S) == TowerSquares::None || !FBuildRules::bAnywhere || !FBuildRules::Knows(*Round)) return Round->Build(Site, Type);
+	return Round->BuildAt(FBuildRules::Check(*Round, FVector2f(S.Where.X, S.Where.Y), Type), Type);
+}
+
 void SRoundScreens::ChooseSite(int32 Site)
 {
 	Chosen = nullptr; bGroup = false;
 	bHeld = false;
 	if (Pick.IsNone()) { Pad = Site; Spots.Focus(FName(*(TEXT("Card") + (Round->TowerKinds().Num() ? Round->TowerKinds()[0].ToString() : FString())))); return; }
-	if (Round->Build(Site, Pick)) { AfterBuild(Round->TowerAt(Site)); }
+	if (BuildOnSite(Site, Pick)) { AfterBuild(Round->TowerAt(Site)); }
 	else Shake(FName(*(TEXT("Card") + Pick.ToString())));
 }
 
@@ -2371,7 +2398,7 @@ void SRoundScreens::ChooseCard(FName Type)
 	const FTowerInfo* I = FGameData::Get().Tower(Type);
 	if (!I || FClam::Purse(*Round) < I->BuildXp) { Shake(FName(*(TEXT("Card") + Type.ToString()))); return; }
 	if (bHeld) { if (!BuildHere(Type)) Shake(FName(*(TEXT("Card") + Type.ToString()))); return; }
-	if (Pad != INDEX_NONE) { const int32 S = Pad; if (Round->Build(S, Type)) { AfterBuild(Round->TowerAt(S)); } return; }
+	if (Pad != INDEX_NONE) { const int32 S = Pad; if (BuildOnSite(S, Type)) { AfterBuild(Round->TowerAt(S)); } return; }
 	Pick = Pick == Type ? NAME_None : Type;
 	if (Pick.IsNone()) return;
 	int32 Best = INDEX_NONE;
@@ -2486,7 +2513,7 @@ void SRoundScreens::SquareGain(const FPainter& P) const
 	const FTowerLook* M = FindLook(Pick);
 	FVector2f Mid;
 	if (Kind == TowerSquares::None || !M || !TowerSquares::Helps(Kind, Pick) || !Project(Map.Sites[Site].Where + FVector(0, 0, 60), Mid)) return;
-	struct FRow { FString Name; float Was, Then; };
+	struct FRow { FString Name; float Was, Then; FString Value; };
 	TArray<FRow, TInlineAllocator<4>> Rows;
 	const float More = 1.f + TowerSquares::Amount(Kind);
 	bool bShown = false;
@@ -2496,11 +2523,16 @@ void SRoundScreens::SquareGain(const FPainter& P) const
 		// Only what really grows there: see TowerSquares::Grip().
 		static const TSet<FString> Grips = { TEXT("Damage"), TEXT("Push"), TEXT("Slow"), TEXT("Freeze time"), TEXT("Wind"), TEXT("Lure"), TEXT("Fire"), TEXT("Boost") };
 		const bool bGrows = Kind == TowerSigns::Far ? Name == TEXT("Reach") : (Kind == TowerSigns::Crowds || Kind == TowerSigns::Strong || Kind == TowerSigns::Flyers) && Grips.Contains(Name);
-		Rows.Add({ Name, float(M->Base[I]), M->Base[I] * (bGrows ? More : 1.f) });
+		Rows.Add({ Name, float(M->Base[I]), M->Base[I] * (bGrows ? More : 1.f), FString() });
 		bShown |= bGrows;
 	}
-	// What no meter of this tower shows gets a line of its own.
-	if (!bShown) Rows.Add({ Kind == TowerSigns::Far ? TEXT("Reach") : Kind == TowerSigns::Slow ? TEXT("Slow") : Kind == TowerSquares::Xp ? TEXT("XP") : TEXT("Damage"), Kind == TowerSigns::Slow ? 0.f : 4.f, Kind == TowerSigns::Slow ? 10.f * (More - 1.f) : 4.f * More });
+	// What no meter of this tower shows stands there as what it really is.
+	if (!bShown)
+	{
+		const float Metres = FGameData::Get().TowerStats(Pick, 0, 0).FindRef("Range");
+		Rows.Add({ Kind == TowerSigns::Far ? TEXT("Reach") : Kind == TowerSigns::Slow ? TEXT("Slow") : Kind == TowerSquares::Xp ? TEXT("Saves") : TEXT("Damage"), 0.f, 0.f,
+			Kind == TowerSigns::Far && Metres > 0.f ? FString::Printf(TEXT("%.0f m to %.0f m"), Metres, Metres * More) : TowerSquares::Short(Kind) });
+	}
 	const FVector2f Box(318.f, 26.f + 27.f * Rows.Num());
 	const bool bLeft = Mid.X + 52.f + Box.X > RackWidth() - 12.f;
 	const FVector2f At(bLeft ? Mid.X - 52.f - Box.X : Mid.X + 52.f, FMath::Clamp(Mid.Y - Box.Y - 16.f, 130.f, MapBottom() - Box.Y - 70.f));
@@ -2511,6 +2543,7 @@ void SRoundScreens::SquareGain(const FPainter& P) const
 		const FRow& R = Rows[I];
 		const FVector2f L = At + FVector2f(66, 12.f + I * 27.f);
 		P.Text(R.Name, L, EFont::ExtraBold, FitPx(R.Name, 72.f, 1, EFont::ExtraBold, 19));
+		if (!R.Value.IsEmpty()) { P.Text(R.Value, L + FVector2f(78, -2), EFont::Black, 21, Mustard); continue; }
 		for (int32 K = 0; K < 10; ++K)
 		{
 			P.Fill(L + FVector2f(78.f + 15.f * K, 5), { 12, 14 }, K < R.Was ? Cream : Ink, 3);
