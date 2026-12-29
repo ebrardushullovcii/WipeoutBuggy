@@ -1896,9 +1896,12 @@ namespace
 					// The Fire Trail burns at the wheels you see, and those stand on the ground while the car does.
 					if (Car->GetState().GroundedWheels == 4 && !Scene.bCrowd) for (int32 Rear = 2; Rear < 4; ++Rear)
 					{
-						// The contact is from the start of the last physics step, 1/120 s ago, and the car has driven on since: 22 cm at full speed.
-						const FVector Gap = Car->WheelFoot(Rear) - Car->WheelGround(Rear) - Car->GetVelocity() / 120.;
-						Low = FMath::Max(Low, FMath::Abs(Gap | Car->GetActorUpVector())); Along = FMath::Max(Along, FMath::Abs(Gap | Car->GetActorForwardVector()));
+						const FVector Foot = Car->WheelFoot(Rear);
+						Low = FMath::Max(Low, FMath::Abs((Foot - Car->WheelGround(Rear)) | Car->GetActorUpVector()));
+						// Forward and back it has to stay under the wheel's own place on the car, where the physics has its wheel too. The contact itself is no measure for that:
+						// it is half a picture old, which is 22 cm at full speed and more on a giant, and on a slope a big wheel touches the ground in front of its axle.
+						const FTransform Hull(Car->GetActorQuat(), Car->GetActorLocation());
+						Along = FMath::Max(Along, FMath::Abs(Hull.InverseTransformPosition(Foot).X - M.Wheels[Rear].X * Car->GetSize()));
 					}
 					for (int32 k = 0; k < (M.bOnePipe ? 1 : 2); ++k)
 					{
@@ -1914,7 +1917,7 @@ namespace
 				Expect(Seen > 20, Tag + "no jets to look at");
 				Expect(Off < 5., Tag + "the jet starts " + std::to_string(Off) + " cm away from the pipe");
 				Expect(Low < 40., Tag + "a rear wheel you see is " + std::to_string(Low) + " cm away from the ground");
-				Expect(Along < 10., Tag + "a rear wheel you see touches the ground " + std::to_string(Along) + " cm in front of or behind where it should");
+				Expect(Along < 5., Tag + "a rear wheel you see touches the ground " + std::to_string(Along) + " cm in front of or behind where it should");
 				Expect(Askew < 2., Tag + "the jet points " + std::to_string(Askew) + " degrees away from the pipe");
 			}
 			for (int32 k = 0; k < 2; ++k) { At[k]->DestroyComponent(); Way[k]->DestroyComponent(); }
