@@ -152,6 +152,8 @@ void SMenuScreens::Open(EMenu To)
 	const EMenu Was = Page;
 	// Somebody new goes first.
 	if ((To == EMenu::Result || To == EMenu::Map || To == EMenu::Ride || To == EMenu::Garage) && Me().NewDrivers().Num()) { AfterMeet = To; To = EMenu::Meet; }
+	if (To == EMenu::Garage && Was != EMenu::Ride && Was != EMenu::Meet && Was != EMenu::Garage)
+		GarageFrom = Was == EMenu::Map || Was == EMenu::Towers ? Was : EMenu::Title;
 	Page = To; PageAt = Now; StepKey = FKey();
 	// The pages around a round are about a car the player has. A round that goes on from its file may have driven another one, switched in from the F1 menu,
 	// and the garage would sell upgrades for a car that isn't theirs.
@@ -160,8 +162,8 @@ void SMenuScreens::Open(EMenu To)
 	bAsking = bCredits = bListening = bDragging = bGoing = false;
 	ListOf = NAME_None; Draft.Reset();
 	Me().Notice = To == EMenu::Title ? Me().Notice : FString();
-	if (To == EMenu::Map) { Racing = NAME_None; RaceTimes.Reset(); bFollow = true; Spots.Focus(ShownRace.IsNone() ? FName(*FString::Printf(TEXT("Map%d"), ShownMap)) : RaceSpot(ShownRace)); }
-	else if (To == EMenu::Hard) Spots.Focus(Pick.Difficulty == "Easy" ? FName("Hard0") : Pick.Difficulty == "Hard" ? FName("Hard2") : FName("Hard1"));
+	if (To == EMenu::Map) { bPointing = false; Racing = NAME_None; RaceTimes.Reset(); bFollow = true; Spots.Focus(ShownRace.IsNone() ? FName(*FString::Printf(TEXT("Map%d"), ShownMap)) : RaceSpot(ShownRace)); }
+	else if (To == EMenu::Hard) Spots.Focus(LastLevel());
 	else if (To == EMenu::Ride) { bCarInfo = false; ShownDriver = FMath::Max(FChallenges::Everyone().Find(Pick.Driver), 0); Spots.Focus(FName(*FString::Printf(TEXT("Driver%d"), ShownDriver))); }
 	else if (To == EMenu::Towers) Spots.Focus("Go");
 	else if (To == EMenu::Garage) { const FGarageOffer O = Me().Cheapest(Pick.Car); Spots.Focus(O.Level ? O.Part : FName("Engine")); }
@@ -204,9 +206,9 @@ bool SMenuScreens::Press(const FKey& K, bool bRepeat)
 		if (bBack) { Ask({ TEXT("Leaving already?"), TEXT("The surfers will think they won."), TEXT(""), TEXT(""), TEXT("Quit"), TEXT("Stay"), EPlate::Red, [this] { UKismetSystemLibrary::QuitGame(Round, Owner.Get(), EQuitPreference::Quit, false); } }); return true; }
 		break;
 	case EMenu::Map: case EMenu::Hard: case EMenu::Ride: case EMenu::Towers: case EMenu::Garage:
-		if (bLeft || bRight) { Tab(bRight ? 1 : -1); return true; }
+		if ((bLeft || bRight) && (Page == EMenu::Garage || Page == EMenu::Ride)) { GarageDoor(); return true; }
 		if (bBack) { BackOne(); return true; }
-		// Enter and A pick what the duck sits on. If that's picked already they move on, so someone in a hurry only needs one key.
+		// The Menu button takes the main action, even when the duck is on a tile.
 		if (K == EKeys::Gamepad_Special_Right) { Next(); return true; }
 		break;
 	case EMenu::Settings:
@@ -242,7 +244,15 @@ void SMenuScreens::Step(FVector2f D)
 {
 	if (bListening || bGoing) return;
 	if (Page == EMenu::Hard && !bAsking) { if (D.X != 0.f) StepHard(D.X > 0.f ? 1 : -1); return; }
-	if (Page == EMenu::Map && !bAsking && D.X != 0.f && StepColumn(D.X > 0.f ? 1 : -1)) return;
+	if (Page == EMenu::Map && !bAsking)
+	{
+		bPointing = false;
+		if (D.X != 0.f && StepColumn(D.X > 0.f ? 1 : -1)) return;
+		if (D.X < 0.f && (On("Hard0") || On("Hard1") || On("Hard2") || On("Compare")))
+		{
+			Spots.Focus(FName(*FString::Printf(TEXT("Map%d"), ShownMap))); bFollow = true; Hop(); return;
+		}
+	}
 	if (Page == EMenu::Settings && !bAsking && D.X != 0.f) if (const FSettingRow* R = RowHere()) { Change(*R, D.X > 0 ? 1 : -1); return; }
 	const FName Was = Spots.Current;
 	Spots.Step(D);
@@ -261,7 +271,7 @@ void SMenuScreens::MouseMoved(FVector2f Pixels)
 		return;
 	}
 	const FName Was = Spots.Current;
-	if (Spots.Hover(MouseAt) && Was != Spots.Current) Hop();
+	if (Spots.Hover(MouseAt) && Was != Spots.Current) { bPointing = true; Hop(); }
 }
 
 void SMenuScreens::Click()
@@ -534,27 +544,10 @@ void SMenuScreens::Honk()
 void SMenuScreens::Play()
 {
 	if (bGoing) return;
-	// Never in front of a round that waits: whoever has one knows the game, and there is room for one.
-	if (Me().OffersTutorial() && !FRoundSave::Get().Has(Me())) { OfferTutorial(); return; }
-	DriveOff();
-}
-
-void SMenuScreens::DriveOff()
-{
+	// Play always goes to maps. The tutorial is a choice beside it, including on the very first visit.
+	if (Me().OffersTutorial() && !FRoundSave::Get().Has(Me())) Me().SkipTutorial();
 	bGoing = true; GoAt = Now;
 	Sound(TEXT("ui_click"), 3);
-}
-
-void SMenuScreens::OfferTutorial()
-{
-	FAsk Q;
-	Q.Title = FTutorial::OfferTitle();
-	Q.Text = FTutorial::OfferText(Me().StartPoints(), TutorialGift());
-	Q.No = TEXT("Play tutorial"); Q.Yes = TEXT("Skip it"); Q.YesKind = EPlate::Teal;
-	Q.bEscCloses = true;
-	Q.OnNo = [this] { StartTutorial(); };
-	Q.OnYes = [this] { Me().SkipTutorial(); DriveOff(); };
-	Ask(MoveTemp(Q));
 }
 
 void SMenuScreens::Title(FPainter& P)
@@ -566,7 +559,8 @@ void SMenuScreens::Title(FPainter& P)
 
 	if (FTitleCar::bTryHonk) { FTitleCar::bTryHonk = false; Honk(); }
 	TitleCar.Step(Now, FGameSettings::Live.bCalm);
-	if (FTitleCar::Ready()) TitleCar.Paint(P, Pic, Z, bGoing ? FMath::Clamp(Go / .62f, 0.f, 1.f) : -1.f);
+	const TCHAR* Vehicle = TitleVehicle();
+	if (FTitleCar::Ready()) TitleCar.Paint(P, Pic, Z, bGoing ? FMath::Clamp(Go / .62f, 0.f, 1.f) : -1.f, Vehicle);
 	else
 	{
 		// The old picture. Its water is painted into the same picture as the car, so it stands still, also when it honks, and only Play moves it.
@@ -579,7 +573,8 @@ void SMenuScreens::Title(FPainter& P)
 		}
 		const FVector2f CarSize(1130.25f, 511.5f);
 		const FPainter Car = P.Group(Pic + (FVector2f(789.75f, 568.5f) + Move) * Z, CarSize * Z, Grow, Turn, { .45f, .7f });
-		Car.Image(TEXT("title-car"), { 0, 0 }, CarSize * Z);
+		if (Vehicle) Car.Image(Vehicle, FVector2f(142, -262) * Z, FVector2f(820, Pick.Car == "Buggy" ? 700 : 820) * Z);
+		else Car.Image(TEXT("title-car"), { 0, 0 }, CarSize * Z);
 		P.Layer = Car.Layer;
 	}
 	if (const float T = Now - HonkAt; T < .8f)
@@ -612,32 +607,32 @@ void SMenuScreens::Title(FPainter& P)
 	if (Rise > 0.f && !bGoing)
 	{
 		FPainter Q = P.Faded(Rise);
-		const bool bFirst = IsNew();
-		float Y = (bFirst ? 462.f : 452.f) + (1.f - Rise) * 60.f;
 		const bool bWaits = FRoundSave::Get().Has(Me());
-		// With a round that waits there is one plank more than fits, so two rows are shared and all of them get wider.
-		const float Wide = bWaits ? WaitingWide : 386.f;
+		const bool bFirst = !bWaits && (IsNew() || Me().OffersTutorial());
+		float Y = 452.f + (1.f - Rise) * 60.f;
+		const float Wide = WaitingWide;
 		if (bWaits) Y = ContinuePlanks(Q, Y);
-		else Y = Plank(Q, "Play", 58, Y, Wide, TEXT("Play"), [this] { Play(); }, true, EPlate::Mustard, bFirst ? FString() : UpNext());
-		const auto Tutorial = [&](float X, float At, float Size) { return Plank(Q, "Tutorial", X, At, Size, TEXT("Tutorial"), [this] { StartTutorial(); }); };
-		// Right under Play for somebody new, and out of the way for everybody else.
-		if (bFirst && !bWaits) Y = Tutorial(58, Y, Wide);
-		if (!bFirst)
-		{
-			const float At = Y;
-			Y = Plank(Q, "Garage", 58, Y, Wide, TEXT("Garage"), [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Garage); });
-			const FString N = Number(Me().Points());
-			const float Right = 32.f + Wide, NW = Q.Text(N, { Right, At + 21 }, EFont::Black, 32, Cream, EAlign::Right);
-			Bolt(Q, { Right - NW - 46, At + 22 }, 36);
-		}
+		else Y = Plank(Q, "Play", 58, Y, Wide, TEXT("Play"), [this] { Play(); }, true, EPlate::Mustard, bFirst ? FString(TEXT("Choose a map")) : UpNext());
+		const auto Tutorial = [&](float X, float At, float Size) { return Plank(Q, "Tutorial", X, At, Size, TEXT("Tutorial"), [this] { StartTutorial(); }, false, bFirst ? EPlate::Teal : EPlate::Navy); };
+		if (bFirst) Y = Tutorial(58, Y, Wide);
+		const float GarageY = Y;
+		Y = Plank(Q, "Garage", 58, Y, Wide, TEXT("Garage"), [this] { GarageDoor(); });
+		const FString N = Number(Me().Points());
+		const float Right = 32.f + Wide, NW = Q.Text(N, { Right, GarageY + 21 }, EFont::Black, 32, Cream, EAlign::Right);
+		Bolt(Q, { Right - NW - 46, GarageY + 22 }, 36);
 		const float Books = Y;
 		Y = Plank(Q, "Book", 58, Y, bWaits ? Wide - 230 : Wide, TEXT("All upgrades"), [this] { OpenBook(); });
 		if (bWaits) Tutorial(58 + Wide - 210, Books, 210); else if (!bFirst) Y = Tutorial(58, Y, Wide);
-		// With one plank more, the last two share a row.
-		const bool bShare = bWaits || !bFirst;
-		const float Low = Y;
-		Y = Plank(Q, "Settings", 58, Y, bShare ? Wide - 172 : Wide, TEXT("Settings"), [this] { OpenSettings(); });
-		Y = Plank(Q, "Quit", bShare ? 58 + Wide - 152 : 58, bShare ? Low : Y, bShare ? 152 : Wide, TEXT("Quit"), [this] { Press(EKeys::Escape); });
+		Plank(Q, "Settings", 58, Y, Wide - 172, TEXT("Settings"), [this] { OpenSettings(); });
+		Plank(Q, "Quit", 58 + Wide - 152, Y, 152, TEXT("Quit"), [this] { Press(EKeys::Escape); });
+		DriverBadge(Q);
+		if (On("Tutorial"))
+		{
+			const FString Words = FTutorial::OfferText(Me().StartPoints(), TutorialGift());
+			const float Tall = Q.Faded(0.f).Wrapped(Words, { 0, 0 }, 594, EFont::Bold, 27, Cream, 1.15f);
+			Q.Plate(EPlate::Navy, { W - 706, 262 }, { 648, Tall + 44 });
+			Q.Wrapped(Words, { W - 679, 284 }, 594, EFont::Bold, 27, Cream, 1.15f);
+		}
 		P.Layer = Q.Layer;
 	}
 	const float KW = P.Key(KeyHonk, { 58, H - 68 });

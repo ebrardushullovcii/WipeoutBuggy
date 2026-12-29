@@ -30,7 +30,7 @@ bool SMenuScreens::CanWait() const { return Round && FRoundSave::Get().CanWait(*
 float SMenuScreens::ContinuePlanks(FPainter& P, float Y)
 {
 	Y = Plank(P, "Continue", 58, Y, WaitingWide, TEXT("Continue"), [this] { Continue(); }, true, EPlate::Mustard, WhatWaits());
-	return Plank(P, "Play", 58, Y, WaitingWide, TEXT("New round"), [this] { Play(); });
+	return Plank(P, "Play", 58, Y, WaitingWide, TEXT("Play"), [this] { Play(); });
 }
 
 void SMenuScreens::Continue()

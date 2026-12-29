@@ -41,8 +41,6 @@ bool FTutorial::Button(ETip Tip, EAct& Out)
 	}
 }
 
-FString FTutorial::OfferTitle() { return TEXT("Play the tutorial first?"); }
-
 namespace
 {
 	FString RewardWords(int32 Points, const FString& Gift)

@@ -6,7 +6,7 @@
 
 With this switched on, a brand new save gets:
 
-1. **A question on the first press of Play: the tutorial, or straight on to the maps?** It comes once. The tutorial is five waves on the coast that end with the surf van, about 7 minutes with building.
+1. **Tutorial is highlighted under Play on a fresh start.** Play always goes to maps. The tutorial is five waves on the coast that end with the surf van, about 7 minutes with building.
 2. **The same start either way:** 200 garage points and the first new tower, for playing the tutorial or for skipping it.
 3. **Something new after each of the first two rounds,** also when they're lost.
 4. **New towers a few at a time.** At most two towers or tower spots after one round, and the rest after the next rounds, instead of four to seven things on one screen.
@@ -59,8 +59,8 @@ Later bursts get spread the same way. The win that brings four stars' worth toda
 
 ### The tutorial
 
-- **Where it starts:** the question on the first Play, the plank **Tutorial** in the main menu, or F1. No map leads into it. **Try again** after losing it plays it again.
-- **The question comes once,** and only while nothing waits under Continue. The tutorial's button is chosen, so Enter or A plays it, and one step to the right skips it. Esc or B puts the question away without an answer, so it comes again with the next Play.
+- **Tutorial** starts from the title or F1. No map leads into it. **Try again** after losing it plays it again.
+- **Play** goes straight to the maps. The first time, while no round waits under Continue, it pays the same starting reward as the tutorial. Tutorial stays available. On keyboard or pad move down once from Play and press Enter or A to start it.
 - **It brings its own picks:** the coast, Easy, the buggy, Nana and the first four towers. What the player has picked for the maps stays as it is. The garage's levels for the buggy count. It starts with the squirt gun.
 - **Its waves** are the list `First` in `data/waves.csv` and `data/wave_scaling.csv`: 40, 56, 76, 98 and 114 surfers, a second road from wave 3, six kite surfers in wave 4, and the map's halfway boss in wave 5 with less health than usual. On Easy about half of them come.
 - **Chests** come from marked surfers on waves 1, 2 and 4, and from the boss on wave 5. Waves 3 and 5 have a map chest too. The first pickup tip appears once a chest lands, even before ten wipeouts.
@@ -76,7 +76,7 @@ Later bursts get spread the same way. The win that brings four stars' worth toda
 | Save | What happens |
 |---|---|
 | Never played | Asked like a new one |
-| In the middle of the short round | It waits as "Tutorial, wave 3" and goes on where it was. Its end pays the 200. New round doesn't ask about the tutorial, and starting a map says what stays |
+| In the middle of the short round | It waits as "Tutorial, wave 3" and goes on where it was. Its end pays the 200. Play opens the maps, and starting a map says what stays |
 | Lost the short round once | Asked, because nobody has asked before. It keeps what it got, and the 200 and the next tower come too |
 | Won it, or lost it twice | Nothing changes, and nobody asks |
 
@@ -156,9 +156,9 @@ A test holds the first and the third line (`first_car_in_time`).
 | Line | What it does |
 |---|---|
 | A gentler first hour, for saves that start empty | The switch |
-| This save | Says whether this save is a new start, whether its first points came, and whether Play asks |
+| This save | Says whether this save is a new start, whether its first points came, and whether Tutorial is highlighted |
 | Play the tutorial now, from any menu | Starts it on any save |
-| Play on the title offers the tutorial once more, on any save | The question again. It only promises what this save hasn't had |
+| Highlight the tutorial on the title again | Puts it under Play again. It only promises what this save hasn't had |
 | Garage points a new save gets once, for the tutorial or for skipping it | 200 |
 | Tips while driving in the tutorial | On |
 | Show the next of those tips now, in any round | One after the other, eight seconds each |

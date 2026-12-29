@@ -35,7 +35,7 @@ struct FFirstHour
 	static inline int32 AskedOn = -1, AskedMost = -1, AskedGifts = -1, AskedPoints = -1, AskedRace = -1, AskedTipAfter = -1, AskedTips = -1, AskedFinish = -1;
 	/** The round that is about to start is the tutorial. Only SMenuScreens::StartTutorial sets it, and it lives on while another map's level closes. */
 	static inline bool bTutorialNext = false;
-	/** F1: Play on the title offers the tutorial once more, on any save. */
+	/** F1: highlight the tutorial on the title again, on any save. */
 	static inline bool bOfferNext = false;
 	/** F1: the next lost round shows the tip about Easy, whoever plays and whatever the switch says. It isn't counted. */
 	static inline bool bTipNext = false;

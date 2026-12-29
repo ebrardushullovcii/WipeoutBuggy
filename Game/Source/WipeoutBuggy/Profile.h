@@ -165,11 +165,11 @@ public:
 	int32 StartPoints() const;
 	/** What a round that ends like this pays right now, apart from a win. */
 	int32 WouldPay(const FRoundResult& R) const { return R.bShort ? StartPoints() : PointsFor(R, false) + (IsGentle() ? StartPoints() : 0); }
-	/** Play on the title asks once whether to play the tutorial first. */
+	/** Highlight the tutorial before the first Play. */
 	bool OffersTutorial() const;
-	/** The question was answered, or the tutorial was started without it. It never comes again. */
+	/** The player chose Play or Tutorial. Both remain available. */
 	void AnswerOffer();
-	/** Answers the question, and hands over what the tutorial would have brought. */
+	/** Hands over what the tutorial would have brought. */
 	FPay SkipTutorial();
 	/** First guaranteed unlock if the current defense ends without a win, or the tutorial is skipped. */
 	FName EarlyGift() const;

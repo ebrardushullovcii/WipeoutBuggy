@@ -17,7 +17,7 @@ public:
 	/** Jumps higher, right away in the air and otherwise as soon as it has ducked, and lands with a bigger splash. */
 	void Honk() { bWants = true; }
 	/** Pic and Z are the background's corner and scale. Go is 0 to 1 while it charges at the camera after Play, below zero before. */
-	void Paint(Sign::FPainter& P, FVector2f Pic, float Z, float Go) const;
+	void Paint(Sign::FPainter& P, FVector2f Pic, float Z, float Go, const TCHAR* Vehicle) const;
 
 	// F1, page "Title screen"
 	static inline bool bAlive = true, bTryHonk = false;
