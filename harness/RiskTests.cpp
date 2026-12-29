@@ -1610,6 +1610,43 @@ namespace
 		Expect(Sum && Sum == R->SurfersInWave(), "board: total matches the whole spawn queue");
 	}
 
+	static void TestUndoAfterDriving()
+	{
+		ARoundGame* R = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(R, Car, 3372, "undo_after_driving");
+		if (!R || !Car) return;
+		ARoundController* PC = Cast<ARoundController>(World->GetFirstPlayerController());
+		if (!PC || !PC->Panel) { Expect(false, "undo: no controller"); return; }
+		SRoundScreens& UI = *PC->Panel;
+		UI.Owner = PC; UI.Round = R;
+		const auto Tap = [PC](FKey Key)
+		{
+			PC->InputKey(FInputKeyEventArgs::CreateSimulated(Key, IE_Pressed, 1.f));
+			PC->InputKey(FInputKeyEventArgs::CreateSimulated(Key, IE_Released, 0.f));
+		};
+		ATowerActor* A = R->Build(0, "WaterCannon");
+		ATowerActor* B = R->Build(1, "Freezer");
+		if (!A || !B) { Expect(false, "undo: two towers"); return; }
+		Tap(EKeys::B);
+		StepWorld(World, .1f);
+		UI.Chosen = A; UI.SubPath = 0; UI.SubTier = 1;
+		UI.Buy();
+		Expect(A->Tier[0] == 1 && UI.Purchases.Available(), "undo: first visit has a purchase");
+		ARoundGame::bGoalsTakeXp = true;
+		B->SetGoal(0, 1);
+		R->SetBuilding(false);
+		R->StartWave();
+		StepWorld(World, 1.f);
+		const int32 Paid = R->Xp;
+		Expect(B->Tier[0] == 1 && !R->IsBuilding(), "undo: the goal bought its tier while driving");
+		// Both key presses can arrive before the controller's next tick.
+		Tap(EKeys::B);
+		Tap(EKeys::Z);
+		Expect(R->IsBuilding() && A->Tier[0] == 1 && B->Tier[0] == 1 && R->Xp == Paid,
+			"undo: reopening the map must not rewind the wallet across a wave");
+	}
+
 	static void TestBuildUndo()
 	{
 		ARoundGame* R = nullptr;
@@ -1657,6 +1694,18 @@ namespace
 			Expect(R->FreeUpgrade(*A, 0), "undo: crown"); U.Done(Old); Finds->WatchGift();
 			Expect(U.Restore(*R, Back) && Finds->IsGift(*A) && Finds->IsGift(*B) && E->PaidFor(*A) == 50, "undo: one shared crown restored");
 			Finds->DropGift();
+
+			// Only A had the crown when it was awarded. Selling it queues a replacement.
+			Finds->Gift.Add(A); A->bFree = true;
+			Finds->WinDuck(); // an unrelated reward must keep its place
+			const auto Due = Finds->Due;
+			Old = U.Before(*R, Action::Sell, *A);
+			Expect(E->SellInBuild(*A, FTowerSale::Quote(*R, *A).Refund), "undo: sell the last crown recipient");
+			U.Done(Old);
+			Expect(Finds->Due.Num() == Due.Num() + 1, "undo: a sale alone keeps the reward");
+			if (!U.Restore(*R, A) || !A) { Expect(false, "undo: restore the only crown recipient"); return; }
+			Expect(Finds->IsGift(*A) && Finds->Due == Due, "undo: return the crown without a second payout");
+			Finds->DropGift();
 		}
 		for (ATowerActor* Part : { A, B }) while (Part->Tier[0] < 6 && R->PayUpgrade(*Part, 0)) {}
 		FMerged::bAnyRound = true;
@@ -1677,6 +1726,20 @@ namespace
 		Old = U.Before(*R, Action::Sell, *Bank);
 		Expect(E->SellInBuild(*Bank, FTowerSale::Quote(*R, *Bank).Refund), "undo: bank sale"); U.Done(Old);
 		Expect(U.Restore(*R, Back) && Back && Back->Character()->Savings() == Vault && R->Xp == -5, "undo: deposits and negative wallet");
+		if (!Back || !Back->Character()) return;
+		Bank = Back;
+		R->Xp = 1000;
+		Bank->HurtTower(1.e6f);
+		const float Left = Bank->Character()->Savings();
+		const int32 Stars = R->Stars().Num();
+		Expect(Left > 0.f && Left < Vault && Stars > 0, "undo: the real knockout spills some deposits");
+		for (int32 I = 0; I < 2; ++I)
+		{
+			Old = U.Before(*R, Action::Fix, *Bank);
+			Expect(R->PayRepair(*Bank), "undo: repair the bank"); U.Done(Old);
+			Expect(U.Restore(*R, Back) && Bank->IsBroken() && Bank->Character()->Savings() == Left && R->Xp == 1000 &&
+				R->Stars().Num() == Stars, "undo: restoring a broken bank must not spill the deposits again");
+		}
 		R->SetBuilding(false);
 	}
 
@@ -4053,6 +4116,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "tower_signs", TestTowerSigns },
 		{ "landing_counts", TestLandingCounts },
 		{ "build_undo", TestBuildUndo },
+		{ "undo_after_driving", TestUndoAfterDriving },
 		{ "tow_truck_hook_and_move", TestTowTruckHookAndMove },
 		{ "finds_wheel_cart_gnorman", TestFindsWheelCartGnorman },
 		{ "marked_chest_carrier", TestChestCarriers },
