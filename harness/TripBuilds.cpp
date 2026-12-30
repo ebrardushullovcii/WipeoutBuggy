@@ -81,7 +81,7 @@ namespace
 		for (const auto& S : Seen) Offered += (Offered.empty() ? "\"" : ",\"") + ToUtf8(*S.Key.ToString()) + "\":" + std::to_string(S.Value);
 		for (const FCarried& C : T->Arms()->Load.Weapons) Load += (Load.empty() ? "\"" : ",\"") + ToUtf8(*C.Name.ToString()) + " " + std::to_string(C.Level) + (C.bEvolved ? "!" : "") + "\"";
 		for (const auto& C : T->Meta.Counts()) { char B[96]; std::snprintf(B, sizeof B, "%s\"%s\":%.1f", Counts.empty() ? "" : ",", ToUtf8(*C.Key.ToString()).c_str(), C.Value); Counts += B; }
-		char Line[512]; std::snprintf(Line, sizeof Line, "{\"plan\":\"%s\",\"car\":\"%s\",\"seed\":%d,\"seconds\":%.0f,\"wrecked\":%s,\"won\":%s,\"level\":%d,\"kills\":%d,\"first\":%.1f,\"bosses\":%d,\"lost\":%.0f,", Plan.Name, ToUtf8(*T->Setup.Car.ToString()).c_str(), Seed, T->News.RoundSeconds, T->IsOver() ? "true" : "false", T->bWonTrip ? "true" : "false", T->Rank, T->News.Kills, T->FirstPick, T->BossCount, Lost);
+		char Line[512]; std::snprintf(Line, sizeof Line, "{\"plan\":\"%s\",\"car\":\"%s\",\"seed\":%d,\"seconds\":%.0f,\"wrecked\":%s,\"won\":%s,\"level\":%d,\"kills\":%d,\"first\":%.1f,\"bosses\":%d,\"boss\":%.2f,\"lost\":%.0f,", Plan.Name, ToUtf8(*T->Setup.Car.ToString()).c_str(), Seed, T->News.RoundSeconds, T->IsOver() ? "true" : "false", T->bWonTrip ? "true" : "false", T->Rank, T->News.Kills, T->FirstPick, T->BossCount, [T] { const FSurfer* B = T->BossId ? T->Surfers->Find(T->BossId) : nullptr; return B ? B->Health / B->MaxHealth : 0.f; }(), Lost);
 		const std::string All = Line + ("\"weapons\":[" + Load + "],\"minutes\":[" + Minutes + "],\"hurt\":{" + Hurt + "},\"counts\":{" + Counts + "},\"offered\":{" + Offered + "},\"taken\":[" + Took + "]}\n");
 		std::fwrite(All.data(), 1, All.size(), stdout); std::fflush(stdout); return 0;
 	}

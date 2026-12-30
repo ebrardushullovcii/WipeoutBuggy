@@ -464,6 +464,7 @@ private:
 	friend class ARoadTrip;
 	friend struct FTripMeta;
 	friend struct FTripStunts;
+	friend struct FTripPages;
 	friend struct FBuildUndo;
 	friend class AEndless; // sells and moves towers
 	friend class FRoundSave;

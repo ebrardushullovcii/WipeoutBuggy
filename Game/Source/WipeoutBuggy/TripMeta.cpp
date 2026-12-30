@@ -44,17 +44,17 @@ void FTripMeta::Start(ARoadTrip& Trip)
 	FTripBook& Book = FTripBook::Get();
 	Book.Begin();
 	Counted.Add("Trips", 1.f);
-	FName Stunt, Gun = Book.Weapon();
+	FName FirstStunt, Gun = PickedGun = Book.Weapon();
 	Line(TEXT("trip_cars.csv"), Trip.Setup.Car, [&](const FDataRow& R)
 	{
-		Stunt = R.Name("Stunt"); CarStat = R.Name("Stat"); PerLevel = R.Num("PerLevel"); MostOfIt = R.Num("Most");
+		FirstStunt = R.Name("Stunt"); CarStat = R.Name("Stat"); PerLevel = R.Num("PerLevel"); MostOfIt = R.Num("Most");
 		if (Gun.IsNone() && R.Name("Weapon") != "None") Gun = R.Name("Weapon");
 	});
 	if (!Gun.IsNone() && Gun != Trip.CarInfo.StartingWeapon) Trip.Weapons->Start(Gun);
 	// What needs towers never comes, and neither does what is still locked.
 	for (const FName W : Trip.Weapons->Load.WeaponNames()) if (!Allowed(W)) Trip.Weapons->Load.ThrownOut.Add(W);
 	for (const FName E : Trip.Weapons->Load.EffectNames()) if (!Allowed(E)) Trip.Weapons->Load.ThrownOut.Add(E);
-	if (const FTripPart* P = TripCards::Find(Stunt)) Add(Stunted, P->Name, 1);
+	if (const FTripPart* P = TripCards::Find(FirstStunt)) Add(Stunted, P->Name, 1);
 	Line(TEXT("trip_drivers.csv"), Trip.DriverName(), [&](const FDataRow& R) { if (const FTripPart* P = TripCards::Find(R.Name("Souvenir"))) Add(Souvenirs, P->Name, 1); });
 	RankWas = Trip.Rank; KillsWas = Trip.News.Kills; ChestsWas = Trip.Chests->Opened; XpWas = Trip.News.XpEarned;
 	HealthWas = Trip.Health; LastAt = Trip.Buggy->GetActorLocation();

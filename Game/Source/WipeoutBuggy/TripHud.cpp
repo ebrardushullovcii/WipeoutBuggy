@@ -95,78 +95,15 @@ public:
 			P.Text(FString::Printf(TEXT("%s    %d m    %s"), Thief ? TEXT("THIEF") : TEXT("CHEST"), int32(To.Size2D() / 100.), *Way),
 				{W - 48, 173}, EFont::ExtraBold, 26, Mustard, EAlign::Right, 4);
 		}
-		if (R.IsOver() || R.bAtFinish || R.bPauseTrip)
-		{
-			P.Fill({0,0}, {W,H}, Ink.CopyWithNewOpacity(.62f));
-			const float Y = H * .5f - 225.f;
-			P.Plate(EPlate::Rivets, {Mid - 510, Y}, {1020, 450});
-			P.Text(R.bPauseTrip ? TEXT("PIT STOP") : R.bAtFinish ? TEXT("ROAD TRIP COMPLETE!") : TEXT("WIPED OUT!"),
-				{Mid, Y + 42}, EFont::Sign, 73, Mustard, EAlign::Center, 5);
-			P.Text(FString::Printf(TEXT("%s    /    %d KOs    /    Level %d"), *Stopwatch(R.News.RoundSeconds), R.News.Kills, R.Rank),
-				{Mid, Y + 166}, EFont::Black, 37, Cream, EAlign::Center);
-			P.Text(FString::Printf(TEXT("%d bosses    /    %d postcards    /    Best %d"), R.BossCount, Cards, R.Record), {Mid, Y + 239}, EFont::Bold, 28, Foam, EAlign::Center);
-			const FString Action = R.IsOver() ? TEXT("New trip") : R.bAtFinish ? TEXT("Drive forever") : TEXT("Resume");
-			P.Text((Pad ? TEXT("A  ") : TEXT("Enter  ")) + Action + (Pad ? TEXT("       Y  Restart       B  Title") : TEXT("       R  Restart       Esc  Title")),
-				{Mid, Y + 342}, EFont::ExtraBold, 28, Cream, EAlign::Center);
-		}
-		else if (R.Loot()->IsPicking()) PaintCards(P, R, W, H);
-		FLootScreen::Slots(P, R, W, H, R.News.RoundSeconds, R.Loot()->Offers().IsValidIndex(R.SelectedCard) ? &R.Loot()->Offers()[R.SelectedCard] : nullptr);
+		const bool bStop = R.IsOver() || R.bAtFinish || R.bPauseTrip;
+		FTripPages::Carried(P, R, W, H, bStop || R.Loot()->IsPicking());
+		if (R.Pages.IsOpen()) { R.Pages.Paint(P, R, W, H); return P.Layer; }
+		if (bStop) FTripPages::Stop(P, R, W, H);
+		else if (R.Loot()->IsPicking()) FTripPages::Cards(P, R, W, H);
+		FLootScreen::Slots(P, R, W, H, R.News.RoundSeconds, R.Meta.OfferAt(R.SelectedCard));
 		return P.Layer;
 	}
 private:
-	void PaintCards(FPainter& P, const ARoadTrip& R, float W, float H) const
-	{
-		const ALootField& Chest = *R.Loot();
-		const FLoadout& Load = R.Arms()->Load;
-		const bool Merge = !Chest.Asks().IsEmpty(), Full = Chest.IsFullChest();
-		const int32 N = Merge ? FMath::Min(Chest.Asks().Num(), 3) + 1 : Full ? 3 : Chest.Offers().Num();
-		const float Mid = W * .5f, Y = H * .5f - 266.f, Width = N > 3 ? 403.f : 464.f;
-		P.Fill({0,0}, {W,H}, Ink.CopyWithNewOpacity(.74f));
-		P.Text(Merge ? TEXT("MERGE WEAPONS?") : Full ? TEXT("ONE FOR THE ROAD") : R.bLevelPick ? TEXT("LEVEL UP!") : TEXT("TREASURE!"),
-			{Mid, Y - 130}, EFont::Sign, 81, Mustard, EAlign::Center, 7, 5);
-		for (int32 i = 0; i < N; ++i)
-		{
-			FString Title, What, Detail;
-			FName Icon;
-			if (Merge)
-			{
-				if (i < N - 1) Icon = Chest.Asks()[i];
-				else { Title = TEXT("Keep both"); What = TEXT("Leave the weapons separate and pick an upgrade."); }
-				Detail = TEXT("MERGE");
-			}
-			else if (Full)
-			{
-				static const TCHAR* Prizes[] = { TEXT("Repair 28%"), TEXT("Refill boost"), TEXT("Clear the road") };
-				static const TCHAR* Help[] = { TEXT("Patch the car up here and now."), TEXT("Fill the boost tank for your next escape."), TEXT("Hit every enemy within 32 metres.") };
-				Title = Prizes[i]; What = Help[i]; Detail = TEXT("ONE USE");
-			}
-			else
-			{
-				const FOffer& O = Chest.Offers()[i];
-				Icon = O.Name;
-				Detail = FString::Printf(TEXT("%s   /   LEVEL %d"), O.bEffect ? TEXT("EFFECT") : TEXT("WEAPON"), O.To);
-				if (O.bEvolves) Detail = TEXT("EVOLVES NOW");
-				else if (O.bCompletes) Detail = TEXT("MERGE READY");
-			}
-			if (const FWeaponInfo* Info = Load.Weapon(Icon)) { Title = Info->DisplayName; What = Info->What; }
-			if (const FEffectInfo* Effect = Load.Effect(Icon)) { Title = Effect->DisplayName; What = Effect->What; }
-			const float X = Mid + (i - (N - 1) * .5f) * (Width + 30.f), Left = X - Width * .5f;
-			const bool Hot = i == R.SelectedCard;
-			P.Plate(EPlate::Cream, {Left, Y}, {Width, 504});
-			if (Hot) P.FocusRing({Left, Y}, {Width, 504}, 22);
-			P.Text(Detail, {X, Y + 26}, EFont::Black, 23, Teal, EAlign::Center);
-			if (!Icon.IsNone()) P.Image(FLootScreen::Icon(Icon), {X - 74, Y + 66}, {148,148});
-			else P.Star({X, Y + 143}, 63, Mustard);
-			const float TitlePx = FMath::Min(38.f, 38.f * (Width - 50.f) / FMath::Max(1.f, Measure(Title, Font(EFont::Sign, 38.f)).X));
-			P.Text(Title, {X, Y + 226}, EFont::Sign, TitlePx, Navy, EAlign::Center);
-			P.Wrapped(What, {Left + 32.f, Y + 293.f}, Width - 64.f, EFont::Bold, 23, Ink, 1.19f, EAlign::Center);
-			P.Circle({X, Y + 500}, 34, Hot ? Mustard : Navy, 5, Ink);
-			P.Text(FString::FromInt(i + 1), {X, Y + 478}, EFont::Black, 33, Hot ? Ink : Cream, EAlign::Center);
-			if (!R.Pocket.IsNone() && R.Pocket == Icon) P.Text(TEXT("HELD"), {X, Y + 425}, EFont::Black, 22, DarkRed, EAlign::Center);
-		}
-		P.Text(P.bPad ? TEXT("D-pad to browse      A to take      X to hold for next time") : TEXT("1–4 to take      Arrows to browse      P to hold for next time"),
-			{Mid, Y + 571}, EFont::ExtraBold, 26, Cream, EAlign::Center);
-	}
 	TWeakObjectPtr<ATripHud> Owner;
 	TWeakObjectPtr<ARoadTrip> Trip;
 };

@@ -26,7 +26,7 @@
 
 namespace
 {
-	FGameModes::FStarter RegisterTrip("RoadTrip", &ARoadTrip::StartTrip);
+	FGameModes::FStarter RegisterTrip("RoadTrip", [](UWorld* World) { return FTripPages::bFirst = ARoadTrip::StartTrip(World); });
 }
 
 ARoadTrip* ARoadTrip::In(UWorld* World)
@@ -180,6 +180,7 @@ void ARoadTrip::Tick(float Dt)
 	const float Safe = FMath::Clamp(Dt, 0.f, .05f);
 	Ground->Follow(Buggy->GetActorLocation());
 	if (Test) Test->Drive(*this);
+	else if (FTripPages::bFirst) { FTripPages::bFirst = false; Pages.Open(*this); }
 	if (GetWorld()->IsPaused() || IsOver()) return;
 	const int32 Steps = FMath::Max(1, FMath::CeilToInt(Safe * 60.f));
 	for (int32 i = 0; i < Steps && !bLooting && !IsOver() && !bAtFinish; ++i) TravelStep(Safe / Steps);

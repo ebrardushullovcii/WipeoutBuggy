@@ -29,6 +29,7 @@ int PlayLongEndless(const std::string& Repo, const std::string& Maps, const std:
 int PlayLongRounds(const std::string& Repo, const std::string& Maps, const std::string& OutFile, double Hours, double Fps);
 int PlayLongPrecision(const std::string& Repo, const std::string& Maps, const std::string& OutFile);
 int PlayTrips(const std::string& Repo, const std::string& Who, int Seeds, double Seconds, const std::vector<std::string>& More);
+int DrawTripScreens(const std::string& Repo, const std::string& Out);
 int PlayBuilds(const std::string& Repo, const std::string& Which, int Seeds, double Seconds, const std::vector<std::string>& More);
 std::string HashRaceWorld(UWorld* W);
 bool RacePays(UWorld* W);
@@ -159,6 +160,7 @@ int main(int N, char** A)
 	if (N >= 5 && std::string(A[1]) == "long-endless") return PlayLongEndless(A[2], A[3], A[4], N >= 6 ? std::atof(A[5]) : 30.0, N >= 7 ? std::atof(A[6]) : 60.0);
 	if (N >= 5 && std::string(A[1]) == "long-rounds") return PlayLongRounds(A[2], A[3], A[4], N >= 6 ? std::atof(A[5]) : 30.0, N >= 7 ? std::atof(A[6]) : 60.0);
 	if (N == 5 && std::string(A[1]) == "long-precision") return PlayLongPrecision(A[2], A[3], A[4]);
+	if (N == 4 && std::string(A[1]) == "tripscreens") return DrawTripScreens(A[2], A[3]);
 	if (N >= 5 && std::string(A[1]) == "builds") return PlayBuilds(A[2], A[3], std::atoi(A[4]), N > 5 ? std::atof(A[5]) : 720., std::vector<std::string>(A + std::min(6, N), A + N));
 	if (N >= 6 && std::string(A[1]) == "trips") return PlayTrips(A[2], A[3], std::atoi(A[4]), std::atof(A[5]), std::vector<std::string>(A + 6, A + N));
 	if (N >= 4) return PlayGame(N, A);

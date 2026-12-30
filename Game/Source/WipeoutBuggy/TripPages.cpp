@@ -32,8 +32,6 @@ namespace
 			[] { return BossGoal; }, [](double V) { BossGoal = int32(V); }).Starts(4).EveryCar();
 		P.Number(TEXT("Different postcards to win"), TEXT(""), "TripCardGoal", 1, 0, 8, 0,
 			[] { return CardsGoal; }, [](double V) { CardsGoal = int32(V); }).Starts(0).EveryCar();
-		P.Switch(TEXT("Earn new starts with a drift in each zone"), "TripChallenges",
-			[] { return bChallenges; }, [](bool b) { bChallenges = b; }).Starts(0).EveryCar();
 		P.Number(TEXT("Boss every"), TEXT("s"), "TripBossTime", 10, 10, 360, 0,
 			[] { return BossPeriod; }, [](double V) { BossPeriod = float(V); }).Starts(180).EveryCar();
 		P.Number(TEXT("Most surfers at once"), TEXT(""), "TripCrowdLimit", 50, 50, 1500, 0,
