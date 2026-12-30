@@ -175,6 +175,22 @@ void ARoadTrip::SaveTrip()
 	bSaved = Book.Save(SavedTrip);
 }
 
+void ARoadTrip::HurtCar(float Damage, const FString& By, const FSurfer* Who)
+{
+	const float Was = Health;
+	const FVector From = Who ? Who->Pos : FVector::ZeroVector; // he may be gone after it
+	const bool bFrom = Who != nullptr;
+	Super::HurtCar(Damage, By, Who);
+	const float Share = (Was - Health) / FMath::Max(MaxHealth, 1.f);
+	if (Share <= 0.f || !Surfers) return;
+	const double Now = Surfers->Clock();
+	Hurts.RemoveAll([Now](const FCarHurt& H) { return Now - H.At > HurtLasts || H.At > Now; });
+	for (FCarHurt& H : Hurts)
+		if (Now - H.At < .25 && H.bFrom == bFrom && (!bFrom || FVector::Dist2D(H.From, From) < 300.)) { H.Share += Share; return; }
+	Hurts.Add({ Now, Share, From, bFrom });
+	if (Buggy) Buggy->Shake(FMath::Min((.12f + Share * 5.f) * TripSettings::HitShows, .8f));
+}
+
 void ARoadTrip::Tick(float Dt)
 {
 	AActor::Tick(Dt);

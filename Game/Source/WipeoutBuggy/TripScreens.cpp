@@ -232,7 +232,7 @@ void FTripPages::Drive(ARoadTrip& Trip)
 bool FTripPages::Press(ARoadTrip& Trip, const FKey& Key)
 {
 	if (!bOpen) return false;
-	const int32 N = Many(), Wide = Columns();
+	const int32 N = Many(), Wide = Columns(), WasPage = Page, WasSelected = Selected;
 	if (Key == EKeys::Q || Key == EKeys::Gamepad_LeftShoulder) Turn(-1);
 	else if (Key == EKeys::E || Key == EKeys::Tab || Key == EKeys::Gamepad_RightShoulder) Turn(1);
 	else if (Key == EKeys::Left || Key == EKeys::A || Key == EKeys::Gamepad_DPad_Left) Selected = N ? (Selected + N - 1) % N : 0;
@@ -246,7 +246,8 @@ bool FTripPages::Press(ARoadTrip& Trip, const FKey& Key)
 		if (Page == Shop)
 		{
 			const TArray<FTripWare> Wares = Book.Shop();
-			if (Wares.IsValidIndex(Selected) && Book.Buy(Wares[Selected].Key)) Trip.Noise2D("Trick");
+			if (Wares.IsValidIndex(Selected) && Book.Buy(Wares[Selected].Key)) Trip.Noise2D("XpLarge");
+			else Trip.Noise2D("Denied");
 			Selected = FMath::Clamp(Selected, 0, FMath::Max(Many() - 1, 0));
 			return true;
 		}
@@ -254,7 +255,7 @@ bool FTripPages::Press(ARoadTrip& Trip, const FKey& Key)
 		if (All.IsValidIndex(Selected) && !All[Selected].bPicked)
 		{
 			// A locked car that can be paid for is bought first.
-			if (Page == Cars && !All[Selected].bOpen && !Book.Buy(FName(*(TEXT("Car.") + All[Selected].Name.ToString())))) return true;
+			if (Page == Cars && !All[Selected].bOpen && !Book.Buy(FName(*(TEXT("Car.") + All[Selected].Name.ToString())))) { Trip.Noise2D("Denied"); return true; }
 			if (Book.Pick(Page == Cars ? "Car" : Page == Drivers ? "Driver" : "Weapon", All[Selected].Name)) Trip.Noise2D("Trick");
 		}
 		else Drive(Trip);
@@ -270,6 +271,7 @@ bool FTripPages::Press(ARoadTrip& Trip, const FKey& Key)
 		UGameplayStatics::OpenLevel(&Trip, TEXT("/Game/Maps/Coast"));
 	}
 	else return false;
+	if (Page != WasPage || Selected != WasSelected) Trip.Noise2D("Click");
 	return true;
 }
 

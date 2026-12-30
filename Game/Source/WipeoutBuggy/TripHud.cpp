@@ -76,6 +76,28 @@ public:
 		P.Bar({151, H - 111}, {277, 21}, R.CarHealth() / FMath::Max(R.CarMax(), 1.f), R.CarHealth() < R.CarMax() * .35f ? Red : Green, 8, true);
 		P.Text(TEXT("BOOST"), {54, H - 76}, EFont::Black, 21);
 		P.Bar({151, H - 70}, {277, 21}, State.Boost, State.bBoosting ? Mustard : WaterLight, 8, true);
+		// A hit: a red arc on the side it came from, how much it took next to the car's bar, and the edge of the screen for a big one.
+		if (const float Clear = TripSettings::HitShows; Clear > 0.f && !R.IsOver() && !R.bAtFinish)
+		{
+			float Lost = 0.f, Fresh = 0.f;
+			for (const ARoadTrip::FCarHurt& Hit : R.Hurts)
+			{
+				const float Left = 1.f - float(R.Crowd()->Clock() - Hit.At) / ARoadTrip::HurtLasts;
+				if (Left <= 0.f || Left > 1.f) continue;
+				Lost += Hit.Share; Fresh = FMath::Max(Fresh, Left);
+				if (!Hit.bFrom) continue;
+				const FVector To = Hit.From - R.Car()->GetActorLocation();
+				const float Way = FMath::DegreesToRadians(FMath::UnwindDegrees(float(To.Rotation().Yaw - R.Car()->GetActorRotation().Yaw)) - 90.f), Half = .22f + FMath::Min(Hit.Share * 4.f, .4f);
+				TArray<FVector2f> Arc;
+				for (int32 i = 0; i <= 12; ++i) { const float A = Way + Half * (i / 6.f - 1.f); Arc.Add({Mid + 330.f * FMath::Cos(A), H * .6f + 210.f * FMath::Sin(A)}); }
+				P.Faded(FMath::Min(1.f, Left * 1.6f) * FMath::Min(Clear, 1.f)).Line(Arc, Red, (12.f + 160.f * FMath::Min(Hit.Share, .15f)) * Clear);
+			}
+			if (Lost > 0.f)
+			{
+				P.Faded(FMath::Min(1.f, Fresh * 2.f)).Text(FString::Printf(TEXT("-%d"), FMath::Max(FMath::RoundToInt32(Lost * R.CarMax()), 1)), {474, H - 126}, EFont::Sign, 44, Red, EAlign::Left, 5);
+				P.EdgeGlow({W, H}, 190.f, Red.CopyWithNewOpacity(FMath::Min(.12f + Lost * 3.f, .6f) * Fresh * FMath::Min(Clear, 1.f)));
+			}
+		}
 		if (R.Chain > 0) P.Text(FString::Printf(TEXT("%d  /  Land clean to bank it"), R.Chain), {44, H - 280}, EFont::Sign, 32, Mustard, EAlign::Left, 5);
 		if (R.NoticeLeft > 0) P.Faded(FMath::Min(1.f, R.NoticeLeft * 3.f)).Text(R.Notice, {Mid, 156}, EFont::Sign, 35, Mustard, EAlign::Center, 5, 3);
 		if (const FSurfer* Boss = R.Crowd()->Find(R.BossId))
