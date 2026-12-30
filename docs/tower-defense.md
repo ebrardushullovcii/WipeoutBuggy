@@ -23,7 +23,7 @@
 - **Counting without Unreal:** `harness/tide/play.cpp` plays it with three bots: one builds anywhere, one looks for good places, one also plans and merges. Its first number is the games for each island, level and bot, then come other values for health, damage and XP, 0.8 for 80%, and a single island. `spots` says how much room each island has, `waves` how strong each wave is, and `scene` prints one moment for `harness/tide/draw.py`, which draws it with the game's pictures.
 
 ```sh
-c++ -std=c++20 -O2 -pthread -I Game/Source/WipeoutBuggy harness/tide/play.cpp Game/Source/WipeoutBuggy/Tide{Defense,Towers,Riders,Islands}.cpp -o /tmp/tide
+c++ -std=c++20 -O2 -pthread -I Game/Source/WipeoutBuggy harness/tide/play.cpp Game/Source/WipeoutBuggy/Tide{Defense,Islands,Riders,Towers,Attack,Rules}.cpp -o /tmp/tide
 /tmp/tide 40
 /tmp/tide scene 4 1 20 12 8119 | python3 harness/tide/draw.py island.png
 ```
