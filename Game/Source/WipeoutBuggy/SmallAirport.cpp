@@ -1,3 +1,4 @@
+#include "MapKeep.h"
 // The airport's small surprises. Goose Control so far, Boarding Denied follows. The pictures are in art/small-surprises/new-maps, the guide is docs/small-surprises-new-maps.md.
 #include "BuggyPawn.h"
 #include "Crowd.h"
@@ -40,6 +41,17 @@ public:
 		// Not all in the same picture as everything else that asks every so often.
 		AskIn = Luck(Game).FRandRange(0.f, 0.3f);
 
+		MakeFlight(Game);
+		Call(Game);
+
+		Runs(Game, At);
+		Game.Noise("GooseHere", At);
+		Shout(Game, TEXT("GOOSE CONTROL!"), TEXT("Drive under a glowing wand"));
+		return true;
+	}
+
+	void MakeFlight(ARoundGame& Game)
+	{
 		const float Long = Num(TEXT("GooseSeconds")) + 5.f;
 		FAttraction A;
 		A.Kind = "GooseControl";
@@ -52,11 +64,32 @@ public:
 		A.Stay = A.Walk = Long;
 		A.Clip = ESurferClip::Idle;
 		Id = Game.Crowd()->Attract(MoveTemp(A));
-		Call(Game);
+		if (State == EState::Clears) if (FAttraction* Active = Game.Crowd()->Attraction(Id))
+		{
+			Active->Ring = 4.f; Active->Clip = ESurferClip::Cheer;
+		}
+	}
 
-		Runs(Game, At);
-		Game.Noise("GooseHere", At);
-		Shout(Game, TEXT("GOOSE CONTROL!"), TEXT("Drive under a glowing wand"));
+	virtual bool KeepActive(ARoundGame& Game, FMapKeep& K) override
+	{
+		int32 Phase = int32(State);
+		K(TEXT("phase"), Phase, 0, int32(EState::Packs));
+		K(TEXT("at"), At); K(TEXT("lead"), Lead); K(TEXT("yaw"), Yaw);
+		K(TEXT("age"), Age); K(TEXT("since"), Since); K(TEXT("askIn"), AskIn);
+		if (K.Reads()) { State = EState(Phase); MakeFlight(Game); Runs(Game, At); }
+		K.List(TEXT("flight"), Flight, [this, &Game](FMapKeep& One, FPilot& P)
+		{
+			One.Who(TEXT("id"), P.Id);
+			FSurfer* S = Game.Crowd()->Find(P.Id);
+			if (!S) return;
+			if (One.Reads() && !Game.Crowd()->Lure(*S, Id)) { P.Id = INDEX_NONE; return; }
+			One(TEXT("until"), S->LureUntil); One(TEXT("stay"), S->LureStay, 0.f, 600.f);
+			One(TEXT("there"), S->bLureThere);
+			bool bGather = S->Mood == ESurferMood::Gather;
+			One(TEXT("gather"), bGather);
+			if (One.Reads() && bGather) S->Mood = ESurferMood::Gather;
+		}, 8);
+		if (K.Reads()) Flight.RemoveAll([](const FPilot& P) { return P.Id <= 0; });
 		return true;
 	}
 
@@ -233,6 +266,17 @@ public:
 		Runs(Game, Gate);
 		Game.Noise("DeniedBeeps", Gate);
 		Shout(Game, TEXT("BOARDING DENIED!"), TEXT("Ram the stack of boards"));
+		return true;
+	}
+
+	virtual bool KeepActive(ARoundGame& Game, FMapKeep& K) override
+	{
+		int32 Phase = int32(State);
+		K(TEXT("phase"), Phase, 0, int32(EState::Done)); K(TEXT("place"), Place);
+		K(TEXT("gate"), Gate); K(TEXT("from"), From); K(TEXT("shot"), Shot);
+		K(TEXT("age"), Age); K(TEXT("since"), Since); K(TEXT("yaw"), Yaw); K(TEXT("down"), Down, 0);
+		K.Who(TEXT("met"), Met);
+		if (K.Reads()) { State = EState(Phase); Runs(Game, Place); }
 		return true;
 	}
 

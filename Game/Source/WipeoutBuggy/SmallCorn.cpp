@@ -1,3 +1,4 @@
+#include "MapKeep.h"
 // The corn field's small surprises. Return to Sender so far, Hot Buttered follows. The pictures are in art/small-surprises/new-maps, the guide is docs/small-surprises-new-maps.md.
 #include "BuggyPawn.h"
 #include "CornCritics.h"
@@ -44,6 +45,17 @@ public:
 		MapSaucer.Hide(Game);
 		Game.Noise("CowUfo", Ground + FVector(0, 0, 1500));
 		Shout(Game, TEXT("RETURN TO SENDER!"), TEXT("Be in the circle when the cow comes down"));
+		return true;
+	}
+
+	virtual bool KeepActive(ARoundGame& Game, FMapKeep& K) override
+	{
+		int32 Phase = int32(State);
+		K(TEXT("phase"), Phase, 0, int32(EState::Leaves));
+		K(TEXT("ground"), Ground); K(TEXT("from"), From); K(TEXT("ufo"), Ufo); K(TEXT("cow"), Cow);
+		K(TEXT("bounced"), BouncedAt); K(TEXT("landed"), Landed); K(TEXT("drift"), Drift); K(TEXT("faces"), Faces);
+		K(TEXT("age"), Age); K(TEXT("since"), Since); K(TEXT("tumble"), Tumble); K(TEXT("hasCow"), bHasCow);
+		if (K.Reads()) { State = EState(Phase); Runs(Game, Ground); MapSaucer.Hide(Game); }
 		return true;
 	}
 

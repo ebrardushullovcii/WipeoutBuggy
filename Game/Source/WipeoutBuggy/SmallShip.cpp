@@ -1,3 +1,4 @@
+#include "MapKeep.h"
 // The ship's small surprises. Reserved so far, Abandon Pool! follows. The pictures are in art/small-surprises/new-maps, the guide is docs/small-surprises-new-maps.md.
 #include "BuggyPawn.h"
 #include "Crowd.h"
@@ -302,6 +303,14 @@ public:
 		Runs(Game, Centre);
 		Game.Noise("PoolMarch", Centre);
 		Shout(Game, TEXT("ABANDON POOL!"), TEXT("Nudge the lost duckling back into line"));
+		return true;
+	}
+
+	virtual bool KeepActive(ARoundGame& Game, FMapKeep& K) override
+	{
+		K(TEXT("centre"), Centre); K(TEXT("ring"), Ring, 1.f, 1e5f); K(TEXT("turned"), Turned);
+		K(TEXT("spin"), Spin, -1.f, 1.f); K(TEXT("age"), Age); K(TEXT("hopped"), Hopped); K(TEXT("paid"), bPaid);
+		if (K.Reads()) Runs(Game, Centre);
 		return true;
 	}
 

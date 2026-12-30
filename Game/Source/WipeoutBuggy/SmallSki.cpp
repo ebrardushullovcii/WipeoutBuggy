@@ -1,3 +1,4 @@
+#include "MapKeep.h"
 // The ski valley's small surprises. Soup to Go so far, Loose Change follows. The pictures are in art/small-surprises/new-maps, the guide is docs/small-surprises-new-maps.md.
 #include "BuggyPawn.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -60,6 +61,19 @@ public:
 		Runs(Game, At);
 		Game.Noise("SoupBark", At);
 		Shout(Game, TEXT("SOUP TO GO!"), TEXT("Catch the dog before he finishes it"));
+		return true;
+	}
+
+	virtual bool KeepActive(ARoundGame& Game, FMapKeep& K) override
+	{
+		if (Game.Map().Roads.IsEmpty()) return false;
+		int32 Phase = int32(State);
+		K(TEXT("phase"), Phase, 0, int32(EState::Empty)); K(TEXT("road"), Road, 0, Game.Map().Roads.Num() - 1);
+		K(TEXT("along"), Along, 0.f, Game.Map().Roads[Road].Length());
+		K(TEXT("heading"), Heading, -1.f, 1.f); K(TEXT("side"), Side, -5000.f, 5000.f);
+		K(TEXT("age"), Age); K(TEXT("since"), Since); K(TEXT("left"), Left, 0.f, 1.f);
+		K(TEXT("at"), At); K(TEXT("yaw"), Yaw); K(TEXT("puffed"), Puffed); K(TEXT("slurped"), Slurped);
+		if (K.Reads()) { State = EState(Phase); Runs(Game, At); }
 		return true;
 	}
 

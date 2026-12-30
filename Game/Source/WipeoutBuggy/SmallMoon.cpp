@@ -1,3 +1,4 @@
+#include "MapKeep.h"
 // The moon's small surprises. Crater Mice so far, Mint Condition follows. The pictures are in art/small-surprises/new-maps, the guide is docs/small-surprises-new-maps.md.
 #include "BuggyPawn.h"
 #include "Crowd.h"
@@ -46,6 +47,18 @@ public:
 		Runs(Game, Middle);
 		Game.Noise("MicePop", Middle);
 		Shout(Game, TEXT("CRATER MICE!"), TEXT("Tap a helmet before it ducks"));
+		return true;
+	}
+
+	virtual bool KeepActive(ARoundGame& Game, FMapKeep& K) override
+	{
+		K(TEXT("place"), Place); K(TEXT("age"), Age); K(TEXT("gone"), Gone); K(TEXT("all"), AllAt); K(TEXT("left"), Left, 0, 8);
+		K.List(TEXT("mice"), Mice, [](FMapKeep& One, FMouse& M)
+		{
+			One(TEXT("at"), M.At); One(TEXT("up"), M.Up, 0.f, 1.f); One(TEXT("late"), M.Late);
+			One(TEXT("yaw"), M.Yaw); One(TEXT("since"), M.Since); One(TEXT("hole"), M.Hole); One(TEXT("tapped"), M.bTapped);
+		}, 8);
+		if (K.Reads()) { if (Mice.IsEmpty()) return false; Runs(Game, Place); }
 		return true;
 	}
 
