@@ -156,6 +156,8 @@ public:
 	bool IsNewStart() const;
 	/** Started that way, and the switch is on. */
 	bool IsGentle() const;
+	/** The tutorial and the first map only. Even a loss puts that map in Records. */
+	bool BeforeFirstMapResult() const { return IsGentle() && !Records.Num(); }
 	/**
 	 * The first garage points and the first new tower are still to come. They come once, all of them, with whatever happens first:
 	 * the tutorial ends, won or not, it's skipped, or a whole round ends. So nobody has to play it for them, and nobody gets them twice.
