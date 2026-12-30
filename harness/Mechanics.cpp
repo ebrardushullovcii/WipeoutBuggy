@@ -2331,6 +2331,13 @@ namespace
 		Drive(150, true);
 		Drive(150, false);
 		Expect(A.Fires.Num() == 1, "releasing a real short boost still leaves one burning strip");
+		A.Load.Give("FireTrail", 0);
+		A.Refresh();
+		Drive(300, true);
+		A.Load.Give("FireTrail", 1);
+		A.Refresh();
+		Drive(600, true);
+		Expect(A.Fires.Num() == 1 && A.FireHead.Length == 0.f, "a pickup during boost never burns the approach");
 	}
 
 	/** At walking speed, at full boost, in a hard turn and as a giant. Only a real jump may leave a gap. On 29 December the bike's trail was a row of separate tiles. */
