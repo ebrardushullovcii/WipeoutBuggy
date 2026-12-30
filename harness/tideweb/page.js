@@ -42,7 +42,7 @@ const M = await window.Tide({
 	sound, keep: (n, t) => { kept[n] = t; try { localStorage.setItem('tide-' + n, t); } catch {} return true; }, kept: n => kept[n] || store(n) || '',
 });
 const c = (n, r, a) => M.cwrap('tide_' + n, r, a), num = 'number', str = 'string';
-const T = { open: c('open', null, []), frame: c('frame', num, [num, num, num, num]), key: c('key', null, [str]), move: c('move', null, [num, num]), click: c('click', null, [num, num]), under: c('under', str, [num, num]), spot: c('spot', null, [str, num]), state: c('state', str, []), lines: c('lines', num, []), line: c('line', str, [num]), change: c('change', null, [num, num]), put: c('put', null, [num, num]), panel: c('panel', null, [num]) };
+const T = { open: c('open', null, []), frame: c('frame', num, [num, num, num, num]), touch: c('touch', null, [num]), key: c('key', null, [str]), move: c('move', null, [num, num]), click: c('click', null, [num, num]), under: c('under', str, [num, num]), spot: c('spot', null, [str, num]), state: c('state', str, []), lines: c('lines', num, []), line: c('line', str, [num]), change: c('change', null, [num, num]), put: c('put', null, [num, num]), panel: c('panel', null, [num]) };
 const pN = M._malloc(16);
 
 // ---- the window. Upright phones get the picture turned, so nobody has to unlock anything.
@@ -97,7 +97,7 @@ function draw(at, n) {
 let held = null, touch = false;
 const onBoard = n => n === 'Island' || n === '';
 canvas.addEventListener('pointerdown', e => {
-	wake(); audio?.resume?.(); touch = e.pointerType !== 'mouse'; if (e.button === 2) { T.key('Escape'); return; }
+	wake(); audio?.resume?.(); touch = e.pointerType !== 'mouse'; T.touch(touch ? 1 : 0); if (e.button === 2) { T.key('Escape'); return; }
 	canvas.setPointerCapture(e.pointerId); const [x, y] = spot(e.clientX, e.clientY), name = T.under(x, y); held = { name, x, y, far: false }; T.move(x, y);
 	if (name.startsWith('TideKit')) { T.click(x, y); held.tray = true; }
 });
@@ -133,7 +133,7 @@ function show(on) {
 }
 $('gear').onclick = () => show($('try').hidden);
 
-T.open(); try { const o = JSON.parse(localStorage.getItem('tide-f1') || '{}'); for (let i = 0; i < T.lines(); ++i) { const k = T.line(i).split('\t')[4]; if (k in o) T.put(i, o[k]); } } catch {}
+T.open(); T.touch(matchMedia('(pointer: coarse)').matches ? 1 : 0); try { const o = JSON.parse(localStorage.getItem('tide-f1') || '{}'); for (let i = 0; i < T.lines(); ++i) { const k = T.line(i).split('\t')[4]; if (k in o) T.put(i, o[k]); } } catch {}
 const step = dt => { const at = T.frame(dt, W, 1080, pN); draw(at, M.HEAP32[pN >> 2]); };
 $('wait').hidden = true; $('gear').hidden = false;
 window.tide = { T, step, spotOf: n => { T.spot(n, pN); return [M.HEAPF32[pN >> 2], M.HEAPF32[(pN >> 2) + 1]]; }, state: () => JSON.parse(T.state()), side: () => (W - 1920) / 2, glass: (x, y) => { y += (H - 1080) / 2; return turned ? [wide - y * K, x * K] : [x * K, y * K]; } };

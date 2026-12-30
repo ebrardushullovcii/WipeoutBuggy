@@ -2,8 +2,23 @@
 #include "GameModes.h"
 #include "RoundController.h"
 #include "TideBoard.h"
+#include "GameSettings.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundWave.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+
+void FTideBoard::Play(SMenuScreens& M, const TCHAR* Name, int32 Versions, float Volume)
+{
+	// Twenty towers would drown everything, so each sound has to wait a moment before it comes again.
+	static TMap<FString, double> Last;
+	double& Then = Last.FindOrAdd(Name, -1.);
+	if (M.Now - Then < .09 && M.Now >= Then) return;
+	Then = M.Now;
+	const FString File = Versions > 1 ? FString::Printf(TEXT("%s_%02d"), Name, FMath::RandRange(1, Versions)) : FString(Name);
+	if (USoundWave* S = LoadObject<USoundWave>(nullptr, *FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *File, *File), nullptr, LOAD_NoWarn | LOAD_Quiet))
+		if (M.Owner.IsValid()) UGameplayStatics::PlaySound2D(M.Owner.Get(), S, FGameSettings::Live.Effects * Volume);
+}
 
 void AMenuTest::FillTide()
 {
@@ -102,7 +117,7 @@ void AMenuTest::FillTideGame(bool bWin)
 		const FTideBoard* D = Board();
 		return D && D->Game.State == Tide::Phase::Running && D->Game.Wave == Wave && D->Game.WaveAge > Seconds;
 	}); };
-	const auto Fresh = [Board] { const FTideBoard* D = Board(); return D && !D->bSetup && D->Game.State == Tide::Phase::Ready && D->Game.Wave == 0 && D->Game.Towers.empty() && D->Game.Life == Tide::TankLife; };
+	const auto Fresh = [Board] { const FTideBoard* D = Board(); return D && !D->bSetup && D->Game.State == Tide::Phase::Ready && D->Game.Wave == 0 && D->Game.Towers.empty() && D->Game.Life == D->Game.Full; };
 	Stops = {
 		{ TEXT("title"), 1.8f, [] { FGameModes::bShowUnfinished = true; }, [this] { return Menu->Current() == EMenu::Title; }, false },
 		{ TEXT("modes"), 1.f, Go("Modes"), [this] { return Menu->Current() == EMenu::Modes; }, false },

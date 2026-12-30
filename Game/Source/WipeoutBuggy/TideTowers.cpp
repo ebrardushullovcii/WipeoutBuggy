@@ -1,4 +1,4 @@
-// Towers: what they cost and do, upgrades, merges, aiming and hits.
+// Towers: what they cost, their upgrade paths, merges and selling. What they do is in TideAttack.cpp.
 #include "TideDefense.h"
 #include <algorithm>
 #include <cmath>
@@ -6,60 +6,179 @@
 namespace Tide
 {
 	const Kit Kits[Kinds] = {
-		{ "Water cannon", "cannon", "Flood", "Pressure", "Soaks groups. Wet surfers take double zap damage.", 70, 213, .79f, 10 },
-		{ "Freezer", "freezer", "Blizzard", "Ice beam", "Chills surfers. Freezes wet ones in place.", 65, 197, .95f, 8 },
-		{ "Giant fan", "gusto", "Hurricane", "Tailwind", "Pushes a crowd back. Hits kites twice as hard.", 75, 210, 1.15f, 11 },
-		{ "Lightning", "livewire", "Storm", "Overcharge", "Jumps between riders. Loves a good soaking.", 95, 230, 1.1f, 15 },
-		{ "Decoy", "decoy", "Superstar", "Stuntman", "Stops a surfer with a flying handbag.", 60, 185, 1.45f, 8 },
-		{ "Whirlpool", "whirlpool", "Spin cycle", "Plughole", "Yanks a group back and gets them wet.", 105, 230, 1.8f, 16 },
-		{ "Ramp tower", "ramp", "Stunt show", "Kickboxer", "Flings a rider back up the beach.", 85, 200, 1.25f, 21 },
-		{ "Lighthouse", "lighthouse", "Searchlight", "Lookout", "Sets surfers on fire from far away.", 110, 305, 1.5f, 27 },
-		{ "Lifeguard", "lifeguard", "Patrol", "Rescue", "Stops runners and patches the tank after a wave.", 95, 194, 1.3f, 13 },
-		{ "Max Volume", "max", "Big talk", "Audiobook", "Cheers on nearby towers. They hit harder.", 105, 232, 1, 0 },
-		{ "Auntie Ouch", "ouch", "Playtime", "Sharp lessons", "A volley of spines goes straight through armour.", 85, 175, .43f, 8 },
-		{ "Sublet", "sublet", "Property", "Always moving", "Pinches the rider with the most health.", 120, 236, 1.35f, 34 },
-		{ "Tank Topps", "topps", "Team spirit", "Star signing", "A free shirt makes a surfer turn on the next one.", 105, 219, 1.45f, 24 },
-		{ "Norbert", "norbert", "Scenic route", "Rush hour", "Sends a surfer a long way back up the path.", 115, 188, 2.55f, 22 },
-		{ "Clamantha", "clamantha", "Savings", "Loan shark", "Pays a bonus after every wave she watches.", 125, 160, 1, 0 }
+		{ "Water cannon", "cannon", "Flood", "Pressure", "Soaks groups. Wet surfers take double zap damage.", 70, 200, .85f, 9, Water, true },
+		{ "Freezer", "freezer", "Blizzard", "Ice beam", "Slows everyone it hits and freezes the one in front.", 65, 190, 1.05f, 7, Cold, true },
+		{ "Giant fan", "gusto", "Hurricane", "Tailwind", "Blows a group back and flyers to the ground.", 75, 205, 1.25f, 9, Wind, true },
+		{ "Lightning", "livewire", "Storm", "Overcharge", "Jumps between riders. Loves a good soaking.", 95, 215, 1.1f, 12, Shock, true },
+		{ "Decoy", "decoy", "Superstar", "Stuntman", "Surfers stop to fight over a handbag. Troublemakers pick on it first.", 60, 175, 1.9f, 6, Blow, false },
+		{ "Whirlpool", "whirlpool", "Spin cycle", "Plughole", "Pulls a group together into one wet heap.", 105, 205, 2.5f, 13, Water, false },
+		{ "Ramp tower", "ramp", "Stunt show", "Kickboxer", "Heavy coconuts knock one rider back.", 85, 200, 1.2f, 24, Blow, false },
+		{ "Lighthouse", "lighthouse", "Searchlight", "Lookout", "Burns from far away and sees what others can't.", 110, 290, 1.5f, 14, Heat, true },
+		{ "Lifeguard", "lifeguard", "Patrol", "Rescue", "Tackles runners one by one and patches up the tank.", 95, 190, 1.4f, 13, Blow, false },
+		{ "Max Volume", "max", "Big talk", "Audiobook", "Never shoots. Towers around him hit harder and stay awake.", 120, 200, 1, 0, 0, false },
+		{ "Auntie Ouch", "ouch", "Playtime", "Sharp lessons", "Puts sleeping urchins on the path. Armour doesn't help.", 80, 165, 1.7f, 15, Spine, false },
+		{ "Sublet", "sublet", "Property", "Always moving", "Pinches whoever has the most health.", 115, 210, 1.4f, 36, Blow, false, Aim::Strong },
+		{ "Tank Topps", "topps", "Team spirit", "Star signing", "Whoever gets a free shirt fights for you.", 110, 205, 2.8f, 13, Blow, false },
+		{ "Norbert", "norbert", "Scenic route", "Rush hour", "Sends a surfer a long way back up the path.", 100, 185, 2.6f, 10, Blow, false },
+		{ "Clamantha", "clamantha", "Savings", "Loan shark", "Pays a bonus after every wave.", 150, 170, 2.4f, 0, Blow, true, Aim::Strong }
+	};
+	const int StepCost[Steps] = { 45, 75, 150, 330, 700, 1500 };
+	// Per hundred of the usual price, so that no path is a bargain or a waste.
+	static const int Worth[Kinds][2] = {
+		{ 100, 100 }, { 100, 100 }, { 100, 100 }, { 100, 100 }, { 100, 100 }, { 100, 100 }, { 100, 100 }, { 100, 100 },
+		{ 100, 100 }, { 100, 100 }, { 100, 100 }, { 100, 100 }, { 100, 100 }, { 100, 100 }, { 100, 100 }
+	};
+	const Rung Rungs[Kinds][2][Steps] = {
+		{ // Water cannon
+			{ { "Wide spray", "Each blast hits a wider area" }, { "Soapy water", "Surfers slide back a little" }, { "Twin barrels", "Two barrels, each at its own group" },
+			  { "Rolling waves", "Every blast rolls up the path as a wave" }, { "Monster waves", "Much bigger waves that carry the big ones too" }, { "Tsunami Machine", "Ability: flood every path from end to end", 40 } },
+			{ { "Long lance", "Reaches farther" }, { "High pressure", "Hits much harder" }, { "Cutting jet", "Cuts through everyone in a line" },
+			  { "Boiling water", "Hit surfers keep burning" }, { "Sharpshooter", "Far reach, and huge hits on the strongest" }, { "Boss Melter", "A constant beam that grows hotter on one target" } } },
+		{ // Freezer
+			{ { "Deep chill", "Slows more" }, { "Icy roads", "Everyone in reach is always a bit slower" }, { "Giant snowballs", "Big snowballs that really hurt" },
+			  { "Snowmen", "Snowmen block the path" }, { "Snowstorm", "Everyone in reach is slowed and hurt all the time" }, { "Ice Age", "Ability: freeze the whole island", 45 } },
+			{ { "Spyglass", "Reaches farther" }, { "Longer freeze", "Frozen for longer" }, { "Constant beam", "Holds one surfer frozen and hurts it" },
+			  { "Double damage", "Frozen surfers take double damage from everything" }, { "Ice burst", "Frozen surfers explode into ice" }, { "Absolute Zero", "Ability: freeze the strongest, even a boss, and shatter it", 35 } } },
+		{ // Giant fan
+			{ { "Longer reach", "Reaches farther" }, { "Stronger push", "Pushes farther" }, { "Lift off", "Lifts small surfers and drops them" },
+			  { "Tornado", "Sends a tornado up the path" }, { "Twin tornadoes", "Two at a time, and they carry the big ones" }, { "Category 6", "Ability: blow everyone in reach far back", 40 } },
+			{ { "Fresh breeze", "Towers nearby work a bit faster" }, { "Updraft", "Towers nearby can hit flyers" }, { "Flyer catcher", "Pulls flyers down from far away" },
+			  { "Wind tunnel", "Lands every gust as a heavy blast" }, { "Long arms", "Towers nearby reach farther" }, { "Flying Circus", "Ability: towers nearby work twice as fast", 40 } } },
+		{ // Lightning
+			{ { "Bigger zap", "Hits harder" }, { "Jumping sparks", "Jumps to twice as many" }, { "Wet and wild", "Wet surfers shock everyone near them" },
+			  { "Storm cloud", "A storm cloud hangs over the path" }, { "Cloudy day", "Three clouds at once" }, { "Big Bang", "Ability: one strike hits everyone on the island", 40 } },
+			{ { "Quick charge", "Fires faster" }, { "Stunner", "Hits stop surfers for a moment" }, { "One huge bolt", "Stops jumping and hits one with a huge bolt" },
+			  { "Power lines", "Towers nearby work faster" }, { "Overload", "The bolt goes for the strongest and hits bosses harder" }, { "Mega Battery", "Ability: let out all the power saved since last time", 25 } } },
+		{ // Decoy
+			{ { "Spotlights", "Fools surfers from farther away" }, { "Autographs", "They queue for longer, and more of them" }, { "Paparazzi", "Camera flashes hurt everyone who stops" },
+			  { "Fan club", "The big ones fall for it too" }, { "Souvenir shop", "Fans pay 2 XP extra when they wipe out" }, { "World Premiere", "Ability: everyone walks back to see the show", 45 } },
+			{ { "Boxing gloves", "Whoever pokes it gets punched" }, { "Crash helmet", "Punches more often" }, { "Wobble man", "Topples onto everyone around him" },
+			  { "Ten-ton bottom", "Lands harder and wider" }, { "Firework shorts", "Every landing burns" }, { "Blockbuster", "Ability: rocket onto the biggest group", 30 } } },
+		{ // Whirlpool
+			{ { "Wider bowl", "Bigger pools, and dizzy surfers take more damage" }, { "Stir it up", "Spins them for longer" }, { "Three of a kind", "Three whirlpools at once" },
+			  { "Dizzy", "They swing their boards around and hit each other" }, { "Heavy duty", "The big ones get stuck and lose their armour" }, { "Maelstrom", "Ability: swallow everyone in reach, twice the damage", 40 } },
+			{ { "Strong pull", "Hurts more" }, { "Soaked", "Stay wet for much longer" }, { "Plughole", "Nearly beaten surfers go down the drain" },
+			  { "Big gulp", "Takes a big bite out of the strongest" }, { "Blocked pipes", "Whoever goes down comes up as a geyser" }, { "Royal Flush", "Ability: flush everyone in reach back to the start, even a boss halfway", 60 } } },
+		{ // Ramp
+			{ { "Springy ramp", "Knocks them farther" }, { "Score cards", "Every wipeout makes it shoot faster for a while" }, { "Ring of fire", "Burning coconuts burst" },
+			  { "Ooooh!", "Every fifth shot makes everyone stop and stare" }, { "Stunt team", "Three shots at once" }, { "Perfect Ten", "Ability: ten stunt buggies land on the path", 30 } },
+			{ { "Better aim", "Shoots farther" }, { "Heavy coconuts", "Hits harder" }, { "Bowling kick", "Kicks a surfer into everyone behind" },
+			  { "One-two", "Two kicks at once" }, { "Heavy bowling", "Kicks the big ones too, and they hit twice as hard" }, { "Golden Boot", "Ability: kick the strongest up the entire path", 30 } } },
+		{ // Lighthouse
+			{ { "Brighter bulb", "Burns hotter" }, { "Follow spot", "A second beam" }, { "Magnifying glass", "Gets hotter the longer it stays on one" },
+			  { "Sunburn", "Burning surfers set fire to each other" }, { "Second eye", "Four beams" }, { "High Noon", "A small sun. Everyone in reach burns" } },
+			{ { "Binoculars", "Towers nearby reach farther" }, { "Signal flags", "Towers nearby see hidden surfers" }, { "Caught in the light", "Lit surfers take more damage from everything" },
+			  { "High beams", "Lights up a whole group" }, { "Foghorn", "Ability: towers nearby fire at double speed", 35 }, { "All-Seeing Eye", "Every tower reaches farther and sees everything" } } },
+		{ // Lifeguard
+			{ { "Double shift", "A third lifeguard" }, { "Tough swim caps", "They hold on longer" }, { "Muscle Beach", "Strong enough for the big ones" },
+			  { "Belly flop", "Every tackle splashes everyone around" }, { "Beach closed", "Six lifeguards who go farther" }, { "The Big Hunk", "Ability: carry off an armful and wrestle a boss", 35 } },
+			{ { "First aid kit", "Patches up the tank more after each wave" }, { "On your marks", "Quicker, and farther" }, { "Rescue rings", "Big rings that stop a group" },
+			  { "Life jackets", "Towers nearby can't be put out of action" }, { "Rescue helicopter", "Drops rings anywhere on the island" }, { "Nobody Gets Left Behind", "Carries the first eight who reach the tank back to the start, every wave" } } },
+		{ // Max Volume
+			{ { "Deep breath", "Towers nearby hit harder" }, { "The long cable", "Reaches farther" }, { "Power suit", "They hit much harder" },
+			  { "Group hug", "And harder still" }, { "Bestseller", "Everybody has read the book" }, { "Maximum Volume", "Ability: towers nearby hit more than twice as hard", 30 } },
+			{ { "Side B", "The best tower nearby works faster" }, { "Fast forward", "Much faster" }, { "Box set", "Tapes for the best three" },
+			  { "Podcast", "They hit harder too" }, { "Mail order", "Tapes for the best five, anywhere on the island" }, { "Live on Air", "Every tower on the island hears him" } } },
+		{ // Auntie Ouch
+			{ { "Bigger class", "More urchins" }, { "Field trip", "They walk farther before their nap" }, { "Hopscotch", "Whoever hops lands on the next one" },
+			  { "Recess", "Urchins also roll straight at surfers" }, { "Sleepover", "A second class naps right by the tank" }, { "School's Out", "Ability: the whole school rolls up every path", 35 } },
+			{ { "Extra pointy", "Steps hurt more" }, { "Splinters", "Whoever stepped on one limps" }, { "Big Sister", "Giant urchins that last for many steps" },
+			  { "Growing pains", "Big Sister hurts more with every step" }, { "Steel toecaps", "Takes the armour off and hits the big ones harder" }, { "Please Sit Down", "Ability: a giant beanbag under the strongest. It is not a beanbag", 25 } } },
+		{ // Sublet
+			{ { "Door knocker", "His claw hits harder" }, { "Housewarming", "Hot coals burn whoever he hits" }, { "Beach villa", "Sits on a whole group" },
+			  { "Nosy neighbors", "Two old lobsters throw flowerpots too" }, { "Extension", "Flattens the big ones" }, { "Grand Hotel", "Ability: the strongest eight check in", 30 } },
+			{ { "Running shoes", "Hits faster" }, { "Long lease", "Goes farther from home" }, { "Camper van", "Runs people over on the way" },
+			  { "House keys", "Knows a shortcut. Hits harder" }, { "Flatmates", "Three small crabs come along" }, { "Worldwide Shipping", "Mails himself under the biggest group anywhere" } } },
+		{ // Tank Topps
+			{ { "Bigger squad", "Two shirts at once" }, { "Extra starch", "Shirts last longer" }, { "Triple shirt", "Three shirts at once" },
+			  { "Pompoms", "The team hits everyone around them" }, { "Hand-me-downs", "The next one puts on a dropped shirt" }, { "Home Game", "Ability: a shirt for everyone in reach", 45 } },
+			{ { "Size XL", "The team hits harder" }, { "Shin pads", "And lasts longer" }, { "Team captain", "One captain who hits much harder" },
+			  { "Size XXXL", "Shirts fit the big ones now" }, { "Trophy cabinet", "Every wipeout adds time to the shirt" }, { "Transfer of the Century", "Ability: sign a boss for a few seconds", 45 } } },
+		{ // Norbert
+			{ { "Group ticket", "Two at a time" }, { "Scenic view", "The detour gets longer" }, { "Roundabout", "They walk round in a circle first" },
+			  { "Guided tour", "Four at a time, too busy looking to protect themselves" }, { "Coach parties", "The big ones follow the sign too" }, { "Spaghetti Junction", "Ability: everyone in reach goes round in circles", 40 } },
+			{ { "Heavy signs", "Falling signs hurt" }, { "Wet paint", "They slip on the line and slow down" }, { "The Number 9", "A bus drives up the path and takes nobody along" },
+			  { "Request stop", "They wait for the bus in one neat heap" }, { "Double-decker", "A wider bus that flattens the big ones" }, { "Rush Hour", "Ability: buses on every path", 35 } } },
+		{ // Clamantha
+			{ { "Long gloves", "Pays more" }, { "Bigger vault", "Pays more, and a little for every wave so far" }, { "Gold card", "Much more interest" },
+			  { "Coupons", "Upgrades near her cost 15% less" }, { "Rainy day fund", "Pays double while the tank is in trouble" }, { "Dividend Day", "Every wave one tower gets its next upgrade for free" } },
+			{ { "Small print", "Her shell snaps at surfers" }, { "Credit", "You may go 150 XP below zero" }, { "The loan shark", "He bites the strongest surfer" },
+			  { "Better credit", "You may go 500 XP below zero" }, { "Repo men", "Takes the armour off everyone in reach" }, { "Hostile Takeover", "Ability: take a third of the strongest surfer, a tenth of a boss", 20 } } }
 	};
 	const Recipe Recipes[Merges] = {
-		{ Cannon, Ice, "Slushie Machine", "slushie-machine" }, { Cannon, Fan, "Car Wash", "car-wash" },
-		{ Cannon, Zap, "Eel of Fortune", "eel-of-fortune" }, { Cannon, Decoy, "Dunk Tank", "dunk-tank" },
-		{ Ice, Fan, "Snow Globe", "snow-globe" }, { Ice, Zap, "Frankenfridge", "frankenfridge" },
-		{ Ice, Decoy, "Free Samples", "free-samples" }, { Fan, Zap, "Bad Hair Day", "bad-hair-day" },
-		{ Fan, Decoy, "Wacky Walter", "wacky-walter" }, { Zap, Decoy, "Bug Zapper", "bug-zapper" },
-		{ Whirlpool, Ramp, "Flume of Doom", "flume-of-doom" }, { Light, Guard, "Speed Trap", "speed-trap" },
-		{ Volume, Whirlpool, "Go With the Flow", "go-with-the-flow" }, { Volume, Ramp, "Good Coach, Bad Coach", "good-coach-bad-coach" }
+		{ Cannon, Ice, "Slushie Machine", "slushie-machine", "Blue slush floods the path. Everyone is stuck in it.", 8, 0, 45, 1.2f, 0, .5f },
+		{ Cannon, Fan, "Car Wash", "car-wash", "Giant brushes sweep the path back and scrub off armour.", 7, 0, 55, 0, 130, 0 },
+		{ Cannon, Zap, "Eel of Fortune", "eel-of-fortune", "Spins its wheel and shocks every wet surfer on the island.", 7, Anywhere, 75, .3f, 0, 0 },
+		{ Cannon, Decoy, "Dunk Tank", "dunk-tank", "They line up to dunk it and get dunked themselves.", 6, 120, 80, 1.6f, 0, 0 },
+		{ Ice, Fan, "Snow Globe", "snow-globe", "Traps a group in a giant snow globe and shakes it.", 6, 110, 110, 2.4f, 0, 0 },
+		{ Ice, Zap, "Frankenfridge", "frankenfridge", "Its snowmen come alive and march up the path hugging surfers.", 6.5f, 0, 50, .7f, 0, 0 },
+		{ Ice, Decoy, "Free Samples", "free-samples", "Stuck to a giant ice cream by their tongues. They take more damage.", 7, 125, 40, 3, 0, 0 },
+		{ Fan, Zap, "Bad Hair Day", "bad-hair-day", "Charges everyone up until they stick together. Flyers fall down.", 5.5f, 150, 85, .6f, 0, 0 },
+		{ Fan, Decoy, "Wacky Walter", "wacky-walter", "Nobody can look away until he slaps them back up the path.", 6, 130, 100, .5f, 240, 0 },
+		{ Zap, Decoy, "Bug Zapper", "bug-zapper", "Can't resist the pretty light. Bzzt! One XP extra for each.", 6, 140, 105, .4f, 0, 0 },
+		{ Whirlpool, Ramp, "Flume of Doom", "flume-of-doom", "In at the bottom of the slide, out at the top. Even the big ones.", 6, 120, 150, .5f, 280, 0 },
+		{ Light, Guard, "Speed Trap", "speed-trap", "NO RUNNING! Everyone stops and pays a fine.", 7, 0, 55, 1.8f, 0, 0 },
+		{ Volume, Whirlpool, "Go With the Flow", "go-with-the-flow", "They drift in a giant pool with their eyes closed.", 6, 170, 80, 2.2f, 0, .4f },
+		{ Volume, Ramp, "Good Coach, Bad Coach", "good-coach-bad-coach", "Half of them run back. The towers around get motivated.", 7, 160, 70, 0, 200, 0 }
 	};
-	bool Structure::Has(int What) const { return Type == What || (Merge >= 0 && (Recipes[Merge].A == What || Recipes[Merge].B == What)); }
-	float Structure::Reach() const
+
+	static float Extra(const Arm& W)
 	{
-		const float Radius = Merge < 0 ? Kits[Type].Reach : std::max(Kits[Recipes[Merge].A].Reach, Kits[Recipes[Merge].B].Reach) + 20;
-		return Radius + A*13.f;
+		const int A = W.A, B = W.B;
+		switch (W.Type)
+		{
+		case Cannon: return (B >= 1 ? 40.f : 0.f) + (B >= 5 ? 130.f : 0.f);
+		case Ice: return B >= 1 ? 45.f : 0.f;
+		case Fan: return A >= 1 ? 35.f : 0.f;
+		case Decoy: return A >= 1 ? 40.f : 0.f;
+		case Ramp: return B >= 1 ? 45.f : 0.f;
+		case Light: return A >= 6 ? 20.f : 0.f;
+		case Guard: return (A >= 5 ? 60.f : 0.f) + (B >= 2 ? 35.f : 0.f) + (B >= 5 ? Anywhere : 0.f);
+		case Volume: return A >= 2 ? 50.f : 0.f;
+		case Urchin: return A >= 2 ? 55.f : 0.f;
+		case Crab: return (B >= 2 ? 60.f : 0.f) + (B >= 6 ? Anywhere : 0.f);
+		default: return 0;
+		}
 	}
-	float Structure::Power() const { return 1.f + B*.32f + B*B*.085f; }
-	float Structure::Interval() const
+	float Structure::Reach(const Arm& W) const { return (Kits[W.Type].Reach + Extra(W) + W.Top()*5.f) * Far; }
+	float Structure::Reach() const { return Merge < 0 ? Reach(*this) : std::max(Reach(*this), Reach(Mate)); }
+
+	Offer Structure::Next(int Path) const
 	{
-		const int Main = Type == Volume && Merge >= 0 ? Recipes[Merge].B : Type;
-		return Kits[Main].Interval / (1.f + A*.17f);
+		Offer O;
+		if (Path < 0 || Path > 1) return O;
+		// In a merged tower each button belongs to one half and follows the path that half has gone farthest on.
+		const Arm& W = Merge >= 0 && Path == 1 ? Mate : *this;
+		const int Way = Merge >= 0 ? W.Lead() : Path;
+		const int Now = Way ? W.B : W.A, Other = Way ? W.A : W.B;
+		O.Title = Way ? Kits[W.Type].Right : Kits[W.Type].Left;
+		O.Tier = Now;
+		if (Now >= Steps) return O;
+		const Rung& R = Rungs[W.Type][Way][Now];
+		O.Name = R.Name; O.Line = R.Line;
+		O.Locked = Now >= SideSteps && Other > SideSteps;
+		if (!O.Locked) O.Price = std::max(5, int(std::lround(StepCost[Now] * Worth[W.Type][Way] * Cheap / 500.f)) * 5);
+		return O;
 	}
-	int Structure::Interest() const { return 28+A*9+B*11; }
-	float Structure::Cheer() const { return 1.25f + B*.09f; }
-	int Structure::Price(int Path) const
+	int Match::Credit() const
 	{
-		if (Path < 0 || Path > 1) return 0;
-		const int Tier = Path == 0 ? A : B;
-		const int Cost[] = { 40, 65, 95, 145, 200, 270 };
-		return Tier >= 6 ? 0 : Cost[Tier] + (Merge >= 0 ? 20 : 0);
+		int Most = 0;
+		for (const auto& T : Towers) for (const Arm* W : { static_cast<const Arm*>(&T), &T.Mate })
+			if (W->Type == Bank) Most = std::max(Most, W->B >= 4 ? 500 : W->B >= 2 ? 150 : 0);
+		return Most;
 	}
 	bool Match::Upgrade(int Index, int Path)
 	{
 		if (Finished() || !Valid(Index)) return false;
 		Structure& T = Towers[Index];
 		const int Price = T.Price(Path);
-		if (!Price || Coins < Price) return false;
+		if (!Price || !Afford(Price)) return false;
+		Arm& W = T.Merge >= 0 && Path == 1 ? T.Mate : T;
+		const int Way = T.Merge >= 0 ? W.Lead() : Path;
 		Coins -= Price; T.Paid += Price;
-		++(Path == 0 ? T.A : T.B);
+		++(Way ? W.B : W.A);
+		if (T.Merge < 0 && Way == 1 && T.B == 5 && (T.Type == Cannon || T.Type == Zap)) T.Prefer = Aim::Strong;
+		Support();
 		EffectAt(Cue::Build,T.Pos,T.Pos,T.Type,.4f);
 		return true;
 	}
@@ -67,7 +186,10 @@ namespace Tide
 	{
 		if (Finished() || !Valid(Index)) return false;
 		Coins += Towers[Index].Paid * 3 / 4;
+		const unsigned Id = Towers[Index].Id;
+		Things.erase(std::remove_if(Things.begin(), Things.end(), [Id](const Thing& X) { return X.Owner == Id; }), Things.end());
 		Towers.erase(Towers.begin()+Index);
+		Support();
 		return true;
 	}
 	int Match::RecipeFor(int First, int Second) const
@@ -75,7 +197,7 @@ namespace Tide
 		if (!Valid(First) || !Valid(Second) || First == Second) return -1;
 		const auto& L = Towers[First];
 		const auto& R = Towers[Second];
-		if (L.Merge >= 0 || R.Merge >= 0 || Distance(L.Pos,R.Pos) > 280 || L.A+L.B < 1 || R.A+R.B < 1) return -1;
+		if (L.Merge >= 0 || R.Merge >= 0 || Distance(L.Pos,R.Pos) > 280 || L.A+L.B < MergeNeeds || R.A+R.B < MergeNeeds) return -1;
 		for (int I = 0; I < Merges; ++I)
 		{
 			const auto& M = Recipes[I];
@@ -86,92 +208,29 @@ namespace Tide
 	int Match::Fuse(int First, int Second)
 	{
 		const int M = RecipeFor(First, Second);
-		if (Finished() || M < 0 || Coins < 60) return -1;
+		if (Finished() || M < 0 || !Afford(MergeCost)) return -1;
 		Structure& T = Towers[First];
-		const Structure& R = Towers[Second];
-		Coins -= 60; T.Paid += 60 + R.Paid;
-		T.A = std::max(T.A,R.A); T.B = std::max(T.B,R.B); T.Merge = M; T.Type = Recipes[M].A;
+		const Structure R = Towers[Second];
+		Coins -= MergeCost; T.Paid += MergeCost + R.Paid;
+		T.Mate = R;
+		if (T.Type != Recipes[M].A) std::swap(static_cast<Arm&>(T), T.Mate);
+		T.Merge = M; T.Kills += R.Kills; T.Dealt += R.Dealt; T.Ready = std::max(T.Ready, R.Ready); T.Special = 2;
+		for (Thing& X : Things) if (X.Owner == R.Id) X.Owner = T.Id;
 		EffectAt(Cue::Merge,R.Pos,T.Pos,M,.62f);
 		Towers.erase(Towers.begin()+Second);
+		Support();
 		return First - (First > Second ? 1 : 0);
 	}
-	void Match::Hit(Structure& T, Unit& U, int Type, float Power)
+	const Rung* Match::Ability(int Index) const
 	{
-		if (U.Health <= 0) return;
-		const bool Wet = U.Wet > 0;
-		float Safety = U.Boss() ? .2f : 1.f;
-		if (U.Type == Heavy && Type != Urchin && Type != Crab) Power *= .75f;
-		if (U.Type == Rubber && Type == Zap) Power *= .35f;
-		if (T.B >= 3 && U.Boss()) Power *= T.B == 6 ? 1.7f : 1.27f;
-		switch (Type)
+		if (!Valid(Index)) return nullptr;
+		const Structure& T = Towers[Index];
+		for (const Arm* W : { static_cast<const Arm*>(&T), &T.Mate })
 		{
-		case Cannon: U.Wet = 3.5f; if (T.B >= 3) U.Along -= 14 * Safety; break;
-		case Ice: U.Slow = 2.f; if (Wet || T.B >= 3) U.Held = (T.B == 6 ? .85f : .38f) * Safety; break;
-		case Fan: if (U.Type == Kite || U.Type == Captain) Power *= 2; U.Along -= (17 + T.B*4) * Safety; break;
-		case Zap: if (Wet) Power *= T.B >= 3 ? 2.4f : 2.f; break;
-		case Decoy: U.Held = (.85f + .1f*T.B) * Safety; break;
-		case Whirlpool: U.Wet = 4; U.Along -= (31 + T.B*8) * Safety; break;
-		case Ramp: U.Along -= (48 + T.B*11) * Safety; break;
-		case Light: U.Hot = 2.5f + T.B*.45f; break;
-		case Guard: U.Held = (.72f + .06f*T.A) * Safety; break;
-		case Signpost: U.Along -= (110 + T.B*19) * Safety; break;
-		default: break;
+			if (W->Type < 0) continue;
+			for (int Way = 0; Way < 2; ++Way)
+				for (int I = (Way ? W->B : W->A); I-- > 0;) if (Rungs[W->Type][Way][I].Cool > 0) return &Rungs[W->Type][Way][I];
 		}
-		// Even three fans cannot pin a boss or keep a whole wave at the entrance forever.
-		U.Along = std::max(0.f, U.Along);
-		U.Health -= Power;
-		U.Flash = .13f;
-		if (U.Health <= 0) ++T.Kills;
-	}
-
-	void Match::Attack(Structure& T)
-	{
-		if (T.Type == Bank || (T.Type == Volume && T.Merge < 0)) return;
-		Unit* Target = nullptr;
-		const float Reach = T.Reach();
-		for (Unit& U : Pack)
-		{
-			if (U.Health <= 0 || Distance(T.Pos,U.Pos) > Reach) continue;
-			if (!Target || (T.Has(Crab) ? U.Health > Target->Health : U.Along > Target->Along)) Target = &U;
-		}
-		if (!Target) return;
-		const int Main = T.Type == Volume ? Recipes[T.Merge].B : T.Type;
-
-		float Bonus = 1;
-		for (const auto& Other : Towers)
-			if (&T != &Other && Other.Has(Volume) && Distance(T.Pos,Other.Pos) <= Other.Reach())
-				Bonus = std::max(Bonus,Other.Cheer());
-		const float Power = Tune.Damage * T.Power() * Bonus;
-		// The two paths trade area and cadence for individual hits. A fusion uses both attacks.
-		T.Kick = .17f; T.Wait = T.Interval();
-		for (int Part = 0; Part < (T.Merge >= 0 ? 2 : 1); ++Part)
-		{
-			const int Type = Part ? Recipes[T.Merge].B : T.Type;
-			if (Type == Volume) continue;
-			const bool Group = Type == Cannon || Type == Zap || Type == Whirlpool || Type == Fan || Type == Shirt || T.A >= 3;
-			const float HitPower = Kits[Type].Hit * Power * (T.Merge >= 0 ? 1.14f : 1.f);
-			const Point Impact = Target->Pos;
-			EffectAt(Cue::Shot,T.Pos,Impact,Type,.23f);
-			Hit(T,*Target,Type,HitPower);
-			if (!Group) continue;
-			int Remaining = T.A == 6 ? 10 : 2 + T.A/2;
-			for (Unit& U : Pack)
-			{
-				if (&U == Target || U.Health <= 0 || Distance(Impact,U.Pos) > 92 + 15*T.A) continue;
-				Hit(T,U,Type,HitPower * (Type == Shirt || Type == Zap ? .9f : .55f));
-				if (Type == Zap || Type == Shirt) EffectAt(Cue::Shot,Impact,U.Pos,Type,.15f);
-				if (--Remaining == 0) break;
-			}
-		}
-		if (T.Merge >= 0 && T.Special <= 0)
-		{
-			T.Special = 6.f;
-			EffectAt(Cue::Merge,T.Pos,Target->Pos,T.Merge,.55f);
-			for (Unit& U : Pack) if (U.Health > 0 && Distance(U.Pos,Target->Pos) <= 204)
-			{
-				U.Held = U.Boss() ? .28f : 1.2f;
-				Hit(T,U,Main,52.f*Power);
-			}
-		}
+		return nullptr;
 	}
 }

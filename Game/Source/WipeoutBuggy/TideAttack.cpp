@@ -1,0 +1,833 @@
+// What towers do: aiming, attacks, what they give each other, things on the path, abilities and what merges do together.
+#include "TideDefense.h"
+#include <algorithm>
+#include <cmath>
+
+namespace Tide
+{
+	namespace
+	{
+		// Both arms of a merged tower, or the only one.
+		struct Arms
+		{
+			Arm* List[2]; int Count;
+			explicit Arms(Structure& T) : List{ &T, &T.Mate }, Count(T.Merge >= 0 ? 2 : 1) {}
+			Arm** begin() { return List; }
+			Arm** end() { return List + Count; }
+		};
+		float Pause(const Structure& T, const Arm& W)
+		{
+			float I = Kits[W.Type].Interval;
+			switch (W.Type)
+			{
+			case Cannon: if (W.B >= 6) I = .2f; else if (W.B >= 5) I *= 1.25f; break;
+			case Ice: if (W.B >= 3) I = .3f; break;
+			case Zap: if (W.B >= 1) I *= .8f; if (W.B >= 3) I *= 1.6f; break;
+			case Decoy: if (W.B >= 2) I *= .75f; break;
+			case Ramp: if (W.A >= 2) I /= 1 + .1f*std::min(5.f, W.Rush); break;
+			case Light: if (W.A >= 3) I *= .5f; break;
+			case Guard: if (W.B >= 2) I *= .75f; break;
+			case Urchin: if (W.A >= 1) I *= .72f; break;
+			case Crab: if (W.B >= 1) I *= .8f; break;
+			default: break;
+			}
+			return I / (T.Fast * (T.Hurry > 0 ? 2.f : 1.f));
+		}
+	}
+
+	float Match::Might(const Structure& T, const Arm& W) const
+	{
+		constexpr float M[Steps+1] = { 1, 1.2f, 1.5f, 2.1f, 3.2f, 5.2f, 8.5f };
+		return M[W.Top()] * T.Strong * Tune.Damage * (T.Merge >= 0 ? 1.15f : 1.f);
+	}
+	Structure* Match::Owner(unsigned Id)
+	{
+		for (auto& T : Towers) if (T.Id == Id) return &T;
+		return nullptr;
+	}
+	bool Match::Can(const Structure& T, const Arm& W, const Unit& U) const
+	{
+		return !U.Away() && (!U.Aloft() || Kits[W.Type].Air || T.High);
+	}
+	std::vector<Unit*> Match::Near(Point C, float R)
+	{
+		std::vector<Unit*> Found;
+		for (Unit& U : Pack) if (!U.Away() && Distance(C,U.Pos) <= R) Found.push_back(&U);
+		return Found;
+	}
+	std::vector<Unit*> Match::Pick(const Structure& T, const Arm& W, float Reach, int Count)
+	{
+		std::vector<Unit*> Found;
+		const bool bSight = T.Sight || W.Type == Light;
+		const float Sky = W.Type == Fan && W.B >= 3 ? Reach*1.8f : Reach;
+		for (Unit& U : Pack)
+			if (Can(T,W,U) && (!U.Unseen() || bSight) && Distance(T.Pos,U.Pos) <= (U.Aloft() ? Sky : Reach)) Found.push_back(&U);
+		const auto Left = [this](const Unit* U) { return Roads[U->Way].Length - U->Along; };
+		const auto Before = [&](const Unit* L, const Unit* R)
+		{
+			switch (T.Prefer)
+			{
+			case Aim::Last: return Left(L) > Left(R);
+			case Aim::Strong: return L->Health != R->Health ? L->Health > R->Health : Left(L) < Left(R);
+			case Aim::Close: return Distance(T.Pos,L->Pos) < Distance(T.Pos,R->Pos);
+			default: return Left(L) < Left(R);
+			}
+		};
+		if (int(Found.size()) > Count)
+		{
+			std::partial_sort(Found.begin(), Found.begin()+Count, Found.end(), Before);
+			Found.resize(size_t(Count));
+		}
+		else std::sort(Found.begin(), Found.end(), Before);
+		return Found;
+	}
+	bool Match::Spot(const Structure& T, float Reach, int& Way, float& Along)
+	{
+		int Seen = 0;
+		for (int R = 0; R < int(Roads.size()); ++R)
+		{
+			if (Dry() >= 0 && R != Dry()) continue;
+			for (float S = 30; S < Roads[R].Length-40; S += 27)
+			{
+				const Point P = Roads[R].At(S);
+				if (Distance(P,T.Pos) > Reach) continue;
+				bool bFree = true;
+				for (const Thing& X : Things) if (X.Pace == 0 && Distance(X.Pos,P) < 25) { bFree = false; break; }
+				if (bFree && Roll() * float(++Seen) < 1) { Way = R; Along = S; }
+			}
+		}
+		return Seen > 0;
+	}
+	void Match::Lay(Structure& T, Item What, int Way, float Along, float Lasts, float Size, float Hit, float Pace, int Uses, int Rank)
+	{
+		Thing X;
+		X.What = What; X.Way = Way; X.Along = std::clamp(Along, 0.f, Roads[Way].Length); X.Pos = Roads[Way].At(X.Along);
+		X.Life = X.Total = Lasts; X.Size = Size; X.Hit = Hit; X.Pace = Pace; X.Uses = Uses; X.Rank = Rank; X.Owner = T.Id; X.Id = ++Ids;
+		Things.push_back(X);
+	}
+
+	// Every hit goes through here, so weaknesses, armour and shields count for everything alike.
+	void Match::Hurt(Structure* T, Unit& U, int What, float Power, bool Quiet)
+	{
+		if (U.Health <= 0 || U.Down > 0) return;
+		const Visitor& V = Visitors[U.Type];
+		if (V.Weak & What) Power *= 1.6f;
+		if (V.Tough & What) Power *= .35f;
+		if ((What & Shock) && U.Wet > 0) Power *= 2;
+		if (U.Weak > 0) Power *= 1 + U.WeakBy;
+		if (U.Iced > 0 && U.Held > 0) Power *= 2;
+		if (U.Soft > 0) Power *= 1.6f;
+		if (!(What & (Spine | Heat)) && !Quiet && U.Armour > 0) Power = std::max(Power*.2f, Power - U.Armour);
+		if (U.Type == Giant && T)
+		{
+			// A shield in front: only towers he has already passed hit him properly.
+			const Point Ahead = Roads[U.Way].At(U.Along+8) - Roads[U.Way].At(U.Along-8), Way = T->Pos - U.Pos;
+			if (Ahead.X*Way.X + Ahead.Y*Way.Y > 0) Power *= .4f;
+		}
+		if (U.Type == Gouda && U.Ring > 0) { if (!Quiet) --U.Ring; Power *= .12f; }
+		if (U.Type == Balloon) Power = std::min(Power, U.Max/8);
+		const float Took = std::min(U.Health, Power);
+		U.Health -= Power;
+		if (!Quiet) U.Flash = .13f;
+		if (T) T->Dealt += Took;
+		if (U.Health > 0) return;
+		if (T)
+		{
+			++T->Kills;
+			for (Arm* W : Arms(*T)) if (W->Type == Ramp) W->Rush = std::min(5.f, W->Rush+1);
+		}
+		if (U.Iced >= 2 && U.Held > 0)
+		{
+			U.Iced = 0;
+			EffectAt(Cue::Blast,U.Pos,U.Pos,Ice,.35f,95);
+			for (Unit* F : Near(U.Pos,95)) Hurt(T,*F,Cold,std::min(U.Max*.35f, 260.f));
+		}
+	}
+	// Holding and pushing the same rider again and again works less and less.
+	void Match::Hold(Unit& U, float Seconds, bool Strong)
+	{
+		if (U.Type == Roller || U.Linked || U.Is(Stays)) return;
+		if (U.Boss()) Seconds *= .2f;
+		else if (U.Is(Large) && !Strong) Seconds *= .4f;
+		Seconds /= 1 + U.Tired;
+		U.Tired += Seconds * .55f;
+		U.Held = std::max(U.Held, Seconds);
+	}
+	void Match::Push(Unit& U, float Far, bool Strong)
+	{
+		if (U.Linked || U.Is(Stays)) return;
+		if (U.Type == Thermidor && U.Soft <= 0 && (U.Tilt += Far) > 130)
+		{
+			U.Tilt = 0; U.Soft = 3; U.Held = 3;
+			EffectAt(Cue::Horn,U.Pos,U.Pos,U.Type,.5f);
+		}
+		if (U.Boss()) Far *= .15f;
+		else if (U.Is(Large) && !Strong) Far *= .35f;
+		if (U.Type == Roller) Far *= 1.8f;
+		Far /= 1 + U.Tired;
+		U.Tired += Far / 260;
+		U.Along = std::max(0.f, U.Along - Far);
+	}
+	void Match::Chill(Unit& U, float Seconds, float By)
+	{
+		if (U.Boss()) By *= .4f;
+		if (U.Slow <= 0 || By >= U.SlowBy) U.SlowBy = By;
+		U.Slow = std::max(U.Slow, Seconds);
+	}
+	void Match::Weaken(Unit& U, float Seconds, float By)
+	{
+		if (U.Weak <= 0 || By >= U.WeakBy) U.WeakBy = By;
+		U.Weak = std::max(U.Weak, Seconds);
+	}
+	void Match::Ignite(Structure& T, Unit& U, float Seconds, float Each)
+	{
+		if (U.Hot <= 0 || Each >= U.Burn) { U.Burn = Each; U.Burner = T.Id; }
+		U.Hot = std::max(U.Hot, Seconds);
+	}
+
+	// What towers give their neighbours. Two of the same kind don't add up, different kinds do.
+	void Match::Support()
+	{
+		for (auto& T : Towers) { T.Fast = T.Strong = T.Far = T.Cheap = 1; T.Sight = T.High = T.Steady = false; }
+		std::vector<std::vector<float>> Fast(Kinds, std::vector<float>(Towers.size())), Strong = Fast, Far = Fast;
+		std::vector<float> Reach;
+		for (size_t G = 0; G < Towers.size(); ++G)
+		{
+			Structure& Giver = Towers[G];
+			if (Giver.Asleep > 0) continue;
+			for (Arm* W : Arms(Giver))
+			{
+				const int A = W->A, B = W->B;
+				if (W->Type != Volume && W->Type != Bank && W->Type != Fan && W->Type != Zap && W->Type != Light && W->Type != Guard) continue;
+				const float R = Giver.Reach(*W) + (W->Type == Light ? -90.f : 0.f);
+				std::vector<std::pair<int,size_t>> Best;
+				for (size_t I = 0; I < Towers.size(); ++I)
+				{
+					Structure& T = Towers[I];
+					const float D = Distance(T.Pos,Giver.Pos);
+					const bool bNear = D <= R;
+					const auto Give = [I](std::vector<std::vector<float>>& To, int Kind, float V) { To[Kind][I] = std::max(To[Kind][I], V); };
+					if (W->Type == Volume)
+					{
+						constexpr float Talk[Steps+1] = { .15f, .22f, .25f, .36f, .46f, .58f, .72f };
+						if (I != G && (bNear || B >= 6)) { Give(Strong,Volume,Giver.Loud > 0 ? 1.4f : Talk[A]); T.Steady = true; }
+						if (I != G && B >= 1 && (bNear || B >= 5) && T.Type != Volume && T.Type != Bank) Best.push_back({ -T.Paid, I });
+					}
+					if (I == G || !bNear) { if (I == G && W->Type == Guard && B >= 4) T.Steady = true; if (!(W->Type == Light && B >= 6)) continue; }
+					if (W->Type == Fan) { if (B >= 1) Give(Fast,Fan,.1f); if (B >= 2) T.High = true; if (B >= 5) Give(Far,Fan,.2f); }
+					if (W->Type == Zap && B >= 4) Give(Fast,Zap,B >= 5 ? .25f : .2f);
+					if (W->Type == Light) { if (B >= 1) Give(Far,Light,B >= 6 ? .25f : .12f); if (B >= 2) T.Sight = true; }
+					if (W->Type == Guard && B >= 4) T.Steady = true;
+					if (W->Type == Bank && W->A >= 4) T.Cheap = .85f;
+				}
+				if (Best.empty()) continue;
+				std::sort(Best.begin(), Best.end());
+				const size_t Tapes = B >= 5 ? 5 : B >= 3 ? 3 : 1;
+				for (size_t I = 0; I < std::min(Tapes, Best.size()); ++I)
+				{
+					float& F = Fast[Volume][Best[I].second]; F = std::max(F, B >= 6 ? .6f : B >= 4 ? .45f : B >= 2 ? .35f : .2f);
+					if (B >= 4) { float& S = Strong[Bank][Best[I].second]; S = std::max(S, B >= 6 ? .4f : .2f); }
+				}
+			}
+		}
+		for (size_t I = 0; I < Towers.size(); ++I) for (int K = 0; K < Kinds; ++K)
+		{
+			Towers[I].Fast *= 1 + Fast[K][I]; Towers[I].Strong *= 1 + Strong[K][I]; Towers[I].Far *= 1 + Far[K][I];
+		}
+	}
+
+	void Match::Work(Structure& T, float Dt)
+	{
+		T.Special -= Dt; T.Ready = std::max(0.f, T.Ready-Dt); T.Hurry -= Dt; T.Loud -= Dt; T.Stored = std::min(60.f, T.Stored+Dt);
+		if ((T.Asleep -= Dt) > 0) return;
+		const bool bBeat = int(Time*2) != int((Time-Dt)*2);
+		for (Arm* W : Arms(T))
+		{
+			W->Rush = std::max(0.f, W->Rush - Dt*.6f);
+			if (bBeat && W->Type == Ice && W->A >= 2)
+				for (Unit* U : Near(T.Pos,T.Reach(*W)))
+				{
+					Chill(*U,.7f,W->A >= 5 ? .45f : .2f);
+					if (W->A >= 5) Hurt(&T,*U,Cold,5*Might(T,*W),true);
+				}
+			if (bBeat && W->Type == Light && W->A >= 6)
+				for (Unit* U : Near(T.Pos,T.Reach(*W))) Ignite(T,*U,1.2f,9*Might(T,*W));
+			if ((W->Wait -= Dt) > 0) continue;
+			if (Fire(T,*W)) { W->Wait = Pause(T,*W); T.Kick = .17f; }
+			else W->Wait = .06f;
+		}
+		if (T.Merge >= 0 && T.Special <= 0) Perform(T);
+	}
+
+	bool Match::Fire(Structure& T, Arm& W)
+	{
+		const int A = W.A, B = W.B;
+		const Kit& K = Kits[W.Type];
+		const float P = K.Hit * Might(T,W), Reach = T.Reach(W);
+		if (W.Type == Volume || (W.Type == Bank && B == 0)) return false;
+		const auto Shoot = [&](Point To, float Seconds = .23f) { EffectAt(Cue::Shot,T.Pos,To,W.Type,Seconds); };
+		const auto Blast = [&](Point At, float R) { EffectAt(Cue::Blast,At,At,W.Type,.3f,R); };
+		const auto Group = [&](Point C, float R) { auto G = Near(C,R); G.erase(std::remove_if(G.begin(),G.end(),[&](Unit* U){ return !Can(T,W,*U); }),G.end()); return G; };
+		const auto Drain = [&](Unit& U)
+		{
+			if (U.Boss() || U.Health <= 0 || U.Health > U.Max * (B >= 4 ? .3f : .2f)) return;
+			Hurt(&T,U,Water,1.e6f,true);
+			U.Health = std::min(U.Health, 0.f);
+			if (B >= 5) { Blast(U.Pos,95); for (Unit* F : Group(U.Pos,95)) Hurt(&T,*F,Water,P*1.6f); }
+		};
+
+		if (W.Type == Urchin)
+		{
+			int Mine = 0;
+			for (const Thing& X : Things) Mine += X.Owner == T.Id && X.What != Item::Tornado;
+			const bool bSister = B >= 3;
+			const int Most = bSister ? 2 : 5 + (A >= 1 ? 3 : 0) + (A >= 3 ? 4 : 0) + (A >= 5 ? 6 : 0);
+			bool bDid = false;
+			for (int I = 0; I < (A >= 3 && !bSister ? 3 : 1) && Mine < Most; ++I, ++Mine)
+			{
+				int Way = 0; float Along = 0;
+				if (A >= 5 && Mine % 3 == 0)
+				{
+					Way = Dry() >= 0 ? Dry() : int(Roll()*float(Roads.size())) % int(Roads.size());
+					Along = Roads[Way].Length - 60 - Roll()*220;
+				}
+				else if (!Spot(T,Reach,Way,Along)) break;
+				Shoot(Roads[Way].At(Along),.35f);
+				if (bSister) Lay(T,Item::Sister,Way,Along,1.e6f,44,P*2.6f,0,14,W.Top()*16+B);
+				else Lay(T,Item::Urchin,Way,Along,1.e6f,24,P*(B >= 1 ? 1.7f : 1.f),0,A >= 3 ? 4 : 3,A >= 3 ? 48 : B);
+				bDid = true;
+			}
+			if (A >= 4)
+				for (Unit* U : Pick(T,W,Reach*1.15f,3)) { Shoot(U->Pos); Hurt(&T,*U,Spine,P*1.5f); bDid = true; }
+			return bDid;
+		}
+
+		auto Aimed = Pick(T,W,Reach,W.Type == Guard ? 24 : W.Type == Cannon && A >= 3 ? 40 : 8);
+		if (Aimed.empty()) return false;
+		Unit& First = *Aimed.front();
+		++W.Shots;
+		switch (W.Type)
+		{
+		case Cannon:
+		{
+			if (B >= 3)
+			{
+				// One straight jet through everybody. At six it stays on and grows hotter.
+				W.Ramp = W.Focus == First.Id ? std::min(3.f, W.Ramp + (B >= 6 ? .06f : 0.f)) : 0.f;
+				W.Focus = First.Id;
+				const float Hit = P * (B >= 6 ? .95f*(1+W.Ramp) : B >= 5 ? 5.4f : 2.1f);
+				const Point D = First.Pos - T.Pos; const float L = std::max(1.f, Distance(First.Pos,T.Pos));
+				const Point To = T.Pos + D*(std::min(Reach, L+170)/L);
+				Shoot(To, B >= 6 ? .22f : .25f);
+				for (Unit* U : Group(T.Pos,Reach+20))
+				{
+					const Point E = U->Pos - T.Pos;
+					const float S = (E.X*D.X + E.Y*D.Y)/L, Off = std::fabs(E.X*D.Y - E.Y*D.X)/L;
+					if (S < 0 || S > L+170 || Off > 27) continue;
+					U->Wet = 3.5f; U->Shown = 1.e6f;
+					Hurt(&T,*U,B >= 4 ? Water|Heat : Water,U == &First ? Hit : Hit*.6f);
+					if (B >= 4) Ignite(T,*U,3,P*.55f);
+				}
+				break;
+			}
+			std::vector<Unit*> Marks = { &First };
+			if (A >= 3) for (Unit* U : Aimed) if (Distance(U->Pos,First.Pos) > 120) { Marks.push_back(U); break; }
+			for (Unit* M : Marks)
+			{
+				const Point C = M->Pos;
+				const float R = 58.f + (A >= 1 ? 26.f : 0.f);
+				Shoot(C); Blast(C,R);
+				for (Unit* U : Group(C,R))
+				{
+					U->Wet = 3.5f; U->Shown = 1.e6f;
+					Hurt(&T,*U,Water,P*(B >= 2 ? 1.7f : 1.f)*(U == M ? 1.25f : 1.f));
+					if (A >= 2) Push(*U,15);
+				}
+				if (A >= 4) Lay(T,Item::Wave,M->Way,M->Along+40,A >= 5 ? 1.15f : .75f,A >= 5 ? 74.f : 50.f,P*(A >= 5 ? 1.15f : .8f),400,1000,A);
+			}
+			break;
+		}
+		case Ice:
+			if (B >= 3)
+			{
+				Shoot(First.Pos,.32f);
+				First.Iced = std::max(First.Iced, B >= 5 ? 2 : B >= 4 ? 1 : 0);
+				if (First.Boss() || First.Is(Large) || First.Linked || First.Type == Roller) { Chill(First,1,.6f); Hold(First,.3f); }
+				else First.Held = std::max(First.Held,.36f);
+				Hurt(&T,First,Cold,P*(B >= 5 ? 2.f : 1.35f));
+				for (Unit* U : Group(First.Pos,62)) if (U != &First) { Chill(*U,1.5f,.35f); Hurt(&T,*U,Cold,P*.35f); }
+				break;
+			}
+			Shoot(First.Pos); Blast(First.Pos,A >= 3 ? 88.f : 62.f);
+			for (Unit* U : Group(First.Pos,A >= 3 ? 88.f : 62.f))
+			{
+				Chill(*U,2.2f,A >= 1 ? .5f : .35f);
+				Hurt(&T,*U,A >= 3 ? Cold|Blow : Cold,P*(A >= 3 ? 2.3f : 1.f));
+			}
+			Hold(First,B >= 2 ? 1.1f : .5f);
+			if (A >= 4 && W.Shots%4 == 0)
+			{
+				int Way = 0; float Along = 0;
+				if (Spot(T,Reach,Way,Along)) Lay(T,Item::Snowman,Way,Along,9,44,P*2,0,A >= 5 ? 6 : 4,A);
+			}
+			break;
+		case Fan:
+		{
+			Shoot(First.Pos,.3f);
+			for (Unit* U : Group(First.Pos,74))
+			{
+				if (U->Is(Flies)) { U->Low = B >= 3 ? 4.5f : 2.5f; if (U->Type == Captain && U->Soft <= 0) U->Soft = 1.5f; }
+				U->Shown = 1.e6f;
+				Hurt(&T,*U,Wind,P*(B >= 4 ? 4.2f : B >= 3 ? 2.2f : 1.f));
+				Push(*U,(A >= 2 ? 44.f : 27.f) + (B >= 4 ? 25.f : 0.f), B >= 4);
+				if (A >= 3 && !U->Is(Large) && !U->Boss()) { Hold(*U,.45f); Hurt(&T,*U,Blow,P*1.5f); }
+			}
+			if (A >= 4 && W.Shots%(A >= 5 ? 3 : 4) == 0)
+				for (int I = 0; I < (A >= 5 ? 2 : 1); ++I) Lay(T,Item::Tornado,First.Way,First.Along+90+I*110,2.6f,60,P*(A >= 5 ? 3.4f : 2.8f),190,1000,A);
+			break;
+		}
+		case Zap:
+		{
+			if (B >= 3)
+			{
+				Shoot(First.Pos,.28f);
+				Hold(First,.35f);
+				Hurt(&T,First,Shock,P*(B >= 5 ? 7.5f : 4.4f)*(B >= 5 && First.Boss() ? 1.5f : 1.f));
+			}
+			else
+			{
+				std::vector<Unit*> Hit;
+				Unit* Now = &First; Point From = T.Pos; float Power = P;
+				for (int I = 0; Now && I < (A >= 2 ? 7 : 3); ++I)
+				{
+					EffectAt(Cue::Shot,From,Now->Pos,Zap,.18f);
+					Hit.push_back(Now); From = Now->Pos;
+					const bool bWet = Now->Wet > 0;
+					Hurt(&T,*Now,Shock,Power*(A >= 1 ? 1.3f : 1.f));
+					if (B >= 2) Hold(*Now,.3f);
+					if (A >= 3 && bWet) for (Unit* U : Group(From,66)) if (U != Now) Hurt(&T,*U,Shock,P*.45f);
+					Power *= .88f; Now = nullptr; float Best = 135;
+					for (Unit* U : Group(From,135)) if (Distance(From,U->Pos) < Best && std::find(Hit.begin(),Hit.end(),U) == Hit.end()) { Best = Distance(From,U->Pos); Now = U; }
+				}
+			}
+			if (A >= 4)
+			{
+				int Mine = 0;
+				for (const Thing& X : Things) Mine += X.Owner == T.Id && X.What == Item::Cloud;
+				int Way = 0; float Along = 0;
+				if (Mine < (A >= 5 ? 3 : 1) && Spot(T,Reach,Way,Along)) Lay(T,Item::Cloud,Way,Along,8,105,P*1.1f,0,1000,A);
+			}
+			break;
+		}
+		case Decoy:
+		{
+			const int Most = (A >= 2 ? 6 : 3) + (A >= 4 ? 3 : 0);
+			const Point C = First.Pos;
+			Shoot(C,.35f);
+			if (B >= 3)
+			{
+				const float R = B >= 4 ? 118.f : 90.f;
+				Blast(C,R);
+				for (Unit* U : Group(C,R)) { Hurt(&T,*U,Blow,P*(B >= 4 ? 6.f : 4.2f)); if (B >= 5) Ignite(T,*U,3,P*1.3f); }
+			}
+			int N = 0;
+			for (Unit* U : Group(C,105))
+			{
+				if (++N > Most) break;
+				Hold(*U,A >= 2 ? 1.35f : .95f,A >= 4);
+				Hurt(&T,*U,Blow,P*(A >= 3 ? 3.2f : B >= 1 ? 2.6f : 1.f));
+				if (A >= 3) Hold(*U,.3f,A >= 4);
+				if (A >= 5 && !U->Purse) U->Purse = 2;
+			}
+			break;
+		}
+		case Whirlpool:
+		{
+			std::vector<Point> Pools;
+			for (Unit* M : Aimed)
+			{
+				bool bFar = true;
+				for (Point C : Pools) if (Distance(C,M->Pos) < 95) bFar = false;
+				if (!bFar) continue;
+				const Point C = M->Pos; const int Way = M->Way; const float At = M->Along;
+				Pools.push_back(C);
+				const float R = A >= 1 ? 105.f : 80.f;
+				EffectAt(Cue::Blast,C,C,Whirlpool,.8f,R);
+				auto In = Group(C,R);
+				if (In.size() > 12) In.resize(12);
+				for (Unit* U : In)
+				{
+					if (U->Way == Way && !U->Boss() && (!U->Is(Large) || A >= 5) && !U->Linked) U->Along += (At-U->Along) * .75f/(1+U->Tired*.5f);
+					U->Wet = B >= 2 ? 9.f : 4.f; U->Shown = 1.e6f;
+					if (A >= 5) U->Armour = 0;
+					Hold(*U,A >= 2 ? 1.25f : .8f,A >= 5);
+					if (A >= 1) Weaken(*U,3,.18f);
+					Hurt(&T,*U,Water,P*(B >= 1 ? 1.5f : 1.f) + (A >= 4 ? P*.3f*std::min(8.f,float(In.size()-1)) : 0.f));
+					if (B >= 3) Drain(*U);
+				}
+				if (Pools.size() >= (A >= 3 ? 3u : 1u)) break;
+			}
+			if (B >= 4)
+			{
+				Unit* Top = nullptr;
+				for (Unit* U : Group(T.Pos,Reach)) if (!Top || U->Health > Top->Health) Top = U;
+				if (Top) { Shoot(Top->Pos,.4f); Hurt(&T,*Top,Water,P*7); Drain(*Top); }
+			}
+			break;
+		}
+		case Ramp:
+		{
+			const int Shots = A >= 5 ? 3 : B >= 4 ? 2 : 1;
+			for (int I = 0; I < Shots && I < int(Aimed.size()); ++I)
+			{
+				Unit& U = *Aimed[I];
+				const Point C = U.Pos; const float At = U.Along; const int Way = U.Way;
+				Shoot(C);
+				if (A >= 3) { Blast(C,68); for (Unit* F : Group(C,68)) if (F != &U) { Hurt(&T,*F,Blow|Heat,P*.75f); Ignite(T,*F,2.5f,P*.2f); } }
+				Hurt(&T,U,A >= 3 ? Blow|Heat : Blow,P*(B >= 2 ? 1.6f : 1.f)*(B >= 5 && U.Is(Large) ? 2.f : 1.f));
+				Push(U,B >= 3 ? 170.f : A >= 1 ? 62.f : 40.f,B >= 5);
+				if (B >= 3) for (Unit& F : Pack) if (&F != &U && F.Way == Way && F.Along < At+20 && F.Along > At-190 && Can(T,W,F)) Hurt(&T,F,Blow,P*(B >= 5 ? 1.5f : .95f));
+			}
+			if (A >= 4 && W.Shots%5 == 0) { Blast(T.Pos,Reach); for (Unit* U : Group(T.Pos,Reach)) Hold(*U,.9f,true); }
+			break;
+		}
+		case Light:
+		{
+			const int Beams = A >= 5 ? 4 : A >= 2 ? 2 : 1;
+			W.Ramp = A >= 3 && W.Focus == First.Id ? std::min(1.8f,W.Ramp+.14f) : 0;
+			W.Focus = First.Id;
+			for (int I = 0; I < Beams && I < int(Aimed.size()); ++I)
+			{
+				Unit& U = *Aimed[I];
+				Shoot(U.Pos,.3f);
+				const auto Lit = [&](Unit& F, float Share)
+				{
+					F.Shown = std::max(F.Shown,4.f);
+					Hurt(&T,F,Heat,P*Share*(I ? 1.f : 1+W.Ramp));
+					Ignite(T,F,3,P*Share*(A >= 1 ? .42f : .28f));
+					if (B >= 3) Weaken(F,3,.25f);
+				};
+				const Point C = U.Pos;
+				Lit(U,A >= 3 ? .85f : 1.f);
+				if (B >= 4 || A >= 4) for (Unit* F : Group(C,B >= 4 ? 85.f : 60.f)) if (F != &U) Lit(*F,B >= 4 ? .8f : .45f);
+			}
+			break;
+		}
+		case Guard:
+		{
+			const int Most = A >= 5 ? 6 : A >= 1 ? 3 : 2;
+			int N = 0;
+			for (int Round = 0; Round < 2 && N < Most; ++Round)
+				for (Unit* U : Aimed)
+				{
+					if (N >= Most) break;
+					if ((Round == 0) != (U->Held <= 0) || U->Health <= 0) continue;
+					++N;
+					Shoot(U->Pos,.3f);
+					Hold(*U,A >= 2 ? 1.5f : 1.05f,A >= 3);
+					Hurt(&T,*U,Blow,P*(A >= 3 ? 1.6f : 1.f)*(B >= 3 ? 1.5f : 1.f));
+					if (A >= 4 || B >= 3)
+					{
+						const Point C = U->Pos;
+						Blast(C,B >= 3 ? 72.f : 58.f);
+						for (Unit* F : Group(C,B >= 3 ? 72.f : 58.f)) if (F != U) { Hurt(&T,*F,Blow,P*(B >= 3 ? 1.1f : .9f)); if (B >= 3) Hold(*F,.7f); }
+					}
+				}
+			break;
+		}
+		case Crab:
+		{
+			std::vector<Unit*> Marks;
+			if (B >= 6)
+			{
+				Unit* Best = &First; size_t Most = 0;
+				for (Unit* U : Group(T.Pos,Reach)) if (const size_t N = Near(U->Pos,85).size(); N > Most) { Most = N; Best = U; }
+				Marks.push_back(Best);
+			}
+			else Marks.push_back(&First);
+			for (Unit* U : Aimed) if (int(Marks.size()) < (B >= 5 ? 4 : 1) && U != Marks[0]) Marks.push_back(U);
+			for (size_t I = 0; I < Marks.size(); ++I)
+			{
+				Unit& U = *Marks[I];
+				const Point C = U.Pos; const float At = U.Along; const int Way = U.Way;
+				const float Hit = P*(I ? .5f : 1.f)*(A >= 1 ? 1.35f : 1.f)*(B >= 4 ? 1.5f : 1.f);
+				Shoot(C,.3f);
+				Hurt(&T,U,Blow,Hit*(A >= 5 && (U.Is(Large) || U.Boss()) ? 1.9f : 1.f));
+				if (A >= 2) Ignite(T,U,3,P*.2f);
+				const float R = B >= 6 ? 90.f : A >= 3 ? 80.f : 0.f;
+				if (R > 0) { Blast(C,R); for (Unit* F : Group(C,R)) if (F != &U) { Hurt(&T,*F,Blow,Hit*.7f); if (A >= 3) Ignite(T,*F,3,P*.2f); } }
+				if (B >= 3 && I == 0) for (Unit& F : Pack) if (&F != &U && F.Way == Way && std::fabs(F.Along-At) < 150 && Can(T,W,F)) Hurt(&T,F,Blow,Hit*.45f);
+			}
+			if (A >= 4) for (int I = 0; I < (A >= 5 ? 4 : 2); ++I)
+			{
+				Unit& U = *Aimed[size_t(Roll()*float(Aimed.size())) % Aimed.size()];
+				Shoot(U.Pos,.35f); Hurt(&T,U,Blow,P*.7f);
+			}
+			break;
+		}
+		case Shirt:
+		{
+			int N = 0;
+			for (Unit* U : Aimed)
+			{
+				if (N >= (B >= 3 ? 1 : A >= 3 ? 3 : A >= 1 ? 2 : 1)) break;
+				if (U->Boss() || U->Is(Stays) || (U->Is(Large) && B < 4)) { continue; }
+				++N;
+				Shoot(U->Pos,.35f);
+				U->Side = U->SideFull = 3.4f + (A >= 2 ? 1.4f : 0.f) + (B >= 2 ? 1.4f : 0.f) + (B >= 3 ? 1.5f : 0.f);
+				U->SideHit = P * (B >= 3 ? 5.f : B >= 1 ? 1.6f : 1.f) * (B >= 4 && U->Is(Large) ? 1.6f : 1.f);
+				U->Team = (A >= 4 ? 1 : 0) | (A >= 5 ? 2 : 0) | (B >= 5 ? 4 : 0);
+				U->Burner = T.Id; U->Beat = 0; U->Held = 0;
+			}
+			if (!N) { Shoot(First.Pos); Hurt(&T,First,Blow,P*2.5f); }
+			break;
+		}
+		case Signpost:
+		{
+			int N = 0;
+			for (Unit* U : Aimed)
+			{
+				if (N++ >= (A >= 4 ? 4 : A >= 1 ? 2 : 1)) break;
+				Shoot(U->Pos,.4f);
+				Hurt(&T,*U,Blow,P*(B >= 1 ? 3.f : 1.f));
+				Push(*U,A >= 2 ? 215.f : 145.f,A >= 5);
+				if (A >= 3) Hold(*U,1,A >= 5);
+				if (A >= 4) Weaken(*U,4,.35f);
+				if (B >= 2) Chill(*U,3,.4f);
+			}
+			if (B >= 3)
+			{
+				const Point C = First.Pos; const float At = First.Along; const int Way = First.Way;
+				if (B >= 4) for (Unit* U : Group(C,130)) if (U->Way == Way)
+				{
+					if (!U->Is(Large) && !U->Boss()) U->Along += (At-U->Along)*.8f;
+					Hold(*U,.8f);
+				}
+				Lay(T,Item::Bus,Way,At+150,1.6f,B >= 5 ? 88.f : 66.f,P*(B >= 5 ? 9.f : 6.f),330,1000,B);
+			}
+			break;
+		}
+		case Bank:
+		{
+			Shoot(First.Pos,.35f);
+			if (B >= 5) for (Unit* U : Group(T.Pos,Reach)) { U->Armour = 0; Weaken(*U,3,.15f); }
+			Hurt(&T,First,Blow,(B >= 3 ? 95.f : 26.f)*Might(T,W));
+			break;
+		}
+		default: break;
+		}
+		return true;
+	}
+
+	void Match::Move(Thing& X, float Dt)
+	{
+		X.Life -= Dt;
+		if (X.Pace > 0) { X.Along -= X.Pace*Dt; if (X.Along <= 0) { X.Life = 0; return; } X.Pos = Roads[X.Way].At(X.Along); }
+		Structure* T = Owner(X.Owner);
+		if (!T) { X.Life = 0; return; }
+		if (X.What == Item::Cloud)
+		{
+			if ((X.Beat -= Dt) > 0) return;
+			X.Beat = .75f;
+			int N = 0;
+			for (Unit* U : Near(X.Pos,X.Size)) { if (++N > 4) break; Hurt(T,*U,Shock,X.Hit); EffectAt(Cue::Shot,X.Pos,U->Pos,Zap,.15f); }
+			return;
+		}
+		const bool bSpiny = X.What == Item::Urchin || X.What == Item::Sister;
+		const float Wide = X.Pace > 0 ? 9.f + X.Pace*Dt : 13.f;
+		for (Unit& U : Pack)
+		{
+			if (X.Uses <= 0) break;
+			if (U.Way != X.Way || U.Struck == X.Id || std::fabs(U.Along-X.Along) > Wide || U.Health <= 0 || U.Down > 0 || U.Side > 0) continue;
+			if (U.Under > 0 && !bSpiny) continue;
+			if (U.Aloft() && X.What != Item::Tornado && X.What != Item::Wave) continue;
+			U.Struck = X.Id; --X.Uses;
+			switch (X.What)
+			{
+			case Item::Urchin: case Item::Sister:
+			{
+				const int B = X.Rank%16;
+				if (B >= 5) { U.Armour = 0; }
+				Hurt(T,U,Spine,X.Hit*(B >= 5 && (U.Is(Large) || U.Boss()) ? 2.f : 1.f));
+				if (B >= 2) Chill(U,3,.4f);
+				if (B >= 4) X.Hit *= 1.07f;
+				if (X.What == Item::Urchin && X.Rank >= 48) for (Unit* F : Near(X.Pos,52)) if (F != &U) { Hurt(T,*F,Spine,X.Hit*.5f); break; }
+				break;
+			}
+			case Item::Snowman: Hold(U,1.5f,X.Rank >= 5); Hurt(T,U,Cold,X.Hit); break;
+			case Item::Fridge: Hold(U,.8f,true); Chill(U,3,.4f); Hurt(T,U,Cold,X.Hit); break;
+			case Item::Tornado: if (U.Is(Flies)) U.Low = 3; U.Shown = 1.e6f; Hurt(T,U,Wind,X.Hit); Push(U,75,X.Rank >= 5); break;
+			case Item::Wave: U.Wet = 4; U.Shown = 1.e6f; Hurt(T,U,Water,X.Hit); Push(U,X.Rank >= 5 ? 55.f : 26.f,X.Rank >= 5); break;
+			case Item::Bus: Hurt(T,U,X.Rank >= 5 ? Blow|Spine : Blow,X.Hit*(X.Rank >= 5 && U.Is(Large) ? 1.6f : 1.f)); Push(U,30); break;
+			default: break;
+			}
+		}
+	}
+
+	// A merge plays both towers and has one trick that neither had.
+	void Match::Perform(Structure& T)
+	{
+		const Recipe& R = Recipes[T.Merge];
+		const float M = std::max(Might(T,T), Might(T,T.Mate)), Hit = R.Hit*M;
+		Point C = T.Pos;
+		std::vector<Unit*> In;
+		if (R.Radius <= 0 || R.Radius >= Anywhere) In = Near(T.Pos,R.Radius > 0 ? Anywhere : T.Reach());
+		else
+		{
+			size_t Most = 0;
+			for (Unit* U : Near(T.Pos,T.Reach())) if (const auto G = Near(U->Pos,R.Radius); G.size() > Most) { Most = G.size(); C = U->Pos; In = G; }
+		}
+		if (R.A == Cannon && R.B == Zap) In.erase(std::remove_if(In.begin(),In.end(),[](Unit* U){ return U->Wet <= 0; }),In.end());
+		if (In.empty()) { T.Special = .3f; return; }
+		T.Special = R.Every;
+		EffectAt(Cue::Merge,T.Pos,C,T.Merge,.55f,R.Radius > 0 && R.Radius < Anywhere ? R.Radius : T.Reach());
+		int Which = 0, Fines = 0;
+		const int Way = In.front()->Way; float Middle = 0; int Same = 0;
+		for (Unit* U : In) if (U->Way == Way) { Middle += U->Along; ++Same; }
+		Middle /= float(std::max(1,Same));
+		const auto Gather = [&](Unit& U) { if (U.Way == Way && !U.Is(Large) && !U.Boss() && !U.Linked) U.Along += (Middle-U.Along)*.75f/(1+U.Tired*.5f); };
+		if (R.A == Ice && R.B == Zap)
+			for (int I = 0; I < 3; ++I) Lay(T,Item::Fridge,In[size_t(I)%In.size()]->Way,In[size_t(I)%In.size()]->Along+70+I*60,3.2f,46,Hit,120,1000,5);
+		for (Unit* U : In)
+		{
+			++Which;
+			switch (T.Merge)
+			{
+			case 0: Chill(*U,5,R.Slow); U->Wet = 5; Hold(*U,R.Hold,true); Hurt(&T,*U,Water|Cold,Hit); break;
+			case 1: U->Armour = 0; U->Wet = 5; U->Shown = 1.e6f; Push(*U,R.Push,true); Hurt(&T,*U,Water|Wind,Hit); break;
+			case 2: EffectAt(Cue::Shot,T.Pos,U->Pos,Zap,.2f); Hold(*U,R.Hold); Hurt(&T,*U,Shock,Hit); break;
+			case 3: Gather(*U); U->Wet = 8; Hold(*U,R.Hold,true); Hurt(&T,*U,Water|Blow,Hit); break;
+			case 4: Hold(*U,R.Hold,true); Hurt(&T,*U,Cold|Wind,Hit*(U->Is(Flies) ? 1.6f : 1.f)); break;
+			case 5: break;
+			case 6: Hold(*U,R.Hold,true); Weaken(*U,5,.4f); Hurt(&T,*U,Cold,Hit); break;
+			case 7: if (U->Is(Flies)) U->Low = 5; Gather(*U); Hold(*U,R.Hold); Hurt(&T,*U,Shock|Wind,Hit*(1+.06f*std::min(12.f,float(In.size())))); break;
+			case 8: Hold(*U,R.Hold,true); Hurt(&T,*U,Blow|Wind,Hit); Push(*U,R.Push,true); break;
+			case 9: if (U->Is(Flies)) U->Low = 4; Gather(*U); if (!U->Purse) U->Purse = 1; Hold(*U,R.Hold); Hurt(&T,*U,Shock,Hit); break;
+			case 10: U->Wet = 6; Hurt(&T,*U,Water|Blow,Hit); if (Which <= 8) Push(*U,R.Push,true); break;
+			case 11: if (U->Aloft()) break; Hold(*U,R.Hold,true); U->Shown = 1.e6f; Weaken(*U,4,.2f); Hurt(&T,*U,Heat|Blow,Hit); if (++Fines <= 8) Coins += int(std::lround(Tune.Income)); break;
+			case 12: Gather(*U); U->Wet = 6; Chill(*U,4,R.Slow); Hold(*U,R.Hold,true); Hurt(&T,*U,Water,Hit); break;
+			case 13: if (Which%2) Push(*U,R.Push,true); else Hold(*U,1,true); Hurt(&T,*U,Blow,Hit); break;
+			default: break;
+			}
+		}
+		if (T.Merge == 13) for (auto& F : Towers) if (Distance(F.Pos,T.Pos) <= T.Reach()) F.Hurry = std::max(F.Hurry,2.f);
+	}
+
+	bool Match::Use(int Index)
+	{
+		if (State != Phase::Running || !Ability(Index) || Towers[Index].Ready > 0 || Towers[Index].Asleep > 0) return false;
+		Structure& T = Towers[Index];
+		float Cool = 0;
+		for (Arm* Now : Arms(T))
+		{
+			const Arm& W = *Now;
+			const float M = Might(T,W), Reach = T.Reach(W);
+			int Way = -1, Rank = 0;
+			for (int P = 0; P < 2; ++P) for (int I = 0; I < (P ? W.B : W.A); ++I) if (Rungs[W.Type][P][I].Cool > 0) { Way = P; Rank = I; }
+			if (Way < 0) continue;
+			Cool = std::max(Cool, Rungs[W.Type][Way][Rank].Cool);
+			const auto All = Near(T.Pos,Anywhere), In = Near(T.Pos,Reach);
+			Unit* Top = nullptr;
+			for (Unit* U : All) if (!Top || (U->Boss() != Top->Boss() ? U->Boss() : U->Health > Top->Health)) Top = U;
+			EffectAt(Cue::Horn,T.Pos,T.Pos,W.Type,.8f,Reach);
+			const auto Sweep = [&](Item What, float Size, float Hit, float Pace, int Most)
+			{
+				for (int R = 0; R < int(Roads.size()); ++R) for (int I = 0; I < Most; ++I)
+					Lay(T,What,R,Roads[R].Length-20-I*150,12,Size,Hit,Pace,1000,6);
+			};
+			switch (W.Type*2 + Way)
+			{
+			case Cannon*2: Sweep(Item::Wave,95,34*M,620,3); break;
+			case Ice*2: for (Unit* U : All) { U->Held = std::max(U->Held,U->Boss() ? 1.2f : 4.5f); Hurt(&T,*U,Cold,18*M); } break;
+			case Ice*2+1: if (Top) { Top->Held = std::max(Top->Held,4.f); Top->Iced = 2; Hurt(&T,*Top,Cold,190*M); EffectAt(Cue::Blast,Top->Pos,Top->Pos,Ice,.6f,120); } break;
+			case Fan*2: for (Unit* U : Near(T.Pos,Reach*1.4f)) { if (U->Is(Flies)) U->Low = 5; Hurt(&T,*U,Wind,45*M); Push(*U,900,true); } break;
+			case Fan*2+1: for (auto& F : Towers) if (Distance(F.Pos,T.Pos) <= Reach*1.3f) F.Hurry = std::max(F.Hurry,10.f); break;
+			case Zap*2: for (Unit* U : All) { EffectAt(Cue::Shot,U->Pos-Point{0,260},U->Pos,Zap,.3f); Hurt(&T,*U,Shock,62*M); } break;
+			case Zap*2+1: if (Top)
+			{
+				EffectAt(Cue::Shot,T.Pos,Top->Pos,Zap,.6f); EffectAt(Cue::Blast,Top->Pos,Top->Pos,Zap,.6f,150);
+				for (Unit* U : Near(Top->Pos,150)) if (U != Top) Hurt(&T,*U,Shock,(20+1.6f*T.Stored)*M);
+				Hurt(&T,*Top,Shock,(60+7*T.Stored)*M); T.Stored = 0;
+			} break;
+			case Decoy*2: Curtain = 5; for (Unit* U : All) Hurt(&T,*U,Blow,8*M); break;
+			case Decoy*2+1: case Crab*2:
+			{
+				if (W.Type == Crab)
+				{
+					auto Rich = All;
+					std::sort(Rich.begin(),Rich.end(),[](Unit* L, Unit* R) { return L->Health > R->Health; });
+					for (size_t I = 0; I < std::min<size_t>(8,Rich.size()); ++I) { Hold(*Rich[I],3,true); Hurt(&T,*Rich[I],Blow,120*M); EffectAt(Cue::Blast,Rich[I]->Pos,Rich[I]->Pos,Crab,.5f,50); }
+					break;
+				}
+				Unit* Best = nullptr; size_t Most = 0;
+				for (Unit* U : All) if (const size_t N = Near(U->Pos,140).size(); N > Most) { Most = N; Best = U; }
+				if (Best) { const Point C = Best->Pos; EffectAt(Cue::Blast,T.Pos,C,Decoy,.7f,140); for (Unit* U : Near(C,140)) { Hurt(&T,*U,Blow|Heat,75*M); Hold(*U,1,true); } }
+				break;
+			}
+			case Whirlpool*2: for (Unit* U : In) { U->Wet = 8; U->Armour = 0; U->Held = std::max(U->Held,U->Boss() ? .8f : 3.5f); Weaken(*U,7,1); Hurt(&T,*U,Water,30*M); } EffectAt(Cue::Blast,T.Pos,T.Pos,Whirlpool,1.2f,Reach); break;
+			case Whirlpool*2+1: for (Unit* U : In) if (!U->Is(Stays)) { Hurt(&T,*U,Water,35*M); U->Along *= U->Boss() ? .5f : 0.f; U->Wet = 8; } break;
+			case Ramp*2: if (!All.empty()) for (int I = 0; I < 10; ++I)
+			{
+				const Point C = All[size_t(Roll()*float(All.size())) % All.size()]->Pos;
+				EffectAt(Cue::Blast,T.Pos,C,Ramp,.5f,85);
+				for (Unit* U : Near(C,85)) Hurt(&T,*U,Blow|Heat,38*M);
+			} break;
+			case Ramp*2+1: if (Top)
+			{
+				const float At = Top->Along; const int Lane = Top->Way;
+				Hurt(&T,*Top,Blow,150*M);
+				for (Unit& U : Pack) if (&U != Top && U.Way == Lane && U.Along < At && !U.Away()) Hurt(&T,U,Blow,55*M);
+				Top->Along *= Top->Boss() ? .6f : 0.f;
+			} break;
+			case Light*2+1: for (auto& F : Towers) if (Distance(F.Pos,T.Pos) <= Reach) { F.Hurry = std::max(F.Hurry,6.f); F.Wait = F.Mate.Wait = 0; } break;
+			case Guard*2:
+			{
+				int N = 0;
+				for (Unit* U : In) { if (++N > 12) break; Hurt(&T,*U,Blow,80*M); if (U->Boss()) U->Held = std::max(U->Held,3.f); else if (!U->Is(Stays)) U->Along = 0; }
+				break;
+			}
+			case Volume*2: T.Loud = 8; Support(); break;
+			case Urchin*2: Sweep(Item::Urchin,40,42*M,260,4); break;
+			case Urchin*2+1: if (Top) { Top->Armour = 0; Hurt(&T,*Top,Spine,185*M); Hold(*Top,2,true); EffectAt(Cue::Blast,Top->Pos,Top->Pos,Urchin,.6f,70); } break;
+			case Shirt*2: for (Unit* U : In) if (!U->Boss() && !U->Is(Stays)) { U->Side = U->SideFull = 7; U->SideHit = 26*M; U->Team = 1; U->Burner = T.Id; U->Beat = 0; } break;
+			case Shirt*2+1: if (Top) { Top->Side = Top->SideFull = Top->Boss() ? 5.f : 10.f; Top->SideHit = 110*M; Top->Team = 1|4; Top->Burner = T.Id; Top->Beat = 0; } break;
+			case Signpost*2: for (Unit* U : In) if (!U->Is(Stays)) { U->Held = std::max(U->Held,U->Boss() ? 1.f : 5.f); Weaken(*U,6,.5f); } break;
+			case Signpost*2+1: Sweep(Item::Bus,95,75*M,430,3); break;
+			case Bank*2+1: if (Top) { Hurt(&T,*Top,Heat,std::min(Top->Health,Top->Max*(Top->Boss() ? .1f : .34f)) + 40*M); EffectAt(Cue::Blast,Top->Pos,Top->Pos,Bank,.6f,60); } break;
+			default: break;
+			}
+		}
+		T.Ready = Cool;
+		return true;
+	}
+
+	// After a wave: pay, patches and gifts. Returns what the towers paid.
+	int Match::Evening()
+	{
+		int Pay = 0;
+		bool bGift = false;
+		for (auto& T : Towers)
+		{
+			for (Arm* W : Arms(T))
+			{
+				W->Wait = W->Ramp = W->Rush = 0;
+				if (W->Type == Guard) Life = std::min(Full, Life + 1 + (W->B >= 1 ? 1 : 0) + (W->B >= 4 ? 1 : 0));
+				if (W->Type == Bank)
+				{
+					constexpr float Rent[Steps+1] = { 24, 33, 40, 66, 84, 110, 140 };
+					Pay += int((Rent[W->A] + (W->A >= 2 ? std::min(60.f, float(Wave)*1.5f) : 0.f)) * (W->A >= 5 && Life*2 < Full ? 2.f : 1.f) * Tune.Income);
+					bGift |= W->A >= 6;
+				}
+			}
+			T.Special = T.Asleep = T.Hurry = T.Loud = 0; T.Caught = 0;
+		}
+		if (bGift)
+		{
+			int Best = -1, Path = 0, Price = 0;
+			for (int I = 0; I < int(Towers.size()); ++I) for (int P = 0; P < 2; ++P)
+				if (const int Cost = Towers[I].Price(P); Cost > Price && Cost <= 700) { Best = I; Path = P; Price = Cost; }
+			if (Best >= 0) { Coins += Price; const int Paid = Towers[Best].Paid; Upgrade(Best,Path); Towers[Best].Paid = Paid; }
+		}
+		return Pay;
+	}
+}

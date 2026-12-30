@@ -53,8 +53,6 @@ namespace Tide
 		float Health = 1, Pace = 1;
 		/** Empty is the usual island, a rounded rectangle from 79,118 to 1402,970. Roads that leave the land are bridges. */
 		std::vector<Strip> Land = {};
-		/** Who comes in wave 10, 20, 30 and 40. */
-		int Bosses[4] = {};
 	};
 	constexpr int Maps = 12;
 	extern const Island Islands[Maps];

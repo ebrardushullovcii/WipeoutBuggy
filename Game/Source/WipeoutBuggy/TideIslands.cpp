@@ -137,41 +137,41 @@ namespace Tide
 				{ "Lost the parents", { { Kid, 12, .8f }, { Surfer, 6, 1.1f, 6 } } },
 				{ "Hard hats", { { Heavy, 5, 1.9f }, { Surfer, 10, .9f, 5 } } },
 				{ "Kite weather", { { Kite, 8, 1.3f }, { Kid, 10, .6f, 7 } } },
-				{ "Beach party", { { Surfer, 26, .62f } } },
+				{ "Pool noodles", { { Noodles, 8, 1.3f }, { Surfer, 14, .7f, 5 } } },
 				{ "Rubber ducks", { { Rubber, 12, .9f }, { Heavy, 5, 1.7f, 5 } } },
 				{ "School trip", { { Kid, 34, .4f } } },
 				{ "Mum brought snacks", { { Mum, 2, 5.f, 1 }, { Heavy, 7, 1.5f }, { Surfer, 8, .8f, 6 } } },
-				{ "Van full of kids", { { Surfer, 10, .9f }, { Local, 1, 1, 5 }, { Kid, 10, .6f, 12 } } },
-				{ "A quiet one", { { Surfer, 14, .8f } } },
+				{ "First boss", { { Surfer, 10, .9f }, { Local, 1, 1, 5 }, { Kid, 10, .6f, 12 } } },
+				{ "Nobody in this box", { { Sneak, 5, 2.f, 1 }, { Surfer, 10, .9f } } },
 				{ "No running!", { { Leader, 3, 5.f }, { Kid, 28, .5f, .4f } } },
-				{ "Up in the air", { { Kite, 18, .75f }, { Rubber, 8, .9f, 5 } } },
+				{ "Seeing double", { { Twins, 12, 1.f }, { Kite, 10, .9f, 5 } } },
 				{ "Extra baggage", { { Carrier, 8, 1.7f }, { Surfer, 14, .7f, 4 } } },
-				{ "Rush at noon", { { Surfer, 20, .4f }, { Surfer, 20, .4f, 14 } } },
-				{ "Built like a pier", { { Heavy, 20, .85f }, { Mum, 3, 4.f, 3 } } },
-				{ "Bouncy castle", { { Rubber, 26, .6f }, { Leader, 3, 4.f, 2 } } },
-				{ "All the kites", { { Kite, 28, .55f } } },
-				{ "Family outing", { { Mum, 5, 2.6f }, { Kid, 30, .45f, 1 }, { Carrier, 5, 2.f, 6 } } },
-				{ "The captain cuts in", { { Kite, 14, .8f }, { Local, 1, 1, 6 }, { Kite, 12, .7f, 13 } } },
-				{ "Hangover", { { Surfer, 20, .6f } } },
-				{ "Boarding school", { { Leader, 5, 3.f }, { Surfer, 36, .4f, .5f } } },
-				{ "Moving day", { { Carrier, 14, 1.1f }, { Heavy, 12, 1.1f, 4 } } },
-				{ "Hot rubber", { { Rubber, 24, .5f }, { Kite, 14, .7f, 5 } } },
-				{ "Two buses", { { Van, 2, 7.f, 2 }, { Heavy, 14, 1.f } } },
-				{ "Kindergarten", { { Kid, 70, .26f } } },
-				{ "Slow but sure", { { Heavy, 30, .65f }, { Mum, 5, 3.4f, 2 } } },
-				{ "Wind force nine", { { Kite, 40, .42f }, { Leader, 4, 4.f, 1 } } },
-				{ "Everybody at once", { { Surfer, 20, .5f }, { Heavy, 12, .9f, 3 }, { Rubber, 14, .7f, 6 }, { Carrier, 8, 1.2f, 9 } } },
-				{ "King of the beach", { { Heavy, 14, .9f }, { Local, 1, 1, 5 }, { Mum, 4, 3.f, 9 } } },
-				{ "Royal hangover", { { Surfer, 30, .45f } } },
-				{ "Lost luggage", { { Carrier, 24, .7f } } },
-				{ "Bus lane", { { Van, 4, 4.5f, 1 }, { Kid, 30, .4f, 4 } } },
-				{ "Pushy parents", { { Mum, 12, 1.4f }, { Leader, 6, 2.4f, 1 }, { Rubber, 24, .55f, 2 } } },
-				{ "Sky full of kites", { { Kite, 60, .3f } } },
-				{ "Two captains", { { Captain, 2, 6.f, 2 }, { Surfer, 36, .42f } } },
-				{ "The whole pier", { { Heavy, 36, .62f }, { Mum, 6, 3.f, 2 } } },
-				{ "Rush at sunset", { { Leader, 8, 2.f }, { Kid, 60, .26f, .5f }, { Rubber, 26, .5f, 6 } } },
-				{ "Last bus home", { { Van, 6, 3.f, 1 }, { Carrier, 20, .8f, 2 } } },
-				{ "Everyone's favourite king", { { Captain, 2, 5.f, 3 }, { Local, 1, 1, 6 }, { Heavy, 24, .7f }, { Mum, 6, 2.4f, 8 } } }
+				{ "Ninety-nine balloons", { { Balloon, 4, 3.f, 1 }, { Surfer, 24, .5f } } },
+				{ "Built like a pier", { { Heavy, 16, .95f }, { Mum, 3, 4.f, 3 } } },
+				{ "Finders keepers", { { Comber, 4, 3.f, 1 }, { Rubber, 18, .7f } } },
+				{ "Pots and pans", { { Pans, 7, 1.8f }, { Kite, 14, .8f, 5 } } },
+				{ "Family outing", { { Mum, 4, 3.f }, { Kid, 26, .5f, 1 }, { Carrier, 5, 2.f, 6 } } },
+				{ "Second boss", { { Kite, 12, .8f }, { Local, 1, 1, 6 }, { Twins, 10, .9f, 13 } } },
+				{ "Out of control", { { Roller, 5, 2.4f }, { Surfer, 12, .8f, 3 } } },
+				{ "Boarding school", { { Leader, 5, 3.f }, { Noodles, 24, .6f, .5f } } },
+				{ "Building site", { { Builder, 4, 3.f }, { Heavy, 12, 1.1f, 3 } } },
+				{ "Bedtime", { { Lullaby, 4, 3.f, 1 }, { Rubber, 22, .6f } } },
+				{ "Two buses", { { Van, 2, 7.f, 2 }, { Sneak, 12, 1.1f } } },
+				{ "Hand in hand", { { Chain, 14, .8f }, { Kid, 24, .4f, 4 } } },
+				{ "Slow but sure", { { Heavy, 20, .8f }, { Pans, 6, 2.2f, 3 }, { Mum, 4, 4.f, 2 } } },
+				{ "Dad's got a melon", { { Melon, 4, 3.4f, 2 }, { Noodles, 20, .7f } } },
+				{ "Wind force nine", { { Kite, 30, .5f }, { Balloon, 6, 2.f, 3 } } },
+				{ "Third boss", { { Heavy, 12, 1.f }, { Local, 1, 1, 5 }, { Mum, 3, 4.f, 9 } } },
+				{ "Beach party", { { Surfer, 40, .4f } } },
+				{ "Lost luggage", { { Carrier, 20, .8f }, { Comber, 5, 2.4f, 2 } } },
+				{ "Bus lane", { { Van, 4, 4.5f, 1 }, { Twins, 24, .6f, 3 } } },
+				{ "Pushy parents", { { Mum, 8, 2.f }, { Leader, 6, 2.4f, 1 }, { Chain, 20, .7f, 2 } } },
+				{ "Sky full of kites", { { Kite, 44, .4f }, { Balloon, 8, 1.8f, 2 } } },
+				{ "Demolition derby", { { Roller, 14, 1.1f }, { Builder, 5, 2.6f, 2 }, { Sneak, 12, 1.f, 5 } } },
+				{ "The whole kitchen", { { Pans, 20, .95f }, { Lullaby, 5, 3.f, 2 } } },
+				{ "Rush at sunset", { { Leader, 8, 2.f }, { Kid, 50, .3f, .5f }, { Rubber, 24, .55f, 6 } } },
+				{ "Last bus home", { { Van, 5, 3.4f, 1 }, { Melon, 6, 2.4f, 2 }, { Carrier, 14, 1.f, 3 } } },
+				{ "Everyone's favourite boss", { { Local, 1, 1, 6 }, { Pans, 10, 1.4f }, { Noodles, 24, .7f, 3 }, { Mum, 5, 3.f, 8 } } }
 			};
 			return W;
 		}
@@ -188,23 +188,32 @@ namespace Tide
 			}
 		}
 	}
-	/** Without a list of its own an island gets the usual three. */
-	static int Boss(const Island& I, int Tenth)
-	{
-		constexpr int Usual[] = { Van, Captain, King, King };
-		return I.Bosses[Tenth] ? I.Bosses[Tenth] : Usual[Tenth];
-	}
+	// Who comes in wave 10, 20 and 30, island by island. The king always comes last.
+	static const int Bosses[Maps][3] = {
+		{ Van, Captain, Shark },
+		{ Van, Shark, Brenda },
+		{ Van, Captain, Baggage },
+		{ Captain, Giant, Thermidor },
+		{ Shark, Captain, Klaus },
+		{ Van, Giant, Baggage },
+		{ Shark, Brenda, Gouda },
+		{ Captain, Klaus, Thermidor },
+		{ Giant, Brenda, Gouda },
+		{ Van, Baggage, Klaus },
+		{ Captain, Thermidor, Gouda },
+		{ Giant, Klaus, Gouda }
+	};
 	const Set& WaveAt(int Number, int Map)
 	{
 		static const std::vector<std::vector<Set>> All = []
 		{
 			std::vector<std::vector<Set>> Every;
-			for (const Island& I : Islands)
+			for (const auto& Own : Bosses)
 			{
 				auto T = Tables();
 				for (int W = 0; W < int(T.size()); ++W)
 				{
-					for (Group& G : T[W].Groups) if (G.Type == Local) G.Type = Boss(I, W/10);
+					for (Group& G : T[W].Groups) if (G.Type == Local) G.Type = W/10 < 3 ? Own[W/10] : King;
 					Close(T[W]);
 				}
 				Every.push_back(std::move(T));

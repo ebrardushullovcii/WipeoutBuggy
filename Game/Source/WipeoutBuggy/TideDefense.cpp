@@ -17,7 +17,7 @@ namespace Tide
 		Life = Full = Grades[Level].Lives;
 		Coins = Grades[Level].Coins;
 	}
-	const Set& Match::Next() const { return WaveAt(Wave + (State == Phase::Ready ? 1 : 0), Map); }
+	const Set& Match::Next() const { return State == Phase::Running && Special.Count ? Special : WaveAt(Wave + (State == Phase::Ready ? 1 : 0), Map); }
 	int Match::Dry() const
 	{
 		return Islands[Map].Rule == Split::Tide ? (Wave + (State == Phase::Ready ? 1 : 0)) % int(Roads.size()) : -1;
@@ -38,9 +38,15 @@ namespace Tide
 	}
 	void Match::Skip(int Number)
 	{
-		Pack.clear(); Effects.clear(); Surge = -1;
+		Pack.clear(); Effects.clear(); Things.clear(); Coming.clear(); Surge = -1;
 		State = Phase::Ready; Life = Full;
 		Wave = std::max(Number, 1)-1;
+	}
+	void Match::Only(int Type, int Count)
+	{
+		if (State != Phase::Ready || Type < 0 || Type >= Riders) return;
+		Special = { Visitors[Type].Name, { { Type, Count, Type >= Van ? 6.f : 1.f } }, Type, Type >= Van ? Type : -1, Count, { { Type, Count } } };
+		Send();
 	}
 	Site Match::Ground(Point P) const
 	{
@@ -62,15 +68,18 @@ namespace Tide
 		}
 		return Best;
 	}
-	void Match::EffectAt(Cue What, Point From, Point To, int Type, float Seconds)
+	void Match::EffectAt(Cue What, Point From, Point To, int Type, float Seconds, float Size)
 	{
-		Effects.push_back({ What, From, To, Type, Seconds, Seconds });
+		Effects.push_back({ What, From, To, Type, Seconds, Seconds, Size });
 	}
 	int Match::Build(int Type, Point P)
 	{
-		if (Finished() || Type < 0 || Type >= Kinds || Coins < Kits[Type].Cost || Ground(P) != Site::Clear) return -1;
+		if (Finished() || Type < 0 || Type >= Kinds || !Afford(Kits[Type].Cost) || Ground(P) != Site::Clear) return -1;
 		Coins -= Kits[Type].Cost;
-		Towers.push_back({ P, Type, Kits[Type].Cost });
+		Structure T;
+		T.Type = Type; T.Pos = P; T.Paid = Kits[Type].Cost; T.Prefer = Kits[Type].First; T.Id = ++Ids;
+		Towers.push_back(T);
+		Support();
 		EffectAt(Cue::Build,P,P,Type,.38f);
 		return int(Towers.size())-1;
 	}
@@ -111,7 +120,15 @@ namespace Tide
 		U.Along = std::clamp(Along,0.f,R.Length-1);
 		U.Pos = R.At(U.Along) + R.Side(U.Along) * U.Lane;
 		U.Health = U.Max = Visitors[Type].Health * Growth(Wave, U.Boss()) * Grades[Level].Health * Islands[Map].Health * Tune.Health;
-		U.Trick = 3.f;
+		Meet(U);
+		if (Type == Twins && Along <= 0)
+		{
+			// The other one walks right beside.
+			Unit Other = U;
+			Meet(Other);
+			Other.Lane = -U.Lane - 12; Other.Pair = U.Id; U.Pair = Other.Id;
+			Pack.push_back(Other);
+		}
 		Pack.push_back(U);
 	}
 
@@ -163,20 +180,18 @@ namespace Tide
 		if (Sent < Total()) Release();
 		const float Was = Surge;
 		if (Surge >= 0) Surge -= 1550*Dt;
-		std::vector<Young> Kids;
+		Rushed -= Dt; Curtain -= Dt;
+		if ((Regroup -= Dt) <= 0) { Regroup = .2f; Mingle(); Support(); }
 		for (Unit& U : Pack)
 		{
-			U.Age += Dt; U.Flash -= Dt; U.Wet -= Dt; U.Slow -= Dt; U.Held -= Dt; U.Hot -= Dt;
-			if (U.Hot > 0) U.Health -= 9*Dt;
-			if (U.Health > 0) Trick(U, Dt, Kids);
-			const float Pace = PaceOf(U);
-			const float Drift = U.Held > 0 ? 1 - U.Mood() : U.Slow > 0 ? .56f : 1.f;
+			Live(U,Dt);
 			const float Before = U.Along;
-			U.Along += Pace * Drift * Dt;
+			U.Along = std::max(0.f, U.Along + Stride(U)*Dt);
 			if (!U.Washed && Was >= Before && Surge < U.Along)
 			{
 				U.Washed = true;
-				U.Health -= 42 + 9*Wave; U.Wet = 5.f;
+				U.Wet = 5.f; U.Shown = 1.e6f;
+				Hurt(nullptr,U,Water,42.f + 9*Wave);
 				U.Along = std::max(0.f, U.Along - (U.Boss() ? 45.f : 225.f));
 				EffectAt(Cue::Horn,U.Pos,U.Pos,0,.38f);
 			}
@@ -186,12 +201,9 @@ namespace Tide
 
 		Were.clear();
 		for (const Unit& U : Pack) Were.push_back(U.Along);
-		for (auto& T : Towers)
-		{
-			T.Special -= Dt;
-			T.Wait -= Dt;
-			if (T.Wait <= 0) Attack(T);
-		}
+		for (auto& T : Towers) Work(T,Dt);
+		for (Thing& X : Things) Move(X,Dt);
+		Things.erase(std::remove_if(Things.begin(),Things.end(),[](const Thing& X){ return X.Life <= 0 || X.Uses <= 0; }),Things.end());
 		for (size_t I = 0; I < Pack.size(); ++I)
 			if (Unit& U = Pack[I]; U.Along < Were[I])
 			{
@@ -200,34 +212,26 @@ namespace Tide
 				U.Shoved += Back;
 			}
 		Elbow(Dt);
-		for (const Unit& U : Pack)
+		for (Unit& U : Pack)
 		{
-			if (U.Health <= 0)
-			{
-				if (U.Type == Carrier) { Kids.push_back({ U.Along, U.Way }); Kids.push_back({ U.Along-68, U.Way }); }
-				++Popped; Charge = std::min(30,Charge+1);
-				Coins += int(std::round(Tune.Income * Visitors[U.Type].Bounty));
-				EffectAt(Cue::Pop,U.Pos,U.Pos,U.Type,.39f);
-			}
-			else if (U.Along >= Roads[U.Way].Length)
+			if (U.Health <= 0) { if (Fall(U)) { EffectAt(Cue::Pop,U.Pos,U.Pos,U.Type,.39f); U.Lost = 2; } }
+			else if (U.Along >= Roads[U.Way].Length && !Rescue(U))
 			{
 				if (!Tune.Invincible) Life = std::max(0,Life-Visitors[U.Type].Leak);
 				EffectAt(Cue::Leak,U.Pos,U.Pos,U.Type,.6f);
+				U.Lost = 2;
 			}
 		}
-		Pack.erase(std::remove_if(Pack.begin(),Pack.end(),[this](const Unit& U){ return U.Health <= 0 || U.Along >= Roads[U.Way].Length; }),Pack.end());
-		for (const Young& K : Kids) Spawn(Kid,K.Along,K.Way);
+		Pack.erase(std::remove_if(Pack.begin(),Pack.end(),[](const Unit& U){ return U.Lost >= 2; }),Pack.end());
+		const auto Young = std::move(Coming);
+		Coming.clear();
+		for (const Late& K : Young) Spawn(K.Type,std::max(1.f,K.Along),K.Way);
 		if (Life <= 0) { State = Phase::Lost; return; }
 		if (!Pack.empty() || Sent < Total()) return;
 		Saved = int((62 + Wave*5) * Tune.Income);
-		for (auto& T : Towers)
-		{
-			if (T.Has(Guard)) Life = std::min(Full,Life+1+T.B/3);
-			if (T.Type == Bank) Saved += int(T.Interest() * Tune.Income);
-			T.Wait = T.Special = 0;
-		}
+		Saved += Evening();
 		Coins += Saved;
-		Surge = -1;
+		Surge = -1; Special.Count = 0;
 		State = Wave == Last() && !Endless ? Phase::Won : Phase::Ready;
 	}
 }
