@@ -131,6 +131,7 @@ namespace Tide
 			if (Ahead.X*Way.X + Ahead.Y*Way.Y > 0) Power *= .4f;
 		}
 		if (U.Type == Gouda && U.Ring > 0) { if (!Quiet) --U.Ring; Power *= .12f; }
+		if (U.Floats) Power *= Tune.Through;
 		if (U.Type == Balloon) Power = std::min(Power, U.Max/8);
 		const float Took = std::min(U.Health, Power);
 		U.Health -= Power;
@@ -653,7 +654,7 @@ namespace Tide
 		for (Unit& U : Pack)
 		{
 			if (X.Uses <= 0) break;
-			if (U.Way != X.Way || U.Struck == X.Id || std::fabs(U.Along-X.Along) > Wide || U.Health <= 0 || U.Down > 0 || U.Side > 0) continue;
+			if (U.Way != X.Way || U.Struck == X.Id || std::fabs(U.Along-X.Along) > Wide || U.Health <= 0 || U.Down > 0 || U.Side > 0 || !U.Ashore) continue;
 			if (U.Under > 0 && !bSpiny) continue;
 			if (U.Aloft() && X.What != Item::Tornado && X.What != Item::Wave) continue;
 			U.Struck = X.Id; --X.Uses;

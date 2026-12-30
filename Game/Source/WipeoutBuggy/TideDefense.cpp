@@ -123,15 +123,18 @@ namespace Tide
 		U.Along = std::clamp(Along,0.f,R.Length-1);
 		U.Pos = R.At(U.Along) + R.Side(U.Along) * U.Lane;
 		U.Health = U.Max = Visitors[Type].Health * Growth(Wave, U.Boss()) * Grades[Level].Health * Islands[Map].Health * Tune.Health * (Visitors[Type].Is(Large) || U.Boss() ? Rule().Large : 1.f);
+		// The easy level starts gently and still asks for more than the first few towers later on.
+		if (!U.Boss()) U.Health = U.Max *= 1 + Grades[Level].Late * float(std::max(0, Wave-8));
 		// A boss is one long fight, and on a short road there is less time for it.
 		if (U.Boss()) U.Health = U.Max *= std::clamp(R.Length / Islands[Map].Pace / 3200, .42f, 1.f);
+		U.Floats = Along <= 0 && !U.Boss();
 		Meet(U);
 		if (Type == Twins && Along <= 0)
 		{
 			// The other one walks right beside.
 			Unit Other = U;
 			Meet(Other);
-			Other.Lane = -U.Lane - 12; Other.Pair = U.Id; U.Pair = Other.Id;
+			Other.Lane = -U.Lane - 12; Other.Own = U.Own; Other.Pair = U.Id; U.Pair = Other.Id;
 			Pack.push_back(Other);
 		}
 		Pack.push_back(U);
@@ -163,6 +166,20 @@ namespace Tide
 			}
 	}
 
+	/** Counts what a rider lost to towers in this step, so that no spot on the road can hold anybody for ever. */
+	void Match::Settle(Unit& U, float From, float Dt)
+	{
+		if (!U.Ashore) { U.Far = U.Along; U.Ashore = U.Along >= Shoreline; return; }
+		U.Along = std::max(U.Along, Shoreline);
+		const float Free = Walk(U), Went = U.Along - From;
+		if (Free > 0) U.Stuck += std::max(0.f, Dt - Went/Free);
+		// Ground they have walked before counts less, or somebody could be sent back and forth for ever.
+		const float New = std::max(0.f, U.Along - std::max(From, U.Far));
+		U.Far = std::max(U.Far, U.Along);
+		if (U.Floats && U.Far >= Roads[U.Way].Length*Tune.Slips) U.Floats = false;
+		U.Stuck = std::clamp(U.Stuck - New/100 - std::max(0.f, Went-New)/250, 0.f, 9.f);
+	}
+
 	void Match::Advance(double Seconds)
 	{
 		constexpr double Tick = 1.0 / 60.0;
@@ -187,12 +204,14 @@ namespace Tide
 		if (Surge >= 0) Surge -= 1550*Dt;
 		Rushed -= Dt; Curtain -= Dt; Feast -= Dt;
 		if ((Regroup -= Dt) <= 0) { Regroup = .2f; Mingle(); Support(); }
+		Start.clear();
+		for (const Unit& U : Pack) Start.push_back(U.Along);
 		for (Unit& U : Pack)
 		{
 			Live(U,Dt);
 			const float Before = U.Along;
 			U.Along = std::max(0.f, U.Along + Stride(U)*Dt);
-			if (!U.Washed && Was >= Before && Surge < U.Along)
+			if (U.Ashore && !U.Washed && Was >= Before && Surge < U.Along)
 			{
 				U.Washed = true;
 				U.Wet = 5.f; U.Shown = 1.e6f;
@@ -214,9 +233,9 @@ namespace Tide
 			{
 				const float Back = (Were[I]-U.Along) * U.Mood();
 				U.Along = Were[I] - Back;
-				U.Shoved += Back;
 			}
 		Elbow(Dt);
+		for (size_t I = 0; I < Pack.size(); ++I) Settle(Pack[I],Start[I],Dt);
 		for (Unit& U : Pack)
 		{
 			if (U.Health <= 0) { if (Fall(U)) { EffectAt(Cue::Pop,U.Pos,U.Pos,U.Type,.39f); U.Lost = 2; } }

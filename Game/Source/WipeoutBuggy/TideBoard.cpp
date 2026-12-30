@@ -532,6 +532,8 @@ void FTideBoard::Tuning(FTunePage& P, UTunePanel&)
 	};
 	Percent(TEXT("Surfer speed"),"TidePace",Settings.Speed);
 	Percent(TEXT("New surfer health"),"TideHealth",Settings.Health);
+	P.Number(TEXT("Hits that get through a swim ring"),TEXT("%"),"TideThrough",5,0,100,0,[] { return Settings.Through*100.; },[](double V) { Settings.Through = float(V*.01); }).Starts(25);
+	P.Number(TEXT("Swim rings slip off after this much of the road"),TEXT("%"),"TideSlips",5,0,100,0,[] { return Settings.Slips*100.; },[](double V) { Settings.Slips = float(V*.01); }).Starts(30);
 	Percent(TEXT("Tower damage"),"TideDamage",Settings.Damage);
 	Percent(TEXT("XP earned"),"TideIncome",Settings.Income);
 	P.Number(TEXT("Wave to try"),TEXT(""),NAME_None,1,1,60,0,[] { return double(Jump); },[](double V) { Jump = int(V); }).Starts(1);

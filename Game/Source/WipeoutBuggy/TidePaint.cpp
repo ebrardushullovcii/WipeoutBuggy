@@ -22,6 +22,20 @@ namespace
 		for (int I = 0; I <= 64; ++I) Rim.Add(C + FVector2f(FMath::Cos(I*PI/32),FMath::Sin(I*PI/32))*R);
 		P.Line(Rim, Color, Thick);
 	}
+	/** One half of a striped swim ring around somebody's waist: the far half goes behind them, the near one in front. */
+	void Float(const FPainter& P, FVector2f C, float Wide, bool bNear)
+	{
+		const float From = bNear ? 0.f : PI, Thick = Wide*.26f;
+		const auto Bow = [&](float A, float B, FLinearColor Color, float Width)
+		{
+			TArray<FVector2f> Rim;
+			for (int I = 0; I <= 8; ++I) { const float T = From + A + (B-A)*I/8; Rim.Add(C + FVector2f(FMath::Cos(T)*Wide,FMath::Sin(T)*Wide*.42f)); }
+			P.Line(Rim,Color,Width);
+		};
+		Bow(0,PI,Ink,Thick+7);
+		Bow(0,PI,Cream,Thick);
+		for (int I = 0; I < 3; ++I) Bow(PI*(I*.36f+.06f),PI*(I*.36f+.22f),Red,Thick);
+	}
 	void Shrub(const FPainter& P, FVector2f C, Tide::Plant Kind, float Z)
 	{
 		P.Circle(C + FVector2f(7,10), 29*Z, Hex(0x422701,.21f));
@@ -443,6 +457,8 @@ void FTideBoard::Riders(const FPainter& Sheet) const
 		if (U.Soft > 0) Ring(P,At,Size*.66f+4*FMath::Sin(T*16),Mustard,7);
 		const float Lift = !U.Is(Tide::Flies) ? 0.f : U.Aloft() ? 27.f+4*FMath::Sin(U.Age*4) : 0.f;
 		const FVector2f Low = At-FVector2f(Size*.5f,Size*.61f+Lift);
+		const FVector2f Waist = At+FVector2f(0,Size*.12f-Lift);
+		if (U.Floats) Float(P,Waist,Size*.46f,false);
 		if (U.Type == Tide::Castle)
 		{
 			P.Fill(At+FVector2f(-34,-26),{68,42},Ink,7); P.Fill(At+FVector2f(-29,-21),{58,32},Hex(0xE9BE6B),4);
@@ -451,6 +467,7 @@ void FTideBoard::Riders(const FPainter& Sheet) const
 		}
 		else if (U.Type == Tide::Egg) { const FPainter G = P.Group(At-FVector2f(24,38),{48,58},1,9*FMath::Sin(U.Age*8)); G.Fill({0,0},{48,58},Ink,24); G.Fill({5,5},{38,48},Hex(0xFBF3DD),19); G.Circle({17,22},5,Teal); G.Circle({31,34},6,Orange); }
 		else P.Image(RiderArt(U.Type),Low,{Size,Size},U.Flash>0 ? FLinearColor(2,1.5f,1.3f) : U.Hot > 0 ? FLinearColor(1,.72f,.62f) : FLinearColor::White, U.Down > 0 ? 90.f : 5*FMath::Sin(U.Age*7));
+		if (U.Floats) Float(P,Waist,Size*.46f,true);
 		if (U.Side > 0) { P.Fill(At+FVector2f(-17,-9),{34,25},Ink,6); P.Fill(At+FVector2f(-13,-6),{26,19},Hex(0x8BE36B),4); }
 		if (U.Unseen()) { P.Fill(At+FVector2f(-33,-36),{66,52},Ink,5); P.Fill(At+FVector2f(-28,-31),{56,42},Hex(0xC98F4E),3); P.Fill(At+FVector2f(-19,-19),{38,9},Ink,4); }
 		if (U.Type == Tide::Gouda && U.Ring > 0) for (int J = 0; J < FMath::Min(U.Ring,18); ++J) { const float A = J*6.2832f/FMath::Min(U.Ring,18)+T*1.3f; P.Circle(At+FVector2f(FMath::Cos(A)*96,FMath::Sin(A)*42-20),9,J%3 ? Mustard : Orange,3,Ink); }
