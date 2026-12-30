@@ -69,7 +69,14 @@ struct FTideBoard
 	/** What the button says: the island, the wave. Empty without one. */
 	FString Waiting() const;
 	/** Sets off a tower's ability. Below zero: the next one that is ready. */
-	void Unleash(SMenuScreens& M, int Index = -1);
+	void Unleash(SMenuScreens& M, int Index = -1, int Slot = 0);
+	/** Heroes are tools too, after the towers. Another one opens with every island that was won. */
+	static constexpr int Tools = Tide::Kinds + Tide::Heroes;
+	bool Known(int Hero) const { return bAll || Hero < 3 + Wins(); }
+	int Price(int What) const { return What < Tide::Kinds ? Tide::Kits[What].Cost : Tide::Cast[What - Tide::Kinds].Cost; }
+	static FString Called(int What) { return UTF8_TO_TCHAR(What < Tide::Kinds ? Tide::Kits[What].Name : Tide::Cast[What - Tide::Kinds].Name); }
+	static void Say(SMenuScreens& M, int Hero, const TCHAR* What);
+	void Star(SMenuScreens& M, Sign::FPainter& P, float Left);
 	void Aim();
 	void Things(const Sign::FPainter& P) const;
 	void Riders(const Sign::FPainter& P) const;

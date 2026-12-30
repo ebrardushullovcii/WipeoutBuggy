@@ -12,11 +12,12 @@ const { chromium } = require('playwright'), fs = require('fs'), [, , page, out, 
 		/** One thing a player might do between waves or during one. */
 		window.shop = () => {
 			const s = tide.state(), many = s.towers; if (s.coins < 65) return;
+			if (!window.hired && s.wave > 3 && s.coins > 310) { press('Clear'); press('More'); press('More'); press('Hero' + dice(3)); for (let i = 0; i < 40 && tide.state().towers === many; ++i) { T.click(150 + dice(1180), 190 + dice(650)); tide.step(1 / 60); if (tide.state().selected >= 0) { press('Clear'); press('Hero' + dice(3)); } } window.hired = tide.state().towers > many; if (!hired) press('More'); return; }
 			if (dice(10) < (many < 5 ? 9 : 4)) { const kit = KITS[many < 4 ? many : dice(KITS.length)], page = kit > 7 ? 1 : 0; press('Clear'); if (page) press('More');
 				press('TideKit' + kit); for (let i = 0; i < 25 && tide.state().towers === many; ++i) { const x = 150 + dice(1180), y = 190 + dice(700); T.click(x, y); tide.step(1 / 60); if (tide.state().towers > many) { spots.push([x, y]); ++placed; break; } if (tide.state().selected >= 0) { press('Clear'); if (page) press('More'); press('TideKit' + kit); } } if (page && has('More')) press('More'); }
 			else if (spots.length) { T.click(...spots[dice(spots.length)]); tide.step(1 / 60); if (!press(dice(2) ? 'BuyA' : 'BuyB')) return; press('Clear'); }
 		};
-		window.wave = () => { const s = tide.state(); for (let i = 0; i < 60 && tide.state().coins > 65; ++i) shop(); press('Send'); let t = 0; while (tide.state().state === 1 && t++ < 60 * 200) { T.frame(1 / 60, 1920, 1080, 1024); if (t % 240 === 0) { tide.step(1 / 60); shop(); } } tide.step(1 / 60); return { ...tide.state(), was: s.life, seconds: Math.round(t / 60) }; };
+		window.wave = () => { const s = tide.state(); for (let i = 0; i < 60 && tide.state().coins > 65; ++i) shop(); press('Send'); let t = 0; while (tide.state().state === 1 && t++ < 60 * 200) { T.frame(1 / 60, 1920, 1080, 1024); if (t % 240 === 0) { for (let i = 0; i < 9; ++i) if (has('Ability' + i)) press('Ability' + i); press('Horn'); tide.step(1 / 60); shop(); } } tide.step(1 / 60); return { ...tide.state(), was: s.life, seconds: Math.round(t / 60) }; };
 	}, [+island, +level, +seed]);
 	let last; const t0 = Date.now();
 	for (let w = 1; w <= 45; ++w) { last = await p.evaluate(() => wave()); if (w % 5 === 0 || last.state > 1) { console.log(`wave ${last.wave}: life ${last.was} to ${last.life}, ${last.coins} XP, ${last.towers} towers, ${last.popped} popped, ${last.seconds} s at 3x`); await shot(`wave${String(w).padStart(2, '0')}`); } if (last.state > 1) break; if (last.state === 1) { console.log('STUCK in wave ' + last.wave + '\n' + await p.evaluate(() => tide.T.pack())); break; } }

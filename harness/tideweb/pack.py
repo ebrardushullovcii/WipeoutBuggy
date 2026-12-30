@@ -27,6 +27,7 @@ for name, file in (('Sign', 'BowlbyOne-Regular'), ('Barlow7', 'BarlowSemiCondens
     font = TTFont(screens / 'fonts' / (file + '.ttf')); meta['up'].append(font['hhea'].ascent / font['head'].unitsPerEm)
     o = subset.Options(); o.flavor = 'woff2'; s = subset.Subsetter(o); s.populate(unicodes=[*range(32, 127), 0xD7, 0xB7, 0x2013, 0x2019, 0x2026, 0x2212]); s.subset(font); font.flavor = 'woff2'; b = io.BytesIO(); font.save(b); pack[name + '.woff2'] = b.getvalue()
 heard = set(re.findall(r'TEXT\("([a-z]+_[a-z0-9_]+)"\)', code)) | {'ui_denied', 'ui_hop'}
+for voice in re.findall(r'TEXT\("([a-z_]+)"\)', code[code.index('Voices['):].split(';')[0]): heard |= {f'{voice}_{w}_01' for w in ('start', 'boost')}
 for f in sorted((art / 'sound/effects').glob('*.wav')):
     if f.stem in heard or re.sub(r'_\d\d$', '', f.stem) in heard:
         meta['sounds'].append(f.stem); pack[f.stem + '.mp3'] = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(f), '-ac', '1', '-ar', '32000', '-b:a', '56k', '-f', 'mp3', '-'], capture_output=True, check=True).stdout

@@ -9,11 +9,12 @@ namespace
 		if (Merge >= 0) return FString(TEXT("tower-")) + UTF8_TO_TCHAR(Tide::Recipes[Merge].Art);
 		return FString(UTF8_TO_TCHAR(Tide::Kits[Type].Art)) + (A+B == 0 ? TEXT("-0") : FString::Printf(TEXT("-%s%d"), A>=B ? TEXT("a") : TEXT("b"), FMath::Max(A,B)));
 	}
+	FString ArtOf(const Tide::Structure& T) { return T.Star >= 0 ? FString(UTF8_TO_TCHAR(Tide::Cast[T.Star].Art)) : Art(T.Type,T.A,T.B,T.Merge); }
 	FString RiderArt(int Type) { return FString(TEXT("enemy-")) + UTF8_TO_TCHAR(Tide::Visitors[Type].Art); }
 	FLinearColor Tint(int Type)
 	{
-		static const FLinearColor Palette[] = { Water, Foam, Green, Mustard, Red, Teal, Orange, Mustard, Red, Purple, Purple, Orange, WaterLight, Green, Mustard };
-		return Palette[Type];
+		static const FLinearColor Palette[] = { Water, Foam, Green, Mustard, Red, Teal, Orange, Mustard, Red, Purple, Purple, Orange, WaterLight, Green, Mustard, Red };
+		return Palette[FMath::Clamp(Type,0,int(Tide::Kinds))];
 	}
 	void Ring(const FPainter& P, FVector2f C, float R, FLinearColor Color, float Thick)
 	{
@@ -105,6 +106,7 @@ namespace
 			break;
 		case Tide::Crab: { const float Snap = FMath::Abs(FMath::Sin(U*9))*22+6; for (const float J : { -1.f, 1.f }) { P.Line({ To-Ahead*46, To-Ahead*20+Side*J*(Snap+12), To+Ahead*12+Side*J*Snap*.4f },Ink,17); P.Line({ To-Ahead*46, To-Ahead*20+Side*J*(Snap+12), To+Ahead*12+Side*J*Snap*.4f },Orange,10); } break; }
 		case Tide::Ramp: P.Star(To-FVector2f(0,20*U),34*(1-U*.6f),Mustard,U*160); Ring(P,To,18+40*U,Cream.CopyWithNewOpacity(1-U),6); break;
+		case Tide::Kinds: P.Star(Arc(Go,45),21,Mustard,U*720); P.Star(Arc(FMath::Max(0.f,Go-.12f),45),13,Cream,U*500); Splash(Cream,46); break;
 		default: P.Line({ From, FMath::Lerp(From,To,Go) },Color,6); P.Circle(FMath::Lerp(From,To,Go),10,Color,3,Cream);
 		}
 	}
@@ -200,7 +202,7 @@ void FTideBoard::Board(const FPainter& P) const
 	if (Preview || Game.Valid(Selected))
 	{
 		const FVector2f At = Preview ? V(Cursor) : V(Game.Towers[Selected].Pos);
-		const float R = Preview ? Tide::Kits[Tool].Reach : Game.Towers[Selected].Reach();
+		const float R = Preview ? (Tool < Tide::Kinds ? Tide::Kits[Tool].Reach : Tide::Cast[Tool-Tide::Kinds].Reach) : Game.Towers[Selected].Reach();
 		const bool Valid = !Preview || Game.Ground(Cursor) == Tide::Site::Clear;
 		P.Circle(At,R,Valid ? Hex(0x0C939B,.18f) : Hex(0xE03910,.18f));
 		Ring(P,At,R,Valid ? Cream : Red,4);
@@ -211,25 +213,31 @@ void FTideBoard::Board(const FPainter& P) const
 		const FVector2f At = V(A.Pos);
 		const bool Partner = bMerge && Game.RecipeFor(Selected,N)>=0;
 		if (Partner || Selected == N) P.Circle(At,49,Partner ? Mustard : Cream,4,Ink);
-		P.Circle(At,39,Ink); P.Circle(At,34,Hex(0xB57B47));
+		P.Circle(At,39,Ink); P.Circle(At,34,A.Star >= 0 ? Mustard : Hex(0xB57B47));
 		const float R = (A.Merge >= 0 ? 127.f : 112.f) + A.Kick*49;
 		const bool bOut = A.Asleep > 0;
 		if (A.Hurry > 0) Ring(P,At,45+3*FMath::Sin(T*14),Mustard,6);
 		if (A.Loud > 0) Ring(P,At,54+3*FMath::Sin(T*11),Purple,5);
-		P.Standing(Art(A.Type,A.A,A.B,A.Merge), At-FVector2f(R*.5f,R-8), {R,R}, bOut ? FLinearColor(.36f,.4f,.56f) : FLinearColor::White);
+		P.Standing(ArtOf(A), At-FVector2f(R*.5f,R-8), {R,R}, bOut ? FLinearColor(.36f,.4f,.56f) : FLinearColor::White);
 		if (bOut) for (int J = 0; J < 3; ++J)
 		{
 			const float Up = FMath::Frac(T*.6f+J*.333f);
 			P.Text(TEXT("z"),At+FVector2f(16+22*Up+6*FMath::Sin(Up*9),-62-62*Up),EFont::Sign,24+17*Up,Cream.CopyWithNewOpacity(1-Up),EAlign::Center,4);
 		}
-		if (Game.Ability(N) && A.Ready <= 0 && !bOut) P.Star(At+FVector2f(35,-R+27),14+2*FMath::Sin(T*7),Mustard,T*60);
+		if (((Game.Ability(N) && A.Ready <= 0) || (Game.Ability(N,1) && A.Again <= 0)) && !bOut) P.Star(At+FVector2f(35,-R+27),14+2*FMath::Sin(T*7),Mustard,T*60);
+		if (A.Star >= 0)
+		{
+			P.Fill(At+FVector2f(-32,13),{64,30},Ink,11);
+			P.Star(At+FVector2f(-15,28),10,Mustard);
+			P.Text(FString::FromInt(A.Level),At+FVector2f(12,14),EFont::Black,22,Mustard,EAlign::Center);
+		}
 		if (A.A+A.B>0)
 		{
 			P.Fill(At+FVector2f(-32,13),{64,30},Ink,11);
 			P.Text(FString::Printf(TEXT("%d / %d"),A.A,A.B),At+FVector2f(0,14),EFont::Black,20,Cream,EAlign::Center);
 		}
 	}
-	if (Preview) P.Standing(Art(Tool), V(Cursor)-FVector2f(54,100), {108,108}, FLinearColor(1,1,1,.78f));
+	if (Preview) P.Standing(Tool < Tide::Kinds ? Art(Tool) : FString(UTF8_TO_TCHAR(Tide::Cast[Tool-Tide::Kinds].Art)), V(Cursor)-FVector2f(54,100), {108,108}, FLinearColor(1,1,1,.78f));
 	if (OnBoard && bStick) Ring(P,V(Cursor),29,Cream,6);
 	Things(P);
 	Riders(P);
@@ -252,7 +260,7 @@ void FTideBoard::Board(const FPainter& P) const
 		{
 			// As wide as what it hits. A whole island would only be a flash, so that ring stops growing.
 			const float R = FMath::Min(FX.Size,420.f) * (.35f+.65f*FMath::Sqrt(U));
-			const FLinearColor C = FX.What == Tide::Cue::Merge ? Mustard : Tint(FMath::Clamp(FX.Type,0,int(Tide::Kinds)-1));
+			const FLinearColor C = FX.What == Tide::Cue::Merge ? Mustard : Tint(FX.Type);
 			if (FVector2f::Distance(A,B) > 20 && U < .5f) P.Circle(FMath::Lerp(A,B,U*2)-FVector2f(0,240*U*(1-U*2)*2),17,C,4,Ink);
 			P.Circle(B,R,C.CopyWithNewOpacity(.34f*(1-U)));
 			Ring(P,B,R,C.CopyWithNewOpacity(1-U),9*(1-U)+2);
@@ -483,6 +491,36 @@ void FTideBoard::Choose(SMenuScreens& M, FPainter& P, float X)
 	M.Button(P,"Back",EPlate::Cream,{X+33,28},{200,71},TEXT("Back"),30,[this,&M] { Back(M); },nullptr,true);
 }
 
+void FTideBoard::Star(SMenuScreens& M, FPainter& P, float Left)
+{
+	const auto& A = Game.Towers[Selected];
+	const Tide::Hero& H = Tide::Cast[A.Star];
+	M.Button(P,"Clear",EPlate::Cream,{Left+22,32},{375,60},TEXT("All towers"),29,[this] { Selected = -1; },nullptr,true);
+	P.Standing(UTF8_TO_TCHAR(H.Art),{Left+90,106},{239,190});
+	Fitted(P,UTF8_TO_TCHAR(H.Name),{Left+210,306},360,EFont::Sign,36,Mustard);
+	P.Text(A.Needs() ? FString::Printf(TEXT("Level %d"),A.Level) : FString::Printf(TEXT("Level %d, the best there is"),A.Level),{Left+210,354},EFont::ExtraBold,28,Cream,EAlign::Center);
+	P.Bar({Left+62,396},{296,20},A.Needs() ? float(A.Learned)/A.Needs() : 1.f,Mustard);
+	P.Wrapped(UTF8_TO_TCHAR(H.Line),{Left+29,432},361,EFont::Bold,25,Cream,1.1f,EAlign::Center);
+	if (A.Role != A.Star) Fitted(P,FString::Printf(TEXT("Today he is %s"),UTF8_TO_TCHAR(Tide::Cast[A.Role].Name)),{Left+210,520},360,EFont::ExtraBold,25,Mustard);
+	for (int Slot = 0; Slot < 2; ++Slot)
+	{
+		const Tide::Rung& R = Slot ? Tide::Cast[A.Role].Second : Tide::Cast[A.Role].First;
+		const float Wait = Slot ? A.Again : A.Ready;
+		const bool bHas = Game.Ability(Selected,Slot) != nullptr;
+		const FVector2f Pos(Left+23,562+Slot*158), Size(373,146);
+		const FName Id(Slot ? "TrickB" : "TrickA");
+		if (M.On(Id)) P.FocusRing(Pos,Size);
+		P.Plate(!bHas ? EPlate::Off : Wait <= 0 ? EPlate::Mustard : EPlate::Teal,Pos,Size);
+		const FLinearColor C = bHas && Wait <= 0 ? Ink : Cream;
+		Fitted(P,UTF8_TO_TCHAR(R.Name),Pos+FVector2f(186,12),335,EFont::Sign,30,C);
+		P.Wrapped(UTF8_TO_TCHAR(R.Line),Pos+FVector2f(17,51),339,EFont::Bold,22,C,1.04f,EAlign::Center);
+		if (!bHas || Wait > 0) P.Text(bHas ? FString::Printf(TEXT("%d s"),FMath::CeilToInt(Wait)) : FString::Printf(TEXT("From level %d"),Slot ? Tide::SecondTrick : Tide::FirstTrick),Pos+FVector2f(186,106),EFont::Black,24,Mustard,EAlign::Center);
+		M.Add(Id,Pos,Size,[this,&M,Slot,bHas,Id] { if (bHas) Unleash(M,Selected,Slot); else M.Shake(Id); },true);
+	}
+	P.Text(FString::Printf(TEXT("%s wipeouts"),*Number(A.Kills)),{Left+210,890},EFont::ExtraBold,26,Cream,EAlign::Center);
+	if (!Game.Rule().Pure) M.Button(P,"Sell",EPlate::Red,{Left+23,975},{373,70},FString::Printf(TEXT("Send home   +%d XP"),A.Paid*3/4),28,[this] { Sell(); },nullptr,true);
+}
+
 void FTideBoard::Rules(SMenuScreens& M, FPainter& P, float X)
 {
 	P.Text(TEXT("Special rules"),{X+960,24},EFont::Sign,72,Mustard,EAlign::Center,6,5);
@@ -518,11 +556,12 @@ void FTideBoard::Panel(SMenuScreens& M, FPainter& P, float X)
 	{
 		const auto& A = Game.Towers[Selected];
 		const auto& K = Tide::Kits[A.Type];
+		if (A.Star >= 0) { Star(M,P,Left); return; }
 		const bool bBoth = A.Merge >= 0;
 		M.Button(P,"Clear",EPlate::Cream,{Left+22,32},{375,60},TEXT("All towers"),29,[this] { Selected = -1; bMerge = false; },nullptr,true);
-		P.Standing(Art(A.Type,A.A,A.B,A.Merge),{Left+16,102},{150,142});
+		P.Standing(ArtOf(A),{Left+16,102},{150,142});
 		const FString Name = bBoth ? FString(UTF8_TO_TCHAR(Tide::Recipes[A.Merge].Name)) : FString(UTF8_TO_TCHAR(K.Name));
-		Fitted(P,Name,{Left+284,106},232,EFont::Sign,31,Mustard);
+		Fitted(P,Name,{Left+284,106},212,EFont::Sign,31,Mustard);
 		P.Text(FString::Printf(TEXT("%s wipeouts"),*Number(A.Kills)),{Left+284,147},EFont::ExtraBold,24,Cream,EAlign::Center);
 		static const TCHAR* Aims[] = { TEXT("first"), TEXT("last"), TEXT("strong"), TEXT("close") };
 		M.Button(P,"Aim",EPlate::Teal,{Left+172,184},{225,58},FString::Printf(TEXT("Aim: %s"),Aims[int(A.Prefer)]),27,[this] { Aim(); },nullptr,true);
@@ -537,7 +576,7 @@ void FTideBoard::Panel(SMenuScreens& M, FPainter& P, float X)
 			P.Plate(Can?EPlate::Cream:EPlate::Off,Pos,Size);
 			const FLinearColor C = Can ? Ink : Cream;
 			// How far this side is: one dot a step.
-			for (int I = 0; I < Tide::Steps; ++I) P.Circle(Pos+FVector2f(30+I*22,29),8,I < O.Tier ? (Can ? Teal : Mustard) : Hex(0x0E1B28,.25f),2,C);
+			for (int I = 0; I < Tide::Steps; ++I) P.Circle(Pos+FVector2f(30+I*22,29),8,I < O.Tier ? (Can ? Teal : Mustard) : Can ? Hex(0xFFF9E8) : Hex(0x26394B),3,C);
 			P.Text(UTF8_TO_TCHAR(O.Title),Pos+FVector2f(354,16),EFont::ExtraBold,22,C,EAlign::Right);
 			if (!O.Price)
 			{
@@ -583,6 +622,32 @@ void FTideBoard::Panel(SMenuScreens& M, FPainter& P, float X)
 		if (!Game.Rule().Pure) M.Button(P,"Sell",EPlate::Red,{Left+23,975},{373,70},FString::Printf(TEXT("Sell   +%d XP"),A.Paid*3/4),28,[this] { Sell(); },nullptr,true);
 		return;
 	}
+	const auto More = [&]
+	{
+		static const TCHAR* Next[] = { TEXT("More towers   >"), TEXT("Heroes   >"), TEXT("<   First towers") };
+		M.Button(P,"More",EPlate::Teal,{Left+23,935},{373,86},Next[Page],29,[this] { Page = (Page+1)%3; Tool = -1; },nullptr,true);
+	};
+	if (Page == 2)
+	{
+		P.Text(TEXT("Heroes"),{Left+210,30},EFont::Sign,45,Mustard,EAlign::Center);
+		P.Text(Game.Hired() >= 0 ? TEXT("Yours is already here") : TEXT("One for each game"),{Left+210,86},EFont::Bold,25,Cream,EAlign::Center);
+		for (int I = 0; I < Tide::Heroes; ++I)
+		{
+			const Tide::Hero& H = Tide::Cast[I];
+			const FVector2f Pos(Left+21,126+I*88), Size(377,82);
+			const FName Id(*FString::Printf(TEXT("Hero%d"),I));
+			const bool bKnown = Known(I), Can = bKnown && Game.Hired() < 0 && !Game.Crowded() && Game.Afford(H.Cost);
+			if (M.On(Id)) P.FocusRing(Pos,Size);
+			P.Plate(Tool == Tide::Kinds+I ? EPlate::Mustard : Can ? EPlate::Cream : EPlate::Off,Pos,Size);
+			P.Standing(UTF8_TO_TCHAR(H.Art),Pos+FVector2f(12,6),{84,70},bKnown ? FLinearColor::White : FLinearColor(.12f,.14f,.19f));
+			const FLinearColor C = Can ? Ink : Cream;
+			Fitted(P,UTF8_TO_TCHAR(H.Name),Pos+FVector2f(108,11),250,EFont::Sign,25,C,EAlign::Left);
+			P.Text(bKnown ? FString::Printf(TEXT("%d XP"),H.Cost) : FString::Printf(TEXT("Win on %d more"),I-2-Wins()),Pos+FVector2f(108,42),EFont::Black,24,C);
+			M.Add(Id,Pos,Size,[this,I] { Pick(Tide::Kinds+I); },true);
+		}
+		More();
+		return;
+	}
 	P.Text(Game.Rule().Most ? FString::Printf(TEXT("Crew  %d / %d"),int(Game.Towers.size()),Game.Rule().Most) : FString(TEXT("Towers")),{Left+210,39},EFont::Sign,45,Mustard,EAlign::Center);
 	for (int J=0; J<8; ++J)
 	{
@@ -600,7 +665,7 @@ void FTideBoard::Panel(SMenuScreens& M, FPainter& P, float X)
 		P.Text(Allowed ? FString::Printf(TEXT("%d XP"),K.Cost) : FString(TEXT("Day off")),Pos+FVector2f(90,138),EFont::Black,25,C,EAlign::Center);
 		M.Add(Id,Pos,Size,[this,Type] { Pick(Type); },true);
 	}
-	M.Button(P,"More",EPlate::Teal,{Left+23,935},{373,86},Page?TEXT("<   First towers"):TEXT("More towers   >"),29,[this] { Page = 1-Page; Tool = -1; },nullptr,true);
+	More();
 }
 
 /** After a loss: what would have helped against those who got through. */
@@ -638,7 +703,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	Bar("Send",1030,419,EPlate::Mustard,Go,[this,&M] { Launch(M); });
 	P.Plate(EPlate::Navy,{X+25,973},{1018,88});
 	const auto& Set = Game.Next();
-	const FString Words = Toast > 0 ? Message : Tool >= 0 ? FString(TEXT("Place ")) + UTF8_TO_TCHAR(Tide::Kits[Tool].Name) :
+	const FString Words = Toast > 0 ? Message : Tool >= 0 ? FString(TEXT("Place ")) + Called(Tool) :
 		FString::Printf(TEXT("%s%s"),Ready?TEXT("Next: "):TEXT(""),UTF8_TO_TCHAR(Set.Name));
 	if (Card >= 0 && Toast <= 0 && Tool < 0 && !Over)
 	{
@@ -654,7 +719,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	{
 		const float Coming = FMath::Min(int(Set.Coming.size()),5)*118.f;
 		Fitted(P,Words,{X+48,983},936-Coming,EFont::Sign,30,Mustard,EAlign::Left);
-		const TCHAR* Help = Tool >= 0 ? (bTouch ? TEXT("Tap open ground beside the path") : TEXT("Click open ground beside the path")) : Game.Dry() >= 0 && Ready ? TEXT("The sea leaves this road dry for the next wave") :
+		const FString Help = Tool >= Tide::Kinds ? FString(UTF8_TO_TCHAR(Tide::Cast[Tool-Tide::Kinds].Line)) : Tool >= 0 ? (bTouch ? TEXT("Tap open ground beside the path") : TEXT("Click open ground beside the path")) : Game.Dry() >= 0 && Ready ? TEXT("The sea leaves this road dry for the next wave") :
 			bTouch ? TEXT("Tap a tower to upgrade it") : P.bPad ? TEXT("LB RB Tower   A Place   X Y Upgrade   Menu Wave") : TEXT("Q E Tower   1 2 Upgrade   Space Wave   G Ability   F Backwash");
 		Fitted(P,Help,{X+48,1024},936-Coming,EFont::ExtraBold,23,Cream,EAlign::Left);
 		for (int I = 0; I < int(Set.Coming.size()) && I < 5; ++I)
@@ -671,26 +736,29 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		// Whoever has an ability: one button for each kind, with how many of them are ready.
 		int Shown = 0;
 		TArray<const Tide::Rung*> Done;
-		for (int I = 0; I < int(Game.Towers.size()) && Shown < 7; ++I)
+		for (int N = 0; N < 2*int(Game.Towers.size()) && Shown < 9; ++N)
 		{
-			const Tide::Rung* R = Game.Ability(I);
-			if (!R || Done.Contains(R)) continue;
+			const int I = N/2, Slot = N%2;
+			const Tide::Rung* R = Game.Ability(I,Slot);
+			if (!R || (Slot && Game.Towers[I].Star < 0) || Done.Contains(R)) continue;
 			Done.Add(R);
-			int Ready_ = 0, Best_ = I;
-			for (int J = I; J < int(Game.Towers.size()); ++J) if (Game.Ability(J) == R)
+			const auto Wait = [this,Slot](int J) { return Slot ? Game.Towers[J].Again : Game.Towers[J].Ready; };
+			int Can = 0, Pick_ = I;
+			for (int J = I; J < int(Game.Towers.size()); ++J) if (Game.Ability(J,Slot) == R)
 			{
-				Ready_ += Game.Towers[J].Ready <= 0;
-				if (Game.Towers[J].Ready < Game.Towers[Best_].Ready) Best_ = J;
+				Can += Wait(J) <= 0;
+				if (Wait(J) < Wait(Pick_)) Pick_ = J;
 			}
-			const FVector2f At(X+36+Shown++*104,871), Size(96,92);
-			const FName Id(*FString::Printf(TEXT("Ability%d"),Shown-1));
-			const auto& A = Game.Towers[Best_];
+			const FVector2f At(X+36+Shown*104,871), Size(96,92);
+			const FName Id(*FString::Printf(TEXT("Ability%d"),Shown++));
+			const auto& A = Game.Towers[Pick_];
 			if (M.On(Id)) P.FocusRing(At,Size);
-			P.Plate(Ready_ ? EPlate::Mustard : EPlate::Off,At,Size);
-			P.Standing(Art(A.Type,A.A,A.B,A.Merge),At+FVector2f(10,6),{76,74},Ready_ ? FLinearColor::White : FLinearColor(.5f,.5f,.6f));
-			if (!Ready_) P.Text(FString::FromInt(FMath::CeilToInt(A.Ready)),At+FVector2f(48,26),EFont::Black,36,Cream,EAlign::Center,5);
-			else if (Ready_ > 1) P.Text(FString::FromInt(Ready_),At+FVector2f(82,58),EFont::Black,26,Cream,EAlign::Center,5);
-			M.Add(Id,At,Size,[this,&M,Best_] { Unleash(M,Best_); },true);
+			P.Plate(Can ? EPlate::Mustard : EPlate::Off,At,Size);
+			P.Standing(ArtOf(A),At+FVector2f(10,6),{76,74},Can ? FLinearColor::White : FLinearColor(.5f,.5f,.6f));
+			if (!Can) P.Text(FString::FromInt(FMath::CeilToInt(Wait(Pick_))),At+FVector2f(48,26),EFont::Black,36,Cream,EAlign::Center,5);
+			else if (A.Star >= 0) P.Star(At+FVector2f(80,20),Slot ? 15 : 10,Cream);
+			else if (Can > 1) P.Text(FString::FromInt(Can),At+FVector2f(82,58),EFont::Black,26,Cream,EAlign::Center,5);
+			M.Add(Id,At,Size,[this,&M,Pick_,Slot] { Unleash(M,Pick_,Slot); },true);
 		}
 		float Top = 118;
 		for (const auto& U : Game.Pack) if (U.Boss() && U.Health > 0 && Top < 260)
