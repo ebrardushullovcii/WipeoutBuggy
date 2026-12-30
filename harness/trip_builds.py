@@ -22,6 +22,10 @@ def report(runs):
         m = lambda k: st.mean(r[k] for r in rs)
         print(f"{plan:10}{len(rs):5}{100*sum(r['won'] for r in rs)//len(rs):5}%{st.median(r['seconds'] for r in rs)/60:9.1f}{m('level'):7.0f}{m('kills'):7.0f}{m('bosses'):8.1f}{st.median(r['first'] for r in rs):7.0f}  " + ", ".join(f"{k} {100*v:.0f}%" for k, v in hurt.most_common(6)))
     cards = {t.split()[1] for t in "".join(open(repo / f"data/{f}.csv", encoding="utf-8").read().replace("\n", "\n0 ").replace(",", " ") for f in ("trip_cards", "weapons", "effects")).splitlines() if len(t.split()) > 1}
+    hits = collections.Counter()
+    for r in runs:
+        for k, v in r["by"].items(): hits[k] += v
+    print("\nwhat hurt the car: " + ", ".join(f"{k} {100*v/sum(hits.values()):.0f}%" for k, v in hits.most_common(8)))
     seen, took, far = collections.Counter(), collections.Counter(), collections.defaultdict(list)
     mean = {p: st.mean(r["seconds"] for r in rs) for p, rs in by.items()}
     for r in runs:

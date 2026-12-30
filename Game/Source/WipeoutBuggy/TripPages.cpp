@@ -27,14 +27,12 @@ namespace
 			[] { return Seed; }, [](double V) { Seed = int32(V); }).Starts(0).EveryCar();
 		P.Switch(TEXT("Beach and moon only on next trip"), "TripPair", [] { return bPair; }, [](bool b) { bPair = b; }).Starts(0).EveryCar();
 		P.Number(TEXT("Time to win"), TEXT("min"), "TripLength", 1, 0, 60, 0,
-			[] { return GoalSeconds / 60.f; }, [](double V) { GoalSeconds = float(V * 60.); }).Starts(15).EveryCar();
+			[] { return GoalSeconds / 60.f; }, [](double V) { GoalSeconds = float(V * 60.); }).Starts(20).EveryCar();
 		P.Number(TEXT("Bosses to beat"), TEXT(""), "TripBossGoal", 1, 0, 20, 0,
-			[] { return BossGoal; }, [](double V) { BossGoal = int32(V); }).Starts(5).EveryCar();
+			[] { return BossGoal; }, [](double V) { BossGoal = int32(V); }).Starts(6).EveryCar();
 		P.Number(TEXT("Different postcards to win"), TEXT(""), "TripCardGoal", 1, 0, 8, 0,
 			[] { return CardsGoal; }, [](double V) { CardsGoal = int32(V); }).Starts(0).EveryCar();
-		P.Switch(TEXT("Earn new starts with a drift in each zone"), "TripChallenges",
-			[] { return bChallenges; }, [](bool b) { bChallenges = b; }).Starts(0).EveryCar();
-		P.Number(TEXT("Boss every"), TEXT("s"), "TripBossTime", 10, 10, 360, 0,
+		P.Number(TEXT("First boss after"), TEXT("s"), "TripBossTime", 10, 10, 360, 0,
 			[] { return BossPeriod; }, [](double V) { BossPeriod = float(V); }).Starts(180).EveryCar();
 		P.Number(TEXT("Most surfers at once"), TEXT(""), "TripCrowdLimit", 50, 50, 1500, 0,
 			[] { return Limit; }, [](double V) { Limit = int32(V); }).Starts(1000).EveryCar();

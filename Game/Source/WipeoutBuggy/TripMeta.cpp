@@ -44,17 +44,17 @@ void FTripMeta::Start(ARoadTrip& Trip)
 	FTripBook& Book = FTripBook::Get();
 	Book.Begin();
 	Counted.Add("Trips", 1.f);
-	FName Stunt, Gun = Book.Weapon();
+	FName FirstStunt, Gun = PickedGun = Book.Weapon();
 	Line(TEXT("trip_cars.csv"), Trip.Setup.Car, [&](const FDataRow& R)
 	{
-		Stunt = R.Name("Stunt"); CarStat = R.Name("Stat"); PerLevel = R.Num("PerLevel"); MostOfIt = R.Num("Most");
+		FirstStunt = R.Name("Stunt"); CarStat = R.Name("Stat"); PerLevel = R.Num("PerLevel"); MostOfIt = R.Num("Most");
 		if (Gun.IsNone() && R.Name("Weapon") != "None") Gun = R.Name("Weapon");
 	});
 	if (!Gun.IsNone() && Gun != Trip.CarInfo.StartingWeapon) Trip.Weapons->Start(Gun);
 	// What needs towers never comes, and neither does what is still locked.
 	for (const FName W : Trip.Weapons->Load.WeaponNames()) if (!Allowed(W)) Trip.Weapons->Load.ThrownOut.Add(W);
 	for (const FName E : Trip.Weapons->Load.EffectNames()) if (!Allowed(E)) Trip.Weapons->Load.ThrownOut.Add(E);
-	if (const FTripPart* P = TripCards::Find(Stunt)) Add(Stunted, P->Name, 1);
+	if (const FTripPart* P = TripCards::Find(FirstStunt)) Add(Stunted, P->Name, 1);
 	Line(TEXT("trip_drivers.csv"), Trip.DriverName(), [&](const FDataRow& R) { if (const FTripPart* P = TripCards::Find(R.Name("Souvenir"))) Add(Souvenirs, P->Name, 1); });
 	RankWas = Trip.Rank; KillsWas = Trip.News.Kills; ChestsWas = Trip.Chests->Opened; XpWas = Trip.News.XpEarned;
 	HealthWas = Trip.Health; LastAt = Trip.Buggy->GetActorLocation();
@@ -183,9 +183,9 @@ void FTripMeta::Step(ARoadTrip& Trip, float Dt)
 	Harder = Sum("Damage") + Stunts.Damage() + .12f * Souvenir("Trophy") * Trip.BossCount + (Rule("ScenicRoute") ? .1f * FMath::CountBits(uint64(Trip.SeenZones)) : 0.f);
 	Load.Power.Harder = Harder;
 	Load.Power.Faster = Rule("SlipperyRoad") && Trip.Buggy->GetState().bDrifting ? 1.f + Load.Power.FireRate : 0.f;
-	Trip.CarInfo.RamDamage = RamDamage * (1.f + 5.f * Stunts.Snow) * (1.f + Harder);
+	Trip.CarInfo.RamDamage = RamDamage * TripSettings::RamPower * (1.f + .05f * (Trip.Rank - 1)) * (1.f + 5.f * Stunts.Snow) * (1.f + Harder);
 	const float Easy = (1.f - .8f * Stunts.Snow) * (Stunts.bRamming ? .3f : 1.f);
-	Trip.CarInfo.RamSlowdown = RamSlowdown * Easy; Trip.CarInfo.RamDamageTaken = RamTaken * Easy * TripSettings::RamCost; // driving into them is what this mode is about, so it costs less than on the maps
+	Trip.CarInfo.RamSlowdown = RamSlowdown * Easy; Trip.CarInfo.RamDamageTaken = RamTaken * Easy * TripSettings::RamDents;
 	if (const float Size = Load.Power.CarSize * (1.f + .3f * Stunts.Snow); FMath::Abs(Size - SizeNow) > .02f) { SizeNow = Size; Trip.Buggy->SetSize(Size); }
 	if (Rule("LowGravity")) { FMapForces F = Trip.Buggy->GetMapForces(); F.AirGravity *= .55f; Trip.Buggy->SetPlace(F); }
 

@@ -8,13 +8,14 @@
 #include "TripGround.h"
 #include "TripSettings.h"
 
-FSurfer& FTripFoes::SendBoss(ARoadTrip& Trip, float Metres)
+FSurfer& FTripFoes::SendBoss(ARoadTrip& Trip, float Metres, FName Want)
 {
 	const int32 Turn = Trip.BossCount;
 	const FName Land = Trip.Land->AllZones()[Trip.ZoneIndex].Name;
 	const FTripBossInfo* Who = nullptr;
+	if (!Want.IsNone()) Who = Bosses.FindByPredicate([Want](const FTripBossInfo& B) { return B.Name == Want; });
 	// The king waits at the end. Before him, whoever lives in this land, or else somebody new.
-	if (Turn == TripSettings::BossGoal - 1) Who = Bosses.FindByPredicate([](const FTripBossInfo& B) { return B.Land == "Last"; });
+	if (!Who && Turn == TripSettings::BossGoal - 1) Who = Bosses.FindByPredicate([](const FTripBossInfo& B) { return B.Land == "Last"; });
 	if (!Who) Who = Bosses.FindByPredicate([&](const FTripBossInfo& B) { return B.Land == Land && B.From <= Turn && !Met.Contains(B.Name); });
 	if (!Who)
 	{
@@ -26,7 +27,7 @@ FSurfer& FTripFoes::SendBoss(ARoadTrip& Trip, float Metres)
 	const FName Name = Who ? Who->Name : FName("SurfVan");
 	Met.Add(Name);
 	// How long a fight should last is what counts, so all of them start from the same health, whatever they have on the maps.
-	const float Minute = Trip.News.RoundSeconds / 60.f, Wants = 1700.f * FMath::Pow(1.9f, FMath::Max(0.f, Minute - 3.f)) * (Who ? Who->Health : 1.f) * TripSettings::BossTough;
+	const float Minute = Trip.Heat(), Wants = 1700.f * FMath::Pow(1.9f, FMath::Max(0.f, Minute - 2.4f)) * (Who ? Who->Health : 1.f) * TripSettings::BossTough;
 	FSurfer& S = Trip.Send(Name, Trip.Ahead(Metres), Wants / FGameData::Get().Enemy(Name).Health);
 	FTripBoss& B = Alive.AddDefaulted_GetRef();
 	B.Id = S.Id; B.Began = Trip.News.RoundSeconds;
@@ -210,7 +211,7 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 		{
 			FBossWave W;
 			W.Boss = By; W.At = S.Flat() + Way * 300.f; W.Way = (Soon(Trip, .8f) - S.Flat()).GetSafeNormal();
-			W.CarDamage = 12.f * TripSettings::Danger * (1.f + .06f * Trip.News.RoundSeconds / 60.f); W.Speed = 19.f; W.Reach = 60.f; W.Pos = S.Pos;
+			W.CarDamage = 12.f * TripSettings::Danger * (1.f + .05f * Trip.Heat()) * LateHits(Trip); W.Speed = 19.f; W.Reach = 60.f; W.Pos = S.Pos;
 			C.SendWave(W);
 			Lane(Trip, W.At, W.Way, 6000.f, 900.f, .3f, By, Id);
 			Trip.Noise("KingWave", S.Pos);

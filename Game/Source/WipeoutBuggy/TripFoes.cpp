@@ -89,7 +89,7 @@ bool FTripFoes::Hit(ARoadTrip& Trip, float Damage, FName By, const FVector2f& Fr
 	// The first boss teaches, the later ones hurt.
 	if (const FEnemyInfo* Its = FGameData::Get().Enemies.Find(By); Its && Its->bBoss) Damage *= FMath::Min(.65f + .15f * Trip.BossCount, 1.3f);
 	// Later minutes hit harder, but never as fast as the crowd's health grows.
-	Trip.HurtCar(Damage * TripSettings::Danger * (1.f + .05f * Trip.News.RoundSeconds / 60.f) * LateHits(Trip), TEXT("Trip ") + By.ToString(), Who);
+	Trip.HurtCar(Damage * TripSettings::Danger * (1.f + .05f * Trip.Heat()) * LateHits(Trip), TEXT("Trip ") + By.ToString(), Who);
 	Hurts.FindOrAdd(By) += Was - Trip.Health;
 	ABuggyPawn& Car = *Trip.Buggy;
 	Car.Shake(.6f);
@@ -277,6 +277,8 @@ float FTripFoes::Late(const ARoadTrip& Trip) const
 	return WonAt < 0.f ? 0.f : (Trip.News.RoundSeconds - WonAt) / 60.f * TripSettings::Overtime;
 }
 
+void FTripFoes::GoEndless(ARoadTrip& Trip) { Trip.bWonTrip = true; }
+
 void FTripFoes::Endless(ARoadTrip& Trip, float Dt)
 {
 	if (!Trip.bWonTrip) return;
@@ -320,7 +322,7 @@ void FTripFoes::Endless(ARoadTrip& Trip, float Dt)
 		const FVector2f Way(FMath::Cos(A), FMath::Sin(A)), Start = Soon(Trip, 2.2f) - Way * 4400.f;
 		FBossWave W;
 		W.Boss = "Tide"; W.At = Start; W.Way = Way; W.Speed = 20.f; W.Reach = 95.f; W.Width = 24.f; W.Pos = FVector(Start.X, Start.Y, Trip.FloorAt(Start));
-		W.CarDamage = 11.f * TripSettings::Danger * (1.f + .05f * Trip.News.RoundSeconds / 60.f) * LateHits(Trip);
+		W.CarDamage = 11.f * TripSettings::Danger * (1.f + .05f * Trip.Heat()) * LateHits(Trip);
 		Trip.Surfers->SendWave(W);
 		Lane(Trip, Start, Way, 9500.f, 1200.f, 1.5f, "Tide", 0);
 	}
@@ -635,7 +637,7 @@ bool FTripFoes::Move(ARoadTrip& Trip, FSurfer& S, float Dt)
 
 FSurfer& FTripFoes::SendElite(ARoadTrip& Trip, ETripTwist Twist)
 {
-	const int32 Now = int32(Trip.News.RoundSeconds / 60.f);
+	const int32 Now = int32(Trip.Heat());
 	if (Twist == ETripTwist::None) Twist = ETripTwist(Trip.Dice.RandRange(1, Now < 2 ? 3 : int32(ETripTwist::Num) - 1));
 	const FName Kind = Now >= 7 ? FName("SurferKitchen") : Now % 2 ? FName("SurferNoodles") : FName("RubberSurfer");
 	// As tough as a handful of others by now, whoever is in the costume.

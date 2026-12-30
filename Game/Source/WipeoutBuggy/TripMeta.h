@@ -53,6 +53,10 @@ struct FTripMeta
 	bool Throw(ARoadTrip& Trip, int32 Index);
 	void Close() { Deck.Reset(); Now = ETripPick::None; }
 	void Give(ARoadTrip& Trip, FName Name, int32 Many = 1);
+	/** Takes off everything Give can put on. */
+	void Strip(ARoadTrip& Trip) { Stunted.Reset(); Souvenirs.Reset(); Rules.Reset(); TuneUps.Reset(); AddUp(Trip); }
+	/** The first weapon that was picked for this trip. None is the car's own. */
+	FName FirstGun() const { return PickedGun; }
 
 	// ---- what the car has
 	TArray<FTripHas> Stunted, Souvenirs, Rules, TuneUps;
@@ -97,7 +101,7 @@ private:
 	/** Numbers of the running land that some challenge wants, by the plain name: AirSeconds is AirSeconds@Moon. */
 	TMap<FName, FName> Here;
 	int32 HereZone = -1;
-	FName CarStat;
+	FName CarStat, PickedGun;
 	float PerLevel = 0.f, MostOfIt = 0.f, Harder = 0.f, XpWas = 0.f, XpRest = 0.f, NextLook = 0.f, Unhurt = 0.f, HealthWas = 0.f, SizeNow = 1.f;
 	float TopSpeed = -1.f, MostHealth = -1.f, RamDamage = 0.f, RamSlowdown = 1.f, RamTaken = 1.f, SumSpeed = 0.f;
 	int32 RankWas = 0, KillsWas = 0, BossesWas = 0, ChestsWas = 0, StarsWas = 0, ThiefWas = 0;

@@ -98,7 +98,9 @@ struct FTripFoes
 	/** Moves a boss. */
 	void MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt);
 	/** Sends the next boss: the one who lives in this land, or somebody who hasn't been here yet. */
-	FSurfer& SendBoss(ARoadTrip& Trip, float Metres = 58.f);
+	FSurfer& SendBoss(ARoadTrip& Trip, float Metres = 58.f, FName Want = NAME_None);
+	/** As if the trip had just been won, to try the endless part. */
+	void GoEndless(ARoadTrip& Trip);
 	/** One of the events that data/trip_minutes.csv names. False when nobody knows it. */
 	bool Event(ARoadTrip& Trip, FName What);
 	FSurfer& SendElite(ARoadTrip& Trip, ETripTwist Twist = ETripTwist::None);
