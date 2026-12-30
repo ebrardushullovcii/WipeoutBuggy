@@ -90,6 +90,7 @@ namespace
 		const char* Car = std::getenv("TRIP_CAR") ? std::getenv("TRIP_CAR") : Plan.Car;
 		if (*Car && !FTripBook::Get().Pick("Car", FName(FString(Car)))) std::fprintf(stderr, "can't pick %s\n", Car);
 		if (const char* D = std::getenv("TRIP_DRIVER")) FTripBook::Get().Pick("Driver", FName(FString(D)));
+		if (std::getenv("TRIP_SHOP")) FTripBook::Get().BuyAll(); // everything the shop has
 		UWorld* W = FStage::Open(FString::Printf(TEXT("-TripSeed=%d"), Seed), Seed); ARoadTrip* T = ARoadTrip::In(W); if (!T) return 1;
 		FRunner Runner(Plan, Seed); FTripBot Bot; Bot.Who = FName(FString(Plan.Bot)); Bot.Dice.Initialize(Seed);
 		TMap<FName, int32> Seen; T->Meta.Decide = [&](const TArray<FTripCard>& Cards) { for (const FTripCard& C : Cards) ++Seen.FindOrAdd(C.Name); return Runner.Pick(Cards); };
