@@ -36,6 +36,26 @@ namespace
 		const TSharedPtr<FJsonObject>* Is = nullptr;
 		return Of && Of->TryGetObjectField(Name, Is) ? *Is : nullptr;
 	}
+	// The first occurrence of each name owns its number key. Keep the array in file order.
+	TArray<FName> ReadTowers(const TSharedPtr<FJsonObject>& Of, const TCHAR* Field)
+	{
+		TArray<FName> Result;
+		const TArray<TSharedPtr<FJsonValue>>* Values = nullptr;
+		if (Of && Of->TryGetArrayField(Field, Values)) for (const auto& V : *Values)
+		{
+			FString S;
+			if (V && V->Type == EJson::String && V->TryGetString(S) && !S.IsEmpty() && S.Len() < NAME_SIZE)
+				Result.AddUnique(FName(*S));
+		}
+		return Result;
+	}
+	void WriteProfileNames(const TSharedRef<FJsonObject>& Into, const TCHAR* Field, TArray<FName> Names, bool bSort = true)
+	{
+		if (bSort) Names.Sort(FNameLexicalLess());
+		TArray<TSharedPtr<FJsonValue>> Out;
+		for (const FName N : Names) Out.Add(MakeShared<FJsonValueString>(N.ToString()));
+		Into->SetArrayField(Field, Out);
+	}
 	/** Numbers from a file can be anything. */
 	int32 Whole(const TSharedPtr<FJsonObject>& Of, const TCHAR* Name, int32 Most = 100000000)
 	{
@@ -200,7 +220,10 @@ void UProfile::ReadAll()
 	{
 		const auto Word = [&L](const TCHAR* Field, FName& Into) { FString S; if (L->TryGetStringField(Field, S) && !S.IsEmpty() && S.Len() < NAME_SIZE) Into = FName(*S); };
 		Word(TEXT("map"), Choice.Map); Word(TEXT("difficulty"), Choice.Difficulty); Word(TEXT("driver"), Choice.Driver); Word(TEXT("car"), Choice.Car);
-		TSet<FName> Set; Names(L, TEXT("towers"), Set); Choice.Towers = Set.Array();
+		Choice.Towers = ReadTowers(L, TEXT("towers"));
+		// The only map an older save can tell us about. Keep it when the next round is elsewhere.
+		if (!Raw->TryGetField(TEXT("towersByMap")) && !Choice.Towers.IsEmpty() && CanUse(KMap, Choice.Map))
+			WriteProfileNames(Child(Raw.ToSharedRef(), TEXT("towersByMap")), *Choice.Map.ToString(), Choice.Towers, false);
 	}
 	Fix();
 }
@@ -212,11 +235,28 @@ void UProfile::Fix()
 	if (!FGameData::Get().Difficulties.Contains(Choice.Difficulty)) Choice.Difficulty = "Medium";
 	if (!CanUse(KDriver, Choice.Driver)) Choice.Driver = "NanaNitro";
 	if (!CanUse(KCar, Choice.Car)) Choice.Car = "Buggy";
-	Choice.Towers.RemoveAll([this](FName T) { return !CanUse(KTower, T); });
-	// A save from before there were more spots has four, and keeps them. Fewer than there are spots is fine.
-	if (const int32 Spots = TowerSpots(); Choice.Towers.Num() > Spots) Choice.Towers.SetNum(Spots);
+	FilterTowers(Choice.Towers);
 	// New players, and anyone whose towers are gone, get the first ones that work.
 	if (Choice.Towers.IsEmpty()) for (const FName T : FGameData::Get().TowerOrder) if (Choice.Towers.Num() < TowerSpots() && CanUse(KTower, T)) Choice.Towers.Add(T);
+}
+
+void UProfile::FilterTowers(TArray<FName>& Towers) const
+{
+	Towers.RemoveAll([this](FName T) { return !CanUse(KTower, T); });
+	// A save from before there were more spots has four, and keeps them. Fewer than there are spots is fine.
+	if (const int32 Spots = TowerSpots(); Towers.Num() > Spots) Towers.SetNum(Spots);
+}
+
+TArray<FName> UProfile::TowersFor(FName Map) const
+{
+	TArray<FName> Result;
+	if (bMapTowers)
+	{
+		Result = ReadTowers(Look(Raw, TEXT("towersByMap")), *Map.ToString());
+		FilterTowers(Result);
+	}
+	if (Result.IsEmpty()) { Result = Choice.Towers; FilterTowers(Result); }
+	return Result;
 }
 
 void UProfile::Deinitialize()
@@ -246,15 +286,8 @@ void UProfile::Save(bool bWritesBeside)
 	const TSharedRef<FJsonObject> Root = Raw.ToSharedRef();
 	Root->SetNumberField(TEXT("version"), FMath::Max(Whole(Raw, TEXT("version")), 1));
 	Root->SetNumberField(TEXT("points"), Bank);
-	const auto List = [](const TSharedRef<FJsonObject>& Into, const TCHAR* Field, TArray<FName> Names, bool bSort = true)
-	{
-		if (bSort) Names.Sort(FNameLexicalLess());
-		TArray<TSharedPtr<FJsonValue>> Out;
-		for (const FName N : Names) Out.Add(MakeShared<FJsonValueString>(N.ToString()));
-		Into->SetArrayField(Field, Out);
-	};
 	const TSharedRef<FJsonObject> Owned = Child(Root, TEXT("unlocked"));
-	for (const TPair<FName, TSet<FName>>& O : Open) List(Owned, FieldOf(O.Key), O.Value.Array());
+	for (const TPair<FName, TSet<FName>>& O : Open) WriteProfileNames(Owned, FieldOf(O.Key), O.Value.Array());
 	const TSharedRef<FJsonObject> Cars = Child(Root, TEXT("garage"));
 	for (const auto& Car : Garage) for (const auto& Part : Car.Value) Child(Cars, Car.Key.ToString())->SetNumberField(Part.Key.ToString(), Part.Value);
 	const TSharedRef<FJsonObject> Maps = Child(Root, TEXT("records"));
@@ -263,14 +296,14 @@ void UProfile::Save(bool bWritesBeside)
 		const TSharedRef<FJsonObject> One = Child(Child(Maps, Map.Key.ToString()), D.Key.ToString());
 		One->SetBoolField(TEXT("won"), D.Value.bWon); One->SetNumberField(TEXT("bestWave"), D.Value.Wave); One->SetNumberField(TEXT("ofWaves"), D.Value.Of); One->SetNumberField(TEXT("bestSeconds"), FMath::RoundToInt(D.Value.Seconds));
 	}
-	List(Root, TEXT("racesWon"), RacesWon.Array());
-	List(Root, TEXT("stickers"), Album.Array());
+	WriteProfileNames(Root, TEXT("racesWon"), RacesWon.Array());
+	WriteProfileNames(Root, TEXT("stickers"), Album.Array());
 	if (ChestPaid) { const TSharedRef<FJsonObject> Paid = Child(Root, TEXT("chestPoints")); Paid->SetNumberField(TEXT("round"), ChestRound); Paid->SetNumberField(TEXT("paid"), ChestPaid); }
 	const TSharedRef<FJsonObject> Tried = Child(Root, TEXT("challenges"));
 	// What is gone here has to go there too. Names this version doesn't know stay.
 	for (const FDataRow& R : FGameData::Get().Table("drivers").Rows) Tried->RemoveField(*R.Cells[0]);
 	for (const TPair<FName, float>& C : Challenges) Tried->SetNumberField(C.Key.ToString(), C.Value);
-	List(Root, TEXT("newDrivers"), Welcome, false);
+	WriteProfileNames(Root, TEXT("newDrivers"), Welcome, false);
 	const TSharedRef<FJsonObject> Most = Child(Root, TEXT("endless"));
 	for (const FDataRow& R : FGameData::Get().Table("maps").Rows) Most->RemoveField(*R.Cells[0]);
 	for (const TPair<FName, int32>& E : Extras) Most->SetNumberField(E.Key.ToString(), E.Value);
@@ -280,7 +313,9 @@ void UProfile::Save(bool bWritesBeside)
 	All->SetNumberField(TEXT("pointsEarned"), Earned); All->SetNumberField(TEXT("seconds"), FMath::RoundToInt(Seconds));
 	const TSharedRef<FJsonObject> L = Child(Root, TEXT("lastChoice"));
 	L->SetStringField(TEXT("map"), Choice.Map.ToString()); L->SetStringField(TEXT("difficulty"), Choice.Difficulty.ToString()); L->SetStringField(TEXT("driver"), Choice.Driver.ToString()); L->SetStringField(TEXT("car"), Choice.Car.ToString());
-	List(L, TEXT("towers"), Choice.Towers, false); // their order is their number key
+	WriteProfileNames(L, TEXT("towers"), Choice.Towers, false); // their order is their number key
+	// An empty object distinguishes a new profile that only browsed maps from a legacy pick.
+	if (!Root->TryGetField(TEXT("towersByMap"))) Child(Root, TEXT("towersByMap"));
 	// Only a new start has this. Every other file stays as it always was.
 	if (bGentle) { const TSharedRef<FJsonObject> Start = Child(Root, TEXT("firstHour")); Start->SetBoolField(TEXT("shortRoundDone"), bShortDone); Start->SetNumberField(TEXT("shortRounds"), ShortPlayed); if (bOffered) Start->SetBoolField(TEXT("tutorialOffered"), true); else Start->RemoveField(TEXT("tutorialOffered")); if (bSkipped) Start->SetBoolField(TEXT("tutorialSkipped"), true); else Start->RemoveField(TEXT("tutorialSkipped")); if (LostInRow) Start->SetNumberField(TEXT("lostInRow"), LostInRow); else Start->RemoveField(TEXT("lostInRow")); if (TipsSeen) Start->SetNumberField(TEXT("easyTips"), TipsSeen); else Start->RemoveField(TEXT("easyTips")); }
 	else Root->RemoveField(TEXT("firstHour"));
@@ -760,11 +795,19 @@ int32 UProfile::PayChests(int32 Seed, int32 Total)
 	return More;
 }
 
-void UProfile::Choose(const FMenuPick& L)
+void UProfile::Choose(const FMenuPick& L, bool bRememberTowers)
 {
 	Adopt();
 	Choice = L;
 	Fix();
+	if (bMapTowers && bRememberTowers && Choice.Map == L.Map && !L.Towers.IsEmpty())
+	{
+		const auto ByMap = Child(Raw.ToSharedRef(), TEXT("towersByMap"));
+		// A temporary F1 limit must not erase the rest of a remembered lineup.
+		auto Previous = ReadTowers(ByMap, *Choice.Map.ToString());
+		FilterTowers(Previous);
+		if (Previous != Choice.Towers) WriteProfileNames(ByMap, *Choice.Map.ToString(), Choice.Towers, false);
+	}
 	Save();
 }
 

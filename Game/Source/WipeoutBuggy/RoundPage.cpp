@@ -116,6 +116,7 @@ namespace RoundPage
 		P.Switch(TEXT("The final boss ends the round, where the maps table says so"), "BossEndsRound", [] { return ARoundGame::bBossEndsRound; }, [](bool b) { ARoundGame::bBossEndsRound = b; }).Starts(1);
 		P.Choice(TEXT("Waves, from the next round on"), "WaveList", [] { return TArray<FString>{ TEXT("5, the short test"), TEXT("30, all enemies") }; }, [] { return ARoundGame::Mode == "Normal" ? 1 : 0; }, [](int32 I) { ARoundGame::Mode = I ? "Normal" : "Playtest"; });
 		// How many kinds of towers come along. The picking screen follows at once, a running round keeps what it has.
+		P.Switch(TEXT("Remember towers for each map"), "TowerPicksByMap", [] { return UProfile::bMapTowers; }, [](bool V) { UProfile::bMapTowers = V; }).Starts(1);
 		P.Number(TEXT("Most kinds of towers you can bring"), TEXT(""), "TowerSpotsMost", 1, 1, 12, 0, [] { return UProfile::MostTowerSpots(); }, [](double V) { UProfile::SpotsAsked = FMath::RoundToInt(V); }).Starts(FGameData::Get().Rule("TowerKinds"));
 		P.Switch(TEXT("Every tower spot is open, without stars"), "TowerSpotsOpen", [] { return UProfile::bAllSpots; }, [](bool b) { UProfile::bAllSpots = b; }).Starts(0);
 		P.Action(TEXT("Tower spots"), [] {}, [G] { const ARoundGame* R = G(); const UProfile* F = R ? UProfile::Get(R) : nullptr; return F ? FString::Printf(TEXT("%d of %d open, %d kinds in this round"), F->TowerSpots(), UProfile::MostTowerSpots(), R->TowerKinds().Num()) : FString(); });

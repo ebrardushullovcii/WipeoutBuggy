@@ -10,6 +10,11 @@ What's decided about the game, and what's still open. Read this before you chang
 
 ## Decided by the owner
 
+### Tower choices by map · 30 December 2026
+
+- Remember the towers for each map in number-key order. Start an unplayed map with the last pick and let the player change it before the round.
+- The implementation keeps the shared pick for earlier versions and adds the map lists alongside it. **Remember towers for each map** on the Round page in F1 switches between them.
+
 ### Faster and longer races · 30 December 2026
 
 - **Races should feel much faster and really be faster,** with a bolder look: a closer camera, a wider view, more blur and more wind. Only in races. Rounds stay as they are.
