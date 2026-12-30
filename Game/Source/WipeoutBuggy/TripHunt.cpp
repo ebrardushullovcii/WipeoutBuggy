@@ -88,6 +88,15 @@ float FTripFoes::PaceOf(const FSurfer& S, double Clock) const
 	return Clock < DrumUntil && FVector2f::DistSquared(S.Flat(), Drum) < 1500.f * 1500.f ? 1.45f : 1.f;
 }
 
+int32 FTripFoes::Most(FName Who, int32 Minute)
+{
+	if (Who == "CarHunter") return 8 + 3 * Minute;
+	if (Who == "MelonDad" || Who == "WorriedMum") return 2 + Minute / 4;
+	if (Who == "TireRoller" || Who == "TowerBreaker" || Who == "KiteSurfer") return 3 + Minute / 3;
+	if (Who == "Hitchhiker" || Who == "CrowdCarrier") return 4;
+	return Who == "Sneak" ? 16 : 100000;
+}
+
 FName FTripFoes::Pick(ARoadTrip& Trip) const
 {
 	const FTripMinute* M = TripSettings::bThemes ? Minute() : nullptr;
@@ -95,7 +104,12 @@ FName FTripFoes::Pick(ARoadTrip& Trip) const
 	float All = 0.f;
 	for (const auto& Each : M->Mix) All += Each.Value;
 	float Roll = Trip.Dice.FRand() * All;
-	for (const auto& Each : M->Mix) if ((Roll -= Each.Value) <= 0.f) return Each.Key;
+	for (const auto& Each : M->Mix) if ((Roll -= Each.Value) <= 0.f)
+	{
+		// A handful of those with a job is a puzzle. Twenty are only noise, however many are allowed in at once.
+		const int32* Here = Working.Find(Each.Key);
+		return Here && *Here >= Most(Each.Key, int32(Trip.News.RoundSeconds / 60.f)) ? M->Mix[0].Key == Each.Key ? FName("Surfer") : M->Mix[0].Key : Each.Key;
+	}
 	return M->Mix[0].Key;
 }
 
@@ -436,7 +450,10 @@ void ARoadTrip::MoveHunter(FSurfer& S, float Dt, const FVector& CarAt, const FVe
 	if (Foes.Move(*this, S, Dt)) return;
 	if (S.bSwinging || (!bRunner && Now >= S.NextAttack && Dist < 650.f && GapToCar(S.Pos) < S.Info->AttackRange * 100.f))
 	{
+		const bool bWas = S.bSwinging;
 		C.Swing(S, Dt, true);
+		// A goose bites and wheels away, and comes back for more. A flock would never let go otherwise.
+		if (bWas && !S.bSwinging && S.Info->bHuntsCar) S.WrongUntil = Now + 1.1;
 		return;
 	}
 	const FVector2f Travel(Motion.X, Motion.Y);
@@ -456,7 +473,7 @@ void ARoadTrip::MoveHunter(FSurfer& S, float Dt, const FVector& CarAt, const FVe
 	}
 	else
 	{
-		Pace *= (S.Info->bHuntsCar ? 1.35f : 1.f) * Foes.PaceOf(S, Now);
+		Pace *= (S.Info->bHuntsCar ? 1.18f : 1.f) * Foes.PaceOf(S, Now);
 		if (Now < S.WrongUntil || S.BackLeft > 0.f) { Way *= -1.f; S.BackLeft -= Pace * Dt * .01f; }
 		FVector2f Apart = FVector2f::ZeroVector;
 		C.Near(S.Flat(), 125.f, [&](const FSurfer& Other)

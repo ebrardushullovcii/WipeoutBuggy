@@ -105,6 +105,8 @@ struct FTripFoes
 	/** Which minute it is by its theme, and whoever it sends next. */
 	const FTripMinute* Minute() const { return Theme >= 0 ? &Minutes[Theme] : nullptr; }
 	FName Pick(ARoadTrip& Trip) const;
+	/** How many of a kind may be around in that minute. */
+	static int32 Most(FName Who, int32 Minute);
 	void SetTheme(ARoadTrip& Trip, int32 Index);
 	int32 Riders() const { return Aboard; }
 	/** Everybody this close to a drummer runs faster. */
@@ -132,12 +134,14 @@ private:
 	TArray<FTripBoss> Alive;
 	TArray<FName> Met;
 	TSet<FName> Told;
+	/** How many of each kind there are right now. */
+	TMap<FName, int32> Working;
 	TSet<int32> Played;
 	TArray<TPair<float, FName>> Queue;
 	/** Whatever sends somebody while the crowd is moving waits here until the next step. */
 	TArray<TFunction<void()>> Later;
 	int32 Theme = -1, LastGroup = 0, Aboard = 0, PlannedMinute = 0;
-	double HitRest = 0, NextMark = 0, DrumUntil = 0;
+	double HitRest = 0, NextMelon = 0, NextCharge = 0, NextMark = 0, DrumUntil = 0;
 	FVector2f Drum = FVector2f::ZeroVector;
 	float RamCost = 1.f, DriftLeft = 0.f, BoostFor = 0.f;
 

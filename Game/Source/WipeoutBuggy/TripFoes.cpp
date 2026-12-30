@@ -249,6 +249,8 @@ void FTripFoes::Step(ARoadTrip& Trip, float Dt)
 		}
 	}
 	if (Aboard) Trip.Buggy->Bump(FMath::Pow(.93f, Aboard * Dt * 10.f * .35f), 9.f);
+	Working.Reset();
+	for (const FSurfer& S : C.Surfers) if (!S.bDead) ++Working.FindOrAdd(S.Info->Name);
 	MoveLines(Trip, Dt);
 	MoveDangers(Trip);
 }
@@ -421,8 +423,8 @@ bool FTripFoes::Move(ARoadTrip& Trip, FSurfer& S, float Dt)
 		}
 		if (M.State == 0)
 		{
-			if (Far > 38.f || M.Time < M.Next) { Walk(Trip, S, (Soon(Trip, .8f) - S.Flat()).GetSafeNormal(), Usual, Dt, true); return true; }
-			M.State = 1; M.Time = 0.f;
+			if (Far > 38.f || M.Time < M.Next || Clock < NextCharge) { Walk(Trip, S, (Soon(Trip, .8f) - S.Flat()).GetSafeNormal(), Usual, Dt, true); return true; }
+			M.State = 1; M.Time = 0.f; NextCharge = Clock + .9;
 			M.Way = (Soon(Trip, FMath::Min(Far / 20.f + .8f, 2.2f)) - S.Flat()).GetSafeNormal();
 			Lane(Trip, S.Flat(), M.Way, 4600.f, 130.f, .9f, S.Info->Name, S.Id);
 			return true;
@@ -435,8 +437,8 @@ bool FTripFoes::Move(ARoadTrip& Trip, FSurfer& S, float Dt)
 	case ETripJob::Bull:
 		if (M.State == 0)
 		{
-			if (Far > 30.f || M.Time < M.Next) { Walk(Trip, S, (Soon(Trip, .8f) - S.Flat()).GetSafeNormal(), Usual * 1.5f, Dt); return true; }
-			M.State = 1; M.Time = 0.f;
+			if (Far > 30.f || M.Time < M.Next || Clock < NextCharge) { Walk(Trip, S, (Soon(Trip, .8f) - S.Flat()).GetSafeNormal(), Usual * 1.5f, Dt); return true; }
+			M.State = 1; M.Time = 0.f; NextCharge = Clock + .9;
 			M.Way = (Soon(Trip, FMath::Min(Far / 19.f + .7f, 2.f)) - S.Flat()).GetSafeNormal();
 			Lane(Trip, S.Flat(), M.Way, 3400.f, 170.f, 1.f, S.Info->Name, S.Id);
 			return true;
@@ -456,8 +458,9 @@ bool FTripFoes::Move(ARoadTrip& Trip, FSurfer& S, float Dt)
 	{
 		// Keeps his distance.
 		const float Wish = Far < 17.f ? -1.f : Far > 32.f ? 1.f : 0.f;
-		if ((M.Next -= Dt) <= 0.f && Far < 48.f && Far > 7.f)
+		if ((M.Next -= Dt) <= 0.f && Far < 48.f && Far > 7.f && Clock > NextMelon)
 		{
+			NextMelon = Clock + 1.1; // they take turns
 			const float Flight = 1.25f + Far * .008f;
 			M.Next = 3.4f; M.Time = 0.f;
 			Throw(Trip, S.Pos, Soon(Trip, Flight * TripSettings::Warning * .95f) + FVector2f(Trip.Dice.FRandRange(-150.f, 150.f), Trip.Dice.FRandRange(-150.f, 150.f)), Flight, 330.f, 9.f, "MelonDad", S.Id);
@@ -545,7 +548,7 @@ bool FTripFoes::Move(ARoadTrip& Trip, FSurfer& S, float Dt)
 			S.Vel = FVector::ZeroVector;
 			C.Play(S, ESurferClip::Idle);
 			if (Far > 10.f || M.Time < .8f) return true;
-			M.State = 1; M.Time = 0.f;
+			M.State = 1; M.Time = 0.f; NextCharge = Clock + .9;
 			M.Way = (Soon(Trip, .45f) - S.Flat()).GetSafeNormal();
 			Trip.Noise("SneakCaught", S.Pos);
 		}
