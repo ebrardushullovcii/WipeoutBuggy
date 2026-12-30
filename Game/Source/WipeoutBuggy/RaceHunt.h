@@ -66,7 +66,7 @@ private:
 	void Go(FRacer& X, const FRacer& Me, float Dt);
 	void End(FRacer& X, float Fight) const;
 
-	/** Everything that is a distance was found with the garage's own speeds. In faster races it grows along, so it takes as many seconds as before. */
+	/** How far behind the chase is at its full strength and how far ahead a lead is lost were found with the garage's own speeds. In faster races both grow along, so they take as many seconds as before. */
 	float Farther() const { return FMath::Max(CarTop / FMath::Max(GarageTop, 1.f), 0.1f); }
 	/** From 1 down to 0 over the last seconds before the finish, where nobody catches up any more. */
 	float HelpLeft(const FRacer* Me, const ARaceTrack& Road) const;
