@@ -189,7 +189,7 @@ private:
 	void BuyPart(FName Part, FVector2f Middle);
 	/** Asks first, because a car costs many rounds. */
 	void BuyCar(int32 Which);
-	FMenuRaceCar RaceCarFor(FName Car, int32 Engine = -1) const;
+	FMenuRaceCar RaceCarFor(FName Car, FName Part = NAME_None, int32 Level = 0) const;
 	/** A map always starts with all of its waves. */
 	void StartRound();
 	/** Asks first when another round is waiting. */

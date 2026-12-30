@@ -2529,7 +2529,9 @@ namespace
 		FRaceFeel::bFast = true;
 		const auto Buggy = Card("SaltRush", "Buggy", "NanaNitro", {});
 		Expect(Near(Buggy.Top, 81.216f) && Near(Buggy.Boost, 106.704f) && Near(Buggy.Seconds, 3.45f), "long course and Nana's boost on the race card");
-		Expect(Buggy.EngineOffer(Card("SaltRush", "Buggy", "NanaNitro", { { "Engine", 1 } })).Contains(TEXT("81.2 to 85.0")), "the first engine upgrade shows its smaller race gain");
+		Expect(Buggy.UpgradeOffer(Card("SaltRush", "Buggy", "NanaNitro", { { "Engine", 1 } })).Contains(TEXT("81.2 to 85.0")), "the first engine upgrade shows its smaller race gain");
+		Expect(Buggy.UpgradeOffer(Card("SaltRush", "Buggy", "NanaNitro", { { "Tires", 1 } })).Contains(TEXT("Grip +10.2%")), "the first tires don't promise the round's 44% grip increase");
+		Expect(Near(Card("SaltRush", "Buggy", "TinaTorque", {}).HitTaken(), Buggy.HitTaken() * .9f), "Tina takes less damage on the race card too");
 		Expect(Near(Card("SaltRush", "Buggy", "Kevin", {}).Seconds, 3.f), "no random driver roll in the garage");
 		Expect(Near(Card("NoLongLevel", "Buggy", NAME_None, {}).Top, 50.4f), "a course without a longer version");
 		for (FName Model : FCarModel::Ready()) for (int Stage : { 0, 1, 2 }) for (bool Fast : { false, true })
