@@ -87,7 +87,7 @@ def look(folder):
                 time=statistics.median(times) if times else 0, time_10=at(times, .1), time_90=at(times, .9), kmh=mean([w["length"] / t * 3.6 for t in times]),
                 won=mean([x["place"] == 1 for x in me]), place=mean([x["place"] for x in me]), never_arrives=mean([not x["time"] for x in me]),
                 falls=mean([x["falls"] for x in me]), stuck=mean([x["stuck"] for x in me]), put_back=mean([x["falls"] + x["stuck"] for x in me]), wipeouts=mean([x["wipeouts"] for x in me]))
-    out |= jumps(fine, me) | gaps(fine) | quiet(fine) | crawls(fine)
+    out |= jumps(fine, me) | gaps(fine) | quiet(fine) | crawls(fine) | locked(fine, me)
     out["missed_plane"] = mean([bool(r["watch"].get("missed_end")) for r in fine])
     spots = {}
     for x in me:
@@ -197,6 +197,25 @@ def crawls(fine):
     return dict(crawls=sorted(found, key=lambda c: -c["seconds"]), crawl_share=len({c["seed"] for c in found}) / len(fine) if "slow" in fine[0]["watch"] else None)
 
 
+def locked(fine, me):
+    """Races in which the player's car and a rival were inside each other for 4 seconds and more, and how the others went. Half a rival is 1.5 m long, so its body is never within 0.8 m of the middle of another car."""
+    if "slow" not in fine[0]["watch"]:
+        return dict(locked=None)
+    free, hit = [], []
+    for r, x in zip(fine, me):
+        most = now = 0
+        last = None
+        for q in r["watch"]["slow"]:
+            close = "RaceRival" in q[20] and 0 <= q[18] < .8
+            now = (now + 1 if last is not None and q[0] - last < 1.2 else 1) if close else 0
+            last = q[0]
+            most = max(most, now)
+        (hit if most >= 8 else free).append(x)
+    times = [x["time"] for x in free if x["time"]]
+    return dict(locked=len(hit), locked_seeds=[r["seed"] for r, x in zip(fine, me) if any(x is h for h in hit)], free_races=len(free),
+                free_won=mean([x["place"] == 1 for x in free]), free_time=statistics.median(times) if times else 0)
+
+
 clock = lambda t: f"{int(t // 60)}:{t % 60:04.1f}" if t else "never"
 pct = lambda v: f"{v * 100:.0f}%"
 
@@ -212,6 +231,7 @@ def text(x):
              f"  nothing happens for over {QUIET} s: {x['quiet_per_race']:.1f} times a race, {pct(x['quiet_share'])} of the time. Longest: " + ", ".join(f"{q['seconds']} s from {q['start']} to {q['end']} m" for q in x["quiet_longest"][:3]),
              f"  most often quiet at: " + ", ".join(f"{k} m ({pct(v)})" for k, v in x["quiet_places"].items()),
              "  crawls: not recorded" if x["crawl_share"] is None else f"  crawls for 8 s or more in {pct(x['crawl_share'])} of the races: " + "; ".join(f"seed {c['seed']}, {c['seconds']} s from {c['start']} to {c['end']} m, {c['kmh']} km/h, {c['side']} m to the side of {c['half']}, {c['wheels']} wheels down, ground allows {c['pace']}, gas {c['gas']}, next to {c['near'] or 'nothing'}" for c in x["crawls"][:5]),
+             "  cars inside each other: not recorded" if x["locked"] is None else f"  stuck inside a rival for 4 s or more in {x['locked']} races. Without them {pct(x['free_won'])} won, time {clock(x['free_time'])}",
              f"  missed the plane: {pct(x['missed_plane'])}" if x["missed_plane"] else "  nobody missed the finish",
              f"  trouble: " + ", ".join(f"{k} ({v})" for k, v in x["trouble"].items())]
     return "\n".join(lines) + (f"\n  {x['broke_off']} broke off and don't count" if x["broke_off"] else "")
@@ -219,10 +239,10 @@ def text(x):
 
 def report(folder, target=None):
     all_ = [look(f.parent) for f in sorted(folder.rglob("set.json"), key=lambda f: json.loads(f.read_text(encoding="utf-8"))["id"])]
-    print("| Track and car | Length | Time | 80% of races | Won | Place | Beside the road | Missed jumps | Falls | Stuck | Never arrives |\n|---|---|---|---|---|---|---|---|---|---|---|")
+    print("| Track and car | Length | Time | 80% of races | Won | Place | Beside the road | Missed jumps | Falls | Stuck | Never arrives | Won without cars inside each other |\n|---|---|---|---|---|---|---|---|---|---|---|---|")
     for x in all_:
         if x["races"]:
-            print(f"| {x['name']} | {x['length']:.0f} m | {clock(x['time'])} | {clock(x['time_10'])} to {clock(x['time_90'])} | {pct(x['won'])} | {x['place']:.1f} | {pct(x['beside'])} | {pct(x['missed'])} | {x['falls']:.2f} | {x['stuck']:.2f} | {pct(x['never_arrives'])} |")
+            print(f"| {x['name']} | {x['length']:.0f} m | {clock(x['time'])} | {clock(x['time_10'])} to {clock(x['time_90'])} | {pct(x['won'])} | {x['place']:.1f} | {pct(x['beside'])} | {pct(x['missed'])} | {x['falls']:.2f} | {x['stuck']:.2f} | {pct(x['never_arrives'])} | {'not recorded' if x['locked'] is None else pct(x['free_won'])} |")
         else:
             print(f"| {x['name']} | no race went through |")
     print("\n```\n" + "\n\n".join(text(x) for x in all_) + "\n```")
