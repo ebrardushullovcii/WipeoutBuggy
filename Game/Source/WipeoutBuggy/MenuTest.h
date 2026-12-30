@@ -49,6 +49,9 @@ class UProfile;
  * -MenuTest=mergefilm films the Tsunami's Big One or the Pinball's Jackpot with a big crowd: -Merge=Tsunami, -MergeBoss=SurfVan, with -MenuVideo and -FFmpeg
  * -MenuTest=carlook  each car from behind, full and lighter, from the player's camera and from 15 and 30 m. -LookCars=Buggy+StretchLimo
  * -MenuTest=riders   films the surfers who ride to the car: -RidePath=x:y/x:y in metres, -RideWave=20, -RideSeconds=30, -RideCheck for moving encounters with a level-one squirt gun, -RideBuild for the build return test with defaults, -RideSet=SurfSpeed:8 for other numbers, with -MenuVideo and -FFmpeg
+ * -MenuTest=tide     tower defense on its first island: build, upgrade, merge, pause and leave. With tidefilm and -MenuVideo it's a film
+ * -MenuTest=tidewin  a whole game of tower defense with the mouse and keys, won at three times the speed, its stars and the next island. -TideLevel=0 to 2
+ * -MenuTest=tidelose the same lost with one tower, and a fresh start after it
  * -MenuTest=film -MenuVideo=file.mp4 -FFmpeg=...   films the way from the title to the first wave, and from a win back to the garage
  * -ProfileDir=folder is where it saves. Without it nothing is saved.   -MenuTag=name for the pictures
  */
@@ -73,7 +76,9 @@ private:
 	void FillBook();
 	/** The island map, quick purchases and goal confirmation. */
 	void FillIsland();
+	/** In MenuTide.cpp. */
 	void FillTide();
+	void FillTideGame(bool bWin);
 	void FillSquares();
 	void FillSale();
 	/** In MenuTricks.cpp. */

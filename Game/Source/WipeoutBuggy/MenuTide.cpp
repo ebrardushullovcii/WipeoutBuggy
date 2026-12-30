@@ -2,9 +2,12 @@
 #include "GameModes.h"
 #include "RoundController.h"
 #include "TideBoard.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 
 void AMenuTest::FillTide()
 {
+	if (Name == TEXT("tidewin") || Name == TEXT("tidelose")) { FillTideGame(Name == TEXT("tidewin")); return; }
 	const auto Open = [this] { return Menu->Current() == EMenu::Defense && Menu->Defense.IsValid(); };
 	const auto Go = [this](FName Id) { return TFunction<void()>([this,Id] { Point(Id); Press(EKeys::Enter); }); };
 	const auto Click = [this](float X, float Y)
@@ -22,6 +25,7 @@ void AMenuTest::FillTide()
 		{ TEXT("modes"), 1.3f, Go("Modes"), [this] { return Menu->Current() == EMenu::Modes; } },
 		{ TEXT("island"), 1.8f, Go("TowerDefense"), Open },
 		{ TEXT("board"), 1.1f, Go("StartTide"), Count(0) },
+		{ TEXT("wallet"), .1f, [this] { Menu->Defense->Game.Coins += 400; }, Count(0), false },
 		{ TEXT("pick"), .7f, Click(1592,189), Open },
 		{ TEXT("cannon"), 1.3f, Click(385,365), Count(1) },
 		{ TEXT("wave"), 2.3f, Click(1260,62), [this,Open] { return Open() && Menu->Defense->Game.State == Tide::Phase::Running; } },
@@ -40,5 +44,86 @@ void AMenuTest::FillTide()
 		{ TEXT("back"), .5f, [this] { Press(EKeys::Escape); }, [this] { return Menu->bAsking; } },
 		{ TEXT("leave"), .6f, [this] { if (Menu->bAsking) Menu->Answer(true); }, [this,Open] { return Open() && Menu->Defense->bSetup; } },
 		{ TEXT("home"), .7f, [this] { Press(EKeys::Escape); Press(EKeys::Escape); }, [this] { return Menu->Current()==EMenu::Title && !Menu->Defense; } }
+	});
+}
+
+/** Plays the way somebody with a mouse does: every purchase is a click on the tray and one on the ground, every upgrade a click on a tower and a key. */
+void AMenuTest::FillTideGame(bool bWin)
+{
+	struct FPlan { int Kind; float X, Y; };
+	static const FPlan Plan[] = { { Tide::Cannon, 590, 670 }, { Tide::Zap, 670, 350 }, { Tide::Ice, 760, 370 }, { Tide::Zap, 460, 380 }, { Tide::Light, 680, 650 },
+		{ Tide::Crab, 500, 650 }, { Tide::Whirlpool, 990, 640 }, { Tide::Zap, 520, 740 }, { Tide::Crab, 560, 370 }, { Tide::Light, 650, 740 } };
+	int32 Difficulty = 1;
+	FParse::Value(FCommandLine::Get(), TEXT("TideLevel="), Difficulty);
+	const auto Board = [this]() -> FTideBoard* { return Menu->Current() == EMenu::Defense ? Menu->Defense.Get() : nullptr; };
+	const auto Go = [this](FName Id) { return TFunction<void()>([this, Id] { Point(Id); Press(EKeys::Enter); }); };
+	const auto Click = [this](float X, float Y)
+	{
+		Then([this, X, Y] { Menu->MouseMoved(FVector2f(X + (Menu->W - 1920) * .5f, Y) * Player->ViewScale() * Menu->Fit); });
+		Press(EKeys::LeftMouseButton);
+	};
+	const TSharedRef<int32> Bought = MakeShared<int32>(0);
+	const auto Play = [this, Board, Click, Bought, bWin]
+	{
+		FTideBoard* D = Board();
+		if (!D || D->bSetup || D->Game.Finished() || Typing.Num()) return;
+		const Tide::Match& G = D->Game;
+		if (D->Speed < 3) { Press(EKeys::Tab); return; }
+		const int Now = int(G.Towers.size()), Want = !bWin ? 1 : G.Wave < 3 ? 4 : G.Wave < 7 ? 7 : 10;
+		if (Now < Want)
+		{
+			const FPlan& Next = Plan[Now];
+			if (G.Coins >= Tide::Kits[Next.Kind].Cost)
+			{
+				if (D->Selected >= 0) { Press(EKeys::Escape); return; }
+				if (D->Page != Next.Kind / 8) { Click(1693, 978); return; }
+				const int Place = Next.Kind % 8;
+				if (D->Tool != Next.Kind) Click(1595 + Place % 2 * 195, 200 + Place / 2 * 196);
+				else Click(Next.X, Next.Y);
+				return;
+			}
+		}
+		else if (bWin)
+		{
+			const int Which = *Bought % Now, Path = *Bought / Now % 3 == 0 ? 0 : 1, Price = G.Towers[Which].Price(Path);
+			if (!Price) { ++*Bought; return; }
+			if (G.Coins >= Price)
+			{
+				if (D->Selected != Which) { Click(G.Towers[Which].Pos.X, G.Towers[Which].Pos.Y); return; }
+				Press(Path ? EKeys::Two : EKeys::One); ++*Bought;
+				return;
+			}
+		}
+		if (G.State == Tide::Phase::Ready) Press(EKeys::SpaceBar);
+		else if (G.Charge >= 30 && G.Pack.size() > 6) Press(EKeys::F);
+	};
+	const auto During = [Board](int Wave, float Seconds) { return TFunction<bool()>([Board, Wave, Seconds]
+	{
+		const FTideBoard* D = Board();
+		return D && D->Game.State == Tide::Phase::Running && D->Game.Wave == Wave && D->Game.WaveAge > Seconds;
+	}); };
+	const auto Fresh = [Board] { const FTideBoard* D = Board(); return D && !D->bSetup && D->Game.State == Tide::Phase::Ready && D->Game.Wave == 0 && D->Game.Towers.empty() && D->Game.Life == Tide::TankLife; };
+	Stops = {
+		{ TEXT("title"), 1.8f, [] { FGameModes::bShowUnfinished = true; }, [this] { return Menu->Current() == EMenu::Title; }, false },
+		{ TEXT("modes"), 1.f, Go("Modes"), [this] { return Menu->Current() == EMenu::Modes; }, false },
+		{ TEXT("islands"), 1.f, Go("TowerDefense"), [Board] { return Board() && Board()->bSetup && !Board()->Unlocked(1); } },
+		{ TEXT("level"), .5f, Go(FName(*FString::Printf(TEXT("Level%d"), Difficulty))), [Board, Difficulty] { return Board() && Board()->Level == Difficulty; }, false },
+		{ TEXT("start"), .6f, Go("StartTide"), Fresh }
+	};
+	if (bWin)
+	{
+		for (const int Wave : { 2, 4, 6, 8, 10, 12 }) Stops.Add({ FString::Printf(TEXT("wave_%d"), Wave), 500.f, [this, Play] { Always = Play; }, During(Wave, 9.f), true, true });
+		Stops.Add({ TEXT("won"), 500.f, [] {}, [Board] { return Board() && Board()->Game.State == Tide::Phase::Won; }, false, true });
+		Stops.Add({ TEXT("stars"), 1.f, [this] { Always = nullptr; }, [Board, Difficulty] { const FTideBoard* D = Board(); return D && D->bSaved && D->Best[0][Difficulty] > 0 && D->Unlocked(1); } });
+	}
+	else
+	{
+		Stops.Add({ TEXT("lost"), 500.f, [this, Play] { Always = Play; }, [Board] { return Board() && Board()->Game.State == Tide::Phase::Lost; }, false, true });
+		Stops.Add({ TEXT("result"), 1.f, [this] { Always = nullptr; }, [Board] { const FTideBoard* D = Board(); return D && D->Game.Life == 0 && !D->Unlocked(1); } });
+	}
+	Stops.Append({
+		{ TEXT("again"), .8f, [this] { Press(EKeys::Enter); }, Fresh },
+		{ TEXT("islands_after"), .8f, [this] { Press(EKeys::Escape); }, [Board, bWin] { return Board() && Board()->bSetup && Board()->Unlocked(1) == bWin; } },
+		{ TEXT("home"), .7f, [this] { Press(EKeys::Escape); Press(EKeys::Escape); }, [this] { return Menu->Current() == EMenu::Title && !Menu->Defense; }, false }
 	});
 }
