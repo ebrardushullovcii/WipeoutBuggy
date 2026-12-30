@@ -12,6 +12,8 @@
 #include "Stage.h"
 #include "Arsenal.h"
 #include "BossMoves.h"
+#include "AttackMarks.h"
+#include <array>
 #include "BuggyPawn.h"
 #include "CarStart.h"
 #include "Components/PointLightComponent.h"
@@ -1075,6 +1077,83 @@ namespace
 	}
 
 	// ================================================================ 12-14b. Boss clip-timing bugs (separate case to verify fix PR!)
+
+	// Isolate the windup from body contact. Put the car on the centre line,
+	// drive straight away at 8 m/s after 250 ms, or give it an established jump.
+	static void TestAttackMarks()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 87, "attack-marks");
+		if (!Round || !Car) return;
+		Round->StartWave();
+		StepWorld(World, .1f);
+		Round->SkipQueue();
+		ACrowd& Crowd = *Round->Crowd();
+		// Centres of the actual ground spots, in cm. No gap at either end.
+		for (const auto [From, To, Half] : { std::array<int, 3>{ -600, 600, 600 }, { 550, 850, 150 }, { 400, 1000, 250 },
+			{ 300, 2100, 200 }, { 0, 1300, 450 }, { 0, 2600, 700 }, { -3000, 3000, 3000 } })
+		{
+			std::vector<float> Spots;
+			AttackMarks::Along(From, To, Half, [&](float X) { Spots.push_back(X); });
+			Expect(!Spots.empty(), "attack has no warning spots");
+			if (Spots.empty()) continue;
+			Expect(Spots.front() - Half == From && Spots.back() + Half == To, "attack mark misses an end");
+			for (size_t i = 1; i < Spots.size(); ++i) Expect(Spots[i] - Spots[i - 1] <= 2 * Half, "gap in a warning");
+		}
+
+		struct FHit { const char* Boss; const char* Move; float Metres, Seconds, Damage; };
+		const FHit Hits[] = {
+			{ "BoardGiant", "Smash", 10, 1.533f, 20 }, { "KiteCaptain", "Smash", 7, 1.433f, 12 },
+			{ "SharkRider", "Smash", 7, 1.033f, 15 }, { "SurferKing", "Smash", 9, .867f, 10 },
+			{ "LordThermidor", "Snip", 8, 1.3f, 16 }, { "BigBrenda", "Peck", 7, 31.f / 30, 8 },
+			{ "ExcessBaggage", "Timber", 9, 43.f / 30, 22 }, { "CuckooKlaus", "Door", 19, 26.f / 30, 14 },
+			{ "CuckooKlaus", "Boot", 5, 1.1f, 12 }, { "PlanetGouda", "Burp", 26, 34.f / 30, 8 }
+		};
+		for (const int Hz : { 20, 60, 120 }) for (const FHit& Hit : Hits) for (int Response = 0; Response < 3; ++Response)
+		{
+			Crowd.Clear();
+			FSurfer& S = Crowd.Spawn(FName(Hit.Boss), 0, 80.f, 0.f, 1.f, 1.f);
+			S.Yaw = S.WasYaw = 0.f;
+			S.Boss.Act = EBossAct::None;
+			const bool Fresh = FFreshBosses::Knows(S);
+			const std::string Label = std::string(Hit.Boss) + " " + Hit.Move + " at " + std::to_string(Hz) + " Hz";
+			if (Fresh)
+			{
+				auto& Mind = Crowd.Fresh.Meet(S);
+				Mind.bArrived = true;
+				Crowd.Fresh.Do(S, Mind, FName(Hit.Move));
+			}
+			else Expect(Crowd.StartMove(S, EBossAct::Smash), Label + " did not start");
+			const float Dt = 1.f / Hz;
+			const FVector Aim = S.Pos + FVector(Hit.Metres * 100, 0, 100 - S.Lift);
+			const float Before = Round->Health;
+			float First = -1.f;
+			bool Marked = false;
+			for (int Step = 1; Step <= FMath::CeilToInt((Hit.Seconds + .14f) * Hz); ++Step)
+			{
+				const float T = Step * Dt;
+				const float Travel = Response == 1 ? FMath::Max(T - .25f, 0.f) * 800.f : 0.f;
+				Car->SetActorLocation(Aim + FVector(Travel, 0, 0));
+				Car->State.GroundedWheels = Response == 2 ? 0 : 4;
+				Car->State.AirTime = Response == 2 ? .4f : 0.f;
+				if (Fresh)
+				{
+					Crowd.Fresh.Move(S, Dt);
+					Marked |= Crowd.Fresh.Find(S)->MarkShare > 0.f && T < Hit.Seconds - .25f;
+				}
+				else Crowd.MoveBoss(S, Dt);
+				if (Before > Round->Health) { First = T; break; }
+			}
+			if (Fresh) Expect(Marked, Label + " never showed a warning");
+			if (!Response)
+			{
+				Expect(FMath::Abs(First - Hit.Seconds) <= 2.1f * Dt, Label + " first hit at " + std::to_string(First));
+				Expect(FMath::IsNearlyEqual(Before - Round->Health, Hit.Damage, .01f), Label + " dealt " + std::to_string(Before - Round->Health));
+			}
+			else Expect(First < 0.f, Label + (Response == 1 ? " caught a car driving away" : " caught a jump"));
+		}
+	}
 
 	static void TestClassicBossClipTimedAttacks()
 	{
@@ -4784,6 +4863,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "held_from_driving_leaves_the_duck", TestHeldFromDrivingLeavesTheDuck },
 		// The classic bosses were known failures while the harness had no model data. Since it plays with the real crowd.json
 		// (pull request 434) they have their kinds and clip lengths, and both cases pass.
+		{ "boss_attack_marks", TestAttackMarks },
 		{ "boss_classic_core_moves", TestClassicBossesCoreMoves },
 		{ "boss_classic_clip_timed_attacks", TestClassicBossClipTimedAttacks },
 		{ "shared_height_cache_accuracy", TestSharedHeightCacheAccuracy },

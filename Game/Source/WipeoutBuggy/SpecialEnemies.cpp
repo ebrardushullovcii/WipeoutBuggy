@@ -1,6 +1,7 @@
 // The ten enemies with a job of their own: their numbers, what all of them share, and how they are drawn. The jobs are in SpecialJobs.cpp and SpecialStunts.cpp.
 #include "SpecialEnemies.h"
 #include "Arsenal.h"
+#include "AttackMarks.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
 #include "EnemyDress.h"
@@ -809,7 +810,7 @@ void FSpecialEnemies::DrawProps()
 		if (const FName Melon = Local(TEXT("Melon")); Props.Has(Melon)) Props.Put(Melon, FTransform(Turn, At));
 		else { const FVector Along = Turn.Vector() * 32.; Fx->Beam(At - Along, At + Along, 70, Green, 0.2f); }
 		// Where it is going to be, so whoever drives there can leave.
-		if (M.bAtCar) Fx->Disc(M.To, Num("MelonRadius") * 100.f, Pink, 0.35f);
+		if (M.bAtCar) Fx->Disc(FVector(M.To.X, M.To.Y, AttackMarks::Surface(M.To.Z)), Num("MelonRadius") * 100.f, Pink, 0.35f);
 	}
 	for (const FCastle& C : Castles)
 	{

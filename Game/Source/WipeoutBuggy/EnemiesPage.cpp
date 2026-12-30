@@ -42,6 +42,7 @@ namespace EnemiesPage
 		P.Choice(TEXT("Drop them in ahead of you (Enter)"), NAME_None, [] { return TArray<FString>{ TEXT("1"), TEXT("10"), TEXT("50"), TEXT("300") }; }, [] { return Many; }, [](int32 I) { Many = I; }).OnEnter(Drop);
 		P.Action(TEXT("The closest chain closes in now"), [Me] { FNewerEnemies* N = FNewerEnemies::Get(); if (!N || !N->Chains.Hurry()) Me->Say(TEXT("No chain close enough, or the car can't be caught right now")); }, [] { const FNewerEnemies* N = FNewerEnemies::Get(); return N ? N->Chains.Say() : FString(); });
 		P.Switch(TEXT("Chains close in on the car"), "ChainsOn", [] { return FChainRings::bOn; }, [](bool b) { FChainRings::bOn = b; });
+		P.Switch(TEXT("Mark the weak link in yellow"), "ChainWeakMark", [] { return FChainRings::bMarkWeak; }, [](bool b) { FChainRings::bMarkWeak = b; }).Starts(1);
 		P.Number(TEXT("Time a chain takes to close"), TEXT("%"), "ChainTime", 10, 40, 300, 0, [] { return FChainRings::CloseTime * 100.0; }, [](double V) { FChainRings::CloseTime = V / 100.0; }).Starts(100);
 		P.Number(TEXT("How fast a chain runs up at most"), TEXT("x"), "ChainSprint", 0.5, 1, 8, 1, [] { return FChainRings::Sprint; }, [](double V) { FChainRings::Sprint = V; }).Starts(4);
 		P.Switch(TEXT("Rubber shrugs off small hits"), "RubberOn", [] { return FNewerEnemies::bRubber; }, [](bool b) { FNewerEnemies::bRubber = b; });

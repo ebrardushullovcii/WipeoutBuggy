@@ -2,6 +2,7 @@
 #include "Crowd.h"
 #if defined(WB_FRESH_BOSSES) // from Crowd.h, once docs/new-bosses/hooks.patch is in
 #include "FreshBosses.h"
+#include "AttackMarks.h"
 #include "BuggyPawn.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
@@ -694,12 +695,11 @@ void FFreshBosses::DrawMark(const FSurfer& S, const FMind& M)
 	if (!bWarnings || M.MarkShare <= 0.f) return;
 	// A row of spots that fills up until it lands.
 	const FVector2f F = Forward(S);
-	const float Step = FMath::Max(M.MarkHalf * 1.1f, 120.f);
-	for (float At = M.MarkFrom + M.MarkHalf * 0.6f; At <= FMath::Max(M.MarkTo - M.MarkHalf * 0.5f, M.MarkFrom + M.MarkHalf * 0.7f); At += Step)
+	AttackMarks::Along(M.MarkFrom, M.MarkTo, M.MarkHalf, [&](float At)
 	{
 		const FVector2f P = S.Flat() + F * At;
-		Round->Fx()->Disc(FVector(P.X, P.Y, Crowd->Ground(P, S.Pos.Z + 200.f)), M.MarkHalf, WarnColor, 0.18f + 0.42f * M.MarkShare);
-	}
+		Round->Fx()->Disc(FVector(P.X, P.Y, AttackMarks::Surface(Crowd->Ground(P, S.Pos.Z + 200.f))), M.MarkHalf, WarnColor, 0.18f + 0.42f * M.MarkShare);
+	});
 }
 
 void FFreshBosses::Draw()

@@ -1,5 +1,6 @@
 // The chain of surfers: running up, joining hands, closing the ring, and what happens then. Rules follow data/README.md.
 #include "ChainRings.h"
+#include "AttackMarks.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
 #include "EnemyDress.h"
@@ -181,7 +182,6 @@ void FChainRings::Advance(float Dt)
 			Round->Detail("chain_link", At, .6f);
 			Middle = Flat(At) + (Speed * (Whole * (1.f - RunShare))).GetClampedToMaxSize(700.f);
 			for (FSurfer* S : All) if (Ready(*S)) Show(*S, "Chain_Link", Since, 0.6f / FMath::Max(Whole * LinkShare, 0.1f));
-			if (Weakest) Round->Fx()->Ring(Weakest->Pos + FVector(0, 0, 20), 160.f, FLinearColor(1.f, 0.85f, 0.2f), 0.8f);
 		}
 		break;
 	case EPhase::Link:
@@ -377,6 +377,15 @@ void FChainRings::Pose(const FSurfer& S, float& A, float& B, float& Blend)
 	const float T = FMath::Min((float)(Now - M->Changed) * BlendRate, 1.f);
 	if (M->Shows) { A = M->From; B = M->Shows->Frame((Now - M->Since) * M->Rate); Blend = T; }
 	else if (T < 1.f && !bBusy) { A = M->From; Blend = T; }
+}
+
+void FChainRings::DrawWeakLink() const
+{
+	// A burst left at the joining spot points at empty ground as the ring closes.
+	if (!bMarkWeak || (Phase != EPhase::Link && Phase != EPhase::Close)) return;
+	const FSurfer* S = Crowd->Find(Weak);
+	if (!S || !Ready(*S)) return;
+	Round->Fx()->Disc(FVector(S->Pos.X, S->Pos.Y, AttackMarks::Surface(S->Pos.Z) + 20.), 160.f, FLinearColor(1.f, .85f, .2f), .8f);
 }
 
 bool FChainRings::Hurry()

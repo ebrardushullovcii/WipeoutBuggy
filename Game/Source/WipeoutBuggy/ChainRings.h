@@ -37,7 +37,8 @@ public:
 	/** For the F1 menu: the closest chain doesn't wait. False if there is none that can. */
 	bool Hurry();
 	FString Say() const;
-	static inline bool bOn = true;
+	void DrawWeakLink() const;
+	static inline bool bOn = true, bMarkWeak = true;
 	/** How much of the usual time they need to close, and how many times their usual speed they run for it at most. */
 	static inline float CloseTime = 1.f, Sprint = 4.f;
 

@@ -30,6 +30,7 @@ namespace SpecialsPage
 		Line(P, TEXT("Worried mom: extra health for each piece"), TEXT("%"), TEXT("GearHealth"), 10, 0, 300, 0, 100);
 		Line(P, TEXT("Beachcomber: XP in his sack"), TEXT(""), TEXT("SackXp"), 5, 5, 300, 0);
 		Line(P, TEXT("Melon dad: stops this far away"), TEXT("m"), TEXT("ThrowFrom"), 5, 20, 200, 0);
+		Line(P, TEXT("Melon dad: time to dodge"), TEXT("s"), TEXT("MelonFlight"), 0.1, 0.2, 5, 1);
 		Line(P, TEXT("Melon dad: how often at the car"), TEXT("%"), TEXT("MelonCarChance"), 5, 0, 100, 0, 100);
 		P.Switch(TEXT("Cardboard sneak: towers see him"), "SpecialsSeen", [] { return FSpecialEnemies::bTowersSeeSneaks; }, [](bool b) { FSpecialEnemies::bTowersSeeSneaks = b; }).Starts(0);
 		P.Action(TEXT("Cardboard sneak: expose all of them"), [Me] { FSpecialEnemies* E = FSpecialEnemies::Get(); const int32 N = E ? E->ExposeAll() : 0; Me->Say(N ? FString::Printf(TEXT("%d exposed"), N) : FString(TEXT("Nobody here hides behind cardboard"))); });

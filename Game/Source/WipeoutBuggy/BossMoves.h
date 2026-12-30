@@ -20,6 +20,8 @@ struct FBossMoves
 	static float Num(FName Boss, const TCHAR* Stat, float Or) { return Num(FName(*FString::Printf(TEXT("%s_%s"), *Boss.ToString(), Stat)), Or); }
 	static float Num(FName Row, float Or = 0.f);
 	static float Of(const FSurfer& S, const TCHAR* Stat, float Or) { return Num(S.Info->Name, Stat, Or); }
+	static inline bool bWarnings = true;
+	static constexpr float RamStrikes = 37.f / 30.f; // when the van shoots forward
 	/** For the F1 menu. */
 	static void Set(FName Row, float Value);
 	/** What the table says. */

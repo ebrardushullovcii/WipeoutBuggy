@@ -447,7 +447,7 @@ bool FFreshBosses::Hen(FSurfer& S, FMind& M, float Dt)
 		Settle(S, Dt);
 		const float Reach = N(TEXT("FlapReach"), 26.f) * 100.f;
 		if (M.Time < 30.f * Art30) TurnTo(S, To, 80.f, Dt);
-		if (M.Time < 36.f * Art30) Mark(M, 4.f, Reach / 100.f, 5.f, M.Time / (36.f * Art30) * .5f);
+		if (M.Time < 36.f * Art30) Mark(M, 0.f, Reach / 100.f, 7.f, M.Time / (36.f * Art30) * .5f);
 		if (Frame(M, 2.f)) Round->Noise("KeithCrows", S.Pos);
 		if (Frame(M, 37.f))
 		{
@@ -605,7 +605,7 @@ bool FFreshBosses::Baggage(FSurfer& S, FMind& M, float Dt)
 	{
 		Settle(S, Dt);
 		if (M.Time < 30.f * Art30) TurnTo(S, To.Size() < 2200.f ? To : F, 55.f, Dt);
-		if (M.Time < 43.f * Art30) Mark(M, 1.f, 13.f, 4.5f, M.Time / (43.f * Art30));
+		if (M.Time < 43.f * Art30) Mark(M, 0.f, 13.f, 4.5f, M.Time / (43.f * Art30));
 		if (Frame(M, 44.f)) { Strike(S, 0.f, 13.f, 4.5f, N(TEXT("TimberDamage"), 22.f), 1000.f, N(TEXT("TimberTower"), 50.f), "BaggageTimber"); Round->Splash(S.Pos + FVector(F.X, F.Y, 0) * 700.f, 2.f); }
 		if (M.Time >= 59.f * Art30) { Do(S, M, "Timber_Loop"); M.bDown = true; }
 		return true;
@@ -825,8 +825,10 @@ bool FFreshBosses::Clock(FSurfer& S, FMind& M, float Dt)
 	if (M.Does == "Boot")
 	{
 		Settle(S, Dt);
-		if (M.Time < 32.f * Art30) { TurnTo(S, To, 60.f, Dt); Mark(M, -N(TEXT("BootReach"), 6.f), N(TEXT("BootReach"), 6.f), N(TEXT("BootReach"), 6.f), M.Time / (33.f * Art30)); }
-		if (Frame(M, 34.f)) { Round->Noise("KlausBoot", S.Pos); Round->FoamPuff(S.Pos, 3.f); Blast(S, S.Pos, N(TEXT("BootReach"), 6.f), N(TEXT("BootDamage"), 12.f), 800.f, 0.f, 0.f); }
+		if (M.Time < 32.f * Art30) TurnTo(S, To, 60.f, Dt);
+		const float Radius = N(TEXT("BootReach"), 6.f);
+		if (M.Time < 33.f * Art30) Mark(M, -Radius, Radius, Radius, M.Time / (33.f * Art30));
+		if (Frame(M, 34.f)) { Round->Noise("KlausBoot", S.Pos); Round->FoamPuff(S.Pos, 3.f); Blast(S, S.Pos, Radius, N(TEXT("BootDamage"), 12.f), 800.f, 0.f, 0.f); }
 		if (M.Time >= 53.f * Art30) Over(S, M);
 		return true;
 	}
@@ -999,9 +1001,10 @@ bool FFreshBosses::Mouse(FSurfer& S, FMind& M, float Dt)
 	if (M.Does == "Burp")
 	{
 		Settle(S, Dt);
+		const float Reach = N(TEXT("BurpReach"), 30.f);
+		if (M.Time < 34.f * Art30) Mark(M, -Reach, Reach, Reach, .4f * M.Time / (34.f * Art30));
 		if (Frame(M, 35.f))
 		{
-			const float Reach = N(TEXT("BurpReach"), 30.f);
 			Round->Noise("GoudaBurp", S.Pos);
 			for (int32 i = 1; i < 4; ++i) Round->Fx()->Ring(S.Pos + FVector(0, 0, 150), Reach * 100.f * i / 3.f, Cheese, .25f + i * .15f);
 			Blast(S, S.Pos, Reach, N(TEXT("BurpDamage"), 8.f), 1900.f, N(TEXT("BurpTowerReach"), 18.f), N(TEXT("BurpTower"), 30.f));
@@ -1182,7 +1185,7 @@ void FFreshBosses::DrawFights()
 				}
 			}
 			if (M.Does == "Air" && bWarnings)
-				Fx->Disc(M.To, Num(M.Who, TEXT("HopReach"), 14.f) * 100.f, FLinearColor(1.f, .22f, .05f), .2f + .4f * FMath::Clamp(M.Time / 3.5f, 0.f, 1.f));
+				Fx->Disc(M.To, Num(M.Who, TEXT("HopReach"), 14.f) * 100.f, FLinearColor(1.f, .22f, .05f), .2f + .4f * FMath::Clamp(M.Time / FMath::Max(Num(M.Who, TEXT("HopSeconds"), 3.5f), .5f), 0.f, 1.f));
 			// King Kelvin lost to you halfway through the moon. Now he goes round her with everything else, and waves.
 			if (Round->MapName() == "Moon")
 				if (const int32 King = Crowd->KindOf("SurferKing"); King > 0 && !Crowd->Kinds[King].Looks.IsEmpty() && Crowd->Kinds[King].Looks[0].Pools[1].Mesh)

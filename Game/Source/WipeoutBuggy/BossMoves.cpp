@@ -1,5 +1,6 @@
 // The big moves of the kite captain, the shark rider and the surfer king, and the building blocks they are made of. Docs: docs/boss-moves.md.
 #include "BossMoves.h"
+#include "AttackMarks.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "DamFinale.h"
@@ -55,6 +56,11 @@ namespace BossArt
 		const float Down = Smooth((Time - (SwoopDown - 0.15f)) / (SwoopHits - SwoopDown + 0.15f)), Up = Smooth((Time - SwoopHits - 0.25f) / FMath::Max(Length - SwoopHits - 0.25f, 0.1f));
 		return FMath::Lerp(CaptainFlies, 40.f, Down - Up);
 	}
+}
+
+double AttackMarks::Surface(double Floor)
+{
+	return FMath::Max3(Floor, double(AMovingWater::SwimZ + AMovingWater::Wish.Wade * 100.f), ADamFinale::FloodZ);
 }
 
 // ---------------------------------------------------------------- building blocks
@@ -578,6 +584,7 @@ bool ACrowd::MoveKing(FSurfer& S, float Dt, float Was, const FCarSeen& Car)
 
 void ACrowd::DrawMoves(FPropArt& Art)
 {
+	Newer.Chains.DrawWeakLink();
 	const auto Loop = [&Art](FName Piece, FName Clip, double Time) { const float All = Art.Seconds(Piece, Clip); return All > 0.f ? (float)FMath::Fmod(Time, (double)All) : 0.f; };
 	for (const TSharedPtr<FBossWave>& Each : Waves)
 	{
@@ -640,6 +647,35 @@ void ACrowd::DrawMoves(FPropArt& Art)
 			}
 		}
 		if (S.bDead) return;
+		// These marks follow his aim until he commits. Only car attacks get
+		// them, never the same animation played against a tower or the tank.
+		if (FBossMoves::bWarnings)
+		{
+			const auto Mark = [&](FVector2f Origin, FVector2f Way, float From, float To, float Radius, float Until)
+			{
+				if (B.Time >= Until) return;
+				AttackMarks::Along(From, To, Radius, [&](float Dist)
+				{
+					const FVector2f Spot = Origin + Way * Dist;
+					const double Floor = AttackMarks::Surface(Ground(Spot, S.Pos.Z + 200.f));
+					Round->Fx()->Disc(FVector(Spot.X, Spot.Y, Floor), Radius, FLinearColor(1.f, .22f, .05f), .18f + .42f * B.Time / Until);
+				});
+			};
+			if (B.Act == EBossAct::Smash || B.Act == EBossAct::Pop)
+				Mark(S.Flat(), BossArt::Front(S), -100.f, FBossMoves::Of(S, TEXT("StrikeReach"), 15.f) * 100.f, FBossMoves::Of(S, TEXT("StrikeWidth"), 8.4f) * 50.f, B.Act == EBossAct::Pop ? BossArt::PopHits : Kind(S).Lands);
+			else if (B.Act == EBossAct::Warn)
+				Mark(S.Flat(), BossArt::Front(S), 640.f, 2000.f, 440.f, FBossMoves::RamStrikes);
+			else if (B.Act == EBossAct::BigWave)
+			{
+				// The crest rises across the road, even where the road turns.
+				const float Start = FBossMoves::Of(S, TEXT("WaveStart"), 12.f), Half = FBossMoves::Of(S, TEXT("WaveWidth"), 18.f) * 50.f;
+				const FRoad& Road = Map->Roads[S.Road];
+				const bool bRoad = S.Mood == ESurferMood::Walk;
+				const FVector2f F = bRoad ? Road.Forward(S.Along + Start) : BossArt::Front(S);
+				const FVector2f Center = bRoad ? Road.At(S.Along + Start) : S.Flat() + F * Start * 100.f;
+				Mark(Center, FVector2f(-F.Y, F.X), -Half, Half, 250.f, FMath::Max(FBossMoves::Of(S, TEXT("WaveWarning"), 2.f), .3f));
+			}
+		}
 		if (S.Info->Name == "KiteCaptain")
 		{
 			// Before he strikes, his shadow gets darker and smaller where he is going to land.

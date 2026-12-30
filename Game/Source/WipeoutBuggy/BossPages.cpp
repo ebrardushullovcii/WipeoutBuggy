@@ -41,6 +41,7 @@ namespace BossPages
 	/** Another one ahead of the car, with its entrance, and how the closest one is doing. */
 	static void Drop(FTunePage& P, UTunePanel& Panel, FName Boss)
 	{
+		P.Switch(TEXT("All five: show where attacks land"), "BossWarnings", [] { return FBossMoves::bWarnings; }, [](bool b) { FBossMoves::bWarnings = b; }).Starts(1);
 		UTunePanel* Me = &Panel;
 		P.Action(TEXT("Drop one in ahead of you"), [Me, Boss]
 		{
@@ -138,7 +139,7 @@ namespace BossPages
 		Line(P, TEXT("Big wave: damage to towers"), TEXT(""), TEXT("SurferKing_WaveKnock"), 5, 0, 500, 0);
 		Line(P, TEXT("Big wave: how close to him towers feel it"), TEXT("m"), TEXT("SurferKing_WaveTowers"), 1, 0, 80, 0);
 		Line(P, TEXT("Surfers jump off every"), TEXT("s"), TEXT("SurferKing_DropEvery"), 0.5, 2, 60, 1);
-		Line(P, TEXT("Surfers per load"), TEXT(""), TEXT("SurferKing_DropCount"), 1, 0, 40, 0);
+		Line(P, TEXT("Surfers per drop"), TEXT(""), TEXT("SurferKing_DropCount"), 1, 0, 40, 0);
 		Line(P, TEXT("His robe tears below"), TEXT("% health"), TEXT("SurferKing_Step1"), 1, 0, 100, 0, 100);
 		Line(P, TEXT("He gets angry below"), TEXT("% health"), TEXT("SurferKing_Step2"), 1, 0, 100, 0, 100);
 		Line(P, TEXT("Angry: big wave every"), TEXT("s"), TEXT("SurferKing_AngryWave"), 1, 4, 60, 0);
