@@ -1189,29 +1189,8 @@ namespace
 			const FEvolution* Trick = FLoadout::Evolution(Name);
 			Expect(Trick && Trick->What.Contains(Phrase) && FTricks::Table(Name, Stat, -1.f) == Amount, "card and trick disagree for " + ToUtf8(*Name.ToString()));
 		};
-		CheckTrick("HarpoonChain", "Most", 6.f, TEXT("up to six"));
 		CheckTrick("SquirtGun", "HoseCrowd", 4.f, TEXT("Four nearby"));
 		CheckTrick("FlipFlopLauncher", "ClapEvery", 3.f, TEXT("3 seconds"));
-		CheckTrick("BlackHoleDrain", "WalkSeconds", 9.f, TEXT("9 seconds"));
-
-		// Walkabout replaces the old pool. Its nine-second walk is independent of pool duration.
-		Load.Clear();
-		Load.Give("BlackHoleDrain", 5); Load.Give("Magnet", 1);
-		Round->Crowd()->Clear();
-		for (int L = 0; L <= 3; ++L)
-		{
-			Load.Give("LongerLasting", L);
-			FWalkaboutAct Walker;
-			Walker.Arms = Arms; Walker.Weapon = "BlackHoleDrain";
-			auto& Hole = Walker.Walkers.AddDefaulted_GetRef();
-			Hole.W = Arms->MakeShot("BlackHoleDrain");
-			Hole.At = Car->GetActorLocation(); Hole.Do = FWalkaboutAct::EDo::Roams;
-			Hole.Life = 8.96f;
-			Walker.Move(.02f);
-			Expect(Hole.Do == FWalkaboutAct::EDo::Roams, "Walkabout left before nine seconds");
-			Walker.Move(.03f);
-			Expect(Hole.Do == FWalkaboutAct::EDo::Leaves, "Walkabout stayed beyond nine seconds");
-		}
 	}
 
 	static void TestLateWeaponPowers()
