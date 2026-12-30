@@ -150,13 +150,14 @@ void SMenuScreens::Watch(float RealDt)
 	MusicLevel = FMath::FInterpConstantTo(MusicLevel, CoversWorld() ? 1.f : 0.f, RealDt, CoversWorld() ? 1.2f : 1.8f);
 	const FName TitleTune = FMapMusic::Title();
 	if (Music && Tune != TitleTune) { Music->Stop(); Music.Reset(); } // F1 has picked the other one
-	if (MusicLevel > 0.f && !Music)
+	const float TitleVolume = MusicLevel * FGameSettings::Live.Music;
+	if (TitleVolume > 0.f && !Music)
 		if (USoundWave* S = LoadObject<USoundWave>(nullptr, *FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *TitleTune.ToString(), *TitleTune.ToString()), nullptr, LOAD_NoWarn | LOAD_Quiet))
-			if (UAudioComponent* C = UGameplayStatics::SpawnSound2D(World, S, 1.f, 1.f, 0.f, nullptr, true, false)) { C->bIsUISound = true; Music.Reset(C); if (Tune != TitleTune) UE_LOG(LogTemp, Display, TEXT("Menu music: %s"), *TitleTune.ToString()); Tune = TitleTune; }
+			if (UAudioComponent* C = UGameplayStatics::SpawnSound2D(World, S, TitleVolume, 1.f, 0.f, nullptr, true, false)) { C->bIsUISound = true; Music.Reset(C); if (Tune != TitleTune) UE_LOG(LogTemp, Display, TEXT("Menu music: %s"), *TitleTune.ToString()); Tune = TitleTune; }
 	if (Music)
 	{
-		Music->SetVolumeMultiplier(FMath::Max(MusicLevel * FGameSettings::Live.Music, .0001f));
-		if (MusicLevel <= 0.f) { Music->Stop(); Music.Reset(); }
+		Music->SetVolumeMultiplier(TitleVolume);
+		if (TitleVolume <= 0.f) { Music->Stop(); Music.Reset(); }
 	}
 }
 
