@@ -269,11 +269,35 @@ static void Contacts(UWorld* W, UPrimitiveComponent* C, FRigid& B, double Dt, st
 	struct FNear { double Gap; FVector P, N; }; std::vector<std::vector<FNear>> L(At.size()); const auto Keep = [&](UPrimitiveComponent* O, const FTransform* X) { for (size_t i = 0; i < At.size(); ++i) { auto& K = L[i]; if (K.empty()) continue; std::sort(K.begin(), K.end(), [](const FNear& a, const FNear& b) { return a.Gap < b.Gap; }); std::vector<FNear> Good; for (const FNear& n : K) { bool bNew = true; for (const FNear& g : Good) if (((n.P - g.P) | g.N) <= 0.5) { bNew = false; break; } if (bNew) { Good.push_back(n); FContact T; T.Point = X ? X->T + X->R.RotateVector(n.P) : n.P; T.Normal = X ? X->R.RotateVector(n.N) : n.N; T.Gap = n.Gap; T.Other = O; Out.push_back(T); if (Good.size() == 3) break; } } K.clear(); } };
 	// Most triangles are thrown out by their plane or their box, for the whole body first and then for each ball.
 	// A map's triangle pushes a ball only out of the side its face looks to, like in Unreal. A ball whose middle is behind it goes through.
+	// A box is solid all the way through, like in Unreal. A ball whose middle got inside one has to come out again, and not be held by the wall it came through:
+	// that wall is still the nearest thing to it, but away from the wall is further in. The whole car leaves by the same side, the one with the shortest way.
+	std::vector<char> In(At.size(), 0);
+	const auto Inside = [&](const FSolid& S, const FVector& M, const std::vector<FVector>& P, bool bMoves)
+	{
+		std::fill(In.begin(), In.end(), 0);
+		for (const auto& X : S.Boxes)
+		{
+			std::vector<FVector> Q(P.size()); bool bAny = false; std::vector<char> Here(P.size(), 0);
+			for (size_t i = 0; i < P.size(); ++i) { Q[i] = X.R.UnrotateVector(P[i] - X.Center); if (std::abs(Q[i].X) < X.Half.X && std::abs(Q[i].Y) < X.Half.Y && std::abs(Q[i].Z) < X.Half.Z) bAny = Here[i] = 1; }
+			if (!bAny) continue;
+			const FVector C = X.R.UnrotateVector(M - X.Center); const FVector Ax[3] = { FVector(1, 0, 0), FVector(0, 1, 0), FVector(0, 0, 1) }; double Least = 1e30, Wall = 0; FVector N;
+			for (int k = 0; k < 3; ++k)
+			{
+				const double Half = X.Half | Ax[k], Side = (C | Ax[k]) < 0 ? -1. : 1.;
+				// Another car is left upwards or downwards only by one that really is above or below it. Both are flat, so that way would nearly always be the shortest, and press one into the road.
+				if (k == 2 && bMoves && std::abs(C.Z) < Half) continue;
+				double Way = 0; for (size_t i = 0; i < Q.size(); ++i) Way = std::max(Way, Half + B.Balls[i].R - Side * (Q[i] | Ax[k]));
+				if (Way < Least) { Least = Way; Wall = Half; N = Ax[k] * Side; }
+			}
+			for (size_t i = 0; i < Q.size(); ++i) if (Here[i]) { const double Out = Wall - (Q[i] | N); In[i] = 1; L[i].push_back({ -Out - B.Balls[i].R, X.Center + X.R.RotateVector(Q[i] + N * Out), X.R.RotateVector(N) }); }
+		}
+	};
 	const auto Touch = [&](const FTri& T, const FVector& A, const FVector& N, const FVector3f& Lo, const FVector3f& Hi, const FVector& M, const std::vector<FVector>& P, bool bOneSide)
 	{
 		if (std::abs((M - A) | N) > E.X) return;
 		for (size_t i = 0; i < P.size(); ++i)
 		{
+			if (In[i]) continue;
 			const FVector& X = P[i]; const double r = B.Balls[i].R + Margin; if (std::abs((X - A) | N) > r || X.X + r < Lo.X || X.X - r > Hi.X || X.Y + r < Lo.Y || X.Y - r > Hi.Y || X.Z + r < Lo.Z || X.Z - r > Hi.Z) continue;
 			const FVector Q = NearestOnTri(T, X), D = X - Q; const double d = D.Size(); if (d > r || (bOneSide && (D | N) < 0)) continue; L[i].push_back({ d - B.Balls[i].R, Q, d > 1e-4 ? D / d : N });
 		}
@@ -305,6 +329,7 @@ static void Contacts(UWorld* W, UPrimitiveComponent* C, FRigid& B, double Dt, st
 	for (UPrimitiveComponent* O : W->Solids_)
 	{
 		if (!O->bSolidStale_ && !O->Solid_) continue; const FSolid* S = O->Solid(); if (!S) continue; const double R = S->Reach + E.X; if (FVector::DistSquared(O->GetComponentLocation(), Mid) > R * R || !Blocks(O)) continue; const FTransform X = Bare(O); std::vector<FVector> P(At.size()); for (size_t i = 0; i < P.size(); ++i) P[i] = X.R.UnrotateVector(At[i] - X.T); const FVector M = X.R.UnrotateVector(Mid - X.T);
+		Inside(*S, M, P, O->Rigid != nullptr);
 		if (S->Mesh) S->Mesh->Near(M - E, M + E, [&](int32 i) { Test(S->Mesh->Tris[i], M, P, S->Mesh->bOneSide); return true; }); for (const auto& K : S->Capsules) for (size_t i = 0; i < P.size(); ++i) { const FVector Q = NearestOnLine(K.A, K.B, P[i]), D = P[i] - Q; const double d = D.Size(), g = d - K.R - B.Balls[i].R; if (g < Margin) { const FVector N = d > 1e-4 ? D / d : FVector(0, 0, 1); L[i].push_back({ g, Q + N * K.R, N }); } } Keep(O, &X);
 	}
 }
