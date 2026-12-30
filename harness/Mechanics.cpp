@@ -2365,6 +2365,23 @@ namespace
 	 * The lightest car, the first one and the heaviest hop on a flat floor, down a hill and up a ramp, at five speeds, with the calm landing and without it.
 	 * Standing or slow, a car settles after one landing. At 20 m/s and more nothing at all may have changed, and the first hop is the same at every speed.
 	 */
+	static void TestDiveBoost()
+	{
+		FFlipBoost B;
+		Expect(B.Update(true, false, false, 1, true), "ground boost");
+		Expect(B.Update(true, true, false, 1, true), "roomy flip");
+		Expect(!B.Update(true, true, true, 1, true), "held boost waits when time runs short");
+		B.Update(false, true, true, 1, true);
+		for (int i = 0; i < 20; ++i)
+			Expect(B.Update(true, true, true, 1, true), "fresh press dives for the whole downward arc");
+		Expect(B.Update(true, false, true, 1, true), "boost through level");
+		Expect(!B.Update(true, true, true, 1, true), "second flip protected");
+		B.Update(false, true, true, 1, true);
+		Expect(!B.Update(true, true, true, 1, false), "old protection");
+		Expect(!B.Update(true, true, false, 2, true), "always wait");
+		Expect(B.Update(true, true, true, 0, false), "always push");
+	}
+
 	static void TestCalmLandings()
 	{
 		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
@@ -3646,6 +3663,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "wedged_motorcycle_comes_free", [] { WedgedCarComesFree("Motorcycle"); } },
 		{ "crowd_never_counts_as_wedged", [] { WedgedCarComesFree(nullptr); } },
 		{ "RaceGaragePreview", TestRaceGaragePreview },
+		{ "dive_boost", TestDiveBoost },
 		{ "calm_landings", TestCalmLandings },
 		{ "moving_weapon_parts", TestMovingWeaponParts },
 		{ "fire_stays_on_the_drawn_car", TestFireStaysOnTheDrawnCar },
