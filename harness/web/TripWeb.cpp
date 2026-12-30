@@ -32,6 +32,18 @@ namespace
 	std::map<const UStaticMesh*, int> NameOf;
 	std::vector<UStaticMeshComponent*> Drawn;
 	int32 Again = 0;
+	std::map<int32, float> Healthy; std::vector<float> Hits;
+	/** What everybody lost in this step, for the numbers above their heads: place, how much, and 1 for a knockout or 2 for a boss. */
+	void Count()
+	{
+		std::map<int32, float> Now;
+		for (const FSurfer& S : Trip->Crowd()->Surfers)
+		{
+			const float H = S.bDead ? 0.f : S.Health; Now[S.Id] = H; const auto Was = Healthy.find(S.Id);
+			if (Was != Healthy.end() && Was->second - H >= .5f && Hits.size() < 6 * 400) for (const double V : { S.Pos.X, S.Pos.Y, S.Pos.Z + S.Lift + 190. * S.Size, double(Was->second - H), S.Info->bBoss ? 2. : H <= 0.f ? 1. : 0., double(S.Id) }) Hits.push_back(float(V));
+		}
+		Healthy.swap(Now);
+	}
 	bool bRobot = false; FTripBot Bot;
 
 	FString Clean(const FString& S) { return S.Replace(TEXT("\\"), TEXT("\\\\")).Replace(TEXT("\""), TEXT("\\\"")).Replace(TEXT("\n"), TEXT(" ")); }
@@ -63,7 +75,7 @@ OUT int trip_open(int Number, int Pair)
 	static bool bAwake = false;
 	if (!bAwake) { bAwake = true; GLogLevel = ELogVerbosity::Type(2); FHarnessFiles::Saved = "/saved/"; FStage::Wake("/game");
 		USoundBoard::Heard = [](const FString& File, const FVector* At, float Volume, float Pitch) { char B[200]; std::snprintf(B, sizeof B, "%s %.3g %.3g %d %.0f %.0f %.0f\n", ToUtf8(*File).c_str(), Volume, Pitch, At ? 1 : 0, At ? At->X : 0., At ? At->Y : 0., At ? At->Z : 0.); if (Heard.size() < 8000) Heard += B; }; }
-	Trip = nullptr; Drawn.clear(); NameOf.clear(); Names.clear(); Again = 0;
+	Trip = nullptr; Healthy.clear(); Hits.clear(); Drawn.clear(); NameOf.clear(); Names.clear(); Again = 0;
 	if (!FStage::LoadMap("/maps", TEXT("Blank"))) return 0;
 	FStage::Open(FString::Printf(TEXT("-TripSeed=%d%s"), Number, Pair ? TEXT(" -TripPair") : TEXT("")), 1);
 	Trip = ARoadTrip::In(FStage::World);
@@ -81,6 +93,7 @@ OUT int trip_step(float Dt, float Gas, float Steer, int Boost, int Drift)
 	if (bRobot) Bot.Drive(*Trip, Dt);
 	FStage::World->Step(Dt);
 	if (FStage::bQuit) { Trip = nullptr; return 0; }
+	Count();
 	return 1;
 }
 
@@ -156,6 +169,7 @@ OUT const float* trip_things(int* N)
 	}
 	*N = int(Things.size() / 18); return Things.data();
 }
+OUT const float* trip_hits(int* N) { static std::vector<float> Out; Out.swap(Hits); Hits.clear(); *N = int(Out.size() / 6); return Out.data(); }
 OUT int trip_names() { return int(Names.size()); }
 OUT const char* trip_name(int i) { return Names[i].c_str(); }
 
@@ -217,6 +231,13 @@ OUT const char* trip_text()
 	for (const FCarried& W : R.Weapons->Load.Weapons) if (const FWeaponInfo* I = R.Weapons->Load.Weapon(W.Name)) All += (All.empty() ? "[\"" : ",[\"") + ToUtf8(*W.Name.ToString()) + "\",\"" + ToUtf8(*Clean(I->DisplayName)) + "\"," + std::to_string(W.Level) + "]";
 	for (const FCarried& W : R.Weapons->Load.Effects) if (const FEffectInfo* I = R.Weapons->Load.Effect(W.Name)) All += (All.empty() ? "[\"" : ",[\"") + ToUtf8(*W.Name.ToString()) + "\",\"" + ToUtf8(*Clean(I->DisplayName)) + "\"," + std::to_string(W.Level) + ",1]";
 	Text += ",\"has\":[" + All + "]";
+	if (R.IsOver() || R.bAtFinish || R.bPauseTrip)
+	{
+		TArray<TPair<FName, float>> Most; for (const auto& D : R.Weapons->Dealt) if (D.Value >= 1.f) Most.Add({ D.Key, D.Value });
+		Most.Sort([](const TPair<FName, float>& A, const TPair<FName, float>& B) { return A.Value > B.Value; }); std::string L;
+		for (const auto& D : Most) { const FWeaponInfo* I = R.Weapons->Load.Weapon(D.Key); char B[32]; std::snprintf(B, sizeof B, "%.0f", D.Value); L += (L.empty() ? "[\"" : ",[\"") + ToUtf8(*D.Key.ToString()) + "\",\"" + ToUtf8(*Clean(I ? I->DisplayName : D.Key.ToString())) + "\"," + B + "]"; }
+		Text += ",\"dealt\":[" + L + "]";
+	}
 	if (Chest.IsPicking())
 	{
 		Say("picked", R.SelectedCard); Say("cards", FString(!Chest.Asks().IsEmpty() ? TEXT("Merge weapons?") : Chest.IsFullChest() ? TEXT("One for the road") : R.bLevelPick ? TEXT("Level up!") : TEXT("Treasure!")));
