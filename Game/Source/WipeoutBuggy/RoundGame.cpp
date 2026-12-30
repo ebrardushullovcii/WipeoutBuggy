@@ -256,7 +256,7 @@ void ARoundGame::Restart(bool bKeepSeed)
 	RepairReady = 0; RepairTime = 0; WaveClock = 0; LastIceAge = -1000.;
 	FreeCar();
 	if (WaterTank) WaterTank->Reset();
-	if (Buggy) { Buggy->SoundScale = 0.4f; Buggy->SetWrecked(false); Buggy->ResetState(); Buggy->BackToStart(); }
+	if (Buggy) { Buggy->SoundScale = 0.4f; Buggy->SetWrecked(false); Buggy->ResetState(true); Buggy->BackToStart(); }
 	if (Mood < 2) { Noise2D("RoundStart"); News.Began = GetWorld()->GetRealTimeSeconds(); }
 	FRoundArt::Start(*this);
 }
