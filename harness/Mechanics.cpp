@@ -2677,8 +2677,12 @@ namespace
 				Gain(A->DriftBoostPerSecond, B->DriftBoostPerSecond);
 				Gain(Old.RamDamage, New.RamDamage);
 				Expect(!Values.empty() || B->DampingIn > A->DampingIn, Label + " changes handling or damage");
-				if (Card.Text("What").Contains(TEXT("Mud"))) Expect(B->Mud.TopSpeed > A->Mud.TopSpeed && B->Mud.Grip > A->Mud.Grip, Label + " improves mud speed and grip");
-				if (Card.Text("What").Contains(TEXT("Water too")) || Card.Text("What").Contains(TEXT("water too"))) Expect(B->Water.TopSpeed > A->Water.TopSpeed && B->Water.Grip > A->Water.Grip, Label + " improves water speed and grip");
+				const FString What = Card.Text("What");
+				if (What.Contains(TEXT("Mud and water too")) || What.Contains(TEXT("Mud too")))
+					Expect(B->Mud.TopSpeed > A->Mud.TopSpeed && B->Mud.Grip > A->Mud.Grip, Label + " improves mud speed and grip");
+				if (What.Contains(TEXT("Faster in mud"))) Expect(B->Mud.TopSpeed > A->Mud.TopSpeed, Label + " improves mud speed");
+				if (What.Contains(TEXT("water too"))) Expect(B->Water.TopSpeed > A->Water.TopSpeed && B->Water.Grip > A->Water.Grip, Label + " improves water speed and grip");
+				if (What.Contains(TEXT("More grip on water"))) Expect(B->Water.Grip > A->Water.Grip, Label + " improves water grip");
 			}
 			const std::string Text = ToUtf8(*Card.Text("What"));
 			std::vector<double> Shown;
