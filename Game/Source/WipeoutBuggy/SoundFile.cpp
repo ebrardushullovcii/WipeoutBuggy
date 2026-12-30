@@ -4,6 +4,7 @@
 #if defined(WB_HARNESS)
 
 void FSoundFile::Begin() {}
+bool FSoundFile::IsCapturing() { return false; }
 double FSoundFile::Clock() { return FPlatformTime::Seconds(); }
 
 #else
@@ -174,6 +175,7 @@ void FSoundFile::Begin()
 	FCoreDelegates::OnEnginePreExit.AddStatic(&End);
 }
 
+bool FSoundFile::IsCapturing() { return SoundFile::Step == SoundFile::EStep::Waits || SoundFile::Step == SoundFile::EStep::Records; }
 double FSoundFile::Clock() { return SoundFile::Step == SoundFile::EStep::Off ? FPlatformTime::Seconds() : FApp::GetCurrentTime(); }
 
 #endif

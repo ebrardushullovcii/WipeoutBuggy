@@ -1,4 +1,5 @@
 #include "RoundTest.h"
+#include "SoundFile.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
@@ -1207,7 +1208,8 @@ void ARoundTest::EndRound(const TCHAR* Why)
 	LookFromAbove(false);
 	Car->AutoInput = FBuggyInput();
 	bPlaying = false;
-	Rest = ShotEvery > 0.f || bPlaysOn ? 6.f : 0.5f;
+	// The longest win cue runs for eight seconds after the last hit and its short delay.
+	Rest = FSoundFile::IsCapturing() && Round->IsOver() ? 12.f : ShotEvery > 0.f || bPlaysOn ? 6.f : 0.5f;
 }
 
 void ARoundTest::Finish()

@@ -71,6 +71,8 @@ public:
 	void Start(UWorld* World);
 	/** Again after anything that builds the world or the car anew. */
 	void Apply(UWorld* World);
+	/** A robot recording needs the same mix without changing the picture or controls. */
+	void ApplySound(UWorld* World) const;
 
 	// ---- buttons
 	FKey KeyOf(EAct A, bool bPad) const { return Keys[(int32)A][bPad ? 1 : 0]; }

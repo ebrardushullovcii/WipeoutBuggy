@@ -334,14 +334,20 @@ void FGameSettings::Apply(UWorld* World)
 	Live.LookSpeed = Num("camspeed") / 100.f;
 	Live.StickSpeed = Num("camstick") / 100.f;
 	Live.bLookFlipped = Num("camflip") != 0;
+	const bool bTest = FSafeFile::IsTest();
+	ApplySound(bTest ? nullptr : World);
+	if (bTest) return;
+	if (GEngine) GEngine->DisplayGamma = 2.2f * Num("bright") / 100.f;
+	FApp::SetUnfocusedVolumeMultiplier(Num("bgs") ? 1.f : 0.f);
+}
+
+void FGameSettings::ApplySound(UWorld* World) const
+{
 	Live.Music = Num("music") / 100.f;
 	Live.Effects = Num("sfx") / 100.f;
 	Live.Engine = Num("motorvol") / 100.f;
 	Live.bTalk = Num("talk") != 0;
 	Live.Voice = Num("voice") / 100.f;
-	if (FSafeFile::IsTest()) return;
-	if (GEngine) GEngine->DisplayGamma = 2.2f * Num("bright") / 100.f;
-	FApp::SetUnfocusedVolumeMultiplier(Num("bgs") ? 1.f : 0.f);
 	if (World) if (FAudioDevice* A = World->GetAudioDeviceRaw()) A->SetTransientPrimaryVolume(Num("all") / 100.f);
 }
 

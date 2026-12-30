@@ -1,4 +1,5 @@
 #include "RaceTest.h"
+#include "SoundFile.h"
 #include "Audio.h"
 #include "BuggyPawn.h"
 #include "BuggyTuning.h"
@@ -288,7 +289,9 @@ void ARaceTest::Tick(float Dt)
 	}
 	else if (!Video.IsEmpty() && T >= FilmFrom && T <= FilmTo) Film();
 	if (Race->GetPhase() == ERacePhase::Race && T >= NextNote) { NextNote += 5.f; Note(); }
-	if (!bDone || Race->GetDoneAge() < (Video.IsEmpty() ? 0.1f : 4.5f)) return;
+	// The finish music and the driver's reaction keep playing over the results.
+	const float Results = FSoundFile::IsCapturing() ? 10.f : Video.IsEmpty() ? 0.1f : 4.5f;
+	if (!bDone || Race->GetDoneAge() < Results) return;
 
 	TSharedRef<FJsonObject> R = MakeShared<FJsonObject>();
 	TArray<TSharedPtr<FJsonValue>> Lines;

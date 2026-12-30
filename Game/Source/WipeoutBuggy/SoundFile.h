@@ -13,6 +13,8 @@ struct FSoundFile
 {
 	/** Before the engine opens its sound, which it does once and for good. */
 	static void Begin();
+	/** Includes the lead-in before SoundFrom. */
+	static bool IsCapturing();
 	/** What gaps between sounds are measured with. While a file is made, that's the game's time, because a test runs faster or slower than the clock on the wall. */
 	static double Clock();
 };
