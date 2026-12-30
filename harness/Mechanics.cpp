@@ -751,6 +751,29 @@ namespace
 		ABuggyPawn* Car = nullptr;
 		OpenCleanCoast(Round, Car, 31);
 		if (!Round || !Car) return;
+		// The same merge and card in either order, including pairs added after the original ten.
+		for (const FDataRow& Row : FGameData::Get().Table("merged_towers").Rows)
+		{
+			if (!Row.Flag("Ready")) continue;
+			const FName One = Row.Name("Tower1"), Two = Row.Name("Tower2"), Name(*Row.Cells[0]);
+			const auto A = MergedTowers::Of(One, Two), B = MergedTowers::Of(Two, One);
+			Expect(A && B && A->Name == Name && B->Name == Name && A->What == Row.Text("What") && B->What == A->What, "wrong merge card for " + ToUtf8(*Name.ToString()));
+		}
+		// Check all overlaps of the three marks. Each card quotes its own multiplier.
+		const auto& Data = FGameData::Get();
+		FSurfer Marked;
+		Marked.Brittle = Data.TowerStats("Freezer", 0, 4).FindRef("FrozenDamageTaken");
+		Marked.LitTaken = Data.TowerStats("Lighthouse", 0, 6).FindRef("LitDamageTaken");
+		Marked.Worn = Data.TowerStats("Whirlpool", 1, 0).FindRef("WornDamageTaken");
+		for (int Mask = 0; Mask < 8; ++Mask)
+		{
+			const double Now = Round->Crowd()->Clock();
+			Marked.FrozenUntil = Now + ((Mask & 1) ? 1 : -1);
+			Marked.LitUntil = Now + ((Mask & 2) ? 1 : -1);
+			Marked.WornUntil = Now + ((Mask & 4) ? 1 : -1);
+			const float Expected = Mask & 1 ? 2.f : Mask & 2 ? 1.5f : Mask & 4 ? 1.35f : 1.f;
+			Expect(FMath::IsNearlyEqual(Round->Crowd()->Taken(Marked), Expected, .001f), "ice, light and whirlpools use the strongest mark");
+		}
 		const TGuardValue<float> Chance(FMerged::RoundChance, 0.f);
 
 		TArray<ATowerActor*> Firsts, Seconds;
