@@ -58,6 +58,7 @@ void FTideBoard::Choices(SMenuScreens& M, FPainter& P)
 
 FTideBoard::FTideBoard()
 {
+	Live = this;
 	FSafeFile::EFound Found;
 	const TSharedRef<FJsonObject> Data = Scores.Load(Found);
 	for (int I = 0; I < Tide::Maps; ++I)
@@ -164,7 +165,7 @@ void FTideBoard::Place(SMenuScreens& M)
 	{
 		const int I = Game.Build(Tool,Cursor);
 		if (I < 0) { Tell(Game.Coins < Tide::Kits[Tool].Cost ? TEXT("Need more XP") : TEXT("Pick open ground beside the path")); return; }
-		Selected = I; Tool = -1; M.Sound(TEXT("ui_click"),3);
+		Tool = -1; M.Sound(TEXT("ui_click"),3);
 	}
 	else Selected = -1;
 }
@@ -237,15 +238,9 @@ bool FTideBoard::Press(SMenuScreens& M, FKey Key)
 	return true;
 }
 
-void FTideBoard::Tuning(FTunePage& P, UTunePanel& Panel)
+void FTideBoard::Tuning(FTunePage& P, UTunePanel&)
 {
 	P.Group = ETuneGroup::Rounds;
-	UTunePanel* Host = &Panel;
-	auto Current = [Host]() -> FTideBoard*
-	{
-		const ARoundController* C = Host->World() ? Cast<ARoundController>(Host->World()->GetFirstPlayerController()) : nullptr;
-		return C && C->Menu() ? C->Menu()->Defense.Get() : nullptr;
-	};
 	P.Switch(TEXT("Open every island"), "TideAll", [] { return bAll; }, [](bool V) { bAll = V; }).Starts(0);
 	P.Switch(TEXT("Tank never loses life"), "TideSafe", [] { return Settings.Invincible; }, [](bool V) { Settings.Invincible = V; }).Starts(0);
 	const auto Percent = [&P](const TCHAR* Title, FName Id, float& Number)
@@ -257,8 +252,8 @@ void FTideBoard::Tuning(FTunePage& P, UTunePanel& Panel)
 	Percent(TEXT("Tower damage"),"TideDamage",Settings.Damage);
 	Percent(TEXT("XP earned"),"TideIncome",Settings.Income);
 	P.Number(TEXT("Wave to try"),TEXT(""),NAME_None,1,1,Tide::Waves,0,[] { return double(Jump); },[](double V) { Jump = int(V); }).Starts(1);
-	P.Action(TEXT("Go to that wave on the board"),[Current] { if (auto* B = Current(); B && !B->bSetup) B->Game.Skip(Jump); });
-	P.Action(TEXT("Add 500 XP to this defense"),[Current] { if (auto* B = Current()) B->Game.Coins += 500; });
-	P.Action(TEXT("Fill the backwash meter"),[Current] { if (auto* B = Current()) B->Game.Charge = 30; });
+	P.Action(TEXT("Go to that wave on the board"),[] { if (auto* B = Live; B && !B->bSetup) B->Game.Skip(Jump); });
+	P.Action(TEXT("Add 500 XP to this defense"),[] { if (auto* B = Live) B->Game.Coins += 500; });
+	P.Action(TEXT("Fill the backwash meter"),[] { if (auto* B = Live) B->Game.Charge = 30; });
 }
 static FTunePageMaker TidePage(TEXT("Tower Defense"), 72, FTideBoard::Tuning);

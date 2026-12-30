@@ -1,0 +1,26 @@
+# Tower defense for the browser, to play it anywhere, also on a phone. Needs Emscripten: put emcc on the PATH.
+# make -j4 && python3 pack.py          then open out/tide.html. pack.py needs Pillow and fontTools.
+H    := ..
+GAME := $(H)/../Game/Source/WipeoutBuggy
+B    ?= build
+FLAGS := -std=c++20 -fms-extensions -O2 -ffp-contract=off -fno-exceptions -fno-math-errno -DWITH_EDITOR=0 -DUE_TEST_WINDOWS=0 -DUE_BUILD_SHIPPING=0 -DWB_HARNESS=1 -DHARNESS_DIR='"/harness"' -w -sUSE_ZLIB=1 -isystem $(H)/engine -isystem $(H)/build/inc -isystem $(B)/inc -I$(B)/src
+# The game's files and the shims lie side by side in one folder, so every "include" finds the shim first.
+TIDE := $(filter-out $(GAME)/MenuTide.cpp,$(wildcard $(GAME)/Tide*.cpp))
+NEED := $(wildcard $(GAME)/Tide*) $(GAME)/GameModes.h $(GAME)/TuneMenu.h $(GAME)/TuneGroups.h
+OBJ  := $(patsubst $(GAME)/%.cpp,$(B)/%.o,$(TIDE)) $(B)/TideWeb.o $(patsubst $(H)/engine/%.cpp,$(B)/engine/%.o,$(wildcard $(H)/engine/*.cpp))
+
+out/tide.js: $(OBJ)
+	@mkdir -p out
+	em++ -O2 $(OBJ) -o $@ -sUSE_ZLIB=1 -sALLOW_MEMORY_GROWTH -sSTACK_SIZE=1MB -sMODULARIZE -sEXPORT_NAME=Tide -sERROR_ON_UNDEFINED_SYMBOLS=1 -sEXPORTED_FUNCTIONS=_malloc,_free -sEXPORTED_RUNTIME_METHODS=cwrap,HEAPF32,HEAP32,UTF8ToString,stringToNewUTF8,getValue -sENVIRONMENT=web -sINCOMING_MODULE_JS_API=wasmBinary,print,printErr --no-entry
+$(B)/inc/stamp: $(H)/engine/generate.py
+	@mkdir -p $(@D); python3 $(H)/engine/generate.py $(GAME) $(B) >/dev/null; touch $@
+$(B)/src/stamp: $(NEED) $(wildcard shim/*) $(GAME)/SignKit.h
+	@mkdir -p $(@D); for f in $(abspath $(NEED) $(wildcard shim/*)); do ln -sf $$f $(B)/src/; done
+	@{ echo '#pragma once'; echo 'struct FWebGeo { float A = 1, B = 0, C = 0, D = 1, X = 0, Y = 0; };'; sed -e 's/#pragma once//' -e 's/const FGeometry& InGeo/const FWebGeo\& InGeo/' -e 's/FGeometry Geo;/FWebGeo Geo;/' $(GAME)/SignKit.h; } > $(B)/src/SignKit.h; touch $@
+$(B)/Tide%.o: $(GAME)/Tide%.cpp $(B)/src/stamp $(B)/inc/stamp
+	em++ $(FLAGS) -MMD -MP -include CoreMinimal.h -c $(B)/src/Tide$*.cpp -o $@
+$(B)/TideWeb.o: TideWeb.cpp $(B)/src/stamp $(B)/inc/stamp
+	em++ $(FLAGS) -MMD -MP -include CoreMinimal.h -c $< -o $@
+$(B)/engine/%.o: $(H)/engine/%.cpp $(B)/inc/stamp
+	@mkdir -p $(@D); em++ $(FLAGS) -c $< -o $@
+-include $(wildcard $(B)/*.d)

@@ -19,7 +19,10 @@ struct FTideBoard
 	static inline bool bAll = false;
 	static inline Tide::Rules Settings;
 	static inline int Jump = 1;
+	/** The one that is open, for F1. */
+	static inline FTideBoard* Live = nullptr;
 	FTideBoard();
+	~FTideBoard() { if (Live == this) Live = nullptr; }
 	static bool Offered();
 	static bool Start(UWorld* World);
 	static void Choices(SMenuScreens& M, Sign::FPainter& P);
