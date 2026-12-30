@@ -224,8 +224,8 @@ void ATideLand::BuildGround()
 		{
 			const int32 A = J * W + I, B = A + 1, C = A + W, D = C + 1;
 			// Split along the flatter way, so banks and shores don't look like teeth.
-			if (FMath::Abs(High[A] - High[D]) < FMath::Abs(High[B] - High[C])) { Mesh.CreateTriangle(Group, { Corners[A], Corners[D], Corners[B] }); Mesh.CreateTriangle(Group, { Corners[A], Corners[C], Corners[D] }); }
-			else { Mesh.CreateTriangle(Group, { Corners[A], Corners[C], Corners[B] }); Mesh.CreateTriangle(Group, { Corners[B], Corners[C], Corners[D] }); }
+			if (FMath::Abs(High[A] - High[D]) < FMath::Abs(High[B] - High[C])) { Mesh.CreateTriangle(Group, { Corners[A], Corners[B], Corners[D] }); Mesh.CreateTriangle(Group, { Corners[A], Corners[D], Corners[C] }); }
+			else { Mesh.CreateTriangle(Group, { Corners[A], Corners[B], Corners[C] }); Mesh.CreateTriangle(Group, { Corners[B], Corners[D], Corners[C] }); }
 		}
 
 	UStaticMesh* Made = NewObject<UStaticMesh>(this, NAME_None, RF_Transient);
