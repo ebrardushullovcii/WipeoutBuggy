@@ -2194,7 +2194,11 @@ namespace
 
 	static void TestRecoveryDoesNotBuyDistanceOrSpeed()
 	{
-		ARaceTrack* Road = NewObject<ARaceTrack>();
+		// Opening the stage points the game at the repository's race rules.
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 1231);
+		if (!W || !Car) return;
+		ARaceTrack* Road = W->SpawnActor<ARaceTrack>();
 		Road->First = -80.f;
 		Road->Lips.Add(100.f); Road->Gaps.Add(9.f);
 		FRaceCut& Cut = Road->Cuts.AddDefaulted_GetRef();
