@@ -2393,6 +2393,44 @@ namespace
 
 	// ================================================================ The fire trail is one line (AArsenal::MoveFire)
 
+	static void TestFireTrailRestart()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		if (!OpenCleanCoast(Round, Car, 1231) || !Round || !Car) return;
+		const TGuardValue<bool> Whole(AArsenal::bWholeTrail, true);
+		Car->DriveThis("Motorcycle");
+		AArsenal& A = *Round->Arms();
+		const FVector Start = Car->GetActorLocation(), Ahead = Car->GetActorForwardVector();
+		const auto Drive = [&](float Cm, bool Boost)
+		{
+			Car->PlaceAt(Start + Ahead * Cm, Ahead, 0.f);
+			Car->State.bBoosting = Boost;
+			Car->State.GroundedWheels = 4;
+			A.Advance(1.f / 60.f);
+		};
+		A.Start("FireTrail");
+		Drive(0, false);
+		Expect(A.Fires.IsEmpty(), "no fire on the island before the first boost");
+		Drive(0, true);
+		Drive(150, true);
+		Expect(A.FireHead.Length > .6f, "a short boost has an unfinished strip");
+		Round->Restart(true);
+		Expect(A.Load.WeaponLevel("FireTrail") > 0, "the bike starts again with its trail");
+		Drive(0, false);
+		Expect(A.Fires.IsEmpty() && A.Blaze == 0.f, "no fire or glow carried into the retry");
+		Drive(0, true);
+		Drive(150, true);
+		Drive(150, false);
+		Expect(A.Fires.Num() == 1, "releasing a real short boost still leaves one burning strip");
+		A.Load.Give("FireTrail", 0);
+		A.Refresh();
+		Drive(300, true);
+		A.Load.Give("FireTrail", 1);
+		A.Refresh();
+		Drive(600, true);
+		Expect(A.Fires.Num() == 1 && A.FireHead.Length == 0.f, "a pickup during boost never burns the approach");
+	}
+
 	/** At walking speed, at full boost, in a hard turn and as a giant. Only a real jump may leave a gap. On 29 December the bike's trail was a row of separate tiles. */
 	static void TestFireTrailIsOneLine()
 	{
@@ -3867,6 +3905,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "calm_landings", TestCalmLandings },
 		{ "moving_weapon_parts", TestMovingWeaponParts },
 		{ "fire_stays_on_the_drawn_car", TestFireStaysOnTheDrawnCar },
+		{ "fire_trail_restart", TestFireTrailRestart },
 		{ "fire_trail_is_one_line", TestFireTrailIsOneLine },
 		{ "rounds_have_no_race_feel", TestRoundsHaveNoRaceFeel },
 		{ "a_longer_track_keeps_its_own_record", TestALongerTrackKeepsItsOwnRecord },

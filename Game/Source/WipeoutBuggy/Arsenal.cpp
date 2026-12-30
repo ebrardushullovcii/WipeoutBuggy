@@ -84,6 +84,10 @@ void AArsenal::Start(FName Starting)
 	Decor.Reset(); Waiting.Reset(); Way.Reset(); BurnRest.Reset(); Chain.Reset(); Bowls.Reset(); Birds.Reset(); BallHits = 0; DucksRest = 0; Dealt.Reset(); Shots.Reset(); Hits.Reset(); Guns.Reset(); NextElsewhere.Reset();
 	Party = FParty();
 	DriftTime = 0; Landed = -100; BraceAt = -100; bBoostWas = bBraced = false; FirstLookIn = 2;
+	// Releasing boost lays the unfinished strip. A retry must never finish the previous ride.
+	FireHead.Length = Blaze = LastFireYaw = 0.f;
+	LastFire = FireTip = FVector::ZeroVector;
+	bFireGoesOn = bFireBackwards = false;
 	for (const TPair<FName, TSharedPtr<FWeaponAct>>& X : Acts) X.Value->Clear();
 	// What the merges tell the rest of the game outlives a change of map, and the clock starts at 0 again there. A weapon that isn't made yet can't take it back.
 	FWeaponTells::Clear(); FTricks::Read();
@@ -100,6 +104,8 @@ void AArsenal::ForgetTower(int32 Index)
 
 void AArsenal::Refresh()
 {
+	// Picking up the trail with boost held starts at the wheels, even if another weapon was just swapped out.
+	if (!Load.WeaponLevel("FireTrail")) { bBoostWas = bFireGoesOn = false; FireHead.Length = 0.f; }
 	for (auto It = Guns.CreateIterator(); It; ++It) if (!Load.WeaponLevel(It.Key())) It.RemoveCurrent();
 	for (const FCarried& C : Load.Weapons) if (!Guns.Contains(C.Name)) { FGun& G = Guns.Add(C.Name); G.Next = Now() + 0.6; G.BornWave = Round->Wave(); Preload(C.Name); }
 	PlaceParts();
@@ -1054,7 +1060,7 @@ void AArsenal::Advance(float Dt)
 	Decor.RemoveAll([](const FDecor& D) { return D.T >= D.Life; });
 	for (FFlat& F : Pancakes) F.T += Dt;
 	Pancakes.RemoveAll([](const FFlat& F) { return F.T >= F.Life + (F.bGone ? 0.5f : 0.f); });
-	bBoostWas = State.bBoosting;
+	bBoostWas = State.bBoosting && Load.WeaponLevel("FireTrail") > 0;
 }
 
 float GMaxWeaponAboveCm = 0.f;
