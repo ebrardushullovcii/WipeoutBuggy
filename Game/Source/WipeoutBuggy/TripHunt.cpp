@@ -5,6 +5,7 @@
 #include "LootField.h"
 #include "TripGround.h"
 #include "TripSettings.h"
+#include "TripTables.h"
 #include "TripTest.h"
 
 namespace
@@ -29,7 +30,7 @@ FSurfer& ARoadTrip::Send(FName Enemy, const FVector2f& Where, float Tough)
 	const FEnemyInfo& Info = FGameData::Get().Enemy(Enemy);
 	if (!Info.bBoss && Info.Health > 20.f) Tough *= ToughNow();
 	else if (Info.Name == "Surfer") Tough *= FMath::Max(1.f, ToughNow() * .5f);
-	FSurfer& S = Surfers->Spawn(Enemy, 0, 0, 0, Tough, (1.f + .05f * (WaveNow - 1) * WaveNow) * (Info.bBoss ? .4f + .2f * BossCount : 1.f));  // the first boss teaches, the later ones hurt
+	FSurfer& S = Surfers->Spawn(Enemy, 0, 0, 0, Tough, TripSettings::Contact * (.6f + .1f * FMath::Min(WaveNow - 1, 4) + .018f * (WaveNow - 1) * WaveNow) * (Info.bBoss ? .4f + .2f * BossCount : 1.f)); // the first boss teaches, the later ones hurt
 	S.Pos = S.Was = FVector(Where.X, Where.Y, FloorAt(Where));
 	S.Yaw = S.WasYaw = (Buggy->GetActorLocation() - S.Pos).Rotation().Yaw;
 	// They climb out of the ground, so nobody is simply there from one picture to the next.
@@ -49,22 +50,155 @@ float ARoadTrip::ToughNow() const
 
 FName ARoadTrip::NextHunter()
 {
-	// The small ones never get tougher, so you feel how strong you've become. The others do, and more big ones walk among them.
-	const float Minutes = News.RoundSeconds / 60.f, Roll = Dice.FRand();
-	float Share = FMath::Clamp((Minutes - 1.f) * .025f, 0.f, .16f);
-	if (Roll < Share) return "CarHunter";
-	Share += FMath::Clamp((Minutes - 1.5f) * .03f, 0.f, .22f);
-	if (Roll < Share) return Dice.FRand() < .7f ? "SurferNoodles" : "RubberSurfer";
-	Share += FMath::Clamp((Minutes - 6.f) * .006f, 0.f, .03f);
-	if (Roll < Share) return "SurferKitchen";
-	return Dice.FRand() < .3f ? "SmallSurfer" : "Surfer";
+	// The small ones never get tougher, so you feel how strong you've become. The others do, and the minute's theme says who comes.
+	return Foes.Pick(*this);
 }
 
-void ARoadTrip::CrossRoad()
+void FTripFoes::ReadTables()
+{
+	const auto Pairs = [](const FString& Text, TArray<TPair<FName, float>>& Out)
+	{
+		TArray<FString> Parts;
+		Text.ParseIntoArray(Parts, TEXT("|"));
+		for (const FString& Part : Parts)
+		{
+			FString Who, Much;
+			if (Part.TrimStartAndEnd().Split(TEXT(" "), &Who, &Much)) Out.Emplace(FName(*Who), FCString::Atof(*Much));
+		}
+	};
+	TripTables::Read(TEXT("trip_minutes.csv"), [&](const FDataRow& R)
+	{
+		FTripMinute& M = Minutes.AddDefaulted_GetRef();
+		M.Name = R.Name("Name"); M.Title = R.Text("Title"); M.From = R.Int("From"); M.To = R.Int("To");
+		M.Crowd = R.Num("Crowd"); M.Rate = R.Num("Rate");
+		Pairs(R.Text("Mix"), M.Mix); Pairs(R.Text("Events"), M.Events);
+	});
+	TripTables::Read(TEXT("trip_bosses.csv"), [&](const FDataRow& R)
+	{
+		FTripBossInfo& B = Bosses.AddDefaulted_GetRef();
+		B.Name = R.Name("Name"); B.Land = R.Name("Land"); B.From = R.Int("From"); B.Health = R.Num("Health"); B.Pace = R.Num("Pace"); B.Line = R.Text("Line");
+		TArray<FString> Parts;
+		R.Text("Moves").ParseIntoArray(Parts, TEXT("|"));
+		for (const FString& Part : Parts) B.Moves.Add(FName(*Part));
+	});
+}
+
+float FTripFoes::PaceOf(const FSurfer& S, double Clock) const
+{
+	return Clock < DrumUntil && FVector2f::DistSquared(S.Flat(), Drum) < 1500.f * 1500.f ? 1.45f : 1.f;
+}
+
+FName FTripFoes::Pick(ARoadTrip& Trip) const
+{
+	const FTripMinute* M = TripSettings::bThemes ? Minute() : nullptr;
+	if (!M || M->Mix.IsEmpty()) return Trip.Dice.FRand() < .3f ? "SmallSurfer" : "Surfer";
+	float All = 0.f;
+	for (const auto& Each : M->Mix) All += Each.Value;
+	float Roll = Trip.Dice.FRand() * All;
+	for (const auto& Each : M->Mix) if ((Roll -= Each.Value) <= 0.f) return Each.Key;
+	return M->Mix[0].Key;
+}
+
+void FTripFoes::SetTheme(ARoadTrip& Trip, int32 Index)
+{
+	if (!Minutes.IsValidIndex(Index)) return;
+	Theme = Index;
+	Played.Add(Index);
+	Queue.Reset();
+	const float Begins = FMath::FloorToFloat(Trip.News.RoundSeconds / 60.f) * 60.f;
+	for (const auto& E : Minutes[Index].Events) if (Begins + E.Value >= Trip.News.RoundSeconds) Queue.Emplace(Begins + E.Value, E.Key);
+	if (Trip.News.RoundSeconds > 1.f) Trip.Say(Minutes[Index].Title);
+}
+
+TConstArrayView<FName> FTripFoes::Events()
+{
+	static const FName All[] = { "Row", "Wall", "Packs", "Stampede", "Link", "Ring", "Rollers", "Bulls", "Dads", "Kites", "Hitchers", "Boxes", "Comber", "Flood", "Elite", "Thief" };
+	return All;
+}
+
+bool FTripFoes::Event(ARoadTrip& Trip, FName What)
+{
+	const int32 Now = int32(Trip.News.RoundSeconds / 60.f);
+	const auto Room = [&Trip] { return Trip.Surfers->Alive() < TripSettings::Limit + 60; };
+	const auto Dozen = [&](FName Who, int32 Count, float Far, float Wide)
+	{
+		for (int32 i = 0; i < Count && Room(); ++i) Trip.Send(Who, Trip.Ahead(Far + Trip.Dice.FRandRange(-5.f, 5.f), Count > 1 ? FMath::Lerp(-Wide, Wide, i / float(Count - 1)) : 0.f));
+	};
+	const float Drive = float(Trip.Buggy->GetState().Velocity.Size2D() * .01);
+	if (What == "Row" || What == "Wall" || What == "Packs") Trip.CrossKind(What == "Row" ? 0 : What == "Wall" ? 1 : 2);
+	else if (What == "Elite") { if (TripSettings::bElites) SendElite(Trip); }
+	else if (What == "Thief") Trip.SendPrize();
+	else if (What == "Rollers") Dozen("TireRoller", FMath::Min(2 + Now / 3, 5), 42.f, 24.f);
+	else if (What == "Bulls") Dozen("TowerBreaker", FMath::Min(2 + Now / 4, 4), 40.f, 20.f);
+	else if (What == "Dads") Dozen("MelonDad", FMath::Min(2 + Now / 3, 5), 44.f, 22.f);
+	else if (What == "Kites") Dozen("KiteSurfer", FMath::Min(2 + Now / 3, 6), 46.f, 26.f);
+	else if (What == "Hitchers") Dozen("Hitchhiker", 5, 38.f, 12.f);
+	else if (What == "Comber") Dozen("Beachcomber", 1 + Now / 6, 26.f, 14.f);
+	else if (What == "Boxes") Dozen("Sneak", FMath::Min(7 + Now, 16), 40.f, 26.f);
+	else if (What == "Flood")
+	{
+		for (int32 i = 0, Many = 40 + 8 * Now; i < Many && Room(); ++i)
+			Trip.Send("SmallSurfer", Trip.Ahead(34.f + Trip.Dice.FRandRange(0.f, 14.f), Trip.Dice.FRandRange(-24.f, 24.f)));
+		Trip.Say(TEXT("School's out!"));
+	}
+	else if (What == "Stampede")
+	{
+		// They cross where you will be. The lane shows it early enough to brake, turn or race through before them.
+		const float When = 2.3f, Pace = 1900.f, From = Trip.Dice.FRand() < .5f ? -1.f : 1.f;
+		const FVector2f Meet = Trip.Ahead(FMath::Max(Drive * When, 14.f)), F = (Trip.Ahead(10.f) - Trip.Ahead(0.f)).GetSafeNormal();
+		const FVector2f Way = (FVector2f(-F.Y, F.X) * From + F * Trip.Dice.FRandRange(-.35f, .35f)).GetSafeNormal(), Start = Meet - Way * Pace * When, Out(-Way.Y, Way.X);
+		const int32 Wings = FMath::Min(4 + Now, 11);
+		Lane(Trip, Start + Way * 1200.f, Way, 5600.f, 330.f, 1.7f, "Stampede", 0);
+		for (int32 i = -Wings; i <= Wings && Room(); ++i)
+		{
+			FSurfer& Goose = Trip.Send("CarHunter", Start + Out * (i * 90.f) - Way * (FMath::Abs(i) * 170.f));
+			FTripMind& M = Give(Goose, ETripJob::Run);
+			M.Way = Way; M.Pace = Pace; M.Next = 5.2f;
+			Goose.Mood = ESurferMood::Chase;
+		}
+		Trip.Noise2D("GooseHonk");
+		Trip.Say(TEXT("Goose stampede!"));
+	}
+	else if (What == "Link")
+	{
+		const int32 Id = ++LastGroup, Many = FMath::Min(9 + Now, 19);
+		FTripLine& L = Lines.Add(Id);
+		L.At = Trip.Ahead(FMath::Max(Drive * 2.8f, 36.f), Trip.Dice.FRandRange(-10.f, 10.f));
+		L.Way = (Trip.Ahead(0.f) - L.At).GetSafeNormal();
+		TArray<int32> Who;
+		for (int32 i = 0; i < Many && Room(); ++i)
+		{
+			FSurfer& S = Trip.Send("ChainSurfer", L.At + FVector2f(-L.Way.Y, L.Way.X) * ((i - (Many - 1) * .5f) * 165.f));
+			Give(S, ETripJob::Link).Group = Id;
+			Who.Add(S.Id);
+		}
+		L.Who = MoveTemp(Who);
+		Trip.Say(TEXT("They're holding hands!   /   Boost through or go around"));
+	}
+	else if (What == "Ring")
+	{
+		const int32 Many = FMath::Min(38 + 3 * Now, 66), Rows = Now > 5 ? 2 : 1;
+		const float Radius = 2500.f, Gap = Trip.Dice.FRand() * UE_TWO_PI;
+		const FVector2f Middle = Soon(Trip, .9f);
+		for (int32 Row = 0; Row < Rows; ++Row) for (int32 i = 0; i < Many && Room(); ++i)
+		{
+			const float A = i * UE_TWO_PI / Many;
+			if (FMath::Abs(FMath::FindDeltaAngleRadians(A, Gap)) < .33f) continue;
+			FSurfer& S = Trip.Send(Row || (Now > 3 && i % 3 == 0) ? "SurferNoodles" : "Surfer", Middle + FVector2f(FMath::Cos(A), FMath::Sin(A)) * (Radius + Row * 260.f));
+			Give(S, ETripJob::Ring).Aim = Middle;
+		}
+		Trip.Say(TEXT("Surrounded!   /   Find the gap"));
+	}
+	else return false;
+	return true;
+}
+
+void ARoadTrip::CrossRoad() { CrossKind(News.RoundSeconds < 40.f ? 0 : Dice.RandRange(0, 2)); }
+
+void ARoadTrip::CrossKind(int32 Kind)
 {
 	// A row that rides across, a wall that stands in the way, or two packs that close in from both sides. All of them stay where they were sent:
 	// read them, then swerve, jump or boost.
-	const int32 Kind = News.RoundSeconds < 40.f ? 0 : Dice.RandRange(0, 2);
 	const float Pace = float(Buggy->GetState().Velocity.Size2D() * .01);
 	const float Side = Dice.FRand() < .5f ? -1.f : 1.f;
 	const FVector2f F = Heading(*Buggy), Across(-F.Y * Side, F.X * Side);
@@ -116,14 +250,8 @@ void ARoadTrip::CrossRoad()
 void ARoadTrip::SkipToBoss()
 {
 	if (BossId || IsOver()) return;
-	static const FName Names[] = { "SurfVan", "SharkRider", "BoardGiant", "SurferKing" };
-	FSurfer& Boss = Send(Names[BossCount % UE_ARRAY_COUNT(Names)], Ahead(58.f), TripSettings::BossTough * 8.f * FMath::Pow(4.f, float(BossCount)));
-	BossId = Boss.Id;
+	BossId = Foes.SendBoss(*this).Id;
 	LastBoss = News.RoundSeconds;
-	NextDash = LastBoss + 2.5f;
-	DashTime = 0.f;
-	Say(Boss.Info->DisplayName + TEXT("   /   Watch for the charge"));
-	Noise2D("LastRush");
 }
 
 void ARoadTrip::SendPrize()
@@ -159,7 +287,10 @@ void ARoadTrip::Hunt(float Dt)
 		return;
 	}
 	if (!BossId && Time - LastBoss >= TripSettings::BossPeriod) SkipToBoss();
-	if (Time >= NextRow && !bBreath)
+	// After the finish they come in pairs, and nobody has to wait three minutes for them.
+	if (bWonTrip && BossId && Foes.BossesAlive() < 2 && Time - LastBoss > 45.f) { Foes.SendBoss(*this); LastBoss = Time; }
+	Foes.Plan(*this, bBreath);
+	if (Time >= NextRow && !bBreath && !BossId)
 	{
 		CrossRoad();
 		NextRow = Time + TripSettings::RowTime * Dice.FRandRange(.8f, 1.2f);
@@ -170,28 +301,52 @@ void ARoadTrip::Hunt(float Dt)
 		NextPrize = Time + TripSettings::PrizeTime;
 	}
 	if (RushLeft > 0.f && (RushLeft -= Dt) <= 0.f) HuntId = 0;
-	if (!bBreath && Time >= NextElite && Surfers->Alive() < TripSettings::Limit)
-	{
-		const FName Elite = WaveNow % 2 ? FName("SurferNoodles") : FName("RubberSurfer");
-		FSurfer& Big = Send(Elite, Ahead(45.f, 3.f), 1.f + .12f * WaveNow);
-		Big.bChestCarrier = true; Big.Size *= 1.45f;
-		NextElite = Time + 30.f;
-	}
 	const float Minute = Time / 60.f;
+	const FTripMinute* Theme = TripSettings::bThemes ? Foes.Minute() : nullptr;
 	const bool bStress = Test && Test->Crowd > 0;
-	const float Rate = bStress ? 450.f : FMath::Min(200.f, 5.5f + 5.f * Minute + 2.4f * Minute * Minute) * TripSettings::Density;
+	// A boss has the stage. The others keep coming, but fewer.
+	const float Busy = BossId ? .6f : 1.f;
+	const float Rate = bStress ? 450.f : FMath::Min(200.f, 5.5f + 5.f * Minute + 2.4f * Minute * Minute) * TripSettings::Density * Busy * (Theme ? Theme->Rate : 1.f);
 	AddTime = FMath::Min(20.f, AddTime + Dt * Rate * (bBreath ? .12f : 1.f));
-	const int32 Target = bStress ? Test->Crowd : FMath::Min(TripSettings::Limit, int32((40.f + .7f * Time + .0065f * Time * Time) * TripSettings::Density));
+	const int32 Target = bStress ? Test->Crowd : FMath::Min(TripSettings::Limit, int32((40.f + .7f * Time + .0065f * Time * Time) * TripSettings::Density * Busy * (Theme ? Theme->Crowd : 1.f)));
 	while (AddTime >= 1.f && Surfers->Alive() < Target)
 	{
 		AddTime -= 1.f;
 		// A fan ahead of a moving car, a circle around one that stops. Keep the little ones coming.
-		const float Speed = Buggy->GetState().Velocity.Size2D();
-		const float Arc = Speed < 450.f || Dice.FRand() < .2f ? 180.f : 48.f;
+		const float Drive = Buggy->GetState().Velocity.Size2D();
+		const float Arc = Drive < 450.f || Dice.FRand() < .2f ? 180.f : 48.f;
 		const float Angle = Dice.FRandRange(-Arc, Arc) * UE_PI / 180.f;
-		const float R = Dice.FRandRange(30.f, 52.f) + FMath::Min(Speed * .01f, 25.f);
+		const float R = Dice.FRandRange(30.f, 52.f) + FMath::Min(Drive * .01f, 25.f);
 		const FName Kind = NextHunter();
 		Send(Kind, Ahead(R * FMath::Cos(Angle), R * FMath::Sin(Angle)));
+	}
+}
+
+void FTripFoes::Plan(ARoadTrip& Trip, bool bBreath)
+{
+	const int32 Now = int32(Trip.News.RoundSeconds / 60.f);
+	if (Now != PlannedMinute && Minutes.Num() && TripSettings::bThemes)
+	{
+		PlannedMinute = Now;
+		// A theme that fits this minute and hasn't been there. After the last minute of the table everything from the later ones may come again.
+		TArray<int32> Can;
+		const int32 Like = FMath::Min(Now, 11);
+		for (int32 Again = 0; Again < 2 && Can.IsEmpty(); ++Again)
+		{
+			for (int32 i = 0; i < Minutes.Num(); ++i) if (Minutes[i].From <= Like && Like <= Minutes[i].To && (Again || !Played.Contains(i))) Can.Add(i);
+			if (Can.IsEmpty()) Played.Reset();
+		}
+		if (Can.Num()) SetTheme(Trip, Can[Trip.Dice.RandRange(0, Can.Num() - 1)]);
+	}
+	for (int32 i = Queue.Num() - 1; i >= 0; --i)
+	{
+		if (Trip.News.RoundSeconds < Queue[i].Key || bBreath) continue;
+		const FName What = Queue[i].Value;
+		Queue.RemoveAt(i);
+		// With a boss around, only what he can share the stage with.
+		if (Trip.BossId && What != "Elite" && What != "Thief" && What != "Comber" && What != "Flood" && What != "Row") continue;
+		Event(Trip, What);
+		break;
 	}
 }
 
@@ -216,6 +371,18 @@ void ARoadTrip::CrowdStep(float Dt)
 		if (!S.bDead && S.Info->bBoss) C.Bosses.Add(i);
 		if (!S.bDead && S.bSwinging) ++C.Swinging;
 	}
+	// Whoever was still inside a van or a coat jumps out.
+	for (int32 i = C.Births.Num() - 1; i >= 0; --i)
+	{
+		if (C.Clock() < C.Births[i].When) continue;
+		const auto B = C.Births[i];
+		C.Births.RemoveAtSwap(i, EAllowShrinking::No);
+		if (C.Surfers.Num() > TripSettings::Limit + 300) continue;
+		FSurfer& S = Send(B.Enemy, FVector2f(B.At.X, B.At.Y));
+		const float A = Dice.FRand() * 2.f * UE_PI, V = Dice.FRandRange(260.f, 620.f);
+		C.KnockDown(S, FVector(FMath::Cos(A) * V, FMath::Sin(A) * V, Dice.FRandRange(450.f, 800.f)));
+	}
+	C.MoveWaves(Dt);
 	C.FillCells();
 	for (FSurfer& S : C.Surfers)
 	{
@@ -256,7 +423,7 @@ void ARoadTrip::MoveHunter(FSurfer& S, float Dt, const FVector& CarAt, const FVe
 	S.Left = Dist * .01f;
 	// Whoever the car has left behind turns up ahead of it again.
 	const bool bBehind = Dist > 6500.f && To.X * Motion.X + To.Y * Motion.Y > 0. && Motion.SizeSquared2D() > 700. * 700.;
-	if (!S.Info->bBoss && S.Id != HuntId && (Dist > 12800.f || bBehind))
+	if (!S.Info->bBoss && S.Id != HuntId && !Foes.Keeps(S) && (Dist > 12800.f || bBehind))
 	{
 		const FVector2f P = Ahead(Dice.FRandRange(50.f, 80.f), Dice.FRandRange(-38.f, 38.f));
 		C.SetMood(S, ESurferMood::GetUp);
@@ -265,6 +432,8 @@ void ARoadTrip::MoveHunter(FSurfer& S, float Dt, const FVector& CarAt, const FVe
 		return;
 	}
 	const bool bRunner = S.Id == HuntId && RushLeft > 0.f;
+	if (S.Info->bBoss) { Foes.MoveBoss(*this, S, Dt); return; }
+	if (Foes.Move(*this, S, Dt)) return;
 	if (S.bSwinging || (!bRunner && Now >= S.NextAttack && Dist < 650.f && GapToCar(S.Pos) < S.Info->AttackRange * 100.f))
 	{
 		C.Swing(S, Dt, true);
@@ -285,26 +454,9 @@ void ARoadTrip::MoveHunter(FSurfer& S, float Dt, const FVector& CarAt, const FVe
 		Way = -To.GetSafeNormal().GetRotated(30.f * FMath::Sin(News.RoundSeconds * 2.f));
 		Pace = FMath::Clamp(float(Motion.Size2D()) * .73f, 520.f, 1450.f);
 	}
-	else if (S.Info->bBoss)
-	{
-		if (News.RoundSeconds >= NextDash)
-		{
-			Dash = Way;
-			DashTime = 2.25f;
-			NextDash = News.RoundSeconds + 6.f;
-			Effects->Ring(S.Pos, 650.f, FLinearColor(1.f, .18f, .03f), .7f);
-		}
-		if (DashTime > 0.f)
-		{
-			DashTime -= Dt;
-			Way = Dash;
-			Pace = DashTime > 1.55f ? 0.f : 3300.f;
-		}
-		else Pace = FMath::Max(Pace, FMath::Min(2650.f, Dist * .62f));
-	}
 	else
 	{
-		if (S.Info->bHuntsCar) Pace *= 1.35f;
+		Pace *= (S.Info->bHuntsCar ? 1.35f : 1.f) * Foes.PaceOf(S, Now);
 		if (Now < S.WrongUntil || S.BackLeft > 0.f) { Way *= -1.f; S.BackLeft -= Pace * Dt * .01f; }
 		FVector2f Apart = FVector2f::ZeroVector;
 		C.Near(S.Flat(), 125.f, [&](const FSurfer& Other)
@@ -324,7 +476,3 @@ void ARoadTrip::MoveHunter(FSurfer& S, float Dt, const FVector& CarAt, const FVe
 	S.Yaw = FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X));
 	C.Play(S, bRow ? ESurferClip::Ride : ESurferClip::Run, FMath::Clamp(Pace / 600.f, .5f, 1.8f));
 }
-
-void FTripFoes::Start(ARoadTrip&) {}
-void FTripFoes::Step(ARoadTrip&, float) {}
-void FTripFoes::Sent(ARoadTrip&, FSurfer&) {}

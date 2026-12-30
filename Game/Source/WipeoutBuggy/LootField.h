@@ -184,6 +184,7 @@ public:
 
 private:
 	friend class ARoadTrip;
+	friend struct FTripFoes;
 	friend class FRoundSave;
 	int32 Incoming = 0; // catches kept in a checkpoint, opened one at a time
 	struct FPlan { double At; int32 Place; };

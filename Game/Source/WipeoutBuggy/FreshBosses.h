@@ -33,6 +33,9 @@ public:
 	void Clear();
 	bool HasMinds() const { return !Minds.IsEmpty(); }
 
+	/** Road Trip moves them itself. Then their armor and what they do on a map don't count. */
+	bool bOnlyLooks = false;
+
 	// ---- asked by the crowd
 	static EFreshBoss WhoIs(const FSurfer& S);
 	static bool Knows(const FSurfer& S) { return WhoIs(S) != EFreshBoss::None; }
