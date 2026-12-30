@@ -374,6 +374,11 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 	O->SetObjectField(TEXT("levels"), Levels);
 	Put(O, TEXT("mode"), R.PlayedMode);
 	O->SetNumberField(TEXT("wave"), R.WaveNow);
+	// Some movement and weapon cycles use the round clock directly. Rebasing deadlines
+	// alone loses the phase of those cycles and can turn a previous shot into a never-fired gun.
+	O->SetNumberField(TEXT("playClock"), R.Surfers->Clock());
+	O->SetNumberField(TEXT("roundSeconds"), R.News.RoundSeconds);
+	O->SetNumberField(TEXT("exactSeconds"), R.News.ExactSeconds);
 	O->SetBoolField(TEXT("endless"), R.bEndless); O->SetNumberField(TEXT("extra"), R.ExtraCleared());
 	if (R.bEndless && Me.bGentle) O->SetNumberField(TEXT("givenAtWin"), Me.GivenNow);
 	O->SetNumberField(TEXT("seed"), R.RoundSeed); O->SetNumberField(TEXT("dice"), R.Dice.GetCurrentSeed()); O->SetNumberField(TEXT("lootDice"), R.Chests->Dice.GetCurrentSeed());
@@ -406,6 +411,11 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 		const auto Drive = MakeShared<FJsonObject>();
 		FBuggyMoment::Drive(*R.Buggy, *Drive, false, R.bWrecked);
 		if (R.bInGarage) Drive->SetNumberField(TEXT("repairTime"), R.RepairTime);
+		Drive->SetNumberField(TEXT("chargedUntil"), R.ChargedUntil); Drive->SetNumberField(TEXT("chargeRate"), R.ChargeRate);
+		Drive->SetNumberField(TEXT("flyUntil"), R.FlyUntil); Drive->SetNumberField(TEXT("flyReady"), R.FlyReady);
+		Drive->SetNumberField(TEXT("flyDamage"), R.FlyDamage); Drive->SetBoolField(TEXT("fanGrounded"), R.bFanGrounded);
+		if (R.LaunchedBy != INDEX_NONE) Drive->SetNumberField(TEXT("launchedBy"), R.LaunchedBy);
+		Drive->SetNumberField(TEXT("landed"), R.Weapons->Landed); Drive->SetNumberField(TEXT("driftTime"), R.Weapons->DriftTime);
 		O->SetObjectField(TEXT("drive"), Drive);
 	}
 	if (const double IceLeft = R.LastIceAge + R.IceAgeRest() - R.Surfers->Clock(); !R.IceAgeCanCome() && IceLeft > 0.0) Put(O, TEXT("iceAgeLeft"), IceLeft);
@@ -735,6 +745,7 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 	R.Restart(bHasSeed);
 	ARoundGame::Mode = ModeWas; // F1 decides about the next round, not this one
 	const FGameData& D = FGameData::Get(); // not earlier: a restart reads the tables again
+	if (O->HasField(TEXT("playClock"))) R.Surfers->Now = Num(O, TEXT("playClock"), 0., 1e8);
 	const double Now = R.Surfers->Clock();
 
 	R.Dice.Initialize(Whole(O, TEXT("dice"), MAX_int32, MIN_int32, R.RoundSeed)); R.Chests->Dice.Initialize(Whole(O, TEXT("lootDice"), MAX_int32, MIN_int32, (int32)((uint32)R.RoundSeed * 13u + 5u)));
@@ -757,8 +768,7 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 		R.Surfers->NextSmallCrest = Now + Num(O, TEXT("crestWait"), 0., 19.);
 		R.Surfers->RiderWait = Num(O, TEXT("riderWait"), 0., 2.);
 		R.Surfers->BringBackWait = Num(O, TEXT("bringBackWait"), 0., 2., .5);
-		// Restart rewinds the crowd clock. Never turn an expired destination
-		// from the previous wave back into a live one on the new clock.
+		// Do not turn a destination that expired in the previous wave back into a live one.
 		R.Surfers->RideGoalLeft = Whole(O, TEXT("rideGoalLeft"), 10000);
 		R.Surfers->RideGoalUntil = Now + Num(O, TEXT("rideGoalFor"), 0., 10.);
 		R.Surfers->RideGoal = FVector2f(Num(O, TEXT("rideGoalX"), -1e6, 1e6), Num(O, TEXT("rideGoalY"), -1e6, 1e6));
@@ -968,6 +978,16 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 		const auto Moment = bLoadsOther ? Part(O, TEXT("moment")) : nullptr;
 		const bool bWreck = Yes(Moment, TEXT("lost")) && Yes(Moment, TEXT("wreck"));
 		FBuggyMoment::Drive(*R.Buggy, *Drive, true, bWreck);
+		R.ChargedUntil = Num(Drive, TEXT("chargedUntil"), 0., Now + 3600.);
+		R.ChargeRate = Num(Drive, TEXT("chargeRate"), 0., 100.);
+		R.FlyUntil = Num(Drive, TEXT("flyUntil"), 0., Now + 3600.);
+		R.FlyReady = Num(Drive, TEXT("flyReady"), 0., Now + 3600.);
+		R.FlyDamage = Num(Drive, TEXT("flyDamage"), 0., 1e4, 1.);
+		R.bFanGrounded = Yes(Drive, TEXT("fanGrounded"));
+		const int32 Launcher = Whole(Drive, TEXT("launchedBy"), MostTowersRead * 2, INDEX_NONE, INDEX_NONE);
+		R.LaunchedBy = R.Tower(Launcher) ? Launcher : INDEX_NONE;
+		R.Weapons->Landed = Num(Drive, TEXT("landed"), -100., Now, -100.);
+		R.Weapons->DriftTime = Num(Drive, TEXT("driftTime"), 0., 1e8);
 		if (Drive->HasField(TEXT("repairTime")) && !bWreck)
 		{
 			R.bInGarage = true;
@@ -983,6 +1003,8 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 	for (const FCount& C : AllCounts) R.News.*C.Where = Whole(News, C.Field);
 	for (const FSum& X : AllSums) R.News.*X.Where = (float)Num(News, X.Field, 0.0, 1e9);
 	R.News.BestTrick = Text(News, TEXT("bestTrick"));
+	R.News.RoundSeconds = Num(O, TEXT("roundSeconds"), 0., 1e9, R.News.RoundSeconds);
+	R.News.ExactSeconds = Num(O, TEXT("exactSeconds"), 0., 1e9, R.News.RoundSeconds);
 	const FList* Visited = nullptr;
 	if (News && News->TryGetArrayField(TEXT("visitedChestSites"), Visited))
 	{
@@ -1263,7 +1285,8 @@ TSharedRef<FJsonObject> FRoundSave::Snap(const ARoundGame& R, const UProfile& Me
 		Ev->SetNumberField(TEXT("stage"), (int32)MT->Clock.Stage);
 		Ev->SetNumberField(TEXT("seconds"), MT->Clock.Seconds);
 		Ev->SetBoolField(TEXT("happened"), MT->Clock.bHappened);
-		Put(Ev, TEXT("wait"), MT->Clock.Wait);
+		Ev->SetNumberField(TEXT("wait"), MT->Clock.Wait);
+		Ev->SetBoolField(TEXT("asked"), MT->Clock.bAsked); Ev->SetBoolField(TEXT("ending"), MT->Clock.bEnough);
 		Ev->SetNumberField(TEXT("served"), MT->Clock.Served);
 		M->SetObjectField(TEXT("mapEvent"), Ev);
 	}
@@ -1271,8 +1294,8 @@ TSharedRef<FJsonObject> FRoundSave::Snap(const ARoundGame& R, const UProfile& Me
 	{
 		const TSharedRef<FJsonObject> W = MakeShared<FJsonObject>();
 		W->SetBoolField(TEXT("up"), MW->Water.bUp);
-		Put(W, TEXT("level"), MW->Water.Level);
-		Put(W, TEXT("from"), MW->Water.From);
+		W->SetNumberField(TEXT("level"), MW->Water.Level);
+		W->SetNumberField(TEXT("from"), MW->Water.From);
 		W->SetNumberField(TEXT("seconds"), MW->Water.Seconds);
 		M->SetObjectField(TEXT("water"), W);
 	}
@@ -1414,6 +1437,7 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M, bool
 		MT->Clock.bHappened = Yes(Ev, TEXT("happened"));
 		MT->Clock.Wait = (float)Num(Ev, TEXT("wait"), -1.0, 10000.0, -1.0);
 		MT->Clock.Served = Whole(Ev, TEXT("served"), 100000, -1, -1);
+		MT->Clock.bAsked = Yes(Ev, TEXT("asked")); MT->Clock.bEnough = Yes(Ev, TEXT("ending"));
 	}
 	if (const TSharedPtr<FJsonObject> W = Part(M, TEXT("water"))) if (AMovingWater* MW = AMovingWater::Get(R.GetWorld()); MW && MW->Rise)
 	{

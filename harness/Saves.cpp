@@ -2810,6 +2810,11 @@ namespace
 		Car.SetActorLocationAndRotation(At, Turn, false, nullptr, ETeleportType::ResetPhysics);
 		Car.Hull->SetPhysicsLinearVelocity(Velocity);
 		Car.Hull->SetPhysicsAngularVelocityInRadians(Spin);
+		R->Crowd()->PassTime(15.125f);
+		R->News.ExactSeconds = 15.123456; R->News.RoundSeconds = float(R->News.ExactSeconds);
+		R->FlyUntil = 17.; R->FlyReady = 30.; R->FlyDamage = .375f;
+		R->ChargedUntil = 20.; R->ChargeRate = .25f;
+		Car.Sim.bFly = true; Car.Sim.FlyZ = 1200.f;
 		Car.Sim.SinceLanding = .125f;
 		[](auto& Sim)
 		{
@@ -2823,6 +2828,8 @@ namespace
 			Expect(Car.GetActorLocation().Equals(At, .01) && Car.GetActorQuat().Equals(Turn, .00001), "position, pitch and roll in flight");
 			Expect(Car.Hull->GetPhysicsLinearVelocity().Equals(Velocity, .01) && Car.Hull->GetPhysicsAngularVelocityInRadians().Equals(Spin, .01), "sideways, up and spinning");
 			Expect(Car.GetState().Boost == .375f && Car.GetState().ForwardSpeed == -734.f && Car.GetState().AirTime == 1.5f && Car.GetState().AirFlips == .6f, "boost, reverse and unfinished flip");
+			Expect(R->Crowd()->Clock() == 15.125 && FMath::Abs(R->News.ExactSeconds - 15.123456) < 1e-7, "both play clocks keep their fractions");
+			Expect(R->FlyBonus() == .375f && R->FlyReady == 30. && R->CarCharge() == .25f && Car.Sim.bFly && Car.Sim.FlyZ == 1200.f, "fan lift, charge and cooldown continue");
 			Expect(Car.Sim.SinceLanding == .125f, "the landing grip clock survives a reload");
 			[](const auto& Sim)
 			{

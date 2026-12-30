@@ -287,6 +287,8 @@ void FBuggyMoment::Drive(ABuggyPawn& Car, FJsonObject& Data, bool bRead, bool bW
 	}
 	Suspension(Sim, Data, bRead);
 	F.Vec(TEXT("takeoff"), Sim.Takeoff);
+	F.Flag(TEXT("fanFlight"), Sim.bFly); F.Num(TEXT("fanHeight"), Sim.FlyZ);
+	F.Num(TEXT("guide"), Sim.Guide, -100.f, 100.f);
 	F.Num(TEXT("calmTime"), Sim.CalmTime, 0.f, 60.f); F.Num(TEXT("landingCalm"), Sim.LandingCalm, 0.f, 2.f);
 	F.Num(TEXT("rumble"), Sim.RumblePhase); F.Num(TEXT("gravity"), Sim.AirGravity, 0.f, 10.f);
 	F.Num(TEXT("scale"), Sim.SpeedScale, 0.f, 10.f); F.Num(TEXT("speedFloor"), Sim.SpeedFloor, 0.f, 100000.f);
