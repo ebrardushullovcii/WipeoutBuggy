@@ -164,7 +164,7 @@ OUT const float* trip_things(int* N)
 		{
 			Again = 30; Drawn.clear();
 			for (UObject* O : GAllObjects_)
-				if (UStaticMeshComponent* M = O && !O->bGarbage_ && !O->bDefault_ ? Cast<UStaticMeshComponent>(O) : nullptr; M && M->GetOwner() && M->GetOwner() != Trip && M->GetOwner()->GetWorld() == FStage::World) Drawn .push_back(M); // an earlier trip may still be around
+				if (UStaticMeshComponent* M = O && !O->bGarbage_ && !O->bDefault_ ? Cast<UStaticMeshComponent>(O) : nullptr; M && M->GetOwner() && M->GetOwner() != Trip && M->GetOwner()->GetWorld() == FStage::World) Drawn.push_back(M); // an earlier trip may still be around
 		}
 		for (UStaticMeshComponent* M : Drawn)
 		{

@@ -14,6 +14,8 @@ for t in ('weapons', 'effects', 'super_weapons'):
 for r in rows('cars'):
     if r['Name'] != 'Buggy': take('Car' + r['Name'], 'car-' + kebab(r['Name']), size=192)
 for r in rows('drivers'): take('Driver' + r['Name'], 'driver-' + kebab(r['DisplayName'].replace(' ', '-')), 'driver-' + kebab(r['Name']), size=160)
+for r in rows('trip_cards'): take(r['Name'], kebab(r['Name']))
+for r in rows('trip_shop'): take('Shop' + r['Name'], 'shop-' + kebab(r['Name']))  # the shop has a Magnet, and so has the game
 for n in ('repair', 'lock', 'check', 'xp-star', 'gamepad'): take(''.join(w.capitalize() for w in n.split('-')), n)
 there = os.path.join(repo, 'harness', 'web', 'art'); take('CarBuggy', 'buggy', size=192); there = os.path.join(repo, 'art', 'screens', 'unreal')
 take('Logo', 'logo', size=640)
