@@ -56,10 +56,17 @@ class Plan:
         by = np.zeros(len(s), bool)
         for a, b, much in self.more.get('by', ()): here = (s > a) & (s < b) & ~still & ~jump; by |= here; want[here] = much
         free = ~still & ~jump & ~by
-        inside = (s >= 0) & (s <= self.length)
-        loops = self.crossings(s, old, r); self.loops = loops
+        inside = (s >= 0) & (s <= self.length); times = np.ones(len(s))   # how often each metre is driven
+        self.find_laps(r, s, old)
+        if self.lap:
+            a, line, twin, again = self.lap_from, self.lap_from + self.lap, self.twin, self.again
+            for v in (a - 22, line - 22, self.fork - self.lap + 22, self.fork + 22): still |= abs(s - v) < 24   # where roads run into each other they have to stay together
+            np.logical_or.at(still, twin, still[again]); np.logical_or.at(jump, twin, jump[again]); np.logical_or.at(by, twin, by[again])
+            for v in (still, jump, by, want): v[again] = v[twin]
+            jump &= ~still; by &= ~still & ~jump; want = np.where(still, 1., want); free = ~still & ~jump & ~by; np.add.at(times, twin, 1.); times[again] = 0.
+        loops = [(a, line)] if self.lap else self.crossings(s, old, r); self.loops = loops
         # The free metres get what's missing, and a bit more or less so that both parts of a crossing still meet.
-        rows, goal = [inside * free * 1.], [metres - (want * inside * ~free).sum()]
+        rows, goal = [inside * free * times], [metres - (want * inside * ~free * times).sum()]
         for a, b in loops:
             span = (s >= a) & (s < b)
             for i in (0, 1): rows.append(span * free * way[:, i]); goal.append(-(span * ~free * want * way[:, i]).sum())
@@ -69,17 +76,20 @@ class Plan:
             g = np.flatnonzero((s >= a) & (s <= b) & free); group[g] = g[0]   # one number for the whole shortcut
         _, group = np.unique(group, return_inverse=True); n = group.max() + 1
         A = np.stack([np.bincount(group, w, n) for w in rows]); weight = np.bincount(group, free * 1., n)
-        base = np.full(n, goal[0] / max((inside * free).sum(), 1)); use = weight > 0
+        base = np.full(n, goal[0] / max((inside * free * times).sum(), 1)); use = weight > 0
         W = np.where(use, 1. / np.maximum(weight, 1), 0)
         x = base + W * (A.T @ np.linalg.lstsq((A * W) @ A.T, np.array(goal) - A @ base, rcond=None)[0])
         f = np.where(free, x[group], want); f = np.where(s > self.length, 1., f)
+        if self.lap: f[again] = f[twin]
         f0 = f.copy(); f = np.where(jump, smooth(f, 1.5), smooth(f, 5.))
         for a, b in cuts: f = np.where((s >= a) & (s <= b), f0, f)
-        f *= np.where(inside & free, 1 + (metres - f[inside].sum()) / max((f * inside * free).sum(), 1), 1)
+        f *= np.where(inside & free, 1 + (metres - ((f * times)[inside] if self.lap else f[inside]).sum()) / max((f * inside * free * times).sum(), 1), 1)
+        if self.lap: f[again] = np.interp(s[again] - self.lap, s, f)
         self.factor, self.s = f, s
         S = np.r_[0, np.cumsum((f[1:] + f[:-1]) / 2)]; self.S = S - np.interp(0, s, S)
         move = np.r_[[[0, 0]], np.cumsum((way * (f * size)[:, None])[1:] * .5 + (way * (f * size)[:, None])[:-1] * .5, 0)]
         new = move - move[np.argmin(abs(s))] + old[np.argmin(abs(s))]
+        if self.lap: new = self.close_laps(s, new)
         self.new_length = self.at(self.length); self.even = self.new_length / self.length
         self.anchor = old[np.argmin(abs(s))]
         self.lines = [Line(s, old, new, f)]
@@ -92,6 +102,31 @@ class Plan:
             self.lines.append(Line(q, o, a + t[:, None] * (b - a) + rest, np.full(len(q), np.linalg.norm(b - a) / math.sqrt(far))))
         self.old_crests = [(float(a), float(h)) for a, h in crests]; self.new_crests = self.lay_crests(r)
         self.nodes = np.concatenate([l.p[::4] for l in self.lines]); self.moves = np.concatenate([l.to[::4] - self.big(l.p[::4]) for l in self.lines])
+
+    # ---------------------------------------------------------------- laps: one long line that comes by the same places again
+    def find_laps(self, r, s, p):
+        """Which samples drive a road again (again), the sample of the first time (twin), and the station where the last lap leaves for the finish (fork)."""
+        self.lap, self.lap_from, self.new_lap = r.get('lap', 0), r.get('lap_from', 0), 0.
+        if not self.lap: return
+        line = self.lap_from + self.lap; assert self.length < line + self.lap, 'only two laps for now'
+        was = np.stack([np.interp(s - self.lap, s, p[:, i]) for i in (0, 1)], 1); same = np.hypot(*(p - was).T) < .1
+        away = s[(s > line) & ~same]; self.fork = float(away[0]) - 1; self.again = np.flatnonzero((s >= line) & (s <= self.fork)); self.twin = np.round(s[self.again] - self.lap - s[0]).astype(int)
+        # What a track's own file adds in the first lap is there in the second one, too
+        self.more = dict(self.more)
+        for k in ('crests', 'sides'): self.more[k] = [v for q in self.more.get(k, ()) for v in ([q, [q[0] + self.lap, *q[1:]]] if self.repeats(q[0]) else [q])]
+        self.more['calm'] = [v for a, b in self.more.get('calm', ()) for v in ([[a, b], [a + self.lap, b + self.lap]] if self.repeats(a) else [[a, b]])]
+
+    def repeats(self, s): return bool(self.lap) and self.lap_from <= s <= self.fork - self.lap
+    def first_time(self, s): return np.where((s >= self.lap_from + self.lap) & (s <= self.fork), s - self.lap, s) if self.lap else s
+
+    def close_laps(self, s, new):
+        """The first lap ends exactly where it began, the second one lies exactly on it, and the way out goes on from there. Stations as well."""
+        a, line, k = self.lap_from, self.lap_from + self.lap, self.again; at = lambda v: np.array([np.interp(v, s, new[:, i]) for i in (0, 1)])
+        off = at(line) - at(a); self.off = float(np.hypot(*off)); new = new - off * np.clip((s - a) / self.lap, 0, 1)[:, None]
+        out = s > self.fork; gone = new[k[-1]].copy(), self.S[k[-1]]
+        self.new_lap = float(self.at(line) - self.at(a)); S = self.S.copy(); S[k] = np.interp(s[k] - self.lap, s, self.S) + self.new_lap
+        new[k] = np.stack([np.interp(s[k] - self.lap, s, new[:, i]) for i in (0, 1)], 1)
+        new[out] += new[k[-1]] - gone[0]; S[out] += S[k[-1]] - gone[1]; self.S = S; return new
 
     def big(self, p): return self.anchor + (p - self.anchor) * self.even
     def at(self, s): return np.interp(s, self.s, self.S)
@@ -111,13 +146,16 @@ class Plan:
         busy = [(self.at(j['lip'] - 60), self.at(j['lip'] + j['gap'] + 90)) for j in r['jumps']] + [(self.at(b - 45), self.at(b + 45)) for b in r['bridges']]
         busy += [(self.at(v - 25), self.at(v + 25)) for c in r['cuts'] for v in (c['start'], c['end'])] + [(-100, self.at(50)), (self.at(self.length - 60), 1e9)]
         half = CREST * JUMP
+        if self.lap: busy += [(self.at(v) - 75, self.at(v) + 75) for v in (self.lap_from, self.lap_from + self.lap, self.fork - self.lap, self.fork)]
         turn = lambda S: abs(np.interp(self.back(S), self.s, self.lines[0].bend / self.factor))
         for a, h in self.more.get('crests', ()):   # placed by hand: they take the place of what is there
             S = float(self.at(a)); out = [c for c in out if abs(c[0] - S) > 2 * half]; out.append((S, h))
         busy += [(self.at(a), self.at(b)) for a, b in self.more.get('calm', ())] + [(self.at(a) - 2 * half, self.at(a) + 2 * half) for a, *_ in self.more.get('sides', ())]
         for S in np.arange(60, self.new_length - 60, 5.):
             if any(a < S < b for a, b in busy) or min(abs(S - a) for a, _ in out) < 2 * half + 38: continue
+            if self.lap and self.lap_from + self.lap <= self.back(S) <= self.fork: continue   # the second lap gets those of the first
             out.append((float(S), 1.9 if turn(S) < .002 else .9))
+            if self.repeats(self.back(S)): out.append((out[-1][0] + self.new_lap, out[-1][1]))
         return sorted(out)
 
     def lift(self, s, S, right=0.):
@@ -133,7 +171,7 @@ class Plan:
     def lift_cut(self, k, l):
         """The same on shortcut k, l old metres after its fork. Hops as [share of its length, height]."""
         c = self.lines[k + 1]; far = c.s[-1]; much = c.factor[0]
-        return sum((h * np.clip(1 - abs(l - a * far) * much / (15. * JUMP), 0, 1) ** 1.35 for a, h in self.more.get('cut_hops', {}).get(str(k), ())), np.zeros(np.shape(l)))
+        return sum((h * np.clip(1 - abs(l - a * far) * much / (15. * JUMP), 0, 1) ** 1.35 for a, h in self.more.get('cut_hops', {}).get(str(k % (len(self.lines) // 2) if self.lap else k), ())), np.zeros(np.shape(l)))
 
     # ---------------------------------------------------------------- the land around it
     def move(self, p, normals=None):
@@ -169,7 +207,7 @@ class Plan:
     def beside(self, p):
         """Station and metres to the left of the main road."""
         c = self.lines[0]; d, j = cKDTree(c.p).query(np.asarray(p)[..., :2]); o = np.asarray(p)[..., :2] - c.p[j]
-        return c.s[j] + (o * c.way[j]).sum(-1), c.way[j][..., 0] * o[..., 1] - c.way[j][..., 1] * o[..., 0]
+        return self.first_time(c.s[j] + (o * c.way[j]).sum(-1)), c.way[j][..., 0] * o[..., 1] - c.way[j][..., 1] * o[..., 0]
 
 
 # ---------------------------------------------------------------- meshes
@@ -256,6 +294,7 @@ def main():
         c['half'] = np.interp(old, was, c['half']).tolist(); c['length'] = float(length[-1]); c['start'], c['end'] = float(plan.at(c['start'])), float(plan.at(c['end']))
     r['jumps'] = [dict(lip=float(plan.at(j['lip'])), gap=float(plan.at(j['lip'] + j['gap']) - plan.at(j['lip']))) for j in r['jumps']]
     r['bridges'] = [float(plan.at(b)) for b in r['bridges']] + [float(plan.at(d['at'])) for d in own.get('drops', ())]; r['crests'] = [a for a, _ in plan.new_crests]; r['length'] = float(plan.new_length)
+    if plan.lap: r['lap_from'], r['lap'] = float(plan.at(plan.lap_from)), plan.new_lap
     # What the game's code and tables put at a fixed place finds its new one with this: for every point its old station and the old middle of the road.
     was = np.stack([np.interp(src, s, plan.lines[0].p[:, i]) for i in (0, 1)], 1)
     r['longer'] = dict(length=plan.length, stations=src.round(3).tolist(), points=[[float(x), float(y), 0.] for x, y in was],
@@ -329,6 +368,7 @@ def boxes(plan, L):
             marks[f'Item {k}.{n}'] = dict(matrix=M.tolist(), props=dict(station_m=float(S)))
     busy += [(plan.at(a), plan.at(b)) for a, b in plan.more.get('calm', ())]; full = set()
     for a, sides in plan.more.get('boxes', ()): put(float(plan.at(a)), sides, 1.); have.append(float(plan.at(a)))
+    if plan.lap: have += [S + plan.new_lap for S in have if S and plan.repeats(plan.back(S))]   # the same boxes come by again
     have.sort()
     while True:
         gaps = np.diff(have); gaps[[i for i in range(len(gaps)) if have[i] in full]] = 0; i = int(np.argmax(gaps))
@@ -341,7 +381,10 @@ def boxes(plan, L):
         if not have[i] + 40 < S < have[i + 1] - 40:
             if not plan.more: break   # as before, for a track that adds nothing
             full.add(have[i]); continue   # no room here, but maybe in the next longest stretch
-        put(S, pattern); have.insert(i + 1, S)
+        if plan.lap and plan.first_time(plan.back(S)) < plan.back(S): S -= plan.new_lap
+        put(S, pattern); have.append(S)
+        if plan.repeats(plan.back(S)): have.append(S + plan.new_lap)
+        have.sort()
 
 
 def again(plan, L, own):
