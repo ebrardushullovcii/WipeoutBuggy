@@ -43,6 +43,7 @@
 #include "RaceDirector.h"
 #include "RaceController.h"
 #include "RaceData.h"
+#include "RaceFeel.h"
 #include "Challenges.h"
 #include "RaceGameMode.h"
 #include "RaceMoment.h"
@@ -1142,6 +1143,46 @@ namespace
 		for (const FTuneDifference& D : P->Differences()) Found += D.bRules && !NeedsRound(D);
 		Expect(Found == 1, "one changed rule is one, got " + std::to_string(Found));
 		for (FTunePage& Q : P->Pages) for (FTuneLine& L : Q.Lines) if (L.Key == "SurferSpeed") L.Set(L.Default.GetValue());
+	}
+
+	/** The names of the lines on "Race rivals" that show right now and belong to a race's own numbers, as "Salt Rush: ...". */
+	static TArray<FString> OwnRaceLines(const UTunePanel& Panel, int32& Page)
+	{
+		TArray<FString> Out;
+		Page = Panel.Pages.IndexOfByPredicate([](const FTunePage& Q) { return Q.Name == TEXT("Race rivals"); });
+		if (Page != INDEX_NONE) for (const int32 i : Panel.ShownLines(Page))
+			for (const FRaceTrackRow& T : FRaceData::Get().Tracks) if (Panel.Pages[Page].Lines[i].Name.StartsWith(T.Title + TEXT(": "))) Out.Add(Panel.Pages[Page].Lines[i].Name);
+		return Out;
+	}
+
+	/** The menu is made once when the game starts, long before any race. Every race's own numbers have to be on it all the same, by name, and to come back after a start. */
+	static void TestTunePanelEveryRaceHasItsNumbers(const std::string& Repo)
+	{
+		const std::string File = TempDir("tp_races") + "/DrivingTune.json";
+		UTunePanel* P = NewTunePanel(Repo, File);
+		int32 Page = INDEX_NONE;
+		const TArray<FString> Lines = OwnRaceLines(*P, Page);
+		Expect(Page != INDEX_NONE && P->ShownPages().Contains(Page), "Race rivals shows outside of a race too");
+		Expect(FRaceData::Get().Tracks.Num() == 7 && Lines.Num() == 5 * FRaceData::Get().Tracks.Num(), "waiting, speed and upgrades for every race and its longer version, got " + std::to_string(Lines.Num()));
+		for (const FRaceTrackRow& T : FRaceData::Get().Tracks) for (const FName Key : { FRaceData::WaitKey(T.Name), FRaceData::PaceKey(T.Name, false), FRaceData::PaceKey(T.Name, true), FRaceData::HelpKey(T.Name, false), FRaceData::HelpKey(T.Name, true) })
+		{
+			const FName Its(*(TEXT("Race") + Key.ToString()));
+			int32 Found = 0;
+			for (const FTuneLine& L : P->Pages[Page].Lines) Found += L.Key == Its && L.Get && L.Set && L.Default.IsSet() && !P->Changed(L);
+			Expect(Found == 1, "one untouched line for " + ToUtf8(*Its.ToString()) + ", got " + std::to_string(Found));
+		}
+		const auto Line = [](UTunePanel* Of, const TCHAR* Key) -> FTuneLine& { for (FTunePage& Q : Of->Pages) for (FTuneLine& L : Q.Lines) if (L.Key == FName(Key)) return L; static FTuneLine None; return None; };
+		const FName Drain = "DownTheDrain";
+		Line(P, TEXT("RacePaceDownTheDrainLong")).Set(123.); Line(P, TEXT("RaceHelpDownTheDrainLong")).Set(70.); Line(P, TEXT("RaceWaitDownTheDrain")).Set(35.);
+		const auto Has = [&] { return FMath::IsNearlyEqual(FRaceData::Get().PaceOf(Drain, true), 1.23f, .001f) && FMath::IsNearlyEqual(FRaceData::Get().HelpOf(Drain, true), .7f, .001f) && FMath::IsNearlyEqual(FRaceData::Get().WaitOf(Drain), .35f, .001f); };
+		Expect(Has(), "what F1 says is what the rivals drive by");
+		Expect(FMath::IsNearlyEqual(FRaceData::Get().PaceOf(Drain, false), FRaceData::Get().PlainPace(Drain, false), .0001f), "the race's usual length keeps its own number");
+		P->Save();
+		for (const TCHAR* Key : { TEXT("RacePaceDownTheDrainLong"), TEXT("RaceHelpDownTheDrainLong"), TEXT("RaceWaitDownTheDrain") }) P->Reset(Line(P, Key));
+		Expect(!Has() && FMath::IsNearlyEqual(FRaceData::Get().PaceOf(Drain, true), FRaceData::Get().PlainPace(Drain, true), .0001f), "a reset brings the table's number back");
+		UTunePanel* Next = NewTunePanel(Repo, File);
+		Expect(Has(), "the next start still knows them");
+		for (const TCHAR* Key : { TEXT("RacePaceDownTheDrainLong"), TEXT("RaceHelpDownTheDrainLong"), TEXT("RaceWaitDownTheDrain") }) Next->Reset(Line(Next, Key));
 	}
 
 	static void TestRiderSwitch(const std::string& Repo)
@@ -2253,6 +2294,34 @@ namespace
 		ARaceDirector* D = W->SpawnActor<ARaceDirector>();
 		Mode->Director = D;
 		if (!D->GetPlayer() || D->Racers.Num() < 2) { Expect(false, "a grid with player and rivals"); return; }
+		// F1 was there before this race. It shows this race's own numbers now, and no other race's.
+		{
+			UTunePanel* F1 = W->GetGameInstance() ? W->GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
+			if (!F1) { Expect(false, "F1 in a race"); return; }
+			int32 Page = INDEX_NONE;
+			const auto Only = [&](const char* What, bool bLong)
+			{
+				const TArray<FString> Lines = OwnRaceLines(*F1, Page);
+				int32 Its = 0, Longer = 0;
+				for (const FString& L : Lines) { Its += L.StartsWith(TEXT("Salt Rush: ")); Longer += L.EndsWith(TEXT(", longer")); }
+				Expect(Lines.Num() == 3 && Its == 3 && Longer == (bLong ? 2 : 0), std::string(What) + ": waiting, speed and upgrades of this race alone, got " + std::to_string(Lines.Num()) + " lines, " + std::to_string(Its) + " of this race");
+			};
+			const float Was = FRaceFeel::LongerNow;
+			FRaceFeel::LongerNow = 1.f; Only("in a race", false);
+			FRaceFeel::LongerNow = 2.f; Only("on its longer version", true);
+			FRaceFeel::LongerNow = 1.f;
+			// Down goes once through every line that shows, and never to one that doesn't.
+			F1->bOpen = true; F1->Page = Page; F1->Picked = 0;
+			const TArray<int32> Seen = F1->ShownLines(Page);
+			TArray<int32> Went;
+			for (int32 i = 0; i < Seen.Num(); ++i) { Went.Add(F1->Picked); F1->Key(EKeys::Down); }
+			Expect(Went == Seen && F1->Picked == Seen[0] && Seen.Num() < F1->Pages[Page].Lines.Num(), "Down stays on the lines that show");
+			F1->StartSearch(TEXT("Pipe Dream: how much upgrades help"));
+			Expect(!F1->Found.ContainsByPredicate([&](const FTuneFound& F) { return F.Page == Page && F.Line != INDEX_NONE && F1->Pages[Page].Lines[F.Line].Name.StartsWith(TEXT("Pipe Dream")); }), "the search doesn't find another race's line either");
+			F1->StopSearch();
+			F1->bOpen = false; F1->Page = 0; F1->Picked = 0;
+			FRaceFeel::LongerNow = Was;
+		}
 		D->StartFrom(200.f);
 		FRacer& Me = D->Racers[D->PlayerId];
 		Me.Health = 43.25f;
@@ -4666,6 +4735,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "tunepanel_legacy_and_roundtrip", false, TestTunePanelLegacyAndRoundtrip },
 		{ "tune_panel_keeps_what_became_usual", false, TestTunePanelKeepsWhatBecameUsual },
 		{ "tunepanel_rules", false, TestTunePanelRules },
+		{ "tunepanel_every_race_has_its_numbers", false, TestTunePanelEveryRaceHasItsNumbers },
 		{ "tunepanel_interrupted_recovery", false, TestTunePanelInterruptedRecovery },
 		{ "tunepanel_wrong_and_huge_values", false, TestTunePanelWrongAndHugeValues },
 		{ "tunepanel_camfov_empty_and_lifecycle", false, TestTunePanelCamFovEmptyAndLifecycle },

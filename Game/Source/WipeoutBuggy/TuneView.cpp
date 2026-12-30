@@ -255,6 +255,7 @@ void STuneView::Paint(FPainter& P, float High) const
 	const TArray<int32> Shown = T.ShownPages();
 	if (!T.Pages.IsValidIndex(T.Page)) return;
 	const TArray<FTuneLine>& Lines = T.Pages[T.Page].Lines;
+	const TArray<int32> Seen = T.ShownLines(T.Page);
 
 	// ---- how tall: tabs may need several rows, and long pages scroll
 	const bool bGroups = UTunePanel::bGroups, bFinding = T.IsSearching();
@@ -270,7 +271,7 @@ void STuneView::Paint(FPainter& P, float High) const
 	}
 	const float From = bGroups ? LayGroups(Shown, High, Parts) : At.Y + 46.f, Foot = 112.f;
 	const float Room = FMath::FloorToFloat((High - From - Foot) / Row);
-	const int32 Count = bFinding ? T.Found.Num() : Lines.Num();
+	const int32 Count = bFinding ? T.Found.Num() : Seen.Num();
 	// The panel keeps its size while somebody types, so nothing jumps with every letter.
 	const float Fits = bFinding ? Room : FMath::Min(Room, (float)Count);
 	Most = FMath::Max(Count - Fits, 0.f);
@@ -305,9 +306,9 @@ void STuneView::Paint(FPainter& P, float High) const
 	// ---- lines
 	if (bFinding) PaintFound(P, Shown, From, FMath::RoundToInt(Fits));
 	const int32 Skip = FMath::RoundToInt(Top);
-	for (int32 n = 0; !bFinding && n < FMath::RoundToInt(Fits) && Lines.IsValidIndex(Skip + n); ++n)
+	for (int32 n = 0; !bFinding && n < FMath::RoundToInt(Fits) && Seen.IsValidIndex(Skip + n); ++n)
 	{
-		const int32 i = Skip + n;
+		const int32 i = Seen[Skip + n];
 		const FTuneLine& L = Lines[i];
 		const float Y = From + n * Row, B = Y + 2.5f;
 		const bool bPicked = T.Picked == i, bOff = T.Locked(L), bNew = T.Changed(L);
