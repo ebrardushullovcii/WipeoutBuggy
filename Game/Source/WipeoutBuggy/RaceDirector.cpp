@@ -1,4 +1,3 @@
-#include "LensClear.h"
 #include "RaceDirector.h"
 #include "RaceMarks.h"
 #include "RaceMoment.h"
@@ -23,6 +22,7 @@
 #include "HAL/PlatformProcess.h"
 #include "InputCoreTypes.h"
 #include "InstancePool.h"
+#include "LensClear.h"
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
 #include "Materials/MaterialInterface.h"
