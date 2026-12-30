@@ -2,28 +2,11 @@
 
 // Everything a match knows lives here. It uses no world time, level, pawn, profile or driving tables.
 // The overhead board and the balance player call the same operations in 1920 by 1080 design pixels.
+#include "TideIslands.h"
 #include <vector>
 
 namespace Tide
 {
-	struct Point
-	{
-		float X = 0, Y = 0;
-		Point operator+(Point B) const { return { X+B.X, Y+B.Y }; }
-		Point operator-(Point B) const { return { X-B.X, Y-B.Y }; }
-		Point operator*(float V) const { return { X*V, Y*V }; }
-	};
-	float Distance(Point A, Point B);
-	struct Trail
-	{
-		std::vector<Point> Nodes;
-		std::vector<float> Lengths;
-		float Length = 0;
-		void Layout(int Map);
-		Point At(float Along) const;
-		float From(Point Place) const;
-	};
-
 	enum Kind { Cannon, Ice, Fan, Zap, Decoy, Whirlpool, Ramp, Light, Guard, Volume, Urchin, Crab, Shirt, Signpost, Bank, Kinds };
 	enum Rider { Surfer, Kid, Heavy, Kite, Rubber, Leader, Mum, Carrier, Van, Captain, King, Riders };
 	enum class Phase { Ready, Running, Won, Lost };
@@ -35,14 +18,10 @@ namespace Tide
 	};
 	struct Recipe { int A, B; const char *Name, *Art; };
 	struct Visitor { const char *Name, *Art; float Health, Pace; int Bounty, Leak; };
-	struct Set { const char* Name; int Lead, Guest, Count; float Gap; int Boss = -1; };
-	struct Island { const char *Name, *Line; };
-	constexpr int Maps = 3, Levels = 3, Waves = 12, Merges = 14, TankLife = 20;
+	constexpr int Merges = 14, TankLife = 20;
 	extern const Kit Kits[Kinds];
 	extern const Recipe Recipes[Merges];
 	extern const Visitor Visitors[Riders];
-	extern const Set Sets[Waves];
-	extern const Island Islands[Maps];
 	struct Structure
 	{
 		Point Pos;
@@ -61,18 +40,30 @@ namespace Tide
 	{
 		Point Pos;
 		int Type = 0;
+		/** Which of the island's roads. */
+		int Way = 0;
+		/** How far beside the middle of the road. */
+		float Lane = 0;
 		bool Washed = false;
+		/** 1 while fresh. Whoever has been held up for long gets stubborn: nothing pins or pushes them for ever. */
+		float Mood() const { return Age < 30 ? 1.f : Age > 75 ? 0.f : (75-Age) / 45; }
 		float Along = 0, Health = 1, Max = 1, Wet = 0, Slow = 0, Held = 0, Hot = 0, Flash = 0, Age = 0, Trick = 0;
 		bool Boss() const { return Type >= Van; }
 	};
 	enum class Cue { Shot, Pop, Leak, Horn, Build, Merge, Pay };
 	struct Effect { Cue What; Point From, To; int Type; float Life, Total; };
 	struct Rules { float Speed = 1, Damage = 1, Income = 1, Health = 1; bool Invincible = false; };
-	enum class Site { Clear, Beach, Road, Occupied };
+	enum class Site { Clear, Beach, Road, Occupied, Water };
 	class Match
 	{
 	public:
+		/** The first of Roads, for whatever only needs the tank or one road. */
 		Trail Road;
+		std::vector<Trail> Roads;
+		/** Keep going after the last wave. */
+		bool Endless = false;
+		/** Lives at the start. */
+		int Full = TankLife;
 		std::vector<Structure> Towers;
 		std::vector<Unit> Pack;
 		std::vector<Effect> Effects;
@@ -93,19 +84,28 @@ namespace Tide
 		bool Ring();
 		bool Finished() const { return State == Phase::Won || State == Phase::Lost; }
 		const Set& Next() const;
-		int Total() const;
-		int Upcoming() const;
-		float PaceAt(float Along) const;
+		int Total() const { return Next().Count; }
+		/** The wave that wins the game. */
+		int Last() const { return Grades[Level].Waves; }
+		/** On an island with a tide: the road this wave takes, or the next one between waves. Else -1. */
+		int Dry() const;
+		/** Distance to the nearest road. */
+		float From(Point P) const;
+		float PaceAt(float Along, int Which = 0) const;
 		bool Valid(int I) const { return I >= 0 && I < int(Towers.size()); }
 		void Skip(int Number);
 	private:
 		double Leftover = 0;
-		float NextAt = 0;
+		std::vector<int> Out;
+		std::vector<float> Were;
+		int Turn = 0;
+		struct Young { float Along; int Way; };
 		void Step(float Dt);
-		void Spawn(int Type, float Along = 0);
+		void Release();
+		void Spawn(int Type, float Along = 0, int Which = -1);
 		void Attack(Structure& T);
 		float PaceOf(const Unit& U) const;
-		void Trick(Unit& U, float Dt, std::vector<float>& Kids);
+		void Trick(Unit& U, float Dt, std::vector<Young>& Kids);
 		void Hit(Structure& T, Unit& U, int Type, float Power);
 		void EffectAt(Cue What, Point From, Point To, int Type, float Seconds);
 	};

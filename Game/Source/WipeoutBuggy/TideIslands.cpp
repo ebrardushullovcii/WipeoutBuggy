@@ -1,31 +1,66 @@
-// The islands, their roads and the waves.
+// Islands: roads, water, looks and waves.
 #include "TideDefense.h"
 #include <algorithm>
 #include <cmath>
+#include <map>
 
 namespace Tide
 {
-	const Set Sets[Waves] = {
-		{ "First splash", Surfer, Surfer, 10, 1.08f }, { "Lost the parents", Kid, Surfer, 17, .71f },
-		{ "Hard hats", Surfer, Heavy, 19, .83f }, { "Van full of kids", Kid, Surfer, 18, .68f, Van },
-		{ "Kite weather", Kite, Rubber, 23, .75f }, { "Mum brought snacks", Heavy, Mum, 24, .8f },
-		{ "No running!", Kid, Leader, 36, .47f }, { "The captain cuts in", Kite, Heavy, 26, .68f, Captain },
-		{ "Extra baggage", Rubber, Carrier, 33, .62f }, { "Boarding school", Surfer, Leader, 44, .45f },
-		{ "Last bus home", Heavy, Kite, 38, .55f, Van }, { "King of the beach", Heavy, Mum, 38, .63f, King }
-	};
-	const Island Islands[Maps] = {
-		{ "Sunscreen Bay", "Wide bends and one very popular beach." },
-		{ "Cactus Crossing", "They sprint on hot sand. Watch the last stretch." },
-		{ "Slippery Slope", "Short turns. The last bend goes downhill fast." }
-	};
-	void Trail::Layout(int Map)
+	namespace
 	{
-		const std::vector<Point> Corners[] = {
-			{ {42,340}, {284,340}, {284,210}, {881,210}, {881,511}, {401,511}, {401,829}, {1180,829}, {1180,356}, {1370,356} },
-			{ {42,734}, {300,734}, {300,235}, {631,235}, {631,829}, {1260,829}, {1260,238}, {926,238}, {926,545}, {1369,545} },
-			{ {42,252}, {523,252}, {523,557}, {242,557}, {242,839}, {826,839}, {826,215}, {1258,215}, {1258,560}, {1054,560}, {1054,853}, {1370,853} }
-		};
-		const auto& Turns = Corners[Map];
+		constexpr Look Coast{ 0x078FAE, 0x63DCD5, 0xF6D795, 0xA3CF60, 0xD9974D, Plant::Palm };
+		constexpr Look Desert{ 0xDB6946, 0xEB9650, 0xF6C47E, 0xE29B55, 0xB66348, Plant::Cactus };
+		constexpr Look Snow{ 0x338AC9, 0x82C7EB, 0xF1F8FA, 0xC3E3F0, 0x799EC4, Plant::Fir };
+		constexpr Look Lagoon{ 0x0A6FA8, 0x4CC9E0, 0xFBE3A8, 0x7FC48A, 0xC98A55, Plant::Palm };
+		constexpr Look Canyon{ 0x2E8C9A, 0x7FD0C4, 0xEFC08A, 0xD9835A, 0x9C4F3C, Plant::Cactus };
+		constexpr Look Dusk{ 0x3B4C9B, 0x8E7CC9, 0xF3BFA0, 0xC48BB0, 0x7D5A8C, Plant::Palm };
+	}
+
+	// Corners in 1920 by 1080 design pixels. Between two roads there must be 152 for a tower to fit.
+	const Island Islands[Maps] = {
+		{ "Sunscreen Bay", "Wide bends and one very popular beach.", Tier::Easy, 0, Coast,
+			{ { {42,340}, {284,340}, {284,210}, {881,210}, {881,511}, {401,511}, {401,829}, {1180,829}, {1180,356}, {1370,356} } } },
+		{ "Rubber Ring", "Round and round they go. The middle sees everything.", Tier::Easy, 0, Lagoon,
+			{ { {42,215}, {1290,215}, {1290,860}, {200,860}, {200,420}, {1075,420}, {1075,645}, {520,645} } } },
+		{ "Lazy River", "The longest walk on the coast. Take your time.", Tier::Easy, 0, Coast,
+			{ { {42,830}, {250,830}, {250,240}, {515,240}, {515,830}, {780,830}, {780,240}, {1045,240}, {1045,830}, {1300,830}, {1300,430} } } },
+		{ "Cactus Crossing", "They sprint on hot sand. Watch the last stretch.", Tier::Medium, 0, Desert,
+			{ { {42,734}, {300,734}, {300,235}, {631,235}, {631,829}, {1260,829}, {1260,238}, {926,238}, {926,545}, {1369,545} } },
+			{}, Split::Turns, { .82f, 1.3f } },
+		{ "Flip-Flop", "The road crosses itself twice. So can your water.", Tier::Medium, 0, Lagoon,
+			{ { {42,545}, {1250,545}, {1250,240}, {730,240}, {730,860}, {330,860}, {330,320} } } },
+		{ "Twin Piers", "Two roads, one tank. Hold the middle or split up.", Tier::Medium, 0, Coast,
+			{ { {42,235}, {330,235}, {330,430}, {600,430}, {600,235}, {870,235}, {870,430}, {1115,430}, {1115,235}, {1310,235}, {1310,545} },
+			  { {42,855}, {330,855}, {330,660}, {600,660}, {600,855}, {870,855}, {870,660}, {1115,660}, {1115,855}, {1310,855}, {1310,545} } } },
+		{ "Low Tide", "Every wave the sea leaves a different road dry.", Tier::Medium, 0, Dusk,
+			{ { {42,545}, {270,545}, {270,235}, {640,235}, {640,425}, {920,425}, {920,235}, {1220,235}, {1220,545}, {1370,545} },
+			  { {42,545}, {270,545}, {270,860}, {520,860}, {520,665}, {790,665}, {790,860}, {1220,860}, {1220,545}, {1370,545} } },
+			{}, Split::Tide },
+		{ "Slippery Slope", "Short turns. The last bend goes downhill fast.", Tier::Hard, 2, Snow,
+			{ { {42,252}, {523,252}, {523,557}, {242,557}, {242,839}, {826,839}, {826,215}, {1258,215}, {1258,560}, {1054,560}, {1054,853}, {1370,853} } },
+			{}, Split::Turns, { .73f, 1.5f } },
+		{ "Sandcastle", "The best spots are under water. Make do with the rest.", Tier::Hard, 2, Lagoon,
+			{ { {42,300}, {1230,300}, {1230,800}, {230,800}, {230,540}, {560,540} } },
+			{ { {900,545}, 125 }, { {745,430}, 62 }, { {1060,430}, 62 }, { {400,420}, 58 }, { {760,665}, 62 }, { {1060,665}, 62 }, { {420,672}, 52 } } },
+		{ "Rush Hour", "They come from both ends and meet in the middle.", Tier::Hard, 2, Canyon,
+			{ { {42,245}, {420,245}, {420,430}, {960,430}, {960,700}, {700,700}, {700,880} },
+			  { {1430,240}, {1180,240}, {1180,565}, {330,565}, {330,880}, {700,880} } } },
+		{ "Short Cut", "Somebody told them about the short cut.", Tier::Expert, 5, Snow,
+			{ { {42,545}, {480,545}, {480,320}, {900,320}, {900,700}, {1330,700} } } },
+		{ "Four Winds", "Four roads. One tank. Good luck!", Tier::Expert, 5, Dusk,
+			{ { {42,300}, {330,300}, {330,545}, {700,545} }, { {980,110}, {980,280}, {700,280}, {700,545} },
+			  { {1430,790}, {1070,790}, {1070,545}, {700,545} }, { {420,985}, {420,810}, {700,810}, {700,545} } } }
+	};
+
+	float Distance(Point A, Point B) { const Point D = A-B; return std::sqrt(D.X*D.X + D.Y*D.Y); }
+	static float Segment(Point P, Point A, Point B)
+	{
+		const Point D = B-A, E = P-A;
+		return Distance(P, A + D * std::clamp((D.X*E.X + D.Y*E.Y) / std::max(.01f, D.X*D.X+D.Y*D.Y), 0.f, 1.f));
+	}
+	void Trail::Layout(int Map, int Road)
+	{
+		const auto& Turns = Islands[Map].Roads[Road];
 		Length = 0; Nodes.clear(); Lengths.clear();
 		const auto Add = [this](Point P)
 		{
@@ -46,10 +81,119 @@ namespace Tide
 		}
 		Add(Turns.back());
 	}
-	float Match::PaceAt(float Along) const
+	Point Trail::At(float Along) const
 	{
-		if (Map == 1 && Along > Road.Length*.82f) return 1.3f;
-		if (Map == 2 && Along > Road.Length*.73f) return 1.5f;
-		return 1.f;
+		if (Along <= 0) return Nodes.front();
+		if (Along >= Length) return Nodes.back();
+		const int N = int(std::upper_bound(Lengths.begin(), Lengths.end(), Along) - Lengths.begin());
+		return Nodes[N-1] + (Nodes[N]-Nodes[N-1]) * ((Along-Lengths[N-1]) / (Lengths[N]-Lengths[N-1]));
+	}
+	Point Trail::Side(float Along) const
+	{
+		const Point D = At(std::min(Length, Along+9)) - At(std::max(0.f, Along-9));
+		const float L = std::max(.01f, std::sqrt(D.X*D.X + D.Y*D.Y));
+		return { -D.Y/L, D.X/L };
+	}
+	float Trail::From(Point Place) const
+	{
+		float D = 1.e6f;
+		for (int I = 1; I < int(Nodes.size()); ++I) D = std::min(D, Segment(Place, Nodes[I-1], Nodes[I]));
+		return D;
+	}
+
+	namespace
+	{
+		// Every new rider first comes alone. After a hard wave comes an easy one, and every tenth brings a boss.
+		std::vector<Set> Tables()
+		{
+			std::vector<Set> W = {
+				{ "First splash", { { Surfer, 10, 1.2f } } },
+				{ "More of them", { { Surfer, 16, .95f } } },
+				{ "Lost the parents", { { Kid, 12, .8f }, { Surfer, 6, 1.1f, 6 } } },
+				{ "Hard hats", { { Heavy, 5, 1.9f }, { Surfer, 10, .9f, 5 } } },
+				{ "Kite weather", { { Kite, 8, 1.3f }, { Kid, 10, .6f, 7 } } },
+				{ "Beach party", { { Surfer, 26, .62f } } },
+				{ "Rubber ducks", { { Rubber, 12, .9f }, { Heavy, 5, 1.7f, 5 } } },
+				{ "School trip", { { Kid, 34, .4f } } },
+				{ "Mum brought snacks", { { Mum, 3, 4.f, 1 }, { Heavy, 10, 1.2f }, { Surfer, 8, .8f, 6 } } },
+				{ "Van full of kids", { { Surfer, 10, .9f }, { Van, 1, 1, 5 }, { Kid, 10, .6f, 12 } } },
+				{ "A quiet one", { { Surfer, 14, .8f } } },
+				{ "No running!", { { Leader, 3, 5.f }, { Kid, 28, .5f, .4f } } },
+				{ "Up in the air", { { Kite, 18, .75f }, { Rubber, 8, .9f, 5 } } },
+				{ "Extra baggage", { { Carrier, 8, 1.7f }, { Surfer, 14, .7f, 4 } } },
+				{ "Rush at noon", { { Surfer, 20, .4f }, { Surfer, 20, .4f, 14 } } },
+				{ "Built like a pier", { { Heavy, 20, .85f }, { Mum, 3, 4.f, 3 } } },
+				{ "Bouncy castle", { { Rubber, 26, .6f }, { Leader, 3, 4.f, 2 } } },
+				{ "All the kites", { { Kite, 28, .55f } } },
+				{ "Family outing", { { Mum, 5, 2.6f }, { Kid, 30, .45f, 1 }, { Carrier, 5, 2.f, 6 } } },
+				{ "The captain cuts in", { { Kite, 14, .8f }, { Captain, 1, 1, 6 }, { Kite, 12, .7f, 13 } } },
+				{ "Hangover", { { Surfer, 20, .6f } } },
+				{ "Boarding school", { { Leader, 5, 3.f }, { Surfer, 36, .4f, .5f } } },
+				{ "Moving day", { { Carrier, 14, 1.1f }, { Heavy, 12, 1.1f, 4 } } },
+				{ "Hot rubber", { { Rubber, 24, .5f }, { Kite, 14, .7f, 5 } } },
+				{ "Two buses", { { Van, 2, 7.f, 2 }, { Heavy, 14, 1.f } } },
+				{ "Kindergarten", { { Kid, 70, .26f } } },
+				{ "Slow but sure", { { Heavy, 30, .65f }, { Mum, 5, 3.4f, 2 } } },
+				{ "Wind force nine", { { Kite, 40, .42f }, { Leader, 4, 4.f, 1 } } },
+				{ "Everybody at once", { { Surfer, 20, .5f }, { Heavy, 12, .9f, 3 }, { Rubber, 14, .7f, 6 }, { Carrier, 8, 1.2f, 9 } } },
+				{ "King of the beach", { { Heavy, 14, .9f }, { King, 1, 1, 5 }, { Mum, 4, 3.f, 9 } } },
+				{ "Royal hangover", { { Surfer, 30, .45f } } },
+				{ "Lost luggage", { { Carrier, 24, .7f } } },
+				{ "Bus lane", { { Van, 4, 4.5f, 1 }, { Kid, 30, .4f, 4 } } },
+				{ "Pushy parents", { { Mum, 12, 1.4f }, { Leader, 6, 2.4f, 1 }, { Rubber, 24, .55f, 2 } } },
+				{ "Sky full of kites", { { Kite, 60, .3f } } },
+				{ "Two captains", { { Captain, 2, 6.f, 2 }, { Surfer, 36, .42f } } },
+				{ "The whole pier", { { Heavy, 46, .45f }, { Mum, 6, 3.f, 2 } } },
+				{ "Rush at sunset", { { Leader, 8, 2.f }, { Kid, 60, .26f, .5f }, { Rubber, 26, .5f, 6 } } },
+				{ "Last bus home", { { Van, 6, 3.f, 1 }, { Carrier, 20, .8f, 2 } } },
+				{ "Everyone's favourite king", { { Captain, 2, 5.f, 3 }, { King, 1, 1, 6 }, { Heavy, 24, .7f }, { Mum, 6, 2.4f, 8 } } }
+			};
+			return W;
+		}
+		void Close(Set& S)
+		{
+			S.Lead = S.Groups.front().Type;
+			S.Count = 0; S.Coming.clear();
+			for (const Group& G : S.Groups)
+			{
+				S.Count += G.Count;
+				auto Known = std::find_if(S.Coming.begin(), S.Coming.end(), [&G](const Set::Some& K) { return K.Type == G.Type; });
+				if (Known == S.Coming.end()) S.Coming.push_back({ G.Type, G.Count }); else Known->Count += G.Count;
+				if (G.Type >= Van) S.Boss = std::max(S.Boss, G.Type);
+			}
+		}
+	}
+	const Set& WaveAt(int Number)
+	{
+		static const std::vector<Set> Table = [] { auto T = Tables(); for (Set& S : T) Close(S); return T; }();
+		Number = std::max(1, Number);
+		if (Number <= int(Table.size())) return Table[Number-1];
+		// Endless: the last twenty waves again, each round with more riders, closer together.
+		static std::map<int, Set> Made;
+		auto Found = Made.find(Number);
+		if (Found == Made.end())
+		{
+			const int Past = Number - Written - 1, Lap = Past / 20 + 1;
+			Set S = Table[Written - 20 + Past % 20];
+			for (Group& G : S.Groups)
+			{
+				const bool bBoss = G.Type >= Van;
+				G.Count = bBoss ? G.Count + Lap : int(G.Count * (1 + .25f * Lap));
+				G.Gap = bBoss ? G.Gap : std::max(.2f, G.Gap / (1 + .25f * Lap));
+			}
+			Close(S);
+			Found = Made.emplace(Number, std::move(S)).first;
+		}
+		return Found->second;
+	}
+	float Growth(int Number, bool bBoss)
+	{
+		const float W = float(Number-1);
+		return bBoss ? 1 + W*.065f : 1 + W*.17f + W*W*.045f;
+	}
+	float Match::PaceAt(float Along, int Which) const
+	{
+		const Island& I = Islands[Map];
+		return I.Pace * (Along > Roads[Which].Length * I.Fast.From ? I.Fast.Pace : 1.f);
 	}
 }

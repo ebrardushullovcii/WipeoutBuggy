@@ -15,18 +15,18 @@ namespace Tide
 
 	float Match::PaceOf(const Unit& U) const
 	{
-		float Pace = Visitors[U.Type].Pace * Tune.Speed * (.9f + Level*.1f) * PaceAt(U.Along);
-		if (Next().Guest == Leader && U.Type != Leader)
+		float Pace = Visitors[U.Type].Pace * Tune.Speed * Grades[Level].Pace * PaceAt(U.Along, U.Way);
+		if (U.Type != Leader)
 			for (const Unit& Friend : Pack) if (Friend.Type == Leader && Friend.Health > 0 && Distance(U.Pos,Friend.Pos) < 146) { Pace *= 1.33f; break; }
 		return Pace;
 	}
 
-	void Match::Trick(Unit& U, float Dt, std::vector<float>& Kids)
+	void Match::Trick(Unit& U, float Dt, std::vector<Young>& Kids)
 	{
 		if ((U.Boss() || U.Type == Mum) && (U.Trick -= Dt) <= 0)
 		{
 			U.Trick = 6.f;
-			if (U.Type == Van) { Kids.push_back(U.Along-68); Kids.push_back(U.Along-136); }
+			if (U.Type == Van) { Kids.push_back({ U.Along-68, U.Way }); Kids.push_back({ U.Along-136, U.Way }); }
 			if (U.Type == Mum)
 				for (auto& Friend : Pack) if (!Friend.Boss() && Friend.Health > 0 && Distance(U.Pos,Friend.Pos) < 142)
 					Friend.Health = std::min(Friend.Max,Friend.Health + Friend.Max*.13f);
