@@ -10,8 +10,8 @@ OBJ := $(GAMEOBJ) $(patsubst $(H)/engine/%.cpp,$(OUT)/engine/%.o,$(wildcard $(H)
 
 out/trip.js: $(OBJ) $(wildcard $(H)/../data/*.csv) $(wildcard $(H)/art/*.json)
 	@mkdir -p out
-	em++ -O2 $(OBJ) -o $@ -sALLOW_MEMORY_GROWTH -sINITIAL_MEMORY=256MB -sSTACK_SIZE=4MB -sMODULARIZE -sEXPORT_NAME=Trip -sEXPORTED_FUNCTIONS=_main,_malloc,_free -sEXPORTED_RUNTIME_METHODS=cwrap,HEAPF32,HEAP32,UTF8ToString,setValue,getValue -sENVIRONMENT=web -sINCOMING_MODULE_JS_API=wasmBinary,print,printErr -sUSE_ZLIB=1 \
-		--embed-file $(H)/../data@/game/data --embed-file $(H)/../Game/Config@/game/Game/Config --embed-file $(H)/art@/harness/art
+	em++ -O2 $(OBJ) -o $@ -sALLOW_MEMORY_GROWTH -sINITIAL_MEMORY=256MB -sSTACK_SIZE=4MB -sMODULARIZE -sEXPORT_NAME=Trip -sEXPORTED_FUNCTIONS=_main,_malloc,_free -sEXPORTED_RUNTIME_METHODS=cwrap,HEAPF32,HEAP32,UTF8ToString,setValue,getValue -sENVIRONMENT=web,node -sINCOMING_MODULE_JS_API=wasmBinary,print,printErr -sUSE_ZLIB=1 \
+		--embed-file $(H)/../data@/game/data --embed-file $(H)/../Game/Config@/game/Game/Config --embed-file $(H)/art@/harness/art --embed-file $(H)/../art/sound/sounds.csv@/game/Game/Content/Data/sounds.csv
 
 $(OUT)/stamp: $(H)/engine/generate.py $(wildcard $(GAME)/*.h) $(wildcard $(GAME)/*.cpp)
 	python3 $(H)/engine/generate.py $(GAME) $(OUT) && touch $@
