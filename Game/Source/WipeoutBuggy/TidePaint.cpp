@@ -528,7 +528,7 @@ void FTideBoard::Star(SMenuScreens& M, FPainter& P, float Left)
 		if (!bHas || Wait > 0) P.Text(bHas ? FString::Printf(TEXT("%d s"),FMath::CeilToInt(Wait)) : FString::Printf(TEXT("From level %d"),Slot ? Tide::SecondTrick : Tide::FirstTrick),Pos+FVector2f(186,106),EFont::Black,24,Mustard,EAlign::Center);
 		M.Add(Id,Pos,Size,[this,&M,Slot,bHas,Id] { if (bHas) Unleash(M,Selected,Slot); else M.Shake(Id); },true);
 	}
-	P.Text(FString::Printf(TEXT("%s wipeouts"),*Number(A.Kills)),{Left+210,890},EFont::ExtraBold,26,Cream,EAlign::Center);
+	P.Text(FString::Printf(TEXT("%s wipeout%s"),*Number(A.Kills),A.Kills == 1 ? TEXT("") : TEXT("s")),{Left+210,890},EFont::ExtraBold,26,Cream,EAlign::Center);
 	if (!Game.Rule().Pure) M.Button(P,"Sell",EPlate::Red,{Left+23,975},{373,70},FString::Printf(TEXT("Send home   +%d XP"),A.Paid*3/4),28,[this] { Sell(); },nullptr,true);
 }
 
@@ -573,7 +573,7 @@ void FTideBoard::Panel(SMenuScreens& M, FPainter& P, float X)
 		P.Standing(ArtOf(A),{Left+16,102},{150,142});
 		const FString Name = bBoth ? FString(UTF8_TO_TCHAR(Tide::Recipes[A.Merge].Name)) : FString(UTF8_TO_TCHAR(K.Name));
 		Fitted(P,Name,{Left+284,106},212,EFont::Sign,31,Mustard);
-		P.Text(FString::Printf(TEXT("%s wipeouts"),*Number(A.Kills)),{Left+284,147},EFont::ExtraBold,24,Cream,EAlign::Center);
+		P.Text(FString::Printf(TEXT("%s wipeout%s"),*Number(A.Kills),A.Kills == 1 ? TEXT("") : TEXT("s")),{Left+284,147},EFont::ExtraBold,24,Cream,EAlign::Center);
 		static const TCHAR* Aims[] = { TEXT("first"), TEXT("last"), TEXT("strong"), TEXT("close") };
 		M.Button(P,"Aim",EPlate::Teal,{Left+172,184},{225,58},FString::Printf(TEXT("Aim: %s"),Aims[int(A.Prefer)]),27,[this] { Aim(); },nullptr,true);
 		P.Wrapped(UTF8_TO_TCHAR((bBoth ? Tide::Recipes[A.Merge].Line : K.Hint)),{Left+29,254},361,EFont::Bold,23,Cream,1.08f,EAlign::Center);
@@ -800,6 +800,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		P.Text(WonLine(),{X+960,566},EFont::Bold,29,Cream,EAlign::Center);
 	}
 	else { P.Text(TEXT("For next time"),{X+960,476},EFont::ExtraBold,27,Mustard,EAlign::Center); P.Wrapped(Advice(),{X+530,520},860,EFont::Bold,29,Cream,1.1f,EAlign::Center); }
+	if (Ended < .8f) return;
 	if (Won) M.Button(P,"Endless",EPlate::Cream,{X+505,612},{910,76},TEXT("Keep going, for as long as it holds"),30,[this,&M] { GoOn(M); },nullptr,true);
 	M.Button(P,"Again",EPlate::Mustard,{X+505,714},{438,90},TEXT("Play again"),36,[this,&M] { if (Day >= 0) StartDay(M); else Begin(Island,Level,Game.Play); },nullptr,true);
 	M.Button(P,"Islands",EPlate::Teal,{X+977,714},{438,90},TEXT("Pick an island"),34,[this,&M] { bSetup = true; M.Spots.Focus("StartTide"); },nullptr,true);
