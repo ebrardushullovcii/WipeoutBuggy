@@ -52,6 +52,7 @@ BumperUpgradeHelp,0.5,share,How much of the course's upgrade advantage the bumpe
 DragsterUpgradeHelp,0.5,share,How much of the course's upgrade advantage the dragster gets. A new car is unchanged
 PaceLeast,0.6,share,The usual speed never counts as less than this share of the car's top speed
 LastSeconds,35,seconds,Over the last part of the race the catching up fades away. This long at the player's usual speed
+SprintMetres,450,m,A rival ahead with this far left uses its own car's top speed and boost. Zero restores the earlier finish
 LastPeace,12,seconds,Nobody attacks the player or throws anything this long before the finish
 Aggression,1,times,How often rivals go after the player. 0 is never
 HuntAtOnce,2,rivals,At most this many go after the player at the same time

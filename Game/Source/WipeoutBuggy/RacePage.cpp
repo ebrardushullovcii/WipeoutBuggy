@@ -150,6 +150,7 @@ namespace RacePage
 		Rule(P, TEXT("How far ahead they stop waiting for you"), TEXT(" m"), "LostMetres", 10, 20, 1000, 0, 1);
 		Rule(P, TEXT("They ease off when the flood carries them, up to"), TEXT("%"), "CarriedMost", 10, 100, 400, 0, 100);
 		Rule(P, TEXT("Before the finish: the catching up fades away over the last"), TEXT(" s"), "LastSeconds", 5, 0, 120, 0, 1);
+		Rule(P, TEXT("Final sprint: rivals ahead stop waiting (0 turns it off)"), TEXT("m"), "SprintMetres", 25, 0, 1000, 0, 1);
 		Rule(P, TEXT("Before the finish: nobody attacks or throws at you in the last"), TEXT(" s"), "LastPeace", 1, 0, 60, 0, 1);
 		Rule(P, TEXT("How fast they are there, next to your car"), TEXT("%"), "LevelPace", 1, 50, 130, 0, 100);
 		P.Action(TEXT("Your usual speed, which they go by"), [] {}, [G] { const ARaceDirector* R = G(); return R ? FString::Printf(TEXT("%.0f km/h"), R->GetHunt().GetPace() * 3.6f) : FString(); }).OnlyShown().When(Driving);

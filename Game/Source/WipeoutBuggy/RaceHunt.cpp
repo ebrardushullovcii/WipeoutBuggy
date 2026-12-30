@@ -156,6 +156,18 @@ void FRaceHunt::SetSpeed(FRacer& X, const FRacer* Me, const ARaceTrack& Road, fl
 {
 	const float Ahead = Num(TEXT("SpeedAhead")), Behind = FMath::Max(Num(TEXT("SpeedBehind")), Ahead);
 	const float Gap = X.Spot.S - Middle;
+	const float Sprint = Num(TEXT("SprintMetres"));
+	const bool bRunUp = X.Spot.Cut < 0 && (Road.ToLip(X.Spot.S) < 45.f || Road.GapAt(X.Spot.S, 1.f) >= 0);
+	// A leader crossing the sprint line uses its own engine. The driver still steers, brakes
+	// and spends the boost in its tank. Getting hit still costs time, and jumps need the usual run-up.
+	if (Me && Gap > 0.f && Sprint > 0.f && X.Spot.S >= Road.Length - Sprint)
+	{
+		const float Kept = X.Shaken > 0.f ? FMath::Clamp(Num(TEXT("HitPace")), 0.3f, 1.f) : 1.f;
+		X.Eager = 0.f;
+		X.Want = X.Top = X.CarTop * (bRunUp ? FMath::Max(Kept, 0.95f) : Kept);
+		X.BoostTop = bRunUp ? X.Top : X.CarBoost * Kept;
+		return;
+	}
 	// Ahead of the player nobody is faster than the player, and the ones far ahead take it easy. The farther behind, the more they hurry.
 	// But whoever stands around for long doesn't get such a big lead back for nothing.
 	// Where they start to take it easy stays the same in faster races, so the first one stays in sight.
@@ -200,7 +212,6 @@ void FRaceHunt::SetSpeed(FRacer& X, const FRacer* Me, const ARaceTrack& Road, fl
 	if (H.IsOn()) Top = FMath::Clamp(H.Speed * 1.04f + FMath::Max(H.Speed - Along(X), 0.f), 6.f, Most);
 	// A jump takes the same run-up for everyone, however easy the others take it.
 	// And nobody hurries so much that it flies past the bend behind the jump.
-	const bool bRunUp = X.Spot.Cut < 0 && (Road.ToLip(X.Spot.S) < 45.f || Road.GapAt(X.Spot.S, 1.f) >= 0);
 	if (bRunUp) Top = FMath::Clamp(Top, X.CarTop * 0.95f, X.CarTop * 1.05f);
 	X.Top = Top;
 	// Boost is a short push. Behind the player it adds as much as the player's own, ahead of the player only a little.
