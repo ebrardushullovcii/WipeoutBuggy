@@ -447,7 +447,7 @@ bool FFreshBosses::Hen(FSurfer& S, FMind& M, float Dt)
 		Settle(S, Dt);
 		const float Reach = N(TEXT("FlapReach"), 26.f) * 100.f;
 		if (M.Time < 30.f * Art30) TurnTo(S, To, 80.f, Dt);
-		if (M.Time < 36.f * Art30) Mark(M, 4.f, Reach / 100.f, 5.f, M.Time / (36.f * Art30) * .5f);
+		if (M.Time < 36.f * Art30) Mark(M, 0.f, Reach / 100.f, 7.f, M.Time / (36.f * Art30) * .5f);
 		if (Frame(M, 2.f)) Round->Noise("KeithCrows", S.Pos);
 		if (Frame(M, 37.f))
 		{
@@ -566,6 +566,15 @@ bool FFreshBosses::Baggage(FSurfer& S, FMind& M, float Dt)
 	S.Boss.Haste = M.Stage == 0 ? 1.f : (M.Stage == 1 ? N(TEXT("MiddleSpeed"), 4.2f) : N(TEXT("SmallSpeed"), 10.f)) / FMath::Max(S.Info->Speed, .1f);
 	if (M.Stage > 0) { S.Weak = M.Stage == 1 ? N(TEXT("MiddleHits"), .6f) : N(TEXT("SmallHits"), .25f); S.WeakUntil = Now() + .5; }
 
+	// The gap to the bumper is horizontal. A grounded car may be on a
+	// bridge above us. Check the small shell's height again at contact.
+	const auto CanBite = [&](float Gap)
+	{
+		if (!CarDown() || Round->GapToCar(S.Pos) >= Gap) return false;
+		const double Z = Car()->GetActorLocation().Z - S.Pos.Z;
+		return Z >= -300. && Z <= 240.;
+	};
+
 	// ---- bursting: the next one jumps out
 	if (M.Does == "Burst_1" || M.Does == "Burst_2")
 	{
@@ -605,7 +614,7 @@ bool FFreshBosses::Baggage(FSurfer& S, FMind& M, float Dt)
 	{
 		Settle(S, Dt);
 		if (M.Time < 30.f * Art30) TurnTo(S, To.Size() < 2200.f ? To : F, 55.f, Dt);
-		if (M.Time < 43.f * Art30) Mark(M, 1.f, 13.f, 4.5f, M.Time / (43.f * Art30));
+		if (M.Time < 43.f * Art30) Mark(M, 0.f, 13.f, 4.5f, M.Time / (43.f * Art30));
 		if (Frame(M, 44.f)) { Strike(S, 0.f, 13.f, 4.5f, N(TEXT("TimberDamage"), 22.f), 1000.f, N(TEXT("TimberTower"), 50.f), "BaggageTimber"); Round->Splash(S.Pos + FVector(F.X, F.Y, 0) * 700.f, 2.f); }
 		if (M.Time >= 59.f * Art30) { Do(S, M, "Timber_Loop"); M.bDown = true; }
 		return true;
@@ -641,7 +650,7 @@ bool FFreshBosses::Baggage(FSurfer& S, FMind& M, float Dt)
 		TurnTo(S, To, 300.f, Dt);
 		if (Frame(M, 19.f))
 		{
-			if (Car() && CarDown() && Round->GapToCar(S.Pos) < 330.f) { Round->HurtCar(N(TEXT("BiteDamage"), 5.f) * S.Hits, S.Info->Name.ToString(), &S); Round->Noise("BaggageBite", S.Pos); Do(S, M, "Hang"); M.Clip = "Small_Hang"; return true; }
+			if (CanBite(330.f)) { Round->HurtCar(N(TEXT("BiteDamage"), 5.f) * S.Hits, S.Info->Name.ToString(), &S); Round->Noise("BaggageBite", S.Pos); Do(S, M, "Hang"); M.Clip = "Small_Hang"; return true; }
 			Round->Noise("BaggageBite", S.Pos);
 		}
 		if (M.Time >= 29.f * Art30) { Over(S, M); FromHere(S); }
@@ -692,7 +701,7 @@ bool FFreshBosses::Baggage(FSurfer& S, FMind& M, float Dt)
 			const float Room = Crowd->Room(S.Road, S.Along);
 			S.Off = FMath::Clamp(FMath::Sin((float)Now() * N(TEXT("ZigzagPace"), 3.2f)) * N(TEXT("ZigzagWide"), 3.5f) * 100.f, -Room, Room);
 		}
-		if (Wants(M, "Bite", CarDown() && Round->GapToCar(S.Pos) < 260.f && Now() > S.RammedUntil && !S.bSwinging)) { Do(S, M, "Bite"); M.Clip = "Small_Bite"; M.Rest.Add("Bite", N(TEXT("BiteEvery"), 7.f)); return true; }
+		if (Wants(M, "Bite", CanBite(260.f) && Now() > S.RammedUntil && !S.bSwinging)) { Do(S, M, "Bite"); M.Clip = "Small_Bite"; M.Rest.Add("Bite", N(TEXT("BiteEvery"), 7.f)); return true; }
 		return false;
 	}
 	if (S.bSwinging) return false;
@@ -825,8 +834,10 @@ bool FFreshBosses::Clock(FSurfer& S, FMind& M, float Dt)
 	if (M.Does == "Boot")
 	{
 		Settle(S, Dt);
-		if (M.Time < 32.f * Art30) { TurnTo(S, To, 60.f, Dt); Mark(M, -N(TEXT("BootReach"), 6.f), N(TEXT("BootReach"), 6.f), N(TEXT("BootReach"), 6.f), M.Time / (33.f * Art30)); }
-		if (Frame(M, 34.f)) { Round->Noise("KlausBoot", S.Pos); Round->FoamPuff(S.Pos, 3.f); Blast(S, S.Pos, N(TEXT("BootReach"), 6.f), N(TEXT("BootDamage"), 12.f), 800.f, 0.f, 0.f); }
+		if (M.Time < 32.f * Art30) TurnTo(S, To, 60.f, Dt);
+		const float Radius = N(TEXT("BootReach"), 6.f);
+		if (M.Time < 33.f * Art30) Mark(M, -Radius, Radius, Radius, M.Time / (33.f * Art30));
+		if (Frame(M, 34.f)) { Round->Noise("KlausBoot", S.Pos); Round->FoamPuff(S.Pos, 3.f); Blast(S, S.Pos, Radius, N(TEXT("BootDamage"), 12.f), 800.f, 0.f, 0.f); }
 		if (M.Time >= 53.f * Art30) Over(S, M);
 		return true;
 	}
@@ -976,6 +987,8 @@ bool FFreshBosses::Mouse(FSurfer& S, FMind& M, float Dt)
 				const FVector2f In = (S.Flat() - O->Flat()).GetSafeNormal();
 				if (FVector2f::Distance(S.Flat(), O->Flat()) > 900.f) { if (O->Info->PushTaken > .3f) Crowd->KnockDown(*O, FVector(In.X * 750.f, In.Y * 750.f, 220.f)); continue; }
 				const int32 Hole = M.Ring.Find(false);
+				// Swallowed surfers leave without dropping loot. Keep the prize hunt playable.
+				if (O->bChestCarrier || O->Info->Name == "SurferLeader") continue;
 				if (Hole == INDEX_NONE || O->Info->PushTaken < .5f || Caught >= FMath::RoundToInt(N(TEXT("InhaleCatches"), 3.f))) continue;
 				M.Ring[Hole] = true;
 				Round->Noise("GoudaCatches", S.Pos);
@@ -999,9 +1012,10 @@ bool FFreshBosses::Mouse(FSurfer& S, FMind& M, float Dt)
 	if (M.Does == "Burp")
 	{
 		Settle(S, Dt);
+		const float Reach = N(TEXT("BurpReach"), 30.f);
+		if (M.Time < 34.f * Art30) Mark(M, -Reach, Reach, Reach, .4f * M.Time / (34.f * Art30));
 		if (Frame(M, 35.f))
 		{
-			const float Reach = N(TEXT("BurpReach"), 30.f);
 			Round->Noise("GoudaBurp", S.Pos);
 			for (int32 i = 1; i < 4; ++i) Round->Fx()->Ring(S.Pos + FVector(0, 0, 150), Reach * 100.f * i / 3.f, Cheese, .25f + i * .15f);
 			Blast(S, S.Pos, Reach, N(TEXT("BurpDamage"), 8.f), 1900.f, N(TEXT("BurpTowerReach"), 18.f), N(TEXT("BurpTower"), 30.f));
@@ -1182,7 +1196,7 @@ void FFreshBosses::DrawFights()
 				}
 			}
 			if (M.Does == "Air" && bWarnings)
-				Fx->Disc(M.To, Num(M.Who, TEXT("HopReach"), 14.f) * 100.f, FLinearColor(1.f, .22f, .05f), .2f + .4f * FMath::Clamp(M.Time / 3.5f, 0.f, 1.f));
+				Fx->Disc(M.To, Num(M.Who, TEXT("HopReach"), 14.f) * 100.f, FLinearColor(1.f, .22f, .05f), .2f + .4f * FMath::Clamp(M.Time / FMath::Max(Num(M.Who, TEXT("HopSeconds"), 3.5f), .5f), 0.f, 1.f));
 			// King Kelvin lost to you halfway through the moon. Now he goes round her with everything else, and waves.
 			if (Round->MapName() == "Moon")
 				if (const int32 King = Crowd->KindOf("SurferKing"); King > 0 && !Crowd->Kinds[King].Looks.IsEmpty() && Crowd->Kinds[King].Looks[0].Pools[1].Mesh)
