@@ -681,8 +681,9 @@ void FLootScreen::AskCard(const FPainter& P, const ARoundGame& Round, FName Supe
 	const FVector2f Size(CardW, CardH);
 	if (bFocus) P.FocusRing({ 0, 0 }, Size, 18);
 	P.Plate(EPlate::Red, { 0, 0 }, Size);
-	const float Big = 250.f * (bFocus ? 1.f + .04f * FMath::Sin(Now * 8.0) : 1.f);
-	P.Image(Icon(Super), { CardW * .5f - Big * .5f, 8.f - Big * .5f }, { Big, Big });
+	// At the top of its pulse the centre sticker must still clear the letters above it.
+	const float Big = 224.f * (bFocus ? 1.f + .04f * FMath::Sin(Now * 8.0) : 1.f);
+	P.Image(Icon(Super), { CardW * .5f - Big * .5f, 20.f - Big * .5f }, { Big, Big });
 	const float Fits = FMath::Min(1.f, (CardW - 56.f) / FMath::Max(Measure(Info->DisplayName, Font(EFont::Sign, 46)).X, 1.f));
 	P.Text(Info->DisplayName, { CardW * .5f, 142 }, EFont::Sign, 46 * Fits, Mustard, EAlign::Center);
 	P.Wrapped(Info->What + TEXT("."), { 34, 208 }, CardW - 68.f, EFont::Bold, 29, Cream, 1.17f, EAlign::Center);
