@@ -14,7 +14,8 @@ const turn = (o, a, i) => o.quaternion.set(-a[i + 1], -a[i + 2], a[i], a[i + 3])
 
 const touch = Q.has('touch') || matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches; if (touch) document.body.classList.add('touch');
 const renderer = new THREE.WebGLRenderer({ antialias: !touch, preserveDrawingBuffer: Q.has('film') });
-renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.25 : 1.5)); renderer.shadowMap.enabled = !touch; renderer.shadowMap.type = THREE.PCFShadowMap;
+// Finer than the screen where the graphics card can take it: fine edges stay calm. The loop at the end goes down when it can't.
+let fine = touch ? Math.min(devicePixelRatio, 1.25) : Math.min(2, Math.max(devicePixelRatio, 1) * 1.5); renderer.setPixelRatio(fine); renderer.shadowMap.enabled = !touch; renderer.shadowMap.type = THREE.PCFShadowMap;
 $('view').append(renderer.domElement);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 16 / 9, .2, 900);
 const sun = new THREE.DirectionalLight(0xfff0d8, 2.6), sky = new THREE.HemisphereLight(0xbfe3ff, 0xd8a56a, 1.5);
@@ -33,7 +34,7 @@ async function show_car(name) {
 	if (carName === name) return; carName = name;
 	if (!carOf.has(name)) carOf.set(name, (async () => {
 		const g = (await new GLTFLoader().parseAsync(name === 'Buggy' ? buggy : await get(`car-${name}.glb`), '')).scene, w = []; g.rotation.y = Math.PI;
-		g.traverse(o => { if (o.isMesh) o.castShadow = true; if (/Wheel(_|$)/.test(o.name) && !/Wheel(_|$)/.test(o.parent.name)) w.push(o); }); return [g, w];
+		g.traverse(o => { if (o.isMesh) o.castShadow = true; if (/Wheel(_|$)/.test(o.name) && !/Wheel(_|$)/.test(o.parent.name)) { o.userData.y = o.position.y; o.userData.i = (o.position.z > 0 ? 0 : 2) + (o.position.x < 0 ? 1 : 0); o.rotation.order = 'YXZ'; w.push(o); } }); return [g, w];
 	})().catch(() => { carOf.delete(name); return null; }));
 	const got = await carOf.get(name); if (!got || carName !== name) return; car.clear(); car.add(got[0]); wheels.length = 0; wheels.push(...got[1]);
 }
@@ -189,9 +190,9 @@ function input() {
 const O = new THREE.Object3D(), C = new THREE.Color(), sound = new Sound(trip, game, get);
 O.rotation.order = 'YXZ';
 function show(dt) {
-	const h = trip.head() >> 2, H = game.HEAPF32.slice(h, h + 16); follow(H[7], H[8], Q.has('film'));
+	const h = trip.head() >> 2, H = game.HEAPF32.slice(h, h + 28); follow(H[7], H[8], Q.has('film'));
 	place(camera, H, 0); turn(camera, H, 3); camera.fov = 2 * Math.atan(Math.tan(H[14] * Math.PI / 360) * 9 / 16) * 180 / Math.PI; camera.updateProjectionMatrix();
-	place(car, H, 7); turn(car, H, 10); car.scale.setScalar(H[15] || 1); const spin = (T?.kmh || 0) / 3.6 / .5 * dt; for (const w of wheels) w.rotation.x += spin;
+	place(car, H, 7); turn(car, H, 10); car.scale.setScalar(H[15] || 1); for (const w of wheels) { const a = 16 + w.userData.i * 3; w.position.y = w.userData.y + H[a] / 100; w.rotation.y = -H[a + 1] * Math.PI / 180; w.rotation.x = (w.rotation.x + H[a + 2] * dt) % (2 * Math.PI); }
 	sun.position.copy(car.position).add(new THREE.Vector3(-38, 70, 30)); sun.target.position.copy(car.position);
 	const A = AIR[T?.zone || 0], k = 1 - Math.exp(-dt * 1.2); scene.background.lerp(A[0], k); scene.fog.color.copy(scene.background); sky.color.lerp(A[1], k); sky.groundColor.lerp(A[2], k); sun.color.lerp(A[3], k); sun.intensity += (A[4] - sun.intensity) * k;
 	// what floats above those you should notice
@@ -275,7 +276,7 @@ else {
 		turntable.a = (turntable.a || .6) + dt * .35; const p = car.position, wide = innerWidth > innerHeight * 1.2; camera.position.set(p.x + Math.sin(turntable.a) * 8.6, p.y + 2.8, p.z + Math.cos(turntable.a) * 8.6); camera.lookAt(p.x, p.y + .6, p.z); camera.setViewOffset(innerWidth, innerHeight, wide ? -innerWidth * .27 : 0, wide ? 0 : -innerHeight * .2, innerWidth, innerHeight); renderer.render(scene, camera); camera.clearViewOffset(); };
 	let last = 0, slow = 0; requestAnimationFrame(function loop(t) {
 		const real = (t - last) / 1000 || .016, dt = Math.min(.05, real); last = t; const inp = input(); if (going) frame(dt, inp); else turntable(dt); requestAnimationFrame(loop);
-		// Fewer pixels when the device can't keep up.
-		if (going && !document.hidden) { slow += real > .03 ? 1 : -1; slow = Math.max(-60, slow); if (slow > 60 && renderer.getPixelRatio() > .7) { renderer.setPixelRatio(renderer.getPixelRatio() * .8); if (renderer.getPixelRatio() < .9) actors.rough = 2.4; slow = 0; } }
+		// Fewer pixels when the device can't keep up, step by step, and quickly when it is far off.
+		if (going && !document.hidden) { slow = Math.max(-60, slow + (real > .045 ? 3 : real > .021 ? 1 : -1)); if (slow > 45 && fine > .7) { fine *= .84; renderer.setPixelRatio(fine); if (fine < .9) actors.rough = 2.4; slow = 0; } }
 	});
 }
