@@ -104,5 +104,6 @@ void FTripTips::Step(const ARoadTrip& Trip, float Dt, bool bRoom)
 bool FTripTips::WasTold(FName Tip) { return FGameSettings::Get().WasTold(*(TEXT("Trip") + Tip.ToString())); }
 void FTripTips::Tell(FName Tip, bool bWas) { FGameSettings::Get().Tell(*(TEXT("Trip") + Tip.ToString()), bWas); }
 void FTripTips::ForgetAll() { for (const FName Tip : All()) Tell(Tip, false); }
+TArray<FName> FTripTips::Names() { return All(); }
 int32 FTripTips::Count() { return All().Num(); }
 int32 FTripTips::Known() { int32 N = 0; for (const FName Tip : All()) N += WasTold(Tip); return N; }

@@ -84,6 +84,7 @@ for (const [n, r, a] of [
 	['buy', N, ['string']],
 	['send', null, ['string']],
 	['keep', 'string', ['string', N]],
+	['told', 'string', ['string']],
 	['picture', null, ['string', 'number', 'number']], ['font', null, ['number', 'number', 'number', 'number']], ['screen', 'string', ['number', 'number', 'number']], ['press', null, ['string', 'number', 'number']], ['mouse', null, ['number', 'number']], ['own_keys', null, ['number']], ['state', 'number', []],
 ]) if (game['_trip_' + n]) trip[n] = game.cwrap('trip_' + n, r, a);
 const land = makeLand(scene, await get('scenery.bin'), await get('scenery.json', 'json'), game, trip), follow = land.follow;
@@ -126,7 +127,8 @@ const held = new Set(), press = { ArrowLeft: 'Left', ArrowRight: 'Right', Enter:
 if (Q.has('probe')) window.probe = () => JSON.stringify({ T: T.time, kmh: T.kmh, sound: sound.ctx?.state, voices: sound.voices, loops: [...sound.loops.keys()], loud: sound.peak?.(), pixels: renderer.getPixelRatio() });
 let going = false; // nothing moves before the first Drive
 const COIN = '<i class="coin"></i>', bank = () => { home.text = trip.keep('', 0); keep('book', home.text); };
-const saveBook = () => keep('book', trip.keep('', 0));
+const saveBook = () => { keep('book', trip.keep('', 0)); keep('tips', trip.told('')); };
+addEventListener('visibilitychange', () => document.hidden && keep('tips', trip.told('')));
 function again() { seed = 1 + Math.floor(Math.random() * 9999); start(); going = true; sound.start(); }
 function drive() { trip.keep(home.text, 0); start(); going = true; $('wait').hidden = true; document.body.classList.remove('home'); sound.start(); }
 // A trip that stands still behind the title. It doesn't count as one.
@@ -288,7 +290,7 @@ $('try').addEventListener('input', e => { const s = SETS[e.target.dataset.i]; s[
 $('try').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; b.blur(); if (b.dataset.do) { const [a, w] = b.dataset.do.split(',').map(Number); trip.do(a, w || 0); if (a === 8 && !going) { bank(); home(home.page); } } else if ('open' in b.dataset || 'forget' in b.dataset) { trip.keep('', 'open' in b.dataset ? 2 : 1); saveBook(); home.text = trip.keep('', 0); if (!going) home(home.page); } else if ('numbers' in b.dataset) { numbers = !numbers; pops.length = 0; keep('numbers', numbers ? 'on' : '1'); b.textContent = `Damage numbers: ${numbers ? 'on' : 'off'}`; } else if ('all' in b.dataset) { all = all ? 0 : 1; b.textContent = all ? 'All eight lands' : 'Only beach and moon'; again(); } else { for (const s of SETS) { s[6] = s[2]; trip.set(s[1], s[2]); } document.querySelectorAll('#try input').forEach(i => { i.value = SETS[i.dataset.i][2]; i.previousElementSibling.textContent = i.value; }); } });
 
 if (keep('mute')) sound.level = 0; if (real ? keep('numbers') !== 'on' : keep('numbers') === '1') /* the game has no numbers over heads, so they are only a thing to try */ document.querySelector('[data-numbers]').click();
-trip.keep(keep('book') || '', 0); home.text = trip.keep('', 0);
+trip.told(keep('tips') || ''); trip.keep(keep('book') || '', 0); home.text = trip.keep('', 0);
 start(); if (!Q.has('film')) trip.keep(home.text, 0); follow(0, 0, true); T = JSON.parse(trip.text()); $('wait').hidden = true; await actors.ready();
 function frame(dt, inp) { if (!alive) return false; alive = !!trip.step(dt, ...inp); if (!alive) { if (real) { saveBook(); const to = trip.state(); document.body.style.cursor = ''; real.was = false; renderer.setPixelRatio(fine); if (to & 4) again(); else { behind(); home(); } } return false; } T = JSON.parse(trip.text()); hud(dt); show(dt); return true; }
 if (Q.has('film')) { going = true; window.film = { scene, car, THREE, step: (dt, inp) => frame(dt, inp || [0, 0, 0, 0]), text: () => T, trip, missing, actors, renderer, counts: () => [...actors.pools].filter(p => p[1].used).map(([n, p]) => n + ':' + p.used).join(' ') + ' missing ' + [...missing].join(' ') }; }
