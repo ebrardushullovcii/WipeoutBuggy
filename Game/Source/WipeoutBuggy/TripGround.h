@@ -20,6 +20,8 @@ class FTripGround
 {
 public:
 	static TSharedPtr<FTripGround> Make(AActor& Owner, TSharedPtr<const FEndlessLand> Land);
+	/** One tile by itself, 33 by 33 points 3 m apart, for whoever draws the land without Unreal. */
+	static void MakeTile(const FEndlessLand& Land, const FLandScenery& Scenery, FIntPoint K, TArray<FVector>& Points, TArray<FColor>& Paint, TArray<FLandThing>& Things);
 	virtual ~FTripGround() = default;
 	virtual void Follow(const FVector& Car) = 0;
 	virtual void PrepareLanding(const FVector& Car) = 0;
@@ -33,6 +35,8 @@ public:
 	virtual int32 TakeKnocked() = 0;
 	/** The nearest sight to a place. */
 	virtual bool NearestSight(const FVector& At, FIntPoint& Patch, FLandThing& Thing) const = 0;
+	/** Everything that can be seen from here. */
+	virtual void AllSights(TArray<TPair<FIntPoint, FLandThing>>& Out) const = 0;
 	/** Puts the scenery down again, after F1 changed how much of it there is. */
 	virtual void Replant() = 0;
 };

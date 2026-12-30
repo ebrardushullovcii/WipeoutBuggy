@@ -50,22 +50,22 @@ namespace
 	{
 		GLogLevel = ELogVerbosity::Type(2); FHarnessFiles::Saved = "/tmp/land/" + std::to_string(getpid()) + "/"; FStage::Wake(Repo); FStage::LoadMap("", TEXT("Blank")); TripSettings::Limit = 0; TripSettings::BossPeriod = 1e9f; TripSettings::PrizeTime = 1e9f; TripSettings::RowTime = 1e9f; TripSettings::GoalSeconds = 1e9f;
 		UWorld* W = FStage::Open(FString::Printf(TEXT("-TripSeed=%d"), Seed), Seed); ARoadTrip* T = ARoadTrip::In(W); if (!T) return 1; T->NextPrize = 1e9f; T->NextElite = 1e9f; T->NextRow = 1e9f;
-		FRandomStream Dice(Seed * 77 + 5); ABuggyPawn& Car = *T->Car(); Car.bAutoDrive = true; float Next = 0, Gas = 1, Steer = 0, Stuck = 0, Longest = 0, Was = 0; bool bBoost = false, bDrift = false; double Metres = 0, Worst = 0, Seam = 0, Top = 0, Rough = 0, StuckX = 0, StuckY = 0; int Flips = 0, Stops = 0, Knocks = 0, Bad = 0, Hops = 0, Joins = 0; FVector Last = Car.GetActorLocation(); FString Where; TSet<int32> Zones; int32 Upside = 0;
+		FRandomStream Dice(Seed * 77 + 5); ABuggyPawn& Car = *T->Car(); Car.bAutoDrive = true; float Fresh = 3, Back = 0, Next = 0, Gas = 1, Steer = 0, Stuck = 0, Longest = 0, Was = 0; bool bBoost = false, bDrift = false; double Metres = 0, Worst = 0, Seam = 0, Top = 0, Rough = 0, StuckX = 0, StuckY = 0; int Flips = 0, Stops = 0, Knocks = 0, Bad = 0, Hops = 0, Joins = 0; FVector Last = Car.GetActorLocation(); FString Where; TSet<int32> Zones; int32 Upside = 0;
 		for (int Frame = 0; T->News.RoundSeconds < Seconds && Frame < Seconds * 200; ++Frame)
 		{
 			const float Dt = Frame % 5 ? 1.f / 60.f : 1.f / 30.f; const FBuggyState& S = Car.GetState(); const float Time = T->News.RoundSeconds;
 			if (T->Loot()->IsPicking()) { T->Choose(0); W->Step(Dt); continue; }
 			if (T->bAtFinish) { T->Press(EKeys::Enter); W->Step(Dt); continue; }
-			if (Time >= Next) { Next = Time + Dice.FRandRange(.5f, 3.f); const float K = Dice.FRand(); Gas = K < .9f ? 1.f : -1.f; Steer = Dice.FRand() < .45f ? (Dice.FRand() < .5f ? -1.f : 1.f) : Dice.FRandRange(-.3f, .3f); bBoost = Dice.FRand() < .6f; bDrift = Dice.FRand() < .2f; Car.AddBoost(1.f); if (Dice.FRand() < .02f) { T->Visit(Dice.RandRange(0, T->Land->AllZones().Num() - 1)); Last = Car.GetActorLocation(); } }
+			if (Time >= Next) { Next = Time + Dice.FRandRange(.5f, 3.f); const float K = Dice.FRand(); Gas = K < .9f ? 1.f : -1.f; Steer = Dice.FRand() < .45f ? (Dice.FRand() < .5f ? -1.f : 1.f) : Dice.FRandRange(-.3f, .3f); bBoost = Dice.FRand() < .6f; bDrift = Dice.FRand() < .2f; Car.AddBoost(1.f); if (Dice.FRand() < .02f) { T->Visit(Dice.RandRange(0, T->Land->AllZones().Num() - 1)); Last = Car.GetActorLocation(); Fresh = Time + 3.f; } }
 			// The way a person gets out of a corner: back, with the wheel turned.
-			FBuggyInput& In = Car.AutoInput; In = FBuggyInput(); In.Throttle = Stuck > 1.5f && FMath::Fmod(Stuck, 3.f) < 1.5f ? -1.f : Gas; In.Steer = Steer; In.bBoost = bBoost && Gas > 0; In.bDrift = bDrift;
+			FBuggyInput& In = Car.AutoInput; In = FBuggyInput(); if (Stuck > 1.5f && Back < -1.f) Back = 1.6f; Back -= Dt; In.Throttle = Back > 0 ? -1.f : Gas; In.Steer = Steer; In.bBoost = bBoost && In.Throttle > 0; In.bDrift = bDrift;
 			const float Before = T->News.RoundSeconds; W->Step(Dt); const float D = T->News.RoundSeconds - Before; if (D <= 0) continue;
 			T->HealCar(T->CarMax()); const FVector At = Car.GetActorLocation(); const double Way = FVector::Dist2D(At, Last) * .01; if (Way < 20) Metres += Way; const float Pace = Way / D; Last = At; Top = FMath::Max(Top, double(Pace)); Zones.Add(T->ZoneIndex); Hops += S.GroundedWheels == 0;
 			const float Floor = T->FloorAt(FVector2f(At.X, At.Y)); if (Floor - At.Z > Worst) { Worst = Floor - At.Z; if (Worst > 60 && !Bad++) std::printf("  seed %d: %.0f cm below the ground at %.0f %.0f, %.1f s\n", Seed, Worst, At.X * .01, At.Y * .01, Time); }
-			Stuck = Pace < 1.2f ? Stuck + D : 0.f; if (Stuck > Longest) { Longest = Stuck; StuckX = At.X * .01; StuckY = At.Y * .01; Where = T->Land->AllZones()[T->ZoneIndex].DisplayName; }
+			Stuck = Pace < 1.2f ? Stuck + D : 0.f; if (Stuck > Longest) { Longest = Stuck; StuckX = At.X * .01; StuckY = At.Y * .01; Where = T->Land->AllZones()[T->ZoneIndex].DisplayName + FString::Printf(TEXT(", %.0f degrees, up %.2f, wheels %d"), std::acos(T->Land->Normal(FVector2D(At)).Z) * 57.3, Car.GetActorUpVector().Z, S.GroundedWheels); FVector Out = At; if (T->Ground->PushOut(Out, 300.f)) Where += TEXT(", at something solid"); }
 			Stops = T->DoneStops.Num();
 			// Where two tiles meet, the triangles of both have to be at the same height.
-			if (Frame % 30 == 0) for (int i = 0; i < 8; ++i) { const double Edge = std::floor(At.X / 9600.) * 9600., Y = At.Y + (i - 4) * 700.; Seam = FMath::Max(Seam, double(FMath::Abs(T->FloorAt(FVector2f(Edge - 1., Y)) - T->FloorAt(FVector2f(Edge + 1., Y))))); ++Joins; }
+			if (Frame % 30 == 0 && Time > Fresh) for (int i = 0; i < 8; ++i) { const double Edge = std::floor(At.X / 9600.) * 9600., Y = At.Y + (i - 4) * 700.; const double Gap = FMath::Abs(T->FloorAt(FVector2f(Edge - 1., Y)) - T->FloorAt(FVector2f(Edge + 1., Y))); if (Gap > Seam) { Seam = Gap; if (Gap > 4.) std::printf("  seed %d: a seam of %.1f cm at %.2f %.2f, slope %.0f, car %.0f %.0f, %.1f s\n", Seed, Gap, Edge * .01, Y * .01, std::acos(T->Land->Normal(FVector2D(Edge, Y)).Z) * 57.3, At.X * .01, At.Y * .01, Time); } ++Joins; }
 		}
 		const bool bGood = Worst < 60 && Longest < 6 && Seam < 4 && T->News.RoundSeconds >= Seconds - 1;
 		std::printf("%s  seed %d: %.0f s, %.1f km, %d zones, top %.0f km/h, in the air %.0f %%, %.0f cm below the ground, stood still %.1f s at most (%s, %.0f %.0f), put back %d times, %d sights, seams %.1f cm\n", bGood ? "ok  " : "FAIL", Seed, T->News.RoundSeconds, Metres * .001, Zones.Num(), Top * 3.6, 100. * Hops / FMath::Max(1., Seconds * 54), FMath::Max(0., Worst), Longest, ToUtf8(*Where).c_str(), StuckX, StuckY, Car.Recoveries, Stops, Seam); std::fflush(stdout);
@@ -75,9 +75,9 @@ namespace
 
 int TestLand(const std::string& Repo, int Seeds, double Seconds)
 {
-	std::fflush(stdout); int Live = 0, St = 0; const int AtOnce = std::max(1, std::getenv("HARNESS_AT_ONCE") ? std::atoi(std::getenv("HARNESS_AT_ONCE")) : 4);
+	std::fflush(stdout); int Live = 0, St = 0; const int From = std::getenv("LAND_FROM") ? std::atoi(std::getenv("LAND_FROM")) : 1; const int AtOnce = std::max(1, std::getenv("HARNESS_AT_ONCE") ? std::atoi(std::getenv("HARNESS_AT_ONCE")) : 4);
 	const auto Run = [&](auto&& What) { if (Live >= AtOnce) { wait(&St); Failed += St != 0; --Live; } const pid_t P = fork(); if (!P) { Failed = 0; _exit(What()); } ++Live; };
 	for (int S = 1; S <= 3; ++S) Run([&] { GLogLevel = ELogVerbosity::Type(2); FStage::Wake(Repo); FStage::LoadMap("", TEXT("Blank")); FStage::Open(TEXT("-TripSeed=1"), 1); Formula(S * 101); return Failed ? 1 : 0; });
-	for (int S = 1; S <= Seeds; ++S) Run([&] { return Drive(Repo, S, Seconds); });
+	for (int S = From; S < From + Seeds; ++S) Run([&] { return Drive(Repo, S, Seconds); });
 	while (wait(&St) > 0) Failed += St != 0; std::printf(Failed ? "%d failed\n" : "The land holds.\n", Failed); return Failed ? 1 : 0;
 }

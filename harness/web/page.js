@@ -1,5 +1,6 @@
 // Draws Road Trip in the browser. The game runs in trip.wasm and is the real one: driving, crowd, weapons, upgrades. Only the pictures here are simple.
 import * as THREE from 'three';
+import { makeLand } from './land.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
@@ -22,7 +23,7 @@ addEventListener('resize', fit); fit();
 const AIR = [[0x9fd8f0, 0xbfe3ff, 0xd8a56a, 0xfff0d8, 2.6], [0x1a1530, 0x8f86c8, 0x5a5078, 0xe8e4ff, 2.4], [0xf6b483, 0xffd9b0, 0xa04a2c, 0xffd9a8, 2.6], [0xa9cfd8, 0xcfeaf0, 0x54786a, 0xf4fbff, 2.0], [0x8ecbe8, 0xcfeaff, 0xa97251, 0xfff4e0, 2.6], [0xf3d79a, 0xfff0c8, 0x7b8a3c, 0xffe2a0, 2.6], [0xb9c4d0, 0xe0e8f2, 0x666f7c, 0xffffff, 2.0], [0xd5ebfb, 0xe8f6ff, 0x9fc0dc, 0xffffff, 2.3]].map(r => r.map((v, i) => i < 4 ? new THREE.Color(v) : v));
 
 // ---- models
-const [bin, info, palm, jpg, glb, arms, armory] = await Promise.all([get('crowd.bin'), get('crowd.json', 'json'), get('palm.json', 'json'), get('crowd.jpg'), get('buggy.glb'), get('weapons.bin'), get('weapons.json', 'json')]);
+const [bin, info, jpg, glb, arms, armory] = await Promise.all([get('crowd.bin'), get('crowd.json', 'json'), get('crowd.jpg'), get('buggy.glb'), get('weapons.bin'), get('weapons.json', 'json')]);
 const skin = new THREE.Texture(await createImageBitmap(new Blob([jpg], { type: 'image/jpeg' }), { imageOrientation: 'flipY' })); skin.flipY = false; skin.colorSpace = THREE.SRGBColorSpace; skin.needsUpdate = true;
 const MOST = 1600, crowd = info.looks.map(l => {
 	const n = l.corners, F = info.frames, W = 1024, rows = Math.ceil(n * F / W), p = new Float32Array(W * rows * 4), q = new Float32Array(W * rows * 4);
@@ -64,36 +65,14 @@ function model(name) {
 const shapeOf = name => { if (!armory[name]) return many(SHAPE.find(x => x[0].test(name))[1](), PLAIN[name] || lit(paint(name), { side: THREE.DoubleSide }), 300); const o = many(model(name), armed, 300); o.castShadow = true; return o; };
 const paint = n => new THREE.Color().setHSL([...n].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 7) / 997, .75, .55);
 
-// ---- the land
-const tiles = new Map(), ground = new THREE.MeshLambertMaterial({ vertexColors: true }), index = [];
-for (let y = 0; y < 32; ++y) for (let x = 0; x < 32; ++x) { const a = y * 33 + x; index.push(a, a + 33, a + 1, a + 1, a + 33, a + 34); }
-const palmShape = new THREE.BufferGeometry(); palmShape.setAttribute('position', new THREE.Float32BufferAttribute(palm.p, 3)); palmShape.setAttribute('color', new THREE.Float32BufferAttribute(palm.c, 3)); palmShape.computeVertexNormals();
-const cheese = new THREE.ConeGeometry(.75, 1, 5, 1).translate(0, .5, 0), pine = new THREE.ConeGeometry(.3, 1, 7).translate(0, .5, 0), post = new THREE.BoxGeometry(.18, 1, .18).translate(0, .5, 0);
-const PLANT = [[palmShape, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })], [cheese, lit(0xf6c944, { flatShading: true })], [post, lit(0x4e7d46)], [pine, lit(0x7aa36a)], [post, lit(0xe07b39)], [post, lit(0xd8b23a)], [new THREE.ConeGeometry(.35, 1, 10).translate(0, .5, 0), lit(0xff7a1a)], [pine, lit(0x3f7a5c)]];
-function tile(x, y) {
-	const n = game._malloc(4), p = trip.land(x, y, n) >> 2, a = game.HEAPF32.slice(p, p + game.getValue(n, 'i32')); game._free(n);
-	const pos = new Float32Array(33 * 33 * 3), col = new Float32Array(33 * 33 * 3), group = new THREE.Group();
-	for (let j = 0; j < 33; ++j) for (let i = 0; i < 33; ++i) { const k = j * 33 + i; pos.set([j * 3, a[k * 4] / 100, -i * 3], k * 3); col.set([a[k * 4 + 1], a[k * 4 + 2], a[k * 4 + 3]], k * 3); }
-	const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(index); g.computeVertexNormals();
-	const m = new THREE.Mesh(g, ground); m.receiveShadow = true; group.position.set(y * 96, 0, -x * 96); group.add(m);
-	const zone = a[4356], count = (a.length - 4357) / 4, [shape, mat] = PLANT[zone] || PLANT[0], plants = new THREE.InstancedMesh(shape, mat, Math.max(1, count)), o = new THREE.Object3D(); plants.castShadow = true;
-	for (let i = 0; i < count; ++i) { const [px, py, size, yaw] = a.slice(4357 + i * 4, 4361 + i * 4), I = Math.round((px - x * 9600) / 300), J = Math.round((py - y * 9600) / 300); o.position.set(J * 3, a[(J * 33 + I) * 4] / 100 - .15, -I * 3); o.rotation.y = yaw; o.scale.setScalar(size); o.updateMatrix(); plants.setMatrixAt(i, o.matrix); }
-	plants.count = count; plants.computeBoundingSphere(); group.add(plants); scene.add(group); return group;
-}
-function follow(cx, cy, all) {
-	const X = Math.floor(cx / 9600), Y = Math.floor(cy / 9600); let made = 0;
-	for (const [k, g] of tiles) { const [x, y] = k.split(',').map(Number); if (Math.max(Math.abs(x - X), Math.abs(y - Y)) > 5) { scene.remove(g); g.children[0].geometry.dispose(); g.children[1].dispose(); tiles.delete(k); } }
-	for (let r = 0; r <= 4; ++r) for (let y = -r; y <= r; ++y) for (let x = -r; x <= r; ++x) { if (Math.max(Math.abs(x), Math.abs(y)) !== r) continue; const k = `${X + x},${Y + y}`; if (!tiles.has(k)) { if (!all && made >= 1) return; tiles.set(k, tile(X + x, Y + y)); ++made; } }
-}
-
 // ---- the game
 const wasm = await get('trip.wasm'), game = await window.Trip({ wasmBinary: wasm, print: t => console.log(t), printErr: t => console.warn(t) }), N = 'number', trip = {};
-for (const [n, r, a] of [['open', N, [N, N]], ['step', N, [N, N, N, N, N]], ['key', N, ['string']], ['do', null, [N, N]], ['set', null, [N, N]], ['head', N, []], ['people', N, [N]], ['things', N, [N]], ['bits', N, [N]], ['land', N, [N, N, N]], ['text', 'string', []], ['names', N, []], ['name', 'string', [N]], ['robot', null, [N]]]) if (game['_trip_' + n]) trip[n] = game.cwrap('trip_' + n, r, a);
-const num = game._malloc(4), list = (f, w) => { const p = f(num) >> 2, n = game.getValue(num, 'i32'); return [game.HEAPF32.subarray(p, p + n * w), n]; };
+for (const [n, r, a] of [['open', N, [N, N]], ['step', N, [N, N, N, N, N]], ['key', N, ['string']], ['do', null, [N, N]], ['set', null, [N, N]], ['head', N, []], ['people', N, [N]], ['things', N, [N]], ['bits', N, [N]], ['land', N, [N, N, N]], ['sights', N, [N]], ['fell', N, [N]], ['text', 'string', []], ['names', N, []], ['name', 'string', [N]], ['robot', null, [N]]]) if (game['_trip_' + n]) trip[n] = game.cwrap('trip_' + n, r, a);
+const land = makeLand(scene, await get('scenery.bin'), await get('scenery.json', 'json'), game, trip), follow = land.follow, num = game._malloc(4), list = (f, w) => { const p = f(num) >> 2, n = game.getValue(num, 'i32'); return [game.HEAPF32.subarray(p, p + n * w), n]; };
 let seed = +(Q.get('seed') || 1 + Math.floor(Math.random() * 9999)), alive = false, robot = Q.has('auto'), all = Q.has('all') ? 0 : 1, T = null, names = [];
 const SETS = [['How many surfers', 0, 1, .25, 4, .25], ['How fast they run', 1, 1, .4, 3, .1], ['How fast you level up', 2, 1, .5, 4, .25], ['Seconds between crossing waves', 3, 13, 4, 40, 1], ['XP for clean landings', 4, 1, 0, 4, .25], ['How fast the big ones get tougher', 9, 1, 0, 4, .25], ['Boss health', 10, 1, .25, 4, .25], ['Seconds between bosses', 7, 180, 20, 300, 10]];
 function start() {
-	for (const g of tiles.values()) scene.remove(g); tiles.clear(); names = [];
+	land.clear(); names = [];
 	alive = !!trip.open(seed, all); if (robot && trip.robot) trip.robot(1);
 	for (const s of SETS) trip.set(s[1], s[6] ?? s[2]);
 	$('seed').textContent = seed; if (!alive) $('wait').textContent = 'The trip could not start.';

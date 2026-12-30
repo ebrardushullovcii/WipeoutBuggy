@@ -443,6 +443,11 @@ namespace TripGround
 			Harden();
 		}
 
+		void AllSights(TArray<TPair<FIntPoint, FLandThing>>& Out) const override
+		{
+			for (const auto& Pair : Sights) Out.Emplace(Pair.Key, Pair.Value.Thing);
+		}
+
 		const FLandScenery& Scenery() const override { return *Things; }
 		const TArray<FLandFall>& Falling() const override { return Falls; }
 		int32 TakeKnocked() override { const int32 N = Knocked; Knocked = 0; return N; }
@@ -487,4 +492,10 @@ namespace TripGround
 TSharedPtr<FTripGround> FTripGround::Make(AActor& Owner, TSharedPtr<const FEndlessLand> Land)
 {
 	return MakeShared<TripGround::FStream>(Owner, Land);
+}
+
+void FTripGround::MakeTile(const FEndlessLand& Land, const FLandScenery& Scenery, FIntPoint K, TArray<FVector>& Points, TArray<FColor>& Paint, TArray<FLandThing>& Things)
+{
+	TripGround::FTile T(Land, Scenery, K, TripSettings::Scenery);
+	Points = MoveTemp(T.Points); Paint = MoveTemp(T.Paint); Things = MoveTemp(T.Things);
 }
