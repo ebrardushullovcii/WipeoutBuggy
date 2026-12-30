@@ -2095,6 +2095,47 @@ namespace
 		PC->Menu()->Round = R;
 		return PC->Menu();
 	}
+	static void TestGarageBetweenFrames(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(TempDir("garage_inputs"), P);
+		if (!R || !P) { Expect(false, "opened the menu world"); return; }
+		P->SetPoints(1000);
+		auto* M = MenusOver(R);
+		M->Open(EMenu::Title);
+		M->Open(EMenu::Garage);
+		const auto PaintGarage = [&]()
+		{
+			FSlateWindowElementList Elements;
+			FGeometry Geometry;
+			Sign::FPainter Paint(Elements, Geometry, 0, false);
+			M->Spots.Begin(); M->GaragePage(Paint); M->Spots.End();
+		};
+		PaintGarage();
+		M->MouseAt = M->Spots.MiddleOf("Crew");
+		M->Press(EKeys::LeftMouseButton);
+		M->Press(EKeys::LeftMouseButton);
+		Expect(M->Current() == EMenu::Ride, "a double click on Change car opens the picker once");
+		M->Open(EMenu::Garage);
+		PaintGarage();
+		const FName Car = M->Pick.Car;
+		const int32 Bank = P->Points(), Level = P->Level(Car, "Engine");
+		M->MouseAt = M->Spots.MiddleOf("Engine");
+		M->Press(EKeys::Escape);
+		M->Press(EKeys::LeftMouseButton);
+		Expect(M->Current() == EMenu::Title && P->Points() == Bank && P->Level(Car, "Engine") == Level,
+			"Back then a click before repaint cannot buy from the closed garage");
+		M->Open(EMenu::Garage);
+		PaintGarage();
+		M->Ask(SMenuScreens::FAsk{});
+		M->Press(EKeys::LeftMouseButton);
+		Expect(M->bAsking && P->Points() == Bank, "a question blocks the underlying buttons immediately");
+		M->Answer(false);
+		PaintGarage();
+		M->Press(EKeys::LeftMouseButton);
+		Expect(P->Points() < Bank && P->Level(Car, "Engine") == Level + 1, "a visible upgrade still works");
+	}
+
 	static void TestRaceGarageReturn(const std::string&)
 	{
 		UProfile* P = nullptr;
@@ -4752,6 +4793,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "roundsave_ask_before_onward", true, TestAskBeforeReplacingDefense },
 		{ "earlier_profile_and_round", true, TestEarlierProfileAndRound },
 		{ "race_gate_save_retry", true, TestRaceGateSaveRetry },
+		{ "garage_between_frames", true, TestGarageBetweenFrames },
 		{ "race_garage_return", true, TestRaceGarageReturn },
 		{ "campaign_from_empty", true, TestCampaign },
 		{ "race_write_retry", false, TestRaceWriteRetry },

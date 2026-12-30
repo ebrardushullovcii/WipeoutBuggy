@@ -141,6 +141,8 @@ namespace Sign
 		void Begin() { Next.Reset(); }
 		void Add(FSpot Spot) { Next.Add(MoveTemp(Spot)); }
 		void End();
+		/** Retire the last picture's actions without disturbing the duck or a page being painted. */
+		void ForgetButtons() { All.Reset(); }
 		bool Is(FName Id) const { return Current == Id; }
 		const FSpot* Get() const { return All.FindByPredicate([this](const FSpot& S) { return S.Id == Current; }); }
 		void Focus(FName Id) { Current = Id; }
