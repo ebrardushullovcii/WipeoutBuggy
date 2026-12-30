@@ -1171,6 +1171,10 @@ namespace
 			for (const FTuneLine& L : P->Pages[Page].Lines) Found += L.Key == Its && L.Get && L.Set && L.Default.IsSet() && !P->Changed(L);
 			Expect(Found == 1, "one untouched line for " + ToUtf8(*Its.ToString()) + ", got " + std::to_string(Found));
 		}
+		// The same goes for the lost wheel's two lines: always made, and hidden where no wheel lies.
+		int32 Wheels = 0;
+		for (const FTunePage& Q : P->Pages) if (Q.Name == TEXT("Race")) for (const FTuneLine& L : Q.Lines) if (L.Name.StartsWith(TEXT("Shopping cart's lost wheel"))) Wheels += L.Shown && !P->Shows(L);
+		Expect(Wheels == 2, "both lines of the lost wheel are made before a race, got " + std::to_string(Wheels));
 		const auto Line = [](UTunePanel* Of, const TCHAR* Key) -> FTuneLine& { for (FTunePage& Q : Of->Pages) for (FTuneLine& L : Q.Lines) if (L.Key == FName(Key)) return L; static FTuneLine None; return None; };
 		const FName Drain = "DownTheDrain";
 		Line(P, TEXT("RacePaceDownTheDrainLong")).Set(123.); Line(P, TEXT("RaceHelpDownTheDrainLong")).Set(70.); Line(P, TEXT("RaceWaitDownTheDrain")).Set(35.);
