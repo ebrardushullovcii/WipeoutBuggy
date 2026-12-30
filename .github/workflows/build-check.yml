@@ -287,6 +287,10 @@ jobs:
       - name: Verify every Ready tower, merged tower, weapon, super weapon, item, and boss works
         run: python3 harness/smoke_check.py
 
+      - name: Compare evolved weapons with and without their bonuses
+        if: github.head_ref == 'audit/evolved-companions'
+        run: python3 harness/evolution_comparison.py
+
   flyers:
     needs: build
     if: needs.build.outputs.needed == 'true'

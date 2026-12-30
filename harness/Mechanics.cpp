@@ -1121,6 +1121,64 @@ namespace
 		}
 	}
 
+	static void TestEvolvedCompanions()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 876);
+		if (!Round || !Car) return;
+		AArsenal* Arms = Round->Arms();
+		ACrowd* C = Round->Crowd();
+		Round->Phase = ERoundPhase::Fighting;
+		FVector Centre;
+		PlaceCarAndCrowd(World, Round, Car, 100.f, 0.f, 0.f, 0, false, false, Centre);
+		for (int Extra = 0; Extra <= 3; ++Extra)
+		{
+			for (FName Name : { FName("HarpoonChain"), FName("TornadoDrift") })
+			{
+				C->Clear();
+				Arms->Load.Clear();
+				Arms->Load.Give(Name, 6); Arms->Load.Give("MoreAtOnce", Extra);
+				Arms->Refresh();
+				FLateAct* Act = Arms->Late(Name);
+				Expect(Act != nullptr, "no evolved companion");
+				if (!Act) return;
+				Act->Clear();
+				const bool Dogs = Name == "HarpoonChain";
+				const float Edge = Extra < 2 ? 40.f : Extra == 2 ? 56.f : 72.f;
+				for (int i = 0; i <= Extra; ++i)
+				{
+					const float Angle = Dogs ? i * 90.f : 180.f + (Extra ? Edge * (1.f - 2.f * i / Extra) : Edge);
+					FVector At = Car->GetActorLocation() + FRotator(0, Car->GetActorRotation().Yaw + Angle, 0).Vector() * (Dogs ? 1600.f : 1100.f);
+					At.Z = Arms->Floor(FVector2f(At.X, At.Y), Car->GetActorLocation().Z);
+					FSurfer& S = C->Spawn("Surfer", 0, 100.f, 0, 1, 1);
+					S.Pos = S.Was = At; S.Health = S.MaxHealth = 10000;
+				}
+				C->FillCells();
+				Expect(Arms->Fire(Name, Arms->MakeShot(Name)), "the pack should go out");
+				Act->Move(Dogs ? .27f : .7f);
+				int Reached = 0;
+				for (const FSurfer& S : C->Surfers) Reached += S.Mood == ESurferMood::Held || S.Health < S.MaxHealth;
+				Expect(Reached == Extra + 1, ToUtf8(*Name.ToString()) + " with Extra " + std::to_string(Extra) + " reached " + std::to_string(Reached));
+				Act->Clear();
+			}
+
+			C->Clear();
+			Arms->Load.Clear();
+			Arms->Load.Give("BlackHoleDrain", 6); Arms->Load.Give("LongerLasting", Extra);
+			FWalkaboutAct Walker;
+			Walker.Arms = Arms; Walker.Weapon = "BlackHoleDrain";
+			auto& Hole = Walker.Walkers.AddDefaulted_GetRef();
+			Hole.W = Arms->MakeShot("BlackHoleDrain");
+			Hole.At = Car->GetActorLocation(); Hole.Do = FWalkaboutAct::EDo::Roams;
+			const float Times[] = { 9.f, 11.7f, 14.4f, 18.f };
+			Hole.Life = Times[Extra] - .04f;
+			Walker.Move(.02f);
+			Expect(Hole.Do == FWalkaboutAct::EDo::Roams, "Walkabout went home too early");
+			Walker.Move(.03f);
+			Expect(Hole.Do == FWalkaboutAct::EDo::Leaves, "Walkabout outstayed the bonus");
+		}
+	}
+
 	/** The tow truck's number at the back: everybody who came along behind it counts once, on the chain or tied into a parcel. The same scene as the menu test's TowTruck_chain and TowTruck_parcel. */
 	static void TestTowedCount()
 	{
@@ -3624,6 +3682,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "LateTowerPowers", TestLateTowerPowers },
 		{ "LateWeaponPowers", TestLateWeaponPowers },
 		{ "tow_truck_counts_everybody", TestTowedCount },
+		{ "evolved_companions", TestEvolvedCompanions },
 		{ "routefinder_grid_growth", TestRouteFinderGridGrowth },
 		{ "upgrades_better_value_wins", TestUpgradesBetterValueWins },
 		{ "maxact_hear_cache_invalidation", TestMaxActHearCache },

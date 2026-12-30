@@ -33,6 +33,9 @@ struct FTricks
 	/** F1: every weapon on the car that has a mini evolution uses it right away, on any level. */
 	static inline bool bTry = false;
 	static inline bool bCongaSolo = true, bWalkaboutAir = true, bWalkBehind = true, bMirrorExtras = true;
+	static inline bool bPack = true, bExtraDogs = true, bLongWalk = true;
+	// Use only the extra shots. The usual two tornadoes or four harpoons make one pet.
+	static int32 Extras(const FShot& W) { return W.L ? FMath::Max(W.Count - W.L->Count, 0) : 0; }
 	/** Two headlights share the first zigzag. Each extra shot adds a complete one. */
 	static int32 MirrorShots(int32 Count) { return FMath::Max(bMirrorExtras ? Count - 1 : Count / 2, 1); }
 	static float LeadAngle(float Heading, float Offset) { return Heading + (bWalkBehind ? 180.f : 0.f) + Offset; }
