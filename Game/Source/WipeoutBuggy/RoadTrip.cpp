@@ -178,8 +178,10 @@ void ARoadTrip::SaveTrip()
 void ARoadTrip::HurtCar(float Damage, const FString& By, const FSurfer* Who)
 {
 	const float Was = Health;
-	const FVector From = Who ? Who->Pos : FVector::ZeroVector; // he may be gone after it
-	const bool bFrom = Who != nullptr;
+	const FVector From = Who ? Who->Pos : FVector(Foes.HitFrom.X, Foes.HitFrom.Y, 0.); // he may be gone after it
+	const bool bFrom = Who || !Foes.HitFrom.IsZero();
+	// Boost is the way out of a crowd, so it has to be worth it.
+	if (Buggy && Buggy->GetState().bBoosting) { if (By.EndsWith(TEXT(" rammed"))) Damage *= .25f; else if (Who && Who->bSwinging) Damage *= .2f; }
 	Super::HurtCar(Damage, By, Who);
 	const float Share = (Was - Health) / FMath::Max(MaxHealth, 1.f);
 	if (Share <= 0.f || !Surfers) return;

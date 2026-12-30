@@ -1342,7 +1342,7 @@ void ARoundGame::DriveIntoSurfers(float Dt)
 				Buggy->Bump(Slow, CarInfo.RamMinSpeed);
 				HurtCar(S->Info->RamHurtsCar * CarInfo.RamDamageTaken * S->Part * (S->bRodeToCar ? FNonstop::Num("SurfHitShare") : 1.f), S->Info->Name.ToString() + TEXT(" rammed"));
 			}
-			if (!S->bDead) { Surfers->Anger(*S); Surfers->KnockDown(*S, FVector(V.X * 0.75f + Out.X * 260.f, V.Y * 0.75f + Out.Y * 260.f, 380.f)); }
+			if (!S->bDead) { Surfers->Anger(*S); Surfers->KnockDown(*S, RamThrow(V, Out)); }
 			{ const FWeaponShow::FScope Fall(NAME_None, FWeaponShow::Falls); Effects->Foam(S->Pos + FVector(0, 0, 80), 0.6f); }
 			++Bumps;
 		}

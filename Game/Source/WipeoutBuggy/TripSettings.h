@@ -11,6 +11,8 @@ namespace TripSettings
 	inline float Danger = 1.f, Warning = 1.f, BossRest = 1.f;
 	/** How hard the crowd hits. */
 	inline float Contact = 1.f;
+	/** The crowd around the car: metres they keep from it, how many jump at it at once, how hard one such jump hits, how long you see it coming, and how long a full car lasts among them at least. */
+	inline float Keep = 3.f, Jumpers = 6.f, JumpHits = 1.f, JumpWarning = .5f, Surrounded = 6.f;
 	/** Metres a boss keeps in front of a car that drives, so you can see him. 0 lets him follow. And how many people a second there can be at most. */
 	/** How clearly a hit on the car shows: the red side of the screen, the shake and the number. 0 is off. */
 	inline float HitShows = 1.f;

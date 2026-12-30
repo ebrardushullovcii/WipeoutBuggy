@@ -95,6 +95,8 @@ struct FTripFoes
 	void Sent(ARoadTrip& Trip, FSurfer& Who);
 	/** Moves whoever has a job of his own. False for everybody else. */
 	bool Move(ARoadTrip& Trip, FSurfer& S, float Dt);
+	/** Everybody without a job of his own, once he's at the car: he keeps a gap, and jumps at it from there. False while he's still on his way. */
+	bool Mob(ARoadTrip& Trip, FSurfer& S, float Dt);
 	/** Moves a boss. */
 	void MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt);
 	/** Sends the next boss: the one who lives in this land, or somebody who hasn't been here yet. */
@@ -128,6 +130,8 @@ struct FTripFoes
 	TArray<FTripBossInfo> Bosses;
 	/** What is about to hit, for the drawing and for test drivers. */
 	TArray<FTripDanger> Dangers;
+	/** Where the special move that is hitting right now comes from. Zero in between. */
+	FVector2f HitFrom = FVector2f::ZeroVector;
 	/** What hit the car how hard, for the reports. */
 	TMap<FName, float> Hurts;
 	/** Every event there is, in the order of the F1 page. */
@@ -143,6 +147,9 @@ private:
 	TMap<FName, float> CurseIn;
 	float WonAt = -1.f;
 	int32 LateMinutes = 0;
+	/** How many are jumping at the car, and how many stand around it. Counted while the crowd moves. */
+	int32 Jumping = 0, JumpingNow = 0, Around = 0, AroundNow = 0;
+	float ToldAround = -100.f;
 	void Endless(ARoadTrip& Trip, float Dt);
 	TSet<FName> Told;
 	/** How many of each kind there are right now. */

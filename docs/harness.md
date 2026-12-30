@@ -71,6 +71,8 @@ Salt Rush averaged 168.66 → 169.81 seconds and 21 → 23 wins out of 32. Pipe 
 
 `harness/build/play trips . player 4 600` drives the endless mode four times for up to ten minutes and prints one JSON line for each trip: how long it lasted, the levels, the crowd, how often nobody was near the car, and how long the bosses lived. The drivers are `player`, `ram`, `shy`, `straight` and `still`, and `player` takes its upgrades at random. Three more differ in skill: `new` doesn't notice what lights up on the ground, `player` notices half of it, and `good` notices all of it, boosts through lines and shock waves and picks good cards. `TRIP_SHOP=1` in front gives them everything from the shop, and `TRIP_ENDLESS=1` lets `trip_builds.py` go on after a win. Behind them go the numbers from F1, like `-TripPair Density=1.5 BossTough=2`. A change to the crowd or the upgrades shows here in half a minute.
 
+`harness/build/play surround .` puts 70 people around a car without weapons at six moments of a trip. It prints how long the car lasts standing still, how close they come, and what boosting out costs. Settings go at the end, such as `Keep=0`.
+
 `harness/build/play foes .` sends every event, elite, theme and boss of Road Trip once at a car that can't break, and drives seven minutes into the endless part. Run it after a change to the enemies.
 
 `harness/build/play feel . <maps folder>` drives the same way in a few rounds and in every land of Road Trip and compares speed, time in the air, hops and how much the car goes up and down. Run it after a change to the land or the car.

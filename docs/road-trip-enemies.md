@@ -16,6 +16,16 @@ The last six seconds of every minute are quiet. While a boss is here, only event
 
 How dangerous everything is follows one curve, `ARoadTrip::Heat`. It climbs quickly for five minutes, then more slowly until the win, and a little quicker again after it. "Time to win" in F1 stretches the curve, the themes and the bosses together.
 
+## The crowd around the car
+
+Ordinary people stop about three metres from the car, so you can always see it. From there a few at a time crouch over a small red ring, jump at the car, hit it once and hop back. A car that keeps moving is much harder to jump at.
+
+- **Standing still in a crowd wrecks a full car in 7 to 9 seconds.** Before 30 December it took over 30 seconds early in a trip, with everybody pressed against the car.
+- **Boost is the way out.** It throws people aside, hardly slows down, and takes a fifth of the damage from jumps and a quarter from ramming. A car boosting out of 70 people is clear after two seconds.
+- **Driving into them knocks them over as before.** They don't back away from a car at speed.
+
+The distance, how many jump at once, how hard and how long they warn you are lines in F1. At a distance of 0 they press against the car as in ordinary rounds. `harness/build/play surround .` measures all this.
+
 ## Who does what
 
 | Who | What they do | What helps |

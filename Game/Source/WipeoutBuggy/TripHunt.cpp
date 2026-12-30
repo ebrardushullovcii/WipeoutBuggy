@@ -49,6 +49,17 @@ float ARoadTrip::ToughNow() const
 	return 1.f + TripSettings::Tough * ((1.f + .2f * Minutes + .13f * Minutes * Minutes) * FMath::Pow(1.32f, FMath::Max(0.f, Minutes - 3.5f)) - 1.f);
 }
 
+FVector ARoadTrip::RamThrow(const FVector2f& V, const FVector2f& Out) const
+{
+	if (!Buggy || !Buggy->GetState().bBoosting) return Super::RamThrow(V, Out);
+	// Boost opens a lane: they fly to the sides, not on ahead where the car would only meet them again.
+	const FVector2f Aim = V.GetSafeNormal(), Side(-Aim.Y, Aim.X);
+	const FVector2f Throw = V * .3f + Side * (FVector2f::DotProduct(Side, Out) < 0.f ? -1050.f : 1050.f);
+	return FVector(Throw.X, Throw.Y, 520.f);
+}
+
+float ARoadTrip::CarLasts() const { return TripSettings::Surrounded; }
+
 float ARoadTrip::Heat() const
 {
 	const float Goal = FMath::Max(TripSettings::GoalSeconds, 60.f), X = News.RoundSeconds / Goal * 20.f;
@@ -471,7 +482,12 @@ void ARoadTrip::MoveHunter(FSurfer& S, float Dt, const FVector& CarAt, const FVe
 	const bool bRunner = S.Id == HuntId && RushLeft > 0.f;
 	if (S.Info->bBoss) { Foes.MoveBoss(*this, S, Dt); return; }
 	if (Foes.Move(*this, S, Dt)) return;
-	if (S.bSwinging || (!bRunner && Now >= S.NextAttack && Dist < 650.f && GapToCar(S.Pos) < S.Info->AttackRange * 100.f))
+	const bool bRides = S.bRodeToCar && S.SoftUntil > Now;
+	if (!bRunner && !bRides && !S.Info->bHuntsCar && !S.Info->bFlies && TripSettings::Keep > 0.f)
+	{
+		if (Foes.Mob(*this, S, Dt)) return;
+	}
+	else if (S.bSwinging || (!bRunner && Now >= S.NextAttack && Dist < 650.f && GapToCar(S.Pos) < S.Info->AttackRange * 100.f))
 	{
 		const bool bWas = S.bSwinging;
 		C.Swing(S, Dt, true);

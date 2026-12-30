@@ -60,6 +60,16 @@ namespace
 			[] { return Warning; }, [](double V) { Warning = float(V); }).Starts(1).EveryCar();
 		P.Number(TEXT("How hard the crowd hits"), TEXT("x"), "TripContact", .1, 0, 5, 1,
 			[] { return Contact; }, [](double V) { Contact = float(V); }).Starts(1).EveryCar();
+		P.Number(TEXT("How far people stay from the car (0: they stand against it)"), TEXT("m"), "TripKeep", .25, 0, 10, 2,
+			[] { return Keep; }, [](double V) { Keep = float(V); }).Starts(3).EveryCar();
+		P.Number(TEXT("How many jump at the car at once"), TEXT(""), "TripJumpers", 1, 0, 40, 0,
+			[] { return Jumpers; }, [](double V) { Jumpers = float(V); }).Starts(6).EveryCar();
+		P.Number(TEXT("How hard one jump hits"), TEXT("x"), "TripJumpHits", .1, 0, 10, 1,
+			[] { return JumpHits; }, [](double V) { JumpHits = float(V); }).Starts(1).EveryCar();
+		P.Number(TEXT("How long you see a jump coming"), TEXT("s"), "TripJumpWarning", .05, .05, 2, 2,
+			[] { return JumpWarning; }, [](double V) { JumpWarning = float(V); }).Starts(.5).EveryCar();
+		P.Number(TEXT("A full car lasts this long in a crowd at least (0: no limit)"), TEXT("s"), "TripSurrounded", .5, 0, 60, 1,
+			[] { return Surrounded; }, [](double V) { Surrounded = float(V); }).Starts(6).EveryCar();
 		P.Number(TEXT("How clearly a hit on the car shows"), TEXT("x"), "TripHitShows", .1, 0, 2, 1,
 			[] { return TripSettings::HitShows; }, [](double V) { TripSettings::HitShows = float(V); }).Starts(1);
 		P.Number(TEXT("A boss rests between moves"), TEXT("x"), "TripBossRest", .1, .2, 4, 1,
