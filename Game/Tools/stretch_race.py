@@ -334,6 +334,11 @@ def bend_mesh(job):
     for pos, nor in dict.fromkeys(g.uses):
         v = g.view(pos); p = old[pos] = v @ OURS.T; n = None if nor is None else g.view(nor) @ OURS.T
         q = plan.move(p, n if n is not None else np.tile([0, 0, 1.], (len(p), 1)))
+        for name, a, z, up, wide in plan.more.get('water', ()):   # water so thin that its channel comes through where both got longer: [mesh, from, to, metres higher, and as many beyond 16 m from the middle]
+            if name not in os.path.basename(source): continue
+            # Over a road that crosses below, the channel gets wider too, so how far out something is counts on the new road
+            c = plan.lines[0]; here = np.flatnonzero((c.s > a - 15) & (c.s < z + 15)); far, i = cKDTree(c.to[here]).query(q[0][:, :2]); s = c.s[here[i]]
+            q[0][:, 2] += (up + (wide - up) * soft(11, 16, far)) * soft(a - 15, a, s) * soft(z + 15, z, s) * (far < 32) * (abs(p[:, 2] - c.z[here[i]]) < 4)
         v[:] = q[0] @ OURS; a = g.doc['accessors'][pos]; a['min'], a['max'] = v.min(0).tolist(), v.max(0).tolist()
         if nor is not None: g.view(nor)[:] = q[1] @ OURS
     if os.path.basename(source)[:-4] in plan.striped: (soft_stripes if plan.more.get('soft') else stripes)(plan, g, old)
