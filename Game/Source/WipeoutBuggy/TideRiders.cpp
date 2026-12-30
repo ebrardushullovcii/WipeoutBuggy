@@ -124,12 +124,18 @@ namespace Tide
 					if (F->Health <= 0 && (U.Team & 4)) U.Side += .9f;
 				}
 				// Fighting your friends hurts you too.
-				if (N && !U.Boss()) Hurt(T,U,Blow,U.Max*.05f,true);
+				if (N && !U.Boss()) Hurt(T,U,Blow,U.SideHit*.3f,true);
 			}
-			if ((U.Side -= Dt) <= 0 && (U.Team & 2) && U.SideFull > 1.5f)
+			if ((U.Side -= Dt) <= 0 && !U.Boss())
+			{
+				// Every shirt lasts shorter than the one before, so nobody wears them for ever.
+				++U.Worn;
+				Hurt(T,U,Blow,U.SideHit*2,true);
+			}
+			if (U.Side <= 0 && (U.Team & 2) && U.SideFull > 1.5f)
 				for (Unit* F : Near(U.Pos,110)) if (F != &U && !F->Is(Large) && !F->Is(Stays))
 				{
-					F->Side = F->SideFull = U.SideFull*.6f; F->SideHit = U.SideHit; F->Team = U.Team; F->Burner = U.Burner; F->Beat = 0;
+					F->Side = F->SideFull = U.SideFull*.6f/float(1+F->Worn); F->SideHit = U.SideHit; F->Team = U.Team; F->Burner = U.Burner; F->Beat = 0;
 					break;
 				}
 			return;

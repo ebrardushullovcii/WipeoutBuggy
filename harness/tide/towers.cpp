@@ -1,6 +1,6 @@
 // Tests and measures the towers, riders and abilities of the overhead game. No Unreal needed.
 //   towers              checks every tower, upgrade, merge, ability and rider
-//   towers lab [seeds]  how far a small team gets with two of each tower added, path by path and tier by tier
+//   towers lab [seeds]  how much more a small team can take with two of each tower added, path by path and tier by tier
 //   towers merges       the same for merged pairs against the same two towers side by side
 #include "TideDefense.h"
 #include <algorithm>
@@ -70,7 +70,7 @@ namespace
 			{
 				G.Advance(1/20.);
 				if (F%10 == 0) Drive(G);
-				if (F > 20*600) { std::printf("stuck in wave %d\n",G.Wave); std::exit(1); }
+				if (F > 20*600) { std::printf("stuck in wave %d with %s and %s at %.0f, side %.1f\n",G.Wave,G.Pack.empty() ? "nobody" : Visitors[G.Pack[0].Type].Name,Kits[G.Towers.back().Type].Name,G.Pack.empty() ? 0.f : G.Pack[0].Along,G.Pack.empty() ? 0.f : G.Pack[0].Side); std::fflush(stdout); std::_Exit(1); }
 			}
 		}
 		return float(G.Wave);
@@ -141,34 +141,62 @@ namespace
 	}
 
 	const int Where[] = { 0, 4, 5 };
-	void Lab(int Seeds)
+	// Five kinds of trouble, each on its own.
+	struct Trouble { const char* Name; int Type, Count; float Gap; };
+	const Trouble Troubles[] = { { "crowd", Surfer, 45, .45f }, { "fast", Kid, 50, .3f }, { "armour", Pans, 12, 1.4f }, { "air", Kite, 24, .6f }, { "boss", Van, 1, 1 } };
+	constexpr int Kinds5 = 5;
+	/** How much health a trouble may have before a team loses more than a few lives to it. */
+	float Strength(Match G, const Trouble& X)
 	{
-		// Rows of kind, path and tier. Each cell is waves gained over the team alone, and per 1000 XP.
-		struct Cell { float Sum = 0; int Paid = 0; };
-		std::vector<Cell> C(Kinds*2*7);
-		float Alone[3] = {};
-		const int Rank[] = { 2, 2, 2, 3, 3, 4, 5 };
-		std::vector<float> Base(7);
-		Spread(7,[&](int T) { float S = 0; for (int M : Where) for (int I = 0; I < Seeds; ++I) { Match G; G.Begin(M,1); unsigned D = 100+I; Team(G,D,Rank[T]); S += Last(G,4); } Base[T] = S/(3.f*Seeds); });
-		(void)Alone;
-		Spread(int(C.size()),[&](int J)
+		float Low = -6, High = 12;
+		for (int I = 0; I < 8; ++I)
 		{
-			const int K = J/14, P = J/7%2, T = J%7;
-			for (int M : Where) for (int I = 0; I < Seeds; ++I)
+			const float Mid = (Low+High)/2;
+			Match M = G;
+			M.Tune.Health = std::pow(2.f,Mid);
+			M.Skip(15);
+			M.Special = { X.Name, { { X.Type, X.Count, X.Gap } }, X.Type, -1, X.Count, { { X.Type, X.Count } } };
+			M.Send();
+			for (auto& T : M.Towers) T.Ready = 0;
+			for (int F = 0; M.State == Phase::Running && M.Life > M.Full-6; ++F)
 			{
-				Match G; G.Begin(M,1); unsigned D = 100+I;
-				Team(G,D,Rank[T]);
-				for (int N = 0; N < 2; ++N) { const int X = Put(G,K,P ? std::min(1,T/3) : T,P ? T : std::min(1,T/3),D); if (X >= 0) C[J].Paid = G.Towers[X].Paid; }
-				C[J].Sum += Last(G,4);
+				M.Advance(1/20.);
+				if (F%10 == 0) for (int J = 0; J < int(M.Towers.size()); ++J) if (M.Pack.size() > 5 || (!M.Pack.empty() && M.Pack[0].Boss())) M.Use(J);
+				if (F > 20*300) { std::printf("stuck with %s against %s, %.0f\n",Kits[M.Towers.back().Type].Name,X.Name,M.Pack.empty() ? 0.f : M.Pack[0].Along); std::fflush(stdout); std::_Exit(1); }
+			}
+			(M.Life > M.Full-6 ? Low : High) = Mid;
+		}
+		return (Low+High)/2;
+	}
+	void Lab(int Seeds, int Maps3)
+	{
+		const int Tiers7[] = { 0, 2, 3, 4, 5, 6 };
+		constexpr int Cols = 6;
+		const auto Start = [](Match& G, int M, int I, int T, unsigned& D) { G.Begin(M,1); D = 100+I; const int R = std::max(0,T-1); Put(G,Cannon,0,R,D); Put(G,Zap,0,R,D,true); Put(G,Crab,R,0,D,true); };
+		std::vector<float> Base(Cols*Kinds5), Cell(Kinds*2*Cols*Kinds5);
+		Spread(int(Base.size()),[&](int J) { for (int M = 0; M < Maps3; ++M) for (int I = 0; I < Seeds; ++I) { Match G; unsigned D; Start(G,Where[M],I,Tiers7[J/Kinds5],D); Base[J] += Strength(G,Troubles[J%Kinds5])/float(Maps3*Seeds); } });
+		Spread(int(Cell.size()),[&](int J)
+		{
+			const int X = J%Kinds5, C = J/Kinds5%Cols, P = J/Kinds5/Cols%2, K = J/Kinds5/Cols/2, T = Tiers7[C], Side = std::min(2,T/2);
+			for (int M = 0; M < Maps3; ++M) for (int I = 0; I < Seeds; ++I)
+			{
+				Match G; unsigned D; Start(G,Where[M],I,T,D);
+				for (int N = 0; N < 2; ++N) Put(G,K,P ? Side : T,P ? T : Side,D,K == Volume || (P && (K == Fan || K == Light)));
+				Cell[J] += Strength(G,Troubles[X])/float(Maps3*Seeds);
 			}
 		});
-		std::printf("%-24s","waves gained at tier"); for (int T = 0; T < 7; ++T) std::printf("%8d",T); std::puts("");
-		std::printf("%-24s","team alone reaches"); for (float B : Base) std::printf("%8.1f",B); std::puts("");
-		for (int K = 0; K < Kinds; ++K) for (int P = 0; P < 2; ++P)
+		std::puts("How many times more health a small team can take with two of these added.");
+		for (int C = 0; C < Cols; ++C)
 		{
-			std::printf("%-14s %-9.9s",Kits[K].Name,P ? Kits[K].Right : Kits[K].Left);
-			for (int T = 0; T < 7; ++T) std::printf("%8.1f",C[K*14+P*7+T].Sum/(3.f*Seeds)-Base[T]);
-			std::puts("");
+			std::printf("\nTier %d                  ",Tiers7[C]); for (const auto& X : Troubles) std::printf("%8s",X.Name); std::puts("    mean");
+			for (int K = 0; K < Kinds; ++K) for (int P = 0; P < 2; ++P)
+			{
+				if (P && !Tiers7[C]) continue;
+				std::printf("%-14s %-9.9s",Kits[K].Name,Tiers7[C] ? P ? Kits[K].Right : Kits[K].Left : "");
+				float Sum = 0;
+				for (int X = 0; X < Kinds5; ++X) { const float V = Cell[size_t((K*2+P)*Cols+C)*Kinds5+X]-Base[C*Kinds5+X]; Sum += V/Kinds5; std::printf("%8.1f",std::pow(2.f,V)); }
+				std::printf("%8.2f\n",std::pow(2.f,Sum));
+			}
 		}
 	}
 	void MergeLab(int Seeds)
@@ -194,7 +222,7 @@ int main(int argc, char** argv)
 {
 	const std::string Mode = argc > 1 ? argv[1] : "";
 	const int Seeds = argc > 2 ? std::max(1,std::atoi(argv[2])) : 2;
-	if (Mode == "lab") Lab(Seeds);
+	if (Mode == "lab") Lab(Seeds,argc > 3 ? 1 : 2);
 	else if (Mode == "merges") MergeLab(Seeds);
 	else Check();
 	return Failed ? 1 : 0;

@@ -106,7 +106,7 @@ namespace Tide
 		// Down is a twin waiting for the other, Under a dive, Soft a moment in which everything hurts more, Side a borrowed shirt.
 		float Down = 0, Under = 0, Soft = 0, Side = 0, SideHit = 0, Beat = 0, Lost = 0;
 		int Stage = 0, Ring = 0, Purse = 0, Throws = 0;
-		int Iced = 0, Team = 0; // Iced 1 takes double damage, 2 also bursts. Team is what the shirt can do: 1 pompoms, 2 hand-me-downs, 4 trophies.
+		int Iced = 0, Worn = 0, Team = 0; // Iced 1 takes double damage, 2 also bursts. Team is what the shirt can do: 1 pompoms, 2 hand-me-downs, 4 trophies.
 		unsigned Struck = 0;
 		float SideFull = 0;
 		bool Linked = false;

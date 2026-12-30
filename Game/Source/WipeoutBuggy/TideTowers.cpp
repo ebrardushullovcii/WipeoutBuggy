@@ -18,7 +18,7 @@ namespace Tide
 		{ "Max Volume", "max", "Big talk", "Audiobook", "Never shoots. Towers around him hit harder and stay awake.", 120, 200, 1, 0, 0, false },
 		{ "Auntie Ouch", "ouch", "Playtime", "Sharp lessons", "Puts sleeping urchins on the path. Armour doesn't help.", 80, 165, 1.7f, 15, Spine, false },
 		{ "Sublet", "sublet", "Property", "Always moving", "Pinches whoever has the most health.", 115, 210, 1.4f, 36, Blow, false, Aim::Strong },
-		{ "Tank Topps", "topps", "Team spirit", "Star signing", "Whoever gets a free shirt fights for you.", 110, 205, 2.8f, 13, Blow, false },
+		{ "Tank Topps", "topps", "Team spirit", "Star signing", "Whoever gets a free shirt fights for you.", 110, 205, 2.8f, 7, Blow, false },
 		{ "Norbert", "norbert", "Scenic route", "Rush hour", "Sends a surfer a long way back up the path.", 100, 185, 2.6f, 10, Blow, false },
 		{ "Clamantha", "clamantha", "Savings", "Loan shark", "Pays a bonus after every wave.", 150, 170, 2.4f, 0, Blow, true, Aim::Strong }
 	};
@@ -96,7 +96,7 @@ namespace Tide
 			  { "Size XXXL", "Shirts fit the big ones now" }, { "Trophy cabinet", "Every wipeout adds time to the shirt" }, { "Transfer of the Century", "Ability: sign a boss for a few seconds", 45 } } },
 		{ // Norbert
 			{ { "Group ticket", "Two at a time" }, { "Scenic view", "The detour gets longer" }, { "Roundabout", "They walk round in a circle first" },
-			  { "Guided tour", "Four at a time, too busy looking to protect themselves" }, { "Coach parties", "The big ones follow the sign too" }, { "Spaghetti Junction", "Ability: everyone in reach goes round in circles", 40 } },
+			  { "Guided tour", "Five at a time, too busy looking to protect themselves" }, { "Coach parties", "Eight at a time, and the big ones follow too" }, { "Spaghetti Junction", "Ability: everyone in reach goes round in circles", 40 } },
 			{ { "Heavy signs", "Falling signs hurt" }, { "Wet paint", "They slip on the line and slow down" }, { "The Number 9", "A bus drives up the path and takes nobody along" },
 			  { "Request stop", "They wait for the bus in one neat heap" }, { "Double-decker", "A wider bus that flattens the big ones" }, { "Rush Hour", "Ability: buses on every path", 35 } } },
 		{ // Clamantha
