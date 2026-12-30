@@ -5713,7 +5713,10 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		// without requiring the separate race tracks.
 		if (OnlyCase == "defense-maps")
 		{
-			if (!C.OtherMap || std::string(C.OtherMap) == "SaltRush") continue;
+			// Match the eight exports in the defense job. Race-specific cases still run
+			// in the normal suite whenever their track has been exported.
+			static const std::set<std::string> DefenseMaps = { "Coast", "Redwater", "Dam", "Ship", "Corn", "Airport", "Ski", "Moon" };
+			if (!C.OtherMap || !DefenseMaps.count(C.OtherMap)) continue;
 		}
 		else if (!OnlyCase.empty() && OnlyCase != C.Name) continue;
 		if (C.OtherMap && !fs::exists(Maps + "/" + C.OtherMap + ".bin"))
