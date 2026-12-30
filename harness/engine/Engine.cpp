@@ -9,30 +9,80 @@ UObjectBase_::UObjectBase_() : Class_(GNew_.Class), Outer_(GNew_.Outer), Name_(G
 bool ObjectAlive_(const UObject* O) { return O && !O->bGarbage_; }
 FString GetNameSafe(const UObject* O) { return O ? O->GetName() : FString(TEXT("None")); }
 FString UObjectBase_::GetPathName(const UObject*) const { return (Outer_ ? Outer_->GetPathName() + TEXT(".") : FString()) + GetName(); }
-UClass* NewClass_(const char* Name, UClass* Super, UObject* (*Make)())
+UClass* NewClass_(const char* Name, UClass* Super, UObject* (*Make)(), const char* ConfigIni)
 {
-	UClass* C = new UClass(); C->CppName = Name; C->Super_ = Super; C->Make = Make; if (Super) { C->Line = Super->Line; C->Props = Super->Props; } C->Line.push_back(C);
+	UClass* C = new UClass(); C->CppName = Name; C->ConfigIni = ConfigIni && *ConfigIni ? FString(ConfigIni) : Super ? Super->ConfigIni : FString(); C->Super_ = Super; C->Make = Make; if (Super) { C->Line = Super->Line; C->Props = Super->Props; } C->Line.push_back(C);
 	C->Name_ = FName(Name + (Name[0] == 'U' || Name[0] == 'A' ? 1 : 0)); FillProps_(C); AllClasses_().push_back(C); return C;
 }
 UClass* UClass::Find(const char* Name) { for (UClass* C : AllClasses_()) if (C->CppName == Name) return C; return nullptr; }
-FProperty* UClass::FindPropertyByName(FName N) const { for (FFloatProperty* P : Props) if (P->GetFName() == N) return P; return nullptr; }
+FProperty* UClass::FindPropertyByName(FName N) const { for (FProperty* P : Props) if (P->GetFName() == N) return P; return nullptr; }
 UObject* UClass::GetDefaultObject()
 {
 	if (Default || !Make) return Default;
 	GNew_ = { this, nullptr, FName(*(TEXT("Default__") + GetName())), RF_ClassDefaultObject }; Default = Make();
-	for (UClass* C : Line) for (FFloatProperty* P : Props) { float V; if (GConfig->GetFloat(*(TEXT("/Script/WipeoutBuggy.") + C->GetName()), *P->GetName(), V, GGameIni)) P->In_<float>(Default) = V; }
+	for (UClass* C : Line)
+	{
+		const FString& Ini = C->ConfigIni.IsEmpty() ? GGameIni : C->ConfigIni;
+		const FString Section = TEXT("/Script/WipeoutBuggy.") + C->GetName();
+		for (FProperty* P : Props) { FString V; if (GConfig->GetString(*Section, *P->GetName(), V, Ini)) P->ImportText_InContainer(*V, Default, Default, PPF_None); }
+	}
 	Default->PostInitProperties(); return Default;
 }
-void FProperty::CopyCompleteValue_InContainer(void* To, const void* From) const { In_<float>(To) = In_<float>(From); }
-void FProperty::ExportTextItem_InContainer(FString& Out, const void* P, const void*, UObject*, int32, UObject*) const { Out += FString::Printf(TEXT("%f"), In_<float>(P)); }
-const TCHAR* FProperty::ImportText_InContainer(const TCHAR* S, void* P, UObject*, int32) const { In_<float>(P) = FCString::Atof(S); return S + FCString::Strlen(S); }
+void FProperty::CopyCompleteValue_InContainer(void* To, const void* From) const
+{
+	if (Kind_ == 'f') In_<float>(To) = In_<float>(From);
+	else if (Kind_ == 'i') In_<int32>(To) = In_<int32>(From);
+	else if (Kind_ == 'b') In_<bool>(To) = In_<bool>(From);
+	else if (Kind_ == 'u') for (const FProperty* F : Fields_) F->CopyCompleteValue_InContainer(static_cast<char*>(To) + At_, static_cast<const char*>(From) + At_);
+}
+void FProperty::ExportTextItem_InContainer(FString& Out, const void* P, const void*, UObject*, int32, UObject*) const
+{
+	if (Kind_ == 'f') Out += FString::Printf(TEXT("%f"), In_<float>(P));
+	else if (Kind_ == 'i') Out += FString::Printf(TEXT("%d"), In_<int32>(P));
+	else if (Kind_ == 'b') Out += In_<bool>(P) ? TEXT("True") : TEXT("False");
+	else if (Kind_ == 'u')
+	{
+		Out += TEXT("(");
+		const char* Base = static_cast<const char*>(P) + At_;
+		for (size_t i = 0; i < Fields_.size(); ++i)
+		{
+			if (i) Out += TEXT(",");
+			Out += Fields_[i]->GetName() + TEXT("=");
+			Fields_[i]->ExportTextItem_InContainer(Out, Base, nullptr, nullptr, PPF_None);
+		}
+		Out += TEXT(")");
+	}
+}
+const TCHAR* FProperty::ImportText_InContainer(const TCHAR* S, void* P, UObject* Owner, int32 Flags) const
+{
+	const FString Trimmed = FString(S).TrimStartAndEnd();
+	if (Kind_ == 'f') In_<float>(P) = FCString::Atof(*Trimmed);
+	else if (Kind_ == 'i') In_<int32>(P) = FCString::Atoi(*Trimmed);
+	else if (Kind_ == 'b') In_<bool>(P) = Trimmed.ToBool();
+	else if (Kind_ == 'u')
+	{
+		FString Inner = Trimmed;
+		if (Inner.StartsWith(TEXT("(")) && Inner.EndsWith(TEXT(")"))) Inner = Inner.Mid(1, Inner.Len() - 2);
+		TArray<FString> Parts;
+		Inner.ParseIntoArray(Parts, TEXT(","), true);
+		char* Base = static_cast<char*>(P) + At_;
+		for (const FString& Part : Parts)
+		{
+			FString K, V;
+			if (!Part.Split(TEXT("="), &K, &V)) continue;
+			K = K.TrimStartAndEnd(); V = V.TrimStartAndEnd();
+			for (const FProperty* F : Fields_) if (F->GetName() == K) { F->ImportText_InContainer(*V, Base, Owner, Flags); break; }
+		}
+	}
+	return S + FCString::Strlen(S);
+}
 FName MakeUniqueObjectName(UObject*, const UClass* C, FName Base) { static std::unordered_map<std::string, int> N; const FString B = Base.IsNone() ? C->GetName() : Base.ToString(); return FName(*FString::Printf(TEXT("%s_%d"), *B, N[ToUtf8(*B)]++)); }
 static AActor* OwnerOf(UObject* O) { while (O) { if (AActor* A = Cast<AActor>(O)) return A; O = O->GetOuter(); } return nullptr; }
 UObject* NewObject_(UClass* C, UObject* Outer, FName Name, EObjectFlags F)
 {
 	if (!C->Make) HarnessFail(("this class can't be made: " + C->CppName).c_str(), __FILE__, __LINE__);
 	UObject* Like = C->Props.empty() ? nullptr : C->GetDefaultObject();
-	GNew_ = { C, Outer, Name.IsNone() ? MakeUniqueObjectName(Outer, C) : Name, F }; UObject* O = C->Make(); if (Like) for (const FFloatProperty* P : C->Props) P->CopyCompleteValue_InContainer(O, Like);
+	GNew_ = { C, Outer, Name.IsNone() ? MakeUniqueObjectName(Outer, C) : Name, F }; UObject* O = C->Make(); if (Like) for (const FProperty* P : C->Props) P->CopyCompleteValue_InContainer(O, Like);
 	if (UActorComponent* X = Cast<UActorComponent>(O)) { X->Owner_ = OwnerOf(Outer); if (X->Owner_) X->Owner_->Comps_.Add(X); }
 	if (!O->bDefault_) { GAllObjects_.push_back(O); O->PostInitProperties(); } return O;
 }
