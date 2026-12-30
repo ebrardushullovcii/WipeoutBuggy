@@ -1,6 +1,6 @@
 # Placement check for rounds and original races
 
-The 30 December pass looked at 46,573 exported placements across 15 levels. It found 134 scenery objects to adjust in rounds and 43 in the original races, plus one race item box whose model cut into a ramp. Counts below are objects changed. A building with separate windows counts once. Moving one of two overlapping objects counts once.
+The 30 December pass looked at 46,573 exported placements across 15 levels. It found 137 scenery objects to adjust in rounds and 43 in the original races, plus one race item box whose model cut into a ramp. Counts below are objects changed. A building with separate windows counts once. Moving one of two overlapping objects counts once.
 
 ## Repeat it
 
@@ -19,7 +19,7 @@ Use the coordinates in the reports to review the scene. They use Blender axes in
 | Level | Changed | What moved | Art to export again, relative to `art/` |
 |---|---:|---|---|
 | Coast | 12 | Six pairs of palms and myrtles on the outer rocks | `map-coast/map-coast.blend` |
-| Redwater | 7 | Three boats on the dry starting grid, a cactus and three clumps of flowers | `map-redwater/redwater-look.blend` |
+| Redwater | 10 | Three boats on the dry starting grid, a cactus, three clumps of flowers and three signs 34 cm from their walls | `map-redwater/redwater-look.blend` |
 | Dam | 24 | Ferns along the seam with the outer land | `map-dam/map-dam.blend` |
 | Ship | 0 | The cabin roofs form a driving route. The flowers stand in boxes | None |
 | Corn | 69 | 62 trees, five cows, a tractor and a farmhouse with its windows | `map-corn/corn-look.blend` |
@@ -29,7 +29,7 @@ Use the coordinates in the reports to review the scene. They use Blender axes in
 
 Use `Game/Tools/export_art.py` and `Game/Tools/round_scenery.csv` together. From Game/Tools run `.\Import-Art.ps1 -Only map -Map Corn` once for each changed level, replacing Corn with its name. Use a fresh Blender export. The changes affect level placement and four Airport meshes named `Way_sign_0_float` through `Way_sign_3_float`. Paired diagnostic views are in the affected map folders under `renders/placement-check.jpg`.
 
-All 296 tower markers had connected walking cells nearby. The 96 chest coordinates and walking grid fingerprints matched the passing buggy trials in `data/loot-checked.json`. The walking check alone missed Coast 03 and 08, Redwater 04 and 05, and Dam 08. The road to a roof or bridge and the flight of the car can differ from a walking route. Coast's Spray sits above the blowhole and Spring is in the pool above the falls. Those chest spots stayed as authored. The checker reads the saved trials. To drive them again with fresh harness maps run `python harness/harness.py chests`. The walking check cannot establish that every car or every tower type fits.
+All 296 tower markers had a connected approach when unlocked. The test reserves one grid cell on each side of a route from the start area, then looks within five metres of each marker and two metres of its height. It checks each water stage, including Dam’s changing shoreline, and both Airport grids. Six Dam sites were isolated before their unlock waves. Four gained access at stage 4 and two at stage 11. The 96 chest coordinates and walking grid fingerprints matched the passing buggy trials in `data/loot-checked.json`. The walking check alone missed Coast 03 and 08, Redwater 04 and 05, and Dam 08. The road to a roof or bridge and the flight of the car can differ from a walking route. Coast's Spray sits above the blowhole and Spring is in the pool above the falls. Those chest spots stayed as authored. The checker reads the saved trials. To drive them again with fresh harness maps run `python harness/harness.py chests`. The walking check cannot establish that every car or every tower type fits.
 
 ## Original races
 

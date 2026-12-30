@@ -305,9 +305,71 @@ def grid(name):
         yield wave, z, good, np.array([x0, y0])/100, cell/100
 
 
+def from_start(dry, start, reach):
+    """Flood dry cells with room to either side. A blocked outer rim keeps neighbour indices safe."""
+    room = np.zeros_like(dry)
+    room[1:-1, 1:-1] = (dry[1:-1, 1:-1] & dry[:-2, 1:-1] & dry[2:, 1:-1]
+                         & dry[1:-1, :-2] & dry[1:-1, 2:])
+    a, b = start
+    seeds = np.zeros_like(room)
+    seeds[max(0, b-reach):b+reach+1, max(0, a-reach):a+reach+1] = True
+    # The start can be inside the garage. Take the largest connected area
+    # touching the start region rather than jumping across a wall elsewhere.
+    remaining = bytearray(room.tobytes())
+    w = room.shape[1]
+    largest = []
+    for seed in np.flatnonzero(room & seeds).tolist():
+        if not remaining[seed]:
+            continue
+        remaining[seed] = 0
+        found = [seed]
+        for i in found:
+            for j in (i-1, i+1, i-w, i+w):
+                if remaining[j]:
+                    remaining[j] = 0
+                    found.append(j)
+        if len(found) > len(largest):
+            largest = found
+    home = np.zeros_like(room)
+    home.flat[largest] = True
+    return home
+
+
+def tower_approaches(name, markers, stages, sites):
+    """Keep a cell of clearance around a route from the start region.
+    This is a grid screen for pinch points, not a substitute for a drive."""
+    spawn = np.array(markers['PlayerStart']['matrix'])[:2, 3]
+    for wave, height, dry, origin, cell in stages:
+        start = np.floor((spawn - origin)/cell).astype(int)
+        home = from_start(dry, start, math.ceil(10/cell))
+        for row in sites:
+            if wave < int(row['FromWave']):
+                continue
+            key = 'TowerSquare_%02d' % int(row['Site'])
+            p = np.array(markers[key]['matrix'])[:3, 3]
+            i, j = np.floor((p[:2] - origin)/cell).astype(int)
+            if not (0 <= i < height.shape[1] and 0 <= j < height.shape[0]):
+                yield name, row['Name'], p, wave
+                continue
+            r = math.ceil(5/cell)
+            region = np.s_[max(0, j-r):j+r+1, max(0, i-r):i+r+1]
+            y, x = np.ogrid[max(0, j-r):min(height.shape[0], j+r+1),
+                            max(0, i-r):min(height.shape[1], i+r+1)]
+            close = ((x-i)**2 + (y-j)**2)*cell**2 <= 25
+            if not (close & home[region] & (abs(height[region]-p[2]) < 2)).any():
+                yield name, row['Name'], p, wave
+
+
 def round_checks(scene, name, markers):
     stages = list(grid(name))
     _, height, dry, origin, step = stages[-1]
+    sites = rows('map_sites', name)
+    routes = [(name, stages)]
+    if name == 'Airport':
+        routes.append(('airport-flight9', list(grid('airport-flight9'))))
+    for level, layers in routes:
+        for level_name, key, pos, wave in tower_approaches(level, markers, layers, sites):
+            scene.flag('narrow approach', key, pos, wave, level_name)
     checked = json.loads((DATA / 'loot-checked.json').read_text())[name]
     digest = hashlib.sha256((DATA / ('ground-' + name.lower() + '.bin.gz')).read_bytes()).hexdigest()
     for table in ('map_sites', 'map_loot_spots', 'find_spots'):
@@ -347,7 +409,7 @@ def round_checks(scene, name, markers):
             if obj:
                 scene.flag('occupied', key, (x, y, z), ceiling - z, obj.name)
     if name == 'Airport':
-        _, after, open_cells, _, _ = list(grid('airport-flight9'))[-1]
+        _, after, open_cells, _, _ = routes[-1][1][-1]
         for table in ('map_sites', 'map_loot_spots', 'find_spots'):
             for row in rows(table, name):
                 x, y = float(row['X']), float(row['Y'])
