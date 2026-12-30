@@ -183,6 +183,7 @@ namespace
 TArray<USoundBoard::FTrim>& USoundBoard::Trims()
 {
 	static TArray<FTrim> All = {
+		{ "car_hit", TEXT("Fine-tuning: a hit on your car"), "TrimCarHit", 3.f, 3.f },
 		{ "chest_appear", TEXT("Fine-tuning: a chest appears"), "TrimChest", -1.5f, -1.5f }, // it whistles through everything
 		{ "tower_alarm", TEXT("Fine-tuning: a tower calls for help"), "TrimAlarm", 2.f, 2.f },
 		{ "car_repair", TEXT("Fine-tuning: the car gets repaired"), "TrimRepair", -2.f, -2.f }, // good news that hid the alarm
@@ -435,6 +436,10 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 {
 	FSound* S = Find(Name);
 	if (!S || !IsValid(Place) || !GEngine || (!GEngine->UseSound() && !Heard)) return;
+	// Surfers can still be swinging at towers while the score is up. Let the last hit ring out,
+	// but don't call the player back to defend a tower after the round is over.
+	if (bQuietResults && Round && Round->IsOver() &&
+		(Name == "tower_alarm" || Name == "tower_hit" || Name == "breaker_smash" || Name == "carrier_attack" || Name.ToString().EndsWith(TEXT("_knocked")))) return;
 	if (Delay > 0.f)
 	{
 		// Later, from the beginning. A sound that is stopped to wait is gone for good, because it cleans up after itself.
@@ -698,7 +703,13 @@ void USoundBoard::Follow(float Dt)
 	if (bLow && !bCrit) Start(CarCritical, nullptr, 1.f);
 	bCrit = bLow;
 	Loop(CarCritLoop, bLow ? 1.f : 0.f, Dt);
-	Loop(TankAlarmLoop, bLive && Round->GetPhase() == ERoundPhase::Fighting && Round->TankLook() == 2 ? .7f : 0.f, Dt);
+	float Alarm = 0.f;
+	if (bLive && Round->GetPhase() == ERoundPhase::Fighting && Round->TankLook() == 2)
+	{
+		const FSound* Call = Find(TankAlarmLoop);
+		Alarm = Call && Round->Crowd()->Clock() - Round->News.TankLookChanged < Call->Seconds ? TankCall : TankRepeat;
+	}
+	Loop(TankAlarmLoop, Alarm, Dt);
 	// Weapons and the closest chest say what should hum. The world is quiet while it stands still.
 	const bool bStill = Round->GetWorld()->IsPaused();
 	if (Round->Arms()) for (const TPair<FName, float>& L : Round->Arms()->Loops) Loop(L.Key, bStill || Round->IsOver() ? 0.f : L.Value, Dt, 5.f);

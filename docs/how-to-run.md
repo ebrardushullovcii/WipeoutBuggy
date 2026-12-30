@@ -303,6 +303,10 @@ Robot rounds (`-RoundTest=`) play without the two cheats even then: "Health neve
 
 **Adding a page or a line:** see the example at the top of `Game/Source/WipeoutBuggy/TuneMenu.h`. A page can live in any .cpp file.
 
+### Warnings on the Sound page
+
+**A hit on your car** starts at +3 dB. **Tank in danger** has two levels. When the tank drops to 35%, the first three seconds play at 100% and repeats play at 70%. **Quiet tower sounds on the results screen** lets the last hit finish and stops new attacks and alarms from sounding after the round ends. To hear the earlier mix, set the hit to 0 dB, both alarms to 70% and the switch off. Reset each line to go back.
+
 ### Breaking waves on the Crowd page
 
 Breaking waves and smaller weapon effects both start on. Switch either off for a comparison while driving. Reset turns it back on. An explicit saved setting still wins when you update the game.
