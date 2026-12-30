@@ -2,6 +2,7 @@
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "FxField.h"
+#include "MapTables.h"
 #include "TripGround.h"
 #include "TripSettings.h"
 
@@ -65,6 +66,24 @@ void ARoadTrip::Landed(const FBuggyLanding& Touch, float Earned)
 	}
 }
 
+namespace
+{
+	// The lands drive like today's maps, so these are the maps' own numbers from F1.
+	const FMapValue MoonAir(TEXT("Moon"), TEXT("AirGravity")), MoonGround(TEXT("Moon"), TEXT("GroundGravity")), MoonFlip(TEXT("Moon"), TEXT("FlipAfter"));
+	const FMapValue Lean(TEXT("Ship"), TEXT("Lean")), LeanEvery(TEXT("Ship"), TEXT("Every")), LeanOver(TEXT("Ship"), TEXT("LeanOver")), LeanStay(TEXT("Ship"), TEXT("LeanStay")),
+		LeanPulls(TEXT("Ship"), TEXT("CarShare")), LeanSlides(TEXT("Ship"), TEXT("CarSlides"));
+
+	/** How far the deck leans, in degrees: slowly over, a while there, slowly back, and the next time to the other side. */
+	float DeckLean(float Seconds)
+	{
+		const float To = FMath::Max(LeanOver.Get(), .5f), Stay = LeanStay, Every = FMath::Max(LeanEvery.Get(), 2.f * To + Stay);
+		const int32 Turn = FMath::FloorToInt32(Seconds / Every);
+		const float T = Seconds - Turn * Every;
+		const float K = T < To ? T / To : T < To + Stay ? 1.f : FMath::Max(1.f - (T - To - Stay) / To, 0.f);
+		return Lean * K * K * (3.f - 2.f * K) * (Turn % 2 ? -1.f : 1.f);
+	}
+}
+
 void ARoadTrip::ChangeLand(float Dt)
 {
 	const FVector At = Buggy->GetActorLocation();
@@ -90,7 +109,7 @@ void ARoadTrip::ChangeLand(float Dt)
 			TEXT("<  ") + Left.DisplayName + TEXT("     /     ") + Right.DisplayName + TEXT("  >");
 	}
 	FMapForces Forces;
-	float Through = 1.f;
+	float Through = 1.f, Tilt = 0.f;
 	const float Pool = Land->PoolShare(XY, Mix, Land->Height(XY));
 	if (TripSettings::bPowers)
 	{
@@ -98,11 +117,19 @@ void ARoadTrip::ChangeLand(float Dt)
 		{
 			const FLandZone& Z = Land->AllZones()[Mix.Zone[i]];
 			Forces.Grip += Mix.Share[i] * (FMath::Lerp(Z.Grip, Z.PoolGrip, Pool) - 1.f);
-			Forces.AirGravity += Mix.Share[i] * (Z.AirGravity - 1.f);
-			if (Z.Name == "Ship") Forces.Pull.Y += Mix.Share[i] * 260.f * FMath::Sin(News.RoundSeconds * .85f);
+			if (Z.Name == "Moon")
+			{
+				Forces.AirGravity += Mix.Share[i] * (MoonAir - 1.f);
+				Forces.GroundGravity += Mix.Share[i] * (MoonGround - 1.f);
+				if (Mix.Zone[i] == Mix.Main) Forces.FlipMinAir = MoonFlip;
+			}
+			else Forces.AirGravity += Mix.Share[i] * (Z.AirGravity - 1.f);
+			if (Z.Name == "Ship") Tilt = Mix.Share[i] * DeckLean(News.RoundSeconds);
 		}
 		const FVector2f Belt = Land->Belt(XY, Mix) * TripSettings::Belts * 100.f;
-		Forces.Carry = FVector(Belt.X, Belt.Y, 0.);
+		// In the air the deck's lean pulls, but not all through a long flight. On the ground the car slides down a little.
+		Forces.Pull.Y = -981.f * FMath::Sin(FMath::DegreesToRadians(Tilt)) * LeanPulls / 100.f * FMath::Clamp(3.f - State.AirTime, 0.f, 1.f);
+		Forces.Carry = FVector(Belt.X, Belt.Y - Tilt / 6.f * LeanSlides * 100.f, 0.);
 		// A runway is for taking off.
 		if (State.GroundedWheels) Buggy->AddBoost(Dt * .3f * Land->Runway(XY, Mix));
 		if (Zone.Pattern == ELandPattern::Fields && State.GroundedWheels && Land->InField(XY)) Through = .86f;

@@ -12,6 +12,7 @@ What's decided about the game, and what's still open. Read this before you chang
 
 ### Road Trip, the survivor mode · 30 December 2026
 
+- **It is a mode of the same 3D game, like Arena or URF in League of Legends:** the same engine, car, models and quality, only another way to play. Where it differs from the rounds for no reason, the rounds are right. The browser version is only for quick tries.
 - **No base and no towers.** Only the car, on land that never ends and is different on every trip.
 - **You win after about 20 minutes.** It was 12 minutes at first, which he found too short.
 - **Endless after that, whenever the player wants it.** It keeps getting harder, so no car lasts forever.
