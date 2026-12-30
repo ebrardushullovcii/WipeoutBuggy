@@ -40,12 +40,31 @@ public:
 	virtual bool HandleKeyDownEvent(FSlateApplication&, const FKeyEvent& E) override
 	{
 		if (!Owner.IsValid()) return false;
+		const FKey K = E.GetKey();
+		if (K.IsGamepadKey())
+		{
+			// A press already held when F1 opened belongs to the game. Conversely, even B's
+			// release and repeats belong here when that B closed F1 above a card.
+			if (E.IsRepeat() && Captured.Contains(K))
+			{
+				if (Owner->IsOpen()) Owner->Key(K, true);
+				return true;
+			}
+			if (!Owner->IsOpen() || !UTunePanel::KeysOn()) return false;
+			if (K != EKeys::Gamepad_DPad_Up && K != EKeys::Gamepad_DPad_Down &&
+				K != EKeys::Gamepad_DPad_Left && K != EKeys::Gamepad_DPad_Right &&
+				K != EKeys::Gamepad_LeftShoulder && K != EKeys::Gamepad_RightShoulder &&
+				K != EKeys::Gamepad_FaceButton_Bottom && K != EKeys::Gamepad_FaceButton_Right) return false;
+			if (!E.IsRepeat()) { Captured.AddUnique(K); Owner->Key(K, false); }
+			return true;
+		}
 		const bool bPlain = !E.IsAltDown() && !E.IsControlDown();
 		if (bPlain && FProblems::Key(Owner->World(), E)) return true;
 		// Alt+F4 and the like still go to the system. Both together are AltGr, which only writes.
 		if (!E.IsCommandDown() && (!E.IsAltDown() || E.IsControlDown()) && Owner->Type(E.GetKey(), E.GetCharacter(), E.IsControlDown() && !E.IsAltDown(), E.IsRepeat())) return true;
 		return bPlain && Owner->Key(E.GetKey(), E.IsRepeat());
 	}
+	virtual bool HandleKeyUpEvent(FSlateApplication&, const FKeyEvent& E) override { return Captured.Remove(E.GetKey()) != 0; }
 	virtual bool HandleMouseButtonDownEvent(FSlateApplication&, const FPointerEvent& E) override { return Owner.IsValid() && Owner->MouseDown(E.GetScreenSpacePosition(), E.GetEffectingButton()); }
 	virtual bool HandleMouseButtonDoubleClickEvent(FSlateApplication&, const FPointerEvent& E) override { return Owner.IsValid() && Owner->MouseDown(E.GetScreenSpacePosition(), E.GetEffectingButton()); }
 	virtual bool HandleMouseButtonUpEvent(FSlateApplication&, const FPointerEvent& E) override { return Owner.IsValid() && Owner->MouseUp(E.GetEffectingButton()); }
@@ -54,6 +73,7 @@ public:
 
 private:
 	TWeakObjectPtr<UTunePanel> Owner;
+	TArray<FKey> Captured;
 };
 
 namespace
@@ -370,6 +390,11 @@ bool UTunePanel::Tick(float)
 		if (UGameViewportClient* View = GetGameInstance()->GetGameViewportClient()) View->RemoveViewportWidgetContent(Note.ToSharedRef());
 		Note.Reset();
 	}
+	if (bOpen && Panel && Panel->SaveAfter > 0. && Now >= Panel->SaveAfter && Panel->Held.Part == ETunePart::None)
+	{
+		Panel->SaveAfter = 0.;
+		if (bUnsaved) { bUnsaved = false; Save(); }
+	}
 	if (bOpen && Panel && Now >= NextStep && (Panel->Held.Part == ETunePart::Less || Panel->Held.Part == ETunePart::More))
 	{
 		NextStep = Now + 0.06;
@@ -444,24 +469,63 @@ bool UTunePanel::Key(const FKey& K, bool bRepeat)
 	if (K == EKeys::F1) { if (!bRepeat) Open(!bOpen); return true; }
 	if (K == EKeys::F2) { if (!bRepeat) PickSetup(Setup + 1); return true; }
 	if (!bOpen || !Pages.IsValidIndex(Page)) return false;
+	const bool bPad = K.IsGamepadKey();
+	if (bPad && !KeysOn()) return false;
+	if (Panel) { Panel->bPadHints = bPad; if (!bPad) Panel->PadDirection = FKey(); }
+	if (K == EKeys::Gamepad_FaceButton_Right) { if (!bRepeat) Open(false); return true; }
+	const FKey Nav = K == EKeys::Gamepad_DPad_Up ? EKeys::Up : K == EKeys::Gamepad_DPad_Down ? EKeys::Down :
+		K == EKeys::Gamepad_DPad_Left ? EKeys::Left : K == EKeys::Gamepad_DPad_Right ? EKeys::Right :
+		K == EKeys::Gamepad_LeftShoulder ? EKeys::PageUp : K == EKeys::Gamepad_RightShoulder ? EKeys::PageDown :
+		K == EKeys::Gamepad_FaceButton_Bottom ? EKeys::Enter : K;
+	if (bPad && Nav == K) return false;
+	if (bPad && Panel)
+	{
+		if (!bRepeat)
+		{
+			Panel->PadDirection = Nav; Panel->PadSince = FPlatformTime::Seconds();
+			Panel->PadPage = Page; Panel->PadLine = bSearching ? PickedFound : Picked;
+		}
+		else if (Panel->PadDirection != Nav || Panel->PadPage != Page ||
+			((Nav == EKeys::Left || Nav == EKeys::Right) && Panel->PadLine != (bSearching ? PickedFound : Picked))) return true;
+		if (bSearching)
+		{
+			if (Nav == EKeys::Up || Nav == EKeys::Down || Nav == EKeys::Left || Nav == EKeys::Right || Nav == EKeys::Enter)
+			{
+				const auto View = Panel;
+				TGuardValue<bool> Navigating(View->bPadSearch, true);
+				Type(Nav, 0, false, bRepeat);
+				return true;
+			}
+			StopSearch();
+		}
+	}
 	if (bFromSearch)
 	{
 		bFromSearch = false;
-		if (K == EKeys::BackSpace && bGroups) { StartSearch(Typed); return true; }
+		if (Nav == EKeys::BackSpace && bGroups) { StartSearch(Typed); return true; }
 	}
 	TArray<FTuneLine>& Lines = Pages[Page].Lines;
-	if (K == EKeys::Tab || K == EKeys::PageDown || K == EKeys::PageUp) { if (!bRepeat) Turn(K == EKeys::PageUp ? -1 : 1); return true; }
+	if (Nav == EKeys::Tab || Nav == EKeys::PageDown || Nav == EKeys::PageUp) { if (!bRepeat) Turn(Nav == EKeys::PageUp ? -1 : 1); return true; }
 	const TArray<int32> Seen = ShownLines(Page);
-	if (Seen.IsEmpty()) return false;
+	if (Seen.IsEmpty()) return bPad;
 	int32 At = Seen.Find(Picked);
 	if (At == INDEX_NONE) { At = 0; Picked = Seen[0]; } // the picked one went with its race
 	FTuneLine& L = Lines[Picked];
-	if (K == EKeys::Up || K == EKeys::Down) { At = (At + (K == EKeys::Up ? Seen.Num() - 1 : 1)) % Seen.Num(); Picked = Seen[At]; if (Panel) Panel->Follow(At); return true; }
-	if (K == EKeys::Left || K == EKeys::Right) { ChangeLine(Picked, K == EKeys::Right ? 1 : -1); return true; }
+	if (Nav == EKeys::Up || Nav == EKeys::Down) { At = (At + (Nav == EKeys::Up ? Seen.Num() - 1 : 1)) % Seen.Num(); Picked = Seen[At]; if (Panel) Panel->Follow(At); return true; }
+	if (Nav == EKeys::Left || Nav == EKeys::Right)
+	{
+		if (!(bPad && bRepeat && L.bSwitch)) ChangeLine(Picked, Nav == EKeys::Right ? 1 : -1);
+		return true;
+	}
 	// Never let Enter through while the menu is open: in a round it would start the wave.
-	if (K == EKeys::Enter) { if (L.Press && !bRepeat) { Tell(L); L.Press(); } return true; }
-	if (K == EKeys::Delete) { ResetLine(Picked); return true; }
-	if (K == EKeys::BackSpace)
+	if (Nav == EKeys::Enter)
+	{
+		if (!bRepeat && L.Press) { Tell(L); const TFunction<void()> Do = L.Press; Do(); }
+		else if (bPad && !bRepeat && L.Change && !L.Slide) ChangeLine(Picked, 1);
+		return true;
+	}
+	if (Nav == EKeys::Delete) { ResetLine(Picked); return true; }
+	if (Nav == EKeys::BackSpace)
 	{
 		PickCar(1);
 		for (FTunePage& P : Pages) for (FTuneLine& One : P.Lines) if (!One.bKeep) Reset(One);
@@ -570,13 +634,14 @@ void UTunePanel::OpenFound(int32 Which)
 bool UTunePanel::Type(const FKey& K, uint32 Letter, bool bControl, bool bRepeat)
 {
 	if (!bOpen || !bGroups) return false;
+	if (Panel && !Panel->bPadSearch && !K.IsGamepadKey()) Panel->bPadHints = false;
 	if (!bSearching)
 	{
 		if (K != EKeys::F || !bControl) return false;
 		if (!bRepeat) StartSearch(FString());
 		return true;
 	}
-	// The gamepad keeps driving, and the F keys keep doing what they do.
+	// Pad navigation is translated in Key. Sticks and triggers keep driving.
 	if (K.IsGamepadKey()) return false;
 	for (const FKey& F : { EKeys::F1, EKeys::F2, EKeys::F3, EKeys::F4, EKeys::F5, EKeys::F6, EKeys::F7, EKeys::F8, EKeys::F9, EKeys::F10, EKeys::F11, EKeys::F12 }) if (K == F) return false;
 	if (K == EKeys::Escape) { StopSearch(); return true; }
@@ -596,7 +661,8 @@ bool UTunePanel::Type(const FKey& K, uint32 Letter, bool bControl, bool bRepeat)
 		const FTuneFound On = Found[PickedFound];
 		if (!ShownPages().Contains(On.Page) || !Shows(Pages[On.Page].Lines[On.Line])) { Search(); return true; }
 		const TGuardValue<int32> Its(Page, On.Page);
-		if (K == EKeys::Delete) ResetLine(On.Line); else ChangeLine(On.Line, K == EKeys::Right ? 1 : -1);
+		if (K == EKeys::Delete) ResetLine(On.Line);
+		else if (!(Panel && Panel->bPadHints && bRepeat && Pages[Page].Lines[On.Line].bSwitch)) ChangeLine(On.Line, K == EKeys::Right ? 1 : -1);
 		return true;
 	}
 	const TCHAR C = (TCHAR)Letter;
@@ -613,10 +679,15 @@ void UTunePanel::ChangeLine(int32 Line, int32 Way)
 	if (Locked(L)) { Say(TEXT("Only today's version of a car can be changed")); return; }
 	if (!L.Change) return;
 	Tell(L);
+	// Accelerate sliders only. A switch still changes once and a choice moves by one.
+	if (Panel && Panel->bPadHints && L.Slide && (Panel->PadDirection == EKeys::Left || Panel->PadDirection == EKeys::Right))
+		Way *= FMath::Clamp(1 + int32((FPlatformTime::Seconds() - Panel->PadSince) / .6), 1, 8);
 	L.Change(Way);
 	if (L.Key.IsNone()) return;
 	// Holding a button changes a line many times a second. The file only needs the last one.
-	if (Panel && Panel->Held.Part != ETunePart::None) bUnsaved = true; else Save();
+	if (Panel && Panel->bPadHints) { bUnsaved = true; Panel->SaveAfter = FPlatformTime::Seconds() + .28; }
+	else if (Panel && Panel->Held.Part != ETunePart::None) bUnsaved = true;
+	else Save();
 }
 
 void UTunePanel::ResetLine(int32 Line)
@@ -653,6 +724,7 @@ bool UTunePanel::MouseDown(const FVector2D& At, const FKey& Button)
 	}
 	bFromSearch = false;
 	if (Button != EKeys::LeftMouseButton) return true;
+	Panel->bPadHints = false;
 	Panel->Under = Panel->Held = S;
 	TArray<FTuneLine>& Lines = Pages[Page].Lines;
 	if (S.Part >= ETunePart::Row && S.Part <= ETunePart::Reset) Picked = S.Index;
@@ -700,6 +772,7 @@ bool UTunePanel::MouseMove(const FVector2D& At)
 bool UTunePanel::Wheel(const FVector2D& At, float Clicks)
 {
 	if (!bOpen || !Panel) return false;
+	Panel->bPadHints = false;
 	const FTuneSpot S = Panel->Find(At);
 	if (S.Part == ETunePart::None) return false;
 	const int32 Way = Clicks > 0.f ? 1 : -1;

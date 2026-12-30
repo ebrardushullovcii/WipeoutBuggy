@@ -1,4 +1,6 @@
 #include "MenuScreens.h"
+#include "Dom/JsonObject.h"
+#include "PlayLog.h"
 #include "RaceData.h"
 #include "FrameCost.h"
 #include "SpeedSwitches.h"
@@ -50,7 +52,9 @@ void SMenuScreens::Tick(const FGeometry& Geo, const double Time, const float InD
 	const FFrameCost::FScope Cost(FFrameCost::Screens);
 	Now = Sign::Clock(Time); Dt = Sign::FrameStep(InDt);
 	Round = Owner.IsValid() ? Owner->GetRound() : nullptr;
-	if (Round && (Page == EMenu::Garage || Page == EMenu::Ride || (Page == EMenu::Title && TitleVehicle())))
+	if (Round && Page == EMenu::Result && Round->LostByCar() && !Round->IsEndless() && Round->Car())
+		TitleCar.Prepare(Round->GetWorld(), Round->Car()->Model().Name, Round->DriverName(), false);
+	else if (Round && (Page == EMenu::Garage || Page == EMenu::Ride || (Page == EMenu::Title && TitleVehicle())))
 		TitleCar.Prepare(Round->GetWorld(), Pick.Car, Pick.Driver, Page == EMenu::Garage);
 	else TitleCar.Prepare(nullptr, NAME_None, NAME_None, false);
 	// Narrower than 16:9: everything shrinks until it fits. Wider: the corners move outward.
@@ -373,8 +377,13 @@ void SMenuScreens::Bolt(const FPainter& P, FVector2f At, float Size) const { P.P
 
 float SMenuScreens::Dotted(const FPainter& P, FVector2f At, float Width, const FString& Left, const FString& Right, bool bBolt) const
 {
-	P.Text(Left, At + FVector2f(0, 6), EFont::Bold, 30);
-	P.Text(Right, At + FVector2f(Width - (bBolt ? 46 : 0), 2), EFont::Black, 36, Cream, EAlign::Right);
+	// Keep the gap when a result pairs a long enemy or weapon name with its share.
+	const float End = Width - (bBolt ? 46.f : 0.f);
+	const float LeftWidth = Measure(Left, Font(EFont::Bold, 30)).X;
+	const float RightWidth = Measure(Right, Font(EFont::Black, 36)).X;
+	const float Scale = FMath::Min(1.f, (End - 24.f) / FMath::Max(1.f, LeftWidth + RightWidth));
+	P.Text(Left, At + FVector2f(0, 6 + 20*(1-Scale)), EFont::Bold, 30*Scale);
+	P.Text(Right, At + FVector2f(End, 2 + 24*(1-Scale)), EFont::Black, 36*Scale, Cream, EAlign::Right);
 	if (bBolt) Bolt(P, At + FVector2f(Width - 40, 4), 38);
 	for (float x = 0; x < Width; x += 9) P.Fill(At + FVector2f(x, 56), { 4, 4 }, Hex(0xFBF0D0, .3f), 2);
 	return 68;
@@ -667,7 +676,21 @@ void SMenuScreens::Title(FPainter& P)
 	const float KW = P.Key(KeyHonk, { 58, H - 68 });
 	const float HonkW = P.Text(TEXT("Honk"), { 72 + KW, H - 66 }, EFont::ExtraBold, 26, Cream, EAlign::Left, 4);
 	if (Rise > 0.f && !bGoing) Button(P, "Credits", EPlate::Navy, { 72 + KW + HonkW + 30, H - 72 }, { 150, 50 }, TEXT("Credits"), 21, [this] { bCredits = true; Spots.Focus("CloseCredits"); Sound(TEXT("ui_click"), 3); }, nullptr, true);
-	P.Text(TEXT("Version 0.1"), { W - 30, H - 58 }, EFont::ExtraBold, 26, Cream, EAlign::Right, 4);
+#if !defined(WB_HARNESS)
+	// The title uses the local build date, without the diagnostic time or commit.
+	static const FString Release = []
+	{
+		const TSharedPtr<FJsonObject> Stamp = UPlayLog::Stamp();
+		FString NumberText, Version;
+		if (!Stamp || !Stamp->TryGetStringField(TEXT("displayVersion"), NumberText) || NumberText.IsEmpty()) return FString();
+		FString Label = TEXT("Version ") + NumberText;
+		FDateTime Date;
+		if (Stamp->TryGetStringField(TEXT("version"), Version) && FDateTime::ParseIso8601(*Version.Left(10), Date))
+			Label += FString::Printf(TEXT(" · %d %s"), Date.GetDay(), *Date.ToString(TEXT("%B %Y")));
+		return Label;
+	}();
+	if (!Release.IsEmpty()) P.Text(Release, { W - 30, H - 58 }, EFont::ExtraBold, 26, Cream, EAlign::Right, 4);
+#endif
 	if (!Me().Notice.IsEmpty())
 	{
 		const float TW = FMath::Min(Measure(Me().Notice, Font(EFont::Bold, 28)).X, 1000.f);

@@ -356,7 +356,7 @@ void STuneView::Paint(FPainter& P, float High) const
 		}
 		else if (L.Press)
 		{
-			Fit(P, L.Name, { Edge, Y + 3 }, SlideAt - Edge - 14, 19, C);
+			Fit(P, bPadHints ? L.Name.Replace(TEXT(" (Enter)"), TEXT("")) : L.Name, { Edge, Y + 3 }, SlideAt - Edge - 14, 19, C);
 			const FVector2f O(SlideAt, B), S(MoreAt + Knob - SlideAt, Knob);
 			const bool bDown = Held.Is(ETunePart::Value, i);
 			P.Fill(O, S, bDown ? Mustard : Under.Is(ETunePart::Value, i) ? Hex(0x3B6288) : NavyLight, 7);
@@ -393,13 +393,23 @@ void STuneView::Paint(FPainter& P, float High) const
 	const float F = From + Fits * Row + 10.f;
 	if (bFinding)
 	{
-		P.Text(TEXT("Keys: type, up and down to pick, Enter: go there, left and right: change it right here, Delete: reset it, Esc: back"), { Edge, F + 44 }, EFont::Bold, 13.f, Quiet);
-		P.Text(TEXT("The keyboard is for typing now. Esc or a click beside the menu gives it back to the car."), { Edge, F + 66 }, EFont::Bold, 14.5f, Quiet);
+		Fit(P, bPadHints ? TEXT("D-pad up/down to pick, left/right to adjust.   A  Open     B  Close F1") :
+			TEXT("Arrows to pick or adjust.   Enter  Open     Delete  Reset     Esc  Back"), { Edge, F + 40 }, Wide - 2*Edge, 18, Cream);
+		Fit(P, TEXT("Type to search. Esc or a click outside gives the keyboard back to the car."), { Edge, F + 66 }, Wide - 2*Edge, 17, Quiet);
 		return;
 	}
 	const bool bAny = Lines.ContainsByPredicate([&T](const FTuneLine& L) { return T.Shows(L) && T.Changed(L) && !L.Key.IsNone() && !T.Locked(L) && !L.bKeep; });
 	Button(ETunePart::ResetPage, 0, { Wide - 20 - 190, F }, { 190, 32 }, TEXT("Reset this page"), 18, !bAny);
-	P.Text(TEXT("Changes save themselves and turn blue. Keep driving with your keys."), { Edge, F + 4 }, EFont::Bold, 14.5f, Quiet);
-	P.Text(TEXT("Mouse: click, drag the sliders, wheel to scroll or change a value. Round arrow: reset"), { Edge, F + 44 }, EFont::Bold, 14.5f, Quiet);
-	P.Text(bGroups ? TEXT("Keys: arrows, Enter, Tab: next page, Ctrl+F: search, Delete: reset a line, Backspace: reset all, F2: next setup, F1: close") : TEXT("Keys: arrows, Enter, Tab: next page, Delete: reset a line, Backspace: reset all, F2: next setup, F1: close"), { Edge, F + 66 }, EFont::Bold, bGroups ? 12.f : 13.f, Quiet);
+	Fit(P, TEXT("Changes save automatically and turn blue."), { Edge, F + 4 }, Wide - 248, 18, Quiet);
+	if (bPadHints)
+	{
+		Fit(P, TEXT("D-pad up/down to pick, left/right to adjust. Hold to change numbers faster."), { Edge, F + 40 }, Wide - 2*Edge, 17, Cream);
+		Fit(P, TEXT("LB / RB  Pages       A  Use or toggle       B  Close F1"), { Edge, F + 66 }, Wide - 2*Edge, 18, Cream);
+	}
+	else
+	{
+		Fit(P, bGroups ? TEXT("Arrows  Adjust     Enter  Use     Tab  Next page     Ctrl+F  Search     F1  Close") :
+			TEXT("Arrows  Adjust     Enter  Use     Tab  Next page     F1  Close"), { Edge, F + 40 }, Wide - 2*Edge, 17, Cream);
+		Fit(P, TEXT("Wheel  Scroll or adjust     Delete  Reset line     Backspace  Reset all     F2  Setup"), { Edge, F + 66 }, Wide - 2*Edge, 16, Quiet);
+	}
 }

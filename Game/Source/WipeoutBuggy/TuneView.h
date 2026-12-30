@@ -46,6 +46,11 @@ public:
 	/** Texts that were wider than their room however small they got. For tests. */
 	static inline TSet<FString> TooLong;
 	FTuneSpot Under, Held;
+	/** Last input on this panel, used by the footer and for repeated numerical steps. */
+	bool bPadHints = false, bPadSearch = false;
+	FKey PadDirection;
+	double PadSince = 0., SaveAfter = 0.;
+	int32 PadPage = INDEX_NONE, PadLine = INDEX_NONE;
 
 private:
 	friend class AMenuTest;
