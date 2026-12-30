@@ -8,8 +8,7 @@
  * A map names each of its things once, in FMapTrick::Keep(). A save without that name leaves the thing as it is,
  * so a save from before the map kept it still loads. What is read is held within borders, because a moment can come from anybody.
  *
- * Somebody in the crowd has another number after a moment is loaded, so their numbers go through Who(). Between two waves
- * nobody is there, and Continue's save keeps none of them.
+ * Somebody in the crowd has another number after a moment is loaded, so their numbers go through Who(). This also covers the surfers still fighting between nonstop waves.
  */
 struct FMapKeep
 {

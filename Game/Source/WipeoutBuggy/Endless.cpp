@@ -1,5 +1,6 @@
 // The rules of endless mode: replacing weapons, selling and moving towers, both paths to tier 6. The reactions are in EndlessReactions.cpp.
 #include "Endless.h"
+#include "MapKeep.h"
 #include "TowerSale.h"
 #include "PlayLog.h"
 #include "Arsenal.h"
@@ -344,6 +345,46 @@ TArray<FName> AEndless::Choices(bool bEffect) const
 	return Out;
 }
 
+void AEndless::Keep(FMapKeep& K, int32 Wave)
+{
+	if (Serial != Round->Serial) NewRound();
+	int32 Seed = Dice.GetCurrentSeed();
+	K(TEXT("dice"), Seed, MIN_int32, MAX_int32);
+	K(TEXT("seen"), Seen, 0, (1 << int32(EReaction::Num)) - 1);
+	double Ago = Now() - LastReaction;
+	K(TEXT("reactionAgo"), Ago, 0.);
+	K(TEXT("chain"), Shout.Chain, 1);
+	if (K.Reads())
+	{
+		Dice.Initialize(Seed);
+		LastReaction = Now() - Ago;
+		SwapWave = Wave;
+		Swaps.Reset();
+	}
+	// The round may have started a new wave before Advance has cleared the previous list.
+	if (SwapWave != Wave) return;
+	K.List(TEXT("swaps"), Swaps, [Wave](FMapKeep& One, FSwap& S)
+	{
+		One(TEXT("old"), S.Old); One(TEXT("new"), S.New);
+		One(TEXT("effect"), S.bEffect); One(TEXT("level"), S.Level, 1, 100);
+		One(TEXT("born"), S.Born, -1, Wave);
+	}, 4096);
+	if (!K.Reads()) return;
+	const FLoadout& Load = Round->Arms()->Load;
+	for (int32 i = Swaps.Num() - 1; i >= 0; --i)
+	{
+		FSwap& S = Swaps[i];
+		const bool bKnown = S.bEffect ? Load.Effect(S.Old) && Load.Effect(S.New) : Load.Weapon(S.Old) && Load.Weapon(S.New);
+		if (!bKnown || S.Old == S.New)
+		{
+			// If a weapon went away, leave only the newer operations that can still be undone.
+			Swaps.RemoveAt(0, i + 1);
+			break;
+		}
+		S.Level = FMath::Min(S.Level, S.bEffect ? FMath::RoundToInt(FGameData::Get().Rule("EffectMaxLevel")) : FLoadout::MostWeaponLevel(S.Old));
+	}
+}
+
 bool AEndless::Replace(FName Old, FName New)
 {
 	if (!CanSwap() || Old == New) return false;
@@ -353,6 +394,8 @@ bool AEndless::Replace(FName Old, FName New)
 	TArray<FCarried>& In = bEffect ? Load.Effects : Load.Weapons;
 	FCarried* Slot = In.FindByPredicate([Old](const FCarried& C) { return C.Name == Old; });
 	if (!Slot) return false;
+	if (Serial != Round->Serial) NewRound();
+	if (SwapWave != Round->Wave()) { SwapWave = Round->Wave(); Swaps.Reset(); }
 	Swaps.Add({ Old, New, Slot->Level, bEffect, bEffect ? -1 : Round->Arms()->BornIn(Old) });
 	const int32 Level = FMath::Clamp(FMath::RoundToInt(Num("ReplacedLevel")), 1, bEffect ? 3 : FLoadout::MostWeaponLevel(New));
 	// In the same place, so nothing else moves on the car. Giving it what it already has adds everything up again.
@@ -365,7 +408,7 @@ bool AEndless::Replace(FName Old, FName New)
 
 bool AEndless::CanUndo() const
 {
-	if (!CanSwap() || Swaps.IsEmpty()) return false;
+	if (!CanSwap() || Serial != Round->Serial || SwapWave != Round->Wave() || Swaps.IsEmpty()) return false;
 	// A chest since then can have merged it, or brought the old one back.
 	const FSwap& S = Swaps.Last();
 	const FLoadout& Load = Round->Arms()->Load;

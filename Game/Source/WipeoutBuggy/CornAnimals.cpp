@@ -3,6 +3,7 @@
 #include "BuggyPawn.h"
 #include "CornField.h"
 #include "MapTables.h"
+#include "MapKeep.h"
 #include "RoundGame.h"
 #include "SmallNewMaps.h"
 
@@ -37,6 +38,24 @@ bool FCornAnimals::FindSpot(const ARoundGame& Game, const FCornField& Field, con
 		return true;
 	}
 	return false;
+}
+
+void FCornAnimals::Keep(FMapKeep& K)
+{
+	int32 Seed = Dice.GetCurrentSeed();
+	K(TEXT("animalDice"), Seed, MIN_int32, MAX_int32);
+	if (K.Reads()) Dice.Initialize(Seed);
+	K(TEXT("animalWait"), Wait);
+	K.List(TEXT("animals"), All, [](FMapKeep& One, FAnimal& A)
+	{
+		int32 Kind = int32(A.Kind), Mood = int32(A.Mood);
+		One(TEXT("kind"), Kind, 0, int32(EKind::Num) - 1);
+		One(TEXT("mood"), Mood, 0, int32(EMood::Leaves));
+		if (One.Reads()) { A.Kind = EKind(Kind); A.Mood = EMood(Mood); }
+		One(TEXT("at"), A.At); One(TEXT("clock"), A.Clock, 0.f);
+		One(TEXT("yaw"), A.Yaw); One(TEXT("turn"), A.Turn, -35.f, 35.f);
+		One(TEXT("size"), A.Size, .95f, 1.2f);
+	}, 60);
 }
 
 void FCornAnimals::Bring(const ARoundGame& Game)

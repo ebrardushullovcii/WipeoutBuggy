@@ -170,6 +170,28 @@ public:
 		if (K.Reads() && K.Has(TEXT("floating"))) { Floating.Reset(); for (const TPair<int32, FVector>& F : Up) Floating.Add(F.Key, FVector(F.Value.X, F.Value.Y, Clock + FMath::Clamp(F.Value.Z, -3600., 0.))); }
 		if (K.Reads() && K.Has(TEXT("falling"))) { Falling.Reset(); for (const TPair<int32, double>& F : Down) Falling.Add(F.Key, Clock + FMath::Clamp(F.Value, 0., 8.)); }
 		K(TEXT("earnFloaters"), bEarnFloaters);
+		K(TEXT("testFlight"), bTestFlight); K(TEXT("testHole"), TestHole);
+		K(TEXT("lever"), ArmAngle, -90.f, 90.f);
+		double CowIn = CowAt - Clock;
+		K(TEXT("cowIn"), CowIn); K(TEXT("cowTurn"), CowTurn, 0, 100000000);
+		if (K.Reads()) CowAt = Clock + CowIn;
+		K(TEXT("cornTurn"), CornTurn, 0, 100000000);
+		K.List(TEXT("corn"), Corn, [Clock](FMapKeep& One, FCorn& Piece)
+		{
+			double Age = Clock - Piece.Since;
+			One(TEXT("at"), Piece.At); One(TEXT("age"), Age); One(TEXT("spin"), Piece.Spin); One(TEXT("size"), Piece.Size, .1f, 5.f);
+			if (One.Reads()) Piece.Since = Clock - Age;
+		}, 1000);
+		K.List(TEXT("mice"), Mice, [Clock](FMapKeep& One, FMouse& Mouse)
+		{
+			double Age = Clock - Mouse.Since;
+			FVector At = Mouse.At.GetLocation();
+			FQuat Rotation = Mouse.At.GetRotation();
+			One(TEXT("at"), At); One(TEXT("turn"), Rotation); One(TEXT("age"), Age);
+			One(TEXT("gone"), Mouse.bGone); One(TEXT("back"), Mouse.bBack);
+			if (One.Reads()) { Mouse.Since = Clock - Age; Mouse.At = FTransform(Rotation, At); }
+		}, 256);
+		if (K.Reads()) bMiceFound = !Mice.IsEmpty();
 		// Without these the boss's fight would start WHY once more for a third of his health that is long gone.
 		K.Who(TEXT("boss"), BossId); K(TEXT("bossPart"), BossPart, 0, 2);
 		K(TEXT("edgeRest"), EdgeRest, -1e6f, 10.f); K(TEXT("cameraBack"), Far, 0.f, 200.f);

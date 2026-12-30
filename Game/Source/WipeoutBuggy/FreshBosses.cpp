@@ -2,6 +2,7 @@
 #include "Crowd.h"
 #if defined(WB_FRESH_BOSSES) // from Crowd.h, once docs/new-bosses/hooks.patch is in
 #include "FreshBosses.h"
+#include "BossMoves.h"
 #include "BuggyPawn.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
@@ -10,6 +11,7 @@
 #include "Engine/StaticMesh.h"
 #include "FxField.h"
 #include "GameData.h"
+#include "MapKeep.h"
 #include "MergedTowers.h"
 #include "Misc/Paths.h"
 #include "RoundGame.h"
@@ -750,15 +752,56 @@ namespace
 	FVector ReadPlace(const FJsonObject& O) { constexpr double Far = 1000000.0; return FVector(ReadNum(O, TEXT("x"), -Far, Far), ReadNum(O, TEXT("y"), -Far, Far), ReadNum(O, TEXT("z"), -Far, Far)); }
 }
 
+void FFreshBosses::KeepMove(FMapKeep& K, FMind& M)
+{
+	K(TEXT("does"), M.Does); K(TEXT("time"), M.Time, 0.f, 3600.f); K(TEXT("was"), M.Was, 0.f, 3600.f);
+	K(TEXT("count"), M.Count, 0, 10000); K(TEXT("arrived"), M.bArrived); K(TEXT("down"), M.bDown);
+	K(TEXT("taken"), M.Taken, 0.f, 100.f); K(TEXT("aim"), M.Aim);
+	K(TEXT("markFrom"), M.MarkFrom); K(TEXT("markTo"), M.MarkTo);
+	K(TEXT("markHalf"), M.MarkHalf); K(TEXT("markShare"), M.MarkShare);
+	K(TEXT("clip"), M.Clip); K(TEXT("rate"), M.Rate, 0.f, 100.f); K(TEXT("clipTime"), M.ClipTime, 0.f);
+	switch (M.Who)
+	{
+	case EFreshBoss::Lobster:
+		K(TEXT("rolls"), M.Rolls); K(TEXT("leant"), M.Leant); K(TEXT("gives"), M.Gives); K(TEXT("rollWay"), M.RollWay);
+		break;
+	case EFreshBoss::Hen:
+		K(TEXT("lineA"), M.LineA); K(TEXT("lineB"), M.LineB); K(TEXT("around"), M.Around);
+		K(TEXT("carAngle"), M.CarAngle); K(TEXT("hasCarAngle"), M.bHasCarAngle);
+		break;
+	case EFreshBoss::Baggage:
+		K(TEXT("backFor"), M.BackFor);
+		break;
+	case EFreshBoss::Clock:
+		K(TEXT("step"), M.Step); K(TEXT("snow"), M.Snow);
+		break;
+	case EFreshBoss::Mouse:
+		K(TEXT("turned"), M.Turned); K(TEXT("broken"), M.Broken, 0.f, 1e30f);
+		K(TEXT("landing"), M.Landing); K(TEXT("flung"), M.Flung);
+		K(TEXT("from"), M.From); K(TEXT("to"), M.To);
+		break;
+	default: break;
+	}
+}
+
 void FFreshBosses::SaveBoss(const FSurfer& S, FJsonObject& Into) const
 {
 	const FMind* M = Minds.Find(S.Id);
 	if (!M) return;
 	Into.SetNumberField(TEXT("stage"), M->Stage);
+	const auto Move = MakeShared<FJsonObject>();
+	FMapKeep Write(Move, false);
+	FMind Copy = *M;
+	KeepMove(Write, Copy);
+	Move->SetBoolField(TEXT("active"), S.Boss.Act == Busy);
+	const auto Wait = MakeShared<FJsonObject>();
+	for (const auto& Pair : M->Rest) Wait->SetNumberField(Pair.Key.ToString(), Pair.Value);
+	Move->SetObjectField(TEXT("rest"), Wait);
+	Into.SetObjectField(TEXT("move"), Move);
 	if (M->Who == EFreshBoss::Hen) Into.SetNumberField(TEXT("liftedIn"), M->LiftedIn);
 	if (M->Who == EFreshBoss::Clock)
 	{
-		Into.SetNumberField(TEXT("hand"), FMath::RoundToDouble(M->Hand * 1000.0) / 1000.0);
+		Into.SetNumberField(TEXT("hand"), M->Hand);
 		Into.SetNumberField(TEXT("strikes"), M->Strikes);
 		Into.SetNumberField(TEXT("punches"), M->Punches);
 	}
@@ -775,6 +818,23 @@ void FFreshBosses::LoadBoss(FSurfer& S, const FJsonObject* From)
 {
 	FMind& M = Meet(S);
 	M.bArrived = true;
+	const TSharedPtr<FJsonObject>* Move = nullptr;
+	if (From && From->TryGetObjectField(TEXT("move"), Move) && *Move)
+	{
+		FMapKeep Read(Move->ToSharedRef(), true);
+		KeepMove(Read, M);
+		bool bActive = false;
+		Read(TEXT("active"), bActive);
+		if (!M.bArrived) S.Boss.Act = EBossAct::Arrive;
+		else if (bActive && !M.Does.IsNone()) S.Boss.Act = Busy;
+		const TSharedPtr<FJsonObject>* Wait = nullptr;
+		if ((*Move)->TryGetObjectField(TEXT("rest"), Wait) && *Wait) for (const auto& Pair : (*Wait)->Values)
+		{
+			const FString Key(Pair.Key);
+			if (M.Rest.Num() >= 64) break;
+			if (Key.Len() && Key.Len() <= 64) M.Rest.Add(FName(*Key), float(ReadNum(**Wait, *Key, -1e6, 1e6)));
+		}
+	}
 	const float Share = S.Health / FMath::Max(S.MaxHealth, 1.f);
 	const int32 Guess = M.Who == EFreshBoss::Baggage
 		? (Share <= Num(M.Who, TEXT("MiddleUntil"), .18f) + .002f ? 2 : Share <= Num(M.Who, TEXT("BigUntil"), .5f) + .002f ? 1 : 0)
@@ -806,8 +866,51 @@ void FFreshBosses::LoadBoss(FSurfer& S, const FJsonObject* From)
 	}
 }
 
+// The king's wave and the passengers of a van or a carrier can outlive their sender.
+void FFreshBosses::KeepIncoming(FMapKeep& K) const
+{
+	const int32 Last = Round->Map().Roads.Num() - 1;
+	if (Last < 0) return;
+	K.List(TEXT("waves"), Crowd->Waves, [Last](FMapKeep& One, TSharedPtr<FBossWave>& Ptr)
+	{
+		if (One.Reads()) Ptr = MakeShared<FBossWave>();
+		FBossWave& W = *Ptr;
+		One(TEXT("boss"), W.Boss); One(TEXT("damage"), W.CarDamage, 0.f);
+		One(TEXT("speed"), W.Speed, .01f, 1000.f); One(TEXT("reach"), W.Reach, 0.f, 10000.f);
+		One(TEXT("width"), W.Width, 0.f, 1000.f); One(TEXT("road"), W.Road, INDEX_NONE, Last);
+		One(TEXT("along"), W.Along, 0.f, 10000.f); One(TEXT("at"), W.At); One(TEXT("way"), W.Way);
+		One(TEXT("pos"), W.Pos); One(TEXT("yaw"), W.Yaw); One(TEXT("gone"), W.Gone);
+		One(TEXT("time"), W.Time); One(TEXT("out"), W.Out); One(TEXT("hit"), W.bHitCar);
+	}, 64);
+	const double T = Now();
+	K.List(TEXT("births"), Crowd->Births, [T, Last](FMapKeep& One, ACrowd::FBirth& B)
+	{
+		if (One.Reads()) B = { NAME_None, 0, 0.f, 1.f, 1.f, FVector::ZeroVector, T };
+		One(TEXT("enemy"), B.Enemy); One(TEXT("road"), B.Road, 0, Last);
+		One(TEXT("along"), B.Along, 0.f, 10000.f); One(TEXT("health"), B.Health, .001f, 1e9f);
+		One(TEXT("hits"), B.Hits, 0.f, 1e6f); One(TEXT("at"), B.At); One(TEXT("speed"), B.Speed);
+		double In = B.When - T;
+		One(TEXT("in"), In, -1., 600.);
+		if (One.Reads()) B.When = T + In;
+	}, 1600);
+	if (K.Reads())
+	{
+		const auto& Enemies = FGameData::Get().Table("enemies");
+		Crowd->Births.RemoveAll([&](const ACrowd::FBirth& B) { return !Enemies.Find(B.Enemy); });
+		for (auto& B : Crowd->Births) B.Along = FMath::Min(B.Along, Round->Map().Roads[B.Road].Length());
+	}
+}
+
 void FFreshBosses::SaveField(FJsonObject& Into) const
 {
+	Into.SetNumberField(TEXT("dice"), Dice.GetCurrentSeed());
+	if (Crowd->Waves.Num() || Crowd->Births.Num())
+	{
+		const auto Incoming = MakeShared<FJsonObject>();
+		FMapKeep Write(Incoming, false);
+		KeepIncoming(Write);
+		Into.SetObjectField(TEXT("incoming"), Incoming);
+	}
 	const double T = Now();
 	TArray<TSharedPtr<FJsonValue>> List;
 	for (const FPuddle& P : Puddles)
@@ -831,7 +934,9 @@ void FFreshBosses::SaveField(FJsonObject& Into) const
 		One->SetNumberField(TEXT("along"), FMath::RoundToDouble(E.Along * 100.0) / 100.0);
 		One->SetNumberField(TEXT("health"), FMath::RoundToDouble(E.Health * 100.0) / 100.0);
 		One->SetNumberField(TEXT("hits"), FMath::RoundToDouble(E.Hits * 100.0) / 100.0);
-		One->SetNumberField(TEXT("left"), FMath::RoundToDouble((E.Hatches - T) * 100.0) / 100.0);
+		One->SetNumberField(TEXT("left"), E.Hatches - T);
+		One->SetNumberField(TEXT("vx"), E.Vel.X); One->SetNumberField(TEXT("vy"), E.Vel.Y); One->SetNumberField(TEXT("vz"), E.Vel.Z);
+		One->SetNumberField(TEXT("turned"), E.Turned);
 		List.Add(MakeShared<FJsonValueObject>(One));
 	}
 	if (!List.IsEmpty()) Into.SetArrayField(TEXT("eggs"), List);
@@ -846,6 +951,10 @@ void FFreshBosses::SaveField(FJsonObject& Into) const
 		if (W->Site && !W->Site->bAdded) One->SetNumberField(TEXT("square"), W->Site->Id);
 		WritePlace(*One, W->GetActorLocation());
 		One->SetBoolField(TEXT("case"), Q.bCase);
+		One->SetNumberField(TEXT("age"), T - Q.Since);
+		const auto Start = MakeShared<FJsonObject>();
+		WritePlace(*Start, Q.From);
+		One->SetObjectField(TEXT("from"), Start);
 		One->SetNumberField(TEXT("left"), FMath::RoundToDouble((Q.Until - T) * 100.0) / 100.0);
 		List.Add(MakeShared<FJsonValueObject>(One));
 	}
@@ -867,6 +976,13 @@ void FFreshBosses::SaveField(FJsonObject& Into) const
 
 void FFreshBosses::LoadField(const FJsonObject& From)
 {
+	const TSharedPtr<FJsonObject>* Incoming = nullptr;
+	if (From.TryGetObjectField(TEXT("incoming"), Incoming) && *Incoming)
+	{
+		FMapKeep Read(Incoming->ToSharedRef(), true);
+		KeepIncoming(Read);
+	}
+	if (From.HasField(TEXT("dice"))) Dice.Initialize(int32(FMath::RoundToInt64(ReadNum(From, TEXT("dice"), MIN_int32, MAX_int32, Dice.GetCurrentSeed()))));
 	const double T = Now();
 	const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
 	const TSharedPtr<FJsonObject>* One = nullptr;
@@ -880,7 +996,8 @@ void FFreshBosses::LoadField(const FJsonObject& From)
 			if (V && V->TryGetObject(One) && *One)
 			{
 				const int32 Road = FMath::RoundToInt32(ReadNum(**One, TEXT("road"), 0.0, FMath::Max(Round->Map().Roads.Num() - 1, 0)));
-				Eggs.Add({ ReadPlace(**One), FVector::ZeroVector, T + ReadNum(**One, TEXT("left"), 0.1, 600.0, 5.0), Road, (float)ReadNum(**One, TEXT("along"), 0.0, 10000.0), (float)ReadNum(**One, TEXT("health"), 0.01, 1000.0, 1.0), (float)ReadNum(**One, TEXT("hits"), 0.0, 1000.0, 1.0) });
+				const FVector Vel(ReadNum(**One, TEXT("vx"), -1e5, 1e5), ReadNum(**One, TEXT("vy"), -1e5, 1e5), ReadNum(**One, TEXT("vz"), -1e5, 1e5));
+				Eggs.Add({ ReadPlace(**One), Vel, T + ReadNum(**One, TEXT("left"), 0., 600.0, 5.0), Road, (float)ReadNum(**One, TEXT("along"), 0.0, 10000.0), (float)ReadNum(**One, TEXT("health"), 0.01, 1000.0, 1.0), (float)ReadNum(**One, TEXT("hits"), 0.0, 1000.0, 1.0), (float)ReadNum(**One, TEXT("turned"), -1e7, 1e7) });
 			}
 
 	if (From.TryGetArrayField(TEXT("hushed"), List))
@@ -908,8 +1025,10 @@ void FFreshBosses::LoadField(const FJsonObject& From)
 				{
 					bool bCase = false;
 					(*One)->TryGetBoolField(TEXT("case"), bCase);
-					// Already arrived at the tower, so Since sits 1 s in the past.
-					Hushed.Add({ W, T - 1.0, T + ReadNum(**One, TEXT("left"), 0.1, 600.0, 5.0), bCase, W->GetActorLocation() });
+					// A case takes .9 s to reach a tower. Only older moments assume it already arrived.
+					const TSharedPtr<FJsonObject>* Start = nullptr;
+					const FVector Origin = (*One)->TryGetObjectField(TEXT("from"), Start) && *Start ? ReadPlace(**Start) : W->GetActorLocation();
+					Hushed.Add({ W, T - ReadNum(**One, TEXT("age"), 0., 600., 1.), T + ReadNum(**One, TEXT("left"), 0., 600.0, 5.0), bCase, Origin });
 				}
 			}
 

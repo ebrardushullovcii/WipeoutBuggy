@@ -33,6 +33,18 @@ env:
   ART: |
     /art/map-coast/map-coast.blend
     /art/plants/*.blend
+    /art/map-redwater/redwater-look.blend
+    /art/map-redwater/look/plants/*.blend
+    /art/map-dam/map-dam.blend
+    /art/plants-dam/*.blend
+    /art/map-ship/map-ship.blend
+    /art/map-corn/corn-look.blend
+    /art/map-corn/look/plants/*.blend
+    /art/map-airport/map-airport.blend
+    /art/map-airport/plants/*.blend
+    /art/map-ski/ski-look.blend
+    /art/map-ski/look/plants/*.blend
+    /art/map-moon/moon-look.blend
 
 jobs:
   build:
@@ -90,7 +102,7 @@ jobs:
       - name: Fetch models and export Coast only on a miss
         if: steps.scope.outputs.needed == 'true' && steps.map.outputs.cache-hit != 'true'
         run: |
-          printf '%s' "$ART" | git sparse-checkout add --stdin
+          printf '%s\n' /art/map-coast/map-coast.blend '/art/plants/*.blend' | git sparse-checkout add --stdin
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
             libgl1 libx11-6 libxrender1 libxi6 libxxf86vm1 libxfixes3 libxkbcommon0 libsm6
@@ -275,6 +287,64 @@ jobs:
       - name: The robot changes how it plays in the middle of a round
         run: python3 harness/test_player_change.py
 
+  saves:
+    needs: build
+    if: needs.build.outputs.needed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - *fetch
+      - *play
+      - *runs
+      - name: Key defense maps by the exporter, map settings and models
+        id: maps
+        run: |
+          # Read the index, not the models. No art blobs are needed on a cache hit.
+          paths=(sim/drive/export_world.py Game/Tools/export_art.py Game/Tools/map_settings.json
+                 Game/Tools/map_shapes.json Game/Tools/maps Game/Tools/round_scenery.csv data/race_tracks.csv)
+          while read -r p; do
+            if [ -n "$p" ]; then paths+=(":(glob)${p#/}"); fi
+          done <<< "$ART"
+          hash=$(git ls-files -s -z -- "${paths[@]}" | sha256sum | cut -d' ' -f1)
+          echo "key=defense-maps-v1-$hash" >> "$GITHUB_OUTPUT"
+
+      - name: Restore defense maps
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: harness/defense-maps
+          key: ${{ steps.maps.outputs.key }}
+
+      - name: Export the maps on a miss, Coast first for the other tanks
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          printf '%s' "$ART" | git sparse-checkout add --stdin
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            libgl1 libx11-6 libxrender1 libxi6 libxxf86vm1 libxfixes3 libxkbcommon0 libsm6
+          python3 -m pip install -q uv
+          uv venv --python 3.13 /tmp/bpy-venv
+          uv pip install --python /tmp/bpy-venv/bin/python bpy==5.3.1 numpy
+          for map in Coast Redwater Dam Ship Corn Airport Ski Moon; do
+            /tmp/bpy-venv/bin/python -I sim/drive/export_world.py "$map" harness/defense-maps
+          done
+          rm -rf harness/defense-maps/exporter harness/defense-maps/Coast-tank.npz /tmp/bpy-venv
+
+      - name: Save defense maps for future checks
+        if: github.event_name == 'push' && github.ref == 'refs/heads/next' && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: harness/defense-maps
+          key: ${{ steps.maps.outputs.key }}
+
+      - name: Require the save tests on all eight defense maps
+        run: |
+          for map in Coast Redwater Dam Ship Corn Airport Ski Moon; do
+            test -s "harness/defense-maps/$map.bin"
+            test -s "harness/defense-maps/$map.json"
+          done
+          harness/build/play saves . harness/defense-maps --case=defense-maps
+
   smoke:
     needs: build
     if: needs.build.outputs.needed == 'true'
@@ -336,7 +406,7 @@ jobs:
           overwrite: true
 
   check:
-    needs: [build, tests, smoke, flyers, play]
+    needs: [build, tests, smoke, flyers, play, saves]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -346,14 +416,14 @@ jobs:
       - name: Require a successful build and every expected test job
         env:
           BUILD: ${{ needs.build.result }}
-          RESULTS: ${{ needs.tests.result }} ${{ needs.smoke.result }} ${{ needs.flyers.result }} ${{ needs.play.result }}
+          RESULTS: ${{ needs.tests.result }} ${{ needs.smoke.result }} ${{ needs.flyers.result }} ${{ needs.play.result }} ${{ needs.saves.result }}
         run: |
           [ "$BUILD" = success ] || exit 1
           if [ "$NEEDED" = false ] && [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-            [ "$RESULTS" = "skipped skipped skipped skipped" ] || exit 1
+            [ "$RESULTS" = "skipped skipped skipped skipped skipped" ] || exit 1
             echo "No inputs changed."
           else
-            [ "$NEEDED" = true ] && [ "$RESULTS" = "success success success success" ] || exit 1
+            [ "$NEEDED" = true ] && [ "$RESULTS" = "success success success success success" ] || exit 1
           fi
 
       - name: Fetch the scenarios and result checkers

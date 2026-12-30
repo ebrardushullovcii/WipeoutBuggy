@@ -141,6 +141,8 @@ private:
 		int32 Stepped = 0;
 		bool bSwung = false;
 	};
+	static void KeepMove(struct FMapKeep& K, FMind& M);
+	void KeepIncoming(struct FMapKeep& K) const;
 	struct FPuddle { FVector At; double Since = 0, Until = 0; float Radius = 500.f; };
 	struct FEgg { FVector At, Vel; double Hatches = 0; int32 Road = 0; float Along = 0.f, Health = 1.f, Hits = 1.f, Turned = 0.f; };
 	/** Something flat or empty that lies there for a while: an omelette, half a shell, the empty suitcase. */

@@ -28,6 +28,7 @@ public:
 	/** Reads their places. Once, when the map opens. */
 	void Begin(FName Map);
 	void Reset();
+	void Keep(struct FMapKeep& K);
 	/** Eye is where the camera is. Returns true when pigeons just flew up, and says where. */
 	bool Step(float Dt, const FVector& Eye, const FVector& Car, const FGround& Ground, FVector& UpAt, bool bBirds, bool bMoles);
 	void Draw(FPropArt& Art);

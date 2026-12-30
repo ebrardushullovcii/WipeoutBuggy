@@ -23,6 +23,7 @@ namespace ShipTrick
 		CrowdPace(Ship, TEXT("CrowdPace")), Drift(Ship, TEXT("Drift")), Stunned(Ship, TEXT("Stunned")), Loose(Ship, TEXT("Loose")), Things(Ship, TEXT("Things")), Bounce(Ship, TEXT("RailBounce")), NetThrow(Ship, TEXT("NetThrow")), SeaThrow(Ship, TEXT("SeaThrow")),
 		CubeSize(Ship, TEXT("CubeSize")), CubeLean(Ship, TEXT("CubeLean")), CubeBumps(Ship, TEXT("CubeBumps")), CubeHurts(Ship, TEXT("CubeHurts"));
 	const FLinearColor Ice(.62f, .9f, 1.f), Stripe(.1f, .62f, .7f), White(.92f, .95f, .95f), Red(.9f, .2f, .16f);
+	const FLinearColor Paints[] = { Stripe, Red, FLinearColor(.95f, .75f, .15f), White };
 	constexpr int32 MostThings = 240;
 
 	/**
@@ -239,6 +240,20 @@ public:
 	virtual void EventResumes() override { if (const FMapZone* Z = FMapTables::Zone(FName(ShipTrick::Ship), "IceCube")) Trough = *Z; }
 	virtual void Keep(FMapKeep& K) override
 	{
+		KeepCompany(K);
+		KeepAnimals(K);
+		K(TEXT("railPause"), RailPause); K(TEXT("netPause"), NetPause);
+		// Redrawing can start fresh. Rerolling the deck would advance the map's dice.
+		K.List(TEXT("deck"), Bits, [](FMapKeep& One, FThing& T)
+		{
+			if (One.Reads()) T = { FVector2f::ZeroVector, FVector2f::ZeroVector, ShipTrick::Stripe, 0.f, false };
+			int32 Paint = 0;
+			for (int32 i = 1; i < 4; ++i) if (T.Tint == ShipTrick::Paints[i]) Paint = i;
+			One(TEXT("paint"), Paint, 0, 3);
+			if (One.Reads()) T.Tint = ShipTrick::Paints[Paint];
+			One(TEXT("at"), T.At); One(TEXT("vel"), T.Vel);
+			One(TEXT("turn"), T.Turn, -1e9f, 1e9f); One(TEXT("ball"), T.bBall);
+		}, ShipTrick::MostThings);
 		K(TEXT("cycle"), Cycle, 0.f, 3600.f); K(TEXT("low"), Low, -1, 1); K(TEXT("angle"), Angle, -45.f, 45.f); K(TEXT("closer"), Closer, 0.f, 1.f);
 		K(TEXT("cube"), bCube); K(TEXT("wet"), bWet); K(TEXT("bumps"), Bumps, 0, 1000);
 		K(TEXT("cubeAt"), CubeAt); K(TEXT("cubeVel"), CubeVel); K(TEXT("cubeRest"), CubeRest, -1e6f, 10.f);
@@ -421,7 +436,6 @@ private:
 				return TowerSquares::Of(S) != TowerSquares::None && FVector2f::DistSquared(P, FVector2f(S.Where.X, S.Where.Y)) < FMath::Square(740.f);
 			})) continue;
 			const bool bBall = Bits.Num() % 3 == 2;
-			static const FLinearColor Paints[] = { Stripe, Red, FLinearColor(.95f, .75f, .15f), White };
 			Bits.Add({ P, FVector2f::ZeroVector, Paints[Dice.RandRange(0, 3)], float(Dice.FRandRange(0.f, 360.f)), bBall });
 		}
 		const ABuggyPawn* C = Buggy();

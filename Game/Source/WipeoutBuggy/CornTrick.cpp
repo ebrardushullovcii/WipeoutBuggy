@@ -236,6 +236,12 @@ public:
 	virtual void Keep(FMapKeep& K) override
 	{
 		Critics.Keep(K);
+		Animals.Keep(K);
+		// Every eighth walker checks for a shortcut. Keep the phase and the unfinished strip under the car.
+		int32 Phase = Turn % 8;
+		K(TEXT("lanePhase"), Phase, 0, 7);
+		if (K.Reads()) Turn = Phase;
+		K(TEXT("lastAt"), LastAt); K(TEXT("offGround"), bLast);
 		K(TEXT("rig"), bRig); K(TEXT("rigTrip"), Trip, 0, 1); K(TEXT("rigGone"), Gone, 0.f, 1e7f); K(TEXT("rigRest"), Rest, 0.f, 600.f);
 		K(TEXT("rigRaised"), Raised, 0.f, 1200.f); K(TEXT("rigGolden"), Golden, 0, 100);
 		K(TEXT("carBale"), bCarBale); K(TEXT("carBaleLeft"), BaleLeft, 0.f, 60.f);
