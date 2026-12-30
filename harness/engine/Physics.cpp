@@ -150,3 +150,9 @@ void FRigid::Solve(std::vector<FContact>& L, double Dt)
 	FVector Out; for (int Round = 0; Round < 4; ++Round) for (const FContact& K : L) { const double Left = -K.Gap * (K.Mate ? 0.5 : 1) - (Out | K.Normal) - 0.5; if (Left > 0) Out += K.Normal * Left * 0.5; } const double S = Out.Size(), Most = 1000 * Dt; if (S > Most) Out *= Most / S; X += Out;
 }
 void FRigid::Move(double Dt) { const FVector C = Center() + V * Dt; const double S = W.Size(); if (S > 1e-9) { R = FQuat(W / S, S * Dt) * R; R.Normalize(); } X = C - R.RotateVector(Com); }
+/** Share is how far the time that is left over has already gone towards the next step. */
+void FRigid::Look(double Share)
+{
+	if (Past.empty()) { Seen = { X, V, W, R }; return; }
+	const FPast& A = Past.front(), & B = Past[std::min<size_t>(1, Past.size() - 1)]; Seen.X = A.X + (B.X - A.X) * Share; Seen.V = A.V + (B.V - A.V) * Share; Seen.W = A.W + (B.W - A.W) * Share; Seen.R = Share > 0 ? FQuat::Slerp(A.R, B.R, Share) : A.R;
+}

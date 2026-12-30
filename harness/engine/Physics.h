@@ -51,6 +51,10 @@ struct FRigid
 {
 	FVector X, V, W, Force, Torque, I = FVector(1, 1, 1), Com; FQuat R, MassR; /** One over the inertia, in the body's own space, as three rows. */ FVector InvRow[3] = { FVector(1, 0, 0), FVector(0, 1, 0), FVector(0, 0, 1) }; void SetInertia(const double (&T)[3][3]); double M = 1, Linear = 0.01, Angular = 0, MaxSpin = 60, Friction = 0.7, Bounce = 0.3; bool bGravity = true;
 	struct FBall { FVector At; double R; }; std::vector<FBall> Balls; double Reach = 0;
+	/** Its last places, the newest at the end. Unreal's game never sees the newest one: with async physics it looks two steps back and blends (p.AsyncInterpolationMultiplier). Seen is that place and speed, and what the game sets counts at once. */
+	struct FPast { FVector X, V, W; FQuat R; }; std::vector<FPast> Past; FPast Seen; static constexpr int LookBack = 2;
+	void Remember() { Past.push_back({ X, V, W, R }); if (int(Past.size()) > LookBack + 1) Past.erase(Past.begin()); } void Look(double Share);
+	void GivePlace(const FVector& x, const FQuat& r) { X = Seen.X = x; R = Seen.R = r; for (FPast& P : Past) { P.X = x; P.R = r; } } void GiveSpeed(const FVector& v) { V = Seen.V = v; for (FPast& P : Past) P.V = v; } void GiveSpin(const FVector& w) { W = Seen.W = w; for (FPast& P : Past) P.W = w; }
 	/** The ground's triangles around the car, kept while it stays near, because the same ones are asked for 120 times a second. */
 	struct FHere { int32 Piece, Tri; FVector3f Lo, Hi; FVector A, N; }; std::vector<FHere> Here; FVector HereMid; double HereFar = -1; const void* HereOf = nullptr;
 	FVector Center() const { return X + R.RotateVector(Com); } FVector At(const FVector& P) const { return V + (W ^ (P - Center())); } FVector InvI(const FVector& T) const; void Impulse(const FVector& J, const FVector& P) { V += J / M; W += InvI((P - Center()) ^ J); }

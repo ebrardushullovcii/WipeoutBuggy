@@ -94,13 +94,13 @@ const FSolid* UPrimitiveComponent::Solid() const { if (bSolidStale_) { bSolidSta
 static bool bByPhysics = false;
 void UPrimitiveComponent::Moved_(ETeleportType)
 {
-	if (Rigid && !bByPhysics) { const FTransform& X = GetComponentTransform(); Rigid->X = X.T; Rigid->R = X.R; }
+	if (Rigid && !bByPhysics) { const FTransform& X = GetComponentTransform(); Rigid->GivePlace(X.T, X.R); }
 	if (Ground_ >= 0) if (UWorld* W = GetWorld(); W && W->bBegun_) if (!W->GroundLoose_[Ground_]) { W->GroundLoose_[Ground_] = 1; if (auto* M = Cast<UStaticMeshComponent>(this); M && GroundShape_) M->Mesh_->Solid_ = GroundShape_(); Stale_(); W->Solids_.push_back(this); }
 	if (Solid_ && !(Rel_.S == FVector(1, 1, 1))) Stale_();
 }
 void UPrimitiveComponent::Join_() { if (bInWorld_) return; bInWorld_ = true; if (Ground_ < 0) GetWorld()->Solids_.push_back(this); if (Rigid) Weigh_(); }
 void UPrimitiveComponent::Leave_() { if (!bInWorld_) return; bInWorld_ = false; std::erase(GetWorld()->Solids_, this); }
-void UPrimitiveComponent::SetSimulatePhysics(bool b) { if (!b) { Rigid.reset(); return; } if (Rigid) return; Rigid = std::make_shared<FRigid>(); const FTransform& X = GetComponentTransform(); Rigid->X = X.T; Rigid->R = X.R; Weigh_(); }
+void UPrimitiveComponent::SetSimulatePhysics(bool b) { if (!b) { Rigid.reset(); return; } if (Rigid) return; Rigid = std::make_shared<FRigid>(); const FTransform& X = GetComponentTransform(); Rigid->GivePlace(X.T, X.R); Weigh_(); }
 /**
  * The weight of a body with everything solid that hangs on it, as Unreal 5.9 works it out (BodyInstance.cpp, UpdateMassProperties, and BodyUtils.cpp).
  * Every component counts with its own settings first: the car's roof has a weight of its own on top of the one that was set for the hull, and moving the middle or scaling the inertia only touches the component that asks for it.
@@ -290,6 +290,10 @@ bool UWorld::Touch_(TArray<FOverlapResult>* Out, const FVector& P, const FQuat& 
 }
 
 // ---- the car against the world
+/** The body that moves with this shape: its own, or the one of what it hangs on. A car's roof is part of the car. */
+static UPrimitiveComponent* Mover(UPrimitiveComponent* C) { for (USceneComponent* S = C; S; S = S->Parent_) if (auto* P = Cast<UPrimitiveComponent>(S); P && P->Rigid) return P; return nullptr; }
+/** Where a shape really is for the physics. What the game sees of a moving body is a little older. */
+static FTransform Really(UPrimitiveComponent* C, const UPrimitiveComponent* By) { const FTransform X = Bare(C); if (!By) return X; const FTransform P = Bare(By); const FRigid& B = *By->Rigid; return FTransform(B.R * (P.R.Inverse() * X.R), B.X + B.R.RotateVector(P.R.UnrotateVector(X.T - P.T))); }
 static void Contacts(UWorld* W, UPrimitiveComponent* C, FRigid& B, double Dt, std::vector<FContact>& Out)
 {
 	const double Margin = (B.V.Size() + B.W.Size() * B.Reach) * Dt + 2; const FVector Mid = B.Center(), E(B.Reach + Margin); static const FCollisionQueryParams None; std::vector<FVector> At(B.Balls.size()); for (size_t i = 0; i < At.size(); ++i) At[i] = B.X + B.R.RotateVector(B.Balls[i].At);
@@ -356,8 +360,8 @@ static void Contacts(UWorld* W, UPrimitiveComponent* C, FRigid& B, double Dt, st
 	const auto Test = [&](const FTri& T, const FVector& M, const std::vector<FVector>& P, bool bOneSide) { FVector A, N; FVector3f Lo, Hi; if (!Plane(T, A, N)) return; Box(T, Lo, Hi); Touch(T, A, N, Lo, Hi, M, P, bOneSide); };
 	for (UPrimitiveComponent* O : W->Solids_)
 	{
-		if (!O->bSolidStale_ && !O->Solid_) continue; const FSolid* S = O->Solid(); if (!S) continue; const double R = S->Reach + E.X; if (FVector::DistSquared(O->GetComponentLocation(), Mid) > R * R || !Blocks(O)) continue; const FTransform X = Bare(O); std::vector<FVector> P(At.size()); for (size_t i = 0; i < P.size(); ++i) P[i] = X.R.UnrotateVector(At[i] - X.T); const FVector M = X.R.UnrotateVector(Mid - X.T);
-		Inside(*S, M, P, O->Rigid != nullptr);
+		if (!O->bSolidStale_ && !O->Solid_) continue; const FSolid* S = O->Solid(); if (!S) continue; const double R = S->Reach + E.X; UPrimitiveComponent* By = Mover(O); const FTransform X = Really(O, By); if (FVector::DistSquared(X.T, Mid) > R * R || !Blocks(O)) continue; std::vector<FVector> P(At.size()); for (size_t i = 0; i < P.size(); ++i) P[i] = X.R.UnrotateVector(At[i] - X.T); const FVector M = X.R.UnrotateVector(Mid - X.T);
+		Inside(*S, M, P, By != nullptr);
 		if (S->Mesh) S->Mesh->Near(M - E, M + E, [&](int32 i) { Test(S->Mesh->Tris[i], M, P, S->Mesh->bOneSide); return true; }); for (const auto& K : S->Capsules) for (size_t i = 0; i < P.size(); ++i) { const FVector Q = NearestOnLine(K.A, K.B, P[i]), D = P[i] - Q; const double d = D.Size(), g = d - K.R - B.Balls[i].R; if (g < Margin) { const FVector N = d > 1e-4 ? D / d : FVector(0, 0, 1); L[i].push_back({ g, Q + N * K.R, N }); } } Keep(O, &X);
 	}
 }
@@ -369,11 +373,12 @@ void UWorld::Physics_(double Dt)
 		PhysicsLeft_ -= Step; PhysicsTime_ += Step; for (size_t i = 0; i < Actors_.size(); ++i) if (Actors_[i]->bAsyncPhysicsTickEnabled && !Actors_[i]->bGoing_ && Actors_[i]->bBegun_) Actors_[i]->AsyncPhysicsTickActor(float(Step), float(PhysicsTime_));
 		for (UPrimitiveComponent* C : Bodies)
 		{
-			FRigid& B = *C->Rigid; if (C->On_ == ECollisionEnabled::NoCollision) { B.Forces(Step); B.Move(Step); continue; } B.Forces(Step); std::vector<FContact> L; Contacts(this, C, B, Step, L); for (FContact& K : L) if (K.Other && K.Other->Rigid) K.Mate = K.Other->Rigid.get(); if (!L.empty()) B.Solve(L, Step); B.Move(Step); if (GPairPushes) for (const FContact& K : L) if (K.Mate && K.Push > 0) GPairPushes->push_back({ C, K.Other, K.Normal * K.Push });
+			FRigid& B = *C->Rigid; if (C->On_ == ECollisionEnabled::NoCollision) { B.Forces(Step); B.Move(Step); continue; } B.Forces(Step); std::vector<FContact> L; Contacts(this, C, B, Step, L); for (FContact& K : L) if (K.Other) if (UPrimitiveComponent* By = Mover(K.Other)) K.Mate = By->Rigid.get(); if (!L.empty()) B.Solve(L, Step); B.Move(Step); if (GPairPushes) for (const FContact& K : L) if (K.Mate && K.Push > 0) GPairPushes->push_back({ C, K.Other, K.Normal * K.Push });
 			std::map<UPrimitiveComponent*, FBump> By; std::vector<UPrimitiveComponent*> Order; for (const FContact& K : L) if (K.Push > 0) { auto [It, bNew] = By.try_emplace(K.Other); FBump& U = It->second; if (bNew) { Order.push_back(K.Other); U.C = C; U.O = K.Other; } U.J += K.Normal * K.Push; if (bNew || K.Push > U.H.PenetrationDepth) { U.H.PenetrationDepth = float(K.Push); U.H.ImpactPoint = U.H.Location = K.Point; U.H.ImpactNormal = U.H.Normal = K.Normal; U.H.Comp_ = K.Other; U.H.bBlockingHit = 1; } } for (UPrimitiveComponent* O : Order) { const FBump& U = By[O]; Bumps.push_back(U); if (O->Rigid) { FBump X = U; X.C = O; X.O = C; X.J = -U.J; X.H.ImpactNormal = X.H.Normal = -U.H.Normal; X.H.Comp_ = C; Bumps.push_back(X); } }
 		}
+		for (UPrimitiveComponent* C : Bodies) if (C->Rigid) C->Rigid->Remember();
 	}
-	bByPhysics = true; for (UPrimitiveComponent* C : Bodies) if (C->Rigid) C->SetWorld_(FTransform(C->Rigid->R, C->Rigid->X, C->GetComponentScale()), ETeleportType::None); bByPhysics = false;
+	bByPhysics = true; for (UPrimitiveComponent* C : Bodies) if (C->Rigid) C->Rigid->Look(FMath::Clamp(PhysicsLeft_ / Step, 0., 1.)), C->SetWorld_(FTransform(C->Rigid->Seen.R, C->Rigid->Seen.X, C->GetComponentScale()), ETeleportType::None); bByPhysics = false;
 	for (FBump& U : Bumps) if (U.C->bNotify_ || U.C->BodyInstance.bNotifyRigidBodyCollision) if (!U.C->bGarbage_ && !U.O->bGarbage_) { U.H.PenetrationDepth = 0; U.C->OnComponentHit.Broadcast(U.C, U.O->Owner_, U.O, U.J, U.H); }
 }
 UPhysicalMaterial* UPhysicalMaterial::Of_(int S) { static UPhysicalMaterial* L[10] = {}; auto& M = L[S + 1]; if (!M) { M = NewObject<UPhysicalMaterial>(); M->SurfaceType = EPhysicalSurface(S < 0 ? 0 : S + 1); } return M; }
