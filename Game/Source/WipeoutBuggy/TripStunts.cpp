@@ -227,7 +227,7 @@ void FTripStunts::Step(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 	{
 		Trip.HealCar(Trip.CarMax() * .6f);
 		Bang(Trip, Meta, At, 16.f, 60.f, .8f, "SecondSpare", Dust, 1100.f);
-		Trip.Say(TEXT("That was your second spare tire"));
+		Trip.Say(TEXT("That was your second spare tire"), true);
 	}
 }
 

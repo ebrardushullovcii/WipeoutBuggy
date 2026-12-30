@@ -61,7 +61,7 @@ struct FTripBoss
 	int32 Id = 0, Next = 0, Phase = 0, Left = 0, State = 0;
 	TArray<FName> Moves;
 	FName Act;
-	float Time = 0.f, Rest = 2.5f, Pace = 1.f, Began = 0.f, Health = 0.f, Spare = 0.f;
+	float Time = 0.f, Rest = 2.5f, Pace = 1.f, Began = 0.f, Health = 0.f, Spare = 0.f, Behind = 0.f;
 	FVector2f Aim = FVector2f::ZeroVector, Way = FVector2f::ZeroVector;
 };
 

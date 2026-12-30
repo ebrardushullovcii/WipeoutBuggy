@@ -29,7 +29,7 @@ FSurfer& ARoadTrip::Send(FName Enemy, const FVector2f& Where, float Tough)
 {
 	const FEnemyInfo& Info = FGameData::Get().Enemy(Enemy);
 	if (!Info.bBoss && Info.Health > 20.f) Tough *= ToughNow();
-	else if (Info.Name == "Surfer") Tough *= FMath::Max(1.f, ToughNow() * .5f);
+	else if (Info.Name == "Surfer" || Info.Name == "SmallSurfer") Tough *= FMath::Max(1.f, ToughNow() * (Info.Name == "Surfer" ? 1.f : .4f));
 	const float Hot = Heat();
 	FSurfer& S = Surfers->Spawn(Enemy, 0, 0, 0, Tough, TripSettings::Contact * Foes.LateHits(*this) * (.5f + .1f * FMath::Min(Hot, 5.f) + .018f * Hot * (Hot + 1.f)) * (Info.bBoss ? FMath::Min(.35f + .06f * BossCount, .55f) : 1.f)); // the first boss teaches, the later ones hurt
 	S.Pos = S.Was = FVector(Where.X, Where.Y, FloorAt(Where));
@@ -342,7 +342,7 @@ void ARoadTrip::Hunt(float Dt)
 	const bool bStress = Test && Test->Crowd > 0;
 	// A boss has the stage. The others keep coming, but fewer.
 	const float Busy = (BossId ? .6f : 1.f) * (Meta.Rule("WildAnimals") ? 1.33f : 1.f);
-	const float Rate = bStress ? 450.f : FMath::Min(200.f, 5.5f + 5.f * Minute + 2.4f * Minute * Minute) * TripSettings::Density * Busy * (Theme ? Theme->Rate : 1.f);
+	const float Rate = bStress ? 450.f : FMath::Min(90.f, 5.5f + 8.f * Minute + .9f * Minute * Minute) * TripSettings::Density * Busy * (Theme ? Theme->Rate : 1.f);
 	AddTime = FMath::Min(20.f, AddTime + Dt * Rate * (bBreath ? .12f : 1.f));
 	const int32 Target = bStress ? Test->Crowd : FMath::Min(TripSettings::Limit, int32((40.f + 42.f * Minute + 23.4f * Minute * Minute) * TripSettings::Density * Busy * (Theme ? Theme->Crowd : 1.f)));
 	while (AddTime >= 1.f && Surfers->Alive() < Target)

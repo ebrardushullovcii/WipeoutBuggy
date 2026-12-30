@@ -139,5 +139,6 @@ private:
 	/** What the cards are about once every merge is answered. */
 	ETripPick Wanted = ETripPick::None;
 	void SaveTrip();
-	void Say(const FString& Line);
+	/** One line in the middle. While a boss is here the line is his, and only what can't wait gets in. */
+	void Say(const FString& Line, bool bCantWait = false);
 };

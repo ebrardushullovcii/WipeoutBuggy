@@ -63,7 +63,7 @@ bool FTripFoes::Keeps(const FSurfer& S) const
 
 void FTripFoes::Tell(ARoadTrip& Trip, FName What, const TCHAR* Line)
 {
-	if (Told.Contains(What)) return;
+	if (Told.Contains(What) || (Trip.BossId && Trip.Surfers->Find(Trip.BossId))) return; // the next one gets to say it
 	Told.Add(What);
 	Trip.Say(Line);
 }
@@ -152,7 +152,7 @@ void FTripFoes::MoveDangers(ARoadTrip& Trip)
 			{
 				D.bDone = true;
 				// Boosting goes right through, and so does a jump.
-				if (Car.bBoosting) { Trip.Say(TEXT("Right through his shock wave!")); Trip.TakeStars(3, 0); }
+				if (Car.bBoosting) { Trip.Say(TEXT("Right through his shock wave!"), true); Trip.TakeStars(3, 0); }
 				else if (IsDown(*Trip.Buggy)) Hit(Trip, D.Damage, D.By, D.At, 700.f);
 			}
 			if (bMark) for (int32 i = 0; i < 20; ++i)
@@ -300,7 +300,7 @@ void FTripFoes::Endless(ARoadTrip& Trip, float Dt)
 		const int32 Times = ++Curses.FindOrAdd(Next);
 		const TCHAR* Line = Next == "Balls" ? TEXT("Giant beach balls fall from the sky") : Next == "Geese" ? TEXT("The geese never stop") : Next == "Bosses" ? TEXT("One more boss at a time") :
 			Next == "Geysers" ? TEXT("The ground blows up, boost through") : Next == "Tide" ? TEXT("Big waves roll across the road") : TEXT("They surround you again and again");
-		Trip.Say(FString::Printf(TEXT("Endless, minute %d   /   %s%s"), Now, Line, Times > 1 ? TEXT(", even more often") : TEXT("")));
+		Trip.Say(FString::Printf(TEXT("Endless, minute %d   /   %s%s"), Now, Line, Times > 1 ? TEXT(", even more often") : TEXT("")), true);
 		Trip.Noise2D("LastRush");
 	}
 	const auto Due = [&](FName What, float Every)

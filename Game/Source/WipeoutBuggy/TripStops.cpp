@@ -67,7 +67,7 @@ void ARoadTrip::PayStop(FName Prize, const FString& Where)
 		Chests->DropGold(FVector(P.X, P.Y, FloorAt(P)));
 		What = TEXT("A golden chest");
 	}
-	Say(FString::Printf(TEXT("%s   /   %s"), *Where, *What));
+	Say(FString::Printf(TEXT("%s   /   %s"), *Where, *What), true);
 	Noise2D("LootEpic");
 }
 

@@ -203,7 +203,7 @@ void FTripMeta::Step(ARoadTrip& Trip, float Dt)
 		NextLook = .5f;
 		if (FTripGoal Goal; FTripBook::Get().Look(Counted, Goal))
 		{
-			Trip.Say(Goal.Title + (TripSettings::bChallenges ? TEXT("!   /   ") + Goal.Opens : FString(TEXT("!   /   Challenge done"))));
+			Trip.Say(Goal.Title + (TripSettings::bChallenges ? TEXT("!   /   ") + Goal.Opens : FString(TEXT("!   /   Challenge done"))), true);
 			Trip.Noise2D("Trick");
 			Trip.Effects->Confetti(At + FVector(0, 0, 150), 40);
 		}
