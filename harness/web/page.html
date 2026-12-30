@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Road Trip</title>
+<style>
+	* { box-sizing: border-box; } body { margin: 0; overflow: hidden; background: #123; color: #fff3d6; font: 700 24px/1.25 "Trebuchet MS", "Segoe UI", system-ui, sans-serif; }
+	[hidden] { display: none !important; } #view canvas { display: block; } #hud { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 .1em 0 #0008; }
+	#hud > div { position: absolute; } .box { background: #17324ddd; border-radius: .6em; padding: .6em .9em; } .bar { height: .7em; background: #0007; border-radius: 1em; overflow: hidden; margin: .35em 0 .1em; } .bar i { display: block; height: 100%; background: #ffc928; }
+	#tl { left: 1em; top: 1em; width: 17em; } #tl b { font-size: 1.5em; color: #ffc928; } #tm { top: .8em; left: 0; right: 0; text-align: center; } #land { font-size: 2em; } #next { opacity: .85; font-size: .9em; } #say { font-size: 1.4em; color: #ffc928; min-height: 1.3em; margin-top: .4em; }
+	#tr { right: 1em; top: 1em; text-align: right; } #clock { font-size: 1.7em; } #goal { font-size: .8em; opacity: .85; } #bl { left: 1em; bottom: 1em; width: 17em; } #bl .two { display: flex; justify-content: space-between; } #chain { left: 1.2em; bottom: 8.6em; font-size: 1.2em; color: #ffc928; }
+	#has { right: 1em; bottom: 1em; text-align: right; font-size: .75em; max-width: 26em; } #has span { display: inline-block; background: #17324dcc; border-radius: .5em; padding: .2em .6em; margin: .15em; } #boss { left: 50%; bottom: 2em; width: 28em; margin-left: -14em; text-align: center; } #bossBar { background: #ff4b3a; }
+	#hud > #deck { inset: 0; background: #0b1c2cc0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: auto; } #deck h1 { font-size: 3em; margin: 0 0 .5em; color: #ffc928; } #deck .row { display: flex; gap: 1em; }
+	#deck button { font: inherit; width: 15em; min-height: 13em; background: #fff3d6; color: #17324d; border: .3em solid transparent; border-radius: 1em; padding: 1em; display: flex; flex-direction: column; gap: .5em; align-items: center; cursor: pointer; } #deck button.on, #deck button:hover { border-color: #ffc928; transform: translateY(-.3em); } #deck b { font-size: 1.3em; } #deck small { color: #1c8f8a; } #deck span { font-weight: 500; flex: 1; font-size: .95em; } #deck i { font-style: normal; background: #17324d; color: #fff; border-radius: 1em; padding: .1em .7em; }
+	#keys { left: 50%; bottom: .6em; transform: translateX(-50%); font-size: .7em; opacity: .8; white-space: nowrap; } #try { position: fixed; right: 1em; top: 7em; width: 20em; font-size: 14px; background: #17324df2; border-radius: 10px; padding: 14px 18px; } #try h2 { margin: 0 0 8px; font-size: 18px; } #try label { display: block; margin: 8px 0; font-weight: 500; } #try output { float: right; } #try input { width: 100%; accent-color: #ffc928; } .acts { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; } .acts button { font: inherit; background: #ffc928; border: 0; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+	#wait { position: fixed; inset: 0; display: grid; place-items: center; font-size: 1.4em; background: #17324d; }
+</style>
+<div id="view"></div>
+<div id="hud">
+	<div id="tl" class="box"><b id="level"></b><div class="bar"><i id="xp"></i></div></div>
+	<div id="tm"><div id="land"></div><div id="next"></div><div id="say"></div></div>
+	<div id="tr" class="box"><div id="clock"></div><div id="kills"></div><div id="goal"></div></div>
+	<div id="bl" class="box"><div class="two"><span id="kmh"></span></div>Car<div class="bar"><i id="health"></i></div>Boost<div class="bar"><i id="boost" style="background:#5cc8ff"></i></div></div>
+	<div id="chain"></div><div id="has"></div><div id="boss" hidden><span id="bossName"></span><div class="bar"><i id="bossBar"></i></div></div>
+	<div id="keys">W A S D drive · Shift boost · Space drift · W or S in the air flips · Esc pause · M things to try</div>
+	<div id="deck" hidden></div>
+</div>
+<div id="try" hidden></div>
+<div id="wait">Loading the trip…</div>

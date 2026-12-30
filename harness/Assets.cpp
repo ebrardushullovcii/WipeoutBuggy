@@ -33,6 +33,10 @@ UObject* FindAsset_(const FString& Path, UClass* Want)
 	UObject*& Out = Known[P];
 	if (Path.StartsWith(TEXT("/Game/Art/Towers/"))) { UStaticMesh* M = NewObject<UStaticMesh>(nullptr, FName(*FPaths::GetExtension(Path))); Bump(Path, M); return Out = M; }
 	if (Path.StartsWith(TEXT("/Game/Art/Crowd/")) && Path.EndsWith(TEXT("_0"))) { UStaticMesh* M = NewObject<UStaticMesh>(nullptr, FName(*FPaths::GetExtension(Path))); return Out = M; }
+#if defined(WB_PLAYABLE)
+	// The page in web/ draws what the game shows. It only needs the names: a model without a shape stops nobody.
+	if (Want == UStaticMesh::StaticClass() && Path.StartsWith(TEXT("/Game/Art/"))) return Out = NewObject<UStaticMesh>(nullptr, FName(*FPaths::GetExtension(Path)));
+#endif
 	if (!Path.StartsWith(TEXT("/Engine/BasicShapes/")) || Path.Contains(TEXT("Material"))) return nullptr;
 	UStaticMesh* M = NewObject<UStaticMesh>(nullptr, FName(*FPaths::GetExtension(Path))); M->Solid_ = std::make_shared<FSolid>();
 	if (Path.Contains(TEXT("Sphere"))) M->Solid_->AddCapsule(FVector(), FVector(), 50); else if (Path.Contains(TEXT("Cylinder")) || Path.Contains(TEXT("Cone"))) { TArray<FVector> L; for (int32 i = 0; i < 16; ++i) { const double A = i * UE_DOUBLE_PI / 8; L.Add(FVector(50 * std::cos(A), 50 * std::sin(A), -50)); if (Path.Contains(TEXT("Cylinder"))) L.Add(FVector(50 * std::cos(A), 50 * std::sin(A), 50)); } if (Path.Contains(TEXT("Cone"))) L.Add(FVector(0, 0, 50)); M->Solid_->AddHull(L); }
