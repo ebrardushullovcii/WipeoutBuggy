@@ -15,6 +15,7 @@
 #include "BuggySim.h"
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
+#include "DrainFlood.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -2366,21 +2367,14 @@ namespace
 
 	// CI always has Coast. Put a straight test grid on its ground so the actual race director,
 	// reporting code and physics actors run even in a build without any race art.
-	static void TestRaceReport(const std::string&)
+	static ARaceDirector* StraightRace(UWorld* W, FName Course)
 	{
-		const std::string Dir = TempDir("rs_race_report");
-		UProfile* P = nullptr;
-		ARoundGame* R = OpenCoastNormal(Dir, P);
-		if (!R || !P) { Expect(false, "opened Coast"); return; }
-		R->SkipTo(3);
-		KeepNow(*R, *P);
-		FRoundSave::Get().Leave();
-		const std::string Before = ReadRaw(Dir + "/Round.json");
-		UWorld* W = R->GetWorld();
 		ARoundController* PC = Cast<ARoundController>(W->GetFirstPlayerController());
 		PC->Round = nullptr;
 		ARaceTrack* Track = W->SpawnActorDeferred<ARaceTrack>(ARaceTrack::StaticClass(), FTransform::Identity);
-		Track->TrackName = "SaltRush"; Track->First = 0.f; Track->Length = 600.f; Track->Step = 2.f;
+		Track->TrackName = Course; Track->First = 0.f; Track->Length = 600.f; Track->Step = 2.f;
+		if (Course == "DownTheDrain")
+			for (float Lip : { 100.f, 300.f, 500.f }) { Track->Lips.Add(Lip); Track->Gaps.Add(10.f); }
 		for (int32 i = 0; i <= 300; ++i)
 		{
 			Track->Points.Add(FVector(200.f * i, 0, 4000));
@@ -2392,6 +2386,51 @@ namespace
 		W->Mode_ = Mode;
 		ARaceDirector* D = W->SpawnActor<ARaceDirector>();
 		Mode->Director = D;
+		return D;
+	}
+
+	static void TestFloodWithoutWindow(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(TempDir("rs_drain_current"), P);
+		if (!R || !P) { Expect(false, "opened Coast"); return; }
+		UWorld* W = R->GetWorld();
+		W->bPaused_ = false;
+		ARaceDirector* D = StraightRace(W, "DownTheDrain");
+		if (!D->GetPlayer() || D->Racers.Num() < 2) { Expect(false, "a grid with player and rivals"); return; }
+		const auto HasPush = [](const FRacer& X) { return FDrainFlood::Push(X.Actor(), FVector::ZeroVector).X > 0.; };
+		D->StartFrom(200.f);
+		D->Tick(1.f / 60.f);
+		for (const FRacer& X : D->GetRacers()) Expect(HasPush(X), "the current reaches the player and every rival without F1 ticking");
+		Expect(FDrainFlood::Push(D->GetPlayer()->Actor(), FVector(4000, 0, 0)).IsZero(), "the current still respects its speed limit");
+		{
+			const TGuardValue<double> Off(FDrainFlood::Strength, 0.);
+			D->Tick(1.f / 60.f);
+			Expect(!HasPush(*D->GetPlayer()), "turning the flood off removes the current on the next frame");
+		}
+		D->StartFrom(550.f);
+		D->Tick(1.f / 60.f);
+		Expect(!HasPush(*D->GetPlayer()), "the current ends at the third jump");
+		D->StartFrom(200.f);
+		D->Tick(1.f / 60.f);
+		const AActor* Car = D->GetPlayer()->Actor();
+		Expect(HasPush(*D->GetPlayer()), "the current returns after restarting on the flood");
+		D->Destroy();
+		Expect(FDrainFlood::Push(Car, FVector::ZeroVector).IsZero(), "leaving the race clears the current");
+	}
+
+	static void TestRaceReport(const std::string&)
+	{
+		const std::string Dir = TempDir("rs_race_report");
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(Dir, P);
+		if (!R || !P) { Expect(false, "opened Coast"); return; }
+		R->SkipTo(3);
+		KeepNow(*R, *P);
+		FRoundSave::Get().Leave();
+		const std::string Before = ReadRaw(Dir + "/Round.json");
+		UWorld* W = R->GetWorld();
+		ARaceDirector* D = StraightRace(W, "SaltRush");
 		if (!D->GetPlayer() || D->Racers.Num() < 2) { Expect(false, "a grid with player and rivals"); return; }
 		// F1 was there before this race. It shows this race's own numbers now, and no other race's.
 		{
@@ -4797,6 +4836,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "roundsave_roundtrip", true, TestRoundSaveRoundtrip },
 		{ "roundsave_chest_sites", true, TestChestSitesSurviveContinue },
 		{ "race_report", true, TestRaceReport },
+		{ "flood_without_window", true, TestFloodWithoutWindow },
 		{ "report_restart_clear", true, [](const std::string&) { CheckReportRestart(EReportExit::Clear); } },
 		{ "report_restart_loss", true, [](const std::string&) { CheckReportRestart(EReportExit::Lose); } },
 		{ "report_restart_leave", true, [](const std::string&) { CheckReportRestart(EReportExit::Leave); } },

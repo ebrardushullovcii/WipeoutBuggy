@@ -2,6 +2,7 @@
 #include "RaceMarks.h"
 #include "RaceMoment.h"
 #include "EdgeGuide.h"
+#include "DrainFlood.h"
 #include "LooseThings.h"
 #include "FrameCost.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -386,6 +387,7 @@ void ARaceDirector::Restart()
 
 void ARaceDirector::EndPlay(const EEndPlayReason::Type Reason)
 {
+	if (Track && Track->TrackName == "DownTheDrain") FDrainFlood::Clear();
 	if (UPlayLog* Trail = UPlayLog::Get(this)) Trail->ResetTrail();
 	Super::EndPlay(Reason);
 }
@@ -398,6 +400,8 @@ void ARaceDirector::Tick(float Dt)
 	const FFrameCost::FScope Cost(FFrameCost::Race);
 	Super::Tick(Dt);
 	FRaceMarks::Tick();
+	// Use the previous frame's positions, once per frame even when several race beats are due.
+	if (Track && Track->TrackName == "DownTheDrain" && !GetWorld()->IsPaused()) FDrainFlood::Tick(*this, Dt);
 	if (Phase == ERacePhase::Count && FShaderPrep::HoldsRace()) return; // the countdown starts once the screen shows the race
 	Dt = FMath::Min(Dt, 0.05f); // the most the cars themselves move in one picture (MaxPhysicsDeltaTime), so the race never runs ahead of them
 	ScoreAge += Dt; CallAge += Dt; PlaceAge += Dt; HurtAge += Dt; UsedAge += Dt;

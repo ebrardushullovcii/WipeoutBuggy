@@ -167,17 +167,21 @@ void FDrainFlood::PutBack() { bLoose = false; At = Moored; }
 FString FDrainFlood::FlowText() { return FString::Printf(TEXT("+%.0f km/h here"), Shown * 3.6); }
 FString FDrainFlood::FinishText() { return FString::Printf(TEXT("at %.0f m"), At); }
 
-void FDrainFlood::Tick(UWorld* World, float Dt)
+void FDrainFlood::Clear()
 {
-	ARaceDirector* Race = DrainShape::Race(World);
-	if (!Race)
-	{
-		if (Arch.IsValid() || !Currents.IsEmpty()) { FScopeLock Lock(&Guard); Currents.Reset(); Arch = nullptr; Toys.Reset(); }
-		return;
-	}
-	const ARaceTrack& Track = *Race->GetTrack();
-	const TArray<FRacer>& Racers = Race->GetRacers();
-	LookAt(World);
+	FScopeLock Lock(&Guard);
+	Currents.Reset();
+	Arch = nullptr;
+	Toys.Reset();
+	Turned = Moored = At = Shown = 0.;
+	bLoose = false;
+}
+
+void FDrainFlood::Tick(const ARaceDirector& Race, float Dt)
+{
+	const ARaceTrack& Track = *Race.GetTrack();
+	const TArray<FRacer>& Racers = Race.GetRacers();
+	LookAt(Race.GetWorld());
 	MoveToys(Track, Racers, Dt);
 
 	// ---- The water runs from the landing of the first jump to the lip of the third
@@ -210,8 +214,8 @@ void FDrainFlood::Tick(UWorld* World, float Dt)
 		At = Moored = Track.Find(Home.GetLocation()).S;
 		bLoose = false;
 	}
-	if (Race->GetClock() < 0.f || (!bFloats && !bLoose)) PutBack();
-	const FRacer* Me = Race->GetPlayer();
+	if (Race.GetClock() < 0.f || (!bFloats && !bLoose)) PutBack();
+	const FRacer* Me = Race.GetPlayer();
 	if (!Me) for (const FRacer& X : Racers) if (!Me || X.Spot.S > Me->Spot.S) Me = &X;
 	if (!Me) return;
 	if (bLoose || bFloats) At = DrainRules::Float(At, bLoose ? FMath::Max(Me->Spot.S, At - Lead + 5.0) : Me->Spot.S, Lead, Track.Length, Dt);
@@ -221,7 +225,7 @@ void FDrainFlood::Tick(UWorld* World, float Dt)
 	FVector Where = Track.At(At, 0.f, -1, &Dir);
 	double Up = 0;
 	for (float B : Track.Bridges) Up = FMath::Max(Up, DrainRules::Hop(At, B));
-	const double Clock = Race->GetClock();
+	const double Clock = Race.GetClock();
 	Where.Z += (Up + 0.15 * FMath::Sin(Clock * 1.7)) * 100.0;
 	// It turns with the road from the way it was moored, and rocks a little.
 	FVector First;
@@ -231,9 +235,8 @@ void FDrainFlood::Tick(UWorld* World, float Dt)
 	Line->SetActorLocationAndRotation(Where, Rock * Turn * Home.GetRotation());
 }
 
-static FTunePageMaker DrainPage(TEXT("Down the Drain"), 39, [](FTunePage& P, UTunePanel& Panel)
+static FTunePageMaker DrainPage(TEXT("Down the Drain"), 39, [](FTunePage& P, UTunePanel&)
 {
-	UTunePanel* Me = &Panel;
 	const auto Line = [&P](const TCHAR* Name, const TCHAR* Unit, FName Key, double Step, double Least, double Most, double& Value)
 	{
 		const double Start = Value;
@@ -253,7 +256,6 @@ static FTunePageMaker DrainPage(TEXT("Down the Drain"), 39, [](FTunePage& P, UTu
 	Line(TEXT("How fast the drain turns its toys"), TEXT("%"), "DrainToys", 10, 0, 400, FDrainFlood::Spin);
 	P.Switch(TEXT("Wheels throw up water on the flood"), "DrainSpray", [] { return FDrainFlood::bSpray; }, [](bool b) { FDrainFlood::bSpray = b; });
 	P.Action(TEXT("What the flood gives you here"), [] {}, [] { return FDrainFlood::FlowText(); });
-	Panel.EveryFrame([Me](float) { if (UWorld* W = Me->World(); W && !W->IsPaused()) FDrainFlood::Tick(W, W->GetDeltaSeconds()); });
 }, [](UWorld* W) { return DrainShape::Race(W) != nullptr; });
 
 namespace DrainShape

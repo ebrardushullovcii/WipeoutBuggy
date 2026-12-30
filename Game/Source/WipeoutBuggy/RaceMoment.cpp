@@ -349,7 +349,7 @@ void FRaceMoment::State(ARaceDirector& D, FJsonObject& Data, bool bRead)
 	if (D.Track->TrackName == "DownTheDrain")
 	{
 		// On a fresh level the arch and the floating props have not met this track yet.
-		if (bRead) FDrainFlood::Tick(D.GetWorld(), 0.f);
+		if (bRead) FDrainFlood::Tick(D, 0.f);
 		float Finish = float(FDrainFlood::At), Turn = float(FDrainFlood::Turned);
 		Root.Num(TEXT("floatingFinish"), Finish, 0.f, D.Track->Length);
 		Root.Num(TEXT("drainTurn"), Turn);
@@ -357,7 +357,7 @@ void FRaceMoment::State(ARaceDirector& D, FJsonObject& Data, bool bRead)
 		if (bRead)
 		{
 			FDrainFlood::At = Finish; FDrainFlood::Turned = Turn;
-			FDrainFlood::Tick(D.GetWorld(), 0.f);
+			FDrainFlood::Tick(D, 0.f);
 		}
 	}
 	if (D.Field.IsThere())
