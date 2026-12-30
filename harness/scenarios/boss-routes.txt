@@ -1,0 +1,81 @@
+# Each pair of bosses starts on its own map, with no weapons or towers.
+# The parked buggy has extra health so crew attacks cannot end the test first.
+# Wave 29 keeps the final roads open without triggering an ending.
+# Long enough to reach the tank on foot. No defence is a control, not a win-rate test.
+name: Boss routes
+difficulty: Medium
+rounds: 1
+seed: 87
+player: idle
+car: Buggy
+garage: 0
+set: cars.Buggy.Health = 50000
+waves: 29-29
+drop: SquirtGun, none instead
+seconds: 320
+fps: 30
+loot: off
+
+[Coast_SurfVan]
+map: Coast
+wave 29: 1 SurfVan on road 1 from 0 over 1
+
+[Coast_BoardGiant]
+map: Coast
+wave 29: 1 BoardGiant on road 1 from 0 over 1
+
+[Redwater_KiteCaptain]
+map: Redwater
+wave 29: 1 KiteCaptain on road 1 from 0 over 1
+
+[Redwater_SharkRider]
+map: Redwater
+wave 29: 1 SharkRider on road 1 from 0 over 1
+
+[Dam_BoardGiant]
+map: Dam
+wave 29: 1 BoardGiant on road 1 from 0 over 1
+
+[Dam_SurferKing]
+map: Dam
+wave 29: 1 SurferKing on road 4 from 0 over 1
+
+[Ship_KiteCaptain]
+map: Ship
+wave 29: 1 KiteCaptain on road 1 from 0 over 1
+
+[Ship_LordThermidor]
+map: Ship
+wave 29: 1 LordThermidor on road 1 from 0 over 1
+
+[Corn_SurfVan]
+map: Corn
+wave 29: 1 SurfVan on road 1 from 0 over 1
+
+[Corn_BigBrenda]
+map: Corn
+wave 29: 1 BigBrenda on road 1 from 0 over 1
+
+[Airport_BoardGiant]
+map: Airport
+wave 29: 1 BoardGiant on road 1 from 0 over 1
+
+[Airport_ExcessBaggage]
+map: Airport
+wave 29: 1 ExcessBaggage on road 1 from 0 over 1
+
+[Ski_SharkRider]
+map: Ski
+wave 29: 1 SharkRider on road 1 from 0 over 1
+
+[Ski_CuckooKlaus]
+map: Ski
+wave 29: 1 CuckooKlaus on road 1 from 0 over 1
+
+[Moon_SurferKing]
+map: Moon
+wave 29: 1 SurferKing on road 1 from 0 over 1
+
+[Moon_PlanetGouda]
+map: Moon
+wave 29: 1 PlanetGouda on road 4 from 0 over 1

@@ -1,0 +1,47 @@
+# Start the car in a moving crowd. Add the same special enemies, a leader and
+# two bosses to both sizes. Direct spawns keep the crowd count independent of
+# difficulty, the beach queue and the wave's normal multiplier.
+name: Trouble on the coast
+map: Coast
+waves: 21-21
+player: driver
+car: MonsterTruck
+garage: 0
+rounds: 1
+seed: 87
+fps: 30
+seconds: 55
+loot: off
+difficulty: Medium
+weapon: FireTrail 3
+weapon: SharkPack 3
+wave 21: 1 BoardGiant on road 1 from 0 over 1
+in wave 21 after 1: enemies 1 SurfVan on road 2 at 65
+in wave 21 after 1: enemies 1 SurferLeader on road 1 at 90
+in wave 21 after 1: enemies 10 ChainSurfer on road 1 at 90
+in wave 21 after 1: enemies 1 TowerBreaker on road 1 at 95
+in wave 21 after 1: enemies 1 CrowdCarrier on road 2 at 95
+in wave 21 after 1: enemies 2 SmallSurfer on road 2 at 95
+in wave 21 after 1: enemies 2 RubberSurfer on road 1 at 90
+in wave 21 after 1: enemies 2 KiteSurfer on road 1 at 90
+in wave 21 after 1: enemies 3 CarHunter on road 1 at 90
+in wave 21 after 1: enemies 1 MelonDad on road 1 at 180
+in wave 21 after 1: enemies 1 WorriedMum on road 1 at 90
+in wave 21 after 1: enemies 1 Hitchhiker on road 1 at 90
+in wave 21 after 1: enemies 1 Lullaby on road 1 at 90
+in wave 21 after 1: enemies 1 Twins on road 1 at 90
+in wave 21 after 1: enemies 1 Builder on road 1 at 120
+in wave 21 after 1: enemies 1 Sneak on road 1 at 90
+in wave 21 after 1: enemies 1 Beachcomber on road 1 at 90
+in wave 21 after 1: enemies 1 BalloonSeller on road 1 at 90
+in wave 21 after 1: enemies 1 TireRoller on road 1 at 90
+
+[300]
+in wave 21 after 1: enemies 100 Surfer on road 1 at 90
+in wave 21 after 1: enemies 100 SurferNoodles on road 2 at 90
+in wave 21 after 1: enemies 100 SurferKitchen on road 3 at 90
+
+[900]
+in wave 21 after 1: enemies 300 Surfer on road 1 at 90
+in wave 21 after 1: enemies 300 SurferNoodles on road 2 at 90
+in wave 21 after 1: enemies 300 SurferKitchen on road 3 at 90
