@@ -48,8 +48,9 @@ namespace Tide
 		{ "Short Cut", "Somebody told them about the short cut.", Tier::Expert, 5, Snow,
 			{ { {42,545}, {480,545}, {480,320}, {900,320}, {900,700}, {1330,700} } } },
 		{ "Four Winds", "Four roads. One tank. Good luck!", Tier::Expert, 5, Dusk,
-			{ { {42,300}, {330,300}, {330,545}, {700,545} }, { {980,110}, {980,280}, {700,280}, {700,545} },
-			  { {1430,790}, {1070,790}, {1070,545}, {700,545} }, { {420,985}, {420,810}, {700,810}, {700,545} } } }
+			{ { {42,235}, {330,235}, {330,545}, {700,545} }, { {1230,60}, {1230,250}, {700,250}, {700,545} },
+			  { {1430,855}, {1050,855}, {1050,545}, {700,545} }, { {200,1040}, {200,810}, {700,810}, {700,545} } },
+			{}, Split::Turns, {}, 1, .75f }
 	};
 
 	float Distance(Point A, Point B) { const Point D = A-B; return std::sqrt(D.X*D.X + D.Y*D.Y); }
@@ -143,7 +144,7 @@ namespace Tide
 				{ "Pushy parents", { { Mum, 12, 1.4f }, { Leader, 6, 2.4f, 1 }, { Rubber, 24, .55f, 2 } } },
 				{ "Sky full of kites", { { Kite, 60, .3f } } },
 				{ "Two captains", { { Captain, 2, 6.f, 2 }, { Surfer, 36, .42f } } },
-				{ "The whole pier", { { Heavy, 46, .45f }, { Mum, 6, 3.f, 2 } } },
+				{ "The whole pier", { { Heavy, 36, .62f }, { Mum, 6, 3.f, 2 } } },
 				{ "Rush at sunset", { { Leader, 8, 2.f }, { Kid, 60, .26f, .5f }, { Rubber, 26, .5f, 6 } } },
 				{ "Last bus home", { { Van, 6, 3.f, 1 }, { Carrier, 20, .8f, 2 } } },
 				{ "Everyone's favourite king", { { Captain, 2, 5.f, 3 }, { King, 1, 1, 6 }, { Heavy, 24, .7f }, { Mum, 6, 2.4f, 8 } } }
@@ -178,8 +179,8 @@ namespace Tide
 			for (Group& G : S.Groups)
 			{
 				const bool bBoss = G.Type >= Van;
-				G.Count = bBoss ? G.Count + Lap : int(G.Count * (1 + .25f * Lap));
-				G.Gap = bBoss ? G.Gap : std::max(.2f, G.Gap / (1 + .25f * Lap));
+				G.Count = bBoss ? G.Count + Lap : std::min(80, int(G.Count * (1 + .25f * Lap)));
+				G.Gap = bBoss ? G.Gap : std::max(.28f, G.Gap / (1 + .25f * Lap));
 			}
 			Close(S);
 			Found = Made.emplace(Number, std::move(S)).first;

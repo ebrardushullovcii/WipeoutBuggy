@@ -115,6 +115,32 @@ namespace Tide
 		Pack.push_back(U);
 	}
 
+	/** Riders who stand in each other push apart, one forward as much as the other back, so a held up crowd stays one you can count. */
+	void Match::Elbow(float Dt)
+	{
+		constexpr float Most = 62, Edge = 34;
+		Queue.clear();
+		for (Unit& U : Pack) if (U.Health > 0) Queue.push_back(&U);
+		std::sort(Queue.begin(), Queue.end(), [](const Unit* A, const Unit* B)
+		{
+			return A->Way != B->Way ? A->Way < B->Way : A->Along != B->Along ? A->Along < B->Along : A < B;
+		});
+		for (size_t I = 0; I < Queue.size(); ++I)
+			for (size_t J = I+1; J < Queue.size() && Queue[J]->Way == Queue[I]->Way && Queue[J]->Along - Queue[I]->Along < Most; ++J)
+			{
+				Unit& Back = *Queue[I];
+				Unit& Front = *Queue[J];
+				const float Room = std::min(Most, (Width(Back.Type) + Width(Front.Type)) * .36f);
+				const float A = std::max(0.f, Front.Along - Back.Along), L = Front.Lane - Back.Lane;
+				const float D = std::sqrt(A*A + L*L);
+				if (D >= Room) continue;
+				const float Push = std::min(70.f, (Room-D)*5) * Dt;
+				const float X = D < 1 ? .8f : A/D, Y = D < 1 ? (J%2 ? .6f : -.6f) : L/D;
+				if (!Back.Boss()) { Back.Along = std::max(0.f, Back.Along - X*Push); Back.Lane = std::clamp(Back.Lane - Y*Push, -Edge, Edge); }
+				if (!Front.Boss()) { Front.Along += X*Push; Front.Lane = std::clamp(Front.Lane + Y*Push, -Edge, Edge); }
+			}
+	}
+
 	void Match::Advance(double Seconds)
 	{
 		constexpr double Tick = 1.0 / 60.0;
@@ -167,7 +193,13 @@ namespace Tide
 			if (T.Wait <= 0) Attack(T);
 		}
 		for (size_t I = 0; I < Pack.size(); ++I)
-			if (Unit& U = Pack[I]; U.Along < Were[I]) U.Along = Were[I] - (Were[I]-U.Along) * U.Mood();
+			if (Unit& U = Pack[I]; U.Along < Were[I])
+			{
+				const float Back = (Were[I]-U.Along) * U.Mood();
+				U.Along = Were[I] - Back;
+				U.Shoved += Back;
+			}
+		Elbow(Dt);
 		for (const Unit& U : Pack)
 		{
 			if (U.Health <= 0)

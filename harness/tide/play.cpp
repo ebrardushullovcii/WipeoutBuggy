@@ -113,7 +113,7 @@ namespace
 }
 // play [games] [health] [damage] [income] [island]      wins of every island, level and bot
 // play spots                                            how much room each island has
-// play scene <island> <level> <wave> <seconds> <seed>   where everybody stands then, for harness/tide/draw.py
+// play scene <island> <level> <wave> <seconds> <seed> [lanes]   where everybody stands then, for harness/tide/draw.py
 int main(int argc, char** argv)
 {
 	const std::string Mode = argc > 1 ? argv[1] : "";
@@ -141,13 +141,16 @@ int main(int argc, char** argv)
 	if (Mode == "scene")
 	{
 		const int M = std::atoi(argv[2]), L = std::atoi(argv[3]), W = std::atoi(argv[4]);
-		Match G = Play(M,2,L,unsigned(std::atoi(argv[6])),{},nullptr,W-1);
-		if (G.Finished()) { std::fprintf(stderr,"lost before that wave\n"); return 1; }
+		Rules Safe; Safe.Invincible = true;
+		const float Lanes = argc > 7 ? float(std::atof(argv[7])) : 1.f;
+		Match G = Play(M,2,L,unsigned(std::atoi(argv[6])),Safe,nullptr,W-1);
+		if (G.State == Phase::Won) G.State = Phase::Ready;
 		G.Send(); G.Advance(std::atof(argv[5]));
 		for (const Trail& R : G.Roads) { std::printf("road"); for (Point P : R.Nodes) std::printf(" %.1f %.1f",P.X,P.Y); std::puts(""); }
 		for (const Pool& P : Islands[M].Pools) std::printf("pool %.1f %.1f %.1f\n",P.At.X,P.At.Y,P.Radius);
-		for (const auto& T : G.Towers) std::printf("tower %.1f %.1f %d %d %d %d\n",T.Pos.X,T.Pos.Y,T.Type,T.A,T.B,T.Merge);
-		for (const auto& U : G.Pack) std::printf("rider %.1f %.1f %d %.3f\n",U.Pos.X,U.Pos.Y,U.Type,U.Health/U.Max);
+		for (const auto& T : G.Towers) std::printf("tower %.1f %.1f %s %d %d %s\n",T.Pos.X,T.Pos.Y,Kits[T.Type].Art,T.A,T.B,T.Merge < 0 ? "-" : Recipes[T.Merge].Art);
+		for (auto& U : G.Pack) U.Pos = U.Pos + G.Roads[U.Way].Side(U.Along) * (U.Lane * (Lanes-1));
+		for (const auto& U : G.Pack) std::printf("rider %.1f %.1f %s %.3f %.0f\n",U.Pos.X,U.Pos.Y,Visitors[U.Type].Art,U.Health/U.Max,Width(U.Type));
 		const Look& K = Islands[M].Paint;
 		std::printf("look %u %u %u %u %u %d\nname %s\n",K.Sea,K.Shore,K.Sand,K.Lawn,K.Dirt,int(K.Grows),Islands[M].Name);
 		return 0;
