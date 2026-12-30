@@ -73,6 +73,7 @@ private:
 	void FillBook();
 	/** The island map, quick purchases and goal confirmation. */
 	void FillIsland();
+	void FillTide();
 	void FillSquares();
 	void FillSale();
 	/** In MenuTricks.cpp. */

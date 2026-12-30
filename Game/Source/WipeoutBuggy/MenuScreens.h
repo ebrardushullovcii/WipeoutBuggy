@@ -20,7 +20,7 @@ struct FMenuRaceCar;
 /** The page with all upgrades, in MenuBook.cpp. */
 #define WB_UPGRADE_BOOK 1
 
-enum class EMenu : uint8 { None, Title, Map, Hard, Ride, Towers, Garage, Settings, Pause, Result, Meet, Book };
+enum class EMenu : uint8 { None, Title, Map, Hard, Ride, Towers, Garage, Settings, Pause, Result, Meet, Book, Modes, Defense };
 
 /** Other parts of the game hang themselves in here. Until they do, the menus say "coming soon". */
 struct FMenuHooks
@@ -59,7 +59,7 @@ public:
 	/** While a menu is open it gets every key, and the round's own signs are hidden. */
 	bool IsOpen() const { return Page != EMenu::None; }
 	/** Full pictures: the world behind them isn't drawn at all. */
-	bool CoversWorld() const { return Page == EMenu::Title || Page == EMenu::Meet || IsPrep() || ((Page == EMenu::Settings || Page == EMenu::Book) && From != EMenu::Pause && From != EMenu::None); }
+	bool CoversWorld() const { return Page == EMenu::Title || Page == EMenu::Meet || Page == EMenu::Modes || Page == EMenu::Defense || IsPrep() || ((Page == EMenu::Settings || Page == EMenu::Book) && From != EMenu::Pause && From != EMenu::None); }
 	EMenu Current() const { return Page; }
 
 	bool Press(const FKey& Key, bool bRepeat = false);
@@ -110,6 +110,8 @@ private:
 	friend class AMenuTest;
 	friend class ARaceTest;
 	friend struct FUpgradeBook;
+	friend struct FTideBoard;
+	TSharedPtr<struct FTideBoard> Defense;
 	struct FAsk
 	{
 		FString Title, Text, Lose, Keep, Yes, No;

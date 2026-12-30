@@ -103,6 +103,7 @@ void AMenuTest::Fill()
 		});
 	};
 	if (Name == TEXT("departure") || Name == TEXT("departurefilm") || Name == TEXT("departurecopy") || Name == TEXT("garagepairs")) { FillDeparture(); return; }
+	if (Name == TEXT("tide") || Name == TEXT("tidefilm")) { FillTide(); return; }
 	if (Name == TEXT("book")) { FillBook(); return; }
 	if (Name == TEXT("cartricks")) { FillTricks(); return; }
 	if (Name == TEXT("f3twice")) { FillFriends(); return; }

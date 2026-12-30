@@ -1,4 +1,5 @@
 #include "MenuScreens.h"
+#include "TideBoard.h"
 #include "RaceData.h"
 #include "FrameCost.h"
 #include "SpeedSwitches.h"
@@ -63,6 +64,7 @@ void SMenuScreens::Tick(const FGeometry& Geo, const double Time, const float InD
 	if (!bPainted || (Settle.IsUp() && Page == EMenu::Title && !bSeen)) PageAt = Now;
 	Fit = FMath::Min(Size.X / 1920.f, 1.f);
 	W = Size.X / FMath::Max(Fit, .01f); H = Size.Y / FMath::Max(Fit, .01f);
+	if (Page == EMenu::Defense && Defense && !bAsking) Defense->Update(*this, Dt);
 	ShownPoints = FMath::Abs(ShownPoints - Me().Points()) < 1.f ? Me().Points() : FMath::FInterpTo(ShownPoints, (float)Me().Points(), Dt, 8.f);
 	FrameTime = FMath::Lerp(FrameTime, (float)FApp::GetDeltaTime(), .05f);
 	for (FBit& B : Paper) { B.Age += Dt; B.Speed.Y += 1500.f * Dt; B.At += B.Speed * Dt; B.Turn += Dt * 400.f; }
@@ -159,10 +161,13 @@ void SMenuScreens::Open(EMenu To)
 	if ((To == EMenu::Result || To == EMenu::Map || To == EMenu::Ride || To == EMenu::Garage) && Me().NewDrivers().Num()) { AfterMeet = To; To = EMenu::Meet; }
 	if (To == EMenu::Garage && Was != EMenu::Ride && Was != EMenu::Meet && Was != EMenu::Garage)
 		GarageFrom = Was == EMenu::Towers ? EMenu::Towers : Was == EMenu::Map || (Was == EMenu::None && !ShownRace.IsNone()) ? EMenu::Map : EMenu::Title;
+	if (To == EMenu::Defense && !Defense) Defense = MakeShared<FTideBoard>();
+	if (To != EMenu::Defense && Defense) Defense.Reset();
 	Page = To; PageAt = Now; StepKey = FKey();
 	// The pages around a round are about a car the player has. A round that goes on from its file may have driven another one, switched in from the F1 menu,
 	// and the garage would sell upgrades for a car that isn't theirs.
 	if ((IsPrep() || To == EMenu::Result) && !Me().CanUse("Car", Pick.Car)) Pick.Car = Me().CanUse("Car", Me().Loadout().Car) ? Me().Loadout().Car : FName("Buggy");
+	if (To == EMenu::Modes || To == EMenu::Defense) Spots.Focus(NAME_None);
 	if (To == EMenu::Meet) { MeetStep = 0; MeetShown = NAME_None; Spots.Focus("Take"); }
 	bAsking = bCredits = bListening = bDragging = bGoing = false;
 	ListOf = NAME_None; Draft.Reset();
@@ -206,6 +211,12 @@ bool SMenuScreens::Press(const FKey& K, bool bRepeat)
 	const bool bLeft = K == EKeys::Q || K == EKeys::Gamepad_LeftShoulder, bRight = K == EKeys::E || K == EKeys::Gamepad_RightShoulder;
 	switch (Page)
 	{
+	case EMenu::Modes:
+		if (bBack) { Open(EMenu::Title); Spots.Focus("Modes"); return true; }
+		break;
+	case EMenu::Defense:
+		if (Defense && Defense->Press(*this, K)) return true;
+		break;
 	case EMenu::Title:
 		if (K == EKeys::H || K == EKeys::Gamepad_FaceButton_Top) { Honk(); return true; }
 		if (bBack) { Ask({ TEXT("Leaving already?"), TEXT("The surfers will think they won."), TEXT(""), TEXT(""), TEXT("Quit"), TEXT("Stay"), EPlate::Red, [this] { UKismetSystemLibrary::QuitGame(Round, Owner.Get(), EQuitPreference::Quit, false); } }); return true; }
@@ -252,6 +263,7 @@ bool SMenuScreens::Press(const FKey& K, bool bRepeat)
 void SMenuScreens::Step(FVector2f D)
 {
 	if (bListening || bGoing) return;
+	if (Page == EMenu::Defense && Defense && !Defense->bSetup && !Defense->Game.Finished() && !bAsking) { Defense->Step(D); return; }
 	if (Page == EMenu::Hard && !bAsking) { if (D.X != 0.f) StepHard(D.X > 0.f ? 1 : -1); return; }
 	if (Page == EMenu::Map && !bAsking)
 	{
@@ -271,6 +283,7 @@ void SMenuScreens::Step(FVector2f D)
 void SMenuScreens::MouseMoved(FVector2f Pixels)
 {
 	MouseAt = Pixels / FMath::Max(Owner->ViewScale() * Fit, .01f);
+	if (Page == EMenu::Defense && Defense) Defense->PointAt(*this);
 	if (bListening || bGoing) return;
 	if (bDragging)
 	{
@@ -489,6 +502,8 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	switch (Page)
 	{
 	case EMenu::Title: My->Title(P); break;
+	case EMenu::Modes: FTideBoard::Choices(*My, P); break;
+	case EMenu::Defense: if (Defense) Defense->Paint(*My, P); break;
 	case EMenu::Map: My->Map(P); break;
 	case EMenu::Hard: My->HowHard(P); break;
 	case EMenu::Ride: My->Ride(P); break;
@@ -655,6 +670,7 @@ void SMenuScreens::Title(FPainter& P)
 		Plank(Q, "Settings", 58, Y, Wide - 172, TEXT("Settings"), [this] { OpenSettings(); });
 		Plank(Q, "Quit", 58 + Wide - 152, Y, 152, TEXT("Quit"), [this] { Press(EKeys::Escape); });
 		DriverBadge(Q);
+		if (FTideBoard::Offered()) Button(Q, "Modes", EPlate::Teal, { 613, 901 }, { 380, 82 }, TEXT("Other ways to play"), 31, [this] { Open(EMenu::Modes); }, nullptr, true);
 		if (On("Tutorial"))
 		{
 			const FString Words = FTutorial::OfferText(Me().StartPoints(), TutorialGift());
