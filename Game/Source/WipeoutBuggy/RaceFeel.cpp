@@ -121,6 +121,10 @@ FVector FRaceFeel::Place(const FVector& Built)
 {
 	const ARaceTrack* T = Road.Get();
 	if (!T || T->BuiltPoints.Num() != T->Points.Num() || T->Points.IsEmpty()) return Built * LongerNow;
+	// What the tables and the code put somewhere has its new place in race_moved.csv, from the tool that made the track longer. Only that knows what became of the shortcuts and of the land.
+	for (const FDataRow& R : FGameData::Get().Table("race_moved").Rows)
+		if (R.Name("Track") == T->TrackName && FMath::Abs(R.Num("X") * 100. - Built.X) < 5. && FMath::Abs(R.Num("Y") * -100. - Built.Y) < 5.) return FVector(R.Num("ToX") * 100., R.Num("ToY") * -100., Built.Z + R.Num("Up") * 100.);
+	UE_LOG(LogTemp, Warning, TEXT("RaceFeel: nothing in race_moved.csv for %.2f, %.2f on %s. It moves along with the road"), Built.X * .01, Built.Y * -.01, *T->TrackName.ToString());
 	int32 Best = 0;
 	for (int32 i = 1; i < T->BuiltPoints.Num(); ++i) if (FVector::DistSquared2D(T->BuiltPoints[i], Built) < FVector::DistSquared2D(T->BuiltPoints[Best], Built)) Best = i;
 	return Built + FVector(FVector2D(T->Points[Best] - T->BuiltPoints[Best]), 0.); // the road runs the same way there as before, so what stands beside it only moves along

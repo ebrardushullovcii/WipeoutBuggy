@@ -12,7 +12,7 @@ Bends keep their angle and get wider. Where the road crosses itself, both parts 
 The small crests are taken out of the road and put back in at the length that throws a faster car up as before, and more of them where nothing else happens.
 Rows of small things and plants beside the road get more of the same in between, so as much passes by as before.
 """
-import argparse, json, math, os, re, shutil, struct, sys
+import argparse, csv, json, math, os, re, shutil, struct, sys
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from scipy.spatial import cKDTree
@@ -282,8 +282,22 @@ def bend_mesh(job):
 
 
 # ---------------------------------------------------------------- everything
+def placed(plan, track, own):
+    """What tables and code put on this track by its built place, and where that is now: data/race_moved.csv. The game looks there first, see FRaceFeel::Place."""
+    data = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data'); at = [tuple(p) for p in own.get('placed', ())]
+    for table, columns in (('map_guards', ('X', 'Y', 'ToX', 'ToY')), ('find_spots', ('X', 'Y'))):
+        for row in csv.DictReader(open(os.path.join(data, table + '.csv'), encoding='utf-8-sig')):
+            if row['Map'] == track: at += [(float(row[a]), float(row[b])) for a, b in zip(columns[::2], columns[1::2])]
+    path = os.path.join(data, 'race_moved.csv'); rows = [r for r in csv.reader(open(path, encoding='utf-8'))][1:] if os.path.exists(path) else []
+    rows = [r[1:] for r in rows if r[1] != track]; at = sorted(set(at))
+    for (x, y), q in zip(at, plan.move(np.array([[*p, 0.] for p in at])) if at else ()): rows.append([track, str(x), str(y), *(f'{round(float(v), 2) + 0.:.2f}' for v in q)])
+    rows.sort(key=lambda r: (r[0], float(r[1]), float(r[2]))); named = [[f"{r[0]}_{sum(q[0] == r[0] for q in rows[:i]) + 1:02d}", *r] for i, r in enumerate(rows)]
+    with open(path, 'w', encoding='utf-8', newline='') as f: csv.writer(f, lineterminator='\n').writerows([['Name', 'Track', 'X', 'Y', 'ToX', 'ToY', 'Up']] + named)
+    print(len(at), 'places in race_moved.csv')
+
+
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('source'); ap.add_argument('target'); ap.add_argument('metres', type=float); ap.add_argument('--route'); ap.add_argument('--plan', action='store_true'); o = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument('source'); ap.add_argument('target'); ap.add_argument('metres', type=float); ap.add_argument('--route'); ap.add_argument('--plan', action='store_true'); ap.add_argument('--placed', action='store_true', help='only bring data/race_moved.csv up to date'); o = ap.parse_args()
     L = json.load(open(os.path.join(o.source, 'layout.json'), encoding='utf8')); crests = []
     if o.route:
         sys.path.insert(0, os.path.dirname(os.path.abspath(o.route))); import route; crests = getattr(route, 'crests', [])
@@ -295,6 +309,8 @@ def main():
     for a in range(0, int(plan.length), 100): print(f'{a}:{np.interp(a + 50, s, plan.factor):.2f}', end=' ')
     print()
     if o.plan: return plan
+    placed(plan, os.path.basename(os.path.normpath(o.source))[5:], own)
+    if o.placed: return plan
     os.makedirs(o.target, exist_ok=True)
     same = lambda m: np.allclose(m, np.eye(4))
     unique = {p['mesh'] for p in L['places'] if same(p['matrix'])}; jobs = []
