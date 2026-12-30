@@ -28,7 +28,7 @@ try {
   # Stub the measurement as well. The disposable engine has no editor.
   $driver = Get-Content -Raw (Join-Path $PSScriptRoot 'Build.ps1')
   $driver.Replace('& "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"', '& "$batch\Measure.bat"') | Set-Content -LiteralPath $build
-  Set-Content "$batch\Measure.bat" -Encoding Ascii -Value '@exit /b 0'
+  Set-Content "$batch\Measure.bat" -Encoding Ascii -Value '@echo %* > "%~dp0measured"', '@exit /b 0'
   Set-Content "$root\Common.ps1" -Encoding Ascii -Value @(
     '$Game = Join-Path $PSScriptRoot "Game"'
     '$Project = "sample.uproject"'
@@ -56,6 +56,9 @@ try {
     '^BuildCookRun .* -iterativecooking -prereqs *$'
   ) 'Packaging failed.'
   Run-BuildCase @{Package=$true; SkipCompile=$true; FullCook=$true} @('^BuildCookRun .* -AdditionalCookerOptions=-fullcook -prereqs *$') 'Packaging failed.'
+  # The measurement starts the game, so it needs a save folder of its own, and leaves nothing behind.
+  if ((Get-Content -Raw "$batch\measured").Replace('"', '') -notmatch '-ProfileDir=(\S*wipeout-measuring-\S+) -TuneFile=\S*wipeout-measuring-') { throw 'The measurement would use the real save.' }
+  if (Test-Path -LiteralPath $Matches[1]) { throw 'The measurement left its save folder behind.' }
   Run-BuildCase @{Iterative=$true} @() 'Use -Iterative*'
   Run-BuildCase @{Iterative=$true; Package=$true; Shipping=$true} @() 'Use -Iterative*'
   Run-BuildCase @{Iterative=$true; Package=$true; FullCook=$true} @() 'Use -Iterative*'
@@ -66,7 +69,7 @@ try {
   Run-BuildCase @{Package=$true; FailFast=$true} @(($editor + $stop + ' *$')) 'Compiling * failed.'
   Run-BuildCase @{DesktopShipping=$true; Package=$true; SkipCompile=$true} @() 'Use -Package -DesktopShipping*'
   Run-BuildCase @{DesktopShipping=$true; Package=$true; Iterative=$true} @() 'Use -Package -DesktopShipping*'
-  Write-Host '13 build script cases passed.'
+  Write-Host '14 build script cases passed.'
 } finally {
   Remove-Item -LiteralPath $root -Recurse -Force
 }

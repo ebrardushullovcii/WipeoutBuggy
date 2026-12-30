@@ -156,11 +156,13 @@ namespace
 	static void CheckPlayerFolder(const std::string& Repo, bool bFriends)
 	{
 		SetCmd(Repo, "");
+		FApp::bPlayer = true;
 		FHarnessFiles::Put(FHarnessFiles::Project + "/../version.json", bFriends ? R"({"for_friends":true})" : R"({"config":"Shipping"})");
 		const FString Base = FPaths::Combine(FPlatformProcess::UserSettingsDir(), bFriends ? TEXT("WipeoutBuggyFriends") : TEXT("WipeoutBuggy"), TEXT("Saved"));
 		Expect(UPlayLog::ForFriends() == bFriends && UTunePanel::KeysOn() != bFriends, "wrong F1/F2 policy");
 		Expect(FSafeFile::Folder() == Base && UTunePanel::File() == Base / TEXT("DrivingTune.json"), "wrong save or F1 folder");
 		Expect(UPlayLog::Folder(TEXT("Runs")) == Base / TEXT("Runs") && UPlayLog::Folder(TEXT("Problems")) == Base / TEXT("Problems"), "wrong play log or F3 folder");
+		FApp::bPlayer = false;
 		const std::string Dir = TempDir("folder");
 		SetCmd(Repo, Dir);
 		Expect(UTunePanel::File() == FString(Dir.c_str()) / TEXT("DrivingTune.json"), "test profile read the real F1 file");
@@ -1264,6 +1266,21 @@ namespace
 	// ================================================================
 	// Group 7: ARaceDirector (<Track>.txt)
 	// ================================================================
+
+	/** Packing measured the models with the game, and that start wrote into the owner's real save. The harness runs unattended too, so it stands for every such start. */
+	static void TestTheRealSaveStaysClosed(const std::string& Repo)
+	{
+		FCommandLine::Set(FString(("-DataDir=" + Repo + "/data -MoveBoxes=Write").c_str()));
+		Expect(FSafeFile::IsTest(), "a start that only measures something isn't a player's");
+		Expect(!FSafeFile::Folder().StartsWith(FPlatformProcess::UserSettingsDir()), "and it doesn't get to know where the real save is");
+		FApp::bPlayer = true;
+		SetCmd(Repo, "");
+		Expect(!FSafeFile::IsTest() && FSafeFile::Folder().StartsWith(FPlatformProcess::UserSettingsDir()), "somebody who plays still gets the real save");
+		FApp::bPlayer = false;
+		const std::string Dir = TempDir("own_save");
+		SetCmd(Repo, Dir);
+		Expect(!FSafeFile::IsTest() && FSafeFile::Folder() == FString(Dir.c_str()), "with a folder of its own it may save there");
+	}
 
 	static void TestRaceDirectorRecords(const std::string& Repo)
 	{
@@ -4746,6 +4763,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "hats_roundtrip_and_corrupt", false, TestHatsRoundtripAndCorrupt },
 		{ "hats_interrupted_recovery", false, TestHatsInterruptedRecovery },
 		{ "racedirector_records", false, TestRaceDirectorRecords },
+		{ "the_real_save_stays_closed", false, TestTheRealSaveStaysClosed },
 		{ "healthy_large_round_loads_whole", true, TestHealthyLargeRoundLoadsWhole },
 		{ "tunepanel_reset_is_exact", false, TestTunePanelResetIsExact },
 		{ "tunepanel_every_line_comes_back", false, TestTunePanelEveryLineComesBack },

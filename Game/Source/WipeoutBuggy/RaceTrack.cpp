@@ -69,6 +69,20 @@ float ARaceTrack::EdgeAt(float S) const
 	return Shoulder.IsEmpty() ? Room : FMath::Max(Room, Shoulder[FMath::Clamp(FMath::RoundToInt((S - First) / Step), 0, Shoulder.Num() - 1)] + 6.f);
 }
 
+bool ARaceTrack::BesideCut(const FVector& Where, float S, float Room) const
+{
+	for (int32 c = 0; c < Cuts.Num(); ++c)
+	{
+		const FRaceCut& C = Cuts[c];
+		if (S < C.Start - 12.f || S > C.End + 12.f || C.Points.Num() < 2) continue;
+		const FVector D = (C.Points.Last() - C.Points[0]).GetSafeNormal2D(), W = Where - C.Points[0];
+		const float L = float(W | D) * 0.01f, V = float(W | (FVector::UpVector ^ D)) * 0.01f;
+		// From below a deck there's no way back up.
+		if (L > 0.f && L < C.Length && FMath::Abs(V) < HalfAt(L, c) + Room && Where.Z - At(L, 0.f, c).Z > -200.f) return true;
+	}
+	return false;
+}
+
 float ARaceTrack::BendAt(float S) const
 {
 	return Bend.IsEmpty() ? 0.f : Bend[FMath::Clamp(FMath::RoundToInt((S - First) / Step), 0, Bend.Num() - 1)];
