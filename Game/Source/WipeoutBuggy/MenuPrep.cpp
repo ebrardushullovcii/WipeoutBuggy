@@ -234,8 +234,15 @@ void SMenuScreens::GarageDoor()
 void SMenuScreens::Keep()
 {
 	FMenuPick Now2 = Pick;
-	if (Pick.Towers.IsEmpty() && Me().Loadout().Towers.Num()) Now2.Towers = Me().Loadout().Towers;
-	Me().Choose(Now2);
+	if (Pick.Towers.IsEmpty()) Now2.Towers = Me().TowersFor(Pick.Map);
+	const bool Edited = Page == EMenu::Towers && !Pick.Towers.IsEmpty() && Pick.Towers != Me().TowersFor(Pick.Map);
+	Me().Choose(Now2, Edited);
+}
+
+void SMenuScreens::PickMap(FName Map)
+{
+	Pick.Map = Map;
+	Pick.Towers = Me().TowersFor(Map);
 }
 
 void SMenuScreens::Next()
@@ -244,7 +251,7 @@ void SMenuScreens::Next()
 	{
 		if (!ShownRace.IsNone()) { PickRace(ShownRace); return; }
 		if (!Me().CanUse("Map", Maps[ShownMap].Name)) { Shake("Info"); return; }
-		Pick.Map = Maps[ShownMap].Name;
+		PickMap(Maps[ShownMap].Name);
 		if (!On("Hard0") && !On("Hard1") && !On("Hard2"))
 		{
 			Keep(); Spots.Focus(LastLevel()); Sound(TEXT("ui_click"), 3); return;
@@ -303,7 +310,12 @@ void SMenuScreens::BeginDefense()
 {
 	const bool bTutorial = FFirstHour::bTutorialNext;
 	// The tutorial never changes what the player has picked for the maps.
-	if (!bTutorial) Me().Choose(Pick);
+	if (!bTutorial)
+	{
+		// Play again keeps the round's selection, subject to the current unlocks and F1 spot limit.
+		Me().Choose(Pick, true);
+		Pick.Towers = Me().Loadout().Towers;
+	}
 	const FMenuPick Go = bTutorial ? FTutorial::Pick() : Pick;
 	if (Go.Map != ADriveMap::NameOf(Round->GetWorld()) && ADriveMap::Exists(Go.Map))
 	{
@@ -480,7 +492,7 @@ void SMenuScreens::ChooseLevel(int32 Which)
 	if (Page == EMenu::Map)
 	{
 		if (!ShownRace.IsNone() || !Me().CanUse("Map", Maps[ShownMap].Name)) { Shake("Info"); return; }
-		Pick.Map = Maps[ShownMap].Name;
+		PickMap(Maps[ShownMap].Name);
 	}
 	Pick.Difficulty = Difficulties[Which];
 	Sound(TEXT("pick_difficulty"), 3, Which + 1);
@@ -495,7 +507,7 @@ void SMenuScreens::DifficultyButtons(FPainter& P)
 	P.Text(TEXT("Difficulty"), At + FVector2f(26, 20), EFont::Sign, 36, Mustard);
 	Button(P, "Compare", EPlate::Teal, At + FVector2f(320, 16), { 218, 58 }, TEXT("Compare"), 25, [this]
 	{
-		Pick.Map = Maps[ShownMap].Name;
+		PickMap(Maps[ShownMap].Name);
 		Sound(TEXT("ui_click"), 3); Open(EMenu::Hard);
 	}, nullptr, true);
 	for (int32 i = 0; i < 3; ++i)
@@ -836,6 +848,7 @@ void SMenuScreens::Towers(FPainter& P)
 	Backdrop(P, TEXT("drive-jump"), true);
 	// One row with as many spots as there can ever be. The ones that still take stars show their lock, so everybody sees that more are coming.
 	const int32 Most = UProfile::MostTowerSpots(), Room = Me().TowerSpots();
+	Pick.Towers.RemoveAll([this](FName Type) { return !Me().CanUse("Tower", Type); });
 	if (Pick.Towers.Num() > Room) Pick.Towers.SetNum(Room); // the F1 menu took spots away
 	// Up to four have all the room they had when four was all there was. More of them move together and get smaller.
 	const float Pitch = FMath::Min(1150.f / 3.f, (W - 60.f) / Most), Wide = FMath::Min(350.f, Pitch - 12.f), High = 400.f * FMath::Min(1.f, Wide / 300.f), Mid = Wide * .5f;

@@ -30,6 +30,12 @@ You may bring fewer kinds than you have spots, but at least one. The button says
 
 The stars are the `TowerSpot` rows in `data/unlocks.csv`. The most is `TowerKinds` in `data/rules.csv`. Set the four rows to 0 stars and everybody has eight from the start.
 
+## Tower choices for each map
+
+Choosing a difficulty brings back that map’s towers in number-key order. A map without a saved team starts with your latest choice. Starting a round or leaving the picker with a changed, nonempty team remembers it. An empty selection keeps the last good team. The tutorial leaves your picks alone. Play again uses the team from the round.
+
+The profile keeps the existing ordered `lastChoice.towers` and adds `towersByMap`, an object with one array per remembered map. An older save supplies the first list from its last map. Missing or locked towers are skipped and the list fits the available spots. A temporary F1 limit leaves the longer saved list intact until you change the team. Switching **Remember towers for each map** off in F1 → Round uses the shared choice and keeps the map lists for later.
+
 ## What changed
 
 - **Picking screen:** one row with all eight spots. Up to four they're as big as before, more of them move together. A free spot shows a question mark, a locked one its lock and its stars.

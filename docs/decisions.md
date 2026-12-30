@@ -10,6 +10,11 @@ What's decided about the game, and what's still open. Read this before you chang
 
 ## Decided by the owner
 
+### Tower choices by map · 30 December 2026
+
+- Remember the towers for each map in number-key order. Start an unplayed map with the last pick and let the player change it before the round.
+- The implementation keeps the shared pick for earlier versions and adds the map lists alongside it. **Remember towers for each map** on the Round page in F1 switches between them.
+
 ### Sliding round towers and walls · 30 December 2026
 
 - **Use the 15° setting in rounds.** When the car hits a tower, tree or wall nearly head-on, the steering chooses which way to slide. At a wider angle the car keeps going along it. In races the steering still chooses at every angle.
