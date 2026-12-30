@@ -170,7 +170,7 @@ void FRaceHunt::SetSpeed(FRacer& X, const FRacer* Me, const ARaceTrack& Road, fl
 		X.BoostTop = bRunUp ? X.Top : X.CarBoost * Kept;
 		return;
 	}
-	// Ahead of the player nobody is faster than the player, and the ones far ahead take it easy. The farther behind, the more they hurry.
+	// Outside the sprint the leaders go by the player's pace. The farther behind, the more they hurry.
 	// But whoever stands around for long doesn't get such a big lead back for nothing.
 	// Where they start to take it easy stays the same in faster races, so the first one stays in sight.
 	const float Ease = FMath::Max(Num(TEXT("EaseMetres")), 1.f), Lost = FMath::Max(Num(TEXT("LostMetres")) * Farther(), Ease + 1.f);

@@ -157,6 +157,25 @@ On 30 December the average robot finished 560 of 560 races in Unreal with seven 
 
 The target of about 15 percentage points either side of the Buggy is not met on every track. A single result from 20 starts can vary by about 20 points through chance. The tests used different seeds for the comparisons and selected the final settings through race rule overrides. The **Race rivals** page in F1 lets you change them while driving.
 
+### The final sprint
+
+On 31 December the average robot drove long Salt Rush and Pipe Dream in Unreal with seven rivals. Each column below comes from 320 starts, 20 on each course in each of four cars, new and fully upgraded. The 450 m and 225 m versions both move the usual easing earlier. Simply letting leaders loose for 450 m without doing that had cut the Buggy from 41 wins in 80 to 8.
+
+| Result | Sprint off | 450 m | 225 m |
+|---|---:|---:|---:|
+| Buggy wins out of 80 | 41 | 41 | 40 |
+| Dragster wins out of 80 | 41 | 39 | 31 |
+| Bumper car wins out of 80 | 48 | 41 | 44 |
+| Lawnmower wins out of 80 | 41 | 39 | 39 |
+| Median gap when losing | 1.89 s | 7.19 s | 4.11 s |
+| Lost by at most two seconds | 84/149 | 10/160 | 27/166 |
+| Won from behind with 450 m left | 105/233 | 10/136 | 62/188 |
+| Won from 0.5–1.5 s behind with 450 m left | 37/63 | 4/33 | 25/51 |
+
+The shorter sprint keeps a pass possible later. At the 225 m line itself, 146 of 180 leads held and just 2 of 33 drivers about a second behind won. The Dragster won less often with the shorter sprint. Each car and track sample is small, and Unreal can give different results even with the same starting seed. The gaps at the sprint line are estimates between 100 m timing points. Losing margins use the actual finishing times.
+
+In F1, set **Race rivals → Final sprint** to 0 to compare the earlier finish, or to 450 for the longer sprint. A leader has to spend its own boost and still slows for jumps, bends and hits.
+
 ### How hard the races are
 
 *Counted again on 28 December, with the new rule for rivals, see [decisions.md](decisions.md).*
