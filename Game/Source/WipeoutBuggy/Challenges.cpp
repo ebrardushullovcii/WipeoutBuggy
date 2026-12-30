@@ -126,14 +126,18 @@ void FChallenges::Watch(ARoundGame& Round, UProfile& Me, float Dt)
 		if (Round.GetPhase() == ERoundPhase::Won && Round.PlayedList() != FFirstHour::Waves() && N.Repairs <= RuleOf("TinaTorque").Int("Amount")) Count(Me, "TinaTorque", 1.f);
 		bOver = true;
 	}
-	else if (Dt <= 0.f) return;
+	else
+	{
+		bOver = false; // Endless continues the same round after a win.
+		if (Dt <= 0.f) return;
+	}
 
 	// The professor: into the sea, out again, and back in.
 	const FBuggyState& S = Car->GetState();
 	const bool bIn = S.WaterDepth > Deep || Car->Dips != Dips;
 	Dips = Car->Dips;
 	Dry = bIn || S.GroundedWheels < 2 ? 0.f : Dry + Dt;
-	if (Dry > 1.5f) bWet = false;
+	if (Dry >= 1.5f) bWet = false;
 	if (bIn && !bWet)
 	{
 		bWet = true;

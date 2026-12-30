@@ -61,6 +61,7 @@ public:
 	FSmallSurprises Small;
 	FTankHats Hats;
 	void BossBeaten(FName Enemy);
+	void LaunchedCar();
 	FDustin Dustin;
 	FLittleDustins Little;
 	FRandomStream& Luck() { return Dice; }

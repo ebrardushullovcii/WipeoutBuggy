@@ -13,6 +13,7 @@
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "RoundGame.h"
 #include "RaceDirector.h"
+#include "RaceData.h"
 #include "RoundSave.h"
 #include "SaveWriter.h"
 #include "TankHats.h"
@@ -170,6 +171,21 @@ void UProfile::ReadAll()
 				}
 		}
 	Names(Raw, TEXT("racesWon"), RacesWon);
+	// A finish and its best time are committed together. If the program closed
+	// before the separate time file was replaced, finish that write on retry.
+	// Use only known route names for file access. A previous version may have
+	// set a better time in the meantime.
+	if (const auto Times = Look(Raw, TEXT("raceTimesToWrite")))
+		for (const auto& Track : FRaceData::Get().Tracks)
+			for (const TCHAR* Suffix : { TEXT(""), TEXT("Long"), TEXT("Fast") })
+			{
+				const FString Key = Track.Name.ToString() + Suffix;
+				double Value = 0.;
+				if (!Times->TryGetNumberField(Key, Value) || !(Value > 0. && Value <= 86400.)) continue;
+				const FName Route(*Key);
+				const float Best = ARaceDirector::BestOn(Route);
+				if (Best <= 0.f || float(Value) < Best) PendingTimes.Add(Route, float(Value));
+			}
 	Names(Raw, TEXT("stickers"), Album);
 	ChestRound = ChestPaid = 0;
 	if (const TSharedPtr<FJsonObject> Paid = Look(Raw, TEXT("chestPoints")))
@@ -277,6 +293,13 @@ void UProfile::Save(bool bWritesBeside)
 		One->SetBoolField(TEXT("won"), D.Value.bWon); One->SetNumberField(TEXT("bestWave"), D.Value.Wave); One->SetNumberField(TEXT("ofWaves"), D.Value.Of); One->SetNumberField(TEXT("bestSeconds"), D.Value.Seconds);
 	}
 	List(Root, TEXT("racesWon"), RacesWon.Array());
+	if (PendingTimes.IsEmpty()) Root->RemoveField(TEXT("raceTimesToWrite"));
+	else
+	{
+		const auto Times = MakeShared<FJsonObject>();
+		for (const auto& Pair : PendingTimes) Times->SetNumberField(Pair.Key.ToString(), Pair.Value);
+		Root->SetObjectField(TEXT("raceTimesToWrite"), Times);
+	}
 	List(Root, TEXT("stickers"), Album.Array());
 	if (ChestPaid) { const TSharedRef<FJsonObject> Paid = Child(Root, TEXT("chestPoints")); Paid->SetNumberField(TEXT("round"), ChestRound); Paid->SetNumberField(TEXT("paid"), ChestPaid); }
 	const TSharedRef<FJsonObject> Tried = Child(Root, TEXT("challenges"));
@@ -746,7 +769,7 @@ FPay UProfile::FinishEndless(FName Map, FName Difficulty, int32 Extra)
 	return Pay;
 }
 
-FPay UProfile::FinishRace(FName Race, FName OpensMap, bool bWon, int32 StyleHits)
+FPay UProfile::FinishRace(FName Race, FName OpensMap, bool bWon, int32 StyleHits, FName Record, float SecondsTaken)
 {
 	FPay Pay;
 	Pay.Before = Bank;
@@ -754,7 +777,9 @@ FPay UProfile::FinishRace(FName Race, FName OpensMap, bool bWon, int32 StyleHits
 	Pay.Points = FMath::RoundToInt(PointsOf(TEXT("RaceFinish")) + PointsOf(TEXT("RaceStyleHit")) * FMath::Clamp((float)StyleHits, 0.f, PointsOf(TEXT("RaceMostStyleHits"))) + (bWon ? PointsOf(TEXT("RaceWin")) : 0.f) + (Pay.bFirstWin ? PointsOf(TEXT("RaceFirstWin")) : 0.f));
 	Bank += Pay.Points; Earned += Pay.Points;
 	if (bWon) { RacesWon.Add(Race); if (!OpensMap.IsNone()) Open.FindOrAdd(KMap).Add(OpensMap); }
+	if (!Record.IsNone() && SecondsTaken > 0.f && SecondsTaken <= 86400.f) PendingTimes.Add(Record, SecondsTaken);
 	Save();
+	if (!bUnsaved) RetryTimes();
 	return Pay;
 }
 

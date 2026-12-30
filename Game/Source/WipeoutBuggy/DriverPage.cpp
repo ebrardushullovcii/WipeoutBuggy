@@ -46,14 +46,6 @@ namespace DriverPage
 				F->SetChallenge(Who, FChallenges::Need(Who) - (Who == "Pinchy" || Who == "BellaForte" || Who == "CaptainJetlag" ? 3.f : Who == "Brrnard" ? 40.f : 1.f)); F->Keep();
 				Me->Say(bOpened ? FString::Printf(TEXT("%s is open now, too. %s"), *FChallenges::MapOf(Who), *FChallenges::Text(Who)) : FChallenges::Text(Who));
 			});
-		P.Action(TEXT("Jump challenges: airport total and moon record"), [G, Me]
-		{
-			if (const UProfile* F = G()) Me->Say(FChallenges::Progress("CaptainJetlag", *F) + TEXT(" / ") + FChallenges::Progress("AuntieGravity", *F), 4.f);
-		}, [G]
-		{
-			const UProfile* F = G();
-			return F ? FString::Printf(TEXT("%.1f s / %.2f s"), F->Challenge("CaptainJetlag"), F->Challenge("AuntieGravity")) : FString();
-		});
 		P.Action(TEXT("Selected challenge and progress"), [G, Me]
 		{
 			const UProfile* F = G();
@@ -68,6 +60,14 @@ namespace DriverPage
 			if (!FChallenges::IsKnown(Who, *F)) return FString(TEXT("Open ")) + FChallenges::MapOf(Who);
 			const FString How = FChallenges::Progress(Who, *F);
 			return How.IsEmpty() ? FString(TEXT("Still to do")) : How;
+		});
+		P.Action(TEXT("Jump challenges: airport total and moon record"), [G, Me]
+		{
+			if (const UProfile* F = G()) Me->Say(FChallenges::Progress("CaptainJetlag", *F) + TEXT(" / ") + FChallenges::Progress("AuntieGravity", *F), 4.f);
+		}, [G]
+		{
+			const UProfile* F = G();
+			return F ? FString::Printf(TEXT("%.1f s / %.2f s"), F->Challenge("CaptainJetlag"), F->Challenge("AuntieGravity")) : FString();
 		});
 		P.Action(TEXT("Lock all drivers again"), [G, R] { if (UProfile* F = G()) { F->KeepCopy(); F->LockDrivers(); } if (ARoundGame* X = R()) X->SwapDriver("NanaNitro"); }, [G] { const UProfile* F = G(); int32 N = 0; if (F) for (const FName D : FChallenges::Everyone()) N += F->CanUse("Driver", D); return FString::Printf(TEXT("%d of %d are yours"), N, FChallenges::Everyone().Num()); });
 	}, [](UWorld* W) { const ARoundController* C = Player(W); return C && C->Menu(); });

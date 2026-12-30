@@ -102,7 +102,7 @@ static void TestDriverGoals(const std::string& Repo)
 	Arrive("Redwater");
 	for (int i = 0; i < 49; ++i) Defeat("CarHunter", "Ram");
 	Tick(); Before("SirFloats"); Defeat("CarHunter", "SquirtGun"); Tick(); Earned("SirFloats");
-	Land(.5f); Tick(4.f);
+	Land(.5f); State.GroundedWheels = 4; Tick(4.f);
 	for (int i = 0; i < 5; ++i) Land(.45f);
 	Land(.44f); Before("DJCoconut"); Land(.45f); Earned("DJCoconut");
 	const auto& Sites = R->Loot()->AllPlaces();
@@ -285,7 +285,7 @@ static void EarnHats(const std::string& Dir)
 			if (H.Goal == "Flips")
 			{
 				FBuggyLanding L; L.Flips = 1.f; L.bClean = true;
-				while (R->News.TricksLanded < N) R->CarLanded(L, .5f);
+				for (int i = R->News.TricksLanded; i < N; ++i) R->CarLanded(L, .5f);
 			}
 			else if (H.Goal == "Tumbleweeds") Box.Bumped = N;
 			else if (H.Goal == "Plughole") Box.Spat = N;
@@ -373,8 +373,7 @@ static void TestAlbum(const std::string& Repo)
 	UProfile* P = nullptr;
 	auto* R = OpenCoastNormal(Dir, P);
 	if (!R || !P) { Expect(false, "round for album"); return; }
-	const auto& D = FGameData::Get();
-	const int32 Price = D.Table("garage_points").Get("NewSticker").Int("Points");
+	const int32 Price = FGameData::Get().Table("garage_points").Get("NewSticker").Int("Points");
 	TSet<FName> Seen;
 	auto Check = [&](const FDataRow& Row, int32 Before)
 	{
@@ -386,9 +385,12 @@ static void TestAlbum(const std::string& Repo)
 	};
 	for (int Pass = 0; Pass < 2; ++Pass)
 	{
-		for (const auto& Row : D.Table("super_weapons").Rows)
+		// Restart reloads the tables, invalidating references to all earlier rows.
+		for (int iRow = 0; iRow < FGameData::Get().Table("super_weapons").Rows.Num(); ++iRow)
 		{
 			R->Restart();
+			const auto& D = FGameData::Get();
+			const auto& Row = D.Table("super_weapons").Rows[iRow];
 			const FName N = Row.Name("Name");
 			const int32 Before = P->Points();
 			auto& L = R->Arms()->Load;
@@ -412,9 +414,10 @@ static void TestAlbum(const std::string& Repo)
 			R->Loot()->Answer(N); R->Loot()->Close();
 			Check(Row, Before);
 		}
-		for (const auto& Row : D.Table("merged_towers").Rows)
+		for (int iRow = 0; iRow < FGameData::Get().Table("merged_towers").Rows.Num(); ++iRow)
 		{
 			R->Restart();
+			const auto& Row = FGameData::Get().Table("merged_towers").Rows[iRow];
 			R->WaveNow = R->WaveCount(); R->Phase = ERoundPhase::Won; R->KeepGoing();
 			R->TakeStars(100000, 0);
 			const int32 Before = P->Points();
@@ -444,9 +447,10 @@ static void TestBagTiers(const std::string&)
 	if (!R || !P) { Expect(false, "round for bags"); return; }
 	P->SkipTutorial();
 	Expect(P->CanUse("Tower", "Decoy"), "tower comes with the tutorial");
-	for (const auto& Row : FGameData::Get().Table("handbags").Rows)
+	for (int iRow = 0; iRow < FGameData::Get().Table("handbags").Rows.Num(); ++iRow)
 	{
-		R->Restart(); R->SkipTo(10); R->TakeStars(20000, 0);
+		R->Restart();
+		const auto& Row = FGameData::Get().Table("handbags").Rows[iRow]; R->SkipTo(10); R->TakeStars(20000, 0);
 		ATowerActor* T = R->Build(0, "Decoy");
 		if (!T) { Expect(false, "built tower for bag"); return; }
 		const int32 Tier = Row.Int("FromTier");
@@ -558,4 +562,121 @@ static void TestRaceFind(const std::string& Repo)
 	Expect(Pickup->IsFound() && D->bFoundCart && !D->Call.IsEmpty(), "collectible from the driving line and announced");
 	P = NewProfile(Repo, Dir);
 	Expect(P->CanUse("Car", "ShoppingCart") && P->Owns("Car", "CartWheel_04"), "complete even if closed before finishing");
+}
+
+// Supply results one star at a time, comparing the reward lines the player
+// actually sees with access before and after each payment and restart.
+static void TestStarRoute(const std::string& Repo)
+{
+	const auto Dir = TempDir("star_route");
+	UProfile* P = nullptr;
+	auto* R = OpenCoastNormal(Dir, P);
+	if (!R || !P) { Expect(false, "round for the menus"); return; }
+	auto* PC = Cast<ARoundController>(R->GetWorld()->GetFirstPlayerController());
+	PC->Menus = MakeShared<SMenuScreens>();
+	PC->Menus->Construct(SMenuScreens::FArguments(), PC);
+	auto* M = PC->Menu();
+	const auto& D = FGameData::Get();
+	TSet<FName> Shown;
+	auto Check = [&](const FPay& Pay)
+	{
+		for (const FName N : Pay.Opened)
+		{
+			const auto Text = M->OpensText(N);
+			Expect(!Text.IsEmpty() && !Text.Contains(TEXT("coming soon")) && !Shown.Contains(N), "announced once and available: " + ToUtf8(*N.ToString()));
+			Shown.Add(N);
+		}
+		const auto* Reloaded = NewProfile(Repo, Dir);
+		Expect(P->Points() == Reloaded->Points() && P->Stars() == Reloaded->Stars(), "same stars and bank after restart");
+		for (const auto& Row : D.Table("unlocks").Rows)
+		{
+			const auto N = Row.Name("Name"), Kind = Row.Name("Kind"), Item = Row.Name("Unlocks");
+			if (Kind == "Driver") continue;
+			const bool Owned = Kind == "Race" ? Reloaded->CanRace(Item) : Kind == "TowerSpot" ? Reloaded->TowerSpots() >= Row.Int("Unlocks") : Reloaded->CanUse(Kind, Item);
+			Expect(Shown.Contains(N) == Owned, "access matches announcement: " + ToUtf8(*N.ToString()));
+			if (Owned && Kind != "Race" && N != "Tower_Decoy" && N != "Tower_RampTower")
+				Expect(Row.Int("Amount") <= Reloaded->Stars(), "no early stars: " + ToUtf8(*N.ToString()));
+		}
+	};
+	Check(P->SkipTutorial());
+	FRoundResult Result;
+	Result.bWon = Result.bMidBoss = Result.bEndBoss = true;
+	Result.Cleared = Result.Waves = 30; Result.Seconds = 1200.5f;
+	for (const auto& Row : D.Table("maps").Rows)
+	{
+		const FName Map = Row.Name("Name");
+		if (Map != "Coast")
+		{
+			const FName Race = M->RaceTo(Map);
+			Expect(M->WhyClosed(Race).IsEmpty() && P->CanRace(Map) && !P->CanUse("Map", Map), "can enter, destination still locked");
+			P->FinishRace(Race, Map, true, 0);
+		}
+		Result.Map = Map;
+		Expect(P->CanUse("Map", Map) && !P->StarsOn(Map), "fresh map");
+		for (const auto& Race : FRaceData::Get().Tracks)
+			if (UProfile::RaceFrom(Race.OpensMap) == Map) Expect(!M->WhyClosed(Race.Name).IsEmpty(), "locked race has a hint");
+		int32 Mask = 0;
+		for (const FName Level : { FName("Easy"), FName("Medium"), FName("Hard") })
+		{
+			Result.Difficulty = Level;
+			auto Pay = P->FinishRound(Result);
+			Mask = 2 * Mask + 1;
+			Expect(Pay.bBestTime && Pay.bFirstWin && Pay.Stars == Mask && P->BestWave(Map, Level) == 30, "one more difficulty star and record");
+			Check(Pay);
+		}
+		Expect(UProfile::EndlessGoal(0, 4) == 5 && P->StarsOn(Map) == 7, "no early endless star");
+		auto Extra = P->FinishEndless(Map, "Hard", 5);
+		Expect(Extra.Points == 360 && Extra.Stars == 15 && Extra.bBestWave && UProfile::EndlessGoal(P->BestExtra(Map), 0) == 6, "endless star, bonus and next goal");
+		Check(Extra);
+	}
+	Expect(Shown.Num() == 22 && P->Stars() == 32 && !P->NextForStars(), "all seven race gates, eleven towers and four additional slots");
+}
+
+static void TestGeyserHat(const std::string&)
+{
+	if (!FStage::LoadMap(MapsFolder, TEXT("Dam"))) { Expect(false, "loaded map"); return; }
+	UProfile* P = nullptr;
+	auto* R = OpenCoastNormal(TempDir("geyser_hat"), P, "NanaNitro", "Easy", "Dam");
+	if (!R || !P) { Expect(false, "round for launches"); return; }
+	TActorIterator<AGeyser> Jet(R->GetWorld());
+	auto* Odd = ASurprises::Of(R);
+	if (!Jet || !Odd || Jet->Seconds > 0.f) { Expect(false, "working jet"); return; }
+	R->Phase = ERoundPhase::Fighting;
+	auto& C = *R->Car();
+	C.SetActorLocation(Jet->GetActorLocation() + FVector(0, 0, 1200));
+	Odd->NewRound();
+	C.State.Velocity.Z = 1000.f; Odd->Hats.Advance(*R);
+	Expect(Odd->Hats.Spat == 0, "unrelated vertical motion above the jet cannot count");
+	for (int i = 1; i <= 5; ++i)
+	{
+		C.SetActorLocation(Jet->GetActorLocation() + FVector(0, 0, 70));
+		Jet->Cooldown = 0.f; Jet->Tick(.016f); Jet->Tick(.016f);
+		Odd->Hats.Advance(*R);
+		Expect(Odd->Hats.Spat == i && FTankHats::Owns("ShowerCap") == (i == 5), "only actual launches count, once each");
+	}
+}
+
+// Cut power between the profile replacement and the separate clock file.
+// Removing the temporary files models the old record still being intact.
+static void TestInterruptedRecord(const std::string& Repo)
+{
+	const auto Dir = TempDir("interrupted_record");
+	auto* P = NewProfile(Repo, Dir);
+	const FName Record("SaltRushLong");
+	P->RememberTime("SaltRush", 71.f);
+	P->RememberTime(Record, 160.f);
+	const auto Paid = P->FinishRace("SaltRush", "Redwater", true, 3, Record, 150.75f);
+	Expect(Paid.Points == 292 && P->RaceTime(Record) == 150.75f, "finish paid and timed");
+	WriteRaw(Dir + "/SaltRushLong.txt", "160.0");
+	WriteRaw(Dir + "/SaltRushLong.copy.txt", "160.0");
+	P = NewProfile(Repo, Dir);
+	Expect(P->HasUnwrittenProgress() && P->RaceTime(Record) == 150.75f && P->RaceTime("SaltRush") == 71.f, "loaded finish recovers its own route time");
+	P->TryAgain(6.f);
+	Expect(!P->HasUnwrittenProgress() && ARaceDirector::BestOn(Record) == 150.75f, "clock file repaired");
+	// An older game may have beaten that record since the profile was written.
+	WriteRaw(Dir + "/SaltRushLong.txt", "145.0");
+	P = NewProfile(Repo, Dir);
+	Expect(!P->HasUnwrittenProgress() && P->RaceTime(Record) == 145.f, "older version's improvement wins");
+	P->Keep();
+	Expect(P->Points() == 292 && P->CanUse("Map", "Redwater") && !P->FinishRace("SaltRush", "Redwater", true, 0).bFirstWin && P->Points() == 322, "no repeated race bonus");
 }

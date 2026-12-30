@@ -2,11 +2,9 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Arsenal.h"
-#include "BuggyPawn.h"
 #include "Crowd.h"
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
-#include "EngineUtils.h"
 #include "FxField.h"
 #include "MapActors.h"
 #include "RoundGame.h"
@@ -160,7 +158,6 @@ void FTankHats::Advance(ARoundGame& Game)
 {
 	if (Game.bQuiet || (!Game.HasSetup() && !bAlways) || Game.FromMoment()) return;
 	bRescued |= FWhistler::Rescues != RescuesWas;
-	WatchPlughole(Game);
 	for (const FHatInfo& H : All())
 	{
 		if (!H.bReady || H.Map != Game.MapName()) continue;
@@ -218,24 +215,6 @@ void FTankHats::Win(ARoundGame& Game, const FHatInfo& H)
 	Game.News.TrickText = TEXT("New hat: ") + H.DisplayName;
 	Game.News.TrickWorth = bPutOn ? TEXT("The tank puts it on right away") : TEXT("Pick it for the tank in the garage");
 	Game.Noise2D("HatWon");
-}
-
-void FTankHats::WatchPlughole(ARoundGame& Game)
-{
-	const ABuggyPawn* Car = Game.Car();
-	if (!Car) return;
-	const float Rise = Car->GetState().Velocity.Z, Was = RiseWas;
-	const double Clock = Game.Crowd()->Clock();
-	RiseWas = Rise;
-	// Whatever throws a car up tells nobody, so this looks for the push. Cannons, which aim at a place, don't count.
-	if (Rise - Was < 500.f || Clock - SpatAt < 1.5) return;
-	for (TActorIterator<AGeyser> It(Game.GetWorld()); It; ++It)
-	{
-		if (It->Seconds > 0.f || FVector::Dist2D(It->GetActorLocation(), Car->GetActorLocation()) > It->Radius + 500.) continue;
-		SpatAt = Clock;
-		++Spat;
-		return;
-	}
 }
 
 // ---------------------------------------------------------------- the saved round

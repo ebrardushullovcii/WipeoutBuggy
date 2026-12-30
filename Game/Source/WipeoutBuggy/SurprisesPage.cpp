@@ -86,6 +86,11 @@ namespace SurprisesPage
 			});
 		P.Action(TEXT("Tank hats: how far you are with that one"), [Me] { if (FTankHats::All().IsValidIndex(Hat)) Me->Say(FTankHats::All()[Hat].What, 4.f); },
 			[G] { ARoundGame* R = G(); const ASurprises* S = ASurprises::Of(R); return S && FTankHats::All().IsValidIndex(Hat) ? S->Hats.Told(*R, FTankHats::All()[Hat]) : FString(); });
+		P.Action(TEXT("Tank hats: retry saving the collection"), [Me]
+		{
+			FTankHats::RetrySave();
+			Me->Say(FTankHats::Unsaved() ? TEXT("Could not save hats yet") : TEXT("Hat collection saved"));
+		}, [] { return FTankHats::Unsaved() ? FString(TEXT("Waiting for disk")) : FString::Printf(TEXT("%d of %d saved"), FTankHats::Owned(), FTankHats::All().Num()); });
 		P.Switch(TEXT("Tank hats: rounds without the menu can win them too"), "HatsAlways", [] { return FTankHats::bAlways; }, [](bool b) { FTankHats::bAlways = b; }).Starts(0);
 	}, Shown);
 }

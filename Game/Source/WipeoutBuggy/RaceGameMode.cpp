@@ -4,7 +4,6 @@
 #include "GameSettings.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
-#include "RaceCartWheel.h"
 #include "RaceController.h"
 #include "RaceData.h"
 #include "RaceDirector.h"
@@ -43,7 +42,6 @@ void ARaceGameMode::StartPlay()
 		Director->SetBot(&SpeedBot, 1.f);
 	}
 	Director->FinishSpawning(FTransform::Identity);
-	ARaceCartWheel::Begin(Director);
 	if (bSpeedTest)
 	{
 		if (!SpeedPlan.IsEmpty()) ASpeedTest::Start(GetWorld(), SpeedPlan);

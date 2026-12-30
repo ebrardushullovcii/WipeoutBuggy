@@ -32,6 +32,8 @@ public:
 	void Prepare(ARoundGame& Game, bool bOpening = false);
 	bool Available(ARoundGame& Game, const FHatInfo& H) const;
 	void Advance(ARoundGame& Game);
+	/** Only an actual launch counts. Driving past or jumping nearby does not. */
+	void SpatOut() { ++Spat; }
 	void Draw(ARoundGame& Game, FPropArt& Art);
 	/** For a saved round: how far you are with the ones that count over a whole round. */
 	void Save(FJsonObject& Into) const;
@@ -93,14 +95,11 @@ private:
 	bool IsDone(const ARoundGame& Game, const FHatInfo& Hat) const;
 	int32 Count(const ARoundGame& Game, const FHatInfo& Hat) const;
 	void Win(ARoundGame& Game, const FHatInfo& Hat);
-	void WatchPlughole(ARoundGame& Game);
 
 	// ---- this round
 	int32 Spat = 0;
 	bool bEarlyHit = false, bRescued = false;
 	int32 RescuesWas = 0;
-	double SpatAt = -100;
-	float RiseWas = 0.f;
 	static inline TArray<FName> Fresh;
 	static inline TMap<FName, int32> More;
 
