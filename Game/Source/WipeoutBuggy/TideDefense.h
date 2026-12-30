@@ -77,8 +77,8 @@ namespace Tide
 	constexpr int Twisted = 13;
 	extern const Twist Twists[Twisted];
 	// Small things from earlier trips. Each comes with enough stars and then helps in every game.
-	enum class Gift { Coin, Duck, Towel, Snacks, Postcard, Clock, Whistle, Binoculars, Bottle, Sand, FlipFlop, Ring };
-	struct Souvenir { const char *Name, *Line; int Stars; };
+	enum class Gift { Clover, Duck, Socks, HotDog, Trophy, Stopwatch, Fish, Tire, Hourglass, Sandcastle, FlipFlop, Ring };
+	struct Souvenir { const char *Name, *Art, *Line; int Stars; };
 	constexpr int Souvenirs = 12;
 	extern const Souvenir Shelf[Souvenirs];
 	/** One bit for each souvenir that many stars have earned. */

@@ -73,12 +73,19 @@ FTideBoard::FTideBoard()
 	for (int I = 0; I < Tide::Maps; ++I) { double Won = 0; if (Data->TryGetNumberField(ScoreKey(I,0,TEXT("medals")),Won)) Medals[I] = uint32(FMath::Max(Won,0.)); }
 	double Known = 0;
 	if (Data->TryGetNumberField(TEXT("Met"),Known)) Met = uint32(FMath::Clamp(Known,0.,4294967295.));
+	int32 Some = 0;
+	if (Data->TryGetNumberField(TEXT("DayLast"),Some)) LastDay = Some;
+	if (Data->TryGetNumberField(TEXT("DayRow"),Some)) Streak = FMath::Max(Some,0);
+	if (Data->TryGetNumberField(TEXT("DayLongest"),Some)) Longest = FMath::Max(Some,0);
+	if (Data->TryGetNumberField(TEXT("DayWins"),Some)) DaysWon = FMath::Max(Some,0);
 	Shelved.Load(Found)->TryGetStringField(TEXT("Game"),Kept);
 }
 
 void FTideBoard::Save()
 {
 	const bool bWon = Game.State == Tide::Phase::Won;
+	Newest = -1;
+	if (bWon && Day >= 0) WinDay();
 	if (Game.Play)
 	{
 		// A game with a special rule earns its medal. Stars are for the usual game.
@@ -89,8 +96,10 @@ void FTideBoard::Save()
 	const int Stars = !bWon ? 0 : Game.Life >= Game.Full ? 3 : Game.Life*2 >= Game.Full ? 2 : 1;
 	if (Best[Island][Level] >= Stars && Farthest[Island][Level] >= Game.Wave && bSaved) return;
 	const int Before = Wins();
+	const unsigned Had = Tide::Earned(AllStars());
 	Best[Island][Level] = FMath::Max(Best[Island][Level],Stars);
 	Farthest[Island][Level] = FMath::Max(Farthest[Island][Level],Game.Wave);
+	for (int I = 0; I < Tide::Souvenirs; ++I) if ((Tide::Earned(AllStars()) & ~Had) >> I & 1) Newest = I;
 	bOpened = false;
 	for (const Tide::Island& I : Tide::Islands) bOpened |= I.Opens > Before && I.Opens <= Wins();
 	Write();
@@ -100,6 +109,7 @@ void FTideBoard::Write()
 {
 	const TSharedRef<FJsonObject> Data = MakeShared<FJsonObject>();
 	Data->SetNumberField(TEXT("Met"),double(Met));
+	if (DaysWon) { Data->SetNumberField(TEXT("DayLast"),LastDay); Data->SetNumberField(TEXT("DayRow"),Streak); Data->SetNumberField(TEXT("DayLongest"),Longest); Data->SetNumberField(TEXT("DayWins"),DaysWon); }
 	for (int I = 0; I < Tide::Maps; ++I) if (Medals[I]) Data->SetNumberField(ScoreKey(I,0,TEXT("medals")),double(Medals[I]));
 	for (int I = 0; I < Tide::Maps; ++I)
 		for (int D = 0; D < Tide::Levels; ++D)
@@ -117,6 +127,8 @@ void FTideBoard::Keep()
 	Kept = FString::Printf(TEXT("%s|%d|%d|%d|%d|%d|%d|%d|%d|%d"),*FString(UTF8_TO_TCHAR(Tide::Islands[Island].Name)),Level,Game.Wave,Game.Life,Game.Coins,Game.Popped,Game.Charge,Game.Endless ? 1 : 0,Game.Play,int(Seed));
 	for (const Tide::Structure& T : Game.Towers)
 		Kept += FString::Printf(TEXT("|%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d"),T.Type,T.A,T.B,int(T.Pos.X),int(T.Pos.Y),T.Paid,T.Merge,T.Mate.Type,T.Mate.A,T.Mate.B,int(T.Prefer),T.Kills,int(T.Dealt),T.Star,T.Role,T.Level,T.Learned);
+	// Last the day it belongs to, the souvenirs and whether the life ring is gone.
+	Kept += FString::Printf(TEXT("|%d,%d,%d"),Day,int(Gifts),Game.Spent ? 1 : 0);
 	const TSharedRef<FJsonObject> Data = MakeShared<FJsonObject>();
 	Data->SetStringField(TEXT("Game"),Kept);
 	Shelved.Save(Data);
@@ -145,7 +157,12 @@ bool FTideBoard::Resume()
 	for (int I = 0; I < Tide::Maps; ++I) if (Bits[0] == UTF8_TO_TCHAR(Tide::Islands[I].Name)) Which = I;
 	if (Which < 0) { Forget(); return false; }
 	const auto N = [&Bits](int I) { return FCString::Atoi(*Bits[I]); };
-	Begin(Which,FMath::Clamp(N(1),0,Tide::Levels-1),FMath::Clamp(N(8),0,Tide::Twisted-1),unsigned(N(9)));
+	TArray<FString> Extra;
+	Bits.Last().ParseIntoArray(Extra,TEXT(","));
+	const bool bExtra = Extra.Num() == 3;
+	Day = bExtra ? FCString::Atoi(*Extra[0]) : -1;
+	Begin(Which,FMath::Clamp(N(1),0,Tide::Levels-1),FMath::Clamp(N(8),0,Tide::Twisted-1),unsigned(N(9)),bExtra ? FCString::Atoi(*Extra[1]) : 0);
+	Game.Spent = bExtra && FCString::Atoi(*Extra[2]) != 0;
 	for (int I = 10; I < Bits.Num(); ++I)
 	{
 		TArray<FString> Of;
@@ -262,11 +279,13 @@ void FTideBoard::Listen(SMenuScreens& M, float Seconds)
 	}
 }
 
-void FTideBoard::Begin(int Which, int Difficulty, int Rule, unsigned Luck)
+void FTideBoard::Begin(int Which, int Difficulty, int Rule, unsigned Luck, int Carry)
 {
 	Seed = Luck ? Luck : unsigned(FMath::RandRange(1,1000000));
 	Island = Which; Level = Difficulty;
-	Game.Tune = Settings;
+	Gifts = Carry >= 0 ? unsigned(Carry) : Day >= 0 ? 0u : Tide::Earned(AllStars());
+	View = EView::Islands; Ringed = 0; Newest = -1;
+	Game.Tune = Settings; Game.Tune.Gifts = Taken();
 	Game.Begin(Which,Difficulty,Rule,Seed);
 	Plants.Reset();
 	for (int J = 0; J < 900 && Plants.Num() < 13; ++J)
@@ -290,15 +309,17 @@ void FTideBoard::Update(SMenuScreens& M, float Dt)
 	if (bSetup) return;
 	if (M.Owner.IsValid())
 		if (const UTunePanel* F1 = M.Owner->GetGameInstance()->GetSubsystem<UTunePanel>(); F1 && F1->IsOpen()) return;
-	Game.Tune = Settings;
-	Toast -= Dt;
+	Game.Tune = Settings; Game.Tune.Gifts = Taken();
+	Toast -= Dt; Ringed -= Dt;
 	Stick = M.Owner.IsValid() ? FVector2f(M.Owner->GetInputAnalogKeyState(EKeys::Gamepad_LeftX), -M.Owner->GetInputAnalogKeyState(EKeys::Gamepad_LeftY)) : FVector2f::ZeroVector;
 	if (Stick.Size() > .2f && !Game.Finished()) Shift(Stick * Stick.Size() * 900.f * Dt);
 	if (Game.Finished() || bPaused) return;
 	Introduce(Dt);
 	const Tide::Phase Was = Game.State;
 	const int Number = Game.Wave;
+	const bool bSpent = Game.Spent;
 	Game.Advance(double(Dt)*Speed);
+	if (Game.Spent && !bSpent) { Ringed = 3.2f; Play(M,TEXT("lifeguard_rescue"),1,.9f); }
 	Listen(M,Dt*Speed);
 	if (Game.State == Tide::Phase::Won)
 	{
@@ -404,6 +425,7 @@ void FTideBoard::Launch(SMenuScreens& M)
 void FTideBoard::Back(SMenuScreens& M)
 {
 	if (bRules) { bRules = false; M.Spots.Focus("Rules"); return; }
+	if (bSetup && View != EView::Islands) { M.Spots.Focus(View == EView::Today ? "Today" : "Souvenirs"); View = EView::Islands; return; }
 	if (bSetup) { M.Open(EMenu::Modes); M.Spots.Focus("TowerDefense"); return; }
 	if (bMerge) { bMerge = false; return; }
 	if (Selected >= 0 || Tool >= 0) { Selected = Tool = -1; return; }
@@ -469,5 +491,6 @@ void FTideBoard::Tuning(FTunePage& P, UTunePanel&)
 	P.Action(TEXT("Explain every rider again"),[] { if (auto* B = Live) { B->Met = 0; B->Write(); } });
 	P.Action(TEXT("Add 500 XP to this defense"),[] { if (auto* B = Live) B->Game.Coins += 500; });
 	P.Action(TEXT("Fill the backwash meter"),[] { if (auto* B = Live) B->Game.Charge = 30; });
+	ShelfTuning(P);
 }
 static FTunePageMaker TidePage(TEXT("Tower Defense"), 72, FTideBoard::Tuning);

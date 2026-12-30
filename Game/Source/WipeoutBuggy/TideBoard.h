@@ -36,7 +36,8 @@ struct FTideBoard
 	static bool Start(UWorld* World);
 	static void Choices(SMenuScreens& M, Sign::FPainter& P);
 	static void Tuning(class FTunePage& P, class UTunePanel& Panel);
-	void Begin(int Which, int Difficulty, int Rule = 0, unsigned Luck = 0);
+	/** Carry: the souvenirs of a game that is continued. */
+	void Begin(int Which, int Difficulty, int Rule = 0, unsigned Luck = 0, int Carry = -1);
 	void Update(SMenuScreens& M, float Dt);
 	void Paint(SMenuScreens& M, Sign::FPainter& P);
 	void Board(const Sign::FPainter& P) const;
@@ -80,6 +81,40 @@ struct FTideBoard
 	void Aim();
 	void Things(const Sign::FPainter& P) const;
 	void Riders(const Sign::FPainter& P) const;
+	// TideShelf.cpp: souvenirs, the game of the day, and what the board says about the next wave.
+	enum class EView : uint8 { Islands, Souvenirs, Today };
+	EView View = EView::Islands;
+	/** The souvenirs that came along, one bit each, and the one the last win earned. */
+	unsigned Gifts = 0;
+	int Newest = -1;
+	/** 0 takes what was earned, 1 all of them, 2 none. For F1. */
+	static inline int Pockets = 0;
+	/** F1: how many days from now the game of the day is. */
+	static inline int Ahead = 0;
+	/** The day this game belongs to, or -1 for any other game. */
+	int Day = -1;
+	/** The island and level that were picked before the game of the day, or -1. */
+	int Usual = -1, UsualLevel = 0;
+	int LastDay = -1, Streak = 0, Longest = 0, DaysWon = 0;
+	/** Counts down while the life ring is on the screen. */
+	float Ringed = 0;
+	int AllStars() const;
+	unsigned Taken() const;
+	static int Today();
+	bool Beaten(int Which) const { return LastDay >= Which; }
+	void StartDay(SMenuScreens& M);
+	void WinDay();
+	/** The days won in a row, if today can still carry them on. */
+	int InRow() const { return LastDay >= Today() - 1 ? Streak : 0; }
+	void Doors(SMenuScreens& M, Sign::FPainter& P, float X);
+	void ShowShelf(SMenuScreens& M, Sign::FPainter& P, float X);
+	void ShowDay(SMenuScreens& M, Sign::FPainter& P, float X);
+	void Warn(SMenuScreens& M, Sign::FPainter& P, float X);
+	void ShowRing(const Sign::FPainter& P, float X) const;
+	FString WonLine() const;
+	static void ShelfTuning(class FTunePage& P);
+	/** A small picture of an island, 318 by 226 at size 1. In TidePaint.cpp. */
+	static void Little(const Sign::FPainter& P, int Which, FVector2f At, float Size = 1);
 	/** The special rule picked for the next game, the page they stand on, and what was won with them: one bit each. */
 	/** Lives lost to each rider in this game. */
 	int Leaks[Tide::Riders] = {};
