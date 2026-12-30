@@ -1147,14 +1147,18 @@ namespace
 				const float Edge = Extra < 2 ? 40.f : Extra == 2 ? 56.f : 72.f;
 				for (int i = 0; i <= Extra; ++i)
 				{
+					// At 16 m the second target is 4.69 m below the car, beyond the dog's 4.5 m vertical reach.
+					// At 10 m all four are in range and still farther apart than a parcel can reach.
 					const float Angle = Dogs ? i * 90.f : 180.f + (Extra ? Edge * (1.f - 2.f * i / Extra) : Edge);
-					FVector At = Car->GetActorLocation() + FRotator(0, Car->GetActorRotation().Yaw + Angle, 0).Vector() * (Dogs ? 1600.f : 1100.f);
+					FVector At = Car->GetActorLocation() + FRotator(0, Car->GetActorRotation().Yaw + Angle, 0).Vector() * (Dogs ? 1000.f : 1100.f);
 					At.Z = Arms->Floor(FVector2f(At.X, At.Y), Car->GetActorLocation().Z);
 					FSurfer& S = C->Spawn("Surfer", 0, 100.f, 0, 1, 1);
 					S.Pos = S.Was = At; S.Health = S.MaxHealth = 10000;
 				}
 				C->FillCells();
-				Expect(Arms->Fire(Name, Arms->MakeShot(Name)), "the pack should go out");
+				const FShot Shot = Arms->MakeShot(Name);
+				if (Dogs) Expect(Act->Near(Car->GetActorLocation(), Shot.Reach, Shot).Num() == Extra + 1, "each dog has a reachable target");
+				Expect(Arms->Fire(Name, Shot), "the pack should go out");
 				Act->Move(Dogs ? .27f : .7f);
 				int Reached = 0;
 				for (const FSurfer& S : C->Surfers) Reached += S.Mood == ESurferMood::Held || S.Health < S.MaxHealth;
