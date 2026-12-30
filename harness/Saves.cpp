@@ -3919,6 +3919,35 @@ namespace
 			[](const TSharedPtr<FJsonObject>& K) { return KeptCount(K, TEXT("bales")); } });
 	}
 
+	static void TestContinueStormRiders(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenInWater(TempDir("storm_riders"), P, "Coast", 21, 16.f);
+		auto* Tide = R ? AStormTide::Here(R->GetWorld()) : nullptr;
+		if (!Tide || !P || Tide->Lanes.IsEmpty()) { Expect(false, "storm lanes ready"); return; }
+		Tide->DropEverybody();
+		auto& Crowd = *R->Crowd();
+		auto Rider = [&]()
+		{
+			FSurfer& S = Crowd.Spawn("Surfer", 0, 2.f, 0.f, 1.f, 1.f);
+			Crowd.Hold(S, .5f, ESurferClip::Ride, true);
+			Tide->Waiting.Add(S.Id);
+			return S.Id;
+		};
+		const int32 First = Rider(), Second = Rider();
+		Tide->Launch(0);
+		Tide->Live[0].Gone = 543.f; Tide->Live[0].Age = .75f;
+		const int32 Next = Rider();
+		Crowd.Find(Next)->bUnder = true;
+		const auto Moment = ThroughText(FRoundSave::Snap(*R, *P));
+		Tide->DropEverybody();
+		Expect(Moment && FRoundSave::Get().LoadOther(*R, *P, Moment.ToSharedRef()), "loading the moving wave");
+		Expect(Tide->Live.Num() == 1 && Tide->Live[0].Gone == 543.f && Tide->Live[0].Who[0] == First && Tide->Live[0].Who[1] == Second, "the same seats and distance");
+		Expect(Tide->Waiting.Num() == 1 && Tide->Waiting[0] == Next && Crowd.Find(Next) && Crowd.Find(Next)->bUnder, "next rider still waits under water");
+		if (Tide->Live.Num()) Tide->LetGo(Tide->Live[0]);
+		Expect(Crowd.Find(First) && Crowd.Find(First)->Mood != ESurferMood::Held && Crowd.Find(Next) && Crowd.Find(Next)->Mood == ESurferMood::Held, "only the riders on this wave dismount");
+	}
+
 	static void TestContinueStormTideScore(const std::string&)
 	{
 		UProfile* P = nullptr;
@@ -5401,6 +5430,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "continue_incoming_catch", true, TestContinueIncomingCatch },
 		{ "regatta_capacity", true, TestRegattaCapacity },
 		{ "water_reward_ground", true, TestWaterRewardGround },
+		{ "continue_storm_riders", true, TestContinueStormRiders },
 		{ "continue_storm_tide_score", true, TestContinueStormTideScore },
 		{ "continue_drop_chests", true, TestContinueDropChests, "Redwater" },
 		{ "continue_chests_on_the_ground", true, TestContinueChestsOnTheGround },

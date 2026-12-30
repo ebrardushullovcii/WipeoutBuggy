@@ -30,6 +30,7 @@
 #include "RaceMoment.h"
 #include "SaveWriter.h"
 #include "Surprises.h"
+#include "StormTide.h"
 #include "SurferKeep.h"
 #include "TankActor.h"
 #include "TowerAct.h"
@@ -1198,6 +1199,13 @@ void FRoundSave::SaveCrowd(const ARoundGame& R, const TSharedRef<FJsonObject>& O
 		Who.Add(MakeShared<FJsonValueObject>(One));
 	}
 	M->SetArrayField(TEXT("surfers"), Who);
+	if (AStormTide* Tide = AStormTide::Here(R.GetWorld()))
+	{
+		const auto Surf = MakeShared<FJsonObject>();
+		FMapKeep Write(Surf, false, &SavedSurferIds);
+		Tide->KeepRiders(Write);
+		if (Surf->Values.Num()) M->SetObjectField(TEXT("stormRiders"), Surf);
+	}
 	// Whoever a map holds is in the list above, so what the map keeps is written again with their places in it.
 	if (AMapTricks* MT = AMapTricks::Get(R.GetWorld())) if (const TSharedRef<FJsonObject> Keeps = MT->Kept(&SavedSurferIds); Keeps->Values.Num()) O->SetObjectField(TEXT("mapKeeps"), Keeps);
 	if (SavedSurferIds.Num())
@@ -1385,7 +1393,7 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M, bool
 					if (R.Queue.Num() >= MostQueueRead) break;
 					const FName Kind = RoundFile::Word(One, TEXT("kind"));
 					if (!D.Table("enemies").Find(Kind)) continue;
-					R.Queue.Add({ Now + Num(One, TEXT("in"), 0.0, 10000.0), Kind, Whole(One, TEXT("count"), 200, 1),
+					R.Queue.Add({ Now + Num(One, TEXT("in"), -10000.0, 10000.0), Kind, Whole(One, TEXT("count"), 200, 1),
 						Whole(One, TEXT("road"), R.Roads.Roads.Num() - 1), (float)Num(One, TEXT("escort"), 0.0, 10000.0),
 						Whole(One, TEXT("turnedFrom"), R.Roads.Roads.Num() - 1, INDEX_NONE, INDEX_NONE),
 						Yes(One, TEXT("carrier")), Yes(One, TEXT("ridesIn")), Yes(One, TEXT("looked")) });
@@ -1575,6 +1583,13 @@ TArray<int32> FRoundSave::PutCrowd(ARoundGame& R, const TSharedPtr<FJsonObject>&
 		LoadedSurferIds.Add(S.Id);
 	}
 	C.NextId = NextId;
+	if (const auto Surf = Part(M, TEXT("stormRiders"))) if (AStormTide* Tide = AStormTide::Here(R.GetWorld()))
+	{
+		TMap<int32, int32> Ids;
+		for (int32 i = 0; i < LoadedSurferIds.Num(); ++i) if (LoadedSurferIds[i]) Ids.Add(i, LoadedSurferIds[i]);
+		FMapKeep Read(Surf.ToSharedRef(), true, &Ids);
+		Tide->KeepRiders(Read);
+	}
 	C.FillCells();
 	if (M->HasField(TEXT("handbags")))
 	{

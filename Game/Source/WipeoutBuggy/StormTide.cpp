@@ -12,6 +12,7 @@
 #include "FxField.h"
 #include "GameData.h"
 #include "MapForces.h"
+#include "MapKeep.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "MovingWater.h"
 #include "RoundGame.h"
@@ -76,6 +77,7 @@ void AStormTide::NewRound()
 	if (bCarries && Car) Car->SetPlace(FMapForces());
 	bCarries = false;
 	Live.Reset(); Pops.Reset(); Waiting.Reset();
+	WaveDice.Initialize(int32(uint32(Round->Seed()) * 29u + 13u));
 	CheckAt = 0.; NextLane = WaitsFor = 0; Since = Waited = 0.f;
 	Swept = PreviewSwept = 0; Card = -1; ToThrow = Thrown = 0;
 	Close = CloseFrom = 0.f;
@@ -391,9 +393,9 @@ void AStormTide::LetGo(FWave& W)
 		Id = 0;
 		if (!S || S->bDead || S->Mood != ESurferMood::Held) continue;
 		S->StopRest = Now;
-		const float Side = FMath::FRandRange(-160.f, 160.f), Fast = FMath::FRandRange(480.f, 860.f);
-		S->SpinSpeed = FMath::FRandRange(-240.f, 240.f);
-		Crowd().LetGo(*S, FVector(L.Way.X * Fast - L.Way.Y * Side, L.Way.Y * Fast + L.Way.X * Side, FMath::FRandRange(260.f, 420.f)), ESurferClip::Slide);
+		const float Side = WaveDice.FRandRange(-160.f, 160.f), Fast = WaveDice.FRandRange(480.f, 860.f);
+		S->SpinSpeed = WaveDice.FRandRange(-240.f, 240.f);
+		Crowd().LetGo(*S, FVector(L.Way.X * Fast - L.Way.Y * Side, L.Way.Y * Fast + L.Way.X * Side, WaveDice.FRandRange(260.f, 420.f)), ESurferClip::Slide);
 		Crowd().MakeDizzy(*S, 3.f, 0.f);
 		S->WetUntil = FMath::Max(S->WetUntil, Now + 7.);
 		// From here they walk to the tank by themselves. Their road begins somewhere under water.
@@ -447,7 +449,7 @@ void AStormTide::Throw(int32 Count)
 		// All around the car, where it can get to. After a few tries it lands anywhere.
 		for (int32 Try = 0; Try < 16; ++Try)
 		{
-			const float A = FMath::FRand() * 2.f * PI, R = FMath::FRandRange(1200.f, 5500.f);
+			const float A = WaveDice.FRand() * 2.f * PI, R = WaveDice.FRandRange(1200.f, 5500.f);
 			const FVector2f To(C.X + FMath::Cos(A) * R, C.Y + FMath::Sin(A) * R);
 			P.To = FVector(To.X, To.Y, 0);
 			if (Crowd().Grid.CanWalk(To)) break;
@@ -456,9 +458,9 @@ void AStormTide::Throw(int32 Count)
 		const FVector2f XY(P.To.X, P.To.Y);
 		P.Ground = Round->Arms()->Floor(XY, Crowd().Grid.HeightAt(XY), true);
 		P.To.Z = FMath::Max(WaterZ(), P.Ground);
-		P.Fly = FMath::FRandRange(2.2f, 4.4f);
-		P.Turn = FMath::FRandRange(-1.f, 1.f);
-		P.Which = FMath::RandRange(0, 2);
+		P.Fly = WaveDice.FRandRange(2.2f, 4.4f);
+		P.Turn = WaveDice.FRandRange(-1.f, 1.f);
+		P.Which = WaveDice.RandRange(0, 2);
 		Pops.Add(P);
 	}
 }
@@ -511,6 +513,45 @@ void AStormTide::Popcorn(float Dt)
 }
 
 // ---------------------------------------------------------------- the saved round
+
+void AStormTide::KeepRiders(FMapKeep& K)
+{
+	if (!Round || !Water || Lanes.IsEmpty()) return;
+	if (!K.Reads() && !Water->IsUp() && Live.IsEmpty() && Waiting.IsEmpty()) return;
+	int32 Seed = WaveDice.GetCurrentSeed();
+	K(TEXT("dice"), Seed, MIN_int32, MAX_int32);
+	if (K.Reads()) WaveDice.Initialize(Seed);
+	K(TEXT("lane"), NextLane, 0, Lanes.Num() - 1);
+	K(TEXT("since"), Since, 0.f); K(TEXT("waited"), Waited, 0.f);
+	K(TEXT("checkAt"), CheckAt); K(TEXT("came"), Came, 0); K(TEXT("rode"), Rode, 0);
+	K.Who(TEXT("waiting"), Waiting, Seats);
+	K.List(TEXT("live"), Live, [this](FMapKeep& One, FWave& W)
+	{
+		One(TEXT("lane"), W.Lane, 0, Lanes.Num() - 1);
+		One(TEXT("solid"), W.Solid, INDEX_NONE, Solids.Num() - 1);
+		One(TEXT("gone"), W.Gone, 0.f, 1e6f); One(TEXT("broke"), W.Broke, -1.f, 60.f); One(TEXT("age"), W.Age, 0.f);
+		One(TEXT("letGo"), W.bLetGo); One(TEXT("preview"), W.bPreview); One(TEXT("through"), W.bThrough);
+		for (int32 i = 0; i < Seats; ++i)
+		{
+			One.Who(*FString::Printf(TEXT("seat%d"), i), W.Who[i]);
+			if (One.Reads() && W.Who[i] < 0) W.Who[i] = 0;
+		}
+	}, 16);
+	if (!K.Reads()) return;
+	auto Hold = [this](int32 Id, bool bWaiting)
+	{
+		FSurfer* S = Crowd().Find(Id);
+		if (!S || S->Info->bBoss || S->Info->bFlies || S->bOurs || S->bInBreaker || S->Mood == ESurferMood::Held) return false;
+		S->Mood = ESurferMood::Held;
+		S->HoldClip = ESurferClip::Ride;
+		S->HoldUntil = Crowd().Clock() + .5;
+		S->bUnder = bWaiting;
+		return true;
+	};
+	Waiting.RemoveAll([&Hold](int32 Id) { return !Hold(Id, true); });
+	for (FWave& W : Live)
+		for (int32& Id : W.Who) if (Id && (W.bLetGo || !Hold(Id, false))) Id = 0;
+}
 
 void AStormTide::Keep(FJsonObject& Into) const
 {
