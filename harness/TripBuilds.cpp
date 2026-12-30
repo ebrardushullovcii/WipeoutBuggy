@@ -77,12 +77,13 @@ namespace
 		}
 		std::string Hurt, Took, Load, Counts, Offered;
 		for (const auto& D : T->News.DoneBy) if (D.Value > 0) Hurt += (Hurt.empty() ? "\"" : ",\"") + ToUtf8(*D.Key.ToString()) + "\":" + std::to_string(int64(D.Value));
+		std::string By; for (const auto& D : T->News.CarBy) if (D.Value > 1.f) By += (By.empty() ? "\"" : ",\"") + ToUtf8(*D.Key) + "\":" + std::to_string(int(D.Value));
 		for (const FString& S : T->Meta.Taken) Took += (Took.empty() ? "\"" : ",\"") + ToUtf8(*S) + "\"";
 		for (const auto& S : Seen) Offered += (Offered.empty() ? "\"" : ",\"") + ToUtf8(*S.Key.ToString()) + "\":" + std::to_string(S.Value);
 		for (const FCarried& C : T->Arms()->Load.Weapons) Load += (Load.empty() ? "\"" : ",\"") + ToUtf8(*C.Name.ToString()) + " " + std::to_string(C.Level) + (C.bEvolved ? "!" : "") + "\"";
 		for (const auto& C : T->Meta.Counts()) { char B[96]; std::snprintf(B, sizeof B, "%s\"%s\":%.1f", Counts.empty() ? "" : ",", ToUtf8(*C.Key.ToString()).c_str(), C.Value); Counts += B; }
 		char Line[512]; std::snprintf(Line, sizeof Line, "{\"plan\":\"%s\",\"car\":\"%s\",\"seed\":%d,\"seconds\":%.0f,\"wrecked\":%s,\"won\":%s,\"level\":%d,\"kills\":%d,\"first\":%.1f,\"bosses\":%d,\"boss\":%.2f,\"lost\":%.0f,", Plan.Name, ToUtf8(*T->Setup.Car.ToString()).c_str(), Seed, T->News.RoundSeconds, T->IsOver() ? "true" : "false", T->bWonTrip ? "true" : "false", T->Rank, T->News.Kills, T->FirstPick, T->BossCount, [T] { const FSurfer* B = T->BossId ? T->Surfers->Find(T->BossId) : nullptr; return B ? B->Health / B->MaxHealth : 0.f; }(), Lost);
-		const std::string All = Line + ("\"weapons\":[" + Load + "],\"minutes\":[" + Minutes + "],\"hurt\":{" + Hurt + "},\"counts\":{" + Counts + "},\"offered\":{" + Offered + "},\"taken\":[" + Took + "]}\n");
+		const std::string All = Line + ("\"by\":{" + By + "},\"weapons\":[" + Load + "],\"minutes\":[" + Minutes + "],\"hurt\":{" + Hurt + "},\"counts\":{" + Counts + "},\"offered\":{" + Offered + "},\"taken\":[" + Took + "]}\n");
 		std::fwrite(All.data(), 1, All.size(), stdout); std::fflush(stdout); return 0;
 	}
 }

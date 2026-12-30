@@ -183,9 +183,9 @@ void FTripMeta::Step(ARoadTrip& Trip, float Dt)
 	Harder = Sum("Damage") + Stunts.Damage() + .12f * Souvenir("Trophy") * Trip.BossCount + (Rule("ScenicRoute") ? .1f * FMath::CountBits(uint64(Trip.SeenZones)) : 0.f);
 	Load.Power.Harder = Harder;
 	Load.Power.Faster = Rule("SlipperyRoad") && Trip.Buggy->GetState().bDrifting ? 1.f + Load.Power.FireRate : 0.f;
-	Trip.CarInfo.RamDamage = RamDamage * (1.f + 5.f * Stunts.Snow) * (1.f + Harder);
+	Trip.CarInfo.RamDamage = RamDamage * TripSettings::RamPower * (1.f + .05f * (Trip.Rank - 1)) * (1.f + 5.f * Stunts.Snow) * (1.f + Harder);
 	const float Easy = (1.f - .8f * Stunts.Snow) * (Stunts.bRamming ? .3f : 1.f);
-	Trip.CarInfo.RamSlowdown = RamSlowdown * Easy; Trip.CarInfo.RamDamageTaken = RamTaken * Easy;
+	Trip.CarInfo.RamSlowdown = RamSlowdown * Easy; Trip.CarInfo.RamDamageTaken = RamTaken * Easy * TripSettings::RamDents;
 	if (const float Size = Load.Power.CarSize * (1.f + .3f * Stunts.Snow); FMath::Abs(Size - SizeNow) > .02f) { SizeNow = Size; Trip.Buggy->SetSize(Size); }
 	if (Rule("LowGravity")) { FMapForces F = Trip.Buggy->GetMapForces(); F.AirGravity *= .55f; Trip.Buggy->SetPlace(F); }
 

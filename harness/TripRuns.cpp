@@ -18,7 +18,7 @@ namespace
 		static const std::map<std::string, TFunction<void(float)>> All = {
 			{ "Density", [](float X) { Density = X; } }, { "Speed", [](float X) { TripSettings::Speed = X; } }, { "Xp", [](float X) { XpRate = X; } }, { "Rows", [](float X) { RowTime = X; } }, { "Tricks", [](float X) { Tricks = X; } },
 			{ "Boss", [](float X) { BossPeriod = X; } }, { "Powers", [](float X) { bPowers = X > 0; } }, { "Chases", [](float X) { bChases = X > 0; } }, { "Tough", [](float X) { Tough = X; } }, { "BossTough", [](float X) { BossTough = X; } }, { "Limit", [](float X) { Limit = int32(X); } }, { "Goal", [](float X) { GoalSeconds = X; } },
-			{ "StuntPower", [](float X) { StuntPower = X; } }, { "StuntShare", [](float X) { StuntShare = X; } }, { "Rolls", [](float X) { Rolls = int32(X); } }, { "Prizes", [](float X) { Prizes = int32(X); } } };
+			{ "RamPower", [](float X) { RamPower = X; } }, { "RamDents", [](float X) { RamDents = X; } }, { "StuntPower", [](float X) { StuntPower = X; } }, { "StuntShare", [](float X) { StuntShare = X; } }, { "Rolls", [](float X) { Rolls = int32(X); } }, { "Prizes", [](float X) { Prizes = int32(X); } } };
 		const auto It = All.find(Name); if (It == All.end()) return false; It->second(V); return true;
 	}
 

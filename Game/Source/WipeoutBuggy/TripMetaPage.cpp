@@ -50,6 +50,10 @@ namespace
 		Give(TEXT("Give a small tune-up (Enter)"), ETripCard::TuneUp, 3);
 		P.Action(TEXT("Take all of these off the car"), [Trip] { if (ARoadTrip* T = Trip()) T->Upgrades().Strip(*T); }).When(OnTrip);
 		P.Action(TEXT("Pick a new rule, as after a boss"), [Trip] { if (ARoadTrip* T = Trip(); T && !T->Loot()->IsPicking()) T->OfferRule(); }).When(OnTrip);
+		P.Number(TEXT("How hard the car rams"), TEXT("x"), "TripRamPower", .25, 0, 20, 2,
+			[] { return RamPower; }, [](double V) { RamPower = float(V); }).Starts(2.5).EveryCar();
+		P.Number(TEXT("Dents from ramming"), TEXT("x"), "TripRamDents", .05, 0, 3, 2,
+			[] { return RamDents; }, [](double V) { RamDents = float(V); }).Starts(.35).EveryCar();
 		P.Number(TEXT("How hard stunts hit"), TEXT("x"), "TripStuntPower", .1, 0, 10, 1,
 			[] { return StuntPower; }, [](double V) { StuntPower = float(V); }).Starts(1).EveryCar();
 		P.Number(TEXT("How often a stunt is on the cards"), TEXT("x"), "TripStuntShare", .25, 0, 3, 2,
