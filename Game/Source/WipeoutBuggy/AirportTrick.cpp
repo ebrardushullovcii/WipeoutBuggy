@@ -113,7 +113,7 @@ public:
 		for (FBelt& B : Belts) { B.Flow = 1.f; B.BackUntil = B.RestUntil = 0.; B.bByHand = B.bPressed = false; }
 		StopQueue();
 		Grumpy.Reset(); SentBack.Reset(); Ride = FVector2f::ZeroVector;
-		QueueAge = QueueCheck = 0.; bQueueOpen = true; QueueGuests.Reset();
+		QueueAge = QueueCheck = 0.; bQueueOpen = true; QueueGuests.Reset(); QueueWalking.Reset();
 		Animals.Reset();
 		King.Reset(); Board.Reset();
 		TakeAway();
@@ -375,12 +375,16 @@ public:
 			bQueueOpen = A != nullptr;
 			QueueAge = A ? Clock - A->Began : 0.;
 			QueueCheck = A ? A->Next - Clock : 0.;
-			QueueGuests.Reset();
+			QueueGuests.Reset(); QueueWalking.Reset();
 			if (A) for (const FSurfer& S : Crowd().Surfers) if (!S.bDead && S.Lure == QueueId)
+			{
 				QueueGuests.Add(S.Id, FVector(S.LureUntil - Clock, S.LureStay, S.bLureThere ? 1. : 0.));
+				if (S.Mood != ESurferMood::Gather) QueueWalking.Add(S.Id);
+			}
 		}
 		K(TEXT("queueOpen"), bQueueOpen); K(TEXT("queueAge"), QueueAge, 0., 3600.);
 		K(TEXT("queueCheck"), QueueCheck); K.Who(TEXT("queueGuests"), QueueGuests);
+		K.Who(TEXT("queueWalking"), QueueWalking);
 		K(TEXT("planeShows"), Showing, 0.f, 3600.f); K(TEXT("planeStands"), bStands); K(TEXT("planeHitRest"), HitRest, -1e6f, 10.f);
 		K(TEXT("bagsDropped"), Dropped, 0, 1000);
 		K.List(TEXT("bags"), Bags, [](FMapKeep& One, FBag& B)
@@ -402,10 +406,17 @@ public:
 			for (const auto& Guest : QueueGuests)
 			{
 				FSurfer* S = Crowd().Find(Guest.Key);
-				if (!S || !Crowd().Lure(*S, QueueId, float(FMath::Clamp(Guest.Value.Y, 0., 600.)))) continue;
+				if (!S || S->bDead || S->bOurs || S->Info->bBoss || S->Lure) continue;
+				// Lure checks whether they can join a new queue. These guests already
+				// joined and their saved rest protects them from a second invitation.
+				S->Lure = QueueId;
+				S->LureStay = float(FMath::Clamp(Guest.Value.Y, 0., 600.));
 				S->LureUntil = Now() + FMath::Clamp(Guest.Value.X, 0., 600.);
 				S->bLureThere = Guest.Value.Z > .5;
-				S->Mood = ESurferMood::Gather;
+				if (S->bLureThere) ++A->There; else ++A->Coming;
+				if (!QueueWalking.Contains(S->Id)) S->Mood = ESurferMood::Gather;
+				if (!S->Tired.ContainsByPredicate([A](const auto& Rest) { return Rest.Key == A->Kind; }))
+					S->Tired.Add({ A->Kind, S->LureUntil + A->Rest });
 			}
 		}
 	}
@@ -731,6 +742,7 @@ private:
 	TWeakObjectPtr<UInstancedStaticMeshComponent> Waiting;
 	TMap<int32, double> Grumpy;
 	TMap<int32, FVector> QueueGuests;
+	TArray<int32> QueueWalking;
 	double QueueAge = 0., QueueCheck = 0.;
 	bool bQueueOpen = true;
 	/** Whoever has ridden backward on a belt in this round. */

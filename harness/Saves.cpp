@@ -3927,7 +3927,7 @@ namespace
 	static void TestAirportKeepsFlight9AtItsGate(const std::string&)
 	{
 		CheckMapEvent({ "Airport", 21, 15.f + 18.f, 3.f,
-			[](const TSharedPtr<FJsonObject>& K) { return K->HasField(TEXT("queueAge")) && KeptYes(K, TEXT("planeStands")) && KeptCount(K, TEXT("bags")) > 0 ? std::string() : std::string("no plane at its gate"); },
+			[](const TSharedPtr<FJsonObject>& K) { return K->HasField(TEXT("queueAge")) && KeptCount(K, TEXT("queueGuests")) >= 4 && KeptYes(K, TEXT("planeStands")) && KeptCount(K, TEXT("bags")) > 0 ? std::string() : std::string("no plane or waiting passengers at its gate"); },
 			[](const TSharedPtr<FJsonObject>& Then, const TSharedPtr<FJsonObject>& Later)
 			{
 				return KeptYes(Later, TEXT("planeStands")) && KeptCount(Later, TEXT("bags")) > 0 ? std::string() : std::string("the plane or its suitcases are gone");
