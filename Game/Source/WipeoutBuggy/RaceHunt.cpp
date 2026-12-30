@@ -27,7 +27,7 @@ const TCHAR* FRaceHunt::NameOf(EHuntMove Move)
 	return Names[(int32)Move];
 }
 
-float FRaceHunt::Copied() const { return 1.f - FMath::Clamp(Num(TEXT("UpgradeEdge")), 0.f, 0.5f) * FMath::Clamp(Upgrades, 0.f, 1.f); }
+float FRaceHunt::Copied() const { return 1.f - FMath::Clamp(Num(TEXT("UpgradeEdge")) * Help, 0.f, 0.5f) * FMath::Clamp(Upgrades, 0.f, 1.f); }
 
 void FRaceHunt::Reset(float InCarTop, float InGarageTop, float InUpgrades)
 {

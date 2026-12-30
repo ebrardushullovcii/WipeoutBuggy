@@ -46,6 +46,8 @@ struct FRaceTrackRow
 	float RivalPace = 1.f;
 	/** The same on the longer version of the course with faster cars. 0 takes RivalPace. */
 	float RivalPaceLong = 0.f;
+	/** How much of the shared UpgradeEdge counts on this course, and on its longer version: 1 is all of it. Courses differ a lot in how much a better car brings. */
+	float UpgradeHelp = 1.f, UpgradeHelpLong = 1.f;
 	/** How much the rivals far ahead wait for the player on this course: 1 is all that the shared rules say, 0.5 half of it, close to 0 not at all. */
 	float RivalWait = 1.f;
 	/** Spots to start from, for the F1 menu. */
@@ -75,6 +77,9 @@ struct FRaceData
 	static FName WaitKey(FName Course) { return FName(*(TEXT("Wait") + Course.ToString())); }
 	float PlainPace(FName Course, bool bLong) const { if (const float* Set = Rules.Find(PaceKey(Course, bLong))) return *Set; const FRaceTrackRow& T = Track(Course); return bLong && T.RivalPaceLong > 0.f ? T.RivalPaceLong : T.RivalPace; }
 	float PaceOf(FName Course, bool bLong) const { const float* Mine = Tried.Find(PaceKey(Course, bLong)); return Mine ? *Mine : PlainPace(Course, bLong); }
+	static FName HelpKey(FName Course, bool bLong) { return FName(*(TEXT("Help") + Course.ToString() + (bLong ? TEXT("Long") : TEXT("")))); }
+	float PlainHelp(FName Course, bool bLong) const { if (const float* Set = Rules.Find(HelpKey(Course, bLong))) return *Set; const FRaceTrackRow& T = Track(Course); return bLong ? T.UpgradeHelpLong : T.UpgradeHelp; }
+	float HelpOf(FName Course, bool bLong) const { const float* Mine = Tried.Find(HelpKey(Course, bLong)); return Mine ? *Mine : PlainHelp(Course, bLong); }
 	float WaitOf(FName Course) const { const float* Mine = Tried.Find(WaitKey(Course)); return Mine ? *Mine : Track(Course).RivalWait; }
 	static FRaceData& Get();
 	void Load();

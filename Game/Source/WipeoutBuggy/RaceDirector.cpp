@@ -537,6 +537,7 @@ void ARaceDirector::Drive(float Dt)
 {
 	// How fast each of them may go next to the player, and who goes after the player
 	const float Me = PlayerId >= 0 ? Racers[PlayerId].Spot.S : 0.f, Close = R("CatchUpMetres") * 0.1f;
+	Hunt.Help = FRaceData::Get().HelpOf(Course().Name, FRaceFeel::IsFast());
 	if (Phase != ERacePhase::Count) Hunt.Step(Racers, *Track, PlayerId, Clock, Dt, R("Aggression") * RivalFight, R("LevelPace") * FRaceData::Get().PaceOf(Course().Name, FRaceFeel::IsFast()));
 	// Nobody waits for the player until the plane has left without them. A rival waits as long as it can afford to and then goes for the door,
 	// so it gets there at the last moment: whoever is on board before that is ahead of it as before.
@@ -923,6 +924,7 @@ bool ARaceDirector::Hit(FRacer& V, int32 By, float Damage, const FVector& Push, 
 	{
 		++Racers[By].Hits;
 		if (Points != NAME_None) Racers[By].AddBoost(R("HitBoost"));
+		if (Points == "Ram" && By == PlayerId && !V.bPlayer) Racers[By].AddBoost(R("RamBoost")); // swinging out for a ram costs time, and this brings it back
 		// Whoever was hit remembers it.
 		if (!V.bPlayer && By == PlayerId) { V.Brain.Hunt.Grudge = 12.f; V.Shaken = R("HitLasts"); }
 		else if (!V.bPlayer && V.Brain.Dice.FRand() < V.Row.Fight) { V.Brain.Target = By; V.Brain.Anger = 1.4f + SpinSeconds; }

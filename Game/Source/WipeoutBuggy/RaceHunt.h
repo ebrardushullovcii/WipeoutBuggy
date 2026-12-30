@@ -46,6 +46,8 @@ public:
 	float GetPace() const { return Pace; }
 	/** How many metres the rivals ahead still give back for the player's last mistake. */
 	float GetOwed() const { return Owed; }
+	/** How much of UpgradeEdge counts on this course. */
+	float Help = 1.f;
 	void SetCarTop(float Top, float InGarageTop, float InUpgrades = 0.f) { CarTop = Top; GarageTop = InGarageTop; Upgrades = InUpgrades; }
 	/** What the rivals drive next to a car with these upgrades, as a share: they copy the player's speed but not all of what was bought. So every upgrade helps a little. */
 	float Copied() const;
