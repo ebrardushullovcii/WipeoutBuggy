@@ -172,6 +172,7 @@ void ABuggyPawn::BeginPlay()
 
 void ABuggyPawn::EndPlay(const EEndPlayReason::Type Reason)
 {
+	if (RaceNow.bOn) { RaceNow = FRaceFeel::FNow(); FRaceFeel::GiveBack(); }
 	{
 		FScopeLock Lock(&Guard);
 		bReady = false;

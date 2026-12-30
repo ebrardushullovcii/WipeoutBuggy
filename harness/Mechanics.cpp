@@ -56,6 +56,8 @@
 #include "RaceData.h"
 #include "RaceBrain.h"
 #include "RaceHunt.h"
+#include "RaceRival.h"
+#include "RaceWatch.h"
 #include "CarModels.h"
 #include "RaceController.h"
 #include "RaceSettings.h"
@@ -2236,6 +2238,14 @@ namespace
 		}
 		std::printf("Race feel in a round, off against twice as strong: camera %.3f cm, view %.4f degrees, wind %.4f, top speed %.3f apart\n", Eye, Fov, Wind, Top);
 		Expect(Drives[0].Num() == 360 && Drives[1].Num() == 360, "Race feel: a drive ended early");
+		// A race asks the engine for motion blur and a bent picture, and both outlive every level. The car has to give them back when it goes, or the next round keeps them.
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 1231);
+		if (!Car) return;
+		Car->RaceNow.bOn = true; FRaceFeel::NeedBlur(true); FRaceFeel::NeedBend(0.5f);
+		Expect(FRaceFeel::IsAsking(), "Race feel: the test couldn't ask for the race look");
+		Car->Destroy();
+		Expect(!FRaceFeel::IsAsking(), "Race feel: a round after a race still has its motion blur or its bent picture");
 		Expect(Eye < 0.1 && Fov < 0.001 && Wind < 0.0001 && Top < 0.001, "Race feel: it changes a round");
 		FRaceFeel::Strength = Was[0]; FRaceFeel::Low = Was[1]; FRaceFeel::Near = Was[2]; FRaceFeel::Blur = Was[3]; FRaceFeel::RealSpeed = Was[4]; FRaceFeel::bFast = true;
 	}
@@ -3273,6 +3283,56 @@ namespace
 	extern "C" int __llvm_profile_write_file(void) __attribute__((weak));
 #endif
 
+	/**
+	 * Two cars that got into each other have to come apart again, as in Unreal. Until 30 December the harness's cars held each other instead: the wall one came through kept pushing it further in,
+	 * and both crawled along for up to two minutes. Here two rivals of every kind start inside each other, side by side, nose to tail and across, and drive on with full gas.
+	 */
+	static void TestCarsComeApart()
+	{
+		if (!FStage::LoadMap(MapsFolder, "Coast")) { Failures.push_back("Apart: can't load the Coast"); return; }
+		const std::string Dir = "/tmp/wb-mech-" + std::to_string(getpid()) + "-apart";
+		FHarnessFiles::Saved = Dir + "/saved/";
+		UWorld* W = FStage::Open(FString::Printf(TEXT("-RoundTest=idle -Waves=Normal -Difficulty=Medium -Seed=7 -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str())), 7);
+		ARoundGame* Round = FindRound(W); ABuggyPawn* Car = Round ? Round->Car() : nullptr; const TActorIterator<ADriveMap> MapIt(W); const ADriveMap* Map = MapIt ? *MapIt : nullptr;
+		ExpectText(Car && Map, TEXT("Apart: no round, no car or no map")); if (!Car || !Map) return;
+		Round->bEndlessHealth = true;
+		const FRaceData& Data = FRaceData::Get(); constexpr float Dt = 1.f / 120.f; const FVector Spot = Map->Start.GetLocation(), Ahead = Map->Start.GetRotation().GetForwardVector().GetSafeNormal2D(), Right(-Ahead.Y, Ahead.X, 0);
+		Car->PlaceAt(Spot - Ahead * 2500., Ahead, 0.f);
+		int32 Runs = 0, Held = 0, Sunk = 0, Turned = 0; double Worst = 0.;
+		TArray<const FRaceRivalRow*> Kinds; for (const FRaceRivalRow& R : Data.Rivals) if (!Kinds.ContainsByPredicate([&](const FRaceRivalRow* K) { return K->Type == R.Type; })) Kinds.Add(&R);
+		for (const FRaceRivalRow* Ra : Kinds) for (const FRaceRivalRow* Rb : Kinds)
+		{
+			ARaceRival* A = W->SpawnActor<ARaceRival>(ARaceRival::StaticClass(), Spot + FVector(0, 0, 150), Ahead.Rotation()); ARaceRival* B = W->SpawnActor<ARaceRival>(ARaceRival::StaticClass(), Spot + Right * 600. + FVector(0, 0, 150), Ahead.Rotation());
+			if (!A || !B) { ExpectText(false, TEXT("Apart: no rivals")); return; }
+			A->Setup(*Ra, Data.Types.FindChecked(Ra->Type)); B->Setup(*Rb, Data.Types.FindChecked(Rb->Type)); A->SetOthers({ B }); B->SetOthers({ A }); A->SetSpeed(20.f, 24.f); B->SetSpeed(20.f, 24.f);
+			const auto* Ha = Cast<UPrimitiveComponent>(A->GetRootComponent()); const auto* Hb = Cast<UPrimitiveComponent>(B->GetRootComponent());
+			for (int32 Way = 0; Way < 3; ++Way) for (const double Deep : { 40., 70. })
+			{
+				Round->Crowd()->Clear();
+				// Side by side, nose to tail, and one across the other's nose. They start apart and are moved together until they are this deep in each other.
+				const FVector Line = Way == 0 ? Right : Ahead, Look = Way == 2 ? Right : Ahead;
+				A->PlaceAt(Spot + FVector(0, 0, 100), Ahead, 5.f); double Far = 480.;
+				do { Far -= 2.; B->PlaceAt(Spot + Line * Far + FVector(0, 0, 100), Look, 5.f); } while (Far > 10. && FRaceWatch::Depth(Ha, Hb) < Deep);
+				// The game asks this before a rival that was put back turns solid again.
+				B->SetGhost(true); Turned += B->HasRoom(); const FVector Was = B->GetActorLocation(); B->SetActorLocation(Was + Line * 700.); Turned += !B->HasRoom(); B->SetActorLocation(Was); B->SetGhost(false);
+				const double Floor = FMath::Min(A->GetActorLocation().Z, B->GetActorLocation().Z); double Late = 0., Low = 0.;
+				for (int32 i = 0; i < int32(1.5f / Dt) && !FStage::bQuit; ++i)
+				{
+					for (ARaceRival* X : { A, B }) { X->Input = FBuggyInput(); X->Input.Throttle = 1.f; }
+					W->Step(Dt); if (i > int32(1.f / Dt)) Late = FMath::Max(Late, FRaceWatch::Depth(Ha, Hb));
+					if (i < int32(0.4f / Dt)) Low = FMath::Max(Low, Floor - FMath::Min(A->GetActorLocation().Z, B->GetActorLocation().Z));
+				}
+				++Runs; Held += Late > 12.; Sunk += Low > 60.; Worst = FMath::Max(Worst, Late);
+			}
+			A->Destroy(); B->Destroy(); W->Step(Dt);
+		}
+		std::fprintf(stderr, "Apart: %d starts inside each other. After a second %d were still held, at most %.0f cm deep, and %d were pressed into the ground\n", Runs, Held, Worst, Sunk);
+		ExpectText(Runs >= 54, FString::Printf(TEXT("Apart: only %d starts"), Runs));
+		ExpectText(Held == 0, FString::Printf(TEXT("Apart: in %d of %d starts the two cars were still inside each other after a second, at most %.0f cm"), Held, Runs, Worst));
+		ExpectText(Turned == 0, FString::Printf(TEXT("Apart: %d times a rival said it has room with a car inside it, or none with nobody near"), Turned));
+		ExpectText(Sunk == 0, FString::Printf(TEXT("Apart: in %d of %d starts one car was pressed into the ground"), Sunk, Runs));
+	}
+
 	static bool RunInChild(const FCase& C)
 	{
 		std::fflush(stdout);
@@ -3370,6 +3430,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "SeeCar", TestSeeCar },
 		{ "BossInTheWay", TestBossInTheWay },
 		{ "cars_get_round_towers", TestCarsGetRoundTowers },
+		{ "cars_come_apart", TestCarsComeApart },
 		{ "put_back_never_lands_behind_the_tanks_walls", TestPutBackNeverLandsBehindTheTanksWalls },
 			{ "put_back_never_lands_inside_a_town_house", TestPutBackNeverLandsInsideATownHouse },
 		{ "crowd_second_jobs_apart", TestCrowdSecondJobsApart },

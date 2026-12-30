@@ -1,12 +1,24 @@
 {
   "note": "What .github/workflows/race-count.yml counts. A push that changes this file on any branch but next and main starts it. file: a track in the draft release race-films. code: a commit that gets merged into this branch first, or nothing. again: another number counts the same once more. See docs/harness.md.",
-  "again": 6,
+  "again": 10,
   "races": 160,
   "player": "average",
   "cars": ["Buggy:new", "Buggy:full"],
   "versions": [
-    { "name": "Short Cut 4170 m", "track": "ShortCut", "file": "race_ShortCut.tar.gz", "metres": 4170, "route": "art/race-corn/source/route.py", "code": "337be0b1e049f5659929d855e4628dd6ba2d0fa2" },
-    { "name": "Salt Rush today", "track": "SaltRush", "file": "race_SaltRush.tar.gz", "cars": ["Buggy:new"] }
+    { "name": "Salt Rush today, cars come apart", "track": "SaltRush", "file": "race_SaltRush.tar.gz" },
+    { "name": "Salt Rush 4140 m, cars come apart", "track": "SaltRush", "file": "race_SaltRush.tar.gz", "metres": 4140, "route": "art/race-coast/source/route.py" },
+    { "name": "Pipe Dream today, cars come apart", "track": "PipeDream", "file": "race_PipeDream.tar.gz" },
+    { "name": "Pipe Dream 4200 m, cars come apart", "track": "PipeDream", "file": "race_PipeDream.tar.gz", "metres": 4200, "route": "art/race-canyon/source/route.py" },
+    { "name": "Down the Drain today, cars come apart", "track": "DownTheDrain", "file": "race_DownTheDrain.tar.gz" },
+    { "name": "Down the Drain 4300 m, cars come apart", "track": "DownTheDrain", "file": "race_DownTheDrain.tar.gz", "metres": 4300, "route": "art/race-drain/source/route.py" },
+    { "name": "Final Boarding Call today, cars come apart", "track": "FinalBoardingCall", "file": "race_FinalBoardingCall.tar.gz" },
+    { "name": "Final Boarding Call 4350 m, cars come apart", "track": "FinalBoardingCall", "file": "race_FinalBoardingCall.tar.gz", "metres": 4350, "route": "art/race-airport/source/route.py" },
+    { "name": "Abandon Ship today, cars come apart", "track": "AbandonShip", "file": "race_AbandonShip.tar.gz" },
+    { "name": "Abandon Ship 4200 m, cars come apart", "track": "AbandonShip", "file": "race_AbandonShip.tar.gz", "metres": 4200, "route": "art/race-ship/source/route.py" },
+    { "name": "Black Run today, cars come apart", "track": "BlackRun", "file": "race_BlackRun.tar.gz" },
+    { "name": "Black Run 4200 m, cars come apart", "track": "BlackRun", "file": "race_BlackRun.tar.gz", "metres": 4200, "route": "art/race-black-run/source/route.py" },
+    { "name": "Short Cut today, cars come apart", "track": "ShortCut", "file": "race_ShortCut.tar.gz" },
+    { "name": "Short Cut 4170 m, cars come apart", "track": "ShortCut", "file": "race_ShortCut.tar.gz", "metres": 4170, "route": "art/race-corn/source/route.py" }
   ],
   "scenarios": []
 }

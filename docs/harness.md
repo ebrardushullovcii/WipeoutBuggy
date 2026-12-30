@@ -157,7 +157,9 @@ rounds: 40
 - **It counts** time, wins, places, falls, cars put back, landings beside the road for each jump, the metres to the rivals in each fifth of the way, and stretches of over 10 seconds in which nothing happens to the player.
 - **A longer track** from `Game/Tools/stretch_race.py` works the same way. Faster cars switch themselves on there, as in the game. With `metres` and `route` (the track's `art/.../source/route.py`) GitHub makes the longer track itself from the usual file, with the script of the `code` that gets counted.
 - **`race_track.py`** turns a packed track into what the harness reads. On all seven tracks it gave the same triangles as `export_world.py` on 30 December. Plants aren't in the packed files, so their trunks come from `race-trunks.json`. A new kind of plant with a trunk needs `race_track.py --trunks` once, or cars drive through it.
-- **40 races are few.** A win rate can be 15 points off by chance.
+- **40 races are few.** A win rate can be 15 points off by chance. With 160 it's about 8.
+- **Cars come apart again since 30 December.** Before, two cars that got inside each other stayed there and crawled along together, for up to two minutes. The wall a car came through pushed it further in. Contact is different in every race since then, so compare win rates only within the same version of the harness. On Salt Rush they moved by 3 points at most. The test is `cars_come_apart`.
+- **How cars got inside each other** stands in the report too, and how long a rival that was put back could be driven through. Cars still overlap for 1 to 7 seconds after a bump or a landing, mostly one on top of the other, and then come apart.
 
 ## Thousands of mixes
 

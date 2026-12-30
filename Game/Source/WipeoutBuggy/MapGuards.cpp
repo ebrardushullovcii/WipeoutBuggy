@@ -83,16 +83,18 @@ void AMapGuards::BeginPlay()
 		if (Cell(TEXT("Map")) != Map) continue;
 		const auto Num = [&](const TCHAR* Column) { return FCString::Atod(*Cell(Column)); };
 		// On a race's road that got longer, they stand beside the same spot as before. The table is in metres and its Y runs the other way.
+		double Up = 0.;
 		const auto Spot = [&](const TCHAR* X, const TCHAR* Y)
 		{
 			const FVector2D P(Num(X), Num(Y));
 			if (!Race) return P;
 			const FVector Now = FRaceFeel::Place(FVector(P.X * 100., -P.Y * 100., 0.));
+			Up += Now.Z * .005; // half of each end
 			return FVector2D(Now.X * .01, -Now.Y * .01);
 		};
 		const FVector2D A = Spot(TEXT("X"), TEXT("Y")), B = Spot(TEXT("ToX"), TEXT("ToY"));
-		if (A.Equals(B)) AddPost(A, Num(TEXT("Depth")), Num(TEXT("Ground")), Num(TEXT("Top")));
-		else AddWall(A, B, Num(TEXT("Depth")), Num(TEXT("Ground")), Num(TEXT("Top")));
+		if (A.Equals(B)) AddPost(A, Num(TEXT("Depth")), Num(TEXT("Ground")) + Up, Num(TEXT("Top")) + Up);
+		else AddWall(A, B, Num(TEXT("Depth")), Num(TEXT("Ground")) + Up, Num(TEXT("Top")) + Up);
 	}
 	UE_LOG(LogTemp, Display, TEXT("Map guards: %d invisible walls on %s"), Walls.Num(), *Map);
 	Apply();

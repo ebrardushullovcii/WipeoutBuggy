@@ -98,6 +98,13 @@ struct FRaceFeel
 	 */
 	static inline float RivalSmall = 0.36f;
 	static float RivalSize(const FVector& At);
+	/**
+	 * F1: the last word on that. Nothing of a rival ever fills the picture: the closer they or their flying rider get to the lens, the smaller they are drawn, down to nothing at the lens itself.
+	 * It counts from their nearest part between From and To, because a rider's head is much closer to the lens than their wheels. Radius is how far they reach around that, in cm.
+	 * 1.3 begins at 1.3 times of that, and 0 is off.
+	 */
+	static inline float LensRoom = 1.3f;
+	static float FitLens(const FVector& From, const FVector& To, float Radius);
 
 	/** The streaks for the race's screens: how strong they are right now, 0 to 1. */
 	static float LinesNow(const ABuggyPawn& Car);
@@ -105,10 +112,15 @@ struct FRaceFeel
 	static void NeedBlur(bool bNeed);
 	/** The same for bending the picture: how much, and 0 gives it back. */
 	static void NeedBend(float Much);
+	/** The car calls this when it leaves with its race. The engine's settings outlive every level, so a round would keep them. */
+	/** Has a race asked the engine for blur or a bent picture, and nobody given it back yet? */
+	static bool IsAsking() { return bAskedBlur || bAskedBend; }
+	static void GiveBack() { NeedBlur(false); NeedBend(0.f); ToCar = 0.f; bLens = false; }
 
 private:
 	static FName RecordName(FName Track, bool bLong, bool bLonger) { return bLong ? FName(*(Track.ToString() + TEXT("Long"))) : bLonger ? FName(*(Track.ToString() + TEXT("Fast"))) : Track; }
 	/** Where the lens is, which way it looks on the map, and how far ahead of it the player's car is, in cm. 0 when rivals keep their size, as when looking behind. */
 	static inline FVector Lens = FVector::ZeroVector, LensWay = FVector::ForwardVector;
 	static inline float ToCar = 0.f;
+	static inline bool bLens = false, bAskedBlur = false, bAskedBend = false;
 };

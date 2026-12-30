@@ -111,6 +111,7 @@ Studies don't agree that blur makes a game feel faster ([more here](research/dri
 | Pictures of the same moment from several distances, for several cars with big weapons, and one looking behind | `-MenuTest=views -ViewCars=Buggy+MonsterTruck -Views=8.4:4.7+10.4:5.8` |
 | The same in a race | `Test-Race.ps1 -Races 1 -Shots 30+60 -Views 8.4:4.7+10.4:5.8` |
 | A hundred surfers around the car, with that rule and without | `-MenuTest=crowded -Around=100`, and what it costs with `-SpeedTest=crowd_1000 -SpeedOwnCamera -SpeedCompare=CarHidden` |
+| How often and for how long the car is hidden in a race, by what, and a picture each time | `-RaceTest=1 -RaceSight`, then `RaceSight:` in the log |
 | Looking behind during some seconds of a race | `Test-Race.ps1 -Behind 29-31` |
 
 The code is in `DriveCamera.h`, `DriveCamera.cpp` and `DriveCameraPage.cpp`. `ABuggyPawn::MoveCamera` asks it how far to turn.

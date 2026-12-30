@@ -55,6 +55,7 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `race_items`, `race_points`, `race_rules` | One race item, one way to earn style points, and every other race number |
 | `finds` | One number of the hidden things on the maps, see [finds.md](../docs/finds.md) |
 | `find_spots` | Where one of them is, for maps whose level has no marker for it. Metres of the map project, `Heading` is the way you drive there |
+| `race_moved` | Where things stand on the longer version of a race's track. `X` and `Y` are their place on the track as it was built, from `find_spots`, `map_guards` or the code, `ToX`, `ToY` and `Up` say where that is now, in metres. Written by `Game/Tools/stretch_race.py`, never by hand |
 | `wheel_fields` | One of the twelve fields of the Wheel of Misfortune. Even fields bless, odd ones curse |
 | `duck_places` | Where the Golden Duck's pole stands on one car, in metres from its middle, and how long it is |
 | `secret_towers`, `secret_cars` | What you have to find first: Gnorman, and the shopping cart, which copies the numbers of the car in `Like`. `TrickWhat` is what its trick says instead of that car's |

@@ -576,7 +576,11 @@ void ARaceDirector::Watch(float Dt)
 	for (FRacer& X : Racers)
 	{
 		X.Mercy -= Dt; X.HitAge += Dt; X.ItemAge += Dt;
-		if (X.Ghost > 0.f) { X.Ghost -= Dt; if (X.Ghost <= 0.f && X.Rival && !X.bFinished) X.Rival->SetGhost(false); }
+		if (X.Ghost > 0.f)
+		{
+			X.Ghost -= Dt;
+			if (X.Ghost <= 0.f && X.Rival && !X.bFinished) { if (bGhostWaits && !X.Rival->HasRoom()) X.Ghost = 0.05f; else X.Rival->SetGhost(false); }
+		}
 		if (X.Down > 0.f)
 		{
 			X.Down -= Dt;
