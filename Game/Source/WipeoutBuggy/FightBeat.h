@@ -42,6 +42,7 @@ struct FFightBeat
 	bool IsGliding() const { return bGlides; }
 
 private:
+	friend class FRoundSave;
 	/** Seconds that nobody has thought about yet, and the time of the last step. */
 	float Left = 0.f;
 	double At = 0.0;

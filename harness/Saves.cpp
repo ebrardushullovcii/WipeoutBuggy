@@ -2734,6 +2734,8 @@ namespace
 		const int32 BarrelSlot = Barrel->Index;
 		Barrel->Squash = 1.f; Barrel->CurrentScale = FVector::OneVector;
 		Barrel->Yaw = 72.5f; Barrel->Pitch = -8.25f; Barrel->Kick = .625f;
+		Barrel->LastAimYaw = 72.25f; Barrel->LastAimPitch = -8.f; Barrel->LastKick = .5f;
+		R->Beat.Steps = 210; R->Beat.Left = .005f; R->Beat.At = 7.; R->Beat.Usual = .008f; R->Beat.bGlides = true;
 		Pair->Cooldown = 1.75f;
 		Pair->Every("test", 3.125f);
 		R->News.DamageByTowerIndex.Add(Slot, 53.75f);
@@ -2760,6 +2762,9 @@ namespace
 		Barrel = R->Tower(BarrelSlot);
 		Expect(Barrel && Barrel->Squash == 1.f && Barrel->CurrentScale == FVector::OneVector && Barrel->Yaw == 72.5f &&
 			Barrel->Pitch == -8.25f && Barrel->Kick == .625f, "the barrel keeps its scale and direction");
+		Expect(Barrel && Barrel->LastAimYaw == 72.25f && Barrel->LastAimPitch == -8.f && Barrel->LastKick == .5f, "the muzzle still uses its last drawn pose");
+		Expect(R->Beat.StepCount() == 210 && R->Beat.Left == .005f && R->Beat.At == 7. && R->Beat.Usual == .008f && R->Beat.IsGliding(),
+			"same target refresh and fraction of a step remaining");
 		Expect(Pair->Squares == Bonus && Pair->Index == Slot && R->News.DamageByTowerIndex.FindRef(Slot) == 53.75f, "same square, damage and index");
 		Expect(Pair->Cooldown == 1.75f && !Pair->Every("test", 5.f) && Pair->Timers.FindRef("test") == R->Crowd()->Clock() + 3.125, "no early special or delayed first shot");
 		Max = R->Tower(MaxSlot);

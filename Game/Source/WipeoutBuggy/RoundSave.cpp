@@ -382,6 +382,15 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 	// alone loses the phase of those cycles and can turn a previous shot into a never-fired gun.
 	O->SetNumberField(TEXT("playClock"), R.Surfers->Clock());
 	O->SetNumberField(TEXT("towerClock"), R.TowerClock);
+	// Turrets refresh targets every fourth think. At high frame rates there may
+	// also be a fraction of a step waiting for the next frame.
+	const auto Beat = MakeShared<FJsonObject>();
+	Beat->SetNumberField(TEXT("steps"), R.Beat.Steps);
+	Beat->SetNumberField(TEXT("at"), R.Beat.At);
+	Beat->SetNumberField(TEXT("left"), R.Beat.Left);
+	Beat->SetNumberField(TEXT("usual"), R.Beat.Usual);
+	Beat->SetBoolField(TEXT("glides"), R.Beat.bGlides);
+	O->SetObjectField(TEXT("fightBeat"), Beat);
 	O->SetNumberField(TEXT("roundSeconds"), R.News.RoundSeconds);
 	O->SetNumberField(TEXT("exactSeconds"), R.News.ExactSeconds);
 	O->SetBoolField(TEXT("endless"), R.bEndless); O->SetNumberField(TEXT("extra"), R.ExtraCleared());
@@ -449,6 +458,13 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 			const auto Aim = MakeShared<FJsonObject>();
 			Aim->SetNumberField(TEXT("x"), T.AimPoint.X); Aim->SetNumberField(TEXT("y"), T.AimPoint.Y); Aim->SetNumberField(TEXT("z"), T.AimPoint.Z);
 			Aim->SetNumberField(TEXT("yaw"), T.Yaw); Aim->SetNumberField(TEXT("pitch"), T.Pitch);
+			// A distant barrel can still be on an earlier pose than the calculated aim.
+			if (T.LastKick >= 0.f)
+			{
+				Aim->SetNumberField(TEXT("shownYaw"), T.LastAimYaw);
+				Aim->SetNumberField(TEXT("shownPitch"), T.LastAimPitch);
+				Aim->SetNumberField(TEXT("shownKick"), T.LastKick);
+			}
 			Aim->SetNumberField(TEXT("kick"), T.Kick); Aim->SetNumberField(TEXT("squash"), T.Squash);
 			Aim->SetNumberField(TEXT("clock"), T.Clock); Aim->SetNumberField(TEXT("ramp"), T.Ramp);
 			Aim->SetNumberField(TEXT("lock"), T.LockId); Aim->SetNumberField(TEXT("lump"), T.Lump);
@@ -768,6 +784,14 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 	R.Restart(bHasSeed);
 	ARoundGame::Mode = ModeWas; // F1 decides about the next round, not this one
 	const FGameData& D = FGameData::Get(); // not earlier: a restart reads the tables again
+	if (const auto Beat = Part(O, TEXT("fightBeat")))
+	{
+		R.Beat.Steps = uint32(Num(Beat, TEXT("steps"), 0., 4294967295.));
+		R.Beat.At = Num(Beat, TEXT("at"), 0., 1e8);
+		R.Beat.Left = Num(Beat, TEXT("left"), 0., .05);
+		R.Beat.Usual = Num(Beat, TEXT("usual"), 0., .1, 1. / 60.);
+		R.Beat.bGlides = Yes(Beat, TEXT("glides"));
+	}
 	if (O->HasField(TEXT("towerClock")))
 	{
 		R.TowerClock = Num(O, TEXT("towerClock"), 0., 1e8);
@@ -915,8 +939,15 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 				T.CurrentScale = FVector::OneVector;
 				if (!T.bInstanced || T.Pieces.IsEmpty()) T.SetActorScale3D(T.CurrentScale);
 			}
-			T.LastAimYaw = 1e9f; T.bVisualDirty = true;
-			T.Animate(0.f, false);
+			if (Aim->HasField(TEXT("shownKick")))
+			{
+				TGuardValue<float> Yaw(T.Yaw, float(Num(Aim, TEXT("shownYaw"), -1e8, 1e8, T.Yaw)));
+				TGuardValue<float> Pitch(T.Pitch, float(Num(Aim, TEXT("shownPitch"), -90., 90., T.Pitch)));
+				TGuardValue<float> Kick(T.Kick, float(Num(Aim, TEXT("shownKick"), 0., 10., T.Kick)));
+				T.LastAimYaw = 1e9f; T.bVisualDirty = true;
+				T.Animate(0.f, false);
+			}
+			else T.Animate(0.f, true);
 			T.CoreSkipped = Num(Aim, TEXT("skipped"), 0., 1e8); T.bWasCulled = Yes(Aim, TEXT("culled"));
 		}
 		// Build can start a timer of its own, such as Max Volume's greeting. With a saved
