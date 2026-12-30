@@ -1,6 +1,7 @@
 #include "TripGround.h"
 
 #include "Async/Async.h"
+#include "Components/CapsuleComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/StaticMesh.h"
@@ -9,6 +10,7 @@
 #include "Materials/MaterialInterface.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
 #include "ProceduralMeshComponent.h"
+#include "TripSettings.h"
 
 namespace TripGround
 {
@@ -18,13 +20,22 @@ namespace TripGround
 	FVector Origin(FIntPoint K) { return FVector(K.X * Width, K.Y * Width, 0.); }
 	int32 Distance(FIntPoint A, FIntPoint B) { return FMath::Max(FMath::Abs(A.X - B.X), FMath::Abs(A.Y - B.Y)); }
 
+	double On(const TArray<FVector>& H, double AtX, double AtY)
+	{
+		const double X = FMath::Clamp(AtX / Step, 0., Steps - .001), Y = FMath::Clamp(AtY / Step, 0., Steps - .001);
+		const int32 I = int32(X), J = int32(Y), A = J * Row + I;
+		const double U = X - I, V = Y - J;
+		if (U + V <= 1.) return H[A].Z * (1. - U - V) + H[A + 1].Z * U + H[A + Row].Z * V;
+		return H[A + Row + 1].Z * (U + V - 1.) + H[A + 1].Z * (1. - V) + H[A + Row].Z * (1. - U);
+	}
+
 	struct FTile
 	{
 		TArray<FVector> Points, Normals;
 		TArray<FColor> Paint;
-		TArray<FTransform> Plants;
+		TArray<FLandThing> Things;
 		int32 Zone = 0;
-		FTile(const FEndlessLand& Land, FIntPoint K)
+		FTile(const FEndlessLand& Land, const FLandScenery& Scenery, FIntPoint K, float More)
 		{
 			const FVector Base = Origin(K);
 			// A one-sample apron gives neighbouring meshes exactly the same normals along the join.
@@ -39,24 +50,43 @@ namespace TripGround
 				Points.Add(P); Normals.Add(Up); Paint.Add(Land.Paint(FVector2D(Base + P), P.Z, Up).ToFColorSRGB());
 			}
 			Zone = Land.MixAt(FVector2D(Base.X + Width * .5, Base.Y + Width * .5)).Main;
-			FRandomStream Roll(int32(GetTypeHash(K) ^ uint32(Land.GetSeed())));
-			const int32 Count = Land.AllZones()[Zone].Name == "Corn" ? 30 : 5;
-			for (int32 i = 0; i < Count; ++i)
+			Scenery.OnTile(K, More, Things);
+			for (FLandThing& T : Things)
 			{
-				const int32 Y = Roll.RandRange(1, Steps - 1), X = Roll.RandRange(1, Steps - 1);
-				const FVector P = Points[Y * Row + X];
-				if ((Base + P).SizeSquared2D() < 2500. * 2500.) continue;
-				const float Scale = Roll.FRandRange(.65f, 1.15f);
-				Plants.Emplace(FRotator(0, Roll.FRand() * 360., 0), P, FVector(Scale));
+				// On the triangles and not on the formula, or half of them would float.
+				T.At -= Base;
+				T.At.Z = On(Points, T.At.X, T.At.Y);
 			}
 		}
+	};
+
+	/** All of one model on one tile, a component for each of its pieces. */
+	struct FGroup
+	{
+		TArray<UInstancedStaticMeshComponent*> Parts;
+		TArray<int32> Slots;
 	};
 
 	struct FPiece
 	{
 		UProceduralMeshComponent* Mesh = nullptr;
-		UInstancedStaticMeshComponent* Plants = nullptr;
 		TArray<FVector> Points;
+		TArray<FLandThing> Things;
+		TMap<int32, FGroup> Groups;
+		TSet<int32> Down;
+	};
+
+	struct FSightPiece
+	{
+		FLandThing Thing;
+		TArray<UStaticMeshComponent*> Parts;
+		UCapsuleComponent* Pillar = nullptr;
+	};
+
+	struct FPillar
+	{
+		FVector2D At;
+		double Radius, Low, High;
 	};
 
 	class FStream final : public FTripGround
@@ -70,10 +100,216 @@ namespace TripGround
 		TArray<FIntPoint> Wanted;
 		FIntPoint Center = FIntPoint(MAX_int32, MAX_int32);
 		TStrongObjectPtr<UMaterialInterface> Paint;
-		TArray<TStrongObjectPtr<UStaticMesh>> Plants;
+		TSharedPtr<const FLandScenery> Things;
+		/** The pieces of every model, and what has to be taken off a place so that the first one stands on it in its middle. */
+		TArray<TArray<TStrongObjectPtr<UStaticMesh>>> Models;
+		TArray<FVector> Foot;
+		TMap<int32, TArray<FGroup>> Spare;
+		TMap<FIntPoint, FSightPiece> Sights;
+		TArray<UCapsuleComponent*> Pillars;
+		TArray<FPillar> Hard;
+		TArray<FLandFall> Falls;
+		FIntPoint PatchNow = FIntPoint(MAX_int32, MAX_int32);
+		FVector WasAt = FVector::ZeroVector;
+		int32 Knocked = 0;
+		bool bWasSolid = true;
 		TArray<TStrongObjectPtr<UPhysicalMaterial>> Surfaces;
 		TWeakObjectPtr<AActor> Sky;
 		int32 Made = 0;
+
+		FTransform Stand(const FLandThing& T, int32 Part, const FQuat& Turn = FQuat::Identity) const
+		{
+			const FLandModel& M = Things->Models()[T.Model];
+			const FQuat Q = Turn * FRotator(0., T.Yaw, 0.).Quaternion();
+			FTransform X(Q, T.At - FVector(0., 0., M.Sink * 100.), FVector(T.Scale));
+			X.AddToTranslation(X.TransformVector(FVector(0., 0., M.Lift[Part] * 100.) - Foot[T.Model]));
+			return X;
+		}
+
+		UCapsuleComponent* MakePillar()
+		{
+			UCapsuleComponent* C = NewObject<UCapsuleComponent>(&Owner);
+			C->SetMobility(EComponentMobility::Movable);
+			C->SetCollisionProfileName(TEXT("BlockAll"));
+			C->SetCollisionObjectType(ECC_WorldStatic);
+			C->SetGenerateOverlapEvents(false);
+			C->RegisterComponent();
+			return C;
+		}
+
+		/** An upright pillar. Its round ends stay below the ground and above the roof. */
+		FPillar Raise(UCapsuleComponent* C, const FLandThing& T, const FVector& At)
+		{
+			const FLandModel& M = Things->Models()[T.Model];
+			const float Share = M.Scale > 0.f ? T.Scale / M.Scale : 1.f, R = M.Solid * 100.f * Share, H = M.SolidHigh * 100.f * Share;
+			C->SetCapsuleSize(R, H * .5f + R);
+			C->SetWorldLocation(At + FVector(0., 0., H * .5));
+			C->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+			return { FVector2D(At), R, At.Z, At.Z + H };
+		}
+
+		void Plant(FPiece& P, FIntPoint K)
+		{
+			TMap<int32, TArray<FTransform>> Where;
+			for (int32 i = 0; i < P.Things.Num(); ++i)
+			{
+				const int32 Model = P.Things[i].Model;
+				if (!P.Groups.Contains(Model)) P.Groups.Add(Model, Take(Model));
+				P.Groups[Model].Slots.Add(i);
+			}
+			for (auto& Pair : P.Groups) for (int32 Part = 0; Part < Pair.Value.Parts.Num(); ++Part)
+			{
+				TArray<FTransform> All;
+				All.Reserve(Pair.Value.Slots.Num());
+				for (const int32 Slot : Pair.Value.Slots) All.Add(Stand(P.Things[Slot], Part));
+				Pair.Value.Parts[Part]->SetWorldLocation(Origin(K));
+				Pair.Value.Parts[Part]->AddInstances(All, false, false, false);
+			}
+		}
+
+		FGroup Take(int32 Model)
+		{
+			if (TArray<FGroup>* Free = Spare.Find(Model)) if (!Free->IsEmpty()) return Free->Pop(EAllowShrinking::No);
+			FGroup G;
+			const FLandModel& M = Things->Models()[Model];
+			for (const TStrongObjectPtr<UStaticMesh>& Shape : Models[Model])
+			{
+				if (!Shape.Get()) continue;
+				UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(&Owner);
+				C->SetStaticMesh(Shape.Get());
+				C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				C->SetGenerateOverlapEvents(false);
+				if (M.Kind == FLandModel::EKind::Field) { C->SetCastShadow(false); C->SetCullDistances(9000, 14000); }
+				else if (M.Kind == FLandModel::EKind::Small) C->SetCullDistances(15000, 26000);
+				C->RegisterComponent();
+				G.Parts.Add(C);
+			}
+			return G;
+		}
+
+		void Clear(FPiece& P)
+		{
+			for (auto& Pair : P.Groups)
+			{
+				for (UInstancedStaticMeshComponent* C : Pair.Value.Parts) C->ClearInstances();
+				Pair.Value.Slots.Reset();
+				Spare.FindOrAdd(Pair.Key).Add(MoveTemp(Pair.Value));
+			}
+			P.Groups.Reset(); P.Things.Reset(); P.Down.Reset();
+		}
+
+		/** Pillars for the houses and rocks around the car, and a list of them for the crowd. */
+		void Harden()
+		{
+			Hard.Reset();
+			int32 Used = 0;
+			if (TripSettings::bSolid) for (auto& Pair : Live)
+			{
+				if (Distance(Pair.Key, Center) > 1) continue;
+				for (const FLandThing& T : Pair.Value.Things)
+				{
+					if (Things->Models()[T.Model].Kind != FLandModel::EKind::Big || Things->Models()[T.Model].Solid <= 0.f) continue;
+					if (Used == Pillars.Num()) Pillars.Add(MakePillar());
+					Hard.Add(Raise(Pillars[Used++], T, Origin(Pair.Key) + T.At));
+				}
+			}
+			for (int32 i = Used; i < Pillars.Num(); ++i) Pillars[i]->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			for (auto& Pair : Sights)
+			{
+				if (!Pair.Value.Pillar) continue;
+				const FPillar P = Raise(Pair.Value.Pillar, Pair.Value.Thing, Pair.Value.Thing.At);
+				if (TripSettings::bSolid) Hard.Add(P); else Pair.Value.Pillar->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			}
+		}
+
+		static FIntPoint PatchAt(const FVector& P)
+		{
+			constexpr double Size = FEndlessLand::ZoneSize * 100.;
+			return { int32(FMath::FloorToDouble(P.X / Size + .5)), int32(FMath::FloorToDouble(P.Y / Size + .5)) };
+		}
+
+		void ShowSights(const FVector& Car, bool bAll)
+		{
+			constexpr int32 Far = 2;
+			const FIntPoint Here = PatchAt(Car);
+			bool bChanged = false;
+			if (Here != PatchNow) for (auto It = Sights.CreateIterator(); It; ++It) if (Distance(It.Key(), Here) > Far)
+			{
+				for (UStaticMeshComponent* C : It.Value().Parts) C->DestroyComponent();
+				if (It.Value().Pillar) It.Value().Pillar->DestroyComponent();
+				It.RemoveCurrent();
+				bChanged = true;
+			}
+			PatchNow = Here;
+			for (int32 Y = -Far; Y <= Far; ++Y) for (int32 X = -Far; X <= Far; ++X)
+			{
+				const FIntPoint K = Here + FIntPoint(X, Y);
+				if (Sights.Contains(K) || (bChanged && !bAll)) continue; // one for each picture is plenty
+				FSightPiece P;
+				if (!Things->Sight(K, P.Thing)) continue;
+				const auto& Shapes = Models[P.Thing.Model];
+				for (int32 i = 0; i < Shapes.Num(); ++i)
+				{
+					if (!Shapes[i].Get()) continue;
+					UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(&Owner);
+					C->SetMobility(EComponentMobility::Movable);
+					C->SetStaticMesh(Shapes[i].Get());
+					C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+					C->SetGenerateOverlapEvents(false);
+					C->SetWorldTransform(Stand(P.Thing, i));
+					C->RegisterComponent();
+					P.Parts.Add(C);
+				}
+				if (Things->Models()[P.Thing.Model].Solid > 0.f) P.Pillar = MakePillar();
+				Sights.Add(K, MoveTemp(P));
+				bChanged = true;
+			}
+			if (bChanged) Harden();
+		}
+
+		/** Whatever the car touches falls over, away from it. */
+		void Knock(const FVector& Car, float Dt)
+		{
+			const FVector2D Moved(Car - WasAt);
+			WasAt = Car;
+			for (int32 i = Falls.Num() - 1; i >= 0; --i)
+			{
+				FLandFall& F = Falls[i];
+				FPiece* P = Live.Find(F.Tile);
+				if (F.Time >= 1.f || !P || !P->Things.IsValidIndex(F.Slot)) { Falls.RemoveAtSwap(i, EAllowShrinking::No); continue; }
+				F.Time = FMath::Min(1.f, F.Time + Dt * 2.6f);
+				F.Turn = FQuat(FVector(-F.Away.Y, F.Away.X, 0.), FMath::DegreesToRadians(84. * F.Time * F.Time));
+				const FGroup& G = P->Groups[P->Things[F.Slot].Model];
+				const int32 At = G.Slots.Find(F.Slot);
+				for (int32 Part = 0; Part < G.Parts.Num(); ++Part) G.Parts[Part]->UpdateInstanceTransform(At, Stand(P->Things[F.Slot], Part, F.Turn), false, true, true);
+			}
+			// Standing still or put somewhere else: nothing to hit.
+			const double Way = Moved.Size();
+			if (Way < 1. || Way > 1500.) return;
+			const FVector2D Ahead = Moved / Way;
+			for (int32 Y = -1; Y <= 1; ++Y) for (int32 X = -1; X <= 1; ++X)
+			{
+				const FIntPoint K = Key(Car.X + X * 260., Car.Y + Y * 260.);
+				if ((X || Y) && K == Center) continue;
+				FPiece* P = Live.Find(K);
+				if (!P) continue;
+				const FVector Local = Car - Origin(K);
+				for (int32 i = 0; i < P->Things.Num(); ++i)
+				{
+					const FLandThing& T = P->Things[i];
+					const double DX = T.At.X - Local.X, DY = T.At.Y - Local.Y;
+					if (DX * DX + DY * DY > 235. * 235. || Local.Z - T.At.Z > 330. || P->Down.Contains(i)) continue;
+					const FLandModel::EKind Kind = Things->Models()[T.Model].Kind;
+					if (Kind == FLandModel::EKind::Big) continue;
+					P->Down.Add(i);
+					FLandFall F;
+					F.Tile = K; F.Slot = i;
+					F.Away = (Ahead * 1.4 + FVector2D(DX, DY).GetSafeNormal()).GetSafeNormal();
+					Falls.Add(F);
+					if (Kind == FLandModel::EKind::Small) ++Knocked;
+				}
+			}
+		}
 
 		void Place(FIntPoint K, FTile&& T, bool bAsync)
 		{
@@ -89,11 +325,6 @@ namespace TripGround
 				P.Mesh->SetCastShadow(false);
 				P.Mesh->SetMaterial(0, Paint.Get());
 				P.Mesh->RegisterComponent();
-				P.Plants = NewObject<UInstancedStaticMeshComponent>(&Owner);
-				P.Plants->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-				P.Plants->SetGenerateOverlapEvents(false);
-				P.Plants->SetCullDistances(12000, 21000);
-				P.Plants->RegisterComponent();
 			}
 			P.Mesh->SetWorldLocation(Origin(K));
 			P.Mesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
@@ -102,33 +333,31 @@ namespace TripGround
 			P.Mesh->CreateMeshSection(0, T.Points, Triangles, T.Normals, {}, T.Paint, {}, true);
 			P.Mesh->SetVisibility(true);
 			P.Points = MoveTemp(T.Points);
-			P.Plants->SetWorldLocation(Origin(K));
-			UStaticMesh* Model = Plants[T.Zone].Get();
-			P.Plants->SetStaticMesh(Model);
-			if (Model)
-			{
-				const FBox Box = Model->GetBoundingBox();
-				const float Scale = Land->AllZones()[T.Zone].Size * 100.f / FMath::Max(1., Box.GetSize().GetMax());
-				for (FTransform& X : T.Plants)
-				{
-					X.SetScale3D(X.GetScale3D() * Scale);
-					X.AddToTranslation(-X.TransformVector(FVector(Box.GetCenter().X, Box.GetCenter().Y, Box.Min.Z + 2.)));
-				}
-				P.Plants->AddInstances(T.Plants, false, false, false);
-			}
+			P.Things = MoveTemp(T.Things);
+			Plant(P, K);
 			Live.Add(K, MoveTemp(P));
 			++Made;
 		}
 	public:
 		FStream(AActor& Actor, TSharedPtr<const FEndlessLand> Source) : Owner(Actor), Land(Source),
-			Paint(LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Materials/M_Painted.M_Painted")))
+			Paint(LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Materials/M_Painted.M_Painted"))), Things(MakeShared<FLandScenery>(Source))
 		{
 			for (TActorIterator<AStaticMeshActor> It(Owner.GetWorld()); It; ++It) if (It->ActorHasTag("TripSky")) Sky = *It;
 			for (const FLandZone& Z : Land->AllZones())
 			{
-				Plants.Emplace(LoadObject<UStaticMesh>(nullptr, *(TEXT("/Game/Art/") + Z.Scenery + TEXT(".") + FPaths::GetCleanFilename(Z.Scenery))));
 				Surfaces.Emplace(NewObject<UPhysicalMaterial>(&Owner));
 				Surfaces.Last()->SurfaceType = EPhysicalSurface(FMath::Clamp(Z.Surface, 1, 5));
+			}
+			for (const FLandModel& M : Things->Models())
+			{
+				auto& Shapes = Models.AddDefaulted_GetRef();
+				for (const FString& Piece : M.Pieces) Shapes.Emplace(LoadObject<UStaticMesh>(nullptr, *(TEXT("/Game/Art/") + Piece + TEXT(".") + FPaths::GetCleanFilename(Piece))));
+				FVector& F = Foot.Add_GetRef(FVector::ZeroVector);
+				if (!Shapes[0].Get()) { UE_LOG(LogTemp, Warning, TEXT("Road Trip has no model %s"), *M.Pieces[0]); continue; }
+				const FBox Box = Shapes[0]->GetBoundingBox();
+				F.Z = Box.Min.Z;
+				// Some pieces of the maps keep their place on the map inside the model. A palm that only leans keeps its trunk where it is.
+				if (FMath::Abs(Box.GetCenter().X) > Box.GetSize().X * .5 || FMath::Abs(Box.GetCenter().Y) > Box.GetSize().Y * .5) { F.X = Box.GetCenter().X; F.Y = Box.GetCenter().Y; }
 			}
 			for (int32 Y = 0; Y < Steps; ++Y) for (int32 X = 0; X < Steps; ++X)
 			{
@@ -136,7 +365,7 @@ namespace TripGround
 				Triangles.Append({ A, A + Row, A + 1, A + 1, A + Row, A + Row + 1 });
 			}
 			for (int32 Y = -1; Y <= 1; ++Y) for (int32 X = -1; X <= 1; ++X)
-				Place({X,Y}, FTile(*Land, {X,Y}), false);
+				Place({X,Y}, FTile(*Land, *Things, {X,Y}, TripSettings::Scenery), false);
 		}
 
 		void Follow(const FVector& Car) override
@@ -151,7 +380,7 @@ namespace TripGround
 					FPiece& P = It.Value();
 					P.Mesh->SetVisibility(false);
 					P.Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-					P.Plants->ClearInstances();
+					Clear(P);
 					Pool.Add(MoveTemp(P));
 					It.RemoveCurrent();
 				}
@@ -161,6 +390,7 @@ namespace TripGround
 					const FIntPoint K = Here + FIntPoint(X, Y);
 					if (!Live.Contains(K) && !Jobs.Contains(K)) Wanted.Add(K);
 				}
+				Harden();
 				Wanted.Sort([Here](FIntPoint A, FIntPoint B) { return Distance(A, Here) > Distance(B, Here); });
 			}
 			for (auto It = Jobs.CreateIterator(); It; ++It) if (It.Value().IsReady())
@@ -172,8 +402,16 @@ namespace TripGround
 			while (Jobs.Num() < 2 && !Wanted.IsEmpty())
 			{
 				const FIntPoint K = Wanted.Pop(EAllowShrinking::No);
-				Jobs.Add(K, Async(EAsyncExecution::ThreadPool, [Source = Land, K] { return FTile(*Source, K); }));
+				Jobs.Add(K, Async(EAsyncExecution::ThreadPool, [Source = Land, Scene = Things, K, More = TripSettings::Scenery] { return FTile(*Source, *Scene, K, More); }));
 			}
+			Tidy(Car);
+		}
+
+		void Tidy(const FVector& Car)
+		{
+			if (bWasSolid != TripSettings::bSolid) { bWasSolid = TripSettings::bSolid; Harden(); }
+			ShowSights(Car, false);
+			Knock(Car, Owner.GetWorld()->GetDeltaSeconds());
 		}
 
 		void PrepareLanding(const FVector& Car) override
@@ -186,8 +424,53 @@ namespace TripGround
 				if (Live.Contains(K)) continue;
 				Wanted.Remove(K);
 				Jobs.Remove(K);
-				Place(K, FTile(*Land, K), false);
+				Place(K, FTile(*Land, *Things, K, TripSettings::Scenery), false);
 			}
+			ShowSights(Car, true);
+			Harden();
+		}
+
+		void Replant() override
+		{
+			for (auto& Pair : Live)
+			{
+				Clear(Pair.Value);
+				FTile T(*Land, *Things, Pair.Key, TripSettings::Scenery);
+				Pair.Value.Things = MoveTemp(T.Things);
+				Plant(Pair.Value, Pair.Key);
+			}
+			Falls.Reset();
+			Harden();
+		}
+
+		const FLandScenery& Scenery() const override { return *Things; }
+		const TArray<FLandFall>& Falling() const override { return Falls; }
+		int32 TakeKnocked() override { const int32 N = Knocked; Knocked = 0; return N; }
+
+		bool PushOut(FVector& At, float Body) const override
+		{
+			bool bAny = false;
+			for (const FPillar& P : Hard)
+			{
+				const FVector2D To(At.X - P.At.X, At.Y - P.At.Y);
+				const double Room = P.Radius + Body, Far = To.SizeSquared();
+				if (Far >= Room * Room || At.Z > P.High || At.Z < P.Low - 1500.) continue;
+				const FVector2D Out = Far > 1. ? To / FMath::Sqrt(Far) : FVector2D(1., 0.);
+				At.X = P.At.X + Out.X * Room; At.Y = P.At.Y + Out.Y * Room;
+				bAny = true;
+			}
+			return bAny;
+		}
+
+		bool NearestSight(const FVector& At, FIntPoint& Patch, FLandThing& Thing) const override
+		{
+			double Best = TNumericLimits<double>::Max();
+			for (const auto& Pair : Sights)
+			{
+				const double D = FVector::DistSquared2D(Pair.Value.Thing.At, At);
+				if (D < Best) { Best = D; Patch = Pair.Key; Thing = Pair.Value.Thing; }
+			}
+			return Best < TNumericLimits<double>::Max();
 		}
 
 		float Floor(const FVector2f& At) const override
@@ -195,12 +478,7 @@ namespace TripGround
 			const FIntPoint K = Key(At.X, At.Y);
 			const FPiece* P = Live.Find(K);
 			if (!P) return Land->Height(At);
-			const double X = (At.X - K.X * Width) / Step, Y = (At.Y - K.Y * Width) / Step;
-			const int32 I = int32(X), J = int32(Y), A = J * Row + I;
-			const double U = X - I, V = Y - J;
-			const auto& H = P->Points;
-			if (U + V <= 1.) return H[A].Z * (1. - U - V) + H[A + 1].Z * U + H[A + Row].Z * V;
-			return H[A + Row + 1].Z * (U + V - 1.) + H[A + 1].Z * (1. - V) + H[A + Row].Z * (1. - U);
+			return On(P->Points, At.X - K.X * Width, At.Y - K.Y * Width);
 		}
 		int32 Built() const override { return Made; }
 	};

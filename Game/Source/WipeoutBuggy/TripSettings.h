@@ -8,4 +8,7 @@ namespace TripSettings
 	inline float Density = 1.f, BossPeriod = 180.f, GoalSeconds = 720.f, XpRate = 1.f, Speed = 1.f, Tough = 1.f, BossTough = 1.f;
 	inline float Tricks = 1.f, RowTime = 13.f, PrizeTime = 48.f;
 	inline bool bPair = false, bPowers = true, bChases = true, bChallenges = false;
+	// The land. Scenery is how much stands around, Belts how fast they run in m/s, Knock how much boost a tree gives.
+	inline float Scenery = 1.f, Belts = 9.f, Knock = .03f, Hold = 4.f;
+	inline bool bSolid = true, bSights = true;
 }

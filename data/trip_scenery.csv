@@ -1,0 +1,73 @@
+Name,Zone,DisplayName,Kind,Models,Scale,Sink,Solid,SolidHigh,PerTile,Where,Prize
+Lighthouse,Coast,Sunbreak Light,Sight,Map/Sunbreak_Light,1.9,1,9,55,0,Any,Chest
+ReefRunner,Coast,the Reef Runner,Sight,Map/Reef_runner_landing_ship+Reef_runner_sail_and_pennants,1.7,1,0,0,0,Any,Repair
+CheesePeak,Moon,the Cheese Peak,Sight,Maps/Moon/Meshes/Cheese_peak_3,1,4,20,60,0,Any,Chest
+MilkCarton,Moon,the Milk Carton,Sight,Maps/Moon/Meshes/Milk_carton,1,1,13,50,0,Any,Repair
+CheeseGrater,Moon,the Cheese Grater,Sight,Maps/Moon/Meshes/Cheese_grater,1,1,13,55,0,Any,Boost
+PopcornBucket,Moon,the Popcorn Bucket,Sight,Maps/Moon/Meshes/Popcorn_bucket,1.1,1,15,40,0,Any,Stars
+RedButte,Redwater,the Red Butte,Sight,Maps/Redwater/Meshes/Red_butte_2,.8,5,20,70,0,Any,Chest
+WhaleBones,Redwater,the Whale Bones,Sight,Maps/Redwater/Meshes/Whale_skeleton,1.8,1,0,0,0,Any,Stars
+BalancedRock,Redwater,the Balanced Rock,Sight,Maps/Redwater/Meshes/Red_rock_balanced_2,3,1,8,38,0,Any,Boost
+LakeGauge,Dam,the Lake Gauge,Sight,Maps/Dam/Meshes/Lake_Gauge+Lake_Gauge_Duck^17,2.2,3,5,44,0,Any,Stars
+SluiceGate,Dam,the Sluice Gate,Sight,Maps/Dam/Meshes/Sluice_gate_2_steel,1,2,16,36,0,Any,Chest
+TownHall,Dam,the Drowned Town Hall,Sight,Maps/Dam/Meshes/Drowned_house_01_walls+Drowned_house_01_weed,3,2,17,30,0,Any,Repair
+Funnel,Ship,the Funnel,Sight,Maps/Ship/Meshes/Funnel_and_cap,.9,1,15,60,0,Any,Chest
+WaterSlide,Ship,the Water Slide,Sight,Maps/Ship/Meshes/Slide_struts+Water_slide,1.3,1,0,0,0,Any,Boost
+StrandedBow,Ship,the Other Half,Sight,Maps/Corn/Meshes/Stranded_bow_UNSINKABLE_7,1,5,20,40,0,Any,Stars
+PopcornSilo,Corn,the Popcorn Silo,Sight,Maps/Corn/Meshes/Popcorn_silo,1.6,1,9,40,0,Any,Stars
+Scarecrow,Corn,the Scarecrow,Sight,Maps/Corn/Meshes/Scarecrow,1.6,2,3,50,0,Any,Chest
+Ufo,Corn,the UFO,Sight,Maps/Corn/Meshes/UFO+UFO_light,1.4,-4,0,0,0,Any,Boost
+ControlTower,Airport,the Control Tower,Sight,Maps/Airport/Meshes/Tower_foot_float+Tower_top_float+Control_tower,1.4,1,7,50,0,Any,Chest
+FlightNine,Airport,Flight 9,Sight,Maps/Airport/Meshes/Whole_plane_0_float,1.6,.5,5,16,0,Any,Repair
+Radar,Airport,the Radar,Sight,Maps/Airport/Meshes/Radar_float,1.4,1,6,50,0,Any,Boost
+Snowman,Ski,the Snowman,Sight,Maps/Ski/Meshes/Snowman_body+Snowman_things+Snowman_head_float^34,1.2,8,14,45,0,Any,Chest
+GrandHotel,Ski,the Grand Hotel,Sight,Maps/Ski/Meshes/Hotel_front+Hotel_front_lamps,1,5,19,40,0,Any,Repair
+Church,Ski,the Church,Sight,Maps/Ski/Meshes/Church+Church_windows,1.6,1,12,40,0,Any,Stars
+BeachHouse,Coast,,Big,Map/Town_house_0,1,.5,7.5,9,.08,Any,
+Palm0,Coast,,Small,Plants/Palm_00_LOD0,1.15,.2,0,0,3,Dry,
+Palm1,Coast,,Small,Plants/Palm_02_LOD0,1.15,.2,0,0,2,Dry,
+Parasol1,Coast,,Small,Map/Parasol_1,1.2,.1,0,0,2,Shore,
+Parasol2,Coast,,Small,Map/Parasol_2,1.2,.1,0,0,2,Shore,
+Agave,Coast,,Small,Plants/Agave_04_LOD0,1.5,.1,0,0,3,Dry,
+MilkCrumbs,Moon,,Big,Maps/Moon/Meshes/Cheese_peak_1,.22,2,6,14,.9,Any,
+CheeseHill,Moon,,Big,Maps/Moon/Meshes/Cheese_peak_2,.3,2,8,9,.4,Any,
+Popcorn,Moon,,Small,Maps/Moon/Meshes/Popcorn_1_shingle,1.6,.2,0,0,5,Any,
+Crumbs,Moon,,Small,Maps/Moon/Meshes/Cheese_crumbs_2_shingle,1.5,.2,0,0,5,Any,
+Balanced,Redwater,,Big,Maps/Redwater/Meshes/Red_rock_balanced_0,1.3,.4,3.5,12,.7,Any,
+MiningHouse,Redwater,,Big,Maps/Redwater/Meshes/Mining_house_0,1,.5,7.5,10,.12,Level,
+Joshua,Redwater,,Small,Maps/Redwater/Plants/Joshua_00_LOD0,1.1,.1,0,0,2,Dry,
+Paddle,Redwater,,Small,Maps/Redwater/Plants/Paddle_00_LOD0,1.2,.1,0,0,4,Dry,
+Ocotillo,Redwater,,Small,Maps/Redwater/Plants/Ocotillo_00_LOD0,1.1,.1,0,0,3,Dry,
+Barrel,Redwater,,Small,Maps/Redwater/Plants/Barrel_00_LOD0,1.2,.1,0,0,3,Dry,
+DrownedHouse,Dam,,Big,Maps/Dam/Meshes/Drowned_house_01_walls+Drowned_house_01_weed,1,1,7.5,11,.35,Any,
+Fir,Dam,,Small,Maps/Dam/Plants/Fir_00_LOD0,1.1,.2,0,0,4,Dry,
+Birch,Dam,,Small,Maps/Dam/Plants/Birch_00_LOD0,1.1,.2,0,0,3,Dry,
+MapleRed,Dam,,Small,Maps/Dam/Plants/MapleRed_00_LOD0,1,.2,0,0,2,Dry,
+MapleGold,Dam,,Small,Maps/Dam/Plants/MapleGold_00_LOD0,1,.2,0,0,2,Dry,
+DuckSign,Dam,,Small,Maps/Dam/Meshes/Drum_sign_ducks_only,1,.1,0,0,1,Shore,
+Reed,Dam,,Small,Maps/Dam/Plants/Reed_00_LOD0,1.6,.1,0,0,8,Shore,
+Cabin,Ship,,Big,Maps/Ship/Meshes/Cabin_0,1,.5,7.5,12,.3,Any,
+Cranes,Ship,,Big,Maps/Ship/Meshes/Lifeboat_on_cranes,1.3,.1,3.5,7,.5,Any,
+ShipParasol,Ship,,Small,Maps/Ship/Meshes/Drum_Parasol_b,1.2,.1,0,0,5,Any,
+Strawberry,Ship,,Small,Maps/Ship/Meshes/Drum_Strawberry,1.5,.1,0,0,2,Any,
+Buffet,Ship,,Small,Maps/Ship/Meshes/Drum_Buffet,1.2,.1,0,0,2,Any,
+Lounger,Ship,,Small,Maps/Ship/Meshes/Drum_Lounger_a,1.5,.1,0,0,6,Any,
+Farm,Corn,,Big,Maps/Corn/Meshes/Farm_0+Farm_0_windows,1.1,1.5,8,14,.2,Lane,
+WindPump,Corn,,Big,Maps/Corn/Meshes/Wind_pump,1.4,1,2.5,20,.25,Lane,
+Corn,Corn,,Field,Maps/Corn/Plants/Corn_LOD0,1.45,.1,0,0,0,Field,
+Sunflower,Corn,,Small,Maps/Corn/Plants/Sunflower_00_LOD0,1.4,.1,0,0,10,Lane,
+Bale,Corn,,Small,Maps/Corn/Meshes/Drum_grumpy_bale,1.5,.1,0,0,2,Lane,
+Pumpkin,Corn,,Small,Maps/Corn/Plants/Pumpkin_01_LOD0,1.6,.1,0,0,4,Lane,
+Cow,Corn,,Small,Maps/Corn/Meshes/Cow,1.3,.1,0,0,1,Lane,
+Hangar,Airport,,Big,Maps/Airport/Meshes/Hangar_0_float,.6,.2,12,11,.1,Verge,
+Train,Airport,,Small,Maps/Airport/Meshes/Baggage_train_float,1.1,.1,0,0,.5,Verge,
+Blossom,Airport,,Small,Maps/Airport/Plants/Blossom_00_LOD0,1,.2,0,0,2,Verge,
+Windsock,Airport,,Small,Maps/Airport/Meshes/Windsock_float,1,.1,0,0,1,Verge,
+Bags,Airport,,Small,Maps/Airport/Meshes/Bags_0_float,1.5,.1,0,0,5,Belt,
+Cones,Airport,,Small,Maps/Airport/Meshes/Cone_float,2.2,.1,0,0,8,Verge,
+Chalet,Ski,,Big,Maps/Ski/Meshes/Chalet_0+Chalet_0_windows,1,1.2,8,12,.2,Level,
+Snowfir0,Ski,,Small,Maps/Ski/Plants/Snowfir_00_LOD0,1,.3,0,0,7,Dry,
+Snowfir2,Ski,,Small,Maps/Ski/Plants/Snowfir_02_LOD0,1,.3,0,0,4,Dry,
+Youngfir,Ski,,Small,Maps/Ski/Plants/Youngfir_02_LOD0,1.3,.1,0,0,3,Dry,
+Heap,Ski,,Small,Maps/Ski/Meshes/Snow_heap_0,1.3,.1,0,0,2,Any,
+Mogul,Ski,,Small,Maps/Ski/Meshes/Sign_mogul,1.2,.8,0,0,.4,Dry,
