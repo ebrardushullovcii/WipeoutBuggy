@@ -15,6 +15,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
+#include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameData.h"
 #include "GameFramework/PlayerController.h"
@@ -95,6 +96,16 @@ void ARaceDirector::BeginPlay()
 	{
 		const FTrackSpot Spot = Track->Find(P);
 		Boxes.Add({ Track->At(Spot.S, Spot.U) + FVector(0, 0, 105), Spot.S, Spot.U, 0.f });
+		// The roofs in the flood are ramps above the driving line. Leave the
+		// pickup and the rivals' target alone. Only the spinning model rises.
+		if (Track->TrackName == "DownTheDrain" && Track->BuiltLength <= 0.f)
+		{
+			FItemBox& Box = Boxes.Last();
+			FHitResult Hit;
+			if (GetWorld()->LineTraceSingleByObjectType(Hit, Box.Pos + FVector(0, 0, 65), Box.Pos - FVector(0, 0, 80),
+				FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(BoxRoof), true)))
+				Box.DrawLift = float(Hit.ImpactPoint.Z - Box.Pos.Z) + 125.f;
+		}
 		for (UInstancedStaticMeshComponent* C : { BoxFrames.Get(), BoxPanels.Get(), BoxMarks.Get() }) C->AddInstance(FTransform(P), true);
 	}
 	for (int32 i = 0; i < Track->Bridges.Num(); ++i)
@@ -1353,7 +1364,7 @@ void ARaceDirector::DrawItems(float Extra)
 		const bool bThere = B.Away <= 0.f;
 		const float Pop = bThere ? FMath::Min(1.f, -(B.Away - Extra) * 4.f + 0.05f) : 0.0001f;
 		const float Spin = ShowClock * 1.1f + i * 0.7f;
-		const FVector At = B.Pos + FVector(0, 0, 8.f * FMath::Sin(ShowClock * 2.2f + i));
+		const FVector At = B.Pos + FVector(0, 0, (bBoxesAboveRoofs ? B.DrawLift : 0.f) + 8.f * FMath::Sin(ShowClock * 2.2f + i));
 		const FQuat Turn = FQuat(FVector::UpVector, Spin) * FQuat(FVector::RightVector, 0.22f * FMath::Sin(Spin)) * FQuat(FVector::ForwardVector, 0.18f * FMath::Cos(Spin));
 		const bool bLast = i == Boxes.Num() - 1;
 		BoxFrames->UpdateInstanceTransform(i, FTransform(Turn, At, FVector(Pop * 1.15f)), true, bLast && FInstancePool::bRebuild, true);
