@@ -20,7 +20,7 @@ With this switched on, a brand new save gets:
 
 ## What was already there
 
-**The maps propose Medium, and the tutorial is on Easy** (28 December). Until then an empty save had Easy picked. The tutorial leaves that pick alone, so the button after it started the whole map on Easy, and the word was easy to miss. Now Medium is proposed until somebody picks another one, the page after the tutorial has **Another difficulty** as its third button, and the difficulty stands on the start button, under **Continue**, on the pause page and on the result. A test holds it. A save that already has a pick keeps it.
+**The maps propose Medium, and the tutorial is on Easy** (28 December). Until then an empty save had Easy picked. The tutorial leaves that pick alone, so the button after it started the whole map on Easy, and the word was easy to miss. Now Medium is proposed until somebody picks another one, the page after the tutorial has **Pick a map** as its third button with the current difficulty in focus, and the difficulty stands on the start button, under **Continue**, on the pause page and on the result. A test holds it. A save that already has a pick keeps it.
 
 ## What a new player notices
 
@@ -66,7 +66,7 @@ Later bursts get spread the same way. The win that brings four stars' worth toda
 - **Chests** come from marked surfers on waves 1, 2 and 4, and from the boss on wave 5. Waves 3 and 5 have a map chest too. The first pickup tip appears once a chest lands, even before ten wipeouts.
 - **Tips while driving:** one line at the bottom, with the player's own button, and only while it helps. Build a tower, drive at them, the first chest, the first upgrade, boost, flip, repair, a goal for a tower in wave 4, and the last wave. A tip goes when it's done, or after 7 to 40 seconds. In the building view that view's own words lead on.
 - **What it pays:** `FirstHourPoints`, 200, and the next tower in line, all of it at once and once in a save. It comes when the tutorial ends, won or lost, when it's left after its first wave began, or when it's skipped. Somebody who quits it in the first wave and never comes back gets it with their first whole round. After that the tutorial pays nothing, however often it's played, and it doesn't count as one of the two rounds that always bring something.
-- **It's no win on the map:** no star, no record, no race and no endless. After it the first card starts the player's own map, and says that this is a new round with new towers. The second leads to the garage.
+- **It's no win on the map:** no star, no record, no race and no endless. After it the first card starts the player's own map, and says that this is a new round with new towers. The second leads to the garage. After the first payout, leaving that garage takes you to the maps, where you can choose Easy and swap in the new tower. On replays the garage still leads to the title. The First hour page in F1 can try the first route again without another payout.
 - **Leaving it:** its pause page says **Skip tutorial** where other rounds have Save and leave. Closing the game keeps it under Continue all the same.
 
 **All its words are in `Tutorial.cpp`.** Two of them depend on rules that may change: the upgrade tip and the one about goals on how upgrades are paid (since 27 December the tower's savings pay first, see [tower-goals.md](tower-goals.md)), and the boost tip on how boost fills. The chest tip doesn't say where chests come from, and the first tip fits every weapon that shoots by itself.

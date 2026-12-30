@@ -327,15 +327,24 @@ void SMenuScreens::ResultWon(FPainter& P)
 	// After the tutorial there is no race and no endless: the player's own map is next, and the garage has its first points.
 	const FMenuPick& Own = Me().Loadout();
 	const FString OwnLevel = FGameData::Get().LevelName(Own.Difficulty);
+	// Only the first payout leads through the garage to map setup. Replays keep their usual way back.
+	const bool bFirstWin = bShort && (FFirstHour::bPreviewTutorialWin || (Me().IsGentle() && (Pay.Points || Pay.Opened.Num())));
+	const int32 OwnWaves = bShort ? FGameData::Get().Waves(ARoundGame::WaveList(Own.Map), Own.Map).Num() : 0;
 	const FCard Cards[2] = {
 		bShort
-			? FCard{ EPlate::Red, TEXT("late"), TEXT("Now play ") + MapInWords(Own.Map), FString::Printf(TEXT("All %d waves on %s. It's a new round, so you build new towers."), FGameData::Get().Waves(ARoundGame::WaveList(Own.Map), Own.Map).Num(), *OwnLevel), TEXT("Start on ") + OwnLevel, { TEXT("1"), TEXT("A") }, [this] { StartOwnRound(); } }
+			? FCard{ EPlate::Red, TEXT("late"), TEXT("Now play ") + MapInWords(Own.Map), bFirstWin ? FString::Printf(TEXT("%d waves on %s. Pick a map to change difficulty or swap towers."), OwnWaves, *OwnLevel) : FString::Printf(TEXT("All %d waves on %s. It's a new round, so you build new towers."), OwnWaves, *OwnLevel), TEXT("Start on ") + OwnLevel, { TEXT("1"), TEXT("A") }, [this] { StartOwnRound(); } }
 		: bRace
 			? FCard{ EPlate::Red, TEXT("race-start"), TEXT("Race to ") + MapInWords(Onward), FString(TEXT("Finish first to open the map. ")) + RaceTip(Onward), TEXT("Race now"), { TEXT("1"), TEXT("A") }, [this, Onward] { Open(EMenu::None); FMenuHooks::Race(Round->GetWorld(), Onward); } }
 			: FCard{ EPlate::Red, TEXT("late"), bHardest ? FString(TEXT("Hard, once more")) : (bReplay ? TEXT("Replay ") : TEXT("Now try ")) + (Harder ? Harder->DisplayName : FString()), Goal, TEXT("Bring it on"), { TEXT("1"), TEXT("A") },
 				[this, To = Order[FMath::Min(I + 1, 2)]] { Pick.Difficulty = To; StartRound(); } },
 		bShort
-			? FCard{ EPlate::Teal, TEXT("buggy-side"), TEXT("Upgrade your car"), TEXT("Choose your car and driver or spend points on upgrades."), TEXT("To the garage"), { TEXT("2"), TEXT("X") }, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Garage); } }
+			? FCard{ EPlate::Teal, TEXT("buggy-side"), TEXT("Upgrade your car"), bFirstWin ? TEXT("Spend points on parts. They stay on this car between rounds.") : TEXT("Choose your car and driver or spend points on upgrades."), TEXT("To the garage"), { TEXT("2"), TEXT("X") }, [this, bFirstWin]
+				{
+					Sound(TEXT("ui_click"), 3);
+					if (bFirstWin) { Pick = Me().Loadout(); ShowMap(Pick.Map); ShownRace = Racing = NAME_None; }
+					Open(EMenu::Garage);
+					if (bFirstWin) GarageFrom = EMenu::Map;
+				} }
 		: FCard{ EPlate::Teal, TEXT("attack"), TEXT("Go on in Endless"), FString(TEXT("You keep your car, weapons and all towers. Your win is safe. ")) + (Me().StarsOn(Round->MapName()) & 8 ? FString::Printf(TEXT("Your record: %s extra waves."), *Number(Me().BestExtra(Round->MapName()))) : FString(TEXT("Five more waves bring a star."))), TEXT("Keep going"), { TEXT("2"), TEXT("X") }, [this] { Stay(); } } };
 	// The garage is always one key away, and glows when there is something to buy. After the tutorial the second card leads there already.
 	if (T > 1.1f && !bShort)
@@ -347,7 +356,7 @@ void SMenuScreens::ResultWon(FPainter& P)
 	if (T > 1.1f && bShort)
 	{
 		static const FKeyName KeyLevel{ TEXT("3"), TEXT("Y") };
-		Button(P, "Third", EPlate::Cream, { W - 556, 644 }, { 516, 82 }, TEXT("Another difficulty"), 32, [this] { Pick = Me().Loadout(); ShowMap(Pick.Map); Sound(TEXT("ui_click"), 3); Open(EMenu::Map); Spots.Focus(LastLevel()); }, &KeyLevel);
+		Button(P, "Third", EPlate::Cream, { W - 556, 644 }, { 516, 82 }, TEXT("Pick a map"), 32, [this] { Pick = Me().Loadout(); ShowMap(Pick.Map); ShownRace = NAME_None; Sound(TEXT("ui_click"), 3); Open(EMenu::Map); Spots.Focus(LastLevel()); }, &KeyLevel);
 	}
 	const float Cw = (W - 80 - 32) * .5f;
 	for (int32 i = 0; i < 2; ++i)

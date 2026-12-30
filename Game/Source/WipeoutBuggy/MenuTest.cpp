@@ -1136,6 +1136,33 @@ void AMenuTest::Fill()
 			{ TEXT("f1_shut_again"), .5f, [Panel] { Panel()->ShowPage(100000); }, [Panel] { return !Panel()->IsOpen(); }, false } });
 		return;
 	}
+	if (Name == TEXT("tutorialmap"))
+	{
+		// From a tutorial win through the garage and the actual difficulty and tower buttons, then a replay.
+		const auto Win = [this] { Round->SkipTo(Round->WaveCount()); Round->StartWave(); Round->SkipQueue(); Round->Crowd()->Clear(); };
+		const auto Greet = [this] { while (Me().NewDrivers().Num() > 1) Me().Met(Me().NewDrivers()[0]); if (Me().NewDrivers().Num()) Menu->Greeted(Me().NewDrivers()[0]); };
+		const auto Choose = [this](FName Id) { return TFunction<void()>([this, Id] { Point(Id); Press(EKeys::Enter); }); };
+		Stops = {
+			{ TEXT("tutorial"), 3.f, [this] { FFirstHour::AskedOn = 1; Menu->StartTutorial(); }, [this] { return FTutorial::Is(Round) && Me().OwesStart(); }, false },
+			{ TEXT("finish"), 6.f, Win, [this] { return Round->GetPhase() == ERoundPhase::Won; }, false },
+			{ TEXT("win"), 2.f, Greet, [this] { return Menu->Current() == EMenu::Result && Me().Owns("Tower", "Decoy") && Me().Points() == FFirstHour::StartPoints(); } },
+			{ TEXT("map_choice"), 1.f, Keys({ EKeys::Gamepad_FaceButton_Top }), [this] { return Menu->Current() == EMenu::Map && Menu->Spots.Is("Hard1"); } },
+			{ TEXT("again"), 2.f, [this] { Menu->Open(EMenu::Result); }, Is(EMenu::Result), false },
+			{ TEXT("garage"), 1.5f, Keys({ EKeys::Two }), [this] { return Menu->Current() == EMenu::Garage && Menu->GarageFrom == EMenu::Map; } },
+			{ TEXT("engine"), 1.f, Choose("Engine"), [this] { return Me().Level("Buggy", "Engine") == 1; } },
+			{ TEXT("maps"), 1.f, Choose("Go"), Is(EMenu::Map) },
+			{ TEXT("easy"), 1.f, Choose("Hard0"), [this] { return Menu->Current() == EMenu::Towers && Menu->Pick.Difficulty == "Easy"; } },
+			{ TEXT("make_room"), .5f, Choose("Tower0"), [this] { return Menu->Pick.Towers.Num() == 3; }, false },
+			{ TEXT("decoy"), 1.f, Choose("Tower4"), [this] { return Menu->Pick.Towers.Contains("Decoy"); } },
+			{ TEXT("round"), 3.f, Choose("Go"), [this] { return !Menu->IsOpen() && Round->WaveCount() == 30 && Round->DifficultyName() == "Easy" && Me().Loadout().Towers.Contains("Decoy"); } },
+			{ TEXT("back"), .8f, [this] { Menu->LeaveRound(); Menu->Open(EMenu::Title); }, Is(EMenu::Title), false },
+			{ TEXT("replay"), 2.f, [this] { Menu->StartTutorial(); }, [this] { return FTutorial::Is(Round) && !Me().OwesStart(); }, false },
+			{ TEXT("finish_again"), 6.f, Win, [this] { return Round->GetPhase() == ERoundPhase::Won; }, false },
+			{ TEXT("replay_win"), 2.f, Greet, Is(EMenu::Result) },
+			{ TEXT("replay_garage"), 1.f, Keys({ EKeys::Two }), [this] { return Menu->Current() == EMenu::Garage && Menu->GarageFrom == EMenu::Title && Me().Loadout().Difficulty == "Easy"; } }
+		};
+		return;
+	}
 	if (Name == TEXT("onebolt"))
 	{
 		// The Lightning Tower's "One huge bolt" together with two upgrades of the other path, bought after it and before it: it has to stay one bolt.
