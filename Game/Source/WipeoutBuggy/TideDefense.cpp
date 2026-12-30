@@ -44,7 +44,7 @@ namespace Tide
 	}
 	Site Match::Ground(Point P) const
 	{
-		if (P.X < 127 || P.X > 1354 || P.Y < 177 || P.Y > 914) return Site::Beach;
+		if (Inland(Map,P) < 48 || P.Y < 177 || P.Y > 914) return Site::Beach;
 		if (From(P) < 76 || Distance(P,Road.Nodes.back()) < 123) return Site::Road;
 		for (const Pool& W : Islands[Map].Pools) if (Distance(P,W.At) < W.Radius + 30) return Site::Water;
 		for (const auto& T : Towers) if (Distance(P,T.Pos) < 91) return Site::Occupied;

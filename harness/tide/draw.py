@@ -20,12 +20,13 @@ def main():
     a.add_argument('--art', default='art/screens/img')
     a.add_argument('--quiet', action='store_true', help='no picture, only the numbers')
     o = a.parse_args()
-    roads, pools, towers, riders, look, name = [], [], [], [], None, ''
+    roads, pools, land, towers, riders, look, name = [], [], [], [], [], None, ''
     for line in sys.stdin:
         kind, *f = line.split()
         if kind == 'road':
             v = list(map(float, f)); roads.append(list(zip(v[::2], v[1::2])))
         elif kind == 'pool': pools.append(list(map(float, f)))
+        elif kind == 'land': land.append(list(map(float, f)))
         elif kind == 'tower': towers.append((float(f[0]), float(f[1]), f[2], int(f[3]), int(f[4]), f[5]))
         elif kind == 'rider': riders.append((float(f[0]), float(f[1]), f[2], float(f[3]), float(f[4])))
         elif kind == 'look': look = list(map(int, f))
@@ -44,7 +45,10 @@ def main():
     d = ImageDraw.Draw(im)
     def circle(x, y, r, c, **k): d.ellipse([(x - r) * SS, (y - r) * SS, (x + r) * SS, (y + r) * SS], fill=c, **k)
     for grow, c in ((31, shore), (13, (255, 255, 255)), (6, sand), (-22, lawn)):
-        d.rounded_rectangle([(79 - grow) * SS, (118 - grow) * SS, (1402 + grow) * SS, (970 + grow) * SS], (132 + grow) * SS, fill=c)
+        for ax, ay, bx, by, r in land:
+            circle(ax, ay, r + grow, c); circle(bx, by, r + grow, c)
+            d.line([ax * SS, ay * SS, bx * SS, by * SS], fill=c, width=round(2 * (r + grow) * SS))
+        if not land: d.rounded_rectangle([(79 - grow) * SS, (118 - grow) * SS, (1402 + grow) * SS, (970 + grow) * SS], (132 + grow) * SS, fill=c)
     for x, y, r in pools:
         circle(x, y, r + 14, sand)
     for x, y, r in pools:
