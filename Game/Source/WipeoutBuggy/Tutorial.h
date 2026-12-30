@@ -15,7 +15,7 @@ class FTutorial
 {
 public:
 	/** One line while driving, and only while it helps. In the order of their texts in Tutorial.cpp. */
-	enum class ETip : uint8 { None, Repair, Fight, Chest, Build, Upgrade, Boost, Flip, Goal, Last, Count };
+	enum class ETip : uint8 { None, Repair, Fight, Chest, Build, Upgrade, Boost, Flip, Goal, Last, Start, Count };
 
 	/** This round is the tutorial. */
 	static bool Is(const ARoundGame* Round);
