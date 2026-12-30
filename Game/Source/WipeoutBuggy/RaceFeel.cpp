@@ -91,8 +91,8 @@ float FRaceFeel::Station(float Built)
 	const ARaceTrack* T = Road.Get();
 	if (!T || T->BuiltStations.Num() < 2) return Built * LongerNow;
 	const TArray<float>& L = T->BuiltStations;
-	int32 Low = 0, i = L.Num() - 1; // they only ever go up
-	while (i - Low > 1) { const int32 Mid = (Low + i) / 2; (L[Mid] < Built ? Low : i) = Mid; }
+	int32 First = 0, i = L.Num() - 1; // they only ever go up
+	while (i - First > 1) { const int32 Mid = (First + i) / 2; (L[Mid] < Built ? First : i) = Mid; }
 	return T->First + T->Step * (i - 1 + FMath::Clamp((Built - L[i - 1]) / FMath::Max(L[i] - L[i - 1], 0.001f), 0.f, 1.f));
 }
 
