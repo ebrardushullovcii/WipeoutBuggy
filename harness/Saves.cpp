@@ -3,6 +3,7 @@
 // Each test runs in a fresh child process so singletons (FGameSettings, FRoundSave, FTankHats) start clean from disk and crashes are caught.
 #include "BuildRules.h"
 #include "BuildUndo.h"
+#include "BossMoves.h"
 #include "MergedTowers.h"
 #include "TowerSale.h"
 #include "Stage.h"
@@ -2859,6 +2860,36 @@ namespace
 		for (const FSurfer& S : C.Surfers) Expect(!S.bSurfsToCar && S.Mood != ESurferMood::Ride, "no guessed rides in an old moment");
 	}
 
+	static void TestContinueBossField(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(TempDir("continue_boss_field"), P);
+		if (!R || !P) { Expect(false, "opened Coast"); return; }
+		R->StartWave();
+		ACrowd& C = *R->Crowd();
+		FSurfer& S = C.Spawn("BigBrenda", 0, 12.f, 0.f, 1.f, 1.f);
+		auto& M = C.Fresh.Meet(S);
+		M.bArrived = true;
+		C.Fresh.Do(S, M, "Peck");
+		M.Time = .75f; M.Count = 1; M.Rest.Add("Lay", 2.25f);
+		M.LineA = FVector2f(230.f, 120.f); M.LineB = FVector2f(170.f, 210.f);
+		const auto Busy = S.Boss.Act;
+		const int32 Seed = C.Fresh.Dice.GetCurrentSeed();
+		C.Fresh.Eggs.Add({ S.Pos, FVector(50., -30., 250.), C.Clock() + .03125, 0, 12.f, 1.f, 1.f, 35.f });
+		C.Births.Add({ "Surfer", 0, 12.f, 1.f, 1.f, S.Pos, C.Clock() + .25, FVector(25., 75., 300.) });
+		auto Wave = MakeShared<FBossWave>();
+		Wave->Boss = "SurferKing"; Wave->Pos = S.Pos; Wave->Gone = 13.f; Wave->bHitCar = true;
+		C.Waves.Add(Wave);
+		const auto Moment = ParseJson(ToJsonStr(FRoundSave::Snap(*R, *P)));
+		Expect(Moment && FRoundSave::Get().LoadOther(*R, *P, Moment.ToSharedRef()), "loaded during a peck");
+		const auto* Boss = C.Boss();
+		const auto* Mind = Boss ? C.Fresh.Find(*Boss) : nullptr;
+		Expect(Mind && Boss->Boss.Act == Busy && Mind->Does == "Peck" && Mind->Time == .75f && Mind->Count == 1 && Mind->Rest.FindRef("Lay") == 2.25f, "the same peck, no repeat hit");
+		Expect(C.Fresh.Dice.GetCurrentSeed() == Seed && C.Fresh.Eggs.Num() == 1 && C.Fresh.Eggs[0].Vel.Z == 250. && C.Fresh.Eggs[0].Hatches == C.Clock() + .03125, "same airborne egg and hatch time");
+		Expect(C.Births.Num() == 1 && C.Births[0].Speed.Z == 300. && C.Births[0].When == C.Clock() + .25, "passenger still due");
+		Expect(C.Waves.Num() == 1 && C.Waves[0]->bHitCar && C.Waves[0]->Gone == 13.f, "a wave that already hit cannot hit twice");
+	}
+
 	static void TestContinueMidWaveWaterAndEvent(const std::string&)
 	{
 		const std::string Dir = TempDir("cont_water");
@@ -4885,6 +4916,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "continue_tower_savings", true, TestContinueTowerSavings },
 		{ "continue_midwave_snap_fidelity", true, TestContinueMidWaveSnapFidelity },
 		{ "moment_boards", true, TestMomentBoards },
+		{ "continue_boss_field", true, TestContinueBossField },
 		{ "continue_midwave_water_and_event", true, TestContinueMidWaveWaterAndEvent },
 		{ "continue_missing_map", true, TestContinueMissingMap },
 		{ "map_keeps_a_moment_in_its_event", true, TestMapKeepsAMomentInItsEvent },
