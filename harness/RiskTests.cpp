@@ -46,6 +46,7 @@
 #include "Profile.h"
 #include "Problems.h"
 #include "RaceController.h"
+#include "RaceDirector.h"
 #include "PropArt.h"
 #include "MenuScreens.h"
 #include "RoundController.h"
@@ -158,6 +159,36 @@ namespace
 		OutRound->TankHealth = OutRound->TankMax = 5000.f;
 		StepWorld(World, 0.1f);
 		return World;
+	}
+
+	static void TestRaceItemWarnings()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 51, "race_item_arrows");
+		if (!Round || !Car) return;
+		auto* D = World->SpawnActorDeferred<ARaceDirector>(ARaceDirector::StaticClass(), FTransform::Identity);
+		D->Phase = ERacePhase::Race;
+		D->PlayerId = 0;
+		D->Racers.SetNum(2);
+		D->Racers[1].Id = 1;
+		FRacer& Me = D->Racers[0];
+		Me.Id = 0; Me.Car = Car; Me.bPlayer = true; Me.Pos = Car->GetActorLocation(); Me.Spot.S = 100.f;
+		FRaceThing& T = D->Things.AddDefaulted_GetRef();
+		T.Kind = ERaceItem::Gull; T.Target = 0; T.Owner = 1;
+		T.Look = NewObject<USceneComponent>(D);
+		T.Pos = Me.Pos + FVector(7500, 0, 210);
+		D->DrawItems(.01f);
+		D->MakeWarnings();
+		const FVector Shown = T.Look->GetComponentLocation();
+		Expect(Shown.Z > T.Pos.Z + 650. && D->GetWarnings().Num() == 1 && D->GetWarnings()[0].At == Shown,
+			"camera visibility is tested at the flying gull, not below it");
+		T.Kind = ERaceItem::Wave; T.S = Me.Spot.S - 2.f; T.U = Me.Spot.U; T.Look = nullptr;
+		D->MakeWarnings();
+		Expect(D->GetWarnings().Num() == 1, "an incoming wave gives a warning");
+		T.Hit.Add(D->PlayerId);
+		D->MakeWarnings();
+		Expect(D->GetWarnings().IsEmpty(), "the same wave cannot hit twice and no longer takes a warning slot");
 	}
 
 	static void TestDrivingMinute()
@@ -4726,6 +4757,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 	}
 
 	std::vector<FCase> Cases = {
+		{ "race_item_warnings", TestRaceItemWarnings },
 		{ "driving_minute", TestDrivingMinute },
 		{ "harder_end_grows", TestHarderEndGrows },
 		{ "lost_round_ends_boss_moves", TestLostRoundEndsBossMoves },
