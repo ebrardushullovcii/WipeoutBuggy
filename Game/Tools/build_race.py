@@ -138,7 +138,7 @@ def make_track():
     json.dump(new, open(memo, 'w'))
     if os.path.exists(os.path.join(CACHE, FOLDER, 'Kip_001.glb')): paint_people()
     say('track pieces', len(info))
-    if OWN.get('plants_from'): make_plants()
+    if OWN.get('plants_from') and not LONG: make_plants()  # the longer version has the same ones
 
 
 def import_skinned(folder, file, dest, name, clips):

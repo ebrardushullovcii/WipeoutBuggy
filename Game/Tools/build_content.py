@@ -255,7 +255,10 @@ def make_bird_materials():
 def place_plants(groups, held, spawn):
     """groups: plant name -> transforms. Small ones disappear in the distance, trees never do."""
     if not groups: return  # a map still in plain shapes. Without plants there are no loose leaves either
-    info = json.load(open(os.path.join(PLANT_CACHE, 'plants.json')))
+    listed = os.path.join(PLANT_CACHE, 'plants.json')
+    if os.path.exists(listed): info = json.load(open(listed))
+    else:  # a race's longer version uses the plants that are there. The ones with a trunk that stops a car wear the paint for trees
+        info = {n: dict(hulls=EAL.load_asset(f'{PLANTS}/{n}_LOD0').get_material(0).get_name() == 'M_Plant_Tree') for n in groups}
     rules = plant_rules(groups)
     for name, ts in sorted(groups.items()):
         mesh = EAL.load_asset(f'{PLANTS}/{name}_LOD0'); rule = rules[name]
