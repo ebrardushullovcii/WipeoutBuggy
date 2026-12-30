@@ -143,7 +143,7 @@ void ARoadTrip::BeginPlay()
 	Foes.Start(*this);
 	Meta.Start(*this);
 	Test = FTripTest::Begin(*this);
-	Say(FString::Printf(TEXT("Sunburn Beach   /   Best %d   /   Seed %d"), Record, RoundSeed));
+	Say(Record > 0 ? FString::Printf(TEXT("Sunburn Beach   /   Your best: %d knocked out"), Record) : FString(TEXT("Sunburn Beach   /   Drive right through them")));
 	Noise2D("RoundStart");
 }
 
