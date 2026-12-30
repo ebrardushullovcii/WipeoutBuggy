@@ -1,11 +1,13 @@
 #include "TideCrew.h"
 #include "Components/BoxComponent.h"
+#include "Components/MeshComponent.h"
 #include "Crowd.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "FxField.h"
 #include "GlareAct.h"
+#include "Materials/MaterialInterface.h"
 #include "MergedTowers.h"
 #include "RoundController.h"
 #include "RoundGame.h"
@@ -122,6 +124,8 @@ void ATideCrew::MakeRoads()
 
 void ATideCrew::Clear()
 {
+	if (Ghostly) Ghostly->Destroy();
+	Ghostly = nullptr; GhostTool = -1;
 	if (Round)
 	{
 		for (TPair<unsigned, FTowerShown>& T : Towers) if (T.Value.Car.IsValid()) T.Value.Car->Destroy();
@@ -501,6 +505,39 @@ void ATideCrew::Show(float Dt)
 	Draw(Dt);
 }
 
+void ATideCrew::Ghost(int32 Tool, Tide::Point Where, bool bGood)
+{
+	if (!Round || !Match) return;
+	if (Tool != GhostTool)
+	{
+		GhostTool = Tool;
+		if (Ghostly) Ghostly->Destroy();
+		Ghostly = nullptr;
+		if (Tool < 0 || Tool >= Tide::Kinds + Tide::Heroes) return;
+		const FVector Here = At(Where);
+		if (Tool < Tide::Kinds)
+		{
+			GhostSite = FTowerSite(); GhostSite.Where = Here; GhostSite.Yaw = TideFacing; GhostSite.bAdded = true;
+			ATowerActor* T = GetWorld()->SpawnActor<ATowerActor>(Here, FRotator(0, TideFacing, 0));
+			T->Build(Round, FName(TideTowerNames[Tool]), &GhostSite, INDEX_NONE);
+			Ghostly = T;
+		}
+		else Ghostly = FShownCar::Make(GetWorld(), "Buggy", FName(TideHeroNames[Tool - Tide::Kinds]), FTransform(FRotator(0, 180, 0), Here, FVector(CarSize)));
+		bGhostGood = !bGood;
+	}
+	if (!Ghostly) return;
+	const FVector Here = At(Where);
+	ATowerActor* T = Cast<ATowerActor>(Ghostly);
+	if (T) T->MoveTo(FTransform(FRotator(0, TideFacing, 0), Here));
+	else Ghostly->SetActorLocation(Here + FVector(0, 0, 82.f * CarSize));
+	if (bGood == bGhostGood) return;
+	bGhostGood = bGood;
+	if (T) { T->SetGhost(true, bGood); return; }
+	UMaterialInterface* Tint = LoadObject<UMaterialInterface>(nullptr, bGood ? TEXT("/Game/Art/Materials/MI_GhostYes.MI_GhostYes") : TEXT("/Game/Art/Materials/MI_GhostNo.MI_GhostNo"));
+	TInlineComponentArray<UMeshComponent*> Parts(Ghostly);
+	for (UMeshComponent* Part : Parts) { Part->SetOverlayMaterial(Tint); Part->SetCastShadow(false); }
+}
+
 /** What lies and runs on the road, apart from what the towers put there themselves. */
 void ATideCrew::DrawThings()
 {
@@ -542,8 +579,10 @@ void ATideCrew::Draw(float Dt)
 		FSpeedSwitches::CrowdNear = float(1.2 / Tan * Finer * SurferSize);
 	}
 	for (ATowerActor* T : Round->Towers) T->Animate(Dt, Dt <= 0.f, &View);
+	if (ATowerActor* T = Cast<ATowerActor>(Ghostly)) T->Animate(Dt, true);
 	FGlare::FlushSharedShorts(*Round);
 	if (Round->TowerArt) Round->TowerArt->EndFrame();
+	Round->WaterTank->SetActorScale3D(FVector(TankSize));
 	Round->WaterTank->Animate(Dt, *Round, &View);
 	Round->Surfers->Draw(Dt);
 	Round->DrawWater();
@@ -555,6 +594,7 @@ void ATideCrew::Tuning(FTunePage& P)
 {
 	P.Number(TEXT("Surfers, times their real size"), TEXT("x"), "TideSurferSize", .1, 1, 5, 1, [] { return double(SurferSize); }, [](double V) { SurferSize = float(V); }).Starts(3);
 	P.Number(TEXT("Bosses, times their real size"), TEXT("x"), "TideBossSize", .1, .5, 3, 1, [] { return double(BossSize); }, [](double V) { BossSize = float(V); }).Starts(1.7);
+	P.Number(TEXT("Water tank, times its real size"), TEXT("x"), "TideTankSize", .05, .2, 1.5, 2, [] { return double(TankSize); }, [](double V) { TankSize = float(V); }).Starts(.5);
 	P.Number(TEXT("Heroes' buggies, times their real size"), TEXT("x"), "TideCarSize", .1, 1, 4, 1, [] { return double(CarSize); }, [](double V) { CarSize = float(V); }).Starts(2.4);
 	P.Number(TEXT("Fine models from afar"), TEXT("%"), "TideFine", 10, 50, 400, 0, [] { return double(Fine); }, [](double V) { Fine = float(V); }).Starts(150);
 	P.Switch(TEXT("Beaten surfers fly off"), "TideWipeouts", [] { return bWipeouts; }, [](bool b) { bWipeouts = b; }).Starts(1);

@@ -144,6 +144,7 @@ public:
 	FString Say() const;
 
 private:
+	friend class ATideCrew;
 	/** Something that hits every frame counts as one steady hit. */
 	struct FHitBy { uint32 Who = 0; double At = -100; };
 	struct FJob
