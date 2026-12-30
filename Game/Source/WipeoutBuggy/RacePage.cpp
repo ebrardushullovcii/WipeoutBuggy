@@ -90,6 +90,19 @@ namespace RacePage
 		P.Action(TEXT("Pause as if the gamepad disconnected"), [Me] { if (ARaceController* C = Cast<ARaceController>(Me->World()->GetFirstPlayerController())) C->PauseForPad(); });
 		P.Number(TEXT("The sign at the end says this place, only to look at (0 is the real one)"), TEXT(""), NAME_None, 1, 0, 8, 0, [] { return (double)SRaceScreens::ShowPlace; }, [](double V) { SRaceScreens::ShowPlace = FMath::RoundToInt(V); }).Starts(0).Looks();
 		P.Action(TEXT("Wipe out right now"), [G] { if (ARaceDirector* R = G()) R->WipeOutPlayer(); });
+		// ---- Back on the road
+		Rule(P, TEXT("Back on the road after a fall or reset"), TEXT(" s"), "FallSeconds", .05, .1, 3, 2, 1);
+		Rule(P, TEXT("Back on the road after a wipeout"), TEXT(" s"), "WipeoutSeconds", .1, .1, 5, 1, 1);
+		Rule(P, TEXT("How far back a car returns on solid road"), TEXT(" m"), "ReturnBack", 1, 0, 15, 0, 1);
+		Rule(P, TEXT("How much forward speed it keeps"), TEXT("%"), "ReturnSpeed", 5, 0, 100, 0, 100);
+		Rule(P, TEXT("Speed on return, at most"), TEXT(" m/s"), "RespawnSpeed", 1, 0, 40, 0, 1);
+		Rule(P, TEXT("Missed jump: count skipped metres at this share of top speed"), TEXT("%"), "ReturnPace", 5, 30, 100, 0, 100);
+		Rule(P, TEXT("Missed jump: how far past the gap the car lands"), TEXT(" m"), "ReturnLanding", 1, 3, 10, 0, 1);
+		Rule(P, TEXT("Room for a run-up before a jump"), TEXT(" m"), "ReturnRunUp", 1, 10, 45, 0, 1);
+		Rule(P, TEXT("Health after a wipeout"), TEXT("%"), "ReturnHealth", 5, 25, 100, 0, 100);
+		Rule(P, TEXT("Protection after a fall or wipeout"), TEXT(" s"), "ReturnShield", .1, 0, 4, 1, 1);
+		Rule(P, TEXT("Drive through a returning rival for at least"), TEXT(" s"), "ReturnGhost", .1, .1, 4, 1, 1);
+
 		P.Action(TEXT("Race again"), [G, Me]
 		{
 			// Another number of rivals needs a fresh level. Everything else starts at once.

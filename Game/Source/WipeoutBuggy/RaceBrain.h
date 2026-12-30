@@ -41,6 +41,8 @@ struct FRaceBrain
 	bool bUseItem = false;
 };
 
+enum class ERaceRecovery { Fall, Jump, Shortcut, Asked, Wipeout };
+
 /** Everyone in the race, the player included. */
 struct FRacer
 {
@@ -61,8 +63,10 @@ struct FRacer
 	float Health = 100.f, MostHealth = 100.f;
 	float Mercy = 0.f, Down = 0.f, Fall = 0.f, Ghost = 0.f, Stuck = 0.f, Away = 0.f;
 	/** Where to come back after a fall. */
-	float BackS = 0.f, BackU = 0.f;
+	float BackS = 0.f, BackU = 0.f, BackSpeed = 0.f;
 	int32 BackCut = -1;
+	/** Choose the return before the car tumbles, while its position and speed still mean something. */
+	void PlanRecovery(const ARaceTrack& Road, float TopSpeed, ERaceRecovery Cause);
 	/** The shortcut it just left over the side, where, and until when that still counts as falling off. */
 	int32 OffCut = -1;
 	float OffCutS = 0.f, OffUntil = 0.f;
