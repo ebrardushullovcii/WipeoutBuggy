@@ -55,7 +55,7 @@ class IAssetRegistry { public: static IAssetRegistry* Get() { return nullptr; } 
 struct FAssetRegistryModule { IAssetRegistry& Get() const { static IAssetRegistry R; return R; } };
 struct FModuleManager { static FModuleManager& Get() { static FModuleManager M; return M; } bool IsModuleLoaded(FName) const { return false; } void* LoadModule(FName) { return nullptr; } template <class T> static T& GetModuleChecked(FName) { static T M; return M; } template <class T> static T& LoadModuleChecked(FName) { static T M; return M; } };
 // ---- looks
-class USkyLightComponent : public ULightComponentBase { ENGINE_CLASS(USkyLightComponent, ULightComponentBase) bool bRealTimeCapture = false; void SetIntensity(float) {} void RecaptureSky() {} void SetRealTimeCapture(bool) {} void SetCastShadows(bool) {} };
+class USkyLightComponent : public ULightComponentBase { ENGINE_CLASS(USkyLightComponent, ULightComponentBase) bool bRealTimeCapture = false; void SetIntensity(float) {} void RecaptureSky() {} void SetLightColor(FLinearColor) {} void SetLowerHemisphereColor(const FLinearColor&) {} void SetRealTimeCapture(bool) {} void SetCastShadows(bool) {} };
 struct FImageUtils { template <class V, class O> static void PNGCompressImageArray(int32, int32, const V&, O&) {} };
 // ---- a model put together in code: nothing is kept
 struct FVertexID { int32 I = -1; FVertexID() {} FVertexID(int32 i) : I(i) {} operator int32() const { return I; } }; struct FVertexInstanceID { int32 I = -1; FVertexInstanceID() {} FVertexInstanceID(int32 i) : I(i) {} operator int32() const { return I; } }; struct FPolygonGroupID { int32 I = -1; FPolygonGroupID() {} FPolygonGroupID(int32 i) : I(i) {} operator int32() const { return I; } }; struct FTriangleID { int32 I = -1; FTriangleID() {} FTriangleID(int32 i) : I(i) {} };
@@ -87,3 +87,7 @@ inline const FString GRHIAdapterName(TEXT("Harness card")), GRHIAdapterUserDrive
 class FDynamicRHI { public: const TCHAR* GetName() { return TEXT("Harness"); } }; inline FDynamicRHI* GDynamicRHI = nullptr;
 struct FTextureMemoryStats { int64 DedicatedVideoMemory = 0; }; inline void RHIGetTextureMemoryStats(FTextureMemoryStats&) {}
 struct FSystemResolution { int32 ResX = 1920, ResY = 1080, WindowMode = 1; }; inline FSystemResolution GSystemResolution; inline double GStartTime = 0;
+// ---- light and lens of the tower defense islands
+class ASkyLight : public AActor { ENGINE_CLASS(ASkyLight, AActor) USkyLightComponent* GetLightComponent() const { return nullptr; } };
+class APostProcessVolume : public AActor { ENGINE_CLASS(APostProcessVolume, AActor) FPostProcessSettings Settings; bool bUnbound = false; };
+namespace ConstructorHelpers { template <class T> struct FObjectFinder { T* Object = nullptr; explicit FObjectFinder(const TCHAR*) {} bool Succeeded() const { return Object != nullptr; } }; }
