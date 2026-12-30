@@ -32,8 +32,13 @@ bool FSafeFile::IsTest()
 	if (FParse::Value(Line, TEXT("ProfileDir="), Test)) return false;
 	// Nobody plays unattended or without a picture. So whatever only measures or exports something stays away from the real save, even if it isn't called a test.
 	if (FApp::IsUnattended() || !FApp::CanEverRender()) return true;
-	// Every test is called something with Test=. No list, because a new test that was forgotten in it would play with the real save.
-	return IsRunningCommandlet() || FCString::Stristr(Line, TEXT("Test=")) != nullptr;
+	if (IsRunningCommandlet() || FCString::Stristr(Line, TEXT("Test="))) return true;
+	// These also start on their own in a normal window, without a Test= argument.
+	// MapTour and RaceTrip award wins to get through the menus.
+	for (const TCHAR* Switch : { TEXT("MapTour"), TEXT("RaceTrip"), TEXT("RaceLook"), TEXT("LevelChangeTest"),
+		TEXT("SettingsTest"), TEXT("HiddenTest"), TEXT("MoveBoxes") })
+		if (FParse::Param(Line, Switch)) return true;
+	return FParse::Value(Line, TEXT("MoveBoxes="), Test);
 }
 
 TSharedPtr<FJsonObject> FSafeFile::Read(const FString& File)

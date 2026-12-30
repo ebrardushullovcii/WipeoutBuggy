@@ -1297,10 +1297,20 @@ namespace
 		Expect(FSafeFile::IsTest(), "a start that only measures something isn't a player's");
 		Expect(!FSafeFile::Folder().StartsWith(FPlatformProcess::UserSettingsDir()), "and it doesn't get to know where the real save is");
 		FApp::bPlayer = true;
-		SetCmd(Repo, "");
+		const std::string Dir = TempDir("own_save");
+		for (const std::string Flag : { "-MapTour", "-RaceTrip", "-RaceLook", "-LevelChangeTest", "-SettingsTest",
+			"-HiddenTest", "-MoveBoxes", "-MoveBoxes=Write", "-MenuTest=departure" })
+		{
+			SetCmd(Repo, "", Flag);
+			Expect(FSafeFile::IsTest(), Flag + " in a normal window must leave the profile alone");
+			Expect(FSafeFile::Folder() == FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("NoPlayer")),
+				Flag + " must also redirect race times and F1");
+			SetCmd(Repo, Dir, Flag);
+			Expect(!FSafeFile::IsTest() && FSafeFile::Folder() == FString(Dir.c_str()), Flag + " can use its own test profile");
+		}
+		SetCmd(Repo, "", "-windowed -RaceTripTo=Dam");
 		Expect(!FSafeFile::IsTest() && FSafeFile::Folder().StartsWith(FPlatformProcess::UserSettingsDir()), "somebody who plays still gets the real save");
 		FApp::bPlayer = false;
-		const std::string Dir = TempDir("own_save");
 		SetCmd(Repo, Dir);
 		Expect(!FSafeFile::IsTest() && FSafeFile::Folder() == FString(Dir.c_str()), "with a folder of its own it may save there");
 	}
