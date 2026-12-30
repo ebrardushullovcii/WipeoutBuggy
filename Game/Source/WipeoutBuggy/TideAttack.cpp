@@ -37,8 +37,8 @@ namespace Tide
 
 	// Per path, found by measuring with harness/tide/towers.cpp. It counts in full from the third step on.
 	static const float Edge[Kinds][2] = {
-		{ 1, 1 }, { 1, 1 }, { 1, 1 }, { 1, 1 }, { 1.3f, 1 }, { 1.35f, 1.4f }, { 1, .75f }, { 1.1f, 1.1f },
-		{ 1.15f, 1 }, { 1, 1 }, { 1.2f, 1.2f }, { 1.3f, 1 }, { .75f, 1 }, { 1.3f, 1 }, { 1, 1 }
+		{ 1, 1 }, { 1, 1 }, { 1.1f, .85f }, { 1, 1.1f }, { 1.3f, 1 }, { 1.35f, 1.4f }, { 1.3f, .8f }, { 1, 1.1f },
+		{ 1.15f, 1 }, { 1, 1 }, { 1.2f, 1.8f }, { 1.3f, 1.1f }, { .85f, 1.15f }, { 1.4f, 1.35f }, { 1, 1 }
 	};
 	float Match::Might(const Structure& T, const Arm& W) const
 	{
@@ -215,7 +215,7 @@ namespace Tide
 					if (W->Type == Volume)
 					{
 						constexpr float Talk[Steps+1] = { .15f, .22f, .28f, .4f, .52f, .66f, .85f };
-						if (I != G && (bNear || B >= 6)) { Give(Strong,Volume,Giver.Loud > 0 ? 1.4f : Talk[A]); T.Steady = true; }
+						if ((I != G || Giver.Merge >= 0) && (bNear || B >= 6)) { Give(Strong,Volume,Giver.Loud > 0 ? 1.4f : Talk[A]); T.Steady = true; }
 						if (I != G && B >= 1 && (bNear || B >= 5) && T.Type != Volume && T.Type != Bank) Best.push_back({ -T.Paid, I });
 					}
 					if (I == G || !bNear) { if (I == G && W->Type == Guard && B >= 4) T.Steady = true; if (!(W->Type == Light && B >= 6)) continue; }
@@ -594,7 +594,7 @@ namespace Tide
 			{
 				if (N++ >= (A >= 5 ? 8 : A >= 4 ? 5 : A >= 1 ? 2 : 1)) break;
 				Shoot(U->Pos,.4f);
-				Hurt(&T,*U,Blow,P*(B >= 1 ? 3.f : A >= 3 ? 3.5f : 1.5f));
+				Hurt(&T,*U,Blow,P*(B >= 1 ? 4.5f : A >= 3 ? 3.5f : 1.5f));
 				Push(*U,A >= 2 ? 310.f : 200.f,A >= 5);
 				if (A >= 3) Hold(*U,1.5f,A >= 5);
 				if (A >= 4) Weaken(*U,5,.6f);
@@ -616,7 +616,7 @@ namespace Tide
 		{
 			Shoot(First.Pos,.35f);
 			if (B >= 5) for (Unit* U : Group(T.Pos,Reach)) { U->Armour = 0; Weaken(*U,3,.15f); }
-			Hurt(&T,First,Blow,(B >= 3 ? 210.f : 30.f)*Might(T,W));
+			Hurt(&T,First,Blow,(B >= 3 ? 165.f : 28.f)*Might(T,W));
 			break;
 		}
 		default: break;
@@ -709,7 +709,7 @@ namespace Tide
 			case 8: Hold(*U,R.Hold,true); Hurt(&T,*U,Blow|Wind,Hit); Push(*U,R.Push,true); break;
 			case 9: if (U->Is(Flies)) U->Low = 4; Gather(*U); if (!U->Purse) U->Purse = 1; Hold(*U,R.Hold); Hurt(&T,*U,Shock,Hit); break;
 			case 10: U->Wet = 6; Hurt(&T,*U,Water|Blow,Hit); if (Which <= 8) Push(*U,R.Push,true); break;
-			case 11: if (U->Aloft()) break; Hold(*U,R.Hold,true); U->Shown = 1.e6f; Weaken(*U,4,.2f); Hurt(&T,*U,Heat|Blow,Hit); if (++Fines <= 8) Coins += int(std::lround(Tune.Income)); break;
+			case 11: if (U->Aloft()) break; Hold(*U,R.Hold,true); U->Shown = 1.e6f; Weaken(*U,4,.2f); Hurt(&T,*U,Heat|Blow,Hit); if (++Fines <= 8) Coins += int(std::lround(Pay())); break;
 			case 12: Gather(*U); U->Wet = 6; Chill(*U,4,R.Slow); Hold(*U,R.Hold,true); Hurt(&T,*U,Water,Hit); break;
 			case 13: if (Which%2) Push(*U,R.Push,true); else Hold(*U,1,true); Hurt(&T,*U,Blow,Hit); break;
 			default: break;
@@ -809,18 +809,18 @@ namespace Tide
 	// After a wave: pay, patches and gifts. Returns what the towers paid.
 	int Match::Evening()
 	{
-		int Pay = 0;
+		int Paid = 0;
 		bool bGift = false;
 		for (auto& T : Towers)
 		{
 			for (Arm* W : Arms(T))
 			{
 				W->Wait = W->Ramp = W->Rush = 0;
-				if (W->Type == Guard) Life = std::min(Full, Life + 1 + (W->B >= 1 ? 1 : 0) + (W->B >= 4 ? 1 : 0));
+				if (W->Type == Guard && !Rule().Pure) Life = std::min(Full, Life + 1 + (W->B >= 1 ? 1 : 0) + (W->B >= 4 ? 1 : 0));
 				if (W->Type == Bank)
 				{
-					constexpr float Rent[Steps+1] = { 24, 33, 40, 66, 84, 110, 140 };
-					Pay += int((Rent[W->A] + (W->A >= 2 ? std::min(60.f, float(Wave)*1.5f) : 0.f)) * (W->A >= 5 && Life*2 < Full ? 2.f : 1.f) * Tune.Income);
+					constexpr float Rent[Steps+1] = { 20, 29, 34, 58, 76, 100, 130 };
+					Paid += int((Rent[W->A] + (W->A >= 2 ? std::min(60.f, float(Wave)*1.5f) : 0.f)) * (W->A >= 5 && Life*2 < Full ? 2.f : 1.f) * Pay());
 					bGift |= W->A >= 6;
 				}
 			}
@@ -831,8 +831,8 @@ namespace Tide
 			int Best = -1, Path = 0, Price = 0;
 			for (int I = 0; I < int(Towers.size()); ++I) for (int P = 0; P < 2; ++P)
 				if (const int Cost = Towers[I].Price(P); Cost > Price && Cost <= 700) { Best = I; Path = P; Price = Cost; }
-			if (Best >= 0) { Coins += Price; const int Paid = Towers[Best].Paid; Upgrade(Best,Path); Towers[Best].Paid = Paid; }
+			if (Best >= 0) { Coins += Price; const int Worth = Towers[Best].Paid; Upgrade(Best,Path); Towers[Best].Paid = Worth; }
 		}
-		return Pay;
+		return Paid;
 	}
 }

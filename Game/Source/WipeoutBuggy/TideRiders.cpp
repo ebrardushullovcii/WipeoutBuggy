@@ -46,6 +46,7 @@ namespace Tide
 		U.Id = ++Ids;
 		U.Armour = Visitors[U.Type].Armour * (1 + float(Wave)*.05f);
 		U.Trick = 2.5f + Roll()*1.5f;
+		if (Rule().Boxes && !U.Boss() && !U.Is(Stays) && U.Id%4 == 0) U.Boxed = 1;
 		if (U.Type == Gouda) U.Ring = 24 + Wave/2;
 		if (U.Type == Castle || U.Type == Egg) { U.Trick = 5; U.Lane = 0; }
 	}
@@ -72,6 +73,7 @@ namespace Tide
 	{
 		if (U.Down > 0 || U.Is(Stays)) return 0;
 		float Pace = Visitors[U.Type].Pace * Tune.Speed * Grades[Level].Pace * PaceAt(U.Along, U.Way) * U.Spur;
+		Pace *= Rule().Pace;
 		if (Rushed > 0) Pace *= 1.6f;
 		if (U.Side > 0) return -Pace*.7f;
 		// The premiere, but bosses only stop to look.
@@ -126,6 +128,8 @@ namespace Tide
 				// Fighting your friends hurts you too.
 				if (N && !U.Boss()) Hurt(T,U,Blow,U.SideHit*.3f,true);
 			}
+			// Whoever has been here for long wants to go home: a lone surfer could otherwise change sides for ever.
+			U.Side -= Dt * (1 - U.Mood()) * 8;
 			if ((U.Side -= Dt) <= 0 && !U.Boss())
 			{
 				// Every shirt lasts shorter than the one before, so nobody wears them for ever.
@@ -219,12 +223,12 @@ namespace Tide
 			}
 		}
 		if (U.Type == Carrier) for (int I = 0; I < 4; ++I) Coming.push_back({ Kid, U.Along - float(I)*34, U.Way });
-		int Pay = Visitors[U.Type].Bounty;
+		int Drop = Visitors[U.Type].Bounty;
 		bool bStolen = false;
 		if (U.Type != Comber && !U.Boss())
-			for (Unit& F : Pack) if (F.Type == Comber && !F.Away() && &F != &U && Distance(F.Pos,U.Pos) < 135) { F.Purse += Pay; bStolen = true; break; }
-		if (U.Type == Comber) Pay += U.Purse*5/4; else if (!bStolen) Pay += U.Purse;
-		if (!bStolen) Coins += int(std::lround(Tune.Income * float(Pay)));
+			for (Unit& F : Pack) if (F.Type == Comber && !F.Away() && &F != &U && Distance(F.Pos,U.Pos) < 135) { F.Purse += Drop; bStolen = true; break; }
+		if (U.Type == Comber) Drop += U.Purse*5/4; else if (!bStolen) Drop += U.Purse;
+		if (!bStolen) Coins += int(std::lround(Pay() * float(Drop)));
 		++Popped; Charge = std::min(30,Charge+1);
 		return true;
 	}

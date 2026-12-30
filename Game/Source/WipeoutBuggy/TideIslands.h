@@ -59,6 +59,8 @@ namespace Tide
 	/** How far a place is inside the island's shore, negative in the sea. */
 	float Inland(int Map, Point P);
 
+	/** In a wave: whichever boss the island has for it. */
+	constexpr int Local = -2;
 	/** Riders of one kind, one after another. At is seconds after the wave starts. Road -1 lets the island decide. */
 	struct Group { int Type, Count; float Gap; float At = 0; int Road = -1; };
 	struct Set
@@ -77,8 +79,8 @@ namespace Tide
 	constexpr int Levels = 3;
 	constexpr Grade Grades[Levels] = { { 20, 30, 280, .5f, .9f }, { 30, 20, 240, .56f, 1.f }, { 40, 20, 200, .64f, 1.1f } };
 	constexpr int Written = 40;
-	/** Wave 1 is the first. Past the written ones a formula makes them, the same ones every time. */
-	const Set& WaveAt(int Number);
+	/** Wave 1 is the first. Past the written ones a formula makes them, the same ones every time. Bosses are the island's own. */
+	const Set& WaveAt(int Number, int Map);
 	/** How much more health riders have in this wave than in the first. */
 	float Growth(int Number, bool bBoss);
 }

@@ -1,6 +1,8 @@
 // Tests and measures the towers, riders and abilities of the overhead game. No Unreal needed.
 //   towers              checks every tower, upgrade, merge, ability and rider
 //   towers lab [seeds]  how much more a small team can take with two of each tower added, path by path and tier by tier
+//   towers games [count] [level]   whole games with random line-ups, and which towers the winners had
+//   towers rules [count] [level]   the same for every special rule
 //   towers merges       the same for merged pairs against the same two towers side by side
 #include "TideDefense.h"
 #include <algorithm>
@@ -57,24 +59,6 @@ namespace
 		for (int I = 0; I < int(G.Towers.size()); ++I) if (G.Pack.size() > 5 || (!G.Pack.empty() && G.Pack[0].Boss())) G.Use(I);
 		if (G.Pack.size() > 10) G.Ring();
 	}
-	/** Waves until the tank is empty, without buying anything. */
-	float Last(Match& G, int From)
-	{
-		G.Endless = true;
-		G.Skip(From);
-		while (!G.Finished() && G.Wave < 90)
-		{
-			G.Coins = 0;
-			G.Send();
-			for (int F = 0; G.State == Phase::Running; ++F)
-			{
-				G.Advance(1/20.);
-				if (F%10 == 0) Drive(G);
-				if (F > 20*600) { std::printf("stuck in wave %d with %s and %s at %.0f, side %.1f\n",G.Wave,G.Pack.empty() ? "nobody" : Visitors[G.Pack[0].Type].Name,Kits[G.Towers.back().Type].Name,G.Pack.empty() ? 0.f : G.Pack[0].Along,G.Pack.empty() ? 0.f : G.Pack[0].Side); std::fflush(stdout); std::_Exit(1); }
-			}
-		}
-		return float(G.Wave);
-	}
 	void Team(Match& G, unsigned& Dice, int Tier)
 	{
 		Put(G,Cannon,Tier,0,Dice); Put(G,Crab,Tier,0,Dice); Put(G,Zap,Tier,0,Dice);
@@ -125,6 +109,20 @@ namespace
 			Want(G.Upgrade(0,0) && G.Towers[0].A == 4 && G.Upgrade(0,1) && G.Towers[0].Mate.B == 4, Who + " upgrades either half");
 			G.Skip(9); G.Send(); G.Advance(25);
 			Want(G.Towers[0].Dealt > 100, Who + " hurts somebody");
+		}
+		for (int R = 0; R < Twisted; ++R)
+		{
+			Match G; G.Begin(5,1,R,1234); G.Coins += 5000;
+			int Free = 0; for (int K = 0; K < Kinds; ++K) Free += G.Allows(K);
+			Want(Free >= 5, std::string(Twists[R].Name) + " leaves enough towers");
+			for (int K = 0; K < Kinds; ++K) if (!G.Allows(K)) { Want(G.Build(K,{ 700,545 }) < 0, std::string(Twists[R].Name) + " keeps the others out"); break; }
+			unsigned Dice = 3; for (int K = 0; K < Kinds; ++K) if (G.Allows(K)) Put(G,K,4,0,Dice);
+			if (Twists[R].Most) Want(int(G.Towers.size()) <= Twists[R].Most, "a small crew stays small");
+			Want(G.Sell(0) != Twists[R].Pure, std::string(Twists[R].Name) + " sells as it should");
+			G.Coins = 0;
+			for (int I = 0; I < 6 && !G.Finished(); ++I) { G.Send(); for (int S = 0; S < 4000 && G.State == Phase::Running; ++S) G.Advance(.1); }
+			Want(G.Finished() || G.Wave >= 6, std::string(Twists[R].Name) + " goes on");
+			Want((G.Coins > 0) == !Twists[R].Purse[1], std::string(Twists[R].Name) + " pays as it should");
 		}
 		// Every rider alone against a mixed team. Nobody may get stuck or be impossible.
 		for (int R = 0; R < Riders; ++R) if (R != Castle && R != Egg)
@@ -201,21 +199,126 @@ namespace
 	}
 	void MergeLab(int Seeds)
 	{
-		struct Row { float Apart = 0, Together = 0; };
-		std::vector<Row> R(Merges*2);
+		std::vector<float> R(Merges*2*Kinds5*2);
 		Spread(int(R.size()),[&](int J)
 		{
-			const int M = J/2, T = J%2 ? 5 : 3;
-			for (int W : Where) for (int I = 0; I < Seeds; ++I) for (int F = 0; F < 2; ++F)
+			const int F = J%2, X = J/2%Kinds5, T = J/2/Kinds5%2 ? 6 : 4, M = J/2/Kinds5/2;
+			for (int W = 0; W < 2; ++W) for (int I = 0; I < Seeds; ++I)
 			{
-				Match G; G.Begin(W,1); unsigned D = 100+I;
-				Team(G,D,T-1);
-				const int X = Put(G,Recipes[M].A,T,0,D), Y = Put(G,Recipes[M].B,T,0,D,true);
-				if (F) { G.Coins = 5000; if (G.Fuse(X,Y) < 0) std::printf("no merge\n"); }
-				(F ? R[J].Together : R[J].Apart) += Last(G,4);
+				Match G; G.Begin(Where[W],1); unsigned D = 100+I;
+				Put(G,Cannon,0,T-1,D); Put(G,Zap,0,T-1,D,true); Put(G,Crab,T-1,0,D,true);
+				const int A = Put(G,Recipes[M].A,T,2,D), B = Put(G,Recipes[M].B,T,2,D,true);
+				if (F && G.Fuse(A,B) < 0) std::printf("no merge\n");
+				R[J] += Strength(G,Troubles[X])/(2.f*Seeds);
 			}
 		});
-		for (int J = 0; J < int(R.size()); ++J) std::printf("%-24s tier %d   apart %5.1f   merged %5.1f   %+5.1f\n",Recipes[J/2].Name,J%2 ? 5 : 3,R[J].Apart/(3.f*Seeds),R[J].Together/(3.f*Seeds),(R[J].Together-R[J].Apart)/(3.f*Seeds));
+		std::printf("How much more health a team can take once the pair has merged.\n%-32s","");
+		for (const auto& X : Troubles) std::printf("%8s",X.Name);
+		std::puts("    mean");
+		for (int M = 0; M < Merges; ++M) for (int T = 0; T < 2; ++T)
+		{
+			std::printf("%-24s tier %d ",Recipes[M].Name,T ? 6 : 4);
+			float Sum = 0;
+			for (int X = 0; X < Kinds5; ++X) { const float V = R[size_t(((M*2+T)*Kinds5+X)*2+1)]-R[size_t(((M*2+T)*Kinds5+X)*2)]; Sum += V/Kinds5; std::printf("%8.2f",std::pow(2.f,V)); }
+			std::printf("%8.2f\n",std::pow(2.f,Sum));
+		}
+	}
+}
+namespace
+{
+	/** A player who sticks to a few towers: five kinds, one main path each, finished one after the other. */
+	struct Fan5
+	{
+		std::vector<std::pair<int,int>> Kit;
+		unsigned Dice;
+		unsigned Roll() { Dice = Dice*1103515245u + 12345u; return Dice >> 9; }
+		std::vector<int> Plan;
+		void Shop(Match& G)
+		{
+			for (int Guard5 = 0; Guard5 < 80; ++Guard5)
+			{
+				int Low = -1, LowTier = 99;
+				for (int I = 0; I < int(G.Towers.size()); ++I)
+				{
+					const auto& T = G.Towers[I];
+					if (T.Merge >= 0) { for (int P = 0; P < 2; ++P) if (const int C = T.Price(P); C && T.Next(P).Tier < LowTier) { Low = I*2+P; LowTier = T.Next(P).Tier; } continue; }
+					const int Main = Plan[size_t(T.Id)], Now = Main ? T.B : T.A, Side = Main ? T.A : T.B;
+					if (Now >= 3 && Side < 2 && T.Price(1-Main) && Side < LowTier) { Low = I*2+1-Main; LowTier = Side; }
+					else if (T.Price(Main) && Now < LowTier) { Low = I*2+Main; LowTier = Now; }
+				}
+				const int Count = int(G.Towers.size());
+				const bool bMore = !G.Crowded() && (Count < 2 || (Count < 4+G.Wave/3 && Count < 16 && LowTier >= std::min(5,1+Count/3)));
+				if (bMore || Low < 0)
+				{
+					if (G.Crowded() || Count >= 18) { if (Low < 0) return; }
+					const auto K = Count < 2 ? Kit[size_t(Count)] : Kit[Roll()%Kit.size()];
+					if (K.first == Bank && std::count_if(G.Towers.begin(),G.Towers.end(),[](const Structure& T) { return T.Type == Bank; }) >= 3) { if (Low < 0) return; }
+					else
+					{
+						if (!G.Afford(Kits[K.first].Cost)) return;
+						const bool bHelp = K.first == Volume || (K.second && (K.first == Fan || K.first == Light));
+						Point P = Best(G,Kits[K.first].Reach,Dice);
+						if (bHelp && Count) for (int I = 0; I < 60; ++I) { const Point Q = G.Towers[Roll()%unsigned(Count)].Pos + Point{ float(Roll()%320)-160,float(Roll()%320)-160 }; if (G.Ground(Q) == Site::Clear) { P = Q; break; } }
+						const int I = G.Build(K.first,P);
+						if (I < 0) return;
+						Plan.resize(std::max(Plan.size(),size_t(G.Towers[I].Id)+1)); Plan[G.Towers[I].Id] = K.second;
+						continue;
+					}
+				}
+				if (!G.Afford(G.Towers[Low/2].Price(Low%2)) || !G.Upgrade(Low/2,Low%2)) return;
+				if (G.Wave > 12 && G.Afford(MergeCost*2)) for (int J = 0; J < int(G.Towers.size()); ++J) if (G.Fuse(Low/2,J) >= 0) break;
+			}
+		}
+	};
+	/** Random line-ups through whole games: which towers do the winners have? */
+	void Games(int Count, int Level, int Rule)
+	{
+		struct Tally { int Games = 0, Won = 0; double Waves = 0; };
+		std::vector<Tally> Path(Kinds*2), Merge(Merges);
+		std::vector<int> Won(Count), Wave(Count);
+		std::vector<std::vector<int>> Had(Count);
+		std::vector<std::vector<std::pair<int,int>>> Kit(Count);
+		Spread(Count,[&](int J)
+		{
+			Match G; G.Begin(J%Maps,Level,Rule,unsigned(J)*7919u+1);
+			Fan5 P{ {}, unsigned(J)*2654435761u+9, {} };
+			std::vector<std::pair<int,int>> All;
+			for (int K = 0; K < Kinds; ++K) if (G.Allows(K)) { All.push_back({ K,0 }); All.push_back({ K,1 }); }
+			while (P.Kit.size() < 5 && !All.empty())
+			{
+				const auto K = All[P.Roll()%All.size()];
+				// Start with something that shoots, and have something that reaches flyers.
+				if (P.Kit.size() < 2 && (K.first == Bank || K.first == Volume || K.first == Decoy || K.first == Signpost)) continue;
+				if (P.Kit.empty() && !Kits[K.first].Air) continue;
+				P.Kit.push_back(K);
+				All.erase(std::remove_if(All.begin(),All.end(),[&](auto X) { return X.first == K.first; }),All.end());
+			}
+			while (!G.Finished())
+			{
+				P.Shop(G); G.Send();
+				for (int F = 0; G.State == Phase::Running; ++F)
+				{
+					G.Advance(1/20.);
+					if (F%10 == 0) Drive(G);
+					if (Rule == 3 && F%60 == 0) P.Shop(G);
+					if (F > 20*900) { std::printf("stuck in game %d, wave %d\n",J,G.Wave); std::fflush(stdout); std::_Exit(1); }
+				}
+			}
+			Won[J] = G.State == Phase::Won; Wave[J] = G.Wave; Kit[J] = P.Kit;
+			for (const auto& T : G.Towers) if (T.Merge >= 0) Had[J].push_back(T.Merge);
+		});
+		int Total = 0; double Waves = 0;
+		for (int J = 0; J < Count; ++J)
+		{
+			Total += Won[J]; Waves += Wave[J];
+			for (auto K : Kit[J]) { auto& T = Path[K.first*2+K.second]; ++T.Games; T.Won += Won[J]; T.Waves += Wave[J]; }
+			std::sort(Had[J].begin(),Had[J].end()); Had[J].erase(std::unique(Had[J].begin(),Had[J].end()),Had[J].end());
+			for (int M : Had[J]) { auto& T = Merge[M]; ++T.Games; T.Won += Won[J]; T.Waves += Wave[J]; }
+		}
+		std::printf("%s, level %d: %d of %d won, wave %.1f on average\n",Twists[Rule].Name,Level,Total,Count,Waves/Count);
+		if (Rule) return;
+		for (int K = 0; K < Kinds*2; ++K) std::printf("%-14s %-15s games %4d   won %3.0f%%   wave %5.1f\n",Kits[K/2].Name,K%2 ? Kits[K/2].Right : Kits[K/2].Left,Path[K].Games,100.*Path[K].Won/std::max(1,Path[K].Games),Path[K].Waves/std::max(1,Path[K].Games));
+		for (int M = 0; M < Merges; ++M) std::printf("%-30s games %4d   won %3.0f%%   wave %5.1f\n",Recipes[M].Name,Merge[M].Games,100.*Merge[M].Won/std::max(1,Merge[M].Games),Merge[M].Waves/std::max(1,Merge[M].Games));
 	}
 }
 int main(int argc, char** argv)
@@ -224,6 +327,8 @@ int main(int argc, char** argv)
 	const int Seeds = argc > 2 ? std::max(1,std::atoi(argv[2])) : 2;
 	if (Mode == "lab") Lab(Seeds,argc > 3 ? 1 : 2);
 	else if (Mode == "merges") MergeLab(Seeds);
+	else if (Mode == "games") Games(argc > 2 ? Seeds : 400,argc > 3 ? std::atoi(argv[3]) : 1,0);
+	else if (Mode == "rules") for (int R = 0; R < Twisted; ++R) Games(argc > 2 ? Seeds : 120,argc > 3 ? std::atoi(argv[3]) : 1,R);
 	else Check();
 	return Failed ? 1 : 0;
 }

@@ -52,6 +52,18 @@ namespace Tide
 	extern const Rung Rungs[Kinds][2][Steps];
 	extern const int StepCost[Steps];
 	extern const Recipe Recipes[Merges];
+	// Special rules for a whole game, chosen next to the difficulty. The first is no rule at all.
+	struct Twist
+	{
+		const char *Name, *Line;
+		float Pay = 1, Large = 1, Pace = 1;
+		int Lives = 0, Most = 0;
+		int Purse[Levels] = { 0, 0, 0 }; // All the XP there is, when it isn't zero.
+		unsigned Banned = 0;             // One bit for each kind of tower.
+		bool Nonstop = false, Boxes = false, Dip = false, Parade = false, Pure = false;
+	};
+	constexpr int Twisted = 13;
+	extern const Twist Twists[Twisted];
 	extern const Visitor Visitors[Riders];
 	// One weapon. A merged tower has two, and each keeps its own upgrades.
 	struct Arm
@@ -106,14 +118,14 @@ namespace Tide
 		// Down is a twin waiting for the other, Under a dive, Soft a moment in which everything hurts more, Side a borrowed shirt.
 		float Down = 0, Under = 0, Soft = 0, Side = 0, SideHit = 0, Beat = 0, Lost = 0;
 		int Stage = 0, Ring = 0, Purse = 0, Throws = 0;
-		int Iced = 0, Worn = 0, Team = 0; // Iced 1 takes double damage, 2 also bursts. Team is what the shirt can do: 1 pompoms, 2 hand-me-downs, 4 trophies.
+		int Iced = 0, Boxed = 0, Worn = 0, Team = 0; // Iced 1 takes double damage, 2 also bursts. Team is what the shirt can do: 1 pompoms, 2 hand-me-downs, 4 trophies.
 		unsigned Struck = 0;
 		float SideFull = 0;
 		bool Linked = false;
 		bool Is(int What) const { return Visitors[Type].Is(What); }
 		bool Boss() const { return Is(Chief); }
 		bool Away() const { return Health <= 0 || Down > 0 || Under > 0 || Side > 0; }
-		bool Unseen() const { return Is(Hides) && Shown <= 0; }
+		bool Unseen() const { return (Boxed || Is(Hides)) && Shown <= 0; }
 		bool Aloft() const { return Is(Flies) && Low <= 0; }
 	};
 	// Whatever lies or moves on the road. Pace above zero runs up the road, against the riders.
@@ -150,7 +162,15 @@ namespace Tide
 		Phase State = Phase::Ready;
 		int Map = 0, Level = 1, Wave = 0, Life = TankLife, Coins = 240, Popped = 0, Saved = 0, Charge = 0, Sent = 0;
 		float Time = 0, Surge = -1, WaveAge = 0, Rushed = 0, Curtain = 0;
-		void Begin(int Which, int Difficulty);
+		/** Which of Twists, and what the lucky dip draws from. */
+		int Play = 0;
+		unsigned Banned = 0;
+		void Begin(int Which, int Difficulty, int Special = 0, unsigned Seed = 77);
+		const Twist& Rule() const { return Twists[Play]; }
+		bool Allows(int Type) const { return !(Banned >> Type & 1); }
+		bool Crowded() const { return Rule().Most && int(Towers.size()) >= Rule().Most; }
+		/** What 1 XP is worth in this game. */
+		float Pay() const { return Rule().Purse[Level] ? 0.f : Tune.Income * Rule().Pay; }
 		bool Send();
 		void Advance(double Seconds);
 		Site Ground(Point P) const;
@@ -183,6 +203,8 @@ namespace Tide
 		/** Riders of that one kind, when a wave was started that way. */
 		Set Special;
 	private:
+		void Bend(unsigned Seed);
+		float Calm = 0;
 		double Leftover = 0;
 		std::vector<int> Out;
 		std::vector<float> Were;
