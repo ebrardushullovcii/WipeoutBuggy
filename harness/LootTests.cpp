@@ -449,7 +449,7 @@ namespace
 		Quoted("Pinball", "PerWave", 2, TEXT("Two per wave"));
 		Quoted("CrabBombers", "Parts", 5, TEXT("Five parts"));
 		Quoted("DriveIn", "Seats", 40, TEXT("40 sit"));
-		Quoted("FireBrigade", "PerBucket", 10, TEXT("10 kills"));
+		Quoted("FireBrigade", "PerBucket", 10, TEXT("10 brigade kills"));
 		// Each alternative printed in the book must work on its own.
 		for (const FRecipe& R : Load.AllRecipes()) if (R.bReady)
 			for (FName Key : { R.Effect, R.Effect2 }) if (R.IsKey(Key))
