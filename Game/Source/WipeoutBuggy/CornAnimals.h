@@ -14,7 +14,8 @@ class FCornAnimals
 {
 public:
 	/** A new round starts like the first one: nobody there, and the same dice. */
-	void Clear() { All.Reset(); Dice.Reset(); Wait = 0.f; }
+	void Clear() { All.Reset(); Dice.Initialize(4711); Wait = 0.f; }
+	void Keep(struct FMapKeep& K);
 	void Step(const ARoundGame& Game, const FCornField& Field, float Dt);
 	/** Whoever has no model yet is drawn from a few plain shapes. */
 	void Draw(FPropArt& Art, TFunctionRef<bool(FName Piece)> Shows, TFunctionRef<void(const FVector& Middle, const FVector& Size, const FLinearColor& Color, bool bBall)> Plain);

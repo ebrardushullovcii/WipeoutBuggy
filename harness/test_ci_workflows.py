@@ -110,25 +110,58 @@ class WorkflowTests(unittest.TestCase):
             self.assertNotEqual(moved, scenery)
             self.assertNotEqual(key_after("Game/Tools/maps/Coast.json", "{}"), moved)
 
+    def test_map_job_compares_checkpoints_and_live_fights_separately(self):
+        steps = JOBS["saves"]["steps"]
+        checkpoint = next(step for step in steps if "--case=defense-maps" in step.get("run", ""))
+        self.assertNotIn("HARNESS_SYNC_PHYSICS", checkpoint.get("env", {}))
+        fight = next(step for step in steps if "--case=continue_minute" in step.get("run", ""))
+        self.assertEqual(fight["env"]["HARNESS_RESUME_MODE"], "endless")
+        self.assertEqual(fight["env"]["HARNESS_RESUME_AT"], "20")
+        self.assertEqual(fight["env"]["HARNESS_SYNC_PHYSICS"], "1")
+        self.assertNotIn("HARNESS_RESUME_MAP", fight["env"])
+
+    def test_defense_map_key_tracks_scenery_when_it_arrives(self):
+        script = next(step["run"] for step in JOBS["saves"]["steps"] if step.get("id") == "maps")
+        with tempfile.TemporaryDirectory() as tmp:
+            git = partial(run_git, tmp)
+            git("init", "-q")
+            output = Path(tmp, "output")
+
+            def key():
+                output.write_text("")
+                self.assertEqual(bash("set -o pipefail\n" + script, tmp, GITHUB_OUTPUT="output", **BUILD["env"]), 0)
+                return output.read_text().strip()
+
+            before = key()
+            path = Path(tmp, "Game/Tools/round_scenery.csv")
+            path.parent.mkdir(parents=True)
+            path.write_text("tree,12")
+            git("add", "Game/Tools/round_scenery.csv")
+            added = key()
+            self.assertNotEqual(before, added)
+            path.write_text("tree,18")
+            git("add", "Game/Tools/round_scenery.csv")
+            self.assertNotEqual(added, key())
+
     def test_check_always_runs_and_requires_all_four_parts(self):
         self.assertEqual(JOBS["check"]["if"], "always()")
-        self.assertCountEqual(JOBS["check"]["needs"], ["build", "tests", "smoke", "flyers", "play"])
+        self.assertCountEqual(JOBS["check"]["needs"], ["build", "tests", "smoke", "flyers", "play", "saves"])
         self.assertEqual(PARTS, 4)
         self.assertEqual(JOBS["play"]["strategy"]["matrix"]["part"], ["1", "2", "3", "4"])
         self.assertIn("ci_rounds.py collect", JOBS["check"]["steps"][-1]["run"])
 
     def test_only_an_explicit_skip_can_pass_with_skipped_jobs(self):
         script = JOBS["check"]["steps"][0]["run"]
-        passed = "success success success success"
-        skipped = "skipped skipped skipped skipped"
+        passed = "success success success success success"
+        skipped = "skipped skipped skipped skipped skipped"
         for event, build, needed, results, ok in [
             ("pull_request", "success", "false", skipped, True),
             ("push", "success", "false", skipped, False),
             ("pull_request", "failure", "false", skipped, False),
             ("pull_request", "success", "", skipped, False),
             ("push", "success", "true", passed, True),
-            ("pull_request", "success", "true", "success success success skipped", False),
-            ("pull_request", "success", "true", "success failure success success", False),
+            ("pull_request", "success", "true", "success success success success skipped", False),
+            ("pull_request", "success", "true", "success failure success success success", False),
         ]:
             with self.subTest(event=event, build=build, needed=needed, results=results):
                 code = bash(script, WORKFLOWS, GITHUB_EVENT_NAME=event, BUILD=build, NEEDED=needed, RESULTS=results)

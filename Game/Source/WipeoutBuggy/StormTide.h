@@ -41,6 +41,8 @@ public:
 	static AStormTide* Here(const UWorld* World) { return Cast<AStormTide>(Get(World)); }
 	static inline FStormWishes Wish;
 	static int32 PointsFor(int32 SweptCount);
+	/** A breaking wave has to be put back after the crowd, so every seat can find its rider. */
+	void KeepRiders(struct FMapKeep& K);
 
 	// ---- for the F1 menu
 	void TryWave();
@@ -93,6 +95,7 @@ private:
 	FTransform At(const FWave& W) const;
 	FVector MoonAt() const;
 
+	FRandomStream WaveDice;
 	TArray<FLane> Lanes;
 	TArray<FWave> Live;
 	TArray<FPop> Pops;

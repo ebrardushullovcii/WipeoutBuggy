@@ -46,6 +46,8 @@
 				}
 			}
 		}
+		if (const TSharedPtr<FJsonObject>* Tide = nullptr; Round->TryGetObjectField(TEXT("tide"), Tide))
+			Out.push_back("tide " + ToJsonStr(Tide->ToSharedRef()));
 		// What the map itself keeps, field by field
 		if (const TSharedPtr<FJsonObject>* Keeps = nullptr; Round->TryGetObjectField(TEXT("mapKeeps"), Keeps))
 			for (const auto& F : (*Keeps)->Values)
