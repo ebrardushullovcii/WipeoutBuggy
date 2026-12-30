@@ -151,11 +151,11 @@ void AMenuTest::FillTideTrip()
 	if (Leg++ == 0) Stops = {
 		{ TEXT("title"), 1.8f, [] { FGameModes::bShowUnfinished = true; }, [this] { return Menu->Current() == EMenu::Title; } },
 		{ TEXT("modes"), 1.3f, Go("Modes"), [this] { return Menu->Current() == EMenu::Modes; } },
-		{ TEXT("islands"), 1.8f, Go("TowerDefense"), [this] { return Menu->Current() == EMenu::Defense; } },
-		{ TEXT("never_left"), 600.f, Go("StartTide"), [] { return false; } }
+		{ TEXT("never_left"), 600.f, Go("TowerDefense"), [] { return false; } }
 	};
 	else if (Leg == 2) Stops = {
-		{ TEXT("there"), 6.f, [] {}, [this, In] { return In() && !Menu->Defense->bSetup; } },
+		{ TEXT("there"), 6.f, [] {}, [this, In] { return In() && Menu->Defense->bSetup; } },
+		{ TEXT("start"), 3.f, Go("StartTide"), [this, In] { return In() && !Menu->Defense->bSetup; } },
 		{ TEXT("pick"), 2.f, Click(1592, 189), [this, In] { return In() && Menu->Defense->Tool >= 0; } },
 		{ TEXT("built"), 4.f, Click(385, 365), [this, In] { return In() && Menu->Defense->Game.Towers.size() == 1; } },
 		{ TEXT("ask"), 1.f, [this] { Press(EKeys::Escape); }, [this] { return Menu->bAsking; } },
@@ -169,8 +169,8 @@ void AMenuTest::FillTideTrip()
 void AMenuTest::FillTideGame(bool bWin)
 {
 	struct FPlan { int Kind; float X, Y; };
-	static const FPlan Plan[] = { { Tide::Cannon, 590, 670 }, { Tide::Zap, 670, 350 }, { Tide::Ice, 760, 370 }, { Tide::Zap, 460, 380 }, { Tide::Light, 680, 650 },
-		{ Tide::Crab, 500, 650 }, { Tide::Whirlpool, 990, 640 }, { Tide::Zap, 520, 740 }, { Tide::Crab, 560, 370 }, { Tide::Light, 650, 740 } };
+	static const FPlan Plan[] = { { Tide::Cannon, 590, 670 }, { Tide::Zap, 670, 350 }, { Tide::Ice, 766, 370 }, { Tide::Zap, 460, 380 }, { Tide::Light, 688, 654 },
+		{ Tide::Crab, 492, 650 }, { Tide::Whirlpool, 990, 640 }, { Tide::Zap, 522, 746 }, { Tide::Crab, 560, 370 }, { Tide::Light, 652, 746 } };
 	int32 Difficulty = 0;
 	FParse::Value(FCommandLine::Get(), TEXT("TideLevel="), Difficulty);
 	// One win opens nothing yet but gives the first special rules, so that is what the tests look at.
@@ -236,21 +236,28 @@ void AMenuTest::FillTideGame(bool bWin)
 	if (bThere) Stops.RemoveAt(0, 2);
 	float Rush = 0;
 	FParse::Value(FCommandLine::Get(), TEXT("TideRush="), Rush);
-	const TFunction<void()> Turn = [Play, Board, Rush]
+	const TFunction<void()> Turn = [this, Play, Board, Rush]
 	{
 		Play();
-		if (FTideBoard* D = Board(); D && !D->bSetup) for (float T = 0; T < Rush * .1f && D->Game.State == Tide::Phase::Running; T += .1f) D->Game.Advance(.1f);
+		static double Told = 0;
+		if (FTideBoard* D = Board(); D && FPlatformTime::Seconds() - Told > 5)
+		{
+			Told = FPlatformTime::Seconds();
+			UE_LOG(LogTemp, Display, TEXT("TIDE: wave %d, state %d, %d towers, %d XP, %d lives, tool %d, chosen %d, page %d, cursor %.0f %.0f, card %d, asking %d"), D->Game.Wave, int(D->Game.State), int(D->Game.Towers.size()), int(D->Game.Coins), int(D->Game.Life), D->Tool, D->Selected, D->Page, D->Cursor.X, D->Cursor.Y, D->Card, int(Menu->bAsking));
+		}
+		// Through the board's own clock, so that it notices the end of a wave and of the game.
+		if (FTideBoard* D = Board(); D && !D->bSetup && Rush > 0 && D->Speed >= 3) D->Speed = 3 * Rush;
 	};
 	if (bWin)
 	{
 		for (const int Wave : { 3, 5, 10, 11, 15, 20 }) Stops.Add({ FString::Printf(TEXT("wave_%d"), Wave), 900.f, [this, Turn] { Always = Turn; }, During(Wave, 9.f), true, true });
 		Stops.Add({ TEXT("won"), 900.f, [] {}, [Board] { return Board() && Board()->Game.State == Tide::Phase::Won; }, false, true });
-		Stops.Add({ TEXT("stars"), 1.f, [this] { Always = nullptr; }, [Board, Difficulty] { const FTideBoard* D = Board(); return D && D->bSaved && D->Best[0][Difficulty] > 0 && D->Bendable(0); } });
+		Stops.Add({ TEXT("stars"), 12.f, [this] { Always = nullptr; }, [Board, Difficulty] { const FTideBoard* D = Board(); return D && D->bSaved && D->Best[0][Difficulty] > 0 && D->Bendable(0); } });
 	}
 	else
 	{
 		Stops.Add({ TEXT("lost"), 900.f, [this, Turn] { Always = Turn; }, [Board] { return Board() && Board()->Game.State == Tide::Phase::Lost; }, false, true });
-		Stops.Add({ TEXT("result"), 1.f, [this] { Always = nullptr; }, [Board] { const FTideBoard* D = Board(); return D && D->Game.Life == 0 && !D->Bendable(0); } });
+		Stops.Add({ TEXT("result"), 12.f, [this] { Always = nullptr; }, [Board] { const FTideBoard* D = Board(); return D && D->Game.Life == 0 && !D->Bendable(0); } });
 	}
 	Stops.Append({
 		{ TEXT("again"), .8f, [this] { Press(EKeys::Enter); }, Fresh },
