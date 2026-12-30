@@ -640,6 +640,53 @@ namespace
 		}
 	}
 
+	static void TestTowerPicksByMap(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("tower-picks"), Path = Dir + "/Profile.json";
+		WriteRaw(Path, R"({"version":1,"points":777,"unlocked":{"maps":["Redwater","Ship"]},
+			"lastChoice":{"map":"Coast","difficulty":"Hard","towers":["GiantFan","Freezer","WaterCannon"]},"futureFlag":true})");
+		const TArray<FName> Coast = { "GiantFan", "Freezer", "WaterCannon" }, Canyon = { "LightningTower", "Freezer" };
+		UProfile* P = NewProfile(Repo, Dir);
+		Expect(P->Loadout().Towers == Coast && P->TowersFor("Redwater") == Coast, "legacy order is the fallback on a new map");
+		FMenuPick Pick = P->Loadout();
+		Pick.Map = "Redwater"; Pick.Towers = Canyon;
+		P->Choose(Pick, true);
+		P = NewProfile(Repo, Dir);
+		Expect(P->Loadout().Map == "Redwater" && P->Loadout().Difficulty == "Hard" && P->Loadout().Towers == Canyon, "title keeps the last map, level and hotkeys");
+		Expect(P->TowersFor("Coast") == Coast && P->TowersFor("Redwater") == Canyon && P->TowersFor("Ship") == Canyon, "known maps keep their teams and an unplayed one follows the latest pick");
+		TSharedPtr<FJsonObject> Root;
+		Expect(FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(FString(ReadRaw(Path).c_str())), Root) && Root, "profile parses");
+		if (!Root) return;
+		const TSharedPtr<FJsonObject>* Last = nullptr;
+		const TArray<TSharedPtr<FJsonValue>>* OldKeys = nullptr;
+		Expect(Root->GetIntegerField(TEXT("version")) == 1 && Root->GetIntegerField(TEXT("points")) == 777 && Root->GetBoolField(TEXT("futureFlag"))
+			&& Root->TryGetObjectField(TEXT("lastChoice"), Last) && (*Last)->TryGetArrayField(TEXT("towers"), OldKeys) && OldKeys->Num() == 2
+			&& (*OldKeys)[0]->AsString() == TEXT("LightningTower") && (*OldKeys)[1]->AsString() == TEXT("Freezer"), "13.6 still has its ordered array, version and other fields");
+		UProfile::SpotsAsked = 1;
+		Pick.Map = "Coast"; Pick.Towers = P->TowersFor("Coast");
+		Expect(Pick.Towers == TArray<FName>{ "GiantFan" }, "F1 can temporarily limit spots");
+		P->Choose(Pick, true);
+		UProfile::SpotsAsked = 0;
+		Expect(P->TowersFor("Coast") == Coast, "restoring the spot limit brings back the full saved order");
+		UProfile::bMapTowers = false;
+		Expect(P->TowersFor("Redwater") == Pick.Towers, "F1 can use the shared choice");
+		Pick.Map = "Redwater"; P->Choose(Pick, true);
+		UProfile::bMapTowers = true;
+		Expect(P->TowersFor("Redwater") == Canyon, "using the shared choice leaves map picks intact");
+		P->StartFresh();
+		Expect(!P->InFile(TEXT("towersByMap")) && P->TowersFor("Coast") == P->Loadout().Towers, "starting fresh forgets map picks");
+
+		const std::string Other = TempDir("tower-picks-mixed");
+		WriteRaw(Other + "/Profile.json", R"({"version":1,"points":123,"lastChoice":{"map":"Coast","towers":["WaterCannon"]},
+			"towersByMap":{"Coast":["Freezer",3,"Gone","Decoy","Freezer","LightningTower"],"Redwater":["Gone","Decoy"],"Ship":{},"FutureMap":["FutureTower"]}})");
+		P = NewProfile(Repo, Other);
+		Expect(P->Points() == 123 && P->Notice.IsEmpty() && P->TowersFor("Coast") == TArray<FName>{ "Freezer", "LightningTower" }, "ignore locked, unknown, malformed and duplicate entries in place");
+		Expect(P->TowersFor("Redwater") == P->Loadout().Towers && P->TowersFor("Ship") == P->Loadout().Towers, "unusable teams fall back to the shared pick");
+		P->UnlockEverything();
+		Expect(P->TowersFor("Coast") == TArray<FName>{ "Freezer", "Decoy", "LightningTower" }, "unlocking a tower restores its key");
+		Expect(ReadRaw(Other + "/Profile.json").find("FutureTower") != std::string::npos, "unrecognized map entries survive a save");
+	}
+
 	static void TestProfileFullDiskRetry(const std::string& Repo)
 	{
 		const std::string Dir = TempDir("prof_full");
@@ -1196,22 +1243,58 @@ namespace
 			for (const FTuneLine& L : P->Pages[Page].Lines) Found += L.Key == Its && L.Get && L.Set && L.Default.IsSet() && !P->Changed(L);
 			Expect(Found == 1, "one untouched line for " + ToUtf8(*Its.ToString()) + ", got " + std::to_string(Found));
 		}
+		// And every car's own number: how fast the rivals go against it.
+		for (const FDataRow& Row : FGameData::Get().Table("cars").Rows)
+		{
+			const FName Car = Row.Name("Name"), Its(*(TEXT("Race") + FRaceData::CarKey(Car).ToString()));
+			int32 Found = 0;
+			for (const FTuneLine& L : P->Pages[Page].Lines) Found += L.Key == Its && P->Shows(L) && !P->Changed(L) && L.Get && FMath::IsNearlyEqual(L.Get(), Row.Num("RacePace") * 100.0, .01);
+			Expect(Found == 1 && Row.Num("RacePace") > 0.5f, "one line for the rivals against " + ToUtf8(*Car.ToString()) + ", got " + std::to_string(Found));
+		}
+		Expect(FMath::IsNearlyEqual(FRaceData::Get().CarOf("NoSuchCar"), 1.f), "a car without a number gets the buggy's rivals");
 		// The same goes for the lost wheel's two lines: always made, and hidden where no wheel lies.
 		int32 Wheels = 0;
 		for (const FTunePage& Q : P->Pages) if (Q.Name == TEXT("Race")) for (const FTuneLine& L : Q.Lines) if (L.Name.StartsWith(TEXT("Shopping cart's lost wheel"))) Wheels += L.Shown && !P->Shows(L);
 		Expect(Wheels == 2, "both lines of the lost wheel are made before a race, got " + std::to_string(Wheels));
 		const auto Line = [](UTunePanel* Of, const TCHAR* Key) -> FTuneLine& { for (FTunePage& Q : Of->Pages) for (FTuneLine& L : Q.Lines) if (L.Key == FName(Key)) return L; static FTuneLine None; return None; };
 		const FName Drain = "DownTheDrain";
+		FTuneLine& Pace = Line(P, TEXT("RaceCarDragster"));
+		Pace.Set(98.5);
+		Expect(Pace.Text().StartsWith(TEXT("98.5")), "F1 must show half a point of pace");
+		Pace.Change(1);
+		Expect(FMath::IsNearlyEqual(Pace.Get(), 99., .001), "one step changes the pace by half a point");
+		Line(P, TEXT("RaceLandingSeconds")).Set(2.3);
 		Line(P, TEXT("RacePaceDownTheDrainLong")).Set(123.); Line(P, TEXT("RaceHelpDownTheDrainLong")).Set(70.); Line(P, TEXT("RaceWaitDownTheDrain")).Set(35.);
 		const auto Has = [&] { return FMath::IsNearlyEqual(FRaceData::Get().PaceOf(Drain, true), 1.23f, .001f) && FMath::IsNearlyEqual(FRaceData::Get().HelpOf(Drain, true), .7f, .001f) && FMath::IsNearlyEqual(FRaceData::Get().WaitOf(Drain), .35f, .001f); };
 		Expect(Has(), "what F1 says is what the rivals drive by");
+		FTuneLine& Bumper = Line(P, TEXT("RaceBumperUpgradeHelp"));
+		FTuneLine& Dragster = Line(P, TEXT("RaceDragsterUpgradeHelp"));
+		Bumper.Set(50.);
+		Dragster.Set(75.);
+		const FRaceData& Data = FRaceData::Get();
+		Expect(FMath::IsNearlyEqual(Data.HelpOf(Drain, true, "BumperCar"), .35f) && FMath::IsNearlyEqual(Data.HelpOf(Drain, true, "Buggy"), .7f), "the bumper car gets its share of the edited course setting without changing the Buggy");
+		Expect(FMath::IsNearlyEqual(Data.HelpOf(Drain, true, "Dragster"), .525f), "the Dragster has its own share independent of the Bumper car");
+		FRaceHunt Hunt;
+		Hunt.Reset(18.f, 18.f, 0.f);
+		Hunt.Help = Data.HelpOf(Drain, true, "BumperCar");
+		Expect(FMath::IsNearlyEqual(Hunt.Copied(), 1.f), "the bumper car adjustment must leave a new car alone");
+		Hunt.SetCarTop(18.f, 18.f, 1.f);
+		Expect(Hunt.Copied() < 1.f && FMath::IsNearlyEqual(Hunt.Copied(), 1.f - .35f * Data.Rule("UpgradeEdge")), "the full bumper car still gets an advantage");
+		P->Reset(Bumper);
+		P->Reset(Dragster);
 		Expect(FMath::IsNearlyEqual(FRaceData::Get().PaceOf(Drain, false), FRaceData::Get().PlainPace(Drain, false), .0001f), "the race's usual length keeps its own number");
 		P->Save();
-		for (const TCHAR* Key : { TEXT("RacePaceDownTheDrainLong"), TEXT("RaceHelpDownTheDrainLong"), TEXT("RaceWaitDownTheDrain") }) P->Reset(Line(P, Key));
+		const auto Reset = [&](UTunePanel* Of)
+		{
+			for (const TCHAR* Key : { TEXT("RacePaceDownTheDrainLong"), TEXT("RaceHelpDownTheDrainLong"), TEXT("RaceWaitDownTheDrain"), TEXT("RaceCarDragster"), TEXT("RaceLandingSeconds") }) Of->Reset(Line(Of, Key));
+		};
+		Reset(P);
+		Expect(!P->Changed(Pace) && !P->Changed(Line(P, TEXT("RaceLandingSeconds"))), "reset returns the car settings to their defaults");
 		Expect(!Has() && FMath::IsNearlyEqual(FRaceData::Get().PaceOf(Drain, true), FRaceData::Get().PlainPace(Drain, true), .0001f), "a reset brings the table's number back");
 		UTunePanel* Next = NewTunePanel(Repo, File);
 		Expect(Has(), "the next start still knows them");
-		for (const TCHAR* Key : { TEXT("RacePaceDownTheDrainLong"), TEXT("RaceHelpDownTheDrainLong"), TEXT("RaceWaitDownTheDrain") }) Next->Reset(Line(Next, Key));
+		Expect(FMath::IsNearlyEqual(FRaceData::Get().CarOf("Dragster"), .99f, .001f) && FMath::IsNearlyEqual(FRaceData::Get().Rule("LandingSeconds"), 2.3f, .001f), "car pace and landing time survive a restart");
+		Reset(Next);
 	}
 
 	static void TestRiderSwitch(const std::string& Repo)
@@ -2127,6 +2210,29 @@ namespace
 		M.Spots.Begin(); M.Question(Paint); M.Spots.End();
 	}
 
+	// Adding two short specification lines grows a centred sign by two rows, so the buttons
+	// must come down by one row even when all the words would fit on a single line.
+	static void TestCarPriceDialog(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(TempDir("car_price_dialog"), P);
+		if (!R || !P) { Expect(false, "opened the garage"); return; }
+		auto* M = MenusOver(R);
+		M->W = 1920; M->H = 1080;
+		M->Asked.Title = TEXT("Buy the stretch limo?");
+		M->Asked.No = TEXT("Not yet"); M->Asked.Yes = TEXT("Buy it");
+		for (bool Pad : { false, true })
+		{
+			M->Asked.Text = TEXT("4,000 points.");
+			PaintQuestion(*M, Pad);
+			const float Before = M->Spots.MiddleOf("No").Y;
+			M->Asked.Text += TEXT("\nBuggy: 50 km/h\nLimo: 46 km/h");
+			PaintQuestion(*M, Pad);
+			const float After = M->Spots.MiddleOf("No").Y;
+			Expect(After >= Before + 38 && After == M->Spots.MiddleOf("Yes").Y, "both buttons clear both car descriptions");
+		}
+	}
+
 	/** A completely new player: Play asks once, and either answer leads on. With keys and with a gamepad. */
 	static void TestTutorialOffer(const std::string& Repo, bool bPad)
 	{
@@ -2391,6 +2497,10 @@ namespace
 		}
 		D->StartFrom(200.f);
 		FRacer& Me = D->Racers[D->PlayerId];
+		Me.Car->DriveThis("Dragster");
+		D->SetDriver("NanaNitro");
+		const float Grip = Me.Car->Tuning().SideGrip;
+		const float Steering = Me.Car->Tuning().TurnIn;
 		Me.Health = 43.25f;
 		D->Racers[0].Health = 17.f;
 		D->Racers[0].Brain.LipAsked = 25; // a jump that no longer exists on this version of the course
@@ -2419,6 +2529,21 @@ namespace
 		D->Restart();
 		Expect(FRaceMoment::Restore(*D, Report.ToSharedRef(), Why), "restore the report from disk");
 		Expect(D->FromMoment() && D->IsTest() && FMath::IsNearlyEqual(D->GetClock(), Clock), "replay clock and practice status");
+		const UBuggyTuning& Restored = Me.Car->Tuning();
+		Expect(Restored.LandingGrip > 0.f && FMath::IsNearlyEqual(Restored.SideGrip, Grip) && FMath::IsNearlyEqual(Restored.TurnIn, Steering), "a replay keeps the Dragster's race handling");
+		UTunePanel* Panel = W->GetGameInstance()->GetSubsystem<UTunePanel>();
+		int32 Changed = 0;
+		for (FTunePage& Page : Panel->Pages) for (FTuneLine& L : Page.Lines)
+		{
+			if (L.Key == "RaceBumperWalls" || L.Key == "RaceBumperUpgradeHelp" || L.Key == "RaceCarBuggy") Expect(!Panel->Shows(L), "a Dragster race hides the other cars' settings");
+			if (L.Key != "RaceLandingSeconds" || !Panel->Shows(L)) continue;
+			L.Set(2.3);
+			Expect(FMath::IsNearlyEqual(Me.Car->Tuning().LandingGripSeconds, 2.3f) && FMath::IsNearlyEqual(Me.Car->Tuning().SideGrip, Grip), "landing time changes live without stacking the extra grip");
+			Panel->Reset(L);
+			Expect(FMath::IsNearlyEqual(Me.Car->Tuning().LandingGripSeconds, FRaceData::Get().PlainRule("LandingSeconds")), "landing time resets live");
+			++Changed;
+		}
+		Expect(Changed == 1, "one landing time setting in the race");
 		Expect(D->Racers[0].Brain.LipAsked == -1, "no airborne lookup of a removed ramp");
 		ARaceCartWheel* Wheel = W->SpawnActor<ARaceCartWheel>();
 		Wheel->Race = D; Wheel->Number = 1;
@@ -4742,6 +4867,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "profile_wrong_and_huge_values", false, TestProfileWrongAndHugeValues },
 		{ "profile_negative_and_inf_points", false, TestProfileNegativeAndInfPoints },
 		{ "profile_older_and_future_versions", false, TestProfileOlderAndFutureVersions },
+		{ "tower_picks_by_map", false, TestTowerPicksByMap },
 		{ "profile_full_disk_retry", false, TestProfileFullDiskRetry },
 		{ "roundsave_roundtrip", true, TestRoundSaveRoundtrip },
 		{ "roundsave_chest_sites", true, TestChestSitesSurviveContinue },
@@ -4775,6 +4901,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "leave_full_retry", true, [](const std::string& RepoPath) { TestLeaveOnFullDisk(RepoPath, false, false); } },
 		{ "leave_full_mid_wave", true, [](const std::string& RepoPath) { TestLeaveOnFullDisk(RepoPath, true, false); } },
 		{ "leave_full_anyway", true, [](const std::string& RepoPath) { TestLeaveOnFullDisk(RepoPath, false, true); } },
+		{ "car_price_dialog", true, TestCarPriceDialog },
 		{ "tutorial_offer_keys", true, [](const std::string& Root) { TestTutorialOffer(Root, false); } },
 		{ "tutorial_offer_gamepad", true, [](const std::string& Root) { TestTutorialOffer(Root, true); } },
 		{ "tutorial_skipped_inside", true, TestTutorialSkippedInside },

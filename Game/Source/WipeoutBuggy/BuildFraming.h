@@ -10,7 +10,24 @@ namespace BuildFraming
 	inline float OverviewPitch = 43.f;
 	inline float MenuPercent = 21.f; // reserved only by the fixed side panel
 	inline float Margin = 15.f; // metres of building ground beyond the routes and squares
+	inline bool bFitCompare = true;
+	constexpr float CardWidth = 572.f, CardMargin = 22.f, CardGap = 58.f; // includes the 43 px pointer
 	inline float Focal(float Width) { return .5f * Width / FMath::Tan(FMath::DegreesToRadians(Fov * .5f)); }
+
+	// Values from 500 m up stand for map-wide effects. There is no local edge to show.
+	inline float LocalRadius(float Cm) { return Cm > 0.f && Cm < 50000.f ? Cm : 0.f; }
+
+	inline float MapPitch(float Distance, float MaxZoom)
+	{
+		const float T = FMath::Clamp((Distance / FMath::Max(1.f, MaxZoom) - .6f) * 2.5f, 0.f, 1.f);
+		return FMath::Lerp(Pitch, OverviewPitch, T * T * (3.f - 2.f * T));
+	}
+
+	inline FBox2f CompareSpace(float W, float Bottom, bool Left)
+	{
+		constexpr float Side = CardMargin + CardWidth + CardGap;
+		return FBox2f(FVector2f(Left ? Side : 18.f, 145.f), FVector2f(W - (Left ? 18.f : Side), Bottom - 12.f));
+	}
 
 	inline FBox2f PanelSpace(float W, float H, bool bLeft)
 	{
@@ -100,6 +117,22 @@ namespace BuildFraming
 			else Focus += FVector(DX, S * DY, -C * DY);
 		}
 	};
+
+	/** Reserve the side with more space. The card may still use the other side if both fit.
+	 * Start from the player's unmodified view each time, never from the animated camera. */
+	inline void CompareView(float W, float H, float Bottom, float MaxZoom, const FVector& Centre, float Radius, float Fill, FVector& Focus, float& Distance)
+	{
+		if (!bFitCompare || !LocalRadius(Radius)) return;
+		const FBox2f Room = CompareSpace(W, Bottom, Centre.X > Focus.X);
+		for (int32 I = 0; I < 8; ++I)
+		{
+			const float Before = Distance;
+			FFit Fit(W, H, Room, MapPitch(Distance, MaxZoom));
+			Fit.Include(Centre - Focus, Radius * 100.f / Fill);
+			Fit.Apply(Focus, Distance);
+			if (Distance == Before) break; // Only a change of pitch can require another fit.
+		}
+	}
 
 	inline void Overview(const FVector& Low, const FVector& High, float W, float H, float Bottom, FVector& Focus, float& Distance, bool bSidePanel = true)
 	{

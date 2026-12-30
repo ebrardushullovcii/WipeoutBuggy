@@ -278,7 +278,9 @@ def stripes(plan, g, old):
             if not len(D) or not len(W): continue
             # Where two blocks share a corner, its color is somewhere between theirs
             a, z = np.median(c[D[:, 0]], 0), np.median(c[W[:, 0]], 0); on = np.clip((c - a) @ (z - a) / ((z - a) @ (z - a)), 0, 1); some = dark | light | (np.linalg.norm(c - a - on[:, None] * (z - a), axis=1) < .07)
-            spot = lambda t: np.c_[s[t].mean(1), u[t].mean(1) * 40]   # 0.2 m across the road count like 8 m along it
+            # Follow the edge as the road widens. Keep the two sides apart in the search, even at equal distances from the edge.
+            out = np.sign(u) * (edge + 100)
+            spot = lambda t: np.c_[s[t].mean(1), out[t].mean(1) * 40]   # 0.2 m across the road count like 8 m along it
             kerb = np.flatnonzero(band & some[tri].all(1)); trees = [cKDTree(spot(t)) for t in (W, D)]; found = [t.query(spot(tri[kerb])) for t in trees]
             both = (found[0][0] < 8) & (found[1][0] < 8); kerb = kerb[both]
             if not len(kerb): continue

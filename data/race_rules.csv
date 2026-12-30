@@ -2,11 +2,20 @@ Name,Value,Unit,What
 CountSeconds,3,seconds,Lights before the start
 StartWindow,0.35,seconds,Press gas within this long before GO for a flying start
 StartBoost,0.35,share,Boost for a flying start
-CarHealth,100,health,The player's life ring. At zero the car wipes out and comes back with a full ring
+CarHealth,100,health,The player's life ring. At zero the car wipes out
 MercySeconds,1.6,seconds,After a hit nothing else can hurt you for this long
-WipeoutSeconds,2.2,seconds,From a wipeout to being back on the road
-RespawnSpeed,15,m/s,Speed after being put back on the road
+WipeoutSeconds,0.85,seconds,From a wipeout to being back on the road
+RespawnSpeed,15,m/s,Maximum speed after being put back on the road
 FallSeconds,0.55,seconds,From falling off to being back on the road
+ReturnLimit,3,seconds,Longest wait for the car to come back including a missed jump
+ReturnBack,4,m,How far back to put a car on solid road
+ReturnSpeed,0.8,share,How much forward speed a car can keep
+ReturnPace,0.55,share,Share of top speed used to pay for the remaining gap and landing
+ReturnLanding,4,m,Room past a gap for a car that missed the jump
+ReturnRunUp,20,m,Room to get up to speed before a jump
+ReturnHealth,1,share,How much of the ring comes back after a wipeout
+ReturnShield,1.2,seconds,Protection after a fall or wipeout but not a manual reset
+ReturnGhost,1.1,seconds,How long cars can drive through a returning rival
 RamMinSpeed,3,m/s,Slower bumps are just bumps
 RamPush,0.75,share,Sideways speed given per m/s of a ram after counting both weights
 RamSpin,6.5,m/s,A shove this hard spins the other one out
@@ -36,6 +45,10 @@ CarriedMost,2.5,times,Down the Drain: the flood carries rivals faster than they 
 PlaneHurry,0.9,share,Final Boarding Call: rivals wait for the player as in every race. But once reaching the plane before its door closes takes this share of what a rival's car can do it stops waiting and goes for the door. Without that the plane leaves without anybody in one race of five
 PlaneSpare,1,seconds,Final Boarding Call: such a rival drives just fast enough to be at the door this long before it closes. Whoever is on board before that is ahead of it. Below 0 switches the whole thing off
 SpeedChange,3.5,m/s²,How quickly a rival's top speed may change. Low hides the help
+LandingSeconds,1.5,seconds,How long the extra grip after a landing lasts for the cars that have RaceLandingGrip in cars.csv. It fades out over this time
+LandingMinAir,0.15,seconds,How long the wheels have to leave the ground for the extra grip to count
+SteeringResponse,0.75,share,How much of the change in RaceSteering applies to the speed at which the wheels turn
+SteeringFast,0.5,share,How much of the change in RaceSteering applies to the steering angle at top speed
 PaceSeconds,5,seconds,The player's usual speed is measured over about this long. Crashes and stops don't count
 MistakeBack,0.9,share,After a crash or a stop the rivals ahead give back this much of the way the player lost
 MistakeMost,4.5,seconds,But never more than the player usually drives in this time. So standing around isn't worth more than one bad crash
@@ -44,6 +57,8 @@ MistakeNew,5,seconds,After this long without trouble the next mistake counts ane
 HitLasts,8,seconds,A rival the player has hit doesn't chase for this long
 HitPace,0.8,share,And drives at this share of its speed for as long
 UpgradeEdge,0.03,share,How much of the player's speed the rivals don't copy when the car has every garage upgrade. Half of the upgrades give half of it
+BumperUpgradeHelp,0.5,share,How much of the course's upgrade advantage the bumper car gets. A new car is unchanged
+DragsterUpgradeHelp,0.5,share,How much of the course's upgrade advantage the dragster gets. A new car is unchanged
 PaceLeast,0.6,share,The usual speed never counts as less than this share of the car's top speed
 LastSeconds,35,seconds,Over the last part of the race the catching up fades away. This long at the player's usual speed
 LastPeace,12,seconds,Nobody attacks the player or throws anything this long before the finish
