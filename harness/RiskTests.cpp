@@ -13,6 +13,7 @@
 #include "Arsenal.h"
 #include "BossMoves.h"
 #include "AttackMarks.h"
+#include "CornCritics.h"
 #include "MapTables.h"
 #include <array>
 #include "BuggyPawn.h"
@@ -1079,8 +1080,109 @@ namespace
 
 	// ================================================================ 12-14b. Boss clip-timing bugs (separate case to verify fix PR!)
 
+	static void TestCrowdedCounters()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 181, "crowded-counters");
+		if (!Round || !Car) return;
+		Round->StartWave();
+		StepWorld(World, .1f);
+		Round->SkipQueue();
+		ACrowd& Crowd = *Round->Crowd();
+
+		// Defeating a marked pair must give exactly one chest, in either order.
+		for (int First : { 0, 1 })
+		{
+			Crowd.Clear();
+			Crowd.Spawn("Twins", 0, 80.f, 0.f, 1.f, 1.f).bChestCarrier = true;
+			Crowd.Special.PairUp();
+			Expect(Crowd.Surfers.Num() == 2, "both twins spawned");
+			if (Crowd.Surfers.Num() != 2) continue;
+			const int Before = Round->Loot()->MarkedDrops;
+			Crowd.Hurt(Crowd.Surfers[First], 1000.f, { INDEX_NONE, "Ram" });
+			Expect(Crowd.Alive() == 2 && Round->Loot()->MarkedDrops == Before, "one twin still fighting");
+			Crowd.Hurt(Crowd.Surfers[1 - First], 1000.f, { INDEX_NONE, "Ram" });
+			Expect(Crowd.Alive() == 0 && Round->Loot()->MarkedDrops == Before + 1, "marked twins lost their chest, first hit " + std::to_string(First));
+		}
+
+		// The saucer and Gouda remove guests without rolling their loot.
+		// Ordinary surfers can go, but a promised chest must stay in play.
+		Crowd.Clear();
+		Round->WaveSize = 100;
+		Crowd.Spawn("SurferKitchen", 0, 80.f, 0.f, 1.f, 1.f).bChestCarrier = true;
+		Crowd.Spawn("Surfer", 0, 81.f, 0.f, 1.f, 1.f);
+		Crowd.FillCells();
+		FCornCritics Critics;
+		Critics.Middle = Crowd.Surfers[0].Pos;
+		Critics.Loop.Score = 10;
+		Critics.Loop.Radius = 20.f;
+		Critics.Pick(*Round);
+		Expect(Crowd.Surfers[0].Mood != ESurferMood::Held && Crowd.Surfers[1].Mood == ESurferMood::Held, "the saucer must leave the marked guest");
+		Critics.Stop(*Round);
+
+		Crowd.Clear();
+		Crowd.Spawn("SurferKitchen", 0, 80.f, 0.f, 1.f, 1.f).bChestCarrier = true;
+		Crowd.Spawn("SurferLeader", 0, 81.f, 0.f, 1.f, 1.f);
+		Crowd.Spawn("Surfer", 0, 82.f, 0.f, 1.f, 1.f);
+		FSurfer& Mouse = Crowd.Spawn("PlanetGouda", 0, 83.f, 0.f, 1.f, 1.f);
+		Crowd.FillCells();
+		auto& Gouda = Crowd.Fresh.Meet(Mouse);
+		Gouda.bArrived = true;
+		Crowd.Fresh.Do(Mouse, Gouda, "Inhale");
+		for (int i = 0; i < 3; ++i) Gouda.Ring[i] = false;
+		for (int i = 0; i < 60; ++i) Crowd.Fresh.Move(Mouse, 1.f / 30.f);
+		Expect(!Crowd.Surfers[0].bDead && !Crowd.Surfers[1].bDead && Crowd.Surfers[2].bDead, "Gouda must leave the carrier and the leader");
+
+		// A car on a deck directly above the suitcase is near it in plan view
+		// only. Move there after the growl, before the teeth close.
+		Crowd.Clear();
+		FSurfer& Bag = Crowd.Spawn("ExcessBaggage", 0, 80.f, 0.f, 1.f, 1.f);
+		auto& Mind = Crowd.Fresh.Meet(Bag);
+		Mind.bArrived = true;
+		Mind.Stage = 2;
+		Bag.Health = .15f * Bag.MaxHealth;
+		Crowd.Fresh.Do(Bag, Mind, "Bite");
+		Car->State.GroundedWheels = 4;
+		Car->SetActorLocation(Bag.Pos + FVector(250, 0, 90));
+		Crowd.Fresh.Move(Bag, .2f);
+		Car->SetActorLocation(Bag.Pos + FVector(250, 0, 800));
+		const float Before = Round->Health;
+		for (int i = 0; i < 30; ++i) Crowd.Fresh.Move(Bag, 1.f / 30.f);
+		Expect(Round->Health == Before && Mind.Does != "Hang", "the suitcase bit through a deck");
+
+		// The other nine can still close the chain if a tower takes the
+		// highlighted one. There must still be a way to break through.
+		Crowd.Clear();
+		for (int i = 0; i < 10; ++i) Crowd.Spawn("ChainSurfer", 0, 80.f + i, 0.f, 1.f, 1.f);
+		Car->SetActorLocation(Crowd.Surfers[0].Pos + FVector(0, 0, 90));
+		Car->State.Velocity = FVector::ZeroVector;
+		auto& Ring = Crowd.Newer.Chains;
+		Expect(Ring.Hurry(), "no chain formed on the road");
+		if (!Ring.HasActive()) return;
+		FSurfer* Old = Crowd.Find(Ring.Weak);
+		Expect(Old != nullptr, "the chain started without a weak link");
+		if (!Old) return;
+		Crowd.Hurt(*Old, 1000.f, { INDEX_NONE, "Ram" });
+		Crowd.Now += Ring.Gait() * .6f;
+		Ring.Advance(.01f);
+		FSurfer* Next = Crowd.Find(Ring.Weak);
+		Expect(Ring.HasActive() && Next, "the chain lost its only weak link");
+		if (!Next) return;
+		const FVector2f Goal = Ring.Members.FindChecked(Next->Id).Goal;
+		Next->Pos = FVector(Goal.X, Goal.Y, Car->GetActorLocation().Z - 90.);
+		Car->SetActorLocation(Next->Pos + FVector(-100, 0, 90));
+		Car->State.Velocity = FVector(800, 0, 0);
+		Ring.Advance(.01f);
+		Expect(!Ring.HasActive() && Car->IsFree(), "ramming the replacement link did not free the car");
+	}
+
 	static void TestShortEventWaves()
 	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 191, "event-clocks");
+		if (!Round || !Car) return;
 		for (const char* Map : { "Ship", "Corn", "Airport", "Ski", "Moon" })
 		{
 			const FMapEventPlan* P = FMapTables::Event(FName(Map));
@@ -1092,6 +1194,7 @@ namespace
 				const std::string Label = std::string(Map) + " wave " + std::to_string(Wave);
 				FMapEventClock Clock;
 				const auto Step = [&](int N, bool Fighting, float Dt) { return Clock.Move(*P, N, 30, Endless, Fighting, Dt); };
+				if (Endless) Step(31, true, .1f); // pick up after the regular event
 				Expect(Step(Wave - 1, true, .1f) == EMapEventNews::Soon, Label + " gave no advance warning");
 				Step(Wave, true, P->Start - .5f);
 				Expect(Clock.Stage == EMapEvent::Soon, Label + " started too soon");
@@ -4899,6 +5002,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "held_from_driving_leaves_the_duck", TestHeldFromDrivingLeavesTheDuck },
 		// The classic bosses were known failures while the harness had no model data. Since it plays with the real crowd.json
 		// (pull request 434) they have their kinds and clip lengths, and both cases pass.
+		{ "crowded_counters", TestCrowdedCounters },
 		{ "short_event_waves", TestShortEventWaves },
 		{ "boss_attack_marks", TestAttackMarks },
 		{ "boss_classic_core_moves", TestClassicBossesCoreMoves },

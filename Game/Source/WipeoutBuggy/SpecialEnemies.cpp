@@ -499,7 +499,12 @@ void FSpecialEnemies::Beaten(FSurfer& S, const FDamageFrom& From)
 		break;
 	case ESpecialJob::Twin:
 		// Both are done, and only one of them counts.
-		if (FSurfer* O = ById(J->Partner); O && !O->bDead) Crowd->Leave(*O, FMath::Max((float)(S.GoneAt - Crowd->Clock()), 0.5f));
+		if (FSurfer* O = ById(J->Partner); O && !O->bDead)
+		{
+			// Only the second defeat pays out, whichever half wore the badge.
+			S.bChestCarrier |= O->bChestCarrier;
+			Crowd->Leave(*O, FMath::Max((float)(S.GoneAt - Crowd->Clock()), 0.5f));
+		}
 		if (!Round->Detail("twins_hug", S.Pos, 1.5f)) Round->Noise("TwinDown", S.Pos);
 		break;
 	case ESpecialJob::Roller: Round->Noise("TireFalls", S.Pos); break;

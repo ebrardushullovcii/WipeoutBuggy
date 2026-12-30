@@ -156,18 +156,29 @@ void FChainRings::Advance(float Dt)
 	if (!Car || Round->IsOver()) { End(); return; }
 	TArray<FSurfer*> All = Of(Active);
 	int32 Able = 0;
+	// A tower can take out the weak link while the others still have
+	// enough hands to catch the car. Keep the opening next to that gap.
+	const FMember* Old = Members.Find(Weak);
+	const int32 Gap = Old ? Old->Slot : Slots / 2;
+	int32 Best = Slots + 1;
 	FSurfer* Weakest = nullptr;
 	for (FSurfer* S : All)
 	{
 		const FMember* M = Members.Find(S->Id);
 		if (!M || M->Slot == INDEX_NONE || !Ready(*S)) continue;
 		++Able;
-		if (S->Id == Weak) Weakest = S;
+		const int32 D = FMath::Abs(M->Slot - Gap);
+		if (D < Best) { Best = D; Weakest = S; }
 	}
-	if (Able < Least) { End(); return; }
+	if (Able < Least || !Weakest) { End(); return; }
 
 	const FVector At = Car->GetActorLocation(), Drive = Car->GetState().Velocity;
 	const float Time = (float)(Now - Since), Whole = Gait(), CloseSeconds = Whole * (1.f - RunShare - LinkShare);
+	if (Weakest->Id != Weak && Phase != EPhase::Hold && Phase != EPhase::Gaze)
+	{
+		Weak = Weakest->Id;
+		if (Phase == EPhase::Close) Show(*Weakest, "Chain_Weak", Since, 1.6f / CloseSeconds);
+	}
 	const FVector2f Speed = Flat(Drive);
 	Half = Phase == EPhase::Run || Phase == EPhase::Link ? Wide : Tight;
 	switch (Phase)
@@ -189,7 +200,7 @@ void FChainRings::Advance(float Dt)
 		{
 			Enter(EPhase::Close);
 			Round->Detail("chain_close", At, 1.f);
-			if (Weakest) Round->Detail("chain_weak", Weakest->Pos, 3.f);
+			Round->Detail("chain_weak", Weakest->Pos, 3.f);
 			for (FSurfer* S : All) if (Ready(*S)) Show(*S, S->Id == Weak ? FName("Chain_Weak") : FName("Chain_Close"), Since, 1.6f / CloseSeconds);
 		}
 		break;
@@ -223,7 +234,7 @@ void FChainRings::Advance(float Dt)
 	const float Fast = Speed.Size();
 	if (!Airborne(*Car))
 	{
-		const FMember* W = Weakest ? Members.Find(Weakest->Id) : nullptr;
+		const FMember* W = Members.Find(Weak);
 		// The car is wider than one surfer. Whoever aims at the weak one gets through, even if the bumper touches the next one first.
 		const bool bAims = W && W->bLinked && Fast > 300.f && FVector2f::DotProduct(Speed.GetSafeNormal(), (Weakest->Flat() - Flat(At)).GetSafeNormal()) > 0.8f;
 		bool bThrough = false, bCaught = false;

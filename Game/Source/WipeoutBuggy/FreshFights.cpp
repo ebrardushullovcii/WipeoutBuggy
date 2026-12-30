@@ -566,6 +566,15 @@ bool FFreshBosses::Baggage(FSurfer& S, FMind& M, float Dt)
 	S.Boss.Haste = M.Stage == 0 ? 1.f : (M.Stage == 1 ? N(TEXT("MiddleSpeed"), 4.2f) : N(TEXT("SmallSpeed"), 10.f)) / FMath::Max(S.Info->Speed, .1f);
 	if (M.Stage > 0) { S.Weak = M.Stage == 1 ? N(TEXT("MiddleHits"), .6f) : N(TEXT("SmallHits"), .25f); S.WeakUntil = Now() + .5; }
 
+	// The gap to the bumper is horizontal. A grounded car may be on a
+	// bridge above us. Check the small shell's height again at contact.
+	const auto CanBite = [&](float Gap)
+	{
+		if (!CarDown() || Round->GapToCar(S.Pos) >= Gap) return false;
+		const double Z = Car()->GetActorLocation().Z - S.Pos.Z;
+		return Z >= -300. && Z <= 240.;
+	};
+
 	// ---- bursting: the next one jumps out
 	if (M.Does == "Burst_1" || M.Does == "Burst_2")
 	{
@@ -641,7 +650,7 @@ bool FFreshBosses::Baggage(FSurfer& S, FMind& M, float Dt)
 		TurnTo(S, To, 300.f, Dt);
 		if (Frame(M, 19.f))
 		{
-			if (Car() && CarDown() && Round->GapToCar(S.Pos) < 330.f) { Round->HurtCar(N(TEXT("BiteDamage"), 5.f) * S.Hits, S.Info->Name.ToString(), &S); Round->Noise("BaggageBite", S.Pos); Do(S, M, "Hang"); M.Clip = "Small_Hang"; return true; }
+			if (CanBite(330.f)) { Round->HurtCar(N(TEXT("BiteDamage"), 5.f) * S.Hits, S.Info->Name.ToString(), &S); Round->Noise("BaggageBite", S.Pos); Do(S, M, "Hang"); M.Clip = "Small_Hang"; return true; }
 			Round->Noise("BaggageBite", S.Pos);
 		}
 		if (M.Time >= 29.f * Art30) { Over(S, M); FromHere(S); }
@@ -692,7 +701,7 @@ bool FFreshBosses::Baggage(FSurfer& S, FMind& M, float Dt)
 			const float Room = Crowd->Room(S.Road, S.Along);
 			S.Off = FMath::Clamp(FMath::Sin((float)Now() * N(TEXT("ZigzagPace"), 3.2f)) * N(TEXT("ZigzagWide"), 3.5f) * 100.f, -Room, Room);
 		}
-		if (Wants(M, "Bite", CarDown() && Round->GapToCar(S.Pos) < 260.f && Now() > S.RammedUntil && !S.bSwinging)) { Do(S, M, "Bite"); M.Clip = "Small_Bite"; M.Rest.Add("Bite", N(TEXT("BiteEvery"), 7.f)); return true; }
+		if (Wants(M, "Bite", CanBite(260.f) && Now() > S.RammedUntil && !S.bSwinging)) { Do(S, M, "Bite"); M.Clip = "Small_Bite"; M.Rest.Add("Bite", N(TEXT("BiteEvery"), 7.f)); return true; }
 		return false;
 	}
 	if (S.bSwinging) return false;
@@ -978,6 +987,8 @@ bool FFreshBosses::Mouse(FSurfer& S, FMind& M, float Dt)
 				const FVector2f In = (S.Flat() - O->Flat()).GetSafeNormal();
 				if (FVector2f::Distance(S.Flat(), O->Flat()) > 900.f) { if (O->Info->PushTaken > .3f) Crowd->KnockDown(*O, FVector(In.X * 750.f, In.Y * 750.f, 220.f)); continue; }
 				const int32 Hole = M.Ring.Find(false);
+				// Swallowed surfers leave without dropping loot. Keep the prize hunt playable.
+				if (O->bChestCarrier || O->Info->Name == "SurferLeader") continue;
 				if (Hole == INDEX_NONE || O->Info->PushTaken < .5f || Caught >= FMath::RoundToInt(N(TEXT("InhaleCatches"), 3.f))) continue;
 				M.Ring[Hole] = true;
 				Round->Noise("GoudaCatches", S.Pos);

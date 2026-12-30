@@ -166,12 +166,14 @@ namespace ArsenalPage
 		P.Choice(TEXT("Full chest: without asking, for this round"), NAME_None, [] { TArray<FString> All; for (int32 i = 0; i < 4; ++i) All.Add(ALootField::NameOf(EFullPrize(i))); return All; },
 			[G] { const ARoundGame* R = G(); return R && R->Loot() ? int32(R->Loot()->Always) : 0; }, [G](int32 I) { if (ARoundGame* R = G()) if (R->Loot()) R->Loot()->Always = EFullPrize(FMath::Clamp(I, 0, 3)); });
 		P.Switch(TEXT("Show the carrier and chest badge"), "ShowCarriers", [] { return ALootField::bShowCarriers; }, [](bool b) { ALootField::bShowCarriers = b; }).Starts(1).EveryCar();
-		P.Action(TEXT("Bring a marked armored surfer near the car"), [G] { if (ARoundGame* R = G()) R->DropSurfers(1, "SurferKitchen", true); }, [G]
+		const auto Marked = [G]
 		{
 			int32 N = 0;
 			if (const ARoundGame* R = G()) for (const FSurfer& S : R->Crowd()->Surfers) N += S.bChestCarrier && !S.bDead;
 			return FString::Printf(TEXT("%d marked"), N);
-		});
+		};
+		P.Action(TEXT("Bring a marked armored surfer near the car"), [G] { if (ARoundGame* R = G()) R->DropSurfers(1, "SurferKitchen", true); }, Marked);
+		P.Action(TEXT("Bring marked twins near the car"), [G] { if (ARoundGame* R = G()) R->DropSurfers(1, "Twins", true); }, Marked);
 		const auto ShareLine = [&P](const TCHAR* Title, FName Key, float& Override)
 		{
 			const float Usual = FGameData::Get().Rule(Key);

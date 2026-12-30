@@ -68,7 +68,7 @@ Then bring in the models with `Game\Tools\Import-Enemies.ps1`. Without them, a n
 
 - **A chain of 8 to 10 is an arc in front of the car, open behind.** The buggy is too long for a whole ring of 10. So backing out works too.
 - **A fast car gets away.** They run at most 4 times their usual speed. In the test, 15 m/s straight ahead was caught and 25 m/s wasn't.
-- **The weak one is 35 to 75° to one side,** so you have to steer. A yellow ring marks him for a moment. The two on each side of him count as well if you aim at him.
+- **The weak one is 35 to 75° to one side,** so you have to steer. A yellow spot follows him as the chain closes. If he goes down, a neighbour takes his place. The two on each side of him count as well if you aim at him.
 - **Only one ring at a time,** and none close to the tank.
 - **The chest rides without moving,** as part of the leader's mesh.
 
