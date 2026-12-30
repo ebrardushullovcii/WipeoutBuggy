@@ -159,6 +159,7 @@ namespace
 		const FPay Lost = P->FinishRound(Short(false));
 		Expect(Lost.Opened.Num() == 1 && Lost.Opened[0] == "Tower_Decoy" && P->Owns("Tower", "Decoy"), "the tutorial brings the first tower, also when it's lost, got " + Names(Lost.Opened));
 		Expect(Lost.Points == 200 && P->Points() == 200, "and its 200 points, got " + std::to_string(Lost.Points));
+		Expect(P->BeforeFirstMapResult(), "the first map still gets the short card explanations after the tutorial");
 		Expect(P->Stars() == 0 && !P->HasWon("Coast") && P->BestWave("Coast", "Easy") == 0 && P->Rounds() == 1, "the tutorial is no record and no star");
 		Expect(!P->OwesStart() && !P->StartPoints() && !P->OffersTutorial(), "nothing of it is still to come");
 
@@ -172,11 +173,13 @@ namespace
 		}
 		Expect(P->EarlyGift() == "Tower_RampTower" && P->Stars() == 0 && !P->CanRace("Redwater"), "the first whole round still has its tower to bring");
 		const FPay Next = P->FinishRound(Full("Medium", false, 12));
+		Expect(!P->BeforeFirstMapResult(), "the first loss ends the card explanations");
 		Expect(Next.Opened.Num() == 1 && Next.Opened[0] == "Tower_RampTower" && Next.Points == UProfile::PointsFor(Full("Medium", false, 12), false), "and brings it, also when it's lost, with its own points only, got " + Names(Next.Opened));
 
 		// It's all in the file, and comes back.
 		Expect(FileOf(Dir).find("firstHour") != std::string::npos, "a new start is written into its file");
 		P = Open(Repo, Dir);
+		Expect(!P->BeforeFirstMapResult(), "the explanations stay off after loading");
 		Expect(P->IsNewStart() && !P->OwesStart() && P->Owns("Tower", "Decoy") && P->Owns("Tower", "RampTower") && !P->Owns("Tower", "HermitCrab"), "a new start comes back from its file as it was");
 
 		const FPay Easy = P->FinishRound(Full("Easy", true));

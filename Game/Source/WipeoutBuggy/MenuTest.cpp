@@ -32,6 +32,7 @@
 #include "LookOne.h"
 #include "LootField.h"
 #include "MovingWater.h"
+#include "Newcomers.h"
 #include "MergedTowers.h"
 #include "RoundSave.h"
 #include "TimerManager.h"
@@ -1273,6 +1274,30 @@ void AMenuTest::Fill()
 						break;
 					}
 				}, [this] { return Round->Loot()->Chests().ContainsByPredicate([](const FChest& C) { return C.Stay >= ALootField::CarrierSeconds(); }); } }
+		};
+		return;
+	}
+	if (Name == TEXT("firstcards"))
+	{
+		// A real card choice, followed by a ready Sharknado recipe. No wait for random drops.
+		const auto Open = [this] { ++Round->Loot()->Opened; FNewcomers::OpenedChest(); Round->Loot()->Open(); };
+		Stops = {
+			{ TEXT("new_driver"), 3.f, [this] { FFirstHour::AskedOn = 1; Me().SkipTutorial(); Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen() && Me().BeforeFirstMapResult(); }, false },
+			{ TEXT("first_pick"), 2.f, Open, [this] { return Round->IsPicking() && FNewcomers::FirstPick(*Round); } },
+			{ TEXT("take"), 1.6f, Keys({ EKeys::One }), [this] { return !Round->IsPicking(); }, false },
+			{ TEXT("first_merge"), 2.f, [this, Open]
+				{
+					FLoadout& L = Round->Arms()->Load;
+					L.Give("SharkPack", 5); L.Give("TornadoDrift", 5); L.Give("MoreAtOnce", 3);
+					L.Clock += FLoadout::WaitForMerge() + 1.;
+					Round->Arms()->Refresh(); Open();
+				}, [this] { return Round->Loot()->Asks().Contains("Sharknado") && FNewcomers::FirstMerge(*Round) && !FNewcomers::FirstPick(*Round); } },
+			{ TEXT("merged"), 2.f, Keys({ EKeys::Gamepad_FaceButton_Bottom }), [this]
+				{
+					const FLoadout& L = Round->Arms()->Load;
+					return L.WeaponLevel("Sharknado") && !L.WeaponLevel("SharkPack") && !L.WeaponLevel("TornadoDrift") && L.EffectLevel("MoreAtOnce") == 3 && !FNewcomers::FirstMerge(*Round);
+				} },
+			{ TEXT("next_pick"), 2.f, Keys({ EKeys::Enter }), [this] { return Round->IsPicking() && Round->Loot()->Offers().Num() && !FNewcomers::FirstPick(*Round); } }
 		};
 		return;
 	}

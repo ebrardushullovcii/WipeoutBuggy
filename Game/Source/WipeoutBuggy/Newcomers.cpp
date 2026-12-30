@@ -1,6 +1,9 @@
 // What tells somebody new about enemies and chests the first time. See Newcomers.h.
 #include "Newcomers.h"
+#include "Arsenal.h"
 #include "Crowd.h"
+#include "LootField.h"
+#include "Profile.h"
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
 #include "RoundGame.h"
@@ -60,6 +63,26 @@ int32 FNewcomers::HowManyMet() { return Seen().Enemies.Num(); }
 void FNewcomers::ForgetAll() { Seen().Enemies.Reset(); Seen().Weapons.Reset(); Seen().Chests = 0; Seen().Save(); }
 bool FNewcomers::NamesChests() { return bChests && Seen().Chests < NamedChests; }
 void FNewcomers::OpenedChest() { if (Seen().Chests < NamedChests) { ++Seen().Chests; Seen().Save(); } }
+
+bool FNewcomers::FirstPick(const ARoundGame& Round)
+{
+	if (bPreviewCards) return true;
+	if (Round.Loot()->Opened != 1 || Seen().Chests != 1) return false;
+	const UProfile* Me = UProfile::Get(&Round);
+	return Me && Me->BeforeFirstMapResult();
+}
+
+bool FNewcomers::FirstMerge(const ARoundGame& Round)
+{
+	if (bPreviewCards) return true;
+	const UProfile* Me = UProfile::Get(&Round);
+	if (!Me || !Me->BeforeFirstMapResult() || Round.Arms()->Load.Merged.Num() || Round.Loot()->HasDeclinedMerge()) return false;
+	if (!Me->Stickers()) return true;
+	// A driver who already merged in the tutorial has that weapon's sticker.
+	for (const FDataRow& R : FGameData::Get().Table("super_weapons").Rows)
+		if (Me->HasSticker(FName(*R.Cells[0]))) return false;
+	return true;
+}
 
 bool FNewcomers::KnowsWeapon(FName Which) { return Seen().Weapons.Contains(Which); }
 

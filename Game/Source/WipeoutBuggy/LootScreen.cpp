@@ -5,6 +5,7 @@
 #include "Crowd.h"
 #include "LootField.h"
 #include "NameSpelling.h"
+#include "Newcomers.h"
 #include "RoundGame.h"
 #include "Surprises.h"
 #include "WeaponAct.h"
@@ -473,7 +474,7 @@ void FLootScreen::Paint(FPainter& P, ARoundGame& Round, FSpots& Spots, float InW
 		int32 Best = 0; for (const FOffer& O : Offers) Best = FMath::Max(Best, O.Rarity);
 		if (Best == 2) Round.Noise2D("LootEpic"); else if (Best == 1) Round.Noise2D("LootRare");
 	}
-	const TCHAR* Head = bThrowing ? TEXT("THROW WHICH ONE OUT?") : Caught ? Caught : Loot->IsGold() ? TEXT("WHAT A JUMP! PICK ONE!") : TEXT("PICK ONE!");
+	const TCHAR* Head = bThrowing ? TEXT("THROW WHICH ONE OUT?") : Caught ? Caught : Loot->IsGold() ? TEXT("WHAT A JUMP! PICK ONE!") : FNewcomers::FirstPick(Round) ? TEXT("PICK ONE FOR THIS ROUND!") : TEXT("PICK ONE!");
 
 	const int32 N = Offers.Num();
 	const float Small = Fit(N), High = CardHigh(), CW = CardW * Small, CG = CardGap * Small;
@@ -616,7 +617,7 @@ void FLootScreen::Ask(FPainter& P, ARoundGame& Round, FSpots& Spots)
 	const float T = Now - Since, In = FMath::Clamp(T / .18f, 0.f, 1.f);
 	const FPainter S = Behind(P, Round, In, FMath::Clamp((T - BurstAt) / .25f, 0.f, 1.f));
 	if (!bTold && T >= BurstAt) { bTold = true; Confetti({ W * .5f, H - 220.f }, 34); Round.Noise2D("LootEpic"); }
-	const FString Head = TEXT("THESE TWO WANT TO MERGE!");
+	const FString Head = FNewcomers::FirstMerge(Round) ? TEXT("MERGE TWO WEAPONS INTO ONE?") : TEXT("THESE TWO WANT TO MERGE!");
 	const float HeadW = Measure(Head, Font(EFont::Sign, 50)).X + 108.f;
 	S.Plate(EPlate::Navy, { W * .5f - HeadW * .5f, -26.f - 120.f * (1.f - In) }, { HeadW, 122 });
 	S.Text(Head, { W * .5f, 12.f - 120.f * (1.f - In) }, EFont::Sign, 50, Mustard, EAlign::Center);
@@ -676,7 +677,7 @@ void FLootScreen::AskCard(const FPainter& P, const ARoundGame& Round, FName Supe
 	const float Fits = FMath::Min(1.f, (CardW - 56.f) / FMath::Max(Measure(Info->DisplayName, Font(EFont::Sign, 46)).X, 1.f));
 	P.Text(Info->DisplayName, { CardW * .5f, 142 }, EFont::Sign, 46 * Fits, Mustard, EAlign::Center);
 	P.Wrapped(Info->What + TEXT("."), { 34, 208 }, CardW - 68.f, EFont::Bold, 29, Cream, 1.17f, EAlign::Center);
-	P.Text(TEXT("You get a weapon slot back"), { CardW * .5f, 322 }, EFont::ExtraBold, 27, Cream, EAlign::Center);
+	P.Text(FNewcomers::FirstMerge(Round) ? TEXT("Keep the effect. Free a slot.") : TEXT("You get a weapon slot back"), { CardW * .5f, 322 }, EFont::ExtraBold, 27, Cream, EAlign::Center);
 	const FVector2f At(18, CardH - 20 - 158), Box(CardW - 36, 158);
 	P.Fill(At, Box, Ink, 12);
 	P.Hazard(At + FVector2f(6, 0), { Box.X - 12, 13 });
