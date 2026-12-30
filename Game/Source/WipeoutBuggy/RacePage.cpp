@@ -125,7 +125,7 @@ namespace RacePage
 		{
 			const FName Course = R->Course().Name, Key = FRaceData::WaitKey(Course);
 			P.Number(TEXT("How much of that waiting this race wants"), TEXT("%"), *(TEXT("Race") + Key.ToString()), 5, 0, 100, 0, [Course] { return FRaceData::Get().WaitOf(Course) * 100.0; }, [Key](double New) { FRaceData::Get().TryRule(Key, float(New / 100.0)); })
-				.Starts(FRaceData::Get().Track(Course).RivalWait * 100.0).EveryCar();
+				.Starts(FRaceData::Get().PlainWait(Course) * 100.0).EveryCar();
 		}
 		Rule(P, TEXT("Rivals behind: their speed next to yours, at most"), TEXT("%"), "SpeedBehind", 5, 100, 250, 0, 100);
 		Rule(P, TEXT("How far behind they need to be for that"), TEXT(" m"), "CatchUpMetres", 10, 10, 400, 0, 1);

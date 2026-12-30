@@ -80,7 +80,8 @@ struct FRaceData
 	static FName HelpKey(FName Course, bool bLong) { return FName(*(TEXT("Help") + Course.ToString() + (bLong ? TEXT("Long") : TEXT("")))); }
 	float PlainHelp(FName Course, bool bLong) const { if (const float* Set = Rules.Find(HelpKey(Course, bLong))) return *Set; const FRaceTrackRow& T = Track(Course); return bLong ? T.UpgradeHelpLong : T.UpgradeHelp; }
 	float HelpOf(FName Course, bool bLong) const { const float* Mine = Tried.Find(HelpKey(Course, bLong)); return Mine ? *Mine : PlainHelp(Course, bLong); }
-	float WaitOf(FName Course) const { const float* Mine = Tried.Find(WaitKey(Course)); return Mine ? *Mine : Track(Course).RivalWait; }
+	float PlainWait(FName Course) const { const float* Set = Rules.Find(WaitKey(Course)); return Set ? *Set : Track(Course).RivalWait; }
+	float WaitOf(FName Course) const { const float* Mine = Tried.Find(WaitKey(Course)); return Mine ? *Mine : PlainWait(Course); }
 	static FRaceData& Get();
 	void Load();
 
