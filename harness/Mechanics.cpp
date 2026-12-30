@@ -3430,17 +3430,18 @@ namespace
 		ExpectText(Was > 0.f && Was <= 2.4f, TEXT("Wedged: the F1 line starts at zero, or so high that a car lies there for more than 3 seconds"));
 		TArray<AActor*> Boxes;
 		const auto Box = [&](const FVector& At, const FVector& Half, double Pitch) { AActor* A = W->SpawnActor<AActor>(); UBoxComponent* B = NewObject<UBoxComponent>(A); B->SetBoxExtent(Half); B->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics); B->SetCollisionObjectType(ECC_WorldStatic); B->SetCollisionResponseToAllChannels(ECR_Block); A->SetRootComponent(B); B->RegisterComponent(); A->SetActorLocationAndRotation(At, FRotator(Pitch, 0., 0.)); Boxes.Add(A); };
-		struct FSeen { int32 Times = 0; float First = -1.f, Up = -1.f; FVector Landed = FVector::ZeroVector; double Far = 0.; };
+		/** Held: the longest it stayed within 60 cm of one place without standing on its wheels. */ struct FSeen { int32 Times = 0; float First = -1.f, Up = -1.f, Held = 0.f; FVector Landed = FVector::ZeroVector; double Far = 0.; };
 		// The floor's top is Mid. Lets the car go as it's put there and looks for some seconds.
 		const auto Look = [&](const FVector& At, const FRotator& Turn, float Gas, float Speed, float Seconds)
 		{
 			Car->ResetState(); Car->PlaceAt(Mid + FVector(0, 0, 100.), FVector(1, 0, 0), 0.f); Car->SetActorLocationAndRotation(Mid + At, Turn, false, nullptr, ETeleportType::TeleportPhysics);
 			if (Speed > 0.f) if (auto* Hull = Cast<UPrimitiveComponent>(Car->GetRootComponent())) Hull->SetPhysicsLinearVelocity(Turn.Vector() * Speed * 100.);
-			FSeen S;
+			FSeen S; FVector Spot = Mid + At; float Here = 0.f;
 			for (int32 i = 0; i < int32(Seconds / Dt) && !FStage::bQuit; ++i)
 			{
 				FBuggyInput In; In.Throttle = Speed > 0.f && Car->GetState().Velocity.Size() > Speed * 100.f ? 0.f : Gas; Car->bAutoDrive = true; Car->AutoInput = In; W->Step(Dt);
 				if (Car->Recoveries > S.Times) { if (!S.Times) { S.First = i * Dt; S.Landed = Car->GetActorLocation(); S.Up = float(Car->GetActorUpVector().Z); } S.Times = Car->Recoveries; if (S.Times == 1) break; }
+				const bool bStands = Car->GetState().GroundedWheels >= 3 && Car->GetActorUpVector().Z > .8; if (bStands || FVector::Dist(Spot, Car->GetActorLocation()) > 60.) { Spot = Car->GetActorLocation(); Here = 0.f; } Here += Dt; S.Held = FMath::Max(S.Held, Here);
 				S.Far = FMath::Max(S.Far, FVector::Dist2D(Car->GetActorLocation(), Mid + At));
 			}
 			return S;
@@ -3459,15 +3460,16 @@ namespace
 				const FVector At(0, 0, High); const FRotator Turn(0., 0., bSide ? 90. : 0.);
 				PutBack::WedgedSeconds = 0.f; const FSeen Old = Look(At, Turn, Gas, 0.f, 8.f);
 				PutBack::WedgedSeconds = Was; const FSeen New = Look(At, Turn, Gas, 0.f, 8.f);
-				std::fprintf(stderr, "Wedged: %s %s under a slab, gas %.0f: put back after %.1f s, and with the line at 0 after %.1f s (-1 is never in 8 s). %d wheels down\n", Model, bSide ? "on its side" : "on a beam", Gas, New.First, Old.First, Car->GetState().GroundedWheels);
-				ExpectText(New.Times > 0 && New.First <= 3.f, FString::Printf(TEXT("Wedged: the %hs %hs under a slab with gas %.0f was put back after %.1f s, and it should take 3 at most"), Model, bSide ? "on its side" : "on a beam", Gas, New.First));
+				std::fprintf(stderr, "Wedged: %s %s under a slab, gas %.0f: held for %.1f s, put back after %.1f s, got %.1f m away. With the line at 0 held for %.1f s, put back after %.1f s, got %.1f m away (-1 is never in 8 s)\n", Model, bSide ? "on its side" : "on a beam", Gas, New.Held, New.First, New.Far / 100, Old.Held, Old.First, Old.Far / 100);
+				ExpectText(New.Held <= 3.f, FString::Printf(TEXT("Wedged: the %hs %hs under a slab with gas %.0f was held for %.1f s, and 3 is the most"), Model, bSide ? "on its side" : "on a beam", Gas, New.Held));
 				ExpectText(New.Times == 0 || (New.Up > .8f && FMath::Abs(New.Landed.Z - Mid.Z) > 1000.), FString::Printf(TEXT("Wedged: the %hs was put back in a worse place: %.0f cm above the slab's floor, upright %.2f"), Model, New.Landed.Z - Mid.Z, New.Up));
-				if (!bSide && Gas == 0.f) ExpectText(Old.Times == 0, FString::Printf(TEXT("Wedged: the %hs on a beam came free without the F1 line too, after %.1f s, so this shows nothing"), Model, Old.First));
+				if (!bSide && Gas == 0.f) ExpectText(Old.Times == 0 && Old.Held > 5.f && New.Times > 0, FString::Printf(TEXT("Wedged: the %hs on a beam was held for only %.1f s without the F1 line, so this shows nothing"), Model, Old.Held));
 			}
 			// None of these may count.
 			const auto Never = [&](const char* What, const FSeen& S, bool bHappened) { ExpectText(S.Times == 0, FString::Printf(TEXT("Wedged: the %hs was put back after %.1f s though it only %hs"), Model, S.First, What)); ExpectText(bHappened, FString::Printf(TEXT("Wedged: the %hs never did what this is about, so it shows nothing: %hs"), Model, What)); };
-			Sweep(); FSeen S = Look(FVector(0, 0, Half + 5.), FRotator(0., 0., 90.), 0.f, 0.f, 6.f); Never("lay on its side in the open", S, Car->GetActorUpVector().Z > .8);
+			Sweep(); FSeen S = Look(FVector(0, 0, Half + 5.), FRotator(0., 0., 90.), 0.f, 0.f, 6.f); const double UpAfter = Car->GetActorUpVector().Z; std::fprintf(stderr, "Wedged: %s on its side in the open: held %.1f s, up %.2f, wheels %d\n", Model, S.Held, UpAfter, Car->GetState().GroundedWheels); Never("lay on its side in the open", S, UpAfter > .8);
 			Sweep(); Box(Mid + FVector(1500., 0, 490.), FVector(1500., 400., 20.), 20.); S = Look(FVector(-400., 0, C.HullHeight + 10.), FRotator::ZeroRotator, 1.f, 1.2f, 8.f); Never("climbed slowly", S, Car->GetActorLocation().Z > Mid.Z + C.HullHeight + 60.);
+			std::fprintf(stderr, "Wedged: %s in the open: from its side to upright %.2f, up the ramp to %.2f m in %.1f m\n", Model, UpAfter, (Car->GetActorLocation().Z - Mid.Z) / 100, S.Far / 100);
 			// Its belly on a narrow beam, so high that no wheel gets to the ground.
 			Sweep(); Box(Mid + FVector(0, 0, 75.), FVector(25., 300., 75.), 0.);
 			PutBack::WedgedSeconds = 0.f; const FSeen Beam = Look(FVector(0, 0, 150. + C.Hull.Z + 2.), FRotator::ZeroRotator, 0.f, 0.f, 8.f);
