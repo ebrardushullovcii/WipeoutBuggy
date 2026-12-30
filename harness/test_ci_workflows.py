@@ -106,6 +106,29 @@ class WorkflowTests(unittest.TestCase):
             self.assertNotEqual(shapes, changed)
             self.assertNotEqual(key_after("Game/Tools/maps/Coast.json", "{}"), shapes)
 
+    def test_defense_map_key_tracks_scenery_when_it_arrives(self):
+        script = next(step["run"] for step in JOBS["saves"]["steps"] if step.get("id") == "maps")
+        with tempfile.TemporaryDirectory() as tmp:
+            git = partial(run_git, tmp)
+            git("init", "-q")
+            output = Path(tmp, "output")
+
+            def key():
+                output.write_text("")
+                self.assertEqual(bash("set -o pipefail\n" + script, tmp, GITHUB_OUTPUT="output", **BUILD["env"]), 0)
+                return output.read_text().strip()
+
+            before = key()
+            path = Path(tmp, "Game/Tools/round_scenery.csv")
+            path.parent.mkdir(parents=True)
+            path.write_text("tree,12")
+            git("add", "Game/Tools/round_scenery.csv")
+            added = key()
+            self.assertNotEqual(before, added)
+            path.write_text("tree,18")
+            git("add", "Game/Tools/round_scenery.csv")
+            self.assertNotEqual(added, key())
+
     def test_check_always_runs_and_requires_all_four_parts(self):
         self.assertEqual(JOBS["check"]["if"], "always()")
         self.assertCountEqual(JOBS["check"]["needs"], ["build", "tests", "smoke", "flyers", "play", "saves"])

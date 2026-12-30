@@ -301,7 +301,7 @@ jobs:
         run: |
           # Read the index, not the models. No art blobs are needed on a cache hit.
           paths=(sim/drive/export_world.py Game/Tools/export_art.py Game/Tools/map_settings.json
-                 Game/Tools/map_shapes.json Game/Tools/maps data/race_tracks.csv)
+                 Game/Tools/map_shapes.json Game/Tools/maps Game/Tools/round_scenery.csv data/race_tracks.csv)
           while read -r p; do
             if [ -n "$p" ]; then paths+=(":(glob)${p#/}"); fi
           done <<< "$ART"
