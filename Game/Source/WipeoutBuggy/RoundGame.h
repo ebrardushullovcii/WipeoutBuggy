@@ -462,6 +462,7 @@ public:
 
 private:
 	friend class ARoadTrip;
+	friend struct FTripFoes;
 	friend struct FTripMeta;
 	friend struct FTripStunts;
 	friend struct FBuildUndo;

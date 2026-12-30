@@ -47,7 +47,7 @@ namespace
 		P.Number(TEXT("Boss health"), TEXT("x"), "TripBossTough", .25, .25, 6, 2,
 			[] { return BossTough; }, [](double V) { BossTough = float(V); }).Starts(1).EveryCar();
 		P.Number(TEXT("Crossing wave interval"), TEXT("s"), "TripRows", 1, 3, 60, 0,
-			[] { return RowTime; }, [](double V) { RowTime = float(V); }).Starts(13).EveryCar();
+			[] { return RowTime; }, [](double V) { RowTime = float(V); }).Starts(26).EveryCar();
 		P.Number(TEXT("Level-up speed"), TEXT("x"), "TripXp", .25, .25, 8, 2,
 			[] { return XpRate; }, [](double V) { XpRate = float(V); }).Starts(1).EveryCar();
 		P.Number(TEXT("Clean landing XP"), TEXT("x"), "TripTricks", .25, 0, 6, 2,

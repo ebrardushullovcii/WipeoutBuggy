@@ -51,7 +51,7 @@ const PLAIN = { Sphere: many(new THREE.PlaneGeometry(1.4, 1.4), glow(0xfff3dc, {
 
 // ---- the game
 const wasm = await get('trip.wasm'), game = await window.Trip({ wasmBinary: wasm, print: t => console.log(t), printErr: t => console.warn(t) }), N = 'number', trip = {};
-for (const [n, r, a] of [['open', N, [N, N]], ['step', N, [N, N, N, N, N]], ['key', N, ['string']], ['do', null, [N, N]], ['set', null, [N, N]], ['head', N, []], ['people', N, [N]], ['things', N, [N]], ['bits', N, [N]], ['land', N, [N, N, N]], ['humps', N, [N, N, N]], ['sights', N, [N]], ['fell', N, [N]], ['text', 'string', []], ['names', N, []], ['name', 'string', [N]], ['robot', null, [N]], ['sounds', 'string', []], ['hum', N, [N, N]], ['hits', N, [N]], ['book', 'string', []], ['pick', N, ['string', 'string']], ['keep', 'string', ['string', N]]]) if (game['_trip_' + n]) trip[n] = game.cwrap('trip_' + n, r, a);
+for (const [n, r, a] of [['open', N, [N, N]], ['step', N, [N, N, N, N, N]], ['key', N, ['string']], ['do', null, [N, N]], ['set', null, [N, N]], ['head', N, []], ['people', N, [N]], ['things', N, [N]], ['bits', N, [N]], ['dangers', N, [N]], ['land', N, [N, N, N]], ['humps', N, [N, N, N]], ['sights', N, [N]], ['fell', N, [N]], ['text', 'string', []], ['names', N, []], ['name', 'string', [N]], ['robot', null, [N]], ['sounds', 'string', []], ['hum', N, [N, N]], ['hits', N, [N]], ['book', 'string', []], ['pick', N, ['string', 'string']], ['keep', 'string', ['string', N]]]) if (game['_trip_' + n]) trip[n] = game.cwrap('trip_' + n, r, a);
 const land = makeLand(scene, await get('scenery.bin'), await get('scenery.json', 'json'), game, trip), follow = land.follow;
 // ---- numbers above whoever gets hit, and arrows at the edge for a boss, a prize or a chest that is out of sight
 const over = $('over'), pen = over.getContext('2d'), pops = [], popOf = new Map(), spot = new THREE.Vector3(); let numbers = true;
@@ -159,7 +159,7 @@ function show(dt) {
 	sun.position.copy(car.position).add(new THREE.Vector3(-38, 70, 30)); sun.target.position.copy(car.position);
 	const A = AIR[T?.zone || 0], k = 1 - Math.exp(-dt * 1.2); scene.background.lerp(A[0], k); scene.fog.color.copy(scene.background); sky.color.lerp(A[1], k); sky.groundColor.lerp(A[2], k); sun.color.lerp(A[3], k); sun.intensity += (A[4] - sun.intensity) * k;
 	// what floats above those you should notice
-	const [P, n] = list(trip.people, 12); let m = 0; drawOver(dt, H, P, n);
+	const [P, n] = list(trip.people, 12); let m = 0; drawOver(dt, H, P, n); land.mark(...list(trip.dangers, 11), H[7], H[8]);
 	for (let i = 0; i < n && m < 60; ++i) {
 		const a = i * 12, size = P[a + 6] / 1.8, sort = P[a + 7]; if (sort < 2 || sort === 5 || P[a + 9] < 8) continue;
 		place(O, P, a); O.position.y += 2.6 * size + .3 * Math.sin(T.time * 5); O.rotation.set(0, T.time * 3, 0); O.scale.setScalar(1); O.updateMatrix(); marks.setMatrixAt(m, O.matrix); marks.setColorAt(m++, C.set([0, 0, 0xff5a36, 0xffc928, 0x46e07a][sort]));

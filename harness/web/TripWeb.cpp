@@ -172,6 +172,18 @@ OUT const float* trip_things(int* N)
 	}
 	*N = int(Things.size() / 18); return Things.data();
 }
+/** Where something is about to hit, eleven numbers each: kind (0 circle, 1 lane, 2 front), place, way, radius, length, how far along it is, where the front runs, how solid it looks, and whether it hurts. */
+OUT const float* trip_dangers(int* N)
+{
+	static std::vector<float> Out; Out.clear();
+	if (Trip)
+	{
+		const double Now = Trip->Crowd()->Clock();
+		for (const FTripDanger& D : Trip->Enemies().Dangers)
+			for (const double V : { double(D.Kind), double(D.At.X), double(D.At.Y), double(D.Way.X), double(D.Way.Y), double(D.Radius), double(D.Length), double(D.Share(Now)), double(D.Front(Now)), FMath::Clamp(FMath::Min((Now - D.Born) * 6., (D.Ends - Now) * 5.), 0., 1.), D.Damage > 0 ? 1. : 0. }) Out.push_back(float(V));
+	}
+	*N = int(Out.size() / 11); return Out.data();
+}
 OUT const float* trip_hits(int* N) { static std::vector<float> Out; Out.swap(Hits); Hits.clear(); *N = int(Out.size() / 6); return Out.data(); }
 OUT int trip_names() { return int(Names.size()); }
 OUT const char* trip_name(int i) { return Names[i].c_str(); }

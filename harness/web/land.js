@@ -23,6 +23,30 @@ export function makeLand(scene, bin, index, game, trip) {
 		diffuseColor.a = mix(.72, .96, smoothstep(.1, .5, vDeep) ) ; diffuseColor.a = max(diffuseColor.a, foam) * smoothstep(-.02, .02, vDeep);
 	}`).replace('#include <fog_fragment>', '#ifdef USE_FOG\n gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, .45 * smoothstep(20., 170., vFogDepth));\n#endif\n#include <fog_fragment>');
 	};
+	// Where something is about to hit: painted on the ground itself, so it follows every dune. A circle fills up until it hits, a lane has arrows, and a front is a ring that runs outward.
+	const MOST = light ? 10 : 18, marks = { uMany: { value: 0 }, uMarkA: { value: Array.from({ length: MOST }, () => new THREE.Vector4()) }, uMarkB: { value: Array.from({ length: MOST }, () => new THREE.Vector4()) }, uMarkC: { value: Array.from({ length: MOST }, () => new THREE.Vector4()) } };
+	const warn = s => {
+		Object.assign(s.uniforms, marks); s.uniforms.uClock = clock; s.vertexShader = 'varying vec3 vSpot;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvSpot = (modelMatrix * vec4(position, 1.)).xyz;');
+		s.fragmentShader = (s.fragmentShader.includes('uniform float uClock') ? '' : 'uniform float uClock;\n') + `varying vec3 vSpot; uniform int uMany; uniform vec4 uMarkA[${MOST}], uMarkB[${MOST}], uMarkC[${MOST}];\n` + s.fragmentShader.replace('#include <opaque_fragment>', `
+	for (int i = 0; i < uMany; ++i) {
+		vec4 A = uMarkA[i], B = uMarkB[i], C = uMarkC[i]; vec2 d = vSpot.xz - A.xy; float kind = A.w, wide = B.z, share = C.x, fade = C.z, on = 0., far; vec3 tint = mix(vec3(1., .62, .05), vec3(1., .13, .06), share);
+		if (kind < .5) { far = length(d); if (far > wide) continue; on = max(.30, max(step(wide - .45, far), .62 * step(far, wide * share))); }
+		else if (kind < 1.5) {
+			float along = dot(d, B.xy), across = abs(d.x * B.y - d.y * B.x); if (along < 0. || along > B.w || across > wide) continue;
+			float arrow = step(.55, fract((along + across * .8) / 5. - uClock * 1.6)); on = max(.2 + .3 * arrow, max(step(wide - .35, across), .5 * step(along, B.w * share))); on *= smoothstep(0., 3., along) * smoothstep(0., 3., B.w - along);
+		} else { far = length(d); float r = C.y; if (share < 1.) { if (far > 6.) continue; on = max(.35, step(5.5, far)); } else { if (abs(far - r) > 1.6) continue; on = 1. - abs(far - r) / 1.7; tint = mix(vec3(1., .13, .06), vec3(1., .95, .7), on * on); on = min(1., on * 1.6); } }
+		if (share >= 1. && kind < 1.5) tint = vec3(1., .9, .6);
+		outgoingLight = mix(outgoingLight, tint, on * fade * .85);
+	}
+#include <opaque_fragment>`);
+	};
+	ground.onBeforeCompile = skin.onBeforeCompile = warn; { const wet = water.onBeforeCompile; water.onBeforeCompile = s => { wet(s); warn(s); }; }
+	ground.customProgramCacheKey = () => 'ground'; skin.customProgramCacheKey = () => 'skin'; water.customProgramCacheKey = () => 'water';
+	/** D has eleven numbers for each: kind, place, way, radius, length, share, front, how solid, whether it hurts. x and y are where the car is. */
+	function mark(D, n, x, y) {
+		const all = []; for (let i = 0; i < n; ++i) { const a = i * 11; all.push([Math.hypot(D[a + 1] - x, D[a + 2] - y) - D[a + 5], a]); } if (n > MOST) all.sort((p, q) => p[0] - q[0]); const m = marks.uMany.value = Math.min(n, MOST);
+		for (let i = 0; i < m; ++i) { const a = all[i][1]; marks.uMarkA.value[i].set(D[a + 2] / 100, -D[a + 1] / 100, D[a + 10], D[a]); marks.uMarkB.value[i].set(D[a + 4], -D[a + 3], D[a + 5] / 100, D[a + 6] / 100); marks.uMarkC.value[i].set(D[a + 7], D[a + 8] / 100, D[a + 9], 0); }
+	}
 	// Whatever stands between the camera and the car gets holes, so a hangar never hides the car. Its shadow stays.
 	const cut = s => { s.uniforms.uEye = eye; s.fragmentShader = 'uniform vec3 uEye;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 	{
@@ -106,5 +130,5 @@ export function makeLand(scene, bin, index, game, trip) {
 		for (let i = 0; i < F.length; i += 7) { const t = tiles.get(`${F[i]},${F[i + 1]}`), s = F[i + 2], k = s * 6; if (!t || t.a[k] === undefined) continue; const q = new THREE.Quaternion(-F[i + 4], -F[i + 5], F[i + 3], F[i + 6]); t.down.set(s, q); const m = models[t.a[k]]; if (t.at[s] !== undefined && m.mesh) { m.mesh.setMatrixAt(t.at[s], stand(t, k, q)); m.mesh.instanceMatrix.needsUpdate = true; } }
 	}
 	function clear() { for (const t of tiles.values()) drop(t); tiles.clear(); for (const s of sights.values()) group.remove(s); sights.clear(); stale = true; centre = [1e9, 1e9]; }
-	return { follow, clear, tiles, sights };
+	return { follow, clear, mark, tiles, sights };
 }
