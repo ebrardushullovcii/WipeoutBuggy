@@ -2334,6 +2334,60 @@ namespace
 
 	// CI always has Coast. Put a straight test grid on its ground so the actual race director,
 	// reporting code and physics actors run even in a build without any race art.
+	static ARaceDirector* StraightRace(UWorld* W, FName Course, int32 Steps)
+	{
+		ARoundController* PC = Cast<ARoundController>(W->GetFirstPlayerController());
+		PC->Round = nullptr;
+		ARaceTrack* Track = W->SpawnActorDeferred<ARaceTrack>(ARaceTrack::StaticClass(), FTransform::Identity);
+		Track->TrackName = Course; Track->First = 0.f; Track->Step = 2.f; Track->Length = Steps * Track->Step;
+		for (int32 i = 0; i <= Steps; ++i)
+		{
+			Track->Points.Add(FVector(200.f * i, 0, 4000));
+			Track->Half.Add(9.f); Track->Shoulder.Add(10.f); Track->Bank.Add(0.f);
+		}
+		for (int32 i = 0; i < 8; ++i) Track->Grid.Add(FTransform(FQuat::Identity, FVector(1000.f * i, 0, 4000)));
+		Track->FinishSpawning(FTransform::Identity);
+		ARaceGameMode* Mode = W->SpawnActorDeferred<ARaceGameMode>(ARaceGameMode::StaticClass(), FTransform::Identity);
+		W->Mode_ = Mode;
+		ARaceDirector* D = W->SpawnActor<ARaceDirector>();
+		Mode->Director = D;
+		return D;
+	}
+
+	static void TestPipeDreamStarts(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(TempDir("pipe_starts"), P);
+		if (!R || !P) { Expect(false, "opened Coast"); return; }
+		UWorld* W = R->GetWorld();
+		ARaceDirector* D = StraightRace(W, "PipeDream", 2100);
+		UTunePanel* F1 = W->GetGameInstance()->GetSubsystem<UTunePanel>();
+		if (!F1 || !D->GetPlayer()) { Expect(false, "Pipe Dream has F1 and a player"); return; }
+		ARaceTrack* Track = D->Track;
+		FRaceFeel::Road = Track;
+		for (bool Long : { false, true })
+		{
+			// Only the first kilometre doubled, so multiplying by the overall length ratio would also miss.
+			if (Long)
+			{
+				Track->BuiltLength = 3200.f;
+				for (int32 i = 0; i < Track->Points.Num(); ++i) Track->BuiltStations.Add(i <= 1000 ? float(i) : 2.f * i - 1000.f);
+				FRaceFeel::LongerNow = Track->Length / Track->BuiltLength;
+			}
+			int32 Tried = 0;
+			for (const FTunePage& Page : F1->Pages) if (Page.Name == TEXT("Pipe Dream's surprises"))
+				for (const FTuneLine& Line : Page.Lines) if (Line.Press && Line.Name.Contains(TEXT("race from just before")))
+				{
+					const float From = Line.Name.StartsWith(TEXT("Bathtub")) ? 1630.f : Line.Name.StartsWith(TEXT("Sneaking forest")) ? 1400.f : 1700.f;
+					Line.Press();
+					Expect(FMath::IsNearlyEqual(D->GetPlayer()->Spot.S, From + (Long ? 1000.f : 0.f), .1f),
+						"F1 puts the car at the approach to " + ToUtf8(*Line.Name));
+					++Tried;
+				}
+			Expect(Tried == 3, "tried all three Pipe Dream shortcuts");
+		}
+	}
+
 	static void TestRaceReport(const std::string&)
 	{
 		const std::string Dir = TempDir("rs_race_report");
@@ -2345,21 +2399,7 @@ namespace
 		FRoundSave::Get().Leave();
 		const std::string Before = ReadRaw(Dir + "/Round.json");
 		UWorld* W = R->GetWorld();
-		ARoundController* PC = Cast<ARoundController>(W->GetFirstPlayerController());
-		PC->Round = nullptr;
-		ARaceTrack* Track = W->SpawnActorDeferred<ARaceTrack>(ARaceTrack::StaticClass(), FTransform::Identity);
-		Track->TrackName = "SaltRush"; Track->First = 0.f; Track->Length = 600.f; Track->Step = 2.f;
-		for (int32 i = 0; i <= 300; ++i)
-		{
-			Track->Points.Add(FVector(200.f * i, 0, 4000));
-			Track->Half.Add(9.f); Track->Shoulder.Add(10.f); Track->Bank.Add(0.f);
-		}
-		for (int32 i = 0; i < 8; ++i) Track->Grid.Add(FTransform(FQuat::Identity, FVector(1000.f * i, 0, 4000)));
-		Track->FinishSpawning(FTransform::Identity);
-		ARaceGameMode* Mode = W->SpawnActorDeferred<ARaceGameMode>(ARaceGameMode::StaticClass(), FTransform::Identity);
-		W->Mode_ = Mode;
-		ARaceDirector* D = W->SpawnActor<ARaceDirector>();
-		Mode->Director = D;
+		ARaceDirector* D = StraightRace(W, "SaltRush", 300);
 		if (!D->GetPlayer() || D->Racers.Num() < 2) { Expect(false, "a grid with player and rivals"); return; }
 		// F1 was there before this race. It shows this race's own numbers now, and no other race's.
 		{
@@ -4745,6 +4785,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "profile_full_disk_retry", false, TestProfileFullDiskRetry },
 		{ "roundsave_roundtrip", true, TestRoundSaveRoundtrip },
 		{ "roundsave_chest_sites", true, TestChestSitesSurviveContinue },
+		{ "pipe_dream_starts", true, TestPipeDreamStarts },
 		{ "race_report", true, TestRaceReport },
 		{ "report_restart_clear", true, [](const std::string&) { CheckReportRestart(EReportExit::Clear); } },
 		{ "report_restart_loss", true, [](const std::string&) { CheckReportRestart(EReportExit::Lose); } },
