@@ -293,7 +293,9 @@ public:
 		// The crowd moves before the map's first tick. Without a route it leaves the
 		// lane immediately, even though the mown ground itself is already back.
 		bool bRouted = !Lanes.Way.empty();
+		bool bUpdateDue = Lanes.bDirty;
 		K(TEXT("routed"), bRouted);
+		K(TEXT("routeChanged"), bUpdateDue);
 		K(TEXT("routeWait"), Wait, -1e7f, 1.f);
 		if (K.Reads() && Field.IsThere() && (bRouted || OnLane.Num()))
 		{
@@ -302,6 +304,9 @@ public:
 			Lanes.bDirty = true;
 			Lanes.Update();
 		}
+		// Rebuilding the route above also clears the dirty flag. Keep the request
+		// for the next scheduled update if new ground had just been flattened.
+		if (K.Reads() && K.Has(TEXT("routeChanged"))) Lanes.bDirty = bUpdateDue;
 	}
 	virtual void Restored() override
 	{

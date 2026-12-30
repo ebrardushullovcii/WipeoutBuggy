@@ -4010,6 +4010,19 @@ namespace
 		Expect(FRoundSave::Get().LoadOther(*R, *P, Moment.ToSharedRef()), "Corn: the moment loads");
 		Bad = Differs(Then, MapKeeps(*R, *P));
 		Expect(Bad.empty() && LinesNow() == Lines, "Corn: the moment brings the lanes back (" + Bad + ")");
+
+		// A strip changed while the last route was still in use. The first tick
+		// after loading must schedule its update, even if it rebuilt a route too.
+		const auto Pending = ThroughText(Moment.ToSharedRef());
+		const TSharedPtr<FJsonObject>* Keeps = nullptr;
+		if (!Pending || !Pending->TryGetObjectField(TEXT("mapKeeps"), Keeps)) { Expect(false, "saved corn lanes"); return; }
+		(*Keeps)->SetBoolField(TEXT("routeChanged"), true);
+		(*Keeps)->SetNumberField(TEXT("routeWait"), .005);
+		Expect(FRoundSave::Get().LoadOther(*R, *P, Pending.ToSharedRef()), "Corn: pending update loads");
+		R->GetWorld()->Step(1.f / 60.f);
+		double Wait = 0.;
+		auto Updated = MapKeeps(*R, *P);
+		Expect(Updated && Updated->TryGetNumberField(TEXT("routeWait"), Wait) && Wait == 1., "Corn: pending route update runs on time");
 	}
 
 	static void TestSkiKeepsTheGroove(const std::string&)
