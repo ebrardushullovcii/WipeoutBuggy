@@ -3,7 +3,7 @@
 namespace ContinueMinute
 {
 	constexpr int32 Hz = 30;
-	constexpr int32 Samples[] = { 0, 1, 5, 15, 30, 45, 60 };
+	constexpr int32 Samples[] = { 0, -1, 1, 5, 15, 30, 45, 60 };
 
 	// The save itself is not an oracle. Also record live facts that have disappeared from saves before.
 	static TSharedRef<FJsonObject> Observe(ARoundGame& R, UProfile& P)
@@ -107,7 +107,10 @@ namespace ContinueMinute
 		int32 Frame = 0;
 		for (int32 Second : Samples)
 		{
-			while (Frame < Second * Hz) { Step(); ++Frame; }
+			while (Frame < (Second < 0 ? 1 : Second * Hz))
+			{
+				Step(); ++Frame;
+			}
 			WriteRaw(Dir + "/" + std::to_string(Second) + ".json", ToJsonStr(Observe(*R, *P)));
 		}
 		FSaveWriter::Get().Wait();
@@ -142,7 +145,7 @@ namespace ContinueMinute
 			const auto First = Differs(Control, Loaded);
 			if (!First.empty())
 			{
-				Expect(false, Label + " +" + std::to_string(Second) + "s " + First);
+				Expect(false, Label + (Second < 0 ? " first frame " : " +" + std::to_string(Second) + "s ") + First);
 				break;
 			}
 		}

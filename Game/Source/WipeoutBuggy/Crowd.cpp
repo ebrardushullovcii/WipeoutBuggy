@@ -1364,7 +1364,7 @@ void ACrowd::RideBreaker(FSurfer& S, float Dt)
 		const FVector2f D = To - From;
 		const float Len2 = D.SizeSquared();
 		if (!Grid.CanWalk(From) || !Grid.CanWalk(To) || Grid.Left(To) < 0.f) return false;
-		const int32 Steps = FMath::Max(1, FMath::CeilToInt(D.Size() / (Grid.CellSize() * .45f)));
+		const int32 Steps = BreakingWaves::LaneSamples(D.Size(), Grid.CellSize());
 		float Prev = Grid.HeightAt(From);
 		const AFinds* Finds = AFinds::Of(Round);
 		for (int32 i = 1; i <= Steps; ++i)

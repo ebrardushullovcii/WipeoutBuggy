@@ -2,6 +2,7 @@
 // Covers cut-short, empty, wrong/huge values, older/newer versions, full disk, and interrupted writes.
 // Each test runs in a fresh child process so singletons (FGameSettings, FRoundSave, FTankHats) start clean from disk and crashes are caught.
 #include "BuildRules.h"
+#include "BreakingWaves.h"
 #include "BuildUndo.h"
 #include "BossMoves.h"
 #include "MergedTowers.h"
@@ -3001,6 +3002,8 @@ namespace
 		Leader.Mood = ESurferMood::HitTank;
 		Leader.TankSlot = 2; C.TakenSlots.Add(2);
 		C.Newer.Advance(.01f);
+		C.NextId = 96;
+		C.Leave(C.Spawn("Surfer", 0, 18.f, 0.f, 1.f, 1.f), .5f);
 		C.NextId = 100;
 		FSurfer& Mark = C.Spawn("SurferLeader", 0, 21.125f, 75.f, 1.f, 1.f);
 		Mark.bChestCarrier = true; Mark.SquareSlow = .35f; Mark.SquareSlowUntil = C.Clock() + 1.125;
@@ -3015,6 +3018,7 @@ namespace
 		ResetRoundSaveSingleton();
 		Expect(FRoundSave::Get().Load(*R, *P) && !R->FromMoment(), "loaded a paying checkpoint");
 		Expect(C.NextId == 401 && C.Dice.GetCurrentSeed() == Seed && R->Nonstop.Left() == Left, "same next ID, roll and countdown");
+		Expect(C.Surfers.Num() == 3 && C.Surfers[1].Id == 96 && !C.Find(96) && C.Alive() == 2, "a departing surfer retains the slot without coming back to life");
 		FSurfer* A = C.Find(78); FSurfer* B = C.Find(100);
 		if (!A || !B) { Expect(false, "both leaders still present by ID"); return; }
 		Expect(A->Mood == ESurferMood::HitTank && C.TakenSlots.Contains(2) && !C.Newer.Chests(*A, 0.f, 1.f), "a leader who lost his chest cannot drop another");
@@ -3045,6 +3049,8 @@ namespace
 
 	static void TestMomentBoards(const std::string&)
 	{
+		Expect(BreakingWaves::LaneSamples(720.003f, 100.f) == 16 && BreakingWaves::LaneSamples(719.997f, 100.f) == 16
+			&& BreakingWaves::LaneSamples(720.1f, 100.f) == 17, "position roundoff cannot select a different path for a breaker");
 		UProfile* P = nullptr;
 		ARoundGame* R = OpenCoastNormal(TempDir("boards"), P);
 		if (!R || !P) { Expect(false, "opened Coast"); return; }

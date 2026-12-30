@@ -12,6 +12,13 @@ namespace BreakingWaves
 	inline int32 ExtraPercent = DefaultExtra;
 	inline int32 EasyExtraPercent = DefaultEasyExtra;
 	inline constexpr float ExposedSeconds = 3.f;
+	// The 720 and 900 cm steering probes end on exact multiples of 45 cm.
+	// Subtracting two world positions can put the same leg a few thousandths of a cm
+	// either side of that boundary. Do not change every ground sample when it does.
+	inline int32 LaneSamples(float Length, float Cell)
+	{
+		return FMath::Max(1, FMath::CeilToInt((Length - .01f) / (Cell * .45f)));
+	}
 	inline bool InBurst(int32 Wave, double Now, double Next)
 	{
 		return Wave >= FirstWave && (Wave >= 19 || Now + (Wave >= 10 ? 1.6 : 0.) >= Next);
