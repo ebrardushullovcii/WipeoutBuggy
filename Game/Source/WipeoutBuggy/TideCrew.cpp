@@ -9,6 +9,9 @@
 #include "MergedTowers.h"
 #include "RoundController.h"
 #include "RoundGame.h"
+#include "Arsenal.h"
+#include "BuggyPawn.h"
+#include "ShownCar.h"
 #include "SpeedSwitches.h"
 #include "TankActor.h"
 #include "TowerAct.h"
@@ -30,6 +33,8 @@ namespace
 	/** The models look along +Y, and the camera stands in the south. */
 	constexpr float TideFacing = 90.f;
 	constexpr float TideKite = 620.f;
+	/** In the order of Tide::Cast. */
+	const TCHAR* const TideHeroNames[Tide::Heroes] = { TEXT("NanaNitro"), TEXT("DJCoconut"), TEXT("CaptainCrumbs"), TEXT("ProfessorPuddle"), TEXT("Pinchy"), TEXT("Brrnard"), TEXT("ScaredyCrow"), TEXT("AuntieGravity"), TEXT("Kevin") };
 }
 
 ATideCrew::ATideCrew()
@@ -54,8 +59,10 @@ void ATideCrew::Setup(const Tide::Match* InMatch, float InUnit, FPlace InPlace)
 	const FVector Tank = At(Match->Roads[0].At(Match->Roads[0].Length));
 	// As high as the road, so whatever lands there lies on it.
 	SetActorLocation(FVector(Tank.X, Tank.Y, Tank.Z - 100.f));
-	if (!bTook) { bTook = true; WasNear = FSpeedSwitches::CrowdNear; WasFar = FViewCull::FxMaxDistM; }
+	if (!bTook) { bTook = true; WasNear = FSpeedSwitches::CrowdNear; WasFar = FViewCull::FxMaxDistM; bWasThrottled = FTowerArt::bThrottleFar; bWasCulled = FTowerArt::bCullSmall; }
+	// The camera is as far away as a driver never is. Everything still moves, down to the smallest piece.
 	FViewCull::FxMaxDistM = 1500.f;
+	FTowerArt::bThrottleFar = FTowerArt::bCullSmall = false;
 
 	FGameData::Reload();
 	// Every level has a round, for the menus. In this one it never begins (bStage), and here it gets its crowd and its towers.
@@ -69,6 +76,7 @@ void ATideCrew::Setup(const Tide::Match* InMatch, float InUnit, FPlace InPlace)
 	Round->Waves = FGameData::Get().Waves("Normal", "Coast");
 	Round->UsualWaves = Round->Waves.Num();
 	Round->TankMax = Round->TankHealth = 1000.f;
+	Round->Heights.Bind(GetWorld());
 	MakeRoads();
 	Round->Surfers = GetWorld()->SpawnActor<ACrowd>();
 	Round->Effects = GetWorld()->SpawnActor<AFxField>();
@@ -77,6 +85,9 @@ void ATideCrew::Setup(const Tide::Match* InMatch, float InUnit, FPlace InPlace)
 	// There's no walking grid for these islands, and nobody needs one: the match knows the way.
 	FWalkGrid None;
 	Round->Surfers->Grid.SwapWith(None);
+	// Nobody shoots with it. Some of the crowd and the merged towers ask it for models and for the ground.
+	Round->Weapons = GetWorld()->SpawnActor<AArsenal>();
+	Round->Weapons->Setup(Round);
 	Life = Match->Life;
 	// It looks at the player instead of the sea.
 	Round->News.TankHitFrom = Tank - FVector(10000, 0, 0);
@@ -113,18 +124,20 @@ void ATideCrew::Clear()
 {
 	if (Round)
 	{
-		for (ATowerActor* T : Round->Towers) if (T) T->Destroy();
-		Round->Towers.Reset();
+		for (TPair<unsigned, FTowerShown>& T : Towers) if (T.Value.Car.IsValid()) T.Value.Car->Destroy();
+		// The merged ones come last in the list and go first, because they hold on to two others.
+		while (!Round->Towers.IsEmpty()) if (ATowerActor* T = Round->Towers.Pop()) T->Destroy();
 		if (Round->Surfers) { Round->Surfers->Clear(); Round->Surfers->Destroy(); }
 		if (Round->Effects) Round->Effects->Destroy();
 		if (Round->WaterTank) Round->WaterTank->Destroy();
-		Round->Surfers = nullptr; Round->Effects = nullptr; Round->WaterTank = nullptr;
+		if (Round->Weapons) Round->Weapons->Destroy();
+		Round->Weapons = nullptr; Round->Surfers = nullptr; Round->Effects = nullptr; Round->WaterTank = nullptr;
 		Round->Jets.Reset(); Round->Snow.Reset();
 		Round = nullptr;
 	}
 	Towers.Reset(); Riders.Reset();
 	Match = nullptr; Clock = 0; Turn = 0;
-	if (bTook) { bTook = false; FSpeedSwitches::CrowdNear = WasNear; FViewCull::FxMaxDistM = WasFar; }
+	if (bTook) { bTook = false; FSpeedSwitches::CrowdNear = WasNear; FViewCull::FxMaxDistM = WasFar; FTowerArt::bThrottleFar = bWasThrottled; FTowerArt::bCullSmall = bWasCulled; }
 }
 
 void ATideCrew::EndPlay(const EEndPlayReason::Type Reason)
@@ -139,6 +152,42 @@ FSurfer* ATideCrew::SurferOf(FRiderShown& R) const { return Round->Surfers->Find
 
 // ---------------------------------------------------------------- towers
 
+ATowerActor* ATideCrew::Raise(FName Name, const FVector& Where, int32 A, int32 B)
+{
+	const FTowerInfo* Info = FGameData::Get().Tower(Name);
+	const int32 Site = Info ? Round->Roads.AddSite(Where, TideFacing, 0.f) : INDEX_NONE;
+	if (Site == INDEX_NONE) return nullptr;
+	ATowerActor* T = GetWorld()->SpawnActor<ATowerActor>(Where, FRotator(0, TideFacing, 0));
+	T->Build(Round, Name, &Round->Roads.Sites[Site], Round->Towers.Num());
+	Round->Towers.Add(T);
+	T->Squash = 0.f;
+	if (A || B) Grow(*T, Name, A, B);
+	return T;
+}
+
+void ATideCrew::Grow(ATowerActor& T, FName Name, int32 A, int32 B)
+{
+	T.Tier[0] = A; T.Tier[1] = B;
+	T.Stats = FGameData::Get().TowerStats(Name, A, B);
+	T.CacheStats();
+	T.ShowTiers(A, B);
+	T.Squash = 0.f;
+}
+
+void ATideCrew::Fell(ATowerActor* T)
+{
+	if (!T) return;
+	const int32 Index = Round->Towers.Find(T);
+	Round->Effects->ForgetTower(*T);
+	if (Index != INDEX_NONE)
+	{
+		Round->Towers.RemoveAt(Index);
+		for (int32 i = Index; i < Round->Towers.Num(); ++i) Round->Towers[i]->Index = i;
+		Round->Surfers->ForgetTower(Index);
+	}
+	T->Destroy();
+}
+
 void ATideCrew::SetTowers()
 {
 	TSet<unsigned> Here;
@@ -146,50 +195,49 @@ void ATideCrew::SetTowers()
 	for (auto It = Towers.CreateIterator(); It; ++It)
 	{
 		if (Here.Contains(It.Key())) continue;
-		if (ATowerActor* T = It.Value().Actor.Get())
-		{
-			const int32 Index = T->Index;
-			Round->Effects->ForgetTower(*T);
-			Round->Effects->Foam(T->GetActorLocation() + FVector(0, 0, 300), 1.6f);
-			Round->Towers.RemoveAt(Index);
-			for (int32 i = Index; i < Round->Towers.Num(); ++i) Round->Towers[i]->Index = i;
-			Round->Surfers->ForgetTower(Index);
-			T->Destroy();
-		}
+		FTowerShown& Gone = It.Value();
+		if (const AActor* Any = Gone.Car.IsValid() ? Gone.Car.Get() : Gone.Actor.Get()) Round->Effects->Foam(Any->GetActorLocation() + FVector(0, 0, 300), 1.6f);
+		Fell(Gone.Actor.Get()); // a merged one before the two inside it
+		for (TWeakObjectPtr<ATowerActor>& Half : Gone.Halves) Fell(Half.Get());
+		if (Gone.Car.IsValid()) Gone.Car->Destroy();
 		It.RemoveCurrent();
 	}
 	for (const Tide::Structure& S : Match->Towers)
 	{
-		if (S.Star >= 0 || S.Merge >= 0 || S.Type < 0 || S.Type >= Tide::Kinds) continue; // heroes and merged towers are next
+		if (S.Star >= 0 || S.Type < 0 || S.Type >= Tide::Kinds) continue;
 		FTowerShown& Shown = Towers.FindOrAdd(S.Id);
 		ATowerActor* T = Shown.Actor.Get();
 		const FName Name(TideTowerNames[S.Type]);
-		if (!T)
+		const FVector Where = At(S.Pos);
+		if (S.Merge >= 0)
 		{
-			const FTowerInfo* Info = FGameData::Get().Tower(Name);
-			if (!Info) continue;
-			const FVector Where = At(S.Pos);
-			const int32 Site = Round->Roads.AddSite(Where, TideFacing, 0.f);
-			if (Site == INDEX_NONE) continue;
-			T = GetWorld()->SpawnActor<ATowerActor>(Where, FRotator(0, TideFacing, 0));
-			T->Build(Round, Name, &Round->Roads.Sites[Site], Round->Towers.Num());
-			Round->Towers.Add(T);
-			T->Squash = 0.f;
-			Round->Effects->Foam(Where + FVector(0, 0, 60), 1.4f);
-			Shown.Actor = T; Shown.Name = Name; Shown.A = Shown.B = 0;
+			if (Shown.Merge != S.Merge)
+			{
+				Fell(T);
+				const FVector Beside(0, 900, 0);
+				ATowerActor* One = Raise(Name, Where - Beside, S.A, S.B);
+				ATowerActor* Two = Raise(FName(TideTowerNames[S.Mate.Type]), Where + Beside, S.Mate.A, S.Mate.B);
+				Shown.Merge = S.Merge; Shown.Halves[0] = One; Shown.Halves[1] = Two; Shown.Special = S.Special;
+				Shown.Actor = T = One && Two ? MergedTowers::Merge(*Round, *One, *Two, true) : nullptr;
+				if (T) T->Cooldown = 1.e6f;
+			}
 		}
-		if (S.A != Shown.A || S.B != Shown.B)
+		else if (!T)
+		{
+			T = Raise(Name, Where, S.A, S.B);
+			if (!T) continue;
+			Round->Effects->Foam(Where + FVector(0, 0, 60), 1.4f);
+			Shown.Actor = T; Shown.Name = Name; Shown.A = S.A; Shown.B = S.B;
+		}
+		else if (S.A != Shown.A || S.B != Shown.B)
 		{
 			Shown.A = S.A; Shown.B = S.B;
-			T->Tier[0] = S.A; T->Tier[1] = S.B;
-			T->Stats = FGameData::Get().TowerStats(Name, S.A, S.B);
-			T->CacheStats();
-			T->ShowTiers(S.A, S.B);
-			T->Squash = 0.f;
+			Grow(*T, Name, S.A, S.B);
 			Round->Effects->Confetti(T->GetActorLocation() + FVector(0, 0, 1500), 14);
 		}
+		if (!T) continue;
 		// Its own numbers say what a shot looks like. How far and how often it shoots comes from the match.
-		T->Reach = T->CachedRangeBase > 0.f ? S.Reach() * Unit / T->CachedRangeBase : 1.f;
+		if (S.Merge < 0) T->Reach = T->CachedRangeBase > 0.f ? S.Reach() * Unit / T->CachedRangeBase : 1.f;
 		T->Rate = S.Fast * (S.Hurry > 0 ? 2.f : 1.f);
 		const bool bAsleep = S.Asleep > 0;
 		if (bAsleep != Shown.bAsleep)
@@ -202,6 +250,35 @@ void ATideCrew::SetTowers()
 	}
 }
 
+/** A driver of the game in their buggy. It turns to whoever they hit and jumps when they do. */
+void ATideCrew::SetHero(const Tide::Structure& S, FTowerShown& Shown, float Dt)
+{
+	const FVector Where = At(S.Pos);
+	if (!Shown.Car.IsValid())
+	{
+		Shown.Car = FShownCar::Make(GetWorld(), "Buggy", FName(TideHeroNames[FMath::Clamp(S.Star, 0, Tide::Heroes - 1)]), FTransform(FRotator(0, Shown.Yaw, 0), Where, FVector(CarSize)));
+		Round->Effects->Foam(Where + FVector(0, 0, 60), 1.2f);
+	}
+	AActor* Car = Shown.Car.Get();
+	if (!Car) return;
+	if (S.Kick > Shown.Kick + .001f)
+	{
+		for (const Tide::Effect& E : Match->Effects)
+			if (E.What == Tide::Cue::Shot && Tide::Distance(E.From, S.Pos) < 1.f)
+			{
+				const FVector To = At(E.To) - Where;
+				Shown.Name = "Aim"; Shown.Special = FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X));
+			}
+		Shown.Jump = 1.f;
+	}
+	Shown.Kick = S.Kick;
+	if (!Shown.Name.IsNone()) Shown.Yaw += FMath::FindDeltaAngleDegrees(Shown.Yaw, Shown.Special) * FMath::Min(9.f * Dt, 1.f);
+	Shown.Jump = FMath::Max(Shown.Jump - Dt * 3.2f, 0.f);
+	const float Up = FMath::Sin(Shown.Jump * PI), Asleep = S.Asleep > 0 ? 1.f : 0.f;
+	Car->SetActorScale3D(FVector(CarSize));
+	Car->SetActorLocationAndRotation(Where + FVector(0, 0, (82.f + 60.f * Up) * CarSize + 2.f * FMath::Sin(float(Clock) * 31.f) * (1.f - Asleep)), FRotator(10.f * Up, Shown.Yaw, Asleep * 6.f));
+}
+
 void ATideCrew::Fight(float Dt)
 {
 	ACrowd& Crowd = *Round->Surfers;
@@ -210,6 +287,15 @@ void ATideCrew::Fight(float Dt)
 		FTowerShown* Shown = Towers.Find(S.Id);
 		ATowerActor* T = Shown ? Shown->Actor.Get() : nullptr;
 		if (!T) continue;
+		if (S.Merge >= 0)
+		{
+			// The big trick of a merged tower, whenever the match does it.
+			if (S.Special > Shown->Special + 1.f && bTowerShots && T->Act) static_cast<FMergedAct*>(T->Act.Get())->Attack();
+			Shown->Special = S.Special;
+			T->Cooldown = 1.e6f;
+			T->Think(Dt);
+			continue;
+		}
 		const bool bFired = S.Kick > Shown->Kick + .001f;
 		Shown->Kick = S.Kick;
 		if (!bTowerShots) continue;
@@ -411,7 +497,29 @@ void ATideCrew::Show(float Dt)
 	// The towers have pushed them around in the meantime. Only the match may do that.
 	SetRiders(0.f);
 	Clock += Dt;
+	for (const Tide::Structure& S : Match->Towers) if (S.Star >= 0) SetHero(S, Towers.FindOrAdd(S.Id), Dt);
 	Draw(Dt);
+}
+
+/** What lies and runs on the road, apart from what the towers put there themselves. */
+void ATideCrew::DrawThings()
+{
+	AFxField& Fx = *Round->Effects;
+	for (const Tide::Thing& X : Match->Things)
+	{
+		const Tide::Trail& Road = Match->Roads[X.Way];
+		const FVector Where = At(X.Pos), Way = At(Road.At(FMath::Min(X.Along + 10.f, Road.Length))) - At(Road.At(FMath::Max(X.Along - 10.f, 0.f)));
+		const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(-Way.Y, -Way.X)); // towards whoever comes
+		const float Wide = X.Size * Unit;
+		switch (X.What)
+		{
+		case Tide::Item::Snowman: case Tide::Item::Fridge: Fx.Snowman(Where, Yaw, SurferSize); break;
+		case Tide::Item::Tornado: Fx.Tornado(Where, Wide * .7f, Wide * 1.9f, float(Clock)); break;
+		case Tide::Item::Cloud: if (Turn % 6 == 0) Fx.Cloud(Where + FVector(0, 0, 1300)); break; // each puff stays for a second
+		case Tide::Item::Wave: { FFxWave W; W.At = Where; W.Yaw = Yaw; W.Size = Wide / 420.f; W.Rise = FMath::Min(1.f, 3.f * X.Life / FMath::Max(X.Total, .1f)); Fx.Wave(W); break; }
+		default: break;
+		}
+	}
 }
 
 void ATideCrew::Draw(float Dt)
@@ -439,6 +547,7 @@ void ATideCrew::Draw(float Dt)
 	Round->WaterTank->Animate(Dt, *Round, &View);
 	Round->Surfers->Draw(Dt);
 	Round->DrawWater();
+	DrawThings();
 	Round->Effects->Draw();
 }
 
@@ -446,6 +555,7 @@ void ATideCrew::Tuning(FTunePage& P)
 {
 	P.Number(TEXT("Surfers, times their real size"), TEXT("x"), "TideSurferSize", .1, 1, 5, 1, [] { return double(SurferSize); }, [](double V) { SurferSize = float(V); }).Starts(3);
 	P.Number(TEXT("Bosses, times their real size"), TEXT("x"), "TideBossSize", .1, .5, 3, 1, [] { return double(BossSize); }, [](double V) { BossSize = float(V); }).Starts(1.7);
+	P.Number(TEXT("Heroes' buggies, times their real size"), TEXT("x"), "TideCarSize", .1, 1, 4, 1, [] { return double(CarSize); }, [](double V) { CarSize = float(V); }).Starts(2.4);
 	P.Number(TEXT("Fine models from afar"), TEXT("%"), "TideFine", 10, 50, 400, 0, [] { return double(Fine); }, [](double V) { Fine = float(V); }).Starts(150);
 	P.Switch(TEXT("Beaten surfers fly off"), "TideWipeouts", [] { return bWipeouts; }, [](bool b) { bWipeouts = b; }).Starts(1);
 	P.Switch(TEXT("Towers shoot in 3D"), "TideShots", [] { return bTowerShots; }, [](bool b) { bTowerShots = b; }).Starts(1);
