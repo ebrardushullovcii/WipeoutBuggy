@@ -49,11 +49,9 @@ void URacePlaneStarter::OnWorldBeginPlay(UWorld& World)
 
 RacePlane::FNumbers ARacePlane::Used()
 {
-	// Faster cars would catch it in half the time, and the chase would be over before it began. What somebody set by hand stays.
+	// Faster cars would catch it in half the time, and the chase would be over before it began.
 	RacePlane::FNumbers N = Numbers;
-	const RacePlane::FNumbers Usual;
-	if (FRaceFeel::IsFast() && N.Head == Usual.Head) N.Head = 150.f;
-	if (FRaceFeel::IsFast() && N.Roll == Usual.Roll) N.Roll = 7.5f;
+	if (FRaceFeel::IsFast()) { N.Head += 50.f; N.Roll += .5f; }
 	return N;
 }
 
@@ -378,9 +376,9 @@ static FTunePageMaker RacePlanePage(TEXT("Final Boarding Call"), 38, [](FTunePag
 	P.Switch(TEXT("The plane rolls away"), "PlaneRolls", [] { return ARacePlane::bRolls; }, [](bool b) { ARacePlane::bRolls = b; }).Starts(1).EveryCar();
 	P.Action(TEXT("Race from just before the runway"), [Me] { if (ARacePlane* A = ARacePlane::Of(Me->World())) A->RaceFromHere(); });
 	P.Action(TEXT("Start the plane now"), [Me] { if (ARacePlane* A = ARacePlane::Of(Me->World())) A->StartNow(); }, [Me] { const ARacePlane* A = ARacePlane::Of(Me->World()); return A ? A->Says() : FString(); });
-	Line(TEXT("How fast it rolls"), TEXT("m/s"), "PlaneRoll", .5, 0, 20, 1, N.Roll);
+	Line(TEXT("How fast it rolls, and 0.5 more with faster races"), TEXT("m/s"), "PlaneRoll", .5, 0, 20, 1, N.Roll);
 	Line(TEXT("How quickly it gets there"), TEXT("m/s²"), "PlaneGo", .5, .5, 10, 1, N.Go);
-	Line(TEXT("Its head start"), TEXT("m"), "PlaneHead", 10, 40, 250, 0, N.Head);
+	Line(TEXT("Its head start, and 50 more with faster races"), TEXT("m"), "PlaneHead", 10, 40, 250, 0, N.Head);
 	Line(TEXT("Door closes after"), TEXT("s"), "PlaneDoor", 1, 5, 90, 1, N.Door);
 	Line(TEXT("How hard it takes off"), TEXT("m/s²"), "PlaneLift", .5, 1, 12, 1, N.Lift);
 	const auto Rule = [&P](const TCHAR* Text, const TCHAR* Unit, FName Which, double Step, double Least, double Most, int32 Digits, double Times)

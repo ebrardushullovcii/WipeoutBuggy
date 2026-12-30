@@ -314,7 +314,7 @@ void ARaceDirector::Restart()
 	bBeatStarted = false;
 	Score = StyleHits = GaragePoints = 0;
 	ScoreAge = CallAge = PlaceAge = HurtAge = UsedAge = 99.f;
-	bNewBest = bTried = bMissed = bOpenedMap = bFoundCart = false;
+	bNewBest = bTried = bMissed = bOpenedMap = bFoundCart = bOtherNumbers = false;
 	Final.Reset();
 	if (Sound) Sound->Rewind();
 	Wipe = WrongWay = DoneAge = 0.f;
@@ -380,6 +380,7 @@ void ARaceDirector::Tick(float Dt)
 	Feed.RemoveAll([](const FRaceFeed& F) { return F.Age > 3.5f; });
 	if (Phase == ERacePhase::Done) DoneAge += Dt;
 
+	if (Phase != ERacePhase::Done && !FRaceFeel::Counts()) bOtherNumbers = true;
 	// Driving numbers from the F1 menu count right away, and the rivals keep up with them.
 	if (const UTunePanel* Panel = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr; Panel && Panel->Version != SeenTuning && PlayerId >= 0 && !IsTest())
 	{
@@ -730,7 +731,7 @@ void ARaceDirector::EndRace()
 	if (bMissed) { ResultLines.Add({ TEXT("You weren't on it"), 0, TEXT("-") }); if (!bMissedPays) return; } // like running out of time: no finish, no points
 	else
 	{
-		bNewBest = FRaceFeel::Counts() && (BestTime <= 0.f || Me.Time < BestTime);
+		bNewBest = !bOtherNumbers && FRaceFeel::Counts() && (BestTime <= 0.f || Me.Time < BestTime);
 		ResultLines.Add({ bNewBest && BestTime > 0.f ? TEXT("Your time, a new record!") : BestTime > 0.f && !bNewBest ? FString::Printf(TEXT("Your time. Best: %s"), *Clock2(BestTime)) : FString(TEXT("Your time")), 0, Clock2(Me.Time) });
 		if (bNewBest) { BestTime = Me.Time; if (Mine) Mine->RememberTime(FRaceFeel::RecordNow(Track->TrackName), BestTime); }
 	}
