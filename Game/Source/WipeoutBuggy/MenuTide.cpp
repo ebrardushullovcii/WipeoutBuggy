@@ -265,6 +265,7 @@ void AMenuTest::FillTideFilm()
 	}); };
 	if (Name == TEXT("tideworld"))
 	{
+		const auto On = [Board](float Seconds) { return TFunction<void()>([Board, Seconds] { if (auto* D = Board()) for (float S = 0; S < Seconds; S += .1f) D->Game.Advance(.1); }); };
 		const TSharedRef<int32> Calm = MakeShared<int32>(0);
 		const auto Ready = [Calm]
 		{
@@ -287,7 +288,11 @@ void AMenuTest::FillTideFilm()
 			// The very first time, the materials and pictures of all this are still being made.
 			{ TEXT("ready"), 900.f, [] {}, Ready, true, true },
 			{ TEXT("wave"), 9.f, [this] { Press(EKeys::SpaceBar); }, Yes },
-			{ TEXT("later"), 5.f, [] {}, Yes }
+			// A picture takes seconds without a graphics card, so the clock runs ahead by itself.
+			{ TEXT("later"), 12.f, On(9), Yes },
+			{ TEXT("much_later"), 12.f, On(9), Yes },
+			{ TEXT("placing"), 4.f, [Board, Click] { if (auto* D = Board()) { D->Game.Coins = 900; D->Selected = -1; D->Pick(Tide::Cannon); D->Cursor = { 700, 300 }; D->bPaused = true; } }, Yes },
+			{ TEXT("chosen"), 4.f, [Board] { if (auto* D = Board()) { D->Tool = -1; D->Selected = 0; } }, Yes }
 		};
 		return;
 	}

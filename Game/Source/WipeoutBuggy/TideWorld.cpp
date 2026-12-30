@@ -227,6 +227,9 @@ void ATideWorld::Tick(float Dt)
 		if (ShownGame != FTideBoard::Games) { ShownGame = FTideBoard::Games; ShownTime = B->Game.Time; C->Clear(); C->Setup(&B->Game, Tide::Cm, [this](Tide::Point P) { return Tide::Place(P, Height(P)); }); }
 		C->Show(B->Game.Time - ShownTime);
 		ShownTime = B->Game.Time;
+		const Tide::Point At = B->Cursor;
+		const bool bShows = !B->bSetup && B->Tool >= 0 && !B->Game.Finished() && At.X >= 64 && At.X < 1430 && At.Y > 116 && At.Y < 969;
+		C->Ghost(bShows ? B->Tool : -1, At, B->Game.Ground(At) == Tide::Site::Clear);
 	}
 #endif
 #if TIDE_LAND
@@ -235,8 +238,8 @@ void ATideWorld::Tick(float Dt)
 		// Nothing grows through a tower.
 		TMap<unsigned, FVector2D> Now;
 		if (!B->bSetup) for (const auto& T : B->Game.Towers) Now.Add(T.Id, FVector2D(T.Pos.X, T.Pos.Y));
-		for (const auto& Was : Stood) if (!Now.Contains(Was.Key)) L->MakeRoom(Was.Value, 620, false);
-		for (const auto& Is : Now) if (!Stood.Contains(Is.Key)) L->MakeRoom(Is.Value, 620, true);
+		for (const auto& Was : Stood) if (!Now.Contains(Was.Key)) L->MakeRoom(Was.Value, 500, false);
+		for (const auto& Is : Now) if (!Stood.Contains(Is.Key)) L->MakeRoom(Is.Value, 500, true);
 		Stood = MoveTemp(Now);
 	}
 #endif
@@ -266,7 +269,7 @@ void ATideWorld::Look(float Wide, bool bPicking, float Dt)
 		{
 			FVector2D Min(1e9, 1e9), Max(-1e9, -1e9);
 			double Deep = 0;
-			for (const float X : { 62.f, 1420.f }) for (const float Y : { 102.f, 987.f })
+			for (const float X : { 40.f, 1420.f }) for (const float Y : { 102.f, 987.f })
 			{
 				const FVector D = Tide::Place({ X, Y }) - At;
 				const FVector2D S((D | Right) / (D | Ahead) / H, (D | Up) / (D | Ahead) / V);
