@@ -47,26 +47,49 @@ public:
 		SRoundScreens& S = *Signs;
 		S.Round = Trip.Get();
 		if (!IsReady()) return;
-		const ARoadTrip& R = *Trip.Get();
+		ARoadTrip& R = *Trip.Get();
 		S.Viewer = Owner.IsValid() ? Owner->GetOwningPlayerController() : nullptr;
 		S.Now = Sign::Clock(Time); S.Dt = Sign::FrameStep(InDt);
 		S.W = Geo.GetLocalSize().X; S.H = Geo.GetLocalSize().Y; S.Scale = Geo.Scale;
 		S.ShownBoost = FMath::FInterpTo(S.ShownBoost, R.Car()->GetState().Boost, S.Dt, 12.f);
 		const float Level = R.Rank + FMath::Clamp(float(R.Xp) / FMath::Max(R.Need(), 1), 0.f, 1.f);
 		ShownLevel = Level < ShownLevel || ShownLevel <= 0.f ? Level : FMath::FInterpTo(ShownLevel, Level, S.Dt, 7.f);
+		FrameTime = FMath::Lerp(FrameTime, float(FApp::GetDeltaTime()), .05f);
+		R.Pages.Tick(R, S.Now);
 		Watch(R);
 	}
 
 	virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const override
 	{
-		if (!IsReady() || FSpeedLab::bNoHud) return Layer;
-		const ARoadTrip& R = *Trip.Get();
+		if (!IsReady() || (FSpeedLab::bNoHud && !Trip->Pages.WantsMouse(*Trip))) return Layer;
+		ARoadTrip& R = *Trip.Get();
 		SRoundScreens& S = *Signs;
 		FPainter P(Out, Geo, Layer, R.Car()->UsingGamepad());
 		const float W = Geo.GetLocalSize().X, H = Geo.GetLocalSize().Y;
-		if (R.Pages.IsOpen()) R.Pages.Paint(P, R, W, H);
-		else if (IsStopped(R)) FTripPages::Stop(P, R, W, H);
-		else if (R.Loot()->IsPicking()) FTripPages::Cards(P, R, W, H);
+		FSpots& Spots = R.Pages.Spots;
+		const bool bPicks = R.Loot()->IsPicking();
+		if (R.Pages.IsOpen() || IsStopped(R) || bPicks)
+		{
+			Spots.Begin();
+			if (R.Pages.Settings.IsOpen()) R.Pages.Settings.Paint(P, W, H, S.Dt);
+			else if (R.Pages.IsOpen()) R.Pages.Paint(P, R, W, H);
+			else if (IsStopped(R)) R.Pages.Stop(P, R, W, H);
+			else
+			{
+				R.Pages.Deck.Paint(P, R, Spots, W, H, S.Dt);
+				{
+					// In a column beside the slots, clear of the third card.
+					const FPainter Q = P.Group({ 0, 0 }, { W, H }, .62f, 0.f, { 0, 0 });
+					Stunts(Q, R, (H - 28.f - 178.f + 27.f) / .62f, 1.f, (W - 28.f - 516.f - 40.f) / .62f);
+					P.Layer = Q.Layer;
+				}
+				// The keys move the card, and the mouse may also be on one of the buttons.
+				const FName Card(*FString::Printf(TEXT("Card%d"), R.SelectedCard));
+				if (Card != CardWas || Spots.Current.ToString().StartsWith(TEXT("Card"))) Spots.Focus(CardWas = Card);
+			}
+			Spots.End();
+			if (!R.Pages.Settings.IsOpen()) Spots.DrawDuck(P, S.Dt, FGameSettings::Live.bCalm ? 0. : S.Now);
+		}
 		else
 		{
 			S.Lens = S.MakeLens();
@@ -78,7 +101,9 @@ public:
 			S.W = W; S.H = H; S.HudScale = 1.f;
 			S.Lens.Reset();
 			P.Layer = Q.Layer;
+			R.Pages.Deck.PaintGone(P, R, W, H, S.Dt);
 		}
+		if (FGameSettings::Live.bFrames) P.Text(FString::FromInt(FMath::RoundToInt(1.f / FMath::Max(FrameTime, .001f))), { W * .5f, H - 27 }, EFont::Black, 22, Cream, EAlign::Center, 3.f);
 		return P.Layer + 1;
 	}
 
@@ -88,11 +113,12 @@ private:
 	TWeakObjectPtr<ARoadTrip> Trip;
 	/** The round's signs. Nobody sees this one itself: it only lends its paint. */
 	TSharedPtr<SRoundScreens> Signs;
-	float ShownLevel = 0.f, ForecastLeft = 0.f;
+	float FrameTime = .016f, ShownLevel = 0.f, ForecastLeft = 0.f;
 	FString ForecastWas;
+	mutable FName CardWas;
 
 	bool IsReady() const { return Trip.IsValid() && Trip->Land && Trip->Car() && Trip->Loot() && Trip->Arms(); }
-	static bool IsStopped(const ARoadTrip& R) { return R.IsOver() || R.bAtFinish || R.bPauseTrip; }
+	static bool IsStopped(const ARoadTrip& R) { return FTripPages::IsStopped(R); }
 	/** Seconds until the next boss, and how long the wait for that one is. */
 	static float NextBoss(const ARoadTrip& R, float& Wait)
 	{
@@ -275,7 +301,7 @@ private:
 	}
 
 	/** Discs like the ones for the things to throw, with a ring for how close each stunt is. One that fills up shows by itself. */
-	void Stunts(const FPainter& P, const ARoadTrip& R, float Y, float Shown) const
+	void Stunts(const FPainter& P, const ARoadTrip& R, float Y, float Shown, float Column = 0.f) const
 	{
 		const TArray<FTripHas>& All = R.Meta.Stunted;
 		for (int32 i = 0; i < All.Num(); ++i)
@@ -283,7 +309,7 @@ private:
 			const float Full = Charge(R.Meta, All[i].Name), Alpha = FMath::Max(Shown, FMath::Clamp(Full * 8.f, 0.f, 1.f));
 			if (Alpha < .01f) continue;
 			const FPainter Q = P.Faded(Alpha);
-			const FVector2f C(S().W - 28.f - 44.f - 102.f * (All.Num() - 1 - i), Y);
+			const FVector2f C = Column > 0.f ? FVector2f(Column, Y + 100.f * i) : FVector2f(S().W - 28.f - 44.f - 102.f * (All.Num() - 1 - i), Y);
 			Q.Circle(C, 43.f, Ink); Q.Circle(C, 38.f, Orange, 4.f, Cream);
 			const auto Around = [&](float Share)
 			{

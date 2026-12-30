@@ -6,6 +6,9 @@
 #include "BuggyPawn.h"
 #include "Crowd.h"
 #include "LootField.h"
+#include "MenuScreens.h"
+#include "EngineUtils.h"
+#include "CalmScreen.h"
 #include "RoadTrip.h"
 #include "RoundController.h"
 #include "RoundScreens.h"
@@ -26,6 +29,8 @@ int DrawTripScreens(const std::string& Repo, const std::string& Out)
 	Look(Art + "screens/img/props", ""); Look(Art + "screens/img/icons", ""); Look(Art + "screens/img/drivers", "driver-"); Look(Art + "screens/cars", "car-"); Look(Art + "screens/unreal", "");
 	if (const auto Is = FSlateTape::Pictures.find("chest"); FSlateTape::Pictures.count("chest-big") == 0) Look(Art + "screens/img/props", "big-"), FSlateTape::Pictures["chest-big"] = FSlateTape::Pictures["big-chest"];
 	Look(Art + "screens/img/icons", "");
+	// The pictures on the two big cards at the end. Unreal has them in one size.
+	for (const char* N : { "attack", "late", "buggy-side", "race-start", "drive-open" }) FSlateTape::Pictures[N] = { fs::absolute(Art + "screens/img/bg/" + N + ".jpg").string(), 1600, 1000 };
 	{ std::ifstream In(Out + "/widths.txt"); for (int i = 0; i < 4; ++i) { for (float& W : FSlateTape::Wide[i]) In >> W; In >> FSlateTape::Up[i] >> FSlateTape::Down[i]; } }
 	FHarnessFiles::Saved = "/tmp/trips/" + std::to_string(getpid()) + "/"; FStage::Wake(Repo);
 	for (const char* F : { "BowlbyOne-Regular", "BarlowSemiCondensed-Bold", "BarlowSemiCondensed-ExtraBold", "BarlowSemiCondensed-Black" }) FHarnessFiles::Put(FHarnessFiles::Project + "/Content/UI/Fonts/" + F + ".ttf", "");
@@ -60,10 +65,24 @@ int DrawTripScreens(const std::string& Repo, const std::string& Out)
 	DriveTo(400.f, [&] { return T->Crowd()->Boss() != nullptr && T->NoticeLeft > 2.f; }); Save(*Screen, "drive-boss");
 	DriveTo(620.f, [&] { return T->News.RoundSeconds > 560.f && T->Hurts.Num() > 0 && T->Chain > 1; }); Save(*Screen, "drive-late");
 	FCalmScreen::ShowAll(1000.f); Save(*Screen, "drive-all"); FCalmScreen::ShowAll(-1.f);
-	T->bPauseTrip = true; Save(*Screen, "pause"); T->bPauseTrip = false;
+	T->bPauseTrip = true; Save(*Screen, "pause"); T->Press(EKeys::Down); T->Press(EKeys::Down); T->Press(EKeys::Down); T->Press(EKeys::Enter); Save(*Screen, "pause-settings"); T->Pages.Settings.Close();
+	Save(*Screen, "pause"); T->Press(EKeys::Down); T->Press(EKeys::Enter); Save(*Screen, "pause-ask"); T->Press(EKeys::Escape); Save(*Screen, "pause"); T->bPauseTrip = false;
 	T->SaveTrip(); T->bAtFinish = true; Save(*Screen, "end-won"); T->bAtFinish = false;
 	{ const auto Was = T->Phase; T->Phase = ERoundPhase::Lost; Save(*Screen, "end-wreck", "wipeout"); T->Phase = Was; }
 	TripSettings::bChallenges = true; const char* Names[] = { "cars", "drivers", "weapons", "shop", "goals", "records" }; T->Pages.bOpen = true;
 	for (int i = 0; i < 6; ++i) { T->Pages.Page = FTripPages::EPage(i); T->Pages.Selected = i == 0 ? 8 : 3; Save(*Screen, Names[i]); }
+	// The same moments of a normal round, to hold against the trip's.
+	if (!FStage::LoadMap(Repo + "/harness/maps", TEXT("Coast"))) return 0;
+	W = FStage::Open(TEXT("-RoundTest=mixed -Waves=Normal -Difficulty=Medium -Seed=1"), 1); ARoundGame* G = nullptr; for (TActorIterator<ARoundGame> It(W); It; ++It) G = *It;
+	ARoundController* PC = Cast<ARoundController>(Eyes(W)); if (!G || !PC) return 0;
+	const auto Play = [&](TFunction<bool()> Now, float Most) { for (float S = 0; S < Most && !G->IsOver() && !Now(); S += 1.f / 60.f) { G->Health = FMath::Max(G->Health, G->MaxHealth * .6f); W->Step(1.f / 60.f); } };
+	PC->Panel = SNew(SRoundScreens, PC); SRoundScreens& Signs = *PC->Panel; Signs.bHelp = false;
+	const TSharedRef<SMenuScreens> Menu = SNew(SMenuScreens, PC);
+	// A round for tests shows no signs, and with the menus there it has those that a player sees.
+	const auto Show = [&](const char* Name) { TGuardValue<bool> Loud(G->bQuiet, false); PC->Menus = Menu; Save(Signs, Name); PC->Menus.Reset(); };
+	Play([&] { return G->Wave() >= 4; }, 900.f); { TGuardValue Mine(G->Loot()->Decide, {}); G->Loot()->Open(); Show("round-cards"); G->Loot()->Take(0); }
+	Play([&] { return G->Crowd()->Boss() != nullptr; }, 1500.f); Play([] { return false; }, 4.f); Show("round-boss"); FCalmScreen::ShowAll(1000.f); Show("round-all"); FCalmScreen::ShowAll(-1.f);
+	Menu->Open(EMenu::Pause); Save(*Menu, "round-pause");
+	{ const auto Was = G->Phase; G->Phase = ERoundPhase::Lost; Menu->PayResult(); Menu->Page = EMenu::Result; Menu->PageAt = Menu->Now; Save(*Menu, "round-wreck", "wipeout"); G->Phase = ERoundPhase::Won; Menu->bPaidOut = false; Menu->PayResult(); Menu->PageAt = Menu->Now; Save(*Menu, "round-won"); G->Phase = Was; }
 	return 0;
 }

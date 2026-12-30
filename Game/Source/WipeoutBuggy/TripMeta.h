@@ -48,6 +48,8 @@ struct FTripMeta
 
 	// ---- used by TripChoices.cpp
 	void Deal(ARoadTrip& Trip, ETripPick About);
+	/** For the screen: goes up with every new set of cards, and which of the last ones was taken or thrown out. */
+	int32 Dealt = 0, Took = INDEX_NONE, Threw = INDEX_NONE;
 	/** Takes one. False when it isn't there. Another pick can follow at once. */
 	bool Take(ARoadTrip& Trip, int32 Index);
 	bool Roll(ARoadTrip& Trip);

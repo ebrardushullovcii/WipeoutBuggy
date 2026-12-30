@@ -32,6 +32,7 @@ public:
 
 private:
 	friend struct FUpgradeBook;
+	friend struct FTripDeck;
 	enum class EStep : uint8 { Closed, Ask, Signs, Chosen, Merge, Full, FullChosen };
 	void Choose(int32 Sign, ARoundGame& Round);
 	/** Yes to one of the merges, or none to keep both weapons. */
