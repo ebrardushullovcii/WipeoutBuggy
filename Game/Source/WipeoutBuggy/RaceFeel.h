@@ -98,6 +98,12 @@ struct FRaceFeel
 	 */
 	static inline float RivalSmall = 0.36f;
 	static float RivalSize(const FVector& At);
+	/**
+	 * F1: the last word on that. Nothing of a rival ever fills the picture: the closer they or their flying rider get to the lens, the smaller they are drawn, down to nothing at the lens itself.
+	 * Radius is how far they reach, in cm. 1.3 begins at 1.3 times of that, and 0 is off.
+	 */
+	static inline float LensRoom = 1.3f;
+	static float FitLens(const FVector& At, float Radius);
 
 	/** The streaks for the race's screens: how strong they are right now, 0 to 1. */
 	static float LinesNow(const ABuggyPawn& Car);
@@ -111,4 +117,5 @@ private:
 	/** Where the lens is, which way it looks on the map, and how far ahead of it the player's car is, in cm. 0 when rivals keep their size, as when looking behind. */
 	static inline FVector Lens = FVector::ZeroVector, LensWay = FVector::ForwardVector;
 	static inline float ToCar = 0.f;
+	static inline bool bLens = false;
 };

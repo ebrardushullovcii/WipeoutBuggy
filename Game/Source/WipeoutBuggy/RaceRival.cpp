@@ -2,6 +2,7 @@
 #include "RaceFeel.h"
 #include "BuggyPawn.h"
 #include "PutBack.h"
+#include "SeeCar.h"
 #include "FrameCost.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Animation/AnimSequence.h"
@@ -254,6 +255,18 @@ void ARaceRival::Knock(const FVector& Push, float SpinSeconds, float Side)
 	if (SpinSeconds > 0.f) Sim.SpinOut(SpinSeconds, FMath::Max(1, FMath::RoundToInt(SpinSeconds * 1.6f)), Side);
 }
 
+bool ARaceRival::Hides(const FVector& Eye, const FVector& To) const
+{
+	const FVector Ahead = GetActorForwardVector().GetSafeNormal2D();
+	FSeeCar::FBody Is;
+	Is.At = GetActorLocation() - FVector(0, 0, HullHeight); Is.Way = FVector2f(FVector2D(Ahead));
+	Is.Long = 140.f * Shown; Is.Wide = 60.f * Shown; Is.Tall = (bDown ? 80.f : 180.f) * Shown;
+	if (FSeeCar::FreeOf(Is, Eye, To, 0.f) < 1.f) return true;
+	if (!bDown) return false;
+	Is.At = FlyPos - FVector(0, 0, 80.f * RiderShown); Is.Long = Is.Wide = 40.f * RiderShown; Is.Tall = 160.f * RiderShown;
+	return FSeeCar::FreeOf(Is, Eye, To, 0.f) < 1.f;
+}
+
 FVector ARaceRival::RiderAt() const { return bDown ? FlyPos : GetActorLocation() + FVector(0, 0, 40); }
 
 void ARaceRival::Wipeout(const FVector& Push, float SpinSide)
@@ -262,7 +275,8 @@ void ARaceRival::Wipeout(const FVector& Push, float SpinSide)
 	Knock(Push * 0.35f + FVector(0, 0, 180), 2.f, SpinSide != 0.f ? SpinSide : (FMath::RandBool() ? 1.f : -1.f));
 	bDown = true;
 	Rider->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
-	Rider->SetWorldScale3D(FVector::OneVector); // the ride may be small in front of the lens
+	RiderShown = FRaceFeel::LensRoom > 0.f ? Shown : 1.f; // the ride may be small in front of the lens, and the rider grows back as they fly away from it
+	Rider->SetWorldScale3D(FVector(RiderShown));
 	if (WipeClip) Rider->PlayAnimation(WipeClip, false);
 	FlyTurn = Rider->GetComponentQuat();
 	FlyPos = Rider->GetComponentLocation() + FlyTurn.RotateVector(FVector(0, 0, PivotHeight));
@@ -330,6 +344,7 @@ void ARaceRival::MoveParts(float Dt)
 	// Only the picture gets smaller, around where the ride touches the ground.
 	const float WasShown = Shown;
 	Shown = FMath::FInterpTo(Shown, FRaceFeel::RivalSize(GetActorLocation()), Dt, 9.f);
+	Shown = FMath::Min(Shown, FRaceFeel::FitLens(GetActorLocation(), 170.f));
 	if (Shown > 0.999f) Shown = 1.f;
 	if (Shown != WasShown)
 	{
@@ -370,6 +385,10 @@ void ARaceRival::MoveParts(float Dt)
 		FlyPos = Next;
 		FlyTurn = FQuat(FlyAxis, FlySpin * Dt) * FlyTurn;
 		FlyTurn.Normalize();
-		Rider->SetWorldLocationAndRotation(FlyPos - FlyTurn.RotateVector(FVector(0, 0, PivotHeight)), FlyTurn);
+		// The rider can fly right into the lens, and one who fills the picture hides everything.
+		RiderShown = FMath::Min(FMath::FInterpTo(RiderShown, FRaceFeel::LensRoom > 0.f ? FRaceFeel::RivalSize(FlyPos) : 1.f, Dt, 9.f), FRaceFeel::FitLens(FlyPos, 120.f));
+		if (RiderShown > 0.999f) RiderShown = 1.f;
+		Rider->SetWorldScale3D(FVector(RiderShown));
+		Rider->SetWorldLocationAndRotation(FlyPos - FlyTurn.RotateVector(FVector(0, 0, PivotHeight * RiderShown)), FlyTurn);
 	}
 }
