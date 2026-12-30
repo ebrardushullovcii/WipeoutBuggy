@@ -339,11 +339,26 @@ void AMapTricks::KeepAll(FMapKeep& K)
 	Trick->Keep(K);
 }
 
+void AMapTricks::KeepClock(FMapKeep& K)
+{
+	int32 Stage = int32(Clock.Stage);
+	K(TEXT("eventStage"), Stage, 0, int32(EMapEvent::Now));
+	if (K.Reads()) Clock.Stage = EMapEvent(Stage);
+	K(TEXT("eventTime"), Clock.Seconds, 0.f, 10000.f);
+	K(TEXT("eventWait"), Clock.Wait, -1.f, 10000.f);
+	K(TEXT("eventServed"), Clock.Served, INDEX_NONE, 100000);
+	K(TEXT("eventPast"), Clock.bHappened);
+	K(TEXT("eventAsked"), Clock.bAsked); K(TEXT("eventEnding"), Clock.bEnough);
+}
+
 TSharedRef<FJsonObject> AMapTricks::Kept(const TMap<int32, int32>* Who)
 {
 	const TSharedRef<FJsonObject> Own = MakeShared<FJsonObject>();
 	if (!Trick || !bBegun) return Own;
 	FMapKeep K(Own, false, Who);
+	// A warning and an event started from F1 can both be live between waves.
+	// Fighting moments carry their own clock and restore it after StartWave.
+	if (Plan && Round && Round->GetPhase() == ERoundPhase::Ready) KeepClock(K);
 	KeepAll(K);
 	return Own;
 }
@@ -360,11 +375,19 @@ void AMapTricks::PickedUp(ARoundGame& InRound, const TSharedPtr<FJsonObject>& Ow
 
 void AMapTricks::PickUp(ARoundGame& InRound)
 {
-	// Between two waves no event runs, so its clock starts anew. That it was here before is said now, and not by the first step,
-	// so what it left behind is there before the map reads what it kept.
+	// Pick up the clock before the map chooses its stage. Old checkpoints only know the wave.
 	Clock.Reset();
 	const int32 N = InRound.GetPhase() == ERoundPhase::Ready ? InRound.Wave() + 1 : InRound.Wave();
-	if (Plan && Plan->IsPast(N, InRound.WaveCount())) Clock.bHappened = true;
+	if (Plan && LastKept && LastKept->HasField(TEXT("eventStage")))
+	{
+		FMapKeep Read(LastKept.ToSharedRef(), true);
+		KeepClock(Read);
+		bool bManual = false;
+		Read(TEXT("byHand"), bManual);
+		// A checkpoint can precede the map tick that ends a natural event.
+		if (!bManual && InRound.GetPhase() == ERoundPhase::Ready) Clock.StopNow();
+	}
+	else if (Plan && Plan->IsPast(N, InRound.WaveCount())) Clock.bHappened = true;
 	ApplyRestored(InRound, InRound.Crowd()->Clock(), LastKept);
 }
 

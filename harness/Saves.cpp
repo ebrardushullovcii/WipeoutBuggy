@@ -3818,6 +3818,42 @@ namespace
 		Boats->Destroy();
 	}
 
+	static void TestContinueRisingWater(const std::string&)
+	{
+		UProfile* P = nullptr;
+		auto* R = OpenCoastNormal(TempDir("rising_water"), P);
+		auto* Water = R ? AMovingWater::Get(R->GetWorld()) : nullptr;
+		if (!P || !Water || !Water->GetRise()) { Expect(false, "opened Coast"); return; }
+		R->SkipTo(Water->GetRise()->Wave);
+		RunFor(*R, 7.f);
+		const float At = Water->Metres(), Time = Water->Seconds();
+		Expect(Water->IsUp() && Water->IsMoving(), "the tide rises in the gap");
+		KeepNow(*R, *P);
+		RunFor(*R, 2.f);
+		const float Later = Water->Metres();
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().Load(*R, *P) && Water->Seconds() == Time && Water->Metres() == At, "the tide comes back halfway up");
+		RunFor(*R, 2.f);
+		Expect(Later > At && FMath::Abs(Water->Metres() - Later) < .002f, "it rises on the original schedule");
+	}
+
+	static void TestContinueEventByHand(const std::string&)
+	{
+		const FToyMap M = OpenToyMap("event_by_hand");
+		if (!M.House || !M.Toy) { Expect(false, "opened toy map"); return; }
+		M.R->SkipTo(4);
+		Run(M, .1f);
+		M.House->StartEvent();
+		Run(M, 1.f);
+		const float Time = M.House->Clock.Seconds;
+		KeepNow(*M.R, *M.P);
+		Scramble(M);
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().Load(*M.R, *M.P) && M.House->Clock.Stage == EMapEvent::Now && M.House->EventByHand() && M.House->Clock.Seconds == Time, "a manual event keeps its clock and reward exclusion");
+		Run(M, .25f);
+		Expect(M.House->Clock.Seconds > Time && M.Toy->Resumed == 1 && !M.Toy->Begun, "it resumes without starting twice");
+	}
+
 	static void TestWaterRewardGround(const std::string&)
 	{
 		UProfile* P = nullptr;
@@ -4904,6 +4940,8 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "map_event_corn_harvest_cut_short_by_the_wave", true, TestCornKeepsHowFarTheCombineCame, "Corn" },
 		{ "continue_old_chest_choice", true, TestContinueOldChestChoice },
 		{ "continue_without_storm_art", true, TestContinueWithoutStormArt },
+		{ "continue_rising_water", true, TestContinueRisingWater },
+		{ "continue_event_by_hand", true, TestContinueEventByHand },
 		{ "continue_incoming_catch", true, TestContinueIncomingCatch },
 		{ "regatta_capacity", true, TestRegattaCapacity },
 		{ "water_reward_ground", true, TestWaterRewardGround },

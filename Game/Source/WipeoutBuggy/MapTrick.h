@@ -228,6 +228,7 @@ private:
 	void HandOver();
 	void ApplyRestored(ARoundGame& InRound, double Now, const TSharedPtr<FJsonObject>& Own, const TMap<int32, int32>* Who = nullptr);
 	void KeepAll(FMapKeep& K);
+	void KeepClock(FMapKeep& K);
 	void PickUp(ARoundGame& InRound);
 
 	TUniquePtr<FMapTrick> Trick;

@@ -584,6 +584,15 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 	PutSums<FName>(News, TEXT("doneBy"), R.News.DoneBy, [](const FName& N) { return N.ToString(); });
 	O->SetObjectField(TEXT("news"), News);
 	O->SetObjectField(TEXT("surprises"), ASurprises::Picture(R));
+	// The tide starts during the break before its wave and ebbs during the break after it.
+	if (const AMovingWater* MW = AMovingWater::Get(R.GetWorld()); R.Phase == ERoundPhase::Ready && MW && MW->Rise && MW->InRound(R.Serial) && !MW->bHand && !MW->bTestRise)
+	{
+		const auto Tide = MakeShared<FJsonObject>();
+		Tide->SetBoolField(TEXT("up"), MW->Water.bUp);
+		Tide->SetNumberField(TEXT("level"), MW->Water.Level); Tide->SetNumberField(TEXT("from"), MW->Water.From);
+		Tide->SetNumberField(TEXT("seconds"), MW->Water.Seconds);
+		O->SetObjectField(TEXT("tide"), Tide);
+	}
 	const TSharedRef<FJsonObject> Show = AWaterShow::Picture(R);
 	// A second save while picking must keep the catches still waiting for the screen.
 	if (R.Chests->Incoming) Show->SetNumberField(TEXT("incoming"), R.Chests->Incoming + Whole(Show, TEXT("incoming"), 8));
@@ -900,6 +909,17 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 	}
 	ASurprises::Load(R, Part(O, TEXT("surprises")));
 	if (bAlreadyTaken || Yes(O, TEXT("took"))) ASurprises::PickDone(&R); // the chest that ran away may owe another one
+	if (const auto Tide = Part(O, TEXT("tide"))) if (AMovingWater* MW = AMovingWater::Get(R.GetWorld()); MW && MW->Rise)
+	{
+		MW->Water.bUp = Yes(Tide, TEXT("up"));
+		MW->Water.Level = Num(Tide, TEXT("level"), MW->Rise->Low, MW->Rise->High, MW->Rise->Low);
+		MW->Water.From = Num(Tide, TEXT("from"), MW->Rise->Low, MW->Rise->High, MW->Water.Level);
+		MW->Water.Seconds = MW->Water.Was = Num(Tide, TEXT("seconds"), -1., 1e8, 1000.);
+		MW->Water.Clock = Now;
+		MW->ApplyRestored(R);
+		// A save on the exact frame the wave ends may precede Decide(). Let the next tick turn the water.
+		MW->bWants = MW->Water.bUp;
+	}
 	AWaterShow::Load(R, Part(O, TEXT("waterShow")));
 	AMapTricks::PickedUp(R, Part(O, TEXT("mapKeeps")));
 	Of = &R; Serial = R.Serial; bLeft = bTravels = false;
