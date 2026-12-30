@@ -2210,6 +2210,29 @@ namespace
 		M.Spots.Begin(); M.Question(Paint); M.Spots.End();
 	}
 
+	// Adding two short specification lines grows a centred sign by two rows, so the buttons
+	// must come down by one row even when all the words would fit on a single line.
+	static void TestCarPriceDialog(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(TempDir("car_price_dialog"), P);
+		if (!R || !P) { Expect(false, "opened the garage"); return; }
+		auto* M = MenusOver(R);
+		M->W = 1920; M->H = 1080;
+		M->Asked.Title = TEXT("Buy the stretch limo?");
+		M->Asked.No = TEXT("Not yet"); M->Asked.Yes = TEXT("Buy it");
+		for (bool Pad : { false, true })
+		{
+			M->Asked.Text = TEXT("4,000 points.");
+			PaintQuestion(*M, Pad);
+			const float Before = M->Spots.MiddleOf("No").Y;
+			M->Asked.Text += TEXT("\nBuggy: 50 km/h\nLimo: 46 km/h");
+			PaintQuestion(*M, Pad);
+			const float After = M->Spots.MiddleOf("No").Y;
+			Expect(After >= Before + 38 && After == M->Spots.MiddleOf("Yes").Y, "both buttons clear both car descriptions");
+		}
+	}
+
 	/** A completely new player: Play asks once, and either answer leads on. With keys and with a gamepad. */
 	static void TestTutorialOffer(const std::string& Repo, bool bPad)
 	{
@@ -4878,6 +4901,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "leave_full_retry", true, [](const std::string& RepoPath) { TestLeaveOnFullDisk(RepoPath, false, false); } },
 		{ "leave_full_mid_wave", true, [](const std::string& RepoPath) { TestLeaveOnFullDisk(RepoPath, true, false); } },
 		{ "leave_full_anyway", true, [](const std::string& RepoPath) { TestLeaveOnFullDisk(RepoPath, false, true); } },
+		{ "car_price_dialog", true, TestCarPriceDialog },
 		{ "tutorial_offer_keys", true, [](const std::string& Root) { TestTutorialOffer(Root, false); } },
 		{ "tutorial_offer_gamepad", true, [](const std::string& Root) { TestTutorialOffer(Root, true); } },
 		{ "tutorial_skipped_inside", true, TestTutorialSkippedInside },
