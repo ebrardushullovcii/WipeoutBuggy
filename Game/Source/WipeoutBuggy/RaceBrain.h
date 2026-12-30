@@ -81,6 +81,8 @@ struct FRacer
 	float Eager = 0.f;
 	/** How many rivals are between it and the player, for those behind. The first few chase the hardest. */
 	int32 InLine = 0;
+	/** Seconds left in which it doesn't chase, because the player hit it. */
+	float Shaken = 0.f;
 	int32 WasCut = -1;
 
 	// For the reports

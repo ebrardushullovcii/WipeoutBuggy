@@ -12,6 +12,7 @@ RamPush,0.75,share,Sideways speed given per m/s of a ram after counting both wei
 RamSpin,6.5,m/s,A shove this hard spins the other one out
 BoostRam,1.5,times,Ramming while boosting hits this much harder
 HitBoost,0.15,share,Boost for landing a hit
+RamBoost,0.5,share,Boost on top of HitBoost when the player rams a rival
 BoxBoost,0.08,share,Boost from every item box
 BoxSeconds,4,seconds,Until an item box comes back
 BridgeWarn,0.2,seconds,The bridge creaks before it falls
@@ -25,19 +26,27 @@ CatchUpMetres,45,m,Rivals this far behind get all of SpeedBehind. Closer ones ge
 CatchUpCurve,0.8,power,How that grows with the distance: 1 evenly. Below 1 it starts right behind the player and above 1 only far back
 ChaseAtOnce,2,rivals,So many chase the player with all of this: the ones that are nearest behind
 ChaseRest,0.3,share,How much of it the others behind them do
+ChaseLate,0.75,share,How much of the chase is left after four fifths of the race. It gets weaker from two fifths on so that a lead is worth something
 ChasePull,1.35,times,How much harder the engine of a rival pulls that is CatchUpMetres behind the player. Without it the speed is allowed but never reached
 ChaseGrip,1.3,times,How much more it dares in bends then
 ChaseMistakes,0.4,share,How many of its mistakes are left then
 EaseMetres,60,m,Rivals this far ahead are down to SpeedFarAhead
-LostMetres,160,m,Rivals this far ahead stop waiting: the player lost more than a crash costs
+LostMetres,300,m,Rivals this far ahead stop taking it easy: the player lost more than a crash costs
 CarriedMost,2.5,times,Down the Drain: the flood carries rivals faster than they want to drive and they ease off for it. This is how much faster than wanted it may carry them before that ends. 1 switches it off
 PlaneHurry,0.9,share,Final Boarding Call: rivals wait for the player as in every race. But once reaching the plane before its door closes takes this share of what a rival's car can do it stops waiting and goes for the door. Without that the plane leaves without anybody in one race of five
 PlaneSpare,1,seconds,Final Boarding Call: such a rival drives just fast enough to be at the door this long before it closes. Whoever is on board before that is ahead of it. Below 0 switches the whole thing off
 SpeedChange,3.5,m/s²,How quickly a rival's top speed may change. Low hides the help
 PaceSeconds,5,seconds,The player's usual speed is measured over about this long. Crashes and stops don't count
-PaceTrouble,0.6,share,What the rivals ahead go by while the player lies on the ground or stands still. Those behind don't slow down for it
+MistakeBack,0.9,share,After a crash or a stop the rivals ahead give back this much of the way the player lost
+MistakeMost,4.5,seconds,But never more than the player usually drives in this time. So standing around isn't worth more than one bad crash
+MistakePace,0.8,share,They drive at this share of the player's usual speed until it's given back. Those behind never slow down for it
+MistakeNew,5,seconds,After this long without trouble the next mistake counts anew
+HitLasts,8,seconds,A rival the player has hit doesn't chase for this long
+HitPace,0.8,share,And drives at this share of its speed for as long
+UpgradeEdge,0.03,share,How much of the player's speed the rivals don't copy when the car has every garage upgrade. Half of the upgrades give half of it
 PaceLeast,0.6,share,The usual speed never counts as less than this share of the car's top speed
-LastStretch,0.2,share,Over this last part of the race the catching up fades away
+LastSeconds,35,seconds,Over the last part of the race the catching up fades away. This long at the player's usual speed
+LastPeace,12,seconds,Nobody attacks the player or throws anything this long before the finish
 Aggression,1,times,How often rivals go after the player. 0 is never
 HuntAtOnce,2,rivals,At most this many go after the player at the same time
 HuntFrom,6,seconds,Nobody goes after the player this soon after the start

@@ -377,7 +377,7 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
 	}
 
 	// ---- Items
-	if (Me.Item != ERaceItem::None && Me.ItemAge > B.ItemWait && (bCalm || Me.Item == ERaceItem::Gull)) B.bUseItem = Race.WorthUsing(Me) || Me.ItemAge > 11.f;
+	if (Me.Item != ERaceItem::None && Me.ItemAge > B.ItemWait && (bCalm || Me.Item == ERaceItem::Gull) && (Me.bPlayer || !Race.IsLastPeace())) B.bUseItem = Race.WorthUsing(Me) || Me.ItemAge > 11.f;
 
 	if (B.Human > 0.f)
 	{

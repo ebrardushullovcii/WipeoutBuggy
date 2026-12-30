@@ -110,6 +110,36 @@ Each row is only 5 careers, and single ones took 17 to 21 rounds. The simulation
 
 **Points:** a round that clears wave 1 now always pays 60 extra points times the difficulty. That guarantees the first level after the first round, even after a quick loss.
 
+### What counts in a race
+
+*Counted on 30 December with the game's own robots. It replaces [the older numbers](#how-hard-the-races-are) wherever they differ.*
+
+**What was wrong.** Whatever happened before the finish hardly counted, for better or worse: one crash at 70% of the way cost nothing, a lead was worth nothing, and ramming cost more than it brought. A fully upgraded buggy often won less than a new one, because the rivals copied everything you bought. Waiting for somebody who stands still was not the problem: 25 seconds of standing wins about one race in fifty.
+
+**An average player now wins about as often as before in a new buggy, and more often in an upgraded one.** 640 fresh races for each number, none of them used for choosing the settings. "Before" is today's length with the old rivals, 160 races, and 640 for Salt Rush.
+
+| Won, new / upgraded buggy | Before | Today's length | Longer, faster cars |
+|---|---:|---:|---:|
+| Salt Rush | 49 / 39% | 46 / 67% | 49 / 62% |
+| Pipe Dream | 27 / 33% | 26 / 42% | 28 / 44% |
+| Down the Drain | 26 / 31% | 21 / 36% | 28 / 48% |
+| Abandon Ship | 22 / 40% | 21 / 36% | 27 / 45% |
+| Short Cut | 21 / 25% | 25 / 38% | 25 / 35% |
+| Final Boarding Call | 46 / 39% | 55 / 68% | 45 / 66% |
+| Black Run | 51 / 45% | 55 / 64% | 50 / 61% |
+
+Each number can be 4 points off by chance, and the difference between new and upgraded about 5. The upgraded buggy wins 9 to 21 points more on every track, in both lengths.
+
+- **Upgrades help step by step.** With 2,600 garage points, about a quarter of what all upgrades cost, an average player won 47% on the longer tracks, between 39% new and 52% full. 160 races for each track, before the last change to Salt Rush and Down the Drain.
+- **How a longer race goes** in a new buggy (this and the lead below were also counted before that change): in the first third the player drives in place 4 to 5, 38 m behind the first rival. In the middle third it's place 4, in the last third 3 to 4, 24 m behind. The lead changes four to six times in every third.
+- **A clear lead holds, a small one doesn't.** On the longer tracks, more than 20 m ahead at 90% of the way wins 71% in a new buggy and 82% in an upgraded one. A smaller lead there wins 57 and 62%. Leading at half distance is worth nothing yet. `ChaseLate` in F1 makes leads safer.
+- **A crash costs something but not everything.** On Salt Rush, Pipe Dream and Black Run at today's length, an average player in a new buggy wins 42% without one, 42% with one at 50% of the way, 38% at 70% and 28% at 85%.
+- **A ram pays off.** A hit of the player's gains about 5 to 6 m on the rivals around in the next 10 seconds. A robot that rams all the time wins as often as one that never does, 73 and 75%. Before it was 13 points behind.
+- **Final Boarding Call:** in a new buggy the plane leaves without the player in 13% of the longer races, in an upgraded one almost never.
+- **Not checked:** human players, other cars than the buggy, and how it feels in Unreal.
+
+To measure again: `python3 harness/harness.py run harness/scenarios/races-who-wins.txt` and `races-what-if.txt`, or on GitHub, see [harness.md](harness.md).
+
 ### How hard the races are
 
 *Counted again on 28 December, with the new rule for rivals, see [decisions.md](decisions.md).*
@@ -133,7 +163,7 @@ Each row is only 5 careers, and single ones took 17 to 21 rounds. The simulation
 - **No race is decided in the middle.** Whoever leads at half of it wins 12 to 40% of the time. In Short Cut it was 65% before.
 - **Seven rivals chasing at full strength can't be beaten.** A good driver won 2 to 28% then. So only the two nearest do.
 - **Why it was too easy before:** the help for rivals behind only grew far back, their engines couldn't use it, and everybody slowed down when the player crashed, also those who were about to pass.
-- **`RivalPace` is how fast a race's rivals are on its last 20%,** where the catching up fades out. **`RivalWait`** is how much of the waiting far ahead one race wants. A 0 there counts as 1.
+- **`RivalPace` is how fast a race's rivals are on its last part,** where the catching up fades out. **`RivalWait`** is how much of the waiting far ahead one race wants. A 0 there counts as 1.
 - **80 races can be off by 11 points.** Short Cut was won 49% of the time with nearly the same number.
 - **Not checked:** human players and other cars than the buggy.
 

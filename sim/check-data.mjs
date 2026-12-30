@@ -562,7 +562,8 @@ else {
   hold('SpeedAhead', v => v >= .98 && v <= 1.02, 'Rivals ahead race properly, about as fast as the player.', 'Keep it near 1.');
   hold('SpeedFarAhead', v => v >= .88, 'Rivals far ahead would wait for the player again.', 'Keep at least 0.88. Use RivalPace in race_tracks to make a race easier.');
   hold('SpeedBehind', v => v >= 1.2 && v <= 1.5, 'Rivals behind have to come back, but never faster than 150% of the player.', 'Keep it from 1.2 to 1.5.');
-  hold('PaceTrouble', v => v <= .8, 'After a mistake the player has to be able to catch up again.', 'Keep at most 0.8.');
+  hold('MistakeBack', v => v > 0 && v <= 1, 'After a mistake the player has to be able to catch up again, and it must never pay to make one.', 'Keep it above 0 and at most 1.');
+  hold('MistakeMost', v => v >= 1 && v <= 8, 'Whoever stands still for long must not get all of it back.', 'Keep it from 1 to 8 seconds.');
 }
 
 // ---------------------------------------------------------------- the maps' ground

@@ -54,6 +54,8 @@
 #include "WeaponWalkabout.h"
 #include "RaceBonuses.h"
 #include "RaceData.h"
+#include "RaceBrain.h"
+#include "RaceHunt.h"
 #include "RaceRival.h"
 #include "RaceWatch.h"
 #include "CarModels.h"
@@ -2711,6 +2713,51 @@ namespace
 	}
 
 	/** Looking behind: at once there and at once back, with the car behind the lens, over free look, and with the steering as always. */
+	/** What rivals ahead give back after a mistake, and that the last part of a race takes as long on a long track as on a short one. */
+	static void TestRivalsAndMistakes()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 819);
+		if (!W || !Car) { Failures.push_back("Rivals: no car"); return; }
+		ARaceTrack* Road = W->SpawnActor<ARaceTrack>();
+		const float Mistake = FRaceData::Get().Rule("MistakeMost"), Frame = 1.f / 60.f;
+		// How many metres the rivals ahead give back after the player stood still for so long, at 15 m/s before and after.
+		const auto Back = [&](float Stands)
+		{
+			FRaceHunt Hunt; Hunt.Reset(18.f, 18.f);
+			TArray<FRacer> All; FRacer& Me = All.AddDefaulted_GetRef();
+			Me.bPlayer = true; Me.Car = Car; Me.Spot.Dir = FVector::ForwardVector; Me.Spot.S = 300.f;
+			Road->Length = 3000.f;
+			float Given = 0.f;
+			for (float T = 0.f; T < 30.f + Stands + 40.f; T += Frame)
+			{
+				const bool bStands = T >= 30.f && T < 30.f + Stands;
+				Me.Vel = FVector::ForwardVector * (bStands ? 0. : 1500.);
+				Hunt.Step(All, *Road, 0, T, Frame, 0.f, 1.f);
+				Given += (Hunt.GetNormal() - Hunt.GetPace()) * Frame;
+			}
+			return Given;
+		};
+		const float Crash = Back(3.f), Long = Back(25.f), Most = 15.f * Mistake;
+		Expect(Back(0.f) < 0.5f, "Rivals: they wait for somebody who drives cleanly");
+		Expect(Crash > 10.f && Crash < 45.f, "Rivals: a crash of 3 seconds has to give something back, but less than it cost");
+		Expect(Long < Most * 1.1f, "Rivals: standing still for 25 seconds gives back more than one crash");
+		// Every upgrade helps a little, and one that isn't there doesn't.
+		float Before = 1.0001f;
+		for (int32 Has = 0; Has <= 40; ++Has)
+		{
+			FRaceHunt Hunt; Hunt.Reset(18.f, 18.f, Has / 40.f);
+			Expect(Hunt.Copied() < Before && Hunt.Copied() > 0.5f, "Rivals: an upgrade doesn't help against them");
+			if (Has == 0) Expect(FMath::IsNearlyEqual(Hunt.Copied(), 1.f), "Rivals: a new car already gets something for upgrades");
+			Before = Hunt.Copied();
+		}
+		// With attacks and items over so many seconds before the finish, however long the road.
+		FRaceHunt Hunt; Hunt.Reset(18.f, 18.f);
+		const float Peace = Hunt.PeaceMetres() / FMath::Max(Hunt.GetNormal(), 1.f);
+		Expect(FMath::IsNearlyEqual(Peace, FRaceData::Get().Rule("LastPeace"), 0.1f), "Rivals: the peace before the finish isn't in seconds");
+		Road->Destroy();
+	}
+
 	static void TestLookBehind()
 	{
 		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
@@ -3415,6 +3462,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "a_longer_track_keeps_its_own_record", TestALongerTrackKeepsItsOwnRecord },
 		{ "last_call_comes_before_the_door_closes", TestLastCallComesBeforeTheDoorCloses },
 		{ "RaceControls", TestRaceControls },
+		{ "RivalsAndMistakes", TestRivalsAndMistakes },
 		{ "LookBehind", TestLookBehind },
 		{ "SeeCar", TestSeeCar },
 		{ "BossInTheWay", TestBossInTheWay },

@@ -26,11 +26,23 @@ def build(one, lines, name, tables):
         if what not in ("new", "full") and not what.isdigit():
             raise scenario.Wrong(f"in a race, garage is new, full or a number of points, not '{what}'")
         switches += f" -RaceGarage=Buggy:{what}"
+    if "stand" in one:
+        # After which share of the way, and for how many seconds: "stand: 0.5 25"
+        where, seconds = one["stand"].split()
+        switches += f" -RaceStandAt={float(where)}:{float(seconds)}"
+    if "crash" in one:
+        switches += f" -RaceCrashAt={float(one['crash'])}"
+    if "boost" in one:
+        if one["boost"].strip() not in ("full", "none"):
+            raise scenario.Wrong(f"in a race, boost is full or none, not '{one['boost']}'")
+        switches += " -RaceFullBoost" if one["boost"].strip() == "full" else " -RaceNoBoost"
+    if "rams" in one:
+        switches += f" -RaceRams={float(one['rams'])}"
     for no, key, value in lines:
         if key == "set":
             tables.set(*scenario.split(value))
-        elif key not in ("race", "player", "speed", "garage", "rivals", "name", "data", "rounds", "seed", "fps", "frames", "checksum"):
-            raise scenario.Wrong(f"line {no}: a race doesn't know '{key}'. It knows player, speed, garage, rivals, set, data, rounds, seed, fps, frames and checksum")
+        elif key not in ("race", "player", "speed", "garage", "rivals", "stand", "crash", "boost", "rams", "name", "data", "rounds", "seed", "fps", "frames", "checksum"):
+            raise scenario.Wrong(f"line {no}: a race doesn't know '{key}'. It knows player, speed, garage, rivals, stand, crash, boost, rams, set, data, rounds, seed, fps, frames and checksum")
     job = {"name": name, "race": track, "switches": switches, "files": tables.files()}
     if "fps" in one:
         fps = float(one["fps"])
@@ -121,6 +133,7 @@ def look(job, rows):
     out["last_third"], out["gap"], out["passed"] = tension(fine)
     for key in ("clean_ahead", "clean_chaser"):
         out[key] = results.mean([r[key] for r in fine if r.get(key)] or [0])
+    out["course"] = course(fine)
     out["troubles"] = Counter()
     for r in fine:
         for x in r["racers"]:
@@ -152,6 +165,44 @@ def tension(races):
     return results.mean(changes or [0]), statistics.median(gaps or [0]), passed / max(len(races), 1)
 
 
+def course(races):
+    """How a race develops, for each tenth of the way: the player's place, seconds to the best rival (above 0 is behind it), how fast rivals ahead and the
+    nearest one behind went next to the player, and how often whoever led there won. Without the last tenth's end, which is the finish itself."""
+    rows = []
+    for tenth in range(1, 11):
+        place, gap, ahead, behind, leader, mine = [], [], [], [], [], []
+        for r in races:
+            you = next((x for x in r["racers"] if x["name"] == "You"), None)
+            if not you or not you["time"]:
+                continue
+            last = len(you["splits"]) - 1
+            k = round(last * tenth / 10)
+            j = round(last * (tenth - 1) / 10)
+            there = [x for x in r["racers"] if len(x["splits"]) > k]
+            if k <= j or you not in there or len(there) < 2:
+                continue
+            at = {x["name"]: x["splits"][k] for x in there}
+            order = sorted(at, key=at.get)
+            place.append(order.index("You") + 1)
+            gap.append(at["You"] - min(v for n, v in at.items() if n != "You"))
+            took = at["You"] - you["splits"][j]
+            before = {x["name"]: x["splits"][j] for x in there}
+            front = [n for n in at if n != "You" and before[n] < before["You"]]
+            back = [n for n in at if n != "You" and before[n] >= before["You"]]
+            ahead += [took / max(at[n] - before[n], 0.1) for n in front]
+            if back:
+                near = min(back, key=before.get)
+                behind.append(took / max(at[near] - before[near], 0.1))
+            winner = min((x for x in r["racers"] if x["time"]), key=lambda x: x["time"])["name"]
+            leader.append(order[0] == winner)
+            if order[0] == "You":
+                mine.append(winner == "You")
+        middle = lambda v: statistics.median(v) if v else 0.0
+        rows.append({"tenth": tenth, "place": results.mean(place or [0]), "gap": middle(gap), "gap_low": sorted(gap)[len(gap) // 10] if gap else 0, "gap_high": sorted(gap)[len(gap) * 9 // 10] if gap else 0,
+                     "ahead": middle(ahead), "behind": middle(behind), "leader_wins": results.mean(leader or [0]), "led": len(mine) / max(len(place), 1), "led_won": results.mean(mine or [0])})
+    return rows
+
+
 def one(x):
     n = len(x["places"])
     print(f"\n{x['name']}: {x['rounds']} races" + (f", {x['broken']} broke off and don't count" if x["broken"] else ""))
@@ -163,6 +214,9 @@ def one(x):
         print(f"  The lead changed {x['lead_changes']:.1f} times, {x['last_third']:.1f} of them in the last third. In {results.pct(x['passed'])} of the races somebody passed you in the second half, and {x['gap']:.1f} s lay between you and the best rival (the middle one of all races)")
         if x["clean_ahead"]:
             print(f"  While you drove cleanly, rivals ahead went at {results.pct(x['clean_ahead'])} of your speed and the nearest one behind at {results.pct(x['clean_chaser'])}")
+        print("  Way  Place  Behind the best rival (middle, 80% of races)  Rivals ahead  Nearest behind  You led, and then won  Leader won")
+        for c in x["course"]:
+            print(f"  {c['tenth'] * 10:3d}%  {c['place']:4.1f}   {c['gap']:+5.1f} s ({c['gap_low']:+.1f} to {c['gap_high']:+.1f}){'':12} {results.pct(c['ahead']):>8} {results.pct(c['behind']):>14}   {results.pct(c['led']):>8}, {results.pct(c['led_won'])} {results.pct(c['leader_wins']):>14}")
         print("  Rivals by place: " + ", ".join(f"{a} {v:.1f}" for a, v in sorted(x["rivals"].items(), key=lambda k: k[1])))
         print("  Trouble spots, everybody together: " + ", ".join(f"{t} ({k})" for t, k in x["troubles"].most_common(6)))
 

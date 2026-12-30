@@ -101,6 +101,9 @@ private:
 	bool Changed(const FTuneLine& L) const;
 	bool Locked(const FTuneLine& L) const { return L.bSetup && !L.bAnyCar && Car != 1; }
 	TArray<int32> ShownPages() const;
+	/** The lines of a page that show right now, as places in its Lines. */
+	TArray<int32> ShownLines(int32 Which) const;
+	bool Shows(const FTuneLine& L) const { return !L.Shown || L.Shown(World()); }
 	/** The shown pages in the order Tab goes through them: group after group, or as in the old list. */
 	TArray<int32> Walk() const;
 	void Turn(int32 Way);

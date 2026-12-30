@@ -82,12 +82,11 @@ namespace RacePage
 			[] { return SRaceScreens::MapSpot; }, [](int32 I) { SRaceScreens::MapSpot = FMath::Clamp(I, 0, 2); }).Starts(0).EveryCar();
 		P.Number(TEXT("Small map: size"), TEXT("%"), "RaceMapSize", 5, 50, 100, 0, [] { return FMath::RoundToDouble(SRaceScreens::MapSize * 100.0); }, [](double V) { SRaceScreens::MapSize = float(V / 100.0); }).Starts(70).EveryCar();
 		// The shopping cart's lost wheel. Found or lying there again only counts until the game closes.
-		if (ARaceCartWheel::Get(Me->World()))
-		{
-			P.Action(TEXT("Shopping cart's lost wheel: go there"), [Me] { if (ARaceCartWheel* W = ARaceCartWheel::Get(Me->World())) W->GoThere(); }, [Me] { return FString::Printf(TEXT("%d of 4 found"), AFinds::WheelsFound(Me->World())); });
-			P.Switch(TEXT("Shopping cart's lost wheel: this one is found, until the game closes"), NAME_None, [Me] { const ARaceCartWheel* W = ARaceCartWheel::Get(Me->World()); return W && W->IsFound(); },
-				[Me](bool b) { if (ARaceCartWheel* W = ARaceCartWheel::Get(Me->World())) W->SetFound(b); });
-		}
+		// The page is made before any race, so the lines are always on it and show where a wheel lies.
+		const auto Wheel = [](UWorld* W) { return ARaceCartWheel::Get(W) != nullptr; };
+		P.Action(TEXT("Shopping cart's lost wheel: go there"), [Me] { if (ARaceCartWheel* W = ARaceCartWheel::Get(Me->World())) W->GoThere(); }, [Me] { return FString::Printf(TEXT("%d of 4 found"), AFinds::WheelsFound(Me->World())); }).When(Wheel);
+		P.Switch(TEXT("Shopping cart's lost wheel: this one is found, until the game closes"), NAME_None, [Me] { const ARaceCartWheel* W = ARaceCartWheel::Get(Me->World()); return W && W->IsFound(); },
+			[Me](bool b) { if (ARaceCartWheel* W = ARaceCartWheel::Get(Me->World())) W->SetFound(b); }).When(Wheel);
 		P.Action(TEXT("Pause as if the gamepad disconnected"), [Me] { if (ARaceController* C = Cast<ARaceController>(Me->World()->GetFirstPlayerController())) C->PauseForPad(); });
 		P.Number(TEXT("The sign at the end says this place, only to look at (0 is the real one)"), TEXT(""), NAME_None, 1, 0, 8, 0, [] { return (double)SRaceScreens::ShowPlace; }, [](double V) { SRaceScreens::ShowPlace = FMath::RoundToInt(V); }).Starts(0);
 		P.Action(TEXT("Wipe out right now"), [G] { if (ARaceDirector* R = G()) R->WipeOutPlayer(); });
@@ -106,6 +105,7 @@ namespace RacePage
 	{
 		UTunePanel* Me = &Panel;
 		const auto G = [Me] { return Race(Me->World()); };
+		const auto Driving = [](UWorld* W) { return Race(W) != nullptr; };
 		// ---- After the player
 		static int32 How = 0;
 		static const EHuntMove Moves[] = { EHuntMove::Ram, EHuntMove::Tail, EHuntMove::Squeeze, EHuntMove::Block, EHuntMove::Brake };
@@ -116,28 +116,56 @@ namespace RacePage
 		Rule(P, TEXT("They go easier on cars slower than"), TEXT(" km/h"), "HuntCarTop", 5, 5, 150, 0, 3.6);
 		Rule(P, TEXT("How hard they ram you"), TEXT("%"), "HuntPower", 5, 50, 300, 0, 100);
 		P.Choice(TEXT("Attack me now (Enter)"), NAME_None, [] { return TArray<FString>{ TEXT("Ram from the side"), TEXT("Ram from behind"), TEXT("Squeeze me to the edge"), TEXT("Get in my way"), TEXT("Brake in front of me") }; }, [] { return How; }, [](int32 I) { How = I; })
-			.OnEnter([G, Me] { ARaceDirector* R = G(); Me->Say(R && R->SendRival(Moves[How]) ? TEXT("Here they come") : TEXT("Nobody is close enough right now")); });
+			.OnEnter([G, Me] { ARaceDirector* R = G(); Me->Say(R && R->SendRival(Moves[How]) ? TEXT("Here they come") : TEXT("Nobody is close enough right now")); }).When(Driving);
 
 		// ---- Catching up
 		Rule(P, TEXT("Rivals ahead: their speed next to yours, at most"), TEXT("%"), "SpeedAhead", 1, 50, 150, 0, 100);
 		Rule(P, TEXT("Rivals far ahead: their speed next to yours"), TEXT("%"), "SpeedFarAhead", 1, 50, 150, 0, 100);
-		P.Action(TEXT("How much of that waiting this race wants"), [] {}, [G] { const ARaceDirector* R = G(); return R && R->GetTrack() ? FString::Printf(TEXT("%.0f%%"), FRaceData::Get().Track(R->GetTrack()->TrackName).RivalWait * 100.f) : FString(); }).OnlyShown();
 		Rule(P, TEXT("Rivals behind: their speed next to yours, at most"), TEXT("%"), "SpeedBehind", 5, 100, 250, 0, 100);
 		Rule(P, TEXT("How far behind they need to be for that"), TEXT(" m"), "CatchUpMetres", 10, 10, 400, 0, 1);
 		Rule(P, TEXT("How soon that starts: below 1 right behind you, above 1 only far back"), TEXT(""), "CatchUpCurve", 0.1, 0.3, 3, 1, 1);
 		Rule(P, TEXT("Rivals chasing you: how many at once with all they have"), TEXT(""), "ChaseAtOnce", 1, 0, 7, 0, 1);
 		Rule(P, TEXT("Rivals chasing you: how much of that the others do"), TEXT("%"), "ChaseRest", 5, 0, 100, 0, 100);
+		Rule(P, TEXT("Rivals chasing you: how much of it is left late in the race"), TEXT("%"), "ChaseLate", 5, 0, 100, 0, 100);
 		Rule(P, TEXT("Rivals chasing you: how hard their engines pull"), TEXT("%"), "ChasePull", 5, 100, 250, 0, 100);
 		Rule(P, TEXT("Rivals chasing you: how much speed they dare in bends"), TEXT("%"), "ChaseGrip", 5, 100, 250, 0, 100);
 		Rule(P, TEXT("Rivals chasing you: how many of their mistakes are left"), TEXT("%"), "ChaseMistakes", 10, 0, 100, 0, 100);
-		Rule(P, TEXT("While you're in trouble, rivals ahead go by this much of your speed"), TEXT("%"), "PaceTrouble", 1, 30, 100, 0, 100);
+		Rule(P, TEXT("After a mistake: how much of the lost way rivals ahead give back"), TEXT("%"), "MistakeBack", 5, 0, 100, 0, 100);
+		Rule(P, TEXT("After a mistake: but never more than you drive in"), TEXT(" s"), "MistakeMost", 0.5, 0, 30, 1, 1);
+		Rule(P, TEXT("After a mistake: their speed next to yours until then"), TEXT("%"), "MistakePace", 1, 30, 100, 0, 100);
+		Rule(P, TEXT("After a mistake: clean driving until the next one counts again"), TEXT(" s"), "MistakeNew", 1, 0, 60, 0, 1);
+		P.Action(TEXT("What they still give back right now"), [] {}, [G] { const ARaceDirector* R = G(); return R ? FString::Printf(TEXT("%.0f m"), R->GetHunt().GetOwed()) : FString(); }).OnlyShown().When(Driving);
+		Rule(P, TEXT("A rival you hit doesn't chase you for"), TEXT(" s"), "HitLasts", 1, 0, 60, 0, 1);
+		Rule(P, TEXT("And drives at this much of its speed until then"), TEXT("%"), "HitPace", 5, 30, 100, 0, 100);
+		Rule(P, TEXT("Extra boost for you when you ram a rival"), TEXT("%"), "RamBoost", 5, 0, 100, 0, 100);
+		Rule(P, TEXT("Fully upgraded car: how much slower than you that makes them"), TEXT("%"), "UpgradeEdge", 1, 0, 50, 0, 100);
+		P.Action(TEXT("Your upgrades, and how fast they drive for it"), [] {}, [G] { const ARaceDirector* R = G(); return R ? FString::Printf(TEXT("%.0f%% of all, they drive at %.1f%%"), R->Upgraded() * 100.f, R->GetHunt().Copied() * 100.f) : FString(); }).OnlyShown().When(Driving);
 		Rule(P, TEXT("How far ahead they take it easy"), TEXT(" m"), "EaseMetres", 10, 10, 400, 0, 1);
 		Rule(P, TEXT("How far ahead they stop waiting for you"), TEXT(" m"), "LostMetres", 10, 20, 1000, 0, 1);
 		Rule(P, TEXT("They ease off when the flood carries them, up to"), TEXT("%"), "CarriedMost", 10, 100, 400, 0, 100);
-		Rule(P, TEXT("Last part of the race without catching up"), TEXT("%"), "LastStretch", 5, 0, 100, 0, 100);
+		Rule(P, TEXT("Before the finish: the catching up fades away over the last"), TEXT(" s"), "LastSeconds", 5, 0, 120, 0, 1);
+		Rule(P, TEXT("Before the finish: nobody attacks or throws at you in the last"), TEXT(" s"), "LastPeace", 1, 0, 60, 0, 1);
 		Rule(P, TEXT("How fast they are there, next to your car"), TEXT("%"), "LevelPace", 1, 50, 130, 0, 100);
-		P.Action(TEXT("This race's own number on top of that"), [] {}, [G] { const ARaceDirector* R = G(); return R && R->GetTrack() ? FString::Printf(TEXT("times %.2f"), FRaceData::Get().Track(R->GetTrack()->TrackName).RivalPace) : FString(); }).OnlyShown();
-		P.Action(TEXT("Your usual speed, which they go by"), [] {}, [G] { const ARaceDirector* R = G(); return R ? FString::Printf(TEXT("%.0f km/h"), R->GetHunt().GetPace() * 3.6f) : FString(); }).OnlyShown();
+		P.Action(TEXT("Your usual speed, which they go by"), [] {}, [G] { const ARaceDirector* R = G(); return R ? FString::Printf(TEXT("%.0f km/h"), R->GetHunt().GetPace() * 3.6f) : FString(); }).OnlyShown().When(Driving);
+
+		// ---- Every race's own numbers. In a race only the one that's being driven shows, on its longer version or not. Anywhere else all of them do.
+		for (const FRaceTrackRow& T : FRaceData::Get().Tracks)
+		{
+			const FName Course = T.Name;
+			const auto Own = [&](const FString& Name, FName Key, double Step, double Least, double Most, double Plain, TFunction<double()> Get) -> FTuneLine&
+			{
+				return P.Number(*(T.Title + TEXT(": ") + Name), TEXT("%"), *(TEXT("Race") + Key.ToString()), Step, Least, Most, 0, MoveTemp(Get), [Key](double New) { FRaceData::Get().TryRule(Key, float(New / 100.0)); }).Starts(Plain * 100.0).EveryCar();
+			};
+			Own(TEXT("how much of the waiting far ahead it wants"), FRaceData::WaitKey(Course), 5, 0, 100, FRaceData::Get().PlainWait(Course), [Course] { return FRaceData::Get().WaitOf(Course) * 100.0; })
+				.When([Course](UWorld* W) { const ARaceDirector* R = Race(W); return !R || R->Course().Name == Course; });
+			for (const bool bLong : { false, true })
+			{
+				const auto Driven = [Course, bLong](UWorld* W) { const ARaceDirector* R = Race(W); return !R || (R->Course().Name == Course && FRaceFeel::IsFast() == bLong); };
+				const FString Which = bLong ? TEXT(", longer") : TEXT("");
+				Own(TEXT("rivals' speed on the last part") + Which, FRaceData::PaceKey(Course, bLong), 1, 30, 250, FRaceData::Get().PlainPace(Course, bLong), [Course, bLong] { return FRaceData::Get().PaceOf(Course, bLong) * 100.0; }).When(Driven);
+				Own(TEXT("how much upgrades help") + Which, FRaceData::HelpKey(Course, bLong), 10, 0, 400, FRaceData::Get().PlainHelp(Course, bLong), [Course, bLong] { return FRaceData::Get().HelpOf(Course, bLong) * 100.0; }).When(Driven);
+			}
+		}
 
 		// ---- All the time
 		Share(P, TEXT("How fast the rivals are altogether"), "RaceSpeed", 130, ARaceDirector::RivalSpeed);
@@ -148,7 +176,7 @@ namespace RacePage
 		P.Number(TEXT("A car that moved this far, or will within a second, isn't stuck"), TEXT(" m"), "RaceStuckRoom", 0.5, 1.0, 10.0, 1, [] { return (double)ARaceDirector::StuckRoom; }, [](double V) { ARaceDirector::StuckRoom = V; }).Starts(3.0).EveryCar();
 		P.Switch(TEXT("A rival put back on the road stays see-through until nobody is inside it"), "RaceGhostWaits", [] { return ARaceDirector::bGhostWaits; }, [](bool b) { ARaceDirector::bGhostWaits = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("Rivals, from the next race on"), TEXT(""), "RaceRivals", 1, 0, 7, 0, [] { return (double)ARaceDirector::RivalCount; }, [](double V) { ARaceDirector::RivalCount = FMath::RoundToInt(V); }).Starts(7).EveryCar();
-	}, [](UWorld* W) { return Race(W) != nullptr; });
+	});
 
 	static FTunePageMaker Way(TEXT("Go racing"), 38, [](FTunePage& P, UTunePanel& Panel)
 	{

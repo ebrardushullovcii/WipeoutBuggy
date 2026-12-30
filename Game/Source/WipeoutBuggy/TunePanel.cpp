@@ -364,6 +364,13 @@ TArray<int32> UTunePanel::ShownPages() const
 	return List;
 }
 
+TArray<int32> UTunePanel::ShownLines(int32 Which) const
+{
+	TArray<int32> List;
+	if (Pages.IsValidIndex(Which)) for (int32 i = 0; i < Pages[Which].Lines.Num(); ++i) if (Shows(Pages[Which].Lines[i])) List.Add(i);
+	return List;
+}
+
 TArray<int32> UTunePanel::Walk() const
 {
 	const TArray<int32> Shown = ShownPages();
@@ -421,10 +428,12 @@ bool UTunePanel::Key(const FKey& K, bool bRepeat)
 	}
 	TArray<FTuneLine>& Lines = Pages[Page].Lines;
 	if (K == EKeys::Tab || K == EKeys::PageDown || K == EKeys::PageUp) { if (!bRepeat) Turn(K == EKeys::PageUp ? -1 : 1); return true; }
-	if (Lines.IsEmpty()) return false;
-	Picked = FMath::Clamp(Picked, 0, Lines.Num() - 1);
+	const TArray<int32> Seen = ShownLines(Page);
+	if (Seen.IsEmpty()) return false;
+	int32 At = Seen.Find(Picked);
+	if (At == INDEX_NONE) { At = 0; Picked = Seen[0]; } // the picked one went with its race
 	FTuneLine& L = Lines[Picked];
-	if (K == EKeys::Up || K == EKeys::Down) { Picked = (Picked + (K == EKeys::Up ? Lines.Num() - 1 : 1)) % Lines.Num(); if (Panel) Panel->Follow(Picked); return true; }
+	if (K == EKeys::Up || K == EKeys::Down) { At = (At + (K == EKeys::Up ? Seen.Num() - 1 : 1)) % Seen.Num(); Picked = Seen[At]; if (Panel) Panel->Follow(At); return true; }
 	if (K == EKeys::Left || K == EKeys::Right) { ChangeLine(Picked, K == EKeys::Right ? 1 : -1); return true; }
 	// Never let Enter through while the menu is open: in a round it would start the wave.
 	if (K == EKeys::Enter) { if (L.Press && !bRepeat) { Tell(L); L.Press(); } return true; }
@@ -499,6 +508,7 @@ void UTunePanel::Search()
 	const auto LineFits = [&](int32 i, int32 n)
 	{
 		bool bOwn = false;
+		if (!Shows(Pages[i].Lines[n])) return false;
 		for (const FString& W : Words)
 		{
 			const bool bHere = PlainLines[i][n].Contains(W, ESearchCase::CaseSensitive);
@@ -525,12 +535,12 @@ void UTunePanel::OpenFound(int32 Which)
 	if (!Found.IsValidIndex(Which)) return;
 	const FTuneFound To = Found[Which];
 	// Its page may have gone in the meantime, with the round or the race.
-	if (!ShownPages().Contains(To.Page)) { Search(); return; }
+	if (!ShownPages().Contains(To.Page) || (To.Line != INDEX_NONE && !Shows(Pages[To.Page].Lines[To.Line]))) { Search(); return; }
 	const FString Was = Typed;
 	StopSearch();
 	Page = To.Page; Picked = FMath::Max(To.Line, 0);
 	Use(Page);
-	if (Panel) Panel->Follow(Picked);
+	if (Panel) Panel->Follow(FMath::Max(ShownLines(Page).Find(Picked), 0));
 	Typed = Was; bFromSearch = true;
 }
 
@@ -561,7 +571,7 @@ bool UTunePanel::Type(const FKey& K, uint32 Letter, bool bControl, bool bRepeat)
 		// A line that was found can be changed and reset right here.
 		if (!Found.IsValidIndex(PickedFound) || Found[PickedFound].Line == INDEX_NONE) return true;
 		const FTuneFound On = Found[PickedFound];
-		if (!ShownPages().Contains(On.Page)) { Search(); return true; }
+		if (!ShownPages().Contains(On.Page) || !Shows(Pages[On.Page].Lines[On.Line])) { Search(); return true; }
 		const TGuardValue<int32> Its(Page, On.Page);
 		if (K == EKeys::Delete) ResetLine(On.Line); else ChangeLine(On.Line, K == EKeys::Right ? 1 : -1);
 		return true;
@@ -638,7 +648,7 @@ bool UTunePanel::MouseDown(const FVector2D& At, const FKey& Button)
 	case ETunePart::Value: if (Lines[S.Index].Press) { Tell(Lines[S.Index]); const TFunction<void()> Do = Lines[S.Index].Press; Do(); } else ChangeLine(S.Index, 1); break;
 	case ETunePart::Reset: ResetLine(S.Index); break;
 	case ETunePart::ResetPage:
-		for (FTuneLine& L : Lines) if (!L.bKeep && !Locked(L)) Reset(L);
+		for (FTuneLine& L : Lines) if (!L.bKeep && !Locked(L) && Shows(L)) Reset(L);
 		Save();
 		Say(FString::Printf(TEXT("%s is back to default"), *Pages[Page].Name));
 		break;

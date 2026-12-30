@@ -255,6 +255,7 @@ void STuneView::Paint(FPainter& P, float High) const
 	const TArray<int32> Shown = T.ShownPages();
 	if (!T.Pages.IsValidIndex(T.Page)) return;
 	const TArray<FTuneLine>& Lines = T.Pages[T.Page].Lines;
+	const TArray<int32> Seen = T.ShownLines(T.Page);
 
 	// ---- how tall: tabs may need several rows, and long pages scroll
 	const bool bGroups = UTunePanel::bGroups, bFinding = T.IsSearching();
@@ -270,7 +271,7 @@ void STuneView::Paint(FPainter& P, float High) const
 	}
 	const float From = bGroups ? LayGroups(Shown, High, Parts) : At.Y + 46.f, Foot = 112.f;
 	const float Room = FMath::FloorToFloat((High - From - Foot) / Row);
-	const int32 Count = bFinding ? T.Found.Num() : Lines.Num();
+	const int32 Count = bFinding ? T.Found.Num() : Seen.Num();
 	// The panel keeps its size while somebody types, so nothing jumps with every letter.
 	const float Fits = bFinding ? Room : FMath::Min(Room, (float)Count);
 	Most = FMath::Max(Count - Fits, 0.f);
@@ -305,9 +306,9 @@ void STuneView::Paint(FPainter& P, float High) const
 	// ---- lines
 	if (bFinding) PaintFound(P, Shown, From, FMath::RoundToInt(Fits));
 	const int32 Skip = FMath::RoundToInt(Top);
-	for (int32 n = 0; !bFinding && n < FMath::RoundToInt(Fits) && Lines.IsValidIndex(Skip + n); ++n)
+	for (int32 n = 0; !bFinding && n < FMath::RoundToInt(Fits) && Seen.IsValidIndex(Skip + n); ++n)
 	{
-		const int32 i = Skip + n;
+		const int32 i = Seen[Skip + n];
 		const FTuneLine& L = Lines[i];
 		const float Y = From + n * Row, B = Y + 2.5f;
 		const bool bPicked = T.Picked == i, bOff = T.Locked(L), bNew = T.Changed(L);
@@ -396,7 +397,7 @@ void STuneView::Paint(FPainter& P, float High) const
 		P.Text(TEXT("The keyboard is for typing now. Esc or a click beside the menu gives it back to the car."), { Edge, F + 66 }, EFont::Bold, 14.5f, Quiet);
 		return;
 	}
-	const bool bAny = Lines.ContainsByPredicate([&T](const FTuneLine& L) { return T.Changed(L) && !L.Key.IsNone() && !T.Locked(L) && !L.bKeep; });
+	const bool bAny = Lines.ContainsByPredicate([&T](const FTuneLine& L) { return T.Shows(L) && T.Changed(L) && !L.Key.IsNone() && !T.Locked(L) && !L.bKeep; });
 	Button(ETunePart::ResetPage, 0, { Wide - 20 - 190, F }, { 190, 32 }, TEXT("Reset this page"), 18, !bAny);
 	P.Text(TEXT("Changes save themselves and turn blue. Keep driving with your keys."), { Edge, F + 4 }, EFont::Bold, 14.5f, Quiet);
 	P.Text(TEXT("Mouse: click, drag the sliders, wheel to scroll or change a value. Round arrow: reset"), { Edge, F + 44 }, EFont::Bold, 14.5f, Quiet);

@@ -36,6 +36,8 @@ struct FTuneLine
 	bool bCareful = false;
 	/** Whether it can change how a round goes. Unset: what its page says, see UTunePanel::ChangesRules. */
 	TOptional<bool> bRules;
+	/** Lines can hide while they make no sense, like a page: the pages are made once when the game starts. Hidden ones are still saved, loaded and reset. */
+	TFunction<bool(UWorld*)> Shown;
 	/** Shows how something is right now, so it moves away from its start without anybody touching it. */
 	bool bLive = false;
 
@@ -48,6 +50,7 @@ struct FTuneLine
 	/** Changes the game, on a page where the others are only for the eye. */
 	FTuneLine& Rules() { bRules = true; return *this; }
 	FTuneLine& Live() { bLive = true; return *this; }
+	FTuneLine& When(TFunction<bool(UWorld*)> Is) { Shown = MoveTemp(Is); return *this; }
 	FTuneLine& EveryCar() { bAnyCar = true; return *this; }
 	/** Nobody can change it, only reset it. */
 	FTuneLine& OnlyShown() { Change = nullptr; Slide = nullptr; Where = nullptr; return *this; }

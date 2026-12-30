@@ -180,7 +180,7 @@ namespace RaceReport
 		F.Num(TEXT("ghost"), X.Ghost); F.Num(TEXT("stuck"), X.Stuck); F.Num(TEXT("away"), X.Away);
 		F.Num(TEXT("backS"), X.BackS); F.Num(TEXT("backU"), X.BackU); F.Int(TEXT("backCut"), X.BackCut, -1, LastCut);
 		F.Int(TEXT("offCut"), X.OffCut, -1, LastCut); F.Num(TEXT("offS"), X.OffCutS); F.Num(TEXT("offUntil"), X.OffUntil);
-		F.Int(TEXT("hitBy"), X.HitBy, -1, Last); F.Num(TEXT("hitAge"), X.HitAge);
+		F.Int(TEXT("hitBy"), X.HitBy, -1, Last); F.Num(TEXT("hitAge"), X.HitAge); F.Num(TEXT("shaken"), X.Shaken);
 		F.Flag(TEXT("finished"), X.bFinished); F.Num(TEXT("time"), X.Time);
 		F.Num(TEXT("mark"), X.Mark); F.Num(TEXT("markAge"), X.MarkAge); F.Vec(TEXT("roam"), X.Roam); F.Num(TEXT("roamAge"), X.RoamAge);
 		F.Num(TEXT("top"), X.Top, 0, 300); F.Num(TEXT("boostTop"), X.BoostTop, 0, 300);
@@ -231,7 +231,8 @@ void FRaceMoment::State(ARaceDirector& D, FJsonObject& Data, bool bRead)
 	Root.Text(TEXT("call"), D.Call); Root.Text(TEXT("sub"), D.CallSub);
 	Root.Text(TEXT("longCall"), D.LongCall); Root.Num(TEXT("callAge"), D.CallAge);
 	Root.Num(TEXT("huntTop"), D.Hunt.CarTop, .01f, 300); Root.Num(TEXT("normal"), D.Hunt.Normal);
-	Root.Num(TEXT("pace"), D.Hunt.Pace); Root.Num(TEXT("trouble"), D.Hunt.Trouble);
+	Root.Num(TEXT("pace"), D.Hunt.Pace); Root.Num(TEXT("garageTop"), D.Hunt.GarageTop, .01f, 300); Root.Num(TEXT("upgrades"), D.Hunt.Upgrades, 0, 1);
+	Root.Num(TEXT("owed"), D.Hunt.Owed); Root.Num(TEXT("forgiven"), D.Hunt.Forgiven); Root.Num(TEXT("clean"), D.Hunt.Clean);
 	Root.Num(TEXT("break"), D.Hunt.Break); Root.Num(TEXT("nextAttack"), D.Hunt.Next);
 	Root.Int(TEXT("seenHits"), D.Hunt.SeenHits); Root.Int(TEXT("seenFalls"), D.Hunt.SeenFalls);
 	Root.Int(TEXT("seenWipeouts"), D.Hunt.SeenWipeouts);
