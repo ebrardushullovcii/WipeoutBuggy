@@ -21,7 +21,8 @@ for _k, _v in OWN.items(): SETTINGS[_k] = {**SETTINGS[_k], **_v} if isinstance(S
 if OWN.get('plants_from'): PLANT_CACHE, PLANTS = os.path.join(CACHE, 'plants-' + TRACK), f'{RACE}/Plants/{TRACK}'  # it brings its plants along, whichever maps are imported
 NANITE = OWN.get('nanite', True)
 # A race with a file of its own keeps its paints to itself: two races call theirs the same, but with other values.
-LOOKS = RACE + '/Materials' + ('/' + TRACK if OWN else '')
+# So does a longer version, whoever its track shares them with: its import changes nothing that another level uses.
+LOOKS = RACE + '/Materials' + ('/' + TRACK + LONG if OWN or LONG else '')
 
 
 def props(o, **kw):
@@ -197,7 +198,7 @@ def paint_people():
         raw = open(os.path.join(CACHE, FOLDER, kind + '_001.glb'), 'rb').read(); doc = json.loads(raw[20:20 + struct.unpack('<I', raw[12:16])[0]])
         look = []
         for m in doc['materials']:
-            pbr = m.get('pbrMetallicRoughness', {}); mi = fresh(f'MI_{kind}_{clean(m["name"])}', RACE + '/Materials', ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
+            pbr = m.get('pbrMetallicRoughness', {}); mi = fresh(f'MI_{kind}_{clean(m["name"])}', LOOKS if LONG else RACE + '/Materials', ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
             MEL.set_material_instance_parent(mi, EAL.load_asset(MATS + '/M_Atlas'))
             if 'baseColorTexture' in pbr:
                 name = doc['images'][doc['textures'][pbr['baseColorTexture']['index']]['source']]['name']; pic = EAL.load_asset(f'/Game/Art/Parts/{FOLDER}/{kind}_001/{kind}_001/Textures/{name}')

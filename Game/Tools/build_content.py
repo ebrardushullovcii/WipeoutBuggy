@@ -268,7 +268,8 @@ def place_plants(groups, held, spawn):
 
 def place_birds(count, spawn):
     dest = '/Game/Art/Birds'
-    for name, mesh in import_meshes('birds', dest).items(): nanite(mesh, False, True); SM.remove_collisions(mesh); mesh.set_material(0, EAL.load_asset(f'{MATS}/M_{name}'))
+    # A race's longer version uses the birds that are there. Importing them again would change them for every other level.
+    for name, mesh in ({} if os.environ.get('WB_LONG') and EAL.does_asset_exist(dest + '/Gull_Fly') else import_meshes('birds', dest)).items(): nanite(mesh, False, True); SM.remove_collisions(mesh); mesh.set_material(0, EAL.load_asset(f'{MATS}/M_{name}'))
     b = spawn(ue.Birds, 'Seagulls'); b.set_editor_property('count', count)
     for part, name in (('flying', 'Gull_Fly'), ('sitting', 'Gull_Sit')): b.get_editor_property(part).set_static_mesh(EAL.load_asset(f'{dest}/{name}'))
 
