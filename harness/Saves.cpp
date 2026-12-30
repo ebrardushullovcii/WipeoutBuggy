@@ -1217,6 +1217,8 @@ namespace
 		Pace.Change(1);
 		Expect(FMath::IsNearlyEqual(Pace.Get(), 99., .001), "one step changes the pace by half a point");
 		Line(P, TEXT("RaceLandingSeconds")).Set(2.3);
+		Line(P, TEXT("RaceSprintMetres")).Set(0.);
+		Expect(FRaceData::Get().Rule("SprintMetres") == 0.f, "switch off the sprint from F1");
 		Line(P, TEXT("RacePaceDownTheDrainLong")).Set(123.); Line(P, TEXT("RaceHelpDownTheDrainLong")).Set(70.); Line(P, TEXT("RaceWaitDownTheDrain")).Set(35.);
 		const auto Has = [&] { return FMath::IsNearlyEqual(FRaceData::Get().PaceOf(Drain, true), 1.23f, .001f) && FMath::IsNearlyEqual(FRaceData::Get().HelpOf(Drain, true), .7f, .001f) && FMath::IsNearlyEqual(FRaceData::Get().WaitOf(Drain), .35f, .001f); };
 		Expect(Has(), "what F1 says is what the rivals drive by");
@@ -1239,13 +1241,15 @@ namespace
 		P->Save();
 		const auto Reset = [&](UTunePanel* Of)
 		{
-			for (const TCHAR* Key : { TEXT("RacePaceDownTheDrainLong"), TEXT("RaceHelpDownTheDrainLong"), TEXT("RaceWaitDownTheDrain"), TEXT("RaceCarDragster"), TEXT("RaceLandingSeconds") }) Of->Reset(Line(Of, Key));
+			for (const TCHAR* Key : { TEXT("RacePaceDownTheDrainLong"), TEXT("RaceHelpDownTheDrainLong"), TEXT("RaceWaitDownTheDrain"), TEXT("RaceCarDragster"), TEXT("RaceLandingSeconds"), TEXT("RaceSprintMetres") }) Of->Reset(Line(Of, Key));
 		};
 		Reset(P);
+		Expect(Data.Rule("SprintMetres") == Data.PlainRule("SprintMetres"), "reset restores the sprint distance");
 		Expect(!P->Changed(Pace) && !P->Changed(Line(P, TEXT("RaceLandingSeconds"))), "reset returns the car settings to their defaults");
 		Expect(!Has() && FMath::IsNearlyEqual(FRaceData::Get().PaceOf(Drain, true), FRaceData::Get().PlainPace(Drain, true), .0001f), "a reset brings the table's number back");
 		UTunePanel* Next = NewTunePanel(Repo, File);
 		Expect(Has(), "the next start still knows them");
+		Expect(Data.Rule("SprintMetres") == 0.f, "a saved zero keeps the sprint switched off");
 		Expect(FMath::IsNearlyEqual(FRaceData::Get().CarOf("Dragster"), .99f, .001f) && FMath::IsNearlyEqual(FRaceData::Get().Rule("LandingSeconds"), 2.3f, .001f), "car pace and landing time survive a restart");
 		Reset(Next);
 	}
