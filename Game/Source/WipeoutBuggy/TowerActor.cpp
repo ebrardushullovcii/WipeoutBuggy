@@ -1225,7 +1225,7 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 			Line(*T, LineLen * 100.f, LineWid * 100.f, BeamHits);
 			const FVector2f Dir = (T->Flat() - FVector2f(Origin.X, Origin.Y)).GetSafeNormal();
 			const FVector End = T->Pos + FVector(Dir.X, Dir.Y, 0) * FMath::Max(LineLen * 100.f - FVector::Dist2D(Origin, T->Pos), 300.f);
-			Round->Jet(From, FVector(End.X, End.Y, C->Ground(FVector2f(End.X, End.Y), T->Pos.Z) + 60.f), Burn > 0.f);
+			Round->Jet(From, FVector(End.X, End.Y, C->Ground(FVector2f(End.X, End.Y), T->Pos.Z) + 60.f), Hit.Burn > 0.f);
 			for (FSurfer* S : BeamHits) Hit.Strike(*this, *S, S == T, Dir);
 			BeamHits.Reset();
 			continue;
