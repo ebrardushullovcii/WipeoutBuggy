@@ -61,13 +61,14 @@ namespace
 
 bool PutBack::FWedged::Tick(const FVector& At, float Dt, bool bHopped, bool bStands)
 {
-	// A hop starts at 5.2 m/s, which is 1.4 m up. A car that climbs, slides, falls or is pushed along is this far away at some moment too, and then it isn't held.
-	constexpr float Within = 60.f, Enough = 0.4f;
+	// A hop starts at 5.2 m/s, which is 1.4 m up in the open. A car that slides, falls or is pushed along is farther away than this too. One that's wedged creeps along by a few
+	// centimetres with every hop, so it needs more room to the side than up.
+	constexpr float Higher = 50.f, Within = 150.f, Enough = 0.4f;
 	if (WedgedSeconds <= 0.f) { Time = -1.f; return false; }
 	if (Time < 0.f) { if (!bHopped) return false; From = At; Time = Stood = 0.f; return false; }
 	// Back on its wheels: from here on it's an ordinary car, and the other clocks look after it.
 	Stood = bStands ? Stood + Dt : 0.f;
-	if (Stood > Enough || FVector::DistSquared(At, From) > Within * Within) { Time = -1.f; return false; }
+	if (Stood > Enough || At.Z > From.Z + Higher || FVector::DistSquared(At, From) > Within * Within) { Time = -1.f; return false; }
 	Time += Dt;
 	if (Time < WedgedSeconds) return false;
 	Time = -1.f;
