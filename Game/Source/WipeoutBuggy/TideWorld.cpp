@@ -229,7 +229,7 @@ void ATideWorld::Tick(float Dt)
 		ShownTime = B->Game.Time;
 		const Tide::Point At = B->Cursor;
 		const bool bShows = !B->bSetup && B->Tool >= 0 && !B->Game.Finished() && At.X >= 64 && At.X < 1430 && At.Y > 116 && At.Y < 969;
-		C->Ghost(bShows ? B->Tool : -1, At, B->Game.Ground(At) == Tide::Site::Clear);
+		C->Ghost(bShows ? B->Tool : -1, At, bShows && B->Game.Ground(At) == Tide::Site::Clear);
 	}
 #endif
 #if TIDE_LAND

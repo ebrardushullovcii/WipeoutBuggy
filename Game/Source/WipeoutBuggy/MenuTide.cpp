@@ -85,8 +85,17 @@ void SMenuScreens::MouseUp()
 	if (Page == EMenu::Defense && Defense && !bAsking) Defense->LetGo(*this);
 }
 
+/** Where the mouse has to be for a place on the island or a button. In the real level the camera says where a place is. */
+FVector2f AMenuTest::Aimed(float X, float Y) const
+{
+	const SMenuScreens& M = *Menu;
+	if (M.Defense && !M.Defense->bSetup && FTideBoard::Eye && X < 1450 && Y > 113 && Y < 961) return FTideBoard::Eye->Spot({ X, Y });
+	return FVector2f(X + (M.W - 1920) * .5f, Y);
+}
+
 void AMenuTest::FillTide()
 {
+	if (Name == TEXT("tidetrip")) { FillTideTrip(); return; }
 	if (Name == TEXT("tidefilm") || Name == TEXT("tideworld")) { FillTideFilm(); return; }
 	if (Name == TEXT("tidewin") || Name == TEXT("tidelose")) { FillTideGame(Name == TEXT("tidewin")); return; }
 	const auto Open = [this] { return Menu->Current() == EMenu::Defense && Menu->Defense.IsValid(); };
@@ -95,7 +104,7 @@ void AMenuTest::FillTide()
 	{
 		return TFunction<void()>([this,X,Y]
 		{
-			Then([this,X,Y] { Menu->MouseMoved(FVector2f(X+(Menu->W-1920)*.5f,Y)*Player->ViewScale()*Menu->Fit); });
+			Then([this,X,Y] { Menu->MouseMoved(Aimed(X, Y)*Player->ViewScale()*Menu->Fit); });
 			Press(EKeys::LeftMouseButton);
 		});
 	};
@@ -129,6 +138,30 @@ void AMenuTest::FillTide()
 	});
 }
 
+/** From the title through the modes into the level of tower defense, a tower there with the mouse, and back home. Every level starts the test anew, so it remembers which leg it is on. */
+void AMenuTest::FillTideTrip()
+{
+	static int32 Leg = 0;
+	const auto Go = [this](FName Id) { return TFunction<void()>([this, Id] { Point(Id); Press(EKeys::Enter); }); };
+	const auto In = [this] { return FTideBoard::Eye && Menu->Current() == EMenu::Defense && Menu->Defense; };
+	const auto Click = [this](float X, float Y) { return TFunction<void()>([this, X, Y] { Then([this, X, Y] { Menu->MouseMoved(Aimed(X, Y) * Player->ViewScale() * Menu->Fit); }); Press(EKeys::LeftMouseButton); }); };
+	if (Leg++ == 0) Stops = {
+		{ TEXT("title"), 1.8f, [] { FGameModes::bShowUnfinished = true; }, [this] { return Menu->Current() == EMenu::Title; } },
+		{ TEXT("modes"), 1.3f, Go("Modes"), [this] { return Menu->Current() == EMenu::Modes; } },
+		{ TEXT("islands"), 1.8f, Go("TowerDefense"), [this] { return Menu->Current() == EMenu::Defense; } },
+		{ TEXT("never_left"), 600.f, Go("StartTide"), [] { return false; } }
+	};
+	else if (Leg == 2) Stops = {
+		{ TEXT("there"), 6.f, [] {}, [this, In] { return In() && !Menu->Defense->bSetup; } },
+		{ TEXT("pick"), 2.f, Click(1592, 189), [this, In] { return In() && Menu->Defense->Tool >= 0; } },
+		{ TEXT("built"), 4.f, Click(385, 365), [this, In] { return In() && Menu->Defense->Game.Towers.size() == 1; } },
+		{ TEXT("ask"), 1.f, [this] { Press(EKeys::Escape); }, [this] { return Menu->bAsking; } },
+		{ TEXT("islands_again"), 3.f, [this] { if (Menu->bAsking) Menu->Answer(true); }, [this, In] { return In() && Menu->Defense->bSetup; } },
+		{ TEXT("never_home"), 600.f, [this] { Press(EKeys::Escape); }, [] { return false; } }
+	};
+	else Stops = { { TEXT("home"), 3.f, [] {}, [this] { return !FTideBoard::Eye && Menu->Current() == EMenu::Modes; } } };
+}
+
 /** Plays the way somebody with a mouse does: every purchase is a click on the tray and one on the ground, every upgrade a click on a tower and a key. */
 void AMenuTest::FillTideGame(bool bWin)
 {
@@ -142,7 +175,7 @@ void AMenuTest::FillTideGame(bool bWin)
 	const auto Go = [this](FName Id) { return TFunction<void()>([this, Id] { Point(Id); Press(EKeys::Enter); }); };
 	const auto Click = [this](float X, float Y)
 	{
-		Then([this, X, Y] { Menu->MouseMoved(FVector2f(X + (Menu->W - 1920) * .5f, Y) * Player->ViewScale() * Menu->Fit); });
+		Then([this, X, Y] { Menu->MouseMoved(Aimed(X, Y) * Player->ViewScale() * Menu->Fit); });
 		Press(EKeys::LeftMouseButton);
 	};
 	const TSharedRef<int32> Bought = MakeShared<int32>(0);
@@ -195,15 +228,24 @@ void AMenuTest::FillTideGame(bool bWin)
 		{ TEXT("level"), .5f, Go(FName(*FString::Printf(TEXT("Level%d"), Difficulty))), [Board, Difficulty] { return Board() && Board()->Level == Difficulty; }, false },
 		{ TEXT("start"), .6f, Go("StartTide"), Fresh }
 	};
+	// Straight in the level: the title is in another one. -TideRush=10 lets the clock run that much faster, for a computer without a graphics card.
+	if (FTideBoard::Eye) Stops.RemoveAt(0, 2);
+	float Rush = 0;
+	FParse::Value(FCommandLine::Get(), TEXT("TideRush="), Rush);
+	const TFunction<void()> Turn = [Play, Board, Rush]
+	{
+		Play();
+		if (FTideBoard* D = Board(); D && !D->bSetup) for (float T = 0; T < Rush * .1f && D->Game.State == Tide::Phase::Running; T += .1f) D->Game.Advance(.1f);
+	};
 	if (bWin)
 	{
-		for (const int Wave : { 3, 5, 10, 11, 15, 20 }) Stops.Add({ FString::Printf(TEXT("wave_%d"), Wave), 900.f, [this, Play] { Always = Play; }, During(Wave, 9.f), true, true });
+		for (const int Wave : { 3, 5, 10, 11, 15, 20 }) Stops.Add({ FString::Printf(TEXT("wave_%d"), Wave), 900.f, [this, Turn] { Always = Turn; }, During(Wave, 9.f), true, true });
 		Stops.Add({ TEXT("won"), 900.f, [] {}, [Board] { return Board() && Board()->Game.State == Tide::Phase::Won; }, false, true });
 		Stops.Add({ TEXT("stars"), 1.f, [this] { Always = nullptr; }, [Board, Difficulty] { const FTideBoard* D = Board(); return D && D->bSaved && D->Best[0][Difficulty] > 0 && D->Bendable(0); } });
 	}
 	else
 	{
-		Stops.Add({ TEXT("lost"), 900.f, [this, Play] { Always = Play; }, [Board] { return Board() && Board()->Game.State == Tide::Phase::Lost; }, false, true });
+		Stops.Add({ TEXT("lost"), 900.f, [this, Turn] { Always = Turn; }, [Board] { return Board() && Board()->Game.State == Tide::Phase::Lost; }, false, true });
 		Stops.Add({ TEXT("result"), 1.f, [this] { Always = nullptr; }, [Board] { const FTideBoard* D = Board(); return D && D->Game.Life == 0 && !D->Bendable(0); } });
 	}
 	Stops.Append({
@@ -211,6 +253,7 @@ void AMenuTest::FillTideGame(bool bWin)
 		{ TEXT("islands_after"), .8f, [this] { Press(EKeys::Escape); }, [Board, bWin] { return Board() && Board()->bSetup && Board()->Bendable(0) == bWin; } },
 		{ TEXT("home"), .7f, [this] { Press(EKeys::Escape); Press(EKeys::Escape); }, [this] { return Menu->Current() == EMenu::Title && !Menu->Defense; }, false }
 	});
+	if (FTideBoard::Eye) Stops.Pop(); // the way home is another level, see tidetrip
 }
 
 /** The film: the pages, a few towers by hand, then two late waves on two islands. What stands there then is given, not earned. */
@@ -222,7 +265,7 @@ void AMenuTest::FillTideFilm()
 	{
 		return TFunction<void()>([this, X, Y]
 		{
-			Then([this, X, Y] { Menu->MouseMoved(FVector2f(X + (Menu->W - 1920) * .5f, Y) * Player->ViewScale() * Menu->Fit); });
+			Then([this, X, Y] { Menu->MouseMoved(Aimed(X, Y) * Player->ViewScale() * Menu->Fit); });
 			Press(EKeys::LeftMouseButton);
 		});
 	};
