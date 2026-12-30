@@ -24,6 +24,15 @@ namespace ProgressPage
 		// Everything that changes the real save goes through this one.
 		const auto Real = [G] { UProfile* F = G(); if (F) F->KeepCopy(); return F; };
 		P.Number(TEXT("Garage points"), TEXT(""), NAME_None, 100, 0, 100000, 0, [G] { const UProfile* F = G(); return F ? F->Points() : 0; }, [Real](double V) { if (UProfile* F = Real()) F->SetPoints(FMath::RoundToInt(V)); }).Careful();
+		P.Action(TEXT("Best time for your last map and difficulty"), [G, Me]
+		{
+			if (const UProfile* F = G()) Me->Say(F->Loadout().Map.ToString() + TEXT(" / ") + F->Loadout().Difficulty.ToString());
+		}, [G]
+		{
+			const UProfile* F = G();
+			const float Time = F ? F->BestSeconds(F->Loadout().Map, F->Loadout().Difficulty) : 0.f;
+			return Time > 0.f ? FString::Printf(TEXT("%.3f seconds"), Time) : FString(TEXT("No time yet"));
+		});
 		P.Action(TEXT("5,000 points"), [Real] { if (UProfile* F = Real()) F->SetPoints(F->Points() + 5000); });
 		P.Action(TEXT("Unlock everything"), [Real, Me] { if (UProfile* F = Real()) { F->UnlockEverything(); Me->Say(TEXT("Everything is unlocked. What isn't in the game yet still says so")); } });
 		P.Number(TEXT("Stars"), *FString::Printf(TEXT("of %d"), UProfile::MostStars()), NAME_None, 1, 0, UProfile::MostStars(), 0, [G] { const UProfile* F = G(); return F ? F->Stars() : 0; }, [Real](double V) { if (UProfile* F = Real()) F->SetStars(FMath::RoundToInt(V)); }).Careful();

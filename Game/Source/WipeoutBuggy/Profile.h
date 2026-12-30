@@ -198,7 +198,7 @@ public:
 	FPay FinishEndless(FName Map, FName Difficulty, int32 Extra);
 	static int32 PointsForExtra(int32 Extra, FName Difficulty);
 	/** For the race: pays, and the first win opens the next map. */
-	FPay FinishRace(FName Race, FName OpensMap, bool bWon, int32 StyleHits);
+	FPay FinishRace(FName Race, FName OpensMap, bool bWon, int32 StyleHits, FName Record = NAME_None, float SecondsTaken = 0.f);
 	static int32 PointsFor(const FRoundResult& R, bool bFirstWin);
 	/** The first time with this super weapon or merged tower. Pays at once and says how much, or 0 when it isn't the first time. */
 	int32 GiveSticker(FName What);
@@ -233,7 +233,7 @@ public:
 
 	/** The last try to write the file failed. It's tried again every few seconds, and the menus say so until it works. */
 	bool bUnsaved = false;
-	bool HasUnwrittenProgress() const { return bUnsaved || PendingTimes.Num() > 0; }
+	bool HasUnwrittenProgress() const;
 	/** Keep failed records with the player across restarts and level changes. */
 	void RememberTime(FName Track, float SecondsTaken);
 	float RaceTime(FName Track) const;

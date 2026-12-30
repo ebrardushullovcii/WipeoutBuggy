@@ -1,4 +1,5 @@
 #include "RaceDirector.h"
+#include "RaceCartWheel.h"
 #include "RaceMarks.h"
 #include "RaceMoment.h"
 #include "EdgeGuide.h"
@@ -183,6 +184,8 @@ void ARaceDirector::BeginPlay()
 	Sound = NewObject<URaceSound>(this);
 	Sound->Begin(this);
 	Restart();
+	// Track and player are ready here, even if BeginPlay was deferred past StartPlay.
+	ARaceCartWheel::Begin(this);
 }
 
 void ARaceDirector::SetBot(const FRaceRivalRow* Who, float Human) { bBot = Who != nullptr; if (Who) BotRow = *Who; BotHuman = Human; }
@@ -824,12 +827,13 @@ void ARaceDirector::EndRace()
 	{
 		bNewBest = !bOtherNumbers && FRaceFeel::Counts() && (BestTime <= 0.f || Me.Time < BestTime);
 		ResultLines.Add({ bNewBest && BestTime > 0.f ? TEXT("Your time, a new record!") : BestTime > 0.f && !bNewBest ? FString::Printf(TEXT("Your time. Best: %s"), *Clock2(BestTime)) : FString(TEXT("Your time")), 0, Clock2(Me.Time) });
-		if (bNewBest) { BestTime = Me.Time; if (Mine) Mine->RememberTime(FRaceFeel::RecordNow(Track->TrackName), BestTime); }
+		if (bNewBest) BestTime = Me.Time;
 	}
 	const bool bWon = Place == 1 && !bMissed;
 	// Paid into the garage, and the first win opens the next map.
 	const bool bHadMap = Mine && Mine->Owns("Map", Course().OpensMap);
-	const FPay Paid = Mine ? Mine->FinishRace(Track->TrackName, Course().OpensMap, bWon, StyleHits) : FPay();
+	const FPay Paid = Mine ? Mine->FinishRace(Track->TrackName, Course().OpensMap, bWon, StyleHits,
+		bNewBest ? FRaceFeel::RecordNow(Track->TrackName) : NAME_None, BestTime) : FPay();
 	if (Paid.bFirstWin)
 	{
 		bOpenedMap = !bHadMap && !Course().OpensMap.IsNone();

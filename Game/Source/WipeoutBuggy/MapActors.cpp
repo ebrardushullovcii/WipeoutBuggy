@@ -16,6 +16,8 @@
 #include "PlantDraw.h"
 #include "PuffField.h"
 #include "Sea.h"
+#include "RoundController.h"
+#include "Surprises.h"
 #include "UObject/Package.h"
 #include "ViewCull.h"
 
@@ -159,6 +161,8 @@ void AGeyser::Tick(float Dt)
 		Burst = 1.f;
 		Car->LaunchFrom(LaunchFor(Car), GetActorLocation());
 		if (Seconds > 0.f) Puff(70, 1.6f);
+		else if (const ARoundController* PC = Cast<ARoundController>(Car->GetController()))
+			if (ASurprises* Odd = ASurprises::Of(PC->GetRound())) Odd->LaunchedCar();
 	}
 }
 

@@ -3121,6 +3121,7 @@ namespace
 	static std::string MapsFolder;
 
 #include "LateRounds.inl"
+#include "Progression.inl"
 
 	// Real profile, inventory and unlock tables. Only the results are supplied.
 	// A race loss must never advance the route. Replaying a won map can still pay for a car.
@@ -3204,33 +3205,42 @@ namespace
 		Expect(!P->HasUnwrittenProgress() && Loaded->Points() == 292 && Loaded->HasWonRace("SaltRush") && Loaded->Owns("Map", "Redwater") && ARaceDirector::BestOn("SaltRush") == 98.f, "both files reach disk without a second payout");
 	}
 
-	static void TestRaceFinish(const std::string& Repo)
+	static void TestRaceFinish(const std::string& Repo, const char* Name)
 	{
 		const std::string Dir = TempDir("race_finish");
-		if (!FStage::LoadMap(MapsFolder, TEXT("SaltRush"))) { Expect(false, "loaded Salt Rush"); return; }
+		if (!FStage::LoadMap(MapsFolder, FString(Name))) { Expect(false, "loaded race"); return; }
 		FHarnessFiles::Saved = Dir + "/saved/";
 		UWorld* W = FStage::Open(FString(("-ProfileDir=\"" + Dir + "\"").c_str()), 42);
 		auto* P = UProfile::Get(W);
 		auto* PC = Cast<ARaceController>(W->GetFirstPlayerController());
 		auto* D = PC ? PC->GetRace() : nullptr;
 		if (!P || !D || D->IsTest() || !D->GetPlayer()) { Expect(false, "player race"); return; }
-		P->WinMap("Coast", "Easy");
+		const FName Race(Name), To = FRaceData::Get().Track(Race).OpensMap;
+		const FName Record = FRaceFeel::RecordNow(Race);
+		const FName Other = Record == Race ? FName(*(Race.ToString() + TEXT("Long"))) : Race;
+		P->RememberTime(Other, 64.f);
+		Expect(Record == (FRaceFeel::IsLong() ? FName(*(Race.ToString() + TEXT("Long"))) : Race), "the loaded route owns the right record");
+		Expect(!To.IsNone() && !P->Owns("Map", To), "starts locked");
 		FRacer& Me = D->Racers[D->PlayerId];
 		D->Phase = ERacePhase::Race; D->Clock = 105.f; Me.Time = 105.f; Me.bFinished = true;
 		D->Racers[0].Time = 100.f; D->Racers[0].bFinished = true; D->Score = 12; D->StyleHits = 3;
 		D->EndRace();
-		Expect(P->Points() == 22 && !P->Owns("Map", "Redwater") && ARaceDirector::BestOn("SaltRush") == 105.f, "a loss still earns finish points and a best time");
+		Expect(P->Points() == 22 && !P->Owns("Map", To) && ARaceDirector::BestOn(Record) == 105.f, "a loss still earns finish points and a best time");
+		Expect(D->GetGaragePoints() == 22, "race loss shows what was paid");
 		PC->Again();
 		Expect(!Me.bFinished && !D->Score && !D->StyleHits && !D->GaragePoints, "restart clears the scoreboard");
 		D->Phase = ERacePhase::Race; D->Clock = 98.f; Me.Time = 98.f; Me.bFinished = true;
 		FSafeFile::bPretendFull = true;
 		D->EndRace();
-		Expect(P->Points() == 302 && P->HasWonRace("SaltRush") && P->bUnsaved && P->RaceTime("SaltRush") == 98.f, "win credited while disk is full");
+		Expect(P->Points() == 302 && P->HasWonRace(Race) && P->bUnsaved && P->RaceTime(Record) == 98.f, "win credited while disk is full");
+		D->EndRace();
+		Expect(D->GetGaragePoints() == 280 && D->bOpenedMap && P->Points() == 302, "finish is shown and paid once");
 		FSafeFile::bPretendFull = false;
 		for (int i = 0; i < 200; ++i) W->Step(.05f);
 		FSaveWriter::Get().Wait();
 		auto* Next = NewProfile(Repo, Dir);
-		Expect(Next->Points() == 302 && Next->HasWonRace("SaltRush") && Next->Owns("Map", "Redwater") && ARaceDirector::BestOn("SaltRush") == 98.f, "the race retries without going back to the menus");
+		Expect(Next->RaceTime(Other) == 64.f, "the other route keeps its own time");
+		Expect(Next->Points() == 302 && Next->HasWonRace(Race) && Next->Owns("Map", To) && ARaceDirector::BestOn(Record) == 98.f, "the race retries without going back to the menus");
 	}
 
 
@@ -5032,8 +5042,33 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "garage_between_frames", true, TestGarageBetweenFrames },
 		{ "race_garage_return", true, TestRaceGarageReturn },
 		{ "campaign_from_empty", true, TestCampaign },
+		{ "reward_restart", false, TestRewardRestart },
+		{ "interrupted_record", false, TestInterruptedRecord },
+		{ "star_route", true, TestStarRoute },
+		{ "geyser_hat", true, TestGeyserHat, "Dam" },
+		{ "race_find", true, TestRaceFind, "SaltRush" },
+		{ "finds_coast", true, [](const std::string& Root) { TestMapFinds(Root, "Coast"); }, "Coast" },
+		{ "finds_redwater", true, [](const std::string& Root) { TestMapFinds(Root, "Redwater"); }, "Redwater" },
+		{ "finds_dam", true, [](const std::string& Root) { TestMapFinds(Root, "Dam"); }, "Dam" },
+		{ "finds_ship", true, [](const std::string& Root) { TestMapFinds(Root, "Ship"); }, "Ship" },
+		{ "finds_corn", true, [](const std::string& Root) { TestMapFinds(Root, "Corn"); }, "Corn" },
+		{ "finds_airport", true, [](const std::string& Root) { TestMapFinds(Root, "Airport"); }, "Airport" },
+		{ "finds_ski", true, [](const std::string& Root) { TestMapFinds(Root, "Ski"); }, "Ski" },
+		{ "finds_moon", true, [](const std::string& Root) { TestMapFinds(Root, "Moon"); }, "Moon" },
+		{ "all_stickers", true, TestAlbum },
+		{ "handbag_tiers", true, TestBagTiers },
+		{ "all_hats", true, TestAllHats },
+		{ "whole_garage", false, TestWholeGarage },
+		{ "driver_goals", true, TestDriverGoals },
+		{ "last_frame_drivers", true, TestLastFrameDrivers },
 		{ "race_write_retry", false, TestRaceWriteRetry },
-		{ "race_finish", true, TestRaceFinish, "SaltRush" },
+		{ "race_finish", true, [](const std::string& Root) { TestRaceFinish(Root, "SaltRush"); }, "SaltRush" },
+		{ "race_finish_pipedream", true, [](const std::string& Root) { TestRaceFinish(Root, "PipeDream"); }, "PipeDream" },
+		{ "race_finish_downthedrain", true, [](const std::string& Root) { TestRaceFinish(Root, "DownTheDrain"); }, "DownTheDrain" },
+		{ "race_finish_abandonship", true, [](const std::string& Root) { TestRaceFinish(Root, "AbandonShip"); }, "AbandonShip" },
+		{ "race_finish_shortcut", true, [](const std::string& Root) { TestRaceFinish(Root, "ShortCut"); }, "ShortCut" },
+		{ "race_finish_finalboardingcall", true, [](const std::string& Root) { TestRaceFinish(Root, "FinalBoardingCall"); }, "FinalBoardingCall" },
+		{ "race_finish_blackrun", true, [](const std::string& Root) { TestRaceFinish(Root, "BlackRun"); }, "BlackRun" },
 		{ "after_win_resume", true, TestEndSequence, "Dam" },
 		{ "after_win_focus", true, TestEndFocus, "Dam" },
 		{ "after_win_replay", true, TestWinTwice, "Dam" },

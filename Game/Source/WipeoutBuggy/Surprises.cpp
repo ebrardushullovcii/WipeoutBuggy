@@ -71,6 +71,13 @@ void ASurprises::NewRound()
 	Little.Reset(Dice); // last, so the others keep their luck
 }
 
+void ASurprises::LaunchedCar()
+{
+	if (Round->MapName() != "Dam" || Round->IsOver() || Round->IsPaused() || Round->FromMoment()) return;
+	NewRound();
+	Hats.SpatOut();
+}
+
 void ASurprises::BossBeaten(FName Enemy)
 {
 	if (Round->FromMoment() || Round->bQuiet || (!Round->HasSetup() && !FTankHats::bAlways)) return;
