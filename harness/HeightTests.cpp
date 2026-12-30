@@ -50,6 +50,52 @@ namespace
 		return H;
 	}
 
+	// Kites fly straight to the tank, even across deep water. Use the actual grid
+	// on each map, including water levels before and after the Dam drains.
+	void BirdStars()
+	{
+		const float Reach = FGameData::Get().Car("Buggy", {}).PickupRadius * 100.f;
+		int32 Moved = 0, Kept = 0;
+		for (const TCHAR* Name : { TEXT("Coast"), TEXT("Redwater"), TEXT("Dam"), TEXT("Ship"), TEXT("Corn"), TEXT("Airport"), TEXT("Ski"), TEXT("Moon") })
+		{
+			FRoadMap Map;
+			FWalkGrid Grid;
+			if (!Map.Load(Name) || !Grid.Load(Name, Map.Tank)) { Expect(false, "missing star grid " + Str(Name)); continue; }
+			for (int Wave : { 5, 9, 13, 21 })
+			{
+				Grid.UseWave(Wave);
+				for (const FRoad& Road : Map.Roads)
+				{
+					const FVector2f Start = Road.At(0.f);
+					for (int i = 0; i < 100; ++i)
+					{
+						const FVector2f Point = Start + (Map.Tank - Start) * (i * .01f);
+						const float Z = FMath::Max(Grid.HeightAt(Point), Grid.Water());
+						const FVector Down(Point.X, Point.Y, Z);
+						const FVector Land = FXpDrop::BirdLanding(Grid, Down, Reach);
+						FVector2f Closest;
+						const bool InReach = Grid.Left(Point) >= 0.f || Grid.Nearest(Point, Reach - .001f, Closest);
+						if (Land == Down)
+						{
+							++Kept;
+							Expect(InReach, Str(Name) + " left a gull's star out of reach");
+						}
+						else
+						{
+							++Moved;
+							const FVector2f End(Land.X, Land.Y);
+							Expect(Grid.Left(End) >= 0.f && FMath::Abs(Land.Z - Grid.HeightAt(End)) < FXpDrop::PickupHeight, Str(Name) + " moved a star off the route");
+							if (InReach) Expect(FMath::Abs(Land.Z - Down.Z) >= FXpDrop::PickupHeight, Str(Name) + " moved a reachable star");
+							Expect(FXpDrop::BirdLanding(Grid, Land, Reach) == Land, "landing must be stable");
+						}
+					}
+				}
+			}
+		}
+		std::printf("        bird drops: %d moved to land, %d left where they fell\n", Moved, Kept);
+		Expect(Moved > 0 && Kept > Moved, "check both stranded and reachable stars");
+	}
+
 	// Does not need a collision bake. Even CI jobs with only Coast installed read every real ground grid.
 	void BuildViews()
 	{
@@ -604,7 +650,7 @@ int TestHeights(const std::string& Repo, const std::string& Maps)
 	FGameData::Reload();
 	FHeightCache::bEnabled = true; // the shared map ships switched off, and these tests are about it
 	struct FCase { const char* Name; std::function<void()> Run; };
-	const std::vector<FCase> Cases = { { "whole_map_and_upgrade_rings_fit", BuildViews }, { "prefilled_heights_are_the_real_ground", [&] { Prefilled(Maps); } }, { "new_surfers_start_on_the_ground", [&] { Starts(Maps); } }, { "thrown_surfers_come_out_of_the_mountain", [&] { Thrown(Maps); } }, { "the_plane_leaves_the_ground_alone", [&] { Plane(Maps); } }, { "weapons_below_a_bridge_stand_on_the_ground", [&] { BelowBridges(Maps); } } };
+	const std::vector<FCase> Cases = { { "whole_map_and_upgrade_rings_fit", BuildViews }, { "bird_stars_reachable", BirdStars }, { "prefilled_heights_are_the_real_ground", [&] { Prefilled(Maps); } }, { "new_surfers_start_on_the_ground", [&] { Starts(Maps); } }, { "thrown_surfers_come_out_of_the_mountain", [&] { Thrown(Maps); } }, { "the_plane_leaves_the_ground_alone", [&] { Plane(Maps); } }, { "weapons_below_a_bridge_stand_on_the_ground", [&] { BelowBridges(Maps); } } };
 	int32 Bad = 0;
 	for (const FCase& C : Cases)
 	{

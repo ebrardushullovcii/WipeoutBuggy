@@ -57,6 +57,7 @@ namespace DustinPage
 		Line(P, TEXT("Little ones: wait for you"), TEXT("s"), "LittleStaySeconds", 5, 5, 300, 0);
 		Line(P, TEXT("Little ones: pull in every star within"), TEXT("m"), "LittleMetres", 10, 10, 500, 0);
 		Line(P, TEXT("Little ones: size"), TEXT("times"), "LittleSize", 0.05, 0.2, 2, 2);
+		P.Switch(TEXT("Gulls drop stranded XP stars on the nearest reachable ground"), "BirdStarLanding", [] { return FXpDrop::bBirdLanding; }, [](bool b) { FXpDrop::bBirdLanding = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("A surfer's star is worth so much of its usual XP (below 0: what the difficulty says)"), TEXT("%"), "StarXp", 1, -1, 300, 0, [] { return ARoundGame::StarXpFor < 0.f ? -1. : ARoundGame::StarXpFor * 100.; }, [](double V) { ARoundGame::StarXpFor = V < 0. ? -1.f : float(V / 100.); }).Starts(-1).EveryCar();
 	}, Shown);
 }

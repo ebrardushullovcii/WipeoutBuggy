@@ -1098,6 +1098,18 @@ void ARoundGame::SurferHurt(FSurfer& S, float Real, const FDamageFrom& From)
 		if (ATowerActor* Helper = Tower(S.HeldBy)) Helper->Feed(Share * Rule("TowerAssistShare"));
 }
 
+FVector FXpDrop::BirdLanding(const FWalkGrid& Grid, const FVector& Down, float Reach)
+{
+	if (!bBirdLanding || !Grid.IsLoaded()) return Down;
+	const FVector2f Here(Down.X, Down.Y);
+	FVector2f Land = Here;
+	// The same grid and water stage that lead from a chest back to the tank.
+	if (Grid.Left(Here) < 0.f && !Grid.Nearest(Here, 1e7f, Land)) return Down;
+	const float Surface = FMath::Max(Grid.HeightAt(Land), Grid.Water());
+	if (FVector2f::Distance(Here, Land) < Reach && FMath::Abs(Down.Z - Surface) < PickupHeight) return Down;
+	return FVector(Land.X, Land.Y, Surface);
+}
+
 void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 {
 	Surfers->Special.Beaten(S, From);
@@ -1123,7 +1135,12 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 		const FVector Down(S.Pos.X, S.Pos.Y, S.Info->bFlies ? StarFloor : FMath::Min((float)S.Pos.Z, StarFloor));
 		// The usual star follows the car that beat its rider, even if it has already driven past.
 		const bool bFollow = S.bRodeToCar && From.IsCar() && Buggy && FVector::DistSquared2D(Buggy->GetActorLocation(), Down) < FMath::Square(FNonstop::Num("SurfStars") * 100.f);
-		Drops.Add({ Down, S.Info->DropXp * StarXp() * FMath::Max(Chance, 1.f), 0.f, bFollow ? 0.f : -1.f, Down });
+		// The gulls fetch a star at the victim's position themselves. Keep that handoff
+		// and the rider's automatic pickup intact. Only a stranded loose star may move.
+		const bool bBird = From.IsCar() && (From.Weapon == "SeagullSwarm" || From.Weapon == "CrabBombers");
+		const FVector Star = bBird && !bFollow && FVector::DistSquared(Down, S.Pos) > 1.
+			? FXpDrop::BirdLanding(Surfers->Grid, Down, (CarInfo.PickupRadius + Weapons->Power().PickupRadius) * 100.f) : Down;
+		Drops.Add({ Star, S.Info->DropXp * StarXp() * FMath::Max(Chance, 1.f), 0.f, bFollow ? 0.f : -1.f, Star });
 	}
 	// A mark guarantees a drop, whoever landed the last hit. A leader or boss never pays twice.
 	const float Share = ALootField::bCarriers ? XpShare(S) * ALootField::LooseFraction() : XpShare(S);
@@ -1667,7 +1684,7 @@ void ARoundGame::MoveDrops(float Dt)
 		if (D.Fly < 0.f && D.Age > .5f) D.At.Z += FMapTrick::Carry(D.At, Surfers->Grid, Dt);
 		if (D.Fly < 0.f && Water > D.At.Z) D.bAfloat = true;
 		if (D.Fly < 0.f && D.bAfloat) D.At.Z = FMath::Max(Water, (double)Surfers->Ground(FVector2f(D.At.X, D.At.Y), D.At.Z));
-		if (D.Fly < 0.f && Buggy && !IsOver() && FVector::Dist2D(D.At, C) < Reach && FMath::Abs(D.At.Z - C.Z) < 900.f) { D.Fly = 0.f; D.FlyFrom = D.At; }
+		if (D.Fly < 0.f && Buggy && !IsOver() && FVector::Dist2D(D.At, C) < Reach && FMath::Abs(D.At.Z - C.Z) < FXpDrop::PickupHeight) { D.Fly = 0.f; D.FlyFrom = D.At; }
 		if (D.Fly >= 0.f)
 		{
 			D.Fly += Dt * D.Pace;
