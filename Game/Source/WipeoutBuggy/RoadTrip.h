@@ -67,6 +67,9 @@ public:
 	void CrossRoad();
 	/** 0 a row that rides across, 1 a wall, 2 two packs. */
 	void CrossKind(int32 Kind);
+	/** Everything that has hurt the car in the last second, with what it really cost and where it came from. For the picture and the sound. */
+	struct FHurt { FVector From = FVector::ZeroVector; float Damage = 0.f; double At = 0; FName By; };
+	TArray<FHurt> LastHurts;
 	FTripFoes& Enemies() { return Foes; }
 	void Visit(int32 Zone);
 	/** F1: whether this trip has been to that kind of land. */
@@ -114,6 +117,8 @@ private:
 	int32 Need() const;
 	/** How much more the big ones take by now. */
 	float ToughNow() const;
+	virtual float CarLasts() const override;
+	virtual void HurtCar(float Damage, const FString& By = TEXT("Other"), const FSurfer* Who = nullptr) override;
 	/** How far the danger has come, in minutes. Quick at first, slower until the win, and a little quicker again after it. It stretches with the length of the trip, so that one setting moves everything. */
 	float Heat() const;
 	/** When the boss with this number comes, in seconds. The first one after BossPeriod, the last one when it's time to win. */

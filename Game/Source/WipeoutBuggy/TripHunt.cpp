@@ -49,6 +49,21 @@ float ARoadTrip::ToughNow() const
 	return 1.f + TripSettings::Tough * ((1.f + .2f * Minutes + .13f * Minutes * Minutes) * FMath::Pow(1.32f, FMath::Max(0.f, Minutes - 3.5f)) - 1.f);
 }
 
+void ARoadTrip::HurtCar(float Damage, const FString& By, const FSurfer* Who)
+{
+	const float Was = Health;
+	Super::HurtCar(Damage, By, Who);
+	if (Health >= Was || !Surfers || !Buggy) return;
+	const double Now = Surfers->Clock();
+	LastHurts.RemoveAll([Now](const FHurt& H) { return H.At < Now - 1.; });
+	FHurt& H = LastHurts.AddDefaulted_GetRef();
+	const FVector Here = Buggy->GetActorLocation();
+	H.From = Who ? Who->Pos : Foes.HitFrom.IsZero() ? Here + Buggy->GetActorForwardVector() * 300. : FVector(Foes.HitFrom.X, Foes.HitFrom.Y, Here.Z);
+	H.Damage = Was - Health; H.At = Now; H.By = FName(*By);
+}
+
+float ARoadTrip::CarLasts() const { return TripSettings::Surrounded; }
+
 float ARoadTrip::Heat() const
 {
 	const float Goal = FMath::Max(TripSettings::GoalSeconds, 60.f), X = News.RoundSeconds / Goal * 20.f;
@@ -470,7 +485,12 @@ void ARoadTrip::MoveHunter(FSurfer& S, float Dt, const FVector& CarAt, const FVe
 	const bool bRunner = S.Id == HuntId && RushLeft > 0.f;
 	if (S.Info->bBoss) { Foes.MoveBoss(*this, S, Dt); return; }
 	if (Foes.Move(*this, S, Dt)) return;
-	if (S.bSwinging || (!bRunner && Now >= S.NextAttack && Dist < 650.f && GapToCar(S.Pos) < S.Info->AttackRange * 100.f))
+	const bool bRides = S.bRodeToCar && S.SoftUntil > Now;
+	if (!bRunner && !bRides && !S.Info->bHuntsCar && !S.Info->bFlies && TripSettings::Keep > 0.f)
+	{
+		if (Foes.Mob(*this, S, Dt)) return;
+	}
+	else if (S.bSwinging || (!bRunner && Now >= S.NextAttack && Dist < 650.f && GapToCar(S.Pos) < S.Info->AttackRange * 100.f))
 	{
 		const bool bWas = S.bSwinging;
 		C.Swing(S, Dt, true);

@@ -95,7 +95,9 @@ bool FTripFoes::Hit(ARoadTrip& Trip, float Damage, FName By, const FVector2f& Fr
 	LeewayAt = Clock;
 	Damage = FMath::Min(Damage, FMath::Max(Leeway, .02f) * Trip.MaxHealth);
 	Leeway -= Damage / Trip.MaxHealth;
+	HitFrom = From;
 	Trip.HurtCar(Damage, TEXT("Trip ") + By.ToString(), Who);
+	HitFrom = FVector2f::ZeroVector;
 	Hurts.FindOrAdd(By) += Was - Trip.Health;
 	ABuggyPawn& Car = *Trip.Buggy;
 	Car.Shake(.6f);
@@ -272,8 +274,71 @@ void FTripFoes::Step(ARoadTrip& Trip, float Dt)
 	Working.Reset();
 	for (const FSurfer& S : C.Surfers) if (!S.bDead) ++Working.FindOrAdd(S.Info->Name);
 	Endless(Trip, Dt);
+	Jumping = JumpingNow; Around = AroundNow; JumpingNow = AroundNow = 0;
+	if (Around >= 16 && Trip.Buggy->GetState().Velocity.Size2D() < 600. && Trip.News.RoundSeconds - ToldAround > 25.f)
+	{
+		ToldAround = Trip.News.RoundSeconds;
+		Trip.Say(TEXT("Surrounded!   /   Boost to break out"));
+	}
 	MoveLines(Trip, Dt);
 	MoveDangers(Trip);
+}
+
+// ---------------------------------------------------------------- around the car
+
+bool FTripFoes::Mob(ARoadTrip& Trip, FSurfer& S, float Dt)
+{
+	ACrowd& C = *Trip.Surfers;
+	const double Clock = C.Clock();
+	const FVector2f To = Soon(Trip, 0.f) - S.Flat(), Way = To.GetSafeNormal();
+	const float Gap = Trip.GapToCar(S.Pos) * .01f, Drive = float(Trip.Buggy->GetState().Velocity.Size2D()) * .01f;
+	// Nobody stands exactly where his neighbour does, or it would look like a parade.
+	const float Mine = TripSettings::Keep + S.Look * FMath::Min(TripSettings::Keep * .4f, 1.4f);
+	const auto Face = [&] { S.Yaw = FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X)); };
+	const auto Go = [&](float Metres) { S.Vel = FVector(Way.X * Metres * 100.f, Way.Y * Metres * 100.f, 0.); S.Pos += S.Vel * Dt; S.Pos.Z = Trip.FloorAt(S.Flat()); };
+	if (Gap < 6.f) ++AroundNow;
+	if (S.bSwinging)
+	{
+		// He crouches, jumps at the car, and goes back to where he was. Whoever has driven on by then isn't hit.
+		const float Warn = FMath::Max(TripSettings::JumpWarning * TripSettings::Warning, .05f), Jump = .2f, Back = .45f, Was = S.SwingTime;
+		S.SwingTime += Dt;
+		++JumpingNow;
+		Face();
+		S.Lift = 0.f;
+		if (S.SwingTime < Warn) Go(Gap < Mine + .6f ? -1.2f : 0.f);
+		else if (S.SwingTime < Warn + Jump)
+		{
+			Go(FMath::Clamp((Gap - .35f) / FMath::Max(Warn + Jump - S.SwingTime, Dt), 0.f, 19.f));
+			S.Lift = 85.f * FMath::Sin((S.SwingTime - Warn) / Jump * UE_PI);
+			S.Pos.Z += S.Lift;
+		}
+		else
+		{
+			if (Was < Warn + Jump && Gap < 1.1f && IsDown(*Trip.Buggy) && FMath::Abs(Trip.Buggy->GetActorLocation().Z - S.Pos.Z) < 260.)
+			{
+				Trip.HurtCar(S.Info->CarDamage * TripSettings::Contact * TripSettings::JumpHits * (1.3f + .15f * Trip.Heat()) * LateHits(Trip), S.Info->Name.ToString(), &S);
+				Trip.Buggy->Shake(.12f);
+				Trip.Effects->Foam(S.Pos + FVector(Way.X * 40., Way.Y * 40., 90.), .45f);
+			}
+			if (Gap < Mine) Go(-7.f);
+		}
+		if (S.SwingTime >= Warn + Jump + Back) { S.bSwinging = false; S.Lift = 0.f; S.NextAttack = Clock + S.Info->AttackSeconds * Trip.Dice.FRandRange(.5f, 1.1f); }
+		return true;
+	}
+	if (Gap > Mine + .5f) return false;
+	if (Clock >= S.NextAttack && Gap < Mine + .5f && FMath::Max(Jumping, JumpingNow) < FMath::RoundToInt(TripSettings::Jumpers + .35f * Trip.Heat()))
+	{
+		S.bSwinging = true; S.bSwingAtCar = true; S.SwingTime = 0.f;
+		// His blow lands exactly when he does.
+		C.Play(S, ESurferClip::Attack, FMath::Clamp(C.Kind(S).Lands / FMath::Max(TripSettings::JumpWarning * TripSettings::Warning + .2f, .1f), .3f, 3.f), true);
+		Trip.Effects->Ring(S.Pos, 130.f, FLinearColor(1.f, .12f, .03f), FMath::Max(TripSettings::JumpWarning * TripSettings::Warning, .1f));
+		return true;
+	}
+	// They step back from a car that crawls. One that comes at them with some speed still catches them.
+	Face();
+	Go(Gap < Mine - .3f && Drive < 4.f ? -FMath::Min((Mine - Gap) * 4.f, 3.8f) : 0.f);
+	C.Play(S, S.Id % 3 ? ESurferClip::Idle : ESurferClip::Cheer);
+	return true;
 }
 
 // ---------------------------------------------------------------- after the win
@@ -475,7 +540,7 @@ bool FTripFoes::Move(ARoadTrip& Trip, FSurfer& S, float Dt)
 	{
 		const FVector2f In = M.Aim - S.Flat();
 		if (M.Time > 7.f || In.Size() < 350.f) { M.Job = ETripJob::None; return false; }
-		if (Far < 2.6f && !S.bSwinging) return false;
+		if (Trip.GapToCar(S.Pos) < (TripSettings::Keep + 1.5f) * 100.f) { M.Job = ETripJob::None; return false; }
 		Walk(Trip, S, In.GetSafeNormal(), 330.f * Slow, Dt);
 		return true;
 	}
