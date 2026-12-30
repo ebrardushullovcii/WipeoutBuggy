@@ -362,7 +362,7 @@ def placed(plan, track, own):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('source'); ap.add_argument('target'); ap.add_argument('metres', type=float); ap.add_argument('--route'); ap.add_argument('--plan', action='store_true'); ap.add_argument('--placed', action='store_true', help='only bring data/race_moved.csv up to date'); o = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument('source'); ap.add_argument('target'); ap.add_argument('metres', type=float); ap.add_argument('--route'); ap.add_argument('--plan', action='store_true'); ap.add_argument('--things', action='store_true', help='only write layout.json again, when nothing but the things beside the road changed'); ap.add_argument('--placed', action='store_true', help='only bring data/race_moved.csv up to date'); o = ap.parse_args()
     L = json.load(open(os.path.join(o.source, 'layout.json'), encoding='utf8')); crests = []
     if o.route:
         sys.path.insert(0, os.path.dirname(os.path.abspath(o.route))); import route; crests = getattr(route, 'crests', [])
@@ -382,7 +382,7 @@ def main():
     r = L['route']; plan.half = r['first'] + r['step'] * np.arange(len(r['half'])), np.array(r['half'])
     plan.striped = {m['file'] for m in L['meshes'].values() if m['role'] == 'road' and re.search(own.get('striped', 'road|Packed'), m['file']) and not re.search('boardwalk|deck', m['file'])}
     for f in sorted(os.listdir(o.source)):
-        if not f.endswith('.glb'): continue
+        if not f.endswith('.glb') or o.things: continue
         base = re.sub(r'_LOD\d$', '', f[:-4])
         if base in unique: jobs.append((plan, os.path.join(o.source, f), os.path.join(o.target, f)))
         else: shutil.copy2(os.path.join(o.source, f), os.path.join(o.target, f))
@@ -475,13 +475,20 @@ def extra(plan, L, source, things, at):
                     if near < np.interp(b, hs, half) + .3 and near < abs(side[i]) - .5: new = []; break
                     z0, z1 = land(at[i][:2]), land(q)
                     if z1 < .4 and z0 > .6: new = []; break
+                    high = at[i][2] - z0 + z1; level = at[i][2] + float(np.interp(b, c.s, c.z) - np.interp(a, c.s, c.z))
+                    # Close to the road it stands as high beside it as before. On a bridge, the ground is far below, or above in a tunnel
+                    if abs(side[i]) < np.interp(b, hs, half) + 4 and abs(high - level) > .8: high = level
                     turn = math.atan2(way[1][1], way[1][0]) - math.atan2(way[0][1], way[0][0]); R = np.array([[math.cos(turn), -math.sin(turn), 0], [math.sin(turn), math.cos(turn), 0], [0, 0, 1]])
-                    M = np.array(things[i]['matrix']); M[:3, :3] = R @ M[:3, :3]; M[:3, 3] = [q[0], q[1], at[i][2] - z0 + z1]; new.append(dict(things[i], name=things[i]['name'] + f' more {m + 1}', matrix=M.tolist()))
+                    M = np.array(things[i]['matrix']); M[:3, :3] = R @ M[:3, :3]; M[:3, 3] = [q[0], q[1], high]; new.append(dict(things[i], name=things[i]['name'] + f' more {m + 1}', matrix=M.tolist()))
                 out += new
     if out:
         q = np.array([[r_[3] for r_ in p['matrix'][:3]] for p in out]); a, u = plan.beside(q); far = np.array([i for i, p in enumerate(out) if grows(p) and abs(u[i]) > NEAR - 6], int)
         if len(far): q[far] = stay(q[far], a[far], u[far])[0]
         q = plan.move(q)
+        # Where two roads cross, what stood beside one can end up on the other. Nothing new may stand on a road
+        lines_ = np.concatenate([l.to for l in plan.lines]); wide = np.concatenate([np.interp(c.s, hs, half)] + [np.full(len(l.s), 6.5) for l in plan.lines[1:]]); level = np.concatenate([l.z for l in plan.lines])
+        d, i = cKDTree(lines_).query(q[:, :2], k=40); on = ((d < wide[i] - .6) & (abs(q[:, 2:3] - level[i]) < 4)).any(1) & (lines.query(np.array([[r_[3] for r_ in p['matrix'][:2]] for p in out]))[0] > 9)
+        if on.any(): print(on.sum(), 'added things left out, they would stand on a road:', sorted({p['mesh'] for p, x in zip(out, on) if x})); out = [p for p, x in zip(out, on) if not x]; q = q[~on]
         for p, v in zip(out, q):
             for i in range(3): p['matrix'][i][3] = float(v[i])
     return out, start
