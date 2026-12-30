@@ -45,6 +45,9 @@ public:
 	void Feed(float Xp);
 	/** The path of the next step: towards its goal, or else on the longer path as long as that one goes on. INDEX_NONE when nothing is left to buy. */
 	int32 NextPath() const;
+	/** Jumping sparks with One huge bolt changes only the flash, never the hit. */
+	static inline bool bWideFlash = true;
+	FString UpgradeText(int32 Path, int32 Level) const;
 	/** The price of that step, so Bar / BarSize() is how far its savings are. 0 when nothing is left to buy. */
 	float BarSize() const;
 	/** The upgrade it works towards by itself, see ARoundGame::TowersBuy(). */

@@ -157,6 +157,13 @@ void ATowerActor::Zap(const FVector& From, const FVector& To, float Width, const
 	if (Bolts.Num() < 40) Bolts.Add({ From, To, Width, Seconds, 0.f, Dice.RandRange(0, 100000), Color });
 }
 
+FString ATowerActor::UpgradeText(int32 Path, int32 Level) const
+{
+	if (Info->Name == "LightningTower" && Path == 0 && Level == 2 && Tier[1] >= 3)
+		return bWideFlash ? TEXT("A wider flash for One huge bolt. Same hit, no extra jumps") : TEXT("One huge bolt takes away the jumps. The wider flash is off in F1");
+	return Info->Upgrades[Path][Level - 1].What;
+}
+
 void ATowerActor::ThinkLightning(float Dt, TArray<FSurfer*>& InRange)
 {
 	ACrowd* C = Round->Crowd();
@@ -231,6 +238,7 @@ void ATowerActor::ThinkLightning(float Dt, TArray<FSurfer*>& InRange)
 	float D = Stat(N_Damage);
 	TSet<int32> Done;
 	const bool bHuge = D > 600.f;
+	const float Width = (bHuge ? 110.f : 55.f) * (bWideFlash && Tier[1] >= 3 ? Stat("BoltWidth", 1.f) : 1.f);
 	const int32 Jumps = !FGameData::bSingleBolt && Tier[1] >= 3 ? 1 : FMath::RoundToInt(Stat(N_Jumps));
 	const float JumpRange = Stat(N_JumpRange, 8.f) * 100.f;
 	const float StunSec = Stat(N_StunSeconds);
@@ -243,7 +251,7 @@ void ATowerActor::ThinkLightning(float Dt, TArray<FSurfer*>& InRange)
 		const float X = D * (bWet ? WetTimes : 1.f);
 		const FVector At = S->Pos;
 		const int32 Id = S->Id;
-		Zap(From, Up(At, 90.f), (bHuge ? 110.f : 55.f) * (j ? 0.7f : 1.f), bHuge ? Gold : Spark, 0.22f);
+		Zap(From, Up(At, 90.f), Width * (j ? 0.7f : 1.f), bHuge ? Gold : Spark, 0.22f);
 		// Only the first hop and the first real stun of a volley need an accent.
 		if (j == 1) Round->Detail("bolt_jump", At, .4f, false, 1.06f);
 		if (StunSec > 0.f)

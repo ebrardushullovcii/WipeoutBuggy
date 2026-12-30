@@ -290,7 +290,7 @@ void SRoundScreens::QuickBoard(FPainter& P)
 	const FUpgradeInfo& U = I.Upgrades[PathShown][TierShown - 1];
 	P.Fill(At + FVector2f(21, 528), { 364, 216 }, Ink, 13);
 	Label(bTier || NextPreview ? U.DisplayName : Display.Info->DisplayName, 37, 536, 332, 25, EFont::Sign, Mustard);
-	Wrap(bTier || NextPreview ? U.What : Display.Info->What, 37, 572, 332, 21, 3, Cream);
+	Wrap(bTier || NextPreview ? (bGroup ? U.What : T.UpgradeText(PathShown, TierShown)) : Display.Info->What, 37, 572, 332, 21, 3, Cream);
 	if (!Whole) TierStats(P, T, At + FVector2f(37, 640), true, bTier || NextPreview, PathShown, TierShown);
 
 	if (bGroup)
