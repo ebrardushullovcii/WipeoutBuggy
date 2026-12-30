@@ -52,6 +52,8 @@ float ARoadTrip::ToughNow() const
 void ARoadTrip::HurtCar(float Damage, const FString& By, const FSurfer* Who)
 {
 	const float Was = Health;
+	// Boost is the way out of a crowd, so it has to be worth it.
+	if (Buggy && Buggy->GetState().bBoosting) { if (By.EndsWith(TEXT(" rammed"))) Damage *= .25f; else if (Who && Who->bSwinging) Damage *= .2f; }
 	Super::HurtCar(Damage, By, Who);
 	if (Health >= Was || !Surfers || !Buggy) return;
 	const double Now = Surfers->Clock();
@@ -60,6 +62,15 @@ void ARoadTrip::HurtCar(float Damage, const FString& By, const FSurfer* Who)
 	const FVector Here = Buggy->GetActorLocation();
 	H.From = Who ? Who->Pos : Foes.HitFrom.IsZero() ? Here + Buggy->GetActorForwardVector() * 300. : FVector(Foes.HitFrom.X, Foes.HitFrom.Y, Here.Z);
 	H.Damage = Was - Health; H.At = Now; H.By = FName(*By);
+}
+
+FVector ARoadTrip::RamThrow(const FVector2f& V, const FVector2f& Out) const
+{
+	if (!Buggy || !Buggy->GetState().bBoosting) return Super::RamThrow(V, Out);
+	// Boost opens a lane: they fly to the sides, not on ahead where the car would only meet them again.
+	const FVector2f Aim = V.GetSafeNormal(), Side(-Aim.Y, Aim.X);
+	const FVector2f Throw = V * .3f + Side * (FVector2f::DotProduct(Side, Out) < 0.f ? -1050.f : 1050.f);
+	return FVector(Throw.X, Throw.Y, 520.f);
 }
 
 float ARoadTrip::CarLasts() const { return TripSettings::Surrounded; }

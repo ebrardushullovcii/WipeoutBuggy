@@ -316,7 +316,7 @@ bool FTripFoes::Mob(ARoadTrip& Trip, FSurfer& S, float Dt)
 		{
 			if (Was < Warn + Jump && Gap < 1.1f && IsDown(*Trip.Buggy) && FMath::Abs(Trip.Buggy->GetActorLocation().Z - S.Pos.Z) < 260.)
 			{
-				Trip.HurtCar(S.Info->CarDamage * TripSettings::Contact * TripSettings::JumpHits * (1.3f + .15f * Trip.Heat()) * LateHits(Trip), S.Info->Name.ToString(), &S);
+				Trip.HurtCar(S.Info->CarDamage * TripSettings::Contact * TripSettings::JumpHits * (.7f + .23f * Trip.Heat()) * LateHits(Trip), S.Info->Name.ToString(), &S);
 				Trip.Buggy->Shake(.12f);
 				Trip.Effects->Foam(S.Pos + FVector(Way.X * 40., Way.Y * 40., 90.), .45f);
 			}
@@ -326,12 +326,13 @@ bool FTripFoes::Mob(ARoadTrip& Trip, FSurfer& S, float Dt)
 		return true;
 	}
 	if (Gap > Mine + .5f) return false;
-	if (Clock >= S.NextAttack && Gap < Mine + .5f && FMath::Max(Jumping, JumpingNow) < FMath::RoundToInt(TripSettings::Jumpers + .35f * Trip.Heat()))
+	// A car that keeps moving is hard to jump at. One that stands is everybody's.
+	if (Clock >= S.NextAttack && Gap < Mine + .5f && FMath::Max(Jumping, JumpingNow) < FMath::RoundToInt((TripSettings::Jumpers + .35f * Trip.Heat()) * FMath::GetMappedRangeValueClamped(FVector2f(5.f, 11.f), FVector2f(1.f, .4f), Drive)))
 	{
 		S.bSwinging = true; S.bSwingAtCar = true; S.SwingTime = 0.f;
 		// His blow lands exactly when he does.
 		C.Play(S, ESurferClip::Attack, FMath::Clamp(C.Kind(S).Lands / FMath::Max(TripSettings::JumpWarning * TripSettings::Warning + .2f, .1f), .3f, 3.f), true);
-		Trip.Effects->Ring(S.Pos, 130.f, FLinearColor(1.f, .12f, .03f), FMath::Max(TripSettings::JumpWarning * TripSettings::Warning, .1f));
+		Trip.Effects->Ring(S.Pos, 105.f, FLinearColor(1.f, .12f, .03f), FMath::Max(TripSettings::JumpWarning * TripSettings::Warning, .1f));
 		return true;
 	}
 	// They step back from a car that crawls. One that comes at them with some speed still catches them.

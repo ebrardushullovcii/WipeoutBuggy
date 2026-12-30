@@ -118,6 +118,7 @@ private:
 	/** How much more the big ones take by now. */
 	float ToughNow() const;
 	virtual float CarLasts() const override;
+	virtual FVector RamThrow(const FVector2f& V, const FVector2f& Out) const override;
 	virtual void HurtCar(float Damage, const FString& By = TEXT("Other"), const FSurfer* Who = nullptr) override;
 	/** How far the danger has come, in minutes. Quick at first, slower until the win, and a little quicker again after it. It stretches with the length of the trip, so that one setting moves everything. */
 	float Heat() const;

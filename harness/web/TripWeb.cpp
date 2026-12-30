@@ -117,7 +117,7 @@ OUT void trip_send(const char* Name) { if (!Trip) return; const FName What{ FStr
 OUT void trip_set(int What, float V)
 {
 	using namespace TripSettings;
-	if (What == 0) Density = V; else if (What == 1) Speed = V; else if (What == 2) XpRate = V; else if (What == 3) RowTime = V; else if (What == 4) Tricks = V; else if (What == 5) bPowers = V > 0; else if (What == 6) bChases = V > 0; else if (What == 7) BossPeriod = V; else if (What == 8) Limit = int32(V); else if (What == 9) Tough = V; else if (What == 10) BossTough = V; else if (What == 11) GoalSeconds = V * 60.f; else if (What == 12) Danger = V; else if (What == 13) Warning = V; else if (What == 14) Overtime = V;
+	if (What == 0) Density = V; else if (What == 1) Speed = V; else if (What == 2) XpRate = V; else if (What == 3) RowTime = V; else if (What == 4) Tricks = V; else if (What == 5) bPowers = V > 0; else if (What == 6) bChases = V > 0; else if (What == 7) BossPeriod = V; else if (What == 8) Limit = int32(V); else if (What == 9) Tough = V; else if (What == 10) BossTough = V; else if (What == 11) GoalSeconds = V * 60.f; else if (What == 12) Danger = V; else if (What == 13) Warning = V; else if (What == 14) Overtime = V; else if (What == 15) Keep = V; else if (What == 16) Jumpers = int32(V); else if (What == 17) JumpHits = V; else if (What == 18) JumpWarning = V; else if (What == 19) Surrounded = V;
 }
 
 /** Camera and car: place and turn of each, then how wide the camera sees. */

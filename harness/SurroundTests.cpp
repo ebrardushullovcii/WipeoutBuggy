@@ -3,6 +3,7 @@
 #include "Stage.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
+#include "LootField.h"
 #include "RoadTrip.h"
 #include "TripFoes.h"
 #include "TripSettings.h"
@@ -25,7 +26,7 @@ namespace
 		FBuggyInput& In = T->Buggy->AutoInput; T->Buggy->bAutoDrive = true; In = FBuggyInput();
 		const auto Step = [&](float Seconds, const TFunction<void()>& Each) { for (int32 i = 0; i < FMath::RoundToInt(Seconds * 60.f) && !T->IsOver(); ++i) { T->Arms()->Load.Weapons.Reset(); if (T->Loot()->IsPicking()) T->Choose(0); W->Step(1.f / 60.f); if (Each) Each(); } };
 		Step(1.f, nullptr);
-		T->News.RoundSeconds = Minute * 60.f;
+		T->News.RoundSeconds = float(T->News.ExactSeconds = Minute * 60.);
 		for (int32 i = 0; i < 70; ++i) { const float A = i * 2.4f, R = 7.f + .16f * i; T->Send(i % 10 == 9 ? "SurferNoodles" : i % 3 == 2 ? "SmallSurfer" : "Surfer", T->Ahead(R * FMath::Cos(A), R * FMath::Sin(A))); }
 		T->Health = T->MaxHealth;
 		double Gap = 0, On = 0, Near = 0; int32 N = 0; float Half = -1.f, Begin = T->News.RoundSeconds, First = -1.f;
@@ -48,9 +49,11 @@ namespace
 		{
 			Step(3.f, Look);
 			const float Was = T->Health, From = T->News.RoundSeconds; const FVector Here = T->Buggy->GetActorLocation(); float Out = -1.f;
-			const int32 Kills = T->News.Kills;
+			const int32 Kills = T->News.Kills; const TMap<FString, float> Old = T->News.CarBy;
 			Step(5.f, [&] { In.Throttle = 1.f; In.bBoost = true; if (Out < 0.f && FVector::Dist2D(Here, T->Buggy->GetActorLocation()) > 2000.) Out = T->News.RoundSeconds - From; });
 			std::printf("minute %4.1f  boosts out after 3 s: 20 m away after %.1f s, lost %.0f%% before and %.0f%% on the way, knocked out %d\n", Minute, Out, 100.f * (T->MaxHealth - Was) / T->MaxHealth, 100.f * (Was - T->Health) / T->MaxHealth, T->News.Kills - Kills);
+			for (const auto& P : T->News.CarBy) { const float* O = Old.Find(P.Key); if (const float D = P.Value - (O ? *O : 0.f); D > 2.f) std::printf("              %s %.0f", ToUtf8(*P.Key).c_str(), D); }
+			std::printf("   speed %.0f m/s at the end\n", T->Buggy->GetState().Velocity.Size2D() * .01);
 		}
 		std::fflush(stdout);
 	}

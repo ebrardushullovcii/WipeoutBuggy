@@ -330,6 +330,8 @@ public:
 	void SwingAtTower(int32 Index, float Damage);
 	void SwingAtCar(FSurfer& S);
 	/** Who is only for those who hit the car themselves, so the cactus hug can prick them. */
+	/** Where somebody flies who was rammed and is still standing. V is the car's speed, Out points from the car to him. */
+	virtual FVector RamThrow(const FVector2f& V, const FVector2f& Out) const { return FVector(V.X * 0.75f + Out.X * 260.f, V.Y * 0.75f + Out.Y * 260.f, 380.f); }
 	virtual void HurtCar(float Damage, const FString& By = TEXT("Other"), const FSurfer* Who = nullptr);
 	void Roll(const FRollingWave& W) { Waters.Add(W); }
 	void Jet(const FVector& From, const FVector& To, bool bHot);
