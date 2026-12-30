@@ -3555,6 +3555,88 @@ namespace
 		ExpectText(FMath::Abs(Late - 2. * 0.008333) < 0.002, FString::Printf(TEXT("Weights: the game sees a car %.4f s late, in Unreal it's 0.0167"), Late));
 	}
 
+	/** Every driving surface in the harness matches Config/DefaultBuggy.ini, and FCarModel::Numbers resets surface tweaks between cars. */
+	static void TestBuggySurfacesFromIni()
+	{
+		FString IniText;
+		const FString IniPath = FPaths::ProjectDir() / TEXT("Config/DefaultBuggy.ini");
+		Expect(FFileHelper::LoadFileToString(IniText, *IniPath), "Surfaces: could not read Config/DefaultBuggy.ini");
+		TArray<FString> Lines;
+		IniText.ParseIntoArrayLines(Lines);
+		TMap<FString, FBuggySurface> FromIni;
+		bool bInSection = false;
+		for (const FString& Raw : Lines)
+		{
+			const FString T = Raw.TrimStartAndEnd();
+			if (T.IsEmpty() || T.StartsWith(TEXT(";"))) continue;
+			if (T.StartsWith(TEXT("["))) { bInSection = T == TEXT("[/Script/WipeoutBuggy.BuggyTuning]"); continue; }
+			if (!bInSection) continue;
+			FString Key, Val;
+			if (!T.Split(TEXT("="), &Key, &Val)) continue;
+			Key = Key.TrimStartAndEnd(); Val = Val.TrimStartAndEnd();
+			if (!Val.StartsWith(TEXT("(")) || !Val.EndsWith(TEXT(")"))) continue;
+			FBuggySurface S;
+			TArray<FString> Fields;
+			Val.Mid(1, Val.Len() - 2).ParseIntoArray(Fields, TEXT(","), true);
+			for (const FString& F : Fields)
+			{
+				FString FK, FV;
+				if (!F.Split(TEXT("="), &FK, &FV)) continue;
+				FK = FK.TrimStartAndEnd(); const float N = FCString::Atof(*FV.TrimStartAndEnd());
+				if (FK == TEXT("Grip")) S.Grip = N;
+				else if (FK == TEXT("Accel")) S.Accel = N;
+				else if (FK == TEXT("TopSpeed")) S.TopSpeed = N;
+				else if (FK == TEXT("Drag")) S.Drag = N;
+				else if (FK == TEXT("Rumble")) S.Rumble = N;
+			}
+			FromIni.Add(Key, S);
+		}
+		ExpectText(FromIni.Num() == 6, FString::Printf(TEXT("Surfaces: expected 6 surfaces in DefaultBuggy.ini, parsed %d"), FromIni.Num()));
+
+		struct FNamedSurface { const TCHAR* Name; FBuggySurface UBuggyTuning::* Field; };
+		static const FNamedSurface All[] = {
+			{ TEXT("Dirt"), &UBuggyTuning::Dirt },
+			{ TEXT("Grass"), &UBuggyTuning::Grass },
+			{ TEXT("Sand"), &UBuggyTuning::Sand },
+			{ TEXT("Mud"), &UBuggyTuning::Mud },
+			{ TEXT("Water"), &UBuggyTuning::Water },
+			{ TEXT("Wood"), &UBuggyTuning::Wood },
+		};
+		const auto Same = [](const FBuggySurface& A, const FBuggySurface& B)
+		{
+			return FMath::Abs(A.Grip - B.Grip) < 1e-4f && FMath::Abs(A.Accel - B.Accel) < 1e-4f && FMath::Abs(A.TopSpeed - B.TopSpeed) < 1e-4f && FMath::Abs(A.Drag - B.Drag) < 1e-4f && FMath::Abs(A.Rumble - B.Rumble) < 1e-4f;
+		};
+		const auto CheckAll = [&](const TCHAR* Label, const UBuggyTuning& Tuning)
+		{
+			for (const FNamedSurface& N : All)
+			{
+				const FBuggySurface* Want = FromIni.Find(N.Name);
+				Expect(Want != nullptr, std::string("Surfaces: missing ") + ToUtf8(N.Name) + " in DefaultBuggy.ini");
+				if (!Want) continue;
+				const FBuggySurface& Got = Tuning.*(N.Field);
+				if (FCString::Strcmp(Label, TEXT("CDO")) == 0)
+					std::fprintf(stderr, "Surfaces: %-5s harness=(Grip=%.2f Accel=%.2f Top=%.2f Drag=%.2f Rumble=%.2f) ini=(Grip=%.2f Accel=%.2f Top=%.2f Drag=%.2f Rumble=%.2f)\n",
+						ToUtf8(N.Name).c_str(), Got.Grip, Got.Accel, Got.TopSpeed, Got.Drag, Got.Rumble, Want->Grip, Want->Accel, Want->TopSpeed, Want->Drag, Want->Rumble);
+				ExpectText(Same(Got, *Want), FString::Printf(TEXT("Surfaces [%s]: %s got (%.2f, %.2f, %.2f, %.2f, %.2f), ini has (%.2f, %.2f, %.2f, %.2f, %.2f)"),
+					Label, N.Name, Got.Grip, Got.Accel, Got.TopSpeed, Got.Drag, Got.Rumble, Want->Grip, Want->Accel, Want->TopSpeed, Want->Drag, Want->Rumble));
+			}
+		};
+
+		CheckAll(TEXT("CDO"), UBuggyTuning::Get());
+		CheckAll(TEXT("Plain"), UBuggyTuning::Plain());
+		UBuggyTuning* Copy = NewObject<UBuggyTuning>();
+		CheckAll(TEXT("NewObject"), *Copy);
+		// Cars that alter Mud, Water or Grass must not leak their surface changes back onto the Buggy.
+		for (const FName Other : { FName("SnowCat"), FName("SwanBoat"), FName("Lawnmower") })
+			FCarModel::Numbers(Other, 1, *Copy);
+		Expect(Copy->Grass.TopSpeed > FromIni[TEXT("Grass")].TopSpeed + 0.01f, "Surfaces: Lawnmower should raise grass top speed");
+		FCarModel::Numbers("Buggy", 1, *Copy);
+		CheckAll(TEXT("ResetAfterCars"), *Copy);
+
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr; OpenCleanCoast(Round, Car, 817); if (!Round || !Car) return;
+		CheckAll(TEXT("BuggyPawn"), Car->Tuning());
+	}
+
 	static bool RunInChild(const FCase& C)
 	{
 		std::fflush(stdout);
@@ -3641,6 +3723,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "every_invisible_wall_stands", TestEveryInvisibleWallStands },
 		{ "RaceGarageAndDrivers", TestRaceGarageAndDrivers },
 		{ "cars_weigh_as_in_unreal", TestCarsWeighAsInUnreal },
+		{ "buggy_surfaces_match_ini", TestBuggySurfacesFromIni },
 		{ "wedged_buggy_comes_free", [] { WedgedCarComesFree("Buggy"); } },
 		{ "wedged_monster_truck_comes_free", [] { WedgedCarComesFree("MonsterTruck"); } },
 		{ "wedged_motorcycle_comes_free", [] { WedgedCarComesFree("Motorcycle"); } },
