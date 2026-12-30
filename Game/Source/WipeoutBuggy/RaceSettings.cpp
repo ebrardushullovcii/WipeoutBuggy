@@ -20,7 +20,7 @@ namespace
 	/** Rows that change nothing in a race. When the race learns one of them, take it out here and it shows up. */
 	bool InRace(FName Key)
 	{
-		for (const FName Idle : { FName("danger"), FName("speed"), FName("vib"), FName("ctr"), FName("nonstop"), FName("goalwallet") }) if (Key == Idle) return false;
+		for (const FName Idle : { FName("danger"), FName("speed"), FName("vib"), FName("nonstop"), FName("goalwallet") }) if (Key == Idle) return false;
 		return true;
 	}
 	// Races treat "Watch the surfers" as "Behind the car". Show the actual view
@@ -138,7 +138,7 @@ void FRaceSettings::Step(FVector2f D)
 
 void FRaceSettings::MouseMoved(FVector2f At)
 {
-	Mouse = At;
+	Mouse = At / Fit;
 	if (!bOpen || bListening) return;
 	if (bDragging && !bAsking)
 	{
@@ -158,7 +158,7 @@ void FRaceSettings::Click()
 	if (!bAsking)
 	{
 		for (const FArrow& A : Arrows) if (Inside(Mouse, A.At, A.Size)) { Change(*A.Row, A.Way); return; }
-		for (const FSlider& S : Sliders) if (Inside(Mouse, S.At - FVector2f(8, 8), S.Size + FVector2f(16, 16))) { bDragging = true; MouseMoved(Mouse); return; }
+		for (const FSlider& S : Sliders) if (Inside(Mouse, S.At - FVector2f(8, 8), S.Size + FVector2f(16, 16))) { bDragging = true; MouseMoved(Mouse * Fit); return; }
 	}
 	if (bHit) Spots.Act();
 }
@@ -365,10 +365,13 @@ void FRaceSettings::Keyboard(const FPainter& P, FVector2f At, const FString& Lit
 
 // ---------------------------------------------------------------- the page
 
-void FRaceSettings::Paint(FPainter& P, float InW, float InH, float Dt)
+void FRaceSettings::Paint(FPainter& Whole, float InW, float InH, float Dt)
 {
 	if (!bOpen) return;
-	W = InW; H = InH;
+	// Match the title menu on 16:10 laptops. Otherwise the preview covers the right-hand arrows.
+	Fit = FMath::Clamp(InW / 1920.f, .01f, 1.f);
+	W = InW / Fit; H = InH / Fit;
+	FPainter P = Whole.Group({ 0, 0 }, { W, H }, Fit, 0.f, { 0, 0 });
 	P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, .62f));
 	Spots.Begin();
 	bUnder = bAsking || bListening;
@@ -401,7 +404,8 @@ void FRaceSettings::Paint(FPainter& P, float InW, float InH, float Dt)
 	bUnder = false;
 	if (bAsking) Question(P);
 	Spots.End();
-	if (bAsking) Spots.DrawDuck(P, Dt, Now); // on the page itself the duck sits beside the row
+	if (bAsking) Spots.DrawDuck(P, Dt, FGameSettings::Live.bCalm ? 0.0 : Now); // on the page itself the duck sits beside the row
+	Whole.Layer = P.Layer;
 }
 
 void FRaceSettings::Rows(FPainter& P, const FSettingRow*& Here)
@@ -532,6 +536,7 @@ void FRaceSettings::Preview(FPainter& P, const FSettingRow* Row) const
 			P.Piece(TEXT("life-ring-6"), Box + FVector2f(16, 386 - 16) - FVector2f(0, bAll ? 82 : 54) * K, FVector2f(bAll ? 82 : 54, bAll ? 82 : 54) * K);
 			if (bAll) { P.Plate(EPlate::Navy, Box + FVector2f(684 - 16 - 150 * K, 16), FVector2f(150, 100) * K); P.Plate(EPlate::Navy, Box + FVector2f(684 - 16 - 90 * K, 386 - 16 - 90 * K), FVector2f(90, 90) * K); }
 		}
+		if (Key == "ctr" && V) P.Text(TEXT("60"), Box + FVector2f(342, 326), EFont::Black, 40, Cream, EAlign::Center, 4);
 		if (Key == "count") P.Text(V ? TEXT("2") : TEXT("GO!"), Box + FVector2f(342, 90), EFont::Sign, V ? 130 : 90, Mustard, EAlign::Center, 8, 4);
 	}
 	else if (bButtons)

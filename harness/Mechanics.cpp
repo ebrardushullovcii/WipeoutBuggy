@@ -2720,6 +2720,25 @@ namespace
 		PC->Stop(false);
 		Expect(!PC->LostPad(), "Race: notice stuck after resuming");
 
+		Menu.Open(PC);
+		Menu.Turn(3);
+		for (const float Width : { 1728.f, 1920.f, 2580.f, 3840.f })
+		{
+			FSlateWindowElementList Elements;
+			FGeometry Geometry;
+			Sign::FPainter Paint(Elements, Geometry, 0, false);
+			Menu.Paint(Paint, Width, 1080.f, .016f);
+			Expect(Menu.W - 774.f >= 1116.f && FMath::IsNearlyEqual(Menu.W * Menu.Fit, Width, .01f), "Race: preview overlaps controls or page exceeds screen");
+			const FVector2f Counter = Menu.Spots.MiddleOf("Row_ctr");
+			Menu.MouseMoved(Counter * Menu.Fit);
+			Expect(Counter.X > 0.f && Menu.Spots.Is("Row_ctr"), "Race: mouse missed frame counter after scaling");
+			const FVector2f Brightness = Menu.Spots.MiddleOf("Row_bright");
+			Menu.MouseMoved(FVector2f(787.f, Brightness.Y) * Menu.Fit);
+			Menu.Click();
+			Expect(Menu.bDragging && S.Num("bright") == 100, "Race: slider click scaled twice");
+			Menu.Input(EKeys::LeftMouseButton, IE_Released);
+		}
+		Menu.Close();
 		PC->Possess(Car);
 		const int32 Original = S.Num("calm");
 		const auto Drive = [&]

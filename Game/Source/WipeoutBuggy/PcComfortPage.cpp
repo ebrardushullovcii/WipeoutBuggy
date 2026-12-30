@@ -24,7 +24,7 @@ namespace PcComfortPage
 			const ARaceController* Race = Cast<ARaceController>(Player());
 			return FString((Round && Round->UsingGamepad()) || (Race && Race->UsingGamepad()) ? TEXT("Gamepad") : TEXT("Keyboard / mouse"));
 		});
-		for (const FName Key : { FName("fps"), FName("sync"), FName("calm"), FName("danger"), FName("level") })
+		for (const FName Key : { FName("fps"), FName("ctr"), FName("sync"), FName("calm"), FName("danger"), FName("level") })
 		{
 			const FSettingRow* R = FGameSettings::Get().Row(Key);
 			const auto Index = [R](int32 V) { return R->Options.IndexOfByPredicate([V](const auto& O) { return O.Key == V; }); };

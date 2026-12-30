@@ -47,6 +47,7 @@ void SRaceScreens::Tick(const FGeometry& Geo, const double Time, const float InD
 	const FFrameCost::FScope Cost(FFrameCost::Screens);
 	if (FSpeedLab::bNoHud) return;
 	Now = Time; Dt = FMath::Min(InDt, .1f);
+	FrameTime = FMath::Lerp(FrameTime, InDt, .05f);
 	Settings.Tick(Time);
 	Race = Owner.IsValid() ? Owner->GetRace() : nullptr;
 	Me = Race ? Race->GetPlayer() : nullptr;
@@ -124,6 +125,8 @@ int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 		P.Text(TEXT("The race is about to start"), { W * .5f, H * .5f - 80 }, EFont::Sign, 84, Mustard, EAlign::Center, 9, 7);
 		FShaderPrep::Paint(P, { W * .5f, H * .5f + 80 });
 	}
+	if (FGameSettings::Live.bFrames && !IsModal())
+		P.Text(FString::FromInt(FMath::RoundToInt(1.f / FMath::Max(FrameTime, .001f))), { W * .5f, H - 27 }, EFont::Black, 22, Cream, EAlign::Center, 3.f);
 	if (Settings.IsOpen()) Settings.Paint(P, W, H, Dt);
 	else if (Owner.IsValid() && Owner->IsStopped()) Pause(P);
 	Spots.End();

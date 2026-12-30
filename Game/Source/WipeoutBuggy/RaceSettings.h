@@ -82,7 +82,7 @@ private:
 	Sign::FSpots Spots;
 	bool bOpen = false, bAsking = false, bUnder = false, bDragging = false, bListening = false, bListenPad = false;
 	int32 Page = 0;
-	float W = 1920.f, H = 1080.f;
+	float W = 1920.f, H = 1080.f, Fit = 1.f;
 	double Now = 0.0, AskedAt = 0.0, ListenAt = 0.0, ShakeAt = -100.0;
 	FAsk Asked;
 	FName Before;
