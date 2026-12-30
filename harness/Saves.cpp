@@ -533,11 +533,15 @@ namespace
 			P->SetPoints(1500);
 			P->Unlock("Car", "MonsterTruck");
 			P->Unlock("Map", "Redwater");
+			// Unlock writes in the background. Finish in the source folder before copying
+			// its file or letting NewProfile change the process-wide profile directory.
+			FSaveWriter::Get().Wait();
 		}
 		WriteRaw(Dir + "/Profile.new.json", ReadRaw(DirNew + "/Profile.json"));
 		fs::remove(Dir + "/Profile.json");
 
 		UProfile* Recovered = NewProfile(Repo, Dir);
+		Expect(!Recovered->Notice.IsEmpty(), "missing main actually took the recovery path");
 		Expect(Recovered->Points() == 1500, "interrupted move keeps latest 1500 points");
 		Expect(Recovered->Owns("Car", "MonsterTruck"), "interrupted move keeps MonsterTruck unlock");
 		Expect(Recovered->Owns("Map", "Redwater"), "interrupted move keeps Redwater unlock");
