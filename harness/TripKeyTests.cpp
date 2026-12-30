@@ -3,8 +3,10 @@
 #include "Stage.h"
 #include "BuggyPawn.h"
 #include "GameSettings.h"
+#include "LootField.h"
 #include "InputKeyEventArgs.h"
 #include "RoadTrip.h"
+#include "TripTips.h"
 #include <cstdio>
 #include <unistd.h>
 
@@ -48,6 +50,15 @@ int TestTripKeys(const std::string& Repo)
 	Tap(EKeys::One); Step(1.f / 60.f); Say(!T->IsPicking() || T->Meta.Dealt > Was, "1 takes the first card");
 	for (int i = 0; i < 40 && T->IsPicking(); ++i) { Step(.8f); Tap(EKeys::One); } Step(.2f);
 	Say(!T->IsPicking() && Car->GetInput().Throttle > .9f, "W held through the cards still drives");
+
+	// Tips: each one once, and never one for what somebody has done already.
+	FTripTips::ForgetAll(); FTripTips Tips; Say(FTripTips::Known() == 0, "no tip is known at first");
+	T->News.Kills = 0; T->Rank = 1; T->Meta.Stunted.Reset(); T->Trick.Used = 0; T->Loot()->Opened = 0; T->News.RoundSeconds = 1.f;
+	const auto Wait = [&](float Seconds) { for (float S = 0.f; S < Seconds; S += .05f) Tips.Step(*T, .05f, true); };
+	Wait(2.f); Say(Tips.Now().Title.Contains(TEXT("surfers")), "the first tip says how to fight"); T->News.Kills = 20; Wait(4.f); Say(Tips.Now().Title.Contains(TEXT("star")), "the second one explains the star");
+	Wait(10.f); Say(Tips.Now().IsEmpty(), "it goes by itself"); T->News.RoundSeconds = 31.f; T->Trick.MakeReady(); Wait(3.f); Say(Tips.Now().Key == EAct::Trick, "then comes the trick's key");
+	T->Trick.Used = 1; Wait(6.f); Say(Tips.Now().IsEmpty(), "and it goes once the trick was used"); T->Meta.Give(*T, "Doughnut"); Wait(1.f); Say(Tips.Now().Title.Contains(TEXT("Doughnut")), "a new stunt says how it is done");
+	Wait(12.f); FTripTips Again; for (int i = 0; i < 100; ++i) Again.Step(*T, .05f, true); Say(Again.Now().IsEmpty(), "nothing comes twice");
 	std::printf("%d failed\n", Failed);
 	return Failed ? 1 : 0;
 }

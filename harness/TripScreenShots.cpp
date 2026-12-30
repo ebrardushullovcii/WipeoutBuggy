@@ -15,6 +15,7 @@
 #include "SignKit.h"
 #include "TripBook.h"
 #include "TripSettings.h"
+#include "TripTips.h"
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -34,9 +35,9 @@ int DrawTripScreens(const std::string& Repo, const std::string& Out)
 	{ std::ifstream In(Out + "/widths.txt"); for (int i = 0; i < 4; ++i) { for (float& W : FSlateTape::Wide[i]) In >> W; In >> FSlateTape::Up[i] >> FSlateTape::Down[i]; } }
 	FHarnessFiles::Saved = "/tmp/trips/" + std::to_string(getpid()) + "/"; FStage::Wake(Repo);
 	for (const char* F : { "BowlbyOne-Regular", "BarlowSemiCondensed-Bold", "BarlowSemiCondensed-ExtraBold", "BarlowSemiCondensed-Black" }) FHarnessFiles::Put(FHarnessFiles::Project + "/Content/UI/Fonts/" + F + ".ttf", "");
-	const auto Save = [&](SWidget& Screen, const char* Name, const char* Behind = "drive")
+	const auto Save = [&](SWidget& Screen, const char* Name, const char* Behind = "drive", FVector2D Sheet = FVector2D(1920, 1080))
 	{
-		FSlateTape Tape; FSlateTape::On = &Tape; const FGeometry Geo = FGeometry::MakeRoot({ 1920, 1080 }, FSlateLayoutTransform(1.f)); FSlateWindowElementList List;
+		FSlateTape Tape; FSlateTape::On = &Tape; const FGeometry Geo = FGeometry::MakeRoot(FVector2f(Sheet), FSlateLayoutTransform(1.f)); FSlateWindowElementList List;
 		// A second of the clock, so that everything is where it comes to rest.
 		for (int i = 0; i < 90; ++i) { FApp::Now_ += 1. / 60.; Screen.Tick(Geo, FApp::Now_, 1.f / 60.f); Tape.Items.clear(); Screen.OnPaint(FPaintArgs(), Geo, FSlateRect(0, 0, 1920, 1080), List, 0, FWidgetStyle(), true); }
 		std::ofstream F(Out + "/" + Name + ".html"); F << "<meta charset=utf-8><style>body{margin:0}"; const char* Faces[] = { "Sign", "BowlbyOne-Regular", "Bold", "BarlowSemiCondensed-Bold", "ExtraBold", "BarlowSemiCondensed-ExtraBold", "Black", "BarlowSemiCondensed-Black" };
@@ -61,7 +62,11 @@ int DrawTripScreens(const std::string& Repo, const std::string& Out)
 		if (bMerge) return 0; for (int32 i = 0; i < Cards.Num(); ++i) if (Cards[i].Kind == ETripCard::Stunt || Cards[i].bEvolves) return i; return 0;
 	};
 	const auto DriveTo = [&](float Until, TFunction<bool()> Now) { while (T->News.RoundSeconds < Until && !T->IsOver() && !T->bAtFinish) { T->Health = FMath::Max(T->Health, T->MaxHealth * .6f); Bot.Drive(*T, 1.f / 60.f); W->Step(1.f / 60.f); if (Now && Now()) return; } };
+	DriveTo(1.5f, nullptr); Save(*Screen, "tip-first"); DriveTo(12.f, nullptr); Save(*Screen, "tip-soon");
 	DriveTo(40.f, nullptr); Save(*Screen, "drive-early");
+	for (int i = 0; i < 7; ++i) { FTripTips::ShowNext(); Save(*Screen, ("tip-" + std::to_string(i)).c_str()); }
+	T->Meta.Souvenirs.Reset(); T->Meta.Give(*T, "HotSauce"); T->bPauseTrip = true; Save(*Screen, "pause-early"); T->bPauseTrip = false;
+	{ const TGuardValue<FString> Name(T->StopName, FString("Big duck")); const TGuardValue<float> Far(T->StopMetres, 252.f), Turn(T->StopTurn, -140.f); FCalmScreen::ShowAll(1000.f); Save(*Screen, "small-arrow", "drive", { 1000, 1080 }); T->StopTurn = -100.f; Save(*Screen, "small-arrow2", "drive", { 1000, 1000 }); T->StopTurn = -165.f; Save(*Screen, "small-arrow3", "drive", { 1920, 1080 }); FCalmScreen::ShowAll(-1.f); }
 	DriveTo(400.f, [&] { return T->Crowd()->Boss() != nullptr && T->NoticeLeft > 2.f; }); Save(*Screen, "drive-boss");
 	DriveTo(620.f, [&] { return T->News.RoundSeconds > 560.f && T->Hurts.Num() > 0 && T->Chain > 1; }); Save(*Screen, "drive-late");
 	FCalmScreen::ShowAll(1000.f); Save(*Screen, "drive-all"); FCalmScreen::ShowAll(-1.f);

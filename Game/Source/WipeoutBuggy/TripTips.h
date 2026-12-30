@@ -1,0 +1,47 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameSettings.h"
+
+class ARoadTrip;
+
+/**
+ * What somebody who has never been on a trip needs to know, one line at a time and only when it helps: what the star is, what the trick key does, how a new stunt is done.
+ * A tip goes as soon as you have done it, and it never comes back on this computer. The words are all in TripTips.cpp.
+ */
+class FTripTips
+{
+public:
+	struct FLine
+	{
+		FString Title, Text, Icon;
+		/** The key it's about. */
+		EAct Key = EAct::Count;
+		bool IsEmpty() const { return Text.IsEmpty(); }
+	};
+	/** Every frame on the road. bRoom: nothing else needs the place right now. */
+	void Step(const ARoadTrip& Trip, float Dt, bool bRoom);
+	const FLine& Now() const { return Line; }
+	void Reset() { *this = FTripTips(); }
+
+	// ---- the F1 page "Road Trip upgrades"
+	static inline bool bOn = true;
+	/** The next tip of the list for eight seconds, whatever you know already. */
+	static void ShowNext() { bShowNext = true; }
+	static void ForgetAll();
+	static int32 Known();
+	static int32 Count();
+
+private:
+	FLine Make(const ARoadTrip& Trip, FName Tip) const;
+	/** Whether it helps right now, and whether you have shown that you know it. */
+	static bool Helps(const ARoadTrip& Trip, FName Tip);
+	static bool IsDone(const ARoadTrip& Trip, FName Tip);
+	static bool WasTold(FName Tip);
+	static void Tell(FName Tip, bool bWas = true);
+	static inline bool bShowNext = false;
+	FLine Line;
+	FName Up;
+	float Seen = 0.f, Pause = 1.5f, Example = 0.f;
+	int32 Next = 0;
+};
