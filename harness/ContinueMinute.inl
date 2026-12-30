@@ -86,6 +86,8 @@ namespace ContinueMinute
 			if (R->CanStartWave()) R->StartWave();
 			R->GetWorld()->Step(1.f / Hz);
 		};
+		// A report is practice. Start both sides as practice so the control cannot earn hats either.
+		if (At) R->Setup.bFromMoment = true;
 		for (int32 i = 0; i < At * Hz; ++i) Step();
 		if (Continue)
 		{
@@ -131,6 +133,12 @@ namespace ContinueMinute
 		{
 			const auto File = "/" + std::to_string(Second) + ".json";
 			const auto Control = ParseJson(ReadRaw(A + File)), Loaded = ParseJson(ReadRaw(B + File));
+			if (const char* Dump = std::getenv("HARNESS_RESUME_DUMP"))
+			{
+				const auto To = std::string(Dump) + "/" + Label + "-" + std::to_string(Second);
+				WriteRaw(To + "-before.json", ReadRaw(A + File));
+				WriteRaw(To + "-after.json", ReadRaw(B + File));
+			}
 			const auto First = Differs(Control, Loaded);
 			if (!First.empty())
 			{
@@ -150,6 +158,12 @@ namespace ContinueMinute
 			Played = true;
 			for (bool Endless : { false, true })
 			{
+				if (const char* Mode = std::getenv("HARNESS_RESUME_MODE"); Mode && Endless != (std::string(Mode) == "endless")) continue;
+				if (const char* At = std::getenv("HARNESS_RESUME_AT"))
+				{
+					Compare(Map, Endless, std::clamp(std::atoi(At), 0, 600));
+					continue;
+				}
 				Compare(Map, Endless, 0);
 				if (std::getenv("HARNESS_RESUME_FIGHTS")) for (int32 At : { 1, 7, 20 }) Compare(Map, Endless, At);
 			}

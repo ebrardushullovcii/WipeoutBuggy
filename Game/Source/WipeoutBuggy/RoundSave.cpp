@@ -1102,8 +1102,11 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 	if (const auto Tide = Part(O, TEXT("tide"))) if (AMovingWater* MW = AMovingWater::Get(R.GetWorld()); MW && MW->Rise)
 	{
 		MW->Water.bUp = Yes(Tide, TEXT("up"));
-		MW->Water.Level = Num(Tide, TEXT("level"), MW->Rise->Low, MW->Rise->High, MW->Rise->Low);
-		MW->Water.From = Num(Tide, TEXT("from"), MW->Rise->Low, MW->Rise->High, MW->Water.Level);
+		// A float lerp from the high level can finish a few millionths below Low.
+		// Keep its actual endpoint so a round trip is stable, even at the end of the ebb.
+		const double Low = MW->Rise->Low - .00001, High = MW->Rise->High + .00001;
+		MW->Water.Level = Num(Tide, TEXT("level"), Low, High, MW->Rise->Low);
+		MW->Water.From = Num(Tide, TEXT("from"), Low, High, MW->Water.Level);
 		MW->Water.Seconds = MW->Water.Was = Num(Tide, TEXT("seconds"), -1., 1e8, 1000.);
 		MW->Water.Clock = Now;
 		MW->ApplyRestored(R);

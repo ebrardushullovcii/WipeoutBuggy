@@ -260,20 +260,23 @@ void FBuggyMoment::Drive(ABuggyPawn& Car, FJsonObject& Data, bool bRead, bool bW
 	FBuggyState S;
 	if (!bRead)
 	{
-		// The body may already have been tossed since the pawn last copied the simulation.
 		S = Car.GetState();
-		S.Velocity = Car.Hull->GetPhysicsLinearVelocity();
-		S.AngularVelocity = Car.Hull->GetPhysicsAngularVelocityInRadians();
 		FScopeLock Lock(&Car.Guard);
 		S.Boost = Car.Sim.State.Boost;
 	}
 	RaceReport::Motion(F, S);
+	// The body can already have been tossed since the pawn last published its velocity.
+	// Gameplay still sees that last sample until the next physics tick.
+	FVector Velocity = bRead ? S.Velocity : Car.Hull->GetPhysicsLinearVelocity();
+	FVector Spin = bRead ? S.AngularVelocity : Car.Hull->GetPhysicsAngularVelocityInRadians();
+	F.Vec(TEXT("bodyVelocity"), Velocity, 100000.);
+	F.Vec(TEXT("bodySpin"), Spin, 100.);
 	F.Flag(TEXT("driven"), Car.bHasDriven);
 	if (bRead)
 	{
 		Car.SetActorLocationAndRotation(At, Turn, false, nullptr, ETeleportType::ResetPhysics);
-		Car.Hull->SetPhysicsLinearVelocity(S.Velocity);
-		Car.Hull->SetPhysicsAngularVelocityInRadians(S.AngularVelocity);
+		Car.Hull->SetPhysicsLinearVelocity(Velocity);
+		Car.Hull->SetPhysicsAngularVelocityInRadians(Spin);
 		Car.bCutCamera = true;
 		Car.CamDir = Turn.GetForwardVector().GetSafeNormal2D();
 		Car.bWrecked = bWrecked; // SetWrecked also adds a second upward impulse.
