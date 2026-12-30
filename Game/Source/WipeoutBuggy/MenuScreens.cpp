@@ -153,6 +153,8 @@ void SMenuScreens::Watch(float RealDt)
 void SMenuScreens::Open(EMenu To)
 {
 	const EMenu Was = Page;
+	// Garage from the results goes back to this race. A practice report may have taken us to a locked course.
+	if (Was == EMenu::None && To == EMenu::Garage && !ShownRace.IsNone() && WhyClosed(ShownRace).IsEmpty()) Racing = ShownRace;
 	// Somebody new goes first.
 	if ((To == EMenu::Result || To == EMenu::Map || To == EMenu::Ride || To == EMenu::Garage) && Me().NewDrivers().Num()) { AfterMeet = To; To = EMenu::Meet; }
 	if (To == EMenu::Garage && Was != EMenu::Ride && Was != EMenu::Meet && Was != EMenu::Garage)

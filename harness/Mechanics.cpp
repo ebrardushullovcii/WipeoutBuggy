@@ -53,6 +53,9 @@
 #include "WhistlerAct.h"
 #include "WeaponWalkabout.h"
 #include "RaceBonuses.h"
+#include "MenuRaceCar.h"
+#include "BuggyTuning.h"
+#include "TunePanel.h"
 #include "RaceData.h"
 #include "RaceBrain.h"
 #include "RaceHunt.h"
@@ -2540,6 +2543,48 @@ namespace
 		return Slow;
 	}
 
+	static void TestRaceGaragePreview()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 816);
+		if (!Round || !Car) return;
+		UTunePanel* Panel = World->GetGameInstance()->GetSubsystem<UTunePanel>();
+		const auto Card = [&](FName Track, FName Model, FName Driver, const TMap<FName, int32>& Levels)
+		{
+			return FMenuRaceCar::Preview(Track, Model, Driver, Levels, Panel);
+		};
+		const float Before = Car->Tuning().TopSpeed;
+		const auto Near = [](float A, float B) { return FMath::IsNearlyEqual(A, B, .001f); };
+		FRaceFeel::bFast = true;
+		const auto Buggy = Card("SaltRush", "Buggy", "NanaNitro", {});
+		Expect(Near(Buggy.Top, 81.216f) && Near(Buggy.Boost, 106.704f) && Near(Buggy.Seconds, 3.45f), "long course and Nana's boost on the race card");
+		Expect(Buggy.UpgradeOffer(Card("SaltRush", "Buggy", "NanaNitro", { { "Engine", 1 } })).Contains(TEXT("81.2 to 85.0")), "the first engine upgrade shows its smaller race gain");
+		Expect(Buggy.UpgradeOffer(Card("SaltRush", "Buggy", "NanaNitro", { { "Tires", 1 } })).Contains(TEXT("Grip +10.2%")), "the first tires don't promise the round's 44% grip increase");
+		Expect(Near(Card("SaltRush", "Buggy", "TinaTorque", {}).HitTaken(), Buggy.HitTaken() * .9f), "Tina takes less damage on the race card too");
+		Expect(Near(Card("SaltRush", "Buggy", "Kevin", {}).Seconds, 3.f), "no random driver roll in the garage");
+		Expect(Near(Card("NoLongLevel", "Buggy", NAME_None, {}).Top, 50.4f), "a course without a longer version");
+		for (FName Model : FCarModel::Ready()) for (int Stage : { 0, 1, 2 }) for (bool Fast : { false, true })
+		{
+			FRaceFeel::bFast = Fast;
+			FRaceFeel::LongerNow = Fast ? 1.f : 2.f; // the previous level must never decide the preview
+			const auto& Levels = FCarModel::Levels(Stage);
+			const auto Shown = Card("SaltRush", Model, NAME_None, Levels);
+			Expect(FRaceFeel::IsFast() != Fast, "preview changed the loaded track");
+			FRaceFeel::LongerNow = Fast ? 2.f : 1.f;
+			FCarInfo Info = FGameData::Get().Car(Model, Levels);
+			FRaceFeel::Lift(Info);
+			auto* T = DuplicateObject(&UBuggyTuning::Plain(), Car);
+			Info.Drive(*T); FRaceFeel::MakeFaster(*T);
+			Expect(Near(Shown.Top, T->TopSpeed * 3.6f) && Near(Shown.Boost, T->BoostTopSpeed * 3.6f) && Near(Shown.Seconds, T->BoostSeconds), "race card disagrees with " + ToUtf8(*Model.ToString()));
+		}
+		Expect(Near(Car->Tuning().TopSpeed, Before), "the preview changed a real car");
+		Panel->ShowVehicle("Motorcycle");
+		Panel->SetField("TopSpeed", Panel->Field("TopSpeed") * 1.1, false);
+		const auto Bike = Card("SaltRush", "Motorcycle", NAME_None, {});
+		Panel->ShowVehicle("Buggy");
+		Expect(Near(Card("SaltRush", "Motorcycle", NAME_None, {}).Top, Bike.Top) && Panel->Vehicle() == "Buggy", "hovering another car preserves both setups");
+	}
+
 	static void TestRaceGarageAndDrivers()
 	{
 		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
@@ -3480,6 +3525,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "every_invisible_wall_stands", TestEveryInvisibleWallStands },
 		{ "RaceGarageAndDrivers", TestRaceGarageAndDrivers },
 		{ "cars_weigh_as_in_unreal", TestCarsWeighAsInUnreal },
+		{ "RaceGaragePreview", TestRaceGaragePreview },
 		{ "calm_landings", TestCalmLandings },
 		{ "moving_weapon_parts", TestMovingWeaponParts },
 		{ "fire_stays_on_the_drawn_car", TestFireStaysOnTheDrawnCar },
