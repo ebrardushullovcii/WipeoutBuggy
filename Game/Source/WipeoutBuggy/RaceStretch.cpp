@@ -35,7 +35,6 @@ namespace RaceStretch
 	static void World(UWorld* W)
 	{
 		if (!W || !W->IsGameWorld()) return;
-		FRaceFeel::GiveBack();
 		FRaceFeel::LongerNow = 1.f;
 		FRaceFeel::Road = nullptr;
 		ARaceTrack* Road = nullptr;

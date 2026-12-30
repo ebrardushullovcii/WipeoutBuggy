@@ -112,7 +112,7 @@ struct FRaceFeel
 	static void NeedBlur(bool bNeed);
 	/** The same for bending the picture: how much, and 0 gives it back. */
 	static void NeedBend(float Much);
-	/** Every level starts without it all. The car that asked for it is gone with its race, so it can't give anything back itself. */
+	/** The car calls this when it leaves with its race. The engine's settings outlive every level, so a round would keep them. */
 	/** Has a race asked the engine for blur or a bent picture, and nobody given it back yet? */
 	static bool IsAsking() { return bAskedBlur || bAskedBend; }
 	static void GiveBack() { NeedBlur(false); NeedBend(0.f); ToCar = 0.f; bLens = false; }
