@@ -4,7 +4,10 @@
 #include "Crowd.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
+#include "Components/StaticMeshComponent.h"
 #include "FxField.h"
 #include "GlareAct.h"
 #include "Materials/MaterialInterface.h"
@@ -34,7 +37,7 @@ namespace
 	constexpr float TideUnbeaten = 1.e6f;
 	/** The models look along +Y, and the camera stands in the south. */
 	constexpr float TideFacing = 90.f;
-	constexpr float TideKite = 620.f;
+	constexpr float TideKite = 620.f, TideCastleSize = 1.3f;
 	/** In the order of Tide::Cast. */
 	const TCHAR* const TideHeroNames[Tide::Heroes] = { TEXT("NanaNitro"), TEXT("DJCoconut"), TEXT("CaptainCrumbs"), TEXT("ProfessorPuddle"), TEXT("Pinchy"), TEXT("Brrnard"), TEXT("ScaredyCrow"), TEXT("AuntieGravity"), TEXT("Kevin") };
 }
@@ -139,7 +142,8 @@ void ATideCrew::Clear()
 		Round->Jets.Reset(); Round->Snow.Reset();
 		Round = nullptr;
 	}
-	Towers.Reset(); Riders.Reset();
+	for (TPair<uint32, TObjectPtr<AActor>>& Egg : Eggs) if (Egg.Value) Egg.Value->Destroy();
+	Towers.Reset(); Riders.Reset(); Eggs.Reset(); Castles.Reset();
 	Match = nullptr; Clock = 0; Turn = 0;
 	if (bTook) { bTook = false; FSpeedSwitches::CrowdNear = WasNear; FViewCull::FxMaxDistM = WasFar; FTowerArt::bThrottleFar = bWasThrottled; FTowerArt::bCullSmall = bWasCulled; }
 }
@@ -367,7 +371,7 @@ void ATideCrew::SetRiders(float Dt)
 		FSurfer* Its = SurferOf(R);
 		if (!Its) continue;
 		FSurfer& S = *Its;
-		S.Size = R.Size * (U.Boss() ? BossSize : SurferSize);
+		S.Size = R.Size * (U.Boss() ? BossSize : U.Is(Tide::Large) ? SurferSize * .7f : SurferSize); // the big ones are big enough already
 
 		// A tower may just have thrown him up. He comes down again wherever the match has him by then.
 		if (S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Held)
@@ -548,6 +552,50 @@ void ATideCrew::Ghost(int32 Tool, Tide::Point Where, bool bGood)
 	for (UMeshComponent* Part : Parts) { Part->SetOverlayMaterial(Tint); Part->SetCastShadow(false); }
 }
 
+/** Sandcastles full of nippers, and the eggs Brenda leaves behind. For the match they're surfers who never move. */
+void ATideCrew::DrawNests()
+{
+	constexpr float Mine = 1.e5f; // how long it stays, and how to tell it from the crowd's own things
+	const double Now = Round->Surfers->Now;
+	TArray<FSpecialEnemies::FShow>& Shows = Round->Surfers->Special.Shows;
+	Shows.RemoveAll([Now](const FSpecialEnemies::FShow& X) { return X.Seconds == Mine || Now > X.Since + X.Seconds; });
+	TSet<unsigned> Here;
+	for (const Tide::Unit& U : Match->Pack)
+	{
+		if (U.Type != Tide::Castle && U.Type != Tide::Egg) continue;
+		Here.Add(U.Id);
+		const FVector Where = At(U.Pos);
+		if (U.Type == Tide::Castle)
+		{
+			FSpecialEnemies::FShow X;
+			X.Since = Castles.FindOrAdd(U.Id, Now);
+			X.Piece = "CastleOpen"; X.Seconds = Mine;
+			X.Clip = Now - X.Since < 1. ? "Hotel_Rise" : "Hotel_Open";
+			X.At = FTransform(FRotator(0, TideFacing, 0), Where, FVector(TideCastleSize));
+			Shows.Add(X);
+			continue;
+		}
+		TObjectPtr<AActor>& Egg = Eggs.FindOrAdd(U.Id);
+		if (!Egg)
+		{
+			AStaticMeshActor* New = GetWorld()->SpawnActor<AStaticMeshActor>(Where, FRotator::ZeroRotator);
+			New->SetMobility(EComponentMobility::Movable);
+			New->SetActorEnableCollision(false);
+			New->GetStaticMeshComponent()->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Art/Props/Boss_Brenda_Egg.Boss_Brenda_Egg")));
+			Egg = New;
+		}
+		const float Big = SurferSize * 1.1f;
+		Egg->SetActorTransform(FTransform(FRotator(0, 0, 9.f * FMath::Sin(float(Now) * 11.f + U.Id)), Where + FVector(0, 0, 90.f * Big), FVector(Big)));
+	}
+	for (auto It = Castles.CreateIterator(); It; ++It) if (!Here.Contains(It.Key())) It.RemoveCurrent();
+	for (auto It = Eggs.CreateIterator(); It; ++It)
+	{
+		if (Here.Contains(It.Key())) continue;
+		if (It.Value()) { Round->Effects->Burst(It.Value()->GetActorLocation(), 14, 1.5f, FLinearColor(.95f, .88f, .75f), FLinearColor(1.f, .55f, .08f)); It.Value()->Destroy(); }
+		It.RemoveCurrent();
+	}
+}
+
 /** What lies and runs on the road, apart from what the towers put there themselves. */
 void ATideCrew::DrawThings()
 {
@@ -594,6 +642,7 @@ void ATideCrew::Draw(float Dt)
 	if (Round->TowerArt) Round->TowerArt->EndFrame();
 	Round->WaterTank->SetActorScale3D(FVector(TankSize));
 	Round->WaterTank->Animate(Dt, *Round, &View);
+	DrawNests();
 	Round->Surfers->Draw(Dt);
 	Round->DrawWater();
 	DrawThings();
@@ -604,7 +653,7 @@ void ATideCrew::Tuning(FTunePage& P)
 {
 	P.Number(TEXT("Surfers, times their real size"), TEXT("x"), "TideSurferSize", .1, 1, 8, 1, [] { return double(SurferSize); }, [](double V) { SurferSize = float(V); }).Starts(4.4);
 	P.Number(TEXT("Bosses, times their real size"), TEXT("x"), "TideBossSize", .1, .5, 5, 1, [] { return double(BossSize); }, [](double V) { BossSize = float(V); }).Starts(1.2);
-	P.Number(TEXT("Towers, times their real size"), TEXT("x"), "TideTowerSize", .05, .5, 2.5, 2, [] { return double(TowerSize); }, [](double V) { TowerSize = float(V); }).Starts(1.3);
+	P.Number(TEXT("Towers, times their real size"), TEXT("x"), "TideTowerSize", .05, .5, 2.5, 2, [] { return double(TowerSize); }, [](double V) { TowerSize = float(V); }).Starts(1.15);
 	P.Number(TEXT("Water tank, times its real size"), TEXT("x"), "TideTankSize", .05, .2, 1.5, 2, [] { return double(TankSize); }, [](double V) { TankSize = float(V); }).Starts(.55);
 	P.Number(TEXT("Heroes' buggies, times their real size"), TEXT("x"), "TideCarSize", .1, 1, 4, 1, [] { return double(CarSize); }, [](double V) { CarSize = float(V); }).Starts(3);
 	P.Number(TEXT("Fine models from afar"), TEXT("%"), "TideFine", 10, 50, 400, 0, [] { return double(Fine); }, [](double V) { Fine = float(V); }).Starts(150);

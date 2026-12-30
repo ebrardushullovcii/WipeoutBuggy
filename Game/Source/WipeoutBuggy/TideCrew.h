@@ -39,7 +39,7 @@ public:
 
 	static void Tuning(FTunePage& P);
 	/** Seen from up there a surfer of his real size is a dot, so everybody is drawn this many times as big. */
-	static inline float SurferSize = 4.4f, BossSize = 1.2f, TowerSize = 1.3f, CarSize = 3.f, TankSize = .55f;
+	static inline float SurferSize = 4.4f, BossSize = 1.2f, TowerSize = 1.15f, CarSize = 3.f, TankSize = .55f;
 	/** How fine the models are: at 100 they look like they do from as far away as it takes to look this big in a round. */
 	static inline float Fine = 150.f;
 	static inline bool bWipeouts = true, bTowerShots = true;
@@ -73,6 +73,7 @@ private:
 	void Fell(ATowerActor* T);
 	void SetHero(const Tide::Structure& S, FTowerShown& Shown, float Dt);
 	void DrawThings();
+	void DrawNests();
 	void SetRiders(float Dt);
 	void Fight(float Dt);
 	void Wipe(FRiderShown& R, unsigned Id);
@@ -93,6 +94,9 @@ private:
 	FTowerSite GhostSite;
 	int32 GhostTool = -1;
 	bool bGhostGood = false;
+	/** Brenda's eggs, by the number the match gave them. */
+	UPROPERTY() TMap<uint32, TObjectPtr<AActor>> Eggs;
+	TMap<unsigned, double> Castles;
 	int32 Life = 0;
 	uint32 Turn = 0;
 	double Clock = 0;
