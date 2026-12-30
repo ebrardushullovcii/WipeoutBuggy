@@ -31,7 +31,7 @@ FSurfer& ARoadTrip::Send(FName Enemy, const FVector2f& Where, float Tough)
 	if (!Info.bBoss && Info.Health > 20.f) Tough *= ToughNow();
 	else if (Info.Name == "Surfer") Tough *= FMath::Max(1.f, ToughNow() * .5f);
 	const float Hot = Heat();
-	FSurfer& S = Surfers->Spawn(Enemy, 0, 0, 0, Tough, TripSettings::Contact * Foes.LateHits(*this) * (.5f + .1f * FMath::Min(Hot, 5.f) + .018f * Hot * (Hot + 1.f)) * (Info.bBoss ? FMath::Min(.4f + .12f * BossCount, .7f) : 1.f)); // the first boss teaches, the later ones hurt
+	FSurfer& S = Surfers->Spawn(Enemy, 0, 0, 0, Tough, TripSettings::Contact * Foes.LateHits(*this) * (.5f + .1f * FMath::Min(Hot, 5.f) + .018f * Hot * (Hot + 1.f)) * (Info.bBoss ? FMath::Min(.35f + .06f * BossCount, .55f) : 1.f)); // the first boss teaches, the later ones hurt
 	S.Pos = S.Was = FVector(Where.X, Where.Y, FloorAt(Where));
 	S.Yaw = S.WasYaw = (Buggy->GetActorLocation() - S.Pos).Rotation().Yaw;
 	// They climb out of the ground, so nobody is simply there from one picture to the next.

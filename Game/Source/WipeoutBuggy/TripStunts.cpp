@@ -24,7 +24,7 @@ void FTripStunts::Hit(ARoadTrip& Trip, const FTripMeta& Meta, FSurfer& S, float 
 	if (S.bDead) return;
 	// A share of their health keeps a stunt useful when the crowd gets tougher. Bosses and other big ones only feel a little of it.
 	const float Big = S.Info->bBoss ? .05f : S.MaxHealth > 2000.f ? .5f : 1.f;
-	const float D = (Flat + Share * Big * S.MaxHealth) * (1.f + .5f * Meta.DamageNow()) * TripSettings::StuntPower;
+	const float D = (Flat + Share * Big * S.MaxHealth) * (1.f + .5f * Meta.DamageNow()) * TripSettings::StuntPower * (1.f + Meta.Sum("Stunts"));
 	S.Kick = Kick;
 	Trip.Crowd()->Hurt(S, D, { INDEX_NONE, Of });
 	S.Kick = FVector::ZeroVector;
@@ -222,7 +222,7 @@ void FTripStunts::Step(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 		for (FXpDrop& D : Trip.Drops) if (D.Fly < 0.f) { D.Fly = 0.f; D.FlyFrom = D.At; D.Pace = 2.f; }
 	}
 	if (Meta.Rule("FreeParking") && Speed < 2.f && !bAir) Trip.HealCar(Trip.CarMax() * .09f * Dt);
-	if (const int32 N = Meta.Souvenir("DuctTape")) Trip.HealCar(Meta.Sum("Regen") * Dt);
+	if (const float Regen = Meta.Sum("Regen"); Regen > 0.f) Trip.HealCar(Regen * Dt);
 	if (Trip.CarHealth() < Trip.CarMax() * .22f && Meta.UseUp("SecondSpare"))
 	{
 		Trip.HealCar(Trip.CarMax() * .6f);

@@ -187,6 +187,7 @@ private:
 	friend struct FTripFoes;
 	friend struct FTripMeta;
 	friend struct FTripStunts;
+	friend struct FTripMoney;
 	friend class FRoundSave;
 	int32 Incoming = 0; // catches kept in a checkpoint, opened one at a time
 	struct FPlan { double At; int32 Place; };

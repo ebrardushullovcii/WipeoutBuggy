@@ -70,7 +70,7 @@ int DrawTripScreens(const std::string& Repo, const std::string& Out)
 	while (T->News.RoundSeconds < 620 && !T->IsOver() && !T->bAtFinish) { T->Health = FMath::Max(T->Health, T->MaxHealth * .6f); Bot.Drive(*T, 1.f / 60.f); W->Step(1.f / 60.f); }
 	FHtmlPages::Carried(P, *T, X, Y, false); Save("driving");
 	T->SaveTrip(); T->bAtFinish = true; FHtmlPages::Carried(P, *T, X, Y, true); FHtmlPages::Stop(P, *T, X, Y); Save("end");
-	TripSettings::bChallenges = true; const char* Names[] = { "cars", "drivers", "weapons", "goals", "records" };
-	for (int i = 0; i < 5; ++i) { T->Pages.Page = FHtmlPages::EPage(i); T->Pages.Selected = i == 0 ? 8 : 3; T->Pages.Paint(i == 1 ? Pad : P, *T, X, Y); Save(Names[i]); }
+	TripSettings::bChallenges = true; const char* Names[] = { "cars", "drivers", "weapons", "shop", "goals", "records" };
+	for (int i = 0; i < 6; ++i) { T->Pages.Page = FHtmlPages::EPage(i); T->Pages.Selected = i == 0 ? 8 : 3; T->Pages.Paint(i == 1 ? Pad : P, *T, X, Y); Save(Names[i]); }
 	return 0;
 }

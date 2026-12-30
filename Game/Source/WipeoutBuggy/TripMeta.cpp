@@ -40,8 +40,9 @@ void FTripMeta::Start(ARoadTrip& Trip)
 {
 	*this = FTripMeta();
 	Dice.Initialize(Trip.Seed() * 31 + 7);
-	Rolls = TripSettings::Rolls; Throws = TripSettings::Throws;
 	FTripBook& Book = FTripBook::Get();
+	Shop = Book.Extras(Trip.Setup.Car);
+	Rolls = TripSettings::Rolls + FMath::RoundToInt(Shop.FindRef("Rolls")); Throws = TripSettings::Throws + FMath::RoundToInt(Shop.FindRef("Throws"));
 	Book.Begin();
 	Counted.Add("Trips", 1.f);
 	FName FirstStunt, Gun = PickedGun = Book.Weapon();
@@ -56,6 +57,8 @@ void FTripMeta::Start(ARoadTrip& Trip)
 	for (const FName E : Trip.Weapons->Load.EffectNames()) if (!Allowed(E)) Trip.Weapons->Load.ThrownOut.Add(E);
 	if (const FTripPart* P = TripCards::Find(FirstStunt)) Add(Stunted, P->Name, 1);
 	Line(TEXT("trip_drivers.csv"), Trip.DriverName(), [&](const FDataRow& R) { if (const FTripPart* P = TripCards::Find(R.Name("Souvenir"))) Add(Souvenirs, P->Name, 1); });
+	if (Shop.FindRef("SecondSpare") > 0.f) Add(Souvenirs, "SecondSpare", 1);
+	Trip.Xp += FMath::RoundToInt(Shop.FindRef("HeadStart") * Trip.Need());
 	RankWas = Trip.Rank; KillsWas = Trip.News.Kills; ChestsWas = Trip.Chests->Opened; XpWas = Trip.News.XpEarned;
 	HealthWas = Trip.Health; LastAt = Trip.Buggy->GetActorLocation();
 	AddUp(Trip);
@@ -85,6 +88,7 @@ void FTripMeta::AddUp(ARoadTrip& Trip)
 	const auto Put = [this](FName Stat, float V) { if (!Stat.IsNone() && Stat != "None") Sums.FindOrAdd(Stat) += V; };
 	for (const TArray<FTripHas>* List : { &Souvenirs, &Rules, &TuneUps })
 		for (const FTripHas& H : *List) if (const FTripPart* P = TripCards::Find(H.Name)) { Put(P->Stat, P->Value * H.Count); Put(P->Stat2, P->Value2 * H.Count); }
+	for (const TPair<FName, float>& X : Shop) Put(X.Key, X.Value);
 	const float Grown = PerLevel * (Trip.Rank - 1);
 	Put(CarStat, MostOfIt < 0.f ? FMath::Max(Grown, MostOfIt) : FMath::Min(Grown, MostOfIt));
 	AFinds::Blessings = Sums;
@@ -178,12 +182,13 @@ void FTripMeta::Step(ARoadTrip& Trip, float Dt)
 	XpWas = News.XpEarned;
 
 	Stunts.Step(Trip, *this, Dt);
+	Money.Step(Trip, *this, Dt);
 
 	// ---- what changes while driving
 	Harder = Sum("Damage") + Stunts.Damage() + .12f * Souvenir("Trophy") * Trip.BossCount + (Rule("ScenicRoute") ? .1f * FMath::CountBits(uint64(Trip.SeenZones)) : 0.f);
 	Load.Power.Harder = Harder;
 	Load.Power.Faster = Rule("SlipperyRoad") && Trip.Buggy->GetState().bDrifting ? 1.f + Load.Power.FireRate : 0.f;
-	Trip.CarInfo.RamDamage = RamDamage * TripSettings::RamPower * (1.f + .05f * (Trip.Rank - 1)) * (1.f + 5.f * Stunts.Snow) * (1.f + Harder);
+	Trip.CarInfo.RamDamage = RamDamage * TripSettings::RamPower * (1.f + .05f * (Trip.Rank - 1)) * (1.f + 5.f * Stunts.Snow) * (1.f + Harder + Sum("Ram"));
 	const float Easy = (1.f - .8f * Stunts.Snow) * (Stunts.bRamming ? .3f : 1.f);
 	Trip.CarInfo.RamSlowdown = RamSlowdown * Easy; Trip.CarInfo.RamDamageTaken = RamTaken * Easy * TripSettings::RamDents;
 	if (const float Size = Load.Power.CarSize * (1.f + .3f * Stunts.Snow); FMath::Abs(Size - SizeNow) > .02f) { SizeNow = Size; Trip.Buggy->SetSize(Size); }
@@ -306,17 +311,27 @@ void FTripMeta::DealLevel(ARoadTrip& Trip, TConstArrayView<FName> NotThese)
 		}
 	}
 	Trip.Pocket = NAME_None;
-	// When the car is full: small things without an end, so a level is never for nothing.
+	// When the car is full: souvenirs to choose from and small things, neither with an end, so a level is never for nothing.
 	if (Deck.Num() < 3)
 	{
 		TArray<const FTripPart*> Pool;
 		for (const FTripPart& P : TripCards::All()) if (P.Kind == ETripCard::TuneUp) Pool.Add(&P);
-		while (Deck.Num() < 3 && Pool.Num())
+		for (int32 Try = 0; Deck.Num() < 3 && Try < 30; ++Try)
 		{
-			const int32 i = Dice.RandHelper(Pool.Num());
-			Deck.Add(Card(*Pool[i])); Pool.RemoveAt(i);
+			const FTripPart* P = Dice.FRand() < .6f ? RandomSouvenir(Luck, false) : Pool.Num() ? Pool[Dice.RandHelper(Pool.Num())] : nullptr;
+			if (P && !Has(P->Name) && !NotThese.Contains(P->Name)) Deck.Add(Card(*P));
 		}
 	}
+}
+
+const FTripPart* FTripMeta::RandomSouvenir(float Luck, bool bRare)
+{
+	const float R = Dice.FRand();
+	const int32 Rarity = R < .06f + .1f * Luck ? 2 : R < .34f + .3f * Luck || bRare ? 1 : 0;
+	TArray<const FTripPart*> Pool, Any;
+	for (const FTripPart& P : TripCards::All()) if (P.Kind == ETripCard::Souvenir && Allowed(P.Name)) { Any.Add(&P); if (P.Rarity == Rarity) Pool.Add(&P); }
+	const TArray<const FTripPart*>& From = Pool.Num() ? Pool : Any;
+	return From.Num() ? From[Dice.RandHelper(From.Num())] : nullptr;
 }
 
 /** A chest has one prize, sometimes three, rarely five. Most are souvenirs, and the others make something better that is on the car already. */
@@ -345,13 +360,9 @@ void FTripMeta::OpenChest(ARoadTrip& Trip)
 		}
 		if (!bFound)
 		{
-			const float R = Dice.FRand();
-			const int32 Rarity = R < .06f + .1f * Luck ? 2 : R < .34f + .3f * Luck || (bGold && i == 0) ? 1 : 0;
-			TArray<const FTripPart*> Pool;
-			for (const FTripPart& P : TripCards::All()) if (P.Kind == ETripCard::Souvenir && P.Rarity == Rarity && Allowed(P.Name)) Pool.Add(&P);
-			if (Pool.IsEmpty()) for (const FTripPart& P : TripCards::All()) if (P.Kind == ETripCard::Souvenir && Allowed(P.Name)) Pool.Add(&P);
-			if (Pool.IsEmpty()) break;
-			C = Card(*Pool[Dice.RandHelper(Pool.Num())]);
+			const FTripPart* P = RandomSouvenir(Luck, bGold && i == 0);
+			if (!P) break;
+			C = Card(*P);
 		}
 		Apply(Trip, C); // at once, so the next prize knows about it
 		Deck.Add(C);
@@ -445,7 +456,7 @@ bool FTripMeta::Roll(ARoadTrip& Trip)
 
 bool FTripMeta::CanThrow(int32 Index) const
 {
-	return Now == ETripPick::Level && Throws > 0 && Deck.Num() > 1 && Deck.IsValidIndex(Index) && Deck[Index].Kind != ETripCard::TuneUp;
+	return Now == ETripPick::Level && Throws > 0 && Deck.Num() > 1 && Deck.IsValidIndex(Index) && Deck[Index].Kind != ETripCard::TuneUp && Deck[Index].Kind != ETripCard::Souvenir;
 }
 
 /** Never again in this trip. What the car has of it already stays. */

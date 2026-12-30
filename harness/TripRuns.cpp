@@ -2,6 +2,7 @@
 // Each run is a process of its own and prints one line of JSON.
 #include "Stage.h"
 #include "TripBot.h"
+#include "TripBook.h"
 #include "TripSettings.h"
 #include <cstdio>
 #include <map>
@@ -19,7 +20,7 @@ namespace
 			{ "Density", [](float X) { Density = X; } }, { "Speed", [](float X) { TripSettings::Speed = X; } }, { "Xp", [](float X) { XpRate = X; } }, { "Rows", [](float X) { RowTime = X; } }, { "Tricks", [](float X) { Tricks = X; } },
 			{ "Boss", [](float X) { BossPeriod = X; } }, { "Powers", [](float X) { bPowers = X > 0; } }, { "Chases", [](float X) { bChases = X > 0; } }, { "Tough", [](float X) { Tough = X; } }, { "BossTough", [](float X) { BossTough = X; } }, { "Limit", [](float X) { Limit = int32(X); } }, { "Goal", [](float X) { GoalSeconds = X; } },
 			{ "Contact", [](float X) { Contact = X; } }, { "BossLasts", [](float X) { BossLasts = X; } }, { "Overtime", [](float X) { Overtime = X; } }, { "Danger", [](float X) { Danger = X; } }, { "Warning", [](float X) { Warning = X; } }, { "BossRest", [](float X) { BossRest = X; } }, { "Themes", [](float X) { bThemes = X > 0; } }, { "Jobs", [](float X) { bJobs = X > 0; } }, { "Elites", [](float X) { bElites = X > 0; } },
-			{ "RamPower", [](float X) { RamPower = X; } }, { "RamDents", [](float X) { RamDents = X; } }, { "StuntPower", [](float X) { StuntPower = X; } }, { "StuntShare", [](float X) { StuntShare = X; } }, { "Rolls", [](float X) { Rolls = int32(X); } }, { "Prizes", [](float X) { Prizes = int32(X); } } };
+			{ "Challenges", [](float X) { bChallenges = X > 0; } }, { "RamPower", [](float X) { RamPower = X; } }, { "RamDents", [](float X) { RamDents = X; } }, { "StuntPower", [](float X) { StuntPower = X; } }, { "StuntShare", [](float X) { StuntShare = X; } }, { "Rolls", [](float X) { Rolls = int32(X); } }, { "Prizes", [](float X) { Prizes = int32(X); } } };
 		const auto It = All.find(Name); if (It == All.end()) return false; It->second(V); return true;
 	}
 
@@ -27,6 +28,7 @@ namespace
 	{
 		FHarnessFiles::Saved = "/tmp/trips/" + std::to_string(getpid()) + "/";
 		FStage::Wake(Repo); FStage::LoadMap("", TEXT("Blank"));
+		if (std::getenv("TRIP_BOUGHT")) FTripBook::Get().BuyAll();
 		UWorld* W = FStage::Open(FString::Printf(TEXT("-TripSeed=%d%s"), Seed, *FString(Switches.c_str())), Seed); ARoadTrip* T = ARoadTrip::In(W); if (!T) return 1;
 		FTripBot Bot; Bot.Who = FName(FString(Who.c_str())); Bot.Dice.Initialize(Seed);
 		double Metres = 0, Fast = 0, Quiet = 0, Close = 0, Air = 0, Worst = 0; FVector Last = T->Car()->GetActorLocation(); int Minute = 0, First = 0, Frames = 0, Rank = 1, Early = 0; float FirstAt = -1, Lost = 0, Was = T->Health, BossAt = 0; int32 BossId = 0; std::string Minutes, Bosses; std::map<std::string, float> Hurt; std::vector<TMap<FString, float>> Past;

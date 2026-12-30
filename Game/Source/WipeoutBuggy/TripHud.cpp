@@ -71,11 +71,12 @@ public:
 		P.Plate(EPlate::Navy, {28, H - 198}, {432, 170});
 		P.Text(FString::Printf(TEXT("%d km/h"), FMath::RoundToInt32(State.Velocity.Size2D() * .036)), {54, H - 184}, EFont::Sign, 40);
 		P.Text(FString::Printf(TEXT("%d KOs"), R.News.Kills), {432, H - 171}, EFont::ExtraBold, 25, Mustard, EAlign::Right);
+		P.Text(FString::Printf(TEXT("%d gas money"), R.Meta.MoneyNow()), {44, H - 236}, EFont::ExtraBold, 25, Mustard, EAlign::Left, 4);
 		P.Text(TEXT("CAR"), {54, H - 116}, EFont::Black, 21);
 		P.Bar({151, H - 111}, {277, 21}, R.CarHealth() / FMath::Max(R.CarMax(), 1.f), R.CarHealth() < R.CarMax() * .35f ? Red : Green, 8, true);
 		P.Text(TEXT("BOOST"), {54, H - 76}, EFont::Black, 21);
 		P.Bar({151, H - 70}, {277, 21}, State.Boost, State.bBoosting ? Mustard : WaterLight, 8, true);
-		if (R.Chain > 0) P.Text(FString::Printf(TEXT("%d  /  Land clean to bank it"), R.Chain), {44, H - 260}, EFont::Sign, 32, Mustard, EAlign::Left, 5);
+		if (R.Chain > 0) P.Text(FString::Printf(TEXT("%d  /  Land clean to bank it"), R.Chain), {44, H - 280}, EFont::Sign, 32, Mustard, EAlign::Left, 5);
 		if (R.NoticeLeft > 0) P.Faded(FMath::Min(1.f, R.NoticeLeft * 3.f)).Text(R.Notice, {Mid, 156}, EFont::Sign, 35, Mustard, EAlign::Center, 5, 3);
 		if (const FSurfer* Boss = R.Crowd()->Find(R.BossId))
 		{
