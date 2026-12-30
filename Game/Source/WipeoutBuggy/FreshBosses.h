@@ -199,6 +199,8 @@ private:
 	void DrawMark(const FSurfer& S, const FMind& M);
 	/** A loose piece of theirs, or a simple shape for as long as there is none. */
 	void Show(FName Piece, const FVector& At, const FQuat& Turn, float Size, float Radius, const FLinearColor& Color, bool bFlat = false);
+	/** Pieces that a stage without real bosses wants to see. */
+	TMap<FName, TArray<FTransform>> Staged;
 
 	// FreshFights.cpp
 	bool Lobster(FSurfer& S, FMind& M, float Dt);
