@@ -2,25 +2,48 @@
 
 #include "CoreMinimal.h"
 
+/** What is painted on a zone's ground, apart from its hills. */
+enum class ELandPattern : uint8
+{
+	Plain,
+	/** Layers of rock on every slope. */
+	Strata,
+	/** Ship's planks. */
+	Planks,
+	/** Moving belts one way, runways the other. */
+	Airfield,
+	/** Square fields with lanes between them, and crop circles. */
+	Fields,
+	/** Groomed snow. */
+	Pistes
+};
+
 /** One kind of land on the endless trip, a line of data/trip_zones.csv. Lengths in metres. */
 struct FLandZone
 {
 	FName Name;
 	FString DisplayName;
-	FString Scenery;
-	float Size = 3.f;
 	/** How high it lies, how high its hills are and how far apart. */
 	float Base = 0.f, Hills = 6.f, HillSize = 90.f;
 	/** Long waves that all look the same way, steep on one side. */
 	float Dunes = 0.f, DuneSize = 40.f;
 	/** Round holes with a rim: how deep, and one in every square of this size. */
 	float Craters = 0.f, CraterSize = 80.f;
+	/** Flat tops with sloped sides, in two storeys: how high one is, and how far apart. */
+	float Mesas = 0.f, MesaSize = 90.f;
+	/** Long smooth channels, one in every strip of this width: how deep. */
+	float Channels = 0.f, ChannelSize = 96.f;
+	/** Round launch humps, at most one in every square of this size: how high. */
+	float Kickers = 0.f, KickerSize = 90.f;
+	/** Nothing lies lower than this above Base, and what would is a level pool. -100 is no pool. */
+	float Pool = -100.f;
+	ELandPattern Pattern = ELandPattern::Plain;
 	/** Paint in the hollows, on the hills and where it's steep. In linear light. */
-	FLinearColor Low = FLinearColor::White, High = FLinearColor::White, Steep = FLinearColor::Gray;
+	FLinearColor Low = FLinearColor::White, High = FLinearColor::White, Steep = FLinearColor::Gray, Water = FLinearColor::Blue;
 	/** The physical surface under the wheels: 1 dirt, 2 grass, 3 sand, 4 mud, 5 wood. */
 	int32 Surface = 1;
 	/** See FMapForces. 1 changes nothing. */
-	float AirGravity = 1.f, Grip = 1.f;
+	float AirGravity = 1.f, Grip = 1.f, PoolGrip = 1.f;
 };
 
 /** Which zones meet at a place, and how much of each. The shares add up to 1. */
@@ -32,6 +55,14 @@ struct FLandMix
 	int32 Num = 0;
 	/** The one with the biggest share. */
 	int32 Main = 0;
+	/** The patch of land it belongs to, and how far its middle is, in metres. That's where its sight stands. */
+	FIntPoint Patch = FIntPoint(0, 0);
+	float ToMiddle = 0.f;
+	float ShareOf(int32 Index) const
+	{
+		for (int32 i = 0; i < Num; ++i) if (Zone[i] == Index) return Share[i];
+		return 0.f;
+	}
 };
 
 /**
@@ -54,11 +85,29 @@ public:
 	/** What the ground looks like where it has this height and points this way. */
 	FLinearColor Paint(const FVector2D& At, float HeightCm, const FVector& Up) const;
 
+	/** The same, where the mix and the height are known already. From 0 to 1: how much this is a pool. */
+	float PoolShare(const FLandMix& Mix, float HeightCm) const;
+	/** Which way the ground under your feet moves here, in cm/s: the airport's belts. */
+	FVector2f Belt(const FVector2D& At, const FLandMix& Mix) const;
+	/** From 0 to 1: how much this is a runway. */
+	float Runway(const FVector2D& At, const FLandMix& Mix) const;
+	/** Whether corn stands here. */
+	bool InField(const FVector2D& At) const;
+	/** Where the middle of a patch is, in cm. The start's own patch has its sight beside the start instead. */
+	FVector2D Middle(FIntPoint Patch) const;
+	int32 ZoneOf(FIntPoint Patch) const { return KindOf(Patch.X, Patch.Y); }
+	/** From 0 up to 1, the same every time. For whoever puts things on the land. */
+	float Chance(int32 X, int32 Y, uint32 Salt) const { return Roll(X, Y, 90000u + Salt); }
+
 	const TArray<FLandZone>& AllZones() const { return Zones; }
 	int32 GetSeed() const { return Seed; }
 
 	/** One zone is about this wide, and over so many metres one turns into the next. */
 	static constexpr double ZoneSize = 460., Border = 70.;
+	/** Belts run along X in the middle of every strip this wide, and every third strip along Y is a runway. In metres. */
+	static constexpr double BeltStrip = 96., BeltWide = 18., RunwayStrip = 288., RunwayWide = 33.;
+	/** The ground around a sight is level this far from the middle of the patch, and the hills are whole from the second distance on. */
+	static constexpr float YardFlat = 34.f, YardFull = 84.f;
 
 private:
 	uint32 Hash(int32 X, int32 Y, uint32 Salt) const;
@@ -66,6 +115,9 @@ private:
 	float Roll(int32 X, int32 Y, uint32 Salt) const { return float(Hash(X, Y, Salt) >> 8) / 16777216.f; }
 	/** Smooth, from -1 to 1. One hill is about 1 wide. */
 	float Noise(double X, double Y, uint32 Salt) const;
+	FVector2D Warp(double MX, double MY) const;
+	/** The round hump of a square: its middle in metres, or false if it has none. */
+	bool Kicker(const FLandZone& Z, int32 Index, double X, double Y, FVector2D& Middle) const;
 	int32 KindOf(int32 CellX, int32 CellY) const;
 	/** One zone's own height in metres. */
 	float ZoneHeight(const FLandZone& Z, int32 Index, double X, double Y) const;

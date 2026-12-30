@@ -1,0 +1,150 @@
+#include "TripScenery.h"
+#include "TripTables.h"
+
+namespace
+{
+	/** Big things keep to squares this wide, so that a car always fits between two of them. */
+	constexpr double BigSquare = 4800.;
+	/** Corn stands this far apart. */
+	constexpr double FieldStep = 480.;
+	/** Nothing stands this close to where a trip starts. */
+	constexpr double StartFree = 2800.;
+}
+
+FLandScenery::FLandScenery(TSharedPtr<const FEndlessLand> InLand) : Land(InLand)
+{
+	const TArray<FLandZone>& Zones = Land->AllZones();
+	for (auto& Kind : Of) Kind.SetNum(Zones.Num());
+	TripTables::Read(TEXT("trip_scenery.csv"), [&](const FDataRow& R)
+	{
+		const FName Home = R.Name("Zone");
+		const int32 Zone = Zones.IndexOfByPredicate([&](const FLandZone& Z) { return Z.Name == Home; });
+		if (Zone == INDEX_NONE) return;
+		FLandModel M;
+		M.Name = R.Name("Name"); M.DisplayName = R.Text("DisplayName"); M.Zone = Zone; M.Prize = R.Name("Prize");
+		static const FName Kinds[] = { "Sight", "Big", "Small", "Field" };
+		for (int32 i = 0; i < 4; ++i) if (R.Name("Kind") == Kinds[i]) M.Kind = FLandModel::EKind(i);
+		static const FName Places[] = { "Any", "Dry", "Shore", "Level", "Lane", "Field", "Verge", "Belt" };
+		for (int32 i = 0; i < 8; ++i) if (R.Name("Where") == Places[i]) M.Where = FLandModel::EWhere(i);
+		TArray<FString> Parts;
+		R.Text("Models").ParseIntoArray(Parts, TEXT("+"));
+		FString Folder;
+		for (const FString& Part : Parts)
+		{
+			FString Path = Part, High;
+			if (Part.Split(TEXT("^"), &Path, &High)) M.Lift.Add(FCString::Atof(*High)); else M.Lift.Add(0.f);
+			if (Path.Contains(TEXT("/"))) Folder = FPaths::GetPath(Path) + TEXT("/"); else Path = Folder + Path;
+			M.Pieces.Add(Path);
+		}
+		if (M.Pieces.IsEmpty()) return;
+		M.Scale = R.Num("Scale"); M.Sink = R.Num("Sink"); M.Solid = R.Num("Solid"); M.SolidHigh = R.Num("SolidHigh"); M.PerTile = R.Num("PerTile");
+		Of[int32(M.Kind)][Zone].Add(All.Num());
+		All.Add(MoveTemp(M));
+	});
+}
+
+bool FLandScenery::Suits(FLandModel::EWhere Where, const FVector2D& At, const FLandMix& Mix, float Height) const
+{
+	using EWhere = FLandModel::EWhere;
+	if (Where == EWhere::Any) return true;
+	const FLandZone& Z = Land->AllZones()[Mix.Main];
+	if (Where == EWhere::Lane) return !Land->InField(At);
+	if (Where == EWhere::Field) return Land->InField(At);
+	if (Where == EWhere::Belt || Where == EWhere::Verge)
+	{
+		const double Strip = FEndlessLand::BeltStrip * 100., Side = FMath::Abs(At.Y - (FMath::FloorToDouble(At.Y / Strip) + .5) * Strip);
+		if (Where == EWhere::Belt) return Side < FEndlessLand::BeltWide * 35.;
+		return Side > FEndlessLand::BeltWide * 50. + 500. && Land->Runway(At + FVector2D(700., 0.), Mix) + Land->Runway(At - FVector2D(700., 0.), Mix) <= 0.f;
+	}
+	const float Over = Height / 100.f - Z.Base - Z.Pool;
+	if (Where == EWhere::Shore) return Over > .9f && Over < 3.f;
+	if (Z.Pool > -99.f && Over < 1.4f) return false;
+	return Land->Normal(At).Z > (Where == EWhere::Level ? .97 : .88);
+}
+
+bool FLandScenery::Sight(FIntPoint Patch, FLandThing& Out) const
+{
+	const TArray<int32>& Choice = Of[0][Land->ZoneOf(Patch)];
+	if (Choice.IsEmpty()) return false;
+	Out.Model = Choice[FMath::Min(int32(Land->Chance(Patch.X, Patch.Y, 1) * Choice.Num()), Choice.Num() - 1)];
+	const FLandModel& M = All[Out.Model];
+	const FVector2D P = Land->Middle(Patch);
+	// It must not float over any side of its foot.
+	float Low = Land->Height(P);
+	for (int32 i = 0; i < 8; ++i) Low = FMath::Min(Low, Land->Height(P + FVector2D(FMath::Cos(i * UE_PI / 4.), FMath::Sin(i * UE_PI / 4.)) * FMath::Max(M.Solid, 6.f) * 100.));
+	Out.At = FVector(P.X, P.Y, Low);
+	Out.Yaw = Land->Chance(Patch.X, Patch.Y, 2) * 360.f;
+	Out.Scale = M.Scale;
+	return true;
+}
+
+void FLandScenery::OnTile(FIntPoint K, float More, TArray<FLandThing>& Out) const
+{
+	const FVector2D Base(K.X * Tile, K.Y * Tile);
+	const auto Try = [&](int32 Index, const FVector2D& P, float Yaw, float Size, bool bAlone)
+	{
+		const FLandMix Mix = Land->MixAt(P);
+		const FLandModel& M = All[Index];
+		if (Mix.Main != M.Zone) return false;
+		// Clear of the start, and room for laps around every sight.
+		if (P.SizeSquared() < StartFree * StartFree) return false;
+		if (bAlone && (P.SizeSquared() < 6500. * 6500. || Mix.ToMiddle < 62.f || (P - Land->Middle(FIntPoint(0, 0))).Size() < 5500.)) return false;
+		if (Mix.ToMiddle < 30.f || (P - Land->Middle(FIntPoint(0, 0))).Size() < 2600.) return false;
+		const float H = Land->Height(P);
+		if (!Suits(M.Where, P, Mix, H)) return false;
+		FLandThing& T = Out.AddDefaulted_GetRef();
+		T.Model = Index; T.At = FVector(P.X, P.Y, H); T.Yaw = Yaw; T.Scale = M.Scale * Size;
+		return true;
+	};
+	// Which zones reach into this tile. A tile on a border holds things of both, each on its own side.
+	TArray<int32> Here;
+	for (int32 i = 0; i < 9; ++i) Here.AddUnique(Land->MixAt(Base + FVector2D((i % 3) * Tile * .5, (i / 3) * Tile * .5)).Main);
+	Here.Sort();
+
+	TArray<FVector2D> Taken;
+	const int32 Side = int32(Tile / BigSquare);
+	for (int32 J = 0; J < Side; ++J) for (int32 I = 0; I < Side; ++I)
+	{
+		const int32 X = K.X * Side + I, Y = K.Y * Side + J;
+		const FVector2D P = Base + FVector2D((I + .28 + .44 * Land->Chance(X, Y, 11)) * BigSquare, (J + .28 + .44 * Land->Chance(X, Y, 12)) * BigSquare);
+		float Roll = Land->Chance(X, Y, 13);
+		for (const int32 Zone : Here) if (Land->MixAt(P).Main == Zone) for (const int32 Index : Of[1][Zone])
+		{
+			const float Share = FMath::Min(All[Index].PerTile * More, 3.f) / float(Side * Side);
+			if (Roll < Share) { if (Try(Index, P, Land->Chance(X, Y, 14) * 360.f, 1.f, true)) Taken.Add(P); break; }
+			Roll -= Share;
+		}
+	}
+	const auto Free = [&](const FVector2D& P) { for (const FVector2D& T : Taken) if ((P - T).SizeSquared() < 1300. * 1300.) return false; return true; };
+	for (const int32 Zone : Here)
+	{
+		for (const int32 Index : Of[2][Zone])
+		{
+			const uint32 Own = 1000u + uint32(Index) * 128u;
+			const float Wanted = All[Index].PerTile * More;
+			const int32 Count = FMath::Min(int32(Wanted) + (Land->Chance(K.X, K.Y, Own) < Wanted - int32(Wanted) ? 1 : 0), 30);
+			for (int32 i = 0; i < Count; ++i)
+			{
+				// What needs a special place looks for one a few times.
+				for (int32 Again = 0; Again < (All[Index].Where == FLandModel::EWhere::Any ? 1 : 5); ++Again)
+				{
+					const uint32 Salt = Own + 1u + uint32(i) * 4u;
+					const int32 A = K.X * 7 + Again;
+					const FVector2D P = Base + FVector2D(Land->Chance(A, K.Y, Salt), Land->Chance(A, K.Y, Salt + 1)) * Tile;
+					if (Free(P) && Try(Index, P, Land->Chance(A, K.Y, Salt + 2) * 360.f, .8f + .4f * Land->Chance(A, K.Y, Salt + 3), false)) break;
+				}
+			}
+		}
+		for (const int32 Index : Of[3][Zone])
+		{
+			const int32 Rows = int32(Tile / FieldStep);
+			for (int32 J = 0; J < Rows; ++J) for (int32 I = 0; I < Rows; ++I)
+			{
+				const int32 X = K.X * Rows + I, Y = K.Y * Rows + J;
+				if (More < 1.f && Land->Chance(X, Y, 21) > More) continue;
+				const FVector2D P = Base + FVector2D(I + .5 + .3 * (Land->Chance(X, Y, 22) - .5), J + .5 + .3 * (Land->Chance(X, Y, 23) - .5)) * FieldStep;
+				if (Free(P)) Try(Index, P, Land->Chance(X, Y, 24) * 360.f, .85f + .3f * Land->Chance(X, Y, 25), false);
+			}
+		}
+	}
+}

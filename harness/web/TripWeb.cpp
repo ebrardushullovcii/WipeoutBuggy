@@ -176,30 +176,31 @@ OUT const float* trip_bits(int* N)
 	*N = int(Bits.size() / 8); return Bits.data();
 }
 
-/** One tile of the land, 33 by 33: height and colour in turn. Then the kind of land, and after it four numbers for each plant. */
+/** One tile of the land, 33 by 33: height and colour in turn, then six numbers for everything on it: model, place, turn and size. land.js draws it. */
 OUT const float* trip_land(int X, int Y, int* N)
 {
 	Land.clear();
 	if (Trip)
 	{
-		const FEndlessLand& L = *Trip->Land; const FVector2D Base(X * 9600., Y * 9600.);
-		for (int32 J = 0; J < 33; ++J) for (int32 I = 0; I < 33; ++I)
-		{
-			const FVector2D P = Base + FVector2D(I * 300., J * 300.); const float H = L.Height(P); const FLinearColor C = L.Paint(P, H, L.Normal(P));
-			for (const float V : { H, C.R, C.G, C.B }) Land.push_back(V);
-		}
-		const int32 Zone = L.MixAt(Base + FVector2D(4800., 4800.)).Main; Land.push_back(float(Zone));
-		// The same places as in TripGround.cpp.
-		FRandomStream Roll(int32(GetTypeHash(FIntPoint(X, Y)) ^ uint32(L.GetSeed())));
-		for (int32 i = 0, Count = L.AllZones()[Zone].Name == "Corn" ? 30 : 5; i < Count; ++i)
-		{
-			const int32 V = Roll.RandRange(1, 31), U = Roll.RandRange(1, 31); const FVector2D P = Base + FVector2D(U * 300., V * 300.);
-			if (P.SizeSquared() < 2500. * 2500.) continue;
-			const float Size = Roll.FRandRange(.65f, 1.15f) * L.AllZones()[Zone].Size; const float Turn = Roll.FRand() * 360.f;
-			for (const float W : { float(P.X), float(P.Y), Size, Turn }) Land.push_back(W);
-		}
+		TArray<FVector> P; TArray<FColor> C; TArray<FLandThing> T; const FLandScenery& S = Trip->Ground->Scenery(); FTripGround::MakeTile(*Trip->Land, S, FIntPoint(X, Y), P, C, T);
+		for (int32 i = 0; i < P.Num(); ++i) for (const float V : { float(P[i].Z), C[i].R / 255.f, C[i].G / 255.f, C[i].B / 255.f }) Land.push_back(V);
+		for (const FLandThing& Q : T) for (const float V : { float(Q.Model), float(Q.At.X), float(Q.At.Y), float(Q.At.Z) - S.Models()[Q.Model].Sink * 100.f, Q.Yaw, Q.Scale }) Land.push_back(V);
 	}
 	*N = int(Land.size()); return Land.data();
+}
+/** The big sights far and near, nine numbers each: patch, model, place, turn, size, and whether it has paid out. */
+OUT const float* trip_sights(int* N)
+{
+	static std::vector<float> Out; Out.clear();
+	if (Trip) { TArray<TPair<FIntPoint, FLandThing>> All; Trip->Ground->AllSights(All); for (const auto& Q : All) { const FLandThing& T = Q.Value; for (const float V : { float(Q.Key.X), float(Q.Key.Y), float(T.Model), float(T.At.X), float(T.At.Y), float(T.At.Z) - Trip->Ground->Scenery().Models()[T.Model].Sink * 100.f, T.Yaw, T.Scale, float(Trip->DoneStops.Contains(Q.Key)) }) Out.push_back(V); } }
+	*N = int(Out.size()); return Out.data();
+}
+/** What topples right now, seven numbers each: tile, which thing on it, and how far it has turned over. */
+OUT const float* trip_fell(int* N)
+{
+	static std::vector<float> Out; Out.clear();
+	if (Trip) for (const FLandFall& F : Trip->Ground->Falling()) for (const float V : { float(F.Tile.X), float(F.Tile.Y), float(F.Slot), float(F.Turn.X), float(F.Turn.Y), float(F.Turn.Z), float(F.Turn.W) }) Out.push_back(V);
+	*N = int(Out.size()); return Out.data();
 }
 
 /** Everything that is written on the screen. */
@@ -209,7 +210,7 @@ OUT const char* trip_text()
 	const ARoadTrip& R = *Trip; const FBuggyState& S = R.Buggy->GetState(); const ALootField& Chest = *R.Loot();
 	Say("time", R.News.RoundSeconds); Say("level", R.Rank); Say("xp", R.Xp); Say("need", R.Need()); Say("kills", R.News.Kills); Say("alive", R.Surfers->Alive());
 	Say("health", R.Health / FMath::Max(R.MaxHealth, 1.f)); Say("boost", S.Boost); Say("boosting", S.bBoosting); Say("kmh", S.Velocity.Size2D() * .036); Say("chain", R.Chain); Say("air", S.GroundedWheels == 0);
-	Say("zone", R.ZoneIndex); Say("land", R.Land->AllZones()[R.ZoneIndex].DisplayName); Say("next", R.Forecast); Say("bosses", R.BossCount); Say("goal", TripSettings::BossGoal);
+	Say("zone", R.ZoneIndex); Say("land", R.Land->AllZones()[R.ZoneIndex].DisplayName); Say("next", R.Forecast); if (!R.StopName.IsEmpty()) { Say("stop", R.StopName); Say("stopMetres", R.StopMetres); Say("stopTurn", R.StopTurn); Say("stopHeld", R.StopHeld / FMath::Max(TripSettings::Hold, .1f)); } Say("bosses", R.BossCount); Say("goal", TripSettings::BossGoal);
 	Say("over", R.IsOver()); Say("finish", R.bAtFinish); Say("paused", R.bPauseTrip); Say("won", R.bWonTrip); if (R.NoticeLeft > 0) Say("say", R.Notice);
 	if (const FSurfer* B = R.Surfers->Find(R.BossId)) { Say("boss", B->Info->DisplayName); Say("bossHealth", B->Health / B->MaxHealth); }
 	std::string All;
