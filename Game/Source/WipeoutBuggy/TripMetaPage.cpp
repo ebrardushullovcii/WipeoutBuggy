@@ -5,6 +5,7 @@
 #include "RoadTrip.h"
 #include "TripBook.h"
 #include "TripSettings.h"
+#include "TripTips.h"
 #include "TunePanel.h"
 
 namespace
@@ -67,6 +68,10 @@ namespace
 			[] { return Prizes; }, [](double V) { Prizes = int32(V); }).Starts(1).EveryCar();
 		P.Switch(TEXT("Clock and level always on the screen"), "TripClock",
 			[] { return bClock; }, [](bool b) { bClock = b; }).Starts(1).EveryCar();
+		P.Switch(TEXT("Tips for somebody new: the star, the trick, each stunt"), "TripTips",
+			[] { return FTripTips::bOn; }, [](bool b) { FTripTips::bOn = b; }).Starts(1).EveryCar();
+		P.Action(TEXT("Show the next tip for 8 seconds"), [Me] { FTripTips::ShowNext(); Me->Say(TEXT("It's at the bottom of the screen")); }).When(OnTrip);
+		P.Action(TEXT("Forget all tips, so they come again"), [] { FTripTips::ForgetAll(); }, [] { return FString::Printf(TEXT("%d of %d known"), FTripTips::Known(), FTripTips::Count()); }).Live();
 		P.Action(TEXT("Open the garage: car, driver, first weapon, challenges"), [Trip, Me] { if (ARoadTrip* T = Trip()) { if (Me->IsOpen()) Me->Key(EKeys::F1); T->Screens().Open(*T); } }, []
 		{
 			const FTripBook& Book = FTripBook::Get();

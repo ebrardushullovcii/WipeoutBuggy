@@ -12,6 +12,7 @@
 #include "SignKit.h"
 #include "SpeedSwitches.h"
 #include "TripSettings.h"
+#include "TripTips.h"
 #include "Widgets/Layout/SDPIScaler.h"
 #include "Widgets/SLeafWidget.h"
 
@@ -113,6 +114,7 @@ private:
 	TWeakObjectPtr<ARoadTrip> Trip;
 	/** The round's signs. Nobody sees this one itself: it only lends its paint. */
 	TSharedPtr<SRoundScreens> Signs;
+	FTripTips Tips;
 	float FrameTime = .016f, ShownLevel = 0.f, ForecastLeft = 0.f;
 	FString ForecastWas;
 	mutable FName CardWas;
@@ -136,7 +138,7 @@ private:
 	void Watch(const ARoadTrip& R)
 	{
 		SRoundScreens& S = *Signs;
-		if (S.SeenSerial != R.Serial) { S.SeenSerial = R.Serial; S.Signs.Reset(); S.BoostWas = R.Car()->GetState().Boost; ForecastWas = R.Forecast; ForecastLeft = 0.f; }
+		if (S.SeenSerial != R.Serial) { S.SeenSerial = R.Serial; S.Signs.Reset(); S.BoostWas = R.Car()->GetState().Boost; ForecastWas = R.Forecast; ForecastLeft = 0.f; Tips.Reset(); }
 		S.WatchCar();
 		float Wait;
 		const float Next = NextBoss(R, Wait);
@@ -150,7 +152,7 @@ private:
 		S.Signs.Watch(ESign::Item, Stunts);
 		if (R.Forecast != ForecastWas) { ForecastWas = R.Forecast; ForecastLeft = ESign::Stay; }
 		const bool bDrives = !IsStopped(R) && !R.Pages.IsOpen() && !R.Loot()->IsPicking();
-		if (bDrives) ForecastLeft -= S.Dt;
+		if (bDrives) { ForecastLeft -= S.Dt; Tips.Step(R, S.Dt, R.StopHeld <= 0.f); }
 		S.Signs.Step(S.Viewer.Get(), S.Dt, bDrives);
 
 		S.MoreArrows.Reset();
@@ -181,14 +183,14 @@ private:
 		// Top middle: the boss, where a round has him below the tank
 		if (!FSpeedLab::bHideHudBoss) On(Top, -(R.TankLook() >= 2 ? 216.f : 144.f), 1.f, [&](const FPainter& Q) { S.BossBar(Q); });
 		// Bottom left: the car
-		if (!FSpeedLab::bHideHudCar) On(LowLeft, 0.f, Few.Shown(ESign::Health), [&](const FPainter& Q) { S.LifeRing(Q); });
+		if (!FSpeedLab::bHideHudCar) On(LowLeft, 0.f, Few.Shown(ESign::Health), [&](const FPainter& Q) { S.LifeRing(Q); S.Covers({ 26.f, H - 234.f }, { 208.f, 234.f }); });
 		if (!FSpeedLab::bHideHudCar) On(LowLeft, 0.f, 1.f, [&](const FPainter& Q) { Lost(Q, R); });
 		if (!FSpeedLab::bHideHudBoost)
 		{
 			const float Lower = 84.f * (1.f - Few.Room(ESign::Boost));
-			On(LowLeft, 0.f, Few.Shown(ESign::Boost), [&](const FPainter& Q) { S.BoostBoard(Q); });
-			On(LowLeft, Lower, Few.Shown(ESign::Xp), [&](const FPainter& Q) { Level(Q, R); });
-			On(LowLeft, Lower, Few.Shown(ESign::Points), [&](const FPainter& Q) { Money(Q, R); });
+			On(LowLeft, 0.f, Few.Shown(ESign::Boost), [&](const FPainter& Q) { S.BoostBoard(Q); S.Covers({ 248.f, H - 118.f }, { 362.f, 90.f }); });
+			On(LowLeft, Lower, Few.Shown(ESign::Xp), [&](const FPainter& Q) { Level(Q, R); S.Covers({ 248.f, H - 206.f }, { 362.f, 88.f }); });
+			On(LowLeft, Lower, Few.Shown(ESign::Points), [&](const FPainter& Q) { Money(Q, R); S.Covers({ 248.f, H - 266.f }, { 362.f, 56.f }); });
 		}
 		if (!FSpeedLab::bHideHudBuild)
 		{
@@ -205,6 +207,7 @@ private:
 			if (!FSpeedLab::bNoNumbers) On(LowRight, 206.f - Rows - (R.Meta.Stunted.Num() ? 104.f : 0.f), 1.f, [&](const FPainter& Q) { S.Evolved(Q); });
 		}
 		if (R.StopHeld > 0.f) On({ .5f, 1.f }, 0.f, 1.f, [&](const FPainter& Q) { S.Underway(Q, R.StopName, TripSettings::Hold - R.StopHeld, R.StopHeld / FMath::Max(TripSettings::Hold, .1f)); });
+		else if (!Tips.Now().IsEmpty()) On({ .5f, 1.f }, 0.f, 1.f, [&](const FPainter& Q) { Tip(Q, Tips.Now()); });
 		if (bAll) On({ 0.f, .5f }, 0.f, 1.f, [&](const FPainter& Q) { Rules(Q, R); });
 
 		// What stands in the world and where to find it, exactly like in a round
@@ -323,6 +326,25 @@ private:
 			if (All[i].Count > 1) { Q.Circle(C + FVector2f(-30, -30), 18.f, Red, 4.f, Cream); Q.Text(FString::FromInt(All[i].Count), C + FVector2f(-30, -48), EFont::Black, 29, Cream, EAlign::Center); }
 			P.Layer = Q.Layer;
 		}
+	}
+
+	/** What a new player should know now, where the tutorial of a normal round says it. The arrows make room for it in the same way. */
+	void Tip(const FPainter& P, const FTripTips::FLine& Line) const
+	{
+		constexpr float Px = 38.f, Most = 720.f;
+		const FKeyName Key = Line.Key == EAct::Count ? FKeyName{ TEXT(""), TEXT("") } : FGameSettings::Get().Hint(Line.Key);
+		const float Kw = *(P.bPad ? Key.Pad : Key.Key) ? FPainter::KeyWidth(Key, P.bPad) + 18.f : 0.f, Iw = Line.Icon.IsEmpty() || !HasPicture(Line.Icon) ? 0.f : 104.f;
+		const float Room = FMath::Min(FMath::Max(Measure(Line.Text, Font(EFont::Bold, Px)).X, Kw + Measure(Line.Title, Font(EFont::Sign, 32)).X) + 4.f, Most);
+		const float High = FMath::Max(84.f + P.Faded(0.f).Wrapped(Line.Text, { 0, 0 }, Room, EFont::Bold, Px), Iw > 0.f ? 136.f : 0.f), Wide = Iw + Room + 60.f;
+		// In a narrow window it stands above the car's signs and the weapons instead of between them.
+		const bool bNarrow = S().W * .5f < (Wide * .5f + 630.f) * (ESign::IsOn() ? ESign::Size : 1.f);
+		const FVector2f A((S().W - Wide) * .5f, S().H - (bNarrow ? 370.f : 64.f) - High);
+		S().RaceSignAt = A; S().RaceSignSize = { Wide, High }; S().RaceSignSeen = S().Now; S().bRaceHasIt = false;
+		P.Plate(EPlate::Teal, A, { Wide, High });
+		if (Iw > 0.f) P.Image(Line.Icon, A + FVector2f(26.f, High * .5f - 46.f), { 92, 92 });
+		if (Kw > 0.f) P.Key(Key, A + FVector2f(30.f + Iw, 16.f));
+		P.Text(Line.Title, A + FVector2f(30.f + Iw + Kw, 17.f), EFont::Sign, 32, Mustard);
+		P.Wrapped(Line.Text, A + FVector2f(30.f + Iw, 66.f), Room, EFont::Bold, Px);
 	}
 
 	void Rules(const FPainter& P, const ARoadTrip& R) const
