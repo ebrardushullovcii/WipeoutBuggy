@@ -261,7 +261,7 @@ void FRaceMoment::State(ARaceDirector& D, FJsonObject& Data, bool bRead)
 		const auto Suspension = [&](FBuggySim& Sim)
 		{
 			for (int32 w = 0; w < 4; ++w) F.Num(*FString::Printf(TEXT("lift%d"), w), Sim.PrevLift[w]);
-			F.Num(TEXT("grace"), Sim.LandGrace); F.Num(TEXT("climbSpeed"), Sim.ClimbSpeed);
+			F.Num(TEXT("grace"), Sim.LandGrace); F.Num(TEXT("sinceLanding"), Sim.SinceLanding); F.Num(TEXT("climbSpeed"), Sim.ClimbSpeed);
 			F.Num(TEXT("groundEta"), Sim.GroundEta); F.Num(TEXT("height"), Sim.HighUp);
 			F.Vec(TEXT("etaNormal"), Sim.EtaNormal, 2); F.Int(TEXT("etaCountdown"), Sim.EtaCountdown, -1, 100);
 			F.Flag(TEXT("airborne"), Sim.bAirborne); F.Flag(TEXT("trickHeld"), Sim.bTrickHeld);

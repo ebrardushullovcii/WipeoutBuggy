@@ -724,11 +724,11 @@ void ABuggyPawn::SetOthers(const TArray<const AActor*>& Racers)
 	Sim.Others = Racers;
 }
 
-void ABuggyPawn::HitBody(UPrimitiveComponent*, AActor*, UPrimitiveComponent*, FVector, const FHitResult& Hit)
+void ABuggyPawn::HitBody(UPrimitiveComponent*, AActor* Other, UPrimitiveComponent*, FVector, const FHitResult& Hit)
 {
 	const FVector Away = ((GetActorLocation() - Hit.ImpactPoint) | Hit.ImpactNormal) >= 0 ? FVector(Hit.ImpactNormal) : -FVector(Hit.ImpactNormal);
 	Touched = NameOf(Hit);
-	if (Bounce(Away)) return;
+	if (Bounce(Away, Other)) return;
 	FScopeLock Lock(&Guard);
 	Sim.Scrape(Away);
 }

@@ -75,7 +75,7 @@ void FBuggySim::ResetMotion(const FVector& Vel, float SignedForward, bool bKeepS
 	State.bDrifting = bKeepDrift;
 	for (float& L : PrevLift) L = 0.f;
 	ClimbSpeed = CalmTime = 0.f;
-	LandGrace = 0.f;
+	SinceLanding = 100.f; LandGrace = 0.f;
 	GroundEta = 10.f; HighUp = 0.f;
 	EtaNormal = FVector::UpVector;
 	EtaCountdown = 0;
@@ -412,7 +412,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 				const bool bAlongWall = bWallFreesWheels && WallTime > 0.f && !Wall.IsZero() && (WallNormal | Normal) < 0.5f;
 				const FVector Side = A == 0 ? R.RotateAngleAxis(bAlongWall ? 0.f : State.SteerAngle, Normal) : R;
 				const float Slip = (Vel + (Spin ^ (Axle - Com))) | Side;
-				const float Limit = T.SideGrip * Metre * Mix.Grip;
+				const float Limit = GripNow(T) * Metre * Mix.Grip;
 				const float Accel = FMath::Clamp(-Slip * T.GripStiffness, -Limit, Limit);
 				const FVector Tyre = Side * (Accel * Mass * Share);
 				Force += Tyre;
@@ -432,7 +432,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 			}
 			// Swing the nose to follow the steering, never faster than the grip can hold.
 			const float Round = Vf * FMath::Tan(FMath::DegreesToRadians(State.SteerAngle)) / FMath::Abs(Mounts[0].X - Mounts[2].X);
-			const float Hold = T.SideGrip * Metre * Mix.Grip / FMath::Max(FMath::Abs(Vf), 3.f * Metre);
+			const float Hold = GripNow(T) * Metre * Mix.Grip / FMath::Max(FMath::Abs(Vf), 3.f * Metre);
 			const float WantYaw = FMath::Clamp(Round, -Hold, Hold) + Guide;
 			if (WallTime <= 0.f) Spin += Normal * ((WantYaw - (Spin | Normal)) * FMath::Min(T.TurnIn * Contact * Dt, 1.f));
 			Body.SetW(Spin);
@@ -506,6 +506,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 
 	// ---- Jumps and landings
 	LandGrace = FMath::Max(LandGrace - Dt, 0.f);
+	SinceLanding = FMath::Min(SinceLanding + Dt, 100.f);
 	if (Grounded == 0)
 	{
 		if (!bAirborne)
@@ -540,6 +541,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 			L.bClean = bUpright && !bBailed;
 			L.bTrickHeld = bTrickHeld;
 			ClearAir();
+			if (L.AirTime > 0.15f) SinceLanding = 0.f;
 			Landings.Add(L);
 		}
 	}

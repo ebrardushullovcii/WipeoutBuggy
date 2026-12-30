@@ -266,7 +266,7 @@ void ARaceDirector::DressPlayer()
 		Bonuses = FRaceBonuses::Apply(CarInfo, TestDriver, RacePick, Dice);
 		GarageTop = CarInfo.Stats.FindRef("TopSpeed");
 		FRaceFeel::Lift(CarInfo);
-		Me.Car->SetTuning([&CarInfo](UBuggyTuning& T) { CarInfo.Drive(T); FRaceFeel::MakeFaster(T); });
+		Me.Car->SetTuning([&CarInfo](UBuggyTuning& T) { CarInfo.Drive(T); FRaceFeel::MakeFaster(T); FRaceData::Get().Steady(T, CarInfo.Name); });
 		Me.Car->SetBoostTank(0.f, Bonuses.Refill);
 		Me.Type.Toughness = CarInfo.Health;
 		return;
@@ -291,7 +291,7 @@ void ARaceDirector::DressPlayer()
 	Bonuses = FRaceBonuses::Apply(Info, Driver, RacePick, Dice);
 	GarageTop = Info.Stats.FindRef("TopSpeed"); // before anything a faster race adds, see FRaceHunt::Farther
 	FRaceFeel::Lift(Info);
-	Me.Car->SetTuning([&Info, Panel, bGarage](UBuggyTuning& T) { Info.Drive(T); if (Panel && bGarage) Panel->AddChanges(T); FRaceFeel::MakeFaster(T); });
+	Me.Car->SetTuning([&Info, Panel, bGarage](UBuggyTuning& T) { Info.Drive(T); if (Panel && bGarage) Panel->AddChanges(T); FRaceFeel::MakeFaster(T); FRaceData::Get().Steady(T, Info.Name); });
 	Me.Car->SetBoostTank(0.f, Bonuses.Refill);
 	Me.Type.Toughness = Info.Health;
 }

@@ -1,4 +1,5 @@
 #include "RaceData.h"
+#include "BuggyTuning.h"
 #include "RaceFeel.h"
 #include "GameData.h"
 #include "Misc/FileHelper.h"
@@ -52,13 +53,21 @@ float FRaceData::PlainRule(FName Name) const
 	return V ? *V : 0.f;
 }
 
-float FRaceData::PlainCar(FName Car) const
+void FRaceData::Steady(UBuggyTuning& T, FName Car) const
 {
-	if (const float* Set = Rules.Find(CarKey(Car))) return *Set;
-	const FDataRow* R = FGameData::Get().Table("cars").Find(Car);
-	const float Is = R && R->Columns->Contains("RacePace") ? R->Num("RacePace") : 0.f;
-	return Is > 0.f ? Is : 1.f;
+	T.SideGrip *= FMath::Clamp(GripOf(Car), 0.3f, 3.f);
+	T.LandingGrip = FMath::Clamp(LandingOf(Car), 0.f, 5.f);
+	T.LandingGripSeconds = Rule("LandingSeconds");
 }
+
+float FRaceData::PlainOf(FName Key, FName Car, FName Column, float Or) const
+{
+	if (const float* Set = Rules.Find(Key)) return *Set;
+	const FDataRow* R = FGameData::Get().Table("cars").Find(Car);
+	return R && R->Columns->Contains(Column) ? R->Num(Column) : Or;
+}
+
+float FRaceData::PlainCar(FName Car) const { const float Is = PlainOf(CarKey(Car), Car, "RacePace", 1.f); return Is > 0.f ? Is : 1.f; }
 
 const FRaceTrackRow& FRaceData::Track(FName Name) const
 {

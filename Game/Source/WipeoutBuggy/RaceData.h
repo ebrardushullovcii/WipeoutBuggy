@@ -83,9 +83,17 @@ struct FRaceData
 	float PlainWait(FName Course) const { const float* Set = Rules.Find(WaitKey(Course)); return Set ? *Set : Track(Course).RivalWait; }
 	float WaitOf(FName Course) const { const float* Mine = Tried.Find(WaitKey(Course)); return Mine ? *Mine : PlainWait(Course); }
 	/** What the player's car makes of its speed on a track, next to the buggy: the rivals go so much faster or slower against it. RacePace in cars.csv, 1 for a car without one. */
+	/** More of what a car does only in races: its grip altogether, and how much more it has right after a landing. RaceGrip and RaceLandingGrip in cars.csv. */
+	static FName GripKey(FName Car) { return FName(*(TEXT("Grip") + Car.ToString())); }
+	static FName LandingKey(FName Car) { return FName(*(TEXT("Landing") + Car.ToString())); }
+	float PlainOf(FName Key, FName Car, FName Column, float Or) const;
+	float GripOf(FName Car) const { const float* Mine = Tried.Find(GripKey(Car)); return Mine ? *Mine : PlainOf(GripKey(Car), Car, "RaceGrip", 1.f); }
+	float LandingOf(FName Car) const { const float* Mine = Tried.Find(LandingKey(Car)); return Mine ? *Mine : PlainOf(LandingKey(Car), Car, "RaceLandingGrip", 0.f); }
 	static FName CarKey(FName Car) { return FName(*(TEXT("Car") + Car.ToString())); }
 	float PlainCar(FName Car) const;
 	float CarOf(FName Car) const { const float* Mine = Tried.Find(CarKey(Car)); return Mine ? *Mine : PlainCar(Car); }
+	/** Puts a car's grip for races into its driving numbers. */
+	void Steady(class UBuggyTuning& T, FName Car) const;
 	static FRaceData& Get();
 	void Load();
 

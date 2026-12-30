@@ -7,6 +7,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "MenuScreens.h"
 #include "Misc/PackageName.h"
+#include "NewCars.h"
 #include "RaceCartWheel.h"
 #include "RaceController.h"
 #include "RaceData.h"
@@ -169,12 +170,23 @@ namespace RacePage
 			}
 		}
 
-		// ---- Every car's own number, by the same rule: the one you drive, or all of them.
+		// ---- Every car's own numbers, by the same rule: those of the one you drive, or all of them.
+		Rule(P, TEXT("More grip after a landing: how long, for the cars that have it"), TEXT(" s"), "LandingSeconds", 0.1, 0.1, 5, 1, 1);
+		P.Number(TEXT("Bumper car: how much of the difference it keeps when it bounces off a rival"), TEXT("%"), "RaceBumperRival", 5, 0, 150, 0, [] { return FNewCars::RivalKeep * 100.0; }, [](double V) { FNewCars::RivalKeep = float(V / 100.0); }).Starts(90).EveryCar();
+		P.Switch(TEXT("Bumper car: rivals throw it back like walls, as before"), "RaceBumperWalls", [] { return FNewCars::bRivalsAreWalls; }, [](bool b) { FNewCars::bRivalsAreWalls = b; }).Starts(0).EveryCar();
 		for (const FDataRow& Row : FGameData::Get().Table("cars").Rows)
 		{
-			const FName Car = Row.Name("Name"), Key = FRaceData::CarKey(Car);
-			P.Number(*(Row.Text("DisplayName") + TEXT(": rivals' speed against it")), TEXT("%"), *(TEXT("Race") + Key.ToString()), 1, 50, 150, 0, [Car] { return FRaceData::Get().CarOf(Car) * 100.0; }, [Key](double New) { FRaceData::Get().TryRule(Key, float(New / 100.0)); })
-				.Starts(FRaceData::Get().PlainCar(Car) * 100.0).EveryCar().When([Car](UWorld* W) { const ARaceDirector* R = Race(W); return !R || (R->GetPlayer() && R->GetPlayer()->Car && R->GetPlayer()->Car->Model().Name == Car); });
+			const FName Car = Row.Name("Name");
+			const FString Title = Row.Text("DisplayName");
+			const FRaceData& Data = FRaceData::Get();
+			const auto Driven = [Car](UWorld* W) { const ARaceDirector* R = Race(W); return !R || (R->GetPlayer() && R->GetPlayer()->Car && R->GetPlayer()->Car->Model().Name == Car); };
+			const auto Own = [&](const TCHAR* Name, FName Key, double Step, double Least, double Most, double Plain, TFunction<double()> Get)
+			{
+				P.Number(*(Title + Name), TEXT("%"), *(TEXT("Race") + Key.ToString()), Step, Least, Most, 0, MoveTemp(Get), [Key, G](double New) { FRaceData::Get().TryRule(Key, float(New / 100.0)); if (ARaceDirector* R = G()) R->TuneAgain(); }).Starts(Plain * 100.0).EveryCar().When(Driven);
+			};
+			Own(TEXT(": rivals' speed against it"), FRaceData::CarKey(Car), 1, 50, 150, Data.PlainCar(Car), [Car] { return FRaceData::Get().CarOf(Car) * 100.0; });
+			Own(TEXT(": its grip in races"), FRaceData::GripKey(Car), 5, 50, 200, Data.PlainOf(FRaceData::GripKey(Car), Car, "RaceGrip", 1.f), [Car] { return FRaceData::Get().GripOf(Car) * 100.0; });
+			Own(TEXT(": more grip right after a landing"), FRaceData::LandingKey(Car), 10, 0, 300, Data.PlainOf(FRaceData::LandingKey(Car), Car, "RaceLandingGrip", 0.f), [Car] { return FRaceData::Get().LandingOf(Car) * 100.0; });
 		}
 
 		// ---- All the time

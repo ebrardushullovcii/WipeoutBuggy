@@ -36,6 +36,7 @@ CarriedMost,2.5,times,Down the Drain: the flood carries rivals faster than they 
 PlaneHurry,0.9,share,Final Boarding Call: rivals wait for the player as in every race. But once reaching the plane before its door closes takes this share of what a rival's car can do it stops waiting and goes for the door. Without that the plane leaves without anybody in one race of five
 PlaneSpare,1,seconds,Final Boarding Call: such a rival drives just fast enough to be at the door this long before it closes. Whoever is on board before that is ahead of it. Below 0 switches the whole thing off
 SpeedChange,3.5,m/s²,How quickly a rival's top speed may change. Low hides the help
+LandingSeconds,1.5,seconds,How long the extra grip after a landing lasts for the cars that have RaceLandingGrip in cars.csv. It fades out over this time
 PaceSeconds,5,seconds,The player's usual speed is measured over about this long. Crashes and stops don't count
 MistakeBack,0.9,share,After a crash or a stop the rivals ahead give back this much of the way the player lost
 MistakeMost,4.5,seconds,But never more than the player usually drives in this time. So standing around isn't worth more than one bad crash
