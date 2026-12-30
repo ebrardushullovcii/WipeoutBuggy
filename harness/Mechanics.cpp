@@ -57,6 +57,7 @@
 #include "CarModels.h"
 #include "RaceController.h"
 #include "RaceSettings.h"
+#include "RaceTrack.h"
 #include "InputKeyEventArgs.h"
 #include <cmath>
 #include <cstdio>
@@ -2193,7 +2194,7 @@ namespace
 		FRaceFeel::bFast = true; FRaceFeel::LongerNow = FRaceFeel::Longer; FRaceFeel::Road = Longer;
 		Expect(FRaceFeel::RecordOf("SaltRush") == FRaceFeel::RecordNow("SaltRush") && FRaceFeel::RecordOf("SaltRush") != FName("SaltRush"), "the menu and the race ask for the same time, and it isn't the old one");
 		Expect(FRaceFeel::TrackOf("SaltRushLong") == FName("SaltRush") && FRaceFeel::TrackOf("SaltRush") == FName("SaltRush") && FRaceFeel::TrackOf("Coast") == FName("Coast"), "a longer level belongs to its track, and every other level stays what it is");
-		Expect(FRaceFeel::RecordOf("ShortCut") == FName("ShortCut"), "a track that hasn't got longer keeps its time");
+		Expect(FRaceFeel::RecordOf("AnotherTrack") == FName("AnotherTrack"), "a track that hasn't got longer keeps its time");
 		Expect(FRaceFeel::Counts(), "a time counts with the numbers a race comes with");
 		FRaceFeel::RealSpeed = Speed + 0.3f;
 		Expect(!FRaceFeel::Counts(), "and not with faster cars from F1");
