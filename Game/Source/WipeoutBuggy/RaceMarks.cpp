@@ -99,10 +99,12 @@ void FRaceMarks::Fill()
 	};
 
 	FRandomStream Dice(11);
-	const FLinearColor Paint(0.80f, 0.60f, 0.34f), Worn(0.70f, 0.42f, 0.17f);
 	// Tires leave dark earth on sand. On ice, tiles, carpet and asphalt that would look like little bricks, so there it's the dark blue of a shadow.
 	const FName Name = Track->TrackName;
 	const FLinearColor Tread = Name == "BlackRun" ? FLinearColor(0.055f, 0.07f, 0.30f) : Name == "AbandonShip" ? FLinearColor(0.035f, 0.03f, 0.07f) : FLinearColor(0.27f, 0.095f, 0.025f);
+	// Old yellow paint looks like brown dashes on ice, so there it's white and pale blue.
+	const bool bIce = Name == "BlackRun";
+	const FLinearColor Paint = bIce ? FLinearColor(0.80f, 0.88f, 1.f) : FLinearColor(0.80f, 0.60f, 0.34f), Worn = bIce ? FLinearColor(0.42f, 0.55f, 0.98f) : FLinearColor(0.70f, 0.42f, 0.17f);
 	// The airport's road brings a middle line and tire tracks of its own.
 	const bool bOwnLines = Name == "FinalBoardingCall";
 	// One lap is enough: all laps lie on the same road.
