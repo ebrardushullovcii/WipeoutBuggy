@@ -25,10 +25,31 @@ void AMenuTest::FillScreenWalk()
 		Then([this,Id] { Menu->MouseMoved(Menu->Spots.MiddleOf(Id) * Player->ViewScale() * Menu->Fit); });
 		Press(EKeys::LeftMouseButton);
 	}); };
-	const auto Both = [this](FString Label, FDo Visit, FCheck Test, float Wait = .65f)
+	// Walk the currently painted targets without running their actions or disturbing the next shot.
+	const auto Focus = [this](const FString& Label)
+	{
+		if (!Menu->IsOpen() || Menu->bAsking) return;
+		Sign::FSpots Copy = Menu->Spots;
+		TArray<FName> Found{ Copy.Current };
+		for (int32 I = 0; I < Found.Num(); ++I)
+			for (FVector2f Dir : { FVector2f(1,0), FVector2f(-1,0), FVector2f(0,1), FVector2f(0,-1) })
+			{
+				Copy.Focus(Found[I]);
+				Copy.Step(Dir);
+				Found.AddUnique(Copy.Current);
+			}
+		FString Missing;
+		for (const FName Id : { FName("Garage"), FName("Book"), FName("Tutorial"), FName("Settings"), FName("Quit"), FName("Credits"), FName("Play"),
+			FName("Continue"), FName("Crew"), FName("TankHat"), FName("Go"), FName("Compare"), FName("Hard0"), FName("Hard1"), FName("Hard2"),
+			FName("First"), FName("Second"), FName("Third"), FName("Easy"), FName("Engine"), FName("Tires"), FName("Armor"), FName("Suspension"),
+			FName("Tower0"), FName("Tower14"), FName("Reset"), FName("Use"), FName("Driver0"), FName("Driver14"), FName("Car0"), FName("Car15") })
+			if (!Found.Contains(Id) && Copy.MiddleOf(Id).X >= 0.f) Missing += TEXT(" ") + Id.ToString();
+		if (!Missing.IsEmpty()) UE_LOG(LogTemp, Display, TEXT("MENU: %s needs a shortcut or another focus route to%s"), *Label, *Missing);
+	};
+	const auto Both = [this,Focus](FString Label, FDo Visit, FCheck Test, float Wait = .65f)
 	{
 		Stops.Add({ Label + TEXT("_mouse"), Wait, [this,Visit] { Visit(); Press(EKeys::LeftShift); }, Test });
-		Stops.Add({ Label + TEXT("_pad"), .32f, [this] { Press(EKeys::Gamepad_RightThumbstick); }, [this,Test] { return Player->UsingGamepad() && Test(); } });
+		Stops.Add({ Label + TEXT("_pad"), .32f, [this] { Press(EKeys::Gamepad_RightThumbstick); }, [this,Test,Focus,Label] { Focus(Label); return Player->UsingGamepad() && Test(); } });
 	};
 
 	Both(TEXT("title"),[this] { Me().StartFresh(); Menu->Open(EMenu::Title); },At(EMenu::Title),2.f);
@@ -106,6 +127,11 @@ void AMenuTest::FillScreenWalk()
 	},[this] { return Round->Loot()->IsFullChest(); },2.3f);
 	Stops.Add({ TEXT("take_full"), 1.6f, [this] { Press(EKeys::Two); }, [this] { return !Round->IsPicking(); }, false });
 	Both(TEXT("loss"), [this] { Round->HurtTank(1000000.f,FVector::ZeroVector); },At(EMenu::Result),4.5f);
+	Both(TEXT("truck_loss"), [this]
+	{
+		Menu->Pick.Car = "MonsterTruck"; Menu->Pick.Driver = "BigTuna"; Menu->StartRound();
+		Then([this] { Round->StartWave(); Round->HurtCar(100000.f); });
+	}, [this] { return Menu->Current() == EMenu::Result && Round->LostByCar(); },4.5f);
 	Both(TEXT("win"), [this]
 	{
 		Me().StartFresh(); Menu->Open(EMenu::Title); Menu->Pick.Difficulty = "Hard"; Menu->StartRound();
