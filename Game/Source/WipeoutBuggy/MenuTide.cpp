@@ -12,6 +12,12 @@
 #include "Components/AudioComponent.h"
 #include "UObject/StrongObjectPtr.h"
 
+/** For films made on a computer without sound: -TideNotes writes down what would be heard and when, so that it can be mixed in afterwards. */
+static bool Notes() { static const bool bOn = FParse::Param(FCommandLine::Get(), TEXT("TideNotes")); return bOn; }
+
+/** What has been heard stays loaded while the board is there. Otherwise the game waits for the disk at every shot. */
+static TMap<FString, TStrongObjectPtr<USoundWave>> Heard;
+
 void FTideBoard::Play(SMenuScreens& M, const TCHAR* Name, int32 Versions, float Volume)
 {
 	// Twenty towers would drown everything, so each sound has to wait a moment before it comes again.
@@ -20,8 +26,10 @@ void FTideBoard::Play(SMenuScreens& M, const TCHAR* Name, int32 Versions, float 
 	if (M.Now - Then < .09 && M.Now >= Then) return;
 	Then = M.Now;
 	const FString File = Versions > 1 ? FString::Printf(TEXT("%s_%02d"), Name, FMath::RandRange(1, Versions)) : FString(Name);
-	if (USoundWave* S = LoadObject<USoundWave>(nullptr, *FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *File, *File), nullptr, LOAD_NoWarn | LOAD_Quiet))
-		if (M.Owner.IsValid()) UGameplayStatics::PlaySound2D(M.Owner.Get(), S, FGameSettings::Live.Effects * Volume);
+	if (Notes()) UE_LOG(LogTemp, Display, TEXT("NOTE %.3f %s %.3f"), Sign::FilmTime, *File, Volume);
+	TStrongObjectPtr<USoundWave>& Sound = Heard.FindOrAdd(File);
+	if (!Sound) Sound.Reset(LoadObject<USoundWave>(nullptr, *FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *File, *File), nullptr, LOAD_NoWarn | LOAD_Quiet));
+	if (Sound && M.Owner.IsValid()) UGameplayStatics::PlaySound2D(M.Owner.Get(), Sound.Get(), FGameSettings::Live.Effects * Volume);
 }
 
 namespace
@@ -35,11 +43,13 @@ FTideBoard::~FTideBoard()
 {
 	if (Live == this) Live = nullptr;
 	Silence();
+	Heard.Empty();
 }
 
 void FTideBoard::Band()
 {
 	static const TCHAR* Names[Parts] = { TEXT("music_build"), TEXT("music_battle_1_groove"), TEXT("music_battle_2_drive"), TEXT("music_battle_3_tune"), TEXT("music_battle_4_wild"), TEXT("music_battle_5_boss") };
+	if (Notes()) { FString Line; for (float V : Mixed) Line += FString::Printf(TEXT(" %.2f"), V); UE_LOG(LogTemp, Display, TEXT("BAND %.3f%s"), Sign::FilmTime, *Line); }
 	if (bSetup) { float Most = 0; for (float V : Mixed) Most = FMath::Max(Most,V); if (Most <= 0) { Silence(); return; } }
 	UWorld* World = GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWorld() : nullptr;
 	if (!World || !GEngine->UseSound()) return;
@@ -61,6 +71,7 @@ void SMenuScreens::MouseUp()
 
 void AMenuTest::FillTide()
 {
+	if (Name == TEXT("tidefilm")) { FillTideFilm(); return; }
 	if (Name == TEXT("tidewin") || Name == TEXT("tidelose")) { FillTideGame(Name == TEXT("tidewin")); return; }
 	const auto Open = [this] { return Menu->Current() == EMenu::Defense && Menu->Defense.IsValid(); };
 	const auto Go = [this](FName Id) { return TFunction<void()>([this,Id] { Point(Id); Press(EKeys::Enter); }); };
@@ -73,7 +84,6 @@ void AMenuTest::FillTide()
 		});
 	};
 	const auto Count = [this,Open](int N) { return TFunction<bool()>([this,Open,N] { return Open() && int(Menu->Defense->Game.Towers.size()) == N; }); };
-	const bool FilmRun = Name == TEXT("tidefilm");
 	Stops = {
 		{ TEXT("title"), 1.8f, [] { FGameModes::bShowUnfinished = true; }, [this] { return Menu->Current() == EMenu::Title && Menu->Spots.MiddleOf("Modes").X>0; } },
 		{ TEXT("modes"), 1.3f, Go("Modes"), [this] { return Menu->Current() == EMenu::Modes; } },
@@ -95,7 +105,7 @@ void AMenuTest::FillTide()
 		{ TEXT("speed"), 3.f, [this] { Press(EKeys::Tab); }, Count(1) },
 		{ TEXT("shore"), 4.f, Click(1630,58), Count(1) }
 	};
-	if (!FilmRun) Stops.Append({
+	Stops.Append({
 		{ TEXT("pause"), .6f, [this] { Press(EKeys::SpaceBar); }, Open },
 		{ TEXT("back"), .5f, [this] { Press(EKeys::Escape); }, [this] { return Menu->bAsking; } },
 		{ TEXT("leave"), .6f, [this] { if (Menu->bAsking) Menu->Answer(true); }, [this,Open] { return Open() && Menu->Defense->bSetup; } },
@@ -111,6 +121,7 @@ void AMenuTest::FillTideGame(bool bWin)
 		{ Tide::Crab, 500, 650 }, { Tide::Whirlpool, 990, 640 }, { Tide::Zap, 520, 740 }, { Tide::Crab, 560, 370 }, { Tide::Light, 650, 740 } };
 	int32 Difficulty = 0;
 	FParse::Value(FCommandLine::Get(), TEXT("TideLevel="), Difficulty);
+	// One win opens nothing yet but gives the first special rules, so that is what the tests look at.
 	const auto Board = [this]() -> FTideBoard* { return Menu->Current() == EMenu::Defense ? Menu->Defense.Get() : nullptr; };
 	const auto Go = [this](FName Id) { return TFunction<void()>([this, Id] { Point(Id); Press(EKeys::Enter); }); };
 	const auto Click = [this](float X, float Y)
@@ -164,7 +175,7 @@ void AMenuTest::FillTideGame(bool bWin)
 	Stops = {
 		{ TEXT("title"), 1.8f, [] { FGameModes::bShowUnfinished = true; }, [this] { return Menu->Current() == EMenu::Title; }, false },
 		{ TEXT("modes"), 1.f, Go("Modes"), [this] { return Menu->Current() == EMenu::Modes; }, false },
-		{ TEXT("islands"), 1.f, Go("TowerDefense"), [Board] { return Board() && Board()->bSetup && !Board()->Unlocked(1); } },
+		{ TEXT("islands"), 1.f, Go("TowerDefense"), [Board] { return Board() && Board()->bSetup && !Board()->Bendable(0); } },
 		{ TEXT("level"), .5f, Go(FName(*FString::Printf(TEXT("Level%d"), Difficulty))), [Board, Difficulty] { return Board() && Board()->Level == Difficulty; }, false },
 		{ TEXT("start"), .6f, Go("StartTide"), Fresh }
 	};
@@ -172,16 +183,112 @@ void AMenuTest::FillTideGame(bool bWin)
 	{
 		for (const int Wave : { 3, 5, 10, 11, 15, 20 }) Stops.Add({ FString::Printf(TEXT("wave_%d"), Wave), 900.f, [this, Play] { Always = Play; }, During(Wave, 9.f), true, true });
 		Stops.Add({ TEXT("won"), 900.f, [] {}, [Board] { return Board() && Board()->Game.State == Tide::Phase::Won; }, false, true });
-		Stops.Add({ TEXT("stars"), 1.f, [this] { Always = nullptr; }, [Board, Difficulty] { const FTideBoard* D = Board(); return D && D->bSaved && D->Best[0][Difficulty] > 0 && D->Unlocked(1); } });
+		Stops.Add({ TEXT("stars"), 1.f, [this] { Always = nullptr; }, [Board, Difficulty] { const FTideBoard* D = Board(); return D && D->bSaved && D->Best[0][Difficulty] > 0 && D->Bendable(0); } });
 	}
 	else
 	{
 		Stops.Add({ TEXT("lost"), 900.f, [this, Play] { Always = Play; }, [Board] { return Board() && Board()->Game.State == Tide::Phase::Lost; }, false, true });
-		Stops.Add({ TEXT("result"), 1.f, [this] { Always = nullptr; }, [Board] { const FTideBoard* D = Board(); return D && D->Game.Life == 0 && !D->Unlocked(1); } });
+		Stops.Add({ TEXT("result"), 1.f, [this] { Always = nullptr; }, [Board] { const FTideBoard* D = Board(); return D && D->Game.Life == 0 && !D->Bendable(0); } });
 	}
 	Stops.Append({
 		{ TEXT("again"), .8f, [this] { Press(EKeys::Enter); }, Fresh },
-		{ TEXT("islands_after"), .8f, [this] { Press(EKeys::Escape); }, [Board, bWin] { return Board() && Board()->bSetup && Board()->Unlocked(1) == bWin; } },
+		{ TEXT("islands_after"), .8f, [this] { Press(EKeys::Escape); }, [Board, bWin] { return Board() && Board()->bSetup && Board()->Bendable(0) == bWin; } },
 		{ TEXT("home"), .7f, [this] { Press(EKeys::Escape); Press(EKeys::Escape); }, [this] { return Menu->Current() == EMenu::Title && !Menu->Defense; }, false }
 	});
+}
+
+/** The film: the pages, a few towers by hand, then two late waves on two islands. What stands there then is given, not earned. */
+void AMenuTest::FillTideFilm()
+{
+	const auto Board = [this]() -> FTideBoard* { return Menu->Current() == EMenu::Defense ? Menu->Defense.Get() : nullptr; };
+	const auto Go = [this](FName Id) { return TFunction<void()>([this, Id] { Point(Id); Press(EKeys::Enter); }); };
+	const auto Click = [this](float X, float Y)
+	{
+		return TFunction<void()>([this, X, Y]
+		{
+			Then([this, X, Y] { Menu->MouseMoved(FVector2f(X + (Menu->W - 1920) * .5f, Y) * Player->ViewScale() * Menu->Fit); });
+			Press(EKeys::LeftMouseButton);
+		});
+	};
+	const auto Yes = [Board] { return Board() != nullptr; };
+	/** A crew all along the road, each a different way up. */
+	const auto Crew = [Board](int Most, int Star, int Wave)
+	{
+		return TFunction<void()>([Board, Most, Star, Wave]
+		{
+			FTideBoard* D = Board();
+			if (!D) return;
+			Tide::Match& G = D->Game;
+			static const int Kinds[] = { Tide::Cannon, Tide::Zap, Tide::Ice, Tide::Light, Tide::Fan, Tide::Guard, Tide::Ramp, Tide::Shirt, Tide::Signpost, Tide::Decoy, Tide::Urchin, Tide::Crab, Tide::Whirlpool, Tide::Volume };
+			G.Coins = 100000;
+			int N = int(G.Towers.size());
+			for (int J = 0; J < 4000 && N < Most; ++J)
+			{
+				const Tide::Point P{ 130.f + float(J * 397 % 1220), 190.f + float(J * 211 % 720) };
+				if (G.From(P) > 112 || G.Ground(P) != Tide::Site::Clear) continue;
+				bool bRoom = true;
+				for (const auto& T : G.Towers) bRoom &= Tide::Distance(T.Pos, P) > 118;
+				if (!bRoom) continue;
+				const int I = N == 6 ? G.Hire(Star, P) : G.Build(Kinds[N % UE_ARRAY_COUNT(Kinds)], P);
+				if (I < 0) continue;
+				if (G.Towers[I].Star >= 0) G.Towers[I].Level = 9;
+				else (N % 2 ? G.Towers[I].B : G.Towers[I].A) = 4 + N % 3;
+				++N;
+			}
+			G.Coins = 640; G.Skip(Wave); G.Effects.clear(); D->Selected = -1; D->Page = 0;
+			D->Met = ~0u; D->Card = -1;
+		});
+	};
+	const auto Trick = [this, Board](int Which) { return TFunction<void()>([this, Board, Which]
+	{
+		// The abilities that are ready, one after the other.
+		int N = 0;
+		if (FTideBoard* D = Board()) for (int I = 0; I < int(D->Game.Towers.size()); ++I) if (D->Game.Ability(I) && D->Game.Towers[I].Ready <= 0 && N++ == Which % 2) { D->Unleash(*Menu, I); return; }
+		if (FTideBoard* D = Board()) D->Unleash(*Menu);
+	}); };
+	Stops = {
+		{ TEXT("title"), 1.5f, [] { FGameModes::bShowUnfinished = true; FTideBoard::bAll = true; }, [this] { return Menu->Current() == EMenu::Title; } },
+		{ TEXT("modes"), 1.1f, Go("Modes"), [this] { return Menu->Current() == EMenu::Modes; } },
+		{ TEXT("islands"), 1.7f, Go("TowerDefense"), Yes },
+		{ TEXT("more"), 1.7f, Go("ShelfNext"), Yes },
+		{ TEXT("rules"), 1.9f, Go("Rules"), Yes },
+		{ TEXT("rulesback"), .4f, [this] { Press(EKeys::Escape); }, Yes },
+		{ TEXT("souvenirs"), 1.7f, Go("Souvenirs"), Yes },
+		{ TEXT("souvenirsback"), .4f, [this] { Press(EKeys::Escape); }, Yes },
+		{ TEXT("less"), .5f, Go("ShelfBack"), Yes },
+		{ TEXT("pickisland"), .6f, Go("Island0"), Yes },
+		{ TEXT("start"), .9f, Go("StartTide"), Yes },
+		{ TEXT("money"), .1f, [Board] { if (auto* D = Board()) D->Game.Coins += 1500; }, Yes, false },
+		{ TEXT("cannon"), .5f, Click(1592, 189), Yes },
+		{ TEXT("cannonhere"), .5f, Click(385, 365), Yes },
+		{ TEXT("send"), .8f, [this] { Press(EKeys::SpaceBar); }, Yes },
+		{ TEXT("cannonpanel"), .9f, Click(385, 365), Yes },
+		{ TEXT("up1"), .7f, [this] { Press(EKeys::One); }, Yes },
+		{ TEXT("up2"), .7f, [this] { Press(EKeys::One); }, Yes },
+		{ TEXT("up3"), .9f, [this] { Press(EKeys::One); }, Yes },
+		{ TEXT("trayback"), .3f, Click(1690, 62), Yes },
+		{ TEXT("zap"), .4f, Click(1773, 412), Yes },
+		{ TEXT("zaphere"), .5f, Click(591, 350), Yes },
+		{ TEXT("zappanel"), .6f, Click(591, 350), Yes },
+		{ TEXT("zapups"), 1.f, [this] { for (int I = 0; I < 3; ++I) Press(EKeys::Two); }, Yes },
+		{ TEXT("merge"), .8f, [this] { Press(EKeys::M); }, Yes },
+		{ TEXT("eel"), 4.f, Click(385, 365), Yes },
+		{ TEXT("crew"), .8f, Crew(17, 0, 28), Yes },
+		{ TEXT("wave28"), 9.f, [this] { Press(EKeys::SpaceBar); }, Yes },
+		{ TEXT("trick1"), 2.5f, Trick(0), Yes },
+		{ TEXT("trick2"), 2.5f, Trick(1), Yes },
+		{ TEXT("trick3"), 2.5f, Trick(0), Yes },
+		{ TEXT("backwash"), 3.5f, [this, Board] { if (auto* D = Board()) D->Game.Charge = 30; Press(EKeys::F); }, Yes },
+		{ TEXT("leave"), .4f, [this] { Press(EKeys::Escape); }, Yes, false },
+		{ TEXT("yes"), .5f, [this] { if (Menu->bAsking) Menu->Answer(true); }, Yes, false },
+		{ TEXT("lowtide"), .8f, Go("Island5"), Yes },
+		{ TEXT("medium"), .5f, Go("Level1"), Yes, false },
+		{ TEXT("start2"), .6f, Go("StartTide"), Yes },
+		{ TEXT("crew2"), .8f, Crew(20, 5, 30), Yes },
+		{ TEXT("king"), 12.f, [this] { Press(EKeys::SpaceBar); }, Yes },
+		{ TEXT("trick4"), 2.6f, Trick(1), Yes },
+		{ TEXT("trick5"), 2.6f, Trick(0), Yes },
+		{ TEXT("trick6"), 2.6f, Trick(1), Yes },
+		{ TEXT("end"), 5.f, [this] { Press(EKeys::Tab); }, Yes }
+	};
 }

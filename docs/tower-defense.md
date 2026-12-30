@@ -6,9 +6,11 @@
 
 | | Mouse and keyboard | Gamepad |
 |---|---|---|
-| Pick a tower | Click it on the right, or Q and E | LB, RB |
+| Pick a tower | Click it on the right or drag it onto the island, or Q and E. H shows the heroes | LB, RB |
 | Place it, or choose one that stands | Click | Left stick or D-pad, then A |
 | Upgrade left, right | 1, 2 | X, Y |
+| Next ability that is ready | G, or its button on the island | Right stick up |
+| Whom a tower aims at | T | Right stick down |
 | Merge, sell | M, Delete | LT, right stick pressed |
 | Start a wave, pause | Space | Menu |
 | Backwash, once 30 surfers are down | F | RT |
@@ -26,6 +28,8 @@
 - **Twelve special rules** for a whole game: less pay, all XP at the start, no breaks, bigger big ones, faster surfers, boxes, more bosses, eight towers at most, only some towers (three kinds), and one life.
 - **The game of the day** is the same for everybody: an island, a difficulty and a special rule that follow from the date. Random line-ups won between 4 and 48 of 48 games on each of the first 24 days, so none was impossible.
 - **Twelve souvenirs** (their own page on the island page, and a line in F1 for all or none) come with 2 to 90 stars and then help a little in every game: some XP, two more lives, wet surfers who stay wet, or a life ring that saves the tank once. All together they lift random line-ups on Hard from about a third to about three quarters of the games, so Hard gets friendlier the more of the mode somebody has finished. The game of the day goes without them, and counts how many days in a row somebody won.
+- **Leaving:** a game is saved after every purchase between waves. The island page then has a Continue button, and it goes on with the wave you were in.
+- **Music:** the calm tune between waves, then the coast's battle song, whose parts come in as the road fills up. Bosses have their own part.
 - **Hints:** if the next wave brings somebody none of the towers can hit, a red sign below the start button says so and what to build.
 - **Is any tower useless or a must?** Counted over 3,000 games in which the bot gets five random towers: every one of the 30 paths is in winning teams, from about half to three quarters of the games on Medium and a sixth to two fifths on Hard. Teams without anything against flyers lose more, so the towers that only reach the ground look a bit weaker in that count than they are.
 - **Measuring towers:** `harness/tide/towers.cpp` checks every upgrade, merge, ability, hero, rule and surfer. `towers lab 1` says how each path does against crowds, fast ones, armour, flyers and a boss, `towers merges 2` what a merge is worth, `towers games 1500 2` which towers and heroes the winners had, `towers rules 200 1` how hard each rule is, `towers days 24` the same for the game of the day, and `towers souvenirs 500 2` what the souvenirs do. Each takes less than half a minute.
@@ -36,6 +40,13 @@
 c++ -std=c++20 -O2 -pthread -I Game/Source/WipeoutBuggy harness/tide/play.cpp Game/Source/WipeoutBuggy/Tide{Defense,Islands,Towers,Riders,Attack,Rules,Heroes}.cpp -o /tmp/tide
 /tmp/tide 40
 /tmp/tide scene 4 1 20 12 8119 | python3 harness/tide/draw.py island.png
+```
+
+- **In the browser, also on a phone:** `harness/tideweb` builds the same rules and the same board as one HTML file, with the pictures, sounds and music in it. It needs Emscripten, Pillow, fontTools and ffmpeg. Only the drawing is its own (`page.js`), so whatever changes in the `Tide` files is in both. F1 is a button in the corner there. `play.js` plays whole games with the page's own buttons and says how each wave went, or who is stuck. `look.js` takes a picture of every island and `shoot.js` goes through the pages as a desk, a phone and an upright phone.
+
+```sh
+cd harness/tideweb && make -j4 && python3 pack.py    # out/tide.html
+node play.js out/tide.html /tmp/game 3 1 7            # island 3, Medium, the seventh random player
 ```
 
 - **Tests in the real game:** `Test-Menus.ps1 -Tests tide,tidewin,tidelose` builds and merges, wins a whole game with mouse and keys, and loses one.
