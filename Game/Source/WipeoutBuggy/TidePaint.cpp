@@ -872,10 +872,10 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	{
 		if (Game.Play)
 		{
-			P.Circle({X+960,500},52,Mustard,6,Ink); P.Star({X+960,500},32,Cream);
-			P.Text(FString::Printf(TEXT("Medal: %s"),UTF8_TO_TCHAR(Game.Rule().Name)),{X+1030,482},EFont::Sign,31,Mustard);
+			P.Circle({X+960,516},38,Mustard,5,Ink); P.Star({X+960,516},24,Cream);
+			P.Text(FString::Printf(TEXT("Medal: %s"),UTF8_TO_TCHAR(Game.Rule().Name)),{X+1012,498},EFont::Sign,31,Mustard);
 		}
-		else for (int I=0; I<3; ++I) P.Star({X+840+I*120,500},42,I<Best[Island][Level]?Mustard:Ink);
+		else for (int I=0; I<3; ++I) P.Star({X+864+I*96,518},35,I<Best[Island][Level]?Mustard:Ink);
 		P.Text(WonLine(),{X+960,566},EFont::Bold,29,Cream,EAlign::Center);
 	}
 	else { P.Text(TEXT("For next time"),{X+960,486},EFont::ExtraBold,27,Mustard,EAlign::Center); P.Wrapped(Advice(),{X+530,524},860,EFont::Bold,29,Cream,1.1f,EAlign::Center); }
