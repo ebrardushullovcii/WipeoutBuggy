@@ -525,7 +525,7 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	Spots.End();
 	if (Me().HasUnwrittenProgress() || FGameSettings::Get().bUnsaved || FRoundSave::Get().bUnsaved)
 	{
-		const FString S = TEXT("The game can't save right now. Is the disk full? It keeps trying.");
+		const FString S = TEXT("Can't save. Check free space and folder permissions. The game will retry.");
 		const float SW = Measure(S, Font(EFont::Bold, 28)).X;
 		const float Y = IsPrep() ? 112.f : H - 92.f; // there the big buttons are at the bottom
 		P.Plate(EPlate::Red, { (W - SW) * .5f - 40, Y }, { SW + 80, 72 });

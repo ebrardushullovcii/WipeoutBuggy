@@ -382,7 +382,7 @@ void FRaceSettings::Paint(FPainter& Whole, float InW, float InH, float Dt)
 	if (Page == ButtonPage) Buttons(P); else Rows(P, Here);
 	Button(P, "Reset", EPlate::Cream, { L.X + 28, L.Y + Size.Y - 90 }, { 358, 64 }, TEXT("Reset this page"), 26, [this] { AskReset(); }, KeyReset, true, true);
 	const bool bUnsaved = FGameSettings::Get().bUnsaved;
-	P.Text(bUnsaved ? TEXT("Can't save. Is the disk full?") : TEXT("Saved right away"), { L.X + Size.X - 34, L.Y + Size.Y - 78 }, EFont::ExtraBold, 27, bUnsaved ? Mustard : Hex(0xE4D09B), EAlign::Right);
+	P.Text(bUnsaved ? TEXT("Can't save. Check space and permissions.") : TEXT("Saved right away"), { L.X + Size.X - 34, L.Y + Size.Y - 78 }, EFont::ExtraBold, 27, bUnsaved ? Mustard : Hex(0xE4D09B), EAlign::Right);
 	Preview(P, Here);
 
 	float X = 30;

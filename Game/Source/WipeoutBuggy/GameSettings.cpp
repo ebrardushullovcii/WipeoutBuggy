@@ -12,6 +12,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "SpeedSwitches.h"
+#include "UnrealEngine.h"
 
 using namespace Sign;
 
@@ -37,9 +38,26 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 	TArray<TPair<int32, FString>> Sizes;
 	for (const FIntPoint& R : Resolutions()) Sizes.Add({ R.X * 10000 + R.Y, FString::Printf(TEXT("%d × %d"), R.X, R.Y) });
 	const UGameUserSettings* Now = GEngine ? GEngine->GetGameUserSettings() : nullptr;
-	const FIntPoint Size = Now ? Now->GetScreenResolution() : FIntPoint(1920, 1080);
-	const int32 Mode = Now ? (Now->GetFullscreenMode() == EWindowMode::Fullscreen ? 0 : Now->GetFullscreenMode() == EWindowMode::WindowedFullscreen ? 1 : 2) : 1;
-	if (!Sizes.ContainsByPredicate([&](const auto& S) { return S.Key == Size.X * 10000 + Size.Y; })) Sizes.Add({ Size.X * 10000 + Size.Y, FString::Printf(TEXT("%d × %d"), Size.X, Size.Y) });
+	const FIntPoint Desktop = Now ? Now->GetDesktopResolution() : FIntPoint(0, 0);
+	const auto AddSize = [&Sizes](const FIntPoint& R)
+	{
+		if (R.X > 0 && R.Y > 0 && !Sizes.ContainsByPredicate([&](const auto& O) { return O.Key == R.X * 10000 + R.Y; }))
+			Sizes.Add({ R.X * 10000 + R.Y, FString::Printf(TEXT("%d × %d"), R.X, R.Y) });
+	};
+	AddSize(Desktop);
+	FIntPoint Size = Now ? Now->GetScreenResolution() : FIntPoint(1920, 1080);
+	int32 Mode = Now ? int32(Now->GetFullscreenMode()) : 1;
+	// After undocking, Unreal's ini may describe a monitor that is no longer there.
+	// A custom window size is valid, but don't put a missing fullscreen mode back in the list.
+	const bool bFits = Desktop.X > 0 && Desktop.Y > 0 && Size.X <= Desktop.X && Size.Y <= Desktop.Y;
+	if (Desktop.X > 0 && Desktop.Y > 0 && (Size.X <= 0 || Size.Y <= 0 || (Mode == 2 ? !bFits :
+		!Sizes.ContainsByPredicate([&](const auto& O) { return O.Key == Size.X * 10000 + Size.Y; }))))
+	{
+		Size = Desktop;
+		Mode = 1;
+	}
+	if (Size.X <= 0 || Size.Y <= 0) Size = FIntPoint(1280, 720);
+	AddSize(Size);
 
 	All = {
 		{ TEXT("Comfort"), {
@@ -236,11 +254,9 @@ namespace
 void FGameSettings::ReadWindow()
 {
 	if (!Preview.IsEmpty() || !GEngine || !FApp::CanEverRender() || FApp::IsUnattended() || FSafeFile::IsTest()) return;
-	const UGameUserSettings* S = GEngine->GetGameUserSettings();
-	if (!S) return;
-	const FIntPoint Size = S->GetScreenResolution();
+	const FIntPoint Size(GSystemResolution.ResX, GSystemResolution.ResY);
 	if (Size.X <= 0 || Size.Y <= 0) return;
-	const int32 Mode = int32(S->GetFullscreenMode());
+	const int32 Mode = int32(GSystemResolution.WindowMode);
 	const int32 Code = Mode == 1 ? Num("res") : Size.X * 10000 + Size.Y;
 	Values.Add("mode", Mode);
 	Values.Add("res", Code);
@@ -261,7 +277,20 @@ void FGameSettings::FinishPicture(bool bKeep, UWorld* World)
 	if (Preview.IsEmpty()) return;
 	if (bKeep) for (const auto& One : Preview) Values.Add(One.Key, One.Value);
 	Preview.Reset();
-	if (!bKeep) { ShowPicture(Num("mode"), DisplaySize(Num("mode"), Num("res"))); return; }
+	if (!bKeep)
+	{
+		// Unreal also notes windowed resizes on the settings object. Put its fields
+		// back before a later save (including shutdown) can pick them up.
+		if (GEngine && FApp::CanEverRender() && !FApp::IsUnattended() && !FSafeFile::IsTest())
+			if (UGameUserSettings* S = GEngine->GetGameUserSettings())
+			{
+				S->SetScreenResolution(FIntPoint(Num("res") / 10000, Num("res") % 10000));
+				S->SetFullscreenMode(PictureMode(Num("mode")));
+				S->ConfirmVideoMode();
+			}
+		ShowPicture(Num("mode"), DisplaySize(Num("mode"), Num("res")));
+		return;
+	}
 	bPicture = true;
 	ApplyPicture();
 	Apply(World);
@@ -335,7 +364,9 @@ void FGameSettings::Start(UWorld* World)
 {
 	FirstQuality();
 	// A computer that got its quality at the first start gets it again at every start, because Unreal doesn't save Fast. Its screen is only touched once the player changed the picture.
-	if ((bPicture || Raw->HasField(TEXT("firstQuality"))) && !FSafeFile::IsTest() && (!FApp::IsUnattended() || FFirstStart::IsAllowed())) ApplyPicture(bPicture, !bStarted);
+	if ((bPicture || Raw->HasField(TEXT("firstQuality"))) && !FSafeFile::IsTest() && (!FApp::IsUnattended() || FFirstStart::IsAllowed())) ApplyPicture(bPicture, !bStarted && !FParse::Param(FCommandLine::Get(), TEXT("windowed")));
+	// Unreal already opened the requested rescue window. Don't undo it with Settings.json.
+	if (!bStarted && FParse::Param(FCommandLine::Get(), TEXT("windowed"))) ReadWindow();
 	bStarted = true;
 	Apply(World);
 }

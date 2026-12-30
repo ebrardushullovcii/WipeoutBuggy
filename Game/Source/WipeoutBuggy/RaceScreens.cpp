@@ -133,7 +133,7 @@ int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	if (IsModal() && !Settings.IsOpen()) Spots.DrawDuck(P, Dt, FGameSettings::Live.bCalm ? 0.0 : Now);
 	if (const UProfile* Mine = UProfile::Get(Race); Mine && Mine->HasUnwrittenProgress())
 	{
-		const FString Line = TEXT("Can't save progress. Check disk space. The game will retry.");
+		const FString Line = TEXT("Can't save. Check free space and folder permissions. The game will retry.");
 		const float Wide = Measure(Line, Font(EFont::Bold, 27)).X + 44.f;
 		P.Plate(EPlate::Red, { (W - Wide) * .5f, H - 74.f }, { Wide, 60.f });
 		P.Text(Line, { W * .5f, H - 62.f }, EFont::Bold, 27, Cream, EAlign::Center);
