@@ -609,8 +609,11 @@ void ATideCrew::DrawThings()
 		switch (X.What)
 		{
 		case Tide::Item::Snowman: case Tide::Item::Fridge: Fx.Snowman(Where, Yaw, SurferSize); break;
-		case Tide::Item::Tornado: Fx.Tornado(Where, Wide * .7f, Wide * 1.9f, float(Clock)); break;
-		case Tide::Item::Cloud: if (Turn % 6 == 0) Fx.Cloud(Where + FVector(0, 0, 1300)); break; // each puff stays for a second
+		case Tide::Item::Tornado: // slim, because from above a wide one hides who's in it
+			Fx.Tornado(Where, Wide * .36f, Wide * 2.2f, float(Clock));
+			if (Turn % 7 == 0) Fx.Ring(Where + FVector(0, 0, 40), Wide * .8f, FLinearColor(.75f, .9f, 1.f), .35f);
+			break;
+		case Tide::Item::Cloud: if (Turn % 6 == 0) Fx.Cloud(Where + FVector(0, 0, 1300), .45f); break; // each puff stays for a second
 		case Tide::Item::Wave: { FFxWave W; W.At = Where; W.Yaw = Yaw; W.Size = Wide / 420.f; W.Rise = FMath::Min(1.f, 3.f * X.Life / FMath::Max(X.Total, .1f)); Fx.Wave(W); break; }
 		default: break;
 		}
