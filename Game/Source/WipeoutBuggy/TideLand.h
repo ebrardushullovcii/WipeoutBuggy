@@ -40,6 +40,9 @@ public:
 	/** For the F1 test menu, 1 is how it was made. How many plants there are, and how many things lie on the beach. */
 	static inline float Plants = 1.f;
 	static inline float Finds = 1.f;
+	static inline float Strokes = 1.f;
+	/** Builds the island that's standing once more, with these values. */
+	static void Again();
 
 private:
 	struct FSpot { float In = 0, Road = 1e6f, Along = 0, Side = 0, Pool = 1e6f; };
@@ -69,6 +72,9 @@ private:
 	TMap<FString, TArray<FTransform>> Waiting;
 	struct FLow { TWeakObjectPtr<UInstancedStaticMeshComponent> In; int32 Index; FTransform At; };
 	TArray<FLow> Lows;
+	/** Where towers stand, so that nothing grows through them when the island is built again. */
+	TMap<FVector2D, float> Rooms;
+	FTimerHandle Wait;
 	FRandomStream Dice;
 
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Ground;

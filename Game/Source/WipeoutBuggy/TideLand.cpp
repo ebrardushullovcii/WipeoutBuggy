@@ -24,6 +24,8 @@
 #include "PhysicsEngine/BodySetup.h"
 #include "StaticMeshAttributes.h"
 #include "StaticMeshResources.h"
+#include "TimerManager.h"
+#include "TunePanel.h"
 
 namespace TideGround
 {
@@ -34,7 +36,7 @@ namespace TideGround
 	/** Close lines where people play, wider and wider ones out in the sea. */
 	TArray<float> Lines(float Low, float From, float To, float Most)
 	{
-		constexpr float Fine = 42.f;
+		constexpr float Fine = 37.f;
 		TArray<float> Out, Before;
 		for (float P = From - Fine, Step = Fine; P > Low; Step = FMath::Min(Step * 1.07f, 190.f), P -= Step) Before.Add(P);
 		Before.Add(Low);
@@ -95,7 +97,7 @@ namespace TideGround
 		TArray<FKind> Trees, Bushes, Dune, Cover, Flowers, Rocks, Stacks;
 		TArray<FHome> Homes;
 		TArray<FFind> Finds;
-		int32 Groves = 20, Blades = 950, Drifts = 26;
+		int32 Groves = 20, Blades = 2300, Drifts = 26;
 		/** Another material for the road, where the ground's own would hide it. */
 		const TCHAR* Road = nullptr;
 	};
@@ -134,7 +136,7 @@ namespace TideGround
 	}
 	FTheme Desert()
 	{
-		FTheme T{ RedGround, 0xc98a55, 0xe9b26a, 0xb87446, 0xf6d894, 0xfff0b8, 0xd9b070, 0xe6c080, 0xc09a68, 0x9a4a34, 0xb8603f, 0x6e2f28, 0x8c4230, .5f, 1, 1, 0, Red };
+		FTheme T{ RedGround, 0xc98a55, 0xe9b26a, 0xb87446, 0xf6d894, 0xfff0b8, 0xd9b070, 0xe6c080, 0xc09a68, 0xe39a66, 0xf6c48c, 0xa85c3c, 0xc47a50, .5f, 1, 1, 0, Red };
 		T.Trees = { { TEXT("Maps/Redwater/Plants/Joshua_##_LOD0"), 2, 1.f, 1.35f, 20 }, { TEXT("Plants/Saguaro_##_LOD0"), 3, 1.f, 1.5f, 10 } };
 		T.Bushes = { { TEXT("Maps/Redwater/Plants/Paddle_##_LOD0"), 3, .7f, 1.1f, 5 }, { TEXT("Maps/Redwater/Plants/Barrel_##_LOD0"), 3, .8f, 1.3f, 5 }, { TEXT("Maps/Redwater/Plants/Ocotillo_##_LOD0"), 2, .7f, 1.f, 5 } };
 		T.Dune = { { TEXT("Plants/Agave_##_LOD0"), 6, 1.f, 1.8f, 10 } };
@@ -145,14 +147,16 @@ namespace TideGround
 		T.Homes = { { { RED("Mining_house_0") }, .72f, -672, 7, 0 }, { { RED("Mining_house_1") }, .72f, -672, 7, 0 }, { { TEXT("Map/Wind_pump") }, .8f, 10, 4, 20 }, { { RED("Red_rock_balanced_2") }, 1.f, 30, 5, 0 }, { { RED("Mining_house_2") }, .72f, -672, 7, 0 } };
 		T.Finds = { { { RED("Whale_skeleton") }, .42f, 1, 9, EWhere::Sand }, { { RED("Deck_chairs") }, 1.2f, 4, 3.6f, EWhere::Sand }, { { RED("Bathtub") }, 1.6f, 2, 4, EWhere::Sand }, { { RED("Rain_barrels") }, 1.3f, 4, 3, EWhere::Rim }, { { RED("Red_rock_balanced_0") }, .6f, 3, 4, EWhere::Rim },
 			{ { TEXT("Map/Parasol_1") }, 1.6f, 4, 3.6f, EWhere::Sand }, { { RED("Rowing_boat_#") }, 1.5f, 3, 4, EWhere::Sand }, { { RED("Sign_no_diving") }, 1.f, 1, 3.5f, EWhere::Sand, true }, { { RED("Drum_buoy_#") }, 1.2f, 4, 4, EWhere::Water } };
-		T.Groves = 13; T.Blades = 420; T.Drifts = 18;
+		T.Groves = 15; T.Blades = 900; T.Drifts = 18;
 		T.Road = TEXT("Materials/MI_Ground_Dirt"); // Redwater blows pale sand over its hard ground, and from up here that looks like stripes on the road
 		return T;
 	}
 	FTheme Canyon()
 	{
 		FTheme T = Desert(); T.Road = nullptr;
-		T.LawnA = 0xb85a3c; T.LawnB = 0xd9835a; T.Shade = 0x94402f; T.LawnAlpha = 0; T.RoadAlpha = 1; T.TrailA = 0xf0cc88; T.TrailB = 0xffe8a8; T.MudA = 0x7a3528; T.MudB = 0x8c4230;
+		T.Ground = TEXT("Materials/MI_Ground_Dirt"); // red earth all over, without Redwater's stripes of blown sand
+		T.LawnA = 0xd58058; T.LawnB = 0xeeb084; T.Shade = 0xbc664a; T.TrailA = 0xf4d79c; T.TrailB = 0xfff0c0; T.MudA = 0x8a4634; T.MudB = 0xb06a48;
+		T.SandA = 0xf3dcb0; T.SandB = 0xfcebc8; T.WetA = 0xd8b98c; T.WetB = 0xe4c79c;
 		T.Stacks = { { RED("Red_butte_#"), 3, .16f, .26f, 0 } };
 		return T;
 	}
@@ -217,6 +221,7 @@ void ATideLand::Clear()
 
 void ATideLand::Show(int32 Which)
 {
+	if (Which != Map) Rooms.Reset();
 	Clear();
 	const double Start = FPlatformTime::Seconds();
 	Map = FMath::Clamp(Which, 0, Tide::Maps - 1);
@@ -230,6 +235,7 @@ void ATideLand::Show(int32 Which)
 	Grow();
 	Finish();
 	Fill();
+	for (const auto& R : TMap<FVector2D, float>(Rooms)) MakeRoom(R.Key, R.Value, true);
 	UE_LOG(LogTemp, Display, TEXT("Tide: island %d stands after %.0f ms, %d plants and things of %d kinds"), Map, (FPlatformTime::Seconds() - Start) * 1000., Taken.Num(), Things.Num());
 }
 
@@ -296,14 +302,14 @@ float ATideLand::Rise(FVector2D World, const FSpot& S) const
 	// Water nobody can build on: the sea comes up in it.
 	if (S.Pool < 4.f) Z = FMath::Lerp(Water - 1.1f, Z, Smooth(-2.2f, .9f, S.Pool + .3f * V.N));
 	// Where a road leaves the land, it goes on over a bar of sand.
-	if (S.Along > 16.f) Z = FMath::Max(Z, -.16f - .24f * FMath::Max(S.Road - Half - 1.2f, 0.f) + .04f * V.N);
+	if (S.Along > 16.f) Z = FMath::Max(Z, -.16f - .24f * FMath::Max(S.Road - Half - 1.2f, 0.f) + .04f * V.N - 2.2f * Smooth(34.f, 16.f, S.Along) * Smooth(1.f, -3.f, S.In));
 	// Turf bulges a little where the road was cut into it.
 	Z += .13f * Smooth(Half + .5f, Half + 1.4f, S.Road) * Smooth(Half + 3.2f, Half + 1.4f, S.Road) * Smooth(-1.f, 2.f, S.In);
 	// The road is pressed into the meadow, with a soft bank on both sides.
 	const float Bed = FMath::Min(Z, FMath::Max(-Deep + .02f * V.N, Water - .3f));
-	const bool bBridge = S.Along > 16.f;
+	const float Bridge = FMath::Max(Smooth(16.f, 34.f, S.Along), Smooth(-3.f, 1.f, S.In));
 	const float Way = Smooth(Half + 1.5f, Half - .2f, S.Road + .22f * V.N + .1f * V.Q);
-	return FMath::Lerp(Z, bBridge ? -Deep + .02f * V.N : Bed, Way) * 100.f;
+	return FMath::Lerp(Z, FMath::Lerp(Bed, -Deep + .02f * V.N, Bridge), Way) * 100.f;
 }
 
 FLinearColor ATideLand::Paint(FVector2D World, const FSpot& S, float Up, float Steep) const
@@ -318,23 +324,26 @@ FLinearColor ATideLand::Paint(FVector2D World, const FSpot& S, float Up, float S
 	FLinearColor Sand = Mix(Hex(L.SandA), Hex(L.SandB), Smooth(-.6f, .6f, M + .4f * N + .3f * Q));
 	Sand = Mix(Sand, Mix(Hex(L.WetA), Hex(L.WetB), Smooth(-.5f, .5f, N + Q)), Smooth(.42f, .16f, H0 + .06f * N) * Smooth(-.9f, -.25f, H0));
 	Sand = Mix(Sand, Hex(L.DeepC), Smooth(-1.5f, -6.f, H0));
+	// Seen from 400 m, soft paint looks out of focus next to the towers. So every point gets a dab of its own, longer along the wind, like the tips of the grass.
+	const auto Dab = [](float P, float R) { const float K = FMath::Sin(P * 127.1f + R * 311.7f) * 43758.547f; return K - FMath::FloorToFloat(K); };
+	const float Grit = Dab(FMath::RoundToFloat(World.X / 37.f), FMath::RoundToFloat(World.Y / 37.f)) - .5f, Tuft = Dab(FMath::FloorToFloat((World.X + World.Y) / 90.f), FMath::FloorToFloat((World.X - World.Y) / 210.f)) - .5f;
+	Grass = Grass * (1.f + .30f * Grit + .22f * Tuft);
+	Sand = Sand * (1.f + .09f * Grit);
 	Grass.A = L.LawnAlpha; Sand.A = L.SandAlpha;
 	// Grass gives way to sand where the ground starts to fall.
 	FLinearColor C = Mix(Grass, Sand, Smooth(1.1f, -.9f, S.In + 1.1f * M + .8f * N + .35f * Q));
 	// The road: warm trail, darker tracks, a ragged earthy rim.
-	FLinearColor Trail = Mix(Hex(L.TrailA), Hex(L.TrailB), Smooth(-.8f, .68f, M + .46f * N));
+	FLinearColor Trail = Mix(Hex(L.TrailA), Hex(L.TrailB), Smooth(-1.5f, .5f, M + .46f * N));
 	const float A = S.Along, T = S.Side;
-	// Two pairs of tracks that wander a little, and a paler crown between them
-	for (const float Lane : { -1.f, 1.f })
-	{
-		const float Ruts = FMath::Abs(FMath::Abs(T - Lane * 1.75f + .3f * FMath::Sin(A * .21f + Lane) + .16f * FMath::Sin(A * .49f)) - .95f);
-		Trail = Mix(Trail, Mud, .42f * Smooth(.5f, .08f, Ruts) * Smooth(-1.1f, .2f, N + M + .3f * Q + .3f * Lane));
-	}
+	// Two tyre tracks that wander a little and fade in and out, and a paler crown between them. More of them look like planks from high up.
+	const float Ruts = FMath::Abs(FMath::Abs(T + .45f * FMath::Sin(A * .21f) + .2f * FMath::Sin(A * .49f)) - 1.65f);
+	Trail = Mix(Trail, Mud, .5f * Smooth(.75f, .2f, Ruts + .25f * Q) * Smooth(-1.3f, .2f, N + M + .3f * Q));
+	Trail = Trail * (1.f + .16f * Grit);
 	Trail.A = L.RoadAlpha;
 	FLinearColor Rim = Mud; Rim.A = L.RoadAlpha;
-	const float Edge = S.Road + .3f * N + .16f * Q + .2f * M, Dry_ = Smooth(.15f, .75f, H0);
-	C = Mix(C, Rim, .72f * Dry_ * Smooth(Half + 1.35f, Half + .1f, Edge));
-	C = Mix(C, Trail, Dry_ * Smooth(Half + .45f, Half - .55f, Edge) * FMath::Lerp(1.f, .72f, Smooth(-Water - .2f, .3f, H0)));
+	const float Edge = S.Road + .16f * N + .14f * Q + .16f * Grit, Dry_ = Smooth(.15f, .75f, H0);
+	C = Mix(C, Rim, .85f * Dry_ * Smooth(Half + .8f, Half + .35f, Edge));
+	C = Mix(C, Trail, Dry_ * Smooth(Half + .12f, Half - .28f, Edge) * FMath::Lerp(1.f, .72f, Smooth(-Water - .2f, .3f, H0)));
 	if (S.Pool < 5.f) C = Mix(C, Sand, Smooth(2.4f, .9f, S.Pool + .5f * N));
 	const float Alpha = FMath::Clamp(C.A, 0.f, 1.f);
 	// The big maps' ground keeps its colours as plain light, and the paint material makes them deeper once more. Without the same step the island looks pale next to them.
@@ -414,8 +423,15 @@ void ATideLand::BuildGround()
 	Ground = NewObject<UStaticMeshComponent>(this);
 	Ground->SetupAttachment(RootComponent);
 	Ground->SetStaticMesh(Made);
-	Ground->SetMaterial(0, Cast<UMaterialInterface>(Asset(Theme(Map).Ground)));
-	if (Paved) Ground->SetMaterial(1, Cast<UMaterialInterface>(Asset(Paved)));
+	const auto Worn = [this](const TCHAR* Name)
+	{
+		// The paint's own mottling is made for a driver's eyes. From up here a finer and fainter one looks sharper.
+		UMaterialInstanceDynamic* Paint = UMaterialInstanceDynamic::Create(Cast<UMaterialInterface>(Asset(Name)), this);
+		if (Paint) { Paint->SetScalarParameterValue("Freq", 1.7f * Strokes); Paint->SetScalarParameterValue("Mottle", .6f); }
+		return Paint;
+	};
+	Ground->SetMaterial(0, Worn(Theme(Map).Ground));
+	if (Paved) Ground->SetMaterial(1, Worn(Paved));
 	Ground->SetCollisionProfileName("BlockAll");
 	Ground->SetCanEverAffectNavigation(false);
 	Ground->RegisterComponent();
@@ -524,11 +540,11 @@ void ATideLand::Furnish()
 		for (const TCHAR* Part : { TEXT("Map/Reef_runner_landing_ship"), TEXT("Map/Reef_runner_sail_and_pennants") }) Put(Part, C, Yaw, 1.f, 0.f, false, Level);
 		Take(C, 23.f);
 		// Small stones along both sides of the road
-		for (float Along = 100.f; Along < Road.Length - 60.f; Along += Any(4.f, 16.f))
+		for (float Along = 100.f; Along < Road.Length - 60.f; Along += Any(3.f, 9.f))
 		{
-			const float Side = Dice.FRand() < .5f ? -1.f : 1.f; const Tide::Point P = Road.At(Along), S = Road.Side(Along); const float Off = Any(38.f, 45.f) * Side;
+			const float Side = Dice.FRand() < .5f ? -1.f : 1.f; const Tide::Point P = Road.At(Along), S = Road.Side(Along); const bool bMiddle = Dice.FRand() < .18f; const float Off = (bMiddle ? Any(-3.f, 3.f) : Any(36.f, 43.f)) * Side;
 			const FVector2D Q = ToWorld({ P.X + S.X * Off, P.Y + S.Y * Off });
-			if (Look(Q).Road > 4.4f) Put(FString::Printf(TEXT("Map/Shingle_0%d"), Dice.RandHelper(5)), Q, Any(0, 360), Any(.35f, .95f), 2.f, true);
+			if (bMiddle || Look(Q).Road > 4.1f) Put(FString::Printf(TEXT("Map/Shingle_0%d"), Dice.RandHelper(5)), Q, Any(0, 360), bMiddle ? Any(.3f, .6f) : Any(.5f, 1.3f), 2.f, true);
 		}
 		// Flags show where the road comes ashore, stakes stand on the outside of its bends.
 		for (const float Side : { -1.f, 1.f })
@@ -646,7 +662,7 @@ void ATideLand::Grow()
 		++Done; Plant(S.In < -1.2f ? L.Dune : L.Bushes, P); Taken.Emplace(P, .8f);
 	}
 	// Fine grass everywhere, thicker in patches, thin where the grass is short, and never on the road.
-	for (int32 Try = 0, Done = 0; Try < 16000 && Done < L.Blades * Plants; ++Try)
+	for (int32 Try = 0, Done = 0; Try < 40000 && Done < L.Blades * Plants; ++Try)
 	{
 		P = Where(); const FSpot S = Look(P); const FWaves V(P, Map);
 		if (S.In < -1.2f || S.Road < 6.3f || S.Pool < 1.4f) continue;
@@ -696,6 +712,7 @@ void ATideLand::Finish()
 void ATideLand::MakeRoom(FVector2D Board, float Radius, bool bRoom)
 {
 	const FVector2D P = ToWorld(Board);
+	if (bRoom) Rooms.Add(Board, Radius); else Rooms.Remove(Board);
 	for (const FLow& L : Lows)
 	{
 		if (FVector2D::DistSquared(FVector2D(L.At.GetLocation()), P) > FMath::Square(Radius) || !L.In.IsValid()) continue;
@@ -717,3 +734,22 @@ void ATideLand::Fill()
 	if (auto* Look_ = Cast<UMaterialParameterCollection>(FSoftObjectPath(TEXT("/Game/Art/Materials/MPC_Water.MPC_Water")).TryLoad()))
 		if (UMaterialParameterCollectionInstance* Now = World->GetParameterCollectionInstance(Look_)) Now->SetScalarParameterValue("SeaLevel", Level);
 }
+
+/** Building takes about a second, so it waits until the slider rests. */
+void ATideLand::Again()
+{
+	for (TObjectIterator<ATideLand> It; It; ++It)
+	{
+		ATideLand* L = *It; UWorld* World = L->GetWorld();
+		if (!World || !World->IsGameWorld() || L->Map < 0) continue;
+		World->GetTimerManager().SetTimer(L->Wait, FTimerDelegate::CreateWeakLambda(L, [L] { L->Show(L->Map); }), .4f, false);
+	}
+}
+
+static FTunePageMaker TideLandPage(TEXT("Tower Defense: islands"), 74, [](FTunePage& P, UTunePanel&)
+{
+	P.Group = ETuneGroup::Rounds;
+	P.Number(TEXT("Plants on the island"), TEXT("%"), "TidePlants", 10, 0, 200, 0, [] { return ATideLand::Plants * 100.; }, [](double V) { const float New = float(V * .01); if (New != ATideLand::Plants) { ATideLand::Plants = New; ATideLand::Again(); } }).Starts(100);
+	P.Number(TEXT("Things lying on the beach"), TEXT("%"), "TideFinds", 10, 0, 300, 0, [] { return ATideLand::Finds * 100.; }, [](double V) { const float New = float(V * .01); if (New != ATideLand::Finds) { ATideLand::Finds = New; ATideLand::Again(); } }).Starts(100);
+	P.Number(TEXT("How fine the brush strokes on the ground are"), TEXT("%"), "TideStrokes", 10, 40, 300, 0, [] { return ATideLand::Strokes * 100.; }, [](double V) { const float New = float(V * .01); if (New != ATideLand::Strokes) { ATideLand::Strokes = New; ATideLand::Again(); } }).Starts(100);
+});
