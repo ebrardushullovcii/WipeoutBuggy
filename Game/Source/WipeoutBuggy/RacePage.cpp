@@ -1,4 +1,6 @@
 // The race's two pages of the F1 menu, and the way to the race from the coast.
+#include "BuggyPawn.h"
+#include "CarModels.h"
 #include "Challenges.h"
 #include "Finds.h"
 #include "GameData.h"
