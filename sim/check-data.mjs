@@ -557,7 +557,7 @@ else {
 // ---------------------------------------------------------------- the rivals in races
 
 // What the owner decided on 28 December about how fast rivals may be, see docs/decisions.md. The rest is counted, see docs/balance.md.
-{
+if (table('race_rules').length) {
   const rule = n => table('race_rules').find(r => r.Name === n), hold = (n, ok, what, fix) => { const r = rule(n); if (r) need(ok(r.Value), at('race_rules', r), what, fix); };
   hold('SpeedAhead', v => v >= .98 && v <= 1.02, 'Rivals ahead race properly, about as fast as the player.', 'Keep it near 1.');
   hold('SpeedFarAhead', v => v >= .88, 'Rivals far ahead would wait for the player again.', 'Keep at least 0.88. Use RivalPace in race_tracks to make a race easier.');
