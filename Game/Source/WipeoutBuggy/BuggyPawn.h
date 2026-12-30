@@ -337,6 +337,7 @@ private:
 	/** Where it was put back from for being stuck, so the next time at the same place it lands farther away. */
 	PutBack::FTroubles Caught;
 	PutBack::FNowhere GotNowhere;
+	/** Whether its hops get it anywhere when it lies around. */ PutBack::FWedged Wedged;
 	float SafeTimer = 0.f, StuckTime = 0.f, LyingTime = 0.f, HardTime = 0.f, LastRecovery = -100.f, HopRest = 0.f;
 	int32 Hops = 0;
 

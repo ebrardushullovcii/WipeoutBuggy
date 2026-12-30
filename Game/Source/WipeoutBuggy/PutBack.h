@@ -63,6 +63,22 @@ namespace PutBack
 		float Time = -1.f;
 	};
 
+	/**
+	 * Seconds after which a car counts as wedged: it lay around, got its hop, and the hop took it nowhere. Zero is the game as it was: every half a second the
+	 * next hop came, and each one set the clocks for a stuck car back, so a car under a low ceiling stayed there for good. A line on the F1 page about driving.
+	 */
+	inline float WedgedSeconds = 2.f;
+	/** Looks at what a hop did. In the open even a car on its roof gets more than a metre up, so only something above or around it can keep it in its place. */
+	struct FWedged
+	{
+		/** True in the moment the seconds are over. bHopped: the car just got a hop for lying around. bStands: at least three wheels on the ground, and upright. */
+		bool Tick(const FVector& At, float Dt, bool bHopped, bool bStands);
+		void Reset() { Time = -1.f; }
+	private:
+		FVector From = FVector::ZeroVector;
+		float Time = -1.f, Stood = 0.f;
+	};
+
 	enum class ERoom { Unsafe, Short, Open };
 
 	/** One budget shared by the latest spot, its way back and all older spots. */

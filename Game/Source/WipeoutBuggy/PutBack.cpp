@@ -59,6 +59,21 @@ namespace
 }
 #endif
 
+bool PutBack::FWedged::Tick(const FVector& At, float Dt, bool bHopped, bool bStands)
+{
+	// A hop starts at 5.2 m/s, which is 1.4 m up. A car that climbs, slides, falls or is pushed along is this far away at some moment too, and then it isn't held.
+	constexpr float Within = 60.f, Enough = 0.4f;
+	if (WedgedSeconds <= 0.f) { Time = -1.f; return false; }
+	if (Time < 0.f) { if (!bHopped) return false; From = At; Time = Stood = 0.f; return false; }
+	// Back on its wheels: from here on it's an ordinary car, and the other clocks look after it.
+	Stood = bStands ? Stood + Dt : 0.f;
+	if (Stood > Enough || FVector::DistSquared(At, From) > Within * Within) { Time = -1.f; return false; }
+	Time += Dt;
+	if (Time < WedgedSeconds) return false;
+	Time = -1.f;
+	return true;
+}
+
 bool PutBack::FNowhere::Tick(const FVector& At, float Dt, bool bTries, float Speed)
 {
 	// A car that drives on at walking pace is 1.5 m away after the seconds are over, and a car that hops or is put back is faster or farther than this at once.
@@ -192,6 +207,7 @@ namespace PutBackLines
 		P.Number(TEXT("Stuck at a rail or a rock: put the car back where it has this much open ground ahead, 0 for the last good spot whatever is ahead"), TEXT("m"), "PutBackAhead", 1, 0, 20, 0, [] { return double(PutBack::Ahead); }, [](double V) { PutBack::Ahead = float(V); }).Starts(7).EveryCar();
 		P.Number(TEXT("Going nowhere counts as stuck from this much gas, 50 is the game before a light press counted"), TEXT("%"), "StuckGas", 5, 5, 100, 0, [] { return double(PutBack::Gas * 100.f); }, [](double V) { PutBack::Gas = float(V / 100.); }).Starts(20).EveryCar();
 		P.Number(TEXT("Gas pressed and getting nowhere, like a car that rocks against a wall: stuck after this many seconds, 0 for only a car that stands still"), TEXT("s"), "StuckNowhere", .5, 0, 10, 1, [] { return double(PutBack::NowhereSeconds); }, [](double V) { PutBack::NowhereSeconds = float(V); }).Starts(2.5).EveryCar();
+		P.Number(TEXT("Wedged under something, so that its hops get it nowhere: put the car back after this many seconds, 0 for never"), TEXT("s"), "StuckWedged", .5, 0, 10, 1, [] { return double(PutBack::WedgedSeconds); }, [](double V) { PutBack::WedgedSeconds = float(V); }).Starts(2).EveryCar();
 		P.Number(TEXT("How near to the last time counts as stuck at the same place"), TEXT("m"), "PutBackSamePlace", 1, 2, 40, 0, [] { return double(PutBack::SamePlace); }, [](double V) { PutBack::SamePlace = float(V); }).Starts(10).EveryCar();
 	});
 }
