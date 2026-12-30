@@ -4,6 +4,7 @@
 #include "Dom/JsonValue.h"
 #include "HAL/FileManager.h"
 #include "HAL/PlatformProcess.h"
+#include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/DateTime.h"
 #include "Misc/FileHelper.h"
@@ -17,6 +18,8 @@ FString FSafeFile::Folder()
 {
 	FString Given;
 	if (FParse::Value(FCommandLine::Get(), TEXT("ProfileDir="), Given)) return Given;
+	// Best times and F1 values ask for this folder without asking whether they may write. So a run that isn't a player's never even gets to know where the real save is.
+	if (IsTest()) return FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("NoPlayer"));
 	// The desktop has always used this profile, even in Development. Never migrate or mirror it.
 	return FPaths::Combine(FPlatformProcess::UserSettingsDir(), UPlayLog::ForFriends() ? TEXT("WipeoutBuggyFriends") : TEXT("WipeoutBuggy"), TEXT("Saved"));
 }
@@ -27,6 +30,8 @@ bool FSafeFile::IsTest()
 	const TCHAR* Line = FCommandLine::Get();
 	// A test that names its own folder may save there. That's how saving itself is tested.
 	if (FParse::Value(Line, TEXT("ProfileDir="), Test)) return false;
+	// Nobody plays unattended or without a picture. So whatever only measures or exports something stays away from the real save, even if it isn't called a test.
+	if (FApp::IsUnattended() || !FApp::CanEverRender()) return true;
 	// Every test is called something with Test=. No list, because a new test that was forgotten in it would play with the real save.
 	return IsRunningCommandlet() || FCString::Stristr(Line, TEXT("Test=")) != nullptr;
 }
