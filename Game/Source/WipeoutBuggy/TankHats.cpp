@@ -9,7 +9,6 @@
 #include "EngineUtils.h"
 #include "FxField.h"
 #include "MapActors.h"
-#include "Misc/App.h"
 #include "RoundGame.h"
 #include "SafeFile.h"
 #include "Surprises.h"
@@ -24,8 +23,8 @@ namespace HatBox
 		FSafeFile File{ TEXT("Hats"), FSafeFile::IsTest() };
 		TArray<FName> Owned;
 		FName Worn;
-		bool bUnsaved = false, bCopied = false;
-		double Tried = 0.;
+		static inline bool bUnsaved = false;
+		bool bCopied = false;
 
 		FStore()
 		{
@@ -45,7 +44,6 @@ namespace HatBox
 			O->SetArrayField(TEXT("owned"), List);
 			O->SetStringField(TEXT("worn"), Worn.IsNone() ? FString() : Worn.ToString());
 			bUnsaved = !File.Save(O);
-			Tried = FApp::GetCurrentTime();
 		}
 	};
 	static FStore& Get() { static FStore Box; return Box; }
@@ -86,6 +84,9 @@ const TArray<FHatInfo>& FTankHats::All()
 bool FTankHats::Owns(FName Hat) { return HatBox::Get().Owned.Contains(Hat); }
 int32 FTankHats::Owned() { int32 N = 0; for (const FHatInfo& H : All()) N += Owns(H.Name); return N; }
 FName FTankHats::Worn() { return HatBox::Get().Worn; }
+
+bool FTankHats::Unsaved() { return HatBox::FStore::bUnsaved; }
+void FTankHats::RetrySave() { if (Unsaved()) HatBox::Get().Save(); }
 
 void FTankHats::Wear(FName Hat)
 {
@@ -157,8 +158,6 @@ void FTankHats::Reset()
 
 void FTankHats::Advance(ARoundGame& Game)
 {
-	HatBox::FStore& Box = HatBox::Get();
-	if (Box.bUnsaved && FApp::GetCurrentTime() - Box.Tried > 10.) Box.Save(); // the disk was full, or something else held the file
 	if (Game.bQuiet || (!Game.HasSetup() && !bAlways) || Game.FromMoment()) return;
 	bRescued |= FWhistler::Rescues != RescuesWas;
 	WatchPlughole(Game);
@@ -166,7 +165,7 @@ void FTankHats::Advance(ARoundGame& Game)
 	{
 		if (!H.bReady || H.Map != Game.MapName()) continue;
 		if (H.Goal == "CleanTank" && Game.Wave() < H.Amount && Game.News.TankLost > 0.f) bEarlyHit = true;
-		if (!Owns(H.Name) && IsDone(Game, H)) { Win(Game, H); if (Game.GetPhase() != ERoundPhase::Won) return; }
+		if (!Owns(H.Name) && IsDone(Game, H)) { Win(Game, H); if (!Game.IsOver()) return; }
 	}
 }
 
@@ -207,9 +206,12 @@ FString FTankHats::Told(const ARoundGame& Game, const FHatInfo& H) const
 
 void FTankHats::Win(ARoundGame& Game, const FHatInfo& H)
 {
-	SetOwned(H.Name, true);
-	const bool bPutOn = Worn().IsNone();
-	if (bPutOn) Wear(H.Name);
+	// The first hat and the choice to wear it belong to the same save.
+	HatBox::FStore& Box = HatBox::Get();
+	const bool bPutOn = Box.Worn.IsNone();
+	Box.Owned.AddUnique(H.Name);
+	if (bPutOn) Box.Worn = H.Name;
+	Box.Save();
 	Fresh.Add(H.Name);
 	bBounce = true;
 	Game.News.Trick = Game.Crowd()->Clock();

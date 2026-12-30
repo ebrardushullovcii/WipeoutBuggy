@@ -237,6 +237,7 @@ void UProfile::Deinitialize()
 	Hear();
 	if (bUnsaved) Save();
 	RetryTimes();
+	FTankHats::RetrySave();
 	Super::Deinitialize();
 }
 
@@ -320,6 +321,11 @@ void UProfile::RememberTime(FName Track, float SecondsTaken)
 	else PendingTimes.Add(Track, SecondsTaken);
 }
 
+bool UProfile::HasUnwrittenProgress() const
+{
+	return bUnsaved || PendingTimes.Num() > 0 || FTankHats::Unsaved();
+}
+
 void UProfile::RetryTimes()
 {
 	for (auto It = PendingTimes.CreateIterator(); It; ++It)
@@ -334,6 +340,7 @@ void UProfile::TryAgain(float RealDt)
 	SinceTry = 0.f;
 	if (bUnsaved) Save(true);
 	RetryTimes();
+	FTankHats::RetrySave();
 	if (FGameSettings::Get().bUnsaved) FGameSettings::Get().Keep();
 }
 

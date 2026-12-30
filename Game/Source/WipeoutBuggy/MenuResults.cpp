@@ -61,7 +61,12 @@ void SMenuScreens::LeaveRound()
 
 void SMenuScreens::SaveUnfinished()
 {
-	if (Round && Round->IsOver() && Round->HasSetup() && !Round->bQuiet && !Round->FromMoment() && !bPaidOut) PayResult();
+	if (Round && Round->IsOver() && Round->HasSetup() && !Round->bQuiet && !Round->FromMoment() && !bPaidOut)
+	{
+		// Closing between the final hit and Watch must keep the drivers too.
+		Goals.Watch(*Round, Me(), 0.f);
+		PayResult();
+	}
 	else Me().Keep(); // challenges count, however the round ends
 	if (!Round || Round->FromMoment() || KeepForLater()) return;
 	if (!Round->IsOver())
@@ -452,8 +457,13 @@ void SMenuScreens::ResultEndless(FPainter& P)
 	S.Text(TEXT("On top of your win"), { 50, L + 18 }, EFont::Sign, 30);
 	S.Text(TEXT("+") + Number(FMath::RoundToInt(Pay.Points * FMath::Clamp((T - .7f) / .7f, 0.f, 1.f))), { 750, L + 4 }, EFont::Black, 54, Mustard, EAlign::Right); Bolt(S, { 760, L + 12 }, 50);
 	StarRow(S, { 430, L + 140 }, 62, Pay.Stars, Pay.StarsBefore, T - 1.1f);
-	for (int32 i = 0; i < Pay.Opened.Num(); ++i)
-		P.Text(OpensText(Pay.Opened[i]), { 52, 124.f + i * 54.f }, EFont::Sign, 32, Mustard, EAlign::Left, 5);
+	TArray<FString> Rewards = FTankHats::NewLines();
+	for (const FName Unlock : Pay.Opened) Rewards.Add(OpensText(Unlock));
+	for (int32 i = 0; i < Rewards.Num(); ++i)
+	{
+		const float Px = FMath::Min(32.f, 32.f * 420.f / FMath::Max(Measure(Rewards[i], Font(EFont::Sign, 32)).X, 1.f));
+		P.Text(Rewards[i], { 52, 124.f + i * 54.f }, EFont::Sign, Px, Mustard, EAlign::Left, 5);
+	}
 	P.Layer = S.Layer;
 	if (T < .5f) return;
 	Found(P, { W - 576, 884 }, false);
@@ -477,9 +487,10 @@ void SMenuScreens::ResultLost(FPainter& P)
 
 	// Early gifts and queued unlocks also arrive on a loss. Leave the tip and buttons in place.
 	float RewardY = 124.f;
-	for (const FName Unlock : Pay.Opened)
+	TArray<FString> Rewards = FTankHats::NewLines();
+	for (const FName Unlock : Pay.Opened) Rewards.Add(OpensText(Unlock));
+	for (const FString& Line : Rewards)
 	{
-		const FString Line = OpensText(Unlock);
 		const float Px = FMath::Min(34.f, 34.f * 760.f / FMath::Max(Measure(Line, Font(EFont::Sign, 34)).X, 1.f));
 		P.Text(Line, { 52, RewardY }, EFont::Sign, Px, Mustard, EAlign::Left, 5);
 		RewardY += 54.f;

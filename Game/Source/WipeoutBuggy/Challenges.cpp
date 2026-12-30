@@ -1,6 +1,7 @@
 #include "Challenges.h"
 #include "BuggyPawn.h"
 #include "GameData.h"
+#include "FirstHour.h"
 #include "LootField.h"
 #include "Profile.h"
 #include "RoundGame.h"
@@ -77,7 +78,7 @@ void FChallenges::Count(UProfile& Me, FName Driver, float To, const FString& Wha
 {
 	if (Me.Owns(KDriver, Driver) || !IsKnown(Driver, Me)) return;
 	if (To > Me.Challenge(Driver)) { Me.SetChallenge(Driver, To); Unsaved = FMath::Max(Unsaved, .001f); SinceCount = 0.f; }
-	if (To + .001f >= Need(Driver))
+	if (To >= Need(Driver))
 	{
 		Me.WelcomeDriver(Driver);
 		Say(Driver, FGameData::Get().Table("drivers").Get(Driver).Text("DisplayName"), true);
@@ -118,11 +119,14 @@ void FChallenges::Watch(ARoundGame& Round, UProfile& Me, float Dt)
 
 	if (Round.IsOver())
 	{
-		if (!bOver && Round.GetPhase() == ERoundPhase::Won && N.Repairs <= RuleOf("TinaTorque").Int("Amount")) Count(Me, "TinaTorque", 1.f);
+		// The last hit, landing or pickup can also end the round. Read those
+		// events once, without accruing time while the results are showing.
+		if (bOver) return;
+		Dt = 0.f;
+		if (Round.GetPhase() == ERoundPhase::Won && Round.PlayedList() != FFirstHour::Waves() && N.Repairs <= RuleOf("TinaTorque").Int("Amount")) Count(Me, "TinaTorque", 1.f);
 		bOver = true;
-		return;
 	}
-	if (Dt <= 0.f) return;
+	else if (Dt <= 0.f) return;
 
 	// The professor: into the sea, out again, and back in.
 	const FBuggyState& S = Car->GetState();
@@ -171,7 +175,7 @@ void FChallenges::Watch(ARoundGame& Round, UProfile& Me, float Dt)
 	};
 	if (N.Rammed != Rammed) { const int32 More = N.Rammed - Rammed; Rammed = N.Rammed; Sum("ScaredyCrow", More, 25.f, TEXT("surfers out of the corn"), 1.f); }
 	Sum("BellaForte", S.bDrifting ? Dt : 0.f, 30.f, TEXT("seconds of ballroom dancing"), 1.f);
-	Sum("CaptainJetlag", S.GroundedWheels == 0 && S.AirTime > .3f ? Dt : 0.f, 10.f, TEXT("seconds of flying time"), 1.f);
+	Sum("CaptainJetlag", S.GroundedWheels == 0 ? FMath::Min(Dt, S.AirTime - .3f) : 0.f, 10.f, TEXT("seconds of flying time"), 1.f);
 	Sum("Brrnard", S.GroundedWheels ? FMath::Abs(S.ForwardSpeed) / 100.f * Dt : 0.f, 1000.f, TEXT("km through the snow"), 1000.f);
 	// One long jump, and it has to end on the wheels or at least on the car.
 	if (N.Landings != Landings && Here == MapFor("AuntieGravity") && N.LastAir > Me.Challenge("AuntieGravity"))

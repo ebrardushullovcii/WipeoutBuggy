@@ -53,12 +53,16 @@ public:
 	static void ForgetAll();
 	/** For the F1 menu, before it changes what belongs to the player. */
 	static void KeepCopy();
+	static bool Unsaved();
+	static void RetrySave();
 	/** For the goals of the five newer maps: whoever sees it happen counts it here, under the name in the Goal column. The hat is won once Amount is reached. The count belongs to one round and is saved with it. */
 	static void Add(FName Goal, int32 HowMany = 1) { More.FindOrAdd(Goal) += HowMany; }
 	/** The same for a goal that counts the best try: only a higher number replaces the last one. */
 	static void Best(FName Goal, int32 HowMany) { int32& Most = More.FindOrAdd(Goal); Most = FMath::Max(Most, HowMany); }
 	/** One line for each hat won in the round that just ended, for its results. */
 	static TArray<FString> NewLines();
+	/** Endless has its own result screen. Leave the previous announcements on the win. */
+	static void StartEndless() { Fresh.Reset(); }
 	/** "17 of 25", for the F1 menu. */
 	FString Told(const ARoundGame& Game, const FHatInfo& Hat) const;
 

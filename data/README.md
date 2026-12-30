@@ -262,9 +262,9 @@ Surfers who were made angry by a hit attack as usual once they stop following.
 | `StarsForRace` | Only for races, and the same for all of them: the rule `StarsForRace` in `rules` says how many stars you need on the map in `OpensWith`. `Amount` stays 0 |
 | `SeaDives`, `DriftSeconds`, `KnightsRammed`, `BossLandings` | Over all rounds. Knights beaten by the car's weapons count too |
 | `DropsInOneRound`, `PlacesInOneRound` | In one round |
-| `JumpsInARow` | Jumps with less than 4 seconds between landing and takeoff |
+| `JumpsInARow` | Jumps lasting at least 0.45 seconds with under 4 seconds on the ground between them |
 | `IdleWave` | From this wave on, survive one whole wave without steering, gas, building or paying |
-| `WinWithRepairs` | Win with at most this many visits to the garage |
+| `WinWithRepairs` | Win a full map with at most this many completed garage repairs |
 
 The first time a player gets a super weapon or merges a pair of towers, they get its sticker and `NewSticker` points. The points are paid at once and only once for each kind, whatever the difficulty. The page "All upgrades" shows the sticker on every merge you've made.
 

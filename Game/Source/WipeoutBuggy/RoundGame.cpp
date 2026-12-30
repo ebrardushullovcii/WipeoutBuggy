@@ -49,6 +49,7 @@
 #include "SoundBoard.h"
 #include "SpeedTest.h"
 #include "Surprises.h"
+#include "TankHats.h"
 #include "TankActor.h"
 #include "TowTower.h"
 #include "TowerActor.h"
@@ -856,7 +857,7 @@ void ARoundGame::CheckEnd()
 		Phase = ERoundPhase::Won;
 		News.Ended = Surfers->Clock();
 		// A player can leave on this very frame. Pay every earned hat now.
-		if (ASurprises* Odd = ASurprises::Of(this)) Odd->Hats.Advance(*this);
+		if (ASurprises* Odd = ASurprises::Of(this)) Odd->FinishHats();
 		FreeCar();
 		Noise2D("Win");
 		if (WaterTank) Effects->Confetti(WaterTank->GetActorLocation() + FVector(0, 0, 3200.f), 140);
@@ -924,6 +925,7 @@ void ARoundGame::Lose(bool bCar)
 {
 	if (IsOver()) return;
 	Phase = ERoundPhase::Lost;
+	if (ASurprises* Odd = ASurprises::Of(this)) Odd->FinishHats();
 	bWrecked = bCar;
 	News.Ended = Surfers->Clock();
 	Surfers->Celebrate();
@@ -947,6 +949,7 @@ void ARoundGame::KeepGoing()
 {
 	if (Phase != ERoundPhase::Won) return;
 	bEndless = true;
+	FTankHats::StartEndless();
 	AEndless::AddKinds(this, Kinds);
 	AddExtraWave();
 	Phase = ERoundPhase::Ready;

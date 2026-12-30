@@ -12,6 +12,7 @@
 #include "RoundController.h"
 #include "RoundSave.h"
 #include "SaveWriter.h"
+#include "TankHats.h"
 #include "TunePanel.h"
 #include "Tutorial.h"
 
@@ -139,7 +140,8 @@ void SMenuScreens::SaveAndLeave(FName ToRace)
 	if (!Round || !CanWait()) return;
 	Me().Keep(); // challenges count too, and a previous payout may need another try
 	if (!KeepForLater()) return;
-	if (FRoundSave::Get().bUnsaved || Me().bUnsaved)
+	FTankHats::RetrySave();
+	if (FRoundSave::Get().bUnsaved || Me().HasUnwrittenProgress())
 	{
 		if (!IsOpen()) { bWasBuilding = Round->IsBuilding(); Open(EMenu::Pause); }
 		FAsk Q;

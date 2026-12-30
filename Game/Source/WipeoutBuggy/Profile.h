@@ -227,7 +227,7 @@ public:
 
 	/** The last try to write the file failed. It's tried again every few seconds, and the menus say so until it works. */
 	bool bUnsaved = false;
-	bool HasUnwrittenProgress() const { return bUnsaved || PendingTimes.Num() > 0; }
+	bool HasUnwrittenProgress() const;
 	/** Keep failed records with the player across restarts and level changes. */
 	void RememberTime(FName Track, float SecondsTaken);
 	float RaceTime(FName Track) const;

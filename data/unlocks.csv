@@ -15,11 +15,11 @@ Driver_ProfessorPuddle,Driver,ProfessorPuddle,SeaDives,10,Coast,Drive into the s
 Driver_Kevin,Driver,Kevin,IdleWave,6,Coast,From wave 6 on do nothing for a whole wave and survive it
 Driver_Pinchy,Driver,Pinchy,DriftSeconds,600,Coast,Drift for 10 minutes in total
 Driver_SirFloats,Driver,SirFloats,KnightsRammed,50,Redwater,Knock 50 knights off their geese with your car. Its weapons count too
-Driver_DJCoconut,Driver,DJCoconut,JumpsInARow,6,Redwater,6 proper jumps in a row with under 4 seconds on the ground between
+Driver_DJCoconut,Driver,DJCoconut,JumpsInARow,6,Redwater,Land 6 jumps of at least 0.45 seconds each with under 4 seconds on the ground between
 Driver_LuckyLou,Driver,LuckyLou,PlacesInOneRound,8,Redwater,Drive past 8 different chest spots in one round
 Driver_CaptainCrumbs,Driver,CaptainCrumbs,DropsInOneRound,500,Dam,Pick up 500 XP drops in one round
 Driver_BigTuna,Driver,BigTuna,BossLandings,1,Dam,Land on a boss
-Driver_TinaTorque,Driver,TinaTorque,WinWithRepairs,1,Dam,Win a map with at most one visit to the garage
+Driver_TinaTorque,Driver,TinaTorque,WinWithRepairs,1,Dam,Win a full map with at most one garage repair
 Tower_MaxVolume,Tower,MaxVolume,Stars,4,Coast,
 Tower_UrchinNursery,Tower,UrchinNursery,Stars,3,Coast,
 Tower_HermitCrab,Tower,HermitCrab,Stars,2,Coast,

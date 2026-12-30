@@ -54,6 +54,21 @@ namespace DriverPage
 			const UProfile* F = G();
 			return F ? FString::Printf(TEXT("%.1f s / %.2f s"), F->Challenge("CaptainJetlag"), F->Challenge("AuntieGravity")) : FString();
 		});
+		P.Action(TEXT("Selected challenge and progress"), [G, Me]
+		{
+			const UProfile* F = G();
+			const FName Who = FChallenges::Everyone()[Nearly];
+			if (F) Me->Say(Who == "NanaNitro" ? FString(TEXT("Your first driver")) : FChallenges::Text(Who), 5.f);
+		}, [G]
+		{
+			const UProfile* F = G();
+			const FName Who = FChallenges::Everyone()[Nearly];
+			if (!F) return FString();
+			if (F->Owns("Driver", Who)) return FString(TEXT("Yours"));
+			if (!FChallenges::IsKnown(Who, *F)) return FString(TEXT("Open ")) + FChallenges::MapOf(Who);
+			const FString How = FChallenges::Progress(Who, *F);
+			return How.IsEmpty() ? FString(TEXT("Still to do")) : How;
+		});
 		P.Action(TEXT("Lock all drivers again"), [G, R] { if (UProfile* F = G()) { F->KeepCopy(); F->LockDrivers(); } if (ARoundGame* X = R()) X->SwapDriver("NanaNitro"); }, [G] { const UProfile* F = G(); int32 N = 0; if (F) for (const FName D : FChallenges::Everyone()) N += F->CanUse("Driver", D); return FString::Printf(TEXT("%d of %d are yours"), N, FChallenges::Everyone().Num()); });
 	}, [](UWorld* W) { const ARoundController* C = Player(W); return C && C->Menu(); });
 }
