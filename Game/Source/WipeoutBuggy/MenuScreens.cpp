@@ -50,7 +50,9 @@ void SMenuScreens::Tick(const FGeometry& Geo, const double Time, const float InD
 	const FFrameCost::FScope Cost(FFrameCost::Screens);
 	Now = Sign::Clock(Time); Dt = Sign::FrameStep(InDt);
 	Round = Owner.IsValid() ? Owner->GetRound() : nullptr;
-	if (Round && (Page == EMenu::Garage || Page == EMenu::Ride || (Page == EMenu::Title && TitleVehicle())))
+	if (Round && Page == EMenu::Result && Round->LostByCar() && !Round->IsEndless() && Round->Car())
+		TitleCar.Prepare(Round->GetWorld(), Round->Car()->Model().Name, Round->DriverName(), false);
+	else if (Round && (Page == EMenu::Garage || Page == EMenu::Ride || (Page == EMenu::Title && TitleVehicle())))
 		TitleCar.Prepare(Round->GetWorld(), Pick.Car, Pick.Driver, Page == EMenu::Garage);
 	else TitleCar.Prepare(nullptr, NAME_None, NAME_None, false);
 	// Narrower than 16:9: everything shrinks until it fits. Wider: the corners move outward.
@@ -373,8 +375,13 @@ void SMenuScreens::Bolt(const FPainter& P, FVector2f At, float Size) const { P.P
 
 float SMenuScreens::Dotted(const FPainter& P, FVector2f At, float Width, const FString& Left, const FString& Right, bool bBolt) const
 {
-	P.Text(Left, At + FVector2f(0, 6), EFont::Bold, 30);
-	P.Text(Right, At + FVector2f(Width - (bBolt ? 46 : 0), 2), EFont::Black, 36, Cream, EAlign::Right);
+	// Keep the gap when a result pairs a long enemy or weapon name with its share.
+	const float End = Width - (bBolt ? 46.f : 0.f);
+	const float LeftWidth = Measure(Left, Font(EFont::Bold, 30)).X;
+	const float RightWidth = Measure(Right, Font(EFont::Black, 36)).X;
+	const float Scale = FMath::Min(1.f, (End - 24.f) / FMath::Max(1.f, LeftWidth + RightWidth));
+	P.Text(Left, At + FVector2f(0, 6 + 20*(1-Scale)), EFont::Bold, 30*Scale);
+	P.Text(Right, At + FVector2f(End, 2 + 24*(1-Scale)), EFont::Black, 36*Scale, Cream, EAlign::Right);
 	if (bBolt) Bolt(P, At + FVector2f(Width - 40, 4), 38);
 	for (float x = 0; x < Width; x += 9) P.Fill(At + FVector2f(x, 56), { 4, 4 }, Hex(0xFBF0D0, .3f), 2);
 	return 68;
