@@ -29,6 +29,8 @@ namespace Tide
 
 	/** Water or rock nobody can build on, as a circle. */
 	struct Pool { Point At; float Radius; };
+	/** Land from A to B, as wide as twice the radius and round at both ends. An island is all of its strips together. */
+	struct Strip { Point A, B; float Radius; };
 	/** From this share of the road on, everybody goes this much faster. */
 	struct Stretch { float From = 1, Pace = 1; };
 	/** Turns: rider after rider takes the next road. Tide: the whole wave takes one road, the next wave the next. */
@@ -49,9 +51,13 @@ namespace Tide
 		Stretch Fast = {};
 		/** Of every rider here, so that a short road can still be won. */
 		float Health = 1, Pace = 1;
+		/** Empty is the usual island, a rounded rectangle from 79,118 to 1402,970. Roads that leave the land are bridges. */
+		std::vector<Strip> Land = {};
 	};
 	constexpr int Maps = 12;
 	extern const Island Islands[Maps];
+	/** How far a place is inside the island's shore, negative in the sea. */
+	float Inland(int Map, Point P);
 
 	/** Riders of one kind, one after another. At is seconds after the wave starts. Road -1 lets the island decide. */
 	struct Group { int Type, Count; float Gap; float At = 0; int Road = -1; };
