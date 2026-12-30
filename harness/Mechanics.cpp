@@ -4,6 +4,7 @@
 // swaps, undo, tier-6 both paths, sell, move, and full-chest rewards (Endless.cpp).
 // Each test group runs in a forked child process after loading Coast once so singletons
 // start clean and crashes are caught per test.
+#include <cstdlib>
 #include <unordered_map>
 #include <map>
 #include <array>
@@ -2563,6 +2564,137 @@ namespace
 		return Slow;
 	}
 
+	// Compare the numbers on each round card with two actual cars, either side of the purchase.
+	static void TestRoundGarageCards()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Buggy = nullptr;
+		OpenCleanCoast(Round, Buggy);
+		if (!Round || !Buggy) return;
+		const FGameData& Data = FGameData::Get();
+		Expect(Data.Table("garage_upgrades").Rows.Num() == Data.Table("cars").Rows.Num() * 4 * UProfile::MostLevels, "every garage card is present");
+		const auto& Extras = Data.Table("car_extras");
+		for (const auto& Row : Extras.Rows)
+		{
+			const FName Model = Row.Name("Car"), For = Row.Name("FavoriteFor");
+			for (bool Drift : { false, true })
+			{
+				const bool Applies = For == "Both" || For == (Drift ? FName("Drifts") : FName("Tricks"));
+				const float Actual = FNewCars::GroundBonus(Model, Row.Name("FavoriteGround"), Drift);
+				Expect(FMath::IsNearlyEqual(Actual, Applies ? Row.Num("FavoriteBoost") - 1.f : 0.f, .001f), ToUtf8(*Model.ToString()) + " favorite ground");
+			}
+		}
+		const auto& Limo = Extras.Get("StretchLimo");
+		Expect(Limo.Num("TowerBonusRadius") == 40 && Limo.Num("TowerBonusValue") == .5f && Limo.Text("TowerWhat").Contains(TEXT("50%")) && Limo.Text("TowerWhat").Contains(TEXT("40 m")), "limo XP and range");
+		const auto& Bag = Extras.Get("LostLuggage");
+		Expect(FMath::RoundToInt(Bag.Num("TowerBonusValue") * 100) == 6 && Bag.Text("TowerWhat").Contains(TEXT("6%")), "lost luggage XP");
+		auto* A = DuplicateObject(&UBuggyTuning::Plain(), GetTransientPackage());
+		auto* B = DuplicateObject(&UBuggyTuning::Plain(), GetTransientPackage());
+		// The harness only reflects float properties. Load the nested surfaces for this
+		// comparison and reset them too before applying each car's own handling.
+		const auto Surface = [](const TCHAR* Key)
+		{
+			FString Row;
+			GConfig->GetString(TEXT("/Script/WipeoutBuggy.BuggyTuning"), Key, Row, TEXT("Buggy"));
+			const std::string Line = ToUtf8(*Row);
+			FBuggySurface S;
+			const auto Read = [&](const std::string& Field)
+			{
+				const auto At = Line.find(Field + "=");
+				Expect(At != std::string::npos, "Missing " + Field + " in " + Line);
+				return At == std::string::npos ? 0.f : std::strtof(Line.c_str() + At + Field.size() + 1, nullptr);
+			};
+			S.TopSpeed = Read("TopSpeed"); S.Grip = Read("Grip"); S.Accel = Read("Accel");
+			return S;
+		};
+		const auto Sand = Surface(TEXT("Sand")), Mud = Surface(TEXT("Mud")), Water = Surface(TEXT("Water"));
+		for (const FDataRow& Card : Data.Table("garage_upgrades").Rows)
+		{
+			const FName Car = Card.Name("Car"), Part = Card.Name("Part");
+			const int32 L = Card.Int("Level");
+			const std::string Label = ToUtf8(*Card.Cells[0]);
+			const auto Tune = [&](int32 Level, UBuggyTuning& T)
+			{
+				FCarModel::Numbers("Buggy", 1, T);
+				T.Sand = Sand; T.Mud = Mud; T.Water = Water;
+				const FCarInfo Info = Data.Car(Car, { { Part, Level } });
+				Info.Drive(T);
+				return Info;
+			};
+			const auto Old = Tune(L - 1, *A), New = Tune(L, *B);
+			std::vector<double> Values;
+			const auto Pair = [&](float X, float Y, float Scale)
+			{
+				Values.push_back(X * Scale); Values.push_back(Y * Scale);
+			};
+			const auto Gain = [&](float X, float Y)
+			{
+				if (X == Y) return;
+				Expect(Y > X && X > 0.f, Label + " should improve");
+				Values.push_back(100. * (Y / X - 1.f));
+			};
+			double Tolerance = .5001; // whole km/h or percent
+			if (A->TopSpeed != B->TopSpeed)
+			{
+				Pair(A->TopSpeed, B->TopSpeed, 3.6f);
+				if (L == 10) Expect(B->BoostTopSpeed > A->BoostTopSpeed && B->EngineAccel > A->EngineAccel && B->BoostAccel > A->BoostAccel, Label + " improves both speeds and both accelerations");
+				else Gain(A->EngineAccel, B->EngineAccel);
+			}
+			else if (A->BoostTopSpeed != B->BoostTopSpeed)
+			{
+				Pair(A->BoostTopSpeed, B->BoostTopSpeed, 3.6f);
+				Gain(A->BoostAccel, B->BoostAccel);
+			}
+			else if (A->BoostSeconds != B->BoostSeconds) { Pair(A->BoostSeconds, B->BoostSeconds, 1); Tolerance = .0501; }
+			else if (Old.Health != New.Health) Pair(Old.Health, New.Health, 1);
+			else if (Old.RepairTime != New.RepairTime) { Pair(Old.RepairTime, New.RepairTime, Data.Rule("RepairSeconds")); Tolerance = .0501; }
+			else if (Old.Stats.FindRef("DragMost") != New.Stats.FindRef("DragMost"))
+			{
+				Pair(New.Stats.FindRef("DragMost"), Old.Stats.FindRef("DragMost"), 1);
+				Expect(New.Stats.FindRef("DragTime") > Old.Stats.FindRef("DragTime"), Label + " longer tow");
+			}
+			else if (Old.Stats.FindRef("LureRadius") != New.Stats.FindRef("LureRadius"))
+			{
+				Pair(New.Stats.FindRef("LureRadius"), Old.Stats.FindRef("LureRadius"), 1);
+				Expect(New.Stats.FindRef("LureSeconds") > Old.Stats.FindRef("LureSeconds"), Label + " longer queue");
+			}
+			else if (Old.RamSlowdown != New.RamSlowdown)
+			{
+				if (New.RamSlowdown != 0) Values.push_back(100. * (1.f - New.RamSlowdown / Old.RamSlowdown));
+				else Expect(Card.Text("What").Contains(TEXT("no longer")), Label + " ramming costs no speed");
+			}
+			else if (Old.RamDamageTaken != New.RamDamageTaken) Values.push_back(100. * (1.f - New.RamDamageTaken / Old.RamDamageTaken));
+			else
+			{
+				Gain(A->EngineAccel, B->EngineAccel);
+				Gain(A->FlipReward, B->FlipReward);
+				Gain(A->AirSteer, B->AirSteer);
+				Gain(B->Gravity, A->Gravity);
+				Gain(A->SideGrip, B->SideGrip);
+				Gain(A->SteerResponse, B->SteerResponse);
+				Gain(A->BrakeAccel, B->BrakeAccel);
+				Gain(A->Sand.TopSpeed, B->Sand.TopSpeed);
+				Gain(A->Sand.Grip, B->Sand.Grip);
+				Gain(A->DriftBoostPerSecond, B->DriftBoostPerSecond);
+				Gain(Old.RamDamage, New.RamDamage);
+				Expect(!Values.empty() || B->DampingIn > A->DampingIn, Label + " changes handling or damage");
+				if (Card.Text("What").Contains(TEXT("Mud"))) Expect(B->Mud.TopSpeed > A->Mud.TopSpeed && B->Mud.Grip > A->Mud.Grip, Label + " improves mud speed and grip");
+				if (Card.Text("What").Contains(TEXT("Water too")) || Card.Text("What").Contains(TEXT("water too"))) Expect(B->Water.TopSpeed > A->Water.TopSpeed && B->Water.Grip > A->Water.Grip, Label + " improves water speed and grip");
+			}
+			const std::string Text = ToUtf8(*Card.Text("What"));
+			std::vector<double> Shown;
+			for (const char* P = Text.c_str(); *P;)
+			{
+				char* End = nullptr;
+				const double Num = std::strtod(P, &End);
+				if (End == P) { ++P; continue; }
+				Shown.push_back(Num); P = End;
+			}
+			Expect(Shown.size() == Values.size(), Label + " number count: " + Text);
+			for (size_t I = 0; I < std::min(Values.size(), Shown.size()); ++I)
+				Expect(std::abs(Shown[I] - Values[I]) < Tolerance, Label + " says " + std::to_string(Shown[I]) + ", got " + std::to_string(Values[I]));
+		}
+	}
+
 	static void TestRaceGaragePreview()
 	{
 		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
@@ -3646,6 +3778,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "wedged_motorcycle_comes_free", [] { WedgedCarComesFree("Motorcycle"); } },
 		{ "crowd_never_counts_as_wedged", [] { WedgedCarComesFree(nullptr); } },
 		{ "RaceGaragePreview", TestRaceGaragePreview },
+		{ "RoundGarageCards", TestRoundGarageCards },
 		{ "calm_landings", TestCalmLandings },
 		{ "moving_weapon_parts", TestMovingWeaponParts },
 		{ "fire_stays_on_the_drawn_car", TestFireStaysOnTheDrawnCar },
