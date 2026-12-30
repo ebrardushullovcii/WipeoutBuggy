@@ -214,7 +214,7 @@ function show(dt) {
 	for (let i = 0; i < gn; ++i) {
 		const a = i * 18, name = names[G[a]], plain = PLAIN[name], known = !plain && actors.has(name); if (!plain && !known) { if (!missing.has(name)) missing.add(name); continue; } if (plain && t[name] >= plain.instanceMatrix.count) continue;
 		place(O, G, a + 1); turn(O, G, a + 4); O.scale.set(G[a + 9], G[a + 10], G[a + 8]); if (known) { actors.add(name, O, G, a + 11); continue; }
-		const n = t[name]++, bright = name === 'Cylinder' ? 1 + Math.min(1, G[a + 15] * .12) : 1, clear = G[a + 14] > 0; if (name === 'Sphere') { O.quaternion.copy(camera.quaternion); O.scale.setScalar(Math.max(O.scale.x, O.scale.z)); }
+		const n = t[name]++, bright = name === 'Cylinder' ? 1 + Math.min(1, G[a + 15] * .12) : 1, clear = G[a + 14] > 0; if (name === 'Sphere') { O.quaternion.copy(camera.quaternion); O.scale.setScalar(Math.max(O.scale.x, O.scale.z)); O.position.lerp(camera.position, Math.min(.5, .6 * O.scale.x / Math.max(1, O.position.distanceTo(camera.position)))); }
 		O.updateMatrix(); plain.setMatrixAt(n, O.matrix); if (clear) C.setRGB(Math.min(1, G[a + 11] * bright), Math.min(1, G[a + 12] * bright), Math.min(1, G[a + 13] * bright)); else C.set(name === 'Plane' ? 0x221a30 : 0xfff3dc); plain.setColorAt(n, C); plain.solid.setX(n, clear ? G[a + 14] * (name === 'Sphere' ? .7 : 1) : name === 'Plane' ? .16 : .6);
 	}
 	for (const n in PLAIN) { const p = PLAIN[n]; p.count = t[n]; p.instanceMatrix.needsUpdate = p.instanceColor.needsUpdate = p.solid.needsUpdate = true; } actors.end();
@@ -241,6 +241,7 @@ function words() {
 /** The car's own trick, and how far along a stunt is that you do bit by bit. */
 function trick() {
 	const b = $('kTrick'), ready = T.trickReady >= .999; b.hidden = !T.trick; if (T.trick) { put('trickName', T.trick); b.style.setProperty('--full', `${(T.trickReady * 100).toFixed(0)}%`); b.classList.toggle('ready', ready || !!T.tricking); }
+	const r = $('ready'); r.hidden = !T.trick; if (T.trick) { put('readyName', `${T.trick}${T.tricking ? '!' : ready ? '' : ` ${Math.floor(T.trickReady * 100)}%`}`); r.classList.toggle('on', ready || !!T.tricking); }
 	const now = [T.circle > .12 && ['Doughnut', T.circle], T.snow > .05 && ['Snowball', T.snow], T.shaves > .05 && ['Close shaves', T.shaves]].filter(Boolean).filter(x => x[1] < 1).slice(0, 1)[0], e = $('stunt'); e.hidden = !now; if (now) { put('stuntName', now[0]); wide('stuntBar', now[1]); }
 }
 function hud(dt) {

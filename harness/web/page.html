@@ -21,6 +21,7 @@
 	#chain { left: 0; right: 0; bottom: 22%; text-align: center; font-size: 1.7em; color: var(--gold); } #chain small { display: block; font-size: .5em; color: var(--cream); } #kmh { right: 1em; bottom: .8em; font-size: 1.5em; } #keys { left: 0; right: 0; bottom: .7em; text-align: center; font-size: .8em; font-weight: 600; opacity: .85; transition: opacity 1s; }
 	#stop { left: 0; right: 0; bottom: 2.6em; text-align: center; font-size: .95em; } #stop i { display: inline-block; font-style: normal; color: var(--gold); font-size: 1.3em; line-height: 1; vertical-align: -.08em; margin-right: .3em; } #stop .bar { width: 13em; margin: .3em auto 0; }
 	#say.low { top: 8.2em; } #boss { left: 50%; top: 8.1em; width: min(32em, 80vw); transform: translateX(-50%); text-align: center; } #boss .bar { --c: var(--red); height: 1.1em; }
+	#ready { left: 18.6em; top: 3.5em; font-size: .95em; opacity: .55; white-space: nowrap; } #ready.on { opacity: 1; color: var(--gold); }
 	#hurt { inset: 0; box-shadow: inset 0 0 9em 1em var(--red); opacity: 0; }
 	/* Boards over the game */
 	#deck, #wait { position: fixed; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: safe center; text-align: center; background: #0b1826b8; overflow: auto; padding: 1em; gap: 1em; } #wait.load { background: var(--navy); font-size: 1.4em; }
@@ -61,6 +62,7 @@
 	<div id="xpRow"><i id="xp"></i></div><div id="level"></div>
 	<div id="car">Car<div class="bar"><i id="health"></i></div>Boost<div class="bar" style="--c:var(--blue)"><i id="boost"></i></div></div>
 	<div id="has"></div>
+	<div id="ready" class="nokey" hidden><kbd>F</kbd> <span id="readyName"></span></div>
 	<div id="clock"></div><div id="land"></div><div id="say"></div>
 	<div id="tr"><div id="kills"></div><small id="goal"></small><div id="cash"><i class="coin"></i><span id="money">0</span></div></div>
 	<div id="stunt" hidden><span id="stuntName"></span><div class="bar"><i id="stuntBar" style="margin:0"></i></div></div>
@@ -72,4 +74,4 @@
 <div id="pad"><div id="stick"><i></i></div><button class="key" id="kBoost">Boost</button><button class="key" id="kDrift">Drift</button><button class="key" id="kTrick" hidden><span id="trickName">Trick</span><kbd class="nokey">F</kbd></button><button class="key" id="kStop">II</button></div>
 <div id="deck" hidden></div>
 <div id="try" hidden></div>
-<div id="wait" class="load">Packing the car…</div>
+<div id="wait" class="load"><span id="loading">Packing the car…</span><div class="bar" style="width:min(16em,70vw)"><i id="loaded"></i></div></div>
