@@ -275,8 +275,10 @@ def stripes(plan, g, old):
             dark = (c.max(1) < .12) | (c[:, 0] > .5) & (c[:, 1] < .32) & (c[:, 2] < .13); light = (c.min(1) > .5) | (c[:, 0] > .85) & (c[:, 1] > .7) & (c[:, 2] > .4)
             band = ((edge > -1.35) & (edge < .45))[tri].all(1); D, W = tri[band & dark[tri].all(1)], tri[band & light[tri].all(1)]
             if not len(D) or not len(W): continue
+            # Where two blocks share a corner, its color is somewhere between theirs
+            a, z = np.median(c[D[:, 0]], 0), np.median(c[W[:, 0]], 0); on = np.clip((c - a) @ (z - a) / ((z - a) @ (z - a)), 0, 1); some = dark | light | (np.linalg.norm(c - a - on[:, None] * (z - a), axis=1) < .07)
             spot = lambda t: np.c_[s[t].mean(1), u[t].mean(1) * 40]   # 0.2 m across the road count like 8 m along it
-            kerb = np.flatnonzero(band & (dark[tri].all(1) | light[tri].all(1))); trees = [cKDTree(spot(t)) for t in (W, D)]; found = [t.query(spot(tri[kerb])) for t in trees]
+            kerb = np.flatnonzero(band & some[tri].all(1)); trees = [cKDTree(spot(t)) for t in (W, D)]; found = [t.query(spot(tri[kerb])) for t in trees]
             both = (found[0][0] < 8) & (found[1][0] < 8); kerb = kerb[both]
             if not len(kerb): continue
             # Every corner of these faces for itself, with the block it lies in as a number that goes on evenly along the new road
@@ -302,6 +304,30 @@ def stripes(plan, g, old):
             q['indices'] = g.add(np.r_[tri[rest], more].astype('u4').ravel(), 'SCALAR')
 
 
+def soft_stripes(plan, g, old):
+    """For a kerb that is painted on a coarse road and runs into the grass, as on Salt Rush: finer faces, and the same pattern goes on at the length that passes a faster car in the same rhythm."""
+    every = plan.more.get('stripes', 0)
+    for m in g.doc['meshes'] if every else ():
+        for q in m['primitives']:
+            at = q['attributes']
+            if 'COLOR_0' not in at or not {'POSITION', 'NORMAL', 'COLOR_0'} >= set(at): continue
+            pos, nor, col, tri = g.list(at['POSITION']), g.list(at['NORMAL']), g.list(at['COLOR_0']), g.list(q['indices']).reshape(-1, 3).astype(np.int64)
+            s, u = plan.beside(old[at['POSITION']]); half = lambda x: np.interp(x, plan.half[0], plan.half[1]); edge = abs(u) - half(s)
+            band = (edge > -1.6) & (edge < .8); was_s, was_u, was_col = s[band], u[band], col[band].astype(float)
+            if not len(was_s): continue
+            for _ in range(2):   # every face at the kerb becomes four, twice
+                cut = (edge[tri] > -1.4).any(1) & (edge[tri] < .6).any(1) & (abs(edge[tri]) < 4).all(1); a = tri[cut]; pairs = np.sort(np.concatenate([a[:, [0, 1]], a[:, [1, 2]], a[:, [2, 0]]]), 1)
+                if not len(a): break
+                pairs, back = np.unique(pairs, axis=0, return_inverse=True); mid = lambda v: (v[pairs[:, 0]].astype(float) + v[pairs[:, 1]]) / 2; n = len(pos); i, j, k = (back.reshape(3, -1) + n)
+                pos, nor, col = np.r_[pos, mid(pos).astype('f4')], np.r_[nor, mid(nor).astype('f4')], np.r_[col, np.rint(mid(col)).astype(col.dtype) if col.dtype != np.float32 else mid(col).astype('f4')]
+                s, u, edge = (np.r_[v, mid(v)] for v in (s, u, edge)); tri = np.r_[tri[~cut], np.c_[a[:, 0], i, k], np.c_[i, a[:, 1], j], np.c_[k, j, a[:, 2]], np.c_[i, j, k]]
+            nor /= np.maximum(np.linalg.norm(nor, axis=1), 1e-9)[:, None]
+            here = (edge > -1.4) & (edge < .6); S = plan.at(s[here]) / JUMP; like = s[here] + (S - s[here] + every / 2) % every - every / 2
+            d, i = cKDTree(np.c_[was_s, was_u * 3]).query(np.c_[like, u[here] * 3], k=3); w = 1 / (d + .02) ** 3; new = (was_col[i] * w[..., None]).sum(1) / w.sum(1)[:, None]
+            col[here] = np.rint(new).astype(col.dtype) if col.dtype != np.float32 else new
+            q['attributes'] = dict(POSITION=g.add(pos, 'VEC3'), NORMAL=g.add(nor, 'VEC3'), COLOR_0=g.add(col, f'VEC{col.shape[1]}')); q['indices'] = g.add(tri.astype('u4').ravel(), 'SCALAR')
+
+
 def bend_mesh(job):
     plan, source, target = job
     g = Glb(source); old = {}
@@ -310,7 +336,7 @@ def bend_mesh(job):
         q = plan.move(p, n if n is not None else np.tile([0, 0, 1.], (len(p), 1)))
         v[:] = q[0] @ OURS; a = g.doc['accessors'][pos]; a['min'], a['max'] = v.min(0).tolist(), v.max(0).tolist()
         if nor is not None: g.view(nor)[:] = q[1] @ OURS
-    if os.path.basename(source)[:-4] in plan.striped: stripes(plan, g, old)
+    if os.path.basename(source)[:-4] in plan.striped: (soft_stripes if plan.more.get('soft') else stripes)(plan, g, old)
     g.save(target); return os.path.basename(target)
 
 
