@@ -51,7 +51,7 @@ struct FGhostImpact
 	double When = 0;
 	FName Of;
 	FVector At = FVector::ZeroVector;
-	float Radius = 0;
+	float Radius = 0, Damage = 0;
 };
 
 // The two clocks are independent. Skipping a draw, or running headless, never changes combat.
@@ -92,15 +92,16 @@ struct FGhostReplay
 {
 	static inline bool bEnabled = true;
 	static inline int32 Visible = 6;
+	static inline float DistantShare = .25f;
 	bool bEquipped = false;
 	TGhostHistory<FGhostFrame, 600> Frames;
 	TGhostHistory<FGhostImpact, 600> Impacts;
 
 	void Clear() { Frames.Clear(); Impacts.Clear(); }
 	bool On() const { return bEquipped && bEnabled; }
-	void Hit(double When, FName Of, const FVector& At, float Radius)
+	void Hit(double When, FName Of, const FVector& At, float Radius, float Damage)
 	{
 		if (!On() || Of.IsNone() || Of == "GhostCars" || Of == "GhostArmy") return;
-		if (FGhostImpact* I = Impacts.Sample(When)) *I = { When, Of, At, Radius };
+		if (FGhostImpact* I = Impacts.Sample(When)) *I = { When, Of, At, Radius, Damage };
 	}
 };

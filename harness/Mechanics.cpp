@@ -2351,6 +2351,31 @@ namespace
 		A.Refresh();
 		Tick(90);
 		Expect(A.Replay.Impacts.Items.IsEmpty() && A.Hits.FindRef("GhostCars") > 1, "solo Dragster lost its attack");
+
+		// Eight seconds with the real gun and a stationary target. At ten metres
+		// there is nobody close enough to fund a boo, even at maximum level.
+		const auto Squirt = [&](bool Replay, float Along)
+		{
+			const TGuardValue<bool> Switch(FGhostReplay::bEnabled, Replay);
+			C.Clear();
+			A.Start("GhostCars");
+			A.Load.Give("SquirtGun", 1);
+			A.Refresh();
+			FSurfer& Victim = C.Spawn("Surfer", 0, Along, 0.f, 1000.f, 1.f);
+			C.PassTime(.01f); C.Advance(.01f);
+			const bool Far = Along > 95.f;
+			Expect((FVector::Dist2D(Victim.Pos, Car->GetActorLocation()) > 800.) == Far, "target placement");
+			Tick(152);
+			Expect(A.Hits.FindRef("SquirtGun") > 0, "real gun never fired");
+			if (Replay) Expect(!A.Hits.FindRef("GhostCars"), "echo arrived before the jet");
+			Tick(328);
+			return A.Dealt.FindRef("GhostCars");
+		};
+		const float OldNear = Squirt(false, 93.f), NewNear = Squirt(true, 93.f);
+		const float OldFar = Squirt(false, 100.f), NewFar = Squirt(true, 100.f);
+		std::fprintf(stderr, "Ghost damage over 8 s, close %.1f -> %.1f, distant %.1f -> %.1f\n", OldNear, NewNear, OldFar, NewFar);
+		Expect(OldFar == 0.f && NewFar > 0.f && NewFar <= OldNear * .25f, "one distant shot at reduced damage");
+		Expect(NewNear > 0.f && NewNear <= OldNear, "no extra close damage");
 	}
 
 	static void TestFireTrailIsOneLine()

@@ -100,15 +100,16 @@ public:
 			// One non-stacking charge per original reload, shared by every recorded weapon.
 			const int32 Nearby = Close(Ghosts[i].Here.Body.GetLocation(), W).Num();
 			Ghosts[i].Budget = 0;
-			if (!Always() && !Nearby) continue;
 			if (Arms->Replay.On())
 			{
 				Ghosts[i].W = W;
 				Ghosts[i].bScared = true;
-				Ghosts[i].Budget = Nearby;
+				// A distant hit gets one light shot instead of a nearby group, never both.
+				Ghosts[i].Budget = FMath::Max(1, Nearby);
 				bAny = true;
 				continue;
 			}
+			if (!Always() && !Nearby) continue;
 			bAny = true;
 			if (!Ghosts[i].bScared) { Scare(i); if (!Ghosts.IsValidIndex(i)) return true; } // so quick that the last boo is still on its way
 			Ghosts[i].W = W; Ghosts[i].Boo = Now(); Ghosts[i].bScared = false;
@@ -295,18 +296,29 @@ private:
 	{
 		FGhost& G = Ghosts[i];
 		// A shot hits where it landed, even if its old target has moved or died.
-		// Never hit more people than the replaced boo could have hit here.
-		const FShot W = G.W;
+		FShot W = G.W;
 		const FVector P = Hit.At;
+		const bool bDistant = FVector::DistSquared2D(P, G.Here.Body.GetLocation()) > FMath::Square(W.Radius);
+		if (bDistant)
+		{
+			W.Damage = FMath::Min(Hit.Damage, W.Damage * FGhostReplay::DistantShare);
+			if (W.Damage <= 0.f) return;
+			W.bEvolved = false; // spare sheets are a close-range reward
+		}
 		TArray<FSurfer*> Heard = Near(P, FMath::Min(W.Radius, FMath::Max(Hit.Radius, 145.f)), W);
 		Heard.RemoveAll([&](const FSurfer* S) { return Under(S->Id); });
 		if (Heard.IsEmpty()) return;
-		if (Heard.Num() > G.Budget) Heard.SetNum(G.Budget);
+		const int32 Limit = bDistant ? 1 : G.Budget;
+		if (Heard.Num() > Limit)
+		{
+			Heard.Sort([&P](const FSurfer& A, const FSurfer& B) { return FVector::DistSquared(A.Pos, P) < FVector::DistSquared(B.Pos, P); });
+			Heard.SetNum(Limit);
+		}
 		G.Budget = 0;
 		G.Boo = Now();
 		Fx().Puff(P + Skyward(90), 55.f, FLinearColor(.25f, .85f, 1.f), .22f);
 		Say("ghost_boo", P, .45f);
-		HitGroup(i, W, P, Heard);
+		HitGroup(i, W, P, Heard, bDistant);
 	}
 
 	void Scare(int32 i)
@@ -331,7 +343,7 @@ private:
 		HitGroup(i, W, P, Heard);
 	}
 
-	void HitGroup(int32 i, const FShot& W, const FVector& P, TArray<FSurfer*>& Heard)
+	void HitGroup(int32 i, const FShot& W, const FVector& P, TArray<FSurfer*>& Heard, bool bDistant = false)
 	{
 		if (W.bEvolved)
 		{
@@ -345,7 +357,7 @@ private:
 		for (FSurfer* S : Heard)
 		{
 			// They run, trip and fly. Being scared is more of a jump than a hit.
-			FBlow Blow; Blow.End = Dice().FRand() < 0.5f ? ESurferClip::Dropped : ESurferClip::Blasted;
+			FBlow Blow; Blow.bAlone = bDistant; Blow.End = Dice().FRand() < 0.5f ? ESurferClip::Dropped : ESurferClip::Blasted;
 			Blow.Kick = (S->Pos - P).GetSafeNormal2D() * Dice().FRandRange(350.f, 650.f) + Skyward(Dice().FRandRange(700.f, 1050.f));
 			Strike(*S, W.Damage, W, Blow);
 		}
@@ -543,6 +555,7 @@ static TWeaponAct<FGhostAct> GhostCars(TEXT("GhostCars"), TEXT("Ghosts"));
 static FTunePageMaker GhostCarsLines(TEXT("Mini evolutions"), 46, [](FTunePage& P, UTunePanel&)
 {
 	P.Switch(TEXT("Ghosts repeat your shots"), "GhostRepeat", [] { return FGhostReplay::bEnabled; }, [](bool b) { FGhostReplay::bEnabled = b; }).Starts(1);
+	P.Number(TEXT("Ghosts: distant hit limit"), TEXT("%"), "GhostDistant", 5, 0, 100, 0, [] { return FGhostReplay::DistantShare * 100.; }, [](double V) { FGhostReplay::DistantShare = V / 100.; }).Starts(25);
 	P.Number(TEXT("Ghost weapon pieces on screen"), TEXT(""), "GhostPieces", 1, 0, 12, 0, [] { return FGhostReplay::Visible; }, [](double V) { FGhostReplay::Visible = FMath::RoundToInt(V); }).Starts(6);
 	FTricks::Line(P, TEXT("Ghosts, Spare Sheets: seconds under the sheet"), TEXT("s"), TEXT("GhostCars"), FGhostAct::SheetSeconds, 0.2, 1, 5.8, 1);
 	FTricks::Line(P, TEXT("Ghosts, Spare Sheets: how fast he runs"), TEXT("m/s"), TEXT("GhostCars"), FGhostAct::SheetSpeed, 0.5, 1, 12, 1);

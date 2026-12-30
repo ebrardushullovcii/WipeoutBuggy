@@ -777,7 +777,7 @@ void AArsenal::Wound(FSurfer& S, float Damage, const FShot& W, const FBlow& Blow
 	if (bCrit) { Round->Fx()->Burst(At + FVector(0, 0, 130), 5, 0.7f, FLinearColor(1.f, 0.75f, 0.08f), FLinearColor(1.f, 0.95f, 0.6f), 3.f, 300.f); }
 	S.Kick = Blow.Kick; S.EndClip = Blow.End;
 	if (Blow.bFlat && D >= S.Health) Flatten(S, 1.f, true);
-	if (Replay.On() && !Blow.bAlone && Guns.Contains(W.Name())) Replay.Hit(Now(), W.Name(), At, W.Radius);
+	if (Replay.On() && !Blow.bAlone && Guns.Contains(W.Name())) Replay.Hit(Now(), W.Name(), At, W.Radius, Damage);
 	FWeaponShow::Hit(W.Name(), At);
 	Crowd->Hurt(S, D, { INDEX_NONE, W.Name() });
 	S.Kick = FVector::ZeroVector; S.EndClip = ESurferClip::Num;
