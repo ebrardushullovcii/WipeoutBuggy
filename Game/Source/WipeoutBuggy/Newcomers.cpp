@@ -21,6 +21,7 @@ namespace
 		FSafeFile File{ TEXT("Newcomers"), FSafeFile::IsTest() };
 		TArray<FName> Enemies, Weapons;
 		int32 Chests = 0;
+		bool bAnsweredMerge = false;
 
 		FSeen()
 		{
@@ -30,6 +31,7 @@ namespace
 			FString S;
 			if (O->TryGetArrayField(TEXT("enemies"), List)) for (const TSharedPtr<FJsonValue>& V : *List) if (V && V->TryGetString(S) && !S.IsEmpty() && S.Len() < NAME_SIZE) Enemies.AddUnique(FName(*S));
 			if (O->TryGetArrayField(TEXT("weapons"), List)) for (const TSharedPtr<FJsonValue>& V : *List) if (V && V->TryGetString(S) && !S.IsEmpty() && S.Len() < NAME_SIZE) Weapons.AddUnique(FName(*S));
+			O->TryGetBoolField(TEXT("answeredMerge"), bAnsweredMerge);
 			double Many = 0.;
 			if (O->TryGetNumberField(TEXT("chests"), Many) && Many > 0.) Chests = int32(FMath::Min(Many, double(NamedChests)));
 		}
@@ -45,6 +47,7 @@ namespace
 			for (const FName N : Weapons) Known.Add(MakeShared<FJsonValueString>(N.ToString()));
 			O->SetArrayField(TEXT("weapons"), Known);
 			O->SetNumberField(TEXT("chests"), Chests);
+			if (bAnsweredMerge) O->SetBoolField(TEXT("answeredMerge"), true);
 			File.Save(O);
 		}
 	};
@@ -60,7 +63,7 @@ const FString& FNewcomers::Tip(FName Enemy)
 bool FNewcomers::Met(FName Enemy) { return Seen().Enemies.Contains(Enemy); }
 void FNewcomers::Meet(FName Enemy) { if (!Met(Enemy)) { Seen().Enemies.Add(Enemy); Seen().Save(); } }
 int32 FNewcomers::HowManyMet() { return Seen().Enemies.Num(); }
-void FNewcomers::ForgetAll() { Seen().Enemies.Reset(); Seen().Weapons.Reset(); Seen().Chests = 0; Seen().Save(); }
+void FNewcomers::ForgetAll() { Seen().Enemies.Reset(); Seen().Weapons.Reset(); Seen().Chests = 0; Seen().bAnsweredMerge = false; Seen().Save(); }
 bool FNewcomers::NamesChests() { return bChests && Seen().Chests < NamedChests; }
 void FNewcomers::OpenedChest() { if (Seen().Chests < NamedChests) { ++Seen().Chests; Seen().Save(); } }
 
@@ -76,12 +79,20 @@ bool FNewcomers::FirstMerge(const ARoundGame& Round)
 {
 	if (bPreviewCards) return true;
 	const UProfile* Me = UProfile::Get(&Round);
-	if (!Me || !Me->BeforeFirstMapResult() || Round.Arms()->Load.Merged.Num() || Round.Loot()->HasDeclinedMerge()) return false;
+	if (!Me || !Me->BeforeFirstMapResult() || Round.Arms()->Load.Merged.Num() || Seen().bAnsweredMerge) return false;
 	if (!Me->Stickers()) return true;
 	// A driver who already merged in the tutorial has that weapon's sticker.
 	for (const FDataRow& R : FGameData::Get().Table("super_weapons").Rows)
 		if (Me->HasSticker(FName(*R.Cells[0]))) return false;
 	return true;
+}
+
+void FNewcomers::AnsweredMerge(const ARoundGame& Round)
+{
+	// A declined recipe can return after its cooldown, even across Continue. The lesson need not.
+	if (bPreviewCards || !FirstMerge(Round)) return;
+	Seen().bAnsweredMerge = true;
+	Seen().Save();
 }
 
 bool FNewcomers::KnowsWeapon(FName Which) { return Seen().Weapons.Contains(Which); }

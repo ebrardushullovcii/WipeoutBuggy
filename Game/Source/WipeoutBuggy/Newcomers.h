@@ -27,6 +27,7 @@ public:
 	/** Use the space on the first cards to say what stays. */
 	static bool FirstPick(const ARoundGame& Round);
 	static bool FirstMerge(const ARoundGame& Round);
+	static void AnsweredMerge(const ARoundGame& Round);
 	static inline bool bPreviewCards = false;
 
 	/** The car's own weapon that wants a word right now, or nobody: the lightning link when its first wire holds on to a tower. Many took it for something the tower does. */

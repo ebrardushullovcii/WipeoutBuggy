@@ -118,7 +118,6 @@ public:
 	bool IsPicking() const { return bPicking; }
 	/** The merges this chest asks about first. While there are any, there are no signs yet. */
 	const TArray<FName>& Asks() const { return Merges; }
-	bool HasDeclinedMerge() const { return Rested.Num() > 0; }
 	/** Merge into this one, or none to keep both weapons. Then the chest shows its three signs. False if it has nothing more to show. */
 	bool Answer(FName Super);
 	const TArray<FOffer>& Offers() const { return Signs; }

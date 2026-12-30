@@ -1280,18 +1280,25 @@ void AMenuTest::Fill()
 	if (Name == TEXT("firstcards"))
 	{
 		// A real card choice, followed by a ready Sharknado recipe. No wait for random drops.
-		const auto Open = [this] { ++Round->Loot()->Opened; FNewcomers::OpenedChest(); Round->Loot()->Open(); };
+		const bool bGold = FParse::Param(FCommandLine::Get(), TEXT("FirstGold"));
+		const auto Open = [this, bGold] { ++Round->Loot()->Opened; FNewcomers::OpenedChest(); Round->Loot()->Open(bGold && Round->Loot()->Opened == 1); };
+		const auto Pair = [this, Open]
+		{
+			FLoadout& L = Round->Arms()->Load;
+			L.Give("SharkPack", 5); L.Give("TornadoDrift", 5); L.Give("MoreAtOnce", 3);
+			L.Clock += FLoadout::WaitForMerge() + 1.;
+			Round->Arms()->Refresh(); Open();
+		};
 		Stops = {
 			{ TEXT("new_driver"), 3.f, [this] { FFirstHour::AskedOn = 1; Me().SkipTutorial(); Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen() && Me().BeforeFirstMapResult(); }, false },
-			{ TEXT("first_pick"), 2.f, Open, [this] { return Round->IsPicking() && FNewcomers::FirstPick(*Round); } },
+			{ TEXT("first_pick"), 2.f, Open, [this, bGold] { return Round->IsPicking() && Round->Loot()->IsGold() == bGold && FNewcomers::FirstPick(*Round); } },
 			{ TEXT("take"), 1.6f, Keys({ EKeys::One }), [this] { return !Round->IsPicking(); }, false },
-			{ TEXT("first_merge"), 2.f, [this, Open]
-				{
-					FLoadout& L = Round->Arms()->Load;
-					L.Give("SharkPack", 5); L.Give("TornadoDrift", 5); L.Give("MoreAtOnce", 3);
-					L.Clock += FLoadout::WaitForMerge() + 1.;
-					Round->Arms()->Refresh(); Open();
-				}, [this] { return Round->Loot()->Asks().Contains("Sharknado") && FNewcomers::FirstMerge(*Round) && !FNewcomers::FirstPick(*Round); } },
+			{ TEXT("first_merge"), 2.f, Pair, [this] { return Round->Loot()->Asks().Contains("Sharknado") && FNewcomers::FirstMerge(*Round) && !FNewcomers::FirstPick(*Round); } },
+			{ TEXT("keep_both"), 2.f, Keys({ EKeys::Two }), [this] { return Round->Loot()->Asks().IsEmpty() && !FNewcomers::FirstMerge(*Round); } },
+			{ TEXT("after_keep"), 1.6f, Keys({ EKeys::One }), [this] { return !Round->IsPicking(); }, false },
+			// Restart clears the recipe cooldown. Only the save's history can keep the tip away now.
+			{ TEXT("clean_round"), 1.f, [this] { Round->Restart(); }, [this] { return Me().BeforeFirstMapResult(); }, false },
+			{ TEXT("second_merge"), 2.f, Pair, [this] { return Round->Loot()->Asks().Contains("Sharknado") && !FNewcomers::FirstMerge(*Round); } },
 			{ TEXT("merged"), 2.f, Keys({ EKeys::Gamepad_FaceButton_Bottom }), [this]
 				{
 					const FLoadout& L = Round->Arms()->Load;

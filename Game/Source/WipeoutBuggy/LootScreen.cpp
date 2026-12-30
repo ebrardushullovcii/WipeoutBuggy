@@ -474,7 +474,10 @@ void FLootScreen::Paint(FPainter& P, ARoundGame& Round, FSpots& Spots, float InW
 		int32 Best = 0; for (const FOffer& O : Offers) Best = FMath::Max(Best, O.Rarity);
 		if (Best == 2) Round.Noise2D("LootEpic"); else if (Best == 1) Round.Noise2D("LootRare");
 	}
-	const TCHAR* Head = bThrowing ? TEXT("THROW WHICH ONE OUT?") : Caught ? Caught : Loot->IsGold() ? TEXT("WHAT A JUMP! PICK ONE!") : FNewcomers::FirstPick(Round) ? TEXT("PICK ONE FOR THIS ROUND!") : TEXT("PICK ONE!");
+	const bool bFirstPick = FNewcomers::FirstPick(Round);
+	const TCHAR* Head = bThrowing ? TEXT("THROW WHICH ONE OUT?") : Caught ? Caught
+		: Loot->IsGold() ? (bFirstPick ? TEXT("GOLD! PICK ONE FOR THIS ROUND!") : TEXT("WHAT A JUMP! PICK ONE!"))
+		: bFirstPick ? TEXT("PICK ONE FOR THIS ROUND!") : TEXT("PICK ONE!");
 
 	const int32 N = Offers.Num();
 	const float Small = Fit(N), High = CardHigh(), CW = CardW * Small, CG = CardGap * Small;
@@ -823,6 +826,7 @@ void FLootScreen::TurnAlways(ARoundGame& Round)
 void FLootScreen::Answer(FName Super, ARoundGame& Round)
 {
 	if (Step != EStep::Ask || Now - Since < ReadyAt) return;
+	FNewcomers::AnsweredMerge(Round);
 	const bool bMore = Round.Loot()->Answer(Super);
 	Made = Super;
 	if (!Made.IsNone()) { Step = EStep::Merge; Since = Now; bTold = false; Round.Noise2D("LootMerge"); return; }
