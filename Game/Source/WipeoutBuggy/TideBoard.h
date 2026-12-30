@@ -19,6 +19,8 @@ struct FTideBoard
 	Tide::Point Cursor{ 530, 367 };
 	bool bSetup = true, bPaused = false, bMerge = false, bAuto = false, bStick = false, bSaved = true, bOpened = false;
 	float Delay = 0, Toast = 0;
+	/** Seconds since the game ended. Whoever is still tapping away must not hit a button on the result. */
+	float Ended = 0;
 	FVector2f Stick = FVector2f::ZeroVector;
 	FString Message;
 	static inline bool bAll = false;
