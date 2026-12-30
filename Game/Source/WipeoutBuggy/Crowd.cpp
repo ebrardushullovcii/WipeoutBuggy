@@ -1176,7 +1176,9 @@ void ACrowd::FullestAtLandings(TArray<int32>& Out) const
 	// Squares of 10 metres, by where they really stand: whoever left the road or was thrown beside it takes room there too.
 	constexpr float Close = 7500.f; // from the landing, where the towers hold them up
 	const int32 N = Map->Roads.Num();
-	TMap<FIntPoint, int32> Squares;
+	// The Boat House and Sunken Town overlap on the dam. Each landing needs its own count for a shared square.
+	TArray<TMap<FIntPoint, int32>, TInlineAllocator<4>> Squares;
+	Squares.SetNum(N);
 	TArray<int32> Beach;
 	Out.Init(0, N); Beach.Init(0, N);
 	for (const FSurfer& S : Surfers)
@@ -1188,9 +1190,8 @@ void ACrowd::FullestAtLandings(TArray<int32>& Out) const
 			const float Far = FVector2f::DistSquared(P, Map->Roads[r].At(0.f));
 			if (Far > FMath::Square(Close)) continue;
 			if (Far < FMath::Square(2500.f)) ++Beach[r];
-			int32& There = Squares.FindOrAdd(FIntPoint(FMath::FloorToInt(P.X / 1000.f), FMath::FloorToInt(P.Y / 1000.f)));
+			int32& There = Squares[r].FindOrAdd(FIntPoint(FMath::FloorToInt(P.X / 1000.f), FMath::FloorToInt(P.Y / 1000.f)));
 			Out[r] = FMath::Max(Out[r], ++There);
-			break; // no two landings are that close
 		}
 	}
 	// Several half full squares slide together into one as soon as something holds them up. So everybody within 25 metres of the landing counts too, with room for two full squares.
