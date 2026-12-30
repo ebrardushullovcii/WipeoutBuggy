@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "FilmTape.h"
 #include "GameFramework/Actor.h"
+#include "RaceSight.h"
 #include "RaceTest.generated.h"
 
 class ARaceDirector;
@@ -15,6 +16,7 @@ class FJsonValue;
  * -RaceVideo=file.mp4 -FFmpeg=ffmpeg.exe films it, -RaceFilm=20-60 only those seconds. -RaceShots=12.5+40 saves pictures at those seconds,
  * -RaceFilmAt=230-480 films from one place on the road to another instead, in metres, and then the race is over: for two films of the same stretch, next to each other.
  * <film>.places.csv says where the car was in every picture. -RaceFillAt=300 fills the boost there, once, and holds the button down until it's empty.
+ * -RaceSight saves one whenever the player's car is hidden, and how often that was is in the log.
  * -RaceShotsAt=795+905 when the player is that far along the road, and also of every bridge that falls in front of them.
  */
 UCLASS()
@@ -73,5 +75,6 @@ private:
 	TMap<int32, TArray<float>> Splits;
 	/** For how long each rival has been inside the player's car, and how much higher the player's was, times that. */
 	TMap<int32, FVector2f> Inside;
+	FRaceSight Sight;
 	FFilmTape Tape;
 };
