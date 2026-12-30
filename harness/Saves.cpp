@@ -3574,7 +3574,11 @@ namespace
 		double An = 0., Bn = 0.; bool Ab = false, Bb = false; FString As, Bs;
 		if (A->Type == EJson::Object && A->TryGetObject(Ao) && B->TryGetObject(Bo))
 		{
-			if ((*Ao)->Values.Num() != (*Bo)->Values.Num()) return At + " has other names";
+			if ((*Ao)->Values.Num() < (*Bo)->Values.Num()) for (const auto& Field : (*Bo)->Values)
+			{
+				const FString Name(Field.Key);
+				if (!(*Ao)->HasField(*Name)) return At + "/" + TCHAR_TO_UTF8(*Name) + " appeared after loading";
+			}
 			for (const auto& Field : (*Ao)->Values)
 			{
 				const FString Name(Field.Key);
@@ -3591,7 +3595,7 @@ namespace
 		}
 		if (A->Type == EJson::Number && A->TryGetNumber(An) && B->TryGetNumber(Bn))
 		{
-			// The dice are whole and have to be the same. Everything else is a place, a speed or a time.
+			// Counts and dice are exact. Allow small differences in positions, speeds and clocks.
 			const bool bExact = At.find("/dice") != std::string::npos || At.find("Dice") != std::string::npos
 				|| (An == std::trunc(An) && Bn == std::trunc(Bn));
 			return FMath::Abs(An - Bn) <= (bExact ? 0. : .02 + 1e-4 * FMath::Abs(An)) ? std::string() : At + " is " + std::to_string(An) + " and " + std::to_string(Bn);

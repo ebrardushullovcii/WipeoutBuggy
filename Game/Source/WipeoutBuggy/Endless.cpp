@@ -362,7 +362,7 @@ void AEndless::Keep(FMapKeep& K, int32 Wave)
 		Swaps.Reset();
 	}
 	// The round may have started a new wave before Advance has cleared the previous list.
-	if (SwapWave != Wave) return;
+	if (!K.Reads() && (SwapWave != Wave || Swaps.IsEmpty())) return;
 	K.List(TEXT("swaps"), Swaps, [Wave](FMapKeep& One, FSwap& S)
 	{
 		One(TEXT("old"), S.Old); One(TEXT("new"), S.New);
