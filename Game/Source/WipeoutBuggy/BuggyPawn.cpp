@@ -556,7 +556,7 @@ void ABuggyPawn::ResetState()
 	bHeld = false; bHasDriven = false; bBoostOn = bBoostHeld = false;
 	Safe.Reset();
 	BounceRest = 0.f;
-	SafeTimer = StuckTime = LyingTime = HardTime = HopRest = 0.f;
+	SafeTimer = StuckTime = LyingTime = HardTime = HopRest = 0.f; Wedged.Reset();
 	LastRecovery = -100.f;
 	Hops = 0;
 	Recoveries = Dips = TotalHops = 0;
@@ -672,7 +672,7 @@ void ABuggyPawn::PlaceAt(const FVector& Where, const FVector& Heading, float Spe
 		CamDir = Flat;
 		FViewCull::NotifyCameraCut(GetWorld(), 2, false);
 	}
-	StuckTime = LyingTime = HardTime = 0.f;
+	StuckTime = LyingTime = HardTime = 0.f; Wedged.Reset();
 }
 
 void ABuggyPawn::Toss(const FVector& Speed)
@@ -846,7 +846,7 @@ void ABuggyPawn::WatchForTrouble(float Dt)
 	}
 
 	// Held in the garage or wrecked, it stands still on purpose.
-	if (bHeld || bWrecked || Sim.Place.bFloat) { StuckTime = LyingTime = HardTime = 0.f; GotNowhere.Reset(); return; }
+	if (bHeld || bWrecked || Sim.Place.bFloat) { StuckTime = LyingTime = HardTime = 0.f; GotNowhere.Reset(); Wedged.Reset(); return; }
 
 	// On its roof or side: hop, and the car rights itself in the air.
 	// Where things fall slowly, a car hangs in the air for a moment at the top of a jump. That isn't lying around, unless it's upside down and doesn't move.
@@ -855,12 +855,15 @@ void ABuggyPawn::WatchForTrouble(float Dt)
 	const bool bHangs = State.AirTime > 0.3f && (Sim.Place.AirGravity < 0.9f ? Up.Z >= 0.4f || Speed > 50.f : State.HighUp > LyingHigh && Speed > 50.f);
 	const bool bLying = State.GroundedWheels < 2 && Speed < 350.f && !bHangs && !InBounce(State, Up.Z);
 	LyingTime = bLying ? LyingTime + Dt : 0.f;
-	if (LyingTime > 0.55f)
+	const bool bHops = LyingTime > 0.55f;
+	if (bHops)
 	{
 		LyingTime = -0.6f;
 		Hull->AddImpulse(FVector(0, 0, 520.f), NAME_None, true);
 		{ FScopeLock Lock(&Guard); Sim.ClearAir(); }
 	}
+	// Under a low ceiling the hop gets it nowhere, and its speed for a moment looks to the clocks below as if the car were moving.
+	if (Wedged.Tick(At, Dt, bHops, State.GroundedWheels >= 3 && Up.Z > 0.8f)) { Recover(TEXT("stuck")); Hops = 0; return; }
 	HardTime = (Up.Z < 0.4f || State.GroundedWheels == 0) && Speed < 500.f && !bHangs ? HardTime + Dt : 0.f;
 
 	const FBuggyInput& In = Used;

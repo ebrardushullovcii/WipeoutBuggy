@@ -2937,28 +2937,28 @@ namespace
 		const FVector Mid = Guards->GetActorLocation();
 		constexpr float Dt = 1.f / 120.f;
 		// Both sides of the tank, under its belly. The car drives up and down in there, which is fast enough for the game to call the place good.
-		// From one start it can get wedged under the belly on one wheel. There the hop for a car that lies around comes every half a second and sets the clock for a stuck one back, so nobody ever puts it back. This test is about where a put-back lands, so it tries the next start then, and says so.
-		for (const double Side : { 1., -1. }) for (const double Along : { -350., -150., 50., -550. })
+		// With its real weight the car gets wedged under the belly on one wheel on one of the sides, and has to be put back from there too, see PutBack::FWedged.
+		for (const double Side : { 1., -1. })
 		{
-			Car->PlaceAt(Mid + FVector(Side * 920., Along, 250.), FVector(0, 1, 0), 0.f);
+			Car->PlaceAt(Mid + FVector(Side * 920., -350., 250.), FVector(0, 1, 0), 0.f);
 			ExpectText(ATankGuards::Behind(W, Car->GetActorLocation()), FString::Printf(TEXT("Behind the tank's walls: %hs: a car set down under the tank's belly doesn't count as behind the walls"), Name));
-			const int32 Before = Car->Recoveries; int32 Seen = Before; float Fastest = 0.f, Inside = 0.f, Since = -1.f; FVector First = FVector::ZeroVector;
+			const int32 Before = Car->Recoveries; int32 Seen = Before; float Fastest = 0.f, Inside = 0.f, Since = -1.f, Lies = 0.f, Longest = 0.f; FVector Spot = FVector::ZeroVector; FVector First = FVector::ZeroVector;
 			for (int32 i = 0; i < int32(30.f / Dt) && !FStage::bQuit; ++i)
 			{
 				FBuggyInput In; In.Throttle = 1.f;
 				Car->bAutoDrive = true; Car->AutoInput = In; W->Step(Dt);
 				const bool bBehind = ATankGuards::Behind(W, Car->GetActorLocation());
+				if (FVector::Dist(Spot, Car->GetActorLocation()) > 60.) { Spot = Car->GetActorLocation(); Lies = 0.f; } Lies += Dt; Longest = FMath::Max(Longest, Lies);
 				if (Seen == Before && bBehind) Fastest = FMath::Max(Fastest, float(Car->GetState().Velocity.Size()));
 				if (Car->Recoveries > Seen) { if (Seen == Before) { First = Car->GetActorLocation(); Since = 0.f; } Seen = Car->Recoveries; }
 				if (Since >= 0.f) { Since += Dt; if (bBehind) Inside += Dt; }
 			}
 			std::fprintf(stderr, "Behind the tank's walls: %s, side %+.0f: fastest in there %.1f m/s, put back %d times, the first time to %.1f, %.1f m from the tank's middle, and %.1f s behind the walls after that\n", Name, Side, Fastest / 100, Seen - Before, (First.X - Mid.X) / 100, (First.Y - Mid.Y) / 100, Inside);
+			ExpectText(Longest < 4.f, FString::Printf(TEXT("Behind the tank's walls: %hs: the car lay in one place for %.1f s with the gas pressed"), Name, Longest));
 			ExpectText(Fastest > 300.f, FString::Printf(TEXT("Behind the tank's walls: %hs: the car only reached %.1f m/s in there, so the game had no good spot to keep and this test shows nothing"), Name, Fastest / 100));
-			if (Seen == Before && Along != -550.) { std::fprintf(stderr, "Behind the tank's walls: %s, side %+.0f: wedged from the start at %.1f m and never put back, so from the next one\n", Name, Side, Along / 100); continue; }
-			ExpectText(Seen > Before, FString::Printf(TEXT("Behind the tank's walls: %hs: the car was never put back in 30 s, from none of the four starts"), Name));
+			ExpectText(Seen > Before, FString::Printf(TEXT("Behind the tank's walls: %hs: the car was never put back in 30 s"), Name));
 			ExpectText(Seen == Before || !ATankGuards::Behind(W, First), FString::Printf(TEXT("Behind the tank's walls: %hs: the first put-back set the car down behind the walls again, %.1f, %.1f m from the tank's middle"), Name, (First.X - Mid.X) / 100, (First.Y - Mid.Y) / 100));
 			ExpectText(Inside < 0.5f, FString::Printf(TEXT("Behind the tank's walls: %hs: after the first put-back the car was behind the walls for another %.1f s"), Name, Inside));
-			break;
 		}
 	}
 
@@ -3474,6 +3474,80 @@ namespace
 		ExpectText(Sunk == 0, FString::Printf(TEXT("Apart: in %d of %d starts one car was pressed into the ground"), Sunk, Runs));
 	}
 
+	/**
+	 * A car that lies wedged under something comes free by itself within 3 seconds. It gets a hop every half a second for lying around, and before PutBack::FWedged each hop
+	 * set the clocks for a stuck car back, so nobody ever put it back. Under the tank's belly that's put_back_never_lands_behind_the_tanks_walls, here it's a low ceiling.
+	 * What only climbs, balances, rights itself or stands in a crowd must never set it off.
+	 */
+	static void WedgedCarComesFree(const char* Model)
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr; UWorld* W = OpenCleanCoast(Round, Car, 817); if (!Round || !Car) return;
+		Round->bEndlessHealth = true;
+		constexpr float Dt = 1.f / 60.f; const FVector Mid = Car->GetActorLocation() + FVector(0, 0, 15000.); const float Was = PutBack::WedgedSeconds;
+		ExpectText(Was > 0.f && Was <= 2.4f, TEXT("Wedged: the F1 line starts at zero, or so high that a car lies there for more than 3 seconds"));
+		TArray<AActor*> Boxes;
+		const auto Box = [&](const FVector& At, const FVector& Half, double Pitch) { AActor* A = W->SpawnActor<AActor>(); UBoxComponent* B = NewObject<UBoxComponent>(A); B->SetBoxExtent(Half); B->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics); B->SetCollisionObjectType(ECC_WorldStatic); B->SetCollisionResponseToAllChannels(ECR_Block); A->SetRootComponent(B); B->RegisterComponent(); A->SetActorLocationAndRotation(At, FRotator(Pitch, 0., 0.)); Boxes.Add(A); };
+		/** Held: the longest it stayed within 1.5 m of one place, and no more than 50 cm higher, without standing on its wheels. */ struct FSeen { int32 Times = 0; float First = -1.f, Up = -1.f, Held = 0.f; FVector Landed = FVector::ZeroVector; double Far = 0.; };
+		// The floor's top is Mid. Lets the car go as it's put there and looks for some seconds.
+		const auto Look = [&](const FVector& At, const FRotator& Turn, float Gas, float Speed, float Seconds)
+		{
+			Car->ResetState(); Car->PlaceAt(Mid + FVector(0, 0, 100.), FVector(1, 0, 0), 0.f); Car->SetActorLocationAndRotation(Mid + At, Turn, false, nullptr, ETeleportType::TeleportPhysics);
+			if (Speed > 0.f) if (auto* Hull = Cast<UPrimitiveComponent>(Car->GetRootComponent())) Hull->SetPhysicsLinearVelocity(Turn.Vector() * Speed * 100.);
+			FSeen S; FVector Spot = Mid + At; float Here = 0.f;
+			for (int32 i = 0; i < int32(Seconds / Dt) && !FStage::bQuit; ++i)
+			{
+				FBuggyInput In; In.Throttle = Speed > 0.f && Car->GetState().Velocity.Size() > Speed * 100.f ? 0.f : Gas; Car->bAutoDrive = true; Car->AutoInput = In; W->Step(Dt);
+				if (Car->Recoveries > S.Times) { if (!S.Times) { S.First = i * Dt; S.Landed = Car->GetActorLocation(); S.Up = float(Car->GetActorUpVector().Z); } S.Times = Car->Recoveries; if (S.Times == 1) break; }
+				const bool bStands = Car->GetState().GroundedWheels >= 3 && Car->GetActorUpVector().Z > .8; if (bStands || FVector::Dist(Spot, Car->GetActorLocation()) > 150. || Car->GetActorLocation().Z > Spot.Z + 50.) { Spot = Car->GetActorLocation(); Here = 0.f; } Here += Dt; S.Held = FMath::Max(S.Held, Here);
+				S.Far = FMath::Max(S.Far, FVector::Dist2D(Car->GetActorLocation(), Mid + At));
+			}
+			return S;
+		};
+		const auto Sweep = [&] { for (AActor* A : Boxes) A->Destroy(); Boxes.Reset(); W->Step(Dt); Box(Mid - FVector(0, 0, 100.), FVector(6000., 6000., 100.), 0.); };
+		if (Model)
+		{
+			Car->DriveThis(FName(Model)); const FCarModel& C = Car->Model(); const double Half = FMath::Max(double(C.Hull.Y), double(C.RoofSize.Y));
+			// Its belly on a beam, one front wheel on a post, the others in the air, and a slab of 8 by 8 m 10 cm above its roof. It's upright and has a wheel down, so nothing but its hops says that it's in trouble.
+			// And on its side with the slab 15 cm above it, which the clock for a car on its roof has always looked after.
+			for (const bool bSide : { false, true }) for (const float Gas : { 0.f, 1.f })
+			{
+				const double High = bSide ? Half + 5. : 150. + C.Hull.Z + 2.;
+				Sweep(); Box(Mid + FVector(0, 0, bSide ? Half * 2. + 5. + 15. + 50. : High + C.Roof.Z + C.RoofSize.X + 10. + 50.), FVector(400., 400., 50.), 0.);
+				if (!bSide) { const double Post = (High - C.HullHeight) * .5; Box(Mid + FVector(0, 0, 75.), FVector(25., 300., 75.), 0.); Box(Mid + FVector(C.Wheels[0].X, C.Wheels[0].Y, Post), FVector(35., 35., Post), 0.); }
+				const FVector At(0, 0, High); const FRotator Turn(0., 0., bSide ? 90. : 0.);
+				PutBack::WedgedSeconds = 0.f; const FSeen Old = Look(At, Turn, Gas, 0.f, 8.f);
+				PutBack::WedgedSeconds = Was; const FSeen New = Look(At, Turn, Gas, 0.f, 8.f);
+				std::fprintf(stderr, "Wedged: %s %s under a slab, gas %.0f: held for %.1f s, put back after %.1f s, got %.1f m away. With the line at 0 held for %.1f s, put back after %.1f s, got %.1f m away (-1 is never in 8 s)\n", Model, bSide ? "on its side" : "on a beam", Gas, New.Held, New.First, New.Far / 100, Old.Held, Old.First, Old.Far / 100);
+				ExpectText(New.Held <= 3.f, FString::Printf(TEXT("Wedged: the %hs %hs under a slab with gas %.0f was held for %.1f s, and 3 is the most"), Model, bSide ? "on its side" : "on a beam", Gas, New.Held));
+				ExpectText(New.Times == 0 || (New.Up > .8f && FMath::Abs(New.Landed.Z - Mid.Z) > 1000.), FString::Printf(TEXT("Wedged: the %hs was put back in a worse place: %.0f cm above the slab's floor, upright %.2f"), Model, New.Landed.Z - Mid.Z, New.Up));
+				// The monster truck's big wheels find something to stand on there every moment or two, so it isn't wedged for long.
+				if (!bSide && Gas == 0.f && FName(Model) != FName("MonsterTruck")) ExpectText(Old.Times == 0 && Old.Held > 5.f && New.Times > 0, FString::Printf(TEXT("Wedged: the %hs on a beam was held for only %.1f s without the F1 line, so this shows nothing"), Model, Old.Held));
+			}
+			// None of these may count.
+			const auto Never = [&](const char* What, const FSeen& S, bool bHappened) { ExpectText(S.Times == 0, FString::Printf(TEXT("Wedged: the %hs was put back after %.1f s though it only %hs"), Model, S.First, What)); ExpectText(bHappened, FString::Printf(TEXT("Wedged: the %hs never did what this is about, so it shows nothing: %hs"), Model, What)); };
+			Sweep(); FSeen S = Look(FVector(0, 0, Half + 5.), FRotator(0., 0., 90.), 0.f, 0.f, 6.f); const double UpAfter = Car->GetActorUpVector().Z; std::fprintf(stderr, "Wedged: %s on its side in the open: held %.1f s, up %.2f, wheels %d\n", Model, S.Held, UpAfter, Car->GetState().GroundedWheels); Never("lay on its side in the open", S, UpAfter > .8);
+			Sweep(); Box(Mid + FVector(1500., 0, 490.), FVector(1500., 400., 20.), 20.); S = Look(FVector(-400., 0, C.HullHeight + 10.), FRotator::ZeroRotator, 1.f, 1.2f, 8.f); Never("climbed slowly", S, Car->GetActorLocation().Z > Mid.Z + C.HullHeight + 60.);
+			std::fprintf(stderr, "Wedged: %s in the open: from its side to upright %.2f, up the ramp to %.2f m in %.1f m\n", Model, UpAfter, (Car->GetActorLocation().Z - Mid.Z) / 100, S.Far / 100);
+			// Its belly on a narrow beam, so high that no wheel gets to the ground.
+			Sweep(); Box(Mid + FVector(0, 0, 75.), FVector(25., 300., 75.), 0.);
+			PutBack::WedgedSeconds = 0.f; const FSeen Beam = Look(FVector(0, 0, 150. + C.Hull.Z + 2.), FRotator::ZeroRotator, 0.f, 0.f, 8.f);
+			PutBack::WedgedSeconds = Was; S = Look(FVector(0, 0, 150. + C.Hull.Z + 2.), FRotator::ZeroRotator, 0.f, 0.f, 8.f);
+			ExpectText(S.Times == Beam.Times, FString::Printf(TEXT("Wedged: the %hs balancing on a beam was put back %d times, and %d times without the line"), Model, S.Times, Beam.Times));
+		}
+		if (Model) { Expect(!FStage::bQuit, "Wedged: the round was over before the test was"); PutBack::WedgedSeconds = Was; return; }
+		// In the middle of a crowd, first on its wheels and then on its side.
+		Sweep(); Car->DriveThis("Buggy"); Round->StartWave(); StepWorld(W, 0.1f);
+		for (const bool bSide : { false, true })
+		{
+			FVector Crowd; Car->ResetState(); PlaceCarAndCrowd(W, Round, Car, 180.f, 0.f, 0.f, 24, false, false, Crowd);
+			Car->SetActorLocationAndRotation(Crowd + FVector(0, 0, 90.), FRotator(0., Car->GetActorRotation().Yaw, bSide ? 90. : 0.), false, nullptr, ETeleportType::TeleportPhysics);
+			for (int32 i = 0; i < int32(6.f / Dt) && !FStage::bQuit; ++i) { Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); W->Step(Dt); }
+			Expect(!FStage::bQuit, "Wedged: the round was over before the crowd was tried");
+			ExpectText(Car->Recoveries == 0, FString::Printf(TEXT("Wedged: a car %hs in a crowd was put back %d times"), bSide ? "on its side" : "on its wheels", Car->Recoveries));
+		}
+		PutBack::WedgedSeconds = Was;
+	}
+
 	/** The cars weigh and turn as in Unreal. These numbers were printed there, by the line that ARaceTest writes at the start of a race ("weighs"), on the Mac on 30 December, for all 16 cars. Turning is sorted from the easiest way to the hardest. */
 	static void TestCarsWeighAsInUnreal()
 	{
@@ -3599,6 +3673,10 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "every_invisible_wall_stands", TestEveryInvisibleWallStands },
 		{ "RaceGarageAndDrivers", TestRaceGarageAndDrivers },
 		{ "cars_weigh_as_in_unreal", TestCarsWeighAsInUnreal },
+		{ "wedged_buggy_comes_free", [] { WedgedCarComesFree("Buggy"); } },
+		{ "wedged_monster_truck_comes_free", [] { WedgedCarComesFree("MonsterTruck"); } },
+		{ "wedged_motorcycle_comes_free", [] { WedgedCarComesFree("Motorcycle"); } },
+		{ "crowd_never_counts_as_wedged", [] { WedgedCarComesFree(nullptr); } },
 		{ "RaceGaragePreview", TestRaceGaragePreview },
 		{ "calm_landings", TestCalmLandings },
 		{ "moving_weapon_parts", TestMovingWeaponParts },
