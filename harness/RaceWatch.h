@@ -13,6 +13,8 @@ public:
 	~FRaceWatch() { if (GPairPushes == &Pushes) GPairPushes = nullptr; }
 	void Step(UWorld* W, float Dt);
 	void Save(const std::string& File);
+	/** How far two cars are inside each other sideways, in cm. */
+	static double Depth(const class UPrimitiveComponent* A, const class UPrimitiveComponent* B);
 
 private:
 	struct FFlight { float Air = 0.f, S = 0.f, U = 0.f, Speed = 0.f; int32 Cut = -1; bool bHit = false; };

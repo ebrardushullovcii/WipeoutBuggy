@@ -24,22 +24,19 @@ namespace
 
 void FRaceWatch::Event(const char* Kind, float T, float S) { Join(Events, Say("[%.2f,%.1f,\"%s\"]", T, S, Kind)); }
 
-namespace
+/** How far two boxes are inside each other sideways, in cm: the shortest way out along their four sides. 0 when they are apart or one is above the other. */
+double FRaceWatch::Depth(const UPrimitiveComponent* A, const UPrimitiveComponent* B)
 {
-	/** How far two boxes are inside each other sideways, in cm: the shortest way out along their four sides. 0 when they are apart or one is above the other. */
-	double Depth(const UPrimitiveComponent* A, const UPrimitiveComponent* B)
+	const FSolid* Sa = A->Solid(); const FSolid* Sb = B->Solid(); if (!Sa || !Sb || Sa->Boxes.empty() || Sb->Boxes.empty()) return 0.;
+	const FQuat Qa = A->GetComponentQuat(), Qb = B->GetComponentQuat(); const FVector Ha = Sa->Boxes[0].Half, Hb = Sb->Boxes[0].Half, D = B->GetComponentLocation() - A->GetComponentLocation();
+	const auto Reach = [](const FQuat& Q, const FVector& H, const FVector& N) { return H.X * FMath::Abs(Q.GetAxisX() | N) + H.Y * FMath::Abs(Q.GetAxisY() | N) + H.Z * FMath::Abs(Q.GetAxisZ() | N); };
+	double Least = 1e9;
+	for (const FVector& N : { Qa.GetAxisX(), Qa.GetAxisY(), Qb.GetAxisX(), Qb.GetAxisY(), Qa.GetAxisZ(), Qb.GetAxisZ() })
 	{
-		const FSolid* Sa = A->Solid(); const FSolid* Sb = B->Solid(); if (!Sa || !Sb || Sa->Boxes.empty() || Sb->Boxes.empty()) return 0.;
-		const FQuat Qa = A->GetComponentQuat(), Qb = B->GetComponentQuat(); const FVector Ha = Sa->Boxes[0].Half, Hb = Sb->Boxes[0].Half, D = B->GetComponentLocation() - A->GetComponentLocation();
-		const auto Reach = [](const FQuat& Q, const FVector& H, const FVector& N) { return H.X * FMath::Abs(Q.GetAxisX() | N) + H.Y * FMath::Abs(Q.GetAxisY() | N) + H.Z * FMath::Abs(Q.GetAxisZ() | N); };
-		double Least = 1e9;
-		for (const FVector& N : { Qa.GetAxisX(), Qa.GetAxisY(), Qb.GetAxisX(), Qb.GetAxisY(), Qa.GetAxisZ(), Qb.GetAxisZ() })
-		{
-			const double In = Reach(Qa, Ha, N) + Reach(Qb, Hb, N) - FMath::Abs(D | N); if (In <= 0.) return 0.;
-			if (FMath::Abs(N.Z) < 0.7) Least = FMath::Min(Least, In);
-		}
-		return Least;
+		const double In = Reach(Qa, Ha, N) + Reach(Qb, Hb, N) - FMath::Abs(D | N); if (In <= 0.) return 0.;
+		if (FMath::Abs(N.Z) < 0.7) Least = FMath::Min(Least, In);
 	}
+	return Least;
 }
 
 void FRaceWatch::EndOverlap(int32 Id)
