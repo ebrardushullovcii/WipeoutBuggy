@@ -1455,7 +1455,13 @@ void AMenuTest::Fill()
 				});
 			}, [this, Fits] { return Round->AllTowers().Num() == 27 && Round->AllTowers().Last()->Site->bAdded && Fits(); } });
 			Stops.Add({ TEXT("repair"), 1.5f, [this, Click] { if (ATowerActor* T = Round->TowerAt(27)) T->HurtTower(1.e6f); Then([Click] { Click("Tower27"); }); },
-				[this, Fits] { return Player->Screens()->IsBoardOpen() && Round->TowerAt(27) && Round->TowerAt(27)->IsBroken() && Fits(); } });
+				[this, Fits]
+				{
+					const SRoundScreens* UI = Player->Screens();
+					const FVector2f Fix = UI->TestSpot("Fix"), Undo = UI->TestSpot("Undo");
+					return UI->IsBoardOpen() && Round->TowerAt(27) && Round->TowerAt(27)->IsBroken() && Fits()
+						&& Undo.Y > 0 && Undo.Y + 22 < 129 && Fix.Y > 0 && Fix.Y + 24 < UI->TestSpot("Tier1").Y;
+				} });
 			Stops.Add({ TEXT("fixed"), 1.5f, [this, Click] { Click("Fix"); Then([this] { Player->Screens()->Press(EKeys::Escape); }); },
 				[this, Fits] { return Player->Screens()->IsMapOpen() && Round->TowerAt(27) && !Round->TowerAt(27)->IsBroken() && Fits(); } });
 			Stops.Add({ TEXT("merge"), 1.5f, [this, Click]
