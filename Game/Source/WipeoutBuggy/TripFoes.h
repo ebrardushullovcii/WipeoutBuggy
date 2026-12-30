@@ -3,9 +3,88 @@
 #include "CoreMinimal.h"
 
 class ARoadTrip;
+struct FBuggyLanding;
 struct FSurfer;
 
-/** What the enemies and bosses of Road Trip remember during one trip. ARoadTrip holds one as Foes, and Foes may look at everything in the trip. The code is in TripHunt.cpp. */
+/** What somebody in Road Trip does besides running at the car. */
+enum class ETripJob : uint8 { None, Link, Ring, Run, Roll, Bull, Throw, Kite, Hitch, Steal, Dress, Hide };
+/** What makes an elite special. Each has a colour of its own on the ground. */
+enum class ETripTwist : uint8 { None, Swift, Giant, Splitter, Drummer, Thrower, Slammer, Num };
+
+/**
+ * A place where something is about to hit. It's on the ground before it hurts, so there is always time to steer away. The page in the browser and the game draw the same list.
+ * A circle of Radius around At, a lane of Length and twice Radius from At along Way, or a front that runs outward from At to Radius.
+ */
+struct FTripDanger
+{
+	enum class EKind : uint8 { Circle, Lane, Front };
+	EKind Kind = EKind::Circle;
+	FVector2f At = FVector2f::ZeroVector, Way = FVector2f(1.f, 0.f);
+	/** In cm, and how fast a front runs. */
+	float Radius = 300.f, Length = 0.f, Pace = 1700.f;
+	/** On the crowd's clock. */
+	double Born = 0, Lands = 0, Ends = 0;
+	/** 0 for a lane that only shows the way. Whoever charges along it does the hitting. */
+	float Damage = 0.f, Kick = 0.f;
+	FName By;
+	int32 Owner = 0;
+	bool bDone = false;
+	/** 0 when it shows up, 1 when it hits. */
+	float Share(double Clock) const { return FMath::Clamp(float((Clock - Born) / FMath::Max(Lands - Born, .01)), 0.f, 1.f); }
+	/** Where a front is by now, in cm from At. */
+	float Front(double Clock) const { return FMath::Clamp(float(Clock - Lands) * Pace, 0.f, Radius); }
+	/** Whether this place gets hit within the next so many seconds. For test drivers. */
+	bool Reaches(const FVector2f& Where, double Clock, float Within, float Margin = 0.f) const;
+};
+
+struct FTripMind
+{
+	ETripJob Job = ETripJob::None;
+	ETripTwist Twist = ETripTwist::None;
+	int32 State = 0, Group = 0;
+	float Time = 0.f, Next = 0.f, Carried = 0.f, Pace = 0.f;
+	FVector2f Aim = FVector2f::ZeroVector, Way = FVector2f::ZeroVector;
+	FVector Last = FVector::ZeroVector;
+};
+
+/** A row of people holding hands. It slides in front of the car. */
+struct FTripLine
+{
+	TArray<int32> Who;
+	FVector2f At = FVector2f::ZeroVector, Way = FVector2f(1.f, 0.f);
+	bool bSet = false;
+	float Time = 0.f;
+};
+
+struct FTripBoss
+{
+	int32 Id = 0, Next = 0, Phase = 0, Left = 0, State = 0;
+	TArray<FName> Moves;
+	FName Act;
+	float Time = 0.f, Rest = 2.5f, Pace = 1.f, Began = 0.f, Health = 0.f, Spare = 0.f;
+	FVector2f Aim = FVector2f::ZeroVector, Way = FVector2f::ZeroVector;
+};
+
+/** One row of data/trip_minutes.csv and of data/trip_bosses.csv. */
+struct FTripMinute
+{
+	FName Name;
+	FString Title;
+	int32 From = 0, To = 0;
+	TArray<TPair<FName, float>> Mix, Events;
+	float Crowd = 1.f, Rate = 1.f;
+};
+struct FTripBossInfo
+{
+	FName Name, Land;
+	int32 From = 0;
+	float Health = 1.f, Pace = 1.f;
+	TArray<FName> Moves;
+	FString Line;
+};
+
+/** What the enemies and bosses of Road Trip remember during one trip. ARoadTrip holds one as Foes, and Foes may look at everything in the trip.
+ * TripHunt.cpp sends them, TripFoes.cpp is what each kind does, TripBosses.cpp the bosses. docs/road-trip-enemies.md explains it. */
 struct FTripFoes
 {
 	/** Once, when a trip begins. */
@@ -14,4 +93,84 @@ struct FTripFoes
 	void Step(ARoadTrip& Trip, float Dt);
 	/** Somebody was sent, before he is seen. */
 	void Sent(ARoadTrip& Trip, FSurfer& Who);
+	/** Moves whoever has a job of his own. False for everybody else. */
+	bool Move(ARoadTrip& Trip, FSurfer& S, float Dt);
+	/** Moves a boss. */
+	void MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt);
+	/** Sends the next boss: the one who lives in this land, or somebody who hasn't been here yet. */
+	FSurfer& SendBoss(ARoadTrip& Trip, float Metres = 58.f, FName Want = NAME_None);
+	/** As if the trip had just been won, to try the endless part. */
+	void GoEndless(ARoadTrip& Trip);
+	/** One of the events that data/trip_minutes.csv names. False when nobody knows it. */
+	bool Event(ARoadTrip& Trip, FName What);
+	FSurfer& SendElite(ARoadTrip& Trip, ETripTwist Twist = ETripTwist::None);
+	/** Which minute it is by its theme, and whoever it sends next. */
+	const FTripMinute* Minute() const { return Theme >= 0 ? &Minutes[Theme] : nullptr; }
+	FName Pick(ARoadTrip& Trip) const;
+	/** How many of a kind may be around in that minute. */
+	static int32 Most(FName Who, int32 Minute);
+	void SetTheme(ARoadTrip& Trip, int32 Index);
+	int32 Riders() const { return Aboard; }
+	/** Everybody this close to a drummer runs faster. */
+	float PaceOf(const FSurfer& S, double Clock) const;
+	/** Themes and events, by the clock. */
+	void Plan(ARoadTrip& Trip, bool bBreath);
+	/** Whoever is busy with something doesn't turn up somewhere else. */
+	bool Keeps(const FSurfer& S) const;
+	/** Minutes since the win, and how much harder everything hits because of it. */
+	float Late(const ARoadTrip& Trip) const;
+	float LateHits(const ARoadTrip& Trip) const { return FMath::Pow(1.22f, Late(Trip)); }
+	/** What endless has added so far, for the screen: name and how many times. */
+	TMap<FName, int32> Curses;
+	int32 BossesAlive() const { return Alive.Num(); }
+
+	TArray<FTripMinute> Minutes;
+	TArray<FTripBossInfo> Bosses;
+	/** What is about to hit, for the drawing and for test drivers. */
+	TArray<FTripDanger> Dangers;
+	/** What hit the car how hard, for the reports. */
+	TMap<FName, float> Hurts;
+	/** Every event there is, in the order of the F1 page. */
+	static TConstArrayView<FName> Events();
+	static const TCHAR* TwistName(ETripTwist Twist);
+	static FLinearColor TwistColor(ETripTwist Twist);
+
+private:
+	TMap<int32, FTripMind> Minds;
+	TMap<int32, FTripLine> Lines;
+	TArray<FTripBoss> Alive;
+	TArray<FName> Met, Coming;
+	TMap<FName, float> CurseIn;
+	float WonAt = -1.f;
+	int32 LateMinutes = 0;
+	void Endless(ARoadTrip& Trip, float Dt);
+	TSet<FName> Told;
+	/** How many of each kind there are right now. */
+	TMap<FName, int32> Working;
+	TSet<int32> Played;
+	TArray<TPair<float, FName>> Queue;
+	/** Whatever sends somebody while the crowd is moving waits here until the next step. */
+	TArray<TFunction<void()>> Later;
+	int32 Theme = -1, LastGroup = 0, Aboard = 0, PlannedMinute = 0;
+	double HitRest = 0, NextMelon = 0, NextCharge = 0, NextDive = 0, NextMark = 0, DrumUntil = 0;
+	FVector2f Drum = FVector2f::ZeroVector;
+	float DriftLeft = 0.f, BoostFor = 0.f;
+
+	FTripMind& Give(const FSurfer& S, ETripJob Job);
+	/** One line about a kind the first time it comes. */
+	void Tell(ARoadTrip& Trip, FName What, const TCHAR* Line);
+	bool Hit(ARoadTrip& Trip, float Damage, FName By, const FVector2f& From, float Kick = 0.f, const FSurfer* Who = nullptr);
+	FTripDanger& Mark(ARoadTrip& Trip, FTripDanger::EKind Kind, const FVector2f& At, float Radius, float Seconds, float Damage, FName By, int32 Owner = 0);
+	FTripDanger& Lane(ARoadTrip& Trip, const FVector2f& At, const FVector2f& Way, float Length, float Half, float Seconds, FName By, int32 Owner);
+	void Throw(ARoadTrip& Trip, const FVector& From, const FVector2f& To, float Seconds, float Radius, float Damage, FName By, int32 Owner);
+	/** Where the car will be. */
+	FVector2f Soon(ARoadTrip& Trip, float Seconds) const;
+	void Walk(ARoadTrip& Trip, FSurfer& S, const FVector2f& Way, float Pace, float Dt, bool bRides = false);
+	bool Touches(ARoadTrip& Trip, const FSurfer& S, float Metres) const;
+	void MoveDangers(ARoadTrip& Trip);
+	void MoveLines(ARoadTrip& Trip, float Dt);
+	void Elite(ARoadTrip& Trip, FSurfer& S, FTripMind& M, float Dt);
+	void Gone(ARoadTrip& Trip, const FTripMind& M, const FSurfer* S);
+	bool StartMove(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, FName Act);
+	void ReadTables();
 };

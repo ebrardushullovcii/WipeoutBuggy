@@ -1,0 +1,258 @@
+// The bosses of Road Trip. Each has a list of moves in data/trip_bosses.csv and does them in turn. Every move shows on the ground first.
+// They get angrier at two thirds and at a third of their health: less rest, and more of everything.
+#include "TripFoes.h"
+#include "BossMoves.h"
+#include "BuggyPawn.h"
+#include "FxField.h"
+#include "RoadTrip.h"
+#include "TripGround.h"
+#include "TripSettings.h"
+
+FSurfer& FTripFoes::SendBoss(ARoadTrip& Trip, float Metres, FName Want)
+{
+	const int32 Turn = Trip.BossCount;
+	const FName Land = Trip.Land->AllZones()[Trip.ZoneIndex].Name;
+	const FTripBossInfo* Who = nullptr;
+	if (!Want.IsNone()) Who = Bosses.FindByPredicate([Want](const FTripBossInfo& B) { return B.Name == Want; });
+	// The king waits at the end. Before him, whoever lives in this land, or else somebody new.
+	if (!Who && Turn == TripSettings::BossGoal - 1) Who = Bosses.FindByPredicate([](const FTripBossInfo& B) { return B.Land == "Last"; });
+	if (!Who) Who = Bosses.FindByPredicate([&](const FTripBossInfo& B) { return B.Land == Land && B.From <= Turn && !Met.Contains(B.Name); });
+	if (!Who)
+	{
+		TArray<const FTripBossInfo*> Can;
+		for (const FTripBossInfo& B : Bosses) if (B.From <= Turn && !Met.Contains(B.Name) && (B.Land != "Last" || Turn >= TripSettings::BossGoal)) Can.Add(&B);
+		if (Can.IsEmpty()) { Met.Reset(); for (const FTripBossInfo& B : Bosses) if (B.From <= Turn) Can.Add(&B); }
+		if (Can.Num()) Who = Can[Trip.Dice.RandRange(0, Can.Num() - 1)];
+	}
+	const FName Name = Who ? Who->Name : FName("SurfVan");
+	Met.Add(Name);
+	// How long a fight should last is what counts, so all of them start from the same health, whatever they have on the maps.
+	const float Minute = Trip.Heat(), Wants = 1700.f * FMath::Pow(1.9f, FMath::Max(0.f, Minute - 2.4f)) * (Who ? Who->Health : 1.f) * TripSettings::BossTough;
+	FSurfer& S = Trip.Send(Name, Trip.Ahead(Metres), Wants / FGameData::Get().Enemy(Name).Health);
+	FTripBoss& B = Alive.AddDefaulted_GetRef();
+	B.Id = S.Id; B.Began = Trip.News.RoundSeconds;
+	if (Who) { B.Moves = Who->Moves; B.Pace = Who->Pace; }
+	if (B.Moves.IsEmpty()) B.Moves = { "Charge" };
+	S.Boss.Act = EBossAct::None;
+	Trip.Say(S.Info->DisplayName + TEXT("   /   ") + (Who ? Who->Line : FString(TEXT("Watch for the charge"))));
+	Trip.Noise2D("LastRush");
+	return S;
+}
+
+bool FTripFoes::StartMove(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, FName Act)
+{
+	const FVector2f Here = Soon(Trip, 0.f), To = Here - S.Flat();
+	const FName By = S.Info->Name;
+	const float Far = To.Size() * .01f;
+	B.Act = Act; B.Time = 0.f; B.State = 0; B.Left = 0;
+	if (Act == "Charge")
+	{
+		// Two in a row when he's angry, three at the end.
+		if (Far > 60.f) return false;
+		B.Left = B.Phase;
+		B.Way = (Soon(Trip, FMath::Min(Far / 33.f + .7f, 1.8f)) - S.Flat()).GetSafeNormal();
+		Lane(Trip, S.Flat(), B.Way, 5200.f, 280.f, .85f, By, S.Id);
+		Trip.Effects->Ring(S.Pos, 650.f, FLinearColor(1.f, .18f, .03f), .7f);
+		return true;
+	}
+	if (Act == "Slam")
+	{
+		if (Far > 27.f) return false;
+		B.Left = B.Phase;
+		Mark(Trip, FTripDanger::EKind::Front, S.Flat(), 2600.f, 1.1f, 13.f, By, S.Id);
+		return true;
+	}
+	if (Act == "Rain") { B.Left = 7 + 4 * B.Phase; return true; }
+	if (Act == "Swoop" || Act == "Dive")
+	{
+		B.Aim = Soon(Trip, 1.9f * TripSettings::Warning);
+		B.Way = S.Flat();
+		B.Left = B.Phase;
+		Mark(Trip, FTripDanger::EKind::Circle, B.Aim, 520.f, 1.9f, 15.f, By, S.Id).Kick = 900.f;
+		Trip.Noise(Act == "Dive" ? "SharkDives" : "CaptainSwitch", S.Pos);
+		return true;
+	}
+	if (Act == "Wave")
+	{
+		if (Far > 45.f) return false;
+		return true;
+	}
+	return Act == "Summon" || Act == "Drop" || Act == "Arena";
+}
+
+void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
+{
+	FTripBoss* Found = Alive.FindByPredicate([&S](const FTripBoss& X) { return X.Id == S.Id; });
+	if (!Found) return;
+	FTripBoss& B = *Found;
+	ACrowd& C = *Trip.Surfers;
+	const FVector2f Here = Soon(Trip, 0.f), To = Here - S.Flat(), Way = To.GetSafeNormal();
+	const float Far = To.Size() * .01f, Slow = S.WalkShare(C.Clock()), Drive = float(Trip.Buggy->GetState().Velocity.Size2D());
+	const int32 Id = S.Id;
+	const FName By = S.Info->Name;
+	ARoadTrip* T = &Trip;
+	B.Time += Dt;
+	if (const int32 Phase = S.Health < S.MaxHealth * .33f ? 2 : S.Health < S.MaxHealth * .66f ? 1 : 0; Phase > B.Phase)
+	{
+		B.Phase = Phase;
+		Trip.Say(S.Info->DisplayName + (Phase == 1 ? TEXT(" is getting angry") : TEXT(" is furious")));
+		Trip.Effects->Ring(S.Pos, 1100.f, FLinearColor(1.f, .1f, .1f), .6f);
+	}
+	const auto Done = [&] { B.Act = NAME_None; B.Time = 0.f; B.Rest = (2.6f - .7f * B.Phase) * TripSettings::BossRest; S.Boss.Act = EBossAct::None; S.Lift = 0.f; };
+	const auto Kids = [&](FName Who, int32 Count, float Ring)
+	{
+		const FVector2f At = S.Flat();
+		Later.Add([T, Who, Count, Ring, At]
+		{
+			for (int32 i = 0; i < Count && T->Surfers->Alive() < TripSettings::Limit + 150; ++i)
+			{
+				const float A = i * UE_TWO_PI / Count;
+				T->Send(Who, At + FVector2f(FMath::Cos(A), FMath::Sin(A)) * Ring);
+			}
+		});
+	};
+	if (B.Act.IsNone())
+	{
+		// Too far behind: he turns up ahead again, like everybody else.
+		if (Far > 85.f)
+		{
+			const FVector2f P = Trip.Ahead(55.f, Trip.Dice.FRandRange(-15.f, 15.f));
+			C.SetMood(S, ESurferMood::GetUp);
+			S.Pos = S.Was = FVector(P.X, P.Y, Trip.FloorAt(P));
+			return;
+		}
+		if (B.Time > B.Rest)
+		{
+			const FName Next = B.Moves[B.Next % B.Moves.Num()];
+			if (StartMove(Trip, S, B, Next)) ++B.Next;
+			else { B.Act = NAME_None; B.Time = FMath::Max(0.f, B.Rest - .4f); if (Far < 40.f) ++B.Next; }
+			return;
+		}
+		// Stays close without standing on the bonnet.
+		const float Pace = Far > 26.f ? FMath::Clamp(Drive * 1.12f + (Far - 26.f) * 30.f, 700.f, 2650.f) : Far > 10.f ? S.Info->Speed * 170.f : S.Info->Speed * 100.f;
+		Walk(Trip, S, (Soon(Trip, FMath::Min(Far / 25.f, 1.2f)) - S.Flat()).GetSafeNormal(), Pace * B.Pace * Slow * TripSettings::Speed, Dt);
+		return;
+	}
+	const float Warn = TripSettings::Warning;
+	if (B.Act == "Charge")
+	{
+		if (B.Time < .85f * Warn) { Walk(Trip, S, B.Way, 0.f, Dt); C.Play(S, ESurferClip::SpecialIn); return; }
+		S.Boss.Act = EBossAct::Charge; // whoever stands in front of him gets thrown, see ACrowd::BossMeetsCar
+		Walk(Trip, S, B.Way, 3300.f, Dt);
+		if (B.Time < .85f * Warn + 1.55f) return;
+		S.Boss.Act = EBossAct::None;
+		if (B.Left > 0)
+		{
+			--B.Left; B.Time = 0.f;
+			B.Way = (Soon(Trip, FMath::Min(Far / 33.f + .7f, 1.8f)) - S.Flat()).GetSafeNormal();
+			Lane(Trip, S.Flat(), B.Way, 5200.f, 280.f, .85f, By, Id);
+			return;
+		}
+		// Out of breath, and open for everything you have.
+		C.Wear(S, 1.5f, 2.2f);
+		S.StopUntil = C.Clock() + 1.6; S.StopClip = ESurferClip::Dazed;
+		Done();
+	}
+	else if (B.Act == "Slam")
+	{
+		Walk(Trip, S, Way, 0.f, Dt);
+		C.Play(S, ESurferClip::Attack);
+		if (B.Time < 1.25f * Warn) return;
+		Trip.Splash(S.Pos, 2.2f);
+		if (B.Left-- > 0) { B.Time = .2f; Mark(Trip, FTripDanger::EKind::Front, S.Flat(), 2600.f, 1.05f, 13.f, By, Id); return; }
+		Done();
+	}
+	else if (B.Act == "Rain")
+	{
+		Walk(Trip, S, Way, Far > 24.f ? Drive * 1.05f : 0.f, Dt);
+		C.Play(S, ESurferClip::SpecialLoop);
+		// One for where you're going, the others around it, so that a steady bend always gets out.
+		const float Every = .34f - .06f * B.Phase;
+		if (B.Time >= Every && B.Left > 0)
+		{
+			B.Time -= Every; --B.Left;
+			const float Flight = 1.35f, Wide = B.Left % 3 == 0 ? 0.f : 1100.f, A = Trip.Dice.FRand() * UE_TWO_PI;
+			Throw(Trip, S.Pos + FVector(0, 0, 300), Soon(Trip, Flight * Warn) + FVector2f(FMath::Cos(A), FMath::Sin(A)) * Wide, Flight, 340.f, 10.f, By, Id);
+		}
+		if (B.Left <= 0 && B.Time > .8f) Done();
+	}
+	else if (B.Act == "Dive" || B.Act == "Swoop")
+	{
+		// Under the ground or high above it, and down exactly in the circle.
+		const float Whole = 1.9f * Warn, Part = FMath::Clamp(B.Time / Whole, 0.f, 1.f);
+		const bool bDives = B.Act == "Dive";
+		const FVector2f P = FMath::Lerp(B.Way, B.Aim, FMath::SmoothStep(0.f, 1.f, Part));
+		S.bUnder = bDives && Part > .12f && Part < .97f;
+		S.Lift = bDives ? 0.f : 900.f * FMath::Sin(Part * UE_PI);
+		S.Pos = FVector(P.X, P.Y, Trip.FloorAt(P) + S.Lift);
+		const FVector2f Go = B.Aim - B.Way;
+		S.Yaw = FMath::RadiansToDegrees(FMath::Atan2(Go.Y, Go.X));
+		C.Play(S, bDives ? ESurferClip::Dive : ESurferClip::Attack);
+		if (bDives && FMath::FloorToInt(B.Time * 9.f) != FMath::FloorToInt((B.Time - Dt) * 9.f)) Trip.Effects->Splash(S.Pos, .8f, EFxLook::Water);
+		if (Part < 1.f) return;
+		S.bUnder = false; S.Lift = 0.f;
+		Trip.Splash(S.Pos, 2.6f);
+		if (bDives) Trip.Noise("SharkRises", S.Pos);
+		if (B.Left > 0)
+		{
+			--B.Left; B.Time = 0.f; B.Way = S.Flat(); B.Aim = Soon(Trip, Whole);
+			Mark(Trip, FTripDanger::EKind::Circle, B.Aim, 520.f, 1.9f, 15.f, By, Id).Kick = 900.f;
+			return;
+		}
+		S.StopUntil = C.Clock() + 1.4; S.StopClip = ESurferClip::Dazed;
+		Done();
+	}
+	else if (B.Act == "Wave")
+	{
+		Walk(Trip, S, Way, 0.f, Dt);
+		C.Play(S, ESurferClip::BigWave);
+		const int32 Rolls = 1 + B.Phase;
+		if (B.State < Rolls && B.Time > 1.1f * Warn + .7f * B.State)
+		{
+			FBossWave W;
+			W.Boss = By; W.At = S.Flat() + Way * 300.f; W.Way = (Soon(Trip, .8f) - S.Flat()).GetSafeNormal();
+			W.CarDamage = 12.f * TripSettings::Danger * (1.f + .05f * Trip.Heat()) * LateHits(Trip); W.Speed = 19.f; W.Reach = 60.f; W.Pos = S.Pos;
+			C.SendWave(W);
+			Lane(Trip, W.At, W.Way, 6000.f, 900.f, .3f, By, Id);
+			Trip.Noise("KingWave", S.Pos);
+			++B.State;
+		}
+		if (B.State >= Rolls && B.Time > 1.6f * Warn + .7f * Rolls) Done();
+	}
+	else if (B.Act == "Summon")
+	{
+		Walk(Trip, S, Way, 0.f, Dt);
+		C.Play(S, ESurferClip::Cheer);
+		if (B.Time < .9f) return;
+		Kids(B.Phase > 1 ? "CarHunter" : B.Phase ? "SurferNoodles" : "Surfer", 14 + 6 * B.Phase, 700.f);
+		Trip.Effects->Ring(S.Pos, 800.f, FLinearColor(.9f, .3f, 1.f), .5f);
+		Done();
+	}
+	else if (B.Act == "Drop")
+	{
+		// People fall off the back while he drives past.
+		Walk(Trip, S, (Soon(Trip, 1.f) - S.Flat()).GetSafeNormal(), FMath::Max(Drive * 1.15f, 900.f), Dt);
+		if (B.State < 4 + 2 * B.Phase && B.Time > .35f * (B.State + 1)) { ++B.State; Kids(B.State % 3 == 2 ? "CarHunter" : "Surfer", 4, 420.f); }
+		if (B.Time > .35f * (6 + 2 * B.Phase)) Done();
+	}
+	else if (B.Act == "Arena")
+	{
+		Walk(Trip, S, Way, 0.f, Dt);
+		C.Play(S, ESurferClip::Cheer);
+		if (B.Time < .8f) return;
+		const FVector2f Middle = (Here + S.Flat()) * .5f;
+		Later.Add([T, Middle]
+		{
+			// His court makes a circle around the two of you. It has no gap, but it's only people.
+			for (int32 i = 0; i < 64; ++i)
+			{
+				const float A = i * UE_TWO_PI / 64.f;
+				FSurfer& Fan = T->Send(i % 4 ? "Surfer" : "SurferNoodles", Middle + FVector2f(FMath::Cos(A), FMath::Sin(A)) * 3600.f);
+				Fan.StopUntil = T->Surfers->Clock() + 7.; Fan.StopClip = ESurferClip::Cheer;
+			}
+		});
+		Trip.Say(TEXT("The king wants an audience"));
+		Done();
+	}
+	else Done();
+}

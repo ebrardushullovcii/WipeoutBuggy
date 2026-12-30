@@ -27,12 +27,12 @@ namespace
 			[] { return Seed; }, [](double V) { Seed = int32(V); }).Starts(0).EveryCar();
 		P.Switch(TEXT("Beach and moon only on next trip"), "TripPair", [] { return bPair; }, [](bool b) { bPair = b; }).Starts(0).EveryCar();
 		P.Number(TEXT("Time to win"), TEXT("min"), "TripLength", 1, 0, 60, 0,
-			[] { return GoalSeconds / 60.f; }, [](double V) { GoalSeconds = float(V * 60.); }).Starts(12).EveryCar();
+			[] { return GoalSeconds / 60.f; }, [](double V) { GoalSeconds = float(V * 60.); }).Starts(20).EveryCar();
 		P.Number(TEXT("Bosses to beat"), TEXT(""), "TripBossGoal", 1, 0, 20, 0,
-			[] { return BossGoal; }, [](double V) { BossGoal = int32(V); }).Starts(4).EveryCar();
+			[] { return BossGoal; }, [](double V) { BossGoal = int32(V); }).Starts(6).EveryCar();
 		P.Number(TEXT("Different postcards to win"), TEXT(""), "TripCardGoal", 1, 0, 8, 0,
 			[] { return CardsGoal; }, [](double V) { CardsGoal = int32(V); }).Starts(0).EveryCar();
-		P.Number(TEXT("Boss every"), TEXT("s"), "TripBossTime", 10, 10, 360, 0,
+		P.Number(TEXT("First boss after"), TEXT("s"), "TripBossTime", 10, 10, 360, 0,
 			[] { return BossPeriod; }, [](double V) { BossPeriod = float(V); }).Starts(180).EveryCar();
 		P.Number(TEXT("Most surfers at once"), TEXT(""), "TripCrowdLimit", 50, 50, 1500, 0,
 			[] { return Limit; }, [](double V) { Limit = int32(V); }).Starts(1000).EveryCar();
@@ -45,7 +45,7 @@ namespace
 		P.Number(TEXT("Boss health"), TEXT("x"), "TripBossTough", .25, .25, 6, 2,
 			[] { return BossTough; }, [](double V) { BossTough = float(V); }).Starts(1).EveryCar();
 		P.Number(TEXT("Crossing wave interval"), TEXT("s"), "TripRows", 1, 3, 60, 0,
-			[] { return RowTime; }, [](double V) { RowTime = float(V); }).Starts(13).EveryCar();
+			[] { return RowTime; }, [](double V) { RowTime = float(V); }).Starts(26).EveryCar();
 		P.Number(TEXT("Level-up speed"), TEXT("x"), "TripXp", .25, .25, 8, 2,
 			[] { return XpRate; }, [](double V) { XpRate = float(V); }).Starts(1).EveryCar();
 		P.Number(TEXT("Clean landing XP"), TEXT("x"), "TripTricks", .25, 0, 6, 2,

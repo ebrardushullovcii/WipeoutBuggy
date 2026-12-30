@@ -57,12 +57,17 @@ public:
 	static bool StartTrip(UWorld* World);
 	static ARoadTrip* In(UWorld* World);
 	void SkipToBoss();
+	/** This one, even when another is still here. */
+	void CallBoss(FName Who);
 	void OfferRule();
 	FTripMeta& Upgrades() { return Meta; }
 	FTripPages& Screens() { return Pages; }
 	void GiveLevel();
 	void SendPrize();
 	void CrossRoad();
+	/** 0 a row that rides across, 1 a wall, 2 two packs. */
+	void CrossKind(int32 Kind);
+	FTripFoes& Enemies() { return Foes; }
 	void Visit(int32 Zone);
 	/** F1: whether this trip has been to that kind of land. */
 	FString StopLabel(int32 Zone) const;
@@ -86,11 +91,10 @@ private:
 	TSharedPtr<FTripTest> Test;
 	int32 ZoneIndex = 0, SeenZones = 0, Rank = 1, BossCount = 0, BossId = 0;
 	int32 Chain = 0, WasRammed = 0, Collected = 0, Record = 0, HuntId = 0;
-	float AddTime = 0.f, NextRow = 7.f, NextElite = 28.f, NextPrize = 12.f, LastBoss = 0.f;
+	float AddTime = 0.f, NextRow = 24.f, NextPrize = 12.f, LastBoss = 0.f;
 	float ChainLeft = 0.f, DriftTime = 0.f, TraitTime = 0.f, RushLeft = 0.f;
-	float NoticeLeft = 0.f, FirstPick = -1.f, NextDash = 0.f, DashTime = 0.f;
+	float NoticeLeft = 0.f, FirstPick = -1.f;
 	FString Notice;
-	FVector2f Dash = FVector2f::ZeroVector;
 	bool bWonTrip = false, bAtFinish = false, bStopping = false, bLevelPick = false, bSaved = false;
 	bool bPauseTrip = false;
 	int32 SelectedCard = 0, LastMinute = 0;
@@ -101,6 +105,10 @@ private:
 	int32 Need() const;
 	/** How much more the big ones take by now. */
 	float ToughNow() const;
+	/** How far the danger has come, in minutes. Quick at first, slower in the middle, full speed after the win. It stretches with the length of the trip, so that one setting moves everything. */
+	float Heat() const;
+	/** When the boss with this number comes, in seconds. The first one after BossPeriod, the last one when it's time to win. */
+	float BossTime(int32 Turn) const;
 	FName NextHunter();
 	void TravelStep(float Dt);
 	void Hunt(float Dt);
