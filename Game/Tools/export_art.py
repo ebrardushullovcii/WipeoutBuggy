@@ -6,7 +6,7 @@ Run through Import-Art.ps1, or directly:
 Never saves the .blend. Everything is found by collection, name pattern and vertex colour,
 so a newer version of the map can be exported without editing this script.
 """
-import bpy, sys, os, re, json, math, unicodedata
+import bpy, sys, os, re, json, math, unicodedata, csv
 import numpy as np
 from mathutils import Vector
 
@@ -284,6 +284,25 @@ def add_shapes(meshes, places, land):
 SHAPES = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'map_shapes.json'), encoding='utf8'))
 
 
+def place_scenery(level, places):
+    """Reviewed changes in metres. Match the original placement as well as the mesh
+    so a later edit to the art never moves a different copy or applies a fix twice."""
+    moves = {}
+    with open(os.path.join(os.path.dirname(__file__), 'round_scenery.csv'), encoding='utf8') as f:
+        for row in csv.DictReader(f):
+            if row['Level'] == level:
+                key = (row['Role'], row['Mesh'], *(float(row[k]) for k in 'XYZ'))
+                moves[key] = [float(row['Move' + k]) for k in 'XYZ']
+    if not moves: return
+    for p in places:
+        if p['role'] not in ('plant', 'backdrop', 'prop', 'foliage'): continue
+        m = p['matrix']
+        offset = moves.pop((p['role'], p['mesh'], *(round(r[3], 3) for r in m[:3])), None)
+        if offset:
+            for r, delta in zip(m, offset): r[3] += delta
+    if moves: print('SCENERY no longer in the same place:', level, list(moves))
+
+
 def do_map():
     meshes, places, used, report, falls = {}, [], {}, {}, []
     # The tank arrives as dozens of parts sharing one large texture. Two joined pieces are enough to drive around.
@@ -342,9 +361,22 @@ def do_map():
     tune = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'map_settings.json'), encoding='utf8'))
     ground = next(n for n, i in meshes.items() if i['role'] == 'ground')
     land = Land(bpy.data.meshes[ground])
+    if more and more[0] == 'Airport':
+        # Each taxiway sign has its own mesh. Keep the lettering level and
+        # extend just the bottom rings of its two short legs down the slope.
+        for p in places:
+            if not re.fullmatch(r'Way_sign_[0-3]_float', p['mesh']): continue
+            me = bpy.data.meshes[next(n for n, item in meshes.items() if item['file'] == p['mesh'])]
+            m = p['matrix']
+            for v in me.vertices:
+                if abs(v.co.z) > .001: continue
+                x, y = (r[0]*v.co.x + r[1]*v.co.y + r[3] for r in m[:2])
+                v.co.z = min(0., land.raw(x, y) - m[2][3] - .025)
+            me.update()
     marks = markers()
     low_things_are_scenery(places, meshes, land, tune['lowest_obstacle_m'])
     if '12' in {c.name[:2] for c in scene.collection.children}: add_shapes(meshes, places, land)
+    place_scenery(more[0] if more else 'Coast', places)
     # Exporting walks the whole active scene, so work in an empty one.
     bpy.context.window.scene = bpy.data.scenes.new('Export')
     for name, info in meshes.items():
