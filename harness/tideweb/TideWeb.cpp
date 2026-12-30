@@ -331,7 +331,7 @@ OUT const char* tide_state()
 OUT const char* tide_pack()
 {
 	Said.clear(); char T[256];
-	for (const Tide::Unit& U : Menu->Defense->Game.Pack) { snprintf(T, sizeof T, "%s hp %.1f/%.0f at %.0f way %d age %.0f held %.1f down %.1f under %.1f side %.1f slow %.1f linked %d shoved %.0f\n", Tide::Visitors[U.Type].Name, U.Health, U.Max, U.Along, U.Way, U.Age, U.Held, U.Down, U.Under, U.Side, U.Slow, U.Linked, U.Shoved); Said += T; }
+	for (const Tide::Unit& U : Menu->Defense->Game.Pack) { snprintf(T, sizeof T, "%s hp %.1f/%.0f at %.0f way %d age %.0f held %.1f down %.1f under %.1f side %.1f slow %.1f linked %d stuck %.1f\n", Tide::Visitors[U.Type].Name, U.Health, U.Max, U.Along, U.Way, U.Age, U.Held, U.Down, U.Under, U.Side, U.Slow, U.Linked, U.Stuck); Said += T; }
 	snprintf(T, sizeof T, "%spaused %d sent %d of %d", "", Menu->Defense->bPaused, Menu->Defense->Game.Sent, Menu->Defense->Game.Total()); Said += T; return Said.c_str();
 }
 OUT int tide_lines() { return Tune.Lines.Num(); }
