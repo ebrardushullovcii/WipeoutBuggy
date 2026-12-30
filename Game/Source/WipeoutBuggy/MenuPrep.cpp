@@ -612,6 +612,7 @@ FMenuRaceCar FMenuRaceCar::Preview(FName Race, FName Car, FName Driver, const TM
 	Info.Drive(*T);
 	if (Panel && Stage == 1) Panel->PreviewChanges(Car, *T);
 	FRaceFeel::MakeFaster(*T, bFaster);
+	FRaceData::Get().Steady(*T, Car);
 	return { T->TopSpeed * 3.6f, T->BoostTopSpeed * 3.6f, T->BoostSeconds, T->EngineAccel, T->BoostAccel, Info.Health,
 		T->SideGrip, T->SteerResponse, T->BrakeAccel, T->DriftBoostPerSecond, T->Sand.TopSpeed, T->Sand.Grip,
 		T->DampingIn, T->FlipReward, T->AirSteer, T->Gravity, Stats };
