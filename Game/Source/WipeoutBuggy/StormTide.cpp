@@ -517,8 +517,10 @@ void AStormTide::Popcorn(float Dt)
 void AStormTide::KeepRiders(FMapKeep& K)
 {
 	if (!Round || !Water || Lanes.IsEmpty()) return;
-	if (!K.Reads() && !Water->IsUp() && Live.IsEmpty() && Waiting.IsEmpty()) return;
+	// The next tide continues the previous lane and random sequence, even after a long dry gap.
 	int32 Seed = WaveDice.GetCurrentSeed();
+	if (!K.Reads() && !Water->IsUp() && Live.IsEmpty() && Waiting.IsEmpty() && !NextLane
+		&& Seed == int32(uint32(Round->Seed()) * 29u + 13u)) return;
 	K(TEXT("dice"), Seed, MIN_int32, MAX_int32);
 	if (K.Reads()) WaveDice.Initialize(Seed);
 	K(TEXT("lane"), NextLane, 0, Lanes.Num() - 1);

@@ -2668,7 +2668,9 @@ namespace
 		const FName Gun = R->Arms()->Load.Weapons[0].Name;
 		if (!R->Arms()->Guns.Contains(Gun)) { Expect(false, "mounted starter"); return; }
 		R->Arms()->Guns[Gun].Next = R->Crowd()->Clock() + .375;
+		const int32 Target = R->Crowd()->Spawn("Surfer", 0, 28.f, 0.f, 1.f, 1.f).Id;
 		const auto Aim = MakeShared<FJsonObject>();
+		Aim->SetNumberField(TEXT("target"), Target);
 		Aim->SetNumberField(TEXT("look"), 141.75); Aim->SetNumberField(TEXT("tilt"), -7.5);
 		FMapKeep ReadAim(Aim, true);
 		if (auto* Act = R->Arms()->Act(Gun)) Act->KeepAttack(ReadAim);
@@ -2686,7 +2688,8 @@ namespace
 		const auto Resumed = MakeShared<FJsonObject>();
 		FMapKeep WriteAim(Resumed, false);
 		if (auto* Act = R->Arms()->Act(Gun)) Act->KeepAttack(WriteAim);
-		double Look = 0., Tilt = 0.;
+		double Look = 0., Tilt = 0., KeptTarget = 0.;
+		Expect(Resumed->TryGetNumberField(TEXT("target"), KeptTarget) && KeptTarget == Target && R->Crowd()->Find(Target), "starter still tracks the same live surfer");
 		Expect(Resumed->TryGetNumberField(TEXT("look"), Look) && Look == 141.75 && Resumed->TryGetNumberField(TEXT("tilt"), Tilt) && Tilt == -7.5, "starter keeps its direction");
 		R->StartWave();
 		Pair->Charge = .625f; Pair->bReleased = Pair->bBeamOn = true; Pair->RainUntil = R->Crowd()->Clock() + 2.;
@@ -3936,6 +3939,26 @@ namespace
 				return KeptNumber(Later, TEXT("rigGone")) > KeptNumber(Then, TEXT("rigGone")) || KeptNumber(Later, TEXT("rigTrip")) > KeptNumber(Then, TEXT("rigTrip")) ? std::string() : std::string("it doesn't drive on");
 			},
 			[](const TSharedPtr<FJsonObject>& K) { return KeptCount(K, TEXT("bales")); } });
+	}
+
+	static void TestContinueDryTide(const std::string&)
+	{
+		UProfile* P = nullptr;
+		auto* R = OpenCoastNormal(TempDir("dry_between_tides"), P);
+		auto* Tide = R ? AStormTide::Here(R->GetWorld()) : nullptr;
+		if (!R || !P || !Tide) { Expect(false, "opened Coast with storm tide"); return; }
+		R->SkipTo(24);
+		for (int32 i = 0; i < 10; ++i) R->GetWorld()->Step(1.f / 60.f);
+		if (Tide->Lanes.Num() < 2) { Expect(false, "at least two lanes"); return; }
+		Tide->NextLane = 1;
+		Tide->WaveDice.FRand();
+		auto Next = Tide->WaveDice;
+		Expect(!Tide->Water->IsUp() && Tide->Waiting.IsEmpty() && Tide->Live.IsEmpty(), "dry with no riders");
+		KeepNow(*R, *P);
+		Tide->NextLane = 0; Tide->WaveDice.Initialize(7);
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().Load(*R, *P) && Tide->NextLane == 1 && Tide->WaveDice.FRand() == Next.FRand(),
+			"the next tide keeps its landing and launch roll even when nothing was in the water");
 	}
 
 	static void TestContinueStormRiders(const std::string&)
@@ -5449,6 +5472,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "continue_incoming_catch", true, TestContinueIncomingCatch },
 		{ "regatta_capacity", true, TestRegattaCapacity },
 		{ "water_reward_ground", true, TestWaterRewardGround },
+		{ "continue_dry_tide", true, TestContinueDryTide },
 		{ "continue_storm_riders", true, TestContinueStormRiders },
 		{ "continue_storm_tide_score", true, TestContinueStormTideScore },
 		{ "continue_drop_chests", true, TestContinueDropChests, "Redwater" },
