@@ -3260,7 +3260,8 @@ namespace
 		if (A->Type == EJson::Number && A->TryGetNumber(An) && B->TryGetNumber(Bn))
 		{
 			// The dice are whole and have to be the same. Everything else is a place, a speed or a time.
-			const bool bExact = At.find("/dice") != std::string::npos;
+			const bool bExact = At.find("/dice") != std::string::npos || At.find("Dice") != std::string::npos
+				|| (An == std::trunc(An) && Bn == std::trunc(Bn));
 			return FMath::Abs(An - Bn) <= (bExact ? 0. : .02 + 1e-4 * FMath::Abs(An)) ? std::string() : At + " is " + std::to_string(An) + " and " + std::to_string(Bn);
 		}
 		if (A->Type == EJson::Boolean && A->TryGetBool(Ab) && B->TryGetBool(Bb)) return Ab == Bb ? std::string() : At + " is " + (Ab ? "yes" : "no") + " and " + (Bb ? "yes" : "no");
@@ -4909,6 +4910,12 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 			if (bSlow && std::string(C.Name).rfind("beside_", 0) == 0) continue; // slow already
 			if (RunForked(C, Repo, bSlow)) ++Passed; else ++Failed;
 		}
+	}
+	// The all-map job owns the replay test, so the ordinary save suite stays quick.
+	if (OnlyCase == "defense-maps")
+	{
+		if (RunForked({ "continue_minute", true, ContinueMinute::Test }, Repo, false)) ++Passed;
+		else ++Failed;
 	}
 	std::printf("\nSave tests: %d passed, %d failed%s\n", Passed, Failed, Skipped ? (", " + std::to_string(Skipped) + " skipped").c_str() : "");
 	if (Elsewhere) std::printf("%d not run, because their map isn't here\n", Elsewhere);

@@ -143,14 +143,17 @@ namespace ContinueMinute
 	static void Test(const std::string&)
 	{
 		const char* Only = std::getenv("HARNESS_RESUME_MAP");
+		bool Played = false;
 		for (const char* Map : { "Coast", "Redwater", "Dam", "Ship", "Corn", "Airport", "Ski", "Moon" })
 		{
 			if (Only && std::string(Only) != Map) continue;
+			Played = true;
 			for (bool Endless : { false, true })
 			{
 				Compare(Map, Endless, 0);
 				if (std::getenv("HARNESS_RESUME_FIGHTS")) for (int32 At : { 1, 7, 20 }) Compare(Map, Endless, At);
 			}
 		}
+		Expect(Played, "HARNESS_RESUME_MAP did not match any defense map");
 	}
 }
