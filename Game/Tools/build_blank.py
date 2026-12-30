@@ -4,6 +4,8 @@ os.environ['WB_STAGES'] = 'none'
 os.environ['WB_MAP'] = 'Coast'
 exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'build_content.py'), encoding='utf8').read(), 'build_content.py', 'exec'))
 
+exec(compile(open(os.path.join(ROOT, 'Tools', 'build_trip.py'), encoding='utf8').read(), 'build_trip.py', 'exec'))
+
 levels = ue.get_editor_subsystem(ue.LevelEditorSubsystem)
 actors = ue.get_editor_subsystem(ue.EditorActorSubsystem)
 path = '/Game/Maps/Blank'

@@ -40,6 +40,12 @@ struct FLandZone
 	ELandPattern Pattern = ELandPattern::Plain;
 	/** Paint in the hollows, on the hills and where it's steep. In linear light. */
 	FLinearColor Low = FLinearColor::White, High = FLinearColor::White, Steep = FLinearColor::Gray, Water = FLinearColor::Blue;
+	/** What grows on the hills, from so many metres above Base on. -100 is nothing. */
+	FLinearColor Top = FLinearColor::Green;
+	float TopFrom = -100.f;
+	/** Patches of another colour, and small rare ones. The shares are how strong they are. */
+	FLinearColor Spot = FLinearColor::White, Rare = FLinearColor::White;
+	float SpotShare = 0.f, RareShare = 0.f;
 	/** The physical surface under the wheels: 1 dirt, 2 grass, 3 sand, 4 mud, 5 wood. */
 	int32 Surface = 1;
 	/** See FMapForces. 1 changes nothing. */
@@ -65,6 +71,18 @@ struct FLandMix
 	}
 };
 
+/** One point of the ground for the material. The first number of each pair changes evenly over the ground, so lines worked out from it are sharp between the points too. */
+struct FLandLook
+{
+	/** Wet ground at a shore, or in the desert sand (1) and rock (0). */
+	float Own = 0.f;
+	/** Metres to the middle of the nearest piste, and how far inside the corn it is. */
+	FVector2D Piste = FVector2D(90., -10.);
+	FVector2D DesertMoon = FVector2D::ZeroVector, SnowDeck = FVector2D::ZeroVector;
+	/** Metres inside a swimming pool, and how much of this is the airport. */
+	FVector2D PoolAirport = FVector2D(-20., 0.);
+};
+
 /**
  * The land of the endless trip. It isn't stored anywhere: every place follows from the seed, so the same seed is the same land and it has no edge.
  * It never changes after it was made, so any thread may ask at any time. Places come in the game's axes and in cm, like everywhere else.
@@ -83,7 +101,11 @@ public:
 	FLandMix MixAt(const FVector2D& At) const;
 	const FLandZone& ZoneAt(const FVector2D& At) const { return Zones[MixAt(At).Main]; }
 	/** What the ground looks like where it has this height and points this way. */
-	FLinearColor Paint(const FVector2D& At, float HeightCm, const FVector& Up) const;
+	FLinearColor Paint(const FVector2D& At, float HeightCm, const FVector& Up) const { return Paint(MixAt(At), At, HeightCm, Up, true); }
+	/** The same for Unreal, whose material draws every line, plank and layer sharp by itself. Without them the paint is only the ground below. */
+	FLinearColor Paint(const FLandMix& Mix, const FVector2D& At, float HeightCm, const FVector& Up, bool bPatterns) const;
+	/** What Tools/shaders/trip_ground.hlsl has to know about a place besides its paint. */
+	FLandLook LookAt(const FLandMix& Mix, const FVector2D& At, float HeightCm, const FVector& Up) const;
 
 	/** The launch humps whose middle lies in a square, and the zone each belongs to. Whoever draws the land gives them a pattern: the ground's own colours are too coarse for one. */
 	void HumpsIn(const FVector2D& From, double Wide, TArray<TPair<FVector2D, int32>>& Out) const;
@@ -100,7 +122,11 @@ public:
 	/** From 0 to 1: how much this is a runway. */
 	float Runway(const FVector2D& At, const FLandMix& Mix) const;
 	/** Whether corn stands here. */
-	bool InField(const FVector2D& At) const;
+	bool InField(const FVector2D& At) const { return FieldEdge(At) > 0.; }
+	/** How far inside the corn a place is, in metres. The lanes between the squares are left out if you ask for the inside only. */
+	double FieldEdge(const FVector2D& At, bool bLanes = true) const;
+	/** Metres to the middle of the nearest groomed run. */
+	double PisteAt(double X, double Y) const;
 	/** How far inside a swimming pool of the ship's deck a place is. Below 0 it's outside. This one is in metres. */
 	double DeckPool(double X, double Y) const;
 	/** Where the middle of a patch is, in cm. The start's own patch has its sight beside the start instead. */

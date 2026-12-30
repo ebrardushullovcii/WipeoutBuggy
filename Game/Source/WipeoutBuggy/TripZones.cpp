@@ -17,6 +17,8 @@ TArray<FLandZone> FEndlessLand::ReadZones(bool bPair)
 		Z.Dunes = R.Num("Dunes"); Z.DuneSize = R.Num("DuneSize");
 		Z.Craters = R.Num("Craters"); Z.CraterSize = R.Num("CraterSize");
 		Z.Low = Color(R.Text("Low")); Z.High = Color(R.Text("High")); Z.Steep = Color(R.Text("Steep"));
+		Z.Top = Color(R.Text("Top")); Z.TopFrom = R.Num("TopFrom");
+		Z.Spot = Color(R.Text("Spot")); Z.SpotShare = R.Num("SpotShare"); Z.Rare = Color(R.Text("Rare")); Z.RareShare = R.Num("RareShare");
 		Z.Mesas = R.Num("Mesas"); Z.MesaSize = R.Num("MesaSize");
 		Z.Channels = R.Num("Channels"); Z.ChannelSize = R.Num("ChannelSize");
 		Z.Kickers = R.Num("Kickers"); Z.KickerSize = R.Num("KickerSize");

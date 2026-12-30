@@ -21,6 +21,15 @@ namespace
 			[] { return bSolid; }, [Again](bool b) { bSolid = b; Again(); }).Starts(1).EveryCar();
 		P.Number(TEXT("Boost for each tree or sign you flatten"), TEXT("%"), "TripKnock", 1, 0, 50, 0,
 			[] { return Knock * 100.; }, [](double V) { Knock = float(V) / 100.f; }).Starts(3).EveryCar();
+		P.Switch(TEXT("Every land has its own map's light"), "TripLight", [] { return bOwnLight; }, [](bool b) { bOwnLight = b; }).Starts(1).EveryCar();
+		P.Switch(TEXT("Clouds"), "TripClouds", [] { return bClouds; }, [](bool b) { bClouds = b; }).Starts(1).EveryCar();
+		P.Switch(TEXT("Real water"), "TripWater", [] { return bWater; }, [](bool b) { bWater = b; }).Starts(1).EveryCar();
+		P.Number(TEXT("Sunlight"), TEXT("x"), "TripSun", .1, 0, 3, 1,
+			[] { return SunPower; }, [](double V) { SunPower = float(V); }).Starts(1).EveryCar();
+		P.Number(TEXT("Haze"), TEXT("x"), "TripHaze", .1, 0, 5, 1,
+			[] { return Haze; }, [](double V) { Haze = float(V); }).Starts(1).EveryCar();
+		P.Number(TEXT("Planks, ripples, lines and tracks on the ground"), TEXT("x"), "TripDetail", .1, 0, 1, 1,
+			[] { return GroundDetail; }, [](double V) { GroundDetail = float(V); }).Starts(1).EveryCar();
 		P.Number(TEXT("Airport belts run at"), TEXT("m/s"), "TripBelts", 1, -30, 30, 0,
 			[] { return Belts; }, [](double V) { Belts = float(V); }).Starts(9).EveryCar();
 		P.Switch(TEXT("Big sights give a prize"), "TripSights",
