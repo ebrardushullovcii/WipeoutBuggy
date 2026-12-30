@@ -320,6 +320,7 @@ void ARoadTrip::Hunt(float Dt)
 		Cards >= FMath::Min(TripSettings::CardsGoal, Land->AllZones().Num()))
 	{
 		bWonTrip = bAtFinish = true;
+		Noise2D("Win");
 		return;
 	}
 	if (!BossId && (bWonTrip ? Time - LastBoss >= 70.f : Time >= BossTime(BossCount))) SkipToBoss();
