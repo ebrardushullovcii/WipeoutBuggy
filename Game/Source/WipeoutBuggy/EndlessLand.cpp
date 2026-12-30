@@ -1,0 +1,387 @@
+#include "EndlessLand.h"
+
+namespace
+{
+	/** Zone centres stand up to this share of a zone away from the middle of their square. More, and a zone two squares away could matter, which MixAt doesn't look at. */
+	constexpr double Jitter = .25;
+	/** Every trip starts on level ground: flat up to the first distance, the full hills from the second. In metres. */
+	constexpr double StartFlat = 25., StartFull = 110.;
+
+	enum ESalt : uint32 { SaltX = 11, SaltY = 23, SaltKind = 37, SaltWarpX = 41, SaltWarpY = 53, SaltPaint = 67, SaltHills = 1000, SaltFine = 2000, SaltDune = 3000, SaltCrater = 4000, SaltMesa = 5000, SaltChannel = 6000, SaltKicker = 7000, SaltField = 8000, SaltPlank = 8100, SaltDeck = 8200 };
+	constexpr float KickerRadius = FEndlessLand::HumpRadius;
+
+	float Smooth(float T) { T = FMath::Clamp(T, 0.f, 1.f); return T * T * (3.f - 2.f * T); }
+	/** The higher one of both, without a kink where they meet. */
+	float SmoothMax(float A, float B, float Round) { const float H = FMath::Max(Round - FMath::Abs(A - B), 0.f) / Round; return FMath::Max(A, B) + H * H * Round * .25f; }
+	/** How far a place is from the middle of its strip. */
+	double FromMiddle(double At, double Strip) { return FMath::Abs(At - (FMath::FloorToDouble(At / Strip) + .5) * Strip); }
+}
+
+FEndlessLand::FEndlessLand(int32 InSeed, TArray<FLandZone> InZones) : Seed(InSeed), Zones(MoveTemp(InZones))
+{
+	check(Zones.Num() > 0);
+	// The start's zone is always in the first group, which is the start's own. The others are dealt out anew for every seed.
+	TArray<int32> Order;
+	for (int32 i = 1; i < Zones.Num(); ++i) Order.Add(i);
+	for (int32 i = Order.Num() - 1; i > 0; --i) Order.Swap(i, int32(Hash(i, 0, SaltKind) % uint32(i + 1)));
+	Groups[0].Add(0);
+	for (int32 i = 0; i < Order.Num(); ++i) Groups[(i + 1) % 4].Add(Order[i]);
+}
+
+uint32 FEndlessLand::Hash(int32 X, int32 Y, uint32 Salt) const
+{
+	uint32 H = uint32(Seed) * 0x9E3779B1u + Salt * 0x85EBCA77u;
+	H ^= uint32(X) * 0xC2B2AE3Du; H = (H << 13) | (H >> 19); H *= 0x27D4EB2Fu;
+	H ^= uint32(Y) * 0x165667B1u; H = (H << 17) | (H >> 15); H *= 0x9E3779B1u;
+	H ^= H >> 15; H *= 0x85EBCA77u; H ^= H >> 13;
+	return H;
+}
+
+float FEndlessLand::Noise(double X, double Y, uint32 Salt) const
+{
+	const double FloorX = FMath::FloorToDouble(X), FloorY = FMath::FloorToDouble(Y);
+	const int32 IX = int32(FloorX), IY = int32(FloorY);
+	const float U = float(X - FloorX), V = float(Y - FloorY);
+	// A slope at every corner, and the height between them. Its curve has no kinks, so neither the wheels nor the light see the squares.
+	const auto Corner = [&](int32 DX, int32 DY)
+	{
+		const float A = Roll(IX + DX, IY + DY, Salt) * 2.f * UE_PI;
+		return FMath::Cos(A) * (U - DX) + FMath::Sin(A) * (V - DY);
+	};
+	const auto Ease = [](float T) { return T * T * T * (T * (T * 6.f - 15.f) + 10.f); };
+	const float A = Ease(U), B = Ease(V);
+	return FMath::Clamp(FMath::Lerp(FMath::Lerp(Corner(0, 0), Corner(1, 0), A), FMath::Lerp(Corner(0, 1), Corner(1, 1), A), B) * 1.5f, -1.f, 1.f);
+}
+
+int32 FEndlessLand::KindOf(int32 CellX, int32 CellY) const
+{
+	if (CellX == 0 && CellY == 0) return 0;
+	const int32 N = Zones.Num();
+	// Too few for four groups: a chessboard, where only corners can meet their own kind.
+	if (N < 4) return int32(uint32(CellX + CellY) % uint32(N));
+	const TArray<int32>& Group = Groups[(CellX & 1) + 2 * (CellY & 1)];
+	return Group[int32(Hash(CellX, CellY, SaltKind) % uint32(Group.Num()))];
+}
+
+FVector2D FEndlessLand::Warp(double MX, double MY) const
+{
+	return FVector2D(45. * Noise(MX / 170., MY / 170., SaltWarpX), 45. * Noise(MX / 170., MY / 170., SaltWarpY));
+}
+
+FVector2D FEndlessLand::Middle(FIntPoint Patch) const
+{
+	if (Patch == FIntPoint(0, 0)) return FVector2D(11500., 5200.);
+	const FVector2D Wanted((Patch.X + (Roll(Patch.X, Patch.Y, SaltX) * 2. - 1.) * Jitter) * ZoneSize, (Patch.Y + (Roll(Patch.X, Patch.Y, SaltY) * 2. - 1.) * Jitter) * ZoneSize);
+	// The borders wander, and so does the middle. Undo that by walking towards it.
+	FVector2D P = Wanted;
+	for (int32 i = 0; i < 12; ++i) P = P + (Wanted - (P + Warp(P.X, P.Y))) * .7;
+	return P * 100.;
+}
+
+FLandMix FEndlessLand::MixAt(const FVector2D& At) const
+{
+	const double MX = At.X / 100., MY = At.Y / 100.;
+	// The borders wander, or they'd be straight lines. The start stays in the middle of its zone.
+	const FVector2D Off = Warp(MX, MY);
+	const double X = MX + Off.X, Y = MY + Off.Y;
+	const int32 CX = int32(FMath::FloorToDouble(X / ZoneSize + .5)), CY = int32(FMath::FloorToDouble(Y / ZoneSize + .5));
+	double Far[FLandMix::Most], Near = TNumericLimits<double>::Max();
+	int32 Kind[FLandMix::Most], Closest = 0;
+	for (int32 i = 0; i < FLandMix::Most; ++i)
+	{
+		const int32 A = CX + i % 3 - 1, B = CY + i / 3 - 1;
+		const bool bStart = A == 0 && B == 0;
+		const double SX = (A + (bStart ? 0. : (Roll(A, B, SaltX) * 2. - 1.) * Jitter)) * ZoneSize, SY = (B + (bStart ? 0. : (Roll(A, B, SaltY) * 2. - 1.) * Jitter)) * ZoneSize;
+		Far[i] = FMath::Sqrt(FMath::Square(X - SX) + FMath::Square(Y - SY));
+		Kind[i] = KindOf(A, B);
+		if (Far[i] < Near) { Near = Far[i]; Closest = i; }
+	}
+	FLandMix Mix;
+	Mix.Main = Kind[Closest];
+	Mix.Patch = FIntPoint(CX + Closest % 3 - 1, CY + Closest / 3 - 1);
+	Mix.ToMiddle = float(Near);
+	float Sum = 0.f;
+	for (int32 i = 0; i < FLandMix::Most; ++i)
+	{
+		const float Share = Smooth(float(1. - (Far[i] - Near) / Border));
+		if (Share <= 0.f) continue;
+		Sum += Share;
+		int32 Slot = 0;
+		while (Slot < Mix.Num && Mix.Zone[Slot] != Kind[i]) ++Slot;
+		if (Slot == Mix.Num) { Mix.Zone[Slot] = Kind[i]; Mix.Share[Slot] = 0.f; ++Mix.Num; }
+		Mix.Share[Slot] += Share;
+	}
+	for (int32 i = 0; i < Mix.Num; ++i) Mix.Share[i] /= Sum; // the closest one always has a full share, so this is never 0
+	return Mix;
+}
+
+bool FEndlessLand::Kicker(const FLandZone& Z, int32 Index, double X, double Y, FVector2D& Middle) const
+{
+	if (Z.Kickers <= 0.f) return false;
+	const uint32 Own = SaltKicker + uint32(Index) * 16u;
+	const double Square = FMath::Max(double(Z.KickerSize), 40.), Room = Square - 2. * KickerRadius;
+	const int32 CX = int32(FMath::FloorToDouble(X / Square)), CY = int32(FMath::FloorToDouble(Y / Square));
+	if (Roll(CX, CY, Own) > .72f) return false;
+	Middle = FVector2D(CX * Square + KickerRadius + Room * Roll(CX, CY, Own + 1), CY * Square + KickerRadius + Room * Roll(CX, CY, Own + 2));
+	return true;
+}
+
+double FEndlessLand::DeckPool(double X, double Y) const
+{
+	constexpr double Square = 132.;
+	const int32 CX = int32(FMath::FloorToDouble(X / Square)), CY = int32(FMath::FloorToDouble(Y / Square));
+	if (Roll(CX, CY, SaltDeck) > .75f) return -100.;
+	// Long ones and round ones, never closer than 24 m to the edge of their square.
+	const double PX = (CX + .5) * Square + 24. * (Roll(CX, CY, SaltDeck + 1) - .5), PY = (CY + .5) * Square + 24. * (Roll(CX, CY, SaltDeck + 2) - .5);
+	const float Kind = Roll(CX, CY, SaltDeck + 3);
+	if (Kind < .4f) return 17. - FMath::Sqrt(FMath::Square(X - PX) + FMath::Square(Y - PY));
+	const double HX = Kind < .7f ? 27. : 13.5, HY = Kind < .7f ? 13.5 : 27.;
+	return FMath::Min(HX - FMath::Abs(X - PX), HY - FMath::Abs(Y - PY));
+}
+
+float FEndlessLand::ZoneHeight(const FLandZone& Z, int32 Index, double X, double Y) const
+{
+	const uint32 Own = uint32(Index) * 16u;
+	const double Size = FMath::Max(double(Z.HillSize), 10.);
+	float H = Z.Base;
+	if (Z.Hills > 0.f) H += Z.Hills * (.8f * Noise(X / Size, Y / Size, SaltHills + Own) + .2f * Noise(X / Size * 2.7, Y / Size * 2.7, SaltFine + Own));
+	if (Z.Dunes > 0.f)
+	{
+		// All dunes of a zone look one way. They bend a little, and here and there they run out.
+		const float Turn = Roll(Index, 7, SaltDune) * 2.f * UE_PI;
+		const double Along = (X * FMath::Cos(Turn) + Y * FMath::Sin(Turn)) / FMath::Max(double(Z.DuneSize), 10.) + .9 * Noise(X / 130., Y / 130., SaltDune + 1 + Own);
+		const float T = float(Along - FMath::FloorToDouble(Along));
+		const float Up = T < .68f ? Smooth(T / .68f) : Smooth((1.f - T) / .32f);
+		H += Z.Dunes * Up * Smooth(.5f + 1.2f * Noise(X / 95., Y / 95., SaltDune + 2 + Own));
+	}
+	if (Z.Craters > 0.f)
+	{
+		const double Square = FMath::Max(double(Z.CraterSize), 20.);
+		const int32 CX = int32(FMath::FloorToDouble(X / Square)), CY = int32(FMath::FloorToDouble(Y / Square));
+		// A crater with its rim always stays inside its own square, so looking at one square is enough.
+		const float Radius = float(Square) * FMath::Lerp(.16f, .30f, Roll(CX, CY, SaltCrater + Own)), Whole = Radius * 1.5f;
+		const double Room = Square - 2. * Whole;
+		const double MX = CX * Square + Whole + Room * Roll(CX, CY, SaltCrater + 1 + Own), MY = CY * Square + Whole + Room * Roll(CX, CY, SaltCrater + 2 + Own);
+		const float Away = float(FMath::Sqrt(FMath::Square(X - MX) + FMath::Square(Y - MY))) / Radius;
+		if (Away < 1.5f)
+		{
+			const float Deep = Z.Craters * Radius / (float(Square) * .3f), Rim = Deep * .3f;
+			H += Away < 1.f ? FMath::Lerp(-Deep, Rim, Smooth(Away)) : Rim * (1.f - Smooth((Away - 1.f) * 2.f));
+		}
+	}
+	if (Z.Mesas > 0.f)
+	{
+		const double Far = FMath::Max(double(Z.MesaSize), 30.);
+		const float N = .85f * Noise(X / Far, Y / Far, SaltMesa + Own) + .15f * Noise(X / 31., Y / 31., SaltMesa + 1 + Own);
+		H += Z.Mesas * (Smooth((N + .02f) / .26f) + .8f * Smooth((N - .40f) / .24f));
+	}
+	if (Z.Channels > 0.f)
+	{
+		const double Strip = FMath::Max(double(Z.ChannelSize), 50.), Turn = Roll(Index, 9, SaltChannel) * 2. * UE_PI;
+		const double Across = X * FMath::Cos(Turn) + Y * FMath::Sin(Turn) + 26. * Noise(X / 210., Y / 210., SaltChannel + 1 + Own);
+		H -= Z.Channels * Smooth(float((21. - FromMiddle(Across, Strip)) / 14.));
+	}
+	if (Z.Pool > -99.f) H = SmoothMax(H, Z.Base + Z.Pool, 1.2f);
+	if (Z.Pattern == ELandPattern::Planks)
+	{
+		// Level around a pool, and the water lies a little lower than its rim.
+		const float In = float(DeckPool(X, Y));
+		H = FMath::Lerp(H, Z.Base + Z.Dunes * .5f, Smooth((In + 15.f) / 10.f)) - .7f * Smooth(In / 4.f);
+	}
+	FVector2D Hump;
+	if (Kicker(Z, Index, X, Y, Hump))
+	{
+		const float D = float(FVector2D(X - Hump.X, Y - Hump.Y).Size()) / KickerRadius;
+		if (D < 1.f) H += Z.Kickers * (1.f - D * D);
+	}
+	return H;
+}
+
+float FEndlessLand::Height(const FVector2D& At) const
+{
+	const double X = At.X / 100., Y = At.Y / 100.;
+	const FLandMix Mix = MixAt(At);
+	float H = 0.f;
+	for (int32 i = 0; i < Mix.Num; ++i) H += Mix.Share[i] * ZoneHeight(Zones[Mix.Zone[i]], Mix.Zone[i], X, Y);
+	// Level ground to stand a sight on, and to drive laps around it. The start has its own.
+	if (Mix.ToMiddle < YardFull && Mix.Patch != FIntPoint(0, 0))
+	{
+		const FLandZone& Z = Zones[Mix.Main];
+		H = FMath::Lerp(H, FMath::Max(Z.Base + .4f * Z.Hills + .5f * Z.Mesas, Z.Base + Z.Pool + .8f), 1.f - Smooth((Mix.ToMiddle - YardFlat) / (YardFull - YardFlat)));
+	}
+	const double FromStart = FMath::Sqrt(X * X + Y * Y);
+	if (FromStart < StartFull) H = FMath::Lerp(Zones[0].Base, H, Smooth(float((FromStart - StartFlat) / (StartFull - StartFlat))));
+	return H * 100.f;
+}
+
+FVector FEndlessLand::Normal(const FVector2D& At) const
+{
+	constexpr double Step = 50.;
+	const double DX = double(Height(At + FVector2D(Step, 0.))) - Height(At - FVector2D(Step, 0.)), DY = double(Height(At + FVector2D(0., Step))) - Height(At - FVector2D(0., Step));
+	return FVector(-DX, -DY, 2. * Step).GetSafeNormal();
+}
+
+void FEndlessLand::HumpsIn(const FVector2D& From, double Wide, TArray<TPair<FVector2D, int32>>& Out) const
+{
+	const double X = From.X / 100., Y = From.Y / 100., Size = Wide / 100.;
+	for (int32 i = 0; i < Zones.Num(); ++i)
+	{
+		const FLandZone& Z = Zones[i];
+		if (Z.Kickers <= 0.f) continue;
+		const double Square = FMath::Max(double(Z.KickerSize), 40.);
+		for (int32 CY = int32(FMath::FloorToDouble(Y / Square)); CY * Square < Y + Size; ++CY) for (int32 CX = int32(FMath::FloorToDouble(X / Square)); CX * Square < X + Size; ++CX)
+		{
+			FVector2D Hump;
+			if (!Kicker(Z, i, (CX + .5) * Square, (CY + .5) * Square, Hump) || Hump.X < X || Hump.Y < Y || Hump.X >= X + Size || Hump.Y >= Y + Size) continue;
+			// Where two lands meet a hump is only half there, and a sight's yard and the start have none.
+			const FLandMix Mix = MixAt(Hump * 100.);
+			if (Mix.ShareOf(i) < .85f || (Mix.Patch != FIntPoint(0, 0) && Mix.ToMiddle < YardFull) || Hump.Size() < StartFull * .8) continue;
+			Out.Emplace(Hump * 100., i);
+		}
+	}
+}
+
+float FEndlessLand::PoolShare(const FVector2D& At, const FLandMix& Mix, float HeightCm) const
+{
+	float Sum = 0.f;
+	for (int32 i = 0; i < Mix.Num; ++i)
+	{
+		const FLandZone& Z = Zones[Mix.Zone[i]];
+		const float Enough = Smooth((Mix.Share[i] - .5f) / .3f);
+		if (Z.Pool > -99.f) Sum += Smooth((.75f - (HeightCm / 100.f - Z.Base - Z.Pool)) / .4f) * Enough;
+		else if (Z.Pattern == ELandPattern::Planks && Enough > 0.f) Sum += Smooth(float(DeckPool(At.X / 100., At.Y / 100.)) / 3.f) * Enough;
+	}
+	return FMath::Min(Sum, 1.f);
+}
+
+float FEndlessLand::WaterAt(const FVector2D& At, const FLandMix& Mix, float HeightCm) const
+{
+	const float Under = HeightCm - 60.f;
+	float Best = Under;
+	for (int32 i = 0; i < Mix.Num; ++i)
+	{
+		const FLandZone& Z = Zones[Mix.Zone[i]];
+		const float Enough = Smooth((Mix.Share[i] - .55f) / .25f);
+		if (Enough <= 0.f) continue;
+		if (Z.Pool > -99.f) Best = FMath::Lerp(Under, (Z.Base + Z.Pool + .45f) * 100.f, Enough);
+		else if (Z.Pattern == ELandPattern::Planks && DeckPool(At.X / 100., At.Y / 100.) > -5.) Best = FMath::Lerp(Under, (Z.Base + Z.Dunes * .5f - .25f) * 100.f, Enough);
+	}
+	return Best;
+}
+
+FVector2f FEndlessLand::Belt(const FVector2D& At, const FLandMix& Mix) const
+{
+	if (Zones[Mix.Main].Pattern != ELandPattern::Airfield || FromMiddle(At.Y / 100., BeltStrip) > BeltWide * .5) return FVector2f::ZeroVector;
+	// Neighbouring belts run opposite ways.
+	const bool bBack = int32(FMath::FloorToDouble(At.Y / 100. / BeltStrip)) & 1;
+	return FVector2f((bBack ? -1.f : 1.f) * Smooth((Mix.ShareOf(Mix.Main) - .5f) / .3f), 0.f);
+}
+
+FVector2f FEndlessLand::Belt(const FVector2D& At) const
+{
+	return FromMiddle(At.Y / 100., BeltStrip) > BeltWide * .5 ? FVector2f::ZeroVector : Belt(At, MixAt(At));
+}
+
+float FEndlessLand::Runway(const FVector2D& At, const FLandMix& Mix) const
+{
+	if (Zones[Mix.Main].Pattern != ELandPattern::Airfield || FromMiddle(At.X / 100., RunwayStrip) > RunwayWide * .5) return 0.f;
+	return Smooth((Mix.ShareOf(Mix.Main) - .5f) / .3f);
+}
+
+bool FEndlessLand::InField(const FVector2D& At) const
+{
+	const double X = At.X / 100., Y = At.Y / 100.;
+	constexpr double Square = 60.;
+	const int32 CX = int32(FMath::FloorToDouble(X / Square)), CY = int32(FMath::FloorToDouble(Y / Square));
+	// Lanes between the squares, wide enough for a crowd.
+	if (FMath::Max(FromMiddle(X, Square), FromMiddle(Y, Square)) > 24.) return false;
+	const float Kind = Roll(CX, CY, SaltField);
+	if (Kind < .3f) return false;
+	if (Kind > .55f) return true;
+	// Somebody was here at night: rings, with a round place in the middle.
+	const double Away = FMath::Sqrt(FMath::Square(X - (CX + .5) * Square) + FMath::Square(Y - (CY + .5) * Square));
+	return Away > 21. || (Away > 9. && Away < 14.);
+}
+
+FLinearColor FEndlessLand::Paint(const FVector2D& At, float HeightCm, const FVector& Up) const
+{
+	const FLandMix Mix = MixAt(At);
+	const double X = At.X / 100., Y = At.Y / 100.;
+	const float Patches = .5f * Noise(X / 23., Y / 23., SaltPaint), Cliff = Smooth(float(.90 - Up.Z) / .16f);
+	FLinearColor Sum(0.f, 0.f, 0.f, 0.f);
+	for (int32 i = 0; i < Mix.Num; ++i)
+	{
+		const FLandZone& Z = Zones[Mix.Zone[i]];
+		const float Over = HeightCm / 100.f - Z.Base;
+		const float Tall = FMath::Max(Z.Hills + Z.Dunes + Z.Craters + Z.Mesas * 1.4f + Z.Channels * .5f, 1.f), T = Smooth(.5f + .5f * Over / Tall + Patches);
+		FLinearColor C = FMath::Lerp(Z.Low, Z.High, T);
+		float Rock = Cliff;
+		switch (Z.Pattern)
+		{
+		case ELandPattern::Strata:
+		{
+			// Every slope shows the same layers at the same height, like cut cake.
+			static const float Layers[] = { .55f, 1.f, .72f, 1.35f, .62f, .9f };
+			const float L = Layers[(int32(FMath::FloorToFloat(HeightCm / 100.f / 1.7f)) % 6 + 6) % 6];
+			C = FMath::Lerp(C, Z.Steep * L + FLinearColor(.10f, .045f, .02f) * FMath::Max(0.f, L - 1.f), Smooth(float(.985 - Up.Z) / .07f));
+			Rock = 0.f;
+			break;
+		}
+		case ELandPattern::Planks:
+		{
+			// Boards 12 m wide with a dark seam between them: the ground has a colour every 3 m, and anything finer would blur.
+			const int32 Board = int32(FMath::FloorToDouble(Y / 12. + .125));
+			C = FMath::Lerp(Z.Low, Z.High, Roll(Board, int32(FMath::FloorToDouble(X / 60. + .5 * (Board & 1))), SaltPlank));
+			if (Y - (Board - .125) * 12. < 3.) C = Z.Steep;
+			// A red running track goes round and round.
+			const double Track = FromMiddle(X, 240.);
+			if (Track < 9.) C = FLinearColor(.62f, .07f, .05f);
+			else if (Track < 12.) C = FLinearColor(.9f, .86f, .75f);
+			const float In = float(DeckPool(X, Y));
+			C = FMath::Lerp(C, FLinearColor(.93f, .95f, .93f), Smooth((In + 6.f) / 2.f));
+			C = FMath::Lerp(C, Z.Water * (1.f + .5f * Patches), Smooth(In / 3.f));
+			break;
+		}
+		case ELandPattern::Airfield:
+		{
+			const double Side = FromMiddle(Y, BeltStrip), Way = FromMiddle(X, RunwayStrip);
+			if (Side < BeltWide * .5)
+			{
+				const bool bBack = int32(FMath::FloorToDouble(Y / BeltStrip)) & 1;
+				const double Arrow = (bBack ? X : -X) - Side * .9;
+				const bool bYellow = Arrow - FMath::FloorToDouble(Arrow / 15.) * 15. < 5.5;
+				C = Side > BeltWide * .5 - 2.8 ? FLinearColor(.80f, .32f, .03f) : bYellow ? FLinearColor(.95f, .62f, .05f) : FLinearColor(.05f, .055f, .07f);
+			}
+			else if (Way < RunwayWide * .5)
+			{
+				const bool bDash = Way < 2. && Y - FMath::FloorToDouble(Y / 24.) * 24. < 13.;
+				C = bDash || Way > RunwayWide * .5 - 2.6 ? FLinearColor(.9f, .9f, .88f) : FLinearColor(.075f, .08f, .10f);
+			}
+			break;
+		}
+		case ELandPattern::Fields:
+			if (InField(At)) C = FMath::Lerp(FLinearColor(.17f, .20f, .03f), FLinearColor(.30f, .30f, .05f), T);
+			break;
+		case ELandPattern::Pistes:
+		{
+			// Groomed runs between the powder.
+			const float Run = Noise(X / 90., Y / 260., SaltField);
+			if (FMath::Abs(Run) < .16f) C = FMath::Lerp(C, (int32(FMath::FloorToDouble(X / 3.)) & 1) ? FLinearColor(.55f, .74f, .95f) : FLinearColor(.80f, .90f, 1.f), .75f);
+			break;
+		}
+		default: break;
+		}
+		C = FMath::Lerp(C, Z.Steep, Rock);
+		if (Z.Pool > -99.f)
+		{
+			const float Above = Over - Z.Pool, Enough = Smooth((Mix.Share[i] - .4f) / .3f);
+			// Wet ground at the shore, about as wide on a steep one as on a flat one, or it would fall between the points of the ground.
+			const float Slope = float(FMath::Sqrt(FMath::Max(0., 1. - Up.Z * Up.Z)) / FMath::Max(Up.Z, .2)), Soft = FMath::Max(.4f, Slope * 3.f), Foam = FMath::Max(.6f, Slope * 5.f);
+			C = FMath::Lerp(C, C * .72f, Enough * Smooth((.75f + Foam + .25f - Above) / Foam));
+			C = FMath::Lerp(C, Z.Water * (1.f + .5f * Patches), Enough * Smooth((.55f + Soft * .5f - Above) / Soft));
+		}
+		Sum = Sum + C * Mix.Share[i];
+	}
+	Sum.A = 1.f;
+	return Sum;
+}

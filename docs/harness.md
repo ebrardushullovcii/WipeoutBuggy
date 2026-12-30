@@ -67,6 +67,33 @@ On 27 December, across those 12 Coast rounds, chests appeared 50.67 times per ro
 
 Salt Rush averaged 168.66 → 169.81 seconds and 21 → 23 wins out of 32. Pipe Dream averaged 187.29 → 188.03 seconds and 19 → 16 wins out of 32. These runs test the first two tracks only.
 
+## Road Trip
+
+`harness/build/play trips . player 4 600` drives the endless mode four times for up to ten minutes and prints one JSON line for each trip: how long it lasted, the levels, the crowd, how often nobody was near the car, and how long the bosses lived. The drivers are `player`, `ram`, `shy`, `straight` and `still`, and `player` takes its upgrades at random. Three more differ in skill: `new` doesn't notice what lights up on the ground, `player` notices half of it, and `good` notices all of it, boosts through lines and shock waves and picks good cards. `TRIP_SHOP=1` in front gives them everything from the shop, and `TRIP_ENDLESS=1` lets `trip_builds.py` go on after a win. Behind them go the numbers from F1, like `-TripPair Density=1.5 BossTough=2`. A change to the crowd or the upgrades shows here in half a minute.
+
+`harness/build/play surround .` puts 70 people around a car without weapons at six moments of a trip. It prints how long the car lasts standing still, how close they come, and what boosting out costs. Settings go at the end, such as `Keep=0`.
+
+`harness/build/play foes .` sends every event, elite, theme and boss of Road Trip once at a car that can't break, and drives seven minutes into the endless part. Run it after a change to the enemies.
+
+`harness/build/play feel . <maps folder>` drives the same way in a few rounds and in every land of Road Trip and compares speed, time in the air, hops and how much the car goes up and down. Run it after a change to the land or the car.
+
+**Road Trip's land** has a test drive of its own: `harness/build/play land . 40 200` drives 40 cars for 200 seconds each, with sharp turns at full boost and jumps to other lands. It fails when a car gets below the ground, stands still for more than 6 seconds or finds a step between two pieces of land. It also checks the formula: the same seed is the same land, no cliffs, every land as common as the others and no two sights in each other's way. `LAND_FROM=100` starts at another seed. `node harness/web/zones.js <page.html> <folder>` takes pictures of all eight lands in the browser version.
+
+`python3 harness/trip_builds.py all 6 720` plays Road Trip with ten plans, such as drifting, ramming, jumping or only weapons. Each plan drives its own way and takes the cards it likes. It says how often each one wins, what did the damage, and which cards help or never get taken. A few plans with commas between them work too, and `Name=value` changes a line of the F1 page.
+
+`harness/build/play tripkeys .` presses the keys in Road Trip through the game's own controller: on the road, in the pause and at the cards. It shows whether held keys drive on after a page and whether Esc, looking behind and the cards work.
+
+`python3 harness/trip_screens.py <folder>` makes pictures of every screen of Road Trip: driving, cards, pause, garage, challenges and end. The game's own code paints them and [SlateTape.cpp](../harness/engine/SlateTape.cpp) writes down every plate, picture and word, so they look like the game without Unreal. The pictures called `round-...` show the same moments of a normal round, to hold the two against each other. The world behind the signs is a still picture. It needs `pip install fonttools` and Playwright.
+
+**The same mode in a browser.** Everything that happens is the game's own code. The page only draws it, plays its sounds and reads the keys, fingers and gamepad. `harness/web/out` holds what gets built and stays out of Git, except for the scenery.
+
+1. `python harness/web/art/icons.py . harness/web/out` and `sounds.py` with the same two folders make the icons and sounds, and `screens.py` the pictures and fonts of the game's own screens. `cars.py . <name from data/cars.csv> harness/web/out` makes one car, and needs Blender's Python like `scenery.py`.
+2. `models.py . <crowd> <weapons> harness/web/out` makes everybody and every weapon with their real movements. Its two folders come from the game's own importer: `bake_crowd.py`, `bake_reactions.py` and `bake_enemies.py` write the first, `bake_props.py` the second.
+3. `make -C harness/web -j4` builds the game's code with Emscripten.
+4. `python3 harness/web/pack.py <folder with three and esbuild>` puts it all into `harness/web/out/road-trip.html`, which opens with a double click. With `--site <folder>` it writes separate files for a web server.
+
+With a keyboard the page shows the game's own screens: they paint as on the PC, and `screen.js` draws that again. Phones keep simple ones with big buttons, and so does `?simple`. Add `?auto` to the address and a test driver plays. `?seed=5` picks the trip, `?touch` shows the phone's buttons, and M opens the page's own things to try. `harness/web/shoot.js` takes pictures and films.
+
 ## A scenario
 
 A small text file. Every line is optional, `#` starts a comment.

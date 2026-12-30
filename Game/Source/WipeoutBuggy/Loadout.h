@@ -53,6 +53,8 @@ struct FPower
 	// What these do is in CarEffects.cpp.
 	int32 TrickReload = 0;
 	float HitSlow = 0, GrudgePerHit = 0, GrudgeMost = 0, TrickDamage = 0, SnackChance = 0, SnackHeal = 0, Thorns = 0;
+	/** Only in a trip: everything hits this much harder and fires this much faster right now. The trip sets it in every step. */
+	float Harder = 0, Faster = 0;
 };
 
 /** One of the three signs. */

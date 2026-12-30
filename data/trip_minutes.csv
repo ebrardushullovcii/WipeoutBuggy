@@ -1,0 +1,20 @@
+Name,Title,From,To,Mix,Crowd,Rate,Events
+Locals,Local surfers,0,0,Surfer 6|SmallSurfer 4,1,1,Row 7|Thief 15|Elite 30|Wall 44
+GoosePatrol,Goose patrol,1,3,Surfer 7|SmallSurfer 3|CarHunter 1,1,1,Stampede 8|Packs 24|Comber 33|Stampede 45
+HoldingHands,Holding hands,1,5,Surfer 8|SmallSurfer 3|SurferNoodles 1,1,1,Link 6|Elite 18|Link 30|Ring 45
+FreeRides,Hitchhikers,2,8,Surfer 6|SmallSurfer 4|Hitchhiker 1|SurferNoodles 1,1,1,Row 8|Thief 20|Ring 34|Hitchers 44
+FruitDay,Fruit day,3,12,Surfer 7|SmallSurfer 2|MelonDad .5|SurferNoodles 2,.9,.9,Dads 6|Elite 20|Link 34|Dads 45
+SchoolTrip,School trip,4,19,SmallSurfer 12|WorriedMum .3|Surfer 1,1.7,2,Comber 12|Ring 25|Flood 40
+TireSale,Tire sale,4,14,Surfer 7|SurferNoodles 2|TireRoller .5|RubberSurfer 1,.9,.9,Rollers 6|Elite 18|Rollers 28|Wall 44
+ThiefDay,Thieves' day out,5,19,Surfer 7|SmallSurfer 5|Sneak 1,1,1,Thief 4|Boxes 15|Thief 24|Elite 34|Thief 45
+RushHour,Rush hour,6,19,CarHunter 3|Surfer 5|SurferNoodles 2,1,1.2,Stampede 5|Stampede 17|Thief 26|Stampede 38|Stampede 48
+KiteFestival,Kite festival,6,16,Surfer 6|KiteSurfer 1|SurferNoodles 3|SmallSurfer 2,.9,1,Kites 6|Elite 20|Link 32|Kites 44
+MovingDay,Cardboard boxes,6,17,Surfer 6|Sneak 2|SurferNoodles 2|CrowdCarrier .15,1,1,Boxes 5|Comber 18|Boxes 28|Elite 38|Packs 47
+BullRun,Bull run,8,19,Surfer 6|TowerBreaker .6|SurferNoodles 3|CarHunter 1,.9,1,Bulls 6|Ring 20|Elite 30|Bulls 42
+HumanMaze,Human maze,8,19,Surfer 8|SurferNoodles 3|SmallSurfer 3,1,1,Wall 4|Link 14|Wall 24|Ring 34|Link 45
+EliteNight,Celebrity guests,9,19,Surfer 7|SmallSurfer 4|SurferNoodles 2,.8,.9,Elite 4|Elite 15|Elite 26|Elite 37|Thief 47
+KitchenParty,Kitchen party,10,19,SurferKitchen .7|SurferNoodles 4|Surfer 6|WorriedMum .3,.9,1,Link 6|Elite 18|Link 30|Ring 44
+FamilyDay,Family outing,11,19,SmallSurfer 9|MelonDad .5|WorriedMum .5|Surfer 3,1.3,1.5,Dads 5|Flood 18|Elite 30|Dads 40
+HeavyTraffic,Heavy traffic,12,19,Surfer 6|SurferNoodles 3|TireRoller .5|CrowdCarrier .2|TowerBreaker .4,.9,1,Rollers 5|Bulls 18|Elite 30|Rollers 40
+GooseStorm,Geese and kites,13,19,CarHunter 2|KiteSurfer .7|Surfer 6|SmallSurfer 4,1,1.1,Stampede 5|Kites 17|Stampede 30|Comber 40|Stampede 48
+Everybody,Everybody at once,16,19,Surfer 5|SurferNoodles 4|CarHunter 2|SurferKitchen .5|MelonDad .3|TireRoller .3|KiteSurfer .3|TowerBreaker .3,1.1,1.2,Stampede 5|Link 14|Elite 22|Rollers 30|Ring 38|Kites 47

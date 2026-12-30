@@ -1,0 +1,268 @@
+#include "RoadTrip.h"
+#include "Arsenal.h"
+#include "BuggyPawn.h"
+#include "Dom/JsonObject.h"
+#include "Engine/GameInstance.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "FxField.h"
+#include "GameModes.h"
+#include "GameSettings.h"
+#include "Items.h"
+#include "Kismet/GameplayStatics.h"
+#include "LootField.h"
+#include "Misc/CommandLine.h"
+#include "Misc/PackageName.h"
+#include "NewCars.h"
+#include "RoundArt.h"
+#include "RoundPreload.h"
+#include "SafeFile.h"
+#include "SoundBoard.h"
+#include "TripGround.h"
+#include "TripSettings.h"
+#include "TripTest.h"
+#include "TripWalk.h"
+#include "TunePanel.h"
+
+namespace
+{
+	FGameModes::FStarter RegisterTrip("RoadTrip", [](UWorld* World) { return FTripPages::bFirst = ARoadTrip::StartTrip(World); });
+}
+
+ARoadTrip* ARoadTrip::In(UWorld* World)
+{
+	if (!World) return nullptr;
+	TActorIterator<ARoadTrip> It(World);
+	return It ? *It : nullptr;
+}
+
+bool ARoadTrip::StartTrip(UWorld* World)
+{
+	const FModeInfo* ModeInfo = FGameModes::Find("RoadTrip");
+	if (!World || !ModeInfo || ModeInfo->Level.IsNone() || FEndlessLand::ReadZones(false).IsEmpty()) return false;
+	const FString Path = TEXT("/Game/Maps/") + ModeInfo->Level.ToString();
+	if (!FPackageName::DoesPackageExist(Path)) return false;
+	UGameplayStatics::SetGamePaused(World, false);
+	if (APlayerController* PC = World->GetFirstPlayerController()) PC->FlushPressedKeys();
+	UGameplayStatics::OpenLevel(World, FName(*Path));
+	return true;
+}
+
+void ATripGameMode::InitGame(const FString& MapName, const FString& Options, FString& Error)
+{
+	AGameModeBase::InitGame(MapName, Options, Error);
+	PlayerControllerClass = ATripController::StaticClass();
+	HUDClass = ATripHud::StaticClass();
+}
+
+void ATripGameMode::StartPlay()
+{
+	Super::StartPlay();
+	FGameSettings::Get().Start(GetWorld());
+	GetWorld()->SpawnActor<ARoadTrip>();
+}
+
+void ARoadTrip::BeginPlay()
+{
+	AActor::BeginPlay();
+	Buggy = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
+	auto Zones = FEndlessLand::ReadZones(TripSettings::bPair || FParse::Param(FCommandLine::Get(), TEXT("TripPair")));
+	if (!Buggy || Zones.IsEmpty())
+	{
+		UE_LOG(LogTemp, Error, TEXT("Road Trip needs a car and trip_zones.csv"));
+		SetActorTickEnabled(false);
+		UGameplayStatics::OpenLevel(this, TEXT("/Game/Maps/Coast"));
+		return;
+	}
+	UGameplayStatics::SetGamePaused(this, false);
+	if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
+	{
+		PC->SetInputMode(FInputModeGameOnly());
+		PC->bShowMouseCursor = false;
+		PC->FlushPressedKeys();
+	}
+	if (UGameViewportClient* Viewport = GetWorld()->GetGameViewport()) Viewport->bDisableWorldRendering = false;
+	AddTickPrerequisiteActor(Buggy);
+	FGameData::Reload();
+	RoundSeed = TripSettings::Seed ? TripSettings::Seed : FMath::Rand();
+	FParse::Value(FCommandLine::Get(), TEXT("TripSeed="), RoundSeed);
+	Dice.Initialize(RoundSeed);
+	Land = MakeShared<FEndlessLand>(RoundSeed, MoveTemp(Zones));
+	Ground = FTripGround::Make(*this, Land);
+	Heights.Bind(GetWorld());
+	Setup.Car = FTripMeta::Car();
+	Setup.Driver = FTripMeta::Driver();
+	// Take the player's car and driver. A fresh engine and no garage bonuses on every trip.
+	bSetup = true;
+	Acting = WhoActs(DriverName(), &Dice);
+	Buggy->DriveThis(Setup.Car);
+	// Legacy weapon helpers expect a valid road index even for loose targets.
+	// Only the spawn routine sees this two-metre segment. No one follows it.
+	Roads.Name = "Blank";
+	FRoad& Stub = Roads.Roads.AddDefaulted_GetRef();
+	Stub.Points = {{0,0}, {100,0}, {200,0}}; Stub.Side = {{0,1},{0,1},{0,1}}; Stub.ForwardDir = {{1,0},{1,0},{1,0}};
+	Surfers = GetWorld()->SpawnActor<ACrowd>();
+	Effects = GetWorld()->SpawnActor<AFxField>();
+	Sounds = NewObject<USoundBoard>(this);
+	Sounds->Setup(this);
+	Surfers->Setup(this, &Roads);
+	Weapons = GetWorld()->SpawnActor<AArsenal>();
+	Weapons->Setup(this);
+	Thrower = GetWorld()->SpawnActor<AItemThrower>();
+	Thrower->Setup(this);
+	Chests = GetWorld()->SpawnActor<ALootField>();
+	Chests->Setup(this);
+	Beat.Reset();
+	Surfers->Clear(); Effects->Clear(); Chests->Clear();
+	Surfers->Surfers.Reserve(1500);
+	TakeCar();
+	Health = MaxHealth;
+	Weapons->Start(CarInfo.StartingWeapon);
+	SeatDriver(); ResetTrick(); Thrower->Reset();
+	Buggy->OnCarChanged.AddWeakLambda(this, [this] { TakeCar(); });
+	Buggy->OnLanded.AddUObject(this, &ARoadTrip::Landed);
+	Buggy->OnRecover = [this](const TCHAR*)
+	{
+		FVector P = Buggy->GetActorLocation();
+		P.Z = FloorAt(FVector2f(P.X, P.Y)) + 140.f;
+		Buggy->PlaceAt(P, Buggy->GetActorForwardVector().GetSafeNormal2D());
+		++Buggy->Recoveries;
+		return true;
+	};
+	Phase = ERoundPhase::Fighting;
+	bEndless = true;
+	WaveNow = 1;
+	++Serial;
+	RoundPreload::Warmup(*this);
+	FRoundArt::Start(*this);
+	FSafeFile Book(TEXT("RoadTrip"), FSafeFile::IsTest());
+	FSafeFile::EFound Found;
+	const auto SavedTrip = Book.Load(Found);
+	SavedTrip->TryGetNumberField(TEXT("Postcards"), Collected);
+	SavedTrip->TryGetNumberField(TEXT("Best"), Record);
+	Foes.Start(*this);
+	Meta.Start(*this);
+	Test = FTripTest::Begin(*this);
+	Walk = FTripWalk::Begin(*this);
+	Say(Record > 0 ? FString::Printf(TEXT("Sunburn Beach   /   Your best: %d knocked out"), Record) : FString(TEXT("Sunburn Beach   /   Drive right through them")));
+	Noise2D("RoundStart");
+}
+
+void ARoadTrip::EndPlay(const EEndPlayReason::Type Reason)
+{
+	if (Buggy) Buggy->OnRecover = {};
+	if (Land && !bSaved) SaveTrip();
+	Test.Reset();
+	Walk.Reset();
+	Ground.Reset();
+	Meta.Leave();
+	Super::EndPlay(Reason);
+}
+
+void ARoadTrip::SaveTrip()
+{
+	Meta.End(*this);
+	if (Test || FSafeFile::IsTest()) return;
+	FSafeFile Book(TEXT("RoadTrip"), false);
+	FSafeFile::EFound Found;
+	auto SavedTrip = Book.Load(Found);
+	Collected |= SeenZones;
+	Record = FMath::Max(Record, News.Kills);
+	SavedTrip->SetNumberField(TEXT("Postcards"), Collected);
+	SavedTrip->SetNumberField(TEXT("Best"), Record);
+	if (bWonTrip) SavedTrip->SetBoolField(TEXT("Cleared"), true);
+	bSaved = Book.Save(SavedTrip);
+}
+
+void ARoadTrip::HurtCar(float Damage, const FString& By, const FSurfer* Who)
+{
+	const float Was = Health;
+	const FVector From = Who ? Who->Pos : FVector(Foes.HitFrom.X, Foes.HitFrom.Y, 0.); // he may be gone after it
+	const bool bFrom = Who || !Foes.HitFrom.IsZero();
+	// Boost is the way out of a crowd, so it has to be worth it.
+	if (Buggy && Buggy->GetState().bBoosting) { if (By.EndsWith(TEXT(" rammed"))) Damage *= .25f; else if (Who && Who->bSwinging) Damage *= .2f; }
+	Super::HurtCar(Damage, By, Who);
+	const float Share = (Was - Health) / FMath::Max(MaxHealth, 1.f);
+	if (Share <= 0.f || !Surfers) return;
+	const double Now = Surfers->Clock();
+	Hurts.RemoveAll([Now](const FCarHurt& H) { return Now - H.At > HurtLasts || H.At > Now; });
+	for (FCarHurt& H : Hurts)
+		if (Now - H.At < .25 && H.bFrom == bFrom && (!bFrom || FVector::Dist2D(H.From, From) < 300.)) { H.Share += Share; return; }
+	Hurts.Add({ Now, Share, From, bFrom });
+	if (Buggy) Buggy->Shake(FMath::Min((.12f + Share * 5.f) * TripSettings::HitShows, .8f));
+}
+
+void ARoadTrip::Tick(float Dt)
+{
+	AActor::Tick(Dt);
+	if (!Ground || bStopping) return;
+
+	const float Safe = FMath::Clamp(Dt, 0.f, .05f);
+	Ground->Follow(Buggy->GetActorLocation());
+	if (Test) Test->Drive(*this);
+	else if (FTripPages::bFirst) { FTripPages::bFirst = false; Pages.Open(*this); }
+	if (Walk) Walk->Step(*this, Dt);
+	if (GetWorld()->IsPaused() || IsOver()) return;
+	const int32 Steps = FMath::Max(1, FMath::CeilToInt(Safe * 60.f));
+	for (int32 i = 0; i < Steps && !bLooting && !IsOver() && !bAtFinish; ++i) TravelStep(Safe / Steps);
+	Beat.Show(*Surfers);
+	Surfers->Draw(Safe);
+	Weapons->Draw(Safe);
+	Thrower->Draw(Safe);
+	Meta.Money.Draw(*this);
+	Effects->Draw();
+	Sounds->Follow(Safe);
+	Beat.Hide(*Surfers);
+	if (IsOver() || bAtFinish)
+	{
+		SaveTrip();
+		UGameplayStatics::SetGamePaused(this, true);
+	}
+}
+
+void ARoadTrip::TravelStep(float Dt)
+{
+	News.RoundSeconds = float(News.ExactSeconds += Dt);
+	WaveNow = 1 + int32(News.RoundSeconds / 60.f);
+	NoticeLeft -= Dt;
+	Surfers->PassTime(Dt);
+	ChangeLand(Dt);
+	Hunt(Dt);
+	Foes.Step(*this, Dt);
+	Meta.Step(*this, Dt);
+	const float Think = Beat.Take(Dt);
+	if (Think > 0.f)
+	{
+		CrowdStep(Think);
+		Beat.End(*Surfers);
+	}
+	News.Peak = FMath::Max(News.Peak, Surfers->Alive());
+	DriveIntoSurfers(Dt);
+	Weapons->Advance(Dt);
+	Trick.Advance(*this, Dt);
+	FNewCars::Advance(*this, Dt);
+	Thrower->Advance(Dt);
+	MoveDrops(Dt);
+	Effects->Advance(Dt);
+	if (IsOver() || bAtFinish) return;
+	const FBuggyState& State = Buggy->GetState();
+	if (State.bDrifting)
+	{
+		DriftTime += Dt;
+		if (DriftTime >= .65f) { DriftTime = 0; ++Chain; ChainLeft = 4.f; }
+	}
+	else DriftTime = 0.f;
+	if (News.Rammed > WasRammed) { Chain += News.Rammed - WasRammed; WasRammed = News.Rammed; ChainLeft = 4.f; }
+	TravelXp += FMath::Min(float(State.Velocity.Size2D()), 2500.f) * Dt / 2400.f;
+	if (TravelXp >= 1.f) { TakeStars(1.f, 0); TravelXp -= 1.f; }
+	if (State.GroundedWheels == 0) return; // even a chest under a jump waits for the landing
+	if ((ChainLeft -= Dt) <= 0.f) Chain = 0;
+	Chests->Advance(Dt);
+	if (Chests->IsPicking()) Show(ETripPick::Chest);
+	if (!Chests->IsPicking() && Meta.OwesRule()) OfferRule();
+	if (!Chests->IsPicking() && Xp >= Need()) OfferLevel();
+}
+
+float ARoadTrip::FloorAt(const FVector2f& At) const { return Ground->Floor(At); }
+void ARoadTrip::Say(const FString& Line, bool bCantWait) { if (!bCantWait && BossId && Surfers->Find(BossId)) return; Notice = Line; NoticeLeft = 3.5f; }

@@ -108,6 +108,7 @@ Every tower is a character about 15 meters tall, with two upgrade paths of six t
 | Folder | What it is |
 |---|---|
 | [`screens`](screens) | Every game screen as a clickable prototype, plus the pieces for Unreal. Download it and open `index.html` |
+| [`trip-icons`](trip-icons) | Simple drawn stickers for Road Trip's stunts, souvenirs, rules and shop. `source/draw.py` makes them all |
 | [`icons`](icons) | Stickers of all effects, enemies, bosses, drivers, cars and garage parts, and the pictures of all tower upgrades |
 | [`playtests`](playtests/01-driving) | Films and pictures from the game itself |
 

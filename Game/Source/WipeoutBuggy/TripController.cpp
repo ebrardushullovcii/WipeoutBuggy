@@ -1,0 +1,115 @@
+// The player's hands in a trip: the same keys, mouse, gamepad, camera and rumble as in a round (RoundController.cpp), without the towers.
+#include "RoadTrip.h"
+#include "BuggyPawn.h"
+#include "DriveCamera.h"
+#include "Framework/Application/SlateApplication.h"
+#include "GameSettings.h"
+#include "InputKeyEventArgs.h"
+#include "Kismet/GameplayStatics.h"
+#include "Misc/App.h"
+#include "TunePanel.h"
+
+ATripController::ATripController()
+{
+	bShouldPerformFullTickWhenPaused = true;
+	PrimaryActorTick.bTickEvenWhenPaused = true;
+}
+
+void ATripController::BeginPlay()
+{
+	Super::BeginPlay();
+	if (!IsLocalController()) return;
+	if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->OnLanded.AddWeakLambda(this, [this](const FBuggyLanding& L, float)
+	{
+		if (bPadNow && L.Impact > 3.f) PlayDynamicForceFeedback(FMath::Clamp(L.Impact / 16.f, .1f, 1.f) * FGameSettings::Live.Vibration, .16f, true, true, true, true);
+	});
+	if (FApp::IsUnattended() || !FSlateApplication::IsInitialized()) return;
+	// Nobody should lose a trip to a doorbell: it waits when its window goes away.
+	WindowFocus = FSlateApplication::Get().OnApplicationActivationStateChanged().AddWeakLambda(this, [this](const bool bActive)
+	{
+		ARoadTrip* Trip = bActive ? nullptr : ARoadTrip::In(GetWorld());
+		if (Trip && !Trip->Test && Trip->Loot() && !Trip->Pages.WantsMouse(*Trip)) Trip->PauseTrip();
+	});
+}
+
+void ATripController::EndPlay(const EEndPlayReason::Type Reason)
+{
+	if (WindowFocus.IsValid() && FSlateApplication::IsInitialized()) FSlateApplication::Get().OnApplicationActivationStateChanged().Remove(WindowFocus);
+	Super::EndPlay(Reason);
+}
+
+bool ATripController::InputKey(const FInputKeyEventArgs& Args)
+{
+	const FKey& K = Args.Key;
+	const bool bDown = Args.Event == IE_Pressed || Args.Event == IE_DoubleClick;
+	if (bDown) bPadNow = K.IsGamepadKey();
+	else if (K.IsGamepadKey() && FMath::Abs(Args.AmountDepressed) > .4f) bPadNow = true;
+	if (K == EKeys::MouseX) Looked.X += Args.AmountDepressed; else if (K == EKeys::MouseY) Looked.Y += Args.AmountDepressed;
+	ARoadTrip* Trip = ARoadTrip::In(GetWorld());
+	if (!Trip || !Trip->Loot()) return Super::InputKey(Args);
+	const bool bPage = Trip->Pages.WantsMouse(*Trip);
+	if (Held.Eats(Args, bPage, false)) return true;
+	if (Trip->Pages.Settings.Input(K, Args.Event)) return K.IsAxis1D() || K.IsAxis2D() ? Super::InputKey(Args) : true;
+	if (bDown)
+	{
+		if (Trip->Press(K)) return true;
+		const FGameSettings& Set = FGameSettings::Get();
+		if (!bPage && (K == Set.KeyOf(EAct::Camera, false) || K == Set.KeyOf(EAct::Camera, true))) { if (const ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) FDriveCamera::Next(*Car); return true; }
+	}
+	// The sticks still have to reach the engine, or nobody could ask where they are.
+	return bPage && !K.IsAxis1D() && !K.IsAxis2D() && Args.Event != IE_Released ? true : Super::InputKey(Args);
+}
+
+void ATripController::PlayerTick(float Dt)
+{
+	Super::PlayerTick(Dt);
+	ARoadTrip* Trip = ARoadTrip::In(GetWorld());
+	ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn());
+	if (!Trip || !Car) return;
+	const UTunePanel* Tune = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
+	const bool bTune = Tune && Tune->IsOpen(), bPage = Trip->Pages.WantsMouse(*Trip), bMouse = bTune || bPage;
+	if (Trip->News.CarHit > SeenHit && bPadNow) PlayDynamicForceFeedback(.55f * FGameSettings::Live.Vibration, .12f, true, false, true, false);
+	SeenHit = Trip->News.CarHit;
+	if (SeenSpeed != FGameSettings::Live.Speed) { SeenSpeed = FGameSettings::Live.Speed; UGameplayStatics::SetGlobalTimeDilation(this, SeenSpeed * UTunePanel::TimeScale); }
+	// Whatever is still held when a page goes away drives on right away. A level comes every few seconds, so this is felt all the time.
+	if (bPage != bPageWas) { bPageWas = bPage; Car->ForgetKeys(); FlushPressedKeys(); }
+	const FBuggyInput Still = Held.Step(*this, bPage, false);
+	Car->KeepHolding(Still);
+
+	// The mouse comes free whenever something can be clicked.
+	bShowMouseCursor = bTune || (bPage && !bPadNow);
+	CurrentMouseCursor = EMouseCursor::Default;
+	if (bMouse != bMouseFree)
+	{
+		bMouseFree = bMouse;
+		if (bMouse) { Pointer.Open(bPadNow); FInputModeGameAndUI Free; Free.SetHideCursorDuringCapture(false); Free.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock); SetInputMode(Free); }
+		else SetInputMode(FInputModeGameOnly());
+	}
+	const FGameSettings& Set = FGameSettings::Get();
+	const auto IsHeld = [&](EAct A) { return IsInputKeyDown(Set.KeyOf(A, false)) || IsInputKeyDown(Set.KeyOf(A, true)); };
+	Car->View.bAiming = false;
+	Car->View.bCrowdKey = !bMouse && IsHeld(EAct::Watch);
+	Car->View.bBehindKey = !bMouse && (IsHeld(EAct::Behind) || IsInputKeyDown(EKeys::MiddleMouseButton));
+	// The car may take a frame longer to look, so points add up until it does.
+	Car->View.Mouse = bMouse ? FVector2f::ZeroVector : Car->View.Mouse + Looked;
+	Car->View.Stick = bMouse ? FVector2f::ZeroVector : FVector2f(GetInputAnalogKeyState(EKeys::Gamepad_RightX), GetInputAnalogKeyState(EKeys::Gamepad_RightY));
+	Looked = FVector2f::ZeroVector;
+
+	if (!bPage) { StepWait = 0.f; bStickFree = false; return; }
+	double X, Y;
+	if (!(bTune && Tune->HasMouse()) && GetMousePosition(X, Y) && Pointer.Moved(FVector2D(X, Y)))
+	{
+		bPadNow = false;
+		int32 Wide = 0, High = 0; GetViewportSize(Wide, High);
+		Trip->Pages.MouseMoved(*Trip, FVector2f(X, Y) / FMath::Max(.4f, FMath::Min(Wide / 1920.f, High / 1080.f)));
+	}
+	// The stick steps from choice to choice. What it still holds from driving must not: it has to be let go once.
+	const FVector2f L(GetInputAnalogKeyState(EKeys::Gamepad_LeftX), -GetInputAnalogKeyState(EKeys::Gamepad_LeftY));
+	if (L.Size() < .45f) { StepWait = 0.f; bStickFree = true; }
+	else if (bStickFree && (StepWait -= FMath::Min(FApp::GetDeltaTime(), .05)) <= 0.f)
+	{
+		StepWait = .2f;
+		const FKey Way = FMath::Abs(L.X) > FMath::Abs(L.Y) ? (L.X > 0.f ? EKeys::Gamepad_DPad_Right : EKeys::Gamepad_DPad_Left) : L.Y > 0.f ? EKeys::Gamepad_DPad_Down : EKeys::Gamepad_DPad_Up;
+		if (!Trip->Pages.Settings.Input(Way, IE_Pressed)) Trip->Press(Way);
+	}
+}

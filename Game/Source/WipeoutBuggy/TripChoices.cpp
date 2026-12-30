@@ -1,0 +1,123 @@
+#include "RoadTrip.h"
+#include "Arsenal.h"
+#include "BuggyPawn.h"
+#include "Engine/World.h"
+#include "GameSettings.h"
+#include "Kismet/GameplayStatics.h"
+#include "LootField.h"
+#include "TripSettings.h"
+
+int32 ARoadTrip::Need() const
+{
+	// Four picks in the first minute. Until level 29 each costs a fifth more than the last, while the crowd grows. From there on it slows, so a car is full around minute 15 of 20.
+	const float Cost = Rank <= 4 ? 18.f + (Rank - 1) * 24.f : 120.f * FMath::Pow(1.2f, float(FMath::Min(Rank, 29) - 5)) * FMath::Pow(1.055f, float(FMath::Max(Rank - 29, 0)));
+	return FMath::Max(1, FMath::RoundToInt(Cost / TripSettings::XpRate));
+}
+
+void ARoadTrip::GiveLevel() { Xp = FMath::Max(Xp, Need()); }
+
+void ARoadTrip::OfferLevel()
+{
+	Xp -= Need(); ++Rank;
+	if (FirstPick < 0.f) FirstPick = News.RoundSeconds;
+	bLevelPick = true;
+	HealCar(MaxHealth * .1f); // a level is also a breather
+	Chests->Open();
+	Show(ETripPick::Level);
+}
+
+/** What a boss has left behind: one big change. */
+void ARoadTrip::OfferRule()
+{
+	Chests->Open();
+	Show(ETripPick::Rule);
+}
+
+/** The world stands still, and these are the cards. The loot field only knows about merges: everything else is dealt in TripMeta.cpp. */
+void ARoadTrip::Show(ETripPick About)
+{
+	Wanted = About;
+	SelectedCard = 0;
+	Meta.Deal(*this, About);
+	for (const FTripCard& C : Meta.Cards(*this)) if (C.Kind == ETripCard::Weapon || C.Kind == ETripCard::Merge) Chests->PendingPreloads.AddUnique(C.Name);
+	if (Meta.Decide) while (Chests->IsPicking()) Choose(FMath::Clamp(Meta.Decide(Meta.Cards(*this)), 0, FMath::Max(Meta.Cards(*this).Num() - 1, 0)));
+}
+
+void ARoadTrip::Choose(int32 Index)
+{
+	if (!Chests->IsPicking()) return;
+	if (!Chests->Asks().IsEmpty())
+	{
+		if (Index < 0 || Index > FMath::Min(Chests->Asks().Num(), 3)) return;
+		Meta.Took = Index;
+		const FName Super = Index < Chests->Asks().Num() && Index < 3 ? Chests->Asks()[Index] : NAME_None;
+		{
+			// The first merge of its kind pays garage points in an ordinary round. A trip never touches that album.
+			TGuardValue<bool> NoSticker(bSetup, false);
+			Chests->Answer(Super);
+		}
+		if (!Super.IsNone()) Meta.Count("Merges", 1.f);
+		Noise2D(Super.IsNone() ? "LootChoose" : "LootMerge");
+		const TFunction<int32(const TArray<FTripCard>&)> Decide = MoveTemp(Meta.Decide);
+		Meta.Decide = nullptr;
+		Show(Wanted);
+		Meta.Decide = Decide;
+		return;
+	}
+	if (!Meta.Take(*this, Index) && Meta.Cards(*this).Num()) { Noise2D("Denied"); return; }
+	Noise2D("LootChoose");
+	Meta.Close();
+	Chests->Close();
+	Waiting = 0.f;
+	UGameplayStatics::SetGamePaused(this, false);
+	bLevelPick = false;
+	SelectedCard = 0;
+	Wanted = ETripPick::None;
+}
+
+bool ARoadTrip::Press(const FKey& Key)
+{
+	if (!Chests || bStopping) return false;
+	if (Key == EKeys::LeftMouseButton) { if (!Pages.WantsMouse(*this)) return false; Pages.Click(*this); return true; }
+	if (Pages.IsOpen()) return Pages.Press(*this, Key);
+	const bool bBack = Key == EKeys::Escape || Key == EKeys::Gamepad_FaceButton_Right;
+	const bool bEnter = Key == EKeys::Enter || Key == EKeys::Gamepad_FaceButton_Bottom;
+	if (FTripPages::IsStopped(*this)) return Pages.PressStop(*this, Key);
+	if (Chests->IsPicking())
+	{
+		const int32 Count = Meta.Cards(*this).Num();
+		if (!Count) return false;
+		if (!Pages.Deck.IsReady()) return true;
+		if (Key == EKeys::Left || Key == EKeys::Gamepad_DPad_Left) { SelectedCard = (SelectedCard + Count - 1) % Count; Noise2D("Click"); }
+		else if (Key == EKeys::Right || Key == EKeys::Gamepad_DPad_Right) { SelectedCard = (SelectedCard + 1) % Count; Noise2D("Click"); }
+		else if (Key == EKeys::P || Key == EKeys::Gamepad_FaceButton_Left)
+		{
+			if (Meta.About() == ETripPick::Level && Meta.Cards(*this)[SelectedCard].Kind != ETripCard::TuneUp && Meta.Cards(*this)[SelectedCard].Kind != ETripCard::Souvenir)
+			{
+				const FName Name = Meta.Cards(*this)[SelectedCard].Name;
+				Pocket = Name == Pocket ? NAME_None : Name;
+				Noise2D("Click");
+			}
+			else Noise2D("Denied");
+		}
+		else if (Key == EKeys::R || Key == EKeys::Gamepad_FaceButton_Top) { if (Meta.Roll(*this)) { SelectedCard = 0; Noise2D("LootOpen"); } else Noise2D("Denied"); }
+		else if (Key == EKeys::X || Key == EKeys::Gamepad_LeftShoulder) { if (Meta.Throw(*this, SelectedCard)) { SelectedCard = FMath::Min(SelectedCard, Meta.Cards(*this).Num() - 1); Noise2D("Click"); } else Noise2D("Denied"); }
+		else if (bEnter || Key == EKeys::SpaceBar) Choose(SelectedCard);
+		else if (Key == EKeys::One) Choose(0);
+		else if (Key == EKeys::Two) Choose(1);
+		else if (Key == EKeys::Three) Choose(2);
+		else if (Key == EKeys::Four) Choose(3);
+		else return false;
+		return true;
+	}
+	// The car's own trick. It says no by itself when it isn't ready.
+	if (Key == FGameSettings::Get().KeyOf(EAct::Trick, false) || Key == FGameSettings::Get().KeyOf(EAct::Trick, true)) { Trick.Press(*this); return true; }
+	if (bBack || Key == EKeys::Gamepad_Special_Right)
+	{
+		PauseTrip();
+		return true;
+	}
+	return false;
+}
+
+void ARoadTrip::PauseTrip() { bPauseTrip = true; Noise2D("BuildOpen"); UGameplayStatics::SetGamePaused(this, true); }

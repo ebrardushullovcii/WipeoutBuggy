@@ -211,7 +211,7 @@ public:
 	static inline float StarXpFor = -1.f;
 	float StarXp() const { return StarXpFor >= 0.f ? StarXpFor : FGameData::bOldNumbers ? 1.f : DifficultyInfo().StarXp; }
 	static inline float CarLastsFor = -1.f;
-	float CarLasts() const { return CarLastsFor >= 0.f ? CarLastsFor : FGameData::bOldNumbers ? 0.f : DifficultyInfo().CarLasts; }
+	virtual float CarLasts() const { return CarLastsFor >= 0.f ? CarLastsFor : FGameData::bOldNumbers ? 0.f : DifficultyInfo().CarLasts; }
 	/** How many may stand in 10 metres of a road before the next group goes somewhere else or waits on the ship. 0 is no limit. */
 	static inline float LandingTry = -1.f, LandNearTry = -1.f, RideInTry = -1.f, RideEarlyTry = -1.f, RideOffTry = -1.f, TankHitsTry = -1.f, ToughTry = -1.f;
 	static float Try(float F1, FName Name) { return F1 >= 0.f ? F1 : FGameData::Get().Rule(Name); }
@@ -333,8 +333,10 @@ public:
 	/** One hit from an enemy. However hard it is, it never takes more than TowerHitMost of the tower's full health, so there's time to come and help. */
 	void SwingAtTower(int32 Index, float Damage);
 	void SwingAtCar(FSurfer& S);
+	/** Where somebody flies who was rammed and is still standing. V is the car's speed, Out points from the car to him. */
+	virtual FVector RamThrow(const FVector2f& V, const FVector2f& Out) const { return FVector(V.X * 0.75f + Out.X * 260.f, V.Y * 0.75f + Out.Y * 260.f, 380.f); }
 	/** Who is only for those who hit the car themselves, so the cactus hug can prick them. */
-	void HurtCar(float Damage, const FString& By = TEXT("Other"), const FSurfer* Who = nullptr);
+	virtual void HurtCar(float Damage, const FString& By = TEXT("Other"), const FSurfer* Who = nullptr);
 	void Roll(const FRollingWave& W) { Waters.Add(W); }
 	void Jet(const FVector& From, const FVector& To, bool bHot);
 	void IceBurst(const FVector& At, float RadiusMetres);
@@ -465,6 +467,12 @@ public:
 	bool bQuiet = false;
 
 private:
+	friend class ARoadTrip;
+	friend struct FTripFoes;
+	friend struct FTripMeta;
+	friend struct FTripStunts;
+	friend struct FTripMoney;
+	friend struct FTripPages;
 	friend struct FBuildUndo;
 	friend class AEndless; // sells and moves towers
 	friend class ATideCrew; // the stage of the tower defense mode
