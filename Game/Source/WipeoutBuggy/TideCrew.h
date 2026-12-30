@@ -37,7 +37,7 @@ public:
 
 	static void Tuning(FTunePage& P);
 	/** Seen from up there a surfer of his real size is a dot, so everybody is drawn this many times as big. */
-	static inline float SurferSize = 3.f, BossSize = 1.7f;
+	static inline float SurferSize = 3.f, BossSize = 1.7f, CarSize = 2.4f;
 	/** How fine the models are: at 100 they look like they do from as far away as it takes to look this big in a round. */
 	static inline float Fine = 150.f;
 	static inline bool bWipeouts = true, bTowerShots = true;
@@ -46,9 +46,13 @@ private:
 	struct FTowerShown
 	{
 		TWeakObjectPtr<ATowerActor> Actor;
+		/** The two inside a merged one. */
+		TWeakObjectPtr<ATowerActor> Halves[2];
+		/** A hero sits in a buggy. */
+		TWeakObjectPtr<AActor> Car;
 		FName Name;
-		int32 A = 0, B = 0;
-		float Kick = 0.f;
+		int32 A = 0, B = 0, Merge = -1;
+		float Kick = 0.f, Special = 0.f, Yaw = 180.f, Jump = 0.f;
 		bool bAsleep = false;
 	};
 	struct FRiderShown
@@ -61,6 +65,11 @@ private:
 	FSurfer* SurferOf(FRiderShown& R) const;
 	void MakeRoads();
 	void SetTowers();
+	ATowerActor* Raise(FName Name, const FVector& Where, int32 A, int32 B);
+	static void Grow(ATowerActor& T, FName Name, int32 A, int32 B);
+	void Fell(ATowerActor* T);
+	void SetHero(const Tide::Structure& S, FTowerShown& Shown, float Dt);
+	void DrawThings();
 	void SetRiders(float Dt);
 	void Fight(float Dt);
 	void Wipe(FRiderShown& R, unsigned Id);
@@ -82,5 +91,6 @@ private:
 	double Clock = 0;
 	/** What the other game modes use, put back when this one closes. */
 	float WasNear = 1.f, WasFar = 120.f;
+	bool bWasThrottled = true, bWasCulled = true;
 	bool bTook = false;
 };
