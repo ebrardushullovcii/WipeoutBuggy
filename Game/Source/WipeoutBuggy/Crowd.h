@@ -248,6 +248,7 @@ struct FSurfer
 	uint8 Props = 0;
 	bool bSwinging = false;
 	float SwingTime = 0.f;
+	float KiteLands = 0.f; // locked at takeoff so a live F1 edit can't land the same hit twice
 	bool bSwingAtCar = false;
 	bool bRodeToCar = false, bSurfsToCar = false; // own board, as opposed to being swept away by a weapon
 	/** On a board over the first part of the way, to a place on the way to the tank that was chosen before setting off. Has nothing to do with the car. */
@@ -641,6 +642,8 @@ public:
 	inline static float SpeedScale = 1.f;
 	/** Everybody hits the car while it is within reach of their own attack, not only those who are after it. How hard, as a share. */
 	inline static bool bAllHitCar = true;
+	inline static bool bKiteDives = true;
+	inline static float KiteWarning = 0.7f;
 	inline static float CarHitPower = 1.f;
 	/** Geese never run faster than this share of what the car could do on its ground, so nobody who keeps moving gets caught. */
 	inline static float GoosePace = 0.85f;
