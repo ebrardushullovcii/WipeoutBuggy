@@ -1,4 +1,6 @@
 #include "MenuScreens.h"
+#include "Dom/JsonObject.h"
+#include "PlayLog.h"
 #include "RaceData.h"
 #include "FrameCost.h"
 #include "SpeedSwitches.h"
@@ -667,7 +669,21 @@ void SMenuScreens::Title(FPainter& P)
 	const float KW = P.Key(KeyHonk, { 58, H - 68 });
 	const float HonkW = P.Text(TEXT("Honk"), { 72 + KW, H - 66 }, EFont::ExtraBold, 26, Cream, EAlign::Left, 4);
 	if (Rise > 0.f && !bGoing) Button(P, "Credits", EPlate::Navy, { 72 + KW + HonkW + 30, H - 72 }, { 150, 50 }, TEXT("Credits"), 21, [this] { bCredits = true; Spots.Focus("CloseCredits"); Sound(TEXT("ui_click"), 3); }, nullptr, true);
-	P.Text(TEXT("Version 0.1"), { W - 30, H - 58 }, EFont::ExtraBold, 26, Cream, EAlign::Right, 4);
+#if !defined(WB_HARNESS)
+	// The title uses the local build date, without the diagnostic time or commit.
+	static const FString Release = []
+	{
+		const TSharedPtr<FJsonObject> Stamp = UPlayLog::Stamp();
+		FString NumberText, Version;
+		if (!Stamp || !Stamp->TryGetStringField(TEXT("displayVersion"), NumberText) || NumberText.IsEmpty()) return FString();
+		FString Label = TEXT("Version ") + NumberText;
+		FDateTime Date;
+		if (Stamp->TryGetStringField(TEXT("version"), Version) && FDateTime::ParseIso8601(*Version.Left(10), Date))
+			Label += FString::Printf(TEXT(" · %d %s"), Date.GetDay(), *Date.ToString(TEXT("%B %Y")));
+		return Label;
+	}();
+	if (!Release.IsEmpty()) P.Text(Release, { W - 30, H - 58 }, EFont::ExtraBold, 26, Cream, EAlign::Right, 4);
+#endif
 	if (!Me().Notice.IsEmpty())
 	{
 		const float TW = FMath::Min(Measure(Me().Notice, Font(EFont::Bold, 28)).X, 1000.f);
