@@ -26,14 +26,18 @@ addEventListener('resize', fit); fit();
 const AIR = [[0x9fd8f0, 0xbfe3ff, 0xd8a56a, 0xfff0d8, 2.6], [0x1a1530, 0x8f86c8, 0x5a5078, 0xe8e4ff, 2.4], [0xf6b483, 0xffd9b0, 0xa04a2c, 0xffd9a8, 2.6], [0xa9cfd8, 0xcfeaf0, 0x54786a, 0xf4fbff, 2.0], [0x8ecbe8, 0xcfeaff, 0xa97251, 0xfff4e0, 2.6], [0xf3d79a, 0xfff0c8, 0x7b8a3c, 0xffe2a0, 2.6], [0xb9c4d0, 0xe0e8f2, 0x666f7c, 0xffffff, 2.0], [0xd5ebfb, 0xe8f6ff, 0x9fc0dc, 0xffffff, 2.3]].map(r => r.map((v, i) => i < 4 ? new THREE.Color(v) : v));
 
 // ---- models
-const [glb, bin, head, icons] = await Promise.all([get('buggy.glb'), get('models.bin'), get('models.json', 'json'), get('icons.json', 'json')]);
+const [buggy, bin, head, icons] = await Promise.all([get('car-Buggy.glb'), get('models.bin'), get('models.json', 'json'), get('icons.json', 'json')]);
 const actors = new Actors(scene, bin, head); if (touch) actors.rough = 2.2;
-const car = new THREE.Group(), wheels = []; scene.add(car);
-{
-	const g = await new GLTFLoader().parseAsync(glb, ''); g.scene.rotation.y = Math.PI; car.add(g.scene);
-	g.scene.traverse(o => { if (o.isMesh) o.castShadow = true; if (/^Wheel_/.test(o.name) && !/^Wheel_/.test(o.parent.name)) wheels.push(o); });
-	for (const w of wheels) w.userData.y = w.position.y;
+const car = new THREE.Group(), carOf = new Map(), wheels = []; let carName = ''; scene.add(car);
+async function show_car(name) {
+	if (carName === name) return; carName = name;
+	if (!carOf.has(name)) carOf.set(name, (async () => {
+		const g = (await new GLTFLoader().parseAsync(name === 'Buggy' ? buggy : await get(`car-${name}.glb`), '')).scene, w = []; g.rotation.y = Math.PI;
+		g.traverse(o => { if (o.isMesh) o.castShadow = true; if (/Wheel(_|$)/.test(o.name) && !/Wheel(_|$)/.test(o.parent.name)) w.push(o); }); return [g, w];
+	})().catch(() => { carOf.delete(name); return null; }));
+	const got = await carOf.get(name); if (!got || carName !== name) return; car.clear(); car.add(got[0]); wheels.length = 0; wheels.push(...got[1]);
 }
+await show_car('Buggy');
 const many = (g, m, n) => { const o = new THREE.InstancedMesh(g, m, n); o.count = 0; o.frustumCulled = false; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(o); return o; };
 const lit = (c, x) => new THREE.MeshLambertMaterial({ color: c, ...x }), glow = (c, x) => new THREE.MeshBasicMaterial({ color: c, ...x });
 // a round, soft spot for dust, always turned to the camera
@@ -47,29 +51,67 @@ const PLAIN = { Sphere: many(new THREE.PlaneGeometry(1.4, 1.4), glow(0xfff3dc, {
 
 // ---- the game
 const wasm = await get('trip.wasm'), game = await window.Trip({ wasmBinary: wasm, print: t => console.log(t), printErr: t => console.warn(t) }), N = 'number', trip = {};
-for (const [n, r, a] of [['open', N, [N, N]], ['step', N, [N, N, N, N, N]], ['key', N, ['string']], ['do', null, [N, N]], ['set', null, [N, N]], ['head', N, []], ['people', N, [N]], ['things', N, [N]], ['bits', N, [N]], ['land', N, [N, N, N]], ['sights', N, [N]], ['fell', N, [N]], ['text', 'string', []], ['names', N, []], ['name', 'string', [N]], ['robot', null, [N]], ['sounds', 'string', []], ['hum', N, [N, N]]]) if (game['_trip_' + n]) trip[n] = game.cwrap('trip_' + n, r, a);
+for (const [n, r, a] of [['open', N, [N, N]], ['step', N, [N, N, N, N, N]], ['key', N, ['string']], ['do', null, [N, N]], ['set', null, [N, N]], ['head', N, []], ['people', N, [N]], ['things', N, [N]], ['bits', N, [N]], ['land', N, [N, N, N]], ['sights', N, [N]], ['fell', N, [N]], ['text', 'string', []], ['names', N, []], ['name', 'string', [N]], ['robot', null, [N]], ['sounds', 'string', []], ['hum', N, [N, N]], ['hits', N, [N]], ['book', 'string', []], ['pick', N, ['string', 'string']], ['keep', 'string', ['string', N]]]) if (game['_trip_' + n]) trip[n] = game.cwrap('trip_' + n, r, a);
 const land = makeLand(scene, await get('scenery.bin'), await get('scenery.json', 'json'), game, trip), follow = land.follow;
+// ---- numbers above whoever gets hit, and arrows at the edge for a boss, a prize or a chest that is out of sight
+const over = $('over'), pen = over.getContext('2d'), pops = [], popOf = new Map(), spot = new THREE.Vector3(); let numbers = true;
+function drawOver(dt, H, P, n) {
+	const k = Math.min(devicePixelRatio, 2), w = over.width = innerWidth * k, h = over.height = innerHeight * k, em = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--em')) * k, F = '"Arial Rounded MT Bold", "Nunito", "Trebuchet MS", system-ui, sans-serif';
+	const [D, dn] = list(trip.hits, 6); if (numbers) for (let i = 0; i < dn; ++i) { const a = i * 6, id = D[a + 5], old = popOf.get(id); if (old && old.t < .3) { old.v += D[a + 3]; old.x = D[a]; old.y = D[a + 1]; old.z = D[a + 2]; old.k = Math.max(old.k, D[a + 4]); old.t = Math.min(old.t, .08); continue; } if (pops.length > (touch ? 14 : 26) && D[a + 3] < 60 + pops.length || pops.length > 60) continue; const p = { x: D[a], y: D[a + 1], z: D[a + 2], v: D[a + 3], k: D[a + 4], id, t: 0, s: (id * 37 % 11 - 5) / 5 }; pops.push(p); popOf.set(id, p); }
+	const see = (x, y, z) => { spot.set(y / 100, z / 100, -x / 100).project(camera); return spot.z < 1; };
+	pen.textAlign = 'center'; pen.textBaseline = 'middle'; pen.lineJoin = 'round'; pen.strokeStyle = '#0b1826';
+	for (let i = pops.length; i--;) {
+		const p = pops[i]; p.t += dt; if (p.t > .75) { pops.splice(i, 1); if (popOf.get(p.id) === p) popOf.delete(p.id); continue; }
+		if (!see(p.x, p.y, p.z)) continue; const big = p.k === 2 ? 1.25 : Math.min(1.35, .66 + p.v / 260), pop = 1 + Math.max(0, .12 - p.t) * 5, s = em * big * pop; pen.globalAlpha = Math.min(1, (.75 - p.t) * 4); pen.font = `800 ${s}px ${F}`; pen.lineWidth = s * .22; pen.fillStyle = p.v >= 180 ? '#ff7a3c' : p.v >= 60 ? '#ffd23c' : p.k === 1 ? '#fff' : '#ffe9c9';
+		const x = (spot.x * .5 + .5) * w + p.s * em * p.t * 2, y = (.5 - spot.y * .5) * h - em * 2.4 * (1 - (1 - p.t / .75) ** 2), t = Math.max(1, Math.round(p.v)); pen.strokeText(t, x, y); pen.fillText(t, x, y);
+	}
+	pen.globalAlpha = 1;
+	for (let i = 0; i < n; ++i) {
+		const a = i * 12, sort = P[a + 7]; if (sort < 3 || P[a + 9] < 8) continue; const front = see(P[a], P[a + 1], P[a + 2] + 100); if (front && Math.abs(spot.x) < .96 && Math.abs(spot.y) < .94) continue;
+		let x = spot.x, y = spot.y; if (!front) { x = -x; y = -Math.abs(y) - .3; } const m = Math.max(Math.abs(x) / .9, Math.abs(y) / .8), cx = (x / m * .5 + .5) * w, cy = (.5 - y / m * .5) * h, r = em * (sort === 5 ? 1.35 : .95), turn = Math.atan2(-y * h, x * w), far = Math.hypot(P[a] - H[7], P[a + 1] - H[8]) / 100;
+		pen.save(); pen.translate(cx, cy); pen.rotate(turn); pen.beginPath(); pen.moveTo(r * 1.9, 0); pen.lineTo(r * .75, -r * .75); pen.lineTo(r * .75, r * .75); pen.closePath(); pen.moveTo(r, 0); pen.arc(0, 0, r, 0, 7); pen.fillStyle = [0, 0, 0, '#ffb92b', '#46d06e', '#f54b27'][sort]; pen.lineWidth = r * .22; pen.stroke(); pen.fill(); pen.restore();
+		pen.fillStyle = '#0b1826'; pen.font = `800 ${r * .95}px ${F}`; pen.fillText(sort === 5 ? '!!' : sort === 4 ? '★' : '$', cx, cy); pen.font = `800 ${em * .75}px ${F}`; pen.lineWidth = em * .18; pen.fillStyle = '#fff1d3'; pen.strokeText(`${Math.round(far)} m`, cx, cy + r * 1.75); pen.fillText(`${Math.round(far)} m`, cx, cy + r * 1.75);
+	}
+}
 const num = game._malloc(4), list = (f, w) => { const p = f(num) >> 2, n = game.getValue(num, 'i32'); return [game.HEAPF32.subarray(p, p + n * w), n]; };
 let seed = +(Q.get('seed') || 1 + Math.floor(Math.random() * 9999)), alive = false, robot = Q.has('auto'), all = Q.has('pair') ? 1 : 0, T = null, names = [];
 const SETS = [['How many surfers', 0, 1, .25, 4, .25], ['How fast they run', 1, 1, .4, 3, .1], ['How fast you level up', 2, 1, .5, 4, .25], ['Seconds between crossing waves', 3, 13, 4, 40, 1], ['XP for clean landings', 4, 1, 0, 4, .25], ['How fast the big ones get tougher', 9, 1, 0, 4, .25], ['Boss health', 10, 1, .25, 4, .25], ['Seconds between bosses', 7, 180, 20, 300, 10]];
 function start() {
 	land.clear(); names = [];
-	alive = !!trip.open(seed, all); if (robot && trip.robot) trip.robot(1);
+	alive = !!trip.open(seed, all); { const B = JSON.parse(trip.book()); show_car(B.car); } if (robot && trip.robot) trip.robot(1);
 	for (const s of SETS) trip.set(s[1], s[6] ?? s[2]);
 	$('seed').textContent = seed; if (!alive) $('wait').textContent = 'The trip could not start.';
 }
 const held = new Set(), press = { ArrowLeft: 'Left', ArrowRight: 'Right', Enter: 'Enter', KeyP: 'P', Digit1: 'One', Digit2: 'Two', Digit3: 'Three', Digit4: 'Four', Escape: 'Escape', KeyR: 'R', KeyX: 'X', KeyF: 'F' };
 if (Q.has('probe')) window.probe = () => JSON.stringify({ T: T.time, kmh: T.kmh, sound: sound.ctx?.state, voices: sound.voices, loops: [...sound.loops.keys()], loud: sound.peak?.(), pixels: renderer.getPixelRatio() });
 let going = false; // nothing moves before the first Drive
+const saveBook = () => keep('book', trip.keep('', 0));
 function again() { seed = 1 + Math.floor(Math.random() * 9999); start(); going = true; sound.start(); }
-function drive() { going = true; $('wait').hidden = true; sound.start(); }
+function drive() { trip.keep(home.text, 0); start(); going = true; $('wait').hidden = true; document.body.classList.remove('home'); sound.start(); }
+// A trip that stands still behind the title. It doesn't count as one.
+function behind() { home.text = trip.keep('', 0); start(); follow(0, 0, true); trip.keep(home.text, 0); frame(.001, [0, 0, 0, 0]); }
+function home(page) {
+	// The title: what you drive with, what there is to reach, and Drive.
+	going = false; home.page = page = page || 'drive'; const B = home.book = JSON.parse(trip.book()); show_car(B.car); document.body.classList.add('home'); $('deck').hidden = true; deck = '';
+	const tick = (now, need) => need ? `<div class="bar"><i style="width:${Math.min(100, 100 * now / need).toFixed(0)}%"></i></div>` : '', num = v => v >= 100 ? Math.floor(v).toLocaleString('en') : +v.toFixed(1);
+	const pick = (kind, list, pre) => { const on = list.find(c => c.name === home[kind]) || list.find(c => c.on) || list[0]; return on ? `<section class="pick"><h2>${kind === 'Weapon' ? 'First weapon' : kind}</h2><div class="strip">${list.map(c => `<button class="tile ${c.on ? 'on' : ''} ${c.open ? '' : 'shut'} ${c === on ? 'seen' : ''}" data-pick="${kind}" data-name="${c.name}" title="${esc(c.title)}">${icon(pre + c.name) || (c.name === 'Buggy' ? icon('Logo') : pre ? `<em>${esc(c.title)}</em>` : '<em>The car\'s own</em>')}${c.open ? '' : '<b class="lock">🔒</b>'}</button>`).join('')}</div><p><b>${esc(on.title)}.</b> ${esc(on.open ? on.what : on.how)}${on.open ? '' : ` <small>${num(on.now)} of ${num(on.need)}</small>${tick(on.now, on.need)}`}</p></section>` : ''; };
+	const done = B.goals.filter(g => g.done).length, near = B.goals.find(g => !g.done);
+	$('wait').className = 'home'; $('wait').hidden = false; $('wait').innerHTML = `<header>${icon('Logo').replace('<img', '<img class="logo"')}<div><h1>Road Trip</h1><p>The land never ends, and neither does the crowd.</p></div></header>
+		<nav>${[['drive', 'How to play'], ['garage', 'Garage'], ['goals', `Challenges ${done}/${B.goals.length}`]].map(([k, n]) => `<button class="tab ${k === page ? 'on' : ''}" data-page="${k}">${n}</button>`).join('')}</nav>
+		<main>${page === 'garage' ? pick('Car', B.cars, 'Car') + pick('Driver', B.drivers, 'Driver') + (B.weapons.length > 1 ? pick('Weapon', B.weapons, '') : '')
+		: page === 'goals' ? `<div class="recs">${B.records.map(r => `<div><b>${esc(r[1])}</b>${esc(r[0])}</div>`).join('')}</div><div class="goals">${B.goals.map(goal).join('')}</div>`
+		: `<div class="how"><div><b>Drive</b>${touch ? 'Hold the left side and push where you want to go. Boost and drift are on the right.' : '<kbd>W A S D</kbd> or arrows. <kbd>Shift</kbd> boosts, <kbd>Space</kbd> drifts, <kbd>F</kbd> does the car\'s trick. A gamepad works too.'}</div><div><b>Hit them</b>Fast hits knock surfers out. Slow and stuck is how they get you. Weapons fire by themselves.</div><div><b>Grab stars</b>They fill the bar on top. Each level you pick one of three upgrades.</div><div><b>Show off</b>Flips and drifts fill your boost. Driving stunts turn them into weapons.</div></div>${near ? `<p class="dim">Next to reach</p><div class="goals">${goal(near)}</div>` : ''}`}</main>
+		<footer><button class="go" data-act="drive">Drive <small class="nokey">Enter</small></button>${quiet()}</footer>`;
+	document.querySelectorAll('.strip').forEach(e => { const x = e.querySelector('.seen'); if (x) e.scrollLeft = x.offsetLeft - e.clientWidth / 2; });
+}
+const goal = g => `<div class="goal ${g.done ? 'done' : ''} ${g.fresh ? 'fresh' : ''}"><b>${g.done ? '✓ ' : ''}${esc(g.title)}</b><span>${esc(g.what)}</span>${g.opens ? `<em>${esc(g.opens)}</em>` : ''}${g.done ? '' : `<div class="bar"><i style="width:${Math.min(100, 100 * g.now / g.need).toFixed(0)}%"></i></div><small>${+g.now.toFixed(1)} of ${g.need}</small>`}</div>`;
 // What the boards' buttons do, and the same for keys and gamepad.
-const ACT = { drive, again, go: () => trip.key('Enter'), on: () => trip.key('Enter'), stop: () => { if (going && !T.deck && !T.over && !T.finish && !T.paused) trip.key('Escape'); }, more: () => { $('try').hidden = !$('try').hidden; }, mute: () => { sound.loud(sound.level ? 0 : 1); keep('mute', sound.level ? '' : '1'); deck = ''; words(); } };
+const ACT = { drive, again, home: () => { behind(); home(); }, roll: () => trip.key('R'), throw: () => trip.key('X'), take: () => trip.key('Enter'), go: () => trip.key('Enter'), on: () => trip.key('Enter'), stop: () => { if (going && !T.deck && !T.over && !T.finish && !T.paused) trip.key('Escape'); }, more: () => { $('try').hidden = !$('try').hidden; }, mute: () => { sound.loud(sound.level ? 0 : 1); keep('mute', sound.level ? '' : '1'); if (going) { deck = ''; words(); } else home(home.page); } };
 const keep = (k, v) => { try { if (v === undefined) return localStorage.getItem('trip-' + k); localStorage.setItem('trip-' + k, v); } catch { return null; } };
 addEventListener('keydown', e => {
 	if (e.code === 'F1' || e.code === 'KeyM') { ACT.more(); e.preventDefault(); return; } if (e.code === 'KeyN') return ACT.mute();
 	if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault();
-	if (e.repeat) return; held.add(e.code); if (!going) { if (!['ShiftLeft', 'ShiftRight', 'ControlLeft', 'AltLeft', 'MetaLeft', 'Tab'].includes(e.code)) drive(); return; }
+	if (e.repeat) return; held.add(e.code); if (!going) { if (['Enter', 'Space', 'NumpadEnter'].includes(e.code)) drive(); return; }
 	if (T?.over && ['Enter', 'KeyR', 'Space'].includes(e.code) && ended > .8) return again(); if (T?.over) return;
 	if ((T?.paused || T?.finish) && e.code === 'KeyR') return again();
 	let k = press[e.code]; if (T?.deck) { if (e.code === 'KeyA') k = 'Left'; if (e.code === 'KeyD') k = 'Right'; if (e.code === 'Space') k = 'Enter'; }
@@ -111,13 +153,13 @@ function input() {
 const O = new THREE.Object3D(), C = new THREE.Color(), sound = new Sound(trip, game, get);
 O.rotation.order = 'YXZ';
 function show(dt) {
-	const h = trip.head() >> 2, H = game.HEAPF32.slice(h, h + 15); follow(H[7], H[8], Q.has('film'));
+	const h = trip.head() >> 2, H = game.HEAPF32.slice(h, h + 16); follow(H[7], H[8], Q.has('film'));
 	place(camera, H, 0); turn(camera, H, 3); camera.fov = 2 * Math.atan(Math.tan(H[14] * Math.PI / 360) * 9 / 16) * 180 / Math.PI; camera.updateProjectionMatrix();
-	place(car, H, 7); turn(car, H, 10); const spin = (T?.kmh || 0) / 3.6 / .5 * dt; for (const w of wheels) w.rotation.x += spin;
+	place(car, H, 7); turn(car, H, 10); car.scale.setScalar(H[15] || 1); const spin = (T?.kmh || 0) / 3.6 / .5 * dt; for (const w of wheels) w.rotation.x += spin;
 	sun.position.copy(car.position).add(new THREE.Vector3(-38, 70, 30)); sun.target.position.copy(car.position);
 	const A = AIR[T?.zone || 0], k = 1 - Math.exp(-dt * 1.2); scene.background.lerp(A[0], k); scene.fog.color.copy(scene.background); sky.color.lerp(A[1], k); sky.groundColor.lerp(A[2], k); sun.color.lerp(A[3], k); sun.intensity += (A[4] - sun.intensity) * k;
 	// what floats above those you should notice
-	const [P, n] = list(trip.people, 12); let m = 0;
+	const [P, n] = list(trip.people, 12); let m = 0; drawOver(dt, H, P, n);
 	for (let i = 0; i < n && m < 60; ++i) {
 		const a = i * 12, size = P[a + 6] / 1.8, sort = P[a + 7]; if (sort < 2 || sort === 5 || P[a + 9] < 8) continue;
 		place(O, P, a); O.position.y += 2.6 * size + .3 * Math.sin(T.time * 5); O.rotation.set(0, T.time * 3, 0); O.scale.setScalar(1); O.updateMatrix(); marks.setMatrixAt(m, O.matrix); marks.setColorAt(m++, C.set([0, 0, 0xff5a36, 0xffc928, 0x46e07a][sort]));
@@ -144,46 +186,48 @@ function show(dt) {
 
 const two = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`, esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); let deck = '', kit = '', ended = 0, hurt = 0, was = 1, best = null;
 const icon = n => icons[n] ? `<img src="${icons[n]}" alt="">` : '', put = (id, v) => { const e = $(id); if (e.textContent !== v) e.textContent = v; }, wide = (id, v) => { $(id).style.width = Math.max(0, Math.min(100, 100 * v)).toFixed(1) + '%'; };
-const chips = () => (T.has || []).map(h => `<div class="chip ${h[3] ? 'soft' : ''}" title="${esc(h[1])}">${icon(h[0]) || esc(h[1].slice(0, 2))}<b>${h[2]}</b></div>`).join('');
+const power = () => { const d = (T.dealt || []).slice(0, 6), all = (T.dealt || []).reduce((s, x) => s + x[2], 0); return d.length ? `<div id="dealt">${d.map(x => `<span>${icon(x[0])}</span><span>${esc(x[1])}</span><div class="bar"><i style="width:${(100 * x[2] / d[0][2]).toFixed(0)}%"></i></div><b>${Math.round(100 * x[2] / all)}%</b>`).join('')}</div>` : ''; };
+const chips = () => (T.has || []).map(h => `<div class="chip k${h[3]}" title="${esc(h[1])}">${icon(h[0]) || `<i>${FACE[h[0]] || esc(h[1].slice(0, 2))}</i>`}${h[3] === 4 ? '' : `<b>${h[2]}</b>`}</div>`).join('');
 const sums = () => `<div class="sum">${[[two(T.time), 'time', T.time > (best?.time || 0)], [T.kills.toLocaleString('en'), 'knocked out', T.kills > (best?.kills || 0)], [T.level, 'level', T.level > (best?.level || 0)], [T.bosses, T.bosses === 1 ? 'boss' : 'bosses', T.bosses > (best?.bosses || 0)]].map(([v, n, b]) => `<div><b class="${b && best ? 'new' : ''}">${v}</b>${n}${b && best ? ', a record' : ''}</div>`).join('')}</div>`;
 const quiet = () => `<button class="go two" data-act="mute">${sound.level ? 'Sound on' : 'Sound off'}</button>`;
 /** The boards: picking a card, the pause, the finish and the end. */
 function words() {
 	const touchy = touch || !matchMedia('(any-hover: hover)').matches;
-	const d = T.deck ? `<h1>${esc(T.cards)}</h1><div class="row">${T.deck.map((c, i) => `<button data-i="${i}" class="card ${i === T.picked ? 'on' : ''}">${icon(c[3])}<em class="tag" style="--t:${/Evolves|Merge/.test(c[2]) ? 'var(--violet)' : /Effect/.test(c[2]) ? 'var(--teal)' : /Weapon/.test(c[2]) ? 'var(--red)' : 'var(--navy)'}">${esc(/, level/.test(c[2]) && !(T.has || []).some(h => h[0] === c[3]) ? 'New ' + c[2].split(',')[0].toLowerCase() + (/ 1$/.test(c[2]) ? '' : c[2].split(',')[1]) : c[2] || 'Right now')}</em><b>${esc(c[0])}</b><span>${esc(c[1])}</span><kbd>${i + 1}</kbd></button>`).join('')}</div><p class="dim nokey"><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> or click to take one. <kbd>P</kbd> keeps one for next time.</p>`
-		: T.over ? `<h1 class="red">Wiped out!</h1>${sums()}<div id="kit">${chips()}</div><button class="go" data-act="again">Drive again <small class="nokey">Enter</small></button>` : T.finish ? `<h1>Road trip complete!</h1>${sums()}<div id="kit">${chips()}</div><div class="row"><button class="go" data-act="go">Keep driving <small class="nokey">Enter</small></button><button class="go two" data-act="again">New trip <small class="nokey">R</small></button></div>`
-		: T.paused ? `<h1>Pit stop</h1><p>${esc(T.land)} · ${two(T.time)} · ${T.kills} knocked out</p><div id="kit">${chips()}</div><button class="go" data-act="on">Keep driving <small class="nokey">Esc</small></button><div class="row"><button class="go two" data-act="again">New trip <small class="nokey">R</small></button>${quiet()}<button class="go two" data-act="more">Things to try <small class="nokey">M</small></button></div>` : '';
+	const KIND = ['--red', '--teal', '--gold', '--blue', '--violet', '--navy', '--violet', '--navy'], RARE = ['', 'rare', 'epic'];
+	const d = T.deck ? `<h1>${esc(T.cards)}</h1><div class="row">${T.deck.map((c, i) => `<button data-i="${i}" class="card ${RARE[c[5]]} ${i === T.picked && !T.all ? 'on' : ''}">${icon(c[3]) || `<div class="face">${FACE[c[3]] || '✨'}</div>`}<em class="tag" style="--t:var(${c[7] ? '--violet' : KIND[c[6]]})">${esc(c[2] || 'Right now')}</em><b>${esc(c[0])}</b><span>${esc(c[1])}</span>${c[4] ? `<small>${esc(c[4])}</small>` : ''}${c[8] ? '<small>Kept from last time</small>' : ''}${T.all ? '' : `<kbd>${i + 1}</kbd>`}</button>`).join('')}</div>${T.all ? '<button class="go" data-act="take">Take it all <small class="nokey">Enter</small></button>' : `<div class="row">${T.canRoll ? `<button class="go two" data-act="roll">New cards (${T.rolls}) <small class="nokey">R</small></button>` : ''}${T.deck[T.picked]?.[9] ? `<button class="go two" data-act="throw">Never show this one again (${T.throws}) <small class="nokey">X</small></button>` : ''}</div>${T.about === 1 ? '<p class="dim nokey"><kbd>P</kbd> keeps a card for next time.</p>' : ''}`}`
+		: T.over ? `<h1 class="red">Wiped out!</h1>${sums()}${power()}<div id="kit">${chips()}</div>${(T.fresh || []).length ? `<div class="goals">${T.fresh.map(goal).join('')}</div>` : T.closest ? `<p class="dim">So close</p><div class="goals">${goal(T.closest)}</div>` : ''}<div class="row"><button class="go" data-act="again">Drive again <small class="nokey">Enter</small></button><button class="go two" data-act="home">Garage and challenges</button></div>` : T.finish ? `<h1>Road trip complete!</h1>${sums()}${power()}<div id="kit">${chips()}</div><div class="row"><button class="go" data-act="go">Keep driving <small class="nokey">Enter</small></button><button class="go two" data-act="again">New trip <small class="nokey">R</small></button></div>`
+		: T.paused ? `<h1>Pit stop</h1><p>${esc(T.land)} · ${two(T.time)} · ${T.kills} knocked out</p><div id="kit">${chips()}</div><button class="go" data-act="on">Keep driving <small class="nokey">Esc</small></button><div class="row"><button class="go two" data-act="again">New trip <small class="nokey">R</small></button><button class="go two" data-act="home">Garage</button>${quiet()}<button class="go two" data-act="more">Things to try <small class="nokey">M</small></button></div>` : '';
 	if (d !== deck) { const same = deck && d && T.deck && $('deck').querySelectorAll('.card').length === T.deck.length && deck.replaceAll(' on"', ' "') === d.replaceAll(' on"', ' "'); deck = d; if (same) $('deck').querySelectorAll('.card').forEach((c, i) => c.classList.toggle('on', i === T.picked)); else { $('deck').innerHTML = d; $('deck').hidden = !d; } }
 }
 function hud(dt) {
-	if (!T.over) { ended = 0; if (!best) best = JSON.parse(keep('best') || '{}'); } else { if (!ended) setTimeout(() => { const b = best || {}; keep('best', JSON.stringify(Object.fromEntries(['time', 'kills', 'level', 'bosses'].map(k => [k, Math.max(b[k] || 0, T.over ? T[k] : 0)])))); }, 0); ended += dt; }
+	if (!T.over) { ended = 0; if (!best) best = JSON.parse(keep('best') || '{}'); } else { if (!ended) setTimeout(() => { saveBook(); const b = best || {}; keep('best', JSON.stringify(Object.fromEntries(['time', 'kills', 'level', 'bosses'].map(k => [k, Math.max(b[k] || 0, T.over ? T[k] : 0)])))); }, 0); ended += dt; }
 	put('level', `Level ${T.level}`); wide('xp', T.xp / T.need); put('clock', two(T.time)); put('kills', `${T.kills.toLocaleString('en')} KOs`); put('kmh', `${Math.round(T.kmh)} km/h`); put('goal', T.won ? 'Trip complete' : `Boss ${T.bosses} of ${T.goal}`); $('land').innerHTML = `${esc(T.land)}<small>${esc(T.next)}</small>`;
-	wide('health', T.health); $('health').style.setProperty('--c', T.health < .35 ? '#ff4b3a' : '#5fdb6e'); wide('boost', T.boost); $('say').classList.toggle('on', !!T.say); if (T.say) put('say', T.say);
+	wide('health', T.health); $('health').style.setProperty('--c', T.health < .35 ? '#ff4b3a' : '#5fdb6e'); wide('boost', T.boost); { const w = T.say && !/^Clean landing.*\+[1-4] XP/.test(T.say) ? T.say : ''; $('say').classList.toggle('on', !!w); if (w && $('say').dataset.w !== w) { $('say').dataset.w = w; $('say').innerHTML = w.split(/ +\/ +/).map((x, i) => i ? `<small>${esc(x)}</small>` : esc(x)).join(''); } }
 	const c = T.chain ? `${T.chain} ×<small>land clean to bank it</small>` : ''; if ($('chain').dataset.c !== c) { $('chain').dataset.c = c; $('chain').innerHTML = c; } const k = chips(); if (k !== kit) $('has').innerHTML = kit = k;
 	const S = $('stop'); S.hidden = !T.stop || !!T.boss; if (T.stop) { S.firstElementChild.style.transform = `rotate(${T.stopTurn}deg)`; const w = T.stopHeld > 0 ? `Hold on at ${T.stop}!` : `${T.stop} · ${Math.round(T.stopMetres / 10) * 10} m`; if (S.children[1].textContent !== w) S.children[1].textContent = w; S.children[2].hidden = !(T.stopHeld > 0); wide('held', T.stopHeld); }
 	hurt = Math.max(0, hurt - dt * 1.6); if (T.health < was - .004) hurt = Math.min(.75, hurt + (was - T.health) * 3.5); was = T.health; $('hurt').style.opacity = Math.max(hurt, T.health < .25 && !T.over ? .22 + .12 * Math.sin(T.time * 6) : 0); $('keys').style.opacity = T.time < 14 ? .85 : 0;
 	$('boss').hidden = !T.boss; if (T.boss) { put('bossName', T.boss); wide('bossBar', T.bossHealth); } words();
 }
 $('deck').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.act) { b.blur(); ACT[b.dataset.act](); } else trip.key(['One', 'Two', 'Three', 'Four'][b.dataset.i]); });
-$('wait').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) ACT[b.dataset.act](); else if (!touch) drive(); });
-$('try').innerHTML = '<h2>Things to try</h2>' + SETS.map((s, i) => `<label>${s[0]} <output>${s[2]}</output><input type="range" data-i="${i}" min="${s[3]}" max="${s[4]}" step="${s[5]}" value="${s[2]}"></label>`).join('') + '<div class="acts"><button data-do="0">Next level</button><button data-do="1">Crossing wave</button><button data-do="2">Prize</button><button data-do="3">Boss</button><button data-do="4,0">To the beach</button><button data-do="4,1">To the moon</button><button data-all>Only beach and moon</button><button data-reset>Reset</button></div><small>Trip <b id="seed"></b></small>';
+$('wait').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; b.blur(); sound.start(); if (b.dataset.act) return ACT[b.dataset.act](); if (b.dataset.page) return home(b.dataset.page); const { pick: kind, name } = b.dataset; if (!kind) return; home[kind] = name; trip.keep(home.text, 0); if (trip.pick(kind, name)) saveBook(); home.text = trip.keep('', 0); const all = () => [...document.querySelectorAll('.strip, .home main')], at = all().map(x => [x.scrollLeft, x.scrollTop]); home('garage'); all().forEach((x, i) => { [x.scrollLeft, x.scrollTop] = at[i]; }); });
+// Pictures for the cards that have none of their own yet.
+const FACE = { SidewaysSplash: '🌊', BatteringRam: '🐏', CloseShave: '🪒', FlipBombs: '🎈', Doughnut: '🍩', Slipstream: '💨', Snowball: '⛄', BunnyHop: '🐇', Backfire: '🔥', AirFreshener: '🌲', SpareTire: '🛞', FuzzyDice: '🎲', Bobblehead: '🐶', RacingStripes: '🏁', BumperSticker: '🏷️', CupHolder: '🥤', RoofRack: '🧳', Sunroof: '☀️', JerryCan: '⛽', DuctTape: '🩹', FishingMagnet: '🧲', CoolBox: '🧊', LuckyPenny: '🍀', HotSauce: '🌶️', WhoopeeCushion: '🎉', SnowGlobe: '🔮', VacuumCleaner: '🧹', SpeedTicket: '👮', SpareKey: '🔑', GardenGnome: '🧙', CrackedWindshield: '💥', SecondSpare: '🛟', Trophy: '🏆', NoSpeedLimit: '🚀', LowGravity: '🌙', WideLoad: '🚛', RoadWorks: '🚧', ExpressLane: '⚡', WildAnimals: '🦘', FreeParking: '🅿️', Passengers: '👨‍👩‍👧', SlipperyRoad: '🍌', DeadEnd: '💀', TollRoad: '💰', ScenicRoute: '🗺️', TuneDamage: '🔩', TuneRate: '🛢️', TuneHealth: '🛡️', TuneArea: '🚿', Keep: '↔️' };
+$('try').innerHTML = '<h2>Things to try</h2>' + SETS.map((s, i) => `<label>${s[0]} <output>${s[2]}</output><input type="range" data-i="${i}" min="${s[3]}" max="${s[4]}" step="${s[5]}" value="${s[2]}"></label>`).join('') + '<div class="acts"><button data-do="0">Next level</button><button data-do="1">Crossing wave</button><button data-do="2">Prize</button><button data-do="3">Boss</button><button data-do="4,0">To the beach</button><button data-do="4,1">To the moon</button><button data-all>Only beach and moon</button><button data-numbers>Damage numbers: on</button><button data-open>Unlock everything</button><button data-forget>Forget my progress</button><button data-reset>Reset</button></div><small>Trip <b id="seed"></b></small>';
 $('try').addEventListener('input', e => { const s = SETS[e.target.dataset.i]; s[6] = +e.target.value; e.target.previousElementSibling.textContent = s[6]; trip.set(s[1], s[6]); });
-$('try').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; b.blur(); if (b.dataset.do) { const [a, w] = b.dataset.do.split(',').map(Number); trip.do(a, w || 0); } else if ('all' in b.dataset) { all = all ? 0 : 1; b.textContent = all ? 'All eight lands' : 'Only beach and moon'; again(); } else { for (const s of SETS) { s[6] = s[2]; trip.set(s[1], s[2]); } document.querySelectorAll('#try input').forEach(i => { i.value = SETS[i.dataset.i][2]; i.previousElementSibling.textContent = i.value; }); } });
+$('try').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; b.blur(); if (b.dataset.do) { const [a, w] = b.dataset.do.split(',').map(Number); trip.do(a, w || 0); } else if ('open' in b.dataset || 'forget' in b.dataset) { trip.keep('', 'open' in b.dataset ? 2 : 1); saveBook(); home.text = trip.keep('', 0); if (!going) home(home.page); } else if ('numbers' in b.dataset) { numbers = !numbers; pops.length = 0; keep('numbers', numbers ? '' : '1'); b.textContent = `Damage numbers: ${numbers ? 'on' : 'off'}`; } else if ('all' in b.dataset) { all = all ? 0 : 1; b.textContent = all ? 'All eight lands' : 'Only beach and moon'; again(); } else { for (const s of SETS) { s[6] = s[2]; trip.set(s[1], s[2]); } document.querySelectorAll('#try input').forEach(i => { i.value = SETS[i.dataset.i][2]; i.previousElementSibling.textContent = i.value; }); } });
 
-if (keep('mute')) sound.level = 0;
-start(); follow(0, 0, true); T = JSON.parse(trip.text()); $('wait').hidden = true; await actors.ready();
+if (keep('mute')) sound.level = 0; if (keep('numbers')) document.querySelector('[data-numbers]').click();
+trip.keep(keep('book') || '', 0); home.text = trip.keep('', 0);
+start(); if (!Q.has('film')) trip.keep(home.text, 0); follow(0, 0, true); T = JSON.parse(trip.text()); $('wait').hidden = true; await actors.ready();
 function frame(dt, inp) { if (!alive) return false; alive = !!trip.step(dt, ...inp); if (!alive) return false; T = JSON.parse(trip.text()); hud(dt); show(dt); return true; }
-if (Q.has('film')) { going = true; window.film = { step: (dt, inp) => frame(dt, inp || [0, 0, 0, 0]), text: () => T, trip, missing, actors, renderer, counts: () => [...actors.pools].filter(p => p[1].used).map(([n, p]) => n + ':' + p.used).join(' ') + ' missing ' + [...missing].join(' ') }; }
+if (Q.has('film')) { going = true; window.film = { scene, car, THREE, step: (dt, inp) => frame(dt, inp || [0, 0, 0, 0]), text: () => T, trip, missing, actors, renderer, counts: () => [...actors.pools].filter(p => p[1].used).map(([n, p]) => n + ':' + p.used).join(' ') + ' missing ' + [...missing].join(' ') }; }
 else {
 	// Nothing moves until the first key or tap: a page inside another one gets no keys before that, and no sound either.
-	frame(.001, [0, 0, 0, 0]); going = robot;
-	if (!going) {
-		$('wait').className = ''; $('wait').hidden = false;
-		$('wait').innerHTML = `${icon('Logo').replace('<img', '<img class="logo"')}<h1>Road Trip</h1><p>The land never ends, and neither does the crowd. How far do you get?</p><button class="go" data-act="drive">Drive <small class="nokey">any key</small></button><div class="how">
-			<div><b>Drive</b>${touch ? 'Hold the left side and push where you want to go. Boost and drift are on the right.' : '<kbd>W A S D</kbd> or arrows. <kbd>Shift</kbd> boosts, <kbd>Space</kbd> drifts. A gamepad works too.'}</div><div><b>Hit them</b>Fast hits knock surfers out. Slow and stuck is how they get you. Weapons fire by themselves.</div><div><b>Grab stars</b>They fill the bar on top. Each level you pick one of three upgrades.</div><div><b>Jump</b>Flips and long drifts fill your boost. Land clean to bank the bonus.</div></div>${best?.time || JSON.parse(keep('best') || '{}').time ? `<p class="dim">Your best trip: ${two(JSON.parse(keep('best')).time)}</p>` : ''}`;
-	}
+	going = robot; if (!going) { behind(); home(); }
+	const turntable = dt => { // the car turns slowly behind the title
+		turntable.a = (turntable.a || .6) + dt * .35; const p = car.position, wide = innerWidth > innerHeight * 1.2; camera.position.set(p.x + Math.sin(turntable.a) * 8.6, p.y + 2.8, p.z + Math.cos(turntable.a) * 8.6); camera.lookAt(p.x, p.y + .6, p.z); camera.setViewOffset(innerWidth, innerHeight, wide ? -innerWidth * .27 : 0, wide ? 0 : -innerHeight * .2, innerWidth, innerHeight); renderer.render(scene, camera); camera.clearViewOffset(); };
 	let last = 0, slow = 0; requestAnimationFrame(function loop(t) {
-		const real = (t - last) / 1000 || .016, dt = Math.min(.05, real); last = t; const inp = input(); if (going) frame(dt, inp); requestAnimationFrame(loop);
+		const real = (t - last) / 1000 || .016, dt = Math.min(.05, real); last = t; const inp = input(); if (going) frame(dt, inp); else turntable(dt); requestAnimationFrame(loop);
 		// Fewer pixels when the device can't keep up.
 		if (going && !document.hidden) { slow += real > .03 ? 1 : -1; slow = Math.max(-60, slow); if (slow > 60 && renderer.getPixelRatio() > .7) { renderer.setPixelRatio(renderer.getPixelRatio() * .8); if (renderer.getPixelRatio() < .9) actors.rough = 2.4; slow = 0; } }
 	});

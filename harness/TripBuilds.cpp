@@ -63,7 +63,7 @@ namespace
 		FHarnessFiles::Saved = "/tmp/trips/" + std::to_string(getpid()) + "/";
 		FStage::Wake(Repo); FStage::LoadMap("", TEXT("Blank"));
 		const char* Car = std::getenv("TRIP_CAR") ? std::getenv("TRIP_CAR") : Plan.Car;
-		if (*Car) FTripBook::Get().Pick("Car", FName(FString(Car)));
+		if (*Car && !FTripBook::Get().Pick("Car", FName(FString(Car)))) std::fprintf(stderr, "can't pick %s\n", Car);
 		if (const char* D = std::getenv("TRIP_DRIVER")) FTripBook::Get().Pick("Driver", FName(FString(D)));
 		UWorld* W = FStage::Open(FString::Printf(TEXT("-TripSeed=%d"), Seed), Seed); ARoadTrip* T = ARoadTrip::In(W); if (!T) return 1;
 		FRunner Runner(Plan, Seed); FTripBot Bot; Bot.Who = FName(FString(Plan.Bot)); Bot.Dice.Initialize(Seed);
@@ -91,6 +91,7 @@ namespace
 int PlayBuilds(const std::string& Repo, const std::string& Which, int Seeds, double Seconds, const std::vector<std::string>& More)
 {
 	for (const std::string& M : More) { const size_t E = M.find('='); if (E == std::string::npos || !SetTripLine(M.substr(0, E), float(std::atof(M.c_str() + E + 1)))) { std::printf("don't know %s\n", M.c_str()); return 1; } }
+	TripSettings::bChallenges = false; // the plans play with everything open
 	int Live = 0, Bad = 0, St = 0; const int AtOnce = std::max(1, std::getenv("HARNESS_AT_ONCE") ? std::atoi(std::getenv("HARNESS_AT_ONCE")) : 4); std::fflush(stdout);
 	for (const FPlan& P : Plans)
 	{

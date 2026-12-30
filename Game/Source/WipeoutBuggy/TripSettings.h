@@ -12,7 +12,7 @@ namespace TripSettings
 	/** Driving is the first weapon of a trip: how much harder the car rams than in an ordinary round, and how much of the dents it keeps. */
 	inline float RamPower = 2.5f, RamDents = .35f;
 	inline int32 Rolls = 2, Throws = 2, Prizes = 1;
-	inline bool bPair = false, bPowers = true, bChases = true, bChallenges = false;
+	inline bool bPair = false, bPowers = true, bChases = true, bChallenges = true;
 	// The land. Scenery is how much stands around, Belts how fast they run in m/s, Knock how much boost a tree gives.
 	inline float Scenery = 1.f, Belts = 9.f, Knock = .03f, Hold = 4.f;
 	inline bool bSolid = true, bSights = true;

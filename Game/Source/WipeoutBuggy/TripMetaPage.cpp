@@ -71,7 +71,7 @@ namespace
 			return Book.Car().ToString();
 		}).Live().When(OnTrip);
 		P.Switch(TEXT("Challenges open new cars, drivers and cards. Off: all are open"), "TripChallenges",
-			[] { return bChallenges; }, [](bool b) { bChallenges = b; }).Starts(0).EveryCar();
+			[] { return bChallenges; }, [](bool b) { bChallenges = b; }).Starts(1).EveryCar();
 		P.Action(TEXT("Meet every challenge"), [] { FTripBook::Get().OpenAll(); }, []
 		{
 			int32 N = 0;
