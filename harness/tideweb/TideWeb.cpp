@@ -319,6 +319,13 @@ OUT const char* tide_state()
 	snprintf(T, sizeof T, "{\"setup\":%d,\"island\":%d,\"level\":%d,\"state\":%d,\"wave\":%d,\"life\":%d,\"coins\":%d,\"towers\":%d,\"pack\":%d,\"popped\":%d,\"selected\":%d,\"time\":%.2f}", B.bSetup, B.Island, B.Level, int(G.State), G.Wave, G.Life, G.Coins, int(G.Towers.size()), int(G.Pack.size()), G.Popped, B.Selected, G.Time);
 	Said = T; return Said.c_str();
 }
+/** Everybody on the road, for finding out who is stuck. */
+OUT const char* tide_pack()
+{
+	Said.clear(); char T[256];
+	for (const Tide::Unit& U : Menu->Defense->Game.Pack) { snprintf(T, sizeof T, "%s hp %.1f/%.0f at %.0f way %d age %.0f held %.1f down %.1f under %.1f side %.1f slow %.1f linked %d shoved %.0f\n", Tide::Visitors[U.Type].Name, U.Health, U.Max, U.Along, U.Way, U.Age, U.Held, U.Down, U.Under, U.Side, U.Slow, U.Linked, U.Shoved); Said += T; }
+	snprintf(T, sizeof T, "%spaused %d sent %d of %d", "", Menu->Defense->bPaused, Menu->Defense->Game.Sent, Menu->Defense->Game.Total()); Said += T; return Said.c_str();
+}
 OUT int tide_lines() { return Tune.Lines.Num(); }
 /** Name, value, whether it's a switch or an action, and whether it differs from the start, split by tabs. */
 OUT const char* tide_line(int i)

@@ -36,7 +36,7 @@ struct FTideBoard
 	static bool Start(UWorld* World);
 	static void Choices(SMenuScreens& M, Sign::FPainter& P);
 	static void Tuning(class FTunePage& P, class UTunePanel& Panel);
-	void Begin(int Which, int Difficulty);
+	void Begin(int Which, int Difficulty, int Rule = 0, unsigned Luck = 0);
 	void Update(SMenuScreens& M, float Dt);
 	void Paint(SMenuScreens& M, Sign::FPainter& P);
 	void Board(const Sign::FPainter& P) const;
@@ -54,10 +54,42 @@ struct FTideBoard
 	void Step(FVector2f D);
 	void Shift(FVector2f By);
 	void Tell(const FString& Words) { Message = Words; Toast = 2.2f; }
+	/** The riders this player has met, one bit each, and whose card is up. */
+	uint32 Met = 0;
+	int Card = -1;
+	float CardLeft = 0;
+	void Introduce(float Dt);
+	void Seen();
+	/** A game that waits to be continued, as text, written whenever something was bought between waves. */
+	FSafeFile Shelved{ TEXT("TideGame"), FSafeFile::IsTest() };
+	FString Kept;
+	void Keep();
+	void Forget();
+	bool Resume();
+	/** What the button says: the island, the wave. Empty without one. */
+	FString Waiting() const;
+	/** Sets off a tower's ability. Below zero: the next one that is ready. */
+	void Unleash(SMenuScreens& M, int Index = -1);
+	void Aim();
+	void Things(const Sign::FPainter& P) const;
+	void Riders(const Sign::FPainter& P) const;
+	/** The special rule picked for the next game, the page they stand on, and what was won with them: one bit each. */
+	/** Lives lost to each rider in this game. */
+	int Leaks[Tide::Riders] = {};
+	FString Advice() const;
+	int Twist = 0;
+	bool bRules = false;
+	uint32 Medals[Tide::Maps] = {};
+	unsigned Seed = 77;
+	void Rules(SMenuScreens& M, Sign::FPainter& P, float X);
+	/** Special rules open on an island once it was won. */
+	bool Bendable(int Which) const { return bAll || Best[Which][0] || Best[Which][1] || Best[Which][2]; }
+	static inline int Crowd = 20, Whom = 0;
 	bool Unlocked(int Which) const;
 	/** Islands won so far, on any difficulty. */
 	int Wins() const;
 	void Save();
+	void Write();
 	/** After the win, with the same towers. */
 	void GoOn(SMenuScreens& M);
 	void Listen(SMenuScreens& M, float Seconds);

@@ -787,7 +787,8 @@ namespace Tide
 				const Point C = All[size_t(Roll()*float(All.size())) % All.size()]->Pos;
 				EffectAt(Cue::Blast,T.Pos,C,Ramp,.5f,85);
 				for (Unit* U : Near(C,85)) Hurt(&T,*U,Blow|Heat,38*M);
-			} break;
+			}
+			break;
 			case Ramp*2+1: if (Top)
 			{
 				const float At = Top->Along; const int Lane = Top->Way;
