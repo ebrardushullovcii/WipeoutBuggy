@@ -12,7 +12,7 @@ RamPush,0.75,share,Sideways speed given per m/s of a ram after counting both wei
 RamSpin,6.5,m/s,A shove this hard spins the other one out
 BoostRam,1.5,times,Ramming while boosting hits this much harder
 HitBoost,0.15,share,Boost for landing a hit
-RamBoost,0.3,share,Boost on top of HitBoost when the player rams a rival
+RamBoost,0.5,share,Boost on top of HitBoost when the player rams a rival
 BoxBoost,0.08,share,Boost from every item box
 BoxSeconds,4,seconds,Until an item box comes back
 BridgeWarn,0.2,seconds,The bridge creaks before it falls
@@ -42,7 +42,7 @@ MistakeMost,4.5,seconds,But never more than the player usually drives in this ti
 MistakePace,0.8,share,They drive at this share of the player's usual speed until it's given back. Those behind never slow down for it
 MistakeNew,5,seconds,After this long without trouble the next mistake counts anew
 HitLasts,8,seconds,A rival the player has hit doesn't chase for this long
-HitPace,0.85,share,And drives at this share of its speed for as long
+HitPace,0.8,share,And drives at this share of its speed for as long
 UpgradeEdge,0.03,share,How much of the player's speed the rivals don't copy when the car has every garage upgrade. Half of the upgrades give half of it
 PaceLeast,0.6,share,The usual speed never counts as less than this share of the car's top speed
 LastSeconds,35,seconds,Over the last part of the race the catching up fades away. This long at the player's usual speed
