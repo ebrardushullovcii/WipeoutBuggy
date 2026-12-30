@@ -24,7 +24,20 @@ namespace
 	void Shrub(const FPainter& P, FVector2f C, int Map, float Z)
 	{
 		P.Circle(C + FVector2f(7,10), 29*Z, Hex(0x422701,.21f));
-		if (Map == 1) { P.Standing(TEXT("cactus"), C-FVector2f(31,48)*Z,{ 62*Z,72*Z }); return; }
+		if (Map == 1)
+		{
+			const FVector2f Limbs[][3] = { { { 0, 22 }, { 0, -8 }, { 0, -40 } }, { { 0, 0 }, { -20, -4 }, { -20, -22 } }, { { 0, -10 }, { 19, -14 }, { 19, -31 } } };
+			for (const bool bRim : { true, false }) for (const auto& Limb : Limbs)
+			{
+				const float Thick = (&Limb == &Limbs[0] ? 21.f : 14.f) * Z + (bRim ? 7.f : 0.f);
+				TArray<FVector2f> Path;
+				for (const FVector2f& Corner : Limb) { Path.Add(C + Corner * Z); P.Circle(Path.Last(), Thick * .5f, bRim ? Ink : Hex(0x4F9A4A)); }
+				P.Line(Path, bRim ? Ink : Hex(0x4F9A4A), Thick);
+			}
+			P.Line({ C + FVector2f(-4, 16) * Z, C + FVector2f(-4, -36) * Z }, Hex(0x8CCB62), 4 * Z);
+			P.Circle(C + FVector2f(0, -48) * Z, 7 * Z, Hex(0xF05F8D), 3, Ink);
+			return;
+		}
 		const auto Leaf = [Map](bool Lit) { return Map == 0 ? (Lit ? Hex(0xA5D644) : Hex(0x389659)) : (Lit ? Foam : Hex(0x3D9596)); };
 		for (int I = 0; I < 7; ++I)
 		{
@@ -207,7 +220,7 @@ void FTideBoard::Panel(SMenuScreens& M, FPainter& P, float X)
 			if (M.On(Id)) P.FocusRing(Pos,Size);
 			P.Plate(Can?EPlate::Mustard:EPlate::Teal,Pos,Size);
 			const FLinearColor C = Can ? Ink : Cream;
-			P.Text(FString::Printf(TEXT("%s  %d/6"),UTF8_TO_TCHAR(Path?K.Right:K.Left),Now),Pos+FVector2f(21,12),EFont::Sign,26,C);
+			P.Text(FString::Printf(TEXT("%s  %d/6"),UTF8_TO_TCHAR((Path?K.Right:K.Left)),Now),Pos+FVector2f(21,12),EFont::Sign,26,C);
 			P.Text(Path ? TEXT("Harder hits") : TEXT("Range + speed"),Pos+FVector2f(21,51),EFont::Bold,23,C);
 			P.Text(Cost?FString::Printf(TEXT("%d XP"),Cost):FString(TEXT("Max")),Pos+FVector2f(352,76),EFont::Black,32,C,EAlign::Right);
 			P.Key({Path?TEXT("2"):TEXT("1"),Path?TEXT("Y"):TEXT("X")},Pos+FVector2f(24,83),.83f);
