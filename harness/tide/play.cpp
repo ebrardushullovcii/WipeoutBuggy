@@ -96,18 +96,20 @@ namespace
 		for (int I=0; I<300; ++I) Copy.Advance(1./60.);
 		assert(Copy.Pack.size() == G.Pack.size() && Copy.Coins == G.Coins && Copy.Pack[0].Along == G.Pack[0].Along);
 		G.Coins = 10000;
-		assert(G.Upgrade(0,0) && G.Upgrade(1,1) && G.Fuse(1,0) == 0);
-		assert(G.Towers[0].Merge == 2 && G.Towers[0].A == 1 && G.Towers[0].B == 1);
-		for (int I = 0; I < 5; ++I) assert(G.Upgrade(0,0) && G.Upgrade(0,1));
+		for (int I = 0; I < MergeNeeds; ++I) assert(G.Upgrade(0,0) && G.Upgrade(1,1));
+		assert(G.Fuse(1,0) == 0);
+		assert(G.Towers[0].Merge == 2 && G.Towers[0].A == MergeNeeds && G.Towers[0].Mate.B == MergeNeeds);
+		for (int I = MergeNeeds; I < Steps; ++I) assert(G.Upgrade(0,0) && G.Upgrade(0,1));
 		assert(!G.Upgrade(0,0) && !G.Upgrade(0,1));
 		assert(G.Sell(0) && !G.Sell(0));
 		while (!G.Finished()) { if (G.State == Phase::Ready) G.Send(); G.Advance(1); }
 		assert(G.State == Phase::Lost && G.Life == 0);
 		for (int I = 0; I < Merges; ++I)
 		{
-			G.Begin(0,1); G.Coins = 500;
+			G.Begin(0,1); G.Coins = 5000;
 			assert(G.Build(Recipes[I].A,{ 462,350 }) == 0 && G.Build(Recipes[I].B,{ 618,350 }) == 1);
-			assert(G.Upgrade(0,0) && G.Upgrade(1,1) && G.Fuse(0,1) == 0 && G.Towers[0].Merge == I);
+			for (int J = 0; J < MergeNeeds; ++J) assert(G.Upgrade(0,0) && G.Upgrade(1,1));
+			assert(G.Fuse(0,1) == 0 && G.Towers[0].Merge == I);
 		}
 	}
 }
@@ -134,7 +136,7 @@ int main(int argc, char** argv)
 			}
 			// Fill it up greedily to count how many towers really fit.
 			int Fit = 0;
-			for (float Y = 180; Y < 914; Y += 6) for (float X = 130; X < 1354; X += 6) if (G.Ground({X,Y}) == Site::Clear) { G.Towers.push_back({{X,Y},0}); ++Fit; }
+			for (float Y = 180; Y < 914; Y += 6) for (float X = 130; X < 1354; X += 6) if (G.Ground({X,Y}) == Site::Clear) { G.Towers.emplace_back(); G.Towers.back().Pos = { X, Y }; ++Fit; }
 			std::printf("%-16s roads %d  length %4.0f-%4.0f  seconds %4.1f  open %4.1f%%  fit %2d  best cannon sees %4.0f\n",Islands[M].Name,int(G.Roads.size()),Short,Long,Short/93/Islands[M].Pace,Open*144/9000.f,Fit,Best);
 		}
 		return 0;

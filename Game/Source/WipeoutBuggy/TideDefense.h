@@ -8,35 +8,80 @@
 namespace Tide
 {
 	enum Kind { Cannon, Ice, Fan, Zap, Decoy, Whirlpool, Ramp, Light, Guard, Volume, Urchin, Crab, Shirt, Signpost, Bank, Kinds };
-	enum Rider { Surfer, Kid, Heavy, Kite, Rubber, Leader, Mum, Carrier, Van, Captain, King, Riders };
+	enum Rider { Surfer, Kid, Heavy, Kite, Rubber, Leader, Mum, Carrier, Noodles, Pans, Sneak, Twins, Balloon, Roller, Lullaby, Builder, Melon, Comber, Chain,
+		Castle, Egg, // Left behind by others, never part of a wave.
+		Van, Captain, Shark, Giant, Thermidor, Brenda, Baggage, Klaus, Gouda, King, Riders };
+	// What a hit is made of. Riders are weak or tough against some of it.
+	enum Harm { Water = 1, Cold = 2, Wind = 4, Shock = 8, Blow = 16, Spine = 32, Heat = 64 };
+	enum Trait { Armoured = 1, Flies = 2, Hides = 4, Large = 8, Chief = 16, Stays = 32 };
+	enum class Aim { First, Last, Strong, Close };
 	/** How wide a rider is drawn, in design pixels. A crowd keeps its distances by it too. */
-	inline float Width(int Type) { return Type >= Van ? 140.f : Type == Heavy ? 86.f : Type == Kid ? 56.f : 74.f; }
+	inline float Width(int Type) { return Type >= Van ? 140.f : Type == Heavy || Type == Carrier || Type == Pans ? 86.f : Type == Kid ? 56.f : Type == Egg ? 44.f : 74.f; }
 	enum class Phase { Ready, Running, Won, Lost };
 	struct Kit
 	{
 		const char *Name, *Art, *Left, *Right, *Hint;
 		int Cost;
 		float Reach, Interval, Hit;
+		int Harm = 0;
+		bool Air = false;
+		Aim First = Aim::First;
 	};
-	struct Recipe { int A, B; const char *Name, *Art; };
-	struct Visitor { const char *Name, *Art; float Health, Pace; int Bounty, Leak; };
-	constexpr int Merges = 14, TankLife = 20;
+	// One step on an upgrade path. With a cooldown it is an ability the player sets off.
+	struct Rung { const char *Name, *Line; float Cool = 0; };
+	struct Recipe
+	{
+		int A, B;
+		const char *Name, *Art, *Line;
+		float Every, Radius, Hit, Hold, Push, Slow; // Radius 0 means the whole road in reach.
+	};
+	struct Visitor
+	{
+		const char *Name, *Art;
+		float Health, Pace;
+		int Bounty, Leak, Traits, Weak, Tough;
+		float Armour;
+		const char* Tip;
+		bool Is(int What) const { return (Traits & What) != 0; }
+	};
+	// Everything a buy button needs.
+	struct Offer { const char *Title = "", *Name = "", *Line = ""; int Tier = 0, Price = 0; bool Locked = false; };
+	constexpr int Merges = 14, TankLife = 20, Steps = 6, SideSteps = 2, MergeNeeds = 3, MergeCost = 250;
+	constexpr float Anywhere = 3000;
 	extern const Kit Kits[Kinds];
+	extern const Rung Rungs[Kinds][2][Steps];
+	extern const int StepCost[Steps];
 	extern const Recipe Recipes[Merges];
 	extern const Visitor Visitors[Riders];
-	struct Structure
+	// One weapon. A merged tower has two, and each keeps its own upgrades.
+	struct Arm
+	{
+		int Type = -1, A = 0, B = 0;
+		float Wait = 0, Ramp = 0, Rush = 0;
+		int Shots = 0;
+		unsigned Focus = 0;
+		int Top() const { return A > B ? A : B; }
+		int Lead() const { return A >= B ? 0 : 1; }
+	};
+	struct Structure : Arm
 	{
 		Point Pos;
-		int Type = 0, Paid = 0, A = 0, B = 0, Merge = -1;
-		float Wait = 0, Kick = 0, Special = 0;
-		int Kills = 0;
-		bool Has(int What) const;
+		int Paid = 0, Merge = -1;
+		Arm Mate;
+		Aim Prefer = Aim::First;
+		unsigned Id = 0;
+		// Special counts down to a merge's own trick, Ready to the ability, Asleep until the tower works again.
+		float Kick = 0, Special = 0, Ready = 0, Asleep = 0, Hurry = 0, Loud = 0, Stored = 0;
+		int Kills = 0, Caught = 0;
+		float Dealt = 0;
+		// What neighbours give it. Match::Support fills these in.
+		float Fast = 1, Strong = 1, Far = 1, Cheap = 1;
+		bool Sight = false, High = false, Steady = false;
+		bool Has(int What) const { return Type == What || (Merge >= 0 && Mate.Type == What); }
 		float Reach() const;
-		float Interval() const;
-		float Power() const;
-		int Interest() const;
-		float Cheer() const;
-		int Price(int Path) const;
+		float Reach(const Arm& W) const;
+		int Price(int Path) const { return Next(Path).Price; }
+		Offer Next(int Path) const;
 	};
 	struct Unit
 	{
@@ -56,10 +101,35 @@ namespace Tide
 			return Late < Far ? Late : Far;
 		}
 		float Along = 0, Health = 1, Max = 1, Wet = 0, Slow = 0, Held = 0, Hot = 0, Flash = 0, Age = 0, Trick = 0;
-		bool Boss() const { return Type >= Van; }
+		unsigned Id = 0, Pair = 0, Burner = 0;
+		float Armour = 0, SlowBy = 0, Burn = 0, Weak = 0, WeakBy = 0, Shown = 0, Low = 0, Tired = 0, Spur = 1, Tilt = 0;
+		// Down is a twin waiting for the other, Under a dive, Soft a moment in which everything hurts more, Side a borrowed shirt.
+		float Down = 0, Under = 0, Soft = 0, Side = 0, SideHit = 0, Beat = 0, Lost = 0;
+		int Stage = 0, Ring = 0, Purse = 0, Throws = 0;
+		int Iced = 0, Team = 0; // Iced 1 takes double damage, 2 also bursts. Team is what the shirt can do: 1 pompoms, 2 hand-me-downs, 4 trophies.
+		unsigned Struck = 0;
+		float SideFull = 0;
+		bool Linked = false;
+		bool Is(int What) const { return Visitors[Type].Is(What); }
+		bool Boss() const { return Is(Chief); }
+		bool Away() const { return Health <= 0 || Down > 0 || Under > 0 || Side > 0; }
+		bool Unseen() const { return Is(Hides) && Shown <= 0; }
+		bool Aloft() const { return Is(Flies) && Low <= 0; }
 	};
-	enum class Cue { Shot, Pop, Leak, Horn, Build, Merge, Pay };
-	struct Effect { Cue What; Point From, To; int Type; float Life, Total; };
+	// Whatever lies or moves on the road. Pace above zero runs up the road, against the riders.
+	enum class Item { Urchin, Sister, Snowman, Tornado, Cloud, Bus, Wave, Fridge };
+	struct Thing
+	{
+		Item What;
+		Point Pos;
+		int Way = 0;
+		float Along = 0, Life = 1, Total = 1, Size = 30, Hit = 0, Pace = 0, Beat = 0;
+		int Uses = 1, Rank = 0;
+		unsigned Owner = 0, Id = 0;
+	};
+	struct Late { int Type; float Along; int Way; };
+	enum class Cue { Shot, Pop, Leak, Horn, Build, Merge, Pay, Blast, Doze, Save };
+	struct Effect { Cue What; Point From, To; int Type; float Life, Total; float Size = 0; };
 	struct Rules { float Speed = 1, Damage = 1, Income = 1, Health = 1; bool Invincible = false; };
 	enum class Site { Clear, Beach, Road, Occupied, Water };
 	class Match
@@ -75,10 +145,11 @@ namespace Tide
 		std::vector<Structure> Towers;
 		std::vector<Unit> Pack;
 		std::vector<Effect> Effects;
+		std::vector<Thing> Things;
 		Rules Tune;
 		Phase State = Phase::Ready;
 		int Map = 0, Level = 1, Wave = 0, Life = TankLife, Coins = 240, Popped = 0, Saved = 0, Charge = 0, Sent = 0;
-		float Time = 0, Surge = -1, WaveAge = 0;
+		float Time = 0, Surge = -1, WaveAge = 0, Rushed = 0, Curtain = 0;
 		void Begin(int Which, int Difficulty);
 		bool Send();
 		void Advance(double Seconds);
@@ -90,6 +161,11 @@ namespace Tide
 		int RecipeFor(int First, int Second) const;
 		int Fuse(int First, int Second);
 		bool Ring();
+		// The ability of a tower that has earned one, or nothing.
+		const Rung* Ability(int Index) const;
+		bool Use(int Index);
+		bool Afford(int Price) const { return Coins + Credit() >= Price; }
+		int Credit() const;
 		bool Finished() const { return State == Phase::Won || State == Phase::Lost; }
 		const Set& Next() const;
 		int Total() const { return Next().Count; }
@@ -102,21 +178,53 @@ namespace Tide
 		float PaceAt(float Along, int Which = 0) const;
 		bool Valid(int I) const { return I >= 0 && I < int(Towers.size()); }
 		void Skip(int Number);
+		/** F1 and tests: start a wave with this many of one rider only. */
+		void Only(int Type, int Count);
+		/** Riders of that one kind, when a wave was started that way. */
+		Set Special;
 	private:
 		double Leftover = 0;
 		std::vector<int> Out;
 		std::vector<float> Were;
 		std::vector<Unit*> Queue;
 		int Turn = 0;
-		struct Young { float Along; int Way; };
 		void Step(float Dt);
 		void Release();
 		void Elbow(float Dt);
 		void Spawn(int Type, float Along = 0, int Which = -1);
-		void Attack(Structure& T);
-		float PaceOf(const Unit& U) const;
-		void Trick(Unit& U, float Dt, std::vector<Young>& Kids);
-		void Hit(Structure& T, Unit& U, int Type, float Power);
-		void EffectAt(Cue What, Point From, Point To, int Type, float Seconds);
+		void EffectAt(Cue What, Point From, Point To, int Type, float Seconds, float Size = 0);
+		// TideRiders.cpp
+		std::vector<Late> Coming;
+		unsigned Ids = 0, Dice = 77;
+		float Regroup = 0;
+		float Roll() { Dice = Dice*1664525u + 1013904223u; return float(Dice >> 8) / 16777216.f; }
+		void Meet(Unit& U);
+		void Mingle();
+		void Live(Unit& U, float Dt);
+		float Stride(const Unit& U) const;
+		void Trick(Unit& U, float Dt);
+		void Daze(const Unit& By, float Radius, float Seconds, int Count);
+		bool Fall(Unit& U);
+		bool Rescue(Unit& U);
+		// TideAttack.cpp
+		void Support();
+		void Work(Structure& T, float Dt);
+		bool Fire(Structure& T, Arm& W);
+		void Perform(Structure& T);
+		void Move(Thing& X, float Dt);
+		int Evening();
+		Structure* Owner(unsigned Id);
+		float Might(const Structure& T, const Arm& W) const;
+		bool Can(const Structure& T, const Arm& W, const Unit& U) const;
+		std::vector<Unit*> Pick(const Structure& T, const Arm& W, float Reach, int Count);
+		std::vector<Unit*> Near(Point C, float R);
+		bool Spot(const Structure& T, float Reach, int& Way, float& Along);
+		void Lay(Structure& T, Item What, int Way, float Along, float Lasts, float Size, float Hit, float Pace = 0, int Uses = 1000, int Rank = 0);
+		void Hurt(Structure* T, Unit& U, int Harm, float Power, bool Quiet = false);
+		void Hold(Unit& U, float Seconds, bool Strong = false);
+		void Push(Unit& U, float Far, bool Strong = false);
+		void Chill(Unit& U, float Seconds, float By);
+		void Weaken(Unit& U, float Seconds, float By);
+		void Ignite(Structure& T, Unit& U, float Seconds, float Each);
 	};
 }
