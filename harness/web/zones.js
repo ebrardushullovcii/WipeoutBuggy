@@ -1,7 +1,7 @@
 // A look at every land: node zones.js <page.html> <out folder> [seed] [zones, like 0,3,7] [seconds of driving in each]. Three pictures of each: on arrival, towards the sight, and after a drive.
 const { chromium } = require('playwright'), fs = require('fs'), [, , page, out, seed = 8, which = '0,1,2,3,4,5,6,7', drive = 6] = process.argv;
 (async () => {
-	const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 1280, height: 720 } });
+	const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 960, height: 540 } });
 	p.on('console', m => { const t = m.text(); if (!/GPU stall|GL Driver|no picture|no model|NAME:/.test(t)) console.log('page:', t.slice(0, 200)); }); p.on('pageerror', e => console.log('ERROR', e.message.slice(0, 600)));
 	await p.goto(`file://${require('path').resolve(page)}?film&seed=${seed}&all`); await p.waitForFunction(() => window.film, null, { timeout: 25000 }); fs.mkdirSync(out, { recursive: true });
 	const go = (s, inp) => p.evaluate(([n, i]) => { for (let k = 1; k < n; ++k) { window.film.trip.step(1 / 60, ...i); const t = window.film.trip.text(); if (t.includes('"deck"')) window.film.trip.key('One'); } window.film.step(1 / 60, i); }, [Math.round(s * 60), inp]);

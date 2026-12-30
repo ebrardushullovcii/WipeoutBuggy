@@ -5,16 +5,55 @@ import * as THREE from 'three';
 export function makeLand(scene, bin, index, game, trip) {
 	const tiles = new Map(), sights = new Map(), group = new THREE.Group(), O = new THREE.Object3D(), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0); scene.add(group);
 	const linear = v => v < .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4, corners = []; for (let y = 0; y < 32; ++y) for (let x = 0; x < 32; ++x) { const a = y * 33 + x; corners.push(a, a + 33, a + 1, a + 1, a + 33, a + 34); }
-	const ground = new THREE.MeshLambertMaterial({ vertexColors: true }), solid = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), far = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+	const clock = { value: 0 }, eye = { value: new THREE.Vector3() }, light = matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).has('touch');
+	const ground = new THREE.MeshLambertMaterial({ vertexColors: true }), solid = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), far = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), skin = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+	skin.polygonOffset = true; skin.polygonOffsetFactor = skin.polygonOffsetUnits = -3;
+	// Every corner of the water knows how deep it is there. That makes the foam at the shore, the clear shallows and the dark deep.
+	const water = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true });
+	water.onBeforeCompile = s => {
+		s.uniforms.uClock = clock; s.vertexShader = 'attribute float deep; varying float vDeep; varying vec3 vPlace;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlace = position; vDeep = deep;');
+		s.fragmentShader = 'uniform float uClock; varying vec3 vPlace; varying float vDeep;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+	{
+		vec2 p = vPlace.xz * .34; float t = uClock;
+		vec2 q = p + .55 * vec2(sin(p.y * 1.7 + t * .9), cos(p.x * 1.5 - t * .8)); q += .35 * vec2(sin(q.y * 3.1 - t * 1.3), cos(q.x * 2.7 + t * 1.1));
+		float net = 1. - abs(sin(q.x) * .5 + sin(q.y + q.x * .4) * .5), close = 1. - smoothstep(30., 130., length(vViewPosition)), wave = sin(p.x * 1.9 + p.y * .7 + t * .7) + sin(p.y * 2.3 - p.x * .6 - t * .5);
+		diffuseColor.rgb += (.04 + .26 * close) * smoothstep(.90, 1., net) * vec3(.75, 1., 1.);
+		float foam = 1. - smoothstep(.05, .13, vDeep - .045 * wave), line = smoothstep(.05, .0, abs(vDeep - .27 - .07 * sin(t * .8 + p.x * .5) - .05 * wave));
+		diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.95, .99, .98), clamp(foam + .55 * line, 0., 1.));
+		diffuseColor.a = mix(.72, .96, smoothstep(.1, .5, vDeep) ) ; diffuseColor.a = max(diffuseColor.a, foam) * smoothstep(-.02, .02, vDeep);
+	}`).replace('#include <fog_fragment>', '#ifdef USE_FOG\n gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, .45 * smoothstep(20., 170., vFogDepth));\n#endif\n#include <fog_fragment>');
+	};
+	// Whatever stands between the camera and the car gets holes, so a hangar never hides the car. Its shadow stays.
+	const cut = s => { s.uniforms.uEye = eye; s.fragmentShader = 'uniform vec3 uEye;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+	{
+		vec3 car = (viewMatrix * vec4(uEye, 1.)).xyz, at = -vViewPosition; float t = dot(at, car) / dot(car, car), off = length(at - car * clamp(t, 0., 1.)), hole = (1. - smoothstep(2.2, 4.6, off)) * (1. - smoothstep(.86, .98, t));
+		vec2 c = mod(floor(gl_FragCoord.xy), 4.); float grid = mod(c.x * 2. + c.y * 3. + floor(c.y / 2.) * 5. + floor(c.x / 2.) * 9., 16.) / 16.;
+		if (hole * .97 > grid + .03 || length(at) < 1.6) discard;
+	}`); };
+	solid.onBeforeCompile = cut;
 	// A sight shows through the haze, or nobody could head for it.
-	far.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, .72 * smoothstep(fogNear * 1.5, fogFar * 2.4, vFogDepth));\n#endif'); };
+	far.onBeforeCompile = s => { cut(s); s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, .72 * smoothstep(fogNear * 1.5, fogFar * 2.4, vFogDepth));\n#endif'); };
 	const shape = i => {
 		const [, , at, n, size] = index[i]; if (!n) return null; const p = new Int16Array(bin, at, n * 3), c = new Uint8Array(bin, at + n * 6, n * 3), pos = new Float32Array(n * 3), col = new Float32Array(n * 3), g = new THREE.BufferGeometry();
 		for (let k = 0; k < n * 3; ++k) { pos[k] = p[k] * size / 32767; col[k] = linear(c[k] / 255); }
 		g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
 	};
-	const REACH = { Field: 2, Small: 3, Big: 4 }, models = index.map(([, kind], i) => ({ kind, reach: REACH[kind] ?? 0, shape: null, mesh: null, i }));
+	const RADIUS = light ? 3 : 4, REACH = light ? { Field: 1, Small: 2, Big: 3 } : { Field: 2, Small: 3, Big: 4 }, models = index.map(([, kind], i) => ({ kind, reach: REACH[kind] ?? 0, shape: null, mesh: null, i }));
 	const count = game._malloc(4), list = (f, ...a) => { const p = f(...a, count) >> 2; return game.HEAPF32.slice(p, p + game.getValue(count, 'i32')); };
+	// The sky: stars and the Earth over the moon, a huge low sun over the canyon, clouds by day. It follows the page's own sky colour, so it changes with it.
+	const sky = new THREE.Group(), plain = o => new THREE.MeshBasicMaterial({ fog: false, transparent: true, opacity: 0, depthWrite: false, ...o }), rnd = (i, s) => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); }; scene.add(sky);
+	const add = (g, m, order) => { const o = new THREE.Mesh(g, m); o.renderOrder = order; o.frustumCulled = false; sky.add(o); return o; };
+	const at = (turn, up, far) => new THREE.Vector3(Math.cos(turn) * Math.cos(up) * far, Math.sin(up) * far, Math.sin(turn) * Math.cos(up) * far);
+	const starAt = new Float32Array(700 * 3); for (let i = 0; i < 700; ++i) at(rnd(i, 1) * 6.283, .02 + 1.3 * rnd(i, 2) ** 1.6, 800).toArray(starAt, i * 3);
+	const starShape = new THREE.BufferGeometry(); starShape.setAttribute('position', new THREE.BufferAttribute(starAt, 3)); const stars = new THREE.Points(starShape, new THREE.PointsMaterial({ color: 0xfff6d8, size: 3.2, sizeAttenuation: false, fog: false, transparent: true, opacity: 0, depthWrite: false })); stars.renderOrder = -9; stars.frustumCulled = false; sky.add(stars);
+	const ball = new THREE.IcosahedronGeometry(62, 5), paint = new Float32Array(ball.attributes.position.count * 3); { const p = ball.attributes.position, c = new THREE.Color(), light = new THREE.Vector3(-.6, .5, .3).normalize(), n = new THREE.Vector3(); for (let i = 0; i < p.count; i += 3) { n.set(0, 0, 0); for (let k = 0; k < 3; ++k) n.add(new THREE.Vector3().fromBufferAttribute(p, i + k)); n.normalize(); const land = Math.sin(n.x * 4.1 + 1) + Math.sin(n.y * 5.3 + n.x * 2) + Math.sin(n.z * 4.7 + n.y * 3); c.set(Math.abs(n.y) > .86 ? 0xf4fbff : land > .75 ? 0x58b84a : 0x2a86d8).multiplyScalar(.5 + .6 * Math.max(0, n.dot(light))); for (let k = 0; k < 3; ++k) c.toArray(paint, (i + k) * 3); } } ball.setAttribute('color', new THREE.BufferAttribute(paint, 3));
+	const earths = [0, 1, 2].map(i => { const e = add(ball, plain({ vertexColors: true, depthWrite: true }), -8); e.position.copy(at(.5 + i * 2.094, .15, 640)); e.scale.setScalar([1.5, .4, .8][i]); return e; }), suns = [0, 1].map(i => { const s = add(new THREE.CircleGeometry(95 + i * 22, 40), plain({ color: i ? 0xffb56b : 0xfff0c0 }), -9 - i); s.position.copy(at(-.6, .1, 780 + i)); return s; });
+	const puff = new THREE.IcosahedronGeometry(1, 1), clouds = new THREE.InstancedMesh(puff, plain({ color: 0xffffff, depthWrite: true }), 14 * 5); clouds.renderOrder = -7; clouds.frustumCulled = false; sky.add(clouds);
+	for (let i = 0; i < 14; ++i) for (let k = 0; k < 5; ++k) { const p = at(i / 14 * 6.283 + rnd(i, 3) * .3 + (k - 2) * .035, .10 + .16 * rnd(i, 4), 700), s = (k === 2 ? 26 : 13 + 9 * rnd(i * 5 + k, 5)) * (.7 + .6 * rnd(i, 6)); O.position.copy(p); O.quaternion.identity(); O.scale.set(s, s * .55, s); O.updateMatrix(); clouds.setMatrixAt(i * 5 + k, O.matrix); }
+	function weather(cx, cy) {
+		const b = scene.background; if (!b?.isColor) return; const light = b.r * .3 + b.g * .6 + b.b * .1, night = Math.min(1, Math.max(0, (.22 - light) / .15)), dusk = Math.min(1, Math.max(0, (b.r - b.b * 1.7) / .35)) * (1 - night), day = Math.max(0, 1 - night - dusk * .6);
+		sky.position.set(cy / 100, 0, -cx / 100); stars.material.opacity = night; for (const e of earths) { e.material.opacity = night; e.visible = night > .01; } suns[0].material.opacity = dusk; suns[1].material.opacity = dusk * .5; for (const s of suns) { s.visible = dusk > .01; s.lookAt(sky.position); } clouds.material.opacity = day * .85; clouds.visible = day > .01; stars.visible = night > .01;
+	}
 	let stale = true, centre = [1e9, 1e9];
 
 	function stand(t, k, turn) {
@@ -25,8 +64,15 @@ export function makeLand(scene, bin, index, game, trip) {
 		for (let j = 0; j < 33; ++j) for (let i = 0; i < 33; ++i) { const k = j * 33 + i; pos.set([j * 3, a[k * 4] / 100, -i * 3], k * 3); col.set([linear(a[k * 4 + 1]), linear(a[k * 4 + 2]), linear(a[k * 4 + 3])], k * 3); }
 		g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(corners); g.computeVertexNormals();
 		const m = new THREE.Mesh(g, ground); m.receiveShadow = true; m.position.set(y * 96, 0, -x * 96); group.add(m);
+		const h = trip.humps ? list(trip.humps, x, y) : []; let hump = null;
+		let pool = null; const part = (from, to, mat) => {
+			const n = to - from, hp = new Float32Array(n * 3), hc = new Float32Array(n * 3), deep = new Float32Array(n), hg = new THREE.BufferGeometry(); if (!n) return null;
+			for (let i = 0; i < n; ++i) { const k = (from + i) * 7; hp.set([h[k + 1] / 100, h[k + 2] / 100, -h[k] / 100], i * 3); hc.set([linear(h[k + 3]), linear(h[k + 4]), linear(h[k + 5])], i * 3); deep[i] = h[k + 6] * 255 / 70 - 1.2; }
+			hg.setAttribute('position', new THREE.BufferAttribute(hp, 3)); hg.setAttribute('color', new THREE.BufferAttribute(hc, 3)); if (mat === water) hg.setAttribute('deep', new THREE.BufferAttribute(deep, 1)); hg.computeVertexNormals(); const o = new THREE.Mesh(hg, mat); o.receiveShadow = true; group.add(o); return o;
+		};
+		if (h.length) { let n = 0; while (n * 7 < h.length && h[n * 7 + 6] === 1) ++n; hump = part(0, n, skin); pool = part(n, h.length / 7, water); }
 		// Six numbers for each thing: model, place on the tile, turn and size. Its place in this list is its number for the ones that fall.
-		return { x, y, ox: x * 96, oy: y * 96, m, a: a.slice(4356), at: [], down: new Map() };
+		return { x, y, ox: x * 96, oy: y * 96, m, hump, pool, a: a.slice(4356), at: [], down: new Map() };
 	}
 	function plant() {
 		stale = false; const use = models.map(() => []);
@@ -39,12 +85,14 @@ export function makeLand(scene, bin, index, game, trip) {
 			m.mesh.count = n; m.mesh.instanceMatrix.needsUpdate = true;
 		}
 	}
+	const drop = t => { for (const m of [t.m, t.hump, t.pool]) if (m) { group.remove(m); m.geometry.dispose(); } };
 	/** Makes the land around a place, given in the game's cm: one tile for each picture, or all at once. */
 	function follow(cx, cy, all) {
+		weather(cx, cy); clock.value = performance.now() / 1000 % 1000; { const h = trip.head() >> 2; if (h) eye.value.set(game.HEAPF32[h + 8] / 100, game.HEAPF32[h + 9] / 100 + .6, -game.HEAPF32[h + 7] / 100); }
 		const X = Math.floor(cx / 9600), Y = Math.floor(cy / 9600); if (X !== centre[0] || Y !== centre[1]) { centre = [X, Y]; stale = true; }
-		for (const [k, t] of tiles) if (Math.max(Math.abs(t.x - X), Math.abs(t.y - Y)) > 5) { group.remove(t.m); t.m.geometry.dispose(); tiles.delete(k); }
+		for (const [k, t] of tiles) if (Math.max(Math.abs(t.x - X), Math.abs(t.y - Y)) > RADIUS + 1) { drop(t); tiles.delete(k); }
 		let made = 0;
-		for (let r = 0; r <= 4 && (all || !made); ++r) for (let y = -r; y <= r && (all || !made); ++y) for (let x = -r; x <= r && (all || !made); ++x) { if (Math.max(Math.abs(x), Math.abs(y)) !== r) continue; const k = `${X + x},${Y + y}`; if (!tiles.has(k)) { tiles.set(k, tile(X + x, Y + y)); ++made; stale = true; } }
+		for (let r = 0; r <= RADIUS && (all || !made); ++r) for (let y = -r; y <= r && (all || !made); ++y) for (let x = -r; x <= r && (all || !made); ++x) { if (Math.max(Math.abs(x), Math.abs(y)) !== r) continue; const k = `${X + x},${Y + y}`; if (!tiles.has(k)) { tiles.set(k, tile(X + x, Y + y)); ++made; stale = true; } }
 		if (stale) plant();
 		const S = list(trip.sights), seen = new Set();
 		for (let i = 0; i < S.length; i += 9) {
@@ -57,6 +105,6 @@ export function makeLand(scene, bin, index, game, trip) {
 		const F = list(trip.fell);
 		for (let i = 0; i < F.length; i += 7) { const t = tiles.get(`${F[i]},${F[i + 1]}`), s = F[i + 2], k = s * 6; if (!t || t.a[k] === undefined) continue; const q = new THREE.Quaternion(-F[i + 4], -F[i + 5], F[i + 3], F[i + 6]); t.down.set(s, q); const m = models[t.a[k]]; if (t.at[s] !== undefined && m.mesh) { m.mesh.setMatrixAt(t.at[s], stand(t, k, q)); m.mesh.instanceMatrix.needsUpdate = true; } }
 	}
-	function clear() { for (const t of tiles.values()) { group.remove(t.m); t.m.geometry.dispose(); } tiles.clear(); for (const s of sights.values()) group.remove(s); sights.clear(); stale = true; centre = [1e9, 1e9]; }
+	function clear() { for (const t of tiles.values()) drop(t); tiles.clear(); for (const s of sights.values()) group.remove(s); sights.clear(); stale = true; centre = [1e9, 1e9]; }
 	return { follow, clear, tiles, sights };
 }
