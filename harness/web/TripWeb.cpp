@@ -3,6 +3,7 @@
 #include "Stage.h"
 #include "TripBook.h"
 #include "TripBot.h"
+#include "TripTips.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Camera/CameraComponent.h"
@@ -134,6 +135,12 @@ OUT const char* trip_screen(float W, float H, float Dt)
 	Screen->Tick(Geo, FApp::GetCurrentTime(), Dt); Tape.Items.clear(); Screen->OnPaint(FPaintArgs(), Geo, FSlateRect(0, 0, Size.X, Size.Y), List, 0, FWidgetStyle(), true); FSlateTape::On = nullptr;
 	static std::string Out; Out.clear(); for (const auto& I : Tape.InOrder()) { Out += I.Js; Out += '\n'; }
 	return Out.c_str();
+}
+/** Which tips are known, for the browser to keep: names with commas. Was puts them back. */
+OUT const char* trip_told(const char* Was)
+{
+	static std::string Out; if (Was && *Was) for (const FName Tip : FTripTips::Names()) if (("," + std::string(Was) + ",").find("," + ToUtf8(*Tip.ToString()) + ",") != std::string::npos && !FTripTips::WasTold(Tip)) FTripTips::Tell(Tip);
+	Out.clear(); for (const FName Tip : FTripTips::Names()) if (FTripTips::WasTold(Tip)) Out += (Out.empty() ? "" : ",") + ToUtf8(*Tip.ToString()); return Out.c_str();
 }
 /** A key of the keyboard, the mouse or a gamepad goes down or up. */
 OUT void trip_press(const char* Name, int Down, float Much) { if (Down) Holds[Name] = Much; else Holds.erase(Name); if (Down && Trip && !Trip->Pages.WantsMouse(*Trip) && FGameSettings::Get().KeyOf(EAct::Reset, false) == FKey(FName(FString(Name)))) Trip->Car()->Recover(); if (APlayerController* C = Hands()) C->InputKey(FInputKeyEventArgs::CreateSimulated(FKey(FName(FString(Name))), Down ? IE_Pressed : IE_Released, Much)); }

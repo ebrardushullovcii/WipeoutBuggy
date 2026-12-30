@@ -31,14 +31,16 @@ public:
 	static void ForgetAll();
 	static int32 Known();
 	static int32 Count();
+	/** Every tip there is, and which of them are known. The browser keeps those itself. */
+	static TArray<FName> Names();
+	static bool WasTold(FName Tip);
+	static void Tell(FName Tip, bool bWas = true);
 
 private:
 	FLine Make(const ARoadTrip& Trip, FName Tip) const;
 	/** Whether it helps right now, and whether you have shown that you know it. */
 	static bool Helps(const ARoadTrip& Trip, FName Tip);
 	static bool IsDone(const ARoadTrip& Trip, FName Tip);
-	static bool WasTold(FName Tip);
-	static void Tell(FName Tip, bool bWas = true);
 	static inline bool bShowNext = false;
 	FLine Line;
 	FName Up;
