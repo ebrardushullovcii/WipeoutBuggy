@@ -231,7 +231,18 @@ It only measures. The tables say what did how much damage with which towers side
 - **It checks** that every map and race opens when it should, that a round is paid once and counted once, that the points on the results are the points in the save, that nothing is lost between two starts, that the towers and tower spots the stars owe are there, and that a race changes nothing but points, the race and the map it opens.
 - **It reports** rounds, races, hours of play, the longest stretch with nothing new, and points against the prices of cars. `report.txt` and `steps.json` are in `harness/runs/journey` or the folder after `--out`.
 - **It needs all eight maps and all seven races.** Export the ones that are missing with `sim/drive/export_world.py <name> <folder>` and point `HARNESS_MAPS` at the folder. The ship's race also needs `scipy`, Black Run `scikit-image`.
-- **What it can't play:** the menus' own pages and the way from one level to the next, a driver's challenge (the menus count those), and the dam's finale, which the harness doesn't have. The game's own `-RaceTrip` and a round played by hand cover those on a real computer.
+- **What it skips.** The trip skips menu navigation, travel between levels and the ending sequence. It now runs the driver challenge watcher during play and compares the drivers and hats before and after each restart. It checks that a race win leaves a time for the route actually driven. For long races, use `python3 harness/race_track.py <exported-long-folder> <base-track-name> <maps-folder>` for each track, keeping the short tracks in a different folder.
+
+### Earning and keeping rewards
+
+`python3 harness/harness.py saves` includes the cases below. Run one with `harness/build/play saves . harness/maps --case=driver_goals`. Each uses temporary test files, with both ordinary writes and a slow writer. A missing level is reported separately. Use the full set of exports to check every map and both sets of race courses.
+
+- `campaign_from_empty` checks the order of the maps, gate conditions, star rewards, first wins and endless records. `whole_garage` spends income from specified results through the shop and checks the price, the stat change and the saved levels of every car. The [garage estimate](progression.md#garage-costs-in-the-game) gives the assumptions.
+- `driver_goals` runs the watcher with car states, contacts, wave transitions, pickups and landings. `last_frame_drivers` closes between the last pickup and the results. `reward_restart` checks overlapping chest totals and two wins less than a second apart.
+- `all_stickers` makes each merge twice through chest choices or paid tower upgrades. `handbag_tiers` buys the relevant upgrades, throws the bag and continues the round. `all_hats` checks the goal thresholds and victory conditions, notifications, a blocked write, a fresh process and equipping. It supplies some event counts directly. A passing threshold test alone cannot establish how often the event occurs.
+- `race_finish` and its six companion cases check the race director, scoreboard and both routes' records. These tests supply the order at the line. The trip above tests actual driving.
+
+**Spoiler warning.** The cases beginning with `finds_` and `race_find` check the locations and saved rewards by placing a car along the route. The `after_win_` group covers the ending, including interrupted and repeated play. Their source and failure messages can reveal details.
 
 ## Random player
 

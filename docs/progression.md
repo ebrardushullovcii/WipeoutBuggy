@@ -2,7 +2,24 @@
 
 **Decided by the owner on 23 December 2026:** only the won race opens the next map, with no stars on top. Stars open extra towers, cars cost garage points, and every map has four stars.
 
-**Everything else here is our suggestion:** the plan for the first 10 hours, ideas 2 to 11 and every number. Nothing is built. The hours come from the simulation, not from people. Rows marked *later* only change numbers and wait until the owner wants to balance.
+**The original plan below the garage costs is a suggestion.** the plan for the first 10 hours, ideas 2 to 11 and every number. Nothing is built. The hours come from the simulation, not from people. Rows marked *later* only change numbers and wait until the owner wants to balance.
+
+## Garage costs in the game
+
+The 14 cars for sale cost **36,600 points** in total. Four parts with ten levels each cost 10,440 per car. Across all 16 cars that makes 640 upgrades for 167,040 points, or **203,640 including purchases**. The other two cars have no price. Buying a car does not buy its upgrades.
+
+These are estimates from the game tables, with the Medium example checked by the [shop test](harness.md#earning-and-keeping-rewards). Each row includes the tutorial's 200 points, eight first wins and 14 races. For each race, finish second once and then win, landing three style hits both times. That earns 22 + 292 points per track, or 2,198 points for seven tracks. After the route, replay maps at the same difficulty. Exclude optional chests, stickers, endless and other bonuses. Count full map attempts, including losses, separately from races and the tutorial.
+
+| Map results | Attempts to afford every car | Attempts to afford the entire garage |
+|---|---:|---:|
+| Medium, alternating a loss after wave 20 and a win | 66 | 404 |
+| Easy, every attempt won | 72 | 435 |
+| Medium, every attempt won | 47 | 290 |
+| Hard, every attempt won | 31 | 192 |
+
+A Medium loss after wave 20 pays 300. A first win pays 915 and a repeat pays 690. After eight pairs of attempts and the races, the player has 12,118 points and 16 stars. Each later pair adds 990. Earning all 30 stickers through merges adds up to 3,000 points, about six attempts at that pace.
+
+**The gap comes after the route.** The last star unlock is at 14 of 32 stars. New saves get at most two towers or slots per round, so delivery can lag behind. With the alternating Medium results and the cheapest cars first, the last four purchases are 7, 7, 7 and 8 attempts apart. A player saving for the last car can go seven attempts without a purchase. At the same pace a single upgrade takes at most two attempts, but after the last car there are still 338 attempts' worth of upgrades. Challenges, records and collecting are optional goals during that stretch.
 
 ## In short
 

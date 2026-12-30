@@ -250,7 +250,7 @@ The rest belongs to the round, not the driving:
 
 Surfers who were made angry by a hit attack as usual once they stop following.
 
-**Points for a round.** Add up the rows without `Race` or `Sticker` in `garage_points` and multiply by the difficulty's `GaragePoints`. `RoundPlayed` counts once wave 1 is cleared, so even a quick loss buys a first level.
+**Points for a round.** Each cleared wave pays `WaveCleared`. After the first one, add `RoundPlayed` once (currently zero). Add each cleared boss wave's bonus, `Win` for winning, and `FirstWinOnMap` for the first victory on that particular map and difficulty. A Hard win also gives the Easy and Medium stars but leaves both first-win bonuses available. Multiply the total by the difficulty's `GaragePoints` and round once. Endless pays separately for each completed extra wave and each complete group of five. The same multiplier applies. Full chests and stickers pay immediately and stay out of both totals.
 
 **Stars and unlocks.** Each map has four stars: a win on easy, medium and hard, and five waves of endless mode after a win. A harder win also counts for the easier ones. `unlocks` lists what needs how many stars (`Stars`) and the driver challenges, which only show once the map in `OpensWith` is open. `Amount` is the target:
 
@@ -265,6 +265,10 @@ Surfers who were made angry by a hit attack as usual once they stop following.
 | `JumpsInARow` | Jumps lasting at least 0.45 seconds with under 4 seconds on the ground between them |
 | `IdleWave` | From this wave on, survive one whole wave without steering, gas, building or paying |
 | `WinWithRepairs` | Win a full map with at most this many completed garage repairs |
+| `RammedOnMap` | Surfers defeated by ramming on the specified map, across rounds |
+| `DriftSecondsOnMap`, `MetersOnMap` | Total drifting time or ground distance on that map |
+| `AirSecondsOnMap` | Total airtime on that map, excluding the first 0.3 seconds of each jump |
+| `JumpSecondsOnMap` | Longest completed jump on that map |
 
 The first time a player gets a super weapon or merges a pair of towers, they get its sticker and `NewSticker` points. The points are paid at once and only once for each kind, whatever the difficulty. The page "All upgrades" shows the sticker on every merge you've made.
 

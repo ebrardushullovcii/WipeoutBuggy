@@ -366,3 +366,196 @@ static void TestAllHats(const std::string& Repo)
 		Expect(FTankHats::Worn() == H.Name, "can equip " + ToUtf8(*H.Name.ToString()));
 	}
 }
+
+static void TestAlbum(const std::string& Repo)
+{
+	const auto Dir = TempDir("album");
+	UProfile* P = nullptr;
+	auto* R = OpenCoastNormal(Dir, P);
+	if (!R || !P) { Expect(false, "round for album"); return; }
+	const auto& D = FGameData::Get();
+	const int32 Price = D.Table("garage_points").Get("NewSticker").Int("Points");
+	TSet<FName> Seen;
+	auto Check = [&](const FDataRow& Row, int32 Before)
+	{
+		const FName N = Row.Name("Name");
+		bool First = !Seen.Contains(N);
+		Seen.Add(N);
+		Expect(P->HasSticker(N) && P->Points() == Before + (First ? Price : 0), "sticker paid once: " + ToUtf8(*N.ToString()));
+		if (First) Expect(R->News.TrickWorth.Contains(FString::FromInt(Price)), "payment announced");
+	};
+	for (int Pass = 0; Pass < 2; ++Pass)
+	{
+		for (const auto& Row : D.Table("super_weapons").Rows)
+		{
+			R->Restart();
+			const FName N = Row.Name("Name");
+			const int32 Before = P->Points();
+			auto& L = R->Arms()->Load;
+			// Take only levels that can appear on real cards, one at a time.
+			for (const FName Part : { Row.Name("Weapon1"), Row.Name("Weapon2"), Row.Name("EffectNeeded") })
+			{
+				const bool Effect = Part == Row.Name("EffectNeeded");
+				const int32 Need = Effect ? Row.Int("EffectLevelNeeded") : D.Rule("WeaponMaxLevel");
+				for (int i = 0; i < Need; ++i)
+				{
+					if ((Effect ? L.EffectLevel(Part) : L.WeaponLevel(Part)) >= Need) break;
+					const auto Options = L.Possible();
+					const auto* Pick = Options.FindByPredicate([Part](const auto& O) { return O.Name == Part; });
+					if (!Pick) { Expect(false, "no card for " + ToUtf8(*Part.ToString())); break; }
+					auto Card = *Pick; Card.To = Card.From + 1; L.Take(Card);
+				}
+			}
+			L.Clock += FLoadout::WaitForMerge() + 1.;
+			R->Loot()->Open();
+			Expect(R->Loot()->Merges.Contains(N), "merge offered: " + ToUtf8(*N.ToString()));
+			R->Loot()->Answer(N); R->Loot()->Close();
+			Check(Row, Before);
+		}
+		for (const auto& Row : D.Table("merged_towers").Rows)
+		{
+			R->Restart();
+			R->WaveNow = R->WaveCount(); R->Phase = ERoundPhase::Won; R->KeepGoing();
+			R->TakeStars(100000, 0);
+			const int32 Before = P->Points();
+			auto* A = R->Build(0, Row.Name("Tower1"));
+			auto* B = R->Build(1, Row.Name("Tower2"));
+			if (!A || !B) { Expect(false, "linked squares: " + ToUtf8(*Row.Cells[0])); continue; }
+			for (int i = 0; i < 6; ++i)
+			{
+				Expect(!MergedTowers::Buy(*R, *A), "no early merge");
+				Expect(R->PayUpgrade(*A, 0) && R->PayUpgrade(*B, 0), "level both halves");
+			}
+			Expect(MergedTowers::Buy(*R, *A), "buy merge: " + ToUtf8(*Row.Cells[0]));
+			Check(Row, Before);
+		}
+		P = NewProfile(Repo, Dir);
+		Expect(Seen.Num() == 30 && P->Stickers() == Seen.Num() && P->Points() == Seen.Num() * Price, "complete album after restart");
+		for (const FName N : Seen) Expect(P->HasSticker(N), "kept sticker: " + ToUtf8(*N.ToString()));
+		if (!Pass) R = OpenCoastNormal(Dir, P);
+	}
+}
+
+static void TestBagTiers(const std::string&)
+{
+	auto Dir = TempDir("bag_tiers");
+	UProfile* P = nullptr;
+	auto* R = OpenCoastNormal(Dir, P);
+	if (!R || !P) { Expect(false, "round for bags"); return; }
+	P->SkipTutorial();
+	Expect(P->CanUse("Tower", "Decoy"), "tower comes with the tutorial");
+	for (const auto& Row : FGameData::Get().Table("handbags").Rows)
+	{
+		R->Restart(); R->SkipTo(10); R->TakeStars(20000, 0);
+		ATowerActor* T = R->Build(0, "Decoy");
+		if (!T) { Expect(false, "built tower for bag"); return; }
+		const int32 Tier = Row.Int("FromTier");
+		for (int i = 0; i < Tier; ++i) Expect(R->PayUpgrade(*T, 0), "paid for the next tier");
+		FBagSpec Bag; Bag.SizeName = FHandbags::BagForTier(T->Tier[0]);
+		Bag.Owner = T; Bag.From = T->GetActorLocation(); Bag.To = Bag.From + FVector(4000, 0, 0);
+		Expect(Bag.SizeName == Row.Name("Name") && (!Tier || FHandbags::BagForTier(Tier - 1) != Bag.SizeName), "bag unlocks at its stated tier");
+		Expect(FHandbags::Launch(*R, Bag) > 0, "throw the bag");
+		KeepNow(*R, *P);
+		R->Restart(); ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().Load(*R, *P), "continue the throw");
+		const auto Saved = MakeShared<FJsonObject>();
+		FHandbags::Save(*R, *Saved, {}, {});
+		const TArray<TSharedPtr<FJsonValue>>* Bags = nullptr;
+		Expect(Saved->TryGetArrayField(TEXT("handbags"), Bags) && Bags->Num() == 1 && (*Bags)[0]->AsObject()->GetStringField(TEXT("size")) == Bag.SizeName.ToString(), "one bag of the earned size survives");
+	}
+}
+
+// SPOILERS. Exercise the actual markers, collision checks and round-save
+// path. The harness places the car along the route, without F1 or auto-win.
+static void TestMapFinds(const std::string& Repo, const char* Name)
+{
+	if (!FStage::LoadMap(MapsFolder, FString(Name))) { Expect(false, "exported level"); return; }
+	const auto Dir = TempDir("map_finds");
+	UProfile* P = nullptr;
+	auto* R = OpenCoastNormal(Dir, P, "NanaNitro", "Easy", Name);
+	auto* F = R ? AFinds::Of(R) : nullptr;
+	if (!F || !R->Car() || !P) { Expect(false, "map and finds"); return; }
+	R->WaveNow = 8; R->Phase = ERoundPhase::Fighting;
+	F->NewRound();
+	auto& C = *R->Car();
+	auto At = [&](FVector Pos) { C.SetActorLocation(Pos + FVector(0, 0, 70)); };
+	auto Wait = [&](float Seconds) { R->Crowd()->Now += Seconds; };
+	const int32 Wheel = R->MapName() == "Coast" ? 1 : R->MapName() == "Redwater" ? 2 : R->MapName() == "Dam" ? 3 : 0;
+	if (Wheel)
+	{
+		const auto* S = F->Spot("CartWheel", Wheel);
+		if (!S) { Expect(false, "pickup marker"); return; }
+		At(S->At + FVector(0, 0, 500)); F->MoveSecrets(.01f);
+		Expect(!AFinds::HasWheel(R, Wheel), "cannot collect through a ceiling");
+		At(S->At); F->MoveSecrets(.01f); F->MoveSecrets(.01f);
+		Expect(AFinds::HasWheel(R, Wheel) && AFinds::WheelsFound(R) == 1 && P->IsSecret("ShoppingCart"), "pickup counts once");
+	}
+	if (!F->Spots.IsValidIndex(F->GnormanSpot)) { Expect(false, "active garden"); return; }
+	At(F->Spots[F->GnormanSpot].At); F->MoveSecrets(.01f);
+	Expect(P->Owns("Tower", "Gnorman") && !R->Kinds.Contains("Gnorman"), "joins next round");
+	const auto* Nest = F->Spot("GoldenDuck");
+	const auto* Pond = F->Spot("DuckPond");
+	const auto* Spin = F->Spot("Wheel");
+	const auto* Lip = F->Spot("LeapOfShame");
+	if (!Nest || !Pond || !Spin || !Lip || !F->Spot("Sandcastle")) { Expect(false, "all four activities have their markers"); return; }
+	At(Nest->At); F->MoveDuck(.01f);
+	At(Pond->At); F->MoveDuck(.01f); Wait(2.f); F->MoveDuck(.01f);
+	Expect(F->Kept().bDuck, "delivery");
+	At(Spin->At); C.State.Velocity = FVector::ZeroVector;
+	for (int i = 0; i < 6; ++i) { F->MoveWheel(.01f); Wait(10.f); }
+	const auto WheelResult = F->Kept();
+	Expect(WheelResult.Wheel == 2 && !WheelResult.Blessing.IsNone() && !WheelResult.Curse.IsNone(), "both spins complete");
+	At(F->CastleTop());
+	for (int i = 0; i < 299; ++i) F->MoveCastle(.1f);
+	Expect(!F->Kept().bCastle, "before the full hold");
+	F->MoveCastle(.11f);
+	Expect(F->Kept().bCastle, "full hold");
+	const FVector Way = FRotator(0, Lip->Yaw, 0).Vector();
+	C.State.GroundedWheels = 0; C.State.Velocity = Way * 1800.;
+	auto Jump = [&]
+	{
+		At(Lip->At - Way * 100.); F->MoveLeap(.05f);
+		At(Lip->At + Way * 50.); F->MoveLeap(.05f);
+		for (const auto& H : F->Hoops) { At(H.At.GetLocation() + Way * 5.); F->MoveLeap(.05f); }
+	};
+	Jump();
+	const auto K = F->Kept();
+	Expect(K.bLeap && K.Due.Num() == 3, "one prize per activity");
+	Jump();
+	Expect(F->Kept().Due.Num() == K.Due.Num(), "a second pass cannot pay again");
+	R->Phase = ERoundPhase::Ready;
+	KeepNow(*R, *P);
+	R->Restart(); ResetRoundSaveSingleton();
+	Expect(FRoundSave::Get().Load(*R, *P), "load activities");
+	const auto Loaded = F->Kept();
+	Expect(Loaded.bDuck && Loaded.bCastle && Loaded.bLeap && Loaded.Blessing == K.Blessing && Loaded.Curse == K.Curse && Loaded.Due.Num() == K.Due.Num(), "all prizes preserved on continue");
+	P = NewProfile(Repo, Dir);
+	Expect(P->Owns("Tower", "Gnorman") && (!Wheel || P->Owns("Car", FName(*FString::Printf(TEXT("CartWheel_%02d"), Wheel)))), "permanent finds saved");
+	R->Restart();
+	Expect(R->Kinds.Contains("Gnorman") && F->Kept().Due.IsEmpty(), "permanent find in next loadout, no duplicate prizes");
+}
+
+static void TestRaceFind(const std::string& Repo)
+{
+	if (!FStage::LoadMap(MapsFolder, TEXT("SaltRush"))) { Expect(false, "exported course"); return; }
+	const auto Dir = TempDir("race_find");
+	auto* P = NewProfile(Repo, Dir);
+	for (int i = 1; i < 4; ++i) P->Unlock("Car", FName(*FString::Printf(TEXT("CartWheel_%02d"), i)));
+	FHarnessFiles::Saved = Dir + "/saved/";
+	auto* W = FStage::Open(FString(("-ProfileDir=\"" + Dir + "\"").c_str()), 42);
+	auto* Pickup = ARaceCartWheel::Get(W);
+	if (!Pickup || Pickup->Cut < 0 || !Pickup->Race->GetPlayer()) { Expect(false, "pickup lies on a shortcut"); return; }
+	auto* D = Pickup->Race.Get();
+	D->Phase = ERacePhase::Race;
+	auto& Player = D->Racers[D->PlayerId];
+	for (int i = -20; i <= 20; ++i)
+	{
+		FVector Along;
+		const FVector At = D->GetTrack()->At(Pickup->CutS + i * .5f, 0.f, Pickup->Cut, &Along);
+		Player.Car->SetActorLocationAndRotation(At + FVector(0, 0, 70), Along.Rotation());
+		Pickup->Tick(.016f);
+	}
+	Expect(Pickup->IsFound() && D->bFoundCart && !D->Call.IsEmpty(), "collectible from the driving line and announced");
+	P = NewProfile(Repo, Dir);
+	Expect(P->CanUse("Car", "ShoppingCart") && P->Owns("Car", "CartWheel_04"), "complete even if closed before finishing");
+}

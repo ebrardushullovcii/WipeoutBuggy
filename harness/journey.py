@@ -18,7 +18,7 @@ REPO = harness.REPO
 ORDER = [r["Name"] for r in csv.DictReader(open(REPO / "data" / "maps.csv", encoding="utf-8-sig"))]
 RACE_TO = {r["OpensMap"]: r["Name"] for r in csv.DictReader(open(REPO / "data" / "race_tracks.csv", encoding="utf-8-sig"))}
 UNLOCKS = list(csv.DictReader(open(REPO / "data" / "unlocks.csv", encoding="utf-8-sig")))
-CARRIES = ["points", "stars", "rounds", "spots", "stickers", "stars_on", "maps", "races_open", "races_won", "towers", "garage"]
+CARRIES = ["points", "stars", "rounds", "spots", "stickers", "stars_on", "maps", "races_open", "races_won", "towers", "garage", "drivers", "hats"]
 
 
 class Trip:
@@ -148,6 +148,8 @@ class Trip:
             self.bad(f"the round's towers {trip.get('round_towers')} aren't the ones picked {after['picked']}")
         if before and after:
             new = [o for p in paid for o in p["opened"]] + [f"{c} car" for c in after.get("cars", []) if c not in before.get("cars", [])] + [f"sticker" for _ in range(after["stickers"] - before["stickers"])]
+            for kind in ("drivers", "hats"):
+                new.extend(f"{kind}: {item}" for item in after[kind] if item not in before[kind])
             step["new"] = new + ([f"first win on {where}"] if any(p["first_win"] for p in paid) else [])
             step["seconds"] = after.get("seconds", 0) - before.get("seconds", 0)
             step["earned"] = after.get("earned")
@@ -187,9 +189,15 @@ class Trip:
             self.bad(f"the race {name} didn't finish: {r.stderr[-300:]}")
             return step
         won = step["place"] == 1 and name in has.get("racesWon", [])
+        if won:
+            route = json.loads((harness.maps() / f"{name}.json").read_text(encoding="utf-8"))["route"]
+            record = name + ("Long" if "longer" in route else "")
+            file = self.save / f"{record}.txt"
+            if not file.exists() or not 0 < float(file.read_text(encoding="utf-8")) <= 86400:
+                self.bad(f"won {name} but no valid time for the track driven")
         if step["points"][1] - step["points"][0] != step["sign"]:
             self.bad(f"the race's sign says {step['sign']} garage points, the save got {step['points'][1] - step['points'][0]}")
-        if (step["place"] == 1) != step["opened"] and to not in had.get("unlocked", {}).get("maps", []):
+        if (won != step["opened"] or (step["place"] == 1) != won) and to not in had.get("unlocked", {}).get("maps", []):
             self.bad(f"place {step['place']} in {name}, and {to} is {'open' if step['opened'] else 'still locked'}")
         for k in ("records", "garage", "stickers", "endless", "totals"):
             if k == "totals":
