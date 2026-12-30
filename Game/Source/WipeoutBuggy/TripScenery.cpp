@@ -22,10 +22,10 @@ FLandScenery::FLandScenery(TSharedPtr<const FEndlessLand> InLand) : Land(InLand)
 		if (Zone == INDEX_NONE) return;
 		FLandModel M;
 		M.Name = R.Name("Name"); M.DisplayName = R.Text("DisplayName"); M.Zone = Zone; M.Prize = R.Name("Prize");
-		static const FName Kinds[] = { "Sight", "Big", "Small", "Field" };
-		for (int32 i = 0; i < 4; ++i) if (R.Name("Kind") == Kinds[i]) M.Kind = FLandModel::EKind(i);
-		static const FName Places[] = { "Any", "Dry", "Shore", "Level", "Lane", "Field", "Verge", "Belt" };
-		for (int32 i = 0; i < 8; ++i) if (R.Name("Where") == Places[i]) M.Where = FLandModel::EWhere(i);
+		static const FName Kinds[] = { "Sight", "Big", "Small", "Field", "Tuft" };
+		for (int32 i = 0; i < 5; ++i) if (R.Name("Kind") == Kinds[i]) M.Kind = FLandModel::EKind(i);
+		static const FName Places[] = { "Any", "Dry", "Shore", "Level", "Lane", "Field", "Verge", "Belt", "Grass" };
+		for (int32 i = 0; i < 9; ++i) if (R.Name("Where") == Places[i]) M.Where = FLandModel::EWhere(i);
 		TArray<FString> Parts;
 		R.Text("Models").ParseIntoArray(Parts, TEXT("+"));
 		FString Folder;
@@ -56,6 +56,7 @@ bool FLandScenery::Suits(FLandModel::EWhere Where, const FVector2D& At, const FL
 		if (Where == EWhere::Belt) return Side < FEndlessLand::BeltWide * 35.;
 		return Side > FEndlessLand::BeltWide * 50. + 500. && Land->Runway(At + FVector2D(700., 0.), Mix) + Land->Runway(At - FVector2D(700., 0.), Mix) <= 0.f;
 	}
+	if (Where == EWhere::Grass) return Z.TopFrom < -99.f || Height / 100.f - Z.Base > Z.TopFrom + .5f;
 	const float Over = Height / 100.f - Z.Base - Z.Pool;
 	if (Where == EWhere::Shore) return Over > .9f && Over < 3.f;
 	if (Z.Pool > -99.f && Over < 1.4f) return false;
@@ -133,6 +134,23 @@ void FLandScenery::OnTile(FIntPoint K, float More, TArray<FLandThing>& Out) cons
 					const int32 A = K.X * 7 + Again;
 					const FVector2D P = Base + FVector2D(Land->Chance(A, K.Y, Salt), Land->Chance(A, K.Y, Salt + 1)) * Tile;
 					if (Free(P) && Try(Index, P, Land->Chance(A, K.Y, Salt + 2) * 360.f, .8f + .4f * Land->Chance(A, K.Y, Salt + 3), false)) break;
+				}
+			}
+		}
+		for (const int32 Index : Of[4][Zone])
+		{
+			const uint32 Own = 500000u + uint32(Index) * 512u;
+			const int32 Count = FMath::Min(FMath::RoundToInt32(All[Index].PerTile * More), 40);
+			for (int32 i = 0; i < Count; ++i)
+			{
+				const uint32 Salt = Own + uint32(i) * 12u;
+				const FVector2D Middle = Base + FVector2D(Land->Chance(K.X, K.Y, Salt), Land->Chance(K.X, K.Y, Salt + 1)) * Tile;
+				if (!Free(Middle)) continue;
+				const int32 Group = 2 + int32(Land->Chance(K.X, K.Y, Salt + 2) * 4.f);
+				for (int32 n = 0; n < Group; ++n)
+				{
+					const double Turn = n * 2.4 + Land->Chance(K.X, K.Y, Salt + 3) * 6.28, Far = 110. * FMath::Sqrt(double(n)) * (.8 + .5 * Land->Chance(K.X, K.Y, Salt + 4 + n));
+					Try(Index, Middle + FVector2D(FMath::Cos(Turn), FMath::Sin(Turn)) * Far, Land->Chance(K.X, K.Y, Salt + 5 + n) * 360.f, .75f + .5f * Land->Chance(K.X, K.Y, Salt + 6 + n), false);
 				}
 			}
 		}

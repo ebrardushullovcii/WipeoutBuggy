@@ -10,6 +10,8 @@
 #include "Materials/MaterialInterface.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
 #include "ProceduralMeshComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "TripLight.h"
 #include "TripSettings.h"
 
 namespace TripGround
@@ -33,9 +35,23 @@ namespace TripGround
 	{
 		TArray<FVector> Points, Normals;
 		TArray<FColor> Paint;
+		/** What the ground's material works its lines out from, see FLandLook. */
+		TArray<FVector2D> Look[4];
 		TArray<FLandThing> Things;
-		TArray<FVector> Skin, SkinUp;
-		TArray<FColor> SkinPaint;
+		/** What lies on the ground: patterns on the humps, ice, and water with a surface of its own. */
+		struct FSheet
+		{
+			TArray<FVector> Points, Up;
+			TArray<FColor> Paint;
+			void Finish(const FVector& Base)
+			{
+				for (int32 i = 0; i < Points.Num(); i += 3)
+				{
+					const FVector N = ((Points[i + 2] - Points[i]) ^ (Points[i + 1] - Points[i])).GetSafeNormal();
+					for (int32 c = 0; c < 3; ++c) { Up.Add(N); Points[i + c] -= Base; }
+				}
+			}
+		} Sheets[3];
 		int32 Zone = 0;
 		FTile(const FEndlessLand& Land, const FLandScenery& Scenery, FIntPoint K, float More)
 		{
@@ -49,7 +65,14 @@ namespace TripGround
 			{
 				const FVector P(X * Step, Y * Step, Z[Y + 1][X + 1]);
 				const FVector Up = FVector(Z[Y + 1][X] - Z[Y + 1][X + 2], Z[Y][X + 1] - Z[Y + 2][X + 1], Step * 2.).GetSafeNormal();
-				Points.Add(P); Normals.Add(Up); Paint.Add(Land.Paint(FVector2D(Base + P), P.Z, Up).ToFColorSRGB());
+				Points.Add(P); Normals.Add(Up);
+				const FVector2D At(Base + P);
+				const FLandMix Mix = Land.MixAt(At);
+				const FLandLook L = Land.LookAt(Mix, At, P.Z, Up);
+				FColor C = Land.Paint(Mix, At, P.Z, Up, false).ToFColorSRGB();
+				C.A = uint8(FMath::Clamp(L.Own * 255.f, 0.f, 255.f));
+				Paint.Add(C);
+				Look[0].Add(L.Piste); Look[1].Add(L.DesertMoon); Look[2].Add(L.SnowDeck); Look[3].Add(L.PoolAirport);
 			}
 			Zone = Land.MixAt(FVector2D(Base.X + Width * .5, Base.Y + Width * .5)).Main;
 			Scenery.OnTile(K, More, Things);
@@ -59,13 +82,17 @@ namespace TripGround
 				T.At -= Base;
 				T.At.Z = On(Points, T.At.X, T.At.Y);
 			}
-			FTripGround::MakeHumps(Land, K, Skin, SkinPaint);
-			FTripGround::MakeWater(Land, K, Skin, SkinPaint);
-			for (int32 i = 0; i < Skin.Num(); i += 3)
+			FTripGround::MakeHumps(Land, K, Sheets[0].Points, Sheets[0].Paint);
+			FSheet All;
+			FTripGround::MakeWater(Land, K, All.Points, All.Paint);
+			for (int32 i = 0; i < All.Points.Num(); i += 3)
 			{
-				const FVector Up = ((Skin[i + 2] - Skin[i]) ^ (Skin[i + 1] - Skin[i])).GetSafeNormal();
-				for (int32 c = 0; c < 3; ++c) { SkinUp.Add(Up); Skin[i + c] -= Base; }
+				// The valley's lakes are frozen.
+				const bool bIce = Land.ZoneAt(FVector2D(All.Points[i])).Pattern == ELandPattern::Pistes;
+				FSheet& S = Sheets[bIce ? 1 : 2];
+				for (int32 c = 0; c < 3; ++c) { S.Points.Add(All.Points[i + c]); S.Paint.Add(All.Paint[i + c]); }
 			}
+			for (FSheet& S : Sheets) S.Finish(Base);
 		}
 	};
 
@@ -79,8 +106,8 @@ namespace TripGround
 	struct FPiece
 	{
 		UProceduralMeshComponent* Mesh = nullptr;
-		/** The patterns on the launch humps. */
-		UProceduralMeshComponent* Skin = nullptr;
+		/** One for each of FTile's sheets. */
+		UProceduralMeshComponent* Sheets[3] = {};
 		TArray<FVector> Points;
 		TArray<FLandThing> Things;
 		TMap<int32, FGroup> Groups;
@@ -110,7 +137,12 @@ namespace TripGround
 		TMap<FIntPoint, TFuture<FTile>> Jobs;
 		TArray<FIntPoint> Wanted;
 		FIntPoint Center = FIntPoint(MAX_int32, MAX_int32);
-		TStrongObjectPtr<UMaterialInterface> Paint;
+		TStrongObjectPtr<UMaterialInterface> Paint, Skins[3];
+		TStrongObjectPtr<UMaterialInstanceDynamic> Own, Water;
+		FVector SunWas = FVector::ZeroVector;
+		FTripLight Light;
+		float Belts = -1.f, Detail = -1.f;
+		bool bWasWater = true;
 		TSharedPtr<const FLandScenery> Things;
 		/** The pieces of every model, and what has to be taken off a place so that the first one stands on it in its middle. */
 		TArray<TArray<TStrongObjectPtr<UStaticMesh>>> Models;
@@ -190,7 +222,7 @@ namespace TripGround
 				C->SetStaticMesh(Shape.Get());
 				C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 				C->SetGenerateOverlapEvents(false);
-				if (M.Kind == FLandModel::EKind::Field) { C->SetCastShadow(false); C->SetCullDistances(9000, 14000); }
+				if (M.Kind == FLandModel::EKind::Field || M.Kind == FLandModel::EKind::Tuft) { C->SetCastShadow(false); C->SetCullDistances(9000, 14000); }
 				else if (M.Kind == FLandModel::EKind::Small) C->SetCullDistances(15000, 26000);
 				C->RegisterComponent();
 				G.Parts.Add(C);
@@ -336,27 +368,33 @@ namespace TripGround
 				P.Mesh->SetCastShadow(false);
 				P.Mesh->SetMaterial(0, Paint.Get());
 				P.Mesh->RegisterComponent();
-				P.Skin = NewObject<UProceduralMeshComponent>(&Owner);
-				P.Skin->SetMobility(EComponentMobility::Movable);
-				P.Skin->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-				P.Skin->SetCastShadow(false);
-				P.Skin->SetMaterial(0, Paint.Get());
-				P.Skin->RegisterComponent();
+				for (int32 i = 0; i < 3; ++i)
+				{
+					UProceduralMeshComponent*& C = P.Sheets[i];
+					C = NewObject<UProceduralMeshComponent>(&Owner);
+					C->SetMobility(EComponentMobility::Movable);
+					C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+					C->SetCastShadow(false);
+					C->SetMaterial(0, Skins[i == 2 && !bWasWater ? 0 : i].Get());
+					C->RegisterComponent();
+				}
 			}
 			P.Mesh->SetWorldLocation(Origin(K));
 			P.Mesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 			P.Mesh->bUseAsyncCooking = bAsync;
 			P.Mesh->SetPhysMaterialOverride(Surfaces[T.Zone].Get());
-			P.Mesh->CreateMeshSection(0, T.Points, Triangles, T.Normals, {}, T.Paint, {}, true);
+			P.Mesh->CreateMeshSection(0, T.Points, Triangles, T.Normals, T.Look[0], T.Look[1], T.Look[2], T.Look[3], T.Paint, {}, true);
 			P.Mesh->SetVisibility(true);
-			P.Skin->SetVisibility(!T.Skin.IsEmpty());
-			if (!T.Skin.IsEmpty())
+			for (int32 s = 0; s < 3; ++s)
 			{
+				const FTile::FSheet& S = T.Sheets[s];
+				P.Sheets[s]->SetVisibility(!S.Points.IsEmpty());
+				if (S.Points.IsEmpty()) { P.Sheets[s]->ClearAllMeshSections(); continue; }
 				TArray<int32> Corners;
-				Corners.Reserve(T.Skin.Num());
-				for (int32 i = 0; i < T.Skin.Num(); ++i) Corners.Add(i);
-				P.Skin->SetWorldLocation(Origin(K));
-				P.Skin->CreateMeshSection(0, T.Skin, Corners, T.SkinUp, {}, T.SkinPaint, {}, false);
+				Corners.Reserve(S.Points.Num());
+				for (int32 i = 0; i < S.Points.Num(); ++i) Corners.Add(i);
+				P.Sheets[s]->SetWorldLocation(Origin(K));
+				P.Sheets[s]->CreateMeshSection(0, S.Points, Corners, S.Up, {}, S.Paint, {}, false);
 			}
 			P.Points = MoveTemp(T.Points);
 			P.Things = MoveTemp(T.Things);
@@ -364,10 +402,22 @@ namespace TripGround
 			Live.Add(K, MoveTemp(P));
 			++Made;
 		}
+		/** Its own materials come with the Blank level. Before that was built again everything is plain paint. */
+		static UMaterialInterface* Load(const TCHAR* Name)
+		{
+			const FString Path = TEXT("/Game/Art/Materials/");
+			if (UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, *(Path + Name + TEXT(".") + Name))) return M;
+			UE_LOG(LogTemp, Warning, TEXT("Road Trip has no %s, so it uses plain paint. Test-Trip.ps1 -NewLevel makes it"), Name);
+			return LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Materials/M_Painted.M_Painted"));
+		}
 	public:
 		FStream(AActor& Actor, TSharedPtr<const FEndlessLand> Source) : Owner(Actor), Land(Source),
-			Paint(LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Materials/M_Painted.M_Painted"))), Things(MakeShared<FLandScenery>(Source))
+			Paint(Load(TEXT("M_TripGround"))), Light(Actor, Source), Things(MakeShared<FLandScenery>(Source))
 		{
+			Own.Reset(UMaterialInstanceDynamic::Create(Paint.Get(), &Owner));
+			Paint.Reset(Own.Get());
+			Skins[0].Reset(Load(TEXT("MI_TripSkin"))); Skins[1].Reset(Load(TEXT("MI_TripIce"))); Water.Reset(UMaterialInstanceDynamic::Create(Load(TEXT("MI_TripWater")), &Owner));
+			Skins[2].Reset(Water.Get());
 			for (TActorIterator<AStaticMeshActor> It(Owner.GetWorld()); It; ++It) if (It->ActorHasTag("TripSky")) Sky = *It;
 			for (const FLandZone& Z : Land->AllZones())
 			{
@@ -397,6 +447,24 @@ namespace TripGround
 		void Follow(const FVector& Car) override
 		{
 			if (Sky.IsValid()) Sky->SetActorLocation(Car);
+			Light.Follow(Car, Owner.GetWorld()->GetDeltaSeconds());
+			if (Own.Get() && (Belts != TripSettings::Belts || Detail != TripSettings::GroundDetail))
+			{
+				Own->SetScalarParameterValue("Belts", Belts = TripSettings::Belts);
+				Own->SetScalarParameterValue("Detail", Detail = TripSettings::GroundDetail);
+			}
+			if (Water.Get() && !SunWas.Equals(Light.SunDir(), .002))
+			{
+				SunWas = Light.SunDir();
+				Water->SetVectorParameterValue("Sun", FLinearColor(-SunWas));
+				Water->SetVectorParameterValue("SunColor", Light.SunColor());
+			}
+			if (bWasWater != TripSettings::bWater)
+			{
+				bWasWater = TripSettings::bWater;
+				for (auto& Pair : Live) Pair.Value.Sheets[2]->SetMaterial(0, Skins[bWasWater ? 2 : 0].Get());
+				for (FPiece& P : Pool) P.Sheets[2]->SetMaterial(0, Skins[bWasWater ? 2 : 0].Get());
+			}
 			const FIntPoint Here = Key(Car.X, Car.Y);
 			if (Here != Center)
 			{
@@ -405,7 +473,7 @@ namespace TripGround
 				{
 					FPiece& P = It.Value();
 					P.Mesh->SetVisibility(false);
-					P.Skin->SetVisibility(false);
+					for (UProceduralMeshComponent* C : P.Sheets) C->SetVisibility(false);
 					P.Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 					Clear(P);
 					Pool.Add(MoveTemp(P));
