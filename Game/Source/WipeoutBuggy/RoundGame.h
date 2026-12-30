@@ -154,6 +154,7 @@ public:
 	bool HasSetup() const { return bSetup; }
 	/** A defense opened from a report can use its own XP and loot, but cannot change the player's collection. */
 	bool FromMoment() const { return Setup.bFromMoment; }
+	bool bStage = false;
 	/** Goes up with every new round. */
 	int32 Serial = 0;
 	FName MapName() const;

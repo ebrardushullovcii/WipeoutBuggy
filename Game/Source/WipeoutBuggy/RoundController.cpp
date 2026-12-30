@@ -19,6 +19,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "RoundGame.h"
+#include "TideWorld.h"
 #include "RoundScreens.h"
 #include "TowerActor.h"
 #include "TowerArt.h"
@@ -48,6 +49,7 @@ void ARoundController::BeginPlay()
 	const bool bMenus = !FParse::Value(FCommandLine::Get(), TEXT("RoundTest="), Test) && !FParse::Value(FCommandLine::Get(), TEXT("SpeedTest="), Test) && !FParse::Value(FCommandLine::Get(), TEXT("WeaponTest="), Test) && !FParse::Value(FCommandLine::Get(), TEXT("TowerTest="), Test) && !FParse::Value(FCommandLine::Get(), TEXT("ProofTest="), Test) && !FParse::Param(FCommandLine::Get(), TEXT("HiddenTest"));
 	Round = GetWorld()->SpawnActorDeferred<ARoundGame>(ARoundGame::StaticClass(), FTransform::Identity);
 	if (bMenus) Round->Mood = 2;
+	Round->bStage = Tide::InLevel(GetWorld());
 	Round->FinishSpawning(FTransform::Identity);
 	Sky = GetWorld()->SpawnActor<ACameraActor>();
 	Sky->SetTickableWhenPaused(true);

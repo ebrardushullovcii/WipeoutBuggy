@@ -604,3 +604,4 @@ exec(compile(open(os.path.join(ROOT, 'Tools', 'build_enemies.py'), encoding='utf
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_clothes.py'), encoding='utf8').read(), 'build_clothes.py', 'exec'))
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_boss_clothes.py'), encoding='utf8').read(), 'build_boss_clothes.py', 'exec'))
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_haze.py'), encoding='utf8').read(), 'build_haze.py', 'exec'))
+exec(compile(open(os.path.join(ROOT, 'Tools', 'build_tide.py'), encoding='utf8').read(), 'build_tide.py', 'exec'))
