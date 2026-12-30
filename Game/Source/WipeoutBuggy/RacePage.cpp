@@ -198,6 +198,8 @@ namespace RacePage
 			const FString Title = Row.Text("DisplayName");
 			const FRaceData& Data = FRaceData::Get();
 			const auto Driven = [Car](UWorld* W) { const ARaceDirector* R = Race(W); return !R || (R->GetPlayer() && R->GetPlayer()->Car && R->GetPlayer()->Car->Model().Name == Car); };
+			if (Car == "Dragster")
+				Rule(P, TEXT("Dragster: share of this track's extra help for upgrades"), TEXT("%"), "DragsterUpgradeHelp", 5, 0, 100, 0, 100).When(Driven);
 			if (Car == "BumperCar")
 			{
 				Rule(P, TEXT("Bumper car: share of this track's extra help for upgrades"), TEXT("%"), "BumperUpgradeHelp", 5, 0, 100, 0, 100).When(Driven);
