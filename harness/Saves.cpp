@@ -1033,10 +1033,15 @@ namespace
 		// Older Settings.json without firstPicture, ownPicture, or newer action "Change the camera" (default C),
 		// and Boost bound to C (colliding with the missing newer action's default!).
 		WriteRaw(Dir + "/Settings.json",
-			"{\"version\": 1, \"values\": {\"shake\": 60}, \"buttons\": {\"Boost, keyboard\": \"C\"}}");
+			"{\"version\": 1, \"values\": {\"shake\": 60, \"boost\": 1}, \"buttons\": {\"Boost, keyboard\": \"C\"}}");
 		SetCmd(Repo, Dir);
 		FGameSettings& S = FGameSettings::Get();
 		Expect(S.Num("shake") == 60, "older setting shake=60 loaded");
+		Expect(S.Num("Boost") == 1, "older lower-case boost setting still toggles on a press");
+		S.Keep();
+		FSaveWriter::Get().Wait();
+		const FGameSettings Reloaded;
+		Expect(Reloaded.Num("Boost") == 1, "boost choice survives the next settings write");
 		Expect(S.KeyOf(EAct::Boost, false) == EKeys::C, "Boost kept C");
 		Expect(S.KeyOf(EAct::Camera, false) != EKeys::C && S.KeyOf(EAct::Camera, false).IsValid(), "newer action got non-colliding spare key");
 	}

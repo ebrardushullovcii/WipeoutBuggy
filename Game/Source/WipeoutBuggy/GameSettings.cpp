@@ -74,7 +74,8 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 		{ TEXT("Driving"), {
 			{ "dead", TEXT("Stick dead zone"), TEXT("If the car steers by itself, turn this up until the dot stays inside the red circle."), 0, 40, 2, 16, TEXT("%") },
 			{ "vib", TEXT("Vibration"), TEXT("How hard the gamepad shakes."), 0, 100, 10, 70, TEXT("%") },
-			{ "boost", TEXT("Boost"), TEXT("Press once boosts until you press again or the board is empty."), 0, 1, 1, 0, TEXT(""), { { 0, TEXT("Hold") }, { 1, TEXT("Press once") } } },
+			// The PC comfort page can open settings before card_signs.csv first registers this name.
+			{ "Boost", TEXT("Boost"), TEXT("Press once boosts until you press again or the board is empty."), 0, 1, 1, 0, TEXT(""), { { 0, TEXT("Hold") }, { 1, TEXT("Press once") } } },
 			{ "gas", TEXT("Automatic gas"), TEXT("The car drives by itself. You steer, brake and boost."), 0, 1, 1, 0, TEXT(""), OnOff },
 			{ "cam", TEXT("Camera"), TEXT("Free look: mouse or right stick turn the view. Watch the surfers: it turns to the biggest group. Steering never changes."), 0, 2, 1, 1, TEXT(""), { { 0, TEXT("Behind the car") }, { 1, TEXT("Free look") }, { 2, TEXT("Watch the surfers") } } },
 			{ "camback", TEXT("Free look swings back"), TEXT("How long after you let go the view returns behind the car."), 0, 0, 1, 15, TEXT(""), { { 5, TEXT("After 0.5 s") }, { 10, TEXT("After 1 s") }, { 15, TEXT("After 1.5 s") }, { 30, TEXT("After 3 s") }, { 60, TEXT("After 6 s") }, { 0, TEXT("Never") } } },
@@ -140,7 +141,13 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 		for (const FSettingPage& P : All) for (const FSettingRow& R : P.Rows)
 		{
 			double V;
-			if (!(*Is)->TryGetNumberField(R.Key.ToString(), V) || !FMath::IsFinite(V)) continue;
+			// Older settings may have written the lower-case spelling. JSON keys are case-sensitive.
+			if (R.Key == "Boost")
+			{
+				if (!(*Is)->TryGetNumberField(TEXT("Boost"), V) && !(*Is)->TryGetNumberField(TEXT("boost"), V)) continue;
+			}
+			else if (!(*Is)->TryGetNumberField(R.Key.ToString(), V)) continue;
+			if (!FMath::IsFinite(V)) continue;
 			const int32 N = FMath::RoundToInt32(FMath::Clamp(V, -1e9, 1e9));
 			// A resolution this screen doesn't have, or a choice from another version, falls back to the default.
 			if (R.IsSlider() ? N >= R.Least && N <= R.Most : R.Options.ContainsByPredicate([N](const auto& O) { return O.Key == N; })) Values[R.Key] = N;
