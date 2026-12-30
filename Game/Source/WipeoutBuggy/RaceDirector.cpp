@@ -193,7 +193,7 @@ void ARaceDirector::Begin(FRacer& X)
 	X.Item = ERaceItem::None; X.ItemAge = 0.f;
 	X.Mercy = X.Down = X.Fall = X.Ghost = X.Stuck = X.Away = X.Time = X.MarkAge = X.RoamAge = 0.f; X.Roam = FVector::ZeroVector;
 	X.BackS = X.BackU = X.OffCutS = X.OffUntil = 0.f; X.BackCut = -1;
-	X.HitBy = X.WasCut = X.OffCut = -1; X.HitAge = 100.f;
+	X.HitBy = X.WasCut = X.OffCut = -1; X.HitAge = 100.f; X.Shaken = 0.f;
 	X.bFinished = false;
 	X.Overtakes = X.Falls = X.StuckCount = X.Wipeouts = X.Hits = X.HitsTaken = X.Rammed = X.Cuts = 0;
 	X.Troubles.Reset();
@@ -228,6 +228,7 @@ void ARaceDirector::DressPlayer()
 	FRacer& Me = Racers[PlayerId];
 	if (IsTest())
 	{
+		GarageTop = 0.f;
 		if (TestCar.IsNone() && TestDriver.IsNone()) { Bonuses = FRaceBonuses(); return; }
 		const FName CarName = TestCar.IsNone() ? Me.Car->Model().Name : TestCar;
 		RaceLevels = FCarModel::Levels(TestStage);
@@ -253,6 +254,7 @@ void ARaceDirector::DressPlayer()
 		}
 		if (!TestCar.IsNone()) Me.Car->DriveThis(TestCar);
 		Bonuses = FRaceBonuses::Apply(CarInfo, TestDriver, RacePick, Dice);
+		GarageTop = CarInfo.Stats.FindRef("TopSpeed");
 		Me.Car->SetTuning([&CarInfo](UBuggyTuning& T) { CarInfo.Drive(T); });
 		Me.Car->SetBoostTank(0.f, Bonuses.Refill);
 		Me.Type.Toughness = CarInfo.Health;
@@ -276,6 +278,7 @@ void ARaceDirector::DressPlayer()
 	FCarInfo Info = FGameData::Get().Car(Which, RaceLevels);
 	// Every driver is good at something. In a race that counts as far as it is about the car.
 	Bonuses = FRaceBonuses::Apply(Info, Driver, RacePick, Dice);
+	GarageTop = Info.Stats.FindRef("TopSpeed"); // before anything a faster race adds, see FRaceHunt::Farther
 	Me.Car->SetTuning([&Info, Panel, bGarage](UBuggyTuning& T) { Info.Drive(T); if (Panel && bGarage) Panel->AddChanges(T); });
 	Me.Car->SetBoostTank(0.f, Bonuses.Refill);
 	Me.Type.Toughness = Info.Health;
@@ -332,7 +335,7 @@ void ARaceDirector::Restart()
 		Plates[i]->SetVisibility(true);
 	}
 	DressPlayer();
-	Hunt.Reset(PlayerTuning().TopSpeed);
+	Hunt.Reset(PlayerTuning().TopSpeed, GarageTop > 0.f ? GarageTop : PlayerTuning().TopSpeed);
 	// Cones and tires that got knocked over stand up again.
 	if (Loose.IsEmpty()) for (TActorIterator<AStaticMeshActor> It(GetWorld()); It; ++It) if (It->ActorHasTag("Drum")) Loose.Add({ *It, It->GetActorTransform() });
 	for (const TPair<TWeakObjectPtr<AStaticMeshActor>, FTransform>& L : Loose)
@@ -379,7 +382,7 @@ void ARaceDirector::Tick(float Dt)
 	if (const UTunePanel* Panel = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr; Panel && Panel->Version != SeenTuning && PlayerId >= 0 && !IsTest())
 	{
 		DressPlayer();
-		Hunt.SetCarTop(PlayerTuning().TopSpeed);
+		Hunt.SetCarTop(PlayerTuning().TopSpeed, GarageTop > 0.f ? GarageTop : PlayerTuning().TopSpeed);
 		for (FRacer& X : Racers) if (X.Rival) { X.Rival->TuneTo(X.Type, PlayerTuning()); TellTop(X); }
 	}
 
@@ -908,7 +911,7 @@ bool ARaceDirector::Hit(FRacer& V, int32 By, float Damage, const FVector& Push, 
 		++Racers[By].Hits;
 		if (Points != NAME_None) Racers[By].AddBoost(R("HitBoost"));
 		// Whoever was hit remembers it.
-		if (!V.bPlayer && By == PlayerId) V.Brain.Hunt.Grudge = 12.f;
+		if (!V.bPlayer && By == PlayerId) { V.Brain.Hunt.Grudge = 12.f; V.Shaken = R("HitLasts"); }
 		else if (!V.bPlayer && V.Brain.Dice.FRand() < V.Row.Fight) { V.Brain.Target = By; V.Brain.Anger = 1.4f + SpinSeconds; }
 	}
 	++Victims;

@@ -27,10 +27,11 @@ const TCHAR* FRaceHunt::NameOf(EHuntMove Move)
 	return Names[(int32)Move];
 }
 
-void FRaceHunt::Reset(float InCarTop)
+void FRaceHunt::Reset(float InCarTop, float InGarageTop)
 {
 	*this = FRaceHunt();
 	CarTop = InCarTop;
+	GarageTop = InGarageTop;
 	Normal = Pace = CarTop * 0.9f;
 }
 
@@ -39,7 +40,8 @@ void FRaceHunt::Step(TArray<FRacer>& All, const ARaceTrack& Road, int32 PlayerId
 	const FRacer* Me = All.IsValidIndex(PlayerId) ? &All[PlayerId] : nullptr;
 	FollowPlayer(Me, Clock, Dt);
 	// A brand new car takes longer and breaks sooner, so they go easier on it. The faster it gets, the rougher they get.
-	const float Easy = FMath::Clamp(CarTop / FMath::Max(Num(TEXT("HuntCarTop")), 1.f), 0.3f, 1.f);
+	// That's about what is built into it, so it goes by the garage's speed and not by what a faster race adds for everybody.
+	const float Easy = FMath::Clamp(GarageTop / FMath::Max(Num(TEXT("HuntCarTop")), 1.f), 0.3f, 1.f);
 	Fight *= FMath::Pow(Easy, 2.5f);
 	// Such a car also corners worse, which theirs don't.
 	Level *= FMath::Pow(Easy, 0.3f);
@@ -63,7 +65,7 @@ void FRaceHunt::Step(TArray<FRacer>& All, const ARaceTrack& Road, int32 PlayerId
 	}
 	const bool bPrey = Me && Fight > 0.f && Break <= 0.f && Clock > Num(TEXT("HuntFrom")) && !Me->State().bSpinning && Along(*Me) > 5.f;
 	// Nobody starts anything right before the finish, where there's no time left to make up for it.
-	const bool bCanStart = bPrey && IsFree(*Me, Road, 28.f) && Me->Spot.S < Road.Length - 170.f, bCanGoOn = bPrey && IsFree(*Me, Road, 10.f);
+	const bool bCanStart = bPrey && IsFree(*Me, Road, 28.f) && Me->Spot.S < Road.Length - PeaceMetres(), bCanGoOn = bPrey && IsFree(*Me, Road, 10.f);
 
 	int32 Busy = 0;
 	for (FRacer& X : All)
@@ -98,6 +100,7 @@ void FRaceHunt::Step(TArray<FRacer>& All, const ARaceTrack& Road, int32 PlayerId
 	for (FRacer& X : All)
 	{
 		X.InLine = 0;
+		X.Shaken -= Dt;
 		if (!X.bPlayer) for (const FRacer& O : All) X.InLine += !O.bPlayer && O.Id != X.Id && !O.bFinished && O.Spot.S > X.Spot.S && O.Spot.S < Middle;
 	}
 	for (FRacer& X : All) if (!X.bPlayer) SetSpeed(X, Me, Road, Middle, Level, Dt);
@@ -111,15 +114,34 @@ void FRaceHunt::FollowPlayer(const FRacer* Me, float Clock, float Dt)
 	const float Speed = Along(*Me);
 	// Everything clearly slower than usual is trouble and no new habit. So somebody who stands still doesn't hold up the race.
 	const bool bTrouble = Me->Down > 0.f || Me->Fall > 0.f || Me->State().bSpinning || Speed < Normal * 0.55f;
-	if (bTrouble) { if (Clock > 4.f) Trouble = FMath::Min(Trouble + Dt, 2.f); }
+	if (bTrouble)
+	{
+		// A part of the way a mistake costs comes back, and never more than a crash is worth. Whoever just stands there gets no more than that either.
+		if (Clean > Num(TEXT("MistakeNew"))) Forgiven = 0.f;
+		Clean = 0.f;
+		const float More = Clock > 4.f ? FMath::Min((Normal - FMath::Max(Speed, 0.f)) * Dt * Num(TEXT("MistakeBack")), Normal * Num(TEXT("MistakeMost")) - Forgiven) : 0.f;
+		if (More > 0.f) { Owed += More; Forgiven += More; }
+	}
 	else
 	{
-		// Comes quickly and goes slowly: the others take it easy until the player is up to speed and has made up some ground.
-		Trouble = FMath::Max(Trouble - Dt * 0.25f, 0.f);
+		Clean += Dt;
 		Normal += (Speed - Normal) * (1.f - FMath::Exp(-Dt / FMath::Max(Num(TEXT("PaceSeconds")), 0.1f)));
 	}
 	Normal = FMath::Max(Normal, CarTop * Num(TEXT("PaceLeast")));
-	Pace = Normal * FMath::Lerp(1.f, Num(TEXT("PaceTrouble")), Trouble * 0.5f);
+	// The rivals ahead take it a little easier until that is paid back.
+	const float Slower = Owed > 0.f ? FMath::Clamp(1.f - Num(TEXT("MistakePace")), 0.f, 0.7f) : 0.f;
+	Owed = Slower > 0.f ? FMath::Max(Owed - Normal * Slower * Dt, 0.f) : 0.f;
+	Pace = Normal * (1.f - Slower);
+}
+
+float FRaceHunt::PeaceMetres() const { return Normal * Num(TEXT("LastPeace")); }
+
+float FRaceHunt::HelpLeft(const FRacer* Me, const ARaceTrack& Road) const
+{
+	if (!Me) return 0.f;
+	// In seconds and not as a share of the way: a race twice as long would hand over twice the time there. On a very short course it's still only the last part.
+	const float Metres = FMath::Clamp(Normal * Num(TEXT("LastSeconds")), 1.f, Road.Length * 0.4f);
+	return 1.f - FMath::SmoothStep(Road.Length - Metres, Road.Length, Me->Spot.S);
 }
 
 void FRaceHunt::SetSpeed(FRacer& X, const FRacer* Me, const ARaceTrack& Road, float Middle, float Level, float Dt) const
@@ -128,13 +150,14 @@ void FRaceHunt::SetSpeed(FRacer& X, const FRacer* Me, const ARaceTrack& Road, fl
 	const float Gap = X.Spot.S - Middle;
 	// Ahead of the player nobody is faster than the player, and the ones far ahead take it easy. The farther behind, the more they hurry.
 	// But whoever stands around for long doesn't get such a big lead back for nothing.
-	const float Ease = FMath::Max(Num(TEXT("EaseMetres")), 1.f), Lost = FMath::Max(Num(TEXT("LostMetres")), Ease + 1.f);
+	const float Ease = FMath::Max(Num(TEXT("EaseMetres")) * Farther(), 1.f), Lost = FMath::Max(Num(TEXT("LostMetres")) * Farther(), Ease + 1.f);
 	// Each course says how much of that waiting it wants: where little goes wrong for the player, full waiting makes the race too easy.
 	const float Far = FMath::Lerp(Ahead, FMath::Min(Num(TEXT("SpeedFarAhead")), Ahead), FRaceData::Get().Track(Road.TrackName).RivalWait);
 	// Who is behind comes back: the nearer the player is, the less it takes, but it starts right behind the bumper. Not on the last stretch, see below.
-	const float Fade = Me ? FMath::SmoothStep(1.f - FMath::Clamp(Num(TEXT("LastStretch")), 0.01f, 1.f), 1.f, Me->Spot.S / FMath::Max(Road.Length, 1.f)) : 1.f;
-	const float Part = X.InLine < FMath::RoundToInt(Num(TEXT("ChaseAtOnce"))) ? 1.f : FMath::Clamp(Num(TEXT("ChaseRest")), 0.f, 1.f);
-	const float Chase = Gap < 0.f ? Part * FMath::Pow(FMath::Min(-Gap / FMath::Max(Num(TEXT("CatchUpMetres")), 1.f), 1.f), FMath::Max(Num(TEXT("CatchUpCurve")), 0.1f)) : 0.f;
+	const float Fade = 1.f - HelpLeft(Me, Road);
+	// Whoever the player has just hit falls back for a while, so a ram is worth something and not just a noise.
+	const float Part = X.Shaken > 0.f ? 0.f : X.InLine < FMath::RoundToInt(Num(TEXT("ChaseAtOnce"))) ? 1.f : FMath::Clamp(Num(TEXT("ChaseRest")), 0.f, 1.f);
+	const float Chase = Gap < 0.f ? Part * FMath::Pow(FMath::Min(-Gap / FMath::Max(Num(TEXT("CatchUpMetres")) * Farther(), 1.f), 1.f), FMath::Max(Num(TEXT("CatchUpCurve")), 0.1f)) : 0.f;
 	X.Eager = Me ? Chase * (1.f - Fade) : 0.f;
 	// A mistake of the player's slows down whoever is ahead, so it can be made up for. Whoever is behind doesn't wait for anybody and drives past.
 	const float Base = Me && Gap < 0.f ? Normal : Pace;
