@@ -149,7 +149,9 @@ float FRaceHunt::HelpLeft(const FRacer* Me, const ARaceTrack& Road) const
 	if (!Me) return 0.f;
 	// In seconds and not as a share of the way: a race twice as long would hand over twice the time there. On a very short course it's still only the last part.
 	const float Metres = FMath::Clamp(Normal * Num(TEXT("LastSeconds")), 1.f, Road.Length * 0.4f);
-	return 1.f - FMath::SmoothStep(Road.Length - Metres, Road.Length, Me->Spot.S);
+	// Give the player the same time to make a pass before the leaders are free to sprint.
+	const float Line = Road.Length - FMath::Max(Num(TEXT("SprintMetres")), 0.f);
+	return 1.f - FMath::SmoothStep(Line - Metres, Line, Me->Spot.S);
 }
 
 void FRaceHunt::SetSpeed(FRacer& X, const FRacer* Me, const ARaceTrack& Road, float Middle, float Level, float Dt) const
@@ -190,10 +192,15 @@ void FRaceHunt::SetSpeed(FRacer& X, const FRacer* Me, const ARaceTrack& Road, fl
 	Share *= X.Row.Pace;
 	if (Gap > 0.f) Share = FMath::Min(Share, Ahead);
 	float Want = Base * Share;
-	// What this rival can do without any of that. On the last stretch that's all it gets, so whoever drives better wins.
+	// The course's usual finish pace. With a sprint the pack settles before the line,
+	// using this course's existing easing for rivals far ahead. This also ends the chase.
 	const float Own = X.CarTop * Level * X.Row.Pace * (Me ? Copied() * (X.Shaken > 0.f ? FMath::Clamp(Num(TEXT("HitPace")), 0.3f, 1.f) : 1.f) : 1.f);
 	if (!Me) Want = Own * FMath::GetMappedRangeValueClamped(FVector2f(-80.f, 80.f), FVector2f(1.08f, 0.92f), Gap);
-	else Want = FMath::Lerp(Want, FMath::Min(Want, Own), Fade);
+	else
+	{
+		const float Settle = Sprint > 0.f ? FMath::Min(Own, Base * Far * X.Row.Pace) : Own;
+		Want = FMath::Lerp(Want, FMath::Min(Want, Settle), Fade);
+	}
 	// Slowly up and down, so nobody sees it happen
 	X.Want = X.Want <= 0.f ? Want : FMath::FInterpConstantTo(X.Want, Want, Dt, Num(TEXT("SpeedChange")));
 

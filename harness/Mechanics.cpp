@@ -2844,7 +2844,9 @@ namespace
 		const auto Leading = Speed(450.f, 30.f, 450.f);
 		Expect(Leading.Key == 22.f && Leading.Value == 30.f, "a leader can use the whole engine and boost from the sprint line");
 		Expect(Speed(100.f, 30.f, 0.f).Key < Leading.Key, "zero restores the previous finish");
-		Expect(Speed(100.f, -10.f, 450.f).Key == Speed(100.f, -10.f, 0.f).Key, "the sprint must not help somebody behind");
+		Expect(Speed(100.f, -10.f, 450.f).Key <= Speed(100.f, -10.f, 0.f).Key, "the sprint must not help somebody behind");
+		Expect(Speed(550.f, 30.f, 450.f).Key < Speed(550.f, 30.f, 0.f).Key, "drivers have a chance to make a pass before the sprint");
+		Expect(Speed(1600.f, 30.f, 450.f).Key == Speed(1600.f, 30.f, 0.f).Key, "the early race stays unchanged");
 		Expect(Speed(100.f, 30.f, 450.f, true).Key < Leading.Key, "a ram still slows a sprinting rival");
 		Road->Lips.Add(4120.f); Road->Gaps.Add(12.f);
 		const auto Jump = Speed(100.f, 30.f, 450.f);
