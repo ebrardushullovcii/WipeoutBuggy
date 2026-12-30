@@ -7,6 +7,7 @@
 #include "EngineUtils.h"
 #include "InstancePool.h"
 #include "MapActors.h"
+#include "RaceGameMode.h"
 #include "TunePanel.h"
 
 namespace LensClearLocal
@@ -101,7 +102,14 @@ void FLensClear::Look(UWorld* World, const FVector& Lens, const FVector& Moves)
 	}
 }
 
+void FLensClear::GiveBack()
+{
+	using namespace LensClearLocal;
+	for (const int32 i : Gone) Draw(Things[i], true);
+	Gone.Reset();
+}
+
 static FTunePageMaker LensClearLine(TEXT("Race feel"), 39, [](FTunePage& P, UTunePanel& Panel)
 {
 	P.Switch(TEXT("Flags and plants the camera would fly into aren't drawn until it's past"), "RaceLensClear", [] { return FLensClear::bOn; }, [](bool b) { FLensClear::bOn = b; }).Starts(1).EveryCar();
-});
+}, [](UWorld* W) { return W && W->GetAuthGameMode<ARaceGameMode>() != nullptr; });
