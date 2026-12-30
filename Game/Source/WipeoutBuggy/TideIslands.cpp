@@ -141,7 +141,7 @@ namespace Tide
 				{ "Rubber ducks", { { Rubber, 12, .9f }, { Heavy, 5, 1.7f, 5 } } },
 				{ "School trip", { { Kid, 34, .4f } } },
 				{ "Mum brought snacks", { { Mum, 2, 5.f, 1 }, { Heavy, 7, 1.5f }, { Surfer, 8, .8f, 6 } } },
-				{ "Van full of kids", { { Surfer, 10, .9f }, { Van, 1, 1, 5 }, { Kid, 10, .6f, 12 } } },
+				{ "Van full of kids", { { Surfer, 10, .9f }, { Local, 1, 1, 5 }, { Kid, 10, .6f, 12 } } },
 				{ "A quiet one", { { Surfer, 14, .8f } } },
 				{ "No running!", { { Leader, 3, 5.f }, { Kid, 28, .5f, .4f } } },
 				{ "Up in the air", { { Kite, 18, .75f }, { Rubber, 8, .9f, 5 } } },
@@ -151,7 +151,7 @@ namespace Tide
 				{ "Bouncy castle", { { Rubber, 26, .6f }, { Leader, 3, 4.f, 2 } } },
 				{ "All the kites", { { Kite, 28, .55f } } },
 				{ "Family outing", { { Mum, 5, 2.6f }, { Kid, 30, .45f, 1 }, { Carrier, 5, 2.f, 6 } } },
-				{ "The captain cuts in", { { Kite, 14, .8f }, { Captain, 1, 1, 6 }, { Kite, 12, .7f, 13 } } },
+				{ "The captain cuts in", { { Kite, 14, .8f }, { Local, 1, 1, 6 }, { Kite, 12, .7f, 13 } } },
 				{ "Hangover", { { Surfer, 20, .6f } } },
 				{ "Boarding school", { { Leader, 5, 3.f }, { Surfer, 36, .4f, .5f } } },
 				{ "Moving day", { { Carrier, 14, 1.1f }, { Heavy, 12, 1.1f, 4 } } },
@@ -161,7 +161,7 @@ namespace Tide
 				{ "Slow but sure", { { Heavy, 30, .65f }, { Mum, 5, 3.4f, 2 } } },
 				{ "Wind force nine", { { Kite, 40, .42f }, { Leader, 4, 4.f, 1 } } },
 				{ "Everybody at once", { { Surfer, 20, .5f }, { Heavy, 12, .9f, 3 }, { Rubber, 14, .7f, 6 }, { Carrier, 8, 1.2f, 9 } } },
-				{ "King of the beach", { { Heavy, 14, .9f }, { King, 1, 1, 5 }, { Mum, 4, 3.f, 9 } } },
+				{ "King of the beach", { { Heavy, 14, .9f }, { Local, 1, 1, 5 }, { Mum, 4, 3.f, 9 } } },
 				{ "Royal hangover", { { Surfer, 30, .45f } } },
 				{ "Lost luggage", { { Carrier, 24, .7f } } },
 				{ "Bus lane", { { Van, 4, 4.5f, 1 }, { Kid, 30, .4f, 4 } } },
@@ -171,7 +171,7 @@ namespace Tide
 				{ "The whole pier", { { Heavy, 36, .62f }, { Mum, 6, 3.f, 2 } } },
 				{ "Rush at sunset", { { Leader, 8, 2.f }, { Kid, 60, .26f, .5f }, { Rubber, 26, .5f, 6 } } },
 				{ "Last bus home", { { Van, 6, 3.f, 1 }, { Carrier, 20, .8f, 2 } } },
-				{ "Everyone's favourite king", { { Captain, 2, 5.f, 3 }, { King, 1, 1, 6 }, { Heavy, 24, .7f }, { Mum, 6, 2.4f, 8 } } }
+				{ "Everyone's favourite king", { { Captain, 2, 5.f, 3 }, { Local, 1, 1, 6 }, { Heavy, 24, .7f }, { Mum, 6, 2.4f, 8 } } }
 			};
 			return W;
 		}
@@ -188,14 +188,36 @@ namespace Tide
 			}
 		}
 	}
-	const Set& WaveAt(int Number)
+	/** Without a list of its own an island gets the usual three. */
+	static int Boss(const Island& I, int Tenth)
 	{
-		static const std::vector<Set> Table = [] { auto T = Tables(); for (Set& S : T) Close(S); return T; }();
+		constexpr int Usual[] = { Van, Captain, King, King };
+		return I.Bosses[Tenth] ? I.Bosses[Tenth] : Usual[Tenth];
+	}
+	const Set& WaveAt(int Number, int Map)
+	{
+		static const std::vector<std::vector<Set>> All = []
+		{
+			std::vector<std::vector<Set>> Every;
+			for (const Island& I : Islands)
+			{
+				auto T = Tables();
+				for (int W = 0; W < int(T.size()); ++W)
+				{
+					for (Group& G : T[W].Groups) if (G.Type == Local) G.Type = Boss(I, W/10);
+					Close(T[W]);
+				}
+				Every.push_back(std::move(T));
+			}
+			return Every;
+		}();
+		const std::vector<Set>& Table = All[std::clamp(Map, 0, Maps-1)];
 		Number = std::max(1, Number);
 		if (Number <= int(Table.size())) return Table[Number-1];
 		// Endless: the last twenty waves again, each round with more riders, closer together.
 		static std::map<int, Set> Made;
-		auto Found = Made.find(Number);
+		const int Key = Number*Maps + std::clamp(Map, 0, Maps-1);
+		auto Found = Made.find(Key);
 		if (Found == Made.end())
 		{
 			const int Past = Number - Written - 1, Lap = Past / 20 + 1;
@@ -207,7 +229,7 @@ namespace Tide
 				G.Gap = bBoss ? G.Gap : std::max(.28f, G.Gap / (1 + .25f * Lap));
 			}
 			Close(S);
-			Found = Made.emplace(Number, std::move(S)).first;
+			Found = Made.emplace(Key, std::move(S)).first;
 		}
 		return Found->second;
 	}

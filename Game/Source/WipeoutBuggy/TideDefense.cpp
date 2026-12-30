@@ -17,7 +17,7 @@ namespace Tide
 		Life = Full = Grades[Level].Lives;
 		Coins = Grades[Level].Coins;
 	}
-	const Set& Match::Next() const { return WaveAt(Wave + (State == Phase::Ready ? 1 : 0)); }
+	const Set& Match::Next() const { return WaveAt(Wave + (State == Phase::Ready ? 1 : 0), Map); }
 	int Match::Dry() const
 	{
 		return Islands[Map].Rule == Split::Tide ? (Wave + (State == Phase::Ready ? 1 : 0)) % int(Roads.size()) : -1;
