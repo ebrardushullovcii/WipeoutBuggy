@@ -299,6 +299,9 @@ const TArray<ASpeedTest::FSceneInfo>& ASpeedTest::Scenes()
 		{ "race_shortcut",          TEXT("Race 5/7: Short Cut (8 racers)"),                            "ShortCut",          805, "race_scene",    0,    "races",    0, NAME_None,    true  },
 		{ "race_finalboardingcall", TEXT("Race 6/7: Final Boarding Call (8 racers)"),                  "FinalBoardingCall", 806, "race_scene",    0,    "races",    0, NAME_None,    true  },
 		{ "race_blackrun",          TEXT("Race 7/7: Black Run (8 racers)"),                            "BlackRun",          807, "race_scene",    0,    "races",    0, NAME_None,    true  },
+
+		// ---- The longer tracks for faster races, as levels of their own. The seven above open the usual ones. Add -RaceStretch=1 there to keep Salt Rush at its old length
+		{ "race_saltrush_long",     TEXT("Salt Rush, the longer track (8 racers)"),                    "SaltRushLong",      801, "race_scene",    0,    "races_long", 0, NAME_None,  true  },
 	};
 	return List;
 }

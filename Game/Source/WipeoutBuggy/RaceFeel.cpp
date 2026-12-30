@@ -9,11 +9,13 @@
 #include "RaceController.h"
 #include "RaceGameMode.h"
 #include "RaceMarks.h"
+#include "RaceTrack.h"
 #include "SharedSettings.h"
 #include "SpeedSwitches.h"
 #include "TunePanel.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/DelayedAutoRegister.h"
+#include "Misc/PackageName.h"
 
 void FRaceFeel::Update(const ABuggyPawn& Car, FNow& Now, float Dt)
 {
@@ -77,6 +79,48 @@ void FRaceFeel::Lift(FCarInfo& Info)
 	}
 }
 
+bool FRaceFeel::HasLong(FName Track)
+{
+	static TMap<FName, bool> Known; // the menu asks in every picture
+	const bool* Had = Known.Find(Track);
+	return Had ? *Had : Known.Add(Track, FPackageName::DoesPackageExist(TEXT("/Game/Maps/") + Track.ToString() + TEXT("Long")));
+}
+
+FName FRaceFeel::TrackOf(FName Level)
+{
+	FString Name = Level.ToString();
+	return Name.RemoveFromEnd(TEXT("Long")) ? FName(*Name) : Level;
+}
+
+bool FRaceFeel::IsLong() { return Road.IsValid() && Road->BuiltLength > 0.f; }
+
+float FRaceFeel::Built(float Station)
+{
+	const ARaceTrack* T = Road.Get();
+	if (!T || T->BuiltStations.Num() < 2) return Station / LongerNow;
+	const float K = FMath::Clamp((Station - T->First) / T->Step, 0.f, T->BuiltStations.Num() - 1.001f);
+	return FMath::Lerp(T->BuiltStations[int32(K)], T->BuiltStations[int32(K) + 1], FMath::Frac(K));
+}
+
+float FRaceFeel::Station(float Built)
+{
+	const ARaceTrack* T = Road.Get();
+	if (!T || T->BuiltStations.Num() < 2) return Built * LongerNow;
+	const TArray<float>& L = T->BuiltStations;
+	int32 First = 0, i = L.Num() - 1; // they only ever go up
+	while (i - First > 1) { const int32 Mid = (First + i) / 2; (L[Mid] < Built ? First : i) = Mid; }
+	return T->First + T->Step * (i - 1 + FMath::Clamp((Built - L[i - 1]) / FMath::Max(L[i] - L[i - 1], 0.001f), 0.f, 1.f));
+}
+
+FVector FRaceFeel::Place(const FVector& Built)
+{
+	const ARaceTrack* T = Road.Get();
+	if (!T || T->BuiltPoints.Num() != T->Points.Num() || T->Points.IsEmpty()) return Built * LongerNow;
+	int32 Best = 0;
+	for (int32 i = 1; i < T->BuiltPoints.Num(); ++i) if (FVector::DistSquared2D(T->BuiltPoints[i], Built) < FVector::DistSquared2D(T->BuiltPoints[Best], Built)) Best = i;
+	return Built + FVector(FVector2D(T->Points[Best] - T->BuiltPoints[Best]), 0.); // the road runs the same way there as before, so what stands beside it only moves along
+}
+
 void FRaceFeel::MakeFaster(UBuggyTuning& T)
 {
 	if (!IsFast() || RealSpeed == 1.f) return;
@@ -117,7 +161,7 @@ namespace RaceFeelPage
 	{
 		UTunePanel* Me = &Panel;
 		Share(P, TEXT("ALL OF IT: how fast a race feels (0 is as it was before)"), "RaceFeel", 10, 200, FRaceFeel::Strength);
-		P.Switch(TEXT("FASTER RACES: faster cars on a longer track, from the next time a race loads. So far only Salt Rush"), "RaceFast", [] { return FRaceFeel::bFast; }, [](bool b) { FRaceFeel::bFast = b; }).EveryCar();
+		P.Switch(TEXT("FASTER RACES: faster cars on a longer track, from the next time a race loads"), "RaceFast", [] { return FRaceFeel::bFast; }, [](bool b) { FRaceFeel::bFast = b; }).EveryCar();
 		Share(P, TEXT("Motion blur"), "RaceFeelBlur", 5, 100, FRaceFeel::Blur);
 		Share(P, TEXT("Camera height, of your own"), "RaceFeelLow", 4, 130, FRaceFeel::Low);
 		Share(P, TEXT("Camera distance, of your own"), "RaceFeelNear", 4, 130, FRaceFeel::Near);

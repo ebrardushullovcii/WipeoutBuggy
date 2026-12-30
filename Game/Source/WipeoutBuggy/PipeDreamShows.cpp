@@ -7,6 +7,7 @@
 #include "RaceDirector.h"
 #include "RaceGameMode.h"
 #include "RaceSound.h"
+#include "RaceFeel.h"
 #include "RaceTrack.h"
 
 namespace PipeDreamFacts
@@ -31,8 +32,9 @@ namespace PipeDreamFacts
 	static constexpr double PaperX = 1047.856, PaperY = -438.601, PaperZ = 32.268, BoothX = 1043.203, BoothY = -454.118, BoothZ = 33.213;
 	static constexpr float TollYaw = 253.31f, PaperRoll = 5.37f;
 
-	static FVector ToGame(double X, double Y, double Z) { return FVector(X * 100., -Y * 100., Z * 100.); }
-	static FVector2D ToGame(double X, double Y) { return FVector2D(X * 100., -Y * 100.); }
+	/** All of these were measured on the track as it was built. Where it got longer, they stand beside the same spot of the road. */
+	static FVector ToGame(double X, double Y, double Z) { return FRaceFeel::Place(FVector(X * 100., -Y * 100., Z * 100.)); }
+	static FVector2D ToGame(double X, double Y) { return FVector2D(ToGame(X, Y, 0.)); }
 	/** Blender turns the other way round. The art's front is -Y there and +Y here, so nothing else is needed. */
 	static FQuat Turned(float Yaw) { return FQuat(FVector::UpVector, FMath::DegreesToRadians(-Yaw)); }
 	static FVector2D FrontOf(float Yaw) { const double A = FMath::DegreesToRadians(Yaw); return FVector2D(FMath::Sin(A), FMath::Cos(A)); }
@@ -129,6 +131,7 @@ bool APipeDreamShows::Counts(const FRacer& X) const { return X.Down <= 0.f && X.
 void APipeDreamShows::Watch()
 {
 	if (Race->GetPhase() == ERacePhase::Count) return;
+	const float Lip = FRaceFeel::Station(LipStation), Forest = FRaceFeel::Station(ForestStation), Sheet = FRaceFeel::Station(PaperStation);
 	const float Sneak = Num("FirsSneakMetres"), Freeze = Num("FirsFreezeMetres"), Panic = Num("FirsPanicMetres");
 	for (const FRacer& X : Race->GetRacers())
 	{
@@ -139,18 +142,18 @@ void APipeDreamShows::Watch()
 		// The bathtub. The shortcut through the pipe ends just before the jump, so whoever is in there counts too, along their own way.
 		if (TubAt <= Never)
 		{
-			float ToLip = LipStation - S;
+			float ToLip = Lip - S;
 			if (!bRoad)
 			{
 				const FRaceCut& C = Track->Cuts[X.Spot.Cut];
-				ToLip = C.End > LipStation - 120.f && C.End < LipStation ? C.Length - X.Spot.CutS + LipStation - C.End : -1.f;
+				ToLip = C.End > Lip - 250.f && C.End < Lip ? C.Length - X.Spot.CutS + Lip - C.End : -1.f;
 			}
 			if (ToLip > 0.f && ToLip <= FMath::Clamp(Speed * Num("TubSeconds"), Num("TubMetresLeast"), Num("TubMetresMost"))) TubAt = Clock;
 		}
 
 		if (!bRoad) continue;
 		// The firs. Only the road leads past them.
-		const float ToForest = ForestStation - S;
+		const float ToForest = Forest - S;
 		if (ToForest > -40.f)
 		{
 			if (SneakAt <= Never && ToForest <= Sneak) SneakAt = Clock;
@@ -159,7 +162,7 @@ void APipeDreamShows::Watch()
 		}
 
 		// The guard and his paper. After it, nobody sets it off any more.
-		const float ToPaper = PaperStation - S - CarNose;
+		const float ToPaper = Sheet - S - CarNose;
 		if (ToPaper > -20.f)
 		{
 			if (WokeAt <= Never && ToPaper <= Speed * Num("TollWakeSeconds")) WokeAt = Clock;
@@ -187,14 +190,14 @@ void APipeDreamShows::ShowTub()
 	Art.Put("PipeTub", At, Clip, Time, &TubMemo);
 	Art.Put("PipeTub_Kip", At, Clip, Time, &RiderMemo);
 
-	const FVector Mouth = At.GetLocation();
+	const FVector Mouth = At.GetLocation(), Hang = FRaceFeel::Place(HangSpot), Pool = FRaceFeel::Place(SplashSpot);
 	if (Passes(TubAt, 0.f)) Say("drain_open", Mouth);
 	if (Passes(TubAt, 0.5f)) Say("whirlpool_geyser", Mouth);
-	if (Passes(TubAt, 1.33f)) Say("castle_flag", HangSpot);
-	if (Passes(TubAt, 2.07f)) Say("walkabout_gulp", HangSpot);
-	if (Passes(TubAt, 2.47f)) Say("surfer_voice_wipeout", HangSpot);
-	if (Passes(TubAt, 3.03f)) { Say("cannon_splash", SplashSpot); Say("whirlpool_geyser", SplashSpot, 0.8f, 0.8f); }
-	if (Passes(TubAt, 5.f)) Say("surfer_voice_cheer", SplashSpot);
+	if (Passes(TubAt, 1.33f)) Say("castle_flag", Hang);
+	if (Passes(TubAt, 2.07f)) Say("walkabout_gulp", Hang);
+	if (Passes(TubAt, 2.47f)) Say("surfer_voice_wipeout", Hang);
+	if (Passes(TubAt, 3.03f)) { Say("cannon_splash", Pool); Say("whirlpool_geyser", Pool, 0.8f, 0.8f); }
+	if (Passes(TubAt, 5.f)) Say("surfer_voice_cheer", Pool);
 }
 
 // ---------------------------------------------------------------- the sneaking forest
@@ -202,7 +205,7 @@ void APipeDreamShows::ShowTub()
 float APipeDreamShows::Ground(const FVector2D& At) const
 {
 	// The road beside them says where to look.
-	const double Road = Track->At(ForestStation).Z;
+	const double Road = Track->At(FRaceFeel::Station(ForestStation)).Z;
 	FCollisionQueryParams Q;
 	Q.AddIgnoredActor(this);
 	for (const TWeakObjectPtr<AActor>& R : Rocks) if (R.IsValid()) Q.AddIgnoredActor(R.Get());

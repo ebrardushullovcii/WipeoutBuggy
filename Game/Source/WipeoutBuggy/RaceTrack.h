@@ -70,6 +70,15 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Race") TArray<FTransform> Grid;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Race") TArray<FVector> Boxes;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Race") TObjectPtr<UStaticMesh> Plate;
+	/**
+	 * Only on a track that Tools/stretch_race.py made longer: how long it was built, and for every one of Points its station and the middle of the road there as it was built.
+	 * What the code and the tables measured on the track as it was built finds its new place with this, see FRaceFeel::Place.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Race") float BuiltLength = 0.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Race") TArray<float> BuiltStations;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Race") TArray<FVector> BuiltPoints;
+	/** Places too far from the road for that, by name. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Race") TMap<FName, FVector> Moved;
 
 	/** A point on the road, or on a shortcut if Cut is given (S then counts from its fork). U is metres to the right. */
 	FVector At(float S, float U = 0.f, int32 Cut = -1, FVector* Dir = nullptr) const;

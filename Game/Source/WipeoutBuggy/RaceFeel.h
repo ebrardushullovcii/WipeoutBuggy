@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 
 class ABuggyPawn;
+class ARaceTrack;
 class UBuggyTuning;
 struct FCarInfo;
 
@@ -60,14 +61,25 @@ struct FRaceFeel
 	static inline float LongerNow = 1.f;
 	/** Is it a race with faster cars? */
 	static bool IsFast() { return LongerNow > 1.f; }
+	/** The track that these ask, set when a race loads. */
+	static inline TWeakObjectPtr<const ARaceTrack> Road;
+	/** Where something is now that was measured on the track as it was built: a station, and a place beside the road in cm. And the other way round for a station. */
+	static float Station(float Built);
+	static FVector Place(const FVector& Built);
+	static float Built(float Station);
 	/**
 	 * Under which name a track keeps its best time. A longer track with faster cars has one of its own, because its times can't be compared with the old ones.
 	 * The old one stays and shows again whenever the track is as it was. For the menu, before a race, and for the race that is loaded.
 	 */
-	static FName RecordOf(FName Track) { return RecordName(Track, LongerFor(Track) > 1.f); }
-	static FName RecordNow(FName Track) { return RecordName(Track, IsFast()); }
+	static FName RecordOf(FName Track) { return RecordName(Track, bFast && HasLong(Track), LongerFor(Track) > 1.f); }
+	static FName RecordNow(FName Track) { return RecordName(Track, IsLong(), IsFast()); }
+	/** Is there a longer version of this track, a level of its own that Tools/stretch_race.py made? And is it the one that is loaded? */
+	static bool HasLong(FName Track);
+	/** Which track a level belongs to: SaltRush for SaltRush and for SaltRushLong. Whoever picks something by a level's name asks this. Every other level stays what it is. */
+	static FName TrackOf(FName Level);
+	static bool IsLong();
 	/** A time only counts with the numbers a race comes with, not with others from F1. */
-	static bool Counts() { return !IsFast() || (FMath::IsNearlyEqual(RealSpeed, UsualSpeed) && FMath::IsNearlyEqual(Longer, UsualLonger) && FMath::IsNearlyEqual(Base, UsualBase)); }
+	static bool Counts() { return !IsFast() || (FMath::IsNearlyEqual(RealSpeed, UsualSpeed) && (IsLong() || FMath::IsNearlyEqual(Longer, UsualLonger)) && FMath::IsNearlyEqual(Base, UsualBase)); }
 	/** For a race that goes on from a report: how long its track was there. It counts for the next race that loads, whatever the switch says. 0 is nothing asked. */
 	static inline float NextLonger = 0.f;
 	static void MakeFaster(UBuggyTuning& Tuning);
@@ -95,7 +107,7 @@ struct FRaceFeel
 	static void NeedBend(float Much);
 
 private:
-	static FName RecordName(FName Track, bool bLonger) { return bLonger ? FName(*(Track.ToString() + TEXT("Fast"))) : Track; }
+	static FName RecordName(FName Track, bool bLong, bool bLonger) { return bLong ? FName(*(Track.ToString() + TEXT("Long"))) : bLonger ? FName(*(Track.ToString() + TEXT("Fast"))) : Track; }
 	/** Where the lens is, which way it looks on the map, and how far ahead of it the player's car is, in cm. 0 when rivals keep their size, as when looking behind. */
 	static inline FVector Lens = FVector::ZeroVector, LensWay = FVector::ForwardVector;
 	static inline float ToCar = 0.f;

@@ -57,6 +57,7 @@
 #include "CarModels.h"
 #include "RaceController.h"
 #include "RaceSettings.h"
+#include "RaceTrack.h"
 #include "InputKeyEventArgs.h"
 #include <cmath>
 #include <cstdio>
@@ -2188,16 +2189,18 @@ namespace
 	/** The old best time on the short track stays what it is, the longer one gets its own, and other numbers from F1 set none. */
 	static void TestALongerTrackKeepsItsOwnRecord()
 	{
-		const bool bWas = FRaceFeel::bFast; const float Speed = FRaceFeel::RealSpeed, Long = FRaceFeel::LongerNow;
-		FRaceFeel::bFast = true; FRaceFeel::LongerNow = FRaceFeel::Longer;
+		const bool bWas = FRaceFeel::bFast; const float Speed = FRaceFeel::RealSpeed, Long = FRaceFeel::LongerNow; const TWeakObjectPtr<const ARaceTrack> Road = FRaceFeel::Road;
+		ARaceTrack* Longer = NewObject<ARaceTrack>(); Longer->BuiltLength = 1.f; // the longer level is loaded
+		FRaceFeel::bFast = true; FRaceFeel::LongerNow = FRaceFeel::Longer; FRaceFeel::Road = Longer;
 		Expect(FRaceFeel::RecordOf("SaltRush") == FRaceFeel::RecordNow("SaltRush") && FRaceFeel::RecordOf("SaltRush") != FName("SaltRush"), "the menu and the race ask for the same time, and it isn't the old one");
-		Expect(FRaceFeel::RecordOf("ShortCut") == FName("ShortCut"), "a track that hasn't got longer keeps its time");
+		Expect(FRaceFeel::TrackOf("SaltRushLong") == FName("SaltRush") && FRaceFeel::TrackOf("SaltRush") == FName("SaltRush") && FRaceFeel::TrackOf("Coast") == FName("Coast"), "a longer level belongs to its track, and every other level stays what it is");
+		Expect(FRaceFeel::RecordOf("AnotherTrack") == FName("AnotherTrack"), "a track that hasn't got longer keeps its time");
 		Expect(FRaceFeel::Counts(), "a time counts with the numbers a race comes with");
 		FRaceFeel::RealSpeed = Speed + 0.3f;
 		Expect(!FRaceFeel::Counts(), "and not with faster cars from F1");
-		FRaceFeel::bFast = false; FRaceFeel::LongerNow = 1.f;
+		FRaceFeel::bFast = false; FRaceFeel::LongerNow = 1.f; FRaceFeel::Road = nullptr;
 		Expect(FRaceFeel::RecordOf("SaltRush") == FName("SaltRush") && FRaceFeel::RecordNow("SaltRush") == FName("SaltRush") && FRaceFeel::Counts(), "with the switch off the old time is back");
-		FRaceFeel::bFast = bWas; FRaceFeel::RealSpeed = Speed; FRaceFeel::LongerNow = Long;
+		FRaceFeel::bFast = bWas; FRaceFeel::RealSpeed = Speed; FRaceFeel::LongerNow = Long; FRaceFeel::Road = Road;
 	}
 
 	/** Every race line turned up as far as it goes, and a round's camera, lens, wind and speed stay what they were. The owner wants rounds as they are. */

@@ -6,10 +6,12 @@
   .\Import-Race.ps1 -Only track,map      # just the track
   .\Import-Race.ps1 -Only track,map -Track SaltRush  # a certain track from data\race_tracks.csv. What it needs beyond the coast's is in races\<Track>.json
   .\Import-Race.ps1 -Only map -NoExport  # place the level again without opening Blender
+  .\Import-Race.ps1 -Only track,map -Track SaltRush -Long 4140  # the longer version for faster races
 #>
 param(
   [string[]]$Only = @('track', 'rivals', 'items', 'screens', 'map'),
   [string]$Track = 'SaltRush',
+  [int]$Long = 0,  # metres: makes the longer version of the track instead, as a level of its own called <Track>Long. See stretch_race.py
   [switch]$NoExport,
   [switch]$ExportOnly,
   [string]$Art = (Join-Path $PSScriptRoot '..\..\art'),
@@ -52,7 +54,16 @@ if (-not $NoExport) {
 }
 if ($Only -contains 'screens') { python -X utf8 (Join-Path $PSScriptRoot 'race_faces.py') (Join-Path $Art 'screens\img\rivals') (Join-Path $cache 'race_screens'); if ($LASTEXITCODE) { throw 'No faces.' } }
 if ($ExportOnly) { return }
-$env:WB_ART = $Art; $env:WB_TRACK = $Track
+$env:WB_ART = $Art; $env:WB_TRACK = $Track; $env:WB_LONG = ''
+if ($Long) {
+  $env:WB_LONG = 'Long'
+  if ($Only -contains 'track') {
+    $row = Import-Csv (Join-Path $Game '..\data\race_tracks.csv') | Where-Object Name -eq $Track
+    $route = Join-Path (Split-Path (Join-Path $Art $row.Art)) 'source\route.py'
+    python -X utf8 (Join-Path $PSScriptRoot 'stretch_race.py') (Join-Path $cache "race_$Track") (Join-Path $cache "race_${Track}Long") $Long --route $route
+    if ($LASTEXITCODE) { throw 'The track could not be made longer.' }
+  }
+}
 $env:WB_RACE = $Only -join ','
 Write-Host "Building Unreal content ($env:WB_RACE)..."
 $log = Join-Path $Game 'Saved\Logs\ImportRace.log'

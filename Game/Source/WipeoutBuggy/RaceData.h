@@ -48,7 +48,9 @@ struct FRaceTrackRow
 	float RivalWait = 1.f;
 	/** Spots to start from, for the F1 menu. */
 	TArray<TPair<FString, float>> Places;
-	FString Level() const { return TEXT("/Game/Maps/") + Name.ToString(); }
+	/** Its level. With faster races it's the longer one, if there is one. */
+	FString Level() const;
+	FString LevelOf(bool bLong) const;
 };
 
 /** The numbers from data/race_*.csv. Read again at every start, so a change only needs a new race. */

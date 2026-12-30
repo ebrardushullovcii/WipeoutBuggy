@@ -435,6 +435,7 @@ TSharedPtr<FJsonObject> FRaceMoment::Take(ARaceDirector& D, const FString& What)
 	const auto Data = MakeShared<FJsonObject>();
 	Data->SetStringField(TEXT("race"), D.Track->TrackName.ToString());
 	Data->SetNumberField(TEXT("longer"), FRaceFeel::LongerNow);
+	Data->SetBoolField(TEXT("long"), FRaceFeel::IsLong());
 	Data->SetStringField(TEXT("what"), What);
 	Data->SetStringField(TEXT("driver"), D.Driver.ToString());
 	Data->SetStringField(TEXT("car"), D.GetPlayer()->Car->Model().Name.ToString());
@@ -508,6 +509,7 @@ bool FRaceMoment::Travel(UWorld* World, const TSharedRef<FJsonObject>& From, FSt
 		Why = TEXT("That course isn't installed.");
 		return false;
 	}
+	if (bool bLong = false; From->TryGetBoolField(TEXT("long"), bLong) && bLong && !FRaceFeel::HasLong(Course)) { Why = TEXT("The longer version of that course isn't installed."); return false; }
 	const auto* Grid = RaceReport::List(*From, TEXT("racers"));
 	if (!Grid || Grid->Num() < 1 || Grid->Num() > FRaceData::Get().Rivals.Num() + 1)
 	{
@@ -515,11 +517,13 @@ bool FRaceMoment::Travel(UWorld* World, const TSharedRef<FJsonObject>& From, FSt
 		return false;
 	}
 	RaceReport::Pending = From;
-	// The same length as there. A report from before tracks could get longer says nothing, and its track was as it was built.
+	// The same track as there. A report from before tracks could get longer says nothing, and its track was as it was built.
 	double Longer = 1.;
+	bool bLong = false;
 	From->TryGetNumberField(TEXT("longer"), Longer);
+	From->TryGetBoolField(TEXT("long"), bLong);
 	FRaceFeel::NextLonger = FMath::Clamp(float(Longer), 1.f, 3.f);
-	UGameplayStatics::OpenLevel(World, FName(*FRaceData::Get().Track(Course).Level()));
+	UGameplayStatics::OpenLevel(World, FName(*FRaceData::Get().Track(Course).LevelOf(bLong)));
 	return true;
 }
 

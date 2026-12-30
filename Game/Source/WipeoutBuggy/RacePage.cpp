@@ -67,7 +67,7 @@ namespace RacePage
 		P.Switch(TEXT("Simulate a full disk until switched off"), NAME_None, [] { return FSafeFile::bPretendFull.load(); }, [](bool b) { FSafeFile::bPretendFull = b; }).Starts(0);
 		P.Choice(TEXT("Driver behind the wheel"), NAME_None, [] { return DriverNames(); }, [G] { const ARaceDirector* R = G(); return R ? FMath::Max(FChallenges::Everyone().Find(R->GetDriver()), 0) : 0; }, [G](int32 I) { if (ARaceDirector* R = G(); R && FChallenges::Everyone().IsValidIndex(I)) R->SetDriver(FChallenges::Everyone()[I]); });
 		P.Choice(TEXT("Start from (Enter)"), NAME_None, [G] { TArray<FString> L; for (const auto& X : Places(G())) L.Add(X.Key); return L; }, [] { return From; }, [](int32 I) { From = I; })
-			.OnEnter([G] { if (ARaceDirector* R = G(); R && Places(R).IsValidIndex(From)) R->StartFrom(Places(R)[From].Value * FRaceFeel::LongerNow); });
+			.OnEnter([G] { if (ARaceDirector* R = G(); R && Places(R).IsValidIndex(From)) R->StartFrom(FRaceFeel::Station(Places(R)[From].Value)); });
 		P.Choice(TEXT("Take an item (Enter)"), NAME_None, [] { TArray<FString> L; for (const TCHAR* X : Items) L.Add(X); return L; }, [] { return Item; }, [](int32 I) { Item = I; })
 			.OnEnter([G, Me] { if (ARaceDirector* R = G()) { R->GiveItem((ERaceItem)(Item + 1)); Me->Say(FString(Items[Item]) + TEXT(": press E")); } });
 		Share(P, TEXT("How long item boxes stay away"), "RaceBoxes", 400, ARaceDirector::BoxWait);
@@ -154,6 +154,6 @@ namespace RacePage
 		UTunePanel* Me = &Panel;
 		// Every course in race_tracks.csv whose level has been imported
 		for (const FRaceTrackRow& T : FRaceData::Get().Tracks) if (FPackageName::DoesPackageExist(T.Level()))
-			P.Action(*(TEXT("Race: ") + T.Title), [Me, Level = T.Level()] { UGameplayStatics::OpenLevel(Me->World(), FName(*Level)); }, [] { return FString(TEXT("Press Enter")); });
+			P.Action(*(TEXT("Race: ") + T.Title), [Me, Name = T.Name] { UGameplayStatics::OpenLevel(Me->World(), FName(*FRaceData::Get().Track(Name).Level())); }, [] { return FString(TEXT("Press Enter")); });
 	}, [](UWorld* W) { return !Race(W); });
 }

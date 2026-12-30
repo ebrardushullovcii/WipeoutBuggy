@@ -9,6 +9,7 @@
 #include "Misc/DelayedAutoRegister.h"
 #include "RaceDirector.h"
 #include "RaceGameMode.h"
+#include "RaceFeel.h"
 #include "RaceTrack.h"
 #include "TunePanel.h"
 #include "UObject/UObjectGlobals.h"
@@ -66,7 +67,7 @@ void FDrainFlood::LookAt(UWorld* World)
 	static double Was[3];
 	static TWeakObjectPtr<UWorld> Tried;
 	// Once per level. Without its files this would go to the disk in every picture.
-	if (!Look.IsValid() && Tried != World) { Tried = World; Look = Cast<UMaterialParameterCollection>(FSoftObjectPath(TEXT("/Game/Art/Race/Materials/DownTheDrain/MPC_Flood.MPC_Flood")).TryLoad()); }
+	if (!Look.IsValid() && Tried != World) { Tried = World; Look = Cast<UMaterialParameterCollection>(FSoftObjectPath(FRaceFeel::Road.IsValid() && FRaceFeel::Road->BuiltLength > 0.f ? TEXT("/Game/Art/Race/Materials/DownTheDrainLong/MPC_Flood.MPC_Flood") : TEXT("/Game/Art/Race/Materials/DownTheDrain/MPC_Flood.MPC_Flood")).TryLoad()); }
 	if (!Look.IsValid() || (Asked == World && Was[0] == Speed && Was[1] == Whites && Was[2] == Ripple)) return;
 	Asked = World;
 	Was[0] = Speed; Was[1] = Whites; Was[2] = Ripple;
@@ -81,7 +82,8 @@ void FDrainFlood::LookAt(UWorld* World)
 
 namespace DrainShape
 {
-	const FVector Drain(80255.0, -24997.0, 0.0); // DRAIN in art/race-drain/source/route.py
+	/** DRAIN in art/race-drain/source/route.py, or where Tools/stretch_race.py moved it. */
+	FVector DrainOf(const ARaceTrack& Track) { const FVector* Moved = Track.Moved.Find("Drain"); return Moved ? FVector(FVector2D(*Moved), 0.) : FVector(80255.0, -24997.0, 0.0); }
 	constexpr int32 Steps = 96;
 }
 
@@ -93,6 +95,7 @@ namespace DrainShape
 void FDrainFlood::MeasureToys(const ARaceTrack& Track, const TCHAR* When)
 {
 	using namespace DrainShape;
+	const FVector Drain = DrainOf(Track);
 	const int32 Count = FMath::Max(Track.Spans.Num() - 4, 0);
 	if (Toys.Num() != Count || (Count && Toys[0].Actor.Get() != Track.Spans[4]))
 	{
@@ -132,6 +135,7 @@ void FDrainFlood::MeasureToys(const ARaceTrack& Track, const TCHAR* When)
 void FDrainFlood::MoveToys(const ARaceTrack& Track, const TArray<FRacer>& Racers, float Dt)
 {
 	using namespace DrainShape;
+	const FVector Drain = DrainOf(Track);
 	MeasureToys(Track, TEXT("in a picture"));
 	Turned = FMath::Fmod(Turned + Dt * 0.24 * Spin / 100.0, UE_DOUBLE_TWO_PI * 6);
 	// They circle at the very end of the road. Until a car is within 800 m nobody can see them move, so they rest and then go on from where they would be.
