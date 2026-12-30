@@ -3,6 +3,7 @@
 stretch_race.py works out heights from the land's corners. Beside bridges, in channels and where roads cross, that can be metres off. Here the surface comes from the meshes
 themselves: land, water, road, decks. Each thing gets as high above it as the one it was copied from. An added thing with no such surface within REACH is left out.
 So are added parts of a ski lift: the lift gets longer in one piece, with its own chairs on its rope, and copies would hang in the air beside it.
+Flags beside the piers sometimes start well above the sand. Lower those and their copies to the ground.
 --check only counts what is more than half a metre off and changes nothing. It ends with an error if something added is.
 """
 import argparse, collections, json, os, re, sys
@@ -11,6 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import stretch_race as sr
 
 CELL, REACH, OFF, HANGS = 8., 3., .5, 1.   # metres. What hangs higher than HANGS, like clouds and rings, stays where it is
+FLAG_REACH = 12.       # a flag beside a high pier can be nearly eight metres above the sand
 
 
 def triangles(folder, layout):
@@ -47,12 +49,14 @@ def main():
         if m and p['mesh'].startswith('Lift_') and ropes: n += 1; off.append((True, p['mesh'], 99.)); keep.pop(); gone.append(p['mesh']); continue
         if name not in stood: h = base[name][2] - a.heights(base[name]); stood[name] = h[abs(h).argmin()] if len(h) else None
         high = stood[name]
+        flag = re.fullmatch(r'Sail_\d+', p['mesh']) and high is not None and high > OFF
+        if flag: high = 0.
         if high is None or abs(high) > HANGS: continue
         n += 1; h = q[2] - b.heights(q) - high; by = h[abs(h).argmin()] if len(h) else 99.
         if abs(by) <= .05: continue
         if abs(by) > OFF: off.append((bool(m), p['mesh'], round(float(by), 2)))
         if o.check: continue
-        if abs(by) <= REACH: p['matrix'][2][3] = float(q[2] - by)
+        if abs(by) <= (FLAG_REACH if flag else REACH): p['matrix'][2][3] = float(q[2] - by)
         elif m: keep.pop(); gone.append(p['mesh'])
     count = lambda l: dict(collections.Counter(re.sub(r'_?\d+$', '', x) for x in l).most_common(6)); added = [x[1] for x in off if x[0]]
     print(f'{n} things looked at, more than {OFF} m off: {len(added)} added {count(added)}, {len(off) - len(added)} from the track {count([x[1] for x in off if not x[0]])}')

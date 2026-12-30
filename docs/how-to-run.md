@@ -130,6 +130,8 @@ Choose **Race garage** on a race card to compare top speed, boost speed and dura
 
 Backspace starts the race over at any time.
 
+During a race, choose **F1 → Race → Start from** and press Enter to try a section again. Try **Flags beside Flume Nine** on Salt Rush, **Kerbs before the first jump** on Black Run or **Extra load on the longer track** on Down the Drain. For that last one, keep **Bridges can be dropped** on, stay on the main road and drive over the red sign. The load drops behind you. The finish line still floats ahead of you near the ship.
+
 ## The F1 menu
 
 F1 opens a menu for trying things out while you play. Changes work right away. Only the [copy for friends](for-friends.md#f1-and-f2-are-off) leaves F1 and F2 out, unless it starts with `-F1`.
