@@ -33,7 +33,7 @@ public:
 	void Clear();
 	bool HasMinds() const { return !Minds.IsEmpty(); }
 
-	/** Road Trip moves them itself. Then their armor and what they do on a map don't count. */
+	/** Road Trip moves them itself. Then their armor and what they do on a map don't count, and one hit takes a boss 8% of his health at most. */
 	bool bOnlyLooks = false;
 
 	// ---- asked by the crowd

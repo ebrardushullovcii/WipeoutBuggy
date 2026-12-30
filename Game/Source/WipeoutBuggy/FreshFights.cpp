@@ -28,7 +28,8 @@ namespace
 
 float FFreshBosses::Takes(FSurfer& S, float Damage, const FDamageFrom& From)
 {
-	if (bOnlyLooks || !Knows(S)) return Damage;
+	if (bOnlyLooks) return S.Info->bBoss ? FMath::Min(Damage, S.MaxHealth * .08f) : Damage; // and no single hit may end a boss's visit
+	if (!Knows(S)) return Damage;
 	FMind& M = Meet(S);
 	if (!M.bArrived) return Damage * 0.5f;
 	const bool bLoud = Damage > S.MaxHealth * 0.002f && Dice.FRand() < 0.15f;

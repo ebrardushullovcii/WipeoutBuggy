@@ -85,6 +85,8 @@ bool FTripFoes::Hit(ARoadTrip& Trip, float Damage, FName By, const FVector2f& Fr
 	if (Clock < HitRest || Damage <= 0.f) return false;
 	HitRest = Clock + .7;
 	const float Was = Trip.Health;
+	// The first boss teaches, the later ones hurt.
+	if (const FEnemyInfo* Its = FGameData::Get().Enemies.Find(By); Its && Its->bBoss) Damage *= FMath::Min(.65f + .15f * Trip.BossCount, 1.3f);
 	// Later minutes hit harder, but never as fast as the crowd's health grows.
 	Trip.HurtCar(Damage * TripSettings::Danger * (1.f + .06f * Trip.News.RoundSeconds / 60.f), TEXT("Trip ") + By.ToString(), Who);
 	Hurts.FindOrAdd(By) += Was - Trip.Health;
@@ -473,7 +475,7 @@ bool FTripFoes::Move(ARoadTrip& Trip, FSurfer& S, float Dt)
 			NextMelon = Clock + 1.1; // they take turns
 			const float Flight = 1.25f + Far * .008f;
 			M.Next = 3.4f; M.Time = 0.f;
-			Throw(Trip, S.Pos, Soon(Trip, Flight * TripSettings::Warning * .95f) + FVector2f(Trip.Dice.FRandRange(-150.f, 150.f), Trip.Dice.FRandRange(-150.f, 150.f)), Flight, 280.f, 7.f, "MelonDad", S.Id);
+			Throw(Trip, S.Pos, Soon(Trip, Flight * TripSettings::Warning * .95f) + FVector2f(Trip.Dice.FRandRange(-150.f, 150.f), Trip.Dice.FRandRange(-150.f, 150.f)), Flight, 280.f, 6.f, "MelonDad", S.Id);
 			Trip.Noise("MelonThrow", S.Pos);
 			C.Play(S, ESurferClip::Attack, 1.f, true);
 		}
@@ -491,16 +493,16 @@ bool FTripFoes::Move(ARoadTrip& Trip, FSurfer& S, float Dt)
 			Walk(Trip, S, Go.GetSafeNormal(), FMath::Min(Go.Size() * 1.5f, 1850.f * Slow), Dt, true);
 			if ((M.Next -= Dt) <= 0.f && Far < 30.f && Clock > NextDive)
 			{
-				NextDive = Clock + 1.;
+				NextDive = Clock + 1.4;
 				M.State = 1; M.Time = 0.f; M.Last = S.Pos;
-				M.Aim = Soon(Trip, 1.15f * TripSettings::Warning);
-				Mark(Trip, FTripDanger::EKind::Circle, M.Aim, 280.f, 1.15f, 7.f, "KiteSurfer", S.Id);
+				M.Aim = Soon(Trip, 1.4f * TripSettings::Warning);
+				Mark(Trip, FTripDanger::EKind::Circle, M.Aim, 270.f, 1.4f, 5.f, "KiteSurfer", S.Id);
 			}
 			return true;
 		}
 		if (M.State == 1)
 		{
-			const float Part = FMath::Clamp(M.Time / (1.15f * TripSettings::Warning), 0.f, 1.f);
+			const float Part = FMath::Clamp(M.Time / (1.4f * TripSettings::Warning), 0.f, 1.f);
 			const FVector2f P = FMath::Lerp(Flat(M.Last), M.Aim, FMath::Square(Part));
 			S.Lift = 380.f * (1.f - Part * Part);
 			S.Pos = FVector(P.X, P.Y, Trip.FloorAt(P) + S.Lift);
