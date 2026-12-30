@@ -1,6 +1,7 @@
 // A still of the chosen driver in the chosen car. Take the photograph when the pair changes,
 // then move it between the water layers on the title just like the original animated buggy.
 #include "TitleCar.h"
+#include "ShownCar.h"
 
 #if !defined(WB_HARNESS)
 #include "BuggyPawn.h"
@@ -17,7 +18,6 @@
 #include "Engine/World.h"
 #include "Misc/App.h"
 #include "NewCarLooks.h"
-#include "ShownCar.h"
 #include "UObject/StrongObjectPtr.h"
 #include "UnrealClient.h"
 
@@ -176,6 +176,8 @@ ABuggyPawn* FShownCar::Make(UWorld* World, FName Car, FName Driver, const FTrans
 	for (UStaticMeshComponent* Part : Parts) if (Part->GetStaticMesh() && Part->GetStaticMesh()->GetName().StartsWith(TEXT("Rack_"))) Part->SetVisibility(false);
 	return Model;
 }
+#else
+ABuggyPawn* FShownCar::Make(UWorld*, FName, FName, const FTransform&) { return nullptr; }
 #endif
 
 void FTitleCar::Prepare(UWorld* World, FName Car, FName Driver, bool bSide)
