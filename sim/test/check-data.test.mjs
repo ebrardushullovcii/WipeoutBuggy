@@ -44,10 +44,11 @@ const stats = 'Name,Tower,Path,Tier,Stat\n';
 test('race handling values stay within the ranges F1 can display and reset', t => {
   const { write, check } = fixture(t);
   write('data/tower_stats.csv', stats + 'Jet_Base_0_Damage,Jet,Base,0,Damage\n');
-  write('data/race_rules.csv', 'Name,Value\nLandingSeconds,1.5\nLandingMinAir,-0.1\nSteeringFast,0.5\n');
+  write('data/race_rules.csv', 'Name,Value\nLandingSeconds,1.5\nLandingMinAir,-0.1\nSteeringFast,0.5\nBumperUpgradeHelp,1.2\n');
   const errors = check(1);
   assert.match(errors, /LandingMinAir is -0\.1/);
   assert.match(errors, /SteeringResponse is undefined/);
+  assert.match(errors, /BumperUpgradeHelp is 1\.2/);
   assert.doesNotMatch(errors, /LandingSeconds is|SteeringFast is/);
 });
 

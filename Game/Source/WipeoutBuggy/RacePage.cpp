@@ -55,9 +55,9 @@ namespace RacePage
 		P.Number(Name, TEXT("%"), Key, 5, 0, Most, 0, [V] { return *V * 100.0; }, [V](double New) { *V = New / 100.0; }).Starts(100).EveryCar();
 	}
 	/** A number of race_rules.csv. It counts right away and stays when the file is read again. */
-	static void Rule(FTunePage& P, const TCHAR* Name, const TCHAR* Unit, FName Which, double Step, double Least, double Most, int32 Digits, double Times, UTunePanel* RetuneCar = nullptr)
+	static FTuneLine& Rule(FTunePage& P, const TCHAR* Name, const TCHAR* Unit, FName Which, double Step, double Least, double Most, int32 Digits, double Times, UTunePanel* RetuneCar = nullptr)
 	{
-		P.Number(Name, Unit, *(TEXT("Race") + Which.ToString()), Step, Least, Most, Digits, [Which, Times] { return FRaceData::Get().Rule(Which) * Times; }, [Which, Times, RetuneCar](double New)
+		return P.Number(Name, Unit, *(TEXT("Race") + Which.ToString()), Step, Least, Most, Digits, [Which, Times] { return FRaceData::Get().Rule(Which) * Times; }, [Which, Times, RetuneCar](double New)
 		{
 			FRaceData::Get().TryRule(Which, float(New / Times));
 			if (RetuneCar) if (ARaceDirector* R = Race(RetuneCar->World())) R->TuneAgain();
@@ -186,6 +186,7 @@ namespace RacePage
 			const auto Driven = [Car](UWorld* W) { const ARaceDirector* R = Race(W); return !R || (R->GetPlayer() && R->GetPlayer()->Car && R->GetPlayer()->Car->Model().Name == Car); };
 			if (Car == "BumperCar")
 			{
+				Rule(P, TEXT("Bumper car: share of this track's extra help for upgrades"), TEXT("%"), "BumperUpgradeHelp", 5, 0, 100, 0, 100).When(Driven);
 				P.Number(TEXT("Bumper car: how much of the speed difference it keeps after a bump"), TEXT("%"), "RaceBumperRival", 5, 0, 150, 0, [] { return FNewCars::RivalKeep * 100.0; }, [](double V) { FNewCars::RivalKeep = float(V / 100.0); }).Starts(30).EveryCar().When(Driven);
 				P.Switch(TEXT("Bumper car: rivals throw it back like walls, as before"), "RaceBumperWalls", [] { return FNewCars::bRivalsAreWalls; }, [](bool b) { FNewCars::bRivalsAreWalls = b; }).Starts(0).EveryCar().When(Driven);
 			}

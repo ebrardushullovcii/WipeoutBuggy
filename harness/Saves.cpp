@@ -1200,6 +1200,17 @@ namespace
 		Line(P, TEXT("RacePaceDownTheDrainLong")).Set(123.); Line(P, TEXT("RaceHelpDownTheDrainLong")).Set(70.); Line(P, TEXT("RaceWaitDownTheDrain")).Set(35.);
 		const auto Has = [&] { return FMath::IsNearlyEqual(FRaceData::Get().PaceOf(Drain, true), 1.23f, .001f) && FMath::IsNearlyEqual(FRaceData::Get().HelpOf(Drain, true), .7f, .001f) && FMath::IsNearlyEqual(FRaceData::Get().WaitOf(Drain), .35f, .001f); };
 		Expect(Has(), "what F1 says is what the rivals drive by");
+		FTuneLine& Bumper = Line(P, TEXT("RaceBumperUpgradeHelp"));
+		Bumper.Set(50.);
+		const FRaceData& Data = FRaceData::Get();
+		Expect(FMath::IsNearlyEqual(Data.HelpOf(Drain, true, "BumperCar"), .35f) && FMath::IsNearlyEqual(Data.HelpOf(Drain, true, "Buggy"), .7f), "the bumper car gets its share of the edited course setting without changing the Buggy");
+		FRaceHunt Hunt;
+		Hunt.Reset(18.f, 18.f, 0.f);
+		Hunt.Help = Data.HelpOf(Drain, true, "BumperCar");
+		Expect(FMath::IsNearlyEqual(Hunt.Copied(), 1.f), "the bumper car adjustment must leave a new car alone");
+		Hunt.SetCarTop(18.f, 18.f, 1.f);
+		Expect(Hunt.Copied() < 1.f && FMath::IsNearlyEqual(Hunt.Copied(), 1.f - .35f * Data.Rule("UpgradeEdge")), "the full bumper car still gets an advantage");
+		P->Reset(Bumper);
 		Expect(FMath::IsNearlyEqual(FRaceData::Get().PaceOf(Drain, false), FRaceData::Get().PlainPace(Drain, false), .0001f), "the race's usual length keeps its own number");
 		P->Save();
 		const auto Reset = [&](UTunePanel* Of)
@@ -2430,7 +2441,7 @@ namespace
 		int32 Changed = 0;
 		for (FTunePage& Page : Panel->Pages) for (FTuneLine& L : Page.Lines)
 		{
-			if (L.Key == "RaceBumperWalls" || L.Key == "RaceCarBuggy") Expect(!Panel->Shows(L), "a Dragster race hides the other cars' settings");
+			if (L.Key == "RaceBumperWalls" || L.Key == "RaceBumperUpgradeHelp" || L.Key == "RaceCarBuggy") Expect(!Panel->Shows(L), "a Dragster race hides the other cars' settings");
 			if (L.Key != "RaceLandingSeconds" || !Panel->Shows(L)) continue;
 			L.Set(2.3);
 			Expect(FMath::IsNearlyEqual(Me.Car->Tuning().LandingGripSeconds, 2.3f) && FMath::IsNearlyEqual(Me.Car->Tuning().SideGrip, Grip), "landing time changes live without stacking the extra grip");

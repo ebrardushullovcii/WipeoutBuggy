@@ -553,8 +553,9 @@ void ARaceDirector::Drive(float Dt)
 {
 	// How fast each of them may go next to the player, and who goes after the player
 	const float Me = PlayerId >= 0 ? Racers[PlayerId].Spot.S : 0.f, Close = R("CatchUpMetres") * 0.1f;
-	if (PlayerId >= 0 && Racers[PlayerId].Car) Hunt.CarPace = FRaceData::Get().CarOf(Racers[PlayerId].Car->Model().Name);
-	Hunt.Help = FRaceData::Get().HelpOf(Course().Name, FRaceFeel::IsFast());
+	const FName Model = PlayerId >= 0 && Racers[PlayerId].Car ? Racers[PlayerId].Car->Model().Name : NAME_None;
+	Hunt.CarPace = Model.IsNone() ? 1.f : FRaceData::Get().CarOf(Model);
+	Hunt.Help = FRaceData::Get().HelpOf(Course().Name, FRaceFeel::IsFast(), Model);
 	if (Phase != ERacePhase::Count) Hunt.Step(Racers, *Track, PlayerId, Clock, Dt, R("Aggression") * RivalFight, R("LevelPace") * FRaceData::Get().PaceOf(Course().Name, FRaceFeel::IsFast()));
 	// Nobody waits for the player until the plane has left without them. A rival waits as long as it can afford to and then goes for the door,
 	// so it gets there at the last moment: whoever is on board before that is ahead of it as before.

@@ -53,6 +53,13 @@ float FRaceData::PlainRule(FName Name) const
 	return V ? *V : 0.f;
 }
 
+float FRaceData::HelpOf(FName Course, bool bLong, FName Car) const
+{
+	const float* Mine = Tried.Find(HelpKey(Course, bLong));
+	const float Help = Mine ? *Mine : PlainHelp(Course, bLong);
+	return Car == "BumperCar" ? Help * Rule("BumperUpgradeHelp") : Help;
+}
+
 void FRaceData::Steady(UBuggyTuning& T, FName Car) const
 {
 	T.SideGrip *= FMath::Clamp(GripOf(Car), 0.3f, 3.f);
