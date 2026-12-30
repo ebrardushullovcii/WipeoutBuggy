@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>Tower Defense</title>
+<meta name="claude:search" content="A cartoon tower defense game in the browser: build and merge towers beside a beach path, stop waves of surfers and bosses before they reach the water tank. Works with mouse, keyboard and touch, also on a phone.">
+<style>
+	* { box-sizing: border-box; } html, body { margin: 0; height: 100%; overflow: hidden; background: #1d3349; color: #fbf0d0; font: 600 15px/1.3 system-ui, sans-serif; overscroll-behavior: none; }
+	[hidden] { display: none !important; }
+	canvas { position: fixed; left: 0; top: 0; display: block; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+	#wait { position: fixed; inset: 0; display: grid; place-items: center; font-size: 1.3em; text-align: center; padding: 1em; background: #1d3349; }
+	#gear { position: fixed; z-index: 2; border: 0; border-radius: 0 0 0 10px; right: 0; top: 0; padding: 5px 9px; font: 700 12px system-ui; background: #0e1b28b0; color: #fbf0d0; }
+	#try { position: fixed; z-index: 3; right: 8px; top: 8px; width: min(330px, calc(100vw - 16px)); max-height: calc(100% - 16px); overflow: auto; background: #17324df7; border-radius: 12px; padding: 12px 14px; box-shadow: 0 6px 30px #0009; }
+	#try h2 { margin: 0 0 8px; font-size: 17px; color: #fdb92a; display: flex; justify-content: space-between; } #try button { font: inherit; color: #0e1b28; background: #fbf0d0; border: 0; border-radius: 7px; min-width: 34px; min-height: 32px; padding: 3px 9px; cursor: pointer; }
+	#try .line { display: flex; align-items: center; gap: 6px; margin: 6px 0; } #try .line span { flex: 1; } #try .line b { min-width: 52px; text-align: center; } #try .off b { color: #fdb92a; } #try .do button { width: 100%; background: #fdb92a; text-align: left; }
+</style>
+<canvas id="view"></canvas>
+<button id="gear" hidden>F1</button>
+<div id="try" hidden></div>
+<div id="wait">Loading the island…</div>
