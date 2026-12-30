@@ -566,6 +566,14 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 		if (!Rested->Values.IsEmpty()) O->SetObjectField(TEXT("restedMerges"), Rested);
 	}
 
+	if (R.bEndless) if (AEndless* E = AEndless::Of(&R))
+	{
+		const auto Extra = MakeShared<FJsonObject>();
+		FMapKeep Write(Extra, false);
+		E->Keep(Write, R.Wave());
+		O->SetObjectField(TEXT("endlessPlay"), Extra);
+	}
+
 	// ---- what the end of the round talks about
 	const TSharedRef<FJsonObject> News = MakeShared<FJsonObject>();
 	for (const FCount& C : AllCounts) News->SetNumberField(C.Field, R.News.*C.Where);
@@ -805,6 +813,13 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 		double What = 0.0;
 		if (One->TryGetArrayField(TEXT("due"), Due)) for (const TSharedPtr<FJsonValue>& V : *Due) if (K.Due.Num() < 8 && V && V->TryGetNumber(What) && What >= 0.0 && What <= 2.0) K.Due.Add(FMath::RoundToInt32(What));
 		Finds->PutBack(K);
+	}
+
+	if (bEndless) if (const auto Extra = Part(O, TEXT("endlessPlay"))) if (AEndless* E = AEndless::Of(&R))
+	{
+		FMapKeep Read(Extra.ToSharedRef(), true);
+		const bool bFights = bLoadsOther && Yes(Part(O, TEXT("moment")), TEXT("fights"));
+		E->Keep(Read, R.Wave() + (bFights ? 1 : 0));
 	}
 
 	// ---- where the round is

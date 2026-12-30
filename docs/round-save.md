@@ -51,7 +51,7 @@ If the game closes during an ending, **Continue** starts that ending again with 
 
 A map's own list of waves comes back too: the save has the name of the list, and the map says which one that is there.
 
-**Not saved:** the undo of the last swap and which reactions you have seen in endless, and free places where a tower was sold.
+**In endless** the reaction count and swap history come back. Undo still expires at the next wave. Free places where a tower was sold are not saved.
 
 ## The files
 

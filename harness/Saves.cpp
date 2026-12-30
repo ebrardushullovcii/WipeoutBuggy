@@ -2624,6 +2624,34 @@ namespace
 	}
 
 	/** A round saved before towers had savings, with a free upgrade waiting and more in the bar, and one saved with a goal. */
+	static void TestContinueEndlessSwaps(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(TempDir("endless_swaps"), P);
+		AEndless* E = R ? AEndless::Of(R) : nullptr;
+		if (!E || !P) { Expect(false, "opened Coast with endless"); return; }
+		R->WaveNow = R->WaveCount(); R->Phase = ERoundPhase::Won;
+		R->KeepGoing();
+		E->Advance(.01f);
+		FLoadout& Load = R->Arms()->Load;
+		Load.Give("Tsunami", 1); Load.Give("BiggerArea", 2); R->Arms()->Refresh(); R->Arms()->SetBornIn("Tsunami", 10);
+		E->Seen = 0x4042;
+		E->Dice.FRand();
+		const int32 Seed = E->Dice.GetCurrentSeed();
+		const auto Weapon = E->Choices(false)[0], Effect = E->Choices(true)[0];
+		Expect(E->Replace("Tsunami", Weapon) && E->Replace("BiggerArea", Effect), "swap a merged weapon and an effect");
+		KeepNow(*R, *P);
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().Load(*R, *P) && R->IsEndless(), "continued endless");
+		E->Advance(.01f);
+		Expect(E->Seen == 0x4042 && E->Dice.GetCurrentSeed() == Seed, "reaction count and random stream survive first step");
+		Expect(E->Undo() && Load.EffectLevel("BiggerArea") == 2, "last swap restores its level");
+		Expect(E->Undo() && R->Arms()->BornIn("Tsunami") == 10 && !E->CanUndo(), "previous swap restores its age");
+		Expect(E->Replace("Tsunami", Weapon), "swap again");
+		R->StartWave();
+		Expect(!E->CanUndo(), "undo expires on the first frame of the new wave");
+	}
+
 	static void TestContinueTowerSavings(const std::string&)
 	{
 		const std::string Dir = TempDir("cont_savings");
@@ -4831,6 +4859,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "continue_weapon_bornwave_and_finds", true, TestContinueWeaponBornWaveAndFinds },
 		{ "continue_rested_merges_and_iceage", true, TestContinueRestedMergesAndIceAge },
 		{ "continue_clamantha_wave_clear", true, TestContinueClamanthaWaveClear },
+		{ "continue_endless_swaps", true, TestContinueEndlessSwaps },
 		{ "continue_tower_savings", true, TestContinueTowerSavings },
 		{ "continue_midwave_snap_fidelity", true, TestContinueMidWaveSnapFidelity },
 		{ "moment_boards", true, TestMomentBoards },
