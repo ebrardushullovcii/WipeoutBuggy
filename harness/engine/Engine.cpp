@@ -101,28 +101,56 @@ void UPrimitiveComponent::Moved_(ETeleportType)
 void UPrimitiveComponent::Join_() { if (bInWorld_) return; bInWorld_ = true; if (Ground_ < 0) GetWorld()->Solids_.push_back(this); if (Rigid) Weigh_(); }
 void UPrimitiveComponent::Leave_() { if (!bInWorld_) return; bInWorld_ = false; std::erase(GetWorld()->Solids_, this); }
 void UPrimitiveComponent::SetSimulatePhysics(bool b) { if (!b) { Rigid.reset(); return; } if (Rigid) return; Rigid = std::make_shared<FRigid>(); const FTransform& X = GetComponentTransform(); Rigid->X = X.T; Rigid->R = X.R; Weigh_(); }
-/** The weight of a body with everything solid that hangs on it, spread evenly over its shapes like Unreal does. */
+/**
+ * The weight of a body with everything solid that hangs on it, as Unreal 5.9 works it out (BodyInstance.cpp, UpdateMassProperties, and BodyUtils.cpp).
+ * Every component counts with its own settings first: the car's roof has a weight of its own on top of the one that was set for the hull, and moving the middle or scaling the inertia only touches the component that asks for it.
+ * The inertia scale is a scale of the size, as if the body were that much longer, wider and higher with the same weight. So 1.6 along the car makes it far harder to swing round.
+ */
 void UPrimitiveComponent::Weigh_()
 {
-	if (!Rigid) return; BodyInstance.bStale_ = false; Rigid->Balls.clear(); double Volume = 0; FVector Mid; struct FPart { double V; FVector C; FVector I; }; std::vector<FPart> Parts;
+	if (!Rigid) return; BodyInstance.bStale_ = false; Rigid->Balls.clear();
+	struct FTensor
+	{
+		double M[3][3] = {};
+		void Add(const FTensor& O, double By = 1) { for (int i = 0; i < 3; ++i) for (int j = 0; j < 3; ++j) M[i][j] += O.M[i][j] * By; }
+		/** The same body's inertia around a point that is this far from its middle. */
+		void Shift(const FVector& D, double Mass) { const double X[3] = { D.X, D.Y, D.Z }, All = D | D; for (int i = 0; i < 3; ++i) for (int j = 0; j < 3; ++j) M[i][j] += Mass * ((i == j ? All : 0) - X[i] * X[j]); }
+		static FTensor Turned(const FVector& I, const FQuat& Q) { const FVector A[3] = { Q.RotateVector(FVector(1, 0, 0)), Q.RotateVector(FVector(0, 1, 0)), Q.RotateVector(FVector(0, 0, 1)) }; const double D[3] = { I.X, I.Y, I.Z }; FTensor T; for (int k = 0; k < 3; ++k) { const double X[3] = { A[k].X, A[k].Y, A[k].Z }; for (int i = 0; i < 3; ++i) for (int j = 0; j < 3; ++j) T.M[i][j] += D[k] * X[i] * X[j]; } return T; }
+	};
+	struct FWeight { double Mass = 0; FVector Mid; FTensor I; };
+	const auto Together = [](const std::vector<FWeight>& L) { FWeight All; for (const FWeight& W : L) { All.Mass += W.Mass; All.Mid += W.Mid * W.Mass; } if (All.Mass > 0) All.Mid = All.Mid / All.Mass; for (const FWeight& W : L) { All.I.Add(W.I); All.I.Shift(W.Mid - All.Mid, W.Mass); } return All; };
+	std::vector<FWeight> Bodies;
 	const FTransform Me(GetComponentQuat(), GetComponentLocation()); std::vector<const USceneComponent*> All{ this }; for (size_t i = 0; i < All.size(); ++i) for (const auto& K : All[i]->Kids_) All.push_back(K);
 	for (const USceneComponent* S : All)
 	{
 		const auto* P = Cast<const UPrimitiveComponent>(S); if (!P || (P != this && (P->Rigid || (P->On_ != ECollisionEnabled::QueryAndPhysics && P->On_ != ECollisionEnabled::PhysicsOnly)))) continue; const FSolid* X = P->Solid(); if (!X) continue; const FTransform To = FTransform(P->GetComponentQuat(), P->GetComponentLocation()).GetRelativeTransform(Me);
+		const double Density = 0.001 * (P->Phys_ ? P->Phys_->Density : 1.f); std::vector<FWeight> Parts;
 		for (const auto& B : X->Boxes)
 		{
-			const FVector C = To.TransformPosition(B.Center), H = B.Half; const double V = 8 * H.X * H.Y * H.Z; Parts.push_back({ V, C, FVector(H.Y * H.Y + H.Z * H.Z, H.X * H.X + H.Z * H.Z, H.X * H.X + H.Y * H.Y) / 3 }); Volume += V; Mid += C * V;
+			const FVector H = B.Half; FWeight W; W.Mass = 8 * H.X * H.Y * H.Z * Density; W.Mid = To.TransformPosition(B.Center); W.I = FTensor::Turned(FVector(H.Y * H.Y + H.Z * H.Z, H.X * H.X + H.Z * H.Z, H.X * H.X + H.Y * H.Y) * (W.Mass / 3), To.R * B.R); Parts.push_back(W);
 			const double r = std::min({ H.X, H.Y, H.Z }) * 0.999; const FVector E(H.X - r, H.Y - r, H.Z - r); const int nx = std::max(1, int(std::ceil(2 * E.X / (r * 1.1)))), ny = std::max(1, int(std::ceil(2 * E.Y / (r * 1.1)))), nz = std::max(1, int(std::ceil(2 * E.Z / (r * 1.1))));
 			for (int i = 0; i <= nx; ++i) for (int j = 0; j <= ny; ++j) for (int k = 0; k <= nz; ++k) if ((k == 0 || k == nz || E.Z < 1)) { if (E.Z < 1 && k) continue; Rigid->Balls.push_back({ To.TransformPosition(B.Center + B.R.RotateVector(FVector(-E.X + 2 * E.X * i / nx, -E.Y + 2 * E.Y * j / ny, E.Z < 1 ? 0 : -E.Z + 2 * E.Z * k / nz))), r }); }
 		}
 		for (const auto& K : X->Capsules)
 		{
-			const FVector A = To.TransformPosition(K.A), B = To.TransformPosition(K.B), C = (A + B) / 2; const double L = (B - A).Size(), r = K.R, V = UE_DOUBLE_PI * r * r * (L + 4 * r / 3); const FVector D = (B - A).GetSafeNormal(); const double Along = r * r / 2, Across = r * r / 4 + L * L / 12 + r * L * 0.25; Parts.push_back({ V, C, FVector(Along * D.X * D.X + Across * (1 - D.X * D.X), Along * D.Y * D.Y + Across * (1 - D.Y * D.Y), Along * D.Z * D.Z + Across * (1 - D.Z * D.Z)) }); Volume += V; Mid += C * V;
+			const FVector A = To.TransformPosition(K.A), B = To.TransformPosition(K.B); const double L = (B - A).Size(), r = K.R, Tube = UE_DOUBLE_PI * r * r * L * Density, Ends = UE_DOUBLE_PI * r * r * r * 4 / 3 * Density; const FVector D = L > 1e-6 ? (B - A) / L : FVector(0, 0, 1);
+			const double Along = Tube * r * r / 2 + Ends * r * r * 2 / 5, Across = Tube * (3 * r * r + L * L) / 12 + Ends * (r * r * 2 / 5 + L * L / 4 + L * r * 3 / 8);
+			FWeight W; W.Mass = Tube + Ends; W.Mid = (A + B) / 2; const double X3[3] = { D.X, D.Y, D.Z }; for (int i = 0; i < 3; ++i) for (int j = 0; j < 3; ++j) W.I.M[i][j] = (i == j ? Across : 0) + (Along - Across) * X3[i] * X3[j]; Parts.push_back(W);
 			const int n = std::max(1, int(std::ceil(L / r))); for (int i = 0; i <= n; ++i) Rigid->Balls.push_back({ A + (B - A) * (double(i) / n), r });
 		}
+		if (Parts.empty()) continue;
+		// What was set for this component. Without a weight of its own, Unreal takes the one from its size to the power of 0.75.
+		FWeight W = Together(Parts); const FBodyInstance& Is = P->BodyInstance; const double Mass = Is.Mass_ > 0 ? Is.Mass_ : std::max(std::pow(W.Mass, 0.75), 0.001), By = Mass / W.Mass; FTensor I; I.Add(W.I, By); W.I = I; W.Mass = Mass;
+		if (const FVector S3 = Is.InertiaTensorScale; !(S3 - FVector(1, 1, 1)).IsNearlyZero(1e-3))
+		{
+			const double Sc[3] = { S3.X, S3.Y, S3.Z }, Half = (W.I.M[0][0] + W.I.M[1][1] + W.I.M[2][2]) / 2; double Q[3]; for (int i = 0; i < 3; ++i) Q[i] = (Half - W.I.M[i][i]) * Sc[i] * Sc[i];
+			for (int i = 0; i < 3; ++i) for (int j = 0; j < 3; ++j) W.I.M[i][j] = i == j ? Q[0] + Q[1] + Q[2] - Q[i] : W.I.M[i][j] * Sc[i] * Sc[j];
+		}
+		// Unreal adds this along each axis by itself, and not around it. That's how it is.
+		const FVector N = To.R.RotateVector(Is.Nudge_); W.Mid += N; W.I.M[0][0] += Mass * N.X * N.X; W.I.M[1][1] += Mass * N.Y * N.Y; W.I.M[2][2] += Mass * N.Z * N.Z; Bodies.push_back(W);
 	}
-	if (Volume <= 0) return; Mid = Mid / Volume; const double M = BodyInstance.Mass_ > 0 ? BodyInstance.Mass_ : Volume * 0.001; FVector I; for (const FPart& P : Parts) { const FVector D = P.C - Mid; const double m = M * P.V / Volume; I += (P.I + FVector(D.Y * D.Y + D.Z * D.Z, D.X * D.X + D.Z * D.Z, D.X * D.X + D.Y * D.Y)) * m; }
-	const FVector S = BodyInstance.InertiaTensorScale; Rigid->M = M; Rigid->I = FVector(I.X * S.X, I.Y * S.Y, I.Z * S.Z); Rigid->Com = Mid + BodyInstance.Nudge_; Rigid->Reach = 0; for (const auto& B : Rigid->Balls) Rigid->Reach = std::max(Rigid->Reach, (B.At - Rigid->Com).Size() + B.R);
+	if (Bodies.empty()) return; const FWeight W = Together(Bodies); Rigid->M = W.Mass; Rigid->Com = W.Mid; Rigid->SetInertia(W.I.M);
+	Rigid->Reach = 0; for (const auto& B : Rigid->Balls) Rigid->Reach = std::max(Rigid->Reach, (B.At - Rigid->Com).Size() + B.R);
 }
 UMaterialInstanceDynamic* UPrimitiveComponent::CreateDynamicMaterialInstance(int32 i, UMaterialInterface* M, FName) { auto* D = NewObject<UMaterialInstanceDynamic>(this); D->Parent = M ? M : GetMaterial(i); SetMaterial(i, D); return D; }
 void UBoxComponent::MakeSolid_(FSolid& S) const { S.AddBox(FVector(), GetScaledBoxExtent()); }

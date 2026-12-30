@@ -64,7 +64,7 @@ private:
 	TArray<float> AheadClean, ChaserClean;
 	void NoteSpeeds(float Dt);
 	FString Cues;
-	bool bPlaced = false, bFullBoost = false, bFilmed = false;
+	bool bPlaced = false, bWeighed = false, bFullBoost = false, bFilmed = false;
 	float PlaceFrom = -1.f, PlaceTo = -1.f, FillAt = -1.f;
 	FString FilmPlaces;
 	bool bNoBoost = false;

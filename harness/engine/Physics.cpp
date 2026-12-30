@@ -122,7 +122,12 @@ bool FSolid::Meets(const FTransform& At, const FVector& Pw, const FQuat& Rw, con
 }
 
 // ---- the car's body
-FVector FRigid::InvI(const FVector& T) const { const FQuat Q = R * MassR; const FVector L = Q.UnrotateVector(T); return Q.RotateVector(FVector(L.X / I.X, L.Y / I.Y, L.Z / I.Z)); }
+FVector FRigid::InvI(const FVector& T) const { const FVector L = R.UnrotateVector(T); return R.RotateVector(FVector(InvRow[0] | L, InvRow[1] | L, InvRow[2] | L)); }
+void FRigid::SetInertia(const double (&T)[3][3])
+{
+	const FVector A(T[0][0], T[0][1], T[0][2]), B(T[1][0], T[1][1], T[1][2]), C(T[2][0], T[2][1], T[2][2]); const double Det = A | (B ^ C); if (!(Det > 0)) return;
+	InvRow[0] = (B ^ C) / Det; InvRow[1] = (C ^ A) / Det; InvRow[2] = (A ^ B) / Det; I = FVector(A.X, B.Y, C.Z);
+}
 void FRigid::Forces(double Dt)
 {
 	V += Force / M * Dt; if (bGravity) V.Z -= 981 * Dt; W += InvI(Torque) * Dt; Force = Torque = FVector(); V *= std::max(0., 1 - Linear * Dt); W *= std::max(0., 1 - Angular * Dt); const double S = W.Size(); if (S > MaxSpin) W *= MaxSpin / S;
