@@ -42,8 +42,8 @@ double FRaceWatch::Depth(const UPrimitiveComponent* A, const UPrimitiveComponent
 void FRaceWatch::EndOverlap(int32 Id)
 {
 	FOverlap& P = Pairs[Id]; if (!P.bIn) return; P.bIn = false;
-	// Rival, second and station it began, seconds, deepest in cm, m/s towards each other as it began, had the rival just stopped being a ghost, share of the time the contact pushed them together and not apart.
-	if (P.Seconds > 0.25f) Join(Inside, Say("[\"%s\",%.2f,%.1f,%.2f,%.1f,%.1f,%d,%.2f]", P.Name.c_str(), P.From, P.S, P.Seconds, P.Deepest, P.Closing, P.bWasGhost ? 1 : 0, P.Together / float(FMath::Max(P.Frames, 1))));
+	// Rival, second and station it began, seconds, deepest in cm, m/s towards each other as it began, how it began (0 on the road, 1 the rival had been put back and just stopped being a ghost, 2 the player's car had just been put back), share of the time the contact pushed them together and not apart.
+	if (P.Seconds > 0.25f) Join(Inside, Say("[\"%s\",%.2f,%.1f,%.2f,%.1f,%.1f,%d,%.2f]", P.Name.c_str(), P.From, P.S, P.Seconds, P.Deepest, P.Closing, P.How, P.Together / float(FMath::Max(P.Frames, 1))));
 	if (P.Seconds > FMath::Max(LongestSeconds, 1.f)) { LongestSeconds = P.Seconds; Longest.clear(); for (const std::string& R : P.Rows) Join(Longest, R); }
 	P.Rows.clear();
 }
@@ -51,6 +51,7 @@ void FRaceWatch::EndOverlap(int32 Id)
 void FRaceWatch::Overlaps(const TArray<FRacer>& All, const FRacer& Me, float T, float Dt)
 {
 	const auto* Mine = Cast<UPrimitiveComponent>(Me.Car->GetRootComponent()); Pairs.resize(All.Num());
+	if (Me.Fall > 0.f || Me.Down > 0.f) BackAt = T;
 	for (const FRacer& X : All)
 	{
 		if (X.bPlayer || !X.Rival) continue;
@@ -68,7 +69,7 @@ void FRaceWatch::Overlaps(const TArray<FRacer>& All, const FRacer& Me, float T, 
 		// Second, where the player's car is seen from the rival (ahead, right, up, in cm), how it's turned to it, cm inside each other, km/h of both, m/s towards each other, gas and steering of both, kg m/s apart and together in this frame.
 		std::string Row = Say("[%.3f,%.0f,%.0f,%.0f,%.0f,%.1f,%.1f,%.1f,%.2f,%.2f,%.2f,%.2f,%.2f,%.0f,%.0f]", T, Off.X, Off.Y, Off.Z, FMath::FindDeltaAngleDegrees(float(Theirs->GetComponentRotation().Yaw), float(Mine->GetComponentRotation().Yaw)), In,
 			Me.State().Velocity.Size() * 0.036, X.State().Velocity.Size() * 0.036, Closing, A.Throttle, A.Steer, B.Throttle, B.Steer, Apart, Together);
-		if (In > 12. && !P.bIn) { P.bIn = true; P.From = T; P.S = Me.Spot.S; P.Seconds = P.Deepest = 0.f; P.Together = P.Frames = 0; P.Closing = Closing; P.bWasGhost = P.bGhost; P.Name = ToUtf8(*X.Row.Title); P.Rows = P.Before; P.Until = T; }
+		if (In > 12. && !P.bIn) { P.bIn = true; P.From = T; P.S = Me.Spot.S; P.Seconds = P.Deepest = 0.f; P.Together = P.Frames = 0; P.Closing = Closing; P.How = P.bGhost ? 1 : T - BackAt < 0.3f ? 2 : 0; P.Name = ToUtf8(*X.Row.Title); P.Rows = P.Before; P.Until = T; }
 		if (P.bIn)
 		{
 			// Bouncing out for a moment doesn't end it.
@@ -76,6 +77,9 @@ void FRaceWatch::Overlaps(const TArray<FRacer>& All, const FRacer& Me, float T, 
 			P.Seconds = P.Until - P.From; P.Deepest = FMath::Max(P.Deepest, float(In)); ++P.Frames; P.Together += Together > Apart; if (P.Rows.size() < 300) P.Rows.push_back(Row);
 			if (bOff || T - P.Until > 0.3f) EndOverlap(X.Id);
 		}
+		// Rival, second and station it was put back, and for how many seconds everybody could drive through it. Usually it's 1.1.
+		if (bGhost && !P.bGhost) { P.GhostFrom = T; P.GhostS = X.Spot.S; }
+		if (!bGhost && P.bGhost && !X.bFinished) Join(Ghosts, Say("[\"%s\",%.2f,%.1f,%.2f]", ToUtf8(*X.Row.Title).c_str(), P.GhostFrom, P.GhostS, T - P.GhostFrom));
 		P.bGhost = bGhost; P.Before.push_back(std::move(Row)); if (P.Before.size() > 60) P.Before.erase(P.Before.begin());
 	}
 	Pushes.clear();
@@ -166,5 +170,5 @@ void FRaceWatch::Save(const std::string& File)
 {
 	for (int32 i = 0; i < int32(Pairs.size()); ++i) EndOverlap(i);
 	if (Road.empty()) return;
-	std::ofstream(File) << "{" << Road << (Top.empty() ? "" : ",") << Top << ",\"who\":[" << Who << "],\"at\":[" << Samples << "],\"air\":[" << Air << "],\"events\":[" << Events << "],\"slow\":[" << Slow << "],\"inside\":[" << Inside << "],\"inside_steps\":[" << Longest << "],\"missed_end\":" << (bMissed ? "true" : "false") << "}";
+	std::ofstream(File) << "{" << Road << (Top.empty() ? "" : ",") << Top << ",\"who\":[" << Who << "],\"at\":[" << Samples << "],\"air\":[" << Air << "],\"events\":[" << Events << "],\"slow\":[" << Slow << "],\"inside\":[" << Inside << "],\"inside_steps\":[" << Longest << "],\"ghosts\":[" << Ghosts << "],\"missed_end\":" << (bMissed ? "true" : "false") << "}";
 }

@@ -25,11 +25,11 @@ private:
 	void Overlaps(const TArray<struct FRacer>& All, const struct FRacer& Me, float T, float Dt);
 	void EndOverlap(int32 Id);
 	void Crawl(UWorld* W, const struct FRacer& Me, float T);
-	struct FOverlap { bool bIn = false, bGhost = false, bWasGhost = false; float From = 0.f, S = 0.f, Until = 0.f, Seconds = 0.f, Deepest = 0.f, Closing = 0.f; int32 Together = 0, Frames = 0; std::string Name; std::vector<std::string> Before, Rows; };
+	struct FOverlap { bool bIn = false, bGhost = false; int32 How = 0; float GhostFrom = 0.f, GhostS = 0.f, From = 0.f, S = 0.f, Until = 0.f, Seconds = 0.f, Deepest = 0.f, Closing = 0.f; int32 Together = 0, Frames = 0; std::string Name; std::vector<std::string> Before, Rows; };
 	std::vector<FOverlap> Pairs;
 	std::vector<FPairPush> Pushes;
-	std::string Inside, Longest;
-	float LongestSeconds = 0.f;
+	std::string Inside, Longest, Ghosts;
+	float LongestSeconds = 0.f, BackAt = -99.f;
 	std::vector<FFlight> Flights;
 	FSeen Was;
 	bool bStarted = false;
