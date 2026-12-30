@@ -3439,7 +3439,7 @@ namespace
 	static void TestSkiKeepsItsSnowmansHead(const std::string&)
 	{
 		CheckMapEvent({ "Ski", 19, 40.f, 4.f,
-			[](const TSharedPtr<FJsonObject>& K) { return KeptYes(K, TEXT("head")) && KeptCount(K, TEXT("headGroove")) >= 9 && KeptNumber(K, TEXT("headGone")) > .05 && KeptCount(K, TEXT("headStuck")) >= 8 ? std::string() : std::string("no head on its way with somebody stuck to it"); },
+			[](const TSharedPtr<FJsonObject>& K) { return K->HasField(TEXT("sceneryDice")) && K->HasField(TEXT("schoolSlope")) && KeptYes(K, TEXT("head")) && KeptCount(K, TEXT("headGroove")) >= 9 && KeptNumber(K, TEXT("headGone")) > .05 && KeptCount(K, TEXT("headStuck")) >= 8 ? std::string() : std::string("no head on its way with somebody stuck to it"); },
 			[](const TSharedPtr<FJsonObject>& Then, const TSharedPtr<FJsonObject>& Later)
 			{
 				if (!KeptYes(Later, TEXT("head"))) return std::string("the head is gone");
@@ -3468,7 +3468,7 @@ namespace
 	static void TestMoonKeepsWhoFloats(const std::string&)
 	{
 		CheckMapEvent({ "Moon", 17, 24.f, 2.f,
-			[](const TSharedPtr<FJsonObject>& K) { return KeptCount(K, TEXT("floating")) >= 4 ? std::string() : std::string("nobody floats"); },
+			[](const TSharedPtr<FJsonObject>& K) { return K->HasField(TEXT("cowIn")) && K->HasField(TEXT("testFlight")) && KeptCount(K, TEXT("floating")) >= 4 ? std::string() : std::string("nobody floats"); },
 			[](const TSharedPtr<FJsonObject>& Then, const TSharedPtr<FJsonObject>& Later)
 			{
 				return KeptCount(Later, TEXT("floating")) >= KeptCount(Then, TEXT("floating")) ? std::string() : std::string("fewer float than before");
@@ -3480,7 +3480,7 @@ namespace
 	{
 		// Five seconds of approach, nine of rolling, then it stands.
 		CheckMapEvent({ "Airport", 21, 15.f + 9.f, 2.f,
-			[](const TSharedPtr<FJsonObject>& K) { return KeptNumber(K, TEXT("planeShows")) > 1. && !KeptYes(K, TEXT("planeStands")) && KeptCount(K, TEXT("bags")) > 0 ? std::string() : std::string("no plane rolling with suitcases out"); },
+			[](const TSharedPtr<FJsonObject>& K) { return K->HasField(TEXT("beltFlow0")) && K->HasField(TEXT("animalDice")) && KeptNumber(K, TEXT("planeShows")) > 1. && !KeptYes(K, TEXT("planeStands")) && KeptCount(K, TEXT("bags")) > 0 ? std::string() : std::string("no plane rolling with suitcases out"); },
 			[](const TSharedPtr<FJsonObject>& Then, const TSharedPtr<FJsonObject>& Later)
 			{
 				if (KeptCount(Later, TEXT("bags")) < KeptCount(Then, TEXT("bags"))) return std::string("suitcases are gone");
@@ -3491,7 +3491,7 @@ namespace
 	static void TestAirportKeepsFlight9AtItsGate(const std::string&)
 	{
 		CheckMapEvent({ "Airport", 21, 15.f + 18.f, 3.f,
-			[](const TSharedPtr<FJsonObject>& K) { return KeptYes(K, TEXT("planeStands")) && KeptCount(K, TEXT("bags")) > 0 ? std::string() : std::string("no plane at its gate"); },
+			[](const TSharedPtr<FJsonObject>& K) { return K->HasField(TEXT("queueAge")) && KeptYes(K, TEXT("planeStands")) && KeptCount(K, TEXT("bags")) > 0 ? std::string() : std::string("no plane at its gate"); },
 			[](const TSharedPtr<FJsonObject>& Then, const TSharedPtr<FJsonObject>& Later)
 			{
 				return KeptYes(Later, TEXT("planeStands")) && KeptCount(Later, TEXT("bags")) > 0 ? std::string() : std::string("the plane or its suitcases are gone");
@@ -3502,7 +3502,7 @@ namespace
 	{
 		CheckMapAfterEvent("Airport", 21, 15.f + 40.f, [](const TSharedPtr<FJsonObject>& K)
 		{
-			return KeptYes(K, TEXT("planeStands")) && KeptCount(K, TEXT("bags")) > 0 ? std::string() : std::string("plane parked: ") + (KeptYes(K, TEXT("planeStands")) ? "yes" : "no") + ", suitcases: " + std::to_string(KeptCount(K, TEXT("bags")));
+			return K->HasField(TEXT("queueAge")) && KeptYes(K, TEXT("planeStands")) && KeptCount(K, TEXT("bags")) > 0 ? std::string() : std::string("plane parked: ") + (KeptYes(K, TEXT("planeStands")) ? "yes" : "no") + ", suitcases: " + std::to_string(KeptCount(K, TEXT("bags")));
 		});
 	}
 

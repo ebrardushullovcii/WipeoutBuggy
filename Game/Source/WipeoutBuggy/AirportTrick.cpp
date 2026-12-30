@@ -113,6 +113,7 @@ public:
 		for (FBelt& B : Belts) { B.Flow = 1.f; B.BackUntil = B.RestUntil = 0.; B.bByHand = B.bPressed = false; }
 		StopQueue();
 		Grumpy.Reset(); SentBack.Reset(); Ride = FVector2f::ZeroVector;
+		QueueAge = QueueCheck = 0.; bQueueOpen = true; Waiting.Reset();
 		Animals.Reset();
 		King.Reset(); Board.Reset();
 		TakeAway();
@@ -352,6 +353,34 @@ public:
 			Belts[i].BackUntil = Run[i].Y > 0. ? Clock + FMath::Min(Run[i].Y, 3600.) : 0.;
 			Belts[i].RestUntil = Run[i].Z > 0. ? Clock + FMath::Min(Run[i].Z, 3600.) : 0.;
 		}
+		// The old belt list stores direction only. During a reversal the speed passes through zero.
+		for (int32 i = 0; i < Belts.Num(); ++i)
+		{
+			FBelt& B = Belts[i];
+			K(*FString::Printf(TEXT("beltFlow%d"), i), B.Flow, -1.f, 1.f);
+			K(*FString::Printf(TEXT("beltPhase%d"), i), B.Phase, 0.f, 8.f);
+			K(*FString::Printf(TEXT("beltPressed%d"), i), B.bPressed);
+			K(*FString::Printf(TEXT("beltManual%d"), i), B.bByHand);
+		}
+		Animals.Keep(K);
+		K(TEXT("beltRide"), Ride);
+		K.Who(TEXT("sentBack"), SentBack);
+		TMap<int32, double> Times;
+		if (!K.Reads()) for (const auto& G : Grumpy) Times.Add(G.Key, G.Value - Clock);
+		K.Who(TEXT("grumpy"), Times);
+		if (K.Reads()) for (const auto& G : Times) Grumpy.Add(G.Key, Clock + FMath::Clamp(G.Value, 0., 12.));
+		if (!K.Reads())
+		{
+			const FAttraction* A = Crowd().Attraction(QueueId);
+			bQueueOpen = A != nullptr;
+			QueueAge = A ? Clock - A->Began : 0.;
+			QueueCheck = A ? A->Next - Clock : 0.;
+			Waiting.Reset();
+			if (A) for (const FSurfer& S : Crowd().Surfers) if (!S.bDead && S.Lure == QueueId)
+				Waiting.Add(S.Id, FVector(S.LureUntil - Clock, S.LureStay, S.bLureThere ? 1. : 0.));
+		}
+		K(TEXT("queueOpen"), bQueueOpen); K(TEXT("queueAge"), QueueAge, 0., 3600.);
+		K(TEXT("queueCheck"), QueueCheck); K.Who(TEXT("queueGuests"), Waiting);
 		K(TEXT("planeShows"), Showing, 0.f, 3600.f); K(TEXT("planeStands"), bStands); K(TEXT("planeHitRest"), HitRest, -1e6f, 10.f);
 		K(TEXT("bagsDropped"), Dropped, 0, 1000);
 		K.List(TEXT("bags"), Bags, [](FMapKeep& One, FBag& B)
@@ -364,8 +393,21 @@ public:
 	{
 		for (FBag& B : Bags) if (B.Vel.Size() > 20000.) B.Vel = B.Vel.GetSafeNormal() * 20000.;
 		// A plane that isn't rolling stands at its gate, and one that rolls needs its event.
-		if (Showing > 0.f && (bStands || !IsEventOn()) && FindStop()) Arrived(bStands && IsEventOn(), false);
+		if (Showing > 0.f && (bStands || !IsEventOn()) && FindStop()) Arrived(bStands && IsEventOn() && bQueueOpen, false);
 		else if (Showing <= 0.f || !IsEventOn()) { Showing = 0.f; bStands = false; UseGrid(false); }
+		Car.Carry = FVector(Ride.X, Ride.Y, 0.);
+		if (FAttraction* A = Crowd().Attraction(QueueId))
+		{
+			A->Began = Now() - QueueAge; A->Next = Now() + QueueCheck;
+			for (const auto& Guest : Waiting)
+			{
+				FSurfer* S = Crowd().Find(Guest.Key);
+				if (!S || !Crowd().Lure(*S, QueueId, float(FMath::Clamp(Guest.Value.Y, 0., 600.)))) continue;
+				S->LureUntil = Now() + FMath::Clamp(Guest.Value.X, 0., 600.);
+				S->bLureThere = Guest.Value.Z > .5;
+				S->Mood = ESurferMood::Gather;
+			}
+		}
 	}
 
 	virtual void Lines(TArray<FMapLine>& Out) override
@@ -688,6 +730,9 @@ private:
 	UStaticMeshComponent* Model = nullptr;
 	TWeakObjectPtr<UInstancedStaticMeshComponent> Waiting;
 	TMap<int32, double> Grumpy;
+	TMap<int32, FVector> Waiting;
+	double QueueAge = 0., QueueCheck = 0.;
+	bool bQueueOpen = true;
 	/** Whoever has ridden backward on a belt in this round. */
 	TSet<int32> SentBack;
 	FVector2f Ride = FVector2f::ZeroVector, Start = FVector2f::ZeroVector, Stop = FVector2f::ZeroVector, Heading = FVector2f(-1.f, 0.f);
