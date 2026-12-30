@@ -4714,6 +4714,7 @@ namespace
 	}
 
 #include "RandomBuilding.inl"
+#include "ContinueMinute.inl"
 }
 
 int TestSaves(const std::string& Repo, const std::string& Maps, const std::string& OnlyCase)
@@ -4721,6 +4722,9 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 	MapsFolder = Maps;
 	FStage::Wake(Repo);
 	const bool bHaveMap = !Maps.empty() && FStage::LoadMap(Maps, TEXT("Coast"));
+
+	if (OnlyCase == "continue_minute")
+		return RunForked({ "continue_minute", true, ContinueMinute::Test }, Repo, false) ? 0 : 1;
 
 	const std::vector<FCase> Cases = {
 		{ "safefile_roundtrip", false, TestSafeFileRoundtrip },
