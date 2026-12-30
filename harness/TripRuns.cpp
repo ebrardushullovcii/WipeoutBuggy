@@ -28,6 +28,7 @@ namespace
 	{
 		FHarnessFiles::Saved = "/tmp/trips/" + std::to_string(getpid()) + "/";
 		FStage::Wake(Repo); FStage::LoadMap("", TEXT("Blank"));
+		FCommandLine::Set(FString::Printf(TEXT(" -DataDir=%s/data"), *FString(Repo.c_str()))); // the shop is asked before the level opens
 		if (std::getenv("TRIP_BOUGHT")) FTripBook::Get().BuyAll();
 		UWorld* W = FStage::Open(FString::Printf(TEXT("-TripSeed=%d%s"), Seed, *FString(Switches.c_str())), Seed); ARoadTrip* T = ARoadTrip::In(W); if (!T) return 1;
 		FTripBot Bot; Bot.Who = FName(FString(Who.c_str())); Bot.Dice.Initialize(Seed);

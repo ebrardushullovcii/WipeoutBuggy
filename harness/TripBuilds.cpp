@@ -86,7 +86,7 @@ namespace
 	int One(const std::string& Repo, const FPlan& Plan, int Seed, double Seconds)
 	{
 		FHarnessFiles::Saved = "/tmp/trips/" + std::to_string(getpid()) + "/";
-		Wake(Repo);
+		Wake(Repo); if (std::getenv("TRIP_BOUGHT")) FTripBook::Get().BuyAll();
 		const char* Car = std::getenv("TRIP_CAR") ? std::getenv("TRIP_CAR") : Plan.Car;
 		if (*Car && !FTripBook::Get().Pick("Car", FName(FString(Car)))) std::fprintf(stderr, "can't pick %s\n", Car);
 		if (const char* D = std::getenv("TRIP_DRIVER")) FTripBook::Get().Pick("Driver", FName(FString(D)));
@@ -94,7 +94,7 @@ namespace
 		FRunner Runner(Plan, Seed); FTripBot Bot; Bot.Who = FName(FString(Plan.Bot)); Bot.Dice.Initialize(Seed);
 		TMap<FName, int32> Seen; T->Meta.Decide = [&](const TArray<FTripCard>& Cards) { for (const FTripCard& C : Cards) ++Seen.FindOrAdd(C.Name); return Runner.Pick(Cards); };
 		float Lost = 0.f, Was = T->Health; int Minute = 0; std::string Minutes;
-		while (T->News.RoundSeconds < Seconds && !T->IsOver() && !T->bWonTrip && W->RealTimeSeconds < Seconds * 3)
+		while (T->News.RoundSeconds < Seconds && !T->IsOver() && (!T->bWonTrip || std::getenv("TRIP_ENDLESS")) && W->RealTimeSeconds < Seconds * 3)
 		{
 			Bot.Drive(*T, 1.f / 60.f); Runner.Style(*T, 1.f / 60.f); W->Step(1.f / 60.f);
 			if (T->Health < Was) Lost += Was - T->Health; Was = T->Health;
