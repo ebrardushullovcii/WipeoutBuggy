@@ -7,6 +7,7 @@
 #include "RoundGame.h"
 #include "TripFoes.h"
 #include "TripMeta.h"
+#include "HeldKeys.h"
 #include "TripScreens.h"
 #include "RoadTrip.generated.h"
 
@@ -31,7 +32,21 @@ class ATripController : public APlayerController
 {
 	GENERATED_BODY()
 public:
+	ATripController();
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	virtual bool InputKey(const FInputKeyEventArgs& Args) override;
+	/** Also while the trip stands still. */
+	virtual void PlayerTick(float Dt) override;
+	bool UsingGamepad() const { return bPadNow; }
+private:
+	FMenuPointer Pointer;
+	FHeldKeys Held;
+	FDelegateHandle WindowFocus;
+	FVector2f Looked = FVector2f::ZeroVector;
+	bool bPadNow = false, bMouseFree = false, bPageWas = false, bStickFree = false;
+	float StepWait = 0.f, SeenSpeed = -1.f;
+	double SeenHit = -100;
 };
 
 UCLASS()
@@ -100,6 +115,7 @@ private:
 	friend struct FTripStunts;
 	friend struct FTripMoney;
 	friend struct FTripPages;
+	friend struct FTripDeck;
 	/** Enemies and bosses, and what stays between trips. Whatever they need to remember goes into their own headers, not in here. */
 	FTripFoes Foes;
 	FTripMeta Meta;
@@ -147,6 +163,7 @@ private:
 	void OfferLevel();
 	void Choose(int32 Index);
 	bool Press(const FKey& Key);
+	void PauseTrip();
 	void Show(ETripPick About);
 	/** What the cards are about once every merge is answered. */
 	ETripPick Wanted = ETripPick::None;

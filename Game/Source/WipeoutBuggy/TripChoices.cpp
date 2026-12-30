@@ -2,6 +2,7 @@
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Engine/World.h"
+#include "GameSettings.h"
 #include "Kismet/GameplayStatics.h"
 #include "LootField.h"
 #include "TripSettings.h"
@@ -39,9 +40,6 @@ void ARoadTrip::Show(ETripPick About)
 	SelectedCard = 0;
 	Meta.Deal(*this, About);
 	for (const FTripCard& C : Meta.Cards(*this)) if (C.Kind == ETripCard::Weapon || C.Kind == ETripCard::Merge) Chests->PendingPreloads.AddUnique(C.Name);
-	int32 Best = 0;
-	for (const FTripCard& C : Meta.Cards(*this)) Best = FMath::Max(Best, C.bEvolves ? 2 : C.Rarity);
-	if (Best) Noise2D(Best > 1 ? "LootEpic" : "LootRare");
 	if (Meta.Decide) while (Chests->IsPicking()) Choose(FMath::Clamp(Meta.Decide(Meta.Cards(*this)), 0, FMath::Max(Meta.Cards(*this).Num() - 1, 0)));
 }
 
@@ -51,6 +49,7 @@ void ARoadTrip::Choose(int32 Index)
 	if (!Chests->Asks().IsEmpty())
 	{
 		if (Index < 0 || Index > FMath::Min(Chests->Asks().Num(), 3)) return;
+		Meta.Took = Index;
 		const FName Super = Index < Chests->Asks().Num() && Index < 3 ? Chests->Asks()[Index] : NAME_None;
 		{
 			// The first merge of its kind pays garage points in an ordinary round. A trip never touches that album.
@@ -76,46 +75,19 @@ void ARoadTrip::Choose(int32 Index)
 	Wanted = ETripPick::None;
 }
 
-bool ATripController::InputKey(const FInputKeyEventArgs& Args)
-{
-	if (Args.Event == IE_Pressed)
-		if (ARoadTrip* Trip = ARoadTrip::In(GetWorld()); Trip && Trip->Press(Args.Key)) return true;
-	return Super::InputKey(Args);
-}
-
 bool ARoadTrip::Press(const FKey& Key)
 {
 	if (!Chests || bStopping) return false;
+	if (Key == EKeys::LeftMouseButton) { if (!Pages.WantsMouse(*this)) return false; Pages.Click(*this); return true; }
 	if (Pages.IsOpen()) return Pages.Press(*this, Key);
 	const bool bBack = Key == EKeys::Escape || Key == EKeys::Gamepad_FaceButton_Right;
 	const bool bEnter = Key == EKeys::Enter || Key == EKeys::Gamepad_FaceButton_Bottom;
-	if (IsOver() || bAtFinish || bPauseTrip)
-	{
-		if (bEnter && (bAtFinish || bPauseTrip))
-		{
-			bAtFinish = bPauseTrip = bSaved = false;
-			Noise2D("BuildClose");
-			UGameplayStatics::SetGamePaused(this, false);
-			return true;
-		}
-		if (Key == EKeys::G || Key == EKeys::Gamepad_FaceButton_Left) { Pages.Open(*this); return true; }
-		if (bEnter || Key == EKeys::R || Key == EKeys::Gamepad_FaceButton_Top)
-		{
-			bStopping = StartTrip(GetWorld());
-			return true;
-		}
-		if (bBack)
-		{
-			bStopping = true;
-			UGameplayStatics::SetGamePaused(this, false);
-			UGameplayStatics::OpenLevel(this, TEXT("/Game/Maps/Coast"));
-			return true;
-		}
-	}
+	if (FTripPages::IsStopped(*this)) return Pages.PressStop(*this, Key);
 	if (Chests->IsPicking())
 	{
 		const int32 Count = Meta.Cards(*this).Num();
 		if (!Count) return false;
+		if (!Pages.Deck.IsReady()) return true;
 		if (Key == EKeys::Left || Key == EKeys::Gamepad_DPad_Left) { SelectedCard = (SelectedCard + Count - 1) % Count; Noise2D("Click"); }
 		else if (Key == EKeys::Right || Key == EKeys::Gamepad_DPad_Right) { SelectedCard = (SelectedCard + 1) % Count; Noise2D("Click"); }
 		else if (Key == EKeys::P || Key == EKeys::Gamepad_FaceButton_Left)
@@ -130,7 +102,7 @@ bool ARoadTrip::Press(const FKey& Key)
 		}
 		else if (Key == EKeys::R || Key == EKeys::Gamepad_FaceButton_Top) { if (Meta.Roll(*this)) { SelectedCard = 0; Noise2D("LootOpen"); } else Noise2D("Denied"); }
 		else if (Key == EKeys::X || Key == EKeys::Gamepad_LeftShoulder) { if (Meta.Throw(*this, SelectedCard)) { SelectedCard = FMath::Min(SelectedCard, Meta.Cards(*this).Num() - 1); Noise2D("Click"); } else Noise2D("Denied"); }
-		else if (bEnter) Choose(SelectedCard);
+		else if (bEnter || Key == EKeys::SpaceBar) Choose(SelectedCard);
 		else if (Key == EKeys::One) Choose(0);
 		else if (Key == EKeys::Two) Choose(1);
 		else if (Key == EKeys::Three) Choose(2);
@@ -139,13 +111,13 @@ bool ARoadTrip::Press(const FKey& Key)
 		return true;
 	}
 	// The car's own trick. It says no by itself when it isn't ready.
-	if (Key == EKeys::F || Key == EKeys::Gamepad_LeftShoulder) { Trick.Press(*this); return true; }
+	if (Key == FGameSettings::Get().KeyOf(EAct::Trick, false) || Key == FGameSettings::Get().KeyOf(EAct::Trick, true)) { Trick.Press(*this); return true; }
 	if (bBack || Key == EKeys::Gamepad_Special_Right)
 	{
-		bPauseTrip = true;
-		Noise2D("BuildOpen");
-		UGameplayStatics::SetGamePaused(this, true);
+		PauseTrip();
 		return true;
 	}
 	return false;
 }
+
+void ARoadTrip::PauseTrip() { bPauseTrip = true; Noise2D("BuildOpen"); UGameplayStatics::SetGamePaused(this, true); }

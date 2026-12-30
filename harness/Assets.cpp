@@ -29,6 +29,13 @@ static void Bump(const FString& Path, UStaticMesh* M)
 
 UObject* FindAsset_(const FString& Path, UClass* Want)
 {
+	// Pictures of the screens, while somebody wants to see them. See SlateTape.cpp. A name may come in the spelling somebody else gave it first, so only its letters count. What was asked for before that isn't gone for good.
+	if (Path.StartsWith(TEXT("/Game/Art/Screens/")))
+	{
+		static std::map<std::string, UObject*> Shown; const std::string Name = ToUtf8(*FPaths::GetExtension(Path).ToLower()); if (const auto It = Shown.find(Name); It != Shown.end()) return It->second;
+		const auto Is = FSlateTape::Pictures.find(Name); if (Is == FSlateTape::Pictures.end()) return nullptr;
+		UTexture2D* T = NewObject<UTexture2D>(nullptr, FName(*FPaths::GetExtension(Path))); T->Data_.SizeX = Is->second.X; T->Data_.SizeY = Is->second.Y; return Shown[Name] = T;
+	}
 	static std::map<std::string, UObject*> Known; const std::string P = ToUtf8(*Path); if (const auto It = Known.find(P); It != Known.end()) return It->second;
 	UObject*& Out = Known[P];
 	if (Path.StartsWith(TEXT("/Game/Art/Towers/"))) { UStaticMesh* M = NewObject<UStaticMesh>(nullptr, FName(*FPaths::GetExtension(Path))); Bump(Path, M); return Out = M; }
@@ -62,6 +69,7 @@ bool HasAsset_(const FString& Path)
 	if (Path.StartsWith(TEXT("/Game/Maps/"))) return true;
 	if (Path == TEXT("/Game/Art/Driver/Driver") || (Path.StartsWith(TEXT("/Game/Art/Drivers/")) && Path.EndsWith(TEXT("/Driver")))) return true;
 	if (Path == TEXT("/Game/Art/Car/Body") || (Path.StartsWith(TEXT("/Game/Art/Cars/")) && Path.EndsWith(TEXT("/Body")))) return true;
+	if (Path.StartsWith(TEXT("/Game/Art/Screens/"))) return FSlateTape::Pictures.count(ToUtf8(*FPaths::GetCleanFilename(Path))) > 0;
 	return false;
 }
 

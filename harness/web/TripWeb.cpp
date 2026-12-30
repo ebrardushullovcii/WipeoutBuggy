@@ -100,6 +100,10 @@ OUT int trip_step(float Dt, float Gas, float Steer, int Boost, int Drift)
 	FStage::World->Step(Dt);
 	if (FStage::bQuit) { Trip = nullptr; return 0; }
 	Count();
+	// The game plays this when its own cards turn round. Here the page draws them.
+	static bool bWas = false; const bool bIs = Trip->Loot() && Trip->Loot()->IsPicking();
+	if (bIs && !bWas) { int32 Best = 0; for (const FTripCard& C : Trip->Meta.Cards(*Trip)) Best = FMath::Max(Best, C.bEvolves ? 2 : C.Rarity); if (Best) Trip->Noise2D(Best > 1 ? "LootEpic" : "LootRare"); }
+	bWas = bIs;
 	return 1;
 }
 

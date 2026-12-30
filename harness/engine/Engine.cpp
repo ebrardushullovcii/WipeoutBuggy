@@ -205,6 +205,20 @@ bool APlayerController::SetPause(bool b, TDelegate<bool()> D) { UWorld* W = GetW
 bool APlayerController::IsPaused() const { return GetWorld()->IsPaused(); }
 APawn* AHUD::GetOwningPawn() const { APlayerController* C = GetOwningPlayerController(); return C ? C->GetPawn() : nullptr; }
 static FTransform CameraAt(const APlayerController* C) { AActor* A = C ? C->GetViewTarget() : nullptr; if (!A) return FTransform(); if (auto* K = A->FindComponentByClass<UCameraComponent>()) return K->GetComponentTransform(); return A->GetActorTransform(); }
+FMatrix FSceneViewProjectionData::Lens_(const FVector& Eye, const FRotator& Way, double Fov)
+{
+	const FMatrix Axes = FRotationMatrix(Way); const FVector F = Axes.GetScaledAxis(EAxis::X), R = Axes.GetScaledAxis(EAxis::Y), U = Axes.GetScaledAxis(EAxis::Z);
+	const double T = std::tan(FMath::DegreesToRadians(Fov * .5)); const FVector X = R * (1. / T), Y = U * (1920. / 1080. / T); FMatrix M;
+	const double Col[4][4] = { { X.X, X.Y, X.Z, -(X | Eye) }, { Y.X, Y.Y, Y.Z, -(Y | Eye) }, { 0, 0, 0, 10 }, { F.X, F.Y, F.Z, -(F | Eye) } };
+	for (int c = 0; c < 4; ++c) for (int r = 0; r < 4; ++r) M.M[r][c] = Col[c][r];
+	return M;
+}
+bool ULocalPlayer::GetProjectionData(FViewport*, FSceneViewProjectionData& Out, int32) const
+{
+	if (!FSlateTape::On || !PlayerController || !PlayerController->PlayerCameraManager) return false;
+	Out.All_ = FSceneViewProjectionData::Lens_(PlayerController->PlayerCameraManager->GetCameraLocation(), PlayerController->PlayerCameraManager->GetCameraRotation(), PlayerController->PlayerCameraManager->GetFOVAngle());
+	return true;
+}
 FVector APlayerCameraManager::GetCameraLocation() const { return CameraAt(Of_).T; } FRotator APlayerCameraManager::GetCameraRotation() const { return CameraAt(Of_).R.Rotator(); }
 
 // ---- time

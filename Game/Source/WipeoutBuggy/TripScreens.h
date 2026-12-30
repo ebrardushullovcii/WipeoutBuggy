@@ -1,12 +1,15 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "MenuPointer.h"
+#include "RaceSettings.h"
+#include "SignKit.h"
+#include "TripDeck.h"
 
 class ARoadTrip;
 struct FKey;
-namespace Sign { class FPainter; }
 
-/** The pages of Road Trip besides driving: the garage before a trip, with the challenges and records. ARoadTrip holds one as Pages. The painting is in TripScreens.cpp too. */
+/** The pages of Road Trip besides driving: the garage before a trip, the cards, the pause and the end. ARoadTrip holds one as Pages. The garage is in TripScreens.cpp, the pause and the end in TripStop.cpp and the cards in TripDeck.cpp. */
 struct FTripPages
 {
 	enum EPage : uint8 { Cars, Drivers, Weapons, Shop, Goals, Records, Count };
@@ -18,13 +21,25 @@ struct FTripPages
 	void Open(ARoadTrip& Trip, EPage At = Cars);
 	/** True when the page took the key. */
 	bool Press(ARoadTrip& Trip, const FKey& Key);
-	void Paint(const Sign::FPainter& P, const ARoadTrip& Trip, float W, float H) const;
+	void Paint(const Sign::FPainter& P, ARoadTrip& Trip, float W, float H);
 
-	/** The cards on the table, and what the car carries: these two are for the screen while driving. */
-	static void Cards(const Sign::FPainter& P, const ARoadTrip& Trip, float W, float H);
-	static void Carried(const Sign::FPainter& P, const ARoadTrip& Trip, float W, float H, bool bAll);
 	/** The pause and the end of a trip. */
-	static void Stop(const Sign::FPainter& P, const ARoadTrip& Trip, float W, float H);
+	static bool IsStopped(const ARoadTrip& Trip);
+	void Stop(const Sign::FPainter& P, ARoadTrip& Trip, float W, float H);
+	bool PressStop(ARoadTrip& Trip, const FKey& Key);
+
+	/** Every picture, in the time of the screen. */
+	void Tick(ARoadTrip& Trip, double Now);
+	/** Something is up that can be clicked. */
+	bool WantsMouse(const ARoadTrip& Trip) const;
+	/** In design pixels. */
+	void MouseMoved(ARoadTrip& Trip, FVector2f At);
+	void Click(ARoadTrip& Trip);
+
+	FTripDeck Deck;
+	Sign::FSpots Spots;
+	/** The settings page of the race's pause, because the round's belongs to the round's menus. */
+	FRaceSettings Settings;
 
 private:
 	void Turn(int32 Way);
@@ -32,7 +47,27 @@ private:
 	int32 Columns() const;
 	void Drive(ARoadTrip& Trip);
 
+	void Pause(const Sign::FPainter& P, ARoadTrip& Trip, float W, float H);
+	void Won(const Sign::FPainter& P, ARoadTrip& Trip, float W, float H);
+	void Wrecked(const Sign::FPainter& P, ARoadTrip& Trip, float W, float H);
+	void Found(const Sign::FPainter& P, const ARoadTrip& Trip, FVector2f At, bool bBelow) const;
+	void Question(const Sign::FPainter& P, const ARoadTrip& Trip, float W, float H);
+	void Ask(const FString& Title, const FString& Yes, TFunction<void()> Act);
+	void GoOn(ARoadTrip& Trip);
+	void Again(ARoadTrip& Trip);
+	void Leave(ARoadTrip& Trip);
+
 	EPage Page = Cars;
 	int32 Selected = 0;
 	bool bOpen = false;
+
+	/** Before starting over or leaving: what's lost and what stays. */
+	struct FAsk { FString Title, Go; TFunction<void()> Yes; };
+	FAsk Asked;
+	FName Before;
+	FVector2f Mouse = FVector2f(-1.f, -1.f);
+	double Now = 0, PageAt = -100;
+	/** 1 pause, 2 won, 3 wrecked, 4 the garage. */
+	uint8 Was = 0;
+	float Soft = 0.f;
 };

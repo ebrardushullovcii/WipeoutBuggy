@@ -65,6 +65,8 @@ namespace
 			[] { return Throws; }, [](double V) { Throws = int32(V); }).Starts(2).EveryCar();
 		P.Number(TEXT("Prizes in a chest at least"), TEXT(""), "TripPrizes", 1, 1, 5, 0,
 			[] { return Prizes; }, [](double V) { Prizes = int32(V); }).Starts(1).EveryCar();
+		P.Switch(TEXT("Clock and level always on the screen"), "TripClock",
+			[] { return bClock; }, [](bool b) { bClock = b; }).Starts(1).EveryCar();
 		P.Action(TEXT("Open the garage: car, driver, first weapon, challenges"), [Trip, Me] { if (ARoadTrip* T = Trip()) { if (Me->IsOpen()) Me->Key(EKeys::F1); T->Screens().Open(*T); } }, []
 		{
 			const FTripBook& Book = FTripBook::Get();

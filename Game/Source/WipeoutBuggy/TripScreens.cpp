@@ -6,182 +6,20 @@
 #include "Kismet/GameplayStatics.h"
 #include "LootScreen.h"
 #include "RoadTrip.h"
-#include "SignKit.h"
 #include "TripBook.h"
 #include "TripSettings.h"
+#include "TripSigns.h"
 
-using namespace Sign;
+using namespace TripSigns;
 
 namespace
 {
 	const TCHAR* PageNames[] = { TEXT("Cars"), TEXT("Drivers"), TEXT("First weapon"), TEXT("Shop"), TEXT("Challenges"), TEXT("Records") };
 
-	FString Watch(float Seconds)
-	{
-		const int32 N = FMath::Max(0, int32(Seconds));
-		return FString::Printf(TEXT("%d:%02d"), N / 60, N % 60);
-	}
-
-	FLinearColor KindColor(ETripCard Kind)
-	{
-		switch (Kind)
-		{
-		case ETripCard::Weapon: return Red;
-		case ETripCard::Effect: return Teal;
-		case ETripCard::Stunt: return Hex(0xD9620F);
-		case ETripCard::Souvenir: return Hex(0x7A3FC0);
-		case ETripCard::Rule: return DarkRed;
-		case ETripCard::TuneUp: return NavyLight;
-		case ETripCard::Merge: return Hex(0x7A3FC0);
-		case ETripCard::Keep: return NavyLight;
-		}
-		return Navy;
-	}
-
-	/** As large as it fits, and never larger than Px. */
-	float Fit(const FString& S, EFont Face, float Px, float Width) { return FMath::Min(Px, Px * Width / FMath::Max(1.f, Measure(S, Font(Face, Px)).X)); }
-
-	/** Wrapped text that gets smaller before it runs out of its box. */
-	void Block(const FPainter& P, const FString& S, FVector2f At, FVector2f Box, EFont Face, float Px, const FLinearColor& Color, EAlign Align)
-	{
-		while (Px > 15.f && LineCount(S, Box.X, Font(Face, Px)) * Px * 1.2f > Box.Y) Px -= 1.f;
-		P.Wrapped(S, At, Box.X, Face, Px, Color, 1.2f, Align);
-	}
-
-	/** Its picture, or a badge in the colour of its kind until it has one. */
-	void Badge(const FPainter& P, FName Name, ETripCard Kind, FVector2f Mid, float Size)
-	{
-		if (const FString Icon = FLootScreen::Icon(Name); !Name.IsNone() && HasPicture(Icon)) { P.Image(Icon, Mid - FVector2f(Size, Size) * .5f, { Size, Size }); return; }
-		P.Circle(Mid, Size * .46f, KindColor(Kind), Size * .035f, Ink);
-		P.Star(Mid, Size * .28f, Kind == ETripCard::Keep ? Cream : Mustard);
-	}
-
-	/** Small round lights: this many of so many. */
-	void Dots(const FPainter& P, FVector2f At, int32 On, int32 Of) { for (int32 i = 0; i < Of; ++i) P.Circle(At + FVector2f(i * 19.f, 0.f), 6.5f, i < On ? Mustard : Empty, 2.f, Ink); }
-
 	/** 1.6 seconds, but 12,000 metres. */
 	FString Tally(float V, bool bSmall) { return bSmall ? FString::Printf(TEXT("%.1f"), V) : Number(FMath::FloorToInt(V)); }
 
 	void Hints(const FPainter& P, const FString& Line, float W, float Y) { P.Text(Line, { W * .5f, Y }, EFont::ExtraBold, 26, Cream, EAlign::Center, 4); }
-}
-
-// ---------------------------------------------------------------- the cards
-
-void FTripPages::Cards(const FPainter& P, const ARoadTrip& R, float W, float H)
-{
-	const FTripMeta& Meta = R.Meta;
-	const TArray<FTripCard>& Deck = Meta.Cards(R);
-	const int32 N = Deck.Num();
-	if (!N) return;
-	const bool bAll = Meta.TakesAll();
-	const float Gap = N > 4 ? 36.f : 30.f, Width = FMath::Min(N > 3 ? 403.f : 464.f, (W - 90.f - Gap * (N - 1)) / N), High = 520.f;
-	const float Mid = W * .5f, Y = H * .5f - 266.f;
-	P.Fill({ 0, 0 }, { W, H }, Ink.CopyWithNewOpacity(.74f));
-	P.Text(Meta.Heading().ToUpper(), { Mid, Y - 130 }, EFont::Sign, Fit(Meta.Heading().ToUpper(), EFont::Sign, 81, W - 120.f), Mustard, EAlign::Center, 7, 5);
-	for (int32 i = 0; i < N; ++i)
-	{
-		const FTripCard& C = Deck[i];
-		const float Left = Mid + (i - (N - 1) * .5f) * (Width + Gap) - Width * .5f, X = Left + Width * .5f, In = Width - 48.f;
-		const bool bHot = bAll || i == R.SelectedCard;
-		P.Plate(EPlate::Cream, { Left, Y }, { Width, High });
-		if (bHot) P.FocusRing({ Left, Y }, { Width, High }, 22, C.Rarity > 1 ? Purple : C.Rarity ? WaterLight : Mustard);
-		const FString Detail = C.Detail.ToUpper();
-		P.Fill({ Left + 20.f, Y + 20.f }, { Width - 40.f, 42.f }, C.bEvolves ? Purple : KindColor(C.Kind), 12.f);
-		P.Text(Detail, { X, Y + 27.f }, EFont::Black, Fit(Detail, EFont::Black, 23, In - 12.f), Cream, EAlign::Center);
-		Badge(P, C.Name, C.Kind, { X, Y + 146.f }, 148.f);
-		P.Text(C.Title, { X, Y + 230.f }, EFont::Sign, Fit(C.Title, EFont::Sign, 38, In), Navy, EAlign::Center);
-		Block(P, C.What, { Left + 24.f, Y + 290.f }, { In, 116.f }, EFont::Bold, 23, Ink, EAlign::Center);
-		if (!C.GoesWith.IsEmpty()) Block(P, C.GoesWith, { Left + 24.f, Y + 412.f }, { In, 52.f }, EFont::ExtraBold, 20, C.bEvolves ? Purple : Teal, EAlign::Center);
-		if (!R.Pocket.IsNone() && R.Pocket == C.Name) { P.Outlined({ X - 58.f, Y - 24.f }, { 116.f, 40.f }, DarkRed, 12.f); P.Text(TEXT("HELD"), { X, Y - 18.f }, EFont::Black, 23, Cream, EAlign::Center); }
-		if (bAll) { P.Piece(TEXT("check"), { X - 28.f, Y + High - 34.f }, { 56, 56 }); continue; }
-		P.Circle({ X, Y + High - 4.f }, 34, bHot ? Mustard : Navy, 5, Ink);
-		P.Text(FString::FromInt(i + 1), { X, Y + High - 26.f }, EFont::Black, 33, bHot ? Ink : Cream, EAlign::Center);
-	}
-	FString Line = bAll ? FString(P.bPad ? TEXT("A   All yours, drive on") : TEXT("Enter   All yours, drive on")) : (P.bPad ? FString(TEXT("D-pad  Browse      A  Take")) : FString::Printf(TEXT("1 to %d  Take      Arrows  Browse"), N));
-	if (Meta.About() == ETripPick::Level) Line += P.bPad ? TEXT("      X  Hold for next time") : TEXT("      P  Hold for next time");
-	Hints(P, Line, W, Y + High + 56.f);
-	if (Meta.About() == ETripPick::Level && (Meta.RollsLeft() || Meta.ThrowsLeft()))
-	{
-		const FString More = FString::Printf(TEXT("%s  New cards, %d left      %s  Never again, %d left"), P.bPad ? TEXT("Y") : TEXT("R"), Meta.RollsLeft(), P.bPad ? TEXT("LB") : TEXT("X"), Meta.ThrowsLeft());
-		P.Text(More, { Mid, Y + High + 100.f }, EFont::ExtraBold, 24, Mustard, EAlign::Center, 4);
-	}
-}
-
-// ---------------------------------------------------------------- what the car carries
-
-void FTripPages::Carried(const FPainter& P, const ARoadTrip& R, float W, float H, bool bAll)
-{
-	const FTripMeta& Meta = R.Meta;
-	const FLoadout& Load = R.Arms()->Load;
-	float Y = 164.f;
-	for (const FTripHas& S : Meta.Stunted)
-	{
-		const FString Title = TripCards::Title(Load, S.Name);
-		P.Fill({ 28, Y }, { 300, 46 }, Navy.CopyWithNewOpacity(.86f), 12.f);
-		P.Text(Title, { 44, Y + 8 }, EFont::ExtraBold, Fit(Title, EFont::ExtraBold, 22, 196.f), Cream);
-		Dots(P, { 268, Y + 23 }, S.Count, FTripMeta::StuntLevels);
-		// How close it is to going off.
-		const float Share = S.Name == "CloseShave" ? float(Meta.Stunts.Shaves) / FMath::Max(Meta.Stunts.ShavesNeeded, 1) : S.Name == "Doughnut" ? Meta.Stunts.Circle : S.Name == "Snowball" ? Meta.Stunts.Snow : S.Name == "BunnyHop" ? FMath::Min(Meta.Stunts.Damage() / 2.2f, 1.f) : -1.f;
-		if (Share > .01f) P.Fill({ 32, Y + 39 }, { 292.f * FMath::Min(Share, 1.f), 5 }, Mustard, 2.f);
-		Y += 53.f;
-	}
-	for (const FTripHas& S : Meta.Rules)
-	{
-		P.Text(TripCards::Title(Load, S.Name), { 44, Y + 2 }, EFont::ExtraBold, 21, Mustard, EAlign::Left, 4);
-		Y += 30.f;
-	}
-	if (!bAll || Meta.Souvenirs.IsEmpty()) return;
-	const FLinearColor Dark = Navy.CopyWithNewOpacity(.92f);
-	const int32 N = FMath::Min(Meta.Souvenirs.Num(), 24);
-	const float X = W - 390.f, Top = 226.f;
-	P.Fill({ X, Top }, { 362, 56.f + N * 28.f }, Dark, 14.f);
-	P.Text(TEXT("Souvenirs"), { X + 22, Top + 10 }, EFont::Sign, 28, Mustard);
-	for (int32 i = 0; i < N; ++i)
-	{
-		const FTripHas& S = Meta.Souvenirs[i];
-		P.Text(TripCards::Title(Load, S.Name), { X + 22, Top + 48.f + i * 28.f }, EFont::Bold, 21, Cream);
-		if (S.Count > 1) P.Text(FString::Printf(TEXT("x%d"), S.Count), { X + 340, Top + 48.f + i * 28.f }, EFont::Black, 21, Mustard, EAlign::Right);
-	}
-}
-
-// ---------------------------------------------------------------- the pause and the end
-
-void FTripPages::Stop(const FPainter& P, const ARoadTrip& R, float W, float H)
-{
-	const float Mid = W * .5f;
-	const FTripBook& Book = FTripBook::Get();
-	const TArray<FTripGoal> Fresh = Book.Fresh();
-	FTripGoal Next;
-	const bool bEnd = !R.bPauseTrip, bNext = Book.Closest(Next);
-	const int32 Lines = FMath::Min(Fresh.Num(), 4);
-	const float High = 446.f + (Lines ? 46.f + Lines * 38.f : 0.f) + (bNext ? 104.f : 0.f), Y = (H - High) * .5f;
-	P.Fill({ 0, 0 }, { W, H }, Ink.CopyWithNewOpacity(.62f));
-	P.Plate(EPlate::Rivets, { Mid - 540, Y }, { 1080, High });
-	P.Text(R.bPauseTrip ? TEXT("PIT STOP") : R.bAtFinish ? TEXT("ROAD TRIP COMPLETE!") : TEXT("WIPED OUT!"), { Mid, Y + 34 }, EFont::Sign, 73, Mustard, EAlign::Center, 5);
-	P.Text(FString::Printf(TEXT("%s    /    %d KOs    /    Level %d"), *Watch(R.News.RoundSeconds), R.News.Kills, R.Rank), { Mid, Y + 150 }, EFont::Black, 37, Cream, EAlign::Center);
-	P.Text(FString::Printf(TEXT("%d bosses    /    %d postcards    /    Best %d KOs"), R.BossCount, int32(FMath::CountBits(uint32(R.SeenZones))), FMath::Max(R.Record, R.News.Kills)), { Mid, Y + 212 }, EFont::Bold, 28, Foam, EAlign::Center);
-	P.Text(FString::Printf(TEXT("+%s gas money    /    %s to spend"), *Number(R.Meta.MoneyNow()), *Number(Book.Money())), { Mid, Y + 258 }, EFont::ExtraBold, 28, Mustard, EAlign::Center);
-	float At = Y + 316.f;
-	if (Lines)
-	{
-		P.Text(Fresh.Num() == 1 ? TEXT("Challenge done") : TEXT("Challenges done"), { Mid, At }, EFont::Sign, 30, Mustard, EAlign::Center);
-		At += 44.f;
-		for (int32 i = 0; i < Lines; ++i)
-		{
-			const FString Line = Fresh[i].Title + (TripSettings::bChallenges ? TEXT("   /   ") + Fresh[i].Opens : TEXT("   /   ") + Fresh[i].What);
-			P.Text(Line, { Mid, At }, EFont::ExtraBold, Fit(Line, EFont::ExtraBold, 25, 980.f), Cream, EAlign::Center);
-			At += 38.f;
-		}
-	}
-	if (bNext)
-	{
-		const FString Line = TEXT("Almost:  ") + Next.Title + TEXT("   /   ") + Next.What;
-		P.Text(Line, { Mid, At + 10.f }, EFont::Bold, Fit(Line, EFont::Bold, 26, 980.f), Cream, EAlign::Center);
-		P.Bar({ Mid - 300, At + 54.f }, { 600, 24 }, Next.Now / FMath::Max(Next.Need, .001f), Mustard, 8, true);
-	}
-	const FString Go = R.IsOver() ? TEXT("New trip") : R.bAtFinish ? TEXT("Drive forever") : TEXT("Resume");
-	const FString Keys = P.bPad ? TEXT("A  ") + Go + (bEnd && R.IsOver() ? TEXT("") : TEXT("       Y  New trip")) + TEXT("       X  Garage       B  Title") : TEXT("Enter  ") + Go + (bEnd && R.IsOver() ? TEXT("") : TEXT("       R  New trip")) + TEXT("       G  Garage       Esc  Title");
-	P.Text(Keys, { Mid, Y + High - 76.f }, EFont::ExtraBold, 28, Cream, EAlign::Center);
 }
 
 // ---------------------------------------------------------------- the garage
@@ -275,10 +113,13 @@ bool FTripPages::Press(ARoadTrip& Trip, const FKey& Key)
 	return true;
 }
 
-void FTripPages::Paint(const FPainter& P, const ARoadTrip& Trip, float W, float H) const
+void FTripPages::Paint(const FPainter& P, ARoadTrip& Trip, float W, float H)
 {
 	const FTripBook& Book = FTripBook::Get();
 	const float Mid = W * .5f, Left = Mid - 900.f, Top = 218.f;
+	ARoadTrip* T = &Trip;
+	// A click picks what it's on, and once more takes it, like Enter.
+	const auto Tile = [this, T](int32 i, FVector2f At, FVector2f Size) { Spots.Add({ FName(*FString::Printf(TEXT("Tile%d"), i)), At, Size, [this, T, i] { Selected = i; Press(*T, EKeys::Enter); }, true }); };
 	P.Fill({ 0, 0 }, { W, H }, Ink.CopyWithNewOpacity(.9f));
 	P.Text(TEXT("PACK FOR THE ROAD TRIP"), { Mid, 22 }, EFont::Sign, 62, Mustard, EAlign::Center, 6, 4);
 	for (int32 i = 0; i < Count; ++i)
@@ -286,6 +127,7 @@ void FTripPages::Paint(const FPainter& P, const ARoadTrip& Trip, float W, float 
 		const FVector2f At(Mid + (i - Count * .5f) * 262.f + 8.f, 118.f);
 		P.Plate(i == Page ? EPlate::Mustard : EPlate::Navy, At, { 246, 66 });
 		P.Text(PageNames[i], At + FVector2f(123, 16), EFont::Sign, 26, i == Page ? Ink : Cream, EAlign::Center);
+		Spots.Add({ FName(*FString::Printf(TEXT("Tab%d"), i)), At, { 246, 66 }, [this, i] { Turn(i - int32(Page)); }, true });
 	}
 	P.Text(P.bPad ? TEXT("LB") : TEXT("Q"), { Mid - Count * 131.f - 34.f, 134 }, EFont::Black, 30, Cream, EAlign::Center);
 	P.Text(P.bPad ? TEXT("RB") : TEXT("E"), { Mid + Count * 131.f + 34.f, 134 }, EFont::Black, 30, Cream, EAlign::Center);
@@ -302,6 +144,7 @@ void FTripPages::Paint(const FPainter& P, const ARoadTrip& Trip, float W, float 
 			const FVector2f At(Left + (i % Wide) * 607.f, Top + (i / Wide - First) * 122.f), Size(586, 110);
 			P.Plate(G.IsFull() ? EPlate::Teal : EPlate::Navy, At, Size);
 			if (i == Selected) P.FocusRing(At, Size);
+			Tile(i, At, Size);
 			// Cars have their picture from the garage, and everything else one of its own.
 			const FString Key = G.Key.ToString(), Icon = G.Kind == "Car" ? TEXT("car-") + FLootScreen::Icon(FName(*Key.RightChop(4))) : TEXT("shop-") + FLootScreen::Icon(G.Kind == "Tuning" ? FName("Tuning") : G.Key);
 			const float In = HasPicture(Icon) ? 112.f : 24.f, Wide1 = G.Kind == "Car" ? 430.f - In : 440.f - In;
@@ -355,7 +198,7 @@ void FTripPages::Paint(const FPainter& P, const ARoadTrip& Trip, float W, float 
 	}
 
 	const TArray<FTripChoice> All = Page == Cars ? Book.Cars() : Page == Drivers ? Book.Drivers() : Book.Weapons();
-	const float Grid = 1260.f, Space = 14.f, Tile = (Grid - Space * (Wide - 1)) / Wide, High = Page == Weapons ? 162.f : 226.f;
+	const float Grid = 1260.f, Space = 14.f, TileW = (Grid - Space * (Wide - 1)) / Wide, High = Page == Weapons ? 162.f : 226.f;
 	const int32 Rows = FMath::FloorToInt((H - Top - 130.f) / (High + Space)), First = FMath::Clamp(Selected / Wide - Rows / 2, 0, FMath::Max(0, (All.Num() + Wide - 1) / Wide - Rows));
 	const auto Face = [this](const FPainter& Q, const FTripChoice& C, FVector2f At, FVector2f Box)
 	{
@@ -369,13 +212,14 @@ void FTripPages::Paint(const FPainter& P, const ARoadTrip& Trip, float W, float 
 	for (int32 i = First * Wide; i < FMath::Min(All.Num(), (First + Rows) * Wide); ++i)
 	{
 		const FTripChoice& C = All[i];
-		const FVector2f At(Left + (i % Wide) * (Tile + Space), Top + (i / Wide - First) * (High + Space)), Size(Tile, High);
+		const FVector2f At(Left + (i % Wide) * (TileW + Space), Top + (i / Wide - First) * (High + Space)), Size(TileW, High);
 		P.Plate(C.bPicked ? EPlate::Teal : EPlate::Navy, At, Size);
 		if (i == Selected) P.FocusRing(At, Size);
-		Face(P, C, At + FVector2f(16, 12), { Tile - 32, High - 62 });
-		P.Text(C.Title, At + FVector2f(Tile * .5f, High - 42), EFont::ExtraBold, Fit(C.Title, EFont::ExtraBold, 22, Tile - 24), C.bOpen ? Cream : Foam.CopyWithNewOpacity(.6f), EAlign::Center);
-		if (!C.bOpen) P.Image(TEXT("lock"), At + FVector2f(Tile * .5f - 36, High * .5f - 60), { 72, 72 });
-		if (C.bPicked) P.Piece(TEXT("check"), At + FVector2f(Tile - 46, 8), { 38, 38 });
+		Tile(i, At, Size);
+		Face(P, C, At + FVector2f(16, 12), { TileW - 32, High - 62 });
+		P.Text(C.Title, At + FVector2f(TileW * .5f, High - 42), EFont::ExtraBold, Fit(C.Title, EFont::ExtraBold, 22, TileW - 24), C.bOpen ? Cream : Foam.CopyWithNewOpacity(.6f), EAlign::Center);
+		if (!C.bOpen) P.Image(TEXT("lock"), At + FVector2f(TileW * .5f - 36, High * .5f - 60), { 72, 72 });
+		if (C.bPicked) P.Piece(TEXT("check"), At + FVector2f(TileW - 46, 8), { 38, 38 });
 	}
 	if (!All.IsValidIndex(Selected)) return;
 	const FTripChoice& C = All[Selected];

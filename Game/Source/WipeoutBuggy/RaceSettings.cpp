@@ -51,9 +51,14 @@ void FRaceSettings::Say(const TCHAR* Name, int32 Versions) const
 		if (Owner.IsValid()) UGameplayStatics::PlaySound2D(Owner.Get(), S, FGameSettings::Live.Effects);
 }
 
-void FRaceSettings::Open(ARaceController* InOwner)
+bool FRaceSettings::Shows(FName Key) const { return bRace ? InRace(Key) : Key != "count" && Key != "nonstop" && Key != "goalwallet"; }
+
+bool FRaceSettings::Shows(EAct A) const { return bRace ? FGameSettings::InRace(A) : A != EAct::Build && A != EAct::Wave && A != EAct::Item1 && A != EAct::Item2 && A != EAct::Count; }
+
+void FRaceSettings::Open(APlayerController* InOwner)
 {
 	Owner = InOwner;
+	bRace = Cast<ARaceController>(InOwner) != nullptr;
 	bOpen = true;
 	bAsking = bListening = bDragging = false;
 	Page = 0;
@@ -84,7 +89,7 @@ const FSettingRow* FRaceSettings::RowHere() const
 TArray<const FSettingRow*> FRaceSettings::Shown() const
 {
 	TArray<const FSettingRow*> List;
-	if (Page != ButtonPage) for (const FSettingRow& R : FGameSettings::Get().Pages()[Page > ButtonPage ? Page - 1 : Page].Rows) if (InRace(R.Key)) List.Add(&R);
+	if (Page != ButtonPage) for (const FSettingRow& R : FGameSettings::Get().Pages()[Page > ButtonPage ? Page - 1 : Page].Rows) if (Shows(R.Key)) List.Add(&R);
 	return List;
 }
 
@@ -206,7 +211,7 @@ void FRaceSettings::Reset()
 {
 	FGameSettings& S = FGameSettings::Get();
 	TArray<TPair<FName, int32>> Hidden;
-	if (Page != ButtonPage) for (const FSettingRow& R : S.Pages()[Page > ButtonPage ? Page - 1 : Page].Rows) if (!InRace(R.Key)) Hidden.Add({ R.Key, S.Num(R.Key) });
+	if (Page != ButtonPage) for (const FSettingRow& R : S.Pages()[Page > ButtonPage ? Page - 1 : Page].Rows) if (!Shows(R.Key)) Hidden.Add({ R.Key, S.Num(R.Key) });
 	S.Reset(Names[Page], World());
 	for (const TPair<FName, int32>& X : Hidden) S.Set(X.Key, X.Value, World());
 }
@@ -233,7 +238,7 @@ void FRaceSettings::Put(const FSettingRow& Row, int32 To)
 	if (bRisky) S.SetAll(New, World(), false); // a picture nobody can see mustn't be there again after a restart
 	else S.Set(Row.Key, To, World());
 	// The race's loops only hear about a new volume when the race runs, and now it stands still.
-	if (ARaceDirector* Race = Owner.IsValid() ? Owner->GetRace() : nullptr) if (Race->GetSound() && (Row.Key == "music" || Row.Key == "sfx")) Race->GetSound()->FollowRace(0.f);
+	if (ARaceDirector* Race = bRace && Owner.IsValid() ? Cast<ARaceController>(Owner.Get())->GetRace() : nullptr) if (Race->GetSound() && (Row.Key == "music" || Row.Key == "sfx")) Race->GetSound()->FollowRace(0.f);
 	Say(TEXT("ui_hop"), 6);
 	if (!bRisky) return;
 	// Nobody should be stuck with a picture they can't see.
@@ -429,8 +434,8 @@ void FRaceSettings::Buttons(FPainter& P)
 	const FGameSettings& S = FGameSettings::Get();
 	P.Text(TEXT("KEYBOARD"), { 734, 160 }, EFont::ExtraBold, 26, Cream, EAlign::Center);
 	P.Text(TEXT("GAMEPAD"), { 978, 160 }, EFont::ExtraBold, 26, Cream, EAlign::Center);
-	int32 Line = 0, Lines = FGameSettings::RaceButtons().Num();
-	for (int32 a = 0; a < (int32)EAct::Count; ++a) Lines += FGameSettings::InRace((EAct)a);
+	int32 Line = 0, Lines = bRace ? FGameSettings::RaceButtons().Num() : 0;
+	for (int32 a = 0; a < (int32)EAct::Count; ++a) Lines += Shows((EAct)a);
 	const float Row = FMath::Min(69.f, 748.f / Lines); // above "Reset this page"
 	/** Act is -1 for the race's own buttons. */
 	const auto Entry = [&](const TCHAR* Name, int32 Act, const FKeyName& Shown)
@@ -458,11 +463,11 @@ void FRaceSettings::Buttons(FPainter& P)
 	};
 	for (int32 a = 0; a < (int32)EAct::Count; ++a)
 	{
-		if (!FGameSettings::InRace((EAct)a)) continue;
+		if (!Shows((EAct)a)) continue;
 		const FString Key = FGameSettings::Label(S.KeyOf((EAct)a, false)), PadKey = FGameSettings::Label(S.KeyOf((EAct)a, true));
 		Entry(FGameSettings::NameOf((EAct)a), a, { *Key, *PadKey });
 	}
-	for (const FGameSettings::FRaceButton& B : FGameSettings::RaceButtons()) Entry(B.Name, -1, B.Shown);
+	if (bRace) for (const FGameSettings::FRaceButton& B : FGameSettings::RaceButtons()) Entry(B.Name, -1, B.Shown);
 }
 
 /** A small live view of what the selected row does. */

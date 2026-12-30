@@ -376,6 +376,7 @@ void FTripMeta::OpenChest(ARoadTrip& Trip)
 void FTripMeta::Deal(ARoadTrip& Trip, ETripPick What)
 {
 	const FLoadout& Load = Trip.Weapons->Load;
+	++Dealt; Threw = INDEX_NONE;
 	Deck.Reset();
 	const TArray<FName>& Asks = Trip.Chests->Asks();
 	if (!Asks.IsEmpty())
@@ -441,6 +442,7 @@ void FTripMeta::Give(ARoadTrip& Trip, FName Name, int32 Many)
 bool FTripMeta::Take(ARoadTrip& Trip, int32 Index)
 {
 	if (!Deck.IsValidIndex(Index)) return false;
+	Took = Index;
 	if (Now == ETripPick::Chest) return true; // yours since the lid opened
 	const FTripCard C = Deck[Index];
 	Apply(Trip, C);
@@ -452,6 +454,7 @@ bool FTripMeta::Roll(ARoadTrip& Trip)
 {
 	if (!CanRoll()) return false;
 	--Rolls;
+	++Dealt; Took = Threw = INDEX_NONE;
 	TArray<FName> Were;
 	for (const FTripCard& C : Deck) Were.Add(C.Name);
 	DealLevel(Trip, Were);
@@ -468,6 +471,7 @@ bool FTripMeta::Throw(ARoadTrip& Trip, int32 Index)
 {
 	if (!CanThrow(Index)) return false;
 	--Throws;
+	++Dealt; Took = INDEX_NONE; Threw = Index;
 	const FTripCard Gone = Deck[Index];
 	FLoadout& Load = Trip.Weapons->Load;
 	if (Gone.Kind == ETripCard::Stunt) Out.Add(Gone.Name); else Load.ThrownOut.Add(Gone.Name);
