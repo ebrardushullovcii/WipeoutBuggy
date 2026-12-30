@@ -174,7 +174,8 @@ void ARacePlane::Tick(float Dt)
 	if (bHere && !Now.IsRolling() && Phase == ERacePhase::Race && Race->GetRacers().ContainsByPredicate([](const FRacer& X) { return FRaceFeel::Built(X.Spot.S) >= RacePlane::Call; }))
 	{
 		// Before the runway the longer road stretches unevenly. Measure the gap on the road being driven.
-		if (Me) Now.Start(FRaceFeel::Station(RacePlane::Call) - Me->Spot.S, Race->GetHunt().GetNormal(), Used());
+		if (Me) Now.Start(FRaceFeel::Station(RacePlane::Call) - Me->Spot.S, Race->GetHunt().GetNormal(),
+			Me->Spot.S / FMath::Max(Race->GetClock(), 1.f), Used());
 		else Now.Rolling = 0.f;
 	}
 	const bool bWasShut = Now.IsShut();

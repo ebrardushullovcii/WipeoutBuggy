@@ -2207,7 +2207,9 @@ namespace
 			const float Pace = Gap == 0.f ? 22.f : (bFast ? 13.f : 10.f);
 			RacePlane::FState Plane;
 			Plane.Tail = RacePlane::Call + Base.Head;
-			Plane.Start(Gap, Pace, Base);
+			// A slow car can reach the call much faster than it can drive the whole runway.
+			Plane.Start(Gap, Gap == 15.f ? Pace * 1.25f : Pace, Pace, Base);
+			if (Gap == 15.f) Expect(Plane.Window + Plane.Extra > 365.f / Pace + 5.9f, "a burst of speed cost a slow car its runway time");
 			const RacePlane::FNumbers N = Plane.Chase(Base);
 			RacePlane::FNumbers Off = Base;
 			Off.Grace = 0.f;

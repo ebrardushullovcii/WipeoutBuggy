@@ -33,7 +33,7 @@ namespace RacePlane
 		float Go = 2.5f;     // how quickly it gets there, m/s2
 		float Door = 37.1f;  // seconds from the call until the door closes
 		float Lift = 4.f;    // m/s2 from then on
-		float Grace = 20.f;  // at most this many extra seconds to catch the plane
+		float Grace = 30.f;  // at most this many extra seconds to catch the plane
 	};
 
 	/** What it does right now. */
@@ -48,15 +48,17 @@ namespace RacePlane
 		bool IsShut() const { return Away >= 0.f; }
 
 		/** Measure once at the player's usual pace. Braking or crashing during the chase can't hold the plane up. */
-		void Start(float MetresToCall, float UsualSpeed, const FNumbers& N)
+		void Start(float MetresToCall, float UsualSpeed, float AverageSpeed, const FNumbers& N)
 		{
 			Rolling = 0.f;
 			Window = LeftFor(N);
-			const float Pace = std::fmax(UsualSpeed, 1.f);
+			// A fast jump or a boost just before the call isn't a speed the car can keep up.
+			// Use the race average as a ceiling, but don't let an earlier stop drag it arbitrarily low.
+			const float Pace = std::fmax(1.f, std::fmax(.7f * UsualSpeed, std::fmin(UsualSpeed, AverageSpeed)));
 			// Give back the approach if a rival got here first. Even a slow car should have
-			// four seconds to spare on the runway itself at its usual pace.
+			// six seconds to spare on the runway itself at its usual pace.
 			const float Runway = Tail + Rolled(Window, N) - Call;
-			Extra = std::fmax(MetresToCall, 0.f) / Pace + std::fmax(Runway / Pace + 4.f - Window, 0.f);
+			Extra = std::fmax(MetresToCall, 0.f) / Pace + std::fmax(Runway / Pace + 6.f - Window, 0.f);
 		}
 
 		/** Roll from the first call over the same stretch of runway. Extending only the timer
