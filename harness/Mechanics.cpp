@@ -3626,14 +3626,18 @@ namespace
 		CheckAll(TEXT("Plain"), UBuggyTuning::Plain());
 		UBuggyTuning* Copy = NewObject<UBuggyTuning>();
 		CheckAll(TEXT("NewObject"), *Copy);
-		// Cars that alter Mud, Water or Grass must not leak their surface changes back onto the Buggy.
-		for (const FName Other : { FName("SnowCat"), FName("SwanBoat"), FName("Lawnmower") })
-			FCarModel::Numbers(Other, 1, *Copy);
-		Expect(Copy->Grass.TopSpeed > FromIni[TEXT("Grass")].TopSpeed + 0.01f, "Surfaces: Lawnmower should raise grass top speed");
+		// Open the world before Numbers reads the car tables from the harness data directory.
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr; OpenCleanCoast(Round, Car, 817); if (!Round || !Car) return;
+		// Each switch starts from the configured surfaces. Check a real change before testing the reset.
+		FCarModel::Numbers("SnowCat", 1, *Copy);
+		Expect(Copy->Grass.TopSpeed > FromIni[TEXT("Grass")].TopSpeed + 0.01f, "Surfaces: Snow cat should raise grass top speed");
+		FCarModel::Numbers("SwanBoat", 1, *Copy);
+		Expect(Same(Copy->Grass, FromIni[TEXT("Grass")]) && Copy->Water.TopSpeed == 1.15f, "Surfaces: Swan boat resets grass and improves water");
+		FCarModel::Numbers("PopcornHarvester", 1, *Copy);
+		Expect(Copy->Mud.TopSpeed >= .96f && Copy->Water.TopSpeed < 1.f, "Surfaces: Harvester improves mud without keeping the boat's water speed");
 		FCarModel::Numbers("Buggy", 1, *Copy);
 		CheckAll(TEXT("ResetAfterCars"), *Copy);
 
-		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr; OpenCleanCoast(Round, Car, 817); if (!Round || !Car) return;
 		CheckAll(TEXT("BuggyPawn"), Car->Tuning());
 	}
 
