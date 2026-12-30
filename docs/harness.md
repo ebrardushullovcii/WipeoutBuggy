@@ -147,7 +147,7 @@ player: good
 rounds: 40
 ```
 
-`SaltRush` or `PipeDream`, against all seven rivals. The driver is the game's own stand-in for a player: `average`, `careful`, `good`, `steady` (just drives) or `none`. `speed: 0.79` is a slower car, like a new one without upgrades, and `rivals: 3` leaves some at home. `set`, `data`, variants and sweeps work as for rounds, for example with `race_rules` and `race_rivals`. You get wins, places, times, falls, shortcuts and the spots where cars get into trouble. Nothing else from the lists above works in a race, and there are no pictures of it yet.
+`SaltRush` or `PipeDream`, against all seven rivals. The driver is the game's own stand-in for a player: `average`, `careful`, `good`, `steady` (just drives) or `none`. `speed: 0.79` is a slower car, like a new one without upgrades, and `rivals: 3` leaves some at home. `garage: new`, `full` or a number of points takes the buggy from the garage. **What if:** `crash: 0.7` wrecks the car once after 70% of the way, `stand: 0.5 25` stops it halfway for 25 seconds, `boost: full` or `none` and `rams: 0` to `1` change how the robot drives. `set`, `data`, variants and sweeps work as for rounds, for example with `race_rules` and `race_rivals`. You get wins, places, times, falls, shortcuts and the spots where cars get into trouble, and for each tenth of the way the place, the gap to the best rival, how fast the others go next to you, and how often whoever leads there wins. `races-who-wins.txt` and `races-what-if.txt` ask who wins and what a mistake costs. Nothing else from the lists above works in a race, and there are no pictures of it yet.
 
 ## Thousands of mixes
 
