@@ -1,0 +1,50 @@
+Name,Kind,DisplayName,Rarity,Stat,Value,Level2,Level3,Stat2,Value2,Ready,What
+SidewaysSplash,Stunt,Sideways splash,0,None,0,0,0,None,0,True,Let go of a drift and a wave bursts out. Longer drifts make it bigger
+BatteringRam,Stunt,Battering ram,0,None,0,0,0,None,0,True,Boosting throws everybody ahead of you out of the way
+CloseShave,Stunt,Close shave,0,None,0,0,0,None,0,True,Race past surfers without touching them. Enough near misses and it goes bang
+FlipBombs,Stunt,Flip bombs,0,None,0,0,0,None,0,True,Every half flip drops water bombs on the crowd below
+Doughnut,Stunt,Doughnut,0,None,0,0,0,None,0,True,Drive a full circle and everybody inside flies off
+Slipstream,Stunt,Slipstream,0,None,0,0,0,None,0,True,At top speed the wind behind you knocks over whoever follows
+Snowball,Stunt,Snowball,0,None,0,0,0,None,0,True,Every surfer you ram makes the next one easier. Don't stop
+BunnyHop,Stunt,Bunny hop,0,None,0,0,0,None,0,True,Jump again right after you land and all your weapons hit harder
+Backfire,Stunt,Backfire,0,None,0,0,0,None,0,True,When a boost ends a ball of fire shoots out of the exhaust
+AirFreshener,Souvenir,Air freshener,0,XpGain,0.08,0,0,None,0,True,8% more XP
+SpareTire,Souvenir,Spare tire,0,MaxHealth,0.12,0,0,None,0,True,12% more health
+FuzzyDice,Souvenir,Fuzzy dice,0,CritChance,0.04,0,0,None,0,True,4% more chance to hit much harder
+Bobblehead,Souvenir,Bobblehead,0,Damage,0.08,0,0,None,0,True,Weapons hit 8% harder
+RacingStripes,Souvenir,Racing stripes,0,TopSpeed,0.03,0,0,None,0,True,The car is 3% faster
+BumperSticker,Souvenir,Bumper sticker,0,DamageTaken,-0.04,0,0,None,0,True,The car takes 4% less damage
+CupHolder,Souvenir,Cup holder,0,FireRate,0.06,0,0,None,0,True,Weapons fire 6% faster
+RoofRack,Souvenir,Roof rack,0,Area,0.05,0,0,None,0,True,Weapons cover 5% more ground
+Sunroof,Souvenir,Sunroof,0,AirDamage,0.2,0,0,None,0,True,20% more damage in the air and right after landing
+JerryCan,Souvenir,Jerry can,0,BoostSeconds,0.5,0,0,BoostRefill,0.08,True,More boost and it fills faster
+DuctTape,Souvenir,Duct tape,0,Regen,0.3,0,0,None,0,True,The car slowly repairs itself
+FishingMagnet,Souvenir,Fishing magnet,0,PickupRadius,3,0,0,None,0,True,Picks up XP from 3 m farther away
+CoolBox,Souvenir,Cool box,0,Duration,0.12,0,0,None,0,True,Trails and tornadoes last 12% longer
+LuckyPenny,Souvenir,Lucky penny,1,Luck,0.15,0,0,None,0,True,Better cards and fuller chests
+HotSauce,Souvenir,Hot sauce,1,None,0,0,0,None,0,True,Boosting sets surfers around the car on fire
+WhoopeeCushion,Souvenir,Whoopee cushion,1,None,0,0,0,None,0,True,Whoever hits the car gets blown away with everybody near
+SnowGlobe,Souvenir,Snow globe,1,None,0,0,0,None,0,True,Freezes everybody around you every 20 seconds
+VacuumCleaner,Souvenir,Car vacuum,1,None,0,0,0,None,0,True,Sucks in all the XP lying around every 25 seconds
+SpeedTicket,Souvenir,Speeding ticket,1,None,0,0,0,None,0,True,At top speed the biggest one near you gets fined 10% health every 3 seconds
+SpareKey,Souvenir,Spare key,1,Rolls,2,0,0,None,0,True,Two more rolls for new cards
+GardenGnome,Souvenir,Garden gnome,2,ExtraCount,1,0,0,None,0,True,One more of everything your weapons throw
+CrackedWindshield,Souvenir,Cracked windshield,2,Damage,0.4,0,0,MaxHealth,-0.15,True,Weapons hit 40% harder but the car has 15% less health
+SecondSpare,Souvenir,Second spare tire,2,None,0,0,0,None,0,True,Saves you once when the car is nearly wrecked
+Trophy,Souvenir,Bowling trophy,2,None,0,0,0,None,0,True,Weapons hit 12% harder for every boss you have beaten
+NoSpeedLimit,Rule,No speed limit,1,TopSpeed,0.2,0,0,DamageAtTopSpeed,0.8,True,The car is 20% faster and hits up to 80% harder at top speed
+LowGravity,Rule,Low gravity,1,AirDamage,1,0,0,None,0,True,Jumps go much farther and hit twice as hard in the air
+WideLoad,Rule,Wide load,1,CarSize,1.45,0,0,CrushDamage,90,True,A much bigger car that flattens the small ones
+RoadWorks,Rule,Road works,1,Area,0.5,0,0,FireRate,-0.15,True,Weapons cover 50% more ground but fire 15% slower
+ExpressLane,Rule,Express lane,1,FireRate,0.45,0,0,Area,-0.15,True,Weapons fire 45% faster but cover 15% less ground
+WildAnimals,Rule,Wild animals,1,XpGain,0.35,0,0,None,0,True,A third more surfers come and all XP counts 35% more
+FreeParking,Rule,Free parking,1,None,0,0,0,None,0,True,Stand still and the car repairs itself very fast
+Passengers,Rule,Passengers,1,ExtraCount,2,0,0,DamageTaken,0.2,True,Two more of everything your weapons throw but the car takes 20% more damage
+SlipperyRoad,Rule,Slippery road,1,None,0,0,0,None,0,True,Weapons fire twice as fast while you drift
+DeadEnd,Rule,Dead end,1,LowHealthDamage,1.6,0,0,None,0,True,The closer you are to a wreck the harder you hit
+TollRoad,Rule,Toll road,1,None,0,0,0,None,0,True,Every chest holds one more prize
+ScenicRoute,Rule,Scenic route,1,None,0,0,0,None,0,True,Weapons hit 10% harder for every kind of land you have seen
+TuneDamage,TuneUp,New spark plugs,0,Damage,0.06,0,0,None,0,True,Weapons hit 6% harder
+TuneRate,TuneUp,Oil change,0,FireRate,0.05,0,0,None,0,True,Weapons fire 5% faster
+TuneHealth,TuneUp,New bumper,0,MaxHealth,0.08,0,0,None,0,True,8% more health and a 25% repair
+TuneArea,TuneUp,Bigger nozzle,0,Area,0.04,0,0,None,0,True,Weapons cover 4% more ground

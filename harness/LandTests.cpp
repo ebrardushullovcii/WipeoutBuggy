@@ -49,7 +49,7 @@ namespace
 	int Drive(const std::string& Repo, int Seed, double Seconds)
 	{
 		GLogLevel = ELogVerbosity::Type(2); FHarnessFiles::Saved = "/tmp/land/" + std::to_string(getpid()) + "/"; FStage::Wake(Repo); FStage::LoadMap("", TEXT("Blank")); TripSettings::Limit = 0; TripSettings::BossPeriod = 1e9f; TripSettings::PrizeTime = 1e9f; TripSettings::RowTime = 1e9f; TripSettings::GoalSeconds = 1e9f;
-		UWorld* W = FStage::Open(FString::Printf(TEXT("-TripSeed=%d"), Seed), Seed); ARoadTrip* T = ARoadTrip::In(W); if (!T) return 1; T->NextPrize = 1e9f; T->NextElite = 1e9f; T->NextRow = 1e9f;
+		UWorld* W = FStage::Open(FString::Printf(TEXT("-TripSeed=%d"), Seed), Seed); ARoadTrip* T = ARoadTrip::In(W); if (!T) return 1; T->NextPrize = 1e9f; T->NextRow = 1e9f; T->NextRow = 1e9f;
 		FRandomStream Dice(Seed * 77 + 5); ABuggyPawn& Car = *T->Car(); Car.bAutoDrive = true; float Fresh = 3, Back = 0, Next = 0, Gas = 1, Steer = 0, Stuck = 0, Longest = 0, Was = 0; bool bBoost = false, bDrift = false; double Metres = 0, Worst = 0, Seam = 0, Top = 0, Rough = 0, StuckX = 0, StuckY = 0; int Flips = 0, Stops = 0, Knocks = 0, Bad = 0, Hops = 0, Joins = 0; FVector Last = Car.GetActorLocation(); FString Where; TSet<int32> Zones; int32 Upside = 0;
 		for (int Frame = 0; T->News.RoundSeconds < Seconds && Frame < Seconds * 200; ++Frame)
 		{

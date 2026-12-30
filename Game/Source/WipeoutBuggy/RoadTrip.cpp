@@ -15,7 +15,6 @@
 #include "Misc/CommandLine.h"
 #include "Misc/PackageName.h"
 #include "NewCars.h"
-#include "Profile.h"
 #include "RoundArt.h"
 #include "RoundPreload.h"
 #include "SafeFile.h"
@@ -91,12 +90,8 @@ void ARoadTrip::BeginPlay()
 	Land = MakeShared<FEndlessLand>(RoundSeed, MoveTemp(Zones));
 	Ground = FTripGround::Make(*this, Land);
 	Heights.Bind(GetWorld());
-	if (const UProfile* DriverProfile = UProfile::Get(this))
-	{
-		const FMenuPick& Selected = DriverProfile->Loadout();
-		Setup.Car = Selected.Car;
-		Setup.Driver = Selected.Driver;
-	}
+	Setup.Car = FTripMeta::Car();
+	Setup.Driver = FTripMeta::Driver();
 	// Take the player's car and driver. A fresh engine and no garage bonuses on every trip.
 	bSetup = true;
 	Acting = WhoActs(DriverName(), &Dice);
@@ -158,6 +153,7 @@ void ARoadTrip::EndPlay(const EEndPlayReason::Type Reason)
 	if (Land && !bSaved) SaveTrip();
 	Test.Reset();
 	Ground.Reset();
+	Meta.Leave();
 	Super::EndPlay(Reason);
 }
 
@@ -239,7 +235,8 @@ void ARoadTrip::TravelStep(float Dt)
 	if (State.GroundedWheels == 0) return; // even a chest under a jump waits for the landing
 	if ((ChainLeft -= Dt) <= 0.f) Chain = 0;
 	Chests->Advance(Dt);
-	if (Chests->IsPicking()) { SelectedCard = 0; ArrangeCards(); }
+	if (Chests->IsPicking()) Show(ETripPick::Chest);
+	if (!Chests->IsPicking() && Meta.OwesRule()) OfferRule();
 	if (!Chests->IsPicking() && Xp >= Need()) OfferLevel();
 }
 

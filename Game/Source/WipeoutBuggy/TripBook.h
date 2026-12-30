@@ -1,0 +1,99 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+/** A car, a driver or a first weapon on the page before a trip. */
+struct FTripChoice
+{
+	FName Name;
+	FString Title;
+	/** What makes it different in a trip, in one or two short sentences. */
+	FString What;
+	/** What to do for it while it's locked, and how far that is. Empty when it's open. */
+	FString How;
+	float Now = 0.f, Need = 0.f;
+	bool bOpen = true, bPicked = false;
+};
+
+/** One challenge. */
+struct FTripGoal
+{
+	FName Name;
+	FString Title, What;
+	/** What it opens, in words: "Car: Dragster". */
+	FString Opens;
+	float Now = 0.f, Need = 1.f;
+	bool bDone = false;
+	/** Met in the last trip, or in the one that is running. */
+	bool bNew = false;
+};
+
+struct FTripRecord
+{
+	FString Title, Value;
+	/** Beaten in the last trip. */
+	bool bNew = false;
+};
+
+/**
+ * What stays between trips: the car and driver that were picked, challenges, what they open, and records. Nothing in here makes a car stronger.
+ * It has a file of its own beside the player's other saves, RoadTripBook. A test keeps it in memory only.
+ * Every list works before a trip is open.
+ */
+class FTripBook
+{
+public:
+	static FTripBook& Get();
+
+	// ---- for the screens
+	TArray<FTripChoice> Cars() const;
+	TArray<FTripChoice> Drivers() const;
+	/** What a trip can start with: the car's own weapon first, then every weapon that has learned its trick in a trip before. */
+	TArray<FTripChoice> Weapons() const;
+	/** All challenges, those that are almost done first and those that are done last. */
+	TArray<FTripGoal> Goals() const;
+	TArray<FTripRecord> Records() const;
+	/** What the last trip met, for its end. */
+	TArray<FTripGoal> Fresh() const;
+	/** The one that was closest in the last trip and isn't met yet, for "one more try". False when there is none. */
+	bool Closest(FTripGoal& Out) const;
+	/** Before a trip. Kind is Car, Driver or Weapon. False when it's locked. The weapon None is the car's own. */
+	bool Pick(FName Kind, FName Name);
+	FName Car() const;
+	FName Driver() const;
+	/** What the next trip starts with. */
+	FName Weapon() const;
+
+	// ---- for the trip
+	bool IsOpen(FName Kind, FName Name) const;
+	/** Reads what this trip has counted. True when a challenge was met just now, and it's in Out. */
+	bool Look(const TMap<FName, float>& Trip, FTripGoal& Out);
+	void Begin();
+	/** Adds a trip to the totals. Again for the same trip, it only adds what is new since then. */
+	void Finish(const TMap<FName, float>& Trip, FName Car, FName Driver, bool bWon);
+	void LearnedTrick(FName Weapon);
+	/** All the numbers challenges want for one land, such as BestAir@Moon. */
+	static TArray<FName> CountsIn(FName Zone);
+
+	// ---- for the browser, which keeps the text in its own storage, and for the F1 menu
+	FString Text() const;
+	bool Read(const FString& Text);
+	void Forget();
+	void OpenAll();
+	static void Reload();
+
+private:
+	FTripBook();
+	void Save() const;
+	float NowOf(const struct FTripGoalInfo& G) const;
+	FTripGoal Show(const FTripGoalInfo& G) const;
+	/** Sums over all trips, and the best of a single one. */
+	TMap<FName, float> Totals, Bests;
+	/** What the running trip has in the totals already. */
+	TMap<FName, float> Added, Running;
+	TSet<FName> Done, New, Tricks;
+	/** Best minutes with each car, and how often it won. */
+	TMap<FName, float> CarBest, CarWins;
+	TSet<FName> NewRecords;
+	FName PickedCar, PickedDriver, PickedWeapon;
+};

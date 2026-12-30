@@ -17,7 +17,7 @@ struct FTripBot
 		if (N < 1) return 0;
 		if (Who != "good") return Dice.RandRange(0, N - 1);
 		int32 Best = 0; float Top = -1.f;
-		for (int32 i = 0; i < N; ++i) { const FOffer& O = Trip.Loot()->Offers()[i]; const float Worth = (O.bEvolves ? 10.f : 0.f) + (O.bEffect ? 0.f : 1.f) + O.To + Dice.FRand(); if (Worth > Top) { Top = Worth; Best = i; } }
+		for (int32 i = 0; i < N; ++i) { const FOffer* O = Trip.Meta.OfferAt(i); const float Worth = O ? (O->bEvolves ? 10.f : 0.f) + (O->bEffect ? 0.f : 1.f) + O->To + Dice.FRand() : 2.f + Dice.FRand(); if (Worth > Top) { Top = Worth; Best = i; } }
 		return Best;
 	}
 
@@ -25,7 +25,7 @@ struct FTripBot
 	{
 		ABuggyPawn& Car = *Trip.Buggy; FBuggyInput& In = Car.AutoInput; Car.bAutoDrive = true; In = FBuggyInput();
 		if (Trip.bAtFinish) { Trip.Press(EKeys::Enter); return; }
-		if (Trip.Loot()->IsPicking()) { if ((Wait += FApp::GetDeltaTime()) > 1.f) { Wait = 0.f; const int32 N = Trip.Loot()->Offers().Num(); Trip.Choose(Trip.Loot()->Asks().Num() ? 0 : Trip.Loot()->IsFullChest() ? 0 : Card(Trip, N)); } return; }
+		if (Trip.Loot()->IsPicking()) { if ((Wait += FApp::GetDeltaTime()) > 1.f) { Wait = 0.f; const int32 N = Trip.Meta.Cards(Trip).Num(); Trip.Choose(Trip.Meta.About() == ETripPick::Merge ? 0 : Card(Trip, N)); } return; }
 		if (Who == "still") return;
 		const FBuggyState& S = Car.GetState(); In.Throttle = 1.f;
 		if (Who == "straight") { In.bBoost = S.Boost > .3f; return; }

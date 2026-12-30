@@ -195,7 +195,6 @@ void FTripFoes::Start(ARoadTrip& Trip)
 {
 	*this = FTripFoes();
 	ReadTables();
-	RamCost = Trip.CarInfo.RamDamageTaken;
 	Trip.Surfers->Fresh.bOnlyLooks = true;
 	if (Minutes.Num()) SetTheme(Trip, 0);
 }
@@ -208,8 +207,6 @@ void FTripFoes::Step(ARoadTrip& Trip, float Dt)
 		Later.Reset();
 		for (const TFunction<void()>& Do : Now) Do();
 	}
-	// Driving into them is what this mode is about, so it costs less than on the maps.
-	Trip.CarInfo.RamDamageTaken = RamCost * TripSettings::RamCost;
 	const FBuggyState& Car = Trip.Buggy->GetState();
 	DriftLeft = Car.bDrifting ? DriftLeft + Dt : 0.f;
 	BoostFor = Car.bBoosting ? BoostFor + Dt : 0.f;
@@ -225,6 +222,20 @@ void FTripFoes::Step(ARoadTrip& Trip, float Dt)
 	}
 	for (const auto& E : Ends) Gone(Trip, E.Key, E.Value.Info ? &E.Value : nullptr);
 	Alive.RemoveAll([&C](const FTripBoss& B) { return !C.Find(B.Id); });
+	for (FTripBoss& B : Alive)
+	{
+		// However strong the car is, a boss gets to show his moves: only so much of his health goes in a second. What isn't used is kept, up to a good hit.
+		FSurfer* S = C.Find(B.Id);
+		const float Most = S->MaxHealth / FMath::Max(TripSettings::BossLasts, .1f);
+		if (B.Health > 0.f)
+		{
+			B.Spare = FMath::Min(B.Spare + Most * Dt, S->MaxHealth * .12f);
+			const float Lost = FMath::Clamp(B.Health - S->Health, 0.f, B.Spare);
+			S->Health = FMath::Max(S->Health, B.Health - Lost);
+			B.Spare -= Lost;
+		}
+		B.Health = S->Health;
+	}
 	Aboard = 0;
 	const FTransform Seat = Trip.Buggy->GetActorTransform();
 	for (auto& Pair : Minds)
@@ -404,9 +415,8 @@ bool FTripFoes::Move(ARoadTrip& Trip, FSurfer& S, float Dt)
 		// A stampede knows one direction.
 		if (M.Time > M.Next)
 		{
-			if (Far > 45.f) { M = FTripMind(); C.Leave(S, 0.f); return true; }
-			M.Job = ETripJob::None;
-			return false;
+			// And runs on. The next flock is another one.
+			if (Far > 45.f || M.Time > M.Next + 4.f) { M = FTripMind(); C.Leave(S, 0.f); return true; }
 		}
 		Walk(Trip, S, M.Way, M.Pace * Slow, Dt);
 		if (Touches(Trip, S, .4f) && Hit(Trip, 7.f, "Stampede", S.Flat(), 0.f, &S)) Trip.Buggy->Bump(.8f, 4.f);
@@ -463,7 +473,7 @@ bool FTripFoes::Move(ARoadTrip& Trip, FSurfer& S, float Dt)
 			NextMelon = Clock + 1.1; // they take turns
 			const float Flight = 1.25f + Far * .008f;
 			M.Next = 3.4f; M.Time = 0.f;
-			Throw(Trip, S.Pos, Soon(Trip, Flight * TripSettings::Warning * .95f) + FVector2f(Trip.Dice.FRandRange(-150.f, 150.f), Trip.Dice.FRandRange(-150.f, 150.f)), Flight, 330.f, 9.f, "MelonDad", S.Id);
+			Throw(Trip, S.Pos, Soon(Trip, Flight * TripSettings::Warning * .95f) + FVector2f(Trip.Dice.FRandRange(-150.f, 150.f), Trip.Dice.FRandRange(-150.f, 150.f)), Flight, 280.f, 7.f, "MelonDad", S.Id);
 			Trip.Noise("MelonThrow", S.Pos);
 			C.Play(S, ESurferClip::Attack, 1.f, true);
 		}
@@ -479,11 +489,12 @@ bool FTripFoes::Move(ARoadTrip& Trip, FSurfer& S, float Dt)
 			S.Lift = FMath::FInterpTo(S.Lift, 380.f, Dt, 3.f);
 			const FVector2f Place = Soon(Trip, 1.1f) + Side(Motion.GetSafeNormal()) * ((S.Look - .5f) * 2600.f), Go = Place - S.Flat();
 			Walk(Trip, S, Go.GetSafeNormal(), FMath::Min(Go.Size() * 1.5f, 1850.f * Slow), Dt, true);
-			if ((M.Next -= Dt) <= 0.f && Far < 30.f)
+			if ((M.Next -= Dt) <= 0.f && Far < 30.f && Clock > NextDive)
 			{
+				NextDive = Clock + 1.;
 				M.State = 1; M.Time = 0.f; M.Last = S.Pos;
 				M.Aim = Soon(Trip, 1.15f * TripSettings::Warning);
-				Mark(Trip, FTripDanger::EKind::Circle, M.Aim, 300.f, 1.15f, 8.f, "KiteSurfer", S.Id);
+				Mark(Trip, FTripDanger::EKind::Circle, M.Aim, 280.f, 1.15f, 7.f, "KiteSurfer", S.Id);
 			}
 			return true;
 		}

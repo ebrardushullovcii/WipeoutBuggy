@@ -1,10 +1,19 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "TripCards.h"
+#include "TripStunts.h"
 
 class ARoadTrip;
+struct FBuggyLanding;
 
-/** What stays between trips and what somebody chose before one: cars, unlocks, challenges, records. ARoadTrip holds one as Meta, and Meta may look at everything in the trip. The code is in TripMeta.cpp. */
+/** What the cards on the screen are about. */
+enum class ETripPick : uint8 { None, Level, Chest, Rule, Merge };
+
+/**
+ * How the player gets stronger in a trip: the cards, stunts, souvenirs and rules, what the car and the driver add, and what a trip counts for its challenges.
+ * ARoadTrip holds one as Meta, and Meta may look at everything in the trip. What stays between trips is in TripBook.h.
+ */
 struct FTripMeta
 {
 	/** Once, when a trip begins: after the car and its first weapon are there. */
@@ -13,4 +22,85 @@ struct FTripMeta
 	void Step(ARoadTrip& Trip, float Dt);
 	/** At the end of a trip, wrecked, won or left, right before it is saved. Whoever wins and drives on ends a second time. */
 	void End(ARoadTrip& Trip);
+	/** The trip's level goes away. Nothing of it may stay for an ordinary round. */
+	void Leave();
+	void Landed(ARoadTrip& Trip, const FBuggyLanding& Touch) { Stunts.Landed(Trip, *this, Touch); }
+	/** What was picked for this trip, for ARoadTrip::BeginPlay. */
+	static FName Car();
+	static FName Driver();
+
+	// ---- the cards. Draw these, and nothing else
+	const TArray<FTripCard>& Cards(const ARoadTrip& Trip) const { return Deck; }
+	/** "Level up!", "Treasure!" */
+	FString Heading() const;
+	ETripPick About() const { return Now; }
+	/** Everything in the chest is yours already: one key goes on, whatever it points at. */
+	bool TakesAll() const { return Now == ETripPick::Chest; }
+	int32 RollsLeft() const { return Rolls; }
+	int32 ThrowsLeft() const { return Throws; }
+	bool CanRoll() const { return Now == ETripPick::Level && Rolls > 0; }
+	bool CanThrow(int32 Index) const;
+	/** For the slots: the weapon or effect under the selection, or null. */
+	const FOffer* OfferAt(int32 Index) const { return Deck.IsValidIndex(Index) && (Deck[Index].Kind == ETripCard::Weapon || Deck[Index].Kind == ETripCard::Effect) ? &Deck[Index].Offer : nullptr; }
+	/** The next thing a boss has left behind is waiting for wheels on the ground. */
+	bool OwesRule() const { return RulesOwed > 0; }
+
+	// ---- used by TripChoices.cpp
+	void Deal(ARoadTrip& Trip, ETripPick About);
+	/** Takes one. False when it isn't there. Another pick can follow at once. */
+	bool Take(ARoadTrip& Trip, int32 Index);
+	bool Roll(ARoadTrip& Trip);
+	bool Throw(ARoadTrip& Trip, int32 Index);
+	void Close() { Deck.Reset(); Now = ETripPick::None; }
+	void Give(ARoadTrip& Trip, FName Name, int32 Many = 1);
+
+	// ---- what the car has
+	TArray<FTripHas> Stunted, Souvenirs, Rules, TuneUps;
+	int32 Stunt(FName Name) const { return TripCards::Count(Stunted, Name); }
+	int32 Souvenir(FName Name) const { return TripCards::Count(Souvenirs, Name); }
+	bool Rule(FName Name) const { return TripCards::Count(Rules, Name) > 0; }
+	/** What souvenirs, rules, tune-ups and the car add to this number, all together. */
+	float Sum(FName Stat) const { return Sums.FindRef(Stat); }
+	/** How much harder everything hits right now. 0.5 is 50%. */
+	float DamageNow() const { return Harder; }
+	bool UseUp(FName Of);
+	static constexpr int32 StuntPlaces = 3, StuntLevels = 3;
+	FTripStunts Stunts;
+
+	// ---- what the trip counts
+	void Count(FName What, float More);
+	void Best(FName What, float Value);
+	const TMap<FName, float>& Counts() const { return Counted; }
+
+	/** For tests and films: which card to take, instead of asking. */
+	TFunction<int32(const TArray<FTripCard>&)> Decide;
+	/** Every card that was taken, with the minute, for the reports. */
+	TArray<FString> Taken;
+
+private:
+	void AddUp(ARoadTrip& Trip);
+	void TuneCar(ARoadTrip& Trip);
+	void DealLevel(ARoadTrip& Trip, TConstArrayView<FName> NotThese);
+	void OpenChest(ARoadTrip& Trip);
+	FTripCard Card(const ARoadTrip& Trip, const FOffer& O) const;
+	FTripCard Card(const FTripPart& P) const;
+	bool FindStunt(ARoadTrip& Trip, FTripCard& Out, TConstArrayView<FName> NotThese, bool bOwnedOnly = false);
+	bool Allowed(FName Name) const;
+	void Apply(ARoadTrip& Trip, const FTripCard& C);
+
+	TArray<FTripCard> Deck;
+	ETripPick Now = ETripPick::None;
+	int32 Rolls = 0, Throws = 0, RulesOwed = 0;
+	TSet<FName> Out;
+	TMap<FName, float> Sums, Counted;
+	TSet<FName> Evolved;
+	/** Numbers of the running land that some challenge wants, by the plain name: AirSeconds is AirSeconds@Moon. */
+	TMap<FName, FName> Here;
+	int32 HereZone = -1;
+	FName CarStat;
+	float PerLevel = 0.f, MostOfIt = 0.f, Harder = 0.f, XpWas = 0.f, XpRest = 0.f, NextLook = 0.f, Unhurt = 0.f, HealthWas = 0.f, SizeNow = 1.f;
+	float TopSpeed = -1.f, MostHealth = -1.f, RamDamage = 0.f, RamSlowdown = 1.f, RamTaken = 1.f, SumSpeed = 0.f;
+	int32 RankWas = 0, KillsWas = 0, BossesWas = 0, ChestsWas = 0, StarsWas = 0, ThiefWas = 0;
+	FVector LastAt = FVector::ZeroVector;
+	FRandomStream Dice;
 };

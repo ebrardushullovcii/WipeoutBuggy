@@ -30,7 +30,7 @@ FSurfer& ARoadTrip::Send(FName Enemy, const FVector2f& Where, float Tough)
 	const FEnemyInfo& Info = FGameData::Get().Enemy(Enemy);
 	if (!Info.bBoss && Info.Health > 20.f) Tough *= ToughNow();
 	else if (Info.Name == "Surfer") Tough *= FMath::Max(1.f, ToughNow() * .5f);
-	FSurfer& S = Surfers->Spawn(Enemy, 0, 0, 0, Tough, TripSettings::Contact * (.6f + .1f * FMath::Min(WaveNow - 1, 4) + .018f * (WaveNow - 1) * WaveNow) * (Info.bBoss ? .4f + .2f * BossCount : 1.f)); // the first boss teaches, the later ones hurt
+	FSurfer& S = Surfers->Spawn(Enemy, 0, 0, 0, Tough, TripSettings::Contact * (.5f + .1f * FMath::Min(WaveNow - 1, 5) + .018f * (WaveNow - 1) * WaveNow) * (Info.bBoss ? .4f + .2f * BossCount : 1.f)); // the first boss teaches, the later ones hurt
 	S.Pos = S.Was = FVector(Where.X, Where.Y, FloorAt(Where));
 	S.Yaw = S.WasYaw = (Buggy->GetActorLocation() - S.Pos).Rotation().Yaw;
 	// They climb out of the ground, so nobody is simply there from one picture to the next.
@@ -90,7 +90,7 @@ float FTripFoes::PaceOf(const FSurfer& S, double Clock) const
 
 int32 FTripFoes::Most(FName Who, int32 Minute)
 {
-	if (Who == "CarHunter") return 8 + 3 * Minute;
+	if (Who == "CarHunter") return 3 + 3 * Minute;
 	if (Who == "MelonDad" || Who == "WorriedMum") return 2 + Minute / 4;
 	if (Who == "TireRoller" || Who == "TowerBreaker" || Who == "KiteSurfer") return 3 + Minute / 3;
 	if (Who == "Hitchhiker" || Who == "CrowdCarrier") return 4;
@@ -319,7 +319,7 @@ void ARoadTrip::Hunt(float Dt)
 	const FTripMinute* Theme = TripSettings::bThemes ? Foes.Minute() : nullptr;
 	const bool bStress = Test && Test->Crowd > 0;
 	// A boss has the stage. The others keep coming, but fewer.
-	const float Busy = BossId ? .6f : 1.f;
+	const float Busy = (BossId ? .6f : 1.f) * (Meta.Rule("WildAnimals") ? 1.33f : 1.f);
 	const float Rate = bStress ? 450.f : FMath::Min(200.f, 5.5f + 5.f * Minute + 2.4f * Minute * Minute) * TripSettings::Density * Busy * (Theme ? Theme->Rate : 1.f);
 	AddTime = FMath::Min(20.f, AddTime + Dt * Rate * (bBreath ? .12f : 1.f));
 	const int32 Target = bStress ? Test->Crowd : FMath::Min(TripSettings::Limit, int32((40.f + .7f * Time + .0065f * Time * Time) * TripSettings::Density * Busy * (Theme ? Theme->Crowd : 1.f)));

@@ -11,7 +11,12 @@ namespace TripSettings
 	inline float Danger = 1.f, Warning = 1.f, BossRest = 1.f;
 	/** How hard the crowd hits, and what driving into somebody costs the car, against an ordinary round. */
 	inline float Contact = 1.f, RamCost = .5f;
+	/** Seconds a boss lasts at least. */
+	inline float BossLasts = 12.f;
 	inline bool bThemes = true, bJobs = true, bElites = true;
+	/** How hard stunts hit, how often a card is one, how many cards can be rolled again or thrown out in a trip, and how many prizes a chest has at least. */
+	inline float StuntPower = 1.f, StuntShare = 1.f;
+	inline int32 Rolls = 2, Throws = 2, Prizes = 1;
 	inline bool bPair = false, bPowers = true, bChases = true, bChallenges = false;
 	// The land. Scenery is how much stands around, Belts how fast they run in m/s, Knock how much boost a tree gives.
 	inline float Scenery = 1.f, Belts = 9.f, Knock = .03f, Hold = 4.f;

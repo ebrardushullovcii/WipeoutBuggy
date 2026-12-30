@@ -61,7 +61,7 @@ struct FTripBoss
 	int32 Id = 0, Next = 0, Phase = 0, Left = 0, State = 0;
 	TArray<FName> Moves;
 	FName Act;
-	float Time = 0.f, Rest = 2.5f, Pace = 1.f, Began = 0.f;
+	float Time = 0.f, Rest = 2.5f, Pace = 1.f, Began = 0.f, Health = 0.f, Spare = 0.f;
 	FVector2f Aim = FVector2f::ZeroVector, Way = FVector2f::ZeroVector;
 };
 
@@ -141,9 +141,9 @@ private:
 	/** Whatever sends somebody while the crowd is moving waits here until the next step. */
 	TArray<TFunction<void()>> Later;
 	int32 Theme = -1, LastGroup = 0, Aboard = 0, PlannedMinute = 0;
-	double HitRest = 0, NextMelon = 0, NextCharge = 0, NextMark = 0, DrumUntil = 0;
+	double HitRest = 0, NextMelon = 0, NextCharge = 0, NextDive = 0, NextMark = 0, DrumUntil = 0;
 	FVector2f Drum = FVector2f::ZeroVector;
-	float RamCost = 1.f, DriftLeft = 0.f, BoostFor = 0.f;
+	float DriftLeft = 0.f, BoostFor = 0.f;
 
 	FTripMind& Give(const FSurfer& S, ETripJob Job);
 	/** One line about a kind the first time it comes. */

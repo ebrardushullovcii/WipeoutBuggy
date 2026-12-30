@@ -1,0 +1,101 @@
+// Plays Road Trip with a plan: play builds <repo> <plan or all> <seeds> [seconds] [Name=value for a line of the F1 page]
+// Each plan takes the cards it likes and drives the way they want. The lines of JSON say what won, what did the damage and which cards were taken.
+// harness/trip_builds.py runs it and adds everything up.
+#include "Stage.h"
+#include "TripBook.h"
+#include "TripBot.h"
+#include "TripSettings.h"
+#include <cstdio>
+#include <sstream>
+#include <sys/wait.h>
+#include <unistd.h>
+
+bool SetTripLine(const std::string& Name, float V);
+
+namespace
+{
+	struct FPlan { const char* Name; const char* Car; const char* Bot; const char* Style; const char* Likes; };
+	/** Likes: best first. Anything else is taken by chance when none of them is on the table. */
+	const FPlan Plans[] = {
+		{ "random", "", "player", "", "" },
+		{ "worst", "", "player", "", "-" },
+		{ "drift", "", "player", "drift", "SidewaysSplash Doughnut SlipperyRoad ShowOff" },
+		{ "ram", "", "ram", "", "BatteringRam Snowball GiantMode WideLoad" },
+		{ "boost", "", "player", "pulse", "Backfire BatteringRam HotSauce JerryCan" },
+		{ "fast", "", "player", "", "Slipstream CloseShave SpeedIsPower NoSpeedLimit SpeedTicket RacingStripes" },
+		{ "air", "", "player", "", "FlipBombs BunnyHop AirTime LowGravity Sunroof" },
+		{ "circle", "", "player", "circle", "Doughnut SidewaysSplash" },
+		{ "weapons", "", "shy", "", "WEAPON EFFECT" },
+		{ "nostunts", "", "player", "", "WEAPON EFFECT -STUNT" } };
+
+	struct FRunner
+	{
+		const FPlan& Plan; FRandomStream Dice; float Clock = 0.f, Held = 0.f; std::vector<std::string> Likes;
+		FRunner(const FPlan& P, int Seed) : Plan(P), Dice(Seed * 77 + 5) { std::istringstream In(P.Likes); std::string W; while (In >> W) Likes.push_back(W); }
+		static std::string Kind(const FTripCard& C) { return C.Kind == ETripCard::Weapon ? "WEAPON" : C.Kind == ETripCard::Effect ? "EFFECT" : C.Kind == ETripCard::Stunt ? "STUNT" : C.Kind == ETripCard::Rule ? "RULE" : ""; }
+		int32 Pick(const TArray<FTripCard>& Cards)
+		{
+			if (Cards.IsEmpty()) return 0; if (Cards[0].Kind == ETripCard::Merge) return 0;
+			if (std::string(Plan.Name) == "worst") return Dice.RandHelper(Cards.Num());
+			int32 Best = 0; float Most = -1e9f;
+			for (int32 i = 0; i < Cards.Num(); ++i)
+			{
+				float W = Dice.FRand() * (std::string(Plan.Name) == "random" ? 1.f : .5f); const std::string N = ToUtf8(*Cards[i].Name.ToString()), K = Kind(Cards[i]);
+				for (size_t L = 0; L < Likes.size(); ++L) { if (Likes[L] == N || Likes[L] == K) W += 10.f - L * .5f; if (Likes[L] == "-" + K) W -= 20.f; }
+				if (!Likes.empty()) { if (Cards[i].bEvolves) W += 4.f; if (Cards[i].From) W += .4f; }
+				if (W > Most) { Most = W; Best = i; }
+			}
+			return Best;
+		}
+		void Style(ARoadTrip& Trip, float Dt)
+		{
+			FBuggyInput& In = Trip.Buggy->AutoInput; const FBuggyState& S = Trip.Buggy->GetState(); const std::string Way = Plan.Style; const float Pace = S.Velocity.Size2D() * .01f; Clock += Dt;
+			if (Trip.Loot()->IsPicking() || In.Throttle < 0.f) return;
+			if (Way == "drift" && Pace > 9.f) { if ((Held -= Dt) < -1.1f) Held = 1.3f; if (Held > 0.f) { In.bDrift = true; if (FMath::Abs(In.Steer) < .5f) In.Steer = In.Steer < 0.f ? -.8f : .8f; } }
+			if (Way == "pulse") In.bBoost = std::fmod(Clock, 2.f) < 1.1f && S.Boost > .02f;
+			// A person doesn't only turn: a circle, then on to the next crowd.
+			if (Way == "circle" && std::fmod(Clock, 9.f) < 5.f) { In.Steer = 1.f; In.bBoost = false; In.Throttle = Pace > 16.f ? .3f : 1.f; }
+		}
+	};
+
+	int One(const std::string& Repo, const FPlan& Plan, int Seed, double Seconds)
+	{
+		FHarnessFiles::Saved = "/tmp/trips/" + std::to_string(getpid()) + "/";
+		FStage::Wake(Repo); FStage::LoadMap("", TEXT("Blank"));
+		const char* Car = std::getenv("TRIP_CAR") ? std::getenv("TRIP_CAR") : Plan.Car;
+		if (*Car) FTripBook::Get().Pick("Car", FName(FString(Car)));
+		if (const char* D = std::getenv("TRIP_DRIVER")) FTripBook::Get().Pick("Driver", FName(FString(D)));
+		UWorld* W = FStage::Open(FString::Printf(TEXT("-TripSeed=%d"), Seed), Seed); ARoadTrip* T = ARoadTrip::In(W); if (!T) return 1;
+		FRunner Runner(Plan, Seed); FTripBot Bot; Bot.Who = FName(FString(Plan.Bot)); Bot.Dice.Initialize(Seed);
+		TMap<FName, int32> Seen; T->Meta.Decide = [&](const TArray<FTripCard>& Cards) { for (const FTripCard& C : Cards) ++Seen.FindOrAdd(C.Name); return Runner.Pick(Cards); };
+		float Lost = 0.f, Was = T->Health; int Minute = 0; std::string Minutes;
+		while (T->News.RoundSeconds < Seconds && !T->IsOver() && !T->bWonTrip && W->RealTimeSeconds < Seconds * 3)
+		{
+			Bot.Drive(*T, 1.f / 60.f); Runner.Style(*T, 1.f / 60.f); W->Step(1.f / 60.f);
+			if (T->Health < Was) Lost += Was - T->Health; Was = T->Health;
+			if (int(T->News.RoundSeconds / 60) > Minute) { ++Minute; char B[160]; std::snprintf(B, sizeof B, "%s[%d,%d,%d]", Minutes.empty() ? "" : ",", T->Rank, T->News.Kills, int(100 * T->Health / T->MaxHealth)); Minutes += B; }
+		}
+		std::string Hurt, Took, Load, Counts, Offered;
+		for (const auto& D : T->News.DoneBy) if (D.Value > 0) Hurt += (Hurt.empty() ? "\"" : ",\"") + ToUtf8(*D.Key.ToString()) + "\":" + std::to_string(int64(D.Value));
+		for (const FString& S : T->Meta.Taken) Took += (Took.empty() ? "\"" : ",\"") + ToUtf8(*S) + "\"";
+		for (const auto& S : Seen) Offered += (Offered.empty() ? "\"" : ",\"") + ToUtf8(*S.Key.ToString()) + "\":" + std::to_string(S.Value);
+		for (const FCarried& C : T->Arms()->Load.Weapons) Load += (Load.empty() ? "\"" : ",\"") + ToUtf8(*C.Name.ToString()) + " " + std::to_string(C.Level) + (C.bEvolved ? "!" : "") + "\"";
+		for (const auto& C : T->Meta.Counts()) { char B[96]; std::snprintf(B, sizeof B, "%s\"%s\":%.1f", Counts.empty() ? "" : ",", ToUtf8(*C.Key.ToString()).c_str(), C.Value); Counts += B; }
+		char Line[512]; std::snprintf(Line, sizeof Line, "{\"plan\":\"%s\",\"car\":\"%s\",\"seed\":%d,\"seconds\":%.0f,\"wrecked\":%s,\"won\":%s,\"level\":%d,\"kills\":%d,\"first\":%.1f,\"bosses\":%d,\"lost\":%.0f,", Plan.Name, ToUtf8(*T->Setup.Car.ToString()).c_str(), Seed, T->News.RoundSeconds, T->IsOver() ? "true" : "false", T->bWonTrip ? "true" : "false", T->Rank, T->News.Kills, T->FirstPick, T->BossCount, Lost);
+		const std::string All = Line + ("\"weapons\":[" + Load + "],\"minutes\":[" + Minutes + "],\"hurt\":{" + Hurt + "},\"counts\":{" + Counts + "},\"offered\":{" + Offered + "},\"taken\":[" + Took + "]}\n");
+		std::fwrite(All.data(), 1, All.size(), stdout); std::fflush(stdout); return 0;
+	}
+}
+
+int PlayBuilds(const std::string& Repo, const std::string& Which, int Seeds, double Seconds, const std::vector<std::string>& More)
+{
+	for (const std::string& M : More) { const size_t E = M.find('='); if (E == std::string::npos || !SetTripLine(M.substr(0, E), float(std::atof(M.c_str() + E + 1)))) { std::printf("don't know %s\n", M.c_str()); return 1; } }
+	int Live = 0, Bad = 0, St = 0; const int AtOnce = std::max(1, std::getenv("HARNESS_AT_ONCE") ? std::atoi(std::getenv("HARNESS_AT_ONCE")) : 4); std::fflush(stdout);
+	for (const FPlan& P : Plans)
+	{
+		if (Which != "all" && ("," + Which + ",").find("," + std::string(P.Name) + ",") == std::string::npos) continue;
+		for (int S = 1; S <= Seeds; ++S) { if (Live >= AtOnce) { wait(&St); Bad += St != 0; --Live; } const pid_t Pid = fork(); if (!Pid) _exit(One(Repo, P, S, Seconds)); if (Pid > 0) ++Live; }
+	}
+	while (wait(&St) > 0) Bad += St != 0;
+	if (Bad) std::fprintf(stderr, "%d runs broke\n", Bad); return Bad ? 1 : 0;
+}
