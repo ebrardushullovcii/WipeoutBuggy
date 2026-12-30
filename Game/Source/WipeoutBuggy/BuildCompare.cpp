@@ -109,6 +109,9 @@ void SRoundScreens::Compare(FPainter& P)
 		Spots.Add({ Id, A, Box, MoveTemp(Action), true });
 	};
 	Button("Close", At + FVector2f(505, 17), { 46, 45 }, EPlate::Cream, TEXT("X"), [this] { Close(); });
+	// Broken towers cannot buy either path. Use their two price rows for one repair
+	// action, leaving the square bonus, wallet and goals in their normal positions.
+	const bool bRepair = T.IsBroken() && !bGroup;
 	const bool Mixed = bGroup && Selected.ContainsByPredicate([&](const auto& Other) { return Other.IsValid() && Other->Info != T.Info; });
 	const FString Who = Mixed ? FString(TEXT("Mixed towers")) : Whole ? Whole->Info->DisplayName : Info.DisplayName;
 	Caption(P, Who, At + FVector2f(24, 17), 266, EFont::Sign, 28, Cream);
@@ -128,7 +131,7 @@ void SRoundScreens::Compare(FPainter& P)
 	for (int32 Path : { 0, 1 })
 	{
 		const FVector2f A = At + FVector2f(23 + 267 * Path, 74);
-		const FVector2f Box(259, 373 - Trim);
+		const FVector2f Box(259, (bRepair ? 316.f : 373.f) - Trim);
 		const bool Open = T.CanUpgrade(Path) && !Whole;
 		const int32 Next = FMath::Min(T.Tier[Path] + 1, 6);
 		const bool Inspect = bPreviewTier && SubPath == Path && Spots.Is(TierButton(Path, SubTier));
@@ -161,7 +164,7 @@ void SRoundScreens::Compare(FPainter& P)
 		P.Fill(A + FVector2f(0, 95 - Trim), { 259, 41 }, Hex(0xECD9AD));
 		PanelFigure(P, Whole ? TowerPicture(*Whole) : TowerPicture(Info.Name, Path, Preview), A + FVector2f(123, 132 - Trim), { 143, 140 - Trim });
 		const bool ShortArt = Trim > 54.f;
-		if (!bGroup) P.Key(Path ? FKeyName{ TEXT("E"), TEXT("RB") } : FKeyName{ TEXT("Q"), TEXT("LB") }, A + FVector2f(9, ShortArt ? 3 : 12), ShortArt ? .7f : .97f);
+		if (!bGroup && !bRepair) P.Key(Path ? FKeyName{ TEXT("E"), TEXT("RB") } : FKeyName{ TEXT("Q"), TEXT("LB") }, A + FVector2f(9, ShortArt ? 3 : 12), ShortArt ? .7f : .97f);
 		const int32 Role = TowerSigns::Path(Info, Path);
 		if (bPurpose && Role != INDEX_NONE)
 		{
@@ -189,6 +192,7 @@ void SRoundScreens::Compare(FPainter& P)
 		while (Px > 13 && P.Faded(0).Wrapped(U.What, { 0, 0 }, 239, EFont::Bold, Px, Cream, 1.f) > 2.1f * Px) --Px;
 		P.Wrapped(U.What, A + FVector2f(10, 198 - Trim), 239, EFont::Bold, Px, Cream, 1.f);
 		CompareMeters(P, T, A + FVector2f(10, 242 - Trim), Path, Preview);
+		if (bRepair) continue;
 		const FVector2f Pay = A + FVector2f(10, 316 - Trim);
 		const bool bCan = !bGroup && Open && !T.IsKnockedOut();
 		const bool bShownNext = Preview == Next && Open;
@@ -204,6 +208,9 @@ void SRoundScreens::Compare(FPainter& P)
 		Caption(P, Price, Pay + FVector2f(119, 5), 210, EFont::Black, 28, Gold ? Ink : Cream, EAlign::Center);
 		if (bCan) Spots.Add({ Id, A, Box, [this, Path] { BuyNext(Path); }, true });
 	}
+
+	if (bRepair) Button("Fix", At + FVector2f(25, 400 - Trim), { 520, 48 }, EPlate::Red,
+		FString::Printf(TEXT("Repair for %d XP"), Round->RepairPrice(T)), [this, &T] { BuyRepair(T); });
 
 	const FVector2f Footer = At + FVector2f(22, 459 - Trim);
 	P.Fill(Footer, { 528, 100 }, Ink, 12);
@@ -255,9 +262,8 @@ void SRoundScreens::Compare(FPainter& P)
 			Last.Y += 36;
 		}
 	}
-	if (T.IsBroken() && !bGroup) Button("Fix", Last - FVector2f(0, 4), { 520, 34 }, EPlate::Red,
-		FString::Printf(TEXT("Repair for %d XP"), Round->RepairPrice(T)), [this, &T] { BuyRepair(T); });
-	else if (ShowPair)
+	if (bRepair) return;
+	if (ShowPair)
 	{
 		const FVector2f Box(522, 71);
 		if (Ready && Spots.Is("Merge")) P.FocusRing(Last, Box);

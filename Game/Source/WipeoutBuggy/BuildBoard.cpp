@@ -163,16 +163,18 @@ float SRoundScreens::Tray(FPainter& P)
 void SRoundScreens::Overview(FPainter& P)
 {
 	const bool bSold = !Chosen.IsValid() && Now - SoldAt < 2.2;
-	const FVector2f WalletAt(28.f + ShakeOf("Wallet"), 26);
-	P.Plate(EPlate::Navy, WalletAt, { 272, 96 });
-	P.Piece(TEXT("xp-star"), WalletAt + FVector2f(18, 17), { 61, 61 });
-	Fit(P, Number(Round->Xp), WalletAt + FVector2f(86, 12), 169, EFont::Black, 55, Cream);
-	if (Purchases.Available() && !bExtendSelection)
+	const bool bUndo = Purchases.Available() && !bExtendSelection;
+	// Keep Undo and its hit area above a card on either side, even with two tray rows.
+	const FVector2f WalletAt(28.f + ShakeOf("Wallet"), bUndo ? 7.f : 26.f);
+	P.Plate(EPlate::Navy, WalletAt, { 272, bUndo ? 61.f : 96.f });
+	const float Star = bUndo ? 44.f : 61.f;
+	P.Piece(TEXT("xp-star"), WalletAt + FVector2f(18, bUndo ? 8.f : 17.f), { Star, Star });
+	Fit(P, Number(Round->Xp), WalletAt + (bUndo ? FVector2f(78, 4) : FVector2f(86, 12)), 169, EFont::Black, bUndo ? 42 : 55, Cream);
+	if (bUndo)
 	{
-		const FVector2f A(32, 126), Size(212, 56);
-		if (Spots.Is("Undo")) P.FocusRing(A, Size);
-		P.Plate(EPlate::Navy, A, Size);
-		Fit(P, P.bPad ? TEXT("View + X   Undo") : TEXT("Z   Undo"), A + FVector2f(106, 12), 178, EFont::Black, 24, Cream, EAlign::Center);
+		const FVector2f A(28, 76), Size(272, 43);
+		P.Outlined(A, Size, Navy, 12, 4, Spots.Is("Undo") ? Mustard : Ink);
+		Fit(P, P.bPad ? TEXT("View + X   Undo") : TEXT("Z   Undo"), A + FVector2f(136, 6), 226, EFont::Black, 24, Cream, EAlign::Center);
 		Spots.Add({ "Undo", A, Size, [this] { UndoBuild(); }, true });
 	}
 	if (bSold)

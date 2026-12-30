@@ -1,4 +1,5 @@
 #include "RaceSettings.h"
+#include "SettingsDiagram.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
@@ -19,9 +20,17 @@ namespace
 	/** Rows that change nothing in a race. When the race learns one of them, take it out here and it shows up. */
 	bool InRace(FName Key)
 	{
-		for (const FName Idle : { FName("calm"), FName("danger"), FName("speed"), FName("vib"), FName("ctr"), FName("nonstop") }) if (Key == Idle) return false;
+		for (const FName Idle : { FName("calm"), FName("danger"), FName("speed"), FName("vib"), FName("ctr"), FName("nonstop"), FName("goalwallet") }) if (Key == Idle) return false;
 		return true;
 	}
+	// Races treat "Watch the surfers" as "Behind the car". Show the actual view
+	// without changing a saved round preference just by opening the page.
+	int32 RaceValue(const FSettingRow& R)
+	{
+		const int32 V = FGameSettings::Get().Num(R.Key);
+		return R.Key == "cam" && V == 2 ? 0 : V;
+	}
+	int32 ChoiceCount(const FSettingRow& R) { return R.Key == "cam" ? 2 : R.Options.Num(); }
 	FName RowId(FName Key) { return FName(*(TEXT("Row_") + Key.ToString())); }
 	FName KeyId(int32 Act, int32 Pad) { return FName(*FString::Printf(TEXT("Key_%d_%d"), Act, Pad)); }
 	bool Inside(FVector2f P, FVector2f At, FVector2f Size) { return P.X >= At.X && P.Y >= At.Y && P.X <= At.X + Size.X && P.Y <= At.Y + Size.Y; }
@@ -215,10 +224,11 @@ void FRaceSettings::Reset()
 
 void FRaceSettings::Change(const FSettingRow& R, int32 Way)
 {
-	const int32 V = FGameSettings::Get().Num(R.Key);
+	const int32 V = RaceValue(R);
 	if (R.IsSlider()) { Put(R, FMath::Clamp(V + Way * R.Step, R.Least, R.Most)); return; }
 	const int32 I = R.Options.IndexOfByPredicate([V](const auto& O) { return O.Key == V; });
-	Put(R, R.Options[FMath::Clamp(I + Way, 0, R.Options.Num() - 1)].Key);
+	const int32 To = FMath::Clamp(I + Way, 0, ChoiceCount(R) - 1);
+	if (To != I) Put(R, R.Options[To].Key);
 }
 
 void FRaceSettings::Put(const FSettingRow& Row, int32 To)
@@ -382,7 +392,6 @@ void FRaceSettings::Paint(FPainter& P, float InW, float InH, float Dt)
 
 void FRaceSettings::Rows(FPainter& P, const FSettingRow*& Here)
 {
-	const FGameSettings& S = FGameSettings::Get();
 	const TArray<const FSettingRow*> List = Shown();
 	if (!Here || !List.Contains(Here)) Here = List[0];
 	for (int32 i = 0; i < List.Num(); ++i)
@@ -396,8 +405,8 @@ void FRaceSettings::Rows(FPainter& P, const FSettingRow*& Here)
 		const FLinearColor C = bOn ? Ink : Cream;
 		P.Text(Row->Label, A + FVector2f(26, 17), EFont::Bold, 31, C);
 		const float X = A.X + 480;
-		const int32 V = S.Num(Row->Key), At = Row->IsSlider() ? 0 : Row->Options.IndexOfByPredicate([V](const auto& O) { return O.Key == V; });
-		const bool bLeast = Row->IsSlider() ? V <= Row->Least : At <= 0, bMost = Row->IsSlider() ? V >= Row->Most : At >= Row->Options.Num() - 1;
+		const int32 V = RaceValue(*Row), At = Row->IsSlider() ? 0 : Row->Options.IndexOfByPredicate([V](const auto& O) { return O.Key == V; });
+		const bool bLeast = Row->IsSlider() ? V <= Row->Least : At <= 0, bMost = Row->IsSlider() ? V >= Row->Most : At >= ChoiceCount(*Row) - 1;
 		for (const int32 Way : { -1, 1 })
 		{
 			if (Way < 0 ? bLeast : bMost) continue;
@@ -418,8 +427,8 @@ void FRaceSettings::Rows(FPainter& P, const FSettingRow*& Here)
 		{
 			// A or Enter steps through the choices and starts again at the end.
 			if (Row->IsSlider()) return;
-			const int32 Is = FGameSettings::Get().Num(Row->Key), I = Row->Options.IndexOfByPredicate([Is](const auto& O) { return O.Key == Is; });
-			Put(*Row, Row->Options[(I + 1) % Row->Options.Num()].Key);
+			const int32 Is = RaceValue(*Row), I = Row->Options.IndexOfByPredicate([Is](const auto& O) { return O.Key == Is; });
+			Put(*Row, Row->Options[(I + 1) % ChoiceCount(*Row)].Key);
 		});
 	}
 }
@@ -477,8 +486,8 @@ void FRaceSettings::Preview(FPainter& P, const FSettingRow* Row) const
 	if (bButtons && Id.StartsWith(TEXT("Key_"))) { Act = FMath::Clamp(FCString::Atoi(*Id.Mid(4)), 0, (int32)EAct::Count - 1); bOnPad = Id.EndsWith(TEXT("_1")); }
 	const FName Key = Row ? Row->Key : NAME_None;
 	const FString Title = bButtons ? FString(FGameSettings::NameOf((EAct)Act)) : Row ? FString(Row->Label) : FString();
-	const FString What = bButtons ? FString(P.bPad ? TEXT("Press A, then ") : TEXT("Press Enter, then ")) + (bOnPad ? TEXT("the button you want on your gamepad.") : P.bPad ? TEXT("the key you want on your keyboard.") : TEXT("the key you want.")) : Row ? FString(Row->What) : FString();
-	const FString Note = bButtons ? TEXT("Tower defense uses these buttons too. LB also uses your item.") : Key == "dead" ? TEXT("Let go of the left stick to test it.") : TEXT("");
+	const FString What = bButtons ? FString(P.bPad ? TEXT("Press A, then ") : TEXT("Press Enter, then ")) + (bOnPad ? TEXT("the button you want on your gamepad.") : P.bPad ? TEXT("the key you want on your keyboard.") : TEXT("the key you want.")) : Key == "cam" ? FString(TEXT("In a race, choose behind the car or free look. Turn the view with the mouse or right stick.")) : Row ? FString(Row->What) : FString();
+	const FString Note = bButtons ? TEXT("Rounds use these bindings too. In a race, LB also uses your item.") : Key == "dead" ? TEXT("Let go of the left stick to test it.") : TEXT("");
 	// There is room for two lines. With more the sign gets longer, so its frame never runs through them.
 	const float More = FMath::Max(LineCount(What, 684, Font(EFont::Bold, 31)) - 2, 0) * 31.f * 1.24f;
 	P.Plate(EPlate::Navy, At, { 744, (Note.IsEmpty() ? 612.f : 742.f) + More });
@@ -517,8 +526,7 @@ void FRaceSettings::Preview(FPainter& P, const FSettingRow* Row) const
 		if (!bOnPad) Keyboard(P, Box + FVector2f(24, 66), Label);
 		else
 		{
-			const FString L = Label.ToLower();
-			const FString Lit = L == TEXT("left stick") || L == TEXT("l3") ? TEXT("ls") : L.StartsWith(TEXT("d-pad")) ? TEXT("d") : L == TEXT("r3") ? TEXT("rs") : L;
+			const FString Lit = SettingsDiagram::Button((EAct)Act);
 			Pad(P, Box + FVector2f(92, 20), 500, *Lit);
 		}
 	}
@@ -538,7 +546,11 @@ void FRaceSettings::Preview(FPainter& P, const FSettingRow* Row) const
 			for (int32 i = 0; i < 4; ++i) Q.Key(K[i], Box + FVector2f(92 + i * 134, 148), 2.1f);
 			P.Layer = Q.Layer;
 		}
-		else Pad(P, Box + FVector2f(92, 20), 500, Key == "gas" ? TEXT("rt") : Key == "boost" ? TEXT("a") : Key == "cam" ? TEXT("d") : Key.ToString().StartsWith(TEXT("cam")) ? TEXT("rs") : nullptr);
+		else
+		{
+			const FString Lit = SettingsDiagram::Driving(Key);
+			Pad(P, Box + FVector2f(92, 20), 500, Lit.IsEmpty() ? nullptr : *Lit);
+		}
 	}
 	else
 	{

@@ -291,19 +291,24 @@ void SMenuScreens::ResultWon(FPainter& P)
 		if (const float B = EaseOut((T - .5f) / .35f); Wins.Num() && B > 0.f)
 		{
 			const FPainter O = P.Faded(B);
-			float Down = 214;
+			// The duck on the left action reaches 69 px above the card. Leave it room even
+			// when a first win pays several towers, a race and another slot at once.
+			const float Step = FMath::Min(90.f, (H - 428.f - 214.f) / Wins.Num());
+			const float Height = Step - 14.f;
+			float Down = 214 + (1 - B) * 30;
 			for (const FString& Line : Wins)
 			{
 				// Between the two signs at the sides there is room for this much.
-				const float Px = FMath::Min(32.f, 32.f * (W - 1330.f) / FMath::Max(Measure(Line, Font(EFont::Sign, 32)).X, 1.f)), SW = Measure(Line, Font(EFont::Sign, Px)).X;
-				O.Plate(EPlate::Mustard, { (W - SW) * .5f - 62, Down + (1 - B) * 30 }, { SW + 124, 76 });
-				O.Star({ (W - SW) * .5f - 26, Down + 38 + (1 - B) * 30 }, 21, Cream);
-				O.Text(Line, { (W - SW) * .5f + 14, Down + 38 - Px * .66f + (1 - B) * 30 }, EFont::Sign, Px, Ink);
-				Down += 90;
+				const float Px = FMath::Min(FMath::Min(32.f, Height * .56f), 32.f * (W - 1368.f) / FMath::Max(Measure(Line, Font(EFont::Sign, 32)).X, 1.f));
+				const float SW = Measure(Line, Font(EFont::Sign, Px)).X, Left = (W - SW) * .5f, Mid = Down + Height * .5f;
+				O.Plate(EPlate::Mustard, { Left - 62, Down }, { SW + 124, Height });
+				O.Star({ Left - 26, Mid }, FMath::Min(21.f, Height * .32f), Cream);
+				O.Text(Line, { Left + 14, Mid - Px * .66f }, EFont::Sign, Px, Ink);
+				Down += Step;
 			}
 			P.Layer = O.Layer;
 		}
-		P.Layer = FMath::Max(Q.Layer, R.Layer);
+		P.Layer = FMath::Max(P.Layer, FMath::Max(Q.Layer, R.Layer));
 	}
 
 	// Left: onward. Right: something to spend the points on, or once more.
@@ -370,7 +375,10 @@ void SMenuScreens::ResultWon(FPainter& P)
 		const float TW = Measure(Cards[i].Title, Font(EFont::Sign, 42)).X;
 		Q.Text(Cards[i].Title, At + FVector2f(384, 26), EFont::Sign, FMath::Min(42.f, 42.f * (Cw - 410) / FMath::Max(TW, 1.f)));
 		Q.Wrapped(Cards[i].What, At + FVector2f(384, 88), Cw - 410, EFont::Bold, 29);
-		const float KW = Q.Key(Cards[i].K, At + FVector2f(384, 226)); Q.Text(Cards[i].Go, At + FVector2f(398 + KW, 230), EFont::ExtraBold, 28);
+		// A activates the focused card. Unlike the number keys and X, it is not a shortcut.
+		const bool ShowKey = !P.bPad || i || On(Id);
+		const float KeyRoom = ShowKey ? 14 + Q.Key(Cards[i].K, At + FVector2f(384, 226)) : 0.f;
+		Q.Text(Cards[i].Go, At + FVector2f(384 + KeyRoom, 230), EFont::ExtraBold, 28);
 		P.Layer = Q.Layer;
 		Add(Id, At, Size, Cards[i].Act, false, .8f); // the stars are on the left
 	}
@@ -471,7 +479,13 @@ void SMenuScreens::ResultLost(FPainter& P)
 	if (bCar)
 	{
 		for (int32 i = 0; i < 3; ++i) { const float A = bCalm ? .4f : FMath::Frac(Now / 2.4 + i / 3.); P.Circle({ 330.f + i * 170, H - 480 - A * 420 }, (70 + 25 * i) * (.4f + A * 1.3f), Hex(0x33424F, .8f * (1 - A))); }
-		P.Image(TEXT("buggy"), { 60, H - 30 - 769 + (1 - R) * 60 }, { 900, 769 }, FLinearColor::White, 172);
+		// The same driver and car as the round, including a test drive or a continued game.
+		const FPainter Wreck = P.Group({ 74, H - 730 + (1 - R) * 60 }, { 850, 650 }, 1.f, 172.f);
+		const FVector2f Room(850, 650);
+		const float Half = TitleCar.PairSize(Room, false).Y * .5f;
+		if (TitleCar.DrawPair(Wreck, { 425, 325 + Half }, Room)) P.Layer = Wreck.Layer;
+		else if (Round->Car() && Round->Car()->Model().Name == "Buggy")
+			P.Image(TEXT("buggy"), { 60, H - 30 - 769 + (1 - R) * 60 }, { 900, 769 }, FLinearColor::White, 172);
 	}
 	else P.Image(TEXT("tank-3"), { -190, H + 60 - 702 + (1 - R) * 60 }, { 1420, 702 });
 
@@ -533,7 +547,7 @@ void SMenuScreens::ResultLost(FPainter& P)
 	const struct { FName Id; FString Text; EPlate Kind; float X, Wide; TFunction<void()> Act; } Row[3] = {
 		{ "First", TEXT("Try again"), EPlate::Mustard, 50, 246, [this] { if (Last.bShort) StartTutorial(); else StartRound(); } },
 		// Losing the tutorial never keeps anybody from the maps.
-		{ "Second", Last.bShort ? TEXT("Pick a map") : Last.Difficulty == "Easy" ? TEXT("Change towers") : TEXT("Towers / difficulty"), EPlate::Cream, 330, 270, [this] { Sound(TEXT("ui_click"), 3); Open(Last.bShort ? EMenu::Map : EMenu::Towers); } },
+		{ "Second", Last.bShort ? TEXT("Pick a map") : TEXT("Change towers"), EPlate::Cream, 330, 270, [this] { Sound(TEXT("ui_click"), 3); Open(Last.bShort ? EMenu::Map : EMenu::Towers); } },
 		{ "Third", TEXT("Garage"), Can > 0 ? EPlate::Teal : EPlate::Cream, 618, 192, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Garage); } } };
 	P.Layer = S.Layer;
 	if (T < .5f) return;

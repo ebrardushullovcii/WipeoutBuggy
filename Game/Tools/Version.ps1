@@ -23,7 +23,14 @@ function Set-Version([string]$Folder, [string]$Config = 'Development', [switch]$
   $name = (Get-Date).ToString('yyyy-MM-dd_HHmmss', [Globalization.CultureInfo]::InvariantCulture)
   if ($hash) { $name += "_$hash" }
   if ($changed) { $name += '-changed' }
-  Write-Json ([ordered]@{ version = $name; commit = $hash; config = $Config; separate_friends = $true; uncommitted_changes = $changed; desktop_shipping = [bool]$DesktopShipping }) (Join-Path $Folder 'version.json')
+  $stamp = [ordered]@{ version = $name; commit = $hash; config = $Config; separate_friends = $true; uncommitted_changes = $changed; desktop_shipping = [bool]$DesktopShipping }
+  # The same value reaches both halves of a desktop build and a table-only refresh.
+  if (-not [string]::IsNullOrWhiteSpace($env:WB_DISPLAY_VERSION)) {
+    $number = $env:WB_DISPLAY_VERSION.Trim()
+    if ($number -notmatch '^[0-9]+(\.[0-9]+){1,3}$' -or $number.Length -gt 20) { throw 'WB_DISPLAY_VERSION must be a release number such as 13.8.' }
+    $stamp.displayVersion = $number
+  }
+  Write-Json $stamp (Join-Path $Folder 'version.json')
 }
 
 # Versions from before this script have no stamp. The date of the game file names them.

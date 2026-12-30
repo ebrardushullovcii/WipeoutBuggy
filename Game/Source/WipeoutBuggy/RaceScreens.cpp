@@ -551,7 +551,7 @@ void SRaceScreens::Pause(const FPainter& P) const
 	P.Rope(W * .5f - 150, 40); P.Rope(W * .5f + 140, 40);
 	P.Plate(EPlate::Navy, { W * .5f - 330, 40 }, { 660, 156 });
 	P.Text(TEXT("TIME OUT!"), { W * .5f, 58 }, EFont::Sign, 52, Mustard, EAlign::Center);
-	P.Text(Owner.IsValid() && Owner->LostPad() ? TEXT("Your gamepad is gone! Reconnect it or use the keyboard.") : TEXT("Seven surfers are revving politely"), { W * .5f, 134 }, EFont::Bold, 28, Cream, EAlign::Center);
+	P.Text(Owner.IsValid() && Owner->LostPad() ? TEXT("Gamepad lost. Reconnect or use the keyboard.") : TEXT("Seven surfers are revving politely"), { W * .5f, 134 }, EFont::Bold, 28, Cream, EAlign::Center);
 	SRaceScreens* Self = const_cast<SRaceScreens*>(this);
 	ARaceController* C = Owner.Get();
 	struct FButton { FName Id; const TCHAR* Text; EPlate Kind; TFunction<void()> Act; };
@@ -561,12 +561,12 @@ void SRaceScreens::Pause(const FPainter& P) const
 	{
 		const FVector2f At(W * .5f - 380, 260);
 		P.Plate(EPlate::Navy, At, { 760, 190 });
-		P.Text(bLeave ? TEXT("Leave the race?") : TEXT("Race again from the start?"), At + FVector2f(380, 32), EFont::Sign, 44, Cream, EAlign::Center);
+		P.Text(bLeave ? TEXT("Leave the race?") : TEXT("Restart the race?"), At + FVector2f(380, 32), EFont::Sign, 44, Cream, EAlign::Center);
 		P.Text(TEXT("This race won't count."), At + FVector2f(380, 108), EFont::Bold, 31, Cream, EAlign::Center);
-		Buttons = { { "Resume", TEXT("Keep racing"), EPlate::Mustard, [Self] { Self->Asking = EAsk::Nothing; } }, bLeave ? FButton{ "Leave", TEXT("Back to the menu"), EPlate::Red, [C] { C->Leave(); } } : FButton{ "Leave", TEXT("Race again"), EPlate::Red, [C] { C->Again(); } } };
+		Buttons = { { "Resume", TEXT("Cancel"), EPlate::Mustard, [Self] { Self->Asking = EAsk::Nothing; } }, bLeave ? FButton{ "Leave", TEXT("Back to maps"), EPlate::Red, [C] { C->Leave(); } } : FButton{ "Leave", TEXT("Race again"), EPlate::Red, [C] { C->Again(); } } };
 	}
 	else Buttons = { { "Resume", TEXT("Keep racing"), EPlate::Mustard, [C] { C->Stop(false); } }, { "Settings", TEXT("Settings"), EPlate::Navy, [Self, C] { Self->Settings.Open(C); } }, { "Again", TEXT("Race again"), EPlate::Teal, [Self] { Self->Asking = EAsk::Again; Self->Spots.Focus("Resume"); } }, { "Leave", TEXT("Leave race"), EPlate::Navy, [Self] { Self->Asking = EAsk::Leave; Self->Spots.Focus("Resume"); } } };
-	float Y = bAsk ? 500.f : 270.f;
+	float Y = bAsk ? 538.f : 280.f;
 	for (const FButton& B : Buttons)
 	{
 		const FVector2f At(W * .5f - 260, Y), Size(520, 100);
@@ -702,15 +702,26 @@ void SRaceScreens::Result(const FPainter& P) const
 	else if (bMap) Buttons.Add({ "Onward", TEXT("Defend ") + SMenuScreens::MapInWords(To), [C] { C->GoOn(); } });
 	Buttons.Add({ "Again", TEXT("Race again"), [C] { C->Again(); } });
 	if (Buttons.Num() < 2) Buttons.Add({ "Garage", TEXT("Garage"), [C] { C->Leave(true); } });
-	Buttons.Add({ "Menu", TEXT("Menu"), [C] { C->Leave(); } });
+	Buttons.Add({ "Menu", TEXT("Maps"), [C] { C->Leave(); } });
 	const float Wides[3] = { 316, 230, 178 };
 	for (int32 i = 0; i < Buttons.Num(); ++i)
 	{
 		const FVector2f A(52 + (i > 0 ? Wides[0] + 16 : 0) + (i > 1 ? Wides[1] + 16 : 0), L), Size(Wides[i], 92);
 		if (Spots.Is(Buttons[i].Id)) S.FocusRing(A, Size);
 		S.Plate(i ? EPlate::Cream : EPlate::Mustard, A, Size);
-		const float Px = i ? 27.f : 31.f, Shrunk = Px * FMath::Min(1.f, (Size.X - 56.f) / FMath::Max(Measure(Buttons[i].Text, Font(EFont::Sign, Px)).X, 1.f)); // some maps have long names
-		S.Text(Buttons[i].Text, A + FVector2f(Size.X * .5f, 25 + (Px - Shrunk) * .7f), EFont::Sign, Shrunk, Ink, EAlign::Center);
+		// Give long map and track names a second line before shrinking the letters.
+		const FString& Label = Buttons[i].Text;
+		const float Room = Size.X - 40.f;
+		float Px = i ? 27.f : 31.f;
+		const float One = Px * Room / FMath::Max(Measure(Label, Font(EFont::Sign, Px)).X, 1.f);
+		if (One >= 22.f) Px = FMath::Min(Px, One);
+		else
+		{
+			Px = 25.f;
+			while (Px > 16.f && LineCount(Label, Room, Font(EFont::Sign, Px)) > 2) --Px;
+		}
+		const float High = LineCount(Label, Room, Font(EFont::Sign, Px)) * Px * 1.16f;
+		S.Wrapped(Label, A + FVector2f(20, (Size.Y - High) * .5f - 3), Room, EFont::Sign, Px, Ink, 1.16f, EAlign::Center);
 		Spots.Add({ Buttons[i].Id, Base + A, Size, Buttons[i].Act });
 	}
 	P.Layer = S.Layer;

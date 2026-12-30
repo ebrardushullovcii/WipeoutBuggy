@@ -1,5 +1,6 @@
 // The settings screen, for the title and the pause menu. See MenuScreens.h, and GameSettings.h for the rows.
 #include "MenuScreens.h"
+#include "SettingsDiagram.h"
 #include "Engine/Engine.h"
 #include "GameFramework/GameUserSettings.h"
 #include "RoundController.h"
@@ -315,8 +316,7 @@ void SMenuScreens::Preview(FPainter& P, const FSettingRow* Row)
 		if (!Pad) Keyboard(P, Box + FVector2f(24, 66), FGameSettings::Label(S.KeyOf((EAct)Act, false)));
 		else
 		{
-			const FString L = FGameSettings::Label(S.KeyOf((EAct)Act, true)).ToLower();
-			const FString Lit = L == TEXT("left stick") ? TEXT("ls") : L.StartsWith(TEXT("d-pad")) ? TEXT("d") : L == TEXT("l3") ? TEXT("ls") : L == TEXT("r3") ? TEXT("rs") : L;
+			const FString Lit = SettingsDiagram::Button((EAct)Act);
 			PadPicture(P, Box + FVector2f(92, 20), 500, *Lit);
 		}
 	}
@@ -339,7 +339,8 @@ void SMenuScreens::Preview(FPainter& P, const FSettingRow* Row)
 		else
 		{
 			const float V = Key == "vib" && !FGameSettings::Live.bCalm ? S.Num("vib") * .07f : 0.f;
-			PadPicture(P, Box + FVector2f(92 + V * FMath::Sin(Now * 70.0), 20 + V * .5f * FMath::Cos(Now * 63.0)), 500, Key == "gas" ? TEXT("rt") : Key == "cam" ? TEXT("d") : Key.ToString().StartsWith(TEXT("cam")) ? TEXT("rs") : Key == "boost" ? TEXT("a") : nullptr);
+			const FString Lit = SettingsDiagram::Driving(Key);
+			PadPicture(P, Box + FVector2f(92 + V * FMath::Sin(Now * 70.0), 20 + V * .5f * FMath::Cos(Now * 63.0)), 500, Lit.IsEmpty() ? nullptr : *Lit);
 		}
 	}
 	else

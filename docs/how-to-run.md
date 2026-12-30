@@ -136,6 +136,8 @@ During a race, choose **F1 → Race → Start from** and press Enter to try a se
 
 F1 opens a menu for trying things out while you play. Changes work right away. Only the [copy for friends](for-friends.md#f1-and-f2-are-off) leaves F1 and F2 out, unless it starts with `-F1`.
 
+With F1 open, move up and down with the D-pad and use left and right to adjust the selected line. Hold to change numbers faster. LB and RB turn pages, A activates an action or toggles a switch, and B closes the panel. The sticks and triggers still drive. You can also navigate search results with the D-pad and press A to open one. Use the keyboard to type.
+
 On the ship, corn field, airport, ski valley and moon, **Garage test drive** puts the car facing either door. **Ship test drives** starts on either side of the round jump or the folding pool sign. **Airport test drives** puts you at the runway chevrons, the engine test circle, the back of the HOME sign or the view of the terminal from the garage. **Ski test drives** starts beside the red or blue piste markings. **Moon test drives** faces Earth on the climb out of the crater. Press Enter to return to the same approach.
 
 **The pages stand in groups:** Driving, Cars, Weapons, Towers, Surfers & bosses, Rounds, Maps & races, Picture, sound & speed, and Tests. Click a group and its pages stand below. It opens the page of that group you used last. Groups and pages together never take more than a third of the panel. If a group ever outgrows that, its pages scroll with the wheel.

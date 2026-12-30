@@ -103,6 +103,7 @@ void AMenuTest::Fill()
 		});
 	};
 	if (Name == TEXT("departure") || Name == TEXT("departurefilm") || Name == TEXT("departurecopy") || Name == TEXT("garagepairs")) { FillDeparture(); return; }
+	if (Name == TEXT("screenwalk")) { FillScreenWalk(); return; }
 	if (Name == TEXT("book")) { FillBook(); return; }
 	if (Name == TEXT("cartricks")) { FillTricks(); return; }
 	if (Name == TEXT("f3twice")) { FillFriends(); return; }
@@ -1446,15 +1447,33 @@ void AMenuTest::Fill()
 					{
 						const FBuildSpot Spot = FBuildRules::Check(*Round, ToGame(X, Y), "WaterCannon");
 						FVector2D Pixel;
-						if (!Spot.bOk || !Player->ProjectWorldLocationToScreen(Spot.Where, Pixel)) continue;
+						if (!Spot.bOk || Spot.Square != INDEX_NONE || !Player->ProjectWorldLocationToScreen(Spot.Where, Pixel)) continue;
+						// On an ultrawide screen the first buildable point may project under the tray.
+						// Pick exposed land, not another card or a special square. Still make just one click.
+						const FVector2f Point = FVector2f(Pixel) / Player->ViewScale();
+						if (Point.X < 40 || Point.X > Menu->W - 40 || Point.Y < 200 || Point.Y > 820) continue;
+						bool bNearPad = false;
+						for (int32 I = 0; I < Round->Map().OwnSites; ++I)
+						{
+							const FVector2f PadAt = Player->Screens()->TestSpot(FName(*FString::Printf(TEXT("Pad%d"), I)));
+							if (PadAt.X > 0 && FVector2f::Distance(Point, PadAt) < 56.f) { bNearPad = true; break; }
+						}
+						if (bNearPad) continue;
 						Player->Screens()->MouseMoved(FVector2f(Pixel));
+						if (!Player->Screens()->CardUnderMouse().IsNone()) continue;
 						Player->Screens()->Click();
 						return; // one click, with no retry on a miss
 					}
 				});
 			}, [this, Fits] { return Round->AllTowers().Num() == 27 && Round->AllTowers().Last()->Site->bAdded && Fits(); } });
 			Stops.Add({ TEXT("repair"), 1.5f, [this, Click] { if (ATowerActor* T = Round->TowerAt(27)) T->HurtTower(1.e6f); Then([Click] { Click("Tower27"); }); },
-				[this, Fits] { return Player->Screens()->IsBoardOpen() && Round->TowerAt(27) && Round->TowerAt(27)->IsBroken() && Fits(); } });
+				[this, Fits]
+				{
+					const SRoundScreens* UI = Player->Screens();
+					const FVector2f Fix = UI->TestSpot("Fix"), Undo = UI->TestSpot("Undo");
+					return UI->IsBoardOpen() && Round->TowerAt(27) && Round->TowerAt(27)->IsBroken() && Fits()
+						&& Undo.Y > 0 && Undo.Y + 22 < 129 && Fix.Y > 0 && Fix.Y + 24 < UI->TestSpot("Tier1").Y;
+				} });
 			Stops.Add({ TEXT("fixed"), 1.5f, [this, Click] { Click("Fix"); Then([this] { Player->Screens()->Press(EKeys::Escape); }); },
 				[this, Fits] { return Player->Screens()->IsMapOpen() && Round->TowerAt(27) && !Round->TowerAt(27)->IsBroken() && Fits(); } });
 			Stops.Add({ TEXT("merge"), 1.5f, [this, Click]

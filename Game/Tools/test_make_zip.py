@@ -46,6 +46,16 @@ class MakeZip(unittest.TestCase):
             self.assertTrue(all(f"License {i}\r\nfree" in parts for i in range(120)))
             self.assertEqual(read("WipeoutBuggy/Content/Paks/WipeoutBuggy-Windows.ucas"), bytes(range(256)) * 40)
 
+    def test_display_version(self):
+        source = self.at / "build/version.json"
+        stamp = json.loads(source.read_text())
+        stamp["displayVersion"] = "13.10"
+        source.write_text(json.dumps(stamp))
+        with zipfile.ZipFile(self.make()) as z:
+            packed = json.loads(z.read("Wipeout Buggy/version.json"))
+        self.assertEqual(packed["displayVersion"], "13.10")
+        self.assertEqual(packed["version"], stamp["version"])
+
     def test_same_every_time(self):
         self.assertEqual(self.make("one").read_bytes(), self.make("two").read_bytes())
 
