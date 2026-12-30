@@ -16,7 +16,7 @@ struct FRaceFeel {};
 #include <fstream>
 
 void AllGameClasses();
-UWorld* FStage::World = nullptr; bool FStage::bQuit = false; int32 FStage::QuitCode = 0;
+UWorld* FStage::World = nullptr; FName FStage::Wanted; bool FStage::bQuit = false; int32 FStage::QuitCode = 0;
 namespace
 {
 	std::string RepoDir; FString MapName; FGround Ground; TSharedPtr<FJsonObject> Info; std::vector<FBox> PieceBox;
@@ -72,7 +72,7 @@ namespace
 void HarnessFail(const char* What, const char* File, int Line) { std::fflush(stdout); std::fprintf(stderr, "\nHARNESS STOPPED: %s at %s:%d\n", What, File, Line); std::fflush(stderr); std::abort(); }
 void FPlatformMisc::RequestExit(bool, const TCHAR*) { FStage::bQuit = true; }
 void FPlatformMisc::RequestExitWithStatus(bool, uint8 Code, const TCHAR*) { FStage::bQuit = true; FStage::QuitCode = Code; }
-void UGameplayStatics::OpenLevel(const UObject*, FName Level, bool, FString) { UE_LOG(LogTemp, Warning, TEXT("HARNESS: the game wants to open %s, which ends this round here"), *Level.ToString()); FStage::bQuit = true; }
+void UGameplayStatics::OpenLevel(const UObject*, FName Level, bool, FString) { UE_LOG(LogTemp, Warning, TEXT("HARNESS: the game wants to open %s, which ends this round here"), *Level.ToString()); FStage::Wanted = Level; FStage::bQuit = true; }
 
 void FStage::Wake(const std::string& Repo)
 {

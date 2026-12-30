@@ -3,14 +3,14 @@ import base64, gzip, json, pathlib, subprocess, sys
 here = pathlib.Path(__file__).parent; out = here / 'out'; mods = pathlib.Path(sys.argv[1])
 js = subprocess.run([str(mods / 'node_modules/.bin/esbuild'), str(here / 'page.js'), '--bundle', '--minify', '--format=esm', '--target=es2022'], env={'NODE_PATH': str(mods / 'node_modules'), 'PATH': '/usr/bin:/bin:/opt/node22/bin'}, capture_output=True, text=True)
 if js.returncode: sys.exit(js.stderr)
-NAMES = ('trip.wasm', 'scenery.bin', 'scenery.json', 'models.bin', 'models.json', 'icons.json', 'sounds.bin', 'sounds.json') + tuple(sorted(f.name for f in out.glob('car-*.glb')))
+NAMES = ('trip.wasm', 'scenery.bin', 'scenery.json', 'models.bin', 'models.json', 'icons.json', 'sounds.bin', 'sounds.json', 'screens.bin', 'screens.json', 'photos.bin', 'photos.json') + tuple(sorted(f.name for f in out.glob('car-*.glb')))
 if '--site' in sys.argv:  # the same as separate files, for a web server: python pack.py <node_modules' folder> --site <folder>
     site = pathlib.Path(sys.argv[sys.argv.index('--site') + 1]); (site / 'files').mkdir(parents=True, exist_ok=True)
     (site / 'trip.js').write_bytes((out / 'trip.js').read_bytes()); (site / 'page.js').write_text(js.stdout)
     size = {}
     for f in NAMES: b = gzip.compress((out / f).read_bytes(), 9, mtime=0); size[f] = len(b); (site / 'files' / (f + '.bin')).write_bytes(b)
     # What the title needs comes all at once, and the bar shows how much of it is here.
-    first = {n: size[n] for n in ('models.bin', 'trip.wasm', 'car-Buggy.glb', 'icons.json', 'scenery.bin', 'models.json', 'scenery.json')}
+    first = {n: size[n] for n in ('models.bin', 'trip.wasm', 'car-Buggy.glb', 'icons.json', 'scenery.bin', 'models.json', 'scenery.json', 'screens.bin', 'screens.json', 'photos.json')}
     (site / 'index.html').write_text((here / 'page.html').read_text() + '''<script>{
 	const first = ''' + json.dumps(first) + ''', all = Object.values(first).reduce((a, b) => a + b), bar = document.getElementById('loaded'), word = document.getElementById('loading'), ready = {}; let have = 0;
 	const load = async (n, tries = 3) => { let mine = 0; try {

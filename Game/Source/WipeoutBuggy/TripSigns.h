@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameSettings.h"
+#include "SoundBoard.h"
 #include "Kismet/GameplayStatics.h"
 #include "LootScreen.h"
 #include "RoadTrip.h"
@@ -104,6 +105,9 @@ namespace TripSigns
 	inline void Say(const UObject* World, const TCHAR* Name, int32 Versions = 1)
 	{
 		const FString File = Versions > 1 ? FString::Printf(TEXT("%s_%02d"), Name, FMath::RandRange(1, Versions)) : FString(Name);
+#if defined(WB_HARNESS)
+		if (USoundBoard::Heard) USoundBoard::Heard(File, nullptr, FGameSettings::Live.Effects, 1.f);
+#endif
 		if (USoundWave* S = LoadObject<USoundWave>(nullptr, *FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *File, *File), nullptr, LOAD_NoWarn | LOAD_Quiet)) UGameplayStatics::PlaySound2D(World, S, FGameSettings::Live.Effects);
 	}
 }

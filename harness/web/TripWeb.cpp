@@ -25,7 +25,7 @@
 
 namespace
 {
-	ARoadTrip* Trip = nullptr;
+	ARoadTrip* Trip = nullptr; bool bOwnKeys = false;
 	std::vector<float> People, Things, Bits, Land, Head;
 	std::string Text, Heard;
 	TArray<float> Hum;
@@ -86,7 +86,7 @@ OUT int trip_open(int Number, int Pair)
 	FStage::Open(FString::Printf(TEXT("-TripSeed=%d%s"), Number, Pair ? TEXT(" -TripPair") : TEXT("")), 1);
 	Trip = ARoadTrip::In(FStage::World);
 	if (!Trip || !Trip->Ground) return 0;
-	Trip->Car()->bAutoDrive = true;
+	Trip->Car()->bAutoDrive = !bOwnKeys; FStage::Wanted = NAME_None;
 	return 1;
 }
 
@@ -108,6 +108,28 @@ OUT int trip_step(float Dt, float Gas, float Steer, int Boost, int Drift)
 }
 
 OUT void trip_robot(int On) { bRobot = On; Bot = FTripBot(); }
+/** The game's own screens and keys, as on the PC: with them the page only draws what the game paints. */
+TSharedRef<SWidget> TripScreen(ATripHud* Hud);
+namespace { TSharedPtr<SWidget> Screen; TWeakObjectPtr<ARoadTrip> ScreenOf; APlayerController* Hands() { return Trip ? FStage::World->GetFirstPlayerController() : nullptr; } }
+OUT void trip_picture(const char* Name, int W, int H) { FSlateTape::Pictures[Name] = { Name, W, H }; }
+OUT void trip_font(int Face, float Up, float Down, const float* Wide) { static const char* Files[] = { "BowlbyOne-Regular", "BarlowSemiCondensed-Bold", "BarlowSemiCondensed-ExtraBold", "BarlowSemiCondensed-Black" }; FSlateTape::Up[Face] = Up; FSlateTape::Down[Face] = Down; std::copy(Wide, Wide + 256, FSlateTape::Wide[Face]); FHarnessFiles::Put(FHarnessFiles::Project + "/Content/UI/Fonts/" + Files[Face] + ".ttf", ""); }
+OUT const char* trip_screen(float W, float H, float Dt)
+{
+	if (!Trip) return "";
+	if (ScreenOf.Get() != Trip || !Screen) { APlayerController* C = Hands(); C->GetLocalPlayer()->ViewportClient = NewObject<UGameViewportClient>(FStage::World); ATripHud* Hud = FStage::World->SpawnActor<ATripHud>(); Hud->SetOwner(C); Screen = TripScreen(Hud); ScreenOf = Trip; }
+	const float Scale = FMath::Max(.4f, FMath::Min(W / 1920.f, H / 1080.f)); const FVector2f Size(W / Scale, H / Scale);
+	FSlateTape Tape; FSlateTape::On = &Tape; const FGeometry Geo = FGeometry::MakeRoot(Size, FSlateLayoutTransform(1.f)); FSlateWindowElementList List;
+	Screen->Tick(Geo, FApp::GetCurrentTime(), Dt); Tape.Items.clear(); Screen->OnPaint(FPaintArgs(), Geo, FSlateRect(0, 0, Size.X, Size.Y), List, 0, FWidgetStyle(), true); FSlateTape::On = nullptr;
+	static std::string Out; Out.clear(); for (const auto& I : Tape.InOrder()) { Out += I.Js; Out += '\n'; }
+	return Out.c_str();
+}
+/** A key of the keyboard, the mouse or a gamepad goes down or up. */
+OUT void trip_press(const char* Name, int Down, float Much) { if (APlayerController* C = Hands()) C->InputKey(FInputKeyEventArgs::CreateSimulated(FKey(FName(FString(Name))), Down ? IE_Pressed : IE_Released, Much)); }
+OUT void trip_mouse(float X, float Y) { if (Trip) Trip->Pages.MouseMoved(*Trip, FVector2f(X, Y)); }
+OUT void trip_own_keys(int On) { bOwnKeys = On; if (Trip) Trip->Car()->bAutoDrive = !On; }
+/** Bits: 1 something can be clicked, 2 the garage is open. Then what the game wants after the end: 4 another trip, 8 the title. */
+OUT int trip_state() { return (Trip && Trip->Pages.WantsMouse(*Trip) ? 1 : 0) + (Trip && Trip->Pages.IsOpen() ? 2 : 0) + (Trip || FStage::Wanted.IsNone() ? 0 : FStage::Wanted.ToString().Contains(TEXT("Blank")) ? 4 : 8); }
+
 /** The keys of the cards, the pause and the end, by Unreal's name. Nothing else goes this way. */
 OUT int trip_key(const char* Name) { return Trip && Trip->Press(FKey(FName(FString(Name)))); }
 OUT void trip_do(int What, int Which)

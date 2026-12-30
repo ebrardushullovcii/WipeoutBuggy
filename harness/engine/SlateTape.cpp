@@ -8,8 +8,8 @@ namespace
 {
 	std::string Say(const char* F, ...) { char B[700]; va_list A; va_start(A, F); std::vsnprintf(B, sizeof B, F, A); va_end(A); return B; }
 	std::string Turn(const FSlateRenderTransform& T) { return Say("[%.5f,%.5f,%.5f,%.5f,%.2f,%.2f]", T.A_, T.B_, T.C_, T.D_, T.T_.X, T.T_.Y); }
-	std::string Css(const FLinearColor& C) { const FColor K = C.ToFColor(true); return Say("'rgba(%d,%d,%d,%.3f)'", K.R, K.G, K.B, FMath::Clamp(C.A, 0.f, 1.f)); }
-	std::string Quote(const FString& S) { std::string Out = "\""; for (const char C : ToUtf8(*S)) { if (C == '"' || C == '\\') Out += '\\'; if (C == '<') Out += "\\x3c"; else Out += C; } return Out + "\""; }
+	std::string Css(const FLinearColor& C) { const FColor K = C.ToFColor(true); return Say("\"rgba(%d,%d,%d,%.3f)\"", K.R, K.G, K.B, FMath::Clamp(C.A, 0.f, 1.f)); }
+	std::string Quote(const FString& S) { std::string Out = "\""; for (const char C : ToUtf8(*S)) { if (C == '"' || C == '\\') Out += '\\'; if (C == '<') Out += "\\u003c"; else Out += C == '\n' ? ' ' : C; } return Out + "\""; }
 	int32 FaceOf(const FSlateFontInfo& F) { const FString N = F.CompositeFont ? F.CompositeFont->File_ : FString(); return N.Contains(TEXT("Bowlby")) ? 0 : N.Contains(TEXT("ExtraBold")) ? 2 : N.Contains(TEXT("Black")) ? 3 : 1; }
 	float PxOf(const FSlateFontInfo& F) { return F.Size / .75f; }
 }
@@ -38,7 +38,7 @@ void FSlateTape::Text(uint32 L, const FPaintGeometry& G, const FString& S, const
 void FSlateTape::Lines(uint32 L, const FPaintGeometry& G, const TArray<FVector2f>& P, const FLinearColor& C, float Thick)
 {
 	std::string S = "L([";
-	for (const FVector2f& A : P) { const FVector2f B = G.R_.TransformPoint(A); S += Say("%.1f,%.1f,", B.X, B.Y); }
+	for (const FVector2f& A : P) { const FVector2f B = G.R_.TransformPoint(A); S += Say(S.size() > 3 ? ",%.1f,%.1f" : "%.1f,%.1f", B.X, B.Y); }
 	Items.push_back({ int32(L), S + Say("],%.2f,", Thick) + Css(C) + ")" });
 }
 
@@ -46,8 +46,8 @@ void FSlateTape::Corners(uint32 L, const TArray<FSlateVertex>& V, const TArray<u
 {
 	// Neighbours of one colour go out as one shape, so no seams show between them. Where the colour changes, it runs from the strongest corner to the opposite side.
 	std::string One, Many; FColor Last(0, 0, 0, 0); bool bAny = false;
-	const auto Css8 = [](const FColor& C, float A) { return Say("'rgba(%d,%d,%d,%.3f)'", C.R, C.G, C.B, A); };
-	const auto Flush = [&] { if (bAny) Many += "S([" + One + "]," + Css8(Last, Last.A / 255.f) + ");"; One.clear(); bAny = false; };
+	const auto Css8 = [](const FColor& C, float A) { return Say("\"rgba(%d,%d,%d,%.3f)\"", C.R, C.G, C.B, A); };
+	const auto Flush = [&] { if (bAny) One.pop_back(), Many += "S([" + One + "]," + Css8(Last, Last.A / 255.f) + ");\n"; One.clear(); bAny = false; };
 	for (int32 k = 0; k + 2 < I.Num(); k += 3)
 	{
 		const FSlateVertex* T[3] = { &V[I[k]], &V[I[k + 1]], &V[I[k + 2]] };
@@ -58,16 +58,18 @@ void FSlateTape::Corners(uint32 L, const TArray<FSlateVertex>& V, const TArray<u
 		// Two strong corners: from their side to the third corner. One: from it to the other side.
 		const bool bTwo = T[1]->Color.A - T[2]->Color.A > T[0]->Color.A - T[1]->Color.A; const FVector2f Lone = bTwo ? T[2]->Position_ : T[0]->Position_, A = bTwo ? T[0]->Position_ : T[1]->Position_, B = bTwo ? T[1]->Position_ : T[2]->Position_;
 		const FVector2f Side = B - A; const float N = Side.X * Side.X + Side.Y * Side.Y; const FVector2f Foot = N > .001f ? A + Side * (((Lone.X - A.X) * Side.X + (Lone.Y - A.Y) * Side.Y) / N) : A; const FVector2f From = bTwo ? Foot : Lone, To = bTwo ? Lone : Foot;
-		Many += "G([" + P + Say("],%.1f,%.1f,%.1f,%.1f,", From.X, From.Y, To.X, To.Y) + Css8(T[0]->Color, T[0]->Color.A / 255.f) + "," + Css8(T[2]->Color, T[2]->Color.A / 255.f) + ");";
+		Many += "G([" + P.substr(0, P.size() - 1) + Say("],%.1f,%.1f,%.1f,%.1f,", From.X, From.Y, To.X, To.Y) + Css8(T[0]->Color, T[0]->Color.A / 255.f) + "," + Css8(T[2]->Color, T[2]->Color.A / 255.f) + ");\n";
 	}
 	Flush(); Items.push_back({ int32(L), Many });
 }
 
 void FSlateTape::Blur(uint32 L, const FPaintGeometry&, float Strength) { Items.push_back({ int32(L), Say("B(%.1f)", Strength) }); }
 
+std::vector<FSlateTape::FItem> FSlateTape::InOrder() const { std::vector<FItem> All = Items; std::stable_sort(All.begin(), All.end(), [](const FItem& A, const FItem& B) { return A.Layer < B.Layer; }); return All; }
+
 std::string FSlateTape::Page(const std::string& Behind) const
 {
-	std::vector<FItem> All = Items; std::stable_sort(All.begin(), All.end(), [](const FItem& A, const FItem& B) { return A.Layer < B.Layer; });
+	const std::vector<FItem> All = InOrder();
 	std::string Out = "<canvas id=c width=1920 height=1080></canvas><script>const Files={";
 	std::map<std::string, bool> Used; for (const FItem& I : All) if (I.Js[0] == 'P') Used[I.Js.substr(3, I.Js.find('"', 3) - 3)] = true;
 	for (const auto& [Name, b] : Used) if (const auto Is = Pictures.find(Name); Is != Pictures.end()) Out += "\"" + Name + "\":\"" + Is->second.File + "\",";

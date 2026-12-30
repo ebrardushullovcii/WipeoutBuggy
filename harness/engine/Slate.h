@@ -16,6 +16,8 @@ struct FSlateTape
 	static FVector2f Size(const FString&, const FSlateFontInfo&);
 	/** What was painted, as a page that draws it again. Behind is a picture for the ground, or nothing. */
 	std::string Page(const std::string& Behind) const;
+	/** Every line is a letter and what it needs in brackets, the lowest layer first. The brackets hold JSON. */
+	std::vector<FItem> InOrder() const;
 };
 struct EVisibility { static const EVisibility Visible, Hidden, Collapsed, HitTestInvisible, SelfHitTestInvisible; bool operator==(const EVisibility&) const { return {}; } };
 enum class EInvalidateWidgetReason : uint8 { None, Paint, Layout, Volatility };

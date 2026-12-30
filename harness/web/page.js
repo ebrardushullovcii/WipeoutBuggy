@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { makeLand } from './land.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { Actors } from './actors.js';
-import { Sound } from './sound.js';
+import { Sound } from './sound.js'; import { Screen } from './screen.js';
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
 const get = async (name, how) => how === 'json' ? JSON.parse(new TextDecoder().decode(await window.FILES(name))) : window.FILES(name);
@@ -84,21 +84,25 @@ for (const [n, r, a] of [
 	['buy', N, ['string']],
 	['send', null, ['string']],
 	['keep', 'string', ['string', N]],
+	['picture', null, ['string', 'number', 'number']], ['font', null, ['number', 'number', 'number', 'number']], ['screen', 'string', ['number', 'number', 'number']], ['press', null, ['string', 'number', 'number']], ['mouse', null, ['number', 'number']], ['own_keys', null, ['number']], ['state', 'number', []],
 ]) if (game['_trip_' + n]) trip[n] = game.cwrap('trip_' + n, r, a);
 const land = makeLand(scene, await get('scenery.bin'), await get('scenery.json', 'json'), game, trip), follow = land.follow;
 // ---- numbers above whoever gets hit, and arrows at the edge for a boss, a prize or a chest that is out of sight
 const over = $('over'), pen = over.getContext('2d'), pops = [], popOf = new Map(), spot = new THREE.Vector3(); let numbers = true;
+// With a keyboard the page shows the game's own screens and gives it every key, as on the PC. Fingers keep the big buttons of the page.
+const real = !touch && !Q.has('simple') ? await new Screen(trip, game, get, over).start() : null; if (real) { document.body.classList.add('real'); trip.own_keys(1); }
 function drawOver(dt, H, P, n) {
-	const k = Math.min(devicePixelRatio, 2), w = over.width = innerWidth * k, h = over.height = innerHeight * k, em = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--em')) * k, F = '"Arial Rounded MT Bold", "Nunito", "Trebuchet MS", system-ui, sans-serif';
+	if (real) { const soft = real.draw(dt); if (soft !== real.was) { real.was = soft; renderer.domElement.style.filter = soft > .3 ? `blur(${soft.toFixed(1)}px)` : ''; } document.body.style.cursor = trip.state() & 1 ? '' : 'none'; }
+	const k = Math.min(devicePixelRatio, 2), w = real ? over.width : over.width = innerWidth * k, h = real ? over.height : over.height = innerHeight * k, em = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--em')) * k, F = '"Arial Rounded MT Bold", "Nunito", "Trebuchet MS", system-ui, sans-serif';
 	const [D, dn] = list(trip.hits, 6); if (numbers) for (let i = 0; i < dn; ++i) { const a = i * 6, id = D[a + 5], old = popOf.get(id); if (old && old.t < .3) { old.v += D[a + 3]; old.x = D[a]; old.y = D[a + 1]; old.z = D[a + 2]; old.k = Math.max(old.k, D[a + 4]); old.t = Math.min(old.t, .08); continue; } if (pops.length > (touch ? 14 : 26) && D[a + 3] < 60 + pops.length || pops.length > 60) continue; const p = { x: D[a], y: D[a + 1], z: D[a + 2], v: D[a + 3], k: D[a + 4], id, t: 0, s: (id * 37 % 11 - 5) / 5 }; pops.push(p); popOf.set(id, p); }
 	const see = (x, y, z) => { spot.set(y / 100, z / 100, -x / 100).project(camera); return spot.z < 1; };
-	pen.textAlign = 'center'; pen.textBaseline = 'middle'; pen.lineJoin = 'round'; pen.strokeStyle = '#0b1826';
+	if (real) { pen.resetTransform(); pen.letterSpacing = '0px'; if (trip.state() & 1) return; } pen.textAlign = 'center'; pen.textBaseline = 'middle'; pen.lineJoin = 'round'; pen.strokeStyle = '#0b1826';
 	for (let i = pops.length; i--;) {
 		const p = pops[i]; p.t += dt; if (p.t > .75) { pops.splice(i, 1); if (popOf.get(p.id) === p) popOf.delete(p.id); continue; }
 		if (!see(p.x, p.y, p.z)) continue; const big = p.k === 2 ? 1.25 : Math.min(1.35, .66 + p.v / 260), pop = 1 + Math.max(0, .12 - p.t) * 5, s = em * big * pop; pen.globalAlpha = Math.min(1, (.75 - p.t) * 4); pen.font = `800 ${s}px ${F}`; pen.lineWidth = s * .22; pen.fillStyle = p.v >= 180 ? '#ff7a3c' : p.v >= 60 ? '#ffd23c' : p.k === 1 ? '#fff' : '#ffe9c9';
 		const x = (spot.x * .5 + .5) * w + p.s * em * p.t * 2, y = (.5 - spot.y * .5) * h - em * 2.4 * (1 - (1 - p.t / .75) ** 2), t = Math.max(1, Math.round(p.v)); pen.strokeText(t, x, y); pen.fillText(t, x, y);
 	}
-	pen.globalAlpha = 1;
+	pen.globalAlpha = 1; if (real) return; // the game has its own arrows
 	for (let i = 0; i < n; ++i) {
 		const a = i * 12, sort = P[a + 7]; if (sort < 3 || P[a + 9] < 8) continue; const front = see(P[a], P[a + 1], P[a + 2] + 100); if (front && Math.abs(spot.x) < .96 && Math.abs(spot.y) < .94) continue;
 		let x = spot.x, y = spot.y; if (!front) { x = -x; y = -Math.abs(y) - .3; } const m = Math.max(Math.abs(x) / .9, Math.abs(y) / .8), cx = (x / m * .5 + .5) * w, cy = (.5 - y / m * .5) * h, r = em * (sort === 5 ? 1.35 : .95), turn = Math.atan2(-y * h, x * w), far = Math.hypot(P[a] - H[7], P[a + 1] - H[8]) / 100;
@@ -115,6 +119,9 @@ function start() {
 	for (const s of SETS) trip.set(s[1], s[6] ?? s[2]);
 	$('seed').textContent = seed; if (!alive) $('wait').textContent = 'The trip could not start.';
 }
+// Keys by the names that Unreal has for them.
+const KEYS = { ArrowLeft: 'Left', ArrowRight: 'Right', ArrowUp: 'Up', ArrowDown: 'Down', Enter: 'Enter', NumpadEnter: 'Enter', Escape: 'Escape', Space: 'SpaceBar', Tab: 'Tab', ShiftLeft: 'LeftShift', ShiftRight: 'RightShift', ControlLeft: 'LeftControl', Backspace: 'BackSpace', ...Object.fromEntries([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(c => ['Key' + c, c])), ...Object.fromEntries(['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'].map((n, i) => ['Digit' + i, n])) };
+const PAD = ['Gamepad_FaceButton_Bottom', 'Gamepad_FaceButton_Right', 'Gamepad_FaceButton_Left', 'Gamepad_FaceButton_Top', 'Gamepad_LeftShoulder', 'Gamepad_RightShoulder', 'Gamepad_LeftTrigger', 'Gamepad_RightTrigger', 'Gamepad_Special_Left', 'Gamepad_Special_Right', 'Gamepad_LeftThumbstick', 'Gamepad_RightThumbstick', 'Gamepad_DPad_Up', 'Gamepad_DPad_Down', 'Gamepad_DPad_Left', 'Gamepad_DPad_Right'], AXES = ['Gamepad_LeftX', 'Gamepad_LeftY', 'Gamepad_RightX', 'Gamepad_RightY'], TRIGGER = { 6: 'Gamepad_LeftTriggerAxis', 7: 'Gamepad_RightTriggerAxis' };
 const held = new Set(), press = { ArrowLeft: 'Left', ArrowRight: 'Right', Enter: 'Enter', KeyP: 'P', Digit1: 'One', Digit2: 'Two', Digit3: 'Three', Digit4: 'Four', Escape: 'Escape', KeyR: 'R', KeyX: 'X', KeyF: 'F' };
 if (Q.has('probe')) window.probe = () => JSON.stringify({ T: T.time, kmh: T.kmh, sound: sound.ctx?.state, voices: sound.voices, loops: [...sound.loops.keys()], loud: sound.peak?.(), pixels: renderer.getPixelRatio() });
 let going = false; // nothing moves before the first Drive
@@ -149,15 +156,21 @@ addEventListener('keydown', e => {
 	if (e.code === 'F1' || e.code === 'KeyM') { ACT.more(); e.preventDefault(); return; } if (e.code === 'KeyN') return ACT.mute();
 	if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault();
 	if (e.repeat) return; held.add(e.code); if (!going) { if (['Enter', 'Space', 'NumpadEnter'].includes(e.code)) drive(); return; }
+	if (real) { if (KEYS[e.code]) trip.press(KEYS[e.code], 1, 1); return; }
 	if (T?.over && ['Enter', 'KeyR', 'Space'].includes(e.code) && ended > .8) return again(); if (T?.over) return;
 	if ((T?.paused || T?.finish) && e.code === 'KeyR') return again();
 	let k = press[e.code]; if (T?.deck) { if (e.code === 'KeyA') k = 'Left'; if (e.code === 'KeyD') k = 'Right'; if (e.code === 'Space') k = 'Enter'; }
 	if (k === 'Escape' && (T?.paused || T?.finish)) k = T.paused ? 'Enter' : null;
 	if (k && (T?.deck || !['R', 'X'].includes(k))) trip.key(k);
 });
-addEventListener('keyup', e => held.delete(e.code)); addEventListener('blur', () => { held.clear(); if (!Q.has('film')) ACT.stop(); });
+addEventListener('keyup', e => { held.delete(e.code); if (real && going && KEYS[e.code]) trip.press(KEYS[e.code], 0, 0); }); addEventListener('blur', () => { if (real) for (const k of held) if (KEYS[k]) trip.press(KEYS[k], 0, 0); held.clear(); if (!Q.has('film')) ACT.stop(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { sound.ctx?.suspend(); ACT.stop(); } else sound.ctx?.resume(); });
 addEventListener('contextmenu', e => e.preventDefault());
+if (real) {
+	const at = e => { if (going) trip.mouse(e.clientX / real.scale, e.clientY / real.scale); }, NAME = ['LeftMouseButton', 'MiddleMouseButton', 'RightMouseButton'], mine = e => going && !e.target.closest?.('#try, #wait');
+	addEventListener('pointermove', at); addEventListener('pointerdown', e => { if (!mine(e)) return; at(e); trip.press(NAME[e.button], 1, 1); }); addEventListener('pointerup', e => { if (going) trip.press(NAME[e.button], 0, 0); });
+	addEventListener('wheel', e => { if (mine(e)) { const k = e.deltaY > 0 ? 'MouseScrollDown' : 'MouseScrollUp'; trip.press(k, 1, 1); trip.press(k, 0, 0); } });
+}
 
 // Fingers: the left half is a stick that starts where you touch. Push it where the car should go. The right half has the buttons.
 const stick = { id: null, x: 0, y: 0, dx: 0, dy: 0 }, down = {};
@@ -177,6 +190,10 @@ function input() {
 		if (far > .15) { if (Math.abs(to) > 2.5) { gas = -far; steer = -stick.dx; } else { gas = Math.min(1, far * 1.25); steer = Math.max(-1, Math.min(1, to / .9)); } }
 	}
 	const pad = [...(navigator.getGamepads?.() || [])].find(p => p?.connected);
+	if (pad && real && going) {
+		pad.buttons.forEach((b, i) => { if (TRIGGER[i] && Math.abs(b.value - (pads['t' + i] || 0)) > .01) trip.press(TRIGGER[i], 1, pads['t' + i] = b.value); const d = b.value > .5; if (PAD[i] && d !== !!pads[i]) { pads[i] = d; trip.press(PAD[i], +d, +d); } });
+		AXES.forEach((n, i) => { const v = (i % 2 ? -1 : 1) * (Math.abs(pad.axes[i]) > .12 ? pad.axes[i] : 0); if (Math.abs(v - (pads[n] || 0)) > .01 || !v && pads[n]) trip.press(n, 1, pads[n] = v); }); return [0, 0, 0, 0];
+	}
 	if (pad) {
 		const b = i => pad.buttons[i]?.value || 0, x = Math.abs(pad.axes[0]) > .12 ? pad.axes[0] : 0; if (!gas) gas = b(7) - b(6); if (!steer) steer = x; boost ||= b(0) > .5; drift ||= b(1) > .5;
 		for (const [i, k] of [[0, 'Enter'], [14, 'Left'], [15, 'Right'], [2, 'P'], [3, 'R'], [4, 'F'], [9, 'Escape']]) {
@@ -259,7 +276,7 @@ function hud(dt) {
 		trail = Math.max(T.health, trail - dt * (fresh > .3 ? 0 : .5)); wide('trail', trail);
 	}
 	$('keys').style.opacity = T.time < 14 ? .85 : 0;
-	$('boss').hidden = !T.boss; $('say').classList.toggle('low', !!T.boss); if (T.boss) { put('bossName', T.boss); wide('bossBar', T.bossHealth); } words();
+	$('boss').hidden = !T.boss; $('say').classList.toggle('low', !!T.boss); if (T.boss) { put('bossName', T.boss); wide('bossBar', T.bossHealth); } if (!real) words();
 }
 $('deck').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.act) { b.blur(); ACT[b.dataset.act](); } else trip.key(['One', 'Two', 'Three', 'Four'][b.dataset.i]); });
 $('wait').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; b.blur(); sound.start(); if (b.dataset.act) return ACT[b.dataset.act](); if (b.dataset.page) return home(b.dataset.page); if (b.dataset.buy) { const main = () => document.querySelector('.home main'), y = main().scrollTop; trip.keep(home.text, 0); if (trip.buy(b.dataset.buy)) { bank(); sound.play?.('Trick'); home(home.page); main().scrollTop = y; } else { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); } return; } const { pick: kind, name } = b.dataset; if (!kind) return; home[kind] = name; trip.keep(home.text, 0); if (trip.pick(kind, name)) saveBook(); home.text = trip.keep('', 0); const all = () => [...document.querySelectorAll('.strip, .home main')], at = all().map(x => [x.scrollLeft, x.scrollTop]); home('garage'); all().forEach((x, i) => { [x.scrollLeft, x.scrollTop] = at[i]; }); });
@@ -273,7 +290,7 @@ $('try').addEventListener('click', e => { const b = e.target.closest('button'); 
 if (keep('mute')) sound.level = 0; if (keep('numbers')) document.querySelector('[data-numbers]').click();
 trip.keep(keep('book') || '', 0); home.text = trip.keep('', 0);
 start(); if (!Q.has('film')) trip.keep(home.text, 0); follow(0, 0, true); T = JSON.parse(trip.text()); $('wait').hidden = true; await actors.ready();
-function frame(dt, inp) { if (!alive) return false; alive = !!trip.step(dt, ...inp); if (!alive) return false; T = JSON.parse(trip.text()); hud(dt); show(dt); return true; }
+function frame(dt, inp) { if (!alive) return false; alive = !!trip.step(dt, ...inp); if (!alive) { if (real) { saveBook(); const to = trip.state(); document.body.style.cursor = ''; renderer.domElement.style.filter = real.was = ''; if (to & 4) again(); else { behind(); home(); } } return false; } T = JSON.parse(trip.text()); hud(dt); show(dt); return true; }
 if (Q.has('film')) { going = true; window.film = { scene, car, THREE, step: (dt, inp) => frame(dt, inp || [0, 0, 0, 0]), text: () => T, trip, missing, actors, renderer, counts: () => [...actors.pools].filter(p => p[1].used).map(([n, p]) => n + ':' + p.used).join(' ') + ' missing ' + [...missing].join(' ') }; }
 else {
 	// Nothing moves until the first key or tap: a page inside another one gets no keys before that, and no sound either.
