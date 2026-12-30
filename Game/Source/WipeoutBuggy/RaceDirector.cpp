@@ -254,7 +254,6 @@ void ARaceDirector::DressPlayer()
 				RaceLevels.Add(Next->Name("Part"), Next->Int("Level"));
 			}
 		}
-		FCarInfo CarInfo = FGameData::Get().Car(CarName, RaceLevels);
 		const FDataRow* DriverRow = TestDriver.IsNone() ? nullptr : FGameData::Get().Table("drivers").Find(TestDriver);
 		if (DriverRow)
 		{
@@ -262,12 +261,7 @@ void ARaceDirector::DressPlayer()
 			Me.Car->SetDriver(Driver);
 		}
 		if (!TestCar.IsNone()) Me.Car->DriveThis(TestCar);
-		Bonuses = FRaceBonuses::Apply(CarInfo, TestDriver, RacePick, Dice);
-		GarageTop = CarInfo.Stats.FindRef("TopSpeed");
-		FRaceFeel::Lift(CarInfo);
-		Me.Car->SetTuning([&CarInfo](UBuggyTuning& T) { CarInfo.Drive(T); FRaceFeel::MakeFaster(T); });
-		Me.Car->SetBoostTank(0.f, Bonuses.Refill);
-		Me.Type.Toughness = CarInfo.Health;
+		ApplyRaceCar(TestDriver);
 		return;
 	}
 	const UProfile* Mine = UProfile::Get(this);
@@ -285,12 +279,32 @@ void ARaceDirector::DressPlayer()
 	const int32 Stage = Panel ? Panel->PickedCar() : 1;
 	const bool bGarage = Mine && Stage == 1;
 	RaceLevels = bGarage ? FCarStart::Levels(Mine->Levels(Which)) : FCarModel::Levels(Stage);
-	FCarInfo Info = FGameData::Get().Car(Which, RaceLevels);
+	ApplyRaceCar(Driver, bGarage ? Panel : nullptr);
+}
+
+void ARaceDirector::TuneAgain()
+{
+	// A restored race keeps its saved levels. Test drives also have their own setup.
+	if (PlayerId < 0 || !Racers[PlayerId].Car) return;
+	if (IsTest()) ApplyRaceCar(bFromMoment ? Driver : TestDriver);
+	else SeenTuning = -1;
+}
+
+void ARaceDirector::ApplyRaceCar(FName Who, const UTunePanel* Garage)
+{
+	FRacer& Me = Racers[PlayerId];
+	FCarInfo Info = FGameData::Get().Car(Me.Car->Model().Name, RaceLevels);
 	// Every driver is good at something. In a race that counts as far as it is about the car.
-	Bonuses = FRaceBonuses::Apply(Info, Driver, RacePick, Dice);
+	Bonuses = FRaceBonuses::Apply(Info, Who, RacePick, Dice);
 	GarageTop = Info.Stats.FindRef("TopSpeed"); // before anything a faster race adds, see FRaceHunt::Farther
 	FRaceFeel::Lift(Info);
-	Me.Car->SetTuning([&Info, Panel, bGarage](UBuggyTuning& T) { Info.Drive(T); if (Panel && bGarage) Panel->AddChanges(T); FRaceFeel::MakeFaster(T); });
+	Me.Car->SetTuning([&Info, Garage](UBuggyTuning& T)
+	{
+		Info.Drive(T);
+		if (Garage) Garage->AddChanges(T);
+		FRaceFeel::MakeFaster(T);
+		FRaceData::Get().Steady(T, Info.Name);
+	});
 	Me.Car->SetBoostTank(0.f, Bonuses.Refill);
 	Me.Type.Toughness = Info.Health;
 }
@@ -545,7 +559,9 @@ void ARaceDirector::Drive(float Dt)
 {
 	// How fast each of them may go next to the player, and who goes after the player
 	const float Me = PlayerId >= 0 ? Racers[PlayerId].Spot.S : 0.f, Close = R("CatchUpMetres") * 0.1f;
-	Hunt.Help = FRaceData::Get().HelpOf(Course().Name, FRaceFeel::IsFast());
+	const FName Model = PlayerId >= 0 && Racers[PlayerId].Car ? Racers[PlayerId].Car->Model().Name : NAME_None;
+	Hunt.CarPace = Model.IsNone() ? 1.f : FRaceData::Get().CarOf(Model);
+	Hunt.Help = FRaceData::Get().HelpOf(Course().Name, FRaceFeel::IsFast(), Model);
 	if (Phase != ERacePhase::Count) Hunt.Step(Racers, *Track, PlayerId, Clock, Dt, R("Aggression") * RivalFight, R("LevelPace") * FRaceData::Get().PaceOf(Course().Name, FRaceFeel::IsFast()));
 	// Nobody waits for the player until the plane has left without them. A rival waits as long as it can afford to and then goes for the door,
 	// so it gets there at the last moment: whoever is on board before that is ahead of it as before.

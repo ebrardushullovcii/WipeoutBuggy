@@ -1107,6 +1107,26 @@ namespace
 		P->Deinitialize();
 	}
 
+	static void TestSavedSlideAngle(const std::string& Repo)
+	{
+		const std::string File = TempDir("tp_slide") + "/DrivingTune.json";
+		WriteRaw(File, R"({"other":{"SlideRoundHeadOn":{"value":90}}})");
+		FBuggySim Round, Racer;
+		Round.ResetAll(true);
+		for (int32 i = 0; i < 2; ++i)
+		{
+			FBuggySim::HeadOn = FBuggySim::RoundHeadOn;
+			UTunePanel* P = NewTunePanel(Repo, File);
+			Expect(Round.SlideAngle() == 90.f, "the old saved angle wins over the new round default, even after saving again");
+			FBuggySim::HeadOn = 35.f;
+			Expect(Round.SlideAngle() == 35.f && Racer.SlideAngle() == 90.f, "a live change affects rounds only");
+			FBuggySim::HeadOn = 90.f;
+			P->Save();
+			P->Deinitialize();
+		}
+		FBuggySim::HeadOn = FBuggySim::RoundHeadOn;
+	}
+
 	static void TestTunePanelLegacyAndRoundtrip(const std::string& Repo)
 	{
 		// Legacy v0 format with "changed" instead of "setups" (no "version" field).
@@ -1176,22 +1196,54 @@ namespace
 			for (const FTuneLine& L : P->Pages[Page].Lines) Found += L.Key == Its && L.Get && L.Set && L.Default.IsSet() && !P->Changed(L);
 			Expect(Found == 1, "one untouched line for " + ToUtf8(*Its.ToString()) + ", got " + std::to_string(Found));
 		}
+		// And every car's own number: how fast the rivals go against it.
+		for (const FDataRow& Row : FGameData::Get().Table("cars").Rows)
+		{
+			const FName Car = Row.Name("Name"), Its(*(TEXT("Race") + FRaceData::CarKey(Car).ToString()));
+			int32 Found = 0;
+			for (const FTuneLine& L : P->Pages[Page].Lines) Found += L.Key == Its && P->Shows(L) && !P->Changed(L) && L.Get && FMath::IsNearlyEqual(L.Get(), Row.Num("RacePace") * 100.0, .01);
+			Expect(Found == 1 && Row.Num("RacePace") > 0.5f, "one line for the rivals against " + ToUtf8(*Car.ToString()) + ", got " + std::to_string(Found));
+		}
+		Expect(FMath::IsNearlyEqual(FRaceData::Get().CarOf("NoSuchCar"), 1.f), "a car without a number gets the buggy's rivals");
 		// The same goes for the lost wheel's two lines: always made, and hidden where no wheel lies.
 		int32 Wheels = 0;
 		for (const FTunePage& Q : P->Pages) if (Q.Name == TEXT("Race")) for (const FTuneLine& L : Q.Lines) if (L.Name.StartsWith(TEXT("Shopping cart's lost wheel"))) Wheels += L.Shown && !P->Shows(L);
 		Expect(Wheels == 2, "both lines of the lost wheel are made before a race, got " + std::to_string(Wheels));
 		const auto Line = [](UTunePanel* Of, const TCHAR* Key) -> FTuneLine& { for (FTunePage& Q : Of->Pages) for (FTuneLine& L : Q.Lines) if (L.Key == FName(Key)) return L; static FTuneLine None; return None; };
 		const FName Drain = "DownTheDrain";
+		FTuneLine& Pace = Line(P, TEXT("RaceCarDragster"));
+		Pace.Set(98.5);
+		Expect(Pace.Text().StartsWith(TEXT("98.5")), "F1 must show half a point of pace");
+		Pace.Change(1);
+		Expect(FMath::IsNearlyEqual(Pace.Get(), 99., .001), "one step changes the pace by half a point");
+		Line(P, TEXT("RaceLandingSeconds")).Set(2.3);
 		Line(P, TEXT("RacePaceDownTheDrainLong")).Set(123.); Line(P, TEXT("RaceHelpDownTheDrainLong")).Set(70.); Line(P, TEXT("RaceWaitDownTheDrain")).Set(35.);
 		const auto Has = [&] { return FMath::IsNearlyEqual(FRaceData::Get().PaceOf(Drain, true), 1.23f, .001f) && FMath::IsNearlyEqual(FRaceData::Get().HelpOf(Drain, true), .7f, .001f) && FMath::IsNearlyEqual(FRaceData::Get().WaitOf(Drain), .35f, .001f); };
 		Expect(Has(), "what F1 says is what the rivals drive by");
+		FTuneLine& Bumper = Line(P, TEXT("RaceBumperUpgradeHelp"));
+		Bumper.Set(50.);
+		const FRaceData& Data = FRaceData::Get();
+		Expect(FMath::IsNearlyEqual(Data.HelpOf(Drain, true, "BumperCar"), .35f) && FMath::IsNearlyEqual(Data.HelpOf(Drain, true, "Buggy"), .7f), "the bumper car gets its share of the edited course setting without changing the Buggy");
+		FRaceHunt Hunt;
+		Hunt.Reset(18.f, 18.f, 0.f);
+		Hunt.Help = Data.HelpOf(Drain, true, "BumperCar");
+		Expect(FMath::IsNearlyEqual(Hunt.Copied(), 1.f), "the bumper car adjustment must leave a new car alone");
+		Hunt.SetCarTop(18.f, 18.f, 1.f);
+		Expect(Hunt.Copied() < 1.f && FMath::IsNearlyEqual(Hunt.Copied(), 1.f - .35f * Data.Rule("UpgradeEdge")), "the full bumper car still gets an advantage");
+		P->Reset(Bumper);
 		Expect(FMath::IsNearlyEqual(FRaceData::Get().PaceOf(Drain, false), FRaceData::Get().PlainPace(Drain, false), .0001f), "the race's usual length keeps its own number");
 		P->Save();
-		for (const TCHAR* Key : { TEXT("RacePaceDownTheDrainLong"), TEXT("RaceHelpDownTheDrainLong"), TEXT("RaceWaitDownTheDrain") }) P->Reset(Line(P, Key));
+		const auto Reset = [&](UTunePanel* Of)
+		{
+			for (const TCHAR* Key : { TEXT("RacePaceDownTheDrainLong"), TEXT("RaceHelpDownTheDrainLong"), TEXT("RaceWaitDownTheDrain"), TEXT("RaceCarDragster"), TEXT("RaceLandingSeconds") }) Of->Reset(Line(Of, Key));
+		};
+		Reset(P);
+		Expect(!P->Changed(Pace) && !P->Changed(Line(P, TEXT("RaceLandingSeconds"))), "reset returns the car settings to their defaults");
 		Expect(!Has() && FMath::IsNearlyEqual(FRaceData::Get().PaceOf(Drain, true), FRaceData::Get().PlainPace(Drain, true), .0001f), "a reset brings the table's number back");
 		UTunePanel* Next = NewTunePanel(Repo, File);
 		Expect(Has(), "the next start still knows them");
-		for (const TCHAR* Key : { TEXT("RacePaceDownTheDrainLong"), TEXT("RaceHelpDownTheDrainLong"), TEXT("RaceWaitDownTheDrain") }) Next->Reset(Line(Next, Key));
+		Expect(FMath::IsNearlyEqual(FRaceData::Get().CarOf("Dragster"), .99f, .001f) && FMath::IsNearlyEqual(FRaceData::Get().Rule("LandingSeconds"), 2.3f, .001f), "car pace and landing time survive a restart");
+		Reset(Next);
 	}
 
 	static void TestRiderSwitch(const std::string& Repo)
@@ -2371,6 +2423,10 @@ namespace
 		}
 		D->StartFrom(200.f);
 		FRacer& Me = D->Racers[D->PlayerId];
+		Me.Car->DriveThis("Dragster");
+		D->SetDriver("NanaNitro");
+		const float Grip = Me.Car->Tuning().SideGrip;
+		const float Steering = Me.Car->Tuning().TurnIn;
 		Me.Health = 43.25f;
 		D->Racers[0].Health = 17.f;
 		D->Racers[0].Brain.LipAsked = 25; // a jump that no longer exists on this version of the course
@@ -2399,6 +2455,21 @@ namespace
 		D->Restart();
 		Expect(FRaceMoment::Restore(*D, Report.ToSharedRef(), Why), "restore the report from disk");
 		Expect(D->FromMoment() && D->IsTest() && FMath::IsNearlyEqual(D->GetClock(), Clock), "replay clock and practice status");
+		const UBuggyTuning& Restored = Me.Car->Tuning();
+		Expect(Restored.LandingGrip > 0.f && FMath::IsNearlyEqual(Restored.SideGrip, Grip) && FMath::IsNearlyEqual(Restored.TurnIn, Steering), "a replay keeps the Dragster's race handling");
+		UTunePanel* Panel = W->GetGameInstance()->GetSubsystem<UTunePanel>();
+		int32 Changed = 0;
+		for (FTunePage& Page : Panel->Pages) for (FTuneLine& L : Page.Lines)
+		{
+			if (L.Key == "RaceBumperWalls" || L.Key == "RaceBumperUpgradeHelp" || L.Key == "RaceCarBuggy") Expect(!Panel->Shows(L), "a Dragster race hides the other cars' settings");
+			if (L.Key != "RaceLandingSeconds" || !Panel->Shows(L)) continue;
+			L.Set(2.3);
+			Expect(FMath::IsNearlyEqual(Me.Car->Tuning().LandingGripSeconds, 2.3f) && FMath::IsNearlyEqual(Me.Car->Tuning().SideGrip, Grip), "landing time changes live without stacking the extra grip");
+			Panel->Reset(L);
+			Expect(FMath::IsNearlyEqual(Me.Car->Tuning().LandingGripSeconds, FRaceData::Get().PlainRule("LandingSeconds")), "landing time resets live");
+			++Changed;
+		}
+		Expect(Changed == 1, "one landing time setting in the race");
 		Expect(D->Racers[0].Brain.LipAsked == -1, "no airborne lookup of a removed ramp");
 		ARaceCartWheel* Wheel = W->SpawnActor<ARaceCartWheel>();
 		Wheel->Race = D; Wheel->Number = 1;
@@ -4781,6 +4852,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "settings_oversized_keybind_no_collision", false, TestSettingsOversizedKeybindNoCollision },
 		{ "rider_switch", false, TestRiderSwitch },
 		{ "tunepanel_legacy_and_roundtrip", false, TestTunePanelLegacyAndRoundtrip },
+		{ "saved_slide_angle", false, TestSavedSlideAngle },
 		{ "tune_panel_keeps_what_became_usual", false, TestTunePanelKeepsWhatBecameUsual },
 		{ "tunepanel_rules", false, TestTunePanelRules },
 		{ "tunepanel_every_race_has_its_numbers", false, TestTunePanelEveryRaceHasItsNumbers },
