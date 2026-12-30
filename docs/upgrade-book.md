@@ -11,7 +11,7 @@ It opens from the main menu, from the pause menu and from F1. In a round, the ga
 | Weapon merges | Weapon + weapon + effect = merged weapon, and what you need for it |
 | Tower merges | Tower + tower = merged tower. The tab appears by itself once `merged_towers.csv` has one with `Ready` on `True` |
 | Weapons | What each level brings, the new trick at level 5, and what the weapon merges into |
-| Effects | The numbers of each level, the merges it opens, and the weapons it teaches a new trick |
+| Effects | Both bonuses at each level when an effect has two, the merges it opens, and the weapons it teaches a new trick |
 | Towers | Both upgrade paths with their pictures and prices |
 | Cars | Every car with its weapon, trick and strengths, and all levels of the four garage parts |
 | Enemies | Every enemy and boss, one line about what helps, and from which wave on they come on the maps you have |

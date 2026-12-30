@@ -2,6 +2,22 @@
 #include "Finds.h"
 #include "Nonstop.h"
 
+FString FEffectInfo::OtherBonus(int32 AtLevel) const
+{
+	if (AtLevel < 1 || AtLevel > int32(UE_ARRAY_COUNT(Level2)) || Stat2.IsNone()) return {};
+	const float Amount = Level2[AtLevel - 1];
+	const int32 Percent = FMath::RoundToInt(Amount * 100.f);
+	if (Stat2 == "ExtraHitShare") return FString::Printf(TEXT("Spread hits do %d%%"), Percent);
+	if (Stat2 == "CritDamage") return FString::Printf(TEXT("%.2fx damage"), Amount);
+	if (Stat2 == "CarSize") return FString::Printf(TEXT("%.2fx size"), Amount);
+	if (Stat2 == "BoostRefill") return FString::Printf(TEXT("Refill +%d%%"), Percent);
+	if (Stat2 == "ExplodeHealthShare") return FString::Printf(TEXT("Blast uses %d%% max HP"), Percent);
+	if (Stat2 == "GrudgeMost") return FString::Printf(TEXT("Up to +%d%%"), Percent);
+	if (Stat2 == "TrickDamage") return FString::Printf(TEXT("Damage +%d%%"), Percent);
+	if (Stat2 == "SnackHeal") return FString::Printf(TEXT("Repairs %d%%"), Percent);
+	return {};
+}
+
 void FLoadout::Reset(FName Starting)
 {
 	const FGameData& D = FGameData::Get();

@@ -413,6 +413,30 @@ namespace
 			Expect(D.Table("card_signs").Find(N) != nullptr, Str(N) + " has a row in card_signs.csv");
 		}
 		for (const FName N : Load.EffectNames()) { const auto Has = Of(N, true); Expect(Has.Num() >= 2 && (Has[1] == S::Strong || Has[1] == S::Grows), Str(N) + " has its two signs"); Expect(Of(N, true, 3)[1] == S::Grown, Str(N) + " is fully grown at level 3"); }
+		for (FName N : Load.EffectNames())
+		{
+			const FEffectInfo& E = *Load.Effect(N);
+			for (int L = 1; L <= 3; ++L)
+			{
+				Load.Give(N, L);
+				const FString Shown = E.OtherBonus(L);
+				Expect(Shown.IsEmpty() == E.Stat2.IsNone(), Str(N) + " shows every bonus in the book");
+				if (E.Stat2.IsNone()) continue;
+				const FPower& P = Load.Power;
+				FString Number;
+				if (N == "CriticalHits" || N == "GiantMode")
+					Number = FString::Printf(TEXT("%.2fx"), N == "CriticalHits" ? P.CritDamage : P.CarSize);
+				else
+				{
+					const float Share = N == "Bounce" ? P.ExtraHitShare : N == "BigTank" ? P.BoostRefill :
+						N == "ChainReaction" ? P.ExplodeHealthShare : N == "Grudge" ? P.GrudgeMost :
+						N == "ShowOff" ? P.TrickDamage : P.SnackHeal;
+					Number = FString::Printf(TEXT("%d%%"), FMath::RoundToInt(100.f * Share));
+				}
+				Expect(Shown.Contains(Number), Str(N) + " second bonus at level " + std::to_string(L) + " should be " + Str(Number));
+			}
+			Load.Give(N, 0);
+		}
 		for (const FDataRow& R : D.Table("card_signs").Rows) Expect(Load.Weapon(FName(*R.Cells[0])) || Load.Effect(FName(*R.Cells[0])), "card_signs.csv: " + Str(R.Cells[0]) + " is a weapon or an effect");
 		Expect(Of("LightningLink", false)[0] == S::Towers && Of("TornadoDrift", false)[0] == S::Drift && Of("SharkPack", false)[2] == S::NoFlyers && Of("CoconutMortar", false)[2] == S::FewFlyers && Of("BeachBall", false)[2] == S::Flyers, "a few that everybody can check in the tables");
 		Expect(Of("NoSuchThing", false).Num() < 3, "something without facts promises nothing about them");

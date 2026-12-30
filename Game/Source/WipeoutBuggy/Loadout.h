@@ -18,6 +18,8 @@ struct FEffectInfo
 	FName Name, Stat, Stat2;
 	FString DisplayName, What;
 	float Level[3] = {}, Level2[3] = {};
+	/** The second part of this effect in All upgrades, or empty for a single bonus. */
+	FString OtherBonus(int32 AtLevel) const;
 };
 
 /** Two weapons and an effect that become something ridiculous. */
