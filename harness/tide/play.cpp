@@ -1,4 +1,4 @@
-// Standalone harness for the overhead mode. Build with the game's TideDefense.cpp, no Unreal headers needed.
+// Standalone harness for the overhead mode. Build with the game's TideDefense, TideTowers, TideRiders and TideIslands.cpp, no Unreal headers needed.
 #include "TideDefense.h"
 #include <algorithm>
 #include <cassert>

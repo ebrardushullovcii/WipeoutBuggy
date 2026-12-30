@@ -104,6 +104,8 @@ namespace Tide
 		void Step(float Dt);
 		void Spawn(int Type, float Along = 0);
 		void Attack(Structure& T);
+		float PaceOf(const Unit& U) const;
+		void Trick(Unit& U, float Dt, std::vector<float>& Kids);
 		void Hit(Structure& T, Unit& U, int Type, float Power);
 		void EffectAt(Cue What, Point From, Point To, int Type, float Seconds);
 	};

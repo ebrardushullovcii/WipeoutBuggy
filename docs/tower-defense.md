@@ -20,7 +20,7 @@
 - **Counting without Unreal:** `harness/tide/play.cpp` plays it with three bots, a thousand games in about ten seconds. Its first number is the games for each island, level and bot, its second tries another health for all surfers, 0.8 for 80%.
 
 ```sh
-c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/play.cpp Game/Source/WipeoutBuggy/TideDefense.cpp -o /tmp/tide
+c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/play.cpp Game/Source/WipeoutBuggy/Tide{Defense,Towers,Riders,Islands}.cpp -o /tmp/tide
 /tmp/tide 40
 ```
 
