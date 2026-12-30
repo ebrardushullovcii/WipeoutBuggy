@@ -41,7 +41,8 @@ namespace
 		Match& Game;
 		int Skill;
 		std::mt19937 Dice;
-		std::vector<int> Path; // The one each tower is to finish, by Id.
+		unsigned Hero;
+		std::vector<int> Path = {}; // The one each tower is to finish, by Id.
 		int Main(const Structure& T)
 		{
 			while (Path.size() <= T.Id) Path.push_back(int(Dice()%2));
@@ -69,6 +70,14 @@ namespace
 			for (int I = 0; I < 90; ++I)
 			{
 				const int Count = int(Game.Towers.size());
+				// A hero early, because heroes learn with every wave. Everyone but the first bot saves up for one.
+				if (Skill > 0 && Count >= 3 && Game.Hired() < 0 && !Game.Crowded())
+				{
+					const int Star = int(Hero % Heroes);
+					if (!Game.Afford(Cast[Star].Cost)) return;
+					if (Game.Hire(Star,Spot(Game,Dice,Skill == 1 ? 24 : 70,Cast[Star].Reach)) < 0) return;
+					continue;
+				}
 				if (Count < Most)
 				{
 					const int Type = Choose();
@@ -108,13 +117,13 @@ namespace
 		{
 			if (Skill == 0) return;
 			if (Game.Pack.size() >= 8 && Game.Charge == 30) Game.Ring();
-			for (int I = 0; I < int(Game.Towers.size()); ++I)
+			for (int I = 0; I < int(Game.Towers.size()); ++I) for (int Slot = 0; Slot < 2; ++Slot)
 			{
 				const Structure& T = Game.Towers[I];
-				if (!Game.Ability(I) || T.Ready > 0) continue;
+				if (!Game.Ability(I,Slot) || (Slot ? T.Again : T.Ready) > 0) continue;
 				int Close = 0;
 				for (const Unit& U : Game.Pack) if (Distance(U.Pos,T.Pos) < std::max(200.f,std::min(400.f,T.Reach()))) Close += U.Boss() ? 6 : 1;
-				if (Close >= (Skill == 2 ? 5 : 1)) Game.Use(I);
+				if (Close >= (Skill == 2 ? 5 : 1)) Game.Use(I,Slot);
 			}
 		}
 	};
@@ -123,7 +132,7 @@ namespace
 		Match Game;
 		Game.Tune = Tune;
 		Game.Begin(Map, Difficulty);
-		Player P{ Game, Skill, std::mt19937(Seed), {} };
+		Player P{ Game, Skill, std::mt19937(Seed), Seed };
 		while (!Game.Finished() && (!Until || Game.Wave < Until))
 		{
 			P.Shop();
