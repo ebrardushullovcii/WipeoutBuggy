@@ -156,7 +156,9 @@ void FRaceHunt::SetSpeed(FRacer& X, const FRacer* Me, const ARaceTrack& Road, fl
 	// Who is behind comes back: the nearer the player is, the less it takes, but it starts right behind the bumper. Not on the last stretch, see below.
 	const float Fade = 1.f - HelpLeft(Me, Road);
 	// Whoever the player has just hit falls back for a while, so a ram is worth something and not just a noise.
-	const float Part = X.Shaken > 0.f ? 0.f : X.InLine < FMath::RoundToInt(Num(TEXT("ChaseAtOnce"))) ? 1.f : FMath::Clamp(Num(TEXT("ChaseRest")), 0.f, 1.f);
+	// The chase gets weaker over the second half of the race, so a lead that was earned there is worth something at the end.
+	const float Late = Me ? FMath::Lerp(1.f, FMath::Clamp(Num(TEXT("ChaseLate")), 0.f, 1.f), FMath::GetMappedRangeValueClamped(FVector2f(0.4f, 0.8f), FVector2f(0.f, 1.f), Me->Spot.S / FMath::Max(Road.Length, 1.f))) : 1.f;
+	const float Part = X.Shaken > 0.f ? 0.f : Late * (X.InLine < FMath::RoundToInt(Num(TEXT("ChaseAtOnce"))) ? 1.f : FMath::Clamp(Num(TEXT("ChaseRest")), 0.f, 1.f));
 	const float Chase = Gap < 0.f ? Part * FMath::Pow(FMath::Min(-Gap / FMath::Max(Num(TEXT("CatchUpMetres")) * Farther(), 1.f), 1.f), FMath::Max(Num(TEXT("CatchUpCurve")), 0.1f)) : 0.f;
 	X.Eager = Me ? Chase * (1.f - Fade) : 0.f;
 	// A mistake of the player's slows down whoever is ahead, so it can be made up for. Whoever is behind doesn't wait for anybody and drives past.
