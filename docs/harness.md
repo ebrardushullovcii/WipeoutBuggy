@@ -79,7 +79,9 @@ Salt Rush averaged 168.66 → 169.81 seconds and 21 → 23 wins out of 32. Pipe 
 
 `python3 harness/trip_builds.py all 6 720` plays Road Trip with ten plans, such as drifting, ramming, jumping or only weapons. Each plan drives its own way and takes the cards it likes. It says how often each one wins, what did the damage, and which cards help or never get taken. A few plans with commas between them work too, and `Name=value` changes a line of the F1 page.
 
-`python3 harness/trip_screens.py` makes pictures of Road Trip's cards, garage, challenges and end from the game's own code for them, without Unreal. Words, places and sizes are the real ones, and only the plates are plain. It needs `pip install fonttools` and Playwright.
+`harness/build/play tripkeys .` presses the keys in Road Trip through the game's own controller: on the road, in the pause and at the cards. It shows whether held keys drive on after a page and whether Esc, looking behind and the cards work.
+
+`python3 harness/trip_screens.py <folder>` makes pictures of every screen of Road Trip: driving, cards, pause, garage, challenges and end. The game's own code paints them and [SlateTape.cpp](../harness/engine/SlateTape.cpp) writes down every plate, picture and word, so they look like the game without Unreal. The pictures called `round-...` show the same moments of a normal round, to hold the two against each other. The world behind the signs is a still picture. It needs `pip install fonttools` and Playwright.
 
 **The same mode in a browser.** Everything that happens is the game's own code. The page only draws it, plays its sounds and reads the keys, fingers and gamepad. `harness/web/out` holds what gets built and stays out of Git, except for the scenery.
 

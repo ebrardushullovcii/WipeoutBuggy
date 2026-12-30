@@ -2,6 +2,7 @@
 #include "CalmScreen.h"
 #include "CrowdArrow.h"
 #include "EdgeGuide.h"
+#include "RoadTrip.h"
 #include "RaceGameMode.h"
 #include "RoundController.h"
 #include "TunePanel.h"
@@ -9,7 +10,7 @@
 namespace SignsPage
 {
 	static bool InRace(const UWorld* W) { return W && W->GetAuthGameMode<ARaceGameMode>(); }
-	static bool InRound(const UWorld* W) { return W && Cast<ARoundController>(W->GetFirstPlayerController()); }
+	static bool InRound(const UWorld* W) { return W && (Cast<ARoundController>(W->GetFirstPlayerController()) || Cast<ATripController>(W->GetFirstPlayerController())); }
 
 	static FTunePageMaker Page(TEXT("Signs"), 39, [](FTunePage& P, UTunePanel& Panel)
 	{
