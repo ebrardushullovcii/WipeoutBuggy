@@ -12,7 +12,7 @@ ReturnSpeed,0.8,share,How much forward speed a car can keep
 ReturnPace,0.7,share,Share of top speed used to pay for crossing the rest of a missed jump
 ReturnLanding,4,m,Room past a gap for a car that missed the jump
 ReturnRunUp,20,m,Room to get up to speed before a jump
-ReturnHealth,0.75,share,How much of the ring comes back after a wipeout
+ReturnHealth,1,share,How much of the ring comes back after a wipeout
 ReturnShield,1.2,seconds,Protection after a fall or wipeout but not a manual reset
 ReturnGhost,1.1,seconds,How long cars can drive through a returning rival
 RamMinSpeed,3,m/s,Slower bumps are just bumps

@@ -2192,8 +2192,6 @@ namespace
 		Expect(MostLean > 20.f, "Fire: nothing ever leaned, so this proved nothing: " + std::to_string(MostLean) + " degrees at most");
 	}
 
-	// ================================================================ What makes races feel fast never reaches a round (RaceFeel.h)
-
 	static void TestRecoveryDoesNotBuyDistanceOrSpeed()
 	{
 		ARaceTrack* Road = NewObject<ARaceTrack>();
@@ -2221,6 +2219,10 @@ namespace
 			FRacer Jump = Driver(101.f, 6.f);
 			Jump.PlanRecovery(*Road, Top, ERaceRecovery::Jump);
 			Expect(Jump.BackS > 109.f && Jump.Fall - (Jump.BackS - 101.f) / (.7f * Top) >= .54f, "missing a jump skipped unpaid metres");
+			FRacer Drop = Driver(107.f, 0.f);
+			Drop.Spot.Dir = FVector(.8, 0, -.6); Drop.Vel.Z = -2500;
+			Drop.PlanRecovery(*Road, Top, ERaceRecovery::Jump);
+			Expect(Drop.BackSpeed == 0.f, "a drop turned falling speed into a push along the road");
 			FRacer Out = Driver(101.f, 6.f);
 			Out.PlanRecovery(*Road, Top, ERaceRecovery::Wipeout);
 			Expect(Out.BackS == Jump.BackS && Out.Down > Jump.Fall + 1.5f && Out.BackSpeed < 6.f, "a knockout on the jump did not cost the victim time");
@@ -2241,6 +2243,8 @@ namespace
 			Expect(Pier.BackCut == 0 && Pier.BackS == 44.f, "falling off a shortcut lost the car's real position");
 		}
 	}
+
+	// ================================================================ What makes races feel fast never reaches a round (RaceFeel.h)
 
 	/** Final Boarding Call's door closes by the clock or at the end of the runway. Whoever counts down has to know which one comes first, with today's cars and with faster ones. */
 	static void TestLastCallComesBeforeTheDoorCloses()
