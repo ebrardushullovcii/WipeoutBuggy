@@ -380,6 +380,9 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 	O->SetNumberField(TEXT("sinceRide"), R.Surfers->Clock() - R.Nonstop.LastRide);
 	O->SetNumberField(TEXT("sinceResume"), R.Surfers->Clock() - R.Nonstop.LastResume);
 	O->SetNumberField(TEXT("riders"), R.Nonstop.Riders);
+	O->SetNumberField(TEXT("carSpare"), R.CarSpare); O->SetNumberField(TEXT("tankSpare"), R.TankSpare);
+	O->SetNumberField(TEXT("carSpareAgo"), R.Surfers->Clock() - R.CarSpareAt);
+	O->SetNumberField(TEXT("tankSpareAgo"), R.Surfers->Clock() - R.TankSpareAt);
 	O->SetNumberField(TEXT("leaderCheck"), FMath::Max(0., R.Surfers->Newer.NextLook - R.Surfers->Clock()));
 	O->SetNumberField(TEXT("nextSurfer"), R.Surfers->NextId);
 	if (R.Surfers->NextSmallCrest > R.Surfers->Clock()) O->SetNumberField(TEXT("crestWait"), R.Surfers->NextSmallCrest - R.Surfers->Clock());
@@ -596,7 +599,8 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 	// What the map itself keeps, like what still lies around after a wave. In a moment the running event's own things are in here too.
 	// Nonstop waves overlap. Keep their survivors outside "moment" so this remains
 	// a normal, paying checkpoint even to readers which predate the new field.
-	if (!bMoment && R.Phase == ERoundPhase::Ready && (R.Surfers->Alive() || R.Surfers->Waves.Num()))
+	// Even with no survivors, the field still owns its dice, puddles and silenced towers.
+	if (!bMoment && R.Phase == ERoundPhase::Ready)
 	{
 		const auto Remaining = MakeShared<FJsonObject>();
 		SaveCrowd(R, O, Remaining);
@@ -672,6 +676,9 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 		R.Nonstop.LastRide = Now - Num(O, TEXT("sinceRide"), 0., 1e9, 1000.);
 		R.Nonstop.LastResume = Now - Num(O, TEXT("sinceResume"), 0., 1e9, 1000.);
 		R.Nonstop.Riders = Whole(O, TEXT("riders"), 10000);
+		R.CarSpare = Num(O, TEXT("carSpare"), 0., 1e8); R.TankSpare = Num(O, TEXT("tankSpare"), 0., 1e8);
+		R.CarSpareAt = Now - Num(O, TEXT("carSpareAgo"), 0., 1e8);
+		R.TankSpareAt = Now - Num(O, TEXT("tankSpareAgo"), 0., 1e8);
 		R.Surfers->Newer.NextLook = Now + Num(O, TEXT("leaderCheck"), 0., .25);
 	}
 	if (!bLoadsOther || O->HasField(TEXT("nextWaveIn")))
@@ -1009,6 +1016,7 @@ void FRoundSave::SaveCrowd(const ARoundGame& R, const TSharedRef<FJsonObject>& O
 	M->SetArrayField(TEXT("surfers"), Who);
 	// Whoever a map holds is in the list above, so what the map keeps is written again with their places in it.
 	if (AMapTricks* MT = AMapTricks::Get(R.GetWorld())) if (const TSharedRef<FJsonObject> Keeps = MT->Kept(&SavedSurferIds); Keeps->Values.Num()) O->SetObjectField(TEXT("mapKeeps"), Keeps);
+	if (SavedSurferIds.Num())
 	{
 		TMap<const ATowerActor*, int32> SnapTowerIds;
 		for (int32 i = 0; i < R.Towers.Num(); ++i) if (R.Towers[i]) SnapTowerIds.Add(R.Towers[i], i);

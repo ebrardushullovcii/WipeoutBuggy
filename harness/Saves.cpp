@@ -2734,6 +2734,64 @@ namespace
 		Expect(bFoundEscort, "mid-wave LoadOther preserves Queue EscortDelay");
 	}
 
+	static void TestContinueEmptyField(const std::string&)
+	{
+		UProfile* P = nullptr;
+		auto* R = OpenCoastNormal(TempDir("empty_field"), P);
+		if (!R || !P) { Expect(false, "opened Coast"); return; }
+		R->SkipTo(12);
+		ACrowd& C = *R->Crowd();
+		auto& Field = C.Fresh;
+		Field.Dice.Initialize(537);
+		Field.Dice.FRand();
+		auto Next = Field.Dice;
+		Field.Puddles.Add({ FVector(300., 400., 500.), C.Clock(), C.Clock() + 5.25, 625.f });
+		R->CarSpare = 2.5f; R->TankSpare = 11.f;
+		Expect(!C.Alive() && C.Waves.IsEmpty(), "empty break after a boss");
+		KeepNow(*R, *P);
+		Field.Dice.Initialize(21);
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().Load(*R, *P), "continued empty field");
+		Expect(Field.Puddles.Num() == 1 && Field.Puddles[0].Until == C.Clock() + 5.25, "the puddle outlives its boss");
+		Expect(R->CarSpare == 2.5f && R->TankSpare == 11.f, "the next hit has the same damage allowance");
+		// Field readers which retain a random stream must restore it even when no boss remains.
+		const auto Saved = MakeShared<FJsonObject>();
+		Field.SaveField(*Saved);
+		if (Saved->HasField(TEXT("dice"))) Expect(Field.Dice.FRand() == Next.FRand(), "the next boss makes the same roll on a fresh process");
+	}
+
+	static void TestContinueKiteSwing(const std::string&)
+	{
+		UProfile* P = nullptr;
+		auto* R = OpenCoastNormal(TempDir("kite_impact"), P);
+		if (!R || !P) { Expect(false, "opened Coast"); return; }
+		R->StartWave();
+		ACrowd& C = *R->Crowd();
+		FSurfer& Kite = C.Spawn("KiteSurfer", 0, 20.f, 0.f, 1.f, 1.f);
+		const int32 Id = Kite.Id;
+		Kite.Pos = R->Car()->GetActorLocation() + FVector(0., 0., 400.);
+		Kite.bSwinging = Kite.bSwingAtCar = true; Kite.SwingTime = .875f;
+		[](auto& S) { if constexpr (requires { S.KiteLands; }) S.KiteLands = 1.f; }(Kite);
+		R->CarSpare = 10.f; R->bShield = false;
+		const auto M = ParseJson(ToJsonStr(FRoundSave::Snap(*R, *P)));
+		if (!M || !FRoundSave::Get().LoadOther(*R, *P, M.ToSharedRef()) || !C.Find(Id)) { Expect(false, "loaded the kite"); return; }
+		[&](auto& S)
+		{
+			Expect(S.bSwinging && S.bSwingAtCar && S.SwingTime == .875f, "same swing past the ordinary hit frame");
+			if constexpr (requires { S.KiteLands; })
+			{
+				Expect(S.KiteLands == 1.f, "the dive kept its own impact time");
+				const float Before = R->Health;
+				C.Swing(S, .0625f, true);
+				Expect(R->Health == Before, "no early hit");
+				C.Swing(S, .0625f, true);
+				const float After = R->Health;
+				C.Swing(S, .0625f, true);
+				Expect(After < Before && R->Health == After, "the dive lands exactly once");
+			}
+		}(*C.Find(Id));
+	}
+
 	static void TestContinueSurvivors(const std::string&)
 	{
 		UProfile* P = nullptr;
@@ -4890,6 +4948,8 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "continue_rested_merges_and_iceage", true, TestContinueRestedMergesAndIceAge },
 		{ "continue_clamantha_wave_clear", true, TestContinueClamanthaWaveClear },
 		{ "continue_tower_savings", true, TestContinueTowerSavings },
+		{ "continue_empty_boss_field", true, TestContinueEmptyField },
+		{ "continue_kite_swing", true, TestContinueKiteSwing },
 		{ "continue_surviving_leaders", true, TestContinueSurvivors },
 		{ "continue_boss_move", true, TestContinueBossMove },
 		{ "continue_midwave_snap_fidelity", true, TestContinueMidWaveSnapFidelity },

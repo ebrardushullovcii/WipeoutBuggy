@@ -34,6 +34,12 @@ namespace SurferKeep
 		K(TEXT("stuckAt"), S.StuckAt); K(TEXT("stuckTime"), S.StuckTime); K(TEXT("unreachable"), S.OutOfReach);
 		K(TEXT("leash"), S.CarLeash); K(TEXT("rode"), S.bRodeToCar);
 		K(TEXT("swing"), S.bSwinging); K(TEXT("swingTime"), S.SwingTime); K(TEXT("atCar"), S.bSwingAtCar);
+		// A diving kite locks the impact time at takeoff. Do not infer it again from F1 or the ordinary attack clip.
+		[&K](auto& Rider)
+		{
+			if constexpr (requires { Rider.KiteLands; })
+				if (Rider.Info->Name == "KiteSurfer" && Rider.bSwinging) K(TEXT("kiteLands"), Rider.KiteLands, 0.f, 10.f);
+		}(S);
 		int32 Swings = S.RiderSwings;
 		K(TEXT("swings"), Swings, 0, 255);
 		if (K.Reads()) { S.RiderSwings = uint8(Swings); S.WasYaw = S.Yaw; }
