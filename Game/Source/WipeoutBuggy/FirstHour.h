@@ -37,6 +37,8 @@ struct FFirstHour
 	static inline bool bTutorialNext = false;
 	/** F1: Play on the title offers the tutorial once more, on any save. */
 	static inline bool bOfferNext = false;
+	/** F1: try the first win's route through the garage again without another payout. */
+	static inline bool bPreviewTutorialWin = false;
 	/** F1: the next lost round shows the tip about Easy, whoever plays and whatever the switch says. It isn't counted. */
 	static inline bool bTipNext = false;
 	/** F1: the next lost round where it's true shows the tip about one weapon, whoever plays. It isn't counted. */

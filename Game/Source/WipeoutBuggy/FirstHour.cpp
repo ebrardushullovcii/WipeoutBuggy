@@ -53,6 +53,7 @@ namespace FirstHourPage
 			// Not over a round that is running: it would be gone without a question.
 			if (M && M->IsOpen() && M->Current() != EMenu::Pause) M->StartTutorial(); else Me->Say(TEXT("Go to the main menu first"), 3.f);
 		}, [] { return FString::Printf(TEXT("%d waves"), FTutorial::Waves()); });
+		P.Switch(TEXT("Try the first win's garage and map choices on tutorial replays"), "PreviewTutorialWin", [] { return FFirstHour::bPreviewTutorialWin; }, [](bool b) { FFirstHour::bPreviewTutorialWin = b; }).Starts(0).EveryCar();
 		P.Action(TEXT("Play on the title offers the tutorial once more, on any save (Enter)"), [Me] { FFirstHour::bOfferNext = !FFirstHour::bOfferNext; Me->Say(FFirstHour::bOfferNext ? TEXT("Press Play on the title") : TEXT("It's offered by its own rule again"), 3.f); },
 			[] { return FString(FFirstHour::bOfferNext ? TEXT("yes") : TEXT("no")); });
 		P.Number(TEXT("Garage points a new save gets once, for the tutorial or for skipping it"), TEXT(""), "FirstHourPoints", 10, 0, 2000, 0, [] { return FFirstHour::StartPoints(); }, [](double V) { FFirstHour::AskedPoints = FMath::RoundToInt(V); }).Starts(Said(TEXT("FirstHourPoints"))).EveryCar();
