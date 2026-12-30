@@ -119,7 +119,7 @@ void AMenuTest::FillTide()
 		};
 		return;
 	}
-	if (Name == TEXT("tidefilm") || Name == TEXT("tideworld") || Name == TEXT("tideisles")) { FillTideFilm(); return; }
+	if (Name == TEXT("tidefilm") || Name == TEXT("tideworld") || Name == TEXT("tideisles") || Name == TEXT("tidespeed")) { FillTideFilm(); return; }
 	if (Name == TEXT("tidewin") || Name == TEXT("tidelose")) { FillTideGame(Name == TEXT("tidewin")); return; }
 	const auto Open = [this] { return Menu->Current() == EMenu::Defense && Menu->Defense.IsValid(); };
 	const auto Go = [this](FName Id) { return TFunction<void()>([this,Id] { Point(Id); Press(EKeys::Enter); }); };
@@ -290,7 +290,7 @@ void AMenuTest::FillTideGame(bool bWin)
 		Stops.Add({ TEXT("result"), 12.f, [this] { Always = nullptr; }, [Board] { const FTideBoard* D = Board(); return D && D->Game.Life == 0 && !D->Bendable(0); } });
 	}
 	Stops.Append({
-		{ TEXT("again"), .8f, [this] { Press(EKeys::Enter); }, Fresh },
+		{ TEXT("again"), 1.5f, [this] { Point("Again"); Press(EKeys::Enter); }, Fresh },
 		{ TEXT("islands_after"), .8f, [this] { Press(EKeys::Escape); }, [Board, bWin] { return Board() && Board()->bSetup && Board()->Bendable(0) == bWin; } },
 		{ TEXT("home"), .7f, [this] { Press(EKeys::Escape); Press(EKeys::Escape); }, [this] { return Menu->Current() == EMenu::Title && !Menu->Defense; }, false }
 	});
@@ -347,7 +347,7 @@ void AMenuTest::FillTideFilm()
 		if (FTideBoard* D = Board()) for (int I = 0; I < int(D->Game.Towers.size()); ++I) if (D->Game.Ability(I) && D->Game.Towers[I].Ready <= 0 && N++ == Which % 2) { D->Unleash(*Menu, I); return; }
 		if (FTideBoard* D = Board()) D->Unleash(*Menu);
 	}); };
-	if (Name == TEXT("tideworld") || Name == TEXT("tideisles"))
+	if (Name == TEXT("tideworld") || Name == TEXT("tideisles") || Name == TEXT("tidespeed"))
 	{
 		const auto On = [Board](float Seconds) { return TFunction<void()>([Board, Seconds] { if (auto* D = Board()) for (float S = 0; S < Seconds; S += .1f) D->Game.Advance(.1); }); };
 		const TSharedRef<int32> Calm = MakeShared<int32>(0);
@@ -361,6 +361,30 @@ void AMenuTest::FillTideFilm()
 			return ++*Calm > 60;
 #endif
 		};
+		if (Name == TEXT("tidespeed"))
+		{
+			// How fast it is at its fullest: twenty finished towers and a late, tough wave on three islands. Start it with r.VSync 0 and t.MaxFPS 0.
+			const TSharedRef<TArray<float>> Took = MakeShared<TArray<float>>();
+			FTideBoard::bAll = true;
+			for (const int32 I : { 0, 5, 7 }) Stops.Append({
+				{ TEXT("pick"), 1.f, [Board, I] { if (auto* D = Board()) { D->bSetup = true; D->Island = I; D->Shelf = I / FTideBoard::PerPage; D->Settings.Invincible = true; } }, Yes, false },
+				{ TEXT("start"), 1.f, Go("StartTide"), Yes, false },
+				{ TEXT("crew"), 1.5f, Crew(20, I % Tide::Heroes, 38, 12.f), Yes, false },
+				{ TEXT("send"), 1.f, [this, Calm] { *Calm = 0; Press(EKeys::SpaceBar); }, Yes, false },
+				{ TEXT("on"), 1.f, On(9), Yes, false },
+				{ TEXT("ready"), 600.f, [Calm] { *Calm = 0; }, Ready, false, true },
+				{ TEXT("play"), 20.f, [this, Took] { Took->Reset(); Always = [Took] { Took->Add(FApp::GetDeltaTime() * 1000.f); }; }, Yes, false },
+				{ FString::Printf(TEXT("speed_%d"), I), .5f, [this, Took, I, Board]
+				{
+					Always = nullptr;
+					Took->Sort();
+					float Sum = 0; for (float V : *Took) Sum += V;
+					const int32 N = Took->Num();
+					if (N) UE_LOG(LogTemp, Display, TEXT("MENU: TIDESPEED island %d: %.1f fps on average, slowest 1 in 100 %.1f ms, %d pictures, %d surfers, %d towers"), I, 1000.f * N / Sum, (*Took)[FMath::Min(N - 1, N * 99 / 100)], N, Board() ? int(Board()->Game.Pack.size()) : 0, Board() ? int(Board()->Game.Towers.size()) : 0);
+				}, [Took] { return Took->Num() > 0; } }
+			});
+			return;
+		}
 		if (Name == TEXT("tideisles"))
 		{
 			// Every island in the middle of a wave, one picture each. -TideFrom=3 -TideTo=6 takes only some.
