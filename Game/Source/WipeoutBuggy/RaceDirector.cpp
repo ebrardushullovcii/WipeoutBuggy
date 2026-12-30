@@ -1530,9 +1530,12 @@ void ARaceDirector::MakeWarnings()
 	for (const FRaceThing& T : Things)
 	{
 		if (T.Owner == PlayerId) continue;
-		if (T.Kind == ERaceItem::Balloon && T.Target == PlayerId) Warnings.Add({ (float)AngleTo(T.Pos), T.Kind, -1, true, TEXT("Look out!"), T.Pos, T.Owner });
-		if (T.Kind == ERaceItem::Wave && Me.Spot.S - T.S > 0.f && Me.Spot.S - T.S < 45.f && FMath::Abs(T.U - Me.Spot.U) < 5.f) Warnings.Add({ (float)AngleTo(T.Pos), T.Kind, -1, true, TEXT("Wave!"), T.Pos, T.Owner });
-		if (T.Kind == ERaceItem::Gull && T.Target == PlayerId && T.Stage == 0) Warnings.Add({ (float)AngleTo(T.Pos), T.Kind, -1, true, TEXT("Thief!"), T.Pos, T.Owner });
+		const TCHAR* Tag = nullptr;
+		if (T.Kind == ERaceItem::Balloon && T.Target == PlayerId) Tag = TEXT("Look out!");
+		if (T.Kind == ERaceItem::Wave && !T.Hit.Contains(PlayerId) && Me.Spot.S - T.S > 0.f && Me.Spot.S - T.S < 45.f && FMath::Abs(T.U - Me.Spot.U) < 5.f) Tag = TEXT("Wave!");
+		if (T.Kind == ERaceItem::Gull && T.Target == PlayerId && T.Stage == 0) Tag = TEXT("Thief!");
+		// DrawItems has already placed this frame's model. The gull flies up to seven metres above its simulation point.
+		if (Tag) Warnings.Add({ (float)AngleTo(T.Pos), T.Kind, -1, true, Tag, T.Look ? T.Look->GetComponentLocation() : T.Pos, T.Owner });
 	}
 	for (const FRacer& X : Racers)
 	{
