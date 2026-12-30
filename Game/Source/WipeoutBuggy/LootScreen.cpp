@@ -620,10 +620,8 @@ void FLootScreen::Ask(FPainter& P, ARoundGame& Round, FSpots& Spots)
 	const float T = Now - Since, In = FMath::Clamp(T / .18f, 0.f, 1.f);
 	const FPainter S = Behind(P, Round, In, FMath::Clamp((T - BurstAt) / .25f, 0.f, 1.f));
 	if (!bTold && T >= BurstAt) { bTold = true; Confetti({ W * .5f, H - 220.f }, 34); Round.Noise2D("LootEpic"); }
-	const FString Head = FNewcomers::FirstMerge(Round) ? TEXT("MERGE TWO WEAPONS INTO ONE?") : TEXT("THESE TWO WANT TO MERGE!");
-	const float HeadW = Measure(Head, Font(EFont::Sign, 50)).X + 108.f;
-	S.Plate(EPlate::Navy, { W * .5f - HeadW * .5f, -26.f - 120.f * (1.f - In) }, { HeadW, 122 });
-	S.Text(Head, { W * .5f, 12.f - 120.f * (1.f - In) }, EFont::Sign, 50, Mustard, EAlign::Center);
+	struct FHung { int32 i; FPainter C; bool bFocus; };
+	TArray<FHung, TInlineAllocator<3>> Hung;
 	const int32 N = FMath::Min(Asks.Num(), 3);
 	const float X0 = W * .5f - (N * CardW + (N - 1) * CardGap) * .5f;
 	const bool bReady = T > ReadyAt - .25f;
@@ -640,9 +638,18 @@ void FLootScreen::Ask(FPainter& P, ARoundGame& Round, FSpots& Spots)
 		if (bReady) Spots.Add({ Id, To, { CardW, CardH }, [this, Super = Asks[i], &Round] { Answer(Super, Round); }, true });
 		FPainter C = P.Group(At, { CardW, CardH }, FMath::Lerp(.15f, 1.f, A) * (bFocus ? 1.035f : 1.f), 20.f * (1.f - A), { .5f, .2f }).Faded(FMath::Clamp(U * 4.f, 0.f, 1.f));
 		C.Layer = Last;
-		AskCard(C, Round, Asks[i], i + 1, bFocus);
+		Ropes(C);
 		Last = C.Layer;
+		Hung.Add({ i, C, bFocus });
 	}
+	// Hang the ropes behind the question just like the ordinary chest cards.
+	S.Layer = Last;
+	const FString Head = FNewcomers::FirstMerge(Round) ? TEXT("MERGE TWO WEAPONS INTO ONE?") : TEXT("THESE TWO WANT TO MERGE!");
+	const float HeadW = Measure(Head, Font(EFont::Sign, 50)).X + 108.f;
+	S.Plate(EPlate::Navy, { W * .5f - HeadW * .5f, -26.f - 120.f * (1.f - In) }, { HeadW, 122 });
+	S.Text(Head, { W * .5f, 12.f - 120.f * (1.f - In) }, EFont::Sign, 50, Mustard, EAlign::Center);
+	Last = S.Layer;
+	for (const FHung& One : Hung) { One.C.Layer = Last; AskCard(One.C, Round, Asks[One.i], One.i + 1, One.bFocus); Last = One.C.Layer; }
 	P.Layer = Last;
 	if (bReady)
 	{
@@ -672,7 +679,6 @@ void FLootScreen::AskCard(const FPainter& P, const ARoundGame& Round, FName Supe
 	const FWeaponInfo* Info = Load.Weapon(Super);
 	if (!R || !Info) return;
 	const FVector2f Size(CardW, CardH);
-	P.Rope(70, 10); P.Rope(CardW - 88, 10);
 	if (bFocus) P.FocusRing({ 0, 0 }, Size, 18);
 	P.Plate(EPlate::Red, { 0, 0 }, Size);
 	const float Big = 250.f * (bFocus ? 1.f + .04f * FMath::Sin(Now * 8.0) : 1.f);
