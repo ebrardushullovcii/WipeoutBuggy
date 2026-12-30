@@ -397,7 +397,7 @@ void STuneView::Paint(FPainter& P, float High) const
 		P.Text(TEXT("The keyboard is for typing now. Esc or a click beside the menu gives it back to the car."), { Edge, F + 66 }, EFont::Bold, 14.5f, Quiet);
 		return;
 	}
-	const bool bAny = Lines.ContainsByPredicate([&T](const FTuneLine& L) { return T.Changed(L) && !L.Key.IsNone() && !T.Locked(L) && !L.bKeep; });
+	const bool bAny = Lines.ContainsByPredicate([&T](const FTuneLine& L) { return T.Shows(L) && T.Changed(L) && !L.Key.IsNone() && !T.Locked(L) && !L.bKeep; });
 	Button(ETunePart::ResetPage, 0, { Wide - 20 - 190, F }, { 190, 32 }, TEXT("Reset this page"), 18, !bAny);
 	P.Text(TEXT("Changes save themselves and turn blue. Keep driving with your keys."), { Edge, F + 4 }, EFont::Bold, 14.5f, Quiet);
 	P.Text(TEXT("Mouse: click, drag the sliders, wheel to scroll or change a value. Round arrow: reset"), { Edge, F + 44 }, EFont::Bold, 14.5f, Quiet);
