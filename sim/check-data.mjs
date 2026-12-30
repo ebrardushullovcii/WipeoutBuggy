@@ -222,6 +222,13 @@ const guardMaps = [...mapNames, ...trackNames];
 for (const g of table('map_guards')) points('map_guards', g, 'Map', guardMaps, 'maps or race_tracks');
 // Races only know the shopping cart's wheel (RaceCartWheel.cpp). All other finds are in rounds.
 for (const f of table('find_spots')) points('find_spots', f, 'Map', f.Kind === 'CartWheel' ? guardMaps : mapNames, f.Kind === 'CartWheel' ? 'maps or race_tracks' : 'maps');
+// On a longer version of a race's track, everything that a table puts somewhere needs its new place. The nearest bit of road is not enough: shortcuts and the land grew differently.
+for (const track of trackNames.filter(t => fs.existsSync(path.join(ROOT, 'Game/Tools/races/longer', `${t}.json`)))) {
+  const moved = table('race_moved').filter(r => r.Track === track), known = (x, y) => moved.some(r => Math.abs(r.X - x) < 0.05 && Math.abs(r.Y - y) < 0.05);
+  const fix = 'Run Game/Tools/stretch_race.py with --placed for this track.';
+  for (const g of table('map_guards').filter(g => g.Map === track)) need(known(g.X, g.Y) && known(g.ToX, g.ToY), at('map_guards', g), 'It has no place in race_moved.csv for the longer track.', fix);
+  for (const f of table('find_spots').filter(f => f.Map === track)) need(known(f.X, f.Y), at('find_spots', f), 'It has no place in race_moved.csv for the longer track.', fix);
+}
 for (const b of table('finale_bosses')) points('finale_bosses', b, 'Enemy', names('enemies'), 'enemies');
 for (const t of ['finale_cars', 'duck_places']) for (const r of table(t)) points(t, r, 'Name', carAndSecretNames, 'cars or secret_cars');
 for (const t of ['race_belts', 'race_places']) for (const r of table(t)) points(t, r, 'Track', trackNames, 'race_tracks');
