@@ -98,7 +98,7 @@ namespace RacePage
 		P.Action(TEXT("Wipe out right now"), [G] { if (ARaceDirector* R = G()) R->WipeOutPlayer(); });
 		// ---- Back on the road
 		Rule(P, TEXT("Back on the road after a fall or reset"), TEXT(" s"), "FallSeconds", .05, .1, 3, 2, 1);
-		Rule(P, TEXT("Back on the road after a wipeout"), TEXT(" s"), "WipeoutSeconds", .1, .1, 5, 1, 1);
+		Rule(P, TEXT("Back on the road after a wipeout"), TEXT(" s"), "WipeoutSeconds", .05, .1, 5, 2, 1);
 		Rule(P, TEXT("Longest wait to get back, including a jump"), TEXT(" s"), "ReturnLimit", .1, 1, 5, 1, 1);
 		Rule(P, TEXT("How far back a car returns on solid road"), TEXT(" m"), "ReturnBack", 1, 0, 15, 0, 1);
 		Rule(P, TEXT("How much forward speed it keeps"), TEXT("%"), "ReturnSpeed", 5, 0, 100, 0, 100);

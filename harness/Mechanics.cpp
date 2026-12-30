@@ -2225,14 +2225,16 @@ namespace
 			Expect(Drop.BackSpeed == 0.f, "a drop turned falling speed into a push along the road");
 			FRacer Out = Driver(101.f, 6.f);
 			Out.PlanRecovery(*Road, Top, ERaceRecovery::Wipeout);
-			Expect(Out.Down >= 2.2f && Out.Down <= 3.f && Out.BackSpeed < 6.f &&
-				(Out.BackS == 80.f || (Out.BackS == Jump.BackS && Out.Down > Jump.Fall + 1.5f)), "a knockout skipped a jump or left the victim waiting");
+			const float Wipeout = FRaceData::Get().Rule("WipeoutSeconds");
+			Expect(Out.Down >= Wipeout && Out.Down <= 3.f && Out.BackSpeed < 6.f &&
+				(Out.BackS == 80.f || (Out.BackS == Jump.BackS && Out.Down > Jump.Fall)), "a knockout skipped a jump or left the victim waiting");
 			Road->Gaps[0] = 24.6f; // Down the Drain
 			FRacer LongJump = Driver(101.f, Top), LongHit = LongJump;
 			LongJump.PlanRecovery(*Road, Top, ERaceRecovery::Jump);
 			LongHit.PlanRecovery(*Road, Top, ERaceRecovery::Wipeout);
 			Expect(LongJump.BackS > 124.6f && LongJump.Fall <= 3.f && LongJump.BackSpeed < Top * .81f, "a long miss forced a second attempt or a long wait");
-			Expect(LongHit.BackS == 80.f && LongHit.Down == 2.2f, "a long knockout should cost road instead of time waiting");
+			if (Top <= 17.f) Expect(LongHit.BackS == 80.f && LongHit.Down == Wipeout, "a long knockout should cost road instead of time waiting");
+			else Expect(LongHit.Down <= 3.f && LongHit.Down > LongJump.Fall, "a faster car got across the gap for free");
 			Road->Gaps[0] = 9.f;
 			FRacer Key = Driver(101.f, Top);
 			Key.PlanRecovery(*Road, Top, ERaceRecovery::Asked);

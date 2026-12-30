@@ -4,7 +4,7 @@ StartWindow,0.35,seconds,Press gas within this long before GO for a flying start
 StartBoost,0.35,share,Boost for a flying start
 CarHealth,100,health,The player's life ring. At zero the car wipes out
 MercySeconds,1.6,seconds,After a hit nothing else can hurt you for this long
-WipeoutSeconds,2.2,seconds,From a wipeout to being back on the road
+WipeoutSeconds,0.85,seconds,From a wipeout to being back on the road
 RespawnSpeed,15,m/s,Maximum speed after being put back on the road
 FallSeconds,0.55,seconds,From falling off to being back on the road
 ReturnLimit,3,seconds,Longest wait for the car to come back including a missed jump
