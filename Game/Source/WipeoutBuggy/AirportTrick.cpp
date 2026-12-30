@@ -113,7 +113,7 @@ public:
 		for (FBelt& B : Belts) { B.Flow = 1.f; B.BackUntil = B.RestUntil = 0.; B.bByHand = B.bPressed = false; }
 		StopQueue();
 		Grumpy.Reset(); SentBack.Reset(); Ride = FVector2f::ZeroVector;
-		QueueAge = QueueCheck = 0.; bQueueOpen = true; Waiting.Reset();
+		QueueAge = QueueCheck = 0.; bQueueOpen = true; QueueGuests.Reset();
 		Animals.Reset();
 		King.Reset(); Board.Reset();
 		TakeAway();
@@ -375,12 +375,12 @@ public:
 			bQueueOpen = A != nullptr;
 			QueueAge = A ? Clock - A->Began : 0.;
 			QueueCheck = A ? A->Next - Clock : 0.;
-			Waiting.Reset();
+			QueueGuests.Reset();
 			if (A) for (const FSurfer& S : Crowd().Surfers) if (!S.bDead && S.Lure == QueueId)
-				Waiting.Add(S.Id, FVector(S.LureUntil - Clock, S.LureStay, S.bLureThere ? 1. : 0.));
+				QueueGuests.Add(S.Id, FVector(S.LureUntil - Clock, S.LureStay, S.bLureThere ? 1. : 0.));
 		}
 		K(TEXT("queueOpen"), bQueueOpen); K(TEXT("queueAge"), QueueAge, 0., 3600.);
-		K(TEXT("queueCheck"), QueueCheck); K.Who(TEXT("queueGuests"), Waiting);
+		K(TEXT("queueCheck"), QueueCheck); K.Who(TEXT("queueGuests"), QueueGuests);
 		K(TEXT("planeShows"), Showing, 0.f, 3600.f); K(TEXT("planeStands"), bStands); K(TEXT("planeHitRest"), HitRest, -1e6f, 10.f);
 		K(TEXT("bagsDropped"), Dropped, 0, 1000);
 		K.List(TEXT("bags"), Bags, [](FMapKeep& One, FBag& B)
@@ -399,7 +399,7 @@ public:
 		if (FAttraction* A = Crowd().Attraction(QueueId))
 		{
 			A->Began = Now() - QueueAge; A->Next = Now() + QueueCheck;
-			for (const auto& Guest : Waiting)
+			for (const auto& Guest : QueueGuests)
 			{
 				FSurfer* S = Crowd().Find(Guest.Key);
 				if (!S || !Crowd().Lure(*S, QueueId, float(FMath::Clamp(Guest.Value.Y, 0., 600.)))) continue;
@@ -730,7 +730,7 @@ private:
 	UStaticMeshComponent* Model = nullptr;
 	TWeakObjectPtr<UInstancedStaticMeshComponent> Waiting;
 	TMap<int32, double> Grumpy;
-	TMap<int32, FVector> Waiting;
+	TMap<int32, FVector> QueueGuests;
 	double QueueAge = 0., QueueCheck = 0.;
 	bool bQueueOpen = true;
 	/** Whoever has ridden backward on a belt in this round. */
