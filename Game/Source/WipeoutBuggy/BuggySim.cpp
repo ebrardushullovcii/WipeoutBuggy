@@ -401,6 +401,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 		else
 		{
 			// ---- Sideways grip, per axle
+			const float Limit = GripNow(T) * Metre * Mix.Grip;
 			for (int32 A = 0; A < 2; ++A)
 			{
 				const FBuggyWheelState& L = State.Wheels[A * 2];
@@ -412,7 +413,6 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 				const bool bAlongWall = bWallFreesWheels && WallTime > 0.f && !Wall.IsZero() && (WallNormal | Normal) < 0.5f;
 				const FVector Side = A == 0 ? R.RotateAngleAxis(bAlongWall ? 0.f : State.SteerAngle, Normal) : R;
 				const float Slip = (Vel + (Spin ^ (Axle - Com))) | Side;
-				const float Limit = GripNow(T) * Metre * Mix.Grip;
 				const float Accel = FMath::Clamp(-Slip * T.GripStiffness, -Limit, Limit);
 				const FVector Tyre = Side * (Accel * Mass * Share);
 				Force += Tyre;
@@ -432,7 +432,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 			}
 			// Swing the nose to follow the steering, never faster than the grip can hold.
 			const float Round = Vf * FMath::Tan(FMath::DegreesToRadians(State.SteerAngle)) / FMath::Abs(Mounts[0].X - Mounts[2].X);
-			const float Hold = GripNow(T) * Metre * Mix.Grip / FMath::Max(FMath::Abs(Vf), 3.f * Metre);
+			const float Hold = Limit / FMath::Max(FMath::Abs(Vf), 3.f * Metre);
 			const float WantYaw = FMath::Clamp(Round, -Hold, Hold) + Guide;
 			if (WallTime <= 0.f) Spin += Normal * ((WantYaw - (Spin | Normal)) * FMath::Min(T.TurnIn * Contact * Dt, 1.f));
 			Body.SetW(Spin);
@@ -541,7 +541,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 			L.bClean = bUpright && !bBailed;
 			L.bTrickHeld = bTrickHeld;
 			ClearAir();
-			if (L.AirTime > 0.15f) SinceLanding = 0.f;
+			if (L.AirTime > T.LandingMinAir) SinceLanding = 0.f;
 			Landings.Add(L);
 		}
 	}

@@ -2594,7 +2594,8 @@ namespace
 			FCarInfo Info = FGameData::Get().Car(Model, Levels);
 			FRaceFeel::Lift(Info);
 			auto* T = DuplicateObject(&UBuggyTuning::Plain(), Car);
-			Info.Drive(*T); FRaceFeel::MakeFaster(*T);
+			Info.Drive(*T); FRaceFeel::MakeFaster(*T); FRaceData::Get().Steady(*T, Model);
+			Expect(Near(Shown.Grip, T->SideGrip) && Near(Shown.Steering, T->SteerResponse), "race card handling disagrees with " + ToUtf8(*Model.ToString()));
 			Expect(Near(Shown.Top, T->TopSpeed * 3.6f) && Near(Shown.Boost, T->BoostTopSpeed * 3.6f) && Near(Shown.Seconds, T->BoostSeconds), "race card disagrees with " + ToUtf8(*Model.ToString()));
 		}
 		Expect(Near(Car->Tuning().TopSpeed, Before), "the preview changed a real car");
@@ -2840,9 +2841,10 @@ namespace
 			const bool bBounced = Car->Bounce(FVector(-1, 0, 0), Off);
 			return TPair<bool, float>(bBounced, float(Car->Hull->GetPhysicsLinearVelocity().X) * 0.01f);
 		};
-		Expect(After(nullptr, 20.f, 0.f).Key && After(nullptr, 20.f, 0.f).Value < -15.f, "Bumper car: a wall has to throw it back");
+		const auto Wall = After(nullptr, 20.f, 0.f);
+		Expect(Wall.Key && FMath::IsNearlyEqual(Wall.Value, -18.f, .01f), "Bumper car: a wall has to throw it back");
 		const auto Slower = After(Rival, 20.f, 14.f);
-		Expect(Slower.Key && Slower.Value > 5.f && Slower.Value < 14.1f, "Bumper car: a slower rival ahead throws it backwards, or doesn't slow it at all: " + std::to_string(Slower.Value));
+		Expect(Slower.Key && FMath::IsNearlyEqual(Slower.Value, 12.2f, .01f), "Bumper car: expected a 1.8 m/s rebound from a 6 m/s closing speed, got " + std::to_string(Slower.Value));
 		Expect(!After(Rival, 20.f, 19.f).Key, "Bumper car: it bounces off a rival that is as fast as it is");
 		FNewCars::bRivalsAreWalls = true;
 		Expect(After(Rival, 20.f, 14.f).Value < -15.f, "Bumper car: F1 can't bring the old way back");

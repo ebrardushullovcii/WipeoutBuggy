@@ -1191,16 +1191,28 @@ namespace
 		Expect(Wheels == 2, "both lines of the lost wheel are made before a race, got " + std::to_string(Wheels));
 		const auto Line = [](UTunePanel* Of, const TCHAR* Key) -> FTuneLine& { for (FTunePage& Q : Of->Pages) for (FTuneLine& L : Q.Lines) if (L.Key == FName(Key)) return L; static FTuneLine None; return None; };
 		const FName Drain = "DownTheDrain";
+		FTuneLine& Pace = Line(P, TEXT("RaceCarDragster"));
+		Pace.Set(98.5);
+		Expect(Pace.Text().StartsWith(TEXT("98.5")), "F1 must show half a point of pace");
+		Pace.Change(1);
+		Expect(FMath::IsNearlyEqual(Pace.Get(), 99., .001), "one step changes the pace by half a point");
+		Line(P, TEXT("RaceLandingSeconds")).Set(2.3);
 		Line(P, TEXT("RacePaceDownTheDrainLong")).Set(123.); Line(P, TEXT("RaceHelpDownTheDrainLong")).Set(70.); Line(P, TEXT("RaceWaitDownTheDrain")).Set(35.);
 		const auto Has = [&] { return FMath::IsNearlyEqual(FRaceData::Get().PaceOf(Drain, true), 1.23f, .001f) && FMath::IsNearlyEqual(FRaceData::Get().HelpOf(Drain, true), .7f, .001f) && FMath::IsNearlyEqual(FRaceData::Get().WaitOf(Drain), .35f, .001f); };
 		Expect(Has(), "what F1 says is what the rivals drive by");
 		Expect(FMath::IsNearlyEqual(FRaceData::Get().PaceOf(Drain, false), FRaceData::Get().PlainPace(Drain, false), .0001f), "the race's usual length keeps its own number");
 		P->Save();
-		for (const TCHAR* Key : { TEXT("RacePaceDownTheDrainLong"), TEXT("RaceHelpDownTheDrainLong"), TEXT("RaceWaitDownTheDrain") }) P->Reset(Line(P, Key));
+		const auto Reset = [&](UTunePanel* Of)
+		{
+			for (const TCHAR* Key : { TEXT("RacePaceDownTheDrainLong"), TEXT("RaceHelpDownTheDrainLong"), TEXT("RaceWaitDownTheDrain"), TEXT("RaceCarDragster"), TEXT("RaceLandingSeconds") }) Of->Reset(Line(Of, Key));
+		};
+		Reset(P);
+		Expect(!P->Changed(Pace) && !P->Changed(Line(P, TEXT("RaceLandingSeconds"))), "reset returns the car settings to their defaults");
 		Expect(!Has() && FMath::IsNearlyEqual(FRaceData::Get().PaceOf(Drain, true), FRaceData::Get().PlainPace(Drain, true), .0001f), "a reset brings the table's number back");
 		UTunePanel* Next = NewTunePanel(Repo, File);
 		Expect(Has(), "the next start still knows them");
-		for (const TCHAR* Key : { TEXT("RacePaceDownTheDrainLong"), TEXT("RaceHelpDownTheDrainLong"), TEXT("RaceWaitDownTheDrain") }) Next->Reset(Line(Next, Key));
+		Expect(FMath::IsNearlyEqual(FRaceData::Get().CarOf("Dragster"), .99f, .001f) && FMath::IsNearlyEqual(FRaceData::Get().Rule("LandingSeconds"), 2.3f, .001f), "car pace and landing time survive a restart");
+		Reset(Next);
 	}
 
 	static void TestRiderSwitch(const std::string& Repo)
@@ -2380,6 +2392,10 @@ namespace
 		}
 		D->StartFrom(200.f);
 		FRacer& Me = D->Racers[D->PlayerId];
+		Me.Car->DriveThis("Dragster");
+		D->SetDriver("NanaNitro");
+		const float Grip = Me.Car->Tuning().SideGrip;
+		const float Steering = Me.Car->Tuning().TurnIn;
 		Me.Health = 43.25f;
 		D->Racers[0].Health = 17.f;
 		D->Racers[0].Brain.LipAsked = 25; // a jump that no longer exists on this version of the course
@@ -2408,6 +2424,21 @@ namespace
 		D->Restart();
 		Expect(FRaceMoment::Restore(*D, Report.ToSharedRef(), Why), "restore the report from disk");
 		Expect(D->FromMoment() && D->IsTest() && FMath::IsNearlyEqual(D->GetClock(), Clock), "replay clock and practice status");
+		const UBuggyTuning& Restored = Me.Car->Tuning();
+		Expect(Restored.LandingGrip > 0.f && FMath::IsNearlyEqual(Restored.SideGrip, Grip) && FMath::IsNearlyEqual(Restored.TurnIn, Steering), "a replay keeps the Dragster's race handling");
+		UTunePanel* Panel = W->GetGameInstance()->GetSubsystem<UTunePanel>();
+		int32 Changed = 0;
+		for (FTunePage& Page : Panel->Pages) for (FTuneLine& L : Page.Lines)
+		{
+			if (L.Key == "RaceBumperWalls" || L.Key == "RaceCarBuggy") Expect(!Panel->Shows(L), "a Dragster race hides the other cars' settings");
+			if (L.Key != "RaceLandingSeconds" || !Panel->Shows(L)) continue;
+			L.Set(2.3);
+			Expect(FMath::IsNearlyEqual(Me.Car->Tuning().LandingGripSeconds, 2.3f) && FMath::IsNearlyEqual(Me.Car->Tuning().SideGrip, Grip), "landing time changes live without stacking the extra grip");
+			Panel->Reset(L);
+			Expect(FMath::IsNearlyEqual(Me.Car->Tuning().LandingGripSeconds, FRaceData::Get().PlainRule("LandingSeconds")), "landing time resets live");
+			++Changed;
+		}
+		Expect(Changed == 1, "one landing time setting in the race");
 		Expect(D->Racers[0].Brain.LipAsked == -1, "no airborne lookup of a removed ramp");
 		ARaceCartWheel* Wheel = W->SpawnActor<ARaceCartWheel>();
 		Wheel->Race = D; Wheel->Number = 1;

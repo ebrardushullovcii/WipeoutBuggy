@@ -94,7 +94,7 @@ public:
 	bool SendRival(EHuntMove Move) { return Phase == ERacePhase::Race && Hunt.Send(Racers, *Track, PlayerId, Move); }
 	const FRaceHunt& GetHunt() const { return Hunt; }
 	/** The car's numbers have changed: it takes them at once. */
-	void TuneAgain() { SeenTuning = -1; }
+	void TuneAgain();
 	/** How much of all garage upgrades the player's car has in this race, 0 to 1. */
 	float Upgraded() const;
 	/** The player is about to reach the finish. Nobody attacks or throws anything then, because there's no time left to make up for it. */
@@ -214,6 +214,7 @@ private:
 	const UBuggyTuning& PlayerTuning() const;
 	void TellTop(FRacer& X) const;
 	void DressPlayer();
+	void ApplyRaceCar(FName Who, const class UTunePanel* Garage = nullptr);
 	void Look();
 	/** The player starts another lap: other signs, and a call. */
 	void NewLap();

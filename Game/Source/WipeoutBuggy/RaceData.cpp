@@ -57,10 +57,13 @@ void FRaceData::Steady(UBuggyTuning& T, FName Car) const
 {
 	T.SideGrip *= FMath::Clamp(GripOf(Car), 0.3f, 3.f);
 	T.LandingGrip = FMath::Clamp(LandingOf(Car), 0.f, 5.f);
-	T.LandingGripSeconds = Rule("LandingSeconds");
+	T.LandingGripSeconds = FMath::Max(Rule("LandingSeconds"), 0.1f);
+	T.LandingMinAir = Rule("LandingMinAir");
 	// Mostly how fast the nose comes round. A car that's late for every bend is off its line before the next crest throws it.
 	const float More = FMath::Clamp(SteeringOf(Car), 0.3f, 4.f) - 1.f;
-	T.TurnIn *= 1.f + More; T.SteerResponse *= 1.f + More * 0.75f; T.SteerAngleFast *= 1.f + More * 0.5f;
+	T.TurnIn *= 1.f + More;
+	T.SteerResponse *= 1.f + More * Rule("SteeringResponse");
+	T.SteerAngleFast *= 1.f + More * Rule("SteeringFast");
 }
 
 float FRaceData::PlainOf(FName Key, FName Car, FName Column, float Or) const

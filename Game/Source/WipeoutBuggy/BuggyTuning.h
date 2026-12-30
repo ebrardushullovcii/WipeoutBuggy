@@ -54,8 +54,9 @@ public:
 	UPROPERTY(Config) float TurnIn = 8.f;
 	UPROPERTY(Config) float SideGrip = 29.f;
 	/** So much more sideways grip right after a landing, as a share of SideGrip, fading out over these seconds. Only races use it, for a car that wouldn't get back on its line: RaceLandingGrip in cars.csv. */
-	UPROPERTY(Config) float LandingGrip = 0.f;
-	UPROPERTY(Config) float LandingGripSeconds = 1.5f;
+	UPROPERTY() float LandingGrip = 0.f;
+	UPROPERTY() float LandingGripSeconds = 1.5f;
+	UPROPERTY() float LandingMinAir = 0.15f;
 	UPROPERTY(Config) float GripStiffness = 11.f;
 	/** How far below the centre of mass tyre forces act. Zero never leans, one leans like a real car. */
 	UPROPERTY(Config) float LeanAmount = 0.28f;
