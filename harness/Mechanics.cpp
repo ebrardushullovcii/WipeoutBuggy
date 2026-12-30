@@ -59,6 +59,7 @@
 #include "CarModels.h"
 #include "RaceController.h"
 #include "RaceSettings.h"
+#include "SharedSettings.h"
 #include "RaceTrack.h"
 #include "InputKeyEventArgs.h"
 #include <cmath>
@@ -2236,6 +2237,14 @@ namespace
 		}
 		std::printf("Race feel in a round, off against twice as strong: camera %.3f cm, view %.4f degrees, wind %.4f, top speed %.3f apart\n", Eye, Fov, Wind, Top);
 		Expect(Drives[0].Num() == 360 && Drives[1].Num() == 360, "Race feel: a drive ended early");
+		// A race asks the engine for motion blur and a bent picture, and its car is gone before the next level opens. That level has to start without both.
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* After = OpenCleanCoast(Round, Car, 1231);
+		FRaceFeel::NeedBlur(true); FRaceFeel::NeedBend(0.5f);
+		Expect(FSharedSettings::Summary().Contains(TEXT("race feel 2")), "Race feel: the test couldn't ask for the race look");
+		FActorsInitializedParams Opened; Opened.World = After;
+		FWorldDelegates::OnWorldInitializedActors.Broadcast(Opened);
+		Expect(!FSharedSettings::Summary().Contains(TEXT("race feel")), "Race feel: a round after a race still has its motion blur or its bent picture");
 		Expect(Eye < 0.1 && Fov < 0.001 && Wind < 0.0001 && Top < 0.001, "Race feel: it changes a round");
 		FRaceFeel::Strength = Was[0]; FRaceFeel::Low = Was[1]; FRaceFeel::Near = Was[2]; FRaceFeel::Blur = Was[3]; FRaceFeel::RealSpeed = Was[4]; FRaceFeel::bFast = true;
 	}

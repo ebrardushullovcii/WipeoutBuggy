@@ -112,6 +112,8 @@ struct FRaceFeel
 	static void NeedBlur(bool bNeed);
 	/** The same for bending the picture: how much, and 0 gives it back. */
 	static void NeedBend(float Much);
+	/** Every level starts without it all. The car that asked for it is gone with its race, so it can't give anything back itself. */
+	static void GiveBack() { NeedBlur(false); NeedBend(0.f); ToCar = 0.f; bLens = false; }
 
 private:
 	static FName RecordName(FName Track, bool bLong, bool bLonger) { return bLong ? FName(*(Track.ToString() + TEXT("Long"))) : bLonger ? FName(*(Track.ToString() + TEXT("Fast"))) : Track; }

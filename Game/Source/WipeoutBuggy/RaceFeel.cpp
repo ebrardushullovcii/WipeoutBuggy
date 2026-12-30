@@ -21,7 +21,7 @@ void FRaceFeel::Update(const ABuggyPawn& Car, FNow& Now, float Dt)
 {
 	if (Strength <= 0.f || !Cast<ARaceController>(Car.GetController()))
 	{
-		if (Now.bOn) { Now = FNow(); NeedBlur(false); NeedBend(0.f); ToCar = 0.f; bLens = false; }
+		if (Now.bOn) { Now = FNow(); GiveBack(); }
 		return;
 	}
 	const FBuggyState& State = Car.GetState();
