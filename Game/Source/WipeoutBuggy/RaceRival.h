@@ -57,6 +57,8 @@ public:
 	void SetGhost(bool bGhost);
 	bool IsDown() const { return bDown; }
 	FVector RiderAt() const;
+	/** Are they or their flying rider, as big as they are drawn right now, between these two places? For tests. */
+	bool Hides(const FVector& Eye, const FVector& To) const;
 
 	FBuggyInput Input;
 	bool bHold = false;
@@ -98,6 +100,8 @@ private:
 	float WheelTurn[4] = {};
 	/** The size the ride is drawn in, for one that is right in front of the lens. See FRaceFeel::RivalSize. */
 	float Shown = 1.f;
+	/** The same for a rider who flies on their own. */
+	float RiderShown = 1.f;
 	float PropTurn = 0.f, Lean = 0.f, Dive = 0.f, LeanAmount = 0.f;
 
 	bool bDown = false;

@@ -21,7 +21,7 @@ void FRaceFeel::Update(const ABuggyPawn& Car, FNow& Now, float Dt)
 {
 	if (Strength <= 0.f || !Cast<ARaceController>(Car.GetController()))
 	{
-		if (Now.bOn) { Now = FNow(); NeedBlur(false); NeedBend(0.f); ToCar = 0.f; }
+		if (Now.bOn) { Now = FNow(); NeedBlur(false); NeedBend(0.f); ToCar = 0.f; bLens = false; }
 		return;
 	}
 	const FBuggyState& State = Car.GetState();
@@ -51,7 +51,7 @@ void FRaceFeel::Update(const ABuggyPawn& Car, FNow& Now, float Dt)
 	const float Bent = Bend > 0.f ? FMath::Clamp(Strength * Bend * FMath::GetRangePct(88.f, 130.f, Car.CameraFov()) * 0.6f, 0.02f, 0.9f) : 0.f;
 	if (FMath::Abs(Bent - Now.Bent) > 0.008f) { Now.Bent = Bent; NeedBend(Bent); }
 	const FTransform Place = Car.CameraPlace();
-	Lens = Place.GetLocation();
+	Lens = Place.GetLocation(); bLens = true;
 	LensWay = Place.GetUnitAxis(EAxis::X).GetSafeNormal2D();
 	const bool bAhead = (LensWay | Car.GetActorForwardVector()) > 0.;
 	ToCar = bAhead ? float((Car.GetActorLocation() - Lens) | LensWay) : 0.f;
@@ -66,6 +66,11 @@ float FRaceFeel::RivalSize(const FVector& At)
 	// Somebody beside the line to the car grows back early. Right behind the car they stay small until they nearly touch it, or they'd cover it from down here.
 	const float Aside = FMath::Abs(float(To.X * LensWay.Y - To.Y * LensWay.X)) / FMath::Max(Ahead, 0.3f), InLine = 1.f - FMath::SmoothStep(130.f, 330.f, Aside);
 	return FMath::Lerp(FMath::Clamp(RivalSmall, 0.05f, 1.f), 1.f, FMath::SmoothStep(0.4f, FMath::Lerp(0.78f, 0.98f, InLine), Ahead));
+}
+
+float FRaceFeel::FitLens(const FVector& From, const FVector& To, float Radius)
+{
+	return bLens && LensRoom > 0.f ? FMath::Clamp((float(FMath::PointDistToSegment(Lens, From, To)) - 30.f) / FMath::Max(Radius * LensRoom, 1.f), 0.01f, 1.f) : 1.f;
 }
 
 void FRaceFeel::Lift(FCarInfo& Info)
@@ -173,6 +178,7 @@ namespace RaceFeelPage
 		Share(P, TEXT("Specks that fly past beside the road"), "RaceFeelSpecks", 10, 300, FRaceFeel::Specks);
 		Share(P, TEXT("Marks on the road: paint, tire tracks and bars"), "RaceFeelMarks", 10, 200, FRaceMarks::Many);
 		Share(P, TEXT("A rival right in front of the lens keeps so much of their size"), "RaceFeelRival", 5, 100, FRaceFeel::RivalSmall);
+		Share(P, TEXT("Rivals and riders make room for the lens, so nobody ever fills the picture (0 is off)"), "RaceFeelLensRoom", 10, 250, FRaceFeel::LensRoom);
 		Share(P, TEXT("The road shakes the picture a little"), "RaceFeelRumble", 10, 300, FRaceFeel::Rumble);
 		P.Number(TEXT("With faster races: a new car starts so much of the way to a finished one"), TEXT("%"), "RaceFeelBase", 10, 0, 100, 0, [] { return FMath::RoundToDouble(FRaceFeel::Base * 100.0); },
 			[Me](double V) { FRaceFeel::Base = float(V / 100.0); ++Me->Version; }).Starts(FMath::RoundToDouble(FRaceFeel::Base * 100.0)).EveryCar();
