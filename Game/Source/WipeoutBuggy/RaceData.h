@@ -44,6 +44,8 @@ struct FRaceTrackRow
 	FName OpensMap;
 	/** Makes the rivals of this course faster or slower than the shared rules say. */
 	float RivalPace = 1.f;
+	/** The same on the longer version of the course with faster cars. 0 takes RivalPace. */
+	float RivalPaceLong = 0.f;
 	/** How much the rivals far ahead wait for the player on this course: 1 is all that the shared rules say, 0.5 half of it, close to 0 not at all. */
 	float RivalWait = 1.f;
 	/** Spots to start from, for the F1 menu. */
@@ -68,6 +70,12 @@ struct FRaceData
 	float PlainRule(FName Name) const;
 	/** From the F1 menu. It stays when the files are read again. */
 	void TryRule(FName Name, float Value) { Tried.Add(Name, Value); }
+	/** A course's own two numbers, or what the F1 menu says instead: how fast its rivals are, on the longer version or not, and how much of the waiting it wants. */
+	static FName PaceKey(FName Course, bool bLong) { return FName(*(TEXT("Pace") + Course.ToString() + (bLong ? TEXT("Long") : TEXT("")))); }
+	static FName WaitKey(FName Course) { return FName(*(TEXT("Wait") + Course.ToString())); }
+	float PlainPace(FName Course, bool bLong) const { const FRaceTrackRow& T = Track(Course); return bLong && T.RivalPaceLong > 0.f ? T.RivalPaceLong : T.RivalPace; }
+	float PaceOf(FName Course, bool bLong) const { const float* Mine = Tried.Find(PaceKey(Course, bLong)); return Mine ? *Mine : PlainPace(Course, bLong); }
+	float WaitOf(FName Course) const { const float* Mine = Tried.Find(WaitKey(Course)); return Mine ? *Mine : Track(Course).RivalWait; }
 	static FRaceData& Get();
 	void Load();
 

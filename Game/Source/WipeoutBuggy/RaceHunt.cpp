@@ -157,7 +157,7 @@ void FRaceHunt::SetSpeed(FRacer& X, const FRacer* Me, const ARaceTrack& Road, fl
 	// But whoever stands around for long doesn't get such a big lead back for nothing.
 	const float Ease = FMath::Max(Num(TEXT("EaseMetres")) * Farther(), 1.f), Lost = FMath::Max(Num(TEXT("LostMetres")) * Farther(), Ease + 1.f);
 	// Each course says how much of that waiting it wants: where little goes wrong for the player, full waiting makes the race too easy.
-	const float Far = FMath::Lerp(Ahead, FMath::Min(Num(TEXT("SpeedFarAhead")), Ahead), FRaceData::Get().Track(Road.TrackName).RivalWait);
+	const float Far = FMath::Lerp(Ahead, FMath::Min(Num(TEXT("SpeedFarAhead")), Ahead), FRaceData::Get().WaitOf(Road.TrackName));
 	// Who is behind comes back: the nearer the player is, the less it takes, but it starts right behind the bumper. Not on the last stretch, see below.
 	const float Fade = 1.f - HelpLeft(Me, Road);
 	// Whoever the player has just hit falls back for a while, so a ram is worth something and not just a noise.

@@ -121,7 +121,12 @@ namespace RacePage
 		// ---- Catching up
 		Rule(P, TEXT("Rivals ahead: their speed next to yours, at most"), TEXT("%"), "SpeedAhead", 1, 50, 150, 0, 100);
 		Rule(P, TEXT("Rivals far ahead: their speed next to yours"), TEXT("%"), "SpeedFarAhead", 1, 50, 150, 0, 100);
-		P.Action(TEXT("How much of that waiting this race wants"), [] {}, [G] { const ARaceDirector* R = G(); return R && R->GetTrack() ? FString::Printf(TEXT("%.0f%%"), FRaceData::Get().Track(R->GetTrack()->TrackName).RivalWait * 100.f) : FString(); }).OnlyShown();
+		if (const ARaceDirector* R = G(); R && R->GetTrack())
+		{
+			const FName Course = R->Course().Name, Key = FRaceData::WaitKey(Course);
+			P.Number(TEXT("How much of that waiting this race wants"), TEXT("%"), *(TEXT("Race") + Key.ToString()), 5, 0, 100, 0, [Course] { return FRaceData::Get().WaitOf(Course) * 100.0; }, [Key](double New) { FRaceData::Get().TryRule(Key, float(New / 100.0)); })
+				.Starts(FRaceData::Get().Track(Course).RivalWait * 100.0).EveryCar();
+		}
 		Rule(P, TEXT("Rivals behind: their speed next to yours, at most"), TEXT("%"), "SpeedBehind", 5, 100, 250, 0, 100);
 		Rule(P, TEXT("How far behind they need to be for that"), TEXT(" m"), "CatchUpMetres", 10, 10, 400, 0, 1);
 		Rule(P, TEXT("How soon that starts: below 1 right behind you, above 1 only far back"), TEXT(""), "CatchUpCurve", 0.1, 0.3, 3, 1, 1);
@@ -143,7 +148,12 @@ namespace RacePage
 		Rule(P, TEXT("Before the finish: the catching up fades away over the last"), TEXT(" s"), "LastSeconds", 5, 0, 120, 0, 1);
 		Rule(P, TEXT("Before the finish: nobody attacks or throws at you in the last"), TEXT(" s"), "LastPeace", 1, 0, 60, 0, 1);
 		Rule(P, TEXT("How fast they are there, next to your car"), TEXT("%"), "LevelPace", 1, 50, 130, 0, 100);
-		P.Action(TEXT("This race's own number on top of that"), [] {}, [G] { const ARaceDirector* R = G(); return R && R->GetTrack() ? FString::Printf(TEXT("times %.2f"), FRaceData::Get().Track(R->GetTrack()->TrackName).RivalPace) : FString(); }).OnlyShown();
+		if (const ARaceDirector* R = G(); R && R->GetTrack())
+		{
+			const FName Course = R->Course().Name; const bool bLong = FRaceFeel::IsFast(); const FName Key = FRaceData::PaceKey(Course, bLong);
+			P.Number(bLong ? TEXT("This longer race's own number on top of that") : TEXT("This race's own number on top of that"), TEXT("%"), *(TEXT("Race") + Key.ToString()), 1, 30, 200, 0, [Course, bLong] { return FRaceData::Get().PaceOf(Course, bLong) * 100.0; }, [Key](double New) { FRaceData::Get().TryRule(Key, float(New / 100.0)); })
+				.Starts(FRaceData::Get().PlainPace(Course, bLong) * 100.0).EveryCar();
+		}
 		P.Action(TEXT("Your usual speed, which they go by"), [] {}, [G] { const ARaceDirector* R = G(); return R ? FString::Printf(TEXT("%.0f km/h"), R->GetHunt().GetPace() * 3.6f) : FString(); }).OnlyShown();
 
 		// ---- All the time
