@@ -62,7 +62,7 @@ export function makeLand(scene, bin, index, game, trip) {
 		for (let k = 0; k < n * 3; ++k) { pos[k] = p[k] * size / 32767; col[k] = linear(c[k] / 255); }
 		g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
 	};
-	const RADIUS = light ? 3 : 4, REACH = light ? { Field: 1, Small: 2, Big: 3 } : { Field: 2, Small: 3, Big: 4 }, models = index.map(([, kind], i) => ({ kind, reach: REACH[kind] ?? 0, shape: null, mesh: null, i }));
+	const RADIUS = light ? 3 : 4, REACH = light ? { Field: 1, Tuft: 1, Small: 2, Big: 3 } : { Field: 2, Tuft: 2, Small: 3, Big: 4 }, models = index.map(([, kind], i) => ({ kind, reach: REACH[kind] ?? 0, shape: null, mesh: null, i }));
 	const count = game._malloc(4), list = (f, ...a) => { const p = f(...a, count) >> 2; return game.HEAPF32.slice(p, p + game.getValue(count, 'i32')); };
 	// The sky: stars and the Earth over the moon, a huge low sun over the canyon, clouds by day. It follows the page's own sky colour, so it changes with it.
 	const sky = new THREE.Group(), plain = o => new THREE.MeshBasicMaterial({ fog: false, transparent: true, opacity: 0, depthWrite: false, ...o }), rnd = (i, s) => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); }; scene.add(sky);
@@ -104,7 +104,7 @@ export function makeLand(scene, bin, index, game, trip) {
 		for (const m of models) {
 			const u = use[m.i], n = u.length / 2; if (!n) { if (m.mesh) m.mesh.count = 0; continue; }
 			m.shape ??= shape(m.i); if (!m.shape) continue;
-			if (!m.mesh || m.mesh.instanceMatrix.count < n) { if (m.mesh) { group.remove(m.mesh); m.mesh.dispose(); } m.mesh = new THREE.InstancedMesh(m.shape, solid, Math.ceil(n * 1.4) + 8); m.mesh.frustumCulled = false; m.mesh.castShadow = m.kind !== 'Field'; m.mesh.receiveShadow = m.kind === 'Big'; group.add(m.mesh); }
+			if (!m.mesh || m.mesh.instanceMatrix.count < n) { if (m.mesh) { group.remove(m.mesh); m.mesh.dispose(); } m.mesh = new THREE.InstancedMesh(m.shape, solid, Math.ceil(n * 1.4) + 8); m.mesh.frustumCulled = false; m.mesh.castShadow = m.kind !== 'Field' && m.kind !== 'Tuft'; m.mesh.receiveShadow = m.kind === 'Big'; group.add(m.mesh); }
 			for (let i = 0; i < n; ++i) { const t = u[i * 2], k = u[i * 2 + 1]; t.at[k / 6] = i; m.mesh.setMatrixAt(i, stand(t, k, t.down.get(k / 6))); }
 			m.mesh.count = n; m.mesh.instanceMatrix.needsUpdate = true;
 		}
