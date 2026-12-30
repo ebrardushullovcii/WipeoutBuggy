@@ -89,7 +89,13 @@ bool FTripFoes::Hit(ARoadTrip& Trip, float Damage, FName By, const FVector2f& Fr
 	// The first boss teaches, the later ones hurt.
 	if (const FEnemyInfo* Its = FGameData::Get().Enemies.Find(By); Its && Its->bBoss) Damage *= FMath::Min(.65f + .15f * Trip.BossCount, 1.3f);
 	// Later minutes hit harder, but never as fast as the crowd's health grows.
-	Trip.HurtCar(Damage * TripSettings::Danger * (1.f + .05f * Trip.Heat()) * LateHits(Trip), TEXT("Trip ") + By.ToString(), Who);
+	Damage *= TripSettings::Danger * (1.f + .05f * Trip.Heat()) * LateHits(Trip);
+	const float Full = .35f * LateHits(Trip);
+	Leeway = FMath::Min(Full, Leeway + float(Clock - LeewayAt) * Full / 14.f);
+	LeewayAt = Clock;
+	Damage = FMath::Min(Damage, FMath::Max(Leeway, .02f) * Trip.MaxHealth);
+	Leeway -= Damage / Trip.MaxHealth;
+	Trip.HurtCar(Damage, TEXT("Trip ") + By.ToString(), Who);
 	Hurts.FindOrAdd(By) += Was - Trip.Health;
 	ABuggyPawn& Car = *Trip.Buggy;
 	Car.Shake(.6f);
@@ -361,7 +367,7 @@ void FTripFoes::Gone(ARoadTrip& Trip, const FTripMind& M, const FSurfer* S)
 		Trip.Noise("ComberBursts", At);
 	}
 	if (M.Twist == ETripTwist::None) return;
-	Trip.HealCar(Trip.MaxHealth * .06f);
+	Trip.HealCar(Trip.MaxHealth * .1f);
 	if (M.Twist == ETripTwist::Splitter)
 	{
 		for (int32 i = 0; i < 14 && Trip.Surfers->Alive() < TripSettings::Limit + 100; ++i)
