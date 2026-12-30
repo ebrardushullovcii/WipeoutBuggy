@@ -14,6 +14,8 @@ What's decided about the game, and what's still open. Read this before you chang
 
 - **Start with breaking waves on** once the difficulty checks pass. Surfers ride in from the usual landings and cross the driver's path in rows. The driver can steer clear or boost through. Riders who miss get up again and continue towards the tank.
 - **Start with smaller flamingos and thinner Storm Grid lightning** so the driver can see the surfers. Both weapons keep their reach and damage. The two switches are independent on F1's Crowd page.
+- **Packs grow in equal steps from wave 6 to 9** (30 December, agents' choice, and he hasn't played it yet). Before, they stayed small until 9 and wave 10 brought three times as many surfers near the car at once. See [the counts](numbers-13.md#the-first-breaking-waves-and-the-chests).
+- **Chests stay as they are** (30 December, agents' choice). The robots open fewer with breaking waves, but only because they choose the fight more often. See the same counts.
 - **The agents chose** the wave sizes, timing, recovery and effect sizes. See [Breaking waves on the Crowd page](how-to-run.md#breaking-waves-on-the-crowd-page).
 
 ### Special tower squares · 29 December 2026

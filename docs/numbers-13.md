@@ -234,6 +234,41 @@ Counted on 29 December like the Moon below: the expert and the goal builder, the
 - **Luck is still large:** with 48 rounds a share can be off by about 14 points, with 96 by about 10.
 - The numbers count on Easy and Hard too.
 
+## The first breaking waves, and the chests
+
+Counted on 30 December with the usual two players and what they own on each map.
+
+**The start.** Until now one small pack rode in every 16 to 19 seconds up to wave 9, and from wave 10 whole packs every few seconds with extra riders. Now the packs grow in equal steps and are whole from wave 9. Surfers within 40 m of the car on average, all eight maps:
+
+| Wave | 6 | 7 | 8 | 9 | 10 | 11 |
+|---|---:|---:|---:|---:|---:|---:|
+| Medium, before | 11 | 19 | 16 | 17 | 48 | 54 |
+| **Medium, now** | 11 | 19 | 20 | 35 | 49 | 55 |
+| Easy, before | 4 | 5 | 5 | 6 | 20 | 25 |
+| **Easy, now** | 4 | 6 | 9 | 18 | 20 | 24 |
+
+| Rounds won, same seeds | Before | Now |
+|---|---:|---:|
+| Medium, all eight maps | 94 of 128, 73 % | 91 of 128, 71 % |
+| Easy, all eight maps | 32 of 32 | 32 of 32 |
+| Easy, sixteen weak starts with seven seeds each | 91 of 112, 81 % | 90 of 112, 80 % |
+
+- **Chests and XP** in a won round on Medium: 34.7 and 29,000 before, 35.5 and 29,400 now.
+- **The Dam is the hardest for weak starts on Easy,** with and without this: 7 and 5 of 14 won. Coast, Ship and ski valley were always won.
+
+**The chests.** With breaking waves the robots open fewer on Redwater, Corn, the Airport and in the ski valley. A robot that wants chests above all shows whether they are harder to get. Opened in a won round:
+
+| | Without breaking waves | With |
+|---|---:|---:|
+| Easy, wants chests above all | 53.6 of 56.5 | 54.4 of 56.8 |
+| Medium, wants chests above all | 55.8 of 58.1 | 55.8 of 58.0 |
+| Easy, expert | 46.3 | 39.8 |
+| Medium, expert | 46.3 | 39.3 |
+
+- **Nothing keeps anybody from the chests.** They lie there as long as before, and those that ran out had been in reach for over a minute.
+- **The robots choose the fight more often,** because a bigger pack is worth more to them. That's also why they're a little slower and jump less. Their car didn't lose more health in these rounds.
+- **So the chests stay as they are.** Somebody who goes for them gets as many as before. Somebody who'd rather fight opens fewer.
+
 ## Moon Beach with breaking waves
 
 On 29 December we counted again with breaking waves and special tower squares. The expert and the goal builder each played the same 24 seeds on Medium and the first eight on Hard, starting at 745000, with the garage and towers expected by the eighth map.
