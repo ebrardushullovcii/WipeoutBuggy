@@ -46,6 +46,7 @@ void ARoadTrip::Landed(const FBuggyLanding& Touch, float Earned)
 {
 	if (IsOver() || !Ground || !Weapons) return;
 	CarLanded(Touch, Earned);
+	Meta.Landed(*this, Touch);
 	if (!Touch.bClean) { Chain = 0; ChainLeft = 0.f; return; }
 	if (Touch.AirTime < .33f) return;
 	const int32 Flips = FMath::FloorToInt(FMath::Abs(Touch.Flips) + .3f);
