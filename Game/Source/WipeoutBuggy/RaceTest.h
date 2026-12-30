@@ -60,6 +60,8 @@ private:
 	void NoteSpeeds(float Dt);
 	FString Cues;
 	bool bPlaced = false, bFullBoost = false;
+	bool bNoBoost = false;
+	float CrashAt = -1.f, StandAt = -1.f, StandFor = 0.f;
 	float StandFrom = -1.f, StandTo = -1.f, BehindFrom = -1.f, BehindTo = -1.f;
 	struct FFlight { float S = 0.f, U = 0.f, Speed = 0.f, Air = 0.f; bool bHit = false; };
 	TMap<int32, FFlight> Flights;

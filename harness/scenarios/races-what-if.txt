@@ -1,0 +1,184 @@
+# What one thing changes about a race: standing still, one crash early or late, all the boost or none, ramming a lot or never, an upgraded car.
+# "crash: 0.8" wrecks the car after 80% of the way, "stand: 0.1 25" stops it after 10% for 25 seconds.
+name: What a mistake costs and what good driving brings
+rounds: 80
+seed: 6000
+player: good
+garage: new
+
+[Salt Rush, as it is]
+race: SaltRush
+
+[Salt Rush, stands 25 s early]
+race: SaltRush
+stand: 0.1 25
+
+[Salt Rush, stands 25 s in the middle]
+race: SaltRush
+stand: 0.5 25
+
+[Salt Rush, crash at 15%]
+race: SaltRush
+crash: 0.15
+
+[Salt Rush, crash at 50%]
+race: SaltRush
+crash: 0.5
+
+[Salt Rush, crash at 70%]
+race: SaltRush
+crash: 0.7
+
+[Salt Rush, crash at 80%]
+race: SaltRush
+crash: 0.8
+
+[Salt Rush, crash at 90%]
+race: SaltRush
+crash: 0.9
+
+[Salt Rush, boost never empty]
+race: SaltRush
+boost: full
+
+[Salt Rush, no boost]
+race: SaltRush
+boost: none
+
+[Salt Rush, rams all the time]
+race: SaltRush
+rams: 1
+
+[Salt Rush, never rams]
+race: SaltRush
+rams: 0
+
+[Salt Rush, full garage]
+race: SaltRush
+garage: full
+
+[Salt Rush, average driver]
+race: SaltRush
+player: average
+
+[Salt Rush, careful driver]
+race: SaltRush
+player: careful
+
+[Pipe Dream, as it is]
+race: PipeDream
+
+[Pipe Dream, stands 25 s early]
+race: PipeDream
+stand: 0.1 25
+
+[Pipe Dream, stands 25 s in the middle]
+race: PipeDream
+stand: 0.5 25
+
+[Pipe Dream, crash at 15%]
+race: PipeDream
+crash: 0.15
+
+[Pipe Dream, crash at 50%]
+race: PipeDream
+crash: 0.5
+
+[Pipe Dream, crash at 70%]
+race: PipeDream
+crash: 0.7
+
+[Pipe Dream, crash at 80%]
+race: PipeDream
+crash: 0.8
+
+[Pipe Dream, crash at 90%]
+race: PipeDream
+crash: 0.9
+
+[Pipe Dream, boost never empty]
+race: PipeDream
+boost: full
+
+[Pipe Dream, no boost]
+race: PipeDream
+boost: none
+
+[Pipe Dream, rams all the time]
+race: PipeDream
+rams: 1
+
+[Pipe Dream, never rams]
+race: PipeDream
+rams: 0
+
+[Pipe Dream, full garage]
+race: PipeDream
+garage: full
+
+[Pipe Dream, average driver]
+race: PipeDream
+player: average
+
+[Pipe Dream, careful driver]
+race: PipeDream
+player: careful
+
+[Black Run, as it is]
+race: BlackRun
+
+[Black Run, stands 25 s early]
+race: BlackRun
+stand: 0.1 25
+
+[Black Run, stands 25 s in the middle]
+race: BlackRun
+stand: 0.5 25
+
+[Black Run, crash at 15%]
+race: BlackRun
+crash: 0.15
+
+[Black Run, crash at 50%]
+race: BlackRun
+crash: 0.5
+
+[Black Run, crash at 70%]
+race: BlackRun
+crash: 0.7
+
+[Black Run, crash at 80%]
+race: BlackRun
+crash: 0.8
+
+[Black Run, crash at 90%]
+race: BlackRun
+crash: 0.9
+
+[Black Run, boost never empty]
+race: BlackRun
+boost: full
+
+[Black Run, no boost]
+race: BlackRun
+boost: none
+
+[Black Run, rams all the time]
+race: BlackRun
+rams: 1
+
+[Black Run, never rams]
+race: BlackRun
+rams: 0
+
+[Black Run, full garage]
+race: BlackRun
+garage: full
+
+[Black Run, average driver]
+race: BlackRun
+player: average
+
+[Black Run, careful driver]
+race: BlackRun
+player: careful

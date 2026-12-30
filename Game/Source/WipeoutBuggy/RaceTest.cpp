@@ -73,6 +73,10 @@ void ARaceTest::Prepare(ARaceDirector& InRace, int32 Races)
 	bFullBoost = FParse::Param(Line, TEXT("RaceFullBoost"));
 	FString Text;
 	if (FParse::Value(Line, TEXT("RaceStand="), Text)) { FString A, B; if (Text.Split(TEXT("-"), &A, &B)) { StandFrom = FCString::Atof(*A); StandTo = FCString::Atof(*B); } }
+	// How a race goes on after a mistake: -RaceCrashAt=0.75 wrecks the player's car after that share of the way, -RaceStandAt=0.5:25 stops it there for 25 seconds.
+	FParse::Value(Line, TEXT("RaceCrashAt="), CrashAt);
+	if (FParse::Value(Line, TEXT("RaceStandAt="), Text)) { FString A, B; if (Text.Split(TEXT(":"), &A, &B)) { StandAt = FCString::Atof(*A); StandFor = FCString::Atof(*B); } }
+	bNoBoost = FParse::Param(Line, TEXT("RaceNoBoost"));
 	if (FParse::Value(Line, TEXT("RaceViews="), Text))
 	{
 		TArray<FString> Parts; Text.ParseIntoArray(Parts, TEXT("+"));
@@ -90,6 +94,7 @@ void ARaceTest::Prepare(ARaceDirector& InRace, int32 Races)
 	if (Who == TEXT("careful")) { Bot.Fight = 0.1f; Bot.Brave = 0.1f; Bot.Slips = 2.4f; Bot.Tricks = 0.1f; Bot.ItemWait = 3.f; Human = 1.5f; }
 	if (Who == TEXT("good")) { Bot.Fight = 0.55f; Bot.Brave = 0.95f; Bot.Slips = 0.4f; Bot.Tricks = 0.95f; Bot.ItemWait = 0.7f; Human = 0.5f; }
 	if (Who == TEXT("steady")) { Bot.Fight = 0.f; Bot.Brave = 0.f; Bot.Slips = 0.f; Bot.Tricks = 0.f; Human = 1.f; } // just drives, for testing the road
+	FParse::Value(Line, TEXT("RaceRams="), Bot.Fight); // how often the robot rams others, 0 to 1
 	if (Who == TEXT("none")) InRace.BenchPlayer();
 	else InRace.SetBot(&Bot, Human);
 	Started = FPlatformTime::Seconds();
@@ -219,6 +224,14 @@ void ARaceTest::Tick(float Dt)
 	if (bFullBoost) if (const FRacer* Me = Race->GetPlayer()) Me->Car->AddBoost(1.f);
 	if (Views.IsEmpty()) FDriveCamera::bHoldBehind = T > BehindFrom && T < BehindTo;
 	NextView();
+	if (bNoBoost) if (const FRacer* Me = Race->GetPlayer()) Me->Car->AddBoost(-1.f);
+	if (const FRacer* Me = Race->GetPlayer(); Me && Race->GetPhase() == ERacePhase::Race)
+	{
+		const float Done = Me->Spot.S / FMath::Max(Race->GetTrack()->Length, 1.f);
+		if (StandAt >= 0.f && Done >= StandAt) { StandFrom = T; StandTo = T + StandFor; StandAt = -1.f; }
+		// Not in the air: a fall there would cost far more than a crash on the road.
+		if (CrashAt >= 0.f && Done >= CrashAt && Me->Down <= 0.f && Me->Fall <= 0.f && Me->State().GroundedWheels >= 3) { Race->WipeOutPlayer(); CrashAt = -1.f; }
+	}
 	Race->bBotStands = T > StandFrom && T < StandTo;
 	if (Shots.Num() && T >= Shots[0])
 	{

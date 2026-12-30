@@ -1,0 +1,82 @@
+# Every race for an average player in a new and in a fully upgraded buggy, and for a good one in the car they have by then.
+# Shows who wins, and how the race develops on the way: python3 harness/harness.py run harness/scenarios/races-who-wins.txt
+name: Who wins, and when it is decided
+rounds: 80
+seed: 5000
+
+[Salt Rush, average, new]
+race: SaltRush
+garage: new
+[Salt Rush, average, full]
+race: SaltRush
+garage: full
+[Salt Rush, good, by then]
+race: SaltRush
+player: good
+garage: 0
+
+[Pipe Dream, average, new]
+race: PipeDream
+garage: new
+[Pipe Dream, average, full]
+race: PipeDream
+garage: full
+[Pipe Dream, good, by then]
+race: PipeDream
+player: good
+garage: 1400
+
+[Down the Drain, average, new]
+race: DownTheDrain
+garage: new
+[Down the Drain, average, full]
+race: DownTheDrain
+garage: full
+[Down the Drain, good, by then]
+race: DownTheDrain
+player: good
+garage: 2600
+
+[Abandon Ship, average, new]
+race: AbandonShip
+garage: new
+[Abandon Ship, average, full]
+race: AbandonShip
+garage: full
+[Abandon Ship, good, by then]
+race: AbandonShip
+player: good
+garage: 3800
+
+[Short Cut, average, new]
+race: ShortCut
+garage: new
+[Short Cut, average, full]
+race: ShortCut
+garage: full
+[Short Cut, good, by then]
+race: ShortCut
+player: good
+garage: 5000
+
+[Final Boarding Call, average, new]
+race: FinalBoardingCall
+garage: new
+[Final Boarding Call, average, full]
+race: FinalBoardingCall
+garage: full
+[Final Boarding Call, good, by then]
+race: FinalBoardingCall
+player: good
+garage: 6200
+
+[Black Run, average, new]
+race: BlackRun
+garage: new
+[Black Run, average, full]
+race: BlackRun
+garage: full
+[Black Run, good, by then]
+race: BlackRun
+player: good
+garage: 7400
