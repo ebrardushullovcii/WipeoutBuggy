@@ -1503,6 +1503,31 @@ namespace
 		Expect(!Arrow.Shown(), "search arrow lingered into a crowd");
 	}
 
+	/** Neighbouring landings share a destination, but retrying the same map starts a new group. */
+	static void TestRideInRetry()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		if (!OpenCleanCoast(Round, Car, 63) || !Round || !Car) return;
+		ACrowd& C = *Round->Crowd();
+		const auto Land = [&]()
+		{
+			for (int i = 0; i < 4; ++i) C.Spawn("Surfer", 0, 3.f, 0.f, 1.f, 1.f);
+			C.RideIn(0, 4);
+			Expect(C.Surfers.Last().bRidesIn, "the group has an inland destination");
+		};
+		Round->Restart(true);
+		Land();
+		const int32 Left = C.RideGoalLeft, Seed = C.Luck().GetCurrentSeed();
+		const FVector2f First = C.Surfers.Last().RideTo;
+		Land();
+		Expect(C.RideGoalLeft == Left - 4, "another landing in this round shares the destination");
+		Round->Restart(true);
+		Land();
+		Expect(C.RideGoalLeft == Left && C.Luck().GetCurrentSeed() == Seed && C.Surfers.Last().RideTo == First,
+			"a retry picks its first route afresh, just like a clean start");
+	}
+
 	/** A real Coast road. Repeat with the same warning and steer clear on the second pass. */
 	static void TestBreakingWave()
 	{
@@ -3607,6 +3632,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 
 	const std::vector<FCase> Cases = {
 		{ "rider_crossing", TestRiderCrossing },
+		{ "ride_in_retry", TestRideInRetry },
 		{ "breaking_wave", TestBreakingWave },
 		{ "rider_attack", TestRiderAttack },
 		{ "rider_return", TestRiderReturn },
