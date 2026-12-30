@@ -127,10 +127,15 @@ OUT const float* trip_head()
 	const APlayerCameraManager* Eye = FStage::World->GetFirstPlayerController()->PlayerCameraManager;
 	const auto Add = [](const FVector& P, const FQuat& Q) { for (const double V : { P.X, P.Y, P.Z, Q.X, Q.Y, Q.Z, Q.W }) Head.push_back(float(V)); };
 	Add(Eye->GetCameraLocation(), Eye->GetCameraRotation().Quaternion());
-	Add(Trip->Car()->GetActorLocation(), Trip->Car()->GetActorQuat());
+	const ABuggyPawn& Car = *Trip->Car(); Add(Car.Body->GetComponentLocation(), Car.GetActorQuat()); // the model stands on its underside, the actor's own place is the middle of the hull
 	Head.push_back(Trip->Car()->Camera->FieldOfView);
 	float Large = 1.f; for (const UStaticMeshComponent* M : Drawn) if (!M->bGarbage_ && M->GetOwner() == Trip->Car() && M->GetStaticMesh() && M->GetStaticMesh()->GetName() == TEXT("Body")) Large = float(M->GetComponentTransform().GetScale3D().Z);
 	Head.push_back(Large);
+	for (int32 i = 0; i < 4; ++i) // the wheels: how far each has moved up, which way it steers and how fast it turns
+	{
+		const FBuggyWheelState& W = Car.GetState().Wheels[i]; const float Down = Car.Tuning().TravelDown * 100.f;
+		Head.push_back(FMath::Clamp(W.Lift, 0.f, Down + Car.Tuning().TravelUp * 100.f + 4.f) - Down); Head.push_back(i < 2 ? Car.GetState().SteerAngle : 0.f); Head.push_back(W.SpinSpeed);
+	}
 	return Head.data();
 }
 

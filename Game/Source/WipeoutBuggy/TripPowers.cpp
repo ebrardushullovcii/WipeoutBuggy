@@ -115,10 +115,11 @@ void ARoadTrip::ChangeLand(float Dt)
 		{
 			Blast(9.f, 18.f); TraitTime = .65f;
 		}
-		else if (Zone.Name == "Dam" && State.bBoosting && TraitTime <= 0.f && State.GroundedWheels)
+		else if (Zone.Name == "Dam" && State.bBoosting && !bWasBoosting && TraitTime <= 0.f)
 		{
-			Buggy->LaunchFrom(State.Velocity + FVector(0, 0, 730.), At);
-			TraitTime = 3.f;
+			// Boost throws up a wall of water. The car stays on the ground, like in the rounds.
+			Blast(7.f, 16.f); TraitTime = 1.f;
+			Effects->Splash(Buggy->GetActorLocation(), 1.2f);
 		}
 		else if (Zone.Name == "Corn" && State.Velocity.Size2D() > 600. && TraitTime <= 0.f)
 		{
