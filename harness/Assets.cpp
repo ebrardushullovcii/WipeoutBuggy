@@ -46,6 +46,12 @@ bool HasAsset_(const FString& Path)
 	// FCarModel::Ready(), UProfile::InGame("Driver", ...), ADriveMap::Exists(), Bump() solids, FTowerAct::Copy(), and ACrowd::Setup() (Kinds) match the real game.
 	if (Path.StartsWith(TEXT("/Game/Art/Towers/")) && !Path.StartsWith(TEXT("/Game/Art/Towers/Bases/"))) return true;
 	if (Path.StartsWith(TEXT("/Game/Art/Crowd/")) && Path.EndsWith(TEXT("_0"))) return true;
+	// A longer version of a race is a level of its own, and only some tracks have one: those that the game packs.
+	if (Path.StartsWith(TEXT("/Game/Maps/")) && Path.EndsWith(TEXT("Long")))
+	{
+		static const std::string Packed = [] { std::string B; FHarnessFiles::Read(FHarnessFiles::Project + "/Config/DefaultGame.ini", B); return B; }();
+		return Packed.find("\"" + ToUtf8(*Path) + "\"") != std::string::npos;
+	}
 	if (Path.StartsWith(TEXT("/Game/Maps/"))) return true;
 	if (Path == TEXT("/Game/Art/Driver/Driver") || (Path.StartsWith(TEXT("/Game/Art/Drivers/")) && Path.EndsWith(TEXT("/Driver")))) return true;
 	if (Path == TEXT("/Game/Art/Car/Body") || (Path.StartsWith(TEXT("/Game/Art/Cars/")) && Path.EndsWith(TEXT("/Body")))) return true;
