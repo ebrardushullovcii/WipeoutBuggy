@@ -72,7 +72,11 @@ namespace ContinueMinute
 		for (int32 i = 0; i < R->Roads.Sites.Num(); ++i)
 			if (R->Roads.Sites[i].Kind != INDEX_NONE && R->Build(i, "WaterCannon")) break;
 		if (!R->Towers.Num()) return 3;
+		// Let map actors discover the round and register their tick prerequisites on both sides.
+		// A real checkpoint can only be made once the first wave has already played.
 		if (auto* House = AMapTricks::Get(R->GetWorld())) House->Tick(0.f);
+		if (auto* Water = AMovingWater::Get(R->GetWorld())) Water->Tick(0.f);
+		if (auto* Show = AWaterShow::Get(R->GetWorld())) Show->Tick(0.f);
 		auto Step = [&]()
 		{
 			if (R->IsPicking())

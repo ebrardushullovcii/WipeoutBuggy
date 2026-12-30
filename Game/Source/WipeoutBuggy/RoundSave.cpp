@@ -1143,6 +1143,20 @@ bool FRoundSave::HasGuest() const { return Guest.IsValid() && Guest->FromMoment(
 void FRoundSave::SaveCrowd(const ARoundGame& R, const TSharedRef<FJsonObject>& O, const TSharedRef<FJsonObject>& M)
 {
 	const double Now = R.Surfers->Clock();
+	// The next few arrivals of a kind share their predecessor's route. Spawn below
+	// also plans walks, so these go back only after every existing surfer is present.
+	const auto Walks = MakeShared<FJsonObject>();
+	for (const auto& Entry : R.Surfers->Plans)
+	{
+		const auto& P = Entry.Value;
+		if (P.Left <= 0 || P.Until < Now) continue;
+		const auto Plan = MakeShared<FJsonObject>();
+		Plan->SetNumberField(TEXT("left"), P.Left); Plan->SetNumberField(TEXT("gate"), P.Gate);
+		Plan->SetNumberField(TEXT("until"), P.Until - Now); Plan->SetBoolField(TEXT("free"), P.bFree);
+		Plan->SetNumberField(TEXT("leaveAt"), P.LeaveAt);
+		Walks->SetObjectField(Entry.Key, Plan);
+	}
+	M->SetObjectField(TEXT("walks"), Walks);
 	FList Who, Leaving;
 	TMap<int32, int32> SavedSurferIds;
 	for (const FSurfer& S : R.Surfers->Surfers)
@@ -1598,6 +1612,24 @@ TArray<int32> FRoundSave::PutCrowd(ARoundGame& R, const TSharedPtr<FJsonObject>&
 		LoadedSurferIds.Add(S.Id);
 	}
 	C.NextId = NextId;
+	if (const auto Walks = Part(M, TEXT("walks")))
+	{
+		C.Plans.Reset();
+		for (const auto& Entry : Walks->Values)
+		{
+			const FString Key(Entry.Key);
+			if (C.Plans.Num() >= 512) break;
+			if (!Key.Len() || Key.Len() >= NAME_SIZE) continue;
+			if (const auto Plan = Part(Walks, *Key))
+			{
+				auto& P = C.Plans.Add(Key);
+				P.Left = Whole(Plan, TEXT("left"), 10000);
+				P.Gate = Whole(Plan, TEXT("gate"), FWalkGrid::Gates - 1, INDEX_NONE, INDEX_NONE);
+				P.Until = Now + Num(Plan, TEXT("until"), 0., 6.);
+				P.bFree = Yes(Plan, TEXT("free")); P.LeaveAt = Num(Plan, TEXT("leaveAt"), 0., 10000.);
+			}
+		}
+	}
 	if (const auto Leaving = Parts(M, TEXT("wipeouts")); Leaving.Num() && R.Roads.Roads.Num())
 	{
 		TArray<FSurfer> All;

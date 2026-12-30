@@ -3009,6 +3009,7 @@ namespace
 		Mark.bChestCarrier = true; Mark.SquareSlow = .35f; Mark.SquareSlowUntil = C.Clock() + 1.125;
 		Mark.Burn = 11.f; Mark.BurnUntil = C.Clock() + 2.25;
 		C.NextId = 401;
+		C.Plans.Add(TEXT("Surfer0"), { 3, 2, C.Clock() + 5.25, true, 43.5f });
 		R->CheckEnd();
 		Expect(R->GetPhase() == ERoundPhase::Ready && C.Alive() == 2, "two leaders left between waves");
 		R->Nonstop.Advance(*R, .25f);
@@ -3018,6 +3019,8 @@ namespace
 		ResetRoundSaveSingleton();
 		Expect(FRoundSave::Get().Load(*R, *P) && !R->FromMoment(), "loaded a paying checkpoint");
 		Expect(C.NextId == 401 && C.Dice.GetCurrentSeed() == Seed && R->Nonstop.Left() == Left, "same next ID, roll and countdown");
+		const auto* Plan = C.Plans.Find(TEXT("Surfer0"));
+		Expect(Plan && Plan->Left == 3 && Plan->Gate == 2 && Plan->bFree && Plan->LeaveAt == 43.5f && Plan->Until == C.Clock() + 5.25, "the next three walkers still follow their group");
 		Expect(C.Surfers.Num() == 3 && C.Surfers[1].Id == 96 && !C.Find(96) && C.Alive() == 2, "a departing surfer retains the slot without coming back to life");
 		FSurfer* A = C.Find(78); FSurfer* B = C.Find(100);
 		if (!A || !B) { Expect(false, "both leaders still present by ID"); return; }
