@@ -865,6 +865,9 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 		if (Row->HasField(TEXT("rain"))) T.RainUntil = Now + Num(Row, TEXT("rain"), 0., 10000.);
 		T.ParkTime = Num(Row, TEXT("park"), 0., 10000.);
 		T.OutTime = Num(Row, TEXT("outTime"), 0., 1e8);
+		// Build can start a timer of its own, such as Max Volume's greeting. With a saved
+		// clock set, even the absence of a timer is meaningful: it was already ready.
+		if (Row->HasField(TEXT("cooldown"))) T.Timers.Reset();
 		if (const auto Timers = Part(Row, TEXT("timers"))) for (const auto& Timer : Timers->Values)
 		{
 			if (T.Timers.Num() >= 128) break;

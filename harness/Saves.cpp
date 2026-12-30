@@ -2658,6 +2658,11 @@ namespace
 		Pair->Every("test", 3.125f);
 		R->News.DamageByTowerIndex.Add(Slot, 53.75f);
 		Later->ParkTime = .875f;
+		auto* Max = Build("MaxVolume", false);
+		if (!Max) { Expect(false, "built Max Volume"); return; }
+		const int32 MaxSlot = Max->Index;
+		Max->Timers.Reset();
+		Max->Every("chat", 4.f);
 		const FName Gun = R->Arms()->Load.Weapons[0].Name;
 		if (!R->Arms()->Guns.Contains(Gun)) { Expect(false, "mounted starter"); return; }
 		R->Arms()->Guns[Gun].Next = R->Crowd()->Clock() + .375;
@@ -2668,6 +2673,8 @@ namespace
 		if (!Pair || !MergedTowers::IsMerged(*Pair)) { Expect(false, "the pair keeps its place in the firing order"); return; }
 		Expect(Pair->Squares == Bonus && Pair->Index == Slot && R->News.DamageByTowerIndex.FindRef(Slot) == 53.75f, "same square, damage and index");
 		Expect(Pair->Cooldown == 1.75f && !Pair->Every("test", 5.f) && Pair->Timers.FindRef("test") == R->Crowd()->Clock() + 3.125, "no early special or delayed first shot");
+		Max = R->Tower(MaxSlot);
+		Expect(Max && Max->Timers.Num() == 1 && Max->Timers.Contains("chat"), "rebuilding Max did not restart his greeting");
 		Expect(R->Tower(Slot + 1) && R->Tower(Slot + 1)->ParkTime == .875f, "partial drive repair");
 		Expect(R->Arms()->Guns.FindRef(Gun).Next == R->Crowd()->Clock() + .375, "starter fires at the same time");
 		R->StartWave();
