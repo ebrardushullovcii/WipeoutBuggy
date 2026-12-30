@@ -2594,7 +2594,8 @@ namespace
 			FCarInfo Info = FGameData::Get().Car(Model, Levels);
 			FRaceFeel::Lift(Info);
 			auto* T = DuplicateObject(&UBuggyTuning::Plain(), Car);
-			Info.Drive(*T); FRaceFeel::MakeFaster(*T);
+			Info.Drive(*T); FRaceFeel::MakeFaster(*T); FRaceData::Get().Steady(*T, Model);
+			Expect(Near(Shown.Grip, T->SideGrip) && Near(Shown.Steering, T->SteerResponse), "race card handling disagrees with " + ToUtf8(*Model.ToString()));
 			Expect(Near(Shown.Top, T->TopSpeed * 3.6f) && Near(Shown.Boost, T->BoostTopSpeed * 3.6f) && Near(Shown.Seconds, T->BoostSeconds), "race card disagrees with " + ToUtf8(*Model.ToString()));
 		}
 		Expect(Near(Car->Tuning().TopSpeed, Before), "the preview changed a real car");
@@ -2821,6 +2822,44 @@ namespace
 		const float Peace = Hunt.PeaceMetres() / FMath::Max(Hunt.GetNormal(), 1.f);
 		Expect(FMath::IsNearlyEqual(Peace, FRaceData::Get().Rule("LastPeace"), 0.1f), "Rivals: the peace before the finish isn't in seconds");
 		Road->Destroy();
+	}
+
+	/** The bumper car bounces off everything. A rival drives too, so off one ahead of it only the difference in speed comes back, or a touch would throw it backwards. */
+	static void TestBumperCarAndRivals()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 820);
+		if (!W || !Car) { Failures.push_back("Bumper car: no car"); return; }
+		Car->DriveThis("BumperCar");
+		for (int32 i = 0; i < 10; ++i) W->Step(1.f / 60.f);
+		ARaceRival* Rival = W->SpawnActor<ARaceRival>();
+		const auto After = [&](const AActor* Off, float Mine, float Theirs)
+		{
+			Car->BounceRest = 0.f; Car->bHeld = false;
+			Car->State.Velocity = FVector(Mine * 100.f, 0, 0); Rival->State.Velocity = FVector(Theirs * 100.f, 0, 0);
+			Car->Hull->SetPhysicsLinearVelocity(Car->State.Velocity);
+			const bool bBounced = Car->Bounce(FVector(-1, 0, 0), Off);
+			return TPair<bool, float>(bBounced, float(Car->Hull->GetPhysicsLinearVelocity().X) * 0.01f);
+		};
+		const auto Wall = After(nullptr, 20.f, 0.f);
+		Expect(Wall.Key && FMath::IsNearlyEqual(Wall.Value, -18.f, .01f), "Bumper car: a wall has to throw it back");
+		const auto Slower = After(Rival, 20.f, 14.f);
+		Expect(Slower.Key && FMath::IsNearlyEqual(Slower.Value, 12.2f, .01f), "Bumper car: expected a 1.8 m/s rebound from a 6 m/s closing speed, got " + std::to_string(Slower.Value));
+		Expect(!After(Rival, 20.f, 19.f).Key, "Bumper car: it bounces off a rival that is as fast as it is");
+		FNewCars::bRivalsAreWalls = true;
+		Expect(After(Rival, 20.f, 14.f).Value < -15.f, "Bumper car: F1 can't bring the old way back");
+		FNewCars::bRivalsAreWalls = false;
+		Rival->Destroy();
+		// More grip right after a landing, for a car that has it. It fades out, and nobody has any in a round.
+		UBuggyTuning& T = *NewObject<UBuggyTuning>(); FBuggySim Sim;
+		T.SideGrip = 20.f;
+		Sim.SinceLanding = 0.f;
+		Expect(FMath::IsNearlyEqual(Sim.GripNow(T), 20.f), "Landing grip: a car has it without asking for it");
+		T.LandingGrip = 1.f; T.LandingGripSeconds = 2.f;
+		Expect(FMath::IsNearlyEqual(Sim.GripNow(T), 40.f), "Landing grip: it isn't there at the landing");
+		Sim.SinceLanding = 1.f; Expect(FMath::IsNearlyEqual(Sim.GripNow(T), 30.f), "Landing grip: it doesn't fade");
+		Sim.SinceLanding = 3.f; Expect(FMath::IsNearlyEqual(Sim.GripNow(T), 20.f), "Landing grip: it never ends");
+		Expect(Car->Tuning().LandingGrip == 0.f, "Landing grip: a round has it");
 	}
 
 	static void TestLookBehind()
@@ -3655,6 +3694,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "last_call_comes_before_the_door_closes", TestLastCallComesBeforeTheDoorCloses },
 		{ "RaceControls", TestRaceControls },
 		{ "RivalsAndMistakes", TestRivalsAndMistakes },
+		{ "BumperCarAndRivals", TestBumperCarAndRivals },
 		{ "LookBehind", TestLookBehind },
 		{ "SeeCar", TestSeeCar },
 		{ "BossInTheWay", TestBossInTheWay },

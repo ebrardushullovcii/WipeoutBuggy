@@ -159,6 +159,14 @@ private:
 	float RumblePhase = 0.f;
 	float ClimbSpeed = 0.f;
 	float LandGrace = 0.f;
+	/** Seconds since the last landing, for the grip that helps back on the line. */
+	float SinceLanding = 100.f;
+	/** SideGrip with what a landing adds right now. */
+	float GripNow(const UBuggyTuning& T) const
+	{
+		if (T.LandingGrip <= 0.f || SinceLanding >= T.LandingGripSeconds) return T.SideGrip;
+		return T.SideGrip * (1.f + T.LandingGrip * (1.f - SinceLanding / T.LandingGripSeconds));
+	}
 	/** Seconds after a landing in which the springs may still throw the car up again. */
 	float CalmTime = 0.f, LandingCalm = 0.f;
 	FVector Takeoff = FVector::ZeroVector;
