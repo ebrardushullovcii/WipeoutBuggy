@@ -85,6 +85,8 @@ namespace DrainShape
 	/** DRAIN in art/race-drain/source/route.py, or where Tools/stretch_race.py moved it. */
 	FVector DrainOf(const ARaceTrack& Track) { const FVector* Moved = Track.Moved.Find("Drain"); return Moved ? FVector(FVector2D(*Moved), 0.) : FVector(80255.0, -24997.0, 0.0); }
 	constexpr int32 Steps = 96;
+	/** Where the finish line is in Track.Spans: right after the loads that fall, one for each bridge. The toys come after it. */
+	int32 FinishOf(const ARaceTrack& Track) { return Track.Bridges.Num(); }
 }
 
 /**
@@ -96,8 +98,8 @@ void FDrainFlood::MeasureToys(const ARaceTrack& Track, const TCHAR* When)
 {
 	using namespace DrainShape;
 	const FVector Drain = DrainOf(Track);
-	const int32 Count = FMath::Max(Track.Spans.Num() - 4, 0);
-	if (Toys.Num() != Count || (Count && Toys[0].Actor.Get() != Track.Spans[4]))
+	const int32 First = FinishOf(Track) + 1, Count = FMath::Max(Track.Spans.Num() - First, 0);
+	if (Toys.Num() != Count || (Count && Toys[0].Actor.Get() != Track.Spans[First]))
 	{
 		const double Began = FPlatformTime::Seconds();
 		Toys.Reset();
@@ -105,7 +107,7 @@ void FDrainFlood::MeasureToys(const ARaceTrack& Track, const TCHAR* When)
 		for (int32 i = 0; i < Count; ++i)
 		{
 			FToy& T = Toys.AddDefaulted_GetRef();
-			T.Actor = Track.Spans[4 + i];
+			T.Actor = Track.Spans[First + i];
 			if (!T.Actor.IsValid()) continue;
 			T.Actor->GetStaticMeshComponent()->SetCastShadow(false); // a shadow that moves costs the most
 			T.Home = T.Actor->GetActorTransform();
@@ -196,9 +198,10 @@ void FDrainFlood::Tick(UWorld* World, float Dt)
 		PushLimit = Limit;
 	}
 
-	// ---- The finish line. It's the fourth thing in the drop collection, after the three loads
-	if (!Track.Spans.IsValidIndex(3) || !Track.Spans[3]) return;
-	AStaticMeshActor* Line = Track.Spans[3];
+	// ---- The finish line. In the drop collection it comes after the loads. The longer track can have more than three of those
+	const int32 Finish = DrainShape::FinishOf(Track);
+	if (!Track.Spans.IsValidIndex(Finish) || !Track.Spans[Finish]) return;
+	AStaticMeshActor* Line = Track.Spans[Finish];
 	if (Arch.Get() != Line)
 	{
 		Arch = Line;

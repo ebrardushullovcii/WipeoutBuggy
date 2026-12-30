@@ -1349,7 +1349,7 @@ void AMenuTest::Fill()
 	}
 	if (Name == TEXT("sell")) { FillSale(); return; }
 	if (Name == TEXT("squares") || Name == TEXT("squarefilm")) { FillSquares(); return; }
-	if (Name == TEXT("island") || Name == TEXT("anchors") || Name == TEXT("board") || Name == TEXT("guides") || Name == TEXT("prices")) { FillIsland(); return; }
+	if (Name == TEXT("island") || Name == TEXT("anchors") || Name == TEXT("board") || Name == TEXT("guides") || Name == TEXT("prices") || Name == TEXT("buildrange")) { FillIsland(); return; }
 	if (Name == TEXT("buildview"))
 	{
 		// Start on any round map. The first pair on the coast can become a Slushie Machine.
@@ -1969,6 +1969,46 @@ void AMenuTest::Fill()
 			{ TEXT("squares"), .5f, [this] { Round->Build(0, "LightningTower"); }, [this, Count] { return Round->AllTowers().Num() == 6 && Count() == 5 && Round->TowerAt(0); }, false },
 			{ TEXT("fight"), 5.f, [this] { Round->SetBuilding(false); Round->bEndlessHealth = true; Round->StartWave(); Round->DropSurfers(40); }, [this] { return Round->GetPhase() == ERoundPhase::Fighting; } },
 			{ TEXT("again"), .5f, [this] { Round->bEndlessHealth = false; Round->Restart(); }, [this, Count] { return Round->AllTowers().IsEmpty() && Count() == 0; }, false } };
+		return;
+	}
+	if (Name == TEXT("mapteams"))
+	{
+		const TArray<FName> Beach = { "GiantFan", "Freezer" }, Canyon = { "LightningTower", "WaterCannon" };
+		const auto Team = [this](FName Map, const TArray<FName>& Want)
+		{
+			return Menu->Current() == EMenu::Towers && Menu->Pick.Map == Map && Menu->Pick.Towers == Want;
+		};
+		const auto MapPage = [this](FName Map) { Menu->ShowMap(Map); Menu->Open(EMenu::Map); };
+		if (FParse::Param(FCommandLine::Get(), TEXT("CheckTeams")))
+		{
+			Stops = {
+				{ TEXT("title"), 1.f, [] {}, [this, Beach] { return Menu->Pick.Map == "Coast" && Menu->Pick.Towers == Beach && Me().Notice.IsEmpty(); } },
+				{ TEXT("remembered"), .7f, [this, MapPage] { MapPage("Redwater"); Menu->ChooseLevel(2); },
+					[Team, Canyon] { return Team("Redwater", Canyon); } }
+			};
+			return;
+		}
+		Stops = {
+			{ TEXT("coast"), 1.f, [this, MapPage, Beach]
+			{
+				Me().Unlock("Map", "Redwater");
+				MapPage("Coast"); Menu->ChooseLevel(2); Menu->Pick.Towers = Beach;
+			}, [Team, Beach] { return Team("Coast", Beach); } },
+			{ TEXT("new_map"), .7f, [this] { Menu->BackOne(); Point("Map1"); Press(EKeys::Enter); Point("Hard2"); Press(EKeys::Enter); },
+				[Team, Beach] { return Team("Redwater", Beach); } },
+			{ TEXT("changed"), .7f, [this]
+			{
+				for (FName Id : { FName("Tower2"), FName("Tower1"), FName("Tower3"), FName("Tower0") }) { Point(Id); Press(EKeys::Enter); }
+			}, [Team, Canyon] { return Team("Redwater", Canyon); } },
+			{ TEXT("last_map"), .6f, [this] { Menu->BackOne(); Menu->BackOne(); },
+				[this, Canyon] { return Menu->Current() == EMenu::Title && Menu->ShownMap == 1 && Menu->Pick.Towers == Canyon; }, false },
+			{ TEXT("compare"), .6f, [MapPage, this] { MapPage("Coast"); Point("Compare"); Press(EKeys::Enter); }, Is(EMenu::Hard), false },
+			{ TEXT("return"), .6f, [this] { Menu->ChooseLevel(2); }, [Team, Beach] { return Team("Coast", Beach); } },
+			{ TEXT("start"), 1.5f, [this] { Menu->Next(); }, [this, Beach] { return !Menu->IsOpen() && Round->TowerKinds() == Beach; }, false },
+			{ TEXT("play_again"), 1.f, [this] { Menu->StartRound(); }, [this, Beach] { return Round->TowerKinds() == Beach; }, false },
+			{ TEXT("first_key"), 1.f, [this] { Round->Xp = 5000; Press(EKeys::B); Press(EKeys::One); },
+				[this] { return Player->Screens()->InHand() == "GiantFan"; } }
+		};
 		return;
 	}
 	if (Name == TEXT("spots"))

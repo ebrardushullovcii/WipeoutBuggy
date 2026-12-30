@@ -557,13 +557,25 @@ else {
 // ---------------------------------------------------------------- the rivals in races
 
 // What the owner decided on 28 December about how fast rivals may be, see docs/decisions.md. The rest is counted, see docs/balance.md.
-{
+if (table('race_rules').length) {
   const rule = n => table('race_rules').find(r => r.Name === n), hold = (n, ok, what, fix) => { const r = rule(n); if (r) need(ok(r.Value), at('race_rules', r), what, fix); };
   hold('SpeedAhead', v => v >= .98 && v <= 1.02, 'Rivals ahead race properly, about as fast as the player.', 'Keep it near 1.');
   hold('SpeedFarAhead', v => v >= .88, 'Rivals far ahead would wait for the player again.', 'Keep at least 0.88. Use RivalPace in race_tracks to make a race easier.');
   hold('SpeedBehind', v => v >= 1.2 && v <= 1.5, 'Rivals behind have to come back, but never faster than 150% of the player.', 'Keep it from 1.2 to 1.5.');
   hold('MistakeBack', v => v > 0 && v <= 1, 'After a mistake the player has to be able to catch up again, and it must never pay to make one.', 'Keep it above 0 and at most 1.');
   hold('MistakeMost', v => v >= 1 && v <= 8, 'Whoever stands still for long must not get all of it back.', 'Keep it from 1 to 8 seconds.');
+  for (const [name, min, max] of [['LandingSeconds', .1, 5], ['LandingMinAir', 0, 2], ['SteeringResponse', 0, 1], ['SteeringFast', 0, 1], ['BumperUpgradeHelp', 0, 1], ['DragsterUpgradeHelp', 0, 1]]) {
+    const r = rule(name);
+    need(r && r.Value >= min && r.Value <= max, r ? at('race_rules', r) : 'data/race_rules.csv', `${name} is ${r?.Value}.`, `Use the F1 range of ${min} to ${max}.`);
+  }
+}
+
+// Every car makes something else of its top speed on a track. This is how fast the rivals go against it, next to the buggy.
+for (const c of table('cars')) {
+  need(c.RacePace >= .5 && c.RacePace <= 1.5 && (c.Name !== 'Buggy' || c.RacePace === 1), at('cars', c), `RacePace is ${c.RacePace}.`, 'Use 1 for the buggy, and 0.5 to 1.5 for the others. Below 1 the rivals drive slower against it.');
+  for (const [name, min, max] of [['RaceGrip', .5, 2], ['RaceLandingGrip', 0, 3], ['RaceSteering', .5, 3]]) {
+    need(c[name] >= min && c[name] <= max, at('cars', c), `${name} is ${c[name]}.`, `Use the F1 range of ${min} to ${max}.`);
+  }
 }
 
 // ---------------------------------------------------------------- the maps' ground

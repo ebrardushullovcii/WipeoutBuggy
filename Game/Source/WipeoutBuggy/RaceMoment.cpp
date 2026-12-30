@@ -179,6 +179,7 @@ namespace RaceReport
 		F.Num(TEXT("mercy"), X.Mercy); F.Num(TEXT("down"), X.Down); F.Num(TEXT("fall"), X.Fall);
 		F.Num(TEXT("ghost"), X.Ghost); F.Num(TEXT("stuck"), X.Stuck); F.Num(TEXT("away"), X.Away);
 		F.Num(TEXT("backS"), X.BackS); F.Num(TEXT("backU"), X.BackU); F.Int(TEXT("backCut"), X.BackCut, -1, LastCut);
+		F.Num(TEXT("backSpeed"), X.BackSpeed, 0, 50);
 		F.Int(TEXT("offCut"), X.OffCut, -1, LastCut); F.Num(TEXT("offS"), X.OffCutS); F.Num(TEXT("offUntil"), X.OffUntil);
 		F.Int(TEXT("hitBy"), X.HitBy, -1, Last); F.Num(TEXT("hitAge"), X.HitAge); F.Num(TEXT("shaken"), X.Shaken);
 		F.Flag(TEXT("finished"), X.bFinished); F.Num(TEXT("time"), X.Time);
@@ -261,7 +262,7 @@ void FRaceMoment::State(ARaceDirector& D, FJsonObject& Data, bool bRead)
 		const auto Suspension = [&](FBuggySim& Sim)
 		{
 			for (int32 w = 0; w < 4; ++w) F.Num(*FString::Printf(TEXT("lift%d"), w), Sim.PrevLift[w]);
-			F.Num(TEXT("grace"), Sim.LandGrace); F.Num(TEXT("climbSpeed"), Sim.ClimbSpeed);
+			F.Num(TEXT("grace"), Sim.LandGrace); F.Num(TEXT("sinceLanding"), Sim.SinceLanding, 0, 100); F.Num(TEXT("climbSpeed"), Sim.ClimbSpeed);
 			F.Num(TEXT("groundEta"), Sim.GroundEta); F.Num(TEXT("height"), Sim.HighUp);
 			F.Vec(TEXT("etaNormal"), Sim.EtaNormal, 2); F.Int(TEXT("etaCountdown"), Sim.EtaCountdown, -1, 100);
 			F.Flag(TEXT("airborne"), Sim.bAirborne); F.Flag(TEXT("trickHeld"), Sim.bTrickHeld);
@@ -491,12 +492,7 @@ bool FRaceMoment::Restore(ARaceDirector& D, const TSharedRef<FJsonObject>& From,
 	FRacer& Me = D.Racers[D.PlayerId];
 	Me.Car->DriveThis(Car);
 	Me.Car->SetDriver(Driver);
-	FCarInfo Info = Tables.Car(Car, D.RaceLevels);
-	D.Bonuses = FRaceBonuses::Apply(Info, Driver, D.RacePick, D.Dice);
-	FRaceFeel::Lift(Info);
-	Me.Car->SetTuning([&Info](UBuggyTuning& T) { Info.Drive(T); FRaceFeel::MakeFaster(T); });
-	Me.Car->SetBoostTank(0.f, D.Bonuses.Refill);
-	Me.Type.Toughness = Info.Health;
+	D.ApplyRaceCar(Driver);
 	for (FRacer& X : D.Racers) if (X.Rival) { X.Rival->TuneTo(X.Type, D.PlayerTuning()); D.TellTop(X); }
 	State(D, *From, true);
 	D.KeptPlane = Object(*From, TEXT("plane"));

@@ -136,9 +136,26 @@ Each number can be 4 points off by chance, and the difference between new and up
 - **A crash costs something but not everything.** On Salt Rush, Pipe Dream and Black Run at today's length, an average player in a new buggy wins 42% without one, 42% with one at 50% of the way, 38% at 70% and 28% at 85%.
 - **A ram pays off.** A hit of the player's gains about 5 to 6 m on the rivals around in the next 10 seconds. A robot that rams all the time wins as often as one that never does, 73 and 75%. Before it was 13 points behind.
 - **Final Boarding Call:** in a new buggy the plane leaves without the player in 13% of the longer races, in an upgraded one almost never.
-- **Not checked:** human players, other cars than the buggy, and how it feels in Unreal.
+- That count used the Buggy in the simulation. The later car comparison below used Unreal too. Neither measured human players.
 
 To measure again: `python3 harness/harness.py run harness/scenarios/races-who-wins.txt` and `races-what-if.txt`, or on GitHub, see [harness.md](harness.md).
+
+### The cars on the longer tracks
+
+On 30 December the average robot finished 560 of 560 races in Unreal with seven rivals. The first 360 checked the repairs and the next 200 tried smaller upgrade advantages and a smaller pace change for the Snow cat. The table uses the runs matching the chosen settings. The Buggy comes from earlier reference runs. Each cell gives wins / starts for a new car, then a fully upgraded one.
+
+| Track | Buggy | Dragster | Bumper car |
+|---|---:|---:|---:|
+| Salt Rush | 21/40 · 23/40 | 8/20 · 9/20 | 8/20 · 20/40 |
+| Pipe Dream | 15/40 · 22/40 | 7/20 · 33/40 | 14/20 · 29/40 |
+| Final Boarding Call | 6/10 · 7/10 | 8/20 · see below | 17/20 · 17/20 |
+
+- **Before the repairs** the new Dragster and Bumper car each won 0/5 on Salt Rush and 0/10 at the airport with the same plane timing. The upgraded Dragster won 2/15 and the upgraded Bumper car 0/5 on Salt Rush.
+- **The Dragster** turns in sooner and gets extra grip on landing. With the smaller upgrade advantage it needed 1.2 resets per race on Salt Rush and 0.93 on Pipe Dream. Its 33/40 on Pipe Dream still stands out. At the airport the upgraded car won 13/20 before the upgrade advantage was halved. That combination was not run again.
+- **The Bumper car** bounces off moving rivals at 30% of the difference in speed. It still wins unusually often on Pipe Dream and at the airport. On Salt Rush the upgraded car won 15/20 with the original upgrade advantage and 20/40 with half of it.
+- **On Salt Rush** the Stretch limo won 11/20 · 14/20, the Snow cat 9/20 · 14/20 and the Popcorn harvester 11/20 · 15/20. Before the change they won 4/20 · 6/20, 15/20 · 18/20 and 18/20 · 13/20 respectively.
+
+The target of about 15 percentage points either side of the Buggy is not met on every track. A single result from 20 starts can vary by about 20 points through chance. The tests used different seeds for the comparisons and selected the final settings through race rule overrides. The **Race rivals** page in F1 lets you change them while driving.
 
 ### How hard the races are
 

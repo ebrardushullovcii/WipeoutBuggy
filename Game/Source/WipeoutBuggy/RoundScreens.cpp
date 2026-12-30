@@ -390,8 +390,7 @@ void SRoundScreens::ZoomBy(float Times)
 float SRoundScreens::MapPitch(float Distance) const
 {
 	// The shallower angle widens the landscape without discarding any playable cells.
-	const float T = FMath::Clamp((Distance / FMath::Max(1.f, MaxZoom) - .6f) * 2.5f, 0.f, 1.f);
-	return FMath::Lerp(BuildFraming::Pitch, BuildFraming::OverviewPitch, T * T * (3.f - 2.f * T));
+	return BuildFraming::MapPitch(Distance, MaxZoom);
 }
 
 float SRoundScreens::TierRadius(const ATowerActor& T, int32 Path, int32 Tier) const
@@ -405,10 +404,11 @@ void SRoundScreens::FrameTower(const ATowerActor& T)
 {
 	// Measure once per selection. Neither pointing at a tier nor buying one moves the camera.
 	FramedModel = FTowerSize::Of(*Round, T);
-	FrameRadius = FMax::Reach(T);
+	FrameRadius = BuildFraming::LocalRadius(FMax::Reach(T));
+	if (!FrameRadius) return;
 	for (int32 Path : { 0, 1 })
 		for (int32 Tier = T.Tier[Path] + 1; Tier <= 6 && T.CanReach(Path, Tier); ++Tier)
-			FrameRadius = FMath::Max(FrameRadius, TierRadius(T, Path, Tier));
+			FrameRadius = FMath::Max(FrameRadius, BuildFraming::LocalRadius(TierRadius(T, Path, Tier)));
 }
 
 float SRoundScreens::PreviewRadius(const ATowerActor& T) const
@@ -438,22 +438,30 @@ bool SRoundScreens::TestFraming(float ExpectedMetres) const
 	if (Chosen.IsValid())
 	{
 		const float Radius = PreviewRadius(*Chosen);
-		if (Radius > FrameRadius + 1.f) return false;
-		if (bCompare && !FullBoard())
+		const bool Comparing = bCompare && !FullBoard();
+		if (BuildFraming::LocalRadius(Radius) > FrameRadius + 1.f) return false;
+		if (Comparing)
 		{
 			FVector2f At;
 			if (!Project(Chosen->GetActorLocation(), At) || !CompareArea.bIsValid) return false;
 			if (At.X > CompareArea.Min.X && At.X < CompareArea.Max.X && At.Y > CompareArea.Min.Y && At.Y < CompareArea.Max.Y) return false;
-			return Radius > 0.f && (ExpectedMetres <= 0.f || FMath::Abs(Radius - ExpectedMetres * 100.f * Chosen->Reach) < 1.f);
+			if (!FrameRadius) return ExpectedMetres <= 0.f;
 		}
 		FVector2f Lo(W, H), Hi(0, 0);
-		for (int32 I = 0; I < 120; ++I)
+		const FVector Centre = FShore::Middle(*Chosen);
+		for (const float R : { FMax::Reach(*Chosen), Radius, FrameRadius })
 		{
-			const float Angle = I * PI / 60.f;
-			const FVector Point = FShore::Middle(*Chosen) + FVector(FMath::Cos(Angle) * FrameRadius, FMath::Sin(Angle) * FrameRadius, 0);
-			FVector2f XY;
-			if (!Visible(Point) || !Project(Point, XY)) return false;
-			Lo = FVector2f::Min(Lo, XY); Hi = FVector2f::Max(Hi, XY);
+			if (!BuildFraming::LocalRadius(R)) continue;
+			for (int32 I = 0; I < 120; ++I)
+			{
+				const float Angle = I * PI / 60.f;
+				const FVector Point = Centre + FVector(FMath::Cos(Angle) * R, FMath::Sin(Angle) * R, 0);
+				FVector2f XY;
+				if (!Visible(Point) || !Project(Point, XY)) return false;
+				// Check the painted card and its pointer, independently of the camera's chosen side.
+				if (Comparing && (bCardLeft ? XY.X < CompareArea.Max.X + 49.f : XY.X > CompareArea.Min.X - 49.f)) return false;
+				Lo = FVector2f::Min(Lo, XY); Hi = FVector2f::Max(Hi, XY);
+			}
 		}
 		if (FullBoard() && (Hi.X - Lo.X) < Room.GetSize().X * .90f && (Hi.Y - Lo.Y) < Room.GetSize().Y * .90f) return false;
 		return Radius > 0.f && (ExpectedMetres <= 0.f || FMath::Abs(Radius - ExpectedMetres * 100.f * Chosen->Reach) < 1.f);
@@ -483,6 +491,7 @@ bool SRoundScreens::TestFraming(float ExpectedMetres) const
 
 FBox2f SRoundScreens::QuickRoom() const
 {
+	if (bCompare) return FBox2f(FVector2f(18, 145), FVector2f(W - 18, MapBottom() - 12));
 	return FBox2f(FVector2f(18, 156), FVector2f(RackWidth() - 16, MapBottom()));
 }
 
@@ -490,9 +499,14 @@ void SRoundScreens::BuildView(FVector& Focus, float& Distance) const
 {
 	Focus = LookAt;
 	Distance = Zoom;
-	if (!Chosen.IsValid() || ((bCompare || bGroup) && !FullBoard())) return;
+	if (!Chosen.IsValid() || (bGroup && !FullBoard())) return;
 	if (!FullBoard())
 	{
+		if (bCompare)
+		{
+			BuildFraming::CompareView(W, H, MapBottom(), MaxZoom, FShore::Middle(*Chosen), FrameRadius, RangeFill, Focus, Distance);
+			return;
+		}
 		// Keep the island still if the largest reachable ring already fits. Only back up as needed.
 		for (int32 I = 0; I < 3; ++I)
 		{
@@ -2599,6 +2613,7 @@ void SRoundScreens::RangeMap(const FPainter& P, const ATowerActor& T) const
 	const float Shown = bGrowing ? FMath::Lerp(FromRadius, Current, EaseOut(float((Now - GrowthAt) / GrowSeconds))) : Current;
 	const auto Ring = [&](float Radius, bool bDashed)
 	{
+		if (!BuildFraming::LocalRadius(Radius)) return;
 		TArray<FVector2f> Points;
 		for (int32 I = 0; I <= 120; ++I)
 		{

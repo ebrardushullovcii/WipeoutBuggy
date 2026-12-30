@@ -79,9 +79,25 @@ struct FRaceData
 	float PaceOf(FName Course, bool bLong) const { const float* Mine = Tried.Find(PaceKey(Course, bLong)); return Mine ? *Mine : PlainPace(Course, bLong); }
 	static FName HelpKey(FName Course, bool bLong) { return FName(*(TEXT("Help") + Course.ToString() + (bLong ? TEXT("Long") : TEXT("")))); }
 	float PlainHelp(FName Course, bool bLong) const { if (const float* Set = Rules.Find(HelpKey(Course, bLong))) return *Set; const FRaceTrackRow& T = Track(Course); return bLong ? T.UpgradeHelpLong : T.UpgradeHelp; }
-	float HelpOf(FName Course, bool bLong) const { const float* Mine = Tried.Find(HelpKey(Course, bLong)); return Mine ? *Mine : PlainHelp(Course, bLong); }
+	/** The course setting on its own, or the share used against this car. */
+	float HelpOf(FName Course, bool bLong, FName Car = NAME_None) const;
 	float PlainWait(FName Course) const { const float* Set = Rules.Find(WaitKey(Course)); return Set ? *Set : Track(Course).RivalWait; }
 	float WaitOf(FName Course) const { const float* Mine = Tried.Find(WaitKey(Course)); return Mine ? *Mine : PlainWait(Course); }
+	/** More of what a car does only in races: its grip altogether, and how much more it has right after a landing. RaceGrip and RaceLandingGrip in cars.csv. */
+	static FName GripKey(FName Car) { return FName(*(TEXT("Grip") + Car.ToString())); }
+	static FName LandingKey(FName Car) { return FName(*(TEXT("Landing") + Car.ToString())); }
+	/** How readily it steers in a race, next to a round: how fast the wheels and then the nose follow, and how far they turn at speed. RaceSteering in cars.csv. */
+	static FName SteeringKey(FName Car) { return FName(*(TEXT("Steering") + Car.ToString())); }
+	float SteeringOf(FName Car) const { const float* Mine = Tried.Find(SteeringKey(Car)); return Mine ? *Mine : PlainOf(SteeringKey(Car), Car, "RaceSteering", 1.f); }
+	float PlainOf(FName Key, FName Car, FName Column, float Or) const;
+	float GripOf(FName Car) const { const float* Mine = Tried.Find(GripKey(Car)); return Mine ? *Mine : PlainOf(GripKey(Car), Car, "RaceGrip", 1.f); }
+	float LandingOf(FName Car) const { const float* Mine = Tried.Find(LandingKey(Car)); return Mine ? *Mine : PlainOf(LandingKey(Car), Car, "RaceLandingGrip", 0.f); }
+	/** How much faster or slower the rivals go against this car. RacePace in cars.csv, 1 for a car without one. */
+	static FName CarKey(FName Car) { return FName(*(TEXT("Car") + Car.ToString())); }
+	float PlainCar(FName Car) const;
+	float CarOf(FName Car) const { const float* Mine = Tried.Find(CarKey(Car)); return Mine ? *Mine : PlainCar(Car); }
+	/** Puts a car's grip and steering for races into its driving numbers. */
+	void Steady(class UBuggyTuning& T, FName Car) const;
 	static FRaceData& Get();
 	void Load();
 
