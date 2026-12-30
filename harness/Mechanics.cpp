@@ -3369,6 +3369,31 @@ namespace
 		ExpectText(Sunk == 0, FString::Printf(TEXT("Apart: in %d of %d starts one car was pressed into the ground"), Sunk, Runs));
 	}
 
+	/** The cars weigh and turn as in Unreal. These numbers were printed there, by the line that ARaceTest writes at the start of a race ("weighs"), on the Mac on 30 December. Turning is sorted from the easiest way to the hardest. */
+	static void TestCarsWeighAsInUnreal()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr; OpenCleanCoast(Round, Car, 816); if (!Round || !Car) return;
+		struct FWeighed { const TCHAR* Car; double Kg; FVector Mid; double Turn[3]; };
+		static const FWeighed Unreal[] = {
+			{ TEXT("Dragster"), 1032, FVector(-7.7, 0, -15.2), { 292, 4050, 4176 } },
+			{ TEXT("Buggy"), 1064, FVector(-3.9, 0, -4.0), { 427, 1836, 2019 } },
+		};
+		const auto* Hull = Cast<UPrimitiveComponent>(Car->GetRootComponent()); UWorld* W = Car->GetWorld(); constexpr float Dt = 1.f / 60.f;
+		for (const FWeighed& U : Unreal)
+		{
+			Car->DriveThis(FName(U.Car)); W->Step(Dt);
+			const FVector I = Hull->GetInertiaTensor() * 0.0001, Mid = Hull->Rigid->Com; double T[3] = { I.X, I.Y, I.Z }; std::sort(T, T + 3);
+			bool bSame = FMath::Abs(Hull->GetMass() - U.Kg) <= 1. && (Mid - U.Mid).Size() < 0.2; for (int32 i = 0; i < 3; ++i) bSame &= FMath::Abs(T[i] / U.Turn[i] - 1.) < 0.012; // the buggy's roof counts as upright in Unreal, which is just under 1%
+			ExpectText(bSame, FString::Printf(TEXT("Weights: the %s has %.0f kg around %.1f, %.1f, %.1f and turns with %.0f, %.0f, %.0f, in Unreal %.0f kg around %.1f, %.1f, %.1f and %.0f, %.0f, %.0f"), U.Car, Hull->GetMass(), Mid.X, Mid.Y, Mid.Z, T[0], T[1], T[2], U.Kg, U.Mid.X, U.Mid.Y, U.Mid.Z, U.Turn[0], U.Turn[1], U.Turn[2]));
+		}
+		// What the game sees of a car is two physics steps old, and what it sets itself counts at once.
+		const FVector Fast(1200, 0, 0), Up = Car->GetActorLocation() + FVector(0, 0, 3000); Car->SetActorLocation(Up, false, nullptr, ETeleportType::TeleportPhysics); const_cast<UPrimitiveComponent*>(Hull)->SetPhysicsLinearVelocity(Fast);
+		Expect((Car->GetActorLocation() - Up).Size() < 0.1 && (Car->GetVelocity() - Fast).Size() < 0.1, "Weights: a car isn't where the game just put it");
+		for (int32 i = 0; i < 6; ++i) W->Step(2.f * 0.008333f);
+		const double Late = (Hull->Rigid->X - Car->GetActorLocation()).Size2D() / FMath::Max(Hull->Rigid->V.Size2D(), 1.);
+		ExpectText(FMath::Abs(Late - 2. * 0.008333) < 0.002, FString::Printf(TEXT("Weights: the game sees a car %.4f s late, in Unreal it's 0.0167"), Late));
+	}
+
 	static bool RunInChild(const FCase& C)
 	{
 		std::fflush(stdout);
@@ -3454,6 +3479,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "airport_belts", TestAirportBelts },
 		{ "every_invisible_wall_stands", TestEveryInvisibleWallStands },
 		{ "RaceGarageAndDrivers", TestRaceGarageAndDrivers },
+		{ "cars_weigh_as_in_unreal", TestCarsWeighAsInUnreal },
 		{ "calm_landings", TestCalmLandings },
 		{ "moving_weapon_parts", TestMovingWeaponParts },
 		{ "fire_stays_on_the_drawn_car", TestFireStaysOnTheDrawnCar },
