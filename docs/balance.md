@@ -110,6 +110,46 @@ Each row is only 5 careers, and single ones took 17 to 21 rounds. The simulation
 
 **Points:** a round that clears wave 1 now always pays 60 extra points times the difficulty. That guarantees the first level after the first round, even after a quick loss.
 
+### What counts in a race
+
+*Counted on 30 December with the game's own robots. It replaces [the older numbers](#how-hard-the-races-are) wherever they differ.*
+
+**The question was whether rivals wait too much.** A robot had stood still for 25 seconds in one race and still won. That was luck: it happens in about one race of fifty. The real fault was another one: whatever happened before the finish hardly counted, for better or worse.
+
+| Good player, new buggy, three tracks, 240 races for each case | Won before | Won now |
+|---|---:|---:|
+| Nothing special | 56% | 54% |
+| Stands still for 25 s halfway | 2% | 1% |
+| One crash at 50% of the way | 53% | 59% |
+| One crash at 70% | 56% | 49% |
+| One crash at 85% | not counted, 59% at 80% and 49% at 90% | 42% |
+| Rams all the time | 49% | 50% |
+| Never rams | 56% | 63% |
+
+- **A lead counts late.** On all seven tracks a good player who leads at 80% of the way wins 83%, before 69%. Leading at half distance wins 65%, before 54%, and being up to 3 seconds behind there 70%, so no race is decided in the middle.
+- **A late crash costs something and leaves a chance.** An average player wins 33% without one, 25% with one at 70% and 24% with one at 85%.
+- **Ramming still doesn't pay for the robot.** A rival you hit stops chasing for 8 seconds, but the robot loses more time by ramming than it wins.
+- **Good players win more than the target.** The good robot wins about 70% in the car it has by then, before about 60%. The target is half to 60%. Bringing it down would also cost the average player, whose share was to stay.
+
+**An average player wins about as often as before.** 160 races each, so 8 points can be chance:
+
+| Won, new / upgraded buggy | Before | Now |
+|---|---:|---:|
+| Salt Rush | 46 / 38% | 44 / 37% |
+| Pipe Dream | 27 / 33% | 29 / 36% |
+| Down the Drain | 26 / 31% | 29 / **20%** |
+| Abandon Ship | 22 / 40% | 24 / 38% |
+| Short Cut | 21 / 25% | 19 / 22% |
+| Final Boarding Call | 46 / 39% | **33** / 39% |
+| Black Run | 51 / 45% | 43 / 52% |
+
+LONGTABLE
+- **Why the longer tracks need `RivalPaceLong`:** with the old rivals an average player won up to 34 points more often there, because the last fifth of the way, where the rivals slowed down to a fixed speed, was twice as long.
+- **Two kinds of simulation.** The first table and what a lead is worth are from before cars could come apart after getting stuck inside each other, the win rates below it from after. Only compare within one table.
+- **Not checked:** human players, and other cars than the buggy.
+
+To measure again: `python3 harness/harness.py run harness/scenarios/races-who-wins.txt` and `races-what-if.txt`.
+
 ### How hard the races are
 
 *Counted again on 28 December, with the new rule for rivals, see [decisions.md](decisions.md).*
@@ -133,7 +173,7 @@ Each row is only 5 careers, and single ones took 17 to 21 rounds. The simulation
 - **No race is decided in the middle.** Whoever leads at half of it wins 12 to 40% of the time. In Short Cut it was 65% before.
 - **Seven rivals chasing at full strength can't be beaten.** A good driver won 2 to 28% then. So only the two nearest do.
 - **Why it was too easy before:** the help for rivals behind only grew far back, their engines couldn't use it, and everybody slowed down when the player crashed, also those who were about to pass.
-- **`RivalPace` is how fast a race's rivals are on its last 20%,** where the catching up fades out. **`RivalWait`** is how much of the waiting far ahead one race wants. A 0 there counts as 1.
+- **`RivalPace` is how fast a race's rivals are on its last part,** where the catching up fades out. **`RivalWait`** is how much of the waiting far ahead one race wants. A 0 there counts as 1.
 - **80 races can be off by 11 points.** Short Cut was won 49% of the time with nearly the same number.
 - **Not checked:** human players and other cars than the buggy.
 
