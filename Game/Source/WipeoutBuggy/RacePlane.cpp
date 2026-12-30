@@ -183,7 +183,7 @@ void ARacePlane::Tick(float Dt)
 		if (Me)
 		{
 			if (!bWasRolling && Now.IsRolling()) Race->Shout(TEXT("FINAL BOARDING CALL!"), TEXT("Your plane is rolling. Catch it"));
-			if (!bWarned && Now.IsRolling() && !Now.IsShut() && Used().Door - Now.Rolling < RacePlaneFacts::LastCall) { bWarned = true; Race->Shout(TEXT("LAST CALL!"), TEXT("The door closes")); }
+			if (!bWarned && Now.IsRolling() && !Now.IsShut() && Now.LeftFor(Used()) < RacePlaneFacts::LastCall) { bWarned = true; Race->Shout(TEXT("LAST CALL!"), TEXT("The door closes")); }
 			if (!bWasShut && Now.IsShut()) Race->Shout(TEXT("TOO LATE!"), TEXT("There goes your plane"));
 		}
 		if (Now.Away > RacePlaneFacts::OverAfter) Race->EndMissed();
@@ -358,7 +358,7 @@ FString ARacePlane::Says() const
 {
 	if (!bHere) return TEXT("stands behind the line");
 	if (!Now.IsRolling()) return TEXT("waits");
-	return Now.IsShut() ? FString(TEXT("is gone")) : FString::Printf(TEXT("door closes in %.0f s"), FMath::Max(Used().Door - Now.Rolling, 0.f));
+	return Now.IsShut() ? FString(TEXT("is gone")) : FString::Printf(TEXT("door closes in %.0f s"), Now.LeftFor(Used()));
 }
 
 #if defined(WB_RACE_PLANE) && defined(WB_MAP_TRICKS) && defined(WB_RIVAL_PLACE)
