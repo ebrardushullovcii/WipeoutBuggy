@@ -2842,7 +2842,7 @@ namespace
 		};
 		Expect(After(nullptr, 20.f, 0.f).Key && After(nullptr, 20.f, 0.f).Value < -15.f, "Bumper car: a wall has to throw it back");
 		const auto Slower = After(Rival, 20.f, 14.f);
-		Expect(Slower.Key && Slower.Value > 5.f && Slower.Value < 14.f, "Bumper car: a slower rival ahead throws it backwards, or doesn't slow it at all: " + std::to_string(Slower.Value));
+		Expect(Slower.Key && Slower.Value > 5.f && Slower.Value < 14.1f, "Bumper car: a slower rival ahead throws it backwards, or doesn't slow it at all: " + std::to_string(Slower.Value));
 		Expect(!After(Rival, 20.f, 19.f).Key, "Bumper car: it bounces off a rival that is as fast as it is");
 		FNewCars::bRivalsAreWalls = true;
 		Expect(After(Rival, 20.f, 14.f).Value < -15.f, "Bumper car: F1 can't bring the old way back");

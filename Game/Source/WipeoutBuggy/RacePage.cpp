@@ -172,7 +172,7 @@ namespace RacePage
 
 		// ---- Every car's own numbers, by the same rule: those of the one you drive, or all of them.
 		Rule(P, TEXT("More grip after a landing: how long, for the cars that have it"), TEXT(" s"), "LandingSeconds", 0.1, 0.1, 5, 1, 1);
-		P.Number(TEXT("Bumper car: how much of the difference it keeps when it bounces off a rival"), TEXT("%"), "RaceBumperRival", 5, 0, 150, 0, [] { return FNewCars::RivalKeep * 100.0; }, [](double V) { FNewCars::RivalKeep = float(V / 100.0); }).Starts(90).EveryCar();
+		P.Number(TEXT("Bumper car: how much of the difference it keeps when it bounces off a rival"), TEXT("%"), "RaceBumperRival", 5, 0, 150, 0, [] { return FNewCars::RivalKeep * 100.0; }, [](double V) { FNewCars::RivalKeep = float(V / 100.0); }).Starts(30).EveryCar();
 		P.Switch(TEXT("Bumper car: rivals throw it back like walls, as before"), "RaceBumperWalls", [] { return FNewCars::bRivalsAreWalls; }, [](bool b) { FNewCars::bRivalsAreWalls = b; }).Starts(0).EveryCar();
 		for (const FDataRow& Row : FGameData::Get().Table("cars").Rows)
 		{
@@ -186,6 +186,7 @@ namespace RacePage
 			};
 			Own(TEXT(": rivals' speed against it"), FRaceData::CarKey(Car), 1, 50, 150, Data.PlainCar(Car), [Car] { return FRaceData::Get().CarOf(Car) * 100.0; });
 			Own(TEXT(": its grip in races"), FRaceData::GripKey(Car), 5, 50, 200, Data.PlainOf(FRaceData::GripKey(Car), Car, "RaceGrip", 1.f), [Car] { return FRaceData::Get().GripOf(Car) * 100.0; });
+			Own(TEXT(": how readily it steers in races"), FRaceData::SteeringKey(Car), 5, 50, 300, Data.PlainOf(FRaceData::SteeringKey(Car), Car, "RaceSteering", 1.f), [Car] { return FRaceData::Get().SteeringOf(Car) * 100.0; });
 			Own(TEXT(": more grip right after a landing"), FRaceData::LandingKey(Car), 10, 0, 300, Data.PlainOf(FRaceData::LandingKey(Car), Car, "RaceLandingGrip", 0.f), [Car] { return FRaceData::Get().LandingOf(Car) * 100.0; });
 		}
 
