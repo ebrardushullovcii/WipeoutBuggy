@@ -305,6 +305,8 @@ private:
 	int32 PlayerId = -1, Score = 0, StyleHits = 0, GaragePoints = 0, Runs = 0;
 	float PlaceAge = 99.f, HurtAge = 99.f, UsedAge = 99.f, BestTime = 0.f;
 	bool bNewBest = false, bTried = false, bMissed = false, bOpenedMap = false;
+	/** Other numbers than a race comes with were used at some point of this one, so its time is no record, even if they were set back before the finish. */
+	bool bOtherNumbers = false;
 	TArray<int32> Final;
 	FString Call, CallSub;
 	bool bBot = false, bBenched = false, bFlying = false;
