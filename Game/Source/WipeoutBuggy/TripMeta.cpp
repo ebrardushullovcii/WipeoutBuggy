@@ -45,13 +45,16 @@ void FTripMeta::Start(ARoadTrip& Trip)
 	Rolls = TripSettings::Rolls + FMath::RoundToInt(Shop.FindRef("Rolls")); Throws = TripSettings::Throws + FMath::RoundToInt(Shop.FindRef("Throws"));
 	Book.Begin();
 	Counted.Add("Trips", 1.f);
+	int32 GunRank = 1;
 	FName FirstStunt, Gun = PickedGun = Book.Weapon();
 	Line(TEXT("trip_cars.csv"), Trip.Setup.Car, [&](const FDataRow& R)
 	{
 		FirstStunt = R.Name("Stunt"); CarStat = R.Name("Stat"); PerLevel = R.Num("PerLevel"); MostOfIt = R.Num("Most");
+		GunRank = FMath::Clamp(int32(R.Num("Rank")), 1, 4);
 		if (Gun.IsNone() && R.Name("Weapon") != "None") Gun = R.Name("Weapon");
 	});
 	if (!Gun.IsNone() && Gun != Trip.CarInfo.StartingWeapon) Trip.Weapons->Start(Gun);
+	if (Trip.Weapons->Load.Weapons.Num()) Trip.Weapons->Load.Weapons[0].Level = GunRank; // some cars have a first weapon that needs a hand to be any good
 	// What needs towers never comes, and neither does what is still locked.
 	for (const FName W : Trip.Weapons->Load.WeaponNames()) if (!Allowed(W)) Trip.Weapons->Load.ThrownOut.Add(W);
 	for (const FName E : Trip.Weapons->Load.EffectNames()) if (!Allowed(E)) Trip.Weapons->Load.ThrownOut.Add(E);

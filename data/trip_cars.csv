@@ -1,16 +1,16 @@
-Car,Weapon,Stunt,Stat,PerLevel,Most,Challenge,Price,What
-Buggy,None,SidewaysSplash,Damage,0.015,0.45,None,0,Hits 1.5% harder with every level
-Motorcycle,None,CloseShave,CritChance,0.008,0.24,CloseCall,250,A little luckier with every level. Fast and fragile
-MonsterTruck,None,Snowball,CrushDamage,6,240,Bulldozer,500,Crushes harder with every level
-TowTruck,None,Doughnut,MaxHealth,0.02,0.6,RoundAndRound,400,2% more health with every level
-IceCreamTruck,None,Slipstream,Area,0.012,0.36,FiveChests,350,Weapons grow with every level
-Lawnmower,None,BatteringRam,SnackChance,0.003,0.08,ThroughTheMiddle,300,Beaten surfers drop more hot dogs with every level
-BumperCar,InflatableFlamingo,Snowball,DamageTaken,-0.012,-0.36,HardHead,550,Takes less damage with every level
-SwanBoat,None,BunnyHop,Duration,0.025,0.75,HopHopHop,750,Trails last longer and pets get better with every level
-Dragster,None,Slipstream,DamageAtTopSpeed,0.03,0.9,FastLane,650,Hits harder at top speed with every level
-StretchLimo,None,Backfire,XpGain,0.012,0.36,HighLevel,850,More XP with every level
-SnowCat,None,SidewaysSplash,HitSlow,0.008,0.24,SnowDay,700,Slows surfers more with every level
-PopcornHarvester,None,BatteringRam,ExplodeChance,0.004,0.12,CornFed,950,More surfers pop with every level
-RunawayPiano,None,CloseShave,FireRate,0.012,0.36,LongDrift,1050,Weapons fire faster with every level
-LostLuggage,None,Backfire,Luck,0.025,0.75,Tourist,1200,Luckier with every level
-FlyingSaucer,None,FlipBombs,AirDamage,0.05,1.5,MoonWalk,1600,Hits harder in the air with every level
+Car,Weapon,Rank,Stunt,Stat,PerLevel,Most,Challenge,Price,What
+Buggy,None,1,SidewaysSplash,Damage,0.015,0.45,None,0,Hits 1.5% harder with every level
+Motorcycle,None,2,CloseShave,CritChance,0.008,0.24,CloseCall,250,A little luckier with every level. Fast and fragile
+MonsterTruck,None,1,Snowball,CrushDamage,6,240,Bulldozer,500,Crushes harder with every level
+TowTruck,None,3,Doughnut,MaxHealth,0.02,0.6,RoundAndRound,400,2% more health with every level
+IceCreamTruck,None,2,Slipstream,Area,0.012,0.36,FiveChests,350,Weapons grow with every level
+Lawnmower,None,1,BatteringRam,SnackChance,0.003,0.08,ThroughTheMiddle,300,Beaten surfers drop more hot dogs with every level
+BumperCar,InflatableFlamingo,1,Snowball,DamageTaken,-0.012,-0.36,HardHead,550,Takes less damage with every level
+SwanBoat,None,2,BunnyHop,Duration,0.025,0.75,HopHopHop,750,Trails last longer and pets get better with every level
+Dragster,None,4,Slipstream,DamageAtTopSpeed,0.04,1.2,FastLane,650,Hits harder at top speed with every level
+StretchLimo,None,2,Backfire,XpGain,0.012,0.36,HighLevel,850,More XP with every level
+SnowCat,None,1,SidewaysSplash,HitSlow,0.008,0.24,SnowDay,700,Slows surfers more with every level
+PopcornHarvester,None,1,BatteringRam,ExplodeChance,0.004,0.12,CornFed,950,More surfers pop with every level
+RunawayPiano,None,1,CloseShave,FireRate,0.012,0.36,LongDrift,1050,Weapons fire faster with every level
+LostLuggage,None,1,Backfire,Luck,0.025,0.75,Tourist,1200,Luckier with every level
+FlyingSaucer,None,2,FlipBombs,AirDamage,0.05,1.5,MoonWalk,1600,Hits harder in the air with every level

@@ -280,7 +280,7 @@ TArray<FTripChoice> FTripBook::Cars() const
 		FTripChoice C;
 		C.Name = Name; C.Title = Base->Text("DisplayName");
 		const FName Own = R.Name("Weapon"), Gun = Own == "None" ? Base->Name("StartingWeapon") : Own;
-		C.What = FString::Printf(TEXT("%s. Starts with %s and %s"), *R.Text("What"), *TitleOf("Card", Gun).ToLower(), *TitleOf("Card", R.Name("Stunt")).ToLower());
+		C.What = FString::Printf(TEXT("%s. Starts with %s%s and %s"), *R.Text("What"), *TitleOf("Card", Gun).ToLower(), R.Num("Rank") > 1.f ? *FString::Printf(TEXT(" at level %d"), int32(R.Num("Rank"))) : TEXT(""), *TitleOf("Card", R.Name("Stunt")).ToLower());
 		C.bPicked = Name == Picked; C.bOpen = IsOpen("Car", Name);
 		if (const FTripGoalInfo* G = C.bOpen ? nullptr : GoalFor("Car", Name)) { C.How = G->What; C.Now = FMath::Min(NowOf(*G), G->Need); C.Need = G->Need; }
 		Out.Add(C);

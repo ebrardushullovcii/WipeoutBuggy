@@ -2,7 +2,7 @@
 """Plays Road Trip with every plan and says what works: python3 harness/trip_builds.py [plans or all] [seeds] [seconds] [Name=value ...]
 
 A table with one line per plan, then what every card is worth: how often it is taken when it's offered, and how far the runs with it got.
-TRIP_CAR and TRIP_DRIVER pick who drives. --save keeps the lines, --read reads them again."""
+TRIP_CAR and TRIP_DRIVER pick who drives, and TRIP_SHOP=1 has bought everything. --save keeps the lines, --read reads them again."""
 import collections, json, pathlib, statistics as st, subprocess, sys
 
 repo = pathlib.Path(__file__).resolve().parent.parent
