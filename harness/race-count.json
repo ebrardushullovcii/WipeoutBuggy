@@ -1,0 +1,11 @@
+{
+  "note": "What .github/workflows/race-count.yml counts. A push that changes this file on any branch but next and main starts it. file: a track in the draft release race-films. code: a commit that gets merged into this branch first, or nothing. See docs/harness.md.",
+  "races": 40,
+  "player": "average",
+  "cars": ["Buggy:new", "Buggy:full"],
+  "versions": [
+    { "name": "Salt Rush longer", "track": "SaltRush", "file": "race_SaltRushLong.tar.gz", "code": "344f4cca53ff92b38fb4cfdf6416930f8417788c" },
+    { "name": "Salt Rush today", "track": "SaltRush", "file": "race_SaltRush.tar.gz" }
+  ],
+  "scenarios": []
+}

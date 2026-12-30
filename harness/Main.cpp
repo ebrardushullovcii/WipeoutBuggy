@@ -1,4 +1,5 @@
 #include "FrameClock.h"
+#include "RaceWatch.h"
 #include "Stage.h"
 #include <chrono>
 #include <cstdio>
@@ -100,14 +101,18 @@ namespace
 		const auto Sample = [&](int32 Step) { if (const std::string H = HashRaceWorld(W); !H.empty()) Checksums.emplace_back(Step, H); };
 		if (bPays && !RacePays(W)) { std::puts("this race can't pay"); return 1; }
 		if (ChecksumEvery > 0) Sample(0);
+		FRaceWatch Watch; const bool bWatch = Setting("HARNESS_WATCH", "0") == "1";
 		while (!FStage::bQuit && W->TimeSeconds < Last && W->RealTimeSeconds < Last * 2)
 		{
-			W->Step(Frames.Next(W->TimeSeconds));
+			const float Dt = Frames.Next(W->TimeSeconds);
+			W->Step(Dt);
 			++StepNo;
+			if (bWatch) Watch.Step(W, Dt);
 			if (bPays && RacePaid(W)) break;
 			if (ChecksumEvery > 0 && StepNo % ChecksumEvery == 0) Sample(StepNo);
 		}
 		if (ChecksumEvery > 0 && (StepNo == 0 || StepNo % ChecksumEvery != 0)) Sample(StepNo);
+		if (bWatch) Watch.Save(FHarnessFiles::Saved + "watch.json");
 		if (!Checksums.empty())
 		{
 			std::ofstream F(FHarnessFiles::Saved + "checksums.json");
