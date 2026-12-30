@@ -97,7 +97,9 @@ void SMenuScreens::Watch(float RealDt)
 	UWorld* World = Round->GetWorld();
 	if (bArriving)
 	{
-		Pick = Me().Loadout(); Pick.Map = Round->MapName(); ShowMap(Pick.Map);
+		Pick = Me().Loadout();
+		if (Pick.Map != Round->MapName()) PickMap(Round->MapName());
+		ShowMap(Pick.Map);
 		bArriving = false; ArrivedAt = 0.;
 		StartOrAsk(); // what was started on the map before, so also the tutorial
 	}

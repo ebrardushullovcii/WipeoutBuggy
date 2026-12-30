@@ -6,6 +6,7 @@ SaltRush,First bridge,600
 SaltRush,Second bridge,765
 SaltRush,Dry wash jump,955
 SaltRush,"Flume Nine, second shortcut",1165
+SaltRush,Flags beside Flume Nine,1360
 SaltRush,Third bridge,1410
 SaltRush,Twin arches jump,1600
 SaltRush,The last 200 meters,1725
@@ -31,6 +32,7 @@ DownTheDrain,Over the aqueduct,887
 DownTheDrain,Into the drain,987
 DownTheDrain,End of the river,1431
 DownTheDrain,"Express Shipping, second shortcut",1558
+DownTheDrain,Extra load on the longer track,1635
 DownTheDrain,Third load,1827
 DownTheDrain,"The last jump, onto the ship",1906
 AbandonShip,The start,0
@@ -67,6 +69,7 @@ FinalBoardingCall,Last jump,1860
 FinalBoardingCall,The rolling plane,2080
 BlackRun,The start,0
 BlackRun,"Chalet Roofs, first shortcut",55
+BlackRun,Kerbs before the first jump,275
 BlackRun,First jump,300
 BlackRun,First DROP,425
 BlackRun,The frozen waterfall,490

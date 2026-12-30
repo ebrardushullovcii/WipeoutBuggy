@@ -1,5 +1,6 @@
-// Keep both next steps visible. The card moves around the tower, never the other way around.
+// Keep both next steps visible beside the tower and its range.
 #include "RoundScreens.h"
+#include "BuildFraming.h"
 #include "Endless.h"
 #include "ClamAct.h"
 #include "GameData.h"
@@ -7,6 +8,7 @@
 #include "PathLines.h"
 #include "RoundController.h"
 #include "RoundGame.h"
+#include "ShoreKit.h"
 #include "TowerActor.h"
 #include "TowerSquares.h"
 
@@ -52,21 +54,35 @@ void SRoundScreens::Compare(FPainter& P)
 	const bool OnSquare = TowerSquares::bOn && Standing.Squares && !bGroup;
 	const float Extra = ShowPair ? (OnSquare ? 95.f : 54.f) : OnSquare ? (Whole ? 64.f : 32.f) : 0.f;
 	const float Trim = Round->TowerKinds().Num() > 6 ? Extra : 0.f;
-	const FVector2f Size(572, 675 + Extra - Trim);
+	const FVector2f Size(BuildFraming::CardWidth, 675 + Extra - Trim);
 	FVector2f Body;
 	if (!Project((Whole ? Whole : &T)->GetActorLocation(), Body)) Body = { W * .5f, H * .5f };
 	// The board is anchored to the true foot. The chosen side stays fixed throughout a hover.
 	const float Bottom = H - (Round->TowerKinds().Num() > 6 ? 277.f : 155.f);
 	const float Top = Round->TowerKinds().Num() > 6 ? 129.f : 142.f;
 	const float Y = FMath::Clamp(Body.Y - 360.f, Top, FMath::Max(Top, Bottom - Size.Y));
+	float LeftEdge = Body.X - 119.f, RightEdge = Body.X + 119.f;
+	if (BuildFraming::bFitCompare && !bGroup && FrameRadius > 0.f)
+	{
+		// The same maximum on both paths keeps the buttons still under the pointer.
+		const FVector Centre = FShore::Middle(T);
+		for (int32 I = 0; I < 32; ++I)
+		{
+			const float A = I * PI / 16.f;
+			FVector2f Point;
+			if (!Project(Centre + FVector(FMath::Cos(A) * FrameRadius, FMath::Sin(A) * FrameRadius, 0), Point)) continue;
+			LeftEdge = FMath::Min(LeftEdge, Point.X - BuildFraming::CardGap);
+			RightEdge = FMath::Max(RightEdge, Point.X + BuildFraming::CardGap);
+		}
+	}
 	const auto Candidate = [&](bool Left)
 	{
-		return FVector2f(FMath::Clamp(Body.X + (Left ? -Size.X - 119.f : 119.f), 22.f, W - Size.X - 22.f), Y);
+		return FVector2f(FMath::Clamp(Left ? LeftEdge - Size.X : RightEdge, BuildFraming::CardMargin, W - Size.X - BuildFraming::CardMargin), Y);
 	};
 	const auto Weight = [&](bool Left)
 	{
 		const FVector2f A = Candidate(Left);
-		if (Body.X >= A.X - 72.f && Body.X <= A.X + Size.X + 72.f) return 10000;
+		if (Left ? A.X + Size.X > LeftEdge + 3.f : A.X < RightEdge - 3.f) return 10000;
 		int32 Hits = 0;
 		for (const auto& B : TowerButtons)
 			if (B.Centre.X > A.X - 27 && B.Centre.X < A.X + Size.X + 27 && B.Centre.Y > A.Y - 45 && B.Centre.Y < A.Y + Size.Y + 45) ++Hits;
