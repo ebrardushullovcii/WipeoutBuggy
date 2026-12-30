@@ -79,8 +79,8 @@ namespace RacePage
 		P.Switch(TEXT("A missed plane still pays for finishing"), "RaceMissedPays", [] { return ARaceDirector::bMissedPays; }, [](bool b) { ARaceDirector::bMissedPays = b; }).Starts(0);
 		P.Switch(TEXT("Your life ring never runs out"), NAME_None, [] { return ARaceDirector::bEndlessHealth; }, [](bool b) { ARaceDirector::bEndlessHealth = b; });
 		P.Choice(TEXT("Small map"), "RaceMapSpot", [] { return TArray<FString>{ TEXT("On the right, under the points"), TEXT("At the top, in the middle"), TEXT("Nowhere") }; },
-			[] { return SRaceScreens::MapSpot; }, [](int32 I) { SRaceScreens::MapSpot = FMath::Clamp(I, 0, 2); }).Starts(0).EveryCar();
-		P.Number(TEXT("Small map: size"), TEXT("%"), "RaceMapSize", 5, 50, 100, 0, [] { return FMath::RoundToDouble(SRaceScreens::MapSize * 100.0); }, [](double V) { SRaceScreens::MapSize = float(V / 100.0); }).Starts(70).EveryCar();
+			[] { return SRaceScreens::MapSpot; }, [](int32 I) { SRaceScreens::MapSpot = FMath::Clamp(I, 0, 2); }).Starts(0).EveryCar().Looks();
+		P.Number(TEXT("Small map: size"), TEXT("%"), "RaceMapSize", 5, 50, 100, 0, [] { return FMath::RoundToDouble(SRaceScreens::MapSize * 100.0); }, [](double V) { SRaceScreens::MapSize = float(V / 100.0); }).Starts(70).EveryCar().Looks();
 		// The shopping cart's lost wheel. Found or lying there again only counts until the game closes.
 		// The page is made before any race, so the lines are always on it and show where a wheel lies.
 		const auto Wheel = [](UWorld* W) { return ARaceCartWheel::Get(W) != nullptr; };
@@ -88,7 +88,7 @@ namespace RacePage
 		P.Switch(TEXT("Shopping cart's lost wheel: this one is found, until the game closes"), NAME_None, [Me] { const ARaceCartWheel* W = ARaceCartWheel::Get(Me->World()); return W && W->IsFound(); },
 			[Me](bool b) { if (ARaceCartWheel* W = ARaceCartWheel::Get(Me->World())) W->SetFound(b); }).When(Wheel);
 		P.Action(TEXT("Pause as if the gamepad disconnected"), [Me] { if (ARaceController* C = Cast<ARaceController>(Me->World()->GetFirstPlayerController())) C->PauseForPad(); });
-		P.Number(TEXT("The sign at the end says this place, only to look at (0 is the real one)"), TEXT(""), NAME_None, 1, 0, 8, 0, [] { return (double)SRaceScreens::ShowPlace; }, [](double V) { SRaceScreens::ShowPlace = FMath::RoundToInt(V); }).Starts(0);
+		P.Number(TEXT("The sign at the end says this place, only to look at (0 is the real one)"), TEXT(""), NAME_None, 1, 0, 8, 0, [] { return (double)SRaceScreens::ShowPlace; }, [](double V) { SRaceScreens::ShowPlace = FMath::RoundToInt(V); }).Starts(0).Looks();
 		P.Action(TEXT("Wipe out right now"), [G] { if (ARaceDirector* R = G()) R->WipeOutPlayer(); });
 		P.Action(TEXT("Race again"), [G, Me]
 		{

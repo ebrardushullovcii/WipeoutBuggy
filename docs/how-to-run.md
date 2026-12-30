@@ -118,7 +118,9 @@ B on the keyboard or Y on the gamepad pauses the round and frames the roads, tan
 
 Every race has its own card in the menu, in the row **Races** below the maps. Click one, pick driver and car, and press **Race!**. A race opens when you win the map above it, and then you can drive it as often as you like. The first win opens the next map. A locked card says what opens it. At the finish you choose between going on, racing again and the menu.
 
-To try a race that's still locked, press F1. **Every race is open from the start** on the page **Progress** opens all cards, and the page **Go racing** starts a race right away. **Salt Rush** is about 1.9 km long, with seven rivals, and you drive your own car with its garage upgrades.
+To try a race that's still locked, press F1. **Every race is open from the start** on the page **Progress** opens all cards, and the page **Go racing** starts a race right away.
+
+Choose **Race garage** on a race card to compare top speed, boost speed and duration for that track. **Upgrades** shows what the next part changes in that race. Faster races already give new engines and tires a head start. After a loss, **Garage** lets you upgrade and return to the same race. To compare with the original track, switch **Faster races** off in **F1 → Race feel**, leave the race and pick it again. Kevin draws his bonus at the start. Changing only the picture or wind sound leaves later rounds eligible in the play log.
 
 - **Flying start:** press the gas just before GO.
 - **Hurt the others:** ram them, land on them, or throw what you find in the item boxes. The first 10 hits pay 4 garage points each.

@@ -73,9 +73,9 @@ float FRaceFeel::FitLens(const FVector& From, const FVector& To, float Radius)
 	return bLens && LensRoom > 0.f ? FMath::Clamp((float(FMath::PointDistToSegment(Lens, From, To)) - 30.f) / FMath::Max(Radius * LensRoom, 1.f), 0.01f, 1.f) : 1.f;
 }
 
-void FRaceFeel::Lift(FCarInfo& Info)
+void FRaceFeel::Lift(FCarInfo& Info, bool bFaster)
 {
-	if (!IsFast() || Base <= 0.f) return;
+	if (!bFaster || Base <= 0.f) return;
 	const FCarInfo Best = FGameData::Get().Car(Info.Name, FCarModel::Levels(2));
 	for (const TCHAR* Stat : { TEXT("TopSpeed"), TEXT("Acceleration"), TEXT("BoostSpeed"), TEXT("BoostAcceleration"), TEXT("CornerGrip"), TEXT("Steering"), TEXT("BrakePower"), TEXT("Damping") })
 	{
@@ -130,9 +130,9 @@ FVector FRaceFeel::Place(const FVector& Built)
 	return Built + FVector(FVector2D(T->Points[Best] - T->BuiltPoints[Best]), 0.); // the road runs the same way there as before, so what stands beside it only moves along
 }
 
-void FRaceFeel::MakeFaster(UBuggyTuning& T)
+void FRaceFeel::MakeFaster(UBuggyTuning& T, bool bFaster)
 {
-	if (!IsFast() || RealSpeed == 1.f) return;
+	if (!bFaster || RealSpeed == 1.f) return;
 	for (float* V : { &T.TopSpeed, &T.BoostTopSpeed, &T.EngineAccel, &T.BoostAccel, &T.DriftHoldSpeed, &T.SideGrip, &T.BrakeAccel }) *V *= RealSpeed;
 }
 
