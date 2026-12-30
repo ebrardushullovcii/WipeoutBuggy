@@ -1447,8 +1447,20 @@ void AMenuTest::Fill()
 					{
 						const FBuildSpot Spot = FBuildRules::Check(*Round, ToGame(X, Y), "WaterCannon");
 						FVector2D Pixel;
-						if (!Spot.bOk || !Player->ProjectWorldLocationToScreen(Spot.Where, Pixel)) continue;
+						if (!Spot.bOk || Spot.Square != INDEX_NONE || !Player->ProjectWorldLocationToScreen(Spot.Where, Pixel)) continue;
+						// On an ultrawide screen the first buildable point may project under the tray.
+						// Pick exposed land, not another card or a special square. Still make just one click.
+						const FVector2f Point = FVector2f(Pixel) / Player->ViewScale();
+						if (Point.X < 40 || Point.X > Menu->W - 40 || Point.Y < 200 || Point.Y > 820) continue;
+						bool bNearPad = false;
+						for (int32 I = 0; I < Round->Map().OwnSites; ++I)
+						{
+							const FVector2f PadAt = Player->Screens()->TestSpot(FName(*FString::Printf(TEXT("Pad%d"), I)));
+							if (PadAt.X > 0 && FVector2f::Distance(Point, PadAt) < 56.f) { bNearPad = true; break; }
+						}
+						if (bNearPad) continue;
 						Player->Screens()->MouseMoved(FVector2f(Pixel));
+						if (!Player->Screens()->CardUnderMouse().IsNone()) continue;
 						Player->Screens()->Click();
 						return; // one click, with no retry on a miss
 					}
