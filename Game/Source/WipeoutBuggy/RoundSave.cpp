@@ -596,7 +596,7 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 	// What the map itself keeps, like what still lies around after a wave. In a moment the running event's own things are in here too.
 	// Nonstop waves overlap. Keep their survivors outside "moment" so this remains
 	// a normal, paying checkpoint even to readers which predate the new field.
-	if (!bMoment && R.Phase == ERoundPhase::Ready && R.Surfers->Alive())
+	if (!bMoment && R.Phase == ERoundPhase::Ready && (R.Surfers->Alive() || R.Surfers->Waves.Num()))
 	{
 		const auto Remaining = MakeShared<FJsonObject>();
 		SaveCrowd(R, O, Remaining);
@@ -961,6 +961,7 @@ void FRoundSave::SaveCrowd(const ARoundGame& R, const TSharedRef<FJsonObject>& O
 		One->SetNumberField(TEXT("x"), S.Pos.X); One->SetNumberField(TEXT("y"), S.Pos.Y); One->SetNumberField(TEXT("z"), S.Pos.Z);
 		One->SetNumberField(TEXT("id"), S.Id);
 		if (R.Surfers->Newer.Robbed.Contains(S.Id)) One->SetBoolField(TEXT("robbed"), true);
+		if (S.Kind && !S.Info->bBoss) One->SetNumberField(TEXT("model"), S.Model);
 		FSurfer Copy = S;
 		FMapKeep Write(One, false);
 		SurferKeep::Fighter(Write, Copy, Now, R.Roads.Roads.Num() - 1, R.Towers.Num() - 1);
@@ -1273,7 +1274,10 @@ TArray<int32> FRoundSave::PutCrowd(ARoundGame& R, const TSharedPtr<FJsonObject>&
 		C.NextId = Id && !C.IdIndex.Contains(Id) ? Id : NextId;
 		FSurfer& S = R.Surfers->Spawn(Kind, Road, Along, (float)Num(One, TEXT("off"), -5000.0, 5000.0), 1.f, 1.f);
 		NextId = FMath::Max(NextId, C.NextId);
+		if (Has(One, TEXT("mood"))) S.Off = Num(One, TEXT("off"), -5000., 5000.);
 		S.bChestCarrier = Yes(One, TEXT("carrier"));
+		if (S.Kind && !S.Info->bBoss && Has(One, TEXT("model")))
+			S.Model = Whole(One, TEXT("model"), FMath::Max(C.Kind(S).Looks.Num() - 1, 0), 0, S.Model);
 		if (!S.bChestCarrier && Kind == "SurferLeader" && Yes(One, TEXT("robbed")))
 		{
 			C.Newer.Robbed.Add(S.Id);
@@ -1286,7 +1290,7 @@ TArray<int32> FRoundSave::PutCrowd(ARoundGame& R, const TSharedPtr<FJsonObject>&
 		if (bPlace) { S.Pos = S.Was = Has(One, TEXT("z")) ? At : FVector(At.X, At.Y, R.Surfers->GroundHere(FVector2f(At.X, At.Y)) + S.Lift); }
 		if (const double RestLeft = Num(One, TEXT("fooledRest"), 0.0, 1000.0); RestLeft > 0.0) S.FooledRest = Now + RestLeft;
 		S.Turns = Whole(One, TEXT("turns"), 10);
-		if (S.Info->bBoss) { S.Boss.Act = EBossAct::None; S.Boss.Wait[0] = 5.f; S.Boss.Wait[1] = 6.f; S.Boss.Wait[2] = 7.f; if (const float Share = S.Health / S.MaxHealth; S.Kind) S.Model = Share > FBossMoves::Of(S, TEXT("Step1"), .66f) ? 0 : Share > FBossMoves::Of(S, TEXT("Step2"), .33f) ? 1 : 2; if (FFreshBosses::Knows(S)) R.Surfers->Fresh.LoadBoss(S, Part(One, TEXT("fresh")).Get()); } // it's been here for a while, and looks like it
+		if (S.Info->bBoss) { S.Boss.Act = EBossAct::None; S.Boss.Wait[0] = 5.f; S.Boss.Wait[1] = 6.f; S.Boss.Wait[2] = 7.f; if (const float Share = S.Health / S.MaxHealth; S.Kind) S.Model = Share > FBossMoves::Of(S, TEXT("Step1"), .66f) ? 0 : Share > FBossMoves::Of(S, TEXT("Step2"), .33f) ? 1 : 2; } // it's been here for a while, and looks like it
 		else if (bPlace)
 		{
 			const TSharedPtr<FJsonObject> Board = Part(One, TEXT("board"));
@@ -1352,6 +1356,8 @@ TArray<int32> FRoundSave::PutCrowd(ARoundGame& R, const TSharedPtr<FJsonObject>&
 			if (S.TankSlot != INDEX_NONE && S.Mood == ESurferMood::HitTank) C.TakenSlots.Add(S.TankSlot);
 			else S.TankSlot = INDEX_NONE;
 		}
+		// The newer bosses own their active move, including the busy state outside the ordinary act range.
+		if (FFreshBosses::Knows(S)) C.Fresh.LoadBoss(S, Part(One, TEXT("fresh")).Get());
 		LoadedSurferIds.Add(S.Id);
 	}
 	C.NextId = NextId;

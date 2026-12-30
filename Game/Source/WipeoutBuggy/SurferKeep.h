@@ -67,7 +67,7 @@ namespace SurferKeep
 
 		FBossState& B = S.Boss;
 		int32 Act = int32(B.Act);
-		K(TEXT("act"), Act, 0, int32(EBossAct::Tantrum));
+		if (Act <= int32(EBossAct::Tantrum)) K(TEXT("act"), Act, 0, int32(EBossAct::Tantrum));
 		if (K.Reads()) B.Act = EBossAct(Act);
 		if (B.Act == EBossAct::Show)
 		{
