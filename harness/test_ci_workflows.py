@@ -104,7 +104,11 @@ class WorkflowTests(unittest.TestCase):
                 self.assertEqual(key_after(path, "ignored"), changed, path)
             shapes = key_after("Game/Tools/map_shapes.json", "{}")
             self.assertNotEqual(shapes, changed)
-            self.assertNotEqual(key_after("Game/Tools/maps/Coast.json", "{}"), shapes)
+            scenery = key_after("Game/Tools/round_scenery.csv", "first")
+            self.assertNotEqual(scenery, shapes)
+            moved = key_after("Game/Tools/round_scenery.csv", "second")
+            self.assertNotEqual(moved, scenery)
+            self.assertNotEqual(key_after("Game/Tools/maps/Coast.json", "{}"), moved)
 
     def test_check_always_runs_and_requires_all_four_parts(self):
         self.assertEqual(JOBS["check"]["if"], "always()")
