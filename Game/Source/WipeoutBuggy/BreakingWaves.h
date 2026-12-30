@@ -12,16 +12,17 @@ namespace BreakingWaves
 	inline int32 ExtraPercent = DefaultExtra;
 	inline int32 EasyExtraPercent = DefaultEasyExtra;
 	inline constexpr float ExposedSeconds = 3.f;
-	// From FullWave on several landings ride in one after the other. The waves
-	// before it grow towards that. At 0 % they stay small and far apart.
-	inline constexpr int32 FullWave = 10;
+	// From wave 10 on several landings ride in one after the other, with extra
+	// riders. The waves before it grow towards that: whole packs by FullWave.
+	// At 0 % they stay small and far apart until 10.
+	inline constexpr int32 FullWave = 9;
 	inline constexpr int32 DefaultRise = 100;
 	inline int32 RisePercent = DefaultRise;
 	inline float Grown(int32 Wave)
 	{
-		return Wave >= FullWave ? 1.f : FMath::Clamp((Wave - DefaultStart) * RisePercent * .01f / (FullWave - DefaultStart), 0.f, 1.f);
+		return Wave >= 10 ? 1.f : FMath::Clamp((Wave - DefaultStart) * RisePercent * .01f / (FullWave - DefaultStart), 0.f, 1.f);
 	}
-	inline float Gap(int32 Wave) { return FMath::Lerp(25.f - FMath::Min(Wave, FullWave), 4.f, Grown(Wave)); }
+	inline float Gap(int32 Wave) { return FMath::Lerp(25.f - FMath::Min(Wave, 10), 4.f, Grown(Wave)); }
 	inline int32 Riders(int32 Wave, int32 Count)
 	{
 		return FMath::RoundToInt(FMath::Lerp(float(FMath::Min(Count, 5 + 2 * FMath::Max(Wave - DefaultStart, 0))), float(Count), Grown(Wave)));

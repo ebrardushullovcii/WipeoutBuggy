@@ -1503,12 +1503,12 @@ namespace
 		Expect(ACrowd::bBreakingWaves && ACrowd::bSmallWeapons, "breaking waves and smaller weapons start on");
 		for (int32 W = 6; W < 10; ++W)
 		{
-			Expect(BreakingWaves::Gap(W) > BreakingWaves::Gap(W + 1) && BreakingWaves::Riders(W, 14) < BreakingWaves::Riders(W + 1, 14), "each wave up to 10 brings bigger packs sooner than the one before");
+			Expect(W == 9 || (BreakingWaves::Gap(W) > BreakingWaves::Gap(W + 1) && BreakingWaves::Riders(W, 14) < BreakingWaves::Riders(W + 1, 14)), "each wave up to 9 brings bigger packs sooner than the one before");
 			Expect(BreakingWaves::Riders(W, 3) == 3, "a pack is never bigger than its landing");
 			const TGuardValue<int32> Flat(BreakingWaves::RisePercent, 0);
 			Expect(BreakingWaves::Gap(W) == 25.f - W && BreakingWaves::Riders(W, 14) == FMath::Min(14, 2 * W - 7) && !BreakingWaves::InBurst(W, 1., 1.1), "without the rise the first packs stay small and far apart");
 		}
-		Expect(BreakingWaves::Gap(10) == 4.f && BreakingWaves::Gap(18) == 4.f && BreakingWaves::Riders(10, 14) == 14 && BreakingWaves::InBurst(10, 0., 1.6), "from wave 10 on nothing changes");
+		Expect(BreakingWaves::Gap(9) == 4.f && BreakingWaves::Riders(9, 14) == 14 && BreakingWaves::Gap(10) == 4.f && BreakingWaves::Gap(18) == 4.f && BreakingWaves::Riders(10, 14) == 14 && BreakingWaves::InBurst(10, 0., 1.6), "whole packs from wave 9 on");
 		const TGuardValue<bool> Waves(ACrowd::bBreakingWaves, true);
 		const TGuardValue<int32> FirstWave(BreakingWaves::FirstWave, 24);
 		C.Clear();
