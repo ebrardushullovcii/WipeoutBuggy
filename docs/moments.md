@@ -47,7 +47,7 @@ Everything inside `moment` is optional:
 | `fights`, `seconds` | Whether the wave is on, and for how long already |
 | `rush` | Seconds until the wave's last big push. 0 once it has begun |
 | `car` | `x`, `y`, `z` in Unreal centimeters, `yaw` in degrees, `speed` in m/s, `boost` from 0 to 1. Without `z` it stands on the ground |
-| `surfers` | Up to 700. Either `road` (the first is 0), `along` in meters and `off` in centimeters to the side, or `x`, `y`, `z`. Then `kind` as in `enemies.csv`, `health`, `most` |
+| `surfers` | Up to 1,600. Either `road` (the first is 0), `along` in meters and `off` in centimeters to the side, or `x`, `y`, `z`. Then `kind` as in `enemies.csv`, `health`, `most` |
 | `queue` | Who still comes: `in` seconds, `kind`, `count`, `road`. Without it, the wave's own groups come, minus those that are already due |
 
 **Easiest for a simulation:** give `wave`, towers and weapons, set `fights` to true, leave out `seconds`, `surfers` and `queue`, and say in `after` how many seconds into the wave the picture should be. Then the game plays that wave from its start and fills it by itself.

@@ -106,6 +106,16 @@ class WorkflowTests(unittest.TestCase):
             self.assertNotEqual(shapes, changed)
             self.assertNotEqual(key_after("Game/Tools/maps/Coast.json", "{}"), shapes)
 
+    def test_map_job_compares_checkpoints_and_live_fights_separately(self):
+        steps = JOBS["saves"]["steps"]
+        checkpoint = next(step for step in steps if "--case=defense-maps" in step.get("run", ""))
+        self.assertNotIn("HARNESS_SYNC_PHYSICS", checkpoint.get("env", {}))
+        fight = next(step for step in steps if "--case=continue_minute" in step.get("run", ""))
+        self.assertEqual(fight["env"]["HARNESS_RESUME_MODE"], "endless")
+        self.assertEqual(fight["env"]["HARNESS_RESUME_AT"], "20")
+        self.assertEqual(fight["env"]["HARNESS_SYNC_PHYSICS"], "1")
+        self.assertNotIn("HARNESS_RESUME_MAP", fight["env"])
+
     def test_defense_map_key_tracks_scenery_when_it_arrives(self):
         script = next(step["run"] for step in JOBS["saves"]["steps"] if step.get("id") == "maps")
         with tempfile.TemporaryDirectory() as tmp:

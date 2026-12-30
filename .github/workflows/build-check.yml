@@ -291,7 +291,7 @@ jobs:
     needs: build
     if: needs.build.outputs.needed == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - *fetch
       - *play
@@ -344,6 +344,13 @@ jobs:
             test -s "harness/defense-maps/$map.json"
           done
           harness/build/play saves . harness/defense-maps --case=defense-maps
+
+      - name: Compare another minute after a report during an Endless fight on every map
+        env:
+          HARNESS_SYNC_PHYSICS: '1'
+          HARNESS_RESUME_MODE: endless
+          HARNESS_RESUME_AT: '20'
+        run: harness/build/play saves . harness/defense-maps --case=continue_minute
 
   smoke:
     needs: build
