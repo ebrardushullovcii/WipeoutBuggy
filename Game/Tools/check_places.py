@@ -125,7 +125,9 @@ class Piece:
         low = v[v[:, 2] < self.lo[2] + min(.45, self.size[2] * .22 + .025)]
         # Sample the actual rim, including feet either side of a hollow centre.
         t = np.arange(8) * math.pi / 4
-        return low[np.unique((low[:, :2] @ np.array([np.sin(t), np.cos(t)])).argmax(0))]
+        rim = low[(low[:, :2] @ np.array([np.sin(t), np.cos(t)])).argmax(0)]
+        bottom = low[low[:, 2] < self.lo[2] + .06]
+        return np.vstack((rim, bottom[::max(1, len(bottom)//24)]))
 
 
 class Scene:
@@ -218,7 +220,8 @@ class Scene:
             group = [o for o in group if not o.floor and o.role in ('solid', 'knock', 'prop', 'plant', 'backdrop', 'far')
                      and o.size[2] > .75 and max(o.size[:2]) < 60 and min(o.size[:2]) > .25]
             for a, b in itertools.combinations(group, 2):
-                if (a, b) in seen or a.role == b.role == 'plant':
+                if (a, b) in seen or (a.role == b.role == 'plant' and
+                                       np.linalg.norm(a.base[:2]-b.base[:2]) > .25):
                     continue
                 # Interlocking boulders make cliffs. Windows and trim belong
                 # to their building even if its paint uses another mesh.
@@ -325,8 +328,6 @@ def round_checks(scene, name, markers):
                 scene.flag('no grid approach', key, (x, y, z))
             elif access[0] > int(row.get('FromWave', 1)):
                 scene.flag('opens later', key, (x, y, z), access[0])
-            if table == 'find_spots':
-                z = height[b, a]
             floor, obj = scene.vertical((x, y, z + .3))
             if floor is None or z - floor > (2 if table == 'map_loot_spots' else .5):
                 scene.flag('marker height', key, (x, y, z), z - floor if obj else None)
@@ -358,12 +359,28 @@ def round_checks(scene, name, markers):
         scene.road(points)
 
 
+def box_surface(route, position):
+    """RaceTrack::Around and At on the exported two-metre samples.
+    The marker picks the lane. Its Z is discarded by RaceDirector."""
+    line = np.asarray(route['points'])
+    delta = np.diff(line[:, :2], axis=0)
+    off = position[:2] - line[:-1, :2]
+    t = np.clip((off * delta).sum(1) / (delta ** 2).sum(1).clip(1e-9), 0, 1)
+    side = off - t[:, None] * delta
+    k = np.argmin((side ** 2).sum(1))
+    u = np.linalg.norm(side[k]) * (1 if delta[k, 1]*off[k, 0] >= delta[k, 0]*off[k, 1] else -1)
+    def at(values):
+        return values[k] + t[k] * (values[k+1] - values[k])
+    half = at(route['half'])
+    z = at(line[:, 2]) + u*at(route['bank']) - .095*(u/half)**2
+    return z, u, half
+
+
 def race_checks(scene, layout):
     import route as r
     s = np.arange(0, r.L, .5)
     x, y, t = r.line(s)
     widths = r.racing(s)
-    centre_z = r.grade(s)
     for u in np.arange(-math.ceil(max(widths)), max(widths)+.1, .5):
         on = abs(u) < widths - .25
         z = r.surface(s[on], u)
@@ -382,11 +399,10 @@ def race_checks(scene, layout):
     for key, mark in layout['markers'].items():
         if not key.startswith('Item'):
             continue
-        px, py, pz = np.array(mark['matrix'])[:3, 3]
-        k = np.argmin((x-px)**2 + (y-py)**2 + (centre_z-pz)**2)
-        u = (px-x[k])*np.sin(t[k]) - (py-y[k])*np.cos(t[k])
-        z = float(r.surface(s[k], u))
-        if abs(u) > float(r.racing(s[k])):
+        position = np.array(mark['matrix'])[:3, 3]
+        px, py = position[:2]
+        z, u, half = box_surface(layout['route'], position)
+        if abs(u) > half:
             scene.flag('item off road', key, (px, py, z), u)
         h, o = scene.vertical((px, py, z+1.85), limit=1.55)
         if o:
