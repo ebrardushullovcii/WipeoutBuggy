@@ -289,6 +289,9 @@ def make_race_map():
         return a
 
     mesh_of = {n: EAL.load_asset(f'{RACE}/Tracks/{TRACK}{LONG}/{n}') for n in info}
+    if not LONG:
+        import original_scenery
+        original_scenery.place(TRACK, layout['places'])
     batches, plants, spans, corners = {}, {}, [], []
     for p in layout['places']:
         role, mesh, t = p['role'], mesh_of.get(p['mesh']), transform(p['matrix'])
