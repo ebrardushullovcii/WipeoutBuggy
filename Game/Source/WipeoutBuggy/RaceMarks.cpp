@@ -99,13 +99,18 @@ void FRaceMarks::Fill()
 	};
 
 	FRandomStream Dice(11);
-	const FLinearColor Paint(0.80f, 0.60f, 0.34f), Worn(0.70f, 0.42f, 0.17f), Tread(0.27f, 0.095f, 0.025f);
+	const FLinearColor Paint(0.80f, 0.60f, 0.34f), Worn(0.70f, 0.42f, 0.17f);
+	// Tires leave dark earth on sand. On ice, tiles, carpet and asphalt that would look like little bricks, so there it's the dark blue of a shadow.
+	const FName Name = Track->TrackName;
+	const FLinearColor Tread = Name == "BlackRun" ? FLinearColor(0.055f, 0.07f, 0.30f) : Name == "AbandonShip" ? FLinearColor(0.035f, 0.03f, 0.07f) : FLinearColor(0.27f, 0.095f, 0.025f);
+	// The airport's road brings a middle line and tire tracks of its own.
+	const bool bOwnLines = Name == "FinalBoardingCall";
 	// One lap is enough: all laps lie on the same road.
 	const float Until = Track->Lap > 0.f ? Track->LapFrom + Track->Lap : Track->Length;
 
 	// A dashed line in the middle, a bit crooked and with pieces missing, as if painted by hand long ago.
 	const float Every = 7.f / FMath::Clamp(Many, 0.2f, 2.f);
-	for (float S = 12.f; S < Until - 8.f; S += Every)
+	for (float S = 12.f; S < Until - 8.f && !bOwnLines; S += Every)
 	{
 		const float U = Dice.FRandRange(-0.06f, 0.06f), Lost = Dice.FRand();
 		if (Lost < 0.12f) continue;
@@ -114,7 +119,7 @@ void FRaceMarks::Fill()
 	}
 
 	// Tire tracks: two rows of short dark bars that wander over the road, for a while each.
-	for (float S = 20.f; S < Until - 40.f;)
+	for (float S = 20.f; S < Until - 40.f && !bOwnLines;)
 	{
 		const float Long = Dice.FRandRange(25.f, 60.f), Share = Dice.FRandRange(0.2f, 0.6f) * (Dice.FRand() < 0.5f ? -1.f : 1.f), Drift = Dice.FRandRange(-0.25f, 0.25f);
 		for (float D = 0.f; D < Long && S + D < Until - 8.f; D += 1.1f)
