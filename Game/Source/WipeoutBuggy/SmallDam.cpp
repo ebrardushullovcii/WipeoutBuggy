@@ -4,6 +4,7 @@
 #include "FxField.h"
 #include "GameData.h"
 #include "LootField.h"
+#include "MapKeep.h"
 #include "RoundGame.h"
 #include "SmallSurprises.h"
 #include "TankHats.h"
@@ -59,6 +60,33 @@ public:
 		Sign = OnRoad(Game, 2.f, 430.f); Crate = OnRoad(Game, 1.6f, -330.f); Boss = OnRoad(Game, 1.2f, 120.f);
 		Beaver.Set({ "Beaver", "Checklist", "Whistle" }, "Beaver_Whistle");
 		Shout(Game, TEXT("SAFETY INSPECTION!"), TEXT("Get them before they get a helmet"));
+		return true;
+	}
+
+	virtual bool KeepActive(ARoundGame& Game, FMapKeep& K) override
+	{
+		if (Game.Map().Roads.IsEmpty()) return false;
+		K(TEXT("road"), Road, 0, Game.Map().Roads.Num() - 1);
+		K(TEXT("front"), Front, 0.f, Game.Map().Roads[Road].Length());
+		K(TEXT("height"), Height); K(TEXT("yaw"), Yaw); K(TEXT("age"), Age, 0.f, 600.f); K(TEXT("end"), End, 0.f, 1e9f);
+		K(TEXT("blasts"), Blasts, 0, 3); K(TEXT("given"), Given, 0, 1000); K(TEXT("preview"), bPreview);
+		K(TEXT("sign"), Sign); K(TEXT("crate"), Crate); K(TEXT("boss"), Boss);
+		K.List(TEXT("queue"), Queue, [](FMapKeep& One, FPlace& P)
+		{
+			One.Who(TEXT("who"), P.Id); One(TEXT("seat"), P.Seat, 0, 1000); One(TEXT("in"), P.bIn);
+		}, 256);
+		if (K.Reads())
+		{
+			Beaver.Set({ "Beaver", "Checklist", "Whistle" }, Age >= DamFacts::At(61) ? "Beaver_Point" : "Beaver_Whistle");
+			Beaver.Advance(Age >= DamFacts::At(61) ? Age - DamFacts::At(61) : Age);
+			Queue.RemoveAll([&Game](const FPlace& P)
+			{
+				FSurfer* S = Game.Crowd()->Find(P.Id);
+				if (!S || S->Info->bBoss || S->bOurs) return true;
+				if (P.bIn) { S->Mood = ESurferMood::Held; S->HoldUntil = Game.Crowd()->Clock() + .5; S->HoldClip = S->Clip; }
+				return false;
+			});
+		}
 		return true;
 	}
 

@@ -1264,6 +1264,12 @@ void FRoundSave::SaveCrowd(const ARoundGame& R, const TSharedRef<FJsonObject>& O
 		Tide->KeepRiders(Write);
 		if (Surf->Values.Num()) M->SetObjectField(TEXT("stormRiders"), Surf);
 	}
+	if (ASurprises* Odd = ASurprises::Of(&R))
+	{
+		const auto Active = MakeShared<FJsonObject>();
+		FMapKeep Write(Active, false, &SavedSurferIds);
+		if (Odd->Small.KeepActive(*R.Surfers->Round, Write)) M->SetObjectField(TEXT("activeSurprise"), Active);
+	}
 	if (ADropShow* River = ADropShow::Here(R.GetWorld()))
 	{
 		const auto Regatta = MakeShared<FJsonObject>();
@@ -1713,6 +1719,13 @@ TArray<int32> FRoundSave::PutCrowd(ARoundGame& R, const TSharedPtr<FJsonObject>&
 		for (int32 i = 0; i < LoadedSurferIds.Num(); ++i) if (LoadedSurferIds[i]) Ids.Add(i, LoadedSurferIds[i]);
 		FMapKeep Read(Surf.ToSharedRef(), true, &Ids);
 		Tide->KeepRiders(Read);
+	}
+	if (const auto Active = Part(M, TEXT("activeSurprise"))) if (ASurprises* Odd = ASurprises::Of(&R))
+	{
+		TMap<int32, int32> Ids;
+		for (int32 i = 0; i < LoadedSurferIds.Num(); ++i) if (LoadedSurferIds[i]) Ids.Add(i, LoadedSurferIds[i]);
+		FMapKeep Read(Active.ToSharedRef(), true, &Ids);
+		Odd->Small.KeepActive(R, Read);
 	}
 	if (const auto Regatta = Part(M, TEXT("regatta"))) if (ADropShow* River = ADropShow::Here(R.GetWorld()))
 	{

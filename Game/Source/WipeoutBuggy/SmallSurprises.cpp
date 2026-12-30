@@ -5,6 +5,7 @@
 #include "Dom/JsonObject.h"
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
+#include "MapKeep.h"
 #include "RoundGame.h"
 #include "SmallShapes.h"
 #include "Surprises.h"
@@ -249,8 +250,30 @@ const TCHAR* FSmallSurprises::PointsText() const { const FSmallSurprise* It = No
 
 // ---------------------------------------------------------------- the saved round
 
+bool FSmallSurprises::KeepActive(ARoundGame& Game, FMapKeep& K)
+{
+	if (Game.GetPhase() != ERoundPhase::Fighting) return false;
+	int32 Which = int32(Running);
+	K(TEXT("which"), Which, 0, int32(ESmall::Num));
+	if (Which >= int32(ESmall::Num) || !All[Which] || All[Which]->Map() != Game.MapName()) return false;
+	if (K.Reads())
+	{
+		Prepare(Game, Game.Arms()->Art());
+		if (!bArt[Which]) return false;
+	}
+	if (!All[Which]->KeepActive(Game, K)) return false;
+	if (K.Reads())
+	{
+		Running = ESmall(Which);
+		RunningWave = Game.Wave();
+		RunningWaveStarted = Game.News.WaveStarted;
+	}
+	return true;
+}
+
 void FSmallSurprises::Save(FJsonObject& Into) const
 {
+	Into.SetNumberField(TEXT("smallAskIn"), AskIn);
 	Into.SetNumberField(TEXT("smallDone"), Done);
 	Into.SetNumberField(TEXT("smallWave"), LastWave);
 	Into.SetBoolField(TEXT("smallSwapped"), bSwapped);
@@ -259,6 +282,7 @@ void FSmallSurprises::Save(FJsonObject& Into) const
 void FSmallSurprises::Load(const FJsonObject& From)
 {
 	double V = 0.0;
+	if (From.TryGetNumberField(TEXT("smallAskIn"), V) && FMath::IsFinite(V)) AskIn = float(FMath::Clamp(V, -1., .5));
 	if (From.TryGetNumberField(TEXT("smallDone"), V) && FMath::IsFinite(V)) Done = FMath::RoundToInt32(FMath::Clamp(V, 0.0, 2.0));
 	if (From.TryGetNumberField(TEXT("smallWave"), V) && FMath::IsFinite(V)) LastWave = FMath::RoundToInt32(FMath::Clamp(V, 0.0, 1e6));
 	From.TryGetBoolField(TEXT("smallSwapped"), bSwapped);

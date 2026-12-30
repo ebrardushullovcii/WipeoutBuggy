@@ -53,6 +53,9 @@ namespace SurferKeep
 			if constexpr (requires { Rider.KiteLands; })
 				if (Rider.Info->Name == "KiteSurfer" && Rider.bSwinging) K(TEXT("kiteLands"), Rider.KiteLands, 0.f, 10.f);
 		}(S);
+		int32 Props = S.Props;
+		K(TEXT("props"), Props, 0, 255);
+		if (K.Reads()) S.Props = uint8(Props);
 		int32 Swings = S.RiderSwings;
 		K(TEXT("swings"), Swings, 0, 255);
 		if (K.Reads()) { S.RiderSwings = uint8(Swings); S.WasYaw = S.Yaw; }

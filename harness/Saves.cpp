@@ -4055,6 +4055,31 @@ namespace
 		Expect(S->Pops.Num() == 21, "21 pieces in the air (" + std::to_string(S->Pops.Num()) + ")");
 	}
 
+	static void TestContinueInspection(const std::string&)
+	{
+		UProfile* P = nullptr;
+		auto* R = OpenInWater(TempDir("resume_inspection"), P, "Dam", 9, 1.f);
+		auto* Odd = R ? ASurprises::Of(R) : nullptr;
+		if (!Odd || !P) { Expect(false, "opened the dam"); return; }
+		auto& C = *R->Crowd();
+		C.Clear(); R->SkipQueue();
+		for (int32 i = 0; i < 20; ++i)
+		{
+			auto& S = C.Spawn("Surfer", 0, 120.f + i * .55f, 0.f, 50.f, 0.f);
+			S.bFree = false; S.Mood = ESurferMood::Walk;
+		}
+		Odd->Small.StartNow(*R, ESmall::Inspection);
+		for (int32 i = 0; i < 120; ++i) R->GetWorld()->Step(1.f / 60.f);
+		const int32 Count = HeldNow(*R);
+		Expect(Count >= 10, "the inspection has a queue");
+		const auto Moment = ThroughText(FRoundSave::Snap(*R, *P));
+		Expect(Moment && FRoundSave::Get().LoadOther(*R, *P, Moment.ToSharedRef()) && HeldNow(*R) == Count, "same places in line");
+		for (int32 i = 0; i < 60; ++i) R->GetWorld()->Step(1.f / 60.f);
+		Expect(HeldNow(*R) == Count, "they keep waiting after their original hold would expire");
+		Odd->Small.StopNow(*R);
+		Expect(!HeldNow(*R), "ending the inspection releases its own queue");
+	}
+
 	static void TestContinueRegatta(const std::string&)
 	{
 		UProfile* P = nullptr;
@@ -5531,6 +5556,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "continue_dry_tide", true, TestContinueDryTide },
 		{ "continue_storm_riders", true, TestContinueStormRiders },
 		{ "continue_storm_tide_score", true, TestContinueStormTideScore },
+		{ "continue_inspection", true, TestContinueInspection, "Dam" },
 		{ "continue_regatta", true, TestContinueRegatta, "Redwater" },
 		{ "continue_drop_chests", true, TestContinueDropChests, "Redwater" },
 		{ "continue_chests_on_the_ground", true, TestContinueChestsOnTheGround },

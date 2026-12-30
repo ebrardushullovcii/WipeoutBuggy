@@ -65,6 +65,8 @@ public:
 	virtual void Draw(ARoundGame& Game, FPropArt& Art, FWildArt& Wild) = 0;
 	/** Puts everything back, whatever it was in the middle of. */
 	virtual void Stop(ARoundGame& Game) = 0;
+	/** Resume a running surprise after the crowd has returned. Never repeat Start's rewards. */
+	virtual bool KeepActive(ARoundGame& Game, struct FMapKeep& K) { return false; }
 	/** True while Stop() is called because another round has begun: started again, or loaded. What it still owed belongs to the round that is gone, so nothing is paid. */
 	static inline bool bRoundGone = false;
 	/** Something the player should find while it runs. False without one. */
@@ -149,6 +151,7 @@ public:
 	/** A round is only written down between two waves, when none of them runs. So this is just what already happened. */
 	void Save(FJsonObject& Into) const;
 	void Load(const FJsonObject& From);
+	bool KeepActive(ARoundGame& Game, struct FMapKeep& K);
 	bool Points(FVector& At) const;
 	const TCHAR* PointsText() const;
 
