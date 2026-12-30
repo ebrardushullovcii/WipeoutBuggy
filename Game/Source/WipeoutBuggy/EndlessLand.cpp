@@ -288,24 +288,62 @@ float FEndlessLand::Runway(const FVector2D& At, const FLandMix& Mix) const
 	return Smooth((Mix.ShareOf(Mix.Main) - .5f) / .3f);
 }
 
-bool FEndlessLand::InField(const FVector2D& At) const
+double FEndlessLand::FieldEdge(const FVector2D& At, bool bLanes) const
 {
 	const double X = At.X / 100., Y = At.Y / 100.;
 	constexpr double Square = 60.;
 	const int32 CX = int32(FMath::FloorToDouble(X / Square)), CY = int32(FMath::FloorToDouble(Y / Square));
 	// Lanes between the squares, wide enough for a crowd.
-	if (FMath::Max(FromMiddle(X, Square), FromMiddle(Y, Square)) > 24.) return false;
+	const double Lane = bLanes ? 24. - FMath::Max(FromMiddle(X, Square), FromMiddle(Y, Square)) : 10.;
+	if (Lane <= 0.) return Lane;
 	const float Kind = Roll(CX, CY, SaltField);
-	if (Kind < .3f) return false;
-	if (Kind > .55f) return true;
+	if (Kind < .3f) return -10.;
+	if (Kind > .55f) return FMath::Min(Lane, 10.);
 	// Somebody was here at night: rings, with a round place in the middle.
 	const double Away = FMath::Sqrt(FMath::Square(X - (CX + .5) * Square) + FMath::Square(Y - (CY + .5) * Square));
-	return Away > 21. || (Away > 9. && Away < 14.);
+	return FMath::Clamp(FMath::Min(Lane, FMath::Max(Away - 21., 2.5 - FMath::Abs(Away - 11.5))), -10., 10.);
 }
 
-FLinearColor FEndlessLand::Paint(const FVector2D& At, float HeightCm, const FVector& Up) const
+double FEndlessLand::PisteAt(double X, double Y) const
 {
-	const FLandMix Mix = MixAt(At);
+	const auto Run = [this](double AX, double AY) { return double(Noise(AX / 90., AY / 260., SaltField)); };
+	const double Here = Run(X, Y), DX = (Run(X + 1., Y) - Run(X - 1., Y)) * .5, DY = (Run(X, Y + 1.) - Run(X, Y - 1.)) * .5;
+	return FMath::Clamp(Here / FMath::Max(FMath::Sqrt(DX * DX + DY * DY), .004), -90., 90.);
+}
+
+FLandLook FEndlessLand::LookAt(const FLandMix& Mix, const FVector2D& At, float HeightCm, const FVector& Up) const
+{
+	FLandLook L;
+	const double X = At.X / 100., Y = At.Y / 100.;
+	for (int32 i = 0; i < Mix.Num; ++i)
+	{
+		const FLandZone& Z = Zones[Mix.Zone[i]];
+		const float Share = Mix.Share[i], Over = HeightCm / 100.f - Z.Base;
+		if (Z.AirGravity < .9f) L.DesertMoon.Y += Share;
+		switch (Z.Pattern)
+		{
+		case ELandPattern::Strata:
+			// Sand lies in the valleys, and the wind leaves patches of it on the tops.
+			L.DesertMoon.X += Share;
+			L.Own += Share * Smooth(.5f - (Over - .22f * Z.Mesas - 1.2f * Noise(X / 37., Y / 37., SaltPaint + 1)) / FMath::Max(.3f * Z.Mesas, 1.f)) * Smooth(float(Up.Z - .86) / .08f);
+			break;
+		case ELandPattern::Pistes: L.SnowDeck.X += Share; L.Piste.X = PisteAt(X, Y); break;
+		case ELandPattern::Planks: L.SnowDeck.Y += Share; L.PoolAirport.X = FMath::Clamp(DeckPool(X, Y), -20., 20.); break;
+		case ELandPattern::Airfield: L.PoolAirport.Y += Share; break;
+		case ELandPattern::Fields: if (Share > .55f) L.Piste.Y = FieldEdge(At, false); break;
+		default: break;
+		}
+		if (Z.Pool > -99.f && Z.Pattern != ELandPattern::Pistes)
+		{
+			const float Slope = float(FMath::Sqrt(FMath::Max(0., 1. - Up.Z * Up.Z)) / FMath::Max(Up.Z, .2));
+			L.Own += Share * Smooth((Z.Pool + 1.05f + Slope * 2.f - Over) / (.55f + Slope * 2.f));
+		}
+	}
+	return L;
+}
+
+FLinearColor FEndlessLand::Paint(const FLandMix& Mix, const FVector2D& At, float HeightCm, const FVector& Up, bool bPatterns) const
+{
 	const double X = At.X / 100., Y = At.Y / 100.;
 	const float Patches = .5f * Noise(X / 23., Y / 23., SaltPaint), Cliff = Smooth(float(.90 - Up.Z) / .16f);
 	FLinearColor Sum(0.f, 0.f, 0.f, 0.f);
@@ -315,8 +353,19 @@ FLinearColor FEndlessLand::Paint(const FVector2D& At, float HeightCm, const FVec
 		const float Over = HeightCm / 100.f - Z.Base;
 		const float Tall = FMath::Max(Z.Hills + Z.Dunes + Z.Craters + Z.Mesas * 1.4f + Z.Channels * .5f, 1.f), T = Smooth(.5f + .5f * Over / Tall + Patches);
 		FLinearColor C = FMath::Lerp(Z.Low, Z.High, T);
+		float Grown = 1.f;
+		if (Z.TopFrom > -99.f)
+		{
+			// Grass, darker here and drier there, with an edge that runs in and out.
+			const float Dry = .5f + .5f * Noise(X / 41., Y / 41., SaltPaint + 2);
+			const FLinearColor Grass = FMath::Lerp(FLinearColor(Z.Top.R * .45f, Z.Top.G * .82f, Z.Top.B * .8f), FLinearColor(FMath::Min(Z.Top.R * 1.75f, 1.f), FMath::Min(Z.Top.G * 1.25f, 1.f), Z.Top.B), Dry);
+			Grown = Smooth((Over - Z.TopFrom + 2.2f * Patches) / 1.1f);
+			C = FMath::Lerp(C, Grass, Grown);
+		}
+		if (Z.SpotShare > 0.f) C = FMath::Lerp(C, Z.Spot, Grown * Z.SpotShare * Smooth((Noise(X / 31., Y / 31., SaltPaint + 3) - .12f) / .3f));
+		if (Z.RareShare > 0.f) C = FMath::Lerp(C, Z.Rare, Grown * Z.RareShare * Smooth((Noise(X / 19., Y / 19., SaltPaint + 4) - .38f) / .22f));
 		float Rock = Cliff;
-		switch (Z.Pattern)
+		switch (bPatterns ? Z.Pattern : ELandPattern::Plain)
 		{
 		case ELandPattern::Strata:
 		{
@@ -372,7 +421,7 @@ FLinearColor FEndlessLand::Paint(const FVector2D& At, float HeightCm, const FVec
 		default: break;
 		}
 		C = FMath::Lerp(C, Z.Steep, Rock);
-		if (Z.Pool > -99.f)
+		if (Z.Pool > -99.f && (bPatterns || Z.Pattern == ELandPattern::Pistes))
 		{
 			const float Above = Over - Z.Pool, Enough = Smooth((Mix.Share[i] - .4f) / .3f);
 			// Wet ground at the shore, about as wide on a steep one as on a flat one, or it would fall between the points of the ground.

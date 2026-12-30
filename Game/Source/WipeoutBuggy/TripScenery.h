@@ -14,9 +14,11 @@ struct FLandModel
 		/** Falls over when the car hits it. */
 		Small,
 		/** Small ones in close rows. */
-		Field
+		Field,
+		/** Grass and flowers in little groups. They only bend. */
+		Tuft
 	};
-	enum class EWhere : uint8 { Any, Dry, Shore, Level, Lane, Field, Verge, Belt };
+	enum class EWhere : uint8 { Any, Dry, Shore, Level, Lane, Field, Verge, Belt, Grass };
 	FName Name, Prize;
 	FString DisplayName;
 	int32 Zone = 0;
@@ -59,5 +61,5 @@ private:
 	TSharedPtr<const FEndlessLand> Land;
 	TArray<FLandModel> All;
 	/** The models of each zone, by kind. */
-	TArray<TArray<int32>> Of[4];
+	TArray<TArray<int32>> Of[5];
 };
