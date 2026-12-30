@@ -1201,9 +1201,12 @@ namespace
 		const auto Has = [&] { return FMath::IsNearlyEqual(FRaceData::Get().PaceOf(Drain, true), 1.23f, .001f) && FMath::IsNearlyEqual(FRaceData::Get().HelpOf(Drain, true), .7f, .001f) && FMath::IsNearlyEqual(FRaceData::Get().WaitOf(Drain), .35f, .001f); };
 		Expect(Has(), "what F1 says is what the rivals drive by");
 		FTuneLine& Bumper = Line(P, TEXT("RaceBumperUpgradeHelp"));
+		FTuneLine& Dragster = Line(P, TEXT("RaceDragsterUpgradeHelp"));
 		Bumper.Set(50.);
+		Dragster.Set(75.);
 		const FRaceData& Data = FRaceData::Get();
 		Expect(FMath::IsNearlyEqual(Data.HelpOf(Drain, true, "BumperCar"), .35f) && FMath::IsNearlyEqual(Data.HelpOf(Drain, true, "Buggy"), .7f), "the bumper car gets its share of the edited course setting without changing the Buggy");
+		Expect(FMath::IsNearlyEqual(Data.HelpOf(Drain, true, "Dragster"), .525f), "the Dragster has its own share independent of the Bumper car");
 		FRaceHunt Hunt;
 		Hunt.Reset(18.f, 18.f, 0.f);
 		Hunt.Help = Data.HelpOf(Drain, true, "BumperCar");
@@ -1211,6 +1214,7 @@ namespace
 		Hunt.SetCarTop(18.f, 18.f, 1.f);
 		Expect(Hunt.Copied() < 1.f && FMath::IsNearlyEqual(Hunt.Copied(), 1.f - .35f * Data.Rule("UpgradeEdge")), "the full bumper car still gets an advantage");
 		P->Reset(Bumper);
+		P->Reset(Dragster);
 		Expect(FMath::IsNearlyEqual(FRaceData::Get().PaceOf(Drain, false), FRaceData::Get().PlainPace(Drain, false), .0001f), "the race's usual length keeps its own number");
 		P->Save();
 		const auto Reset = [&](UTunePanel* Of)
