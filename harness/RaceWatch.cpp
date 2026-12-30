@@ -4,6 +4,7 @@
 #include "BuggyTuning.h"
 #include "RaceDirector.h"
 #include "RaceGameMode.h"
+#include "RaceRival.h"
 #include "RaceTrack.h"
 #include "RaceWatch.h"
 #include <cmath>
@@ -22,6 +23,66 @@ namespace
 }
 
 void FRaceWatch::Event(const char* Kind, float T, float S) { Join(Events, Say("[%.2f,%.1f,\"%s\"]", T, S, Kind)); }
+
+namespace
+{
+	/** How far two boxes are inside each other sideways, in cm: the shortest way out along their four sides. 0 when they are apart or one is above the other. */
+	double Depth(const UPrimitiveComponent* A, const UPrimitiveComponent* B)
+	{
+		const FSolid* Sa = A->Solid(); const FSolid* Sb = B->Solid(); if (!Sa || !Sb || Sa->Boxes.empty() || Sb->Boxes.empty()) return 0.;
+		const FQuat Qa = A->GetComponentQuat(), Qb = B->GetComponentQuat(); const FVector Ha = Sa->Boxes[0].Half, Hb = Sb->Boxes[0].Half, D = B->GetComponentLocation() - A->GetComponentLocation();
+		const auto Reach = [](const FQuat& Q, const FVector& H, const FVector& N) { return H.X * FMath::Abs(Q.GetAxisX() | N) + H.Y * FMath::Abs(Q.GetAxisY() | N) + H.Z * FMath::Abs(Q.GetAxisZ() | N); };
+		double Least = 1e9;
+		for (const FVector& N : { Qa.GetAxisX(), Qa.GetAxisY(), Qb.GetAxisX(), Qb.GetAxisY(), Qa.GetAxisZ(), Qb.GetAxisZ() })
+		{
+			const double In = Reach(Qa, Ha, N) + Reach(Qb, Hb, N) - FMath::Abs(D | N); if (In <= 0.) return 0.;
+			if (FMath::Abs(N.Z) < 0.7) Least = FMath::Min(Least, In);
+		}
+		return Least;
+	}
+}
+
+void FRaceWatch::EndOverlap(int32 Id)
+{
+	FOverlap& P = Pairs[Id]; if (!P.bIn) return; P.bIn = false;
+	// Rival, second and station it began, seconds, deepest in cm, m/s towards each other as it began, had the rival just stopped being a ghost, share of the time the contact pushed them together and not apart.
+	if (P.Seconds > 0.25f) Join(Inside, Say("[\"%s\",%.2f,%.1f,%.2f,%.1f,%.1f,%d,%.2f]", P.Name.c_str(), P.From, P.S, P.Seconds, P.Deepest, P.Closing, P.bWasGhost ? 1 : 0, P.Together / float(FMath::Max(P.Frames, 1))));
+	if (P.Seconds > FMath::Max(LongestSeconds, 1.f)) { LongestSeconds = P.Seconds; Longest.clear(); for (const std::string& R : P.Rows) Join(Longest, R); }
+	P.Rows.clear();
+}
+
+void FRaceWatch::Overlaps(const TArray<FRacer>& All, const FRacer& Me, float T, float Dt)
+{
+	const auto* Mine = Cast<UPrimitiveComponent>(Me.Car->GetRootComponent()); Pairs.resize(All.Num());
+	for (const FRacer& X : All)
+	{
+		if (X.bPlayer || !X.Rival) continue;
+		FOverlap& P = Pairs[X.Id]; const auto* Theirs = Cast<UPrimitiveComponent>(X.Rival->GetRootComponent());
+		const bool bGhost = Theirs->GetCollisionResponseToChannel(ECC_Vehicle) != ECR_Block, bOff = X.Fall > 0.f || Me.Fall > 0.f || bGhost;
+		const double In = bOff ? 0. : Depth(Mine, Theirs); const FVector Way = (Mine->GetComponentLocation() - Theirs->GetComponentLocation()).GetSafeNormal2D();
+		double Apart = 0., Together = 0.;
+		for (const FPairPush& J : Pushes)
+		{
+			const double Out = J.Of == Mine && J.From == Theirs ? (J.Push | Way) : J.Of == Theirs && J.From == Mine ? -(J.Push | Way) : 0.; (Out > 0. ? Apart : Together) += FMath::Abs(Out) * 0.01;
+		}
+		const FVector Off = Theirs->GetComponentQuat().UnrotateVector(Mine->GetComponentLocation() - Theirs->GetComponentLocation());
+		const float Closing = float(-(Me.State().Velocity - X.State().Velocity) | Way) * 0.01f;
+		const FBuggyInput A = Me.Car->GetInput(), B = X.Rival->Input;
+		// Second, where the player's car is seen from the rival (ahead, right, up, in cm), how it's turned to it, cm inside each other, km/h of both, m/s towards each other, gas and steering of both, kg m/s apart and together in this frame.
+		std::string Row = Say("[%.3f,%.0f,%.0f,%.0f,%.0f,%.1f,%.1f,%.1f,%.2f,%.2f,%.2f,%.2f,%.2f,%.0f,%.0f]", T, Off.X, Off.Y, Off.Z, FMath::FindDeltaAngleDegrees(float(Theirs->GetComponentRotation().Yaw), float(Mine->GetComponentRotation().Yaw)), In,
+			Me.State().Velocity.Size() * 0.036, X.State().Velocity.Size() * 0.036, Closing, A.Throttle, A.Steer, B.Throttle, B.Steer, Apart, Together);
+		if (In > 12. && !P.bIn) { P.bIn = true; P.From = T; P.S = Me.Spot.S; P.Seconds = P.Deepest = 0.f; P.Together = P.Frames = 0; P.Closing = Closing; P.bWasGhost = P.bGhost; P.Name = ToUtf8(*X.Row.Title); P.Rows = P.Before; P.Until = T; }
+		if (P.bIn)
+		{
+			// Bouncing out for a moment doesn't end it.
+			if (In > 4.) P.Until = T;
+			P.Seconds = P.Until - P.From; P.Deepest = FMath::Max(P.Deepest, float(In)); ++P.Frames; P.Together += Together > Apart; if (P.Rows.size() < 300) P.Rows.push_back(Row);
+			if (bOff || T - P.Until > 0.3f) EndOverlap(X.Id);
+		}
+		P.bGhost = bGhost; P.Before.push_back(std::move(Row)); if (P.Before.size() > 60) P.Before.erase(P.Before.begin());
+	}
+	Pushes.clear();
+}
 
 void FRaceWatch::Crawl(UWorld* W, const FRacer& Me, float T)
 {
@@ -71,6 +132,8 @@ void FRaceWatch::Step(UWorld* W, float Dt)
 		F.Air = 0.f;
 	}
 	const FRacer* Me = Race->GetPlayer();
+	if (!GPairPushes) GPairPushes = &Pushes;
+	if (Me && !Me->bFinished) Overlaps(All, *Me, T, Dt);
 	if (Me && !Me->bFinished)
 	{
 		if (Top.empty()) { const UBuggyTuning& U = Me->Car->Tuning(); Top = Say("\"top\":%.2f,\"boost_top\":%.2f", U.TopSpeed, U.BoostTopSpeed); }
@@ -102,8 +165,9 @@ void FRaceWatch::Step(UWorld* W, float Dt)
 	}
 }
 
-void FRaceWatch::Save(const std::string& File) const
+void FRaceWatch::Save(const std::string& File)
 {
+	for (int32 i = 0; i < int32(Pairs.size()); ++i) EndOverlap(i);
 	if (Road.empty()) return;
-	std::ofstream(File) << "{" << Road << (Top.empty() ? "" : ",") << Top << ",\"who\":[" << Who << "],\"at\":[" << Samples << "],\"air\":[" << Air << "],\"events\":[" << Events << "],\"slow\":[" << Slow << "],\"missed_end\":" << (bMissed ? "true" : "false") << "}";
+	std::ofstream(File) << "{" << Road << (Top.empty() ? "" : ",") << Top << ",\"who\":[" << Who << "],\"at\":[" << Samples << "],\"air\":[" << Air << "],\"events\":[" << Events << "],\"slow\":[" << Slow << "],\"inside\":[" << Inside << "],\"inside_steps\":[" << Longest << "],\"missed_end\":" << (bMissed ? "true" : "false") << "}";
 }

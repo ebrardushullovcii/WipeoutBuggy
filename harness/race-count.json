@@ -1,12 +1,12 @@
 {
   "note": "What .github/workflows/race-count.yml counts. A push that changes this file on any branch but next and main starts it. file: a track in the draft release race-films. code: a commit that gets merged into this branch first, or nothing. again: another number counts the same once more. See docs/harness.md.",
-  "again": 6,
+  "again": 8,
   "races": 160,
   "player": "average",
   "cars": ["Buggy:new", "Buggy:full"],
   "versions": [
-    { "name": "Short Cut 4170 m", "track": "ShortCut", "file": "race_ShortCut.tar.gz", "metres": 4170, "route": "art/race-corn/source/route.py", "code": "337be0b1e049f5659929d855e4628dd6ba2d0fa2" },
-    { "name": "Salt Rush today", "track": "SaltRush", "file": "race_SaltRush.tar.gz", "cars": ["Buggy:new"] }
+    { "name": "Salt Rush today", "track": "SaltRush", "file": "race_SaltRush.tar.gz", "cars": ["Buggy:new"] },
+    { "name": "Salt Rush 4140 m", "track": "SaltRush", "file": "race_SaltRush.tar.gz", "metres": 4140, "route": "art/race-coast/source/route.py" }
   ],
   "scenarios": []
 }
