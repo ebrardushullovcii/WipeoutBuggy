@@ -14,6 +14,7 @@ struct FTideBoard
 	Tide::Point Cursor{ 530, 367 };
 	bool bSetup = true, bPaused = false, bMerge = false, bAuto = false, bStick = false, bSaved = true;
 	float Delay = 0, Toast = 0;
+	FVector2f Stick = FVector2f::ZeroVector;
 	FString Message;
 	static inline bool bAll = false;
 	static inline Tide::Rules Settings;
@@ -39,6 +40,7 @@ struct FTideBoard
 	void Back(SMenuScreens& M);
 	bool Press(SMenuScreens& M, FKey Key);
 	void Step(FVector2f D);
+	void Shift(FVector2f By);
 	void Tell(const FString& Words) { Message = Words; Toast = 2.2f; }
 	bool Unlocked(int Which) const;
 	void Save();

@@ -28,7 +28,7 @@ function Start-Menu([string]$t) {
   # F3's question and its pause come from the play log's clock, and that only runs in a test that asks for it.
   if ($t -eq 'kept') { $a += '-PlayLog' }
   if ($t -eq 'real') { $a += '-benchmark', '-UseFixedTimeStep', '-FPS=30' }
-  if ($t -eq 'film') { $a += '-benchmark', '-UseFixedTimeStep', '-FPS=60', "-MenuVideo=$Video", "-FFmpeg=$FFmpeg" }
+  if ($t -in 'film', 'tidefilm') { $a += '-benchmark', '-UseFixedTimeStep', '-FPS=60', "-MenuVideo=$Video", "-FFmpeg=$FFmpeg" }
   $log = Join-Path $Game "Saved\Logs\menus-$Tag-$t.log"
   if (Test-Path -LiteralPath $log) { Remove-Item -LiteralPath $log }
   $result = "$log.json"
@@ -36,7 +36,7 @@ function Start-Menu([string]$t) {
   $a += "-MenuResult=$result"
   $job = if ($Exe) { Start-Tool $Exe ($a + "-abslog=$log") "menus-$t" }
   else { Start-Tool "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" (@($Project, '-game') + $a + "-abslog=$log") "menus-$t" }
-  [pscustomobject]@{ Test = $t; Process = $job.Process; Log = $log; Until = (Get-Date).AddMinutes($(if ($t -in 'film', 'real') { 20 } else { 4 })); Tries = 1 }
+  [pscustomobject]@{ Test = $t; Process = $job.Process; Log = $log; Until = (Get-Date).AddMinutes($(if ($t -in 'film', 'real', 'tidefilm', 'tidewin', 'tidelose') { 20 } else { 4 })); Tries = 1 }
 }
 
 function Test-Result($Job) {

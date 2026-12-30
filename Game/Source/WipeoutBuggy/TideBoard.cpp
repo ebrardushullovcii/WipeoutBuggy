@@ -102,6 +102,8 @@ void FTideBoard::Update(SMenuScreens& M, float Dt)
 		if (const UTunePanel* F1 = M.Owner->GetGameInstance()->GetSubsystem<UTunePanel>(); F1 && F1->IsOpen()) return;
 	Game.Tune = Settings;
 	Toast -= Dt;
+	Stick = M.Owner.IsValid() ? FVector2f(M.Owner->GetInputAnalogKeyState(EKeys::Gamepad_LeftX), -M.Owner->GetInputAnalogKeyState(EKeys::Gamepad_LeftY)) : FVector2f::ZeroVector;
+	if (Stick.Size() > .2f && !Game.Finished()) Shift(Stick * Stick.Size() * 900.f * Dt);
 	if (Game.Finished() || bPaused) return;
 	const Tide::Phase Was = Game.State;
 	const int Lives = Game.Life;
@@ -129,9 +131,15 @@ void FTideBoard::PointAt(SMenuScreens& M)
 
 void FTideBoard::Step(FVector2f D)
 {
+	// The menus turn the stick into single steps. Here it glides instead, in Update, and only arrow keys and the D-pad step.
+	if (Stick.Size() < .45f) Shift(D * 32);
+}
+
+void FTideBoard::Shift(FVector2f By)
+{
 	bStick = true;
-	Cursor.X = FMath::Clamp(Cursor.X+D.X*32,112.f,1376.f);
-	Cursor.Y = FMath::Clamp(Cursor.Y+D.Y*32,165.f,928.f);
+	Cursor.X = FMath::Clamp(Cursor.X+By.X,112.f,1376.f);
+	Cursor.Y = FMath::Clamp(Cursor.Y+By.Y,165.f,928.f);
 }
 
 void FTideBoard::Pick(int Type)
