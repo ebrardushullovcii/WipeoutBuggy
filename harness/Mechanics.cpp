@@ -1342,6 +1342,40 @@ namespace
 		}
 	}
 
+	static void TestFullLandings()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		if (!OpenCleanCoast(Round, Car, 53) || !Round || !Car) return;
+		const TGuardValue<float> Room(ARoundGame::LandingTry, 10.f);
+		Round->SkipTo(26);
+		Round->StartWave();
+		Round->SkipQueue();
+		ACrowd& C = *Round->Crowd();
+		const int32 Open = Round->RoadsOpen();
+		Expect(Open > 1, "several landings to choose from");
+		for (int32 i = 0; i < Open; ++i) C.Spawn("Surfer", i, 3.f, 0.f, 1.f, 1.f);
+		Round->Queue.Add({ C.Clock(), "Surfer", 10, 0 });
+		Round->Fight(.05f);
+		Expect(Round->Queue.Num() == 1 && Round->Queue[0].bLooked, "a blocked group remembers checking the landings");
+		const int32 Seed = Round->Dice.GetCurrentSeed();
+		Round->Fight(.05f);
+		Expect(Round->Queue.Num() == 1 && Round->Dice.GetCurrentSeed() == Seed, "waiting another step does not reroll the landing");
+		RoundClock::SendHome(C);
+		Round->Fight(.05f);
+		Expect(!Round->QueueLeft() && C.Alive() == 10, "the whole group lands when there is room");
+
+		// Use the dam's real roads without needing the dam's art on the test machine.
+		FRoadMap Dam;
+		if (!Dam.Load("Dam") || Dam.Roads.Num() < 3) { Expect(false, "loaded the dam roads"); return; }
+		const TGuardValue<const FRoadMap*> Map(C.Map, &Dam);
+		const FVector2f Shared = Dam.Roads[2].At(57.f);
+		for (FSurfer& S : C.Surfers) S.Pos = FVector(Shared.X, Shared.Y, 0.);
+		TArray<int32> Full;
+		C.FullestAtLandings(Full);
+		Expect(Full[0] == 10 && Full[2] == 10 && Full[1] == 0,
+			"a crowd within 75 metres of two landings counts once for each");
+	}
+
 	/** A parked, unarmed car on Coast, coming back from building in a live wave. */
 	static void TestRiderReturn()
 	{
@@ -3864,6 +3898,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "ride_in_retry", TestRideInRetry },
 		{ "breaking_wave", TestBreakingWave },
 		{ "rider_attack", TestRiderAttack },
+		{ "full_landings", TestFullLandings },
 		{ "rider_return", TestRiderReturn },
 		{ "OriginalGrounds", TestOriginalGrounds },
 		{ "car_tricks_base_5", TestAllCarTricksGroup1 },

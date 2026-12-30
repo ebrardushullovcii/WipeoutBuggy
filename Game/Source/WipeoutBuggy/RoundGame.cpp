@@ -737,9 +737,10 @@ void ARoundGame::Fight(float Dt)
 			for (int32 q = 0, Asked = 0; q < Queue.Num() && Asked < 60 && Queue[q].At <= SpawnNow && Surfers->Alive() < Most;)
 			{
 				++Asked;
-				FGroup G = Queue[q];
-				const FEnemyInfo& Kin = FGameData::Get().Enemy(G.Enemy);
-				if (Full.Num() && !Kin.bBoss && !Kin.bFlies && !LandingFor(G, Full, Room)) { ++q; continue; }
+				const FEnemyInfo& Kin = FGameData::Get().Enemy(Queue[q].Enemy);
+				// A waiting group must remember it already looked for the car, even when every landing was full.
+				if (Full.Num() && !Kin.bBoss && !Kin.bFlies && !LandingFor(Queue[q], Full, Room)) { ++q; continue; }
+				const FGroup G = Queue[q];
 				Queue.RemoveAt(q, 1, EAllowShrinking::No);
 				const FWaveInfo& W = Waves[WaveNow - 1];
 				const FEnemyInfo& Who = FGameData::Get().Enemy(G.Enemy);
