@@ -19,6 +19,7 @@ from scipy.spatial import cKDTree
 
 JUMP, RAMP, GAP = 1.64, 1.35, 1.
 NEAR, FAR = 26., 72.   # metres from the middle of the road: up to the first everything keeps its place beside it, from the second on the land grows evenly
+TALL = 100., 300.     # metres from the road from where on what is far away gets taller too, up to as much as the land grows. Else mountains shrink on the horizon
 CREST = 17.            # half the length of a small crest, as in the tracks' route.py
 soft = lambda a, b, x: (lambda u: u * u * (3 - 2 * u))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
 
@@ -92,15 +93,16 @@ class Plan:
         if self.lap: new = self.close_laps(s, new)
         self.new_length = self.at(self.length); self.even = self.new_length / self.length
         self.anchor = old[np.argmin(abs(s))]
-        self.lines = [Line(s, old, new, f)]
+        self.lines = [Line(s, old, new, f)]; self.lines[0].z = np.interp(s, at, pts[:, 2])
         for c in r['cuts']:
             p = np.array(c['points'])[:, :2]; l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]; q = np.arange(0, l[-1], 1.); q = np.r_[q, l[-1]]
             o = np.stack([np.interp(q, l, p[:, i]) for i in (0, 1)], 1); a, b = (np.array([np.interp(v, s, new[:, i]) for i in (0, 1)]) for v in (c['start'], c['end']))
             a0, b0 = (np.array([np.interp(v, s, old[:, i]) for i in (0, 1)]) for v in (c['start'], c['end']))
             # A straight line keeps being one: along it by as much as its ends moved apart, and across it not at all.
             u = b0 - a0; far = u @ u; t = (o - a0) @ u / far; rest = o - a0 - t[:, None] * u
-            self.lines.append(Line(q, o, a + t[:, None] * (b - a) + rest, np.full(len(q), np.linalg.norm(b - a) / math.sqrt(far))))
+            self.lines.append(Line(q, o, a + t[:, None] * (b - a) + rest, np.full(len(q), np.linalg.norm(b - a) / math.sqrt(far)))); self.lines[-1].z = np.interp(q, l, np.array(c['points'])[:, 2])
         self.old_crests = [(float(a), float(h)) for a, h in crests]; self.new_crests = self.lay_crests(r)
+        self.levels = np.concatenate([l.z[::4] for l in self.lines]); self.tree = cKDTree(np.concatenate([l.p for l in self.lines]))
         self.nodes = np.concatenate([l.p[::4] for l in self.lines]); self.moves = np.concatenate([l.to[::4] - self.big(l.p[::4]) for l in self.lines])
 
     # ---------------------------------------------------------------- laps: one long line that comes by the same places again
@@ -174,6 +176,10 @@ class Plan:
         return sum((h * np.clip(1 - abs(l - a * far) * much / (15. * JUMP), 0, 1) ** 1.35 for a, h in self.more.get('cut_hops', {}).get(str(k % (len(self.lines) // 2) if self.lap else k), ())), np.zeros(np.shape(l)))
 
     # ---------------------------------------------------------------- the land around it
+    def taller(self, p):
+        """How much taller something is than before, by its distance from any road."""
+        return 1 + max(self.even - 1, 0) * soft(*TALL, self.tree.query(np.asarray(p, float)[..., :2])[0])
+
     def move(self, p, normals=None):
         p = np.asarray(p, float); out = p.copy(); n = None if normals is None else np.asarray(normals, float).copy()
         for a in range(0, len(p), 3000):
@@ -197,10 +203,12 @@ class Plan:
                 else: np.add.at(high, r, w * f * self.lift_cut(k - 1, mix(c.s)))
             total = np.maximum(down, 1e-30); f = np.where(down > 0, share / total, 0)
             w = 1 / (((q[:, None] - self.nodes[None]) ** 2).sum(2) + 4.) ** 2; even = self.big(q) + (w @ self.moves) / w.sum(1)[:, None]
-            out[a:a + m, :2] = np.where(down[:, None] > 0, up / total[:, None], 0) + (1 - f)[:, None] * even; out[a:a + m, 2] += np.where(down > 0, high / total, 0)
+            out[a:a + m, :2] = np.where(down[:, None] > 0, up / total[:, None], 0) + (1 - f)[:, None] * even;
+            # Only what rises above the road: water and valleys stay at their height
+            k = self.taller(q); out[a:a + m, 2] += np.where(down > 0, high / total, 0) + np.maximum(p[a:a + m, 2] - (w @ self.levels) / w.sum(1), 0) * (k - 1)
             if n is not None:
                 g = n[a:a + m]; t = along / np.maximum(np.linalg.norm(along, axis=1), 1e-9)[:, None]; less = np.where(down > 0, squeeze / total, 0)
-                g[:, :2] -= t * ((g[:, :2] * t).sum(1) * less)[:, None]; g[:, :2] *= (1 - (1 - f) * (1 - 1 / self.even))[:, None]
+                g[:, :2] -= t * ((g[:, :2] * t).sum(1) * less)[:, None]; g[:, :2] *= ((1 - (1 - f) * (1 - 1 / self.even)) * k)[:, None]
                 n[a:a + m] = g / np.maximum(np.linalg.norm(g, axis=1), 1e-9)[:, None]
         return out if n is None else (out, n)
 
@@ -331,6 +339,8 @@ def main():
     more = extra(plan, L, o.source, rest, at)
     for p, q in zip(rest, new):
         for i in range(3): p['matrix'][i][3] = float(q[i])
+    for p, k in zip(rest, plan.taller(at)):
+        if k > 1.001: p['matrix'][:3] = [[float(v * k) for v in r[:3]] + r[3:] for r in p['matrix'][:3]]
     L['places'] += more; print(len(rest), 'things moved,', len(more), 'added')
     marks = L['markers']; names = list(marks); q = plan.move(base([marks[n] for n in names]))
     for n, v in zip(names, q):
