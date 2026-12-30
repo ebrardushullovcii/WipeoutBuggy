@@ -563,9 +563,9 @@ void SRaceScreens::Pause(const FPainter& P) const
 		P.Plate(EPlate::Navy, At, { 760, 190 });
 		P.Text(bLeave ? TEXT("Leave the race?") : TEXT("Race again from the start?"), At + FVector2f(380, 32), EFont::Sign, 44, Cream, EAlign::Center);
 		P.Text(TEXT("This race won't count."), At + FVector2f(380, 108), EFont::Bold, 31, Cream, EAlign::Center);
-		Buttons = { { "Resume", TEXT("Keep racing"), EPlate::Mustard, [Self] { Self->Asking = EAsk::Nothing; } }, bLeave ? FButton{ "Leave", TEXT("Back to the menu"), EPlate::Red, [C] { C->Leave(); } } : FButton{ "Leave", TEXT("Race again"), EPlate::Red, [C] { C->Again(); } } };
+		Buttons = { { "Resume", TEXT("Keep racing"), EPlate::Mustard, [Self] { Self->PausePage(EAsk::Nothing); } }, bLeave ? FButton{ "Leave", TEXT("Back to the menu"), EPlate::Red, [C] { C->Leave(); } } : FButton{ "Leave", TEXT("Race again"), EPlate::Red, [C] { C->Again(); } } };
 	}
-	else Buttons = { { "Resume", TEXT("Keep racing"), EPlate::Mustard, [C] { C->Stop(false); } }, { "Settings", TEXT("Settings"), EPlate::Navy, [Self, C] { Self->Settings.Open(C); } }, { "Again", TEXT("Race again"), EPlate::Teal, [Self] { Self->Asking = EAsk::Again; Self->Spots.Focus("Resume"); } }, { "Leave", TEXT("Leave race"), EPlate::Navy, [Self] { Self->Asking = EAsk::Leave; Self->Spots.Focus("Resume"); } } };
+	else Buttons = { { "Resume", TEXT("Keep racing"), EPlate::Mustard, [C] { C->Stop(false); } }, { "Settings", TEXT("Settings"), EPlate::Navy, [Self, C] { Self->Settings.Open(C); } }, { "Again", TEXT("Race again"), EPlate::Teal, [Self] { Self->PausePage(EAsk::Again); } }, { "Leave", TEXT("Leave race"), EPlate::Navy, [Self] { Self->PausePage(EAsk::Leave); } } };
 	float Y = bAsk ? 500.f : 270.f;
 	for (const FButton& B : Buttons)
 	{
@@ -733,7 +733,7 @@ bool SRaceScreens::Press(const FKey& K)
 	if (K == EKeys::Enter || K == EKeys::Gamepad_FaceButton_Bottom) { Spots.Act(); return true; }
 	if (Owner.IsValid() && Owner->IsStopped() && (K == EKeys::Escape || K == EKeys::Gamepad_FaceButton_Right || K == EKeys::Gamepad_Special_Right))
 	{
-		if (Asking != EAsk::Nothing) Asking = EAsk::Nothing; else Owner->Stop(false);
+		if (Asking != EAsk::Nothing) PausePage(EAsk::Nothing); else Owner->Stop(false);
 		return true;
 	}
 	// The result: back to the menus, like after a round

@@ -41,7 +41,7 @@ public:
 	/** The hint about looking behind, by its name in the settings file. It comes once, in the first race. */
 	static constexpr const TCHAR* BehindHint = TEXT("LookBehind");
 
-	void Paused(bool bAskAgain = false) { Asking = bAskAgain ? EAsk::Again : EAsk::Nothing; Spots.Focus("Resume"); }
+	void Paused(bool bAskAgain = false) { PausePage(bAskAgain ? EAsk::Again : EAsk::Nothing); }
 
 private:
 	/** Streaks that run from the middle of the picture to its edges while it goes fast. Under every sign. */
@@ -85,6 +85,7 @@ private:
 	mutable FRaceSettings Settings;
 	/** What the pause menu wants to be sure about. */
 	enum class EAsk : uint8 { Nothing, Leave, Again } Asking = EAsk::Nothing;
+	void PausePage(EAsk To) { Asking = To; Spots.ForgetButtons(); Spots.Focus("Resume"); }
 	FVector2f MouseAt = FVector2f(-1.f, -1.f);
 	float W = 1920, H = 1080, Dt = 0, ShownBoost = 0;
 	double Now = 0;

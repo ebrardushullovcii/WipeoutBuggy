@@ -63,6 +63,7 @@
 #include "RaceWatch.h"
 #include "CarModels.h"
 #include "RaceController.h"
+#include "RaceScreens.h"
 #include "RaceSettings.h"
 #include "RacePlane.h"
 #include "RaceTrack.h"
@@ -2713,6 +2714,18 @@ namespace
 		W->Player_ = PC;
 		PC->PauseForPad();
 		Expect(PC->IsStopped() && PC->LostPad(), "Race: no disconnect notice");
+		SRaceScreens Panel;
+		Panel.Construct(SRaceScreens::FArguments(), PC);
+		Panel.Paused(true);
+		FSlateWindowElementList Elements;
+		FGeometry Geometry;
+		Sign::FPainter Paint(Elements, Geometry, 0, true);
+		Panel.Spots.Begin(); Panel.Pause(Paint); Panel.Spots.End();
+		Panel.Step(FVector2f(0, 1));
+		Expect(Panel.Spots.Is("Leave"), "Race: focused the restart confirmation");
+		Panel.Press(EKeys::Gamepad_FaceButton_Right);
+		Panel.Press(EKeys::Gamepad_FaceButton_Bottom);
+		Expect(PC->IsStopped() && PC->LostPad(), "Race: cancelling then pressing A before repaint cannot restart the race");
 		PC->bPadNow = true;
 		PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::LeftMouseButton, IE_DoubleClick, 1.f));
 		Expect(!PC->UsingGamepad(), "Race: second mouse click ignored");
