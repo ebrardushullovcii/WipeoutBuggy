@@ -53,6 +53,13 @@ class WorkflowTests(unittest.TestCase):
                         self.assertTrue(step["if"].startswith(
                             "github.event_name == 'push' && github.ref == 'refs/heads/next' && "))
 
+    def test_races_are_counted_only_on_branches_made_for_it(self):
+        # Merging next into any other branch brings a changed list along, and must not start a count there.
+        flow = workflow("count-races.yml")
+        self.assertEqual(flow["name"], "Count races")
+        self.assertEqual(flow["on"]["push"], {"branches": ["count/**"], "paths": ["harness/race-count.json"]})
+        self.assertEqual(set(flow["on"]), {"push", "workflow_dispatch"})
+
     def test_both_workflows_cover_next_and_main(self):
         for flow in (BUILD, workflow("guardrails.yml")):
             for event in ("push", "pull_request"):

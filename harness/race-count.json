@@ -1,5 +1,5 @@
 {
-  "note": "What .github/workflows/race-count.yml counts. A push that changes this file on any branch but next and main starts it. file: a track in the draft release race-films. code: a commit that gets merged into this branch first, or nothing. again: another number counts the same once more. See docs/harness.md.",
+  "note": "What .github/workflows/count-races.yml counts. A push that changes this file on a branch called count/... starts it, and on no other. file: a track in the draft release race-films. code: a commit that gets merged into this branch first, or nothing. again: another number counts the same once more. See docs/harness.md.",
   "again": 10,
   "races": 160,
   "player": "average",
