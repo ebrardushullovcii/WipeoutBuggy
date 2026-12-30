@@ -2,6 +2,8 @@
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Engine/DirectionalLight.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameSettings.h"
@@ -175,6 +177,13 @@ void ATideWorld::BeginPlay()
 {
 	Super::BeginPlay();
 	if (UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Materials/M_Disc.M_Disc"), nullptr, LOAD_NoWarn | LOAD_Quiet)) Discs->SetMaterial(0, M);
+	// On computers with the plain kind of shadows, those end long before an island begins, seen from up here.
+	for (TActorIterator<ADirectionalLight> It(GetWorld()); It; ++It) if (UDirectionalLightComponent* Sun = Cast<UDirectionalLightComponent>(It->GetLightComponent()))
+	{
+		Sun->SetDynamicShadowDistanceMovableLight(65000.f);
+		Sun->SetDynamicShadowCascades(3);
+		Sun->SetCascadeDistributionExponent(1.f);
+	}
 	Eye = GetWorld()->SpawnActor<ACameraActor>();
 	Eye->GetCameraComponent()->bConstrainAspectRatio = false;
 	Sight = MakeShared<FTideSight>(*this);
