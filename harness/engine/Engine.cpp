@@ -79,7 +79,7 @@ bool USceneComponent::AttachToComponent(USceneComponent* P, const FAttachmentTra
 }
 void USceneComponent::DetachFromComponent(const FDetachmentTransformRules& R) { if (!Parent_) return; const FTransform W = GetComponentTransform(); Parent_->Kids_.Remove(this); Parent_ = nullptr; bDirty_ = false; Dirty_(); if (R.Kind_ == 1) Set_(W, ETeleportType::None); }
 void USceneComponent::GetChildrenComponents(bool bAll, TArray<USceneComponent*>& Out) const { for (const auto& K : Kids_) { Out.Add(K); if (bAll) K->GetChildrenComponents(true, Out); } }
-FVector USceneComponent::GetComponentVelocity() const { for (const USceneComponent* C = this; C; C = C->Parent_) if (const FRigid* R = C->Rigid_()) return R->V; return FVector(); }
+FVector USceneComponent::GetComponentVelocity() const { for (const USceneComponent* C = this; C; C = C->Parent_) if (const FRigid* R = C->Rigid_()) return R->Seen.V; return FVector(); }
 
 UPrimitiveComponent::UPrimitiveComponent() { CastShadow = bCastDynamicShadow = bReceivesDecals = bCastFarShadow = bAffectDistanceFieldLighting = bAffectDynamicIndirectLighting = bVisibleInRayTracing = bUseAsOccluder = bCastContactShadow = bVisibleInReflectionCaptures = bVisibleInRealTimeSkyCaptures = bRenderInMainPass = bRenderInDepthPass = bAllowCullDistanceVolume = 1; bRenderCustomDepth = bCastInsetShadow = bNeverDistanceCull = bReturnMaterialOnMove = bCastHiddenShadow = 0; }
 ECollisionEnabled::Type UPrimitiveComponent::GetCollisionEnabled() const { return Owner_ && !Owner_->bSolid_ ? ECollisionEnabled::NoCollision : On_; }
