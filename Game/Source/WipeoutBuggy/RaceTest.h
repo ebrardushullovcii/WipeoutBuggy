@@ -71,7 +71,7 @@ private:
 	FString Air;
 	/** When each racer reached every 100 metres. */
 	TMap<int32, TArray<float>> Splits;
-	/** For how long each rival has been inside the player's car. */
-	TMap<int32, float> Inside;
+	/** For how long each rival has been inside the player's car, and how much higher the player's was, times that. */
+	TMap<int32, FVector2f> Inside;
 	FFilmTape Tape;
 };
