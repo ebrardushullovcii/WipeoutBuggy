@@ -145,6 +145,8 @@ void ARoadTrip::BeginPlay()
 	const auto SavedTrip = Book.Load(Found);
 	SavedTrip->TryGetNumberField(TEXT("Postcards"), Collected);
 	SavedTrip->TryGetNumberField(TEXT("Best"), Record);
+	Foes.Start(*this);
+	Meta.Start(*this);
 	Test = FTripTest::Begin(*this);
 	Say(FString::Printf(TEXT("Sunburn Beach   /   Best %d   /   Seed %d"), Record, RoundSeed));
 	Noise2D("RoundStart");
@@ -161,6 +163,7 @@ void ARoadTrip::EndPlay(const EEndPlayReason::Type Reason)
 
 void ARoadTrip::SaveTrip()
 {
+	Meta.End(*this);
 	if (Test || FSafeFile::IsTest()) return;
 	FSafeFile Book(TEXT("RoadTrip"), false);
 	FSafeFile::EFound Found;
@@ -206,6 +209,8 @@ void ARoadTrip::TravelStep(float Dt)
 	Surfers->PassTime(Dt);
 	ChangeLand(Dt);
 	Hunt(Dt);
+	Foes.Step(*this, Dt);
+	Meta.Step(*this, Dt);
 	const float Think = Beat.Take(Dt);
 	if (Think > 0.f)
 	{

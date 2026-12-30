@@ -36,6 +36,7 @@ FSurfer& ARoadTrip::Send(FName Enemy, const FVector2f& Where, float Tough)
 	S.Mood = Info.bBoss ? ESurferMood::Chase : ESurferMood::GetUp;
 	S.MoodTime = 0.f;
 	S.Left = FVector::Dist2D(S.Pos, Buggy->GetActorLocation()) * .01f;
+	Foes.Sent(*this, S);
 	return S;
 }
 
@@ -323,3 +324,7 @@ void ARoadTrip::MoveHunter(FSurfer& S, float Dt, const FVector& CarAt, const FVe
 	S.Yaw = FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X));
 	C.Play(S, bRow ? ESurferClip::Ride : ESurferClip::Run, FMath::Clamp(Pace / 600.f, .5f, 1.8f));
 }
+
+void FTripFoes::Start(ARoadTrip&) {}
+void FTripFoes::Step(ARoadTrip&, float) {}
+void FTripFoes::Sent(ARoadTrip&, FSurfer&) {}

@@ -5,6 +5,8 @@
 #include "GameFramework/HUD.h"
 #include "GameFramework/PlayerController.h"
 #include "RoundGame.h"
+#include "TripFoes.h"
+#include "TripMeta.h"
 #include "RoadTrip.generated.h"
 
 class FEndlessLand;
@@ -66,6 +68,11 @@ private:
 	friend class STripHud;
 	friend class ATripController;
 	friend class FTripTest;
+	friend struct FTripFoes;
+	friend struct FTripMeta;
+	/** Enemies and bosses, and what stays between trips. Whatever they need to remember goes into their own headers, not in here. */
+	FTripFoes Foes;
+	FTripMeta Meta;
 	TSharedPtr<const FEndlessLand> Land;
 	TSharedPtr<FTripGround> Ground;
 	TSharedPtr<FTripTest> Test;
