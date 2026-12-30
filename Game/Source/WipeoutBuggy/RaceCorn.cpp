@@ -15,7 +15,7 @@
 
 void ARaceDirector::LoadCorn()
 {
-	const FString File = FGameData::Folder() / FString::Printf(TEXT("corn-%s.bin.gz"), *Track->TrackName.ToString().ToLower());
+	const FString File = FGameData::Folder() / FString::Printf(TEXT("corn-%s%s.bin.gz"), *Track->TrackName.ToString().ToLower(), Track->BuiltLength > 0.f ? TEXT("long") : TEXT("")); // a longer track has corn of its own, from Tools/stretch_corn.py
 	if (!FPaths::FileExists(File) || !Field.Load(File)) return; // most races have none
 	for (const FRaceCut& C : Track->Cuts)
 	{

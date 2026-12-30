@@ -4,6 +4,11 @@
 #include "GameFramework/PlayerController.h"
 #include "MapActors.h"
 #include "RaceGameMode.h"
+#if __has_include("RaceFeel.h")
+#include "RaceFeel.h"
+#else
+struct FRaceFeel {};
+#endif
 #include "RaceTrack.h"
 #include "Sea.h"
 #include <cstdio>
@@ -23,6 +28,25 @@ namespace
 	}
 	template <class T> T* Place(UWorld* W, const FTransform& At, TFunction<void(T&)> Fill) { T* A = W->SpawnActorDeferred<T>(T::StaticClass(), At); Fill(*A); A->FinishSpawning(At); return A; }
 
+	/**
+	 * A track that Game/Tools/stretch_race.py made longer says how it was built, like in make_race_map(), and RaceStretch.cpp, which the harness leaves out, tells the cars.
+	 * It has to be there before the cars get their numbers: faster cars only drive on a longer track. Code without longer tracks can't play one.
+	 */
+	template <class TTrack, class TFeel> void MakeLonger(TTrack& T, const FJsonObject& R)
+	{
+		const TSharedPtr<FJsonObject>* Longer = nullptr; const bool bLonger = R.TryGetObjectField(TEXT("longer"), Longer);
+		if constexpr (requires { T.BuiltLength; T.Moved; TFeel::LongerNow; TFeel::Road; })
+		{
+			TFeel::LongerNow = 1.f; TFeel::Road = &T; if (!bLonger) return;
+			const FJsonObject& O = **Longer; T.BuiltLength = float(O.GetNumberField(TEXT("length")));
+			for (const auto& X : O.GetArrayField(TEXT("stations"))) T.BuiltStations.Add(float(X->AsNumber()));
+			for (const auto& X : O.GetArrayField(TEXT("points"))) T.BuiltPoints.Add(Cm(X->AsArray()));
+			for (const auto& M : O.GetObjectField(TEXT("moved"))->Values) T.Moved.Add(FName(*FString(M.Key)), Cm(M.Value->AsArray()));
+			TFeel::LongerNow = T.Length / T.BuiltLength;
+		}
+		else if (bLonger) HarnessFail("this game code doesn't know longer tracks yet", __FILE__, __LINE__);
+	}
+
 	/** The course as numbers, like make_race_map() in Game/Tools/build_race.py. A breakaway bridge stops nobody until it falls, and then the game only asks how wide it is. */
 	void PlaceTrack(UWorld* W, const FJsonObject& R, const FJsonObject& Marks)
 	{
@@ -40,6 +64,7 @@ namespace
 			if (const TSharedPtr<FJsonObject>* Plane; Marks.TryGetObjectField(TEXT("Plane \u2022 parked"), Plane)) T.Spans.Add(Place<AStaticMeshActor>(W, Heading(**Plane), [](AStaticMeshActor& A) { A.GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable); A.GetStaticMeshComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision); }));
 			TArray<FString> Names; for (const auto& M : Marks.Values) Names.Add(FString(M.Key)); Names.Sort();
 			for (const FString& N : Names) { const FJsonObject& M = *Marks.GetObjectField(N); if (N.StartsWith(TEXT("Grid"))) T.Grid.Add(Heading(M)); if (N.StartsWith(TEXT("Item"))) T.Boxes.Add(Heading(M).GetLocation()); }
+			MakeLonger<ARaceTrack, FRaceFeel>(T, R);
 		});
 	}
 }

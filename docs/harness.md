@@ -149,6 +149,16 @@ rounds: 40
 
 `SaltRush` or `PipeDream`, against all seven rivals. The driver is the game's own stand-in for a player: `average`, `careful`, `good`, `steady` (just drives) or `none`. `speed: 0.79` is a slower car, like a new one without upgrades, and `rivals: 3` leaves some at home. `garage: new`, `full` or a number of points takes the buggy from the garage. **What if:** `crash: 0.7` wrecks the car once after 70% of the way, `stand: 0.5 25` stops it halfway for 25 seconds, `boost: full` or `none` and `rams: 0` to `1` change how the robot drives. `set`, `data`, variants and sweeps work as for rounds, for example with `race_rules` and `race_rivals`. You get wins, places, times, falls, shortcuts and the spots where cars get into trouble, and for each tenth of the way the place, the gap to the best rival, how fast the others go next to you, and how often whoever leads there wins. `races-who-wins.txt` and `races-what-if.txt` ask who wins and what a mistake costs. Nothing else from the lists above works in a race, and there are no pictures of it yet.
 
+**Counting races on GitHub.** `.github/workflows/race-count.yml` plays 40 races for each track and car in `harness/race-count.json`, without Blender and without anybody's computer. Merge or branch off, change that file, push: every push that changes it on a branch other than `next` and `main` starts a count.
+
+- **`versions`** are what gets compared: a `name`, the `track`, its `file` in the draft release `race-films` (a packed folder with `layout.json` and the `.glb` files), and a `code`, a commit that gets merged into the branch first. Without `code` it's the branch as it is. `cars`, `races`, `first` (the first seed), `player` and `switches` can stand in one version or at the top for all.
+- **`scenarios`** plays scenario files instead or as well: `{ "scenario": "harness/scenarios/races.txt", "tracks": { "SaltRush": "race_SaltRush.tar.gz" } }`.
+- **The result** is on the run's page. The artifacts `races-<number>` hold every race as JSON, and `report` holds the numbers.
+- **It counts** time, wins, places, falls, cars put back, landings beside the road for each jump, the metres to the rivals in each fifth of the way, and stretches of over 10 seconds in which nothing happens to the player.
+- **A longer track** from `Game/Tools/stretch_race.py` works the same way. Faster cars switch themselves on there, as in the game. With `metres` and `route` (the track's `art/.../source/route.py`) GitHub makes the longer track itself from the usual file, with the script of the `code` that gets counted.
+- **`race_track.py`** turns a packed track into what the harness reads. On all seven tracks it gave the same triangles as `export_world.py` on 30 December. Plants aren't in the packed files, so their trunks come from `race-trunks.json`. A new kind of plant with a trunk needs `race_track.py --trunks` once, or cars drive through it.
+- **40 races are few.** A win rate can be 15 points off by chance.
+
 ## Thousands of mixes
 
 ```

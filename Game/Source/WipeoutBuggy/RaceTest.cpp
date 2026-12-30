@@ -6,9 +6,7 @@
 #include "Camera/PlayerCameraManager.h"
 #include "Containers/Ticker.h"
 #include "Dom/JsonObject.h"
-#include "Engine/GameViewportClient.h"
 #include "EngineSound.h"
-#include "Framework/Application/SlateApplication.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/App.h"
 #include "Misc/FileHelper.h"
@@ -26,7 +24,6 @@
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
 #include "UnrealClient.h"
-#include "Widgets/SViewport.h"
 
 namespace
 {
@@ -71,7 +68,9 @@ void ARaceTest::Prepare(ARaceDirector& InRace, int32 Races)
 	ARaceDirector::bBrakes = !FParse::Param(Line, TEXT("RaceNoBrakes"));
 	// -RaceFullBoost never lets the player's boost run out. -RaceStand=40-60 makes the player stand still from second 40 to 60.
 	bFullBoost = FParse::Param(Line, TEXT("RaceFullBoost"));
+	FParse::Value(Line, TEXT("RaceFillAt="), FillAt);
 	FString Text;
+	if (FParse::Value(Line, TEXT("RaceFilmAt="), Text)) { FString A, B; if (Text.Split(TEXT("-"), &A, &B)) { PlaceFrom = FCString::Atof(*A); PlaceTo = FCString::Atof(*B); } }
 	if (FParse::Value(Line, TEXT("RaceStand="), Text)) { FString A, B; if (Text.Split(TEXT("-"), &A, &B)) { StandFrom = FCString::Atof(*A); StandTo = FCString::Atof(*B); } }
 	// How a race goes on after a mistake: -RaceCrashAt=0.75 wrecks the player's car after that share of the way, -RaceStandAt=0.5:25 stops it there for 25 seconds.
 	FParse::Value(Line, TEXT("RaceCrashAt="), CrashAt);
@@ -102,21 +101,9 @@ void ARaceTest::Prepare(ARaceDirector& InRace, int32 Races)
 
 void ARaceTest::Film()
 {
-#if PLATFORM_WINDOWS
-	UGameViewportClient* View = GetWorld()->GetGameViewport();
-	const TSharedPtr<SViewport> Screen = View ? View->GetGameViewportWidget() : nullptr;
-	if (!Screen) return;
-	TArray<FColor> Pixels;
-	FIntVector Size;
-	if (!FSlateApplication::Get().TakeScreenshot(Screen.ToSharedRef(), Pixels, Size) || Pixels.IsEmpty()) return;
+	if (!Tape.IsOn()) Tape.Start(Video, FFmpeg);
+	Tape.Frame(GetWorld());
 	const int32 Rate = FMath::RoundToInt(1.0 / FApp::GetFixedDeltaTime());
-	if (!Pipe)
-	{
-		const FString Command = FString::Printf(TEXT("\"\"%s\" -y -loglevel error -f rawvideo -pix_fmt bgra -s %dx%d -r %d -i - -c:v libx264 -preset veryfast -crf 16 -pix_fmt yuv420p \"%s\"\""), *FFmpeg, Size.X, Size.Y, Rate, *Video);
-		Pipe = _wpopen(*Command, L"wb");
-		if (!Pipe) { UE_LOG(LogTemp, Error, TEXT("RaceTest: cannot start %s"), *FFmpeg); Video.Reset(); return; }
-	}
-	fwrite(Pixels.GetData(), sizeof(FColor), Pixels.Num(), Pipe);
 	if (const FRacer* Me = Race->GetPlayer()) Me->Car->GetSound()->Render(Sound, 48000 / Rate, 48000);
 	const float T = float(Frames++) / Rate;
 	if (Frames % 3 == 1 && Race->GetSound())
@@ -139,14 +126,11 @@ void ARaceTest::Film()
 		}
 		Cues += FString::Printf(TEXT("%.3f,once,%s,%.3f,%.3f,%.2f\n"), float(Frames) / Rate, *File, Volume, Pitch, Pan);
 	};
-#endif
 }
 
 void ARaceTest::EndPlay(const EEndPlayReason::Type Reason)
 {
-#if PLATFORM_WINDOWS
-	if (Pipe) { _pclose(Pipe); Pipe = nullptr; }
-#endif
+	Tape.Stop();
 	USoundBoard::Heard = nullptr;
 	Super::EndPlay(Reason);
 }
@@ -263,8 +247,35 @@ void ARaceTest::Tick(float Dt)
 		F.Air = 0.f;
 	}
 	if (Race->GetPhase() == ERacePhase::Race) NoteSpeeds(Dt);
+	// Two cars stuck inside each other drag each other along. A rival is 3 m long and 1.6 m wide, so cars that only touch don't count.
+	if (Race->GetPhase() == ERacePhase::Race) if (const FRacer* Player = Race->GetPlayer()) for (const FRacer& X : Race->GetRacers())
+	{
+		if (X.bPlayer) continue;
+		float& Held = Inside.FindOrAdd(X.Id);
+		const FVector Off = X.Actor()->GetActorTransform().InverseTransformPositionNoScale(Player->Pos);
+		const bool bIn = !X.bFinished && !Player->bFinished && X.Fall <= 0.f && Player->Fall <= 0.f && X.Ghost <= 0.f && FMath::Abs(Off.X) < 230.f && FMath::Abs(Off.Y) < 110.f && FMath::Abs(Off.Z) < 90.f;
+		if (!bIn && Held > 1.f) UE_LOG(LogTemp, Display, TEXT("RaceTest: %.1f s inside %s, until %.0f m"), Held, *X.Row.Title, Player->Spot.S);
+		Held = bIn ? Held + Dt : 0.f;
+	}
 	const bool bDone = Race->GetPhase() == ERacePhase::Done;
-	if (!Video.IsEmpty() && T >= FilmFrom && T <= FilmTo) Film();
+	const FRacer* You = Race->GetPlayer();
+	if (You && FillAt >= 0.f && Race->GetPhase() == ERacePhase::Race && You->Spot.S >= FillAt) { You->Car->AddBoost(1.f); FillAt = -1.f; Race->bBotBoosts = true; }
+	else if (Race->bBotBoosts && You && You->State().Boost < 0.02f) Race->bBotBoosts = false;
+	if (PlaceTo > PlaceFrom && You && !Video.IsEmpty())
+	{
+		const bool bThere = Race->GetPhase() == ERacePhase::Race && You->Spot.S >= PlaceFrom && You->Spot.S <= PlaceTo;
+		if (bThere) { Film(); FilmPlaces += FString::Printf(TEXT("%.3f,%.2f,%.1f,%d,%d\n"), T, You->Spot.S, You->Vel.Size2D() * 0.036f, You->State().bBoosting ? 1 : 0, You->State().GroundedWheels); }
+		else if (Tape.IsOn() && !bFilmed)
+		{
+			bFilmed = true;
+			Tape.Stop();
+			FFileHelper::SaveStringToFile(TEXT("second,metre,kmh,boost,wheels\n") + FilmPlaces, *(FPaths::ChangeExtension(Video, TEXT("")) + TEXT(".places.csv")));
+			UE_LOG(LogTemp, Display, TEXT("RaceTest: filmed %.0f to %.0f m"), PlaceFrom, PlaceTo);
+			FPlatformMisc::RequestExit(false);
+			return;
+		}
+	}
+	else if (!Video.IsEmpty() && T >= FilmFrom && T <= FilmTo) Film();
 	if (Race->GetPhase() == ERacePhase::Race && T >= NextNote) { NextNote += 5.f; Note(); }
 	if (!bDone || Race->GetDoneAge() < (Video.IsEmpty() ? 0.1f : 4.5f)) return;
 
@@ -314,7 +325,7 @@ void ARaceTest::Tick(float Dt)
 	R->SetObjectField(TEXT("attacks"), Attacks); R->SetObjectField(TEXT("attack_hits"), Hits);
 	R->SetNumberField(TEXT("taken_out"), Hunt.TookOut);
 	Report.Add(MakeShared<FJsonValueObject>(R));
-	Places.Reset(); Spread.Reset(); NextNote = 0.f; Near = NearAll = 0.f; Splits.Reset(); Flights.Reset(); LastLeader = -1; LeadChanges = 0;
+	Places.Reset(); Spread.Reset(); NextNote = 0.f; Near = NearAll = 0.f; Splits.Reset(); Inside.Reset(); Flights.Reset(); LastLeader = -1; LeadChanges = 0;
 
 	const FString Dir = FPaths::ProjectSavedDir() / TEXT("RaceTests");
 	TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();

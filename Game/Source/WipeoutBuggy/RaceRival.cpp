@@ -1,4 +1,5 @@
 #include "RaceRival.h"
+#include "RaceFeel.h"
 #include "BuggyPawn.h"
 #include "PutBack.h"
 #include "FrameCost.h"
@@ -261,6 +262,7 @@ void ARaceRival::Wipeout(const FVector& Push, float SpinSide)
 	Knock(Push * 0.35f + FVector(0, 0, 180), 2.f, SpinSide != 0.f ? SpinSide : (FMath::RandBool() ? 1.f : -1.f));
 	bDown = true;
 	Rider->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
+	Rider->SetWorldScale3D(FVector::OneVector); // the ride may be small in front of the lens
 	if (WipeClip) Rider->PlayAnimation(WipeClip, false);
 	FlyTurn = Rider->GetComponentQuat();
 	FlyPos = Rider->GetComponentLocation() + FlyTurn.RotateVector(FVector(0, 0, PivotHeight));
@@ -276,7 +278,7 @@ void ARaceRival::ClimbBackOn()
 	bDown = false;
 	LyingTime = 0.f;
 	Rider->AttachToComponent(Body, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
-	Rider->SetRelativeLocationAndRotation(FVector::ZeroVector, FQuat::Identity);
+	Rider->SetRelativeTransform(FTransform::Identity);
 	if (RideClip) Rider->PlayAnimation(RideClip, true);
 	Top->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 }
@@ -325,6 +327,15 @@ void ARaceRival::MoveParts(float Dt)
 	Dive = FMath::FInterpTo(Dive, State.bBoosting ? 0.10f : 0.f, Dt, 6.f);
 	const FQuat Tilt = FQuat(FVector::ForwardVector, -Lean) * FQuat(FVector::RightVector, -Dive);
 	Body->SetRelativeLocationAndRotation(FVector(0, 0, -HullHeight), Tilt * Art);
+	// Only the picture gets smaller, around where the ride touches the ground.
+	const float WasShown = Shown;
+	Shown = FMath::FInterpTo(Shown, FRaceFeel::RivalSize(GetActorLocation()), Dt, 9.f);
+	if (Shown > 0.999f) Shown = 1.f;
+	if (Shown != WasShown)
+	{
+		Body->SetRelativeScale3D(FVector(Shown));
+		for (const TObjectPtr<UStaticMeshComponent>& Wheel : Wheels) Wheel->SetRelativeScale3D(FVector(Shown));
+	}
 
 	for (int32 i = 0; i < 4; ++i)
 	{
@@ -332,7 +343,7 @@ void ARaceRival::MoveParts(float Dt)
 		WheelTurn[i] = FMath::Fmod(WheelTurn[i] + W.SpinSpeed * B.PhysRadius / WheelRadius * Dt, 2.f * PI);
 		const FQuat Steer(FVector::UpVector, i < 2 ? FMath::DegreesToRadians(State.SteerAngle) : 0.f);
 		const FVector At((i < 2 ? 0.5f : -0.5f) * B.Base, (i % 2 ? 0.5f : -0.5f) * B.Track, WheelRadius - HullHeight + FMath::Clamp(W.Lift, 0.f, Travel) - Droop);
-		Wheels[i]->SetRelativeLocationAndRotation(At, Steer * FQuat(FVector::RightVector, WheelTurn[i]) * Art);
+		Wheels[i]->SetRelativeLocationAndRotation(FVector(0, 0, -HullHeight) + (At + FVector(0, 0, HullHeight)) * Shown, Steer * FQuat(FVector::RightVector, WheelTurn[i]) * Art);
 	}
 	if (Prop->GetStaticMesh())
 	{

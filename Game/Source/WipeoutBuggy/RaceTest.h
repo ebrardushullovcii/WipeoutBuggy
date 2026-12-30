@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "FilmTape.h"
 #include "GameFramework/Actor.h"
 #include "RaceTest.generated.h"
 
@@ -12,6 +13,8 @@ class FJsonValue;
  * -RaceTest=5 -RacePlayer=average|careful|good|none -RaceSeed=1 -RaceTag=name. Results go to Saved/RaceTests.
  * -RaceBehind=20-26 looks behind between those seconds.
  * -RaceVideo=file.mp4 -FFmpeg=ffmpeg.exe films it, -RaceFilm=20-60 only those seconds. -RaceShots=12.5+40 saves pictures at those seconds,
+ * -RaceFilmAt=230-480 films from one place on the road to another instead, in metres, and then the race is over: for two films of the same stretch, next to each other.
+ * <film>.places.csv says where the car was in every picture. -RaceFillAt=300 fills the boost there, once, and holds the button down until it's empty.
  * -RaceShotsAt=795+905 when the player is that far along the road, and also of every bridge that falls in front of them.
  */
 UCLASS()
@@ -59,7 +62,9 @@ private:
 	TArray<float> AheadClean, ChaserClean;
 	void NoteSpeeds(float Dt);
 	FString Cues;
-	bool bPlaced = false, bFullBoost = false;
+	bool bPlaced = false, bFullBoost = false, bFilmed = false;
+	float PlaceFrom = -1.f, PlaceTo = -1.f, FillAt = -1.f;
+	FString FilmPlaces;
 	bool bNoBoost = false;
 	float CrashAt = -1.f, StandAt = -1.f, StandFor = 0.f;
 	float StandFrom = -1.f, StandTo = -1.f, BehindFrom = -1.f, BehindTo = -1.f;
@@ -68,5 +73,7 @@ private:
 	FString Air;
 	/** When each racer reached every 100 metres. */
 	TMap<int32, TArray<float>> Splits;
-	FILE* Pipe = nullptr;
+	/** For how long each rival has been inside the player's car. */
+	TMap<int32, float> Inside;
+	FFilmTape Tape;
 };

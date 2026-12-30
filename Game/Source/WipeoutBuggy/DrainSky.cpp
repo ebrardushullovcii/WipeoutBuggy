@@ -14,7 +14,7 @@ namespace DrainSky
 	static float HazeWas = 0.f;
 	static TWeakObjectPtr<UWorld> Done;
 
-	static bool IsHere(UWorld* W) { return W && UWorld::RemovePIEPrefix(W->GetMapName()) == TEXT("DownTheDrain"); }
+	static bool IsHere(UWorld* W) { return W && UWorld::RemovePIEPrefix(W->GetMapName()).StartsWith(TEXT("DownTheDrain")); }
 
 	static void Apply(UWorld* W)
 	{

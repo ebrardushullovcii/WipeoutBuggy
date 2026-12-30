@@ -5,6 +5,7 @@
 #include "RaceDirector.h"
 #include "RaceGameMode.h"
 #include "RaceRival.h"
+#include "RaceFeel.h"
 #include "RaceTrack.h"
 #include "TunePanel.h"
 
@@ -45,6 +46,7 @@ void AFadingAir::SetNum(FName Name, float To)
 
 float AFadingAir::ShareAt(float Station)
 {
+	Station = FRaceFeel::Built(Station); // the table counts metres on the track as it was built
 	const float From = Num("FadeFrom"), To = Num("FadeTo");
 	if (!bOn || To <= 0.f) return 1.f;
 	return FMath::Lerp(1.f, Num("FadeShare"), FMath::Clamp((Station - From) / FMath::Max(To - From, 1.f), 0.f, 1.f));
@@ -78,6 +80,6 @@ static FTunePageMaker FadingPage(TEXT("Black Run"), 38, [](FTunePage& P, UTunePa
 	Line(TEXT("Gravity left at the top"), TEXT("times"), "FadeShare", 0.05, 0.2, 1, 2);
 	Line(TEXT("Starts to fade at"), TEXT("m"), "FadeFrom", 10, 1000, 2150, 0);
 	Line(TEXT("Down to the lowest at"), TEXT("m"), "FadeTo", 10, 1000, 2150, 0);
-	P.Action(TEXT("Race from just before the climb"), [Me] { if (ARaceDirector* R = FadingRace(Me->World())) R->StartFrom(1500.f); });
+	P.Action(TEXT("Race from just before the climb"), [Me] { if (ARaceDirector* R = FadingRace(Me->World())) R->StartFrom(FRaceFeel::Station(1500.f)); });
 }, [](UWorld* W) { return AFadingAir::IsHere(W); });
 #endif

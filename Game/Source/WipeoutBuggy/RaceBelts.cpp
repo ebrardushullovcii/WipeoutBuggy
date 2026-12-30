@@ -9,6 +9,7 @@
 #include "RaceDirector.h"
 #include "RaceGameMode.h"
 #include "RaceRival.h"
+#include "RaceFeel.h"
 #include "RaceTrack.h"
 #include "Serialization/Csv/CsvParser.h"
 #include "TunePanel.h"
@@ -71,10 +72,12 @@ TArray<FRaceBelt> ARaceBelts::Read(FName Track)
 			return Rows[i].IsValidIndex(C) ? FString(Rows[i][C]).TrimStartAndEnd() : FString();
 		};
 		if (Rows[i].Num() < 2 || FName(*Cell(TEXT("Track"))) != Track) continue;
+		if (FCString::Atoi(*Cell(TEXT("OnlyLonger"))) && !FRaceFeel::IsFast()) continue; // it fills a stretch that only the longer track has
 		FRaceBelt& B = Out.AddDefaulted_GetRef();
 		B.Title = Cell(TEXT("DisplayName"));
 		B.From = FCString::Atof(*Cell(TEXT("FromM"))); B.Until = FCString::Atof(*Cell(TEXT("ToM")));
 		B.Side = FCString::Atof(*Cell(TEXT("SideM"))); B.Half = FCString::Atof(*Cell(TEXT("WidthM"))) * .5f;
+		B.From = FRaceFeel::Station(B.From); B.Until = FRaceFeel::Station(B.Until); // the table counts on the track as it was built
 		B.Speed = FCString::Atof(*Cell(TEXT("Speed")));
 	}
 	return Out;
