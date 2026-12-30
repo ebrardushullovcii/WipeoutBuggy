@@ -101,7 +101,7 @@ void ATripController::PlayerTick(float Dt)
 	{
 		bPadNow = false;
 		int32 Wide = 0, High = 0; GetViewportSize(Wide, High);
-		Trip->Pages.MouseMoved(*Trip, FVector2f(X, Y) / FMath::Max(.4f, FMath::Min(Wide / 1920.f, High / 1080.f)));
+		Trip->Pages.MouseMoved(*Trip, FVector2f(X, Y) / FMath::Max(High / 1080.f, .01f));
 	}
 	// The stick steps from choice to choice. What it still holds from driving must not: it has to be let go once.
 	const FVector2f L(GetInputAnalogKeyState(EKeys::Gamepad_LeftX), -GetInputAnalogKeyState(EKeys::Gamepad_LeftY));
