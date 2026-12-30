@@ -1,0 +1,100 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "DriveGameMode.h"
+#include "GameFramework/HUD.h"
+#include "GameFramework/PlayerController.h"
+#include "RoundGame.h"
+#include "RoadTrip.generated.h"
+
+class FEndlessLand;
+class FTripGround;
+class FTripTest;
+class STripHud;
+class SWidget;
+
+UCLASS()
+class ATripGameMode : public ADriveGameMode
+{
+	GENERATED_BODY()
+public:
+	virtual void InitGame(const FString& MapName, const FString& Options, FString& Error) override;
+	virtual void StartPlay() override;
+};
+
+UCLASS()
+class ATripController : public APlayerController
+{
+	GENERATED_BODY()
+public:
+	virtual bool InputKey(const FInputKeyEventArgs& Args) override;
+};
+
+UCLASS()
+class ATripHud : public AHUD
+{
+	GENERATED_BODY()
+public:
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+private:
+	TSharedPtr<SWidget> Holder;
+};
+
+/** Reuse combat, car, XP, loot and art. The trip owns its clock, population and ending.
+ * Never enter the defense level's BeginPlay, Restart, wave or tower code. */
+UCLASS()
+class ARoadTrip : public ARoundGame
+{
+	GENERATED_BODY()
+public:
+	virtual void BeginPlay() override;
+	virtual void Tick(float Dt) override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+	static bool StartTrip(UWorld* World);
+	static ARoadTrip* In(UWorld* World);
+	void SkipToBoss();
+	void GiveLevel();
+	void SendPrize();
+	void CrossRoad();
+	void Visit(int32 Zone);
+	float FloorAt(const FVector2f& At) const;
+
+private:
+	friend class STripHud;
+	friend class ATripController;
+	friend class FTripTest;
+	TSharedPtr<const FEndlessLand> Land;
+	TSharedPtr<FTripGround> Ground;
+	TSharedPtr<FTripTest> Test;
+	int32 ZoneIndex = 0, SeenZones = 0, Rank = 1, BossCount = 0, BossId = 0;
+	int32 Chain = 0, WasRammed = 0, Collected = 0, Record = 0, HuntId = 0;
+	float AddTime = 0.f, NextRow = 7.f, NextElite = 28.f, NextPrize = 12.f, LastBoss = 0.f;
+	float ChainLeft = 0.f, DriftTime = 0.f, TraitTime = 0.f, RushLeft = 0.f;
+	float NoticeLeft = 0.f, FirstPick = -1.f, NextDash = 0.f, DashTime = 0.f;
+	FString Notice;
+	FVector2f Dash = FVector2f::ZeroVector;
+	bool bWonTrip = false, bAtFinish = false, bStopping = false, bLevelPick = false, bSaved = false;
+	bool bPauseTrip = false;
+	int32 SelectedCard = 0, LastMinute = 0;
+	float TravelXp = 0.f, NextForecast = 0.f;
+	FString Forecast;
+	bool bWasBoosting = false;
+	FName Pocket;
+	int32 Need() const;
+	void TravelStep(float Dt);
+	void Hunt(float Dt);
+	void CrowdStep(float Dt);
+	void MoveHunter(FSurfer& S, float Dt, const FVector& CarAt, const FVector& Motion);
+	FSurfer& Send(FName Enemy, const FVector2f& Where, float Tough = 1.f);
+	FVector2f Ahead(float Metres, float Offset = 0.f) const;
+	void ChangeLand(float Dt);
+	void Landed(const FBuggyLanding& Touch, float Earned);
+	void Blast(float Metres, float Damage);
+	void OfferLevel();
+	void Choose(int32 Index);
+	bool Press(const FKey& Key);
+	void ArrangeCards();
+	void SaveTrip();
+	void Say(const FString& Line);
+};

@@ -249,10 +249,7 @@
 		},
 		{
 			"Name": "ProceduralMeshComponent",
-			"Enabled": true,
-			"TargetDenyList": [
-				"Game"
-			]
+			"Enabled": true
 		},
 		{
 			"Name": "PropertyAccessEditor",

@@ -72,6 +72,7 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `regatta_river` | One point of the lap the boats row in Redwater, in metres as in Blender. The last one leads back to the first |
 | `map_guards` | Invisible walls that only cars feel, at places where they got caught or got out. `Map` is a map's name, or a race's from `race_tracks`. A wall runs from `X`, `Y` to `ToX`, `ToY` in metres as in Blender, and is solid to the right of that way, `Depth` thick, from 1 m under `Ground` up to `Top`. With both points the same it's a round post, `Depth` wide from its middle. Test drives with the same table: [sim/drive](../sim/drive/README.md) |
 | `map_tricks` | One number of a map's trick, with its line in the F1 menu: unit, step, least and most. `Digits` is how many decimals it shows, and the unit `switch` makes it an on and off. See [map-tricks.md](../docs/map-tricks.md) |
+| `trip_zones` | Road Trip terrain in metres, paint in sRGB, driving forces and the size of each zone’s landmark. The first two rows make the short test route |
 | `modes` | One way to play besides rounds and races: what the menu says, and the level in `/Game/Maps` it plays in, or `None`. The menu leaves it out until `Ready` is True. F1 → Game modes shows unfinished ones |
 | `map_zones` | One place that a map's trick needs, in metres of the map project: a belt, a gap in the rail, a slope full of snow. See [map-tricks.md](../docs/map-tricks.md#places) |
 | `floating_things` | One kind of piece that floats when the water rises, and how deep it lies in it |

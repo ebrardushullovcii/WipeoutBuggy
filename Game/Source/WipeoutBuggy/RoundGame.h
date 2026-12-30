@@ -461,6 +461,7 @@ public:
 	bool bQuiet = false;
 
 private:
+	friend class ARoadTrip;
 	friend struct FBuildUndo;
 	friend class AEndless; // sells and moves towers
 	friend class FRoundSave;
