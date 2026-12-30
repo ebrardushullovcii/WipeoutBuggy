@@ -39,7 +39,8 @@ namespace RaceStretch
 		ARaceTrack* Road = nullptr;
 		for (TActorIterator<ARaceTrack> It(W); It; ++It) Road = *It;
 		if (!Road) return;
-		float By = FRaceFeel::LongerFor(Road->TrackName);
+		float By = FRaceFeel::NextLonger > 0.f ? FRaceFeel::NextLonger : FRaceFeel::LongerFor(Road->TrackName);
+		FRaceFeel::NextLonger = 0.f;
 		FParse::Value(FCommandLine::Get(), TEXT("RaceStretch="), By);
 		if (By <= 0.5f || By > 3.f || FMath::IsNearlyEqual(By, 1.f)) return;
 		int32 Count = 0;

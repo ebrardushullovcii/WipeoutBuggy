@@ -2185,6 +2185,21 @@ namespace
 
 	// ================================================================ What makes races feel fast never reaches a round (RaceFeel.h)
 
+	/** The old best time on the short track stays what it is, the longer one gets its own, and other numbers from F1 set none. */
+	static void TestALongerTrackKeepsItsOwnRecord()
+	{
+		const bool bWas = FRaceFeel::bFast; const float Speed = FRaceFeel::RealSpeed, Long = FRaceFeel::LongerNow;
+		FRaceFeel::bFast = true; FRaceFeel::LongerNow = FRaceFeel::Longer;
+		Expect(FRaceFeel::RecordOf("SaltRush") == FRaceFeel::RecordNow("SaltRush") && FRaceFeel::RecordOf("SaltRush") != FName("SaltRush"), "the menu and the race ask for the same time, and it isn't the old one");
+		Expect(FRaceFeel::RecordOf("ShortCut") == FName("ShortCut"), "a track that hasn't got longer keeps its time");
+		Expect(FRaceFeel::Counts(), "a time counts with the numbers a race comes with");
+		FRaceFeel::RealSpeed = Speed + 0.3f;
+		Expect(!FRaceFeel::Counts(), "and not with faster cars from F1");
+		FRaceFeel::bFast = false; FRaceFeel::LongerNow = 1.f;
+		Expect(FRaceFeel::RecordOf("SaltRush") == FName("SaltRush") && FRaceFeel::RecordNow("SaltRush") == FName("SaltRush") && FRaceFeel::Counts(), "with the switch off the old time is back");
+		FRaceFeel::bFast = bWas; FRaceFeel::RealSpeed = Speed; FRaceFeel::LongerNow = Long;
+	}
+
 	/** Every race line turned up as far as it goes, and a round's camera, lens, wind and speed stay what they were. The owner wants rounds as they are. */
 	static void TestRoundsHaveNoRaceFeel()
 	{
@@ -2193,7 +2208,7 @@ namespace
 		TArray<FSeen> Drives[2];
 		for (int32 k = 0; k < 2; ++k)
 		{
-			FRaceFeel::Strength = k ? 2.f : 0.f; FRaceFeel::Low = FRaceFeel::Near = 0.3f; FRaceFeel::Blur = 1.f; FRaceFeel::RealSpeed = k ? 1.5f : 1.f;
+			FRaceFeel::Strength = k ? 2.f : 0.f; FRaceFeel::Low = FRaceFeel::Near = 0.3f; FRaceFeel::Blur = 1.f; FRaceFeel::RealSpeed = k ? 1.5f : 1.f; FRaceFeel::bFast = k == 1;
 			ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
 			UWorld* W = OpenCleanCoast(Round, Car, 1231);
 			if (!Round || !Car) return;
@@ -2217,7 +2232,7 @@ namespace
 		std::printf("Race feel in a round, off against twice as strong: camera %.3f cm, view %.4f degrees, wind %.4f, top speed %.3f apart\n", Eye, Fov, Wind, Top);
 		Expect(Drives[0].Num() == 360 && Drives[1].Num() == 360, "Race feel: a drive ended early");
 		Expect(Eye < 0.1 && Fov < 0.001 && Wind < 0.0001 && Top < 0.001, "Race feel: it changes a round");
-		FRaceFeel::Strength = Was[0]; FRaceFeel::Low = Was[1]; FRaceFeel::Near = Was[2]; FRaceFeel::Blur = Was[3]; FRaceFeel::RealSpeed = Was[4];
+		FRaceFeel::Strength = Was[0]; FRaceFeel::Low = Was[1]; FRaceFeel::Near = Was[2]; FRaceFeel::Blur = Was[3]; FRaceFeel::RealSpeed = Was[4]; FRaceFeel::bFast = true;
 	}
 
 	// ================================================================ The fire trail is one line (AArsenal::MoveFire)
@@ -3307,6 +3322,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "fire_stays_on_the_drawn_car", TestFireStaysOnTheDrawnCar },
 		{ "fire_trail_is_one_line", TestFireTrailIsOneLine },
 		{ "rounds_have_no_race_feel", TestRoundsHaveNoRaceFeel },
+		{ "a_longer_track_keeps_its_own_record", TestALongerTrackKeepsItsOwnRecord },
 		{ "RaceControls", TestRaceControls },
 		{ "LookBehind", TestLookBehind },
 		{ "SeeCar", TestSeeCar },
