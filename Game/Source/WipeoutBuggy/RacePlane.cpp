@@ -53,7 +53,7 @@ RacePlane::FNumbers ARacePlane::Used()
 	RacePlane::FNumbers N = Numbers;
 	const RacePlane::FNumbers Usual;
 	if (FRaceFeel::IsFast() && N.Head == Usual.Head) N.Head = 150.f;
-	if (FRaceFeel::IsFast() && N.Roll == Usual.Roll) N.Roll = 8.f;
+	if (FRaceFeel::IsFast() && N.Roll == Usual.Roll) N.Roll = 7.5f;
 	return N;
 }
 

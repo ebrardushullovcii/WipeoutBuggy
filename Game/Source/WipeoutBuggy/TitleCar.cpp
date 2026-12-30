@@ -95,7 +95,7 @@ void FTitleCar::Step(double Now, bool bCalm)
 	while (At >= Loop) At -= Loop;
 }
 
-void FTitleCar::Paint(Sign::FPainter& P, FVector2f Pic, float Z, float Go) const
+void FTitleCar::Paint(Sign::FPainter& P, FVector2f Pic, float Z, float Go, const TCHAR* Vehicle) const
 {
 	using namespace TitleCarDetail;
 	const FPlan& L = Plan();
@@ -139,7 +139,12 @@ void FTitleCar::Paint(Sign::FPainter& P, FVector2f Pic, float Z, float Go) const
 		}
 		Move.Y -= Up * Dots;
 		const FPainter Q = P.Group(Put(L.Car.At + Move), L.Car.Size * Z, Grow, Turn, { .5f, .7f });
-		Cell(Q, CarBrush, TEXT("title-alive-car"), L.Car, Frame, { 0, 0 }, L.Car.Size * Z);
+		if (Vehicle)
+		{
+			const FVector2f Feet = (Ground - L.Car.At) * Z;
+			if (!DrawPair(Q, Feet, FVector2f(748, 522) * Z)) Q.Image(Vehicle, Feet - FVector2f(270, 514) * Z, FVector2f(540, 540) * Z);
+		}
+		else Cell(Q, CarBrush, TEXT("title-alive-car"), L.Car, Frame, { 0, 0 }, L.Car.Size * Z);
 		P.Layer = Q.Layer;
 	};
 	// When it charges at the camera, it leaves the water behind.

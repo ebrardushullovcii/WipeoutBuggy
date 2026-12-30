@@ -167,7 +167,7 @@ void ARaceDirector::BeginPlay()
 	}
 	if (PlayerId >= 0) Racers[PlayerId].Car->SoundScale = 0.4f; // 8 dB down, as the sound guide asks
 	const UProfile* Profile = UProfile::Get(this);
-	BestTime = Profile ? Profile->RaceTime(Track->TrackName) : BestOn(Track->TrackName);
+	BestTime = Profile ? Profile->RaceTime(FRaceFeel::RecordNow(Track->TrackName)) : BestOn(FRaceFeel::RecordNow(Track->TrackName));
 	Sound = NewObject<URaceSound>(this);
 	Sound->Begin(this);
 	Restart();
@@ -726,9 +726,9 @@ void ARaceDirector::EndRace()
 	if (bMissed) { ResultLines.Add({ TEXT("You weren't on it"), 0, TEXT("-") }); if (!bMissedPays) return; } // like running out of time: no finish, no points
 	else
 	{
-		bNewBest = !FRaceFeel::IsFast() && (BestTime <= 0.f || Me.Time < BestTime); // faster cars on a longer track can't be compared
-		ResultLines.Add({ bNewBest && BestTime > 0.f ? TEXT("Your time, a new record!") : BestTime > 0.f && !bNewBest && !FRaceFeel::IsFast() ? FString::Printf(TEXT("Your time. Best: %s"), *Clock2(BestTime)) : FString(TEXT("Your time")), 0, Clock2(Me.Time) });
-		if (bNewBest) { BestTime = Me.Time; if (Mine) Mine->RememberTime(Track->TrackName, BestTime); }
+		bNewBest = FRaceFeel::Counts() && (BestTime <= 0.f || Me.Time < BestTime);
+		ResultLines.Add({ bNewBest && BestTime > 0.f ? TEXT("Your time, a new record!") : BestTime > 0.f && !bNewBest ? FString::Printf(TEXT("Your time. Best: %s"), *Clock2(BestTime)) : FString(TEXT("Your time")), 0, Clock2(Me.Time) });
+		if (bNewBest) { BestTime = Me.Time; if (Mine) Mine->RememberTime(FRaceFeel::RecordNow(Track->TrackName), BestTime); }
 	}
 	const bool bWon = Place == 1 && !bMissed;
 	// Paid into the garage, and the first win opens the next map.

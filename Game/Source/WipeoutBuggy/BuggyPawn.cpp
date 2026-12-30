@@ -129,6 +129,7 @@ ABuggyPawn::ABuggyPawn()
 void ABuggyPawn::BeginPlay()
 {
 	Super::BeginPlay();
+	if (bPortrait) return; // only the meshes, no driving, tuning, effects or contacts
 
 	UPhysicalMaterial* Slick = NewObject<UPhysicalMaterial>(this);
 	Slick->Friction = 0.12f;
@@ -920,21 +921,10 @@ void ABuggyPawn::DriveThis(FName Car)
 	if (bNew) OnCarChanged.Broadcast();
 }
 
-void ABuggyPawn::WearShape()
+void ABuggyPawn::Dress()
 {
 	const FCarModel& C = *Shape;
 	const auto Mesh = [&C](const TCHAR* Name) -> UStaticMesh* { return Name ? Load<UStaticMesh>(FString::Printf(TEXT("%s%s.%s"), C.Folder, Name, Name)) : nullptr; };
-	{
-		// The physics thread reads the wheels, so it waits a moment.
-		FScopeLock Lock(&Guard);
-		for (int32 i = 0; i < 4; ++i) { Sim.Mounts[i] = C.Wheels[i] - FVector(0, 0, C.HullHeight); Sim.Radii[i] = C.Radius[i]; }
-	}
-	Hull->SetBoxExtent(C.Hull);
-	Roof->SetCapsuleSize(C.RoofSize.X, C.RoofSize.Y);
-	Roof->SetRelativeLocation(C.Roof);
-	Hull->BodyInstance.InertiaTensorScale = C.Inertia;
-	Hull->SetMassOverrideInKg(NAME_None, C.Mass);
-	Hull->SetCenterOfMass(FVector(0, 0, C.CentreOfMass));
 	Body->SetStaticMesh(Mesh(TEXT("Body")));
 	// Only the buggy has a board that comes off its roof.
 	Board->SetStaticMesh(C.Name == "Buggy" ? LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("%sSurfboard.Surfboard"), C.Folder), nullptr, LOAD_NoWarn | LOAD_Quiet) : nullptr);
@@ -958,6 +948,23 @@ void ABuggyPawn::WearShape()
 	}
 	LoadDriver();
 	Driver->SetRelativeLocation(ArtTurn.UnrotateVector(C.Seat));
+}
+
+void ABuggyPawn::WearShape()
+{
+	const FCarModel& C = *Shape;
+	{
+		// The physics thread reads the wheels, so it waits a moment.
+		FScopeLock Lock(&Guard);
+		for (int32 i = 0; i < 4; ++i) { Sim.Mounts[i] = C.Wheels[i] - FVector(0, 0, C.HullHeight); Sim.Radii[i] = C.Radius[i]; }
+	}
+	Hull->SetBoxExtent(C.Hull);
+	Roof->SetCapsuleSize(C.RoofSize.X, C.RoofSize.Y);
+	Roof->SetRelativeLocation(C.Roof);
+	Hull->BodyInstance.InertiaTensorScale = C.Inertia;
+	Hull->SetMassOverrideInKg(NAME_None, C.Mass);
+	Hull->SetCenterOfMass(FVector(0, 0, C.CentreOfMass));
+	Dress();
 	Sound->UseVoice(FCarVoice::Of(C.Name));
 	// The taps of the personal wave were made for the buggy's sides.
 	for (UStaticMeshComponent* W : Worn) if (W) W->SetVisibility(C.Name == "Buggy");
@@ -1091,7 +1098,7 @@ void ABuggyPawn::MoveParts(float Dt)
 		Pose(Wheels[i], At, Way * Roll * Art);
 		if (Calipers[i]->GetStaticMesh()) Pose(Calipers[i], At, Way * Art);
 	}
-	if (NewLooks) NewLooks->Move(*this, Dt, Up, WheelTurn);
+	if (NewLooks && !bPortrait) NewLooks->Move(*this, Dt, Up, WheelTurn);
 	if (Parts.IsEmpty()) return;
 
 	// The weight in the bed floats up in the air and comes down just after the wheels: a second thud.

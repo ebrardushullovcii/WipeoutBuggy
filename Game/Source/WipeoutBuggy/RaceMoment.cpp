@@ -16,6 +16,7 @@
 #include "Profile.h"
 #include "RaceController.h"
 #include "RaceDirector.h"
+#include "RaceFeel.h"
 #include "RacePlane.h"
 #include "RaceRival.h"
 #include "TunePanel.h"
@@ -433,6 +434,8 @@ TSharedPtr<FJsonObject> FRaceMoment::Take(ARaceDirector& D, const FString& What)
 	if (!D.Track || !D.GetPlayer() || !D.GetPlayer()->Car) return nullptr;
 	const auto Data = MakeShared<FJsonObject>();
 	Data->SetStringField(TEXT("race"), D.Track->TrackName.ToString());
+	Data->SetNumberField(TEXT("longer"), FRaceFeel::LongerNow);
+	Data->SetBoolField(TEXT("long"), FRaceFeel::IsLong());
 	Data->SetStringField(TEXT("what"), What);
 	Data->SetStringField(TEXT("driver"), D.Driver.ToString());
 	Data->SetStringField(TEXT("car"), D.GetPlayer()->Car->Model().Name.ToString());
@@ -488,7 +491,8 @@ bool FRaceMoment::Restore(ARaceDirector& D, const TSharedRef<FJsonObject>& From,
 	Me.Car->SetDriver(Driver);
 	FCarInfo Info = Tables.Car(Car, D.RaceLevels);
 	D.Bonuses = FRaceBonuses::Apply(Info, Driver, D.RacePick, D.Dice);
-	Me.Car->SetTuning([&Info](UBuggyTuning& T) { Info.Drive(T); });
+	FRaceFeel::Lift(Info);
+	Me.Car->SetTuning([&Info](UBuggyTuning& T) { Info.Drive(T); FRaceFeel::MakeFaster(T); });
 	Me.Car->SetBoostTank(0.f, D.Bonuses.Refill);
 	Me.Type.Toughness = Info.Health;
 	for (FRacer& X : D.Racers) if (X.Rival) { X.Rival->TuneTo(X.Type, D.PlayerTuning()); D.TellTop(X); }
@@ -505,6 +509,7 @@ bool FRaceMoment::Travel(UWorld* World, const TSharedRef<FJsonObject>& From, FSt
 		Why = TEXT("That course isn't installed.");
 		return false;
 	}
+	if (bool bLong = false; From->TryGetBoolField(TEXT("long"), bLong) && bLong && !FRaceFeel::HasLong(Course)) { Why = TEXT("The longer version of that course isn't installed."); return false; }
 	const auto* Grid = RaceReport::List(*From, TEXT("racers"));
 	if (!Grid || Grid->Num() < 1 || Grid->Num() > FRaceData::Get().Rivals.Num() + 1)
 	{
@@ -512,7 +517,13 @@ bool FRaceMoment::Travel(UWorld* World, const TSharedRef<FJsonObject>& From, FSt
 		return false;
 	}
 	RaceReport::Pending = From;
-	UGameplayStatics::OpenLevel(World, FName(*FRaceData::Get().Track(Course).Level()));
+	// The same track as there. A report from before tracks could get longer says nothing, and its track was as it was built.
+	double Longer = 1.;
+	bool bLong = false;
+	From->TryGetNumberField(TEXT("longer"), Longer);
+	From->TryGetBoolField(TEXT("long"), bLong);
+	FRaceFeel::NextLonger = FMath::Clamp(float(Longer), 1.f, 3.f);
+	UGameplayStatics::OpenLevel(World, FName(*FRaceData::Get().Track(Course).LevelOf(bLong)));
 	return true;
 }
 

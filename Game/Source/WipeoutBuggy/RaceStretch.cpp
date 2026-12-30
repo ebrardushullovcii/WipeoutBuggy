@@ -41,9 +41,11 @@ namespace RaceStretch
 		for (TActorIterator<ARaceTrack> It(W); It; ++It) Road = *It;
 		if (!Road) return;
 		FRaceFeel::Road = Road;
+		const float Asked = FRaceFeel::NextLonger;
+		FRaceFeel::NextLonger = 0.f;
 		// A track that was made longer for good, by Tools/stretch_race.py, only says so.
 		if (Road->BuiltLength > 0.f) { FRaceFeel::LongerNow = Road->Length / Road->BuiltLength; return; }
-		float By = FRaceFeel::LongerFor(Road->TrackName);
+		float By = Asked > 0.f ? Asked : FRaceFeel::LongerFor(Road->TrackName);
 		FParse::Value(FCommandLine::Get(), TEXT("RaceStretch="), By);
 		if (By <= 0.5f || By > 3.f || FMath::IsNearlyEqual(By, 1.f)) return;
 		int32 Count = 0;

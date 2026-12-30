@@ -5,6 +5,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Misc/PackageName.h"
 #include "RaceData.h"
+#include "RaceFeel.h"
 #include "RaceDirector.h"
 #include "RoundController.h"
 #include "RoundGame.h"
@@ -133,8 +134,9 @@ void SMenuScreens::RaceInfo(FPainter& P)
 	const FString Closed = WhyClosed(ShownRace);
 
 	const float WordsHigh = P.Faded(0.f).Wrapped(Words, { 0, 0 }, 492, EFont::Bold, 29, Cream, 1.2f), ClosedHigh = bOpen ? 0.f : P.Faded(0.f).Wrapped(Closed, { 0, 0 }, 424, EFont::ExtraBold, 29, Mustard, 1.2f);
-	float* Best = RaceTimes.Find(ShownRace);
-	if (!Best) Best = &RaceTimes.Add(ShownRace, Me().RaceTime(ShownRace));
+	const FName Record = FRaceFeel::RecordOf(ShownRace);
+	float* Best = RaceTimes.Find(Record);
+	if (!Best) Best = &RaceTimes.Add(Record, Me().RaceTime(Record));
 	const int32 Rows = 1 + (*Best > 0.f ? 1 : 0) + (Me().HasWonRace(ShownRace) ? 1 : 0);
 	const FVector2f At(W - 590 + ShakeOf("Info"), 128), In = At + FVector2f(34, 26);
 	P.Plate(EPlate::Rivets, At, { 560, 26 + 76 + WordsHigh + 22 + (bOpen ? Rows * 68.f : FMath::Max(ClosedHigh, 60.f)) + 34 });
@@ -146,7 +148,7 @@ void SMenuScreens::RaceInfo(FPainter& P)
 		L.Y += Dotted(P, L, 492, TEXT("Rivals"), FString::FromInt(ARaceDirector::RivalCount));
 		if (*Best > 0.f) L.Y += Dotted(P, L, 492, TEXT("Your best time"), TimeText(*Best));
 		if (Me().HasWonRace(ShownRace)) Dotted(P, L, 492, TEXT("Finished first"), TEXT("Yes"));
-		Button(P, "Go", EPlate::Mustard, { W - 410, H - 134 }, { 380, 104 }, TEXT("Next"), 42, [this] { Next(); }, &KeyOn);
+		Button(P, "Go", EPlate::Mustard, { W - 410, H - 134 }, { 380, 104 }, TEXT("Race garage"), 38, [this] { Next(); }, &KeyOn);
 		return;
 	}
 	Lock(P, L + FVector2f(27, 24), 54);

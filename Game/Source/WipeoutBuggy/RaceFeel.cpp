@@ -15,6 +15,7 @@
 #include "TunePanel.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/DelayedAutoRegister.h"
+#include "Misc/PackageName.h"
 
 void FRaceFeel::Update(const ABuggyPawn& Car, FNow& Now, float Dt)
 {
@@ -77,6 +78,15 @@ void FRaceFeel::Lift(FCarInfo& Info)
 		if (float* Now = Info.Stats.Find(Stat); Now && To) *Now = FMath::Lerp(*Now, *To, FMath::Min(Base, 1.f));
 	}
 }
+
+bool FRaceFeel::HasLong(FName Track)
+{
+	static TMap<FName, bool> Known; // the menu asks in every picture
+	const bool* Had = Known.Find(Track);
+	return Had ? *Had : Known.Add(Track, FPackageName::DoesPackageExist(TEXT("/Game/Maps/") + Track.ToString() + TEXT("Long")));
+}
+
+bool FRaceFeel::IsLong() { return Road.IsValid() && Road->BuiltLength > 0.f; }
 
 float FRaceFeel::Built(float Station)
 {

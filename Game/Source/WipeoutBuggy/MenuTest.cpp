@@ -102,6 +102,7 @@ void AMenuTest::Fill()
 			else { Round->SkipTo(4); Round->StartWave(); if (bCar) Round->HurtCar(100000.f); else Round->HurtTank(1000000.f, FVector::ZeroVector); }
 		});
 	};
+	if (Name == TEXT("departure") || Name == TEXT("departurefilm") || Name == TEXT("departurecopy") || Name == TEXT("garagepairs")) { FillDeparture(); return; }
 	if (Name == TEXT("book")) { FillBook(); return; }
 	if (Name == TEXT("cartricks")) { FillTricks(); return; }
 	if (Name == TEXT("f3twice")) { FillFriends(); return; }
@@ -418,7 +419,7 @@ void AMenuTest::Fill()
 			// From the first tile: right, down, down, left. The tiles stand by price, and the pad goes by where they stand.
 			{ TEXT("state_pad"), 1.2f, [this] { Point("Car0"); for (const FKey& K : { EKeys::Gamepad_DPad_Right, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_DPad_Left }) Press(K); }, [this] { return Menu->bCarInfo && Menu->ShownCar == 4; } },
 			{ TEXT("state_pad_buy"), .8f, [this] { Point("Car9"); Press(EKeys::Gamepad_DPad_Up); Press(EKeys::Gamepad_DPad_Up); }, [this] { return Menu->Spots.Is("Car6"); } },
-			{ TEXT("state_pad_garage"), 1.4f, Keys({ EKeys::Gamepad_RightShoulder, EKeys::Gamepad_RightShoulder }), [this] { return Menu->Current() == EMenu::Garage && Menu->Pick.Car == "PopcornHarvester"; } } });
+			{ TEXT("state_pad_garage"), 1.4f, Keys({ EKeys::Gamepad_RightShoulder }), [this] { return Menu->Current() == EMenu::Garage && Menu->Pick.Car == "PopcornHarvester"; } } });
 		return;
 	}
 	if (Name == TEXT("homecars") || Name == TEXT("trucks"))
@@ -1079,11 +1080,11 @@ void AMenuTest::Fill()
 	if (Name == TEXT("firsthour"))
 	{
 		// The gentler first hour as somebody new gets it. Start it with -ProfileDir=<empty folder>, -Waves=Normal and a -TuneFile in which the F1 switch "FirstHour" is on, or with -FirstHourOn, which switches it on here.
-		// Pictures of the question before the first map, of the tutorial's tips, pause page and result, of the map after it, and of the F1 page.
+		// Pictures of the tutorial on the title, of the tutorial's tips, pause page and result, of the map after it, and of the F1 page.
 		const auto Says = [this](const TCHAR* When)
 		{
-			UE_LOG(LogTemp, Display, TEXT("MENU: %s: the switch is %s, this save is %s, its first points are %s, Play %s, the coast has %d waves, %d points"), When, FFirstHour::On() ? TEXT("on") : TEXT("off"),
-				Me().IsNewStart() ? TEXT("a new start") : TEXT("as always"), Me().OwesStart() ? TEXT("still to come") : TEXT("there"), Me().OffersTutorial() ? TEXT("asks") : TEXT("goes on"), FGameData::Get().Waves(ARoundGame::WaveList("Coast"), "Coast").Num(), Me().Points());
+			UE_LOG(LogTemp, Display, TEXT("MENU: %s: the switch is %s, this save is %s, its first points are %s, tutorial %s, the coast has %d waves, %d points"), When, FFirstHour::On() ? TEXT("on") : TEXT("off"),
+				Me().IsNewStart() ? TEXT("a new start") : TEXT("as always"), Me().OwesStart() ? TEXT("still to come") : TEXT("there"), Me().OffersTutorial() ? TEXT("highlighted") : TEXT("available"), FGameData::Get().Waves(ARoundGame::WaveList("Coast"), "Coast").Num(), Me().Points());
 		};
 		const auto Panel = [this] { return GetGameInstance()->GetSubsystem<UTunePanel>(); };
 		Stops = {
@@ -1112,7 +1113,7 @@ void AMenuTest::Fill()
 				[this, Says] { Says(TEXT("after the tutorial")); return Menu->Current() == EMenu::Result && Round->GetPhase() == ERoundPhase::Won && !Me().OwesStart(); } },
 			{ TEXT("two_cards_later"), 3.f, nullptr, Is(EMenu::Result) },
 			// The map after it is proposed on Medium. The third key leads to the other difficulties, and the second card to the garage.
-			{ TEXT("other_level"), 1.5f, Keys({ EKeys::Three }), [this] { return Menu->Current() == EMenu::Hard && Menu->Pick.Difficulty == "Medium"; } },
+			{ TEXT("other_level"), 1.5f, Keys({ EKeys::Three }), [this] { return Menu->Current() == EMenu::Map && Menu->Spots.Is("Hard1") && Menu->Pick.Difficulty == "Medium"; } },
 			{ TEXT("two_cards_again"), 3.f, [this] { Menu->Open(EMenu::Result); }, Is(EMenu::Result), false },
 			{ TEXT("card_garage"), 1.5f, Keys({ EKeys::Two }), Is(EMenu::Garage) },
 			{ TEXT("title_after"), 1.f, [this] { Menu->Open(EMenu::Title); }, Is(EMenu::Title) },
@@ -1985,7 +1986,7 @@ void AMenuTest::Fill()
 			{ TEXT("spots_swap"), .8f, [this] { Point("Tower0"); Press(EKeys::Enter); Point("Tower9"); Press(EKeys::Enter); }, [this] { return Menu->Pick.Towers.Num() == 8 && Menu->Pick.Towers.Last() == FGameData::Get().TowerOrder[9] && !Menu->Pick.Towers.Contains(FGameData::Get().TowerOrder[0]); } },
 			// With none at all nothing starts, and the last good ones are what's remembered.
 			{ TEXT("spots_none"), .8f, [this] { Menu->Keep(); Menu->Pick.Towers.Reset(); Then([this] { Menu->Next(); }); }, [this] { return Menu->Current() == EMenu::Towers; } },
-			{ TEXT("spots_kept"), .6f, [this] { Menu->BackOne(); }, [this] { return Menu->Current() == EMenu::Ride && Me().Loadout().Towers.Num() == 8; }, false },
+			{ TEXT("spots_kept"), .6f, [this] { Menu->BackOne(); }, [this] { return Menu->Current() == EMenu::Map && Me().Loadout().Towers.Num() == 8; }, false },
 			// The F1 menu's number counts at once, in both directions.
 			{ TEXT("spots_six"), 1.f, [this, First] { UProfile::SpotsAsked = 6; Menu->Open(EMenu::Towers); Then([this, First] { Menu->Pick.Towers = First(8); }); }, [this] { return UProfile::MostTowerSpots() == 6 && Me().TowerSpots() == 6 && Menu->Pick.Towers.Num() == 6; } },
 			{ TEXT("spots_four"), 1.f, [this] { UProfile::SpotsAsked = 4; }, [this] { return Me().TowerSpots() == 4 && Menu->Pick.Towers.Num() == 4; } },
@@ -2087,9 +2088,8 @@ void AMenuTest::Fill()
 		Stops = {
 			{ TEXT("title"), 3.f, [this] { Me().StartFresh(); Menu->Open(EMenu::Title); }, Is(EMenu::Title) },
 			{ TEXT("offer"), 1.5f, Keys({ EKeys::Enter }), [this] { return Menu->bAsking; } },
-			{ TEXT("map"), 1.8f, Keys({ EKeys::Right, EKeys::Enter }), Is(EMenu::Map) }, // skipped
-			{ TEXT("how_hard"), 1.2f, Keys({ EKeys::Enter }), Is(EMenu::Hard) },
-			{ TEXT("ride"), 1.2f, Keys({ EKeys::Enter }), Is(EMenu::Ride) },
+			{ TEXT("map"), 1.8f, Keys({ EKeys::Right, EKeys::Enter }), [this] { return Menu->Current() == EMenu::Map && !Me().OwesStart(); } },
+			{ TEXT("how_hard"), 1.2f, Keys({ EKeys::Enter }), [this] { return Menu->Current() == EMenu::Map && Menu->Spots.Is(Menu->LastLevel()); } },
 			{ TEXT("towers"), 1.2f, Keys({ EKeys::Enter }), Is(EMenu::Towers) },
 			{ TEXT("start"), .8f, Keys({ EKeys::Enter }), [this] { return !Menu->IsOpen() && Round->HasSetup(); } },
 			{ TEXT("start_3s"), 2.2f, Wait(), {} },
@@ -2155,7 +2155,7 @@ void AMenuTest::Fill()
 			{ TEXT("garage"), .8f, Keys({ EKeys::E }), [this] { return Menu->Current() == EMenu::Garage && Menu->Racing == "SaltRush"; } },
 			{ TEXT("car_again"), .5f, Keys({ EKeys::Q }), Is(EMenu::Ride), false },
 			{ TEXT("back"), .5f, Keys({ EKeys::Escape }), [this, Up] { return Up("SaltRush") && Menu->Racing.IsNone(); }, false },
-			{ TEXT("a_map"), .5f, Keys({ EKeys::Up, EKeys::Enter }), [this] { return Menu->Current() == EMenu::Hard && Menu->Racing.IsNone() && Menu->Pick.Map == "Coast"; }, false },
+			{ TEXT("a_map"), .5f, Keys({ EKeys::Up, EKeys::Enter }), [this] { return Menu->Current() == EMenu::Map && Menu->Spots.Is(Menu->LastLevel()) && Menu->Racing.IsNone() && Menu->Pick.Map == "Coast"; }, false },
 			// The locked map's own button leads to the same race.
 			{ TEXT("from_map"), .8f, [this] { Menu->Open(EMenu::Map); Press(EKeys::Right); Point("Go"); Press(EKeys::Enter); }, [this] { return Menu->Current() == EMenu::Ride && Menu->Racing == "SaltRush"; }, false },
 			// After the map is open the race stays, however the map was opened.
@@ -2164,7 +2164,7 @@ void AMenuTest::Fill()
 			{ TEXT("not_all"), .4f, [this] { UProfile::bAllRaces = false; }, [this] { return !Me().CanRace("Dam"); }, false },
 			{ TEXT("mouse"), .8f, [this] { Then([this] { Menu->MouseMoved(Menu->Spots.MiddleOf("Race_SaltRush") * Player->ViewScale() * Menu->Fit); Menu->Click(); }); }, [this] { return Menu->Current() == EMenu::Ride && Menu->Racing == "SaltRush"; }, false },
 			// Play says which map comes next, also right after looking at a race, and that map is up behind it.
-			{ TEXT("next_map"), 1.f, [this] { Me().SetPoints(100); Menu->Open(EMenu::Map); Menu->ShownRace = NAME_None; Menu->ShowMap("Redwater"); Menu->Next(); Menu->Pick.Difficulty = "Hard"; Menu->Next(); Menu->Open(EMenu::Map); Press(EKeys::Down); Then([this] { Press(EKeys::Escape); }); }, [this] { return Menu->Current() == EMenu::Title && Menu->UpNext() == TEXT("Last: Redwater, Hard"); } },
+			{ TEXT("next_map"), 1.f, [this] { Me().SetPoints(100); Menu->Open(EMenu::Map); Menu->ShownRace = NAME_None; Menu->ShowMap("Redwater"); Menu->Next(); Menu->ChooseLevel(2); Menu->Open(EMenu::Map); Press(EKeys::Down); Then([this] { Press(EKeys::Escape); }); }, [this] { return Menu->Current() == EMenu::Title && Menu->UpNext() == TEXT("Last: Redwater, Hard"); } },
 			{ TEXT("next_opens"), 1.8f, [this] { Point("Play"); Press(EKeys::Enter); }, [this, Up] { return Up(NAME_None) && Menu->ShownMap == 1; }, false },
 			{ TEXT("next_long"), 1.f, [this] { Menu->Open(EMenu::Title); Menu->Pick.Map = "Airport"; }, [this] { return Menu->UpNext() == TEXT("Last: Lost Luggage International, Hard"); } } };
 		return;
@@ -2220,8 +2220,7 @@ void AMenuTest::Fill()
 		const auto Wait = [] {};
 		Stops = {
 			{ TEXT("title"), 3.f, Wait, nullptr, false }, { TEXT("honk"), 1.4f, Keys({ EKeys::H }), nullptr, false },
-			{ TEXT("map"), 2.8f, Keys({ Go }), Is(EMenu::Map), false }, { TEXT("how_hard"), 1.8f, Keys({ Go }), Is(EMenu::Hard), false }, { TEXT("ride"), 1.6f, Keys({ Go }), Is(EMenu::Ride), false },
-			{ TEXT("someone"), .7f, Keys({ EKeys::Right }), nullptr, false }, { TEXT("else"), .7f, Keys({ EKeys::Right }), nullptr, false }, { TEXT("nana"), .6f, Keys({ EKeys::Left, EKeys::Left }), nullptr, false },
+			{ TEXT("map"), 2.8f, Keys({ Go }), Is(EMenu::Map), false }, { TEXT("how_hard"), 1.8f, Keys({ Go }), Is(EMenu::Map), false },
 			{ TEXT("towers"), 1.8f, Keys({ Go }), Is(EMenu::Towers), false }, { TEXT("start"), 1.6f, Keys({ Go }), [this] { return !Menu->IsOpen(); }, false },
 			{ TEXT("build"), 1.6f, Keys({ EKeys::B }), [this] { return Round->IsBuilding(); }, false }, { TEXT("pick"), 1.f, Keys({ Go }), nullptr, false }, { TEXT("place"), 1.6f, Keys({ Go }), nullptr, false },
 			{ TEXT("back"), 1.2f, [this] { Then([this] { Round->SetBuilding(false); }); }, [this] { return !Round->IsBuilding(); }, false },
@@ -2250,11 +2249,10 @@ void AMenuTest::Fill()
 		Stops = {
 			{ TEXT("title"), 1.5f, [] {}, [this, Pointer] { return Pointer() && Menu->Current() == EMenu::Title; } },
 			{ TEXT("play"), 1.4f, ClickOn("Play"), [this, Pointer] { return Pointer() && Menu->Current() == EMenu::Map; } },
-			{ TEXT("a_map"), .8f, ClickOn("Map0"), [this, Pointer] { return Pointer() && Menu->Current() == EMenu::Hard; } },
-			{ TEXT("hard"), .8f, ClickOn("Hard2"), [this, Pointer] { return Pointer() && Menu->Current() == EMenu::Ride && Menu->Pick.Difficulty == "Hard"; } },
-			{ TEXT("back"), .8f, ClickOn("Home"), Is(EMenu::Hard) },
-			{ TEXT("easy"), .8f, ClickOn("Hard0"), [this] { return Menu->Current() == EMenu::Ride && Menu->Pick.Difficulty == "Easy"; }, false },
-			{ TEXT("towers"), .8f, ClickOn("Go"), [this, Pointer] { return Pointer() && Menu->Current() == EMenu::Towers; } },
+			{ TEXT("a_map"), .8f, ClickOn("Map0"), [this, Pointer] { return Pointer() && Menu->Current() == EMenu::Map && Menu->Spots.Is(Menu->LastLevel()); } },
+			{ TEXT("hard"), .8f, ClickOn("Hard2"), [this, Pointer] { return Pointer() && Menu->Current() == EMenu::Towers && Menu->Pick.Difficulty == "Hard"; } },
+			{ TEXT("back"), .8f, ClickOn("Home"), [this] { return Menu->Current() == EMenu::Map && Menu->LastLevel() == "Hard2"; } },
+			{ TEXT("towers"), .8f, ClickOn("Hard0"), [this, Pointer] { return Pointer() && Menu->Current() == EMenu::Towers && Menu->Pick.Difficulty == "Easy"; } },
 			{ TEXT("driving"), 1.f, ClickOn("Go"), [this] { return !Menu->IsOpen() && !Player->bShowMouseCursor && Round->DifficultyName() == "Easy"; } },
 			{ TEXT("building"), 1.2f, [this] { Round->SetBuilding(true); }, [this, Pointer] { return Pointer() && Round->IsBuilding(); } },
 			{ TEXT("loot"), 1.6f, [this] { Round->SetBuilding(false); Round->StartWave(); Round->Loot()->Open(); }, [this, Pointer] { return Pointer() && Round->IsPicking(); } },
@@ -2319,9 +2317,8 @@ void AMenuTest::Fill()
 		Stops = {
 			{ TEXT("title"), 3.f, Tell(TEXT("look"), NAME_None), Pointer, false },
 			{ TEXT("play"), 8.f, Tell(TEXT("click"), "Play"), Is(EMenu::Map), false, true }, { TEXT("map"), 3.f, Tell(TEXT("look"), NAME_None), Pointer, false },
-			{ TEXT("a_map"), 8.f, Tell(TEXT("click"), "Map0"), Is(EMenu::Hard), false, true }, { TEXT("how_hard"), 3.f, Tell(TEXT("look"), NAME_None), Pointer, false },
-			{ TEXT("hard"), 8.f, Tell(TEXT("click"), "Hard2"), Is(EMenu::Ride), false, true }, { TEXT("ride"), 3.f, Tell(TEXT("look"), NAME_None), Pointer, false },
-			{ TEXT("next"), 8.f, Tell(TEXT("click"), "Go"), Is(EMenu::Towers), false, true }, { TEXT("towers"), 3.f, Tell(TEXT("look"), NAME_None), Pointer, false },
+			{ TEXT("a_map"), 8.f, Tell(TEXT("click"), "Map0"), [this] { return Menu->Spots.Is(Menu->LastLevel()); }, false, true }, { TEXT("how_hard"), 3.f, Tell(TEXT("look"), NAME_None), Pointer, false },
+			{ TEXT("hard"), 8.f, Tell(TEXT("click"), "Hard2"), Is(EMenu::Towers), false, true }, { TEXT("towers"), 3.f, Tell(TEXT("look"), NAME_None), Pointer, false },
 			{ TEXT("start"), 8.f, Tell(TEXT("click"), "Go"), [this] { return !Menu->IsOpen(); }, false, true }, { TEXT("driving"), 3.f, Tell(TEXT("gone"), NAME_None), [this] { return !Player->bShowMouseCursor; }, false },
 			{ TEXT("building"), 4.f, [this, Tell] { Round->SetBuilding(true); Tell(TEXT("look"), NAME_None)(); }, Pointer, false },
 			{ TEXT("loot"), 4.f, [this, Tell] { Round->SetBuilding(false); Round->StartWave(); Round->Loot()->Open(); Tell(TEXT("look"), NAME_None)(); }, Pointer, false },
@@ -2338,9 +2335,8 @@ void AMenuTest::Fill()
 		Stops = {
 			{ TEXT("title"), 1.5f, [] {}, Is(EMenu::Title) },
 			{ TEXT("play"), .9f, [this, Go] { Began = FPlatformTime::Seconds(); Press(Go); }, Is(EMenu::Map) },
-			{ TEXT("map"), .2f, Keys({ Go }), Is(EMenu::Hard) },
-			{ TEXT("how_hard"), .2f, Keys({ Go }), Is(EMenu::Ride) },
-			{ TEXT("ride"), .2f, Keys({ Go }), Is(EMenu::Towers) },
+			{ TEXT("map"), .2f, Keys({ Go }), [this] { return Menu->Current() == EMenu::Map && Menu->Spots.Is(Menu->LastLevel()); } },
+			{ TEXT("towers"), .2f, Keys({ Go }), Is(EMenu::Towers) },
 			{ TEXT("driving"), .5f, Keys({ Go }), [this] { UE_LOG(LogTemp, Display, TEXT("MENU: from the title to driving in %.1f s"), FPlatformTime::Seconds() - Began); return !Menu->IsOpen() && !GetWorld()->IsPaused(); } } };
 		if (bPad) Stops.Append({
 			{ TEXT("build"), 1.f, Keys({ EKeys::Gamepad_FaceButton_Top }), [this] { return Round->IsBuilding(); } },
@@ -2404,12 +2400,13 @@ void AMenuTest::Fill()
 		{ TEXT("title_credits"), .8f, [this] { Press(EKeys::Escape); Point("Credits"); Press(EKeys::Enter); }, [this] { return Menu->bCredits && !Menu->bAsking; } },
 		{ TEXT("map"), 1.4f, [this] { Press(EKeys::Escape); Point("Play"); Press(EKeys::Enter); }, Is(EMenu::Map) },
 		{ TEXT("map_locked"), .6f, Keys({ Right }), [this] { return Menu->ShownMap == 1; } },
-		{ TEXT("how_hard"), .8f, Keys({ Left, Enter }), [this] { return Menu->Current() == EMenu::Hard && Menu->Spots.Is("Hard0"); } }, // easy, for somebody new
-		// Left and right walk through the three and stop at the ends, up and down do nothing, Esc goes back.
-		{ TEXT("hard_easy"), .5f, Keys({ Left, Left, EKeys::Up, Down }), [this] { return Menu->Spots.Is("Hard0") && Menu->Pick.Difficulty == "Easy"; }, false },
-		{ TEXT("hard_hard"), .6f, Keys({ Right, Right, Right, Right }), [this] { return Menu->Spots.Is("Hard2") && Menu->Pick.Difficulty == "Hard"; } },
+		{ TEXT("how_hard"), .8f, Keys({ Left, Enter }), [this] { return Menu->Current() == EMenu::Map && Menu->Spots.Is("Hard1"); } },
+		{ TEXT("compare"), .8f, [this] { Point("Compare"); Press(EKeys::Enter); }, Is(EMenu::Hard) },
+		{ TEXT("hard_easy"), .5f, Keys({ Left, Left, EKeys::Up, Down }), [this] { return Menu->Spots.Is("Hard0") && Menu->Pick.Difficulty == "Medium"; }, false },
+		{ TEXT("hard_hard"), .6f, Keys({ Right, Right, Right, Right }), [this] { return Menu->Spots.Is("Hard2") && Menu->Pick.Difficulty == "Medium"; } },
 		{ TEXT("hard_back"), .4f, Keys({ Esc }), Is(EMenu::Map), false },
-		{ TEXT("ride"), .8f, Keys({ Enter, Enter }), [this] { return Menu->Current() == EMenu::Ride && Menu->Pick.Difficulty == "Hard"; } },
+		{ TEXT("picked_hard"), .6f, Keys({ Enter, Down, Enter }), [this] { return Menu->Current() == EMenu::Towers && Menu->Pick.Difficulty == "Hard"; } },
+		{ TEXT("ride"), .8f, [this] { Point("Garage"); Press(EKeys::Enter); Press(EKeys::Q); }, [this] { return Menu->Current() == EMenu::Ride && Menu->Pick.Difficulty == "Hard"; } },
 		{ TEXT("ride_locked"), .6f, [this] { for (int32 i = 0; i < 6; ++i) Press(EKeys::Right); Press(EKeys::Enter); }, [this] { return Menu->Pick.Driver == "NanaNitro"; } },
 		{ TEXT("ride_car"), .6f, [this] { Point("Car1"); }, [this] { return Menu->bCarInfo; } },
 		// The shop, with a truck that counts as finished for the moment.
@@ -2420,9 +2417,9 @@ void AMenuTest::Fill()
 		{ TEXT("car_garage"), 1.f, [this] { Menu->Open(EMenu::Garage); }, [this] { return Me().Level("MonsterTruck", "Engine") == 0; } },
 		{ TEXT("car_garage_2"), 1.f, [this] { Me().Unlock("Car", "Motorcycle"); Menu->Pick.Car = "Motorcycle"; Menu->Open(EMenu::Garage); }, [this] { return Menu->Current() == EMenu::Garage && Menu->Pick.Car == "Motorcycle"; } },
 		{ TEXT("car_back"), .5f, [this] { UProfile::Pretend.Reset(); Me().ReturnCars(); Me().SetPoints(0); Menu->Pick.Car = "Buggy"; Menu->Open(EMenu::Ride); }, [this] { return !Me().Owns("Car", "MonsterTruck"); }, false },
-		{ TEXT("towers"), 1.f, [this] { Menu->Next(); }, Is(EMenu::Towers) },
+		{ TEXT("towers"), 1.f, Keys({ Esc, Esc }), Is(EMenu::Towers) },
 		{ TEXT("towers_three"), .6f, [this] { Point("Tower2"); Press(EKeys::Enter); }, [this] { return Menu->Pick.Towers.Num() == 3; } },
-		{ TEXT("garage_poor"), 1.f, [this] { Press(EKeys::Enter); Press(EKeys::E); }, [this] { return Menu->Current() == EMenu::Garage && Menu->Pick.Towers.Num() == 4; } },
+		{ TEXT("garage_poor"), 1.f, [this] { Press(EKeys::Enter); Point("Garage"); Press(EKeys::Enter); }, [this] { return Menu->Current() == EMenu::Garage && Menu->Pick.Towers.Num() == 4; } },
 		{ TEXT("garage"), 1.2f, [this] { Me().SetPoints(640); }, [this] { return Me().CanAfford("Buggy") == 4; } },
 		{ TEXT("garage_bought"), .3f, [this] { Point("Engine"); Press(EKeys::Enter); }, [this] { return Me().Level("Buggy", "Engine") == 1 && Me().Points() == 640 - FGameData::Get().Table("garage_upgrades").Get("Buggy_Engine_1").Int("Cost"); } },
 		{ TEXT("garage_full"), 1.6f, [this] { Me().SetPoints(100000); for (int32 i = 0; i < 12; ++i) Menu->BuyPart("Tires", FVector2f(1500, 700)); Me().SetPoints(2550); }, [this] { return Me().Level("Buggy", "Tires") == 10; } },
@@ -2465,14 +2462,14 @@ void AMenuTest::Fill()
 		{ TEXT("after_count"), 3.f, [] {}, [this] { return Round->CountDown() <= 0.f && !GetWorld()->IsPaused(); } },
 		// Leaving in the middle of a pick, and the next chest is a fresh one.
 		{ TEXT("loot_left"), 1.8f, [this] { Round->Loot()->Open(); Then([this] { Press(EKeys::Escape); Point("LeaveRound"); Press(EKeys::Enter); Then([this] { Menu->Answer(true); }); }); }, [this] { return Menu->Current() == EMenu::Title && !Round->IsPicking(); } },
-		{ TEXT("loot_next"), 1.8f, [this] { Menu->StartRound(); Round->StartWave(); Round->Loot()->Open(); }, [this] { return Round->IsPicking() && Round->Loot()->Offers().Num() > 0; } },
+		{ TEXT("loot_next"), 1.8f, [this] { Menu->StartRound(); if (Menu->bAsking) Menu->Answer(true); Round->StartWave(); Round->Loot()->Open(); }, [this] { return !Menu->IsOpen() && Round->IsPicking() && Round->Loot()->Offers().Num() > 0; } },
 		{ TEXT("loot_next_taken"), 2.6f, Keys({ Enter }), [this] { return !Round->IsPicking() && !GetWorld()->IsPaused(); } },
 		{ TEXT("lost_tank"), 4.f, Finish(false), Is(EMenu::Result) },
 		{ TEXT("again"), 1.f, Keys({ Enter }), [this] { return !Menu->IsOpen() && Round->Wave() == 0; } },
 		{ TEXT("lost_car"), 4.f, Finish(false, true), Is(EMenu::Result) },
 		{ TEXT("won"), 5.f, [this, Finish] { Press(EKeys::Enter); Then(Finish(true)); }, [this] { return Menu->Current() == EMenu::Result && Me().HasWon("Coast", "Hard"); } },
 		{ TEXT("won_garage"), 1.f, Keys({ EKeys::Three }), Is(EMenu::Garage) },
-		{ TEXT("map_won"), 1.f, Keys({ EKeys::E }), Is(EMenu::Map) },
+		{ TEXT("map_won"), 1.3f, [this] { Press(EKeys::Escape); Point("Play"); Press(EKeys::Enter); }, Is(EMenu::Map) },
 		{ TEXT("map_race"), .6f, Keys({ Right }), [this] { return Menu->ShownMap == 1; } },
 		{ TEXT("title_back"), 1.f, Keys({ Esc }), Is(EMenu::Title) } };
 }

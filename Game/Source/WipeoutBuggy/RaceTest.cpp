@@ -234,6 +234,16 @@ void ARaceTest::Tick(float Dt)
 		F.Air = 0.f;
 	}
 	if (Race->GetPhase() == ERacePhase::Race) NoteSpeeds(Dt);
+	// Two cars stuck inside each other drag each other along. A rival is 3 m long and 1.6 m wide, so cars that only touch don't count.
+	if (Race->GetPhase() == ERacePhase::Race) if (const FRacer* Player = Race->GetPlayer()) for (const FRacer& X : Race->GetRacers())
+	{
+		if (X.bPlayer) continue;
+		float& Held = Inside.FindOrAdd(X.Id);
+		const FVector Off = X.Actor()->GetActorTransform().InverseTransformPositionNoScale(Player->Pos);
+		const bool bIn = !X.bFinished && !Player->bFinished && X.Fall <= 0.f && Player->Fall <= 0.f && X.Ghost <= 0.f && FMath::Abs(Off.X) < 230.f && FMath::Abs(Off.Y) < 110.f && FMath::Abs(Off.Z) < 90.f;
+		if (!bIn && Held > 1.f) UE_LOG(LogTemp, Display, TEXT("RaceTest: %.1f s inside %s, until %.0f m"), Held, *X.Row.Title, Player->Spot.S);
+		Held = bIn ? Held + Dt : 0.f;
+	}
 	const bool bDone = Race->GetPhase() == ERacePhase::Done;
 	const FRacer* You = Race->GetPlayer();
 	if (You && FillAt >= 0.f && Race->GetPhase() == ERacePhase::Race && You->Spot.S >= FillAt) { You->Car->AddBoost(1.f); FillAt = -1.f; Race->bBotBoosts = true; }
@@ -302,7 +312,7 @@ void ARaceTest::Tick(float Dt)
 	R->SetObjectField(TEXT("attacks"), Attacks); R->SetObjectField(TEXT("attack_hits"), Hits);
 	R->SetNumberField(TEXT("taken_out"), Hunt.TookOut);
 	Report.Add(MakeShared<FJsonValueObject>(R));
-	Places.Reset(); Spread.Reset(); NextNote = 0.f; Near = NearAll = 0.f; Splits.Reset(); Flights.Reset(); LastLeader = -1; LeadChanges = 0;
+	Places.Reset(); Spread.Reset(); NextNote = 0.f; Near = NearAll = 0.f; Splits.Reset(); Inside.Reset(); Flights.Reset(); LastLeader = -1; LeadChanges = 0;
 
 	const FString Dir = FPaths::ProjectSavedDir() / TEXT("RaceTests");
 	TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
