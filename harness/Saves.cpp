@@ -2727,8 +2727,13 @@ namespace
 		auto* Later = Build("LightningTower", false);
 		if (!Pair || !Later || !Pair->Squares) { Expect(false, "merged on a special square, then built a third tower"); return; }
 		const int32 Slot = Pair->Index, Bonus = Pair->Squares;
-		Pair->Squash = 1.f; Pair->CurrentScale = FVector::OneVector;
-		Pair->Yaw = 72.5f; Pair->Pitch = -8.25f; Pair->Kick = .625f;
+		// A merged tower has a character with its own animation. A plain cannon
+		// uses the barrel transform itself to launch its next shot.
+		auto* Barrel = Build("WaterCannon", false);
+		if (!Barrel || Barrel->Character()) { Expect(false, "built a turret with a moving barrel"); return; }
+		const int32 BarrelSlot = Barrel->Index;
+		Barrel->Squash = 1.f; Barrel->CurrentScale = FVector::OneVector;
+		Barrel->Yaw = 72.5f; Barrel->Pitch = -8.25f; Barrel->Kick = .625f;
 		Pair->Cooldown = 1.75f;
 		Pair->Every("test", 3.125f);
 		R->News.DamageByTowerIndex.Add(Slot, 53.75f);
@@ -2752,8 +2757,9 @@ namespace
 		Expect(FRoundSave::Get().Load(*R, *P), "loaded tower clocks");
 		Pair = R->Tower(Slot);
 		if (!Pair || !MergedTowers::IsMerged(*Pair)) { Expect(false, "the pair keeps its place in the firing order"); return; }
-		Expect(Pair->Squash == 1.f && Pair->CurrentScale == FVector::OneVector && Pair->Yaw == 72.5f &&
-			Pair->Pitch == -8.25f && Pair->Kick == .625f, "the barrel keeps its scale and direction");
+		Barrel = R->Tower(BarrelSlot);
+		Expect(Barrel && Barrel->Squash == 1.f && Barrel->CurrentScale == FVector::OneVector && Barrel->Yaw == 72.5f &&
+			Barrel->Pitch == -8.25f && Barrel->Kick == .625f, "the barrel keeps its scale and direction");
 		Expect(Pair->Squares == Bonus && Pair->Index == Slot && R->News.DamageByTowerIndex.FindRef(Slot) == 53.75f, "same square, damage and index");
 		Expect(Pair->Cooldown == 1.75f && !Pair->Every("test", 5.f) && Pair->Timers.FindRef("test") == R->Crowd()->Clock() + 3.125, "no early special or delayed first shot");
 		Max = R->Tower(MaxSlot);
