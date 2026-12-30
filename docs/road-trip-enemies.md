@@ -27,8 +27,8 @@ How dangerous everything is follows one curve, `ARoadTrip::Heat`. It climbs quic
 | Tire rollers | Send tires down a lane | Leave the lane |
 | Bulls (`TowerBreaker`) | Aim, then charge in a straight line | Turn late |
 | Kite surfers | Circle overhead and swoop down | Keep turning |
-| Hitchhikers | Jump on and slow the car down | Shake them off by drifting or ramming |
-| Worried mums | Dress the children around them warmly, so they take more | Get the mum first |
+| Hitchhikers | Jump on and slow the car down | Drift, jump or boost to lose them |
+| Worried moms | Hand out helmets, so everybody around them takes more | Get them first |
 | Cardboard boxes (`Sneak`) | Look like boxes until you're close | Shoot boxes from far away |
 | Thieves | Run off with a prize | Catch them |
 | Elites | One of six twists: fast, giant, bursting, drumming, throwing or stomping | Each says what helps when it arrives |
