@@ -74,7 +74,7 @@ struct FTideBoard
 	static constexpr int Tools = Tide::Kinds + Tide::Heroes;
 	bool Known(int Hero) const { return bAll || Hero < 3 + Wins(); }
 	int Price(int What) const { return What < Tide::Kinds ? Tide::Kits[What].Cost : Tide::Cast[What - Tide::Kinds].Cost; }
-	static FString Called(int What) { return UTF8_TO_TCHAR(What < Tide::Kinds ? Tide::Kits[What].Name : Tide::Cast[What - Tide::Kinds].Name); }
+	static FString Called(int What) { return UTF8_TO_TCHAR((What < Tide::Kinds ? Tide::Kits[What].Name : Tide::Cast[What - Tide::Kinds].Name)); }
 	static void Say(SMenuScreens& M, int Hero, const TCHAR* What);
 	void Star(SMenuScreens& M, Sign::FPainter& P, float Left);
 	void Aim();

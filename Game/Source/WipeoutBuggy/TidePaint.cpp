@@ -565,7 +565,7 @@ void FTideBoard::Panel(SMenuScreens& M, FPainter& P, float X)
 		P.Text(FString::Printf(TEXT("%s wipeouts"),*Number(A.Kills)),{Left+284,147},EFont::ExtraBold,24,Cream,EAlign::Center);
 		static const TCHAR* Aims[] = { TEXT("first"), TEXT("last"), TEXT("strong"), TEXT("close") };
 		M.Button(P,"Aim",EPlate::Teal,{Left+172,184},{225,58},FString::Printf(TEXT("Aim: %s"),Aims[int(A.Prefer)]),27,[this] { Aim(); },nullptr,true);
-		P.Wrapped(UTF8_TO_TCHAR(bBoth ? Tide::Recipes[A.Merge].Line : K.Hint),{Left+29,254},361,EFont::Bold,23,Cream,1.08f,EAlign::Center);
+		P.Wrapped(UTF8_TO_TCHAR((bBoth ? Tide::Recipes[A.Merge].Line : K.Hint)),{Left+29,254},361,EFont::Bold,23,Cream,1.08f,EAlign::Center);
 		for (int Path=0; Path<2; ++Path)
 		{
 			const Tide::Offer O = A.Next(Path);
@@ -612,7 +612,7 @@ void FTideBoard::Panel(SMenuScreens& M, FPainter& P, float X)
 			FString With;
 			bool bNow = false;
 			for (int I = 0; I < int(Game.Towers.size()); ++I) bNow |= Game.RecipeFor(Selected,I) >= 0;
-			for (const Tide::Recipe& R : Tide::Recipes) if (R.A == A.Type || R.B == A.Type) With += (With.IsEmpty() ? TEXT("") : TEXT(", ")) + FString(UTF8_TO_TCHAR(Tide::Kits[R.A == A.Type ? R.B : R.A].Name)).ToLower();
+			for (const Tide::Recipe& R : Tide::Recipes) if (R.A == A.Type || R.B == A.Type) With += (With.IsEmpty() ? TEXT("") : TEXT(", ")) + FString(UTF8_TO_TCHAR((Tide::Kits[R.A == A.Type ? R.B : R.A].Name))).ToLower();
 			if (!With.IsEmpty())
 			{
 				M.Button(P,"Fuse",bMerge||bNow?EPlate::Mustard:EPlate::Teal,{Left+23,Down},{373,68},bMerge?FString(TEXT("Cancel merge")):FString::Printf(TEXT("Merge   %d XP"),Tide::MergeCost),28,[this] { Merge(); },nullptr,true);
