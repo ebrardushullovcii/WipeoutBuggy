@@ -217,6 +217,8 @@ FName USoundBoard::PlaceName() const
 void USoundBoard::Open(AActor* InPlace, bool bRace)
 {
 	Place = InPlace;
+	// Robot rounds and races skip the menus and their settings. Set the mix before the first cue.
+	if (FSoundFile::IsCapturing() && Place) FGameSettings::Get().ApplySound(Place->GetWorld());
 	FSoundLimit::Begin(Place);
 	Far = NewObject<USoundAttenuation>(this);
 	Far->Attenuation.AttenuationShapeExtents = FVector(1500.f);
