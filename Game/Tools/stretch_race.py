@@ -164,8 +164,8 @@ class Plan:
         up = bump(S, self.new_crests, CREST * JUMP) - bump(s, self.old_crests, CREST)
         # Bumps on one half of the road, like the baggage sorter's flaps: station, height, 1 right or -1 left
         for a, h, side in self.more.get('sides', ()): up = up + h * np.clip(1 - abs(S - self.at(a)) / (CREST * JUMP), 0, 1) ** 1.35 * soft(-2.5, 4., side * right) * soft(17, 11.5, side * right)
-        # Hops that the route makes by itself: higher by this share, because stretching makes them flat
-        if self.hop and self.more.get('hops'): up = up + (self.more['hops'] - 1) * self.hop(np.asarray(s, float))
+        # Hops that the route makes by itself: higher by a share, because stretching makes them flat: [station, share], and in between in even steps
+        if self.hop and self.more.get('hops'): up = up + (np.interp(s, *zip(*self.more['hops'])) - 1) * self.hop(np.asarray(s, float))
         return up
 
     def lift_cut(self, k, l):
@@ -222,7 +222,22 @@ class Glb:
         assert a['componentType'] == 5126 and a['type'] == 'VEC3' and not v.get('byteStride')
         return np.frombuffer(self.bin, np.float32, a['count'] * 3, v.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, 3)
 
+    def add(self, data, kind):
+        """A new list of corners or faces at the end of the file. Gives back its number."""
+        data = np.ascontiguousarray(data); self.bin = self.bin + b'\0' * (-len(self.bin) % 4); face = kind == 'SCALAR'
+        self.doc['bufferViews'].append(dict(buffer=0, byteOffset=len(self.bin), byteLength=data.nbytes, target=34963 if face else 34962)); self.bin = self.bin + data.tobytes()
+        a = dict(bufferView=len(self.doc['bufferViews']) - 1, componentType={'float32': 5126, 'uint32': 5125, 'uint16': 5123, 'uint8': 5121}[data.dtype.name], count=len(data.ravel()) if face else len(data), type=kind)
+        if kind == 'VEC3' and data.dtype == np.float32: a['min'], a['max'] = data.min(0).tolist(), data.max(0).tolist()
+        if not face and data.dtype != np.float32: a['normalized'] = True  # whole numbers stand for 0 to 1, or the game refuses the file
+        self.doc['accessors'].append(a); return len(self.doc['accessors']) - 1
+
+    def list(self, i):
+        """Any list of numbers, as it is in the file."""
+        a = self.doc['accessors'][i]; v = self.doc['bufferViews'][a['bufferView']]; n = dict(SCALAR=1, VEC2=2, VEC3=3, VEC4=4)[a['type']]; assert not v.get('byteStride')
+        out = np.frombuffer(self.bin, {5121: 'u1', 5123: 'u2', 5125: 'u4', 5126: 'f4'}[a['componentType']], a['count'] * n, v.get('byteOffset', 0) + a.get('byteOffset', 0)).copy(); return out.reshape(-1, n) if n > 1 else out
+
     def save(self, path):
+        self.doc['buffers'][0]['byteLength'] = len(self.bin)
         text = json.dumps(self.doc, separators=(',', ':')).encode(); text += b' ' * (-len(text) % 4); data = bytes(self.bin) + b'\0' * (-len(self.bin) % 4)
         open(path, 'wb').write(b'glTF' + struct.pack('<II', 2, 28 + len(text) + len(data)) + struct.pack('<I', len(text)) + b'JSON' + text + struct.pack('<I', len(data)) + b'BIN\0' + data)
 
@@ -230,14 +245,39 @@ class Glb:
 OURS = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float)  # from a .glb's axes to Blender's
 
 
+def stripes(plan, g, old):
+    """The kerbs' stripes would get as long as the road. So the kerb gets finer faces, and its pattern goes on at the length that passes a faster car in the same rhythm."""
+    every = plan.more.get('stripes', 0)
+    for m in g.doc['meshes'] if every else ():
+        for q in m['primitives']:
+            at = q['attributes']
+            if 'COLOR_0' not in at or not {'POSITION', 'NORMAL', 'COLOR_0'} >= set(at): continue
+            pos, nor, col, tri = g.list(at['POSITION']), g.list(at['NORMAL']), g.list(at['COLOR_0']), g.list(q['indices']).reshape(-1, 3).astype(np.int64)
+            s, u = plan.beside(old[at['POSITION']]); half = lambda x: np.interp(x, plan.half[0], plan.half[1]); edge = abs(u) - half(s)
+            band = (edge > -1.6) & (edge < .8); was_s, was_u, was_col = s[band], u[band], col[band].astype(float)
+            if not len(was_s): continue
+            for _ in range(2):   # every face at the kerb becomes four, twice
+                cut = (edge[tri] > -1.4).any(1) & (edge[tri] < .6).any(1) & (abs(edge[tri]) < 4).all(1); a = tri[cut]; pairs = np.sort(np.concatenate([a[:, [0, 1]], a[:, [1, 2]], a[:, [2, 0]]]), 1)
+                if not len(a): break
+                pairs, back = np.unique(pairs, axis=0, return_inverse=True); mid = lambda v: (v[pairs[:, 0]].astype(float) + v[pairs[:, 1]]) / 2; n = len(pos); i, j, k = (back.reshape(3, -1) + n)
+                pos, nor, col = np.r_[pos, mid(pos).astype('f4')], np.r_[nor, mid(nor).astype('f4')], np.r_[col, np.rint(mid(col)).astype(col.dtype) if col.dtype != np.float32 else mid(col).astype('f4')]
+                s, u, edge = (np.r_[v, mid(v)] for v in (s, u, edge)); tri = np.r_[tri[~cut], np.c_[a[:, 0], i, k], np.c_[i, a[:, 1], j], np.c_[k, j, a[:, 2]], np.c_[i, j, k]]
+            nor /= np.maximum(np.linalg.norm(nor, axis=1), 1e-9)[:, None]
+            here = (edge > -1.4) & (edge < .6); S = plan.at(s[here]) / JUMP; like = s[here] + (S - s[here] + every / 2) % every - every / 2
+            d, i = cKDTree(np.c_[was_s, was_u * 3]).query(np.c_[like, u[here] * 3], k=3); w = 1 / (d + .02) ** 3; new = (was_col[i] * w[..., None]).sum(1) / w.sum(1)[:, None]
+            col[here] = np.rint(new).astype(col.dtype) if col.dtype != np.float32 else new
+            q['attributes'] = dict(POSITION=g.add(pos, 'VEC3'), NORMAL=g.add(nor, 'VEC3'), COLOR_0=g.add(col, f'VEC{col.shape[1]}')); q['indices'] = g.add(tri.astype('u4').ravel(), 'SCALAR')
+
+
 def bend_mesh(job):
     plan, source, target = job
-    g = Glb(source)
+    g = Glb(source); old = {}
     for pos, nor in dict.fromkeys(g.uses):
-        v = g.view(pos); p = v @ OURS.T; n = None if nor is None else g.view(nor) @ OURS.T
+        v = g.view(pos); p = old[pos] = v @ OURS.T; n = None if nor is None else g.view(nor) @ OURS.T
         q = plan.move(p, n if n is not None else np.tile([0, 0, 1.], (len(p), 1)))
         v[:] = q[0] @ OURS; a = g.doc['accessors'][pos]; a['min'], a['max'] = v.min(0).tolist(), v.max(0).tolist()
         if nor is not None: g.view(nor)[:] = q[1] @ OURS
+    if os.path.basename(source)[:-4] in plan.striped: stripes(plan, g, old)
     g.save(target); return os.path.basename(target)
 
 
@@ -258,12 +298,14 @@ def main():
     os.makedirs(o.target, exist_ok=True)
     same = lambda m: np.allclose(m, np.eye(4))
     unique = {p['mesh'] for p in L['places'] if same(p['matrix'])}; jobs = []
+    r = L['route']; plan.half = r['first'] + r['step'] * np.arange(len(r['half'])), np.array(r['half'])
+    plan.striped = {m['file'] for m in L['meshes'].values() if m['role'] == 'road' and re.search(own.get('striped', 'road|Packed'), m['file']) and not re.search('boardwalk|deck', m['file'])}
     for f in sorted(os.listdir(o.source)):
         if not f.endswith('.glb'): continue
         base = re.sub(r'_LOD\d$', '', f[:-4])
         if base in unique: jobs.append((plan, os.path.join(o.source, f), os.path.join(o.target, f)))
         else: shutil.copy2(os.path.join(o.source, f), os.path.join(o.target, f))
-    with ProcessPoolExecutor(4) as pool:
+    with ProcessPoolExecutor(6) as pool:
         for i, name in enumerate(pool.map(bend_mesh, jobs)): pass
     print(len(jobs), 'meshes bent')
 
