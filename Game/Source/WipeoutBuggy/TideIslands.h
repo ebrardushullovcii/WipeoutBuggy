@@ -29,6 +29,8 @@ namespace Tide
 
 	/** Water or rock nobody can build on, as a circle. */
 	struct Pool { Point At; float Radius; };
+	/** Land from A to B, as wide as twice the radius and round at both ends. An island is all of its strips together. */
+	struct Strip { Point A, B; float Radius; };
 	/** From this share of the road on, everybody goes this much faster. */
 	struct Stretch { float From = 1, Pace = 1; };
 	/** Turns: rider after rider takes the next road. Tide: the whole wave takes one road, the next wave the next. */
@@ -49,9 +51,13 @@ namespace Tide
 		Stretch Fast = {};
 		/** Of every rider here, so that a short road can still be won. */
 		float Health = 1, Pace = 1;
+		/** Empty is the usual island, a rounded rectangle from 79,118 to 1402,970. Roads that leave the land are bridges. */
+		std::vector<Strip> Land = {};
 	};
 	constexpr int Maps = 12;
 	extern const Island Islands[Maps];
+	/** How far a place is inside the island's shore, negative in the sea. */
+	float Inland(int Map, Point P);
 
 	/** Riders of one kind, one after another. At is seconds after the wave starts. Road -1 lets the island decide. */
 	struct Group { int Type, Count; float Gap; float At = 0; int Road = -1; };
@@ -69,7 +75,7 @@ namespace Tide
 	/** Easy, Medium and Hard. After the last wave a player may go on for as long as they last. */
 	struct Grade { int Waves, Lives, Coins; float Health, Pace; };
 	constexpr int Levels = 3;
-	constexpr Grade Grades[Levels] = { { 20, 30, 280, .46f, .9f }, { 30, 20, 240, .63f, 1.f }, { 40, 20, 200, .8f, 1.1f } };
+	constexpr Grade Grades[Levels] = { { 20, 30, 280, .5f, .9f }, { 30, 20, 240, .56f, 1.f }, { 40, 20, 200, .64f, 1.1f } };
 	constexpr int Written = 40;
 	/** Wave 1 is the first. Past the written ones a formula makes them, the same ones every time. */
 	const Set& WaveAt(int Number);

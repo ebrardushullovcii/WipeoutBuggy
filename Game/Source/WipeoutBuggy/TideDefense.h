@@ -15,6 +15,8 @@ namespace Tide
 	enum Harm { Water = 1, Cold = 2, Wind = 4, Shock = 8, Blow = 16, Spine = 32, Heat = 64 };
 	enum Trait { Armoured = 1, Flies = 2, Hides = 4, Large = 8, Chief = 16, Stays = 32 };
 	enum class Aim { First, Last, Strong, Close };
+	/** How wide a rider is drawn, in design pixels. A crowd keeps its distances by it too. */
+	inline float Width(int Type) { return Type >= Van ? 140.f : Type == Heavy || Type == Carrier || Type == Pans ? 86.f : Type == Kid ? 56.f : Type == Egg ? 44.f : 74.f; }
 	enum class Phase { Ready, Running, Won, Lost };
 	struct Kit
 	{
@@ -90,8 +92,14 @@ namespace Tide
 		/** How far beside the middle of the road. */
 		float Lane = 0;
 		bool Washed = false;
-		/** 1 while fresh. Whoever has been held up for long gets stubborn: nothing pins or pushes them for ever. */
-		float Mood() const { return Age < 30 ? 1.f : Age > 75 ? 0.f : (75-Age) / 45; }
+		/** How far they have been pushed back in all. */
+		float Shoved = 0;
+		/** 1 while fresh. Whoever has been held up for long or pushed far gets stubborn: nothing pins them for ever. */
+		float Mood() const
+		{
+			const float Late = Age < 30 ? 1.f : Age > 75 ? 0.f : (75-Age) / 45, Far = Shoved < 250 ? 1.f : Shoved > 1000 ? 0.f : (1000-Shoved) / 750;
+			return Late < Far ? Late : Far;
+		}
 		float Along = 0, Health = 1, Max = 1, Wet = 0, Slow = 0, Held = 0, Hot = 0, Flash = 0, Age = 0, Trick = 0;
 		unsigned Id = 0, Pair = 0, Burner = 0;
 		float Armour = 0, SlowBy = 0, Burn = 0, Weak = 0, WeakBy = 0, Shown = 0, Low = 0, Tired = 0, Spur = 1, Tilt = 0;
@@ -178,9 +186,11 @@ namespace Tide
 		double Leftover = 0;
 		std::vector<int> Out;
 		std::vector<float> Were;
+		std::vector<Unit*> Queue;
 		int Turn = 0;
 		void Step(float Dt);
 		void Release();
+		void Elbow(float Dt);
 		void Spawn(int Type, float Along = 0, int Which = -1);
 		void EffectAt(Cue What, Point From, Point To, int Type, float Seconds, float Size = 0);
 		// TideRiders.cpp
