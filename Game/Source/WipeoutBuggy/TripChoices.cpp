@@ -81,6 +81,7 @@ bool ATripController::InputKey(const FInputKeyEventArgs& Args)
 bool ARoadTrip::Press(const FKey& Key)
 {
 	if (!Chests || bStopping) return false;
+	if (Pages.IsOpen()) return Pages.Press(*this, Key);
 	const bool bBack = Key == EKeys::Escape || Key == EKeys::Gamepad_FaceButton_Right;
 	const bool bEnter = Key == EKeys::Enter || Key == EKeys::Gamepad_FaceButton_Bottom;
 	if (IsOver() || bAtFinish || bPauseTrip)
@@ -91,6 +92,7 @@ bool ARoadTrip::Press(const FKey& Key)
 			UGameplayStatics::SetGamePaused(this, false);
 			return true;
 		}
+		if (Key == EKeys::G || Key == EKeys::Gamepad_FaceButton_Left) { Pages.Open(*this); return true; }
 		if (bEnter || Key == EKeys::R || Key == EKeys::Gamepad_FaceButton_Top)
 		{
 			bStopping = StartTrip(GetWorld());

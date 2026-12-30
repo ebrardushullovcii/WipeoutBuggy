@@ -4,18 +4,22 @@
 
 namespace TripSettings
 {
-	inline int32 Limit = 1000, BossGoal = 4, CardsGoal = 0, Seed = 0;
-	inline float Density = 1.f, BossPeriod = 180.f, GoalSeconds = 720.f, XpRate = 1.f, Speed = 1.f, Tough = 1.f, BossTough = 1.f;
+	inline int32 Limit = 1000, BossGoal = 6, CardsGoal = 0, Seed = 0;
+	inline float Density = 1.f, BossPeriod = 180.f, GoalSeconds = 1200.f, XpRate = 1.f, Speed = 1.f, Tough = 1.f, BossTough = 1.f;
 	inline float Tricks = 1.f, RowTime = 26.f, PrizeTime = 48.f;
 	/** Enemies and bosses: how hard their own moves hit, how long you're warned, and how long a boss rests between two moves. */
 	inline float Danger = 1.f, Warning = 1.f, BossRest = 1.f;
-	/** How hard the crowd hits, and what driving into somebody costs the car, against an ordinary round. */
-	inline float Contact = 1.f, RamCost = .5f;
+	/** How hard the crowd hits. */
+	inline float Contact = 1.f;
 	/** Seconds a boss lasts at least. */
 	inline float BossLasts = 12.f;
+	/** Endless: how fast it gets worse after the win. 0 leaves it as it was. */
+	inline float Overtime = 1.f;
 	inline bool bThemes = true, bJobs = true, bElites = true;
 	/** How hard stunts hit, how often a card is one, how many cards can be rolled again or thrown out in a trip, and how many prizes a chest has at least. */
 	inline float StuntPower = 1.f, StuntShare = 1.f;
+	/** Driving is the first weapon of a trip: how much harder the car rams than in an ordinary round, and how much of the dents it keeps. */
+	inline float RamPower = 2.5f, RamDents = .35f;
 	inline int32 Rolls = 2, Throws = 2, Prizes = 1;
 	inline bool bPair = false, bPowers = true, bChases = true, bChallenges = false;
 	// The land. Scenery is how much stands around, Belts how fast they run in m/s, Knock how much boost a tree gives.

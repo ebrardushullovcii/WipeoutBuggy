@@ -1,0 +1,90 @@
+#include "Arsenal.h"
+#include "GameModes.h"
+#include "LootField.h"
+#include "RoadTrip.h"
+#include "TripBook.h"
+#include "TripSettings.h"
+#include "TunePanel.h"
+
+namespace
+{
+	using namespace TripSettings;
+	int32 Picks[4] = {};
+	bool OnTrip(UWorld* World) { return ARoadTrip::In(World) != nullptr; }
+	bool ShowTrip(UWorld* World) { return FGameModes::bShowUnfinished || OnTrip(World); }
+
+	TArray<const FTripPart*> Of(ETripCard Kind)
+	{
+		TArray<const FTripPart*> Out;
+		for (const FTripPart& P : TripCards::All()) if (P.Kind == Kind) Out.Add(&P);
+		return Out;
+	}
+
+	/** How stunts, souvenirs, rules, challenges and starts can be tried out. */
+	FTunePageMaker UpgradePage(TEXT("Road Trip upgrades"), 46, [](FTunePage& P, UTunePanel& Panel)
+	{
+		P.Group = ETuneGroup::Rounds;
+		UTunePanel* Me = &Panel;
+		const auto Trip = [Me] { return ARoadTrip::In(Me->World()); };
+		// Left and right go through the list, and Enter puts one more on the car.
+		const auto Give = [&](const TCHAR* Line, ETripCard Kind, int32 Slot)
+		{
+			P.Choice(Line, NAME_None, [Kind, Trip]
+			{
+				TArray<FString> Out;
+				for (const FTripPart* X : Of(Kind))
+				{
+					const ARoadTrip* T = Trip();
+					const FTripMeta* M = T ? &Trip()->Upgrades() : nullptr;
+					const int32 Has = !M ? 0 : Kind == ETripCard::Stunt ? M->Stunt(X->Name) : Kind == ETripCard::Souvenir ? M->Souvenir(X->Name) : Kind == ETripCard::Rule ? int32(M->Rule(X->Name)) : TripCards::Count(M->TuneUps, X->Name);
+					Out.Add(X->Title + (Has ? FString::Printf(TEXT(" (has %d)"), Has) : FString()));
+				}
+				return Out;
+			}, [Slot] { return Picks[Slot]; }, [Slot](int32 I) { Picks[Slot] = I; })
+				.OnEnter([Kind, Slot, Trip] { const auto All = Of(Kind); if (ARoadTrip* T = Trip(); T && All.IsValidIndex(Picks[Slot])) T->Upgrades().Give(*T, All[Picks[Slot]]->Name); })
+				.When(OnTrip);
+		};
+		Give(TEXT("Give a stunt or its next level (Enter)"), ETripCard::Stunt, 0);
+		Give(TEXT("Give a souvenir (Enter)"), ETripCard::Souvenir, 1);
+		Give(TEXT("Give a rule (Enter)"), ETripCard::Rule, 2);
+		Give(TEXT("Give a small tune-up (Enter)"), ETripCard::TuneUp, 3);
+		P.Action(TEXT("Take all of these off the car"), [Trip] { if (ARoadTrip* T = Trip()) T->Upgrades().Strip(*T); }).When(OnTrip);
+		P.Action(TEXT("Pick a new rule, as after a boss"), [Trip] { if (ARoadTrip* T = Trip(); T && !T->Loot()->IsPicking()) T->OfferRule(); }).When(OnTrip);
+		P.Number(TEXT("How hard the car rams"), TEXT("x"), "TripRamPower", .25, 0, 20, 2,
+			[] { return RamPower; }, [](double V) { RamPower = float(V); }).Starts(2.5).EveryCar();
+		P.Number(TEXT("Dents from ramming"), TEXT("x"), "TripRamDents", .05, 0, 3, 2,
+			[] { return RamDents; }, [](double V) { RamDents = float(V); }).Starts(.35).EveryCar();
+		P.Number(TEXT("How hard stunts hit"), TEXT("x"), "TripStuntPower", .1, 0, 10, 1,
+			[] { return StuntPower; }, [](double V) { StuntPower = float(V); }).Starts(1).EveryCar();
+		P.Number(TEXT("How often a stunt is on the cards"), TEXT("x"), "TripStuntShare", .25, 0, 3, 2,
+			[] { return StuntShare; }, [](double V) { StuntShare = float(V); }).Starts(1).EveryCar();
+		P.Number(TEXT("New cards per trip, from the next trip on"), TEXT(""), "TripRolls", 1, 0, 50, 0,
+			[] { return Rolls; }, [](double V) { Rolls = int32(V); }).Starts(2).EveryCar();
+		P.Number(TEXT("Cards to throw out per trip, from the next trip on"), TEXT(""), "TripThrows", 1, 0, 50, 0,
+			[] { return Throws; }, [](double V) { Throws = int32(V); }).Starts(2).EveryCar();
+		P.Number(TEXT("Prizes in a chest at least"), TEXT(""), "TripPrizes", 1, 1, 5, 0,
+			[] { return Prizes; }, [](double V) { Prizes = int32(V); }).Starts(1).EveryCar();
+		P.Action(TEXT("Open the garage: car, driver, first weapon, challenges"), [Trip, Me] { if (ARoadTrip* T = Trip()) { if (Me->IsOpen()) Me->Key(EKeys::F1); T->Screens().Open(*T); } }, []
+		{
+			const FTripBook& Book = FTripBook::Get();
+			for (const FTripChoice& C : Book.Cars()) if (C.bPicked) return C.Title;
+			return Book.Car().ToString();
+		}).Live().When(OnTrip);
+		P.Switch(TEXT("Challenges open new cars, drivers and cards. Off: all are open"), "TripChallenges",
+			[] { return bChallenges; }, [](bool b) { bChallenges = b; }).Starts(0).EveryCar();
+		P.Action(TEXT("Meet every challenge"), [] { FTripBook::Get().OpenAll(); }, []
+		{
+			int32 N = 0;
+			const TArray<FTripGoal> All = FTripBook::Get().Goals();
+			for (const FTripGoal& G : All) N += G.bDone;
+			return FString::Printf(TEXT("%d of %d"), N, All.Num());
+		}).Live();
+		P.Action(TEXT("Forget all challenges and records (Enter twice)"), [Me]
+		{
+			static double Asked = -10.;
+			const double Now = FPlatformTime::Seconds();
+			if (Now - Asked < 3.) { FTripBook::Get().Forget(); Me->Say(TEXT("Forgotten")); Asked = -10.; }
+			else { Asked = Now; Me->Say(TEXT("Enter again to forget them all")); }
+		});
+	}, ShowTrip);
+}

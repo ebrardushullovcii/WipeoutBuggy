@@ -7,6 +7,7 @@
 #include "RoundGame.h"
 #include "TripFoes.h"
 #include "TripMeta.h"
+#include "TripScreens.h"
 #include "RoadTrip.generated.h"
 
 class FEndlessLand;
@@ -56,6 +57,11 @@ public:
 	static bool StartTrip(UWorld* World);
 	static ARoadTrip* In(UWorld* World);
 	void SkipToBoss();
+	/** This one, even when another is still here. */
+	void CallBoss(FName Who);
+	void OfferRule();
+	FTripMeta& Upgrades() { return Meta; }
+	FTripPages& Screens() { return Pages; }
 	void GiveLevel();
 	void SendPrize();
 	void CrossRoad();
@@ -83,9 +89,11 @@ private:
 	friend struct FTripFoes;
 	friend struct FTripMeta;
 	friend struct FTripStunts;
+	friend struct FTripPages;
 	/** Enemies and bosses, and what stays between trips. Whatever they need to remember goes into their own headers, not in here. */
 	FTripFoes Foes;
 	FTripMeta Meta;
+	FTripPages Pages;
 	TSharedPtr<const FEndlessLand> Land;
 	TSharedPtr<FTripGround> Ground;
 	TSharedPtr<FTripTest> Test;
@@ -105,6 +113,10 @@ private:
 	int32 Need() const;
 	/** How much more the big ones take by now. */
 	float ToughNow() const;
+	/** How far the danger has come, in minutes. Quick at first, slower in the middle, full speed after the win. It stretches with the length of the trip, so that one setting moves everything. */
+	float Heat() const;
+	/** When the boss with this number comes, in seconds. The first one after BossPeriod, the last one when it's time to win. */
+	float BossTime(int32 Turn) const;
 	FName NextHunter();
 	void TravelStep(float Dt);
 	void Hunt(float Dt);
@@ -122,7 +134,6 @@ private:
 	void OfferLevel();
 	void Choose(int32 Index);
 	bool Press(const FKey& Key);
-	void OfferRule();
 	void Show(ETripPick About);
 	/** What the cards are about once every merge is answered. */
 	ETripPick Wanted = ETripPick::None;

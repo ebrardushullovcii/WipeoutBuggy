@@ -30,7 +30,8 @@ FSurfer& ARoadTrip::Send(FName Enemy, const FVector2f& Where, float Tough)
 	const FEnemyInfo& Info = FGameData::Get().Enemy(Enemy);
 	if (!Info.bBoss && Info.Health > 20.f) Tough *= ToughNow();
 	else if (Info.Name == "Surfer") Tough *= FMath::Max(1.f, ToughNow() * .5f);
-	FSurfer& S = Surfers->Spawn(Enemy, 0, 0, 0, Tough, TripSettings::Contact * (.5f + .1f * FMath::Min(WaveNow - 1, 5) + .018f * (WaveNow - 1) * WaveNow) * (Info.bBoss ? .4f + .2f * BossCount : 1.f)); // the first boss teaches, the later ones hurt
+	const float Hot = Heat();
+	FSurfer& S = Surfers->Spawn(Enemy, 0, 0, 0, Tough, TripSettings::Contact * Foes.LateHits(*this) * (.5f + .1f * FMath::Min(Hot, 5.f) + .018f * Hot * (Hot + 1.f)) * (Info.bBoss ? FMath::Min(.4f + .12f * BossCount, .9f) : 1.f)); // the first boss teaches, the later ones hurt
 	S.Pos = S.Was = FVector(Where.X, Where.Y, FloorAt(Where));
 	S.Yaw = S.WasYaw = (Buggy->GetActorLocation() - S.Pos).Rotation().Yaw;
 	// They climb out of the ground, so nobody is simply there from one picture to the next.
@@ -43,9 +44,23 @@ FSurfer& ARoadTrip::Send(FName Enemy, const FVector2f& Where, float Tough)
 
 float ARoadTrip::ToughNow() const
 {
-	const float Minutes = News.RoundSeconds / 60.f;
+	const float Minutes = Heat();
 	// Upgrades multiply each other. From the fourth minute on the crowd has to do the same, or nobody reaches the car any more.
-	return 1.f + TripSettings::Tough * ((1.f + .2f * Minutes + .13f * Minutes * Minutes) * FMath::Pow(1.4f, FMath::Max(0.f, Minutes - 3.5f)) - 1.f);
+	return 1.f + TripSettings::Tough * ((1.f + .2f * Minutes + .13f * Minutes * Minutes) * FMath::Pow(1.32f, FMath::Max(0.f, Minutes - 3.5f)) - 1.f);
+}
+
+float ARoadTrip::Heat() const
+{
+	const float Goal = FMath::Max(TripSettings::GoalSeconds, 60.f), X = News.RoundSeconds / Goal * 20.f;
+	if (X <= 5.f) return .8f * X;
+	return X <= 20.f ? 4.f + .55f * (X - 5.f) : 12.25f + (News.RoundSeconds - Goal) / 60.f;
+}
+
+float ARoadTrip::BossTime(int32 Turn) const
+{
+	const float First = TripSettings::BossPeriod, Goal = TripSettings::GoalSeconds;
+	const int32 Steps = TripSettings::BossGoal - 1;
+	return Steps > 0 && Goal > First ? First + Turn * (Goal - First) / Steps : First * (Turn + 1);
 }
 
 FName ARoadTrip::NextHunter()
@@ -108,7 +123,7 @@ FName FTripFoes::Pick(ARoadTrip& Trip) const
 	{
 		// A handful of those with a job is a puzzle. Twenty are only noise, however many are allowed in at once.
 		const int32* Here = Working.Find(Each.Key);
-		return Here && *Here >= Most(Each.Key, int32(Trip.News.RoundSeconds / 60.f)) ? M->Mix[0].Key == Each.Key ? FName("Surfer") : M->Mix[0].Key : Each.Key;
+		return Here && *Here >= Most(Each.Key, int32(Trip.Heat())) ? M->Mix[0].Key == Each.Key ? FName("Surfer") : M->Mix[0].Key : Each.Key;
 	}
 	return M->Mix[0].Key;
 }
@@ -132,7 +147,7 @@ TConstArrayView<FName> FTripFoes::Events()
 
 bool FTripFoes::Event(ARoadTrip& Trip, FName What)
 {
-	const int32 Now = int32(Trip.News.RoundSeconds / 60.f);
+	const int32 Now = int32(Trip.Heat());
 	const auto Room = [&Trip] { return Trip.Surfers->Alive() < TripSettings::Limit + 60; };
 	const auto Dozen = [&](FName Who, int32 Count, float Far, float Wide)
 	{
@@ -261,6 +276,13 @@ void ARoadTrip::CrossKind(int32 Kind)
 	}
 }
 
+void ARoadTrip::CallBoss(FName Who)
+{
+	if (IsOver()) return;
+	const int32 Id = Foes.SendBoss(*this, 58.f, Who).Id;
+	if (!BossId) { BossId = Id; LastBoss = News.RoundSeconds; }
+}
+
 void ARoadTrip::SkipToBoss()
 {
 	if (BossId || IsOver()) return;
@@ -300,9 +322,9 @@ void ARoadTrip::Hunt(float Dt)
 		bWonTrip = bAtFinish = true;
 		return;
 	}
-	if (!BossId && Time - LastBoss >= TripSettings::BossPeriod) SkipToBoss();
+	if (!BossId && (bWonTrip ? Time - LastBoss >= 70.f : Time >= BossTime(BossCount))) SkipToBoss();
 	// After the finish they come in pairs, and nobody has to wait three minutes for them.
-	if (bWonTrip && BossId && Foes.BossesAlive() < 2 && Time - LastBoss > 45.f) { Foes.SendBoss(*this); LastBoss = Time; }
+	if (bWonTrip && BossId && Foes.BossesAlive() < 1 + Foes.Curses.FindRef("Bosses") && Time - LastBoss > 25.f) { Foes.SendBoss(*this); LastBoss = Time; }
 	Foes.Plan(*this, bBreath);
 	if (Time >= NextRow && !bBreath && !BossId)
 	{
@@ -315,14 +337,14 @@ void ARoadTrip::Hunt(float Dt)
 		NextPrize = Time + TripSettings::PrizeTime;
 	}
 	if (RushLeft > 0.f && (RushLeft -= Dt) <= 0.f) HuntId = 0;
-	const float Minute = Time / 60.f;
+	const float Minute = Heat();
 	const FTripMinute* Theme = TripSettings::bThemes ? Foes.Minute() : nullptr;
 	const bool bStress = Test && Test->Crowd > 0;
 	// A boss has the stage. The others keep coming, but fewer.
 	const float Busy = (BossId ? .6f : 1.f) * (Meta.Rule("WildAnimals") ? 1.33f : 1.f);
 	const float Rate = bStress ? 450.f : FMath::Min(200.f, 5.5f + 5.f * Minute + 2.4f * Minute * Minute) * TripSettings::Density * Busy * (Theme ? Theme->Rate : 1.f);
 	AddTime = FMath::Min(20.f, AddTime + Dt * Rate * (bBreath ? .12f : 1.f));
-	const int32 Target = bStress ? Test->Crowd : FMath::Min(TripSettings::Limit, int32((40.f + .7f * Time + .0065f * Time * Time) * TripSettings::Density * Busy * (Theme ? Theme->Crowd : 1.f)));
+	const int32 Target = bStress ? Test->Crowd : FMath::Min(TripSettings::Limit, int32((40.f + 42.f * Minute + 23.4f * Minute * Minute) * TripSettings::Density * Busy * (Theme ? Theme->Crowd : 1.f)));
 	while (AddTime >= 1.f && Surfers->Alive() < Target)
 	{
 		AddTime -= 1.f;
@@ -344,7 +366,7 @@ void FTripFoes::Plan(ARoadTrip& Trip, bool bBreath)
 		PlannedMinute = Now;
 		// A theme that fits this minute and hasn't been there. After the last minute of the table everything from the later ones may come again.
 		TArray<int32> Can;
-		const int32 Like = FMath::Min(Now, 11);
+		const int32 Like = FMath::Min(int32(Now * 1200.f / FMath::Max(TripSettings::GoalSeconds, 60.f)), 19);
 		for (int32 Again = 0; Again < 2 && Can.IsEmpty(); ++Again)
 		{
 			for (int32 i = 0; i < Minutes.Num(); ++i) if (Minutes[i].From <= Like && Like <= Minutes[i].To && (Again || !Played.Contains(i))) Can.Add(i);
