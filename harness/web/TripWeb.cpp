@@ -26,6 +26,16 @@
 namespace
 {
 	ARoadTrip* Trip = nullptr; bool bOwnKeys = false;
+	/** What is really held down, by the key's name, for the keys that the player set. The game forgets its own when a page opens. */
+	std::map<std::string, float> Holds;
+	void Drive(FBuggyInput& In)
+	{
+		const FGameSettings& Set = FGameSettings::Get(); const auto Of = [&](EAct A) { float V = 0.f; for (const bool bPad : { false, true }) if (const auto It = Holds.find(ToUtf8(*Set.KeyOf(A, bPad).GetFName().ToString())); It != Holds.end()) V = FMath::Max(V, It->second); return V; };
+		const auto Is = [](const char* N) { const auto It = Holds.find(N); return It == Holds.end() ? 0.f : It->second; };
+		In.Throttle = FMath::Clamp(FMath::Max(Of(EAct::Go), Is("Up")) - FMath::Max(Of(EAct::Brake), Is("Down")), -1.f, 1.f);
+		In.Steer = FMath::Clamp(FMath::Max(Of(EAct::Right), Is("Right")) - FMath::Max(Of(EAct::Left), Is("Left")) + Is("Gamepad_LeftX"), -1.f, 1.f);
+		In.bBoost = Of(EAct::Boost) > .5f || Is("RightShift") > .5f; In.bDrift = Of(EAct::Drift) > .5f;
+	}
 	std::vector<float> People, Things, Bits, Land, Head;
 	std::string Text, Heard;
 	TArray<float> Hum;
@@ -86,7 +96,7 @@ OUT int trip_open(int Number, int Pair)
 	FStage::Open(FString::Printf(TEXT("-TripSeed=%d%s"), Number, Pair ? TEXT(" -TripPair") : TEXT("")), 1);
 	Trip = ARoadTrip::In(FStage::World);
 	if (!Trip || !Trip->Ground) return 0;
-	Trip->Car()->bAutoDrive = !bOwnKeys; FStage::Wanted = NAME_None;
+	Trip->Car()->bAutoDrive = true; FStage::Wanted = NAME_None;
 	return 1;
 }
 
@@ -96,6 +106,7 @@ OUT int trip_step(float Dt, float Gas, float Steer, int Boost, int Drift)
 	if (!Trip) return 0;
 	FBuggyInput& In = Trip->Car()->AutoInput;
 	In.Throttle = Gas; In.Steer = Steer; In.bBoost = Boost; In.bDrift = Drift;
+	if (bOwnKeys) Drive(In);
 	if (bRobot) Bot.Drive(*Trip, Dt);
 	FStage::World->Step(Dt);
 	if (FStage::bQuit) { Trip = nullptr; return 0; }
@@ -112,10 +123,11 @@ OUT void trip_robot(int On) { bRobot = On; Bot = FTripBot(); }
 TSharedRef<SWidget> TripScreen(ATripHud* Hud);
 namespace { TSharedPtr<SWidget> Screen; TWeakObjectPtr<ARoadTrip> ScreenOf; APlayerController* Hands() { return Trip ? FStage::World->GetFirstPlayerController() : nullptr; } }
 OUT void trip_picture(const char* Name, int W, int H) { FSlateTape::Pictures[Name] = { Name, W, H }; }
-OUT void trip_font(int Face, float Up, float Down, const float* Wide) { static const char* Files[] = { "BowlbyOne-Regular", "BarlowSemiCondensed-Bold", "BarlowSemiCondensed-ExtraBold", "BarlowSemiCondensed-Black" }; FSlateTape::Up[Face] = Up; FSlateTape::Down[Face] = Down; std::copy(Wide, Wide + 256, FSlateTape::Wide[Face]); FHarnessFiles::Put(FHarnessFiles::Project + "/Content/UI/Fonts/" + Files[Face] + ".ttf", ""); }
+OUT void trip_font(int Face, float Up, float Down, const float* Wide) { FSlateTape::Up[Face] = Up; FSlateTape::Down[Face] = Down; std::copy(Wide, Wide + 256, FSlateTape::Wide[Face]); }
 OUT const char* trip_screen(float W, float H, float Dt)
 {
 	if (!Trip) return "";
+	static bool bFonts = false; if (!bFonts) { bFonts = true; for (const char* F : { "BowlbyOne-Regular", "BarlowSemiCondensed-Bold", "BarlowSemiCondensed-ExtraBold", "BarlowSemiCondensed-Black" }) FHarnessFiles::Put(FHarnessFiles::Project + "/Content/UI/Fonts/" + F + ".ttf", ""); }
 	if (ScreenOf.Get() != Trip || !Screen) { APlayerController* C = Hands(); C->GetLocalPlayer()->ViewportClient = NewObject<UGameViewportClient>(FStage::World); ATripHud* Hud = FStage::World->SpawnActor<ATripHud>(); Hud->SetOwner(C); Screen = TripScreen(Hud); ScreenOf = Trip; }
 	const float Scale = FMath::Max(.4f, FMath::Min(W / 1920.f, H / 1080.f)); const FVector2f Size(W / Scale, H / Scale);
 	FSlateTape Tape; FSlateTape::On = &Tape; const FGeometry Geo = FGeometry::MakeRoot(Size, FSlateLayoutTransform(1.f)); FSlateWindowElementList List;
@@ -124,9 +136,9 @@ OUT const char* trip_screen(float W, float H, float Dt)
 	return Out.c_str();
 }
 /** A key of the keyboard, the mouse or a gamepad goes down or up. */
-OUT void trip_press(const char* Name, int Down, float Much) { if (APlayerController* C = Hands()) C->InputKey(FInputKeyEventArgs::CreateSimulated(FKey(FName(FString(Name))), Down ? IE_Pressed : IE_Released, Much)); }
+OUT void trip_press(const char* Name, int Down, float Much) { if (Down) Holds[Name] = Much; else Holds.erase(Name); if (Down && Trip && !Trip->Pages.WantsMouse(*Trip) && FGameSettings::Get().KeyOf(EAct::Reset, false) == FKey(FName(FString(Name)))) Trip->Car()->Recover(); if (APlayerController* C = Hands()) C->InputKey(FInputKeyEventArgs::CreateSimulated(FKey(FName(FString(Name))), Down ? IE_Pressed : IE_Released, Much)); }
 OUT void trip_mouse(float X, float Y) { if (Trip) Trip->Pages.MouseMoved(*Trip, FVector2f(X, Y)); }
-OUT void trip_own_keys(int On) { bOwnKeys = On; if (Trip) Trip->Car()->bAutoDrive = !On; }
+OUT void trip_own_keys(int On) { bOwnKeys = On; }
 /** Bits: 1 something can be clicked, 2 the garage is open. Then what the game wants after the end: 4 another trip, 8 the title. */
 OUT int trip_state() { return (Trip && Trip->Pages.WantsMouse(*Trip) ? 1 : 0) + (Trip && Trip->Pages.IsOpen() ? 2 : 0) + (Trip || FStage::Wanted.IsNone() ? 0 : FStage::Wanted.ToString().Contains(TEXT("Blank")) ? 4 : 8); }
 

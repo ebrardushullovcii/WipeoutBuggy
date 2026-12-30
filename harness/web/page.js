@@ -92,7 +92,7 @@ const over = $('over'), pen = over.getContext('2d'), pops = [], popOf = new Map(
 // With a keyboard the page shows the game's own screens and gives it every key, as on the PC. Fingers keep the big buttons of the page.
 const real = !touch && !Q.has('simple') ? await new Screen(trip, game, get, over).start() : null; if (real) { document.body.classList.add('real'); trip.own_keys(1); }
 function drawOver(dt, H, P, n) {
-	if (real) { const soft = real.draw(dt); if (soft !== real.was) { real.was = soft; renderer.domElement.style.filter = soft > .3 ? `blur(${soft.toFixed(1)}px)` : ''; } document.body.style.cursor = trip.state() & 1 ? '' : 'none'; }
+	if (real) { const soft = real.draw(dt) > .3; if (soft !== !!real.was) { real.was = soft; renderer.setPixelRatio(soft ? .22 : fine); } /* behind cards the world is soft: few pixels do that for nothing */ document.body.style.cursor = trip.state() & 1 ? '' : 'none'; }
 	const k = Math.min(devicePixelRatio, 2), w = real ? over.width : over.width = innerWidth * k, h = real ? over.height : over.height = innerHeight * k, em = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--em')) * k, F = '"Arial Rounded MT Bold", "Nunito", "Trebuchet MS", system-ui, sans-serif';
 	const [D, dn] = list(trip.hits, 6); if (numbers) for (let i = 0; i < dn; ++i) { const a = i * 6, id = D[a + 5], old = popOf.get(id); if (old && old.t < .3) { old.v += D[a + 3]; old.x = D[a]; old.y = D[a + 1]; old.z = D[a + 2]; old.k = Math.max(old.k, D[a + 4]); old.t = Math.min(old.t, .08); continue; } if (pops.length > (touch ? 14 : 26) && D[a + 3] < 60 + pops.length || pops.length > 60) continue; const p = { x: D[a], y: D[a + 1], z: D[a + 2], v: D[a + 3], k: D[a + 4], id, t: 0, s: (id * 37 % 11 - 5) / 5 }; pops.push(p); popOf.set(id, p); }
 	const see = (x, y, z) => { spot.set(y / 100, z / 100, -x / 100).project(camera); return spot.z < 1; };
@@ -290,16 +290,16 @@ $('try').addEventListener('click', e => { const b = e.target.closest('button'); 
 if (keep('mute')) sound.level = 0; if (keep('numbers')) document.querySelector('[data-numbers]').click();
 trip.keep(keep('book') || '', 0); home.text = trip.keep('', 0);
 start(); if (!Q.has('film')) trip.keep(home.text, 0); follow(0, 0, true); T = JSON.parse(trip.text()); $('wait').hidden = true; await actors.ready();
-function frame(dt, inp) { if (!alive) return false; alive = !!trip.step(dt, ...inp); if (!alive) { if (real) { saveBook(); const to = trip.state(); document.body.style.cursor = ''; renderer.domElement.style.filter = real.was = ''; if (to & 4) again(); else { behind(); home(); } } return false; } T = JSON.parse(trip.text()); hud(dt); show(dt); return true; }
+function frame(dt, inp) { if (!alive) return false; alive = !!trip.step(dt, ...inp); if (!alive) { if (real) { saveBook(); const to = trip.state(); document.body.style.cursor = ''; real.was = false; renderer.setPixelRatio(fine); if (to & 4) again(); else { behind(); home(); } } return false; } T = JSON.parse(trip.text()); hud(dt); show(dt); return true; }
 if (Q.has('film')) { going = true; window.film = { scene, car, THREE, step: (dt, inp) => frame(dt, inp || [0, 0, 0, 0]), text: () => T, trip, missing, actors, renderer, counts: () => [...actors.pools].filter(p => p[1].used).map(([n, p]) => n + ':' + p.used).join(' ') + ' missing ' + [...missing].join(' ') }; }
 else {
 	// Nothing moves until the first key or tap: a page inside another one gets no keys before that, and no sound either.
 	going = robot; if (!going) { behind(); home(); }
 	const turntable = dt => { // the car turns slowly behind the title
 		turntable.a = (turntable.a || .6) + dt * .35; const p = car.position, wide = innerWidth > innerHeight * 1.2; camera.position.set(p.x + Math.sin(turntable.a) * 8.6, p.y + 2.8, p.z + Math.cos(turntable.a) * 8.6); camera.lookAt(p.x, p.y + .6, p.z); camera.setViewOffset(innerWidth, innerHeight, wide ? -innerWidth * .27 : 0, wide ? 0 : -innerHeight * .2, innerWidth, innerHeight); renderer.render(scene, camera); camera.clearViewOffset(); };
-	let last = 0, slow = 0; requestAnimationFrame(function loop(t) {
-		const real = (t - last) / 1000 || .016, dt = Math.min(.05, real); last = t; const inp = input(); if (going) frame(dt, inp); else turntable(dt); requestAnimationFrame(loop);
+	let last = 0, slow = 0, coarser = false; requestAnimationFrame(function loop(t) {
+		const real = (t - last) / 1000 || .016, dt = Math.min(.05, real); last = t; if (coarser) { coarser = false; renderer.setPixelRatio(fine); } const inp = input(); if (going) frame(dt, inp); else turntable(dt); requestAnimationFrame(loop);
 		// Fewer pixels when the device can't keep up, step by step, and quickly when it is far off.
-		if (going && !document.hidden) { slow = Math.max(-60, slow + (real > .045 ? 3 : real > .021 ? 1 : -1)); if (slow > 45 && fine > .7) { fine *= .84; renderer.setPixelRatio(fine); if (fine < .9) actors.rough = 2.4; slow = 0; } }
+		if (going && !document.hidden && !real?.was) { slow = Math.max(-60, slow + (real > .045 ? 3 : real > .021 ? 1 : -1)); if (slow > 45 && fine > .7) { fine *= .84; coarser = true; if (fine < .9) actors.rough = 2.4; slow = 0; } }
 	});
 }

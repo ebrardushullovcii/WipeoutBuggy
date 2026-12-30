@@ -8,6 +8,8 @@ export class Screen {
 		const x = document.createElement('canvas').getContext('2d'), p = this.game._malloc(1024);
 		await Promise.all(FONTS.map(async (f, i) => { const [, , at, size] = list['font ' + f], F = new FontFace(FACE[i], bin.slice(at, at + size)); await F.load(); document.fonts.add(F); }));
 		FACE.forEach((f, i) => { x.font = `1000px ${f}`; const up = x.measureText('H'), w = new Float32Array(256); for (let c = 32; c < 256; ++c) w[c] = x.measureText(String.fromCharCode(c)).width / 1000; this.game.HEAPF32.set(w, p >> 2); this.trip.font(i, up.fontBoundingBoxAscent / 1000, up.fontBoundingBoxDescent / 1000, p); });
+		// A few at a time and before they are needed, so that no card comes without its picture.
+		(async () => { for (const n in list) if (list[n][0]) { this.picture(n); await new Promise(go => setTimeout(go, 4)); } })();
 		return this;
 	}
 	picture(n) {
@@ -35,7 +37,7 @@ export class Screen {
 	draw(dt) {
 		const W = innerWidth, H = innerHeight, d = Math.min(devicePixelRatio, 2), scale = Math.max(.4, Math.min(W / 1920, H / 1080)), w = Math.round(W * d), h = Math.round(H * d), c = this.canvas; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
 		const text = this.trip.screen(W, H, dt), x = this.x; this.k = scale * d; this.scale = scale; this.soft = 0; x.resetTransform(); x.clearRect(0, 0, w, h); x.textBaseline = 'alphabetic'; x.textAlign = 'left';
-		for (const line of text.split('\n')) if (line.length > 2) this[line[0]](...JSON.parse('[' + line.slice(2, -1) + ']'));
+		for (const line of text.split('\n')) if (line.length > 2) this[line[0]](...JSON.parse('[' + line.slice(2, line.lastIndexOf(')')) + ']'));
 		return this.soft * scale;
 	}
 }

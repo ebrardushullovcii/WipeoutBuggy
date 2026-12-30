@@ -87,12 +87,12 @@ Salt Rush averaged 168.66 → 169.81 seconds and 21 → 23 wins out of 32. Pipe 
 
 **The same mode in a browser.** Everything that happens is the game's own code. The page only draws it, plays its sounds and reads the keys, fingers and gamepad. `harness/web/out` holds what gets built and stays out of Git, except for the scenery.
 
-1. `python harness/web/art/icons.py . harness/web/out` and `sounds.py` with the same two folders make the icons and sounds. `cars.py . <name from data/cars.csv> harness/web/out` makes one car, and needs Blender's Python like `scenery.py`.
+1. `python harness/web/art/icons.py . harness/web/out` and `sounds.py` with the same two folders make the icons and sounds, and `screens.py` the pictures and fonts of the game's own screens. `cars.py . <name from data/cars.csv> harness/web/out` makes one car, and needs Blender's Python like `scenery.py`.
 2. `models.py . <crowd> <weapons> harness/web/out` makes everybody and every weapon with their real movements. Its two folders come from the game's own importer: `bake_crowd.py`, `bake_reactions.py` and `bake_enemies.py` write the first, `bake_props.py` the second.
 3. `make -C harness/web -j4` builds the game's code with Emscripten.
 4. `python3 harness/web/pack.py <folder with three and esbuild>` puts it all into `harness/web/out/road-trip.html`, which opens with a double click. With `--site <folder>` it writes separate files for a web server.
 
-Add `?auto` to the address and a test driver plays. `?seed=5` picks the trip, `?touch` shows the phone's buttons, and M opens the page's own things to try. `harness/web/shoot.js` takes pictures and films.
+With a keyboard the page shows the game's own screens: they paint as on the PC, and `screen.js` draws that again. Phones keep simple ones with big buttons, and so does `?simple`. Add `?auto` to the address and a test driver plays. `?seed=5` picks the trip, `?touch` shows the phone's buttons, and M opens the page's own things to try. `harness/web/shoot.js` takes pictures and films.
 
 ## A scenario
 
