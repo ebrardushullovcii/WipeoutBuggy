@@ -86,7 +86,7 @@ namespace
 	int One(const std::string& Repo, const FPlan& Plan, int Seed, double Seconds)
 	{
 		FHarnessFiles::Saved = "/tmp/trips/" + std::to_string(getpid()) + "/";
-		Wake(Repo); if (std::getenv("TRIP_BOUGHT")) FTripBook::Get().BuyAll();
+		Wake(Repo);
 		const char* Car = std::getenv("TRIP_CAR") ? std::getenv("TRIP_CAR") : Plan.Car;
 		if (*Car && !FTripBook::Get().Pick("Car", FName(FString(Car)))) std::fprintf(stderr, "can't pick %s\n", Car);
 		if (const char* D = std::getenv("TRIP_DRIVER")) FTripBook::Get().Pick("Driver", FName(FString(D)));
