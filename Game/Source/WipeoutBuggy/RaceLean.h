@@ -37,6 +37,8 @@ public:
 
 private:
 	static inline TMap<FName, float> Changed;
+	TWeakObjectPtr<class ACarDeck> Deck;
+	virtual void BeginPlay() override;
 	float Clock = 0.f;
 };
 

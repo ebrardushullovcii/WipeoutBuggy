@@ -313,6 +313,34 @@ def make_race_map():
         elif lap := re.match(r'Lap (\d+) ', p['name']):  # only there while the player is in this lap
             place(mesh, t, p['name'], 'NoCollision', move=True).set_editor_property('tags', ['Lap' + lap[1]])
         else: batches.setdefault((p['mesh'], role), []).append(t)
+    parking = os.path.join(CACHE, FOLDER, 'car_deck.json')
+    if TRACK == 'AbandonShip' and LONG and abs(layout['route']['length'] - 4200) <= 1 and os.path.isfile(parking):
+        with open(parking, encoding='utf8') as f:
+            scenes = json.load(f)
+        # Keep the old layout available on F1. Neither version has collision.
+        old = spawn(ue.ArtInstances, 'Original parking')
+        for key in list(batches):
+            name, role = key
+            if name.startswith('Parked_car_') and role == 'prop':
+                old.add_batch(mesh_of[name], batches.pop(key), 'NoCollision', 0, info[name].get('shadow', True))
+        old.set_actor_hidden_in_game(True)
+        deck = spawn(ue.CarDeck, 'Abandon ship')
+        still, bays = {}, []
+        for item in scenes:
+            name = item['mesh']
+            poses = [transform(mat) for mat in item['poses']]
+            if len(poses) == 1:
+                still.setdefault(name, []).append(poses[0])
+            else:
+                car = place(mesh_of[name], poses[0], 'Loose car ' + str(item['station']), 'NoCollision', move=True, shadow=False)
+                car.static_mesh_component.set_cull_distance(16000.)
+                bay = ue.ParkingBay()
+                props(bay, car=car, station=item['station'], path=poses)
+                bays.append(bay)
+        for name, ts in still.items():
+            deck.add_batch(mesh_of[name], ts, 'NoCollision', 22000., False)
+        props(deck, old_parking=old, bays=bays)
+        say('car deck', len(scenes), 'props,', len(bays), 'sliding cars')
     held = spawn(ue.ArtInstances, 'Rocks and props')
     for (name, role), ts in sorted(batches.items()):
         cull = look['small_plant_distance'] * 100 if role in ('foliage', 'pebble') else info[name].get('seen_m', 0) * 100

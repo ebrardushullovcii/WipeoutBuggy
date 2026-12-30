@@ -1,5 +1,6 @@
 #include "RaceLean.h"
 #include "BuggyPawn.h"
+#include "CarDeck.h"
 #include "EngineUtils.h"
 #include "KeptNumbers.h"
 #include "MapTrick.h"
@@ -29,6 +30,12 @@ void URaceLeanStarter::OnWorldBeginPlay(UWorld& World)
 }
 
 ARaceLean::ARaceLean() { PrimaryActorTick.bCanEverTick = true; }
+
+void ARaceLean::BeginPlay()
+{
+	Super::BeginPlay();
+	if (TActorIterator<ACarDeck> It(GetWorld()); It) Deck = *It;
+}
 
 bool ARaceLean::IsHere(const UWorld* World)
 {
@@ -79,6 +86,7 @@ void ARaceLean::Tick(float Dt)
 	Dt = FMath::Min(Dt, .05f); // as the race itself
 	Clock = Race->GetPhase() == ERacePhase::Count ? 0.f : Race->FromMoment() ? Race->GetClock() : Clock + Dt;
 	const float Angle = AngleAt(Clock);
+	if (ACarDeck* Parked = Deck.Get()) Parked->Roll(*Race, Dt, Angle);
 	// WB_RIVAL_PLACE says that rivals can lean, too. Without it nobody does, so the race stays fair.
 #if defined(WB_RIVAL_PLACE)
 	for (const FRacer& X : Race->GetRacers())
