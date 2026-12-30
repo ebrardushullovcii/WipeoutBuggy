@@ -2013,6 +2013,29 @@ namespace
 		PC->Menu()->Round = R;
 		return PC->Menu();
 	}
+	static void TestRaceGarageReturn(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(TempDir("race_garage_return"), P);
+		if (!R || !P) { Expect(false, "opened the menu world"); return; }
+		const TGuardValue<bool> RegularRaces(UProfile::bAllRaces, false);
+		// Arrive from the Garage button of a practice report for a race we haven't unlocked.
+		SMenuScreens::LastRace = "SaltRush";
+		auto* Menu = MenusOver(R);
+		Menu->Open(EMenu::Garage);
+		Expect(Menu->Racing.IsNone(), "a report cannot open a locked race via its garage");
+		P->WinMap("Coast", "Easy");
+		while (P->NewDrivers().Num()) P->Met(P->NewDrivers()[0]);
+		SMenuScreens::LastRace = "SaltRush";
+		Menu = MenusOver(R);
+		Menu->Open(EMenu::Garage);
+		Expect(Menu->Current() == EMenu::Garage && Menu->Racing == "SaltRush", "Garage after a loss shows this race's upgrades");
+		Menu->BackOne();
+		Expect(Menu->Current() == EMenu::Ride && Menu->Racing == "SaltRush", "Back to race returns to the same start screen");
+		Menu->BackOne();
+		Expect(Menu->Current() == EMenu::Map && Menu->Racing.IsNone() && Menu->ShownRace == "SaltRush", "leaving the race clears the garage bonus but keeps the map selection");
+	}
+
 	/** Paints the open question once, so its buttons can be walked to and pressed. */
 	static void PaintQuestion(SMenuScreens& M, bool bPad)
 	{
@@ -4619,6 +4642,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "roundsave_ask_before_onward", true, TestAskBeforeReplacingDefense },
 		{ "earlier_profile_and_round", true, TestEarlierProfileAndRound },
 		{ "race_gate_save_retry", true, TestRaceGateSaveRetry },
+		{ "race_garage_return", true, TestRaceGarageReturn },
 		{ "campaign_from_empty", true, TestCampaign },
 		{ "race_write_retry", false, TestRaceWriteRetry },
 		{ "race_finish", true, TestRaceFinish, "SaltRush" },

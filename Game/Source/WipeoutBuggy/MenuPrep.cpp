@@ -16,6 +16,7 @@
 #include "BuggyTuning.h"
 #include "CarModels.h"
 #include "Engine/GameInstance.h"
+#include "UObject/StrongObjectPtr.h"
 #include "CarStart.h"
 #include "RoundController.h"
 #include "RoundGame.h"
