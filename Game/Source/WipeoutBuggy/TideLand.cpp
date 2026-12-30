@@ -2,6 +2,7 @@
 #include "TideLand.h"
 #include "TideIslands.h"
 #include "Sea.h"
+#include "Algo/BinarySearch.h"
 #include "Async/ParallelFor.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -18,10 +19,24 @@
 namespace TideGround
 {
 	// The grid the ground is made of, in cm. It reaches far enough out for the shallows and the sandbanks.
-	constexpr float Grain = 70.f, West = -14000.f, East = 14000.f, South = -10500.f, North = 10500.f;
-	const int32 W = FMath::CeilToInt((East - West) / Grain) + 1, H = FMath::CeilToInt((North - South) / Grain) + 1;
+	constexpr float West = -14500.f, East = 14500.f, South = -11000.f, North = 11000.f;
+	/** Close lines where people play, wider and wider ones out in the sea. */
+	TArray<float> Lines(float Low, float From, float To, float Most)
+	{
+		constexpr float Fine = 42.f;
+		TArray<float> Out, Before;
+		for (float P = From - Fine, Step = Fine; P > Low; Step = FMath::Min(Step * 1.07f, 190.f), P -= Step) Before.Add(P);
+		Before.Add(Low);
+		for (int32 i = Before.Num() - 1; i >= 0; --i) Out.Add(Before[i]);
+		for (float P = From; P < To; P += Fine) Out.Add(P);
+		for (float P = Out.Last() + Fine, Step = Fine; P < Most; Step = FMath::Min(Step * 1.07f, 190.f), P += Step) Out.Add(P);
+		Out.Add(Most);
+		return Out;
+	}
+	const TArray<float> Cols = Lines(West, -9000.f, 9000.f, East), Rows = Lines(South, -6200.f, 6200.f, North);
+	const int32 W = Cols.Num(), H = Rows.Num();
 	/** Half the road, how deep it lies, how far the beach goes out from the board's shore, in metres. */
-	constexpr float Half = 4.3f, Deep = .3f, Beach = 8.f, Water = ATideLand::Level * .01f;
+	constexpr float Half = 4.3f, Deep = .34f, Beach = 8.f, Water = ATideLand::Level * .01f;
 
 	float Smooth(float A, float B, float X) { const float T = FMath::Clamp((X - A) / (B - A), 0.f, 1.f); return T * T * (3.f - 2.f * T); }
 	/** The Coast's own noise, in metres. */
@@ -44,6 +59,13 @@ namespace TideGround
 	const TArray<FBank>& Banks()
 	{
 		static const TArray<FBank> All = { { { -190, 120 }, 13, .5f }, { { -215, 830 }, 16, .4f }, { { 420, 1235 }, 15, .5f }, { { 1130, 1215 }, 11, 1.2f }, { { 620, -170 }, 13, 1.3f }, { { 1240, -150 }, 15, .5f }, { { 1690, 830 }, 14, 1.f } };
+		return All;
+	}
+	/** Headlands behind the island, seen from the player: room for houses, where they hide nobody. */
+	struct FCape { FVector2D At; float Radius; };
+	const TArray<FCape>& Capes()
+	{
+		static const TArray<FCape> All = { { { 130, 95 }, 10.f }, { { 480, 92 }, 11.f }, { { 610, 88 }, 11.f }, { { 1130, 96 }, 10.f } };
 		return All;
 	}
 	std::vector<Tide::Trail> Roads;
@@ -93,9 +115,9 @@ float ATideLand::Height(FVector2D Board) const
 {
 	if (High.IsEmpty()) return 0.f;
 	const FVector2D P = ToWorld(Board);
-	const float X = FMath::Clamp((P.Y - West) / Grain, 0.f, W - 1.001f), Y = FMath::Clamp((P.X - South) / Grain, 0.f, H - 1.001f);
-	const int32 I = int32(X), J = int32(Y);
-	return FMath::BiLerp(High[J * W + I], High[J * W + I + 1], High[(J + 1) * W + I], High[(J + 1) * W + I + 1], X - I, Y - J);
+	const int32 I = FMath::Clamp(int32(Algo::UpperBound(Cols, float(P.Y))) - 1, 0, W - 2), J = FMath::Clamp(int32(Algo::UpperBound(Rows, float(P.X))) - 1, 0, H - 2);
+	const float X = FMath::Clamp((P.Y - Cols[I]) / (Cols[I + 1] - Cols[I]), 0.f, 1.f), Y = FMath::Clamp((P.X - Rows[J]) / (Rows[J + 1] - Rows[J]), 0.f, 1.f);
+	return FMath::BiLerp(High[J * W + I], High[J * W + I + 1], High[(J + 1) * W + I], High[(J + 1) * W + I + 1], X, Y);
 }
 
 // ---------------------------------------------------------------- the ground
@@ -123,6 +145,7 @@ ATideLand::FSpot ATideLand::Look(FVector2D World) const
 		// The tank stands on firm ground, also where the road ends close to the shore.
 		S.In = FMath::Max(S.In, 13.f - Tide::Distance(P, Road.Nodes.back()) * M);
 	}
+	for (const FCape& K : Capes()) S.In = FMath::Max(S.In, K.Radius - float(FVector2D::Distance(B, K.At)) * M);
 	for (const Tide::Pool& W2 : Isle.Pools) S.Pool = FMath::Min(S.Pool, (Tide::Distance(P, W2.At) - W2.Radius) * M);
 	return S;
 }
@@ -150,6 +173,8 @@ float ATideLand::Rise(FVector2D World, const FSpot& S) const
 	}
 	// Water nobody can build on: the sea comes up in it.
 	if (S.Pool < 4.f) Z = FMath::Lerp(Water - 1.1f, Z, Smooth(-2.2f, .9f, S.Pool + .3f * V.N));
+	// Turf bulges a little where the road was cut into it.
+	Z += .13f * Smooth(Half + .5f, Half + 1.4f, S.Road) * Smooth(Half + 3.2f, Half + 1.4f, S.Road) * Smooth(-1.f, 2.f, S.In);
 	// The road is pressed into the meadow, with a soft bank on both sides.
 	const float Bed = FMath::Min(Z, FMath::Max(-Deep + .02f * V.N, Water - .3f));
 	const bool bBridge = S.Along > 16.f;
@@ -169,12 +194,16 @@ FLinearColor ATideLand::Paint(FVector2D World, const FSpot& S, float Up, float S
 	Sand = Mix(Sand, Mix(Hex(0xd8c39a), Hex(0xe2cfa8), Smooth(-.5f, .5f, N + Q)), Smooth(.42f, .16f, H0 + .06f * N) * Smooth(-.9f, -.25f, H0));
 	Sand = Mix(Sand, Hex(0xc9c3a0), Smooth(-1.5f, -6.f, H0));
 	// Grass gives way to sand where the ground starts to fall.
-	FLinearColor C = Mix(Grass, Sand, Smooth(-Water - .1f, -Water - .55f, H0 + .16f * M + .1f * N + .05f * Q));
+	FLinearColor C = Mix(Grass, Sand, Smooth(1.1f, -.9f, S.In + 1.1f * M + .8f * N + .35f * Q));
 	// The road: warm trail, two darker tracks, a ragged earthy rim.
 	FLinearColor Trail = Mix(Hex(0xde8a47), Hex(0xffca79), Smooth(-.8f, .68f, M + .46f * N));
 	const float A = S.Along, T = S.Side;
-	const float Ruts = FMath::Abs(FMath::Abs(T + .28f * FMath::Sin(A * .31f) + .22f * FMath::Sin(A * .49f)) - 1.35f);
-	Trail = Mix(Trail, Mud, .38f * Smooth(.62f, .1f, Ruts) * Smooth(-1.f, .1f, N + M + .3f * Q));
+	// Two pairs of tracks that wander a little, and a paler crown between them
+	for (const float Lane : { -1.f, 1.f })
+	{
+		const float Ruts = FMath::Abs(FMath::Abs(T - Lane * 1.75f + .3f * FMath::Sin(A * .21f + Lane) + .16f * FMath::Sin(A * .49f)) - .95f);
+		Trail = Mix(Trail, Mud, .42f * Smooth(.5f, .08f, Ruts) * Smooth(-1.1f, .2f, N + M + .3f * Q + .3f * Lane));
+	}
 	const float Edge = S.Road + .3f * N + .16f * Q + .2f * M, Dry = Smooth(.15f, .75f, H0);
 	C = Mix(C, Mud, .72f * Dry * Smooth(Half + 1.35f, Half + .1f, Edge));
 	C = Mix(C, Trail, Dry * Smooth(Half + .45f, Half - .55f, Edge) * FMath::Lerp(1.f, .72f, Smooth(-Water - .2f, .3f, H0)));
@@ -186,7 +215,7 @@ void ATideLand::BuildGround()
 {
 	High.SetNumUninitialized(W * H);
 	TArray<FSpot> Spots; Spots.SetNumUninitialized(W * H);
-	const auto At = [](int32 I, int32 J) { return FVector2D(South + J * Grain, West + I * Grain); };
+	const auto At = [](int32 I, int32 J) { return FVector2D(Rows[J], Cols[I]); };
 	ParallelFor(H, [&](int32 J) { for (int32 I = 0; I < W; ++I) { FSpot& S = Spots[J * W + I]; S = Look(At(I, J)); High[J * W + I] = Rise(At(I, J), S); } });
 
 	TArray<FVector3f> Up; TArray<FVector4f> Dye; Up.SetNumUninitialized(W * H); Dye.SetNumUninitialized(W * H);
@@ -194,8 +223,8 @@ void ATideLand::BuildGround()
 	{
 		for (int32 I = 0; I < W; ++I)
 		{
-			const auto Z = [&](int32 A, int32 B) { return High[FMath::Clamp(B, 0, H - 1) * W + FMath::Clamp(A, 0, W - 1)]; };
-			const float North_ = (Z(I, J + 1) - Z(I, J - 1)) / (2 * Grain), East_ = (Z(I + 1, J) - Z(I - 1, J)) / (2 * Grain);
+			const int32 A = FMath::Max(I - 1, 0), B = FMath::Min(I + 1, W - 1), C = FMath::Max(J - 1, 0), D = FMath::Min(J + 1, H - 1);
+			const float North_ = (High[D * W + I] - High[C * W + I]) / (Rows[D] - Rows[C]), East_ = (High[J * W + B] - High[J * W + A]) / (Cols[B] - Cols[A]);
 			Up[J * W + I] = FVector3f(-North_, -East_, 1.f).GetSafeNormal();
 			Dye[J * W + I] = FVector4f(Paint(At(I, J), Spots[J * W + I], High[J * W + I], FMath::Sqrt(North_ * North_ + East_ * East_)));
 		}
@@ -283,7 +312,7 @@ void ATideLand::Furnish()
 			for (int32 k = 0; k < 2; ++k)
 			{
 				const FVector2D P = Beside(18.f + 42.f * k, 52.f);
-				Put(FString::Printf(TEXT("Map/Port_flag_%d"), 1 + (k * 2 + (Side > 0 ? 1 : 0)) % 4), P, 90.f, 1.1f, 10.f); Take(P, 1.4f);
+				Put(FString::Printf(TEXT("Map/Port_flag_%d"), 1 + (k * 2 + (Side > 0 ? 1 : 0)) % 4), P, 90.f, 1.7f, 15.f); Take(P, 1.4f);
 			}
 			// Stakes along the bends, as on the Coast's road
 			for (float A = 150.f; A < Road.Length - 150.f; A += 74.f)
@@ -291,10 +320,17 @@ void ATideLand::Furnish()
 				const Tide::Point Was = Road.Side(A - 30.f), Is = Road.Side(A + 30.f);
 				if (Was.X * Is.X + Was.Y * Is.Y > .93f || (Was.X * Is.Y - Was.Y * Is.X) * Side > 0.f) continue;
 				const FVector2D P = Beside(A, 47.f);
-				if (Look(P).Road < 5.2f || !Free(P, .6f)) continue;
-				Put(TEXT("Map/Course_stake"), P, Any(0, 360), 1.f); Take(P, .5f);
+				if (Look(P).Road < 5.f || !Free(P, .6f)) continue;
+				Put(TEXT("Map/Course_stake"), P, Any(0, 360), 1.9f); Take(P, .5f);
 			}
 		}
+
+	// Beach huts, a lighthouse and a wind pump on the headlands. The origin of a hut is its roof.
+	const auto House = [&](const TCHAR* Name, FVector2D B, float Yaw, float Size, float Sink, float Room) { const FVector2D P = ToWorld(B); Put(FString(TEXT("Map/")) + Name, P, Yaw, Size, Sink); Take(P, Room); };
+	House(TEXT("Town_house_0"), { 487, 88 }, 0.f, .8f, -770.f * .8f + 12.f, 7.f);
+	House(TEXT("Town_house_1"), { 603, 84 }, 0.f, .8f, -770.f * .8f + 12.f, 7.f);
+	House(TEXT("Sunbreak_Light"), { 128, 98 }, 0.f, .62f, 10.f, 4.5f);
+	House(TEXT("Wind_pump"), { 1133, 92 }, 20.f, .8f, 10.f, 4.f);
 
 	// Rocks in the shallows and at the edge of the meadow, each group with one big one.
 	const auto Pick = [&](float Low, float Most, FVector2D& P, FSpot& S)
@@ -324,15 +360,15 @@ void ATideLand::Furnish()
 		if (Done % 14 == 0) { const FVector2D Q = P + FVector2D(Any(-200, 200), Any(-200, 200)); Put(FString::Printf(TEXT("Map/Ochre_star_%d"), Dice.RandHelper(2)), Q, Any(0, 360), Any(1.f, 1.7f), 0.f, true); }
 	}
 	// Parasols stand in little groups on the dry sand.
-	for (int32 Try = 0, Done = 0; Try < 6000 && Done < FMath::RoundToInt(7 * Finds); ++Try)
+	for (int32 Try = 0, Done = 0; Try < 6000 && Done < FMath::RoundToInt(9 * Finds); ++Try)
 	{
 		if (!Pick(-5.5f, -2.2f, P, S) || Height(ToBoard(P)) < Level + 45.f || !Free(P, 9.f)) continue;
 		++Done; Take(P, 3.f);
 		for (int32 k = 0; k < 1 + Dice.RandHelper(3); ++k)
 		{
-			const FVector2D Q = k ? P + FVector2D(1, 0).GetRotated(Any(0, 360)) * Any(380, 520) : P; const FSpot Near = Look(Q);
+			const FVector2D Q = k ? P + FVector2D(1, 0).GetRotated(Any(0, 360)) * Any(560, 720) : P; const FSpot Near = Look(Q);
 			if (Near.In > .5f || Height(ToBoard(Q)) < Level + 35.f || (k && !Free(Q, -1.f))) continue;
-			Put(FString::Printf(TEXT("Map/Parasol_%d"), 1 + Dice.RandHelper(2)), Q, Any(0, 360), Any(1.f, 1.2f)); if (k) Take(Q, 2.2f);
+			Put(FString::Printf(TEXT("Map/Parasol_%d"), 1 + Dice.RandHelper(2)), Q, Any(0, 360), Any(1.45f, 1.7f)); if (k) Take(Q, 2.8f);
 		}
 	}
 	// Stacks out in the deep, with a green top.
@@ -355,34 +391,34 @@ void ATideLand::Grow()
 	const auto Where = [&] { return FVector2D(Any(South + 1200, North - 1200), Any(West + 1200, East - 1200)); };
 	FVector2D P;
 	// Palms in groups of three or four on the sand and the rim. In the south they stand further out: the camera looks over them from there.
-	for (int32 Try = 0, Groups = 0; Try < 9000 && Groups < FMath::RoundToInt(13 * Plants); ++Try)
+	for (int32 Try = 0, Groups = 0; Try < 9000 && Groups < FMath::RoundToInt(20 * Plants); ++Try)
 	{
 		P = Where(); const FSpot S = Look(P); const FVector2D B = ToBoard(P); const float Z = Height(B);
 		const bool bBank = S.In < -20.f && Z > Level + 35.f, bSouth = B.Y > 830.;
 		if (!bBank && (S.In < -6.5f || S.In > (bSouth ? -4.f : 2.5f) || S.Road < 11.f || S.Pool < 6.f || Z < Level + 40.f)) continue;
-		if (!Free(P, bBank ? 5.f : 12.f)) continue;
+		if (!Free(P, bBank ? 5.f : 7.f)) continue;
 		++Groups; const int32 Many = 2 + Dice.RandHelper(3);
 		for (int32 k = 0; k < Many; ++k)
 		{
 			const FVector2D Q = k ? P + FVector2D(1, 0).GetRotated(k * 360.f / Many + Any(-40, 40)) * Any(260, 480) : P; const FSpot T = Look(Q);
 			if (T.Road < 9.f || (T.In > (bSouth ? -3.f : 3.5f)) || Height(ToBoard(Q)) < Level + 25.f) continue;
-			Put(Plant(TEXT("Palm"), 5), Q, Any(0, 360), Any(.72f, 1.02f), 12.f); Taken.Emplace(Q, 1.6f);
+			Put(Plant(TEXT("Palm"), 5), Q, Any(0, 360), Any(.85f, 1.2f), 12.f); Taken.Emplace(Q, 1.6f);
 			for (int32 j = 0; j < 4; ++j)
 			{
 				const FVector2D R = Q + FVector2D(1, 0).GetRotated(Any(0, 360)) * Any(130, 300);
 				if (Look(R).Road < 6.8f || Height(ToBoard(R)) < Level + 30.f) continue;
-				Put(j % 2 ? Plant(TEXT("Heliconia"), 6) : Plant(TEXT("Agave"), 6), R, Any(0, 360), Any(.8f, 1.4f), 10.f);
+				Put(j % 2 ? Plant(TEXT("Heliconia"), 6) : Plant(TEXT("Agave"), 6), R, Any(0, 360), Any(1.1f, 1.8f), 10.f);
 			}
 		}
 		Taken.Emplace(P, 3.5f);
 	}
 	// Bushes and big leaves along the edge of the meadow
-	for (int32 Try = 0, Done = 0; Try < 12000 && Done < 130 * Plants; ++Try)
+	for (int32 Try = 0, Done = 0; Try < 12000 && Done < 230 * Plants; ++Try)
 	{
 		P = Where(); const FSpot S = Look(P); const FWaves V(P, Map);
-		if (S.In < -3.2f || S.In > 4.f || S.Road < 7.4f || S.Pool < 1.6f || V.M + .6f * V.N < -.15f || !Free(P, 1.1f)) continue;
+		if (S.In < -3.2f || S.In > 4.f || S.Road < 7.4f || S.Pool < 1.6f || V.M + .6f * V.N < -.15f || !Free(P, .7f)) continue;
 		++Done; const int32 K = Dice.RandHelper(10);
-		Put(S.In < -1.2f ? Plant(TEXT("Agave"), 6) : K < 5 ? Plant(TEXT("Myrtle"), 4) : Plant(TEXT("Heliconia"), 6), P, Any(0, 360), Any(.7f, 1.35f), 12.f); Taken.Emplace(P, .8f);
+		Put(S.In < -1.2f ? Plant(TEXT("Agave"), 6) : K < 5 ? Plant(TEXT("Myrtle"), 4) : Plant(TEXT("Heliconia"), 6), P, Any(0, 360), Any(1.f, 1.9f), 12.f); Taken.Emplace(P, .8f);
 	}
 	// Fine grass everywhere, thicker in patches, thin where the grass is short, and never on the road.
 	for (int32 Try = 0, Done = 0; Try < 16000 && Done < 950 * Plants; ++Try)
@@ -392,7 +428,7 @@ void ATideLand::Grow()
 		const float Thick = Smooth(-.35f, .6f, Noise(V.X * .3f + 20.f, V.Y * .3f)) * .75f + .35f * Smooth(6.f, 1.f, S.In);
 		if (Dice.FRand() > Thick) continue;
 		++Done; const bool bOats = S.In < 3.f && Dice.FRand() < .5f;
-		Put(bOats ? Plant(TEXT("Oats"), 4) : Plant(TEXT("Dune"), 14), P, Any(0, 360), Any(.7f, 1.15f), 5.f, true);
+		Put(bOats ? Plant(TEXT("Oats"), 4) : Plant(TEXT("Dune"), 14), P, Any(0, 360), Any(1.f, 1.6f), 6.f, true);
 	}
 	// Flowers in drifts of one colour
 	for (int32 Try = 0, Drifts = 0; Try < 3000 && Drifts < 26 * Plants; ++Try)
@@ -404,7 +440,7 @@ void ATideLand::Grow()
 		{
 			const FVector2D Q = P + FVector2D(Any(-230, 230), Any(-330, 330)); const FSpot T = Look(Q);
 			if (T.In < -.5f || T.Road < 6.2f) continue;
-			Put(FString::Printf(TEXT("Plants/Poppy_%02d_LOD0"), Colour), Q, Any(0, 360), Any(.6f, 1.15f), 5.f);
+			Put(FString::Printf(TEXT("Plants/Poppy_%02d_LOD0"), Colour), Q, Any(0, 360), Any(1.f, 1.7f), 6.f);
 		}
 	}
 }

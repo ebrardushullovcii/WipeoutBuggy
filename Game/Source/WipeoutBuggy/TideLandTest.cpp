@@ -2,7 +2,7 @@
 //
 //   <any map> -game -TideLand=<island> [-TideShots=play+low+close] [-TideWait=90] [-TideTag=name]
 //
-// Only the map's light and sky stay. Pictures go to Saved/TideLand. play is the view of the game, low and close go nearer, coast looks along the beach, top straight down.
+// Only the map's light and sky stay. -TideLand=-1 keeps the map itself, to compare with. Pictures go to Saved/TideLand. play is the view of the game, low and close go nearer, coast looks along the beach, top straight down.
 #include "CoreMinimal.h"
 
 #if !defined(WB_HARNESS) && !UE_BUILD_SHIPPING
@@ -40,6 +40,7 @@ namespace TideLandTestLocal
 		{ TEXT("low"), { 330, 640 }, -34, 25, 75, 40 },
 		{ TEXT("close"), { 380, 380 }, -30, -35, 36, 45 },
 		{ TEXT("coast"), { 240, 960 }, -14, 60, 40, 55 },
+		{ TEXT("north"), { 430, 200 }, -28, 0, 62, 45 },
 		{ TEXT("top"), { 740, 545 }, -89.9f, 0, 330, 30 },
 	};
 	static TWeakObjectPtr<ACameraActor> Cam;
@@ -67,9 +68,7 @@ namespace TideLandTestLocal
 		if (!Cam.IsValid())
 		{
 			if (++Waited < 10) return;
-			Empty(World);
-			ATideLand* Land = World->SpawnActor<ATideLand>();
-			Land->Show(Island);
+			if (Island >= 0) { Empty(World); World->SpawnActor<ATideLand>()->Show(Island); }
 			Cam = World->SpawnActor<ACameraActor>();
 			Cam->GetCameraComponent()->bConstrainAspectRatio = false;
 			Waited = 0;
