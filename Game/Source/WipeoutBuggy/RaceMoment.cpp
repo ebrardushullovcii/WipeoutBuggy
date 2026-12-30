@@ -179,6 +179,7 @@ namespace RaceReport
 		F.Num(TEXT("mercy"), X.Mercy); F.Num(TEXT("down"), X.Down); F.Num(TEXT("fall"), X.Fall);
 		F.Num(TEXT("ghost"), X.Ghost); F.Num(TEXT("stuck"), X.Stuck); F.Num(TEXT("away"), X.Away);
 		F.Num(TEXT("backS"), X.BackS); F.Num(TEXT("backU"), X.BackU); F.Int(TEXT("backCut"), X.BackCut, -1, LastCut);
+		F.Num(TEXT("backSpeed"), X.BackSpeed, 0, 50);
 		F.Int(TEXT("offCut"), X.OffCut, -1, LastCut); F.Num(TEXT("offS"), X.OffCutS); F.Num(TEXT("offUntil"), X.OffUntil);
 		F.Int(TEXT("hitBy"), X.HitBy, -1, Last); F.Num(TEXT("hitAge"), X.HitAge); F.Num(TEXT("shaken"), X.Shaken);
 		F.Flag(TEXT("finished"), X.bFinished); F.Num(TEXT("time"), X.Time);

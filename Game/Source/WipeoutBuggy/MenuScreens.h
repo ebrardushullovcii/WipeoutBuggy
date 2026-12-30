@@ -181,6 +181,7 @@ private:
 	/** Moving the mouse across the other cards must not change the map on the way to a difficulty. */
 	bool bPointing = false;
 	void DifficultyButtons(Sign::FPainter& P);
+	void PickMap(FName Map);
 	void ChooseLevel(int32 Which);
 	FName LastLevel() const;
 	void Next();

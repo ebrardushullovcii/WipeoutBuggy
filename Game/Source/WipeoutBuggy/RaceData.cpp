@@ -57,7 +57,9 @@ float FRaceData::HelpOf(FName Course, bool bLong, FName Car) const
 {
 	const float* Mine = Tried.Find(HelpKey(Course, bLong));
 	const float Help = Mine ? *Mine : PlainHelp(Course, bLong);
-	return Car == "BumperCar" ? Help * Rule("BumperUpgradeHelp") : Help;
+	if (Car == "BumperCar") return Help * Rule("BumperUpgradeHelp");
+	if (Car == "Dragster") return Help * Rule("DragsterUpgradeHelp");
+	return Help;
 }
 
 void FRaceData::Steady(UBuggyTuning& T, FName Car) const

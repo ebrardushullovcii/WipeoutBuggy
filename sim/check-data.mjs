@@ -564,7 +564,7 @@ if (table('race_rules').length) {
   hold('SpeedBehind', v => v >= 1.2 && v <= 1.5, 'Rivals behind have to come back, but never faster than 150% of the player.', 'Keep it from 1.2 to 1.5.');
   hold('MistakeBack', v => v > 0 && v <= 1, 'After a mistake the player has to be able to catch up again, and it must never pay to make one.', 'Keep it above 0 and at most 1.');
   hold('MistakeMost', v => v >= 1 && v <= 8, 'Whoever stands still for long must not get all of it back.', 'Keep it from 1 to 8 seconds.');
-  for (const [name, min, max] of [['LandingSeconds', .1, 5], ['LandingMinAir', 0, 2], ['SteeringResponse', 0, 1], ['SteeringFast', 0, 1], ['BumperUpgradeHelp', 0, 1]]) {
+  for (const [name, min, max] of [['LandingSeconds', .1, 5], ['LandingMinAir', 0, 2], ['SteeringResponse', 0, 1], ['SteeringFast', 0, 1], ['BumperUpgradeHelp', 0, 1], ['DragsterUpgradeHelp', 0, 1]]) {
     const r = rule(name);
     need(r && r.Value >= min && r.Value <= max, r ? at('race_rules', r) : 'data/race_rules.csv', `${name} is ${r?.Value}.`, `Use the F1 range of ${min} to ${max}.`);
   }

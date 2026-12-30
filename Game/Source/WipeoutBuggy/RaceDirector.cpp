@@ -155,8 +155,7 @@ void ARaceDirector::BeginPlay()
 		Car->OnRecover = [this](const TCHAR* Why)
 		{
 			FRacer& P = Racers[PlayerId];
-			if (Phase == ERacePhase::Count) return true;
-			if (P.Fall <= 0.f && P.Down <= 0.f) StartFall(P, P.Spot.Cut >= 0 ? P.Spot.CutS : P.Spot.S, 0.f, P.Spot.Cut, Why);
+			if (Phase == ERacePhase::Race) StartFall(P, Why, FCString::Strcmp(Why, TEXT("asked")) == 0 ? ERaceRecovery::Asked : ERaceRecovery::Fall);
 			return true;
 		};
 	}
@@ -195,7 +194,7 @@ void ARaceDirector::Begin(FRacer& X)
 	X.Health = X.MostHealth;
 	X.Item = ERaceItem::None; X.ItemAge = 0.f;
 	X.Mercy = X.Down = X.Fall = X.Ghost = X.Stuck = X.Away = X.Time = X.MarkAge = X.RoamAge = 0.f; X.Roam = FVector::ZeroVector;
-	X.BackS = X.BackU = X.OffCutS = X.OffUntil = 0.f; X.BackCut = -1;
+	X.BackS = X.BackU = X.BackSpeed = X.OffCutS = X.OffUntil = 0.f; X.BackCut = -1;
 	X.HitBy = X.WasCut = X.OffCut = -1; X.HitAge = 100.f; X.Shaken = 0.f;
 	X.bFinished = false;
 	X.Overtakes = X.Falls = X.StuckCount = X.Wipeouts = X.Hits = X.HitsTaken = X.Rammed = X.Cuts = 0;
@@ -479,10 +478,17 @@ void ARaceDirector::Look()
 		// Off the side of a pier
 		const bool bLeft = Old.Cut >= 0 && X.Spot.Cut < 0 && Old.CutS < Track->Cuts[Old.Cut].Length - 14.f;
 		if (bLeft) { X.OffCut = Old.Cut; X.OffCutS = Old.CutS; X.OffUntil = Clock + 2.f; }
-		if (X.Spot.Cut >= 0 || Clock > X.OffUntil) X.OffCut = -1;
+		if (X.Spot.Cut >= 0 || Clock > X.OffUntil || (!bLeft && FMath::Abs(X.Spot.U) <= X.Spot.Half + 2.f)) X.OffCut = -1;
 		// Whoever flies off fast is still high up at first. Over dry land no water stops them later, so look again until they are down.
-		if (X.OffCut >= 0 && (bLeft || FMath::Abs(X.Spot.U) > X.Spot.Half + 2.f) && X.Pos.Z < Track->At(X.OffCutS, 0.f, X.OffCut).Z - 150.f)
-			StartFall(X, X.OffCutS + 3.f, 0.f, X.OffCut, TEXT("fell off the shortcut"));
+		if (X.OffCut >= 0)
+		{
+			// The nearest stretch of main road can be a hundred metres ahead or behind the pier.
+			const FRaceCut& C = Track->Cuts[X.OffCut];
+			X.Spot.S = FMath::Lerp(C.Start, C.End, X.OffCutS / C.Length);
+			const FVector Pier = Track->At(X.OffCutS, 0.f, X.OffCut, &X.Spot.Dir);
+			X.Spot.Right = (FVector::UpVector ^ X.Spot.Dir).GetSafeNormal();
+			if (X.Pos.Z < Pier.Z - 150.f) StartFall(X, TEXT("fell off the shortcut"));
+		}
 		else if (Old.Cut >= 0 && X.Spot.Cut < 0 && Old.CutS > Track->Cuts[Old.Cut].Length - 14.f && X.bPlayer) Award("Shortcut", FString(), TEXT("Clean"));
 	}
 }
@@ -589,7 +595,7 @@ void ARaceDirector::Drive(float Dt)
 
 void ARaceDirector::Watch(float Dt)
 {
-	const float Water2 = R("FallSeconds");
+	const float WashSeconds = R("FallSeconds");
 	const ARaceBelts* Belts = ARaceBelts::Of(GetWorld());
 	for (FRacer& X : Racers)
 	{
@@ -605,15 +611,15 @@ void ARaceDirector::Watch(float Dt)
 			if (X.Down <= 0.f)
 			{
 				if (X.Rival) X.Rival->ClimbBackOn();
-				X.Health = X.MostHealth;
-				PutBack(X, R("RespawnSpeed"));
+				X.Health = X.MostHealth * R("ReturnHealth");
+				PutBack(X, X.BackSpeed);
 			}
 			continue;
 		}
 		if (X.Fall > 0.f)
 		{
 			X.Fall -= Dt;
-			if (X.Fall <= 0.f) PutBack(X, R("RespawnSpeed"));
+			if (X.Fall <= 0.f) PutBack(X, X.BackSpeed);
 			continue;
 		}
 		if (Phase == ERacePhase::Count || X.bFinished) continue;
@@ -625,12 +631,15 @@ void ARaceDirector::Watch(float Dt)
 			if (const int32 G = Track->GapAt(P.S, 1.f); G >= 0)
 			{
 				const float Land = Track->Lips[G] + Track->Gaps[G];
-				if (X.Pos.Z < Track->At(Land).Z - 160.f) { StartFall(X, Land + 7.f, 0.f, -1, TEXT("missed the jump")); continue; }
+				if (X.Pos.Z < Track->At(Land).Z - 160.f) { StartFall(X, TEXT("missed the jump"), ERaceRecovery::Jump); continue; }
 			}
-			X.Away = FMath::Abs(P.U) > Track->EdgeAt(P.S) && !Track->BesideCut(X.Pos, P.S, 14.f) ? X.Away + Dt : 0.f;
+			const bool bOutside = FMath::Abs(P.U) > Track->EdgeAt(P.S) && !Track->BesideCut(X.Pos, P.S, 14.f);
+			if (bOutside && X.Away <= 0.f) X.BackS = P.S; // no credit for coasting along outside the level
+			X.Away = bOutside ? X.Away + Dt : 0.f;
 			const bool bWet = X.State().WaterDepth > 90.f && X.State().GroundedWheels > 0;
-			if (P.Above < -7.f || X.Away > 0.7f || bWet || X.Pos.Z < SeaZ - 120.f) { StartFall(X, P.S, 0.f, -1, bWet ? TEXT("in the water") : TEXT("off the course")); continue; }
+			if (P.Above < -7.f || X.Away > 0.7f || bWet || X.Pos.Z < SeaZ - 120.f) { StartFall(X, bWet ? TEXT("in the water") : TEXT("off the course")); continue; }
 		}
+		else X.Away = 0.f;
 
 		// ---- Going nowhere
 		// One rule: a car is stuck when it wants to drive and gets nowhere. What counts is the way it makes by itself.
@@ -650,7 +659,7 @@ void ARaceDirector::Watch(float Dt)
 		if ((!X.bPlayer || bBot) && ((X.RoamAge > StuckSeconds && Own.SizeSquared() < FMath::Square(StuckRoom)) || X.MarkAge > StuckSeconds + 3.f))
 		{
 			++X.StuckCount;
-			StartFall(X, P.Cut >= 0 ? P.CutS : P.S, 0.f, P.Cut, TEXT("stuck"));
+			StartFall(X, TEXT("stuck"));
 			continue;
 		}
 		if (X.bPlayer)
@@ -658,19 +667,66 @@ void ARaceDirector::Watch(float Dt)
 			const bool bBack = X.Vel.Size2D() > 400.f && (X.Vel.GetSafeNormal2D() | P.Dir) < -0.4f;
 			WrongWay = bBack ? WrongWay + Dt : 0.f;
 		}
-		if (P.S >= LineFor(X) && (Phase == ERacePhase::Race || !X.bPlayer)) Finish(X);
+		if (X.Away <= 0.f && X.OffCut < 0 && P.S >= LineFor(X) && (Phase == ERacePhase::Race || !X.bPlayer)) Finish(X);
 	}
-	const bool bAway = PlayerId >= 0 && Racers[PlayerId].Fall > 0.f;
-	Wipe = FMath::FInterpConstantTo(Wipe, bAway ? 1.f : 0.f, Dt, bAway ? 1.f / FMath::Max(Water2 * 0.7f, 0.1f) : 3.5f);
+	// Keep the wave moving during a long fall. Only cover the whole screen as the car returns.
+	const float Left = PlayerId >= 0 ? Racers[PlayerId].Fall : 0.f;
+	const float WashSpeed = (1.f - Wipe) / FMath::Max(Left - WashSeconds * 0.3f, Dt);
+	Wipe = FMath::FInterpConstantTo(Wipe, Left > 0.f ? 1.f : 0.f, Dt, Left > 0.f ? WashSpeed : 3.5f);
 }
 
-void ARaceDirector::StartFall(FRacer& X, float S, float U, int32 Cut, const TCHAR* Why)
+void FRacer::PlanRecovery(const ARaceTrack& Road, float TopSpeed, ERaceRecovery Cause)
+{
+	const bool bAsked = Cause == ERaceRecovery::Asked, bOut = Cause == ERaceRecovery::Wipeout;
+	const float Back = R("ReturnBack"), Along = float(Vel | Spot.Dir.GetSafeNormal2D()) * .01f;
+	const float Limit = R("ReturnLimit"), Delay = FMath::Min(Limit, bOut ? R("WipeoutSeconds") : R("FallSeconds"));
+	const float Pace = FMath::Max(TopSpeed * R("ReturnPace"), 1.f);
+	BackSpeed = FMath::Min(R("RespawnSpeed"), FMath::Clamp(Along, 0.f, TopSpeed) * R("ReturnSpeed"));
+	BackU = 0.f;
+	BackCut = OffCut >= 0 ? OffCut : Spot.Cut;
+	const float From = Away > 0.f ? FMath::Min(Spot.S, BackS) : Spot.S;
+	BackS = FMath::Max(Road.First, From - Back);
+	if (Road.Cuts.IsValidIndex(BackCut))
+	{
+		// The shortcut has its own metres. Never push a car forward to get it past the fork.
+		const FRaceCut& C = Road.Cuts[BackCut];
+		const float OnCut = OffCut >= 0 ? OffCutS : Spot.CutS;
+		if (OnCut - Back > 6.f) BackS = OnCut - Back; // Follow keeps a car on the shortcut beyond 6 m
+		else { BackCut = -1; BackS = FMath::Min(BackS, C.Start); }
+	}
+	if (BackCut < 0)
+	{
+		const float RunUp = R("ReturnRunUp"), Clearance = R("ReturnLanding");
+		for (int32 i = 0; i < Road.Lips.Num(); ++i)
+		{
+			const float Lip = Road.Lips[i], Land = Lip + Road.Gaps[i];
+			if (BackS >= Land + Clearance || From < Lip - RunUp) continue;
+			// Spend a long knockout driving the run-up again. A missed jump always gets a landing.
+			const bool bRetry = bOut && From < Land && Land + Clearance - From > (Limit - Delay) * Pace;
+			if (From >= Land && bAsked) BackS = FMath::Min(From, Land + Clearance);
+			else if (bAsked || bRetry || (From <= Lip && Cause != ERaceRecovery::Jump)) BackS = FMath::Min(BackS, Lip - RunUp);
+			else BackS = Land + Clearance;
+			break;
+		}
+	}
+	// Only a real fall or hit over a hole can move a car forward. Pay for the missing
+	// metres and the landing on top of the same penalty as on solid ground.
+	const float Skip = BackCut < 0 ? FMath::Max(0.f, BackS - From) : 0.f;
+	const float Crossing = Skip / Pace;
+	// On the longest misses give up some momentum instead of leaving the driver waiting.
+	if (Crossing > Limit - Delay) BackSpeed *= (Limit - Delay) / Crossing;
+	const float Wait = FMath::Min(Limit, Delay + Crossing);
+	if (bOut) Down = Wait; else Fall = Wait;
+	if (!bAsked) Mercy = FMath::Max(Mercy, Wait + R("ReturnShield"));
+}
+
+void ARaceDirector::StartFall(FRacer& X, const TCHAR* Why, ERaceRecovery Cause)
 {
 	if (X.Fall > 0.f || X.Down > 0.f || X.bFinished) return;
+	if (Cause == ERaceRecovery::Asked && X.State().bSpinning) return; // don't cancel a hit with the reset key
 	++X.Falls;
 	X.Troubles.Add(FString::Printf(TEXT("%s at %.0f m, %.1f m to the side"), Why, X.Spot.S, X.Spot.U));
-	X.Fall = R("FallSeconds");
-	X.BackS = S; X.BackU = U; X.BackCut = Cut;
+	X.PlanRecovery(*Track, X.bPlayer ? PlayerTuning().TopSpeed : X.CarTop, Cause);
 	if (X.Pos.Z < SeaZ + 250.f) Noise("race_wave_hit", X.Pos);
 	else if (X.Rival && X.HitAge < 3.f) Bang(X, TEXT("off"));
 	if (X.Pos.Z < SeaZ + 250.f) Splash(FVector(X.Pos.X, X.Pos.Y, SeaZ + 10.f), 1.3f, Foam, 34);
@@ -680,16 +736,9 @@ void ARaceDirector::StartFall(FRacer& X, float S, float U, int32 Cut, const TCHA
 
 void ARaceDirector::PutBack(FRacer& X, float Speed)
 {
-	X.Fall = 0.f;
+	X.Fall = X.Away = 0.f;
 	X.OffCut = -1;
-	float S = X.BackS;
-	if (X.BackCut >= 0) S = FMath::Clamp(S, 20.f, Track->Cuts[X.BackCut].Length - 20.f);
-	else
-	{
-		S = FMath::Max(S, -20.f);
-		// Never right before a takeoff: leave room to get up to speed.
-		for (int32 j = 0; j < Track->Lips.Num(); ++j) if (S > Track->Lips[j] - 36.f && S < Track->Lips[j] + Track->Gaps[j] + 7.f) S = S > Track->Lips[j] ? Track->Lips[j] + Track->Gaps[j] + 7.f : Track->Lips[j] - 36.f;
-	}
+	const float S = X.BackS;
 	// The emptiest of three lanes
 	float U = X.BackU;
 	if (X.BackCut < 0)
@@ -711,12 +760,11 @@ void ARaceDirector::PutBack(FRacer& X, float Speed)
 	X.Spot.Cut = X.BackCut;
 	X.Spot.CutS = X.BackCut >= 0 ? S : 0.f;
 	Track->Follow(At + FVector(0, 0, 80), X.Spot);
-	X.Mercy = FMath::Max(X.Mercy, 1.2f);
 	X.MarkAge = X.RoamAge = 0.f; X.Mark = X.Spot.S; X.Roam = FVector::ZeroVector;
 	X.Brain.Lane = U; X.Brain.DriftSide = 0.f; X.Brain.Slip = FRaceBrain::ESlip::None; X.Brain.bTakeCut = X.BackCut >= 0;
 	X.Brain.BlockTime = X.Brain.BackTime = X.Brain.BackRest = X.Brain.BackStall = 0.f; X.Brain.BackTries = 0; X.Brain.BlockFrom = FVector::ZeroVector;
 	if (X.BackCut >= 0) X.Brain.CutAsked = X.BackCut;
-	if (X.Rival) { X.Rival->SetGhost(true); X.Ghost = 1.1f; }
+	if (X.Rival) { X.Rival->SetGhost(true); X.Ghost = R("ReturnGhost"); }
 	Splash(At + FVector(0, 0, 40), 0.7f, HasSea() ? Foam : Dust, 16);
 }
 
@@ -854,7 +902,7 @@ void ARaceDirector::StartOnCut(int32 Cut, float CutS, const FVector& Near)
 	StartFrom(FMath::Max(Track->Cuts[Cut].Start, 1.f));
 	if (PlayerId < 0) return;
 	FRacer& Me = Racers[PlayerId];
-	Me.BackCut = Cut; Me.BackS = CutS; Me.BackU = 0.f;
+	Me.BackCut = Cut; Me.BackS = FMath::Clamp(CutS, 20.f, Track->Cuts[Cut].Length - 20.f); Me.BackU = 0.f;
 	PutBack(Me, 14.f);
 	Me.Mark = Me.Spot.S;
 }
@@ -967,11 +1015,7 @@ bool ARaceDirector::Hit(FRacer& V, int32 By, float Damage, const FVector& Push, 
 void ARaceDirector::WipeOut(FRacer& X, const FVector& Push)
 {
 	++X.Wipeouts;
-	X.Down = R("WipeoutSeconds") * (X.bPlayer ? 0.8f : 1.f);
-	X.BackS = X.Spot.Cut >= 0 ? X.Spot.CutS : X.Spot.S;
-	X.BackU = 0.f;
-	X.BackCut = X.Spot.Cut;
-	X.Mercy = X.Down + 1.f;
+	X.PlanRecovery(*Track, X.bPlayer ? PlayerTuning().TopSpeed : X.CarTop, ERaceRecovery::Wipeout);
 	if (X.Rival) Bang(X, TEXT("off")); else Noise("car_wrecked", X.Pos);
 	if (X.Spot.S < 90.f || X.Spot.S > Track->Length - 90.f) Noise("race_crowd_ooh", X.Pos);
 	if (X.Rival) X.Rival->Wipeout(Push, Dice.FRand() < 0.5f ? 1.f : -1.f);

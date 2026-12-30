@@ -2192,6 +2192,72 @@ namespace
 		Expect(MostLean > 20.f, "Fire: nothing ever leaned, so this proved nothing: " + std::to_string(MostLean) + " degrees at most");
 	}
 
+	static void TestRecoveryDoesNotBuyDistanceOrSpeed()
+	{
+		// Opening the stage points the game at the repository's race rules.
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 1231);
+		if (!W || !Car) return;
+		ARaceTrack* Road = W->SpawnActor<ARaceTrack>();
+		Road->First = -80.f;
+		Road->Lips.Add(100.f); Road->Gaps.Add(9.f);
+		FRaceCut& Cut = Road->Cuts.AddDefaulted_GetRef();
+		Cut.Start = 200.f; Cut.End = 350.f; Cut.Length = 100.f;
+		for (bool bPlayer : { false, true })
+		for (float Top : { 11.f, 17.f, 25.f, 32.f })
+		{
+			const auto Driver = [bPlayer](float S, float Speed)
+			{
+				FRacer X;
+				X.bPlayer = bPlayer; X.Spot.S = S; X.Vel = FVector::ForwardVector * (Speed * 100.f);
+				X.Health = 5.f;
+				return X;
+			};
+			for (float Speed : { -5.f, 0.f, 5.f, Top, Top * 1.5f })
+			{
+				FRacer X = Driver(50.f, Speed);
+				X.PlanRecovery(*Road, Top, ERaceRecovery::Asked);
+				Expect(X.BackS == 46.f && X.Fall > .5f && X.Health == 5.f && X.Mercy == 0.f, "reset bought progress, health or protection");
+				Expect(X.BackSpeed >= 0.f && X.BackSpeed <= 15.f && X.BackSpeed <= FMath::Max(Speed, 0.f) * .81f, "a reset gave the car speed");
+			}
+			FRacer Jump = Driver(101.f, 6.f);
+			Jump.PlanRecovery(*Road, Top, ERaceRecovery::Jump);
+			Expect(Jump.BackS > 109.f && Jump.Fall - (Jump.BackS - 101.f) / (.7f * Top) >= .54f, "missing a jump skipped unpaid metres");
+			FRacer Drop = Driver(107.f, 0.f);
+			Drop.Spot.Dir = FVector(.8, 0, -.6); Drop.Vel.Z = -2500;
+			Drop.PlanRecovery(*Road, Top, ERaceRecovery::Jump);
+			Expect(Drop.BackSpeed == 0.f, "a drop turned falling speed into a push along the road");
+			FRacer Out = Driver(101.f, 6.f);
+			Out.PlanRecovery(*Road, Top, ERaceRecovery::Wipeout);
+			const float Wipeout = FRaceData::Get().Rule("WipeoutSeconds");
+			Expect(Out.Down >= Wipeout && Out.Down <= 3.f && Out.BackSpeed < 6.f &&
+				(Out.BackS == 80.f || (Out.BackS == Jump.BackS && Out.Down > Jump.Fall)), "a knockout skipped a jump or left the victim waiting");
+			Road->Gaps[0] = 24.6f; // Down the Drain
+			FRacer LongJump = Driver(101.f, Top), LongHit = LongJump;
+			LongJump.PlanRecovery(*Road, Top, ERaceRecovery::Jump);
+			LongHit.PlanRecovery(*Road, Top, ERaceRecovery::Wipeout);
+			Expect(LongJump.BackS > 124.6f && LongJump.Fall <= 3.f && LongJump.BackSpeed < Top * .81f, "a long miss forced a second attempt or a long wait");
+			if (Top <= 17.f) Expect(LongHit.BackS == 80.f && LongHit.Down == Wipeout, "a long knockout should cost road instead of time waiting");
+			else Expect(LongHit.Down <= 3.f && LongHit.Down > LongJump.Fall, "a faster car got across the gap for free");
+			Road->Gaps[0] = 9.f;
+			FRacer Key = Driver(101.f, Top);
+			Key.PlanRecovery(*Road, Top, ERaceRecovery::Asked);
+			Expect(Key.BackS == 80.f, "the reset key skipped a jump");
+			FRacer Off = Driver(69.f, Top);
+			Off.Away = .7f; Off.BackS = 55.f;
+			Off.PlanRecovery(*Road, Top, ERaceRecovery::Fall);
+			Expect(Off.BackS < 55.f && Off.Health == 5.f, "coasting outside the track counted as progress");
+			FRacer Fork = Driver(218.f, Top);
+			Fork.Spot.Cut = 0; Fork.Spot.CutS = 12.f;
+			Fork.PlanRecovery(*Road, Top, ERaceRecovery::Asked);
+			Expect(Fork.BackCut == 0 && Fork.BackS < 12.f, "a reset jumped past the fork");
+			FRacer Pier = Driver(210.f, Top); // nearest road is far behind the shortcut
+			Pier.OffCut = 0; Pier.OffCutS = 48.f;
+			Pier.PlanRecovery(*Road, Top, ERaceRecovery::Fall);
+			Expect(Pier.BackCut == 0 && Pier.BackS == 44.f, "falling off a shortcut lost the car's real position");
+		}
+	}
+
 	// ================================================================ What makes races feel fast never reaches a round (RaceFeel.h)
 
 	/** Final Boarding Call's door closes by the clock or at the end of the runway. Whoever counts down has to know which one comes first, with today's cars and with faster ones. */
@@ -3691,6 +3757,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "fire_trail_is_one_line", TestFireTrailIsOneLine },
 		{ "rounds_have_no_race_feel", TestRoundsHaveNoRaceFeel },
 		{ "a_longer_track_keeps_its_own_record", TestALongerTrackKeepsItsOwnRecord },
+		{ "recovery_does_not_buy_distance_or_speed", TestRecoveryDoesNotBuyDistanceOrSpeed },
 		{ "last_call_comes_before_the_door_closes", TestLastCallComesBeforeTheDoorCloses },
 		{ "RaceControls", TestRaceControls },
 		{ "RivalsAndMistakes", TestRivalsAndMistakes },
