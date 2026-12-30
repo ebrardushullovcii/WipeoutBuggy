@@ -152,7 +152,9 @@ private:
 	/** Whatever sends somebody while the crowd is moving waits here until the next step. */
 	TArray<TFunction<void()>> Later;
 	int32 Theme = -1, LastGroup = 0, Aboard = 0, PlannedMinute = 0;
-	double HitRest = 0, NextMelon = 0, NextCharge = 0, NextDive = 0, NextMark = 0, DrumUntil = 0;
+	/** What special moves may still take right now, as a share of a full car. It fills up again, so several mistakes in a row hurt but don't end a trip at once. */
+	float Leeway = .35f;
+	double LeewayAt = 0, HitRest = 0, NextMelon = 0, NextCharge = 0, NextDive = 0, NextMark = 0, DrumUntil = 0;
 	FVector2f Drum = FVector2f::ZeroVector;
 	float DriftLeft = 0.f, BoostFor = 0.f;
 

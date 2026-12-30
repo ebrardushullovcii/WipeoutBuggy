@@ -31,7 +31,7 @@ FSurfer& ARoadTrip::Send(FName Enemy, const FVector2f& Where, float Tough)
 	if (!Info.bBoss && Info.Health > 20.f) Tough *= ToughNow();
 	else if (Info.Name == "Surfer") Tough *= FMath::Max(1.f, ToughNow() * .5f);
 	const float Hot = Heat();
-	FSurfer& S = Surfers->Spawn(Enemy, 0, 0, 0, Tough, TripSettings::Contact * Foes.LateHits(*this) * (.5f + .1f * FMath::Min(Hot, 5.f) + .018f * Hot * (Hot + 1.f)) * (Info.bBoss ? FMath::Min(.4f + .12f * BossCount, .9f) : 1.f)); // the first boss teaches, the later ones hurt
+	FSurfer& S = Surfers->Spawn(Enemy, 0, 0, 0, Tough, TripSettings::Contact * Foes.LateHits(*this) * (.5f + .1f * FMath::Min(Hot, 5.f) + .018f * Hot * (Hot + 1.f)) * (Info.bBoss ? FMath::Min(.4f + .12f * BossCount, .7f) : 1.f)); // the first boss teaches, the later ones hurt
 	S.Pos = S.Was = FVector(Where.X, Where.Y, FloorAt(Where));
 	S.Yaw = S.WasYaw = (Buggy->GetActorLocation() - S.Pos).Rotation().Yaw;
 	// They climb out of the ground, so nobody is simply there from one picture to the next.
@@ -312,8 +312,8 @@ void ARoadTrip::Hunt(float Dt)
 	if (BossId && !Surfers->Find(BossId))
 	{
 		BossId = 0; ++BossCount;
-		HealCar(MaxHealth * .2f);
-		Say(TEXT("Boss down   /   Repairs +20%"));
+		HealCar(MaxHealth * (bWonTrip ? .1f : .3f));
+		Say(bWonTrip ? TEXT("Boss down   /   Repairs +10%") : TEXT("Boss down   /   Repairs +30%"));
 	}
 	const int32 Cards = FMath::CountBits(uint64(SeenZones));
 	if (!bWonTrip && Time >= TripSettings::GoalSeconds && BossCount >= TripSettings::BossGoal &&
