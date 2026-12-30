@@ -2865,8 +2865,13 @@ namespace
 		if (!T) return;
 		for (int32 i = 0; i < 30; ++i) W->Step(1.f / 120.f);
 		const float Usual = FBuggySim::HeadOn; const bool bUsual = FBuggySim::bWallFreesWheels; int32 Runs = 0;
-		// The way the game drives until the owner has tried the two lines: the steering always chooses the way round, and front wheels brake at a wall.
-		ExpectText(Usual == 90.f && !bUsual, TEXT("Towers: the two F1 lines for sliding round things no longer start the way the game drove before them"));
+		ExpectText(Usual == 15.f && !bUsual, TEXT("Towers: a round should start at 15 degrees with the usual front-wheel braking"));
+		FBuggySim Drive;
+		Expect(Drive.SlideAngle() == 90.f, "Towers: a fresh racer is using the angle for rounds");
+		Drive.ResetAll(true);
+		Expect(Drive.SlideAngle() == 15.f, "Towers: a round is using the race angle");
+		Drive.ResetAll();
+		Expect(Drive.SlideAngle() == 90.f, "Towers: the round angle carried over into a race");
 		const FVector Mid = T->GetActorLocation();
 		FBuggySim::HeadOn = 90.f; FBuggySim::bWallFreesWheels = false;
 		const float Old = SlowAtTower(W, Round, Car, Mid, Runs);
@@ -2875,11 +2880,11 @@ namespace
 		FBuggySim::bWallFreesWheels = true;
 		const float Both = SlowAtTower(W, Round, Car, Mid, Runs);
 		FBuggySim::HeadOn = Usual; FBuggySim::bWallFreesWheels = bUsual;
-		std::fprintf(stderr, "Towers: %d runs along a tower while steering at it. Slower than 2 m/s for %.1f s of them as the game drives today, %.1f s when the steering chooses the way only within 15 degrees of head-on, and %.1f s when the front wheels don't brake either.\n", Runs, Old, Way, Both);
+		std::fprintf(stderr, "Towers: %d runs along a tower while steering at it. Slower than 2 m/s for %.1f s at 90 degrees, %.1f s at 15 degrees, and %.1f s when the front wheels don't brake either.\n", Runs, Old, Way, Both);
 		ExpectText(Runs >= 48, FString::Printf(TEXT("Towers: only %d of the 64 runs found a start on the ground"), Runs));
-		ExpectText(Old >= 1.5f * Runs, FString::Printf(TEXT("Towers: as the game drives today, the car was slow for only %.1f s in %d runs, so this test no longer shows the trap"), Old, Runs));
-		ExpectText(Way <= Old * 0.4f, FString::Printf(TEXT("Towers: with the steering choosing the way only within 15 degrees of head-on, the car was slower than 2 m/s for %.1f s in %d runs. That is more than four tenths of the %.1f s it takes today"), Way, Runs, Old));
-		ExpectText(Both <= Old * 0.4f, FString::Printf(TEXT("Towers: with both lines on, the car was slower than 2 m/s for %.1f s in %d runs. That is more than four tenths of the %.1f s it takes today"), Both, Runs, Old));
+		ExpectText(Old >= 1.5f * Runs, FString::Printf(TEXT("Towers: at 90 degrees the car was slow for only %.1f s in %d runs, so this test no longer shows the trap"), Old, Runs));
+		ExpectText(Way <= Old * 0.4f, FString::Printf(TEXT("Towers: at 15 degrees the car was slower than 2 m/s for %.1f s in %d runs. That is more than four tenths of the %.1f s at 90 degrees"), Way, Runs, Old));
+		ExpectText(Both <= Old * 0.4f, FString::Printf(TEXT("Towers: with both lines on, the car was slower than 2 m/s for %.1f s in %d runs. That is more than four tenths of the %.1f s at 90 degrees"), Both, Runs, Old));
 	}
 
 	// ================================================================ Behind the tank's invisible walls
@@ -3454,7 +3459,7 @@ namespace
 		// The floor's top is Mid. Lets the car go as it's put there and looks for some seconds.
 		const auto Look = [&](const FVector& At, const FRotator& Turn, float Gas, float Speed, float Seconds)
 		{
-			Car->ResetState(); Car->PlaceAt(Mid + FVector(0, 0, 100.), FVector(1, 0, 0), 0.f); Car->SetActorLocationAndRotation(Mid + At, Turn, false, nullptr, ETeleportType::TeleportPhysics);
+			Car->ResetState(true); Car->PlaceAt(Mid + FVector(0, 0, 100.), FVector(1, 0, 0), 0.f); Car->SetActorLocationAndRotation(Mid + At, Turn, false, nullptr, ETeleportType::TeleportPhysics);
 			if (Speed > 0.f) if (auto* Hull = Cast<UPrimitiveComponent>(Car->GetRootComponent())) Hull->SetPhysicsLinearVelocity(Turn.Vector() * Speed * 100.);
 			FSeen S; FVector Spot = Mid + At; float Here = 0.f;
 			for (int32 i = 0; i < int32(Seconds / Dt) && !FStage::bQuit; ++i)
@@ -3502,7 +3507,7 @@ namespace
 		Sweep(); Car->DriveThis("Buggy"); Round->StartWave(); StepWorld(W, 0.1f);
 		for (const bool bSide : { false, true })
 		{
-			FVector Crowd; Car->ResetState(); PlaceCarAndCrowd(W, Round, Car, 180.f, 0.f, 0.f, 24, false, false, Crowd);
+			FVector Crowd; Car->ResetState(true); PlaceCarAndCrowd(W, Round, Car, 180.f, 0.f, 0.f, 24, false, false, Crowd);
 			Car->SetActorLocationAndRotation(Crowd + FVector(0, 0, 90.), FRotator(0., Car->GetActorRotation().Yaw, bSide ? 90. : 0.), false, nullptr, ETeleportType::TeleportPhysics);
 			for (int32 i = 0; i < int32(6.f / Dt) && !FStage::bQuit; ++i) { Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); W->Step(Dt); }
 			Expect(!FStage::bQuit, "Wedged: the round was over before the crowd was tried");

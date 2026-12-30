@@ -1107,6 +1107,26 @@ namespace
 		P->Deinitialize();
 	}
 
+	static void TestSavedSlideAngle(const std::string& Repo)
+	{
+		const std::string File = TempDir("tp_slide") + "/DrivingTune.json";
+		WriteRaw(File, R"({"other":{"SlideRoundHeadOn":{"value":90}}})");
+		FBuggySim Round, Racer;
+		Round.ResetAll(true);
+		for (int32 i = 0; i < 2; ++i)
+		{
+			FBuggySim::HeadOn = FBuggySim::RoundHeadOn;
+			UTunePanel* P = NewTunePanel(Repo, File);
+			Expect(Round.SlideAngle() == 90.f, "the old saved angle wins over the new round default, even after saving again");
+			FBuggySim::HeadOn = 35.f;
+			Expect(Round.SlideAngle() == 35.f && Racer.SlideAngle() == 90.f, "a live change affects rounds only");
+			FBuggySim::HeadOn = 90.f;
+			P->Save();
+			P->Deinitialize();
+		}
+		FBuggySim::HeadOn = FBuggySim::RoundHeadOn;
+	}
+
 	static void TestTunePanelLegacyAndRoundtrip(const std::string& Repo)
 	{
 		// Legacy v0 format with "changed" instead of "setups" (no "version" field).
@@ -4781,6 +4801,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "settings_oversized_keybind_no_collision", false, TestSettingsOversizedKeybindNoCollision },
 		{ "rider_switch", false, TestRiderSwitch },
 		{ "tunepanel_legacy_and_roundtrip", false, TestTunePanelLegacyAndRoundtrip },
+		{ "saved_slide_angle", false, TestSavedSlideAngle },
 		{ "tune_panel_keeps_what_became_usual", false, TestTunePanelKeepsWhatBecameUsual },
 		{ "tunepanel_rules", false, TestTunePanelRules },
 		{ "tunepanel_every_race_has_its_numbers", false, TestTunePanelEveryRaceHasItsNumbers },

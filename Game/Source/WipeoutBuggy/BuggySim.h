@@ -91,7 +91,7 @@ public:
 	/** Clears transient motion, suspension, drift, spin and wall state on teleport/place, keeping boost and round modifiers. */
 	void ResetMotion(const FVector& Vel, float SignedForward, bool bKeepSteering = false);
 	/** Full reset for a fresh round or race start in the same process. */
-	void ResetAll();
+	void ResetAll(bool bForRound = false);
 	/** Hit by something: whole turns on the spot while it keeps sliding forward, with no control until it ends. */
 	void SpinOut(float Seconds, int32 Turns, float Side) { SpinTime = SpinLength = Seconds; SpinTurn = Turns * 2.f * PI * (Side < 0 ? -1.f : 1.f); }
 	bool IsSpinning() const { return SpinTime > 0.f; }
@@ -99,9 +99,10 @@ public:
 	void ScaleSpeed(float By, float Least) { SpeedScale *= By; SpeedFloor = Least; }
 	/** The body touched something. The normal points away from what it hit. */
 	void Scrape(const FVector& Away) { bScraped = true; WallNormal = Away; WallTime = 0.12f; }
-	/** For the F1 menu: nosing into something, the steering chooses the way round it only when the hit is this near to head-on, in degrees. A car that already
-	 *  runs along it keeps its way. 90 lets the steering choose always. That is how the game has driven so far, and how it stays until the owner has tried 15. */
-	static inline float HeadOn = 90.f;
+	/** In rounds the car keeps sliding along a wall unless it hits nearly head-on. In races steering always chooses the way round. */
+	static constexpr float RoundHeadOn = 15.f;
+	static inline float HeadOn = RoundHeadOn;
+	float SlideAngle() const { return bInRound ? HeadOn : 90.f; }
 	/** For the F1 menu: while the body rubs along something upright, front wheels turned into it don't brake the car. Off is how the game has driven so far. */
 	static inline bool bWallFreesWheels = false;
 
@@ -150,6 +151,7 @@ public:
 
 private:
 	friend struct FRaceMoment;
+	bool bInRound = false;
 	void Air(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBuggyInput& In, const UBuggyTuning& T);
 	const FBuggySurface& Surface(EBuggyGround G, const UBuggyTuning& T) const;
 
