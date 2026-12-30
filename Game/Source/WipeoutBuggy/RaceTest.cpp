@@ -409,7 +409,8 @@ void ARaceTest::Look(UWorld* World)
 		// The picture first, what comes next a moment later.
 		const bool bBoth = FParse::Param(FCommandLine::Get(), TEXT("RaceLookBoth"));
 		if (bBoth && S.Name && *At+1 < Steps->Num() && (*Steps)[*At+1].Name == S.Name)
-			C->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::LeftShift, IE_Pressed, 1.f));
+			for (const EInputEvent E : { IE_Pressed, IE_Released })
+				C->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::LeftControl, E, E == IE_Pressed ? 1.f : 0.f));
 		const bool bSecond = bBoth && *At > 0 && (*Steps)[*At-1].Name == S.Name;
 		if (S.Name) { FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("RaceTests/shots/menu_") + S.Name + (bSecond ? TEXT("_pad.png") : TEXT(".png"))), true, false); UE_LOG(LogTemp, Display, TEXT("RaceLook: %s"), S.Name); }
 		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Steps, I = *At, W](float) { if (ARaceController* Now = W.IsValid() ? Cast<ARaceController>(W->GetFirstPlayerController()) : nullptr; Now && Now->GetRace()) (*Steps)[I].Do(*Now, *Now->GetRace()); return false; }), .35f);

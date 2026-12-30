@@ -5,6 +5,7 @@
 #include "Crowd.h"
 #include "Engine/GameInstance.h"
 #include "GameSettings.h"
+#include "Framework/Application/SlateApplication.h"
 #include "LootField.h"
 #include "MenuScreens.h"
 #include "MergedTowers.h"
@@ -48,8 +49,19 @@ void AMenuTest::FillScreenWalk()
 	};
 	const auto Both = [this,Focus](FString Label, FDo Visit, FCheck Test, float Wait = .65f)
 	{
-		Stops.Add({ Label + TEXT("_mouse"), Wait, [this,Visit] { Visit(); Press(EKeys::LeftShift); }, Test });
-		Stops.Add({ Label + TEXT("_pad"), .32f, [this] { Press(EKeys::Gamepad_RightThumbstick); }, [this,Test,Focus,Label] { Focus(Label); return Player->UsingGamepad() && Test(); } });
+		Stops.Add({ Label + TEXT("_mouse"), Wait, [this,Visit] { Visit(); Press(EKeys::LeftControl); }, Test });
+		Stops.Add({ Label + TEXT("_pad"), .32f, [this,Label]
+		{
+			// Set the device without triggering the car trick or a menu action.
+			for (float Axis : { .5f, 0.f }) Player->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Gamepad_RightX, IE_Axis, Axis));
+			if (Label == TEXT("f1"))
+			{
+				const FModifierKeysState Mods(false, false, false, false, false, false, false, false, false);
+				const FKeyEvent Move(EKeys::Gamepad_DPad_Down, Mods, 0, false, 0, 0);
+				FSlateApplication::Get().ProcessKeyDownEvent(Move);
+				FSlateApplication::Get().ProcessKeyUpEvent(Move);
+			}
+		}, [this,Test,Focus,Label] { Focus(Label); return Player->UsingGamepad() && Test(); } });
 	};
 
 	Both(TEXT("title"),[this] { Me().StartFresh(); Menu->Open(EMenu::Title); },At(EMenu::Title),2.f);
@@ -71,8 +83,14 @@ void AMenuTest::FillScreenWalk()
 	Both(TEXT("book"), [this] { Menu->Open(EMenu::Title); Menu->OpenBook(0); },At(EMenu::Book));
 	for (int I=0; I<5; ++I)
 		Both(FString::Printf(TEXT("settings_%d"),I), [this,I] { Menu->Open(EMenu::Title); Menu->OpenSettings(I); },[this,I] { return Menu->Current()==EMenu::Settings && Menu->Tabs==I; });
+	Both(TEXT("rebound"), [this]
+	{
+		FGameSettings::Get().Bind(EAct::Boost, true, EKeys::Gamepad_FaceButton_Left);
+		Menu->Open(EMenu::Title); Menu->OpenSettings(1); Point("Row_boost");
+	}, [this] { return Menu->Spots.Is("Row_boost") && FGameSettings::Get().KeyOf(EAct::Boost, true) == EKeys::Gamepad_FaceButton_Left; });
 	Both(TEXT("drive"),[this]
 	{
+		FGameSettings::Get().Bind(EAct::Boost, true, EKeys::Gamepad_FaceButton_Bottom);
 		Menu->Open(EMenu::Title);
 		Menu->Pick.Map = "Coast"; Menu->Pick.Difficulty = "Hard";
 		Menu->Pick.Towers = { "WaterCannon", "Freezer", "GiantFan", "LightningTower", "Whirlpool", "RampTower", "MaxVolume", "Lighthouse" };
