@@ -2199,21 +2199,39 @@ namespace
 	{
 		const float Long = FRaceFeel::LongerNow;
 		for (const bool bFast : { false, true })
+		for (const float Gap : { 0.f, 15.f, 150.f, 1000.f })
+		for (const float Dt : { 1.f / 20.f, 1.f / 60.f, 1.f / 144.f })
 		{
 			FRaceFeel::LongerNow = bFast ? 1.76f : 1.f;
-			const RacePlane::FNumbers N = ARacePlane::Used();
+			const RacePlane::FNumbers Base = ARacePlane::Used();
+			const float Pace = Gap == 0.f ? 22.f : (bFast ? 13.f : 10.f);
 			RacePlane::FState Plane;
-			Plane.Rolling = 0.f; Plane.Tail = RacePlane::Call + N.Head;
+			Plane.Tail = RacePlane::Call + Base.Head;
+			Plane.Start(Gap, Pace, Base);
+			const RacePlane::FNumbers N = Plane.Chase(Base);
+			RacePlane::FNumbers Off = Base;
+			Off.Grace = 0.f;
+			Expect(Plane.Chase(Off).Roll == Base.Roll && Plane.Chase(Off).Door == Base.Door, "F1 at zero must restore the old chase");
+			if (Gap == 0.f) Expect(N.Roll == Base.Roll && N.Door == Base.Door, "a fast leader must get the full chase");
+			if (Gap == 150.f)
+			{
+				Expect(Plane.SpeedFor(RacePlane::Call - Gap, 0.f, Base) > Pace, "the test car would already have caught the old plane");
+				Expect(Plane.SpeedFor(RacePlane::Call - Gap, 0.f, N) < Pace, "the rivals still see the early deadline");
+			}
 			float Clock = 0.f, Warned = -1.f, Wrong = 0.f;
+			bool bCaught = false;
 			TArray<float> Said;
 			while (!Plane.IsShut() && Clock < 90.f)
 			{
 				Said.Add(Clock + Plane.LeftFor(N)); // when it says the door will close
 				if (Warned < 0.f && Plane.LeftFor(N) < 8.f) Warned = Clock;
-				Plane.Step(1.f / 60.f, N); Clock += 1.f / 60.f;
+				Plane.Step(Dt, N); Clock += Dt;
+				if (!Plane.IsShut() && RacePlane::Call - Gap + Pace * Clock >= Plane.Tail) bCaught = true;
 			}
 			for (const float When : Said) Wrong = FMath::Max(Wrong, FMath::Abs(When - Clock));
-			std::printf("Plane, %s cars: LAST CALL after %.1f s, the door closes after %.1f s, the countdown is %.2f s off at most\n", bFast ? "faster" : "today's", Warned, Clock, Wrong);
+			std::printf("Plane, %s cars, %.0f m behind, %.0f fps: LAST CALL after %.1f s, the door closes after %.1f s, the countdown is %.2f s off at most\n", bFast ? "faster" : "today's", Gap, 1.f / Dt, Warned, Clock, Wrong);
+			Expect(bCaught == (Gap < 1000.f), "a normal approach should catch the plane, a huge gap should still miss");
+			Expect(Clock <= Plane.Window + Base.Grace + .2f && Plane.Tail > RacePlane::LastTail - 1.f, "the plane must still roll to the end and leave on time");
 			Expect(Plane.IsShut() && Warned > 0.f && Clock - Warned > 7.8f && Clock - Warned < 8.2f, "LAST CALL doesn't come eight seconds before the door closes");
 			Expect(Wrong < 0.2f, "The countdown to the door is wrong");
 		}

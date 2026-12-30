@@ -402,6 +402,7 @@ void FRaceMoment::PlaneState(ARacePlane& Plane, FJsonObject& Data, bool bRead)
 	auto& N = Plane.Now;
 	F.Flag(TEXT("here"), Plane.bHere); F.Flag(TEXT("warned"), Plane.bWarned);
 	F.Num(TEXT("door"), Plane.DoorDown, 0, 1); F.Num(TEXT("rolling"), N.Rolling, -1, 86400);
+	F.Num(TEXT("window"), N.Window, 0, 90); F.Num(TEXT("extra"), N.Extra, 0, 30);
 	F.Num(TEXT("away"), N.Away, -1, 86400); F.Num(TEXT("tail"), N.Tail);
 	F.Num(TEXT("speed"), N.Speed); F.Num(TEXT("high"), N.High); F.Num(TEXT("climb"), N.Climb);
 	if (!Plane.Race) return;
