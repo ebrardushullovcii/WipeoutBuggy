@@ -7,6 +7,7 @@
 #include "GameModes.h"
 #include "RoundController.h"
 #include "TideBoard.h"
+#include "TideWorld.h"
 #include "GameSettings.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundWave.h"
@@ -95,6 +96,8 @@ FVector2f AMenuTest::Aimed(float X, float Y) const
 
 void AMenuTest::FillTide()
 {
+	// -TideBlind draws only the buttons. A whole game takes minutes then and not hours on a computer without a graphics card, and every click still goes through the real camera.
+	if (FParse::Param(FCommandLine::Get(), TEXT("TideBlind"))) SMenuScreens::bBlind = true;
 	if (Name == TEXT("tidetrip")) { FillTideTrip(); return; }
 	if (Name == TEXT("tidefilm") || Name == TEXT("tideworld")) { FillTideFilm(); return; }
 	if (Name == TEXT("tidewin") || Name == TEXT("tidelose")) { FillTideGame(Name == TEXT("tidewin")); return; }
@@ -229,7 +232,8 @@ void AMenuTest::FillTideGame(bool bWin)
 		{ TEXT("start"), .6f, Go("StartTide"), Fresh }
 	};
 	// Straight in the level: the title is in another one. -TideRush=10 lets the clock run that much faster, for a computer without a graphics card.
-	if (FTideBoard::Eye) Stops.RemoveAt(0, 2);
+	const bool bThere = Tide::InLevel(GetWorld());
+	if (bThere) Stops.RemoveAt(0, 2);
 	float Rush = 0;
 	FParse::Value(FCommandLine::Get(), TEXT("TideRush="), Rush);
 	const TFunction<void()> Turn = [Play, Board, Rush]
@@ -253,7 +257,7 @@ void AMenuTest::FillTideGame(bool bWin)
 		{ TEXT("islands_after"), .8f, [this] { Press(EKeys::Escape); }, [Board, bWin] { return Board() && Board()->bSetup && Board()->Bendable(0) == bWin; } },
 		{ TEXT("home"), .7f, [this] { Press(EKeys::Escape); Press(EKeys::Escape); }, [this] { return Menu->Current() == EMenu::Title && !Menu->Defense; }, false }
 	});
-	if (FTideBoard::Eye) Stops.Pop(); // the way home is another level, see tidetrip
+	if (bThere) Stops.Pop(); // the way home is another level, see tidetrip
 }
 
 /** The film: the pages, a few towers by hand, then two late waves on two islands. What stands there then is given, not earned. */

@@ -42,6 +42,8 @@ class SMenuScreens : public SLeafWidget
 public:
 	/** What a freshly loaded map opens with. A race sets it before it leads back here, and then it's the title again. */
 	static inline EMenu FirstPage = EMenu::Title;
+	/** For tests on a computer without a graphics card: only the menus are drawn. */
+	static inline bool bBlind = false;
 	/** The race somebody just came from, so its card is up when the map page opens. */
 	static inline FName LastRace;
 	/** How long the result is up before it takes a press, as long as a chest: somebody still boosting must not skip it. F1, First hour. */
