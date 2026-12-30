@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Road Trip</title>
+<meta name="claude:search" content="A driving survivor game in the browser: a beach buggy on endless, random land, chased by a crowd of cartoon surfers. Drive with the keyboard or a gamepad, ram the crowd, collect stars and choose upgrades. An early prototype in bright 3D, in the style of Vampire Survivors.">
 <style>
 	* { box-sizing: border-box; } body { margin: 0; overflow: hidden; background: #123; color: #fff3d6; font: 700 24px/1.25 "Trebuchet MS", "Segoe UI", system-ui, sans-serif; }
 	[hidden] { display: none !important; } #view canvas { display: block; } #hud { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 .1em 0 #0008; }
@@ -14,6 +15,7 @@
 	#deck button { font: inherit; width: 15em; min-height: 13em; background: #fff3d6; color: #17324d; border: .3em solid transparent; border-radius: 1em; padding: 1em; display: flex; flex-direction: column; gap: .5em; align-items: center; cursor: pointer; } #deck button.on, #deck button:hover { border-color: #ffc928; transform: translateY(-.3em); } #deck b { font-size: 1.3em; } #deck small { color: #1c8f8a; } #deck span { font-weight: 500; flex: 1; font-size: .95em; } #deck i { font-style: normal; background: #17324d; color: #fff; border-radius: 1em; padding: .1em .7em; }
 	#keys { left: 50%; bottom: .6em; transform: translateX(-50%); font-size: .7em; opacity: .8; white-space: nowrap; } #try { position: fixed; right: 1em; top: 7em; width: 20em; font-size: 14px; background: #17324df2; border-radius: 10px; padding: 14px 18px; } #try h2 { margin: 0 0 8px; font-size: 18px; } #try label { display: block; margin: 8px 0; font-weight: 500; } #try output { float: right; } #try input { width: 100%; accent-color: #ffc928; } .acts { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; } .acts button { font: inherit; background: #ffc928; border: 0; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
 	#wait { position: fixed; inset: 0; display: grid; place-items: center; font-size: 1.4em; background: #17324d; }
+	#wait.start { font-size: 1em; line-height: 1.4; background: #0b1c2c99; text-align: center; font-weight: 500; text-shadow: 0 2px 8px #000a; } #wait h1 { font-size: 3.4em; line-height: 1; margin: 0; color: #ffc928; } #wait .go { color: #ffc928; font-weight: 800; }
 </style>
 <div id="view"></div>
 <div id="hud">

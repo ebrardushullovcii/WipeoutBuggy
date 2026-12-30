@@ -22,7 +22,7 @@ addEventListener('resize', fit); fit();
 const AIR = [[0x9fd8f0, 0xbfe3ff, 0xd8a56a, 0xfff0d8, 2.6], [0x1a1530, 0x8f86c8, 0x5a5078, 0xe8e4ff, 2.4], [0xf6b483, 0xffd9b0, 0xa04a2c, 0xffd9a8, 2.6], [0xa9cfd8, 0xcfeaf0, 0x54786a, 0xf4fbff, 2.0], [0x8ecbe8, 0xcfeaff, 0xa97251, 0xfff4e0, 2.6], [0xf3d79a, 0xfff0c8, 0x7b8a3c, 0xffe2a0, 2.6], [0xb9c4d0, 0xe0e8f2, 0x666f7c, 0xffffff, 2.0], [0xd5ebfb, 0xe8f6ff, 0x9fc0dc, 0xffffff, 2.3]].map(r => r.map((v, i) => i < 4 ? new THREE.Color(v) : v));
 
 // ---- models
-const [bin, info, palm, jpg, glb] = await Promise.all([get('crowd.bin'), get('crowd.json', 'json'), get('palm.json', 'json'), get('crowd.jpg'), get('buggy.glb')]);
+const [bin, info, palm, jpg, glb, arms, armory] = await Promise.all([get('crowd.bin'), get('crowd.json', 'json'), get('palm.json', 'json'), get('crowd.jpg'), get('buggy.glb'), get('weapons.bin'), get('weapons.json', 'json')]);
 const skin = new THREE.Texture(await createImageBitmap(new Blob([jpg], { type: 'image/jpeg' }), { imageOrientation: 'flipY' })); skin.flipY = false; skin.colorSpace = THREE.SRGBColorSpace; skin.needsUpdate = true;
 const MOST = 1600, crowd = info.looks.map(l => {
 	const n = l.corners, F = info.frames, W = 1024, rows = Math.ceil(n * F / W), p = new Float32Array(W * rows * 4), q = new Float32Array(W * rows * 4);
@@ -53,7 +53,15 @@ const starShape = new THREE.Shape(); for (let i = 0; i < 10; ++i) { const a = i 
 const stars = many(new THREE.ExtrudeGeometry(starShape, { depth: .3, bevelEnabled: false }), glow(0xffc928), 1500), chests = many(new THREE.BoxGeometry(1, .7, .7), lit(0xffffff), 40), drops = many(new THREE.IcosahedronGeometry(.5, 1), glow(0x5cc8ff), 800),
 	rings = many(new THREE.RingGeometry(.9, 1, 48).rotateX(-Math.PI / 2), glow(0xffffff, { transparent: true, opacity: .8, side: THREE.DoubleSide, depthWrite: false }), 60), puffs = many(new THREE.IcosahedronGeometry(.5, 1), lit(0xffffff, { transparent: true, opacity: .16, depthWrite: false }), 1500),
 	marks = many(new THREE.ConeGeometry(.35, .8, 4).rotateX(Math.PI), glow(0xffffff), 60);
-const shapes = {}, SHAPE = [[/Sphere|Ball|Coconut|Bubble|Drop|Glob|Orb|Puff|Meteor/i, () => new THREE.IcosahedronGeometry(.5, 2)], [/Cylinder|Ring|Wave|Pool|Slick|Ripple|Trail/i, () => new THREE.CylinderGeometry(.5, .5, .3, 20)], [/Cone|Flame|Tornado/i, () => new THREE.ConeGeometry(.5, 1, 12)], [/Plane/i, () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)], [/./, () => new THREE.BoxGeometry(.5, .5, .5)]];
+const shapes = {}, SHAPE = [[/Sphere|Ball|Coconut|Bubble|Drop|Glob|Orb|Puff|Meteor/i, () => new THREE.IcosahedronGeometry(.5, 2)], [/Cylinder|Ring|Wave|Pool|Slick|Ripple|Trail/i, () => new THREE.CylinderGeometry(.5, .5, .3, 20)], [/Cone|Flame|Tornado/i, () => new THREE.ConeGeometry(.5, 1, 12)], [/Plane/i, () => new THREE.CircleGeometry(.5, 24).rotateX(-Math.PI / 2)], [/./, () => new THREE.BoxGeometry(.5, .5, .5)]];
+// The weapons' own models, standing still. The engine's plain shapes are dust, drops and soft shadows.
+const armed = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }), PLAIN = { Sphere: lit(0xfff3dc, { transparent: true, opacity: .3, depthWrite: false }), Plane: glow(0x221a30, { transparent: true, opacity: .16, depthWrite: false }) };
+function model(name) {
+	const [at, n, size] = armory[name], p = new Int16Array(arms, at, n * 3), c = new Uint8Array(arms, at + n * 6, n * 3), pos = new Float32Array(n * 3), col = new Float32Array(n * 3), g = new THREE.BufferGeometry();
+	for (let i = 0; i < n * 3; ++i) { pos[i] = p[i] * size / 32767; const v = c[i] / 255; col[i] = v < .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }
+	g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
+}
+const shapeOf = name => { if (!armory[name]) return many(SHAPE.find(x => x[0].test(name))[1](), PLAIN[name] || lit(paint(name), { side: THREE.DoubleSide }), 300); const o = many(model(name), armed, 300); o.castShadow = true; return o; };
 const paint = n => new THREE.Color().setHSL([...n].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 7) / 997, .75, .55);
 
 // ---- the land
@@ -117,7 +125,7 @@ function input() {
 const O = new THREE.Object3D(), C = new THREE.Color(), V = info.moves;
 O.rotation.order = 'YXZ';
 function show(dt) {
-	const h = trip.head() >> 2, H = game.HEAPF32.slice(h, h + 15); follow(H[7], H[8], false);
+	const h = trip.head() >> 2, H = game.HEAPF32.slice(h, h + 15); follow(H[7], H[8], Q.has('film'));
 	place(camera, H, 0); turn(camera, H, 3); camera.fov = 2 * Math.atan(Math.tan(H[14] * Math.PI / 360) * 9 / 16) * 180 / Math.PI; camera.updateProjectionMatrix();
 	place(car, H, 7); turn(car, H, 10); const spin = (T?.kmh || 0) / 3.6 / .5 * dt; for (const w of wheels) w.rotation.x += spin;
 	sun.position.copy(car.position).add(new THREE.Vector3(-38, 70, 30)); sun.target.position.copy(car.position);
@@ -144,9 +152,9 @@ function show(dt) {
 	// whatever the game draws itself
 	const [G, gn] = list(trip.things, 11), t = {}; while (names.length < trip.names()) names.push(trip.name(names.length));
 	for (let i = 0; i < gn; ++i) {
-		const a = i * 11, name = names[G[a]]; if (/^(Body|Wheel|Caliper|Cage|Surfboard|Driver|Hood|Steer|Shock|Spring|Axle|Link|Shaft)/.test(name)) continue;
-		const s = shapes[name] ??= many(SHAPE.find(x => x[0].test(name))[1](), lit(paint(name), { side: THREE.DoubleSide }), 300), at = t[name] || 0; if (at >= 300) continue; t[name] = at + 1;
-		place(O, G, a + 1); turn(O, G, a + 4); O.scale.set(G[a + 9], G[a + 10], G[a + 8]); O.updateMatrix(); s.setMatrixAt(at, O.matrix);
+		const a = i * 11, name = names[G[a]]; if (/^(Body|Wheel|Caliper|Cage|Surfboard|Driver|Hood|Steer|Shock|Spring|Axle|Link|Shaft|Item_|Burp_)/.test(name)) continue;
+		const s = shapes[name] ??= shapeOf(name), at = t[name] || 0; if (at >= 300) continue; t[name] = at + 1;
+		place(O, G, a + 1); turn(O, G, a + 4); O.scale.set(G[a + 9], G[a + 10], G[a + 8]); if (name === 'Squashed') O.scale.y *= .08; O.updateMatrix(); s.setMatrixAt(at, O.matrix);
 	}
 	for (const n in shapes) { shapes[n].count = t[n] || 0; shapes[n].instanceMatrix.needsUpdate = true; }
 	renderer.render(scene, camera);
@@ -171,4 +179,9 @@ start(); follow(0, 0, true); T = JSON.parse(trip.text()); $('wait').hidden = tru
 function frame(dt, inp) { if (!alive) return false; alive = !!trip.step(dt, ...inp); if (!alive) return false; T = JSON.parse(trip.text()); hud(); show(dt); return true; }
 let last = 0;
 if (Q.has('film')) window.film = { step: (dt, inp) => frame(dt, inp || [0, 0, 0, 0]), text: () => T, trip, names: () => names, counts: () => Object.entries(shapes).map(([n, m]) => n + ':' + m.count + ':' + [...m.instanceMatrix.array.slice(0, 16)].map(v => v.toFixed(1)).join(',')).join('\n'), renderer };
-else requestAnimationFrame(function loop(t) { const dt = Math.min(.05, (t - last) / 1000 || .016); last = t; frame(dt, input()); requestAnimationFrame(loop); });
+else {
+	// Nothing moves until the first key or click: a page inside another one gets no keys before that.
+	let going = robot; const go = () => { going = true; $('wait').hidden = true; removeEventListener('keydown', go); removeEventListener('pointerdown', go); }; frame(.001, [0, 0, 0, 0]);
+	if (!going) { $('wait').innerHTML = '<div><h1>Road Trip</h1><p>The land never ends and the crowd never stops.<br>Ram them, jump them, grab the stars and pick your upgrades.</p><p><b>W A S D</b> or arrows drive · <b>Shift</b> boost · <b>Space</b> drift<br><b>1 2 3</b> pick a card · <b>Esc</b> pause · <b>M</b> things to try</p><p class="go">Click or press any key to drive</p></div>'; $('wait').className = 'start'; $('wait').hidden = false; addEventListener('keydown', go); addEventListener('pointerdown', go); }
+	requestAnimationFrame(function loop(t) { const dt = Math.min(.05, (t - last) / 1000 || .016); last = t; if (going) frame(dt, input()); requestAnimationFrame(loop); });
+}
