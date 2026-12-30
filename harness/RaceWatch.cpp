@@ -74,7 +74,7 @@ void FRaceWatch::Overlaps(const TArray<FRacer>& All, const FRacer& Me, float T, 
 		{
 			// Bouncing out for a moment doesn't end it.
 			if (In > 4.) P.Until = T;
-			P.Seconds = P.Until - P.From; P.Deepest = FMath::Max(P.Deepest, float(In)); ++P.Frames; P.Together += Together > Apart; if (P.Rows.size() < 300) P.Rows.push_back(Row);
+			P.Seconds = P.Until - P.From; P.Deepest = FMath::Max(P.Deepest, float(In)); ++P.Frames; P.Together += Together > Apart; if (P.Rows.size() < 1860) P.Rows.push_back(Row);
 			if (bOff || T - P.Until > 0.3f) EndOverlap(X.Id);
 		}
 		// Rival, second and station it was put back, and for how many seconds everybody could drive through it. Usually it's 1.1.
@@ -139,7 +139,7 @@ void FRaceWatch::Step(UWorld* W, float Dt)
 	{
 		if (Top.empty()) { const UBuggyTuning& U = Me->Car->Tuning(); Top = Say("\"top\":%.2f,\"boost_top\":%.2f", U.TopSpeed, U.BoostTopSpeed); }
 		const float S = Me->Spot.S;
-		const FSeen Now = { Me->Place, Me->Hits + Me->Rammed, Me->HitsTaken, Me->Wipeouts, Me->Falls, Me->StuckCount, Me->Item != ERaceItem::None, Me->Spot.Cut >= 0, Flights[Me->Id].Air > 0.5f };
+		const FSeen Now = { Me->Place, Me->Hits, Me->HitsTaken, Me->Wipeouts, Me->Falls, Me->StuckCount, Me->Item != ERaceItem::None, Me->Spot.Cut >= 0, Flights[Me->Id].Air > 0.5f };
 		if (bStarted)
 		{
 			if (Now.Place != Was.Place) Event(Now.Place < Was.Place ? "passed" : "was passed", T, S);

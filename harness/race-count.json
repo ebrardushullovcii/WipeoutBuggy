@@ -5,8 +5,8 @@
   "player": "average",
   "cars": ["Buggy:new", "Buggy:full"],
   "versions": [
-    { "name": "Salt Rush today, cars come apart", "track": "SaltRush", "file": "race_SaltRush.tar.gz" },
-    { "name": "Salt Rush 4140 m, cars come apart", "track": "SaltRush", "file": "race_SaltRush.tar.gz", "metres": 4140, "route": "art/race-coast/source/route.py" },
+    { "name": "Salt Rush today, cars come apart", "track": "SaltRush", "file": "race_SaltRush-kerbs.tar.gz" },
+    { "name": "Salt Rush 4140 m, cars come apart", "track": "SaltRush", "file": "race_SaltRush-kerbs.tar.gz", "metres": 4140, "route": "art/race-coast/source/route.py" },
     { "name": "Pipe Dream today, cars come apart", "track": "PipeDream", "file": "race_PipeDream.tar.gz" },
     { "name": "Pipe Dream 4200 m, cars come apart", "track": "PipeDream", "file": "race_PipeDream.tar.gz", "metres": 4200, "route": "art/race-canyon/source/route.py" },
     { "name": "Down the Drain today, cars come apart", "track": "DownTheDrain", "file": "race_DownTheDrain.tar.gz" },

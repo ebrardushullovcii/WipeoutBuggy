@@ -22,7 +22,7 @@ def plan():
             codes.append(code)
         for car in v.get("cars", p.get("cars", ["Buggy:new", "Buggy:full"])):
             sets.append(dict(id=len(sets), name=f"{v['name']}, {car}", version=v["name"], car=car, track=v["track"], file=v["file"], build=codes.index(code), code=code,
-                             races=v.get("races", p.get("races", 40)), first=v.get("first", 1), player=v.get("player", p.get("player", "average")), switches=v.get("switches", ""),
+                             races=v.get("races", p.get("races", 40)), first=v.get("first", p.get("first", 1)), player=v.get("player", p.get("player", "average")), switches=v.get("switches", p.get("switches", "")),
                              metres=str(v.get("metres", "")), route=v.get("route", "")))
     scenarios = []
     for s in p.get("scenarios", []):
