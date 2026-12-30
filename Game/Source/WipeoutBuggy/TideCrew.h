@@ -39,7 +39,7 @@ public:
 
 	static void Tuning(FTunePage& P);
 	/** Seen from up there a surfer of his real size is a dot, so everybody is drawn this many times as big. */
-	static inline float SurferSize = 3.f, BossSize = 1.7f, CarSize = 2.4f, TankSize = .5f;
+	static inline float SurferSize = 4.4f, BossSize = 1.2f, TowerSize = 1.3f, CarSize = 3.f, TankSize = .55f;
 	/** How fine the models are: at 100 they look like they do from as far away as it takes to look this big in a round. */
 	static inline float Fine = 150.f;
 	static inline bool bWipeouts = true, bTowerShots = true;
@@ -60,7 +60,7 @@ private:
 	struct FRiderShown
 	{
 		int32 Id = 0;
-		float Along = 0.f, Yaw = 0.f, Pace = 0.f, Lying = 0.f, Hop = 0.f, HopSpeed = 0.f;
+		float Along = 0.f, Yaw = 0.f, Pace = 0.f, Size = 1.f, Lying = 0.f, Hop = 0.f, HopSpeed = 0.f;
 		uint32 Seen = 0;
 		bool bNew = true;
 	};
@@ -69,6 +69,7 @@ private:
 	void SetTowers();
 	ATowerActor* Raise(FName Name, const FVector& Where, int32 A, int32 B);
 	static void Grow(ATowerActor& T, FName Name, int32 A, int32 B);
+	static void Enlarge(ATowerActor& T);
 	void Fell(ATowerActor* T);
 	void SetHero(const Tide::Structure& S, FTowerShown& Shown, float Dt);
 	void DrawThings();

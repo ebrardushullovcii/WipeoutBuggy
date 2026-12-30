@@ -178,6 +178,15 @@ void ATideCrew::Grow(ATowerActor& T, FName Name, int32 A, int32 B)
 	T.Squash = 0.f;
 }
 
+void ATideCrew::Enlarge(ATowerActor& T)
+{
+	const FVector Size(TowerSize);
+	if (T.Foot.GetScale3D().Equals(Size)) return;
+	T.SetActorScale3D(Size);
+	T.Foot.SetScale3D(Size);
+	T.Squash = FMath::Max(T.Squash, .02f); // everything finds its place again
+}
+
 void ATideCrew::Fell(ATowerActor* T)
 {
 	if (!T) return;
@@ -351,13 +360,14 @@ void ATideCrew::SetRiders(float Dt)
 		if (!R.Id)
 		{
 			FSurfer& New = Crowd.Spawn(Name, U.Way, Metres, 0.f, 1.f, 1.f);
-			New.Size *= U.Boss() ? BossSize : SurferSize;
+			R.Size = New.Size;
 			New.bWhole = true; // the match sends whoever jumps out of a coat
 			R.Id = New.Id; R.Along = U.Along;
 		}
 		FSurfer* Its = SurferOf(R);
 		if (!Its) continue;
 		FSurfer& S = *Its;
+		S.Size = R.Size * (U.Boss() ? BossSize : SurferSize);
 
 		// A tower may just have thrown him up. He comes down again wherever the match has him by then.
 		if (S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Held)
@@ -578,8 +588,8 @@ void ATideCrew::Draw(float Dt)
 		View.bHasCam = true;
 		FSpeedSwitches::CrowdNear = float(1.2 / Tan * Finer * SurferSize);
 	}
-	for (ATowerActor* T : Round->Towers) T->Animate(Dt, Dt <= 0.f, &View);
-	if (ATowerActor* T = Cast<ATowerActor>(Ghostly)) T->Animate(Dt, true);
+	for (ATowerActor* T : Round->Towers) { Enlarge(*T); T->Animate(Dt, Dt <= 0.f, &View); }
+	if (ATowerActor* T = Cast<ATowerActor>(Ghostly)) { Enlarge(*T); T->Animate(Dt, true); }
 	FGlare::FlushSharedShorts(*Round);
 	if (Round->TowerArt) Round->TowerArt->EndFrame();
 	Round->WaterTank->SetActorScale3D(FVector(TankSize));
@@ -592,10 +602,11 @@ void ATideCrew::Draw(float Dt)
 
 void ATideCrew::Tuning(FTunePage& P)
 {
-	P.Number(TEXT("Surfers, times their real size"), TEXT("x"), "TideSurferSize", .1, 1, 5, 1, [] { return double(SurferSize); }, [](double V) { SurferSize = float(V); }).Starts(3);
-	P.Number(TEXT("Bosses, times their real size"), TEXT("x"), "TideBossSize", .1, .5, 3, 1, [] { return double(BossSize); }, [](double V) { BossSize = float(V); }).Starts(1.7);
-	P.Number(TEXT("Water tank, times its real size"), TEXT("x"), "TideTankSize", .05, .2, 1.5, 2, [] { return double(TankSize); }, [](double V) { TankSize = float(V); }).Starts(.5);
-	P.Number(TEXT("Heroes' buggies, times their real size"), TEXT("x"), "TideCarSize", .1, 1, 4, 1, [] { return double(CarSize); }, [](double V) { CarSize = float(V); }).Starts(2.4);
+	P.Number(TEXT("Surfers, times their real size"), TEXT("x"), "TideSurferSize", .1, 1, 8, 1, [] { return double(SurferSize); }, [](double V) { SurferSize = float(V); }).Starts(4.4);
+	P.Number(TEXT("Bosses, times their real size"), TEXT("x"), "TideBossSize", .1, .5, 5, 1, [] { return double(BossSize); }, [](double V) { BossSize = float(V); }).Starts(1.2);
+	P.Number(TEXT("Towers, times their real size"), TEXT("x"), "TideTowerSize", .05, .5, 2.5, 2, [] { return double(TowerSize); }, [](double V) { TowerSize = float(V); }).Starts(1.3);
+	P.Number(TEXT("Water tank, times its real size"), TEXT("x"), "TideTankSize", .05, .2, 1.5, 2, [] { return double(TankSize); }, [](double V) { TankSize = float(V); }).Starts(.55);
+	P.Number(TEXT("Heroes' buggies, times their real size"), TEXT("x"), "TideCarSize", .1, 1, 4, 1, [] { return double(CarSize); }, [](double V) { CarSize = float(V); }).Starts(3);
 	P.Number(TEXT("Fine models from afar"), TEXT("%"), "TideFine", 10, 50, 400, 0, [] { return double(Fine); }, [](double V) { Fine = float(V); }).Starts(150);
 	P.Switch(TEXT("Beaten surfers fly off"), "TideWipeouts", [] { return bWipeouts; }, [](bool b) { bWipeouts = b; }).Starts(1);
 	P.Switch(TEXT("Towers shoot in 3D"), "TideShots", [] { return bTowerShots; }, [](bool b) { bTowerShots = b; }).Starts(1);
