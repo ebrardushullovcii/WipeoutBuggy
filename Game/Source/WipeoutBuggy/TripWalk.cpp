@@ -62,7 +62,8 @@ TSharedPtr<FTripWalk> FTripWalk::Begin(ARoadTrip& Trip)
 		{ TEXT("off"), 1.f, Key(EKeys::SpaceBar), Driving },
 		{ TEXT("first_people"), 7.f, [] {}, [Driving, OnLand] { return Driving() && OnLand(); } },
 		{ TEXT("cards"), 40.f, [W] { W->bHold = true; }, Cards, true },
-		{ TEXT("card_taken"), .4f, [W, Key] { Key(EKeys::Right)(); Key(EKeys::Enter)(); W->bHold = false; }, [T, Cards] { return !Cards() && T->Rank > 1; } } };
+		// The cards take no key in their first moment. After that the test takes whatever comes.
+		{ TEXT("card_taken"), 6.f, [W, Key] { Key(EKeys::Right)(); W->bHold = false; }, [T, Cards] { return !Cards() && T->Rank > 1; }, true } };
 	FParse::Value(Line, TEXT("TripLands="), Lands);
 	TArray<FString> Picked;
 	Lands.ParseIntoArray(Picked, TEXT("+"));

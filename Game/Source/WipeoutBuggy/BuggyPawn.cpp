@@ -6,6 +6,7 @@
 #include "Misc/DelayedAutoRegister.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "GameSettings.h"
+#include "RoadTrip.h"
 #include "RaceController.h"
 #include "RoundController.h"
 #include "RoundGame.h"
@@ -622,7 +623,7 @@ void ABuggyPawn::HandleLanding(const FBuggyLanding& L)
 		CamKick = FMath::Max(CamKick, Power);
 		if (L.Impact > 6.f) JawSpeed = 60.f + 260.f * Power; // the truck's bumper drops open
 		const ARoundController* Player = Cast<ARoundController>(GetController());
-		const ARoundGame* Match = Player ? Player->GetRound() : nullptr;
+		const ARoundGame* Match = Player ? Player->GetRound() : ARoadTrip::In(GetWorld());
 		bFlopSound = USoundBoard::bDetails && Match && Match->Trick.Flopping() && Match->GetSounds() && Match->GetSounds()->IsThere("flop_lands");
 		if (!bFlopSound)
 		{

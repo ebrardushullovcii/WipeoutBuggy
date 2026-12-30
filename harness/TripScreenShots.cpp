@@ -80,7 +80,7 @@ int DrawTripScreens(const std::string& Repo, const std::string& Out)
 	const TSharedRef<SMenuScreens> Menu = SNew(SMenuScreens, PC);
 	// A round for tests shows no signs, and with the menus there it has those that a player sees.
 	const auto Show = [&](const char* Name) { TGuardValue<bool> Loud(G->bQuiet, false); PC->Menus = Menu; Save(Signs, Name); PC->Menus.Reset(); };
-	Play([&] { return G->Wave() >= 4; }, 900.f); { TGuardValue Mine(G->Loot()->Decide, {}); G->Loot()->Open(); Show("round-cards"); G->Loot()->Take(0); }
+	Play([&] { return G->Wave() >= 4; }, 900.f); { TGuardValue Mine(G->Loot()->Decide, {}); G->Loot()->Open(); Show("round-cards"); G->Loot()->Close(); }
 	Play([&] { return G->Crowd()->Boss() != nullptr; }, 1500.f); Play([] { return false; }, 4.f); Show("round-boss"); FCalmScreen::ShowAll(1000.f); Show("round-all"); FCalmScreen::ShowAll(-1.f);
 	Menu->Open(EMenu::Pause); Save(*Menu, "round-pause");
 	{ const auto Was = G->Phase; G->Phase = ERoundPhase::Lost; Menu->PayResult(); Menu->Page = EMenu::Result; Menu->PageAt = Menu->Now; Save(*Menu, "round-wreck", "wipeout"); G->Phase = ERoundPhase::Won; Menu->bPaidOut = false; Menu->PayResult(); Menu->PageAt = Menu->Now; Save(*Menu, "round-won"); G->Phase = Was; }
