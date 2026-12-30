@@ -35,8 +35,22 @@ struct FTripRecord
 	bool bNew = false;
 };
 
+/** One thing in the shop between trips. */
+struct FTripWare
+{
+	/** For Buy: "SparkPlugs", "Car.Dragster", "Tuning.Buggy". */
+	FName Key;
+	/** Upgrade, Car or Tuning. */
+	FName Kind;
+	FString Title, What;
+	int32 Level = 0, Most = 1, Price = 0;
+	bool bCanBuy = false;
+	bool IsFull() const { return Level >= Most; }
+};
+
 /**
- * What stays between trips: the car and driver that were picked, challenges, what they open, and records. Nothing in here makes a car stronger.
+ * What stays between trips: the car and driver that were picked, challenges, what they open, records, and the shop with its own money.
+ * Cards, weapons and levels of a trip never stay, and none of this touches the main game's garage or its points.
  * It has a file of its own beside the player's other saves, RoadTripBook. A test keeps it in memory only.
  * Every list works before a trip is open.
  */
@@ -63,6 +77,22 @@ public:
 	FName Driver() const;
 	/** What the next trip starts with. */
 	FName Weapon() const;
+
+	// ---- the shop. Its code is in TripShop.cpp
+	/** Gas money, picked up on the road. */
+	int32 Money() const { return FMath::FloorToInt(Purse); }
+	/** What the last trip has earned, or the running one so far. */
+	int32 Earned() const { return FMath::FloorToInt(Running.FindRef("Money")); }
+	/** Small upgrades, the tuning of the picked car, then the cars that aren't there yet. */
+	TArray<FTripWare> Shop() const;
+	bool Buy(FName Key);
+	/** Gives all upgrades and tuning back for what they cost. Cars stay. Returns the money. */
+	int32 Refund();
+	int32 Level(FName Key) const { return FMath::RoundToInt(Bought.FindRef(Key)); }
+	/** What the upgrades and this car's tuning add, by stat. Nothing with the switch off. */
+	TMap<FName, float> Extras(FName ForCar) const;
+	void Pay(int32 More) { Purse = FMath::Max(Purse + More, 0.f); Save(); }
+	void BuyAll();
 
 	// ---- for the trip
 	bool IsOpen(FName Kind, FName Name) const;
@@ -94,6 +124,9 @@ private:
 	TSet<FName> Done, New, Tricks;
 	/** Best minutes with each car, and how often it won. */
 	TMap<FName, float> CarBest, CarWins;
+	/** Levels of what was bought, and what was paid for it. */
+	TMap<FName, float> Bought, Paid;
+	float Purse = 0.f;
 	TSet<FName> NewRecords;
 	FName PickedCar, PickedDriver, PickedWeapon;
 };

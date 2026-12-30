@@ -29,14 +29,14 @@ export function makeLand(scene, bin, index, game, trip) {
 		Object.assign(s.uniforms, marks); s.uniforms.uClock = clock; s.vertexShader = 'varying vec3 vSpot;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvSpot = (modelMatrix * vec4(position, 1.)).xyz;');
 		s.fragmentShader = (s.fragmentShader.includes('uniform float uClock') ? '' : 'uniform float uClock;\n') + `varying vec3 vSpot; uniform int uMany; uniform vec4 uMarkA[${MOST}], uMarkB[${MOST}], uMarkC[${MOST}];\n` + s.fragmentShader.replace('#include <opaque_fragment>', `
 	for (int i = 0; i < uMany; ++i) {
-		vec4 A = uMarkA[i], B = uMarkB[i], C = uMarkC[i]; vec2 d = vSpot.xz - A.xy; float kind = A.w, wide = B.z, share = C.x, fade = C.z, on = 0., far; vec3 tint = mix(vec3(1., .62, .05), vec3(1., .13, .06), share);
-		if (kind < .5) { far = length(d); if (far > wide) continue; on = max(.30, max(step(wide - .45, far), .62 * step(far, wide * share))); }
+		vec4 A = uMarkA[i], B = uMarkB[i], C = uMarkC[i]; vec2 d = vSpot.xz - A.xy; float kind = A.w, wide = B.z, share = C.x, fade = C.z, on = 0., far; vec3 tint = mix(vec3(1., .30, .02), vec3(.95, .03, .03), share);
+		if (kind < .5) { far = length(d); if (far > wide) continue; on = max(.42, .85 * step(far, wide * share)); if (far > wide - .55) { on = 1.; tint = mix(tint, vec3(1., .95, .8), step(wide - .22, far)); } }
 		else if (kind < 1.5) {
 			float along = dot(d, B.xy), across = abs(d.x * B.y - d.y * B.x); if (along < 0. || along > B.w || across > wide) continue;
-			float arrow = step(.55, fract((along + across * .8) / 5. - uClock * 1.6)); on = max(.2 + .3 * arrow, max(step(wide - .35, across), .5 * step(along, B.w * share))); on *= smoothstep(0., 3., along) * smoothstep(0., 3., B.w - along);
+			float arrow = step(.55, fract((along + across * .8) / 5. - uClock * 1.6)); on = max(.38 + .4 * arrow, .6 * step(along, B.w * share)); if (across > wide - .5) { on = 1.; tint = mix(tint, vec3(1., .95, .8), step(wide - .2, across)); } on *= smoothstep(0., 3., along) * smoothstep(0., 3., B.w - along);
 		} else { far = length(d); float r = C.y; if (share < 1.) { if (far > 6.) continue; on = max(.35, step(5.5, far)); } else { if (abs(far - r) > 1.6) continue; on = 1. - abs(far - r) / 1.7; tint = mix(vec3(1., .13, .06), vec3(1., .95, .7), on * on); on = min(1., on * 1.6); } }
 		if (share >= 1. && kind < 1.5) tint = vec3(1., .9, .6);
-		outgoingLight = mix(outgoingLight, tint, on * fade * .85);
+		outgoingLight = mix(outgoingLight, tint, on * fade * .9);
 	}
 #include <opaque_fragment>`);
 	};

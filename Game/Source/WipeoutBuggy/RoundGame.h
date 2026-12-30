@@ -465,6 +465,7 @@ private:
 	friend struct FTripFoes;
 	friend struct FTripMeta;
 	friend struct FTripStunts;
+	friend struct FTripMoney;
 	friend struct FTripPages;
 	friend struct FBuildUndo;
 	friend class AEndless; // sells and moves towers

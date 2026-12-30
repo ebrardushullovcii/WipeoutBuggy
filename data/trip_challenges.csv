@@ -1,51 +1,51 @@
 Name,DisplayName,Count,Scope,Amount,OpensKind,Opens,What
-OneMinute,Out of the driveway,Minutes,Trip,1,Card,SharkPack,Last 1 minute
-ThreeMinutes,Around the block,Minutes,Trip,3,Driver,DJCoconut,Last 3 minutes
-SixMinutes,Out of town,Minutes,Trip,6,Driver,TinaTorque,Last 6 minutes
-NineMinutes,No way back,Minutes,Trip,9,Card,GardenGnome,Last 9 minutes
+OneMinute,Out of the driveway,Minutes,Trip,2,Card,SharkPack,Last 2 minutes
+ThreeMinutes,Around the block,Minutes,Trip,5,Driver,DJCoconut,Last 5 minutes
+SixMinutes,Out of town,Minutes,Trip,10,Driver,TinaTorque,Last 10 minutes
+NineMinutes,No way back,Minutes,Trip,15,Card,GardenGnome,Last 15 minutes
 FirstWin,The whole way,Wins,Total,1,Card,Passengers,Finish a trip
 ThreeWins,Frequent traveler,Wins,Total,3,Card,WideLoad,Finish 3 trips
-Overtime,Are we there yet?,Minutes,Trip,16,Card,Trophy,Last 16 minutes
+Overtime,Are we there yet?,Minutes,Trip,25,Card,Trophy,Last 25 minutes
 FiveTrips,Back on the road,Trips,Total,5,Driver,Kevin,Start 5 trips
-HundredKos,Excuse me,Kills,Trip,150,Card,CoconutMortar,Beat 150 surfers in one trip
-FiveHundred,Coming through,Kills,Trip,600,Driver,Pinchy,Beat 600 surfers in one trip
-TwoThousand,Rush hour,Kills,Trip,2500,Card,ChainReaction,Beat 2500 surfers in one trip
-TenThousand,Everybody off the beach,Kills,Total,15000,Card,WhaleDrop,Beat 15000 surfers in total
-HighLevel,Overqualified,Level,Trip,20,Car,StretchLimo,Reach level 20
-Bulldozer,Bull in a beach shop,Rammed,Trip,120,Car,MonsterTruck,Ram 120 surfers in one trip
-HardHead,Bumper to bumper,Rammed,Total,1000,Car,BumperCar,Ram 1000 surfers in total
-ThroughTheMiddle,Through the middle,BoostRammed,Trip,60,Car,Lawnmower,Ram 60 surfers while boosting in one trip
-CloseCall,Mind the paint,Shaves,Trip,100,Car,Motorcycle,Race closely past 100 surfers in one trip
-RoundAndRound,Dizzy yet?,Doughnuts,Trip,8,Car,TowTruck,Drive 8 full circles in one trip
+HundredKos,Excuse me,Kills,Trip,1500,Card,CoconutMortar,Beat 1500 surfers in one trip
+FiveHundred,Coming through,Kills,Trip,10000,Driver,Pinchy,Beat 10000 surfers in one trip
+TwoThousand,Rush hour,Kills,Trip,50000,Card,ChainReaction,Beat 50000 surfers in one trip
+TenThousand,Everybody off the beach,Kills,Total,200000,Card,WhaleDrop,Beat 200000 surfers in total
+HighLevel,Overqualified,Level,Trip,35,Car,StretchLimo,Reach level 35
+Bulldozer,Bull in a beach shop,Rammed,Trip,400,Car,MonsterTruck,Ram 400 surfers in one trip
+HardHead,Bumper to bumper,Rammed,Total,3000,Car,BumperCar,Ram 3000 surfers in total
+ThroughTheMiddle,Through the middle,BoostRammed,Trip,200,Car,Lawnmower,Ram 200 surfers while boosting in one trip
+CloseCall,Mind the paint,Shaves,Trip,600,Car,Motorcycle,Race closely past 600 surfers in one trip
+RoundAndRound,Dizzy yet?,Doughnuts,Trip,12,Car,TowTruck,Drive 12 full circles in one trip
 LongDrift,Sideways is a way,BestDrift,Trip,4,Car,RunawayPiano,Drift for 4 seconds without a break
-DriftKing,Tire salesman's dream,DriftSeconds,Total,300,Card,SlipperyRoad,Drift for 5 minutes in total
-HopHopHop,Kangaroo,BestHops,Trip,5,Car,SwanBoat,5 jumps in a row right after each other
-FlipOnce,Shiny side up,Flips,Trip,3,Card,FlipBombs,Land 3 flips in one trip
-FlipMaster,Upside down,Flips,Total,60,Card,LowGravity,Land 60 flips in total
+DriftKing,Tire salesman's dream,DriftSeconds,Total,600,Card,SlipperyRoad,Drift for 10 minutes in total
+HopHopHop,Kangaroo,BestHops,Trip,6,Car,SwanBoat,6 jumps in a row right after each other
+FlipOnce,Shiny side up,Flips,Trip,8,Card,FlipBombs,Land 8 flips in one trip
+FlipMaster,Upside down,Flips,Total,100,Card,LowGravity,Land 100 flips in total
 DoubleFlip,Twice around,BestFlips,Trip,2,Card,ShowOff,Land a double flip
-FastLane,Fast lane,TopSpeedSeconds,Trip,90,Car,Dragster,Drive at top speed for 90 seconds in one trip
-FarAway,Far from home,Metres,Trip,12000,Card,NoSpeedLimit,Drive 12 km in one trip
-Tourist,Tourist,Zones,Trip,5,Car,LostLuggage,See 5 kinds of land in one trip
+FastLane,Fast lane,TopSpeedSeconds,Trip,300,Car,Dragster,Drive at top speed for 5 minutes in one trip
+FarAway,Far from home,Metres,Trip,18000,Card,NoSpeedLimit,Drive 18 km in one trip
+Tourist,Tourist,Zones,Trip,6,Car,LostLuggage,See 6 kinds of land in one trip
 WorldTour,World tour,Zones,Trip,8,Card,ScenicRoute,See all 8 kinds of land in one trip
-FiveChests,Finders keepers,Chests,Trip,6,Car,IceCreamTruck,Open 6 chests in one trip
-FiftyChests,Souvenir shop,Chests,Total,50,Card,TollRoad,Open 50 chests in total
-ThiefCatcher,Stop thief!,Thieves,Total,5,Driver,LuckyLou,Catch 5 chest thieves
-StarGazer,Star collector,Stars,Trip,250,Driver,CaptainCrumbs,Pick up 250 stars in one trip
+FiveChests,Finders keepers,Chests,Trip,15,Car,IceCreamTruck,Open 15 chests in one trip
+FiftyChests,Souvenir shop,Chests,Total,100,Card,TollRoad,Open 100 chests in total
+ThiefCatcher,Stop thief!,Thieves,Total,12,Driver,LuckyLou,Catch 12 chest thieves in total
+StarGazer,Star collector,Stars,Trip,1500,Driver,CaptainCrumbs,Pick up 1500 stars in one trip
 FirstBoss,Van for sale,Bosses,Total,1,Driver,BigTuna,Beat a boss
-TwoBosses,Double trouble,Bosses,Trip,2,Driver,SirFloats,Beat 2 bosses in one trip
-TenBosses,Boss of bosses,Bosses,Total,12,Card,CrackedWindshield,Beat 12 bosses in total
+TwoBosses,Double trouble,Bosses,Trip,3,Driver,SirFloats,Beat 3 bosses in one trip
+TenBosses,Boss of bosses,Bosses,Total,25,Card,CrackedWindshield,Beat 25 bosses in total
 FirstEvolution,Look what it can do,Evolutions,Total,1,Driver,ProfessorPuddle,Teach a weapon its trick
-FourEvolutions,Full of surprises,Evolutions,Trip,3,Card,GiantOctopus,Teach 3 weapons their trick in one trip
+FourEvolutions,Full of surprises,Evolutions,Trip,5,Card,GiantOctopus,Teach 5 weapons their trick in one trip
 FirstMerge,Two for one,Merges,Total,1,Card,BlackHoleDrain,Merge two weapons
-CloseToWreck,Held together by tape,LowSeconds,Trip,40,Card,DeadEnd,Drive for 40 seconds with less than a quarter of your health
-SteadyDriver,Not a scratch,BestUnhurt,Trip,45,Card,SecondSpare,Go 45 seconds without a scratch after the first minute
-MoonWalk,Moon walk,AirSeconds@Moon,Trip,25,Car,FlyingSaucer,Fly for 25 seconds on the moon in one trip
+CloseToWreck,Held together by tape,LowSeconds,Trip,60,Card,DeadEnd,Drive for a minute with less than a quarter of your health
+SteadyDriver,Not a scratch,BestUnhurt,Trip,90,Card,SecondSpare,Go 90 seconds without a scratch after the first minute
+MoonWalk,Moon walk,AirSeconds@Moon,Trip,40,Car,FlyingSaucer,Fly for 40 seconds on the moon in one trip
 BigAirMoon,Hang time,BestAir@Moon,Trip,3,Driver,AuntieGravity,Stay in the air for 3 seconds on the moon
-SnowDay,Snow day,Kills@Ski,Trip,250,Car,SnowCat,Beat 250 surfers in the snow in one trip
+SnowDay,Snow day,Kills@Ski,Trip,4000,Car,SnowCat,Beat 4000 surfers in the snow in one trip
 SkiHop,Off the slope,Flips@Ski,Trip,2,Driver,Brrnard,Land 2 flips in the snow in one trip
-CornFed,Corn fed,Kills@Corn,Trip,250,Car,PopcornHarvester,Beat 250 surfers in the corn in one trip
-CornRow,Scarecrow,Rammed@Corn,Trip,60,Driver,ScaredyCrow,Ram 60 surfers in the corn in one trip
-ShipShape,Ship shape,DriftSeconds@Ship,Trip,15,Driver,BellaForte,Drift for 15 seconds on the ship in one trip
+CornFed,Corn fed,Kills@Corn,Trip,4000,Car,PopcornHarvester,Beat 4000 surfers in the corn in one trip
+CornRow,Scarecrow,Rammed@Corn,Trip,150,Driver,ScaredyCrow,Ram 150 surfers in the corn in one trip
+ShipShape,Ship shape,DriftSeconds@Ship,Trip,25,Driver,BellaForte,Drift for 25 seconds on the ship in one trip
 FrequentFlyer,Frequent flyer,BestAir@Airport,Trip,1.6,Driver,CaptainJetlag,Stay in the air for 1.6 seconds at the airport
-CanyonRun,Canyon run,Metres@Redwater,Trip,2500,Card,FireTrail,Drive 2.5 km in the canyon in one trip
+CanyonRun,Canyon run,Metres@Redwater,Trip,4000,Card,FireTrail,Drive 4 km in the canyon in one trip
 DamGood,Dam good,Bosses@Dam,Total,1,Card,FreeParking,Beat a boss at the dam

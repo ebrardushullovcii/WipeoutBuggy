@@ -188,6 +188,7 @@ void ARoadTrip::Tick(float Dt)
 	Surfers->Draw(Safe);
 	Weapons->Draw(Safe);
 	Thrower->Draw(Safe);
+	Meta.Money.Draw(*this);
 	Effects->Draw();
 	Sounds->Follow(Safe);
 	Beat.Hide(*Surfers);

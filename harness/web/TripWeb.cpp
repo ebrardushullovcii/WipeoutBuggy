@@ -64,6 +64,11 @@ namespace
 		for (const double V : { double(NameFor(M)), P.X, P.Y, P.Z, Q.X, Q.Y, Q.Z, Q.W, S.X, S.Y, S.Z }) To.push_back(float(V));
 		float Look[7] = { 0, 0, 1, 0, 0, 0, 1 };
 		if (Floats == 9) { Look[0] = D[0]; Look[1] = D[1]; Look[2] = D[2]; Look[3] = D[4]; Look[4] = D[5]; Look[5] = D[6]; Look[6] = D[8]; } // ACrowd::Draw
+		else if (Floats == 5) // a disc on the ground: its colour and how solid it is. The page paints the warnings itself, right on the land.
+		{
+			if (D[0] == 1.f && D[2] == .05f && (D[1] == .2f || D[1] == .45f)) { To.resize(To.size() - 11); return; }
+			Look[0] = D[0]; Look[1] = D[1]; Look[2] = D[2]; Look[3] = D[4];
+		}
 		else if (Floats == 4) { Look[0] = Look[1] = D[0]; Look[3] = D[3]; Look[6] = D[2]; } // FPropArt
 		else if (Floats == 6) { Look[0] = D[2]; Look[1] = D[0]; Look[2] = D[3]; Look[3] = D[4]; Look[6] = D[5]; } // FMergedArt
 		To.insert(To.end(), Look, Look + 7);
@@ -104,13 +109,15 @@ OUT int trip_key(const char* Name) { return Trip && Trip->Press(FKey(FName(FStri
 OUT void trip_do(int What, int Which)
 {
 	if (!Trip) return;
-	if (What == 0) Trip->GiveLevel(); else if (What == 1) Trip->CrossRoad(); else if (What == 2) Trip->SendPrize(); else if (What == 3) Trip->SkipToBoss(); else if (What == 4) Trip->Visit(Which);
+	if (What == 0) Trip->GiveLevel(); else if (What == 1) Trip->CrossRoad(); else if (What == 2) Trip->SendPrize(); else if (What == 3) Trip->SkipToBoss(); else if (What == 4) Trip->Visit(Which); else if (What == 5) Trip->Foes.GoEndless(*Trip); else if (What == 6) Trip->Foes.SendElite(*Trip); else if (What == 7) { const auto All = FTripFoes::Events(); if (All.Num()) Trip->Foes.Event(*Trip, All[FMath::RandRange(0, All.Num() - 1)]); } else if (What == 8) FTripBook::Get().Pay(Which); else if (What == 9) Trip->bWonTrip = Trip->bAtFinish = true;
 }
+/** One boss of data/trip_bosses.csv, or one of the events, by name. */
+OUT void trip_send(const char* Name) { if (!Trip) return; const FName What{ FString(Name) }; for (const FTripBossInfo& B : Trip->Foes.Bosses) if (B.Name == What) { Trip->CallBoss(What); return; } Trip->Foes.Event(*Trip, What); }
 /** The lines of the F1 page that change how it feels. */
 OUT void trip_set(int What, float V)
 {
 	using namespace TripSettings;
-	if (What == 0) Density = V; else if (What == 1) Speed = V; else if (What == 2) XpRate = V; else if (What == 3) RowTime = V; else if (What == 4) Tricks = V; else if (What == 5) bPowers = V > 0; else if (What == 6) bChases = V > 0; else if (What == 7) BossPeriod = V; else if (What == 8) Limit = int32(V); else if (What == 9) Tough = V; else if (What == 10) BossTough = V;
+	if (What == 0) Density = V; else if (What == 1) Speed = V; else if (What == 2) XpRate = V; else if (What == 3) RowTime = V; else if (What == 4) Tricks = V; else if (What == 5) bPowers = V > 0; else if (What == 6) bChases = V > 0; else if (What == 7) BossPeriod = V; else if (What == 8) Limit = int32(V); else if (What == 9) Tough = V; else if (What == 10) BossTough = V; else if (What == 11) GoalSeconds = V * 60.f; else if (What == 12) Danger = V; else if (What == 13) Warning = V; else if (What == 14) Overtime = V;
 }
 
 /** Camera and car: place and turn of each, then how wide the camera sees. */
@@ -197,6 +204,7 @@ OUT const float* trip_bits(int* N)
 		const auto Add = [](int Kind, const FVector& P, double Size, const FLinearColor& C) { for (const double V : { double(Kind), P.X, P.Y, P.Z, Size, double(C.R), double(C.G), double(C.B) }) Bits.push_back(float(V)); };
 		for (const FXpDrop& D : Trip->Stars()) Add(0, D.At, 30. + 6. * FMath::Sqrt(D.Xp), FLinearColor(1.f, .75f, .1f));
 		for (const FChest& B : Trip->Loot()->Chests()) if (!B.bLeaving) Add(B.bGold ? 2 : 1, B.At, 130., FLinearColor(.8f, .35f, .1f));
+		for (const FTripCoin& Coin : Trip->Meta.Money.Coins) Add(6, Coin.Fly < 0.f ? Coin.At : FMath::Lerp(Coin.At, Trip->Car()->GetActorLocation() + FVector(0, 0, 60), double(FMath::Clamp(Coin.Fly, 0.f, 1.f))), 100. * FMath::Min(1.6f, .8f + Coin.Worth * .1f), FLinearColor(1.f, .75f, .1f));
 		AFxField& F = *Trip->Effects;
 		for (const FFxShot& S : F.Shots) { const double A = FMath::Clamp(S.Time / FMath::Max(S.Flight, .01f), 0.f, 1.f); Add(3, FMath::Lerp(S.From, S.Follow ? S.Follow() : S.To, A) + FVector(0, 0, 4. * S.Arch * A * (1. - A)), S.Size, FLinearColor(.2f, .7f, 1.f)); }
 		for (const AFxField::FRing& R : F.Rings) { const float A = FMath::Clamp(R.Time / FMath::Max(R.Seconds, .01f), 0.f, 1.f); Add(4, R.At, R.Radius * A, R.Color * (1.f - A * .7f)); }
@@ -258,9 +266,13 @@ OUT const char* trip_book()
 	List("cars", B.Cars()); List("drivers", B.Drivers()); List("weapons", B.Weapons());
 	Out += ",\"goals\":["; bool bFirst = true; for (const FTripGoal& G : B.Goals()) { Out += (bFirst ? "" : ",") + Goal(G); bFirst = false; }
 	Out += "],\"records\":["; bFirst = true; for (const FTripRecord& R : B.Records()) { Out += std::string(bFirst ? "" : ",") + "[" + Quote(R.Title) + "," + Quote(R.Value) + "," + (R.bNew ? "1" : "0") + "]"; bFirst = false; }
-	Out += "],\"car\":" + Quote(B.Car().ToString()) + "}"; return Out.c_str();
+	Out += "],\"shop\":["; bFirst = true;
+	for (const FTripWare& W : B.Shop()) { Out += std::string(bFirst ? "" : ",") + "{\"key\":" + Quote(W.Key.ToString()) + ",\"kind\":" + Quote(W.Kind.ToString()) + ",\"title\":" + Quote(W.Title) + ",\"what\":" + Quote(W.What) + ",\"level\":" + Number(W.Level) + ",\"most\":" + Number(W.Most) + ",\"price\":" + Number(W.Price) + ",\"can\":" + (W.bCanBuy ? "1" : "0") + "}"; bFirst = false; }
+	Out += "],\"money\":" + Number(B.Money()) + ",\"car\":" + Quote(B.Car().ToString()) + "}"; return Out.c_str();
 }
 OUT int trip_pick(const char* Kind, const char* Name) { return FTripBook::Get().Pick(FName(FString(Kind)), FName(FString(Name))); }
+/** Buys one thing from the shop, or gives all upgrades back when Key is empty. */
+OUT int trip_buy(const char* Key) { FTripBook& B = FTripBook::Get(); return Key && *Key ? int(B.Buy(FName(FString(Key)))) : B.Refund(); }
 /** What stays between trips, for the browser to keep. What: 1 forgets everything, 2 opens everything. */
 OUT const char* trip_keep(const char* Was, int What) { static std::string Out; FTripBook& B = FTripBook::Get(); if (What == 1) B.Forget(); else if (What == 2) B.OpenAll(); else if (Was && *Was) B.Read(FString(Was)); Out = ToUtf8(*B.Text()); return Out.c_str(); }
 
@@ -280,6 +292,11 @@ OUT const char* trip_text()
 	for (const FCarried& W : R.Weapons->Load.Effects) Has(W.Name, TripCards::Title(R.Weapons->Load, W.Name), W.Level, 1);
 	int Kind = 2; for (const TArray<FTripHas>* L : { &R.Meta.Stunted, &R.Meta.Souvenirs, &R.Meta.Rules }) { for (const FTripHas& H : *L) if (const FTripPart* P = TripCards::Find(H.Name)) Has(H.Name, P->Title, H.Count, Kind); ++Kind; }
 	Say("circle", R.Meta.Stunts.Circle); Say("snow", R.Meta.Stunts.Snow); Say("hops", R.Meta.Stunts.Hops); Say("shaves", R.Meta.Stunts.ShavesNeeded > 0 ? double(R.Meta.Stunts.Shaves) / R.Meta.Stunts.ShavesNeeded : 0.); Say("harder", R.Meta.DamageNow());
+	Say("money", R.Meta.MoneyNow()); Say("purse", FTripBook::Get().Money());
+	if (R.Trick.Exists()) { Say("trick", R.Trick.Title()); Say("trickReady", R.Trick.Charge()); Say("tricking", R.Trick.IsOn()); }
+	if (const FTripMinute* M = R.Foes.Minute()) Say("theme", M->Title);
+	if (!R.bWonTrip && !R.BossId && R.BossCount < TripSettings::BossGoal) Say("bossIn", FMath::Max(R.BossTime(R.BossCount) - R.News.RoundSeconds, 0.f));
+	if (R.bWonTrip) { Say("late", R.Foes.Late(R) * 60.f); std::string L; for (const auto& C : R.Foes.Curses) if (C.Value) L += (L.empty() ? "[\"" : ",[\"") + ToUtf8(*C.Key.ToString()) + "\"," + std::to_string(C.Value) + "]"; Text += ",\"curses\":[" + L + "]"; }
 	Text += ",\"has\":[" + All + "]";
 	if (R.IsOver() || R.bAtFinish || R.bPauseTrip)
 	{

@@ -18,10 +18,13 @@ namespace TripSettings
 	inline bool bThemes = true, bJobs = true, bElites = true;
 	/** How hard stunts hit, how often a card is one, how many cards can be rolled again or thrown out in a trip, and how many prizes a chest has at least. */
 	inline float StuntPower = 1.f, StuntShare = 1.f;
+	/** The shop: whether what was bought counts, what things cost, and how much a coin is worth. */
+	inline bool bShop = true;
+	inline float Prices = 1.f, MoneyRate = 1.f;
 	/** Driving is the first weapon of a trip: how much harder the car rams than in an ordinary round, and how much of the dents it keeps. */
 	inline float RamPower = 2.5f, RamDents = .35f;
 	inline int32 Rolls = 2, Throws = 2, Prizes = 1;
-	inline bool bPair = false, bPowers = true, bChases = true, bChallenges = false;
+	inline bool bPair = false, bPowers = true, bChases = true, bChallenges = true;
 	// The land. Scenery is how much stands around, Belts how fast they run in m/s, Knock how much boost a tree gives.
 	inline float Scenery = 1.f, Belts = 9.f, Knock = .03f, Hold = 4.f;
 	inline bool bSolid = true, bSights = true;

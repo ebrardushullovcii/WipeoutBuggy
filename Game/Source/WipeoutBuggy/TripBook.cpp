@@ -110,7 +110,8 @@ FString FTripBook::Text() const
 {
 	TSharedRef<FJsonObject> Root = Loaded(); // what this version doesn't know stays in the file
 	Put(Root, TEXT("Totals"), Totals); Put(Root, TEXT("Bests"), Bests); Put(Root, TEXT("Done"), Done); Put(Root, TEXT("Tricks"), Tricks);
-	Put(Root, TEXT("CarBest"), CarBest); Put(Root, TEXT("CarWins"), CarWins);
+	Put(Root, TEXT("CarBest"), CarBest); Put(Root, TEXT("CarWins"), CarWins); Put(Root, TEXT("Bought"), Bought); Put(Root, TEXT("Paid"), Paid);
+	Root->SetNumberField(TEXT("Money"), Purse);
 	Root->SetStringField(TEXT("Car"), PickedCar.ToString()); Root->SetStringField(TEXT("Driver"), PickedDriver.ToString()); Root->SetStringField(TEXT("Weapon"), PickedWeapon.ToString());
 	return FSafeFile::MakeText(Root);
 }
@@ -121,7 +122,8 @@ bool FTripBook::Read(const FString& From)
 	const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(From);
 	if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid()) return false;
 	Take(Root, TEXT("Totals"), Totals); Take(Root, TEXT("Bests"), Bests); Take(Root, TEXT("Done"), Done); Take(Root, TEXT("Tricks"), Tricks);
-	Take(Root, TEXT("CarBest"), CarBest); Take(Root, TEXT("CarWins"), CarWins);
+	Take(Root, TEXT("CarBest"), CarBest); Take(Root, TEXT("CarWins"), CarWins); Take(Root, TEXT("Bought"), Bought); Take(Root, TEXT("Paid"), Paid);
+	double Has = 0.; Root->TryGetNumberField(TEXT("Money"), Has); Purse = FMath::Max(float(Has), 0.f);
 	const auto Name = [&Root](const TCHAR* Field) { FString S; return Root->TryGetStringField(Field, S) ? FName(*S) : FName(); };
 	PickedCar = Name(TEXT("Car")); PickedDriver = Name(TEXT("Driver")); PickedWeapon = Name(TEXT("Weapon"));
 	Added.Reset(); Running.Reset(); New.Reset(); NewRecords.Reset();
@@ -139,7 +141,7 @@ void FTripBook::Save() const
 
 void FTripBook::Forget()
 {
-	Totals.Reset(); Bests.Reset(); Done.Reset(); Tricks.Reset(); CarBest.Reset(); CarWins.Reset(); New.Reset(); NewRecords.Reset(); Added.Reset();
+	Totals.Reset(); Bests.Reset(); Done.Reset(); Tricks.Reset(); CarBest.Reset(); CarWins.Reset(); Bought.Reset(); Paid.Reset(); Purse = 0.f; New.Reset(); NewRecords.Reset(); Added.Reset();
 	PickedCar = PickedDriver = PickedWeapon = NAME_None;
 	Save();
 }
@@ -219,6 +221,7 @@ TArray<FName> FTripBook::CountsIn(FName Zone)
 bool FTripBook::IsOpen(FName Kind, FName Name) const
 {
 	if (!TripSettings::bChallenges) return true;
+	if (Kind == "Car" && Bought.Contains(FName(*(TEXT("Car.") + Name.ToString())))) return true;
 	for (const FTripGoalInfo& G : All()) if (G.Kind == Kind && G.Opens == Name) return Done.Contains(G.Name);
 	return true;
 }
@@ -238,6 +241,7 @@ void FTripBook::Finish(const TMap<FName, float>& Trip, FName Car, FName Driver, 
 		float& Best = Bests.FindOrAdd(P.Key);
 		if (P.Value > Best) { if (Best > 0.f) NewRecords.Add(P.Key); Best = P.Value; }
 	}
+	Purse += FMath::Max(Trip.FindRef("Money") - Added.FindRef("Money"), 0.f);
 	const float Minutes = Trip.FindRef("Minutes");
 	CarBest.FindOrAdd(Car) = FMath::Max(CarBest.FindRef(Car), Minutes);
 	if (bWon && Added.FindRef("Wins") < .5f) CarWins.FindOrAdd(Car) += 1.f;
