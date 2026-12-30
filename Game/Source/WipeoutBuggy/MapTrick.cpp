@@ -421,6 +421,7 @@ void AMapTricks::WaveLines(FTunePage& P, const TCHAR* Map)
 	if (!Event) return;
 	const FString Key(Map);
 	P.Number(*(Event->Title + TEXT(" comes in wave (0 is never)")), TEXT(""), FName(*(Key + TEXT("EventWave"))), 1, 0, 30, 0, [Event] { return (double)Event->Wave; }, [Event](double V) { Event->Wave = FMath::RoundToInt(V); }).Starts(Event->Wave).EveryCar();
+	P.Number(TEXT("Seconds into the wave before it starts"), TEXT("s"), FName(*(Key + TEXT("EventDelay"))), 1, 0, 120, 0, [Event] { return (double)Event->Start; }, [Event](double V) { Event->Start = V; }).Starts(Event->Start).EveryCar();
 	P.Number(TEXT("How long it lasts at most"), TEXT("s"), FName(*(Key + TEXT("EventSeconds"))), 5, 5, 600, 0, [Event] { return (double)Event->Seconds; }, [Event](double V) { Event->Seconds = V; }).Starts(Event->Seconds).EveryCar();
 	P.Number(TEXT("Chests from it"), TEXT(""), FName(*(Key + TEXT("EventChests"))), 1, 0, 12, 0, [Event] { return (double)Event->Chests; }, [Event](double V) { Event->Chests = FMath::RoundToInt(V); }).Starts(Event->Chests).EveryCar();
 }

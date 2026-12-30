@@ -13,6 +13,7 @@
 #include "Arsenal.h"
 #include "BossMoves.h"
 #include "AttackMarks.h"
+#include "MapTables.h"
 #include <array>
 #include "BuggyPawn.h"
 #include "CarStart.h"
@@ -1077,6 +1078,41 @@ namespace
 	}
 
 	// ================================================================ 12-14b. Boss clip-timing bugs (separate case to verify fix PR!)
+
+	static void TestShortEventWaves()
+	{
+		for (const char* Map : { "Ship", "Corn", "Airport", "Ski", "Moon" })
+		{
+			const FMapEventPlan* P = FMapTables::Event(FName(Map));
+			Expect(P && P->Start > 1.f, std::string(Map) + " missing scheduled event");
+			if (!P) continue;
+			for (const bool Endless : { false, true })
+			{
+				const int Wave = Endless ? 30 + P->EndlessEvery : P->Wave;
+				const std::string Label = std::string(Map) + " wave " + std::to_string(Wave);
+				FMapEventClock Clock;
+				const auto Step = [&](int N, bool Fighting, float Dt) { return Clock.Move(*P, N, 30, Endless, Fighting, Dt); };
+				Expect(Step(Wave - 1, true, .1f) == EMapEventNews::Soon, Label + " gave no advance warning");
+				Step(Wave, true, P->Start - .5f);
+				Expect(Clock.Stage == EMapEvent::Soon, Label + " started too soon");
+				const auto Saved = Clock;
+				Step(Wave + 1, false, .6f);
+				Expect(Clock.Stage != EMapEvent::Now, Label + " started in the break");
+				Clock = Saved;
+				Step(Wave + 1, true, .6f);
+				Expect(Clock.Stage != EMapEvent::Now, Label + " started in the next wave");
+				Clock = Saved;
+				Expect(Step(Wave, true, .6f) == EMapEventNews::Began, Label + " failed to start on time");
+				Clock.StopNow();
+				Expect(Step(Wave + 1, false, .1f) == EMapEventNews::Ended, Label + " failed to end");
+				Clock.Reset();
+				Clock.StartNow();
+				Expect(Step(Wave, true, .1f) == EMapEventNews::Began, Label + " ignored F1");
+				Step(Wave, true, P->Seconds);
+				Expect(Step(Wave, true, P->Start) != EMapEventNews::Began, Label + " played twice");
+			}
+		}
+	}
 
 	// Isolate the windup from body contact. Put the car on the centre line,
 	// drive straight away at 8 m/s after 250 ms, or give it an established jump.
@@ -4863,6 +4899,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "held_from_driving_leaves_the_duck", TestHeldFromDrivingLeavesTheDuck },
 		// The classic bosses were known failures while the harness had no model data. Since it plays with the real crowd.json
 		// (pull request 434) they have their kinds and clip lengths, and both cases pass.
+		{ "short_event_waves", TestShortEventWaves },
 		{ "boss_attack_marks", TestAttackMarks },
 		{ "boss_classic_core_moves", TestClassicBossesCoreMoves },
 		{ "boss_classic_clip_timed_attacks", TestClassicBossClipTimedAttacks },
