@@ -84,6 +84,8 @@ public:
 	double UsualField(FName Name) const { const double* V = Untouched.Find(Name); return V ? *V : PlainField(Name); }
 	/** Adds what the player changed about the driving to a car the garage has put together: each change counts as a share, so 10% faster stays 10% faster on any level. */
 	void AddChanges(UBuggyTuning& Into) const;
+	/** Compare a car in the garage without switching the live F1 setup to it. */
+	void PreviewChanges(FName Which, UBuggyTuning& Into) const;
 	int32 Version = 0;
 	/** Every line that differs from its default right now, for the records of rounds and problems. */
 	TArray<FTuneDifference> Differences() const;

@@ -1133,6 +1133,9 @@ namespace
 		Expect(Rules(TEXT("Round"), TEXT("Surfers' speed")) == 1, "and so does the surfers' speed");
 		Expect(Rules(TEXT("Signs"), TEXT("Signs while driving")) == 0 && Rules(TEXT("Engine & picture"), TEXT("Render resolution scale")) == 0, "signs and the picture don't");
 		Expect(Rules(TEXT("Driver's view"), TEXT("All weapons on the car")) == 1, "setting all weapons does");
+		Expect(Rules(TEXT("Race feel"), TEXT("Motion blur")) == 0 && Rules(TEXT("Race feel"), TEXT("Wind in your ears")) == 0, "race looks and sound leave later rounds eligible");
+		Expect(Rules(TEXT("Race"), TEXT("Small map")) == 0 && Rules(TEXT("Race corn"), TEXT("Show corn")) == 0, "map and scenery are only looks");
+		Expect(Rules(TEXT("Race feel"), TEXT("With faster races: top speed, push and grip of every car")) == 1, "changing the car still counts as a rule");
 		for (const FTunePage& Q : P->Pages) if (Q.Name == TEXT("Loading & memory")) for (const FTuneLine& L : Q.Lines) Expect(!UTunePanel::ChangesRules(Q, L), "a number that is only shown doesn't: " + std::string(TCHAR_TO_UTF8(*L.Name)));
 		// Nobody touched anything, whatever the lines that show a state say. One of them reads from the round, and there is none here.
 		const auto NeedsRound = [](const FTuneDifference& D) { return D.Name.StartsWith(TEXT("Freezers: time between two Ice Ages")); };
