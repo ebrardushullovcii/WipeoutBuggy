@@ -48,10 +48,22 @@ namespace Tide
 	struct Offer { const char *Title = "", *Name = "", *Line = ""; int Tier = 0, Price = 0; bool Locked = false; };
 	constexpr int Merges = 14, TankLife = 20, Steps = 6, SideSteps = 2, MergeNeeds = 3, MergeCost = 250;
 	constexpr float Anywhere = 3000;
-	extern const Kit Kits[Kinds];
+	extern const Kit Kits[Kinds+1]; // The last one stands for whichever hero is on the island.
 	extern const Rung Rungs[Kinds][2][Steps];
 	extern const int StepCost[Steps];
 	extern const Recipe Recipes[Merges];
+	// One hero per game: a driver without a car. Gets better by itself, wave after wave.
+	struct Hero
+	{
+		const char *Name, *Art, *Line;
+		int Cost;
+		float Reach, Interval, Hit;
+		int Harm;
+		bool Air;
+		Rung First, Second;
+	};
+	constexpr int Heroes = 9, TopLevel = 12, FirstTrick = 4, SecondTrick = 8;
+	extern const Hero Cast[Heroes];
 	// Special rules for a whole game, chosen next to the difficulty. The first is no rule at all.
 	struct Twist
 	{
@@ -85,6 +97,10 @@ namespace Tide
 		// Special counts down to a merge's own trick, Ready to the ability, Asleep until the tower works again.
 		float Kick = 0, Special = 0, Ready = 0, Asleep = 0, Hurry = 0, Loud = 0, Stored = 0;
 		int Kills = 0, Caught = 0;
+		// A hero: which of Cast, whose tricks (Kevin borrows them), level and how far to the next.
+		int Star = -1, Role = -1, Level = 0, Learned = 0;
+		float Again = 0; // Counts down to the second ability, like Ready to the first.
+		int Needs() const { return Level >= TopLevel ? 0 : 60 * Level; }
 		float Dealt = 0;
 		// What neighbours give it. Match::Support fills these in.
 		float Fast = 1, Strong = 1, Far = 1, Cheap = 1;
@@ -182,8 +198,11 @@ namespace Tide
 		int Fuse(int First, int Second);
 		bool Ring();
 		// The ability of a tower that has earned one, or nothing.
-		const Rung* Ability(int Index) const;
-		bool Use(int Index);
+		const Rung* Ability(int Index, int Slot = 0) const;
+		bool Use(int Index, int Slot = 0);
+		/** Puts a hero on the island. Only one at a time. */
+		int Hire(int Which, Point P);
+		int Hired() const { for (size_t I = 0; I < Towers.size(); ++I) if (Towers[I].Star >= 0) return int(I); return -1; }
 		bool Afford(int Price) const { return Coins + Credit() >= Price; }
 		int Credit() const;
 		bool Finished() const { return State == Phase::Won || State == Phase::Lost; }
@@ -228,6 +247,11 @@ namespace Tide
 		void Daze(const Unit& By, float Radius, float Seconds, int Count);
 		bool Fall(Unit& U);
 		bool Rescue(Unit& U);
+		// TideHeroes.cpp
+		bool Encore(Structure& T, int Slot);
+		bool Shine(Structure& T);
+		void Teach(Structure& T, int Points);
+		float Feast = 0;
 		// TideAttack.cpp
 		void Support();
 		void Work(Structure& T, float Dt);

@@ -185,7 +185,7 @@ namespace Tide
 		if (Sent < Total()) Release();
 		const float Was = Surge;
 		if (Surge >= 0) Surge -= 1550*Dt;
-		Rushed -= Dt; Curtain -= Dt;
+		Rushed -= Dt; Curtain -= Dt; Feast -= Dt;
 		if ((Regroup -= Dt) <= 0) { Regroup = .2f; Mingle(); Support(); }
 		for (Unit& U : Pack)
 		{
