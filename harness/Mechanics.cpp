@@ -3252,7 +3252,7 @@ namespace
 		Round->bEndlessHealth = true;
 		const FRaceData& Data = FRaceData::Get(); constexpr float Dt = 1.f / 120.f; const FVector Spot = Map->Start.GetLocation(), Ahead = Map->Start.GetRotation().GetForwardVector().GetSafeNormal2D(), Right(-Ahead.Y, Ahead.X, 0);
 		Car->PlaceAt(Spot - Ahead * 2500., Ahead, 0.f);
-		int32 Runs = 0, Held = 0, Sunk = 0; double Worst = 0.;
+		int32 Runs = 0, Held = 0, Sunk = 0, Turned = 0; double Worst = 0.;
 		TArray<const FRaceRivalRow*> Kinds; for (const FRaceRivalRow& R : Data.Rivals) if (!Kinds.ContainsByPredicate([&](const FRaceRivalRow* K) { return K->Type == R.Type; })) Kinds.Add(&R);
 		for (const FRaceRivalRow* Ra : Kinds) for (const FRaceRivalRow* Rb : Kinds)
 		{
@@ -3267,6 +3267,8 @@ namespace
 				const FVector Line = Way == 0 ? Right : Ahead, Look = Way == 2 ? Right : Ahead;
 				A->PlaceAt(Spot + FVector(0, 0, 100), Ahead, 5.f); double Far = 480.;
 				do { Far -= 2.; B->PlaceAt(Spot + Line * Far + FVector(0, 0, 100), Look, 5.f); } while (Far > 10. && FRaceWatch::Depth(Ha, Hb) < Deep);
+				// The game asks this before a rival that was put back turns solid again.
+				B->SetGhost(true); Turned += B->HasRoom(); const FVector Was = B->GetActorLocation(); B->SetActorLocation(Was + Line * 700.); Turned += !B->HasRoom(); B->SetActorLocation(Was); B->SetGhost(false);
 				const double Floor = FMath::Min(A->GetActorLocation().Z, B->GetActorLocation().Z); double Late = 0., Low = 0.;
 				for (int32 i = 0; i < int32(1.5f / Dt) && !FStage::bQuit; ++i)
 				{
@@ -3281,6 +3283,7 @@ namespace
 		std::fprintf(stderr, "Apart: %d starts inside each other. After a second %d were still held, at most %.0f cm deep, and %d were pressed into the ground\n", Runs, Held, Worst, Sunk);
 		ExpectText(Runs >= 54, FString::Printf(TEXT("Apart: only %d starts"), Runs));
 		ExpectText(Held == 0, FString::Printf(TEXT("Apart: in %d of %d starts the two cars were still inside each other after a second, at most %.0f cm"), Held, Runs, Worst));
+		ExpectText(Turned == 0, FString::Printf(TEXT("Apart: %d times a rival said it has room with a car inside it, or none with nobody near"), Turned));
 		ExpectText(Sunk == 0, FString::Printf(TEXT("Apart: in %d of %d starts one car was pressed into the ground"), Sunk, Runs));
 	}
 

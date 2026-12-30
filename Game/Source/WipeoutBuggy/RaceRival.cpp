@@ -291,6 +291,21 @@ void ARaceRival::SetGhost(bool bGhost)
 	Top->SetCollisionResponseToChannel(ECC_Vehicle, R);
 }
 
+bool ARaceRival::HasRoom() const
+{
+	const FTransform Me(GetActorQuat(), GetActorLocation()); const FVector Half = Hull->GetScaledBoxExtent();
+	for (const AActor* Other : Racers)
+	{
+		const UBoxComponent* Box = Other ? Cast<UBoxComponent>(Other->GetRootComponent()) : nullptr;
+		if (!Box || Box->GetCollisionResponseToChannel(ECC_Vehicle) != ECR_Block) continue; // two ghosts pass through each other
+		// The other car's box as wide as it is from here, however it's turned. A little more than touching, so they also have room to steer.
+		const FQuat Turn = Me.GetRotation().Inverse() * Other->GetActorQuat(); const FVector Its = Box->GetScaledBoxExtent(), Off = Me.InverseTransformPositionNoScale(Other->GetActorLocation());
+		const FVector Wide = Turn.GetAxisX().GetAbs() * Its.X + Turn.GetAxisY().GetAbs() * Its.Y + Turn.GetAxisZ().GetAbs() * Its.Z;
+		if (FMath::Abs(Off.X) < Half.X + Wide.X + 10. && FMath::Abs(Off.Y) < Half.Y + Wide.Y + 10. && FMath::Abs(Off.Z) < Half.Z + Wide.Z + 90.) return false; // 90: the riders and roofs on top
+	}
+	return true;
+}
+
 void ARaceRival::Touched(UPrimitiveComponent*, AActor* Other, UPrimitiveComponent*, FVector, const FHitResult& Hit)
 {
 	const FVector N(Hit.ImpactNormal);
