@@ -396,6 +396,18 @@ void FTideBoard::PointAt(SMenuScreens& M)
 {
 	bStick = false;
 	Cursor = Eye ? Eye->Under(M.MouseAt) : Tide::Point{ M.MouseAt.X - (M.W-1920)*.5f, M.MouseAt.Y };
+	if (!Eye || Tool >= 0) return;
+	// Real towers are tall, and a mouse on one's head points at the ground far behind it. So the whole tower counts, and the one in front wins.
+	constexpr float Head = 1500.f, Reach = 34.f;
+	int Hit = -1;
+	for (int I = 0; I < int(Game.Towers.size()); ++I)
+	{
+		const Tide::Point At = Game.Towers[I].Pos;
+		const FVector2f A = Eye->Spot(At), B = Eye->Spot(At, Head), Way = B - A;
+		const float Along = FMath::Clamp(FVector2f::DotProduct(M.MouseAt - A, Way) / FMath::Max(Way.SizeSquared(), 1.f), 0.f, 1.f);
+		if (FVector2f::Distance(M.MouseAt, A + Way * Along) < Reach && (Hit < 0 || At.Y > Game.Towers[Hit].Pos.Y)) Hit = I;
+	}
+	if (Hit >= 0) Cursor = Game.Towers[Hit].Pos;
 }
 
 void FTideBoard::Step(FVector2f D)
