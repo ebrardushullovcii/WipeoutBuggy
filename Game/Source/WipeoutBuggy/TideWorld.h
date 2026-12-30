@@ -71,7 +71,7 @@ private:
 	UPROPERTY() TObjectPtr<AActor> Land;
 	UPROPERTY() TObjectPtr<AActor> Crew;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Discs;
-	TUniquePtr<struct FTideSight> Sight;
+	TSharedPtr<struct FTideSight> Sight;
 	int32 Shown = -1;
 	/** The towers the low plants have made room for. */
 	TMap<unsigned, FVector2D> Stood;

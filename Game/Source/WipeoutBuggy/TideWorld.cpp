@@ -2,6 +2,8 @@
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Engine/DirectionalLight.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameSettings.h"
@@ -68,7 +70,7 @@ struct FTideSight : FTideEye
 
 	static ARoundController* Hand(const AActor& A) { return Cast<ARoundController>(A.GetWorld()->GetFirstPlayerController()); }
 	/** Screen pixels for one of the menus' units. */
-	float Px() const { const ARoundController* C = Hand(World); return C ? C->ViewScale() * (C->Menu() ? C->Menu()->Fit : 1.f) : 1.f; }
+	float Px() const { const ARoundController* C = Hand(World); return C ? C->ViewScale() * (C->Menu() ? FTideBoard::Shrunk(*C->Menu()) : 1.f) : 1.f; }
 
 	virtual FVector2f Spot(Tide::Point At, float Up) const override
 	{
@@ -167,17 +169,24 @@ ATideWorld::ATideWorld()
 
 ATideWorld* ATideWorld::Get(const UWorld* World)
 {
-	for (TActorIterator<ATideWorld> It(World); It; ++It) return *It;
-	return nullptr;
+	TActorIterator<ATideWorld> It(World);
+	return It ? *It : nullptr;
 }
 
 void ATideWorld::BeginPlay()
 {
 	Super::BeginPlay();
 	if (UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Materials/M_Disc.M_Disc"), nullptr, LOAD_NoWarn | LOAD_Quiet)) Discs->SetMaterial(0, M);
+	// On computers with the plain kind of shadows, those end long before an island begins, seen from up here.
+	for (TActorIterator<ADirectionalLight> It(GetWorld()); It; ++It) if (UDirectionalLightComponent* Sun = Cast<UDirectionalLightComponent>(It->GetLightComponent()))
+	{
+		Sun->SetDynamicShadowDistanceMovableLight(65000.f);
+		Sun->SetDynamicShadowCascades(3);
+		Sun->SetCascadeDistributionExponent(1.f);
+	}
 	Eye = GetWorld()->SpawnActor<ACameraActor>();
 	Eye->GetCameraComponent()->bConstrainAspectRatio = false;
-	Sight = MakeUnique<FTideSight>(*this);
+	Sight = MakeShared<FTideSight>(*this);
 	FTideBoard::Eye = Sight.Get();
 #if TIDE_LAND
 	Land = GetWorld()->SpawnActor<ATideLand>();
@@ -232,7 +241,7 @@ void ATideWorld::Tick(float Dt)
 	}
 #endif
 	const ARoundController* C = FTideSight::Hand(*this);
-	Look(C && C->Menu() ? C->Menu()->W : 1920.f, B->bSetup, FMath::Min(Dt, .05f));
+	Look(C && C->Menu() ? FTideBoard::Wide(*C->Menu()) : 1920.f, B->bSetup, FMath::Min(Dt, .05f));
 	Rings(*B);
 }
 

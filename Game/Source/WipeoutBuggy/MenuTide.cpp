@@ -1,4 +1,7 @@
 #include "MenuTest.h"
+#if WITH_EDITOR
+#include "AssetCompilingManager.h"
+#endif
 #include "GameModes.h"
 #include "RoundController.h"
 #include "TideBoard.h"
@@ -82,7 +85,7 @@ void SMenuScreens::MouseUp()
 
 void AMenuTest::FillTide()
 {
-	if (Name == TEXT("tidefilm")) { FillTideFilm(); return; }
+	if (Name == TEXT("tidefilm") || Name == TEXT("tideworld")) { FillTideFilm(); return; }
 	if (Name == TEXT("tidewin") || Name == TEXT("tidelose")) { FillTideGame(Name == TEXT("tidewin")); return; }
 	const auto Open = [this] { return Menu->Current() == EMenu::Defense && Menu->Defense.IsValid(); };
 	const auto Go = [this](FName Id) { return TFunction<void()>([this,Id] { Point(Id); Press(EKeys::Enter); }); };
@@ -258,6 +261,33 @@ void AMenuTest::FillTideFilm()
 		if (FTideBoard* D = Board()) for (int I = 0; I < int(D->Game.Towers.size()); ++I) if (D->Game.Ability(I) && D->Game.Towers[I].Ready <= 0 && N++ == Which % 2) { D->Unleash(*Menu, I); return; }
 		if (FTideBoard* D = Board()) D->Unleash(*Menu);
 	}); };
+	if (Name == TEXT("tideworld"))
+	{
+		const TSharedRef<int32> Calm = MakeShared<int32>(0);
+		const auto Ready = [Calm]
+		{
+#if WITH_EDITOR
+			*Calm = FAssetCompilingManager::Get().GetNumRemainingAssets() ? 0 : *Calm + 1;
+			return *Calm > 8;
+#else
+			return ++*Calm > 60;
+#endif
+		};
+		// Straight in the level of tower defense. -TideIsland=5 takes another island than the first.
+		int32 Which = 0;
+		FParse::Value(FCommandLine::Get(), TEXT("TideIsland="), Which);
+		Stops = {
+			{ TEXT("islands"), 3.f, [Board, Which] { FTideBoard::bAll = true; if (auto* D = Board()) { D->Island = Which; D->Shelf = Which / FTideBoard::PerPage; } }, Yes },
+			{ TEXT("start"), 1.5f, Go("StartTide"), Yes },
+			{ TEXT("money"), .1f, [Board] { if (auto* D = Board()) D->Game.Coins += 1500; }, Yes, false },
+			{ TEXT("crew"), 1.5f, Crew(12, 0, 14, 2.f), Yes, false },
+			// The very first time, the materials and pictures of all this are still being made.
+			{ TEXT("ready"), 900.f, [] {}, Ready, true, true },
+			{ TEXT("wave"), 9.f, [this] { Press(EKeys::SpaceBar); }, Yes },
+			{ TEXT("later"), 5.f, [] {}, Yes }
+		};
+		return;
+	}
 	Stops = {
 		{ TEXT("title"), 1.5f, [] { FGameModes::bShowUnfinished = true; FTideBoard::bAll = true; }, [this] { return Menu->Current() == EMenu::Title; } },
 		{ TEXT("modes"), 1.1f, Go("Modes"), [this] { return Menu->Current() == EMenu::Modes; } },
