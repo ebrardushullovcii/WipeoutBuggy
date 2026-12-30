@@ -57,7 +57,7 @@ bool HasAsset_(const FString& Path)
 		return Packed.find("\"" + ToUtf8(*Path) + "\"") != std::string::npos;
 	}
 #if defined(WB_PLAYABLE)
-	if (Path.StartsWith(TEXT("/Game/Art/Props/")) || Path.StartsWith(TEXT("/Game/Art/Items/"))) return true;
+	if (Path.StartsWith(TEXT("/Game/Art/Props/")) || Path.StartsWith(TEXT("/Game/Art/Items/")) || Path.StartsWith(TEXT("/Game/Art/Sound/"))) return true;
 #endif
 	if (Path.StartsWith(TEXT("/Game/Maps/"))) return true;
 	if (Path == TEXT("/Game/Art/Driver/Driver") || (Path.StartsWith(TEXT("/Game/Art/Drivers/")) && Path.EndsWith(TEXT("/Driver")))) return true;

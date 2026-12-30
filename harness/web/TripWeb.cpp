@@ -5,10 +5,12 @@
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Camera/CameraComponent.h"
+#include "EngineSound.h"
 #include "FxField.h"
 #include "LootField.h"
 #include "PuffField.h"
 #include "RoadTrip.h"
+#include "SoundBoard.h"
 #include "TripGround.h"
 #include "TripSettings.h"
 #include <cstdio>
@@ -24,7 +26,8 @@ namespace
 {
 	ARoadTrip* Trip = nullptr;
 	std::vector<float> People, Things, Bits, Land, Head;
-	std::string Text;
+	std::string Text, Heard;
+	TArray<float> Hum;
 	std::vector<std::string> Names;
 	std::map<const UStaticMesh*, int> NameOf;
 	std::vector<UStaticMeshComponent*> Drawn;
@@ -40,11 +43,17 @@ namespace
 		const auto It = NameOf.find(M); if (It != NameOf.end()) return It->second;
 		Names.push_back(ToUtf8(*M->GetName())); return NameOf[M] = int(Names.size()) - 1;
 	}
-	void Put(std::vector<float>& To, const UStaticMesh* M, const FTransform& X)
+	/** Name, place, turn, size, then what the game's own shader gets: last movement's frame, this one's, how far between both, flash, ice, wet, and how much of it is there. */
+	void Put(std::vector<float>& To, const UStaticMesh* M, const FTransform& X, const float* D = nullptr, int32 Floats = 0)
 	{
 		const FVector P = X.GetLocation(), S = X.GetScale3D(); const FQuat Q = X.GetRotation();
 		if (P.Z < -50000 || S.GetAbsMax() < .001) return; // a hidden one of a pool
 		for (const double V : { double(NameFor(M)), P.X, P.Y, P.Z, Q.X, Q.Y, Q.Z, Q.W, S.X, S.Y, S.Z }) To.push_back(float(V));
+		float Look[7] = { 0, 0, 1, 0, 0, 0, 1 };
+		if (Floats == 9) { Look[0] = D[0]; Look[1] = D[1]; Look[2] = D[2]; Look[3] = D[4]; Look[4] = D[5]; Look[5] = D[6]; Look[6] = D[8]; } // ACrowd::Draw
+		else if (Floats == 4) { Look[0] = Look[1] = D[0]; Look[3] = D[3]; Look[6] = D[2]; } // FPropArt
+		else if (Floats == 6) { Look[0] = D[2]; Look[1] = D[0]; Look[2] = D[3]; Look[3] = D[4]; Look[6] = D[5]; } // FMergedArt
+		To.insert(To.end(), Look, Look + 7);
 	}
 }
 
@@ -52,7 +61,8 @@ namespace
 OUT int trip_open(int Number, int Pair)
 {
 	static bool bAwake = false;
-	if (!bAwake) { bAwake = true; GLogLevel = ELogVerbosity::Type(2); FHarnessFiles::Saved = "/saved/"; FStage::Wake("/game"); }
+	if (!bAwake) { bAwake = true; GLogLevel = ELogVerbosity::Type(2); FHarnessFiles::Saved = "/saved/"; FStage::Wake("/game");
+		USoundBoard::Heard = [](const FString& File, const FVector* At, float Volume, float Pitch) { char B[200]; std::snprintf(B, sizeof B, "%s %.3g %.3g %d %.0f %.0f %.0f\n", ToUtf8(*File).c_str(), Volume, Pitch, At ? 1 : 0, At ? At->X : 0., At ? At->Y : 0., At ? At->Z : 0.); if (Heard.size() < 8000) Heard += B; }; }
 	Trip = nullptr; Drawn.clear(); NameOf.clear(); Names.clear(); Again = 0;
 	if (!FStage::LoadMap("/maps", TEXT("Blank"))) return 0;
 	FStage::Open(FString::Printf(TEXT("-TripSeed=%d%s"), Number, Pair ? TEXT(" -TripPair") : TEXT("")), 1);
@@ -121,7 +131,7 @@ OUT const float* trip_people(int* N)
 	*N = int(People.size() / 12); return People.data();
 }
 
-/** Everything the game shows with a model of its own: the car's parts, weapons, what they throw, chests and splashes. Eleven numbers each. */
+/** Everything the game shows with a model of its own: the car's parts, weapons, what they throw, chests and splashes, and the crowd. Eighteen numbers each, see Put(). */
 OUT const float* trip_things(int* N)
 {
 	Things.clear();
@@ -131,16 +141,20 @@ OUT const float* trip_things(int* N)
 		{
 			Again = 30; Drawn.clear();
 			for (UObject* O : GAllObjects_)
-				if (UStaticMeshComponent* M = O && !O->bGarbage_ && !O->bDefault_ ? Cast<UStaticMeshComponent>(O) : nullptr; M && M->GetOwner() && M->GetOwner() != Trip->Crowd() && M->GetOwner() != Trip) Drawn.push_back(M);
+				if (UStaticMeshComponent* M = O && !O->bGarbage_ && !O->bDefault_ ? Cast<UStaticMeshComponent>(O) : nullptr; M && M->GetOwner() && M->GetOwner() != Trip) Drawn.push_back(M);
 		}
 		for (UStaticMeshComponent* M : Drawn)
 		{
 			if (M->bGarbage_ || !M->GetStaticMesh() || !M->IsVisible() || M->GetOwner()->IsHidden()) continue;
-			if (const auto* Many = Cast<UInstancedStaticMeshComponent>(M)) for (const FTransform& X : Many->Where_) Put(Things, M->GetStaticMesh(), X * M->GetComponentTransform());
+			if (const auto* Many = Cast<UInstancedStaticMeshComponent>(M)) 
+			{
+				const int32 Floats = Many->NumCustomDataFloats; const TArray<float>& D = Many->PerInstanceSMCustomData;
+				for (int32 i = 0; i < Many->Where_.Num(); ++i) Put(Things, M->GetStaticMesh(), Many->Where_[i] * M->GetComponentTransform(), D.Num() >= (i + 1) * Floats ? D.GetData() + i * Floats : nullptr, D.Num() >= (i + 1) * Floats ? Floats : 0);
+			}
 			else Put(Things, M->GetStaticMesh(), M->GetComponentTransform());
 		}
 	}
-	*N = int(Things.size() / 11); return Things.data();
+	*N = int(Things.size() / 18); return Things.data();
 }
 OUT int trip_names() { return int(Names.size()); }
 OUT const char* trip_name(int i) { return Names[i].c_str(); }
@@ -219,4 +233,14 @@ OUT const char* trip_text()
 	}
 	Text += "}"; return Text.c_str();
 }
+
+/** What began to sound since the last time: file, loudness, pitch, whether it has a place, and the place. Then a line with a star for each loop and piece of music that runs, with its loudness. */
+OUT const char* trip_sounds()
+{
+	Text = std::move(Heard); Heard.clear();
+	if (Trip) for (const auto& S : Trip->Sounds->All) if (S.Value.Level > 0.f && !S.Value.Files.IsEmpty()) { char B[160]; std::snprintf(B, sizeof B, "* %s %.3g\n", ToUtf8(*S.Value.Files[0].GetAssetName()).c_str(), S.Value.Level); Text += B; }
+	return Text.c_str();
+}
+/** The engine, the tires and the wind, made by the game sample by sample. */
+OUT const float* trip_hum(int Num, int Rate) { Hum.Reset(); if (Trip) Trip->Car()->GetSound()->Render(Hum, Num, Rate); else Hum.SetNumZeroed(Num); return Hum.GetData(); }
 int main() { return 0; }

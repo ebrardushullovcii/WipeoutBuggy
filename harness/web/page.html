@@ -6,7 +6,7 @@
 <meta name="claude:search" content="A driving survivor game in the browser: a beach buggy on endless, random land, chased by a crowd of cartoon surfers. Drive with the keyboard or a gamepad, ram the crowd, collect stars and choose upgrades. An early prototype in bright 3D, in the style of Vampire Survivors.">
 <style>
 	* { box-sizing: border-box; } body { margin: 0; overflow: hidden; background: #123; color: #fff3d6; font: 700 24px/1.25 "Trebuchet MS", "Segoe UI", system-ui, sans-serif; }
-	[hidden] { display: none !important; } #view canvas { display: block; } #hud { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 .1em 0 #0008; }
+	[hidden] { display: none !important; } #view canvas { display: block; } #hud { font-size: var(--em, 16px); position: fixed; inset: 0; pointer-events: none; text-shadow: 0 .1em 0 #0008; }
 	#hud > div { position: absolute; } .box { background: #17324ddd; border-radius: .6em; padding: .6em .9em; } .bar { height: .7em; background: #0007; border-radius: 1em; overflow: hidden; margin: .35em 0 .1em; } .bar i { display: block; height: 100%; background: #ffc928; }
 	#tl { left: 1em; top: 1em; width: 17em; } #tl b { font-size: 1.5em; color: #ffc928; } #tm { top: .8em; left: 0; right: 0; text-align: center; } #land { font-size: 2em; } #next { opacity: .85; font-size: .9em; } #say { font-size: 1.4em; color: #ffc928; min-height: 1.3em; margin-top: .4em; }
 	#tr { right: 1em; top: 1em; text-align: right; } #clock { font-size: 1.7em; } #goal { font-size: .8em; opacity: .85; } #bl { left: 1em; bottom: 1em; width: 17em; } #bl .two { display: flex; justify-content: space-between; } #chain { left: 1.2em; bottom: 8.6em; font-size: 1.2em; color: #ffc928; }
