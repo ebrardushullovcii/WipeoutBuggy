@@ -1,7 +1,7 @@
 #pragma once
-
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "RoadMap.h"
 #include "TideDefense.h"
 #include "TideCrew.generated.h"
 
@@ -30,6 +30,8 @@ public:
 	/** After every Match::Advance. Dt is how much the match has moved on, so nothing at all while it's paused. */
 	void Show(float Dt);
 	void Clear();
+	/** A see-through tower where somebody is about to build one, green or red. Tools count the towers first and then the heroes, and below 0 is none. */
+	void Ghost(int32 Tool, Tide::Point Where, bool bGood);
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	ARoundGame* Stage() const { return Round; }
 	/** The actor of a tower in Match::Towers, for whoever wants to light it up. */
@@ -37,7 +39,7 @@ public:
 
 	static void Tuning(FTunePage& P);
 	/** Seen from up there a surfer of his real size is a dot, so everybody is drawn this many times as big. */
-	static inline float SurferSize = 3.f, BossSize = 1.7f, CarSize = 2.4f;
+	static inline float SurferSize = 3.f, BossSize = 1.7f, CarSize = 2.4f, TankSize = .5f;
 	/** How fine the models are: at 100 they look like they do from as far away as it takes to look this big in a round. */
 	static inline float Fine = 150.f;
 	static inline bool bWipeouts = true, bTowerShots = true;
@@ -86,6 +88,10 @@ private:
 	UPROPERTY() TObjectPtr<UBoxComponent> Floor;
 	TMap<unsigned, FTowerShown> Towers;
 	TMap<unsigned, FRiderShown> Riders;
+	UPROPERTY() TObjectPtr<AActor> Ghostly;
+	FTowerSite GhostSite;
+	int32 GhostTool = -1;
+	bool bGhostGood = false;
 	int32 Life = 0;
 	uint32 Turn = 0;
 	double Clock = 0;

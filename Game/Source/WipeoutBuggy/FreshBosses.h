@@ -91,6 +91,7 @@ public:
 	FString Say(EFreshBoss Who) const;
 
 private:
+	friend class ATideCrew;
 	/** What one of them is up to. */
 	struct FMind
 	{
