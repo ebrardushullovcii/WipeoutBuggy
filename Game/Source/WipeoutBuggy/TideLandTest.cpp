@@ -43,6 +43,7 @@ namespace TideLandTestLocal
 		{ TEXT("north"), { 430, 200 }, -28, 0, 62, 45 },
 		{ TEXT("start"), { 80, 350 }, -30, -30, 85, 45 },
 		{ TEXT("top"), { 740, 545 }, -89.9f, 0, 330, 30 },
+		{ TEXT("bare"), { 900, 545 }, -52, 0, 400, 30 }, // no plants and three times the finds, set while it runs like the F1 menu does
 	};
 	static TWeakObjectPtr<ACameraActor> Cam;
 	static TArray<int32> Todo, All, Isles;
@@ -89,6 +90,7 @@ namespace TideLandTestLocal
 		const FRotator Turn(V.Pitch, V.Yaw, 0);
 		Cam->SetActorLocationAndRotation(FVector(ATideLand::ToWorld(V.At), 0) - Turn.Vector() * V.Far * 100.f, Turn);
 		Cam->GetCameraComponent()->SetFieldOfView(V.Fov);
+		if (Waited == 0 && Land.IsValid() && !FCString::Strcmp(V.Name, TEXT("bare"))) { ATideLand::Plants = 0; ATideLand::Finds = 3; ATideLand::Again(); }
 		if (++Waited < Wait) return;
 		FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("TideLand") / FString::Printf(TEXT("%s%d-%s.png"), *Tag, Island, V.Name), false, false);
 		Todo.RemoveAt(0); Waited = 0;
