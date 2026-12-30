@@ -73,7 +73,7 @@ namespace Tide
 	{
 		if (U.Down > 0 || U.Is(Stays)) return 0;
 		float Pace = Visitors[U.Type].Pace * Tune.Speed * Grades[Level].Pace * PaceAt(U.Along, U.Way) * U.Spur;
-		Pace *= Rule().Pace;
+		Pace *= Rule().Pace * (Owns(Gift::Sand) ? .985f : 1.f);
 		if (Rushed > 0) Pace *= 1.6f;
 		if (U.Side > 0) return Pace * (1 - 1.7f*U.Mood());
 		// The premiere, but bosses only stop to look.
@@ -101,7 +101,7 @@ namespace Tide
 	// Everything about one rider except walking.
 	void Match::Live(Unit& U, float Dt)
 	{
-		U.Age += Dt; U.Flash -= Dt; U.Wet -= Dt; U.Slow -= Dt; U.Held -= Dt; U.Hot -= Dt; U.Weak -= Dt; U.Shown -= Dt; U.Low -= Dt; U.Soft -= Dt; U.Under -= Dt;
+		U.Age += Dt; U.Flash -= Dt; U.Wet -= Owns(Gift::Towel) ? Dt*.7f : Dt; U.Slow -= Dt; U.Held -= Dt; U.Hot -= Dt; U.Weak -= Dt; U.Shown -= Dt; U.Low -= Dt; U.Soft -= Dt; U.Under -= Dt;
 		U.Tired = std::max(0.f, U.Tired - Dt*.22f);
 		if (U.Held <= 0) U.Iced = 0;
 		if (U.Down > 0)
@@ -187,7 +187,7 @@ namespace Tide
 		case Melon:
 			if (U.Throws < 1 || U.Throws >= 5) break;
 			++U.Throws; U.Trick = 4;
-			if (!Tune.Invincible) Life = std::max(0,Life-1);
+			if (!Tune.Invincible) { Life = std::max(0,Life-1); ++Taken[Melon]; }
 			EffectAt(Cue::Shot,U.Pos,Roads[U.Way].Nodes.back(),Ramp,.6f);
 			EffectAt(Cue::Leak,Roads[U.Way].Nodes.back(),Roads[U.Way].Nodes.back(),U.Type,.6f);
 			break;

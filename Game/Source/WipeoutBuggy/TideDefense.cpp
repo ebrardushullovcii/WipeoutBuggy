@@ -222,7 +222,7 @@ namespace Tide
 			if (U.Health <= 0) { if (Fall(U)) { EffectAt(Cue::Pop,U.Pos,U.Pos,U.Type,.39f); U.Lost = 2; } }
 			else if (U.Along >= Roads[U.Way].Length && !Rescue(U))
 			{
-				if (!Tune.Invincible) Life = std::max(0,Life-Visitors[U.Type].Leak);
+				if (!Tune.Invincible) { Life = std::max(0,Life-Visitors[U.Type].Leak); Taken[U.Type] += Visitors[U.Type].Leak; }
 				EffectAt(Cue::Leak,U.Pos,U.Pos,U.Type,.6f);
 				U.Lost = 2;
 			}
@@ -231,12 +231,19 @@ namespace Tide
 		const auto Young = std::move(Coming);
 		Coming.clear();
 		for (const Late& K : Young) Spawn(K.Type,std::max(1.f,K.Along),K.Way);
+		if (Life <= 0 && Owns(Gift::Ring) && !Spent && !Rule().Pure)
+		{
+			// The life ring: once a game the sea comes back by itself.
+			Spent = true; Life = 1; Charge = 30; Surge = -1;
+			Ring();
+		}
 		if (Life <= 0) { State = Phase::Lost; return; }
 		if (Sent < Total()) return;
 		// Without breaks the next wave comes while the last one is still walking.
 		const bool bOn = Rule().Nonstop && Special.Count == 0 && WaveAge > Calm+5 && (Wave < Last() || Endless);
 		if (!Pack.empty() && !bOn) return;
 		Saved = int((62 + Wave*5) * Pay());
+		if (Owns(Gift::Snacks)) Saved += int(5 * Pay());
 		Saved += Evening();
 		Coins += Saved;
 		Special.Count = 0;

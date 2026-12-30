@@ -32,7 +32,7 @@ namespace Tide
 		Coins -= Cast[Which].Cost;
 		Structure T;
 		T.Type = Kinds; T.Pos = P; T.Paid = Cast[Which].Cost; T.Id = ++Ids;
-		T.Star = Which; T.Level = 1;
+		T.Star = Which; T.Level = Owns(Gift::Postcard) ? 2 : 1;
 		T.Role = Which == Heroes-1 ? int(Roll()*float(Heroes-1)) % (Heroes-1) : Which;
 		if (T.Role == 4) T.Prefer = Aim::Strong;
 		Towers.push_back(T);

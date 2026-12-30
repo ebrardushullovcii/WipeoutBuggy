@@ -194,7 +194,7 @@ namespace Tide
 	// What towers give their neighbours. Two of the same kind don't add up, different kinds do.
 	void Match::Support()
 	{
-		for (auto& T : Towers) { T.Fast = T.Strong = T.Far = T.Cheap = 1; T.Sight = T.High = T.Steady = false; }
+		for (auto& T : Towers) { T.Fast = T.Cheap = 1; T.Strong = Owns(Gift::FlipFlop) ? 1.03f : 1; T.Far = Owns(Gift::Binoculars) ? 1.025f : 1; T.Sight = T.High = T.Steady = false; }
 		std::vector<std::vector<float>> Fast(Kinds+1, std::vector<float>(Towers.size())), Strong = Fast, Far = Fast;
 		std::vector<float> Reach;
 		for (size_t G = 0; G < Towers.size(); ++G)
@@ -251,8 +251,9 @@ namespace Tide
 
 	void Match::Work(Structure& T, float Dt)
 	{
-		T.Special -= Dt; T.Ready = std::max(0.f, T.Ready-Dt); T.Again = std::max(0.f, T.Again-Dt); T.Hurry -= Dt; T.Loud -= Dt; T.Stored = std::min(60.f, T.Stored+Dt);
-		if ((T.Asleep -= Dt) > 0) return;
+		const float Rest = Owns(Gift::Bottle) ? Dt*1.12f : Dt;
+		T.Special -= Dt; T.Ready = std::max(0.f, T.Ready-Rest); T.Again = std::max(0.f, T.Again-Rest); T.Hurry -= Dt; T.Loud -= Dt; T.Stored = std::min(60.f, T.Stored+Dt);
+		if ((T.Asleep -= Owns(Gift::Clock) ? Dt*1.5f : Dt) > 0) return;
 		const bool bBeat = int(Time*2) != int((Time-Dt)*2);
 		for (Arm* W : Arms(T))
 		{
