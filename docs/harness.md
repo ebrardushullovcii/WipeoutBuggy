@@ -71,6 +71,8 @@ Salt Rush averaged 168.66 → 169.81 seconds and 21 → 23 wins out of 32. Pipe 
 
 `harness/build/play trips . player 4 600` drives the endless mode four times for up to ten minutes and prints one JSON line for each trip: how long it lasted, the levels, the crowd, how often nobody was near the car, and how long the bosses lived. The drivers are `player`, `ram`, `shy`, `straight` and `still`, and `player` takes its upgrades at random. Behind them go the numbers from F1, like `-TripPair Density=1.5 BossTough=2`. A change to the crowd or the upgrades shows here in half a minute.
 
+**Road Trip's land** has a test drive of its own: `harness/build/play land . 40 200` drives 40 cars for 200 seconds each, with sharp turns at full boost and jumps to other lands. It fails when a car gets below the ground, stands still for more than 6 seconds or finds a step between two pieces of land. It also checks the formula: the same seed is the same land, no cliffs, every land as common as the others and no two sights in each other's way. `LAND_FROM=100` starts at another seed. `node harness/web/zones.js <page.html> <folder>` takes pictures of all eight lands in the browser version.
+
 **The same mode in a browser.** `make -C harness/web -j4` builds the game's own code with Emscripten, and `python3 harness/web/pack.py <folder with three and esbuild>` puts it into `harness/web/out/road-trip.html`, one file that opens with a double click. Driving, crowd, weapons, upgrades and bosses are the game's. Only the drawing is simple: weapons stand still, bosses are big surfers, and there is no sound. `harness/web/shoot.js` takes pictures and films of it, and `harness/web/art/` makes its small models.
 
 ## A scenario
