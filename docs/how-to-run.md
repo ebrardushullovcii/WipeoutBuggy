@@ -169,6 +169,8 @@ Blue lines differ from the default.
 | Maps | Go to any map right away. A map whose level isn't built yet says so |
 | Desert | Only on Redwater: ripples in the sand, cracks in the hard ground, the layers in the rock, sunlight and haze |
 | Snow | Only on snowy ground, so far the ski valley: ridges on the pistes, drifts, painted lines and rings, sparkle, how blue the snow is, white spray from the wheels, sunlight and haze |
+| Road Trip | Hidden until unfinished modes are switched on. A fresh trip, its seed, beach and moon only, what it takes to win, how often bosses, crossing waves and prizes come, how many surfers and how fast, how fast the big ones get tougher, boss health, level-up speed, XP for clean landings, chest thieves and each land's own trick. Buttons for the next level, a crossing wave, a prize and the next boss |
+| Road Trip stops | Only on a trip: jump to any of the eight lands |
 | World | Height of the waves, how clear the water is, wind in the plants, how many seagulls there are and how shy they are |
 | Trees and plants | Only where plants grow: whether the graphics card or the processor picks what to draw, how far away they keep their detail, and their shadows |
 | Animals | How many vultures, tumbleweeds, herons and beavers there are and how shy, whether surfers startle them, wind and gophers for the tumbleweeds, bringing one in front of the car, watching every move |

@@ -29,7 +29,7 @@ FSurfer& ARoadTrip::Send(FName Enemy, const FVector2f& Where, float Tough)
 	const FEnemyInfo& Info = FGameData::Get().Enemy(Enemy);
 	if (!Info.bBoss && Info.Health > 20.f) Tough *= ToughNow();
 	else if (Info.Name == "Surfer") Tough *= FMath::Max(1.f, ToughNow() * .5f);
-	FSurfer& S = Surfers->Spawn(Enemy, 0, 0, 0, Tough, 1.f + .05f * (WaveNow - 1) * WaveNow);
+	FSurfer& S = Surfers->Spawn(Enemy, 0, 0, 0, Tough, (1.f + .05f * (WaveNow - 1) * WaveNow) * (Info.bBoss ? .4f + .2f * BossCount : 1.f));  // the first boss teaches, the later ones hurt
 	S.Pos = S.Was = FVector(Where.X, Where.Y, FloorAt(Where));
 	S.Yaw = S.WasYaw = (Buggy->GetActorLocation() - S.Pos).Rotation().Yaw;
 	// They climb out of the ground, so nobody is simply there from one picture to the next.
@@ -42,12 +42,13 @@ FSurfer& ARoadTrip::Send(FName Enemy, const FVector2f& Where, float Tough)
 float ARoadTrip::ToughNow() const
 {
 	const float Minutes = News.RoundSeconds / 60.f;
-	return 1.f + TripSettings::Tough * (.2f * Minutes + .13f * Minutes * Minutes);
+	// Upgrades multiply each other. From the fourth minute on the crowd has to do the same, or nobody reaches the car any more.
+	return 1.f + TripSettings::Tough * ((1.f + .2f * Minutes + .13f * Minutes * Minutes) * FMath::Pow(1.4f, FMath::Max(0.f, Minutes - 3.5f)) - 1.f);
 }
 
 FName ARoadTrip::NextHunter()
 {
-	// Little ones never get tougher, so you feel how strong you've become. What changes is how many big ones walk among them.
+	// The small ones never get tougher, so you feel how strong you've become. The others do, and more big ones walk among them.
 	const float Minutes = News.RoundSeconds / 60.f, Roll = Dice.FRand();
 	float Share = FMath::Clamp((Minutes - 1.f) * .025f, 0.f, .16f);
 	if (Roll < Share) return "CarHunter";

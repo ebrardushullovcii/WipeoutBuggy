@@ -67,6 +67,12 @@ On 27 December, across those 12 Coast rounds, chests appeared 50.67 times per ro
 
 Salt Rush averaged 168.66 → 169.81 seconds and 21 → 23 wins out of 32. Pipe Dream averaged 187.29 → 188.03 seconds and 19 → 16 wins out of 32. These runs test the first two tracks only.
 
+## Road Trip
+
+`harness/build/play trips . player 4 600` drives the endless mode four times for up to ten minutes and prints one JSON line for each trip: how long it lasted, the levels, the crowd, how often nobody was near the car, and how long the bosses lived. The drivers are `player`, `ram`, `shy`, `straight` and `still`, and `player` takes its upgrades at random. Behind them go the numbers from F1, like `-TripPair Density=1.5 BossTough=2`. A change to the crowd or the upgrades shows here in half a minute.
+
+**The same mode in a browser.** `make -C harness/web -j4` builds the game's own code with Emscripten, and `python3 harness/web/pack.py <folder with three and esbuild>` puts it into `harness/web/out/road-trip.html`, one file that opens with a double click. Driving, crowd, weapons, upgrades and bosses are the game's. Only the drawing is simple: weapons stand still, bosses are big surfers, and there is no sound. `harness/web/shoot.js` takes pictures and films of it, and `harness/web/art/` makes its small models.
+
 ## A scenario
 
 A small text file. Every line is optional, `#` starts a comment.
