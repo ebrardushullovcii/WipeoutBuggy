@@ -983,6 +983,19 @@ namespace
 			Expect(FMath::IsNearlyEqual(Got, Want, 0.0001f), std::string(Tower) + " " + std::to_string(A) + "/" + std::to_string(B) + " " + Stat + ": wanted " + std::to_string(Want) + ", got " + std::to_string(Got));
 		};
 		const TGuardValue<bool> On(FGameData::bBetterUpgradeWins, true);
+		// Try both purchase orders, including every second path available in Endless.
+		for (FName Kind : D.TowerOrder) for (int A = 0; A <= 6; ++A) for (int B = 0; B <= 6; ++B)
+		{
+			const auto Now = D.TowerStats(Kind, A, B);
+			for (int Path : { 0, 1 })
+			{
+				if ((Path ? B : A) == 0) continue;
+				const auto Before = D.TowerStats(Kind, A - (Path == 0), B - (Path == 1));
+				bool Changed = Now.Num() != Before.Num();
+				for (const auto& Pair : Now) Changed |= !FMath::IsNearlyEqual(Pair.Value, Before.FindRef(Pair.Key), .00001f);
+				Expect(Changed, ToUtf8(*Kind.ToString()) + " unchanged at " + std::to_string(A) + "/" + std::to_string(B) + " via path " + std::to_string(Path));
+			}
+		}
 		// The one huge bolt is one bolt, whatever the storm path added.
 		for (int32 A = 0; A <= 6; ++A) for (int32 B = 3; B <= 6; ++B) Is("LightningTower", A, B, "Jumps", 0.f);
 		Is("LightningTower", 2, 0, "Jumps", 6.f);
@@ -1068,6 +1081,8 @@ namespace
 		int32 Hits = 0;
 		for (const FSurfer& S : C->Surfers) if (S.Health < S.MaxHealth) ++Hits;
 		Expect(Hits == 1, "Overcharge: a single huge bolt should hit exactly one dry target");
+		Expect(Bolt->UpgradeText(0, 2).Contains(TEXT("wider flash")), "Jumping sparks explains the swap");
+		Expect(Bolt->Bolts.Num() == 1 && Bolt->Bolts[0].Width == 82.5f, "Jumping sparks widens the 55 cm flash by half");
 	}
 
 	static void TestLateWeaponPowers()

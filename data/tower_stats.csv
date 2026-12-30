@@ -131,6 +131,7 @@ LightningTower_Base_0_JumpRange,LightningTower,Base,0,JumpRange,Set,8
 LightningTower_Base_0_WetDamage,LightningTower,Base,0,WetDamage,Set,1.5
 LightningTower_Storm_1_Damage,LightningTower,Storm,1,Damage,Multiply,1.8
 LightningTower_Storm_2_Jumps,LightningTower,Storm,2,Jumps,Add,4
+LightningTower_Storm_2_BoltWidth,LightningTower,Storm,2,BoltWidth,Set,1.5
 LightningTower_Storm_3_ShockRadius,LightningTower,Storm,3,ShockRadius,Set,4
 LightningTower_Storm_3_ShockShare,LightningTower,Storm,3,ShockShare,Set,0.3
 LightningTower_Storm_3_Damage,LightningTower,Storm,3,Damage,Multiply,2

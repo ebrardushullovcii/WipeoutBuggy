@@ -65,6 +65,12 @@ namespace
 	};
 	const FTowerLook* FindLook(FName Type) { for (const FTowerLook& L : Looks) if (Type == L.Name) return &L; return nullptr; }
 	const FTowerLook& LookOf(FName Type) { const FTowerLook* Found = FindLook(Type); return Found ? *Found : Looks[0]; }
+	// The Storm 2 target rating is for jumps. Overcharge 3 trades them for a single hit.
+	int32 TowerMeter(const FTowerLook& Look, const ATowerActor& T, int32 Meter, int32 A, int32 B)
+	{
+		if (Meter == 2 && A == 2 && B >= 3 && T.Info->Name == "LightningTower") A = 1;
+		return FMath::Max(A ? Look.Path[0].Tier[A - 1][Meter] : Look.Base[Meter], B ? Look.Path[1].Tier[B - 1][Meter] : Look.Base[Meter]);
+	}
 	FString PathName(const FTowerInfo& I, int32 Path) { return FPathLines::DisplayName(I.Paths[Path]); }
 	FName SpotId(const TCHAR* Kind, int32 N) { return FName(*FString::Printf(TEXT("%s%d"), Kind, N)); }
 	/** Which square of 40 m somebody is in. Both maps count crowds by them. */
@@ -2700,9 +2706,8 @@ void SRoundScreens::CompareMeters(const FPainter& P, const ATowerActor& T, FVect
 	if (!M) return;
 	for (int32 I = 0; I < 3; ++I)
 	{
-		const auto Value = [&](int32 Row) { return T.Tier[Row] ? M->Path[Row].Tier[T.Tier[Row] - 1][I] : M->Base[I]; };
-		const int32 Was = FMath::Max(Value(0), Value(1));
-		const int32 Then = T.CanReach(Path, Tier) ? FMath::Max(Was, M->Path[Path].Tier[Tier - 1][I]) : Was;
+		const int32 Was = TowerMeter(*M, T, I, T.Tier[0], T.Tier[1]);
+		const int32 Then = T.CanReach(Path, Tier) ? FMath::Max(Was, TowerMeter(*M, T, I, Path == 0 ? Tier : T.Tier[0], Path == 1 ? Tier : T.Tier[1])) : Was;
 		const FVector2f L = At + FVector2f(1, I * 23.f);
 		P.Text(M->Meters[I], L, EFont::ExtraBold, FitPx(M->Meters[I], 72.f, 1, EFont::ExtraBold, 19));
 		for (int32 K = 0; K < 10; ++K) P.Fill(L + FVector2f(81.f + 15.f * K, 5), { 12, 14 }, K < Was ? Cream : K < Then ? Mustard : Ink, 3);
@@ -2731,9 +2736,8 @@ void SRoundScreens::TierStats(const FPainter& P, const ATowerActor& T, FVector2f
 	const bool bGainShown = bPreview && T.CanReach(PreviewPath, PreviewTier);
 	for (int32 I = 0; I < 3; ++I)
 	{
-		const auto Value = [&](int32 Path) { return T.Tier[Path] ? M->Path[Path].Tier[T.Tier[Path] - 1][I] : M->Base[I]; };
-		const int32 Was = FMath::Max(Value(0), Value(1));
-		const int32 Then = bGainShown ? FMath::Max(Was, M->Path[PreviewPath].Tier[PreviewTier - 1][I]) : Was;
+		const int32 Was = TowerMeter(*M, T, I, T.Tier[0], T.Tier[1]);
+		const int32 Then = bGainShown ? FMath::Max(Was, TowerMeter(*M, T, I, PreviewPath == 0 ? PreviewTier : T.Tier[0], PreviewPath == 1 ? PreviewTier : T.Tier[1])) : Was;
 		const FVector2f L = At + FVector2f(0, I * (bSmall ? 32.f : 31.f));
 		const float Px = bSmall ? FitPx(M->Meters[I], 88.f, 1, EFont::ExtraBold, 22.f) : 26.f;
 		P.Text(M->Meters[I], L + FVector2f(0, -4), EFont::ExtraBold, Px);
@@ -2785,7 +2789,8 @@ void SRoundScreens::Board(FPainter& P)
 	// Its name across the top, then what it does on the left and the bars on the right.
 	const FVector2f R = D + FVector2f(200, 0);
 	P.Text(U.DisplayName, R + FVector2f(0, -8), EFont::Sign, FitPx(U.DisplayName, 866.f, 1, EFont::Sign, 37.f));
-	P.Wrapped(U.What, R + FVector2f(0, 44), 344, EFont::Bold, FitPx(U.What, 344.f, 3, EFont::Bold, 28.f), Cream, 1.12f);
+	const FString What = T.UpgradeText(SubPath, SubTier);
+	P.Wrapped(What, R + FVector2f(0, 44), 344, EFont::Bold, FitPx(What, 344.f, 3, EFont::Bold, 28.f), Cream, 1.12f);
 	TierStats(P, T, R + FVector2f(366, 48.f), false, true, SubPath, SubTier);
 	if (SubTier == 3 && NextTier(T, SubPath) == 3 && !AEndless::BothPaths(Round))
 	{
