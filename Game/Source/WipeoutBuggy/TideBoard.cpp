@@ -70,6 +70,7 @@ FTideBoard::FTideBoard()
 			int32 Wave = 0;
 			if (Data->TryGetNumberField(ScoreKey(I,D,TEXT("wave")),Wave)) Farthest[I][D] = FMath::Max(Wave,0);
 		}
+	for (int I = 0; I < Tide::Maps; ++I) { double Won = 0; if (Data->TryGetNumberField(ScoreKey(I,0,TEXT("medals")),Won)) Medals[I] = uint32(FMath::Max(Won,0.)); }
 	double Known = 0;
 	if (Data->TryGetNumberField(TEXT("Met"),Known)) Met = uint32(FMath::Clamp(Known,0.,4294967295.));
 	Shelved.Load(Found)->TryGetStringField(TEXT("Game"),Kept);
@@ -78,6 +79,13 @@ FTideBoard::FTideBoard()
 void FTideBoard::Save()
 {
 	const bool bWon = Game.State == Tide::Phase::Won;
+	if (Game.Play)
+	{
+		// A game with a special rule earns its medal. Stars are for the usual game.
+		bOpened = false; bSaved = true;
+		if (bWon && !(Medals[Island] & (1u << Game.Play))) { Medals[Island] |= 1u << Game.Play; Write(); }
+		return;
+	}
 	const int Stars = !bWon ? 0 : Game.Life >= Game.Full ? 3 : Game.Life*2 >= Game.Full ? 2 : 1;
 	if (Best[Island][Level] >= Stars && Farthest[Island][Level] >= Game.Wave && bSaved) return;
 	const int Before = Wins();
@@ -92,6 +100,7 @@ void FTideBoard::Write()
 {
 	const TSharedRef<FJsonObject> Data = MakeShared<FJsonObject>();
 	Data->SetNumberField(TEXT("Met"),double(Met));
+	for (int I = 0; I < Tide::Maps; ++I) if (Medals[I]) Data->SetNumberField(ScoreKey(I,0,TEXT("medals")),double(Medals[I]));
 	for (int I = 0; I < Tide::Maps; ++I)
 		for (int D = 0; D < Tide::Levels; ++D)
 		{
@@ -105,7 +114,7 @@ void FTideBoard::Keep()
 {
 	// Only between waves: whoever comes back starts the wave they left.
 	if (bSetup || Game.State != Tide::Phase::Ready || (!Game.Wave && Game.Towers.empty())) return;
-	Kept = FString::Printf(TEXT("%s|%d|%d|%d|%d|%d|%d|%d"),*FString(UTF8_TO_TCHAR(Tide::Islands[Island].Name)),Level,Game.Wave,Game.Life,Game.Coins,Game.Popped,Game.Charge,Game.Endless ? 1 : 0);
+	Kept = FString::Printf(TEXT("%s|%d|%d|%d|%d|%d|%d|%d|%d|%d"),*FString(UTF8_TO_TCHAR(Tide::Islands[Island].Name)),Level,Game.Wave,Game.Life,Game.Coins,Game.Popped,Game.Charge,Game.Endless ? 1 : 0,Game.Play,int(Seed));
 	for (const Tide::Structure& T : Game.Towers)
 		Kept += FString::Printf(TEXT("|%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d"),T.Type,T.A,T.B,int(T.Pos.X),int(T.Pos.Y),T.Paid,T.Merge,T.Mate.Type,T.Mate.A,T.Mate.B,int(T.Prefer),T.Kills,int(T.Dealt));
 	const TSharedRef<FJsonObject> Data = MakeShared<FJsonObject>();
@@ -124,20 +133,20 @@ FString FTideBoard::Waiting() const
 {
 	TArray<FString> Bits;
 	Kept.ParseIntoArray(Bits,TEXT("|"));
-	return Bits.Num() < 8 ? FString() : FString::Printf(TEXT("%s, wave %d"),*Bits[0],FCString::Atoi(*Bits[2])+1);
+	return Bits.Num() < 10 ? FString() : FString::Printf(TEXT("%s, wave %d"),*Bits[0],FCString::Atoi(*Bits[2])+1);
 }
 
 bool FTideBoard::Resume()
 {
 	TArray<FString> Bits;
 	Kept.ParseIntoArray(Bits,TEXT("|"));
-	if (Bits.Num() < 8) return false;
+	if (Bits.Num() < 10) return false;
 	int Which = -1;
 	for (int I = 0; I < Tide::Maps; ++I) if (Bits[0] == UTF8_TO_TCHAR(Tide::Islands[I].Name)) Which = I;
 	if (Which < 0) { Forget(); return false; }
 	const auto N = [&Bits](int I) { return FCString::Atoi(*Bits[I]); };
-	Begin(Which,FMath::Clamp(N(1),0,Tide::Levels-1));
-	for (int I = 8; I < Bits.Num(); ++I)
+	Begin(Which,FMath::Clamp(N(1),0,Tide::Levels-1),FMath::Clamp(N(8),0,Tide::Twisted-1),unsigned(N(9)));
+	for (int I = 10; I < Bits.Num(); ++I)
 	{
 		TArray<FString> Of;
 		Bits[I].ParseIntoArray(Of,TEXT(","));
@@ -162,6 +171,7 @@ void FTideBoard::Seen()
 {
 	if (Card >= 0 && !(Met & (1u << Card))) { Met |= 1u << Card; Write(); }
 	Card = -1;
+	FMemory::Memzero(Leaks);
 }
 
 void FTideBoard::Introduce(float Dt)
@@ -225,7 +235,7 @@ void FTideBoard::Listen(SMenuScreens& M, float Seconds)
 		else if (E.What == Tide::Cue::Merge && E.Type >= 0 && E.Type < Tide::Merges && E.Total < .6f) Say(Tricks[E.Type]);
 		else if (E.What == Tide::Cue::Doze) Say(E.Type == Tide::Lullaby ? FClip{ TEXT("lullaby_sleeps"), 3, .5f } : FClip{ TEXT("tower_knocked"), 4, .4f });
 		else if (E.What == Tide::Cue::Save) Say({ TEXT("lifeguard_rescue"), 1, .5f });
-		else if (E.What == Tide::Cue::Leak) Say({ TEXT("tank_hit"), 6, .7f });
+		else if (E.What == Tide::Cue::Leak && E.Type >= 0 && E.Type < Tide::Riders && (Leaks[E.Type] += Tide::Visitors[E.Type].Leak) >= 0) Say({ TEXT("tank_hit"), 6, .7f });
 		else if (E.What == Tide::Cue::Merge && E.Total > .6f) Say({ TEXT("towers_merge"), 1, .8f });
 		else if (E.What == Tide::Cue::Horn && E.Type == 0 && E.Total == .7f) Say({ TEXT("tsunami_wave"), 8, .8f });
 		else if (E.What == Tide::Cue::Horn && E.Type == Tide::Van) Say({ TEXT("van_horn"), 3, .5f });
@@ -233,11 +243,12 @@ void FTideBoard::Listen(SMenuScreens& M, float Seconds)
 	}
 }
 
-void FTideBoard::Begin(int Which, int Difficulty)
+void FTideBoard::Begin(int Which, int Difficulty, int Rule, unsigned Luck)
 {
+	Seed = Luck ? Luck : unsigned(FMath::RandRange(1,1000000));
 	Island = Which; Level = Difficulty;
 	Game.Tune = Settings;
-	Game.Begin(Which,Difficulty);
+	Game.Begin(Which,Difficulty,Rule,Seed);
 	Plants.Reset();
 	for (int J = 0; J < 900 && Plants.Num() < 13; ++J)
 	{
@@ -248,7 +259,7 @@ void FTideBoard::Begin(int Which, int Difficulty)
 		for (const FVector2f& O : Plants) bFree &= FVector2f::Distance(O,C) > 95;
 		if (bFree) Plants.Add(C);
 	}
-	bSetup = bMerge = bPaused = false;
+	bSetup = bMerge = bPaused = bRules = false;
 	Speed = 1; Tool = Selected = -1; Page = 0;
 	Toast = Delay = 0;
 	Cursor = { 544, 348 };
@@ -267,6 +278,7 @@ void FTideBoard::Update(SMenuScreens& M, float Dt)
 	if (Game.Finished() || bPaused) return;
 	Introduce(Dt);
 	const Tide::Phase Was = Game.State;
+	const int Number = Game.Wave;
 	Game.Advance(double(Dt)*Speed);
 	Listen(M,Dt*Speed);
 	if (Game.State == Tide::Phase::Won)
@@ -274,6 +286,7 @@ void FTideBoard::Update(SMenuScreens& M, float Dt)
 		Save(); Forget(); M.Sound(TEXT("unlock_new")); M.Spots.Focus("Again");
 	}
 	else if (Game.State == Tide::Phase::Lost) { Save(); Forget(); Play(M,TEXT("tank_burst"),1,.8f); M.Spots.Focus("Again"); }
+	else if (Was == Tide::Phase::Running && Game.Wave != Number) Tell(FString::Printf(TEXT("Wave %d joins in!"),Game.Wave));
 	else if (Was == Tide::Phase::Running && Game.State == Tide::Phase::Ready)
 	{
 		Delay = 2.8f;
@@ -305,6 +318,8 @@ void FTideBoard::Shift(FVector2f By)
 
 void FTideBoard::Pick(int Type)
 {
+	if (!Game.Allows(Type)) { Tell(TEXT("Not in this game")); return; }
+	if (Game.Crowded()) { Tell(TEXT("The crew is full. Merge or sell one")); return; }
 	if (!Game.Afford(Tide::Kits[Type].Cost)) { Tell(TEXT("Need more XP")); return; }
 	Tool = Tool == Type ? -1 : Type;
 	bMerge = false; Selected = -1;
@@ -351,6 +366,7 @@ void FTideBoard::Merge()
 
 void FTideBoard::Sell()
 {
+	if (Game.Rule().Pure) { Tell(TEXT("No selling in this game")); return; }
 	if (Game.Sell(Selected)) { Selected = -1; bMerge = false; Keep(); }
 }
 
@@ -362,6 +378,7 @@ void FTideBoard::Launch(SMenuScreens& M)
 
 void FTideBoard::Back(SMenuScreens& M)
 {
+	if (bRules) { bRules = false; M.Spots.Focus("Rules"); return; }
 	if (bSetup) { M.Open(EMenu::Modes); M.Spots.Focus("TowerDefense"); return; }
 	if (bMerge) { bMerge = false; return; }
 	if (Selected >= 0 || Tool >= 0) { Selected = Tool = -1; return; }
@@ -387,7 +404,7 @@ bool FTideBoard::Press(SMenuScreens& M, FKey Key)
 		for (int J = 0; J < Tide::Kinds; ++J)
 		{
 			I = (I + Way + Tide::Kinds) % Tide::Kinds;
-			if (Game.Afford(Tide::Kits[I].Cost)) { Tool = I; Page = I/8; bMerge = false; Selected = -1; bStick = true; break; }
+			if (Game.Allows(I) && !Game.Crowded() && Game.Afford(Tide::Kits[I].Cost)) { Tool = I; Page = I/8; bMerge = false; Selected = -1; bStick = true; break; }
 		}
 	}
 	else if (Key == EKeys::One || Key == EKeys::Gamepad_FaceButton_Left) Buy(M,0);

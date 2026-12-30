@@ -40,15 +40,17 @@ void AMenuTest::FillTide()
 		{ TEXT("modes"), 1.3f, Go("Modes"), [this] { return Menu->Current() == EMenu::Modes; } },
 		{ TEXT("island"), 1.8f, Go("TowerDefense"), Open },
 		{ TEXT("board"), 1.1f, Go("StartTide"), Count(0) },
-		{ TEXT("wallet"), .1f, [this] { Menu->Defense->Game.Coins += 400; }, Count(0), false },
+		{ TEXT("wallet"), .1f, [this] { Menu->Defense->Game.Coins += 1500; }, Count(0), false },
 		{ TEXT("pick"), .7f, Click(1592,189), Open },
 		{ TEXT("cannon"), 1.3f, Click(385,365), Count(1) },
 		{ TEXT("wave"), 2.3f, Click(1260,62), [this,Open] { return Open() && Menu->Defense->Game.State == Tide::Phase::Running; } },
-		{ TEXT("shoot"), 2.3f, [this] { Press(EKeys::One); }, [this,Open] { return Open() && Menu->Defense->Game.Towers.size() && Menu->Defense->Game.Towers[0].A == 1; } },
+		{ TEXT("panel"), .8f, Click(385,365), [this,Open] { return Open() && Menu->Defense->Selected == 0; } },
+		{ TEXT("shoot"), 2.3f, [this] { for (int I = 0; I < 3; ++I) Press(EKeys::One); }, [this,Open] { return Open() && Menu->Defense->Game.Towers.size() && Menu->Defense->Game.Towers[0].A == 3; } },
 		{ TEXT("tray"), .7f, Click(1653,59), Count(1) },
 		{ TEXT("zap"), .7f, Click(1773,373), Count(1) },
 		{ TEXT("lightning"), 2.5f, Click(591,350), Count(2) },
-		{ TEXT("power"), 5.8f, [this] { Press(EKeys::Two); Press(EKeys::Tab); }, Count(2) },
+		{ TEXT("second"), .7f, Click(591,350), [this,Open] { return Open() && Menu->Defense->Selected == 1; } },
+		{ TEXT("power"), 5.8f, [this] { for (int I = 0; I < 3; ++I) Press(EKeys::Two); Press(EKeys::Tab); }, [this,Open] { return Open() && Menu->Defense->Game.Towers.size() == 2 && Menu->Defense->Game.Towers[1].B == 3; } },
 		{ TEXT("merge"), 1.f, [this] { Press(EKeys::M); }, Count(2) },
 		{ TEXT("eel"), 3.f, Click(385,365), [this,Open] { return Open() && Menu->Defense->Game.Towers.size()==1 && Menu->Defense->Game.Towers[0].Merge==2; } },
 		{ TEXT("speed"), 3.f, [this] { Press(EKeys::Tab); }, Count(1) },
@@ -68,7 +70,7 @@ void AMenuTest::FillTideGame(bool bWin)
 	struct FPlan { int Kind; float X, Y; };
 	static const FPlan Plan[] = { { Tide::Cannon, 590, 670 }, { Tide::Zap, 670, 350 }, { Tide::Ice, 760, 370 }, { Tide::Zap, 460, 380 }, { Tide::Light, 680, 650 },
 		{ Tide::Crab, 500, 650 }, { Tide::Whirlpool, 990, 640 }, { Tide::Zap, 520, 740 }, { Tide::Crab, 560, 370 }, { Tide::Light, 650, 740 } };
-	int32 Difficulty = 1;
+	int32 Difficulty = 0;
 	FParse::Value(FCommandLine::Get(), TEXT("TideLevel="), Difficulty);
 	const auto Board = [this]() -> FTideBoard* { return Menu->Current() == EMenu::Defense ? Menu->Defense.Get() : nullptr; };
 	const auto Go = [this](FName Id) { return TFunction<void()>([this, Id] { Point(Id); Press(EKeys::Enter); }); };
@@ -84,7 +86,7 @@ void AMenuTest::FillTideGame(bool bWin)
 		if (!D || D->bSetup || D->Game.Finished() || Typing.Num()) return;
 		const Tide::Match& G = D->Game;
 		if (D->Speed < 3) { Press(EKeys::Tab); return; }
-		const int Now = int(G.Towers.size()), Want = !bWin ? 1 : G.Wave < 3 ? 4 : G.Wave < 7 ? 7 : 10;
+		const int Now = int(G.Towers.size()), Want = !bWin ? 1 : G.Wave < 3 ? 3 : G.Wave < 6 ? 5 : G.Wave < 10 ? 7 : 10;
 		if (Now < Want)
 		{
 			const FPlan& Next = Plan[Now];
@@ -100,7 +102,9 @@ void AMenuTest::FillTideGame(bool bWin)
 		}
 		else if (bWin)
 		{
-			const int Which = *Bought % Now, Path = *Bought / Now % 3 == 0 ? 0 : 1, Price = G.Towers[Which].Price(Path);
+			// Every tower has a side that goes all the way. The other gets its two when that is done.
+			const int Which = *Bought % Now, Main = Plan[Which].Kind == Tide::Ice || Plan[Which].Kind == Tide::Light ? 1 : 0;
+			const int Path = G.Towers[Which].Price(Main) ? Main : 1 - Main, Price = G.Towers[Which].Price(Path);
 			if (!Price) { ++*Bought; return; }
 			if (G.Coins >= Price)
 			{
@@ -127,13 +131,13 @@ void AMenuTest::FillTideGame(bool bWin)
 	};
 	if (bWin)
 	{
-		for (const int Wave : { 2, 4, 6, 8, 10, 12 }) Stops.Add({ FString::Printf(TEXT("wave_%d"), Wave), 500.f, [this, Play] { Always = Play; }, During(Wave, 9.f), true, true });
-		Stops.Add({ TEXT("won"), 500.f, [] {}, [Board] { return Board() && Board()->Game.State == Tide::Phase::Won; }, false, true });
+		for (const int Wave : { 3, 5, 10, 11, 15, 20 }) Stops.Add({ FString::Printf(TEXT("wave_%d"), Wave), 900.f, [this, Play] { Always = Play; }, During(Wave, 9.f), true, true });
+		Stops.Add({ TEXT("won"), 900.f, [] {}, [Board] { return Board() && Board()->Game.State == Tide::Phase::Won; }, false, true });
 		Stops.Add({ TEXT("stars"), 1.f, [this] { Always = nullptr; }, [Board, Difficulty] { const FTideBoard* D = Board(); return D && D->bSaved && D->Best[0][Difficulty] > 0 && D->Unlocked(1); } });
 	}
 	else
 	{
-		Stops.Add({ TEXT("lost"), 500.f, [this, Play] { Always = Play; }, [Board] { return Board() && Board()->Game.State == Tide::Phase::Lost; }, false, true });
+		Stops.Add({ TEXT("lost"), 900.f, [this, Play] { Always = Play; }, [Board] { return Board() && Board()->Game.State == Tide::Phase::Lost; }, false, true });
 		Stops.Add({ TEXT("result"), 1.f, [this] { Always = nullptr; }, [Board] { const FTideBoard* D = Board(); return D && D->Game.Life == 0 && !D->Unlocked(1); } });
 	}
 	Stops.Append({
