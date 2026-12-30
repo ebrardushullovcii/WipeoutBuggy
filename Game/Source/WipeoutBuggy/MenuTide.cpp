@@ -99,6 +99,26 @@ void AMenuTest::FillTide()
 	// -TideBlind draws only the buttons. A whole game takes minutes then and not hours on a computer without a graphics card, and every click still goes through the real camera.
 	if (FParse::Param(FCommandLine::Get(), TEXT("TideBlind"))) SMenuScreens::bBlind = true;
 	if (Name == TEXT("tidetrip")) { FillTideTrip(); return; }
+	if (Name == TEXT("tidepad"))
+	{
+		// Straight in the level, with nothing but a gamepad: a tower, a wave, the tower chosen and upgraded, and out again.
+		const auto On = [this] { return Menu->Current() == EMenu::Defense && Menu->Defense ? Menu->Defense.Get() : nullptr; };
+		const auto Keys = [this](FKey Key, int Times) { return TFunction<void()>([this, Key, Times] { for (int I = 0; I < Times; ++I) Press(Key); }); };
+		Stops = {
+			{ TEXT("islands"), 3.f, [] {}, [On] { return On() && On()->bSetup; } },
+			{ TEXT("start"), 2.f, [this] { Point("StartTide"); Press(EKeys::Gamepad_FaceButton_Bottom); }, [On] { return On() && !On()->bSetup; } },
+			{ TEXT("tool"), 1.f, Keys(EKeys::Gamepad_RightShoulder, 1), [On] { return On() && On()->Tool >= 0; } },
+			{ TEXT("move"), 1.f, Keys(EKeys::Gamepad_DPad_Down, 8), [On] { return On() && On()->bStick && On()->Cursor.Y > 500; } },
+			{ TEXT("built"), 2.f, Keys(EKeys::Gamepad_FaceButton_Bottom, 1), [On] { return On() && On()->Game.Towers.size() == 1; } },
+			{ TEXT("chosen"), 1.f, Keys(EKeys::Gamepad_FaceButton_Bottom, 1), [On] { return On() && On()->Selected == 0; } },
+			{ TEXT("upgrade"), 1.f, [this, On] { if (On()) On()->Game.Coins += 500; Press(EKeys::Gamepad_FaceButton_Left); }, [On] { return On() && On()->Game.Towers.size() && On()->Game.Towers[0].A == 1; } },
+			{ TEXT("wave"), 2.f, Keys(EKeys::Gamepad_Special_Right, 1), [On] { return On() && On()->Game.State == Tide::Phase::Running; } },
+			{ TEXT("fast"), 1.f, Keys(EKeys::Gamepad_LeftThumbstick, 1), [On] { return On() && On()->Speed == 2; } },
+			{ TEXT("nothing_chosen"), 1.f, Keys(EKeys::Gamepad_FaceButton_Right, 1), [On] { return On() && On()->Selected < 0; } },
+			{ TEXT("ask"), 1.f, Keys(EKeys::Gamepad_FaceButton_Right, 1), [this] { return Menu->bAsking; } },
+		};
+		return;
+	}
 	if (Name == TEXT("tidefilm") || Name == TEXT("tideworld") || Name == TEXT("tideisles")) { FillTideFilm(); return; }
 	if (Name == TEXT("tidewin") || Name == TEXT("tidelose")) { FillTideGame(Name == TEXT("tidewin")); return; }
 	const auto Open = [this] { return Menu->Current() == EMenu::Defense && Menu->Defense.IsValid(); };

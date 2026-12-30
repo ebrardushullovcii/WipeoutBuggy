@@ -5,8 +5,10 @@ GAME := $(H)/../Game/Source/WipeoutBuggy
 B    ?= build
 FLAGS := -std=c++20 -fms-extensions -O2 -ffp-contract=off -fno-exceptions -fno-math-errno -DWITH_EDITOR=0 -DUE_TEST_WINDOWS=0 -DUE_BUILD_SHIPPING=0 -DWB_HARNESS=1 -DHARNESS_DIR='"/harness"' -w -sUSE_ZLIB=1 -isystem $(H)/engine -isystem $(H)/build/inc -isystem $(B)/inc -I$(B)/src
 # The game's files and the shims lie side by side in one folder, so every "include" finds the shim first.
-TIDE := $(filter-out $(GAME)/MenuTide.cpp,$(wildcard $(GAME)/Tide*.cpp))
-NEED := $(wildcard $(GAME)/Tide*) $(GAME)/GameModes.h $(GAME)/TuneMenu.h $(GAME)/TuneGroups.h
+# The island in 3D needs Unreal, so the browser shows the flat board.
+REAL := $(foreach F,TideWorld TideLand TideLandTest TideCrew,$(GAME)/$(F).cpp $(GAME)/$(F).h)
+TIDE := $(filter-out $(GAME)/MenuTide.cpp $(REAL),$(wildcard $(GAME)/Tide*.cpp))
+NEED := $(filter-out $(REAL),$(wildcard $(GAME)/Tide*)) $(GAME)/GameModes.h $(GAME)/TuneMenu.h $(GAME)/TuneGroups.h
 OBJ  := $(patsubst $(GAME)/%.cpp,$(B)/%.o,$(TIDE)) $(B)/TideWeb.o $(patsubst $(H)/engine/%.cpp,$(B)/engine/%.o,$(wildcard $(H)/engine/*.cpp))
 
 out/tide.js: $(OBJ)
