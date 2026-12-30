@@ -2225,7 +2225,15 @@ namespace
 			Expect(Drop.BackSpeed == 0.f, "a drop turned falling speed into a push along the road");
 			FRacer Out = Driver(101.f, 6.f);
 			Out.PlanRecovery(*Road, Top, ERaceRecovery::Wipeout);
-			Expect(Out.BackS == Jump.BackS && Out.Down > Jump.Fall + 1.5f && Out.BackSpeed < 6.f, "a knockout on the jump did not cost the victim time");
+			Expect(Out.Down >= 2.2f && Out.Down <= 3.f && Out.BackSpeed < 6.f &&
+				(Out.BackS == 80.f || (Out.BackS == Jump.BackS && Out.Down > Jump.Fall + 1.5f)), "a knockout skipped a jump or left the victim waiting");
+			Road->Gaps[0] = 24.6f; // Down the Drain
+			FRacer LongJump = Driver(101.f, Top), LongHit = LongJump;
+			LongJump.PlanRecovery(*Road, Top, ERaceRecovery::Jump);
+			LongHit.PlanRecovery(*Road, Top, ERaceRecovery::Wipeout);
+			Expect(LongJump.BackS > 124.6f && LongJump.Fall <= 3.f && LongJump.BackSpeed < Top * .81f, "a long miss forced a second attempt or a long wait");
+			Expect(LongHit.BackS == 80.f && LongHit.Down == 2.2f, "a long knockout should cost road instead of time waiting");
+			Road->Gaps[0] = 9.f;
 			FRacer Key = Driver(101.f, Top);
 			Key.PlanRecovery(*Road, Top, ERaceRecovery::Asked);
 			Expect(Key.BackS == 80.f, "the reset key skipped a jump");

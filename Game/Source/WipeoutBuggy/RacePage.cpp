@@ -99,6 +99,7 @@ namespace RacePage
 		// ---- Back on the road
 		Rule(P, TEXT("Back on the road after a fall or reset"), TEXT(" s"), "FallSeconds", .05, .1, 3, 2, 1);
 		Rule(P, TEXT("Back on the road after a wipeout"), TEXT(" s"), "WipeoutSeconds", .1, .1, 5, 1, 1);
+		Rule(P, TEXT("Longest wait to get back, including a jump"), TEXT(" s"), "ReturnLimit", .1, 1, 5, 1, 1);
 		Rule(P, TEXT("How far back a car returns on solid road"), TEXT(" m"), "ReturnBack", 1, 0, 15, 0, 1);
 		Rule(P, TEXT("How much forward speed it keeps"), TEXT("%"), "ReturnSpeed", 5, 0, 100, 0, 100);
 		Rule(P, TEXT("Speed on return, at most"), TEXT(" m/s"), "RespawnSpeed", 1, 0, 40, 0, 1);

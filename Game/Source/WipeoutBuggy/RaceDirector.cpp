@@ -679,6 +679,8 @@ void FRacer::PlanRecovery(const ARaceTrack& Road, float TopSpeed, ERaceRecovery 
 {
 	const bool bAsked = Cause == ERaceRecovery::Asked, bOut = Cause == ERaceRecovery::Wipeout;
 	const float Back = R("ReturnBack"), Along = float(Vel | Spot.Dir.GetSafeNormal2D()) * .01f;
+	const float Limit = R("ReturnLimit"), Delay = FMath::Min(Limit, bOut ? R("WipeoutSeconds") : R("FallSeconds"));
+	const float Pace = FMath::Max(TopSpeed * R("ReturnPace"), 1.f);
 	BackSpeed = FMath::Min(R("RespawnSpeed"), FMath::Clamp(Along, 0.f, TopSpeed) * R("ReturnSpeed"));
 	BackU = 0.f;
 	BackCut = OffCut >= 0 ? OffCut : Spot.Cut;
@@ -699,8 +701,10 @@ void FRacer::PlanRecovery(const ARaceTrack& Road, float TopSpeed, ERaceRecovery 
 		{
 			const float Lip = Road.Lips[i], Land = Lip + Road.Gaps[i];
 			if (BackS >= Land + Clearance || From < Lip - RunUp) continue;
+			// Spend a long knockout driving the run-up again. A missed jump always gets a landing.
+			const bool bRetry = bOut && From < Land && Land + Clearance - From > (Limit - Delay) * Pace;
 			if (From >= Land && bAsked) BackS = FMath::Min(From, Land + Clearance);
-			else if (bAsked || (From <= Lip && Cause != ERaceRecovery::Jump)) BackS = FMath::Min(BackS, Lip - RunUp);
+			else if (bAsked || bRetry || (From <= Lip && Cause != ERaceRecovery::Jump)) BackS = FMath::Min(BackS, Lip - RunUp);
 			else BackS = Land + Clearance;
 			break;
 		}
@@ -708,7 +712,10 @@ void FRacer::PlanRecovery(const ARaceTrack& Road, float TopSpeed, ERaceRecovery 
 	// Only a real fall or hit over a hole can move a car forward. Pay for the missing
 	// metres and the landing on top of the same penalty as on solid ground.
 	const float Skip = BackCut < 0 ? FMath::Max(0.f, BackS - From) : 0.f;
-	const float Wait = (bOut ? R("WipeoutSeconds") : R("FallSeconds")) + Skip / FMath::Max(TopSpeed * R("ReturnPace"), 1.f);
+	const float Crossing = Skip / Pace;
+	// On the longest misses give up some momentum instead of leaving the driver waiting.
+	if (Crossing > Limit - Delay) BackSpeed *= (Limit - Delay) / Crossing;
+	const float Wait = FMath::Min(Limit, Delay + Crossing);
 	if (bOut) Down = Wait; else Fall = Wait;
 	if (!bAsked) Mercy = FMath::Max(Mercy, Wait + R("ReturnShield"));
 }
