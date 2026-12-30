@@ -17,8 +17,13 @@ TArray<FLandZone> FEndlessLand::ReadZones(bool bPair)
 		Z.Dunes = R.Num("Dunes"); Z.DuneSize = R.Num("DuneSize");
 		Z.Craters = R.Num("Craters"); Z.CraterSize = R.Num("CraterSize");
 		Z.Low = Color(R.Text("Low")); Z.High = Color(R.Text("High")); Z.Steep = Color(R.Text("Steep"));
+		Z.Mesas = R.Num("Mesas"); Z.MesaSize = R.Num("MesaSize");
+		Z.Channels = R.Num("Channels"); Z.ChannelSize = R.Num("ChannelSize");
+		Z.Kickers = R.Num("Kickers"); Z.KickerSize = R.Num("KickerSize");
+		Z.Pool = R.Num("Pool"); Z.PoolGrip = R.Num("PoolGrip"); Z.Water = Color(R.Text("Water"));
+		static const FName Patterns[] = { "Plain", "Strata", "Planks", "Airfield", "Fields", "Pistes" };
+		for (int32 i = 0; i < int32(UE_ARRAY_COUNT(Patterns)); ++i) if (R.Name("Pattern") == Patterns[i]) Z.Pattern = ELandPattern(i);
 		Z.Surface = R.Int("Surface"); Z.AirGravity = R.Num("AirGravity"); Z.Grip = R.Num("Grip");
-		Z.Scenery = R.Text("Scenery"); Z.Size = R.Num("Size");
 	});
 	return Result;
 }

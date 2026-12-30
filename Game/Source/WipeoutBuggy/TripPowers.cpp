@@ -90,16 +90,22 @@ void ARoadTrip::ChangeLand(float Dt)
 			TEXT("<  ") + Left.DisplayName + TEXT("     /     ") + Right.DisplayName + TEXT("  >");
 	}
 	FMapForces Forces;
+	float Through = 1.f;
+	const float Pool = Land->PoolShare(Mix, Land->Height(XY));
 	if (TripSettings::bPowers)
 	{
 		for (int32 i = 0; i < Mix.Num; ++i)
 		{
 			const FLandZone& Z = Land->AllZones()[Mix.Zone[i]];
-			Forces.Grip += Mix.Share[i] * (Z.Grip - 1.f);
+			Forces.Grip += Mix.Share[i] * (FMath::Lerp(Z.Grip, Z.PoolGrip, Pool) - 1.f);
 			Forces.AirGravity += Mix.Share[i] * (Z.AirGravity - 1.f);
 			if (Z.Name == "Ship") Forces.Pull.Y += Mix.Share[i] * 260.f * FMath::Sin(News.RoundSeconds * .85f);
-			if (Z.Name == "Airport") Forces.Carry.X += Mix.Share[i] * 490.;
 		}
+		const FVector2f Belt = Land->Belt(XY, Mix) * TripSettings::Belts * 100.f;
+		Forces.Carry = FVector(Belt.X, Belt.Y, 0.);
+		// A runway is for taking off.
+		if (State.GroundedWheels) Buggy->AddBoost(Dt * .3f * Land->Runway(XY, Mix));
+		if (Zone.Pattern == ELandPattern::Fields && State.GroundedWheels && Land->InField(XY)) Through = .86f;
 		TraitTime -= Dt;
 		if (Zone.Name == "Coast" && State.bBoosting && !bWasBoosting && TraitTime <= 0.f)
 		{
@@ -128,4 +134,7 @@ void ARoadTrip::ChangeLand(float Dt)
 	}
 	bWasBoosting = State.bBoosting;
 	Buggy->SetPlace(Forces);
+	Buggy->SetThrough(Through);
+	if (const int32 Trees = Ground->TakeKnocked()) Buggy->AddBoost(Trees * TripSettings::Knock);
+	StopStep(Dt);
 }
