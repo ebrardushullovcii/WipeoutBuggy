@@ -87,8 +87,9 @@ void FBuggySim::ResetMotion(const FVector& Vel, float SignedForward, bool bKeepS
 	Landings.Reset();
 }
 
-void FBuggySim::ResetAll()
+void FBuggySim::ResetAll(bool bForRound)
 {
+	bInRound = bForRound;
 	ResetMotion(FVector::ZeroVector, 0.f);
 	State.Boost = 0.f;
 	State.GroundPace = 1.f;
@@ -349,7 +350,8 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 				// Head-on, go the way the player steers, or else the shorter way round. A car that already runs along the wall keeps its way: steering at the
 				// wall would choose the way back there, and with the nose held against the wall it never gets round to it.
 				const float Lean = Going | (Normal ^ Wall);
-				const bool bSteers = FMath::Abs(In.Steer) > 0.2f && (HeadOn >= 90.f || FMath::Abs(Lean) < FMath::Sin(FMath::DegreesToRadians(HeadOn)));
+				const float Angle = SlideAngle();
+				const bool bSteers = FMath::Abs(In.Steer) > 0.2f && (Angle >= 90.f || FMath::Abs(Lean) < FMath::Sin(FMath::DegreesToRadians(Angle)));
 				WallSide = bSteers ? FMath::Sign(In.Steer * Pushing) * FMath::Sign(R | (Normal ^ Wall)) : Lean >= 0 ? 1.f : -1.f;
 			}
 			const FVector Round = (Normal ^ Wall) * WallSide;
