@@ -95,7 +95,7 @@ public:
 template <Num_ F> FVector operator*(F K, const FVector& V) { return V * K; }
 inline uint32 GetTypeHash(const FVector& V) { return HashCombine(HashCombine(GetTypeHash(V.X), GetTypeHash(V.Y)), GetTypeHash(V.Z)); }
 inline FVector2D::FVector2D(const FVector& V) : X(V.X), Y(V.Y) {} inline FVector3f::FVector3f(const FVector& V) : X(float(V.X)), Y(float(V.Y)), Z(float(V.Z)) {}
-struct FVector4 { double X, Y, Z, W; FVector4() : X(0), Y(0), Z(0), W(1) {} FVector4(double x, double y, double z, double w = 1.0) : X(x), Y(y), Z(z), W(w) {} FVector4(const FVector& V, double w = 1.0) : X(V.X), Y(V.Y), Z(V.Z), W(w) {} }; struct FVector4f { float X, Y, Z, W; FVector4f() : X(0), Y(0), Z(0), W(1) {} FVector4f(float x, float y, float z, float w = 1.f) : X(x), Y(y), Z(z), W(w) {} FVector4f(const FVector3f& V, float w = 1.f) : X(V.X), Y(V.Y), Z(V.Z), W(w) {} explicit FVector4f(const FVector4& V) : X(float(V.X)), Y(float(V.Y)), Z(float(V.Z)), W(float(V.W)) {} };
+struct FVector4 { double X, Y, Z, W; FVector4() : X(0), Y(0), Z(0), W(1) {} FVector4(double x, double y, double z, double w = 1.0) : X(x), Y(y), Z(z), W(w) {} FVector4(const FVector& V, double w = 1.0) : X(V.X), Y(V.Y), Z(V.Z), W(w) {} }; struct FVector4f { float X, Y, Z, W; FVector4f() : X(0), Y(0), Z(0), W(1) {} FVector4f(float x, float y, float z, float w = 1.f) : X(x), Y(y), Z(z), W(w) {} FVector4f(const FVector3f& V, float w = 1.f) : X(V.X), Y(V.Y), Z(V.Z), W(w) {} template <class C> requires requires(const C& c) { c.R; c.G; c.B; c.A; } explicit FVector4f(const C& c) : X(c.R), Y(c.G), Z(c.B), W(c.A) {} explicit FVector4f(const FVector4& V) : X(float(V.X)), Y(float(V.Y)), Z(float(V.Z)), W(float(V.W)) {} };
 inline FVector::FVector(const FVector4& V) : X(V.X), Y(V.Y), Z(V.Z) {}
 
 struct FRotator

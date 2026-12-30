@@ -7,6 +7,7 @@
 #include "GameModes.h"
 #include "RoundController.h"
 #include "TideBoard.h"
+#include "TideWorld.h"
 #include "GameSettings.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundWave.h"
@@ -95,8 +96,10 @@ FVector2f AMenuTest::Aimed(float X, float Y) const
 
 void AMenuTest::FillTide()
 {
+	// -TideBlind draws only the buttons. A whole game takes minutes then and not hours on a computer without a graphics card, and every click still goes through the real camera.
+	if (FParse::Param(FCommandLine::Get(), TEXT("TideBlind"))) SMenuScreens::bBlind = true;
 	if (Name == TEXT("tidetrip")) { FillTideTrip(); return; }
-	if (Name == TEXT("tidefilm") || Name == TEXT("tideworld")) { FillTideFilm(); return; }
+	if (Name == TEXT("tidefilm") || Name == TEXT("tideworld") || Name == TEXT("tideisles")) { FillTideFilm(); return; }
 	if (Name == TEXT("tidewin") || Name == TEXT("tidelose")) { FillTideGame(Name == TEXT("tidewin")); return; }
 	const auto Open = [this] { return Menu->Current() == EMenu::Defense && Menu->Defense.IsValid(); };
 	const auto Go = [this](FName Id) { return TFunction<void()>([this,Id] { Point(Id); Press(EKeys::Enter); }); };
@@ -148,11 +151,11 @@ void AMenuTest::FillTideTrip()
 	if (Leg++ == 0) Stops = {
 		{ TEXT("title"), 1.8f, [] { FGameModes::bShowUnfinished = true; }, [this] { return Menu->Current() == EMenu::Title; } },
 		{ TEXT("modes"), 1.3f, Go("Modes"), [this] { return Menu->Current() == EMenu::Modes; } },
-		{ TEXT("islands"), 1.8f, Go("TowerDefense"), [this] { return Menu->Current() == EMenu::Defense; } },
-		{ TEXT("never_left"), 600.f, Go("StartTide"), [] { return false; } }
+		{ TEXT("never_left"), 600.f, Go("TowerDefense"), [] { return false; } }
 	};
 	else if (Leg == 2) Stops = {
-		{ TEXT("there"), 6.f, [] {}, [this, In] { return In() && !Menu->Defense->bSetup; } },
+		{ TEXT("there"), 6.f, [] {}, [this, In] { return In() && Menu->Defense->bSetup; } },
+		{ TEXT("start"), 3.f, Go("StartTide"), [this, In] { return In() && !Menu->Defense->bSetup; } },
 		{ TEXT("pick"), 2.f, Click(1592, 189), [this, In] { return In() && Menu->Defense->Tool >= 0; } },
 		{ TEXT("built"), 4.f, Click(385, 365), [this, In] { return In() && Menu->Defense->Game.Towers.size() == 1; } },
 		{ TEXT("ask"), 1.f, [this] { Press(EKeys::Escape); }, [this] { return Menu->bAsking; } },
@@ -166,8 +169,8 @@ void AMenuTest::FillTideTrip()
 void AMenuTest::FillTideGame(bool bWin)
 {
 	struct FPlan { int Kind; float X, Y; };
-	static const FPlan Plan[] = { { Tide::Cannon, 590, 670 }, { Tide::Zap, 670, 350 }, { Tide::Ice, 760, 370 }, { Tide::Zap, 460, 380 }, { Tide::Light, 680, 650 },
-		{ Tide::Crab, 500, 650 }, { Tide::Whirlpool, 990, 640 }, { Tide::Zap, 520, 740 }, { Tide::Crab, 560, 370 }, { Tide::Light, 650, 740 } };
+	static const FPlan Plan[] = { { Tide::Cannon, 590, 670 }, { Tide::Zap, 670, 350 }, { Tide::Ice, 766, 370 }, { Tide::Zap, 460, 380 }, { Tide::Light, 688, 654 },
+		{ Tide::Crab, 492, 650 }, { Tide::Whirlpool, 990, 640 }, { Tide::Zap, 522, 746 }, { Tide::Crab, 560, 370 }, { Tide::Light, 652, 746 } };
 	int32 Difficulty = 0;
 	FParse::Value(FCommandLine::Get(), TEXT("TideLevel="), Difficulty);
 	// One win opens nothing yet but gives the first special rules, so that is what the tests look at.
@@ -229,31 +232,39 @@ void AMenuTest::FillTideGame(bool bWin)
 		{ TEXT("start"), .6f, Go("StartTide"), Fresh }
 	};
 	// Straight in the level: the title is in another one. -TideRush=10 lets the clock run that much faster, for a computer without a graphics card.
-	if (FTideBoard::Eye) Stops.RemoveAt(0, 2);
+	const bool bThere = Tide::InLevel(GetWorld());
+	if (bThere) Stops.RemoveAt(0, 2);
 	float Rush = 0;
 	FParse::Value(FCommandLine::Get(), TEXT("TideRush="), Rush);
-	const TFunction<void()> Turn = [Play, Board, Rush]
+	const TFunction<void()> Turn = [this, Play, Board, Rush]
 	{
 		Play();
-		if (FTideBoard* D = Board(); D && !D->bSetup) for (float T = 0; T < Rush * .1f && D->Game.State == Tide::Phase::Running; T += .1f) D->Game.Advance(.1f);
+		static double Told = 0;
+		if (FTideBoard* D = Board(); D && FPlatformTime::Seconds() - Told > 5)
+		{
+			Told = FPlatformTime::Seconds();
+			UE_LOG(LogTemp, Display, TEXT("TIDE: wave %d, state %d, %d towers, %d XP, %d lives, tool %d, chosen %d, page %d, cursor %.0f %.0f, card %d, asking %d"), D->Game.Wave, int(D->Game.State), int(D->Game.Towers.size()), int(D->Game.Coins), int(D->Game.Life), D->Tool, D->Selected, D->Page, D->Cursor.X, D->Cursor.Y, D->Card, int(Menu->bAsking));
+		}
+		// Through the board's own clock, so that it notices the end of a wave and of the game.
+		if (FTideBoard* D = Board(); D && !D->bSetup && Rush > 0 && D->Speed >= 3) D->Speed = 3 * Rush;
 	};
 	if (bWin)
 	{
 		for (const int Wave : { 3, 5, 10, 11, 15, 20 }) Stops.Add({ FString::Printf(TEXT("wave_%d"), Wave), 900.f, [this, Turn] { Always = Turn; }, During(Wave, 9.f), true, true });
 		Stops.Add({ TEXT("won"), 900.f, [] {}, [Board] { return Board() && Board()->Game.State == Tide::Phase::Won; }, false, true });
-		Stops.Add({ TEXT("stars"), 1.f, [this] { Always = nullptr; }, [Board, Difficulty] { const FTideBoard* D = Board(); return D && D->bSaved && D->Best[0][Difficulty] > 0 && D->Bendable(0); } });
+		Stops.Add({ TEXT("stars"), 12.f, [this] { Always = nullptr; }, [Board, Difficulty] { const FTideBoard* D = Board(); return D && D->bSaved && D->Best[0][Difficulty] > 0 && D->Bendable(0); } });
 	}
 	else
 	{
 		Stops.Add({ TEXT("lost"), 900.f, [this, Turn] { Always = Turn; }, [Board] { return Board() && Board()->Game.State == Tide::Phase::Lost; }, false, true });
-		Stops.Add({ TEXT("result"), 1.f, [this] { Always = nullptr; }, [Board] { const FTideBoard* D = Board(); return D && D->Game.Life == 0 && !D->Bendable(0); } });
+		Stops.Add({ TEXT("result"), 12.f, [this] { Always = nullptr; }, [Board] { const FTideBoard* D = Board(); return D && D->Game.Life == 0 && !D->Bendable(0); } });
 	}
 	Stops.Append({
 		{ TEXT("again"), .8f, [this] { Press(EKeys::Enter); }, Fresh },
 		{ TEXT("islands_after"), .8f, [this] { Press(EKeys::Escape); }, [Board, bWin] { return Board() && Board()->bSetup && Board()->Bendable(0) == bWin; } },
 		{ TEXT("home"), .7f, [this] { Press(EKeys::Escape); Press(EKeys::Escape); }, [this] { return Menu->Current() == EMenu::Title && !Menu->Defense; }, false }
 	});
-	if (FTideBoard::Eye) Stops.Pop(); // the way home is another level, see tidetrip
+	if (bThere) Stops.Pop(); // the way home is another level, see tidetrip
 }
 
 /** The film: the pages, a few towers by hand, then two late waves on two islands. What stands there then is given, not earned. */
@@ -306,7 +317,7 @@ void AMenuTest::FillTideFilm()
 		if (FTideBoard* D = Board()) for (int I = 0; I < int(D->Game.Towers.size()); ++I) if (D->Game.Ability(I) && D->Game.Towers[I].Ready <= 0 && N++ == Which % 2) { D->Unleash(*Menu, I); return; }
 		if (FTideBoard* D = Board()) D->Unleash(*Menu);
 	}); };
-	if (Name == TEXT("tideworld"))
+	if (Name == TEXT("tideworld") || Name == TEXT("tideisles"))
 	{
 		const auto On = [Board](float Seconds) { return TFunction<void()>([Board, Seconds] { if (auto* D = Board()) for (float S = 0; S < Seconds; S += .1f) D->Game.Advance(.1); }); };
 		const TSharedRef<int32> Calm = MakeShared<int32>(0);
@@ -320,6 +331,24 @@ void AMenuTest::FillTideFilm()
 			return ++*Calm > 60;
 #endif
 		};
+		if (Name == TEXT("tideisles"))
+		{
+			// Every island in the middle of a wave, one picture each. -TideFrom=3 -TideTo=6 takes only some.
+			int32 From = 0, To = Tide::Maps - 1;
+			FParse::Value(FCommandLine::Get(), TEXT("TideFrom="), From);
+			FParse::Value(FCommandLine::Get(), TEXT("TideTo="), To);
+			FTideBoard::bAll = true;
+			for (int32 I = From; I <= To; ++I) Stops.Append({
+				{ TEXT("pick"), 1.f, [Board, I] { if (auto* D = Board()) { D->bSetup = true; D->Island = I; D->Shelf = I / FTideBoard::PerPage; } }, Yes, false },
+				{ TEXT("start"), 1.f, Go("StartTide"), Yes, false },
+				{ TEXT("crew"), 1.5f, Crew(9, I % Tide::Heroes, 12 + I, 2.f), Yes, false },
+				{ TEXT("send"), 1.f, [this, Calm] { *Calm = 0; Press(EKeys::SpaceBar); }, Yes, false },
+				{ TEXT("on"), .5f, On(11), Yes, false },
+				{ TEXT("ready"), 600.f, [Calm, Board] { *Calm = 0; if (auto* D = Board()) D->bPaused = true; }, Ready, false, true },
+				{ FString::Printf(TEXT("isle_%d"), I), 3.f, [Board] { if (auto* D = Board()) D->bPaused = false; }, Yes }
+			});
+			return;
+		}
 		// Straight in the level of tower defense. -TideIsland=5 takes another island than the first.
 		int32 Which = 0;
 		FParse::Value(FCommandLine::Get(), TEXT("TideIsland="), Which);
