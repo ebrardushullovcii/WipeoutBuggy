@@ -30,14 +30,14 @@ ChasePull,1.35,times,How much harder the engine of a rival pulls that is CatchUp
 ChaseGrip,1.3,times,How much more it dares in bends then
 ChaseMistakes,0.4,share,How many of its mistakes are left then
 EaseMetres,60,m,Rivals this far ahead are down to SpeedFarAhead
-LostMetres,160,m,Rivals this far ahead stop taking it easy: the player lost more than a crash costs
+LostMetres,300,m,Rivals this far ahead stop taking it easy: the player lost more than a crash costs
 CarriedMost,2.5,times,Down the Drain: the flood carries rivals faster than they want to drive and they ease off for it. This is how much faster than wanted it may carry them before that ends. 1 switches it off
 PlaneHurry,0.9,share,Final Boarding Call: rivals wait for the player as in every race. But once reaching the plane before its door closes takes this share of what a rival's car can do it stops waiting and goes for the door. Without that the plane leaves without anybody in one race of five
 PlaneSpare,1,seconds,Final Boarding Call: such a rival drives just fast enough to be at the door this long before it closes. Whoever is on board before that is ahead of it. Below 0 switches the whole thing off
 SpeedChange,3.5,m/s²,How quickly a rival's top speed may change. Low hides the help
 PaceSeconds,5,seconds,The player's usual speed is measured over about this long. Crashes and stops don't count
-MistakeBack,0.6,share,After a crash or a stop the rivals ahead give back this much of the way the player lost
-MistakeMost,3,seconds,But never more than the player usually drives in this time. So standing around isn't worth more than one crash
+MistakeBack,0.8,share,After a crash or a stop the rivals ahead give back this much of the way the player lost
+MistakeMost,4,seconds,But never more than the player usually drives in this time. So standing around isn't worth more than one bad crash
 MistakePace,0.8,share,They drive at this share of the player's usual speed until it's given back. Those behind never slow down for it
 MistakeNew,5,seconds,After this long without trouble the next mistake counts anew
 HitLasts,8,seconds,A rival the player has hit doesn't chase for this long

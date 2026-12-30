@@ -114,17 +114,22 @@ void FRaceHunt::FollowPlayer(const FRacer* Me, float Clock, float Dt)
 	const float Speed = Along(*Me);
 	// Everything clearly slower than usual is trouble and no new habit. So somebody who stands still doesn't hold up the race.
 	const bool bTrouble = Me->Down > 0.f || Me->Fall > 0.f || Me->State().bSpinning || Speed < Normal * 0.55f;
+	const auto Pay = [&]
+	{
+		const float More = Clock > 4.f ? FMath::Min(FMath::Max(Normal - FMath::Max(Speed, 0.f), 0.f) * Dt * Num(TEXT("MistakeBack")), Normal * Num(TEXT("MistakeMost")) - Forgiven) : 0.f;
+		if (More > 0.f) { Owed += More; Forgiven += More; }
+	};
 	if (bTrouble)
 	{
 		// A part of the way a mistake costs comes back, and never more than a crash is worth. Whoever just stands there gets no more than that either.
 		if (Clean > Num(TEXT("MistakeNew"))) Forgiven = 0.f;
 		Clean = 0.f;
-		const float More = Clock > 4.f ? FMath::Min((Normal - FMath::Max(Speed, 0.f)) * Dt * Num(TEXT("MistakeBack")), Normal * Num(TEXT("MistakeMost")) - Forgiven) : 0.f;
-		if (More > 0.f) { Owed += More; Forgiven += More; }
+		Pay();
 	}
 	else
 	{
 		Clean += Dt;
+		if (Clean < 4.f && Forgiven > 0.f) Pay(); // getting back up to speed costs way too
 		Normal += (Speed - Normal) * (1.f - FMath::Exp(-Dt / FMath::Max(Num(TEXT("PaceSeconds")), 0.1f)));
 	}
 	Normal = FMath::Max(Normal, CarTop * Num(TEXT("PaceLeast")));
