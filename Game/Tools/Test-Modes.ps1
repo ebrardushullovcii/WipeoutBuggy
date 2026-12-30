@@ -61,10 +61,14 @@ if ($Only -in 'all', 'build') {
   & (Join-Path $PSScriptRoot 'Build.ps1') -Engine $Engine -Jobs $Jobs
 }
 if ($Only -in 'all', 'build', 'levels') {
+  Say 'Importing the pictures of both modes'
+  & (Join-Path $PSScriptRoot 'Import-Art.ps1') -Only screens -NoBlender -Engine $Engine
   Say 'Building the levels of both modes'
   & (Join-Path $PSScriptRoot 'Import-Art.ps1') -Only tide -NoBlender -Engine $Engine
   $log = Join-Path $Game 'Saved\Logs\BuildBlank.log'
   Wait-Tool (Start-Tool $exe @($Project, "-ExecutePythonScript=$(Join-Path $PSScriptRoot 'build_blank.py')", '-ini:Engine:[/Script/EngineSettings.GameMapsSettings]:EditorStartupMap=/Engine/Maps/Entry', '-unattended', '-nosplash', '-RenderOffscreen', '-nosound', "-abslog=$log") 'build-blank')
+  # An older level may still lie there, so the log has to be clean too.
+  if (Select-String -LiteralPath $log -Pattern 'LogPython: Error' -Quiet) { throw "Road Trip's level wasn't built. See $log" }
   foreach ($level in 'Tide', 'Blank') { if (-not (Test-Path "$content\Maps\$level.umap")) { throw "The level $level wasn't built. See Saved\Logs." } }
 }
 if ($Only -in 'all', 'look') {
