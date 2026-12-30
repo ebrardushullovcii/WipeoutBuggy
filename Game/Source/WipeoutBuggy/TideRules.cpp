@@ -54,11 +54,6 @@ namespace Tide
 		const int Rules = Twisted-1;
 		return { Order[D % Maps], D%7 == 6 ? 2 : D%7 < 2 ? 0 : 1, 1 + (D*5 + D/Maps) % Rules, unsigned(D)*2654435761u + 1 };
 	}
-	int Match::Culprit() const
-	{
-		const int* Most = std::max_element(Taken, Taken+Riders);
-		return *Most > 0 ? int(Most-Taken) : -1;
-	}
 	int Match::Blind() const
 	{
 		if (Towers.empty()) return -1;

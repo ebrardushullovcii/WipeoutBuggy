@@ -222,7 +222,7 @@ namespace Tide
 			if (U.Health <= 0) { if (Fall(U)) { EffectAt(Cue::Pop,U.Pos,U.Pos,U.Type,.39f); U.Lost = 2; } }
 			else if (U.Along >= Roads[U.Way].Length && !Rescue(U))
 			{
-				if (!Tune.Invincible) { Life = std::max(0,Life-Visitors[U.Type].Leak); Taken[U.Type] += Visitors[U.Type].Leak; }
+				if (!Tune.Invincible) Life = std::max(0,Life-Visitors[U.Type].Leak);
 				EffectAt(Cue::Leak,U.Pos,U.Pos,U.Type,.6f);
 				U.Lost = 2;
 			}

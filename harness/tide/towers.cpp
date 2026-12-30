@@ -148,7 +148,7 @@ namespace
 			G.Coins = 1000;
 			Want(G.Hire(0,{ 462,350 }) == 0 && G.Towers[0].Level == 2 && G.Towers[0].Strong > 1, "souvenirs help heroes and towers");
 			for (auto* M : { &P, &G }) { M->Skip(20); M->Life = 1; M->Only(Surfer,3); for (int S = 0; S < 400 && M->State == Phase::Running && !M->Spent; ++S) M->Advance(.1); }
-			Want(P.State == Phase::Lost && P.Culprit() == Surfer && P.Taken[Surfer] == 1, "a lost game says who did it");
+			Want(P.State == Phase::Lost, "without the life ring the game is lost");
 			Want(G.Spent || G.State == Phase::Ready, "the life ring saves the tank once");
 		}
 		for (int D = 0; D < 400; ++D)

@@ -194,9 +194,6 @@ namespace Tide
 		void Begin(int Which, int Difficulty, int Special = 0, unsigned Seed = 77);
 		const Twist& Rule() const { return Twists[Play]; }
 		bool Owns(Gift G) const { return (Tune.Gifts >> int(G) & 1) != 0; }
-		/** Lives each kind of rider has taken, and who took the most: their tip is the advice after a lost game. -1 for nobody. */
-		int Taken[Riders] = {};
-		int Culprit() const;
 		/** Somebody in the next wave whom no tower here can hit yet, or -1. */
 		int Blind() const;
 		/** The life ring has been used. */

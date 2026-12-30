@@ -187,7 +187,7 @@ namespace Tide
 		case Melon:
 			if (U.Throws < 1 || U.Throws >= 5) break;
 			++U.Throws; U.Trick = 4;
-			if (!Tune.Invincible) { Life = std::max(0,Life-1); ++Taken[Melon]; }
+			if (!Tune.Invincible) Life = std::max(0,Life-1);
 			EffectAt(Cue::Shot,U.Pos,Roads[U.Way].Nodes.back(),Ramp,.6f);
 			EffectAt(Cue::Leak,Roads[U.Way].Nodes.back(),Roads[U.Way].Nodes.back(),U.Type,.6f);
 			break;
