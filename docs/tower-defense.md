@@ -2,6 +2,8 @@
 
 **Being built by agents since 30 December 2026. Hidden until it's worth showing.** A mode of its own in the same game: a small island from above, no car, and surfers who follow one path to the tank. It uses the game's towers, surfers, bosses and merged towers, with its own prices and numbers. The usual rounds and races know nothing of it.
 
+**It's shown in the real world,** in a level of its own (`/Game/Maps/Tide`, made by `Import-Art.ps1 -Only tide`). The rules (`Tide::Match`) run on a board of 1920 by 1080, one unit of it is 12 cm. `TideWorld` holds the camera, the rings and placing, `TideLand` builds the island with the coast's paint, plants and sea, and `TideCrew` moves the game's own towers, tank and surfers. Without that level, and in the browser, the board is painted flat.
+
 **To play it:** F1, page **Game modes**, switch on "The menu also shows game modes that aren't finished". Then **Other ways to play** stands on the title.
 
 | | Mouse and keyboard | Gamepad |
@@ -51,4 +53,5 @@ cd harness/tideweb && make -j4 && python3 pack.py    # out/tide.html
 node play.js out/tide.html /tmp/game 3 1 7            # island 3, Medium, the seventh random player
 ```
 
+- **Pictures of an island:** start `/Game/Maps/Tide` with `-MenuTest=tideworld -MenuTag=name`, and `-TideIsland=5` for another one. It puts up twelve towers and starts wave 14.
 - **Tests in the real game:** `Test-Menus.ps1 -Tests tide,tidewin,tidelose` builds and merges, wins a whole game with mouse and keys, and loses one.

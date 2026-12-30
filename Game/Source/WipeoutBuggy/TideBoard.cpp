@@ -26,6 +26,7 @@ bool FTideBoard::Start(UWorld* World)
 {
 	const ARoundController* Controller = World ? Cast<ARoundController>(World->GetFirstPlayerController()) : nullptr;
 	if (!Controller || !Controller->Menu() || Controller->Menu()->Current() != EMenu::Modes) return false;
+	if (Away && Away(World)) return true;
 	Controller->Menu()->Open(EMenu::Defense);
 	return true;
 }
@@ -327,7 +328,7 @@ void FTideBoard::Listen(SMenuScreens& M, float Seconds)
 void FTideBoard::Begin(int Which, int Difficulty, int Rule, unsigned Luck, int Carry)
 {
 	Seed = Luck ? Luck : unsigned(FMath::RandRange(1,1000000));
-	Island = Which; Level = Difficulty;
+	Island = Which; Level = Difficulty; ++Games;
 	Gifts = Carry >= 0 ? unsigned(Carry) : Day >= 0 ? 0u : Tide::Earned(AllStars());
 	View = EView::Islands; Ringed = 0; Newest = -1;
 	Game.Tune = Settings; Game.Tune.Gifts = Taken();
@@ -394,7 +395,7 @@ void FTideBoard::Update(SMenuScreens& M, float Dt)
 void FTideBoard::PointAt(SMenuScreens& M)
 {
 	bStick = false;
-	Cursor = { M.MouseAt.X - (M.W-1920)*.5f, M.MouseAt.Y };
+	Cursor = Eye ? Eye->Under(M.MouseAt) : Tide::Point{ M.MouseAt.X - (M.W-1920)*.5f, M.MouseAt.Y };
 }
 
 void FTideBoard::Step(FVector2f D)
@@ -480,7 +481,7 @@ void FTideBoard::Back(SMenuScreens& M)
 {
 	if (bRules) { bRules = false; M.Spots.Focus("Rules"); return; }
 	if (bSetup && View != EView::Islands) { M.Spots.Focus(View == EView::Today ? "Today" : "Souvenirs"); View = EView::Islands; return; }
-	if (bSetup) { M.Open(EMenu::Modes); M.Spots.Focus("TowerDefense"); return; }
+	if (bSetup) { if (Home && M.Owner.IsValid() && Home(M.Owner->GetWorld())) return; M.Open(EMenu::Modes); M.Spots.Focus("TowerDefense"); return; }
 	if (bMerge) { bMerge = false; return; }
 	if (Selected >= 0 || Tool >= 0) { Selected = Tool = -1; return; }
 	if (Game.Finished() || (!Game.Wave && Game.Towers.empty())) { bSetup = true; M.Spots.Focus("StartTide"); return; }

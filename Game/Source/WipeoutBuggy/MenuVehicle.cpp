@@ -17,6 +17,7 @@
 #include "Engine/World.h"
 #include "Misc/App.h"
 #include "NewCarLooks.h"
+#include "ShownCar.h"
 #include "UObject/StrongObjectPtr.h"
 #include "UnrealClient.h"
 
@@ -45,11 +46,10 @@ struct FMenuVehicle
 	~FMenuVehicle() { Clear(); }
 
 	// No controller, driving, collisions, weapons or changes to the car in the round.
-	void Sit(UWorld* World)
+	static ABuggyPawn* Make(UWorld* World, FName Car, FName Driver, const FTransform& Stand)
 	{
-		const FTransform Stand(FVector(0, 0, 16000));
 		ABuggyPawn* Model = World->SpawnActorDeferred<ABuggyPawn>(ABuggyPawn::StaticClass(), Stand, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
-		if (!Model) return;
+		if (!Model) return nullptr;
 		Model->bPortrait = true;
 		Model->SetActorEnableCollision(false);
 		Model->Hull->SetSimulatePhysics(false);
@@ -68,7 +68,13 @@ struct FMenuVehicle
 		Model->MoveParts(0.f);
 		Model->Driver->TickAnimation(.1f, false);
 		Model->Driver->RefreshBoneTransforms();
+		return Model;
+	}
 
+	void Sit(UWorld* World)
+	{
+		ABuggyPawn* Model = Make(World, Car, Driver, FTransform(FVector(0, 0, 16000)));
+		if (!Model) return;
 		Sitting = Model;
 		for (UActorComponent* C : Model->GetComponents())
 			if (UPrimitiveComponent* Part = Cast<UPrimitiveComponent>(C)) Part->SetVisibleInSceneCaptureOnly(true);
@@ -159,6 +165,13 @@ struct FMenuVehicle
 		Shot.Brush.DrawAs = ESlateBrushDrawType::Image;
 	}
 };
+
+ABuggyPawn* FShownCar::Make(UWorld* World, FName Car, FName Driver, const FTransform& Stand)
+{
+	ABuggyPawn* Model = FMenuVehicle::Make(World, Car, Driver, Stand);
+	if (Model) FFirstLook::Wear(*Model, 2.f);
+	return Model;
+}
 #endif
 
 void FTitleCar::Prepare(UWorld* World, FName Car, FName Driver, bool bSide)

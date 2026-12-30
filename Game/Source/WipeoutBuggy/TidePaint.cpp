@@ -494,7 +494,11 @@ void FTideBoard::Little(const FPainter& P, int Which, FVector2f At, float Size)
 
 void FTideBoard::Choose(SMenuScreens& M, FPainter& P, float X)
 {
-	M.Backdrop(P,TEXT("overview"),true,.42f);
+	// In its own level the island that was picked is right there, behind the names. Other pages lie over it.
+	const bool bLive = Eye && !bRules && View == EView::Islands;
+	if (!Eye) M.Backdrop(P,TEXT("overview"),true,.42f);
+	else if (!bLive) P.Fill({0,0},{M.W,M.H},Hex(0x0E1B28,.72f));
+	else { P.Fill({0,0},{M.W,112},Hex(0x0E1B28,.5f)); P.Fill({0,640},{M.W,M.H-640},Hex(0x0E1B28,.62f)); }
 	if (bRules) { Rules(M,P,X); return; }
 	if (View == EView::Souvenirs) { ShowShelf(M,P,X); return; }
 	if (View == EView::Today) { ShowDay(M,P,X); return; }
@@ -508,11 +512,22 @@ void FTideBoard::Choose(SMenuScreens& M, FPainter& P, float X)
 		const int I = Shelf*PerPage + K;
 		if (I >= Tide::Maps) break;
 		const Tide::Island& Isle = Tide::Islands[I];
-		const FVector2f At(X+114+572*(K%3),150+290*(K/3)), Size(544,262);
+		const FVector2f At = bLive ? FVector2f(X+104+286*K,696) : FVector2f(X+114+572*(K%3),150+290*(K/3)), Size = bLive ? FVector2f(274,112) : FVector2f(544,262);
 		const FName Id(*FString::Printf(TEXT("Island%d"),I));
 		const bool Yes = Unlocked(I), Picked = Island == I;
 		if (M.On(Id)) P.FocusRing(At,Size);
 		P.Plate(Picked ? EPlate::Mustard : EPlate::Navy,At,Size);
+		if (bLive)
+		{
+			const FLinearColor Text = Picked ? Ink : Cream;
+			Fitted(P,UTF8_TO_TCHAR(Isle.Name),{At.X+137,At.Y+13},244,EFont::Sign,28,Text);
+			P.Fill({At.X+18,At.Y+62},{108,34},Hex(Badge[int(Isle.Hardness)]),17);
+			P.Text(Tiers[int(Isle.Hardness)],{At.X+72,At.Y+64},EFont::ExtraBold,22,Ink,EAlign::Center);
+			if (Yes) for (int S = 0; S < 3; ++S) P.Star({At.X+162+S*38,At.Y+79},16,S < Best[I][Level] ? (Picked ? Cream : Mustard) : Hex(0x0E1B28,Picked ? .28f : .75f));
+			else { M.Lock(P,{At.X+151,At.Y+79},17); P.Text(FString::Printf(TEXT("Win %d more"),Isle.Opens-Won),{At.X+172,At.Y+65},EFont::Bold,21,Text); }
+			M.Add(Id,At,Size,[this,I,&M,Yes,Id] { if (Yes) { Island = I; M.Sound(TEXT("ui_click"),3); } else M.Shake(Id); },true);
+			continue;
+		}
 		const FVector2f Map = At+FVector2f(18,18), Wide(318,226);
 		Little(P,I,Map);
 		const FLinearColor C = Picked ? Ink : Cream;
@@ -535,14 +550,14 @@ void FTideBoard::Choose(SMenuScreens& M, FPainter& P, float X)
 	{
 		const int To = Shelf + Way;
 		if (To < 0 || To >= Pages) continue;
-		M.Button(P,Way<0?"ShelfBack":"ShelfNext",EPlate::Teal,{Way<0?X+22:X+1824,384},{74,84},Way<0?TEXT("<"):TEXT(">"),40,[this,To] { Shelf = To; },nullptr,true);
+		M.Button(P,Way<0?"ShelfBack":"ShelfNext",EPlate::Teal,{Way<0?X+20:X+1826,bLive?710.f:384.f},{74,84},Way<0?TEXT("<"):TEXT(">"),40,[this,To] { Shelf = To; },nullptr,true);
 	}
 	FString Line = FString(UTF8_TO_TCHAR(Tide::Islands[Island].Name)) + TEXT(":  ") + UTF8_TO_TCHAR(Tide::Islands[Island].Line);
 	if (Farthest[Island][Level] > 0) Line += FString::Printf(TEXT("  Farthest: wave %d."),Farthest[Island][Level]);
-	P.Text(Line,{X+960,732},EFont::ExtraBold,31,Cream,EAlign::Center,4);
+	P.Text(Line,{X+960,bLive?649.f:732.f},EFont::ExtraBold,bLive?28.f:31.f,Cream,EAlign::Center,4);
 	for (int D = 0; D < Tide::Levels; ++D)
 	{
-		const FVector2f At(X+404+D*377,790), Size(354,96);
+		const FVector2f At(X+404+D*377,bLive?819.f:790.f), Size(354,92);
 		const FName Id(*FString::Printf(TEXT("Level%d"),D));
 		if (M.On(Id)) P.FocusRing(At,Size);
 		P.Plate(D==Level?EPlate::Teal:EPlate::Cream,At,Size);
@@ -770,10 +785,14 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 {
 	const float X = (M.W-1920)*.5f;
 	if (bSetup) { Choose(M,P,X); return; }
-	P.Fill({0,0},{M.W,M.H},Navy);
-	const FPainter Scene = P.Group({X,0},{1920,1080});
-	Board(Scene);
-	P.Layer = Scene.Layer;
+	if (Eye) { Eye->Over(*this,P); ++P.Layer; }
+	else
+	{
+		P.Fill({0,0},{M.W,M.H},Navy);
+		const FPainter Scene = P.Group({X,0},{1920,1080});
+		Board(Scene);
+		P.Layer = Scene.Layer;
+	}
 	const bool Over = Game.Finished();
 	if (!Over) M.Add("Island",{X+35,113},{1410,848},[this,&M] { PointAt(M); Place(M); },true);
 	const auto Bar = [this,&M,&P,X,Over](FName Id, float Start, float Width, EPlate Kind, const FString& Words, TFunction<void()> Act)
