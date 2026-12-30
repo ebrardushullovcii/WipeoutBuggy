@@ -55,7 +55,35 @@ discs.geometry.setAttribute('solid', solidity); discs.setColorAt(0, new THREE.Co
 
 // ---- the game
 const wasm = await get('trip.wasm'), game = await window.Trip({ wasmBinary: wasm, print: t => console.log(t), printErr: t => console.warn(t) }), N = 'number', trip = {};
-for (const [n, r, a] of [['open', N, [N, N]], ['step', N, [N, N, N, N, N]], ['key', N, ['string']], ['do', null, [N, N]], ['set', null, [N, N]], ['head', N, []], ['people', N, [N]], ['things', N, [N]], ['bits', N, [N]], ['dangers', N, [N]], ['land', N, [N, N, N]], ['humps', N, [N, N, N]], ['sights', N, [N]], ['fell', N, [N]], ['text', 'string', []], ['names', N, []], ['name', 'string', [N]], ['robot', null, [N]], ['sounds', 'string', []], ['hum', N, [N, N]], ['hits', N, [N]], ['book', 'string', []], ['pick', N, ['string', 'string']], ['buy', N, ['string']], ['send', null, ['string']], ['keep', 'string', ['string', N]]]) if (game['_trip_' + n]) trip[n] = game.cwrap('trip_' + n, r, a);
+// One line each, so that branches that add one don't get in each other's way.
+for (const [n, r, a] of [
+	['open', N, [N, N]],
+	['step', N, [N, N, N, N, N]],
+	['key', N, ['string']],
+	['do', null, [N, N]],
+	['set', null, [N, N]],
+	['head', N, []],
+	['people', N, [N]],
+	['things', N, [N]],
+	['bits', N, [N]],
+	['dangers', N, [N]],
+	['land', N, [N, N, N]],
+	['humps', N, [N, N, N]],
+	['sights', N, [N]],
+	['fell', N, [N]],
+	['text', 'string', []],
+	['names', N, []],
+	['name', 'string', [N]],
+	['robot', null, [N]],
+	['sounds', 'string', []],
+	['hum', N, [N, N]],
+	['hits', N, [N]],
+	['book', 'string', []],
+	['pick', N, ['string', 'string']],
+	['buy', N, ['string']],
+	['send', null, ['string']],
+	['keep', 'string', ['string', N]],
+]) if (game['_trip_' + n]) trip[n] = game.cwrap('trip_' + n, r, a);
 const land = makeLand(scene, await get('scenery.bin'), await get('scenery.json', 'json'), game, trip), follow = land.follow;
 // ---- numbers above whoever gets hit, and arrows at the edge for a boss, a prize or a chest that is out of sight
 const over = $('over'), pen = over.getContext('2d'), pops = [], popOf = new Map(), spot = new THREE.Vector3(); let numbers = true;
