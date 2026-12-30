@@ -406,6 +406,21 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 
 	// ---- towers
 	const AFinds* Finds = AFinds::Of(&R);
+	const double AtSave = R.Surfers->Clock();
+	const auto KeepTower = [&R, AtSave](const ATowerActor& T, const TSharedRef<FJsonObject>& Row)
+	{
+		Row->SetNumberField(TEXT("slot"), T.Index);
+		Row->SetNumberField(TEXT("cooldown"), T.Cooldown);
+		Row->SetNumberField(TEXT("charge"), T.Charge);
+		Row->SetBoolField(TEXT("released"), T.bReleased); Row->SetBoolField(TEXT("beam"), T.bBeamOn);
+		if (T.RainUntil > AtSave) Row->SetNumberField(TEXT("rain"), T.RainUntil - AtSave);
+		if (T.ParkTime > 0.f) Row->SetNumberField(TEXT("park"), T.ParkTime);
+		if (T.IsBroken()) Row->SetNumberField(TEXT("outTime"), T.OutTime);
+		if (const float* Done = R.News.DamageByTowerIndex.Find(T.Index)) Row->SetNumberField(TEXT("damage"), *Done);
+		const auto Timers = MakeShared<FJsonObject>();
+		for (const auto& Pair : T.Timers) if (Pair.Value > AtSave) Timers->SetNumberField(Pair.Key.ToString(), Pair.Value - AtSave);
+		if (!Timers->Values.IsEmpty()) Row->SetObjectField(TEXT("timers"), Timers);
+	};
 	FList All, Merges;
 	TMap<const ATowerActor*, int32> Places;
 	for (const ATowerActor* T : R.Towers)
@@ -413,6 +428,7 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 		if (!T || !T->Info || !T->Site || MergedTowers::IsMerged(*T)) continue; // the two inside are kept, and who belongs together
 		Places.Add(T, All.Num());
 		const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
+		KeepTower(*T, One);
 		Put(One, TEXT("kind"), T->Info->Name); PutPlace(One, T->Site->Where);
 		if (T->Site->bAdded)
 		{
@@ -462,6 +478,7 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 		const int32* One = Places.Find(Act->Part(First)); const int32* Two = Places.Find(Act->Part(1 - First));
 		if (!One || !Two) continue;
 		const TSharedRef<FJsonObject> Pair = MakeShared<FJsonObject>();
+		KeepTower(*T, Pair);
 		Pair->SetNumberField(TEXT("one"), *One); Pair->SetNumberField(TEXT("two"), *Two);
 		Pair->SetNumberField(TEXT("dice"), T->Dice.GetCurrentSeed());
 		BagTowers.Add(T, All.Num() + Merges.Num());
@@ -495,6 +512,16 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 			const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
 			Put(One, TEXT("name"), C.Name); One->SetNumberField(TEXT("level"), C.Level);
 			if (C.bEvolved) Put(One, TEXT("evolvedFor"), float(Load.Clock - C.Since));
+			if (const auto* Gun = R.Weapons->Guns.Find(C.Name))
+			{
+				const double Now = R.Surfers->Clock();
+				One->SetNumberField(TEXT("nextShot"), Gun->Next - Now);
+				One->SetNumberField(TEXT("firedAgo"), Now - Gun->Fired);
+				One->SetNumberField(TEXT("bornAgo"), Now - Gun->Born);
+				One->SetNumberField(TEXT("interval"), Gun->Every);
+				One->SetNumberField(TEXT("shots"), R.Weapons->Shots.FindRef(C.Name));
+				One->SetNumberField(TEXT("hits"), R.Weapons->Hits.FindRef(C.Name));
+			}
 			if (const int32 Born = R.Weapons->BornIn(C.Name); Born >= 0) One->SetNumberField(TEXT("bornWave"), Born);
 			L.Add(MakeShared<FJsonValueObject>(One));
 		}
@@ -726,12 +753,44 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 		if (const FName N = RoundFile::Word(One, TEXT("name")); FCarried* C = Load.Weapons.FindByPredicate([N](const FCarried& X) { return X.Name == N; }))
 		{
 			if (C->bEvolved) C->Since = Load.Clock - Num(One, TEXT("evolvedFor"), 0.0, 100000.0);
+			if (auto* Gun = R.Weapons->Guns.Find(N); Gun && One->HasField(TEXT("nextShot")))
+			{
+				Gun->Next = Now + Num(One, TEXT("nextShot"), -1e8, 10000.);
+				Gun->Fired = Now - Num(One, TEXT("firedAgo"), 0., 1e8, 100.);
+				Gun->Born = Now - Num(One, TEXT("bornAgo"), 0., 1e8, 100.);
+				Gun->Every = Num(One, TEXT("interval"), .001, 10000., 1.);
+				if (const int32 Shots = Whole(One, TEXT("shots"))) R.Weapons->Shots.Add(N, Shots);
+				if (const int32 Hits = Whole(One, TEXT("hits"))) R.Weapons->Hits.Add(N, Hits);
+			}
 			R.Weapons->SetBornIn(N, Whole(One, TEXT("bornWave"), 100000, 0, R.WaveNow));
 		}
 
 	// ---- towers. One that has no place or no kind any more gives its XP back
 	int64 Back = 0;
 	TGuardValue<bool> Both(AEndless::bBothPaths, true); // and what is built stays built, whatever F1 says by now
+	// A pair is built last, but may have fired before several later towers. Restore their
+	// original order only for a complete permutation. Old and damaged lists keep build order.
+	TMap<int32, ATowerActor*> Slots;
+	TMap<ATowerActor*, float> Damage;
+	const auto RestoreTower = [Now, &Slots, &Damage](ATowerActor& T, const TSharedPtr<FJsonObject>& Row)
+	{
+		const int32 Slot = Whole(Row, TEXT("slot"), MostTowersRead * 2, INDEX_NONE, INDEX_NONE);
+		if (Slot >= 0) Slots.Add(Slot, &T);
+		if (Row->HasField(TEXT("damage"))) Damage.Add(&T, Num(Row, TEXT("damage"), 0., 1e15));
+		T.Cooldown = Num(Row, TEXT("cooldown"), -1e8, 10000., T.Cooldown);
+		T.Charge = Num(Row, TEXT("charge"), 0., 1e6);
+		T.bReleased = Yes(Row, TEXT("released")); T.bBeamOn = Yes(Row, TEXT("beam"));
+		if (Row->HasField(TEXT("rain"))) T.RainUntil = Now + Num(Row, TEXT("rain"), 0., 10000.);
+		T.ParkTime = Num(Row, TEXT("park"), 0., 10000.);
+		T.OutTime = Num(Row, TEXT("outTime"), 0., 1e8);
+		if (const auto Timers = Part(Row, TEXT("timers"))) for (const auto& Timer : Timers->Values)
+		{
+			if (T.Timers.Num() >= 128) break;
+			const FString Name(Timer.Key);
+			if (!Name.IsEmpty() && Name.Len() < NAME_SIZE)
+				T.Timers.Add(FName(*Name), Now + Num(Timers, *Name, 0., 10000.));
+		}
+	};
 	TArray<ATowerActor*> Here; // in the order of the file, with holes
 	for (const TSharedPtr<FJsonObject>& One : Parts(O, TEXT("towers")))
 	{
@@ -775,6 +834,7 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 		T->Earned = (float)Num(One, TEXT("earned"), 0.0, 1e9); T->EarnedAtWaveStart = (float)Num(One, TEXT("earnedAtStart"), 0.0, 1e9); T->EarnedLastWave = (float)Num(One, TEXT("earnedLast"), 0.0, 1e9);
 		if (Yes(One, TEXT("out"))) { T->Health = 0.f; T->HurtTower(1.f); }
 		else T->Health = (float)Num(One, TEXT("health"), 1.0, T->MaxHealth, T->MaxHealth);
+		RestoreTower(*T, One);
 		if (T->Character()) T->Character()->PutBack((float)Num(One, TEXT("saved"), 0.0, 1e6)); // last, because the bank spills half when it is knocked out
 	}
 	TArray<ATowerActor*> Joined; // in the order of the file, with holes
@@ -784,8 +844,17 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 		const int32 One = Whole(Pair, TEXT("one"), Here.Num() - 1, -1, -1), Two = Whole(Pair, TEXT("two"), Here.Num() - 1, -1, -1);
 		ATowerActor* Made = One != Two && Here.IsValidIndex(One) && Here.IsValidIndex(Two) && Here[One] && Here[Two] ? MergedTowers::Merge(R, *Here[One], *Here[Two], true) : nullptr;
 		if (Made) Made->Dice.Initialize(Whole(Pair, TEXT("dice"), MAX_int32, MIN_int32, Made->Dice.GetCurrentSeed()));
+		if (Made) RestoreTower(*Made, Pair);
 		Joined.Add(Made);
 	}
+	bool bComplete = Slots.Num() == R.Towers.Num();
+	for (int32 i = 0; bComplete && i < R.Towers.Num(); ++i) bComplete = Slots.Contains(i);
+	if (bComplete) for (int32 i = 0; i < R.Towers.Num(); ++i)
+	{
+		R.Towers[i] = Slots[i];
+		R.Towers[i]->Index = i;
+	}
+	for (const auto& Pair : Damage) R.News.DamageByTowerIndex.Add(Pair.Key->Index, Pair.Value);
 	R.LinkTowers();
 	{
 		// The same numbers as in Picture(): the file's towers with their holes, then the merged ones. The round's own list has another order as soon as one was merged.
@@ -1107,13 +1176,17 @@ void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
 	if (Yes(M, TEXT("fights")))
 	{
 		const int32 DiceWas = R.Dice.GetCurrentSeed(), LootDiceWas = R.Chests->Dice.GetCurrentSeed();
-		TArray<TPair<float, float>> EarnedWas;
-		EarnedWas.Reserve(R.Towers.Num());
-		for (const ATowerActor* T : R.Towers) EarnedWas.Add(T ? TPair<float, float>(T->EarnedAtWaveStart, T->EarnedLastWave) : TPair<float, float>(0.f, 0.f));
+		struct FBefore { ATowerActor* Tower; float Start, Earned, Charge; double Rain; bool bReleased, bBeam; };
+		TArray<FBefore> Before;
+		for (ATowerActor* T : R.Towers) if (T) Before.Add({ T, T->EarnedAtWaveStart, T->EarnedLastWave, T->Charge, T->RainUntil, T->bReleased, T->bBeamOn });
 		R.StartWave();
 		R.Dice.Initialize(DiceWas); R.Chests->Dice.Initialize(LootDiceWas);
-		for (int32 i = 0; i < R.Towers.Num() && i < EarnedWas.Num(); ++i)
-			if (ATowerActor* T = R.Towers[i]) { T->EarnedAtWaveStart = EarnedWas[i].Key; T->EarnedLastWave = EarnedWas[i].Value; }
+		for (const FBefore& B : Before)
+		{
+			B.Tower->EarnedAtWaveStart = B.Start; B.Tower->EarnedLastWave = B.Earned;
+			B.Tower->Charge = B.Charge; B.Tower->RainUntil = B.Rain;
+			B.Tower->bReleased = B.bReleased; B.Tower->bBeamOn = B.bBeam;
+		}
 		const double Since = Num(M, TEXT("seconds"), 0.0, 10000.0);
 		R.WaveClock = R.News.WaveStarted = Now - Since;
 		if (Has(M, TEXT("shield"))) R.bShield = Yes(M, TEXT("shield"));

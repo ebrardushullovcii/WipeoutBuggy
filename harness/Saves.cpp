@@ -64,6 +64,7 @@
 #include "TankHats.h"
 #include "TowerAct.h"
 #include "TowerActor.h"
+#include "TowerSquares.h"
 #include "Endless.h"
 #include "TowerSale.h"
 #include "RoundTest.h"
@@ -2624,6 +2625,50 @@ namespace
 	}
 
 	/** A round saved before towers had savings, with a free upgrade waiting and more in the bar, and one saved with a goal. */
+	static void TestContinueFiringClocks(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenCoastNormal(TempDir("firing_clocks"), P);
+		if (!R || !P) { Expect(false, "opened Coast"); return; }
+		R->SkipTo(6);
+		R->Xp = 50000;
+		auto Build = [&](FName Kind, bool Special)
+		{
+			for (int32 i = 0; i < R->Roads.Sites.Num(); ++i)
+				if (!Special || TowerSquares::Of(R->Roads.Sites[i]) != TowerSquares::None)
+					if (ATowerActor* T = R->Build(i, Kind)) return T;
+			return (ATowerActor*)nullptr;
+		};
+		auto* A = Build("WaterCannon", true);
+		auto* B = Build("Freezer", false);
+		auto* Pair = A && B ? MergedTowers::Merge(*R, *A, *B, true) : nullptr;
+		auto* Later = Build("LightningTower", false);
+		if (!Pair || !Later || !Pair->Squares) { Expect(false, "merged on a special square, then built a third tower"); return; }
+		const int32 Slot = Pair->Index, Bonus = Pair->Squares;
+		Pair->Cooldown = 1.75f;
+		Pair->Every("test", 3.125f);
+		R->News.DamageByTowerIndex.Add(Slot, 53.75f);
+		Later->ParkTime = .875f;
+		const FName Gun = R->Arms()->Load.Weapons[0].Name;
+		if (!R->Arms()->Guns.Contains(Gun)) { Expect(false, "mounted starter"); return; }
+		R->Arms()->Guns[Gun].Next = R->Crowd()->Clock() + .375;
+		KeepNow(*R, *P);
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().Load(*R, *P), "loaded tower clocks");
+		Pair = R->Tower(Slot);
+		if (!Pair || !MergedTowers::IsMerged(*Pair)) { Expect(false, "the pair keeps its place in the firing order"); return; }
+		Expect(Pair->Squares == Bonus && Pair->Index == Slot && R->News.DamageByTowerIndex.FindRef(Slot) == 53.75f, "same square, damage and index");
+		Expect(Pair->Cooldown == 1.75f && !Pair->Every("test", 5.f) && Pair->Timers.FindRef("test") == R->Crowd()->Clock() + 3.125, "no early special or delayed first shot");
+		Expect(R->Tower(Slot + 1) && R->Tower(Slot + 1)->ParkTime == .875f, "partial drive repair");
+		Expect(R->Arms()->Guns.FindRef(Gun).Next == R->Crowd()->Clock() + .375, "starter fires at the same time");
+		R->StartWave();
+		Pair->Charge = .625f; Pair->bReleased = Pair->bBeamOn = true; Pair->RainUntil = R->Crowd()->Clock() + 2.;
+		const auto Moment = ParseJson(ToJsonStr(FRoundSave::Snap(*R, *P)));
+		Expect(Moment && FRoundSave::Get().LoadOther(*R, *P, Moment.ToSharedRef()), "loaded charge in a fight");
+		Pair = R->Tower(Slot);
+		Expect(Pair && Pair->Charge == .625f && Pair->bReleased && Pair->bBeamOn && Pair->RainUntil == R->Crowd()->Clock() + 2., "starting the restored wave kept the charge");
+	}
+
 	static void TestContinueTowerSavings(const std::string&)
 	{
 		const std::string Dir = TempDir("cont_savings");
@@ -4830,6 +4875,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "continue_rng_and_mainroad_preserved", true, TestContinueRngAndMainRoadPreserved },
 		{ "continue_weapon_bornwave_and_finds", true, TestContinueWeaponBornWaveAndFinds },
 		{ "continue_rested_merges_and_iceage", true, TestContinueRestedMergesAndIceAge },
+		{ "continue_firing_clocks", true, TestContinueFiringClocks },
 		{ "continue_clamantha_wave_clear", true, TestContinueClamanthaWaveClear },
 		{ "continue_tower_savings", true, TestContinueTowerSavings },
 		{ "continue_midwave_snap_fidelity", true, TestContinueMidWaveSnapFidelity },

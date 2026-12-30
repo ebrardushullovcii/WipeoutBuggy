@@ -200,6 +200,7 @@ public:
 
 private:
 	friend struct FBuildUndo;
+	friend class FRoundSave;
 	void LoadPieces();
 	void CacheStats();
 	bool TimerDue(FName Key) const;
