@@ -163,13 +163,25 @@ void UProfile::ReadAll()
 				if (const TSharedPtr<FJsonObject> One = Look(Look(Maps, *FString(Map.Key)), *D.Key.ToString()))
 				{
 					FRecord& R = Records.FindOrAdd(FName(*FString(Map.Key))).Add(D.Key);
-					One->TryGetBoolField(TEXT("won"), R.bWon); R.Wave = Whole(One, TEXT("bestWave"), 10000); R.Seconds = Whole(One, TEXT("bestSeconds")); R.Of = Whole(One, TEXT("ofWaves"), 1000);
+					One->TryGetBoolField(TEXT("won"), R.bWon); R.Wave = Whole(One, TEXT("bestWave"), 10000); R.Of = Whole(One, TEXT("ofWaves"), 1000);
+					// Compare the same time after a restart, even for wins less than a second apart.
+					double Time = 0.;
+					if (One->TryGetNumberField(TEXT("bestSeconds"), Time) && FMath::IsFinite(Time)) R.Seconds = float(FMath::Clamp(Time, 0., 1.e8));
 				}
 		}
 	Names(Raw, TEXT("racesWon"), RacesWon);
 	Names(Raw, TEXT("stickers"), Album);
 	ChestRound = ChestPaid = 0;
-	if (const TSharedPtr<FJsonObject> Paid = Look(Raw, TEXT("chestPoints"))) { ChestRound = Whole(Paid, TEXT("round")); ChestPaid = Whole(Paid, TEXT("paid")); }
+	if (const TSharedPtr<FJsonObject> Paid = Look(Raw, TEXT("chestPoints")))
+	{
+		// This is the saved round's signed random seed, not a point total.
+		double Seed = 0.;
+		if (Paid->TryGetNumberField(TEXT("round"), Seed) && Seed >= MIN_int32 && Seed <= MAX_int32)
+		{
+			ChestRound = int32(Seed);
+			ChestPaid = Whole(Paid, TEXT("paid"));
+		}
+	}
 	if (const TSharedPtr<FJsonObject> Tried = Look(Raw, TEXT("challenges")))
 		for (const FDataRow& R : FGameData::Get().Table("drivers").Rows)
 		{
@@ -261,7 +273,7 @@ void UProfile::Save(bool bWritesBeside)
 	for (const auto& Map : Records) for (const auto& D : Map.Value)
 	{
 		const TSharedRef<FJsonObject> One = Child(Child(Maps, Map.Key.ToString()), D.Key.ToString());
-		One->SetBoolField(TEXT("won"), D.Value.bWon); One->SetNumberField(TEXT("bestWave"), D.Value.Wave); One->SetNumberField(TEXT("ofWaves"), D.Value.Of); One->SetNumberField(TEXT("bestSeconds"), FMath::RoundToInt(D.Value.Seconds));
+		One->SetBoolField(TEXT("won"), D.Value.bWon); One->SetNumberField(TEXT("bestWave"), D.Value.Wave); One->SetNumberField(TEXT("ofWaves"), D.Value.Of); One->SetNumberField(TEXT("bestSeconds"), D.Value.Seconds);
 	}
 	List(Root, TEXT("racesWon"), RacesWon.Array());
 	List(Root, TEXT("stickers"), Album.Array());

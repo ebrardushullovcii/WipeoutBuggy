@@ -2898,6 +2898,7 @@ namespace
 	static std::string MapsFolder;
 
 #include "LateRounds.inl"
+#include "Progression.inl"
 
 	// Real profile, inventory and unlock tables. Only the results are supplied.
 	// A race loss must never advance the route. Replaying a won map can still pay for a car.
@@ -4805,6 +4806,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "race_gate_save_retry", true, TestRaceGateSaveRetry },
 		{ "race_garage_return", true, TestRaceGarageReturn },
 		{ "campaign_from_empty", true, TestCampaign },
+		{ "reward_restart", false, TestRewardRestart },
 		{ "race_write_retry", false, TestRaceWriteRetry },
 		{ "race_finish", true, TestRaceFinish, "SaltRush" },
 		{ "after_win_resume", true, TestEndSequence, "Dam" },
