@@ -3736,6 +3736,38 @@ namespace
 		Expect((Chosen.bEffect ? Load.EffectLevel(Chosen.Name) : Load.WeaponLevel(Chosen.Name)) == Chosen.To, "the original choice survived");
 	}
 
+	static void TestContinueStarsInFlight(const std::string&)
+	{
+		UProfile* P = nullptr;
+		ARoundGame* R = OpenForChests("stars_in_flight", P);
+		auto* Show = R ? ASurprises::Of(R) : nullptr;
+		if (!Show || !P) { Expect(false, "opened Coast with Dustin"); return; }
+		Show->NewRound();
+		const int32 Before = R->Xp;
+		R->XpBank = .99609375f;
+		const FVector At = R->Car()->GetActorLocation() + FVector(8000., 0., 0.);
+		for (int32 i = 0; i < 340; ++i) R->DropXp(At, 2.25f);
+		R->Drops[0].bAfloat = true;
+		R->Drops.Last().Fly = .75f; R->Drops.Last().Pace = 2.f;
+		KeepNow(*R, *P);
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().Load(*R, *P), "continued with 340 stars");
+		if (R->Drops.Num() != 340) { Expect(false, "no stars lost past 300"); return; }
+		Expect(R->Drops[0].bAfloat && R->Drops.Last().Fly == .75f && R->Drops.Last().Pace == 2.f, "kept floating and flying stars");
+		R->MoveDrops(.125f);
+		Expect(R->Xp == Before + 3 && R->XpBank == .24609375f && R->Drops.Num() == 339, "the flying star arrives on time with the exact XP remainder");
+		auto& Dustin = Show->Dustin;
+		Dustin.Fetch(*R);
+		Dustin.Advance(*R, .1f);
+		const int32 Pending = Dustin.Flow.Num();
+		Expect(Pending == 339 && R->Drops.IsEmpty(), "the vacuum drew in every loose star");
+		KeepNow(*R, *P);
+		ResetRoundSaveSingleton();
+		Expect(FRoundSave::Get().Load(*R, *P) && Dustin.IsSucking() && Dustin.Flow.Num() == Pending && R->Xp == Before + 3, "resume the stream instead of paying for it early");
+		for (int32 i = 0; i < 1800 && Dustin.IsSucking(); ++i) Dustin.Advance(*R, 1.f / 60.f);
+		Expect(!Dustin.IsSucking() && R->Xp == Before + 765 && R->News.DropsTaken == 340, "each star counts and pays once");
+	}
+
 	static void TestContinueWithoutStormArt(const std::string&)
 	{
 		UProfile* P = nullptr;
@@ -4903,6 +4935,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "map_corn_lanes_in_a_moment_and_after_the_wave", true, TestCornKeepsItsLanes, "Corn" },
 		{ "map_event_corn_harvest_cut_short_by_the_wave", true, TestCornKeepsHowFarTheCombineCame, "Corn" },
 		{ "continue_old_chest_choice", true, TestContinueOldChestChoice },
+		{ "continue_stars_in_flight", true, TestContinueStarsInFlight },
 		{ "continue_without_storm_art", true, TestContinueWithoutStormArt },
 		{ "continue_incoming_catch", true, TestContinueIncomingCatch },
 		{ "regatta_capacity", true, TestRegattaCapacity },

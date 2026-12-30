@@ -387,7 +387,7 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 		O->SetNumberField(TEXT("rideGoalLeft"), R.Surfers->RideGoalLeft);
 		O->SetNumberField(TEXT("rideGoalFor"), R.Surfers->RideGoalUntil - R.Surfers->Clock());
 	}
-	O->SetNumberField(TEXT("xp"), R.Xp); Put(O, TEXT("xpBank"), R.XpBank);
+	O->SetNumberField(TEXT("xp"), R.Xp); O->SetNumberField(TEXT("xpBank"), R.XpBank);
 	Put(O, TEXT("tank"), R.TankHealth); Put(O, TEXT("tankMax"), R.TankMax);
 	Put(O, TEXT("carHealth"), R.Health); Put(O, TEXT("repairWait"), R.RepairWait());
 	if (const double IceLeft = R.LastIceAge + R.IceAgeRest() - R.Surfers->Clock(); !R.IceAgeCanCome() && IceLeft > 0.0) Put(O, TEXT("iceAgeLeft"), IceLeft);
@@ -528,12 +528,24 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 		}
 		O->SetArrayField(TEXT("chestsDue"), Due);
 	}
-	for (int32 i = 0; i < FMath::Min(R.Drops.Num(), 300); ++i)
+	// Keep the original bounded list for older readers. A dense wave can have far more than 300 stars.
+	FList MoreStars;
+	for (const FXpDrop& Drop : R.Drops)
 	{
-		const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
-		PutPlace(One, R.Drops[i].At); Put(One, TEXT("xp"), R.Drops[i].Xp); Put(One, TEXT("age"), R.Drops[i].Age);
-		Stars.Add(MakeShared<FJsonValueObject>(One));
+		const auto One = MakeShared<FJsonObject>();
+		One->SetNumberField(TEXT("x"), Drop.At.X); One->SetNumberField(TEXT("y"), Drop.At.Y); One->SetNumberField(TEXT("z"), Drop.At.Z);
+		One->SetNumberField(TEXT("xp"), Drop.Xp); One->SetNumberField(TEXT("age"), Drop.Age);
+		if (Drop.bAfloat) One->SetBoolField(TEXT("afloat"), true);
+		if (Drop.Fly >= 0.f)
+		{
+			One->SetNumberField(TEXT("fly"), Drop.Fly); One->SetNumberField(TEXT("pace"), Drop.Pace);
+			const auto Start = MakeShared<FJsonObject>();
+			PutPlace(Start, Drop.FlyFrom);
+			One->SetObjectField(TEXT("from"), Start);
+		}
+		(Stars.Num() < 300 ? Stars : MoreStars).Add(MakeShared<FJsonValueObject>(One));
 	}
+	if (MoreStars.Num()) O->SetArrayField(TEXT("moreStars"), MoreStars);
 	const bool bOpen = R.Chests->bPicking && !R.Chests->bTook;
 	if (bOpen) for (const FOffer& S : R.Chests->Signs)
 	{
@@ -862,12 +874,20 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 		if (const int32 At = Whole(One, TEXT("place"), 100000, 0, -1); R.Chests->Places.IsValidIndex(At)) R.Chests->Plan.Add({ Now + Num(One, TEXT("in"), 0.0, 10000.0), At });
 	}
 	R.Chests->Plan.Sort([](const ALootField::FPlan& A, const ALootField::FPlan& B) { return A.At < B.At; });
-	for (const TSharedPtr<FJsonObject>& One : Parts(O, TEXT("stars")))
+	const auto RestoreStars = [&](const TCHAR* Key, int32 Limit)
 	{
-		if (R.Drops.Num() >= 300) break;
-		const FVector At = Place(One);
-		R.Drops.Add({ At, (float)Num(One, TEXT("xp"), 0.0, 10000.0), (float)Num(One, TEXT("age"), 0.0, 1000.0), -1.f, At });
-	}
+		for (const auto& One : Parts(O, Key))
+		{
+			if (R.Drops.Num() >= Limit) break;
+			const FVector At = Place(One);
+			const auto Start = Part(One, TEXT("from"));
+			R.Drops.Add({ At, float(Num(One, TEXT("xp"), 0., 10000.)), float(Num(One, TEXT("age"), 0., 1000.)),
+				float(Num(One, TEXT("fly"), -1., 1., -1.)), Start ? Place(Start) : At, Yes(One, TEXT("afloat")),
+				float(Num(One, TEXT("pace"), .01, 100., 4.5)) });
+		}
+	};
+	RestoreStars(TEXT("stars"), 300);
+	if (R.Drops.Num() == 300) RestoreStars(TEXT("moreStars"), 65536);
 	for (const TSharedPtr<FJsonObject>& One : Parts(O, TEXT("signs")))
 	{
 		if (R.Chests->Signs.Num() >= MostSignsRead) break;
