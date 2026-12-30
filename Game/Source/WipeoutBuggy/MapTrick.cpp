@@ -378,16 +378,7 @@ void AMapTricks::PickUp(ARoundGame& InRound)
 	// Pick up the clock before the map chooses its stage. Old checkpoints only know the wave.
 	Clock.Reset();
 	const int32 N = InRound.GetPhase() == ERoundPhase::Ready ? InRound.Wave() + 1 : InRound.Wave();
-	if (Plan && LastKept && LastKept->HasField(TEXT("eventStage")))
-	{
-		FMapKeep Read(LastKept.ToSharedRef(), true);
-		KeepClock(Read);
-		bool bManual = false;
-		Read(TEXT("byHand"), bManual);
-		// A checkpoint can precede the map tick that ends a natural event.
-		if (!bManual && InRound.GetPhase() == ERoundPhase::Ready) Clock.StopNow();
-	}
-	else if (Plan && Plan->IsPast(N, InRound.WaveCount())) Clock.bHappened = true;
+	if (Plan && Plan->IsPast(N, InRound.WaveCount())) Clock.bHappened = true;
 	ApplyRestored(InRound, InRound.Crowd()->Clock(), LastKept);
 }
 
@@ -397,6 +388,15 @@ void AMapTricks::ApplyRestored(ARoundGame& InRound, double Now, const TSharedPtr
 	if (Trick && !bBegun) { bBegun = true; Trick->Begin(); FMapTrick::Live = Trick.Get(); }
 	bKeptWaits = false;
 	Serial = InRound.Serial;
+	if (InRound.GetPhase() == ERoundPhase::Ready && Plan && Own && Own->HasField(TEXT("eventStage")))
+	{
+		FMapKeep Read(Own.ToSharedRef(), true);
+		KeepClock(Read);
+		bool bManual = false;
+		Read(TEXT("byHand"), bManual);
+		// A checkpoint can precede the map tick that ends a natural event.
+		if (!bManual) Clock.StopNow();
+	}
 	Seen = Now;
 	bFought = InRound.GetPhase() == ERoundPhase::Fighting;
 	bByHand = false;
