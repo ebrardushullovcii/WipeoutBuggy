@@ -75,6 +75,7 @@ private:
 	friend struct FTripFoes;
 	friend struct FTripMeta;
 	friend struct FTripStunts;
+	friend struct FTripMoney;
 	friend struct FTripPages;
 	/** Enemies and bosses, and what stays between trips. Whatever they need to remember goes into their own headers, not in here. */
 	FTripFoes Foes;

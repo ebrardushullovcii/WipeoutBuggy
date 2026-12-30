@@ -9,7 +9,7 @@ namespace Sign { class FPainter; }
 /** The pages of Road Trip besides driving: the garage before a trip, with the challenges and records. ARoadTrip holds one as Pages. The painting is in TripScreens.cpp too. */
 struct FTripPages
 {
-	enum EPage : uint8 { Cars, Drivers, Weapons, Goals, Records, Count };
+	enum EPage : uint8 { Cars, Drivers, Weapons, Shop, Goals, Records, Count };
 
 	/** Set by the menu: the next trip opens with the garage. Whoever restarts goes straight back on the road. */
 	static inline bool bFirst = false;

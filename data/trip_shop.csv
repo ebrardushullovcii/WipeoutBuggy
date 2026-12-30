@@ -1,0 +1,18 @@
+Name,DisplayName,Stat,PerLevel,Levels,Price,Growth,What
+Bumper,Reinforced bumper,MaxHealth,0.04,5,60,1.8,4% more health with every level
+SparkPlugs,Better spark plugs,Damage,0.03,5,70,1.8,Weapons hit 3% harder with every level
+FuelPump,Fuel pump,FireRate,0.025,4,90,1.9,Weapons fire 2.5% faster with every level
+Nozzle,Wider nozzles,Area,0.03,4,80,1.9,Weapons cover 3% more ground with every level
+BullBar,Bull bar,Ram,0.12,4,60,1.8,Ramming hits 12% harder with every level
+StuntSchool,Stunt school,Stunts,0.08,4,80,1.8,Stunts hit 8% harder with every level
+Engine,Tuned engine,TopSpeed,0.015,3,110,2,The car is 1.5% faster with every level
+Magnet,Bigger magnet,PickupRadius,0.8,3,60,1.8,Picks up XP and money from almost a metre farther away with every level
+Guidebook,Travel guide,XpGain,0.03,4,90,1.9,3% more XP with every level
+Horseshoe,Lucky horseshoe,Luck,0.05,3,120,2,Better cards and fuller chests with every level
+PiggyBank,Piggy bank,Money,0.1,5,80,1.8,10% more gas money with every level
+Toolbox,Toolbox,Regen,0.1,3,120,2,The car repairs itself very slowly and a little faster with every level
+SpareCards,Extra deck of cards,Rolls,1,3,100,2,One more roll for new cards with every level
+Bin,Bigger glovebox bin,Throws,1,3,80,2,One more card to throw out with every level
+HeadStart,Packed the night before,HeadStart,1,2,250,2.4,Start with one more card to pick with every level
+Breakdown,Breakdown service,SecondSpare,1,1,900,1,Saves the car once in every trip
+Tuning,Tune this car,Tuning,1,5,120,1.7,3% more health and damage and 1% more speed for this car alone with every level

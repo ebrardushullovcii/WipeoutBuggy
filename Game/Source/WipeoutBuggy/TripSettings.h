@@ -9,6 +9,9 @@ namespace TripSettings
 	inline float Tricks = 1.f, RowTime = 13.f, PrizeTime = 48.f;
 	/** How hard stunts hit, how often a card is one, how many cards can be rolled again or thrown out in a trip, and how many prizes a chest has at least. */
 	inline float StuntPower = 1.f, StuntShare = 1.f;
+	/** The shop: whether what was bought counts, what things cost, and how much a coin is worth. */
+	inline bool bShop = true;
+	inline float Prices = 1.f, MoneyRate = 1.f;
 	/** Driving is the first weapon of a trip: how much harder the car rams than in an ordinary round, and how much of the dents it keeps. */
 	inline float RamPower = 2.5f, RamDents = .35f;
 	inline int32 Rolls = 2, Throws = 2, Prizes = 1;

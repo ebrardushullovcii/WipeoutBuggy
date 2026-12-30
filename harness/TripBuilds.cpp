@@ -1,5 +1,6 @@
 // Plays Road Trip with a plan: play builds <repo> <plan or all> <seeds> [seconds] [Name=value for a line of the F1 page]
 // Each plan takes the cards it likes and drives the way they want. The lines of JSON say what won, what did the damage and which cards were taken.
+// play builds <repo> career <players> <trips> lets somebody start from nothing, with challenges that open things.
 // harness/trip_builds.py runs it and adds everything up.
 #include "Stage.h"
 #include "TripBook.h"
@@ -58,10 +59,34 @@ namespace
 		}
 	};
 
+	/** With the tables there already, because the book is asked before the level opens. */
+	void Wake(const std::string& Repo) { FStage::Wake(Repo); FStage::LoadMap("", TEXT("Blank")); FCommandLine::Set(FString::Printf(TEXT(" -DataDir=%s/data"), *FString(Repo.c_str()))); }
+
+	/** One player from the very first trip on, with challenges that open things: what each trip opened, and how far it got. */
+	int Career(const std::string& Repo, int Seed, int Trips)
+	{
+		FHarnessFiles::Saved = "/tmp/trips/" + std::to_string(getpid()) + "/"; Wake(Repo); TripSettings::bChallenges = true;
+		FTripBook& Book = FTripBook::Get(); FRandomStream Dice(Seed); static const int Ways[] = { 2, 3, 4, 5, 6, 7 };
+		for (int i = 1; i <= Trips; ++i)
+		{
+			// Whoever unlocks a car wants to drive it. Else any that is open.
+			TArray<FName> Cars, Drivers; for (const FTripChoice& C : Book.Cars()) if (C.bOpen) Cars.Add(C.Name); for (const FTripChoice& C : Book.Drivers()) if (C.bOpen) Drivers.Add(C.Name);
+			Book.Pick("Car", Cars[Dice.RandHelper(Cars.Num())]); Book.Pick("Driver", Drivers[Dice.RandHelper(Drivers.Num())]);
+			const FPlan& Plan = Plans[Ways[Dice.RandHelper(6)]]; const int Now = Seed * 100 + i; UWorld* W = FStage::Open(FString::Printf(TEXT("-TripSeed=%d"), Now), Now); ARoadTrip* T = ARoadTrip::In(W); if (!T) return 1;
+			FRunner Runner(Plan, Now); FTripBot Bot; Bot.Who = FName(FString(Plan.Bot)); Bot.Dice.Initialize(Now); T->Meta.Decide = [&](const TArray<FTripCard>& Cards) { return Runner.Pick(Cards); };
+			while (T->News.RoundSeconds < 1500 && !T->IsOver() && !T->bAtFinish) { Bot.Drive(*T, 1.f / 60.f); Runner.Style(*T, 1.f / 60.f); W->Step(1.f / 60.f); }
+			if (!T->IsOver()) T->SaveTrip();
+			std::string Line = std::to_string(Seed) + " trip " + std::to_string(i) + "  " + Plan.Name + ", " + ToUtf8(*T->Setup.Car.ToString()) + "  " + ToUtf8(*FString::Printf(TEXT("%.1f min%s"), T->News.RoundSeconds / 60.f, T->bWonTrip ? TEXT(" WON") : TEXT(""))) + ", level " + std::to_string(T->Rank) + ", earned " + std::to_string(Book.Earned()) + "  opened: ";
+			std::string Bags; for (bool bMore = true; bMore;) { bMore = false; TArray<FTripWare> Can; for (const FTripWare& W : Book.Shop()) if (W.bCanBuy) Can.Add(W); if (Can.Num()) { const FTripWare W = Can[Dice.RandHelper(Can.Num())]; bMore = Book.Buy(W.Key); Bags += ToUtf8(*W.Key.ToString()) + " "; } }
+			for (const FTripGoal& G : Book.Fresh()) Line += ToUtf8(*G.Name.ToString()) + " "; Line += " bought: " + Bags + "\n"; std::fwrite(Line.data(), 1, Line.size(), stdout); std::fflush(stdout);
+		}
+		std::string Left = std::to_string(Seed) + " not yet: "; for (const FTripGoal& G : Book.Goals()) if (!G.bDone) Left += ToUtf8(*G.Name.ToString()) + ToUtf8(*FString::Printf(TEXT(" %.0f/%.0f, "), G.Now, G.Need)); std::puts(Left.c_str()); std::fflush(stdout); return 0;
+	}
+
 	int One(const std::string& Repo, const FPlan& Plan, int Seed, double Seconds)
 	{
 		FHarnessFiles::Saved = "/tmp/trips/" + std::to_string(getpid()) + "/";
-		FStage::Wake(Repo); FStage::LoadMap("", TEXT("Blank"));
+		Wake(Repo);
 		const char* Car = std::getenv("TRIP_CAR") ? std::getenv("TRIP_CAR") : Plan.Car;
 		if (*Car && !FTripBook::Get().Pick("Car", FName(FString(Car)))) std::fprintf(stderr, "can't pick %s\n", Car);
 		if (const char* D = std::getenv("TRIP_DRIVER")) FTripBook::Get().Pick("Driver", FName(FString(D)));
@@ -83,7 +108,7 @@ namespace
 		for (const FCarried& C : T->Arms()->Load.Weapons) Load += (Load.empty() ? "\"" : ",\"") + ToUtf8(*C.Name.ToString()) + " " + std::to_string(C.Level) + (C.bEvolved ? "!" : "") + "\"";
 		for (const auto& C : T->Meta.Counts()) { char B[96]; std::snprintf(B, sizeof B, "%s\"%s\":%.1f", Counts.empty() ? "" : ",", ToUtf8(*C.Key.ToString()).c_str(), C.Value); Counts += B; }
 		char Line[512]; std::snprintf(Line, sizeof Line, "{\"plan\":\"%s\",\"car\":\"%s\",\"seed\":%d,\"seconds\":%.0f,\"wrecked\":%s,\"won\":%s,\"level\":%d,\"kills\":%d,\"first\":%.1f,\"bosses\":%d,\"boss\":%.2f,\"lost\":%.0f,", Plan.Name, ToUtf8(*T->Setup.Car.ToString()).c_str(), Seed, T->News.RoundSeconds, T->IsOver() ? "true" : "false", T->bWonTrip ? "true" : "false", T->Rank, T->News.Kills, T->FirstPick, T->BossCount, [T] { const FSurfer* B = T->BossId ? T->Surfers->Find(T->BossId) : nullptr; return B ? B->Health / B->MaxHealth : 0.f; }(), Lost);
-		const std::string All = Line + ("\"by\":{" + By + "},\"weapons\":[" + Load + "],\"minutes\":[" + Minutes + "],\"hurt\":{" + Hurt + "},\"counts\":{" + Counts + "},\"offered\":{" + Offered + "},\"taken\":[" + Took + "]}\n");
+		const std::string All = Line + ("\"by\":{" + By + "},\"weapons\":[" + Load + "],\"minutes\":[" + Minutes + "],\"hurt\":{" + Hurt + "},\"counts\":{" + Counts + "},\"offered\":{" + Offered + "},\"money\":" + std::to_string(T->Meta.MoneyNow()) + ",\"taken\":[" + Took + "]}\n");
 		std::fwrite(All.data(), 1, All.size(), stdout); std::fflush(stdout); return 0;
 	}
 }
@@ -93,6 +118,7 @@ int PlayBuilds(const std::string& Repo, const std::string& Which, int Seeds, dou
 	for (const std::string& M : More) { const size_t E = M.find('='); if (E == std::string::npos || !SetTripLine(M.substr(0, E), float(std::atof(M.c_str() + E + 1)))) { std::printf("don't know %s\n", M.c_str()); return 1; } }
 	TripSettings::bChallenges = false; // the plans play with everything open
 	int Live = 0, Bad = 0, St = 0; const int AtOnce = std::max(1, std::getenv("HARNESS_AT_ONCE") ? std::atoi(std::getenv("HARNESS_AT_ONCE")) : 4); std::fflush(stdout);
+	if (Which == "career") { for (int S = 1; S <= Seeds; ++S) { if (Live >= AtOnce) { wait(&St); Bad += St != 0; --Live; } const pid_t Pid = fork(); if (!Pid) _exit(Career(Repo, S, int(Seconds))); if (Pid > 0) ++Live; } while (wait(&St) > 0) Bad += St != 0; return Bad ? 1 : 0; }
 	for (const FPlan& P : Plans)
 	{
 		if (Which != "all" && ("," + Which + ",").find("," + std::string(P.Name) + ",") == std::string::npos) continue;

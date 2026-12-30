@@ -8,8 +8,8 @@
 
 int32 ARoadTrip::Need() const
 {
-	// Four picks in the first minute, then about two a minute while the crowd and what it pays keep growing.
-	const float Cost = Rank <= 4 ? 18.f + (Rank - 1) * 24.f : 120.f * FMath::Pow(1.2f, float(Rank - 5));
+	// Four picks in the first minute. Until level 29 each costs a fifth more than the last, while the crowd grows. From there on it slows, so a car is full around minute 15 of 20.
+	const float Cost = Rank <= 4 ? 18.f + (Rank - 1) * 24.f : 120.f * FMath::Pow(1.2f, float(FMath::Min(Rank, 29) - 5)) * FMath::Pow(1.055f, float(FMath::Max(Rank - 29, 0)));
 	return FMath::Max(1, FMath::RoundToInt(Cost / TripSettings::XpRate));
 }
 
@@ -114,7 +114,7 @@ bool ARoadTrip::Press(const FKey& Key)
 		else if (Key == EKeys::Right || Key == EKeys::Gamepad_DPad_Right) SelectedCard = (SelectedCard + 1) % Count;
 		else if (Key == EKeys::P || Key == EKeys::Gamepad_FaceButton_Left)
 		{
-			if (Meta.About() == ETripPick::Level && Meta.Cards(*this)[SelectedCard].Kind != ETripCard::TuneUp)
+			if (Meta.About() == ETripPick::Level && Meta.Cards(*this)[SelectedCard].Kind != ETripCard::TuneUp && Meta.Cards(*this)[SelectedCard].Kind != ETripCard::Souvenir)
 			{
 				const FName Name = Meta.Cards(*this)[SelectedCard].Name;
 				Pocket = Name == Pocket ? NAME_None : Name;

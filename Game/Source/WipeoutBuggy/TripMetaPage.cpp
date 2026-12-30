@@ -1,4 +1,5 @@
 #include "Arsenal.h"
+#include "BuggyPawn.h"
 #include "GameModes.h"
 #include "LootField.h"
 #include "RoadTrip.h"
@@ -79,7 +80,16 @@ namespace
 			for (const FTripGoal& G : All) N += G.bDone;
 			return FString::Printf(TEXT("%d of %d"), N, All.Num());
 		}).Live();
-		P.Action(TEXT("Forget all challenges and records (Enter twice)"), [Me]
+		P.Switch(TEXT("What was bought in the shop counts, from the next trip on"), "TripShop", [] { return bShop; }, [](bool b) { bShop = b; }).Starts(1).EveryCar();
+		P.Number(TEXT("Shop prices"), TEXT("x"), "TripPrices", .1, .1, 10, 1,
+			[] { return Prices; }, [](double V) { Prices = float(V); }).Starts(1).EveryCar();
+		P.Number(TEXT("Gas money for each coin"), TEXT("x"), "TripMoney", .25, 0, 20, 2,
+			[] { return MoneyRate; }, [](double V) { MoneyRate = float(V); }).Starts(1).EveryCar();
+		P.Action(TEXT("A ring of coins around the car"), [Trip] { if (ARoadTrip* T = Trip()) T->Upgrades().Money.Burst(*T, T->Car()->GetActorLocation(), 24, 12.f); }).When(OnTrip);
+		P.Action(TEXT("1000 gas money for the shop"), [] { FTripBook::Get().Pay(1000); }, [] { return FString::Printf(TEXT("You have %d"), FTripBook::Get().Money()); }).Live();
+		P.Action(TEXT("Buy every upgrade for nothing"), [] { FTripBook::Get().BuyAll(); });
+		P.Action(TEXT("Give all upgrades back"), [Me] { Me->Say(FString::Printf(TEXT("%d gas money back"), FTripBook::Get().Refund())); });
+		P.Action(TEXT("Forget all challenges, records and what was bought (Enter twice)"), [Me]
 		{
 			static double Asked = -10.;
 			const double Now = FPlatformTime::Seconds();

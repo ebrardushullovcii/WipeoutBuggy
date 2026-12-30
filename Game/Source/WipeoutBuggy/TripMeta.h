@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "TripCards.h"
+#include "TripMoney.h"
 #include "TripStunts.h"
 
 class ARoadTrip;
@@ -70,6 +71,8 @@ struct FTripMeta
 	bool UseUp(FName Of);
 	static constexpr int32 StuntPlaces = 3, StuntLevels = 3;
 	FTripStunts Stunts;
+	FTripMoney Money;
+	int32 MoneyNow() const { return FMath::FloorToInt(Counted.FindRef("Money")); }
 
 	// ---- what the trip counts
 	void Count(FName What, float More);
@@ -89,6 +92,7 @@ private:
 	FTripCard Card(const ARoadTrip& Trip, const FOffer& O) const;
 	FTripCard Card(const FTripPart& P) const;
 	bool FindStunt(ARoadTrip& Trip, FTripCard& Out, TConstArrayView<FName> NotThese, bool bOwnedOnly = false);
+	const FTripPart* RandomSouvenir(float Luck, bool bRare);
 	bool Allowed(FName Name) const;
 	void Apply(ARoadTrip& Trip, const FTripCard& C);
 
@@ -96,7 +100,7 @@ private:
 	ETripPick Now = ETripPick::None;
 	int32 Rolls = 0, Throws = 0, RulesOwed = 0;
 	TSet<FName> Out;
-	TMap<FName, float> Sums, Counted;
+	TMap<FName, float> Sums, Counted, Shop;
 	TSet<FName> Evolved;
 	/** Numbers of the running land that some challenge wants, by the plain name: AirSeconds is AirSeconds@Moon. */
 	TMap<FName, FName> Here;
