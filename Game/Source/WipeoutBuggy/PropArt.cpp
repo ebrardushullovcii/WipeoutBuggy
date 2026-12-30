@@ -1,4 +1,6 @@
 #include "PropArt.h"
+#include "GhostReplay.h"
+#include "WeaponShow.h"
 #include "Dom/JsonObject.h"
 #include "Engine/AssetManager.h"
 #include "Engine/StaticMesh.h"
@@ -345,6 +347,7 @@ void FPropArt::Put(FName Name, const FTransform& At, FName Clip, float Time, FPr
 {
 	FPiece* P = FindPiece(Name);
 	if (!P || Fade <= 0.f) return;
+	if (Recording) Recording->Add(FWeaponShow::Of, Name, Clip, At, Time, Fade);
 	if (!P->bAsked) Make(Name);
 	if (!P->Pool.Mesh) return;
 	const UStaticMesh* ModelMesh = P->Pool.Mesh->GetStaticMesh();

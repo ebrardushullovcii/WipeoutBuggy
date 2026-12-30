@@ -1317,6 +1317,7 @@ void AArsenal::DrawWeapons()
 		{
 			FVector P = R.At + Toward(Yaw) * (R.Front - 200.f * Size * Part);
 			P.Z = Floor(FVector2f(P.X, P.Y), R.At.Z);
+			if (Props.Recording) Props.Recording->Add("PersonalWave", "GhostWave", NAME_None, FTransform(FRotator(0, Yaw, 0), P, FVector(Size * Part)), Rise, 1.f);
 			Fx->Wave({ P, Yaw, Size * Part, FCalmView::bOn ? Rise * 0.6f : Rise });
 		};
 		Put(R.Yaw);

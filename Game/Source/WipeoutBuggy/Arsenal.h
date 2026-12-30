@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Crowd.h"
 #include "GameData.h"
+#include "GhostReplay.h"
 #include "GameFramework/Actor.h"
 #include "Loadout.h"
 #include "PropArt.h"
@@ -90,6 +91,7 @@ public:
 	/** Loads the models of a weapon while the loot screen is open, so nothing stutters later. */
 	void Preload(FName Weapon);
 
+	FGhostReplay Replay;
 	FLoadout Load;
 	const FPower& Power() const { return Load.Power; }
 	/** Damage of every weapon this round, for the tests. */

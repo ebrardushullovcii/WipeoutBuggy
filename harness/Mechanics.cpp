@@ -2773,6 +2773,81 @@ namespace
 	}
 
 	/** At walking speed, at full boost, in a hard turn and as a giant. Only a real jump may leave a gap. On 29 December the bike's trail was a row of separate tiles. */
+	static void TestGhostReplay()
+	{
+		FGhostFrame Frame;
+		for (int i = 0; i < 1000; ++i) Frame.Add("BeachBall", "BeachBall", NAME_None, FTransform(FVector(i, 0, 0)), 0.f, 1.f);
+		Frame.Add("GhostCars", "Ghost_Buggy", NAME_None, FTransform::Identity, 0.f, 1.f);
+		Frame.Add("SquirtGun", "Water_Jet", "Jet", FTransform(FVector(110, 0, 0)), .4f, 1.f);
+		Expect(Frame.Count == 2 && Frame.Images[1].At.GetLocation().X == 110 && Frame.Images[1].Clip == "Jet", "one real model per volley, no recursive ghosts");
+		FGhostFrame Next = Frame;
+		Next.When = .04;
+		Next.Images[1].At.SetLocation(FVector(210, 0, 0));
+		Expect(FMath::Abs(Frame.Pose(1, .02, &Next).At.GetLocation().X - 160.) < .01, "interpolate in world space");
+		Next.Images[1].At.SetLocation(FVector(4000, 0, 0));
+		Expect(Frame.Pose(1, .02, &Next).At.GetLocation().X == 110, "do not bridge a cut");
+		TGhostHistory<FGhostImpact, 3> History;
+		for (int i = 0; i < 20; ++i) History.Sample(i);
+		Expect(!History.Read(16.) && History.Read(18.9) && History.Read(18.9)->When == 18., "history wraps in chronological order");
+		Expect(!History.Sample(19.01) && History.Sample(.5) && !History.Read(.4), "rate limit and clock reset");
+
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 175);
+		if (!W || !Round || !Car) return;
+		AArsenal& A = *Round->Arms();
+		ACrowd& C = *Round->Crowd();
+		C.Clear();
+		FVector Ahead;
+		PlaceCarAndCrowd(W, Round, Car, 90.f, 0.f, 0.f, 0, false, false, Ahead);
+		A.Start("GhostCars");
+		A.Load.Give("MeteorLanding", 1);
+		A.Refresh();
+		FSurfer& S = C.Spawn("Surfer", 0, 90.f, 0.f, 100.f, 1.f);
+		C.PassTime(.01f); C.Advance(.01f);
+		const auto Tick = [&](int Frames) { for (int i = 0; i < Frames; ++i) { C.PassTime(1.f / 60); A.Advance(1.f / 60); } };
+		Tick(180);
+		Expect(A.Hits.FindRef("GhostCars") == 0, "a silent drive must stay silent");
+		A.CarLanded(.35f);
+		const FGhostImpact* Hit = A.Replay.Impacts.Read(C.Clock());
+		Expect(Hit && Hit->Of == "MeteorLanding" && FVector::Dist(Hit->At, S.Pos) < 1., "real landing not recorded");
+		Tick(118);
+		Expect(A.Hits.FindRef("GhostCars") == 0, "early replay");
+		Tick(6);
+		Expect(A.Hits.FindRef("GhostCars") == 1, "one delayed hit");
+		Tick(180);
+		Expect(A.Hits.FindRef("GhostCars") == 1, "ghost recursively fired");
+		A.Load.Give("MeteorLanding", 0);
+		A.Refresh();
+		Tick(90);
+		Expect(A.Replay.Impacts.Items.IsEmpty() && A.Hits.FindRef("GhostCars") > 1, "solo Dragster lost its attack");
+
+		// Eight seconds with the real gun and a stationary target. At ten metres
+		// there is nobody close enough to fund a boo, even at maximum level.
+		const auto Squirt = [&](bool Replay, float Along)
+		{
+			const TGuardValue<bool> Switch(FGhostReplay::bEnabled, Replay);
+			C.Clear();
+			A.Start("GhostCars");
+			A.Load.Give("SquirtGun", 1);
+			A.Refresh();
+			FSurfer& Victim = C.Spawn("Surfer", 0, Along, 0.f, 1000.f, 1.f);
+			C.PassTime(.01f); C.Advance(.01f);
+			const bool Far = Along > 95.f;
+			Expect((FVector::Dist2D(Victim.Pos, Car->GetActorLocation()) > 800.) == Far, "target placement");
+			Tick(152);
+			Expect(A.Hits.FindRef("SquirtGun") > 0, "real gun never fired");
+			if (Replay) Expect(!A.Hits.FindRef("GhostCars"), "echo arrived before the jet");
+			Tick(328);
+			return A.Dealt.FindRef("GhostCars");
+		};
+		const float OldNear = Squirt(false, 93.f), NewNear = Squirt(true, 93.f);
+		const float OldFar = Squirt(false, 100.f), NewFar = Squirt(true, 100.f);
+		std::fprintf(stderr, "Ghost damage over 8 s, close %.1f -> %.1f, distant %.1f -> %.1f\n", OldNear, NewNear, OldFar, NewFar);
+		Expect(OldFar == 0.f && NewFar > 0.f && NewFar <= OldNear * .25f, "one distant shot at reduced damage");
+		Expect(NewNear > 0.f && NewNear <= OldNear, "no extra close damage");
+	}
+
 	static void TestFireTrailIsOneLine()
 	{
 		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
@@ -4419,6 +4494,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "moving_weapon_parts", TestMovingWeaponParts },
 		{ "fire_stays_on_the_drawn_car", TestFireStaysOnTheDrawnCar },
 		{ "fire_trail_restart", TestFireTrailRestart },
+		{ "ghost_replay", TestGhostReplay },
 		{ "fire_trail_is_one_line", TestFireTrailIsOneLine },
 		{ "rounds_have_no_race_feel", TestRoundsHaveNoRaceFeel },
 		{ "load_passes_camera", TestLoadPassesCamera },
