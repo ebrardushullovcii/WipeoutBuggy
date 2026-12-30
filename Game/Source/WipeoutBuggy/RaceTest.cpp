@@ -381,6 +381,22 @@ void ARaceTest::Look(UWorld* World)
 		{ 5.5f, TEXT("winner1"), [](ARaceController&, ARaceDirector& R) { UE_LOG(LogTemp, Display, TEXT("RaceLook: %s"), R.GetPhase() == ERacePhase::Done ? TEXT("ok    over the line") : TEXT("WRONG not finished")); } },
 		{ 4.f, TEXT("winner2"), [](ARaceController& C, ARaceDirector&) { C.Again(); } },
 		{ 2.f, TEXT("again"), [](ARaceController&, ARaceDirector&) {} } });
+	// Optional second view of each screen after switching to the controller, in the same race.
+	if (FParse::Param(FCommandLine::Get(), TEXT("RaceLookBoth")))
+	{
+		for (int32 I = Steps->Num()-1; I >= 0; --I)
+		{
+			FStep& S = (*Steps)[I];
+			if (!S.Name) continue;
+			const FStep Pad{ .7f, S.Name, S.Do };
+			S.Do = [](ARaceController& C, ARaceDirector&)
+			{
+				for (const EInputEvent E : { IE_Pressed, IE_Released })
+					C.InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Gamepad_RightThumbstick, E, E == IE_Pressed ? 1.f : 0.f));
+			};
+			Steps->Insert(Pad, I+1);
+		}
+	}
 	const TSharedRef<int32> At = MakeShared<int32>(0);
 	const TSharedRef<double> Next = MakeShared<double>(FPlatformTime::Seconds() + (*Steps)[0].Wait + 1.0);
 	// In real seconds, because half of it happens while the race stands still.
@@ -391,7 +407,12 @@ void ARaceTest::Look(UWorld* World)
 		if (!C || !C->GetRace() || *At >= Steps->Num()) { UE_LOG(LogTemp, Display, TEXT("RaceLook: finished after %d of %d steps"), *At, Steps->Num()); FPlatformMisc::RequestExit(false); return false; }
 		const FStep& S = (*Steps)[*At];
 		// The picture first, what comes next a moment later.
-		if (S.Name) { FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("RaceTests/shots/menu_") + S.Name + TEXT(".png")), true, false); UE_LOG(LogTemp, Display, TEXT("RaceLook: %s"), S.Name); }
+		const bool bBoth = FParse::Param(FCommandLine::Get(), TEXT("RaceLookBoth"));
+		if (bBoth && S.Name && *At+1 < Steps->Num() && (*Steps)[*At+1].Name == S.Name)
+			for (const EInputEvent E : { IE_Pressed, IE_Released })
+				C->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::LeftControl, E, E == IE_Pressed ? 1.f : 0.f));
+		const bool bSecond = bBoth && *At > 0 && (*Steps)[*At-1].Name == S.Name;
+		if (S.Name) { FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("RaceTests/shots/menu_") + S.Name + (bSecond ? TEXT("_pad.png") : TEXT(".png"))), true, false); UE_LOG(LogTemp, Display, TEXT("RaceLook: %s"), S.Name); }
 		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Steps, I = *At, W](float) { if (ARaceController* Now = W.IsValid() ? Cast<ARaceController>(W->GetFirstPlayerController()) : nullptr; Now && Now->GetRace()) (*Steps)[I].Do(*Now, *Now->GetRace()); return false; }), .35f);
 		++*At;
 		*Next = FPlatformTime::Seconds() + .35 + (Steps->IsValidIndex(*At) ? (*Steps)[*At].Wait : 1.f);

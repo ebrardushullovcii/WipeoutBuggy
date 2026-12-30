@@ -137,7 +137,10 @@ def make(build, engine, out, extra_words=(), anyway=False):
     # The engine chooses its config folder before the game opens its profile.
     files["WipeoutBuggy/Binaries/Win64/WipeoutBuggy.friends"] = b"Separate friends profile\r\n"
     # for_friends makes F3 put its zip on the desktop.
-    files["version.json"] = windows_text(json.dumps({**{k: stamp.get(k) for k in ("version", "commit", "config")}, "for_friends": True}, indent=2) + "\n")
+    public_stamp = {k: stamp.get(k) for k in ("version", "commit", "config")}
+    if "displayVersion" in stamp:
+        public_stamp["displayVersion"] = stamp["displayVersion"]
+    files["version.json"] = windows_text(json.dumps({**public_stamp, "for_friends": True}, indent=2) + "\n")
     for name, data in licenses(engine).items(): files["Licenses/" + name] = data
 
     secret, project, found = search(own_words(extra_words)), search([str(GAME.parent)]), []
