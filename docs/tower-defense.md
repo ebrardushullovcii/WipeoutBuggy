@@ -15,13 +15,16 @@
 | Speed, next wave by itself | Tab, R | Left stick pressed, View |
 | Back | Esc | B |
 
-- **A game** is 12 waves. The tank has 20 lives. All 20 left give three stars, 10 or more two. A win opens the next island.
+- **A game** is 20 waves on Easy, 30 on Medium and 40 on Hard, with a boss every tenth, and the rules can go on for ever after that. A new kind of surfer comes on its own first, and after a hard wave comes an easy one. All lives left give three stars, 10 or more two.
+- **Twelve islands,** and each asks for another plan: long ones to learn on (Sunscreen Bay, Rubber Ring, Lazy River), crossings, two roads or a tide that picks the road every wave (Cactus Crossing, Flip-Flop, Twin Piers, Low Tide), little room or little time (Slippery Slope, Sandcastle, Rush Hour), and two for experts (Short Cut, Four Winds). The first seven are open from the start, the next three after two wins, the last two after five.
+- **How many surfers one can still tell apart:** about 35 to 45 at 1080p. It isn't the number that hides them, it's the pile: where towers hold a crowd, only a third of 45 kites could be seen well. So surfers push apart, whoever is held or pushed for long gets stubborn, and waves are spread out so that few have more on the road at once.
 - **Where it is in the code:** `TideDefense` holds the whole game and knows nothing of Unreal. `TideBoard` is input, saving and F1, `TidePaint` draws it. `GameModes` and [modes.csv](../data/modes.csv) are the one list of modes, for this one and every other.
-- **Counting without Unreal:** `harness/tide/play.cpp` plays it with three bots, a thousand games in about ten seconds. Its first number is the games for each island, level and bot, its second tries another health for all surfers, 0.8 for 80%.
+- **Counting without Unreal:** `harness/tide/play.cpp` plays it with three bots: one builds anywhere, one looks for good places, one also plans and merges. Its first number is the games for each island, level and bot, then come other values for health, damage and XP, 0.8 for 80%, and a single island. `spots` says how much room each island has, `waves` how strong each wave is, and `scene` prints one moment for `harness/tide/draw.py`, which draws it with the game's pictures.
 
 ```sh
-c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/play.cpp Game/Source/WipeoutBuggy/Tide{Defense,Towers,Riders,Islands}.cpp -o /tmp/tide
+c++ -std=c++20 -O2 -pthread -I Game/Source/WipeoutBuggy harness/tide/play.cpp Game/Source/WipeoutBuggy/Tide{Defense,Towers,Riders,Islands}.cpp -o /tmp/tide
 /tmp/tide 40
+/tmp/tide scene 4 1 20 12 8119 | python3 harness/tide/draw.py island.png
 ```
 
 - **Tests in the real game:** `Test-Menus.ps1 -Tests tide,tidewin,tidelose` builds and merges, wins a whole game with mouse and keys, and loses one.
