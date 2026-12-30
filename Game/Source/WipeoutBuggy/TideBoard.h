@@ -74,6 +74,8 @@ struct FTideBoard
 	FString Lost;
 	bool bHelped = false;
 	void TryAgain(SMenuScreens& M);
+	/** What this game has earned. The best one ever is in Best. */
+	int StarsNow() const { return Game.State != Tide::Phase::Won ? 0 : bHelped ? 1 : Game.Life >= Game.Full ? 3 : Game.Life*2 >= Game.Full ? 2 : 1; }
 	void Forget();
 	bool Resume();
 	/** What the button says: the island, the wave. Empty without one. */

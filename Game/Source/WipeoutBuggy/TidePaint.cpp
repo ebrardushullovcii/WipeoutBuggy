@@ -868,8 +868,17 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		return;
 	}
 	P.Fill({0,0},{M.W,M.H},Hex(0x07192B,.66f));
-	P.Plate(EPlate::Rivets,{X+439,109},{1042,724});
 	const bool Won = Game.State == Tide::Phase::Won;
+	if (Won) for (int I = 0; I < 90; ++I)
+	{
+		// Paper from both sides, thrown up and floating down. It goes on for a while and then thins out.
+		static const uint32 Papers[] = { 0xE8472B, 0x0C939B, 0xF5A81C, 0xF05F8D, 0xFFF4D8 };
+		const float Age = Ended-I%30*.09f, Side = I%2 ? 1.f : -1.f, Wild = float(I*37%100)/100;
+		if (Age < 0 || Age > 6) continue;
+		const FVector2f At(M.W*.5f+Side*(M.W*.5f-(260+520*Wild)*(1-FMath::Exp(-1.8f*Age)))+24*FMath::Sin(Age*3+I), 1080-(900+float(I*53%100)*3)*(1-FMath::Exp(-2.4f*Age))+95*Age*Age*(.5f+Wild*.5f));
+		P.Group(At,{16,10},1,Age*260*Side+I*40.f,{.5f,.5f}).Fill({0,0},{16,10.f*FMath::Abs(FMath::Cos(Age*5+I))+1},Hex(Papers[I%5],FMath::Clamp(6-Age,0.f,1.f)),2);
+	}
+	P.Plate(EPlate::Rivets,{X+439,109},{1042,724});
 	P.Text(Won?TEXT("Tank you very much!"):TEXT("The tank went surfing!"),{X+960,146},EFont::Sign,58,Mustard,EAlign::Center);
 	P.Text(FString::Printf(TEXT("Wave %d     %s wipeouts     %d lives left"),Game.Wave,*Number(Game.Popped),Game.Life),{X+960,238},EFont::ExtraBold,31,Cream,EAlign::Center);
 	// The three who did the most, the best one in the middle.
@@ -889,14 +898,20 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	{
 		if (Game.Play)
 		{
-			P.Circle({X+960,500},52,Mustard,6,Ink); P.Star({X+960,500},32,Cream);
-			P.Text(FString::Printf(TEXT("Medal: %s"),UTF8_TO_TCHAR(Game.Rule().Name)),{X+1030,482},EFont::Sign,31,Mustard);
+			P.Circle({X+960,516},38,Mustard,5,Ink); P.Star({X+960,516},24,Cream);
+			P.Text(FString::Printf(TEXT("Medal: %s"),UTF8_TO_TCHAR(Game.Rule().Name)),{X+1012,498},EFont::Sign,31,Mustard);
 		}
-		else for (int I=0; I<3; ++I) P.Star({X+840+I*120,500},42,I<Best[Island][Level]?Mustard:Ink);
+		else for (int I=0; I<3; ++I)
+		{
+			// One after another, each a little too big first.
+			const float U = FMath::Clamp((Ended-.35f-I*.3f)/.35f,0.f,1.f);
+			P.Star({X+864+I*96,518},35,Ink);
+			if (I < StarsNow() && U > 0) P.Star({X+864+I*96,518},35*(U < .6f ? U/.6f*1.35f : 1.35f-.35f*(U-.6f)/.4f),Mustard,(1-U)*90);
+		}
 		P.Text(WonLine(),{X+960,566},EFont::Bold,29,Cream,EAlign::Center);
 	}
 	else { P.Text(TEXT("For next time"),{X+960,486},EFont::ExtraBold,27,Mustard,EAlign::Center); P.Wrapped(Advice(),{X+530,524},860,EFont::Bold,29,Cream,1.1f,EAlign::Center); }
-	if (Ended < .8f) return;
+	if (Ended < (Won ? 1.2f : .8f)) return;
 	if (Won) M.Button(P,"Endless",EPlate::Cream,{X+505,612},{910,76},TEXT("Keep going, for as long as it holds"),30,[this,&M] { GoOn(M); },nullptr,true);
 	else if (Lost.Len()) M.Button(P,"Retry",EPlate::Cream,{X+505,612},{910,76},TEXT("Try that wave again, for one star at most"),30,[this,&M] { TryAgain(M); },nullptr,true);
 	M.Button(P,"Again",EPlate::Mustard,{X+505,714},{438,90},TEXT("Play again"),36,[this,&M] { if (Day >= 0) StartDay(M); else Begin(Island,Level,Game.Play); },nullptr,true);
