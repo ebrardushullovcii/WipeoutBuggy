@@ -231,7 +231,7 @@ private:
 	void MakeWarnings();
 	void MakeEffects(float Dt);
 	void PlayerKeys(float Dt);
-	void StartFall(FRacer& R, float S, float U, int32 Cut, const TCHAR* Why);
+	void StartFall(FRacer& R, const TCHAR* Why, ERaceRecovery Cause = ERaceRecovery::Fall);
 	void PutBack(FRacer& R, float Speed);
 	void Finish(FRacer& R);
 	void EndRace();
