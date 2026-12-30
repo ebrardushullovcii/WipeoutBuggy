@@ -1,11 +1,12 @@
-# Simulated races for the tracks and cars in harness/race-count.json. Push a change to that file on a branch of your own to start it.
+# Simulated races for the tracks and cars in harness/race-count.json. Push a change to that file on a branch called count/... to start it.
+# Every other branch only carries the file along, so merging next into it starts nothing.
 # docs/harness.md says how. At most three machines at once for each push.
 name: Count races
 
 on:
   workflow_dispatch:
   push:
-    branches-ignore: [next, main]
+    branches: ['count/**']
     paths: [harness/race-count.json]
 
 permissions:
