@@ -599,7 +599,7 @@ void ARaceDirector::Watch(float Dt)
 				const float Land = Track->Lips[G] + Track->Gaps[G];
 				if (X.Pos.Z < Track->At(Land).Z - 160.f) { StartFall(X, Land + 7.f, 0.f, -1, TEXT("missed the jump")); continue; }
 			}
-			X.Away = FMath::Abs(P.U) > Track->EdgeAt(P.S) ? X.Away + Dt : 0.f;
+			X.Away = FMath::Abs(P.U) > Track->EdgeAt(P.S) && !Track->BesideCut(X.Pos, P.S, 14.f) ? X.Away + Dt : 0.f;
 			const bool bWet = X.State().WaterDepth > 90.f && X.State().GroundedWheels > 0;
 			if (P.Above < -7.f || X.Away > 0.7f || bWet || X.Pos.Z < SeaZ - 120.f) { StartFall(X, P.S, 0.f, -1, bWet ? TEXT("in the water") : TEXT("off the course")); continue; }
 		}
