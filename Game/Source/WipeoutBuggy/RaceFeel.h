@@ -75,6 +75,8 @@ struct FRaceFeel
 	static FName RecordNow(FName Track) { return RecordName(Track, IsLong(), IsFast()); }
 	/** Is there a longer version of this track, a level of its own that Tools/stretch_race.py made? And is it the one that is loaded? */
 	static bool HasLong(FName Track);
+	/** Which track a level belongs to: SaltRush for SaltRush and for SaltRushLong. Whoever picks something by a level's name asks this. Every other level stays what it is. */
+	static FName TrackOf(FName Level);
 	static bool IsLong();
 	/** A time only counts with the numbers a race comes with, not with others from F1. */
 	static bool Counts() { return !IsFast() || (FMath::IsNearlyEqual(RealSpeed, UsualSpeed) && (IsLong() || FMath::IsNearlyEqual(Longer, UsualLonger)) && FMath::IsNearlyEqual(Base, UsualBase)); }

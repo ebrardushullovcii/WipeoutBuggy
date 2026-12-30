@@ -86,6 +86,12 @@ bool FRaceFeel::HasLong(FName Track)
 	return Had ? *Had : Known.Add(Track, FPackageName::DoesPackageExist(TEXT("/Game/Maps/") + Track.ToString() + TEXT("Long")));
 }
 
+FName FRaceFeel::TrackOf(FName Level)
+{
+	FString Name = Level.ToString();
+	return Name.RemoveFromEnd(TEXT("Long")) ? FName(*Name) : Level;
+}
+
 bool FRaceFeel::IsLong() { return Road.IsValid() && Road->BuiltLength > 0.f; }
 
 float FRaceFeel::Built(float Station)

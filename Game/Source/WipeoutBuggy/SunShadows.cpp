@@ -2,6 +2,7 @@
 #pragma clang diagnostic ignored "-Wunreachable-code-loop-increment"
 #endif
 #include "SunShadows.h"
+#include "RaceFeel.h"
 #include "BuggyPawn.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/DirectionalLightComponent.h"
@@ -61,7 +62,7 @@ namespace SunShadowsLocal
 		if (!WorldPtr) return FName("Coast");
 		const FString RawPkg = UWorld::RemovePIEPrefix(WorldPtr->GetOutermost()->GetName());
 		const FString BaseName = FPaths::GetBaseFilename(RawPkg);
-		if (!BaseName.IsEmpty()) return FName(*BaseName);
+		if (!BaseName.IsEmpty()) return FRaceFeel::TrackOf(FName(*BaseName)); // a longer track is lit like the one it was made from
 		return ADriveMap::NameOf(WorldPtr);
 	}
 
