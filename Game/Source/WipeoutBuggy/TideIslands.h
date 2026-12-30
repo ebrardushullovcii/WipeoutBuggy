@@ -77,7 +77,7 @@ namespace Tide
 	/** Easy, Medium and Hard. After the last wave a player may go on for as long as they last. */
 	struct Grade { int Waves, Lives, Coins; float Health, Pace; };
 	constexpr int Levels = 3;
-	constexpr Grade Grades[Levels] = { { 20, 30, 280, .5f, .9f }, { 30, 20, 240, .56f, 1.f }, { 40, 20, 200, .64f, 1.1f } };
+	constexpr Grade Grades[Levels] = { { 20, 30, 280, .5f, .9f }, { 30, 20, 240, .58f, 1.f }, { 40, 20, 200, .71f, 1.1f } };
 	constexpr int Written = 40;
 	/** Wave 1 is the first. Past the written ones a formula makes them, the same ones every time. Bosses are the island's own. */
 	const Set& WaveAt(int Number, int Map);
