@@ -1,0 +1,70 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "TideLand.generated.h"
+
+class ASea;
+class UInstancedStaticMeshComponent;
+class UStaticMesh;
+class UStaticMeshComponent;
+
+/**
+ * The islands of Tower Defense in the real world: ground, beach, road, sea and everything that grows or stands there,
+ * with the paint, plants, props and water of the big maps. One of the board's units is 12 cm. Board right is +Y, board up is +X, grass is about height 0.
+ */
+UCLASS()
+class ATideLand : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ATideLand();
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+
+	/** Builds this island and takes away the one before. */
+	void Show(int32 Map);
+	void Clear();
+	/** Height of the ground in cm at a place on the board. */
+	float Height(FVector2D Board) const;
+	/** Low plants within this many cm make room for a tower, or come back when it's gone. */
+	void MakeRoom(FVector2D Board, float Radius, bool bRoom);
+
+	static constexpr float Unit = 12.f; // cm for one unit of the board
+	/** The water's height in cm. */
+	static constexpr float Level = -150.f;
+	static FVector2D ToWorld(FVector2D Board) { return FVector2D(-(Board.Y - 540.) * Unit, (Board.X - 740.) * Unit); }
+	static FVector2D ToBoard(FVector2D World) { return FVector2D(World.Y / Unit + 740., 540. - World.X / Unit); }
+
+	/** For the F1 test menu, 1 is how it was made. How many plants there are, and how many things lie on the beach. */
+	static inline float Plants = 1.f;
+	static inline float Finds = 1.f;
+
+private:
+	struct FSpot { float In = 0, Road = 1e6f, Along = 0, Side = 0, Pool = 1e6f; };
+	/** Where a place is: how far inside the shore, how far from the road and so on, all in metres. */
+	FSpot Look(FVector2D World) const;
+	float Rise(FVector2D World, const FSpot& S) const;
+	FLinearColor Paint(FVector2D World, const FSpot& S, float High, float Steep) const;
+	void BuildGround();
+	void Grow();
+	void Furnish();
+	void Fill();
+	/** Takes a mesh by its name and stands it there. Size 1 is the size on the big maps. */
+	void Put(const FString& Mesh, FVector2D World, float Yaw, float Size, float Sink = 0.f, bool bLean = false, float Up = MAX_flt);
+	bool Free(FVector2D World, float Gap);
+	void Finish();
+
+	int32 Map = -1;
+	/** Heights in cm on a grid. */
+	TArray<float> High;
+	TArray<TPair<FVector2D, float>> Taken;
+	TMap<FString, TArray<FTransform>> Waiting;
+	struct FLow { TWeakObjectPtr<UInstancedStaticMeshComponent> In; int32 Index; FTransform At; };
+	TArray<FLow> Lows;
+	FRandomStream Dice;
+
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Ground;
+	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Things;
+	UPROPERTY() TObjectPtr<ASea> Sea;
+};

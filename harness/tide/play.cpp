@@ -4,6 +4,7 @@
 #include <cassert>
 #include <cstdio>
 #include <cstdlib>
+#include <map>
 #include <random>
 #include <string>
 #include <thread>
@@ -35,7 +36,9 @@ namespace
 		}
 		return Best;
 	}
-	/** Three players. 0 builds anywhere and upgrades anything. 1 looks for good places and sticks to a path. 2 also mixes its towers, finishes paths, merges and sets off abilities when it pays. */
+	/** How far the riders of one wave came, as a share of their road: the one who came furthest, and all of them on average. */
+	struct Went { int Wave = 0, Towers = 0, Life = 0; float Front = 0, Middle = 0; };
+	/** Four players. 0 builds anywhere and upgrades anything. 1 looks for good places and sticks to a path. 2 also mixes its towers, finishes paths, merges and sets off abilities when it pays. 3 plays like 2, but only ever has four towers beside the first quarter of the road. */
 	struct Player
 	{
 		Match& Game;
@@ -43,6 +46,21 @@ namespace
 		std::mt19937 Dice;
 		unsigned Hero;
 		std::vector<int> Path = {}; // The one each tower is to finish, by Id.
+		Point Place(float Reach)
+		{
+			if (Skill != 3) return Spot(Game,Dice,Skill == 0 ? 6 : Skill == 1 ? 24 : 70,Reach);
+			const Trail& R = Game.Roads[Game.Towers.size() % Game.Roads.size()];
+			Point Best; float Top = -1;
+			for (int N = 0; N < 300; ++N)
+			{
+				const Point P{ 128.f + Dice()%1225, 178.f + Dice()%735 };
+				if (Game.Ground(P) != Site::Clear) continue;
+				float Score = 0;
+				for (float S = 0; S < R.Length*.25f; S += 30) Score += Distance(P,R.At(S)) < Reach*.95f;
+				if (Score > Top) { Top = Score; Best = P; }
+			}
+			return Best;
+		}
 		int Main(const Structure& T)
 		{
 			while (Path.size() <= T.Id) Path.push_back(int(Dice()%2));
@@ -53,36 +71,36 @@ namespace
 			const int Count = int(Game.Towers.size());
 			// Water and lightning first: they hit everything. A lighthouse soon, for whoever hides.
 			const int First[] = { Cannon, Zap, Ice, Light };
-			if (Skill == 2 ? Count < 4 : Count < 2) return First[Count];
+			if (Skill >= 2 ? Count < 4 : Count < 2) return First[Count];
 			for (int I = 0; I < 9; ++I)
 			{
 				const int Type = int(Dice()%Kinds);
 				int Same = 0;
 				for (const auto& T : Game.Towers) Same += T.Has(Type);
-				if (Same >= (Skill == 2 && (Type == Bank || Type == Volume) ? 1 : 2) || (Type == Bank && (Skill < 2 || Game.Wave > Game.Last()/2)) || (Type == Volume && Count < 5)) continue;
+				if (Same >= (Skill >= 2 && (Type == Bank || Type == Volume) ? 1 : 2) || (Type == Bank && (Skill < 2 || Game.Wave > Game.Last()/2)) || (Type == Volume && Count < 5)) continue;
 				return Type;
 			}
 			return Cannon;
 		}
 		void Shop()
 		{
-			const int Most = 4 + Game.Wave / (Skill == 2 ? 4 : 3);
+			const int Most = Skill == 3 ? 4 : 4 + Game.Wave / (Skill == 2 ? 4 : 3);
 			for (int I = 0; I < 90; ++I)
 			{
 				const int Count = int(Game.Towers.size());
 				// A hero early, because heroes learn with every wave. Everyone but the first bot saves up for one.
-				if (Skill > 0 && Count >= 3 && Game.Hired() < 0 && !Game.Crowded())
+				if (Skill > 0 && Skill < 3 && Count >= 3 && Game.Hired() < 0 && !Game.Crowded())
 				{
 					const int Star = int(Hero % Heroes);
 					if (!Game.Afford(Cast[Star].Cost)) return;
-					if (Game.Hire(Star,Spot(Game,Dice,Skill == 1 ? 24 : 70,Cast[Star].Reach)) < 0) return;
+					if (Game.Hire(Star,Place(Cast[Star].Reach)) < 0) return;
 					continue;
 				}
 				if (Count < Most)
 				{
 					const int Type = Choose();
 					if (!Game.Afford(Kits[Type].Cost)) return;
-					if (Game.Build(Type,Spot(Game,Dice,Skill == 0 ? 6 : Skill == 1 ? 24 : 70,Kits[Type].Reach)) < 0) return;
+					if (Game.Build(Type,Place(Kits[Type].Reach)) < 0) return;
 					continue;
 				}
 				if (Skill == 2 && Game.Afford(MergeCost + 400))
@@ -105,7 +123,7 @@ namespace
 					if (O.Locked || !O.Price) continue;
 					if (T.Merge < 0 && P != Main(T) && (P ? T.A : T.B) < 3) continue;
 					// The careful one waits for the cheapest next step, whoever it belongs to. The other buys what it can.
-					const int Rank = Skill == 2 ? O.Price : O.Price + int(Dice()%300);
+					const int Rank = Skill >= 2 ? O.Price : O.Price + int(Dice()%300);
 					if (Rank < Low) { Low = Rank; Best = J; Way = P; }
 				}
 				if (Best < 0) return;
@@ -123,11 +141,11 @@ namespace
 				if (!Game.Ability(I,Slot) || (Slot ? T.Again : T.Ready) > 0) continue;
 				int Close = 0;
 				for (const Unit& U : Game.Pack) if (Distance(U.Pos,T.Pos) < std::max(200.f,std::min(400.f,T.Reach()))) Close += U.Boss() ? 6 : 1;
-				if (Close >= (Skill == 2 ? 5 : 1)) Game.Use(I,Slot);
+				if (Close >= (Skill >= 2 ? 5 : 1)) Game.Use(I,Slot);
 			}
 		}
 	};
-	Match Play(int Map, int Skill, int Difficulty, unsigned Seed, const Rules& Tune, std::vector<int>* Lives = nullptr, int Until = 0)
+	Match Play(int Map, int Skill, int Difficulty, unsigned Seed, const Rules& Tune, std::vector<Went>* Ways = nullptr, int Until = 0)
 	{
 		Match Game;
 		Game.Tune = Tune;
@@ -139,13 +157,20 @@ namespace
 			const bool bSent = Game.Send();
 			assert(bSent); (void)bSent;
 			int Frames = 0;
+			std::map<unsigned, float> Far; // By Id: the furthest share of the road anybody got to.
 			while (Game.State == Phase::Running)
 			{
 				if (++Frames % 15 == 0) P.Act();
 				Game.Advance(1./30.);
-				if (Frames > 30*400) { std::printf("stuck: island %d wave %d of %d, sent %d\n",Map,Game.Wave,Game.Total(),Game.Sent); for (const Unit& U : Game.Pack) std::printf("  %s along %.0f health %.0f of %.0f age %.0f down %.1f under %.1f side %.1f held %.1f shoved %.0f stage %d throws %d\n",Visitors[U.Type].Name,U.Along,U.Health,U.Max,U.Age,U.Down,U.Under,U.Side,U.Held,U.Shoved,U.Stage,U.Throws); std::fflush(stdout); std::abort(); }
+				if (Ways && Frames % 6 == 0) for (const Unit& U : Game.Pack) if (!U.Is(Stays)) { float& F = Far[U.Id]; F = std::max(F,U.Along / Game.Roads[U.Way].Length); }
+				if (Frames > 30*400) { std::printf("stuck: island %d wave %d of %d, sent %d\n",Map,Game.Wave,Game.Total(),Game.Sent); for (const Unit& U : Game.Pack) std::printf("  %s along %.0f health %.0f of %.0f age %.0f down %.1f under %.1f side %.1f held %.1f stuck %.0f stage %d throws %d\n",Visitors[U.Type].Name,U.Along,U.Health,U.Max,U.Age,U.Down,U.Under,U.Side,U.Held,U.Stuck,U.Stage,U.Throws); std::fflush(stdout); std::abort(); }
 			}
-			if (Lives) Lives->push_back(Game.Life);
+			if (Ways && !Far.empty())
+			{
+				Went W{ Game.Wave, int(Game.Towers.size()), Game.Life };
+				for (const auto& F : Far) { W.Front = std::max(W.Front,F.second); W.Middle += F.second / float(Far.size()); }
+				Ways->push_back(W);
+			}
 		}
 		return Game;
 	}
@@ -185,6 +210,7 @@ namespace
 // play [games] [health] [damage] [income] [island, -1 for all] [bot]   wins of every island, level and bot
 // play waves                                            how strong each wave is, beside the XP earned until then
 // play spots                                            how much room each island has
+// play reach [games] [island, -1 for all] [bot]         how far each wave comes along the road
 // play scene <island> <level> <wave> <seconds> <seed> [lanes]   where everybody stands then, for harness/tide/draw.py
 int main(int argc, char** argv)
 {
@@ -246,6 +272,40 @@ int main(int argc, char** argv)
 		for (const auto& U : G.Pack) std::printf("rider %.1f %.1f %s %.3f %.0f\n",U.Pos.X,U.Pos.Y,Visitors[U.Type].Art,U.Health/U.Max,Width(U.Type));
 		const Look& K = Islands[M].Paint;
 		std::printf("look %u %u %u %u %u %d\nname %s\n",K.Sea,K.Shore,K.Sand,K.Lawn,K.Dirt,int(K.Grows),Islands[M].Name);
+		return 0;
+	}
+	if (Mode == "reach")
+	{
+		const int Runs = argc > 2 ? std::atoi(argv[2]) : 8, Only = argc > 3 ? std::atoi(argv[3]) : -1, Bot = argc > 4 ? std::atoi(argv[4]) : 2;
+		WaveAt(1,0);
+		std::vector<std::vector<Went>> All(size_t(Maps*Levels*Runs));
+		std::atomic<int> Job{0};
+		std::vector<std::thread> Crew;
+		for (unsigned N = 0; N < std::max(1u,std::thread::hardware_concurrency()); ++N) Crew.emplace_back([&]
+		{
+			for (int J; (J = Job++) < int(All.size());) if (const int M = J/Runs/Levels; Only < 0 || Only == M) Play(M,Bot,J/Runs%Levels,8119+J%Runs,Rules(),&All[size_t(J)]);
+		});
+		for (auto& T : Crew) T.join();
+		std::puts("The furthest rider of a wave, as a share of the road. Then: waves stopped before a third, by three quarters, later, and with lives lost.");
+		for (int L = 0; L < Levels; ++L) for (int M = 0; M < Maps; ++M) if (Only < 0 || Only == M)
+		{
+			std::vector<float> Sum(Written/5), Count(Written/5);
+			float Early = 0, Good = 0, Late = 0, Hit = 0, Waves = 0, Middle = 0, Won = 0, Towers = 0;
+			for (int R = 0; R < Runs; ++R)
+			{
+				int Life = Grades[L].Lives;
+				const auto& Ways = All[size_t((M*Levels+L)*Runs+R)];
+				for (const Went& W : Ways)
+				{
+					Sum[size_t(W.Wave-1)/5] += W.Front; ++Count[size_t(W.Wave-1)/5]; ++Waves; Middle += W.Middle;
+					++(W.Life < Life ? Hit : W.Front < .333f ? Early : W.Front < .75f ? Good : Late); Life = W.Life;
+				}
+				Won += Ways.back().Wave == Grades[L].Waves && Ways.back().Life > 0; Towers += float(Ways.back().Towers);
+			}
+			std::printf("%d %-16s",L,Islands[M].Name);
+			for (size_t I = 0; I < Sum.size(); ++I) if (int(I)*5 < Grades[L].Waves) std::printf(" %3.0f",Count[I] ? 100*Sum[I]/Count[I] : 0);
+			std::printf("   early %2.0f good %2.0f late %2.0f hit %2.0f   on average %2.0f   won %3.0f   towers %4.1f\n",100*Early/Waves,100*Good/Waves,100*Late/Waves,100*Hit/Waves,100*Middle/Waves,100*Won/float(Runs),Towers/float(Runs));
+		}
 		return 0;
 	}
 	Check();

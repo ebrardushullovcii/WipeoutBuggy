@@ -7,7 +7,7 @@ namespace Tide
 {
 	const Visitor Visitors[Riders] = {
 		// Name, picture, health, pace, pay, lives lost, traits, weak to, tough against, armour, tip
-		{ "Surfer", "surfer", 36, 93, 3, 1, 0, 0, 0, 0, "Nothing special. There are just a lot of them." },
+		{ "Surfer", "surfer", 36, 93, 3, 1, 0, 0, 0, 0, "Just a lot of them. While somebody still wears a swim ring, most hits bounce off." },
 		{ "Nipper", "small", 24, 144, 2, 1, 0, 0, 0, 0, "Quick but weak." },
 		{ "Breaker", "breaker", 99, 68, 5, 2, Armoured|Large, Heat, 0, 5, "Armour takes a bite out of every hit, and he puts towers out of action. Use big hits, spines or fire." },
 		{ "Kite", "flyer", 52, 121, 4, 2, Flies, Wind, 0, 0, "Flies over most things. Fans blow him down, lightning and water reach him." },
@@ -46,6 +46,7 @@ namespace Tide
 		U.Id = ++Ids;
 		U.Armour = Visitors[U.Type].Armour * (1 + float(Wave)*.05f);
 		U.Trick = 2.5f + Roll()*1.5f;
+		U.Own = U.Boss() || U.Type == Chain ? 1.f : .9f + Roll()*.2f;
 		if (Rule().Boxes && !U.Boss() && !U.Is(Stays) && U.Id%5 == 0) U.Boxed = 1;
 		if (U.Type == Gouda) U.Ring = 24 + Wave/2;
 		if (U.Type == Castle || U.Type == Egg) { U.Trick = 5; U.Lane = 0; }
@@ -69,19 +70,24 @@ namespace Tide
 		}
 	}
 
-	float Match::Stride(const Unit& U) const
+	float Match::Walk(const Unit& U) const
 	{
 		if (U.Down > 0 || U.Is(Stays)) return 0;
-		float Pace = Visitors[U.Type].Pace * Tune.Speed * Grades[Level].Pace * PaceAt(U.Along, U.Way) * U.Spur;
+		float Pace = Visitors[U.Type].Pace * U.Own * Tune.Speed * Grades[Level].Pace * PaceAt(U.Along, U.Way) * U.Spur;
 		Pace *= Rule().Pace * (Owns(Gift::Sandcastle) ? .985f : 1.f);
-		if (Rushed > 0) Pace *= 1.6f;
+		return Rushed > 0 ? Pace*1.6f : Pace;
+	}
+	float Match::Stride(const Unit& U) const
+	{
+		const float Pace = Walk(U);
+		if (Pace <= 0 || !U.Ashore) return Pace;
 		if (U.Side > 0) return Pace * (1 - 1.7f*U.Mood());
 		// The premiere, but bosses only stop to look.
 		if (Curtain > 0 && !U.Linked) return U.Boss() ? Pace*.4f : -Pace*.9f;
 		if (U.Type == Melon && U.Throws > 0 && U.Throws < 5) return 0;
 		if (U.Type == Van && U.Soft > 0) return 0;
 		if (U.Held > 0 && U.Under <= 0) return Pace * (1 - U.Mood());
-		return U.Slow > 0 ? Pace * (1 - U.SlowBy) : Pace;
+		return U.Slow > 0 ? Pace * (1 - U.SlowBy * U.Mood()) : Pace;
 	}
 
 	void Match::Daze(const Unit& By, float Radius, float Seconds, int Count)
@@ -244,7 +250,7 @@ namespace Tide
 				{
 					++T.Caught;
 					EffectAt(Cue::Save,T.Pos,U.Pos,Guard,.8f);
-					U.Along = 0; U.Throws = 0; U.Age = 0; U.Struck = 0;
+					U.Along = U.Far = U.Stuck = 0; U.Ashore = false; U.Throws = 0; U.Age = 0; U.Struck = 0;
 					return true;
 				}
 		return false;

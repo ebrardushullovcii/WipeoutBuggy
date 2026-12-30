@@ -120,7 +120,7 @@ void SMenuScreens::Watch(float RealDt)
 	else bPaidOut = false;
 	WatchSave(RealDt);
 
-	const uint8 Mood = CoversWorld() ? 2 : IsOpen() && Page != EMenu::Result ? 1 : 0;
+	const uint8 Mood = CoversWorld() ? 2 : IsOpen() && !ShowsIsland() && Page != EMenu::Result ? 1 : 0;
 	if (Mood || Round->Mood == 1) Round->Mood = Mood;
 	// The round has its own way to stand still, with the countdown afterwards.
 	ARoundGame::bCountDown = FGameSettings::Live.bCountdown;
@@ -140,7 +140,7 @@ void SMenuScreens::Watch(float RealDt)
 
 	// The title tune plays in all menus with a full picture and fades under the rest.
 	// Tower defense has the battle music while a game is on.
-	const bool bTitleTune = CoversWorld() && !(Page == EMenu::Defense && Defense && !Defense->bSetup);
+	const bool bTitleTune = Page == EMenu::Defense ? !(Defense && !Defense->bSetup) : CoversWorld();
 	MusicLevel = FMath::FInterpConstantTo(MusicLevel, bTitleTune ? 1.f : 0.f, RealDt, bTitleTune ? 1.2f : 1.8f);
 	const FName TitleTune = FMapMusic::Title();
 	if (Music && Tune != TitleTune) { Music->Stop(); Music.Reset(); } // F1 has picked the other one

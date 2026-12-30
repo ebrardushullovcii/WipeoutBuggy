@@ -47,7 +47,7 @@ namespace Tide
 	// Everything a buy button needs.
 	struct Offer { const char *Title = "", *Name = "", *Line = ""; int Tier = 0, Price = 0; bool Locked = false; };
 	constexpr int Merges = 14, TankLife = 20, Steps = 6, SideSteps = 2, MergeNeeds = 3, MergeCost = 250;
-	constexpr float Anywhere = 3000;
+	constexpr float Anywhere = 3000, Shoreline = 130;
 	extern const Kit Kits[Kinds+1]; // The last one stands for whichever hero is on the island.
 	extern const Rung Rungs[Kinds][2][Steps];
 	extern const int StepCost[Steps];
@@ -130,14 +130,16 @@ namespace Tide
 		/** How far beside the middle of the road. */
 		float Lane = 0;
 		bool Washed = false;
-		/** How far they have been pushed back in all. */
-		float Shoved = 0;
-		/** 1 while fresh. Whoever has been held up for long or pushed far gets stubborn: nothing pins them for ever. */
-		float Mood() const
-		{
-			const float Late = Age < 30 ? 1.f : Age > 75 ? 0.f : (75-Age) / 45, Far = Shoved < 250 ? 1.f : Shoved > 1000 ? 0.f : (1000-Shoved) / 750;
-			return Late < Far ? Late : Far;
-		}
+		/** On the island. Until then nothing reaches them, and nothing brings them back behind that line. */
+		bool Ashore = false;
+		/** Still in the swim ring they came with: most of every hit bounces off, until it slips off a little way up the road. */
+		bool Floats = false;
+		/** The furthest they have been, and their own small difference in pace, so that a group stretches out. */
+		float Far = 0, Own = 1;
+		/** Seconds lost here to whatever slows, holds or pushes. New ground makes up for it. */
+		float Stuck = 0;
+		/** 1 while fresh. Whoever is kept in one place gets stubborn and walks on, and can be held again further along. */
+		float Mood() const { return Stuck < 3 ? 1.f : Stuck > 8 ? 0.f : (8-Stuck) / 5; }
 		float Along = 0, Health = 1, Max = 1, Wet = 0, Slow = 0, Held = 0, Hot = 0, Flash = 0, Age = 0, Trick = 0;
 		unsigned Id = 0, Pair = 0, Burner = 0;
 		float Armour = 0, SlowBy = 0, Burn = 0, Weak = 0, WeakBy = 0, Shown = 0, Low = 0, Tired = 0, Spur = 1, Tilt = 0;
@@ -150,7 +152,7 @@ namespace Tide
 		bool Linked = false;
 		bool Is(int What) const { return Visitors[Type].Is(What); }
 		bool Boss() const { return Is(Chief); }
-		bool Away() const { return Health <= 0 || Down > 0 || Under > 0 || Side > 0; }
+		bool Away() const { return !Ashore || Health <= 0 || Down > 0 || Under > 0 || Side > 0; }
 		bool Unseen() const { return (Boxed || Is(Hides)) && Shown <= 0; }
 		bool Aloft() const { return Is(Flies) && Low <= 0; }
 	};
@@ -168,7 +170,8 @@ namespace Tide
 	struct Late { int Type; float Along; int Way; };
 	enum class Cue { Shot, Pop, Leak, Horn, Build, Merge, Pay, Blast, Doze, Save };
 	struct Effect { Cue What; Point From, To; int Type; float Life, Total; float Size = 0; };
-	struct Rules { float Speed = 1, Damage = 1, Income = 1, Health = 1; bool Invincible = false; unsigned Gifts = 0; };
+	/** Through is how much of a hit gets through a swim ring, Slips the share of the road after which it's gone. */
+	struct Rules { float Speed = 1, Damage = 1, Income = 1, Health = 1, Through = .25f, Slips = .3f; bool Invincible = false; unsigned Gifts = 0; };
 	enum class Site { Clear, Beach, Road, Occupied, Water };
 	class Match
 	{
@@ -241,12 +244,13 @@ namespace Tide
 		float Calm = 0;
 		double Leftover = 0;
 		std::vector<int> Out;
-		std::vector<float> Were;
+		std::vector<float> Were, Start;
 		std::vector<Unit*> Queue;
 		int Turn = 0;
 		void Step(float Dt);
 		void Release();
 		void Elbow(float Dt);
+		void Settle(Unit& U, float From, float Dt);
 		void Spawn(int Type, float Along = 0, int Which = -1);
 		void EffectAt(Cue What, Point From, Point To, int Type, float Seconds, float Size = 0);
 		// TideRiders.cpp
@@ -257,6 +261,8 @@ namespace Tide
 		void Meet(Unit& U);
 		void Mingle();
 		void Live(Unit& U, float Dt);
+		/** How fast they would go if nobody stopped them, and how fast they do. */
+		float Walk(const Unit& U) const;
 		float Stride(const Unit& U) const;
 		void Trick(Unit& U, float Dt);
 		void Daze(const Unit& By, float Radius, float Seconds, int Count);

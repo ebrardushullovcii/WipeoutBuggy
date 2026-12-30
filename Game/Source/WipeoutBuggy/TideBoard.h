@@ -4,10 +4,24 @@
 #include "TideDefense.h"
 #include "SafeFile.h"
 
+struct FTideBoard;
+
 /** A thick line with round ends and bends. Unreal and the browser each draw it their own way. */
 void Ribbon(const Sign::FPainter& P, const TArray<FVector2f>& Path, float Thick, const FLinearColor& Color);
 
-/** Lives only while the player is in Tower Defense. No world actors or driving inputs. */
+/** What shows the island in the world. Without one the board is painted flat, as in the browser. */
+struct FTideEye
+{
+	virtual ~FTideEye() = default;
+	/** Where a place on the island is on the screen, in the menus' units. Up is in cm. */
+	virtual FVector2f Spot(Tide::Point At, float Up = 0) const = 0;
+	/** What lies under a point of the screen. */
+	virtual Tide::Point Under(FVector2f At) const = 0;
+	/** Everything written over the island: lives, prizes, levels. */
+	virtual void Over(const FTideBoard& Board, const Sign::FPainter& P) const = 0;
+};
+
+/** Lives only while the player is in Tower Defense. The rules and the buttons. ATideWorld shows the island. */
 struct FTideBoard
 {
 	Tide::Match Game;
@@ -35,6 +49,13 @@ struct FTideBoard
 	static inline float Loud = 1;
 	/** The one that is open, for F1. */
 	static inline FTideBoard* Live = nullptr;
+	/** Set while the real island is there. */
+	static inline FTideEye* Eye = nullptr;
+	/** The way to the island's own level and back. False while there is none, and then the page opens where it is. */
+	static inline bool (*Away)(UWorld*) = nullptr;
+	static inline bool (*Home)(UWorld*) = nullptr;
+	/** Counts the games, so that the world knows when a new one began. */
+	static inline uint32 Games = 0;
 	FTideBoard();
 	~FTideBoard();
 	static bool Offered();
