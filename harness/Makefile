@@ -44,6 +44,8 @@ $(OUT)/own/Rounds.o: Rounds.cpp $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 $(OUT)/own/TripRuns.o: TripRuns.cpp TripBot.h $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
+$(OUT)/own/TripBuilds.o: TripBuilds.cpp TripBot.h $(OUT)/game.pch
+	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 $(OUT)/own/Saves.o: Saves.cpp $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 $(OUT)/own/RandomPlayer.o: RandomPlayer.cpp $(OUT)/game.pch

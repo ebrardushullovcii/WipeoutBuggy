@@ -1,6 +1,465 @@
 #include "TripMeta.h"
+#include "Arsenal.h"
+#include "BuggyPawn.h"
+#include "Finds.h"
+#include "FxField.h"
+#include "LootField.h"
 #include "RoadTrip.h"
+#include "TripBook.h"
+#include "TripGround.h"
+#include "TripSettings.h"
+#include "TripTables.h"
 
-void FTripMeta::Start(ARoadTrip&) {}
-void FTripMeta::Step(ARoadTrip&, float) {}
-void FTripMeta::End(ARoadTrip&) {}
+namespace
+{
+	/** One line of a table by its first column. False when there is none. */
+	bool Line(const TCHAR* File, FName Of, TFunctionRef<void(const FDataRow&)> Do)
+	{
+		bool bFound = false;
+		TripTables::Read(File, [&](const FDataRow& R) { if (FName(*R.Cells[0]) == Of) { bFound = true; Do(R); } });
+		return bFound;
+	}
+
+	void Add(TArray<FTripHas>& To, FName Name, int32 Many)
+	{
+		if (FTripHas* H = To.FindByPredicate([Name](const FTripHas& X) { return X.Name == Name; })) H->Count += Many;
+		else To.Add({ Name, Many });
+	}
+
+	FString Nth(int32 N)
+	{
+		const TCHAR* End = N % 100 / 10 == 1 ? TEXT("th") : N % 10 == 1 ? TEXT("st") : N % 10 == 2 ? TEXT("nd") : N % 10 == 3 ? TEXT("rd") : TEXT("th");
+		return FString::Printf(TEXT("%d%s"), N, End);
+	}
+}
+
+FName FTripMeta::Car() { return FTripBook::Get().Car(); }
+FName FTripMeta::Driver() { return FTripBook::Get().Driver(); }
+
+void FTripMeta::Start(ARoadTrip& Trip)
+{
+	*this = FTripMeta();
+	Dice.Initialize(Trip.Seed() * 31 + 7);
+	Rolls = TripSettings::Rolls; Throws = TripSettings::Throws;
+	FTripBook& Book = FTripBook::Get();
+	Book.Begin();
+	Counted.Add("Trips", 1.f);
+	FName Stunt, Gun = Book.Weapon();
+	Line(TEXT("trip_cars.csv"), Trip.Setup.Car, [&](const FDataRow& R)
+	{
+		Stunt = R.Name("Stunt"); CarStat = R.Name("Stat"); PerLevel = R.Num("PerLevel"); MostOfIt = R.Num("Most");
+		if (Gun.IsNone() && R.Name("Weapon") != "None") Gun = R.Name("Weapon");
+	});
+	if (!Gun.IsNone() && Gun != Trip.CarInfo.StartingWeapon) Trip.Weapons->Start(Gun);
+	// What needs towers never comes, and neither does what is still locked.
+	for (const FName W : Trip.Weapons->Load.WeaponNames()) if (!Allowed(W)) Trip.Weapons->Load.ThrownOut.Add(W);
+	for (const FName E : Trip.Weapons->Load.EffectNames()) if (!Allowed(E)) Trip.Weapons->Load.ThrownOut.Add(E);
+	if (const FTripPart* P = TripCards::Find(Stunt)) Add(Stunted, P->Name, 1);
+	Line(TEXT("trip_drivers.csv"), Trip.DriverName(), [&](const FDataRow& R) { if (const FTripPart* P = TripCards::Find(R.Name("Souvenir"))) Add(Souvenirs, P->Name, 1); });
+	RankWas = Trip.Rank; KillsWas = Trip.News.Kills; ChestsWas = Trip.Chests->Opened; XpWas = Trip.News.XpEarned;
+	HealthWas = Trip.Health; LastAt = Trip.Buggy->GetActorLocation();
+	AddUp(Trip);
+	Trip.Weapons->Refresh();
+}
+
+bool FTripMeta::Allowed(FName Name) const { return !TripCards::NeedsTowers(Name) && FTripBook::Get().IsOpen("Card", Name); }
+
+void FTripMeta::Leave()
+{
+	// These belong to the class, so an ordinary round after the trip would have them too.
+	AFinds::Blessings.Reset();
+	Close();
+}
+
+void FTripMeta::End(ARoadTrip& Trip)
+{
+	if (Trip.bWonTrip) Counted.FindOrAdd("Wins") = 1.f;
+	FTripBook::Get().Finish(Counted, Trip.Setup.Car, Trip.DriverName(), Trip.bWonTrip);
+}
+
+// ---------------------------------------------------------------- numbers
+
+void FTripMeta::AddUp(ARoadTrip& Trip)
+{
+	Sums.Reset();
+	const auto Put = [this](FName Stat, float V) { if (!Stat.IsNone() && Stat != "None") Sums.FindOrAdd(Stat) += V; };
+	for (const TArray<FTripHas>* List : { &Souvenirs, &Rules, &TuneUps })
+		for (const FTripHas& H : *List) if (const FTripPart* P = TripCards::Find(H.Name)) { Put(P->Stat, P->Value * H.Count); Put(P->Stat2, P->Value2 * H.Count); }
+	const float Grown = PerLevel * (Trip.Rank - 1);
+	Put(CarStat, MostOfIt < 0.f ? FMath::Max(Grown, MostOfIt) : FMath::Min(Grown, MostOfIt));
+	AFinds::Blessings = Sums;
+	Trip.Weapons->Load.Recount();
+	// Only what sits on the car needs a new look, and Refresh looks for it all again.
+	if (Trip.Buggy) { SizeNow = -1.f; Trip.Weapons->RefreshBoost(); }
+	TuneCar(Trip);
+}
+
+void FTripMeta::TuneCar(ARoadTrip& Trip)
+{
+	Trip.TakeCar(); // the car's own numbers, fresh from the tables
+	SumSpeed = Sum("TopSpeed");
+	if (SumSpeed != 0.f)
+	{
+		for (const TCHAR* K : { TEXT("TopSpeed"), TEXT("BoostSpeed"), TEXT("Acceleration") }) if (float* V = Trip.CarInfo.Stats.Find(K)) *V *= 1.f + SumSpeed;
+		Trip.Buggy->SetTuning([&Trip](UBuggyTuning& T) { Trip.CarInfo.Drive(T); });
+	}
+	const float More = FMath::Max(1.f + Sum("MaxHealth"), .3f);
+	Trip.MaxHealth *= More; Trip.Health *= More;
+	MostHealth = Trip.MaxHealth;
+	TopSpeed = Trip.CarInfo.Stats.FindRef("TopSpeed");
+	RamDamage = Trip.CarInfo.RamDamage; RamSlowdown = Trip.CarInfo.RamSlowdown; RamTaken = Trip.CarInfo.RamDamageTaken;
+}
+
+bool FTripMeta::UseUp(FName Of)
+{
+	const int32 At = Souvenirs.IndexOfByPredicate([Of](const FTripHas& H) { return H.Name == Of; });
+	if (At == INDEX_NONE) return false;
+	if (--Souvenirs[At].Count <= 0) Souvenirs.RemoveAt(At);
+	return true;
+}
+
+void FTripMeta::Count(FName What, float More)
+{
+	Counted.FindOrAdd(What) += More;
+	if (const FName* H = Here.Find(What)) Counted.FindOrAdd(*H) += More;
+}
+
+void FTripMeta::Best(FName What, float Value)
+{
+	float& B = Counted.FindOrAdd(What); B = FMath::Max(B, Value);
+	if (const FName* H = Here.Find(What)) { float& C = Counted.FindOrAdd(*H); C = FMath::Max(C, Value); }
+}
+
+void FTripMeta::Step(ARoadTrip& Trip, float Dt)
+{
+	const FRoundNews& News = Trip.News;
+	FLoadout& Load = Trip.Weapons->Load;
+	if (HereZone != Trip.ZoneIndex)
+	{
+		HereZone = Trip.ZoneIndex;
+		Here.Reset();
+		for (const FName N : FTripBook::CountsIn(Trip.Land->AllZones()[HereZone].Name)) { FString Plain, Zone; if (N.ToString().Split(TEXT("@"), &Plain, &Zone)) Here.Add(FName(*Plain), N); }
+	}
+	if (RankWas != Trip.Rank) { RankWas = Trip.Rank; AddUp(Trip); }
+	// Another car from the F1 menu, or its page has changed: what the trip adds goes on top again.
+	else if (Trip.CarInfo.Stats.FindRef("TopSpeed") != TopSpeed || Trip.MaxHealth != MostHealth) TuneCar(Trip);
+
+	// ---- what happened since the last step
+	if (const int32 N = News.Kills - KillsWas) { Count("Kills", float(N)); KillsWas = News.Kills; }
+	if (const int32 N = Trip.Chests->Opened - ChestsWas; N > 0) { Count("Chests", float(N)); ChestsWas = Trip.Chests->Opened; }
+	if (const int32 N = News.DropsTaken - StarsWas) { Count("Stars", float(N)); StarsWas = News.DropsTaken; }
+	if (Trip.BossCount > BossesWas)
+	{
+		Count("Bosses", float(Trip.BossCount - BossesWas));
+		RulesOwed += Trip.BossCount - BossesWas; Rolls += Trip.BossCount - BossesWas;
+		BossesWas = Trip.BossCount;
+		AddUp(Trip);
+	}
+	if (ThiefWas && !Trip.Surfers->Find(ThiefWas)) { if (Trip.RushLeft > 0.f) Count("Thieves", 1.f); ThiefWas = 0; }
+	else if (Trip.HuntId) ThiefWas = Trip.HuntId;
+	else ThiefWas = 0;
+	for (const FCarried& C : Load.Weapons) if (C.bEvolved && !Evolved.Contains(C.Name)) { Evolved.Add(C.Name); Count("Evolutions", 1.f); FTripBook::Get().LearnedTrick(C.Name); }
+	const FVector At = Trip.Buggy->GetActorLocation();
+	if (const float Way = float(FVector::Dist2D(At, LastAt)) * .01f; Way < 5.f) Count("Metres", Way);
+	LastAt = At;
+	Unhurt = Trip.Health < HealthWas - .05f || News.RoundSeconds < 60.f ? 0.f : Unhurt + Dt;
+	HealthWas = Trip.Health;
+	Best("BestUnhurt", Unhurt);
+	if (Trip.Health < Trip.MaxHealth * .25f) Count("LowSeconds", Dt);
+	Best("Minutes", News.RoundSeconds / 60.f); Best("Level", float(Trip.Rank)); Best("Zones", float(FMath::CountBits(uint64(Trip.SeenZones))));
+
+	// ---- the more XP
+	if (const float Gain = Sum("XpGain"); Gain > 0.f)
+	{
+		XpRest += FMath::Max(News.XpEarned - XpWas, 0.f) * Gain;
+		const int32 Whole = FMath::FloorToInt(XpRest);
+		Trip.Xp += Whole; XpRest -= Whole;
+	}
+	XpWas = News.XpEarned;
+
+	Stunts.Step(Trip, *this, Dt);
+
+	// ---- what changes while driving
+	Harder = Sum("Damage") + Stunts.Damage() + .12f * Souvenir("Trophy") * Trip.BossCount + (Rule("ScenicRoute") ? .1f * FMath::CountBits(uint64(Trip.SeenZones)) : 0.f);
+	Load.Power.Harder = Harder;
+	Load.Power.Faster = Rule("SlipperyRoad") && Trip.Buggy->GetState().bDrifting ? 1.f + Load.Power.FireRate : 0.f;
+	Trip.CarInfo.RamDamage = RamDamage * (1.f + 5.f * Stunts.Snow) * (1.f + Harder);
+	const float Easy = (1.f - .8f * Stunts.Snow) * (Stunts.bRamming ? .3f : 1.f);
+	Trip.CarInfo.RamSlowdown = RamSlowdown * Easy; Trip.CarInfo.RamDamageTaken = RamTaken * Easy;
+	if (const float Size = Load.Power.CarSize * (1.f + .3f * Stunts.Snow); FMath::Abs(Size - SizeNow) > .02f) { SizeNow = Size; Trip.Buggy->SetSize(Size); }
+	if (Rule("LowGravity")) { FMapForces F = Trip.Buggy->GetMapForces(); F.AirGravity *= .55f; Trip.Buggy->SetPlace(F); }
+
+	// ---- challenges
+	if ((NextLook -= Dt) <= 0.f)
+	{
+		NextLook = .5f;
+		if (FTripGoal Goal; FTripBook::Get().Look(Counted, Goal))
+		{
+			Trip.Say(Goal.Title + (TripSettings::bChallenges ? TEXT("!   /   ") + Goal.Opens : FString(TEXT("!   /   Challenge done"))));
+			Trip.Noise2D("Trick");
+			Trip.Effects->Confetti(At + FVector(0, 0, 150), 40);
+		}
+	}
+}
+
+// ---------------------------------------------------------------- cards
+
+FString FTripMeta::Heading() const
+{
+	switch (Now)
+	{
+	case ETripPick::Level: return TEXT("Level up!");
+	case ETripPick::Chest: return Deck.Num() >= 5 ? TEXT("Jackpot!") : Deck.Num() >= 3 ? TEXT("A full chest!") : TEXT("Treasure!");
+	case ETripPick::Rule: return TEXT("Boss down! Change the rules");
+	case ETripPick::Merge: return TEXT("Merge weapons?");
+	case ETripPick::None: break;
+	}
+	return FString();
+}
+
+FTripCard FTripMeta::Card(const ARoadTrip& Trip, const FOffer& O) const
+{
+	const FLoadout& Load = Trip.Weapons->Load;
+	FTripCard C;
+	C.Name = O.Name; C.Kind = O.bEffect ? ETripCard::Effect : ETripCard::Weapon; C.Offer = O;
+	C.Title = TripCards::Title(Load, O.Name); C.What = TripCards::What(Load, O.Name);
+	C.Rarity = O.Rarity; C.Level = O.To; C.From = O.From; C.bEvolves = O.bEvolves;
+	const FString Word = TripCards::KindName(C.Kind);
+	C.Detail = O.From ? FString::Printf(TEXT("%s, level %d"), *Word, O.To) : TEXT("New ") + Word.ToLower() + (O.To > 1 ? FString::Printf(TEXT(", level %d"), O.To) : FString());
+	if (!O.bEffect && O.From) if (const FString& New = FGameData::Get().Weapon(O.Name, O.To).New; !New.IsEmpty()) C.What = New;
+	if (O.bEvolves)
+	{
+		C.Detail = TEXT("Learns its trick now");
+		if (const FEvolution* E = FLoadout::Evolution(O.Evolves)) { C.GoesWith = E->DisplayName; C.What = O.bEffect ? TripCards::Title(Load, O.Evolves) + TEXT(": ") + E->What : E->What; }
+	}
+	else if (!O.Evolves.IsNone() && O.bEffect) C.GoesWith = TEXT("Gives ") + TripCards::Title(Load, O.Evolves) + TEXT(" its trick");
+	else if (!O.Evolves.IsNone() && !O.Key.IsNone()) C.GoesWith = (Load.EffectLevel(O.Key) ? TEXT("Trick at level 5, with ") : TEXT("Its trick needs ")) + TripCards::Title(Load, O.Key);
+	return C;
+}
+
+FTripCard FTripMeta::Card(const FTripPart& P) const
+{
+	FTripCard C;
+	C.Name = P.Name; C.Kind = P.Kind; C.Title = P.Title; C.What = P.What; C.Rarity = P.Rarity;
+	const FString Word = TripCards::KindName(P.Kind);
+	if (P.Kind == ETripCard::Stunt) { C.From = Stunt(P.Name); C.Level = C.From + 1; C.Detail = C.From ? FString::Printf(TEXT("%s, level %d"), *Word, C.Level) : FString(TEXT("New stunt")); if (C.From) C.What = P.What + TEXT(". Now bigger and stronger"); }
+	else if (P.Kind == ETripCard::Souvenir) { C.From = Souvenir(P.Name); C.Level = C.From + 1; C.Detail = C.From ? FString::Printf(TEXT("%s, your %s"), *Word, *Nth(C.Level)) : Word; }
+	else C.Detail = Word;
+	return C;
+}
+
+/** A stunt the car doesn't have yet, or the next level of one it has. */
+bool FTripMeta::FindStunt(ARoadTrip& Trip, FTripCard& To, TConstArrayView<FName> NotThese, bool bOwnedOnly)
+{
+	TArray<const FTripPart*> Pool;
+	for (const FTripPart& P : TripCards::All())
+	{
+		if (P.Kind != ETripCard::Stunt || Out.Contains(P.Name) || NotThese.Contains(P.Name)) continue;
+		const int32 L = Stunt(P.Name);
+		if (L ? L < StuntLevels : !bOwnedOnly && Stunted.Num() < StuntPlaces && Allowed(P.Name)) { Pool.Add(&P); if (L) Pool.Add(&P); }
+	}
+	if (Pool.IsEmpty()) return false;
+	To = Card(*Pool[Dice.RandHelper(Pool.Num())]);
+	if (To.Level < StuntLevels && Dice.FRand() < .12f + .3f * Trip.Weapons->Power().Luck) { ++To.Level; To.Rarity = 1; To.Detail = FString::Printf(TEXT("Stunt, level %d"), To.Level); }
+	return true;
+}
+
+void FTripMeta::DealLevel(ARoadTrip& Trip, TConstArrayView<FName> NotThese)
+{
+	const FLoadout& Load = Trip.Weapons->Load;
+	const float Luck = Load.Power.Luck;
+	const int32 Want = FMath::RoundToInt(FGameData::Get().Rule("LootChoices")) + (Dice.FRand() < FMath::Min(Luck * .4f, .6f) ? 1 : 0);
+	Deck.Reset();
+	for (const FOffer& O : Load.Roll(Dice, 0.f, false, MAX_int32, NotThese, Want)) Deck.Add(Card(Trip, O));
+	const auto Has = [this](FName N) { return Deck.ContainsByPredicate([N](const FTripCard& C) { return C.Name == N; }); };
+	const auto Instead = [this, Want](const FTripCard& C, int32 At) { if (Deck.IsValidIndex(At) && Deck.Num() >= Want) Deck[At] = C; else Deck.Add(C); };
+
+	// The first picks show what this mode is about: a way of driving, then an effect that rewards one.
+	FTripCard Extra;
+	const bool bSure = Trip.Rank == 2 || Trip.Rank == 4;
+	if ((bSure || Dice.FRand() < TripSettings::StuntShare * (Stunted.Num() < StuntPlaces ? .45f : .3f)) && FindStunt(Trip, Extra, NotThese)) Instead(Extra, Dice.RandHelper(FMath::Max(Deck.Num(), 1)));
+	if (Trip.Rank == 3)
+	{
+		static const FName Early[] = { "SpeedIsPower", "ShowOff", "GiantMode", "AirTime" };
+		const FName N = Early[Dice.RandHelper(UE_ARRAY_COUNT(Early))];
+		const TArray<FOffer> Can = Load.Possible();
+		if (const FOffer* Found = Can.FindByPredicate([N](const FOffer& O) { return O.Name == N; }); Found && !Has(N) && !NotThese.Contains(N))
+		{
+			FOffer O = *Found; O.To = O.From + 1; Load.Describe(O);
+			Instead(Card(Trip, O), 0);
+		}
+	}
+	// Whatever was put aside last time.
+	if (!Trip.Pocket.IsNone() && !Has(Trip.Pocket))
+	{
+		const FName N = Trip.Pocket;
+		const TArray<FOffer> Can = Load.Possible();
+		if (const FTripPart* P = TripCards::Find(N))
+		{
+			const int32 L = Stunt(N);
+			if (P->Kind != ETripCard::Stunt || (L ? L < StuntLevels : Stunted.Num() < StuntPlaces)) Instead(Card(*P), Deck.Num() - 1);
+		}
+		else if (const FOffer* Found = Can.FindByPredicate([N](const FOffer& O) { return O.Name == N; }))
+		{
+			FOffer O = *Found; O.To = O.From + 1; Load.Describe(O);
+			Instead(Card(Trip, O), Deck.Num() - 1);
+		}
+	}
+	Trip.Pocket = NAME_None;
+	// When the car is full: small things without an end, so a level is never for nothing.
+	if (Deck.Num() < 3)
+	{
+		TArray<const FTripPart*> Pool;
+		for (const FTripPart& P : TripCards::All()) if (P.Kind == ETripCard::TuneUp) Pool.Add(&P);
+		while (Deck.Num() < 3 && Pool.Num())
+		{
+			const int32 i = Dice.RandHelper(Pool.Num());
+			Deck.Add(Card(*Pool[i])); Pool.RemoveAt(i);
+		}
+	}
+}
+
+/** A chest has one prize, sometimes three, rarely five. Most are souvenirs, and the others make something better that is on the car already. */
+void FTripMeta::OpenChest(ARoadTrip& Trip)
+{
+	FLoadout& Load = Trip.Weapons->Load;
+	const bool bGold = Trip.Chests->IsGold();
+	const float Luck = Load.Power.Luck + (bGold ? .5f : 0.f), X = Dice.FRand();
+	const int32 Many = FMath::Min((X < .02f + .05f * Luck ? 5 : X < .14f + .16f * Luck ? 3 : 1) + (Rule("TollRoad") ? 1 : 0) + TripSettings::Prizes - 1, 5);
+	Deck.Reset();
+	for (int32 i = 0; i < Many; ++i)
+	{
+		FTripCard C;
+		bool bFound = false;
+		if (Dice.FRand() < .4f)
+		{
+			TArray<FOffer> Mine = Load.Possible();
+			Mine.RemoveAll([](const FOffer& O) { return O.From == 0; });
+			if (Mine.Num() && Dice.FRand() < .8f)
+			{
+				FOffer O = Mine[Dice.RandHelper(Mine.Num())];
+				O.To = O.From + 1; Load.Describe(O);
+				C = Card(Trip, O); bFound = true;
+			}
+			else bFound = FindStunt(Trip, C, {}, true);
+		}
+		if (!bFound)
+		{
+			const float R = Dice.FRand();
+			const int32 Rarity = R < .06f + .1f * Luck ? 2 : R < .34f + .3f * Luck || (bGold && i == 0) ? 1 : 0;
+			TArray<const FTripPart*> Pool;
+			for (const FTripPart& P : TripCards::All()) if (P.Kind == ETripCard::Souvenir && P.Rarity == Rarity && Allowed(P.Name)) Pool.Add(&P);
+			if (Pool.IsEmpty()) for (const FTripPart& P : TripCards::All()) if (P.Kind == ETripCard::Souvenir && Allowed(P.Name)) Pool.Add(&P);
+			if (Pool.IsEmpty()) break;
+			C = Card(*Pool[Dice.RandHelper(Pool.Num())]);
+		}
+		Apply(Trip, C); // at once, so the next prize knows about it
+		Deck.Add(C);
+	}
+}
+
+void FTripMeta::Deal(ARoadTrip& Trip, ETripPick What)
+{
+	const FLoadout& Load = Trip.Weapons->Load;
+	Deck.Reset();
+	const TArray<FName>& Asks = Trip.Chests->Asks();
+	if (!Asks.IsEmpty())
+	{
+		Now = ETripPick::Merge;
+		for (int32 i = 0; i < FMath::Min(Asks.Num(), 3); ++i)
+		{
+			FTripCard C; C.Name = Asks[i]; C.Kind = ETripCard::Merge; C.Title = TripCards::Title(Load, Asks[i]); C.What = TripCards::What(Load, Asks[i]); C.Rarity = 2;
+			if (const FRecipe* R = Load.Recipe(Asks[i])) C.Detail = TripCards::Title(Load, R->Weapon1) + TEXT(" and ") + TripCards::Title(Load, R->Weapon2);
+			Deck.Add(C);
+		}
+		FTripCard Keep; Keep.Kind = ETripCard::Keep; Keep.Title = TEXT("Keep both"); Keep.What = TEXT("Leave them as two weapons for now"); Keep.Detail = TEXT("Ask me later");
+		Deck.Add(Keep);
+		return;
+	}
+	Now = What;
+	if (What == ETripPick::Rule)
+	{
+		TArray<const FTripPart*> Pool;
+		for (const FTripPart& P : TripCards::All()) if (P.Kind == ETripCard::Rule && !Rule(P.Name) && Allowed(P.Name)) Pool.Add(&P);
+		while (Deck.Num() < 3 && Pool.Num()) { const int32 i = Dice.RandHelper(Pool.Num()); Deck.Add(Card(*Pool[i])); Pool.RemoveAt(i); }
+		RulesOwed = FMath::Max(RulesOwed - 1, 0);
+		if (Deck.Num()) return;
+		Now = ETripPick::Level; // all of them are in force
+	}
+	if (What == ETripPick::Chest) { OpenChest(Trip); return; }
+	DealLevel(Trip, {});
+}
+
+void FTripMeta::Apply(ARoadTrip& Trip, const FTripCard& C)
+{
+	Taken.Add(FString::Printf(TEXT("%d %s %d"), int32(Trip.News.RoundSeconds), *C.Name.ToString(), C.Level));
+	if (C.Kind == ETripCard::Weapon || C.Kind == ETripCard::Effect)
+	{
+		Trip.Weapons->Load.Take(C.Offer);
+		if (C.Kind == ETripCard::Effect) Trip.Weapons->Refresh(); else Trip.Weapons->Welcome(C.Name);
+		return;
+	}
+	Give(Trip, C.Name, C.Kind == ETripCard::Stunt ? C.Level - C.From : 1);
+}
+
+/** Also for F1: one more of whatever this is. */
+void FTripMeta::Give(ARoadTrip& Trip, FName Name, int32 Many)
+{
+	const FTripPart* P = TripCards::Find(Name);
+	if (!P) return;
+	if (P->Kind == ETripCard::Stunt)
+	{
+		const int32 L = Stunt(Name);
+		if (L >= StuntLevels || (!L && Stunted.Num() >= StuntPlaces)) return;
+		Add(Stunted, Name, FMath::Min(Many, StuntLevels - L));
+	}
+	else if (P->Kind == ETripCard::Souvenir)
+	{
+		Add(Souvenirs, Name, Many); Count("Souvenirs", float(Many));
+		if (Name == "SpareKey") Rolls += int32(P->Value) * Many;
+	}
+	else if (P->Kind == ETripCard::Rule) { if (!Rule(Name)) Add(Rules, Name, 1); }
+	else { Add(TuneUps, Name, Many); if (Name == "TuneHealth") Trip.HealCar(Trip.MaxHealth * .25f); }
+	AddUp(Trip);
+}
+
+bool FTripMeta::Take(ARoadTrip& Trip, int32 Index)
+{
+	if (!Deck.IsValidIndex(Index)) return false;
+	if (Now == ETripPick::Chest) return true; // yours since the lid opened
+	const FTripCard C = Deck[Index];
+	Apply(Trip, C);
+	Trip.Effects->Confetti(Trip.Buggy->GetActorLocation() + FVector(0, 0, 160), C.bEvolves || C.Kind == ETripCard::Rule ? 90 : 24);
+	return true;
+}
+
+bool FTripMeta::Roll(ARoadTrip& Trip)
+{
+	if (!CanRoll()) return false;
+	--Rolls;
+	TArray<FName> Were;
+	for (const FTripCard& C : Deck) Were.Add(C.Name);
+	DealLevel(Trip, Were);
+	return true;
+}
+
+bool FTripMeta::CanThrow(int32 Index) const
+{
+	return Now == ETripPick::Level && Throws > 0 && Deck.Num() > 1 && Deck.IsValidIndex(Index) && Deck[Index].Kind != ETripCard::TuneUp;
+}
+
+/** Never again in this trip. What the car has of it already stays. */
+bool FTripMeta::Throw(ARoadTrip& Trip, int32 Index)
+{
+	if (!CanThrow(Index)) return false;
+	--Throws;
+	const FTripCard Gone = Deck[Index];
+	FLoadout& Load = Trip.Weapons->Load;
+	if (Gone.Kind == ETripCard::Stunt) Out.Add(Gone.Name); else Load.ThrownOut.Add(Gone.Name);
+	TArray<FName> Here_;
+	for (const FTripCard& C : Deck) Here_.Add(C.Name);
+	const TArray<FOffer> New = Load.Roll(Dice, 0.f, false, MAX_int32, Here_, 1);
+	if (New.Num() && !Here_.Contains(New[0].Name)) Deck[Index] = Card(Trip, New[0]); else Deck.RemoveAt(Index);
+	for (FTripCard& C : Deck) if (C.Kind == ETripCard::Weapon || C.Kind == ETripCard::Effect) { FOffer O = C.Offer; Load.Describe(O); C = Card(Trip, O); }
+	return true;
+}

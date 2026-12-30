@@ -29,6 +29,7 @@ int PlayLongEndless(const std::string& Repo, const std::string& Maps, const std:
 int PlayLongRounds(const std::string& Repo, const std::string& Maps, const std::string& OutFile, double Hours, double Fps);
 int PlayLongPrecision(const std::string& Repo, const std::string& Maps, const std::string& OutFile);
 int PlayTrips(const std::string& Repo, const std::string& Who, int Seeds, double Seconds, const std::vector<std::string>& More);
+int PlayBuilds(const std::string& Repo, const std::string& Which, int Seeds, double Seconds, const std::vector<std::string>& More);
 std::string HashRaceWorld(UWorld* W);
 bool RacePays(UWorld* W);
 bool RacePaid(UWorld* W);
@@ -158,6 +159,7 @@ int main(int N, char** A)
 	if (N >= 5 && std::string(A[1]) == "long-endless") return PlayLongEndless(A[2], A[3], A[4], N >= 6 ? std::atof(A[5]) : 30.0, N >= 7 ? std::atof(A[6]) : 60.0);
 	if (N >= 5 && std::string(A[1]) == "long-rounds") return PlayLongRounds(A[2], A[3], A[4], N >= 6 ? std::atof(A[5]) : 30.0, N >= 7 ? std::atof(A[6]) : 60.0);
 	if (N == 5 && std::string(A[1]) == "long-precision") return PlayLongPrecision(A[2], A[3], A[4]);
+	if (N >= 5 && std::string(A[1]) == "builds") return PlayBuilds(A[2], A[3], std::atoi(A[4]), N > 5 ? std::atof(A[5]) : 720., std::vector<std::string>(A + std::min(6, N), A + N));
 	if (N >= 6 && std::string(A[1]) == "trips") return PlayTrips(A[2], A[3], std::atoi(A[4]), std::atof(A[5]), std::vector<std::string>(A + 6, A + N));
 	if (N >= 4) return PlayGame(N, A);
 	std::puts("play job <repo> <maps folder> <job file> <out folder>       what harness.py uses\nplay random <repo> <maps folder> <job file> <out folder>    seeded random player\nplay above <repo> <maps folder> <map> <file>                 the map from above, for pictures\nplay saves <repo> <maps folder> [--case=<name>]              run save-file tests\nplay mechanics <repo> <maps folder> [--case=<name>]          run car-trick, item, map and endless tests\nplay firsthour <repo> <maps folder>                          run the gentler first hour's tests\nplay risk <repo> <maps folder> [--all] [--case=<name>]       run high-risk gameplay tests\nplay long-endless <repo> <maps> <out.jsonl> [hours] [fps]    run continuous endless-mode soak test\nplay long-rounds <repo> <maps> <out.jsonl> [hours] [fps]     run single-process multi-map & race soak test\nplay long-precision <repo> <maps> <out.jsonl>                check float-clock drift and freeze rates\nplay trips <repo> <bot> <seeds> <seconds> [Name=value]       Road Trip, one line for each run\nplay <repo> <maps folder> <map> [the game's own switches]   for example -RoundTest=mixed -Seed=3");
