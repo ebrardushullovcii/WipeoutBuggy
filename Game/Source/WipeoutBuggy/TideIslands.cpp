@@ -19,47 +19,49 @@ namespace Tide
 	// Corners in 1920 by 1080 design pixels. Between two roads there must be 152 for a tower to fit.
 	const Island Islands[Maps] = {
 		{ "Sunscreen Bay", "Wide bends and one very popular beach.", Tier::Easy, 0, Coast,
-			{ { {42,340}, {284,340}, {284,210}, {881,210}, {881,511}, {401,511}, {401,829}, {1180,829}, {1180,356}, {1370,356} } } },
+			{ { {42,340}, {284,340}, {284,210}, {881,210}, {881,511}, {401,511}, {401,829}, {1180,829}, {1180,356}, {1370,356} } },
+			{}, Split::Turns, {}, .96f, 1 },
 		{ "Rubber Ring", "Round and round they go. The middle sees everything.", Tier::Easy, 0, Lagoon,
-			{ { {42,215}, {1290,215}, {1290,860}, {200,860}, {200,420}, {1075,420}, {1075,645}, {520,645} } } },
-		{ "Lazy River", "The longest walk on the coast. Take your time.", Tier::Easy, 0, Coast,
+			{ { {42,215}, {1290,215}, {1290,860}, {200,860}, {200,420}, {1075,420}, {1075,645}, {520,645} } },
+			{}, Split::Turns, {}, 1.05f, 1 },
+		{ "Lazy River", "A long, lazy walk. Take your time.", Tier::Easy, 0, Coast,
 			{ { {42,830}, {250,830}, {250,240}, {515,240}, {515,830}, {780,830}, {780,240}, {1045,240}, {1045,830}, {1300,830}, {1300,430} } },
-			{ { {382,330}, 40 }, { {648,735}, 40 }, { {912,330}, 40 } } },
+			{ { {382,330}, 40 }, { {648,735}, 40 }, { {912,330}, 40 } }, Split::Turns, {}, .89f, 1 },
 		{ "Cactus Crossing", "They sprint on hot sand. Watch the last stretch.", Tier::Medium, 0, Desert,
 			{ { {42,734}, {300,734}, {300,235}, {631,235}, {631,829}, {1260,829}, {1260,238}, {926,238}, {926,545}, {1369,545} } },
-			{}, Split::Turns, { .82f, 1.3f } },
+			{}, Split::Turns, { .82f, 1.3f }, .86f, 1 },
 		{ "Flip-Flop", "The road crosses itself twice. So can your water.", Tier::Medium, 0, Lagoon,
 			{ { {42,545}, {1250,545}, {1250,240}, {730,240}, {730,860}, {330,860}, {330,320} } },
-			{ { {1010,392}, 46 } }, Split::Turns, {}, 1.12f, 1,
+			{ { {1010,392}, 46 } }, Split::Turns, {}, 1.0f, 1,
 			{ { {330,330}, {330,740}, 232 }, { {330,730}, {730,730}, 232 }, { {730,390}, {1200,390}, 236 }, { {330,545}, {1150,545}, 150 } } },
 		{ "Twin Piers", "Two roads, one tank. Hold the middle or split up.", Tier::Medium, 0, Coast,
 			{ { {42,235}, {330,235}, {330,430}, {600,430}, {600,235}, {870,235}, {870,430}, {1115,430}, {1115,235}, {1310,235}, {1310,545} },
 			  { {42,855}, {330,855}, {330,660}, {600,660}, {600,855}, {870,855}, {870,660}, {1115,660}, {1115,855}, {1310,855}, {1310,545} } },
-			{}, Split::Turns, {}, .84f, 1,
+			{}, Split::Turns, {}, .56f, 1,
 			{ { {190,335}, {1230,335}, 190 }, { {190,755}, {1230,755}, 190 }, { {1230,400}, {1230,690}, 190 }, { {735,545}, {1200,545}, 130 } } },
 		{ "Low Tide", "Every wave the sea leaves a different road dry.", Tier::Medium, 0, Dusk,
 			{ { {42,545}, {270,545}, {270,235}, {640,235}, {640,425}, {920,425}, {920,235}, {1220,235}, {1220,545}, {1370,545} },
 			  { {42,545}, {270,545}, {270,860}, {520,860}, {520,665}, {790,665}, {790,860}, {1220,860}, {1220,545}, {1370,545} } },
-			{ { {430,548}, 60 }, { {1040,548}, 70 } }, Split::Tide, {}, .68f, 1,
+			{ { {430,548}, 60 }, { {1040,548}, 70 } }, Split::Tide, {}, .47f, 1,
 			{ { {240,400}, {240,690}, 190 }, { {260,345}, {1210,345}, 200 }, { {260,750}, {1210,750}, 205 }, { {1210,400}, {1210,690}, 200 }, { {300,545}, {1200,545}, 120 } } },
 		{ "Slippery Slope", "Short turns. The last bend goes downhill fast.", Tier::Hard, 2, Snow,
 			{ { {42,252}, {523,252}, {523,557}, {242,557}, {242,839}, {826,839}, {826,215}, {1258,215}, {1258,560}, {1054,560}, {1054,853}, {1370,853} } },
-			{}, Split::Turns, { .73f, 1.5f } },
+			{}, Split::Turns, { .73f, 1.5f }, .7f, 1 },
 		{ "Sandcastle", "The best spots are under water. Make do with the rest.", Tier::Hard, 2, Lagoon,
 			{ { {42,300}, {1230,300}, {1230,800}, {230,800}, {230,540}, {560,540} } },
-			{ { {900,545}, 125 }, { {745,430}, 62 }, { {1060,430}, 62 }, { {400,420}, 58 }, { {760,665}, 62 }, { {1060,665}, 62 }, { {420,672}, 52 } } },
+			{ { {900,545}, 125 }, { {745,430}, 62 }, { {1060,430}, 62 }, { {400,420}, 58 }, { {760,665}, 62 }, { {1060,665}, 62 }, { {420,672}, 52 } }, Split::Turns, {}, .62f, 1 },
 		{ "Rush Hour", "They come from both ends and meet in the middle.", Tier::Hard, 2, Canyon,
 			{ { {42,245}, {420,245}, {420,430}, {960,430}, {960,700}, {700,700}, {700,880} },
 			  { {1430,240}, {1180,240}, {1180,565}, {330,565}, {330,880}, {700,880} } },
-			{ { {1190,770}, 105 }, { {700,270}, 80 } } },
+			{ { {1190,770}, 105 }, { {700,270}, 80 } }, Split::Turns, {}, .7f, 1 },
 		{ "Short Cut", "Somebody told them about the short cut.", Tier::Expert, 5, Snow,
 			{ { {42,545}, {480,545}, {480,320}, {900,320}, {900,700}, {1330,700} } },
-			{}, Split::Turns, {}, 1.1f, 1,
+			{}, Split::Turns, {}, .9f, 1,
 			{ { {260,520}, {520,420}, 215 }, { {520,390}, {860,390}, 235 }, { {860,430}, {930,650}, 235 }, { {930,690}, {1190,690}, 215 } } },
 		{ "Four Winds", "Four roads. One tank. Good luck!", Tier::Expert, 5, Dusk,
 			{ { {42,235}, {330,235}, {330,545}, {700,545} }, { {1230,60}, {1230,250}, {700,250}, {700,545} },
 			  { {1430,855}, {1050,855}, {1050,545}, {700,545} }, { {200,1040}, {200,810}, {700,810}, {700,545} } },
-			{}, Split::Turns, {}, 1, .75f,
+			{}, Split::Turns, {}, .76f, .75f,
 			{ { {470,545}, {930,545}, 395 } } }
 	};
 
@@ -137,41 +139,41 @@ namespace Tide
 				{ "Lost the parents", { { Kid, 12, .8f }, { Surfer, 6, 1.1f, 6 } } },
 				{ "Hard hats", { { Heavy, 5, 1.9f }, { Surfer, 10, .9f, 5 } } },
 				{ "Kite weather", { { Kite, 8, 1.3f }, { Kid, 10, .6f, 7 } } },
-				{ "Beach party", { { Surfer, 26, .62f } } },
+				{ "Pool noodles", { { Noodles, 8, 1.3f }, { Surfer, 14, .7f, 5 } } },
 				{ "Rubber ducks", { { Rubber, 12, .9f }, { Heavy, 5, 1.7f, 5 } } },
 				{ "School trip", { { Kid, 34, .4f } } },
 				{ "Mum brought snacks", { { Mum, 2, 5.f, 1 }, { Heavy, 7, 1.5f }, { Surfer, 8, .8f, 6 } } },
-				{ "Van full of kids", { { Surfer, 10, .9f }, { Local, 1, 1, 5 }, { Kid, 10, .6f, 12 } } },
-				{ "A quiet one", { { Surfer, 14, .8f } } },
+				{ "First boss", { { Surfer, 10, .9f }, { Local, 1, 1, 5 }, { Kid, 10, .6f, 12 } } },
+				{ "Nobody in this box", { { Sneak, 5, 2.f, 1 }, { Surfer, 10, .9f } } },
 				{ "No running!", { { Leader, 3, 5.f }, { Kid, 28, .5f, .4f } } },
-				{ "Up in the air", { { Kite, 18, .75f }, { Rubber, 8, .9f, 5 } } },
+				{ "Seeing double", { { Twins, 12, 1.f }, { Kite, 10, .9f, 5 } } },
 				{ "Extra baggage", { { Carrier, 8, 1.7f }, { Surfer, 14, .7f, 4 } } },
-				{ "Rush at noon", { { Surfer, 20, .4f }, { Surfer, 20, .4f, 14 } } },
-				{ "Built like a pier", { { Heavy, 20, .85f }, { Mum, 3, 4.f, 3 } } },
-				{ "Bouncy castle", { { Rubber, 26, .6f }, { Leader, 3, 4.f, 2 } } },
-				{ "All the kites", { { Kite, 28, .55f } } },
-				{ "Family outing", { { Mum, 5, 2.6f }, { Kid, 30, .45f, 1 }, { Carrier, 5, 2.f, 6 } } },
-				{ "The captain cuts in", { { Kite, 14, .8f }, { Local, 1, 1, 6 }, { Kite, 12, .7f, 13 } } },
-				{ "Hangover", { { Surfer, 20, .6f } } },
-				{ "Boarding school", { { Leader, 5, 3.f }, { Surfer, 36, .4f, .5f } } },
-				{ "Moving day", { { Carrier, 14, 1.1f }, { Heavy, 12, 1.1f, 4 } } },
-				{ "Hot rubber", { { Rubber, 24, .5f }, { Kite, 14, .7f, 5 } } },
-				{ "Two buses", { { Van, 2, 7.f, 2 }, { Heavy, 14, 1.f } } },
-				{ "Kindergarten", { { Kid, 70, .26f } } },
-				{ "Slow but sure", { { Heavy, 30, .65f }, { Mum, 5, 3.4f, 2 } } },
-				{ "Wind force nine", { { Kite, 40, .42f }, { Leader, 4, 4.f, 1 } } },
-				{ "Everybody at once", { { Surfer, 20, .5f }, { Heavy, 12, .9f, 3 }, { Rubber, 14, .7f, 6 }, { Carrier, 8, 1.2f, 9 } } },
-				{ "King of the beach", { { Heavy, 14, .9f }, { Local, 1, 1, 5 }, { Mum, 4, 3.f, 9 } } },
-				{ "Royal hangover", { { Surfer, 30, .45f } } },
-				{ "Lost luggage", { { Carrier, 24, .7f } } },
-				{ "Bus lane", { { Van, 4, 4.5f, 1 }, { Kid, 30, .4f, 4 } } },
-				{ "Pushy parents", { { Mum, 12, 1.4f }, { Leader, 6, 2.4f, 1 }, { Rubber, 24, .55f, 2 } } },
-				{ "Sky full of kites", { { Kite, 60, .3f } } },
-				{ "Two captains", { { Captain, 2, 6.f, 2 }, { Surfer, 36, .42f } } },
-				{ "The whole pier", { { Heavy, 36, .62f }, { Mum, 6, 3.f, 2 } } },
-				{ "Rush at sunset", { { Leader, 8, 2.f }, { Kid, 60, .26f, .5f }, { Rubber, 26, .5f, 6 } } },
-				{ "Last bus home", { { Van, 6, 3.f, 1 }, { Carrier, 20, .8f, 2 } } },
-				{ "Everyone's favourite king", { { Captain, 2, 5.f, 3 }, { Local, 1, 1, 6 }, { Heavy, 24, .7f }, { Mum, 6, 2.4f, 8 } } }
+				{ "Ninety-nine balloons", { { Balloon, 4, 3.f, 1 }, { Surfer, 24, .5f } } },
+				{ "Built like a pier", { { Heavy, 16, .95f }, { Mum, 3, 4.f, 3 } } },
+				{ "Finders keepers", { { Comber, 4, 3.f, 1 }, { Rubber, 18, .7f } } },
+				{ "Pots and pans", { { Pans, 7, 1.8f }, { Kite, 14, .8f, 5 } } },
+				{ "Family outing", { { Mum, 4, 3.f }, { Kid, 26, .5f, 1 }, { Carrier, 5, 2.f, 6 } } },
+				{ "Second boss", { { Kite, 12, .8f }, { Local, 1, 1, 6 }, { Twins, 10, .9f, 13 } } },
+				{ "Out of control", { { Roller, 5, 2.4f }, { Surfer, 12, .8f, 3 } } },
+				{ "Boarding school", { { Leader, 5, 3.f }, { Noodles, 24, .6f, .5f } } },
+				{ "Building site", { { Builder, 4, 3.f }, { Heavy, 12, 1.1f, 3 } } },
+				{ "Bedtime", { { Lullaby, 4, 3.f, 1 }, { Rubber, 22, .6f } } },
+				{ "Two buses", { { Van, 2, 7.f, 2 }, { Sneak, 12, 1.1f } } },
+				{ "Hand in hand", { { Chain, 14, .8f }, { Kid, 24, .4f, 4 } } },
+				{ "Slow but sure", { { Heavy, 20, .8f }, { Pans, 6, 2.2f, 3 }, { Mum, 4, 4.f, 2 } } },
+				{ "Dad's got a melon", { { Melon, 4, 3.4f, 2 }, { Noodles, 20, .7f } } },
+				{ "Wind force nine", { { Kite, 30, .5f }, { Balloon, 6, 2.f, 3 } } },
+				{ "Third boss", { { Heavy, 12, 1.f }, { Local, 1, 1, 5 }, { Mum, 3, 4.f, 9 } } },
+				{ "Beach party", { { Surfer, 40, .4f } } },
+				{ "Lost luggage", { { Carrier, 20, .8f }, { Comber, 5, 2.4f, 2 } } },
+				{ "Bus lane", { { Van, 4, 4.5f, 1 }, { Twins, 24, .6f, 3 } } },
+				{ "Pushy parents", { { Mum, 8, 2.f }, { Leader, 6, 2.4f, 1 }, { Chain, 20, .7f, 2 } } },
+				{ "Sky full of kites", { { Kite, 44, .4f }, { Balloon, 8, 1.8f, 2 } } },
+				{ "Demolition derby", { { Roller, 14, 1.1f }, { Builder, 5, 2.6f, 2 }, { Sneak, 12, 1.f, 5 } } },
+				{ "The whole kitchen", { { Pans, 20, .95f }, { Lullaby, 5, 3.f, 2 } } },
+				{ "Rush at sunset", { { Leader, 8, 2.f }, { Kid, 50, .3f, .5f }, { Rubber, 24, .55f, 6 } } },
+				{ "Last bus home", { { Van, 5, 3.4f, 1 }, { Melon, 6, 2.4f, 2 }, { Carrier, 14, 1.f, 3 } } },
+				{ "Everyone's favourite boss", { { Local, 1, 1, 6 }, { Pans, 10, 1.4f }, { Noodles, 24, .7f, 3 }, { Mum, 5, 3.f, 8 } } }
 			};
 			return W;
 		}
@@ -188,23 +190,32 @@ namespace Tide
 			}
 		}
 	}
-	/** Without a list of its own an island gets the usual three. */
-	static int Boss(const Island& I, int Tenth)
-	{
-		constexpr int Usual[] = { Van, Captain, King, King };
-		return I.Bosses[Tenth] ? I.Bosses[Tenth] : Usual[Tenth];
-	}
+	// Who comes in wave 10, 20 and 30, island by island. The king always comes last.
+	static const int Bosses[Maps][3] = {
+		{ Van, Captain, Thermidor },
+		{ Van, Shark, Klaus },
+		{ Van, Brenda, Baggage },
+		{ Van, Giant, Thermidor },
+		{ Captain, Shark, Klaus },
+		{ Van, Captain, Baggage },
+		{ Van, Brenda, Gouda },
+		{ Captain, Giant, Thermidor },
+		{ Van, Brenda, Gouda },
+		{ Captain, Shark, Klaus },
+		{ Shark, Giant, Gouda },
+		{ Van, Captain, Baggage }
+	};
 	const Set& WaveAt(int Number, int Map)
 	{
 		static const std::vector<std::vector<Set>> All = []
 		{
 			std::vector<std::vector<Set>> Every;
-			for (const Island& I : Islands)
+			for (const auto& Own : Bosses)
 			{
 				auto T = Tables();
 				for (int W = 0; W < int(T.size()); ++W)
 				{
-					for (Group& G : T[W].Groups) if (G.Type == Local) G.Type = Boss(I, W/10);
+					for (Group& G : T[W].Groups) if (G.Type == Local) G.Type = W/10 < 3 ? Own[W/10] : King;
 					Close(T[W]);
 				}
 				Every.push_back(std::move(T));
@@ -236,7 +247,7 @@ namespace Tide
 	float Growth(int Number, bool bBoss)
 	{
 		const float W = float(Number-1);
-		return bBoss ? 1 + W*.2f + W*W*.017f : 1 + W*.16f + W*W*.028f;
+		return bBoss ? 1 + W*.2f + W*W*.012f : 1 + W*.16f + W*W*.028f;
 	}
 	float Match::PaceAt(float Along, int Which) const
 	{

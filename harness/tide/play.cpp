@@ -35,46 +35,106 @@ namespace
 		}
 		return Best;
 	}
-	/** Three players. 0 builds anywhere and upgrades anything, 1 looks for good places, 2 also plans, merges and sinks its money into few towers. */
+	/** Three players. 0 builds anywhere and upgrades anything. 1 looks for good places and sticks to a path. 2 also mixes its towers, finishes paths, merges and sets off abilities when it pays. */
+	struct Player
+	{
+		Match& Game;
+		int Skill;
+		std::mt19937 Dice;
+		std::vector<int> Path; // The one each tower is to finish, by Id.
+		int Main(const Structure& T)
+		{
+			while (Path.size() <= T.Id) Path.push_back(int(Dice()%2));
+			return Path[T.Id];
+		}
+		int Choose()
+		{
+			const int Count = int(Game.Towers.size());
+			// Water and lightning first: they hit everything. A lighthouse soon, for whoever hides.
+			const int First[] = { Cannon, Zap, Ice, Light };
+			if (Skill == 2 ? Count < 4 : Count < 2) return First[Count];
+			for (int I = 0; I < 9; ++I)
+			{
+				const int Type = int(Dice()%Kinds);
+				int Same = 0;
+				for (const auto& T : Game.Towers) Same += T.Has(Type);
+				if (Same >= (Skill == 2 && (Type == Bank || Type == Volume) ? 1 : 2) || (Type == Bank && (Skill < 2 || Game.Wave > Game.Last()/2)) || (Type == Volume && Count < 5)) continue;
+				return Type;
+			}
+			return Cannon;
+		}
+		void Shop()
+		{
+			const int Most = 4 + Game.Wave / (Skill == 2 ? 4 : 3);
+			for (int I = 0; I < 90; ++I)
+			{
+				const int Count = int(Game.Towers.size());
+				if (Count < Most)
+				{
+					const int Type = Choose();
+					if (!Game.Afford(Kits[Type].Cost)) return;
+					if (Game.Build(Type,Spot(Game,Dice,Skill == 0 ? 6 : Skill == 1 ? 24 : 70,Kits[Type].Reach)) < 0) return;
+					continue;
+				}
+				if (Skill == 2 && Game.Afford(MergeCost + 400))
+				{
+					bool bMade = false;
+					for (int A = 0; A < Count && !bMade; ++A) for (int B = 0; B < Count && !bMade; ++B) bMade = Game.RecipeFor(A,B) >= 0 && Game.Fuse(A,B) >= 0;
+					if (bMade) continue;
+				}
+				int Best = -1, Way = 0, Low = 1<<30;
+				if (Skill == 0)
+				{
+					Best = int(Dice()%Count); Way = int(Dice()%2);
+					const Offer O = Game.Towers[Best].Next(Way);
+					if (O.Locked || !O.Price) continue;
+				}
+				else for (int J = 0; J < Count; ++J) for (int P = 0; P < 2; ++P)
+				{
+					const Structure& T = Game.Towers[J];
+					const Offer O = T.Next(P);
+					if (O.Locked || !O.Price) continue;
+					if (T.Merge < 0 && P != Main(T) && (P ? T.A : T.B) < 3) continue;
+					// The careful one waits for the cheapest next step, whoever it belongs to. The other buys what it can.
+					const int Rank = Skill == 2 ? O.Price : O.Price + int(Dice()%300);
+					if (Rank < Low) { Low = Rank; Best = J; Way = P; }
+				}
+				if (Best < 0) return;
+				if (!Game.Afford(Game.Towers[Best].Next(Way).Price)) return;
+				if (!Game.Upgrade(Best,Way)) return;
+			}
+		}
+		void Act()
+		{
+			if (Skill == 0) return;
+			if (Game.Pack.size() >= 8 && Game.Charge == 30) Game.Ring();
+			for (int I = 0; I < int(Game.Towers.size()); ++I)
+			{
+				const Structure& T = Game.Towers[I];
+				if (!Game.Ability(I) || T.Ready > 0) continue;
+				int Close = 0;
+				for (const Unit& U : Game.Pack) if (Distance(U.Pos,T.Pos) < std::max(200.f,std::min(400.f,T.Reach()))) Close += U.Boss() ? 6 : 1;
+				if (Close >= (Skill == 2 ? 5 : 1)) Game.Use(I);
+			}
+		}
+	};
 	Match Play(int Map, int Skill, int Difficulty, unsigned Seed, const Rules& Tune, std::vector<int>* Lives = nullptr, int Until = 0)
 	{
 		Match Game;
 		Game.Tune = Tune;
 		Game.Begin(Map, Difficulty);
-		std::mt19937 Dice(Seed);
-		const int Order[] = { Cannon, Zap, Ice, Light, Crab, Fan, Whirlpool, Urchin, Guard, Ramp };
+		Player P{ Game, Skill, std::mt19937(Seed), {} };
 		while (!Game.Finished() && (!Until || Game.Wave < Until))
 		{
-			const int Most = Skill == 0 ? 6 + Game.Wave/3 : Skill == 1 ? 5 + Game.Wave/3 : 4 + Game.Wave/3;
-			for (int I = 0; I < 60 && Game.Coins >= 40; ++I)
-			{
-				const int Count = int(Game.Towers.size());
-				const int Type = Count < 2 ? Order[Count] : Order[Dice()%10];
-				if (Count < 2 || (Count < Most && Game.Coins >= Kits[Type].Cost && Dice()%5 < 2))
-				{
-					if (Game.Build(Type,Spot(Game,Dice,Skill == 0 ? 6 : Skill == 1 ? 24 : 70,Kits[Type].Reach)) < 0) break;
-					continue;
-				}
-				int Slot = int(Dice()%Count);
-				int Path = int(Dice()%2);
-				if (Skill == 2 && Dice()%4)
-				{
-					// Finish what is already the best.
-					for (int J = 0; J < Count; ++J)
-						if (Game.Towers[J].Paid > Game.Towers[Slot].Paid && Game.Towers[J].Price(1) + Game.Towers[J].Price(0) > 0) Slot = J;
-					Path = Game.Towers[Slot].B <= Game.Towers[Slot].A + 1 ? 1 : 0;
-				}
-				if (Game.Upgrade(Slot,Path) && Skill == 2 && Game.Wave >= 3 && Game.Coins > 100)
-					for (int J = 0; J < int(Game.Towers.size()); ++J) if (Game.Fuse(Slot,J) >= 0) break;
-			}
+			P.Shop();
 			const bool bSent = Game.Send();
 			assert(bSent); (void)bSent;
 			int Frames = 0;
 			while (Game.State == Phase::Running)
 			{
-				if (Skill > 0 && Game.Pack.size() >= 8 && Game.Charge == 30) Game.Ring();
+				if (++Frames % 15 == 0) P.Act();
 				Game.Advance(1./30.);
-				if (++Frames > 30*400) { std::printf("stuck: island %d wave %d\n",Map,Game.Wave); std::abort(); }
+				if (Frames > 30*400) { std::printf("stuck: island %d wave %d of %d, sent %d\n",Map,Game.Wave,Game.Total(),Game.Sent); for (const Unit& U : Game.Pack) std::printf("  %s along %.0f health %.0f of %.0f age %.0f down %.1f under %.1f side %.1f held %.1f shoved %.0f stage %d throws %d\n",Visitors[U.Type].Name,U.Along,U.Health,U.Max,U.Age,U.Down,U.Under,U.Side,U.Held,U.Shoved,U.Stage,U.Throws); std::fflush(stdout); std::abort(); }
 			}
 			if (Lives) Lives->push_back(Game.Life);
 		}
@@ -113,7 +173,7 @@ namespace
 		}
 	}
 }
-// play [games] [health] [damage] [income] [island]      wins of every island, level and bot
+// play [games] [health] [damage] [income] [island, -1 for all] [bot]   wins of every island, level and bot
 // play waves                                            how strong each wave is, beside the XP earned until then
 // play spots                                            how much room each island has
 // play scene <island> <level> <wave> <seconds> <seed> [lanes]   where everybody stands then, for harness/tide/draw.py
@@ -186,10 +246,11 @@ int main(int argc, char** argv)
 	if (argc > 3) Tune.Damage = float(std::atof(argv[3]));
 	if (argc > 4) Tune.Income = float(std::atof(argv[4]));
 	const int Only = argc > 5 ? std::atoi(argv[5]) : -1;
+	const int Bot = argc > 6 ? std::atoi(argv[6]) : -1;
 	struct Cell { int Map, Level, Skill; std::vector<Match> Games; };
 	std::vector<Cell> Cells;
 	for (int M = 0; M < Maps; ++M) if (Only < 0 || Only == M)
-		for (int L = 0; L < Levels; ++L) for (int S = 0; S < 3; ++S) Cells.push_back({ M, L, S, std::vector<Match>(Runs) });
+		for (int L = 0; L < Levels; ++L) for (int S = Bot < 0 ? 0 : Bot; S <= (Bot < 0 ? 2 : Bot); ++S) Cells.push_back({ M, L, S, std::vector<Match>(Runs) });
 	WaveAt(1,0);
 	std::atomic<int> Job{0};
 	std::vector<std::thread> Crew;

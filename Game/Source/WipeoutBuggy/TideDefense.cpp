@@ -120,6 +120,8 @@ namespace Tide
 		U.Along = std::clamp(Along,0.f,R.Length-1);
 		U.Pos = R.At(U.Along) + R.Side(U.Along) * U.Lane;
 		U.Health = U.Max = Visitors[Type].Health * Growth(Wave, U.Boss()) * Grades[Level].Health * Islands[Map].Health * Tune.Health;
+		// A boss is one long fight, and on a short road there is less time for it.
+		if (U.Boss()) U.Health = U.Max *= std::clamp(R.Length / Islands[Map].Pace / 3200, .42f, 1.f);
 		Meet(U);
 		if (Type == Twins && Along <= 0)
 		{
