@@ -8,10 +8,10 @@ import io, json, os, re, struct, sys
 import numpy as np
 import meshoptimizer
 from PIL import Image
-repo, crowd, props, out = map(os.path.abspath, sys.argv[1:5]); art = os.path.join(repo, 'harness', 'art')
+repo, crowd, _, out = map(os.path.abspath, sys.argv[1:5]); props = sys.argv[3].split(os.pathsep); art = os.path.join(repo, 'harness', 'art')
 TYPES = {5120: 'i1', 5121: 'u1', 5122: 'i2', 5123: 'u2', 5125: 'u4', 5126: 'f4'}; WIDTH = dict(SCALAR=1, VEC2=2, VEC3=3, VEC4=4, MAT4=16)
-# Only on maps that this mode doesn't have, or only on towers.
-LEAVE = re.compile(r'^(Baby_|Day_|Shot_|GhostPram|Find_|Hat_|Kart_|KartKit|BossKart|Loot_|Handbag|Loose_|Fold_|Stack_|Sublet|Dance|DJBooth|Judge|Joyride|TelephoneBox|Walkies|WrapDog|Wrap_)')
+# Only on maps that this mode doesn't have.
+LEAVE = re.compile(r'^(Find_|Hat_|BossKart)')
 KINDS = dict(Surfer=0, CarHunter=0, SmallSurfer=0, SurfVan=1, BoardGiant=1, SharkRider=1, SurferKing=1, RubberSurfer=0, SurferLeader=0, WorriedMum=0, MelonDad=0, Beachcomber=0, BalloonSeller=0, TireRoller=0, Lullaby=0, Builder=0, Twins=0, Hitchhiker=0,
              Sneak=0, TowerBreaker=0, KiteSurfer=0, CrowdCarrier=0, KiteCaptain=1, LordThermidor=1, BigBrenda=1, ExcessBaggage=1, CuckooKlaus=1, PlanetGouda=1)
 T = np.array([[0, 1, 0], [0, 0, 1], [-1, 0, 0]], float)  # Unreal's axes to the page's
@@ -93,7 +93,7 @@ def crowd_model(name, folder, picture_file, clips, bones, big, more={}):
     pick = lambda want: next((l for l in lods if sum(len(p[6]) for p in l) <= want * 1.5), lods[-1])
     def material(m):
         f = more.get(m, picture_file); return paint(f, pic=picture(os.path.join(folder, f'T_{f}_Base.png'), 1024), lit=1)
-    if name.startswith('Gear'): levels = [(pick(900), 900), (pick(300), 260)]
+    if name.startswith('Gear') or big < 0: levels = [(pick(900), 900), (pick(300), 260)]
     elif big: levels = [(lods[0], 13000), (lods[0], 2600)]
     else: levels = [(pick(4000), 2600), (pick(1200), 900), (lods[-1], 340)]
     models[name + '_0'] = dict(lods=[mesh(lighter(l, n), material) for l, n in levels], bones=bones, clips=clips)
@@ -109,30 +109,35 @@ for kind, big in KINDS.items():
     for l in k['looks']:
         if re.search('Desert$|Dam$', l['name']): continue
         crowd_model(l['name'], folder, l['picture'], clips, bones, big, l.get('more', {}))
+    for l in k.get('worn', []):  # what they carry and lose
+        if re.search('_(Desert|Dam|Ship|Snow|Corn|Airport)$', l['name']) or not os.path.exists(os.path.join(folder, l['name'] + '_0.glb')): continue
+        crowd_model(l['name'], folder, l['picture'], clips, bones, -1, l.get('more', {}))
     if kind == 'Surfer':
         gear = os.path.join(crowd, 'Gear')
         for f in sorted(os.listdir(gear)):
             if f.endswith('_0.glb'): crowd_model(f[:-6], gear, 'Gear', clips, bones, 0)
+        for f, look in (('Sandwich', 'surfer-lunch'), ('SandwichBite', 'surfer-lunch'), ('HardHat', 'surfer-hat')):
+            if os.path.exists(os.path.join(crowd, 'Hats', f + '_0.glb')): crowd_model(f, os.path.join(crowd, 'Hats'), look, clips, bones, -1)
 print(len(models), 'in the crowd,', round(at / 1e6, 1), 'MB,', texel, 'pixels of movement')
 
 lists = {}
 for f in sorted(os.listdir(art)):
     if f.endswith('.json') and f != 'crowd.json':
         for n, p in (json.load(open(os.path.join(art, f))).get('pieces') or {}).items() if isinstance(json.load(open(os.path.join(art, f))), dict) else (): lists.setdefault(n, p)
-mine = json.load(open(os.path.join(props, 'props.json')))['pieces']; looks = json.load(open(os.path.join(props, 'materials.json'))); rows = exr(os.path.join(props, 'props.exr')); uses = {}
-for v in looks.values(): uses[v.get('base')] = uses.get(v.get('base'), 0) + 1
-def prop_material(m):
-    v = looks[m]; b = v.get('base') or v.get('glow_map'); key = dict(color=[round(c, 3) for c in v['color']])
-    if b: key['pic'] = picture(os.path.join(props, 'pictures', b + '.png'), 768 if re.search('Paint|color', b) else 384)
-    if v['see']: key['see'] = 1
-    if v['glow'] >= .5 or not v.get('base') and v.get('glow_map'): key['glow'] = min(1, round(v['glow'], 2)); key['color'] = [1, 1, 1, v['color'][3]] if b else key['color']
-    return paint(m, **key)
-for name, p in mine.items():
-    if LEAVE.search(name) or name not in lists: continue
-    parts = lighter(glb(os.path.join(props, 'pieces', name + '.glb')), 1100); used = np.unique(np.concatenate([p[4][p[5] > 0] for p in parts])); parts = [(*p[:4], np.where(p[5] > 0, np.searchsorted(used, p[4]).clip(0, len(used) - 1), 0), *p[5:]) for p in parts]; clips = []
-    for c, (start, count, *_) in lists[name]['clips'].items():
-        a, n = (p['clips'].get(c) or next(iter(p['clips'].values())))[:2]; clips.append([start, count, *movement(rows[a:a + n][:, used])])
-    models[name] = dict(lods=[mesh(parts, prop_material)], bones=len(used), clips=clips)
+for props in props:
+    mine = json.load(open(os.path.join(props, 'props.json')))['pieces']; looks = json.load(open(os.path.join(props, 'materials.json'))); rows = exr(os.path.join(props, 'props.exr'))
+    def prop_material(m):
+        v = looks[m]; b = v.get('base') or v.get('glow_map'); key = dict(color=[round(c, 3) for c in v['color']])
+        if b: key['pic'] = picture(os.path.join(props, 'pictures', b + '.png'), 768 if re.search('Paint|color', b) else 384)
+        if v['see']: key['see'] = 1
+        if v['glow'] >= .5 or not v.get('base') and v.get('glow_map'): key['glow'] = min(1, round(v['glow'], 2)); key['color'] = [1, 1, 1, v['color'][3]] if b else key['color']
+        return paint(m, **key)
+    for name, p in mine.items():
+        if LEAVE.search(name) or name not in lists: continue
+        parts = lighter(glb(os.path.join(props, 'pieces', name + '.glb')), 1100); used = np.unique(np.concatenate([p[4][p[5] > 0] for p in parts])); parts = [(*p[:4], np.where(p[5] > 0, np.searchsorted(used, p[4]).clip(0, len(used) - 1), 0), *p[5:]) for p in parts]; clips = []
+        for c, (start, count, *_) in lists[name]['clips'].items():
+            a, n = (p['clips'].get(c) or next(iter(p['clips'].values())))[:2]; clips.append([start, count, *movement(rows[a:a + n][:, used])])
+        models[name] = dict(lods=[mesh(parts, prop_material)], bones=len(used), clips=clips)
 m = np.concatenate(moves); head = dict(models=models, paints=paints, pictures=sheet, moves=[put(m), texel])
 open(os.path.join(out, 'models.bin'), 'wb').write(b''.join(blob)); json.dump(head, open(os.path.join(out, 'models.json'), 'w'), separators=(',', ':'))
 print(len(models), 'models,', len(sheet), 'pictures', round(sum(s[1] for s in sheet) / 1e6, 1), 'MB, movement', round(m.nbytes / 1e6, 1), 'MB, all', round(at / 1e6, 1), 'MB')

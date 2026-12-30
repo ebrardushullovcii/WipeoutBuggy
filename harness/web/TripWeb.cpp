@@ -64,10 +64,10 @@ namespace
 		for (const double V : { double(NameFor(M)), P.X, P.Y, P.Z, Q.X, Q.Y, Q.Z, Q.W, S.X, S.Y, S.Z }) To.push_back(float(V));
 		float Look[7] = { 0, 0, 1, 0, 0, 0, 1 };
 		if (Floats == 9) { Look[0] = D[0]; Look[1] = D[1]; Look[2] = D[2]; Look[3] = D[4]; Look[4] = D[5]; Look[5] = D[6]; Look[6] = D[8]; } // ACrowd::Draw
-		else if (Floats == 5) // a disc on the ground: its colour and how solid it is. The page paints the warnings itself, right on the land.
+		else if (Floats == 5) // a disc on the ground, a beam or a puff: its colour, how solid it is and how it glows. The page paints the warnings itself, right on the land.
 		{
-			if (D[0] == 1.f && D[2] == .05f && (D[1] == .2f || D[1] == .45f)) { To.resize(To.size() - 11); return; }
-			Look[0] = D[0]; Look[1] = D[1]; Look[2] = D[2]; Look[3] = D[4];
+			if (M->GetName() == TEXT("Plane") && D[0] == 1.f && D[2] == .05f && (D[1] == .2f || D[1] == .45f)) { To.resize(To.size() - 11); return; }
+			Look[0] = D[0]; Look[1] = D[1]; Look[2] = D[2]; Look[3] = D[4]; Look[4] = D[3];
 		}
 		else if (Floats == 4) { Look[0] = Look[1] = D[0]; Look[3] = D[3]; Look[6] = D[2]; } // FPropArt
 		else if (Floats == 6) { Look[0] = D[2]; Look[1] = D[0]; Look[2] = D[3]; Look[3] = D[4]; Look[6] = D[5]; } // FMergedArt

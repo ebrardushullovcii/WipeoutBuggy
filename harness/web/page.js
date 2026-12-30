@@ -46,12 +46,12 @@ const starShape = new THREE.Shape(); for (let i = 0; i < 10; ++i) { const a = i 
 const stars = many(new THREE.ExtrudeGeometry(starShape, { depth: .3, bevelEnabled: false }), glow(0xffc928), 1500), chests = many(new THREE.BoxGeometry(1, .7, .7), lit(0xffffff), 40), drops = many(new THREE.IcosahedronGeometry(.5, 1), glow(0x5cc8ff), 800),
 	rings = many(new THREE.RingGeometry(.9, 1, 48).rotateX(-Math.PI / 2), glow(0xffffff, { transparent: true, opacity: .8, side: THREE.DoubleSide, depthWrite: false }), 60), puffs = many(new THREE.PlaneGeometry(1.5, 1.5), glow(0xffffff, { map: soft, transparent: true, opacity: .38, depthWrite: false }), 1500),
 	balls = many((() => { const g = new THREE.IcosahedronGeometry(.5, 3), p = g.attributes.position, c = new Float32Array(p.count * 3), v = new THREE.Vector3(), k = new THREE.Color(); for (let i = 0; i < p.count; i += 3) { v.set(0, 0, 0); for (let j = 0; j < 3; ++j) v.add(new THREE.Vector3().fromBufferAttribute(p, i + j)); v.normalize(); k.set(Math.abs(v.y) > .93 ? 0xffffff : [0xf0392b, 0xffffff, 0x2a86d8, 0xffffff, 0xffc21f, 0xffffff][Math.floor((Math.atan2(v.z, v.x) / Math.PI + 1) * 3) % 6]); for (let j = 0; j < 3; ++j) k.toArray(c, (i + j) * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; })(), lit(0xffffff, { vertexColors: true }), 60), coins = many(new THREE.CylinderGeometry(.5, .5, .12, 18).rotateX(Math.PI / 2), lit(0xffc21f, { emissive: 0x9a6200 }), 400), marks = many(new THREE.ConeGeometry(.35, .8, 4).rotateX(Math.PI), glow(0xffffff), 60);
-// The engine's plain shapes are dust, drops and soft shadows. Everything else without a model stays away.
-const PLAIN = { Sphere: many(new THREE.PlaneGeometry(1.4, 1.4), glow(0xfff3dc, { map: soft, transparent: true, opacity: .6, depthWrite: false }), 600), Plane: many(new THREE.CircleGeometry(.5, 24).rotateX(-Math.PI / 2), glow(0x221a30, { transparent: true, opacity: .16, depthWrite: false }), 600) }, missing = new Set();
-
-// A disc on the ground in any colour, as solid as the game says.
-const discs = many(new THREE.CircleGeometry(.5, 40).rotateX(-Math.PI / 2), glow(0xffffff, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 300), solidity = new THREE.InstancedBufferAttribute(new Float32Array(300), 1);
-discs.geometry.setAttribute('solid', solidity); discs.setColorAt(0, new THREE.Color()); discs.material.onBeforeCompile = s => { s.vertexShader = 'attribute float solid; varying float vSolid;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvSolid = solid;'); s.fragmentShader = 'varying float vSolid;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.a *= vSolid;'); };
+// The engine's plain shapes come in any colour, as solid as the game says: puffs and drops, discs on the ground, and beams of water, light and lightning. Everything else without a model stays away.
+const tinted = (g, x, n) => {
+	const o = many(g, glow(0xffffff, { transparent: true, depthWrite: false, ...x }), n), solid = o.solid = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); g.setAttribute('solid', solid); o.setColorAt(0, new THREE.Color()); o.instanceColor.setUsage(THREE.DynamicDrawUsage); solid.setUsage(THREE.DynamicDrawUsage);
+	o.material.onBeforeCompile = s => { s.vertexShader = 'attribute float solid; varying float vSolid;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvSolid = solid;'); s.fragmentShader = 'varying float vSolid;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.a *= vSolid;'); }; return o;
+};
+const PLAIN = { Sphere: tinted(new THREE.PlaneGeometry(1.4, 1.4), { map: soft }, 1000), Cylinder: tinted(new THREE.CylinderGeometry(.5, .5, 1, 8, 1, true), {}, 400), Plane: tinted(new THREE.CircleGeometry(.5, 40).rotateX(-Math.PI / 2), { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }, 600) }, missing = new Set();
 
 // ---- the game
 const wasm = await get('trip.wasm'), game = await window.Trip({ wasmBinary: wasm, print: t => console.log(t), printErr: t => console.warn(t) }), N = 'number', trip = {};
@@ -210,12 +210,14 @@ function show(dt) {
 	}
 	for (const [s, v] of c) { s.count = v; s.instanceMatrix.needsUpdate = true; if (s.instanceColor) s.instanceColor.needsUpdate = true; }
 	// whatever the game draws itself
-	const [G, gn] = list(trip.things, 18), t = { Sphere: 0, Plane: 0 }; let dn = 0; while (names.length < trip.names()) names.push(trip.name(names.length)); actors.begin(camera.position);
+	const [G, gn] = list(trip.things, 18), t = { Sphere: 0, Cylinder: 0, Plane: 0 }; while (names.length < trip.names()) names.push(trip.name(names.length)); actors.begin(camera.position);
 	for (let i = 0; i < gn; ++i) {
-		const a = i * 18, name = names[G[a]], plain = PLAIN[name], known = !plain && actors.has(name); if (!plain && !known) { if (!missing.has(name)) missing.add(name); continue; } if (plain && t[name] >= 600) continue;
-		place(O, G, a + 1); turn(O, G, a + 4); O.scale.set(G[a + 9], G[a + 10], G[a + 8]); if (name === 'Sphere') { O.quaternion.copy(camera.quaternion); O.scale.setScalar(Math.max(O.scale.x, O.scale.z)); } if (known) actors.add(name, O, G, a + 11); else if (name === 'Plane' && G[a + 14] > 0) { if (dn >= 300) continue; O.updateMatrix(); discs.setMatrixAt(dn, O.matrix); discs.setColorAt(dn, C.setRGB(G[a + 11], G[a + 12], G[a + 13])); solidity.setX(dn++, G[a + 14]); } else { O.updateMatrix(); plain.setMatrixAt(t[name]++, O.matrix); }
+		const a = i * 18, name = names[G[a]], plain = PLAIN[name], known = !plain && actors.has(name); if (!plain && !known) { if (!missing.has(name)) missing.add(name); continue; } if (plain && t[name] >= plain.instanceMatrix.count) continue;
+		place(O, G, a + 1); turn(O, G, a + 4); O.scale.set(G[a + 9], G[a + 10], G[a + 8]); if (known) { actors.add(name, O, G, a + 11); continue; }
+		const n = t[name]++, bright = name === 'Cylinder' ? 1 + Math.min(1, G[a + 15] * .12) : 1, clear = G[a + 14] > 0; if (name === 'Sphere') { O.quaternion.copy(camera.quaternion); O.scale.setScalar(Math.max(O.scale.x, O.scale.z)); }
+		O.updateMatrix(); plain.setMatrixAt(n, O.matrix); if (clear) C.setRGB(Math.min(1, G[a + 11] * bright), Math.min(1, G[a + 12] * bright), Math.min(1, G[a + 13] * bright)); else C.set(name === 'Plane' ? 0x221a30 : 0xfff3dc); plain.setColorAt(n, C); plain.solid.setX(n, clear ? G[a + 14] * (name === 'Sphere' ? .7 : 1) : name === 'Plane' ? .16 : .6);
 	}
-	for (const n in PLAIN) { PLAIN[n].count = t[n]; PLAIN[n].instanceMatrix.needsUpdate = true; } discs.count = dn; discs.instanceMatrix.needsUpdate = discs.instanceColor.needsUpdate = solidity.needsUpdate = true; actors.end();
+	for (const n in PLAIN) { const p = PLAIN[n]; p.count = t[n]; p.instanceMatrix.needsUpdate = p.instanceColor.needsUpdate = p.solid.needsUpdate = true; } actors.end();
 	if (sound.ctx) { const r = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion); sound.frame(trip.sounds(), [H[0], H[1], H[2]], [-r.z, r.x, r.y]); }
 	renderer.render(scene, camera);
 }
