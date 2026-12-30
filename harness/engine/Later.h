@@ -89,6 +89,4 @@ class FDynamicRHI { public: const TCHAR* GetName() { return TEXT("Harness"); } }
 struct FTextureMemoryStats { int64 DedicatedVideoMemory = 0; }; inline void RHIGetTextureMemoryStats(FTextureMemoryStats&) {}
 struct FSystemResolution { int32 ResX = 1920, ResY = 1080, WindowMode = 1; }; inline FSystemResolution GSystemResolution; inline double GStartTime = 0;
 // ---- light and lens of the tower defense islands
-class ASkyLight : public AActor { ENGINE_CLASS(ASkyLight, AActor) USkyLightComponent* GetLightComponent() const { return nullptr; } };
-class APostProcessVolume : public AActor { ENGINE_CLASS(APostProcessVolume, AActor) FPostProcessSettings Settings; bool bUnbound = false; };
 namespace ConstructorHelpers { template <class T> struct FObjectFinder { T* Object = nullptr; explicit FObjectFinder(const TCHAR*) {} bool Succeeded() const { return Object != nullptr; } }; }
