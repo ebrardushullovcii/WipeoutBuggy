@@ -33,8 +33,8 @@ CrackedWindshield,Souvenir,Cracked windshield,2,Damage,0.4,0,0,MaxHealth,-0.15,T
 SecondSpare,Souvenir,Second spare tire,2,None,0,0,0,None,0,True,Saves you once when the car is nearly wrecked
 Trophy,Souvenir,Bowling trophy,2,None,0,0,0,None,0,True,Weapons hit 12% harder for every boss you have beaten
 NoSpeedLimit,Rule,No speed limit,1,TopSpeed,0.2,0,0,DamageAtTopSpeed,0.8,True,The car is 20% faster and hits up to 80% harder at top speed
-LowGravity,Rule,Low gravity,1,AirDamage,1,0,0,None,0,True,Jumps go much farther and hit twice as hard in the air
-WideLoad,Rule,Wide load,1,CarSize,1.45,0,0,CrushDamage,90,True,A much bigger car that flattens the small ones
+LowGravity,Rule,Low gravity,1,AirDamage,2,0,0,None,0,True,Jumps go much farther and weapons hit three times as hard in the air
+WideLoad,Rule,Wide load,1,CarSize,1.45,0,0,CrushDamage,90,True,A much bigger car that flattens the small ones and takes 35% more hits
 RoadWorks,Rule,Road works,1,Area,0.5,0,0,FireRate,-0.15,True,Weapons cover 50% more ground but fire 15% slower
 ExpressLane,Rule,Express lane,1,FireRate,0.45,0,0,Area,-0.15,True,Weapons fire 45% faster but cover 15% less ground
 WildAnimals,Rule,Wild animals,1,XpGain,0.35,0,0,None,0,True,A third more surfers come and all XP counts 35% more
