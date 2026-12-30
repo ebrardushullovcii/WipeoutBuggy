@@ -1,4 +1,4 @@
-#include "MapKeep.h"
+#include "SmallProgress.h"
 // The moon's small surprises. Crater Mice so far, Mint Condition follows. The pictures are in art/small-surprises/new-maps, the guide is docs/small-surprises-new-maps.md.
 #include "BuggyPawn.h"
 #include "Crowd.h"
@@ -211,6 +211,17 @@ public:
 		Age = 0.f; Twanged = -1.f; Pull = 1.f; Flung = 0;
 		AskIn = Luck(Game).FRandRange(0.f, 0.3f);
 
+		CallToLine(Game);
+		Call(Game);
+
+		Runs(Game, (Box + Pick) * 0.5);
+		Game.Noise("MintOpens", Place);
+		Shout(Game, TEXT("MINT CONDITION!"), TEXT("Drive through the floss"));
+		return true;
+	}
+
+	void CallToLine(ARoundGame& Game)
+	{
 		const float Long = Num(TEXT("MintSeconds")) + 3.f;
 		FAttraction A;
 		A.Kind = "MintCondition";
@@ -221,11 +232,20 @@ public:
 		A.Stay = A.Walk = Long;
 		A.Clip = ESurferClip::Idle;
 		Id = Game.Crowd()->Attract(MoveTemp(A));
-		Call(Game);
+	}
 
-		Runs(Game, (Box + Pick) * 0.5);
-		Game.Noise("MintOpens", Place);
-		Shout(Game, TEXT("MINT CONDITION!"), TEXT("Drive through the floss"));
+	virtual bool KeepActive(ARoundGame& Game, FMapKeep& K) override
+	{
+		K(TEXT("box"), Box); K(TEXT("pick"), Pick); K(TEXT("waits"), Waits); K(TEXT("ahead"), Ahead);
+		K(TEXT("age"), Age); K(TEXT("twanged"), Twanged); K(TEXT("pull"), Pull); K(TEXT("askIn"), AskIn);
+		K(TEXT("flung"), Flung, 0, 8);
+		if (K.Reads())
+		{
+			Id = 0;
+			if (Twanged < 0.f) CallToLine(Game);
+			Runs(Game, (Box + Pick) * .5);
+		}
+		SmallProgress::Guests(*Game.Crowd(), Id, K);
 		return true;
 	}
 

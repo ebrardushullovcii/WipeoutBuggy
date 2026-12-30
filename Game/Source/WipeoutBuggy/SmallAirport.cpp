@@ -1,4 +1,4 @@
-#include "MapKeep.h"
+#include "SmallProgress.h"
 // The airport's small surprises. Goose Control so far, Boarding Denied follows. The pictures are in art/small-surprises/new-maps, the guide is docs/small-surprises-new-maps.md.
 #include "BuggyPawn.h"
 #include "Crowd.h"
@@ -77,18 +77,8 @@ public:
 		K(TEXT("at"), At); K(TEXT("lead"), Lead); K(TEXT("yaw"), Yaw);
 		K(TEXT("age"), Age); K(TEXT("since"), Since); K(TEXT("askIn"), AskIn);
 		if (K.Reads()) { State = EState(Phase); MakeFlight(Game); Runs(Game, At); }
-		K.List(TEXT("flight"), Flight, [this, &Game](FMapKeep& One, FPilot& P)
-		{
-			One.Who(TEXT("id"), P.Id);
-			FSurfer* S = Game.Crowd()->Find(P.Id);
-			if (!S) return;
-			if (One.Reads() && !Game.Crowd()->Lure(*S, Id)) { P.Id = INDEX_NONE; return; }
-			One(TEXT("until"), S->LureUntil); One(TEXT("stay"), S->LureStay, 0.f, 600.f);
-			One(TEXT("there"), S->bLureThere);
-			bool bGather = S->Mood == ESurferMood::Gather;
-			One(TEXT("gather"), bGather);
-			if (One.Reads() && bGather) S->Mood = ESurferMood::Gather;
-		}, 8);
+		SmallProgress::Guests(*Game.Crowd(), Id, K);
+		K.List(TEXT("flight"), Flight, [](FMapKeep& One, FPilot& P) { One.Who(TEXT("id"), P.Id); }, 8);
 		if (K.Reads()) Flight.RemoveAll([](const FPilot& P) { return P.Id <= 0; });
 		return true;
 	}

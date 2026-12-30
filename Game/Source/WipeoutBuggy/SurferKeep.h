@@ -68,6 +68,11 @@ namespace SurferKeep
 		double Attack = FMath::Max(0., S.NextAttack - Now);
 		K(TEXT("attack"), Attack, 0., 10000.);
 		if (K.Reads()) S.NextAttack = Now + Attack;
+		if (K.Reads() || S.Tired.Num()) K.List(TEXT("rests"), S.Tired, [](FMapKeep& One, TPair<FName, double>& Rest)
+		{
+			if (One.Reads()) Rest.Value = 0.;
+			One(TEXT("kind"), Rest.Key); One(TEXT("until"), Rest.Value);
+		}, 100);
 		Until(TEXT("carAgain"), S.CarAgain); Until(TEXT("rammed"), S.RammedUntil); Until(TEXT("escape"), S.EscapeUntil);
 		Until(TEXT("squareUntil"), S.SquareSlowUntil); Until(TEXT("slowUntil"), S.SlowUntil);
 		Until(TEXT("angry"), S.AngryUntil); Until(TEXT("stopped"), S.StopUntil); Until(TEXT("stopRest"), S.StopRest);

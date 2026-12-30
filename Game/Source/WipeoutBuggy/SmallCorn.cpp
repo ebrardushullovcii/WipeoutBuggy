@@ -1,4 +1,4 @@
-#include "MapKeep.h"
+#include "SmallProgress.h"
 // The corn field's small surprises. Return to Sender so far, Hot Buttered follows. The pictures are in art/small-surprises/new-maps, the guide is docs/small-surprises-new-maps.md.
 #include "BuggyPawn.h"
 #include "CornCritics.h"
@@ -271,6 +271,18 @@ public:
 		Runs(Game, Cobs[Count / 2].At);
 		Game.Noise("ButteredSizzle", Cobs[Count / 2].At);
 		Shout(Game, TEXT("HOT BUTTERED!"), TEXT("Clip a cob when surfers are close to it"));
+		return true;
+	}
+
+	virtual bool KeepActive(ARoundGame& Game, FMapKeep& K) override
+	{
+		K(TEXT("age"), Age); K(TEXT("popped"), Popped, 0, Most);
+		K.List(TEXT("cobs"), Cobs, [](FMapKeep& One, FCob& C)
+		{
+			One(TEXT("at"), C.At); One(TEXT("yaw"), C.Yaw); One(TEXT("since"), C.Since); One(TEXT("went"), C.bWent);
+		}, Most);
+		if (Cobs.IsEmpty()) return false;
+		if (K.Reads()) Runs(Game, Cobs[Cobs.Num() / 2].At);
 		return true;
 	}
 

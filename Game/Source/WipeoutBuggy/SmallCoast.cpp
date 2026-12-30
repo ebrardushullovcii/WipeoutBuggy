@@ -7,6 +7,7 @@
 #include "Misc/PackageName.h"
 #include "RoundGame.h"
 #include "SmallSurprises.h"
+#include "SmallProgress.h"
 #include "Surprises.h"
 
 using namespace SmallTools;
@@ -36,6 +37,25 @@ public:
 			if (IsNormal(S) && IsFree(S) && Game.Crowd()->Has(S, SmallCrowd::Sit)) Eaters.Add(S.Id, { CoastFacts::At(13) + float(Luck(Game).FRandRange(0.f, 1.3f)), S.Health });
 		if (Eaters.Num() < (bForced ? 1 : 8)) return false;
 		bHorn = BesideRoad(Game, 1000.f, Horn, Yaw);
+		return true;
+	}
+
+	virtual bool KeepActive(ARoundGame& Game, FMapKeep& K) override
+	{
+		K(TEXT("horn"), Horn); K(TEXT("yaw"), Yaw); K(TEXT("age"), Age); K(TEXT("long"), Long);
+		K(TEXT("blasts"), Blasts, 0, 3); K(TEXT("hasHorn"), bHorn);
+		struct FSeat { int32 Who = INDEX_NONE; };
+		TArray<FSeat> Seats;
+		if (K.Reads()) Eaters.Reset();
+		else for (const FSurfer& S : Game.Crowd()->Surfers) if (!S.bDead && Eaters.Contains(S.Id)) Seats.Add({ S.Id });
+		K.List(TEXT("eaters"), Seats, [this](FMapKeep& One, FSeat& Seat)
+		{
+			One.Who(TEXT("id"), Seat.Who);
+			if (Seat.Who == INDEX_NONE) return;
+			FEater& E = Eaters.FindOrAdd(Seat.Who);
+			One(TEXT("late"), E.Late); One(TEXT("health"), E.Health); One(TEXT("hurry"), E.Hurry);
+			One(TEXT("sat"), E.bSat); One(TEXT("until"), E.Until);
+		}, 1600);
 		return true;
 	}
 
@@ -157,6 +177,27 @@ public:
 			B.Wait = i * 0.18f;
 		}
 		Game.Noise2D("GullsCome");
+		return true;
+	}
+
+	virtual bool KeepActive(ARoundGame& Game, FMapKeep& K) override
+	{
+		int32 Phase = int32(State);
+		K(TEXT("phase"), Phase, 0, int32(EState::Keeps)); K(TEXT("nest"), Nest); K(TEXT("lean"), Lean);
+		K(TEXT("taken"), Taken, 0.f, 1e5f); K(TEXT("left"), Left); K(TEXT("over"), Over); K(TEXT("age"), Age);
+		K(TEXT("held"), bHeld); K(TEXT("told"), bTold);
+		bool bSolid = Solid.IsValid();
+		K(TEXT("solid"), bSolid);
+		K.List(TEXT("birds"), Birds, [](FMapKeep& One, FBird& B)
+		{
+			int32 Flight = int32(B.State);
+			One(TEXT("flight"), Flight, 0, int32(EBird::Gone));
+			One(TEXT("at"), B.At); One(TEXT("from"), B.From); One(TEXT("to"), B.To);
+			One(TEXT("gone"), B.Gone, 0.f, 1.f); One(TEXT("long"), B.Long, 0.f, 600.f);
+			One(TEXT("wait"), B.Wait); One(TEXT("load"), B.Load, 0.f, 1e5f); One(TEXT("yaw"), B.Yaw); One(TEXT("seat"), B.Seat);
+			if (One.Reads()) { B.State = EBird(Flight); if (B.State == EBird::Hauls) B.Long = FMath::Max(B.Long, .01f); }
+		}, 40);
+		if (K.Reads()) { State = EState(Phase); if (bSolid && !Solid.IsValid()) MakeSolid(Game); }
 		return true;
 	}
 

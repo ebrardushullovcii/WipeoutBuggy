@@ -6,6 +6,7 @@
 #include "MapActors.h"
 #include "RoundGame.h"
 #include "SmallSurprises.h"
+#include "SmallProgress.h"
 #include "Surprises.h"
 #include "TankHats.h"
 #include "Components/StaticMeshComponent.h"
@@ -46,6 +47,14 @@ public:
 		if (Thirsty < 3 && !bForced) return false;
 		Age = 0.f; Gone = -1.f;
 		Arrived.Reset(); Divers.Reset();
+		CallToLake(Game, Reach);
+		RaiseHaze(Game);
+		Game.Noise("MirageAppears", Lake);
+		return true;
+	}
+
+	void CallToLake(ARoundGame& Game, float Reach)
+	{
 		FAttraction A;
 		A.Kind = "Fooled";
 		A.At = Lake;
@@ -56,9 +65,31 @@ public:
 		A.Own = [](const FSurfer& S) { return 350.f + FMath::Frac(S.Look * 7.3f) * 1150.f; };
 		A.Falls = [this, &Game](FSurfer& S) { if (!Game.Crowd()->Has(S, SmallCrowd::Dive)) Refused.Add(S.Id); else if (FMath::FRand() < 0.25f) Game.Noise("MirageCheer", S.Pos); };
 		A.Arrives = [this](FSurfer& S) { Arrived.Add(S.Id); };
-		Id = Crowd.Attract(MoveTemp(A));
-		RaiseHaze(Game);
-		Game.Noise("MirageAppears", Lake);
+		Id = Game.Crowd()->Attract(MoveTemp(A));
+	}
+
+	virtual bool KeepActive(ARoundGame& Game, FMapKeep& K) override
+	{
+		K(TEXT("lake"), Lake); K(TEXT("age"), Age); K(TEXT("gone"), Gone); K(TEXT("long"), Long);
+		K.Who(TEXT("arrived"), Arrived); K.Who(TEXT("refused"), Refused);
+		struct FDive { int32 Who = INDEX_NONE; };
+		TArray<FDive> Active;
+		if (K.Reads())
+		{
+			Divers.Reset(); Id = 0;
+			if (Gone < 0.f) CallToLake(Game, Num(TEXT("MirageMetres")));
+			RaiseHaze(Game);
+		}
+		else for (const FSurfer& S : Game.Crowd()->Surfers) if (!S.bDead && Divers.Contains(S.Id)) Active.Add({ S.Id });
+		SmallProgress::Guests(*Game.Crowd(), Id, K);
+		K.List(TEXT("divers"), Active, [this, &Game](FMapKeep& One, FDive& Dive)
+		{
+			One.Who(TEXT("id"), Dive.Who);
+			if (Dive.Who == INDEX_NONE) return;
+			FDiver& D = Divers.FindOrAdd(Dive.Who);
+			One(TEXT("time"), D.T); One(TEXT("at"), D.At);
+			SmallProgress::Rider(*Game.Crowd(), Dive.Who, One);
+		}, 1600);
 		return true;
 	}
 
@@ -234,13 +265,38 @@ public:
 			B.Sway = Luck(Game).FRandRange(0.f, 100.f);
 			B.Vel = Raise(Wind * B.Speed, 0.);
 			B.Yaw = (float)B.Vel.Rotation().Yaw;
-			if (B.bGold) B.Body.Set({ "GoldenTumbleweed", "ChestInside" }, "DashLoop"); else B.Body.Set({ "Tumbleweed", "Gopher", Number(i % Numbers) }, "DashLoop");
+			B.NumberShown = i % Numbers;
+			if (B.bGold) B.Body.Set({ "GoldenTumbleweed", "ChestInside" }, "DashLoop"); else B.Body.Set({ "Tumbleweed", "Gopher", Number(B.NumberShown) }, "DashLoop");
 			B.Body.Advance(FMath::FRand() * 2.f);
 			Balls.Add(MoveTemp(B));
 		}
 		if (Balls.IsEmpty()) return false;
 		Game.Noise2D("DerbyStart");
 		Shout(Game, TEXT("TUMBLEWEED DERBY!"), TEXT("The golden one has a chest inside"));
+		return true;
+	}
+
+	virtual bool KeepActive(ARoundGame& Game, FMapKeep& K) override
+	{
+		K(TEXT("age"), Age); K(TEXT("wind"), Wind); K(TEXT("bumped"), Bumped); K(TEXT("preview"), bPreview);
+		K.Who(TEXT("rested"), Rested);
+		K.List(TEXT("balls"), Balls, [](FMapKeep& One, FBall& B)
+		{
+			One(TEXT("pos"), B.Pos); One(TEXT("vel"), B.Vel); One(TEXT("yaw"), B.Yaw);
+			One(TEXT("speed"), B.Speed); One(TEXT("sway"), B.Sway); One(TEXT("fade"), B.Fade);
+			One(TEXT("rest"), B.BumpRest); One(TEXT("over"), B.Over); One(TEXT("look"), B.Look); One(TEXT("floor"), B.Floor, -1e9f);
+			One(TEXT("gold"), B.bGold); One(TEXT("paid"), B.bPaid); One(TEXT("burst"), B.bBurst); One(TEXT("bumps"), B.bBumps);
+			One(TEXT("number"), B.NumberShown, 0, Numbers - 1);
+			float Time = B.Body.Time();
+			One(TEXT("time"), Time, 0.f, 1e4f);
+			if (One.Reads())
+			{
+				const FName Clip = B.bBurst ? "Golden_Burst" : B.bBumps ? "Bump" : "DashLoop";
+				if (B.bGold) B.Body.Set({ "GoldenTumbleweed", "ChestInside" }, Clip);
+				else B.Body.Set({ "Tumbleweed", "Gopher", Number(B.NumberShown) }, Clip);
+				B.Body.Advance(Time);
+			}
+		}, 120);
 		return true;
 	}
 
@@ -278,6 +334,7 @@ private:
 		FVector Pos = FVector::ZeroVector, Vel = FVector::ZeroVector;
 		float Yaw = 0.f, Speed = 1000.f, Sway = 0.f, Fade = 0.f, BumpRest = 0.f, Over = 0.f, Look = 0.f, Floor = -1e9f;
 		bool bGold = false, bPaid = false, bBurst = false, bBumps = false;
+		int32 NumberShown = 0;
 		FWildParts Body;
 	};
 

@@ -4095,6 +4095,48 @@ namespace
 		Expect(S->Pops.Num() == 21, "21 pieces in the air (" + std::to_string(S->Pops.Num()) + ")");
 	}
 
+	template<ESmall Which>
+	static void TestContinueSurprise(const std::string&)
+	{
+		FSmallSurprises Names;
+		const std::string Map = TCHAR_TO_UTF8(*Names.All[int32(Which)]->Map().ToString());
+		UProfile* P = nullptr;
+		auto* R = OpenInWater(TempDir("resume_surprise"), P, Map.c_str(), 9, 15.f);
+		auto* Odd = R ? ASurprises::Of(R) : nullptr;
+		if (!Odd || !P) { Expect(false, "opened " + Map); return; }
+		auto Run = [R](int32 Steps) { for (int32 i = 0; i < Steps; ++i) R->GetWorld()->Step(1.f / 30.f); };
+		auto& Small = Odd->Small;
+		auto Said = Small.StartNow(*R, Which);
+		if (Small.Running != Which && R->Car())
+		{
+			const FSurfer* First = nullptr;
+			for (const FSurfer& S : R->Crowd()->Surfers) if (SmallTools::IsNormal(S) && (!First || S.Left < First->Left)) First = &S;
+			if (First) R->Car()->SetActorLocation(First->Pos + FVector(600, 0, 150));
+			Run(30);
+			Said = Small.StartNow(*R, Which);
+		}
+		if (Small.Running != Which) { Expect(false, Map + " could not start event: " + TCHAR_TO_UTF8(*Said)); return; }
+		Run(Which == ESmall::Gulls || Which == ESmall::Burps ? 180 : 32);
+		auto Active = [](const TSharedPtr<FJsonObject>& Save) -> TSharedPtr<FJsonObject>
+		{
+			const TSharedPtr<FJsonObject> *M = nullptr, *A = nullptr;
+			return Save && Save->TryGetObjectField(TEXT("moment"), M) && (*M)->TryGetObjectField(TEXT("activeSurprise"), A) ? *A : nullptr;
+		};
+		const auto Snap = [&]() { return ThroughText(FRoundSave::Snap(*R, *P)); };
+		const auto Moment = Snap();
+		const auto Before = Active(Moment);
+		if (!Before) { Expect(false, Map + " event missing from report"); return; }
+		const int32 Held = HeldNow(*R);
+		const auto Stars = R->Stars().Num(), Chests = R->Loot()->Boxes.Num();
+		if (!FRoundSave::Get().LoadOther(*R, *P, Moment.ToSharedRef())) { Expect(false, "event loads"); return; }
+		const auto Bad = Differs(Before, Active(Snap()));
+		Expect(Small.Running == Which && Bad.empty(), Map + " same surprise and progress " + Bad);
+		Expect(HeldNow(*R) == Held && R->Stars().Num() == Stars && R->Loot()->Boxes.Num() == Chests, Map + " same captives, stars and chests");
+		Run(3);
+		Expect(Small.Running == Which, Map + " event survives the next step");
+		Small.StopNow(*R);
+	}
+
 	static void TestContinueInspection(const std::string&)
 	{
 		UProfile* P = nullptr;
@@ -5597,6 +5639,21 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "continue_dry_tide", true, TestContinueDryTide },
 		{ "continue_storm_riders", true, TestContinueStormRiders },
 		{ "continue_storm_tide_score", true, TestContinueStormTideScore },
+		{ "continue_surprise_lunch", true, TestContinueSurprise<ESmall::Lunch> },
+		{ "continue_surprise_gulls", true, TestContinueSurprise<ESmall::Gulls> },
+		{ "continue_surprise_mirage", true, TestContinueSurprise<ESmall::Mirage>, "Redwater" },
+		{ "continue_surprise_derby", true, TestContinueSurprise<ESmall::Derby>, "Redwater" },
+		{ "continue_surprise_burps", true, TestContinueSurprise<ESmall::Burps>, "Dam" },
+		{ "continue_surprise_cow", true, TestContinueSurprise<ESmall::Cow>, "Corn" },
+		{ "continue_surprise_butter", true, TestContinueSurprise<ESmall::Butter>, "Corn" },
+		{ "continue_surprise_towels", true, TestContinueSurprise<ESmall::Towels>, "Ship" },
+		{ "continue_surprise_ducks", true, TestContinueSurprise<ESmall::Ducks>, "Ship" },
+		{ "continue_surprise_floss", true, TestContinueSurprise<ESmall::Floss>, "Moon" },
+		{ "continue_surprise_mice", true, TestContinueSurprise<ESmall::Mice>, "Moon" },
+		{ "continue_surprise_goose", true, TestContinueSurprise<ESmall::Goose>, "Airport" },
+		{ "continue_surprise_boards", true, TestContinueSurprise<ESmall::Boards>, "Airport" },
+		{ "continue_surprise_lift", true, TestContinueSurprise<ESmall::Lift>, "Ski" },
+		{ "continue_surprise_soup", true, TestContinueSurprise<ESmall::Soup>, "Ski" },
 		{ "continue_inspection", true, TestContinueInspection, "Dam" },
 		{ "continue_regatta", true, TestContinueRegatta, "Redwater" },
 		{ "continue_drop_chests", true, TestContinueDropChests, "Redwater" },

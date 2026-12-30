@@ -4,7 +4,7 @@
 #include "FxField.h"
 #include "GameData.h"
 #include "LootField.h"
-#include "MapKeep.h"
+#include "SmallProgress.h"
 #include "RoundGame.h"
 #include "SmallSurprises.h"
 #include "TankHats.h"
@@ -200,6 +200,20 @@ public:
 		Age = 0.f; Next = 0;
 		Things.Reset();
 		Game.Noise2D("BurpRumble");
+		return true;
+	}
+
+	virtual bool KeepActive(ARoundGame& Game, FMapKeep& K) override
+	{
+		K(TEXT("hole"), Hole); K(TEXT("age"), Age); K(TEXT("next"), Next, 0, 40);
+		K.List(TEXT("things"), Things, [](FMapKeep& One, FThing& T)
+		{
+			One(TEXT("kind"), T.Kind, 0, 7); One(TEXT("chest"), T.bChest);
+			One(TEXT("from"), T.From); One(TEXT("to"), T.To); One(TEXT("axis"), T.Axis);
+			One(TEXT("rest"), T.Rest); One(TEXT("lean"), T.Lean);
+			One(TEXT("age"), T.Age); One(TEXT("flight"), T.Fly, .01f, 600.f); One(TEXT("turns"), T.Turns);
+			if (One.Reads() && !T.Axis.Normalize()) T.Axis = FVector::RightVector;
+		}, 40);
 		return true;
 	}
 
