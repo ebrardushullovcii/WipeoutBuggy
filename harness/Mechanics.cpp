@@ -3414,14 +3414,28 @@ namespace
 		ExpectText(Sunk == 0, FString::Printf(TEXT("Apart: in %d of %d starts one car was pressed into the ground"), Sunk, Runs));
 	}
 
-	/** The cars weigh and turn as in Unreal. These numbers were printed there, by the line that ARaceTest writes at the start of a race ("weighs"), on the Mac on 30 December. Turning is sorted from the easiest way to the hardest. */
+	/** The cars weigh and turn as in Unreal. These numbers were printed there, by the line that ARaceTest writes at the start of a race ("weighs"), on the Mac on 30 December, for all 16 cars. Turning is sorted from the easiest way to the hardest. */
 	static void TestCarsWeighAsInUnreal()
 	{
 		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr; OpenCleanCoast(Round, Car, 816); if (!Round || !Car) return;
 		struct FWeighed { const TCHAR* Car; double Kg; FVector Mid; double Turn[3]; };
 		static const FWeighed Unreal[] = {
+			{ TEXT("Motorcycle"), 475, FVector(-1.6, 0, -14.1), { 80, 860, 862 } },
+			{ TEXT("MonsterTruck"), 1979, FVector(-1.4, 0, -16.3), { 1167, 5590, 6005 } },
+			{ TEXT("TowTruck"), 1917, FVector(1.4, 0, -20.1), { 1131, 6616, 7198 } },
+			{ TEXT("IceCreamTruck"), 1712, FVector(-6.9, 0, -17.2), { 1031, 5787, 6301 } },
+			{ TEXT("Lawnmower"), 598, FVector(-3.9, 0, -7.9), { 214, 1150, 1196 } },
+			{ TEXT("BumperCar"), 732, FVector(-1.8, 0, -9), { 565, 1018, 1367 } },
+			{ TEXT("SwanBoat"), 848, FVector(-3.5, 0, -9), { 461, 1888, 2115 } },
+			{ TEXT("StretchLimo"), 1636, FVector(0, 0, -26.4), { 595, 8118, 8583 } },
+			{ TEXT("SnowCat"), 1414, FVector(-3.5, 0, -22.8), { 780, 3745, 4291 } },
+			{ TEXT("PopcornHarvester"), 1469, FVector(0, 0, -22.7), { 797, 3029, 3573 } },
+			{ TEXT("RunawayPiano"), 1227, FVector(-1.4, 0, -21.3), { 611, 2540, 2889 } },
+			{ TEXT("LostLuggage"), 836, FVector(-1.9, 0, -11.2), { 449, 1741, 1978 } },
+			{ TEXT("FlyingSaucer"), 772, FVector(-2, 0, -10.7), { 585, 1049, 1425 } },
+			{ TEXT("ShoppingCart"), 886, FVector(-2.1, 0, -9.9), { 408, 1607, 1775 } },
 			{ TEXT("Dragster"), 1032, FVector(-7.7, 0, -15.2), { 292, 4050, 4176 } },
-			{ TEXT("Buggy"), 1064, FVector(-3.9, 0, -4.0), { 427, 1836, 2019 } },
+			{ TEXT("Buggy"), 1064, FVector(-3.9, 0, -4), { 427, 1836, 2019 } },
 		};
 		const auto* Hull = Cast<UPrimitiveComponent>(Car->GetRootComponent()); UWorld* W = Car->GetWorld(); constexpr float Dt = 1.f / 60.f;
 		for (const FWeighed& U : Unreal)
