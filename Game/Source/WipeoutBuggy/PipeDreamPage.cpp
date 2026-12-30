@@ -1,4 +1,4 @@
-// The page of the F1 menu for Pipe Dream's three surprises. Only there while that race runs and at least one of them is imported.
+// Pipe Dream's F1 page appears while the race runs and at least one surprise is available.
 #include "PipeDreamShows.h"
 #include "RaceData.h"
 #include "RaceDirector.h"
@@ -31,6 +31,12 @@ namespace PipeDreamPage
 		P.Switch(TEXT("They wait for you, not for the first car"), "PipeDreamWait", [] { return APipeDreamShows::bWaitForPlayer; }, [](bool b) { APipeDreamShows::bWaitForPlayer = b; }).Starts(0).EveryCar();
 		P.Number(TEXT("How loud all three are"), TEXT("%"), "PipeDreamLoud", 10, 0, 300, 0, [] { return APipeDreamShows::Loud * 100.0; }, [](double V) { APipeDreamShows::Loud = float(V / 100.0); }).Starts(100).EveryCar();
 
+		const auto HasCrossing = [](UWorld* W) { const APipeDreamShows* S = APipeDreamShows::Get(W); return S && S->HasCrossing(); };
+		P.Switch(TEXT("Duck crossing above the second drop"), "PipeDreamCrossing", [] { return APipeDreamShows::bCrossingOn; },
+			[](bool b) { APipeDreamShows::bCrossingOn = b; }).Starts(1).EveryCar().Looks().When(HasCrossing);
+		P.Action(TEXT("Duck crossing: start on the bend before it"), [Me] { From(Me->World(), 1810.f); }).When(HasCrossing);
+		P.Action(TEXT("Duck crossing: send them across again"), Do([](APipeDreamShows& S) { S.CrossNow(); })).When(HasCrossing);
+
 		P.Switch(TEXT("Bathtub: on"), "PipeDreamTub", [] { return APipeDreamShows::bTubOn; }, [](bool b) { APipeDreamShows::bTubOn = b; }).Starts(1).EveryCar();
 		P.Action(TEXT("Bathtub: race from just before it"), [Me] { From(Me->World(), 1630.f); });
 		P.Action(TEXT("Bathtub: launch it now"), Do([](APipeDreamShows& S) { S.TubNow(); }));
@@ -58,6 +64,6 @@ namespace PipeDreamPage
 	}, [](UWorld* W)
 	{
 		const APipeDreamShows* S = APipeDreamShows::Get(W);
-		return S && (S->HasTub() || S->HasFirs() || S->HasToll());
+		return S && (S->HasTub() || S->HasFirs() || S->HasToll() || S->HasCrossing());
 	});
 }

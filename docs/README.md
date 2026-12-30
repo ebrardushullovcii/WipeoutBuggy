@@ -58,7 +58,7 @@ What's decided and what's a suggestion stands at the top of each one.
 | [surprises-code.md](surprises-code.md) | How the runaway chest, the tank's hats and Dustin the XP vacuum work |
 | [small-surprises-code.md](small-surprises-code.md) | How to put the six small surprises of waves 5 and 13 into the game. Never compiled yet |
 | [small-surprises-new-maps.md](small-surprises-new-maps.md) | The ten small surprises of the five new maps: how each plays in the code, what was tried, their numbers, how to import their models |
-| [pipe-dream-surprises.md](pipe-dream-surprises.md) | The bathtub, the sneaking forest and the toll booth in the second race. Never compiled yet |
+| [pipe-dream-surprises.md](pipe-dream-surprises.md) | The bathtub, the sneaking forest and the toll booth in the second race, plus the duck crossing on its longer course |
 | [next-maps.md](next-maps.md) | The next five maps: [ship](next-maps/ship.md), [corn field](next-maps/corn.md), [airport](next-maps/airport.md), [ski valley](next-maps/ski.md), [moon](next-maps/moon.md). Not before the first three are finished |
 | [new-maps-gaps.md](new-maps-gaps.md) | What the ship, the corn field, the airport, the ski valley, the moon and their races still miss next to the first three maps |
 | [map-tricks.md](map-tricks.md) | The tricks and big events of those five maps, and what any new map needs for its card, its small map and the finished game. Compiled, but not played yet |

@@ -92,6 +92,7 @@ void APipeDreamShows::BeginPlay()
 	if (bTub) for (const FName N : { FName("PipeTub"), FName("PipeTub_Kip") }) Art.Need(N);
 	if (bFirs) for (const FFir& F : Firs) Art.Need(F.Piece);
 	if (bToll) for (const FName N : { FName("TollBooth"), FName("TollPaper") }) Art.Need(N);
+	PrepareCrossing();
 	for (TActorIterator<AActor> It(GetWorld()); It; ++It) if (It->ActorHasTag("RockStop")) Rocks.Add(*It);
 	// In the booth's own space, from its README: from -3.65, -3.92 to 4.35, 2.61, and 8 m high.
 	Booth->SetBoxExtent(FVector(400., 326.5, 400.));
@@ -101,7 +102,7 @@ void APipeDreamShows::BeginPlay()
 
 void APipeDreamShows::Reset()
 {
-	TubAt = SneakAt = FreezeAt = PanicAt = WokeAt = TornAt = Never;
+	CrossAt = TubAt = SneakAt = FreezeAt = PanicAt = WokeAt = TornAt = Never;
 	for (FVector& F : Feet) F = FVector(1e9);
 }
 
@@ -122,8 +123,82 @@ void APipeDreamShows::Tick(float Dt)
 	if (bFirs && bFirsOn) ShowFirs();
 	if (bToll && bTollOn) ShowToll();
 	Art.End();
+	if (bCrossing)
+	{
+		Crossing.Begin();
+		if (bCrossingOn) ShowCrossing();
+		Crossing.End();
+	}
 	const bool bSolid = bToll && bTollOn && bBoothSolid;
 	if (bSolid != (Booth->GetCollisionEnabled() != ECollisionEnabled::NoCollision)) Booth->SetCollisionEnabled(bSolid ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+}
+
+// The two high pipes stop on either side of the second breakaway span.
+// Measure from the fixed bridge station, never from the piece that drops.
+void APipeDreamShows::PrepareCrossing()
+{
+	if (!Track || Track->BuiltLength <= 0.f || !Track->Bridges.IsValidIndex(1)) return;
+	FVector Along;
+	const FVector Centre = Track->At(Track->Bridges[1], 0.f, -1, &Along) + FVector(0., 0., 1470.);
+	const FVector Across = (FVector::UpVector ^ Along).GetSafeNormal();
+	JetMouth = Centre - Across * 3070.;
+	JetEnd = Centre + Across * 2940.;
+	Crossing.Setup(this, TEXT("props.json"), true);
+	Crossing.SetShadows(false);
+	for (FName Piece : { FName("Water_Jet"), FName("Jet_Splash"), FName("PoolCaptain"), FName("PoolDuckling") })
+	{
+		if (!Crossing.HasModel(Piece)) return;
+		Crossing.Need(Piece);
+	}
+	bCrossing = true;
+}
+
+void APipeDreamShows::ShowCrossing()
+{
+	if (Race->GetPhase() != ERacePhase::Race) return;
+	if (CrossAt == Never)
+	{
+		const FRacer* Driver = Race->GetPlayer();
+		if (!Driver) return;
+		const float To = Track->Bridges[1] - Driver->Spot.S;
+		if (To < 0.f || To > FMath::Clamp(float(Driver->Vel.Size2D()) * .068f, 135.f, 170.f)) return;
+		CrossNow();
+	}
+	const float T = Clock - CrossAt;
+	// A 60 m flight in 2.45 s, falling at 9.81 m/s². The last duck misses the
+	// others by a beat. The back of the stream follows it into the far pipe.
+	constexpr float Flight = 2.45f, Stop = 3.85f;
+	if (T < 0.f || T > Stop + Flight + .3f) return;
+	const FVector Span = JetEnd - JetMouth;
+	const auto At = [&](float U)
+	{
+		return JetMouth + Span * U + FVector(0., 0., 490.5 * Flight * Flight * U * (1.f - U));
+	};
+	const auto Aim = [](const FVector& D) { return FRotationMatrix::MakeFromYZ(D, FVector::UpVector).ToQuat(); };
+	const float Front = T / Flight, Back = (T - Stop) / Flight;
+	for (int32 i = 0; i < 8; ++i)
+	{
+		const float A = FMath::Max(Back, i / 8.f), B = FMath::Min(Front, (i + 1) / 8.f);
+		if (B - A < .003f) continue;
+		const FVector Start = At(A), D = At(B) - Start;
+		Crossing.Put("Water_Jet", FTransform(Aim(D), Start, FVector(5., D.Size() / 1000., 5.)), "Jet_Run", T + .03f * i, &Stream[i]);
+	}
+	if (T >= Flight)
+	{
+		const float Size = 4.f * PipeDreamFacts::Smooth((T - Flight) / .12f) * PipeDreamFacts::Smooth((Stop + Flight + .3f - T) / .3f);
+		if (Size > .01f) Crossing.Put("Jet_Splash", FTransform(Aim(-Span), JetEnd, FVector(Size)), "Splash_Loop", T, &Spray);
+	}
+	constexpr float Starts[] = { .55f, 1.14f, 1.67f, 2.20f, 3.3f };
+	for (int32 i = 0; i < 5; ++i)
+	{
+		const float U = (T - Starts[i]) / Flight;
+		if (U <= 0.f || U >= 1.f) continue;
+		const float Up = PipeDreamFacts::Smooth(FMath::Min(U, 1.f - U) * 11.f);
+		const FVector Tangent = Span + FVector(0., 0., 490.5 * Flight * Flight * (1.f - 2.f * U));
+		const FTransform Pose(Aim(Tangent), At(U) + FVector(0., 0., 60. * Up), FVector(Up * (i == 0 ? 1.55 : 1.05)));
+		if (i == 0) Crossing.Put("PoolCaptain", Pose, "Captain_Salute", FMath::Max(0.f, U * Flight - .75f), &Ducks[i]);
+		else Crossing.Put("PoolDuckling", Pose, "Duckling_Idle", T + i * .2f, &Ducks[i]);
+	}
 }
 
 bool APipeDreamShows::Counts(const FRacer& X) const { return X.Down <= 0.f && X.Fall <= 0.f && (!bWaitForPlayer || X.bPlayer); }

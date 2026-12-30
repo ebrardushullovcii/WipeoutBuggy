@@ -1,14 +1,16 @@
-# Pipe Dream's three surprises: how they get into the game
+# Pipe Dream's surprises
 
 The bathtub, the sneaking forest and the toll booth in the mountain half of Pipe Dream. What they look like and every clip are in the read-me files next to the models in [art/race-canyon/pieces](../art/race-canyon/pieces).
 
-**This code has never been compiled in Unreal, and nobody has played it.** A normal compiler read it together with the game's real headers and a hand-written stand-in for the engine, without errors. Expect a few things to fix in the first build.
+The longer track also has a duck crossing between the two high pipes above the second drop. The ship's duck captain and four ducklings ride a jet from one pipe to the other. The last one trails behind. The crossing waits for the player, runs independently of the drop and has no collision. F1 → **Pipe Dream's surprises** can turn it off, start the race on the approach or play it again. It uses the existing pool and water jet models from `props.json`.
+
+The duck crossing still needs a drive in Unreal to check its timing and the view from the car.
 
 ## What's new
 
 | File | What's in it |
 |---|---|
-| `PipeDreamShows.h`, `PipeDreamShows.cpp` | The three of them: what starts when, where they stand, their sounds |
+| `PipeDreamShows.h`, `PipeDreamShows.cpp` | What starts each surprise, where the pieces go and which ones make sounds |
 | `PipeDreamPage.cpp` | The F1 page "Pipe Dream's surprises" |
 | `data/race_rules.csv` | Seven new lines at the end: how early each one starts |
 
@@ -26,7 +28,7 @@ Use the newest `finale-baked.zip`, the one with `PipeTub`, `SneakyFir_…`, `Tol
 
 ## How it works
 
-Each one starts **once per race, for whoever comes first**, also for a rival. A new race puts everything back. Nobody loses speed to any of them.
+The three mountain surprises start **once per race, for whoever comes first**, also for a rival. A new race puts everything back. Nobody loses speed to any of them.
 
 | | When | What happens |
 |---|---|---|
