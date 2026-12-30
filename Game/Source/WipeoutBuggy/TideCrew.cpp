@@ -144,7 +144,8 @@ void ATideCrew::Clear()
 		if (Round->WaterTank) Round->WaterTank->Destroy();
 		if (Round->Weapons) Round->Weapons->Destroy();
 		Round->Weapons = nullptr; Round->Surfers = nullptr; Round->Effects = nullptr; Round->WaterTank = nullptr;
-		Round->Jets.Reset(); Round->Snow.Reset();
+		// Nothing of this island may roll on into the next one, which can have fewer roads.
+		Round->Waters.Reset(); Round->Tornadoes.Reset(); Round->Jets.Reset(); Round->Snow.Reset(); Round->Drops.Reset();
 		Round = nullptr;
 	}
 	Towers.Reset(); Riders.Reset(); Eggs.Reset(); Castles.Reset();
