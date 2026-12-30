@@ -17,7 +17,7 @@ namespace Tide
 		};
 		float Pause(const Structure& T, const Arm& W)
 		{
-			float I = Kits[W.Type].Interval;
+			float I = T.Star >= 0 ? Cast[T.Role].Interval : Kits[W.Type].Interval;
 			switch (W.Type)
 			{
 			case Cannon: if (W.B >= 6) I = .2f; else if (W.B >= 5) I *= 1.25f; break;
@@ -43,6 +43,7 @@ namespace Tide
 	float Match::Might(const Structure& T, const Arm& W) const
 	{
 		constexpr float M[Steps+1] = { 1, 1.2f, 1.5f, 2.1f, 3.2f, 5.2f, 8.5f };
+		if (T.Star >= 0) return std::pow(1.24f, float(T.Level-1)) * T.Strong * Tune.Damage;
 		return M[W.Top()] * (W.Top() >= 3 ? Edge[W.Type][W.Lead()] : 1.f) * T.Strong * Tune.Damage * (T.Merge >= 0 ? 1.15f : 1.f);
 	}
 	Structure* Match::Owner(unsigned Id)
@@ -194,7 +195,7 @@ namespace Tide
 	void Match::Support()
 	{
 		for (auto& T : Towers) { T.Fast = T.Strong = T.Far = T.Cheap = 1; T.Sight = T.High = T.Steady = false; }
-		std::vector<std::vector<float>> Fast(Kinds, std::vector<float>(Towers.size())), Strong = Fast, Far = Fast;
+		std::vector<std::vector<float>> Fast(Kinds+1, std::vector<float>(Towers.size())), Strong = Fast, Far = Fast;
 		std::vector<float> Reach;
 		for (size_t G = 0; G < Towers.size(); ++G)
 		{
@@ -203,7 +204,7 @@ namespace Tide
 			for (Arm* W : Arms(Giver))
 			{
 				const int A = W->A, B = W->B;
-				if (W->Type != Volume && W->Type != Bank && W->Type != Fan && W->Type != Zap && W->Type != Light && W->Type != Guard) continue;
+				if (W->Type != Volume && W->Type != Bank && W->Type != Fan && W->Type != Zap && W->Type != Light && W->Type != Guard && Giver.Star < 0) continue;
 				const float R = Giver.Reach(*W) + (W->Type == Light ? -90.f : 0.f);
 				std::vector<std::pair<int,size_t>> Best;
 				for (size_t I = 0; I < Towers.size(); ++I)
@@ -217,6 +218,13 @@ namespace Tide
 						constexpr float Talk[Steps+1] = { .15f, .22f, .28f, .4f, .52f, .66f, .85f };
 						if ((I != G || Giver.Merge >= 0) && (bNear || B >= 6)) { Give(Strong,Volume,Giver.Loud > 0 ? 1.4f : Talk[A]); T.Steady = true; }
 						if (I != G && B >= 1 && (bNear || B >= 5) && T.Type != Volume && T.Type != Bank) Best.push_back({ -T.Paid, I });
+					}
+					if (Giver.Star >= 0 && bNear && I != G)
+					{
+						if (Giver.Role == 1) Give(Fast,Kinds,.14f + .012f*float(Giver.Level));
+						if (Giver.Role == 0) Give(Strong,Kinds,.08f + .01f*float(Giver.Level));
+						if (Giver.Role == 7) T.High = true;
+						continue;
 					}
 					if (I == G || !bNear) { if (I == G && W->Type == Guard && B >= 4) T.Steady = true; if (!(W->Type == Light && B >= 6)) continue; }
 					if (W->Type == Fan) { if (B >= 1) Give(Fast,Fan,.1f); if (B >= 2) T.High = true; if (B >= 5) Give(Far,Fan,.2f); }
@@ -235,7 +243,7 @@ namespace Tide
 				}
 			}
 		}
-		for (size_t I = 0; I < Towers.size(); ++I) for (int K = 0; K < Kinds; ++K)
+		for (size_t I = 0; I < Towers.size(); ++I) for (int K = 0; K <= Kinds; ++K)
 		{
 			Towers[I].Fast *= 1 + Fast[K][I]; Towers[I].Strong *= 1 + Strong[K][I]; Towers[I].Far *= 1 + Far[K][I];
 		}
@@ -243,7 +251,7 @@ namespace Tide
 
 	void Match::Work(Structure& T, float Dt)
 	{
-		T.Special -= Dt; T.Ready = std::max(0.f, T.Ready-Dt); T.Hurry -= Dt; T.Loud -= Dt; T.Stored = std::min(60.f, T.Stored+Dt);
+		T.Special -= Dt; T.Ready = std::max(0.f, T.Ready-Dt); T.Again = std::max(0.f, T.Again-Dt); T.Hurry -= Dt; T.Loud -= Dt; T.Stored = std::min(60.f, T.Stored+Dt);
 		if ((T.Asleep -= Dt) > 0) return;
 		const bool bBeat = int(Time*2) != int((Time-Dt)*2);
 		for (Arm* W : Arms(T))
@@ -269,6 +277,7 @@ namespace Tide
 		const int A = W.A, B = W.B;
 		const Kit& K = Kits[W.Type];
 		const float P = K.Hit * Might(T,W), Reach = T.Reach(W);
+		if (T.Star >= 0) return Shine(T);
 		if (W.Type == Volume || (W.Type == Bank && B == 0)) return false;
 		const auto Shoot = [&](Point To, float Seconds = .23f) { EffectAt(Cue::Shot,T.Pos,To,W.Type,Seconds); };
 		const auto Blast = [&](Point At, float R) { EffectAt(Cue::Blast,At,At,W.Type,.3f,R); };
@@ -718,10 +727,11 @@ namespace Tide
 		if (T.Merge == 13) for (auto& F : Towers) if (Distance(F.Pos,T.Pos) <= T.Reach()) F.Hurry = std::max(F.Hurry,2.f);
 	}
 
-	bool Match::Use(int Index)
+	bool Match::Use(int Index, int Slot)
 	{
-		if (State != Phase::Running || !Ability(Index) || Towers[Index].Ready > 0 || Towers[Index].Asleep > 0) return false;
+		if (State != Phase::Running || !Ability(Index,Slot) || (Slot ? Towers[Index].Again : Towers[Index].Ready) > 0 || Towers[Index].Asleep > 0) return false;
 		Structure& T = Towers[Index];
+		if (T.Star >= 0) return Encore(T,Slot);
 		float Cool = 0;
 		for (Arm* Now : Arms(T))
 		{
@@ -825,6 +835,7 @@ namespace Tide
 					bGift |= W->A >= 6;
 				}
 			}
+			if (T.Star >= 0) { Teach(T,40+5*Wave); if (T.Role == 2) Paid += int(float(5+2*T.Level)*Pay()); }
 			T.Special = T.Asleep = T.Hurry = T.Loud = 0; T.Caught = 0;
 		}
 		if (bGift)

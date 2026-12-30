@@ -224,6 +224,7 @@ namespace Tide
 		}
 		if (U.Type == Carrier) for (int I = 0; I < 4; ++I) Coming.push_back({ Kid, U.Along - float(I)*34, U.Way });
 		int Drop = Visitors[U.Type].Bounty;
+		if (Feast > 0 && !U.Is(Stays)) Drop += 2;
 		bool bStolen = false;
 		if (U.Type != Comber && !U.Boss())
 			for (Unit& F : Pack) if (F.Type == Comber && !F.Away() && &F != &U && Distance(F.Pos,U.Pos) < 135) { F.Purse += Drop; bStolen = true; break; }

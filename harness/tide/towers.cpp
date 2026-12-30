@@ -56,7 +56,7 @@ namespace
 	}
 	void Drive(Match& G)
 	{
-		for (int I = 0; I < int(G.Towers.size()); ++I) if (G.Pack.size() > 5 || (!G.Pack.empty() && G.Pack[0].Boss())) G.Use(I);
+		for (int I = 0; I < int(G.Towers.size()); ++I) if (G.Pack.size() > 5 || (!G.Pack.empty() && G.Pack[0].Boss())) { G.Use(I); if (G.Towers[I].Star >= 0) G.Use(I,1); }
 		if (G.Pack.size() > 10) G.Ring();
 	}
 	void Team(Match& G, unsigned& Dice, int Tier)
@@ -109,6 +109,20 @@ namespace
 			Want(G.Upgrade(0,0) && G.Towers[0].A == 4 && G.Upgrade(0,1) && G.Towers[0].Mate.B == 4, Who + " upgrades either half");
 			G.Skip(9); G.Send(); G.Advance(25);
 			Want(G.Towers[0].Dealt > 100, Who + " hurts somebody");
+		}
+		for (int H = 0; H < Heroes; ++H)
+		{
+			const std::string Who = Cast[H].Name;
+			Match G; G.Begin(0,1); G.Coins = 9000;
+			Want(G.Hire(H,{ 462,350 }) == 0 && G.Hire(H,{ 618,350 }) < 0 && G.Towers[0].Star == H, Who + " comes once");
+			Want(!G.Upgrade(0,0) && !G.Ability(0), Who + " can't be bought better");
+			G.Build(Cannon,{ 618,350 }); G.Build(Zap,{ 700,350 }); for (int I = 0; I < 5; ++I) { G.Upgrade(1,0); G.Upgrade(2,0); }
+			G.Life = G.Full = 100000;
+			for (int W = 0; W < 24; ++W) { G.Send(); for (int S = 0; S < 4000 && G.State == Phase::Running; ++S) { G.Advance(.1); if (S == 60) { G.Use(0); G.Use(0,1); } } }
+			Want(G.Towers[0].Level > SecondTrick && G.Ability(0) && G.Ability(0,1), Who + " learns both tricks");
+			Want(G.Towers[0].Dealt > 1000, Who + " hurts somebody");
+			G.Skip(9); G.Send(); G.Advance(8); G.Towers[0].Ready = G.Towers[0].Again = 0;
+			Want(G.Use(0) && !G.Use(0) && G.Use(0,1) && !G.Use(0,1), Who + " uses both tricks");
 		}
 		for (int R = 0; R < Twisted; ++R)
 		{
@@ -241,6 +255,7 @@ namespace
 				for (int I = 0; I < int(G.Towers.size()); ++I)
 				{
 					const auto& T = G.Towers[I];
+					if (T.Star >= 0) continue;
 					if (T.Merge >= 0) { for (int P = 0; P < 2; ++P) if (const int C = T.Price(P); C && T.Next(P).Tier < LowTier) { Low = I*2+P; LowTier = T.Next(P).Tier; } continue; }
 					const int Main = Plan[size_t(T.Id)], Now = Main ? T.B : T.A, Side = Main ? T.A : T.B;
 					if (Now >= 3 && Side < 2 && T.Price(1-Main) && Side < LowTier) { Low = I*2+1-Main; LowTier = Side; }
@@ -274,8 +289,8 @@ namespace
 	void Games(int Count, int Level, int Rule)
 	{
 		struct Tally { int Games = 0, Won = 0; double Waves = 0; };
-		std::vector<Tally> Path(Kinds*2), Merge(Merges);
-		std::vector<int> Won(Count), Wave(Count);
+		std::vector<Tally> Path(Kinds*2), Merge(Merges), Lead(Heroes+1);
+		std::vector<int> Won(Count), Wave(Count), Who(Count);
 		std::vector<std::vector<int>> Had(Count);
 		std::vector<std::vector<std::pair<int,int>>> Kit(Count);
 		Spread(Count,[&](int J)
@@ -293,9 +308,16 @@ namespace
 				P.Kit.push_back(K);
 				All.erase(std::remove_if(All.begin(),All.end(),[&](auto X) { return X.first == K.first; }),All.end());
 			}
+			const int Star = int(P.Roll()%(Heroes+1));
+			Who[J] = Star;
 			while (!G.Finished())
 			{
-				P.Shop(G); G.Send();
+				if (Star < Heroes && G.Towers.size() >= 2 && G.Hired() < 0)
+				{
+					if (G.Afford(Cast[Star].Cost)) { const int I = G.Hire(Star,Best(G,Cast[Star].Reach,P.Dice)); if (I >= 0) P.Plan.resize(std::max(P.Plan.size(),size_t(G.Towers[I].Id)+1)); }
+				}
+				if (Star == Heroes || G.Hired() >= 0 || G.Towers.size() < 2) P.Shop(G);
+				G.Send();
 				for (int F = 0; G.State == Phase::Running; ++F)
 				{
 					G.Advance(1/20.);
@@ -311,6 +333,7 @@ namespace
 		for (int J = 0; J < Count; ++J)
 		{
 			Total += Won[J]; Waves += Wave[J];
+			{ auto& T = Lead[Who[J]]; ++T.Games; T.Won += Won[J]; T.Waves += Wave[J]; }
 			for (auto K : Kit[J]) { auto& T = Path[K.first*2+K.second]; ++T.Games; T.Won += Won[J]; T.Waves += Wave[J]; }
 			std::sort(Had[J].begin(),Had[J].end()); Had[J].erase(std::unique(Had[J].begin(),Had[J].end()),Had[J].end());
 			for (int M : Had[J]) { auto& T = Merge[M]; ++T.Games; T.Won += Won[J]; T.Waves += Wave[J]; }
@@ -318,6 +341,7 @@ namespace
 		std::printf("%s, level %d: %d of %d won, wave %.1f on average\n",Twists[Rule].Name,Level,Total,Count,Waves/Count);
 		if (Rule) return;
 		for (int K = 0; K < Kinds*2; ++K) std::printf("%-14s %-15s games %4d   won %3.0f%%   wave %5.1f\n",Kits[K/2].Name,K%2 ? Kits[K/2].Right : Kits[K/2].Left,Path[K].Games,100.*Path[K].Won/std::max(1,Path[K].Games),Path[K].Waves/std::max(1,Path[K].Games));
+		for (int H = 0; H <= Heroes; ++H) std::printf("%-30s games %4d   won %3.0f%%   wave %5.1f\n",H < Heroes ? Cast[H].Name : "No hero",Lead[H].Games,100.*Lead[H].Won/std::max(1,Lead[H].Games),Lead[H].Waves/std::max(1,Lead[H].Games));
 		for (int M = 0; M < Merges; ++M) std::printf("%-30s games %4d   won %3.0f%%   wave %5.1f\n",Recipes[M].Name,Merge[M].Games,100.*Merge[M].Won/std::max(1,Merge[M].Games),Merge[M].Waves/std::max(1,Merge[M].Games));
 	}
 }

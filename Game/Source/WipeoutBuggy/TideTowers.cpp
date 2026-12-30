@@ -5,7 +5,7 @@
 
 namespace Tide
 {
-	const Kit Kits[Kinds] = {
+	const Kit Kits[Kinds+1] = {
 		{ "Water cannon", "cannon", "Flood", "Pressure", "Soaks groups. Wet surfers take double zap damage.", 70, 200, .85f, 9, Water, true },
 		{ "Freezer", "freezer", "Blizzard", "Ice beam", "Slows everyone it hits and freezes the one in front.", 65, 190, 1.05f, 7, Cold, true },
 		{ "Giant fan", "gusto", "Hurricane", "Tailwind", "Blows a group back and flyers to the ground.", 75, 205, 1.25f, 9, Wind, true },
@@ -20,7 +20,8 @@ namespace Tide
 		{ "Sublet", "sublet", "Property", "Always moving", "Pinches whoever has the most health.", 115, 210, 1.4f, 36, Blow, false, Aim::Strong },
 		{ "Tank Topps", "topps", "Team spirit", "Star signing", "Whoever gets a free shirt fights for you.", 110, 205, 2.8f, 9, Blow, false },
 		{ "Norbert", "norbert", "Scenic route", "Rush hour", "Sends a surfer a long way back up the path.", 100, 185, 2.5f, 14, Blow, false },
-		{ "Clamantha", "clamantha", "Savings", "Loan shark", "Pays a bonus after every wave.", 150, 170, 2.4f, 0, Blow, true, Aim::Strong }
+		{ "Clamantha", "clamantha", "Savings", "Loan shark", "Pays a bonus after every wave.", 150, 170, 2.4f, 0, Blow, true, Aim::Strong },
+		{ "Hero", "hero", "", "", "Gets better by itself after every wave.", 0, 200, 1, 10, 0, true }
 	};
 	const int StepCost[Steps] = { 45, 75, 150, 330, 700, 1500 };
 	// Per hundred of the usual price, so that no path is a bargain or a waste.
@@ -140,13 +141,13 @@ namespace Tide
 		default: return 0;
 		}
 	}
-	float Structure::Reach(const Arm& W) const { return (Kits[W.Type].Reach + Extra(W) + W.Top()*5.f) * Far; }
+	float Structure::Reach(const Arm& W) const { return Star >= 0 ? (Cast[Star].Reach + float(Level)*5) * Far : (Kits[W.Type].Reach + Extra(W) + W.Top()*5.f) * Far; }
 	float Structure::Reach() const { return Merge < 0 ? Reach(*this) : std::max(Reach(*this), Reach(Mate)); }
 
 	Offer Structure::Next(int Path) const
 	{
 		Offer O;
-		if (Path < 0 || Path > 1) return O;
+		if (Path < 0 || Path > 1 || Star >= 0) return O;
 		// In a merged tower each button belongs to one half and follows the path that half has gone farthest on.
 		const Arm& W = Merge >= 0 && Path == 1 ? Mate : *this;
 		const int Way = Merge >= 0 ? W.Lead() : Path;
@@ -197,7 +198,7 @@ namespace Tide
 		if (!Valid(First) || !Valid(Second) || First == Second) return -1;
 		const auto& L = Towers[First];
 		const auto& R = Towers[Second];
-		if (L.Merge >= 0 || R.Merge >= 0 || Distance(L.Pos,R.Pos) > 280 || L.A+L.B < MergeNeeds || R.A+R.B < MergeNeeds) return -1;
+		if (L.Merge >= 0 || R.Merge >= 0 || L.Star >= 0 || R.Star >= 0 || Distance(L.Pos,R.Pos) > 280 || L.A+L.B < MergeNeeds || R.A+R.B < MergeNeeds) return -1;
 		for (int I = 0; I < Merges; ++I)
 		{
 			const auto& M = Recipes[I];
@@ -221,10 +222,12 @@ namespace Tide
 		Support();
 		return First - (First > Second ? 1 : 0);
 	}
-	const Rung* Match::Ability(int Index) const
+	const Rung* Match::Ability(int Index, int Slot) const
 	{
 		if (!Valid(Index)) return nullptr;
 		const Structure& T = Towers[Index];
+		if (T.Star >= 0) return T.Level < (Slot ? SecondTrick : FirstTrick) ? nullptr : Slot ? &Cast[T.Role].Second : &Cast[T.Role].First;
+		if (Slot) return nullptr;
 		for (const Arm* W : { static_cast<const Arm*>(&T), &T.Mate })
 		{
 			if (W->Type < 0) continue;
