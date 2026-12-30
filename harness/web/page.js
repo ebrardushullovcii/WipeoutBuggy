@@ -100,7 +100,7 @@ function drawOver(dt, H, P, n) {
 	for (let i = pops.length; i--;) {
 		const p = pops[i]; p.t += dt; if (p.t > .75) { pops.splice(i, 1); if (popOf.get(p.id) === p) popOf.delete(p.id); continue; }
 		if (!see(p.x, p.y, p.z)) continue; const big = p.k === 2 ? 1.25 : Math.min(1.35, .66 + p.v / 260), pop = 1 + Math.max(0, .12 - p.t) * 5, s = em * big * pop; pen.globalAlpha = Math.min(1, (.75 - p.t) * 4); pen.font = `800 ${s}px ${F}`; pen.lineWidth = s * .22; pen.fillStyle = p.v >= 180 ? '#ff7a3c' : p.v >= 60 ? '#ffd23c' : p.k === 1 ? '#fff' : '#ffe9c9';
-		const x = (spot.x * .5 + .5) * w + p.s * em * p.t * 2, y = (.5 - spot.y * .5) * h - em * 2.4 * (1 - (1 - p.t / .75) ** 2), t = Math.max(1, Math.round(p.v)); pen.strokeText(t, x, y); pen.fillText(t, x, y);
+		const x = (spot.x * .5 + .5) * w + p.s * em * p.t * 2, y = (.5 - spot.y * .5) * h - em * 2.4 * (1 - (1 - p.t / .75) ** 2), t = Math.max(1, Math.round(p.v)); if (real && x < 410 * real.k && y > h - 190 * real.k) continue; /* the car's own signs are there */ pen.strokeText(t, x, y); pen.fillText(t, x, y);
 	}
 	pen.globalAlpha = 1; if (real) return; // the game has its own arrows
 	for (let i = 0; i < n; ++i) {

@@ -212,9 +212,19 @@ void FTripPages::Pause(const FPainter& P, ARoadTrip& R, float W, float H)
 		P.Fill(L, { Wide, Tall }, NavyLight, 12);
 		TArray<const FTripHas*> Has;
 		for (const TArray<FTripHas>* From : { &Meta.Rules, &Meta.Souvenirs }) for (const FTripHas& One : *From) Has.Add(&One);
-		if (Has.IsEmpty()) P.Text(TEXT("Souvenirs and house rules show up here."), L + FVector2f(24, RowHigh * .5f - 18), EFont::Bold, Fit(TEXT("Souvenirs and house rules show up here."), EFont::Bold, 26, Wide - 48.f));
+		if (Has.IsEmpty()) Block(P, TEXT("Souvenirs from chests and house rules from bosses show up here."), L + FVector2f(24, 28), { Wide - 48.f, RowHigh - 48.f }, EFont::Bold, 26, Cream, EAlign::Left);
 		const int32 Rows = Tall > 150.f ? 2 : 1, Fits = FMath::Max(FMath::FloorToInt((Wide - 24.f) / 78.f), 1), Shows = FMath::Min(Has.Num(), Rows * Fits);
-		for (int32 i = 0; i < Shows; ++i)
+		// The first ones say what they do. Later there are too many, and by then you know them.
+		const bool bFew = Has.Num() <= Rows;
+		for (int32 i = 0; bFew && i < Has.Num(); ++i)
+		{
+			const FVector2f One = L + FVector2f(0, i * RowHigh);
+			const FString Title = TripCards::Title(R.Arms()->Load, Has[i]->Name);
+			Badge(P, Has[i]->Name, i < Meta.Rules.Num() ? ETripCard::Rule : ETripCard::Souvenir, One + FVector2f(56, RowHigh * .5f), 76.f);
+			P.Text(Title, One + FVector2f(110, 10), EFont::Sign, Fit(Title, EFont::Sign, 25, Wide - 126.f), Mustard);
+			Block(P, TripCards::What(R.Arms()->Load, Has[i]->Name), One + FVector2f(110, 44), { Wide - 126.f, 56 }, EFont::Bold, 23, Cream, EAlign::Left);
+		}
+		for (int32 i = 0; !bFew && i < Shows; ++i)
 		{
 			const FVector2f Mid = L + FVector2f(12.f + 39.f + (i % Fits) * 78.f, Rows == 1 ? RowHigh * .5f : 62.f + (i / Fits) * 110.f);
 			if (i == Shows - 1 && Has.Num() > Shows) { P.Text(FString::Printf(TEXT("+%d"), Has.Num() - i), Mid - FVector2f(0, 22), EFont::Black, 34, Mustard, EAlign::Center); break; }
