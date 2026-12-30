@@ -113,6 +113,8 @@ struct FRaceFeel
 	/** The same for bending the picture: how much, and 0 gives it back. */
 	static void NeedBend(float Much);
 	/** Every level starts without it all. The car that asked for it is gone with its race, so it can't give anything back itself. */
+	/** Has a race asked the engine for blur or a bent picture, and nobody given it back yet? */
+	static bool IsAsking() { return bAskedBlur || bAskedBend; }
 	static void GiveBack() { NeedBlur(false); NeedBend(0.f); ToCar = 0.f; bLens = false; }
 
 private:
@@ -120,5 +122,5 @@ private:
 	/** Where the lens is, which way it looks on the map, and how far ahead of it the player's car is, in cm. 0 when rivals keep their size, as when looking behind. */
 	static inline FVector Lens = FVector::ZeroVector, LensWay = FVector::ForwardVector;
 	static inline float ToCar = 0.f;
-	static inline bool bLens = false;
+	static inline bool bLens = false, bAskedBlur = false, bAskedBend = false;
 };

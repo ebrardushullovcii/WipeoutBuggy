@@ -140,15 +140,15 @@ float FRaceFeel::LinesNow(const ABuggyPawn& Car)
 
 void FRaceFeel::NeedBend(float Much)
 {
+	bAskedBend = Much > 0.f;
 	if (Much > 0.f) FSharedSettings::Want(FSharedSettings::EOwner::RaceFeel, TEXT("r.LensDistortion.Panini.D"), FString::SanitizeFloat(Much));
 	else FSharedSettings::Drop(FSharedSettings::EOwner::RaceFeel, TEXT("r.LensDistortion.Panini.D"));
 }
 
 void FRaceFeel::NeedBlur(bool bNeed)
 {
-	static bool bHas = false;
-	if (bNeed == bHas) return;
-	bHas = bNeed;
+	if (bNeed == bAskedBlur) return;
+	bAskedBlur = bNeed;
 	if (bNeed) FSharedSettings::Want(FSharedSettings::EOwner::RaceFeel, TEXT("r.MotionBlurQuality"), TEXT("3"));
 	else FSharedSettings::Drop(FSharedSettings::EOwner::RaceFeel, TEXT("r.MotionBlurQuality"));
 }
