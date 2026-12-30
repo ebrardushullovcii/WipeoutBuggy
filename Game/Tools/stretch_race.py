@@ -20,6 +20,7 @@ from scipy.spatial import cKDTree
 JUMP, RAMP, GAP = 1.64, 1.35, 1.
 NEAR, FAR = 26., 72.   # metres from the middle of the road: up to the first everything keeps its place beside it, from the second on the land grows evenly
 TALL = 100., 300.     # metres from the road from where on what is far away gets taller too, up to as much as the land grows. Else mountains shrink on the horizon
+KERB = 1.35            # how much longer a kerb's blocks are
 CREST = 17.            # half the length of a small crest, as in the tracks' route.py
 soft = lambda a, b, x: (lambda u: u * u * (3 - 2 * u))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
 
@@ -212,6 +213,14 @@ class Plan:
                 n[a:a + m] = g / np.maximum(np.linalg.norm(g, axis=1), 1e-9)[:, None]
         return out if n is None else (out, n)
 
+    def back_from(self, st, side, start):
+        """The places on the old land that end up beside the new road at these old stations, as many metres from its middle as side says. Where another road is in the way, it's not found."""
+        c = self.lines[0]; at = lambda v: np.stack([np.interp(st, c.s, v[:, i]) for i in (0, 1)], 1); way = at(c.way); goal = at(c.to) + np.stack([-way[:, 1], way[:, 0]], 1) * side[:, None]
+        q = np.c_[np.asarray(start, float)[:, :2], np.zeros(len(st))]
+        for _ in range(25): q[:, :2] += (goal - self.move(q)[:, :2]) / self.even
+        if not hasattr(self, 'new_tree'): self.new_tree = cKDTree(np.concatenate([l.to for l in self.lines]))
+        return q[:, :2], (np.hypot(*(goal - self.move(q)[:, :2]).T) < 1) & (self.new_tree.query(goal)[0] > abs(side) * .85)
+
     def beside(self, p):
         """Station and metres to the left of the main road."""
         c = self.lines[0]; d, j = cKDTree(c.p).query(np.asarray(p)[..., :2]); o = np.asarray(p)[..., :2] - c.p[j]
@@ -254,27 +263,43 @@ OURS = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float)  # from a .glb's axes
 
 
 def stripes(plan, g, old):
-    """The kerbs' stripes would get as long as the road. So the kerb gets finer faces, and its pattern goes on at the length that passes a faster car in the same rhythm."""
-    every = plan.more.get('stripes', 0)
+    """The kerbs' blocks would get as long as the road. So they are cut anew: sharp blocks of the same two colors, KERB times as long as before, which passes a faster car in about the same rhythm."""
+    every = plan.more.get('stripes', 0) * KERB / 2   # how long one block is
     for m in g.doc['meshes'] if every else ():
         for q in m['primitives']:
             at = q['attributes']
-            if 'COLOR_0' not in at or not {'POSITION', 'NORMAL', 'COLOR_0'} >= set(at): continue
-            pos, nor, col, tri = g.list(at['POSITION']), g.list(at['NORMAL']), g.list(at['COLOR_0']), g.list(q['indices']).reshape(-1, 3).astype(np.int64)
-            s, u = plan.beside(old[at['POSITION']]); half = lambda x: np.interp(x, plan.half[0], plan.half[1]); edge = abs(u) - half(s)
-            band = (edge > -1.6) & (edge < .8); was_s, was_u, was_col = s[band], u[band], col[band].astype(float)
-            if not len(was_s): continue
-            for _ in range(2):   # every face at the kerb becomes four, twice
-                cut = (edge[tri] > -1.4).any(1) & (edge[tri] < .6).any(1) & (abs(edge[tri]) < 4).all(1); a = tri[cut]; pairs = np.sort(np.concatenate([a[:, [0, 1]], a[:, [1, 2]], a[:, [2, 0]]]), 1)
-                if not len(a): break
-                pairs, back = np.unique(pairs, axis=0, return_inverse=True); mid = lambda v: (v[pairs[:, 0]].astype(float) + v[pairs[:, 1]]) / 2; n = len(pos); i, j, k = (back.reshape(3, -1) + n)
-                pos, nor, col = np.r_[pos, mid(pos).astype('f4')], np.r_[nor, mid(nor).astype('f4')], np.r_[col, np.rint(mid(col)).astype(col.dtype) if col.dtype != np.float32 else mid(col).astype('f4')]
-                s, u, edge = (np.r_[v, mid(v)] for v in (s, u, edge)); tri = np.r_[tri[~cut], np.c_[a[:, 0], i, k], np.c_[i, a[:, 1], j], np.c_[k, j, a[:, 2]], np.c_[i, j, k]]
-            nor /= np.maximum(np.linalg.norm(nor, axis=1), 1e-9)[:, None]
-            here = (edge > -1.4) & (edge < .6); S = plan.at(s[here]) / JUMP; like = s[here] + (S - s[here] + every / 2) % every - every / 2
-            d, i = cKDTree(np.c_[was_s, was_u * 3]).query(np.c_[like, u[here] * 3], k=3); w = 1 / (d + .02) ** 3; new = (was_col[i] * w[..., None]).sum(1) / w.sum(1)[:, None]
-            col[here] = np.rint(new).astype(col.dtype) if col.dtype != np.float32 else new
-            q['attributes'] = dict(POSITION=g.add(pos, 'VEC3'), NORMAL=g.add(nor, 'VEC3'), COLOR_0=g.add(col, f'VEC{col.shape[1]}')); q['indices'] = g.add(tri.astype('u4').ravel(), 'SCALAR')
+            if 'COLOR_0' not in at: continue
+            names = list(at); raw = [g.list(at[n]) for n in names]; tri = g.list(q['indices']).reshape(-1, 3).astype(np.int64)
+            col = raw[names.index('COLOR_0')]; c = col[:, :3] / (1. if col.dtype == np.float32 else np.iinfo(col.dtype).max)
+            s, u = plan.beside(old[at['POSITION']]); edge = abs(u) - np.interp(s, plan.half[0], plan.half[1])
+            dark = (c.max(1) < .12) | (c[:, 0] > .5) & (c[:, 1] < .32) & (c[:, 2] < .13); light = (c.min(1) > .5) | (c[:, 0] > .85) & (c[:, 1] > .7) & (c[:, 2] > .4)
+            band = ((edge > -1.35) & (edge < .45))[tri].all(1); D, W = tri[band & dark[tri].all(1)], tri[band & light[tri].all(1)]
+            if not len(D) or not len(W): continue
+            spot = lambda t: np.c_[s[t].mean(1), u[t].mean(1) * 40]   # 0.2 m across the road count like 8 m along it
+            kerb = np.flatnonzero(band & (dark[tri].all(1) | light[tri].all(1))); trees = [cKDTree(spot(t)) for t in (W, D)]; found = [t.query(spot(tri[kerb])) for t in trees]
+            both = (found[0][0] < 8) & (found[1][0] < 8); kerb = kerb[both]
+            if not len(kerb): continue
+            # Every corner of these faces for itself, with the block it lies in as a number that goes on evenly along the new road
+            soup = [v[tri[kerb]].astype(float) for v in raw]; t = plan.at(s)[tri[kerb]] / every
+            pick = np.stack([col[(W, D)[k][found[k][1][both], 0]] for k in (0, 1)], 1).astype(float)   # the light and the dark color next to each face
+            for _ in range(24):
+                low = np.floor(t.min(1) + 1e-6) + 1; cut = np.flatnonzero(t.max(1) > low + 1e-6)
+                if not len(cut): break
+                k = low[cut]; o = np.argsort(t[cut], 1); row = np.arange(len(cut))[:, None]; T = t[cut][row, o]; V = [v[cut][row, o] for v in soup]; flip = np.array([1, -1, -1, 1, 1, -1])[o[:, 0] * 2 + (o[:, 1] > o[:, 2])]
+                f = lambda a, b_: ((k - T[:, a]) / np.where(abs(T[:, b_] - T[:, a]) < 1e-9, 1e-9, T[:, b_] - T[:, a])); mix = lambda v, a, b_: v[:, a] + (v[:, b_] - v[:, a]) * f(a, b_).reshape((-1,) + (1,) * (v.ndim - 2))
+                early = T[:, 1] < k   # one corner beyond the cut, or two
+                def parts(v):
+                    far = mix(v, 0, 2); mid = np.where(early.reshape((-1,) + (1,) * (v.ndim - 2)), mix(v, 1, 2), mix(v, 0, 1)); e = early.reshape((-1,) + (1,) * (v.ndim - 1))
+                    return [np.where(e, np.stack(x, 1), np.stack(y, 1)) for x, y in (((v[:, 0], v[:, 1], mid), (v[:, 0], mid, far)), ((v[:, 0], mid, far), (mid, v[:, 1], v[:, 2])), ((far, mid, v[:, 2]), (mid, v[:, 2], far)))]
+                turn = lambda v: np.where((flip < 0).reshape((-1,) + (1,) * (v.ndim - 1)), v[:, [0, 2, 1]], v)
+                keep = np.ones(len(t), bool); keep[cut] = False
+                soup = [np.concatenate([v[keep]] + [turn(x) for x in parts(w)]) for v, w in zip(soup, V)]; t = np.concatenate([t[keep]] + [turn(x) for x in parts(T)]); pick = np.concatenate([pick[keep]] + [pick[cut]] * 3)
+            block = np.floor(t.mean(1)).astype(int) % 2; n = names.index('COLOR_0'); soup[n] = np.repeat(pick[np.arange(len(t)), block][:, None], 3, 1)
+            rest = np.ones(len(tri), bool); rest[kerb] = False; more = len(raw[0]) + np.arange(len(t) * 3).reshape(-1, 3)
+            for i, (name, v, w) in enumerate(zip(names, raw, soup)):
+                w = w.reshape(-1, v.shape[1]); w = w / np.maximum(np.linalg.norm(w, axis=1), 1e-9)[:, None] if name == 'NORMAL' else w
+                q['attributes'][name] = g.add(np.r_[v, w.astype('f4') if v.dtype == np.float32 else np.rint(w).astype(v.dtype)], f'VEC{v.shape[1]}')
+            q['indices'] = g.add(np.r_[tri[rest], more].astype('u4').ravel(), 'SCALAR')
 
 
 def bend_mesh(job):
@@ -335,8 +360,8 @@ def main():
 
     # ---- Things that are only put somewhere else, and more of them
     base = lambda ps: np.array([[r[3] for r in p['matrix'][:3]] for p in ps])
-    rest = [p for p in L['places'] if not same(p['matrix'])]; at = base(rest); new = plan.move(at)
-    more = extra(plan, L, o.source, rest, at)
+    rest = [p for p in L['places'] if not same(p['matrix'])]; at = base(rest)
+    more, at = extra(plan, L, o.source, rest, at); new = plan.move(at)
     for p, q in zip(rest, new):
         for i in range(3): p['matrix'][i][3] = float(q[i])
     for p, k in zip(rest, plan.taller(at)):
@@ -380,9 +405,15 @@ def extra(plan, L, source, things, at):
     def land(q): d, i = tree.query(q, k=4); w = 1 / np.maximum(d, .01) ** 2; return (ground[i, 2] * w).sum(-1) / w.sum(-1)
     lines = cKDTree(np.concatenate([l.p for l in plan.lines])); c = plan.lines[0]; r = L['route']; half = np.array(r['half']); hs = r['first'] + r['step'] * np.arange(len(half))
     st, side = plan.beside(at); out, dice = [], np.random.default_rng(5); jumps = [(j['lip'] - 24, j['lip'] + j['gap'] + 4) for j in r['jumps']]
+    # The land between NEAR and FAR moves away from the road. What grows there stays as far from it as it was, or the woods would thin out right where you see them.
+    grows = lambda p: p['role'] in ('plant', 'foliage') or re.match('Plain_fir|Ironstone|Tuff', p['mesh'])
+    def stay(q, st, side):
+        new, ok = plan.back_from(st, side, q); keep = np.flatnonzero(ok); q = q.copy(); q[keep] = np.c_[new[keep], q[keep, 2] - land(q[keep, :2]) + land(new[keep])]; return q, ok
+    far = np.array([i for i, p in enumerate(things) if grows(p) and NEAR - 6 < abs(side[i]) < 85 and 20 < st[i] < plan.length - 20], int); start = at.copy()
+    if len(far): start[far] = stay(at[far], st[far], side[far])[0]
     groups = {}
     for i, p in enumerate(things):
-        if p['role'] in ('drop', 'falls', 'ground', 'road') or abs(side[i]) > 60 or not 20 < st[i] < plan.length - 20: continue
+        if p['role'] in ('drop', 'falls', 'ground', 'road') or abs(side[i]) > 85 or not 20 < st[i] < plan.length - 20: continue
         name = p['mesh']
         if p['role'] == 'solid' and not re.match('Ironstone|Tuff', name): continue
         if re.match('Line_|Parasol', name): continue
@@ -415,10 +446,12 @@ def extra(plan, L, source, things, at):
                     M = np.array(things[i]['matrix']); M[:3, :3] = R @ M[:3, :3]; M[:3, 3] = [q[0], q[1], at[i][2] - z0 + z1]; new.append(dict(things[i], name=things[i]['name'] + f' more {m + 1}', matrix=M.tolist()))
                 out += new
     if out:
-        q = plan.move(np.array([[r_[3] for r_ in p['matrix'][:3]] for p in out]))
+        q = np.array([[r_[3] for r_ in p['matrix'][:3]] for p in out]); a, u = plan.beside(q); far = np.array([i for i, p in enumerate(out) if grows(p) and abs(u[i]) > NEAR - 6], int)
+        if len(far): q[far] = stay(q[far], a[far], u[far])[0]
+        q = plan.move(q)
         for p, v in zip(out, q):
             for i in range(3): p['matrix'][i][3] = float(v[i])
-    return out
+    return out, start
 
 
 def boxes(plan, L):
