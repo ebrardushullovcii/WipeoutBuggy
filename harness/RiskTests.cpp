@@ -3384,7 +3384,16 @@ namespace
 		Menus->Open(EMenu::None);
 		StepWorld(World, 0.5f);
 
-		Menus->PauseGame(true);
+		FInputKeyEventArgs Gas = FInputKeyEventArgs::CreateSimulated(EKeys::Gamepad_RightTrigger, IE_Pressed, 1.f);
+		Gas.InputDevice = FInputDeviceId{ 1 };
+		PC->InputKey(Gas);
+		FInputKeyEventArgs Spare = FInputKeyEventArgs::CreateSimulated(EKeys::Gamepad_LeftX, IE_Axis, .08f);
+		Spare.InputDevice = FInputDeviceId{ 2 };
+		PC->InputKey(Spare);
+		Expect(PC->UsingGamepad() && PC->Held.UsingPad(Gas.InputDevice) && !PC->Held.UsingPad(Spare.InputDevice), "gamepad gone: drift from a spare pad stole the driver's place");
+		Expect(PC->Held.Down.Contains(Gas.Key), "gamepad gone: gas must be down before the disconnect");
+		PC->PauseForPad();
+		Expect(PC->Held.Down.IsEmpty(), "gamepad gone: a trigger with no release would drive after resuming");
 		Expect(Menus->Current() == EMenu::Pause && Menus->bAsking, "gamepad gone: the message didn't come");
 		// The keyboard's other keys stay what they were: only Enter, Space and Esc answer.
 		Menus->Press(EKeys::K, false);
@@ -3805,7 +3814,16 @@ namespace
 		Expect(!Menus->IsOpen() && !World->IsPaused(), "window away: the round doesn't go on after Keep driving");
 
 		// The window goes away in the middle of the round, which the game hears of. A second message on the pause page isn't another pause.
+		Expect(!PC->Held.CheckSleep(50000) && !PC->Held.CheckSleep(50015) && PC->Held.CheckSleep(56000) && !PC->Held.CheckSleep(56000), "sleep: only a new sleep interval should pause");
+		PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::W, IE_Pressed, 1.f));
+		Expect(PC->Held.Down.Contains(EKeys::W), "window away: gas was not held before switching apps");
 		const std::string Front = LogOf([&] { PC->PauseForWindow(TEXT("lost the front")); PC->PauseForWindow(TEXT("lost the front")); });
+		Expect(PC->Held.Down.IsEmpty(), "window away: losing focus did not release the gas");
+		FSlateApplication::bActive_ = false;
+		PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::W, IE_Pressed, 1.f));
+		PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Escape, IE_Pressed, 1.f));
+		Expect(PC->Held.Down.IsEmpty() && Menus->Current() == EMenu::Pause, "window away: background keys drove or resumed play");
+		FSlateApplication::bActive_ = true;
 		const size_t Once = Front.find("Round paused: the window lost the front");
 		Expect(Menus->Current() == EMenu::Pause && Once != std::string::npos && Front.find("Round paused", Once + 1) == std::string::npos, "window away: the log has to say once that the window lost the front");
 	}

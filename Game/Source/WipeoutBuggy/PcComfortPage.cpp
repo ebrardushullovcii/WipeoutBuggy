@@ -1,6 +1,9 @@
 // The player's settings own these values. F1 edits the same rows, including their reset values.
 #include "GameSettings.h"
 #include "TunePanel.h"
+#include "Engine/World.h"
+#include "RaceController.h"
+#include "RoundController.h"
 
 namespace PcComfortPage
 {
@@ -8,6 +11,19 @@ namespace PcComfortPage
 	{
 		UTunePanel* Me = &Panel;
 		P.Group = ETuneGroup::Picture;
+		const auto Player = [Me]() { return Me->World() ? Me->World()->GetFirstPlayerController() : nullptr; };
+		const auto Interrupt = [Player](bool bPad)
+		{
+			if (ARoundController* C = Cast<ARoundController>(Player())) { if (bPad) C->PauseForPad(); else C->PauseForWindow(); }
+			if (ARaceController* C = Cast<ARaceController>(Player())) { if (bPad) C->PauseForPad(); else C->PauseForWindow(); }
+		};
+		P.Action(TEXT("Try losing focus while driving"), [Interrupt] { Interrupt(false); });
+		P.Action(TEXT("Try losing the gamepad while driving"), [Interrupt] { Interrupt(true); }, [Player]
+		{
+			const ARoundController* Round = Cast<ARoundController>(Player());
+			const ARaceController* Race = Cast<ARaceController>(Player());
+			return FString((Round && Round->UsingGamepad()) || (Race && Race->UsingGamepad()) ? TEXT("Gamepad") : TEXT("Keyboard / mouse"));
+		});
 		for (const FName Key : { FName("fps"), FName("sync"), FName("calm"), FName("danger"), FName("level") })
 		{
 			const FSettingRow* R = FGameSettings::Get().Row(Key);

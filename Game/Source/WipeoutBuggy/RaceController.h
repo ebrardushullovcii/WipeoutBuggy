@@ -23,11 +23,13 @@ public:
 	virtual bool InputKey(const FInputKeyEventArgs& Args) override;
 
 	ARaceDirector* GetRace() const;
+	/** F1 can try either interruption without touching the operating system. */
+	void PauseForPad();
+	void PauseForWindow(const TCHAR* Why = TEXT("was put away in F1"));
 	bool UsingGamepad() const { return bPadNow; }
 	/** The pause menu is open. */
 	bool IsStopped() const { return bStopped; }
 	bool LostPad() const { return bPadGone; }
-	void PauseForPad();
 	/** Somebody drives, so the mouse and the right stick may turn the view. */
 	bool MayLook() const;
 	/** Seconds of the 3, 2, 1 that are left after a pause. */
@@ -48,7 +50,7 @@ private:
 	FDelegateHandle WindowFocus, Pads;
 	/** A person plays, so the race waits while the window is away. Never in tests, which run unattended. */
 	bool bWatchesWindow = false;
-	void PauseForWindow(const TCHAR* Why);
+	void ReleaseControls();
 	bool bPadGone = false;
 	FHeldKeys Held;
 	/** How far the mouse has moved since the last look around, see DriveCamera.h. */

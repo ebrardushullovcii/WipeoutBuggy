@@ -72,8 +72,12 @@ void ARoundController::BeginPlay()
 	if (FApp::IsUnattended()) return;
 	// Nobody should lose a round to a doorbell: the game waits when its window or the gamepad is gone.
 	bWatchesWindow = true;
+	Held.Woke(); // establish the sleep clock before play
 	WindowFocus = FSlateApplication::Get().OnApplicationActivationStateChanged().AddWeakLambda(this, [this](const bool bActive) { if (!bActive) PauseForWindow(TEXT("lost the front")); });
-	Pads = IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().AddWeakLambda(this, [this](EInputDeviceConnectionState Now, FPlatformUserId, FInputDeviceId) { if (Now == EInputDeviceConnectionState::Disconnected && bPadNow && Menus) Menus->PauseGame(true); });
+	Pads = IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().AddWeakLambda(this, [this](EInputDeviceConnectionState Now, FPlatformUserId, FInputDeviceId Device)
+	{
+		if (Now == EInputDeviceConnectionState::Disconnected && bPadNow && Held.UsingPad(Device)) PauseForPad();
+	});
 }
 
 bool ARoundController::WindowAway() const
@@ -81,8 +85,27 @@ bool ARoundController::WindowAway() const
 	return bWatchesWindow && FSlateApplication::IsInitialized() && !FSlateApplication::Get().IsActive();
 }
 
+void ARoundController::ReleaseControls()
+{
+	Held.Interrupt();
+	Looked = FVector2f::ZeroVector;
+	bDrag = bFromTray = bMouseHeld = false;
+	DragType = NAME_None;
+	if (Menus) Menus->MouseUp();
+	if (Round && Round->Items()) Round->Items()->Cancel();
+	if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->ForgetKeys();
+	FlushPressedKeys();
+}
+
+void ARoundController::PauseForPad()
+{
+	ReleaseControls();
+	if (Menus) Menus->PauseGame(true);
+}
+
 void ARoundController::PauseForWindow(const TCHAR* Why)
 {
+	ReleaseControls();
 	if (!Menus || Menus->IsOpen()) return;
 	Menus->PauseGame();
 	// The PC's tests of Alt+Tab look for this line.
@@ -122,10 +145,10 @@ float ARoundController::ViewScale() const
 
 bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 {
+	if (WindowAway()) return true;
 	// The second of two quick clicks comes as a double click. It has to count as well, or arrows only listen to every other one.
 	const bool bDown = Args.Event == IE_Pressed || Args.Event == IE_DoubleClick;
-	if (bDown) bPadNow = Args.Key.IsGamepadKey();
-	else if (Args.Key.IsGamepadKey() && FMath::Abs(Args.AmountDepressed) > 0.4f) bPadNow = true;
+	Held.NoteInput(Args, bPadNow);
 	if (Args.Key == EKeys::MouseX) Looked.X += Args.AmountDepressed; else if (Args.Key == EKeys::MouseY) Looked.Y += Args.AmountDepressed;
 	const FGameSettings& Set = FGameSettings::Get();
 	if (Panel && Round && Round->IsBuilding() && Args.Event == IE_Released) Panel->Released(Args.Key);
@@ -229,6 +252,7 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 
 void ARoundController::PlayerTick(float Dt)
 {
+	if (bWatchesWindow && Held.Woke()) PauseForWindow(TEXT("returned from sleep"));
 	Super::PlayerTick(Dt);
 	if (!Round || !Panel) return;
 	const float Real = FMath::Min(FApp::GetDeltaTime(), 0.05f);
