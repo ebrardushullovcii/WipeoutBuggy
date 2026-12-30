@@ -16,6 +16,7 @@
 #include "Tutorial.h"
 #include "Widgets/SLeafWidget.h"
 
+class APlayerController;
 class ARoundController;
 class ARoundGame;
 class ATowerActor;
@@ -152,6 +153,12 @@ public:
 	FVector2f TestSpot(FName Spot) const { return Spots.MiddleOf(Spot); }
 
 private:
+	/** Road Trip drives with these same signs, see TripHud.cpp. It has no round controller, so it says who looks at them, and what else its arrows point at. */
+	friend class STripHud;
+	TWeakObjectPtr<APlayerController> Viewer;
+	struct FArrowTo { FIntPoint Key; FVector At; float Half, Tall; const TCHAR* Piece; FString Icon, Word; int32 Rank; };
+	TArray<FArrowTo> MoreArrows;
+	APlayerController* Eyes() const;
 	void Drive(Sign::FPainter& P);
 	// ---- few signs, in RoundCalm.cpp
 	FCalmScreen Signs;
@@ -160,7 +167,11 @@ private:
 	float BoostWas = 1.f;
 	/** Tells the signs what has changed. */
 	void Watch(float Pace);
+	/** The part of it that is about the car: health, boost, weapons and its trick. */
+	void WatchCar();
 	void DriveCalm(const Sign::FPainter& P);
+	/** Paints a sign where it always was, but with the whole sheet shrunk into the corner the sign belongs to. Down moves it, in pixels of the small sign. */
+	void InCorner(const Sign::FPainter& P, FVector2f Corner, float Down, float Alpha, TFunctionRef<void(const Sign::FPainter&)> Paint, float By) const;
 	void WaveLine(const Sign::FPainter& P) const;
 	void WeaponRow(const Sign::FPainter& P) const;
 	/** A call is on the screen, like a trick or somebody's arrival. Arrows make room for it. */
@@ -182,6 +193,7 @@ private:
 	bool FillNote(ENote Kind, FNote& N) const;
 	bool PickNote(FNote& N) const;
 	float Notes(const Sign::FPainter& P, float Top) const;
+	float PaintNote(const Sign::FPainter& P, float Top, const FNote& N) const;
 	/** Somebody has arrived, and the corner says so instead of a call. */
 	bool IsArrival() const;
 	mutable FString NoteSeen;
@@ -236,6 +248,8 @@ private:
 	void WeaponCorner(const Sign::FPainter& P) const;
 	void Evolved(const Sign::FPainter& P) const;
 	void Fixing(const Sign::FPainter& P) const;
+	/** Something that takes a few seconds, at the bottom in the middle. */
+	void Underway(const Sign::FPainter& P, const FString& What, float SecondsLeft, float Share) const;
 	/** At the open gate, between waves: the race, its key, and what happens to the round. */
 	void RaceSign(const Sign::FPainter& P) const;
 	/** In the tutorial: one line at the bottom about what helps right now. */

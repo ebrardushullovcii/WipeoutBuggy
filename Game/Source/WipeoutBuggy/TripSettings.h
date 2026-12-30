@@ -14,6 +14,8 @@ namespace TripSettings
 	/** Metres a boss keeps in front of a car that drives, so you can see him. 0 lets him follow. And how many people a second there can be at most. */
 	/** How clearly a hit on the car shows: the red side of the screen, the shake and the number. 0 is off. */
 	inline float HitShows = 1.f;
+	/** The clock and the level stay on the screen. Otherwise they only come when something happens, like the wave in a round. */
+	inline bool bClock = true;
 	inline float BossAhead = 27.f, MostNew = 90.f;
 	/** Seconds a boss lasts at least. */
 	inline float BossLasts = 12.f;

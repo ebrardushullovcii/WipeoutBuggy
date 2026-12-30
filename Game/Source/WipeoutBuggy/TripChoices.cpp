@@ -2,6 +2,7 @@
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Engine/World.h"
+#include "GameSettings.h"
 #include "Kismet/GameplayStatics.h"
 #include "LootField.h"
 #include "TripSettings.h"
@@ -131,7 +132,7 @@ bool ARoadTrip::Press(const FKey& Key)
 		return true;
 	}
 	// The car's own trick. It says no by itself when it isn't ready.
-	if (Key == EKeys::F || Key == EKeys::Gamepad_LeftShoulder) { Trick.Press(*this); return true; }
+	if (Key == FGameSettings::Get().KeyOf(EAct::Trick, false) || Key == FGameSettings::Get().KeyOf(EAct::Trick, true)) { Trick.Press(*this); return true; }
 	if (bBack || Key == EKeys::Gamepad_Special_Right)
 	{
 		bPauseTrip = true;
