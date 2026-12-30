@@ -1,4 +1,4 @@
-"""Counts simulated races for .github/workflows/race-count.yml. What gets counted stands in race-count.json. docs/harness.md has the details.
+"""Counts simulated races for .github/workflows/count-races.yml. What gets counted stands in race-count.json. docs/harness.md has the details.
 
     python3 harness/race_count.py plan                                   the jobs, as outputs for GitHub
     python3 harness/race_count.py run <number of the set> <maps> <out>   one set of races, one file for each race
