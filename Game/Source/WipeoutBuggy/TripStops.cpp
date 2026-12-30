@@ -70,3 +70,30 @@ void ARoadTrip::PayStop(FName Prize, const FString& Where)
 	Say(FString::Printf(TEXT("%s   /   %s"), *Where, *What));
 	Noise2D("LootEpic");
 }
+
+void ARoadTrip::Replant()
+{
+	if (Ground) Ground->Replant();
+}
+
+void ARoadTrip::VisitSight()
+{
+	TArray<TPair<FIntPoint, FLandThing>> All;
+	if (Ground) Ground->AllSights(All);
+	const FVector2D Here(Buggy->GetActorLocation());
+	const FLandThing* Best = nullptr;
+	for (const auto& One : All)
+	{
+		if (DoneStops.Contains(One.Key)) continue;
+		if (!Best || FVector2D::DistSquared(Here, FVector2D(One.Value.At)) < FVector2D::DistSquared(Here, FVector2D(Best->At))) Best = &One.Value;
+	}
+	if (!Best) return;
+	// In front of it and just outside its yard, looking at it.
+	const float Away = Ground->Scenery().YardOf(Ground->Scenery().Models()[Best->Model]) + 1500.f;
+	FVector2D From = Here - FVector2D(Best->At);
+	From = From.IsNearlyZero() ? FVector2D(1., 0.) : From.GetSafeNormal();
+	const FVector2D P = FVector2D(Best->At) + From * Away;
+	const FVector Where(P.X, P.Y, Land->Height(P) + 145.f);
+	Ground->PrepareLanding(Where);
+	Buggy->PlaceAt(Where, FVector(-From.X, -From.Y, 0.));
+}

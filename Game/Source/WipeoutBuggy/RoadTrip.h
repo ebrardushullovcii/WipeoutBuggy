@@ -63,6 +63,15 @@ public:
 	/** F1: whether this trip has been to that kind of land. */
 	FString StopLabel(int32 Zone) const;
 	float FloorAt(const FVector2f& At) const;
+	void PayStop(FName Prize, const FString& Where);
+	/** F1: puts the car in front of the nearest sight that still has its prize, and the scenery down again with new numbers. */
+	void VisitSight();
+	void Replant();
+	/** Whose prize is taken. */
+	TSet<FIntPoint> DoneStops;
+	/** The sight you could head for: its name, how far, and how far to the right of the nose in degrees. */
+	FString StopName;
+	float StopMetres = 0.f, StopTurn = 0.f;
 
 private:
 	friend class STripHud;
@@ -105,13 +114,8 @@ private:
 	void Blast(float Metres, float Damage);
 	/** Sights: hold the ground around one for a few seconds and it pays out, once. In TripStops.cpp. */
 	void StopStep(float Dt);
-	void PayStop(FName Prize, const FString& Where);
-	TSet<FIntPoint> DoneStops;
 	FIntPoint StopPatch = FIntPoint(MAX_int32, MAX_int32);
 	float StopHeld = 0.f, NextStopRing = 0.f;
-	/** The sight you could head for: its name, how far, and how far to the right of the nose in degrees. */
-	FString StopName;
-	float StopMetres = 0.f, StopTurn = 0.f;
 	void OfferLevel();
 	void Choose(int32 Index);
 	bool Press(const FKey& Key);

@@ -59,6 +59,7 @@ bool FLandScenery::Suits(FLandModel::EWhere Where, const FVector2D& At, const FL
 	const float Over = Height / 100.f - Z.Base - Z.Pool;
 	if (Where == EWhere::Shore) return Over > .9f && Over < 3.f;
 	if (Z.Pool > -99.f && Over < 1.4f) return false;
+	if (Z.Pattern == ELandPattern::Planks && Land->DeckPool(At.X / 100., At.Y / 100.) > -4.) return false;
 	return Land->Normal(At).Z > (Where == EWhere::Level ? .97 : .88);
 }
 

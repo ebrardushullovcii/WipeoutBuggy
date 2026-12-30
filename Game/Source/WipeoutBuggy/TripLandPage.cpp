@@ -1,0 +1,47 @@
+// F1: the endless land of Road Trip.
+#include "RoadTrip.h"
+#include "BuggyPawn.h"
+#include "TripGround.h"
+#include "TripSettings.h"
+#include "TunePanel.h"
+
+namespace
+{
+	using namespace TripSettings;
+	bool OnLand(UWorld* World) { return ARoadTrip::In(World) != nullptr; }
+
+	FTunePageMaker TripLand(TEXT("Road Trip land"), 46, [](FTunePage& P, UTunePanel& Panel)
+	{
+		P.Group = ETuneGroup::Maps;
+		UTunePanel* Me = &Panel;
+		const auto Again = [Me] { if (ARoadTrip* R = ARoadTrip::In(Me->World())) R->Replant(); };
+		P.Number(TEXT("Trees, houses and signs"), TEXT("x"), "TripScenery", .1, 0, 2, 1,
+			[] { return Scenery; }, [Again](double V) { Scenery = float(V); Again(); }).Starts(1).EveryCar();
+		P.Switch(TEXT("Houses and rocks are solid"), "TripSolid",
+			[] { return bSolid; }, [Again](bool b) { bSolid = b; Again(); }).Starts(1).EveryCar();
+		P.Number(TEXT("Boost for each tree or sign you flatten"), TEXT("%"), "TripKnock", 1, 0, 50, 0,
+			[] { return Knock * 100.; }, [](double V) { Knock = float(V) / 100.f; }).Starts(3).EveryCar();
+		P.Number(TEXT("Airport belts run at"), TEXT("m/s"), "TripBelts", 1, -30, 30, 0,
+			[] { return Belts; }, [](double V) { Belts = float(V); }).Starts(9).EveryCar();
+		P.Switch(TEXT("Big sights give a prize"), "TripSights",
+			[] { return bSights; }, [](bool b) { bSights = b; }).Starts(1).EveryCar();
+		P.Number(TEXT("Stay at a sight for its prize"), TEXT("s"), "TripHold", .5, 0, 20, 1,
+			[] { return Hold; }, [](double V) { Hold = float(V); }).Starts(4).EveryCar();
+		P.Action(TEXT("Go to the nearest sight without its prize"), [Me] { if (ARoadTrip* R = ARoadTrip::In(Me->World())) R->VisitSight(); }, [Me]
+		{
+			const ARoadTrip* R = ARoadTrip::In(Me->World());
+			return R && !R->StopName.IsEmpty() ? FString::Printf(TEXT("%s, %d m"), *R->StopName, FMath::RoundToInt(R->StopMetres)) : FString(TEXT("None close"));
+		}).Live();
+		P.Action(TEXT("Every sight has its prize again"), [Me] { if (ARoadTrip* R = ARoadTrip::In(Me->World())) R->DoneStops.Reset(); }, [Me]
+		{
+			const ARoadTrip* R = ARoadTrip::In(Me->World());
+			return FString::Printf(TEXT("%d taken"), R ? R->DoneStops.Num() : 0);
+		}).Live();
+		static const TPair<const TCHAR*, const TCHAR*> Prizes[] = { { TEXT("Chest"), TEXT("Try a sight's prize: golden chest") }, { TEXT("Repair"), TEXT("Try a sight's prize: repairs") }, { TEXT("Boost"), TEXT("Try a sight's prize: full boost and everything fires") }, { TEXT("Stars"), TEXT("Try a sight's prize: ring of stars") } };
+		for (const auto& Prize : Prizes)
+		{
+			const FName Kind(Prize.Key);
+			P.Action(Prize.Value, [Me, Kind] { if (ARoadTrip* R = ARoadTrip::In(Me->World())) R->PayStop(Kind, TEXT("From the F1 menu")); });
+		}
+	}, OnLand);
+}

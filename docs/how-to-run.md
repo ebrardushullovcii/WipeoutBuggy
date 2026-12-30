@@ -171,6 +171,7 @@ Blue lines differ from the default.
 | Snow | Only on snowy ground, so far the ski valley: ridges on the pistes, drifts, painted lines and rings, sparkle, how blue the snow is, white spray from the wheels, sunlight and haze |
 | Road Trip | Hidden until unfinished modes are switched on. A fresh trip, its seed, beach and moon only, what it takes to win, how often bosses, crossing waves and prizes come, how many surfers and how fast, how fast the big ones get tougher, boss health, level-up speed, XP for clean landings, chest thieves and each land's own trick. Buttons for the next level, a crossing wave, a prize and the next boss |
 | Road Trip stops | Only on a trip: jump to any of the eight lands |
+| Road Trip land | Only on a trip: how many trees, houses and signs there are, whether houses and rocks are solid, the boost for flattening something, how fast the airport's belts run and which way, whether the big sights give a prize and how long you stay for it. Buttons to go to the nearest sight, fill all prizes again and try each prize |
 | World | Height of the waves, how clear the water is, wind in the plants, how many seagulls there are and how shy they are |
 | Trees and plants | Only where plants grow: whether the graphics card or the processor picks what to draw, how far away they keep their detail, and their shadows |
 | Animals | How many vultures, tumbleweeds, herons and beavers there are and how shy, whether surfers startle them, wind and gophers for the tumbleweeds, bringing one in front of the car, watching every move |

@@ -90,7 +90,7 @@ void ARoadTrip::ChangeLand(float Dt)
 	}
 	FMapForces Forces;
 	float Through = 1.f;
-	const float Pool = Land->PoolShare(Mix, Land->Height(XY));
+	const float Pool = Land->PoolShare(XY, Mix, Land->Height(XY));
 	if (TripSettings::bPowers)
 	{
 		for (int32 i = 0; i < Mix.Num; ++i)

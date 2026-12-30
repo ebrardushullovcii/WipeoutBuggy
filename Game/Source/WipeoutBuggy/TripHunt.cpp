@@ -317,9 +317,15 @@ void ARoadTrip::MoveHunter(FSurfer& S, float Dt, const FVector& CarAt, const FVe
 		Way = (Way + Apart * 1.8f).GetSafeNormal();
 	}
 	S.Vel = FVector(Way.X * Pace, Way.Y * Pace, 0.);
-	if (TripSettings::bPowers && Land->AllZones()[ZoneIndex].Name == "Airport" && Dist < 3000.f)
-		S.Vel.X += Buggy->GetState().bBoosting ? -1150. : 490.;
+	// Belts carry the crowd too, and nobody walks through a house.
+	if (TripSettings::bPowers && Dist < 9000.f)
+	{
+		const FVector2f Belt = Land->Belt(FVector2D(S.Pos)) * TripSettings::Belts * 100.f;
+		S.Vel.X += Belt.X;
+		S.Vel.Y += Belt.Y;
+	}
 	S.Pos += S.Vel * Dt;
+	Ground->PushOut(S.Pos, S.Info->bBoss ? 200.f : 60.f);
 	S.Pos.Z = FloorAt(S.Flat());
 	S.Yaw = FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X));
 	C.Play(S, bRow ? ESurferClip::Ride : ESurferClip::Run, FMath::Clamp(Pace / 600.f, .5f, 1.8f));

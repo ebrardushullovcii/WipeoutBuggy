@@ -15,6 +15,20 @@ export function makeLand(scene, bin, index, game, trip) {
 	};
 	const REACH = { Field: 2, Small: 3, Big: 4 }, models = index.map(([, kind], i) => ({ kind, reach: REACH[kind] ?? 0, shape: null, mesh: null, i }));
 	const count = game._malloc(4), list = (f, ...a) => { const p = f(...a, count) >> 2; return game.HEAPF32.slice(p, p + game.getValue(count, 'i32')); };
+	// The sky: stars and the Earth over the moon, a huge low sun over the canyon, clouds by day. It follows the page's own sky colour, so it changes with it.
+	const sky = new THREE.Group(), plain = o => new THREE.MeshBasicMaterial({ fog: false, transparent: true, opacity: 0, depthWrite: false, ...o }), rnd = (i, s) => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); }; scene.add(sky);
+	const add = (g, m, order) => { const o = new THREE.Mesh(g, m); o.renderOrder = order; o.frustumCulled = false; sky.add(o); return o; };
+	const at = (turn, up, far) => new THREE.Vector3(Math.cos(turn) * Math.cos(up) * far, Math.sin(up) * far, Math.sin(turn) * Math.cos(up) * far);
+	const starAt = new Float32Array(700 * 3); for (let i = 0; i < 700; ++i) at(rnd(i, 1) * 6.283, .02 + 1.3 * rnd(i, 2) ** 1.6, 800).toArray(starAt, i * 3);
+	const starShape = new THREE.BufferGeometry(); starShape.setAttribute('position', new THREE.BufferAttribute(starAt, 3)); const stars = new THREE.Points(starShape, new THREE.PointsMaterial({ color: 0xfff6d8, size: 3.2, sizeAttenuation: false, fog: false, transparent: true, opacity: 0, depthWrite: false })); stars.renderOrder = -9; stars.frustumCulled = false; sky.add(stars);
+	const ball = new THREE.IcosahedronGeometry(62, 5), paint = new Float32Array(ball.attributes.position.count * 3); { const p = ball.attributes.position, c = new THREE.Color(), light = new THREE.Vector3(-.6, .5, .3).normalize(), n = new THREE.Vector3(); for (let i = 0; i < p.count; i += 3) { n.set(0, 0, 0); for (let k = 0; k < 3; ++k) n.add(new THREE.Vector3().fromBufferAttribute(p, i + k)); n.normalize(); const land = Math.sin(n.x * 4.1 + 1) + Math.sin(n.y * 5.3 + n.x * 2) + Math.sin(n.z * 4.7 + n.y * 3); c.set(Math.abs(n.y) > .86 ? 0xf4fbff : land > .75 ? 0x58b84a : 0x2a86d8).multiplyScalar(.5 + .6 * Math.max(0, n.dot(light))); for (let k = 0; k < 3; ++k) c.toArray(paint, (i + k) * 3); } } ball.setAttribute('color', new THREE.BufferAttribute(paint, 3));
+	const earths = [0, 1, 2].map(i => { const e = add(ball, plain({ vertexColors: true, depthWrite: true }), -8); e.position.copy(at(.5 + i * 2.094, .15, 640)); e.scale.setScalar([1, .28, .5][i]); return e; }), suns = [0, 1].map(i => { const s = add(new THREE.CircleGeometry(95 + i * 22, 40), plain({ color: i ? 0xffb56b : 0xfff0c0 }), -9 - i); s.position.copy(at(-.6, .1, 780 + i)); return s; });
+	const puff = new THREE.IcosahedronGeometry(1, 1), clouds = new THREE.InstancedMesh(puff, plain({ color: 0xffffff, depthWrite: true }), 14 * 5); clouds.renderOrder = -7; clouds.frustumCulled = false; sky.add(clouds);
+	for (let i = 0; i < 14; ++i) for (let k = 0; k < 5; ++k) { const p = at(i / 14 * 6.283 + rnd(i, 3) * .3 + (k - 2) * .035, .10 + .16 * rnd(i, 4), 700), s = (k === 2 ? 26 : 13 + 9 * rnd(i * 5 + k, 5)) * (.7 + .6 * rnd(i, 6)); O.position.copy(p); O.quaternion.identity(); O.scale.set(s, s * .55, s); O.updateMatrix(); clouds.setMatrixAt(i * 5 + k, O.matrix); }
+	function weather(cx, cy) {
+		const b = scene.background; if (!b?.isColor) return; const light = b.r * .3 + b.g * .6 + b.b * .1, night = Math.min(1, Math.max(0, (.22 - light) / .15)), dusk = Math.min(1, Math.max(0, (b.r - b.b * 1.7) / .35)) * (1 - night), day = Math.max(0, 1 - night - dusk * .6);
+		sky.position.set(cy / 100, 0, -cx / 100); stars.material.opacity = night; for (const e of earths) { e.material.opacity = night; e.visible = night > .01; } suns[0].material.opacity = dusk; suns[1].material.opacity = dusk * .5; for (const s of suns) { s.visible = dusk > .01; s.lookAt(sky.position); } clouds.material.opacity = day * .85; clouds.visible = day > .01; stars.visible = night > .01;
+	}
 	let stale = true, centre = [1e9, 1e9];
 
 	function stand(t, k, turn) {
@@ -41,6 +55,7 @@ export function makeLand(scene, bin, index, game, trip) {
 	}
 	/** Makes the land around a place, given in the game's cm: one tile for each picture, or all at once. */
 	function follow(cx, cy, all) {
+		weather(cx, cy);
 		const X = Math.floor(cx / 9600), Y = Math.floor(cy / 9600); if (X !== centre[0] || Y !== centre[1]) { centre = [X, Y]; stale = true; }
 		for (const [k, t] of tiles) if (Math.max(Math.abs(t.x - X), Math.abs(t.y - Y)) > 5) { group.remove(t.m); t.m.geometry.dispose(); tiles.delete(k); }
 		let made = 0;
