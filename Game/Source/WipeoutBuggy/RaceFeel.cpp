@@ -186,9 +186,9 @@ namespace RaceFeelPage
 		Share(P, TEXT("The road shakes the picture a little"), "RaceFeelRumble", 10, 300, FRaceFeel::Rumble);
 		P.Number(TEXT("With faster races: a new car starts so much of the way to a finished one"), TEXT("%"), "RaceFeelBase", 10, 0, 100, 0, [] { return FMath::RoundToDouble(FRaceFeel::Base * 100.0); },
 			[Me](double V) { FRaceFeel::Base = float(V / 100.0); ++Me->Version; }).Starts(FMath::RoundToDouble(FRaceFeel::Base * 100.0)).EveryCar();
-		Share(P, TEXT("With faster races: top speed, push and grip of every car"), "RaceFeelReal", 5, 200, FRaceFeel::RealSpeed);
-		P.Number(TEXT("With faster races: how long Salt Rush is, from the next time it loads"), TEXT("%"), "RaceFeelLonger", 5, 100, 160, 0, [] { return FMath::RoundToDouble(FRaceFeel::Longer * 100.0); },
-			[](double V) { FRaceFeel::Longer = float(V / 100.0); }).Starts(FMath::RoundToDouble(FRaceFeel::Longer * 100.0)).EveryCar();
+		// A new Version makes a race that is running dress its cars again, so it counts right away.
+		P.Number(TEXT("With faster races: top speed, push and grip of every car"), TEXT("%"), "RaceFeelReal", 5, 50, 200, 0, [] { return FMath::RoundToDouble(FRaceFeel::RealSpeed * 100.0); },
+			[Me](double V) { FRaceFeel::RealSpeed = float(V / 100.0); ++Me->Version; }).Starts(FMath::RoundToDouble(FRaceFeel::UsualSpeed * 100.0)).EveryCar();
 		Share(P, TEXT("Wind in your ears"), "RaceFeelAir", 10, 300, FRaceFeel::Air);
 	}, [](UWorld* W) { return W && W->GetAuthGameMode<ARaceGameMode>() != nullptr; });
 }

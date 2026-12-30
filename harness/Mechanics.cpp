@@ -62,6 +62,7 @@
 #include "CarModels.h"
 #include "RaceController.h"
 #include "RaceSettings.h"
+#include "RacePlane.h"
 #include "RaceTrack.h"
 #include "InputKeyEventArgs.h"
 #include <cmath>
@@ -2191,6 +2192,32 @@ namespace
 
 	// ================================================================ What makes races feel fast never reaches a round (RaceFeel.h)
 
+	/** Final Boarding Call's door closes by the clock or at the end of the runway. Whoever counts down has to know which one comes first, with today's cars and with faster ones. */
+	static void TestLastCallComesBeforeTheDoorCloses()
+	{
+		const float Long = FRaceFeel::LongerNow;
+		for (const bool bFast : { false, true })
+		{
+			FRaceFeel::LongerNow = bFast ? 1.76f : 1.f;
+			const RacePlane::FNumbers N = ARacePlane::Used();
+			RacePlane::FState Plane;
+			Plane.Rolling = 0.f; Plane.Tail = RacePlane::Call + N.Head;
+			float Clock = 0.f, Warned = -1.f, Wrong = 0.f;
+			TArray<float> Said;
+			while (!Plane.IsShut() && Clock < 90.f)
+			{
+				Said.Add(Clock + Plane.LeftFor(N)); // when it says the door will close
+				if (Warned < 0.f && Plane.LeftFor(N) < 8.f) Warned = Clock;
+				Plane.Step(1.f / 60.f, N); Clock += 1.f / 60.f;
+			}
+			for (const float When : Said) Wrong = FMath::Max(Wrong, FMath::Abs(When - Clock));
+			std::printf("Plane, %s cars: LAST CALL after %.1f s, the door closes after %.1f s, the countdown is %.2f s off at most\n", bFast ? "faster" : "today's", Warned, Clock, Wrong);
+			Expect(Plane.IsShut() && Warned > 0.f && Clock - Warned > 7.8f && Clock - Warned < 8.2f, "LAST CALL doesn't come eight seconds before the door closes");
+			Expect(Wrong < 0.2f, "The countdown to the door is wrong");
+		}
+		FRaceFeel::LongerNow = Long;
+	}
+
 	/** The old best time on the short track stays what it is, the longer one gets its own, and other numbers from F1 set none. */
 	static void TestALongerTrackKeepsItsOwnRecord()
 	{
@@ -3432,6 +3459,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "fire_trail_is_one_line", TestFireTrailIsOneLine },
 		{ "rounds_have_no_race_feel", TestRoundsHaveNoRaceFeel },
 		{ "a_longer_track_keeps_its_own_record", TestALongerTrackKeepsItsOwnRecord },
+		{ "last_call_comes_before_the_door_closes", TestLastCallComesBeforeTheDoorCloses },
 		{ "RaceControls", TestRaceControls },
 		{ "LookBehind", TestLookBehind },
 		{ "SeeCar", TestSeeCar },

@@ -13,6 +13,7 @@ The small crests are taken out of the road and put back in at the length that th
 Rows of small things and plants beside the road get more of the same in between, so as much passes by as before.
 """
 import argparse, csv, json, math, os, re, shutil, struct, sys
+from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from scipy.spatial import cKDTree
@@ -272,7 +273,7 @@ def stripes(plan, g, old):
             names = list(at); raw = [g.list(at[n]) for n in names]; tri = g.list(q['indices']).reshape(-1, 3).astype(np.int64)
             col = raw[names.index('COLOR_0')]; c = col[:, :3] / (1. if col.dtype == np.float32 else np.iinfo(col.dtype).max)
             s, u = plan.beside(old[at['POSITION']]); edge = abs(u) - np.interp(s, plan.half[0], plan.half[1])
-            dark = (c.max(1) < .12) | (c[:, 0] > .5) & (c[:, 1] < .32) & (c[:, 2] < .13); light = (c.min(1) > .5) | (c[:, 0] > .85) & (c[:, 1] > .7) & (c[:, 2] > .4)
+            dark = (c.max(1) < .12) | (c[:, 0] > .5) & (c[:, 1] < .32) & (c[:, 2] < .13); light = ((c.min(1) > .5) | (c[:, 0] > .85) & (c[:, 1] > .7) & (c[:, 2] > .4)) & (c[:, 0] > c[:, 2] + .015)   # cream, not the snow that lies on the road beside it
             band = ((edge > -1.35) & (edge < .45))[tri].all(1); D, W = tri[band & dark[tri].all(1)], tri[band & light[tri].all(1)]
             if not len(D) or not len(W): continue
             # Where two blocks share a corner, its color is somewhere between theirs
@@ -442,10 +443,11 @@ def extra(plan, L, source, things, at):
         new, ok = plan.back_from(st, side, q); keep = np.flatnonzero(ok); q = q.copy(); q[keep] = np.c_[new[keep], q[keep, 2] - land(q[keep, :2]) + land(new[keep])]; return q, ok
     far = np.array([i for i, p in enumerate(things) if grows(p) and NEAR - 6 < abs(side[i]) < 85 and 20 < st[i] < plan.length - 20], int); start = at.copy()
     if len(far): start[far] = stay(at[far], st[far], side[far])[0]
-    groups = {}
+    groups, often = {}, Counter(p['mesh'] for p in things)
     for i, p in enumerate(things):
         if p['role'] in ('drop', 'falls', 'ground', 'road') or abs(side[i]) > 85 or not 20 < st[i] < plan.length - 20: continue
         name = p['mesh']
+        if often[name] < 2: continue   # what's there only once is a sign, a gate or a joke, and nobody wants to read it twice
         if p['role'] == 'solid' and not re.match('Ironstone|Tuff', name): continue
         if re.match('Line_|Parasol', name): continue
         kind = 'people' if re.match('Kip|Riptide', name) else re.sub(r'_?\d+(_\d+)?$', '', name)

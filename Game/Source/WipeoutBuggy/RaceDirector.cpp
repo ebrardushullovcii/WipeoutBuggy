@@ -314,7 +314,7 @@ void ARaceDirector::Restart()
 	bBeatStarted = false;
 	Score = StyleHits = GaragePoints = 0;
 	ScoreAge = CallAge = PlaceAge = HurtAge = UsedAge = 99.f;
-	bNewBest = bTried = bMissed = bOpenedMap = bFoundCart = false;
+	bNewBest = bTried = bMissed = bOpenedMap = bFoundCart = bOtherNumbers = false;
 	Final.Reset();
 	if (Sound) Sound->Rewind();
 	Wipe = WrongWay = DoneAge = 0.f;
@@ -380,6 +380,7 @@ void ARaceDirector::Tick(float Dt)
 	Feed.RemoveAll([](const FRaceFeed& F) { return F.Age > 3.5f; });
 	if (Phase == ERacePhase::Done) DoneAge += Dt;
 
+	if (Phase != ERacePhase::Done && !FRaceFeel::Counts()) bOtherNumbers = true;
 	// Driving numbers from the F1 menu count right away, and the rivals keep up with them.
 	if (const UTunePanel* Panel = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr; Panel && Panel->Version != SeenTuning && PlayerId >= 0 && !IsTest())
 	{
@@ -598,7 +599,7 @@ void ARaceDirector::Watch(float Dt)
 				const float Land = Track->Lips[G] + Track->Gaps[G];
 				if (X.Pos.Z < Track->At(Land).Z - 160.f) { StartFall(X, Land + 7.f, 0.f, -1, TEXT("missed the jump")); continue; }
 			}
-			X.Away = FMath::Abs(P.U) > Track->EdgeAt(P.S) ? X.Away + Dt : 0.f;
+			X.Away = FMath::Abs(P.U) > Track->EdgeAt(P.S) && !Track->BesideCut(X.Pos, P.S, 14.f) ? X.Away + Dt : 0.f;
 			const bool bWet = X.State().WaterDepth > 90.f && X.State().GroundedWheels > 0;
 			if (P.Above < -7.f || X.Away > 0.7f || bWet || X.Pos.Z < SeaZ - 120.f) { StartFall(X, P.S, 0.f, -1, bWet ? TEXT("in the water") : TEXT("off the course")); continue; }
 		}
@@ -730,7 +731,7 @@ void ARaceDirector::EndRace()
 	if (bMissed) { ResultLines.Add({ TEXT("You weren't on it"), 0, TEXT("-") }); if (!bMissedPays) return; } // like running out of time: no finish, no points
 	else
 	{
-		bNewBest = FRaceFeel::Counts() && (BestTime <= 0.f || Me.Time < BestTime);
+		bNewBest = !bOtherNumbers && FRaceFeel::Counts() && (BestTime <= 0.f || Me.Time < BestTime);
 		ResultLines.Add({ bNewBest && BestTime > 0.f ? TEXT("Your time, a new record!") : BestTime > 0.f && !bNewBest ? FString::Printf(TEXT("Your time. Best: %s"), *Clock2(BestTime)) : FString(TEXT("Your time")), 0, Clock2(Me.Time) });
 		if (bNewBest) { BestTime = Me.Time; if (Mine) Mine->RememberTime(FRaceFeel::RecordNow(Track->TrackName), BestTime); }
 	}

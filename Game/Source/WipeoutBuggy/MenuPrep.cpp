@@ -1004,7 +1004,7 @@ void SMenuScreens::GaragePage(FPainter& P)
 		if (!Details.Trick.IsEmpty()) P.Text(TEXT("Trick: ") + Details.Trick, { W * .5f, 192 }, EFont::ExtraBold, 30, Cream, EAlign::Center, 4);
 		if (!Details.Ground.IsEmpty()) Fitted(P, Details.Ground, { W * .5f, 234 }, Room, EFont::ExtraBold, 26, Mustard, EAlign::Center, 4); // outlined like the line above, because the sky behind it is light
 	}
-	const FMenuRaceCar Before = Racing.IsNone() ? FMenuRaceCar{} : RaceCarFor(Pick.Car);
+	const FMenuRaceCar BeforeUpgrade = Racing.IsNone() ? FMenuRaceCar{} : RaceCarFor(Pick.Car);
 	for (const FPartCard& C : PartCards)
 	{
 		const int32 Level = Me().Level(Pick.Car, C.Name);
@@ -1020,7 +1020,7 @@ void SMenuScreens::GaragePage(FPainter& P)
 		FString Says = bFull ? FString(TEXT("Fully upgraded: ")) + C.Finished : TEXT("Next: ") + Small(O.What);
 		if (!Racing.IsNone() && !bFull)
 		{
-			Says = Before.UpgradeOffer(RaceCarFor(Pick.Car, C.Name, O.Level));
+			Says = BeforeUpgrade.UpgradeOffer(RaceCarFor(Pick.Car, C.Name, O.Level));
 			if (Says.IsEmpty()) Says = TEXT("In rounds: ") + Small(O.What);
 		}
 		float Px = 28.f;

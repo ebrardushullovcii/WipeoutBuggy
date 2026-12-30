@@ -49,11 +49,9 @@ void URacePlaneStarter::OnWorldBeginPlay(UWorld& World)
 
 RacePlane::FNumbers ARacePlane::Used()
 {
-	// Faster cars would catch it in half the time, and the chase would be over before it began. What somebody set by hand stays.
+	// Faster cars would catch it in half the time, and the chase would be over before it began.
 	RacePlane::FNumbers N = Numbers;
-	const RacePlane::FNumbers Usual;
-	if (FRaceFeel::IsFast() && N.Head == Usual.Head) N.Head = 150.f;
-	if (FRaceFeel::IsFast() && N.Roll == Usual.Roll) N.Roll = 7.5f;
+	if (FRaceFeel::IsFast()) { N.Head += 50.f; N.Roll += .5f; }
 	return N;
 }
 
@@ -185,7 +183,7 @@ void ARacePlane::Tick(float Dt)
 		if (Me)
 		{
 			if (!bWasRolling && Now.IsRolling()) Race->Shout(TEXT("FINAL BOARDING CALL!"), TEXT("Your plane is rolling. Catch it"));
-			if (!bWarned && Now.IsRolling() && !Now.IsShut() && Used().Door - Now.Rolling < RacePlaneFacts::LastCall) { bWarned = true; Race->Shout(TEXT("LAST CALL!"), TEXT("The door closes")); }
+			if (!bWarned && Now.IsRolling() && !Now.IsShut() && Now.LeftFor(Used()) < RacePlaneFacts::LastCall) { bWarned = true; Race->Shout(TEXT("LAST CALL!"), TEXT("The door closes")); }
 			if (!bWasShut && Now.IsShut()) Race->Shout(TEXT("TOO LATE!"), TEXT("There goes your plane"));
 		}
 		if (Now.Away > RacePlaneFacts::OverAfter) Race->EndMissed();
@@ -360,7 +358,7 @@ FString ARacePlane::Says() const
 {
 	if (!bHere) return TEXT("stands behind the line");
 	if (!Now.IsRolling()) return TEXT("waits");
-	return Now.IsShut() ? FString(TEXT("is gone")) : FString::Printf(TEXT("door closes in %.0f s"), FMath::Max(Used().Door - Now.Rolling, 0.f));
+	return Now.IsShut() ? FString(TEXT("is gone")) : FString::Printf(TEXT("door closes in %.0f s"), Now.LeftFor(Used()));
 }
 
 #if defined(WB_RACE_PLANE) && defined(WB_MAP_TRICKS) && defined(WB_RIVAL_PLACE)
@@ -378,9 +376,9 @@ static FTunePageMaker RacePlanePage(TEXT("Final Boarding Call"), 38, [](FTunePag
 	P.Switch(TEXT("The plane rolls away"), "PlaneRolls", [] { return ARacePlane::bRolls; }, [](bool b) { ARacePlane::bRolls = b; }).Starts(1).EveryCar();
 	P.Action(TEXT("Race from just before the runway"), [Me] { if (ARacePlane* A = ARacePlane::Of(Me->World())) A->RaceFromHere(); });
 	P.Action(TEXT("Start the plane now"), [Me] { if (ARacePlane* A = ARacePlane::Of(Me->World())) A->StartNow(); }, [Me] { const ARacePlane* A = ARacePlane::Of(Me->World()); return A ? A->Says() : FString(); });
-	Line(TEXT("How fast it rolls"), TEXT("m/s"), "PlaneRoll", .5, 0, 20, 1, N.Roll);
+	Line(TEXT("How fast it rolls, and 0.5 more with faster races"), TEXT("m/s"), "PlaneRoll", .5, 0, 20, 1, N.Roll);
 	Line(TEXT("How quickly it gets there"), TEXT("m/s²"), "PlaneGo", .5, .5, 10, 1, N.Go);
-	Line(TEXT("Its head start"), TEXT("m"), "PlaneHead", 10, 40, 250, 0, N.Head);
+	Line(TEXT("Its head start, and 50 more with faster races"), TEXT("m"), "PlaneHead", 10, 40, 250, 0, N.Head);
 	Line(TEXT("Door closes after"), TEXT("s"), "PlaneDoor", 1, 5, 90, 1, N.Door);
 	Line(TEXT("How hard it takes off"), TEXT("m/s²"), "PlaneLift", .5, 1, 12, 1, N.Lift);
 	const auto Rule = [&P](const TCHAR* Text, const TCHAR* Unit, FName Which, double Step, double Least, double Most, int32 Digits, double Times)
