@@ -6,7 +6,8 @@
 #include "WeaponStage.h"
 
 /**
- * Ghost cars. Your own drive from a few seconds ago comes along behind you under a bed sheet, and shouts boo at everybody it passes.
+ * Ghost cars. Replay the drive, weapon poses and impacts on the same delayed clock.
+ * A car with no other weapon (the starting Dragster) still has its own boo.
  * The sheet is too short, so the car's wheels stick out below. They turn and steer as they did then.
  *
  * Mini evolution, Spare Sheets: whoever gets scared gets a sheet too. He can't see a thing, runs to the next group in his flip-flops and shouts boo for you.
@@ -20,7 +21,8 @@ class FGhostAct : public FCarPartAct
 	struct FGhost
 	{
 		FMoment Here;
-		double Born = 0, Left = -1, Boo = -100;
+		double Born = 0, Left = -1, Boo = -100, Played = -1;
+		bool bLoaded = false;
 		float Behind = 0, Seen = 0, Puff = 0, Look = 1;
 		bool bHere = false, bScared = true, bMirror = false;
 		FShot W;
@@ -95,6 +97,16 @@ public:
 		for (int32 i = 0; i < Ghosts.Num(); ++i)
 		{
 			if (!Ghosts[i].bHere || Ghosts[i].Left >= 0.0) continue;
+			// One non-stacking charge per original reload, shared by every recorded weapon.
+			if (Arms->Replay.On())
+			{
+				Ghosts[i].W = W;
+				Ghosts[i].bScared = true;
+				Ghosts[i].bLoaded = true;
+				bAny = true;
+				continue;
+			}
+			Ghosts[i].bLoaded = false;
 			if (!Always() && Close(Ghosts[i].Here.Body.GetLocation(), W).IsEmpty()) continue;
 			bAny = true;
 			if (!Ghosts[i].bScared) { Scare(i); if (!Ghosts.IsValidIndex(i)) return true; } // so quick that the last boo is still on its way
@@ -146,7 +158,15 @@ public:
 				if (!bClosest || FVector::DistSquared(P, CarAt()) < FVector::DistSquared(Closest, CarAt())) { Closest = P; bClosest = true; }
 				Trailing(G, Dt);
 			}
-			if (!G.bScared && T >= G.Boo + Strikes) { Scare(i); if (!Ghosts.IsValidIndex(i)) return; } // a hit can end the round and clear the list
+			if (Arms->Replay.On())
+			{
+				const double Then = T - G.Behind;
+				const FGhostImpact* Hit = Arms->Replay.Impacts.Read(Then);
+				const bool bDue = G.bLoaded && Hit && Hit->When > G.Played && (G.Played >= 0. || Then - Hit->When < Dt);
+				G.Played = Then;
+				if (bDue) { Repeat(i, *Hit); if (!Ghosts.IsValidIndex(i)) return; }
+			}
+			else if (!G.bScared && T >= G.Boo + Strikes) { Scare(i); if (!Ghosts.IsValidIndex(i)) return; } // a hit can end the round and clear the list
 		}
 		if (bClosest) Hum("ghost_loop", Closest);
 	}
@@ -155,6 +175,7 @@ public:
 	{
 		for (TPair<FString, FInstancePool>& P : Rims) P.Value.Begin();
 		if (Car()) for (int32 i = 0; i < Ghosts.Num(); ++i) if (Ghosts[i].bHere && Ghosts[i].Seen > 0.f) DrawGhost(Ghosts[i], Sheets[i % 3], i);
+		if (Car() && Arms->Replay.On()) DrawShots();
 		// A clean sheet in the basket for every ghost. The first one belongs to the ironing board.
 		if (PartShown()) for (int32 i = 1; i < FMath::Min(Shot().Count, 3); ++i) Put(i == 1 ? FName("Fold_2") : FName("Fold_3"), PartNow(), NAME_None, 0.f, &Folds[i - 1]);
 		for (TPair<FString, FInstancePool>& P : Rims) P.Value.End();
@@ -169,6 +190,7 @@ private:
 	void Dress(const FCarModel& C)
 	{
 		Trail.Reset(); Ghosts.Reset(); Spares.Reset();
+		Arms->Replay.Clear();
 		EnsureDressed(C);
 	}
 
@@ -242,6 +264,51 @@ private:
 		return Out;
 	}
 
+	// Recorded geometry is already in world space, including the original aim, spin and arc.
+	// Never call Fire on the live weapon: a second homing search would change all three.
+	void DrawShots()
+	{
+		int32 Left = FGhostReplay::Visible;
+		for (const FGhost& G : Ghosts)
+		{
+			if (Left <= 0) return;
+			if (!G.bHere || G.Left >= 0. || G.Seen <= .1f) continue;
+			const double Then = Now() - G.Behind;
+			const FGhostFrame* Frame = Arms->Replay.Frames.Read(Then);
+			if (!Frame || Then - Frame->When > .12) continue;
+			for (int32 k = 0; k < Frame->Count; ++k)
+			{
+				const FGhostFrame::FImage& I = Frame->Images[k];
+				const FVector P = I.At.GetLocation();
+				if (FVector::DistSquared(P, FWeaponShow::Eye) < 400. * 400.) continue;
+				if (I.Piece == "GhostWave")
+					Fx().Wave({ P, float(I.At.Rotator().Yaw), float(I.At.GetScale3D().X) * .7f, I.Time * .35f * G.Seen });
+				else Put(I.Piece, I.At, I.Clip, I.Time, nullptr, I.Fade * G.Seen * .55f, .25f);
+				if (--Left <= 0) return;
+			}
+		}
+	}
+
+	void Repeat(int32 i, const FGhostImpact& Hit)
+	{
+		FGhost& G = Ghosts[i];
+		// A shot hits where it landed, even if its old target has moved or died.
+		// Never hit more people than the replaced boo could have hit here.
+		const FShot W = G.W;
+		const FVector P = Hit.At;
+		const int32 Budget = Close(G.Here.Body.GetLocation(), W).Num();
+		if (!Budget) return;
+		TArray<FSurfer*> Heard = Near(P, FMath::Min(W.Radius, FMath::Max(Hit.Radius, 145.f)), W);
+		Heard.RemoveAll([&](const FSurfer* S) { return Under(S->Id); });
+		if (Heard.IsEmpty()) return;
+		if (Heard.Num() > Budget) Heard.SetNum(Budget);
+		G.bLoaded = false;
+		G.Boo = Now();
+		Fx().Puff(P + Skyward(90), 55.f, FLinearColor(.25f, .85f, 1.f), .22f);
+		Say("ghost_boo", P, .45f);
+		HitGroup(i, W, P, Heard);
+	}
+
 	void Scare(int32 i)
 	{
 		FGhost& G = Ghosts[i];
@@ -261,6 +328,11 @@ private:
 		}
 		Say("ghost_boo", P);
 		TArray<FSurfer*> Heard = Close(P, W);
+		HitGroup(i, W, P, Heard);
+	}
+
+	void HitGroup(int32 i, const FShot& W, const FVector& P, TArray<FSurfer*>& Heard)
+	{
 		if (W.bEvolved)
 		{
 			Heard.Sort([&P](const FSurfer& A, const FSurfer& B) { return FVector::DistSquared(A.Pos, P) < FVector::DistSquared(B.Pos, P); });
@@ -470,6 +542,8 @@ static TWeaponAct<FGhostAct> GhostCars(TEXT("GhostCars"), TEXT("Ghosts"));
 
 static FTunePageMaker GhostCarsLines(TEXT("Mini evolutions"), 46, [](FTunePage& P, UTunePanel&)
 {
+	P.Switch(TEXT("Ghosts repeat your shots"), "GhostRepeat", [] { return FGhostReplay::bEnabled; }, [](bool b) { FGhostReplay::bEnabled = b; }).Starts(1);
+	P.Number(TEXT("Ghost weapon pieces on screen"), TEXT(""), "GhostPieces", 1, 0, 12, 0, [] { return FGhostReplay::Visible; }, [](double V) { FGhostReplay::Visible = FMath::RoundToInt(V); }).Starts(6);
 	FTricks::Line(P, TEXT("Ghosts, Spare Sheets: seconds under the sheet"), TEXT("s"), TEXT("GhostCars"), FGhostAct::SheetSeconds, 0.2, 1, 5.8, 1);
 	FTricks::Line(P, TEXT("Ghosts, Spare Sheets: how fast he runs"), TEXT("m/s"), TEXT("GhostCars"), FGhostAct::SheetSpeed, 0.5, 1, 12, 1);
 	FTricks::Line(P, TEXT("Ghosts, Spare Sheets: how far a small boo reaches"), TEXT("of a big one"), TEXT("GhostCars"), FGhostAct::SheetRadius, 0.1, 0.2, 1.5, 1);

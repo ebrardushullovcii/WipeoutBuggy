@@ -27,6 +27,8 @@ public:
 	static inline bool bLazyVelocity = true;
 	static void SyncAllLazyVelocity();
 	void SyncLazyVelocity();
+	// Set only during a sampled DrawWeapons call. Record before view culling.
+	struct FGhostFrame* Recording = nullptr;
 	FPropArt() = default;
 	FPropArt(const FPropArt&) = delete;
 	FPropArt& operator=(const FPropArt&) = delete;

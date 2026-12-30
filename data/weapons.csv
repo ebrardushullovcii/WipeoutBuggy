@@ -7,7 +7,7 @@ RubberDuckArmy,Rubber duck army,Weapon,True,Pick,Always,0.3,Reach,0.4,0,Ducks fo
 BoomerangSurfboard,Boomerang surfboard,Weapon,True,Line,Always,1,Reach,0.3,0,Flies out through everyone and comes back
 FireTrail,Fire trail,Weapon,True,Trail,Boost,0.3,Seconds,1,0.2,Boosting burns the ground behind you
 MeteorLanding,Meteor landing,Weapon,True,Blast,Landing,0.3,None,0,0,Jumps end in a blast. Longer jumps hit harder
-GhostCars,Ghost cars,Weapon,True,Ghost,Always,0.6,Damage,0.4,0,Ghosts follow your tracks and scare nearby surfers with a boo
+GhostCars,Ghost cars,Weapon,True,Ghost,Always,0.6,Damage,0.4,0,Ghosts repeat your drive and shots. Alone they scare nearby surfers
 RoofTower,Roof tower,Weapon,True,Bomb,Always,0.6,None,0,0,A mini version of one of your towers on your car
 LoudSpeakers,Loud speakers,Weapon,True,Ring,Always,1,None,0,0.15,Every beat makes the surfers around you stumble
 TornadoDrift,Tornado drift,Weapon,True,Storm,Drift,1,Seconds,1,0,Drifting in circles makes a tornado that hunts surfers
