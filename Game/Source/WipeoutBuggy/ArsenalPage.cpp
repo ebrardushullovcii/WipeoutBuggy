@@ -141,6 +141,7 @@ namespace ArsenalPage
 				for (const FName N : L.ThrownOut) { const FWeaponInfo* W = L.Weapon(N); const FEffectInfo* E = L.Effect(N); Out += (Out.IsEmpty() ? TEXT("") : TEXT(", ")) + (W ? W->DisplayName : E ? E->DisplayName : N.ToString()); }
 				return FString::Printf(TEXT("%d and %d left, out: %s"), R->Loot()->RollsLeft(), R->Loot()->ThrowsLeft(), Out.IsEmpty() ? TEXT("nothing") : *Out);
 			});
+		P.Switch(TEXT("Effect cards show the old bonus beside the new one"), "CardBefore", [] { return FCardSigns::bBefore; }, [](bool b) { FCardSigns::bBefore = b; }).Starts(1).EveryCar();
 		P.Switch(TEXT("Small signs on the cards"), "CardSigns", [] { return FCardSigns::bShow; }, [](bool b) { FCardSigns::bShow = b; }).Starts(1).EveryCar();
 		P.Switch(TEXT("Hunt a chest carrier from the next wave"), "ChestCarriers", [] { return ALootField::bCarriers; }, [](bool b) { ALootField::bCarriers = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("The last wave with several prizes, from the next wave on"), TEXT(""), "PrizesToWave", 1, 0, 30, 0, [] { return double(ALootField::LastPrizes >= 0.f ? ALootField::LastPrizes : FGameData::Get().Rule("PrizesToWave")); }, [](double V) { ALootField::LastPrizes = float(V); }).Starts(FGameData::Get().Rule("PrizesToWave")).EveryCar();

@@ -9,6 +9,7 @@
 #include "EngineUtils.h"
 #include "GameData.h"
 #include "LootField.h"
+#include "LootScreen.h"
 #include "MapActors.h"
 #include "Misc/CommandLine.h"
 #include "Moments.h"
@@ -392,6 +393,61 @@ namespace
 		Expect(Picks[0].Num() == 12 && Picks[0] == Picks[1], "asking a robot that never wants to changes no dice");
 	}
 
+	void UpgradeNumbers()
+	{
+		FLoadout Load;
+		Load.Reset("PersonalWave");
+		const FGameData& Data = FGameData::Get();
+		const int32 Max = FMath::RoundToInt(Data.Rule("WeaponMaxLevel"));
+		for (FName N : Load.WeaponNames())
+		{
+			const FWeaponInfo* W = Load.Weapon(N);
+			if (!W || !W->bReady || W->bSuper) continue;
+			Expect(FLoadout::MostWeaponLevel(N) == Max && !Load.KeysOf(N).IsEmpty(), Str(N) + " can learn its trick");
+			for (int32 L = 2; L <= Max; ++L)
+			{
+				FOffer O; O.Name = N; O.From = L - 1; O.To = L;
+				FString What, By;
+				const auto& A = Data.Weapon(N, L - 1);
+				const auto& B = Data.Weapon(N, L);
+				const std::string Label = Str(N) + " level " + std::to_string(L);
+				Expect(B.Level == L && !B.New.IsEmpty() && FLootScreen::Change(Load, O, What, By), Label + " gives a visible upgrade");
+				if (B.Count > A.Count) Expect(By == FString::Printf(TEXT("+%d"), B.Count - A.Count), Label + " count");
+				if (N == "InflatableFlamingo" && L == 4) Expect(What == TEXT("Damage") && By == TEXT("+21%"), "sharper beaks, same orbit speed");
+			}
+		}
+		for (FName N : Load.EffectNames())
+		{
+			FString Last;
+			for (int32 L = 1; L <= 3; ++L)
+			{
+				FOffer O; O.Name = N; O.bEffect = true; O.To = L;
+				FString What, Book, Card;
+				Expect(FLootScreen::Change(Load, O, What, Book) && !Book.IsEmpty() && Book != Last, Str(N) + " has a distinct bonus at " + std::to_string(L));
+				O.From = L - 1;
+				Expect(FLootScreen::Change(Load, O, What, Card) && Card == (L == 1 ? Book : Last + TEXT(" to ") + Book), Str(N) + " chest agrees with the book");
+				Load.Give(N, L);
+				if (N == "FasterFiring") Expect(Book == FString::Printf(TEXT("+%d%%"), FMath::RoundToInt(Load.Power.FireRate * 100.f)), "fire rate agrees with the car");
+				if (N == "ShowOff") Expect(Book == FString::Printf(TEXT("+%d"), Load.Power.TrickReload), "reload count agrees with the car");
+				Last = Book;
+			}
+			Load.Give(N, 0);
+		}
+		// Each alternative printed in the book must work on its own.
+		for (const FRecipe& R : Load.AllRecipes()) if (R.bReady)
+			for (FName Key : { R.Effect, R.Effect2 }) if (R.IsKey(Key))
+			{
+				FLoadout Car;
+				Car.Reset(R.Weapon1);
+				Car.Give(R.Weapon1, Max); Car.Give(R.Weapon2, Max);
+				Expect(!Car.CanMerge(true).Contains(R.Name), Str(R.Name) + " needs its effect");
+				Car.Give(Key, R.EffectLevel);
+				const std::string Label = Str(R.Name) + " with " + Str(Key);
+				Expect(Car.IsEvolved(R.Weapon1) && Car.IsEvolved(R.Weapon2), Label + " teaches both tricks");
+				Expect(Car.CanMerge(true).Contains(R.Name) && Car.Merge(R.Name) && Car.Weapons.Num() == 1 && Car.WeaponLevel(R.Name) == 1 && Car.EffectLevel(Key) == R.EffectLevel, Label + " returns one slot and keeps the effect");
+			}
+	}
+
 	void Signs()
 	{
 		using S = FCardSigns::ESays;
@@ -427,7 +483,7 @@ int TestLoot(const std::string& Repo, const std::string& Maps)
 	FGameData::Reload();
 	const bool bHaveMap = !Maps.empty() && FStage::LoadMap(Maps, TEXT("Coast"));
 	struct FCase { const char* Name; std::function<void()> Run; bool bMap; };
-	const std::vector<FCase> Cases = { { "a_new_roll_once_per_wave", OncePerWave, true }, { "thrown_out_for_the_round", ThrownOut, true }, { "a_chest_is_never_empty", NeverEmpty, true }, { "nearly_everything_full", NearlyEmpty, true }, { "save_and_continue", SaveAndContinue, true }, { "lost_where_a_car_gets", LostWhereACarGets, true }, { "robots_only_when_asked", RobotsOnlyWhenAsked, true }, { "every_card_has_its_signs", Signs, false } };
+	const std::vector<FCase> Cases = { { "a_new_roll_once_per_wave", OncePerWave, true }, { "thrown_out_for_the_round", ThrownOut, true }, { "a_chest_is_never_empty", NeverEmpty, true }, { "nearly_everything_full", NearlyEmpty, true }, { "save_and_continue", SaveAndContinue, true }, { "lost_where_a_car_gets", LostWhereACarGets, true }, { "robots_only_when_asked", RobotsOnlyWhenAsked, true }, { "every_card_has_its_signs", Signs, false }, { "upgrade_numbers_and_merge_keys", UpgradeNumbers, false } };
 	int32 Bad = 0;
 	for (const FCase& C : Cases)
 	{
