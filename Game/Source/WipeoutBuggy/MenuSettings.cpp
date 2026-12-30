@@ -33,6 +33,7 @@ const FSettingRow* SMenuScreens::RowHere() const
 void SMenuScreens::OpenSettings(int32 Tab, FName By)
 {
 	Sound(TEXT("ui_click"), 3);
+	FGameSettings::Get().ReadWindow();
 	const EMenu Was = Page;
 	Open(EMenu::Settings);
 	From = Was;
@@ -52,7 +53,6 @@ namespace
 	/** A wrong one of these can leave somebody without a picture, so they wait for "Use this". */
 	bool IsRisky(FName Key) { return Key == "res" || Key == "mode"; }
 	constexpr int32 Borderless = 1, FullScreen = 0;
-	int32 ScreenSize() { const UGameUserSettings* G = GEngine ? GEngine->GetGameUserSettings() : nullptr; const FIntPoint S = G ? G->GetDesktopResolution() : FIntPoint(1920, 1080); return S.X * 10000 + S.Y; }
 }
 
 /** What the settings page says: the player's new choice, even while it isn't used yet. */
@@ -60,10 +60,7 @@ int32 SMenuScreens::Wanted(FName Key) const
 {
 	const int32* New = Draft.Find(Key);
 	const int32 V = New ? *New : FGameSettings::Get().Num(Key);
-	if (Key != "res" || Wanted("mode") != Borderless) return V;
-	const FSettingRow* R = FGameSettings::Get().Row(Key);
-	const int32 Own = ScreenSize();
-	return R && R->Options.ContainsByPredicate([Own](const auto& O) { return O.Key == Own; }) ? Own : V;
+	return Key == "res" ? FGameSettings::Get().DisplaySize(Wanted("mode"), V) : V;
 }
 
 void SMenuScreens::Put(const FSettingRow& Row, int32 To)
@@ -83,19 +80,17 @@ void SMenuScreens::UseDraft()
 {
 	if (Draft.IsEmpty()) return;
 	FGameSettings& S = FGameSettings::Get();
-	TMap<FName, int32> Was;
-	for (const auto& D : Draft) Was.Add(D.Key, S.Num(D.Key));
 	const auto Word = [this, &S](FName Key) { const FSettingRow* R = S.Row(Key); const int32 V = Wanted(Key); const auto* O = R ? R->Options.FindByPredicate([V](const auto& X) { return X.Key == V; }) : nullptr; return O ? O->Value : FString(); };
 	const FString What = Word("mode") + TEXT(", ") + Word("res");
-	S.SetAll(Draft, Round->GetWorld(), false); // a picture nobody can see mustn't be there again after a restart
+	S.TryPicture(Draft);
 	Draft.Reset();
 	// Nobody should be stuck with a picture they can't see.
 	FAsk Q;
 	Q.Title = TEXT("Can you see this?");
 	Q.Text = What + TEXT(". If you do nothing, the old picture comes back.");
 	Q.Yes = TEXT("Yes, keep it"); Q.No = TEXT("Go back"); Q.YesKind = EPlate::Teal; Q.Seconds = 10;
-	Q.OnYes = [] { FGameSettings::Get().Keep(); };
-	Q.OnNo = [this, Was] { FGameSettings::Get().SetAll(Was, Round->GetWorld(), true); };
+	Q.OnYes = [this] { FGameSettings::Get().FinishPicture(true, Round->GetWorld()); };
+	Q.OnNo = [] { FGameSettings::Get().FinishPicture(false, nullptr); };
 	Ask(MoveTemp(Q));
 }
 
@@ -426,10 +421,21 @@ void SMenuScreens::Settings(FPainter& P)
 		Q.Title = FString::Printf(TEXT("Reset “%s”?"), PageName());
 		Q.Text = TEXT("Everything on this page goes back to how it came. The other pages stay.");
 		Q.Yes = TEXT("Reset"); Q.No = TEXT("Leave it");
-		Q.OnYes = [this] { FGameSettings::Get().Reset(PageName(), Round->GetWorld()); };
+		Q.OnYes = [this]
+		{
+			FGameSettings& Options = FGameSettings::Get();
+			if (Tabs == 3)
+			{
+				Draft.Reset();
+				for (const FSettingRow& R : Options.Pages()[2].Rows) if (Options.Num(R.Key) != R.Default) Draft.Add(R.Key, R.Default);
+				if (Draft.Contains("mode") || Draft.Contains("res")) { UseDraft(); return; }
+				Draft.Reset();
+			}
+			Options.Reset(PageName(), Round->GetWorld());
+		};
 		Ask(MoveTemp(Q));
 	}, &KeyReset, true, true);
-	if (Draft.IsEmpty()) P.Text(TEXT("Saved right away"), { L.X + Size.X - 34, L.Y + Size.Y - 78 }, EFont::ExtraBold, 27, Hex(0xE4D09B), EAlign::Right);
+	if (Draft.IsEmpty()) P.Text(S.bUnsaved ? TEXT("Not saved yet") : TEXT("Saved right away"), { L.X + Size.X - 34, L.Y + Size.Y - 78 }, EFont::ExtraBold, 27, Hex(0xE4D09B), EAlign::Right);
 	else
 	{
 		P.Text(TEXT("Not used yet"), { L.X + Size.X - 334, L.Y + Size.Y - 78 }, EFont::ExtraBold, 27, Mustard, EAlign::Right);

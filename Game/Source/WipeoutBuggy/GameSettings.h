@@ -54,11 +54,16 @@ public:
 	const TArray<FSettingPage>& Pages();
 	const FSettingRow* Row(FName Key);
 
-	int32 Num(FName Key) const { return Values.FindRef(Key); }
+	int32 Num(FName Key) const { const int32* Trial = Preview.Find(Key); return Trial ? *Trial : Values.FindRef(Key); }
 	/** Without bKeep it only counts until the game closes. Keep() writes it down later. */
 	void Set(FName Key, int32 To, UWorld* World, bool bKeep = true);
-	/** Several at once, so the picture only changes one time. */
-	void SetAll(const TMap<FName, int32>& To, UWorld* World, bool bKeep);
+	/** Until the player says yes, even a save retry must write the old picture. */
+	void TryPicture(const TMap<FName, int32>& To);
+	void FinishPicture(bool bKeep, UWorld* World);
+	/** Read Alt+Enter or a window resize before opening the menu. */
+	void ReadWindow();
+	/** The size shown in borderless is always the desktop size. */
+	int32 DisplaySize(int32 Mode, int32 Size) const;
 	void Keep() { Save(); }
 	/** Hints that come only once on this computer. They stay in the same file. */
 	bool WasTold(const TCHAR* Hint) const;
@@ -111,7 +116,7 @@ private:
 	void Save();
 	void DefaultKeys();
 	/** Without the screen, only the quality and the render size count, and Unreal keeps its own window, resolution, V-Sync and frame limit. */
-	void ApplyPicture(bool bScreen = true);
+	void ApplyPicture(bool bScreen = true, bool bWindow = true);
 	void FirstQuality();
 	/** Uses the quality that was picked for this computer, and "reset" leads back to it from now on. */
 	void TakePick(const FFirstStart::FPick& P);
@@ -119,7 +124,8 @@ private:
 	void Labels();
 
 	TArray<FSettingPage> All;
-	TMap<FName, int32> Values;
+	TMap<FName, int32> Values, Preview;
+	bool bStarted = false;
 	FKey Keys[(int32)EAct::Count][2];
 	FString Shown[(int32)EAct::Count][2];
 	FSafeFile File;

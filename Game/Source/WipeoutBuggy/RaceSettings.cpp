@@ -28,6 +28,7 @@ namespace
 	int32 RaceValue(const FSettingRow& R)
 	{
 		const int32 V = FGameSettings::Get().Num(R.Key);
+		if (R.Key == "res") return FGameSettings::Get().DisplaySize(FGameSettings::Get().Num("mode"), V);
 		return R.Key == "cam" && V == 2 ? 0 : V;
 	}
 	int32 ChoiceCount(const FSettingRow& R) { return R.Key == "cam" ? 2 : R.Options.Num(); }
@@ -62,6 +63,7 @@ void FRaceSettings::Say(const TCHAR* Name, int32 Versions) const
 
 void FRaceSettings::Open(ARaceController* InOwner)
 {
+	FGameSettings::Get().ReadWindow();
 	Owner = InOwner;
 	bOpen = true;
 	bAsking = bListening = bDragging = false;
@@ -216,6 +218,12 @@ void FRaceSettings::Reset()
 	FGameSettings& S = FGameSettings::Get();
 	TArray<TPair<FName, int32>> Hidden;
 	if (Page != ButtonPage) for (const FSettingRow& R : S.Pages()[Page > ButtonPage ? Page - 1 : Page].Rows) if (!InRace(R.Key)) Hidden.Add({ R.Key, S.Num(R.Key) });
+	if (Page == 3)
+	{
+		TMap<FName, int32> Defaults;
+		for (const FSettingRow* R : Shown()) if (S.Num(R->Key) != R->Default) Defaults.Add(R->Key, R->Default);
+		if (Defaults.Contains("mode") || Defaults.Contains("res")) { TryPicture(Defaults); return; }
+	}
 	S.Reset(Names[Page], World());
 	for (const TPair<FName, int32>& X : Hidden) S.Set(X.Key, X.Value, World());
 }
@@ -234,25 +242,31 @@ void FRaceSettings::Change(const FSettingRow& R, int32 Way)
 void FRaceSettings::Put(const FSettingRow& Row, int32 To)
 {
 	FGameSettings& S = FGameSettings::Get();
-	if (To == S.Num(Row.Key)) return;
-	const bool bRisky = Row.Key == "res" || Row.Key == "mode";
-	TMap<FName, int32> New{ { Row.Key, To } }, Was;
-	// Borderless is always as big as the screen, so another size only works in full screen.
-	if (Row.Key == "res" && S.Num("mode") == 1) New.Add("mode", 0);
-	for (const auto& N : New) Was.Add(N.Key, S.Num(N.Key));
-	if (bRisky) S.SetAll(New, World(), false); // a picture nobody can see mustn't be there again after a restart
-	else S.Set(Row.Key, To, World());
+	if (To == RaceValue(Row)) return;
+	if (Row.Key == "res" || Row.Key == "mode")
+	{
+		TMap<FName, int32> New{ { Row.Key, To } };
+		if (Row.Key == "res" && S.Num("mode") == 1) New.Add("mode", 0);
+		TryPicture(New);
+		return;
+	}
+	S.Set(Row.Key, To, World());
 	// The race's loops only hear about a new volume when the race runs, and now it stands still.
 	if (ARaceDirector* Race = Owner.IsValid() ? Owner->GetRace() : nullptr) if (Race->GetSound() && (Row.Key == "music" || Row.Key == "sfx")) Race->GetSound()->FollowRace(0.f);
 	Say(TEXT("ui_hop"), 6);
-	if (!bRisky) return;
-	// Nobody should be stuck with a picture they can't see.
+}
+
+void FRaceSettings::TryPicture(const TMap<FName, int32>& New)
+{
+	FGameSettings& S = FGameSettings::Get();
+	S.TryPicture(New);
+	const int32 Size = RaceValue(*S.Row("res"));
 	FAsk Q;
 	Q.Title = TEXT("Can you see this?");
-	Q.Text = Row.Options.FindByPredicate([To](const auto& O) { return O.Key == To; })->Value + TEXT(". If you do nothing, the old picture comes back.");
+	Q.Text = FString::Printf(TEXT("%s, %d × %d. If you do nothing, the old picture comes back."), *S.Row("mode")->Options[S.Num("mode")].Value, Size / 10000, Size % 10000);
 	Q.Yes = TEXT("Yes, keep it"); Q.No = TEXT("Go back"); Q.YesKind = EPlate::Teal; Q.Seconds = 10.f;
-	Q.OnYes = [] { FGameSettings::Get().Keep(); };
-	Q.OnNo = [this, Was] { FGameSettings::Get().SetAll(Was, World(), true); };
+	Q.OnYes = [this] { FGameSettings::Get().FinishPicture(true, World()); };
+	Q.OnNo = [] { FGameSettings::Get().FinishPicture(false, nullptr); };
 	Ask(MoveTemp(Q));
 }
 

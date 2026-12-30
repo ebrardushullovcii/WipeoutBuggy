@@ -42,7 +42,11 @@ void SMenuScreens::Construct(const FArguments&, ARoundController* InOwner)
 	SetVisibility(EVisibility::HitTestInvisible);
 }
 
-SMenuScreens::~SMenuScreens() { if (Music) Music->Stop(); }
+SMenuScreens::~SMenuScreens()
+{
+	if (bAsking && Asked.Seconds > 0.f && Asked.OnNo) Asked.OnNo();
+	if (Music) Music->Stop();
+}
 
 // ---------------------------------------------------------------- time
 
@@ -159,6 +163,7 @@ void SMenuScreens::Watch(float RealDt)
 void SMenuScreens::Open(EMenu To)
 {
 	const EMenu Was = Page;
+	if (bAsking && Asked.Seconds > 0.f) Answer(false);
 	// Garage from the results goes back to this race. A practice report may have taken us to a locked course.
 	if (Was == EMenu::None && To == EMenu::Garage && !ShownRace.IsNone() && WhyClosed(ShownRace).IsEmpty()) Racing = ShownRace;
 	// Somebody new goes first.

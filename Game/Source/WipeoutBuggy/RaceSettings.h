@@ -54,6 +54,7 @@ private:
 	void AskReset();
 	/** Only what this page shows. Hidden rows keep what the player picked in the menus. */
 	void Reset();
+	void TryPicture(const TMap<FName, int32>& New);
 	void Change(const FSettingRow& Row, int32 Way);
 	void Put(const FSettingRow& Row, int32 To);
 	void Listen(EAct A, bool bPad);

@@ -1062,6 +1062,27 @@ namespace
 		Expect(Next.WasTold(TEXT("LookBehind")) && Next.Num("camstick") == 120 && Next.Num("camspeed") == 80 && Next.Num("cam") == 0, "the second start changes nothing, and the hint doesn't come again");
 	}
 
+	static void TestPictureConfirmation(const std::string& Repo)
+	{
+		SetCmd(Repo, TempDir("picture_trial"));
+		FGameSettings S;
+		const int32 Was = S.Num("mode"), Other = Was == 0 ? 1 : 0;
+		S.Set("fps", 240, nullptr);
+		S.TryPicture({ { "mode", Other }, { "fps", 0 } });
+		Expect(S.Num("mode") == Other, "the screen being tried is shown");
+		S.Keep(); // a disk retry during the countdown, then an abrupt exit
+		FSaveWriter::Get().Wait();
+		const FGameSettings Restart;
+		Expect(Restart.Num("mode") == Was && Restart.Num("fps") == 240, "a save during the trial kept the last working mode and frame cap");
+		S.FinishPicture(false, nullptr);
+		Expect(S.Num("mode") == Was && S.Num("fps") == 240, "timeout restored the whole picture");
+		S.TryPicture({ { "mode", Other }, { "fps", 0 } });
+		S.FinishPicture(true, nullptr);
+		FSaveWriter::Get().Wait();
+		const FGameSettings Accepted;
+		Expect(Accepted.Num("mode") == Other && Accepted.Num("fps") == 0, "only a confirmed picture survives the restart");
+	}
+
 	static void TestSettingsVolumesCarryOver(const std::string& Repo)
 	{
 		const std::string Dir = TempDir("gs_volumes");
@@ -4897,6 +4918,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "settings_corrupt_and_huge", false, TestSettingsCorruptAndHuge },
 		{ "settings_older_version_and_conflict", false, TestSettingsOlderVersionAndConflict },
 		{ "settings_interrupted_recovery", false, TestSettingsInterruptedRecovery },
+		{ "picture_confirmation", false, TestPictureConfirmation },
 		{ "settings_cameras", false, TestSettingsCameras },
 		{ "settings_volumes_carry_over", false, TestSettingsVolumesCarryOver },
 		{ "settings_volumes_missing", false, TestSettingsVolumesMissing },
