@@ -93,7 +93,7 @@ void FTideBoard::Save()
 		if (bWon && !(Medals[Island] & (1u << Game.Play))) { Medals[Island] |= 1u << Game.Play; Write(); }
 		return;
 	}
-	const int Stars = !bWon ? 0 : bHelped ? 1 : Game.Life >= Game.Full ? 3 : Game.Life*2 >= Game.Full ? 2 : 1;
+	const int Stars = StarsNow();
 	if (Best[Island][Level] >= Stars && Farthest[Island][Level] >= Game.Wave && bSaved) return;
 	const int Before = Wins();
 	const unsigned Had = Tide::Earned(AllStars());

@@ -23,6 +23,6 @@ const { chromium } = require('playwright'), fs = require('fs'), [, , page, out, 
 	let last; const t0 = Date.now();
 	for (let w = 1; w <= 45; ++w) { last = await p.evaluate(() => wave()); if (w % 5 === 0 || last.state > 1) { console.log(`wave ${last.wave}: life ${last.was} to ${last.life}, ${last.coins} XP, ${last.towers} towers, ${last.popped} popped, ${last.seconds} s at 3x`); await shot(`wave${String(w).padStart(2, '0')}`); } if (last.state > 1) break; if (last.state === 1) { console.log('STUCK in wave ' + last.wave + '\n' + await p.evaluate(() => tide.T.pack())); break; } }
 	console.log(last.state === 2 ? 'WON' : last.state === 3 ? 'LOST' : 'state ' + last.state, 'in', Math.round((Date.now() - t0) / 1000), 's');
-	if (last.state === 2) { await p.evaluate(() => { for (let i = 0; i < 60; ++i) tide.step(1 / 60); }); await p.evaluate(() => { const [x, y] = tide.spotOf('Endless'); tide.T.click(x, y); tide.step(1 / 60); }); last = await p.evaluate(() => wave()); console.log('endless, wave', last.wave, 'life', last.life, 'state', last.state); }
+	if (last.state === 2) { await p.evaluate(() => { for (let i = 0; i < 90; ++i) tide.step(1 / 60); }); await p.evaluate(() => { const [x, y] = tide.spotOf('Endless'); tide.T.click(x, y); tide.step(1 / 60); }); last = await p.evaluate(() => wave()); console.log('endless, wave', last.wave, 'life', last.life, 'state', last.state); }
 	await b.close();
 })().catch(e => { console.log(e.message); process.exit(1); });
