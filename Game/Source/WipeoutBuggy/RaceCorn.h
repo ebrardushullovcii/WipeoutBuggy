@@ -13,6 +13,7 @@ struct FRaceCornRules
 	float Height = 1.5f;      // m
 	bool bShow = true;
 	bool bStraw = true;       // flat corn is combed straw, otherwise plants lying down
+	bool bTracks = true;      // on the next lap, show the wheel tracks in last lap's straw
 	bool bScenery = true;     // everything beside the road that nobody can touch
 };
 inline FRaceCornRules RaceCorn;
