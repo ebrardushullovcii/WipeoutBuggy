@@ -53,6 +53,8 @@ public:
 	// ---- for the F1 menu
 	static inline bool bRolls = true;
 	static inline RacePlane::FNumbers Numbers;
+	/** The same as it counts in this race: on a longer track with faster cars the plane has a bigger head start. */
+	static RacePlane::FNumbers Used();
 	void StartNow();
 	/** What it is doing, in a few words. */
 	FString Says() const;

@@ -47,6 +47,16 @@ void URacePlaneStarter::OnWorldBeginPlay(UWorld& World)
 	for (TActorIterator<ARaceTrack> It(&World); It; ++It) if (It->TrackName == "FinalBoardingCall") { World.SpawnActor<ARacePlane>(); return; }
 }
 
+RacePlane::FNumbers ARacePlane::Used()
+{
+	// Faster cars would catch it in half the time, and the chase would be over before it began. What somebody set by hand stays.
+	RacePlane::FNumbers N = Numbers;
+	const RacePlane::FNumbers Usual;
+	if (FRaceFeel::IsFast() && N.Head == Usual.Head) N.Head = 150.f;
+	if (FRaceFeel::IsFast() && N.Roll == Usual.Roll) N.Roll = 8.f;
+	return N;
+}
+
 ARacePlane* ARacePlane::Of(const UWorld* World)
 {
 	if (!World) return nullptr;
@@ -118,7 +128,7 @@ float ARacePlane::LaneFor(const FRacer& X, float Lane) const
 
 float ARacePlane::HurryFor(const FRacer& X, float Spare, float From)
 {
-	const float Need = bHere && !X.bFinished ? Now.SpeedFor(FRaceFeel::Built(X.Spot.S), Spare, Numbers) : 0.f, Can = X.CarTop * X.Keeps;
+	const float Need = bHere && !X.bFinished ? Now.SpeedFor(FRaceFeel::Built(X.Spot.S), Spare, Used()) : 0.f, Can = X.CarTop * X.Keeps;
 	// Out of reach is out of reach: then it drives on as in any race. A little more than the car can do is worth a try.
 	if (Need <= 0.f || Need > Can * 1.15f) Hurries.Remove(X.Id);
 	else if (Need >= Can * From) Hurries.Add(X.Id);
@@ -167,7 +177,7 @@ void ARacePlane::Tick(float Dt)
 #if defined(WB_RACE_PLANE)
 	const bool bWasRolling = Now.Rolling > 0.f;
 #endif
-	Now.Step(Dt, Numbers);
+	Now.Step(Dt, Used());
 #if defined(WB_RACE_PLANE)
 	const FRacer* Me = Race->GetPlayer();
 	if (Phase == ERacePhase::Race && (!Me || !Me->bFinished))
@@ -175,7 +185,7 @@ void ARacePlane::Tick(float Dt)
 		if (Me)
 		{
 			if (!bWasRolling && Now.IsRolling()) Race->Shout(TEXT("FINAL BOARDING CALL!"), TEXT("Your plane is rolling. Catch it"));
-			if (!bWarned && Now.IsRolling() && !Now.IsShut() && Numbers.Door - Now.Rolling < RacePlaneFacts::LastCall) { bWarned = true; Race->Shout(TEXT("LAST CALL!"), TEXT("The door closes")); }
+			if (!bWarned && Now.IsRolling() && !Now.IsShut() && Used().Door - Now.Rolling < RacePlaneFacts::LastCall) { bWarned = true; Race->Shout(TEXT("LAST CALL!"), TEXT("The door closes")); }
 			if (!bWasShut && Now.IsShut()) Race->Shout(TEXT("TOO LATE!"), TEXT("There goes your plane"));
 		}
 		if (Now.Away > RacePlaneFacts::OverAfter) Race->EndMissed();
@@ -245,7 +255,7 @@ void ARacePlane::ChooseEnd()
 	float Lead = -1e9f;
 	for (const FRacer& X : Race->GetRacers()) Lead = FMath::Max(Lead, FRaceFeel::Built(X.Spot.S));
 	if (Now.Tail >= 0.f && Lead > RacePlane::Call - RacePlaneFacts::Settled) return; // too late to move it, somebody would notice
-	const float Waits = RacePlane::Call + Numbers.Head;
+	const float Waits = RacePlane::Call + Used().Head;
 	bHere = bRolls && RacePlaneFacts::bCan && Look.Num() && Lead < Waits;
 	Now.Tail = bHere ? Waits : RacePlane::Length + RacePlane::ParkedAfter;
 }
@@ -350,7 +360,7 @@ FString ARacePlane::Says() const
 {
 	if (!bHere) return TEXT("stands behind the line");
 	if (!Now.IsRolling()) return TEXT("waits");
-	return Now.IsShut() ? FString(TEXT("is gone")) : FString::Printf(TEXT("door closes in %.0f s"), FMath::Max(Numbers.Door - Now.Rolling, 0.f));
+	return Now.IsShut() ? FString(TEXT("is gone")) : FString::Printf(TEXT("door closes in %.0f s"), FMath::Max(Used().Door - Now.Rolling, 0.f));
 }
 
 #if defined(WB_RACE_PLANE) && defined(WB_MAP_TRICKS) && defined(WB_RIVAL_PLACE)
