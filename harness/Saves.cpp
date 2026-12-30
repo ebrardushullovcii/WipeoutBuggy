@@ -4262,11 +4262,13 @@ namespace
 		Run(M, .1f);
 		M.House->StartEvent();
 		Run(M, 1.f);
+		M.Toy->Car.AirGravity = .4f; M.Toy->Car.Carry = FVector(0., 175., 0.);
 		const float Time = M.House->Clock.Seconds;
 		KeepNow(*M.R, *M.P);
 		Scramble(M);
 		ResetRoundSaveSingleton();
 		Expect(FRoundSave::Get().Load(*M.R, *M.P) && M.House->Clock.Stage == EMapEvent::Now && M.House->EventByHand() && M.House->Clock.Seconds == Time, "a manual event keeps its clock and reward exclusion");
+		Expect(M.R->Car()->MapGravity() == .4f && M.R->Car()->MapSays.Carry.Y == 175., "map forces reach the wheels before the first physics tick");
 		Run(M, .25f);
 		Expect(M.House->Clock.Seconds > Time && M.Toy->Resumed == 1 && !M.Toy->Begun, "it resumes without starting twice");
 	}

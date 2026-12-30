@@ -336,6 +336,18 @@ void AMapTricks::KeepAll(FMapKeep& K)
 	K(TEXT("dice"), Seed, MIN_int32, MAX_int32);
 	if (K.Reads() && K.Has(TEXT("dice"))) Trick->Dice.Initialize(Seed);
 	K(TEXT("byHand"), bByHand);
+	// Physics runs before this actor. The first step must already feel the deck, belt, ice or Moon.
+	FMapForces& Forces = Trick->Car;
+	K(TEXT("pull"), Forces.Pull); K(TEXT("carry"), Forces.Carry);
+	K(TEXT("grip"), Forces.Grip, .01f, 10.f); K(TEXT("flipAfter"), Forces.FlipMinAir, 0.f, 60.f);
+	K(TEXT("airGravity"), Forces.AirGravity, 0.f, 10.f); K(TEXT("groundGravity"), Forces.GroundGravity, 0.f, 10.f);
+	K(TEXT("surferGravity"), Trick->SurferGravity, .01f, 10.f);
+	K(TEXT("float"), Forces.bFloat); K(TEXT("floatZ"), Forces.FloatZ, -1e6f, 1e6f);
+	if (K.Reads())
+	{
+		Forces.Pull = Forces.Pull.GetClampedToMaxSize(10000.);
+		Forces.Carry = Forces.Carry.GetClampedToMaxSize(10000.);
+	}
 	Trick->Keep(K);
 }
 
@@ -416,6 +428,7 @@ void AMapTricks::ApplyRestored(ARoundGame& InRound, double Now, const TSharedPtr
 		else if (Clock.Stage == EMapEvent::Soon) Trick->EventSoon();
 		if (Own.IsValid()) { FMapKeep K(Own.ToSharedRef(), true, Who); KeepAll(K); }
 		Trick->Restored();
+		HandOver();
 	}
 }
 
