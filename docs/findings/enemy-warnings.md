@@ -83,3 +83,12 @@ make -C harness -j1 arrows
 ## Dam finale spoilers
 
 In the unmodified last wave, the stock truck with two light weapons and no towers was wrecked after 72.3 seconds of fighting. The crowd peaked at 976. The scripted entrance was scheduled to hand off to the real boss at 15 seconds, but he was still queued. A full beach blocks even a boss, and only the first 60 groups are examined in each step. The returning bosses also wait for him. Changing this timing can change difficulty, so the counter repairs leave the landing queue alone.
+
+### Separate change to boss timing
+
+With the timing switch on, the queue makes an exception only for bosses who are already due. It keeps the road, badge and attack settings of the scheduled group. The rest still wait. In F1, Round, turn off **Bosses arrive on time even in a full crowd** to compare.
+
+The test uses `python3 harness/harness.py run harness/scenarios/boss-arrival.txt -n 4 -j1` with seeds 87 to 90. The full-beach case in `boss_on_time` also checks that no future boss or ordinary group skips ahead.
+
+- In the four overloaded runs without towers, the real boss appeared in zero before and all four after, at 15 s. The truck was lost in all eight. Median survival from the start of combat changed from 49.0 to 53.3 s. Average tank damage changed from 396 to 427. Individual survival changes ran from 30.4 seconds shorter to 29.6 seconds longer. A different spawn order changes the rest of the fight too.
+- With four merged weapons, a full garage and 25,000 XP for towers, all four paired runs won both ways. Each pair matched on boss timings, kills, health and fight duration. One control ran into the harness's wall-clock timeout and finished when repeated with the same seed and a longer limit. These are checks of the last wave alone. Four pairs cannot establish a change in full-round win rate.
