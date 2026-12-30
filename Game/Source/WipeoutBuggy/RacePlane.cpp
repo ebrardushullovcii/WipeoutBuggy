@@ -12,6 +12,7 @@
 #include "RaceGameMode.h"
 #include "RaceRival.h"
 #include "RaceFeel.h"
+#include "RaceSound.h"
 #include "RaceTrack.h"
 #include "TunePanel.h"
 
@@ -26,6 +27,7 @@ namespace RacePlaneFacts
 #endif
 	/** Seconds before the door closes that the screen says so, and after it that a race without you is over. */
 	[[maybe_unused]] static constexpr float LastCall = 8.f, OverAfter = 3.f;
+	[[maybe_unused]] static float Whistle = 1.f;
 	/** The door hangs here, this long, and takes this many seconds. */
 	static const FVector Hinge(1380., 0., 1570.);
 	static constexpr float DoorLong = 1360.f, DoorSeconds = 1.4f;
@@ -190,7 +192,13 @@ void ARacePlane::Tick(float Dt)
 		if (Me)
 		{
 			if (!bWasRolling && Now.IsRolling()) Race->Shout(TEXT("FINAL BOARDING CALL!"), TEXT("Your plane is rolling. Catch it"));
-			if (!bWarned && Now.IsRolling() && !Now.IsShut() && Now.LeftFor(N) < RacePlaneFacts::LastCall) { bWarned = true; Race->Shout(TEXT("LAST CALL!"), TEXT("The door closes")); }
+			if (!bWarned && Now.IsRolling() && !Now.IsShut() && Now.LeftFor(N) < RacePlaneFacts::LastCall)
+			{
+				bWarned = true;
+				Race->Shout(TEXT("LAST CALL!"), TEXT("The door closes"));
+				if (URaceSound* Sound = Race->GetSound(); Sound && RacePlaneFacts::Whistle > 0.f)
+					Sound->Say("topps_final_whistle", nullptr, RacePlaneFacts::Whistle);
+			}
 			if (!bWasShut && Now.IsShut()) Race->Shout(TEXT("TOO LATE!"), TEXT("There goes your plane"));
 		}
 		if (Now.Away > RacePlaneFacts::OverAfter) Race->EndMissed();
@@ -246,6 +254,7 @@ void ARacePlane::Rewind()
 	Now = RacePlane::FState();
 	Taken.Reset();
 	Hurries.Reset();
+	if (bWarned && Race->GetSound()) Race->GetSound()->Hush("topps_final_whistle", .06f);
 	bWarned = false;
 	DoorDown = 0.f;
 	Door->SetVisibility(false);
@@ -369,6 +378,12 @@ FString ARacePlane::Says() const
 }
 
 #if defined(WB_RACE_PLANE) && defined(WB_MAP_TRICKS) && defined(WB_RIVAL_PLACE)
+static FTunePageMaker LastCallSound(TEXT("Sound"), 54, [](FTunePage& P, UTunePanel&)
+{
+	P.Number(TEXT("Race: LAST CALL whistle before the plane leaves"), TEXT("%"), "LastCallWhistle", 5, 0, 200, 0,
+		[] { return RacePlaneFacts::Whistle * 100.0; }, [](double V) { RacePlaneFacts::Whistle = float(V / 100.0); }).Starts(100).EveryCar();
+});
+
 static FTunePageMaker RacePlanePage(TEXT("Final Boarding Call"), 38, [](FTunePage& P, UTunePanel& Panel)
 {
 	UTunePanel* Me = &Panel;

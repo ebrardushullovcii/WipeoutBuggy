@@ -24,6 +24,7 @@ namespace
 	const TMap<FName, TSet<FName>>& Borrowed()
 	{
 		static const TMap<FName, TSet<FName>> Map = {
+			{ "FinalBoardingCall", { "topps_final_whistle" } },
 			{ "PipeDream", {
 				"drain_open", "whirlpool_geyser", "castle_flag", "walkabout_gulp", "surfer_voice_wipeout", "cannon_splash", "surfer_voice_cheer", // the bathtub
 				"rubber_boing", "small_voice_hurt", "palm_leave", "tiny_step", // the sneaking forest
