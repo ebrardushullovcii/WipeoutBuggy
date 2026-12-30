@@ -1070,6 +1070,150 @@ namespace
 		Expect(Hits == 1, "Overcharge: a single huge bolt should hit exactly one dry target");
 	}
 
+	// Check every shot assembled by the live arsenal. Isolate the effect from the
+	// evolution it can unlock, then repeat with the evolution already active.
+	static void TestWeaponPairs()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 821);
+		if (!Round || !Car) return;
+		AArsenal* Arms = Round->Arms();
+		FLoadout& Load = Arms->Load;
+		Load.SetGift(NAME_None, 0.f);
+		const auto Near = [](float A, float B) { return FMath::IsNearlyEqual(A, B, FMath::Max(.001f, FMath::Abs(B) * .00001f)); };
+		for (const FName Name : Load.WeaponNames())
+		{
+			const FWeaponInfo* Info = Load.Weapon(Name);
+			if (!Info || !Info->bReady) continue;
+			const int32 Max = FLoadout::MostWeaponLevel(Name);
+			for (int32 Step = 1; Step <= Max + int32(!Info->bSuper); ++Step)
+			{
+				const bool Evolved = Step > Max;
+				const TGuardValue<bool> Evolutions(FLoadout::bEvolutions, Evolved);
+				Load.Clear();
+				Load.Give(Name, Step); // one beyond the last level forces the trick in F1
+				const FShot Plain = Arms->MakeShot(Name);
+				const std::string Tag = ToUtf8(*Name.ToString()) + (Evolved ? " evolved" : " level " + std::to_string(Step));
+				Expect(Plain.bEvolved == Evolved && Plain.L->Level == std::min(Step, Max), Tag + " loaded the wrong level");
+				if (Evolved)
+				{
+					Expect(Arms->Late(Name) || Arms->Act(Name), Tag + " has no action");
+					Expect(Near(Plain.Damage, Plain.L->Damage * FLoadout::EvolvedDamage(Name)), Tag + " evolution damage");
+				}
+				for (const FName Effect : Load.EffectNames())
+				{
+					const FEffectInfo& E = *Load.Effect(Effect);
+					for (int L = 1; L <= 3; ++L)
+					{
+						Load.Give(Effect, L);
+						const FShot Shot = Arms->MakeShot(Name);
+						const float Amount = E.Level[L - 1];
+						const float Extra = Effect == "MoreAtOnce" ? Amount : 0.f;
+						const float Bigger = Effect == "BiggerArea" ? 1.f + Amount : 1.f;
+						const float Giant = Effect == "GiantMode" && (Name == "GiantOctopus" || Name == "HarpoonChain") ? E.Level2[L - 1] : 1.f;
+						const auto Lasts = [&](FName Stat) { return Effect == "LongerLasting" && Info->LongerStat == Stat ? 1.f + Amount * Info->LongerShare : 1.f; };
+						const int Hops = Effect == "Bounce" && (Info->Pattern == "Ball" || Info->Pattern == "Chain") ? FMath::RoundToInt(Amount) : 0;
+						const bool Ok = Shot.bEvolved == Evolved && Shot.Count == Plain.Count + FMath::RoundToInt(Extra)
+							&& Near(Shot.Reach, Plain.Reach * Bigger * Giant * Lasts("Reach"))
+							&& Near(Shot.Radius, Plain.Radius * Bigger * Giant)
+							&& Near(Shot.Damage, Plain.Damage * Lasts("Damage") * (1.f + Info->MoreDamage * Extra))
+							&& Near(Shot.Seconds, Plain.Seconds * Lasts("Seconds"))
+							&& Shot.Bounces == FMath::RoundToInt(Plain.Bounces * Lasts("Bounces")) + Hops;
+						if (!Ok) Expect(false, Tag + " with " + ToUtf8(*Effect.ToString()) + " " + std::to_string(L));
+					}
+					Load.Give(Effect, 0);
+				}
+			}
+		}
+
+		// Driver bonuses add to the current effect level, never all levels bought so far.
+		const auto& Data = FGameData::Get();
+		const auto Value = [](const FPower& P, FName Stat) -> float
+		{
+			if (Stat == "ExtraCount") return P.ExtraCount;
+			if (Stat == "Area") return P.Area;
+			if (Stat == "FireRate") return P.FireRate;
+			if (Stat == "Duration") return P.Duration;
+			if (Stat == "ExtraHits") return P.ExtraHits;
+			if (Stat == "ExtraHitShare") return P.ExtraHitShare;
+			if (Stat == "CritChance") return P.CritChance;
+			if (Stat == "CritDamage") return P.CritDamage;
+			if (Stat == "DamageAtTopSpeed") return P.DamageAtTopSpeed;
+			if (Stat == "AirDamage") return P.AirDamage;
+			if (Stat == "CrushDamage") return P.CrushDamage;
+			if (Stat == "CarSize") return P.CarSize;
+			if (Stat == "Luck") return P.Luck;
+			if (Stat == "PickupRadius") return P.PickupRadius;
+			if (Stat == "BoostSeconds") return P.BoostSeconds;
+			if (Stat == "BoostRefill") return P.BoostRefill;
+			if (Stat == "DamageTaken") return P.DamageTaken;
+			if (Stat == "ExplodeChance") return P.ExplodeChance;
+			if (Stat == "ExplodeHealthShare") return P.ExplodeHealthShare;
+			if (Stat == "LowHealthDamage") return P.LowHealthDamage;
+			if (Stat == "HitSlow") return P.HitSlow;
+			if (Stat == "GrudgePerHit") return P.GrudgePerHit;
+			if (Stat == "GrudgeMost") return P.GrudgeMost;
+			if (Stat == "TrickReload") return P.TrickReload;
+			if (Stat == "TrickDamage") return P.TrickDamage;
+			if (Stat == "SnackChance") return P.SnackChance;
+			if (Stat == "SnackHeal") return P.SnackHeal;
+			if (Stat == "Thorns") return P.Thorns;
+			Expect(false, "untested power " + ToUtf8(*Stat.ToString()));
+			return 0.f;
+		};
+		Load.Clear();
+		for (const FDataRow& Driver : Data.Table("drivers").Rows)
+		{
+			if (Driver.Text("Op") != TEXT("Add")) continue;
+			const FName Gift = Driver.Name("Stat");
+			const float Bonus = Driver.Num("Value");
+			Load.SetGift(Gift, Bonus);
+			for (FName Effect : Load.EffectNames())
+			{
+				const FEffectInfo& E = *Load.Effect(Effect);
+				for (int L = 1; L <= 3; ++L)
+				{
+					Load.Give(Effect, L);
+					const std::string Tag = ToUtf8(*Driver.Cells[0]) + " with " + ToUtf8(*Effect.ToString()) + " " + std::to_string(L);
+					Expect(Near(Value(Load.Power, E.Stat), E.Level[L-1] + (Gift == E.Stat ? Bonus : 0.f)), Tag + " primary bonus");
+					if (E.Stat2 != "None" && !E.Stat2.IsNone()) Expect(Near(Value(Load.Power, E.Stat2), E.Level2[L-1] + (Gift == E.Stat2 ? Bonus : 0.f)), Tag + " secondary bonus");
+					if (Gift != E.Stat && Gift != E.Stat2) Expect(Near(Value(Load.Power, Gift), Bonus), Tag + " lost driver bonus");
+				}
+				Load.Give(Effect, 0);
+			}
+		}
+		Load.SetGift(NAME_None, 0.f);
+
+		const auto CheckTrick = [&](FName Name, FName Stat, float Amount, const TCHAR* Phrase)
+		{
+			const FEvolution* Trick = FLoadout::Evolution(Name);
+			Expect(Trick && Trick->What.Contains(Phrase) && FTricks::Table(Name, Stat, -1.f) == Amount, "card and trick disagree for " + ToUtf8(*Name.ToString()));
+		};
+		CheckTrick("HarpoonChain", "Most", 6.f, TEXT("up to six"));
+		CheckTrick("SquirtGun", "HoseCrowd", 4.f, TEXT("Four nearby"));
+		CheckTrick("FlipFlopLauncher", "ClapEvery", 3.f, TEXT("3 seconds"));
+		CheckTrick("BlackHoleDrain", "WalkSeconds", 9.f, TEXT("9 seconds"));
+
+		// Walkabout replaces the old pool. Its nine-second walk is independent of pool duration.
+		Load.Clear();
+		Load.Give("BlackHoleDrain", 5); Load.Give("Magnet", 1);
+		Round->Crowd()->Clear();
+		for (int L = 0; L <= 3; ++L)
+		{
+			Load.Give("LongerLasting", L);
+			FWalkaboutAct Walker;
+			Walker.Arms = Arms; Walker.Weapon = "BlackHoleDrain";
+			auto& Hole = Walker.Walkers.AddDefaulted_GetRef();
+			Hole.W = Arms->MakeShot("BlackHoleDrain");
+			Hole.At = Car->GetActorLocation(); Hole.Do = FWalkaboutAct::EDo::Roams;
+			Hole.Life = 8.96f;
+			Walker.Move(.02f);
+			Expect(Hole.Do == FWalkaboutAct::EDo::Roams, "Walkabout left before nine seconds");
+			Walker.Move(.03f);
+			Expect(Hole.Do == FWalkaboutAct::EDo::Leaves, "Walkabout stayed beyond nine seconds");
+		}
+	}
+
 	static void TestLateWeaponPowers()
 	{
 		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
@@ -3623,6 +3767,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "merge_in_normal_rounds", TestMergeInNormalRounds },
 		{ "LateTowerPowers", TestLateTowerPowers },
 		{ "LateWeaponPowers", TestLateWeaponPowers },
+		{ "WeaponPairs", TestWeaponPairs },
 		{ "tow_truck_counts_everybody", TestTowedCount },
 		{ "routefinder_grid_growth", TestRouteFinderGridGrowth },
 		{ "upgrades_better_value_wins", TestUpgradesBetterValueWins },

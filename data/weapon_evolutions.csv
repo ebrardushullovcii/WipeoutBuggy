@@ -10,15 +10,15 @@ MeteorLanding,Dinosaur Boots,1.05,True,The feet walk on to the nearest group
 GhostCars,Spare Sheets,1.5,True,Scared surfers become small ghosts and scare others
 RoofTower,Day Out,1.25,True,Baby towers climb out and shoot from the grass
 LoudSpeakers,Wall of Sound,1.45,True,Speakers shoot out of the ground among the surfers
-TornadoDrift,Walkies,3.1,True,The tornado is on a lead behind your car
-HarpoonChain,Gift Wrap,4,True,The dog ties up a whole group and you drag the parcel
+TornadoDrift,Walkies,3.1,True,One big tornado on a lead behind you even with More at once
+HarpoonChain,Gift Wrap,4,True,One dog wraps up to six surfers per throw even with More at once
 LightningLink,Static Cling,1.4,True,Surfers stick to the lightning until it breaks
 SawWheels,Loose Screws,5.5,True,The blades roll off in four directions and return
 FrostExhaust,It's Catching,1.4,True,The cold jumps to the surfers next to him
 LaserHeadlights,Hall of Mirrors,2.35,True,The beam zigzags from surfer to surfer
 SeagullSwarm,Finders Keepers,1.25,True,Gulls steal surfboards and the owners chase them
 GiantOctopus,Juggling Act,1.8,True,Juggles surfers and throws them at the others
-BlackHoleDrain,Walkabout,1.5,True,The hole roams to the nearest group and eats
+BlackHoleDrain,Walkabout,1.5,True,The drain hunts a crowd for 9 seconds even with Longer lasting
 UFO,Joyride,8,True,Roams and drags a net of surfers from group to group
 CrabCrew,Wobbly Tower,12,True,Crabs stack up and fall over onto the surfers
 DiscoBall,Conga Line,6.5,True,Surfers dance in a line behind your car
@@ -26,6 +26,6 @@ SunscreenSlick,Strike!,1.25,True,Whoever slips slides on like a bowling ball
 BubbleBlower,Bubble Wrap,1,True,A bubble around your car bounces attackers off
 WhaleDrop,Bouncy Whale,1.15,True,She naps as a bouncy castle and you can jump off her
 InflatableFlamingo,Gulp,8.5,True,Swallows surfers and burps them out
-PopcornCannon,Movie Night,1.5,True,A giant tub lands and surfers sit down to eat until it bursts
-SquirtGun,Fire Drill,1.25,True,The hose gets loose and knocks down everybody around the car
-FlipFlopLauncher,Sole Mates,1.3,True,A giant pair claps surfers flat after the last bounce
+PopcornCannon,Movie Night,1.5,True,A tub lures surfers in for a snack. Then it pops
+SquirtGun,Fire Drill,1.25,True,Four nearby surfers set the hose loose. Duck!
+FlipFlopLauncher,Sole Mates,1.3,True,A giant pair claps surfers flat after the last hop. Needs 3 seconds to reload
