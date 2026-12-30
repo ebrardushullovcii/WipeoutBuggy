@@ -169,7 +169,11 @@ struct FMenuVehicle
 ABuggyPawn* FShownCar::Make(UWorld* World, FName Car, FName Driver, const FTransform& Stand)
 {
 	ABuggyPawn* Model = FMenuVehicle::Make(World, Car, Driver, Stand);
-	if (Model) FFirstLook::Wear(*Model, 2.f);
+	if (!Model) return nullptr;
+	FFirstLook::Wear(*Model, 2.f);
+	// It carries no weapons, so nobody needs the shelves for them.
+	TInlineComponentArray<UStaticMeshComponent*> Parts(Model);
+	for (UStaticMeshComponent* Part : Parts) if (Part->GetStaticMesh() && Part->GetStaticMesh()->GetName().StartsWith(TEXT("Rack_"))) Part->SetVisibility(false);
 	return Model;
 }
 #endif

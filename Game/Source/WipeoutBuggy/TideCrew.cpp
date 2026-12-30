@@ -1,6 +1,7 @@
 #include "TideCrew.h"
 #include "Components/BoxComponent.h"
 #include "Components/MeshComponent.h"
+#include "CarModels.h"
 #include "Crowd.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
@@ -40,6 +41,10 @@ namespace
 	constexpr float TideKite = 620.f, TideCastleSize = 1.3f;
 	/** In the order of Tide::Cast. */
 	const TCHAR* const TideHeroNames[Tide::Heroes] = { TEXT("NanaNitro"), TEXT("DJCoconut"), TEXT("CaptainCrumbs"), TEXT("ProfessorPuddle"), TEXT("Pinchy"), TEXT("Brrnard"), TEXT("ScaredyCrow"), TEXT("AuntieGravity"), TEXT("Kevin") };
+	/** What each of them drives here, in the same order. From above nobody sees who's at the wheel, but everybody can tell a swan from a snow cat. */
+	const TCHAR* const TideHeroCars[Tide::Heroes] = { TEXT("Buggy"), TEXT("StretchLimo"), TEXT("IceCreamTruck"), TEXT("SwanBoat"), TEXT("BumperCar"), TEXT("SnowCat"), TEXT("PopcornHarvester"), TEXT("FlyingSaucer"), TEXT("Lawnmower") };
+	/** Long cars a bit smaller and tiny ones a bit bigger, so that everybody needs about the same room. */
+	float TideCarFit(int32 Hero) { return FMath::Clamp(190.f / FMath::Max(FCarModel::Of(TideHeroCars[Hero]).Box.X, 1.f), .5f, 1.5f); }
 }
 
 ATideCrew::ATideCrew()
@@ -271,9 +276,11 @@ void ATideCrew::SetTowers()
 void ATideCrew::SetHero(const Tide::Structure& S, FTowerShown& Shown, float Dt)
 {
 	const FVector Where = At(S.Pos);
+	const int32 Who = FMath::Clamp(S.Star, 0, Tide::Heroes - 1);
+	const float Big = CarSize * TideCarFit(Who);
 	if (!Shown.Car.IsValid())
 	{
-		Shown.Car = FShownCar::Make(GetWorld(), "Buggy", FName(TideHeroNames[FMath::Clamp(S.Star, 0, Tide::Heroes - 1)]), FTransform(FRotator(0, Shown.Yaw, 0), Where, FVector(CarSize)));
+		Shown.Car = FShownCar::Make(GetWorld(), TideHeroCars[Who], TideHeroNames[Who], FTransform(FRotator(0, Shown.Yaw, 0), Where, FVector(Big)));
 		Round->Effects->Foam(Where + FVector(0, 0, 60), 1.2f);
 	}
 	AActor* Car = Shown.Car.Get();
@@ -292,8 +299,8 @@ void ATideCrew::SetHero(const Tide::Structure& S, FTowerShown& Shown, float Dt)
 	if (!Shown.Name.IsNone()) Shown.Yaw += FMath::FindDeltaAngleDegrees(Shown.Yaw, Shown.Special) * FMath::Min(9.f * Dt, 1.f);
 	Shown.Jump = FMath::Max(Shown.Jump - Dt * 3.2f, 0.f);
 	const float Up = FMath::Sin(Shown.Jump * PI), Asleep = S.Asleep > 0 ? 1.f : 0.f;
-	Car->SetActorScale3D(FVector(CarSize));
-	Car->SetActorLocationAndRotation(Where + FVector(0, 0, (82.f + 60.f * Up) * CarSize + 2.f * FMath::Sin(float(Clock) * 31.f) * (1.f - Asleep)), FRotator(10.f * Up, Shown.Yaw, Asleep * 6.f));
+	Car->SetActorScale3D(FVector(Big));
+	Car->SetActorLocationAndRotation(Where + FVector(0, 0, (FCarModel::Of(TideHeroCars[Who]).HullHeight + 60.f * Up) * Big + 2.f * FMath::Sin(float(Clock) * 31.f) * (1.f - Asleep)), FRotator(10.f * Up, Shown.Yaw, Asleep * 6.f));
 }
 
 void ATideCrew::Fight(float Dt)
@@ -536,14 +543,14 @@ void ATideCrew::Ghost(int32 Tool, Tide::Point Where, bool bGood)
 			T->Build(Round, FName(TideTowerNames[Tool]), &GhostSite, INDEX_NONE);
 			Ghostly = T;
 		}
-		else Ghostly = FShownCar::Make(GetWorld(), "Buggy", FName(TideHeroNames[Tool - Tide::Kinds]), FTransform(FRotator(0, 180, 0), Here, FVector(CarSize)));
+		else Ghostly = FShownCar::Make(GetWorld(), TideHeroCars[Tool - Tide::Kinds], TideHeroNames[Tool - Tide::Kinds], FTransform(FRotator(0, 180, 0), Here, FVector(CarSize * TideCarFit(Tool - Tide::Kinds))));
 		bGhostGood = !bGood;
 	}
 	if (!Ghostly) return;
 	const FVector Here = At(Where);
 	ATowerActor* T = Cast<ATowerActor>(Ghostly);
 	if (T) T->MoveTo(FTransform(FRotator(0, TideFacing, 0), Here));
-	else Ghostly->SetActorLocation(Here + FVector(0, 0, 82.f * CarSize));
+	else Ghostly->SetActorLocation(Here + FVector(0, 0, FCarModel::Of(TideHeroCars[Tool - Tide::Kinds]).HullHeight * CarSize * TideCarFit(Tool - Tide::Kinds)));
 	if (bGood == bGhostGood) return;
 	bGhostGood = bGood;
 	if (T) { T->SetGhost(true, bGood); return; }
@@ -611,7 +618,6 @@ void ATideCrew::DrawThings()
 		case Tide::Item::Snowman: case Tide::Item::Fridge: Fx.Snowman(Where, Yaw, SurferSize); break;
 		case Tide::Item::Tornado: // slim, because from above a wide one hides who's in it
 			Fx.Tornado(Where, Wide * .36f, Wide * 2.2f, float(Clock));
-			if (Turn % 7 == 0) Fx.Ring(Where + FVector(0, 0, 40), Wide * .8f, FLinearColor(.75f, .9f, 1.f), .35f);
 			break;
 		case Tide::Item::Cloud: if (Turn % 6 == 0) Fx.Cloud(Where + FVector(0, 0, 1300), .45f); break; // each puff stays for a second
 		case Tide::Item::Wave: { FFxWave W; W.At = Where; W.Yaw = Yaw; W.Size = Wide / 420.f; W.Rise = FMath::Min(1.f, 3.f * X.Life / FMath::Max(X.Total, .1f)); Fx.Wave(W); break; }
@@ -647,6 +653,7 @@ void ATideCrew::Draw(float Dt)
 	Round->WaterTank->Animate(Dt, *Round, &View);
 	DrawNests();
 	Round->Surfers->Draw(Dt);
+	Round->Tornadoes.Reset(); // the match has its own, and DrawThings draws those
 	Round->DrawWater();
 	DrawThings();
 	Round->Effects->Draw();
@@ -658,7 +665,7 @@ void ATideCrew::Tuning(FTunePage& P)
 	P.Number(TEXT("Bosses, times their real size"), TEXT("x"), "TideBossSize", .1, .5, 5, 1, [] { return double(BossSize); }, [](double V) { BossSize = float(V); }).Starts(1.2);
 	P.Number(TEXT("Towers, times their real size"), TEXT("x"), "TideTowerSize", .05, .5, 2.5, 2, [] { return double(TowerSize); }, [](double V) { TowerSize = float(V); }).Starts(1.15);
 	P.Number(TEXT("Water tank, times its real size"), TEXT("x"), "TideTankSize", .05, .2, 1.5, 2, [] { return double(TankSize); }, [](double V) { TankSize = float(V); }).Starts(.55);
-	P.Number(TEXT("Heroes' buggies, times their real size"), TEXT("x"), "TideCarSize", .1, 1, 4, 1, [] { return double(CarSize); }, [](double V) { CarSize = float(V); }).Starts(3);
+	P.Number(TEXT("Heroes' cars, times their real size"), TEXT("x"), "TideCarSize", .1, 1, 4, 1, [] { return double(CarSize); }, [](double V) { CarSize = float(V); }).Starts(3);
 	P.Number(TEXT("Fine models from afar"), TEXT("%"), "TideFine", 10, 50, 400, 0, [] { return double(Fine); }, [](double V) { Fine = float(V); }).Starts(150);
 	P.Switch(TEXT("Beaten surfers fly off"), "TideWipeouts", [] { return bWipeouts; }, [](bool b) { bWipeouts = b; }).Starts(1);
 	P.Switch(TEXT("Towers shoot in 3D"), "TideShots", [] { return bTowerShots; }, [](bool b) { bTowerShots = b; }).Starts(1);
