@@ -123,6 +123,7 @@ void AMenuTest::Fill()
 	if (Name == TEXT("shipcompany")) { FillShipCompany(); return; }
 	if (Name == TEXT("f1")) { FillTune(); return; }
 	if (Name == TEXT("mappage")) { FillMapPage(); return; }
+	if (Name == TEXT("trip")) { FillTrip(); return; }
 	if (Name == TEXT("drivers"))
 	{
 		const auto Mine = [this](FName Who) { return TFunction<bool()>([this, Who] { return Me().Owns("Driver", Who); }); };

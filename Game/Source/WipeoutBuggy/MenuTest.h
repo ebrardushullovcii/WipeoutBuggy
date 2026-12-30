@@ -14,6 +14,7 @@ class UProfile;
 /**
  * Goes through the menus by itself with real key presses, takes a picture of every page and checks that it did what it should.
  * -MenuTest=tour     every page and question         -MenuTest=pad   the same way to a round, with a gamepad
+ * -MenuTest=trip     a whole Road Trip: from the title through every land, cards, a boss and the end, and back. See TripWalk.h
  * -MenuTest=hurry    from the title to driving with Enter only, and how long that takes
  * -MenuTest=save     plays, buys and changes settings   -MenuTest=load   a second start that has to find all of it   -MenuTest=damaged   the same after the file was broken
  * -MenuTest=drivers  every challenge, one after the other, and the entrances afterwards
@@ -115,6 +116,8 @@ private:
 	void FillShipCompany();
 	/** In MenuTune.cpp. */
 	void FillTune();
+	/** In TripWalk.cpp. */
+	void FillTrip();
 	/** In MenuMapPage.cpp. */
 	void FillMapPage();
 	void Drive();

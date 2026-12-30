@@ -22,6 +22,7 @@
 #include "TripGround.h"
 #include "TripSettings.h"
 #include "TripTest.h"
+#include "TripWalk.h"
 #include "TunePanel.h"
 
 namespace
@@ -143,6 +144,7 @@ void ARoadTrip::BeginPlay()
 	Foes.Start(*this);
 	Meta.Start(*this);
 	Test = FTripTest::Begin(*this);
+	Walk = FTripWalk::Begin(*this);
 	Say(Record > 0 ? FString::Printf(TEXT("Sunburn Beach   /   Your best: %d knocked out"), Record) : FString(TEXT("Sunburn Beach   /   Drive right through them")));
 	Noise2D("RoundStart");
 }
@@ -152,6 +154,7 @@ void ARoadTrip::EndPlay(const EEndPlayReason::Type Reason)
 	if (Buggy) Buggy->OnRecover = {};
 	if (Land && !bSaved) SaveTrip();
 	Test.Reset();
+	Walk.Reset();
 	Ground.Reset();
 	Meta.Leave();
 	Super::EndPlay(Reason);
@@ -181,6 +184,7 @@ void ARoadTrip::Tick(float Dt)
 	Ground->Follow(Buggy->GetActorLocation());
 	if (Test) Test->Drive(*this);
 	else if (FTripPages::bFirst) { FTripPages::bFirst = false; Pages.Open(*this); }
+	if (Walk) Walk->Step(*this, Dt);
 	if (GetWorld()->IsPaused() || IsOver()) return;
 	const int32 Steps = FMath::Max(1, FMath::CeilToInt(Safe * 60.f));
 	for (int32 i = 0; i < Steps && !bLooting && !IsOver() && !bAtFinish; ++i) TravelStep(Safe / Steps);
