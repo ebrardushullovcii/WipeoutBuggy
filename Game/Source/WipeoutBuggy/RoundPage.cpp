@@ -131,6 +131,8 @@ namespace RoundPage
 		P.Action(TEXT("500 XP"), [G] { if (ARoundGame* R = G()) R->Xp += 500; }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("You have %d"), R ? R->Xp : 0); });
 		P.Number(TEXT("Surfers' speed"), TEXT("%"), "SurferSpeed", 10, 0, 400, 0, [] { return ACrowd::SpeedScale * 100.0; }, [](double V) { ACrowd::SpeedScale = V / 100.0; }).Starts(100);
 		P.Switch(TEXT("Everybody hits the car when it's close"), "AllHitCar", [] { return ACrowd::bAllHitCar; }, [](bool b) { ACrowd::bAllHitCar = b; });
+		P.Switch(TEXT("Kite surfers dive at the car"), "KiteDives", [] { return ACrowd::bKiteDives; }, [](bool b) { ACrowd::bKiteDives = b; }).Starts(1);
+		P.Number(TEXT("Kite dive warning"), TEXT("s"), "KiteWarning", .05, .4, 1.1, 2, [] { return ACrowd::KiteWarning; }, [](double V) { ACrowd::KiteWarning = V; }).Starts(.7);
 		P.Number(TEXT("How hard surfers hit the car"), TEXT("%"), "CarHitPower", 10, 0, 400, 0, [] { return ACrowd::CarHitPower * 100.0; }, [](double V) { ACrowd::CarHitPower = V / 100.0; }).Starts(100);
 		P.Switch(TEXT("Fast driving flattens small surfers"), "FlattenSmall", [] { return ACrowd::bFlattenSmall; }, [](bool b) { ACrowd::bFlattenSmall = b; });
 		P.Number(TEXT("Hits on the monster truck while it's fast"), TEXT("%"), "CrusherHits", 10, 0, 200, 0, [] { return ACrowd::CrusherHits * 100.0; }, [](double V) { ACrowd::CrusherHits = V / 100.0; }).Starts(50);

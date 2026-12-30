@@ -1503,6 +1503,42 @@ namespace
 		Expect(!Arrow.Shown(), "search arrow lingered into a crowd");
 	}
 
+	static void TestKiteDive()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 136);
+		if (!W || !Round || !Car) return;
+		ACrowd& C = *Round->Crowd();
+		const auto Tick = [&](int Frames)
+		{
+			for (int i = 0; i < Frames; ++i) { C.PassTime(1.f / 60); C.Advance(1.f / 60); }
+		};
+		for (int Pass = 0; Pass < 4; ++Pass)
+		{
+			const TGuardValue<bool> Dives(ACrowd::bKiteDives, Pass != 3);
+			C.Clear();
+			FVector Ahead;
+			PlaceCarAndCrowd(W, Round, Car, 90.f, 0.f, 0.f, 0, false, false, Ahead);
+			FSurfer& S = C.Spawn("KiteSurfer", 0, 90.f, 0.f, 1.f, 1.f);
+			S.NextAttack = 0;
+			const FVector Spot = S.Pos;
+			const float Before = Round->News.CarLost;
+			Tick(15);
+			Expect(Round->News.CarLost == Before, "no kite damage before warning");
+			if (Pass == 3) { Expect(!S.bSwinging, "dives disabled"); break; }
+			Expect(S.bSwinging && S.bSwingAtCar && S.Pos.Z > Spot.Z, "kite rises before diving");
+			if (Pass == 1) Car->PlaceAt(Spot + FVector(1800, 0, -330), FVector::ForwardVector, 0.f);
+			if (Pass == 2) C.Ground(S, 3.f);
+			Tick(30);
+			if (Pass != 2) Expect(FVector::DistSquared2D(Spot, S.Pos) < 1., "kite tracked the driver");
+			const float Lost = Round->News.CarLost - Before;
+			Expect(Pass == 0 ? Lost > 0.f : Lost == 0.f, "only a parked car takes the dive");
+			Tick(22);
+			Expect(!S.bSwinging && Round->News.CarLost == Before + Lost, "one impact and recovery");
+		}
+	}
+
 	/** A real Coast road. Repeat with the same warning and steer clear on the second pass. */
 	static void TestBreakingWave()
 	{
@@ -3607,6 +3643,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 
 	const std::vector<FCase> Cases = {
 		{ "rider_crossing", TestRiderCrossing },
+		{ "kite_dive", TestKiteDive },
 		{ "breaking_wave", TestBreakingWave },
 		{ "rider_attack", TestRiderAttack },
 		{ "rider_return", TestRiderReturn },

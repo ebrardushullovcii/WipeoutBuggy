@@ -16,6 +16,7 @@
 #include "StaticMeshResources.h"
 #include "Engine/World.h"
 #include "Finds.h"
+#include "FxField.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "MapTrick.h"
@@ -1843,6 +1844,29 @@ void ACrowd::Move(FSurfer& S, float Dt, const FVector2f* PrecomputedAway)
 		if (OnTheWay(S) == ESurferMood::GoHome) S.Along = Nearest(S, 60.f);
 		SetMood(S, OnTheWay(S));
 	}
+	// A kite drops straight down onto the marked patch. It can't steer after the warning.
+	if (InAir(S) && S.Info->Name == "KiteSurfer" && S.Info->CarDamage > 0.f)
+	{
+		if (S.bSwinging && S.bSwingAtCar && (!bAllHitCar || !bKiteDives || !Car))
+		{
+			S.bSwinging = false;
+			S.NextAttack = Now + S.Info->AttackSeconds;
+		}
+		if (Car && bAllHitCar && bKiteDives)
+		{
+			if (S.bSwinging && S.bSwingAtCar) { Swing(S, Dt, true); return; }
+			if (!S.bSwinging && Now >= S.NextAttack && (S.Mood == ESurferMood::Walk || S.Mood == ESurferMood::HitTank)
+				&& FVector::DistSquared2D(Car->GetActorLocation(), S.Pos) < 1500. * 1500.
+				&& (Car->GetState().GroundedWheels || Car->GetState().AirTime < 0.15f)
+				&& Round->GapToCar(S.Pos) < S.Info->AttackRange * 100.f - 20.f
+				&& FMath::Abs(Car->GetActorLocation().Z - Ground(S.Flat(), S.Pos.Z)) < 260.f
+				&& Swinging < FMath::RoundToInt(Round->Rule("CarHitLimit")))
+			{
+				Swing(S, Dt, true);
+				return;
+			}
+		}
+	}
 	// ---- the car right beside them: everybody hits it with their own attack, and walks on once it's gone
 	if (!bSpent && Car && bAllHitCar && !S.Info->bBoss && S.Info->CarDamage > 0.f && !InAir(S) && (S.Mood == ESurferMood::Walk || S.Mood == ESurferMood::GoHome || S.Mood == ESurferMood::Roam || S.Mood == ESurferMood::HitTank || S.Mood == ESurferMood::HitTower) && (!S.bSwinging || S.bSwingAtCar))
 	{
@@ -1988,14 +2012,30 @@ void ACrowd::Swing(FSurfer& S, float Dt, bool bAtCar)
 		else if (S.Info->Name == "Lullaby") Round->Detail("lullaby_bonk", S.Pos, 1.f);
 		else if (S.Info->Name == "Twins") Round->Detail("twins_attack", S.Pos, 2.f, true);
 		else if (S.Info->Name == "Builder") Round->Detail("builder_swats", S.Pos, 1.f);
-		Play(S, ESurferClip::Attack, 1.f, true);
+		S.KiteLands = bAtCar && S.Info->Name == "KiteSurfer" && InAir(S) ? KiteWarning : 0.f;
+		if (S.KiteLands > 0.f)
+		{
+			const FVector Mark(S.Pos.X, S.Pos.Y, Ground(S.Flat(), S.Pos.Z) + 18.f);
+			Round->Fx()->Ring(Mark, S.Info->AttackRange * 100.f, FLinearColor(1.f, .24f, .035f), S.KiteLands);
+		}
+		Play(S, ESurferClip::Attack, S.KiteLands > 0.f ? Kind(S).Lands / S.KiteLands : 1.f, true);
 	}
 	const float Was = S.SwingTime;
 	S.SwingTime += Dt;
 	const FKind& K = Kind(S);
 	const FClip& C = K.Clips[(int32)ESurferClip::Attack];
-	const float Lands = FMath::Min(K.Lands, S.Info->AttackSeconds * 0.6f);
-	if (Was < Lands && S.SwingTime >= Lands)
+	const float Lands = S.KiteLands > 0.f ? S.KiteLands : FMath::Min(K.Lands, S.Info->AttackSeconds * 0.6f);
+	const bool bImpact = Was < Lands && S.SwingTime >= Lands;
+	if (S.KiteLands > 0.f)
+	{
+		// Tug up on the lines, drop the board, then climb back out. Sample the bottom even on a long frame.
+		const float U = bImpact ? 1.f : S.SwingTime / Lands;
+		const float Dive = U < 1.f ? FMath::SmoothStep(.35f, 1.f, U) : 1.f - FMath::SmoothStep(0.f, .3f, S.SwingTime - Lands);
+		const float Lift = S.Lift + 100.f * FMath::Sin(PI * FMath::Min(U * 1.6f, 1.f));
+		S.Pos.Z = Ground(S.Flat(), S.Pos.Z) + FMath::Lerp(Lift, 95.f, Dive);
+		if (bImpact) Round->FoamPuff(S.Pos, 0.8f);
+	}
+	if (bImpact)
 	{
 		if (S.bSwingAtCar) Round->SwingAtCar(S);
 		else if (S.Mood == ESurferMood::HitTank) Round->HurtTank(S.Info->TankDamage * Force(S) / (S.Part < 1.f ? ARoundGame::FloodTough(Round->Wave()) : 1.f), // sturdier only so that they are around the car for longer
@@ -2003,7 +2043,7 @@ void ACrowd::Swing(FSurfer& S, float Dt, bool bAtCar)
 		else if (S.Mood == ESurferMood::HitTower) Round->SwingAtTower(S.Tower, S.Info->TowerDamage * Force(S));
 		else if (S.Mood == ESurferMood::Gather) if (const FAttraction* A = Attraction(S.Lure); A && A->Poke) { const TFunction<void(FSurfer&)> Hit = A->Poke; Hit(S); if (S.bDead) return; }
 	}
-	const float Length = C.bReal ? FMath::Clamp((C.Count - 1) / C.Fps, 0.5f, S.Info->AttackSeconds) : 0.7f;
+	const float Length = S.KiteLands > 0.f ? Lands + .3f : C.bReal ? FMath::Clamp((C.Count - 1) / C.Fps, 0.5f, S.Info->AttackSeconds) : 0.7f;
 	if (S.SwingTime >= Length) { S.bSwinging = false; S.NextAttack = Now + FMath::Max(S.Info->AttackSeconds - Length, 0.05f); }
 }
 
@@ -2164,6 +2204,11 @@ void ACrowd::Burst(const FSurfer& S)
 void ACrowd::Ground(FSurfer& S, float Seconds, float Taken)
 {
 	if (!IsFoe(S) || !S.Info->bFlies) return;
+	if (S.bSwinging && S.KiteLands > 0.f)
+	{
+		S.bSwinging = false;
+		S.NextAttack = Now + S.Info->AttackSeconds;
+	}
 	if (S.Info->Name == "KiteCaptain" && S.Kind)
 	{
 		// He falls, gets up and takes off again as one long move, always just as long. Then he has learned something for a while.
